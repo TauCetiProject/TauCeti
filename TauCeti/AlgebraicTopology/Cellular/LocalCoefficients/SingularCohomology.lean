@@ -27,10 +27,11 @@ CW complex.
 Cochains, unlike chains, are not supported on compact sets, so the comparison with the whole
 complex goes through the limit of the skeleta. The cochains of `C` with values in `L` are the
 limit of the tower of cochain complexes of the stages `skeletonLT C j`
-(`TauCeti.LocalCoefficientSystem.isIso_isLimitLimComplexCone_lift_cochainComplexCone`), and the
-projection from the limit of a tower of complexes to one of its terms is an isomorphism on
-cohomology in degree `k` once the transitions of the tower are isomorphisms on cohomology in degree
-`k` and epimorphisms in degree `k - 1` (`TauCeti.ComplexTower.quasiIsoAt_limComplexπ`), so the
+(`TauCeti.LocalCoefficientSystem.isLimitCochainComplexCone`), and the projection from a limit of a
+tower of complexes to one of its terms is an isomorphism on cohomology in degree `k` once the
+transitions of the tower are isomorphisms on cohomology in degree `k` from that term on and `lim¹`
+of the cohomology in degree `k - 1` vanishes
+(`TauCeti.ComplexTower.quasiIsoAt_π_app_of_subsingleton_limOne`), so the
 restriction to such a stage is too
 (`TauCeti.LocalCoefficientSystem.isIso_cohomologyPullback_ι_app_of_quasiIsoAt`). The
 background argument packaged in these lemmas is the Milnor sequence of the skeleta
@@ -159,10 +160,9 @@ theorem isIso_cohomologyPullback_skeletonCocone_ι_app {k j : ℕ} (hkj : k + 1 
       rw [ComplexTower.homology_transition] at h₁ h₂
       rw [quasiIsoAt_iff_isIso_homologyMap]
       exact (ConcreteCategory.isIso_iff_bijective _).2 ⟨h₁, h₂⟩)
-    (fun i (hi : i + 1 = k) ↦ ⟨j, fun m hm ↦ by
-      have h := surjective_transition_skeletonCocone C L (k := i) (j := m) (by lia)
-      rw [ComplexTower.homology_transition] at h
-      exact (ModuleCat.epi_iff_surjective _).2 h⟩)
+    (fun i (hi : i + 1 = k) ↦ by
+      refine ModuleTower.subsingleton_limOne_of_surjective_of_le _ j fun m hm ↦ ?_
+      exact surjective_transition_skeletonCocone C L (by lia))
 
 /-- The restriction `Hᵏ(C; L) ⟶ Hᵏ(skeletonLT C j; L)` from a relative CW complex to the stage
 `skeletonLT C j` of its skeletal filtration is a monomorphism for `k < j`. -/

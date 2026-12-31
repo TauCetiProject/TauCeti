@@ -148,22 +148,20 @@ private lemma GoodTower.quasiIsoAt_map_π {X : Scheme.{u}} [IsAffine X]
     QuasiIsoAt (((Scheme.Modules.sectionsFunctor (⊤ : X.Opens)).mapHomologicalComplex _).map
       (c.π.app (op n))) j := by
   let G := Scheme.Modules.sectionsFunctor (⊤ : X.Opens)
+  have : PreservesLimitsOfSize.{0, 0} G := preservesLimitsOfSize_shrink.{0, u, 0, u} G
   let E : ComplexTower Γ(X, ⊤) (ComplexShape.up ℤ) := D ⋙ G.mapHomologicalComplex _
   have := hD.preservesLeftHomologyOf
-  obtain ⟨e, he⟩ := GoodTower.exists_iso hc
   have hE (i : ℤ) (k : ℕ) (h : QuasiIsoAt (D.map (homOfLE (Nat.le_succ k)).op) i) :
       QuasiIsoAt (E.map (homOfLE (Nat.le_succ k)).op) i :=
     HomologicalComplex.quasiIsoAt_map_of_preservesLeftHomologyOf G _ i
-  have := E.quasiIsoAt_limComplexπ
+  exact E.quasiIsoAt_π_app_of_epi (isLimitOfPreserves (G.mapHomologicalComplex _) hc)
     (fun i ↦ (E.term i).shift_surjective (hD.surjective_transition i))
-    j (fun k hk ↦ hE j k (hj k hk)) (fun i hij ↦ by
+    j (fun k hk ↦ hE j k (hj k hk)) fun i hij ↦ by
       obtain rfl : i = j - 1 := by simp at hij; lia
       obtain ⟨N, hN⟩ := hi
       refine ⟨N, fun k hk ↦ ?_⟩
       have := (quasiIsoAt_iff_isIso_homologyMap _ _).1 (hE (j - 1) k (hN k hk))
-      infer_instance)
-  rw [← he]
-  infer_instance
+      infer_instance
 
 /-- Restriction along an open immersion preserves good towers. -/
 private lemma GoodTower.restrict {X Y : Scheme.{u}} (f : Y ⟶ X) [IsOpenImmersion f]
@@ -222,21 +220,26 @@ variable {X : Scheme.{u}} {K : CochainComplex X.Modules ℤ}
   (hK : ∀ i, (K.homology i).IsQuasicoherent)
 
 include hK in
-/-- For `n` large compared with `-j`, the projection from the limit of the tower of resolutions of
-the truncations of `K` is an isomorphism on degree-`j` cohomology of global sections over an
-affine scheme. -/
-private lemma quasiIsoAt_map_limitπ [IsAffine X] (j : ℤ) {n : ℕ} (hn : (1 - j).toNat ≤ n) :
+/-- For `n ≥ -j`, the projection from the limit of the tower of resolutions of the truncations of
+`K` is an isomorphism on degree-`j` cohomology of global sections over an affine scheme. -/
+private lemma quasiIsoAt_map_limitπ [IsAffine X] (j : ℤ) {n : ℕ} (hn : (-j).toNat ≤ n) :
     QuasiIsoAt (((Scheme.Modules.sectionsFunctor (⊤ : X.Opens)).mapHomologicalComplex _).map
       (limit.π (truncGETower K) (op n))) j :=
   (goodTower_truncGETower hK).quasiIsoAt_map_π (limit.isLimit _) j
     (fun k hk ↦ K.quasiIsoAt_truncGETower_map k j (by lia))
-    ⟨n, fun k hk ↦ K.quasiIsoAt_truncGETower_map k (j - 1) (by lia)⟩
+    ⟨(1 - j).toNat, fun k hk ↦ K.quasiIsoAt_truncGETower_map k (j - 1) (by lia)⟩
 
 include hK in
-/-- For `n` large compared with `-j`, the projection from the limit of the tower of resolutions of
-the truncations of `K` to its `n`-th term is an isomorphism on degree-`j` cohomology sheaves. -/
-private lemma quasiIsoAt_limitπ (j : ℤ) {n : ℕ} (hn : (2 - j).toNat ≤ n) :
+/-- For `n ≥ -j`, the projection from the limit of the tower of resolutions of the truncations of
+`K` to its `n`-th term is an isomorphism on degree-`j` cohomology sheaves. -/
+private lemma quasiIsoAt_limitπ (j : ℤ) {n : ℕ} (hn : (-j).toNat ≤ n) :
     QuasiIsoAt (limit.π (truncGETower K) (op n)) j := by
+  -- the transition to the first stage is an isomorphism in degree `j`, so we may assume `1 - j ≤ n`
+  wlog hn' : (1 - j).toNat ≤ n generalizing n
+  · have := this (n := n + 1) (by lia) (by lia)
+    have := K.quasiIsoAt_truncGETower_map n j (by lia)
+    rw [← limit.w (truncGETower K) (homOfLE (Nat.le_succ n)).op]
+    infer_instance
   have hD := goodTower_truncGETower hK
   -- on each affine open, the restricted tower is good, and its projections are isomorphisms on the
   -- cohomology of global sections in degrees `≥ j - 1`
@@ -246,13 +249,13 @@ private lemma quasiIsoAt_limitπ (j : ℤ) {n : ℕ} (hn : (2 - j).toNat ≤ n) 
       QuasiIsoAt (((Scheme.Modules.sectionsFunctor (⊤ : U.toScheme.Opens)).mapHomologicalComplex
         _).map ((R U).map (limit.π (truncGETower K) (op n)))) i :=
     have : IsAffine U := hU
-    have hR (k : ℕ) (hk : n ≤ k) (i' : ℤ) (hi' : i - 1 ≤ i') : QuasiIsoAt
+    have hR (k : ℕ) (i' : ℤ) (hi' : -(k : ℤ) ≤ i') : QuasiIsoAt
         ((truncGETower K ⋙ R U).map (homOfLE (Nat.le_succ k)).op) i' := by
       rw [Functor.comp_map]
       exact HomologicalComplex.quasiIsoAt_map_of_preservesHomology _
-        (Scheme.Modules.restrictFunctor U.ι) i' (hφ := K.quasiIsoAt_truncGETower_map k i' (by lia))
-    (hD.restrict U.ι).quasiIsoAt_map_π (hc U) i (fun k hk ↦ hR k hk i (by lia))
-      ⟨n, fun k hk ↦ hR k hk (i - 1) le_rfl⟩
+        (Scheme.Modules.restrictFunctor U.ι) i' (hφ := K.quasiIsoAt_truncGETower_map k i' hi')
+    (hD.restrict U.ι).quasiIsoAt_map_π (hc U) i (fun k hk ↦ hR k i (by lia))
+      ⟨(1 - i).toNat, fun k hk ↦ hR k (i - 1) (by lia)⟩
   -- the projection is an epimorphism, surjective on sections over every affine open
   have : Epi (limit.π (truncGETower K) (op n)) := HomologicalComplex.epi_of_epi_f _ fun i ↦
     Scheme.Modules.Hom.epi_of_surjective_on_affineOpens _ fun U _ ↦ by
@@ -309,9 +312,9 @@ private lemma quasiIso_toLimit (hK : ∀ i, (K.homology i).IsQuasicoherent) :
     QuasiIso (toLimit K) := by
   rw [quasiIso_iff]
   intro j
-  have := quasiIsoAt_limitπ hK j (n := max (2 - j).toNat (-j).toNat) (le_max_left _ _)
-  have := K.quasiIsoAt_truncGETowerι (max (2 - j).toNat (-j).toNat) j (by lia)
-  exact quasiIsoAt_of_comp_right _ (limit.π (truncGETower K) (op (max (2 - j).toNat (-j).toNat))) j
+  have := quasiIsoAt_limitπ hK j le_rfl
+  have := K.quasiIsoAt_truncGETowerι (-j).toNat j (by lia)
+  exact quasiIsoAt_of_comp_right _ (limit.π (truncGETower K) (op (-j).toNat)) j
     (hφφ' := by rw [toLimit_π]; infer_instance)
 
 /-- **Global sections of K-injective replacements.** Let `X` be an affine scheme and `K` a complex
@@ -332,13 +335,13 @@ theorem quasiIso_map_sectionsFunctor_of_isKInjective [IsAffine X]
   have hψ : QuasiIso ((G.mapHomologicalComplex _).map (toLimit K)) := by
     rw [quasiIso_iff]
     intro j
-    let n := max (1 - j).toNat (-j).toNat
+    let n := (-j).toNat
     have := hG j
     have := (goodTower_truncGETower hK).preservesLeftHomologyOf n j
     have h₁ : QuasiIsoAt ((G.mapHomologicalComplex _).map (K.truncGETowerι n)) j :=
       have := K.quasiIsoAt_truncGETowerι n j (by lia)
       HomologicalComplex.quasiIsoAt_map_of_preservesLeftHomologyOf G _ j
-    have := quasiIsoAt_map_limitπ hK j (n := n) (le_max_left _ _)
+    have := quasiIsoAt_map_limitπ hK j (n := n) le_rfl
     exact quasiIsoAt_of_comp_right _ ((G.mapHomologicalComplex _).map (limit.π _ (op n))) j
       (hφφ' := by rw [← Functor.map_comp, toLimit_π]; exact h₁)
   have : QuasiIso ((G.mapHomologicalComplex _).map e.hom) := (G.mapHomotopyEquiv e).quasiIso_hom
@@ -367,12 +370,12 @@ private def sectionsHomologyIsoOfIsKInjective [IsAffine X] [K.IsKInjective]
   have : QuasiIso ((G.mapHomologicalComplex _).map (toLimit K)) := by
     rw [← he]
     exact (G.mapHomotopyEquiv e).quasiIso_hom
-  let n := max (1 - j).toNat (-j).toNat
+  let n := (-j).toNat
   have := (goodTower_truncGETower hK).preservesLeftHomologyOf n j
   have := (quasiIsoAt_iff_isIso_homologyMap _ _).1
     (QuasiIso.quasiIsoAt (f := (G.mapHomologicalComplex _).map (toLimit K)) j)
   have := (quasiIsoAt_iff_isIso_homologyMap _ _).1
-    (quasiIsoAt_map_limitπ hK j (n := n) (le_max_left _ _))
+    (quasiIsoAt_map_limitπ hK j (n := n) le_rfl)
   have := (quasiIsoAt_iff_isIso_homologyMap _ _).1 (K.quasiIsoAt_truncGETowerι n j (by lia))
   -- Complex homology in degree j is the homology of its short complex at j by definition.
   exact asIso (homologyMap ((G.mapHomologicalComplex _).map (toLimit K)) j) ≪≫

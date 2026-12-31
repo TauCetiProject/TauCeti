@@ -14,8 +14,13 @@ public import Mathlib.CategoryTheory.Preadditive.FunctorCategory
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.Quotient.Basic
 
-import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Category.ModuleCat.EpiMono
+import Mathlib.Algebra.Category.ModuleCat.Limits
+import Mathlib.Algebra.Category.ModuleCat.Products
 import Mathlib.Order.PartialSups
+import TauCeti.CategoryTheory.Functor.InverseSystem
+import TauCeti.CategoryTheory.Limits.IsLimit
+import TauCeti.CategoryTheory.Preadditive.Tower.Difference
 
 /-!
 # `lim` and `lim¹` of towers of modules
@@ -178,14 +183,10 @@ theorem range_transitionOfLE_le {m n k : ℕ} (hmn : m ≤ n) (hnk : n ≤ k) :
 composite transition `Aₖ → Aₘ`. -/
 theorem transitionOfLE_surjective {m k : ℕ}
     (h : ∀ n, m ≤ n → n < k → Function.Surjective (F.transition n))
-    (hmk : m ≤ k) : Function.Surjective (F.transitionOfLE hmk) := by
-  induction k, hmk using Nat.le_induction with
-  | base => simpa using Function.surjective_id
-  | succ k hmk ih =>
-    rw [← F.transitionOfLE_comp_transitionOfLE hmk (Nat.le_succ k), transitionOfLE_succ,
-      LinearMap.coe_comp]
-    exact (ih fun n hmn hnk ↦ h n hmn (hnk.trans (Nat.lt_succ_self k))).comp
-      (h k hmk (Nat.lt_succ_self k))
+    (hmk : m ≤ k) : Function.Surjective (F.transitionOfLE hmk) :=
+  (ModuleCat.epi_iff_surjective _).1 <|
+    Functor.map_homOfLE_op_mem (MorphismProperty.epimorphisms _) hmk fun n hmn hnk ↦
+      (ModuleCat.epi_iff_surjective _).2 (h n hmn hnk)
 
 /-- The shift map `δ : ∏ₙ Aₙ → ∏ₙ Aₙ`, `δ(x)ₙ = xₙ - φₙ(xₙ₊₁)`. -/
 def shift : F.Product →ₗ[R] F.Product :=
@@ -357,21 +358,34 @@ def isLimitLimCone : Limits.IsLimit F.limCone where
 theorem subsingleton_limOne_iff : Subsingleton F.limOne ↔ Function.Surjective F.shift := by
   rw [Submodule.Quotient.subsingleton_iff, LinearMap.range_eq_top]
 
+/-- Let `n ≤ Mₙ` be a monotone sequence of truncation points. Modulo the image of the shift map, a
+family `b` is the family of the images in `Aₙ` of the partial sums `∑_{Mₙ ≤ k < Mₙ₊₁} φₖ(bₖ)`
+taken in `A_{Mₙ}`: this is `Functor.towerSum_sub_towerSum_comp`, evaluated at `b`. -/
+private theorem sub_shift_towerSum (b : F.Product) {M : ℕ → ℕ} (hM : Monotone M)
+    (h : ∀ n, n ≤ M n) (n : ℕ) :
+    b n - F.shift (fun n ↦ (F.towerSum n n (M n)).hom
+        ((ModuleCat.piIsoPi fun n : ℕ ↦ F.obj (op n)).inv.hom b)) n =
+      F.transitionOfLE (h n) ((F.towerSum (M n) (M n) (M (n + 1))).hom
+        ((ModuleCat.piIsoPi fun n : ℕ ↦ F.obj (op n)).inv.hom b)) := by
+  have key := congr(ModuleCat.Hom.hom $(F.towerSum_sub_towerSum_comp (h n) (hM n.le_succ)
+    (h (n + 1))) ((ModuleCat.piIsoPi fun n : ℕ ↦ F.obj (op n)).inv.hom b))
+  have hb := ModuleCat.piIsoPi_inv_kernel_ι_apply (fun n : ℕ ↦ F.obj (op n)) n b
+  simp only [ModuleCat.hom_sub, ModuleCat.hom_comp, LinearMap.sub_apply, LinearMap.comp_apply,
+    ← transition_def, ← transitionOfLE_def] at key
+  rw [shift_apply, key]
+  exact (congrArg (fun a ↦ b n - (a - _)) hb).trans (sub_sub_cancel _ _)
+
 /-- Every family that vanishes from some index `N` on lies in the image of the shift map. -/
 theorem mem_range_shift_of_eq_zero_of_le {c : F.Product} (N : ℕ)
     (hc : ∀ n, N ≤ n → c n = 0) : c ∈ LinearMap.range F.shift := by
-  induction N generalizing c with
-  | zero => exact ⟨0, funext fun n ↦ by simpa using (hc n (Nat.zero_le n)).symm⟩
-  | succ N ih =>
-    let u : F.Product := Pi.single N (c N)
-    have h' : ∀ n, N ≤ n → (c - F.shift u) n = 0 := fun n hn ↦ by
-      rw [Pi.sub_apply, shift_apply]
-      obtain rfl | hlt := hn.eq_or_lt
-      · simp [u]
-      · simp [u, hc n hlt, Pi.single_eq_of_ne (Nat.ne_of_gt hlt),
-          Pi.single_eq_of_ne (Nat.ne_of_gt (lt_trans hlt (Nat.lt_succ_self n)))]
-    obtain ⟨x, hx⟩ := ih h'
-    exact ⟨x + u, by rw [map_add, hx, sub_add_cancel]⟩
+  refine ⟨_, funext fun n ↦ (sub_eq_zero.1 ((F.sub_shift_towerSum c (M := max N)
+    (fun _ _ h ↦ max_le_max_left N h) (le_max_right N) n).trans ?_)).symm⟩
+  rw [Functor.towerSum_eq_sum, ModuleCat.hom_sum, LinearMap.sum_apply, Finset.sum_eq_zero, map_zero]
+  intro k hk
+  have hb := ModuleCat.piIsoPi_inv_kernel_ι_apply (fun n : ℕ ↦ F.obj (op n)) k c
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply]
+  exact (congrArg _ (hb.trans (hc k ((le_max_left N n).trans (Finset.mem_Ico.1 hk).1)))).trans
+    (map_zero _)
 
 /-- If submodules `Bₙ ⊆ Aₙ` satisfy `Bₙ ⊆ φₙ(Bₙ₊₁)` from some index `N` on, then every family
 `(cₙ)` with `cₙ ∈ Bₙ` for all `n ≥ N` lies in the image of the shift map. -/
@@ -397,37 +411,11 @@ theorem exists_sub_shift_mem (B : ∀ n, Submodule R (F.obj (op n)))
     (hB : ∀ n, ∃ m, ∃ hnm : n ≤ m, LinearMap.range (F.transitionOfLE hnm) ≤ B n)
     (b : F.Product) : ∃ y : F.Product, ∀ n, b n - F.shift y n ∈ B n := by
   choose m hnm hm using hB
-  -- `g n k = φₙₖ(bₖ)` for `n ≤ k`, and `s n N = ∑_{n ≤ k < N} φₙₖ(bₖ)`.
-  let g (n k : ℕ) : F.obj (op n) := if h : n ≤ k then F.transitionOfLE h (b k) else 0
-  let s (n N : ℕ) : F.obj (op n) := ∑ k ∈ Finset.Ico n N, g n k
-  have hg_self (n : ℕ) : g n n = b n := by simp [g]
-  have hg_succ {n k : ℕ} (hk : n + 1 ≤ k) : F.transition n (g (n + 1) k) = g n k := by
-    simp [g, hk, (Nat.le_succ n).trans hk]
-  have hg_mem {n k : ℕ} (hk : m n ≤ k) : g n k ∈ B n := by
-    have hnk : n ≤ k := (hnm n).trans hk
-    simp only [g, hnk, ↓reduceDIte]
-    exact hm n (F.range_transitionOfLE_le (hnm n) hk ⟨b k, rfl⟩)
-  -- Peeling off the first term of `s n N` gives `s n N = bₙ + φₙ(s (n + 1) N)`.
-  have hs {n N : ℕ} (hN : n + 1 ≤ N) : s n N = b n + F.transition n (s (n + 1) N) := by
-    simp only [s, Finset.sum_eq_sum_Ico_succ_bot hN, hg_self, map_sum]
-    congr 1
-    exact Finset.sum_congr rfl fun k hk ↦ (hg_succ (Finset.mem_Ico.1 hk).1).symm
-  -- An increasing sequence of truncation points `Mₙ ≥ n + 1` with `Mₙ ≥ mₙ`.
-  let M (n : ℕ) : ℕ := n + 1 + partialSups m n
-  have hM_succ (n : ℕ) : n + 1 ≤ M n := Nat.le_add_right _ _
-  have hM_mono (n : ℕ) : M n ≤ M (n + 1) :=
-    Nat.add_le_add (Nat.le_succ _) ((partialSups m).monotone (Nat.le_succ n))
-  have hM_ge (n : ℕ) : m n ≤ M n := (le_partialSups m n).trans (Nat.le_add_left _ _)
-  refine ⟨fun n ↦ s n (M n), fun n ↦ ?_⟩
-  -- `bₙ - δ(y)ₙ = s n Mₙ₊₁ - s n Mₙ` is a sum of terms `φₙₖ(bₖ)` with `k ≥ Mₙ ≥ mₙ`.
-  have hsum : b n - F.shift (fun n ↦ s n (M n)) n =
-      ∑ k ∈ Finset.Ico (M n) (M (n + 1)), g n k := by
-    have hcons : s n (M n) + ∑ k ∈ Finset.Ico (M n) (M (n + 1)), g n k = s n (M (n + 1)) :=
-      Finset.sum_Ico_consecutive _ ((Nat.le_succ n).trans (hM_succ n)) (hM_mono n)
-    rw [shift_apply, ← add_right_inj (s n (M n)), hcons, hs ((hM_succ n).trans (hM_mono n))]
-    abel
-  rw [hsum]
-  exact Submodule.sum_mem _ fun k hk ↦ hg_mem ((hM_ge n).trans (Finset.mem_Ico.1 hk).1)
+  -- Truncate at `Mₙ = max_{k ≤ n} mₖ`: the remainder comes from `A_{Mₙ}`, and `Mₙ ≥ mₙ`.
+  have hy := F.sub_shift_towerSum b (partialSups m).monotone fun n ↦
+    (hnm n).trans (le_partialSups m n)
+  exact ⟨_, fun n ↦ (congrArg (· ∈ B n) (hy n)).mpr <|
+    hm n (F.range_transitionOfLE_le (hnm n) (le_partialSups m n) ⟨_, rfl⟩)⟩
 
 /-- If every transition map of a tower from index `N` on is surjective, then its shift map is
 surjective. -/
@@ -477,17 +465,12 @@ theorem exists_limπ_eq_of_forall_exists_transition_eq (P : ∀ k, F.obj (op k) 
 /-- If every transition map of a tower from index `n` on is injective, then so is the projection
 `lim A → Aₙ`. -/
 theorem limπ_injective_of_le {n : ℕ} (h : ∀ k, n ≤ k → Function.Injective (F.transition k)) :
-    Function.Injective (F.limπ n) := by
-  intro x y hxy
-  ext k
-  obtain hkn | hnk := le_total k n
-  · rw [limπ_apply, limπ_apply, ← F.transitionOfLE_coe_lim x hkn,
-      ← F.transitionOfLE_coe_lim y hkn]
-    exact congrArg (F.transitionOfLE hkn) hxy
-  · induction k, hnk using Nat.le_induction with
-    | base => exact hxy
-    | succ k hnk ih =>
-      exact h k hnk (by simpa only [limπ_apply, transition_coe_lim_succ] using ih)
+    Function.Injective (F.limπ n) :=
+  (ModuleCat.mono_iff_injective _).1 <|
+    F.isLimitLimCone.mono_π_app_of_exists_mono_map (op n) fun j ↦
+      ⟨op (max n j.unop), (homOfLE (le_max_left _ _)).op, (homOfLE (le_max_right _ _)).op,
+        Functor.map_homOfLE_op_mem (MorphismProperty.monomorphisms _) _ fun k hk _ ↦
+          (ModuleCat.mono_iff_injective _).2 (h k hk)⟩
 
 /-- If every transition map of a tower from index `n` on is surjective, then so is the projection
 `lim A → Aₙ`. -/
