@@ -71,9 +71,10 @@ theorem exists_int_sign_apply_eq {A R : Type*} [AddCommGroup A] [IsAddFG A] [Add
     rw [abs_of_pos h] at hpos
     rw [sign_pos h, sign_pos hpos]
 
-/-- **Integer characters with prescribed signs on a submonoid.** If the character `f` is nonnegative
-on a finite set, then some integer-valued character has the signs of `f` on the submonoid that this
-set generates. -/
+/-- **Integer characters with prescribed signs on a submonoid.** Let `f` be a character of a finitely
+generated abelian group with values in a linearly ordered abelian group. If `f` is nonnegative on a
+finite set, then some integer-valued character has the signs of `f` on the submonoid that this set
+generates. -/
 theorem exists_int_sign_apply_eq_on_closure_of_nonneg {A R : Type*} [AddCommGroup A] [IsAddFG A]
     [AddCommGroup R] [LinearOrder R] [IsOrderedAddMonoid R] (f : A →+ R) {S : Set A}
     (hS : S.Finite) (hf : ∀ a ∈ S, 0 ≤ f a) :
