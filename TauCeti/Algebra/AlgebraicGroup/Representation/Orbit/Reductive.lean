@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Quotient
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.InvariantTheory
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
+import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Closed
 import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Coideal
 
 /-!
