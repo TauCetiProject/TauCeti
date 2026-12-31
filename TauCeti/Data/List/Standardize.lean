@@ -32,6 +32,10 @@ left to right. Replacing each rank `k` by the `k`-th smallest letter of `w` reco
   strictly monotone relabelling of the letters, and by standardizing first.
 * `List.stdWord_map_eq_stdWord_map_iff`: two relabellings of a list have the same standardization
   exactly when they compare every entry with the later ones alike.
+* `List.stdWord_getElem_le_stdWord_getElem_iff`, `List.stdWord_getElem_lt_stdWord_getElem_iff`:
+  the standardization preserves the comparisons of letters read from left to right.
+* `List.stdWord_ofFn_comp_swap`, `List.stdWord_append_cons_cons_swap`: exchanging two distinct
+  adjacent letters exchanges their ranks.
 * `List.stdWord_eq_self_iff`: a word is its own standardization exactly when it is a permutation of
   `0, 1, …, n - 1`.
 
@@ -98,6 +102,126 @@ once. -/
 theorem stdWord_perm (w : List α) : w.stdWord.Perm (range w.length) := by
   rw [stdWord_def]
   exact (Tuple.standardize w.get).ofFn_val_perm_range
+
+/-- Standardization preserves the weak order of two positions read from left to right. -/
+theorem stdWord_getElem_le_stdWord_getElem_iff {w : List α} {i j : ℕ} (hij : i ≤ j)
+    (hj : j < w.length) :
+    w.stdWord[i]'(by simpa using hij.trans_lt hj) ≤ w.stdWord[j]'(by simpa using hj) ↔
+      w[i]'(hij.trans_lt hj) ≤ w[j] := by
+  simp only [getElem_stdWord]
+  exact Tuple.standardize_le_standardize_iff (Fin.mk_le_mk.mpr hij)
+
+/-- Standardization preserves strict decreases: the later letter is smaller than the earlier one
+exactly when its rank is smaller. -/
+theorem stdWord_getElem_lt_stdWord_getElem_iff {w : List α} {i j : ℕ} (hij : i < j)
+    (hj : j < w.length) :
+    w.stdWord[j]'(by simpa using hj) < w.stdWord[i]'(by simpa using hij.trans hj) ↔
+      w[j] < w[i]'(hij.trans hj) := by
+  simp only [getElem_stdWord]
+  exact Tuple.standardize_lt_standardize_iff_of_lt w.get (Fin.mk_lt_mk.mpr hij)
+
+/-- Exchanging two adjacent entries of different values of a tuple exchanges their ranks. -/
+theorem stdWord_ofFn_comp_swap {n : ℕ} (v : Fin n → α) {i j : Fin n}
+    (hij : (j : ℕ) = i + 1) (hv : v i ≠ v j) :
+    (ofFn (v ∘ Equiv.swap i j)).stdWord =
+      ofFn fun k => (Tuple.standardize v (Equiv.swap i j k) : ℕ) := by
+  rw [stdWord_ofFn]
+  congr 1
+  funext k
+  rw [Tuple.standardize_def, Tuple.sort_comp_swap hij hv, mul_inv_rev, Equiv.swap_inv,
+    Equiv.Perm.mul_apply, ← Tuple.standardize_def]
+
+omit [LinearOrder α] in
+private theorem getElem?_append_cons_cons {γ : Type*} (p q : List γ) (a b : γ) (k : ℕ) :
+    (p ++ a :: b :: q)[k]? =
+      if k < p.length then p[k]?
+      else if k = p.length then some a
+      else if k = p.length + 1 then some b
+      else q[k - (p.length + 2)]? := by
+  split_ifs with h₀ h₁ h₂
+  · exact getElem?_append_left h₀
+  · subst h₁
+    rw [getElem?_append_right le_rfl]
+    simp
+  · subst h₂
+    rw [getElem?_append_right (Nat.le_succ _)]
+    simp
+  · rw [getElem?_append_right (by omega)]
+    have hk : k - p.length = (k - (p.length + 2)) + 2 := by omega
+    rw [hk]
+    simp
+
+omit [LinearOrder α] in
+private theorem append_swap_eq_ofFn {γ : Type*} {n : ℕ} (p q : List γ) (a b : γ)
+    {f : Fin n → γ} (hf : p ++ a :: b :: q = ofFn f) {i j : Fin n}
+    (hi : (i : ℕ) = p.length) (hj : (j : ℕ) = p.length + 1) :
+    p ++ b :: a :: q = ofFn (f ∘ Equiv.swap i j) := by
+  have hlen : (p ++ b :: a :: q).length = n := by
+    have := congrArg List.length hf
+    simpa using this
+  refine ext_getElem? fun k => ?_
+  rw [List.getElem?_ofFn]
+  split_ifs with hk
+  · have hfk : (p ++ a :: b :: q)[(Equiv.swap i j ⟨k, hk⟩ : ℕ)]? =
+        some (f (Equiv.swap i j ⟨k, hk⟩)) := by
+      rw [hf, List.getElem?_ofFn]
+      simp
+    rw [Function.comp_apply, ← hfk]
+    by_cases hki : (⟨k, hk⟩ : Fin n) = i
+    · have hk' : k = p.length := (congrArg Fin.val hki).trans hi
+      rw [hki, Equiv.swap_apply_left, hj, hk']
+      simp
+    by_cases hkj : (⟨k, hk⟩ : Fin n) = j
+    · have hk' : k = p.length + 1 := (congrArg Fin.val hkj).trans hj
+      rw [hkj, Equiv.swap_apply_right, hi, hk']
+      simp
+    · have h₀ : k ≠ p.length := fun h => hki (Fin.ext (h.trans hi.symm))
+      have h₁ : k ≠ p.length + 1 := fun h => hkj (Fin.ext (h.trans hj.symm))
+      rw [Equiv.swap_apply_of_ne_of_ne hki hkj]
+      simp [getElem?_append_cons_cons, h₀, h₁]
+  · exact getElem?_eq_none (by omega)
+
+omit [LinearOrder α] in
+private theorem exists_append_cons_cons {γ : Type*} (l : List γ) {k : ℕ}
+    (hk : k + 1 < l.length) :
+    ∃ (P Q : List γ) (A B : γ), P.length = k ∧ l = P ++ A :: B :: Q := by
+  have h₀ : k < l.length := Nat.lt_of_succ_lt hk
+  refine ⟨l.take k, l.drop (k + 2), l[k], l[k + 1], ?_, ?_⟩
+  · simp [Nat.min_eq_left h₀.le]
+  · rw [← drop_eq_getElem_cons hk, ← drop_eq_getElem_cons h₀, take_append_drop]
+
+/-- Swapping two distinct adjacent letters swaps their ranks in the standardization. The ranks
+of the prefix and of the suffix stay where they are. -/
+theorem stdWord_append_cons_cons_swap (p q : List α) {a b : α} (hab : a ≠ b) :
+    ∃ (P Q : List ℕ) (A B : ℕ), P.length = p.length ∧
+      (p ++ a :: b :: q).stdWord = P ++ A :: B :: Q ∧
+      (p ++ b :: a :: q).stdWord = P ++ B :: A :: Q := by
+  set w := p ++ a :: b :: q
+  have hlen : w.length = p.length + q.length + 2 := by simp [w]; omega
+  let i : Fin w.length := ⟨p.length, by omega⟩
+  let j : Fin w.length := ⟨p.length + 1, by omega⟩
+  -- Identify the two distinct adjacent letters.
+  have hwi : w.get i = a := by
+    have h : w[(i : ℕ)]? = some a := by simp [w, i]
+    simpa using h
+  have hwj : w.get j = b := by
+    have h : w[(j : ℕ)]? = some b := by simp [w, j]
+    simpa using h
+  -- Write the word with the exchanged letters as a reordered tuple.
+  have hw' : p ++ b :: a :: q = ofFn (w.get ∘ Equiv.swap i j) :=
+    append_swap_eq_ofFn p q a b (ofFn_get w).symm rfl rfl
+  -- Compute the standardization of the reordered tuple.
+  have hwstd : (p ++ b :: a :: q).stdWord =
+      ofFn fun t => (Tuple.standardize w.get (Equiv.swap i j t) : ℕ) := by
+    rw [hw', stdWord_ofFn_comp_swap w.get (i := i) (j := j) rfl (by rwa [hwi, hwj])]
+  -- Split the standardization at the two exchanged positions and compare entrywise.
+  obtain ⟨P, Q, A, B, hP, hsplit⟩ :=
+    exists_append_cons_cons w.stdWord (k := p.length) (by simp; omega)
+  refine ⟨P, Q, A, B, hP, hsplit, ?_⟩
+  rw [hwstd]
+  refine (append_swap_eq_ofFn P Q A B (f := fun k => (Tuple.standardize w.get k : ℕ))
+    (i := i) (j := j) ?_ hP.symm (by simp [j, hP])).symm
+  rw [← hsplit, stdWord_def]
 
 /-- The letters of the standardization of a word of length `n` are the numbers less than `n`. -/
 @[simp]
