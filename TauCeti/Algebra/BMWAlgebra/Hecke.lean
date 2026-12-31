@@ -192,8 +192,8 @@ theorem mk_g_mul_self (hz : algebraMap GenericRing S GenericRing.z = (q : S) - �
     (i : Fin (n - 1)) :
     (heckeIdeal S n).ringCon.mkₐ S (g i) * (heckeIdeal S n).ringCon.mkₐ S (g i) =
       ((q : S) - ↑q⁻¹) • (heckeIdeal S n).ringCon.mkₐ S (g i) + 1 := by
-  rw [← map_mul, g_mul_self, map_sub, map_add, map_one, map_smul, map_smul, RingCon.mkₐ_apply,
-    mk_e_eq_zero,
+  rw [← map_mul, g_mul_self, map_sub, map_add, map_one, map_smul, map_smul,
+    RingCon.mkₐ_apply, RingCon.mkₐ_apply, RingCon.mkₐ_apply, RingCon.mkₐ_apply, mk_e_eq_zero,
     smul_zero, sub_zero, hz, add_comm]
 
 /-- The inverse of the Hecke quotient, from `H_n(q)` to the quotient of `BW_n(S)` by the ideal of
@@ -266,7 +266,7 @@ theorem mem_heckeIdeal_iff_toHecke_eq_zero
   refine ⟨fun hx ↦ (mem_ker _).1 (heckeIdeal_le_ker_toHecke q hz hx), fun hx ↦ ?_⟩
   have hmk : (heckeIdeal S n).ringCon.mkₐ S x = 0 := by
     apply (quotientHeckeIdealEquiv (n := n) q hz).injective
-    rw [← RingCon.mkₐ_apply, quotientHeckeIdealEquiv_mk, hx, map_zero]
+    rw [RingCon.mkₐ_apply, quotientHeckeIdealEquiv_mk, hx, map_zero]
   have hmk' : (heckeIdeal S n).ringCon.mk' x = 0 := by simpa [RingCon.mkₐ] using hmk
   rwa [← mem_ker, ker_ringCon_mk'] at hmk'
 
