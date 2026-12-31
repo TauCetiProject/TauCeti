@@ -150,14 +150,10 @@ variable {E M : Type} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensio
   [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M] [T2Space M]
   [SigmaCompactSpace M]
 
-/-- **The canonical class is the negative first Chern class of the holomorphic tangent bundle.**
-The canonical bundle is first identified with the determinant of the cotangent bundle. A smooth
-Hermitian metric then identifies the tangent bundle conjugate-linearly with its continuous dual,
-which negates the first Chern class. -/
-theorem lineFirstChernClass_eq_neg_firstChernClass_tangentSpace :
-    lineFirstChernClass
-        (E [⋀^Fin (finrank ℂ E)]→L[ℂ] ℂ) (CanonicalBundle 𝓘(ℂ, E) M)
-        (finBasis ℂ E).finrank_continuousAlternatingMap_eq_one =
+/-- The first Chern class of the complex cotangent bundle is minus that of the tangent bundle, as
+a smooth Hermitian metric identifies the tangent bundle conjugate-linearly with its dual. -/
+private theorem firstChernClass_cotangent_eq_neg_tangentSpace :
+    firstChernClass (StrongDual ℂ E) (fun x : M ↦ StrongDual ℂ (TangentSpace 𝓘(ℂ, E) x)) =
       -firstChernClass E (TangentSpace 𝓘(ℂ, E) : M → Type) := by
   let : TopologicalSpace
       (TotalSpace (StrongDual ℂ E) (fun x : M ↦ StrongDual ℂ (TangentSpace 𝓘(ℂ, E) x))) :=
@@ -189,11 +185,24 @@ theorem lineFirstChernClass_eq_neg_firstChernClass_tangentSpace :
       (φ := fun x ↦
         (bundleToDual E (TangentSpace 𝓘(ℂ, E)) ℂ x).toContinuousLinearEquiv)
       (continuous_bundleToDual ℂ)
-  have hcotangent :
-      firstChernClass (StrongDual ℂ E)
-          (fun x ↦ StrongDual ℂ (TangentSpace 𝓘(ℂ, E) x)) =
-        -firstChernClass E (TangentSpace 𝓘(ℂ, E) : M → Type) := by
-    simpa only [neg_neg] using (congrArg Neg.neg hdual).symm
+  simpa only [neg_neg] using (congrArg Neg.neg hdual).symm
+
+/-- **The canonical class is the negative first Chern class of the holomorphic tangent bundle.**
+The canonical bundle is first identified with the determinant of the cotangent bundle. A smooth
+Hermitian metric then identifies the tangent bundle conjugate-linearly with its continuous dual,
+which negates the first Chern class. -/
+theorem lineFirstChernClass_eq_neg_firstChernClass_tangentSpace :
+    lineFirstChernClass
+        (E [⋀^Fin (finrank ℂ E)]→L[ℂ] ℂ) (CanonicalBundle 𝓘(ℂ, E) M)
+        (finBasis ℂ E).finrank_continuousAlternatingMap_eq_one =
+      -firstChernClass E (TangentSpace 𝓘(ℂ, E) : M → Type) := by
+  let : TopologicalSpace
+      (TotalSpace (StrongDual ℂ E) (fun x : M ↦ StrongDual ℂ (TangentSpace 𝓘(ℂ, E) x))) :=
+    inferInstance
+  let : FiberBundle (StrongDual ℂ E)
+      (fun x : M ↦ StrongDual ℂ (TangentSpace 𝓘(ℂ, E) x)) := inferInstance
+  let : VectorBundle ℂ (StrongDual ℂ E)
+      (fun x : M ↦ StrongDual ℂ (TangentSpace 𝓘(ℂ, E) x)) := inferInstance
   have hcanonical :
       lineFirstChernClass
           (E [⋀^Fin (finrank ℂ E)]→L[ℂ] ℂ) (CanonicalBundle 𝓘(ℂ, E) M)
@@ -211,7 +220,7 @@ theorem lineFirstChernClass_eq_neg_firstChernClass_tangentSpace :
       (finrank_self ℂ) (finBasis ℂ E).finrank_continuousAlternatingMap_eq_one
     exact ((detCotangentDiffeomorph 𝓘(ℂ, E) M 0).symm.continuous.congr fun p ↦
       detCotangentDiffeomorph_symm_apply 0 p)
-  exact hcanonical.trans hcotangent
+  exact hcanonical.trans firstChernClass_cotangent_eq_neg_tangentSpace
 
 variable [CompactSpace M]
 
