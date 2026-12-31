@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 public import Mathlib.Topology.Algebra.LinearTopology
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+import TauCeti.Algebra.Order.Ring.IsPowMul
 import TauCeti.Topology.Algebra.LinearTopology
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
@@ -130,5 +131,5 @@ theorem IsPowMul.isLinearTopology_of_forall_mem_apply_le_one {A S F : Type*} [Co
     {f : F} (hpow : IsPowMul f)
     (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) {A' : S}
     (hA' : ∀ a ∈ A', f a ≤ 1) : IsLinearTopology A' A' :=
-  (hpow.isNonarchimedean_of_forall_natCast_le_one fun n ↦
+  (hpow.isNonarchimedean_of_forall_natCast_le_one (map_add_le_add f) (map_mul_le_mul f) fun n ↦
     hA' n (natCast_mem A' n)).isLinearTopology_of_forall_mem_apply_le_one hf hA'
