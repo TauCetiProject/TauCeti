@@ -118,10 +118,10 @@ private theorem isIso_smoothLevelInvariantsCompMap (V : SmoothRep.{w} A G) :
   · exact Subtype.ext <| Subtype.ext <|
       (key v).symm.trans ((congrArg Subtype.val hv).trans (key v'))
   · -- The vector `x` of `V` is fixed by every element of `U` that `φ` sends into the kernel of `ψ`,
-    -- so by the kernel of `φ`, and then as a vector of `V^{ker φ}` by the kernel of `ψ`. A vector of
-    -- a value of `smoothLevelInvariantsFunctor` is by definition a vector of `invariants _`, that is
-    -- a vector with a proof that every element of the kernel fixes it. The proofs `x.property` and
-    -- `fun y ↦ _`, `fun s ↦ _` below are used in this form.
+    -- so by the kernel of `φ`, and then as a vector of `V^{ker φ}` by the kernel of `ψ`.
+    -- By definition a vector of a value of `smoothLevelInvariantsFunctor` is in `invariants _`,
+    -- that is, a vector with a proof that every element of the kernel fixes it. The proofs
+    -- `x.property`, `fun y ↦ _` and `fun s ↦ _` below are used in this form.
     have hx (y : U) (hy : φ y ∈ S) (hy' : ψ ⟨φ y, hy⟩ = 1) :
         V.obj.ρ (y : G) x.val = x.val := by
       obtain ⟨_, hz⟩ := h ⟨y, hS y hy⟩

@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Smooth.Res.Exact
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Trivial
 import TauCeti.RepresentationTheory.Stabilizer
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 import TauCeti.Topology.Algebra.Group.OpenQuotient
 
@@ -41,6 +42,8 @@ of `Q` and `φ'` is the restriction of `φ`, it is an equality of representation
 
 * `TauCeti.SmoothRep.smoothLevelInvariantsFunctor`: the functor `V ↦ V^{ker φ}` from smooth
   representations of `G` to smooth representations of `Q`.
+* `TauCeti.SmoothRep.smoothLevelInvariantsFunctorTopIso`: for `U = G`, this is the functor
+  `kerInvariantsFunctor` of invariants under the kernel of `G → Q`.
 * `TauCeti.SmoothRep.smoothLevelInvariantsLift`: maps of smooth representations of `Q` into
   `V^{ker φ}`, from a linear map to `V`.
 * `TauCeti.SmoothRep.smoothLevelInvariantsAdjunction`: for open `U`, the adjunction between
@@ -294,6 +297,53 @@ theorem trivial_hom_levelInvariantsFunctor_ext {V : SmoothRep.{u} A G}
   refine (Rep.trivialHomEquivInvariants _).injective (Subtype.ext ?_)
   rw [Rep.coe_trivialHomEquivInvariants_apply, Rep.coe_trivialHomEquivInvariants_apply]
   exact levelInvariantsFunctor_obj_ext h
+
+/-! ### The whole group as the subgroup -/
+
+section Top
+
+variable {ρ : G →ₜ* Q} (hρ : IsOpenQuotientMap ρ)
+
+include hρ in
+/-- An open quotient map on `G` is still an open quotient map on `G` as a subgroup of itself. -/
+theorem isOpenQuotientMap_comp_subtype_top :
+    IsOpenQuotientMap (ρ.comp
+      (⟨(⊤ : Subgroup G).subtype, continuous_subtypeVal⟩ : (⊤ : Subgroup G) →ₜ* G)) :=
+  hρ.comp (f := ((⊤ : Subgroup G).subtype : (⊤ : Subgroup G) → G))
+    ⟨fun x ↦ ⟨⟨x, Subgroup.mem_top x⟩, rfl⟩, continuous_subtypeVal,
+      isOpen_univ.isOpenMap_subtypeVal⟩
+
+/-- The invariants of a smooth representation of `G` under the kernel of `ρ : G → Q` do not change
+if `G` is seen as a subgroup of itself. -/
+noncomputable def smoothLevelInvariantsFunctorTopIso :
+    kerInvariantsFunctor.{w} A ρ hρ ≅
+      smoothLevelInvariantsFunctor A _ (isOpenQuotientMap_comp_subtype_top hρ) :=
+  have := isIso_kerInvariantsFunctorToRes.{w} A ρ hρ (isOpenQuotientMap_comp_subtype_top hρ) _ rfl
+    fun x hx ↦ ⟨⟨x, Subgroup.mem_top x⟩, by
+      simpa [TauCeti.ContinuousMonoidHom.mk_subtype_eq_subgroupSubtype] using hx, rfl⟩
+  @asIso _ _ _ _ (kerInvariantsFunctorToRes A ρ hρ (isOpenQuotientMap_comp_subtype_top hρ) _ rfl)
+    this
+
+/-- The isomorphism `smoothLevelInvariantsFunctorTopIso` does not change the vector of `V`. -/
+@[simp↓]
+theorem coe_smoothLevelInvariantsFunctorTopIso_hom_app_hom_hom_apply (V : SmoothRep.{w} A G)
+    (v : ((kerInvariantsFunctor A ρ hρ).obj V).obj) :
+    Subtype.val (((smoothLevelInvariantsFunctorTopIso A hρ).hom.app V).hom.hom v) =
+      (Subtype.val v : V.obj) :=
+  coe_kerInvariantsFunctorToRes_app_hom_hom_apply A ρ hρ _ _ rfl V v
+
+/-- The inverse of `smoothLevelInvariantsFunctorTopIso` does not change the vector of `V`. -/
+@[simp↓]
+theorem coe_smoothLevelInvariantsFunctorTopIso_inv_app_hom_hom_apply (V : SmoothRep.{w} A G)
+    (v : ((smoothLevelInvariantsFunctor A _ (isOpenQuotientMap_comp_subtype_top hρ)).obj V).obj) :
+    Subtype.val (p := (· ∈ invariants (V.obj.ρ.comp (ρ : G →* Q).ker.subtype)))
+      (((smoothLevelInvariantsFunctorTopIso A hρ).inv.app V).hom.hom v) = Subtype.val v := by
+  have hv := congr(($((smoothLevelInvariantsFunctorTopIso A hρ).inv_hom_id_app V)).hom.hom v)
+  rw [comp_hom_hom_apply, id_hom_hom_apply] at hv
+  exact (coe_smoothLevelInvariantsFunctorTopIso_hom_app_hom_hom_apply A hρ V _).symm.trans
+    (congrArg Subtype.val hv)
+
+end Top
 
 /-! ### Trivial coefficients -/
 

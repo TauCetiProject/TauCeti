@@ -85,18 +85,6 @@ private theorem isZero_of_isZero_smoothLevelInvariantsFunctor_obj {W : SmoothRep
         congr($(map_one W.obj.ρ) v).trans (one_apply_eq_self v)⟩
   exact congrArg Subtype.val (h0.elim (w v) (w v'))
 
-omit [SeparatelyContinuousMul Γ] [SeparatelyContinuousMul Q] in
-/-- The invariants under the kernel of `ρ : Γ → Q` do not change if `Γ` is seen as a subgroup of
-itself. -/
-private theorem nonempty_kerInvariantsFunctor_iso_top
-    (hρ' : IsOpenQuotientMap
-      (ρ.comp (⟨(⊤ : Subgroup Γ).subtype, continuous_subtypeVal⟩ : (⊤ : Subgroup Γ) →ₜ* Γ))) :
-    Nonempty (kerInvariantsFunctor.{max u v} A ρ hρ ≅ smoothLevelInvariantsFunctor A _ hρ') :=
-  have := isIso_kerInvariantsFunctorToRes.{max u v} A ρ hρ hρ' _ rfl fun x hx ↦
-    ⟨⟨x, Subgroup.mem_top x⟩, by
-      simpa [TauCeti.ContinuousMonoidHom.mk_subtype_eq_subgroupSubtype] using hx, rfl⟩
-  ⟨@asIso _ _ _ _ _ this⟩
-
 include hφ hφ' hU h hρ hρH hker in
 /-- The main theorem of this file, with a quotient `Γ` of `U` over `Q` and the image `H` of `U'`
 in `Γ`, such that the kernel of `Γ → Q` meets `H` trivially. -/
@@ -123,24 +111,20 @@ private theorem homologyIn_rightDerivedFunctor_smoothLevelInvariantsFunctor_obj_
   have : PreservesFiniteColimits E := inferInstanceAs (PreservesFiniteColimits (_ ⋙ _))
   have : PreservesFiniteColimits (indFunctor.{u, v, u} A H) :=
     preservesFiniteColimits_indFunctor_of_isOpen hHo
-  have hρ' : IsOpenQuotientMap
-      (ρ.comp (⟨(⊤ : Subgroup Γ).subtype, continuous_subtypeVal⟩ : (⊤ : Subgroup Γ) →ₜ* Γ)) :=
-    hρ.comp (f := ((⊤ : Subgroup Γ).subtype : (⊤ : Subgroup Γ) → Γ))
-      ⟨fun x ↦ ⟨⟨x, Subgroup.mem_top x⟩, rfl⟩, continuous_subtypeVal,
-        isOpen_univ.isOpenMap_subtypeVal⟩
-  obtain ⟨eρ⟩ := nonempty_kerInvariantsFunctor_iso_top.{u, v} (A := A) hρ hρ'
   -- Then `RΓ(ker φ', L)` and `RΓ(ker φ, L)` are the derived invariants of `X` under the kernels of
   -- `ρ` on `H` and on `Γ`.
   let e' := (smoothLevelInvariantsRightDerivedFunctorCompIso hq hρH hφ' hU
     (fun x hx ↦ (hHU x).1 hx) (fun x ↦ ⟨(hHU _).2 x.property, (h x).trans (hρq _).symm⟩) hUo).app L
-  let e := (smoothLevelInvariantsRightDerivedFunctorCompIso hq hρ' hφ le_rfl
+  let e := (smoothLevelInvariantsRightDerivedFunctorCompIso hq
+    (isOpenQuotientMap_comp_subtype_top hρ) hφ le_rfl
     (fun x _ ↦ x.property) (fun x ↦ ⟨Subgroup.mem_top _, (hρq _).symm⟩) hUo).app L
   let eX (n : ℤ) := (E.rightDerivedFunctorCompHomologyFunctorIso n).app X
   have : X.IsGE a := (X.isGE_iff a).2 fun n hn ↦
     isZero_of_isZero_smoothLevelInvariantsFunctor_obj hρH hker <|
       (isZero_of_isGE _ a n hn).of_iso ((eX n).symm ≪≫ (homologyFunctor _ n).mapIso e'.symm)
   exact (homologyIn P).prop_of_iso
-    (e ≪≫ ((NatIso.rightDerivedFunctor eρ).app X).symm).symm <|
+    (e ≪≫ ((NatIso.rightDerivedFunctor
+      (smoothLevelInvariantsFunctorTopIso.{max u v} A hρ)).app X).symm).symm <|
       homologyIn_rightDerivedFunctor_kerInvariantsFunctor_obj.{_, w₂, u, v, v} hρ hρH P a fun n ↦
         P.prop_of_iso ((homologyFunctor _ n).mapIso e' ≪≫ eX n) ((homologyIn_iff _).1 hL n)
 
@@ -167,9 +151,9 @@ theorem homologyIn_rightDerivedFunctor_smoothLevelInvariantsFunctor_obj
   let q : U →ₜ* U ⧸ N := QuotientTopGroup.mk N
   have hq : IsOpenQuotientMap q := QuotientGroup.isOpenQuotientMap_mk
   have : SeparatelyContinuousMul (U ⧸ N) := hq.isQuotientMap.separatelyContinuousMul
-  let ρ : (U ⧸ N) →ₜ* Q := ⟨QuotientGroup.lift N (φ : U →* Q) inf_le_right,
-    hq.isQuotientMap.continuous_iff.2 φ.continuous⟩
-  have hρq (x : U) : ρ (q x) = φ x := QuotientGroup.lift_mk' N inf_le_right x
+  let ρ : (U ⧸ N) →ₜ* Q := ContinuousMonoidHom.quotientLift φ N inf_le_right
+  have hρq (x : U) : ρ (q x) = φ x :=
+    ContinuousMonoidHom.quotientLift_mk φ N inf_le_right x
   let H : Subgroup (U ⧸ N) := (U'.subgroupOf U).map q
   have hHU (x : U) : q x ∈ H ↔ (x : G) ∈ U' := by
     refine ⟨?_, fun hx ↦ Subgroup.mem_map_of_mem _ hx⟩
