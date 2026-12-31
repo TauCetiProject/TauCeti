@@ -365,6 +365,68 @@ lemma trans_counit (e₁ : a ≌ b) (e₂ : b ≌ c) :
       Adjunction.compUnit, Adjunction.compCounit, adj_unit, adj_counit]
     bicategory
 
+variable {d : B}
+
+/-- Rebracketing a triple composite transports its specified unit. -/
+theorem trans_assoc_unit (e₁ : a ≌ b) (e₂ : b ≌ c) (e₃ : c ≌ d) :
+    (((e₁.trans e₂).trans e₃).unit.hom ≫
+      (α_ e₁.hom e₂.hom e₃.hom).hom ▷ (e₃.inv ≫ (e₂.inv ≫ e₁.inv))) ≫
+        (e₁.hom ≫ (e₂.hom ≫ e₃.hom)) ◁ (α_ e₃.inv e₂.inv e₁.inv).inv =
+          (e₁.trans (e₂.trans e₃)).unit.hom := by
+  simp only [trans_unit]
+  dsimp only [Equivalence.trans, mkOfAdjointifyCounit, Iso.trans, Iso.symm,
+    whiskerLeftIso, whiskerRightIso]
+  bicategory
+
+
+/-- Rebracketing a triple composite transports its specified counit. -/
+theorem trans_assoc_counit (e₁ : a ≌ b) (e₂ : b ≌ c) (e₃ : c ≌ d) :
+    ((α_ e₃.inv e₂.inv e₁.inv).inv ▷ ((e₁.hom ≫ e₂.hom) ≫ e₃.hom) ≫
+      ((e₃.inv ≫ e₂.inv) ≫ e₁.inv) ◁ (α_ e₁.hom e₂.hom e₃.hom).hom) ≫
+        (e₁.trans (e₂.trans e₃)).counit.hom =
+          ((e₁.trans e₂).trans e₃).counit.hom := by
+  simp only [trans_counit]
+  dsimp only [Equivalence.trans, mkOfAdjointifyCounit, Iso.trans, Iso.symm,
+    whiskerLeftIso, whiskerRightIso]
+  bicategory
+
+
+/-- The specified left identity composite transports its unit by the native unitors. -/
+theorem id_trans_unit (e : a ≌ b) :
+    ((((Equivalence.id a).trans e).unit.hom ≫
+      (λ_ e.hom).hom ▷ (e.inv ≫ 𝟙 a)) ≫ e.hom ◁ (ρ_ e.inv).hom) = e.unit.hom := by
+  simp only [trans_unit]
+  dsimp only [Equivalence.id, Iso.trans, Iso.symm, whiskerLeftIso, whiskerRightIso]
+  bicategory
+
+
+/-- The specified left identity composite transports its counit by the native unitors. -/
+theorem id_trans_counit (e : a ≌ b) :
+    ((ρ_ e.inv).hom ▷ (𝟙 a ≫ e.hom) ≫ e.inv ◁ (λ_ e.hom).hom) ≫ e.counit.hom =
+      ((Equivalence.id a).trans e).counit.hom := by
+  simp only [trans_counit]
+  dsimp only [Equivalence.id, Iso.trans, Iso.symm, whiskerLeftIso, whiskerRightIso]
+  bicategory
+
+
+/-- The specified right identity composite transports its unit by the native unitors. -/
+theorem trans_id_unit (e : a ≌ b) :
+    ((e.trans (Equivalence.id b)).unit.hom ≫ (ρ_ e.hom).hom ▷ (𝟙 b ≫ e.inv)) ≫
+      e.hom ◁ (λ_ e.inv).hom = e.unit.hom := by
+  simp only [trans_unit]
+  dsimp only [Equivalence.id, Iso.trans, Iso.symm, whiskerLeftIso, whiskerRightIso]
+  bicategory
+
+
+/-- The specified right identity composite transports its counit by the native unitors. -/
+theorem trans_id_counit (e : a ≌ b) :
+    ((λ_ e.inv).hom ▷ (e.hom ≫ 𝟙 b) ≫ e.inv ◁ (ρ_ e.hom).hom) ≫ e.counit.hom =
+      (e.trans (Equivalence.id b)).counit.hom := by
+  simp only [trans_counit]
+  dsimp only [Equivalence.id, Iso.trans, Iso.symm, whiskerLeftIso, whiskerRightIso]
+  bicategory
+
+
 end Equivalence
 
 end CategoryTheory.Bicategory
