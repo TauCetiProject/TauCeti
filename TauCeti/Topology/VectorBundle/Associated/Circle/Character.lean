@@ -138,13 +138,13 @@ open Bundle Module MulOpposite
 
 namespace TauCeti
 
-variable {G : Type} [Group G] [TopologicalSpace G]
+variable {G : Type*} [Group G] [TopologicalSpace G]
 
 namespace PrincipalBundle
 
 variable {B : Type} [TopologicalSpace B]
 
-variable (P : B → Type) [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+variable (P : B → Type*) [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
 
 /-- The **first Chern class of the line of a character**: for a principal `G`-bundle `P → B` and a
@@ -334,8 +334,8 @@ theorem lineFirstChernClass_pullback (Q : B → Type) [TopologicalSpace (TotalSp
 `θ (g g') = θ g · θ g'` is a hypothesis, and the proof uses neither: `φ` induces an equivariant map
 from `P` to the pullback of `Q ×_ψ U(1)`. When `B` is nonempty, the second follows from the
 equivariance of `φ`, because `H` acts freely on the fibres of `Q`. -/
-theorem singularCohomologyMap_characterFirstChernClass_of_equivariant {H : Type} [Group H]
-    [TopologicalSpace H] {B' : Type} [TopologicalSpace B'] (Q : B' → Type)
+theorem singularCohomologyMap_characterFirstChernClass_of_equivariant {H : Type*} [Group H]
+    [TopologicalSpace H] {B' : Type} [TopologicalSpace B'] (Q : B' → Type*)
     [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)] [FiberBundle H Q]
     [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q] {χ : G →ₜ* Circle} {ψ : H →ₜ* Circle}
     {f : C(B, B')} {φ : ∀ b, P b → Q (f b)} {θ : G → H}
@@ -362,8 +362,8 @@ principal `G`-bundle, `Q → B'` a principal `H`-bundle, and `φ : P → Q` a co
 `ψ (θ g) = (χ g)⁻¹`, then `f^* c₁(Q ×_ψ ℂ) = -c₁(P ×_χ ℂ)`. For charge conjugation in
 Seiberg–Witten theory, with `χ` and `ψ` the evaluations of gauge transformations at a point and
 `θ g = g⁻¹`, this says that the point class pulls back to its negative. -/
-theorem singularCohomologyMap_characterFirstChernClass_eq_neg {H : Type} [Group H]
-    [TopologicalSpace H] {B' : Type} [TopologicalSpace B'] (Q : B' → Type)
+theorem singularCohomologyMap_characterFirstChernClass_eq_neg {H : Type*} [Group H]
+    [TopologicalSpace H] {B' : Type} [TopologicalSpace B'] (Q : B' → Type*)
     [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)] [FiberBundle H Q]
     [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q] {χ : G →ₜ* Circle} {ψ : H →ₜ* Circle}
     {f : C(B, B')} {φ : ∀ b, P b → Q (f b)} {θ : G → H}
@@ -380,8 +380,8 @@ let `Q` be a principal `H`-bundle over the same base as `P`, and let `φ : P →
 fibrewise map with `φ (p · g) = φ p · ρ g`. Then for every character `ψ` of `H`, the line of
 `ψ ∘ ρ` on `P` and the line of `ψ` on `Q` have the same first Chern class,
 `c₁(P ×_{ψ ∘ ρ} ℂ) = c₁(Q ×_ψ ℂ)`. -/
-theorem characterFirstChernClass_comp_of_equivariant {H : Type} [Group H] [TopologicalSpace H]
-    (Q : B → Type) [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
+theorem characterFirstChernClass_comp_of_equivariant {H : Type*} [Group H] [TopologicalSpace H]
+    (Q : B → Type*) [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
     [FiberBundle H Q] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q] (ρ : G →ₜ* H)
     (ψ : H →ₜ* Circle) (φ : ∀ b, P b → Q b)
     (hφ : ∀ b (p : P b) (g : G), φ b (op g • p) = op (ρ g) • φ b p)
@@ -394,7 +394,7 @@ theorem characterFirstChernClass_comp_of_equivariant {H : Type} [Group H] [Topol
 /-- **Lines of characters of an extension.** For a continuous homomorphism `ρ : G → H` and a
 character `ψ` of `H`, the line of `ψ` on the extension `P ×_ρ H` has the first Chern class of the
 line of `ψ ∘ ρ` on `P`. -/
-theorem characterFirstChernClass_extend {H : Type} [Group H] [TopologicalSpace H]
+theorem characterFirstChernClass_extend {H : Type*} [Group H] [TopologicalSpace H]
     [IsTopologicalGroup H] (ρ : G →* H) (hρ : Continuous ρ) (ψ : H →ₜ* Circle) :
     characterFirstChernClass (Extend P ρ hρ) ψ = characterFirstChernClass P (ψ.comp ⟨ρ, hρ⟩) :=
   (characterFirstChernClass_comp_of_equivariant P (Extend P ρ hρ) ⟨ρ, hρ⟩ ψ
@@ -405,7 +405,7 @@ theorem characterFirstChernClass_extend {H : Type} [Group H] [TopologicalSpace H
 covering `f : B → B'`. Then `c₁(P ×_χ ℂ) = f^* c₁(Q ×_χ ℂ)` for every character `χ` of `G`: the map
 `Φ` identifies `P` with the pullback of `Q`. -/
 theorem characterFirstChernClass_eq_singularCohomologyMap_of_equivariant
-    {B' : Type} [TopologicalSpace B'] (Q : B' → Type) [TopologicalSpace (TotalSpace G Q)]
+    {B' : Type} [TopologicalSpace B'] (Q : B' → Type*) [TopologicalSpace (TotalSpace G Q)]
     [∀ b, TopologicalSpace (Q b)] [FiberBundle G Q] [∀ b, MulAction Gᵐᵒᵖ (Q b)]
     [PrincipalBundle G Q] (χ : G →ₜ* Circle) (f : C(B, B'))
     {Φ : TotalSpace G P → TotalSpace G Q} (hΦ : Continuous Φ)

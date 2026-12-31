@@ -63,8 +63,8 @@ variable {B : Type} [TopologicalSpace B] {V : Type} [NormedAddCommGroup V] [Norm
 
 section Basis
 
-variable {G : Type} [Group G] [TopologicalSpace G]
-  (P : B → Type) [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+variable {G : Type*} [Group G] [TopologicalSpace G]
+  (P : B → Type*) [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [DistribMulAction G V] [SMulCommClass G ℂ V] [ContinuousSMul G V]
 
@@ -105,8 +105,8 @@ end Basis
 
 section Compact
 
-variable {G : Type} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
-  (P : B → Type) [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+variable {G : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  (P : B → Type*) [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [DistribMulAction G V] [SMulCommClass G ℂ V] [ContinuousSMul G V]
 

@@ -69,8 +69,8 @@ open Bundle
 
 namespace TauCeti.PrincipalBundle
 
-variable {G : Type} [Group G] [TopologicalSpace G] {B : Type} [TopologicalSpace B]
-  (P : B → Type) [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+variable {G : Type*} [Group G] [TopologicalSpace G] {B : Type} [TopologicalSpace B]
+  (P : B → Type*) [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   {X : Type} [TopologicalSpace X] [MulAction G X] [ContinuousSMul G X]
 

@@ -105,8 +105,8 @@ namespace TauCeti
 
 attribute [local instance] MonoidalPreadditive.monoidalLinearInt
 
-variable {G : Type} [Group G] [TopologicalSpace G] {B : Type} [TopologicalSpace B]
-  (P : B → Type) [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+variable {G : Type*} [Group G] [TopologicalSpace G] {B : Type} [TopologicalSpace B]
+  (P : B → Type*) [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
 
 section BaseMap
@@ -114,7 +114,7 @@ section BaseMap
 variable {V : Type} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   [NormedSpace ℝ V] [IsScalarTower ℝ ℂ V]
   [DistribMulAction G V] [SMulCommClass G ℂ V] [ContinuousSMul G V]
-  {B' : Type} [TopologicalSpace B'] (Q : B' → Type) [TopologicalSpace (TotalSpace G Q)]
+  {B' : Type} [TopologicalSpace B'] (Q : B' → Type*) [TopologicalSpace (TotalSpace G Q)]
   [∀ b, TopologicalSpace (Q b)] [FiberBundle G Q] [∀ b, MulAction Gᵐᵒᵖ (Q b)]
   [PrincipalBundle G Q] {r : ℕ}
 
@@ -301,9 +301,9 @@ end PrincipalBundle
 
 namespace PrincipalBundle
 
-universe u
+universe u v
 
-variable {G : Type*} [Group G] [TopologicalSpace G] {B : Type u} [TopologicalSpace B]
+variable {G : Type*} [Group G] [TopologicalSpace G] {B : Type (max u v)} [TopologicalSpace B]
   (P : B → Type*) [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
 
@@ -311,7 +311,7 @@ variable {G : Type*} [Group G] [TopologicalSpace G] {B : Type u} [TopologicalSpa
 instance on a line, then the bundle associated with a finite product of representations that has
 `L j` as a factor has Euler class zero. -/
 theorem complexEulerClass_associatedBundle_pi_eq_zero_of_forall_smul_eq_self
-    {κ : Type u} [Fintype κ] {L : κ → Type u}
+    {κ : Type v} [Fintype κ] {L : κ → Type u}
     [∀ j, NormedAddCommGroup (L j)] [∀ j, NormedSpace ℂ (L j)] [∀ j, FiniteDimensional ℂ (L j)]
     [∀ j, DistribMulAction G (L j)]
     [∀ j, SMulCommClass G ℂ (L j)] [∀ j, ContinuousSMul G (L j)] {j : κ}

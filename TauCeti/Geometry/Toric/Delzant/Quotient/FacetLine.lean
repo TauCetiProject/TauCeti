@@ -198,8 +198,10 @@ end
 
 namespace IsDelzant
 
--- The first Chern classes of the lines of characters are built for
--- `Type`, so the facet lines are too.
+section FacetClass
+
+-- Cohomology is built for base spaces in `Type`, and the base `Z / N_Δ` lies in the universe of
+-- `ι`.
 variable {ι N V : Type} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {u : ι → N} {c : ι → ℝ} [Fintype ι] [FiniteDimensional ℝ V]
   (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
@@ -260,7 +262,14 @@ theorem sum_zsmul_facetClass_eq_zero (m : N →+ ℤ) :
     PrincipalBundle.characterFirstChernClassHom_apply, toMul_ofMul] at h
   simp only [facetClass, ← map_zsmul, ← map_sum, h, map_zero]
 
+end FacetClass
+
 /-! ### The coordinate sections of the facet lines -/
+
+variable {ι N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {i : N →+ V} {u : ι → N} {c : ι → ℝ} [Fintype ι] [FiniteDimensional ℝ V]
+  (hΔ : IsDelzant i u c) (hi : IsIntegralLattice i)
+include hΔ hi
 
 omit [FiniteDimensional ℝ V] hΔ hi in
 variable (c) in
