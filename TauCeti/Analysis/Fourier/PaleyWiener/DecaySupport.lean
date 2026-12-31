@@ -7,13 +7,13 @@ module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Contour.HorizontalLineShift
 
 /-!
 # Fourier support from horizontal decay
 
-For an entire function with a horizontal majorant of the form
+For an entire function with values in a complex normed space and a horizontal majorant of the form
 `C exp(a |y|) / (1 + x²)`, shift the Fourier integral into the half-plane where its
 exponential kernel damps the growth. The Fourier transform vanishes off the interval
 `[-a / (2π), a / (2π)]`.
@@ -35,9 +35,8 @@ private theorem norm_fourierTwist (F : ℂ → ℂ) (ξ x y : ℝ) :
     re_ofNat, im_ofNat, I_re, I_im]
   ring
 
-/-- Under uniform quadratic decay in the real direction, a radial type bound on horizontal
-lines makes the Fourier transform vanish above the corresponding positive frequency. -/
-theorem fourier_eq_zero_of_horizontal_decay (F : ℂ → ℂ) {a C ξ : ℝ}
+/-- The scalar case of `TauCeti.fourier_eq_zero_of_horizontal_decay`. -/
+private theorem fourier_eq_zero_of_horizontal_decay_complex (F : ℂ → ℂ) {a C ξ : ℝ}
     (hF : Differentiable ℂ F)
     (h : ∀ x y : ℝ, ‖F (x + y * I)‖ ≤ C * Real.exp (a * |y|) * (1 + x ^ 2)⁻¹)
     (hξ : a < 2 * π * ξ) : 𝓕 (fun x : ℝ ↦ F x) ξ = 0 := by
@@ -64,9 +63,34 @@ theorem fourier_eq_zero_of_horizontal_decay (F : ℂ → ℂ) {a C ξ : ℝ}
   push_cast
   ring
 
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- Under uniform quadratic decay in the real direction, a radial type bound on horizontal
+lines makes the Fourier transform vanish above the corresponding positive frequency. -/
+theorem fourier_eq_zero_of_horizontal_decay (F : ℂ → E) {a C ξ : ℝ}
+    (hF : Differentiable ℂ F)
+    (h : ∀ x y : ℝ, ‖F (x + y * I)‖ ≤ C * Real.exp (a * |y|) * (1 + x ^ 2)⁻¹)
+    (hξ : a < 2 * π * ξ) : 𝓕 (fun x : ℝ ↦ F x) ξ = 0 := by
+  by_cases hE : CompleteSpace E
+  swap
+  · rw [Real.fourier_eq, integral_of_not_completeSpace hE]
+  have hi : Integrable (fun x : ℝ ↦ F x) :=
+    (integrable_inv_one_add_sq.const_mul C).mono'
+      (hF.continuous.comp continuous_ofReal).aestronglyMeasurable
+      (ae_of_all _ fun x ↦ by simpa using h x 0)
+  -- Test the transform against continuous linear functionals.
+  refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℂ) fun ℓ ↦ ?_
+  have hℓ := fourier_eq_zero_of_horizontal_decay_complex (fun z ↦ ℓ (F z)) (a := a)
+    (C := ‖ℓ‖ * C) (ℓ.differentiable.comp hF) (fun x y ↦ ?_) hξ
+  · rw [Real.fourier_eq] at hℓ ⊢
+    rw [← ℓ.integral_comp_comm ((Real.fourierIntegral_convergent_iff ξ).2 hi), ← hℓ]
+    simp only [Circle.smul_def, map_smul]
+  · simpa only [mul_assoc] using
+      (ℓ.le_opNorm _).trans (mul_le_mul_of_nonneg_left (h x y) (norm_nonneg ℓ))
+
 /-- Quadratic decay in the real direction and exponential growth in the imaginary direction
 force the Fourier transform to vanish outside the band. -/
-theorem fourier_eq_zero_of_horizontal_decay_of_lt_abs (F : ℂ → ℂ) {a C ξ : ℝ}
+theorem fourier_eq_zero_of_horizontal_decay_of_lt_abs (F : ℂ → E) {a C ξ : ℝ}
     (hF : Differentiable ℂ F)
     (h : ∀ x y : ℝ, ‖F (x + y * I)‖ ≤ C * Real.exp (a * |y|) * (1 + x ^ 2)⁻¹)
     (hξ : a < 2 * π * |ξ|) : 𝓕 (fun x : ℝ ↦ F x) ξ = 0 := by
