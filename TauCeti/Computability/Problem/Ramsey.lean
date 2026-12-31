@@ -9,6 +9,7 @@ public import Mathlib.Data.List.Sort
 public import TauCeti.Computability.Problem.Reducibility
 public import TauCeti.SecondOrderArithmetic.OmegaModels.Tree
 import TauCeti.Combinatorics.Ramsey.Infinite
+import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.RE
 import TauCeti.Data.Set.Infinite
 
@@ -202,12 +203,10 @@ theorem isColoringSet_iff_exists_encodeColoring {n k : ℕ} {C : Set ℕ} :
   · rintro ⟨hn, f, hf, rfl⟩
     exact isColoringSet_encodeColoring_iff.2 ⟨hn, fun s _ _ => hf s⟩
 
-/-- The canonical encoding of a computable coloring function is computable. -/
-theorem computablePred_mem_encodeColoring {n : ℕ} {f : List ℕ → ℕ} (hf : Computable f) :
-    ComputablePred (· ∈ encodeColoring n f) := by
-  rw [encodeColoring_def, ← Set.turingReducible_empty_iff,
-    ← ArithmeticalHierarchy.isSigma_zero_mem_iff_turingReducible_image_encode,
-    ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred]
+/-- The canonical encoding of a `Z`-computable coloring function is Turing reducible to `Z`. -/
+theorem turingReducible_encodeColoring {n : ℕ} {f : List ℕ → ℕ} {Z : Set ℕ}
+    (hf : ComputableIn {Z.oracle} f) : TuringReducible (encodeColoring n f).oracle Z.oracle := by
+  rw [encodeColoring_def, ← ArithmeticalHierarchy.isSigma_zero_mem_iff_turingReducible_image_encode]
   have hlt : PrimrecRel fun (i : ℕ) (s : List ℕ) => s.getD i 0 < s.getD (i + 1) 0 :=
     Primrec.nat_lt.comp ((Primrec.list_getD 0).comp Primrec.snd Primrec.fst)
       ((Primrec.list_getD 0).comp Primrec.snd (Primrec.succ.comp Primrec.fst))
@@ -219,14 +218,23 @@ theorem computablePred_mem_encodeColoring {n : ℕ} {f : List ℕ → ℕ} (hf :
         simp only [List.mem_range, Nat.pred_eq_sub_one, Nat.lt_sub_iff_add_lt]
         refine forall_congr' fun i => forall_congr' fun hi => ?_
         simp [List.getD_eq_getElem?_getD, hi, Nat.lt_of_succ_lt hi]
-  have hdom : ComputablePred fun p : List ℕ × ℕ => p.1.SortedLT ∧ p.1.length = n :=
-    ((hsorted.comp Primrec.fst).and
-      (Primrec.eq.comp (Primrec.list_length.comp Primrec.fst) (Primrec.const n))).computablePred
-  have hval : ComputablePred fun p : List ℕ × ℕ => f p.1 = p.2 :=
-    Computable.computablePred <|
-      (Primrec.beq.to_comp.comp (hf.comp Computable.fst) Computable.snd).of_eq fun _ =>
-        beq_eq_decide _ _
+  have hdom : ArithmeticalHierarchy.IsSigma Z 0
+      fun p : List ℕ × ℕ => p.1.SortedLT ∧ p.1.length = n :=
+    (ArithmeticalHierarchy.isSigma_zero_empty_iff_computablePred.2
+      ((hsorted.comp Primrec.fst).and
+        (Primrec.eq.comp (Primrec.list_length.comp Primrec.fst)
+          (Primrec.const n))).computablePred).of_empty
+  have hval : ArithmeticalHierarchy.IsSigma Z 0 fun p : List ℕ × ℕ => f p.1 = p.2 :=
+    ArithmeticalHierarchy.isSigma_zero_iff.2
+      ⟨fun p => f p.1 == p.2,
+        Primrec.beq.computableIn.comp ((hf.comp ComputableIn.fst).pair ComputableIn.snd),
+        fun _ => beq_iff_eq⟩
   exact (hdom.and hval).of_eq fun ⟨s, d⟩ => by rw [Set.mem_graphOn, Set.mem_ofPred_eq]
+
+/-- The canonical encoding of a computable coloring function is computable. -/
+theorem computablePred_mem_encodeColoring {n : ℕ} {f : List ℕ → ℕ} (hf : Computable f) :
+    ComputablePred (· ∈ encodeColoring n f) :=
+  (Set.turingReducible_empty_iff _).1 (turingReducible_encodeColoring hf.computableIn)
 
 /-- `H : Set ℕ` is an infinite homogeneous set for the coded `n`-tuple coloring `C`. -/
 def IsHomogeneousFor (n : ℕ) (H C : Set ℕ) : Prop :=
