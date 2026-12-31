@@ -40,7 +40,7 @@ namespace TauCeti
 its negative. -/
 @[simp] theorem laurentFractionRescale_neg_one_laurentParameter (K : Type*) [Field K]
     [Algebra ℤ[T;T⁻¹] K] [IsFractionRing ℤ[T;T⁻¹] K] :
-    laurentFractionRescale K (-1 : ℤˣ) (laurentParameter K) = -laurentParameter K := by
+    laurentFractionRescale ℤ K (-1) (laurentParameter K) = -laurentParameter K := by
   rw [laurentParameter_def, laurentFractionRescale_algebraMap, rescale_neg_one_T]
   simp
 

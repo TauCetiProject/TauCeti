@@ -85,18 +85,13 @@ variable (D) in
 /-- The action of `Y / 2Y` on the quantized enveloping algebra by signs: the class of `y`
 multiplies `Eᵢ` and `Fᵢ` by `(-1)^⟨αᵢ, y⟩` and fixes every `K_z`. -/
 def signAut (q : K) : SignGroup Y →*
-    (QuantizedEnvelopingAlgebra D q ≃ₐ[K] QuantizedEnvelopingAlgebra D q) where
-  toFun g := rescale D q (rootSigns D K g)
-  map_one' := by
-    apply AlgEquiv.coe_toAlgHom_injective
-    ext <;> simp
-  map_mul' g h := by
-    apply AlgEquiv.coe_toAlgHom_injective
-    ext <;> simp [smul_smul, mul_comm]
+    (QuantizedEnvelopingAlgebra D q ≃ₐ[K] QuantizedEnvelopingAlgebra D q) :=
+  (rescaleHom D q).comp (rootSigns D K)
 
 /-- The sign action is a diagonal rescaling of the generators. -/
 theorem signAut_apply (q : K) (g : SignGroup Y) (x : QuantizedEnvelopingAlgebra D q) :
-    signAut D q g x = rescale D q (rootSigns D K g) x := (rfl)
+    signAut D q g x = rescale D q (rootSigns D K g) x := by
+  rw [signAut, MonoidHom.comp_apply, rescaleHom_apply]
 
 @[simp]
 theorem signAut_mk_e (q : K) (y : Multiplicative Y) (i : ι) :

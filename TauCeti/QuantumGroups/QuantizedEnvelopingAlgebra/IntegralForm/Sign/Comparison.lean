@@ -31,7 +31,7 @@ injective. This file shows that the comparison along `σ` restricts to a ring ho
 * `Eᵢ^(n)` to `± Eᵢ^(n)` and `Fᵢ^(n)` to `± Fᵢ^(n) s_(n dᵢ hᵢ)` if `C i` is `false`;
 * a toral binomial of order `m` in `K_y` to `±` itself times `s_(my)`.
 The signs are explicit. For `K = L` the field of fractions of `A`, the automorphism
-`laurentFractionRescale K (-1)` is such a `σ` (`laurentFractionRescale_neg_one_laurentParameter`),
+`laurentFractionRescale ℤ K (-1)` is such a `σ` (`laurentFractionRescale_neg_one_laurentParameter`),
 and this is a comparison of `U_A` with itself.
 
 ## Main definitions
@@ -46,7 +46,8 @@ and this is a comparison of `U_A` with itself.
   `integralFormSignComparison_quantumDividedPower_f`, `integralFormSignComparison_k`,
   `integralFormSignComparison_toralBinomial`, `integralFormSignComparison_simpleToralBinomial`: the
   values on the generators.
-* `TauCeti.QuantizedEnvelopingAlgebra.integralFormSignComparison_algebraMap`: semilinearity.
+* `TauCeti.QuantizedEnvelopingAlgebra.integralFormSignComparison_smul`: the comparison is semilinear
+  along `v ↦ -v`; `integralFormSignComparison_algebraMap` is its value on scalars.
 
 ## References
 
@@ -263,11 +264,19 @@ theorem integralFormSignComparison_simpleToralBinomial (i : ι) (m : ℕ) :
         ((-1 : ℤ) ^ (D.symmetrizer i * m) • ⟨_, simpleToralBinomial_mem_integralForm i m⟩) :=
   integralFormSignComparison_eq σ hσ C hgen (skewComparison_simpleToralBinomial σ hσ C hgen i m)
 
-/-- The comparison of the integral forms is semilinear along `v ↦ -v`. -/
+/-- On scalars, the comparison of the integral forms is the substitution `v ↦ -v`. -/
 @[simp]
 theorem integralFormSignComparison_algebraMap (a : ℤ[T;T⁻¹]) :
     integralFormSignComparison σ hσ C hgen (algebraMap ℤ[T;T⁻¹] _ a) =
       single 1 (algebraMap ℤ[T;T⁻¹] _ (LaurentPolynomial.rescale ℤ (-1) a)) :=
   integralFormSignComparison_eq σ hσ C hgen (skewComparison_algebraMap σ hσ C hgen a)
+
+/-- The comparison of the integral forms is semilinear along `v ↦ -v`. -/
+@[simp high] -- Before `map_smul`, whose instance search does not terminate in time here.
+theorem integralFormSignComparison_smul (a : ℤ[T;T⁻¹]) (x : integralForm D K) :
+    integralFormSignComparison σ hσ C hgen (a • x) =
+      LaurentPolynomial.rescale ℤ (-1) a • integralFormSignComparison σ hσ C hgen x := by
+  rw [Algebra.smul_def, map_mul, integralFormSignComparison_algebraMap,
+    ← singleOneAlgHom_apply (k := ℤ[T;T⁻¹]), AlgHom.commutes, ← Algebra.smul_def]
 
 end TauCeti.QuantizedEnvelopingAlgebra

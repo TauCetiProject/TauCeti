@@ -25,16 +25,16 @@ rescaling `T ↦ c T` by a unit `c` of `R` (`LaurentPolynomial.rescale`).
 
 * `LaurentPolynomial.fractionGenericUnit`: the generic unit `v` in the fraction field.
 * `TauCeti.laurentFractionInvert`: the automorphism `T ↦ T⁻¹` of `K`.
-* `TauCeti.laurentFractionRescale`: the automorphism `T ↦ c T` of `K`.
+* `TauCeti.laurentFractionRescale`: the automorphisms `T ↦ c T` of `K`, as a homomorphism from the
+  units of `R` to the ring automorphisms of `K`.
 
 ## Main results
 
 * `LaurentPolynomial.isUnit_one_sub_fractionGenericUnit_pow`: `1 - v ^ n` is a unit for `n ≠ 0`.
 * `TauCeti.laurentFractionInvert_symm`, `TauCeti.laurentFractionInvert_laurentFractionInvert`: the
   automorphism `T ↦ T⁻¹` is its own inverse.
-* `TauCeti.laurentFractionRescale_one`, `TauCeti.laurentFractionRescale_laurentFractionRescale`,
-  `TauCeti.laurentFractionRescale_symm`: the automorphisms `T ↦ c T` compose by multiplication of
-  the units, and the inverse of `T ↦ c T` is `T ↦ c⁻¹ T`.
+* `TauCeti.laurentFractionRescale_smul`: the automorphism `T ↦ c T` is semilinear along the
+  rescaling of Laurent polynomials.
 -/
 
 public section
@@ -100,42 +100,25 @@ theorem laurentFractionInvert_laurentFractionInvert (x : K) :
 theorem laurentFractionInvert_involutive : Function.Involutive (laurentFractionInvert R K) :=
   laurentFractionInvert_laurentFractionInvert R K
 
-variable {R}
+/-- The automorphisms `T ↦ c T` of a ring of fractions `K` of `R[T;T⁻¹]`, for the units `c` of `R`,
+as a homomorphism to the group of ring automorphisms of `K`. -/
+noncomputable def laurentFractionRescale : Rˣ →* (K ≃+* K) :=
+  (IsFractionRing.ringEquivOfRingEquivHom R[T;T⁻¹] K).comp
+    ((MulSemiringAction.toRingEquiv (R[T;T⁻¹] ≃ₐ[R] R[T;T⁻¹]) R[T;T⁻¹]).comp rescaleEquiv)
 
-/-- The automorphism `T ↦ c T` of a ring of fractions `K` of `R[T;T⁻¹]`, for a unit `c` of `R`. -/
-noncomputable def laurentFractionRescale (c : Rˣ) : K ≃+* K :=
-  IsFractionRing.ringEquivOfRingEquiv (rescaleEquiv c).toRingEquiv
+variable {R}
 
 /-- On Laurent polynomials, the automorphism `T ↦ c T` of `K` is `LaurentPolynomial.rescale`. -/
 @[simp]
 theorem laurentFractionRescale_algebraMap (c : Rˣ) (p : R[T;T⁻¹]) :
-    laurentFractionRescale K c (algebraMap R[T;T⁻¹] K p) =
+    laurentFractionRescale R K c (algebraMap R[T;T⁻¹] K p) =
       algebraMap R[T;T⁻¹] K (rescale R c p) := by
-  rw [laurentFractionRescale, IsFractionRing.ringEquivOfRingEquiv_algebraMap,
-    AlgEquiv.coe_toRingEquiv, rescaleEquiv_apply]
+  simp [laurentFractionRescale]
 
-/-- The automorphism `T ↦ 1 T` of `K` is the identity. -/
+/-- The automorphism `T ↦ c T` of `K` is semilinear along `LaurentPolynomial.rescale`. -/
 @[simp]
-theorem laurentFractionRescale_one : laurentFractionRescale K (1 : Rˣ) = RingEquiv.refl K := by
-  refine RingEquiv.toRingHom_injective
-    (IsLocalization.ringHom_ext (nonZeroDivisors R[T;T⁻¹]) (RingHom.ext fun p => ?_))
-  simp
-
-/-- The automorphism `T ↦ d T` of `K` followed by `T ↦ c T` is `T ↦ (c d) T`. -/
-@[simp]
-theorem laurentFractionRescale_laurentFractionRescale (c d : Rˣ) (x : K) :
-    laurentFractionRescale K c (laurentFractionRescale K d x) =
-      laurentFractionRescale K (c * d) x := by
-  have h : (laurentFractionRescale K c : K →+* K).comp (laurentFractionRescale K d : K →+* K) =
-      laurentFractionRescale K (c * d) :=
-    IsLocalization.ringHom_ext (nonZeroDivisors R[T;T⁻¹]) (RingHom.ext fun p => by simp)
-  exact DFunLike.congr_fun h x
-
-/-- The inverse of the automorphism `T ↦ c T` of `K` is `T ↦ c⁻¹ T`. -/
-@[simp]
-theorem laurentFractionRescale_symm (c : Rˣ) :
-    (laurentFractionRescale K c).symm = laurentFractionRescale K c⁻¹ := by
-  rw [laurentFractionRescale, IsFractionRing.ringEquivOfRingEquiv_symm, AlgEquiv.toRingEquiv_symm,
-    laurentFractionRescale, map_inv, AlgEquiv.aut_inv]
+theorem laurentFractionRescale_smul (c : Rˣ) (p : R[T;T⁻¹]) (x : K) :
+    laurentFractionRescale R K c (p • x) = rescale R c p • laurentFractionRescale R K c x := by
+  rw [Algebra.smul_def, map_mul, laurentFractionRescale_algebraMap, ← Algebra.smul_def]
 
 end TauCeti
