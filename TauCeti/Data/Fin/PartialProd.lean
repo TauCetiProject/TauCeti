@@ -160,6 +160,39 @@ theorem last_eq_prod_ofFn_of_succ_eq_mul {M : Type*} [Monoid M] {n : ℕ} {p : F
     p (last n) = (List.ofFn f).prod := by
   rw [eq_partialProd_iff.2 ⟨h₀, h⟩, partialProd_last_eq_prod_ofFn]
 
+/-- The partial products of a tuple up to position `m` are the partial products of its first
+`m` entries. -/
+@[to_additive /-- The partial sums of a tuple up to position `m` are the partial sums of its first
+`m` entries. -/]
+theorem partialProd_comp_castAdd {M : Type*} [Monoid M] {m n : ℕ} (f : Fin (m + n) → M)
+    (i : Fin (m + 1)) :
+    partialProd f ⟨i, by have := i.isLt; omega⟩ = partialProd (f ∘ castAdd n) i := by
+  have h := partialProd_append_castLE (f ∘ castAdd n) (f ∘ natAdd m)
+    (by omega : m + 1 ≤ m + n + 1) i
+  have hf : append (f ∘ castAdd n) (f ∘ natAdd m) = f := append_castAdd_natAdd
+  rw [hf] at h
+  exact (congrArg (partialProd f) (Fin.ext rfl)).trans h
+
+/-- The partial products of a tuple after position `m` are the product of its first `m` entries,
+followed by the partial products of its remaining entries. -/
+@[to_additive /-- The partial sums of a tuple after position `m` are the sum
+of its first `m` entries, followed by the partial sums of its remaining entries. -/]
+theorem partialProd_comp_natAdd {M : Type*} [Monoid M] {m n : ℕ} (f : Fin (m + n) → M)
+    (j : Fin (n + 1)) :
+    partialProd f ⟨m + j, by have := j.isLt; omega⟩ =
+      (List.ofFn (f ∘ castAdd n)).prod * partialProd (f ∘ natAdd m) j := by
+  induction j using Fin.induction with
+  | zero =>
+    rw [partialProd_zero, mul_one, ← partialProd_last_eq_prod_ofFn, ← partialProd_comp_castAdd]
+    exact congrArg (partialProd f) (Fin.ext (Nat.add_zero m))
+  | succ l ih =>
+    have h : (⟨m + (l.succ : ℕ), by have := l.succ.isLt; omega⟩ : Fin (m + n + 1)) =
+        (natAdd m l).succ := Fin.ext (by simp [Nat.add_assoc])
+    have h' : (natAdd m l).castSucc =
+        (⟨m + (l.castSucc : ℕ), by have := l.castSucc.isLt; omega⟩ : Fin (m + n + 1)) :=
+      Fin.ext rfl
+    rw [h, partialProd_succ, partialProd_succ, h', ih, mul_assoc, Function.comp_apply]
+
 /-- The final partial product is the product of all the entries. -/
 @[to_additive /-- The final partial sum is the sum of all the entries. -/]
 theorem partialProd_last {M : Type*} [CommMonoid M] {n : ℕ} (f : Fin n → M) :
