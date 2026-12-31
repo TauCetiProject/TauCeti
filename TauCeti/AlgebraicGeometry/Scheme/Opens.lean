@@ -11,6 +11,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.CategoryTheory.Limits.Lattice
 public import TauCeti.Topology.Sheaves.DisjointGluing
 import TauCeti.CategoryTheory.Thin
+import TauCeti.Geometry.RingedSpace.BasicOpen
 import TauCeti.Topology.Irreducible
 import TauCeti.Topology.Sheaves.Presheaf
 import TauCeti.Topology.Sheaves.SheafCondition.Sites
@@ -687,15 +688,8 @@ theorem Scheme.presheaf_map_homOfLE_comp {V U W : X.Opens} (hVU : V ≤ U) (hUW 
 /-- A section restricts to a unit on a smaller open `V ≤ U` if and only if `V` is contained in its
 basic open. -/
 lemma Scheme.isUnit_res_iff_le_basicOpen (X : Scheme.{u}) {U V : X.Opens} (hVU : V ≤ U)
-    (r : Γ(X, U)) : IsUnit (X.presheaf.map (homOfLE hVU).op r) ↔ V ≤ X.basicOpen r := by
-  refine ⟨fun hu ↦ ?_, fun h ↦ ?_⟩
-  · have hbo := X.basicOpen_of_isUnit hu
-    rw [Scheme.basicOpen_res] at hbo
-    exact hbo.ge.trans inf_le_right
-  · have hu : IsUnit (X.presheaf.map (homOfLE h).op
-        (X.presheaf.map (homOfLE (X.basicOpen_le r)).op r)) :=
-      (X.toRingedSpace.isUnit_res_basicOpen r).map (X.presheaf.map (homOfLE h).op).hom
-    simpa only [← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, homOfLE_comp] using hu
+    (r : Γ(X, U)) : IsUnit (X.presheaf.map (homOfLE hVU).op r) ↔ V ≤ X.basicOpen r :=
+  (X.toRingedSpace.le_basicOpen_iff hVU r).symm
 
 /-- A section `r` over `V` pulls back along `f` to a unit on `W` if and only if `f` maps `W` into
 the basic open of `r`. -/
