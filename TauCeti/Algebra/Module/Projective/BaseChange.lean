@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.RingTheory.IsTensorProduct
-import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 
 /-!
 # Projective modules over a base-changed algebra
@@ -34,7 +33,8 @@ variable {R S A B M N : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] [
 
 /-- **Base change of a projective module over an algebra**: if `φ : A → B` exhibits `B` as
 `S ⊗[R] A` and `f : M → N` exhibits `N` as `S ⊗[R] M`, compatibly with `φ`, and `M` is projective
-over `A`, then `N` is projective over `B`. -/
+over `A`, then `N` is projective over `B`. For finitely generated `M`, see also
+`IsBaseChange.projective_and_finite_of_equiv`. -/
 theorem projective_of_algHom (hφ : IsBaseChange S φ.toLinearMap) (hf : IsBaseChange S f)
     (h : ∀ a m, f (a • m) = φ a • f m) [Module.Projective A M] : Module.Projective B N := by
   obtain ⟨s, hs⟩ := Module.projective_def'.1 ‹Module.Projective A M›

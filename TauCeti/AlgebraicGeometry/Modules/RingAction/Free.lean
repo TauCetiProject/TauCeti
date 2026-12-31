@@ -94,9 +94,10 @@ theorem IsTensorFreeAt.pullbackAction [M.IsQuasicoherent] {act : R →+* End M} 
   let := sectionsTensorModule (Scheme.Modules.pullbackAction act f) V
   have := isScalarTower_sectionsTensorModule act U
   have := isScalarTower_sectionsTensorModule (Scheme.Modules.pullbackAction act f) V
-  obtain ⟨φ, hφ, h⟩ := exists_algHom_pullbackSectionsLE_smul act f hVU
-  exact ⟨hφ.basisOfAlgHom (f.isBaseChange_pullbackSectionsLE_appLE M hU hV hVU)
-    (fun a m ↦ by simpa only [LinearMap.coe_toLinearMapOfCompHom] using h a m) b⟩
+  exact ⟨(isBaseChange_sectionsTensorMap U Γ(T, V) R).basisOfAlgHom
+    (f.isBaseChange_pullbackSectionsLE_appLE M hU hV hVU)
+    (fun a m ↦ by simpa only [LinearMap.coe_toLinearMapOfCompHom] using
+      pullbackSectionsLE_sectionsTensorModule_smul act f hVU (fun _ ↦ rfl) a m) b⟩
 
 /-- A basis of `Γ(M, U)` over `Γ(S, U) ⊗[ℤ] R` and a basis of `R` over `ℤ` give a basis of
 `Γ(M, U)` over `Γ(S, U)`, indexed by the pairs. -/

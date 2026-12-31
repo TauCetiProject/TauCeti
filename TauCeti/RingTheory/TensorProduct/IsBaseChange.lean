@@ -980,7 +980,8 @@ theorem exists_restrictScalars_eq_baseChange (hφ : IsBaseChange S φ.toLinearMa
 `IsBaseChange.exists_restrictScalars_eq_baseChange`, if `M` is finitely generated and projective
 over `A`, then `N` is finitely generated and projective over `B`: the base change of a retraction
 `Aʳ → M` with section `s` is a retraction `Bʳ → N`, whose section is the base change of `s`. No
-flatness is needed, and `A`, `B` need not be commutative. -/
+flatness is needed, and `A`, `B` need not be commutative. For projectivity alone, `M` need not be
+finitely generated: see `IsBaseChange.projective_of_algHom`. -/
 theorem projective_and_finite_of_equiv [Module.Projective A M] [Module.Finite A M]
     (hφ : IsBaseChange S φ.toLinearMap) {e : S ⊗[R] M ≃ₗ[S] N}
     (he : ∀ (a : A) (x : M), e (1 ⊗ₜ (a • x)) = φ a • e (1 ⊗ₜ x)) :

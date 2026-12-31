@@ -31,6 +31,14 @@ prime `p`, then the residue field `𝓞 L ⧸ 𝔭` is a vector space over `𝔽
   ring `R` with a finite `ℤ`-basis.
 * `AlgebraicGeometry.Scheme.Modules.isTensorProjective_of_isUnit_discr`: the statement for the ring
   of integers of a number field.
+
+## References
+
+* G. Kings and J. Sprang, *Eisenstein-Kronecker classes, integrality of critical values of Hecke
+  L-functions and p-adic interpolation*, Ann. of Math. 202 (2025); arXiv:1912.03657v4, §1.1, p. 6,
+  the splitting of `O_L ⊗ R` over an `O_{L^Gal}[1/d_L]`-algebra `R`, and Definition 1.8, p. 9,
+  abelian schemes with complex multiplication by `O_L`. The theorems here need only that `d_L` is
+  invertible on the base, and use that `𝒪_S ⊗ O_L` is étale over `𝒪_S` instead of the splitting.
 -/
 
 public section
