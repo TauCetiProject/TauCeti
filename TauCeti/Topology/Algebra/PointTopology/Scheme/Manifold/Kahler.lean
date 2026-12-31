@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Basic
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Kahler
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetric
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Manifold.Projectivization
-import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 
 /-!
 # Smooth projective complex schemes are Kähler
@@ -70,13 +69,13 @@ scheme `X`, smooth of relative dimension `m`, of the Fubini–Study form of proj
 noncomputable def _root_.AlgebraicGeometry.Scheme.Hom.fubiniStudyForm :
     SmoothTwoForm 𝓘(ℝ, Fin m → ℂ) (Points (R := ℂ) f) :=
   SmoothForm.mpullback (g.toProjectivization hg)
-    ((g.contMDiff_toProjectivization_restrictScalars hg ℝ).of_le le_top)
+    ((g.contMDiff_toProjectivization hg).mdifferentiable (by simp)).contMDiff_real
     (ComplexProjectiveSpace.projectivizationFubiniStudyForm n)
 
 /-- The Fubini–Study form of `X ⟶ ℙⁿ_ℂ` is the pullback of that of projective space. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.fubiniStudyForm_def :
     g.fubiniStudyForm (m := m) hg = SmoothForm.mpullback (g.toProjectivization hg)
-      ((g.contMDiff_toProjectivization_restrictScalars hg ℝ).of_le le_top)
+      ((g.contMDiff_toProjectivization hg).mdifferentiable (by simp)).contMDiff_real
       (ComplexProjectiveSpace.projectivizationFubiniStudyForm n) :=
   (rfl)
 
@@ -97,7 +96,7 @@ of the composite `h ≫ g`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.mpullback_fubiniStudyForm {m' : ℕ} {X' : Scheme.{0}}
     {f' : X' ⟶ Spec (.of ℂ)} [SmoothOfRelativeDimension m' f'] (h : X' ⟶ X) (hh : h ≫ f = f') :
     SmoothForm.mpullback (map (R := ℂ) h hh)
-        ((h.contMDiff_pointsMap_restrictScalars (m := m') (n := m) hh ℝ).of_le le_top)
+        ((contMDiff_map (n := m') (m := m) h hh).mdifferentiable (by simp)).contMDiff_real
         (g.fubiniStudyForm hg) =
       (h ≫ g).fubiniStudyForm (by rw [Category.assoc, hg, hh]) := by
   have hcomp : g.toProjectivization hg ∘ map (R := ℂ) h hh =
@@ -113,13 +112,11 @@ dimension `m`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.isKahler_fubiniStudyForm :
     (g.fubiniStudyForm (m := m) hg).IsKahler
       (SmoothAlmostComplexStructure.ofComplexManifold (Fin m → ℂ) (Points (R := ℂ) f)) := by
-  refine (ComplexProjectiveSpace.isKahler_projectivizationFubiniStudyForm n)
-    |>.mpullback_ofComplexManifold
-      ((g.contMDiff_toProjectivization_restrictScalars hg ℝ).of_le le_top)
-      ((g.contMDiff_toProjectivization hg).mdifferentiable (by simp)) fun x ↦ ?_
-  have hinj := injective_mfderiv_restrictScalars ℝ
-    (g.injective_mfderiv_toProjectivization (m := m) hg x)
-  rwa [modelWithCornersSelf_restrictScalars, modelWithCornersSelf_restrictScalars] at hinj
+  rw [g.fubiniStudyForm_def]
+  exact (ComplexProjectiveSpace.isKahler_projectivizationFubiniStudyForm n)
+    |>.mpullback_ofComplexManifold_of_injective_mfderiv
+      ((g.contMDiff_toProjectivization hg).mdifferentiable (by simp))
+      (g.injective_mfderiv_toProjectivization hg)
 
 /-- The **Fubini–Study metric** of a formally unramified morphism `X ⟶ ℙⁿ_ℂ`, for instance an
 immersion, from a scheme smooth of relative dimension `m`: the Riemannian metric `ω(v, i w)` of its

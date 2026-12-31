@@ -375,8 +375,8 @@ theorem continuous_chartPoint (A : CommAlgCat.{u} k) (i : Spec (.of A) ⟶ X)
   continuous_iff_coinduced_le.2 <|
     le_iSup_of_le A <| le_iSup_of_le i <| le_iSup_of_le hi <| le_iSup_of_le inferInstance le_rfl
 
-/-- Over a ring with the indiscrete topology, two points that factor through a common affine open are
-inseparable. The ring need not be local. -/
+/-- Over a ring with the indiscrete topology, two points that factor through a common affine open
+are inseparable. The ring need not be local. -/
 theorem _root_.AlgebraicGeometry.IsAffineOpen.inseparable_points [IndiscreteTopology R]
     {f : X ⟶ Spec (.of k)} {x y : Points (R := R) f} {U : X.Opens} (hU : IsAffineOpen U)
     (hx : Set.range x.val ⊆ U) (hy : Set.range y.val ⊆ U) : Inseparable x y := by
