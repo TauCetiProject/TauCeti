@@ -120,13 +120,10 @@ theorem IsLevyProcessInLaw.map_cadlag_eq {Y : Ω → Cadlag ℝ} {Y' : Ω' → C
   have := hY.isProbabilityMeasure
   have hYm : Measurable Y := Cadlag.measurable_iff_eval.2 hY.measurable
   have hYm' : Measurable Y' := Cadlag.measurable_iff_eval.2 hY'.measurable
-  refine Cadlag.measure_ext_of_eval dense_univ fun J _ ↦ ?_
-  have hJ := Cadlag.measurable_finsetRestrict_eval (E := ℝ) J
-  have hr : Measurable fun (x : ℝ≥0 → ℝ) (t : J) ↦ x t := by fun_prop
-  simpa only [Measure.map_map hJ hYm, Measure.map_map hJ hYm',
-    Measure.map_map hr (Measurable.of_eval hY.measurable),
-    Measure.map_map hr (Measurable.of_eval hY'.measurable), comp_def] using
-    congrArg (Measure.map fun (x : ℝ≥0 → ℝ) (t : J) ↦ x t) (hY.map_path_eq hY' h1)
+  have hc : Measurable fun (x : Cadlag ℝ) t ↦ x t := Measurable.of_eval Cadlag.measurable_eval
+  refine Cadlag.measure_map_coe_injective ?_
+  simpa only [Measure.map_map hc hYm, Measure.map_map hc hYm', comp_def] using
+    hY.map_path_eq hY' h1
 
 /-- **The strong Markov property on the Skorokhod space, at possibly infinite times.** Let the
 random càdlàg path `Y`, adapted to `ℱ`, be a Lévy process in law with every increment `Y t - Y s`,
@@ -158,16 +155,11 @@ theorem IsLevyProcessInLaw.hasLaw_restrict_restart {Y : Ω → Cadlag ℝ}
     ae_restrict_of_forall_mem hE fun ω hω ↦ funext fun t ↦
       (Cadlag.restart_apply _ _ _).trans
         (stoppedValue_add_const_sub_stoppedValue (u := fun t ω ↦ Y ω t) t hω.2).symm
-  -- Finitely many values of a càdlàg path are read on the family of its values at all times.
-  refine ⟨hRm.aemeasurable, Cadlag.measure_ext_of_eval dense_univ fun J _ ↦ ?_⟩
-  have hJ := Cadlag.measurable_finsetRestrict_eval (E := ℝ) J
-  have hr : Measurable fun (x : ℝ≥0 → ℝ) (t : J) ↦ x t := by fun_prop
-  have hYt : Measurable fun ω t ↦ Y ω t := Measurable.of_eval hY.measurable
-  have hRt : Measurable fun ω t ↦ Cadlag.restart (τ ω).untopA (Y ω) t :=
-    Measurable.of_eval fun t ↦ (Cadlag.measurable_eval t).comp hRm
-  simpa only [Measure.map_smul _ hJ.aemeasurable, Measure.map_smul _ hr.aemeasurable,
-    Measure.map_map hJ hRm, Measure.map_map hJ hYm, Measure.map_map hr hYt, Measure.map_map hr hRt,
-    comp_def] using congrArg (Measure.map fun (x : ℝ≥0 → ℝ) (t : J) ↦ x t) hpath.map_eq
+  -- These laws determine the laws on the Skorokhod space.
+  have hc : Measurable fun (x : Cadlag ℝ) t ↦ x t := Measurable.of_eval Cadlag.measurable_eval
+  refine ⟨hRm.aemeasurable, Cadlag.measure_map_coe_injective ?_⟩
+  simpa only [Measure.map_smul _ hc.aemeasurable, Measure.map_map hc hRm, Measure.map_map hc hYm,
+    comp_def] using hpath.map_eq
 
 /-- **The strong Markov property on the Skorokhod space.** Let the random càdlàg path `Y`, adapted
 to `ℱ`, be a Lévy process in law with every increment `Y t - Y s`, `s ≤ t`, independent of `ℱ s`,

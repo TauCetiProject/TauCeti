@@ -35,11 +35,12 @@ example : runningInfMeasure descendingPath = nnvolume := by
 
 /-- For the path `-1_{[1, ∞)}`, the measure `d(-I)` is the unit mass at time `1`. -/
 example : runningInfMeasure (negPath (unitStep 1)) = Measure.dirac 1 := by
-  refine (eq_runningInfMeasure_of_measure_Ioc (fun s t hst ↦ ?_) (by simp)).symm
-  rw [runningInf_negPath, CadlagExtrema.runningSup_unitStep, negPath_apply, negPath_apply,
-    unitStep_apply, unitStep_apply, Measure.dirac_apply' _ measurableSet_Ioc]
-  by_cases hs : 1 ≤ s
-  · simp [hs, hs.trans hst.le, hs.not_gt]
-  · by_cases ht : 1 ≤ t <;> simp [hs, ht, not_le.1 hs]
+  have hfun : (fun t ↦ -runningInf (negPath (unitStep 1)) t) =
+      (Ici 1).indicator fun _ ↦ (1 : ℝ) := by
+    ext t
+    simp [runningInf_negPath, CadlagExtrema.runningSup_unitStep, unitStep_apply, indicator_apply]
+  rw [runningInfMeasure_def, hfun,
+    stieltjesMeasureOfMono_indicator_Ici (fun h ↦ (h 0).not_gt one_pos) zero_le_one]
+  simp
 
 end TauCeti.Examples.CadlagReflected

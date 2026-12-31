@@ -38,6 +38,7 @@ the time axis. For a subordinator, `-I` is almost surely constant and `d(-I)` va
 * `TauCeti.Cadlag.map_firstPassageBelow`, `TauCeti.Cadlag.lintegral_runningInfMeasure`: the image of
   Lebesgue measure under `T`, and the substitution formula.
 * `TauCeti.Cadlag.ae_reflected_eq_zero`: `d(-I)` is carried by the zeros of `x - I`.
+* `TauCeti.Cadlag.exists_reflected_eq_zero_of_runningInf_lt`: `I` decreases only at these zeros.
 * `TauCeti.Cadlag.nullSingletonClass_runningInfMeasure`: `d(-I)` has no atoms when `I` is
   continuous.
 * `TauCeti.Cadlag.measurable_runningInfMeasure`: `d(-I)` is a random measure.
@@ -101,6 +102,12 @@ instance : IsLocallyFiniteMeasure (runningInfMeasure x) := by
   rw [runningInfMeasure_def,
     x.monotone_neg_runningInf.stieltjesMeasureOfMono_singleton_of_forall_not_covBy
       x.isRightContinuous_neg_runningInf fun _ ↦ not_covBy_of_denselyOrdered, hlim, neg_sub_neg]
+
+/-- The measure `d(-I)` gives no mass to the time `0`, also when the running infimum has jumps. As a
+`simp` lemma it takes precedence over `TauCeti.Cadlag.runningInfMeasure_singleton`, which would
+leave a left limit at `0`. -/
+@[simp high] theorem runningInfMeasure_singleton_zero : runningInfMeasure x {0} = 0 := by
+  simp [leftLim_eq_of_isBot isBot_zero]
 
 variable {x} in
 /-- The measure `d(-I)` is the only measure on `ℝ≥0` that gives mass `I s - I t` to `(s, t]` for
@@ -170,5 +177,15 @@ theorem ae_reflected_eq_zero : ∀ᵐ t ∂runningInfMeasure x, reflected x t = 
     (measurable_reflected₂.comp (measurable_const.prodMk measurable_id)) (measurableSet_singleton 0)
   exact (ae_map_iff x.monotone_firstPassageBelow.measurable.ennreal_toNNReal.aemeasurable hzero).2
     (.of_forall fun a ↦ reflected_firstPassageBelow a x)
+
+variable {x} in
+/-- **The running infimum decreases only at zeros of the reflected path.** If the running infimum is
+strictly smaller at `t` than at `s`, then the path equals its running infimum at some time of
+`(s, t]`. This holds for every path, also when the running infimum jumps. -/
+theorem exists_reflected_eq_zero_of_runningInf_lt {s t : ℝ≥0}
+    (h : runningInf x t < runningInf x s) : ∃ u ∈ Ioc s t, reflected x u = 0 := by
+  refine Measure.exists_mem_of_measure_ne_zero_of_ae ?_ (ae_restrict_of_ae x.ae_reflected_eq_zero)
+  rw [runningInfMeasure_Ioc, ENNReal.ofReal_ne_zero_iff]
+  exact sub_pos.2 h
 
 end TauCeti.Cadlag

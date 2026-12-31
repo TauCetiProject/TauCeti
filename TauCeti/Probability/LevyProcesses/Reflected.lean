@@ -61,30 +61,33 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {Y : Ω → Ca
 
 /-- **The strong Markov property of a Lévy process reflected at its running infimum.** Let the
 random càdlàg path `Y`, adapted to `ℱ`, be a Lévy process in law with every increment `Y t - Y s`,
-`s ≤ t`, independent of `ℱ s`, and let `τ` be a stopping time of `ℱ`. On every event `A` of the
-σ-algebra of `τ` on which `τ` is almost surely finite, the integral of a nonnegative measurable
-function `G` of the reflected path after `τ` is that of `G` of an independent copy of `Y` reflected
-from the height of the reflected path at `τ`. -/
+`s ≤ t`, independent of `ℱ s`, and let `τ` be a stopping time of the right-continuous hull of `ℱ`,
+for instance of `ℱ` itself. On every event `A` of the σ-algebra of `τ` on which `τ` is almost surely
+finite, the integral of a nonnegative Borel function `G` on the Skorokhod space at the reflected
+path after `τ` is that of `G` at an independent copy of `Y` reflected from the height of the
+reflected path at `τ`. -/
 theorem reflected_strongMarkov (hY : IsLevyProcessInLaw (fun t ω ↦ Y ω t) P)
     (hℱ : StronglyAdapted ℱ fun t ω ↦ Y ω t)
     (hindep : ∀ ⦃s t : ℝ≥0⦄, s ≤ t →
       Indep (.comap (fun ω ↦ Y ω t - Y ω s) inferInstance) (ℱ s) P)
-    (hτ : IsStoppingTime ℱ τ) {A : Set Ω} (hA : MeasurableSet[hτ.measurableSpace] A)
-    (hfin : ∀ᵐ ω ∂P.restrict A, τ ω ≠ ⊤) {G : (ℝ≥0 → ℝ) → ℝ≥0∞} (hG : Measurable G) :
-    ∫⁻ ω in A, G (fun t ↦ Cadlag.reflected (Y ω) ((τ ω).untopA + t)) ∂P =
+    (hτ : IsStoppingTime ℱ.rightCont τ) {A : Set Ω} (hA : MeasurableSet[hτ.measurableSpace] A)
+    (hfin : ∀ᵐ ω ∂P.restrict A, τ ω ≠ ⊤) {G : Cadlag ℝ → ℝ≥0∞} (hG : Measurable G) :
+    ∫⁻ ω in A, G (Cadlag.shift (τ ω).untopA (Cadlag.reflected (Y ω))) ∂P =
       ∫⁻ ω in A, ∫⁻ ω', G (Cadlag.reflectFrom (Cadlag.reflected (Y ω) (τ ω).untopA) (Y ω'))
         ∂P ∂P := by
+  have hadapt : Adapted ℱ.rightCont fun t ω ↦ Cadlag.reflected (Y ω) t := fun t ↦
+    (hℱ.adapted.cadlag_reflected t).mono (ℱ.le_rightCont t) le_rfl
   -- The height of the reflected path at `τ` belongs to the past at `τ`.
   have hZ : Measurable[hτ.measurableSpace] fun ω ↦ Cadlag.reflected (Y ω) (τ ω).untopA := by
     simpa +unfoldPartialApp only [stoppedValue] using measurable_stoppedValue
-      (hℱ.adapted.cadlag_reflected.stronglyAdapted.isStronglyProgressive_of_isRightContinuous
+      (hadapt.stronglyAdapted.isStronglyProgressive_of_isRightContinuous
         fun ω ↦ (Cadlag.reflected (Y ω)).isCadlag.isRightContinuous) hτ
-  have hf : Measurable fun p : ℝ × Cadlag ℝ ↦ G (Cadlag.reflectFrom p.1 p.2) :=
-    hG.comp <| .of_eval fun t ↦ (Cadlag.measurable_eval t).comp Cadlag.measurable_reflectFrom₂
-  -- `τ` is also a stopping time of the right-continuous hull, with a larger σ-algebra.
-  have hle := hτ.measurableSpace_mono_filtration ℱ.le_rightCont
-  simpa only [Cadlag.reflected_add] using hY.setLIntegral_prodMk_restart hℱ hindep
-    (hτ.mono_filtration ℱ.le_rightCont) (hZ.mono hle le_rfl) (hle A hA) hfin hf
+  have hshift (ω : Ω) : Cadlag.shift (τ ω).untopA (Cadlag.reflected (Y ω)) =
+      Cadlag.reflectFrom (Cadlag.reflected (Y ω) (τ ω).untopA)
+        (Cadlag.restart (τ ω).untopA (Y ω)) :=
+    Cadlag.ext fun t ↦ by rw [Cadlag.shift_apply, Cadlag.reflected_add]
+  simpa only [hshift, Function.comp_apply] using
+    hY.setLIntegral_prodMk_restart hℱ hindep hτ hZ hA hfin (hG.comp Cadlag.measurable_reflectFrom₂)
 
 /-- **The reflected process and the running infimum start afresh from the zeros of the reflected
 process.** Let the random càdlàg path `Y`, adapted to `ℱ`, be a Lévy process in law with every
@@ -101,24 +104,24 @@ theorem reflected_runningInf_strongMarkov_of_eq_zero
     (hτ : IsStoppingTime ℱ.rightCont τ) {A : Set Ω} (hA : MeasurableSet[hτ.measurableSpace] A)
     (hfin : ∀ᵐ ω ∂P.restrict A, τ ω ≠ ⊤)
     (h0 : ∀ᵐ ω ∂P.restrict A, Cadlag.reflected (Y ω) (τ ω).untopA = 0)
-    {G : (ℝ≥0 → ℝ) × (ℝ≥0 → ℝ) → ℝ≥0∞} (hG : Measurable G) :
-    ∫⁻ ω in A, G (fun t ↦ Cadlag.reflected (Y ω) ((τ ω).untopA + t),
-        fun t ↦ Cadlag.runningInf (Y ω) ((τ ω).untopA + t) -
-          Cadlag.runningInf (Y ω) (τ ω).untopA) ∂P =
+    {G : Cadlag ℝ × Cadlag ℝ → ℝ≥0∞} (hG : Measurable G) :
+    ∫⁻ ω in A, G (Cadlag.shift (τ ω).untopA (Cadlag.reflected (Y ω)),
+        Cadlag.restart (τ ω).untopA (Cadlag.runningInf (Y ω))) ∂P =
       P A * ∫⁻ ω, G (Cadlag.reflected (Y ω), Cadlag.runningInf (Y ω)) ∂P := by
   have hf : Measurable fun p : Unit × Cadlag ℝ ↦
       G (Cadlag.reflected p.2, Cadlag.runningInf p.2) :=
-    hG.comp <| (Measurable.of_eval fun t ↦
-        (Cadlag.measurable_reflected_apply t).comp measurable_snd).prodMk
-      (Measurable.of_eval fun t ↦ (Cadlag.measurable_runningInf_apply t).comp measurable_snd)
-  calc ∫⁻ ω in A, G (fun t ↦ Cadlag.reflected (Y ω) ((τ ω).untopA + t),
-        fun t ↦ Cadlag.runningInf (Y ω) ((τ ω).untopA + t) -
-          Cadlag.runningInf (Y ω) (τ ω).untopA) ∂P
+    hG.comp <| (Cadlag.measurable_reflected.comp measurable_snd).prodMk
+      (Cadlag.measurable_runningInf.comp measurable_snd)
+  calc ∫⁻ ω in A, G (Cadlag.shift (τ ω).untopA (Cadlag.reflected (Y ω)),
+        Cadlag.restart (τ ω).untopA (Cadlag.runningInf (Y ω))) ∂P
       = ∫⁻ ω in A, G (Cadlag.reflected (Cadlag.restart (τ ω).untopA (Y ω)),
           Cadlag.runningInf (Cadlag.restart (τ ω).untopA (Y ω))) ∂P :=
-        lintegral_congr_ae <| h0.mono fun ω h ↦ by
-          simp only [Cadlag.reflected_add_of_reflected_eq_zero h,
-            Cadlag.runningInf_add_of_reflected_eq_zero h, add_sub_cancel_left]
+        lintegral_congr_ae <| h0.mono fun ω h ↦ congrArg G <| Prod.ext
+          (Cadlag.ext fun t ↦ by
+            rw [Cadlag.shift_apply, Cadlag.reflected_add_of_reflected_eq_zero h])
+          (Cadlag.ext fun t ↦ by
+            rw [Cadlag.restart_apply, Cadlag.runningInf_add_of_reflected_eq_zero h,
+              add_sub_cancel_left])
     _ = ∫⁻ _ in A, ∫⁻ ω, G (Cadlag.reflected (Y ω), Cadlag.runningInf (Y ω)) ∂P ∂P :=
         hY.setLIntegral_prodMk_restart hℱ hindep hτ (Z := fun _ ↦ ()) measurable_const hA hfin hf
     _ = P A * ∫⁻ ω, G (Cadlag.reflected (Y ω), Cadlag.runningInf (Y ω)) ∂P := by
@@ -136,18 +139,16 @@ theorem reflected_runningInf_strongMarkov_firstPassageBelow
     (hindep : ∀ ⦃s t : ℝ≥0⦄, s ≤ t →
       Indep (.comap (fun ω ↦ Y ω t - Y ω s) inferInstance) (ℱ s) P) {a : ℝ} {A : Set Ω}
     (hA : MeasurableSet[(hℱ.adapted.isStoppingTime_firstPassageBelow a).measurableSpace] A)
-    {G : (ℝ≥0 → ℝ) × (ℝ≥0 → ℝ) → ℝ≥0∞} (hG : Measurable G) :
+    {G : Cadlag ℝ × Cadlag ℝ → ℝ≥0∞} (hG : Measurable G) :
     ∫⁻ ω in A ∩ {ω | Cadlag.firstPassageBelow a (Y ω) ≠ ⊤},
-        G (fun t ↦ Cadlag.reflected (Y ω) ((Cadlag.firstPassageBelow a (Y ω)).toNNReal + t),
-          fun t ↦ Cadlag.runningInf (Y ω) ((Cadlag.firstPassageBelow a (Y ω)).toNNReal + t) -
-            Cadlag.runningInf (Y ω) (Cadlag.firstPassageBelow a (Y ω)).toNNReal) ∂P =
+        G (Cadlag.shift (Cadlag.firstPassageBelow a (Y ω)).toNNReal (Cadlag.reflected (Y ω)),
+          Cadlag.restart (Cadlag.firstPassageBelow a (Y ω)).toNNReal (Cadlag.runningInf (Y ω))) ∂P =
       P (A ∩ {ω | Cadlag.firstPassageBelow a (Y ω) ≠ ⊤}) *
         ∫⁻ ω, G (Cadlag.reflected (Y ω), Cadlag.runningInf (Y ω)) ∂P := by
   have hT := hℱ.adapted.isStoppingTime_firstPassageBelow a
-  have hlt : MeasurableSet[hT.measurableSpace] {ω | Cadlag.firstPassageBelow a (Y ω) ≠ ⊤} := by
+  have hlt : MeasurableSet[hT.measurableSpace] {ω | Cadlag.firstPassageBelow a (Y ω) ≠ ⊤} :=
     -- Stopping times take values in `WithTop ℝ≥0`, which is `ℝ≥0∞` by definition.
-    convert hT.measurableSet_lt_top using 3
-    exact WithTop.lt_top_iff_ne_top.symm
+    hT.measurableSet_lt_top.congr (Set.ext fun _ ↦ WithTop.lt_top_iff_ne_top)
   have hE := @MeasurableSet.inter _ hT.measurableSpace _ _ hA hlt
   have hmem := ae_restrict_of_forall_mem (μ := P) (hT.measurableSpace_le _ hE) fun _ hω ↦ hω.2
   have huntop := hmem.mono fun _ h ↦ ENNReal.untopA_eq_toNNReal h

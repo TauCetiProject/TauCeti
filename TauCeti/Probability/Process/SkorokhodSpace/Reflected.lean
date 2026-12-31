@@ -44,9 +44,8 @@ process without negative jumps:
   `t ↦ x t - runningInf x t`, the distance of `x` above its running minimum; it is càdlàg,
   nonnegative, vanishes at time `0` and at every first-passage time below a level
   (`TauCeti.Cadlag.reflected_firstPassageBelow`), and is Borel measurable in the path
-  (`TauCeti.Cadlag.measurable_reflected`). The running infimum decreases only at zeros of the
-  reflected path (`TauCeti.Cadlag.exists_reflected_eq_zero_of_runningInf_lt`). After such a zero,
-  the reflected path and the decrease of the running infimum are those of the restarted path
+  (`TauCeti.Cadlag.measurable_reflected`). After a zero of the reflected path, this path and
+  the decrease of the running infimum are those of the restarted path
   (`TauCeti.Cadlag.reflected_add_of_reflected_eq_zero`,
   `TauCeti.Cadlag.runningInf_add_of_reflected_eq_zero`). For the negated path it is the drawdown
   `t ↦ x.runningSup t - x t` of `x` (`TauCeti.Cadlag.reflected_negPath_apply`).
@@ -418,37 +417,22 @@ theorem firstPassageBelow_eq_iInf_runningInf (a : ℝ) (x : Cadlag ℝ) :
   rw [← firstPassageBelow_runningInf, firstPassageBelow_eq_iInf]
   simp only [lt_neg]
 
-/-- **The running infimum decreases only at zeros of the reflected path.** If the running infimum is
-strictly smaller at `t` than at `s`, then the path equals its running infimum at some time of
-`(s, t]`. This holds for every path, also when the running infimum jumps. -/
-theorem exists_reflected_eq_zero_of_runningInf_lt {x : Cadlag ℝ}
-    (h : runningInf x t < runningInf x s) : ∃ u ∈ Ioc s t, reflected x u = 0 := by
-  -- The path passes below any intermediate level `-a` in `(s, t]`, and equals its infimum there.
-  obtain ⟨a, hta, has⟩ : ∃ a, runningInf x t < -a ∧ -a < runningInf x s := by
-    obtain ⟨c, hc⟩ := exists_between h
-    exact ⟨-c, by simpa using hc⟩
-  have hle := firstPassageBelow_le_of_runningInf_lt x hta
-  have htop := ne_top_of_le_ne_top ENNReal.coe_ne_top hle
-  refine ⟨(firstPassageBelow a x).toNNReal, ⟨not_le.1 fun hu ↦ ?_, ?_⟩,
-    reflected_firstPassageBelow a x⟩
-  · exact has.not_ge ((x.runningInf_le hu).trans (apply_firstPassageBelow_le htop))
-  · exact (ENNReal.toNNReal_mono ENNReal.coe_ne_top hle).trans_eq (ENNReal.toNNReal_coe t)
-
 /-- After a time `τ` at which the path equals its running infimum, the running infimum decreases as
 that of the restarted path. -/
 theorem runningInf_add_of_reflected_eq_zero {x : Cadlag ℝ} {τ : ℝ≥0} (h : reflected x τ = 0)
     (t : ℝ≥0) : runningInf x (τ + t) = runningInf x τ + runningInf (restart τ x) t := by
   have h0 : runningInf (restart τ x) t ≤ 0 := by
     simpa using (restart τ x).runningInf_le (zero_le (a := t))
-  rw [runningInf_add, sub_eq_zero.1 h]
+  have heq : x τ = runningInf x τ := by simpa only [reflected_apply, sub_eq_zero] using h
+  rw [runningInf_add, heq]
   exact min_eq_right (add_le_of_nonpos_right h0)
 
 /-- After a time `τ` at which the path equals its running infimum, the reflected path is that of the
 restarted path. -/
 theorem reflected_add_of_reflected_eq_zero {x : Cadlag ℝ} {τ : ℝ≥0} (h : reflected x τ = 0)
     (t : ℝ≥0) : reflected x (τ + t) = reflected (restart τ x) t := by
-  rw [reflected_apply, reflected_apply, runningInf_add_of_reflected_eq_zero h, restart_apply,
-    ← sub_eq_zero.1 h]
+  have heq : x τ = runningInf x τ := by simpa only [reflected_apply, sub_eq_zero] using h
+  rw [reflected_apply, reflected_apply, runningInf_add_of_reflected_eq_zero h, restart_apply, heq]
   ring
 
 end RunningInf
