@@ -24,6 +24,8 @@ algebras `L → L'` lying over a map of rings `A → B` gives `L' ⊗_L (L ⊗_A
 
 * `ModuleCat.extendScalarsSquareIso`: the isomorphism
   `extendScalars i ⋙ extendScalars f' ≅ extendScalars f ⋙ extendScalars j`.
+* `ModuleCat.extendScalarsSquareIso_hom_app`: its components as composites of the composition
+  isomorphisms along the two pairs of sides.
 * `ModuleCat.extendScalarsSquareIso_hom_app_tmul`,
   `ModuleCat.extendScalarsSquareIso_inv_app_tmul`: its value on `s ⊗ (1 ⊗ m)`.
 * `ModuleCat.extendScalarsSquareIso_hom_app_one_tmul_tmul`,
@@ -51,6 +53,13 @@ noncomputable def extendScalarsSquareIso :
     extendScalars.{u, u, u} i ⋙ extendScalars.{u, u, u} f' ≅
       extendScalars.{u, u, u} f ⋙ extendScalars.{u, u, u} j :=
   (extendScalarsComp i f').symm ≪≫ extendScalarsComp' f j (f'.comp i) hsq
+
+/-- Going around the square is the inverse of the composition isomorphism along one pair of sides
+followed by the composition isomorphism along the other. -/
+theorem extendScalarsSquareIso_hom_app (M : ModuleCat.{u} R₁) :
+    (extendScalarsSquareIso i f' f j hsq).hom.app M =
+      (extendScalarsComp i f').inv.app M ≫ (extendScalarsComp' f j (f'.comp i) hsq).hom.app M :=
+  (rfl)
 
 /-- Extension of scalars around a commutative square sends `s ⊗ (1 ⊗ m)` to `s ⊗ (1 ⊗ m)`. -/
 theorem extendScalarsSquareIso_hom_app_tmul (M : ModuleCat.{u} R₁) (s : R₄) (m : M) :

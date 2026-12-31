@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Dual
-public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp
+public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Square
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 public import TauCeti.Algebra.Ring.Hom
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
@@ -384,6 +384,27 @@ theorem extendScalarsSquareIso_hom_app (hsq : f'.comp i = j.comp f) (M : Frobeni
   simp only [extendScalarsSquareIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
     eqToIso.hom, eqToHom_app]
 
+/-- The underlying module map of the square comparison is that of
+`ModuleCat.extendScalarsSquareIso`. -/
+theorem extendScalarsSquareIso_hom_app_hom_f (hsq : f'.comp i = j.comp f)
+    (M : FrobeniusModuleCat σ) :
+    ((extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app M).hom.f =
+      (ModuleCat.extendScalarsSquareIso i f' f j hsq).hom.app M.carrier := by
+  -- Name the composite `f' ∘ i`, so that the transport along `hsq` can be eliminated.
+  have key (k : S →+* T') (hk : k = j.comp f) (hkσ : k.comp σ = τ'.comp k) :
+      (eqToHom (congrArg (fun F : FrobeniusModuleCat σ ⥤ FrobeniusModuleCat τ' ↦ F.obj M)
+          (extendScalars_congr (hf := hkσ) (hg := RingHom.comp_intertwines hf hj) hk)) ≫
+        (extendScalarsComp f hf j hj (RingHom.comp_intertwines hf hj)).hom.app M).hom.f =
+      (ModuleCat.extendScalarsComp' f j k hk).hom.app M.carrier := by
+    subst hk
+    rw [eqToHom_refl, Category.id_comp, ModuleCat.extendScalarsComp'_rfl]
+    exact extendScalarsComp_hom_app_hom_f _ _ _ _ _ _
+  rw [extendScalarsSquareIso_hom_app, comp_hom_f, key _ hsq,
+    ModuleCat.extendScalarsSquareIso_hom_app]
+  -- The two composites are taken in `ModuleCat` through definitionally equal carriers.
+  exact congrArg (· ≫ (ModuleCat.extendScalarsComp' f j (f'.comp i) hsq).hom.app M.carrier)
+    (extendScalarsComp_inv_app_hom_f _ _ _ _ _ _)
+
 /-- The inverse square comparison uses transport along the reversed square equality. -/
 @[simp]
 theorem extendScalarsSquareIso_inv_app (hsq : f'.comp i = j.comp f) (M : FrobeniusModuleCat σ) :
@@ -613,6 +634,14 @@ theorem extendScalars_map_hom_f_tmul {X Y : FrobeniusModuleCat σ}
       a ⊗ₜ[S, f] φ.hom.f x := by
   rw [extendScalars_map_hom_f]
   exact ModuleCat.ExtendScalars.map_tmul f φ.hom.f a x
+
+/-- The scalar extension of a horizontal map sends `1 ⊗ x` to `1 ⊗ φ x`. -/
+theorem extendScalars_map_hom_f_oneTmul {X Y : FrobeniusModuleCat σ} (φ : X ⟶ Y)
+    (x : X.carrier) :
+    ((extendScalars f h).map φ).hom.f.hom (ModuleCat.ExtendScalars.oneTmul f X.carrier x) =
+      ModuleCat.ExtendScalars.oneTmul f Y.carrier (φ.hom.f.hom x) := by
+  rw [extendScalars_map_hom_f]
+  exact ModuleCat.ExtendScalars.map_oneTmul f φ.hom.f x
 
 /-- The unit comparison of scalar extension sends `a` to `a ⊗ 1`. -/
 theorem extendScalarsεIso_hom_hom_f_apply

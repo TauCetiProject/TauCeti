@@ -291,6 +291,17 @@ theorem basis_toMatrix_map_mul_systemMatrix_mul_basis_toMatrix {ι' : Type*} [Fi
   rw [ModuleCat.hom_id, LinearMap.toMatrix_id_eq_basis_toMatrix] at h
   rw [h, Matrix.mul_assoc, b'.toMatrix_mul_toMatrix_flip b, Matrix.mul_one]
 
+/-- If the change of basis from `b` to `b'` is the invertible matrix `G`, then the system matrix in
+`b'` is the gauge transform `σ(G) A G⁻¹` of the system matrix `A` in `b`. -/
+theorem systemMatrix_eq_map_mul_mul_inv (b' : Basis ι R M.carrier) {G : GL ι R}
+    (hG : b'.toMatrix b = G.val) :
+    M.systemMatrix b' = Matrix.GeneralLinearGroup.map σ G * M.systemMatrix b * G⁻¹ := by
+  have hinv : b.toMatrix b' = (G⁻¹).val :=
+    (Units.inv_eq_of_mul_eq_one_right (by rw [← hG, b'.toMatrix_mul_toMatrix_flip b])).symm
+  refine Units.ext ((basis_toMatrix_map_mul_systemMatrix_mul_basis_toMatrix b b').symm.trans ?_)
+  rw [hG, hinv]
+  rfl
+
 /-- The determinant rule for a change of basis `G = b'.toMatrix b` over the same index type:
 `det A' * det G = σ (det G) * det A`. -/
 theorem det_systemMatrix_mul_det_basis_toMatrix (b' : Basis ι R M.carrier) :

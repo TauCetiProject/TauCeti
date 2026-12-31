@@ -53,6 +53,8 @@ is not claimed, and is false in general.
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.existsUnique_map_eq_and_map_eq`: invertible matrices glue uniquely
+  over a commutative square of commutative rings which is a fibre product.
 * `TauCeti.exists_unitsMap_doubleFst_eq_and_unitsMap_doubleSnd_eq_one`: a matrix in the congruence
   subgroup `GLₙ(R, I)` lifts to an invertible matrix over the double `R ×_{R/I} R` whose second
   projection is the identity.
@@ -140,6 +142,34 @@ theorem unitsMap_pullbackSnd_pullbackGLEquiv_symm
   rw [← coe_pullbackGLEquiv_apply_snd, MulEquiv.apply_symm_apply]
 
 end RingHom
+
+namespace Matrix.GeneralLinearGroup
+
+/-- **Gluing invertible matrices over a fibre-product square.** If every pair `(a, b)` with
+`f' a = j b` is `(i r, f r)` for exactly one `r`, then invertible matrices over `R₂` and `R₃` with
+the same image over `R₄` come from exactly one invertible matrix over `R₁`. For the fibre product
+ring itself see `RingHom.pullbackGLEquiv`. -/
+theorem existsUnique_map_eq_and_map_eq {R₁ R₂ R₃ R₄ n : Type*} [CommRing R₁] [CommRing R₂]
+    [CommRing R₃] [CommRing R₄] [Fintype n] [DecidableEq n] {i : R₁ →+* R₂} {f' : R₂ →+* R₄}
+    {f : R₁ →+* R₃} {j : R₃ →+* R₄}
+    (hcart : ∀ (a : R₂) (b : R₃), f' a = j b → ∃! r : R₁, i r = a ∧ f r = b)
+    {B : GL n R₂} {C : GL n R₃} (hBC : map f' B = map j C) :
+    ∃! A : GL n R₁, map i A = B ∧ map f A = C := by
+  have hBC' : map f' B⁻¹ = map j C⁻¹ := by rw [map_inv, map_inv, hBC]
+  obtain ⟨A, hA, huniq⟩ := Matrix.existsUnique_map_eq_and_map_eq hcart congr(($hBC).val)
+  obtain ⟨A', hA', -⟩ := Matrix.existsUnique_map_eq_and_map_eq hcart congr(($hBC').val)
+  have hone := Matrix.existsUnique_map_eq_and_map_eq (X := (1 : Matrix n n R₂)) (Y := 1) hcart
+    (by simp)
+  have h₁ : A * A' = 1 := hone.unique
+    ⟨by rw [Matrix.map_mul, hA.1, hA'.1, Units.mul_inv],
+      by rw [Matrix.map_mul, hA.2, hA'.2, Units.mul_inv]⟩ ⟨by simp, by simp⟩
+  have h₂ : A' * A = 1 := hone.unique
+    ⟨by rw [Matrix.map_mul, hA.1, hA'.1, Units.inv_mul],
+      by rw [Matrix.map_mul, hA.2, hA'.2, Units.inv_mul]⟩ ⟨by simp, by simp⟩
+  exact ⟨⟨A, A', h₁, h₂⟩, ⟨Units.ext hA.1, Units.ext hA.2⟩,
+    fun D hD ↦ Units.ext (huniq D ⟨congr(($(hD.1)).val), congr(($(hD.2)).val)⟩)⟩
+
+end Matrix.GeneralLinearGroup
 
 namespace AlgHom
 

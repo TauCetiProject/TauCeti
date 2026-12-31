@@ -95,6 +95,17 @@ theorem extendScalarsFiniteProjective_map_hom {M N : (isFiniteProjective σ).Ful
     (isFiniteProjective τ).ι_obj_lift_map ((isFiniteProjective σ).ι ⋙ extendScalars f h)
       (fun M ↦ isFiniteProjective_extendScalars f h M.obj M.property) a
 
+/-- Scalar extension is fully faithful on finite projective linearized Frobenius modules when it is
+bijective on the horizontal maps between them. -/
+noncomputable def fullyFaithfulExtendScalarsFiniteProjective
+    (hbij : ∀ M N : (isFiniteProjective σ).FullSubcategory,
+      Function.Bijective ((extendScalars f h).map : (M.obj ⟶ N.obj) → _)) :
+    (extendScalarsFiniteProjective f h).FullyFaithful :=
+  have hF := (Functor.FullyFaithful.nonempty_iff_map_bijective
+    ((isFiniteProjective σ).ι ⋙ extendScalars f h)).mpr fun M N ↦
+      (hbij M N).comp ((isFiniteProjective σ).fullyFaithfulι.map_bijective M N)
+  .ofCompFaithful (G := (isFiniteProjective τ).ι) hF.some
+
 /-- Scalar extension restricted to finite free linearized Frobenius modules. It is braided
 monoidal. -/
 noncomputable abbrev extendScalarsFiniteFree :
@@ -134,6 +145,15 @@ noncomputable def extendScalarsFiniteProjectiveSquareIso (hsq : f'.comp i = j.co
   let e := extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq
   NatIso.ofComponents (fun M ↦ (isFiniteProjective τ').isoMk (e.app M.obj))
     (fun a ↦ ObjectProperty.hom_ext _ (e.hom.naturality a.hom))
+
+/-- The square comparison of finite projective modules is that of the underlying modules. -/
+theorem extendScalarsFiniteProjectiveSquareIso_hom_app_hom_eq (hsq : f'.comp i = j.comp f)
+    (M : (isFiniteProjective σ).FullSubcategory) :
+    ((extendScalarsFiniteProjectiveSquareIso
+        (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app M).hom =
+      (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app M.obj :=
+  (extendScalarsFiniteProjectiveSquareIso_hom_app_hom hsq M).trans
+    (extendScalarsSquareIso_hom_app hsq M.obj).symm
 
 end Square
 
@@ -220,8 +240,8 @@ instance isMonoidal_extendScalarsFiniteProjectiveSquareIso (hsq : f'.comp i = j.
       (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app M.obj ⊗ₘ
       (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom.app N.obj := by
       exact congrArg₂ (· ⊗ₘ ·)
-        ((extendScalarsFiniteProjectiveSquareIso_hom_app_hom hsq M).trans (hsq_app M.obj).symm)
-        ((extendScalarsFiniteProjectiveSquareIso_hom_app_hom hsq N).trans (hsq_app N.obj).symm)
+        (extendScalarsFiniteProjectiveSquareIso_hom_app_hom_eq hsq M)
+        (extendScalarsFiniteProjectiveSquareIso_hom_app_hom_eq hsq N)
     rw [← hsq_app, ht]
     exact h
 

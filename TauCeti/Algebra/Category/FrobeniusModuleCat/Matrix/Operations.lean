@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # Matrix rules for operations on linearized Frobenius modules
@@ -26,7 +27,8 @@ built by the operations on linearized Frobenius modules, in the bases built from
 * the direct sum `M ⊞ N` has the block diagonal matrix `fromBlocks A 0 0 B`;
 * the tensor product `M ⊗ N` has the Kronecker product `A ⊗ₖ B`, and the unit has matrix `1`;
 * the dual `M.dual` has the inverse transpose `(A⁻¹)ᵀ` in the dual basis;
-* the base change along `f` with `f ∘ σ = σ' ∘ f` has the matrix `f(A)`.
+* the base change along `f` with `f ∘ σ = σ' ∘ f` has the matrix `f(A)`, and the base change of a
+  horizontal map with matrix `H` has the matrix `f(H)`.
 
 ## References
 
@@ -193,6 +195,99 @@ theorem systemMatrix_extendScalars :
       algebra_compatible_smul S, RingHom.algebraMap_toAlgebra]
   exact (congrArg ((extendScalars f h).obj M).frobenius (b.baseChange_apply S i)).trans
     ((extendScalars_frobenius_tmul f h M 1 (b i)).trans key)
+
+/-- The basis `1 ⊗ bᵢ` of the base change along `f` of a linearized Frobenius module with basis
+`(bᵢ)`. -/
+def extendScalarsBasis {ι : Type*} (b : Basis ι R M.carrier) :
+    Basis ι S ((extendScalars f h).obj M).carrier :=
+  ModuleCat.ExtendScalars.basis f b
+
+@[simp]
+theorem extendScalarsBasis_apply {ι : Type*} (b : Basis ι R M.carrier) (i : ι) :
+    extendScalarsBasis f h b i = ModuleCat.ExtendScalars.oneTmul f M.carrier (b i) :=
+  ModuleCat.ExtendScalars.basis_apply f b i
+
+/-- With `S` an `R`-algebra through `f`, the basis `1 ⊗ bᵢ` is the base change of `b`. -/
+theorem extendScalarsBasis_eq_baseChange {ι : Type*} (b : Basis ι R M.carrier) :
+    letI := f.toAlgebra
+    extendScalarsBasis f h b = b.baseChange S := by
+  let := f.toAlgebra
+  exact Basis.eq_of_apply_eq fun i ↦ (extendScalarsBasis_apply f h b i).trans
+    ((ModuleCat.ExtendScalars.oneTmul_apply f _ _).trans (b.baseChange_apply S i).symm)
+
+/-- Changes of basis are compatible with base change. -/
+@[simp]
+theorem extendScalarsBasis_toMatrix_extendScalarsBasis {ι κ : Type*} (b : Basis ι R M.carrier)
+    (b' : Basis κ R M.carrier) :
+    (extendScalarsBasis f h b).toMatrix (extendScalarsBasis f h b') = (b.toMatrix b').map f := by
+  let := f.toAlgebra
+  rw [extendScalarsBasis_eq_baseChange, extendScalarsBasis_eq_baseChange]
+  exact b.baseChange_toMatrix_baseChange b'
+
+/-- In the basis `1 ⊗ bᵢ` the base change along `f` has system matrix `f(A)`. -/
+@[simp]
+theorem systemMatrix_extendScalarsBasis :
+    ((extendScalars f h).obj M).systemMatrix (extendScalarsBasis f h b) =
+      GeneralLinearGroup.map f (M.systemMatrix b) :=
+  (congrArg _ (extendScalarsBasis_eq_baseChange f h b)).trans (M.systemMatrix_extendScalars b f h)
+
+/-- A module over `S` whose system matrix in a basis `b'` is `f(A)`, for `A` the system matrix of
+`M` in the basis `b`, is the base change of `M` by the isomorphism `1 ⊗ bᵢ ↦ b'ᵢ`. -/
+def extendScalarsIsoOfSystemMatrixEq {N' : FrobeniusModuleCat σ'} (b' : Basis ι S N'.carrier)
+    (hb' : GeneralLinearGroup.map f (M.systemMatrix b) = N'.systemMatrix b') :
+    (extendScalars f h).obj M ≅ N' :=
+  isoOfSystemMatrixEq (extendScalarsBasis f h b) b'
+    (congrArg Units.val ((systemMatrix_extendScalarsBasis b f h).trans hb'))
+
+/-- The isomorphism of `extendScalarsIsoOfSystemMatrixEq` sends `1 ⊗ bᵢ` to `b'ᵢ`. -/
+theorem extendScalarsIsoOfSystemMatrixEq_hom_hom_f_oneTmul {N' : FrobeniusModuleCat σ'}
+    (b' : Basis ι S N'.carrier)
+    (hb' : GeneralLinearGroup.map f (M.systemMatrix b) = N'.systemMatrix b') (i : ι) :
+    (extendScalarsIsoOfSystemMatrixEq b f h b' hb').hom.hom.f.hom
+        (ModuleCat.ExtendScalars.oneTmul f M.carrier (b i)) = b' i := by
+  rw [extendScalarsIsoOfSystemMatrixEq, isoOfSystemMatrixEq_hom_hom_f,
+    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom]
+  exact (congrArg _ (extendScalarsBasis_apply f h b i).symm).trans
+    ((extendScalarsBasis f h b).equiv_apply i b' (Equiv.refl _))
+
+/-- The base change along `f` of a horizontal map with matrix `H` has matrix `f(H)` in the bases
+`1 ⊗ bᵢ` and `1 ⊗ cₖ`. -/
+theorem toMatrix_extendScalarsBasis_extendScalars_map [Finite κ] (φ : M ⟶ N) :
+    LinearMap.toMatrix (extendScalarsBasis f h b) (extendScalarsBasis f h c)
+        ((extendScalars f h).map φ).hom.f.hom =
+      (LinearMap.toMatrix b c φ.hom.f.hom).map f := by
+  let := f.toAlgebra
+  rw [extendScalarsBasis_eq_baseChange, extendScalarsBasis_eq_baseChange, extendScalars_map_hom_f]
+  exact b.toMatrix_baseChange_baseChange c φ.hom.f.hom
+
+/-- Let `M` and `N` have finite bases and system matrices `A` and `B`, and let `f` be injective. If
+every horizontal matrix over `S` from `f(A)` to `f(B)` has entries in the image of `f`, then base
+change along `f` is a bijection from the maps `M ⟶ N` to the maps between the base changes. -/
+theorem bijective_extendScalars_map_of_basis [Fintype κ] [DecidableEq κ]
+    (hf : Function.Injective f)
+    (hlift : ∀ H₀ : Matrix κ ι S,
+      H₀.map σ' * (M.systemMatrix b).val.map f = (N.systemMatrix c).val.map f * H₀ →
+        ∃ H : Matrix κ ι R, H.map f = H₀) :
+    Function.Bijective ((extendScalars f h).map : (M ⟶ N) → _) := by
+  have hmap (φ : M ⟶ N) := toMatrix_extendScalarsBasis_extendScalars_map b c f h φ
+  refine ⟨fun φ ψ hφψ ↦ (homEquivMatrix b c).injective (Subtype.ext ?_), fun w ↦ ?_⟩
+  · rw [homEquivMatrix_apply, homEquivMatrix_apply]
+    exact Matrix.map_injective hf ((hmap φ).symm.trans
+      ((congrArg (fun w ↦ LinearMap.toMatrix _ _ w.hom.f.hom) hφψ).trans (hmap ψ)))
+  · have hw := (map_comp_linearization_hom_iff_toMatrix (extendScalarsBasis f h b)
+      (extendScalarsBasis f h c) w.hom.f).mp w.hom.h
+    rw [systemMatrix_extendScalarsBasis, systemMatrix_extendScalarsBasis] at hw
+    obtain ⟨H, hH⟩ := hlift _ hw
+    have hhor : H.map σ * (M.systemMatrix b).val = (N.systemMatrix c).val * H := by
+      have hσ : (H.map σ).map f = (H.map f).map σ' := Matrix.ext fun k l ↦ congr($h (H k l))
+      refine Matrix.map_injective hf
+        ((Matrix.map_mul ..).trans (Eq.trans ?_ (Matrix.map_mul ..).symm))
+      rw [hσ, hH]
+      exact hw
+    refine ⟨(homEquivMatrix b c).symm ⟨H, hhor⟩, (homEquivMatrix (extendScalarsBasis f h b)
+      (extendScalarsBasis f h c)).injective (Subtype.ext ?_)⟩
+    rw [homEquivMatrix_apply, homEquivMatrix_apply, hmap, homEquivMatrix_symm_apply_hom_f_hom,
+      LinearMap.toMatrix_toLin, hH]
 
 variable (M)
 
