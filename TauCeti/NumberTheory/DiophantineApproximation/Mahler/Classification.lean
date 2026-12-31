@@ -7,8 +7,8 @@ module
 
 public import TauCeti.NumberTheory.DiophantineApproximation.AlgebraicExponent
 import Mathlib.Analysis.Asymptotics.LinearGrowth
-import TauCeti.Data.ENNReal.Partition
 import TauCeti.NumberTheory.DiophantineApproximation.Wirsing
+import TauCeti.Order.BoundedOrder.Basic
 import TauCeti.Topology.Instances.ENNReal
 
 /-!
@@ -30,7 +30,9 @@ noncomputable section
 open Filter
 open scoped ENNReal
 
-namespace TauCeti
+open TauCeti
+
+namespace Real
 
 /-- A real number is a Mahler U-number if `mahlerExponent n ξ` is infinite for some `n`.
 See Bugeaud, *Approximation by Algebraic Numbers*, Chapter 3. -/
@@ -185,16 +187,16 @@ theorem IsUNumber.mahlerInvariant_eq_top {ξ : ℝ} (h : IsUNumber ξ) :
 theorem existsUnique_mahlerClass (ξ : ℝ) :
     ∃! i : Fin 4, ![IsANumber ξ, IsSNumber ξ, IsTNumber ξ, IsUNumber ξ] i := by
   simpa only [isANumber_iff_mahlerInvariant_eq_zero, isSNumber_iff, isTNumber_iff,
-    isUNumber_iff, not_exists] using
-    ENNReal.existsUnique_zero_posFinite_top_split (mahlerInvariant ξ) (IsUNumber ξ)
+    isUNumber_iff, not_exists, bot_eq_zero] using
+    existsUnique_bot_between_top_split (mahlerInvariant ξ) (IsUNumber ξ)
       IsUNumber.mahlerInvariant_eq_top
 
 /-- Every real number lies in exactly one of Koksma's classes, ordered A*, S*, T*, U*. -/
 theorem existsUnique_koksmaClass (ξ : ℝ) :
     ∃! i : Fin 4, ![IsAStarNumber ξ, IsSStarNumber ξ, IsTStarNumber ξ, IsUStarNumber ξ] i := by
   simpa only [isAStarNumber_iff, isSStarNumber_iff, isTStarNumber_iff, isUStarNumber_iff,
-    not_exists] using
-    ENNReal.existsUnique_zero_posFinite_top_split (koksmaInvariant ξ) (IsUStarNumber ξ)
+    not_exists, bot_eq_zero] using
+    existsUnique_bot_between_top_split (koksmaInvariant ξ) (IsUStarNumber ξ)
       IsUStarNumber.koksmaInvariant_eq_top
 
-end TauCeti
+end Real
