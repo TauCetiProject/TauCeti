@@ -144,7 +144,8 @@ theorem exists_isProbabilityMeasure_iSup_klDiv_eq_iInf [Nonempty X] (P : ι → 
     gcongr
     exact htn n
   obtain ⟨ξ₀, hξ₀, hlim⟩ := exists_isProbabilityMeasure_tendsto_tvDist_of_summable hsum
-  refine ⟨ξ₀, hξ₀, iSup_le fun i ↦ hlim.klDiv_le_liminf_of_tvDist.trans ?_⟩
+  refine ⟨ξ₀, hξ₀, iSup_le fun i ↦
+    (hlim.klDiv_le_liminf_of_tvDist (q := fun _ ↦ P i) (by simp)).trans ?_⟩
   have htlim : Tendsto (fun n ↦ m + (t n : ℝ≥0∞) ^ 2) atTop (𝓝 m) := by
     have h0 : Tendsto t atTop (𝓝 0) :=
       tendsto_pow_atTop_nhds_zero_of_lt_one zero_le (by norm_num)
