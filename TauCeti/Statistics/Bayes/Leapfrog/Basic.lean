@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.MeasureTheory.Group.Prod
 import Mathlib.Tactic.LinearCombination
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import Mathlib.Tactic.Module
 
 /-!
@@ -106,12 +107,12 @@ theorem involutive_momentumFlip [InvolutiveNeg E] : Function.Involutive (momentu
 /-- The momentum flip preserves `μ.prod μ` for a negation-invariant measure `μ`; in particular
 it preserves Lebesgue measure on `ℝᵈ × ℝᵈ`. -/
 theorem measurePreserving_momentumFlip [Neg E] [MeasurableSpace E] [MeasurableNeg E]
-    {μ : Measure E} [SFinite μ] [μ.IsNegInvariant] :
+    {μ : Measure E} [μ.IsNegInvariant] :
     MeasurePreserving (momentumFlip (E := E)) (μ.prod μ) (μ.prod μ) := by
   have hS : (momentumFlip : E × E → E × E) = Prod.map id Neg.neg := by
     ext z <;> simp
   rw [hS]
-  exact (MeasurePreserving.id μ).prod (Measure.measurePreserving_neg μ)
+  exact measurePreserving_prodMap_id_neg
 
 section Hamiltonian
 

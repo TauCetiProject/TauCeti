@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Group.Measure
 /-!
 # Counting measure on discrete spaces
 
-Counting measure is finite on compact sets and inner regular on finite-measure sets in a
+Counting measure is finite on compact sets, inner regular on finite-measure sets and regular in a
 discrete space. On a discrete group it is therefore a Haar measure, and on a discrete additive
 group an additive Haar measure. These instances allow regular representations on
 counting-measure L² spaces without a countability assumption.
@@ -33,11 +33,17 @@ variable [DiscreteTopology X] [MeasurableSingletonClass X]
 instance count_isFiniteMeasureOnCompacts : IsFiniteMeasureOnCompacts (count : Measure X) where
   lt_top_of_isCompact _ hs := count_apply_lt_top.mpr hs.finite_of_discrete
 
-/-- Finite-measure sets for counting measure are already compact in a discrete space. -/
-instance count_innerRegularCompactLTTop : (count : Measure X).InnerRegularCompactLTTop where
+/-- Counting measure is regular on a discrete space: every set is open, and an infinite set contains
+finite sets with arbitrarily many points. -/
+instance count_regular : (count : Measure X).Regular where
+  outerRegular s _ r hr := ⟨s, Set.Subset.rfl, isOpen_discrete s, hr⟩
   innerRegular := by
-    intro s hs r hr
-    exact ⟨s, Set.Subset.rfl, (count_apply_lt_top.mp (lt_top_iff_ne_top.mpr hs.2)).isCompact, hr⟩
+    intro s _ r hr
+    rcases s.finite_or_infinite with hs | hs
+    · exact ⟨s, Set.Subset.rfl, hs.isCompact, hr⟩
+    · obtain ⟨n, hn⟩ := ENNReal.exists_nat_gt hr.ne_top
+      obtain ⟨t, hts, rfl⟩ := hs.exists_subset_card_eq n
+      exact ⟨t, hts, t.finite_toSet.isCompact, by rwa [count_apply_finset]⟩
 
 /-- Counting measure is a Haar measure on a discrete group. -/
 @[to_additive /-- Counting measure is an additive Haar measure on a discrete additive group. -/]

@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Hom
 public import Mathlib.Analysis.CStarAlgebra.Unitization
 public import Mathlib.Topology.ContinuousMap.ZeroAtInftyUnitization
+public import TauCeti.Analysis.CStarAlgebra.MinTensor.Assoc
+public import TauCeti.Analysis.CStarAlgebra.MinTensor.Comm
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.ContinuousMap.Equiv
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Curry
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Star
@@ -40,7 +42,13 @@ star isomorphism `C₀(X, ℂ) ⊗min B ≃⋆ₐ[ℂ] C₀(X, B)`:
   `C₀(X) ⊗min C₀(Y, B) ≅ C₀(X × Y, B)`, `f ⊗ g ↦ ((x, y) ↦ f x • g y)`, with coefficients in `B`.
   For `B = ℂ`, `zeroAtInftyProdCoeffEquiv X Y ℂ` is `C₀(X) ⊗min C₀(Y) ≅ C₀(X × Y)`,
   `f ⊗ g ↦ ((x, y) ↦ f x * g y)` (`simpa using zeroAtInftyProdCoeffEquiv_of_tmul_apply f g p`), the
-  locally compact form of `TauCeti.MinTensorProduct.continuousMapProdEquiv`.
+  locally compact form of `TauCeti.MinTensorProduct.continuousMapProdEquiv`;
+* `TauCeti.MinTensorProduct.zeroAtInftyLeftEquiv` and
+  `TauCeti.MinTensorProduct.zeroAtInftyRightEquiv`: more generally, `C₀(X, -)` can be moved out of
+  either factor, `C₀(X, A) ⊗min B ≅ C₀(X, A ⊗min B)` and `A ⊗min C₀(X, B) ≅ C₀(X, A ⊗min B)`. Both
+  are natural in `A` and `B` (`zeroAtInftyLeftEquiv_comp_map`, `zeroAtInftyRightEquiv_comp_map`)
+  and compatible with the associators (`zeroAtInftyLeftEquiv_assoc`,
+  `zeroAtInftyLeftEquiv_zeroAtInftyRightEquiv_assoc`, `zeroAtInftyRightEquiv_assoc`).
 
 This is the locally compact, nonunital form of `TauCeti.MinTensorProduct.continuousMapEquiv`.
 The construction of `TauCeti.zeroAtInftySMulTensorHom` only needs `B` to be a topological star
@@ -312,6 +320,117 @@ theorem zeroAtInftyProdCoeffEquiv_of_tmul_apply (f : C₀(X, ℂ)) (g : C₀(Y, 
   simp
 
 end Prod
+
+section Factor
+
+variable (X : Type*) [TopologicalSpace X] [LocallyCompactSpace X] [T2Space X]
+  (A B : Type*) [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
+
+/-- **Moving `C₀(X, -)` out of the left factor**, `C₀(X, A) ⊗min B ≅ C₀(X, A ⊗min B)`,
+`f ⊗ b ↦ (x ↦ f x ⊗ b)`. -/
+def zeroAtInftyLeftEquiv : MinTensorProduct C₀(X, A) B ≃⋆ₐ[ℂ] C₀(X, MinTensorProduct A B) :=
+  (congr (zeroAtInftyEquiv X A).symm (.refl ℂ B)).trans
+    ((assoc C₀(X, ℂ) A B).trans (zeroAtInftyEquiv X _))
+
+/-- `TauCeti.MinTensorProduct.zeroAtInftyLeftEquiv` is the associator of `C₀(X) ⊗min A ⊗min B`, when
+`C₀(X, A)` and `C₀(X, A ⊗min B)` are written as minimal tensor products with `C₀(X)`. -/
+theorem zeroAtInftyLeftEquiv_comp_map_zeroAtInftyEquiv :
+    (zeroAtInftyLeftEquiv X A B).toNonUnitalStarAlgHom.comp
+        (map (zeroAtInftyEquiv X A).toNonUnitalStarAlgHom (.id ℂ B)) =
+      (zeroAtInftyEquiv X (MinTensorProduct A B)).toNonUnitalStarAlgHom.comp
+        (assoc C₀(X, ℂ) A B).toNonUnitalStarAlgHom :=
+  starAlgHom_ext fun u b ↦ by simp [zeroAtInftyLeftEquiv]
+
+variable {X A B}
+
+@[simp]
+theorem zeroAtInftyLeftEquiv_of_tmul_apply (f : C₀(X, A)) (b : B) (x : X) :
+    zeroAtInftyLeftEquiv X A B (of (minCStarTensorNorm C₀(X, A) B) (f ⊗ₜ b)) x =
+      of (minCStarTensorNorm A B) (f x ⊗ₜ b) := by
+  obtain ⟨u, rfl⟩ := (zeroAtInftyEquiv X A).surjective f
+  have h : (ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ _ x).comp
+      ((zeroAtInftyEquiv X (MinTensorProduct A B)).toNonUnitalStarAlgHom.comp
+        (assoc C₀(X, ℂ) A B).toNonUnitalStarAlgHom) =
+      map ((ZeroAtInftyContinuousMap.evalNonUnitalStarAlgHom ℂ A x).comp
+        (zeroAtInftyEquiv X A).toNonUnitalStarAlgHom) (.id ℂ B) :=
+    starAlgHom_ext_threefold minCStarTensorNorm_tmul_le fun f a b ↦ by
+      simp [← TensorProduct.smul_tmul']
+  simpa [zeroAtInftyLeftEquiv] using DFunLike.congr_fun h (of _ (u ⊗ₜ b))
+
+/-- Naturality of `TauCeti.MinTensorProduct.zeroAtInftyLeftEquiv` in `A` and `B`. -/
+theorem zeroAtInftyLeftEquiv_comp_map {A' B' : Type*} [NonUnitalCStarAlgebra A']
+    [NonUnitalCStarAlgebra B'] (φ : A →⋆ₙₐ[ℂ] A') (ψ : B →⋆ₙₐ[ℂ] B') :
+    (zeroAtInftyLeftEquiv X A' B').toNonUnitalStarAlgHom.comp
+        (map (ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom X φ (map_continuous φ)) ψ) =
+      (ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom X (map φ ψ)
+        (map_continuous (map φ ψ))).comp (zeroAtInftyLeftEquiv X A B).toNonUnitalStarAlgHom :=
+  starAlgHom_ext fun f b ↦ by ext x; simp
+
+variable (X A B) in
+/-- **Moving `C₀(X, -)` out of the right factor**, `A ⊗min C₀(X, B) ≅ C₀(X, A ⊗min B)`,
+`a ⊗ f ↦ (x ↦ a ⊗ f x)`. -/
+def zeroAtInftyRightEquiv : MinTensorProduct A C₀(X, B) ≃⋆ₐ[ℂ] C₀(X, MinTensorProduct A B) :=
+  (comm minCStarTensorNorm_comm).trans ((zeroAtInftyLeftEquiv X B A).trans
+    (.ofNonUnitalStarAlgHom
+      (ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom X
+        (commHom (minCStarTensorNorm_comm (A := B) (B := A))) (map_continuous _))
+      (ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom X
+        (commHom (minCStarTensorNorm_comm (A := A) (B := B))) (map_continuous _))
+      (by rw [← ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom_comp]; simp)
+      (by rw [← ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom_comp]; simp)))
+
+@[simp]
+theorem zeroAtInftyRightEquiv_of_tmul_apply (a : A) (f : C₀(X, B)) (x : X) :
+    zeroAtInftyRightEquiv X A B (of (minCStarTensorNorm A C₀(X, B)) (a ⊗ₜ f)) x =
+      of (minCStarTensorNorm A B) (a ⊗ₜ f x) := by
+  simp [zeroAtInftyRightEquiv]
+
+/-- Naturality of `TauCeti.MinTensorProduct.zeroAtInftyRightEquiv` in `A` and `B`. -/
+theorem zeroAtInftyRightEquiv_comp_map {A' B' : Type*} [NonUnitalCStarAlgebra A']
+    [NonUnitalCStarAlgebra B'] (φ : A →⋆ₙₐ[ℂ] A') (ψ : B →⋆ₙₐ[ℂ] B') :
+    (zeroAtInftyRightEquiv X A' B').toNonUnitalStarAlgHom.comp
+        (map φ (ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom X ψ (map_continuous ψ))) =
+      (ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom X (map φ ψ)
+        (map_continuous (map φ ψ))).comp (zeroAtInftyRightEquiv X A B).toNonUnitalStarAlgHom :=
+  starAlgHom_ext fun a f ↦ by ext x; simp
+
+variable (X A B) (C : Type*) [NonUnitalCStarAlgebra C]
+
+/-- Moving `C₀(X, -)` out of the first factor of `C₀(X, A) ⊗min B ⊗min C` is compatible with the
+associators. -/
+theorem zeroAtInftyLeftEquiv_assoc :
+    (ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom X
+        (assoc A B C).toNonUnitalStarAlgHom (map_continuous _)).comp
+        ((zeroAtInftyLeftEquiv X _ C).toNonUnitalStarAlgHom.comp
+          (map (zeroAtInftyLeftEquiv X A B).toNonUnitalStarAlgHom (.id ℂ C))) =
+      (zeroAtInftyLeftEquiv X A _).toNonUnitalStarAlgHom.comp
+        (assoc C₀(X, A) B C).toNonUnitalStarAlgHom :=
+  starAlgHom_ext_threefold minCStarTensorNorm_tmul_le fun f b c ↦ by ext x; simp
+
+/-- Moving `C₀(X, -)` out of the middle factor of `A ⊗min C₀(X, B) ⊗min C` is compatible with the
+associators. -/
+theorem zeroAtInftyLeftEquiv_zeroAtInftyRightEquiv_assoc :
+    (ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom X
+        (assoc A B C).toNonUnitalStarAlgHom (map_continuous _)).comp
+        ((zeroAtInftyLeftEquiv X _ C).toNonUnitalStarAlgHom.comp
+          (map (zeroAtInftyRightEquiv X A B).toNonUnitalStarAlgHom (.id ℂ C))) =
+      ((zeroAtInftyRightEquiv X A _).toNonUnitalStarAlgHom.comp
+        (map (.id ℂ A) (zeroAtInftyLeftEquiv X B C).toNonUnitalStarAlgHom)).comp
+        (assoc A C₀(X, B) C).toNonUnitalStarAlgHom :=
+  starAlgHom_ext_threefold minCStarTensorNorm_tmul_le fun a f c ↦ by ext x; simp
+
+/-- Moving `C₀(X, -)` out of the last factor of `A ⊗min B ⊗min C₀(X, C)` is compatible with the
+associators. -/
+theorem zeroAtInftyRightEquiv_assoc :
+    (ZeroAtInftyContinuousMap.compLeftNonUnitalStarAlgHom X
+        (assoc A B C).toNonUnitalStarAlgHom (map_continuous _)).comp
+        (zeroAtInftyRightEquiv X _ C).toNonUnitalStarAlgHom =
+      ((zeroAtInftyRightEquiv X A _).toNonUnitalStarAlgHom.comp
+        (map (.id ℂ A) (zeroAtInftyRightEquiv X B C).toNonUnitalStarAlgHom)).comp
+        (assoc A B C₀(X, C)).toNonUnitalStarAlgHom :=
+  starAlgHom_ext_threefold minCStarTensorNorm_tmul_le fun a b f ↦ by ext x; simp
+
+end Factor
 
 end MinTensorProduct
 

@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Coefficients
 public import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
+import TauCeti.Algebra.Order.Ring.MulGrowth
+import TauCeti.Data.Fin.Basic
 
 /-!
 # LLL-reduced families
@@ -67,6 +70,11 @@ noncomputable def lllCoefficient (b : ι → E) (i j : ι) : ℝ :=
 
 theorem lllCoefficient_def (b : ι → E) (i j : ι) :
     lllCoefficient b i j = inner ℝ (b i) (gramSchmidt ℝ b j) / ‖gramSchmidt ℝ b j‖ ^ 2 := (rfl)
+
+/-- The coefficients `μᵢⱼ` form the transpose of the matrix of Gram–Schmidt coefficients. -/
+theorem lllCoefficient_eq_gramSchmidtCoeffs (b : ι → E) (i j : ι) :
+    lllCoefficient b i j = gramSchmidtCoeffs (𝕜 := ℝ) b j i := by
+  rw [lllCoefficient_def, gramSchmidtCoeffs_apply, real_inner_comm, RCLike.ofReal_real_eq_id, id]
 
 /-- Multiplying `μᵢⱼ` by `‖b*ⱼ‖²` recovers the pairing `⟪bᵢ, b*ⱼ⟫`, also when `b*ⱼ = 0`. -/
 theorem lllCoefficient_mul_norm_sq (b : ι → E) (i j : ι) :
@@ -147,21 +155,9 @@ theorem norm_gramSchmidt_sq_le_two_mul (hb : IsLLLReduced b) {i j : Fin n}
 /-- **Decay of the Gram–Schmidt lengths of an LLL-reduced family**: for `j ≤ i`, the squared
 length of the `j`-th Gram–Schmidt residual is at most `2 ^ (i - j)` times that of the `i`-th. -/
 theorem norm_gramSchmidt_sq_le_two_pow_mul (hb : IsLLLReduced b) {i j : Fin n} (hji : j ≤ i) :
-    ‖gramSchmidt ℝ b j‖ ^ 2 ≤ 2 ^ (i.val - j.val) * ‖gramSchmidt ℝ b i‖ ^ 2 := by
-  obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le (Fin.le_def.mp hji)
-  induction d generalizing i with
-  | zero => simp [Fin.ext (hd.trans (add_zero _)).symm]
-  | succ d ih =>
-    set k : Fin n := ⟨j.val + d, by omega⟩
-    calc ‖gramSchmidt ℝ b j‖ ^ 2 ≤ 2 ^ (k.val - j.val) * ‖gramSchmidt ℝ b k‖ ^ 2 :=
-          ih (Fin.le_def.mpr (by simp [k])) rfl
-      _ ≤ 2 ^ (k.val - j.val) * (2 * ‖gramSchmidt ℝ b i‖ ^ 2) := by
-          gcongr
-          exact hb.norm_gramSchmidt_sq_le_two_mul (by simp [k]; omega)
-      _ = 2 ^ (i.val - j.val) * ‖gramSchmidt ℝ b i‖ ^ 2 := by
-          -- `i = j + (d + 1)` and `k = j + d`, so one more doubling reaches the exponent `i - j`.
-          have hexp : k.val - j.val + 1 = i.val - j.val := by simp [k]; omega
-          rw [← mul_assoc, ← pow_succ, hexp]
+    ‖gramSchmidt ℝ b j‖ ^ 2 ≤ 2 ^ (i.val - j.val) * ‖gramSchmidt ℝ b i‖ ^ 2 :=
+  TauCeti.le_pow_sub_mul_of_forall_covBy zero_le_two
+    (fun _ _ h ↦ hb.norm_gramSchmidt_sq_le_two_mul (Fin.val_add_one_eq_of_covBy h)) hji
 
 /-- **The LLL approximation factor**: the first vector `b₀` of an LLL-reduced family is a shortest
 nonzero vector of its integer span up to the factor `2 ^ ((n - 1) / 2)`, that is,

@@ -1,0 +1,47 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.Tree.Plane.Labelling.Completion.Count
+
+/-!
+# Examples of completions of a revealed part of a labelled tree
+
+Take labelled trees with two edges and positive labels whose root has the label `1`, and reveal that
+the first step goes to a child with the label `1`. One edge remains to be explored. It is attached
+to the root or to this child, and in both cases its other end has the label `1` or `2`. So there are
+four completions. The same count holds when the last step is revealed instead.
+-/
+
+public section
+
+open Finset
+
+namespace TauCeti.Examples.Completion
+
+-- Revealing the first or the last step gives the same count of four completions.
+example {x : LabelledTree 2} (hx : x ∈ LabelledTree.positive 2 1) :
+    (x.visit 1 = (1, 0) → (LabelledTree.positive 2 1 ∩ LabelledTree.visitAtom 0 1 x).ncard = 4) ∧
+    (x.visit 3 = (1, 0) →
+      (LabelledTree.positive 2 1 ∩ LabelledTree.visitAtom 3 (2 * 2) x).ncard = 4) := by
+  have sum_completions {k : ℕ} (hk : x.visit k = (1, 0)) :
+      ∑ m ∈ (univ : Finset (Fin 2)).piAntidiag 1, ∏ j : Fin 2,
+        positiveLabelCount (((1 : ℕ) : ℤ) + x.ancestorLabel k j).toNat (m j) = 4 := by
+    have h₁ : x.ancestorLabel k 1 = 0 := by rw [x.ancestorLabel_of_le (by rw [hk]), hk]
+    have h₂ : positiveLabelCount 1 0 = 1 := positiveLabelCount_succ_zero 0
+    have h₃ : positiveLabelCount 1 1 = 2 := by simp [positiveLabelCount_succ_succ 0 0]
+    rw [piAntidiag_univ_fin_eq_antidiagonalTuple, Nat.antidiagonalTuple_two, sum_map]
+    simp [Nat.antidiagonal_succ, h₁, h₂, h₃]
+  constructor
+  · intro h
+    rw [LabelledTree.ncard_positive_inter_visitAtom_zero hx (h := 1) (r := 1) (by rw [h]) rfl]
+    exact sum_completions h
+  · intro h
+    rw [LabelledTree.ncard_positive_inter_visitAtom_two_mul hx (h := 1) (r := 1) (by decide)
+      (by rw [h]) rfl]
+    exact sum_completions h
+
+end TauCeti.Examples.Completion

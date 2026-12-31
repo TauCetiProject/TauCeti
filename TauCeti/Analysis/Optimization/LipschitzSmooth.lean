@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Analysis.Calculus.FDeriv.Add
@@ -340,6 +341,22 @@ theorem LipschitzSmoothWith.norm_gradient_sq_le {m : ℝ} (hf : LipschitzSmoothW
     (hm : ∀ y, m ≤ f y) (x : E) : ‖∇ f x‖ ^ 2 ≤ 2 * K * (f x - m) := by
   rw [gradient, LinearIsometryEquiv.norm_map]
   exact hf.norm_fderiv_sq_le hm x
+
+open Real in
+/-- For a `K`-smooth function bounded below by `m`, the gap `f y - m` at the expansion point
+`y` controls the linear term in the Taylor bound for `|f y - f x|`. -/
+theorem LipschitzSmoothWith.abs_sub_le_sqrt_mul {m : ℝ}
+    (hf : LipschitzSmoothWith ℝ K f) (hm : ∀ z, m ≤ f z) (x y : E) :
+    |f y - f x| ≤ √(2 * K) * √(f y - m) * ‖y - x‖ + K / 2 * ‖y - x‖ ^ 2 := by
+  have hg : ‖∇ f y‖ ≤ √(2 * K) * √(f y - m) := by
+    rw [← sqrt_mul (by positivity)]
+    exact le_sqrt_of_sq_le (hf.norm_gradient_sq_le hm y)
+  rw [abs_sub_comm, norm_sub_rev]
+  calc
+    _ ≤ |⟪∇ f y, x - y⟫_ℝ| + |f x - f y - ⟪∇ f y, x - y⟫_ℝ| :=
+      by simpa using abs_add_le ⟪∇ f y, x - y⟫_ℝ (f x - f y - ⟪∇ f y, x - y⟫_ℝ)
+    _ ≤ _ := add_le_add ((abs_real_inner_le_norm _ _).trans
+      (mul_le_mul_of_nonneg_right hg (norm_nonneg _))) (hf.abs_sub_sub_inner_gradient_le y x)
 
 end InnerProductSpace
 

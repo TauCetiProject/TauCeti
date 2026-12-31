@@ -25,6 +25,10 @@ identification is natural: the maps induced on cohomology by postcomposition and
 with chain maps correspond to composition in the homotopy category. The naturality rests on
 `CochainComplex.HomComplex.homologyLinearEquiv_homologyMap_symm_mk`, which computes the map
 induced on cohomology classes by any chain map of linear Hom complexes.
+
+An `R`-linear functor acts on the cohomology of linear Hom complexes as the functor it induces on
+homotopy categories, followed by the shift commutation
+(`TauCeti.linearHomComplexHomologyLinearEquiv_homologyMap_linearHomComplexMap`).
 -/
 
 public section
@@ -41,7 +45,8 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] (R : Type w) [Ring R] [Li
 /-- A chain map `Φ` of linear Hom complexes acts on cohomology classes through its action on
 cocycles: under `CochainComplex.HomComplex.homologyLinearEquiv`, the map induced by `Φ` in
 degree `n` sends the class of a cocycle `x` to the class of the cocycle `Φ x`. -/
-theorem homologyLinearEquiv_homologyMap_symm_mk {K L K' L' : CochainComplex C ℤ}
+theorem homologyLinearEquiv_homologyMap_symm_mk {C' : Type*} [Category.{v} C'] [Preadditive C']
+    [Linear R C'] {K L : CochainComplex C ℤ} {K' L' : CochainComplex C' ℤ}
     (Φ : linearHomComplex R K L ⟶ linearHomComplex R K' L') {n : ℤ} (x : Cocycle K L n)
     (y : Cocycle K' L' n) (hy : (y : Cochain K' L' n) = (Φ.f n).hom (x : Cochain K L n)) :
     homologyLinearEquiv R K' L' n
@@ -131,6 +136,25 @@ theorem linearHomComplexHomologyLinearEquiv_homologyMap_postcomp {L' : CochainCo
   rw [linearHomComplexHomologyLinearEquiv_symm_mk, ← Functor.map_comp,
     ← Cocycle.equivHomShift_symm_postcomp, linearHomComplexHomologyLinearEquiv,
     LinearEquiv.trans_apply, homologyLinearEquiv_homologyMap_symm_mk R _ x (x.postcomp g) (by simp),
+    CohomologyClass.homLinearEquiv_mk]
+
+/-- An `R`-linear functor `Φ` acts on the cohomology of linear Hom complexes
+(`TauCeti.linearHomComplexMap`) as the functor it induces on homotopy categories, followed by the
+commutation of `Φ` with the shift. -/
+theorem linearHomComplexHomologyLinearEquiv_homologyMap_linearHomComplexMap {D : Type*}
+    [Category.{v} D] [Preadditive D] [Linear R D] (Φ : C ⥤ D) [Φ.Additive] [Φ.Linear R] {n : ℤ}
+    (z : (linearHomComplex R K L).homology n) :
+    linearHomComplexHomologyLinearEquiv R _ _ n
+        ((HomologicalComplex.homologyMap (linearHomComplexMap R Φ K L) n).hom z) =
+      (Φ.mapHomotopyCategory _).map (linearHomComplexHomologyLinearEquiv R K L n z) ≫
+        (HomotopyCategory.quotient D _).map ((Φ.mapCochainComplexShiftIso n).hom.app L) := by
+  obtain ⟨c, rfl⟩ := (homologyLinearEquiv R K L n).symm.surjective z
+  induction c using CohomologyClass.rec with | mk x => ?_
+  rw [linearHomComplexHomologyLinearEquiv_symm_mk, Functor.mapHomotopyCategory_map,
+    ← Functor.map_comp, ← Cocycle.equivHomShift_symm_mk_map Φ x,
+    linearHomComplexHomologyLinearEquiv, LinearEquiv.trans_apply,
+    homologyLinearEquiv_homologyMap_symm_mk R _ x (Cocycle.mk ((x : Cochain K L n).map Φ) _ rfl _)
+        (linearHomComplexMap_f_apply Φ K L n (x : Cochain K L n)).symm,
     CohomologyClass.homLinearEquiv_mk]
 
 /-- Precomposition by a chain map `f : K' ⟶ K` acts on the cohomology of linear Hom complexes

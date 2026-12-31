@@ -282,7 +282,7 @@ theorem globalSolution_separableHamiltonianField_momentumFlip
     (ContinuousLinearMap.fst ℝ E E).prod (-ContinuousLinearMap.snd ℝ E E)
   have hS (y : E × E) : S y = momentumFlip y := by simp [S]
   have h := ODE.map_globalSolution S (w := fun y ↦ -separableHamiltonianField g y) hv hv.neg
-    (fun y ↦ by rw [hS, hS, separableHamiltonianField_momentumFlip, neg_neg]) z (-t)
+    z (-t) (fun _ _ ↦ by rw [hS, hS, separableHamiltonianField_momentumFlip, neg_neg])
   rw [hS, hS, ← ODE.globalSolution_neg, neg_neg] at h
   exact h.symm
 

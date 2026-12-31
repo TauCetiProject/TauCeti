@@ -16,6 +16,8 @@ public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 
 import Mathlib.Algebra.Category.Ring.Instances
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
+import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Over
 import TauCeti.CategoryTheory.Subfunctor.Representable
 import TauCeti.CategoryTheory.Yoneda
 
@@ -29,7 +31,8 @@ A *functor on rings* is a functor `Y : CommRingCat ⥤ Type`. For a ring `R`, th
 
 * `CategoryTheory.Functor.baseChange Y s`: for an `R`-algebra `S`, the *base change*
   `Y_S = Y ×_{Hom(R, -)} Hom(S, -)`, contravariant in `S`: a map `S ⟶ T` of `R`-algebras gives the
-  transition map `Y_T ⟶ Y_S`.
+  transition map `Y_T ⟶ Y_S`. It takes connected colimits of `R`-algebras to limits
+  (`CategoryTheory.Functor.preservesLimitsOfShape_baseChange`).
 * `CategoryTheory.Functor.mapBaseChange f h`: the map `Y_S ⟶ Z_S` of base changes induced by a
   map `f : Y ⟶ Z` of functors over `R`, functorial in `f`.
 * `CategoryTheory.Functor.zeroLocus Y s I`: for a subset `I ⊆ R`, the subfunctor `Y_{I=0}` of the
@@ -121,6 +124,13 @@ theorem relativelyRepresentable_baseChangeFst (S : (Under R)ᵒᵖ) :
     uliftCoyoneda.{w}.relativelyRepresentable (Y.baseChangeFst s S) :=
   IsStableUnderBaseChange.of_isPullback (Y.isPullback_baseChange s S).flip
     (relativelyRepresentable.map _ _)
+
+/-- Base change takes connected colimits of `R`-algebras, for instance filtered ones, to limits:
+`Y_S = lim_j Y_{S_j}` for `S = colim_j S_j`. -/
+instance preservesLimitsOfShape_baseChange {J : Type*} [Category* J] [IsConnected J] :
+    PreservesLimitsOfShape J (Y.baseChange s) := by
+  unfold baseChange
+  infer_instance
 
 /-! ### Functoriality of base change in the functor -/
 
