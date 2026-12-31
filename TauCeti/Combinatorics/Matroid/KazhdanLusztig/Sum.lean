@@ -158,19 +158,10 @@ theorem kazhdanLusztigPolynomial_disjointSigma {ι : Type*} [Fintype ι] {M : ι
     (h : Pairwise (Disjoint on fun i ↦ (M i).E)) :
     (Matroid.disjointSigma M h).kazhdanLusztigPolynomial =
       ∏ i, (M i).kazhdanLusztigPolynomial := by
-  refine Fintype.induction_empty_option (P := fun ι _ ↦ ∀ (M : ι → Matroid α) [∀ i, (M i).Finite]
-    [∀ i, (M i).Loopless] (h : Pairwise (Disjoint on fun i ↦ (M i).E)),
-    (Matroid.disjointSigma M h).kazhdanLusztigPolynomial = ∏ i, (M i).kazhdanLusztigPolynomial)
-    (fun κ ι _ e ih M _ _ h ↦ ?_) (fun M _ _ h ↦ ?_) (fun ι _ ih M _ _ h ↦ ?_) ι M h
-  · let := Fintype.ofEquiv ι e.symm
-    have (i : κ) : ((M ∘ e) i).Finite := inferInstanceAs (M (e i)).Finite
-    have (i : κ) : ((M ∘ e) i).Loopless := inferInstanceAs (M (e i)).Loopless
-    rw [← disjointSigma_comp_equiv e, ih, ← e.prod_comp]
-    rfl
-  · have hE : Matroid.disjointSigma M h = emptyOn α := ground_eq_empty_iff.1 (by simp)
-    simp [hE]
-  · simp only [disjointSigma_option h]
-    rw [kazhdanLusztigPolynomial_disjointSum, ih, Fintype.prod_option]
+  refine apply_disjointSigma_eq_prod (fun M : Matroid α ↦ M.Finite ∧ M.Loopless) _
+    ⟨inferInstance, ⟨by simp [loops]⟩⟩ (fun M N h ⟨_, _⟩ ⟨_, _⟩ ↦ ⟨inferInstance, inferInstance⟩)
+    (by simp) (fun M N h ⟨_, _⟩ ⟨_, _⟩ ↦ kazhdanLusztigPolynomial_disjointSum h) h
+    fun i ↦ ⟨inferInstance, inferInstance⟩
 
 /-- **The Kazhdan–Lusztig polynomial of a Boolean matroid is `1`**: the free matroid on a finite
 set, in which every set is independent and a flat, has Kazhdan–Lusztig polynomial `1`. -/
@@ -181,11 +172,7 @@ theorem kazhdanLusztigPolynomial_freeOn {E : Set α} (hE : E.Finite) :
   | empty => simp
   | @insert e E he hE ih =>
     have := hE.to_subtype
-    have hd : Disjoint (freeOn {e}).E (freeOn E).E := by simpa using he
-    have h : freeOn (insert e E) = (freeOn {e}).disjointSum (freeOn E) hd :=
-      ext_indep (by simp) fun I _ ↦ by simp
-    simp only [h]
-    rw [kazhdanLusztigPolynomial_disjointSum, ih, mul_one]
+    rw [freeOn_insert he, kazhdanLusztigPolynomial_disjointSum, ih, mul_one]
     exact kazhdanLusztigPolynomial_eq_one_of_eRank_le_two _ (by simp [eRank_freeOn])
 
 end Matroid
