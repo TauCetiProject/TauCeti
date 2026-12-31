@@ -43,6 +43,9 @@ The orientation is glued (`TauCeti.Manifold.Orientation.glue`) from two pieces:
   preserves orientations from the rounded orientation to the product orientation.
 * `TauCeti.eq_roundedOrientation_iff`: this property at the interior points characterizes the
   rounded orientation.
+* `TauCeti.isOrientationPreservingAt_roundedOrientation_of_interior`: a diffeomorphism between
+  rounded products preserves the rounded orientations if it preserves the product orientations at
+  the interior points.
 * `TauCeti.roundedOrientation_neg_left`, `TauCeti.roundedOrientation_neg_right`: reversing
   either factor reverses the rounded orientation.
 -/
@@ -399,6 +402,16 @@ theorem isOrientationPreservingAt_id_roundedOrientation {z : M × N}
     (((isLocalDiffeomorphAt_id_roundedChartedSpace c d hz).of_le hk).mdifferentiableAt
       one_ne_zero)
 
+omit [IsManifold (𝓡∂ (p + 1)) 1 M] [IsManifold (𝓡∂ (q + 1)) 1 N]
+  [IsManifold (𝓡∂ (p + 1)) k M] [IsManifold (𝓡∂ (q + 1)) k N] in
+/-- The interior points `M° × N°` lie off the corner `∂M × ∂N`. -/
+private theorem notMem_boundary_prod_of_mem_interior_prod {z : M × N}
+    (hz : z ∈ (𝓡∂ (p + 1)).interior M ×ˢ (𝓡∂ (q + 1)).interior N) :
+    z ∉ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N) := fun h ↦ by
+  have h₁ := hz.1
+  rw [← ModelWithCorners.compl_boundary] at h₁
+  exact h₁ h.1
+
 include hk in
 /-- **The rounded orientation is characterized by the interior**: an orientation of the rounded
 product is the rounded orientation exactly when the identity preserves orientation from it to the
@@ -412,15 +425,11 @@ theorem eq_roundedOrientation_iff :
           IsOrientationPreservingAt o (reindexedProdOrientation o₁ o₂) id z := by
   let _ := roundedChartedSpace c d
   have := (isManifold_roundedChartedSpace c d).of_le hk
-  have hint : ∀ z ∈ (𝓡∂ (p + 1)).interior M ×ˢ (𝓡∂ (q + 1)).interior N,
-      z ∉ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N) := by
-    rintro z ⟨hz, -⟩ ⟨hz', -⟩
-    rw [← ModelWithCorners.compl_boundary] at hz
-    exact hz hz'
   intro o
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro rfl z hz
-    exact isOrientationPreservingAt_id_roundedOrientation c d hk o₁ o₂ (hint z hz)
+    exact isOrientationPreservingAt_id_roundedOrientation c d hk o₁ o₂
+      (notMem_boundary_prod_of_mem_interior_prod hz)
   ext z
   -- The interior points are dense, and there the identity preserves orientation from `o` to the
   -- rounded orientation, since both are carried to the product orientation.
@@ -430,8 +439,55 @@ theorem eq_roundedOrientation_iff :
   refine (isOrientationPreservingAt_id o z).orientationAt_eq
     (Manifold.Orientation.isOrientationPreservingAt_of_mem_closure (hd z) contMDiffAt_id
       ⟨ContinuousLinearEquiv.refl ℝ _, mfderiv_id.symm⟩ fun w hw ↦ ?_)
-  exact (isOrientationPreservingAt_id_roundedOrientation c d hk o₁ o₂ (hint w hw)).of_comp
-    (h w hw) mdifferentiableAt_id
+  exact (isOrientationPreservingAt_id_roundedOrientation c d hk o₁ o₂
+    (notMem_boundary_prod_of_mem_interior_prod hw)).of_comp (h w hw) mdifferentiableAt_id
+
+include hk in
+/-- **Orientations between rounded products.** A positive-order diffeomorphism `F` between rounded
+products preserves the rounded orientations everywhere if it preserves the product orientations at
+the interior points. -/
+theorem isOrientationPreservingAt_roundedOrientation_of_interior {M' N' : Type*}
+    [TopologicalSpace M'] [ChartedSpace (EuclideanHalfSpace (p + 1)) M']
+    [TopologicalSpace N'] [ChartedSpace (EuclideanHalfSpace (q + 1)) N']
+    [IsManifold (𝓡∂ (p + 1)) 1 M'] [IsManifold (𝓡∂ (q + 1)) 1 N']
+    [IsManifold (𝓡∂ (p + 1)) k M'] [IsManifold (𝓡∂ (q + 1)) k N']
+    (c' : SmoothCollar p k M') (d' : SmoothCollar q k N')
+    (o₁' : Manifold.Orientation (𝓡∂ (p + 1)) M' (Fin (p + 1)))
+    (o₂' : Manifold.Orientation (𝓡∂ (q + 1)) N' (Fin (q + 1))) {m : WithTop ℕ∞}
+    (F : @Diffeomorph ℝ _ _ _ _ _ _ _ _ _ _ _ (𝓡∂ (p + q + 1 + 1)) (𝓡∂ (p + q + 1 + 1))
+      (M × N) _ (roundedChartedSpace c d) (M' × N') _ (roundedChartedSpace c' d') m)
+    (hm : 1 ≤ m)
+    (hF : ∀ z ∈ (𝓡∂ (p + 1)).interior M ×ˢ (𝓡∂ (q + 1)).interior N,
+      IsOrientationPreservingAt (reindexedProdOrientation o₁ o₂)
+        (reindexedProdOrientation o₁' o₂') F z)
+    (z : M × N) :
+    letI := roundedChartedSpace c d
+    letI := roundedChartedSpace c' d'
+    haveI := (isManifold_roundedChartedSpace c d).of_le hk
+    haveI := (isManifold_roundedChartedSpace c' d').of_le hk
+    IsOrientationPreservingAt (roundedOrientation c d hk o₁ o₂)
+      (roundedOrientation c' d' hk o₁' o₂') F z := by
+  let _ := roundedChartedSpace c d
+  let _ := roundedChartedSpace c' d'
+  have := (isManifold_roundedChartedSpace c d).of_le hk
+  have := (isManifold_roundedChartedSpace c' d').of_le hk
+  have hm0 : m ≠ 0 := fun h ↦ by simp [h] at hm
+  have hF₁ := F.contMDiff.of_le hm
+  have hdF := fun w ↦ F.isInvertible_mfderiv hm0 (x := w)
+  set o := (roundedOrientation c' d' hk o₁' o₂').pullback (f := F) hF₁ hdF (by simp) with ho
+  -- The pullback along `F` of the target orientation is the source orientation.
+  have h : o = roundedOrientation c d hk o₁ o₂ := by
+    refine (eq_roundedOrientation_iff c d hk o₁ o₂ o).2 fun w hw ↦ ?_
+    have hFw : F w ∈ (𝓡∂ (p + 1)).interior M' ×ˢ (𝓡∂ (q + 1)).interior N' := by
+      rwa [← interior_roundedChartedSpace c' d', ← mem_preimage, F.preimage_interior hm0,
+        interior_roundedChartedSpace c d]
+    have h' := (isOrientationPreservingAt_id_roundedOrientation c' d' hk o₁' o₂'
+      (notMem_boundary_prod_of_mem_interior_prod hFw)).comp
+        (isOrientationPreservingAt_pullback _ hF₁ hdF (by simp) w)
+    exact (hF w hw).of_comp h' (((isLocalDiffeomorphAt_id_roundedChartedSpace c d
+      (notMem_boundary_prod_of_mem_interior_prod hw)).of_le hk).mdifferentiableAt one_ne_zero)
+  rw [← h, ho]
+  exact isOrientationPreservingAt_pullback _ _ _ _ z
 
 /-- Reversing the first factor reverses the orientation of the rounded product. -/
 @[simp]

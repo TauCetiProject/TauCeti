@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Prod
 public import TauCeti.Geometry.Manifold.Orientation.Family
 import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Instances.Icc
+import TauCeti.Geometry.Manifold.Orientation.Pullback
 
 /-!
 # Diffeotopies preserve orientation
@@ -17,9 +18,9 @@ import TauCeti.Geometry.Manifold.Instances.Icc
 Every time slice of a diffeotopy preserves every orientation of its ambient manifold.
 In particular the final diffeomorphism does, and so do the motions of one factor of a product
 sliced along the other factor (`TauCeti.Diffeotopy.sliceProdLeft`,
-`TauCeti.Diffeotopy.sliceProdRight`). This lets a diffeotopy move the centre of an
+`TauCeti.Diffeotopy.sliceProdRight`). This lets a diffeotopy move the center of an
 oriented embedded disc while retaining its orientation, before applying the disc theorem
-at a common centre. The manifold may have boundary or corners and need not be connected.
+at a common center. The manifold may have boundary or corners and need not be connected.
 
 The result uses local constancy of orientation behavior in a `C¹` family with invertible
 slice derivatives, and the identity slice at time zero.
@@ -78,6 +79,7 @@ variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteD
 /-- A motion of the first factor of a product, sliced along the second factor, preserves every
 orientation of the product. It is the end of the family of sliced motions run for the times
 `s τ y`, `s ∈ [0, 1]`, which starts at the identity. -/
+@[simp]
 theorem isOrientationPreservingAt_sliceProdLeft (Φ : Diffeotopy I n M) (hn : 1 ≤ n)
     (o : Manifold.Orientation (I.prod J) (M × N) ι) (z : M × N) :
     let : IsManifold (I.prod J) 1 (M × N) := .of_le hn
@@ -104,30 +106,25 @@ theorem isOrientationPreservingAt_sliceProdLeft (Φ : Diffeotopy I n M) (hn : 1 
 
 /-- A motion of the second factor of a product, sliced along the first factor, preserves every
 orientation of the product. -/
+@[simp]
 theorem isOrientationPreservingAt_sliceProdRight (Ψ : Diffeotopy J n N) (hn : 1 ≤ n)
     (o : Manifold.Orientation (I.prod J) (M × N) ι) (z : M × N) :
     let : IsManifold (I.prod J) 1 (M × N) := .of_le hn
     o.IsOrientationPreservingAt o (Ψ.sliceProdRight hρ) z := by
   let : IsManifold (I.prod J) 1 (M × N) := .of_le hn
-  let σ : unitInterval → M → unitInterval := fun s x ↦ Set.Icc.convexComb 0 (ρ x) s
-  have hσ : ContMDiff ((𝓡∂ 1).prod I) (𝓡∂ 1) n fun p : unitInterval × M ↦ σ p.1 p.2 :=
-    ContMDiff.convexComb contMDiff_const (hρ.comp contMDiff_snd) contMDiff_fst
-  have hσs (s : unitInterval) : ContMDiff I (𝓡∂ 1) n (σ s) :=
-    hσ.comp (contMDiff_const.prodMk contMDiff_id)
-  let F : unitInterval × (M × N) → M × N := fun p ↦ (p.2.1, Ψ (σ p.1 p.2.1, p.2.2))
-  have hF : ContMDiff ((𝓡∂ 1).prod (I.prod J)) (I.prod J) n F :=
-    (contMDiff_fst.comp contMDiff_snd).prodMk (Ψ.contMDiff.comp
-      ((hσ.comp (contMDiff_fst.prodMk (contMDiff_fst.comp contMDiff_snd))).prodMk
-        (contMDiff_snd.comp contMDiff_snd)))
-  have hs (s : unitInterval) : (fun w ↦ F (s, w)) = Ψ.sliceProdRight (hσs s) :=
-    funext fun w ↦ (Ψ.sliceProdRight_apply (hσs s) w).symm
-  have h₁ : Ψ.sliceProdRight (hσs 1) = Ψ.sliceProdRight hρ :=
-    Diffeomorph.ext fun w ↦ by simp [σ, Set.Icc.convexComb_one]
-  rw [← h₁, ← hs 1]
-  exact Manifold.Orientation.isOrientationPreservingAt_of_family_eq_id o (hF.of_le hn) z
-    (fun s ↦ hs s ▸ (Ψ.sliceProdRight (hσs s)).isInvertible_mfderiv
-      (ne_of_gt (lt_of_lt_of_le (by simp) hn)))
-    (p₀ := 0) (funext fun w ↦ by simp [F, σ, Set.Icc.convexComb_zero]) 1
+  let : IsManifold (J.prod I) 1 (N × M) := .of_le hn
+  have hn₀ : n ≠ 0 := ne_of_gt (lt_of_lt_of_le (by simp) hn)
+  -- Conjugate by the swap of the factors, which turns the right slice into a left slice.
+  let e := Diffeomorph.prodComm J I N M n
+  let o' := o.pullback (f := e) (e.contMDiff.of_le hn) (fun _ ↦ e.isInvertible_mfderiv hn₀)
+    (o.card_eq.trans (by simp [add_comm]))
+  have he (w : N × M) : o'.IsOrientationPreservingAt o e w :=
+    Manifold.Orientation.isOrientationPreservingAt_pullback _ _ _ _ w
+  have h : ⇑(Ψ.sliceProdRight hρ) = e ∘ Ψ.sliceProdLeft hρ ∘ e.symm :=
+    funext fun w ↦ by simp [e, sliceProdRight_apply, sliceProdLeft_apply]
+  rw [h]
+  exact (he _).comp ((Ψ.isOrientationPreservingAt_sliceProdLeft hρ hn o' _).comp
+    ((he _).diffeomorph_symm hn₀))
 
 end Slice
 

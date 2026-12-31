@@ -53,9 +53,6 @@ rounded orientations.
 
 ## Main results
 
-* `TauCeti.isOrientationPreservingAt_roundedOrientation_of_interior`: a diffeomorphism between
-  rounded products preserves the rounded orientations if it does so for the product orientations
-  at the interior points and keeps them off the corner.
 * `TauCeti.exists_diffeomorph_roundedChartedSpace`: for smooth Hausdorff manifolds with compact
   boundaries, `1 ≤ k`, the rounded products for two choices of `C^k` collars are `C^k`
   diffeomorphic, by a map that is the identity outside the collar `c' × d` of the corner, is
@@ -79,73 +76,6 @@ namespace TauCeti
 variable {p q : ℕ} {M N : Type*}
   [TopologicalSpace M] [ChartedSpace (EuclideanHalfSpace (p + 1)) M]
   [TopologicalSpace N] [ChartedSpace (EuclideanHalfSpace (q + 1)) N]
-
-/-! ### An orientation criterion between rounded products -/
-
-section OrientationCriterion
-
-variable {k : WithTop ℕ∞} {M' N' : Type*}
-  [TopologicalSpace M'] [ChartedSpace (EuclideanHalfSpace (p + 1)) M']
-  [TopologicalSpace N'] [ChartedSpace (EuclideanHalfSpace (q + 1)) N']
-  [IsManifold (𝓡∂ (p + 1)) 1 M] [IsManifold (𝓡∂ (q + 1)) 1 N]
-  [IsManifold (𝓡∂ (p + 1)) 1 M'] [IsManifold (𝓡∂ (q + 1)) 1 N']
-  [IsManifold (𝓡∂ (p + 1)) k M] [IsManifold (𝓡∂ (q + 1)) k N]
-  [IsManifold (𝓡∂ (p + 1)) k M'] [IsManifold (𝓡∂ (q + 1)) k N']
-  (c : SmoothCollar p k M) (d : SmoothCollar q k N)
-  (c' : SmoothCollar p k M') (d' : SmoothCollar q k N') (hk : 1 ≤ k)
-  (o₁ : Manifold.Orientation (𝓡∂ (p + 1)) M (Fin (p + 1)))
-  (o₂ : Manifold.Orientation (𝓡∂ (q + 1)) N (Fin (q + 1)))
-  (o₁' : Manifold.Orientation (𝓡∂ (p + 1)) M' (Fin (p + 1)))
-  (o₂' : Manifold.Orientation (𝓡∂ (q + 1)) N' (Fin (q + 1)))
-
-include hk in
-/-- **Orientations between rounded products.** A diffeomorphism `F` between rounded products
-preserves the rounded orientations everywhere if, at the interior points, it lands off the corner
-and preserves the product orientations. The interior points are dense, and near them the rounded
-atlases are the product atlases. -/
-theorem isOrientationPreservingAt_roundedOrientation_of_interior
-    (F : @Diffeomorph ℝ _ _ _ _ _ _ _ _ _ _ _ (𝓡∂ (p + q + 1 + 1)) (𝓡∂ (p + q + 1 + 1))
-      (M × N) _ (roundedChartedSpace c d) (M' × N') _ (roundedChartedSpace c' d') k)
-    (hFc : ∀ z ∈ (𝓡∂ (p + 1)).interior M ×ˢ (𝓡∂ (q + 1)).interior N,
-      F z ∉ ((𝓡∂ (p + 1)).boundary M') ×ˢ ((𝓡∂ (q + 1)).boundary N'))
-    (hF : ∀ z ∈ (𝓡∂ (p + 1)).interior M ×ˢ (𝓡∂ (q + 1)).interior N,
-      IsOrientationPreservingAt (reindexedProdOrientation o₁ o₂)
-        (reindexedProdOrientation o₁' o₂') F z)
-    (z : M × N) :
-    letI := roundedChartedSpace c d
-    letI := roundedChartedSpace c' d'
-    haveI := (isManifold_roundedChartedSpace c d).of_le hk
-    haveI := (isManifold_roundedChartedSpace c' d').of_le hk
-    IsOrientationPreservingAt (roundedOrientation c d hk o₁ o₂)
-      (roundedOrientation c' d' hk o₁' o₂') F z := by
-  let _ := roundedChartedSpace c d
-  let _ := roundedChartedSpace c' d'
-  have := (isManifold_roundedChartedSpace c d).of_le hk
-  have := (isManifold_roundedChartedSpace c' d').of_le hk
-  have hint : ∀ w ∈ (𝓡∂ (p + 1)).interior M ×ˢ (𝓡∂ (q + 1)).interior N,
-      w ∉ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N) := by
-    rintro w ⟨hw, -⟩ ⟨hw', -⟩
-    rw [← ModelWithCorners.compl_boundary] at hw
-    exact hw hw'
-  have hd : Dense ((𝓡∂ (p + 1)).interior M ×ˢ (𝓡∂ (q + 1)).interior N) := by
-    rw [← interior_roundedChartedSpace c d]
-    exact ModelWithCorners.dense_interior_of_finiteDimensional
-  have hk0 : k ≠ 0 := fun h ↦ by simp [h] at hk
-  refine Manifold.Orientation.isOrientationPreservingAt_of_mem_closure (hd z)
-    ((F.contMDiff.of_le hk).contMDiffAt) (F.isInvertible_mfderiv hk0) fun w hw ↦ ?_
-  -- At an interior point, `F` is the identity into the product atlas, then `F` for the product
-  -- atlases, then the identity into the rounded atlas.
-  have h₁ := (hF w hw).comp
-    (isOrientationPreservingAt_id_roundedOrientation c d hk o₁ o₂ (hint w hw))
-  have h₂ : IsOrientationPreservingAt (reindexedProdOrientation o₁' o₂')
-      (roundedOrientation c' d' hk o₁' o₂') id (F w) :=
-    IsOrientationPreservingAt.of_comp_right (f := id) (g := id)
-      (isOrientationPreservingAt_id _ (F w))
-      (isOrientationPreservingAt_id_roundedOrientation c' d' hk o₁' o₂' (hFc w hw))
-      (((contMDiff_id_roundedChartedSpace c' d').of_le hk).mdifferentiableAt one_ne_zero)
-  exact h₂.comp h₁
-
-end OrientationCriterion
 
 /-! ### The comparison diffeomorphism -/
 
@@ -268,18 +198,13 @@ theorem exists_diffeomorph_roundedChartedSpace (c c' : SmoothCollar p k M)
       (fun x ↦ ⟨id, contMDiffAt_id,
         G.toEquiv.symm_comp_eventuallyEq_iff.2 (hforward x).symm⟩), ?_⟩
   refine ⟨?_, ?_, ?_, ?_, fun o₁ o₂ ↦
-    isOrientationPreservingAt_roundedOrientation_of_interior c d c' d' hk₁ o₁ o₂ o₁ o₂ _
-      (fun z hz hGz ↦ ?_) fun z _ ↦ ?_⟩
-  all_goals try simp only [coe_roundedDiffeomorph]
+    isOrientationPreservingAt_roundedOrientation_of_interior c d hk₁ o₁ o₂ c' d' o₁ o₂ _ hk₁
+      fun z _ ↦ ?_⟩
+  all_goals simp only [coe_roundedDiffeomorph]
   · exact hsupp
   · exact ⟨δ, hδ, hcorner⟩
   · exact hb₁
   · exact hb₂
-  · -- An interior point stays off `∂M × N`, hence off the corner.
-    rw [coe_roundedDiffeomorph] at hGz
-    have h := (hb₁ z).1 ⟨hGz.1, mem_univ _⟩
-    rw [← ModelWithCorners.compl_boundary] at hz
-    exact hz.1 h.1
   · exact hor _ z
 
 end Comparison
