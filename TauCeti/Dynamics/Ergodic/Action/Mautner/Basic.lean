@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.Ergodic.Action.Decomposition
 public import TauCeti.Dynamics.Ergodic.Action.Mautner.Event
 public import TauCeti.Dynamics.Ergodic.Action.TimeMap
-import TauCeti.MeasureTheory.Group.TranslationStabilizer
+import TauCeti.MeasureTheory.Group.Translation.Stabilizer
 
 /-!
 # The Mautner phenomenon for ergodic components

@@ -36,7 +36,7 @@ classification is not formalized here.)
 * F. J. Murray and J. von Neumann, *On rings of operators. IV*, Ann. of Math. (2) **44** (1943),
   716–808, Lemma 5.3.4.
 * J. Peterson, *Notes on von Neumann Algebras* (2013), Theorem 5.1.6.
-* C. Anantharaman and S. Popa, *An Introduction to II₁ Factors*, Proposition 1.3.7.
+* C. Anantharaman and S. Popa, *An Introduction to II₁ Factors*, Proposition 1.3.9.
 -/
 
 public section

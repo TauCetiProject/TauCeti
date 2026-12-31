@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Line.Piece
 public import TauCeti.Probability.Martingale.Difference.Finite
 public import TauCeti.Probability.Martingale.OnCover
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative.Partition
 import TauCeti.MeasureTheory.Measure.Trim
 
 /-!

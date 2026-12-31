@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.Basic
 public import TauCeti.RepresentationTheory.GaloisGerb.Biproducts
 public import TauCeti.RepresentationTheory.GaloisGerb.Cokernel
 public import TauCeti.RepresentationTheory.GaloisGerb.Kernel
@@ -16,9 +15,7 @@ import TauCeti.RepresentationTheory.GaloisGerb.MonoEpi
 
 For a group extension and a Galois action on the weight group as in
 `GroupExtension.GerbRep`, `GroupExtension.GerbRep.instAbelian` gives the abelian
-category structure. For a monomorphism, `GroupExtension.GerbRep.nonempty_normalMono`
-gives normality. For an epimorphism, `GroupExtension.GerbRep.nonempty_normalEpi`
-gives the dual result.
+category structure.
 
 ## References
 
@@ -41,9 +38,29 @@ variable {F : Type f} {K : Type k} {X : Type x} {E : Type e}
     [DecidableEq X] {rho : Representation ℤ (K ≃ₐ[F] K) X}
     {V W : GerbRep.{f, k, x, e, v} S rho} (f : V ⟶ W)
 
-/-- A monomorphism is normal via its quotient projection. -/
--- Keep the identification with this specific kernel together with its universal property.
-theorem nonempty_normalMono [Mono f] : Nonempty (NormalMono f) := by
+/-- A bijective morphism of gerb representations is an isomorphism. -/
+private theorem isIso_of_bijective (c : V ⟶ W) :
+    letI := MulSemiringAction.compHom K S.rightHom
+    Function.Bijective c.hom.hom → IsIso c := by
+  let := MulSemiringAction.compHom K S.rightHom
+  intro hc
+  let u := LinearEquiv.ofBijective c.hom.hom hc
+  let j := gradedIsoOfSymm (A := V) (B := W) u c.hom.comm
+    (LinearMap.IsHomogeneous.linearEquiv_symm (e := u) c.isHomogeneous)
+  have hj : j.hom = c := by
+    apply hom_ext
+    apply EquivariantModuleCat.hom_ext
+    apply LinearMap.ext
+    intro x
+    dsimp only [j]
+    rw [gradedIsoOfSymm_hom_hom_hom (A := V) (B := W) u c.hom.comm
+      (LinearMap.IsHomogeneous.linearEquiv_symm (e := u) c.isHomogeneous)]
+    exact LinearEquiv.ofBijective_apply c.hom.hom (hf := hc) x
+  rw [← hj]
+  infer_instance
+
+/-- Every monomorphism is normal. -/
+private theorem nonempty_normalMono [Mono f] : Nonempty (NormalMono f) := by
   let := MulSemiringAction.compHom K S.rightHom
   let c := kernelLift (cokernelπ f) f (cokernelπ_apply_hom f)
   have hc : Function.Bijective c.hom.hom := by
@@ -56,24 +73,12 @@ theorem nonempty_normalMono [Mono f] : Nonempty (NormalMono f) := by
     · intro y
       obtain ⟨x, hx⟩ := (cokernelπ_apply_eq_zero_iff f _).mp (apply_kernelι (cokernelπ f) y)
       exact ⟨x, kernelι_injective _ ((h x).trans hx)⟩
-  let u := LinearEquiv.ofBijective c.hom.hom hc
-  let j := gradedIsoOfSymm (A := V) (B := kernel (cokernelπ f)) u c.hom.comm
-    (LinearMap.IsHomogeneous.linearEquiv_symm (e := u) c.isHomogeneous)
-  have hj : j.hom = c := by
-    apply hom_ext
-    apply EquivariantModuleCat.hom_ext
-    apply LinearMap.ext
-    intro x
-    dsimp only [j]
-    rw [gradedIsoOfSymm_hom_hom_hom (A := V) (B := kernel (cokernelπ f)) u c.hom.comm
-      (LinearMap.IsHomogeneous.linearEquiv_symm (e := u) c.isHomogeneous)]
-    exact LinearEquiv.ofBijective_apply c.hom.hom (hf := hc) x
+  have : IsIso c := isIso_of_bijective c hc
   exact ⟨⟨_, cokernelπ f, comp_cokernelπ f, IsKernel.isoKernel _ f
-    (isLimitKernelFork (cokernelπ f)) j (by rw [hj]; exact kernelLift_ι _ _ _)⟩⟩
+    (isLimitKernelFork (cokernelπ f)) (asIso c) (kernelLift_ι _ _ _)⟩⟩
 
-/-- An epimorphism is normal via its kernel inclusion. -/
--- Keep the identification with this specific quotient together with its universal property.
-theorem nonempty_normalEpi [Epi f] : Nonempty (NormalEpi f) := by
+/-- Every epimorphism is normal. -/
+private theorem nonempty_normalEpi [Epi f] : Nonempty (NormalEpi f) := by
   let := MulSemiringAction.compHom K S.rightHom
   let c := cokernelDesc (kernelι f) f (apply_kernelι f)
   have hc : Function.Bijective c.hom.hom := by
@@ -87,25 +92,13 @@ theorem nonempty_normalEpi [Epi f] : Nonempty (NormalEpi f) := by
     · intro y
       obtain ⟨x, rfl⟩ := (epi_iff_surjective f).mp inferInstance y
       exact ⟨_, h x⟩
-  let u := LinearEquiv.ofBijective c.hom.hom hc
-  let j := gradedIsoOfSymm (A := cokernel (kernelι f)) (B := W) u c.hom.comm
-    (LinearMap.IsHomogeneous.linearEquiv_symm (e := u) c.isHomogeneous)
-  have hj : j.hom = c := by
-    apply hom_ext
-    apply EquivariantModuleCat.hom_ext
-    apply LinearMap.ext
-    intro x
-    dsimp only [j]
-    rw [gradedIsoOfSymm_hom_hom_hom (A := cokernel (kernelι f)) (B := W) u c.hom.comm
-      (LinearMap.IsHomogeneous.linearEquiv_symm (e := u) c.isHomogeneous)]
-    exact LinearEquiv.ofBijective_apply c.hom.hom (hf := hc) x
+  have : IsIso c := isIso_of_bijective c hc
   exact ⟨⟨_, kernelι f, kernelι_comp f, IsCokernel.cokernelIso _ f
-    (cokernelIsColimit (kernelι f)) j (by rw [hj]; exact cokernelπ_desc _ _ _)⟩⟩
+    (cokernelIsColimit (kernelι f)) (asIso c) (cokernelπ_desc _ _ _)⟩⟩
 
 /-- Gerb representations form an abelian category. -/
 instance instAbelian : Abelian (GerbRep.{f, k, x, e, v} S rho) where
-  normalMonoOfMono := fun f ↦ nonempty_normalMono f
-  normalEpiOfEpi := fun f ↦ nonempty_normalEpi f
+  normalMonoOfMono := by exact fun f ↦ nonempty_normalMono f
+  normalEpiOfEpi := by exact fun f ↦ nonempty_normalEpi f
 
 end GroupExtension.GerbRep
-

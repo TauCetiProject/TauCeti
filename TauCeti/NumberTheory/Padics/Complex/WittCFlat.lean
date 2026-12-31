@@ -8,7 +8,7 @@ module
 public import TauCeti.FieldTheory.Perfect
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
-public import TauCeti.RingTheory.Perfectoid.ACris.Basic
+public import TauCeti.RingTheory.Perfectoid.PreTilt.PadicInt
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Action
 
 /-!
