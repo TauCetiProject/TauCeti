@@ -83,9 +83,7 @@ private theorem eq_of_translation_hom_left_eq_homOfAlgHom (hg : 2 ≤ genus k F)
   have := smoothOfRelativeDimension_one_of_perfectField (hF := hF) (hx := hx) hxt
   rw [translation_eq_translation_of_inv_mul_mem_identityComponentPoints
     ((genus_functionField hxt).symm ▸ hg) hpq, hq] at hp
-  -- The morphism of the model induced by `τ` pulls rational functions back along `τ`.
-  exact AlgEquiv.ext fun z ↦ by
-    simpa using ((eq_homOfAlgHom_iff hF hF hx hx σ.toAlgHom _).mp hp z).symm
+  exact AlgEquiv.coe_toAlgHom_injective (homOfAlgHom_injective hF hF hx hx hp.symm)
 
 /-- **A point of the identity component induces only the identity.** Over an algebraically closed
 field `k`, let a group scheme `G` locally of finite type act on the two-chart model of a function
