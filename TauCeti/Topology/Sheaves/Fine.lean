@@ -322,11 +322,6 @@ private structure IsAdmissible (U : ι → Opens X) (η : ι → (F ⟶ F)) (W N
   le_of_mem : ∀ i ∈ s, N ≤ U i
   eq_zero : ∀ i ∉ s, ∀ ⦃N' : Opens X⦄, N' ≤ N → (η i).hom.app (op N') = 0
 
-private lemma IsAdmissible.mono {W N N' : Opens X} {s : Finset ι} (h : IsAdmissible U η W N s)
-    (hN : N' ≤ N) : IsAdmissible U η W N' s :=
-  ⟨hN.trans h.le, fun i hi ↦ hN.trans (h.le_of_mem i hi), fun i hi _ hN' ↦
-    h.eq_zero i hi (hN'.trans hN)⟩
-
 variable [HasProduct fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj]
 
 /-- The section `η i (x i)` over an open `N`, for a family `x` of sections over the opens

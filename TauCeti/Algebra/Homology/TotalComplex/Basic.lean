@@ -157,7 +157,7 @@ lemma flipXIso_hom_comp_flip_d (q q' : I₂) :
       (NatTrans.mapHomologicalComplex (HomologicalComplex.dNatTrans C c₂ q q') c₁).app K ≫
         (K.flipXIso q').hom := by
   ext p
-  exact (Category.id_comp _).trans (Category.comp_id _).symm
+  simp
 
 variable {K L} in
 /-- `flipXIso` is natural in the bicomplex. -/
@@ -166,7 +166,7 @@ lemma flipXIso_hom_naturality (φ : K ⟶ L) (q : I₂) :
     (K.flipXIso q).hom ≫ ((flipFunctor C c₁ c₂).map φ).f q =
       ((HomologicalComplex.eval C c₂ q).mapHomologicalComplex c₁).map φ ≫ (L.flipXIso q).hom := by
   ext p
-  exact (Category.id_comp _).trans (Category.comp_id _).symm
+  simp
 
 end Rows
 
