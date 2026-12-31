@@ -275,10 +275,10 @@ theorem isIrreducibleAdmissibleSubquotientOf_ofCharacter_automorphicFormsAction
 
 omit [ContinuousConstSMul (ConjAct D) D] [SeparatelyContinuousMul D] in
 include hK in
-private theorem connectedComponentOfOne_sup_range_subtype [IsTopologicalGroup G] :
+private theorem connectedComponentOfOne_sup_range_subtype_eq_top [IsTopologicalGroup G] :
     Subgroup.connectedComponentOfOne G ⊔ K.subtype.range = ⊤ := by
   obtain ⟨C, rfl⟩ := hK
-  rw [Subgroup.range_subtype, C.connectedComponentOfOne_sup_fixedSubgroup]
+  rw [Subgroup.range_subtype, C.connectedComponentOfOne_sup_fixedSubgroup_eq_top]
 
 omit [SeparatelyContinuousMul D] in
 /-- **A character that is an automorphic form has multiplicity one** in the space of automorphic
@@ -291,7 +291,7 @@ theorem multiplicity_automorphicFormsAction_ofCharacter_eq_one
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   multiplicity_ofCharacter_eq_one (automorphicFormsIncl_injective H Γ hK)
     (automorphicFormsIncl_module_ρ H Γ hK) (automorphicFormsIncl_action_ρ H Γ hK)
-    (connectedComponentOfOne_sup_range_subtype hK) χ <|
+    (connectedComponentOfOne_sup_range_subtype_eq_top hK) χ <|
       (mem_range_automorphicFormsIncl H Γ hK).2 (isAutomorphicForm_characterUnit_iff.2 ⟨hΓ, hχ⟩)
 
 omit [SeparatelyContinuousMul D] in
@@ -304,7 +304,7 @@ theorem mem_jointInvariants_automorphicFormsAction_iff
   rw [← automorphicFormsIncl_apply]
   exact mem_jointInvariants_iff_exists_algebraMap_eq (automorphicFormsIncl_injective H Γ hK)
     (automorphicFormsIncl_module_ρ H Γ hK) (automorphicFormsIncl_action_ρ H Γ hK)
-    (connectedComponentOfOne_sup_range_subtype hK)
+    (connectedComponentOfOne_sup_range_subtype_eq_top hK)
 
 section Trivial
 
@@ -319,7 +319,7 @@ theorem multiplicity_automorphicFormsAction_eq_one_of_isTrivial (h : Module.finr
   have := topologicalGroup_of_lieGroup (G := G) I ∞
   multiplicity_eq_one_of_isTrivial (automorphicFormsIncl_injective H Γ hK)
     (automorphicFormsIncl_module_ρ H Γ hK) (automorphicFormsIncl_action_ρ H Γ hK)
-    (connectedComponentOfOne_sup_range_subtype hK) h <|
+    (connectedComponentOfOne_sup_range_subtype_eq_top hK) h <|
       (mem_range_automorphicFormsIncl H Γ hK).2 .one
 
 omit [SeparatelyContinuousMul D] in
