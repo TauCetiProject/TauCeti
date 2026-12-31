@@ -54,6 +54,7 @@ def relativeHodgeSubmodule (hkl : k + l = n) :
     isClosed' := isClosed_eq A.continuous B.continuous }
 
 /-- The second form must represent the Hodge star of the first. -/
+@[simp]
 theorem mem_relativeHodgeSubmodule_iff (hkl : k + l = n)
     {z : HForm0 volume Ω k × HForm volume Ω l} :
     z ∈ o.relativeHodgeSubmodule Ω hkl ↔
@@ -82,11 +83,11 @@ theorem relativeHodgeInclusion_injective (hkl : k + l = n) :
   rw [(o.mem_relativeHodgeSubmodule_iff hkl).mp x.property,
     (o.mem_relativeHodgeSubmodule_iff hkl).mp y.property, h]
 
-/-- A smooth cutoff supported in an open patch gives a bounded localization of the relative
-graph domain to that patch. No regularity of either boundary is required. -/
+/-- A smooth cutoff whose closed support in `Ω` lies in the patch gives a bounded localization
+of the relative graph domain. No regularity of either boundary is required. -/
 theorem exists_relativeHodgeInclusion_restrict_smul (hkl : k + l = n)
     {ζ : EuclideanSpace ℝ (Fin n) → ℝ} (hζ : ContDiff ℝ ∞ ζ) (hc : HasCompactSupport ζ)
-    (hs : tsupport ζ ⊆ U) :
+    (hs : tsupport ζ ∩ Ω ⊆ U) :
     ∃ T : (o.relativeHodgeSubmodule Ω hkl).toSubmodule →L[ℝ]
         (o.relativeHodgeSubmodule (Ω ⊓ U) hkl).toSubmodule,
       ∀ z, o.relativeHodgeInclusion (Ω ⊓ U) hkl (T z) =ᵐ[volume.restrict (↑(Ω ⊓ U) : Set _)]
@@ -97,7 +98,7 @@ theorem exists_relativeHodgeInclusion_restrict_smul (hkl : k + l = n)
   have hd := (hζ.continuous_fderiv (by simp)).memLp_of_hasCompactSupport
     (μ := volume.restrict (↑(Ω ⊓ U) : Set _)) (p := ⊤) (hc.fderiv ℝ)
   obtain ⟨A, hA⟩ := WpForm0.exists_restrict_smul (p := 2) (k := k) hU hζ.contDiffOn hb hd
-    (fun _ hx ↦ ⟨hx.2, hs hx.1⟩)
+    (fun _ hx ↦ ⟨hx.2, hs hx⟩)
   obtain ⟨B, hB⟩ := WpForm.exists_restrict_smul (p := 2) (k := l) hU hζ.contDiffOn hb hd
   have hmem (z : (o.relativeHodgeSubmodule Ω hkl).toSubmodule) :
       (A z.val.1, B z.val.2) ∈ o.relativeHodgeSubmodule (Ω ⊓ U) hkl := by
@@ -114,10 +115,10 @@ theorem exists_relativeHodgeInclusion_restrict_smul (hkl : k + l = n)
   exact ⟨((A.prodMap B) ∘L i).codRestrict _ hmem, fun z ↦ hA z.val.1⟩
 
 /-- If the relative inclusion on a patch is compact, multiplication by a smooth cutoff
-supported there is compact from the global graph domain to the global `L²` space. -/
+supported there relative to `Ω` is compact from the global graph domain to the global `L²` space. -/
 theorem exists_isCompactOperator_relativeHodgeInclusion_smul (hkl : k + l = n)
     {ζ : EuclideanSpace ℝ (Fin n) → ℝ} (hζ : ContDiff ℝ ∞ ζ) (hc : HasCompactSupport ζ)
-    (hs : tsupport ζ ⊆ U) (h : IsCompactOperator (o.relativeHodgeInclusion (Ω ⊓ U) hkl)) :
+    (hs : tsupport ζ ∩ Ω ⊆ U) (h : IsCompactOperator (o.relativeHodgeInclusion (Ω ⊓ U) hkl)) :
     ∃ T : (o.relativeHodgeSubmodule Ω hkl).toSubmodule →L[ℝ] LpForm Ω 2 k,
       IsCompactOperator T ∧ ∀ z, T z =ᵐ[volume.restrict Ω]
         fun x ↦ ζ x • o.relativeHodgeInclusion Ω hkl z x := by
@@ -130,7 +131,7 @@ theorem exists_isCompactOperator_relativeHodgeInclusion_smul (hkl : k + l = n)
   refine coeFn_extendByZeroLpₗᵢ_of_ae_eq ℝ (Ω ⊓ U).isOpen.nullMeasurableSet hU ?_ (hA z)
   filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet] with x hx hnot
   have hxU : x ∉ U := fun h ↦ hnot ⟨hx, h⟩
-  rw [image_eq_zero_of_notMem_tsupport (fun h ↦ hxU (hs h)), zero_smul]
+  rw [image_eq_zero_of_notMem_tsupport (fun h ↦ hxU (hs ⟨h, hx⟩)), zero_smul]
 
 /-- **Localization of Picard compactness.** Let open patches cover the closure of a bounded
 open set. If the relative graph domain embeds compactly in `L²` on each intersection with
@@ -145,7 +146,7 @@ theorem isCompactOperator_relativeHodgeInclusion_of_cover (hkl : k + l = n)
     hb.isCompact_closure.exists_contDiff_tsupport_subset_finset_sum_eq_one
       (fun i ↦ (U i).isOpen) hcover
   choose T hT hval using fun i ↦ o.exists_isCompactOperator_relativeHodgeInclusion_smul
-    hkl (hζ i).1 (hζ i).2.1 (hζ i).2.2 (h i)
+    hkl (hζ i).1 (hζ i).2.1 (Set.inter_subset_left.trans (hζ i).2.2) (h i)
   have heq : o.relativeHodgeInclusion Ω hkl = ∑ i ∈ s, T i := by
     refine ContinuousLinearMap.ext fun z ↦ Lp.ext ?_
     rw [sum_apply]

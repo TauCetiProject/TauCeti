@@ -218,6 +218,17 @@ theorem mem_graph_adjoint_weakExtDerivPMap_iff_mem_graph (hkl : k + 1 + l = n) :
     o.inner_lpFormHodgeStar_left (by omega) (by omega), conj_trivial]
   exact neg_one_pow_mul_sub_eq_zero_iff k l _ _
 
+/-- For the adjoint of the maximal exterior derivative, the codifferential norm equals the
+derivative norm of the zero-boundary representative of the Hodge star. -/
+theorem norm_adjoint_weakExtDerivPMap_eq (hkl : k + 1 + l = n)
+    (hw : w ∈ (weakExtDerivPMap volume Ω 2 k)†.domain) {v : HForm0 volume Ω l}
+    (hv : WpForm.value v.val = o.lpFormHodgeStar hkl w) :
+    ‖(weakExtDerivPMap volume Ω 2 k)† ⟨w, hw⟩‖ = ‖WpForm.extDeriv v.val‖ := by
+  have hle := LinearPMap.adjoint_anti (weakExtDerivPMap₀_le (μ := volume) (Ω := Ω)
+    (p := 2) (k := k)) (dense_domain_weakExtDerivPMap₀ (by simp))
+  rw [LinearPMap.apply_comp_inclusion hle]
+  exact o.norm_adjoint_weakExtDerivPMap₀_eq hkl (hle.1 hw) (v := v.val) hv
+
 /-- A form belongs to the adjoint domain of the maximal exterior derivative exactly when its
 Hodge star belongs to the minimal domain, with zero boundary values. -/
 theorem mem_domain_adjoint_weakExtDerivPMap_iff (hkl : k + 1 + l = n) :
