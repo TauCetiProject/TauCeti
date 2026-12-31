@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.LocallyFlat.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.ZeroCharge
 import TauCeti.Analysis.Complex.UnitDisc.ProperExtension
 import TauCeti.Geometry.Symplectic.JHolomorphic.Disc.TubeChart
@@ -55,6 +56,14 @@ vertical disc is `J`-holomorphic, it is a nonconstant `J`-holomorphic disc meeti
 integer is positive (`TauCeti.PositiveCohomologyAssignment.charge_pos_of_source_eq_prod`, for
 charts into a real normed space `F`, where the derivatives are taken).
 
+**Sheet charts.** A **sheet chart** of `Z` (`TauCeti.IsSheetChart`) bundles these hypotheses: a
+chart with source `B(p₀, δ) × B(0, ε)` whose inverse flattens `Z` onto the core. Its normal discs
+`w ↦ e (p, η w)`, over points `p` of the base and for `0 < η ≤ ε` (`TauCeti.IsSheetChart.disc`),
+all have the integer of the normal disc `w ↦ e (p₀, ε w)` (`TauCeti.IsSheetChart.charge_disc`), and
+every disc in the target has an integer multiple of it
+(`TauCeti.IsSheetChart.exists_forall_charge_eq_mul`). About every point of `Z` in its target, a
+sheet chart shrinks into any neighbourhood (`TauCeti.IsSheetChart.exists_target_subset`).
+
 **Images of linear maps along which `J` is standard.** The charts of tubes foliated by
 pseudoholomorphic normal discs
 (`TauCeti.exists_pos_exists_openPartialHomeomorph_pullbackEnd_apply_zero_mk_eq`), about the image
@@ -67,6 +76,12 @@ The hypotheses constrain `J` only at the points of the image of `ι`; they do no
 embedded pseudoholomorphic curve is of this form in coordinates that make it linear with `J`
 standard along it.
 
+## Main definitions
+
+* `TauCeti.IsSheetChart e Z p₀ δ ε`: `e` is a chart on a product of balls in which `Z` is the core.
+* `TauCeti.IsSheetChart.disc`, `TauCeti.IsSheetChart.normalDisc`: the discs normal to the core, and
+  the one over the centre of the core.
+
 ## Main results
 
 * `TauCeti.PositiveCohomologyAssignment.charge_comp_eq_zeroCharge_mul`: the integer of `ℓ ∘ θ` is
@@ -78,6 +93,9 @@ standard along it.
   determined by their integer of `ℓ`.
 * `TauCeti.PositiveCohomologyAssignment.charge_eq_zeroCharge_mul_of_source_eq_prod`: the same for
   the discs in a product chart whose core is the trace of `Z`.
+* `TauCeti.IsSheetChart.exists_forall_charge_eq_mul`, `TauCeti.IsSheetChart.charge_disc`: the
+  same in the language of sheet charts; all normal discs have the integer of the normal disc.
+* `TauCeti.IsSheetChart.exists_target_subset`: sheet charts shrink about points of `Z`.
 * `TauCeti.PositiveCohomologyAssignment.charge_pos_of_source_eq_prod`: when the vertical disc of
   the chart is `J`-holomorphic, its integer is positive.
 * `TauCeti.PositiveCohomologyAssignment.exists_charge_pos_and_charge_eq_zeroCharge_mul`:
@@ -233,13 +251,12 @@ section ProductChart
 variable {P Y : Type*} [NormedAddCommGroup P] [TopologicalSpace Y]
   {e : OpenPartialHomeomorph (P × ℂ) Y} {p₀ : P} {δ ε : ℝ}
 
-/-- The point `(p₀, ε w)` of the vertical disc lies in a product chart source. -/
-private theorem mk_mul_mem_source (hδ : 0 < δ) (hε : 0 < ε)
-    (hsrc : e.source = ball p₀ δ ×ˢ ball 0 ε) (w : 𝔻) : (p₀, (ε * w : ℂ)) ∈ e.source := by
-  rw [hsrc]
-  refine ⟨mem_ball_self hδ, ?_⟩
-  rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hε.le]
-  exact mul_lt_of_lt_one_right hε w.norm_lt_one
+/-- The point `(p, η w)` lies in a product chart source `B(p₀, δ) × B(0, ε)`, for `p` in the base
+and `0 < η ≤ ε`. -/
+theorem _root_.TauCeti.mk_mul_mem_source_of_source_eq_prod
+    (hsrc : e.source = ball p₀ δ ×ˢ ball 0 ε) {p : P} (hp : p ∈ ball p₀ δ) {η : ℝ} (hη : 0 < η)
+    (hηε : η ≤ ε) (w : 𝔻) : (p, (η * w : ℂ)) ∈ e.source :=
+  hsrc ▸ ⟨hp, ball_subset_ball hηε (Complex.UnitDisc.ofReal_mul_coe_mem_ball hη w)⟩
 
 variable [NormedSpace ℝ P]
 
@@ -283,8 +300,10 @@ private theorem exists_homotopy_of_source_eq_prod (hδ : 0 < δ) (hε : 0 < ε)
     simp only [ν, ContinuousMap.coe_mk, norm_div, Complex.norm_real,
       Real.norm_of_nonneg hε.le]
     exact (div_lt_one hε).2 hx
-  let ℓ : C(𝔻, U) := ⟨fun w ↦ ⟨e (p₀, ε * w), e.map_source (mk_mul_mem_source hδ hε hsrc w)⟩,
-    (e.continuousOn.comp_continuous (by fun_prop) (mk_mul_mem_source hδ hε hsrc)).subtype_mk _⟩
+  have hvert (w : 𝔻) : (p₀, (ε * w : ℂ)) ∈ e.source :=
+    hsrc ▸ Complex.UnitDisc.mk_mul_coe_mem_ball_prod_ball p₀ hδ hε w
+  let ℓ : C(𝔻, U) := ⟨fun w ↦ ⟨e (p₀, ε * w), e.map_source (hvert w)⟩,
+    (e.continuousOn.comp_continuous (by fun_prop) hvert).subtype_mk _⟩
   -- Straightening the base coordinate to `p₀`.
   let r : C(U, U) := ⟨fun x ↦ ⟨e (p₀, (e.symm x).snd), e.map_source (hmem₀ x)⟩,
     (e.continuousOn.comp_continuous (by fun_prop) hmem₀).subtype_mk _⟩
@@ -303,7 +322,7 @@ private theorem exists_homotopy_of_source_eq_prod (hδ : 0 < δ) (hε : 0 < ε)
       e ((1 - (t : ℝ)) • (e.symm x).fst + (t : ℝ) • p₀, (e.symm x).snd) := (rfl)
   refine ⟨ν, hν, ℓ, r, R, fun _ ↦ rfl, fun _ ↦ rfl, fun w ↦ ?_, fun x ↦ Subtype.ext ?_,
     fun t x ↦ ?_⟩
-  · simp only [ν, ℓ, ContinuousMap.coe_mk, e.left_inv (mk_mul_mem_source hδ hε hsrc w)]
+  · simp only [ν, ℓ, ContinuousMap.coe_mk, e.left_inv (hvert w)]
     field_simp
   · simp only [r, ℓ, ν, ContinuousMap.coe_mk, Complex.UnitDisc.coe_mk]
     congr 2
@@ -353,6 +372,185 @@ theorem charge_eq_zeroCharge_mul_of_source_eq_prod (hδ : 0 < δ) (hε : 0 < ε)
 
 end ProductChart
 
+end TauCeti.PositiveCohomologyAssignment
+
+/-! ### Sheet charts -/
+
+namespace TauCeti
+
+section SheetChart
+
+open Filter
+
+variable {Y : Type*} [TopologicalSpace Y]
+
+/-- A chart `e : P × ℂ → Y` is a **sheet chart** of `Z ⊆ Y` if its source is a product
+`B(p₀, δ) × B(0, ε)` of balls and its inverse flattens `Z` onto the core `P × {0}`: `Z` meets the
+target of `e` exactly in the points of normal coordinate `(e⁻¹ x).2 = 0`. So `Z` is a topological
+submanifold of codimension two in the target of `e`. These are the hypotheses of
+`TauCeti.PositiveCohomologyAssignment.charge_eq_zeroCharge_mul_of_source_eq_prod`. -/
+structure IsSheetChart {P : Type*} [NormedAddCommGroup P] (e : OpenPartialHomeomorph (P × ℂ) Y)
+    (Z : Set Y) (p₀ : P) (δ ε : ℝ) : Prop where
+  /-- The radius of the base is positive. -/
+  base_pos : 0 < δ
+  /-- The radius of the fiber is positive. -/
+  fiber_pos : 0 < ε
+  /-- The source is the product of the base and the fiber. -/
+  source_eq : e.source = ball p₀ δ ×ˢ ball 0 ε
+  /-- The inverse chart flattens `Z` onto the core. -/
+  isSliceChart : IsSliceChart e.symm ((univ : Set P) ×ˢ ({0} : Set ℂ)) Z
+
+namespace IsSheetChart
+
+variable {P : Type*} [NormedAddCommGroup P] {e : OpenPartialHomeomorph (P × ℂ) Y} {Z : Set Y}
+  {p₀ : P} {δ ε : ℝ} (h : IsSheetChart e Z p₀ δ ε)
+
+include h
+
+/-- `Z` is the core in the target of a sheet chart: the points of normal coordinate `0`. -/
+theorem mem_iff : ∀ x ∈ e.target, x ∈ Z ↔ (e.symm x).2 = 0 := fun x hx ↦ by
+  rw [h.isSliceChart.mem_iff (by rwa [e.symm_source])]
+  simp
+
+/-- The point `(p, η w)` lies in the source of a sheet chart for `p` in the base and `0 < η ≤ ε`. -/
+theorem mk_mul_mem_source {p : P} (hp : p ∈ ball p₀ δ) {η : ℝ} (hη : 0 < η) (hηε : η ≤ ε) (w : 𝔻) :
+    (p, (η * w : ℂ)) ∈ e.source :=
+  mk_mul_mem_source_of_source_eq_prod h.source_eq hp hη hηε w
+
+/-- The disc `w ↦ e (p, η w)` normal to the core of a sheet chart, over a point `p` of its base,
+for `0 < η ≤ ε`. -/
+def disc {p : P} (hp : p ∈ ball p₀ δ) {η : ℝ} (hη : 0 < η) (hηε : η ≤ ε) : C(𝔻, Y) where
+  toFun w := e (p, η * w)
+  continuous_toFun := e.continuousOn.comp_continuous (by fun_prop) (h.mk_mul_mem_source hp hη hηε)
+
+/-- The value of a normal disc. -/
+@[simp]
+theorem disc_apply {p : P} (hp : p ∈ ball p₀ δ) {η : ℝ} (hη : 0 < η) (hηε : η ≤ ε) (w : 𝔻) :
+    h.disc hp hη hηε w = e (p, η * w) :=
+  (rfl)
+
+/-- The discs normal to the core of a sheet chart lie in the target of the chart. -/
+theorem disc_mem_target {p : P} (hp : p ∈ ball p₀ δ) {η : ℝ} (hη : 0 < η) (hηε : η ≤ ε) (w : 𝔻) :
+    h.disc hp hη hηε w ∈ e.target :=
+  e.map_source (h.mk_mul_mem_source hp hη hηε w)
+
+/-- A disc normal to the core of a sheet chart of `Z` meets `Z` only at its centre. -/
+theorem preimage_disc {p : P} (hp : p ∈ ball p₀ δ) {η : ℝ} (hη : 0 < η) (hηε : η ≤ ε) :
+    h.disc hp hη hηε ⁻¹' Z = {0} := by
+  ext w
+  have hw := h.mk_mul_mem_source hp hη hηε w
+  rw [mem_preimage, disc_apply, h.mem_iff _ (e.map_source hw), e.left_inv hw]
+  simp [hη.ne']
+
+/-- A disc normal to the core of a sheet chart of `Z` has compact preimage of `Z`. -/
+theorem isCompact_preimage_disc {p : P} (hp : p ∈ ball p₀ δ) {η : ℝ} (hη : 0 < η) (hηε : η ≤ ε) :
+    IsCompact (h.disc hp hη hηε ⁻¹' Z) :=
+  h.preimage_disc hp hη hηε ▸ isCompact_singleton
+
+/-- The **normal disc** `w ↦ e (p₀, ε w)` of a sheet chart, over the centre `p₀` of its base. -/
+def normalDisc : C(𝔻, Y) :=
+  h.disc (mem_ball_self h.base_pos) h.fiber_pos le_rfl
+
+/-- The value of the normal disc. -/
+@[simp]
+theorem normalDisc_apply (w : 𝔻) : h.normalDisc w = e (p₀, ε * w) :=
+  (rfl)
+
+/-- The normal disc lies in the target of the chart. -/
+theorem normalDisc_mem_target (w : 𝔻) : h.normalDisc w ∈ e.target :=
+  h.disc_mem_target _ _ _ w
+
+/-- The normal disc of a sheet chart of `Z` meets `Z` only at its centre. -/
+theorem preimage_normalDisc : h.normalDisc ⁻¹' Z = {0} :=
+  h.preimage_disc _ _ _
+
+/-- The normal disc of a sheet chart of `Z` has compact preimage of `Z`. -/
+theorem isCompact_preimage_normalDisc : IsCompact (h.normalDisc ⁻¹' Z) :=
+  h.preimage_normalDisc ▸ isCompact_singleton
+
+variable [NormedSpace ℝ P] {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [ChartedSpace H Y] [IsManifold I ∞ Y]
+  {J : SmoothAlmostComplexStructure I Y}
+
+/-- **Charges in a sheet chart.** A disc in the target of a sheet chart of `Z` with compact preimage
+of `Z` has as charge an integer, depending only on the disc, times the charge of the normal disc. -/
+theorem exists_forall_charge_eq_mul {σ : C(𝔻, Y)} (hσ : range σ ⊆ e.target)
+    (hσZ : IsCompact (σ ⁻¹' Z)) :
+    ∃ n : ℤ, ∀ A : PositiveCohomologyAssignment J Z,
+      A.charge σ hσZ = n * A.charge h.normalDisc h.isCompact_preimage_normalDisc := by
+  have hσ' (z : 𝔻) : σ z ∈ e.target := hσ ⟨z, rfl⟩
+  let b : C(𝔻, ℂ) := ⟨fun z ↦ (e.symm (σ z)).2,
+    continuous_snd.comp (e.continuousOn_symm.comp_continuous σ.continuous hσ')⟩
+  exact ⟨_, fun A ↦ A.charge_eq_zeroCharge_mul_of_source_eq_prod h.base_pos h.fiber_pos h.source_eq
+    h.mem_iff h.normalDisc_apply _ hσ' hσZ (b := b) fun _ ↦ rfl⟩
+
+/-- Every disc normal to the core of a sheet chart of `Z` has the charge of the normal disc, for
+every positive cohomology assignment to `Z`. -/
+theorem charge_disc (A : PositiveCohomologyAssignment J Z) {p : P} (hp : p ∈ ball p₀ δ) {η : ℝ}
+    (hη : 0 < η) (hηε : η ≤ ε) :
+    A.charge (h.disc hp hη hηε) (h.isCompact_preimage_disc hp hη hηε) =
+      A.charge h.normalDisc h.isCompact_preimage_normalDisc := by
+  -- The normal coordinate `w ↦ η w` of the disc has zero charge `1`.
+  let b : C(𝔻, ℂ) := ⟨fun w ↦ η * w, by fun_prop⟩
+  have hb : (ContinuousMap.id ℂ).zeroCharge b = 1 := by
+    rw [ContinuousMap.zeroCharge_eq_ite_norm_sub_lt (c := 0) (r := η) (a := 0) hη
+      fun w ↦ by simp [b]]
+    simpa using hη
+  have hmem := h.mk_mul_mem_source hp hη hηε
+  rw [A.charge_eq_zeroCharge_mul_of_source_eq_prod h.base_pos h.fiber_pos h.source_eq h.mem_iff
+    h.normalDisc_apply h.isCompact_preimage_normalDisc (fun w ↦ e.map_source (hmem w))
+    (h.isCompact_preimage_disc hp hη hηε) (b := b) fun w ↦ by simp [b, e.left_inv (hmem w)], hb,
+    one_mul]
+
+/-- **Shrinking a sheet chart.** About a point `y` of `Z` in the target of a sheet chart of `Z`
+there is a sheet chart of `Z` whose target contains `y` and lies in a given neighbourhood `O` of
+`y`, and whose normal disc has the charge of the original normal disc, for every positive
+cohomology assignment to `Z`. -/
+theorem exists_target_subset {y : Y} (hy : y ∈ e.target) (hyZ : y ∈ Z) {O : Set Y}
+    (hO : O ∈ 𝓝 y) :
+    ∃ (e' : OpenPartialHomeomorph (P × ℂ) Y) (p : P) (δ' ε' : ℝ) (h' : IsSheetChart e' Z p δ' ε'),
+      y ∈ e'.target ∧ e'.target ⊆ O ∧ ∀ A : PositiveCohomologyAssignment J Z,
+        A.charge h'.normalDisc h'.isCompact_preimage_normalDisc =
+          A.charge h.normalDisc h.isCompact_preimage_normalDisc := by
+  set p := (e.symm y).1
+  have hey : e.symm y = (p, 0) := Prod.ext rfl ((h.mem_iff y hy).1 hyZ)
+  have hp0 : (p, (0 : ℂ)) ∈ e.source := hey ▸ e.map_target hy
+  have hep : e (p, 0) = y := hey ▸ e.right_inv hy
+  -- Restrict `e` to a product of balls about `(p, 0)` on which it maps into `O`.
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 (inter_mem (e.open_source.mem_nhds hp0)
+    ((e.continuousAt hp0).preimage_mem_nhds (hep ▸ hO)))
+  have hε' : 0 < min r ε := lt_min hr h.fiber_pos
+  have hsub : ball p r ×ˢ ball (0 : ℂ) (min r ε) ⊆ e.source ∩ e ⁻¹' O := fun q hq ↦
+    hball (ball_prod_same p (0 : ℂ) r ▸ ⟨hq.1, ball_subset_ball (min_le_left _ _) hq.2⟩)
+  set e' := e.restrOpen _ (isOpen_ball.prod (isOpen_ball (x := (0 : ℂ)) (ε := min r ε)))
+  have he' : ⇑e' = e := e.coe_restrOpen _
+  have hes : ⇑e'.symm = e.symm := e.coe_restrOpen_symm _
+  have hsrc : e'.source = ball p r ×ˢ ball 0 (min r ε) :=
+    (e.restrOpen_source _ _).trans (inter_eq_right.2 fun q hq ↦ (hsub hq).1)
+  have htgt (x : Y) (hx : x ∈ e'.target) : x ∈ e.target ∧ x ∈ O := by
+    have hx' := hsub (hsrc ▸ e'.map_target hx)
+    have hx'' : e (e'.symm x) = x := by rw [← he', e'.right_inv hx]
+    exact hx'' ▸ ⟨e.map_source hx'.1, hx'.2⟩
+  have h' : IsSheetChart e' Z p r (min r ε) := ⟨hr, hε', hsrc, isSliceChart_iff.2 fun x hx ↦ by
+    rw [hes]
+    exact h.isSliceChart.mem_iff (by rw [e.symm_source]; exact (htgt x hx).1)⟩
+  have hp : p ∈ ball p₀ δ := (h.source_eq ▸ hp0).1
+  have hye : y ∈ e'.target := by
+    rw [← hep, ← he']
+    exact e'.map_source (hsrc ▸ ⟨mem_ball_self hr, mem_ball_self hε'⟩)
+  have hdisc : h'.normalDisc = h.disc hp hε' (min_le_right _ _) :=
+    ContinuousMap.ext fun w ↦ by rw [h'.normalDisc_apply, h.disc_apply, he']
+  exact ⟨e', p, r, _, h', hye, fun x hx ↦ (htgt x hx).2, fun A ↦
+    (A.charge_congr hdisc _ _).trans (h.charge_disc A hp hε' (min_le_right _ _))⟩
+
+end IsSheetChart
+
+end SheetChart
+
+end TauCeti
+
+namespace TauCeti.PositiveCohomologyAssignment
+
 /-! ### Positivity along the vertical disc -/
 
 section VerticalDisc
@@ -364,17 +562,15 @@ variable {P F : Type*} [NormedAddCommGroup P] [NormedAddCommGroup F] [NormedSpac
 /-- The vertical disc `w ↦ e(p₀, ε w)` of a product chart, whose slice `w ↦ e(p₀, w)` is
 differentiable on `B(0, ε)` and solves the Cauchy–Riemann equation `∂ₜu = J ∂ₛu` there, is
 pseudoholomorphic on the unit disc. -/
-private theorem isPseudoholomorphicOn_vertical (hδ : 0 < δ) (hε : 0 < ε)
-    (hsrc : e.source = ball p₀ δ ×ˢ ball 0 ε)
+private theorem isPseudoholomorphicOn_vertical (hε : 0 < ε)
     (hslice : DifferentiableOn ℝ (fun w ↦ e (p₀, w)) (ball 0 ε))
     (hCR : ∀ w ∈ ball (0 : ℂ) ε, fderiv ℝ (fun w ↦ e (p₀, w)) w I =
       J.toEndomorphism (e (p₀, w)) (fderiv ℝ (fun w ↦ e (p₀, w)) w 1)) :
     IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
       (fun w ↦ e (p₀, ε * w)) (ball 0 1) := by
   refine isPseudoholomorphicOn_iff.2 fun z hz ↦ ?_
-  have hzs := mk_mul_mem_source hδ hε hsrc (Complex.UnitDisc.mk z (mem_ball_zero_iff.1 hz))
-  rw [Complex.UnitDisc.coe_mk] at hzs
-  have hzε : (ε * z : ℂ) ∈ ball (0 : ℂ) ε := (Set.mem_prod.1 (hsrc ▸ hzs)).2
+  have hzε : (ε * z : ℂ) ∈ ball (0 : ℂ) ε :=
+    Complex.UnitDisc.ofReal_mul_coe_mem_ball hε (.mk z (mem_ball_zero_iff.1 hz))
   set D := fderiv ℝ (fun w ↦ e (p₀, w)) (ε * z)
   -- The vertical slice is differentiable at `ε z`, and so is `w ↦ e (p₀, ε w)` at `z`.
   have hD : HasFDerivAt (fun w ↦ e (p₀, w)) D (ε * z) :=
@@ -414,20 +610,20 @@ theorem charge_pos_of_source_eq_prod (hδ : 0 < δ) (hε : 0 < ε)
       J.toEndomorphism (e (p₀, w)) (fderiv ℝ (fun w ↦ e (p₀, w)) w 1))
     {ℓ : C(𝔻, F)} (hℓ : ∀ w : 𝔻, ℓ w = e (p₀, ε * w)) (hℓZ : IsCompact (ℓ ⁻¹' Z)) :
     0 < A.charge ℓ hℓZ := by
+  have hvert (w : 𝔻) : (p₀, (ε * w : ℂ)) ∈ e.source :=
+    hsrc ▸ Complex.UnitDisc.mk_mul_coe_mem_ball_prod_ball p₀ hδ hε w
   refine A.charge_pos ℓ hℓZ _ (fun z ↦ (hℓ z).symm)
-    (isPseudoholomorphicOn_vertical hδ hε hsrc hslice hCR) ?_ ⟨0, ?_⟩
+    (isPseudoholomorphicOn_vertical hε hslice hCR) ?_ ⟨0, ?_⟩
   · -- The vertical disc is injective, hence not constant.
     refine ⟨0, Complex.UnitDisc.mk (1 / 2) (by norm_num), fun h ↦ ?_⟩
     rw [hℓ, hℓ] at h
-    have := e.injOn (mk_mul_mem_source hδ hε hsrc 0)
-      (mk_mul_mem_source hδ hε hsrc (Complex.UnitDisc.mk (1 / 2) (by norm_num))) h
+    have := e.injOn (hvert 0) (hvert (Complex.UnitDisc.mk (1 / 2) (by norm_num))) h
     simp only [Complex.UnitDisc.coe_zero, mul_zero, Complex.UnitDisc.coe_mk, Prod.mk.injEq,
       true_and] at this
     have h0 : (ε : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hε.ne'
     exact absurd this.symm (mul_ne_zero h0 (by norm_num))
   · -- The vertical disc meets `Z` at its centre.
-    rw [hℓ, hZ _ (e.map_source (mk_mul_mem_source hδ hε hsrc 0)),
-      e.left_inv (mk_mul_mem_source hδ hε hsrc 0)]
+    rw [hℓ, hZ _ (e.map_source (hvert 0)), e.left_inv (hvert 0)]
     simp
 
 end VerticalDisc
@@ -436,8 +632,8 @@ end VerticalDisc
 
 section Tube
 
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℂ F] [FiniteDimensional ℂ F]
   {J : SmoothAlmostComplexStructure 𝓘(ℝ, F) F}
 
 /-- **Positive multiplicities along the image of a linear map.** Let `ι : E → F` be real

@@ -32,9 +32,58 @@ implies `x ∈ range e`, as elliptic regularity says for elliptic operators. Thi
 So kernels and cokernels, and hence determinant lines, computed in different function spaces
 agree. When `e` and `e'` are linear isomorphisms the square is regular and these are the
 isomorphisms `LinearMap.kerEquivOfComp` and `LinearMap.cokerEquivOfComp`.
+
+A commuting square may also consist of maps of pairs, each of which carries a given submodule of its
+source into one of its target. Then it restricts to a commuting square of the submodules
+(`LinearMap.restrict_comp_restrict_of_comp_eq`), so it induces a map of the cokernels of the
+restrictions (`LinearMap.range_restrict_le_comap_range_restrict_of_comp_eq`) and a map of the
+kernels on the quotients (`Submodule.mapQ_mem_ker_mapQ_of_comp_eq`). The connecting map between
+these kernels and cokernels is `Submodule.mapQConnecting`.
 -/
 
 public section
+
+section Pairs
+
+namespace LinearMap
+
+variable {R V W V' W' : Type*} [Semiring R] [AddCommMonoid V] [Module R V] [AddCommMonoid W]
+  [Module R W] [AddCommMonoid V'] [Module R V'] [AddCommMonoid W'] [Module R W']
+  {p : Submodule R V} {q : Submodule R W} {p' : Submodule R V'} {q' : Submodule R W'}
+  {f : V →ₗ[R] W} {f' : V' →ₗ[R] W'} {u : V →ₗ[R] V'} {v : W →ₗ[R] W'}
+  (h : p ≤ q.comap f) (h' : p' ≤ q'.comap f') (hu : p ≤ p'.comap u) (hv : q ≤ q'.comap v)
+  (hf : v ∘ₗ f = f' ∘ₗ u)
+
+include hf in
+/-- A commuting square `v ∘ f = f' ∘ u` of maps of pairs restricts to a commuting square of the maps
+between the submodules. -/
+theorem restrict_comp_restrict_of_comp_eq :
+    v.restrict hv ∘ₗ f.restrict h = f'.restrict h' ∘ₗ u.restrict hu := by
+  ext x; simpa using LinearMap.congr_fun hf x
+
+include hu hf in
+/-- In a commuting square `v ∘ f = f' ∘ u` of maps of pairs, the map `q → q'` induced by `v` carries
+`f(p)` into `f'(p')`. -/
+theorem range_restrict_le_comap_range_restrict_of_comp_eq :
+    range (f.restrict h) ≤ (range (f'.restrict h')).comap (v.restrict hv) :=
+  range_le_comap_range_of_comp_eq (restrict_comp_restrict_of_comp_eq h h' hu hv hf)
+
+end LinearMap
+
+/-- In a commuting square `v ∘ f = f' ∘ u` of maps of pairs, the map `V ⧸ p → V' ⧸ p'` induced by
+`u` carries `ker (V ⧸ p → W ⧸ q)` into `ker (V' ⧸ p' → W' ⧸ q')`. -/
+theorem Submodule.mapQ_mem_ker_mapQ_of_comp_eq {R V W V' W' : Type*} [Ring R]
+    [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+    [AddCommGroup V'] [Module R V'] [AddCommGroup W'] [Module R W']
+    {p : Submodule R V} {q : Submodule R W} {p' : Submodule R V'} {q' : Submodule R W'}
+    {f : V →ₗ[R] W} {f' : V' →ₗ[R] W'} {u : V →ₗ[R] V'} {v : W →ₗ[R] W'}
+    (h : p ≤ q.comap f) (h' : p' ≤ q'.comap f') (hu : p ≤ p'.comap u) (hv : q ≤ q'.comap v)
+    (hf : v ∘ₗ f = f' ∘ₗ u) {y : V ⧸ p} (hy : y ∈ LinearMap.ker (p.mapQ q f h)) :
+    p.mapQ p' u hu y ∈ LinearMap.ker (p'.mapQ q' f' h') :=
+  LinearMap.map_mem_ker_of_comp_eq (d := p.mapQ q f h) _ (f' := q.mapQ q' v hv)
+    (by ext x; simpa using congrArg Quotient.mk (LinearMap.congr_fun hf x)) hy
+
+end Pairs
 
 namespace LinearMap
 

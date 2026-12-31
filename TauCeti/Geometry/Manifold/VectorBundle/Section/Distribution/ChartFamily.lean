@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSect
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Gluing
 import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 
 /-!
@@ -227,6 +228,47 @@ theorem extChartAt_mem_scalarDensityChart_target (α : M) :
     extChartAt I α α ∈ (scalarDensityChart I α).target := by
   have hα := (scalarDensityChart I α).map_source (mem_baseSetChart_source _ α)
   rwa [coe_baseSetChart] at hα
+
+section Opens
+
+variable {U : Opens M} (α : U)
+
+/-- A point of `U` lies in the domain of the preferred chart of `U` at `α` exactly when it lies in
+the domain of the preferred chart of `M` at `α`. -/
+theorem mem_scalarDensityChart_opens_source_iff {x : U} :
+    x ∈ (scalarDensityChart I α).source ↔ (x : M) ∈ (scalarDensityChart I (α : M)).source := by
+  simpa [baseSetChart_source, baseSet_trivializationAt_dualDensity] using
+    U.mem_extChartAt_source_iff (I := I) α x
+
+/-- The preferred chart of `U` at `α` is the restriction to `U` of the preferred chart of `M`. -/
+theorem scalarDensityChart_opens_apply (x : U) :
+    scalarDensityChart I α x = scalarDensityChart I (α : M) x := by
+  rw [coe_baseSetChart, coe_baseSetChart, U.extChartAt_apply]
+
+/-- On the target of the preferred chart of `U` at `α`, its inverse is that of the preferred chart
+of `M`. -/
+theorem coe_scalarDensityChart_opens_symm_apply {z : E}
+    (hz : z ∈ (scalarDensityChart I α).target) :
+    ((scalarDensityChart I α).symm z : M) = (scalarDensityChart I (α : M)).symm z := by
+  rw [baseSetChart_target] at hz
+  rw [coe_baseSetChart_symm, coe_baseSetChart_symm, U.coe_extChartAt_symm_apply α hz.1]
+
+/-- A point of the domain of the preferred chart of `M` at `α`, which that chart sends into the
+target of the preferred chart of `U`, lies in `U`. -/
+theorem mem_of_scalarDensityChart_mem_opens_target {x : M}
+    (hx : x ∈ (scalarDensityChart I (α : M)).source)
+    (h : scalarDensityChart I (α : M) x ∈ (scalarDensityChart I α).target) : x ∈ U := by
+  rw [← (scalarDensityChart I (α : M)).left_inv hx, ← coe_scalarDensityChart_opens_symm_apply α h]
+  exact Subtype.property _
+
+/-- The target of the preferred chart of `U` at `α` lies in that of the preferred chart of `M`. -/
+theorem scalarDensityChart_opens_target_subset :
+    (scalarDensityChart I α).target ⊆ (scalarDensityChart I (α : M)).target := fun z hz ↦ by
+  rw [← (scalarDensityChart I α).right_inv hz, scalarDensityChart_opens_apply]
+  exact (scalarDensityChart I (α : M)).map_source
+    ((mem_scalarDensityChart_opens_source_iff α).1 ((scalarDensityChart I α).map_target hz))
+
+end Opens
 
 /-! ### Test densities supported in a preferred chart -/
 

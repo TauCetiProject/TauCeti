@@ -910,12 +910,9 @@ theorem exists_ofFin_of_mem_iSup_map {F : ∀ n, Subgroup (IndexedSteinbergGroup
     (hF : ∀ ⦃m n : ℕ⦄ (h : m ≤ n), (F m).map (stabilize h) ≤ F n) (N : ℕ)
     {x : SteinbergGroup R} (hx : x ∈ ⨆ n, (F n).map (ofFin R n)) :
     ∃ n, N ≤ n ∧ ∃ g ∈ F n, ofFin R n g = x := by
-  -- The images increase with `n`, so `x` lies in one of them, and stabilizing raises `n`.
-  have hmono : Monotone fun n ↦ (F n).map (ofFin R n) := fun m n hmn ↦ by
-    dsimp only
-    rw [← ofFin_comp_stabilize hmn, ← Subgroup.map_map]
-    exact Subgroup.map_mono (hF hmn)
-  obtain ⟨n, g, hg, rfl⟩ := (Subgroup.mem_iSup_of_directed hmono.directed_le).1 hx
+  -- The element `x` lies in one of the images, and stabilizing raises `n`.
+  obtain ⟨n, g, hg, rfl⟩ :=
+    (DirectLimit.mem_iSup_map_iff (fun _ _ ↦ ofFin_comp_stabilize) fun _ _ h ↦ hF h).1 hx
   exact ⟨n + N, by omega, stabilize (by omega) g, hF _ ⟨g, hg, rfl⟩, ofFin_stabilize _ g⟩
 
 /-- Every element of the stable Steinberg group `St(R)` lies in the image of `Stₙ(R)` for some

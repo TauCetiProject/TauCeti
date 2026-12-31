@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.MonopoleMap.Basic
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.RelativeOneForm
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Commutative
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Determinant
 import TauCeti.Geometry.Lie.MaurerCartan.Circle
@@ -35,8 +36,10 @@ configuration is a *solution* when the Seiberg–Witten map
 The perturbation is a two-form on `B`, not a section of the bundle `Λ⁺_s`, so that the same `η` can
 be used for different `Spinᶜ` structures. As for `q`, a real form `η` stands for `i η`. Solutions
 are preserved by gauge transformations, and the *solution quotient* is the set of gauge orbits of
-solutions. These are spaces of smooth objects, considered here as sets with a group action. Their
-topologies and Sobolev completions are not constructed.
+solutions. These are spaces of smooth objects, considered here as sets with a group action. The
+`H^r` topologies on the smooth configurations over a compact manifold and on their gauge orbits are
+`TauCeti.SpinCStructure.MonopoleConfiguration.WithSobolevTopology` and
+`TauCeti.SpinCStructure.GaugeOrbitSpace`. Sobolev completions are not constructed.
 
 ## Main definitions
 
@@ -118,7 +121,7 @@ structure MonopoleConfiguration where
 
 namespace MonopoleConfiguration
 
-variable {s} [IB.Boundaryless]
+variable {s}
 
 /-- A gauge transformation `u : B → U(1)` acts by `u • (A, ψ) = (A - 2 u⁻¹ du, u ψ)`: on the
 connection as the gauge transformation `u²` of the determinant circle bundle. -/
@@ -153,6 +156,15 @@ theorem coe_connection_smul (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
   -- It remains that `λ_{(u²)⁻¹} = -(λ_u + λ_u)` is `(-2) • λ_u`.
   congr 3
   rw [← two_smul ℝ, ← neg_smul]
+
+/-- A gauge transformation `u` changes the one-form of the connection relative to a reference
+connection by `-2 λ_u`, where `u⁻¹ du = i λ_u`. -/
+@[simp]
+theorem relativeOneForm_connection_smul [IB.Boundaryless] (A₀ : s.DetConnection IB)
+    (u : C^∞⟮IB, B; 𝓡 1, Circle⟯) (c : s.MonopoleConfiguration o hQ b ρ hρ IB) :
+    relativeOneForm A₀ (u • c).connection =
+      relativeOneForm A₀ c.connection + (-2 : ℝ) • u.circleLogDeriv :=
+  relativeOneForm_eq_add (coe_connection_smul u c)
 
 /-- The gauge transform of the spinor is `u ψ`. -/
 @[simp]
@@ -189,7 +201,7 @@ theorem spinor_smul_eq_zero_iff (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
   simp [DFunLike.ext_iff]
 
 /-- **Gauge transformations preserve the curvature.** -/
-theorem circleCurvature_connection_smul (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
+theorem circleCurvature_connection_smul [IB.Boundaryless] (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
     (c : s.MonopoleConfiguration o hQ b ρ hρ IB) :
     (u • c).connection.isConnectionForm.circleCurvature =
       c.connection.isConnectionForm.circleCurvature := by

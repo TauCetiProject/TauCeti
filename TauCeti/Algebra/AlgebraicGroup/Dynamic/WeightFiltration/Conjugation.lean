@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Bounds
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointConjugation
@@ -22,6 +23,9 @@ for `g l g⁻¹` (`BialgHom.map_cocharacterWeightSpace_basePointsRepresentation`
 steps of the weight filtration (`BialgHom.map_weightFiltration_basePointsRepresentation`). In
 particular, conjugate cocharacters have the same weight multiplicities
 (`BialgHom.finrank_cocharacterWeightSpace_conjCocharacter`).
+
+If `g` conjugates `l` to its opposite, the weights are symmetric about zero
+(`BialgHom.weightFiltration_eq_bot_of_conjCocharacter_eq_oppositeCocharacter`).
 
 If `g` centralizes `l`, that is `g l g⁻¹ = l`, then `g` preserves the weight spaces of `l`
 (`BialgHom.mapsTo_basePointsRepresentation_cocharacterWeightSpace`). On the space of weight `n` the
@@ -76,6 +80,26 @@ theorem map_weightFiltration_basePointsRepresentation (a : ℤ) :
       (l.conjCocharacter g).weightFiltration V a := by
   simp only [weightFiltration_def, Submodule.map_iSup,
     map_cocharacterWeightSpace_basePointsRepresentation]
+
+variable {l g V} in
+/-- **Symmetry of the weights.** If a rational point of `G` conjugates the cocharacter `l` to its
+opposite and every weight of `l` on a representation `V` of `G` is at least `a`, then every weight
+is at most `-a`. -/
+theorem weightFiltration_eq_bot_of_conjCocharacter_eq_oppositeCocharacter
+    (hg : l.conjCocharacter g = l.oppositeCocharacter) {a b : ℤ}
+    (ha : l.weightFiltration V a = ⊤) (hb : -a < b) : l.weightFiltration V b = ⊥ := by
+  rw [weightFiltration_def, iSup₂_eq_bot]
+  refine fun i hi ↦ (Submodule.eq_bot_iff _).mpr fun v hv ↦ ?_
+  have htop : l.oppositeCocharacter.weightFiltration V a = ⊤ := by
+    rw [← hg, ← map_weightFiltration_basePointsRepresentation, ha, Submodule.map_top,
+      LinearMap.range_eq_top]
+    exact (Representation.apply_bijective (Comodule.basePointsRepresentation V) g).surjective
+  -- A vector of weight `i` for `l` has weight `-i < a` for the opposite of `l`.
+  have hv' : v ∈ l.oppositeCocharacter.cocharacterWeightSpace V (-i) := by
+    rwa [cocharacterWeightSpace_oppositeCocharacter, neg_neg]
+  rw [← l.oppositeCocharacter.cocharacterWeightProj_of_mem hv']
+  exact l.oppositeCocharacter.mem_weightFiltration_iff.mp (htop ▸ Submodule.mem_top) (-i)
+    (by omega)
 
 /-- Conjugate cocharacters have the same weight multiplicities. -/
 @[simp]

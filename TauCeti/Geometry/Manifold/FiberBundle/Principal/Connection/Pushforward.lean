@@ -85,7 +85,8 @@ noncomputable section
 
 open Bundle Manifold MulOpposite Set Filter
 open scoped ContDiff Manifold Topology
-open TauCeti.ManifoldTotalSpace (fiberwiseMap fiberwiseMap_homeomorph homeomorph proj)
+open TauCeti.ManifoldTotalSpace (fiberwiseMap fiberwiseMap_homeomorph homeomorph proj
+  mpullback_fiberwiseMap_section_apply)
 
 namespace TauCeti.PrincipalBundle
 
@@ -133,23 +134,6 @@ private abbrev SmoothLocalSection (IB : ModelWithCorners ℝ EB HB) (IG : ModelW
     [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)] [FiberBundle G P] :=
   {p : Set B × (∀ b, P b) // IsOpen p.1 ∧
     ContMDiffOn IB (IB.prod IG) ∞ (fun b ↦ homeomorph G P ⟨b, p.2 b⟩) p.1}
-
-omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [∀ b, MulAction Hᵐᵒᵖ (Q b)]
-  [PrincipalBundle H Q] in
-/-- **The local potential along `f ∘ s`.** For a section `s` of `P` differentiable at `b`, the
-pullback of a form `η` on `Q` along the section `f ∘ s` of `Q` is, at `b`, the pullback along `s`
-of `f^* η`. -/
-private theorem mpullback_comp_apply (η : SmoothForm (IB.prod IH) (ManifoldTotalSpace H Q) EH 1)
-    {s : ∀ b, P b} {b : B}
-    (hs : MDifferentiableAt IB (IB.prod IG) (fun y ↦ homeomorph G P ⟨y, s y⟩) b) :
-    mpullback (F := EH) IB (IB.prod IH) (fun y ↦ homeomorph H Q ⟨y, f y (s y)⟩) η.val b =
-      mpullback (F := EH) IB (IB.prod IG) (fun y ↦ homeomorph G P ⟨y, s y⟩)
-        (SmoothForm.mpullback _ hf η).val b := by
-  have hfun : (fun y ↦ homeomorph H Q ⟨y, f y (s y)⟩) =
-      fiberwiseMap (F := G) (F' := H) f ∘ fun y ↦ homeomorph G P ⟨y, s y⟩ :=
-    funext fun y ↦ (fiberwiseMap_homeomorph f ⟨y, s y⟩).symm
-  rw [hfun, mpullback_comp_at hs ((hf _).mdifferentiableAt (by simp)),
-    SmoothForm.coe_mpullback]
 
 omit [Group G] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsManifold IB ∞ B]
   [LieGroup IG ∞ G] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q] [LieGroup IH ∞ H]
@@ -203,7 +187,7 @@ private theorem mpullback_mapCoeff_sub_mpullback_leftMaurerCartanForm (hA : IsCo
   have hgk : g =ᶠ[𝓝 b] fun y ↦ φ (k y) := by
     filter_upwards [hev] with y hy
     rw [← smul_division (G := G) (s y) (s' y), hfφ] at hy
-    exact (smul_eq_smul_iff.1 hy).symm
+    exact (op_smul_eq_op_smul_iff.1 hy).symm
   -- `(φ ∘ k)^* θ_H = dφ ∘ k^* θ_G`.
   have hθ : TauCeti.mpullback (F := EH) IB IH g (leftMaurerCartanForm IH H).val b ![v] =
       φ.groupLieAlgebraMap IG IH
@@ -243,7 +227,7 @@ private theorem mpullback_eq_mapCoeff_of_forall_mpullback_eq (hA : IsConnectionF
   congr 1
   · -- On `ds u` this is the hypothesis on the potential along `f ∘ s`.
     have h (u : TangentSpace IB b) := hpot i b hi u
-    simp only [mpullback_comp_apply (hf := hf) A' hs, TauCeti.mpullback_apply_one] at h
+    simp only [mpullback_fiberwiseMap_section_apply hf A' hs, TauCeti.mpullback_apply_one] at h
     exact h _
   · -- On vertical vectors both forms take the value `dφ ξ`.
     rw [hA'.mpullback_apply_rightFundamentalVectorField φ hf
@@ -302,7 +286,7 @@ theorem existsUnique_isConnectionForm_mpullback_eq_mapCoeff (hA : IsConnectionFo
         hev v)
   refine ⟨A', ⟨hA', mpullback_eq_mapCoeff_of_forall_mpullback_eq hA hφ hfφ hA' hpot⟩,
     fun A'' ⟨hA'', h''⟩ ↦ huniq A'' ⟨hA'', fun i b hb v ↦ ?_⟩⟩
-  rw [mpullback_comp_apply (hf := hf) A'' ((hsec i hb).mdifferentiableAt (by simp)), h'']
+  rw [mpullback_fiberwiseMap_section_apply hf A'' ((hsec i hb).mdifferentiableAt (by simp)), h'']
 
 variable (hA : IsConnectionForm A) (hφ : ContMDiff IG IH ∞ φ)
   (hfφ : ∀ b (p : P b) (g : G), f b (op g • p) = op (φ g) • f b p)
@@ -368,7 +352,7 @@ omit hφ hfφ in
 theorem pushforwardForm_id
     (hid : ContMDiff (IB.prod IG) (IB.prod IG) ∞
       (fiberwiseMap (F := G) (F' := G) fun b ↦ (id : P b → P b))) :
-    PrincipalBundle.pushforwardForm IG IG (fun b ↦ id) hid (MonoidHom.id G) A = A := by
+    PrincipalBundle.pushforwardForm IG IG (fun _ ↦ id) hid (MonoidHom.id G) A = A := by
   refine (hA.eq_pushforwardForm contMDiff_id (fun _ _ _ ↦ rfl) hA ?_).symm
   have hd : (MonoidHom.id G).groupLieAlgebraMap IG IG = ContinuousLinearMap.id ℝ EG := by
     rw [MonoidHom.groupLieAlgebraMap_id]

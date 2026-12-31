@@ -13,9 +13,8 @@ public import TauCeti.Topology.LocallyFinsupp.Indicator
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
+import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
 import TauCeti.AlgebraicGeometry.IdealSheaf.Over
-import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
-import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 import TauCeti.AlgebraicGeometry.Scheme.LocalDimension
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
@@ -61,6 +60,7 @@ lengths over the two-dimensional local ring `𝒪_z`
   `Chow.restrictDivisor_appTop`: this family is compatible with pullback;
 * `Chow.principalIntersection_single_apply`: the coefficients of `f · [W]` are the orders of
   vanishing of `f|_W`;
+* `Chow.principalIntersection_mul_of_isUnit_left`: `(u f) · α = f · α` for a unit `u`;
 * `Chow.principalIntersection_indicator_specializes_apply`: the coefficient of `f · α` at `x` only
   depends on the points of `α` specializing to `x`;
 * `Chow.map_principalIntersection`: the projection formula `i_* (i^* f · α) = f · i_* α` for a
@@ -74,6 +74,9 @@ lengths over the two-dimensional local ring `𝒪_z`
   not vanish at the generic points of the fibres of `p`;
 * `Chow.principalIntersection_mem_cyclesOfDimension`: over a field, `f · α` has dimension one less
   than `α`;
+* `Chow.principalIntersection_locallyFiniteSum`: `α ↦ f · α` commutes with locally finite sums;
+* `Chow.map_div_eq_principalIntersection_sub`: if `r = f / g` on the closure of `v`, then the
+  pushforward of `div r` to `X` is `f · [closure {v}] - g · [closure {v}]`;
 * `Chow.principalIntersection_comm`: `f · (g · α) = g · (f · α)` when `f`, `g` and `α` meet
   properly.
 
@@ -157,16 +160,7 @@ theorem principalIntersection_single_apply [DecidableEq X] (f : Γ(X, ⊤)) {W :
     [IsIntegral W] [IsLocallyNoetherian W] (j : W ⟶ X) [IsClosedImmersion j] (w : W) :
     principalIntersection f (Function.locallyFinsuppWithin.single (j (genericPoint W)) 1) (j w) =
       W.ord (W.germToFunctionField ⊤ (j.appTop f)) w := by
-  have hr : Set.range j = (⟨closure {j (genericPoint W)}, isClosed_closure⟩ : Closeds X) := by
-    have h := (genericPoint_spec W).image j.continuous
-    rw [Set.image_univ, j.isClosedEmbedding.isClosed_range.closure_eq] at h
-    exact h.symm
-  let e := IsClosedImmersion.lift (vanishingIdeal
-      ⟨closure {j (genericPoint W)}, isClosed_closure⟩).subschemeι j
-    (by simpa using vanishingIdeal_le_ker_of_range_subset j hr.le)
-  have he : e ≫ (vanishingIdeal ⟨closure {j (genericPoint W)}, isClosed_closure⟩).subschemeι = j :=
-    IsClosedImmersion.lift_fac _ _ _
-  have : IsIso e := j.isIso_lift_subschemeι_vanishingIdeal hr
+  obtain ⟨e, _, he⟩ := j.exists_isIso_subschemeι_closure_genericPoint
   have hw : j w = (vanishingIdeal ⟨closure {j (genericPoint W)}, isClosed_closure⟩).subschemeι
       (e w) := by rw [← Scheme.Hom.comp_apply, he]
   rw [principalIntersection, cartierIntersection_single, one_smul, hw,
@@ -316,11 +310,115 @@ theorem principalIntersection_mul {f g : Γ(X, ⊤)} {α : AlgebraicCycle X ℤ}
   rw [principalIntersection, cartierIntersection_congr hD, cartierIntersection_add,
     add_apply, principalIntersection, principalIntersection]
 
+/-- For functions `f` and `g` on `X`, the cycle `f · α - g · α` is the cycle of a rational
+equivalence `RatEquivFamily.ofSupport α r`. The rational function `r v` is `f / g` if neither `f`
+nor `g` vanishes at `v`, and it is `1` if both vanish there. -/
+theorem RatEquivFamily.exists_cycle_ofSupport_eq_principalIntersection_sub {k : ℤ}
+    (α : cyclesOfDimension X (k + 1)) (f g : Γ(X, ⊤)) :
+    ∃ r : ∀ v : X, (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme.functionFieldˣ,
+      (RatEquivFamily.ofSupport α r).cycle =
+          principalIntersection f (α : AlgebraicCycle X ℤ) - principalIntersection g α ∧
+        ∀ v, (v ∈ X.basicOpen f → v ∈ X.basicOpen g →
+            Scheme.germToFunctionField _ ⊤
+                ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop g) * r v =
+              Scheme.germToFunctionField _ ⊤
+                ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop f)) ∧
+          (v ∉ X.basicOpen f → v ∉ X.basicOpen g → r v = 1) := by
+  classical
+  -- the restriction of `h` to the closure of `v`, replaced by `1` if it vanishes
+  let c (h : Γ(X, ⊤)) (v : X) :
+      (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme.functionFieldˣ :=
+    if h0 : Scheme.germToFunctionField _ ⊤
+      ((vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι.appTop h) = 0 then 1
+    else .mk0 _ h0
+  have hc (h : Γ(X, ⊤)) (v : X) : Scheme.principalCartierDivisor _ (c h v) =
+      restrictDivisor h v := by
+    simp only [c, restrictDivisor]
+    split_ifs
+    · exact Scheme.principalCartierDivisor_one _
+    · rfl
+  refine ⟨fun v ↦ c f v / c g v, ?_, fun v ↦ ⟨fun hf hg ↦ ?_, fun hf hg ↦ ?_⟩⟩
+  · rw [principalIntersection, principalIntersection, ← _root_.sub_apply,
+      ← cartierIntersection_sub]
+    refine RatEquivFamily.cycle_ofSupport _ α fun v _ ↦ ?_
+    rw [Pi.sub_apply, eq_sub_iff_add_eq, ← hc g, ← Scheme.principalCartierDivisor_mul,
+      div_mul_cancel, hc]
+  · have hf' := mt germToFunctionField_vanishingIdeal_closure_singleton_eq_zero_iff.mp
+      (not_not.mpr hf)
+    have hg' := mt germToFunctionField_vanishingIdeal_closure_singleton_eq_zero_iff.mp
+      (not_not.mpr hg)
+    simp only [c, dite_eq_right hf', dite_eq_right hg', Units.val_div_eq_div_val, Units.val_mk0]
+    exact mul_div_cancel₀ _ hg'
+  · rw [← germToFunctionField_vanishingIdeal_closure_singleton_eq_zero_iff] at hf hg
+    simp only [c, dite_eq_left hf, dite_eq_left hg, div_one]
+
+/-- Let `i : W ⟶ X` be an integral closed subscheme and `r` a rational function on `W` which is the
+quotient `f / g` of the restrictions of two functions on `X`, with `f` not zero on `W`. Then
+`i_* div r = f · [W] - g · [W]`. -/
+theorem map_div_eq_principalIntersection_sub [DecidableEq X] {W : Scheme.{u}} [IsIntegral W]
+    [IsLocallyNoetherian W] (i : W ⟶ X) [IsClosedImmersion i] (r : W.functionFieldˣ)
+    {f g : Γ(X, ⊤)} (hf : W.germToFunctionField ⊤ (i.appTop f) ≠ 0)
+    (hr : W.germToFunctionField ⊤ (i.appTop g) * r = W.germToFunctionField ⊤ (i.appTop f)) :
+    AlgebraicCycle.map i height height (AlgebraicCycle.div r) =
+      principalIntersection f (Function.locallyFinsuppWithin.single (i (genericPoint W)) 1) -
+        principalIntersection g (Function.locallyFinsuppWithin.single (i (genericPoint W)) 1) := by
+  have hg := left_ne_zero_of_mul (hr ▸ hf)
+  ext x
+  rw [Function.locallyFinsuppWithin.coe_sub, Pi.sub_apply]
+  by_cases hx : x ∈ Set.range i
+  · obtain ⟨w, rfl⟩ := hx
+    rw [AlgebraicCycle.map_height_apply_of_isClosedImmersion, AlgebraicCycle.div_apply,
+      principalIntersection_single_apply, principalIntersection_single_apply, ← hr,
+      Scheme.ord_mul hg r.ne_zero, add_sub_cancel_left]
+  · have h : ¬ i (genericPoint W) ⤳ x := fun h ↦
+      hx (h.mem_closed i.isClosedEmbedding.isClosed_range ⟨_, rfl⟩)
+    rw [AlgebraicCycle.map_apply_eq_zero_of_notMem_range _ _ _ _ hx,
+      principalIntersection_single_apply_of_not_specializes f h,
+      principalIntersection_single_apply_of_not_specializes g h, sub_zero]
+
+/-- The intersections of a function with a locally finite family of cycles form a locally finite
+family. -/
+lemma locallyFinite_support_principalIntersection (f : Γ(X, ⊤)) {ι : Type*}
+    {α : ι → AlgebraicCycle X ℤ} (hα : LocallyFinite fun i ↦ (α i).support) :
+    LocallyFinite fun i ↦ (principalIntersection f (α i)).support :=
+  locallyFinite_support_cartierIntersection _ hα
+
+/-- The intersection with a function commutes with locally finite sums of cycles. -/
+lemma principalIntersection_locallyFiniteSum (f : Γ(X, ⊤)) {ι : Type*}
+    (α : ι → AlgebraicCycle X ℤ) (hα : LocallyFinite fun i ↦ (α i).support) :
+    principalIntersection f (Function.locallyFinsupp.locallyFiniteSum α hα) =
+      Function.locallyFinsupp.locallyFiniteSum (fun i ↦ principalIntersection f (α i))
+        (locallyFinite_support_principalIntersection f hα) :=
+  cartierIntersection_locallyFiniteSum _ α hα
+
 /-- The intersection with the zero function is zero. -/
 @[simp]
 theorem principalIntersection_zero : principalIntersection (0 : Γ(X, ⊤)) = 0 := by
   ext1 α
   exact principalIntersection_eq_zero fun v _ ↦ by simp
+
+/-- Multiplying a function by a unit does not change the intersections with it. -/
+theorem principalIntersection_mul_of_isUnit_left {u : Γ(X, ⊤)} (hu : IsUnit u) (f : Γ(X, ⊤)) :
+    principalIntersection (u * f) = principalIntersection f := by
+  classical
+  have hu' (x : X) : x ∈ X.basicOpen u := by rw [X.basicOpen_of_isUnit hu]; trivial
+  have h0 (α : AlgebraicCycle X ℤ) : principalIntersection u α = 0 := by
+    ext x
+    exact Function.notMem_support.mp fun hx ↦ support_principalIntersection_subset u α hx (hu' x)
+  -- It suffices to intersect with the closure of a single point `v`.
+  suffices h : ∀ v : X, principalIntersection (u * f) (Function.locallyFinsuppWithin.single v 1) =
+      principalIntersection f (Function.locallyFinsuppWithin.single v 1) by
+    ext α x
+    simp_rw [principalIntersection_apply _ α, h]
+  intro v
+  have hs (w : X) (hw : w ∈ (Function.locallyFinsuppWithin.single v (1 : ℤ)).support) : w = v := by
+    by_contra h
+    exact hw (by simp [Function.locallyFinsuppWithin.single_apply, h])
+  by_cases hv : v ∈ X.basicOpen f
+  · rw [principalIntersection_mul (fun w _ ↦ hu' w) fun w hw ↦ hs w hw ▸ hv, h0, zero_add]
+  · have huf : v ∉ X.basicOpen (u * f) := fun h ↦ hv ((Scheme.basicOpen_mul ..).le h).2
+    rw [principalIntersection_eq_zero fun w hw ↦ hs w hw ▸ huf,
+      principalIntersection_eq_zero fun w hw ↦ hs w hw ▸ hv]
 
 /-- The projection formula `map_principalIntersection` for a single point. -/
 private lemma principalIntersection_single_apply_map [DecidableEq X] {Y : Scheme.{u}}
@@ -633,15 +731,11 @@ private lemma principalIntersection_single_apply_eq_toNat_ord [DecidableEq X] (f
       trivial (i.appTop f) =
       i.stalkMap w (X.presheaf.germ ⊤ (i w) trivial f) :=
     (Scheme.Hom.germ_stalkMap_apply i ⊤ w trivial f).symm
-  have hI := stalkIdeal_vanishingIdeal_closure_singleton_of_specializes h
+  have hker := i.ker_stalkMap_of_isClosedImmersion w
+  rw [ker_subschemeι, stalkIdeal_vanishingIdeal_closure_singleton_of_specializes h] at hker
   rw [principalIntersection_single_subschemeι_apply,
-    ← Scheme.algebraMap_germ_eq_germToFunctionField _ (x := w) trivial,
-    Scheme.ord_algebraMap_stalk hw]
-  congr 2
-  exact (congrArg _ hgerm).trans <|
-    (congrArg _ (stalkQuotientStalkIdealEquiv_mk _ w _).symm).trans <|
-    (TauCeti.Ring.ord_ringEquiv (stalkQuotientStalkIdealEquiv _ w) _).trans <| by
-      rw [← TauCeti.Ring.ord_ringEquiv (Ideal.quotEquivOfEq hI), Ideal.quotEquivOfEq_mk]
+    ← Scheme.algebraMap_germ_eq_germToFunctionField _ (x := w) trivial, hgerm,
+    i.ord_algebraMap_stalkMap (i.stalkMap_surjective w) hw hker]
 
 section Comm
 
@@ -662,10 +756,9 @@ private lemma ord_mul_principalIntersection_single_fromSpecStalk [DecidableEq X]
   have h : X.fromSpecStalk z q ⤳ z := Scheme.range_fromSpecStalk.subset ⟨q, rfl⟩
   have hy : coheight (X.fromSpecStalk z q) = 1 := (X.coheight_fromSpecStalk z q).trans hq
   obtain ⟨w, hwz⟩ := (mem_range_subschemeι_vanishingIdeal_closure_singleton_iff _ z).mpr h
-  have hw : coheight w = 1 := by
-    have h2 := coheight_add_coheight_eq_coheight_subschemeι_vanishingIdeal_closure_singleton κ _ w
-    rw [hwz, hz, hy, ← one_add_one_eq_two] at h2
-    exact WithTop.add_right_cancel ENat.one_ne_top h2
+  have hw : coheight w = 1 :=
+    coheight_eq_of_coheight_subschemeι_vanishingIdeal_closure_singleton_eq_add_one κ hy
+      (by rw [hwz, hz, one_add_one_eq_two])
   have hq' := Scheme.comap_stalkSpecializes_maximalIdeal_fromSpecStalk q h
   -- The local ring of `X` at the point given by `q` is the localization at `q`.
   let := (X.presheaf.stalkSpecializes h).hom.toAlgebra

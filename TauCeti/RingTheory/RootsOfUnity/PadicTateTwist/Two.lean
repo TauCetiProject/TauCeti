@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Module.ModuleTopology
 import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.RingTheory.TensorProduct.Finite
 import Mathlib.Topology.Algebra.Module.Compact
+import TauCeti.Algebra.Group.TypeTags.Hom
 import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 
 /-!
@@ -34,6 +35,8 @@ choice of roots of unity, and neither does the definition here.
   the tensor square.
 * `TauCeti.PadicTateTwistTwo.lift`: the additive map out of `ℤ_p(2)` given by a `ℤ_p`-balanced
   pairing.
+* `TauCeti.PadicTateTwistTwo.map`: the `ℤ_p`-linear map `ℤ_p(2) → ℤ_p(2)` induced by a homomorphism
+  `Ω → Ω'`, and `TauCeti.PadicTateTwistTwo.mapEquiv` for an isomorphism.
 
 ## Main results
 
@@ -43,6 +46,8 @@ choice of roots of unity, and neither does the definition here.
 * `TauCeti.PadicTateTwistTwo.smul_eq_cyclotomicCharacter_sq_smul`: it is multiplication by the
   square of the cyclotomic character.
 * `TauCeti.PadicTateTwistTwo.continuous_tmul`: the pairing is jointly continuous.
+* `TauCeti.PadicTateTwistTwo.map_galois_smul`: `map f` intertwines automorphisms that `f`
+  intertwines.
 
 ## References
 
@@ -158,6 +163,64 @@ theorem eq_lift {φ : PadicTateTwistTwo p Ω →+ D} (hφ : ∀ x y, φ (tmul p 
 
 end Lift
 
+section Map
+
+variable {Ω' Ω'' : Type*} [CommMonoid Ω'] [CommMonoid Ω'']
+
+/-- The `ℤ_p`-linear map `ℤ_p(2) → ℤ_p(2)` induced by a homomorphism `f : Ω → Ω'`: the tensor square
+of the map `ℤ_p(1) → ℤ_p(1)` that `f` induces on compatible systems of roots of unity. -/
+def map (f : Ω →* Ω') : PadicTateTwistTwo p Ω →ₗ[ℤ_[p]] PadicTateTwistTwo p Ω' :=
+  (equivTensorProduct p Ω').symm.toLinearMap ∘ₗ
+    TensorProduct.map (TateModule.mapLinearMap (Units.map f).toAdditive)
+      (TateModule.mapLinearMap (Units.map f).toAdditive) ∘ₗ (equivTensorProduct p Ω).toLinearMap
+
+@[simp]
+theorem map_tmul (f : Ω →* Ω') (x y : PadicTateTwist p Ω) :
+    map f (tmul p Ω x y) = tmul p Ω' (TateModule.map (Units.map f).toAdditive x)
+      (TateModule.map (Units.map f).toAdditive y) := by
+  simp [map]
+
+@[simp]
+theorem map_id : map (p := p) (MonoidHom.id Ω) = LinearMap.id :=
+  LinearMap.toAddMonoidHom_injective <| addMonoidHom_ext fun x y ↦ by simp
+
+theorem map_comp (g : Ω' →* Ω'') (f : Ω →* Ω') :
+    map (p := p) (g.comp f) = map g ∘ₗ map f :=
+  LinearMap.toAddMonoidHom_injective <| addMonoidHom_ext fun x y ↦ by simp [Units.map_comp]
+
+@[simp]
+theorem map_map (g : Ω' →* Ω'') (f : Ω →* Ω') (z : PadicTateTwistTwo p Ω) :
+    map g (map f z) = map (g.comp f) z := by
+  rw [map_comp, LinearMap.comp_apply]
+
+/-- The map induced on `ℤ_p(2)` is continuous. -/
+theorem continuous_map (f : Ω →* Ω') : Continuous (map (p := p) f) :=
+  IsModuleTopology.continuous_of_linearMap _
+
+/-- The `ℤ_p`-linear equivalence `ℤ_p(2) ≃ ℤ_p(2)` induced by an isomorphism `e : Ω ≃* Ω'`. -/
+def mapEquiv (e : Ω ≃* Ω') : PadicTateTwistTwo p Ω ≃ₗ[ℤ_[p]] PadicTateTwistTwo p Ω' :=
+  LinearEquiv.ofLinearMap (map e.toMonoidHom) (map e.symm.toMonoidHom)
+    (by rw [← map_comp, MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_eq_coe,
+      MulEquiv.toMonoidHom_comp_toMonoidHom_symm, map_id])
+    (by rw [← map_comp, MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_eq_coe,
+      MulEquiv.toMonoidHom_symm_comp_toMonoidHom, map_id])
+
+@[simp]
+theorem mapEquiv_apply (e : Ω ≃* Ω') (z : PadicTateTwistTwo p Ω) :
+    mapEquiv e z = map (e : Ω →* Ω') z :=
+  (rfl)
+
+@[simp]
+theorem mapEquiv_symm (e : Ω ≃* Ω') : (mapEquiv (p := p) e).symm = mapEquiv e.symm :=
+  (rfl)
+
+/-- The equivalence induced on `ℤ_p(2)` is continuous, and so is its inverse, by
+`TauCeti.PadicTateTwistTwo.mapEquiv_symm`. -/
+theorem continuous_mapEquiv (e : Ω ≃* Ω') : Continuous (mapEquiv (p := p) e) :=
+  IsModuleTopology.continuous_of_linearMap (mapEquiv (p := p) e).toLinearMap
+
+end Map
+
 end PadicTateTwistTwo
 
 end Basic
@@ -215,6 +278,20 @@ theorem galois_smul_tmul (σ : Ω ≃ₐ[F] Ω) (x y : PadicTateTwist p Ω) :
   -- the instance is `DistribMulAction.compHom` of the tensor square of the representation, which
   -- is `TensorProduct.map` on underlying maps
   rfl
+
+/-- **The map induced on `ℤ_p(2)` is equivariant**: if `f : Ω → Ω'` intertwines an automorphism `σ`
+of `Ω` with an automorphism `σ'` of `Ω'`, then so does `map f`. -/
+theorem map_galois_smul {F' Ω' : Type*} [CommSemiring F'] [CommSemiring Ω'] [Algebra F' Ω']
+    {f : Ω →* Ω'} {σ : Ω ≃ₐ[F] Ω} {σ' : Ω' ≃ₐ[F'] Ω'} (h : ∀ x, f (σ x) = σ' (f x))
+    (z : PadicTateTwistTwo p Ω) : map f (σ • z) = σ' • map f z := by
+  have hu (a : Additive Ωˣ) :
+      (Units.map f).toAdditive (σ • a) = σ' • (Units.map f).toAdditive a :=
+    Additive.toMul.injective (Units.ext (by simpa using h _))
+  induction z using induction_on with
+  | tmul x y =>
+    rw [galois_smul_tmul, map_tmul, map_tmul, galois_smul_tmul,
+      TateModule.map_smul_of_equivariant hu, TateModule.map_smul_of_equivariant hu]
+  | add z w hz hw => simp only [smul_add, map_add, hz, hw]
 
 /-- The Galois action on `ℤ_p(2)` is `ℤ_p`-linear. -/
 instance : SMulCommClass (Ω ≃ₐ[F] Ω) ℤ_[p] (PadicTateTwistTwo p Ω) where

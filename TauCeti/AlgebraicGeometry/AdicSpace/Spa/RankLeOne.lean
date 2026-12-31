@@ -16,11 +16,14 @@ import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 
 The adic spectrum `Spa(A, A⁺)` of a Tate ring `A` is rarely Hausdorff, because a point of rank one
 can have points of higher rank in its closure: in the closed unit disc, the points of type (5) lie
-in the closure of a point of type (2). Discarding the points of higher rank repairs this. The
-points of rank at most one, those whose value group embeds into the positive reals, form a
-Hausdorff subspace. In the closed unit disc over an algebraically closed field these are the points
-of types (1) to (4) of Wedhorn's Example 7.57, which make up the Berkovich disc, and Wedhorn notes
-there that this subspace is Hausdorff.
+in the closure of a point of type (2). Discarding the points of higher rank repairs this. The points
+of rank at most one, those whose value group embeds into the positive reals, form a Hausdorff
+subspace. In the closed unit disc over an algebraically closed field these are the points of types
+(1) to (4) of Wedhorn's Example 7.57, where he notes that this subspace is Hausdorff. They are the
+points of the Berkovich disc, but the subspace topology is strictly finer than the Berkovich
+topology: for a constant `c` with `0 < |c| < 1` the subset `|T| ≤ |c|` and its complement, the union
+of the subsets `|c'| ≤ |T|` over the constants `c'` with `|c| < |c'|`, are both open and nonempty,
+while the Berkovich disc is connected.
 
 The separation uses a topologically nilpotent unit `π`, so that `0 < v(π) < 1` at every point `v`.
 Let `x ≠ y` be points of rank at most one. Since their valuative relations differ, after swapping
@@ -158,7 +161,8 @@ variable [TopologicalSpace A]
 
 /-- **The points of `Spa(A, A⁺)` of rank at most one form a Hausdorff subspace** when `A` has a
 topologically nilpotent unit, as every Tate ring does. For the closed unit disc over an
-algebraically closed field this subspace is the Berkovich disc of Wedhorn's Example 7.57. -/
+algebraically closed field this subspace has the points of the Berkovich disc (Wedhorn, Example
+7.57) with a strictly finer topology; see the module docstring. -/
 theorem t2Space_spa_isRankLeOne {π : A} (hπ : Huber.IsPseudoUniformizer π)
     (Aplus : Subring A) :
     T2Space {x : spa Aplus // @ValuativeRel.IsRankLeOne A _ x.val.toValuativeRel} := by

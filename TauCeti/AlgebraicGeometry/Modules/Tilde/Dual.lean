@@ -72,8 +72,8 @@ theorem nonempty_hasLeftDual_iff_finite_projective (E : QuasicoherentSheaf (Spec
     let : ExactPairing ((tilde.functor R).obj (moduleSpecΓFunctor.obj D.obj))
         ((tilde.functor R).obj (moduleSpecΓFunctor.obj E.obj)) :=
       exactPairingCongr (C := (Spec R).Modules) (X' := D.obj) (Y' := E.obj)
-        ((ObjectProperty.ι _).mapIso (tildeEquiv.counitIso.app D))
-        ((ObjectProperty.ι _).mapIso (tildeEquiv.counitIso.app E))
+        ((toModules (Spec R)).mapIso (tildeEquiv.counitIso.app D))
+        ((toModules (Spec R)).mapIso (tildeEquiv.counitIso.app E))
     let : ExactPairing (moduleSpecΓFunctor.obj D.obj) (moduleSpecΓFunctor.obj E.obj) :=
       .ofFullyFaithful (tilde.functor R) _ _
     exact ⟨⟨moduleSpecΓFunctor.obj D.obj⟩⟩

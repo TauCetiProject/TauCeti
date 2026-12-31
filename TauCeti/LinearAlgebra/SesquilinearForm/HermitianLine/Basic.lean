@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Star.Module
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.CategoryTheory.Groupoid
 public import Mathlib.RingTheory.PicardGroup
+import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 import TauCeti.RingTheory.PicardGroup.Contraction
 import TauCeti.RingTheory.PicardGroup.PerfectPairing
 
@@ -104,6 +105,12 @@ theorem semilinearMap_ext {S P : Type*} [Semiring S] {σ : R →+* S} [AddCommMo
 theorem involutive_coeff (X : HermitianLine.{v} ι) : Function.Involutive ι :=
   LinearMap.congr_fun (f := ι.comp ι) (g := LinearMap.id) <|
     X.semilinearMap_ext fun x y ↦ by simp [← X.form_swap]
+
+/-- The pairing of a hermitian line is perfect in the second argument too: every linear map to `ω`
+is `b · y` for a unique `y`. -/
+theorem bijective_flip_form (X : HermitianLine.{v} ι) : Function.Bijective X.form.flip :=
+  (LinearMap.bijective_flip_iff_of_apply_swap (.ofInvolutive ι X.involutive_coeff)
+    X.form_swap).2 X.bijective_form
 
 /-- The pairing of a hermitian line `L` identifies `L ⊗ L'` with the coefficient line. Here `L'` is
 any module with a star-semilinear equivalence `c : L ≃ L'`, that is, `L` with the conjugate scalar

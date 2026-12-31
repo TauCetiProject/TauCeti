@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Complexification
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Algebra
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Lp
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 
@@ -40,9 +41,17 @@ components of the localizations, so `H^{s,p}(V)` is not a complex normed space.
   `H^{s,p}(V)`.
 * `TauCeti.SquareChartPartition.besselPotentialAlmostComplexStructure`: the same as an almost
   complex structure.
+* `TauCeti.SquareChartPartition.sobolevAlmostComplexStructure`: multiplication by `i` on `H^s(V)` as
+  an almost complex structure.
 * `TauCeti.SquareChartPartition.sobolevComplexStructureL`: the case `p = 2`, multiplication by `i`
   on the spaces `H^s(V)` of distributional sections, with square `-1`
   (`TauCeti.SquareChartPartition.sobolevComplexStructureL_sobolevComplexStructureL`).
+
+## Main results
+
+* `TauCeti.SquareChartPartition.sobolevComplexStructureL_sobolevSMulL`: on a compact manifold of
+  dimension `n` and for `n < 2 s`, multiplication by `i` commutes with the multiplication of
+  `H^s(V)` by `H^s` functions, `i (f χ) = f (i χ)`.
 -/
 
 public section
@@ -197,6 +206,19 @@ theorem sobolevComplexStructureL_sobolevComplexStructureL (ψ : A.sobolevSpace s
   rw [toDistribution_sobolevComplexStructureL, toDistribution_sobolevComplexStructureL, map_neg,
     hψ, h]
 
+variable (A s) in
+/-- **The complex structure of `H^s`.** Multiplication by `i` in the fibres of the complex vector
+bundle `V` is an almost complex structure on the space `H^s(V)` of distributional sections. -/
+def sobolevAlmostComplexStructure : AlmostComplexStructure (A.sobolevSpace s) where
+  toLinearMap := A.sobolevComplexStructureL s
+  square_neg := LinearMap.ext sobolevComplexStructureL_sobolevComplexStructureL
+
+/-- The almost complex structure of `H^s(V)` is multiplication by `i`. -/
+@[simp]
+theorem sobolevAlmostComplexStructure_apply (ψ : A.sobolevSpace s) :
+    A.sobolevAlmostComplexStructure s ψ = A.sobolevComplexStructureL s ψ :=
+  (rfl)
+
 /-- Multiplication by `i` is injective on `H^s(V)`. -/
 @[simp]
 theorem sobolevComplexStructureL_eq_zero_iff {ψ : A.sobolevSpace s} :
@@ -225,5 +247,52 @@ theorem sobolevComplexStructureL_ofContMDiffSection (σ : Cₛ^∞⟮I; F, V⟯)
   A.sobolevMapCLM_ofContMDiffSection A _ σ
 
 end Sobolev
+
+end TauCeti.SquareChartPartition
+
+/-! ### Multiplication by `i` and by functions -/
+
+namespace TauCeti.SquareChartPartition
+
+open Module
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
+  [CompactSpace M] {s : ℝ}
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)]
+  [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, TopologicalSpace (V x)]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [∀ x, ContinuousConstSMul ℂ (V x)]
+  [FiberBundle F V] [VectorBundle ℂ F V] [VectorBundle ℝ F V]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
+  {ι κ : Type*} [Fintype ι] [Fintype κ]
+  {A : SquareChartPartition ι 𝓘(ℝ, E) (ℝ →L[ℝ] ℝ)
+    fun x : M ↦ Trivial M ℝ x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x}
+  {B : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+    fun x : M ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x}
+
+/-- Multiplication by `i` is linear over functions: `i (f χ) = f (i χ)` for `f ∈ H^s` and
+`χ ∈ H^s(V)`, where `n < 2 s`. -/
+theorem sobolevComplexStructureL_sobolevSMulL (hs : finrank ℝ E < 2 * s) (f : A.sobolevSpace s)
+    (χ : B.sobolevSpace s) :
+    B.sobolevComplexStructureL s (A.sobolevSMulL B hs f χ) =
+      A.sobolevSMulL B hs f (B.sobolevComplexStructureL s χ) := by
+  refine (B.denseRange_ofContMDiffSection s).induction_on
+    (p := fun χ ↦ B.sobolevComplexStructureL s (A.sobolevSMulL B hs f χ) =
+      A.sobolevSMulL B hs f (B.sobolevComplexStructureL s χ)) χ
+    (isClosed_eq (B.sobolevComplexStructureL s ∘L A.sobolevSMulL B hs f).continuous
+      (A.sobolevSMulL B hs f ∘L B.sobolevComplexStructureL s).continuous) fun σ ↦ ?_
+  refine (A.denseRange_ofContMDiffSection s).induction_on
+    (p := fun f ↦ B.sobolevComplexStructureL s (A.sobolevSMulL B hs f (B.ofContMDiffSection s σ)) =
+      A.sobolevSMulL B hs f (B.sobolevComplexStructureL s (B.ofContMDiffSection s σ))) f
+    (isClosed_eq (B.sobolevComplexStructureL s ∘L (A.sobolevSMulL B hs).flip _).continuous
+      ((A.sobolevSMulL B hs).flip _).continuous) fun u ↦ ?_
+  simp only [sobolevSMulL_ofContMDiffSection, sobolevComplexStructureL_ofContMDiffSection]
+  congr 1
+  ext x
+  simp
 
 end TauCeti.SquareChartPartition

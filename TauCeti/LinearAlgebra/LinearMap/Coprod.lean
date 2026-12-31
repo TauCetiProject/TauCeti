@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
-# Bijectivity and surjectivity of a coproduct of linear maps
+# Injectivity, surjectivity and bijectivity of a coproduct of linear maps
 
 The linear map `f.coprod g : M₁ × M₂ → M`, `(a, b) ↦ f a + g b`, is bijective exactly when `f`
 and `g` are injective and their ranges are complementary submodules of `M`. This is the linear
@@ -19,12 +19,19 @@ algebra behind recognising an internal direct sum decomposition `M = range f ⊕
 behind inverse-function-theorem arguments whose differential has the form `(a, b) ↦ f a + g b`.
 For two vectors `a` and `b`, the map `(s, t) ↦ s • a - t • b` out of `R × R` is injective exactly
 when `a` and `b` are linearly independent
-(`LinearMap.injective_fst_smulRight_sub_snd_smulRight_iff`).
+(`LinearMap.injective_fst_smulRight_sub_snd_smulRight_iff`). Changing the sign of `g` affects
+neither injectivity nor bijectivity of the coproduct (`LinearMap.injective_coprod_neg_iff`,
+`LinearMap.bijective_coprod_neg_iff`). Over a division ring, when `dim M₁ + dim M₂ ≤ dim M`, the
+coproduct is injective as soon as the two ranges span `M`
+(`LinearMap.injective_coprod_of_range_sup_eq_top`).
 
 The coproduct is onto when it can be solved slow first through a splitting `y = P y + (y - P y)`
 of `M`: if `g` reaches every part `P y`, and `f` read modulo `P` reaches every part `y - P y`,
 then first `f` solves the second part and then `g` the remaining first part
 (`LinearMap.surjective_coprod_of_forall_exists_eq`).
+
+In finite dimensions, an injective `g : M₂ → M` extends to a bijective coproduct for every `M₁` of
+the complementary dimension (`LinearMap.exists_bijective_coprod_of_injective`).
 
 Coproducts also produce slices adapted to a surjection. If `D : E → V` is onto, `O ≤ ker D` and
 `dim E = dim V + dim O + k`, then a right inverse `R` of `D` and a linear isomorphism `j` from
@@ -85,6 +92,29 @@ theorem surjective_coprod_of_forall_exists_eq {f : M₁ →ₗ[R] M} {g : M₂ �
 
 end Coprod
 
+section Neg
+
+variable {R M₁ M₂ M : Type*} [Semiring R] [AddCommMonoid M₁] [Module R M₁] [AddCommGroup M₂]
+  [Module R M₂] [AddCommGroup M] [Module R M]
+
+/-- The difference coproduct `(x, y) ↦ f x - g y` of two linear maps is injective if and only if
+their sum coproduct is. -/
+theorem injective_coprod_neg_iff (f : M₁ →ₗ[R] M) (g : M₂ →ₗ[R] M) :
+    Function.Injective (f.coprod (-g)) ↔ Function.Injective (f.coprod g) := by
+  have h : ⇑(f.coprod (-g)) = ⇑(f.coprod g) ∘ (Equiv.refl M₁).prodCongr (Equiv.neg M₂) := by
+    ext; simp
+  rw [h, Equiv.injective_comp]
+
+/-- The difference coproduct `(x, y) ↦ f x - g y` of two linear maps is bijective if and only if
+their sum coproduct is. -/
+theorem bijective_coprod_neg_iff (f : M₁ →ₗ[R] M) (g : M₂ →ₗ[R] M) :
+    Function.Bijective (f.coprod (-g)) ↔ Function.Bijective (f.coprod g) := by
+  have h : ⇑(f.coprod (-g)) = ⇑(f.coprod g) ∘ (Equiv.refl M₁).prodCongr (Equiv.neg M₂) := by
+    ext; simp
+  rw [h, Equiv.bijective_comp]
+
+end Neg
+
 /-- The map `(s, t) ↦ s • a - t • b` out of `R × R` is injective exactly when `a` and `b` are
 linearly independent. -/
 theorem injective_fst_smulRight_sub_snd_smulRight_iff {R M : Type*} [Ring R] [AddCommGroup M]
@@ -98,10 +128,47 @@ theorem injective_fst_smulRight_sub_snd_smulRight_iff {R M : Type*} [Ring R] [Ad
     have h := LinearIndependent.pair_iff.1 hab p.1 (-p.2) (by simpa [sub_eq_add_neg] using hp)
     exact Prod.ext h.1 (neg_eq_zero.1 h.2)
 
+section Finrank
+
+variable {K V₁ V₂ V : Type*} [DivisionRing K] [AddCommGroup V₁] [Module K V₁]
+  [FiniteDimensional K V₁] [AddCommGroup V₂] [Module K V₂] [FiniteDimensional K V₂]
+  [AddCommGroup V] [Module K V]
+
+/-- If the ranges of `f` and `g` span `V` and `dim V₁ + dim V₂ ≤ dim V`, the map
+`(a, b) ↦ f a + g b` is injective. -/
+theorem injective_coprod_of_range_sup_eq_top {f : V₁ →ₗ[K] V} {g : V₂ →ₗ[K] V}
+    (hdim : Module.finrank K V₁ + Module.finrank K V₂ ≤ Module.finrank K V)
+    (h : range f ⊔ range g = ⊤) : Function.Injective (f.coprod g) := by
+  have hs : Function.Surjective (f.coprod g) := by rwa [← range_eq_top, range_coprod]
+  have : FiniteDimensional K V := .of_surjective _ hs
+  rw [← Module.finrank_prod] at hdim
+  exact (injective_iff_surjective_of_finrank_eq_finrank
+    (hdim.antisymm (finrank_le_finrank_of_surjective hs))).2 hs
+
+end Finrank
+
 section DivisionRing
 
 variable {K V E : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [AddCommGroup E]
   [Module K E] [FiniteDimensional K E]
+
+/-- **Parametrizing a complement of the range of an injective map.** Let `L : V → E` be injective,
+with `E` finite-dimensional, and let `N` be a finite-dimensional space with
+`dim N + dim V = dim E`. Then `N` embeds as a complement of the range of `L`: the map
+`(w, v) ↦ ι w + L v` is bijective for some linear `ι : N → E`. -/
+theorem exists_bijective_coprod_of_injective {N : Type*} [AddCommGroup N] [Module K N]
+    [FiniteDimensional K N] (L : V →ₗ[K] E) (hL : Function.Injective L)
+    (hdim : Module.finrank K N + Module.finrank K V = Module.finrank K E) :
+    ∃ ι : N →ₗ[K] E, Function.Bijective (ι.coprod L) := by
+  obtain ⟨C, hC⟩ := (range L).exists_isCompl
+  have hrank : Module.finrank K N = Module.finrank K C := by
+    have h := Submodule.finrank_add_eq_of_isCompl hC
+    rw [finrank_range_of_inj hL] at h
+    omega
+  let f := LinearEquiv.ofFinrankEq N C hrank
+  refine ⟨C.subtype ∘ₗ f.toLinearMap,
+    bijective_coprod_iff.2 ⟨C.injective_subtype.comp f.injective, hL, ?_⟩⟩
+  simpa [LinearEquiv.range_comp] using hC.symm
 
 /-- **The linear algebra of a slice adapted to a surjection.** Let `D : E → V` be onto, and
 `O ≤ ker D` with `dim E = dim V + dim O + k`. Then some injective `L : V × K^k → E` has

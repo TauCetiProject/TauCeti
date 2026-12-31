@@ -13,6 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
 public import TauCeti.Analysis.Complex.UpperHalfPlane.UpperLowerHalfPlane
 public import TauCeti.LinearAlgebra.Complex.BasisIOne
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.FinTwo
 
 /-!
 # The standard homomorphism from the Deligne torus to `GL₂`
@@ -36,7 +37,11 @@ conjugacy class of `h` onto `ℍ^±`, the union of both half-planes.
 ## Main results
 
 * `TauCeti.DeligneTorus.coe_standardMatrix_real`: `h(a + b i) = [[a, b], [-b, a]]`.
+* `TauCeti.DeligneTorus.coe_standardMatrix_complex`: `h(z₁, z₂) = z₁ P + z₂ Q` for the two
+  projections `P` and `Q` onto the eigenlines of `h`.
 * `TauCeti.DeligneTorus.mul_standardMatrix`: the diagonalization over a complex algebra.
+* `TauCeti.DeligneTorus.standardMatrix_mem_center_iff`: `h(z₁, z₂)` is central exactly when
+  `z₁ = z₂`.
 * `TauCeti.DeligneTorus.smul_standardHom_eq_self_iff`: the stabilizer of `h` is that of `i`.
 * `TauCeti.DeligneTorus.orbitStandardHomEquiv_smul`: the bijection is equivariant.
 
@@ -171,6 +176,51 @@ theorem mul_standardMatrix [Algebra ℂ R] [IsScalarTower ℝ ℂ R] (s : WithCo
     Matrix.diagonal_fin_two, Matrix.mul_fin_two, Matrix.mul_fin_two]
   simp only [one_mul, zero_mul, mul_one, add_zero, zero_add, Matrix.cons_val_zero,
     Matrix.cons_val_one, h₀.1, h₀.2, h₁.1, h₁.2]
+
+/-- **The points of `S` with central image in `GL₂`** over a complex algebra are those whose two
+coordinates agree. -/
+theorem standardMatrix_mem_center_iff [Algebra ℂ R] [IsScalarTower ℝ ℂ R]
+    (s : WithConv (S →ₐ[ℝ] R)) :
+    standardMatrix R s ∈ Subgroup.center (GL (Fin 2) R) ↔
+      (complexSplitting R s).1 = (complexSplitting R s).2 := by
+  have h₀ : algebraMap ℂ R Complex.I * standardMatrix R s 0 1 + standardMatrix R s 1 1 =
+      (complexSplitting R s).1 := by
+    simpa [Matrix.mul_apply, -coe_complexSplitting_fst] using
+      congrFun (congrFun (mul_standardMatrix s) 0) 1
+  have h₁ : -(algebraMap ℂ R Complex.I * standardMatrix R s 0 1) + standardMatrix R s 1 1 =
+      (complexSplitting R s).2 := by
+    simpa [Matrix.mul_apply, -coe_complexSplitting_snd] using
+      congrFun (congrFun (mul_standardMatrix s) 1) 1
+  have hI : IsUnit (2 * algebraMap ℂ R Complex.I) := by
+    simpa only [map_mul, map_ofNat] using
+      (IsUnit.mk0 (2 * Complex.I) (by simp)).map (algebraMap ℂ R)
+  rw [Matrix.GeneralLinearGroup.mem_center_iff_entries, Units.ext_iff, ← h₀, ← h₁]
+  trans standardMatrix R s 0 1 = 0
+  · refine ⟨And.left, fun h ↦ ⟨h, ?_, standardMatrix_zero_zero_eq_one_one s⟩⟩
+    rw [← neg_eq_zero, ← standardMatrix_zero_one_eq_neg_one_zero, h]
+  · rw [← hI.mul_right_eq_zero]
+    constructor <;> intro h <;> linear_combination h
+
+/-- **The complex points of the standard homomorphism** are `h(z₁, z₂) = z₁ P + z₂ Q` for the two
+projections `P` and `Q` of `ℂ²` onto the eigenlines of `h`. -/
+theorem coe_standardMatrix_complex (s : WithConv (S →ₐ[ℝ] ℂ)) :
+    (standardMatrix ℂ s : Matrix (Fin 2) (Fin 2) ℂ) =
+      ((complexSplitting ℂ s).1 : ℂ) • !![1 / 2, -Complex.I / 2; Complex.I / 2, 1 / 2] +
+        ((complexSplitting ℂ s).2 : ℂ) • !![1 / 2, Complex.I / 2; -Complex.I / 2, 1 / 2] := by
+  have hinv : !![-Complex.I / 2, Complex.I / 2; 1 / 2, 1 / 2] *
+      !![Complex.I, 1; -Complex.I, 1] = (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> norm_num [Matrix.mul_apply, Fin.sum_univ_two, neg_div,
+      div_mul_eq_mul_div]
+  have h := congrArg (!![-Complex.I / 2, Complex.I / 2; 1 / 2, 1 / 2] * ·) (mul_standardMatrix s)
+  simp only [Algebra.algebraMap_self, RingHom.id_apply, ← mul_assoc, hinv, one_mul] at h
+  rw [h]
+  generalize ((complexSplitting ℂ s).1 : ℂ) = a
+  generalize ((complexSplitting ℂ s).2 : ℂ) = b
+  have hI := Complex.I_mul_I
+  rw [Matrix.diagonal_fin_two, Matrix.mul_fin_two, Matrix.mul_fin_two]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp <;> grind
 
 end Points
 

@@ -15,6 +15,11 @@ projections out of the apex induce the same morphism to `S`.
 The boundary of two vertically stacked squares also commutes when their composite sides
 are given by equal morphisms. Conversely, the top square commutes when the boundary does and the
 vertical sides of the bottom square are isomorphisms.
+
+Let `P` and `Q` be objects over `U`, lying over `X` and `Y` over `M`, compatibly with a morphism
+`U ⟶ M`, and let `P ⟶ X` be an epimorphism. A morphism `P ⟶ Q` over `U` whose composite to `Y`
+factors through `X` comes from a unique morphism `X ⟶ Y` over `M`
+(`CategoryTheory.CommSq.existsUnique_comp_eq_and_comp_eq_comp`).
 -/
 
 public section
@@ -52,5 +57,18 @@ morphism over `S` whenever the first one is. -/
 theorem snd_comp_eq_of_fst_comp_eq (h : CommSq p₁ p₂ g₁ g₂) (hg₁ : g₁ ≫ fZ = fX)
     (hg₂ : g₂ ≫ fZ = fY) (hp₁ : p₁ ≫ fX = fP) : p₂ ≫ fY = fP := by
   rw [← hp₁, ← hg₁, ← hg₂, h.w_assoc]
+
+/-- Let `P` and `Q` be objects over `U`, lying over objects `X` and `Y` over `M`, compatibly with
+`q : U ⟶ M`, and let `π : P ⟶ X` be an epimorphism. Let `φ : P ⟶ Q` be a morphism over `U` whose
+composite with `πY : Q ⟶ Y` factors through `π`. Then it factors through a unique morphism `X ⟶ Y`
+over `M`. -/
+theorem existsUnique_comp_eq_and_comp_eq_comp {U M X Y P Q : C} {q : U ⟶ M} {f : X ⟶ M}
+    {π : P ⟶ X} {s : P ⟶ U} {fY : Y ⟶ M} {πY : Q ⟶ Y} {sY : Q ⟶ U} [Epi π] (hP : π ≫ f = s ≫ q)
+    (hQ : πY ≫ fY = sY ≫ q) {φ : P ⟶ Q} (hφs : φ ≫ sY = s)
+    (h : ∃ φ₀ : X ⟶ Y, π ≫ φ₀ = φ ≫ πY) :
+    ∃! φ₀ : X ⟶ Y, φ₀ ≫ fY = f ∧ π ≫ φ₀ = φ ≫ πY := by
+  obtain ⟨φ₀, hφ₀⟩ := h
+  refine ⟨φ₀, ⟨?_, hφ₀⟩, fun φ₁ hφ₁ ↦ (cancel_epi π).mp (hφ₁.2.trans hφ₀.symm)⟩
+  rw [← cancel_epi π, reassoc_of% hφ₀, hQ, reassoc_of% hφs, hP]
 
 end CategoryTheory.CommSq
