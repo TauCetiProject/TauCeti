@@ -7,21 +7,26 @@ module
 
 public import TauCeti.Probability.Independence.Sign
 public import TauCeti.Probability.RandomSums.Symmetry
-public import TauCeti.Probability.IndependentSeries.Reflection
+public import TauCeti.Probability.IndependentSeries.PartialSum
+import TauCeti.Probability.IndependentSeries.ExtendedMoment
+import TauCeti.Probability.IndependentSeries.TightConvergence
 
 /-!
 # Deleting terms from independent symmetric sums
 
-Deleting sign-symmetric terms from a finite independent sum cannot increase its
-extended `Lᵖ` norm for `1 ≤ p ≤ ∞`. The retained terms may have arbitrary laws.
-No moment assumption is needed. For an independent sign-symmetric series whose
-partial sums converge in measure to a specified random vector, every finite
-subsum is bounded by the norm of that limit, and their supremum equals its norm.
-The upper bound needs only convergence in measure against each continuous linear
-functional. This also applies to complex spaces through their real scalar action.
+Deleting sign-symmetric terms from a finite independent sum or a convergent independent
+series costs at most the quasi-triangle constant `ENNReal.LpAddConst p`. This is one for
+`1 ≤ p ≤ ∞` and `2 ^ (1 / p - 1)` for `0 < p < 1`. The retained terms may have arbitrary
+laws. Both the series and its subseries need only converge in probability, and neither
+limit needs to have finite moments.
 
-These estimates control finite truncations of convergent random series without
-assuming convergence in `Lᵖ`, or completeness or separability of the target space.
+For a series of symmetric terms, convergence in probability against each continuous linear
+functional suffices to bound every finite subsum. For `1 ≤ p ≤ ∞` the supremum of their
+norms equals the norm of the limit. No completeness or separability is required.
+
+The series estimates use
+`ProbabilityTheory.iIndepFun.tendsto_eLpNorm_partialSum_of_tendstoInMeasure` to pass the
+finite bound to the limit without a second loss in the constant.
 
 ## References
 
@@ -41,16 +46,15 @@ variable {Ω ι E : Type*} [MeasurableSpace Ω]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   {μ : Measure Ω} {p : ℝ≥0∞}
 
-/-- Deleting sign-symmetric terms from a finite independent sum cannot increase its
-extended `Lᵖ` norm for `1 ≤ p ≤ ∞`, even when the larger sum has infinite norm.
-The retained terms may have arbitrary laws. -/
-theorem eLpNorm_finsetSum_le_of_subset {Z : ι → Ω → E} {s t : Finset ι}
+/-- Deleting independent sign-symmetric terms costs at most the quasi-triangle constant
+at any exponent. The retained terms may have arbitrary laws. -/
+theorem eLpNorm_finsetSum_le_LpAddConst_mul_of_subset {Z : ι → Ω → E} {s t : Finset ι}
     (hi : iIndepFun (t.restrict Z) μ)
     (hZ : ∀ i ∈ t, AEStronglyMeasurable (Z i) μ)
     (hs : ∀ i ∈ t, i ∉ s → (μ.map (Z i)).IsNegInvariant)
-    (hst : s ⊆ t) (hp : 1 ≤ p) :
+    (hst : s ⊆ t) (p : ℝ≥0∞) :
     eLpNorm (fun ω ↦ ∑ i ∈ s, Z i ω) p μ ≤
-      eLpNorm (fun ω ↦ ∑ i ∈ t, Z i ω) p μ := by
+      ENNReal.LpAddConst p * eLpNorm (fun ω ↦ ∑ i ∈ t, Z i ω) p μ := by
   classical
   obtain rfl | ⟨j, hj⟩ := s.eq_empty_or_nonempty
   · simp
@@ -72,15 +76,67 @@ theorem eLpNorm_finsetSum_le_of_subset {Z : ι → Ω → E} {s t : Finset ι}
     simp [hterm, Finset.sum_ite_mem, Finset.inter_eq_right.mpr hst,
       ← Finset.smul_sum, smul_smul]
   rw [heq, eLpNorm_const_smul]
-  calc
-    _ ≤ ‖(2⁻¹ : ℝ)‖ₑ *
-        (eLpNorm (fun ω ↦ ∑ i ∈ t, Z i ω) p μ +
-          eLpNorm (fun ω ↦ ∑ i ∈ t, if i ∈ s then Z i ω else -Z i ω) p μ) :=
-      mul_le_mul' le_rfl (eLpNorm_add_le hp)
-    _ = eLpNorm (fun ω ↦ ∑ i ∈ t, Z i ω) p μ := by
-      rw [href, ← two_mul]
-      norm_num [Real.eNorm_eq_ofReal, ENNReal.ofReal_div_of_pos, ← mul_assoc,
-        ENNReal.inv_mul_cancel]
+  refine (mul_le_mul_right (eLpNorm_add_le' p) _).trans_eq ?_
+  rw [href, ← two_mul, mul_left_comm, ← mul_assoc ‖(2⁻¹ : ℝ)‖ₑ]
+  norm_num [Real.eNorm_eq_ofReal, ENNReal.ofReal_div_of_pos, ENNReal.inv_mul_cancel]
+
+/-- Deleting sign-symmetric terms from a finite independent sum cannot increase its
+extended `Lᵖ` norm for `1 ≤ p ≤ ∞`, even when the larger sum has infinite norm.
+The retained terms may have arbitrary laws. -/
+theorem eLpNorm_finsetSum_le_of_subset {Z : ι → Ω → E} {s t : Finset ι}
+    (hi : iIndepFun (t.restrict Z) μ)
+    (hZ : ∀ i ∈ t, AEStronglyMeasurable (Z i) μ)
+    (hs : ∀ i ∈ t, i ∉ s → (μ.map (Z i)).IsNegInvariant)
+    (hst : s ⊆ t) (hp : 1 ≤ p) :
+    eLpNorm (fun ω ↦ ∑ i ∈ s, Z i ω) p μ ≤
+      eLpNorm (fun ω ↦ ∑ i ∈ t, Z i ω) p μ := by
+  simpa only [ENNReal.LpAddConst_of_one_le hp, one_mul] using
+    hi.eLpNorm_finsetSum_le_LpAddConst_mul_of_subset hZ hs hst p
+
+/-- A convergent subseries of an independent series has extended moment norm at most
+`ENNReal.LpAddConst p` times that of the full limit, at every exponent. Only the omitted
+terms need symmetric laws. Both limits are specified in probability. -/
+theorem eLpNorm_le_LpAddConst_mul_of_tendstoInMeasure_indicator {Z : ℕ → Ω → E}
+    (hi : iIndepFun Z μ) (hZ : ∀ i, AEStronglyMeasurable (Z i) μ)
+    {A : Set ℕ} (hs : ∀ i ∉ A, (μ.map (Z i)).IsNegInvariant)
+    {S T : Ω → E} (hc : TendstoInMeasure μ (partialSum Z) atTop S)
+    (ht : TendstoInMeasure μ (partialSum (A.indicator Z)) atTop T) (p : ℝ≥0∞) :
+    eLpNorm T p μ ≤ ENNReal.LpAddConst p * eLpNorm S p μ := by
+  classical
+  have hm (i : ℕ) : AEStronglyMeasurable (A.indicator Z i) μ := by
+    by_cases h : i ∈ A
+    · simpa only [Set.indicator_of_mem h] using hZ i
+    · rw [Set.indicator_of_notMem h]
+      exact aestronglyMeasurable_const
+  have hlim := ENNReal.Tendsto.const_mul (a := ENNReal.LpAddConst p)
+    (hi.tendsto_eLpNorm_partialSum_of_tendstoInMeasure hZ hc p)
+    (Or.inr (ENNReal.LpAddConst_lt_top p).ne)
+  apply le_of_forall_gt_imp_ge_of_dense
+  intro b hb
+  refine eLpNorm_le_of_tendstoInMeasure ?_ ht
+    (fun n ↦ aestronglyMeasurable_partialSum (fun i _ ↦ hm i))
+  filter_upwards [hlim.eventually (gt_mem_nhds hb)] with n hn
+  refine le_trans ?_ hn.le
+  have h := (hi.restrict (Finset.range n)).eLpNorm_finsetSum_le_LpAddConst_mul_of_subset
+    (fun i _ ↦ hZ i) (s := (Finset.range n).filter (· ∈ A))
+    (fun i hi hn ↦ hs i fun ha ↦ hn (Finset.mem_filter.mpr ⟨hi, ha⟩))
+    (Finset.filter_subset _ _) p
+  rw [funext (partialSum_apply (A.indicator Z) n), funext (partialSum_apply Z n)]
+  simpa only [Finset.sum_filter, Set.indicator, ite_apply, Pi.zero_apply] using h
+
+/-- Every finite subsum of an independent series is controlled by its limit in probability,
+with the sharp quasi-triangle factor. Symmetry is needed only outside the subsum. -/
+theorem eLpNorm_finsetSum_le_LpAddConst_mul_of_tendstoInMeasure {Z : ℕ → Ω → E}
+    (hi : iIndepFun Z μ) (hZ : ∀ i, AEStronglyMeasurable (Z i) μ)
+    {s : Finset ℕ} (hs : ∀ i ∉ s, (μ.map (Z i)).IsNegInvariant)
+    {S : Ω → E} (hc : TendstoInMeasure μ (partialSum Z) atTop S) (p : ℝ≥0∞) :
+    eLpNorm (fun ω ↦ ∑ i ∈ s, Z i ω) p μ ≤ ENNReal.LpAddConst p * eLpNorm S p μ := by
+  refine hi.eLpNorm_le_LpAddConst_mul_of_tendstoInMeasure_indicator hZ
+    (A := ↑s) hs hc ((tendstoInMeasure_const _).congr' ?_ .rfl) p
+  filter_upwards [tendsto_finset_range.eventually (eventually_ge_atTop s)] with n hn
+  exact .of_forall fun ω ↦ by
+    simp [partialSum_apply, Set.indicator, ite_apply, Finset.sum_ite_mem,
+      Finset.inter_eq_right.mpr hn]
 
 /-- Every finite subsum of an independent symmetric series is bounded in `Lᵖ` by a
 prescribed weak scalar limit. Scalar convergence is in measure separately for every
@@ -93,29 +149,14 @@ theorem eLpNorm_finsetSum_le_of_tendstoInMeasure_dual {Z : ℕ → Ω → E}
       TendstoInMeasure μ (fun k ω ↦ L (partialSum Z k ω)) atTop (L ∘ S))
     (s : Finset ℕ) (hp : 1 ≤ p) :
     eLpNorm (fun ω ↦ ∑ i ∈ s, Z i ω) p μ ≤ eLpNorm S p μ := by
-  classical
-  let n := (s.sup id).succ
-  refine ((hi.restrict (Finset.range n)).eLpNorm_finsetSum_le_of_subset
-    (fun i _ ↦ hZ i) (fun i _ _ ↦ hs i) s.subset_range_sup_succ hp).trans ?_
-  have href := hi.reflected_limit_law hZ
+  have ht := hi.tendstoInMeasure_partialSum_of_dual hZ
     (fun i ↦ by simpa using
       (TauCeti.symmetricLaw_iff.mp
         (TauCeti.symmetricLaw_real_iff.2 ⟨(hZ i).aemeasurable, hs i⟩)) (-1) (by simp))
-    hS hc n
-  have heq : partialSum Z n = (2⁻¹ : ℝ) •
-      (S - fun ω ↦ S ω - (2 : ℝ) • partialSum Z n ω) := by
-    ext ω
-    simp [smul_smul]
-  simp only [← partialSum_apply Z n]
-  rw [heq, eLpNorm_const_smul]
-  calc
-    _ ≤ ‖(2⁻¹ : ℝ)‖ₑ *
-        (eLpNorm S p μ + eLpNorm (fun ω ↦ S ω - (2 : ℝ) • partialSum Z n ω) p μ) :=
-      mul_le_mul' le_rfl (eLpNorm_sub_le hp)
-    _ = eLpNorm S p μ := by
-      rw [href.eLpNorm_eq p, ← two_mul]
-      norm_num [Real.eNorm_eq_ofReal, ENNReal.ofReal_div_of_pos, ← mul_assoc,
-        ENNReal.inv_mul_cancel]
+    hS hc
+  simpa only [ENNReal.LpAddConst_of_one_le hp, one_mul] using
+    hi.eLpNorm_finsetSum_le_LpAddConst_mul_of_tendstoInMeasure hZ
+      (s := s) (fun i _ ↦ hs i) ht p
 
 /-- The norm of a limit in measure of an independent symmetric series equals the
 supremum of the norms of all its finite subsums, including at the exponent infinity.
@@ -132,11 +173,9 @@ theorem eLpNorm_eq_iSup_finsetSum_of_tendstoInMeasure {Z : ℕ → Ω → E}
           (le_iSup (fun s : Finset ℕ ↦ eLpNorm (fun ω ↦ ∑ i ∈ s, Z i ω) p μ)
             (Finset.range n))) hc
       (fun n ↦ aestronglyMeasurable_partialSum (fun i _ ↦ hZ i))
-  · apply iSup_le
-    intro s
-    have hS := hc.aestronglyMeasurable
-      (fun n ↦ aestronglyMeasurable_partialSum (fun i _ ↦ hZ i))
-    exact hi.eLpNorm_finsetSum_le_of_tendstoInMeasure_dual hZ hs hS
-      (fun L ↦ hc.uniformContinuous_comp L.uniformContinuous) s hp
+  · refine iSup_le fun s ↦ ?_
+    simpa only [ENNReal.LpAddConst_of_one_le hp, one_mul] using
+      hi.eLpNorm_finsetSum_le_LpAddConst_mul_of_tendstoInMeasure hZ
+        (s := s) (fun i _ ↦ hs i) hc p
 
 end ProbabilityTheory.iIndepFun
