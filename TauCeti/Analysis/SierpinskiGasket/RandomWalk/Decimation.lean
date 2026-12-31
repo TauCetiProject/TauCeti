@@ -157,6 +157,40 @@ private theorem levelSet_succ_eq (n : ℕ) :
   ext v
   exact mem_levelSet
 
+/-- The probability that an excursion from a vertex `x` of level `n` ends after `k + 2` steps
+at `y`: every excursion from a vertex of level `n` takes at least two steps. -/
+private theorem markovChainLaw_hittingAfter_add_two_and_apply_eq (x : ↥(vertices n))
+    (y : ↥(vertices (n + 1))) (k : ℕ) :
+    markovChainLaw (Measure.dirac (succInclusion n x)) (levelNetwork (n + 1)).walk
+        {ω | hittingAfter ω (levelSet n (n + 1) \ {succInclusion n x}) 0 = (k + 2 : ℕ) ∧
+          ω (k + 2) = y} =
+      ((levelNetwork n).walk x) (succInclusion n ⁻¹' {y}) * crossingLaw {k + 2} := by
+  let x' := succInclusion n x
+  have hx : (x' : Plane) ∈ vertices n := x.property
+  let τ : (ℕ → ↥(vertices (n + 1))) → WithTop ℕ :=
+    fun ω ↦ hittingAfter ω (levelSet n (n + 1) \ {x'}) 0
+  have hjoint :=
+    markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two_and_mem
+      (n := n) (x := x') hx k {(y : Plane)}
+  rw [← levelSet_succ_eq] at hjoint
+  have hsets : {ω | τ ω = (k + 2 : ℕ) ∧ ω (k + 2) = y} =
+      {ω : ℕ → ↥(vertices (n + 1)) |
+        hittingAfter ω (levelSet n (n + 1) \ {x'}) 0 = (k + 2 : ℕ) ∧
+          (ω (k + 2) : Plane) ∈ ({(y : Plane)} : Set Plane)} := by
+    ext ω
+    simp only [mem_ofPred_eq, mem_singleton_iff]
+    exact and_congr_right fun _ ↦ ⟨fun h ↦ congrArg Subtype.val h, Subtype.ext⟩
+  have hpre : succInclusion n ⁻¹' {y} =
+      {w : ↥(vertices n) | (w : Plane) ∈ ({(y : Plane)} : Set Plane)} := by
+    ext w
+    simp only [mem_preimage, mem_singleton_iff, mem_ofPred_eq]
+    rw [← coe_succInclusion w]
+    exact ⟨fun h ↦ congrArg Subtype.val h, Subtype.ext⟩
+  have hxeq : (⟨x', hx⟩ : ↥(vertices n)) = x := Subtype.ext (coe_succInclusion x)
+  rw [hsets, hjoint, hxeq, hpre, crossingLaw_singleton_add_two, mul_comm]
+  congr 2
+  ring
+
 /-- The probability that an excursion from a vertex `x` of level `n` ends at `y` at time `t`. -/
 private theorem walkLaw_hittingAfter_eq_and_stoppedValue (x : ↥(vertices n))
     (y : ↥(vertices (n + 1))) (t : WithTop ℕ) :
@@ -208,27 +242,7 @@ private theorem walkLaw_hittingAfter_eq_and_stoppedValue (x : ↥(vertices n))
       rw [ht] at h'
       exact (not_le.2 hm) (by exact_mod_cast h')
     · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (Nat.not_lt.1 hm)
-      have hjoint :=
-        markovChainLaw_hittingAfter_vertices_sdiff_singleton_eq_add_two_and_mem
-          (n := n) (x := x') hx k {(y : Plane)}
-      rw [← levelSet_succ_eq] at hjoint
-      have hsets : {ω | τ ω = (k + 2 : ℕ) ∧ ω (k + 2) = y} =
-          {ω : ℕ → ↥(vertices (n + 1)) |
-            hittingAfter ω (levelSet n (n + 1) \ {x'}) 0 = (k + 2 : ℕ) ∧
-              (ω (k + 2) : Plane) ∈ ({(y : Plane)} : Set Plane)} := by
-        ext ω
-        simp only [mem_ofPred_eq, mem_singleton_iff]
-        exact and_congr_right fun _ ↦ ⟨fun h ↦ congrArg Subtype.val h, Subtype.ext⟩
-      have hpre : succInclusion n ⁻¹' {y} =
-          {w : ↥(vertices n) | (w : Plane) ∈ ({(y : Plane)} : Set Plane)} := by
-        ext w
-        simp only [mem_preimage, mem_singleton_iff, mem_ofPred_eq]
-        rw [← coe_succInclusion w]
-        exact ⟨fun h ↦ congrArg Subtype.val h, Subtype.ext⟩
-      have hxeq : (⟨x', hx⟩ : ↥(vertices n)) = x := Subtype.ext (coe_succInclusion x)
-      rw [hsets, hjoint, hxeq, hpre, crossingLaw_singleton_add_two, mul_comm]
-      congr 2
-      ring
+      exact markovChainLaw_hittingAfter_add_two_and_apply_eq x y k
 
 /-- The joint law of the exit point and the duration of an excursion, as a product measure. -/
 private theorem map_stoppedValue_nextLevelHit_eq_prod (x : ↥(vertices n)) :
@@ -421,6 +435,7 @@ theorem map_skeleton_durations_succ (n : ℕ) (x : ↥(vertices n)) (x' : ↥(ve
   rw [hφeq, ← Measure.map_prod_map _ _ hψ measurable_id, Measure.map_id]
   congr 1
   rw [Measure.map_map hψ (by fun_prop)]
+  -- The inclusion of a level-`n` vertex into level `n + 1` keeps the same point of the plane.
   rfl
 
 end TauCeti.SierpinskiGasket
