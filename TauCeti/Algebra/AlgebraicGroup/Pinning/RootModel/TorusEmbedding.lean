@@ -91,6 +91,12 @@ theorem torusPoints_apply (t : Multiplicative X →* Rˣ) (f : H) :
     (M.torusPoints t).ofConv f = (M.torusPointsMulEquiv t).ofConv (T.coordinateMap.hom f) := by
   rw [torusPoints, MonoidHom.comp_apply, BialgHom.mapDomain_apply_apply, MulEquiv.coe_toMonoidHom]
 
+/-- The inclusion of the torus on points is the map induced by the restriction of coordinate
+functions to the torus. -/
+theorem torusPoints_eq_mapDomain (t : Multiplicative X →* Rˣ) :
+    M.torusPoints t = BialgHom.mapDomain T.coordinateMap.hom (M.torusPointsMulEquiv t) := by
+  rw [torusPoints, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+
 /-- The inclusion of the maximal torus is injective on `R`-points. Distinct homomorphisms
 from the character lattice to `Rˣ` give distinct points of the ambient group. -/
 theorem torusPoints_injective : Function.Injective (M.torusPoints (R := R)) :=
@@ -178,8 +184,7 @@ theorem continuous_cocharacterPoints (y : Y) : Continuous (M.cocharacterPoints (
       simpa only [pointsMulEquiv_torusPointsMulEquiv, RootPairing.cocharacterHom_apply] using
         continuous_zpow _
   refine ((BialgHom.continuous_mapDomain T.coordinateMap.hom).comp h).congr fun u ↦ ?_
-  rw [cocharacterPoints_apply, torusPoints, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    Function.comp_apply]
+  rw [cocharacterPoints_apply, torusPoints_eq_mapDomain, Function.comp_apply]
 
 end Topology
 

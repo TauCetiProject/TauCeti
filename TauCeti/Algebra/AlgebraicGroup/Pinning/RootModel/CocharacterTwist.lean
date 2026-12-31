@@ -109,12 +109,6 @@ theorem cocharacterCocycle_apply (κ : Q →* kˣ) (q : Q) :
     L.cocharacterCocycle hy κ q = M.cocharacterPoints y (κ q) :=
   CrossedCocycle.ofMonoidHom_apply ..
 
-/-- The cocycle is multiplicative in the character `κ`. -/
-theorem cocharacterCocycle_mul_apply (κ κ' : Q →* kˣ) (q : Q) :
-    L.cocharacterCocycle hy (κ * κ') q =
-      M.cocharacterPoints y (κ q) * L.cocharacterCocycle hy κ' q := by
-  rw [cocharacterCocycle_apply, cocharacterCocycle_apply, mul_apply, map_mul]
-
 /-- **The twist of a pinned action by a cocharacter**: `q` acts by `Ad(y(κ q)) ∘ q`. -/
 def cocharacterTwist (κ : Q →* kˣ) : Q →* Aut H :=
   cocycleTwist L.coordinate (L.cocharacterCocycle hy κ)
@@ -199,12 +193,14 @@ variable [Finite ι]
 /-- **The crossed cocycle `q ↦ 2ρ^∨(κ q)`**, where `2ρ^∨` is the sum of the positive coroots. -/
 abbrev twoWeylCocycle (κ : Q →* kˣ) : CrossedCocycle (pointsAction L.coordinate k) :=
   L.cocharacterCocycle (y := twoWeylVector P.flip b.flip)
-    (fun q ↦ toLinearMap_smul_twoWeylVector_flip_of_mem_basedAut P b (a q).property) κ
+    (fun q x ↦ by simpa only [pairing_ofAdd_twoWeylCocharacter] using
+      pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut P b (a q).property x) κ
 
 /-- **The twist of a pinned action by `2ρ^∨(κ)`**: `q` acts by `Ad(2ρ^∨(κ q)) ∘ q`. -/
 abbrev twoWeylTwist (κ : Q →* kˣ) : Q →* Aut H :=
   L.cocharacterTwist (y := twoWeylVector P.flip b.flip)
-    (fun q ↦ toLinearMap_smul_twoWeylVector_flip_of_mem_basedAut P b (a q).property) κ
+    (fun q x ↦ by simpa only [pairing_ofAdd_twoWeylCocharacter] using
+      pairing_ofAdd_smul_twoWeylCocharacter_of_mem_basedAut P b (a q).property x) κ
 
 /-- **The twist by `2ρ^∨(κ)` sends the simple root vector `X_i` to `κ(q) ^ 2 • X_{q i}`.** -/
 theorem dualCotangentMap_twoWeylTwist_simpleRootVector (κ : Q →* kˣ) (q : Q) (i : b.support) :

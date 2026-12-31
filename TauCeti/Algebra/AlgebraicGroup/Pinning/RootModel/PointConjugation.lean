@@ -56,14 +56,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
   [Algebra.FiniteType k H] [Algebra.Smooth k H] {r : ℕ}
   {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} (M : p.torus.RootModel p.borel b)
 
-/-- The inclusion of the torus on points is the map induced by the restriction of coordinate
-functions to the torus. -/
-theorem torusPoints_eq_mapDomain {R : Type*} [CommRing R] [Algebra k R]
-    (t : Multiplicative X →* Rˣ) :
-    M.torusPoints t = BialgHom.mapDomain p.torus.coordinateMap.hom (M.torusPointsMulEquiv t) := by
-  ext f
-  rw [torusPoints_apply, BialgHom.mapDomain_apply_apply]
-
 /-- **Conjugation by a point `t` of the torus multiplies the simple root vector `X_i` by
 `t(α_i)`.** -/
 theorem dualCotangentMap_innerConjugationIso_simpleRootVector (t : Multiplicative X →* kˣ)
@@ -76,10 +68,9 @@ theorem dualCotangentMap_innerConjugationIso_simpleRootVector (t : Multiplicativ
     (M.characterEquiv (P.root i)) ((p.isSimpleRoot_comapOfIso_iff _ _).mpr hi)
     ((p.isSimpleRoot_rescale_iff _ _).mpr hi)
   rw [Pinning.comapOfIso_rootVector, Pinning.rescale_rootVector] at h
-  rw [torusPoints_eq_mapDomain, simpleRootVector_eq_rootVector, h]
-  have h' := M.pointsMulEquiv_torusPointsMulEquiv t (M.characterEquiv (P.root i))
-  rw [LinearEquiv.symm_apply_apply, DiagonalizableGroup.pointsMulEquiv_apply] at h'
-  rw [h']
+  rw [torusPoints_eq_mapDomain, simpleRootVector_eq_rootVector, h,
+    ← DiagonalizableGroup.pointsMulEquiv_apply, M.pointsMulEquiv_torusPointsMulEquiv,
+    LinearEquiv.symm_apply_apply]
 
 /-- Conjugation by a point `t` of the torus fixes the pinning exactly when `t(α_i) = 1` for every
 simple root `α_i`. -/
@@ -124,7 +115,9 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
   {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} (M : p.torus.RootModel p.borel b)
 
 /-- **A point `t` of the torus is central exactly when `t(α_i) = 1` for every simple root
-`α_i`.** -/
+`α_i`.** For a connected group over a field, in any characteristic,
+`TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_torusPoints_iff` is the criterion with all
+roots. -/
 theorem isCentralPoint_torusPoints_iff_forall_mem_support (t : Multiplicative X →* kˣ) :
     HopfAlgebra.IsCentralPoint (M.torusPoints t) ↔ ∀ i ∈ b.support, t (.ofAdd (P.root i)) = 1 := by
   rw [← _root_.CommHopfAlgCat.innerConjugationIso_eq_refl_iff, ← p.comapOfIso_eq_self_iff,
@@ -140,22 +133,12 @@ theorem hom_ext {L : _root_.CommHopfAlgCat.{u} k} {f g : L ⟶ H}
     (hroot : ∀ i, Derivation.dualCotangentMap f.hom (M.simpleRootVector i) =
       Derivation.dualCotangentMap g.hom (M.simpleRootVector i)) : f = g := by
   refine p.hom_ext ?_ ?_
-  · let t := M.torusPointsMulEquiv.symm (toConv (AlgHom.id k
-      (MonoidAlgebra k (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)))))
-    have h := congrArg (DiagonalizableGroup.point (R := k) t).mapValue htorus
-    -- Evaluating the universal character at the point of `t` reads off its character.
-    have hz : (Units.map (DiagonalizableGroup.point (R := k) t).toMonoidHom).comp
-        (MonoidAlgebra.of k (Multiplicative X)).toHomUnits = t :=
-      DiagonalizableGroup.charOfPoint_point (R := k) t
-    rw [← BialgHom.mapDomain_mapValue_apply, ← BialgHom.mapDomain_mapValue_apply,
-      M.mapValue_torusPoints, hz] at h
-    refine _root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun x ↦ ?_)
-    have hx := congrArg (fun y ↦ y.ofConv x) h
-    simp only [BialgHom.mapDomain_apply_apply, torusPoints_apply, t, MulEquiv.apply_symm_apply,
-      ofConv_toConv, AlgHom.id_apply] at hx
-    rw [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
-      BialgHom.comp_apply]
-    exact hx
+  · refine _root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun x ↦
+      M.torusPointsMulEquiv_universal_injective ?_)
+    have hx := DFunLike.congr_fun (congrArg ofConv htorus) x
+    rwa [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply, torusPoints_apply,
+      torusPoints_apply, ← _root_.CommHopfAlgCat.comp_apply,
+      ← _root_.CommHopfAlgCat.comp_apply] at hx
   · rintro ⟨α, hα⟩
     obtain ⟨i, hi, rfl⟩ := (M.isSimpleRoot_iff α).mp hα
     simpa only [simpleRootVector_eq_rootVector] using hroot ⟨i, hi⟩

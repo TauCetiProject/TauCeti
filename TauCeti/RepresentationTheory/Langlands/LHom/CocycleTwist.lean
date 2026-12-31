@@ -95,9 +95,9 @@ it is `(g, w) ↦ (g a(w)⁻¹, w)`. -/
 def toCocycleTwist : LHom τ ρ where
   hom := 𝟙 B
   cocycle := ⟨fun w ↦ (a w)⁻¹, fun v w ↦ by
-    rw [a.apply_mul, hρ, pointsAction_cocycleTwist, mapCocycle_self,
-      CrossedCocycle.twistAction_apply, map_inv]
-    group⟩
+    rw [hρ, pointsAction_cocycleTwist, mapCocycle_self]
+    simpa only [CrossedCocycle.divEquiv_apply_apply, CrossedCocycle.one_apply, one_mul] using
+      (a.divEquiv 1).apply_mul v w⟩
   continuous_cocycle := ha.inv
   cocycle_smul w := by
     subst hρ
