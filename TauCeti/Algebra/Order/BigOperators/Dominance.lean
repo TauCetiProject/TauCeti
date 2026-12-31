@@ -170,11 +170,11 @@ theorem dominates_iff_forall_prefixSum_le [AddCommMonoid M] [LE M] {a g : Fin n 
       simpa only [prefixSum_of_le hk.le, Fin.castLE_rfl, id] using h n le_rfl
   · simpa only [prefixSum_eq_sum_castLE hk] using h k
 
-/-- **Dominance through sums over upper sets.** In an ordered commutative group, `a`
+/-- **Dominance through sums over upper sets.** In an ordered cancellative commutative monoid, `a`
 dominates `g` exactly when the two have the same total and the sum of `g` over every upper set of
 indices is at most that of `a`. These are the sums of the last coordinates. -/
-theorem dominates_iff_forall_isUpperSet_sum_le [AddCommGroup M] [LE M] [AddRightMono M]
-    {a g : Fin n → M} :
+theorem dominates_iff_forall_isUpperSet_sum_le [AddCommMonoid M] [LE M] [AddRightMono M]
+    [AddRightReflectLE M] {a g : Fin n → M} :
     Dominates a g ↔ ∑ i, g i = ∑ i, a i ∧
       ∀ s : Finset (Fin n), IsUpperSet (s : Set (Fin n)) → ∑ i ∈ s, g i ≤ ∑ i ∈ s, a i := by
   rw [dominates_iff_forall_prefixSum_le]
@@ -182,9 +182,8 @@ theorem dominates_iff_forall_isUpperSet_sum_le [AddCommGroup M] [LE M] [AddRight
   -- Complementary sets have complementary sums, so compare the sums over lower sets.
   have hcompl (s : Finset (Fin n)) :
       ∑ i ∈ s, g i ≤ ∑ i ∈ s, a i ↔ ∑ i ∈ sᶜ, a i ≤ ∑ i ∈ sᶜ, g i := by
-    have h : ∑ i ∈ s, a i - ∑ i ∈ s, g i = ∑ i ∈ sᶜ, g i - ∑ i ∈ sᶜ, a i := by
-      rw [sub_eq_sub_iff_add_eq_add, sum_add_sum_compl, add_comm, sum_add_sum_compl, hsum]
-    rw [← sub_nonneg, h, sub_nonneg]
+    rw [← add_le_add_iff_right (∑ i ∈ sᶜ, a i), sum_add_sum_compl, ← hsum, ← sum_compl_add_sum s g,
+      add_comm, add_le_add_iff_right]
   constructor
   · intro h s hs
     rw [hcompl]
