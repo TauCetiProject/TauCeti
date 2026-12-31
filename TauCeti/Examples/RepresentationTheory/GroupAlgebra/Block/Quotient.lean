@@ -68,11 +68,11 @@ theorem centerMapDomain_signC₂_blockOneS₃ :
     centerMapDomain (ZMod 2) signC₂ signC₂_surjective blockOneS₃ = 1 := by
   have h1 : signC₂ ρ = 1 := by rw [signC₂_apply]; decide
   have h2 : signC₂ (ρ ^ 2) = 1 := by rw [map_pow, h1, one_pow]
-  refine Subtype.ext ((coe_centerMapDomain ..).trans ?_)
-  rw [coe_blockOneS₃, ← mapDomainRingHom_apply, map_add, map_add, map_one, mapDomainRingHom_apply,
-    mapDomainRingHom_apply, of_apply, of_apply, mapDomain_single, mapDomain_single, h1, h2,
-    ← one_def, ← two_smul (ZMod 2), show (2 : ZMod 2) = 0 from rfl, zero_smul, zero_add]
-  exact (OneMemClass.coe_one _).symm
+  have h3 : (1 : ZMod 2) + 1 = 0 := by decide
+  apply Subtype.ext
+  simp only [coe_centerMapDomain, coe_blockOneS₃, mapDomain_add, of_apply, one_def,
+    mapDomain_single, map_one, h1, h2, ← single_add, h3, single_zero, zero_add,
+    OneMemClass.coe_one]
 
 /-- The block `ρ + ρ²` of `𝔽₂[S₃]`, which does not lie below `e_N`, maps to `0` in `𝔽₂[C₂]`. -/
 theorem centerMapDomain_signC₂_blockTwoS₃ :
@@ -83,9 +83,9 @@ theorem centerMapDomain_signC₂_blockTwoS₃ :
 /-! ### The trivial subgroup -/
 
 /-- The quotient by the trivial subgroup induces the identity on centres. -/
-theorem centerMapDomain_id {R G : Type*} [CommRing R] [Group G] :
+example {R G : Type*} [CommRing R] [Group G] :
     centerMapDomain R (MonoidHom.id G) Function.surjective_id =
       AlgHom.id R (Subalgebra.center R (MonoidAlgebra R G)) :=
-  AlgHom.ext fun _ ↦ Subtype.ext <| (coe_centerMapDomain ..).trans (MonoidAlgebra.mapDomain_id _)
+  centerMapDomain_id _
 
 end TauCeti.QuotientBlockExamples

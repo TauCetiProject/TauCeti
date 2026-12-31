@@ -9,8 +9,9 @@ public import TauCeti.RepresentationTheory.Simple.Basic
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.GroupTheory.PGroup
 import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.Basic
 import TauCeti.RepresentationTheory.Induction.Clifford.Basic
-import TauCeti.RepresentationTheory.Induction.Restriction
+import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Quotient
 import TauCeti.RepresentationTheory.Unipotent.Semisimple
 
@@ -71,6 +72,8 @@ noncomputable def inflate : SimpleFDRepClasses k H → SimpleFDRepClasses k G :=
     rw [mk_eq_mk_iff, nonempty_fdRepIso_iff, FDRep.of_ρ', FDRep.of_ρ']
     exact ((nonempty_fdRepIso_iff (X := X) (Y := Y)).1 h).map (·.res f)
 
+/-- The inflation of the class of `X` is the class of `X` with `G` acting through `f`. -/
+@[simp]
 theorem inflate_mk (X : FDRep k H) [Simple X] :
     haveI := FDRep.simple_comp_of_surjective hf X
     inflate f hf (mk X) = mk (FDRep.of (X.ρ.comp f : Representation k G X)) :=
@@ -85,32 +88,25 @@ theorem inflate_injective : Function.Injective (inflate (k := k) f hf) := by
   have := FDRep.simple_comp_of_surjective hf Y
   rw [inflate_mk, inflate_mk, mk_eq_mk_iff, mk_eq_mk_iff, nonempty_fdRepIso_iff,
     nonempty_fdRepIso_iff, FDRep.of_ρ', FDRep.of_ρ']
-  refine Nonempty.map fun e ↦ .mk e.toLinearEquiv fun h ↦ ?_
-  obtain ⟨g, rfl⟩ := hf h
-  exact e.toIntertwiningMap.isIntertwining' g
+  exact (Representation.nonempty_equiv_comp_iff_of_surjective f hf).1
 
 /-- **The simple classes inflated along `f`** are those of the simple representations on which the
 kernel of `f` acts trivially. -/
 theorem mk_mem_range_inflate_iff (X : FDRep k G) [Simple X] :
     mk X ∈ Set.range (inflate (k := k) f hf) ↔ f.ker ≤ X.ρ.ker := by
-  refine ⟨fun ⟨c, hc⟩ g hg ↦ ?_, fun h ↦ ?_⟩
+  refine ⟨fun ⟨c, hc⟩ ↦ ?_, fun h ↦ ?_⟩
   · induction c using ind with | h Y hY
     have := FDRep.simple_comp_of_surjective hf Y
     rw [inflate_mk, mk_eq_mk_iff, nonempty_fdRepIso_iff, FDRep.of_ρ'] at hc
     obtain ⟨e⟩ := hc
-    refine MonoidHom.mem_ker.2 (LinearMap.ext fun v ↦ ?_)
-    obtain ⟨y, rfl⟩ := e.toLinearEquiv.surjective v
-    have := LinearMap.congr_fun (e.toIntertwiningMap.isIntertwining' g) y
-    rw [MonoidHom.comp_apply, MonoidHom.mem_ker.1 hg, map_one] at this
-    exact this.symm
-  · have := (Representation.isTrivial_comp_subtype_iff_le_ker (ρ := X.ρ)).2 h
+    rw [← e.ker_eq, ← Representation.exists_comp_eq_iff_ker_le _ hf]
+    exact ⟨Y.ρ, rfl⟩
+  · obtain ⟨σ, hσ⟩ := (Representation.exists_comp_eq_iff_ker_le X.ρ hf).2 h
     have hX := FDRep.isIrreducible_of_simple X
-    have : (Representation.ofSurjective X.ρ f hf).IsIrreducible := by
-      rwa [← f.isIrreducible_comp_surjective_iff hf, Representation.ofSurjective_comp]
-    have := FDRep.simple_comp_of_surjective hf (FDRep.of (Representation.ofSurjective X.ρ f hf))
-    refine ⟨mk (FDRep.of (Representation.ofSurjective X.ρ f hf)), ?_⟩
-    rw [inflate_mk, mk_eq_mk_iff, nonempty_fdRepIso_iff, FDRep.of_ρ', FDRep.of_ρ',
-      Representation.ofSurjective_comp]
+    have : σ.IsIrreducible := (f.isIrreducible_comp_surjective_iff hf σ).1 (hσ ▸ hX)
+    have := FDRep.simple_comp_of_surjective hf (FDRep.of σ)
+    refine ⟨mk (FDRep.of σ), ?_⟩
+    rw [inflate_mk, mk_eq_mk_iff, nonempty_fdRepIso_iff, FDRep.of_ρ', FDRep.of_ρ', hσ]
     exact ⟨.refl _⟩
 
 /-- **Inflation along a surjection with `p`-group kernel is a bijection of simple classes** in
@@ -120,10 +116,10 @@ theorem inflate_bijective_of_isPGroup (p : ℕ) [Fact p.Prime] [CharP k p]
   refine ⟨inflate_injective f hf, fun c ↦ ?_⟩
   induction c using ind with | h X hX
   have := FDRep.isIrreducible_of_simple X
-  refine (mk_mem_range_inflate_iff f hf X).2 fun n hn ↦ ?_
   have : ExpChar k p := .prime Fact.out
   have hss : Representation.IsSemisimpleRepresentation (X.ρ.comp f.ker.subtype) :=
     Representation.isSemisimpleRepresentation_comp_subtype_of_isIrreducible X.ρ
-  exact DFunLike.congr_fun (hss.eq_trivial_of_isPGroup hp) (⟨n, hn⟩ : f.ker)
+  exact (mk_mem_range_inflate_iff f hf X).2 <|
+    (Representation.comp_subtype_eq_trivial_iff X.ρ f.ker).1 (hss.eq_trivial_of_isPGroup hp)
 
 end TauCeti.SimpleFDRepClasses

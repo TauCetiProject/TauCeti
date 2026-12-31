@@ -10,14 +10,13 @@ import TauCeti.GroupTheory.OrderOfElement.PPart
 import TauCeti.RepresentationTheory.Basic
 import TauCeti.RepresentationTheory.BrauerCharacter.Recognition
 import TauCeti.RepresentationTheory.Induction.Clifford.Basic
-import TauCeti.RepresentationTheory.Induction.Restriction
 import TauCeti.RepresentationTheory.Quotient
 import TauCeti.RepresentationTheory.Unipotent.Semisimple
 
 /-!
 # Inflation of Brauer characters
 
-Let `f : G →* H` be a surjective homomorphism of finite groups with kernel `N`, for instance the
+Let `f : G →* H` be a surjective homomorphism of groups with finite kernel `N`, for instance the
 quotient map of a normal subgroup. The Brauer character of the inflation `ρ.comp f` of a
 representation `ρ` of `H` is `φ ∘ f` on the `p`-regular elements, where `φ` is the Brauer character
 of `ρ` (`Representation.brauerCharacter_comp`). This file identifies the Brauer characters of the
@@ -33,8 +32,9 @@ considered, so that the `m`-th roots of unity contain all eigenvalues.
 
 * `Representation.apply_eq_one_of_forall_brauerCharacter_pow_eq`: a `p`-regular `g` acts trivially
   if the Brauer character is constant on the powers of `g`.
-* `Representation.le_ker_iff_forall_brauerCharacter_eq`: a normal subgroup acts trivially on an
-  irreducible representation exactly when it lies in the kernel of the Brauer character.
+* `Representation.le_ker_iff_forall_brauerCharacter_eq`: a finite subgroup with semisimple
+  restriction, for instance a finite normal subgroup if the representation is irreducible, acts
+  trivially exactly when it lies in the kernel of the Brauer character.
 * `Representation.exists_comp_eq_iff_forall_brauerCharacter_eq`: the irreducible representations
   inflated along `f`, read from their Brauer characters.
 * `Representation.brauerCharacter_comp_eq_iff`: inflation is injective on Brauer characters.
@@ -82,18 +82,20 @@ theorem apply_eq_one_of_forall_brauerCharacter_pow_eq {g : G} (hg : p.Coprime (o
 
 variable [Fact p.Prime] [CharP k p]
 
-/-- **The kernel of an irreducible Brauer character.** A finite normal subgroup `N` acts trivially
-on an irreducible representation exactly when its Brauer character takes the value `φ 1` at every
-`p`-regular element of `N`. -/
-theorem le_ker_iff_forall_brauerCharacter_eq [ρ.IsIrreducible] {N : Subgroup G} [N.Normal]
-    [Finite N] (hdvd : ∀ n ∈ N, p.Coprime (orderOf n) → orderOf n ∣ m) :
+/-- **The kernel of a Brauer character.** Let `N` be a finite subgroup such that the restriction of
+`ρ` to `N` is semisimple, for instance because `ρ` is irreducible and `N` is normal. Then `N` acts
+trivially exactly when the Brauer character takes the value `φ 1` at every `p`-regular element
+of `N`. -/
+theorem le_ker_iff_forall_brauerCharacter_eq {N : Subgroup G} [Finite N]
+    [hss : IsSemisimpleRepresentation (ρ.comp N.subtype)]
+    (hdvd : ∀ n ∈ N, p.Coprime (orderOf n) → orderOf n ∣ m) :
     N ≤ ρ.ker ↔ ∀ n ∈ N, p.Coprime (orderOf n) →
       ρ.brauerCharacter p τ n = ρ.brauerCharacter p τ 1 := by
   refine ⟨fun h n hn hpn ↦ ?_, fun h ↦ ?_⟩
   · rw [brauerCharacter_of_apply_eq_one p τ ρ hpn (MonoidHom.mem_ker.1 (h hn)),
       brauerCharacter_one]
   -- The `p`-regular elements of `N` act trivially, so every element of `N` acts with `p`-power
-  -- order. By Clifford's theorem the restriction to `N` is semisimple, so it is trivial.
+  -- order. The restriction to `N` is semisimple, so it is trivial.
   have hreg (n : G) (hn : n ∈ N) (hpn : p.Coprime (orderOf n)) : ρ n = 1 :=
     ρ.apply_eq_one_of_forall_brauerCharacter_pow_eq p τ hpn (hdvd n hn hpn) fun j ↦
       h _ (pow_mem hn j) (hpn.coprime_dvd_right (orderOf_pow_dvd j))
@@ -104,8 +106,6 @@ theorem le_ker_iff_forall_brauerCharacter_eq [ρ.IsIrreducible] {N : Subgroup G}
       map_pow, hreg _ ?_ (coprime_orderOf_pFreePart Fact.out hfin).symm, one_pow]
     exact Subgroup.zpowers_le.2 n.property (pFreePart_mem_zpowers p _)
   have : ExpChar k p := .prime Fact.out
-  have hss : IsSemisimpleRepresentation (ρ.comp N.subtype) :=
-    isSemisimpleRepresentation_comp_subtype_of_isIrreducible ρ
   exact (Representation.comp_subtype_eq_trivial_iff ρ N).1
     (hss.eq_trivial_of_forall_pow_expChar_pow_eq_one hpow)
 
@@ -118,30 +118,31 @@ theorem exists_comp_eq_iff_forall_brauerCharacter_eq [ρ.IsIrreducible] {f : G �
     (∃ σ : Representation k H V, σ.IsIrreducible ∧ σ.comp f = ρ) ↔
       ∀ n ∈ f.ker, p.Coprime (orderOf n) →
         ρ.brauerCharacter p τ n = ρ.brauerCharacter p τ 1 := by
-  rw [← ρ.le_ker_iff_forall_brauerCharacter_eq p τ hdvd]
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨σ, -, rfl⟩ n hn
-    rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MonoidHom.mem_ker.1 hn, map_one]
-  · have := ρ.isTrivial_comp_subtype_iff_le_ker.2 h
-    refine ⟨ρ.ofSurjective f hf, ?_, ρ.ofSurjective_comp f hf⟩
-    rwa [← f.isIrreducible_comp_surjective_iff hf, ρ.ofSurjective_comp]
+  have := ρ.isSemisimpleRepresentation_comp_subtype_of_isIrreducible (N := f.ker)
+  rw [← ρ.le_ker_iff_forall_brauerCharacter_eq p τ hdvd, ← ρ.exists_comp_eq_iff_ker_le hf]
+  refine exists_congr fun σ ↦ and_iff_right_of_imp fun h ↦ ?_
+  rwa [← f.isIrreducible_comp_surjective_iff hf, h]
 
 end Kernel
 
-/-- **Inflation is injective on Brauer characters**: for a surjection `f : G →* H` from a finite
-group, two representations of `H` have the same Brauer character exactly when their inflations do.
+/-- **Inflation is injective on Brauer characters**: for a surjection `f : G →* H` with finite
+kernel, two representations of `H` have the same Brauer character exactly when their inflations do.
 Indeed every `p`-regular element of `H` is the image of a `p`-regular element of `G`. -/
-theorem brauerCharacter_comp_eq_iff [CommRing L] [Finite G] {p : ℕ} (hp : p.Prime)
+theorem brauerCharacter_comp_eq_iff [CommRing L] {p : ℕ} (hp : p.Prime)
     (τ : rootsOfUnity m k ≃* rootsOfUnity m L) {f : G →* H} (hf : Function.Surjective f)
-    (ρ : Representation k H V) (σ : Representation k H W) :
+    [Finite f.ker] (ρ : Representation k H V) (σ : Representation k H W) :
     brauerCharacter p τ (ρ.comp f) = brauerCharacter p τ (σ.comp f) ↔
       ρ.brauerCharacter p τ = σ.brauerCharacter p τ := by
   refine ⟨fun h ↦ funext fun y ↦ ?_, fun h ↦ funext fun g ↦ ?_⟩
   · by_cases hy : p.Coprime (orderOf y)
     · obtain ⟨g, rfl⟩ := hf y
-      have hg := (coprime_orderOf_pFreePart hp (isOfFinOrder_of_finite g)).symm
+      -- `g` has finite order, since `f g` has and the kernel is finite.
+      have hy0 : orderOf (f g) ≠ 0 := fun h0 ↦ hp.ne_one ((Nat.coprime_zero_right p).1 (h0 ▸ hy))
+      have hfin : IsOfFinOrder g := .of_pow (f.ker.subtype.isOfFinOrder <| isOfFinOrder_of_finite
+        ⟨g ^ orderOf (f g), by rw [MonoidHom.mem_ker, map_pow, pow_orderOf_eq_one]⟩) hy0
+      have hg := (coprime_orderOf_pFreePart hp hfin).symm
       have hfg : f (pFreePart p g) = f g := by
-        rw [map_pFreePart f (isOfFinOrder_of_finite g)]
+        rw [map_pFreePart f hfin]
         exact (eq_pFreePart hp (Commute.one_right _) (mul_one _)
           ((hp.coprime_iff_not_dvd).1 hy) (k := 0) (by simp)).symm
       rw [← hfg, ← brauerCharacter_comp p τ ρ f hg, ← brauerCharacter_comp p τ σ f hg, h]

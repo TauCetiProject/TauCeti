@@ -6,10 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Character
+public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.LinearAlgebra.End.FiniteOrder
+import TauCeti.RepresentationTheory.FDRep.Basic
+import TauCeti.RepresentationTheory.Quotient
+import TauCeti.RepresentationTheory.Semisimple
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
-# The kernel of a complex character
+# The kernel of a character
 
 A representation `ρ` of a group has a kernel, the subgroup `ρ.ker` of the elements acting as the
 identity, and it is normal because it is the kernel of a homomorphism. The character sees that
@@ -40,8 +45,12 @@ to the unipotent matrix with off-diagonal entry `n` has character constantly `2`
 where the hypothesis is explicit, then for one of finite order; the statements about the whole
 kernel assume `IsMulTorsion G`, which a finite group satisfies by `isOfFinOrder_of_finite`.
 
-The statements here are over `ℂ`, where the character theory downstream of this file works.
-`Module.End.trace_eq_finrank_iff` itself holds over any field of characteristic zero.
+The statements about a single element are over `ℂ`, where the character theory downstream of this
+file works. `Module.End.trace_eq_finrank_iff` itself holds over any field of characteristic zero.
+For a whole subgroup `N` there is a statement over every field of characteristic zero and without
+finite order (`Representation.le_ker_iff_forall_character_eq`): if the restriction of `ρ` to `N` is
+semisimple and the character is constant on `N`, then that restriction has the character of a
+trivial representation, so it is trivial.
 
 The kernel description turns a character computation into a normal subgroup, as used in the
 character-theoretic proof of Frobenius's theorem. The exceptional characters of
@@ -56,6 +65,8 @@ saying that such a common kernel is cut out by character equations and is a norm
   **a complex character attains its degree at `g` exactly when `g` acts as the identity.**
 * `Representation.mem_ker_iff_char_eq` and `FDRep.mem_ker_iff_char_eq`: the same, read as a
   description of the kernel; `FDRep.coe_ker` states it as an equality of sets.
+* `Representation.le_ker_iff_forall_character_eq`: in characteristic zero, a subgroup with
+  semisimple restriction lies in the kernel exactly when the character is constant on it.
 * `FDRep.coe_iInf_ker`: **the locus where every member of a family of characters takes its value at
   the identity is the common kernel of that family**, which `FDRep.normal_iInf_ker`
   (`TauCeti/RepresentationTheory/FDRep/Basic.lean`) records as a normal subgroup.
@@ -113,6 +124,24 @@ theorem mem_ker_iff_char_eq (ρ : Representation ℂ G V) {g : G} (hg : IsOfFinO
   rw [MonoidHom.mem_ker, char_one, char_eq_finrank_iff ρ hg]
 
 end Group
+
+/-- **The kernel of a representation, read from its character.** In characteristic zero, let `ρ` be
+a finite-dimensional representation of `G` whose restriction to the subgroup `N` is semisimple, for
+instance because `N` is finite, or because `ρ` is irreducible and `N` is normal. Then `N` acts
+trivially exactly when the character takes the value `χ 1` on all of `N`. -/
+theorem le_ker_iff_forall_character_eq {k G V : Type*} [Field k] [CharZero k]
+    [Group G] [AddCommGroup V] [Module k V] [FiniteDimensional k V] (ρ : Representation k G V)
+    {N : Subgroup G} [IsSemisimpleRepresentation (ρ.comp N.subtype)] :
+    N ≤ ρ.ker ↔ ∀ n ∈ N, ρ.character n = ρ.character 1 := by
+  refine ⟨fun h n hn ↦ ?_, fun h ↦ ?_⟩
+  · rw [character, character, MonoidHom.mem_ker.1 (h hn), ρ.map_one]
+  · -- The restriction to `N` has the character of the trivial representation of dimension `dim V`.
+    have hchar : character (ρ.comp N.subtype) = character (trivial k N V) := funext fun m ↦ by
+      rw [character_comp, Function.comp_apply, Subgroup.subtype_apply, h m m.property, char_one,
+        char_trivial]
+    obtain ⟨e⟩ := nonempty_equiv_of_character_eq_of_isSemisimpleRepresentation _ _ hchar
+    rw [← Subgroup.subgroupOf_eq_top, Subgroup.subgroupOf, MonoidHom.comap_ker, e.ker_eq,
+      ker_trivial]
 
 end Representation
 
