@@ -279,9 +279,10 @@ theorem norm_rayLaplace_neg_im_div_two_cpow_div_one_add_sq_sub_sum_le {a : ℝ} 
         ‖Gamma (a + 2 * n) * cexp (-((a + 2 * n) * ζ))‖ := by
   have habs : |ζ.im / 2| = |ζ.im| / 2 := by rw [abs_div, abs_two]
   have hadd : ζ.im + -(ζ.im / 2) = ζ.im / 2 := by ring
-  have hcos : Real.sin (δ / 2) ≤ Real.cos (ζ.im / 2) := by
-    rw [← Real.cos_pi_div_two_sub, ← Real.cos_abs (ζ.im / 2)]
-    exact Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) (by linarith) (by linarith)
+  have harg : arg (cexp ζ) = ζ.im :=
+    arg_exp_of_im_mem_Ioc ⟨by linarith [(abs_le.1 hζ).1], by linarith [(abs_le.1 hζ).2]⟩
+  have hcos : Real.sin (δ / 2) ≤ Real.cos (ζ.im / 2) :=
+    harg ▸ sin_half_le_cos_half_arg_of_abs_arg_le hδ₀.le (harg ▸ hζ)
   have hb := norm_rayLaplace_cpow_div_one_add_sq_sub_sum_le ha hδ₀ hδ (θ := -(ζ.im / 2)) (ζ := ζ)
     (by rw [abs_neg]; linarith) (by rw [hadd]; linarith) n
   rw [hadd] at hb
@@ -383,28 +384,21 @@ theorem tendsto_integral_mul_exp_neg_mul_div_sq_add_one {z : ℂ} (hz : 0 ≤ z.
 theorem norm_integral_cexp_neg_mul_smul_pow_mul_inv_sq_add_one_sub_le (n : ℕ) {x : ℝ} (hx : 0 < x) :
     ‖(∫ t in Ioi (0 : ℝ), cexp (-x * t) • ((t : ℂ) ^ n * ((t : ℂ) ^ 2 + 1)⁻¹)) -
       n.factorial / (x : ℂ) ^ (n + 1)‖ ≤ (n + 2).factorial / x ^ (n + 3) := by
-  have hexp : cexp (Real.log x : ℂ) = x := by rw [← ofReal_exp, Real.exp_log hx]
-  have hpow (m : ℕ) : cexp (-((m + 1 : ℂ) * Real.log x)) = ((x : ℂ) ^ (m + 1))⁻¹ := by
-    rw [Complex.exp_neg, ← Nat.cast_add_one, Complex.exp_natCast_mul, hexp]
-  have hray (m : ℕ) : rayLaplace (fun t ↦ t ^ ((m + 1 : ℂ) - 1) / (1 + t ^ 2)) 0 (Real.log x) =
-      ∫ t in Ioi (0 : ℝ), cexp (-x * t) • ((t : ℂ) ^ m * ((t : ℂ) ^ 2 + 1)⁻¹) := by
-    simp only [rayLaplace_zero_angle, hexp, add_sub_cancel_right, Complex.cpow_natCast, neg_mul,
-      div_eq_mul_inv, add_comm (1 : ℂ)]
-  have hsum := rayLaplace_cpow_div_one_add_sq_eq_sum_add (a := n + 1) (θ := 0) (ζ := Real.log x)
-    (by simpa using n.cast_add_one_pos) (by simp [Real.pi_pos]) (by simp [Real.pi_pos]) 1
-  have hbound := norm_rayLaplace_cpow_div_one_add_sq_le (a := (n + 2 : ℕ) + 1) (θ := 0)
-    (δ := π / 2) (ζ := Real.log x) (by positivity) (by positivity) (by linarith [Real.pi_pos])
-    (by rw [abs_zero]; linarith [Real.pi_pos]) (by simp [Real.pi_pos])
-  rw [hray, Finset.sum_range_one, Nat.cast_zero, mul_zero, add_zero, Complex.Gamma_nat_eq_factorial,
-    hpow, Nat.cast_one, mul_one, show (n + 1 + 2 : ℂ) - 1 = ((n + 2 : ℕ) + 1 : ℂ) - 1 by
-      push_cast; ring] at hsum
-  simp only [ofReal_add, ofReal_natCast, ofReal_one, Complex.Gamma_nat_eq_factorial, hpow,
-    ofReal_im, add_zero, Real.sin_pi_div_two, Real.cos_zero, Real.one_rpow, inv_one, one_mul,
-    norm_mul, norm_inv, norm_pow, Complex.norm_natCast, Complex.norm_real,
-    Real.norm_of_nonneg hx.le] at hbound
-  rw [hsum, pow_zero, one_mul, ← div_eq_mul_inv, add_sub_cancel_left, pow_one, neg_one_mul,
-    norm_neg]
-  exact hbound.trans_eq (div_eq_mul_inv _ _).symm
+  have hx₀ : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx.ne'
+  have hray : rayLaplace (fun t ↦ t ^ (((n + 1 : ℝ) : ℂ) - 1) / (1 + t ^ 2)) 0 (log x) =
+      ∫ t in Ioi (0 : ℝ), cexp (-x * t) • ((t : ℂ) ^ n * ((t : ℂ) ^ 2 + 1)⁻¹) := by
+    simp only [rayLaplace_zero_angle, exp_log hx₀, ofReal_add, ofReal_natCast, ofReal_one,
+      add_sub_cancel_right, Complex.cpow_natCast, neg_mul, div_eq_mul_inv, add_comm (1 : ℂ)]
+  have him : (log (x : ℂ)).im = 0 := by rw [log_im, arg_ofReal_of_nonneg hx.le]
+  have h := norm_rayLaplace_neg_im_cpow_div_one_add_sq_sub_sum_le (a := n + 1) (by positivity)
+    (ζ := log x) (by rw [him, abs_zero]; positivity) 1
+  rw [him, neg_zero, hray, Finset.sum_range_one, pow_zero, one_mul, Nat.cast_zero, mul_zero,
+    add_zero, Nat.cast_one, mul_one, ofReal_add, ofReal_natCast, ofReal_one,
+    Gamma_natCast_add_one_mul_cexp_neg_mul_log hx₀,
+    show (n : ℂ) + 1 + 2 = ((n + 2 : ℕ) : ℂ) + 1 by push_cast; ring,
+    Gamma_natCast_add_one_mul_cexp_neg_mul_log hx₀] at h
+  refine h.trans_eq ?_
+  rw [norm_div, norm_pow, Complex.norm_natCast, Complex.norm_real, Real.norm_of_nonneg hx.le]
 
 /-- `x^{n+1} ∫₀^∞ e^{−xt} tⁿ/(t² + 1) dt → n!` as `x → +∞`. -/
 theorem tendsto_pow_mul_integral_cexp_neg_mul_smul_pow_mul_inv_sq_add_one_atTop (n : ℕ) :
