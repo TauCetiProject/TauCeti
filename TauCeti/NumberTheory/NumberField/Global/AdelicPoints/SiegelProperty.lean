@@ -92,6 +92,16 @@ theorem finite_setOf_map_smul_inter_nonempty {n : ℕ} {Ω : Set (GL (Fin n) (Ad
   rw [map_mul, mul_smul, mul_assoc]
   exact Set.smul_mem_smul_set h₁
 
+/-- The finite component of the matrix of an adelic point is the matrix of its finite component. -/
+theorem map_snd_onPoints {H : Type*} [Semiring H] [Bialgebra ℚ H]
+    (e : GeneralLinear.ClosedImmersion ℚ H) (x : AdelicPoints ℤ ℚ H) :
+    GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing ℚ) (FiniteAdeleRing ℤ ℚ))
+      (e.onPoints (AdeleRing ℤ ℚ) x) =
+        e.onPoints (FiniteAdeleRing ℤ ℚ) (finiteProjection ℤ ℚ H x) := by
+  rw [finiteProjection_def, e.onPoints_mapValue]
+  -- `AlgHom.snd` has the underlying ring homomorphism `RingHom.snd` by definition
+  rfl
+
 /-- **The Siegel property for the adelic points of an affine group.** Let `G = Spec H` be an affine
 group over `ℚ` with a closed immersion `e` into `GLₙ`, and let `Ω` be a set in `G(𝔸)`. Suppose that
 the finite components of its elements lie in a compact set, and that the real components of their
@@ -110,10 +120,7 @@ theorem finite_setOf_diagonal_smul_inter_nonempty {H : Type*} [Semiring H] [Bial
   refine ((finite_setOf_map_smul_inter_nonempty (Ω := e.onPoints (AdeleRing ℤ ℚ) '' Ω)
     (hC.image (e.isEmbedding_onPoints (FiniteAdeleRing ℤ ℚ)).continuous) ?_ hs u ht a
     (Set.forall_mem_image.2 hΩs)).preimage (e.onPoints_injective ℚ).injOn).subset ?_
-  · refine Set.forall_mem_image.2 fun x hx ↦ ⟨_, hΩC x hx, ?_⟩
-    rw [finiteProjection_def, e.onPoints_mapValue]
-    -- `AlgHom.snd` has the underlying ring homomorphism `RingHom.snd` by definition
-    rfl
+  · exact Set.forall_mem_image.2 fun x hx ↦ ⟨_, hΩC x hx, (map_snd_onPoints e x).symm⟩
   · rintro γ ⟨_, ⟨x, hx, rfl⟩, hy⟩
     refine ⟨_, ⟨_, ⟨x, hx, rfl⟩, ?_⟩, ⟨_, hy, rfl⟩⟩
     simp only [smul_eq_mul, map_mul, diagonal_def, e.onPoints_mapValue, Algebra.toRingHom_ofId]
