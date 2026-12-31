@@ -18,19 +18,22 @@ import TauCeti.MeasureTheory.Integral.NormRpow
 /-!
 # Examples: exponential integrability of plurisubharmonic functions
 
-`TauCeti.exists_lintegral_exp_le_of_plurisubharmonic` bounds `∫_{B(0,1)} e^{-αu}` uniformly over the
-plurisubharmonic `u ≤ 0` on `B(0, 2)` with `∫_{B(0,2)} (-u) ≤ A`, for an exponent `α` depending on
-`A`. The examples here show that its hypotheses cannot be weakened.
+`TauCeti.exists_setLIntegral_exp_neg_mul_le_of_plurisubharmonic` bounds `∫_{B(0,1)} e^{-αu}`
+uniformly over the plurisubharmonic `u ≤ 0` on `B(0, 2)` with `∫_{B(0,2)} (-u) ≤ A`, for an exponent
+`α` depending on `A`. The examples here check its statement on `ℂⁿ` and the slice Laplacian of
+`‖z‖² - 4`, and show that the exponent must shrink like `1 / A` and that positivity of the Levi form
+cannot be weakened to positivity of the Laplacian.
 
-* `TauCeti.exists_forall_exists_lt_lintegral_exp`: **the exponent shrinks at least like `1 / A`.**
-  On a complex inner product space of dimension `n ≥ 1` the smooth plurisubharmonic functions
-  `u_ε = c log ((‖z‖² + ε) / (4 + ε))`, with `c = n / α`, are nonpositive on `B(0, 2)`, and the
-  integrals of `-u_ε` there are at most a constant multiple of `c`. But `e^{-αu_ε}` increases to a
-  function which is at least `‖z‖ ^ (-2n)`, so its integrals over `B(0, 1)` are unbounded.
-* `TauCeti.exists_forall_exists_laplacian_nonneg_lt_lintegral_exp`: **subharmonic is not enough.**
-  On a real inner product space of dimension at least three, for instance on `ℂ²`, the smooth
-  functions `u_ε = -(‖x‖² + ε) ^ (-1/2)` have nonnegative Laplacian and bounded integrals, while
-  the integrals of `e^{-αu_ε}` are unbounded for every `α > 0`.
+* `TauCeti.exists_forall_exists_lt_setLIntegral_exp_neg_mul`: **the exponent shrinks at least like
+  `1 / A`.** On a complex inner product space of dimension `n ≥ 1` the smooth plurisubharmonic
+  functions `u_ε = c log ((‖z‖² + ε) / (4 + ε))`, with `c = n / α`, are nonpositive on `B(0, 2)`,
+  and the integrals of `-u_ε` there are at most a constant multiple of `c`. But `e^{-αu_ε}`
+  increases to a function which is at least `‖z‖ ^ (-2n)`, so its integrals over `B(0, 1)` are
+  unbounded.
+* `TauCeti.exists_forall_exists_laplacian_nonneg_lt_setLIntegral_exp_neg_mul`: **subharmonic is not
+  enough.** On a real inner product space of dimension at least three, for instance on `ℂ²`, the
+  smooth functions `u_ε = -(‖x‖² + ε) ^ (-1/2)` have nonnegative Laplacian and bounded integrals,
+  while the integrals of `e^{-αu_ε}` are unbounded for every `α > 0`.
 
 ## References
 
@@ -56,7 +59,7 @@ example (n : ℕ) :
       ∫⁻ z in ball (0 : EuclideanSpace ℂ (Fin n)) 2, ENNReal.ofReal (-u z) ≤ ENNReal.ofReal A →
       ∫⁻ z in ball (0 : EuclideanSpace ℂ (Fin n)) 1, ENNReal.ofReal (Real.exp (-α * u z)) ≤
         ENNReal.ofReal C := by
-  obtain ⟨C, hC⟩ := exists_lintegral_exp_le_of_plurisubharmonic
+  obtain ⟨C, hC⟩ := exists_setLIntegral_exp_neg_mul_le_of_plurisubharmonic
     (volume : Measure (EuclideanSpace ℂ (Fin n))) one_lt_two
   refine ⟨C, fun A _ ↦ ?_⟩
   obtain ⟨α, hα, h⟩ := hC A
@@ -185,9 +188,9 @@ variable [FiniteDimensional ℂ E] [Nontrivial E] [MeasurableSpace E] [BorelSpac
 inner product space there is a constant `K` such that for `α > 0` and `A` with `α A ≥ K`, the
 integrals `∫_{B(0,1)} e^{-αu}` are unbounded over the smooth plurisubharmonic functions `u` on the
 whole space with `u ≤ 0` on `B(0, 2)` and `∫_{B(0,2)} (-u) ≤ A`. So the exponent in
-`TauCeti.exists_lintegral_exp_le_of_plurisubharmonic`, for the radii `1 < 2` and a bound `A > 0`,
-is less than `K / A`. -/
-theorem exists_forall_exists_lt_lintegral_exp :
+`TauCeti.exists_setLIntegral_exp_neg_mul_le_of_plurisubharmonic`, for the radii `1 < 2` and a
+bound `A > 0`, is less than `K / A`. -/
+theorem exists_forall_exists_lt_setLIntegral_exp_neg_mul :
     ∃ K : ℝ, ∀ α A : ℝ, 0 < α → K ≤ α * A → ∀ C : ℝ, ∃ u : E → ℝ, ContDiff ℝ ∞ u ∧
       (∀ z v, 0 ≤ (leviForm u z v v).re) ∧ (∀ z ∈ ball (0 : E) 2, u z ≤ 0) ∧
       ∫⁻ z in ball (0 : E) 2, ENNReal.ofReal (-u z) ∂μ ≤ ENNReal.ofReal A ∧
@@ -236,7 +239,7 @@ example : ¬ ∃ α : ℝ, 0 < α ∧ ∀ A : ℝ, ∃ C : ℝ, ∀ u : E → �
     ∫⁻ z in ball (0 : E) 2, ENNReal.ofReal (-u z) ∂μ ≤ ENNReal.ofReal A →
     ∫⁻ z in ball (0 : E) 1, ENNReal.ofReal (Real.exp (-α * u z)) ∂μ ≤ ENNReal.ofReal C := by
   rintro ⟨α, hα, h⟩
-  obtain ⟨K, hK⟩ := exists_forall_exists_lt_lintegral_exp μ
+  obtain ⟨K, hK⟩ := exists_forall_exists_lt_setLIntegral_exp_neg_mul μ
   obtain ⟨C, hC⟩ := h (K / α)
   obtain ⟨u, hu, hL, hu0, hint, hlt⟩ := hK α (K / α) hα (mul_div_cancel₀ K hα.ne').ge C
   exact hlt.not_ge (hC u hu hL hu0 hint)
@@ -284,10 +287,10 @@ private theorem laplacian_neg_rpow_nonneg (hE : 3 ≤ finrank ℝ E) {ε : ℝ} 
 /-- **Subharmonic is not enough.** On a real inner product space of dimension at least three there
 is a bound `A` such that for every `α > 0` the integrals `∫_{B(0,1)} e^{-αu}` are unbounded over the
 smooth functions `u ≤ 0` with nonnegative Laplacian and `∫_{B(0,2)} (-u) ≤ A`. So in
-`TauCeti.exists_lintegral_exp_le_of_plurisubharmonic` positivity of the Levi form cannot be
-weakened to positivity of the Laplacian once the complex dimension is at least two. -/
-theorem exists_forall_exists_laplacian_nonneg_lt_lintegral_exp [MeasurableSpace E] [BorelSpace E]
-    (μ : Measure E) [μ.IsAddHaarMeasure] (hE : 3 ≤ finrank ℝ E) :
+`TauCeti.exists_setLIntegral_exp_neg_mul_le_of_plurisubharmonic` positivity of the Levi form
+cannot be weakened to positivity of the Laplacian once the complex dimension is at least two. -/
+theorem exists_forall_exists_laplacian_nonneg_lt_setLIntegral_exp_neg_mul [MeasurableSpace E]
+    [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure] (hE : 3 ≤ finrank ℝ E) :
     ∃ A : ℝ, ∀ α : ℝ, 0 < α → ∀ C : ℝ, ∃ u : E → ℝ, ContDiff ℝ ∞ u ∧ (∀ x, 0 ≤ Δ u x) ∧
       (∀ x, u x ≤ 0) ∧ ∫⁻ x in ball (0 : E) 2, ENNReal.ofReal (-u x) ∂μ ≤ ENNReal.ofReal A ∧
       ENNReal.ofReal C < ∫⁻ x in ball (0 : E) 1, ENNReal.ofReal (Real.exp (-α * u x)) ∂μ := by
@@ -331,7 +334,7 @@ example : ∃ A : ℝ, ∀ α : ℝ, 0 < α → ∀ C : ℝ, ∃ u : EuclideanSp
       ∫⁻ x in ball (0 : EuclideanSpace ℂ (Fin 2)) 2, ENNReal.ofReal (-u x) ≤ ENNReal.ofReal A ∧
       ENNReal.ofReal C <
         ∫⁻ x in ball (0 : EuclideanSpace ℂ (Fin 2)) 1, ENNReal.ofReal (Real.exp (-α * u x)) :=
-  exists_forall_exists_laplacian_nonneg_lt_lintegral_exp volume
+  exists_forall_exists_laplacian_nonneg_lt_setLIntegral_exp_neg_mul volume
     (by rw [finrank_real_of_complex, finrank_euclideanSpace_fin]; norm_num)
 
 end Subharmonic

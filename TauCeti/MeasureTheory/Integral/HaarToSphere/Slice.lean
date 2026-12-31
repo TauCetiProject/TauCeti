@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Integral.HaarToSphere.Complex
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # Integration in polar coordinates along complex lines
@@ -55,20 +55,12 @@ multiplication by a complex number `c` of modulus one. -/
 theorem lintegral_toSphere_smul {c : ℂ} (hc : ‖c‖ = 1) (f : E → ℝ≥0∞) :
     ∫⁻ u : sphere (0 : E) 1, f (c • (u : E)) ∂μ.toSphere =
       ∫⁻ u : sphere (0 : E) 1, f u ∂μ.toSphere := by
-  by_cases hE : FiniteDimensional ℂ E
-  swap
-  · -- In infinite dimension the surface measure is zero by convention.
-    have h0 : finrank ℝ E = 0 := by rw [finrank_real_of_complex, finrank_of_not_finite hE, mul_zero]
-    simp [Measure.toSphere, h0]
   have hc0 : c ≠ 0 := norm_ne_zero_iff.1 (by simp [hc])
   let e : E ≃ₗᵢ[ℝ] E :=
     { (LinearEquiv.smulOfNeZero ℂ E c hc0).restrictScalars ℝ with
       norm_map' := fun x ↦ by simp [norm_smul, hc] }
-  let g : sphere (0 : E) 1 ≃ₜ sphere (0 : E) 1 := e.toHomeomorph.subtype fun x ↦ by simp
-  have hg : μ.toSphere.map g = μ.toSphere :=
-    (e.map_toSphere μ).trans (by rw [e.map_addHaar μ])
-  conv_rhs => rw [← hg, g.measurableEmbedding.lintegral_map]
-  simp [g, e]
+  exact (e.measurePreserving_toSphere μ).lintegral_comp_emb
+    (e.toHomeomorph.measurableEmbedding.subtype_map isClosed_sphere.measurableSet _) fun u ↦ f u
 
 variable [FiniteDimensional ℂ E] [Nontrivial E]
 

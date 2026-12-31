@@ -28,8 +28,9 @@ ball whose integral there is bounded below.
   (`TauCeti.setLIntegral_exp_neg_mul_le_of_re_leviForm_nonneg`).
 * For `r < R` there is a constant `C`, and for every `A` an exponent `α > 0`, such that every `C²`
   plurisubharmonic `u ≤ 0` on a ball `ball c R` with `∫_{ball c R} (-u) ≤ A` satisfies
-  `∫_{ball c r} e^{-αu} ≤ C` (`TauCeti.exists_lintegral_exp_le_of_plurisubharmonic`). The exponent
-  must depend on `A`: `c log ‖z‖²` with large `c` shows that it is at most a multiple of `1 / A`.
+  `∫_{ball c r} e^{-αu} ≤ C` (`TauCeti.exists_setLIntegral_exp_neg_mul_le_of_plurisubharmonic`). The
+  exponent must depend on `A`: `c log ‖z‖²` with large `c` shows that it is at most a multiple of
+  `1 / A`.
 
 ## The argument
 
@@ -128,8 +129,8 @@ for every `A` an exponent `α > 0`, such that on every ball `ball c R`, every `C
 with positive semidefinite Levi form and `∫_{ball c R} (-u) ≤ A` satisfies
 `∫_{ball c r} e^{-α u} ≤ C`. The constant `C` depends neither on `A` nor on the centre `c`; the
 exponent `α` does not depend on `c`. -/
-theorem exists_lintegral_exp_le_of_plurisubharmonic (μ : Measure E) [μ.IsAddHaarMeasure] {r R : ℝ}
-    (hrR : r < R) :
+theorem exists_setLIntegral_exp_neg_mul_le_of_plurisubharmonic (μ : Measure E)
+    [μ.IsAddHaarMeasure] {r R : ℝ} (hrR : r < R) :
     ∃ C : ℝ, ∀ A : ℝ, ∃ α : ℝ, 0 < α ∧ ∀ (c : E) (u : E → ℝ), ContDiffOn ℝ 2 u (ball c R) →
       (∀ z ∈ ball c R, ∀ v, 0 ≤ (leviForm u z v v).re) → (∀ z ∈ ball c R, u z ≤ 0) →
       ∫⁻ z in ball c R, ENNReal.ofReal (-u z) ∂μ ≤ ENNReal.ofReal A →
