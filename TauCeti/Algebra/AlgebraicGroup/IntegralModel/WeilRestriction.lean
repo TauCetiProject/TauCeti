@@ -185,7 +185,7 @@ theorem integralPoints_weilRestriction :
     (𝒢.weilRestriction O K).integralPoints =
       𝒢.integralPoints.comap (WeilRestriction.basePointsMulEquiv K K' H).toMonoidHom := by
   rw [← 𝒢.range_integralPointsHom]
-  exact integralPoints_eq_comap_range
+  exact integralPoints_eq_comap_range_of_comp_eq
     (f := (𝒢.weilRestrictionPointsMulEquiv O K).toMonoidHom)
     (MonoidHom.ext (𝒢.basePointsMulEquiv_integralPointsHom O K))
     (MulEquiv.injective _) (MulEquiv.surjective _)
