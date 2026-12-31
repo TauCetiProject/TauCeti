@@ -57,7 +57,7 @@ three reductions are prescribed modulo `2`, `3` and `5`.
 * `TauCeti.factorDegrees_mem_cycleTypes`: those factor degrees belong to the intrinsic set of
   Galois cycle types, independently of a splitting extension or root numbering.
 * `TauCeti.lcm_factorDegrees_dvd_natCard_gal`: the least common multiple of the factor degrees
-  at such a prime divides the order of the Galois group.
+  at any degree-preserving prime divides the Galois group order for separable polynomials.
 * `TauCeti.exists_isCycle_mem_range_galActionHom_of_irreducible_map`: an irreducible reduction
   exhibits a cycle moving every root.
 * `TauCeti.not_irreducible_map_of_even_natDegree_of_range_le_alternatingGroup`: an even-degree
@@ -138,18 +138,17 @@ theorem factorDegrees_mem_cycleTypes (p : ℕ) [Fact p.Prime]
   exact exists_mem_range_galActionHom_fullCycleType_eq_factorDegrees p hlc hp
 
 open scoped Classical in
-/-- **Factorization types bound the order of the Galois group from below.** Let `p` divide
-neither the leading coefficient nor the discriminant of `f`. The least common multiple of the
-degrees of the irreducible factors of `f` modulo `p` divides the order of the Galois group of `f`
-over `ℚ`: it is the order of the element of the Galois image that the factorization exhibits.
-
-A factorization type bounds the Galois image only from below: it exhibits an element of the
-image, which every larger permutation group also contains, so it cannot confine the image to a
-proper subgroup. -/
+/-- At every degree-preserving prime, the least common multiple of the factor degrees
+divides the Galois group order for a polynomial separable over `ℚ`. Even at a ramified prime,
+the factor degrees merge to cycle lengths whose least common multiple is a permutation order. -/
 theorem lcm_factorDegrees_dvd_natCard_gal (p : ℕ) [Fact p.Prime]
-    (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) (hp : ¬ (p : ℤ) ∣ f.discr) :
+    (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) (hsep : (f.map (Int.castRingHom ℚ)).Separable) :
     (f.factorDegrees p).lcm ∣ Nat.card (f.map (Int.castRingHom ℚ)).Gal := by
-  exact Gal.lcm_dvd_natCard_of_mem_cycleTypes _ (factorDegrees_mem_cycleTypes p hlc hp)
+  obtain ⟨σ, hσ⟩ :=
+    NumberField.exists_gal_equalPartMerging_factorDegrees_fullCycleType f hsep p hlc
+  refine hσ.lcm_dvd.trans ?_
+  rw [Equiv.Perm.fullCycleType_def, Equiv.Perm.lcm_parts_partition]
+  exact (orderOf_map_dvd _ σ).trans (orderOf_dvd_natCard σ)
 
 open scoped Classical in
 /-- **An irreducible reduction exhibits a full cycle.** If an integral polynomial `f` of degree
@@ -178,17 +177,21 @@ theorem exists_isCycle_mem_range_galActionHom_of_irreducible_map
   rw [hsupp, ← Nat.card_eq_fintype_card,
     natCard_rootSet_complex_eq_natDegree fun h => hp (h ▸ dvd_zero _)]
 
-/-- If an integral polynomial has even degree at least two and its Galois action on the complex
+/-- If an integral polynomial has even degree and its Galois action on the complex
 roots consists of even permutations, then its reduction modulo any prime preserving its degree is
 reducible. An irreducible reduction would exhibit a cycle through all the roots, which is odd in
 even degree. -/
 theorem not_irreducible_map_of_even_natDegree_of_range_le_alternatingGroup
-    (hdeg : 2 ≤ f.natDegree) (heven : Even f.natDegree)
+    (heven : Even f.natDegree)
     (hA : (Gal.galActionHom (f.map (Int.castRingHom ℚ)) ℂ).range ≤
       alternatingGroup ((f.map (Int.castRingHom ℚ)).rootSet ℂ))
     (p : ℕ) [Fact p.Prime] (hlc : ¬ (p : ℤ) ∣ f.leadingCoeff) :
     ¬ Irreducible (f.map (Int.castRingHom (ZMod p))) := by
   intro hirr
+  have hpos := hirr.natDegree_pos.trans_le natDegree_map_le
+  have hdeg : 2 ≤ f.natDegree := by
+    obtain ⟨k, hk⟩ := heven
+    omega
   obtain ⟨σ, hσG, hcyc, hsupp⟩ :=
     exists_isCycle_mem_range_galActionHom_of_irreducible_map hdeg p hlc hirr
   have hp : ¬ (p : ℤ) ∣ f.discr :=

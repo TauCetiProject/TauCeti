@@ -176,13 +176,10 @@ theorem factorDegrees_fifty_nine :
   rw [factorDegrees_eq_map_natDegree_of_map_eq_prod hirr hmap]
   simp
 
-variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K}
-  (hmin : minpoly ℤ θ = X ^ 3 - X ^ 2 + 1)
-  (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
+variable {K : Type*} [Field K] {θ : 𝓞 K} (hmin : minpoly ℤ θ = X ^ 3 - X ^ 2 + 1)
 
-include hmin hgen
+include hmin
 
-omit hgen [NumberField K] in
 private theorem squarefree_reduction_of_not_dvd_neg_twenty_three
     (p : ℕ) [Fact p.Prime] (hp : ¬ (p : ℤ) ∣ (-23 : ℤ)) :
     Squarefree ((minpoly ℤ θ).map (Int.castRingHom (ZMod p))) := by
@@ -193,25 +190,9 @@ private theorem squarefree_reduction_of_not_dvd_neg_twenty_three
       (by simpa only [discr_polynomial] using hp)
   exact hsep.squarefree
 
-/-- Away from the discriminant prime `23`, the residue degrees above `p` are the factor degrees
-of the defining cubic modulo `p`. -/
-theorem map_inertiaDeg_primesOver_eq_factorDegrees_of_not_dvd_neg_twenty_three
-    (p : ℕ) [Fact p.Prime]
-    (hp : ¬ (p : ℤ) ∣ (-23 : ℤ)) :
-    (Finset.univ : Finset ((span {(p : ℤ)}).primesOver (𝓞 K))).val.map
-        (fun Q => Q.val.inertiaDeg ℤ) = (X ^ 3 - X ^ 2 + 1 : ℤ[X]).factorDegrees p := by
-  have hexp : ¬ p ∣ NumberField.RingOfIntegers.exponent θ := by
-    intro h
-    have hd := h.trans (IntegralPrimitiveElement.exponent_dvd_index
-      (⟨θ, hgen⟩ : IntegralPrimitiveElement K))
-    rw [index_eq_one hmin hgen] at hd
-    exact (Fact.out : Nat.Prime p).ne_one (Nat.dvd_one.mp hd)
-  have hsq : Squarefree ((minpoly ℤ θ).map (Int.castRingHom (ZMod p))) :=
-    squarefree_reduction_of_not_dvd_neg_twenty_three hmin p hp
-  simpa only [hmin] using
-    RingOfIntegers.map_inertiaDeg_primesOver_eq_factorDegrees θ hexp hsq
+section
+variable [CharZero K]
 
-omit hgen in
 open scoped Classical in
 /-- A Frobenius above any prime away from `23` acts on the roots of the defining cubic
 with cycle lengths given by its factor degrees modulo that prime. -/
@@ -226,19 +207,8 @@ theorem fullCycleType_galActionHom_restrict_eq_factorDegrees_of_not_dvd_neg_twen
         (X ^ 3 - X ^ 2 + 1 : ℤ[X]).factorDegrees p := by
   have hsq : Squarefree ((minpoly ℤ θ).map (Int.castRingHom (ZMod p))) :=
     squarefree_reduction_of_not_dvd_neg_twenty_three hmin p hp
-  have hminQ : minpoly ℚ (θ : K) = (minpoly ℤ θ).map (Int.castRingHom ℚ) := by
-    rw [← NumberField.RingOfIntegers.minpoly_coe,
-      minpoly.isIntegrallyClosed_eq_field_fractions' ℚ θ.isIntegral_coe, algebraMap_int_eq]
-  have key : ∀ (g : ℚ[X]) [Fact ((g.map (algebraMap ℚ M)).Splits)],
-      g = (minpoly ℤ θ).map (Int.castRingHom ℚ) →
-        (Polynomial.Gal.galActionHom g M (Polynomial.Gal.restrict g M σ)).fullCycleType =
-          (minpoly ℤ θ).factorDegrees p := by
-    rintro g _ rfl
-    exact NumberField.fullCycleType_galActionHom_restrict_eq_factorDegrees
-      ((minpoly.monic θ.isIntegral).not_natCast_dvd_leadingCoeff p) hsq Q hσ
-  rw [key _ hminQ, hmin]
+  rw [NumberField.fullCycleType_galActionHom_restrict_minpoly_eq_factorDegrees hsq Q hσ, hmin]
 
-omit hgen in
 open scoped Classical in
 /-- A Frobenius at `2` has cycle type `{3}` on the roots of the defining cubic. -/
 theorem fullCycleType_galActionHom_restrict_two_of_isArithFrobAt
@@ -252,7 +222,6 @@ theorem fullCycleType_galActionHom_restrict_two_of_isArithFrobAt
     fullCycleType_galActionHom_restrict_eq_factorDegrees_of_not_dvd_neg_twenty_three hmin 2
       (by norm_num) Q hσ
 
-omit hgen in
 open scoped Classical in
 /-- A Frobenius at `3` has cycle type `{3}` on the roots of the defining cubic. -/
 theorem fullCycleType_galActionHom_restrict_three_of_isArithFrobAt
@@ -266,7 +235,6 @@ theorem fullCycleType_galActionHom_restrict_three_of_isArithFrobAt
     fullCycleType_galActionHom_restrict_eq_factorDegrees_of_not_dvd_neg_twenty_three hmin 3
       (by norm_num) Q hσ
 
-omit hgen in
 open scoped Classical in
 /-- A Frobenius at `5` has cycle type `{1, 2}` on the roots of the defining cubic. -/
 theorem fullCycleType_galActionHom_restrict_five_of_isArithFrobAt
@@ -280,7 +248,6 @@ theorem fullCycleType_galActionHom_restrict_five_of_isArithFrobAt
     fullCycleType_galActionHom_restrict_eq_factorDegrees_of_not_dvd_neg_twenty_three hmin 5
       (by norm_num) Q hσ
 
-omit hgen in
 open scoped Classical in
 /-- A Frobenius at `7` has cycle type `{1, 2}` on the roots of the defining cubic. -/
 theorem fullCycleType_galActionHom_restrict_seven_of_isArithFrobAt
@@ -294,7 +261,6 @@ theorem fullCycleType_galActionHom_restrict_seven_of_isArithFrobAt
     fullCycleType_galActionHom_restrict_eq_factorDegrees_of_not_dvd_neg_twenty_three hmin 7
       (by norm_num) Q hσ
 
-omit hgen in
 open scoped Classical in
 /-- A Frobenius at `59` has cycle type `{1, 1, 1}` on the roots of the defining cubic. -/
 theorem fullCycleType_galActionHom_restrict_fifty_nine_of_isArithFrobAt
@@ -308,7 +274,6 @@ theorem fullCycleType_galActionHom_restrict_fifty_nine_of_isArithFrobAt
     fullCycleType_galActionHom_restrict_eq_factorDegrees_of_not_dvd_neg_twenty_three hmin 59
       (by norm_num) Q hσ
 
-omit hgen in
 open scoped Classical in
 /-- At `59`, a Frobenius restricts to the identity in the splitting field of the defining
 cubic, since it fixes all three roots. -/
@@ -330,6 +295,30 @@ theorem restrict_eq_one_fifty_nine_of_isArithFrobAt
     rfl)
   exact (Polynomial.Gal.galActionHom_injective (minpoly ℚ (θ : K)) M)
     (by simpa only [map_one] using hπ)
+
+end
+
+variable [NumberField K] (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
+
+include hgen
+
+/-- Away from the discriminant prime `23`, the residue degrees above `p` are the factor degrees
+of the defining cubic modulo `p`. -/
+theorem map_inertiaDeg_primesOver_eq_factorDegrees_of_not_dvd_neg_twenty_three
+    (p : ℕ) [Fact p.Prime]
+    (hp : ¬ (p : ℤ) ∣ (-23 : ℤ)) :
+    (Finset.univ : Finset ((span {(p : ℤ)}).primesOver (𝓞 K))).val.map
+        (fun Q => Q.val.inertiaDeg ℤ) = (X ^ 3 - X ^ 2 + 1 : ℤ[X]).factorDegrees p := by
+  have hexp : ¬ p ∣ NumberField.RingOfIntegers.exponent θ := by
+    intro h
+    have hd := h.trans (IntegralPrimitiveElement.exponent_dvd_index
+      (⟨θ, hgen⟩ : IntegralPrimitiveElement K))
+    rw [index_eq_one hmin hgen] at hd
+    exact (Fact.out : Nat.Prime p).ne_one (Nat.dvd_one.mp hd)
+  have hsq : Squarefree ((minpoly ℤ θ).map (Int.castRingHom (ZMod p))) :=
+    squarefree_reduction_of_not_dvd_neg_twenty_three hmin p hp
+  simpa only [hmin] using
+    RingOfIntegers.map_inertiaDeg_primesOver_eq_factorDegrees θ hexp hsq
 
 /-- Every rational prime other than `23` is unramified in the cubic field of discriminant
 `−23`; in particular every prime ideal above it has ramification index one. -/

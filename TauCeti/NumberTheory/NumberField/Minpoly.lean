@@ -41,7 +41,7 @@ open scoped NumberField
 
 namespace NumberField.RingOfIntegers
 
-variable {K : Type*} [Field K] [NumberField K]
+variable {K : Type*} [Field K] [CharZero K]
 
 /-- The minimal polynomial over `ℚ` of an algebraic integer `x`, viewed in `K`, is its minimal
 polynomial over `ℤ` with the coefficients cast to `ℚ`. -/

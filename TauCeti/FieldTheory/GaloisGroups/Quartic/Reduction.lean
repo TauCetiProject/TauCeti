@@ -55,7 +55,7 @@ theorem not_irreducible_X_pow_four_add_one (p : ℕ) [Fact p.Prime] :
     exact mem_alternatingGroup.mp (hA₀ ⟨g, rfl⟩)
   have hdeg : (X ^ 4 + 1 : ℤ[X]).natDegree = 4 := by compute_degree!
   have h := not_irreducible_map_of_even_natDegree_of_range_le_alternatingGroup
-    (f := X ^ 4 + 1) (by rw [hdeg]; decide) (by rw [hdeg]; decide) hA p
+    (f := X ^ 4 + 1) (by rw [hdeg]; decide) hA p
     (Monic.not_natCast_dvd_leadingCoeff (by monicity!) p)
   simpa only [Polynomial.map_add, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_one]
     using h
