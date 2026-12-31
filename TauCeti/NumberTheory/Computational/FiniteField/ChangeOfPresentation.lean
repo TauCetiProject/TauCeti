@@ -316,9 +316,7 @@ theorem natDegree_eq_of_irreducible (P : PresentationChange f g) (hg : Irreducib
   have : Nontrivial (AdjoinRoot f) := P.toAlgHom.toRingHom.domain_nontrivial
   have hbij : Function.Bijective P.invAlgHom :=
     ⟨P.invAlgHom.toRingHom.injective, P.invAlgHom_surjective⟩
-  have hf' : Module.finrank F (AdjoinRoot f) = f.natDegree := finrank_quotient_span_eq_natDegree
-  have hg' : Module.finrank F (AdjoinRoot g) = g.natDegree := finrank_quotient_span_eq_natDegree
-  rw [← hf', ← hg', (LinearEquiv.ofBijective P.invAlgHom.toLinearMap hbij).finrank_eq]
+  exact natDegree_eq_of_algEquiv_quotient (AlgEquiv.ofBijective P.invAlgHom hbij).symm
 
 /-- **Existence of changes of presentation.** Over a finite field, two irreducible polynomials
 admit a change of presentation between them exactly when they have the same degree: then
