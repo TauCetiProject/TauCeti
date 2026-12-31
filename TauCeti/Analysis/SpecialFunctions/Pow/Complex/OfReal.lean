@@ -15,6 +15,8 @@ For a real base `x ≤ 0` and a real exponent `r`, the principal power `x ^ r` i
 `k`-th power of `n ^ (-s)` is the inverse of `(n ^ k) ^ s`, the form of the term at `n ^ k` of a
 Dirichlet series.
 
+On a ray, `x ≥ 0` and `-π < θ ≤ π` give `(x e^{iθ}) ^ s = x ^ s e^{iθs}`.
+
 For `x > 0`, two exponents with the same imaginary part give scalar actions whose
 difference has norm independent of that imaginary part.
 
@@ -22,6 +24,8 @@ difference has norm independent of that imaginary part.
 
 * `Complex.norm_ofReal_cpow_smul_sub_cpow_smul` computes this norm for `x > 0`.
 * `TauCeti.ofReal_cpow_ofReal_of_nonpos`: `x ^ r = e^{iπr} |x| ^ r` for real `x ≤ 0` and real `r`.
+* `TauCeti.ofReal_mul_exp_mul_I_cpow`: `(x e^{iθ}) ^ s = x ^ s e^{iθs}` for `x ≥ 0` and
+  `-π < θ ≤ π`.
 * `TauCeti.natCast_cpow_neg_pow`: `(n ^ (-s)) ^ k = ((n ^ k) ^ s)⁻¹` for natural `n` and `k`.
 -/
 
@@ -47,6 +51,13 @@ theorem ofReal_cpow_ofReal_of_nonpos {x : ℝ} (hx : x ≤ 0) (r : ℝ) :
     (x : ℂ) ^ (r : ℂ) = cexp (π * I * r) * ((|x| ^ r : ℝ) : ℂ) := by
   rw [ofReal_cpow_of_nonpos hx, ← ofReal_neg, ← ofReal_cpow (neg_nonneg.2 hx), abs_of_nonpos hx,
     mul_comm]
+
+/-- Principal powers along a ray: `(x e^{iθ}) ^ s = x ^ s e^{iθs}` for `x ≥ 0` and
+`-π < θ ≤ π`. -/
+theorem ofReal_mul_exp_mul_I_cpow {x θ : ℝ} (hx : 0 ≤ x) (hθ : θ ∈ Set.Ioc (-π) π) (s : ℂ) :
+    ((x : ℂ) * cexp (θ * I)) ^ s = (x : ℂ) ^ s * cexp (θ * I * s) := by
+  rw [ofReal_mul_cpow hx, cpow_def_of_ne_zero (exp_ne_zero _),
+    log_exp (by simpa using hθ.1) (by simpa using hθ.2)]
 
 /-- For natural numbers `n` and `k`, the `k`-th power of `n ^ (-s)` is `((n ^ k) ^ s)⁻¹`. -/
 theorem natCast_cpow_neg_pow (n k : ℕ) (s : ℂ) :

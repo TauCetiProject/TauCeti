@@ -5,14 +5,21 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
+public import TauCeti.GroupTheory.CrossedCocycle.Basic
 
 /-!
 # Base change of group-valued point presheaves
 
 The point presheaf of a base-changed Hopf algebra is the original point presheaf restricted to
 algebras over the new base. Its components are the scalar-extension equivalences on points.
+
+Let a monoid act on the Hopf algebra, and so on the base change
+(`TauCeti.CommHopfAlgCat.baseChangeAction`). The scalar-extension equivalences on points are
+equivariant, so the crossed cocycles with values in the points of the two groups correspond
+(`TauCeti.CommHopfAlgCat.baseChangeCocycleEquiv`).
 -/
 
 public section
@@ -59,3 +66,65 @@ theorem pointsGroupPresheafBaseChangeIso_inv_app_apply (A : (CommAlgCat.{max u v
   (rfl)
 
 end CommHopfAlgCat
+
+namespace TauCeti.CommHopfAlgCat
+
+open WithConv
+open scoped TensorProduct
+
+section Action
+
+variable {R K : Type*} [CommRing R] [CommRing K] [Algebra R K] {H : _root_.CommHopfAlgCat R}
+  {Θ : Type*} [Monoid Θ]
+
+variable {A : Type*} [CommRing A] [Algebra R A] [Algebra K A] [IsScalarTower R K A]
+
+/-- The scalar extension of points, `AlgHom.baseChangePointsMulEquiv`, is equivariant. -/
+theorem algHomBaseChangePointsMulEquiv_pointsAction (ρ : Θ →* Aut H) (θ : Θ)
+    (x : WithConv (H →ₐ[R] A)) :
+    AlgHom.baseChangePointsMulEquiv (K := K) (pointsAction ρ A θ x) =
+      pointsAction (baseChangeAction K ρ) A θ (AlgHom.baseChangePointsMulEquiv x) := by
+  rw [pointsAction_apply, pointsAction_apply, BialgHom.baseChangePointsMulEquiv_mapDomain]
+  simp
+
+/-- The base change of base-valued points, `AlgHom.pointsBaseChange`, is equivariant. -/
+theorem pointsBaseChange_pointsAction (ρ : Θ →* Aut H) (θ : Θ) (x : WithConv (H →ₐ[R] R)) :
+    AlgHom.pointsBaseChange K (pointsAction ρ R θ x) =
+      pointsAction (baseChangeAction K ρ) K θ (AlgHom.pointsBaseChange K x) := by
+  rw [AlgHom.pointsBaseChange_def, MonoidHom.comp_apply, MonoidHom.comp_apply,
+    mapValue_pointsAction, MulEquiv.coe_toMonoidHom, algHomBaseChangePointsMulEquiv_pointsAction]
+
+variable (K A) in
+/-- The crossed cocycles with values in the `A`-points of the group of `H` are the crossed cocycles
+with values in the `A`-points of its base change to `K`, for a `K`-algebra `A`. -/
+noncomputable def baseChangeCocycleEquiv (ρ : Θ →* Aut H) {Γ : Type*} [Monoid Γ] (η : Γ →* Θ) :
+    CrossedCocycle ((pointsAction ρ A).comp η) ≃
+      CrossedCocycle ((pointsAction (baseChangeAction K ρ) A).comp η) :=
+  CrossedCocycle.mapEquiv AlgHom.baseChangePointsMulEquiv fun γ x ↦
+    algHomBaseChangePointsMulEquiv_pointsAction ρ (η γ) x
+
+/-- The values of the base change of a crossed cocycle. -/
+@[simp]
+theorem baseChangeCocycleEquiv_apply (ρ : Θ →* Aut H) {Γ : Type*} [Monoid Γ] (η : Γ →* Θ)
+    (c : CrossedCocycle ((pointsAction ρ A).comp η)) (γ : Γ) :
+    baseChangeCocycleEquiv K A ρ η c γ = AlgHom.baseChangePointsMulEquiv (c γ) :=
+  CrossedCocycle.mapEquiv_apply _ _ c γ
+
+/-- The base change of crossed cocycles commutes with gauge transformations. -/
+@[simp]
+theorem baseChangeCocycleEquiv_smul (ρ : Θ →* Aut H) {Γ : Type*} [Monoid Γ] (η : Γ →* Θ)
+    (x : WithConv (H →ₐ[R] A)) (c : CrossedCocycle ((pointsAction ρ A).comp η)) :
+    baseChangeCocycleEquiv K A ρ η (x • c) =
+      AlgHom.baseChangePointsMulEquiv (K := K) x • baseChangeCocycleEquiv K A ρ η c :=
+  CrossedCocycle.mapEquiv_smul _ _ x c
+
+/-- The inverse restricts the values along `h ↦ 1 ⊗ h`. -/
+@[simp]
+theorem baseChangeCocycleEquiv_symm_apply (ρ : Θ →* Aut H) {Γ : Type*} [Monoid Γ] (η : Γ →* Θ)
+    (c : CrossedCocycle ((pointsAction (baseChangeAction K ρ) A).comp η)) (γ : Γ) :
+    (baseChangeCocycleEquiv K A ρ η).symm c γ = AlgHom.baseChangePointsMulEquiv.symm (c γ) :=
+  CrossedCocycle.mapEquiv_symm_apply _ _ c γ
+
+end Action
+
+end TauCeti.CommHopfAlgCat

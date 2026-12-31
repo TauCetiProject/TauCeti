@@ -259,6 +259,13 @@ theorem summable_norm_pow_of_norm_lt_one {K : Type*} [SeminormedRing K]
     (fun n ↦ norm_pow_le' q n.succ_pos)
     ((summable_nat_add_iff 1).mpr (summable_geometric_of_lt_one (norm_nonneg q) hq))
 
+/-- For `‖q‖ < 1` the norms `‖qⁿ⁺¹ w‖` are summable. -/
+theorem summable_norm_pow_succ_mul {S : Type*} [SeminormedRing S]
+    {q : S} (hq : ‖q‖ < 1) (w : S) :
+    Summable fun n : ℕ ↦ ‖q ^ (n + 1) * w‖ := by
+  exact Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun _ ↦ norm_mul_le _ _)
+    (((summable_nat_add_iff 1).2 (summable_norm_pow_of_norm_lt_one hq)).mul_right ‖w‖)
+
 /-- A double series dominated in norm by a product of two nonnegative geometric sequences
 with ratios less than one is absolutely summable. -/
 theorem summable_norm_of_norm_le_mul_pow_mul_pow {E : Type*} [SeminormedAddGroup E]
@@ -495,6 +502,15 @@ end SummationByParts
 section GeometricSeries
 
 variable {K : Type*} [NormedDivisionRing K]
+
+/-- A geometric series divided termwise by a constant is summable exactly when the divisor
+is zero or the ratio has norm less than one. -/
+theorem summable_geometric_div_const_iff (w c : K) :
+    (Summable fun k : ℕ ↦ w ^ k / c) ↔ c = 0 ∨ ‖w‖ < 1 := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp [summable_zero]
+  · rw [summable_div_const_iff hc, summable_geometric_iff_norm_lt_one]
+    simp [hc]
 
 /-- In a normed division ring, the geometric series over the positive integers sums to
 `r / (1 - r)` whenever `‖r‖ < 1`. -/

@@ -31,7 +31,7 @@ import TauCeti.Algebra.CharP.Lemmas
 -- Proof-only: a `p`-primary image of a torsion point has a `p`-primary preimage.
 import TauCeti.Algebra.Group.Primary.Basic
 -- Proof-only: a prime different from the residue characteristic is nonzero in `K^{alg}`.
-import TauCeti.NumberTheory.LocalField.NatCastValuation
+import TauCeti.Algebra.CharP.LocalRing
 -- Proof-only: the order of the residue field is prime to the integers nonzero in it.
 import TauCeti.FieldTheory.Finite.Card
 -- Proof-only: `E[ℓ]` is free of rank two over `ℤ/ℓ`, so it has a point of order `ℓ`.
@@ -202,7 +202,7 @@ theorem hasGoodReduction_iff [IsMinimal 𝒪[K] W₁] [IsMinimal 𝒪[K] W₂]
     W₂.hasGoodReduction_iff_forall_mem_inertiaSubgroup_tateModuleGaloisRepresentation_eq_one hℓ₀]
   exact forall₂_congr fun σ _ ↦
     φ.tateModuleGaloisRepresentation_eq_one_iff <|
-      natCast_ne_zero_of_residueField_natCast_ne_zero hℓ₀
+      IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero hℓ₀
 
 /-- **Isogenous curves have good reduction together**, read on the chosen minimal equations: if
 there is an isogeny `W₁ → W₂` of elliptic curves over a nonarchimedean local field `K`, then the
@@ -227,7 +227,7 @@ theorem hasPotentialGoodReduction_iff (φ : Isogeny W₁.toAffine W₂.toAffine)
     obtain ⟨M, _, hM⟩ := h.exists_tateModuleGaloisRepresentation_eq_one
     exact V₂.hasPotentialGoodReduction_of_tateModuleGaloisRepresentation_eq_one M hℓ₀
       fun σ hσ hσM ↦ ψ.tateModuleGaloisRepresentation_eq_one
-        (natCast_ne_zero_of_residueField_natCast_ne_zero hℓ₀) (hM ℓ hℓ₀ σ hσ hσM)
+        (IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero hℓ₀) (hM ℓ hℓ₀ σ hσ hσM)
   exact ⟨key φ, key φ.dual⟩
 
 /-- **Isogenous curves have reductions with the same Frobenius trace** at good reduction. Let
@@ -250,7 +250,7 @@ private theorem frobeniusTrace_reduction_eq_of_hasGoodReduction
   have := Fact.mk hℓ
   -- a point `P` of order `ℓ` on `W₁` over `K^{alg}`
   obtain ⟨b⟩ := nonempty_basis_torsionBy (W₁⁄(AlgebraicClosure K)) ℓ
-    (natCast_ne_zero_of_residueField_natCast_ne_zero hℓ₀)
+    (IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero hℓ₀)
   set P : (W₁⁄(AlgebraicClosure K)).toAffine.Point := (b 0).val
   have hP0 : P ≠ 0 := fun h0 ↦ b.ne_zero 0 (Subtype.ext h0)
   have hℓP : ℓ • P = 0 := AddSubgroup.torsionBy.nsmul_iff.mp (b 0).property

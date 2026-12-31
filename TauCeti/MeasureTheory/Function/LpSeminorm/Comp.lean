@@ -60,6 +60,7 @@ pseudometrizable codomain, with no separability assumption (`MeasureTheory.MemLp
   first coordinate is in `L^∞`.
 * `MeasureTheory.MemLp.id_map`: if `f ∈ Lᵖ(μ)` takes values in a Borel pseudometrizable space,
   then `id ∈ Lᵖ(μ.map f)`.
+* `MeasureTheory.MemLp.id_map_const_smul`: if `id ∈ Lᵖ(μ)`, then `id ∈ Lᵖ(μ.map (c • ·))`.
 * `ContinuousLinearMap.eLpNorm_comp_le`: postcomposition with a continuous semilinear map scales
   `eLpNorm` by at most its operator norm, with no measurability assumption.
 * `ContinuousLinearMap.eLpNorm_comp_le_eLpNorm_comp_add_mul_eLpNorm_sub`: for `1 ≤ p`,
@@ -156,6 +157,14 @@ theorem MemLp.id_map [TopologicalSpace.PseudoMetrizableSpace ε] [MeasurableSpac
     {f : α → ε} {p : ℝ≥0∞} (hf : MemLp f p μ) :
     MemLp id p (μ.map f) :=
   (memLp_map_measure_iff hf.aestronglyMeasurable.aestronglyMeasurable_id_map hf.aemeasurable).mpr hf
+
+/-- **Scaling a law in `Lᵖ`.** If the identity lies in `Lᵖ(μ)`, then it lies in `Lᵖ` of the image of
+`μ` under `x ↦ c • x`. -/
+theorem MemLp.id_map_const_smul {𝕜 E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E]
+    [MulActionWithZero 𝕜 E] [IsBoundedSMul 𝕜 E] [MeasurableSpace E] [BorelSpace E]
+    {μ : Measure E} {p : ℝ≥0∞} (hμ : MemLp id p μ) (c : 𝕜) :
+    MemLp id p (μ.map (c • ·)) :=
+  MemLp.id_map (f := (c • ·)) (hμ.const_smul c)
 
 /-- **`eLpNorm` bound for postcomposition.** A continuous semilinear map of the codomain scales
 `eLpNorm` by at most its operator norm. No measurability assumption is needed: a function that

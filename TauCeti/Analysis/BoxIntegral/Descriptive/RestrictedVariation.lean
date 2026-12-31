@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Order.SuccPred.IntervalSucc
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Order.Interval.Set.UnorderedInterval
 import TauCeti.Topology.EMetricSpace.Bounded
@@ -48,8 +49,14 @@ Series 5, AMS 1994, Chapter V, Definitions 4.2 and 4.4, pp. 82–83, and of B. S
   `TauCeti.IsACGStarOn.mono`: the restricted variation is monotone in `E`, and the four classes
   pass to subsets;
 * `TauCeti.IsVBGStarOn.iUnion`: `VBG*` passes to countable unions;
-* `TauCeti.AbsContStarOn.exists_sum_ediam_lt`: the AC* condition for families indexed by an
+* `TauCeti.sum_ediam_image_Icc_le_eVariationStarOn`, `TauCeti.AbsContStarOn.exists_sum_ediam_lt`:
+  the bound by the restricted variation, and the AC* condition, for families indexed by an
   arbitrary finite set of indices;
+* `TauCeti.eVariationOn_le_eVariationStarOn`: the variation on `E` is at most the restricted
+  variation;
+* `TauCeti.AbsContStarOn.of_ediam_le_lintegral`: `F` is AC* on `E` if its oscillation on every
+  interval `[c, d]` with endpoints in `E` is at most the integral over `[c, d]` of a fixed function
+  with finite integral;
 * `TauCeti.AbsContStarOn.of_ediam_le`: `F` is AC* on `E` if its oscillation on every interval
   `[c, d]` with endpoints in `E` is at most `K (d - c)`;
 * `Set.Subsingleton.absContStarOn`: every function is AC* on a set with at most one point;
@@ -169,6 +176,53 @@ theorem IsACGStarOn.mono (h : IsACGStarOn F E') (hE : E ⊆ E') : IsACGStarOn F 
   exact ⟨hc.mono hE, fun n ↦ S n ∩ E, by rw [← iUnion_inter, hS, inter_eq_right.2 hE],
     fun n ↦ (hS' n).mono inter_subset_left⟩
 
+/-- A finite family of nonoverlapping intervals with endpoints in `E`, indexed by an arbitrary
+finite set `s`, can be renumbered as a family in the sense of `IsIntervalFamilyIn`, with the same
+sums over its intervals. -/
+private theorem exists_isIntervalFamilyIn_sum_eq {ι : Type*} {s : Finset ι} {I : ι → ℝ × ℝ}
+    (hI : ∀ i ∈ s, (I i).1 ∈ E ∧ (I i).2 ∈ E ∧ (I i).1 ≤ (I i).2)
+    (hdisj : (s : Set ι).PairwiseDisjoint fun i ↦ Ioo (I i).1 (I i).2) :
+    ∃ p, IsIntervalFamilyIn E p ∧ ∀ {M : Type} [AddCommMonoid M] (g : ℝ × ℝ → M),
+      ∑ j ∈ Finset.range p.1, g (p.2 j) = ∑ i ∈ s, g (I i) := by
+  classical
+  set e := s.equivFin.symm
+  set J : ℕ → ℝ × ℝ := fun j ↦ if hj : j < s.card then I (e ⟨j, hj⟩) else 0
+  have hJ (j : Fin s.card) : J j = I (e j) := by simp [J]
+  refine ⟨(s.card, J), ⟨fun j hj ↦ ?_, fun j hj k hk hjk ↦ ?_⟩, fun g ↦ ?_⟩
+  · have h₁ : J j = I (e ⟨j, hj⟩) := hJ ⟨j, hj⟩
+    dsimp only
+    rw [h₁]
+    exact hI _ (e ⟨j, hj⟩).property
+  · have hj' : j < s.card := Finset.mem_range.1 hj
+    have hk' : k < s.card := Finset.mem_range.1 hk
+    have h₁ : J j = I (e ⟨j, hj'⟩) := hJ ⟨j, hj'⟩
+    have h₂ : J k = I (e ⟨k, hk'⟩) := hJ ⟨k, hk'⟩
+    simp only [Function.onFun, h₁, h₂]
+    refine hdisj (e ⟨j, hj'⟩).property (e ⟨k, hk'⟩).property fun hek ↦ hjk ?_
+    simpa using e.injective (Subtype.ext hek)
+  · rw [Finset.sum_range, ← Finset.sum_coe_sort s]
+    exact Fintype.sum_equiv e _ _ fun j ↦ congrArg g (hJ j)
+
+/-- The oscillation sum of a finite family of nonoverlapping intervals with endpoints in `E`,
+indexed by an arbitrary finite set, is at most the restricted variation. -/
+theorem sum_ediam_image_Icc_le_eVariationStarOn {ι : Type*} {s : Finset ι} {I : ι → ℝ × ℝ}
+    (hI : ∀ i ∈ s, (I i).1 ∈ E ∧ (I i).2 ∈ E ∧ (I i).1 ≤ (I i).2)
+    (hdisj : (s : Set ι).PairwiseDisjoint fun i ↦ Ioo (I i).1 (I i).2) :
+    ∑ i ∈ s, Metric.ediam (F '' Icc (I i).1 (I i).2) ≤ eVariationStarOn F E := by
+  obtain ⟨p, hp, hsum⟩ := exists_isIntervalFamilyIn_sum_eq hI hdisj
+  rw [← hsum fun q ↦ Metric.ediam (F '' Icc q.1 q.2)]
+  exact sum_ediam_le_eVariationStarOn hp
+
+/-- The variation of `F` on `E`, which only sees the values on `E`, is at most the restricted
+variation. -/
+theorem eVariationOn_le_eVariationStarOn : eVariationOn F E ≤ eVariationStarOn F E := by
+  refine iSup_le fun ⟨n, u, hu, huE⟩ ↦ (Finset.sum_le_sum fun i _ ↦ ?_).trans
+    (sum_ediam_image_Icc_le_eVariationStarOn (s := Finset.range n) (I := fun i ↦ (u i, u (i + 1)))
+      (fun i _ ↦ ⟨huE i, huE (i + 1), hu i.le_succ⟩)
+      ((Monotone.pairwise_disjoint_on_Ioo_succ hu).set_pairwise _))
+  exact Metric.edist_le_ediam_of_mem (mem_image_of_mem F (right_mem_Icc.2 (hu i.le_succ)))
+    (mem_image_of_mem F (left_mem_Icc.2 (hu i.le_succ)))
+
 /-- The `AC*` condition for finite families indexed by an arbitrary finite set `s` of indices. -/
 theorem AbsContStarOn.exists_sum_ediam_lt {ι : Type*} (h : AbsContStarOn F E) {ε : ℝ} (hε : 0 < ε) :
     ∃ δ > (0 : ℝ), ∀ (s : Finset ι) (I : ι → ℝ × ℝ),
@@ -178,35 +232,32 @@ theorem AbsContStarOn.exists_sum_ediam_lt {ι : Type*} (h : AbsContStarOn F E) {
         ∑ i ∈ s, Metric.ediam (F '' Icc (I i).1 (I i).2) < ENNReal.ofReal ε := by
   obtain ⟨δ, hδ, h'⟩ := h ε hε
   refine ⟨δ, hδ, fun s I hI hdisj hlen ↦ ?_⟩
-  classical
-  set e := s.equivFin.symm
-  set J : ℕ → ℝ × ℝ := fun j ↦ if hj : j < s.card then I (e ⟨j, hj⟩) else 0
-  have hJ (j : Fin s.card) : J j = I (e j) := by simp [J]
-  have hsum {M : Type} [AddCommMonoid M] (g : ℝ × ℝ → M) :
-      ∑ j ∈ Finset.range s.card, g (J j) = ∑ i ∈ s, g (I i) := by
-    rw [Finset.sum_range, ← Finset.sum_coe_sort s]
-    exact Fintype.sum_equiv e _ _ fun j ↦ by rw [hJ]
-  have hfam : IsIntervalFamilyIn E (s.card, J) := by
-    refine ⟨fun j hj ↦ ?_, fun j hj k hk hjk ↦ ?_⟩
-    · have h₁ : J j = I (e ⟨j, hj⟩) := hJ ⟨j, hj⟩
-      dsimp only
-      rw [h₁]
-      exact hI _ (e ⟨j, hj⟩).property
-    have hj' : j < s.card := Finset.mem_range.1 hj
-    have hk' : k < s.card := Finset.mem_range.1 hk
-    have h₁ : J j = I (e ⟨j, hj'⟩) := hJ ⟨j, hj'⟩
-    have h₂ : J k = I (e ⟨k, hk'⟩) := hJ ⟨k, hk'⟩
-    simp only [Function.onFun, h₁, h₂]
-    refine hdisj (e ⟨j, hj'⟩).property (e ⟨k, hk'⟩).property fun hek ↦ hjk ?_
-    simpa using e.injective (Subtype.ext hek)
-  have e₁ : ∑ j ∈ Finset.range s.card, ((J j).2 - (J j).1) = ∑ i ∈ s, ((I i).2 - (I i).1) :=
-    hsum fun q ↦ q.2 - q.1
-  have e₂ : ∑ j ∈ Finset.range s.card, Metric.ediam (F '' Icc (J j).1 (J j).2) =
-      ∑ i ∈ s, Metric.ediam (F '' Icc (I i).1 (I i).2) :=
-    hsum fun q ↦ Metric.ediam (F '' Icc q.1 q.2)
-  have := h' _ hfam (by dsimp only; rw [e₁]; exact hlen)
-  dsimp only at this
-  rwa [e₂] at this
+  obtain ⟨p, hp, hsum⟩ := exists_isIntervalFamilyIn_sum_eq hI hdisj
+  rw [← hsum fun q ↦ q.2 - q.1] at hlen
+  rw [← hsum fun q ↦ Metric.ediam (F '' Icc q.1 q.2)]
+  exact h' p hp hlen
+
+/-- If the oscillation of `F` on every interval `[c, d]` with endpoints in `E` is at most the
+integral over `[c, d]` of a fixed function with finite integral, then `F` is `AC*` on `E`. -/
+theorem AbsContStarOn.of_ediam_le_lintegral {g : ℝ → ℝ≥0∞} (hg : ∫⁻ x, g x ≠ ∞)
+    (h : ∀ c ∈ E, ∀ d ∈ E, c ≤ d → Metric.ediam (F '' Icc c d) ≤ ∫⁻ x in Icc c d, g x) :
+    AbsContStarOn F E := by
+  intro ε hε
+  obtain ⟨δ, hδ, hg'⟩ := exists_pos_setLIntegral_lt_of_measure_lt hg (ENNReal.ofReal_pos.2 hε).ne'
+  obtain ⟨δ', hδ', hδδ'⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hδ
+  refine ⟨δ', NNReal.coe_pos.2 (ENNReal.coe_pos.1 hδ'), fun p hp hlen ↦ ?_⟩
+  have hnonneg : ∀ i ∈ Finset.range p.1, 0 ≤ (p.2 i).2 - (p.2 i).1 := fun i hi ↦
+    sub_nonneg.2 (hp.1 i (Finset.mem_range.1 hi)).2.2
+  refine lt_of_le_of_lt ?_ (hg' (⋃ i ∈ Finset.range p.1, Ioo (p.2 i).1 (p.2 i).2) ?_)
+  · rw [lintegral_biUnion_finset hp.2 fun _ _ ↦ measurableSet_Ioo]
+    refine Finset.sum_le_sum fun i hi ↦ ?_
+    have hi' := hp.1 i (Finset.mem_range.1 hi)
+    rw [setLIntegral_congr Ioo_ae_eq_Icc]
+    exact h _ hi'.1 _ hi'.2.1 hi'.2.2
+  · refine (measure_biUnion_finset_le _ _).trans_lt (lt_of_le_of_lt ?_ hδδ')
+    simp only [Real.volume_Ioo]
+    rw [← ENNReal.ofReal_sum_of_nonneg hnonneg, ← ENNReal.ofReal_coe_nnreal]
+    exact ENNReal.ofReal_le_ofReal hlen.le
 
 /-- If the oscillation of `F` on every interval `[c, d]` with endpoints in `E` is at most
 `K (d - c)`, then `F` is `AC*` on `E`. -/

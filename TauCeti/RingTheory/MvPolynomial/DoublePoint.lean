@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.MvPolynomial.FirstJet
 public import TauCeti.RingTheory.TrivSqZeroExt
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Double points in affine space
@@ -16,10 +17,11 @@ For finitely many points `Pᵢ : σ → R`, `TauCeti.doubleIdeal P` is the squar
 ideal of polynomials vanishing at all of them, `𝔪_P = ker (eval P)`. The quotient
 `R[X] ⧸ doubleIdeal P` is the coordinate ring of the affine scheme of the doubled points `2Pᵢ`.
 
-Over a field and for distinct points, the ideals `𝔪_{Pᵢ}` are pairwise coprime, so `doubleIdeal P`
-is the intersection `⋂ᵢ 𝔪_{Pᵢ}²` of the squared point ideals, and the Chinese remainder theorem
-splits the quotient into the local factors `k[X] ⧸ 𝔪_{Pᵢ}²`. For finitely many variables, each
-factor is the algebra of first jets `TrivSqZeroExt k (σ → k)` (`TauCeti.ker_jetAlgebra`), so
+Over a field, the ideals of distinct points are pairwise coprime, so `doubleIdeal P` is the
+intersection `⋂ᵢ 𝔪_{Pᵢ}²` of the squared point ideals, also when points are repeated. For distinct
+points, the Chinese remainder theorem splits the quotient into the local factors
+`k[X] ⧸ 𝔪_{Pᵢ}²`. For finitely many variables, each factor is the algebra of first jets
+`TrivSqZeroExt k (σ → k)` (`TauCeti.ker_jetAlgebra`), so
 `k[X] ⧸ doubleIdeal P ≃ₐ[k] ∏ᵢ TrivSqZeroExt k (σ → k)`, sending the class of `f` to its values
 and gradients at the points. In particular values and first derivatives at distinct points can be
 prescribed independently by some polynomial, and with `r` variables and `n` points the quotient
@@ -34,7 +36,8 @@ square-zero algebras keeps the nilpotents: it is not the product of the residue 
 
 ## Main results
 
-* `TauCeti.doubleIdeal_eq_iInf`: for distinct points over a field, `doubleIdeal P = ⋂ᵢ 𝔪_{Pᵢ}²`.
+* `TauCeti.doubleIdeal_eq_iInf`: for finitely many points over a field,
+  `doubleIdeal P = ⋂ᵢ 𝔪_{Pᵢ}²`.
 * `TauCeti.mem_doubleIdeal_iff`: a polynomial lies in `doubleIdeal P` exactly when its value and
   first partial derivatives vanish at every point.
 * `TauCeti.exists_forall_jetAlgebra_eq`: first jets at distinct points can be prescribed
@@ -75,27 +78,28 @@ section Field
 
 variable {k : Type*} [Field k] {P : ι → σ → k}
 
-/-- For finitely many distinct points over a field, the square of the ideal of the points is the
-intersection of the squares of the ideals of the individual points. -/
-theorem doubleIdeal_eq_iInf [Finite ι] (hP : Function.Injective P) :
+variable (P) in
+/-- For finitely many points over a field, the square of the ideal of the points is the intersection
+of the squares of the ideals of the individual points. Repetitions among the points are allowed. -/
+theorem doubleIdeal_eq_iInf [Finite ι] :
     doubleIdeal P = ⨅ i, RingHom.ker (eval (P i)) ^ 2 := by
-  cases nonempty_fintype ι
-  have hcop {f : ι → Ideal (MvPolynomial σ k)} (hf : Pairwise (IsCoprime on f)) :
-      ∏ i, f i = ⨅ i, f i := by
-    simpa using Ideal.prod_eq_iInf_of_pairwise_isCoprime (s := Finset.univ) fun i _ j _ h ↦ hf h
-  rw [doubleIdeal_def, ← hcop fun i j h ↦ isCoprime_ker_eval (hP.ne h),
-    ← hcop fun i j h ↦ isCoprime_ker_eval_sq (hP.ne h), Finset.prod_pow]
+  -- Repeated points change neither side, so the points may be indexed by their set.
+  rw [doubleIdeal_def, ← iInf_range' (fun x ↦ RingHom.ker (eval x)) P,
+    ← iInf_range' (fun x ↦ RingHom.ker (eval x) ^ 2) P]
+  exact Ideal.iInf_pow_eq_iInf_of_pairwise_isCoprime _
+    (fun _ _ h ↦ isCoprime_ker_eval (Subtype.coe_injective.ne h)) 2
 
 section JetAlgebra
 
 variable [DecidableEq σ] [Finite σ]
 
-/-- For finitely many distinct points over a field, the ideal of the doubled points is the
-intersection of the kernels of the first jets at the points. -/
-theorem doubleIdeal_eq_iInf_ker_jetAlgebra [Finite ι] (hP : Function.Injective P) :
+variable (P) in
+/-- For finitely many points over a field, the ideal of the doubled points is the intersection of
+the kernels of the first jets at the points. -/
+theorem doubleIdeal_eq_iInf_ker_jetAlgebra [Finite ι] :
     doubleIdeal P =
       ⨅ i, RingHom.ker (jetAlgebra (P i) : MvPolynomial σ k →+* TrivSqZeroExt k (σ → k)) := by
-  simp only [doubleIdeal_eq_iInf hP, ker_jetAlgebra]
+  simp only [doubleIdeal_eq_iInf P, ker_jetAlgebra]
 
 /-- **Simultaneous first-jet interpolation.** At finitely many distinct points in finitely many
 variables over a field, any values and gradients are the values and gradients of a single
@@ -118,7 +122,7 @@ sent to the values and gradients of `f` at the points (`TauCeti.doublePointQuoti
 noncomputable def doublePointQuotientEquiv [Finite ι] (hP : Function.Injective P) :
     (MvPolynomial σ k ⧸ doubleIdeal P) ≃ₐ[k] (ι → TrivSqZeroExt k (σ → k)) :=
   (Ideal.quotientEquivAlgOfEq k <| by
-      rw [doubleIdeal_eq_iInf_ker_jetAlgebra hP]
+      rw [doubleIdeal_eq_iInf_ker_jetAlgebra P]
       ext f
       simp [RingHom.mem_ker, funext_iff]).trans
     (Ideal.quotientKerAlgEquivOfSurjective
@@ -137,13 +141,12 @@ theorem doublePointQuotientEquiv_mk [Finite ι] (hP : Function.Injective P)
 
 end JetAlgebra
 
-/-- For finitely many distinct points over a field, a polynomial lies in the ideal of the doubled
-points exactly when its value and all its first partial derivatives vanish at every point. -/
-theorem mem_doubleIdeal_iff [Finite σ] [Finite ι] (hP : Function.Injective P)
-    {f : MvPolynomial σ k} :
+/-- For finitely many points over a field, a polynomial lies in the ideal of the doubled points
+exactly when its value and all its first partial derivatives vanish at every point. -/
+theorem mem_doubleIdeal_iff [Finite σ] [Finite ι] {f : MvPolynomial σ k} :
     f ∈ doubleIdeal P ↔ ∀ i, eval (P i) f = 0 ∧ ∀ j, eval (P i) (pderiv j f) = 0 := by
   classical
-  simp [doubleIdeal_eq_iInf_ker_jetAlgebra hP, RingHom.mem_ker, jetAlgebra_eq_zero_iff]
+  simp [doubleIdeal_eq_iInf_ker_jetAlgebra P, RingHom.mem_ker, jetAlgebra_eq_zero_iff]
 
 /-- **Length of distinct double points.** Over a field, `n` distinct doubled points in affine
 `r`-space have length `n (r + 1)`: the quotient by their ideal has dimension `n (r + 1)`. -/

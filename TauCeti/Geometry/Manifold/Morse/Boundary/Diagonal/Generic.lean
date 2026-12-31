@@ -9,8 +9,13 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Transverse
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.OrderedFlow
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Flow.Complete
+import TauCeti.Geometry.Manifold.MFDeriv.Prod.ChartedSpaceProd
 import TauCeti.Geometry.Manifold.Measure.SubmersiveFamily
+import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Prod
+import TauCeti.Geometry.Manifold.Morse.Stable.Tangent
 import TauCeti.Geometry.Manifold.TangentCone.Diffeomorph
+import TauCeti.Geometry.Manifold.TangentCone.Prod
+import TauCeti.LinearAlgebra.Submodule.Prod.Basic
 
 /-!
 # Morse–Smale triples from ordered flows near the identity
@@ -41,12 +46,15 @@ perturbed near the vertex, by the diffeomorphism `ψ_t`.
 
 **Moving both leaves.** For arbitrary `X₀`, `X₁` and `X₂` one first moves `X₁` to make `(X₀, X₁)` a
 Morse–Smale pair and then `X₂`
-(`exists_frequently_frequently_isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph`).
+(`exists_frequently_frequently_isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph`). Both leaves
+can also be moved at once, by two families of diffeomorphisms `Ψ i s` and `Ψ j s` that move points
+independently: then `(X₀, (Ψ i s)^* X₁, (Ψ j s)^* X₂)` is a Morse–Smale triple for almost every `s`
+(`isNullSet_setOf_not_isMorseSmaleTriple_mpullback_mpullback`).
 
-For the proof, `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` is a submanifold of `M` when `(X₀, X₁)` is a Morse–Smale
-pair, with tangent spaces the intersections of those of `W^u_{X₀}(a)` and `W^s_{X₁}(b)`. So
-`(X₀, X₁, σ^* X₂)` is a Morse–Smale triple exactly when the diffeomorphism `σ` carries each of these
-submanifolds transversally to each stable manifold `W^s_{X₂}(c)`
+For the proof when one leaf moves, `W^u_{X₀}(a) ∩ W^s_{X₁}(b)` is a submanifold of `M` when
+`(X₀, X₁)` is a Morse–Smale pair, with tangent spaces the intersections of those of `W^u_{X₀}(a)`
+and `W^s_{X₁}(b)`. So `(X₀, X₁, σ^* X₂)` is a Morse–Smale triple exactly when the diffeomorphism `σ`
+carries each of these submanifolds transversally to each stable manifold `W^s_{X₂}(c)`
 (`IsMorseSmalePair.isMorseSmaleTriple_mpullback_iff`), and almost every map in a family
 submersive in the parameter does so (`IsMorseSmalePair.isNullSet_setOf_not_isTransverseAlongPair`),
 by the parametric transversality theorem
@@ -55,7 +63,9 @@ submersive family of diffeomorphisms `Ψ s : M → N` and pseudo-gradient `Y` on
 `(X₀, X₁, (Ψ s)^* Y)` is therefore Morse–Smale for almost every `s`
 (`IsMorseSmalePair.isNullSet_setOf_not_isMorseSmaleTriple_mpullback`); the ordered flows are
 submersive only for small times, which `ContMDiff.measure_setOf_not_inter_ball_eq_zero`
-handles.
+handles. When both leaves move at once, the same transversality theorem is applied to the maps
+`y ↦ (Ψ i s y, Ψ j s y)` from `W^u_{X₀}(a)` to `M × M` and the stable manifolds
+`W^s_{X₁}(b) × W^s_{X₂}(c)` of the product pseudo-gradient (`TauCeti.IsAdaptedPseudoGradient.prod`).
 
 ## Main results
 
@@ -80,6 +90,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   a single Morse–Smale pseudo-gradient.
 * `exists_frequently_frequently_isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph`: the case of
   arbitrary pseudo-gradients, moving both leaves.
+* `isNullSet_setOf_not_isMorseSmaleTriple_mpullback_mpullback`: for two families of diffeomorphisms
+  that move points independently, moving both leaves at once gives a Morse–Smale triple for almost
+  every parameter.
 
 ## References
 
@@ -347,6 +360,86 @@ theorem exists_frequently_frequently_isMorseSmaleTriple_mpullback_orderedFlowDif
     (hX₀.frequently_isMorseSmalePair_mpullback_orderedFlowDiffeomorph hX₁ hf₀ hf₁ hV hc hsurj).mono
       fun t h ↦ h.frequently_isMorseSmaleTriple_mpullback_orderedFlowDiffeomorph hX₂ hf₀
         ((isMorse_comp_diffeomorph_iff _).2 hf₁) hf₂ hV hc hsurj⟩
+
+/-! ### Moving both leaves at once -/
+
+section TwoLeaves
+
+attribute [local instance low] chartedSpaceProd
+
+attribute [local instance] isManifold_chartedSpaceProd
+
+/-- **Y-shaped flow lines with two generic leaves are transverse.** Let `f₀`, `f₁` and `f₂` be Morse
+functions on a compact boundaryless manifold `M`, with adapted pseudo-gradients `X₀`, `X₁` and `X₂`.
+Let `Ψ i s` be families of diffeomorphisms of `M` over a boundaryless finite-dimensional manifold
+`S`, of class `C^n` jointly in the point and in `s` with `n ≥ dim M + 1`, which move points
+independently: for all points `x i`, the derivatives of `s ↦ Ψ i s (x i)` are jointly onto. Then for
+`i ≠ j` the parameters `s` for which `(X₀, (Ψ i s)^* X₁, (Ψ j s)^* X₂)` is not a Morse–Smale triple
+form a null set. In contrast to
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair.isNullSet_setOf_not_isMorseSmaleTriple_mpullback`,
+which moves one leaf, no pair is assumed to be Morse–Smale. -/
+theorem isNullSet_setOf_not_isMorseSmaleTriple_mpullback_mpullback {κ : Type*}
+    {Ψ : κ → S → M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M} {i j : κ}
+    (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
+    (hX₂ : IsAdaptedPseudoGradient f₂ X₂) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
+    (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
+    (hΨ : ∀ i, ContMDiff (𝓘(ℝ, E).prod IS) 𝓘(ℝ, E) n fun p : M × S ↦ Ψ i p.2 p.1)
+    (hn : finrank ℝ E + 1 ≤ n)
+    (hsurj : ∀ (x : κ → M) (s : S) (v : κ → E), ∃ w : TangentSpace IS s,
+      ∀ i, mfderiv IS 𝓘(ℝ, E) (fun s ↦ Ψ i s (x i)) s w = v i) (hij : i ≠ j) :
+    IsNullSet IS {s | ¬ IsMorseSmaleTriple hX₀ (hX₁.mpullback (Ψ i s))
+      (hX₂.mpullback (Ψ j s))} := by
+  have hn : ((finrank ℝ E + 1 : ℕ) : ℕ∞) ≤ n := by exact_mod_cast hn
+  have hle : ((n : ℕ∞) : ℕ∞ω) ≤ ∞ := by exact_mod_cast le_top
+  -- A failure happens at three critical points, of which there are finitely many.
+  refine (IsNullSet.biUnion (s := fun q : M × M × M ↦ {s | ∃ y ∈ hX₀.flow.unstableSet q.1,
+      Ψ i s y ∈ hX₁.flow.stableSet q.2.1 ∧ Ψ j s y ∈ hX₂.flow.stableSet q.2.2 ∧
+      ¬ (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet q.1) y) ⊔
+          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (Ψ i s ⁻¹' hX₁.flow.stableSet q.2.1) y) = ⊤ ∧
+        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet q.1) y) ⊓
+            Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (Ψ i s ⁻¹' hX₁.flow.stableSet q.2.1) y) ⊔
+          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (Ψ j s ⁻¹' hX₂.flow.stableSet q.2.2) y) = ⊤)})
+    (hf₀.finite_setOf_mfderiv_eq_zero.prod (hf₁.finite_setOf_mfderiv_eq_zero.prod
+      hf₂.finite_setOf_mfderiv_eq_zero)).countable fun q hq ↦ ?_).mono fun s hs ↦ ?_
+  · obtain ⟨a, b, c⟩ := q
+    obtain ⟨L, -, ι, hι, hr, -, -⟩ := hX₀.exists_isSmoothEmbedding_unstableSet hf₀ hq.1
+    have hn0 : (n : ℕ∞ω) ≠ 0 := by exact_mod_cast (lt_of_lt_of_le (by simp) hn).ne'
+    have hΦ : ContMDiff (𝓘(ℝ, E).prod IS) 𝓘(ℝ, E × E) n
+        fun p : M × S ↦ (Ψ i p.2 p.1, Ψ j p.2 p.1) := by
+      rw [modelWithCornersSelf_prod (E := E) (F := E)]
+      exact (hΨ i).prodMk (hΨ j)
+    -- Apply parametric transversality to `y ↦ (Ψ i s y, Ψ j s y)` on `W^u_{X₀}(a)`.
+    refine ((hX₁.prod hX₂).isNullSet_setOf_exists_not_transverse_stableSet
+      (hι.contMDiff.of_le hle) hΦ (b, c) (le_trans (Nat.cast_le.2 (Nat.add_le_add_right
+        ((Nat.sub_le _ _).trans (Submodule.finrank_le L)) 1)) hn) fun u s _ v ↦ ?_).mono ?_
+    · classical
+      obtain ⟨w, hw⟩ := hsurj (fun _ ↦ ι u) s (update (fun _ ↦ v.2) i v.1)
+      have hs (i : κ) : MDifferentiableAt IS 𝓘(ℝ, E) (fun s ↦ Ψ i s (ι u)) s :=
+        ((hΨ i).comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable hn0 s
+      exact ⟨w, (LinearMap.congr_fun ((hs i).mfderiv_prodMk_chartedSpaceProd (hs j)) w).trans
+        (Prod.ext ((hw i).trans (update_self ..)) ((hw j).trans (update_of_ne hij.symm ..)))⟩
+    · rintro s ⟨y, hy, h₁, h₂, hne⟩
+      have hs := (hX₁.stableSet_prod hX₂ (b, c)).symm
+      refine ⟨y, ⟨hr ▸ hy, hs ▸ ⟨h₁, h₂⟩⟩, fun h ↦ hne ?_⟩
+      rw [hr, ← hs, MDifferentiableAt.mfderiv_prodMk_chartedSpaceProd
+        ((Ψ i s).mdifferentiable (by simp) y) ((Ψ j s).mdifferentiable (by simp) y),
+        modelWithCornersSelf_prod (E := E) (F := E),
+        span_mtangentConeAt_prod (subset_closure h₁) (subset_closure h₂),
+        ← (Ψ i s).map_span_mtangentConeAt_preimage (by simp),
+        ← (Ψ j s).map_span_mtangentConeAt_preimage (by simp)] at h
+      exact (Submodule.map_prod_sup_prod_map_eq_top_iff
+        ((Ψ i s).isInvertible_mfderiv (by simp)).bijective
+        ((Ψ j s).isInvertible_mfderiv (by simp)).bijective).1 h
+  · simp only [mem_ofPred_eq, isMorseSmaleTriple_iff, not_forall] at hs
+    obtain ⟨a, b, c, y, hy, hne⟩ := hs
+    obtain ⟨ha, hb, hc⟩ := (hX₀.mem_morseYSlice _ _).1 hy
+    rw [stableSet_mpullback hX₁] at hb hne
+    rw [stableSet_mpullback hX₂] at hc hne
+    exact mem_biUnion (x := (a, Ψ i s b, Ψ j s c)) ⟨hX₀.mfderiv_eq_zero_of_mem_unstableSet ha,
+      hX₁.mfderiv_eq_zero_of_mem_stableSet hb, hX₂.mfderiv_eq_zero_of_mem_stableSet hc⟩
+      ⟨y, ha, hb, hc, hne⟩
+
+end TwoLeaves
 
 end IsAdaptedPseudoGradient
 

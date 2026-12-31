@@ -12,6 +12,7 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.GeneratingFunction
+import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Order.Interval.Set.Nat
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.MeasureTheory.Integral.ContinuousMap
@@ -49,11 +50,18 @@ characterization of Mathlib's binomial measure.  The native law remains
   the degenerate laws `Bin(n, 0) = δ₀` and `Bin(n, 1) = δₙ`;
 * `TauCeti.Probability.map_cast_binomial_one_eq_bernoulliMeasure` identifies the single-trial cast
   binomial law `Bin(R, 1, p)` with `Ber((1 : R), 0, p)`;
+* `TauCeti.Probability.binomial_singleton_eq_toNNReal`: the mass of `Bin(n, p)` at `k`, as a
+  product in `[0, ∞]`;
 * `TauCeti.Probability.binomial_singleton_eq_one_iff`: `Bin(n, p)` is the point mass at `k`
   exactly when `k = 0` and `n = 0` or `p = 0`, or `k = n` and `p = 1`, and
   `TauCeti.Probability.binomial_singleton_eq_one_iff_of_ne_zero` is its case `k ≠ 0`;
 * `TauCeti.Probability.binomial_half_real_singleton`: the fair binomial law `Bin(n, 1/2)` gives
   mass `C(n, k) / 2ⁿ` to `k`;
+* `TauCeti.Probability.hasSum_binomial_real_singleton`: the masses `Bin(n, p) {k}` for fixed `k` and
+  `p > 0`, summed over all `n`, add up to `1 / p`, so that
+  `Finset.sum_binomial_real_singleton_le_inv` bounds their sum over a finite set of `n`;
+* `TauCeti.Probability.binomial_real_abs_sub_ge_le_div_sq` is Chebyshev's inequality for the
+  binomial law;
 * `TauCeti.Probability.binomial_conv_binomial` proves additivity of the native binomial laws;
 * `TauCeti.Probability.binomial_add_one` and `TauCeti.Probability.binomial_add_one_real_apply`
   give Pascal's rule: `Bin(n + 1, p)` is the mixture of `Bin(n, p).map (· + 1)` with weight `p`
@@ -206,6 +214,16 @@ theorem map_cast_binomial_one_eq_bernoulliMeasure {R : Type*} [MeasurableSpace R
   rw [binomial_one_eq_bernoulliMeasure, map_bernoulliMeasure' _ _ .of_discrete,
     Nat.cast_one, Nat.cast_zero]
 
+/-- The mass of `Bin(n, p)` at `k`, as a product in `[0, ∞]`. Mathlib's
+`ProbabilityTheory.binomial_singleton` has the same value as the `ENNReal.ofReal` of a real
+product. -/
+theorem binomial_singleton_eq_toNNReal (n k : ℕ) (p : unitInterval) :
+    Bin(n, p) {k} = (n.choose k : ℝ≥0∞) * (unitInterval.toNNReal p : ℝ≥0∞) ^ k *
+      (unitInterval.toNNReal (unitInterval.symm p) : ℝ≥0∞) ^ (n - k) := by
+  rw [← ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness), ← measureReal_def,
+    binomial_real_singleton]
+  simp
+
 /-- The binomial law `Bin(n, p)` is the point mass at `k` exactly when `k = 0` and either `n = 0`
 or `p = 0`, or when `k = n` and `p = 1`. -/
 @[simp]
@@ -257,6 +275,34 @@ theorem binomial_half_real_singleton (n k : ℕ) :
   · rw [mul_assoc, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, ← pow_add, Nat.add_sub_cancel' hk,
       one_div, inv_pow, div_eq_mul_inv]
   · simp [Nat.choose_eq_zero_of_lt hk]
+
+/-- For `p > 0`, the masses of `k` under the laws `Bin(n, p)`, summed over the number `n` of trials,
+add up to `1 / p`: this is the expected number of `n` for which `n` trials give `k` successes. -/
+theorem hasSum_binomial_real_singleton {p : unitInterval} (hp : 0 < p) (k : ℕ) :
+    HasSum (fun n : ℕ ↦ Bin(n, p).real {k}) (p : ℝ)⁻¹ := by
+  have hp0 : (0 : ℝ) < p := hp
+  have hr : ‖(1 - p : ℝ)‖ < 1 := by
+    rw [Real.norm_of_nonneg (sub_nonneg.2 (unitInterval.le_one p))]
+    linarith
+  have hsum := (hasSum_choose_mul_geometric_of_norm_lt_one k hr).mul_left ((p : ℝ) ^ k)
+  have hval : (p : ℝ) ^ k * (1 / (1 - (1 - p : ℝ)) ^ (k + 1)) = (p : ℝ)⁻¹ := by
+    rw [sub_sub_cancel, pow_succ]
+    field_simp
+  -- No mass is lost by starting at `n = k`.
+  have hzero : ∑ n ∈ Finset.range k, Bin(n, p).real {k} = 0 :=
+    Finset.sum_eq_zero fun n hn ↦ by
+      rw [binomial_real_singleton, Nat.choose_eq_zero_of_lt (Finset.mem_range.1 hn)]
+      simp
+  rw [← hasSum_nat_add_iff' k, hzero, sub_zero, ← hval]
+  refine hsum.congr_fun fun n ↦ ?_
+  rw [binomial_real_singleton, Nat.add_sub_cancel]
+  ring
+
+/-- For `p > 0`, the masses of `k` under the laws `Bin(n, p)`, over any finite set of numbers `n` of
+trials, add up to at most `1 / p`. -/
+theorem _root_.Finset.sum_binomial_real_singleton_le_inv (t : Finset ℕ) {p : unitInterval}
+    (hp : 0 < p) (k : ℕ) : ∑ n ∈ t, Bin(n, p).real {k} ≤ (p : ℝ)⁻¹ :=
+  sum_le_hasSum t (fun _ _ ↦ measureReal_nonneg) (hasSum_binomial_real_singleton hp k)
 
 open unitInterval in
 /-- **Pascal's rule** for the binomial law: `Bin(n + 1, p)` is the mixture of the law of
@@ -372,7 +418,7 @@ theorem variance_id_map_cast_binomial (n : ℕ) (p : unitInterval) :
   have hber : HasLaw (Nat.cast : ℕ → ℝ) Ber((1 : ℝ), 0, p) Ber((1 : ℕ), 0, p) :=
     ⟨Measurable.of_discrete.aemeasurable, by simp [map_bernoulliMeasure]⟩
   have hmem : MemLp (Nat.cast : ℕ → ℝ) 2 Ber((1 : ℕ), 0, p) :=
-    (memLp_two_iff_integrable_sq (by fun_prop)).2 (integrable_bernoulliMeasure _ _ _ _)
+    hber.memLp_comp_bernoulliMeasure id 2
   rw [← hsumCast.variance_eq, variance_sum_pi (fun _ ↦ hmem)]
   simp [variance_of_hasLaw_bernoulliMeasure hber, mul_comm]
 
@@ -381,6 +427,19 @@ theorem variance_id_map_cast_binomial (n : ℕ) (p : unitInterval) :
 theorem variance_of_hasLaw_binomial {n : ℕ} {p : unitInterval} {X : Ω → ℝ}
     (hX : HasLaw X Bin(ℝ, n, p) P) : Var[X; P] = p * (1 - p) * n := by
   rw [hX.variance_eq, variance_id_map_cast_binomial]
+
+/-- **Chebyshev's inequality for the binomial law**: `Bin(n, p)` deviates from its mean `p n` by at
+least `d > 0` with probability at most `p (1 - p) n / d ^ 2`. -/
+theorem binomial_real_abs_sub_ge_le_div_sq (n : ℕ) (p : unitInterval) {d : ℝ} (hd : 0 < d) :
+    Bin(n, p).real {k | d ≤ |(k : ℝ) - p * n|} ≤ p * (1 - p) * n / d ^ 2 := by
+  have hcast : HasLaw (Nat.cast : ℕ → ℝ) Bin(ℝ, n, p) Bin(n, p) := hasLaw_map (by fun_prop)
+  have hmem : MemLp (Nat.cast : ℕ → ℝ) 2 Bin(n, p) :=
+    (memLp_two_iff_integrable_sq .of_discrete).2 (integrable_binomial _)
+  have h := meas_ge_le_variance_div_sq hmem hd
+  rw [variance_of_hasLaw_binomial hcast, integral_natCast_binomial] at h
+  have hp0 := unitInterval.nonneg p
+  have hp1 := sub_nonneg.2 (unitInterval.le_one p)
+  exact ENNReal.toReal_le_of_le_ofReal (by positivity) h
 
 /-- The second raw moment of a real-valued binomial law. -/
 theorem integral_sq_id_map_cast_binomial (n : ℕ) (p : unitInterval) :

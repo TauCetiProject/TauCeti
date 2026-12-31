@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
@@ -35,6 +36,8 @@ function `ψ` with compact support and an operator field `M` that is `C¹` at ev
 ## Main results
 
 * `TauCeti.diffusionTerm_eq_sum`: the formula in an arbitrary orthonormal basis.
+* `TauCeti.diffusionTerm_toEuclideanCLM`: on a Euclidean space, for the operator of a matrix `A`,
+  it is `∑ᵢₖ Aᵢₖ ∂ᵢ∂ₖψ(x)`.
 * `TauCeti.diffusionTerm_smul_id`: for `A = c • id` it is `c Δψ`.
 * `TauCeti.integrable_diffusionTerm`: integrability of `x ↦ diffusionTerm (M x) ψ x` for a `C²`
   function `ψ` with compact support and `M` continuous on `tsupport ψ`.
@@ -64,6 +67,19 @@ theorem diffusionTerm_def (A : E →L[ℝ] E) (ψ : E → ℝ) (x : E) :
 theorem diffusionTerm_eq_sum (b : OrthonormalBasis ι ℝ E) (A : E →L[ℝ] E) (ψ : E → ℝ) (x : E) :
     diffusionTerm A ψ x = ∑ j, fderiv ℝ (fderiv ℝ ψ) x (A (b j)) (b j) := by
   simp [diffusionTerm_def, ContinuousLinearMap.traceL_apply_eq_sum _ b]
+
+/-- On a Euclidean space, the contraction with the operator of a matrix `A` is
+`∑ᵢₖ Aᵢₖ ∂ᵢ∂ₖψ(x)`. -/
+theorem diffusionTerm_toEuclideanCLM [DecidableEq ι] (A : Matrix ι ι ℝ)
+    (ψ : EuclideanSpace ℝ ι → ℝ) (x : EuclideanSpace ℝ ι) :
+    diffusionTerm (Matrix.toEuclideanCLM (𝕜 := ℝ) A) ψ x = ∑ i, ∑ k, A i k *
+      fderiv ℝ (fderiv ℝ ψ) x (EuclideanSpace.single i 1) (EuclideanSpace.single k 1) := by
+  have h (k : ι) : Matrix.toEuclideanCLM (𝕜 := ℝ) A (EuclideanSpace.single k 1) =
+      ∑ i, A i k • EuclideanSpace.single i (1 : ℝ) := by
+    ext j
+    simp [Pi.single_apply]
+  rw [diffusionTerm_eq_sum (EuclideanSpace.basisFun ι ℝ), Finset.sum_comm]
+  simp [h]
 
 /-- For the zero matrix `diffusionTerm` is zero. -/
 @[simp] theorem diffusionTerm_zero (ψ : E → ℝ) (x : E) :

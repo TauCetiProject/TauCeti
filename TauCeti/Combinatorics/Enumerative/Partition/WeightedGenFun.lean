@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
+public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.Combinatorics.Enumerative.Partition.BoundedGenFun
 public import TauCeti.RingTheory.QCalculus.FormalProduct
@@ -13,12 +14,16 @@ public import TauCeti.RingTheory.QCalculus.FormalProduct
 import Mathlib.Combinatorics.Enumerative.Partition.GenFun
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.RingTheory.PowerSeries.Jet.Basic
+import TauCeti.RingTheory.PowerSeries.PiTopology
 
 /-!
 # Part-count weighted partition series
 
 Giving each part weight `a` gives the formal inverse of `∏_{j ≥ 1} (1 - a X^j)` for unrestricted
 partitions and the product `∏_{j ≥ 1} (1 + a X^j)` for distinct-part partitions.
+
+Multiplying the distinct-part series by `∏_{j ≥ 1} (1 - a X^j)` gives `∏_{j ≥ 1} (1 - a² X^{2j})`,
+which at weight one relates the series to the pentagonal series.
 
 This file gives coefficient formulas for both series. The product and inverse identities
 give the factors in the Laurent-valued generating function for weighted vector partitions.
@@ -137,5 +142,27 @@ theorem distinctPartGenFun_eq_formalQPochhammerTail {R : Type*} [CommRing R] (a 
   have hh := hasProd_genFun' w
   rw [funext hfactor] at hh
   exact hh.unique (hasProd_formalQPochhammerTail (-a))
+
+/-- Pairing the factors `1 + a X^j` and `1 - a X^j` squares the weight and doubles the exponents. -/
+theorem distinctPartGenFun_mul_formalQPochhammerTail {R : Type*} [CommRing R] (a : R) :
+    distinctPartGenFun a * formalQPochhammerTail a =
+      expand 2 two_ne_zero (formalQPochhammerTail (a ^ 2)) := by
+  let : TopologicalSpace R := ⊥
+  let : DiscreteTopology R := ⟨rfl⟩
+  rw [distinctPartGenFun_eq_formalQPochhammerTail]
+  refine ((hasProd_formalQPochhammerTail (-a)).mul (hasProd_formalQPochhammerTail a)).unique
+    (((hasProd_formalQPochhammerTail (a ^ 2)).map (expand 2 two_ne_zero)
+      (WithPiTopology.continuous_expand 2 two_ne_zero)).congr_fun fun j ↦ ?_)
+  simp only [Function.comp_apply, map_sub, map_one, map_mul, expand_C, map_pow, expand_X,
+    map_neg, ← pow_mul]
+  ring
+
+/-- Formally, `(∑ Q(n) Xⁿ) ∏_{k ≥ 1} (1 - Xᵏ) = ∏_{k ≥ 1} (1 - X²ᵏ)` over every commutative ring,
+where `Q(n)` is the number of partitions of `n` into distinct parts. -/
+theorem distinctPartGenFun_one_mul_pentagonalSeries (R : Type*) [CommRing R] :
+    distinctPartGenFun (1 : R) * PowerSeries.pentagonalSeries R =
+      PowerSeries.expand 2 two_ne_zero (PowerSeries.pentagonalSeries R) := by
+  simpa only [one_pow, formalQPochhammerTail_one] using
+    distinctPartGenFun_mul_formalQPochhammerTail (1 : R)
 
 end Nat.Partition

@@ -9,6 +9,7 @@ public import TauCeti.Probability.BrownianMotion.Bridge.Standard
 public import TauCeti.Topology.ContinuousMap.Vervaat
 import TauCeti.Probability.BrownianMotion.Bridge.Stopped
 import TauCeti.Probability.BrownianMotion.SeparatedMinima
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Topology.Semicontinuity.CompactInfimum
 import TauCeti.Topology.UnitInterval.NNReal
 
@@ -173,6 +174,6 @@ theorem IsBrownianBridge.identDistrib_vervaat_comp_symm (hb : IsBrownianBridge b
     IdentDistrib (fun ω ↦ (vervaat (b ω)).comp ⟨σ, continuous_symm⟩) (fun ω ↦ vervaat (b ω))
       P P := by
   have h := (hb.comp_symm.hasLaw.identDistrib hb.hasLaw).comp measurable_vervaat
-  exact (IdentDistrib.of_ae_eq h.aemeasurable_fst hb.ae_vervaat_comp_symm).symm.trans h
+  exact h.congr hb.ae_vervaat_comp_symm .rfl
 
 end TauCeti
