@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
-public import TauCeti.RepresentationTheory.Automorphic.CentralCharacter
+public import TauCeti.RepresentationTheory.Automorphic.CentralCharacter.LeftEquivariant
 public import TauCeti.RepresentationTheory.Automorphic.CharacterTwist
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 
@@ -41,8 +41,6 @@ representative.
 
 ## Main results
 
-* `TauCeti.adelicSmoothFunctions.mem_leftEquivariant_iff_of_eq_sup`: for `Δ = Γ Z` and `χ` trivial
-  on `Γ`, equivariance under `Δ` is left `Γ`-invariance together with a central character.
 * `TauCeti.adelicSmoothFunctions.algebraMap_mem_smoothSquareIntegrable`: for a finite measure the
   constants belong to the space for the trivial character.
 * `TauCeti.adelicSmoothFunctions.smoothSquareIntegrable_eq_leftEquivariant`: on a compact orbit
@@ -73,36 +71,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
   {D : Type*} [Group D] [TopologicalSpace D]
   {Δ : Subgroup (G × D)} {χ : Δ →* Circle} {f f' : adelicSmoothFunctions I G D}
-
-/-! ### Central characters -/
-
-/-- Let `Δ = Γ Z` with `Z` central, and let `χ` be a character of `Δ` that is trivial on `Γ`. The
-functions that transform by `χ` under left multiplication by `Δ` are the left `Γ`-invariant
-functions with central character `χ|_Z`. -/
-theorem mem_leftEquivariant_iff_of_eq_sup {Γ Z : Subgroup (G × D)} (hΔ : Δ = Γ ⊔ Z)
-    (hZ : Z ≤ Subgroup.center (G × D)) {χ : Δ →* ℂˣ} (hχ : ∀ γ : Δ, γ.val ∈ Γ → χ γ = 1)
-    {f : adelicSmoothFunctions I G D} :
-    f ∈ leftEquivariant I χ ↔ f ∈ leftInvariant I Γ ∧
-      HasCentralCharacter Z (χ.comp (Subgroup.inclusion (hΔ ▸ le_sup_right))) f.val := by
-  subst hΔ
-  have hcomm (z : Z) (x : G × D) : x * z = z * x := Subgroup.mem_center_iff.1 (hZ z.property) x
-  constructor
-  · refine fun h ↦ ⟨mem_leftInvariant_iff.2 fun γ hγ x ↦ ?_,
-      hasCentralCharacter_iff.2 fun z x ↦ ?_⟩
-    · have := mem_leftEquivariant_iff.1 h ⟨γ, (le_sup_left : Γ ≤ Γ ⊔ Z) hγ⟩ x
-      rwa [hχ _ hγ, Units.val_one, one_mul] at this
-    · rw [hcomm]
-      exact mem_leftEquivariant_iff.1 h (Subgroup.inclusion le_sup_right z) x
-  · rintro ⟨hl, hc⟩
-    refine mem_leftEquivariant_iff.2 fun ⟨δ, hδ⟩ x ↦ ?_
-    have : Z.Normal := Subgroup.normal_of_le_center hZ
-    obtain ⟨γ, hγ, z, hz, rfl⟩ := Subgroup.mem_sup_of_normal_right.1 hδ
-    have h : χ ⟨γ * z, hδ⟩ = χ (Subgroup.inclusion le_sup_right ⟨z, hz⟩) := by
-      rw [← one_mul (χ (Subgroup.inclusion _ _)),
-        ← hχ ⟨γ, (le_sup_left : Γ ≤ Γ ⊔ Z) hγ⟩ hγ, ← map_mul]
-      exact congrArg χ (Subtype.ext (by simp))
-    rw [h, mul_assoc, mem_leftInvariant_iff.1 hl γ hγ, ← hcomm ⟨z, hz⟩]
-    exact hc.apply_mul ⟨z, hz⟩ x
 
 /-! ### Functions on the orbit space -/
 

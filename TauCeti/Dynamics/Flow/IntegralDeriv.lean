@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Dynamics.Flow
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Dynamics.Flow.Deriv
 import TauCeti.MeasureTheory.Integral.MeasurePreservingDeriv
 
 /-!
@@ -39,12 +39,8 @@ derivative `F'` along the flow, then `∫ F' dμ = 0`. -/
 theorem integral_eq_zero_of_hasDerivAt {X E : Type*} [TopologicalSpace X]
     [MeasurableSpace X] [BorelSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E] (φ : Flow ℝ X)
     {μ : Measure X} (h_map : ∀ t, μ.map (φ t) = μ) {F F' : X → E} (hF : Integrable F μ)
-    (h_deriv : ∀ x, HasDerivAt (fun t ↦ F (φ t x)) (F' x) 0) : ∫ x, F' x ∂μ = 0 := by
-  refine integral_eq_zero_of_hasDerivAt_comp (φ := φ) φ.cont'.measurable (fun t _ ↦ h_map t) hF
-    (.of_forall fun x t _ ↦ ?_)
-  have h := h_deriv (φ t x)
-  simp only [← φ.map_add] at h
-  rw [← sub_self t] at h
-  simpa only [sub_add_cancel] using h.comp_sub_const t t
+    (h_deriv : ∀ x, HasDerivAt (fun t ↦ F (φ t x)) (F' x) 0) : ∫ x, F' x ∂μ = 0 :=
+  integral_eq_zero_of_hasDerivAt_comp (φ := φ) φ.cont'.measurable (fun t _ ↦ h_map t) hF
+    (.of_forall fun x t _ ↦ hasDerivAt_apply_flow_iff.2 (h_deriv (φ t x)))
 
 end Flow

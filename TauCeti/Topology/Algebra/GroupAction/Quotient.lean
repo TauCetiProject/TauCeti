@@ -981,7 +981,8 @@ instance instContinuousConstSMulOfSMulCommClass {L K Z : Type*} [Group K] [Topol
     [MulAction K Z] [SMul L Z] [SMulCommClass L K Z] [ContinuousConstSMul L Z] :
     ContinuousConstSMul L (orbitRel.Quotient K Z) where
   continuous_const_smul l :=
-    isQuotientMap_quot_mk.continuous_iff.2 (continuous_quot_mk.comp (continuous_const_smul l))
+    isQuotientMap_quot_mk.continuous_iff.2 <|
+      (continuous_quot_mk.comp (continuous_const_smul l)).congr fun z ↦ (smul_mk l z).symm
 
 /-- A continuous action on `Z` that commutes with an action of `K` by homeomorphisms descends to a
 continuous action on the space of `K`-orbits. -/

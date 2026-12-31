@@ -109,13 +109,14 @@ private def expFlow [T2Space G] (Δ : Subgroup (G × D)) [ContinuousConstSMul Δ
     have := topologicalGroup_of_lieGroup I ∞ (G := G)
     have h := GroupLieAlgebra.continuous_mulInvariantExp_smul (I := I) (G := G) X
     have h' : Continuous fun p : ℝ × (G × D) ↦
-        p.2 * ((mulInvariantExp (I := I) (G := G) (p.1 • X), 1) : G × D) := by
-      simp only [Prod.mul_def, mul_one]
+        MulOpposite.op ((mulInvariantExp (I := I) (G := G) (p.1 • X), 1) : G × D) • p.2 := by
+      simp only [op_smul_eq_mul, Prod.mul_def, mul_one]
       exact ((continuous_fst.comp continuous_snd).mul (h.comp continuous_fst)).prodMk
         (continuous_snd.comp continuous_snd)
     rw [← (IsOpenQuotientMap.id.prodMap
       (isOpenQuotientMap_quotientMk (Γ := Δ) (T := G × D))).continuous_comp_iff]
-    exact continuous_quot_mk.comp h'
+    exact (continuous_quot_mk.comp h').congr fun p ↦ (orbitRel.Quotient.smul_mk (K := Δ)
+      (MulOpposite.op ((mulInvariantExp (I := I) (G := G) (p.1 • X), 1) : G × D)) p.2).symm
   map_add' s t q := by
     rw [smul_smul, ← MulOpposite.op_mul, Prod.mk_mul_mk, one_mul, ← mulInvariantExp_add_smul,
       add_comm]
