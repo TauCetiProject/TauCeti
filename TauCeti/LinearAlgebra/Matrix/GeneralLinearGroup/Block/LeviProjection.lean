@@ -35,9 +35,9 @@ The target is a subgroup of `GL m R`. The same projection with values in the pro
   `TauCeti.leviProjection_mem_unitriangularSubgroup_iff`: for a finer ranking `b'`, a block
   triangular matrix lies in the parabolic subgroup of `b'`, or in its unipotent radical, exactly
   when its projection does.
-* `TauCeti.mem_range_generalLinearGroupMap_of_mul_mem`: for a ring homomorphism `R → S`, if the
-  product of a block diagonal and a block upper unitriangular matrix over `S` is in the image of
-  `GL m R`, then so is the block diagonal factor.
+* `TauCeti.mem_range_generalLinearGroupMap_of_mul_mem_of_mem_leviSubgroup`: for a ring homomorphism
+  `R → S`, if the product of a block diagonal and a block upper unitriangular matrix over `S` is in
+  the image of `GL m R`, then so is the block diagonal factor.
 * `TauCeti.coe_blockTriangularGroup_eq_mul`: the factorization `P = M N`.
 * `TauCeti.coe_unitriangularSubgroup_eq_mul`: for a finer ranking `b'`, the unipotent radical `N'`
   of the parabolic subgroup of `b'` factors as `N' = (N' ∩ M) N`.
@@ -148,8 +148,8 @@ theorem ker_leviProjection :
 
 /-- Let `f : R → S` be a ring homomorphism, `g` a block diagonal and `u` a block upper unitriangular
 matrix over `S`. If `g * u` is the image of an invertible matrix over `R`, then so is `g`. -/
-theorem mem_range_generalLinearGroupMap_of_mul_mem {S : Type*} [CommRing S] {f : R →+* S}
-    {g u : GL m S} (hg : g ∈ leviSubgroup b S) (hu : u ∈ unitriangularSubgroup b S)
+theorem mem_range_generalLinearGroupMap_of_mul_mem_of_mem_leviSubgroup {S : Type*} [CommRing S]
+    {f : R →+* S} {g u : GL m S} (hg : g ∈ leviSubgroup b S) (hu : u ∈ unitriangularSubgroup b S)
     (h : g * u ∈ (GeneralLinearGroup.map (n := m) f).range) :
     g ∈ (GeneralLinearGroup.map (n := m) f).range := by
   obtain ⟨p, hp⟩ := h

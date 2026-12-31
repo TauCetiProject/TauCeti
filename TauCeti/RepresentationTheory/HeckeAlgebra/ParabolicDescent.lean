@@ -196,24 +196,28 @@ theorem parabolicDescentAlgHom_apply
   (rfl)
 
 /-- **Parabolic descent in stages.** Let `ψ : M' →* M` and `N' ≤ M` satisfy the conditions for
-descent from `M` to `M'`, and let `N'' = φ(N') N`. If the weight `δ` for `φ` is trivial on `N'`,
-then descent along `φ` followed by descent along `ψ` is descent along `φ ∘ ψ` with the subgroup
-`N''` and the product of the weights. For parabolic subgroups `Q ≤ P` with Levi subgroups `M' ≤ M`,
-the groups `N`, `N'` and `N''` are the unipotent radicals of `P`, `Q ∩ M` and `Q`. -/
+descent from `M` to `M'`, and let `N''` be the subgroup `φ(N') N` of `G`. If the weight `δ` for `φ`
+is trivial on `N'`, then descent along `φ` followed by descent along `ψ` is descent along `φ ∘ ψ`
+with the subgroup `N''` and the product of the weights. For parabolic subgroups `Q ≤ P` with Levi
+subgroups `M' ≤ M`, the groups `N`, `N'` and `N''` are the unipotent radicals of `P`, `Q ∩ M` and
+`Q`. -/
 theorem parabolicDescent_parabolicDescent_apply {ψ : M' →* M} {N' : Subgroup M} {N'' : Subgroup G}
     (hN' : ∀ m, ψ m ∈ Subgroup.normalizer (N' : Set M))
     (hK' : ∀ m, ∀ n ∈ N', ψ m * n ∈ K.comap φ → ψ m ∈ K.comap φ)
     {δ' : M' →* A} (hδ' : ∀ m, ψ m ∈ K.comap φ → δ' m = 1)
-    (hNN : (N'' : Set G) = φ '' N' * (N : Set G)) (hδN : ∀ n ∈ N', δ n = 1)
+    (hNN : N'' = N'.map φ ⊔ N) (hδN : ∀ n ∈ N', δ n = 1)
     {δ'' : M' →* A} (hδδ : ∀ m, δ'' m = δ (ψ m) * δ' m) (f : K.HeckeFunctionAlgebra A) (m : M') :
     parabolicDescent hN' hK' δ' hδ' (parabolicDescent hN hK δ hδ f) m =
-      parabolicDescent (Subgroup.map_comp_mem_normalizer_of_coe_eq_mul hN hN' hNN)
-        (Subgroup.map_comp_mem_of_mul_mem_of_coe_eq_mul hK hK' hNN) δ''
+      parabolicDescent (φ := φ.comp ψ) (N := N'')
+        (fun m ↦ hNN ▸ Subgroup.inf_normalizer_le_normalizer_sup _ _
+          ⟨Subgroup.le_normalizer_map φ (Subgroup.mem_map_of_mem φ (hN' m)), hN (ψ m)⟩)
+        (Subgroup.map_comp_mem_of_mul_mem_of_eq_map_sup hN hK hK' hNN) δ''
         (fun m hm ↦ by rw [hδδ, hδ _ hm, hδ' _ hm, one_mul]) f m := by
   have hr (x : G) (k : G) (hk : k ∈ K) : f (x * k) = f x := f.isHeckeFunction.mul_right x hk
   have hrange : Set.range (φ.comp N'.subtype) * (N : Set G) * K = Set.range N''.subtype * K := by
     rw [MonoidHom.coe_comp, Set.range_comp, coe_subtype, coe_subtype, Subtype.range_coe,
-      Subtype.range_coe, hNN]
+      Subtype.range_coe, hNN, Subgroup.coe_mul_of_left_le_normalizer_right _ _
+        (Subgroup.map_le_iff_le_comap.2 fun n _ ↦ hN n), Subgroup.coe_map]
   have key := Subgroup.finsum_finsum_map_out_mul_out (φ := φ.comp N'.subtype) (N := N) (K := K)
     (J := (K.comap φ).subgroupOf N') (θ := N''.subtype) (L := K.subgroupOf N'')
     (F := fun g ↦ f (φ (ψ m) * g)) (fun n ↦ hN n) (fun _ ↦ id) (fun n ↦ hK n) (fun _ ↦ Iff.rfl)
@@ -225,6 +229,7 @@ theorem parabolicDescent_parabolicDescent_apply {ψ : M' →* M} {N' : Subgroup 
   simp only [parabolicDescent_apply, map_mul, hδN _ (SetLike.coe_mem _), mul_one, hδδ]
   rw [← mul_finsum' _ _ hfin, mul_left_comm, mul_assoc]
   simp only [mul_assoc]
+  simp only [MonoidHom.coe_comp, Function.comp_apply, coe_subtype] at key ⊢
   exact congrArg _ (congrArg _ key)
 
 end

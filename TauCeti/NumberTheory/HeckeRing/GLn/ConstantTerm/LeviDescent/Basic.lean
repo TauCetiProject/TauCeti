@@ -55,10 +55,11 @@ The normalized descent, for `δ = δ_P^{1/2}`, is in
 * `HeckeRing.GLn.leviDescent_one`, `HeckeRing.GLn.leviDescentLevi_one`: descent preserves the unit.
 * `HeckeRing.GLn.leviDescentLevi_leviDescent_apply`: descent in stages, with the product of the
   weights.
-* `HeckeRing.GLn.leviDescent_id_diagonal`: the values of the descent to the diagonal torus are
+* `HeckeRing.GLn.leviDescent_id_diagGL`: the values of the descent to the diagonal torus are
   constant terms, multiplied by the weight.
-* `HeckeRing.GLn.leviDescentLevi_leviDescent_diagonal`: the values of the descent to the diagonal
-  torus through `M` are constant terms, multiplied by both weights.
+* `HeckeRing.GLn.leviDescentLevi_leviDescent_diagGL`: the values of the descent to the diagonal
+  torus through `M` are constant terms, multiplied by both weights, if the weight for `M` is trivial
+  on the upper unitriangular matrices in `M`.
 * `HeckeRing.GLn.leviDescent_const_apply`: for `M = GL_m(K)`, descent only multiplies by the weight.
 
 ## References
@@ -94,7 +95,7 @@ noncomputable def leviDescent (b : m → α) (δ : leviSubgroup b K →* A)
       ((integralGL R K m).subgroupOf (leviSubgroup b K)).HeckeFunctionAlgebra A :=
   parabolicDescent (φ := (leviSubgroup b K).subtype) (N := unitriangularSubgroup b K)
     (fun g ↦ leviSubgroup_le_normalizer_unitriangularSubgroup K b g.property)
-    (fun g _ hu ↦ mem_range_generalLinearGroupMap_of_mul_mem g.property hu) δ hδ
+    (fun g _ hu ↦ mem_range_generalLinearGroupMap_of_mul_mem_of_mem_leviSubgroup g.property hu) δ hδ
 
 /-- The defining sum of the descent of a spherical function. -/
 theorem leviDescent_apply {δ : leviSubgroup b K →* A}
@@ -119,10 +120,10 @@ theorem leviDescent_const_apply (c : α) {δ : leviSubgroup (fun _ : m ↦ c) K 
     (hδ : ∀ g : leviSubgroup (fun _ : m ↦ c) K, (g : GL m K) ∈ integralGL R K m → δ g = 1)
     (f : (integralGL R K m).HeckeFunctionAlgebra A) (g : leviSubgroup (fun _ : m ↦ c) K) :
     leviDescent (fun _ ↦ c) δ hδ f g = δ g * f g := by
-  have h := unitriangularSubgroup_const (n := m) c K
-  rw [leviDescent_apply, h]
-  exact (parabolicDescent_apply _ _ _ _ _ _).symm.trans <|
-    parabolicDescent_bot_apply (φ := (leviSubgroup (fun _ : m ↦ c) K).subtype) δ hδ f g
+  have key := (parabolicDescent_apply _ _ _ _ _ _).symm.trans
+    (parabolicDescent_bot_apply (φ := (leviSubgroup (fun _ : m ↦ c) K).subtype) δ hδ f g)
+  simp only [Subgroup.coe_subtype] at key
+  rw [leviDescent_apply, unitriangularSubgroup_const, key]
 
 end DecidableEq
 
@@ -144,7 +145,7 @@ noncomputable def leviDescentLevi (h : ∀ i j, b' i = b' j → b i = b j)
     (N := (unitriangularSubgroup b' K).subgroupOf (leviSubgroup b K))
     (fun g ↦ blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer K b b'
       (leviSubgroup_le_blockTriangularGroup g.property))
-    (fun g _ hu ↦ mem_range_generalLinearGroupMap_of_mul_mem g.property hu) δ hδ
+    (fun g _ hu ↦ mem_range_generalLinearGroupMap_of_mul_mem_of_mem_leviSubgroup g.property hu) δ hδ
 
 /-- The defining sum of the descent between standard Levi subgroups. -/
 theorem leviDescentLevi_apply (h : ∀ i j, b' i = b' j → b i = b j) {δ : leviSubgroup b' K →* A}
@@ -191,8 +192,8 @@ theorem leviDescentLevi_leviDescent_apply (h : ∀ i j, b i < b j → b' i < b' 
       leviDescent b' δ''
         (fun g hg ↦ by simp [hδδ, hδ (Subgroup.inclusion _ g) hg, hδ' g hg]) f g :=
   parabolicDescent_parabolicDescent_apply (φ := (leviSubgroup b K).subtype) _ _ _ hδ _ _ hδ'
-    (by rw [coe_unitriangularSubgroup_eq_mul h, ← Subgroup.coe_map,
-      Subgroup.subgroupOf_map_subtype])
+    (by rw [Subgroup.subgroupOf_map_subtype, Subgroup.sup_eq_closure_mul,
+      ← coe_unitriangularSubgroup_eq_mul h, Subgroup.closure_eq])
     hδN hδδ f g
 
 end Stages
@@ -203,18 +204,19 @@ variable [LinearOrder m]
 
 /-- **The descent to the diagonal torus is the constant term.** The value at `π ^ a` of the descent
 of `f` to the diagonal torus is the constant term of `f` at `a`, multiplied by the weight. -/
-theorem leviDescent_id_diagonal {δ : leviSubgroup (id : m → m) K →* A}
+theorem leviDescent_id_diagGL {δ : leviSubgroup (id : m → m) K →* A}
     (hδ : ∀ g : leviSubgroup (id : m → m) K, (g : GL m K) ∈ integralGL R K m → δ g = 1)
     (f : (integralGL R K m).HeckeFunctionAlgebra A) (π : Kˣ) (a : m → ℤ) :
     leviDescent id δ hδ f ⟨_, diagGL_mem_leviSubgroup id fun i ↦ π ^ a i⟩ =
       δ ⟨_, diagGL_mem_leviSubgroup id fun i ↦ π ^ a i⟩ * constantTerm π f a := by
   rw [leviDescent_apply, constantTerm_apply, unitriangularSubgroup_id]
 
-/-- **The Satake transform is compatible with descent to a Levi subgroup.** Let `b` be a monotone
-ranking, with Levi subgroup `M`, and let `f` be a spherical function on `GL_m(K)`. Descend `f` to
-`M`, and then from `M` to the diagonal torus. The value at `π ^ a` is the constant term of `f` at
-`a`, multiplied by the weights. -/
-theorem leviDescentLevi_leviDescent_diagonal {b : m → α} (hb : Monotone b)
+/-- **Constant terms are compatible with descent in stages.** Let `b` be a monotone ranking, with
+Levi subgroup `M`, and let `f` be a spherical function on `GL_m(K)`. Descend `f` to `M` with a
+weight `δ` that is trivial on the upper unitriangular matrices in `M`, and then from `M` to the
+diagonal torus with a weight `δ'`. The value at `π ^ a` is the constant term of `f` at `a`,
+multiplied by the values of both weights. -/
+theorem leviDescentLevi_leviDescent_diagGL {b : m → α} (hb : Monotone b)
     {δ : leviSubgroup b K →* A}
     (hδ : ∀ g : leviSubgroup b K, (g : GL m K) ∈ integralGL R K m → δ g = 1)
     (hδN : ∀ g : leviSubgroup b K, (g : GL m K) ∈ upperUnitriangularGroup m K → δ g = 1)
@@ -228,7 +230,7 @@ theorem leviDescentLevi_leviDescent_diagonal {b : m → α} (hb : Monotone b)
   let ι := Subgroup.inclusion (leviSubgroup_le_of_eq_imp_eq (R := K) (τ := b) (τ' := id)
     fun _ _ ↦ congrArg b)
   rw [leviDescentLevi_leviDescent_apply (b := b) (b' := id) (fun _ _ ↦ hb.reflect_lt) hδ
-    (by simpa using hδN) hδ' (δ'' := δ.comp ι * δ') (fun _ ↦ rfl), leviDescent_id_diagonal]
+    (by simpa using hδN) hδ' (δ'' := δ.comp ι * δ') (fun _ ↦ rfl), leviDescent_id_diagGL]
   -- The inclusion `ι` does not change the matrix, so the weights agree by definition.
   rfl
 
@@ -247,9 +249,9 @@ noncomputable def leviDescentAlgHom (b : m → α) (δ : leviSubgroup b F →* A
       ((integralGL R F m).subgroupOf (leviSubgroup b F)).HeckeFunctionAlgebra A :=
   parabolicDescentAlgHom (φ := (leviSubgroup b F).subtype)
     (fun g ↦ leviSubgroup_le_normalizer_unitriangularSubgroup F b g.property)
-    (fun g _ hu ↦ mem_range_generalLinearGroupMap_of_mul_mem g.property hu) δ hδ
+    (fun g _ hu ↦ mem_range_generalLinearGroupMap_of_mul_mem_of_mem_leviSubgroup g.property hu) δ hδ
     (by rw [Subgroup.coe_subtype, Subtype.range_coe,
-      coe_leviSubgroup_mul_unitriangularSubgroup_mul_integralGL])
+      leviSubgroup_mul_unitriangularSubgroup_mul_integralGL_eq_univ])
 
 /-- The algebra homomorphism `leviDescentAlgHom` is `leviDescent`. The low priority lets the `simp`
 lemmas for homomorphisms of algebras, such as `map_mul`, apply first. -/
@@ -271,8 +273,8 @@ noncomputable def leviDescentLeviAlgHom {α : Type*} {b : m → α} {b' : m → 
     (N := (unitriangularSubgroup b' F).subgroupOf (leviSubgroup b F))
     (fun g ↦ blockTriangularGroup_subgroupOf_leviSubgroup_le_normalizer F b b'
       (leviSubgroup_le_blockTriangularGroup g.property))
-    (fun g _ hu ↦ mem_range_generalLinearGroupMap_of_mul_mem g.property hu) δ hδ
-    (range_inclusion_leviSubgroup_mul_unitriangularSubgroup_mul_integralGL h)
+    (fun g _ hu ↦ mem_range_generalLinearGroupMap_of_mul_mem_of_mem_leviSubgroup g.property hu) δ hδ
+    (range_inclusion_mul_unitriangularSubgroup_mul_integralGL_eq_univ h)
 
 /-- The algebra homomorphism `leviDescentLeviAlgHom` is `leviDescentLevi`. The low priority lets the
 `simp` lemmas for homomorphisms of algebras, such as `map_mul`, apply first. -/

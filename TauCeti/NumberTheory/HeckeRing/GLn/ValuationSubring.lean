@@ -18,6 +18,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.Symmetric
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
+import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
 
 /-!
 # Gelfand's trick for `GL_n` over a valuation subring
@@ -57,9 +58,9 @@ For the ring of integers of a valuation the file also has:
   membership in `integralGL v.integer F n` in terms of the entries.
 * `Valuation.exists_eq_mul_diagGL_mul_mem_integralGL`, `Valuation.map_eq_of_mul_diagGL_mul_eq`: the
   Iwasawa decomposition, and the uniqueness of the valuations of its diagonal entries.
-* `HeckeRing.GLn.range_inclusion_leviSubgroup_mul_unitriangularSubgroup_mul_integralGL`: the
+* `HeckeRing.GLn.range_inclusion_mul_unitriangularSubgroup_mul_integralGL_eq_univ`: the
   Iwasawa decomposition in a standard Levi subgroup.
-* `HeckeRing.GLn.coe_leviSubgroup_mul_unitriangularSubgroup_mul_integralGL`: the Iwasawa
+* `HeckeRing.GLn.leviSubgroup_mul_unitriangularSubgroup_mul_integralGL_eq_univ`: the Iwasawa
   decomposition `GL_m(F) = M N GL_m(R)` for a standard parabolic subgroup `M N` and a valuation
   ring `R` with fraction field `F`.
 
@@ -267,32 +268,23 @@ theorem _root_.Valuation.exists_eq_mul_diagGL_mul_mem_integralGL {m F : Type*} [
 /-- **The Iwasawa decomposition for a standard parabolic subgroup**: `GL_m(F) = M N GL_m(R)` for a
 valuation ring `R` with fraction field `F`, where `M` and `N` are the groups of block diagonal and
 of block upper unitriangular matrices for a ranking `b` of the indices. -/
-theorem coe_leviSubgroup_mul_unitriangularSubgroup_mul_integralGL {m α F R : Type*} [Fintype m]
+theorem leviSubgroup_mul_unitriangularSubgroup_mul_integralGL_eq_univ {m α F R : Type*} [Fintype m]
     [DecidableEq m] [LinearOrder α] [CommRing R] [IsDomain R] [ValuationRing R] [Field F]
     [Algebra R F] [IsFractionRing R F] (b : m → α) :
     (leviSubgroup b F : Set (GL m F)) * (unitriangularSubgroup b F : Set (GL m F)) *
       (integralGL R F m : Set (GL m F)) = Set.univ := by
-  -- Choose a linear order of the indices for which `b` is monotone.
-  let e : m → α ×ₗ Fin (Fintype.card m) := fun i ↦ toLex (b i, Fintype.equivFin m i)
-  let _ : LinearOrder m := LinearOrder.lift' e fun i j h ↦
-    (Fintype.equivFin m).injective (congrArg (fun x ↦ (ofLex x).2) h)
-  obtain rfl : ‹DecidableEq m› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
-  -- `LinearOrder.lift'` defines `i ≤ j` as `e i ≤ e j`, so `hij` is a lexicographic comparison.
-  have hb : Monotone b := fun i j hij ↦ Prod.Lex.monotone_fst _ _ (show e i ≤ e j from hij)
-  refine Set.eq_univ_of_forall fun g ↦ ?_
-  obtain ⟨u, hu, t, k, hk, rfl⟩ :=
-    (ValuationRing.valuation R F).exists_eq_mul_diagGL_mul_mem_integralGL g
   rw [← coe_blockTriangularGroup_eq_mul]
-  refine Set.mul_mem_mul (mul_mem (upperTriangularGroup_le_blockTriangularGroup hb
-    (UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup hu))
-      (leviSubgroup_le_blockTriangularGroup (diagGL_mem_leviSubgroup b t))) ?_
-  exact (ValuationRing.integers R F).range_map_algebraMap_integer.le hk
+  refine Set.eq_univ_of_forall fun g ↦ ?_
+  obtain ⟨k, hk⟩ := ValuationRing.exists_mul_map_blockTriangular R b g.val
+  exact Set.mem_mul.2 ⟨g * GeneralLinearGroup.map (algebraMap R F) k,
+    mem_blockTriangularGroup_iff.2 (by simpa using hk), _, inv_mem ⟨k, rfl⟩,
+    mul_inv_cancel_right _ _⟩
 
 /-- **The Iwasawa decomposition in a standard Levi subgroup**: `M = M' (N' ∩ M) M(R)` for a
 valuation ring `R` with fraction field `F`, where `M` and `M'` are the groups of block diagonal
 matrices for a labelling `b` of the indices and for a ranking `b'` with a finer partition, `N'` is
 the group of block upper unitriangular matrices for `b'` and `M(R) = M ∩ GL_m(R)`. -/
-theorem range_inclusion_leviSubgroup_mul_unitriangularSubgroup_mul_integralGL {m α β F R : Type*}
+theorem range_inclusion_mul_unitriangularSubgroup_mul_integralGL_eq_univ {m α β F R : Type*}
     [Fintype m] [DecidableEq m] [LinearOrder β] [CommRing R] [IsDomain R] [ValuationRing R]
     [Field F] [Algebra R F] [IsFractionRing R F] {b : m → α} {b' : m → β}
     (h : ∀ i j, b' i = b' j → b i = b j) :
@@ -308,7 +300,7 @@ theorem range_inclusion_leviSubgroup_mul_unitriangularSubgroup_mul_integralGL {m
   refine Set.eq_univ_of_forall fun g ↦ ?_
   -- Write `g = d * n * k` for `c`, and split off the part `n₂` of `n` in the radical for `b`.
   obtain ⟨_, hdn, k, hk, hg⟩ := Set.mem_mul.1
-    ((coe_leviSubgroup_mul_unitriangularSubgroup_mul_integralGL (R := R) c).superset
+    ((leviSubgroup_mul_unitriangularSubgroup_mul_integralGL_eq_univ (R := R) c).superset
       (Set.mem_univ (g : GL m F)))
   obtain ⟨d, hd, n, hn, rfl⟩ := Set.mem_mul.1 hdn
   obtain ⟨n₁, hn₁, n₂, hn₂, rfl⟩ := Set.mem_mul.1 ((coe_unitriangularSubgroup_eq_mul hc).subset hn)
@@ -322,7 +314,7 @@ theorem range_inclusion_leviSubgroup_mul_unitriangularSubgroup_mul_integralGL {m
     · rw [(mem_leviSubgroup b).1 hn₁M i j hb, one_apply_ne (ne_of_apply_ne b hb)]
   -- As `g⁻¹ d n₁` is block diagonal and `g⁻¹ d n₁ n₂ = k⁻¹` is integral, so is `g⁻¹ d n₁`.
   have hint : (g : GL m F)⁻¹ * (d * n₁) ∈ integralGL R F m := by
-    refine mem_range_generalLinearGroupMap_of_mul_mem
+    refine mem_range_generalLinearGroupMap_of_mul_mem_of_mem_leviSubgroup
       (mul_mem (inv_mem g.property) (mul_mem hdM hn₁M)) hn₂ ?_
     convert inv_mem hk using 1
     rw [← hg]

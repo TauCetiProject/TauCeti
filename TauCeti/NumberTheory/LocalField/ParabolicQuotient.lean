@@ -11,7 +11,7 @@ public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.TitsSystem
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.LocalField
-import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
@@ -43,14 +43,11 @@ namespace TauCeti
 theorem exists_mem_integralGL_mul_mem_blockTriangularGroup {F : Type*} [Field F] [ValuativeRel F]
     {m α : Type*} [Fintype m] [DecidableEq m] [LinearOrder α] (b : m → α) (g : GL m F) :
     ∃ k ∈ integralGL 𝒪[F] F m, ∃ p ∈ blockTriangularGroup F b, g = k * p := by
-  -- Row reduction over the valuation subring makes `W * g` block triangular.
-  obtain ⟨W, hW⟩ := (valuation F).valuationSubring.isValuationPair_toSubring
-    |>.exists_blockTriangular_mul b g.val
-  let k : GL m F := GeneralLinearGroup.map (valuation F).valuationSubring.toSubring.subtype W
-  have hk : k ∈ integralGL 𝒪[F] F m := by
-    rw [(valuation F).integralGL_integer_eq]
-    exact ⟨W, rfl⟩
-  exact ⟨k⁻¹, inv_mem hk, k * g, mem_blockTriangularGroup_iff.2 hW, (inv_mul_cancel_left k g).symm⟩
+  have hg := (leviSubgroup_mul_unitriangularSubgroup_mul_integralGL_eq_univ (R := 𝒪[F]) b).superset
+    (Set.mem_univ g⁻¹)
+  rw [← coe_blockTriangularGroup_eq_mul] at hg
+  obtain ⟨p, hp, k, hk, h⟩ := Set.mem_mul.1 hg
+  exact ⟨k⁻¹, inv_mem hk, p⁻¹, inv_mem hp, by rw [← _root_.mul_inv_rev, h, inv_inv]⟩
 
 /-- **The partial flag varieties of `GL m F` are compact** for a nonarchimedean local field `F`:
 the quotient by a standard parabolic subgroup is compact. -/

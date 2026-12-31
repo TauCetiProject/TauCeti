@@ -13,7 +13,6 @@ public import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 public import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.Topology.Instances.Matrix
-import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.UnipotentRadical
 import TauCeti.MeasureTheory.Measure.Haar.NormalizerConj
 import TauCeti.NumberTheory.LocalField.Haar.Module
@@ -54,9 +53,9 @@ For the upper triangular subgroup of `GL₂` this gives `δ_P(p) = |p₀| / |p�
 * `TauCeti.sq_blockModulusChar_of_sq_eq`: the character for a square root of `q` is a square root
   of `δ_P`.
 * `Units.blockModulusChar_id`: for the upper triangular subgroup the character is
-  `TauCeti.borelModulusChar` of the diagonal entries, and `Units.blockModulusChar_id_diagonal` is
+  `TauCeti.borelModulusChar` of the diagonal entries, and `Units.blockModulusChar_id_diagGL` is
   its value at the diagonal matrices `ϖ ^ a`.
-* `Units.blockModulusChar_eq_one_of_mem_range_map`: the character is trivial on integral matrices.
+* `Units.blockModulusChar_eq_one_of_mem_range_map`: the character is trivial on `P ∩ GL_m(𝒪)`.
 * `Units.isSmoothCharacter_blockModulusChar`: the character is smooth.
 
 ## References
@@ -200,8 +199,8 @@ theorem blockModulusChar_eq_one_of_mem_unitriangularSubgroup (u : Aˣ)
     blockModulusChar F b u p = 1 := by
   simp [blockModulusChar_apply, blockRadicalAdDet_eq_one_of_mem_unitriangularSubgroup p hp]
 
-/-- The modulus character of a standard parabolic subgroup, and its square roots, are trivial on
-integral matrices. -/
+/-- The modulus character of a standard parabolic subgroup `P`, and its square roots, are trivial on
+`P ∩ GL_m(𝒪)`: the integral matrices in `P` with integral inverse. -/
 theorem blockModulusChar_eq_one_of_mem_range_map (u : Aˣ) {p : blockTriangularGroup F b}
     (hp : (p : GL m F) ∈ (GeneralLinearGroup.map (n := m) (algebraMap 𝒪[F] F)).range) :
     blockModulusChar F b u p = 1 := by
@@ -216,7 +215,7 @@ theorem blockModulusChar_eq_one_of_mem_range_map (u : Aˣ) {p : blockTriangularG
 
 /-- The modulus character of the upper triangular subgroup of `GL_m(F)` for the unit `s` has the
 value `s ^ (-∑_{i < j} (a_i - a_j))` at `ϖ ^ a`, for a uniformizer `ϖ`. -/
-theorem blockModulusChar_id_diagonal {m : Type*} [Fintype m] [LinearOrder m] (s : Aˣ) {ϖ : Fˣ}
+theorem blockModulusChar_id_diagGL {m : Type*} [Fintype m] [LinearOrder m] (s : Aˣ) {ϖ : Fˣ}
     (hϖ : normalizedValuation F ϖ = .ofAdd 1) (a : m → ℤ) :
     blockModulusChar F (id : m → m) s (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup
         ⟨_, diagGL_mem_leviSubgroup id fun i ↦ ϖ ^ a i⟩) =
