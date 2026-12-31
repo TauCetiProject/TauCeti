@@ -291,7 +291,7 @@ private theorem ae_bound_cylinder {n : ℕ} {k : Fin n → H}
 
 /-- **Product rule, membership.** On a finite measure space, if `F ∈ 𝔻^{1,2}` and `G` is a
 compactly supported smooth cylinder functional, then `FG ∈ 𝔻^{1,2}`. -/
-private theorem mem_sobolev12_mul_cylinder [IsFiniteMeasure P] {F : Lp ℝ 2 P}
+private theorem mem_sobolev12_mul_cylinder {F : Lp ℝ 2 P}
     (hF : F ∈ sobolev12 W P) {n : ℕ} {k : Fin n → H} {f : EuclideanSpace ℝ (Fin n) → ℝ}
     (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hfc : HasCompactSupport f) {G : Lp ℝ 2 P} {DG : Lp H 2 P}
     (hG : G =ᵐ[P] fun ω ↦ f (wVec W k ω)) (hDG : DG =ᵐ[P] cylinderGrad W k f) {FG : Lp ℝ 2 P}
