@@ -37,7 +37,7 @@ of a simple object is the scalar by which the automorphism acts on it.
   group of characters of the universal grading group;
 * `TauCeti.monoidalAutFunctorEquiv`: it is the group of functors from the universal grading groupoid
   to `kˣ`, with values described by `TauCeti.monoidalAutFunctorEquiv_map` on all morphisms, and by
-  `TauCeti.monoidalAutFunctorEquiv_map_of_map_smul_id` and
+  `TauCeti.monoidalAutFunctorEquiv_map_toHom_smul_id` and
   `TauCeti.monoidalAutFunctorEquiv_symm_app_of_simple` on simple objects;
 * `TauCeti.monoidalAutCharacter_vertexGroupEquiv`: for a simple unit, the functor and the character
   agree under the identification of the vertex group with the universal grading group.
@@ -144,23 +144,24 @@ theorem monoidalAutFunctorEquiv_map (a : Aut (LaxMonoidalFunctor.of (𝟭 C)))
 
 /-- The value of the functor of an automorphism on the generator of the class of a simple object
 `X` is the scalar by which the automorphism acts on `X`. -/
-theorem monoidalAutFunctorEquiv_map_of_map_smul_id (a : Aut (LaxMonoidalFunctor.of (𝟭 C)))
-    {E F : UnitConstituent C} (S : E ⟶ F) (X : C) [Simple X]
-    (hX : S.val = SimpleClasses.classOf X) :
-    (Units.val (α := k)
-      ((monoidalAutFunctorEquiv hS a).map ((UniversalGradingGroupoid.of C).map S))) • 𝟙 X =
+theorem monoidalAutFunctorEquiv_map_toHom_smul_id (a : Aut (LaxMonoidalFunctor.of (𝟭 C)))
+    (X : C) [Simple X] :
+    (Units.val (α := k) ((monoidalAutFunctorEquiv hS a).map
+      ((UniversalGradingGroupoid.of C).map ((SimpleClasses.classOf X).toHom
+        (IsFiniteSemisimpleCategory.isSemisimpleObject (𝟙_ C)))))) • 𝟙 X =
       (LaxMonoidalFunctor.forgetAut (𝟭 C) a).asIso.hom.app X := by
-  rw [monoidalAutFunctorEquiv_map, UniversalGradingGroupoid.toGroup_of_map, hX,
-    monoidalAutCharacter_degree_smul_id]
+  rw [monoidalAutFunctorEquiv_map, UniversalGradingGroupoid.toGroup_of_map,
+    SimpleClasses.toHom_coe, monoidalAutCharacter_degree_smul_id]
 
 /-- The automorphism defined by a functor `F` acts on a simple object `X` as multiplication by the
 value of `F` on the generator of the class of `X`. -/
 theorem monoidalAutFunctorEquiv_symm_app_of_simple
-    (F : UniversalGradingGroupoid C ⥤ SingleObj kˣ) {E K : UnitConstituent C} (S : E ⟶ K)
-    (X : C) [Simple X] (hX : S.val = SimpleClasses.classOf X) :
+    (F : UniversalGradingGroupoid C ⥤ SingleObj kˣ) (X : C) [Simple X] :
     (LaxMonoidalFunctor.forgetAut (𝟭 C) ((monoidalAutFunctorEquiv hS).symm F)).asIso.hom.app X =
-      (Units.val (α := k) (F.map ((UniversalGradingGroupoid.of C).map S))) • 𝟙 X := by
-  rw [← monoidalAutFunctorEquiv_map_of_map_smul_id hS _ S X hX, MulEquiv.apply_symm_apply]
+      (Units.val (α := k) (F.map ((UniversalGradingGroupoid.of C).map
+        ((SimpleClasses.classOf X).toHom
+          (IsFiniteSemisimpleCategory.isSemisimpleObject (𝟙_ C)))))) • 𝟙 X := by
+  rw [← monoidalAutFunctorEquiv_map_toHom_smul_id hS, MulEquiv.apply_symm_apply]
 
 /-- If the tensor unit is simple, the character of an automorphism is its functor on the vertex
 group, under the identification of the vertex group with the universal grading group. -/

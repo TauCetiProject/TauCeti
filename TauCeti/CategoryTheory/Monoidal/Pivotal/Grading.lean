@@ -25,7 +25,7 @@ character of `Q` is computed from its components by `PivotalCategory.characterEq
 Equivalently, the pivotal structures are parametrized by the functors from the universal grading
 groupoid to `kˣ`, as a category with one object (`PivotalCategory.gradingFunctorEquiv`). The value
 of the functor of `Q` on the degree of a simple object `X` is the scalar by which the component of
-`Q` at `X` differs from that of `P` (`PivotalCategory.gradingFunctorEquiv_map_of_map_smul`).
+`Q` at `X` differs from that of `P` (`PivotalCategory.gradingFunctorEquiv_map_toHom_smul`).
 
 The base pivotal structure is explicit: this does not assert that every fusion category has
 a pivotal structure. No finiteness assumption on the set of simple classes or characteristic
@@ -137,13 +137,13 @@ theorem gradingFunctorEquiv_symm_apply (P : PivotalCategory C)
 
 /-- The component of `Q` at a simple object `X` is the component of `P` multiplied by the value of
 the functor of `Q` relative to `P` on the generator of the class of `X`. -/
-theorem gradingFunctorEquiv_map_of_map_smul (P Q : PivotalCategory C) {E F : UnitConstituent C}
-    (S : E ⟶ F) (X : C) [Simple X] (hX : S.val = SimpleClasses.classOf X) :
-    (Units.val (α := k)
-      ((gradingFunctorEquiv hS P Q).map ((UniversalGradingGroupoid.of C).map S))) •
+theorem gradingFunctorEquiv_map_toHom_smul (P Q : PivotalCategory C) (X : C) [Simple X] :
+    (Units.val (α := k) ((gradingFunctorEquiv hS P Q).map
+      ((UniversalGradingGroupoid.of C).map ((SimpleClasses.classOf X).toHom
+        (IsFiniteSemisimpleCategory.isSemisimpleObject (𝟙_ C)))))) •
         P.pivotalIso.hom.app X = Q.pivotalIso.hom.app X := by
   rw [gradingFunctorEquiv_apply, monoidalAutFunctorEquiv_map,
-    UniversalGradingGroupoid.toGroup_of_map, hX, ← characterEquiv_apply,
+    UniversalGradingGroupoid.toGroup_of_map, SimpleClasses.toHom_coe, ← characterEquiv_apply,
     characterEquiv_degree_smul]
 
 end Classification

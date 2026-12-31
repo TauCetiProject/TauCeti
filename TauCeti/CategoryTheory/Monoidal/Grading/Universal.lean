@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.PresentedGroup
 public import TauCeti.CategoryTheory.Semisimple.Basic
 public import TauCeti.CategoryTheory.Simple.Rigid
-import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
+import TauCeti.CategoryTheory.Monoidal.UnitRetract
 
 /-!
 # The universal group of the fusion rules
@@ -144,23 +144,14 @@ theorem degree_classOf_eq_one_of_ne_zero (h1 : IsSemisimpleObject (𝟙_ C)) {X 
   obtain ⟨i, hi⟩ : ∃ i, f ≫ e.hom ≫ biproduct.π S i ≠ 0 := by
     by_contra! h
     exact hf ((cancel_mono e.hom).1 (biproduct.hom_ext _ _ fun i ↦ by simpa using h i))
-  -- The inclusion `j` and the projection `p` of the summand `S i` of the tensor unit give a
-  -- morphism `d : S i ⟶ S i ⊗ S i` which is nonzero after every nonzero morphism to `S i`.
-  let j : S i ⟶ 𝟙_ C := biproduct.ι S i ≫ e.inv
-  let p : 𝟙_ C ⟶ S i := e.hom ≫ biproduct.π S i
-  have hjp : j ≫ p = 𝟙 (S i) := by simp [j, p]
-  let d : S i ⟶ S i ⊗ S i := j ≫ (λ_ (𝟙_ C)).inv ≫ (p ⊗ₘ p)
-  have hq (q : 𝟙_ C ⟶ 𝟙_ C) : (q ⊗ₘ q) ≫ (λ_ (𝟙_ C)).hom = (λ_ (𝟙_ C)).hom ≫ q ≫ q := by
-    rw [tensorHom_def, Category.assoc, leftUnitor_naturality, unitors_equal,
-      rightUnitor_naturality_assoc]
-  have hd : d ≫ (j ⊗ₘ j) ≫ (λ_ (𝟙_ C)).hom ≫ p = 𝟙 (S i) := by
-    simp only [d, Category.assoc, tensorHom_comp_tensorHom_assoc, reassoc_of% hq,
-      Iso.inv_hom_id_assoc, reassoc_of% hjp, hjp]
+  -- The summand `S i` is a retract of the tensor unit, so it is isomorphic to `S i ⊗ S i`.
+  have hp : (biproduct.ι S i ≫ e.inv) ≫ e.hom ≫ biproduct.π S i = 𝟙 (S i) := by simp
+  have := isIso_whiskerLeft_of_comp_eq_id hp
+  let d : S i ≅ S i ⊗ S i := (ρ_ (S i)).symm ≪≫ asIso (S i ◁ (e.hom ≫ biproduct.π S i))
   -- So every simple object with a nonzero morphism to `S i` is a constituent of `S i ⊗ S i`.
   have key {Y : C} [Simple Y] {g : Y ⟶ S i} (hg : g ≠ 0) : degree (SimpleClasses.classOf Y) =
       degree (SimpleClasses.classOf (S i)) * degree (SimpleClasses.classOf (S i)) :=
-    degree_classOf_eq_mul (g ≫ d) fun h ↦ hg <| by
-      rw [← Category.comp_id g, ← hd, reassoc_of% h, zero_comp]
+    degree_classOf_eq_mul (g ≫ d.hom) fun h ↦ hg <| by rwa [← cancel_mono d.hom, zero_comp]
   have hone : degree (SimpleClasses.classOf (S i)) = 1 :=
     mul_eq_left.1 (key (CategoryTheory.id_ne_zero (S i))).symm
   rw [key hi, hone, one_mul]

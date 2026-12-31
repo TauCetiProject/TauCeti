@@ -76,13 +76,8 @@ private def toCharacter (h1 : IsSemisimpleObject (𝟙_ C))
     simpa [eqToHom_map, SingleObj.comp_as_mul] using h'⟩
 
 private theorem toCharacter_degree (h1 : IsSemisimpleObject (𝟙_ C))
-    (F : UniversalGradingGroupoid C ⥤ SingleObj A) {E K : UnitConstituent C} (S : E ⟶ K) :
-    toCharacter h1 F (universalGradingGroup.degree S.val) = F.map ((of C).map S) := by
-  obtain ⟨S, hl, hr⟩ := S
-  obtain rfl := hl.leftUnit_eq h1
-  obtain rfl := hr.rightUnit_eq h1
-  have h : S.toHom h1 = ⟨S, hl, hr⟩ := Subtype.ext (SimpleClasses.toHom_coe h1 S)
-  rw [← h]
+    (F : UniversalGradingGroupoid C ⥤ SingleObj A) (T : SimpleClasses C) :
+    toCharacter h1 F (universalGradingGroup.degree T) = F.map ((of C).map (T.toHom h1)) := by
   simp [toCharacter]
 
 /-- **Characters of the universal grading groupoid.** Let `C` be a preadditive monoidal category
@@ -95,23 +90,20 @@ def functorEquiv (h1 : IsSemisimpleObject (𝟙_ C)) :
   invFun := ofCharacter
   left_inv F := by
     refine functor_ext (fun _ ↦ Subsingleton.elim _ _) fun S ↦ ?_
-    rw [ofCharacter_map_of_map, toCharacter_degree]
-    exact (SingleObj.eqToHom_comp_comp_eqToHom _ (F.map _) _).symm
+    rw [ofCharacter_map_of_map, toCharacter_degree, GroupoidGrading.of_map_eq_universal_degree h1 S]
+    simp [eqToHom_map]
   right_inv χ := universalGradingGroup.hom_ext fun S ↦ by
-    have h := (toCharacter_degree h1 _ (S.toHom h1)).trans (ofCharacter_map_of_map χ _)
-    rwa [SimpleClasses.toHom_coe] at h
+    rw [toCharacter_degree, ofCharacter_map_of_map, SimpleClasses.toHom_coe]
   map_mul' F G := universalGradingGroup.hom_ext fun S ↦ by
-    have h (H : UniversalGradingGroupoid C ⥤ SingleObj A) := toCharacter_degree h1 H (S.toHom h1)
-    simp only [SimpleClasses.toHom_coe] at h
-    rw [mul_apply, h, h, h, SingleObj.mul_map]
+    simp only [mul_apply, toCharacter_degree, Functor.mul_map]
 
-/-- The homomorphism defined by a functor sends the degree of a simple class to the value of the
-functor on the corresponding generator. -/
+/-- The homomorphism defined by a functor sends the degree of a simple class `T` to the value of the
+functor on the generator of `T`. -/
 @[simp]
 theorem functorEquiv_degree (h1 : IsSemisimpleObject (𝟙_ C))
-    (F : UniversalGradingGroupoid C ⥤ SingleObj A) {E K : UnitConstituent C} (S : E ⟶ K) :
-    functorEquiv h1 F (universalGradingGroup.degree S.val) = F.map ((of C).map S) :=
-  toCharacter_degree h1 F S
+    (F : UniversalGradingGroupoid C ⥤ SingleObj A) (T : SimpleClasses C) :
+    functorEquiv h1 F (universalGradingGroup.degree T) = F.map ((of C).map (T.toHom h1)) :=
+  toCharacter_degree h1 F T
 
 /-- The functor defined by a homomorphism `χ` is the functor to the universal grading group followed
 by the inverse of `χ`. The inverse of `χ` cancels the one in

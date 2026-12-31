@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.CategoryTheory.Monoidal.Grading.Universal
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.CategoryTheory.Linear.Automorphism
+import TauCeti.CategoryTheory.Preadditive.Schur
 
 /-!
 # Characters of the universal grading group from monoidal automorphisms
@@ -55,39 +56,23 @@ section Character
 variable {C : Type u} [Category.{v} C] [Preadditive C] [MonoidalCategory C] [Linear k C]
   (hS : ∀ (X : C) [Simple X], Function.Surjective (algebraMap k (End X)))
 
-omit [MonoidalCategory C] in
-include hS in
-private theorem bijective_algebraMap (X : C) [Simple X] :
-    Function.Bijective (algebraMap k (End X)) :=
-  End.bijective_algebraMap_iff.2 ⟨hS X, Simple.not_isZero X⟩
-
-/-- The scalar by which a monoidal automorphism of the identity acts on a simple object. -/
-private def simpleAutScalar (a : Aut (LaxMonoidalFunctor.of (𝟭 C))) (X : C) [Simple X] : kˣ :=
-  (Aut.unitsEquivAut (bijective_algebraMap hS X)).symm
-    (Aut.of ((LaxMonoidalFunctor.forgetAut (𝟭 C) a).asIso.app X))
+/-- The scalar by which a monoidal automorphism of the identity acts on a simple object `X`: the
+component of the automorphism at `X`, as a unit of `k`. -/
+private def simpleAutScalar (X : C) [Simple X] : Aut (LaxMonoidalFunctor.of (𝟭 C)) →* kˣ :=
+  (Aut.unitsEquivAut (End.bijective_algebraMap_of_simple (hS X))).symm.toMonoidHom.comp
+    ((((evaluation C C).obj X).mapAut (𝟭 C)).comp (LaxMonoidalFunctor.forgetAut (𝟭 C)))
 
 private theorem simpleAutScalar_smul_id (a : Aut (LaxMonoidalFunctor.of (𝟭 C)))
     (X : C) [Simple X] :
-    (simpleAutScalar hS a X : k) • 𝟙 X =
-      (LaxMonoidalFunctor.forgetAut (𝟭 C) a).asIso.hom.app X := by
-  rw [simpleAutScalar, Aut.unitsEquivAut_symm_apply_smul_id, Iso.app_hom]
-
-private theorem simpleAutScalar_eq_iff (a : Aut (LaxMonoidalFunctor.of (𝟭 C)))
-    (X : C) [Simple X] (c : kˣ) : simpleAutScalar hS a X = c ↔
-      (LaxMonoidalFunctor.forgetAut (𝟭 C) a).asIso.hom.app X = (c : k) • 𝟙 X := by
-  rw [← simpleAutScalar_smul_id hS a X, Units.ext_iff]
-  exact ((smul_left_injective k (CategoryTheory.id_ne_zero X)).eq_iff).symm
-
-private theorem simpleAutScalar_mul (a b : Aut (LaxMonoidalFunctor.of (𝟭 C)))
-    (X : C) [Simple X] :
-    simpleAutScalar hS (a * b) X = simpleAutScalar hS a X * simpleAutScalar hS b X := by
-  rw [simpleAutScalar_eq_iff, map_mul, Aut.mul_asIso, Iso.trans_hom, NatTrans.comp_app,
-    ← simpleAutScalar_smul_id hS a X, ← simpleAutScalar_smul_id hS b X]
-  simp [smul_smul]
+    (simpleAutScalar hS X a : k) • 𝟙 X =
+      (LaxMonoidalFunctor.forgetAut (𝟭 C) a).asIso.hom.app X :=
+  -- The evaluation functor at `X` sends a natural automorphism to its component at `X`.
+  Aut.unitsEquivAut_symm_apply_smul_id (End.bijective_algebraMap_of_simple (hS X))
+    (((evaluation C C).obj X).mapAut (𝟭 C) (LaxMonoidalFunctor.forgetAut (𝟭 C) a))
 
 private theorem simpleAutScalar_eq_of_iso (a : Aut (LaxMonoidalFunctor.of (𝟭 C)))
     {X Y : C} [Simple X] [Simple Y] (e : X ≅ Y) :
-    simpleAutScalar hS a X = simpleAutScalar hS a Y := by
+    simpleAutScalar hS X a = simpleAutScalar hS Y a := by
   apply Units.ext
   apply smul_left_injective k (CategoryTheory.id_ne_zero X)
   have h := (LaxMonoidalFunctor.forgetAut (𝟭 C) a).asIso.hom.naturality e.hom
@@ -101,9 +86,9 @@ variable [MonoidalPreadditive C] [MonoidalLinear k C]
 
 private theorem simpleAutScalar_tensor (a : Aut (LaxMonoidalFunctor.of (𝟭 C)))
     (S T U : SimpleClasses C) (f : U.repr ⟶ S.repr ⊗ T.repr) (hf : f ≠ 0) :
-    simpleAutScalar hS a U.repr =
-      simpleAutScalar hS a S.repr *
-        simpleAutScalar hS a T.repr := by
+    simpleAutScalar hS U.repr a =
+      simpleAutScalar hS S.repr a *
+        simpleAutScalar hS T.repr a := by
   apply Units.ext
   apply smul_left_injective k hf
   let α := (LaxMonoidalFunctor.forgetAut (𝟭 C) a).asIso.hom
@@ -121,18 +106,10 @@ identity gives a character of the universal grading group: on the degree of a si
 the scalar by which the automorphism acts. -/
 def monoidalAutCharacter : Aut (LaxMonoidalFunctor.of (𝟭 C)) →*
     (universalGradingGroup C →* kˣ) where
-  toFun a := universalGradingGroup.lift (fun S ↦ simpleAutScalar hS a S.repr)
+  toFun a := universalGradingGroup.lift (fun S ↦ simpleAutScalar hS S.repr a)
     (simpleAutScalar_tensor hS a)
-  map_one' := by
-    apply universalGradingGroup.hom_ext
-    intro S
-    rw [universalGradingGroup.lift_degree, one_apply, simpleAutScalar_eq_iff, map_one]
-    simp
-  map_mul' a b := by
-    apply universalGradingGroup.hom_ext
-    intro S
-    simpa only [universalGradingGroup.lift_degree, mul_apply] using
-      simpleAutScalar_mul hS a b S.repr
+  map_one' := universalGradingGroup.hom_ext fun S ↦ by simp
+  map_mul' a b := universalGradingGroup.hom_ext fun S ↦ by simp
 
 /-- The character on the universal degree of a simple object recovers the component of the
 monoidal automorphism at that object. -/
