@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Comp
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ExtendScalars
 
 /-!
 # Extension of scalars around a commutative square of rings
@@ -24,6 +24,8 @@ algebras `L → L'` lying over a map of rings `A → B` gives `L' ⊗_L (L ⊗_A
 
 * `ModuleCat.extendScalarsSquareIso`: the isomorphism
   `extendScalars i ⋙ extendScalars f' ≅ extendScalars f ⋙ extendScalars j`.
+* `ModuleCat.isMonoidal_extendScalarsSquareIso`: the square comparison preserves the unit
+  and tensor products.
 * `ModuleCat.extendScalarsSquareIso_hom_app_tmul`,
   `ModuleCat.extendScalarsSquareIso_inv_app_tmul`: its value on `s ⊗ (1 ⊗ m)`.
 * `ModuleCat.extendScalarsSquareIso_hom_app_one_tmul_tmul`,
@@ -51,6 +53,12 @@ noncomputable def extendScalarsSquareIso :
     extendScalars.{u, u, u} i ⋙ extendScalars.{u, u, u} f' ≅
       extendScalars.{u, u, u} f ⋙ extendScalars.{u, u, u} j :=
   (extendScalarsComp i f').symm ≪≫ extendScalarsComp' f j (f'.comp i) hsq
+
+/-- The scalar-extension comparison around a commutative square of rings is monoidal. -/
+instance isMonoidal_extendScalarsSquareIso :
+    NatTrans.IsMonoidal (extendScalarsSquareIso i f' f j hsq).hom := by
+  unfold extendScalarsSquareIso
+  infer_instance
 
 /-- Extension of scalars around a commutative square sends `s ⊗ (1 ⊗ m)` to `s ⊗ (1 ⊗ m)`. -/
 theorem extendScalarsSquareIso_hom_app_tmul (M : ModuleCat.{u} R₁) (s : R₄) (m : M) :
