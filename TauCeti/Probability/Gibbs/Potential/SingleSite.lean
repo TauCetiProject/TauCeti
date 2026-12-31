@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Probability.Gibbs.Potential.APriori
 public import TauCeti.Probability.Gibbs.Potential.NearestNeighbour
-import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.Measure.Measurability
 
 /-!
 # Single-site laws
@@ -47,18 +47,14 @@ the single-site laws.
   or a probability measure.
 * `TauCeti.Potential.measurable_singleSiteDensity`: for fixed boundary conditions the density
   is measurable in the spin if the singleton Hamiltonian is measurable.
-* `TauCeti.Potential.IsAdmissible.sigmaFinite`: an a priori measure for which some potential on a
-  nonempty countable set of sites is admissible is σ-finite.
-* `TauCeti.Potential.gibbsDistributionWith_zero`: without a priori mass, the Gibbs distribution in
-  a nonempty volume is zero.
 * `TauCeti.Potential.IsAdmissible.measurable_uncurry_singleSiteDensity`,
   `TauCeti.Potential.IsAdmissible.stronglyMeasurable_integral_update_singleSiteLaw`: joint
   measurability of the density, and measurability of integrals over one spin in the boundary
   condition.
 * `TauCeti.Potential.gibbsDistributionWith_singleton`: the Gibbs distribution in one site is the
   image of the single-site law, which depends measurably on the boundary condition
-  (`TauCeti.Potential.IsAdmissible.measurable_gibbsDistributionWith_singleton`).
-* `TauCeti.Potential.gibbsDistributionWith_bind_singleton`,
+  (`TauCeti.Potential.IsAdmissible.measurable_gibbsDistributionWith`).
+* `TauCeti.Potential.gibbsDistributionWith_bind`,
   `TauCeti.Potential.lintegral_lintegral_update_singleSiteLaw`,
   `TauCeti.Potential.integral_integral_update_singleSiteLaw`: resampling one spin of `Λ` leaves the
   Gibbs distribution in `Λ` invariant.
@@ -287,34 +283,7 @@ section FiniteVolume
 
 variable {ρ}
 
-/-- Without a priori mass, the Gibbs distribution in a nonempty volume is zero. -/
-@[simp]
-theorem gibbsDistributionWith_zero {Λ : Finset I} (hΛ : Λ.Nonempty) (ω : I → E) :
-    Φ.gibbsDistributionWith 0 Λ ω = 0 := by
-  obtain ⟨i, hi⟩ := hΛ
-  rw [gibbsDistributionWith_def, Measure.pi_eq_zero_of_eq_zero (k := (⟨i, hi⟩ : Λ)) rfl,
-    withDensity_zero_left, Measure.map_zero, smul_zero]
-
 variable [Countable I]
-
-/-- An a priori measure for which some potential on a nonempty countable set of sites is admissible
-is σ-finite: the single-site partition function is the finite integral of a positive function. -/
-theorem IsAdmissible.sigmaFinite (hΦ : Φ.IsAdmissible ρ) (i : I) : SigmaFinite ρ := by
-  rcases isEmpty_or_nonempty E with hE | ⟨⟨y⟩⟩
-  · rw [Measure.eq_zero_of_isEmpty ρ]
-    infer_instance
-  set w : E → ℝ≥0∞ := fun z ↦
-    ENNReal.ofReal (Real.exp (-Φ.hamiltonian {i} (update (fun _ ↦ y) i z)))
-  have hw : Measurable w :=
-    (hΦ.measurable_ofReal_exp_neg_hamiltonian {i}).comp (measurable_update _)
-  have : IsFiniteMeasure (ρ.withDensity w) := isFiniteMeasure_withDensity <| by
-    rw [← partitionFunctionWith_singleton]
-    exact hΦ.partitionFunctionWith_ne_top {i} _
-  rw [← withDensity_inv_same (μ := ρ) hw
-    (ae_of_all _ fun z ↦ (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne')
-    (ae_of_all _ fun z ↦ ENNReal.ofReal_ne_top)]
-  exact SigmaFinite.withDensity_of_ne_top
-    (ae_of_all _ fun z ↦ ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne')
 
 /-- The single-site density of an admissible potential is jointly measurable in the boundary
 condition and the spin. -/
@@ -335,69 +304,42 @@ theorem IsAdmissible.stronglyMeasurable_integral_update_singleSiteLaw {F : Type*
     [NormedAddCommGroup F] [NormedSpace ℝ F] (hΦ : Φ.IsAdmissible ρ) (i : I) {f : (I → E) → F}
     (hf : StronglyMeasurable f) :
     StronglyMeasurable fun ω ↦ ∫ y, f (update ω i y) ∂Φ.singleSiteLaw ρ i ω := by
-  have := hΦ.sigmaFinite i
-  have h (ω : I → E) : ∫ y, f (update ω i y) ∂Φ.singleSiteLaw ρ i ω =
-      ∫ y, Φ.singleSiteDensity ρ i ω y • f (update ω i y) ∂ρ := by
-    rw [singleSiteLaw_def, integral_withDensity_eq_integral_toReal_smul
-      (measurable_singleSiteDensity Φ ρ (hΦ.measurable_hamiltonian {i}) ω).ennreal_ofReal
-      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
-    simp only [ENNReal.toReal_ofReal (Φ.singleSiteDensity_nonneg ρ i ω _)]
-  simp_rw [h]
-  exact StronglyMeasurable.integral_prod_right'
-    ((hΦ.measurable_uncurry_singleSiteDensity i).stronglyMeasurable.smul
-      (hf.comp_measurable measurable_update'))
-
-/-- The single-site Gibbs distributions of an admissible potential depend measurably on the
-boundary condition. -/
-theorem IsAdmissible.measurable_gibbsDistributionWith_singleton (hΦ : Φ.IsAdmissible ρ) (i : I) :
-    Measurable (Φ.gibbsDistributionWith ρ {i}) :=
-  have := hΦ.sigmaFinite i
-  Measure.measurable_of_measurable_coe _ fun _ hA ↦
-    (measurable_gibbsDistributionWith_apply hΦ {i} hA).mono (cylinderEvents_le_pi) le_rfl
-
-/-- **Resampling one spin.** For `i ∈ Λ`, the Gibbs distribution in `Λ` is the mixture of the
-Gibbs distributions in `{i}` over its own configurations. -/
-theorem gibbsDistributionWith_bind_singleton (hΦ : Φ.IsAdmissible ρ) {Λ : Finset I} {i : I}
-    (hi : i ∈ Λ) (ω : I → E) :
-    (Φ.gibbsDistributionWith ρ Λ ω).bind (Φ.gibbsDistributionWith ρ {i}) =
-      Φ.gibbsDistributionWith ρ Λ ω := by
-  have := hΦ.sigmaFinite i
-  rcases eq_zero_or_neZero ρ with rfl | _
-  · rw [gibbsDistributionWith_zero ⟨i, hi⟩, Measure.bind_zero_left]
-  ext A hA
-  rw [Measure.bind_apply hA (hΦ.measurable_gibbsDistributionWith_singleton i).aemeasurable]
-  exact lintegral_gibbsDistributionWith_gibbsDistributionWith ρ hΦ
-    (Finset.singleton_subset_iff.2 hi) ω hA
+  have hm := hf.integral_measure.comp_measurable (hΦ.measurable_gibbsDistributionWith {i})
+  simpa only [Function.comp_def, gibbsDistributionWith_singleton,
+    integral_map (measurable_update _).aemeasurable hf.aestronglyMeasurable] using hm
 
 /-- Resampling the spin at `i ∈ Λ` from its single-site law does not change the lower integral of a
-function against the Gibbs distribution in `Λ`. -/
+nonnegative extended-real function measurable almost everywhere under the Gibbs distribution
+in `Λ`. -/
 theorem lintegral_lintegral_update_singleSiteLaw (hΦ : Φ.IsAdmissible ρ) {Λ : Finset I} {i : I}
-    (hi : i ∈ Λ) (ω : I → E) {f : (I → E) → ℝ≥0∞} (hf : Measurable f) :
+    (hi : i ∈ Λ) (ω : I → E) {f : (I → E) → ℝ≥0∞}
+    (hf : AEMeasurable f (Φ.gibbsDistributionWith ρ Λ ω)) :
     ∫⁻ x, ∫⁻ y, f (update x i y) ∂Φ.singleSiteLaw ρ i x ∂Φ.gibbsDistributionWith ρ Λ ω =
       ∫⁻ x, f x ∂Φ.gibbsDistributionWith ρ Λ ω := by
-  conv_rhs => rw [← gibbsDistributionWith_bind_singleton hΦ hi ω, Measure.lintegral_bind
-    (hΦ.measurable_gibbsDistributionWith_singleton i).aemeasurable hf.aemeasurable]
-  exact lintegral_congr fun x ↦ by
-    rw [gibbsDistributionWith_singleton, lintegral_map hf (measurable_update x)]
+  have hb := gibbsDistributionWith_bind hΦ (Finset.singleton_subset_iff.2 hi) ω
+  have hm := hΦ.measurable_gibbsDistributionWith {i}
+  rw [funext (Φ.gibbsDistributionWith_singleton ρ i)] at hb hm
+  conv_rhs => rw [← hb]
+  exact (Measure.lintegral_bind_map hm.aemeasurable
+    (ae_of_all _ fun x ↦ (measurable_update x).aemeasurable) (by rwa [hb])).symm
 
 /-- Resampling the spin at `i ∈ Λ` from its single-site law does not change the integral of a
-strongly measurable integrable function against the Gibbs distribution in `Λ`. -/
+Bochner integrable function against the Gibbs distribution in `Λ`. -/
 theorem integral_integral_update_singleSiteLaw {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] (hΦ : Φ.IsAdmissible ρ) {Λ : Finset I} {i : I} (hi : i ∈ Λ) (ω : I → E)
-    {f : (I → E) → F} (hf : StronglyMeasurable f)
-    (hint : Integrable f (Φ.gibbsDistributionWith ρ Λ ω)) :
+    {f : (I → E) → F} (hf : Integrable f (Φ.gibbsDistributionWith ρ Λ ω)) :
     ∫ x, ∫ y, f (update x i y) ∂Φ.singleSiteLaw ρ i x ∂Φ.gibbsDistributionWith ρ Λ ω =
       ∫ x, f x ∂Φ.gibbsDistributionWith ρ Λ ω := by
-  have hb := gibbsDistributionWith_bind_singleton hΦ hi ω
-  conv_rhs => rw [← hb, Measure.integral_bind
-    (hΦ.measurable_gibbsDistributionWith_singleton i).aemeasurable (by rwa [hb])]
-  exact integral_congr_ae (ae_of_all _ fun x ↦ by
-    simp only [gibbsDistributionWith_singleton,
-      integral_map (measurable_update x).aemeasurable hf.aestronglyMeasurable])
+  have hb := gibbsDistributionWith_bind hΦ (Finset.singleton_subset_iff.2 hi) ω
+  have hm := hΦ.measurable_gibbsDistributionWith {i}
+  rw [funext (Φ.gibbsDistributionWith_singleton ρ i)] at hb hm
+  conv_rhs => rw [← hb]
+  exact (Measure.integral_bind_map hm.aemeasurable
+    (ae_of_all _ fun x ↦ (measurable_update x).aemeasurable) (by rwa [hb])).symm
 
 /-- If the single-site laws at the sites of `Λ` are at least `c • ρ` for every boundary condition,
-then under the Gibbs distribution in `Λ` the integral of `f` is at least `c ^ #s` times that of its
-marginal over the spins in `s ⊆ Λ`. -/
+then for measurable nonnegative extended-real `f`, its integral under the Gibbs distribution
+in `Λ` is at least `c ^ #s` times that of its marginal over the spins in `s ⊆ Λ`. -/
 private theorem pow_mul_lintegral_lmarginal_le (hΦ : Φ.IsAdmissible ρ) {Λ : Finset I} {c : ℝ≥0∞}
     (hc : ∀ i ∈ Λ, ∀ x, c • ρ ≤ Φ.singleSiteLaw ρ i x) (ω : I → E) {f : (I → E) → ℝ≥0∞}
     (hf : Measurable f) {s : Finset I} (hs : s ⊆ Λ) :
@@ -413,7 +355,7 @@ private theorem pow_mul_lintegral_lmarginal_le (hΦ : Φ.IsAdmissible ρ) {Λ : 
     rw [Finset.card_insert_of_notMem his, pow_succ, mul_assoc]
     gcongr
     refine (lintegral_const_mul_le _ _).trans ?_
-    rw [← lintegral_lintegral_update_singleSiteLaw hΦ hi ω hg]
+    rw [← lintegral_lintegral_update_singleSiteLaw hΦ hi ω hg.aemeasurable]
     refine lintegral_mono fun x ↦ ?_
     rw [lmarginal_insert _ hf his, ← smul_eq_mul, ← lintegral_smul_measure]
     exact lintegral_mono' (hc i hi x) le_rfl

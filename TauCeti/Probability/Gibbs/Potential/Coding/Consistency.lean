@@ -6,13 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
-public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.Probability.Gibbs.Potential.Coding.Contrast
-import TauCeti.Analysis.SpecialFunctions.Log.Basic
-import TauCeti.Analysis.SpecialFunctions.Log.MulLog
-import TauCeti.InformationTheory.KullbackLeibler.Basic
+public import TauCeti.Probability.Gibbs.Potential.SingleSite.RelativeEntropy
+import TauCeti.Algebra.Order.BigOperators.Expect
 import TauCeti.MeasureTheory.Integral.Lebesgue.Support
-import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 import TauCeti.Probability.Gibbs.Potential.Coding.Frequency
 import TauCeti.Probability.Gibbs.Potential.WeakLaw
 import TauCeti.Statistics.Estimation.MinContrast
@@ -52,10 +49,6 @@ appear with a positive frequency.
 
 ## Main results
 
-* `TauCeti.Potential.IsAdmissible.absolutelyContinuous_singleSiteLaw`,
-  `TauCeti.Potential.IsAdmissible.llr_singleSiteLaw_ae_eq`,
-  `TauCeti.Potential.IsAdmissible.toReal_klDiv_singleSiteLaw`: absolute continuity, log-likelihood
-  ratio and relative entropy of the single-site laws of admissible potentials.
 * `TauCeti.Potential.tendstoInMeasure_of_codingLogLik_le`: consistency for a properly coloured
   set `S` of sites.
 * `TauCeti.Potential.tendstoInMeasure_codingEstimator`: consistency of the coding estimator.
@@ -80,107 +73,8 @@ namespace TauCeti.Potential
 variable {I E : Type*} [MeasurableSpace E] [DecidableEq I] [Countable I]
   {ρ : Measure E}
 
-section KullbackLeibler
-
-variable {Φ Ψ : Potential I E}
-
-/-- The single-site laws of any potential are absolutely continuous with respect to those of an
-admissible potential, whatever the sites and the boundary conditions. -/
-theorem IsAdmissible.absolutelyContinuous_singleSiteLaw (hΨ : Ψ.IsAdmissible ρ)
-    (Φ : Potential I E) (i j : I) (ω η : I → E) :
-    Φ.singleSiteLaw ρ i ω ≪ Ψ.singleSiteLaw ρ j η := by
-  have := hΨ.sigmaFinite j
-  rcases eq_zero_or_neZero ρ with rfl | _
-  · rw [singleSiteLaw_def, withDensity_zero_left]
-    exact Measure.AbsolutelyContinuous.zero _
-  rw [singleSiteLaw_def, singleSiteLaw_def]
-  refine (withDensity_absolutelyContinuous _ _).trans (withDensity_absolutelyContinuous'
-    (measurable_singleSiteDensity Ψ ρ (hΨ.measurable_hamiltonian {j}) η).ennreal_ofReal.aemeasurable
-    (ae_of_all _ fun y ↦ (ENNReal.ofReal_pos.2 (Ψ.singleSiteDensity_pos ρ y
-      (hΨ.partitionFunctionWith_ne_zero _ _) (hΨ.partitionFunctionWith_ne_top _ _))).ne'))
-
-/-- The log-likelihood ratio of the single-site laws of two admissible potentials with the same
-boundary condition is the difference of the logarithms of the single-site densities. -/
-theorem IsAdmissible.llr_singleSiteLaw_ae_eq (hΦ : Φ.IsAdmissible ρ) (hΨ : Ψ.IsAdmissible ρ)
-    (i : I) (ω : I → E) :
-    llr (Φ.singleSiteLaw ρ i ω) (Ψ.singleSiteLaw ρ i ω) =ᵐ[Φ.singleSiteLaw ρ i ω]
-      fun y ↦ Real.log (Φ.singleSiteDensity ρ i ω y) - Real.log (Ψ.singleSiteDensity ρ i ω y) := by
-  have hac := hΨ.absolutelyContinuous_singleSiteLaw Φ i i ω ω
-  have hσ : SigmaFinite (Ψ.singleSiteLaw ρ i ω) := inferInstance
-  rw [singleSiteLaw_def Ψ] at hσ hac ⊢
-  rw [singleSiteLaw_def Φ] at hac ⊢
-  exact llr_withDensity_ofReal_ae_eq
-    (measurable_singleSiteDensity Φ ρ (hΦ.measurable_hamiltonian {i}) ω).aemeasurable
-    (measurable_singleSiteDensity Ψ ρ (hΨ.measurable_hamiltonian {i}) ω).aemeasurable hac
-
-/-- The relative entropy of the single-site laws of two admissible potentials with the same
-boundary condition is the mean of the logarithm of the ratio of the single-site densities. If
-the relative entropy is infinite, the logarithm is not integrable and both sides are zero. -/
-theorem IsAdmissible.toReal_klDiv_singleSiteLaw (hΦ : Φ.IsAdmissible ρ) (hΨ : Ψ.IsAdmissible ρ)
-    (i : I) (ω : I → E) :
-    (klDiv (Φ.singleSiteLaw ρ i ω) (Ψ.singleSiteLaw ρ i ω)).toReal =
-      ∫ y, (Real.log (Φ.singleSiteDensity ρ i ω y) - Real.log (Ψ.singleSiteDensity ρ i ω y))
-        ∂Φ.singleSiteLaw ρ i ω := by
-  have := hΦ.sigmaFinite i
-  rcases eq_zero_or_neZero ρ with rfl | _
-  · simp [singleSiteLaw_def]
-  have := Φ.isProbabilityMeasure_singleSiteLaw ρ (hΦ.partitionFunctionWith_ne_zero {i} ω)
-    (hΦ.partitionFunctionWith_ne_top {i} ω)
-  have := Ψ.isProbabilityMeasure_singleSiteLaw ρ (hΨ.partitionFunctionWith_ne_zero {i} ω)
-    (hΨ.partitionFunctionWith_ne_top {i} ω)
-  rw [toReal_klDiv_of_measure_eq (hΨ.absolutelyContinuous_singleSiteLaw Φ i i ω ω)
-    (by simp only [measure_univ])]
-  exact integral_congr_ae (hΦ.llr_singleSiteLaw_ae_eq hΨ i ω)
-
-end KullbackLeibler
-
 variable {Φ Ψ : Potential I E} {G : SimpleGraph I} {S C : Set I} [DecidablePred (· ∈ S)]
   [DecidablePred (· ∈ C)]
-
-omit [Countable I] in
-/-- If two single-site densities at `i` take values in `[c, M]` at `y`, with `c > 0`, their
-logarithms there differ by at most `log (M / c)`. -/
-private theorem abs_log_singleSiteDensity_sub_le {c M : ℝ} (hc : 0 < c) {i : I} {ω : I → E} {y : E}
-    (hΦb : Φ.singleSiteDensity ρ i ω y ∈ Icc c M) (hΨb : Ψ.singleSiteDensity ρ i ω y ∈ Icc c M) :
-    |Real.log (Φ.singleSiteDensity ρ i ω y) - Real.log (Ψ.singleSiteDensity ρ i ω y)| ≤
-      Real.log (M / c) := by
-  -- an upper bound `M` for one value is at most `M / c` times any other value
-  have h {p q : ℝ} (hp : p ∈ Icc c M) (hq : q ∈ Icc c M) : p ≤ M / c * q := by
-    rw [div_mul_eq_mul_div, le_div_iff₀ hc]
-    exact mul_le_mul hp.2 hq.1 hc.le (hc.le.trans (hp.1.trans hp.2))
-  exact Real.abs_log_sub_log_le_log (hc.trans_le hΦb.1) (hc.trans_le hΨb.1) (h hΦb hΨb) (h hΨb hΦb)
-
-omit [Countable I] in
-/-- If the single-site densities of two potentials at `i` lie in `[c, M]` with `c > 0`, the relative
-entropy of the single-site laws at `i` is finite. -/
-private theorem klDiv_singleSiteLaw_ne_top {c M : ℝ} (hc : 0 < c) {i : I} {ω : I → E}
-    (hΦb : ∀ y, Φ.singleSiteDensity ρ i ω y ∈ Icc c M)
-    (hΨb : ∀ y, Ψ.singleSiteDensity ρ i ω y ∈ Icc c M) :
-    klDiv (Φ.singleSiteLaw ρ i ω) (Ψ.singleSiteLaw ρ i ω) ≠ ∞ := by
-  -- a positive density forces a positive finite partition function, so the laws are finite
-  have hfin {Φ : Potential I E} (hb : ∀ y, Φ.singleSiteDensity ρ i ω y ∈ Icc c M) :
-      IsFiniteMeasure (Φ.singleSiteLaw ρ i ω) := by
-    rcases isEmpty_or_nonempty E with hE | ⟨⟨y⟩⟩
-    · rw [Measure.eq_zero_of_isEmpty (Φ.singleSiteLaw ρ i ω)]
-      infer_instance
-    · have hZ : (Φ.partitionFunctionWith ρ {i} ω).toReal ≠ 0 := fun h ↦ by
-        have := (hb y).1
-        rw [singleSiteDensity_def, h, div_zero] at this
-        exact this.not_gt hc
-      have := Φ.isProbabilityMeasure_singleSiteLaw ρ (ENNReal.toReal_ne_zero.1 hZ).1
-        (ENNReal.toReal_ne_zero.1 hZ).2
-      infer_instance
-  have := hfin hΦb
-  have := hfin hΨb
-  refine klDiv_ne_top_of_le_smul (c := (M / c).toNNReal) ?_
-  rw [singleSiteLaw_def, singleSiteLaw_def]
-  refine (withDensity_mono (ae_of_all _ fun y ↦ ?_)).trans_eq
-    (withDensity_smul' ((M / c).toNNReal : ℝ≥0∞) _ ENNReal.coe_ne_top)
-  have hM : 0 ≤ M := hc.le.trans ((hΦb y).1.trans (hΦb y).2)
-  rw [Pi.smul_apply, smul_eq_mul, ← ENNReal.ofReal, ← ENNReal.ofReal_mul (div_nonneg hM hc.le)]
-  refine ENNReal.ofReal_le_ofReal ((hΦb y).2.trans ?_)
-  rw [div_mul_eq_mul_div, le_div_iff₀ hc]
-  exact mul_le_mul_of_nonneg_left (hΨb y).1 hM
 
 /-- The average over the sites of `S ∩ D` of the logarithmic ratios of the single-site densities
 of two potentials, minus their conditional means, tends to zero in measure under every finite Gibbs
@@ -218,48 +112,11 @@ private theorem tendstoInMeasure_average_log_sub_log_sub_klDiv [SigmaFinite ρ] 
   simpa only [singleSiteDensity_update_self, update_self, ← hΦ.toReal_klDiv_singleSiteLaw hΨ]
     using h
 
-omit [MeasurableSpace E] [DecidableEq I] [Countable I] in
-/-- Let `t` be a lower bound for the relative entropies of the single-site laws at the sites
-`i ∈ C ⊆ S` whose block configuration lies in `A`. If the sites of `C` make up at least the
-proportion `r` of `S ∩ D`, then the average relative entropy over `S ∩ D` is at least `r * t` times
-the proportion of the sites of `C ∩ D` whose block configuration lies in `A`. -/
-private theorem mul_frequency_le_average {β : Type*} (nb : I → β → I) (hCS : C ⊆ S)
-    {D : Finset I} {r t : ℝ} (ht : 0 ≤ t)
-    (hr : r * #{i ∈ D | i ∈ S} ≤ #{i ∈ D | i ∈ C}) {A : Set (β → E)} [DecidablePred (· ∈ A)]
-    {ω : I → E} {g : I → ℝ} (hg0 : ∀ i, 0 ≤ g i)
-    (hg : ∀ i ∈ C, (fun k ↦ ω (nb i k)) ∈ A → t ≤ g i) :
-    r * t * ((#{i ∈ D | i ∈ C} : ℝ)⁻¹ * #{i ∈ D | i ∈ C ∧ (fun k ↦ ω (nb i k)) ∈ A}) ≤
-      (#{i ∈ D | i ∈ S} : ℝ)⁻¹ * ∑ i ∈ D with i ∈ S, g i := by
-  set N : ℝ := (#{i ∈ D | i ∈ S} : ℝ)
-  set N₁ : ℝ := (#{i ∈ D | i ∈ C} : ℝ)
-  set NA : ℝ := (#{i ∈ D | i ∈ C ∧ (fun k ↦ ω (nb i k)) ∈ A} : ℝ)
-  have hsum : t * NA ≤ ∑ i ∈ D with i ∈ S, g i := by
-    calc t * NA = ∑ i ∈ D with i ∈ C ∧ (fun k ↦ ω (nb i k)) ∈ A, t := by
-          rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
-      _ ≤ ∑ i ∈ D with i ∈ C ∧ (fun k ↦ ω (nb i k)) ∈ A, g i :=
-          Finset.sum_le_sum fun i hi ↦
-            hg i (Finset.mem_filter.1 hi).2.1 (Finset.mem_filter.1 hi).2.2
-      _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg
-          (Finset.monotone_filter_right D fun _ _ h ↦ hCS h.1) fun i _ _ ↦ hg0 i
-  have hfreq : r * (N₁⁻¹ * NA) ≤ N⁻¹ * NA := by
-    have hN₁ : 0 ≤ N₁ := Nat.cast_nonneg _
-    rcases hN₁.eq_or_lt' with h0 | h0
-    · rw [h0, inv_zero, zero_mul, mul_zero]
-      positivity
-    · have hN : 0 < N := h0.trans_le <| Nat.cast_le.2 <|
-        Finset.card_le_card (Finset.monotone_filter_right D fun _ _ h ↦ hCS h)
-      rw [← mul_assoc]
-      gcongr
-      rwa [← div_eq_mul_inv, div_le_iff₀ h0, inv_mul_eq_div, le_div_iff₀ hN]
-  calc r * t * (N₁⁻¹ * NA) = t * (r * (N₁⁻¹ * NA)) := by ring
-    _ ≤ t * (N⁻¹ * NA) := by gcongr
-    _ = N⁻¹ * (t * NA) := by ring
-    _ ≤ _ := by gcongr
-
 /-- **Asymptotic separation of the contrasts.** Suppose that the relative entropies of the
 single-site laws of `Φ` and `Ψ` at the sites of `C` are bounded below by a function `m` of the block
-configuration that is not almost everywhere zero. Then there is `k > 0` such that under a finite
-Gibbs measure of `Φ`, the average over `S ∩ D_n` of the logarithmic ratios of the single-site
+configuration with nonzero lower Lebesgue integral under the block product measure. Then there
+is `k > 0` such that under a finite Gibbs measure of `Φ`, the average over `S ∩ D_n` of the
+logarithmic ratios of the single-site
 densities of `Φ` and `Ψ` is larger than `k - ε` off a set whose measure tends to zero, for every
 `ε > 0`. -/
 private theorem exists_pos_tendsto_measure_average_log_sub_log_le [SigmaFinite ρ] [NeZero ρ]
@@ -303,8 +160,9 @@ private theorem exists_pos_tendsto_measure_average_log_sub_log_le [SigmaFinite �
     refine (ae_all_iff.2 fun i ↦ ?_)
     by_cases hi : i ∈ C
     · filter_upwards [hm i hi] with ω hω _ hωA
-      exact (ENNReal.toReal_mono (klDiv_singleSiteLaw_ne_top hc (hΦb i (hCS hi) _)
-        (hΨb i (hCS hi) _)) ((htm _ hωA).trans hω)).trans' (by simp)
+      exact (ENNReal.toReal_mono (klDiv_singleSiteLaw_ne_top hc
+        (fun y ↦ (hΦb i (hCS hi) ω.val y).2) (fun y ↦ (hΨb i (hCS hi) ω.val y).1))
+        ((htm _ hωA).trans hω)).trans' (by simp)
     · exact ae_of_all _ fun ω h ↦ absurd h hi
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
     (by simpa only [add_zero] using hfreq.add havg) (Eventually.of_forall fun _ ↦ bot_le) ?_
@@ -314,8 +172,8 @@ private theorem exists_pos_tendsto_measure_average_log_sub_log_le [SigmaFinite �
   by_contra hnot
   simp only [mem_union, mem_ofPred_eq, not_or, not_le, Pi.zero_apply, sub_zero,
     Real.norm_eq_abs, Finset.sum_sub_distrib, mul_sub] at hωk hnot
-  have hkl := mul_frequency_le_average (nb := nb) hCS t.coe_nonneg hn
-    (fun i ↦ ENNReal.toReal_nonneg) hω
+  have hkl := mul_frequency_le_average (fun i ↦ (fun k ↦ ω.val (nb i k)) ∈ A) hCS
+    t.coe_nonneg hn (fun i _ _ ↦ ENNReal.toReal_nonneg) (fun i _ ↦ hω i)
   have hfr := mul_lt_mul_of_pos_left hnot.1 hrt
   have hε' : r * t * (ε / (2 * (r * t))) = ε / 2 := by field_simp
   rw [mul_sub, hε'] at hfr
@@ -324,26 +182,6 @@ private theorem exists_pos_tendsto_measure_average_log_sub_log_le [SigmaFinite �
 /-! ### Consistency -/
 
 variable {P : Type*} [PseudoMetricSpace P] {Φ : P → Potential I E} {Θ : Set P} {θ₀ : P}
-
-omit [Countable I] [PseudoMetricSpace P] in
-/-- If the single-site densities at the sites of `S` for the parameters `α` and `α'` are at least
-`c` and differ by at most `c * δ`, then the normalised coding log-likelihoods of `α` and `α'`
-differ by at most `δ`. -/
-private theorem abs_inv_mul_codingLogLik_sub_le {D : Finset I} {α α' : P} {ω : I → E} {c δ : ℝ}
-    (hc : 0 < c) (hδ : 0 ≤ δ) (hα : ∀ i ∈ S, ∀ y, c ≤ (Φ α).singleSiteDensity ρ i ω y)
-    (hα' : ∀ i ∈ S, ∀ y, c ≤ (Φ α').singleSiteDensity ρ i ω y)
-    (h : ∀ i ∈ S, ∀ y,
-      |(Φ α).singleSiteDensity ρ i ω y - (Φ α').singleSiteDensity ρ i ω y| ≤ c * δ) :
-    |(#{i ∈ D | i ∈ S} : ℝ)⁻¹ * codingLogLik Φ ρ S D α ω -
-      (#{i ∈ D | i ∈ S} : ℝ)⁻¹ * codingLogLik Φ ρ S D α' ω| ≤ δ := by
-  have hsum : |codingLogLik Φ ρ S D α ω - codingLogLik Φ ρ S D α' ω| ≤ #{i ∈ D | i ∈ S} * δ := by
-    rw [codingLogLik_def, codingLogLik_def, ← Finset.sum_sub_distrib, ← nsmul_eq_mul]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_card_nsmul _ _ _ fun i hi ↦ ?_)
-    have hi := (Finset.mem_filter.1 hi).2
-    exact le_of_mul_le_mul_left ((Real.mul_abs_log_sub_log_le (hα i hi _) (hα' i hi _)).trans
-      (h i hi _)) hc
-  rw [← mul_sub, abs_mul, abs_inv, Nat.abs_cast]
-  exact inv_mul_le_of_le_mul₀ (Nat.cast_nonneg _) hδ hsum
 
 variable [SigmaFinite ρ] [NeZero ρ] (Γ : Type*) [Group Γ] [MulAction Γ I] [TopologicalSpace E]
 
@@ -361,9 +199,9 @@ finitely many colours of `col`, with `#(S ∩ D_n) → ∞`, and let the sites `
   least the function `m α` of the block configuration, whose lower integral vanishes only
   if `α = θ₀`.
 
-Let `μ` be a finite Gibbs measure of `Φ θ₀`. Then all random parameters `θhat n` in `Θ` whose log
-likelihood `∑_{i ∈ S ∩ D_n} log π_i(ω_i | ω; θ)` is at least that of `θ₀`, in particular its
-maximizers over `Θ`, tend to `θ₀` in `μ`-measure. No measurability of `θhat n` is assumed. -/
+Let `μ` be a finite Gibbs measure of `Φ θ₀`. Then all random parameters `θhat n` in `Θ` whose
+log-pseudolikelihood `∑_{i ∈ S ∩ D_n} log π_i(ω_i | ω; θ)` is at least that of `θ₀`, including
+its maximizers over `Θ`, tend to `θ₀` in `μ`-measure. No measurability of `θhat n` is assumed. -/
 theorem tendstoInMeasure_of_codingLogLik_le (hΘ : IsCompact Θ) (hθ₀ : θ₀ ∈ Θ)
     (hadm : ∀ θ ∈ Θ, (Φ θ).IsAdmissible ρ) (hnn : ∀ θ ∈ Θ, (Φ θ).IsNearestNeighbour G)
     {κ : Type*} [Finite κ] (col : I → κ) (hcol : ∀ i ∈ S, ∀ j ∈ S, G.Adj i j → col i ≠ col j)
@@ -405,9 +243,9 @@ theorem tendstoInMeasure_of_codingLogLik_le (hΘ : IsCompact Θ) (hθ₀ : θ₀
     refine ⟨η, hη, tendsto_const_nhds.congr fun n ↦ (measure_mono_null ?_ measure_empty).symm⟩
     rintro ω ⟨α, hα, α', hα', hdist, hle⟩
     rw [neg_sub_neg, abs_sub_comm] at hle
-    exact absurd (hle.trans (abs_inv_mul_codingLogLik_sub_le hc (half_pos hδ).le
-      (fun i hi y ↦ (hbdd α hα i hi _ y).1) (fun i hi y ↦ (hbdd α' hα' i hi _ y).1)
-      fun i hi y ↦ h α hα α' hα' hdist i hi _ y)) (half_lt_self hδ).not_ge
+    exact absurd (hle.trans (abs_inv_mul_codingLogLik_sub_le (c := c) (half_pos hδ).le
+      (fun i _ hi ↦ (hbdd α hα i hi _ _).1) (fun i _ hi ↦ (hbdd α' hα' i hi _ _).1)
+      fun i _ hi ↦ h α hα α' hα' hdist i hi _ _)) (half_lt_self hδ).not_ge
 
 /-- **Consistency of the coding estimator.** Let `Φ θ`, `θ ∈ Θ`, be admissible nearest-neighbour
 potentials with `Θ` compact, let `S` be a coding set (an independent set of the graph) with

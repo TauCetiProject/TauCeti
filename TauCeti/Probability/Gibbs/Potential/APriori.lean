@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 public import TauCeti.Probability.Gibbs.Potential.Specification
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import TauCeti.MeasureTheory.Constructions.Cylinder.Events
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Marginal
 
 /-!
@@ -480,6 +481,65 @@ theorem gibbsDistributionWith_empty (ω : I → E) :
   simp only [hamiltonian_empty, neg_zero, Real.exp_zero, ENNReal.ofReal_one]
   rw [← Pi.one_def, withDensity_one]
   exact (Measure.map_dirac' measurable_updateFinset _).trans (by rw [updateFinset_empty])
+
+section Resampling
+
+variable {Φ}
+
+/-- Without a priori mass, the Gibbs distribution in a nonempty volume is zero. -/
+@[simp]
+theorem gibbsDistributionWith_zero {Λ : Finset I} (hΛ : Λ.Nonempty) (ω : I → E) :
+    Φ.gibbsDistributionWith 0 Λ ω = 0 := by
+  obtain ⟨i, hi⟩ := hΛ
+  rw [gibbsDistributionWith_def, Measure.pi_eq_zero_of_eq_zero (k := (⟨i, hi⟩ : Λ)) rfl,
+    withDensity_zero_left, Measure.map_zero, smul_zero]
+
+variable [Countable I] {ρ}
+
+/-- An a priori measure for which some potential on a nonempty countable set of sites is admissible
+is σ-finite: the single-site partition function is the finite integral of a positive function. -/
+theorem IsAdmissible.sigmaFinite (hΦ : Φ.IsAdmissible ρ) (i : I) : SigmaFinite ρ := by
+  rcases isEmpty_or_nonempty E with hE | ⟨⟨y⟩⟩
+  · rw [Measure.eq_zero_of_isEmpty ρ]
+    infer_instance
+  set w : E → ℝ≥0∞ := fun z ↦
+    ENNReal.ofReal (Real.exp (-Φ.hamiltonian {i} (update (fun _ ↦ y) i z)))
+  have hw : Measurable w :=
+    (hΦ.measurable_ofReal_exp_neg_hamiltonian {i}).comp (measurable_update _)
+  have : IsFiniteMeasure (ρ.withDensity w) := isFiniteMeasure_withDensity <| by
+    simpa only [partitionFunctionWith_eq_lmarginal, lmarginal_singleton] using
+      hΦ.partitionFunctionWith_ne_top {i} (fun _ ↦ y)
+  rw [← withDensity_inv_same (μ := ρ) hw
+    (ae_of_all _ fun z ↦ (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne')
+    (ae_of_all _ fun z ↦ ENNReal.ofReal_ne_top)]
+  exact SigmaFinite.withDensity_of_ne_top
+    (ae_of_all _ fun z ↦ ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne')
+
+/-- Finite-volume Gibbs distributions depend measurably on the boundary condition. -/
+theorem IsAdmissible.measurable_gibbsDistributionWith (hΦ : Φ.IsAdmissible ρ) (Δ : Finset I) :
+    Measurable (Φ.gibbsDistributionWith ρ Δ) := by
+  rcases Δ.eq_empty_or_nonempty with rfl | ⟨i, _⟩
+  · rw [funext (Φ.gibbsDistributionWith_empty ρ)]
+    exact Measure.measurable_dirac
+  have := hΦ.sigmaFinite i
+  exact Measure.measurable_of_measurable_coe _ fun _ hA ↦
+    (measurable_gibbsDistributionWith_apply hΦ Δ hA).mono cylinderEvents_le_pi le_rfl
+
+/-- Resampling a block contained in a finite volume preserves its Gibbs distribution. -/
+theorem gibbsDistributionWith_bind (hΦ : Φ.IsAdmissible ρ) {Δ Λ : Finset I}
+    (h : Δ ⊆ Λ) (ω : I → E) :
+    (Φ.gibbsDistributionWith ρ Λ ω).bind (Φ.gibbsDistributionWith ρ Δ) =
+      Φ.gibbsDistributionWith ρ Λ ω := by
+  rcases Δ.eq_empty_or_nonempty with rfl | ⟨i, hi⟩
+  · rw [funext (Φ.gibbsDistributionWith_empty ρ), Measure.bind_dirac]
+  have := hΦ.sigmaFinite i
+  rcases eq_zero_or_neZero ρ with rfl | _
+  · rw [gibbsDistributionWith_zero ⟨i, h hi⟩, Measure.bind_zero_left]
+  ext A hA
+  rw [Measure.bind_apply hA (hΦ.measurable_gibbsDistributionWith Δ).aemeasurable]
+  exact lintegral_gibbsDistributionWith_gibbsDistributionWith ρ hΦ h ω hA
+
+end Resampling
 
 /-! ### The Gibbsian specification on the full shift -/
 

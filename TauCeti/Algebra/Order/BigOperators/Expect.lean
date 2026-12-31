@@ -87,6 +87,46 @@ theorem dens_ne_ite_le_expect_sq_sub {f g : α → K} (hf : ∀ x, f x = 1 ∨ f
   · rw [Set.indicator_of_notMem (by simpa using hx)]
     positivity
 
+open scoped Finset in
+/-- If `C` accounts for at least a fraction `r` of `S` in a window `D`, and `g` is nonnegative
+there and at least `t` wherever `p` holds on `C`, then its average over `S` in the window is at
+least `r * t` times the frequency of `p` among the points of `C` in the window. -/
+theorem mul_frequency_le_average {I : Type*} {C S : Set I}
+    [DecidablePred (· ∈ C)] [DecidablePred (· ∈ S)] (p : I → Prop) [DecidablePred p]
+    (hCS : C ⊆ S) {D : Finset I} {r t : K} (ht : 0 ≤ t)
+    (hr : r * #{i ∈ D | i ∈ S} ≤ #{i ∈ D | i ∈ C})
+    {g : I → K} (hg0 : ∀ i ∈ D, i ∈ S → 0 ≤ g i)
+    (hg : ∀ i ∈ D, i ∈ C → p i → t ≤ g i) :
+    r * t * ((#{i ∈ D | i ∈ C} : K)⁻¹ * #{i ∈ D | i ∈ C ∧ p i}) ≤
+      (#{i ∈ D | i ∈ S} : K)⁻¹ * ∑ i ∈ D with i ∈ S, g i := by
+  set N : K := (#{i ∈ D | i ∈ S} : K)
+  set N₁ : K := (#{i ∈ D | i ∈ C} : K)
+  set NA : K := (#{i ∈ D | i ∈ C ∧ p i} : K)
+  have hsum : t * NA ≤ ∑ i ∈ D with i ∈ S, g i := by
+    calc t * NA = ∑ i ∈ D with i ∈ C ∧ p i, t := by
+          rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+      _ ≤ ∑ i ∈ D with i ∈ C ∧ p i, g i :=
+          Finset.sum_le_sum fun i hi ↦
+            hg i (Finset.mem_filter.1 hi).1 (Finset.mem_filter.1 hi).2.1
+              (Finset.mem_filter.1 hi).2.2
+      _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg
+          (Finset.monotone_filter_right D fun _ _ h ↦ hCS h.1) fun i hi _ ↦
+            hg0 i (Finset.mem_filter.1 hi).1 (Finset.mem_filter.1 hi).2
+  have hfreq : r * (N₁⁻¹ * NA) ≤ N⁻¹ * NA := by
+    have hN₁ : 0 ≤ N₁ := Nat.cast_nonneg _
+    rcases hN₁.eq_or_lt' with h0 | h0
+    · rw [h0, inv_zero, zero_mul, mul_zero]
+      positivity
+    · have hN : 0 < N := h0.trans_le <| Nat.cast_le.2 <|
+        Finset.card_le_card (Finset.monotone_filter_right D fun _ _ h ↦ hCS h)
+      rw [← mul_assoc]
+      gcongr
+      rwa [← div_eq_mul_inv, div_le_iff₀ h0, inv_mul_eq_div, le_div_iff₀ hN]
+  calc r * t * (N₁⁻¹ * NA) = t * (r * (N₁⁻¹ * NA)) := by ring
+    _ ≤ t * (N⁻¹ * NA) := by gcongr
+    _ = N⁻¹ * (t * NA) := by ring
+    _ ≤ _ := by gcongr
+
 end Field
 
 end TauCeti
