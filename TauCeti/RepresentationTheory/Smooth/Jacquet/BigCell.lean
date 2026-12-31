@@ -7,8 +7,10 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Induction.BigCell
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Normalized
+public import TauCeti.RepresentationTheory.Smooth.Twist.Res
+import TauCeti.Algebra.Homology.Ext.Realization
+import TauCeti.RepresentationTheory.Smooth.Center.Ext
 import TauCeti.RepresentationTheory.Smooth.Jacquet.Twist
-import TauCeti.RepresentationTheory.Smooth.Twist.Res
 
 /-!
 # The Jacquet module of a parabolically induced representation: one open big cell
@@ -34,6 +36,10 @@ The computation is done for parabolic induction twisted by any smooth character 
 trivial on `N`, if `q` is a unit in `A`; then the kernel is a twist of `W^α`. For `δ = 1` this is
 the sequence for the unnormalized functors, with kernel `δ_P ⊗ W^α`.
 
+For a smooth character `χ` of `M` the normalized sequence is `0 → χ ∘ α → r_P(i_P^G χ) → χ → 0`. If
+`M` is commutative, it splits if `χ t - χ (α t)` is a unit for some `t`, and so over a field if
+`χ ∘ α ≠ χ`, since then `Ext` between the two characters vanishes.
+
 ## Main definitions
 
 * `TauCeti.SmoothRep.twistedBigCellHom`: the natural transformation from a twist of `W^α` to the
@@ -45,6 +51,13 @@ the sequence for the unnormalized functors, with kernel `δ_P ⊗ W^α`.
 
 * `TauCeti.SmoothRep.shortExact_twistedBigCellHom_counit`,
   `TauCeti.SmoothRep.shortExact_normalizedBigCellHom_counit`: the exact sequences.
+* `TauCeti.SmoothRep.finrank_normalizedJacquetFunctor_normalizedParabolicInd_of_hasOpenBigCell`: if
+  `W` is free, then the rank of `r_P(i_P^G W)` is twice the rank of `W`.
+* `TauCeti.SmoothRep.shortExact_normalizedBigCellHom_counit_smoothRep`: the exact sequence for a
+  smooth character of `M`.
+* `TauCeti.SmoothRep.nonempty_splitting_normalizedBigCellHom_counit_smoothRep_of_isUnit_sub`,
+  `TauCeti.SmoothRep.nonempty_splitting_normalizedBigCellHom_counit_smoothRep_of_ne`: the splitting
+  of this sequence for a regular character.
 
 ## References
 
@@ -60,7 +73,7 @@ open CategoryTheory Representation
 
 namespace TauCeti.SmoothRep
 
-universe u v v' w'
+universe u v v' w' w''
 
 variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
   [IsTopologicalGroup G] {P N U : Subgroup G} {w : G}
@@ -224,9 +237,10 @@ variable {κ : Type*} {K : κ → Subgroup G} (hK : Directed (· ≤ ·) K) (hNK
   (hKA : ∀ i, HasUnitProOrder A (K i)) [Nonempty κ]
 
 include hK hNK hKo hKc hKA in
-/-- **The Jacquet module of a twisted induced representation**, for one open big cell: if `N` is a
-directed union of compact open subgroups of invertible pro-order, then the classes from the big cell
-and the counit of twisted Frobenius reciprocity form a short exact sequence. -/
+/-- **The Jacquet module of a twisted induced representation**, for one open big cell: if `G ⧸ P` is
+compact and `N` is a directed union of compact open subgroups of invertible pro-order, then the
+classes from the big cell and the counit of twisted Frobenius reciprocity form a short exact
+sequence. -/
 theorem shortExact_twistedBigCellHom_counit [CompactSpace (G ⧸ P)] (W : SmoothRep.{max v w'} A M) :
     (ShortComplex.mk _ _ (twistedBigCellHom_app_comp_counit_app.{u, v, v', w'} h hUN ho hc φ ι hι
       hP hq hmod ha hδ α hα hχ hχδ hN hδN W)).ShortExact := by
@@ -252,12 +266,8 @@ theorem shortExact_twistedBigCellHom_counit [CompactSpace (G ⧸ P)] (W : Smooth
     have hx' := (hcell x).symm.trans (hx.trans (map_zero mk[V.obj.ρ, P, N]).symm)
     exact (coinvariantsMk_cellSection_eq_zero_iff h hK hNK hKo hKc hKA hUN ho hc).1 <|
       ((Coinvariants.mk_comp_subtype_subgroupOf_eq_iff V.obj.ρ h.le).1 hx').trans (map_zero _)
-  · -- The translate by `w` of the cell section `f_{U,x}` has the value `x` at `1`.
-    refine ⟨_, (hcounit (V.obj.ρ w
-      (cellSection (X := (twist δ hδ).obj ((resFunctor A φ).obj W)) h hUN ho hc x))).trans ?_⟩
-    refine (indFunctor_obj_ρ_apply_val_val _ w _ 1).trans ?_
-    rw [one_mul]
-    exact cellSection_apply_weyl (X := (twist δ hδ).obj ((resFunctor A φ).obj W)) h hUN ho hc x
+  · exact ⟨_, (hcounit (V.obj.ρ w _)).trans (ρ_weyl_cellSection_apply_one
+      (X := (twist δ hδ).obj ((resFunctor A φ).obj W)) h hUN ho hc x)⟩
 
 /-! ### The normalized sequence -/
 
@@ -323,8 +333,8 @@ theorem normalizedBigCellHom_app_comp_counit_app (W : SmoothRep.{max v w'} A M) 
         hmodN hq hmod r W _).trans (cellSection_apply_one h hUN ho hc _)
 
 include hK hNK hKo hKc hKA in
-/-- **The geometric lemma for one open big cell**: if `r² = q`, `α` inverts the modulus,
-and `N` is a directed union of compact open subgroups of invertible pro-order, then
+/-- **The geometric lemma for one open big cell**: if `G ⧸ P` is compact, `r² = q`, `α` inverts the
+modulus, and `N` is a directed union of compact open subgroups of invertible pro-order, then
 `0 → W^α → r_P(i_P^G W) → W → 0` is exact. The second map is the counit `[f] ↦ f 1` of normalized
 Frobenius reciprocity. -/
 theorem shortExact_normalizedBigCellHom_counit [CompactSpace (G ⧸ P)]
@@ -349,5 +359,139 @@ theorem shortExact_normalizedBigCellHom_counit [CompactSpace (G ⧸ P)]
   · exact (Category.id_comp _).trans ((congrArg (·.counit.app W)
       (normalizedJacquetAdjunction_def A φ ι hι hN hP hmodN hq hmod r)).trans
         (Category.comp_id _).symm)
+
+include h hι hα hN hr hinv hmodN hK hNK hKo hKc hKA in
+/-- The normalized Jacquet module of `i_P^G W` is, as a module, the sum of two copies of the module
+of `W`, under the hypotheses of `shortExact_normalizedBigCellHom_counit`. A linear section of the
+counit sends `x` to the class of the translate by `w` of the cell section `f_{U,x}`. -/
+theorem nonempty_normalizedJacquetFunctor_normalizedParabolicInd_linearEquiv_prod_of_hasOpenBigCell
+    [CompactSpace (G ⧸ P)] (W : SmoothRep.{max v w'} A M) :
+    Nonempty (((normalizedJacquetFunctor A ι hP hq hmod r).obj
+      ((resFunctor A (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj
+        ((normalizedParabolicInd.{u, v, v', w'} A φ hP hq hmod r).obj W))).obj ≃ₗ[A]
+          W.obj × W.obj) := by
+  obtain ⟨i⟩ := ‹Nonempty κ›
+  have hUN : K i ≤ N := hNK ▸ le_iSup K i
+  have hS := shortExact_normalizedBigCellHom_counit.{u, v, v', w'} h hUN (hKo i) (hKc i) φ ι hι hP
+    hq hmod α hα hN hK hNK hKo hKc hKA hr hinv hmodN W
+  -- The source of `f` is the module of `W^α`, a restriction of `W`. It is the module of `W` by
+  -- unfolding `resFunctor` (`resFunctor_obj_obj`), and this gives the first copy of `W`.
+  let f : W.obj →ₗ[A] _ := ((normalizedBigCellHom.{u, v, v', w'} h hUN (hKo i) (hKc i) φ ι hι hP hq
+    hmod α hα hr hinv).app W).hom.hom.toLinearMap
+  let g := ((normalizedJacquetAdjunction.{u, v, v', w'} A φ ι hι hN hP hmodN hq hmod r).counit.app
+    W).hom.hom.toLinearMap
+  have hex : Function.Exact f g := (exact_iff_function_exact _).1 hS.exact
+  have hf : Function.Injective f := (mono_iff_injective _).1 hS.mono_f
+  -- The class of the translate by `w` of the cell section of `x` is a linear section of `g`.
+  let X := (twist _ (Subgroup.isSmoothCharacter_modulusChar hP hq hmod r)).obj ((resFunctor A φ).obj
+    W)
+  let s := mk[((indFunctor.{u, v, w'} A P).obj X).obj.ρ, P, N] ∘ₗ
+    ((indFunctor.{u, v, w'} A P).obj X).obj.ρ w ∘ₗ cellSection h hUN (hKo i) (hKc i)
+  have hs (x : X.obj) : g (s x) = x :=
+    (normalizedJacquetAdjunction_counit_app_hom_hom_apply_mk φ ι hι hN hP hmodN hq hmod r W
+      _).trans (ρ_weyl_cellSection_apply_one h hUN (hKo i) (hKc i) x)
+  exact ⟨(hex.splitSurjectiveEquiv hf ⟨s, LinearMap.ext hs⟩).val⟩
+
+include h hι hα hN hr hinv hmodN hK hNK hKo hKc hKA in
+/-- If `W` is free over a nontrivial ring, then the rank of the normalized Jacquet module of
+`i_P^G W` is twice the rank of `W`, under the hypotheses of
+`shortExact_normalizedBigCellHom_counit`. -/
+theorem finrank_normalizedJacquetFunctor_normalizedParabolicInd_of_hasOpenBigCell [Nontrivial A]
+    [CompactSpace (G ⧸ P)] (W : SmoothRep.{max v w'} A M) [Module.Free A W.obj] :
+    Module.finrank A ((normalizedJacquetFunctor A ι hP hq hmod r).obj
+      ((resFunctor A (⟨P.subtype, continuous_subtypeVal⟩ : P →ₜ* G)).obj
+        ((normalizedParabolicInd.{u, v, v', w'} A φ hP hq hmod r).obj W))).obj =
+          2 * Module.finrank A W.obj := by
+  obtain ⟨e⟩ :=
+    nonempty_normalizedJacquetFunctor_normalizedParabolicInd_linearEquiv_prod_of_hasOpenBigCell
+      h φ ι hι hP hq hmod α hα hN hK hNK hKo hKc hKA hr hinv hmodN W
+  rw [e.finrank_eq]
+  by_cases hW : Module.Finite A W.obj
+  · rw [Module.finrank_prod, two_mul]
+  · rw [Module.finrank_of_not_finite hW, Module.finrank_of_not_finite fun h' ↦ hW
+      (Module.Finite.of_surjective (LinearMap.fst A W.obj W.obj) Prod.fst_surjective), mul_zero]
+
+/-! ### The sequence for a character -/
+
+section Characters
+
+variable {A : Type max v w'} [CommRing A] {r : Aˣ} (hr : (r : A) ^ 2 = q)
+  {χ : M →* Aˣ} (hχ : IsSmoothCharacter χ)
+
+/-- For a smooth character `χ`, the map `χ ∘ α → r_P(i_P^G χ)` from the big cell is in the kernel of
+the counit of normalized Frobenius reciprocity. -/
+theorem resSmoothRepIso_inv_normalizedBigCellHom_app_comp_counit_app :
+    ((hχ.resSmoothRepIso α).inv ≫ (normalizedBigCellHom.{max v w', v, v', w'} h hUN ho hc φ ι hι hP
+        hq hmod α hα hr hinv).app hχ.smoothRep) ≫
+      (normalizedJacquetAdjunction.{max v w', v, v', w'} A φ ι hι hN hP hmodN hq hmod r).counit.app
+        hχ.smoothRep = 0 := by
+  rw [Category.assoc, normalizedBigCellHom_app_comp_counit_app, Limits.comp_zero]
+
+include hK hNK hKo hKc in
+/-- **The Jacquet module of the induction of a character**: the sequence
+`0 → χ ∘ α → r_P(i_P^G χ) → χ → 0` is exact for a smooth character `χ`, under the hypotheses of
+`shortExact_normalizedBigCellHom_counit`. Its second map is the counit of normalized Frobenius
+reciprocity. -/
+theorem shortExact_normalizedBigCellHom_counit_smoothRep [CompactSpace (G ⧸ P)]
+    (hKA : ∀ i, HasUnitProOrder A (K i)) :
+    (ShortComplex.mk _ _ (resSmoothRepIso_inv_normalizedBigCellHom_app_comp_counit_app.{v, v', w'} h
+      hUN ho hc φ ι hι hP hq hmod α hα hN hinv hmodN hr hχ)).ShortExact := by
+  refine ShortComplex.shortExact_of_iso ?_
+    (shortExact_normalizedBigCellHom_counit.{max v w', v, v', w'} h hUN ho hc φ ι hι hP hq hmod α hα
+      hN hK hNK hKo hKc hKA hr hinv hmodN hχ.smoothRep)
+  exact ShortComplex.isoMk (hχ.resSmoothRepIso α) (Iso.refl _) (Iso.refl _)
+    ((Iso.hom_inv_id_assoc _ _).trans (Category.comp_id _).symm)
+    ((Category.id_comp _).trans (Category.comp_id _).symm)
+
+include hK hNK hKo hKc in
+/-- The sequence for a character splits if the first `Ext` group between the two characters
+vanishes. -/
+private theorem nonempty_splitting_normalizedBigCellHom_counit_smoothRep [CompactSpace (G ⧸ P)]
+    (hKA : ∀ i, HasUnitProOrder A (K i)) [HasExt.{w''} (SmoothRep.{max v w'} A M)]
+    (hExt : Subsingleton (Abelian.Ext.{w''} hχ.smoothRep
+      (hχ.comp α.continuous).smoothRep 1)) :
+    Nonempty (ShortComplex.mk _ _
+      (resSmoothRepIso_inv_normalizedBigCellHom_app_comp_counit_app.{v, v', w'} h hUN ho hc φ ι hι
+        hP hq hmod α hα hN hinv hmodN hr hχ)).Splitting := by
+  have hS := shortExact_normalizedBigCellHom_counit_smoothRep.{v, v', w'} h hUN ho hc φ ι hι hP hq
+    hmod α hα hN hK hNK hKo hKc hinv hmodN hr hχ hKA
+  obtain ⟨s, hs⟩ := hS.extClass_eq_zero_iff_exists_section.1 (hExt.elim _ _)
+  exact ⟨.ofExactOfSection _ hS.exact s hs hS.mono_f⟩
+
+variable [IsMulCommutative M]
+
+open scoped IsMulCommutative in
+include hK hNK hKo hKc in
+/-- **The sequence of a regular character splits**: if `M` is commutative and `χ t - χ (α t)` is a
+unit of the coefficient ring for some `t`, then the exact sequence
+`0 → χ ∘ α → r_P(i_P^G χ) → χ → 0` splits. -/
+theorem nonempty_splitting_normalizedBigCellHom_counit_smoothRep_of_isUnit_sub
+    [CompactSpace (G ⧸ P)] (hKA : ∀ i, HasUnitProOrder A (K i)) (t : M)
+    (ht : IsUnit ((χ t : A) - χ (α t))) :
+    Nonempty (ShortComplex.mk _ _
+      (resSmoothRepIso_inv_normalizedBigCellHom_app_comp_counit_app.{v, v', w'} h hUN ho hc φ ι hι
+        hP hq hmod α hα hN hinv hmodN hr hχ)).Splitting :=
+  let _ := HasExt.standard (SmoothRep.{max v w'} A M)
+  nonempty_splitting_normalizedBigCellHom_counit_smoothRep h hUN ho hc φ ι hι hP hq hmod α hα hN hK
+    hNK hKo hKc hinv hmodN hr hχ hKA
+      (hχ.subsingleton_ext_of_isUnit_sub (hχ.comp α.continuous) t ht 1)
+
+open scoped IsMulCommutative in
+include hK hNK hKo hKc in
+/-- **Regular characters over a field.** If `M` is commutative and the coefficient ring is a field,
+then the exact sequence `0 → χ ∘ α → r_P(i_P^G χ) → χ → 0` splits if `χ ∘ α ≠ χ`. -/
+theorem nonempty_splitting_normalizedBigCellHom_counit_smoothRep_of_ne [CompactSpace (G ⧸ P)]
+    {k : Type max v w'} [Field k] {r : kˣ} (hr : (r : k) ^ 2 = q)
+    (hKA : ∀ i, HasUnitProOrder k (K i)) {χ : M →* kˣ} (hχ : IsSmoothCharacter χ)
+    (hne : χ.comp (α : M →* M) ≠ χ) :
+    Nonempty (ShortComplex.mk _ _
+      (resSmoothRepIso_inv_normalizedBigCellHom_app_comp_counit_app.{v, v', w'} h hUN ho hc φ ι hι
+        hP hq hmod α hα hN hinv hmodN hr hχ)).Splitting :=
+  let _ := HasExt.standard (SmoothRep.{max v w'} k M)
+  nonempty_splitting_normalizedBigCellHom_counit_smoothRep h hUN ho hc φ ι hι hP hq hmod α hα hN hK
+    hNK hKo hKc hinv hmodN hr hχ hKA
+      (hχ.subsingleton_ext_of_ne (hχ.comp α.continuous) hne.symm 1)
+
+end Characters
 
 end TauCeti.SmoothRep

@@ -28,7 +28,7 @@ group of order two.
 * `Subgroup.HasOpenBigCell.mul_mul_inj`: the factorization `p * w * n` is unique.
 * `Subgroup.HasOpenBigCell.le`: the subgroup `N` is contained in `P`.
 * `Subgroup.HasOpenBigCell.isClosed`: the subgroup `P` is closed.
-* `Subgroup.HasOpenBigCell.isOpenEmbedding_mk`: `n ↦ (w * n)⁻¹ P` is an open embedding of `N` in
+* `Subgroup.HasOpenBigCell.isOpenEmbedding_mk_inv`: `n ↦ (w * n)⁻¹ P` is an open embedding of `N` in
   `G ⧸ P`.
 -/
 
@@ -82,7 +82,7 @@ theorem isClosed : IsClosed (P : Set G) :=
   isOpen_compl_iff.1 (h.range_eq ▸ h.isOpenEmbedding.isOpen_range)
 
 /-- The map `n ↦ (w * n)⁻¹ P` is an open embedding of `N` in `G ⧸ P`. -/
-theorem isOpenEmbedding_mk [IsTopologicalGroup G] :
+theorem isOpenEmbedding_mk_inv [IsTopologicalGroup G] :
     IsOpenEmbedding fun n : N ↦ (((w * n : G)⁻¹ : G) : G ⧸ P) := by
   have he : IsOpenEmbedding fun x : P × N ↦ x.1 • (w * x.2) := by
     simpa only [Subgroup.smul_def, smul_eq_mul, mul_assoc] using h.isOpenEmbedding

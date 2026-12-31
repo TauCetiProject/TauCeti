@@ -49,6 +49,8 @@ measure, so that the coefficients can be any commutative ring.
   `TauCeti.SmoothRep.cellSection_apply_eq_zero`: the values of a cell section on and outside
   `P w U`.
 * `TauCeti.SmoothRep.le_stabilizer_cellSection`: the elements of `U` fix `f_{U,x}`.
+* `TauCeti.SmoothRep.ρ_weyl_cellSection_apply_one`: the translate of `f_{U,x}` by `w` has the value
+  `x` at `1`.
 * `TauCeti.SmoothRep.ρ_cellSection`: the translate of `f_{U,x}` by an element `m` of `G` with
   `w m w⁻¹ ∈ P` and `m U m⁻¹ ≤ N`.
 * `TauCeti.SmoothRep.relNorm_cellSection`: the relative norm of `f_{U,x}` from `U` to `V` is
@@ -177,7 +179,7 @@ has compact support. -/
 private theorem isCompact_setOf_apply_ne_zero
     {f : ((indFunctor.{u, v, w'} A P).obj X).obj} (hfc : IsCompact (coindSupport f.val))
     (hf : f.val.val 1 = 0) : IsCompact {n : N | f.val.val (w * n) ≠ 0} := by
-  convert h.isOpenEmbedding_mk.isInducing.isCompact_preimage' hfc fun q hq ↦ ?_ using 1
+  convert h.isOpenEmbedding_mk_inv.isInducing.isCompact_preimage' hfc fun q hq ↦ ?_ using 1
   · ext n
     exact coindSupport_mk_inv_mem_iff.symm
   · obtain ⟨g, rfl⟩ := (QuotientGroup.isOpenQuotientMap_mk_inv (K := P)).surjective q
@@ -244,6 +246,11 @@ theorem le_stabilizer_cellSection :
   fun u hu ↦ mem_stabilizer.2 <| indFunctor_obj_ext fun g ↦ by
     rw [indFunctor_obj_ρ_apply_val_val]
     exact X.obj.ρ.cosetExtension_mul_right P.subtype _ U (fun _ ↦ x) g hu
+
+/-- The translate by `w` of the cell section `f_{U,x}` has the value `x` at `1`. -/
+theorem ρ_weyl_cellSection_apply_one :
+    (((indFunctor.{u, v, w'} A P).obj X).obj.ρ w (cellSection h hUN ho hc x)).val.val 1 = x := by
+  rw [indFunctor_obj_ρ_apply_val_val, one_mul, cellSection_apply_weyl]
 
 /-- The cell section is natural in the inducing representation. -/
 theorem indFunctor_map_cellSection {Y : SmoothRep.{max v w'} A P} (g : X ⟶ Y) (x : X.obj) :

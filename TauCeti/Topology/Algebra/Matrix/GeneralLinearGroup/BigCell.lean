@@ -111,26 +111,21 @@ theorem gl2WeylConj_gl2WeylConj (t : leviSubgroup (id : Fin 2 → Fin 2) R) :
     gl2WeylConj R (gl2WeylConj R t) = t :=
   Subtype.ext <| by simp [coe_gl2WeylConj_apply, ← mul_assoc, mul_assoc _ (GL2WeylElement R)]
 
-/-- Conjugation by the Weyl element exchanges the two rows and the two columns. -/
-private theorem coe_gl2WeylConj_eq (t : leviSubgroup (id : Fin 2 → Fin 2) R) :
-    ((gl2WeylConj R t : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) =
-      !![(t : GL (Fin 2) R) 1 1, (t : GL (Fin 2) R) 1 0;
-        (t : GL (Fin 2) R) 0 1, (t : GL (Fin 2) R) 0 0] := by
-  rw [coe_gl2WeylConj_apply, gl2WeylElement_inv, Units.val_mul, Units.val_mul, coe_gl2WeylElement,
-    Matrix.eta_fin_two (t : GL (Fin 2) R).val, Matrix.mul_fin_two, Matrix.mul_fin_two]
-  simp
-
 /-- The first diagonal entry of `w t w⁻¹` is the second one of `t`. -/
 @[simp]
 theorem gl2WeylConj_apply_zero_zero (t : leviSubgroup (id : Fin 2 → Fin 2) R) :
     (gl2WeylConj R t : GL (Fin 2) R) 0 0 = (t : GL (Fin 2) R) 1 1 := by
-  simp [coe_gl2WeylConj_eq]
+  rw [coe_gl2WeylConj_apply, gl2WeylElement_eq_permutationGL_swap, permutationGL_mul_mul_inv,
+    Equiv.coe_reindexGL]
+  simp
 
 /-- The second diagonal entry of `w t w⁻¹` is the first one of `t`. -/
 @[simp]
 theorem gl2WeylConj_apply_one_one (t : leviSubgroup (id : Fin 2 → Fin 2) R) :
     (gl2WeylConj R t : GL (Fin 2) R) 1 1 = (t : GL (Fin 2) R) 0 0 := by
-  simp [coe_gl2WeylConj_eq]
+  rw [coe_gl2WeylConj_apply, gl2WeylElement_eq_permutationGL_swap, permutationGL_mul_mul_inv,
+    Equiv.coe_reindexGL]
+  simp
 
 end WeylConj
 
