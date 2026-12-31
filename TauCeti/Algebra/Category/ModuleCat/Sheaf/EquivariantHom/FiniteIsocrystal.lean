@@ -33,10 +33,11 @@ s i = ∑ j, a i j * φ (s j).
 ```
 
 The construction is a functor `TauCeti.SheafOfModules.isocrystalSheaf` on finite isocrystals. It
-is additive and left exact. Let now `φ` be an automorphism of a ringed space `X` in which every
-point lies in a wandering open, and let `A` be the structure sheaf of the quotient `Z = X / φ^ℤ`.
-Then the functor is exact. If moreover `φ ∘ c = c ∘ σ`, then its values are finite locally free,
-with local bases given by the bases of `D`.
+is additive and left exact. Let now `φ` be an endomorphism of a ringed space `X` that is a
+homeomorphism on points, for instance an automorphism. Suppose that every point of `X` lies in a
+wandering open, and let `A` be the structure sheaf of the quotient `Z = X / φ^ℤ`. Then the functor
+is exact. If moreover `φ ∘ c = c ∘ σ`, then its values are finite locally free, with local bases
+given by the bases of `D`.
 
 ## Main definitions
 
@@ -133,7 +134,7 @@ theorem coe_equivariantHomSheaf_coord
   conv_lhs => rw [h]
   simp
 
-variable (U) in
+variable (hT c U) in
 /-- The families `s : I → B(U)` with `s i = ∑ j, a i j * φ (s j)`, where `a i j` is the matrix of
 the Frobenius of the isocrystal `D` in the basis `b`, as an `A(U)`-submodule of `I → B(U)`. Here
 `A(U)` acts on `B(U)` through `ι`. -/
@@ -156,10 +157,11 @@ def isocrystalSheafCoordinates (hφ : ι ≫ φ = ι) :
 omit [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})] in
 @[simp]
 theorem mem_isocrystalSheafCoordinates {s : I → B.obj.obj U} :
-    s ∈ isocrystalSheafCoordinates (hT := hT) (c := c) U b hφ ↔ ∀ i, s i =
+    s ∈ isocrystalSheafCoordinates hT c U b hφ ↔ ∀ i, s i =
       ∑ j, coefficientHom hT c U (b.repr (D.frobenius (b j)) i) * φ.hom.app U (s j) :=
   .rfl
 
+variable (hT ι hφ) in
 /-- **The sections in coordinates.** Let `b` be a basis of the isocrystal `D`, with Frobenius matrix
 `a i j = b.repr (Φ (b j)) i`, and suppose that `φ` acts on the coefficients through `σ`. The
 sections over `U` of the sheaf attached to `D` are the families `s : I → B(U)` with
@@ -167,7 +169,7 @@ sections over `U` of the sheaf attached to `D` are the families `s : I → B(U)`
 def isocrystalSheafSectionsEquiv (hc : ∀ a, φ.hom.app (op T) (c a) = c (σ a)) :
     letI := (ι.hom.app U).hom.toAlgebra
     (equivariantHomSheaf hT c ι φ hφ D.dualFrobenius).val.obj U ≃ₗ[A.obj.obj U]
-      isocrystalSheafCoordinates (hT := hT) (c := c) U b hφ :=
+      isocrystalSheafCoordinates hT c U b hφ :=
   letI := (ι.hom.app U).hom.toAlgebra
   letI := Classical.decEq I
   { toFun g := ⟨fun i ↦ equivariantHomSheaf.coe g (b.coord i),
@@ -202,17 +204,17 @@ def isocrystalSheafSectionsEquiv (hc : ∀ a, φ.hom.app (op T) (c a) = c (σ a)
 @[simp]
 theorem isocrystalSheafSectionsEquiv_apply_coe (hc : ∀ a, φ.hom.app (op T) (c a) = c (σ a))
     (g : (equivariantHomSheaf hT c ι φ hφ D.dualFrobenius).val.obj U) (i : I) :
-    (isocrystalSheafSectionsEquiv b hc g).val i = equivariantHomSheaf.coe g (b.coord i) :=
+    (isocrystalSheafSectionsEquiv hT ι hφ b hc g).val i = equivariantHomSheaf.coe g (b.coord i) :=
   (rfl)
 
 /-- The equivariant map with coordinates `s i` is `ℓ ↦ ∑ i, ℓ (b i) * s i`. -/
 @[simp]
 theorem coe_isocrystalSheafSectionsEquiv_symm_apply
     (hc : ∀ a, φ.hom.app (op T) (c a) = c (σ a))
-    (s : isocrystalSheafCoordinates (hT := hT) (c := c) U b hφ) (ℓ : Module.Dual L D) :
-    equivariantHomSheaf.coe ((isocrystalSheafSectionsEquiv (ι := ι) (hφ := hφ) b hc).symm s) ℓ =
+    (s : isocrystalSheafCoordinates hT c U b hφ) (ℓ : Module.Dual L D) :
+    equivariantHomSheaf.coe ((isocrystalSheafSectionsEquiv hT ι hφ b hc).symm s) ℓ =
       ∑ i, coefficientHom hT c U (ℓ (b i)) * s.val i := by
-  obtain ⟨g, rfl⟩ := (isocrystalSheafSectionsEquiv (ι := ι) (hφ := hφ) b hc).surjective s
+  obtain ⟨g, rfl⟩ := (isocrystalSheafSectionsEquiv hT ι hφ b hc).surjective s
   rw [LinearEquiv.symm_apply_apply]
   conv_lhs => rw [← b.sum_dual_apply_smul_coord ℓ]
   simp only [map_sum, map_smulₛₗ, smul_eq_mul, isocrystalSheafSectionsEquiv_apply_coe]
@@ -286,16 +288,16 @@ abbrev quotientIsocrystalSheaf (c : L →+* (pushforwardSheaf q).obj.obj (op ⊤
 
 section LocallyFree
 
-variable [IsIso φ] (hq : IsColimit (Cofork.ofπ q.hom w))
+variable (hq : IsColimit (Cofork.ofπ q.hom w))
   {c : L →+* (pushforwardSheaf q).obj.obj (op ⊤)}
   (hc : ∀ a, (pushforwardSheafEnd w).hom.app (op ⊤) (c a) = c (σ a))
 include hq hc
 
 /-- **Local bases of the sheaf attached to an isocrystal.** Let `U` be the image of a wandering
-open `V` of `X` in the quotient `Z` of `X` by an automorphism `φ`. If `φ` acts on the coefficients
-through `σ`, then a basis `b` of the isocrystal `D` gives a local basis over `U` of the sheaf
-attached to `D`: its members restrict on `V` to the evaluations at the `b i`, that is, to the
-vectors `1 ⊗ b i` of `𝒪_X(V) ⊗[L] D`. -/
+open `V` of `X` in the quotient `Z` of `X` by `φ`, where `φ` is a homeomorphism on points. If `φ`
+acts on the coefficients through `σ`, then a basis `b` of the isocrystal `D` gives a local basis
+over `U` of the sheaf attached to `D`: its members restrict on `V` to the evaluations at the `b i`,
+that is, to the vectors `1 ⊗ b i` of `𝒪_X(V) ⊗[L] D`. -/
 theorem exists_isLocalBasis_quotientIsocrystalSheaf (D : FiniteIsocrystal.{u} σ) {e : X ≃ₜ X}
     (he : ⇑φ.hom.base = e) {V : Opens X} (hV : IsWanderingOpen e V) {U : Opens Z}
     (hVU : q.hom.base '' V = U) {I : Type*} [Fintype I] (b : Module.Basis I L D) :
@@ -308,10 +310,11 @@ theorem exists_isLocalBasis_quotientIsocrystalSheaf (D : FiniteIsocrystal.{u} σ
     D.dualFrobenius_bijective he hV hVU b.dualBasis
   exact ⟨s, hs, fun i ℓ ↦ (h i ℓ).trans <| congrArg _ (b.dualBasis_repr ℓ i)⟩
 
-/-- **The sheaf of modules attached to an isocrystal is a vector bundle** on the quotient by an
-automorphism `φ` for which every point lies in a wandering open, if `φ` acts on the coefficients
-through `σ`. -/
-theorem isFiniteLocallyFree_quotientIsocrystalSheaf (hφ : nonwanderingSet φ.hom.base = ∅)
+/-- **The sheaf of modules attached to an isocrystal is a vector bundle** on the quotient by `φ`, if
+`φ` is a homeomorphism on points for which every point lies in a wandering open, and acts on the
+coefficients through `σ`. -/
+theorem isFiniteLocallyFree_quotientIsocrystalSheaf [IsIso φ.hom.base]
+    (hφ : nonwanderingSet φ.hom.base = ∅)
     (D : FiniteIsocrystal.{u} σ) :
     _root_.SheafOfModules.isFiniteLocallyFree (ringCatSheaf Z.sheaf)
       ((quotientIsocrystalSheaf σ w c).obj D) :=

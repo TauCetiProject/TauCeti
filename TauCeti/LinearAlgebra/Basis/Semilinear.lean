@@ -57,6 +57,8 @@ equivalence form of `Module.Basis.semilinearMap (starRingEnd R) b b`.
 * `Module.Basis.linearIndependent_semilinearMap_comp_iff`: along an injective homomorphism into a
   domain, a family is linearly independent exactly when its image is.
 * `Module.Basis.mapₛₗ`: the image of a basis under a semilinear equivalence.
+* `Module.Basis.exists_zpow_mapₛₗ`: the images of a basis under the powers of a semilinear
+  automorphism.
 * `Module.Basis.conjEquivFun`: the conjugate-linear coordinate equivalence `M ≃ₛₗ[starRingEnd R]
   (ι → R)` of a finite basis.
 * `Module.Basis.coordConj`: the conjugation of the coordinates in a basis.
@@ -258,6 +260,17 @@ theorem mapₛₗ_eq_map {N : Type*} [AddCommMonoid N] [Module R N] (b : Basis �
     (f : M ≃ₗ[R] N) : b.mapₛₗ f = b.map f := by
   ext
   rw [mapₛₗ_apply, map_apply]
+
+/-- The images `Fᵏ ∘ b` of a basis `b` of `M` under the integer powers of a semilinear automorphism
+`F` of `M`, as bases. -/
+theorem exists_zpow_mapₛₗ {τ τ' : R →+* R} [RingHomInvPair τ τ'] [RingHomInvPair τ' τ]
+    (b : Basis ι R M) (F : M ≃ₛₗ[τ] M) :
+    ∃ B : ℤ → Basis ι R M, B 0 = b ∧ ∀ k, B (k + 1) = (B k).mapₛₗ F := by
+  let T : Equiv.Perm (Basis ι R M) :=
+    ⟨fun b ↦ b.mapₛₗ F, fun b ↦ b.mapₛₗ F.symm, fun b ↦ by ext; simp, fun b ↦ by ext; simp⟩
+  have hT (k : ℤ) : (T ^ (k + 1)) b = T ((T ^ k) b) := by
+    rw [add_comm, zpow_one_add, Equiv.Perm.mul_apply]
+  exact ⟨fun k ↦ (T ^ k) b, by simp, hT⟩
 
 end Map
 

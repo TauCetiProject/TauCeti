@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Sheaf.ChangeOfRings
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Submodule
+public import TauCeti.CategoryTheory.Sites.CommRingCat
 
 import Mathlib.Algebra.Ring.Subring.Units
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalBasis
@@ -148,8 +149,8 @@ theorem app_mul (hφ : ι ≫ φ = ι) (r : A.obj.obj U) (hs : IsEigensection ι
 theorem map (hs : IsEigensection ι φ hT a s) {V : Cᵒᵖ} (f : U ⟶ V) :
     IsEigensection ι φ hT a (B.obj.map f s) := by
   have ha : A.obj.map f (A.obj.map (hT.from U.unop).op a) = A.obj.map (hT.from V.unop).op a := by
-    rw [← CommRingCat.comp_apply, ← Functor.map_comp,
-      show (hT.from U.unop).op ≫ f = (hT.from V.unop).op from Quiver.Hom.unop_inj (hT.hom_ext _ _)]
+    simpa only [coefficientHom_apply, RingHom.id_apply] using
+      map_coefficientHom hT (RingHom.id _) f a
   rw [isEigensection_iff] at hs ⊢
   rw [NatTrans.naturality_apply, hs, map_mul, ← NatTrans.naturality_apply, ha]
 
@@ -165,7 +166,8 @@ theorem of_locally [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})] {S : 
     (unit (ringCatSheaf B)).isSheaf.isSeparated _ _ hS x y hxy
   refine hsep fun V f hf ↦ ?_
   have ha : A.obj.map f.op (A.obj.map (hT.from U.unop).op a) = A.obj.map (hT.from V).op a := by
-    rw [← CommRingCat.comp_apply, ← Functor.map_comp, ← op_comp, hT.hom_ext (f ≫ _) (hT.from V)]
+    simpa only [coefficientHom_apply, RingHom.id_apply] using
+      map_coefficientHom hT (RingHom.id _) f.op a
   have h := isEigensection_iff.mp (h f hf)
   rwa [NatTrans.naturality_apply, ← ha, NatTrans.naturality_apply, ← map_mul] at h
 
