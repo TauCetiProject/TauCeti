@@ -85,9 +85,9 @@ theorem comap_mulLeft_padicIntTrace_succ (U : Clopens ℚ_[p]) (n : ℕ) :
     (U.padicIntTrace (n + 1)).comap (ContinuousMap.mulLeft (p : ℤ_[p])) = U.padicIntTrace n := by
   have hp : (p : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero
   refine SetLike.ext fun y ↦ ?_
-  rw [mem_comap, mem_padicIntTrace, mem_padicIntTrace, ContinuousMap.coe_mulLeft,
-    PadicInt.coe_mul, PadicInt.coe_natCast, pow_succ, mul_inv, mul_assoc,
-    inv_mul_cancel_left₀ hp]
+  simp only [mem_comap, mem_padicIntTrace, ContinuousMap.coe_mulLeft, PadicInt.coe_mul,
+    PadicInt.coe_natCast]
+  rw [pow_succ, mul_inv, mul_assoc, inv_mul_cancel_left₀ hp]
 
 /-- The trace `p^n ℤ_p ∩ ℤ_p` of the unit ball `ℤ_p` of `ℚ_p` is the residue class of `0` modulo
 `p^n`. -/

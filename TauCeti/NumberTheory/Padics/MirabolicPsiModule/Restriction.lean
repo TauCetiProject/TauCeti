@@ -360,8 +360,8 @@ theorem ρ_resBall_apply (g : AffineGroup ℤ_[p]) (n : ℕ) (c : ℤ_[p]) (z : 
 /-- **`Res_{pU} = φ Res_U ψ`** for a residue ball `U = b + pⁿℤ_p`. -/
 theorem resBall_succ_mul_apply (n : ℕ) (b : ℤ_[p]) (z : M) :
     D.resBall (n + 1) (p * b) z = D.φ (D.resBall n b (D.ψ z)) := by
-  rw [resBall_apply, resBall_apply, φ_ρ_apply, ← D.ψ_ρ_apply, mul_neg, pow_succ' D.φ,
-    mul_apply_eq_comp, pow_succ D.ψ, mul_apply_eq_comp]
+  simp only [resBall_apply, pow_succ' D.φ, pow_succ D.ψ, mul_apply_eq_comp]
+  rw [φ_ρ_apply, ← D.ψ_ρ_apply, mul_neg]
 
 /-- **`ψ Res_{pU} = Res_U ψ`** for a residue ball `U = b + pⁿℤ_p`. -/
 theorem ψ_resBall_succ_mul_apply (n : ℕ) (b : ℤ_[p]) (z : M) :
@@ -371,7 +371,8 @@ theorem ψ_resBall_succ_mul_apply (n : ℕ) (b : ℤ_[p]) (z : M) :
 /-- `ψ` kills the image of the restriction to a residue ball of positive depth around a unit. -/
 theorem ψ_resBall_succ_apply_of_isUnit (n : ℕ) {a : ℤ_[p]} (ha : IsUnit a) (z : M) :
     D.ψ (D.resBall (n + 1) a z) = 0 := by
-  rw [resBall_apply, pow_succ' D.φ, mul_apply_eq_comp, ← ha.unit_spec, ψ_ρ_φ_apply_of_isUnit]
+  simp only [resBall_apply, pow_succ' D.φ, mul_apply_eq_comp]
+  rw [← ha.unit_spec, ψ_ρ_φ_apply_of_isUnit]
 
 /-- **`φ Res_U = Res_{pU} φ`** for a residue ball `U = a + pⁿℤ_p`. -/
 theorem φ_resBall_apply (n : ℕ) (a : ℤ_[p]) (z : M) :

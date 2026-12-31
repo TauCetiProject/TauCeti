@@ -203,8 +203,8 @@ theorem res_sup_add_res_inf (U V : Clopens ℤ_[p]) :
   refine D.linearMap_ext_resBall (max n₁ n₂) fun a z ↦ ?_
   have hU := h₁ _ (le_max_left n₁ n₂)
   have hV := h₂ _ (le_max_right n₁ n₂)
-  rw [LinearMap.add_apply, LinearMap.add_apply, D.res_resBall_apply_of_forall hU,
-    D.res_resBall_apply_of_forall hV,
+  simp only [LinearMap.add_apply]
+  rw [D.res_resBall_apply_of_forall hU, D.res_resBall_apply_of_forall hV,
     D.res_resBall_apply_of_forall (U := U ⊓ V) fun a b h hab ↦ ⟨hU a b h hab.1, hV a b h hab.2⟩,
     D.res_resBall_apply_of_forall (U := U ⊔ V) fun a b h hab ↦ hab.imp (hU a b h) (hV a b h)]
   by_cases haV : a ∈ V <;> by_cases haU : a ∈ U <;> simp [haU, haV]
@@ -230,11 +230,10 @@ theorem ρ_res_apply (g : AffineGroup ℤ_[p]) (U : Clopens ℤ_[p]) (z : M) :
   refine LinearMap.congr_fun
     (D.linearMap_ext_resBall (f := D.ρ g ∘ₗ D.res U) (g := D.res (g • U) ∘ₗ D.ρ g) (max n₁ n₂)
       fun a z ↦ ?_) z
-  rw [LinearMap.comp_apply, LinearMap.comp_apply,
-    D.res_resBall_apply_of_forall (h₁ _ (le_max_left _ _)), ρ_resBall_apply,
-    D.res_resBall_apply_of_forall (h₂ _ (le_max_right _ _)),
-    apply_ite (D.ρ g), map_zero, ρ_resBall_apply]
-  simp only [Clopens.smul_mem_smul_iff]
+  simp only [LinearMap.comp_apply]
+  rw [D.res_resBall_apply_of_forall (h₁ _ (le_max_left _ _)), ρ_resBall_apply,
+    D.res_resBall_apply_of_forall (h₂ _ (le_max_right _ _))]
+  simp only [apply_ite (D.ρ g), map_zero, ρ_resBall_apply, Clopens.smul_mem_smul_iff]
 
 /-- **`ψ Res_U = Res_{p⁻¹U ∩ ℤ_p} ψ`** for a clopen subset `U` of `ℤ_p`. -/
 theorem ψ_res_apply (U : Clopens ℤ_[p]) (z : M) :
@@ -245,8 +244,8 @@ theorem ψ_res_apply (U : Clopens ℤ_[p]) (z : M) :
   refine LinearMap.congr_fun (D.linearMap_ext_resBall (f := D.ψ ∘ₗ D.res U)
     (g := D.res (U.comap (ContinuousMap.mulLeft (p : ℤ_[p]))) ∘ₗ D.ψ) (max n₁ n₂ + 1)
       fun a z ↦ ?_) z
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, D.res_resBall_apply_of_forall (h₁ _ (by omega)),
-    apply_ite D.ψ, map_zero]
+  simp only [LinearMap.comp_apply]
+  rw [D.res_resBall_apply_of_forall (h₁ _ (by omega)), apply_ite D.ψ, map_zero]
   by_cases ha : IsUnit a
   · rw [ψ_resBall_succ_apply_of_isUnit D _ ha, map_zero, ite_self]
   · obtain ⟨b, rfl⟩ := PadicInt.not_isUnit_iff_dvd.1 ha
@@ -262,10 +261,11 @@ theorem φ_res_comap_apply (U : Clopens ℤ_[p]) (z : M) :
   refine LinearMap.congr_fun (D.linearMap_ext_resBall
     (f := D.φ ∘ₗ D.res (U.comap (ContinuousMap.mulLeft (p : ℤ_[p]))))
     (g := D.res U ∘ₗ D.φ) (max n₁ n₂) fun a z ↦ ?_) z
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, D.res_resBall_apply_of_forall (h₂ _ (by omega)),
-    φ_resBall_apply, D.res_resBall_apply_of_forall (h₁ _ (by omega)), apply_ite D.φ, map_zero,
-    φ_resBall_apply]
-  simp only [Clopens.mem_comap, ContinuousMap.coe_mulLeft]
+  simp only [LinearMap.comp_apply]
+  rw [D.res_resBall_apply_of_forall (h₂ _ (by omega)), φ_resBall_apply,
+    D.res_resBall_apply_of_forall (h₁ _ (by omega))]
+  simp only [apply_ite D.φ, map_zero, φ_resBall_apply, Clopens.mem_comap,
+    ContinuousMap.coe_mulLeft]
 
 /-- **`Res_{ℤ_pˣ}`** is the sum of the restrictions to the nonzero residue classes modulo `p`. -/
 theorem res_unitsClopen :
@@ -278,8 +278,9 @@ theorem res_unitsClopen :
     exact fun hb ↦ ha ((dvd_sub_right hb).1 hab)
   rw [D.res_eq_sum hU]
   refine Finset.sum_congr (Finset.ext fun i ↦ ?_) fun _ _ ↦ rfl
-  rw [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico, PadicInt.mem_unitsClopen,
-    PadicInt.isUnit_natCast_iff, pow_one, and_comm, Nat.one_le_iff_ne_zero]
+  simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico, PadicInt.mem_unitsClopen,
+    PadicInt.isUnit_natCast_iff, pow_one]
+  rw [and_comm, Nat.one_le_iff_ne_zero]
   refine and_congr_left fun hi ↦ not_congr ⟨fun h ↦ Nat.eq_zero_of_dvd_of_lt h hi, ?_⟩
   rintro rfl
   exact dvd_zero p
@@ -340,7 +341,7 @@ theorem resQp_top : D.resQp ⊤ = LinearMap.id := by
 theorem resQp_resQp_apply (U V : Clopens ℚ_[p]) (x : D.boxtimesQp) :
     D.resQp U (D.resQp V x) = D.resQp (U ⊓ V) x := by
   refine Subtype.ext (funext fun n ↦ ?_)
-  rw [coe_resQp_apply, coe_resQp_apply, coe_resQp_apply, res_res_apply, Clopens.padicIntTrace_inf]
+  simp only [coe_resQp_apply, res_res_apply, Clopens.padicIntTrace_inf]
 
 /-- Restriction is modular: `Res_{U ∪ V} + Res_{U ∩ V} = Res_U + Res_V`. -/
 theorem resQp_sup_add_resQp_inf (U V : Clopens ℚ_[p]) :
@@ -392,7 +393,7 @@ theorem resQp_closedBall_apply (a : ℚ_[p]) (m : ℤ) (x : D.boxtimesQp) :
       D.boxtimesRep (SemidirectProduct.inl (.ofAdd a) * padicPhi p ^ m)
         (D.resZp (D.boxtimesRep (SemidirectProduct.inl (.ofAdd a) * padicPhi p ^ m)⁻¹ x)) := by
   rw [← Clopens.smul_closedBall_zero_one, ← resQp_closedBall_zero_one, boxtimesRep_resQp_apply,
-    ← mul_apply_eq_comp (D.boxtimesRep _), ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
+    Representation.self_inv_apply]
 
 /-- **Restriction of `ι(z)`**: if `V = U ∩ ℤ_p`, then `Res_U(ι(z)) = ι(Res_V(z))`. -/
 theorem resQp_toBoxtimesQp {U : Clopens ℚ_[p]} {V : Clopens ℤ_[p]}
@@ -402,12 +403,12 @@ theorem resQp_toBoxtimesQp {U : Clopens ℚ_[p]} {V : Clopens ℤ_[p]}
   rw [coe_resQp_apply, coe_toBoxtimesQp_apply, coe_toBoxtimesQp_apply]
   induction n with
   | zero =>
-    rw [pow_zero, one_apply_eq_self, one_apply_eq_self,
-      show U.padicIntTrace 0 = V from SetLike.ext fun y ↦ by
-        rw [Clopens.mem_padicIntTrace, hV, pow_zero, inv_one, one_mul]]
+    have hV₀ : U.padicIntTrace 0 = V := SetLike.ext fun y ↦ by
+      simp only [Clopens.mem_padicIntTrace, hV, pow_zero, inv_one, one_mul]
+    simp only [pow_zero, one_apply_eq_self, hV₀]
   | succ n ih =>
-    rw [pow_succ' D.φ, mul_apply_eq_comp, mul_apply_eq_comp, ← ih, ← φ_res_comap_apply,
-      Clopens.comap_mulLeft_padicIntTrace_succ]
+    simp only [pow_succ' D.φ, mul_apply_eq_comp]
+    rw [← ih, ← φ_res_comap_apply, Clopens.comap_mulLeft_padicIntTrace_succ]
 
 /-- If addition on `M`, the operators `φ` and `ψ` and the translations `u(b)`, `b ∈ ℤ_p`, are
 continuous, then `Res_U` is continuous on `M ⊠ ℚ_p`, with the topology induced from the product
@@ -467,7 +468,7 @@ theorem boxtimes_closedBall_zero_one :
 theorem boxtimes_inf (U V : Clopens ℚ_[p]) :
     D.boxtimes (U ⊓ V) = D.boxtimes U ⊓ D.boxtimes V := by
   ext x
-  rw [Submodule.mem_inf, mem_boxtimes_iff, mem_boxtimes_iff, mem_boxtimes_iff]
+  simp only [Submodule.mem_inf, mem_boxtimes_iff]
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun h ↦ by rw [← resQp_resQp_apply, h.2, h.1]⟩ <;> rw [← h]
   · rw [resQp_resQp_apply, ← inf_assoc, inf_idem]
   · rw [resQp_resQp_apply, inf_left_comm, inf_idem]
