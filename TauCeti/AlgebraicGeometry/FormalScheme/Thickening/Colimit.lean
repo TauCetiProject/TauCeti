@@ -227,6 +227,7 @@ theorem relativeReductionEquiv_apply (f : { f : X ⟶ Y // f ≫ q = p }) :
       mapThickening h k f.val (IdealSheafData.extension_le_of_comp_eq f.property hp hq.ge) := (rfl)
 
 /-- Restricting a component of the relative reduction gives its lower component. -/
+@[simp↓]
 theorem relativeReductionEquiv_restrict (f : { f : X ⟶ Y // f ≫ q = p }) {m n : ℕ}
     (hmn : m ≤ n) :
     restrictRelativeThickeningHom h k l hp hq hmn
