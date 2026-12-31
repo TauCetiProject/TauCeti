@@ -12,6 +12,8 @@ import Mathlib.Topology.Sheaves.AddCommGrpCat
 public import Mathlib.Algebra.Homology.ShortComplex.Ab
 public import Mathlib.Topology.Sheaves.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Kernels
+import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
+import TauCeti.CategoryTheory.Sites.Preadditive
 import TauCeti.Topology.Sheaves.Stalks.Support
 
 /-!
@@ -51,6 +53,8 @@ map is zero exactly when the map is an epimorphism on the stalks at `x`
 
 For sheaves of modules, a map `F ⟶ G` which is injective over every open, with image the kernel
 of `G ⟶ H` over every open, is a kernel of `G ⟶ H` (`TopCat.Sheaf.isLimitKernelForkOfApp`).
+Exactness on the members of a basis implies exactness for them too
+(`TopCat.Sheaf.exact_of_isBasis_moduleCat`).
 
 ## References
 
@@ -232,6 +236,20 @@ noncomputable def isLimitKernelForkOfApp (f : F ⟶ G) (g : G ⟶ H) (w : f ≫ 
     Functor.preservesZeroMorphisms_comp T _
   exact (KernelFork.isLimitMapConeEquiv (KernelFork.ofι f w) (T ⋙ (evaluation _ _).obj U)).symm <|
     ModuleCat.isLimitKernelFork _ _ (hex U.unop) (hinj U.unop)
+
+/-- A sequence of sheaves of modules is exact when the sequences of its sections over the members of
+a basis of the topology are exact: every section of `F₂` over a basic open killed by `F₂ ⟶ F₃` comes
+from a section of `F₁`. This is `TopCat.Sheaf.exact_of_isBasis` for the underlying sequence of
+sheaves of abelian groups. -/
+theorem exact_of_isBasis_moduleCat {S : ShortComplex (TopCat.Sheaf (ModuleCat.{u} R) X)}
+    {B : Set (Opens X)} (hB : Opens.IsBasis B)
+    (h : ∀ V ∈ B, ∀ s : S.X₂.obj.obj (op V), S.g.hom.app (op V) s = 0 →
+      ∃ t : S.X₁.obj.obj (op V), S.f.hom.app (op V) t = s) :
+    S.Exact :=
+  (sheafCompose (Opens.grothendieckTopology X)
+    (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).reflects_exact_of_faithful _ <|
+      -- forgetting the module structures changes neither the sections nor the maps on sections
+      exact_of_isBasis hB h
 
 end Modules
 

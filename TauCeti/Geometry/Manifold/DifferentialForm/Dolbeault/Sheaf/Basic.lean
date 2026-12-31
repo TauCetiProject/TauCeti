@@ -393,6 +393,7 @@ theorem globalSectionsEquiv_d (p q : ℕ)
       (ofComplexManifold E M).delBarType p q (globalSectionsEquiv p q s) := by
   rw [globalSectionsEquiv_apply, globalSectionsEquiv_apply,
     ← typeFormsSheaf.globalSectionsEquiv_delBar]
+  -- on sections, a composite of morphisms of sheaves is the composite of the functions
   exact congr(typeFormsSheaf.globalSectionsEquiv E M F p (q + 1)
     (($(dolbeaultSheafComplex_d p q)).hom.app (op ⊤) s))
 

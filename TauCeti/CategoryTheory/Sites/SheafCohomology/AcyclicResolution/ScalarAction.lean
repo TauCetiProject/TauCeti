@@ -82,7 +82,8 @@ private lemma resolutionClass_smul {n : ℕ} (r : R) (s t : (K.X n).obj.obj (op 
   have h : (((G.mapHomologicalComplex (.up ℕ)).map (r • 𝟙 K)).f n).hom.app (op V) s = t := by
     rw [Functor.mapHomologicalComplex_map_f, HomologicalComplex.smul_f_apply,
       HomologicalComplex.id_f]
-    exact (sheafCompose_forget₂_map_smul_app r (𝟙 (K.X n)) (op V) s).trans hst
+    refine (sheafCompose_forget₂_map_smul_app r (𝟙 (K.X n)) (op V) s).trans ?_
+    rwa [ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, ConcreteCategory.id_apply]
   subst h
   exact key.symm.trans (cohomology_smul F n V r _).symm
 

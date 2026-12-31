@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Sheaf.Basic
-import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
 import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Holomorphic
 import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.LocalExactness
 import TauCeti.Topology.Sheaves.Exact
@@ -105,8 +103,6 @@ coefficients in a complex Banach space, is exact. -/
 theorem typeFormsSheaf.exact_delBar (p q : ℕ) :
     (ShortComplex.mk (typeFormsSheaf.delBar E M F p q) (typeFormsSheaf.delBar E M F p (q + 1))
       typeFormsSheaf.delBar_comp_delBar).Exact := by
-  refine (sheafCompose (Opens.grothendieckTopology (TopCat.of M))
-    (forget₂ (ModuleCat.{u} ℂ) AddCommGrpCat.{u})).reflects_exact_of_faithful _ ?_
   -- the open subsets on which closed forms of type `(p,q+1)` are exact form a basis
   let B : Set (Opens M) := {U | ∀ η : (ofComplexManifold E U).typeForms (F := F) p (q + 1),
     (ofComplexManifold E U).delBarType p (q + 1) η = 0 →
@@ -118,7 +114,7 @@ theorem typeFormsSheaf.exact_delBar (p q : ℕ) :
     obtain ⟨ξ, hξ, hξη⟩ := hU (k := p + q) ((mem_typeForms _ p (q + 1) _).1 η.property)
       ((mem_closedForms p (q + 1) η).1 ((mem_closedForms_iff_delBarType_eq_zero _ _ _).2 hη))
     exact ⟨⟨ξ, (mem_typeForms _ _ _ _).2 hξ⟩, Subtype.ext ((coe_delBarType _ _ _ _).trans hξη)⟩
-  refine TopCat.Sheaf.exact_of_isBasis hB
+  refine TopCat.Sheaf.exact_of_isBasis_moduleCat hB
     fun U hU (s : (typeFormsSheaf E M F p (q + 1)).obj.obj (op U)) hs ↦ ?_
   obtain ⟨ξ, hξ⟩ := hU (typeFormsSheaf.sectionsEquiv U s) <| by
     rw [← typeFormsSheaf.sectionsEquiv_delBar]
@@ -161,23 +157,34 @@ theorem delBar_app_eq_zero_iff_mdifferentiable {E : Type v} [NormedAddCommGroup 
 variable {E M : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
 
+/-- A holomorphic function on `U`, as a smooth function of the underlying real manifold. -/
+private def toContMDiffMap {U : Opens M}
+    (s : (holomorphicStructureSheafModules 𝓘(ℂ, E) M).obj.obj (op U)) :
+    C^∞⟮𝓘(ℝ, E), U; 𝓘(ℝ, ℂ), ℂ⟯ :=
+  ⟨s, by simpa only [modelWithCornersSelf_restrictScalars] using
+    ((holomorphicStructureSheafModules.contMDiff s).of_le le_top).restrictScalars ℝ⟩
+
+private theorem coe_ofFunction_toContMDiffMap {U : Opens M}
+    (s : (holomorphicStructureSheafModules 𝓘(ℂ, E) M).obj.obj (op U)) :
+    (SmoothForm.ofFunction (toContMDiffMap s)).val = RoughForm.ofFunction 𝓘(ℝ, E) s :=
+  SmoothForm.coe_ofFunction (toContMDiffMap s)
+
 variable (E M) in
 /-- The inclusion of the holomorphic functions on `U` into the smooth functions, seen as forms of
 type `(0,0)`. -/
 private def holomorphicInclusionApp (U : Opens M) :
     (holomorphicStructureSheafModules 𝓘(ℂ, E) M).obj.obj (op U) →ₗ[ℂ]
       (ofComplexManifold E U).typeForms (F := ℂ) 0 0 where
-  toFun s := ⟨⟨RoughForm.ofFunction 𝓘(ℝ, E) s, (isSmoothForm_ofFunction_iff.2 <| by
-      simpa only [modelWithCornersSelf_restrictScalars] using
-        ((holomorphicStructureSheafModules.contMDiff s).of_le le_top).restrictScalars
-          ℝ).mem_smoothBundleForms⟩,
+  toFun s := ⟨SmoothForm.ofFunction (toContMDiffMap s),
     (mem_typeForms _ _ _ _).2 (SmoothForm.isOfType_zero_zero _ _)⟩
-  map_add' s t := Subtype.ext <| Subtype.ext <|
+  map_add' s t := Subtype.ext <| Subtype.ext <| (coe_ofFunction_toContMDiffMap _).trans <|
     (congrArg _ (funext (holomorphicStructureSheafModules.add_apply s t))).trans <|
-      RoughForm.ofFunction_add _ _
-  map_smul' c s := Subtype.ext <| Subtype.ext <|
+      (RoughForm.ofFunction_add _ _).trans <| congrArg₂ (· + ·)
+        (coe_ofFunction_toContMDiffMap s).symm (coe_ofFunction_toContMDiffMap t).symm
+  map_smul' c s := Subtype.ext <| Subtype.ext <| (coe_ofFunction_toContMDiffMap _).trans <|
     (congrArg _ (funext (holomorphicStructureSheafModules.smul_apply c s))).trans <|
-      RoughForm.ofFunction_smul c _
+      (RoughForm.ofFunction_smul c _).trans <|
+        congrArg (c • ·) (coe_ofFunction_toContMDiffMap s).symm
 
 variable (E M) in
 /-- The inclusion of holomorphic functions on the sections over `U`. -/
@@ -189,8 +196,9 @@ private def holomorphicInclusionHom (U : Opens M) :
 private theorem sectionsEquiv_holomorphicInclusionHom (U : Opens M)
     (s : (holomorphicStructureSheafModules 𝓘(ℂ, E) M).obj.obj (op U)) :
     (sectionsEquiv U (holomorphicInclusionHom E M U s)).val.val = RoughForm.ofFunction 𝓘(ℝ, E) s :=
-  congrArg (fun φ ↦ φ.val.val)
-    ((sectionsEquiv U).apply_symm_apply (holomorphicInclusionApp E M U s))
+  (congrArg (fun φ ↦ φ.val.val)
+    ((sectionsEquiv U).apply_symm_apply (holomorphicInclusionApp E M U s))).trans
+      (coe_ofFunction_toContMDiffMap s)
 
 variable (E M) in
 /-- The inclusion `𝒪 ⟶ ℰ^(0,0)` of the sheaf of holomorphic functions on a complex manifold into the
@@ -200,6 +208,7 @@ def holomorphicInclusion :
   hom :=
     { app U := holomorphicInclusionHom E M U.unop
       naturality U V f := ConcreteCategory.hom_ext _ _ fun s ↦ section_ext fun x ↦ by
+        -- a composite of maps of modules is the composite of the functions, by definition
         refine (congrFun (sectionsEquiv_holomorphicInclusionHom V.unop _) x).trans <|
           Eq.trans ?_ (sectionsEquiv_map_val_apply f.unop _ x).symm
         refine Eq.trans ?_
@@ -222,20 +231,18 @@ theorem sectionsEquiv_holomorphicInclusion_apply (U : Opens M)
     (sectionsEquiv U ((holomorphicInclusion E M).hom.app (op U) s)).val.val x 0 = s x := by
   rw [sectionsEquiv_holomorphicInclusion, RoughForm.ofFunction_apply]
 
-instance : Mono (holomorphicInclusion E M) := by
-  have (U : (Opens (TopCat.of M))ᵒᵖ) : Mono ((holomorphicInclusion E M).hom.app U) := by
-    refine (ModuleCat.mono_iff_injective _).2 fun s t h ↦
-      holomorphicStructureSheafModules.ext fun x ↦ ?_
-    exact (sectionsEquiv_holomorphicInclusion_apply U.unop s x).symm.trans <|
+instance : Mono (holomorphicInclusion E M) :=
+  Sheaf.mono_of_injective _ fun U s t h ↦ holomorphicStructureSheafModules.ext fun x ↦
+    (sectionsEquiv_holomorphicInclusion_apply U.unop s x).symm.trans <|
       congr((sectionsEquiv U.unop $h).val.val x 0).trans
         (sectionsEquiv_holomorphicInclusion_apply U.unop t x)
-  have : Mono (holomorphicInclusion E M).hom := NatTrans.mono_of_mono_app _
-  exact (sheafToPresheaf _ _).mono_of_mono_map this
 
 /-- Holomorphic functions are killed by `∂bar`. -/
 @[reassoc (attr := simp)]
 theorem holomorphicInclusion_comp_delBar :
     holomorphicInclusion E M ≫ delBar E M ℂ 0 0 = 0 :=
+  -- on sections, a composite of morphisms of sheaves is the composite of the functions, and the
+  -- zero morphism is the zero function, by definition
   Sheaf.hom_ext <| NatTrans.ext <| funext fun U ↦ ConcreteCategory.hom_ext _ _ fun s ↦
     (delBar_app_eq_zero_iff_mdifferentiable U.unop _).2 <|
       (congrArg _ (funext (sectionsEquiv_holomorphicInclusion_apply U.unop s))).mpr
@@ -246,9 +253,7 @@ theorem holomorphicInclusion_comp_delBar :
 theorem exact_holomorphicInclusion [FiniteDimensional ℂ E] :
     (ShortComplex.mk (holomorphicInclusion E M) (delBar E M ℂ 0 0)
       holomorphicInclusion_comp_delBar).Exact := by
-  refine (sheafCompose (Opens.grothendieckTopology (TopCat.of M))
-    (forget₂ (ModuleCat.{u} ℂ) AddCommGrpCat.{u})).reflects_exact_of_faithful _ ?_
-  refine TopCat.Sheaf.exact_of_isBasis (B := Set.univ)
+  refine TopCat.Sheaf.exact_of_isBasis_moduleCat (B := Set.univ)
     (Opens.isBasis_iff_nbhd.2 fun hx ↦ ⟨_, Set.mem_univ _, hx, le_rfl⟩)
     fun U _ (s : (typeFormsSheaf E M ℂ 0 0).obj.obj (op U)) hs ↦ ?_
   have : IsManifold 𝓘(ℂ, E) 1 M := .of_le (n := ∞) (by simp)
