@@ -12,8 +12,9 @@ import TauCeti.Probability.Moments.Variance
 /-!
 # The conditional weak law on coding sets and properly coloured sets
 
-Let `Φ` be a potential admissible for an a priori measure `ρ` on the spin space, let `G` be a graph
-on the sites, and let `μ` be a Gibbs measure of the specification of `Φ`
+Throughout this file the set of sites is countable. Let `Φ` be a potential admissible for an
+a priori measure `ρ` on the spin space, let `G` be a graph on the sites, and let `μ` be a Gibbs
+measure of the specification of `Φ`
 (`TauCeti.Potential.gibbsSpecificationWith`). On a finite independent set `Λ` of `G` (a *coding
 set*), take for each site `i` an a.e. bounded, a.e. measurable function `h i` of the
 spin at `i` and of the spins at its neighbours, centred under the single-site laws:

@@ -60,9 +60,10 @@ Further:
 * `TauCeti.Potential.gibbsDistributionWith_zero` gives the zero law for zero a priori measure
   in a nonempty volume. On a nonempty countable set of sites, admissibility implies
   σ-finiteness of the a priori measure (`TauCeti.Potential.IsAdmissible.sigmaFinite`).
-* `TauCeti.Potential.IsAdmissible.measurable_gibbsDistributionWith` gives measurability in the
-  boundary condition. By `TauCeti.Potential.gibbsDistributionWith_bind`, resampling any block
-  `Δ ⊆ Λ` leaves the Gibbs distribution in `Λ` invariant.
+* For an admissible potential on a countable set of sites, the Gibbs distribution is measurable
+  in the boundary condition (`TauCeti.Potential.IsAdmissible.measurable_gibbsDistributionWith`).
+  Resampling any block `Δ ⊆ Λ` then leaves the Gibbs distribution in `Λ` invariant
+  (`TauCeti.Potential.gibbsDistributionWith_bind`).
 
 * for a finite a priori measure, an absolutely summable potential with bounded measurable energies
   is admissible (`TauCeti.Potential.IsAbsSummable.isAdmissible`): `|H_Λ|` is bounded by
@@ -528,7 +529,8 @@ theorem IsAdmissible.measurable_gibbsDistributionWith (hΦ : Φ.IsAdmissible ρ)
   exact Measure.measurable_of_measurable_coe _ fun _ hA ↦
     (measurable_gibbsDistributionWith_apply hΦ Δ hA).mono cylinderEvents_le_pi le_rfl
 
-/-- Resampling a block contained in a finite volume preserves its Gibbs distribution. -/
+/-- For an admissible potential on a countable set of sites, resampling a block contained
+in a finite volume preserves the Gibbs distribution in that volume. -/
 theorem gibbsDistributionWith_bind (hΦ : Φ.IsAdmissible ρ) {Δ Λ : Finset I}
     (h : Δ ⊆ Λ) (ω : I → E) :
     (Φ.gibbsDistributionWith ρ Λ ω).bind (Φ.gibbsDistributionWith ρ Δ) =

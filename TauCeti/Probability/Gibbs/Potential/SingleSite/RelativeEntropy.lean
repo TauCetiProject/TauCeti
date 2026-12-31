@@ -14,9 +14,10 @@ import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 # Relative entropy of single-site laws
 
 We compare single-site laws for two potentials with a common a priori measure. The sites and
-boundary conditions may differ. For admissible potentials the relative entropy is computed
-from the log densities. A uniform upper bound on the first density and a positive lower bound
-on the second imply finiteness even without admissibility.
+boundary conditions may differ. The absolute continuity and log-likelihood results assume a
+countable set of sites. On such a set, the relative entropy for two admissible potentials is
+computed from the log densities. For any set of sites, even without admissibility, a uniform
+upper bound on the first density and a positive lower bound on the second imply finiteness.
 -/
 
 public section

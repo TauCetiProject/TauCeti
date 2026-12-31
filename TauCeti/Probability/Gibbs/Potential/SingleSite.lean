@@ -54,12 +54,13 @@ the single-site laws.
 * `TauCeti.Potential.gibbsDistributionWith_singleton`: the Gibbs distribution in one site is the
   image of the single-site law under the spin update.
 * `TauCeti.Potential.lintegral_lintegral_update_singleSiteLaw`,
-  `TauCeti.Potential.integral_integral_update_singleSiteLaw`: resampling one spin of `Λ` leaves the
-  Gibbs distribution in `Λ` invariant.
+  `TauCeti.Potential.integral_integral_update_singleSiteLaw`: for an admissible potential on a
+  countable set of sites, resampling one spin of `Λ` leaves the Gibbs distribution in `Λ` invariant.
 * `TauCeti.Potential.pow_smul_map_pi_le_gibbsDistributionWith` and
-  `TauCeti.Potential.pow_card_mul_pi_le_gibbsDistributionWith_image`: if the single-site laws in
-  `Λ` are at least `c • ρ`, the Gibbs distribution in `Λ` is at least `c ^ #Λ` times the
-  product measure.
+  `TauCeti.Potential.pow_card_mul_pi_le_gibbsDistributionWith_image`: under the same assumptions,
+  if the single-site laws in `Λ` dominate `c • ρ` almost everywhere under the Gibbs distribution
+  in `Λ`, that distribution dominates `c ^ #Λ` times the product measure on the spins in `Λ`
+  with the boundary fixed.
 * `TauCeti.Potential.map_gibbsKernelWith_singleton`: the single-site marginal of the Gibbs
   kernel, and `TauCeti.Potential.gibbsKernelWith_singleton_apply_setOf_mem` its masses.
 * `TauCeti.Potential.singleSiteDensity_eq_of_eqOn_neighborSet`: locality of the single-site
@@ -275,7 +276,10 @@ theorem measurable_singleSiteDensity (Φ : Potential I E) (ρ : Measure E) {i : 
   rw [funext (Φ.singleSiteDensity_def ρ i ω)]
   exact (Real.measurable_exp.comp (h.comp (measurable_update ω)).neg).div_const _
 
-/-! ### Joint measurability and lower bounds in finite volume -/
+/-! ### Joint measurability and lower bounds in finite volume
+
+Throughout this section the set of sites is countable and the potential is admissible
+for the a priori measure `ρ`. -/
 
 section FiniteVolume
 
