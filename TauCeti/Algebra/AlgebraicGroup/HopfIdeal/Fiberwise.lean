@@ -26,7 +26,8 @@ augmentation ideal of the fibre `N_p`, so it vanishes, and `I = 0` by Nakayama's
 
 Triviality of a fibre passes to larger residue fields, so over a local domain of dimension at most
 one, for example a discrete valuation ring, it is enough to look at the generic fibre and at the
-special fibre.
+special fibre. If `N` is finite over a local ring, then `I` is a finite module over the base, and the
+special fibre is enough.
 
 ## Main results
 
@@ -34,6 +35,9 @@ special fibre.
   trivial fibres is trivial.
 * `TauCeti.HopfIdeal.eq_augmentation_of_dimensionLEOne`: over a local domain of dimension at most
   one it is enough that the generic fibre and the special fibre are trivial.
+
+* `TauCeti.HopfIdeal.eq_augmentation_of_finite`: over a local ring a finite closed subgroup is
+  trivial if its special fibre is.
 
 ## References
 
@@ -50,6 +54,23 @@ namespace TauCeti.HopfIdeal
 universe u v
 
 variable {R : Type u} [CommRing R] {H : _root_.CommHopfAlgCat.{v} R}
+
+/-- If the closed subgroup `Spec (H / J)` becomes trivial over an `R`-algebra `K`, then the
+augmentation ideal of `H / J` vanishes after base change to `K`. -/
+theorem subsingleton_tensorProduct_ker_counit (J : HopfIdeal R H) {K : Type*} [CommRing K]
+    [Algebra R K] (h : baseChangeHopfIdeal (K := K) J =
+      augmentation K (baseChange (K := K) H)) :
+    Subsingleton (K ⊗[R] LinearMap.ker (Coalgebra.counit (R := R) (A := H ⧸ J.toIdeal))) := by
+  -- The base change of `H / J` is trivial, so its counit is injective.
+  refine LinearMap.subsingleton_tensorProduct_ker Bialgebra.counit_surjective
+    ((injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_)
+  obtain ⟨w, rfl⟩ := baseChangeMap_surjective (K := K) (H.mkQuotient J)
+    (H.mkQuotient_surjective J) z
+  rw [← mem_baseChangeHopfIdeal_iff, h, mem_augmentation,
+    ← CoalgHomClass.counit_comp_apply (baseChangeMap (K := K) (H.mkQuotient J)).hom]
+  -- The coalgebra underlying `baseChange (H.quotient J)` is by definition `K ⊗ (H / J)`.
+  refine (TauCeti.Coalgebra.baseChange_counit_eq_rid K _).trans ?_
+  rw [← LinearMap.baseChange_eq_lTensor, hz, map_zero]
 
 /-- **A closed subgroup of finite type with trivial fibres is trivial.** Here `Spec (H / J)` is a
 closed subgroup of finite type, not necessarily flat, of an affine group scheme over any commutative
@@ -71,24 +92,30 @@ theorem eq_augmentation_of_forall_residueField (J : HopfIdeal R H)
   have hκ := J.baseChangeHopfIdeal_eq_augmentation_of_algHom
     (Ideal.ResidueField.mapₐ (q.asIdeal.comap (algebraMap R N)) q.asIdeal (Algebra.ofId R N) rfl)
     (h (q.comap (algebraMap R N)))
-  -- The fibre of `N` over `κ` is trivial, so its counit is injective.
-  have hinj : Function.Injective ((Coalgebra.counit (R := R) (A := N)).baseChange κ) := by
-    refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
-    obtain ⟨w, rfl⟩ := baseChangeMap_surjective (K := κ) (H.mkQuotient J)
-      (H.mkQuotient_surjective J) z
-    rw [← mem_baseChangeHopfIdeal_iff, hκ, mem_augmentation,
-      ← CoalgHomClass.counit_comp_apply (baseChangeMap (K := κ) (H.mkQuotient J)).hom]
-    -- The coalgebra underlying `baseChange (H.quotient J)` is by definition `κ ⊗ N`.
-    refine (TauCeti.Coalgebra.baseChange_counit_eq_rid κ _).trans ?_
-    rw [← LinearMap.baseChange_eq_lTensor, hz, map_zero]
   have hI : I.restrictScalars R = LinearMap.ker (Coalgebra.counit (R := R) (A := N)) := by
     ext x
     simp [I]
   have : Subsingleton (κ ⊗[R] I.restrictScalars R) := by
     rw [hI]
-    exact LinearMap.subsingleton_tensorProduct_ker Bialgebra.counit_surjective hinj
+    exact J.subsingleton_tensorProduct_ker_counit hκ
   exact ((TensorProduct.mapOfCompatibleSMul_surjective N R R κ I).comp
     (((I.restrictScalarsEquiv R N).restrictScalars R).lTensor κ).surjective).subsingleton
+
+/-- **A finite closed subgroup over a local ring is trivial if its special fibre is.** The subgroup
+need not be flat. -/
+theorem eq_augmentation_of_finite [IsLocalRing R] (J : HopfIdeal R H)
+    [Module.Finite R (H ⧸ J.toIdeal)]
+    (h : baseChangeHopfIdeal (K := IsLocalRing.ResidueField R) J =
+      augmentation (IsLocalRing.ResidueField R) (baseChange (K := IsLocalRing.ResidueField R) H)) :
+    J = augmentation R H := by
+  have : Module.Finite R (LinearMap.ker (Coalgebra.counit (R := R) (A := H ⧸ J.toIdeal))) :=
+    Module.Finite.iff_fg.mpr (Module.FinitePresentation.fg_ker _ Bialgebra.counit_surjective)
+  have hbot := Submodule.subsingleton_iff_eq_bot.mp
+    (IsLocalRing.subsingleton_tensorProduct.mp (J.subsingleton_tensorProduct_ker_counit h))
+  rw [← augmentation_quotient_eq_bot_iff]
+  refine eq_bot_iff.mpr fun x hx ↦ ?_
+  rw [mem_augmentation, ← LinearMap.mem_ker, hbot, Submodule.mem_bot] at hx
+  exact hx ▸ zero_mem _
 
 /-- **A closed subgroup over a local domain of dimension at most one is trivial if its generic and
 special fibres are.** The base may for example be a discrete valuation ring. The subgroup is of

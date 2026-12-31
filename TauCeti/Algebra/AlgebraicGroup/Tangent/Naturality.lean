@@ -162,8 +162,8 @@ theorem mapValueLinear_smul_mapValue_ofId (f : B →ₗ[R] R) (b : B)
   refine Derivation.ext fun a ↦ (Bialgebra.CounitAlgebra.algEquivSelf R A R).injective ?_
   rw [algEquivSelf_mapValueLinear_apply, algEquivSelf_derivation_smul_apply, mapValue_apply,
     Bialgebra.CounitAlgebra.algEquivSelf_map, Algebra.ofId_apply, ← Algebra.commutes,
-    ← Algebra.smul_def, _root_.map_smul, smul_apply, _root_.map_smul, smul_eq_mul, smul_eq_mul,
-    mul_comm]
+    ← Algebra.smul_def]
+  simpa only [_root_.map_smul, smul_apply, smul_eq_mul] using mul_comm _ _
 
 /-- On underlying linear maps, change of coefficients is postcomposition by the
 coefficient algebra map. -/
