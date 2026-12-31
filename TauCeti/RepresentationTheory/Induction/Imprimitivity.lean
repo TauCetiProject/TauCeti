@@ -198,7 +198,7 @@ theorem Equiv.exists_iSup_map_eq_top_of_injective {H : Type*} [Group H] {φ : H 
       -- The generator at `g` is the translate by `g⁻¹` of the one at `1`.
       refine Submodule.mem_iSup_of_mem g⁻¹ ⟨f u, ⟨u, rfl⟩, ?_⟩
       have he := e.symm.toIntertwiningMap.isIntertwining (g := g⁻¹) (v := IndV.mk φ σ 1 u)
-      rw [ind_mk, one_mul, inv_inv] at he
+      rw [Representation.ind_mk, one_mul, inv_inv] at he
       exact he.symm
     | add x y hx hy => rw [map_add]; exact add_mem hx hy
   · rw [e.toLinearEquiv.finrank_eq, finrank_indV_of_injective hφ, LinearMap.finrank_range_of_inj hf]
