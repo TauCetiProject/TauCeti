@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Analysis.Complex.TaylorSeries
 public import Mathlib.Topology.UniformSpace.UniformConvergence
+public import TauCeti.Analysis.Analytic.TaylorSeries
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Analysis.Calculus.IteratedDeriv.Polynomial
 import TauCeti.Analysis.Complex.Taylor.JetRemainder
 import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Analysis.SpecificLimits.DescFactorialGeometric
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Geometric Taylor remainders on a smaller disc
@@ -73,6 +75,8 @@ of suprema over `K` of the norms of their terms are summable
   `DifferentiableOn.summable_iSup_norm_iteratedDeriv_taylorSeries_term`,
   `DifferentiableOn.summable_iSup_norm_taylorSeries_term`,
   `DifferentiableOn.summable_iSup_norm_deriv_taylorSeries_term`: uniform and normal convergence.
+* `AnalyticOnNhd.tendstoUniformlyOn_eval_trunc_taylorSeries`: for `f` analytic on a closed disc,
+  the truncations of `TauCeti.taylorSeries f c` converge to `f` uniformly on that disc.
 
 ## References
 
@@ -225,3 +229,26 @@ theorem tendstoUniformlyOn_taylorSeries_partialSum (hf : DifferentiableOn ℂ f 
     (mem_closedBall_iff_norm.1 (hrr' hz))).trans_lt hN
 
 end DifferentiableOn
+
+/-- **Uniform convergence of the Taylor sections on a closed disc.** If `f : ℂ → ℂ` is analytic at
+every point of `closedBall c R`, then the truncations of its Taylor series at `c`, evaluated at
+`z - c`, converge to `f z` uniformly on `closedBall c R`. -/
+theorem AnalyticOnNhd.tendstoUniformlyOn_eval_trunc_taylorSeries {f : ℂ → ℂ} {R : ℝ}
+    (hf : AnalyticOnNhd ℂ f (closedBall c R)) :
+    TendstoUniformlyOn (fun n z ↦ (PowerSeries.trunc n (TauCeti.taylorSeries f c)).eval (z - c)) f
+      atTop (closedBall c R) := by
+  rcases lt_or_ge R 0 with hR | hR
+  · simp [closedBall_eq_empty.2 hR]
+  -- `f` is analytic on a larger disc.
+  obtain ⟨δ, hδ, hsub⟩ := (isCompact_closedBall c R).exists_thickening_subset_open
+    (isOpen_analyticAt ℂ f) hf
+  rw [thickening_closedBall hδ hR] at hsub
+  have hd : DifferentiableOn ℂ f (ball c (δ + R)) := fun z hz ↦
+    (hsub hz).differentiableAt.differentiableWithinAt
+  refine (hd.tendstoUniformlyOn_taylorSeries_partialSum (lt_add_of_pos_left R hδ)).congr
+    (.of_forall fun n z _ ↦ ?_)
+  have hfc : AnalyticAt ℂ f c := hf c (mem_closedBall_self hR)
+  simp only [PowerSeries.eval_trunc, smul_eq_mul]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [hfc.coeff_taylorSeries_eq_iteratedDeriv_div]
+  ring

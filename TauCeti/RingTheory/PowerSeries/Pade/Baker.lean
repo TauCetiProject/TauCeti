@@ -33,6 +33,8 @@ has `q(0) ≠ 0`, and normalizing a Padé pair gives a Baker pair.
   a Baker pair.
 * `PowerSeries.IsPadePair.eval_zero_ne_zero_of_det_ne_zero`: if `C(m/n) ≠ 0`, every Padé
   denominator is nonzero at `0`.
+* `PowerSeries.IsPadePair.mul_num_eq_trunc`: for `deg Q ≤ n`, the product `Q p` is the truncation of
+  `Q f q` below degree `m + n + 1`.
 * `PowerSeries.exists_isBakerPade_iff_X_pow_dvd`: the Baker approximant exists iff
   `X^{m+n+1} ∣ p̂ - f q̂`.
 * `PowerSeries.exists_isBakerPade_of_det_ne_zero`: it exists if `C(m/n) ≠ 0`.
@@ -83,6 +85,21 @@ theorem IsPadePair.eval_zero_ne_zero_of_det_ne_zero [NoZeroDivisors R] (h : IsPa
   · exact hq0
   · have hindex : n - (n - l) = l := Nat.sub_sub_self hl
     simpa [hindex] using congrFun h0 ⟨n - l, by omega⟩
+
+/-- Let `(p, q)` be a Padé pair of type `(m, n)` for `f`, and let `Q` be a polynomial of degree at
+most `n`. Then `Q p` is the truncation of the power series `Q f q` below degree `m + n + 1`. -/
+theorem IsPadePair.mul_num_eq_trunc {Q : R[X]} (h : IsPadePair f m n p q) (hQ : Q.natDegree ≤ n) :
+    Q * p = trunc (m + n + 1) ((Q : PowerSeries R) * f * (q : PowerSeries R)) := by
+  have hd := h.X_pow_dvd.mul_left (Q : PowerSeries R)
+  rw [mul_sub, ← mul_assoc, ← Polynomial.coe_mul] at hd
+  ext i
+  rw [coeff_trunc]
+  split_ifs with hi
+  · rw [← sub_eq_zero, ← Polynomial.coeff_coe, ← map_sub]
+    exact X_pow_dvd_iff.1 hd i hi
+  · refine coeff_eq_zero_of_natDegree_lt (natDegree_mul_le.trans_lt ?_)
+    have := h.natDegree_num_le
+    omega
 
 end CommRing
 
