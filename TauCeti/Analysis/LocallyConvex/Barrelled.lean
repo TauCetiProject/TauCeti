@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.LocallyConvex.Barrelled
+public import Mathlib.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
+import Mathlib.Analysis.Normed.Operator.Bilinear
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
@@ -66,6 +68,9 @@ this makes the operator `ψ ↦ K (· ⊗ ψ)` of a Schwartz kernel `K` continuo
 * `LinearMap.continuous_of_barrelledSpace`: a separately continuous bilinear map on the
   product of a barrelled space and a topological vector space, with values in a locally convex
   (polynormable) space, is hypocontinuous.
+* `LinearMap.exists_forall_norm_apply_le_of_barrelledSpace`: a family of functionals on a barrelled
+  space which is bounded pointwise by a norm of the parameter is bounded by that norm after every
+  continuous linear map from the dual to a normed space.
 
 ## References
 
@@ -287,3 +292,41 @@ theorem continuous_of_barrelledSpace (B : E →ₗ[𝕜] F →L[𝕜] G)
 end LinearMap
 
 end Hypocontinuity
+
+section Dual
+
+variable {𝕜 X Y E F : Type*} [NontriviallyNormedField 𝕜]
+  [AddCommGroup X] [Module 𝕜 X] [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul 𝕜 E] [BarrelledSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+open scoped CompactConvergenceCLM in
+/-- **Pointwise estimates for functionals on a barrelled space give norm estimates.** Let `J` be a
+linear map from a vector space `X` to the dual of a barrelled space `E`, and `j` a linear map from
+`X` to a normed space. If `|J x v| ≤ C ‖j x‖` for each `v`, with a constant `C` depending on `v`,
+then `‖L (J x)‖ ≤ C ‖j x‖` for every continuous linear map `L` from the dual of `E`, with the
+topology of compact convergence, to a normed space. No completeness of `X` is needed: the
+functionals `J x` with `‖j x‖ ≤ 1` are equicontinuous by the Banach–Steinhaus theorem. -/
+theorem LinearMap.exists_forall_norm_apply_le_of_barrelledSpace (J : X →ₗ[𝕜] E →L_c[𝕜] 𝕜)
+    (j : X →ₗ[𝕜] Y) (hJ : ∀ v, ∃ C, ∀ x, ‖J x v‖ ≤ C * ‖j x‖) (L : (E →L_c[𝕜] 𝕜) →L[𝕜] F) :
+    ∃ C, ∀ x, ‖L (J x)‖ ≤ C * ‖j x‖ := by
+  let _ : SeminormedAddCommGroup X := SeminormedAddCommGroup.induced X Y j
+  let _ : NormedSpace 𝕜 X := NormedSpace.induced 𝕜 X Y j
+  choose C hC using hJ
+  let B : E →ₗ[𝕜] X →L[𝕜] 𝕜 :=
+    { toFun v := LinearMap.mkContinuous
+        { toFun x := J x v, map_add' x y := by simp, map_smul' c x := by simp } (C v) (hC v)
+      map_add' v w := by ext x; simp
+      map_smul' c v := by ext x; simp }
+  have hB : Continuous B := B.continuous_of_barrelledSpace fun x ↦ (J x).continuous
+  -- `J` is evaluation of functionals on `X`, precomposed with `B`.
+  have hJc : Continuous J :=
+    ((ContinuousLinearMap.precompCompactConvergenceCLM 𝕜
+      (⟨B, hB⟩ : E →L[𝕜] X →L[𝕜] 𝕜)).continuous.comp
+      (ContinuousLinearMap.toUniformConvergenceCLM_continuous (RingHom.id 𝕜) 𝕜
+        {S : Set (X →L[𝕜] 𝕜) | IsCompact S} fun _ hS ↦ hS.isVonNBounded 𝕜)).comp
+        (ContinuousLinearMap.apply 𝕜 𝕜 : X →L[𝕜] _).continuous
+  exact ⟨_, (L ∘L ⟨J, hJc⟩).le_opNorm⟩
+
+end Dual

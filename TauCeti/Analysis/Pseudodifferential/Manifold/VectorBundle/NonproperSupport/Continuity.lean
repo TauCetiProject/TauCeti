@@ -28,7 +28,7 @@ topology of the space of all distributions. There are two ways to control them:
 
 * the map `T ↦ A (g T)` is continuous on all distributional sections, for a fixed compactly
   supported smooth function `g`
-  (`TauCeti.continuous_testSectionSmoothingExtension_smulLeftDualCLM`);
+  (`TauCeti.continuous_testSectionSmoothingExtension_cutoffDualCLM`);
 * the map `T ↦ A T` is continuous on the distributional sections supported in a fixed compact set
   (`TauCeti.continuousOn_testSectionSmoothingExtension`). So it is continuous when `M` is compact
   (`TauCeti.continuous_testSectionSmoothingExtension`).
@@ -75,47 +75,21 @@ variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M]
 locally smoothing operator and `g` a compactly supported smooth function. Then `T ↦ A (g T)` is
 continuous from the distributional sections of `E`, compactly supported or not, to the smooth
 sections of `F` with the `C^∞` topology of any covering family of frames. -/
-theorem continuous_testSectionSmoothingExtension_smulLeftDualCLM (hcover : ∀ x, ∃ i, x ∈ U i)
+theorem continuous_testSectionSmoothingExtension_cutoffDualCLM (hcover : ∀ x, ∃ i, x ∈ U i)
     (hA : A ∈ testSectionSmoothingPseudodifferentialOperators)
     {g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hg : HasCompactSupport g) :
     letI := ContMDiffSection.frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e U hU
     Continuous fun T : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E ↦
-      testSectionSmoothingExtension A hA ⟨BundleTest.smulLeftDualCLM g T,
-        BundleTest.mem_compactlySupportedDual.2
-          (BundleTest.isCompact_dsupport_smulLeftDualCLM g T hg)⟩ := by
+      testSectionSmoothingExtension A hA (BundleTest.cutoffDualCLM g hg T) := by
   have : FiniteDimensional ℝ V := FiniteDimensional.complexToReal V
   have : FiniteDimensional ℝ W := FiniteDimensional.complexToReal W
-  let _ := ContMDiffSection.frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e U hU
-  have hg' (T : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E) :
-      BundleTest.smulLeftDualCLM g T ∈
-        BundleDistribution.compactlySupported 𝓘(ℝ, CoordinateSpace n) M V E :=
-    BundleTest.mem_compactlySupportedDual.2 (BundleTest.isCompact_dsupport_smulLeftDualCLM g T hg)
-  -- For a cutoff `h` equal to `1` near the support of `g`, the pairing with `φ` is `T (g h Aᵗ φ)`.
-  obtain ⟨h, hh, hh1⟩ := hg.isCompact.exists_contMDiffMap_one_nhds_hasCompactSupport
-    𝓘(ℝ, CoordinateSpace n)
-  have key (φ : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M W F)
-      (T : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E) :
-      T (BundleTest.smulLeftCLM g
-        ((A.restrictScalars ℝ).cutoffTestDensityTranspose h hh φ)) =
-      BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) W
-        (⇑(testSectionSmoothingExtension A hA ⟨_, hg' T⟩)) φ := by
-    have hsupp : BundleTest.dsupport (BundleTest.smulLeftDualCLM g T) ⊆ tsupport g :=
-      (BundleTest.dsupport_smulLeftDualCLM_subset g T).trans inter_subset_right
-    have hh1' : ∀ᶠ x in 𝓝ˢ (BundleTest.dsupport (BundleTest.smulLeftDualCLM g T)), h x = 1 :=
-      hh1.filter_mono (nhdsSet_mono hsupp)
-    rw [ofSection_testSectionSmoothingExtension,
-      LinearMap.extendCompactlySupportedBundleDistribution_apply ⟨_, hg' T⟩ hh hh1' φ,
-      BundleTest.smulLeftDualCLM_apply]
-  -- The map `T ↦ A (g T)` is linear.
-  obtain ⟨L, hL⟩ : ∃ L : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E →ₗ[ℝ]
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯,
-      ∀ T, L T = testSectionSmoothingExtension A hA ⟨_, hg' T⟩ :=
-    ⟨testSectionSmoothingExtension A hA ∘ₗ LinearMap.codRestrict
-      (BundleDistribution.compactlySupported 𝓘(ℝ, CoordinateSpace n) M V E)
-      (BundleTest.smulLeftDualCLM g).toLinearMap hg', fun T ↦ rfl⟩
-  have hLc := ContMDiffSection.continuous_of_forall_continuous_ofSection_apply e U hU hcover L
-    fun φ ↦ (ContinuousEvalConst.continuous_eval_const _).congr fun T ↦ by rw [hL, ← key φ T]
-  exact hLc.congr hL
+  -- The pairing of `A (g T)` with a dual-density test `φ` is `T (g Aᵗ φ)`.
+  refine ContMDiffSection.continuous_of_forall_continuous_ofSection_apply e U hU hcover
+    (testSectionSmoothingExtension A hA ∘ₗ (BundleTest.cutoffDualCLM g hg).toLinearMap) fun φ ↦
+      (ContinuousEvalConst.continuous_eval_const
+        ((A.restrictScalars ℝ).cutoffTestDensityTranspose g hg φ)).congr fun T ↦ ?_
+  rw [LinearMap.comp_apply, ofSection_testSectionSmoothingExtension]
+  exact (LinearMap.extendCompactlySupportedBundleDistribution_cutoffDualCLM_apply hg T φ).symm
 
 /-- **Locally smoothing operators are continuous on distributional sections with a common compact
 support.** Let `A : Γ_c(E) → Γ(F)` be a locally smoothing operator, not necessarily properly
@@ -129,14 +103,11 @@ theorem continuousOn_testSectionSmoothingExtension (hcover : ∀ x, ∃ i, x ∈
   let _ := ContMDiffSection.frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) e U hU
   obtain ⟨g, hg, hg1⟩ := hK.exists_contMDiffMap_one_nhds_hasCompactSupport
     𝓘(ℝ, CoordinateSpace n)
-  refine ((continuous_testSectionSmoothingExtension_smulLeftDualCLM e U hU hcover hA hg).comp
+  refine ((continuous_testSectionSmoothingExtension_cutoffDualCLM e U hU hcover hA hg).comp
     continuous_subtypeVal).continuousOn.congr fun T hT ↦ ?_
   -- A distributional section supported in `K` is its product with `g`.
-  refine congrArg _ (Subtype.ext <| DFunLike.ext _ _ fun s ↦ ?_)
-  rw [BundleTest.smulLeftDualCLM_apply]
-  refine BundleTest.map_eq_map_of_eventuallyEq T.val ?_
-  filter_upwards [hg1.filter_mono (nhdsSet_mono hT)] with x hx
-  simp [hx]
+  exact congrArg _ (BundleTest.cutoffDualCLM_coe_eq_self hg
+    (hg1.filter_mono (nhdsSet_mono hT))).symm
 
 /-- **Locally smoothing operators over a compact manifold are continuous** from the distributional
 sections of `E`, all of which are compactly supported, to the smooth sections of `F` with the `C^∞`

@@ -56,8 +56,10 @@ a cutoff: for each `g` as above the map `φ ↦ g Aᵗ φ` between the dual-dens
 * `LinearMap.cutoffTestDensityTranspose`: the continuous linear map `φ ↦ g Aᵗ φ`.
 * `LinearMap.extendCompactlySupportedBundleDistribution`: the action of `A` on compactly supported
   distributional sections, computed by any cutoff
-  (`LinearMap.extendCompactlySupportedBundleDistribution_apply`). It is continuous on the
-  distributional sections supported in a fixed compact set
+  (`LinearMap.extendCompactlySupportedBundleDistribution_apply`). After a cutoff it is the
+  transpose of `φ ↦ g Aᵗ φ`
+  (`LinearMap.extendCompactlySupportedBundleDistribution_cutoffDualCLM_apply`), so it is continuous
+  on the distributional sections supported in a fixed compact set
   (`LinearMap.exists_forall_extendCompactlySupportedBundleDistribution_eq`). When `A` has a
   density transpose, it extends `A`
   (`LinearMap.extendCompactlySupportedBundleDistribution_ofSection`); when it has none, the action
@@ -500,6 +502,25 @@ theorem extendCompactlySupportedBundleDistribution_apply
     A.extendCompactlySupportedBundleDistribution T φ =
       T.val (A.cutoffTestDensityTranspose g hg φ) :=
   extendAux_apply T hg hg1 φ
+
+/-- **The action after a cutoff.** For a compactly supported smooth function `g` and a
+distributional section `T`, compactly supported or not, `(A (g T)) φ = T (g Aᵗ φ)`. In particular
+`A (g T)` depends continuously on `T`. -/
+theorem extendCompactlySupportedBundleDistribution_cutoffDualCLM_apply
+    {g : C^∞⟮J, N; 𝓘(ℝ, ℝ), ℝ⟯} (hg : HasCompactSupport g) (T : BundleDistribution J N F' W)
+    (φ : DualDensityTest I M F V) :
+    A.extendCompactlySupportedBundleDistribution (BundleTest.cutoffDualCLM g hg T) φ =
+      T (A.cutoffTestDensityTranspose g hg φ) := by
+  -- Compute with a cutoff `h` equal to `1` near the support of `g`; then `g h = g`.
+  obtain ⟨h, hh, hh1⟩ := hg.isCompact.exists_contMDiffMap_one_nhds_hasCompactSupport J
+  rw [extendCompactlySupportedBundleDistribution_apply _ hh (hh1.filter_mono (nhdsSet_mono
+    (BundleTest.dsupport_cutoffDualCLM_subset hg T))), BundleTest.coe_cutoffDualCLM,
+    BundleTest.smulLeftDualCLM_apply]
+  refine congrArg T (BundleTest.ext fun y ↦ ?_)
+  simp only [BundleTest.smulLeftCLM_apply, cutoffTestDensityTranspose_apply]
+  by_cases hy : y ∈ tsupport g
+  · rw [hh1.self_of_nhdsSet y hy, one_smul]
+  · rw [image_eq_zero_of_notMem_tsupport hy, zero_smul, zero_smul]
 
 /-- The action of an operator without a density transpose is `0` by convention. -/
 theorem extendCompactlySupportedBundleDistribution_eq_zero_of_not_exists
