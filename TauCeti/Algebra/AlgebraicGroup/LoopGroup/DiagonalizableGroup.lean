@@ -23,7 +23,8 @@ the double cosets of the positive loops are the cosets. A split torus of rank `n
 
 Some condition on `R` is necessary: over a nonreduced ring existence fails. For a nonzero nilpotent
 `ε`, the loop `1 + ε t⁻¹` of `𝔾ₘ` is not a power of `t` times a positive loop
-(`TauCeti.MultiplicativeGroup.not_exists_eq_single_mul_ofPowerSeries`).
+(`TauCeti.MultiplicativeGroup.not_exists_eq_single_mul_ofPowerSeries`). For the decomposition of
+the loops over an arbitrary ring, see `TauCeti.DiagonalizableGroup.loopFactorizationEquiv`.
 
 ## Main definitions
 
