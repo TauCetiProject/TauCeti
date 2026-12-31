@@ -9,6 +9,7 @@ public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.Probability.RandomMeasure.LaplaceFunctional
 import TauCeti.Probability.Moments.LaplaceDeterminacy.Multivariate
 import TauCeti.Probability.Distributions.Poisson.Transforms
+import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # The Laplace characterization of Poisson random measures
@@ -159,10 +160,11 @@ theorem isPoissonRandomMeasure_of_laplaceFunctional (hN : Measurable N)
       exact (hasLaw_map (P := poissonMeasure (Λ (A i)).toNNReal)
         (X := (Nat.cast : ℕ → ℝ≥0∞)) Measurable.of_discrete.aemeasurable).comp
         (measurePreserving_eval (fun i => poissonMeasure (Λ (A i)).toNNReal) i).hasLaw
-    have hx (i : Fin d) := ((hvec.comp (measurable_pi_apply i)).symm).hasLaw (hy i)
-    refine ⟨(iIndepFun_iff_hasLaw_pi_pi hx).2 ?_, hx⟩
-    exact hvec.symm.hasLaw ((iIndepFun_pi (fun _ => measurable_id.aemeasurable)).comp
-      (fun _ => (Nat.cast : ℕ → ℝ≥0∞)) (fun _ => Measurable.of_discrete) |>.hasLaw_pi hy)
+    have hind := (iIndepFun_pi (μ := fun i => poissonMeasure (Λ (A i)).toNNReal)
+      (fun _ => measurable_id.aemeasurable)).comp (fun _ => (Nat.cast : ℕ → ℝ≥0∞))
+      fun _ => Measurable.of_discrete
+    exact ⟨hind.of_identDistrib hvec.symm,
+      fun i => (hvec.comp (measurable_pi_apply i)).symm.hasLaw (hy i)⟩
   · intro A hA hinf
     have htest := hL (A.indicator (fun _ => (1 : ℝ≥0∞)))
       (measurable_const.indicator hA)

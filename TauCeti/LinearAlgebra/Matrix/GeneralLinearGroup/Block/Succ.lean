@@ -34,6 +34,7 @@ linear matrices.
 * `TauCeti.glBlockSucc_injective`: the block inclusion is injective.
 * `TauCeti.glBlockSucc_diagGL`: it matches the chains of diagonal tori, appending a `1`.
 * `TauCeti.det_glBlockSucc`: it preserves determinants.
+* `RingHom.map_glBlockSucc`: it commutes with ring homomorphisms of the entries.
 -/
 
 public section
@@ -83,17 +84,9 @@ theorem glBlockSucc_diagGL (t : Fin n → kˣ) :
     glBlockSucc k n (GeneralLinearGroup.diagonal t) = GeneralLinearGroup.diagonal
         (Fin.snoc t 1) := by
   refine Units.ext ?_
-  ext i j
-  rw [coe_glBlockSucc]
-  induction i using Fin.lastCases with
-  | last =>
-    induction j using Fin.lastCases with
-    | last => simp
-    | cast j => simp [GeneralLinearGroup.coe_diagonal_apply_apply, (Fin.castSucc_lt_last j).ne']
-  | cast i =>
-    induction j using Fin.lastCases with
-    | last => simp [GeneralLinearGroup.coe_diagonal_apply_apply, (Fin.castSucc_lt_last i).ne]
-    | cast j => simp [Matrix.diagonal_apply, Fin.castSucc_inj]
+  rw [coe_glBlockSucc, GeneralLinearGroup.coe_diagonal_apply,
+    GeneralLinearGroup.coe_diagonal_apply, blockSucc_diagonal]
+  exact congrArg Matrix.diagonal (Fin.comp_snoc Units.val t 1).symm
 
 end Semiring
 
@@ -108,6 +101,16 @@ theorem det_glBlockSucc (g : GL (Fin n) k) : (glBlockSucc k n g).det = g.det :=
   Units.ext <| by
     rw [Matrix.GeneralLinearGroup.val_det_apply, Matrix.GeneralLinearGroup.val_det_apply,
       coe_glBlockSucc, det_blockSucc]
+
+/-- The block inclusion commutes with applying a ring homomorphism to the entries. -/
+@[simp]
+theorem _root_.RingHom.map_glBlockSucc {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+    {m : ℕ} (g : GL (Fin m) R) :
+    GeneralLinearGroup.map f (glBlockSucc R m g) =
+      glBlockSucc S m (GeneralLinearGroup.map f g) :=
+  Units.ext <| by
+    rw [GeneralLinearGroup.val_map_apply, coe_glBlockSucc, coe_glBlockSucc,
+      GeneralLinearGroup.val_map_apply, map_blockSucc (map_zero f) (map_one f)]
 
 end CommRing
 

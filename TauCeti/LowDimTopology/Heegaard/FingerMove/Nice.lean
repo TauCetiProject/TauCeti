@@ -74,6 +74,9 @@ characteristic is taken to be `1`. The same holds for
   `TauCeti.HeegaardRegionSystem.IsNiceAwayFrom.isNice_fingerMove_iff`: when a finger move keeps
   a diagram nice away from the region the finger enters, and when it makes it nice; and their
   counterparts for `TauCeti.HeegaardRegionSystem.leftFingerMove`.
+* `TauCeti.HeegaardRegionSystem.IsNice.of_fingerMove` and
+  `TauCeti.HeegaardRegionSystem.IsNice.of_leftFingerMove`: conversely, the original diagram is nice
+  if the new one is and the region of the finger is a bigon or a square or contains a basepoint.
 
 ## References
 
@@ -271,6 +274,44 @@ theorem IsNiceAwayFrom.isNice_fingerMove_iff
     obtain ⟨hc, hSR'⟩ := hfin hR'R hb
     exact ⟨(hR' hb).1, by simp [hc, hSR']⟩
 
+/-- **Niceness before a finger move.** If the diagram is nice after the finger move, and the region
+`R` of the finger is a bigon or a square unless it contains a basepoint, then the original diagram
+is nice. The condition on `R` is needed: a hexagon can be cut into two squares. -/
+theorem IsNice.of_fingerMove {e : ℤ} (h : (H.fingerMove hP).IsNice (H.fingerMoveEuler P χ e))
+    (hR : (∀ z, H.basepoint z ≠ H.alphaLeft P.alphaStart) →
+      H.cornerCount (H.alphaLeft P.alphaStart) = 2 ∨
+        H.cornerCount (H.alphaLeft P.alphaStart) = 4) : H.IsNice χ := by
+  rw [isNice_iff] at h ⊢
+  intro r hr
+  obtain ⟨hχ, hc⟩ := h (Sum.inl r) (by simpa using hr)
+  by_cases hrR : r = H.alphaLeft P.alphaStart
+  · -- The cut-off piece is a disc, so the region of the finger keeps its Euler characteristic.
+    subst hrR
+    have he : e = 1 := by simpa using (h (Sum.inr 0) (by simp)).1
+    exact ⟨by simpa [he] using hχ, hR hr⟩
+  -- Another region keeps its Euler characteristic. It loses two corners if it is `R'` and two if it
+  -- is `S`, and it keeps at least one, since these regions have a corner at an end of their arc.
+  refine ⟨by simpa [hrR] using hχ, ?_⟩
+  rw [H.cornerCount_fingerMove_inl_of_ne hP hrR] at hc
+  have hpos (q : Point) (k : Fin 4) (hq : H.cornerRegion q k = r) : 0 < H.cornerCount r := by
+    rw [cornerCount_eq_card]
+    exact Finset.card_pos.mpr ⟨(q, k), by simpa using hq⟩
+  have hβ (hR' : H.betaLeft P.betaStart = r) : 0 < H.cornerCount r := by
+    rcases isCrossingCompatible_iff.mp (H.crossingCompatible P.betaStart) with
+      ⟨h', -⟩ | ⟨-, -, -, h'⟩
+    · exact hpos P.betaStart 0 (by simpa [cornerRegion_eq] using h'.trans hR')
+    · exact hpos P.betaStart 3 (by simpa [cornerRegion_eq] using h'.trans hR')
+  have hα (hS : H.alphaRight P.alphaStart = r) : 0 < H.cornerCount r :=
+    hpos P.alphaStart 3 (by simpa [cornerRegion_eq] using hS)
+  split_ifs at hc with hR' hS hS
+  · have := hβ hR'
+    omega
+  · have := hβ hR'
+    omega
+  · have := hα hS
+    omega
+  · simpa using hc
+
 /-! ### Finger moves across a `β`-arc having the finger on its left -/
 
 variable {Q : FingerPath Point} (hQ : H.reverseBeta.IsFingerPath Q)
@@ -322,6 +363,18 @@ theorem IsNiceAwayFrom.isNice_leftFingerMove_iff
   have h' : H.reverseBeta.IsNiceAwayFrom χ (H.reverseBeta.alphaLeft Q.alphaStart) := by
     simpa using h
   simpa [leftFingerMove_def] using h'.isNice_fingerMove_iff hQ
+
+/-- **Niceness before a finger move across a `β`-arc having the finger on its left.** The
+counterpart of `TauCeti.HeegaardRegionSystem.IsNice.of_fingerMove` for
+`TauCeti.HeegaardRegionSystem.leftFingerMove`. -/
+theorem IsNice.of_leftFingerMove {e : ℤ}
+    (h : (H.leftFingerMove hQ).IsNice (H.fingerMoveEuler Q χ e))
+    (hR : (∀ z, H.basepoint z ≠ H.alphaLeft Q.alphaStart) →
+      H.cornerCount (H.alphaLeft Q.alphaStart) = 2 ∨
+        H.cornerCount (H.alphaLeft Q.alphaStart) = 4) : H.IsNice χ := by
+  rw [← isNice_reverseBeta]
+  refine IsNice.of_fingerMove hQ (e := e) ?_ (by simpa using hR)
+  simpa [leftFingerMove_def] using h
 
 end Nice
 

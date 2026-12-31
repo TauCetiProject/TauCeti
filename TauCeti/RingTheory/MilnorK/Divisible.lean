@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.PiTensorProduct.Divisible
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.RingTheory.MilnorK.Homogeneous
 public import TauCeti.RingTheory.Regular.IsSMulRegular
+import TauCeti.RingTheory.MilnorK.Grading
 
 /-!
 # Unique divisibility of Milnor K-groups
@@ -49,8 +50,16 @@ modulo `m`.
 
 ## Main results
 
+* `TauCeti.MilnorK.exists_mem_span_mul_nsmul_eq`: if every element of `S` is the `m`-th power of an
+  element of `T`, then `S · K_nᴹ(R) ⊆ m (T · K_nᴹ(R))`.
 * `TauCeti.MilnorK.exists_nsmul_eq_of_mem_span_mul`: if every element of `S` is an `m`-th power,
   then `S · K_nᴹ(R) ⊆ m K_{n+1}ᴹ(R)`.
+* `TauCeti.MilnorK.surjective_nsmul_degree_of_forall_symbol`: if every symbol of length `k` is
+  divisible by `m` in `K_kᴹ(R)`, then `K_nᴹ(R)` is `m`-divisible for all `n ≥ k`.
+* `TauCeti.MilnorK.surjective_nsmul_degree_of_comp_eq_id`: `m`-divisibility of `K_nᴹ` passes along a
+  ring homomorphism with a right inverse, in particular along an isomorphism.
+* `TauCeti.exists_multiset_add_eq_one_and_eq_prod_snd`: if `a + b = 1` and `Xⁿ - a` splits, then
+  `b = ∏ᵢ dᵢ` for finitely many unit pairs with `cᵢ + dᵢ = 1` and `cᵢⁿ = a`.
 * `TauCeti.exists_ofMul_tmul_ofMul_eq_nsmul_sum`: if `a + b = 1` and `Xⁿ - a` splits, then
   `a ⊗ b = n • ∑ᵢ cᵢ ⊗ dᵢ` for finitely many unit pairs with `cᵢ + dᵢ = 1` and `cᵢⁿ = a`; here
   `n` is the multiplier.
@@ -76,15 +85,13 @@ namespace TauCeti
 
 variable {R : Type*} [CommRing R]
 
-/-- **Root factorization of a Steinberg tensor.** Let `a, b` be units of a commutative ring
-with `a + b = 1`, and suppose `Xⁿ - a` splits for some `n ≠ 0`. Then in
-`Additive Rˣ ⊗[ℤ] Additive Rˣ` the Steinberg tensor `a ⊗ b` is `n` times a finite sum of Steinberg
-tensors `c ⊗ d` of unit pairs with `c + d = 1` and `cⁿ = a`. -/
-theorem exists_ofMul_tmul_ofMul_eq_nsmul_sum {n : ℕ} (hn : n ≠ 0) {a b : Rˣ}
+/-- **Root factorization of `1 - a`.** Let `a, b` be units of a commutative ring with `a + b = 1`,
+and suppose `Xⁿ - a` splits for some `n ≠ 0`. Then `b` is a finite product of units `d`, each paired
+with a unit `c` such that `c + d = 1` and `cⁿ = a`. -/
+theorem exists_multiset_add_eq_one_and_eq_prod_snd {n : ℕ} (hn : n ≠ 0) {a b : Rˣ}
     (hab : (a : R) + b = 1) (hsplit : (X ^ n - C (a : R)).Splits) :
     ∃ s : Multiset (Rˣ × Rˣ), (∀ x ∈ s, (x.1 : R) + x.2 = 1 ∧ x.1 ^ n = a) ∧
-      Additive.ofMul a ⊗ₜ[ℤ] Additive.ofMul b =
-        n • (s.map fun x ↦ Additive.ofMul x.1 ⊗ₜ[ℤ] Additive.ofMul x.2).sum := by
+      b = (s.map Prod.snd).prod := by
   classical
   -- A factorization `Xⁿ - a = ∏ (X - c)`, with the roots `c` counted with multiplicity.
   obtain ⟨m, hm⟩ := splits_iff_exists_multiset.1 hsplit
@@ -110,18 +117,55 @@ theorem exists_ofMul_tmul_ofMul_eq_nsmul_sum {n : ℕ} (hn : n ≠ 0) {a b : Rˣ
   have hb : b = (m.map d).prod := Units.ext <| by
     rw [← hprod, ← Units.coeHom_apply, map_multiset_prod, Multiset.map_map]
     exact congrArg Multiset.prod (Multiset.map_congr rfl fun c hc ↦ (hd c hc).symm)
-  refine ⟨m.map fun c ↦ (c, d c), ?_, ?_⟩
-  · simp only [Multiset.mem_map]
-    rintro _ ⟨c, hc, rfl⟩
-    exact ⟨by simp [hd c hc], hpow c hc⟩
-  · simp only [hb, ofMul_multiset_prod, TensorProduct.tmul_multiset_sum, Multiset.map_map,
-      Function.comp_def, ← Multiset.sum_map_nsmul]
-    refine congrArg Multiset.sum (Multiset.map_congr rfl fun c hc ↦ ?_)
-    rw [← hpow c hc, ofMul_pow, TensorProduct.smul_tmul']
+  refine ⟨m.map fun c ↦ (c, d c), ?_, by simpa [Multiset.map_map, Function.comp_def] using hb⟩
+  simp only [Multiset.mem_map]
+  rintro _ ⟨c, hc, rfl⟩
+  exact ⟨by simp [hd c hc], hpow c hc⟩
+
+/-- **Root factorization of a Steinberg tensor.** Let `a, b` be units of a commutative ring
+with `a + b = 1`, and suppose `Xⁿ - a` splits for some `n ≠ 0`. Then in
+`Additive Rˣ ⊗[ℤ] Additive Rˣ` the Steinberg tensor `a ⊗ b` is `n` times a finite sum of Steinberg
+tensors `c ⊗ d` of unit pairs with `c + d = 1` and `cⁿ = a`. -/
+theorem exists_ofMul_tmul_ofMul_eq_nsmul_sum {n : ℕ} (hn : n ≠ 0) {a b : Rˣ}
+    (hab : (a : R) + b = 1) (hsplit : (X ^ n - C (a : R)).Splits) :
+    ∃ s : Multiset (Rˣ × Rˣ), (∀ x ∈ s, (x.1 : R) + x.2 = 1 ∧ x.1 ^ n = a) ∧
+      Additive.ofMul a ⊗ₜ[ℤ] Additive.ofMul b =
+        n • (s.map fun x ↦ Additive.ofMul x.1 ⊗ₜ[ℤ] Additive.ofMul x.2).sum := by
+  obtain ⟨s, hs, hb⟩ := exists_multiset_add_eq_one_and_eq_prod_snd hn hab hsplit
+  refine ⟨s, hs, ?_⟩
+  simp only [hb, ofMul_multiset_prod, TensorProduct.tmul_multiset_sum, Multiset.map_map,
+    Function.comp_def, ← Multiset.sum_map_nsmul]
+  refine congrArg Multiset.sum (Multiset.map_congr rfl fun x hx ↦ ?_)
+  rw [← (hs x hx).2, ofMul_pow, TensorProduct.smul_tmul']
 
 namespace MilnorK
 
 open Function
+
+/-- Every sum of products `{a} y` with `a ∈ S` and `y ∈ K_nᴹ(R)` lies in `K_{n+1}ᴹ(R)`. -/
+theorem span_ofUnit_mul_degree_le (S : Set Rˣ) (n : ℕ) :
+    Submodule.span ℤ (ofUnit '' S) * degree R n ≤ degree R (n + 1) := by
+  have hS : Submodule.span ℤ (ofUnit '' S) ≤ degree R 1 :=
+    Submodule.span_le.2 (Set.image_subset_iff.2 fun a _ ↦ ofUnit_mem_degree_one a)
+  exact Submodule.mul_le.2 fun z hz w hw ↦ by
+    simpa [add_comm] using SetLike.mul_mem_graded (hS hz) hw
+
+/-- If every element of a set `S` of units is the `m`-th power of an element of `T`, then
+`S · K_nᴹ(R) ⊆ m (T · K_nᴹ(R))`: every sum of products `{a} y` with `a ∈ S` and `y ∈ K_nᴹ(R)` is
+`m` times a sum of products `{b} y` with `b ∈ T` and `y ∈ K_nᴹ(R)`. -/
+theorem exists_mem_span_mul_nsmul_eq {S T : Set Rˣ} {m : ℕ} (hS : ∀ a ∈ S, ∃ b ∈ T, b ^ m = a)
+    {n : ℕ} {x : MilnorK R} (hx : x ∈ Submodule.span ℤ (ofUnit '' S) * degree R n) :
+    ∃ y ∈ Submodule.span ℤ (ofUnit '' T) * degree R n, m • y = x := by
+  have hle : Submodule.span ℤ (ofUnit '' S) ≤
+      (Submodule.span ℤ (ofUnit '' T)).map (DistribSMul.toLinearMap ℤ (MilnorK R) m) := by
+    rw [Submodule.span_le]
+    rintro _ ⟨a, ha, rfl⟩
+    obtain ⟨b, hb, rfl⟩ := hS a ha
+    exact ⟨ofUnit b, Submodule.subset_span ⟨b, hb, rfl⟩, (ofUnit_pow b m).symm⟩
+  refine Submodule.mul_induction_on hx (fun z hz w hw ↦ ?_) fun x x' ⟨y, hy, hyx⟩ ⟨y', hy', hyx'⟩ ↦
+    ⟨y + y', add_mem hy hy', by rw [smul_add, hyx, hyx']⟩
+  obtain ⟨z', hz', rfl⟩ := hle hz
+  exact ⟨z' * w, Submodule.mul_mem_mul hz' hw, (smul_mul_assoc m z' w).symm⟩
 
 /-- If every element of a set `S` of units is an `m`-th power, then `S · K_nᴹ(R) ⊆ m K_{n+1}ᴹ(R)`:
 every sum of products `{a} y` with `a ∈ S` and `y ∈ K_nᴹ(R)` is `m` times an element of
@@ -129,22 +173,36 @@ every sum of products `{a} y` with `a ∈ S` and `y ∈ K_nᴹ(R)` is `m` times 
 theorem exists_nsmul_eq_of_mem_span_mul {S : Set Rˣ} {m : ℕ} (hS : ∀ a ∈ S, ∃ b, b ^ m = a)
     {n : ℕ} {x : MilnorK R} (hx : x ∈ Submodule.span ℤ (ofUnit '' S) * degree R n) :
     ∃ y ∈ degree R (n + 1), m • y = x := by
-  refine Submodule.mul_induction_on hx (fun z hz w hw ↦ ?_) fun x x' ⟨y, hy, hyx⟩ ⟨y', hy', hyx'⟩ ↦
-    ⟨y + y', add_mem hy hy', by rw [smul_add, hyx, hyx']⟩
-  induction hz using Submodule.span_induction with
-  | mem z hz =>
-    obtain ⟨a, ha, rfl⟩ := hz
-    obtain ⟨b, rfl⟩ := hS a ha
-    refine ⟨ofUnit b * w, ?_, by rw [ofUnit_pow, smul_mul_assoc]⟩
-    simpa [add_comm] using SetLike.mul_mem_graded (ofUnit_mem_degree_one b) hw
-  | zero => exact ⟨0, zero_mem _, by simp⟩
-  | add z z' _ _ h h' =>
-    obtain ⟨y, hy, hyx⟩ := h
-    obtain ⟨y', hy', hyx'⟩ := h'
-    exact ⟨y + y', add_mem hy hy', by rw [smul_add, hyx, hyx', add_mul]⟩
-  | smul r z _ h =>
-    obtain ⟨y, hy, hyx⟩ := h
-    exact ⟨r • y, zsmul_mem hy r, by rw [smul_comm, hyx, smul_mul_assoc]⟩
+  obtain ⟨y, hy, hyx⟩ := exists_mem_span_mul_nsmul_eq (T := .univ) (by simpa using hS) hx
+  exact ⟨y, span_ofUnit_mul_degree_le _ n hy, hyx⟩
+
+/-- If every symbol of length `k` is `m` times an element of `K_kᴹ(R)`, then multiplication by `m`
+is onto `K_nᴹ(R)` for every `n ≥ k`. -/
+theorem surjective_nsmul_degree_of_forall_symbol {m k n : ℕ}
+    (h : ∀ l : List Rˣ, l.length = k → ∃ y ∈ degree R k, m • y = symbol l) (hkn : k ≤ n) :
+    Function.Surjective fun x : degree R n ↦ m • x := by
+  rintro ⟨x, hx⟩
+  obtain ⟨y, hy, hyx⟩ := surjOn_degree_of_symbol_mem_image
+    (DistribSMul.toAddMonoidHom (MilnorK R) m) (A := degree R n) (fun l hl ↦ by
+      -- Split off the first `k` entries of the symbol.
+      obtain ⟨y, hy, hyl⟩ := h (l.take k) (by simp [hl, hkn])
+      have hlen : k + (l.drop k).length = n := by simp [hl, hkn]
+      refine ⟨y * symbol (l.drop k),
+        hlen ▸ SetLike.GradedMul.mul_mem hy (symbol_mem_degree _), ?_⟩
+      rw [DistribSMul.toAddMonoidHom_apply, ← smul_mul_assoc, hyl, ← symbol_append,
+        List.take_append_drop]) hx
+  exact ⟨⟨y, hy⟩, Subtype.ext (by simpa using hyx)⟩
+
+/-- If a ring homomorphism `f : R → S` has a right inverse `g`, for instance if `f` is an
+isomorphism, and `K_nᴹ(R)` is `m`-divisible, then so is `K_nᴹ(S)`. -/
+theorem surjective_nsmul_degree_of_comp_eq_id {S : Type*} [CommRing S] {f : R →+* S} {g : S →+* R}
+    (h : f.comp g = RingHom.id S) {m n : ℕ}
+    (hR : Function.Surjective fun x : degree R n ↦ m • x) :
+    Function.Surjective fun x : degree S n ↦ m • x := by
+  intro x
+  obtain ⟨y, hy⟩ := hR (degreeMap g n x)
+  exact ⟨degreeMap f n y, by
+    simpa [degreeMap_degreeMap_of_comp_eq_id h] using congrArg (degreeMap f n) hy⟩
 
 /-- If `Xᵐ - a` splits for every unit `a`, the Steinberg relation modules are `m`-divisible. -/
 theorem steinbergRelations_le_smul {m : ℕ} (hm : m ≠ 0)

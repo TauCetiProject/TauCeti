@@ -16,7 +16,10 @@ import Mathlib.RingTheory.Norm.Basic
 
 For a finite extension `L/K`, the field norm induces a `ℤ_p`-linear map `A(L) → A(K)` on
 the inverse limits of the `p`-power class groups. Its value on the canonical class of a unit
-is the canonical class of its norm.
+is the canonical class of its norm. If units `a` of `L` and `u` of `K` satisfy `N(a) · σ(u) = u`
+for an automorphism `σ` of `K`, the class of `a` therefore has completed norm `(1 - σ)` times the
+class of `u` (`TauCeti.padicCompletionUnitsNorm_of_eq_one_sub_single_smul`); this is the form
+taken by the norm relations of an Euler system.
 
 The completed norm is invariant under every `K`-automorphism of `L`, including on elements
 of `A(L)` that do not come from individual units. It therefore factors through Mathlib's
@@ -135,6 +138,20 @@ theorem padicCompletionUnitsNorm_of (x : Lˣ) :
   apply Additive.toMul.injective
   ext m
   simp
+
+variable {K L} in
+/-- Let `L/K` be a finite extension and `σ` an automorphism of `K` over a subfield `k`. If units `a`
+of `L` and `u` of `K` satisfy `N(a) · σ(u) = u`, then the completed norm sends the class of `a` to
+`(1 - σ)` times the class of `u`. -/
+theorem padicCompletionUnitsNorm_of_eq_one_sub_single_smul {k : Type*} [Field k] [Algebra k K]
+    (σ : K ≃ₐ[k] K) {a : Lˣ} {u : Kˣ} (h : Algebra.norm K (a : L) * σ (u : K) = u) :
+    padicCompletionUnitsNorm p K L (Additive.ofMul (padicCompletionUnitsOf p L a)) =
+      (1 - MonoidAlgebra.single σ (1 : ℤ_[p])) •
+        Additive.ofMul (padicCompletionUnitsOf p K u) := by
+  have hu : Algebra.normUnits K a * Units.map σ.toRingEquiv.toMonoidHom u = u :=
+    Units.ext (by simpa using h)
+  rw [padicCompletionUnitsNorm_of, sub_smul, one_smul, padicCompletionUnits_single_smul, one_smul,
+    padicCompletionUnitsAut_of, eq_sub_iff_add_eq, ← ofMul_mul, ← map_mul, hu]
 
 omit [Fact p.Prime] [FiniteDimensional K L] in
 /-- The canonical class of a norm is unchanged on replacing a unit by a Galois conjugate. -/

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.PrincipalIdealDomain
 public import Mathlib.RingTheory.Radical.Basic
 import Mathlib.Algebra.BigOperators.Associated
 
@@ -27,7 +28,11 @@ For products of powers no hypothesis on the units is needed. The normalized fact
 `e p` times (`TauCeti.normalizedFactors_finset_prod_pow`,
 `TauCeti.count_normalizedFactors_finset_prod_pow`). Conversely, a nonzero normalized element is the
 product of its normalized factors with their multiplicities, over any finite set that contains
-them (`TauCeti.finset_prod_pow_count_normalizedFactors`).
+them (`TauCeti.finset_prod_pow_count_normalizedFactors`), such as the prime factors of a nonzero
+multiple (`TauCeti.prod_primeFactors_pow_count_normalizedFactors_of_dvd`). Every nonzero `a`,
+normalized or not, is associated to `∏ p ∈ primeFactors a, p ^ multiplicity p a`
+(`TauCeti.associated_prod_primeFactors_pow_multiplicity`). In a Bézout ring the powers `p ^ e p`
+are pairwise coprime for any exponents `e` (`TauCeti.pairwise_isCoprime_pow_primeFactors`).
 
 Without the hypothesis on the units, the product of the prime factors of `a` satisfying an
 associate-invariant predicate `s` is divisible by exactly the primes dividing `a` that satisfy
@@ -87,6 +92,25 @@ theorem count_normalizedFactors_finset_prod_pow [DecidableEq α]
     simp [hqp.symm]
   · exact fun h ↦ (h hp).elim
 
+/-- A nonzero element `a` is associated to `∏ p ∈ primeFactors a, p ^ multiplicity p a`. -/
+theorem associated_prod_primeFactors_pow_multiplicity {a : α} (ha : a ≠ 0) :
+    Associated (∏ p ∈ primeFactors a, p ^ multiplicity p a) a := by
+  classical
+  refine .trans (.of_eq ?_) (prod_normalizedFactors ha)
+  rw [Finset.prod_multiset_count, toFinset_normalizedFactors]
+  refine Finset.prod_congr rfl fun p hp ↦ ?_
+  rw [mem_primeFactors] at hp
+  rw [multiplicity_eq_count_normalizedFactors (irreducible_of_normalized_factor p hp),
+    normalize_normalized_factor p hp]
+
+/-- In a Bézout ring with unique factorization, the powers `p ^ e p` of the prime factors `p` of
+`a` are pairwise coprime, for any exponents `e`. -/
+theorem pairwise_isCoprime_pow_primeFactors {R : Type*} [CommRing R] [IsBezout R]
+    [NormalizationMonoid R] [UniqueFactorizationMonoid R] (a : R) (e : R → ℕ) :
+    Pairwise fun p q : primeFactors a ↦ IsCoprime ((p : R) ^ e p) ((q : R) ^ e q) :=
+  fun p q hpq ↦ (pairwise_primeFactors_isRelPrime p.property q.property
+    (Subtype.coe_injective.ne hpq)).isCoprime.pow
+
 end ProdPow
 
 section StrongNormalization
@@ -100,6 +124,16 @@ theorem finset_prod_pow_count_normalizedFactors {a : α} (ha : a ≠ 0) (hna : n
     {S : Finset α} (hS : (normalizedFactors a).toFinset ⊆ S) :
     ∏ p ∈ S, p ^ (normalizedFactors a).count p = a := by
   rw [← Finset.prod_multiset_count_of_subset _ _ hS, prod_normalizedFactors_eq ha, hna]
+
+/-- A normalized divisor `a` of `b ≠ 0` is `∏ p ∈ primeFactors b, p ^ m p`, where `m p` is the
+number of times that `p` occurs as a normalized factor of `a`. -/
+theorem prod_primeFactors_pow_count_normalizedFactors_of_dvd {a b : α} (hb : b ≠ 0) (hab : a ∣ b)
+    (hna : normalize a = a) : ∏ p ∈ primeFactors b, p ^ (normalizedFactors a).count p = a := by
+  have ha : a ≠ 0 := ne_zero_of_dvd_ne_zero hb hab
+  refine finset_prod_pow_count_normalizedFactors ha hna ?_
+  rw [← toFinset_normalizedFactors (a := b)]
+  exact Multiset.toFinset_subset.mpr (Multiset.subset_of_le
+    ((dvd_iff_normalizedFactors_le_normalizedFactors ha hb).mp hab))
 
 end StrongNormalization
 

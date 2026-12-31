@@ -26,7 +26,8 @@ which relative cup products are taken.
   by the Koszul braiding it is chain homotopic to the relative diagonal
   `TopPair.alexanderWhitneyDiagonal : C(X, A; T) ⟶ C(X, A; S) ⊗ C(X; R)` of the braided
   coefficient morphism: the homotopy of `X` comparing the two orders of the factors is natural,
-  so it carries the chains of `A` into those of `A × A` and descends to relative chains.
+  so it carries the chains of `A` into the image of `C(A; S) ⊗ C(A; R)` and descends to relative
+  chains.
 * For subsets `U` and `V` of `X`, the diagonal followed by the quotient maps on both factors
   vanishes on the chains of `U` and on those of `V`, hence on the chains `C(U) + C(V)` of the
   singular simplices of `X` lying in `U` or in `V` (the subcomplex `X.smallSingularSubcomplex
@@ -50,7 +51,9 @@ which relative cup products are taken.
 * `TopCat.relativeAlexanderWhitneyDiagonal`, characterized by
   `TopCat.chainComplexπ_relativeAlexanderWhitneyDiagonal` and natural in maps of spaces carrying
   `U` into `U'` and `V` into `V'` (`TopCat.relativeAlexanderWhitneyDiagonal_naturality`, along the
-  maps of pairs `TopCat.smallSingularSubcomplexPairMap`).
+  maps of pairs `TopCat.smallSingularSubcomplexPairMap`) and in the coefficients
+  (`TopCat.relativeAlexanderWhitneyDiagonal_coefficient_naturality`, the relative form of
+  `TopCat.alexanderWhitneyDiagonal_coefficient_naturality`).
 
 ## References
 
@@ -173,8 +176,9 @@ variable [BraidedCategory C]
 pair `(X, A)`, the right relative diagonal `C(X, A; T) ⟶ C(X; R) ⊗ C(X, A; S)` of
 `u : T ⟶ R ⊗ S` followed by the Koszul braiding is chain homotopic to the relative diagonal
 `C(X, A; T) ⟶ C(X, A; S) ⊗ C(X; R)` of `u ≫ (β_ R S).hom`. The homotopy is the descent of the
-homotopy `TopCat.alexanderWhitneyDiagonalKoszulBraidingHomotopy` of `X`, which by naturality
-carries the chains of `A` into the chains of `A × A`. -/
+homotopy `TopCat.alexanderWhitneyDiagonalKoszulBraidingHomotopy` of `X`: by naturality, its
+restriction to the chains of `A` factors through `C(A; S) ⊗ C(A; R)`, which maps to zero in
+`C(X, A; S) ⊗ C(X; R)`. -/
 def rightAlexanderWhitneyDiagonalKoszulBraidingHomotopy (P : TopPair.{w}) (u : T ⟶ R ⊗ S) :
     _root_.Homotopy (P.rightAlexanderWhitneyDiagonal u ≫ (HomologicalComplex.tensorBraiding
         ((TopCat.toSSet.obj P.fst).chainComplex R) (P.singularChainComplex S)).hom)
@@ -296,5 +300,41 @@ lemma relativeAlexanderWhitneyDiagonal_naturality {U V : Set X} {U' V' : Set Y} 
       ((TopPair.ofSubset V').singularChainComplexπ S)).trans ?_))
   exact (congrArg₂ (· ⊗ₘ ·) hU hV).trans
     (tensorHom_comp_tensorHom _ _ _ _).symm
+
+/-- **The relative Alexander–Whitney diagonal is natural in the coefficients.** If
+`c ≫ u = u' ≫ (a ⊗ b)`, the relative Alexander–Whitney diagonals of `U` and `V` along `u` and `u'`
+commute with the changes of chain coefficients along `a`, `b` and `c`. -/
+@[reassoc]
+lemma relativeAlexanderWhitneyDiagonal_coefficient_naturality (U V : Set X) (u : T ⟶ R ⊗ S)
+    (u' : T' ⟶ R' ⊗ S') (a : R' ⟶ R) (b : S' ⟶ S) (c : T' ⟶ T)
+    (hu : c ≫ u = u' ≫ (a ⊗ₘ b)) :
+    ((SSetPair.chainComplexFunctor C).map c).app (X.smallSingularSubcomplex ![U, V]).pair ≫
+        relativeAlexanderWhitneyDiagonal U V u =
+      relativeAlexanderWhitneyDiagonal U V u' ≫
+        (((SSetPair.chainComplexFunctor C).map a).app (TopPair.toSSetPair.obj (TopPair.ofSubset U))
+          ⊗ₘ ((SSetPair.chainComplexFunctor C).map b).app
+            (TopPair.toSSetPair.obj (TopPair.ofSubset V))) := by
+  rw [← cancel_epi ((X.smallSingularSubcomplex ![U, V]).pair.chainComplexπ T'),
+    chainComplexπ_relativeAlexanderWhitneyDiagonal_assoc]
+  have hπ := (SSetPair.chainComplexShortComplexCoefficientMap c
+    (X.smallSingularSubcomplex ![U, V]).pair).comm₂₃
+  simp only [SSetPair.chainComplexShortComplexCoefficientMap_τ₂,
+    SSetPair.chainComplexShortComplexCoefficientMap_τ₃] at hπ
+  have hπU := (SSetPair.chainComplexShortComplexCoefficientMap a
+    (TopPair.toSSetPair.obj (TopPair.ofSubset U))).comm₂₃
+  have hπV := (SSetPair.chainComplexShortComplexCoefficientMap b
+    (TopPair.toSSetPair.obj (TopPair.ofSubset V))).comm₂₃
+  simp only [SSetPair.chainComplexShortComplexCoefficientMap_τ₂,
+    SSetPair.chainComplexShortComplexCoefficientMap_τ₃] at hπU hπV
+  rw [← Category.assoc, ← hπ, Category.assoc, chainComplexπ_relativeAlexanderWhitneyDiagonal]
+  -- `erw`: the source of `(TopPair.ofSubset U).singularChainComplexπ R` is the chain complex of
+  -- `(TopPair.toSSetPair.obj (TopPair.ofSubset U)).right`, which is that of `toSSet.obj X` only
+  -- after unfolding `TopPair.ofSubset`, so the goal is not type-correct at the transparency that
+  -- `rw` uses.
+  erw [← Category.assoc, alexanderWhitneyDiagonal_coefficient_naturality X u u' a b c hu]
+  rw [Category.assoc]
+  congr 1
+  exact (HomologicalComplex.tensorHom_comp_tensorHom _ _ _ _).trans
+    ((congrArg₂ (· ⊗ₘ ·) hπU hπV).trans (HomologicalComplex.tensorHom_comp_tensorHom _ _ _ _).symm)
 
 end TopCat

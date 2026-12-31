@@ -12,6 +12,7 @@ public import TauCeti.Data.ZMod.Two
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.GroupTheory.Perm.Cycle.Type
 import TauCeti.Algebra.Module.ZMod.Dual
+import TauCeti.GroupTheory.Transfer.Basic
 import TauCeti.LinearAlgebra.FreeModule.Int
 
 /-!
@@ -124,24 +125,17 @@ theorem domRestrict_comp_codRestrict {M N P S : Type*} [MulOneClass M] [MulOneCl
 variable {G A : Type*} [CommGroup G] [CommGroup A]
 
 /-- If raising to the power `[G : H]` is a bijection of the commutative group `A`, then
-restriction of homomorphisms `G →* A` to the subgroup `H` is a bijection. -/
-@[to_additive /-- If multiplication by `[G : H]` is a bijection of the commutative group `A`, then
-restriction of homomorphisms `G →+ A` to the subgroup `H` is a bijection. -/]
+restriction of homomorphisms `G →* A` to the subgroup `H` is a bijection. This is
+`MonoidHom.existsUnique_comp_subtype_eq` for a commutative group, where conjugation is trivial. -/
 theorem domRestrictHom_bijective_of_bijective_pow (H : Subgroup G)
     (hA : Function.Bijective (powMonoidHom (α := A) H.index)) :
     Function.Bijective (domRestrictHom H A) := by
-  refine ⟨(injective_iff_map_eq_one _).2 fun χ hχ ↦ ?_, fun ψ ↦ ?_⟩
-  · ext g
-    apply hA.1
-    have := DFunLike.congr_fun hχ ⟨_, H.pow_index_mem g⟩
-    simpa [map_pow] using this
-  · let e := MulEquiv.ofBijective (powMonoidHom (α := A) H.index) hA
-    refine ⟨(e.symm : A →* A).comp
-      (ψ.comp ((powMonoidHom H.index).codRestrict H fun g ↦ by simpa using H.pow_index_mem g)), ?_⟩
-    ext h
-    refine e.symm_apply_eq.2 ?_
-    simp only [e, MulEquiv.ofBijective_apply, powMonoidHom_apply, ← map_pow]
-    exact congrArg ψ (Subtype.ext (by simp))
+  have hpow : ⇑(powMonoidHom (α := A) H.index) = (· ^ H.index) := funext (powMonoidHom_apply _)
+  rw [hpow] at hA
+  refine (Function.bijective_iff_existsUnique _).2 fun ϕ ↦ ?_
+  simp only [domRestrictHom_apply, domRestrict_eq_comp_subtype]
+  exact existsUnique_comp_subtype_eq hA ϕ fun g h ↦
+    congrArg ϕ (Subtype.ext (by simp [MulAut.conjNormal_apply]))
 
 end MonoidHom
 
@@ -150,6 +144,17 @@ namespace AddMonoidHom
 section Comm
 
 variable {G : Type*} [AddCommGroup G]
+
+/-- If multiplication by `[G : H]` is a bijection of the commutative group `A`, then
+restriction of homomorphisms `G →+ A` to the subgroup `H` is a bijection. -/
+theorem domRestrictHom_bijective_of_bijective_nsmul {A : Type*} [AddCommGroup A]
+    (H : AddSubgroup G) (hA : Function.Bijective (nsmulAddMonoidHom (α := A) H.index)) :
+    Function.Bijective (domRestrictHom H A) := by
+  -- `Multiplicative` is a type synonym: `hA` and the conclusion are by definition the
+  -- multiplicative statements for `Multiplicative G` and `Multiplicative A`.
+  have h := MonoidHom.domRestrictHom_bijective_of_bijective_pow (A := Multiplicative A)
+    (AddSubgroup.toSubgroup H) (by rw [AddSubgroup.index_toSubgroup]; exact hA)
+  exact (toMultiplicative.bijective.of_comp_iff' _).1 (h.comp toMultiplicative.bijective)
 
 /-- If the index of `H` is prime to `n`, restriction of homomorphisms `G →+ ℤ/n` to `H` is a
 bijection. -/
@@ -380,7 +385,7 @@ variable {Λ : Type*} [AddCommGroup Λ]
 to `ℤ/2` and `χ` one that does not vanish on `ker ι`. Then the homomorphisms to `ℤ/2` that do not
 vanish on `ker ι` are exactly `χ` and `χ + ι`, which have the same restriction to `ker ι` by
 `AddMonoidHom.domRestrict_ker_add_self`. -/
-theorem setOf_domRestrict_ker_ne_zero_eq_of_finrank_eq_two [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
+theorem setOf_domRestrict_ker_ne_zero_eq_of_finrank_eq_two [Module.Free ℤ Λ]
     (h : finrank ℤ Λ = 2) {ι χ : Λ →+ ZMod 2} (hι : ι ≠ 0) (hχ : χ.domRestrict ι.ker ≠ 0) :
     {ψ : Λ →+ ZMod 2 | ψ.domRestrict ι.ker ≠ 0} = {χ, χ + ι} := by
   obtain ⟨hχ₀, hχι⟩ : χ ≠ 0 ∧ χ ≠ ι := by
@@ -399,7 +404,7 @@ subgroup of the four homomorphisms `Λ → ℤ/2`, so they are
 * only `0`, and restriction to `H` is injective: this is the case `H + 2Λ = Λ`;
 * exactly `0` and one nonzero `ι`: the case `H + 2Λ = ker ι`; or
 * all four: the case `H ≤ 2Λ`. -/
-theorem domRestrictHom_injective_or_exists_or_forall_eq_zero [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
+theorem domRestrictHom_injective_or_exists_or_forall_eq_zero [Module.Free ℤ Λ]
     (h : finrank ℤ Λ = 2) (H : AddSubgroup Λ) :
     Function.Injective (AddMonoidHom.domRestrictHom H (ZMod 2)) ∨
       (∃ ι : Λ →+ ZMod 2, ι ≠ 0 ∧

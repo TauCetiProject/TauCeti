@@ -27,7 +27,8 @@ the semistable objects in the two senses agree.
 
 * `CategoryTheory.StabilityFunction.zeroCharge_toWeakStabilityFunction`: `A⁰ = 0`.
 * `CategoryTheory.StabilityFunction.phase_eq_phaseOfSlope`: the phase of a nonzero object is
-  `φ(μ)`.
+  `φ(μ)`, so it is its phase for the weak stability function
+  (`CategoryTheory.StabilityFunction.phase_toWeakStabilityFunction`).
 * `CategoryTheory.StabilityFunction.isSemistable_toWeakStabilityFunction_iff`: semistability in
   the sense of slopes is semistability in the sense of phases.
 
@@ -83,12 +84,24 @@ theorem phase_eq_phaseOfSlope {X : C} (hX : ¬ IsZero X) :
   rw [WeakStabilityFunction.slope_def, toWeakStabilityFunction_centralCharge,
     WithTop.phaseOfSlope_chargeSlope (Z.arg_pos X hX), phase_apply]
 
+/-- The phase of a nonzero object is its phase with respect to `Z` as a weak stability function. For
+a zero object the first is `0` and the second is `1`. -/
+theorem phase_toWeakStabilityFunction {X : C} (hX : ¬ IsZero X) :
+    Z.toWeakStabilityFunction.phase X = Z.phase X := by
+  rw [Z.phase_eq_phaseOfSlope hX, WeakStabilityFunction.phase_def]
+
 /-- For nonzero objects, phases are ordered as slopes. -/
 theorem phase_le_phase_iff_slope_le_slope {X Y : C} (hX : ¬ IsZero X) (hY : ¬ IsZero Y) :
     Z.phase X ≤ Z.phase Y ↔
       Z.toWeakStabilityFunction.slope X ≤ Z.toWeakStabilityFunction.slope Y := by
   rw [Z.phase_eq_phaseOfSlope hX, Z.phase_eq_phaseOfSlope hY,
     WithTop.phaseOfSlope_strictMono.le_iff_le]
+
+/-- For nonzero objects, strict phase inequalities agree with strict slope inequalities. -/
+theorem phase_lt_phase_iff_slope_lt_slope {X Y : C} (hX : ¬ IsZero X) (hY : ¬ IsZero Y) :
+    Z.phase X < Z.phase Y ↔
+      Z.toWeakStabilityFunction.slope X < Z.toWeakStabilityFunction.slope Y :=
+  lt_iff_lt_of_le_iff_le (Z.phase_le_phase_iff_slope_le_slope hY hX)
 
 /-- **Semistable objects agree**: an object is semistable for `Z` as a weak stability function,
 in the sense of slopes, exactly when it is semistable for `Z`, in the sense of phases. -/

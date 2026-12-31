@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Order.WithTop.Untop0
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Interval.Set.OrdConnected
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Order.Interval.Set.OrdConnected
@@ -207,6 +208,16 @@ theorem isAdmissible_of_forall_gt {a : ℕ → WithTop ℝ} {p : ℕ} (hp : ∀ 
     mem_range.mpr (Nat.lt_succ_of_le (not_lt.mp fun h => hn (hp n h)))
   rw [← WithTop.coe_untop₀_of_ne_top hn, WithTop.coe_le_coe, zero_mul, add_zero]
   exact inf'_le _ hnp
+
+/-- A finite set of points always has an affine lower bound. -/
+theorem _root_.Set.Finite.isAdmissible_of_finite_setOf_ne_top
+    {a : ℕ → WithTop ℝ}
+    (ha : {n | a n ≠ ⊤}.Finite) : IsAdmissible a := by
+  obtain ⟨N, hN⟩ := ha.bddAbove
+  apply isAdmissible_of_forall_gt (p := N)
+  intro n hn
+  by_contra h
+  exact hn.not_ge (hN h)
 
 namespace IsConvexSeq
 
@@ -448,16 +459,12 @@ theorem coe_le_iff_exists_affine_minorant (n : ℕ) (r : ℝ) :
     refine le_trans (WithTop.coe_le_coe.mpr ?_) (hdm k)
     nlinarith [mul_nonneg hδ (sub_nonneg.mpr hnk')]
 
-/-- Raising an interior height preserves convexity provided the new height stays
-below the average of its finite neighbors. -/
-theorem update_of_le {n : ℕ} {y : ℝ}
-    (hn : h n ≠ ⊤) (hn₂ : h (n + 2) ≠ ⊤)
-    (hy : (h (n + 1)).untop₀ ≤ y)
-    (hbound : 2 * y ≤ (h n).untop₀ + (h (n + 2)).untop₀) :
+/-- Raising a finite height at a positive index preserves convexity, provided the new height stays
+below the average of its two neighbours whenever both are finite. -/
+theorem update_of_le {n : ℕ} {y : ℝ} (hn₁ : h (n + 1) ≠ ⊤) (hy : (h (n + 1)).untop₀ ≤ y)
+    (hbound : h n ≠ ⊤ → h (n + 2) ≠ ⊤ → 2 * y ≤ (h n).untop₀ + (h (n + 2)).untop₀) :
     IsConvexSeq (Function.update h (n + 1) (y : WithTop ℝ)) := by
-  have hn₁ : h (n + 1) ≠ ⊤ := hh.ne_top_of_le_of_le hn hn₂ (by omega) (by omega)
-  have hdom (k : ℕ) :
-      Function.update h (n + 1) (y : WithTop ℝ) k ≠ ⊤ ↔ h k ≠ ⊤ := by
+  have hdom (k : ℕ) : Function.update h (n + 1) (y : WithTop ℝ) k ≠ ⊤ ↔ h k ≠ ⊤ := by
     by_cases hk : k = n + 1
     · simp [hk, hn₁]
     · simp [Function.update_of_ne hk]
@@ -466,17 +473,16 @@ theorem update_of_le {n : ℕ} {y : ℝ}
     by_cases hk : k = n + 1
     · simpa [hk] using hy
     · simp [Function.update_of_ne hk]
-  refine isConvexSeq_iff_two_mul_le.mpr ⟨?_, fun k hk hk₂ => ?_⟩
-  · simpa only [hdom] using hh.ordConnected
-  · by_cases hkn : k = n
-    · subst k
-      simpa [Function.update_of_ne (by omega : n ≠ n + 1),
-        Function.update_of_ne (by omega : n + 2 ≠ n + 1)] using hbound
-    · have hmid := (isConvexSeq_iff_two_mul_le.mp hh).2 k
-        ((hdom k).mp hk) ((hdom (k + 2)).mp hk₂)
-      have hne : k + 1 ≠ n + 1 := by omega
-      rw [Function.update_of_ne hne]
-      exact hmid.trans (add_le_add (hraise k) (hraise (k + 2)))
+  refine isConvexSeq_iff_two_mul_le.mpr
+    ⟨by simpa only [hdom] using hh.ordConnected, fun k hk hk₂ => ?_⟩
+  rw [hdom] at hk hk₂
+  by_cases hkn : k = n
+  · subst k
+    simpa [Function.update_of_ne (by omega : n ≠ n + 1),
+      Function.update_of_ne (by omega : n + 2 ≠ n + 1)] using hbound hk hk₂
+  · rw [Function.update_of_ne (by omega : k + 1 ≠ n + 1)]
+    exact ((isConvexSeq_iff_two_mul_le.mp hh).2 k hk hk₂).trans
+      (add_le_add (hraise k) (hraise (k + 2)))
 
 end IsConvexSeq
 

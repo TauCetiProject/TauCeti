@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.ContinuedFractions.ReductionOfOrder
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Lower
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Limit
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.ParameterRatio
 import TauCeti.Analysis.Asymptotics.Sum.Divergence
 
 /-!
@@ -332,14 +332,14 @@ theorem tricomiContFractSol_two_mul (a z : ℂ) {k : ℕ} (hk : 1 ≤ k) :
       Nat.mul_add_div (by decide : 0 < 2), Nat.mul_div_right _ (by decide : 0 < 2),
       Nat.reduceDiv, add_zero]
 
-/-- Explicit form of `tricomiContFractSol` at odd indices `2k + 1` (`k ≥ 1`). -/
-theorem tricomiContFractSol_two_mul_add_one (a z : ℂ) {k : ℕ} (hk : 1 ≤ k) :
+/-- Explicit form of `tricomiContFractSol` at odd indices `2k + 1`. -/
+theorem tricomiContFractSol_two_mul_add_one (a z : ℂ) (k : ℕ) :
     tricomiContFractSol a z (2 * k + 1) =
       (-1) ^ (k + 1) * Gamma (a + 1) * z ^ (2 * k) *
         ((ascPochhammer ℂ (k - 1)).eval (a + 1) * (k ! : ℂ)) *
         regularizedHGFun {(k + 1 : ℂ)} {a + (2 * k + 1 : ℕ)} z := by
   rcases k with _ | m
-  · omega
+  · simp
   · rw [tricomiContFractSol_succ, Nat.mul_succ, ← Nat.cast_add_one (m + 1),
       Nat.add_sub_assoc (by decide : 1 ≤ 2)]
     simp only [Nat.add_sub_cancel, Nat.add_assoc, Nat.reduceAdd, Nat.reduceSub,
@@ -489,32 +489,10 @@ theorem tendsto_Gamma_mul_tricomiContFractSol_div {a z : ℂ} (ha : ∀ k : ℕ,
       Gamma (a + m) * tricomiContFractSol a z m /
         (((-1 : ℂ) ^ m * ∏ j ∈ Icc 1 m, tricomiContFractNum a z j) * Gamma (a + 1)))
       atTop (𝓝 (cexp (z / 2))) := by
-  have heven : Tendsto (fun k : ℕ =>
-      Gamma (a + (2 * k : ℕ)) * regularizedHGFun {(((2 * k + 1) / 2 : ℕ) : ℂ)} {a + (2 * k : ℕ)} z)
-      atTop (𝓝 (cexp (z / 2))) := by
-    refine (tendsto_Gamma_mul_regularizedHGFun_nhds_exp_div_two a z).congr fun k => ?_
-    have hdiv : (2 * k + 1) / 2 = k := by omega
-    have hadd : 2 * (k : ℂ) + a = a + (2 * k : ℕ) := by push_cast; ring
-    rw [hdiv, hadd]
-  have hodd : Tendsto (fun k : ℕ =>
-      Gamma (a + (2 * k + 1 : ℕ)) *
-        regularizedHGFun {(((2 * k + 1 + 1) / 2 : ℕ) : ℂ)} {a + (2 * k + 1 : ℕ)} z)
-      atTop (𝓝 (cexp (z / 2))) := by
-    refine ((tendsto_Gamma_mul_regularizedHGFun_nhds_exp_div_two (a - 1) z).comp
-      (tendsto_add_atTop_nat 1)).congr fun k => ?_
-    simp only [Function.comp_apply]
-    have hdiv : (2 * k + 1 + 1) / 2 = k + 1 := by omega
-    have hadd : 2 * ((k + 1 : ℕ) : ℂ) + (a - 1) = a + (2 * k + 1 : ℕ) := by push_cast; ring
-    rw [hdiv, hadd]
   have hM : Tendsto (fun m : ℕ =>
       Gamma (a + m) * regularizedHGFun {(((m + 1) / 2 : ℕ) : ℂ)} {a + m} z)
       atTop (𝓝 (cexp (z / 2))) :=
-    tendsto_iff_eventually.2 fun _ hp =>
-      Filter.Eventually.atTop_of_arithmetic (n := 2) (by decide) fun r hr =>
-        match r, hr with
-        | 0, _ => by simpa only [add_zero] using heven.eventually hp
-        | 1, _ => hodd.eventually hp
-        | _ + 2, hr => by omega
+    by simpa only [zero_add] using tendsto_Gamma_mul_regularizedHGFun_singleton_exp_div_two 0 a z
   refine hM.congr' ?_
   filter_upwards [eventually_ge_atTop 1] with m hm
   have hP_ne := prod_Icc_tricomiContFractNum_ne_zero ha hz m

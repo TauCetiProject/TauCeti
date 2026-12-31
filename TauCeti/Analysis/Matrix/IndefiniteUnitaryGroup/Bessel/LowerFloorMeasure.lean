@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Heisenberg
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Weyl
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Weyl.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.DistribChar.Units
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable

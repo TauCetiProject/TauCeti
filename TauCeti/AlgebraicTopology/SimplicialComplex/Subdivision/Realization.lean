@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Ring.Real
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Basic
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Basic
 
 import TauCeti.Order.Chain
@@ -85,40 +84,24 @@ theorem barycentricSubdivisionLinearMap_apply (K : AbstractSimplicialComplex ι)
     sum_apply]
   simp only [smul_apply, smul_eq_mul, faceBarycenter_apply]
 
-private theorem barycentricSubdivisionLinearMap_mem_closedSimplex
-    (K : AbstractSimplicialComplex ι) {ρ : Finset (Face K)} (σ : Face K)
-    (x : StandardSimplex ρ) (hρσ : ∀ τ ∈ ρ, τ ≤ σ) :
-    barycentricSubdivisionLinearMap K x.val ∈
-      convexHull ℝ (σ.val.image (fun v => Finsupp.single v (1 : ℝ)) : Set (ι →₀ ℝ)) := by
-  rw [barycentricSubdivisionLinearMap, Finsupp.linearCombination_apply, Finsupp.sum]
-  apply (convex_convexHull ℝ _).sum_mem
-  · intro τ _
-    exact StandardSimplex.nonneg x τ
-  · exact StandardSimplex.sum_eq_one x
-  · intro τ hτ
-    apply convexHull_mono
-    · intro y hy
-      rw [Finset.mem_coe] at hy ⊢
-      obtain ⟨v, hv, rfl⟩ := Finset.mem_image.mp hy
-      exact Finset.mem_image.mpr
-        ⟨v, hρσ τ (StandardSimplex.support_subset x hτ) hv, rfl⟩
-    exact faceBarycenter_mem K τ
-
 /-- The barycentric-subdivision linear map, restricted to the standard simplex on a family `ρ` of
 faces of `σ`, as a map into the standard simplex of `σ`. It sends the vertex `τ` of `ρ` to the
 barycenter of `τ`. -/
 noncomputable def barycentricSubdivisionFaceMap (K : AbstractSimplicialComplex ι)
     {ρ : Finset (Face K)} (σ : Face K) (hρσ : ∀ τ ∈ ρ, τ ≤ σ) :
     StandardSimplex ρ → StandardSimplex σ.val :=
-  fun x => ⟨barycentricSubdivisionLinearMap K x.val,
-    barycentricSubdivisionLinearMap_mem_closedSimplex K σ x hρσ⟩
+  StandardSimplex.linearExtension (faceBarycenter K) fun τ hτ =>
+    convexHull_mono (Set.image_mono (Finset.coe_subset.2 (hρσ τ hτ)))
+      (by simpa only [Finset.coe_image] using faceBarycenter_mem K τ)
 
 /-- The barycentric-subdivision face map is given by the barycentric-subdivision linear map. -/
 @[simp]
 theorem barycentricSubdivisionFaceMap_val (K : AbstractSimplicialComplex ι)
     {ρ : Finset (Face K)} (σ : Face K) (hρσ : ∀ τ ∈ ρ, τ ≤ σ) (x : StandardSimplex ρ) :
-    (barycentricSubdivisionFaceMap K σ hρσ x : ι →₀ ℝ) = barycentricSubdivisionLinearMap K x.val :=
-  (rfl)
+    (barycentricSubdivisionFaceMap K σ hρσ x : ι →₀ ℝ) =
+      barycentricSubdivisionLinearMap K x.val :=
+  (StandardSimplex.coe_linearExtension_apply _ _ x).trans
+    (by rw [barycentricSubdivisionLinearMap_eq_linearCombination])
 
 /-- The coordinates of the barycentric-subdivision face map: the coordinate at `v` is the
 weighted sum of the coordinates at `v` of the barycenters of the faces in `ρ`. -/
@@ -135,14 +118,8 @@ theorem barycentricSubdivisionFaceMap_apply (K : AbstractSimplicialComplex ι)
 /-- The barycentric-subdivision face map is continuous. -/
 theorem continuous_barycentricSubdivisionFaceMap (K : AbstractSimplicialComplex ι)
     {ρ : Finset (Face K)} (σ : Face K) (hρσ : ∀ τ ∈ ρ, τ ≤ σ) :
-    Continuous (barycentricSubdivisionFaceMap K σ hρσ) := by
-  refine continuous_induced_rng.mpr (continuous_pi fun v => ?_)
-  simp only [Function.comp_apply, barycentricSubdivisionFaceMap_apply]
-  apply continuous_finsetSum
-  intro τ _
-  have hcoe : Continuous (fun x : StandardSimplex ρ => (x.val : Face K → ℝ)) :=
-    continuous_induced_dom
-  exact ((continuous_apply τ).comp hcoe).mul continuous_const
+    Continuous (barycentricSubdivisionFaceMap K σ hρσ) :=
+  ContinuousMap.continuous (StandardSimplex.linearExtension _ _)
 
 private theorem barycentricSubdivisionLinearMap_mem (K : AbstractSimplicialComplex ι)
     (x : Realization (TauCeti.PreAbstractSimplicialComplex.barycentricSubdivision
@@ -158,7 +135,8 @@ private theorem barycentricSubdivisionLinearMap_mem (K : AbstractSimplicialCompl
   rw [mem_realization_iff]
   refine ⟨σ.val, σ.property, ?_⟩
   let x' : StandardSimplex ρ.val := ⟨x.val, mem_convexHull_carrier _ x⟩
-  exact barycentricSubdivisionLinearMap_mem_closedSimplex K σ x' hσmax
+  rw [← barycentricSubdivisionFaceMap_val K σ hσmax x']
+  exact (barycentricSubdivisionFaceMap K σ hσmax x').property
 
 /-- The canonical map from the realization of the barycentric subdivision of `K` to the
 realization of `K`. It sends each face-vertex to that face's barycenter and is affine on each

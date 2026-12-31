@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Dynamics.TorusAutomorphism
 public import Mathlib.LinearAlgebra.SymplecticGroup
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.Hyperbolic
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Zeta
+import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo.UnitCircle
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
@@ -53,7 +55,8 @@ every point, so:
 * `TauCeti.catMap`, `TauCeti.catMap_def`: the matrix `!![2, 1; 1, 1]`.
 * `TauCeti.reindex_catMap_mem_symplecticGroup`: `P` is symplectic.
 * `TauCeti.charpolyRev_catMap`, `TauCeti.det_one_sub_catMap`: `det (1 - t P)` and `det (1 - P)`.
-* `TauCeti.norm_ne_one_of_mem_aroots_catMap`: `P` is hyperbolic, with no complex eigenvalue of
+* `TauCeti.aroots_charpoly_catMap`: the eigenvalues of `P` are `(3 + √5) / 2` and its reciprocal.
+* `TauCeti.isSpectrallyHyperbolic_catMap`: `P` is hyperbolic, with no complex eigenvalue of
   modulus `1`.
 * `TauCeti.det_one_sub_catMap_pow_neg`: `det (1 - P ^ n) < 0` for `n ≠ 0`.
 * `TauCeti.coe_charpolyRev_catMap_mul_mk_one_sq`: the expansion of `det (1 - t P) / (1 - t) ^ 2`.
@@ -77,7 +80,7 @@ every point, so:
 public section
 
 open Function Polynomial Matrix
-open scoped Manifold
+open scoped Manifold Real
 
 namespace TauCeti
 
@@ -106,15 +109,30 @@ theorem charpolyRev_catMap : catMap.charpolyRev = 1 - 3 * X + X ^ 2 := by
   simp [catMap_def]
   ring
 
+/-- The eigenvalues of the cat map are `(3 + √5) / 2` and its reciprocal, with multiplicity one. -/
+theorem aroots_charpoly_catMap :
+    catMap.charpoly.aroots ℂ = {↑((3 + √5) / 2 : ℝ), ↑(((3 + √5) / 2 : ℝ)⁻¹)} := by
+  have hP : catMap.charpoly = C 1 * X ^ 2 + C (-3) * X + C 1 := by
+    rw [charpoly_fin_two, det_catMap]
+    norm_num [catMap_def, trace_fin_two, sub_eq_add_neg]
+  rw [hP, aroots_quadratic_eq_pair_iff_of_ne_zero' (by simp)]
+  set r := (3 + √5) / 2
+  have hr : r ≠ 0 := by unfold r; positivity
+  have hsum : r + r⁻¹ = 3 := by
+    unfold r
+    field_simp
+    nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 5)]
+  rw [← Complex.ofReal_add, hsum, ← Complex.ofReal_mul, mul_inv_cancel₀ hr]
+  norm_num
+
 /-- **The cat map is hyperbolic.** No complex root of its characteristic polynomial `X² - 3X + 1`
 has modulus `1`, since its trace `3` exceeds `1 + det = 2`
-(`Matrix.forall_mem_aroots_norm_ne_one_iff_fin_two`). -/
-theorem norm_ne_one_of_mem_aroots_catMap {z : ℂ}
-    (hz : z ∈ (catMap.map ((↑) : ℤ → ℝ)).charpoly.aroots ℂ) : ‖z‖ ≠ 1 := by
+(`Matrix.isSpectrallyHyperbolic_iff_fin_two`). -/
+theorem isSpectrallyHyperbolic_catMap : catMap.IsSpectrallyHyperbolic := by
   have hd : (catMap.map ((↑) : ℤ → ℝ)).det = 1 := by norm_num [catMap_def, det_fin_two]
   have ht : (catMap.map ((↑) : ℤ → ℝ)).trace = 3 := by norm_num [catMap_def, trace_fin_two]
-  refine (forall_mem_aroots_norm_ne_one_iff_fin_two (by rw [hd, abs_one])).2 ?_ z hz
-  rw [hd, ht]
+  rw [← isSpectrallyHyperbolic_map_intCast (S := ℝ),
+    isSpectrallyHyperbolic_iff_fin_two (by rw [hd, abs_one]), hd, ht]
   norm_num
 
 /-- `det (1 - P) = -1` for the cat map `P`. -/

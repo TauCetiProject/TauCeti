@@ -52,6 +52,9 @@ simple ones first among them, matching the convention of
 * `TauCeti.DynkinType.typeBSimplyConnectedBase_two_support`: the base is the two simple indices.
 * `TauCeti.DynkinType.root_b2Index` and `TauCeti.DynkinType.coroot_b2Index`: the tables are the
   roots and the coroots of the pinned rank-two type `B` datum.
+* `TauCeti.DynkinType.root_b2Index_two_eq_add` and
+  `TauCeti.DynkinType.root_b2Index_three_eq_add`: the two positive roots that are not simple, as
+  sums of positive roots.
 * `TauCeti.DynkinType.b2Index_bijective` and
   `TauCeti.DynkinType.range_root_typeBSimplyConnectedRootDatum_two`: the eight named indices are
   all of them, so the table is exhaustive.
@@ -221,6 +224,22 @@ private lemma b2_root_coroot_b2Index (k : Fin 8) :
 @[simp] theorem root_b2Index (k : Fin 8) :
     (typeBSimplyConnectedRootDatum 2).root (b2Index k) = b2Root k := by
   exact (b2_root_coroot_b2Index k).1
+
+/-- The root at index `2` is the sum of the short and the long simple root. -/
+theorem root_b2Index_two_eq_add :
+    (typeBSimplyConnectedRootDatum 2).root (b2Index 2) =
+      (typeBSimplyConnectedRootDatum 2).root (b2Index 1) +
+        (typeBSimplyConnectedRootDatum 2).root (b2Index 0) := by
+  simp only [root_b2Index]
+  decide
+
+/-- The root at index `3` is the sum of the short simple root and the root at index `2`. -/
+theorem root_b2Index_three_eq_add :
+    (typeBSimplyConnectedRootDatum 2).root (b2Index 3) =
+      (typeBSimplyConnectedRootDatum 2).root (b2Index 1) +
+        (typeBSimplyConnectedRootDatum 2).root (b2Index 2) := by
+  simp only [root_b2Index]
+  decide
 
 /-- **The eight named indices carry the tabulated coroots.** -/
 @[simp] theorem coroot_b2Index (k : Fin 8) :

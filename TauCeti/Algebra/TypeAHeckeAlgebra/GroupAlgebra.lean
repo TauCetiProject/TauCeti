@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Complement
+public import TauCeti.GroupTheory.Coxeter.Hecke.GroupAlgebra
+public import TauCeti.RepresentationTheory.Character.Basic
 public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
 
 /-!
@@ -22,13 +24,16 @@ the same generator convention, over every commutative ring, including characteri
 
 Consequently, at `q = q⁻¹`, `T_v * T_w = T_(v * w)` for all `v, w : W`, and algebra maps
 `TypeAHeckeAlgebra R q n →ₐ[R] Module.End R V` correspond bijectively to `R`-linear
-representations of `W` (`TauCeti.TypeAHeckeAlgebra.groupRepresentationEquiv`).
+representations of `W` (`TauCeti.TypeAHeckeAlgebra.groupRepresentationEquiv`). The trace of a
+Hecke element on such a module is then a linear function of the character of the representation
+(`TauCeti.TypeAHeckeAlgebra.trace_eq_sum_trace_of_character_eq_sum`).
 
 For the symmetric-group Coxeter system, complementation becomes the sign automorphism.
 The direct comparisons at `q` and `-q`, transported through the parameter sign twist,
 also differ by this sign automorphism.
 
-The construction uses the universal property of the Hecke presentation and the basis theorem.
+The comparison uses `algEquivHeckeAlgebra` and the zero-parameter equivalence
+`CoxeterSystem.groupAlgebraEquiv`.
 No finiteness, semisimplicity, or invertibility of the order of `W` is required. The Coxeter
 system parameter allows a concrete group model to be used without changing the comparison.
 
@@ -54,65 +59,33 @@ theorem val_inv_unitT_of_eq_inv (hq : q = q⁻¹) (i : Fin (n - 1)) :
 
 variable {W : Type*} [Group W] (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W)
 
-private noncomputable def toGroupAlgebra (hq : q = q⁻¹) :
-    TypeAHeckeAlgebra R q n →ₐ[R] MonoidAlgebra R W :=
-  lift (fun i ↦ MonoidAlgebra.single (cs.simple i) 1)
-    (fun i ↦ by simp [← hq, MonoidAlgebra.one_def])
-    (fun {i j} h ↦ by
-      have hb := mul_mul_eq_of_prod_map_braidWord (f := cs.simple) (cs.wordProd_braidWord_eq i j)
-        (coxeterMatrixA_eq_three (.inl h))
-      simp only [MonoidAlgebra.single_mul_single, one_mul, hb])
-    (fun {i j} h ↦ by
-      have hb := (commute_of_prod_map_braidWord (f := cs.simple) (cs.wordProd_braidWord_eq i j)
-        (coxeterMatrixA_eq_two (.inl h))).eq
-      simp only [MonoidAlgebra.single_mul_single, one_mul, hb])
-
-private theorem toGroupAlgebra_T (hq : q = q⁻¹) (i : Fin (n - 1)) :
-    toGroupAlgebra cs hq (T q i) = MonoidAlgebra.single (cs.simple i) 1 :=
-  lift_T _ _ _ _ i
-
-private theorem toGroupAlgebra_Tw (hq : q = q⁻¹) (w : W) :
-    toGroupAlgebra cs hq (Tw q cs w) = MonoidAlgebra.single w 1 := by
-  obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced w
-  rw [Tw_wordProd cs hω, map_list_prod, List.map_map]
-  simp only [Function.comp_def, toGroupAlgebra_T]
-  simpa only [List.map_map, Function.comp_def, MonoidAlgebra.of_apply, wordProd] using
-    ((MonoidAlgebra.of R W).map_list_prod (ω.map cs.simple)).symm
-
-private theorem toGroupAlgebra_bijective (hq : q = q⁻¹) :
-    Function.Bijective (toGroupAlgebra cs hq) := by
-  let e := (basisTw q cs).equiv (MonoidAlgebra.basis W R) (Equiv.refl W)
-  have he : (toGroupAlgebra cs hq).toLinearMap = e.toLinearMap := by
-    apply (basisTw q cs).ext
-    intro w
-    calc
-      _ = MonoidAlgebra.single w 1 := by simp [toGroupAlgebra_Tw]
-      _ = e ((basisTw q cs) w) := by
-        simpa only [MonoidAlgebra.basis_apply, Equiv.refl_apply] using
-          (Module.Basis.equiv_apply (basisTw q cs) w (MonoidAlgebra.basis W R)
-            (Equiv.refl W)).symm
-  have hf : ⇑(toGroupAlgebra cs hq) = ⇑e := congrArg DFunLike.coe he
-  rw [hf]
-  exact e.bijective
-
 /-- At any unit parameter with `q = q⁻¹`, in particular at both `1` and `-1`, the type-A
 Hecke algebra is the group algebra of any Coxeter system of the corresponding type.
 The generator `T i` maps to `single (cs.simple i) 1` without a sign change. -/
 noncomputable def groupAlgebraEquiv (hq : q = q⁻¹) :
     TypeAHeckeAlgebra R q n ≃ₐ[R] MonoidAlgebra R W :=
-  AlgEquiv.ofBijective (toGroupAlgebra cs hq) (toGroupAlgebra_bijective cs hq)
+  (algEquivHeckeAlgebra R q n).trans
+    (CoxeterSystem.groupAlgebraEquiv cs (by rw [← hq, sub_self]))
 
 /-- The group-algebra comparison sends a Hecke generator to its simple reflection. -/
 @[simp]
 theorem groupAlgebraEquiv_T (hq : q = q⁻¹) (i : Fin (n - 1)) :
-    groupAlgebraEquiv cs hq (T q i) = MonoidAlgebra.single (cs.simple i) 1 :=
-  toGroupAlgebra_T cs hq i
+    groupAlgebraEquiv cs hq (T q i) = MonoidAlgebra.single (cs.simple i) 1 := by
+  rw [groupAlgebraEquiv, AlgEquiv.trans_apply, algEquivHeckeAlgebra_T,
+    CoxeterSystem.groupAlgebraEquiv_T]
 
 /-- The group-algebra comparison sends `T_w` to the standard basis vector at `w`. -/
 @[simp]
 theorem groupAlgebraEquiv_Tw (hq : q = q⁻¹) (w : W) :
-    groupAlgebraEquiv cs hq (Tw q cs w) = MonoidAlgebra.single w 1 :=
-  toGroupAlgebra_Tw cs hq w
+    groupAlgebraEquiv cs hq (Tw q cs w) = MonoidAlgebra.single w 1 := by
+  rw [groupAlgebraEquiv, AlgEquiv.trans_apply, algEquivHeckeAlgebra_Tw,
+    CoxeterSystem.groupAlgebraEquiv_Tw]
+
+-- The two unit parameters give the same coefficient on a reduced-word element.
+example (w : W) :
+    groupAlgebraEquiv cs (by simp : (1 : ℤˣ) = 1⁻¹) (Tw 1 cs w) =
+      groupAlgebraEquiv cs (by simp : (-1 : ℤˣ) = (-1)⁻¹) (Tw (-1) cs w) := by
+  rw [groupAlgebraEquiv_Tw, groupAlgebraEquiv_Tw]
 
 /-- At a group-algebra parameter, PBW coordinates are the coefficients under the
 canonical group-algebra comparison. -/
@@ -227,6 +200,20 @@ theorem asAlgebraHom_groupRepresentationEquiv {V : Type*} [AddCommMonoid V] [Mod
     (groupRepresentationEquiv cs hq φ).asAlgebraHom a = φ ((groupAlgebraEquiv cs hq).symm a) := by
   simp [Representation.asAlgebraHom_def, groupRepresentationEquiv]
 
+/-- At a group-algebra parameter, the trace of every Hecke element on a module is determined by
+the character of the corresponding group representation. If that character is a finite sum of
+characters of other Hecke modules, then so is the trace of every element. -/
+theorem trace_eq_sum_trace_of_character_eq_sum {V : Type*} [AddCommGroup V] [Module R V]
+    {ι : Type*} (s : Finset ι) {V' : ι → Type*} [∀ i, AddCommGroup (V' i)] [∀ i, Module R (V' i)]
+    (hq : q = q⁻¹) (φ : TypeAHeckeAlgebra R q n →ₐ[R] Module.End R V)
+    (ψ : ∀ i, TypeAHeckeAlgebra R q n →ₐ[R] Module.End R (V' i))
+    (h : (groupRepresentationEquiv cs hq φ).character =
+      ∑ i ∈ s, (groupRepresentationEquiv cs hq (ψ i)).character)
+    (x : TypeAHeckeAlgebra R q n) :
+    LinearMap.trace R V (φ x) = ∑ i ∈ s, LinearMap.trace R (V' i) (ψ i x) := by
+  simpa [asAlgebraHom_groupRepresentationEquiv] using
+    Representation.trace_asAlgebraHom_eq_sum_of_character_eq_sum s h (groupAlgebraEquiv cs hq x)
+
 /-- A linear map intertwines two representations of `TypeAHeckeAlgebra R q n` at `q = q⁻¹`
 exactly when it intertwines the corresponding representations of `W`. -/
 theorem forall_comp_groupRepresentationEquiv_iff {V V' : Type*}
@@ -299,5 +286,18 @@ theorem groupAlgebraEquiv_negEquiv (hq : q = q⁻¹)
     simp [permCoxeterSystem_simple, BraidGroup.transposition_eq_swap,
       Equiv.Perm.sign_swap (BraidGroup.strand_ne_strandSucc i)]
   exact DFunLike.congr_fun h x
+
+/-- The comparison with the symmetric-group algebra commutes with the transport `AlgEquiv.cast`
+along an equality of strand counts, which on the group-algebra side relabels the permuted
+points along `finCongr`. -/
+theorem groupAlgebraEquiv_cast {m : ℕ} (h : m = n) (hq : q = q⁻¹)
+    (x : TypeAHeckeAlgebra R q m) :
+    groupAlgebraEquiv (permCoxeterSystem n) hq
+        (AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) h x) =
+      MonoidAlgebra.domCongr R R (finCongr h).permCongrHom
+        (groupAlgebraEquiv (permCoxeterSystem m) hq x) := by
+  subst h
+  ext w
+  simp [← Equiv.Perm.one_def, ← Equiv.Perm.inv_def]
 
 end TauCeti.TypeAHeckeAlgebra

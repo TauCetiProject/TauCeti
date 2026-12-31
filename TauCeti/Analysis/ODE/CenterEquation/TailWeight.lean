@@ -20,6 +20,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.Calculus.Deriv.LogGrowth
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.MeasureTheory.Integral.Asymptotics
@@ -51,10 +52,10 @@ This file constructs that weight and proves its basic estimates. The **tail weig
 * Under the fold estimate `‖γ‖ ≍ s⁻²` it grows like `s²` (`TauCeti.isTheta_tailWeight`), so
   `σ ≍ (1 + s)²` at `+∞`, and its square root grows like `s` (`TauCeti.isTheta_sqrt_tailWeight`);
   the lower bound `s⁻² = O(‖γ‖)` alone gives `σ = O(s²)` and `σ^{1/2} = O(s)`
-  (`TauCeti.isBigO_tailWeight`, `TauCeti.isBigO_sqrt_tailWeight`), and the upper bound
-  `‖γ‖ = O(s⁻²)` alone gives `s² = O(σ)` and `s = O(σ^{1/2})` (`TauCeti.sq_isBigO_tailWeight`,
-  `TauCeti.id_isBigO_sqrt_tailWeight`). Off the two ends the weight is described by
-  `TauCeti.tailWeight_def`.
+  (`TauCeti.isBigO_tailWeight`, `TauCeti.isBigO_sqrt_tailWeight`), and for an eventually nonzero `γ`
+  the upper bound `‖γ‖ = O(s⁻²)` gives `s² = O(σ)` and `s = O(σ^{1/2})`
+  (`TauCeti.sq_isBigO_tailWeight`, `TauCeti.id_isBigO_sqrt_tailWeight`). Off the two ends the
+  weight is described by `TauCeti.tailWeight_def`.
 * Its derivative on the tail is `-⟪γ, γ'⟫ / ‖γ‖³` (`TauCeti.eventually_hasDerivAt_tailWeight`),
   which is `O(s)` when moreover `γ' = O(s⁻³)` (`TauCeti.isBigO_inner_div_norm_pow_three`,
   `TauCeti.isBigO_deriv_tailWeight`). The derivative of `σ^{1/2}`
@@ -65,13 +66,16 @@ This file constructs that weight and proves its basic estimates. The **tail weig
   `|(σ^{1/2})'| ≤ (‖γ'‖ / ‖γ‖) σ^{1/2}` (`TauCeti.eventually_abs_deriv_sqrt_tailWeight_le`), and
   the lower bound
   `s⁻² = O(‖γ‖)` with `γ' = O(s⁻³)` makes `‖γ'‖ / ‖γ‖` of order `s⁻¹`, hence bounded, at `+∞`
-  (`TauCeti.isBigO_norm_div_norm_inv`, `TauCeti.isBigO_norm_mul_inv_norm_one`). So for a `C¹`
+  (`TauCeti.isBigO_norm_div_norm_inv`, `TauCeti.isBigO_norm_mul_inv_norm_one`); on a far tail the
+  fold estimates give the pointwise bounds `k ≤ s ‖γ‖^{1/2} ≤ K` and `s ‖γ'‖ ≤ K ‖γ‖`
+  (`TauCeti.exists_eventually_le_mul_sqrt_norm_and_le_of_fold`). So for `c > 0` and a `C¹`
   velocity that does not vanish on `[a, ∞)`, these two fold estimates give
   `|(σ^{1/2})'| ≤ K σ^{1/2}` on the whole line
   (`TauCeti.exists_forall_abs_deriv_sqrt_tailWeight_le`), since `σ` is constant on `(-∞, a]`.
   In fact the logarithmic derivative `(σ^{1/2})' / σ^{1/2}` tends to `0` at both ends
   (`TauCeti.tendsto_deriv_sqrt_tailWeight_div_sqrt_cocompact`), so `σ^{1/2}` grows
-  subexponentially: for every `β > 0`, `σ^{1/2}(t) ≤ C exp (β |t - s|) σ^{1/2}(s)`
+  subexponentially: under the same hypotheses, for every `β > 0` there is a constant `C` with
+  `σ^{1/2}(t) ≤ C exp (β |t - s|) σ^{1/2}(s)`
   (`TauCeti.exists_forall_sqrt_tailWeight_le_mul_exp_mul_abs_sub_mul`).
   On a far tail `(s₀, ∞)`, where `γ` is differentiable
   and nonzero and the bounds hold with `s₀ ≥ 1`, the product rule
@@ -217,6 +221,43 @@ theorem isBigO_norm_mul_inv_norm_one (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[at
   simpa only [div_eq_mul_inv] using
     (isBigO_norm_div_norm_inv hγ hγ').trans (tendsto_inv_atTop_zero.isBigO_one ℝ)
 
+/-- **Pointwise fold bounds on a tail.** Under the fold estimates `‖γ‖ ≍ s⁻²` and `γ' = O(s⁻³)`,
+there are constants `0 < k` and `K` such that eventually `k ≤ s ‖γ‖^{1/2} ≤ K`,
+`s ‖γ'‖ ≤ K ‖γ‖` and `‖γ‖ ≤ 1`: the asymptotic fold estimates become pointwise bounds on a far
+tail, the form in which estimates on a tail `(b, ∞)` take them. -/
+theorem exists_eventually_le_mul_sqrt_norm_and_le_of_fold {F : Type*} [SeminormedAddCommGroup F]
+    {γ γ' : ℝ → F}
+    (hγ : (fun s ↦ ‖γ s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
+    (hγ' : γ' =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
+    ∃ k K : ℝ, 0 < k ∧ ∀ᶠ s in atTop, k ≤ s * √‖γ s‖ ∧ s * √‖γ s‖ ≤ K ∧
+      s * ‖γ' s‖ ≤ K * ‖γ s‖ ∧ ‖γ s‖ ≤ 1 := by
+  obtain ⟨C₁, hC₁, h₁⟩ := hγ.2.exists_pos
+  obtain ⟨C₂, -, h₂⟩ := hγ.1.exists_pos
+  obtain ⟨C₃, hC₃, h₃⟩ := hγ'.exists_pos
+  have hγ0 : Tendsto (fun s ↦ ‖γ s‖) atTop (𝓝 0) :=
+    hγ.1.trans_tendsto ((tendsto_pow_atTop two_ne_zero).inv_tendsto_atTop)
+  refine ⟨(√C₁)⁻¹, max √C₂ (C₃ * C₁), by positivity, ?_⟩
+  filter_upwards [h₁.bound, h₂.bound, h₃.bound, eventually_gt_atTop 0,
+    hγ0.eventually (ge_mem_nhds one_pos)] with s hs₁ hs₂ hs₃ hs hγ1
+  simp only [norm_inv, norm_pow, Real.norm_of_nonneg hs.le, norm_norm] at hs₁ hs₂ hs₃
+  have hsγ : s * √‖γ s‖ = √(s ^ 2 * ‖γ s‖) := by
+    rw [Real.sqrt_mul (sq_nonneg s), Real.sqrt_sq hs.le]
+  refine ⟨?_, ?_, ?_, hγ1⟩
+  · rw [hsγ, ← Real.sqrt_inv]
+    refine Real.sqrt_le_sqrt ?_
+    rw [inv_le_iff_one_le_mul₀ hC₁]
+    calc (1 : ℝ) = (s ^ 2)⁻¹ * s ^ 2 := by field_simp
+      _ ≤ C₁ * ‖γ s‖ * s ^ 2 := by gcongr
+      _ = s ^ 2 * ‖γ s‖ * C₁ := by ring
+  · rw [hsγ]
+    refine (Real.sqrt_le_sqrt ?_).trans (le_max_left _ _)
+    calc s ^ 2 * ‖γ s‖ ≤ s ^ 2 * (C₂ * (s ^ 2)⁻¹) := by gcongr
+      _ = C₂ := by field_simp
+  · calc s * ‖γ' s‖ ≤ s * (C₃ * (s ^ 3)⁻¹) := by gcongr
+      _ = C₃ * (s ^ 2)⁻¹ := by field_simp
+      _ ≤ C₃ * (C₁ * ‖γ s‖) := by gcongr
+      _ ≤ max √C₂ (C₃ * C₁) * ‖γ s‖ := by rw [← mul_assoc]; gcongr; exact le_max_right _ _
+
 /-- **The fold estimates at `-∞` in the reversed coordinate.** If `s⁻² = O(‖γ s‖)` and
 `γ' = O(|s|⁻³)` as `s → -∞`, then `s⁻² = O(‖γ (-s)‖)` and `γ' (-s) = O(s⁻³)` as `s → ∞`. -/
 theorem isBigO_comp_neg_of_fold_atBot (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atBot] fun s ↦ ‖γ s‖)
@@ -226,6 +267,16 @@ theorem isBigO_comp_neg_of_fold_atBot (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[a
   ⟨by simpa [Function.comp_def] using hγ.comp_tendsto tendsto_neg_atTop_atBot,
     by simpa [Function.comp_def, Odd.neg_pow (by decide : Odd 3)] using
       hγ'.comp_tendsto tendsto_neg_atTop_atBot⟩
+
+/-- **The fold estimates of the reversed velocity.** If `s⁻² = O(‖γ s‖)` and `γ' = O(|s|⁻³)` as
+`s → -∞`, for the derivative `γ'` of `γ`, then the reversed velocity `s ↦ γ (-s)` satisfies the fold
+estimates as `s → ∞`. -/
+theorem isBigO_deriv_comp_neg_of_fold_atBot [NormedSpace ℝ E]
+    (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atBot] fun s ↦ ‖γ s‖)
+    (hγ' : deriv γ =O[atBot] fun s : ℝ ↦ (s ^ 3)⁻¹) :
+    ((fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ (-s)‖) ∧
+      deriv (fun s ↦ γ (-s)) =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹ :=
+  ⟨(isBigO_comp_neg_of_fold_atBot hγ hγ').1, isBigO_deriv_comp_neg_atTop_iff.2 hγ'⟩
 
 /-- **The relative rate of change is bounded under fold decay at `-∞`.** If `s⁻² = O(‖γ s‖)` and
 `γ' = O(|s|⁻³)` as `s → -∞`, then `‖γ'‖ / ‖γ‖` is bounded at `-∞`. -/
@@ -514,8 +565,8 @@ theorem exists_forall_sqrt_tailWeight_le_mul_exp_mul_abs_sub_mul (hγ : ContDiff
       (Eventually.of_forall fun s ↦ hγ.differentiable one_ne_zero s) hfold hfold') hβ
 
 /-- **The square root of the tail weight varies slowly.** If `γ` is `C¹` and does not vanish on
-`[a, ∞)`, `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as `s → ∞`, then `|(σ^{1/2})'| ≤ K σ^{1/2}` on the
-whole line for some constant `K`. -/
+`[a, ∞)`, `c > 0`, `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as `s → ∞`, then
+`|(σ^{1/2})'| ≤ K σ^{1/2}` on the whole line for some constant `K`. -/
 theorem exists_forall_abs_deriv_sqrt_tailWeight_le (hγ : ContDiff ℝ 1 γ) (hne : ∀ s ≥ a, γ s ≠ 0)
     (hc : 0 < c) (hfold : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖)
     (hfold' : deriv γ =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :

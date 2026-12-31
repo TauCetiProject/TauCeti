@@ -152,7 +152,7 @@ theorem setIntegral_add_sum_sub_eq_asymptoticCappedAction_associativity_of_nonpo
       {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
         Complex.equivRealProdCLM.symm z ≠ 1) ∧
         Complex.equivRealProdCLM.symm z ≠ zero.plumbingMap L 1} := by
-    rw [associativityCenter_eq_plumbingMap_of_nonpos hτ]
+    rw [associativityCenter_eq_plumbedCenters_of_nonpos hτ]
     exact setOf_forall_ne_endCenter_plumbingMap_endCenter (by decide) (by decide) (by decide) L
   rw [hS] at hu hA ⊢
   have key := setIntegral_add_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc ω

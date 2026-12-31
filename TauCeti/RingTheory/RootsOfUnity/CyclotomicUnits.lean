@@ -9,9 +9,11 @@ public import Mathlib.Data.NNRat.Defs
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.RingTheory.Valuation.Basic
+import Mathlib.Algebra.Field.GeomSum
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
+import Mathlib.RingTheory.RootsOfUnity.Minpoly
 import Mathlib.RingTheory.Valuation.Quotient
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
@@ -38,6 +40,12 @@ Mathlib proves the prime-level case for the ring of integers of a `p`-th cycloto
 (`IsCyclotomicExtension.Rat.associated_zeta_sub_one_pow_prime`); here it is proved at prime-power
 level in an arbitrary domain, by the same argument.
 
+In a field, two conjugates of `1 - ζ` differ by an integral factor: for a primitive `n`-th root of
+unity `ζ` and `ξ = ζ ^ a`, the quotient `(1 - ξ) / (1 - ζ)` is integral. For `n > 1` it is the
+geometric sum `∑_{i < a} ζ ^ i`, and exchanging the roles of `ζ` and a primitive `ξ` makes the
+quotient a unit of the integral closure. For `n = 1` both roots are `1` and the quotient is `0`,
+which is integral but not a unit.
+
 Away from the order of the root of unity the picture is the opposite: if `ζ ≠ 1` satisfies
 `ζ ^ n = 1` and `n` is a unit of `A`, then `ζ - 1` divides `n` (Mathlib's
 `sub_one_dvd_natCast_of_pow_eq_one`) and so is itself a unit. For a character `χ` of order prime to
@@ -51,6 +59,8 @@ Invertibility of `n` is needed: `1 - (-1) = 2` is not a unit of `ℤ_[2]`.
 * `IsPrimitiveRoot.not_isUnit_sub_one`: for a primitive `p ^ (k + 1)`-th root of unity in a
   domain of characteristic zero integral over `ℤ`, `ζ - 1` is not a unit.
 * `IsPrimitiveRoot.associated_sub_one_pow_prime`: `(ζ - 1) ^ (p - 1)` is associated to `p`.
+* `IsPrimitiveRoot.isIntegral_one_sub_div_one_sub`: for a primitive `n`-th root of unity `ζ` in a
+  field and `ξ ^ n = 1`, the quotient `(1 - ξ) / (1 - ζ)` is integral.
 * `IsPrimitiveRoot.of_pow_eq_one_of_valuation_sub_one_ne_zero`: for a prime `p`, an element `ζ`
   with `ζ ^ p = 1` and `v(ζ - 1) ≠ 0` for a valuation `v` is a primitive `p`-th root of unity.
 * `IsPrimitiveRoot.valuation_natCast_eq_valuation_sub_one_pow`: a valuation `v ≤ 1` on `A`
@@ -63,6 +73,8 @@ Invertibility of `n` is needed: `1 - (-1) = 2` is not a unit of `ℤ_[2]`.
   `v (z - 1) < 1`.
 * `TauCeti.isUnit_sub_one_of_pow_eq_one`, `TauCeti.isUnit_one_sub_of_pow_eq_one`: `ζ - 1` and
   `1 - ζ` are units for a root of unity `ζ ≠ 1` of invertible order.
+* `TauCeti.isUnit_sub_of_pow_eq_one`: distinct roots of unity of invertible order differ by a unit;
+  `TauCeti.pairwise_isUnit_sub_primitiveRoots` is the case of the primitive `n`-th roots of unity.
 * `RingHom.isUnit_geom_sum_of_isLocalHom`: pulling back `IsPrimitiveRoot.geom_sum_isUnit`
   along a local ring homomorphism.
 * `RingHom.mul_pow_sub_one_dvd_pow_sub_one_of_isLocalHom`,
@@ -117,6 +129,20 @@ theorem IsPrimitiveRoot.associated_sub_one_pow_prime {A : Type*} [CommRing A] [I
     Associated ((ζ - 1) ^ (p - 1)) (p : A) := by
   have hζ' : IsPrimitiveRoot ζ (p ^ (0 + 1)) := by simpa using hζ
   simpa [Nat.totient_prime hp.out] using hζ'.associated_sub_one_pow_totient_prime_pow
+
+/-- If `ζ` is a primitive `n`-th root of unity in a field `K` and `ξ ^ n = 1`, then the cyclotomic
+quotient `(1 - ξ) / (1 - ζ)` is integral over any ring `R`. For `n > 1`, writing `ξ = ζ ^ a`, it is
+the geometric sum `∑_{i < a} ζ ^ i`, and applied in both directions to two primitive `n`-th roots of
+unity it shows that their quotient is a unit of the integral closure of `R` in `K`. For `n = 1`
+the quotient is `0 / 0 = 0`. -/
+theorem IsPrimitiveRoot.isIntegral_one_sub_div_one_sub {R K : Type*} [CommRing R] [Field K]
+    [Algebra R K] {ζ ξ : K} {n : ℕ} [NeZero n] (hζ : IsPrimitiveRoot ζ n) (hξ : ξ ^ n = 1) :
+    IsIntegral R ((1 - ξ) / (1 - ζ)) := by
+  obtain ⟨a, -, rfl⟩ := hζ.eq_pow_of_pow_eq_one hξ
+  rcases eq_or_ne ζ 1 with rfl | h1
+  · simpa using isIntegral_zero
+  rw [← neg_div_neg_eq, neg_sub, neg_sub, ← geom_sum_eq h1]
+  exact IsIntegral.sum _ fun i _ ↦ (hζ.isIntegral (NeZero.pos n)).pow i
 
 /-- For a prime `p`, an element `ζ` of a commutative ring with `ζ ^ p = 1` and `v(ζ - 1) ≠ 0`
 for a valuation `v` is a primitive `p`-th root of unity. -/
@@ -212,6 +238,29 @@ theorem isUnit_sub_one_of_pow_eq_one {A : Type*} [CommRing A] [IsDomain A] {ζ :
 theorem isUnit_one_sub_of_pow_eq_one {A : Type*} [CommRing A] [IsDomain A] {ζ : A} {n : ℕ}
     (hζ : ζ ^ n = 1) (hζ1 : ζ ≠ 1) (hn : IsUnit (n : A)) : IsUnit (1 - ζ) := by
   simpa using (isUnit_sub_one_of_pow_eq_one hζ hζ1 hn).neg
+
+/-- **Distinct roots of unity of invertible order differ by a unit**: in a domain `A`, if
+`ζ ^ n = 1`, `ω ^ n = 1`, `ζ ≠ ω` and `n` is a unit of `A`, then `ζ - ω` is a unit. -/
+theorem isUnit_sub_of_pow_eq_one {A : Type*} [CommRing A] [IsDomain A] {ζ ω : A} {n : ℕ}
+    (hζ : ζ ^ n = 1) (hω : ω ^ n = 1) (h : ζ ≠ ω) (hn : IsUnit (n : A)) : IsUnit (ζ - ω) := by
+  have hn0 : n ≠ 0 := by
+    rintro rfl
+    simp at hn
+  -- `ω ^ (n - 1)` is the inverse of `ω`, and `ζ * ω ^ (n - 1) ≠ 1` is an `n`-th root of unity.
+  have hinv : ω ^ (n - 1) * ω = 1 := by rw [pow_sub_one_mul hn0, hω]
+  have hpow : (ζ * ω ^ (n - 1)) ^ n = 1 := by
+    rw [mul_pow, hζ, one_mul, pow_right_comm, hω, one_pow]
+  have hne : ζ * ω ^ (n - 1) ≠ 1 := fun h' ↦ h (by linear_combination ω * h' - ζ * hinv)
+  have hsub : ζ - ω = (ζ * ω ^ (n - 1) - 1) * ω := by linear_combination -ζ * hinv
+  exact hsub ▸ (isUnit_sub_one_of_pow_eq_one hpow hne hn).mul (.of_pow_eq_one hω hn0)
+
+/-- If `n` is a unit of the domain `A`, the pairwise differences of the primitive `n`-th roots of
+unity of `A` are units. -/
+theorem pairwise_isUnit_sub_primitiveRoots {A : Type*} [CommRing A] [IsDomain A] {n : ℕ}
+    (hn : IsUnit (n : A)) :
+    Pairwise fun ξ η : primitiveRoots n A ↦ IsUnit (ξ - η : A) := fun ξ η h ↦
+  isUnit_sub_of_pow_eq_one (isPrimitiveRoot_of_mem_primitiveRoots ξ.property).pow_eq_one
+    (isPrimitiveRoot_of_mem_primitiveRoots η.property).pow_eq_one (Subtype.coe_ne_coe.2 h) hn
 
 end TauCeti
 

@@ -5,7 +5,9 @@ Authors: Wentao Li
 -/
 module
 
+public import Mathlib.Order.Directed
 public import TauCeti.Logic.Modal.Formula
+import Mathlib.Data.Fintype.Order
 import Mathlib.Data.Set.Card
 
 /-!
@@ -222,6 +224,20 @@ theorem Proves.dia_imp_dia (h : Proves Ax (imp φ ψ)) : Proves Ax (imp φ.dia �
   rw [dia_def, dia_def]
   exact h.contrapose.box_imp_box.contrapose
 
+/-- Iterated necessity preserves provable implications. -/
+theorem Proves.box_iterate_imp_box_iterate (n : ℕ) (h : Proves Ax (imp φ ψ)) :
+    Proves Ax (imp (box^[n] φ) (box^[n] ψ)) := by
+  induction n with
+  | zero => exact h
+  | succ n ih => simpa only [Function.iterate_succ_apply'] using ih.box_imp_box
+
+/-- Iterated possibility preserves provable implications. -/
+theorem Proves.dia_iterate_imp_dia_iterate (n : ℕ) (h : Proves Ax (imp φ ψ)) :
+    Proves Ax (imp (dia^[n] φ) (dia^[n] ψ)) := by
+  induction n with
+  | zero => exact h
+  | succ n ih => simpa only [Function.iterate_succ_apply'] using ih.dia_imp_dia
+
 /-- A provable implication chain with provable antecedents yields its conclusion. -/
 theorem Proves.of_foldr_imp {l : List (Formula α)} (h : Proves Ax (l.foldr imp φ))
     (hl : ∀ ξ ∈ l, Proves Ax ξ) : Proves Ax φ := by
@@ -318,6 +334,17 @@ theorem Derives.box (h : Derives Ax (Formula.box ⁻¹' Γ) φ) : Derives Ax Γ 
   obtain ⟨ξ, hξ, rfl⟩ := List.mem_map.mp hψ
   exact hl ξ hξ
 
+/-- The rule rk for `n`-fold boxes: if a formula follows from hypotheses whose `n`-fold boxes lie
+in the current context, its `n`-fold box follows in that context. -/
+theorem Derives.box_iterate {n : ℕ} (h : Derives Ax (Formula.box^[n] ⁻¹' Γ) φ) :
+    Derives Ax Γ (Formula.box^[n] φ) := by
+  induction n generalizing φ with
+  | zero => exact h
+  | succ n ih =>
+    rw [Function.iterate_succ, Set.preimage_comp] at h
+    rw [Function.iterate_succ_apply]
+    exact ih h.box
+
 /-- The deduction theorem for local consequence. -/
 theorem derives_insert_iff : Derives Ax (insert ψ Γ) φ ↔ Derives Ax Γ (imp ψ φ) := by
   classical
@@ -335,5 +362,38 @@ theorem derives_insert_iff : Derives Ax (insert ψ Γ) φ ↔ Derives Ax Γ (imp
     by_cases he : ξ = ψ
     · exact he ▸ hψ
     · exact hv ξ (by simp [hξ, he])
+
+/-- A derivation from `A ∪ B`, where `B` is nonempty and directed under reverse provable
+implication (any two members of `B` are provably implied by a common member), needs only one member
+of `B`: some `ψ ∈ B` has `ψ → φ` derivable from `A`. -/
+theorem Derives.exists_imp_of_union {A B : Set (Formula α)} (hne : B.Nonempty)
+    (hB : DirectedOn (fun ψ χ => Proves Ax (imp χ ψ)) B) (h : Derives Ax (A ∪ B) φ) :
+    ∃ ψ ∈ B, Derives Ax A (imp ψ φ) := by
+  obtain ⟨l, hl, hp⟩ := h
+  have : IsTrans (Formula α) (fun ψ χ => Proves Ax (imp χ ψ)) :=
+    ⟨fun _ _ _ h h' => h'.imp_trans h⟩
+  have := hne.to_subtype
+  obtain ⟨⟨θ, hθ⟩, hθl⟩ :=
+    hB.directed_val.finite_set_le (l.finite_toSet.preimage Subtype.val_injective.injOn)
+  refine ⟨θ, hθ, derives_insert_iff.mp (Derives.cut (Γ := {ξ | ξ ∈ l}) ⟨l, fun _ h => h, hp⟩ ?_)⟩
+  intro ξ hξ
+  rcases hl ξ hξ with hA | hB
+  · exact .of_mem (Set.mem_insert_of_mem θ hA)
+  · exact (hθl ⟨ξ, hB⟩ hξ).derives.mp (.of_mem (Set.mem_insert θ A))
+
+/-- A set closed under derivation is nonempty: it contains every theorem. -/
+theorem nonempty_of_forall_derives_mem (hΓ : ∀ φ, Derives Ax Γ φ → φ ∈ Γ) : Γ.Nonempty :=
+  ⟨_, hΓ (imp bot bot) (Proves.taut fun v => by simp only [boolEval_imp]; exact id).derives⟩
+
+/-- A set closed under derivation is directed under reverse provable implication: with any two
+members it contains their conjunction, which provably implies both. -/
+theorem directedOn_of_forall_derives_mem (hΓ : ∀ φ, Derives Ax Γ φ → φ ∈ Γ) :
+    DirectedOn (fun ψ χ => Proves Ax (imp χ ψ)) Γ := by
+  intro φ hφ ψ hψ
+  refine ⟨(imp φ ψ.neg).neg, hΓ _ (.mp (.mp (Proves.taut ?_).derives (.of_mem hφ)) (.of_mem hψ)),
+    .taut ?_, .taut ?_⟩ <;>
+  · intro v
+    simp only [boolEval_imp, boolEval_neg]
+    tauto
 
 end TauCeti.Modal

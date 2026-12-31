@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors, Wentao Li
 -/
 module
 
-public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.HomotopyCategory.Shift
 public import TauCeti.Algebra.Homology.Bifunctor.Basic
 public import TauCeti.Algebra.Homology.Bifunctor.Single
-public import TauCeti.Algebra.Homology.Bifunctor.Support
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.Algebra.Homology.ShortComplex.Splitting
+import Mathlib.Algebra.Homology.HomologicalComplexAbelian
+import TauCeti.Algebra.Homology.Bifunctor.Support
 
 /-!
 # Two-term support sequences under cochain bifunctor totalization
@@ -44,6 +44,8 @@ require binary biproducts. Abelian hypotheses enter only the short-exactness the
 
 ## Main results
 
+* `CategoryTheory.Functor.mapBifunctorSingleRowZeroNatIso_hom_naturality`: the comparison for a
+  row in degree zero is natural in the object placed in that row.
 * `CategoryTheory.Functor.mapTwoTermSupport_shortExact`: the totalized support short complex is
   short exact in the functor category.
 * `CategoryTheory.Functor.mapTwoTermSupportReframed_shortExact`: the same for the reframed
@@ -193,7 +195,7 @@ private abbrev total (K : CochainComplex C₁ ℤ)
   dsimp% only [Functor.mapBifunctorLeft] F.mapBifunctorLeft c c K
 
 private abbrev row (A : C₁) : CochainComplex C₂ ℤ ⥤ CochainComplex D ℤ :=
-  ((F).obj A).mapHomologicalComplex c
+  (F.obj A).mapHomologicalComplex c
 
 variable [HasZeroObject C₁]
 
@@ -201,16 +203,16 @@ private def singleX (A : C₁) (a : ℤ)
     [∀ N : CochainComplex C₂ ℤ, HasMapBifunctor ((single C₁ c a).obj A) N F c]
     (N : CochainComplex C₂ ℤ) (q j : ℤ)
     (h : a + q = j) :
-    (mapBifunctor ((single C₁ c a).obj A) N (F) c).X j ≅ ((F).obj A).obj (N.X q) :=
-  mapBifunctorSingleSummandIso _ N (F) c a q j h (fun p r hpr hne ↦ by
+    (mapBifunctor ((single C₁ c a).obj A) N F c).X j ≅ (F.obj A).obj (N.X q) :=
+  mapBifunctorSingleSummandIso _ N F c a q j h (fun p r hpr hne ↦ by
     have hp : p ≠ a := by
       intro hp
       subst p
       -- Reduce the cochain total-index condition to addition so its fixed row cancels.
       change a + r = j at hpr
       exact hne ⟨rfl, add_left_cancel (hpr.trans h.symm)⟩
-    exact ((F).flip.obj (N.X r)).map_isZero (isZero_single_obj_X c a A p hp)) ≪≫
-      ((F).mapIso (singleObjXSelf c a A)).app (N.X q)
+    exact (F.flip.obj (N.X r)).map_isZero (isZero_single_obj_X c a A p hp)) ≪≫
+      (F.mapIso (singleObjXSelf c a A)).app (N.X q)
 
 private theorem singleX_inv (A : C₁) (a : ℤ)
     [∀ N : CochainComplex C₂ ℤ, HasMapBifunctor ((single C₁ c a).obj A) N F c]
@@ -218,8 +220,8 @@ private theorem singleX_inv (A : C₁) (a : ℤ)
     (q j : ℤ)
     (h : a + q = j) :
     (F.singleX A a N q j h).inv =
-      ((F).map (singleObjXSelf c a A).inv).app (N.X q) ≫
-        ιMapBifunctor ((single C₁ c a).obj A) N (F) c a q j h := by
+      (F.map (singleObjXSelf c a A).inv).app (N.X q) ≫
+        ιMapBifunctor ((single C₁ c a).obj A) N F c a q j h := by
   simp [singleX]
 
 private theorem singleX_inv_d (A : C₁) (a : ℤ)
@@ -227,7 +229,7 @@ private theorem singleX_inv_d (A : C₁) (a : ℤ)
     (N : CochainComplex C₂ ℤ)
     (j j' : ℤ) :
     (F.singleX A a N (j + -a) j (add_neg_cancel_comm_assoc _ _)).inv ≫
-        (mapBifunctor ((single C₁ c a).obj A) N (F) c).d j j' =
+        (mapBifunctor ((single C₁ c a).obj A) N F c).d j j' =
       (((F.row A).obj N)⟦-a⟧).d j j' ≫
         (F.singleX A a N (j' + -a) j'
           (add_neg_cancel_comm_assoc _ _)).inv := by
@@ -241,7 +243,7 @@ private theorem singleX_inv_d (A : C₁) (a : ℤ)
     -- Cochain totalization has vertical sign (-1)^a; a shift by -a has the same sign.
     have hε : ComplexShape.ε₂ c c c (a, j + -a) = a.negOnePow := rfl
     have hd₂ := mapBifunctor.d₂_eq ((single C₁ c a).obj A) N
-      (F) c a hqq' j' (add_neg_cancel_comm_assoc a j')
+      F c a hqq' j' (add_neg_cancel_comm_assoc a j')
     rw [singleX_inv, singleX_inv]
     simp only [Category.assoc, mapBifunctor.d_eq, Preadditive.comp_add,
       mapBifunctor.ι_D₁, mapBifunctor.ι_D₂, single_mapBifunctor_d₁, comp_zero, zero_add,
@@ -268,8 +270,8 @@ private theorem singleRowIso_inv_f (A : C₁) (a : ℤ)
     [∀ N : CochainComplex C₂ ℤ, HasMapBifunctor ((single C₁ c a).obj A) N F c]
     (N : CochainComplex C₂ ℤ) (j : ℤ) :
     (F.singleRowIso A a N).inv.f j =
-      ((F).map (singleObjXSelf c a A).inv).app (N.X (j + -a)) ≫
-        ιMapBifunctor ((single C₁ c a).obj A) N (F) c a (j + -a) j
+      (F.map (singleObjXSelf c a A).inv).app (N.X (j + -a)) ≫
+        ιMapBifunctor ((single C₁ c a).obj A) N F c a (j + -a) j
           (add_neg_cancel_comm_assoc _ _) := by
   exact F.singleX_inv A a N (j + -a) j (add_neg_cancel_comm_assoc a j)
 
@@ -286,15 +288,15 @@ private def mapBifunctorSingleRowNatIsoCore (A : C₁) (a : ℤ)
     -- functor projections must reduce before the totalization inclusion formula applies.
     change (F.singleRowIso A a N).inv.f j ≫
         (mapBifunctorMap (𝟙 ((single C₁ c a).obj A)) f
-          (F) c).f j =
+          F c).f j =
       (((F.row A).map f)⟦-a⟧').f j ≫
         (F.singleRowIso A a N').inv.f j
     simp only [singleRowIso_inv_f, Category.assoc, CochainComplex.shiftFunctor_map_f',
       Functor.mapHomologicalComplex_map_f]
     have hm := ι_mapBifunctorMap (𝟙 ((single C₁ c a).obj A)) f
-      (F) c a (j + -a) j (add_neg_cancel_comm_assoc a j)
+      F c a (j + -a) j (add_neg_cancel_comm_assoc a j)
     simp only [HomologicalComplex.id_f] at hm
-    rw [(F).map_id, NatTrans.id_app, id_comp] at hm
+    rw [F.map_id, NatTrans.id_app, id_comp] at hm
     rw [hm, ← NatTrans.naturality_assoc])
 
 /-- Totalization against a single supported row is the corresponding shifted row functor. -/
@@ -371,6 +373,36 @@ theorem ι_mapBifunctorSingleRowZeroNatIso_hom_app_f (A : C₁)
     HomologicalComplex.id_f, Iso.map_inv_hom_id_app]
   rfl
 
+/-- The inverse degree-zero comparison is natural in the object placed in degree zero: a morphism
+`f : A ⟶ A'` acts on the row functor `F.obj A` through `F.map f`, and on the totalization through
+the morphism of single complexes induced by `f`. -/
+@[reassoc]
+theorem mapBifunctorSingleRowZeroNatIso_inv_naturality {A A' : C₁} (f : A ⟶ A')
+    [∀ N : CochainComplex C₂ ℤ, HasMapBifunctor ((single C₁ c 0).obj A) N F c]
+    [∀ N : CochainComplex C₂ ℤ, HasMapBifunctor ((single C₁ c 0).obj A') N F c]
+    (N : CochainComplex C₂ ℤ) :
+    (NatTrans.mapHomologicalComplex (F.map f) c).app N ≫
+        (F.mapBifunctorSingleRowZeroNatIso A').inv.app N =
+      (F.mapBifunctorSingleRowZeroNatIso A).inv.app N ≫
+        mapBifunctorMap ((single C₁ c 0).map f) (𝟙 N) F c := by
+  ext j
+  simp [mapBifunctorSingleRowZeroNatIso_inv_app_f, ι_mapBifunctorMap, single_map_f_self,
+    ← NatTrans.comp_app_assoc, ← Functor.map_comp]
+
+/-- The degree-zero comparison is natural in the object placed in degree zero. -/
+@[reassoc]
+theorem mapBifunctorSingleRowZeroNatIso_hom_naturality {A A' : C₁} (f : A ⟶ A')
+    [∀ N : CochainComplex C₂ ℤ, HasMapBifunctor ((single C₁ c 0).obj A) N F c]
+    [∀ N : CochainComplex C₂ ℤ, HasMapBifunctor ((single C₁ c 0).obj A') N F c]
+    (N : CochainComplex C₂ ℤ) :
+    mapBifunctorMap ((single C₁ c 0).map f) (𝟙 N) F c ≫
+        (F.mapBifunctorSingleRowZeroNatIso A').hom.app N =
+      (F.mapBifunctorSingleRowZeroNatIso A).hom.app N ≫
+        (NatTrans.mapHomologicalComplex (F.map f) c).app N := by
+  rw [← cancel_epi ((F.mapBifunctorSingleRowZeroNatIso A).inv.app N),
+    ← mapBifunctorSingleRowZeroNatIso_inv_naturality_assoc]
+  simp
+
 variable (s : TwoTermSupport C₁)
   [∀ N : CochainComplex C₂ ℤ, HasMapBifunctor s.K N F c]
   [∀ N : CochainComplex C₂ ℤ, HasMapBifunctor ((single C₁ c s.b).obj s.B) N F c]
@@ -391,10 +423,10 @@ section Biproducts
 variable [HasBinaryBiproducts D]
 
 private def twoSummandX (N : CochainComplex C₂ ℤ) (j : ℤ) :
-    (mapBifunctor s.K N (F) c).X j ≅
-      ((F).obj s.B).obj (N.X (j + -s.b)) ⊞ ((F).obj s.A).obj
+    (mapBifunctor s.K N F c).X j ≅
+      (F.obj s.B).obj (N.X (j + -s.b)) ⊞ (F.obj s.A).obj
         (N.X (j + -s.a)) :=
-  mapBifunctorTwoSummandIso s.K N (F) c s.b (j + -s.b) s.a (j + -s.a) j
+  mapBifunctorTwoSummandIso s.K N F c s.b (j + -s.b) s.a (j + -s.a) j
     (add_neg_cancel_comm_assoc _ _)
     (add_neg_cancel_comm_assoc _ _)
     (by intro h; exact s.ne (congrArg _root_.Prod.fst h))
@@ -407,17 +439,17 @@ private def twoSummandX (N : CochainComplex C₂ ℤ) (j : ℤ) :
         intro hp
         subst p
         exact hne (Or.inl ⟨rfl, by simpa only [sub_eq_add_neg] using (eq_sub_of_add_eq' hpq)⟩)
-      exact ((F).flip.obj (N.X q)).map_isZero (s.support p hp₀ hp₁)) ≪≫
-    biprod.mapIso (((F).mapIso s.high).app (N.X (j + -s.b)))
-      (((F).mapIso s.low).app (N.X (j + -s.a)))
+      exact (F.flip.obj (N.X q)).map_isZero (s.support p hp₀ hp₁)) ≪≫
+    biprod.mapIso ((F.mapIso s.high).app (N.X (j + -s.b)))
+      ((F.mapIso s.low).app (N.X (j + -s.a)))
 
 omit [∀ N : CochainComplex C₂ ℤ, HasMapBifunctor ((single C₁ c s.b).obj s.B) N F c]
   [∀ N : CochainComplex C₂ ℤ, HasMapBifunctor ((single C₁ c s.a).obj s.A) N F c]
   [HasZeroObject C₁] in
 private theorem twoSummandX_ι_high (N : CochainComplex C₂ ℤ) (j : ℤ) :
-    ιMapBifunctor s.K N (F) c s.b (j + -s.b) j
+    ιMapBifunctor s.K N F c s.b (j + -s.b) j
         (add_neg_cancel_comm_assoc s.b j) ≫ (F.twoSummandX s N j).hom =
-      ((F).map s.high.hom).app (N.X (j + -s.b)) ≫ biprod.inl := by
+      (F.map s.high.hom).app (N.X (j + -s.b)) ≫ biprod.inl := by
   dsimp only [twoSummandX, Iso.trans_hom, biprod.mapIso, Functor.mapIso, Iso.app]
   rw [ι_mapBifunctorTwoSummandIso_hom_left_assoc, biprod.inl_map]
 
@@ -425,12 +457,11 @@ omit [∀ N : CochainComplex C₂ ℤ, HasMapBifunctor ((single C₁ c s.b).obj 
   [∀ N : CochainComplex C₂ ℤ, HasMapBifunctor ((single C₁ c s.a).obj s.A) N F c]
   [HasZeroObject C₁] in
 private theorem twoSummandX_ι_low (N : CochainComplex C₂ ℤ) (j : ℤ) :
-    ιMapBifunctor s.K N (F) c s.a (j + -s.a) j
+    ιMapBifunctor s.K N F c s.a (j + -s.a) j
         (add_neg_cancel_comm_assoc s.a j) ≫ (F.twoSummandX s N j).hom =
-      ((F).map s.low.hom).app (N.X (j + -s.a)) ≫ biprod.inr := by
+      (F.map s.low.hom).app (N.X (j + -s.a)) ≫ biprod.inr := by
   dsimp only [twoSummandX, Iso.trans_hom, biprod.mapIso, Functor.mapIso, Iso.app]
   rw [ι_mapBifunctorTwoSummandIso_hom_right_assoc, biprod.inr_map]
-
 
 private theorem supportι_twoSummandX (N : CochainComplex C₂ ℤ) (j : ℤ) :
     (((F.mapTwoTermSupport s).f.app N).f j) ≫ (F.twoSummandX s N j).hom =
@@ -439,7 +470,7 @@ private theorem supportι_twoSummandX (N : CochainComplex C₂ ℤ) (j : ℤ) :
   -- Reduce ShortComplex.map and evaluation of the curried totalization functor
   -- to mapBifunctorMap, exposing the support inclusion for its component formula.
   simp only [mapTwoTermSupport, mapBifunctorLeftMap_app]
-  change (mapBifunctorMap (TwoTermSupport.ι s) (𝟙 N) (F) c).f j ≫
+  change (mapBifunctorMap (TwoTermSupport.ι s) (𝟙 N) F c).f j ≫
       (F.twoSummandX s N j).hom =
     (F.singleX s.B s.b N (j + -s.b) j
       (add_neg_cancel_comm_assoc s.b j)).hom ≫ biprod.inl
@@ -447,10 +478,10 @@ private theorem supportι_twoSummandX (N : CochainComplex C₂ ℤ) (j : ℤ) :
     (add_neg_cancel_comm_assoc _ _)).inv).1
   simp only [Iso.inv_hom_id_assoc]
   rw [singleX_inv, Category.assoc]
-  have hm := ι_mapBifunctorMap (TwoTermSupport.ι s) (𝟙 N) (F)
+  have hm := ι_mapBifunctorMap (TwoTermSupport.ι s) (𝟙 N) F
     c s.b (j + -s.b) j (add_neg_cancel_comm_assoc s.b j)
   simp only [HomologicalComplex.id_f] at hm
-  rw [((F).obj (s.K.X s.b)).map_id, id_comp] at hm
+  rw [(F.obj (s.K.X s.b)).map_id, id_comp] at hm
   rw [reassoc_of% hm, twoSummandX_ι_high]
   simp only [TwoTermSupport.ι, mkHomFromSingle_f, Functor.map_comp, NatTrans.comp_app,
     Category.assoc, Iso.map_inv_hom_id_app_assoc]
@@ -460,12 +491,12 @@ omit [∀ N : CochainComplex C₂ ℤ, HasMapBifunctor ((single C₁ c s.b).obj 
 private theorem ι_mapBifunctorMap_π_low (N : CochainComplex C₂ ℤ) (j : ℤ) :
     ιMapBifunctor s.K N F c s.a (j + -s.a) j (add_neg_cancel_comm_assoc s.a j) ≫
         (mapBifunctorMap s.π (𝟙 N) F c).f j =
-      ((F).map s.low.hom).app (N.X (j + -s.a)) ≫
+      (F.map s.low.hom).app (N.X (j + -s.a)) ≫
         (F.singleX s.A s.a N (j + -s.a) j (add_neg_cancel_comm_assoc s.a j)).inv := by
   have hm := ι_mapBifunctorMap s.π (𝟙 N) F c s.a (j + -s.a) j
     (add_neg_cancel_comm_assoc s.a j)
   simp only [HomologicalComplex.id_f] at hm
-  rw [((F).obj (((single C₁ c s.a).obj s.A).X s.a)).map_id, id_comp] at hm
+  rw [(F.obj (((single C₁ c s.a).obj s.A).X s.a)).map_id, id_comp] at hm
   rw [hm, singleX_inv]
   simp only [TwoTermSupport.π_f, Functor.map_comp, NatTrans.comp_app, Category.assoc]
 
@@ -487,7 +518,7 @@ private theorem supportπ_twoSummandX (N : CochainComplex C₂ ℤ) (j : ℤ) :
   -- Reduce ShortComplex.map and evaluation of the curried totalization functor
   -- to mapBifunctorMap, exposing the support projection for its component formula.
   simp only [mapTwoTermSupport, mapBifunctorLeftMap_app]
-  change (mapBifunctorMap (TwoTermSupport.π s) (𝟙 N) (F) c).f j ≫
+  change (mapBifunctorMap (TwoTermSupport.π s) (𝟙 N) F c).f j ≫
       (F.singleX s.A s.a N (j + -s.a) j
         (add_neg_cancel_comm_assoc s.a j)).hom =
     (F.twoSummandX s N j).hom ≫ biprod.snd
@@ -509,7 +540,7 @@ private theorem supportπ_twoSummandX (N : CochainComplex C₂ ℤ) (j : ℤ) :
       rw [F.ι_mapBifunctorMap_π_high s N j, reassoc_of% (F.twoSummandX_ι_high s N j),
         biprod.inl_snd_assoc]
       simp only [zero_comp, comp_zero]
-    · have hzero := ((F).flip.obj (N.X q)).map_isZero
+    · have hzero := (F.flip.obj (N.X q)).map_isZero
         (s.support p hp₀ hp₁)
       exact hzero.eq_of_src _ _
 
@@ -519,8 +550,8 @@ def mapTwoTermSupportDegreewiseIso (N : CochainComplex C₂ ℤ)
     (((F.mapTwoTermSupport s).map ((evaluation _ _).obj N)).map (eval D c
       j)) ≅
       ShortComplex.mk
-        (biprod.inl : ((F).obj s.B).obj (N.X (j + -s.b)) ⟶
-          ((F).obj s.B).obj (N.X (j + -s.b)) ⊞ ((F).obj
+        (biprod.inl : (F.obj s.B).obj (N.X (j + -s.b)) ⟶
+          (F.obj s.B).obj (N.X (j + -s.b)) ⊞ (F.obj
             s.A).obj (N.X (j + -s.a)))
         biprod.snd (by simp) :=
   ShortComplex.isoMk
@@ -536,7 +567,7 @@ def mapTwoTermSupportDegreewiseSplitting (N : CochainComplex C₂ ℤ) (j : ℤ)
     (((F.mapTwoTermSupport s).map ((evaluation _ _).obj N)).map (eval D c
       j)).Splitting :=
   (ShortComplex.Splitting.ofHasBinaryBiproduct
-    (((F).obj s.B).obj (N.X (j + -s.b))) (((F).obj s.A).obj
+    ((F.obj s.B).obj (N.X (j + -s.b))) ((F.obj s.A).obj
       (N.X (j + -s.a)))).ofIso
       (F.mapTwoTermSupportDegreewiseIso s N j).symm
 
@@ -592,7 +623,6 @@ def mapTwoTermSupportReframedIso {E₁ E₃ : CochainComplex C₂ ℤ ⥤ Cochai
     (eqToIso (F.mapTwoTermSupport_X₃ s) ≪≫ u₃)
     (by simp [mapTwoTermSupportReframed, Category.assoc])
     (by simp [mapTwoTermSupportReframed])
-
 
 @[simp]
 theorem mapTwoTermSupportReframed_X₁ {E₁ E₃ : CochainComplex C₂ ℤ ⥤ CochainComplex D ℤ}
@@ -654,7 +684,6 @@ def mapTwoTermSupportReframedDegreewiseSplitting
     ((eval D c j).mapShortComplex.mapIso
       (((evaluation _ _).obj N).mapShortComplex.mapIso
         (F.mapTwoTermSupportReframedIso s u₁ u₃)))
-
 
 /-- The reframed totalization term is the biproduct of its two public endpoint terms. -/
 def mapTwoTermSupportReframedDegreewiseIso

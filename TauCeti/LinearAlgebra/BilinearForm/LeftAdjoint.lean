@@ -32,6 +32,9 @@ multiplicative in `g`.
 
 ## Main results
 
+* `LinearMap.BilinForm.eq_adjointExtension_iff`: when `t` pulls `B` back to `B'`, the
+  extension is the unique linear endomorphism of `V` sending each `t w` to `t (g w)` and
+  fixing the kernel of the left adjoint `π` pointwise.
 * `LinearMap.BilinForm.apply_leftAdjoint`: `B' (π v) w = B v (t w)`.
 * `LinearMap.BilinForm.leftAdjoint_apply_left`: `π (t w) = w` when `t` pulls `B` back
   to `B'`.
@@ -124,6 +127,25 @@ theorem adjointExtension_apply_of_leftAdjoint_eq_zero (hB' : B'.Nondegenerate) (
     {v : V} (hv : B.leftAdjoint t hB' v = 0) :
     B.adjointExtension t hB' g v = v := by
   rw [adjointExtension_apply, hv, map_zero, sub_zero, map_zero, add_zero]
+
+/-- An endomorphism is the extension of `g` exactly when it acts by `g` on the image
+of the embedding and fixes the kernel of the left adjoint pointwise. -/
+theorem eq_adjointExtension_iff (hB' : B'.Nondegenerate)
+    (htt : ∀ w w', B (t w) (t w') = B' w w') (g : W →ₗ[K] W) (u : V →ₗ[K] V) :
+    u = B.adjointExtension t hB' g ↔
+      (∀ w, u (t w) = t (g w)) ∧ ∀ v, B.leftAdjoint t hB' v = 0 → u v = v := by
+  constructor
+  · rintro rfl
+    exact ⟨adjointExtension_apply_left hB' htt g,
+      fun _ hv ↦ adjointExtension_apply_of_leftAdjoint_eq_zero hB' g hv⟩
+  rintro ⟨hu, ho⟩
+  ext v
+  have he := ho (v - t (B.leftAdjoint t hB' v)) (by
+    rw [map_sub, leftAdjoint_apply_left hB' htt, sub_self])
+  rw [map_sub, hu] at he
+  rw [adjointExtension_apply, map_sub, sub_eq_iff_eq_add.mp he]
+  abel
+
 
 /-- When `t` pulls `B` back to `B'`, the left adjoint intertwines the extension of `g` with
 `g`. -/

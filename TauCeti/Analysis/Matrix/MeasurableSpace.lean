@@ -6,13 +6,18 @@ Authors: Claude
 module
 
 public import Mathlib.Analysis.Matrix.MeasurableSpace
+public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.Normed.Lp.Matrix
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Vec
+public import Mathlib.LinearAlgebra.Vandermonde
 public import TauCeti.Analysis.Matrix.RowMajor
 public import TauCeti.LinearAlgebra.Matrix.BlockSucc
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 public import TauCeti.LinearAlgebra.Matrix.Triangular.Coordinates
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Measurability of matrix operations
@@ -46,6 +51,10 @@ of scalars is measurable even at zero.
 * `TauCeti.measurable_unitDiagonalMatrixOfEntries` — assembly from prescribed off-diagonal
   entries is measurable.
 * `Measurable.matrix_det` — the determinant of a measurable family of matrices is measurable.
+* `Measurable.matrix_vandermonde` — the Vandermonde matrix of a measurable family of nodes is
+  measurable, and so by `Measurable.matrix_det` is its determinant.
+* `Matrix.measurable_charpoly_coeff` — the coefficients of the characteristic polynomial are
+  measurable.
 * `TauCeti.measurable_det_submatrix` — the kernel determinants `det [K (xᵢ, xⱼ)]` of a jointly
   measurable kernel are measurable functions of the tuple of points.
 * `TauCeti.measurable_matrix_inv` — matrix inversion is measurable, and the `MeasurableInv`
@@ -82,6 +91,17 @@ def matrixVecMeasurableEquiv {m n α : Type*} [MeasurableSpace α] (p : ENNReal)
 theorem matrixVecMeasurableEquiv_apply {m n α : Type*} [MeasurableSpace α] (p : ENNReal)
     (A : Matrix m n α) : matrixVecMeasurableEquiv p A = WithLp.toLp p A.vec :=
   (rfl)
+
+open scoped Matrix Kronecker in
+/-- Vectorization turns `X ↦ A * X * B + C` into the affine map with linear part `Bᵀ ⊗ₖ A`. -/
+theorem _root_.Matrix.matrixVecMeasurableEquiv_mul_mul_add {R ι κ ι' κ' : Type*}
+    [CommRing R] [MeasurableSpace R] [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
+    (A : Matrix ι' ι R) (B : Matrix κ κ' R) (C : Matrix ι' κ' R) (X : Matrix ι κ R)
+    (p : ENNReal) :
+    matrixVecMeasurableEquiv p (A * X * B + C) =
+      Matrix.toLpLin p p (Bᵀ ⊗ₖ A) (matrixVecMeasurableEquiv p X) +
+        matrixVecMeasurableEquiv p C := by
+  simp [Matrix.kronecker_mulVec_vec]
 
 @[simp]
 theorem matrixVecMeasurableEquiv_symm_apply {m n α : Type*} [MeasurableSpace α] (p : ENNReal)
@@ -215,6 +235,14 @@ theorem measurable_matrix_mul {l m n R : Type*} [Fintype m] [MeasurableSpace R]
   exact Finset.measurable_sum _ fun k _ =>
     measurable_fst.eval_matrix.mul measurable_snd.eval_matrix
 
+open scoped Matrix.Norms.Frobenius in
+/-- The squared Frobenius norm of a product is jointly measurable in its factors. -/
+@[fun_prop]
+theorem measurable_frobenius_norm_mul_sq {l m n R : Type*} [Fintype l] [Fintype m] [Fintype n]
+    [NormedRing R] [MeasurableSpace R] [BorelSpace R] [SecondCountableTopology R] :
+    Measurable fun p : Matrix l m R × Matrix m n R ↦ ‖p.1 * p.2‖ ^ 2 :=
+  (by fun_prop : Measurable fun X : Matrix l n R ↦ ‖X‖ ^ 2).comp measurable_matrix_mul
+
 /-- The Gram matrix `X * Xᴴ` is measurable in `X`. -/
 @[fun_prop]
 theorem measurable_matrix_mul_conjTranspose {R : Type*} [Mul R] [AddCommMonoid R] [Star R]
@@ -253,6 +281,26 @@ theorem _root_.Measurable.matrix_det {m R α : Type*} [Fintype m] [DecidableEq m
     [SecondCountableTopology R] [MeasurableSpace α] {A : α → Matrix m m R} (hA : Measurable A) :
     Measurable fun x ↦ (A x).det :=
   (Continuous.matrix_det continuous_id).measurable.comp hA
+
+/-- The Vandermonde matrix of a measurable family of nodes is measurable. Together with
+`Measurable.matrix_det` this lets `fun_prop` prove that a Vandermonde determinant is a measurable
+function of its nodes. -/
+@[fun_prop]
+theorem _root_.Measurable.matrix_vandermonde {R α : Type*} [CommRing R] [MeasurableSpace R]
+    [MeasurableMul₂ R] [MeasurableSpace α] {n : ℕ} {v : α → Fin n → R} (hv : Measurable v) :
+    Measurable fun x ↦ Matrix.vandermonde (v x) :=
+  Measurable.of_eval_matrix _ fun i j ↦ by
+    simp only [Matrix.vandermonde_apply]
+    fun_prop
+
+/-- Every characteristic coefficient is a measurable function of the matrix, since it is a
+polynomial in the entries. -/
+@[fun_prop]
+theorem _root_.Matrix.measurable_charpoly_coeff {m R : Type*} [Fintype m] [DecidableEq m]
+    [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [MeasurableSpace R] [BorelSpace R]
+    [SecondCountableTopology R] (k : ℕ) :
+    Measurable fun A : Matrix m m R ↦ A.charpoly.coeff k :=
+  (Matrix.continuous_charpoly_coeff k).measurable
 
 /-- The kernel determinant `det [K (xᵢ, xⱼ)]` of a jointly measurable kernel is a measurable
 function of the tuple of points `x`. -/

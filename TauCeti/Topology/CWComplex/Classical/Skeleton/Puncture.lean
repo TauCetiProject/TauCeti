@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Homotopy.Basic
 public import TauCeti.Analysis.Normed.Module.Ball.Radial.PuncturedBall
-public import TauCeti.Topology.CWComplex.Classical.OpenCells
+public import TauCeti.Topology.CWComplex.Classical.OpenCells.Basic
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Neighborhood
 
 /-!

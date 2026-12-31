@@ -8,8 +8,13 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import TauCeti.Analysis.InnerProductSpace.Projection.Deriv
 public import TauCeti.Analysis.ODE.CenterEquation.TailWeight
+-- Private: the asymptotic lemmas, the support and measurability of derivatives and the triangle
+-- inequality in `Lᵖ` are used only inside the proofs below.
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import Mathlib.Analysis.Calculus.Deriv.Support
+import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Asymptotics.Lemmas
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # The longitudinal projection at a degenerate end
@@ -52,13 +57,18 @@ Pointwise, `σ ‖Π_L'‖ ≤ ((‖v'‖ / ‖v‖) σ^{1/2}) σ^{1/2}` for `σ
 never vanishes, under these two fold estimates and `v' = O(v)` at `-∞`
 (`TauCeti.exists_forall_tailWeight_mul_norm_deriv_div_norm_le`,
 `TauCeti.exists_forall_tailWeight_mul_norm_deriv_starProjection_le`).
+
+Where instead `v` does not vanish and `‖v'‖ ≤ K ‖v‖` on the support of a `C¹` section `ξ`, as on
+the constant part of the tail weight near `-∞` or on a compact piece of the line, the same pointwise
+bound gives `‖(Π_L ξ)'‖_{Lᵠ} ≤ K ‖ξ‖_{Lᵠ} + ‖ξ'‖_{Lᵠ}` (`TauCeti.eLpNorm_deriv_starProjection_le`).
 -/
 
 public section
 
 noncomputable section
 
-open Filter Asymptotics
+open Filter Asymptotics MeasureTheory
+open scoped NNReal ENNReal
 open scoped RealInnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -277,5 +287,37 @@ theorem exists_forall_tailWeight_mul_norm_deriv_starProjection_le {γ : ℝ → 
   rw [((hγ.differentiable one_ne_zero s).hasDerivAt.starProjection_span_singleton (hne s)).deriv]
   exact mul_le_mul_of_nonneg_left (norm_starProjectionSpanSingletonFDeriv_apply_le _ _)
     (tailWeight_pos hc (fun s _ ↦ hne s) s).le
+
+/-- **The longitudinal derivative in `Lᵠ` where `v' = O(v)`.** If `v` is differentiable, and does
+not vanish and satisfies `‖v'‖ ≤ K ‖v‖` on the support of a `C¹` section `ξ`, then the derivative
+of the projection of `ξ` onto the lines `ℝ ∙ v s` satisfies
+`‖(Π_L ξ)'‖_{Lᵠ} ≤ K ‖ξ‖_{Lᵠ} + ‖ξ'‖_{Lᵠ}`. -/
+theorem eLpNorm_deriv_starProjection_le [CompleteSpace E] {v ξ : ℝ → E} {K : ℝ}
+    {q : ℝ≥0∞} (hq : 1 ≤ q) (hv : Differentiable ℝ v) (hξ : ContDiff ℝ 1 ξ) (hK : 0 ≤ K)
+    (hsupp : ∀ t ∈ tsupport ξ, v t ≠ 0 ∧ ‖deriv v t‖ ≤ K * ‖v t‖) :
+    eLpNorm (deriv fun t ↦ (ℝ ∙ v t).starProjection (ξ t)) q volume ≤
+      ENNReal.ofReal K * eLpNorm ξ q volume + eLpNorm (deriv ξ) q volume := by
+  have hproj : tsupport (fun t ↦ (ℝ ∙ v t).starProjection (ξ t)) ⊆ tsupport ξ :=
+    closure_mono (Function.support_subset_iff'.2 fun t ht ↦ by
+      simp [Function.notMem_support.1 ht])
+  refine (eLpNorm_le_mul_add_mul_of_ae_norm_le (A := K.toNNReal) (B := 1) hq
+    (aestronglyMeasurable_deriv _ _) hξ.continuous.aestronglyMeasurable
+    (hξ.continuous_deriv le_rfl).aestronglyMeasurable (ae_of_all _ fun t ↦ ?_)).trans_eq
+    (by rw [ENNReal.coe_one, one_mul, ← ENNReal.ofReal_coe_nnreal, Real.coe_toNNReal _ hK])
+  rw [NNReal.coe_one, one_mul, Real.coe_toNNReal _ hK]
+  by_cases ht : t ∈ tsupport ξ
+  · obtain ⟨hvt, hv't⟩ := hsupp t ht
+    rw [((hv t).hasDerivAt.starProjection_span_singleton_apply hvt
+      (hξ.differentiable one_ne_zero t).hasDerivAt).deriv]
+    -- `‖Π' ξ‖ ≤ (‖v'‖ / ‖v‖) ‖ξ‖ ≤ K ‖ξ‖` and `‖Π ξ'‖ ≤ ‖ξ'‖`
+    have h1 : ‖starProjectionSpanSingletonFDeriv (v t) (deriv v t) (ξ t)‖ ≤ K * ‖ξ t‖ := by
+      refine ((starProjectionSpanSingletonFDeriv (v t) (deriv v t)).le_opNorm _).trans ?_
+      gcongr
+      refine (norm_starProjectionSpanSingletonFDeriv_apply_le _ _).trans ?_
+      rwa [div_le_iff₀ (norm_pos_iff.2 hvt)]
+    exact (norm_add_le _ _).trans (add_le_add h1 ((ℝ ∙ v t).norm_starProjection_apply_le _))
+  · rw [image_eq_zero_of_notMem_tsupport fun h ↦ ht (hproj (tsupport_deriv_subset h)),
+      norm_zero]
+    positivity
 
 end TauCeti

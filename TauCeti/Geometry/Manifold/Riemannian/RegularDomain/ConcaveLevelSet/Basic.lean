@@ -30,12 +30,15 @@ this holds at every point of `U`.
 * `TauCeti.isStrictlyConcaveLevelSetAt_sub_const_iff`: it is unchanged under `x ↦ x - s`, with no
   differentiability assumption;
 * `TauCeti.isStrictlyConcaveLevelSetAt_congr`: it depends only on the germ of `x` at `y`;
-* `TauCeti.IsBoundaryDefiningFunctionOn.isStrictlyConvexAt_iff_isStrictlyConcaveLevelSetAt`: for
-  a local Riemannian isometry `j : M → N` from a manifold with boundary and `ρ` with `ρ ∘ j` a
-  boundary defining function near `q ∈ ∂M`, the boundary is strictly convex at `q` iff the level
-  set of `-ρ` through `j q` is strictly concave from the superlevel sets; it is strictly concave at
-  `q` iff the level set of `ρ` is
-  (`TauCeti.IsBoundaryDefiningFunctionOn.isStrictlyConcaveAt_iff_isStrictlyConcaveLevelSetAt`);
+* `TauCeti.IsBoundaryDefiningFunctionOn.isStrictlyConvexAt_iff_forall_hessian_neg_of_comp`: for a
+  local Riemannian isometry `j : M → N` from a manifold with boundary and `ρ` with `ρ ∘ j` a
+  boundary defining function near `q ∈ ∂M`, the boundary is strictly convex at `q` iff `Hess ρ < 0`
+  on the nonzero vectors of `ker dρ_{j q}`, and strictly concave iff `Hess ρ > 0` there
+  (`TauCeti.IsBoundaryDefiningFunctionOn.isStrictlyConcaveAt_iff_forall_hessian_pos_of_comp`);
+* `TauCeti.IsBoundaryDefiningFunctionOn.isStrictlyConvexAt_iff_isStrictlyConcaveLevelSetAt`: in the
+  same setting, the boundary is strictly convex at `q` iff the level set of `-ρ` through `j q` is
+  strictly concave from the superlevel sets; it is strictly concave at `q` iff the level set of `ρ`
+  is (`TauCeti.IsBoundaryDefiningFunctionOn.isStrictlyConcaveAt_iff_isStrictlyConcaveLevelSetAt`);
 * `TauCeti.isStrictlyConvexAt_scalarRegularSublevel_iff`: for a regular value `a` of a smooth `f`,
   the boundary of `{f ≤ a}` is strictly convex at `q` iff the level set of `f` through `q` is
   strictly concave from the superlevel sets, and strictly concave at `q` iff the level set of `-f`
@@ -249,6 +252,30 @@ private theorem forall_pos_iff (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j)
     exact h _ (fun h0 ↦ hu (hj.injective_mfderiv_comp_mfderiv_subtypeVal q (by simpa using h0)))
       (LinearMap.mem_ker.1 (hrange.le ⟨u, rfl⟩))
 
+/-- **Strict convexity of the boundary through the Hessian.** If `j : M → N` is a local Riemannian
+isometry, `ρ` is `C²` at `j q` and `ρ ∘ j` is a boundary defining function of `M` near `q ∈ ∂M`,
+then the boundary is strictly convex at `q` iff `Hess ρ (v, v) < 0` for every nonzero
+`v ∈ ker dρ_{j q}`. -/
+theorem IsBoundaryDefiningFunctionOn.isStrictlyConvexAt_iff_forall_hessian_neg_of_comp
+    (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
+    (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (hqU : (q : M) ∈ U)
+    (hρ : ContMDiffAt J 𝓘(ℝ) 2 ρ (j q)) :
+    IsStrictlyConvexAt q ↔ ∀ v : TangentSpace J (j q), v ≠ 0 → mvfderiv J ρ (j q) v = 0 →
+      hessian J ρ (j q) v v < 0 := by
+  simpa only [one_mul, neg_pos, isStrictlyConvexAt_iff] using forall_pos_iff hρU hj hqU hρ 1
+
+/-- **Strict concavity of the boundary through the Hessian.** In the setting of
+`TauCeti.IsBoundaryDefiningFunctionOn.isStrictlyConvexAt_iff_forall_hessian_neg_of_comp`, the
+boundary is strictly concave at `q` iff `Hess ρ (v, v) > 0` for every nonzero `v ∈ ker dρ_{j q}`. -/
+theorem IsBoundaryDefiningFunctionOn.isStrictlyConcaveAt_iff_forall_hessian_pos_of_comp
+    (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
+    (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (hqU : (q : M) ∈ U)
+    (hρ : ContMDiffAt J 𝓘(ℝ) 2 ρ (j q)) :
+    IsStrictlyConcaveAt q ↔ ∀ v : TangentSpace J (j q), v ≠ 0 → mvfderiv J ρ (j q) v = 0 →
+      0 < hessian J ρ (j q) v v := by
+  simpa only [neg_one_mul, neg_neg, neg_pos, isStrictlyConcaveAt_iff] using
+    forall_pos_iff hρU hj hqU hρ (-1)
+
 /-- **Strict convexity of the boundary and concave level sets.** If `j : M → N` is a local
 Riemannian isometry, `ρ` is `C²` at `j q` and `ρ ∘ j` is a boundary defining function of `M` near
 `q ∈ ∂M`, then the boundary is strictly convex at `q` iff the level set of `-ρ` through `j q` is
@@ -263,10 +290,9 @@ theorem IsBoundaryDefiningFunctionOn.isStrictlyConvexAt_iff_isStrictlyConcaveLev
   have hH (v : TangentSpace J (j q)) :
       hessian J (fun y ↦ -ρ y) (j q) v v = -hessian J ρ (j q) v v := by
     simpa using hessian_const_sub 0 hρ v v
-  have h := forall_pos_iff hρU hj hqU hρ 1
-  simp only [one_mul] at h
-  rw [isStrictlyConvexAt_iff, h, isStrictlyConcaveLevelSetAt_iff]
-  simp only [hD, neg_ne_zero, neg_apply, neg_eq_zero, hH]
+  rw [hρU.isStrictlyConvexAt_iff_forall_hessian_neg_of_comp hj hqU hρ,
+    isStrictlyConcaveLevelSetAt_iff]
+  simp only [hD, neg_ne_zero, neg_apply, neg_eq_zero, hH, neg_pos]
   exact ⟨fun h' ↦ ⟨hρU.mvfderiv_ne_zero_of_comp hqU (hj.mdifferentiableAt q) hρ1, h'⟩,
     fun h' ↦ h'.2⟩
 
@@ -280,9 +306,8 @@ theorem IsBoundaryDefiningFunctionOn.isStrictlyConcaveAt_iff_isStrictlyConcaveLe
     (hρ : ContMDiffAt J 𝓘(ℝ) 2 ρ (j q)) :
     IsStrictlyConcaveAt q ↔ IsStrictlyConcaveLevelSetAt J ρ (j q) := by
   have hρ1 : MDifferentiableAt J 𝓘(ℝ) ρ (j q) := hρ.mdifferentiableAt (by norm_num)
-  have h := forall_pos_iff hρU hj hqU hρ (-1)
-  simp only [neg_one_mul, neg_neg, neg_pos] at h
-  rw [isStrictlyConcaveAt_iff, h, isStrictlyConcaveLevelSetAt_iff]
+  rw [hρU.isStrictlyConcaveAt_iff_forall_hessian_pos_of_comp hj hqU hρ,
+    isStrictlyConcaveLevelSetAt_iff]
   exact ⟨fun h' ↦ ⟨hρU.mvfderiv_ne_zero_of_comp hqU (hj.mdifferentiableAt q) hρ1, h'⟩,
     fun h' ↦ h'.2⟩
 

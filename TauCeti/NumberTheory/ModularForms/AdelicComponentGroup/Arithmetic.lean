@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.ModularForms.Cusps
 public import Mathlib.NumberTheory.ModularForms.ProperlyDiscontinuous
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Integral
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
+import TauCeti.NumberTheory.ModularForms.Cusps.Rat.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
@@ -30,7 +32,8 @@ of finite index, and every element of `SL₂(ℤ)` has determinant `1 > 0`.
 
 * `TauCeti.AdelicExamples.GL2.componentGroupReal U g`: the image of `Γ_{g,U}` in `GL₂(ℝ)`, with
   membership lemmas `TauCeti.AdelicExamples.GL2.mem_componentGroupReal_iff` and
-  `TauCeti.AdelicExamples.GL2.map_mem_componentGroupReal_iff`, monotonicity in `U`
+  `TauCeti.AdelicExamples.GL2.map_mem_componentGroupReal_iff`, its value when `Γ_{g,U}` comes from
+  `SL₂(ℤ)` (`TauCeti.AdelicExamples.GL2.componentGroupReal_eq_map_mapGL`), monotonicity in `U`
   (`TauCeti.AdelicExamples.GL2.componentGroupReal_mono`) and the conjugation formula
   `TauCeti.AdelicExamples.GL2.componentGroupReal_mul_mul`.
 
@@ -46,6 +49,8 @@ of finite index, and every element of `SL₂(ℤ)` has determinant `1 > 0`.
   `TauCeti.AdelicExamples.GL2.properlyDiscontinuousSMul_componentGroupReal`,
   `TauCeti.AdelicExamples.GL2.t2Space_quotient_componentGroupReal`: it is discrete, acts properly
   discontinuously on `ℍ`, and has Hausdorff orbit space.
+* `TauCeti.AdelicExamples.GL2.isCusp_componentGroupReal_iff`: for open `U`, compact or not, its
+  cusps are those of `SL₂(ℤ)`.
 
 ## References
 
@@ -90,6 +95,24 @@ theorem map_mem_componentGroupReal_iff {γ : GL (Fin 2) ℚ} :
     GeneralLinearGroup.map (algebraMap ℚ ℝ) γ ∈ componentGroupReal U g ↔
       γ ∈ componentGroup U g :=
   Subgroup.mem_map_iff_mem (GeneralLinearGroup.map_injective (algebraMap ℚ ℝ).injective)
+
+/-- If `Γ_{g,U}` is the image in `GL₂(ℚ)` of a subgroup `Γ` of `SL₂(ℤ)`, then its image in
+`GL₂(ℝ)` is that of `Γ`. -/
+theorem componentGroupReal_eq_map_mapGL {Γ : Subgroup SL(2, ℤ)}
+    (h : componentGroup U g = Γ.map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℚ)) :
+    componentGroupReal U g = Γ.map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℝ) := by
+  rw [componentGroupReal_def, h, Subgroup.map_map, SpecialLinearGroup.map_comp_mapGL_int]
+
+/-- If `GL₂(ℚ)^+ ∩ U` is the image in `GL₂(ℚ)` of a subgroup `Γ` of `SL₂(ℤ)`, then the diagonal
+image of `Γ` in `GL₂(𝔸_f)` lies in `U`. -/
+theorem map_mapGL_mem_of_componentGroup_eq_map {Γ : Subgroup SL(2, ℤ)}
+    (h : componentGroup U 1 = Γ.map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℚ))
+    {δ : SL(2, ℤ)} (hδ : δ ∈ Γ) :
+    GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) (SpecialLinearGroup.mapGL ℚ δ) ∈
+      U := by
+  have hmem : SpecialLinearGroup.mapGL ℚ δ ∈ componentGroup U 1 :=
+    h ▸ Subgroup.mem_map_of_mem _ hδ
+  simpa using (mem_componentGroup_iff.mp hmem).2
 
 /-- The image of `Γ_{g,U}` in `GL₂(ℝ)` is monotone in `U`. -/
 theorem componentGroupReal_mono {U U' : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} (h : U' ≤ U)
@@ -179,6 +202,23 @@ theorem t2Space_quotient_componentGroupReal
     T2Space (Quotient (MulAction.orbitRel (componentGroupReal U g) ℍ)) :=
   have := properlyDiscontinuousSMul_componentGroupReal (g := g) hU hU'
   inferInstance
+
+/-- **The cusps of `Γ_{g,U}` are those of `SL₂(ℤ)`**, for open `U`. Compactness of `U` is not
+needed: the cusps of a group of rational matrices are rational
+(`IsCusp.isCusp_SL2Z_of_map_ratCast`). -/
+theorem isCusp_componentGroupReal_iff
+    (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) {c : OnePoint ℝ} :
+    IsCusp c (componentGroupReal U g) ↔ IsCusp c 𝒮ℒ := by
+  refine ⟨fun hc ↦ ?_, fun hc ↦ ?_⟩
+  · rw [componentGroupReal_def] at hc
+    exact hc.isCusp_SL2Z_of_map_ratCast
+  · have : (componentGroupReal U g).IsFiniteRelIndex 𝒮ℒ := by
+      refine ⟨?_⟩
+      rw [← SpecialLinearGroup.map_comp_mapGL_int (algebraMap ℚ ℝ), ← MonoidHom.map_range,
+        componentGroupReal, Subgroup.relIndex_map_map_of_injective _ _
+          (GeneralLinearGroup.map_injective (algebraMap ℚ ℝ).injective)]
+      exact relIndex_componentGroup_range_mapGL_ne_zero hU
+    exact hc.of_isFiniteRelIndex
 
 end AdelicExamples.GL2
 

@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.NumberTheory.LSeries.Linearity
-public import TauCeti.Topology.Algebra.Group.FiniteModification
+import TauCeti.Algebra.BigOperators.Group.Finset.Basic
+import TauCeti.Topology.Algebra.Group.FiniteModification
 
 /-!
 # Finite changes of Dirichlet coefficients
@@ -64,10 +65,10 @@ theorem sum_Icc_div_sub_eq_sum (S : Finset ℕ)
     (hab : ∀ n, n ≠ 0 → n ∉ S → a n = b n) {N : ℕ} (hN : S.sup id ≤ N) :
     (∑ n ∈ Icc 1 N, b n / (n : K)) - (∑ n ∈ Icc 1 N, a n / (n : K)) =
       ∑ n ∈ S, (b n - a n) / (n : K) := by
-  classical
-  simpa only [← sub_div,
-    sum_erase (a := 0) (f := fun n ↦ (b n - a n) / (n : K)) S (by simp)] using
-    sum_Icc_sub_eq_sum S (fun n hn hnS ↦ congrArg (· / (n : K)) (hab n hn hnS)) hN
+  simp_rw [sub_div]
+  exact sum_sub_sum_eq_sum_sub S
+    (fun n hn hnIcc ↦ by simp [show n = 0 by grind [le_sup (f := id) hn]])
+    (fun n hn hnS ↦ congrArg (· / (n : K)) (hab n (by grind) hnS))
 
 /-- The exact correction formula for finite changes holds eventually in the natural cutoff. -/
 theorem eventually_sum_Icc_div_sub_eq_sum (S : Finset ℕ)
@@ -86,10 +87,10 @@ theorem tendsto_sum_Icc_div_congr_finset_iff [TopologicalSpace K]
     Tendsto (fun N : ℕ ↦ ∑ n ∈ Icc 1 N, b n / (n : K)) atTop
         (𝓝 (L + ∑ n ∈ S, (b n - a n) / (n : K))) ↔
       Tendsto (fun N : ℕ ↦ ∑ n ∈ Icc 1 N, a n / (n : K)) atTop (𝓝 L) := by
-  classical
-  simpa only [← sub_div,
-    sum_erase (a := 0) (f := fun n ↦ (b n - a n) / (n : K)) S (by simp)] using
-    tendsto_sum_Icc_congr_finset_iff (L := L) S
-      (fun n hn hnS ↦ congrArg (· / (n : K)) (hab n hn hnS))
+  simp_rw [sub_div]
+  exact tendsto_sum_congr_finset_iff (L := L) S
+    ((eventually_ge_atTop (S.sup id)).mono fun N hN n hn hnIcc ↦ by
+      simp [show n = 0 by grind [le_sup (f := id) hn]])
+    (Eventually.of_forall fun _ n hn hnS ↦ congrArg (· / (n : K)) (hab n (by grind) hnS))
 
 end Finset

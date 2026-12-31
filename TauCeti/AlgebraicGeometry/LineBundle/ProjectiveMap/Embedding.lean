@@ -12,16 +12,20 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Power
 /-!
 # Projective immersions from affine nonvanishing covers
 
-A finite affine cover by nonvanishing loci of sections of a line bundle gives a projective
-immersion after taking a common positive tensor power and adding affine algebra generators.
+On a scheme locally of finite type over a ring, a finite affine cover by nonvanishing loci of
+sections of a line bundle gives a projective immersion after taking a common positive tensor power
+and adding affine algebra generators.
 For a proper scheme, an arbitrary affine nonvanishing cover proves projectivity.
 
 ## Main results
 
-* `exists_isImmersion_of_isAffineOpen`: a finite affine nonvanishing cover produces an immersion
-  into polynomial projective space using sections of one positive tensor power.
+* `exists_isImmersion_of_isAffineOpen`: on a scheme locally of finite type over a ring, a finite
+  affine nonvanishing cover produces an immersion into polynomial projective space using sections
+  of one positive tensor power.
 * `isProjectiveOver_of_isAffineOpen`: a proper scheme with an arbitrary affine nonvanishing cover
   is projective over its base ring.
+* `AlgebraicGeometry.Scheme.isProjectiveOver_of_isAffine`: an affine scheme proper over a ring is
+  projective over it, using the nowhere vanishing section of the trivial line bundle.
 
 ## References
 
@@ -67,8 +71,9 @@ variable {X : Scheme.{u}} (L : InvertibleSheaf X) {I R : Type u} [CommRing R]
   [Finite I] (s : I → Γ(L.obj, ⊤)) (c : R →+* Γ(X, ⊤))
 
 omit [Finite I] in
-/-- Extending algebra generators in one positive tensor degree makes the map defined by the
-powered original sections and those extensions an immersion over the coefficient ring. -/
+/-- Let the nonvanishing loci of the original sections be affine and cover `X`. Extending algebra
+generators of these loci in one positive tensor degree makes the map defined by the powered original
+sections and those extensions an immersion over the coefficient ring. -/
 theorem exists_isImmersion_of_tensorPow_extensions
     (ha : ∀ i, IsAffineOpen (L.obj.nonvanishingLocus (s i)))
     (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
@@ -116,9 +121,11 @@ theorem exists_isImmersion_of_tensorPow_extensions
         exact ha i) hsurj
   exact ⟨hu, inferInstance⟩
 
-/-- A finite affine nonvanishing cover gives a positive degree and global sections augmenting
-the powered original sections whose projective map is an immersion. Its twisting-sheaf pullback
-recovers that tensor power by `projectiveMapPullbackTwistingSheafIso`. -/
+/-- On a scheme locally of finite type over a ring, a finite affine nonvanishing cover gives a
+positive degree and global sections augmenting the powered original sections whose projective map is
+an immersion. Its twisting-sheaf pullback recovers that tensor power by
+`projectiveMapPullbackTwistingSheafIso`. The finiteness condition is needed, since a scheme with an
+immersion into a finite-dimensional projective space is locally of finite type. -/
 theorem exists_isImmersion_of_isAffineOpen
     [LocallyOfFiniteType (X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom c))]
     (ha : ∀ i, IsAffineOpen (L.obj.nonvanishingLocus (s i)))
@@ -174,3 +181,19 @@ theorem isProjectiveOver_of_isAffineOpen [X.Over (Spec (.of R))]
     ((L.objTensorPow N).projectiveMap _ c hu)
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+namespace AlgebraicGeometry.Scheme
+
+open TauCeti.AlgebraicGeometry
+
+/-- **Affine proper schemes are projective.** An affine scheme proper over a ring `R` is projective
+over `R`: the trivial line bundle has a nowhere vanishing global section, whose nonvanishing locus
+is the whole affine scheme. -/
+theorem isProjectiveOver_of_isAffine {R : Type u} [CommRing R] {X : Scheme.{u}}
+    [X.Over (Spec (.of R))] [IsAffine X] [IsProper (X ↘ Spec (.of R))] : X.IsProjectiveOver R := by
+  obtain ⟨s, hs⟩ := (InvertibleSheaf.mk_eq_one_iff_exists_nonvanishingLocus_eq_top _).1
+    (LineBundleClass.mk_trivial (X := X))
+  exact (InvertibleSheaf.trivial X).isProjectiveOver_of_isAffineOpen (I := PUnit) (fun _ ↦ s)
+    (fun _ ↦ by rw [hs]; exact isAffineOpen_top X) (by simp [hs])
+
+end AlgebraicGeometry.Scheme

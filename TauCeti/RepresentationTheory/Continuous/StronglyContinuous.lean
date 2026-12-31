@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import TauCeti.RepresentationTheory.Continuous.Subrepresentation
 import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
@@ -12,6 +13,9 @@ import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Topology.Instances.RealVectorSpace
 import Mathlib.Topology.Baire.Lemmas
+import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.Analysis.LocallyConvex.WithSeminorms
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # Strong continuity of continuous representations
@@ -29,10 +33,17 @@ continuous representations.
 * `ContRepresentation.continuous_subrepresentation_apply` and
   `ContRepresentation.continuous_quotient_apply`: restriction to an invariant submodule and descent
   to the quotient by it preserve strong continuity.
+* `ContRepresentation.continuous_restrict_apply`: restriction along a continuous monoid homomorphism
+  preserves strong continuity.
 * `ContRepresentation.Equiv.continuous_apply`: strong continuity transfers along an equivalence of
   representations.
 * `ContRepresentation.continuous_apply_of_continuous_apply_prod`: a jointly continuous action is
   strongly continuous.
+* `ContRepresentation.continuousAt_apply_prod_zero_of_withSeminorms`: if the operators are
+  equicontinuous near `g₀` for the seminorms of the space, the action is continuous at `(g₀, 0)`.
+* `ContRepresentation.continuous_apply_prod_of_continuousAt`: a representation of a group acts
+  jointly continuously if the action is continuous at `(1, 0)` and the orbit maps are continuous
+  at `1`.
 * `ContRepresentation.continuous_apply_prod_trivial` and `ContRepresentation.continuous_trivial`:
   the trivial representation acts jointly continuously, and is continuous into the operators.
 * `ContRepresentation.continuous_apply_prod_of_continuous`: a representation that is continuous in
@@ -44,11 +55,17 @@ continuous representations.
 * `ContRepresentation.exists_norm_apply_le_of_isCompact`: the same bound in the form
   `‖π g v‖ ≤ C * ‖v‖`, for a real Banach space and any normed scalar field.
 * `ContRepresentation.continuous_apply_prod`: a strongly continuous representation of a weakly
-  locally compact monoid on a real Banach space is jointly continuous.
+  locally compact monoid on a real Banach space is jointly continuous;
+  `ContRepresentation.continuous_restrict_apply_prod` is the same for its restriction along a
+  continuous homomorphism from such a monoid.
 * `ContRepresentation.continuous_subrepresentation_of_finiteDimensional`: the restriction of a
   strongly continuous representation to a finite-dimensional invariant subspace is continuous.
 * `ContRepresentation.exists_norm_apply_le_of_isCompact_of_baire`: the application bound
   over a Baire topological group with a possibly incomplete normed target.
+* `ContRepresentation.exists_norm_apply_le_of_isCompact_of_dense` and
+  `ContRepresentation.continuous_apply_of_dense`: over a Baire group, the application bound follows
+  from the continuity of the orbits of a dense set of vectors, and over a locally compact group so
+  does strong continuity.
 
 ## Attribution
 
@@ -80,6 +97,13 @@ variable (R G V) in
 theorem continuous_apply_prod_trivial : Continuous fun p : G × V ↦ trivial R G V p.1 p.2 := by
   simpa only [trivial_apply] using continuous_snd
 
+/-- Restricting a strongly continuous representation along a continuous monoid homomorphism gives a
+strongly continuous representation. -/
+theorem continuous_restrict_apply {H : Type*} [Monoid H] [TopologicalSpace H] {φ : H →* G}
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (hφ : Continuous φ) (v : V) :
+    Continuous fun h ↦ π.restrict φ h v := by
+  simpa only [restrict_apply_apply] using (hπ v).comp' hφ
+
 /-- Restricting a strongly continuous representation to an invariant submodule gives a strongly
 continuous representation. -/
 theorem continuous_subrepresentation_apply (hπ : ∀ v, Continuous fun g ↦ π g v) (w : W) :
@@ -104,7 +128,53 @@ theorem Equiv.continuous_apply {U : Type*} [AddCommGroup U] [TopologicalSpace U]
   (e.toContinuousLinearEquiv.continuous.comp (hπ (e.symm u))).congr fun g ↦
     (e.toContIntertwiningMap.isIntertwining g (e.symm u)).trans (congrArg _ (e.apply_symm_apply u))
 
+open Filter Topology in
+/-- **Continuity at `(g₀, 0)` from equicontinuity.** Let the topology of `V` be given by seminorms
+`p i`. If for each `i` the bound `p i (π g v) ≤ q v` holds for all `g` near `g₀` and all `v`, with a
+function `q` which tends to `0` at `0`, the action `(g, v) ↦ π g v` is continuous at `(g₀, 0)`. -/
+theorem continuousAt_apply_prod_zero_of_withSeminorms {𝕜 ι : Type*} [NormedField 𝕜] [Module 𝕜 V]
+    {p : SeminormFamily 𝕜 V ι} (hp : WithSeminorms p) {g₀ : G}
+    (h : ∀ i, ∃ q : V → ℝ, Tendsto q (𝓝 0) (𝓝 0) ∧ ∀ᶠ g in 𝓝 g₀, ∀ v, p i (π g v) ≤ q v) :
+    ContinuousAt (fun x : G × V ↦ π x.1 x.2) (g₀, 0) := by
+  rw [ContinuousAt, map_zero, hp.tendsto_nhds_iff_tendsto_zero]
+  intro i
+  obtain ⟨q, hq, hle⟩ := h i
+  refine squeeze_zero' (.of_forall fun _ ↦ apply_nonneg _ _) ?_
+    (hq.comp (continuous_snd.tendsto (g₀, 0)))
+  filter_upwards [(continuous_fst.tendsto (g₀, (0 : V))).eventually hle] with x hx
+  rw [sub_zero]
+  exact hx x.2
+
 end StrongContinuity
+
+section JointContinuityAtOne
+
+variable {R G V : Type*} [Ring R] [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
+  [AddCommGroup V] [TopologicalSpace V] [IsTopologicalAddGroup V] [Module R V]
+  {π : ContRepresentation R G V}
+
+open Filter Topology in
+/-- **Joint continuity from continuity at the identity.** A representation of a group acts jointly
+continuously if the action `(g, v) ↦ π g v` is continuous at `(1, 0)` and every orbit map
+`g ↦ π g v` is continuous at `1`. For the first condition see
+`ContRepresentation.continuousAt_apply_prod_zero_of_withSeminorms`. -/
+theorem continuous_apply_prod_of_continuousAt
+    (h₀ : ContinuousAt (fun p : G × V ↦ π p.1 p.2) (1, 0))
+    (h₁ : ∀ v, ContinuousAt (fun g ↦ π g v) 1) : Continuous fun p : G × V ↦ π p.1 p.2 := by
+  refine continuous_iff_continuousAt.2 fun ⟨g₀, v₀⟩ ↦ ?_
+  -- At `(1, v₀)` use `π g v = π g (v - v₀) + π g v₀`, then translate by `g₀`.
+  have hone : Tendsto (fun p : G × V ↦ π p.1 p.2) (𝓝 (1, v₀)) (𝓝 v₀) := by
+    have hsub : Tendsto (fun p : G × V ↦ (p.1, p.2 - v₀)) (𝓝 (1, v₀)) (𝓝 (1, 0)) :=
+      (continuous_fst.prodMk (continuous_snd.sub continuous_const)).tendsto' _ _ (by simp)
+    simpa [Function.comp_def] using
+      (h₀.tendsto.comp hsub).add ((h₁ v₀).tendsto.comp (continuous_fst.tendsto (1, v₀)))
+  have htranslate : Tendsto (fun p : G × V ↦ (g₀⁻¹ • p.1, p.2)) (𝓝 (g₀, v₀)) (𝓝 (1, v₀)) :=
+    ((continuous_fst.const_smul g₀⁻¹).prodMk continuous_snd).tendsto' _ _ (by simp)
+  refine (((π g₀).continuous.tendsto v₀).comp (hone.comp htranslate)).congr fun p ↦ ?_
+  simp only [Function.comp_apply, smul_eq_mul]
+  rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
+
+end JointContinuityAtOne
 
 section Trivial
 
@@ -219,6 +289,13 @@ theorem continuous_apply_prod [WeaklyLocallyCompactSpace G] (hπ : ∀ v, Contin
   exact squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _)
     (eventually_of_mem (prod_mem_nhds hK univ_mem) fun p hp ↦ hC p.1 hp.1 _) hlim
 
+/-- The action of a weakly locally compact monoid `K` through a continuous homomorphism to `G` is
+jointly continuous, for a strongly continuous representation of `G` on a real Banach space. -/
+theorem continuous_restrict_apply_prod {K : Type*} [Monoid K] [TopologicalSpace K]
+    [WeaklyLocallyCompactSpace K] {j : K →* G} (hπ : ∀ v, Continuous fun g ↦ π g v)
+    (hj : Continuous j) : Continuous fun p : K × V ↦ π.restrict j p.1 p.2 :=
+  continuous_apply_prod fun v ↦ (hπ v).comp hj
+
 end LocalBoundReal
 
 section BaireGroupBound
@@ -229,10 +306,11 @@ variable {𝕜 G V : Type*} [NormedField 𝕜] [Group G] [TopologicalSpace G]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace 𝕜 V]
   {π : ContRepresentation 𝕜 G V}
 
-/-- Strongly continuous group representations are norm-bounded on compact sets when the
-group is Baire. This uses the topology of the group and also applies to incomplete targets. -/
-theorem exists_norm_apply_le_of_isCompact_of_baire
-    (hπ : ∀ v, Continuous fun g ↦ π g v) {K : Set G} (hK : IsCompact K) :
+/-- **Local uniform boundedness from a dense set of continuous orbits.** The operators of a
+representation of a Baire group are uniformly bounded on compact sets as soon as the orbits
+`g ↦ π g v` are continuous for `v` in a dense set. The space `V` need not be complete. -/
+theorem exists_norm_apply_le_of_isCompact_of_dense {D : Set V} (hD : Dense D)
+    (hπ : ∀ v ∈ D, Continuous fun g ↦ π g v) {K : Set G} (hK : IsCompact K) :
     ∃ C, 0 ≤ C ∧ ∀ g ∈ K, ∀ v, ‖π g v‖ ≤ C * ‖v‖ := by
   classical
   let L (g : G) : V →L[ℝ] V :=
@@ -240,11 +318,15 @@ theorem exists_norm_apply_le_of_isCompact_of_baire
   have hL (g : G) (v : V) : L g v = π g v := by simp [L]
   let A (n : ℕ) := {g : G | ∀ v, ‖π g v‖ ≤ n * ‖v‖}
   have hclosed (n : ℕ) : IsClosed (A n) := by
-    have hA : A n = ⋂ v, {g : G | ‖π g v‖ ≤ n * ‖v‖} := by
+    -- By density, the bound defining `A n` only needs to be checked on `D`.
+    have hA : A n = ⋂ v ∈ D, {g : G | ‖π g v‖ ≤ n * ‖v‖} := by
       ext g
-      simp [A]
+      simp only [A, mem_ofPred_eq, mem_iInter]
+      refine ⟨fun h v _ ↦ h v, fun h v ↦ ?_⟩
+      exact hD.induction (P := fun v ↦ ‖π g v‖ ≤ n * ‖v‖) h
+        (isClosed_le (π g).continuous.norm (continuous_const.mul continuous_norm)) v
     rw [hA]
-    exact isClosed_iInter fun v ↦ isClosed_le (hπ v).norm continuous_const
+    exact isClosed_biInter fun v hv ↦ isClosed_le (hπ v hv).norm continuous_const
   have hcover : ⋃ n, A n = univ := by
     refine eq_univ_of_forall fun g ↦ ?_
     obtain ⟨n, hn⟩ := exists_nat_ge ‖L g‖
@@ -273,6 +355,33 @@ theorem exists_norm_apply_le_of_isCompact_of_baire
     _ = C g * ‖v‖ := (mul_assoc _ _ _).symm
     _ ≤ (∑ g ∈ S, C g) * ‖v‖ := mul_le_mul_of_nonneg_right
       (Finset.single_le_sum (fun z _ ↦ hc z) hg) (norm_nonneg v)
+
+/-- Strongly continuous group representations are norm-bounded on compact sets when the
+group is Baire. This uses the topology of the group and also applies to incomplete targets. -/
+theorem exists_norm_apply_le_of_isCompact_of_baire
+    (hπ : ∀ v, Continuous fun g ↦ π g v) {K : Set G} (hK : IsCompact K) :
+    ∃ C, 0 ≤ C ∧ ∀ g ∈ K, ∀ v, ‖π g v‖ ≤ C * ‖v‖ :=
+  exists_norm_apply_le_of_isCompact_of_dense dense_univ (fun v _ ↦ hπ v) hK
+
+omit [BaireSpace G] in
+open Filter Topology in
+/-- **Strong continuity from a dense set of continuous orbits.** A representation of a locally
+compact group is strongly continuous as soon as the orbits `g ↦ π g v` are continuous for `v` in a
+dense set: by Baire's theorem the operators are then uniformly bounded on compact sets. The space
+`V` need not be complete. -/
+theorem continuous_apply_of_dense [WeaklyLocallyCompactSpace G] {D : Set V} (hD : Dense D)
+    (hπ : ∀ v ∈ D, Continuous fun g ↦ π g v) (v : V) : Continuous fun g ↦ π g v := by
+  refine continuous_iff_continuousAt.2 fun g₀ ↦ ?_
+  obtain ⟨K, hKc, hK⟩ := exists_compact_mem_nhds g₀
+  obtain ⟨C, hC0, hC⟩ := exists_norm_apply_le_of_isCompact_of_dense hD hπ hKc
+  -- The operators, as real-linear maps, are bounded by `C` near `g₀` and converge on `D`.
+  let L (g : G) : V →L[ℝ] V :=
+    (π g).toLinearMap.toAddMonoidHom.toRealLinearMap (by simpa using (π g).continuous)
+  have hL (g : G) (v : V) : L g v = π g v := by simp [L]
+  simpa [ContinuousAt, hL] using ContinuousLinearMap.tendsto_apply_of_dense hD (l := 𝓝 g₀)
+    (g := L g₀) (eventually_of_mem hK fun g hg ↦
+      (L g).opNorm_le_bound hC0 fun v ↦ by simpa [hL] using hC g hg v)
+    (fun w hw ↦ by simpa [hL] using (hπ w hw).tendsto g₀) v
 
 end BaireGroupBound
 

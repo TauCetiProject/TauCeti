@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.SingularLocus.Smooth
 public import TauCeti.AlgebraicGeometry.Blowup.Restriction
 public import TauCeti.AlgebraicGeometry.Blowup.Pullback
+public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 import TauCeti.AlgebraicGeometry.Curves.SingularLocus.Etale
 import TauCeti.AlgebraicGeometry.Restrict
 
@@ -30,6 +31,8 @@ isomorphism of the blowups along the singular subschemes, the unique morphism ly
 * `AlgebraicGeometry.Scheme.eq_of_blowupToBase_singularLocus_eq_of_mem_smoothLocus` and
   `AlgebraicGeometry.Scheme.natCard_preimage_blowupToBase_singularLocus_eq_one_of_mem_smoothLocus`:
   one point of the blowup lies over each smooth point.
+* `AlgebraicGeometry.Scheme.mem_support_comap_ι_comap_blowupToBase_iff`: the points of the blowup
+  over the singular subscheme are those that do not map to the smooth locus.
 * `AlgebraicGeometry.Scheme.isIso_blowupToBase_singularLocus_of_smoothLocus_eq_top`: for a smooth
   curve, the blowup along the singular subscheme is an isomorphism; so it is irreducible when the
   curve is (`AlgebraicGeometry.Scheme.irreducibleSpace_blowup_singularLocus_of_smoothLocus_eq_top`).
@@ -64,6 +67,16 @@ theorem isIso_blowupToBase_singularLocus_restrict_smoothLocus
   rw [X.support_singularLocus_eq_compl_smoothLocus]
   exact disjoint_compl_right
 
+/-- The smooth locus of a syntomic relative curve lies in the iso locus of the blowup along its
+singular subscheme. -/
+theorem range_smoothLocus_ι_subset_isoLocus_blowupToBase
+    {R : Type u} [CommRing R] (X : Scheme.{u}) [X.Over (Spec (.of R))]
+    [SyntomicOfRelativeDimension 1 (X ↘ Spec (.of R))] :
+    Set.range (X ↘ Spec (.of R)).smoothLocus.ι ⊆ (X.singularLocus R).blowupToBase.isoLocus := by
+  rw [Opens.range_ι]
+  exact (X.singularLocus R).blowupToBase.le_isoLocus_iff.mpr
+    X.isIso_blowupToBase_singularLocus_restrict_smoothLocus
+
 /-- **Blowing up the singular subscheme is injective over the smooth locus.** Two points of the
 blowup of a syntomic relative curve along its singular subscheme with the same smooth image are
 equal. -/
@@ -93,6 +106,18 @@ theorem natCard_preimage_blowupToBase_singularLocus_eq_one_of_mem_smoothLocus
   have hb' : f b'.val = x := b'.property
   exact X.eq_of_blowupToBase_singularLocus_eq_of_mem_smoothLocus (hb'.trans hbx.symm)
     (by rwa [hb'])
+
+/-- A point of an open subscheme of the blowup of a syntomic relative curve along its singular
+subscheme lies over the singular subscheme exactly when it does not map to the smooth locus. -/
+theorem mem_support_comap_ι_comap_blowupToBase_iff
+    {R : Type u} [CommRing R] (X : Scheme.{u}) [X.Over (Spec (.of R))]
+    [SyntomicOfRelativeDimension 1 (X ↘ Spec (.of R))]
+    (C : (X.singularLocus R).blowup.Opens) (z : C.toScheme) :
+    z ∈ (((X.singularLocus R).comap (X.singularLocus R).blowupToBase).comap C.ι).support ↔
+      (X.singularLocus R).blowupToBase (C.ι z) ∉ (X ↘ Spec (.of R)).smoothLocus := by
+  rw [← X.mem_support_singularLocus_iff_notMem_smoothLocus]
+  simp only [← SetLike.mem_coe, IdealSheafData.support_comap, TopologicalSpace.Closeds.coe_preimage,
+    Set.mem_preimage]
 
 /-- **Blowing up the singular subscheme of a smooth curve changes nothing.** If the smooth locus
 of a syntomic relative curve is all of it, the blowup along its singular subscheme is an

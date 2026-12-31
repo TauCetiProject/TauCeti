@@ -5,11 +5,13 @@ Authors: Richard Eager, The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.AffineSubmodule
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.AffineSubmodule
+public import TauCeti.AlgebraicGeometry.Schubert.RelativeFlag.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 public import TauCeti.AlgebraicGeometry.VectorBundle.Subbundle
 public import TauCeti.RingTheory.Grassmannian.Interval.BaseChange
+
+import TauCeti.AlgebraicGeometry.VectorBundle.ShortExact
 
 /-!
 # The bundle between two flag steps
@@ -22,18 +24,27 @@ restriction. Take the quotient of the sheaf of `V` by the inverse image of `U`
 On any affine open `W` where the kernel of `U W` lies in that of `V W`, the affine sections
 are the corresponding interval module (`flagIntervalSectionsEquiv`). The inclusion persists on
 smaller affine opens (`IsCompatibleFlagStep.toSubmodule_le`), and restricting a section amounts
-to restricting its representative (`flagIntervalSectionsEquiv_map`). When the
+to restricting its representative (`flagIntervalSectionsEquiv_map`). The same comparison
+commutes with the chart maps of the interval flag bundle
+(`flagBundleChartMap_flagSchemeHom_flagIntervalSectionsEquiv`). When the
 inclusion holds on every affine open and the ambient quotient ranks are `e + d` and `d`,
 this gives the vector bundle `flagIntervalBundle` of rank `e` in which to choose the
 intermediate steps of a refinement. The ambient sheaf need not be finite locally free.
 
 Each compatible step is locally split (`IsCompatibleFlagStep.isLocallySplit`) and has finite
-locally free quotient (`IsCompatibleFlagStep.isFiniteLocallyFree_quotient`). When the ambient
+locally free quotient (`IsCompatibleFlagStep.isFiniteLocallyFree_quotient`). So its inclusion
+stays a monomorphism after pullback along any morphism
+(`IsCompatibleFlagStep.mono_pullback_map_flagStepData_ι`). When the ambient
 sheaf is finite locally free, `AffineSubmoduleData.isFiniteLocallyFree_sheaf` therefore gives
 a subbundle. For nested steps, `AffineSubmoduleData.shortExact_subquotient` gives the exact
 sequence with third term `flagIntervalSheaf`. Equal quotient ranks make the inclusion an
 isomorphism (`IsCompatibleFlagStep.isIso_inclusion_of_rank_eq`) and the interval sheaf zero
 (`IsCompatibleFlagStep.isZero_flagIntervalSheaf_of_rank_eq`).
+
+For a map `g^* E ⟶ E'` matching nested steps and monic on the pullback of the larger step,
+`AffineSubmoduleData.IsPullbackAlong.subquotientIso_hom_app_flagIntervalSectionsEquiv_symm`
+identifies the comparison of interval sheaves on affine sections with the induced map of
+interval modules.
 
 The graded pieces used for the flag refinement product in SGA 5, Exposé VII, §5, (5.1)
 are examples of these bundles.
@@ -109,6 +120,13 @@ theorem isFiniteLocallyFree_quotient : isFiniteLocallyFree X (E.flagStepData U h
   (isFiniteLocallyFree_iff_forall_isAffineOpen _).mpr fun W hW ↦
     let f := (E.flagStepData U hU).sectionsQuotientEquiv ⟨W, hW⟩
     ⟨Module.Finite.equiv f.symm, Module.Projective.of_equiv f.symm⟩
+
+/-- The pullback of the inclusion of a compatible step along any morphism is a monomorphism, since
+the quotient by the step is locally free. -/
+instance mono_pullback_map_flagStepData_ι {Y : Scheme.{u}} (g : Y ⟶ X) :
+    Mono ((pullback g).map (E.flagStepData U hU).ι) :=
+  (shortExact_map_pullback_of_isFiniteLocallyFree_X₃ g (E.flagStepData U hU).shortExact_ι_π
+    hU.isFiniteLocallyFree_quotient).mono_f
 
 variable (h : ∀ W, (U W).toSubmodule ≤ (V W).toSubmodule)
 
@@ -199,6 +217,81 @@ theorem flagIntervalSectionsEquiv_map (h : (U W).toSubmodule ≤ (V W).toSubmodu
 
 end Restriction
 
+variable {E} {Y : Scheme.{u}} in
+/-- Let `φ : g^* E ⟶ E'` match two nested flag steps `U ≤ V` of `E` with two of `E'`, and suppose
+that `g^* V ⟶ g^* E ⟶ E'` is a monomorphism, so that `φ` induces an isomorphism of the interval
+sheaves. On sections over affine opens `B ≤ g⁻¹ A` this isomorphism is the map of interval modules
+induced by `s ↦ φ (g^* s)`. -/
+theorem AffineSubmoduleData.IsPullbackAlong.subquotientIso_hom_app_flagIntervalSectionsEquiv_symm
+    {g : Y ⟶ X} {E' : Y.Modules}
+    [E'.IsQuasicoherent] {φ : (Modules.pullback g).obj E ⟶ E'} {k k' d d' : ℕ}
+    {U : ∀ W : X.affineOpens, G(k + d, Γ(E, W); Γ(X, W))}
+    {V : ∀ W : X.affineOpens, G(d, Γ(E, W); Γ(X, W))}
+    {U' : ∀ W : Y.affineOpens, G(k' + d', Γ(E', W); Γ(Y, W))}
+    {V' : ∀ W : Y.affineOpens, G(d', Γ(E', W); Γ(Y, W))}
+    {hU : E.IsCompatibleFlagStep U} {hV : E.IsCompatibleFlagStep V}
+    {hU' : E'.IsCompatibleFlagStep U'} {hV' : E'.IsCompatibleFlagStep V'}
+    (HU : AffineSubmoduleData.IsPullbackAlong φ (E.flagStepData U hU) (E'.flagStepData U' hU'))
+    (HV : AffineSubmoduleData.IsPullbackAlong φ (E.flagStepData V hV) (E'.flagStepData V' hV'))
+    [Mono ((Modules.pullback g).map (E.flagStepData V hV).ι ≫ φ)]
+    (h : ∀ W, (U W).toSubmodule ≤ (V W).toSubmodule) {A : X.affineOpens} {B : Y.affineOpens}
+    (hB : B.val ≤ g ⁻¹ᵁ A.val) [Algebra Γ(X, A) Γ(Y, B)] [Module Γ(X, A) Γ(E', B)]
+    [IsScalarTower Γ(X, A) Γ(Y, B) Γ(E', B)] {f : Γ(E, A) →ₗ[Γ(X, A)] Γ(E', B)}
+    (hf : ∀ s, f s = φ.app B (g.pullbackSectionsLE E A B hB s))
+    (z : flagIntervalModule (U A) (V A) (h A)) :
+    (HU.subquotientIso HV h).hom.app B (g.pullbackSectionsLE (E.flagIntervalSheaf U V hU hV) A B hB
+        ((E.flagIntervalSectionsEquiv U V hU hV A (h A)).symm z)) =
+      (E'.flagIntervalSectionsEquiv U' V' hU' hV' B (HU.submodule_le HV h B)).symm
+        (flagIntervalRestrict _ _ _ _ _ _ f
+          (by simpa only [← hf] using (HU.submodule_eq_span hB).ge)
+          (by simpa only [← hf] using (HV.submodule_eq_span hB).ge) z) := by
+  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ z
+  rw [flagIntervalRestrict_mk, flagIntervalSectionsEquiv_symm_mk,
+    flagIntervalSectionsEquiv_symm_mk]
+  exact HU.subquotientIso_hom_app_pullbackSectionsLE HV h hB z _ (hf z).symm
+
+section Charts
+
+local notation "Q" => E.flagIntervalSheaf U V hU hV
+
+/-- Identifying the affine sections with the interval module commutes with changing
+charts on the flag bundle of the interval sheaf. -/
+@[reassoc]
+theorem flagBundleChartMap_flagSchemeHom_flagIntervalSectionsEquiv {k : ℕ}
+    {W W' : X.affineOpens} (i : W'.val ≤ W.val)
+    (h : (U W).toSubmodule ≤ (V W).toSubmodule) (r : Fin k → ℕ) :
+    letI := restrictionAlgebra i
+    letI := restrictionModule E i
+    haveI := isScalarTower_restriction E i
+    let h' := hU.toSubmodule_le hV i h
+    let hc := isBaseChange_flagIntervalRestrict h h' (hU.eq_span i (fun _ ↦ rfl)).ge
+      (hV.eq_span i (fun _ ↦ rfl))
+    (Q).flagBundleChartMap r i ≫
+        (IsBaseChange.ofEquiv (E.flagIntervalSectionsEquiv U V hU hV W h).symm).flagSchemeHom r =
+      (IsBaseChange.ofEquiv (E.flagIntervalSectionsEquiv U V hU hV W' h').symm).flagSchemeHom r ≫
+        hc.flagSchemeHom r := by
+  let _ := restrictionAlgebra i
+  let _ := restrictionModule E i
+  have _ := isScalarTower_restriction E i
+  let _ := restrictionModule (Q) i
+  have _ := isScalarTower_restriction (Q) i
+  let h' := hU.toSubmodule_le hV i h
+  have hc := isBaseChange_flagIntervalRestrict h h' (hU.eq_span i (fun _ ↦ rfl)).ge
+    (hV.eq_span i (fun _ ↦ rfl))
+  have hq := (Q).isBaseChange_sectionsRestrictionLinearMap W.property W'.property i (fun _ ↦ rfl)
+  have he := IsBaseChange.ofEquiv (E.flagIntervalSectionsEquiv U V hU hV W h).symm
+  rw [flagBundleChartMap_eq, he.flagSchemeHom_comp hq (he.comp hq) r (fun _ ↦ rfl)]
+  dsimp only
+  symm
+  apply hc.flagSchemeHom_comp
+  intro s
+  simp only [LinearEquiv.coe_toLinearMap, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    sectionsRestrictionLinearMap_apply, LinearEquiv.symm_apply_eq,
+    E.flagIntervalSectionsEquiv_map U V hU hV i (fun _ ↦ rfl) h,
+    LinearEquiv.apply_symm_apply]
+
+end Charts
+
 /-- On any affine open where the steps are nested, the sections have rank `e` at every prime. -/
 theorem rankAtStalk_sections_flagIntervalSheaf (W : X.affineOpens)
     (h : (U W).toSubmodule ≤ (V W).toSubmodule) (p : PrimeSpectrum Γ(X, W)) :
@@ -217,8 +310,10 @@ theorem isFiniteLocallyFree_flagIntervalSheaf :
     let a := E.flagIntervalSectionsEquiv U V hU hV ⟨A, hA⟩ (h ⟨A, hA⟩)
     ⟨Module.Finite.equiv a.symm, Module.Projective.of_equiv a.symm⟩
 
-/-- The successive quotient bundle between two nested steps of a flag. -/
-def flagIntervalBundle : FiniteLocallyFreeSheaf X :=
+/-- The successive quotient bundle between two nested steps of a flag. The underlying sheaf
+is definitionally `flagIntervalSheaf` so its flag charts use `flagIntervalSectionsEquiv`
+without a transport. -/
+abbrev flagIntervalBundle : FiniteLocallyFreeSheaf X :=
   ⟨E.flagIntervalSheaf U V hU hV, E.isFiniteLocallyFree_flagIntervalSheaf U V hU hV h⟩
 
 /-- The underlying sheaf of the bundle is the subquotient sheaf. -/

@@ -13,7 +13,6 @@ import TauCeti.Combinatorics.Young.OfRowLens
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 import TauCeti.RingTheory.MvPolynomial.MonomialOrder
-import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous.Basic
 
 /-!
 # The standard bideterminant basis of the dual Weyl module
@@ -64,8 +63,10 @@ span. Every subtraction keeps the coefficients in `R`, which is the saturation o
 * `TauCeti.DualWeylModule.mem_span_bideterminant_ssytFilling_of_map`: saturation, for an
   injective change of coefficients (for instance a domain in its field of fractions).
 * `TauCeti.DualWeylModule.isWeightedHomogeneous_bideterminant` and
-  `TauCeti.DualWeylModule.mvPolynomialMulLeft_diagonal_bideterminant`: the standard bideterminants
-  are weight vectors, the diagonal matrices acting on them through the content of the tableau.
+  `TauCeti.DualWeylModule.mvPolynomialMulLeft_diagonal_bideterminant`: standard bideterminants
+  are weight vectors, the diagonal matrices acting through the content of the tableau.
+* `TauCeti.DualWeylModule.columnMinor_highestWeight`: the column minors of the highest-weight
+  tableau are the leading minors of the matrix of variables.
 * `TauCeti.DualWeylModule.eval_columnMinor_highestWeight` and
   `TauCeti.DualWeylModule.eval_bideterminant_highestWeight_eq_one`: evaluating a column minor of
   the highest-weight tableau at a matrix `M` gives the leading minor of `M` of size `μ.colLen j`,
@@ -188,6 +189,19 @@ theorem val_ssytFilling_highestWeight (μ : YoungDiagram) (hN : μ.colLen 0 ≤ 
     (ssytFilling (BoundedSSYT.highestWeight μ hN) i j h : ℕ) = i := by
   simp [SemistandardYoungTableau.highestWeight_apply, h]
 
+/-- The `j`-th column minor of the highest-weight tableau is the minor of the matrix of variables on
+its first `μ.colLen j` rows and columns. -/
+theorem columnMinor_highestWeight (R : Type*) [CommRing R] {m n : ℕ} {μ : YoungDiagram}
+    (hm : μ.colLen 0 ≤ m) (hn : μ.colLen 0 ≤ n) (j : ℕ) :
+    columnMinor R μ hn (ssytFilling (BoundedSSYT.highestWeight μ hm)) j =
+      Matrix.mvPolynomialMinor R
+        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hm))
+        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hn)) := by
+  rw [columnMinor_def]
+  congr 1
+  ext a
+  exact val_ssytFilling_highestWeight μ hm _
+
 /-- Evaluating the `j`-th column minor of the highest-weight tableau at a matrix `M` gives the
 leading `μ.colLen j × μ.colLen j` minor of `M`. -/
 @[simp]
@@ -198,13 +212,7 @@ theorem eval_columnMinor_highestWeight {S : Type*} [CommRing S] {m n : ℕ} {μ 
       (M.submatrix
         (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hm))
         (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hn))).det := by
-  rw [eval_columnMinor]
-  congr 1; ext a b
-  have ha : ssytFilling (BoundedSSYT.highestWeight μ hm) a.val j
-      (YoungDiagram.mem_iff_lt_colLen.mpr a.isLt) =
-      Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hm) a := by
-    ext; exact val_ssytFilling_highestWeight μ hm _
-  simp only [Matrix.submatrix_apply, ha]
+  rw [columnMinor_highestWeight, ← aeval_eq_eval, Matrix.aeval_mvPolynomialMinor]
 
 /-- If the leading `μ.colLen j × μ.colLen j` submatrices of `M` are either all upper unitriangular
 or all lower unitriangular, then the highest-weight bideterminant of `μ` evaluates to `1` at
@@ -373,13 +381,11 @@ theorem hasLeadingTerm_bideterminant_extend (h : μ.InterlacedBy ν) (hμ : μ.c
     ← sum_borderExponent h hμ]
   exact MonomialOrder.HasLeadingTerm.prod fun j _ => hasLeadingTerm_columnMinor_extend h hμ T j
 
-/-- Counted column by column, the cells of a tableau carrying the letter `a` are its content. -/
-private theorem sum_card_column_eq_content (T : BoundedSSYT N μ) (a : Fin N) :
-    ∑ j ∈ range (μ.rowLen 0), (univ.filter fun i : Fin (μ.colLen j) =>
-      ssytFilling T i j (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt) = a).card =
-        SemistandardYoungTableau.content T.val a := by
+/-- The content of the filling of a semistandard tableau is the content of the tableau. -/
+theorem fillingWeight_ssytFilling_apply (T : BoundedSSYT N μ) (a : Fin N) :
+    fillingWeight (ssytFilling T) a = SemistandardYoungTableau.content T.val a := by
   classical
-  rw [SemistandardYoungTableau.content_apply, Finset.card_eq_sum_card_fiberwise
+  rw [fillingWeight_apply, SemistandardYoungTableau.content_apply, Finset.card_eq_sum_card_fiberwise
     (f := Prod.snd) (t := range (μ.rowLen 0)) fun c hc => Finset.mem_range.mpr
       (YoungDiagram.mem_iff_lt_rowLen.mp (μ.up_left_mem (Nat.zero_le _) le_rfl
         ((YoungDiagram.mem_cells _).mp (Finset.mem_filter.mp hc).1)))]
@@ -399,10 +405,8 @@ theorem isWeightedHomogeneous_bideterminant (hμ : μ.colLen 0 ≤ n) (T : Bound
     (a : Fin N) :
     IsWeightedHomogeneous (rowWeight a) (bideterminant R μ hμ (ssytFilling T))
       (SemistandardYoungTableau.content T.val a) := by
-  rw [bideterminant_eq_prod_range R μ hμ _ le_rfl, ← sum_card_column_eq_content T a]
-  exact IsWeightedHomogeneous.prod _ _ _ fun j _ => by
-    rw [columnMinor_def]
-    exact isWeightedHomogeneous_mvPolynomialMinor R a _ _
+  rw [← fillingWeight_ssytFilling_apply]
+  exact isWeightedHomogeneous_bideterminant_fillingWeight hμ _ a
 
 /-- **The torus acts on standard bideterminants by their content.** Replacing the `N × n` matrix of
 variables `x` by `diagonal t * x`, that is, rescaling the row `a` of `x` by `t a`, multiplies the
@@ -413,11 +417,8 @@ theorem mvPolynomialMulLeft_diagonal_bideterminant (hμ : μ.colLen 0 ≤ n) (T 
     Matrix.mvPolynomialMulLeft (Matrix.diagonal t) (bideterminant R μ hμ (ssytFilling T)) =
       (∏ a, t a ^ SemistandardYoungTableau.content T.val a) •
         bideterminant R μ hμ (ssytFilling T) := by
-  rw [Matrix.mvPolynomialMulLeft_diagonal]
-  refine IsMultiHomogeneous.rescale_eq_prod_pow_smul
-    (isMultiHomogeneous_iff_forall_isWeightedHomogeneous.mpr fun a => ?_) t
-  rw [← funext (rowWeight_apply (n := n) a)]
-  exact isWeightedHomogeneous_bideterminant hμ T a
+  simp only [← fillingWeight_ssytFilling_apply]
+  exact mvPolynomialMulLeft_diagonal_bideterminant_filling hμ _ t
 
 end Tableau
 

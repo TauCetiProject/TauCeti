@@ -36,6 +36,8 @@ vacuum, is their orthogonal sum along the identity.
 * `TauCeti.HeisenbergDatum.OrthogonalSum.tmul`: the tensor product of model vectors.
 * `TauCeti.HeisenbergDatum.OrthogonalSum.restriction`: the restriction of a model vector to
   the second summand.
+* `TauCeti.HeisenbergDatum.OrthogonalSum.contraction`: the contraction `T ⊗ 1` of model vectors with
+  a functional `T` on the first summand.
 
 ## Main results
 
@@ -49,14 +51,18 @@ vacuum, is their orthogonal sum along the identity.
   `TauCeti.HeisenbergDatum.OrthogonalSum.innerSL_tmul`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.tmul_vacuum`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.heisenbergRep_tmul`,
-  `TauCeti.HeisenbergDatum.OrthogonalSum.weilRep_tmul`,
-  `TauCeti.HeisenbergDatum.OrthogonalSum.exists_restriction`: the tensor product.
+  `TauCeti.HeisenbergDatum.OrthogonalSum.weilRep_tmul`: the tensor product.
 * `TauCeti.HeisenbergDatum.OrthogonalSum.isSelfDualLattice`: if `Λ = S.equiv (Λ₁ × Λ₂)` with
   `Λ₁`, `Λ₂` self-dual lattices, then `Λ` is self-dual.
 * `TauCeti.HeisenbergDatum.OrthogonalSum.restriction_apply`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.integrated_eq_tmul_restriction`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.restriction_tmul`: the restriction to the second
   summand.
+* `TauCeti.HeisenbergDatum.OrthogonalSum.contraction_tmul`,
+  `TauCeti.HeisenbergDatum.OrthogonalSum.apply_contraction`,
+  `TauCeti.HeisenbergDatum.OrthogonalSum.contraction_evalCLM_zero`: the contraction sends `v ⊗ w` to
+  `T v • w`, a bounded map with `L (v ⊗ w) = T v • M w` is `M ∘ (T ⊗ 1)`, and the restriction is the
+  contraction with the evaluation at `0`.
 
 ## Provenance
 
@@ -68,6 +74,14 @@ Anthropic, PBC), file `src/Lib/Weil/Construction/WeilOperators.lean`
 (`New.addHaar_eq_of_integral_eq_one` in `src/Lib/General/Measure/HaarNormalisation.lean`) is
 `MeasureTheory.Measure.eq_addHaar_of_integral_eq` in
 `TauCeti/MeasureTheory/Measure/Haar/IntegralUnique.lean`.
+
+`TauCeti.HeisenbergDatum.OrthogonalSum.contraction` and its properties are adapted from
+`New.Exchange.coherentSlice` and from the proof of
+`New.Exchange.integral_thetaOnRealData_eq_zero` in
+`src/New/Determinant/Exchange/TheoremForPartners.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0, a
+descendant of grh-lean). There the superposition of coherent states is written out for the Fock
+spaces of a dual pair; here it is a bounded map, for any orthogonal sum.
 -/
 
 public noncomputable section
@@ -367,77 +381,78 @@ theorem heisenbergRep_equiv_vacuum (a : W₁) (b : W₂) :
         (heisenbergRep b (vacuum : ReproducingModel β₂ μ₂ e₂)) := by
   rw [← S.tmul_vacuum (μ := μ) (μ₁ := μ₁) (μ₂ := μ₂), heisenbergRep_tmul, S.equiv.symm_apply_apply]
 
-/-- *Restriction to the second summand*: `r u b = u (φ (0, b))` is a bounded map from the model of
-`e` to the model of `e₂`, and `∫ v y • ϱ (φ (y, 0)) u dμ₁(y) = v ⊗ r u`. -/
-theorem exists_restriction :
-    ∃ r : ReproducingModel β μ e →L[ℂ] ReproducingModel β₂ μ₂ e₂,
-      (∀ u b, r u b = u (S.equiv (0, b))) ∧
-      ∀ v u, ((heisenbergRep (β := β) (μ := μ) (e := e)).restrictLeft S).integrated μ₁ e₁ v u =
-        S.tmul μ v (r u) := by
-  -- Translates of the vacuum are tensor products, so their restrictions `K y` are bounded, and
-  -- superposition gives `r`. On tensor products the formula is `integrated_eq_smul`.
-  let K (y : W) : ReproducingModel β₂ μ₂ e₂ :=
-    (heisenbergRep (S.equiv.symm y).1 (vacuum : ReproducingModel β₁ μ₁ e₁)) 0 •
-      heisenbergRep (S.equiv.symm y).2 vacuum
-  have hK_bound (y : W) : ‖K y‖ ≤
-      ‖(vacuum : ReproducingModel β₁ μ₁ e₁)‖ * ‖(vacuum : ReproducingModel β₂ μ₂ e₂)‖ := by
-    simp only [K, norm_smul, Representation.norm_apply]
-    exact mul_le_mul_of_nonneg_right
-      ((norm_apply_le _ 0).trans (Representation.norm_apply _ _ _).le) (norm_nonneg _)
-  have h_cont : Continuous e₁ := h₁.continuous
-  have hK_cont : Continuous K := by
-    simp only [K, heisenbergRep_apply, vacuum_apply]
-    fun_prop
-  obtain ⟨r, hr⟩ := exists_lift (β := β) (μ := μ) (e := e) (Y := ℂ) hK_cont hK_bound
-  have h_apply (u : ReproducingModel β μ e) (b : W₂) : r u b = u (S.equiv (0, b)) := by
-    have h := hr (evalCLM b) (evalCLM (S.equiv (0, b))) (S.equiv.surjective.forall.mpr
-      fun ⟨a, c⟩ ↦ by
-        simp only [K, S.heisenbergRep_equiv_vacuum (μ₁ := μ₁) (μ₂ := μ₂), evalCLM_apply,
-          ReproducingModel.smul_apply, tmul_apply, S.equiv.symm_apply_apply]) u
-    simpa using h
-  refine ⟨r, h_apply, fun v u ↦ ?_⟩
-  -- Both sides are bounded and linear in `u`; compare them on translates of the vacuum.
-  suffices h_eq : ((heisenbergRep (β := β) (μ := μ) (e := e)).restrictLeft S).integrated μ₁ e₁ v =
-      S.tmul μ v ∘L r by rw [h_eq, ContinuousLinearMap.comp_apply]
-  refine hom_ext (S.equiv.surjective.forall.mpr ?_)
-  rintro ⟨a, b⟩
-  set f₁ : ReproducingModel β₁ μ₁ e₁ := heisenbergRep a vacuum
-  set f₂ : ReproducingModel β₂ μ₂ e₂ := heisenbergRep b vacuum
-  have h_restrict : r (S.tmul μ f₁ f₂) = f₁ 0 • f₂ := by
-    ext c
-    rw [h_apply, tmul_apply, S.equiv.symm_apply_apply, ReproducingModel.smul_apply]
-  have h_intertwine (y : W₁) (f : ReproducingModel β₁ μ₁ e₁) :
-      (S.tmul μ).flip f₂ (heisenbergRep y f) =
-        (heisenbergRep (β := β) (μ := μ) (e := e)).restrictLeft S y ((S.tmul μ).flip f₂ f) := by
-    simpa using (S.heisenbergRep_tmul f f₂ (S.equiv (y, 0))).symm
-  rw [S.heisenbergRep_equiv_vacuum (μ₁ := μ₁) (μ₂ := μ₂), ContinuousLinearMap.comp_apply,
-    h_restrict, map_smul]
-  have h := map_integrated_of_intertwines (heisenbergRep (β := β₁) (μ := μ₁) (e := e₁))
-    ((S.tmul μ).flip f₂) v f₁ h_intertwine
-  rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.flip_apply, integrated_eq_smul,
-    map_smul, _root_.smul_apply] at h
-  exact h.symm
+/-! ### Contraction with a functional on the first summand -/
+
+section Contraction
+
+variable (T : ReproducingModel β₁ μ₁ e₁ →L[ℂ] ℂ)
+
+omit [MeasurableSpace W] [IsTopologicalAddGroup W] [BorelSpace W] [SecondCountableTopology W] in
+/-- The vectors `T(ϱ y₁ e₁) • ϱ y₂ e₂`, whose superposition is the contraction, are bounded. -/
+private theorem norm_apply_smul_heisenbergRep_le (y : W) :
+    ‖T (heisenbergRep (S.equiv.symm y).1 vacuum) •
+        heisenbergRep (S.equiv.symm y).2 (vacuum : ReproducingModel β₂ μ₂ e₂)‖ ≤
+      ‖T‖ * ‖(vacuum : ReproducingModel β₁ μ₁ e₁)‖ * ‖(vacuum : ReproducingModel β₂ μ₂ e₂)‖ := by
+  simp only [norm_smul, Representation.norm_apply]
+  gcongr
+  simpa only [Representation.norm_apply] using
+    T.le_opNorm (heisenbergRep (S.equiv.symm y).1 vacuum)
+
+/-- The *contraction* `T ⊗ 1` of model vectors with a functional `T` on the first summand of an
+orthogonal sum: the bounded map with `(T ⊗ 1) (v ⊗ w) = T v • w`
+(`TauCeti.HeisenbergDatum.OrthogonalSum.contraction_tmul`). It is the superposition of the vectors
+`T(ϱ y₁ e₁) • ϱ y₂ e₂`, `y = φ (y₁, y₂)`. -/
+def contraction : ReproducingModel β μ e →L[ℂ] ReproducingModel β₂ μ₂ e₂ :=
+  .pointwiseIntegral μ fun y ↦ (evalCLM y).smulRight
+    (T (heisenbergRep (S.equiv.symm y).1 vacuum) • heisenbergRep (S.equiv.symm y).2 vacuum)
+
+omit [μ.IsAddHaarMeasure] in
+/-- The contraction is the superposition
+`(T ⊗ 1) u = ∫ u (φ (y₁, y₂)) • T (ϱ y₁ e₁) • ϱ y₂ e₂ dμ`. -/
+theorem contraction_eq_integral (u : ReproducingModel β μ e) :
+    S.contraction (μ₂ := μ₂) T u = ∫ y, u y • T (heisenbergRep (S.equiv.symm y).1 vacuum) •
+      heisenbergRep (S.equiv.symm y).2 vacuum ∂μ := by
+  rw [contraction, ContinuousLinearMap.pointwiseIntegral_apply
+    (integrable_evalCLM_smulRight (by fun_prop) (S.norm_apply_smul_heisenbergRep_le T))]
+  simp
+
+/-- A bounded map `L` on the model of `e` with `L (v ⊗ w) = T v • M w` is the composition of `M`
+with the contraction `T ⊗ 1`. -/
+theorem apply_contraction {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
+    {L : ReproducingModel β μ e →L[ℂ] X} {M : ReproducingModel β₂ μ₂ e₂ →L[ℂ] X}
+    (h : ∀ v w, L (S.tmul μ v w) = T v • M w) (u : ReproducingModel β μ e) :
+    M (S.contraction T u) = L u := by
+  refine map_pointwiseIntegral_evalCLM_smulRight (by fun_prop)
+    (S.norm_apply_smul_heisenbergRep_le T) (S.equiv.surjective.forall.mpr fun ⟨a, b⟩ ↦ ?_) u
+  simp only [S.heisenbergRep_equiv_vacuum (μ₁ := μ₁) (μ₂ := μ₂), h, map_smul,
+    S.equiv.symm_apply_apply]
+
+end Contraction
+
+/-! ### Restriction to the second summand -/
 
 /-- The *restriction* of a model vector to the second summand of an orthogonal sum: the
-bounded map `r` with `r u b = u (φ (0, b))`, whose existence is
-`TauCeti.HeisenbergDatum.OrthogonalSum.exists_restriction`. -/
+bounded map `r` with `r u b = u (φ (0, b))`
+(`TauCeti.HeisenbergDatum.OrthogonalSum.restriction_apply`). It is the contraction with the
+evaluation at `0` on the first summand. -/
 def restriction : ReproducingModel β μ e →L[ℂ] ReproducingModel β₂ μ₂ e₂ :=
-  (S.exists_restriction (μ := μ) (μ₁ := μ₁) (μ₂ := μ₂)).choose
+  S.contraction (evalCLM 0 : ReproducingModel β₁ μ₁ e₁ →L[ℂ] ℂ)
+
+omit [SecondCountableTopology W] [μ.IsAddHaarMeasure] in
+/-- The contraction with the evaluation at `0` is the restriction to the second summand. -/
+theorem contraction_evalCLM_zero :
+    S.contraction (evalCLM 0 : ReproducingModel β₁ μ₁ e₁ →L[ℂ] ℂ) =
+      S.restriction (μ := μ) (μ₁ := μ₁) (μ₂ := μ₂) :=
+  (rfl)
 
 /-- The restriction of a model vector to the second summand is evaluation along the second
 summand: `(r u) b = u (φ (0, b))`. -/
 @[simp]
 theorem restriction_apply (u : ReproducingModel β μ e) (b : W₂) :
-    S.restriction (μ₁ := μ₁) (μ₂ := μ₂) u b = u (S.equiv (0, b)) :=
-  S.exists_restriction.choose_spec.1 u b
-
-/-- The integrated action of the first summand on a model vector is the tensor product of
-the integrated vector with the restriction of the vector to the second summand:
-`∫ v y • ϱ (φ (y, 0)) u dμ₁(y) = v ⊗ r u`. -/
-theorem integrated_eq_tmul_restriction (u : ReproducingModel β μ e) :
-    ((heisenbergRep (β := β) (μ := μ) (e := e)).restrictLeft S).integrated μ₁ e₁ v u =
-      S.tmul μ v (S.restriction (μ₁ := μ₁) (μ₂ := μ₂) u) :=
-  S.exists_restriction.choose_spec.2 v u
+    S.restriction (μ₁ := μ₁) (μ₂ := μ₂) u b = u (S.equiv (0, b)) := by
+  have h : evalCLM b (S.restriction (μ₁ := μ₁) (μ₂ := μ₂) u) = evalCLM (S.equiv (0, b)) u :=
+    S.apply_contraction (evalCLM 0) (fun v w ↦ by simp [tmul_apply]) u
+  simpa only [evalCLM_apply] using h
 
 /-- The restriction of a tensor product to the second summand is the second factor scaled by
 the value of the first factor at `0`: `r (v ⊗ w) = v 0 • w`. -/
@@ -446,6 +461,33 @@ theorem restriction_tmul : S.restriction (μ₁ := μ₁) (μ₂ := μ₂) (S.tm
   ext b
   rw [restriction_apply, tmul_apply, S.equiv.symm_apply_apply,
     ReproducingModel.smul_apply]
+
+/-- The integrated action of the first summand on a model vector is the tensor product of
+the integrated vector with the restriction of the vector to the second summand:
+`∫ v y • ϱ (φ (y, 0)) u dμ₁(y) = v ⊗ r u`. -/
+theorem integrated_eq_tmul_restriction (u : ReproducingModel β μ e) :
+    ((heisenbergRep (β := β) (μ := μ) (e := e)).restrictLeft S).integrated μ₁ e₁ v u =
+      S.tmul μ v (S.restriction (μ₁ := μ₁) (μ₂ := μ₂) u) := by
+  -- Both sides are bounded and linear in `u`; compare them on translates of the vacuum, which are
+  -- tensor products. There the formula is `integrated_eq_smul`.
+  suffices h_eq : ((heisenbergRep (β := β) (μ := μ) (e := e)).restrictLeft S).integrated μ₁ e₁ v =
+      S.tmul μ v ∘L S.restriction (μ₁ := μ₁) (μ₂ := μ₂) by
+    rw [h_eq, ContinuousLinearMap.comp_apply]
+  refine hom_ext (S.equiv.surjective.forall.mpr ?_)
+  rintro ⟨a, b⟩
+  set f₁ : ReproducingModel β₁ μ₁ e₁ := heisenbergRep a vacuum
+  set f₂ : ReproducingModel β₂ μ₂ e₂ := heisenbergRep b vacuum
+  have h_intertwine (y : W₁) (f : ReproducingModel β₁ μ₁ e₁) :
+      (S.tmul μ).flip f₂ (heisenbergRep y f) =
+        (heisenbergRep (β := β) (μ := μ) (e := e)).restrictLeft S y ((S.tmul μ).flip f₂ f) := by
+    simpa using (S.heisenbergRep_tmul f f₂ (S.equiv (y, 0))).symm
+  rw [S.heisenbergRep_equiv_vacuum (μ₁ := μ₁) (μ₂ := μ₂), ContinuousLinearMap.comp_apply,
+    restriction_tmul, map_smul]
+  have h := map_integrated_of_intertwines (heisenbergRep (β := β₁) (μ := μ₁) (e := e₁))
+    ((S.tmul μ).flip f₂) v f₁ h_intertwine
+  rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.flip_apply, integrated_eq_smul,
+    map_smul, _root_.smul_apply] at h
+  exact h.symm
 
 variable [LocallyCompactSpace W] [LocallyCompactSpace W₁] [LocallyCompactSpace W₂]
 
@@ -495,6 +537,31 @@ theorem weilRep_tmul {G G₁ G₂ : Type*} [Group G] [TopologicalSpace G] [Distr
       rw [integral_prod_mul, hΔ, mul_mul_mul_comm]
     _ = S.tmul μ (weilRep e₁ Δ₁ hc₁ g₁ v) (weilRep e₂ Δ₂ hc₂ g₂ w) (S.equiv (a, b)) := by
       rw [tmul_apply, S.equiv.symm_apply_apply, weilRep_apply, weilRep_apply]
+
+section ContractionTensor
+
+variable (T : ReproducingModel β₁ μ₁ e₁ →L[ℂ] ℂ)
+
+/-- The contraction of a tensor product is the second factor scaled by the value of the functional
+at the first: `(T ⊗ 1) (v ⊗ w) = T v • w`. -/
+@[simp]
+theorem contraction_tmul : S.contraction (μ₂ := μ₂) T (S.tmul μ v w) = T v • w := by
+  rw [contraction_eq_integral, S.integral_eq_integral_prod (μ₁ := μ₁) (μ₂ := μ₂)]
+  calc ∫ x : W₁ × W₂, S.tmul μ v w (S.equiv x) •
+        T (heisenbergRep (S.equiv.symm (S.equiv x)).1 vacuum) •
+          heisenbergRep (S.equiv.symm (S.equiv x)).2 vacuum ∂μ₁.prod μ₂
+      = ∫ x : W₁ × W₂, (v x.1 • T (heisenbergRep x.1 vacuum)) •
+          w x.2 • heisenbergRep x.2 vacuum ∂μ₁.prod μ₂ := by
+        refine integral_congr_ae (.of_forall fun x ↦ ?_)
+        simp only [tmul_apply, S.equiv.symm_apply_apply, smul_smul, smul_eq_mul]
+        congr 1
+        ring
+    _ = T v • w := by
+        rw [integral_prod_smul (fun a ↦ v a • T (heisenbergRep a vacuum))
+          (fun b ↦ w b • heisenbergRep b vacuum), ← map_eq_integral v T,
+          ← Representation.integrated_apply, integrated_vacuum]
+
+end ContractionTensor
 
 end TensorProduct
 

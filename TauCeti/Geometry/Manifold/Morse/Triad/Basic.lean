@@ -34,7 +34,8 @@ first facts about them:
 * an excellent triad function on a compact manifold has finitely many critical points;
 * the triad functions with given `V₀` and `V₁` form a convex set, as soon as the boundary is
   contained in `V₀ ∪ V₁`, and any two of them are joined by a smooth path of triad functions,
-  constant in time for `t ≤ 0` and for `t ≥ 1`;
+  constant in time for `t ≤ 0` and for `t ≥ 1`. Both results also hold with the functions
+  fixed on an open set covering the rest of the boundary when `V₀ ∪ V₁` covers only part of it;
 * on an interval `[a, b]` the affine function `(x - a) / (b - a)` is an excellent triad function
   for the triad `([a, b]; {a}, {b})`.
 
@@ -45,6 +46,7 @@ critical point there is positive (`TauCeti.exists_forall_isLocalMin_mvfderiv_pos
 minimum nonnegative on all such directions. At a boundary point lying in `V₀` every triad function
 has a minimum, and at one in `V₁` a maximum, so the differentials of two triad functions there are
 positive, respectively negative, on a common vector, and so is every convex combination.
+On the frozen region the entire germ of the convex combination is unchanged.
 
 ## Main declarations
 
@@ -61,8 +63,9 @@ positive, respectively negative, on a common vector, and so is every convex comb
 * `TauCeti.IsExcellent.finite_criticalPoints`: on a compact manifold, an excellent triad function
   has finitely many critical points.
 * `TauCeti.convex_setOf_isTriadFunction`: triad functions form a convex set.
+* `TauCeti.convex_setOf_isTriadFunction_eqOn`: convexity with a frozen region.
 * `TauCeti.IsTriadFunction.exists_path`: two triad functions are joined by a smooth path of triad
-  functions.
+  functions fixed wherever the endpoints agree.
 * `TauCeti.isTriadFunction_Icc`, `TauCeti.isExcellent_Icc`: the affine function on an interval.
 
 ## References
@@ -222,10 +225,11 @@ theorem isTriadFunction_iff_mapsTo_criticalPoints_Ioo [CompactSpace M]
     exact ⟨fun e ↦ (hend (.inr e)).resolve_left fun hx ↦ one_ne_zero (e.symm.trans (h₀ x hx)),
       h₁ x⟩
 
-/-- **A convex combination of two triad functions is a triad function**, when the boundary is
-contained in `V₀ ∪ V₁`. -/
+/-- A convex combination of triad functions is a triad function if the two germs agree
+at each boundary point outside the prescribed end levels. -/
 theorem IsTriadFunction.smul_add_smul (hf : IsTriadFunction I V₀ V₁ f)
-    (hg : IsTriadFunction I V₀ V₁ g) (hV : I.boundary M ⊆ V₀ ∪ V₁) {a b : ℝ} (ha : 0 ≤ a)
+    (hg : IsTriadFunction I V₀ V₁ g)
+    (hV : ∀ x ∈ I.boundary M, x ∈ V₀ ∪ V₁ ∨ f =ᶠ[𝓝 x] g) {a b : ℝ} (ha : 0 ≤ a)
     (hb : 0 ≤ b) (hab : a + b = 1) : IsTriadFunction I V₀ V₁ (a • f + b • g) := by
   -- Two nonnegative numbers vanishing under the same condition `P` have a combination vanishing
   -- exactly under `P`: `a` and `b` are nonnegative and do not both vanish.
@@ -248,7 +252,7 @@ theorem IsTriadFunction.smul_add_smul (hf : IsTriadFunction I V₀ V₁ f)
       (sub_eq_zero.trans (eq_comm.trans hg.apply_eq_one_iff)))
   · refine Set.disjoint_right.2 fun x hx ↦ ?_
     have hab' : 0 < a + b := by linarith
-    rcases hV hx with hx₀ | hx₁
+    rcases hV x hx with (hx₀ | hx₁) | he
     · exact notMem_criticalPoints_smul_add_smul_of_isLocalMin
         ((hf.isMinOn hx₀).isLocalMin Filter.univ_mem)
         ((hg.isMinOn hx₀).isLocalMin Filter.univ_mem) (hf.notMem_criticalPoints hx)
@@ -260,19 +264,36 @@ theorem IsTriadFunction.smul_add_smul (hf : IsTriadFunction I V₀ V₁ f)
         (by rw [criticalPoints_neg]; exact hf.notMem_criticalPoints hx)
         (by rw [criticalPoints_neg]; exact hg.notMem_criticalPoints hx) ha hb hab'
       rwa [smul_neg, smul_neg, ← neg_add, criticalPoints_neg] at this
+    · have hfix : a • f + b • g =ᶠ[𝓝 x] g := by
+        filter_upwards [he] with y hy
+        simp only [Pi.add_apply, Pi.smul_apply, hy, ← add_smul, hab, one_smul]
+      exact fun hc ↦ hg.notMem_criticalPoints hx (hfix.mem_criticalPoints_iff.mp hc)
 
 /-- **Triad functions form a convex set**, when the boundary is contained in `V₀ ∪ V₁`. -/
 theorem convex_setOf_isTriadFunction (hV : I.boundary M ⊆ V₀ ∪ V₁) :
     Convex ℝ {f : M → ℝ | IsTriadFunction I V₀ V₁ f} :=
-  fun _ hf _ hg _ _ ha hb hab ↦ IsTriadFunction.smul_add_smul hf hg hV ha hb hab
+  fun _ hf _ hg _ _ ha hb hab ↦
+    IsTriadFunction.smul_add_smul hf hg (fun _ hx ↦ .inl (hV hx)) ha hb hab
 
-/-- **Two triad functions are joined by a smooth path of triad functions**, when the boundary is
-contained in `V₀ ∪ V₁`: there is a jointly smooth `F : ℝ × M → ℝ`, a triad function at every
-time, equal to `f` at times `t ≤ 0` and to `g` at times `t ≥ 1`. -/
+/-- Triad functions agreeing with a reference function on `U` form a convex set if
+the interior of `U` covers the boundary outside the two end levels. -/
+theorem convex_setOf_isTriadFunction_eqOn {U : Set M} (hV : I.boundary M ⊆ V₀ ∪ V₁ ∪ interior U)
+    (f₀ : M → ℝ) : Convex ℝ {f : M → ℝ | IsTriadFunction I V₀ V₁ f ∧ EqOn f f₀ U} := by
+  rintro f ⟨hf, hef⟩ g ⟨hg, heg⟩ a b ha hb hab
+  refine ⟨hf.smul_add_smul hg (fun x hx ↦ ?_) ha hb hab, fun x hx ↦ ?_⟩
+  · exact (hV hx).imp_right fun hu ↦
+      Filter.eventually_of_mem (mem_interior_iff_mem_nhds.mp hu) fun _ hy ↦ hef.trans heg.symm hy
+  · simp only [Pi.add_apply, Pi.smul_apply, hef hx, heg hx, ← add_smul, hab, one_smul]
+
+/-- Two triad functions agreeing near every boundary point outside the end levels are joined
+by a smooth path of triad functions. The path is fixed wherever the two functions agree,
+and is constant in time for `t ≤ 0` and for `t ≥ 1`. -/
 theorem IsTriadFunction.exists_path (hf : IsTriadFunction I V₀ V₁ f)
-    (hg : IsTriadFunction I V₀ V₁ g) (hV : I.boundary M ⊆ V₀ ∪ V₁) :
+    (hg : IsTriadFunction I V₀ V₁ g)
+    (hV : ∀ x ∈ I.boundary M, x ∈ V₀ ∪ V₁ ∨ f =ᶠ[𝓝 x] g) :
     ∃ F : C^∞⟮𝓘(ℝ).prod I, ℝ × M; 𝓘(ℝ), ℝ⟯, (∀ t, IsTriadFunction I V₀ V₁ fun x ↦ F (t, x)) ∧
-      (∀ t ≤ 0, ∀ x, F (t, x) = f x) ∧ (∀ t ≥ 1, ∀ x, F (t, x) = g x) := by
+      (∀ t ≤ 0, ∀ x, F (t, x) = f x) ∧ (∀ t ≥ 1, ∀ x, F (t, x) = g x) ∧
+      ∀ t x, f x = g x → F (t, x) = f x := by
   set ρ := Real.smoothTransition
   have hρ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) ∞ fun p : ℝ × M ↦ ρ p.1 :=
     Real.smoothTransition.contDiff.contMDiff.comp contMDiff_fst
@@ -281,11 +302,12 @@ theorem IsTriadFunction.exists_path (hf : IsTriadFunction I V₀ V₁ f)
   refine ⟨⟨fun p ↦ (1 - ρ p.1) • f p.2 + ρ p.1 • g p.2,
     (hρ'.smul (hf.contMDiff.comp contMDiff_snd)).add
       (hρ.smul (hg.contMDiff.comp contMDiff_snd))⟩, fun t ↦ ?_, fun t ht x ↦ ?_,
-    fun t ht x ↦ ?_⟩
+    fun t ht x ↦ ?_, fun t x hx ↦ ?_⟩
   · exact hf.smul_add_smul hg hV (sub_nonneg.2 (Real.smoothTransition.le_one t))
       (Real.smoothTransition.nonneg t) (sub_add_cancel 1 _)
   · simp [ρ, Real.smoothTransition.zero_of_nonpos ht]
   · simp [ρ, Real.smoothTransition.one_of_one_le ht]
+  · simp only [ContMDiffMap.coeFn_mk, hx, ← add_smul, sub_add_cancel, one_smul]
 
 /-! ### Excellent functions -/
 
@@ -305,28 +327,17 @@ theorem isExcellent_iff :
 /-- A smooth function without critical points is excellent. -/
 theorem isExcellent_of_criticalPoints_eq_empty (hf : ContMDiff I 𝓘(ℝ) ∞ f)
     (hcrit : criticalPoints I f = ∅) : IsExcellent I f where
-  isMorseOn_interior := by
-    refine isMorseOn_iff.2 ⟨hf.contMDiffOn, fun x hx h0 ↦ ?_⟩
-    -- At an interior point the derivative in the chart is the derivative within the model range.
-    have hd := ((mdifferentiableAt_iff f x).mp (hf.mdifferentiableAt (by simp))).2
-    simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
-      Function.id_comp] at hd
-    have hc := (mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_differentiableAt
-      (hd.differentiableAt (range_mem_nhds_isInteriorPoint hx))).2 h0
-    simp [hcrit] at hc
+  isMorseOn_interior := (isMorseOn_iff_criticalPoints_of_subset_interior subset_rfl).2
+    ⟨hf.contMDiffOn, by simp [hcrit]⟩
   injOn_criticalPoints := by simp [hcrit]
 
 /-- **An excellent function has finitely many critical points** on a compact manifold, when it is
 `C¹` and has no critical point on the boundary; in particular an excellent triad function does. -/
 theorem IsExcellent.finite_criticalPoints [IsManifold I 1 M] [CompactSpace M]
     (he : IsExcellent I f) (hf : ContMDiff I 𝓘(ℝ) 1 f)
-    (hb : Disjoint (criticalPoints I f) (I.boundary M)) : (criticalPoints I f).Finite := by
-  have hint : criticalPoints I f ⊆ I.interior M :=
-    I.compl_boundary (M := M) ▸ hb.subset_compl_right
-  simpa using finite_criticalPoints_inter_of_forall_isManifoldNondegenerateCriticalPoint hf
-    isCompact_univ fun x hx ↦
-      he.isMorseOn_interior.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-        (hint hx.1) hx.1
+    (hb : Disjoint (criticalPoints I f) (I.boundary M)) : (criticalPoints I f).Finite :=
+  he.isMorseOn_interior.finite_criticalPoints_of_subset hf
+    (I.compl_boundary (M := M) ▸ hb.subset_compl_right)
 
 /-! ### The interval -/
 

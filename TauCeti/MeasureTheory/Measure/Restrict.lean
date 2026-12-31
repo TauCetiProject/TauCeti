@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Defs
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Restrict
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
@@ -33,11 +34,16 @@ essential right limits refines `ae (μ.restrict (Ioo a b))`
 (`TauCeti.nhdsGT_inf_ae_le_ae_restrict_Ioo`).
 
 On a finite type, the restriction of a measure to its points of finite mass is a finite measure
-(`MeasureTheory.Measure.isFiniteMeasure_restrict_setOf_measure_singleton_ne_top`).
+(`MeasureTheory.Measure.isFiniteMeasure_restrict_setOf_measure_singleton_ne_top`). So is the
+restriction of a measure finite on compact sets to a set with compact closure
+(`MeasureTheory.isFiniteMeasure_restrict_of_compactSpace_closure`).
 
 Two functions agree almost everywhere on a null-measurable set `s` exactly when their indicators
 of `s` agree almost everywhere (`MeasureTheory.ae_eq_restrict_iff_indicator_ae_eq₀`, the
-null-measurable form of Mathlib's `MeasureTheory.ae_eq_restrict_iff_indicator_ae_eq`).
+null-measurable form of Mathlib's `MeasureTheory.ae_eq_restrict_iff_indicator_ae_eq`). A function
+that agrees almost everywhere on a null-measurable set `s` with one bounded in norm by `R` on a
+superset of `s` is bounded by `R` almost everywhere on `s`
+(`MeasureTheory.ae_restrict_norm_le_of_ae_eq`).
 
 Splitting a restriction along a second set `E` bounds it by the restriction to `s ∩ E` plus the
 mass of `Eᶜ` under the restriction to `s`, with no measurability assumption
@@ -201,6 +207,15 @@ theorem ae_eq_restrict_iff_indicator_ae_eq₀ {α β : Type*} [MeasurableSpace �
   · intro hxs
     simpa [hxs] using hx
 
+/-- A function that agrees almost everywhere on a null-measurable set `s` with a function bounded
+by `R` on a superset `t ⊇ s` is bounded by `R` almost everywhere on `s`. -/
+theorem ae_restrict_norm_le_of_ae_eq {α E : Type*} [MeasurableSpace α] [Norm E] {μ : Measure α}
+    {V k : α → E} {s t : Set α} {R : ℝ} (hs : NullMeasurableSet s μ) (hst : s ⊆ t)
+    (hk : V =ᵐ[μ.restrict s] k) (hkR : ∀ y ∈ t, ‖k y‖ ≤ R) : ∀ᵐ x ∂μ.restrict s, ‖V x‖ ≤ R := by
+  filter_upwards [hk, ae_restrict_mem₀ hs] with x hx hxs
+  rw [hx]
+  exact hkR x (hst hxs)
+
 /-- Summing the measures of the cells `S ∩ a ⁻¹' {i}` of a set `S` over a measurable label `a`
 into a countable type gives the measure of `S`. This is
 `MeasureTheory.tsum_measure_preimage_singleton` for the restriction of the measure to `S`. -/
@@ -218,6 +233,14 @@ theorem tsum_measure_preimage_singleton_eq_measure_univ {α ι : Type*} [Measura
     [MeasurableSpace ι] [MeasurableSingletonClass ι] [Countable ι] {μ : Measure α} {a : α → ι}
     (ha : Measurable a) : ∑' i, μ (a ⁻¹' {i}) = μ univ := by
   simpa using tsum_measure_inter_preimage_singleton (μ := μ) ha univ
+
+/-- The restriction of a measure finite on compact sets to a set with compact closure is a finite
+measure. -/
+instance isFiniteMeasure_restrict_of_compactSpace_closure {X : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] {μ : Measure X} [IsFiniteMeasureOnCompacts μ] {s : Set X}
+    [CompactSpace (closure s)] : IsFiniteMeasure (μ.restrict s) :=
+  isFiniteMeasure_restrict.2 (ne_top_of_le_ne_top
+    (isCompact_iff_compactSpace.2 ‹_›).measure_lt_top.ne (measure_mono subset_closure))
 
 end MeasureTheory
 

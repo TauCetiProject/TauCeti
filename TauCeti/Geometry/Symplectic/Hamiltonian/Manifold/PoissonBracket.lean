@@ -22,7 +22,8 @@ invertible, is bilinear on differentiable functions, and satisfies the Leibniz r
 `TauCeti.SmoothTwoForm.poissonBracket_mul_right`). Everywhere it equals the directional derivative
 `{f, g} = df(X_g) = -dg(X_f)` (`TauCeti.SmoothTwoForm.poissonBracket_eq_mvfderiv`,
 `TauCeti.SmoothTwoForm.poissonBracket_eq_neg_mvfderiv`), with both sides vanishing wherever `σ♭` is
-not invertible.
+not invertible. Its value at `x` only depends on the germs of `f` and `g` at `x`
+(`Filter.EventuallyEq.poissonBracket_eq`).
 
 On a Banach manifold where every flat map of `σ` is invertible, the Poisson bracket of two
 `C^(n+1)` functions is `C^n` (`TauCeti.SmoothTwoForm.contMDiff_poissonBracket_of_isInvertible`),
@@ -56,7 +57,7 @@ public section
 
 noncomputable section
 
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
@@ -76,6 +77,14 @@ theorem poissonBracket_def (σ : SmoothTwoForm I M) (f g : M → ℝ) (x : M) :
     σ.poissonBracket f g x =
       SmoothBundleForm.eval₂ σ x (σ.hamiltonianVectorField f x) (σ.hamiltonianVectorField g x) :=
   (rfl)
+
+/-- **The Poisson bracket is local**: at `x` it depends only on the germs of the two functions at
+`x`. -/
+theorem _root_.Filter.EventuallyEq.poissonBracket_eq {f₁ f₂ g₁ g₂ : M → ℝ} {x : M}
+    (h₁ : f₁ =ᶠ[𝓝 x] g₁) (h₂ : f₂ =ᶠ[𝓝 x] g₂) :
+    σ.poissonBracket f₁ f₂ x = σ.poissonBracket g₁ g₂ x := by
+  rw [poissonBracket_def, poissonBracket_def, h₁.hamiltonianVectorField_eq,
+    h₂.hamiltonianVectorField_eq]
 
 /-- The Poisson bracket is antisymmetric. -/
 theorem neg_poissonBracket (σ : SmoothTwoForm I M) (f g : M → ℝ) (x : M) :
@@ -123,6 +132,18 @@ theorem poissonBracket_add_left {k : M → ℝ} {x : M}
     σ.poissonBracket (f + g) k x = σ.poissonBracket f k x + σ.poissonBracket g k x := by
   simp only [poissonBracket_def, hamiltonianVectorField_add hf hg,
     ← SmoothForm.bilinFormAt_apply, map_add, LinearMap.add_apply]
+
+/-- If `f` and `g` Poisson-commute with `k` at a point and `g` is differentiable there, then `f + g`
+Poisson-commutes with `k` at that point. -/
+theorem poissonBracket_add_left_eq_zero {k : M → ℝ} {x : M} (hf : σ.poissonBracket f k x = 0)
+    (hg : σ.poissonBracket g k x = 0) (hg' : MDifferentiableAt I 𝓘(ℝ) g x) :
+    σ.poissonBracket (f + g) k x = 0 := by
+  by_cases hf' : MDifferentiableAt I 𝓘(ℝ) f x
+  · rw [poissonBracket_add_left hf' hg', hf, hg, add_zero]
+  · -- `f + g` is not differentiable at `x`, so its Hamiltonian vector field vanishes there.
+    have h : ¬MDifferentiableAt I 𝓘(ℝ) (f + g) x := fun h ↦ hf' (by simpa using h.sub hg')
+    rw [poissonBracket_def, hamiltonianVectorField_eq_zero_of_not_mdifferentiableAt h,
+      SmoothBundleForm.eval₂_zero_left]
 
 /-- The Poisson bracket is additive in its second argument on differentiable functions. -/
 theorem poissonBracket_add_right {k : M → ℝ} {x : M}

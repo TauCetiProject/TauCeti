@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.LocalField.Teichmuller
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.UnitPart
 public import TauCeti.Topology.Algebra.Group.Shear
+import TauCeti.Topology.Algebra.ValuativeRel.NormalizedValuation
 
 /-!
 # The structure of the multiplicative group of a local field
@@ -91,11 +92,9 @@ theorem ker_normalizedValuation : (normalizedValuation K).ker = unitFiltration K
 
 /-- The normalized valuation is continuous for the discrete topology on `ℤ`: it is constant on the
 cosets of the open subgroup `U(K,0)`. -/
-theorem continuous_normalizedValuation : Continuous (normalizedValuation K) :=
-  continuous_of_continuousAt_one _ <| continuousAt_const.congr <|
-    mem_of_superset (unitFiltration_mem_nhds_one 0) fun x hx ↦
-      (((ker_normalizedValuation K).ge hx : x ∈ (normalizedValuation K).ker).trans
-        (normalizedValuation K).map_one.symm).symm
+theorem continuous_normalizedValuation : Continuous (normalizedValuation K) := by
+  rw [normalizedValuation_eq_normalizedValuation_valuation]
+  exact (valuation K).continuous_normalizedValuation
 
 /-- The normalized absolute value `x ↦ |x|` is locally constant on `Kˣ`: it is a function of the
 continuous normalized valuation, which takes values in the discrete group `ℤ`. -/
@@ -441,6 +440,28 @@ theorem rootsOfUnityAlgebraMulEquivUnitsResidueField_unitFiltrationZeroEquivProd
         (unitFiltrationZeroEquivProd K u).1 =
       unitFiltrationGradedZeroEquivResidueFieldUnits (QuotientGroup.mk u) := by
   simp [unitFiltrationZeroEquivProd, teichmullerProjection, unitFiltrationZeroReduction]
+
+/-- The root-of-unity component of a unit `u` of `𝒪[K]` is the Teichmüller lift of the residue of
+`u`. The hypothesis `hu` always holds, by `TauCeti.unitsMap_algebraMap_mem_unitFiltration_zero`. -/
+@[simp]
+theorem coe_fst_unitFiltrationZeroEquivProd_unitsMap (u : 𝒪[K]ˣ)
+    (hu : Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K) u ∈ unitFiltration K 0) :
+    ((unitFiltrationZeroEquivProd K ⟨_, hu⟩).1 : Kˣ) =
+      Units.map (algebraMap 𝒪[K] K : 𝒪[K] →* K)
+        (teichmuller 𝒪[K] (Units.map (residue 𝒪[K] : 𝒪[K] →* 𝓀[K]) u)) := by
+  have hu' : unitFiltrationToIntegerUnits 0 ⟨_, hu⟩ = u := by
+    ext
+    simp [Algebra.algebraMap_ofSubsemiring_apply]
+  have h : rootsOfUnityAlgebraMulEquivUnitsResidueField 𝒪[K] K
+      (unitFiltrationZeroEquivProd K ⟨_, hu⟩).1 =
+        Units.map (residue 𝒪[K] : 𝒪[K] →* 𝓀[K]) u := by
+    ext
+    rw [rootsOfUnityAlgebraMulEquivUnitsResidueField_unitFiltrationZeroEquivProd_apply_fst,
+      coe_unitFiltrationGradedZeroEquivResidueFieldUnits_mk, hu', Units.coe_map,
+      MonoidHom.coe_ofClass]
+  ext
+  rw [← h, Units.coe_map, MonoidHom.coe_ofClass,
+    algebraMap_teichmuller_rootsOfUnityAlgebraMulEquivUnitsResidueField]
 
 /-- The principal-unit component of `u ∈ U(K,0)` is `u ζ⁻¹`, for `ζ` the root-of-unity
 component. -/

@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Affinoid.Subdomain.Rational.Basic
 public import TauCeti.RingTheory.Affinoid.TopologicallyFiniteType
 import Mathlib.CategoryTheory.Limits.Preserves.Lattice
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
+import TauCeti.AlgebraicGeometry.AdicSpace.Spa.MaximalIdealPoint.Dense
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.GlobalSections
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Rational.Basic
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Functor
@@ -79,25 +80,6 @@ open ValuationSpectrum
 
 namespace AffinoidSubdomain
 
-/-! ### Classical traces of rational opens -/
-
-/-- An enumeration of the elements of a finite set, used as the numerators of a rational fraction
-algebra. -/
-private noncomputable def enum (T : Finset A) : Fin T.card → A := fun i ↦ (T.equivFin.symm i : A)
-
-omit [NormedCommRing A] [IsUltrametricDist A] [CompleteSpace A] in
-private theorem range_enum (T : Finset A) : Set.range (enum T) = T := by
-  ext a
-  refine ⟨?_, fun ha ↦ ⟨T.equivFin ⟨a, ha⟩, by simp [enum]⟩⟩
-  rintro ⟨i, rfl⟩
-  exact (T.equivFin.symm i).property
-
-omit [NormedCommRing A] [IsUltrametricDist A] [CompleteSpace A] in
-private theorem insert_range_enum {T : Finset A} {s : A} (hs : s ∈ T) :
-    insert s (Set.range (enum T)) = T := by
-  rw [range_enum]
-  exact Set.insert_eq_of_mem hs
-
 /-! ### The sections over a rational open
 
 For each rational open `V` choose a presentation `V = R(T/s)` with `s ∈ T` and `T` generating the
@@ -130,9 +112,11 @@ private noncomputable def den {V : Opens (spa (powerBoundedSubring A))}
     (hV : V ∈ spaRationalOpens (powerBoundedSubring A)) : A :=
   (exists_pres K hV).choose_spec.choose
 
-private theorem den_mem {V : Opens (spa (powerBoundedSubring A))}
-    (hV : V ∈ spaRationalOpens (powerBoundedSubring A)) : den K hV ∈ num K hV :=
-  (exists_pres K hV).choose_spec.choose_spec.1
+private theorem insert_den_range_num {V : Opens (spa (powerBoundedSubring A))}
+    (hV : V ∈ spaRationalOpens (powerBoundedSubring A)) :
+    insert (den K hV) (Set.range (num K hV).equivFin.symm.asEmbedding) = num K hV := by
+  rw [Equiv.asEmbedding_range]
+  exact Set.insert_eq_of_mem (exists_pres K hV).choose_spec.choose_spec.1
 
 private theorem span_num {V : Opens (spa (powerBoundedSubring A))}
     (hV : V ∈ spaRationalOpens (powerBoundedSubring A)) :
@@ -168,18 +152,6 @@ end Presentation
 
 variable [hA : Fact (IsAffinoidAlgebra K A)]
 
-/-- The classical points of `R(T/s)` form the classical rational domain with denominator `s` and
-the elements of `T` as numerators. -/
-private theorem preimage_spaBasicOpen (T : Finset A) (s : A) :
-    maximalSpectrumToSpa K hA.out.isTopologicallyFiniteType ⁻¹'
-        (spaBasicOpen (powerBoundedSubring A) T s : Set (spa (powerBoundedSubring A))) =
-      rationalDomain K s (enum T) := by
-  ext x
-  rw [Set.mem_preimage, SetLike.mem_coe, maximalSpectrumToSpa_mem_spaBasicOpen_iff,
-    mem_rationalDomain]
-  refine and_congr_right fun _ ↦ ⟨fun h i ↦ h _ (T.equivFin.symm i).property, fun h t ht ↦ ?_⟩
-  simpa [enum] using h (T.equivFin ⟨t, ht⟩)
-
 /-- **The classical trace of a rational open.** The classical points of a rational open `V` of
 `Spa(A, A°)`, regarded as a set of maximal ideals of the affinoid algebra `A`. If `V = R(T/s)`,
 this is the classical rational domain `{x | |s(x)| ≠ 0, |t(x)| ≤ |s(x)| for t ∈ T}`, represented
@@ -188,11 +160,10 @@ noncomputable def ofSpaRationalOpen {V : Opens (spa (powerBoundedSubring A))}
     (hV : V ∈ spaRationalOpens (powerBoundedSubring A)) : AffinoidSubdomain K A where
   carrier := maximalSpectrumToSpa K hA.out.isTopologicallyFiniteType ⁻¹' V
   exists_representation := by
-    have := IsTateRing.of_normedAlgebra K A
-    obtain ⟨T, s, hs, hT, rfl⟩ := exists_spaBasicOpen_of_mem_spaRationalOpens hV
-    refine ⟨CommAlgCat.of K (RationalFraction s (enum T)), IsScalarTower.toAlgHom K A _, ?_⟩
-    rw [preimage_spaBasicOpen]
-    exact RationalFraction.isAffinoidSubdomainMap hA.out (by rwa [insert_range_enum hs])
+    have htrace := isRationalDomain_preimage_maximalSpectrumToSpa hA.out.isTopologicallyFiniteType
+      (mem_spaRationalOpens.mp hV)
+    obtain ⟨m, s, f, h⟩ := htrace.exists_isAffinoidSubdomainMap hA.out
+    exact ⟨CommAlgCat.of K (RationalFraction s f), IsScalarTower.toAlgHom K A _, h⟩
 
 /-- A maximal ideal lies in the classical trace of `V` exactly when its classical point lies
 in `V`. -/
@@ -235,11 +206,17 @@ theorem ofSpaRationalOpen_top (h : ⊤ ∈ spaRationalOpens (powerBoundedSubring
 private theorem isAffinoidSubdomainMap_pres {V : Opens (spa (powerBoundedSubring A))}
     (hV : V ∈ spaRationalOpens (powerBoundedSubring A)) :
     IsAffinoidSubdomainMap
-      (IsScalarTower.toAlgHom K A (RationalFraction (den K hV) (enum (num K hV))))
+      (IsScalarTower.toAlgHom K A
+        (RationalFraction (den K hV) (num K hV).equivFin.symm.asEmbedding))
       (ofSpaRationalOpen (K := K) hV : Set (MaximalSpectrum A)) := by
   have h := RationalFraction.isAffinoidSubdomainMap hA.out (g := den K hV)
-    (f := enum (num K hV)) (by rw [insert_range_enum (den_mem hV)]; exact span_num hV)
-  rwa [← preimage_spaBasicOpen, ← eq_spaBasicOpen hV] at h
+    (f := (num K hV).equivFin.symm.asEmbedding)
+    (by rw [insert_den_range_num hV]; exact span_num hV)
+  have hset : (V : Set (spa (powerBoundedSubring A))) = Subtype.val ⁻¹'
+      rationalSubset (powerBoundedSubring A) (num K hV) (den K hV) :=
+    (SetLike.ext'_iff.mp (eq_spaBasicOpen hV)).trans (Set.ext fun _ ↦ mem_spaBasicOpen)
+  rwa [← preimage_maximalSpectrumToSpa_rationalSubset hA.out.isTopologicallyFiniteType
+    (T := num K hV) (num K hV).equivFin.symm.asEmbedding_range (den K hV), ← hset] at h
 
 /-- `TauCeti.RationalFraction.completionLocEquiv` for a numerator set which is only
 propositionally of the form `insert g (Set.range f)`. -/
@@ -284,7 +261,7 @@ private noncomputable def sectionsIso {V : Opens (spa (powerBoundedSubring A))}
     (hasDenominatorPower_num (K := K) P hV)
   (((ofSpaRationalOpen (K := K) hV).sectionsAlgEquiv
       (isAffinoidSubdomainMap_pres (K := K) hV)).toRingEquiv.trans
-    (completionLocEquivOfEq (K := K) P (insert_range_enum (den_mem (K := K) hV))
+    (completionLocEquivOfEq (K := K) P (insert_den_range_num (K := K) hV)
       (hasDenominatorPower_num (K := K) P hV) (span_num (K := K) hV))).toCommRingCatIso ≪≫
     (pres K P hV).completionLocObjCommRingCatIso.symm ≪≫
     (F).mapIso (presentationLimitRationalIso (powerBoundedSubring A)
@@ -325,7 +302,7 @@ private theorem toSections_comp_sectionsIso_hom {V : Opens (spa (powerBoundedSub
   have h₁ : CommRingCat.ofHom (ofSpaRationalOpen (K := K) hV).toSections.toRingHom ≫
       (((ofSpaRationalOpen (K := K) hV).sectionsAlgEquiv
         (isAffinoidSubdomainMap_pres (K := K) hV)).toRingEquiv.trans
-        (completionLocEquivOfEq (K := K) P (insert_range_enum (den_mem (K := K) hV))
+        (completionLocEquivOfEq (K := K) P (insert_den_range_num (K := K) hV)
           (hasDenominatorPower_num (K := K) P hV) (span_num (K := K) hV))).toCommRingCatIso.hom =
       CommRingCat.ofHom (toCompletionLoc P (num K hV) (den K hV) _
         (hasDenominatorPower_num (K := K) P hV)) := by

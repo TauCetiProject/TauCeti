@@ -82,6 +82,10 @@ three-sphere and `S¹ × S²`, is geometric and not part of this file.
 * `TauCeti.BorderedHeegaardRegionSystem.isOppositeBoundary_dualSolidTorus_solidTorus`,
   `TauCeti.BorderedHeegaardRegionSystem.isOppositeBoundary_mirrorSolidTorus_solidTorus`: the pieces
   have opposite boundaries.
+* `TauCeti.BorderedHeegaardRegionSystem.occupied_glueLeft_solidTorus`,
+  `TauCeti.BorderedHeegaardRegionSystem.natCard_generator_glue_solidTorus`: a generator of a
+  diagram glued to `solidTorus` occupies the arc `1` of the other piece, and these generators
+  are counted by those of the other piece occupying the arc `1`.
 * `TauCeti.BorderedHeegaardRegionSystem.periodicDomains_glueDualSolidTorus`,
   `TauCeti.BorderedHeegaardRegionSystem.weaklyAdmissible_glueDualSolidTorus`: the diagram of the
   three-sphere has no nonzero periodic domain and is weakly admissible.
@@ -124,6 +128,48 @@ theorem isPointCovered_dualSolidTorus : dualSolidTorus.IsPointCovered :=
 /-- Every region of the solid-torus diagram lies beside its `β`-circle. -/
 theorem isPointCovered_solidTorus : solidTorus.IsPointCovered :=
   isPointCovered_iff.2 fun r ↦ ⟨(), by fin_cases r <;> simp⟩
+
+section GlueSolidTorus
+
+variable {g : ℕ} {AlphaCircle Point Region : Type*} [Fintype Point]
+  {H : BorderedHeegaardRegionSystem g 4 (Fin 2) AlphaCircle Point Region}
+  {e : (AlphaCircle ⊕ Empty) ⊕ Fin 2 ≃ Fin (g + 1)} {hopp : IsOppositeBoundary H solidTorus}
+  {hH : H.IsPointCovered}
+
+/-- **The occupancy of the left piece of a generator glued to `solidTorus`**: the generator of
+`TauCeti.BorderedHeegaardRegionSystem.solidTorus` occupies the arc `0`, so the generator of the
+piece glued to it occupies the arc `1`. -/
+theorem occupied_glueLeft_solidTorus
+    (x : (glue H solidTorus e hopp hH isPointCovered_solidTorus).Generator) :
+    H.occupied (BorderedHeegaardIntersectionSystem.glueLeft e x) = {1} :=
+  (congrArg (fun z ↦ H.occupied z.1)
+    (BorderedHeegaardIntersectionSystem.coe_glueGeneratorEquiv e x)).symm.trans
+      ((BorderedHeegaardIntersectionSystem.glueGeneratorEquiv e x).property.trans
+        (compl_occupied_solidTorus _))
+
+/-- **A generator glued to `solidTorus` is determined by its left piece**: the generator of
+`TauCeti.BorderedHeegaardRegionSystem.solidTorus` is unique. -/
+theorem glueLeft_injective_solidTorus :
+    Function.Injective (BorderedHeegaardIntersectionSystem.glueLeft e :
+      (glue H solidTorus e hopp hH isPointCovered_solidTorus).Generator → H.Generator) :=
+  fun x y h ↦ (BorderedHeegaardIntersectionSystem.glueGeneratorEquiv e).injective (Subtype.ext
+    ((BorderedHeegaardIntersectionSystem.coe_glueGeneratorEquiv e x).trans
+      ((Prod.ext h (Subsingleton.elim _ _)).trans
+        (BorderedHeegaardIntersectionSystem.coe_glueGeneratorEquiv e y).symm)))
+
+/-- **The generators of a diagram glued to `solidTorus`** are counted by the generators of the
+other piece occupying the arc `1`: the generator of
+`TauCeti.BorderedHeegaardRegionSystem.solidTorus` is unique and occupies the arc `0`. -/
+theorem natCard_generator_glue_solidTorus :
+    Nat.card (glue H solidTorus e hopp hH isPointCovered_solidTorus).Generator =
+      Nat.card {y : H.Generator // H.occupied y = {1}} := by
+  rw [glue_toHeegaardIntersectionSystem,
+    Nat.card_congr (BorderedHeegaardIntersectionSystem.glueGeneratorEquiv _),
+    Nat.card_congr ((Equiv.prodUnique _ _).subtypeEquiv
+      (q := fun y ↦ H.occupied y = {1}) fun y ↦ by
+        rw [compl_occupied_solidTorus, Equiv.prodUnique_apply])]
+
+end GlueSolidTorus
 
 /-- **The closed diagram of genus two glued from two solid tori**: the dual solid-torus diagram
 `TauCeti.BorderedHeegaardRegionSystem.dualSolidTorus` glued to the solid-torus diagram

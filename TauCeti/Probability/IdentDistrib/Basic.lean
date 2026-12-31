@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.MeasureTheory.Integral.Bochner.TailSum
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -19,7 +21,8 @@ import TauCeti.Probability.ProductMeasure
 If every member of a countable family of random variables is identically distributed with a
 random variable that is almost surely equal to a constant, then almost surely every member of the
 family equals that constant, on one event for all indices at once. Likewise, if the common law
-is carried by a set, then almost surely every member of the family takes values in it.
+is carried by a set, then almost surely every member of the family takes values in it. For integer
+variables carried by a coset `c + dℤ`, this places the `n`-th partial sum in `n c + dℤ`.
 
 Two identically distributed variables, possibly defined on different spaces, have equal
 integrals after each is kept only where its norm is at most a common real level `R`. In
@@ -37,14 +40,25 @@ sample of an infinite product measure.
 
 ## Main results
 
+* `ProbabilityTheory.IdentDistrib.congr` — replacing two identically distributed variables by
+  almost everywhere equal ones keeps them identically distributed.
+* `ProbabilityTheory.IdentDistrib.isFiniteMeasure_snd` — two spaces that carry identically
+  distributed variables have finite measure together.
+* `ProbabilityTheory.IdentDistrib.finsetSum` — families with the same joint law have identically
+  distributed finite subsums when the selected coordinates are a.e. strongly measurable.
 * `TauCeti.Probability.ae_forall_eq_of_identDistrib` — a countable family of random variables,
   each identically distributed with an almost surely constant random variable, is almost surely
   equal to that constant at every index simultaneously.
 * `TauCeti.Probability.ae_forall_mem_of_identDistrib` — a countable family of random variables,
   each identically distributed with a random variable whose law is carried by a set `S`, almost
   surely takes values in `S` at every index simultaneously.
+* `TauCeti.Probability.ae_dvd_sum_range_sub_of_identDistrib` — if the common law of integer
+  random variables is carried by `c + dℤ`, their `n`-th partial sum lies in `n c + dℤ` almost
+  surely.
 * `ProbabilityTheory.IdentDistrib.integral_indicator_setOf_norm_le_eq` — identically distributed
   variables have equal integrals after cutting off the values of norm greater than `R`.
+* `ProbabilityTheory.IdentDistrib.average_eq` — identically distributed functions have the same
+  average, for measures of any total mass.
 * `ProbabilityTheory.IdentDistrib.integrableOn_preimage_iff` and
   `ProbabilityTheory.IdentDistrib.setIntegral_preimage_eq` — if `(f, Y)` and `(g, Y')` have the
   same joint law, then `f` and `g` have the same integrability and integrals over the events
@@ -53,8 +67,10 @@ sample of an infinite product measure.
   integrable law are almost surely eventually at most their index.
 * `TauCeti.Probability.ae_eventually_forall_lt_norm_le_mul_of_identDistrib` — for variables with a
   common law of finite `p`-th absolute moment, if the prefix length is eventually at most the
-  `p`-th power of a divergent scale, the maximal norm over the prefix divided by that scale tends
-  to zero almost surely.
+  `p`-th power of a divergent scale, then almost surely, for every `ε > 0`, all norms over the
+  prefix are eventually at most `ε` times that scale.
+* `TauCeti.Probability.ae_tendsto_iSup_norm_div_of_identDistrib` — under the same hypotheses, the
+  maximal norm over the prefix divided by that scale tends to zero almost surely.
 * `TauCeti.Probability.ae_tendsto_div_add_one_of_identDistrib` — for real variables with a common
   law of finite `p`-th absolute moment and a normaliser with `n ≤ |a n| ^ p` eventually,
   `X n / a (n + 1)` tends to zero almost surely.
@@ -67,11 +83,32 @@ sample of an infinite product measure.
   functionals of finite coordinate blocks of one sample of `Measure.infinitePi μ` tend to a
   constant almost surely, then the same functionals of any variables with the product laws of
   those blocks tend to that constant in probability.
+* `ProbabilityTheory.IdentDistrib.isNegInvariant_map` — the law of a random variable with the law
+  of its negative is invariant under negation.
+* `ProbabilityTheory.IdentDistrib.inv_two_le_measureReal_nonneg` — a real random variable with
+  the law of its negative is nonnegative with probability at least `1 / 2`.
 -/
 
 public section
 
 open MeasureTheory ProbabilityTheory
+
+/-- Replacing either of two identically distributed variables by an almost everywhere equal one
+keeps them identically distributed. -/
+theorem ProbabilityTheory.IdentDistrib.congr {α β γ : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSpace γ] {μ : Measure α} {ν : Measure β} {f f' : α → γ}
+    {g g' : β → γ} (h : IdentDistrib f g μ ν) (hf : f =ᵐ[μ] f') (hg : g =ᵐ[ν] g') :
+    IdentDistrib f' g' μ ν :=
+  ((IdentDistrib.of_ae_eq h.aemeasurable_fst hf).symm.trans h).trans
+    (.of_ae_eq h.aemeasurable_snd hg)
+
+/-- If two variables are identically distributed and the measure of the first space is finite, then
+so is that of the second. -/
+theorem ProbabilityTheory.IdentDistrib.isFiniteMeasure_snd {α β γ : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSpace γ] {μ : Measure α} [IsFiniteMeasure μ] {ν : Measure β}
+    {f : α → γ} {g : β → γ} (h : IdentDistrib f g μ ν) : IsFiniteMeasure ν := by
+  have : IsFiniteMeasure (ν.map g) := h.map_eq ▸ Measure.isFiniteMeasure_map μ f
+  exact Measure.isFiniteMeasure_of_map h.aemeasurable_snd
 
 namespace TauCeti.Probability
 
@@ -97,6 +134,18 @@ theorem ae_forall_mem_of_identDistrib {ι : Sort*} [Countable ι] {Ω Ω' Z : Ty
     ∀ᵐ ω ∂P, ∀ i, T i ω ∈ S :=
   ae_all_iff.2 fun i ↦ ae_of_ae_map (hid i).aemeasurable_fst ((hid i).map_eq ▸ ae_iff.2 hS)
 
+/-- If the integer random variables `X i` are identically distributed and the law of `X 0` is
+carried by `c + dℤ`, then `X 0 + ⋯ + X (n - 1)` lies in `n c + dℤ` almost surely. -/
+theorem ae_dvd_sum_range_sub_of_identDistrib {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {X : ℕ → Ω → ℤ} (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {c d : ℤ}
+    (hc : ∀ᵐ k ∂P.map (X 0), d ∣ k - c) (n : ℕ) :
+    ∀ᵐ ω ∂P, d ∣ ∑ i ∈ Finset.range n, X i ω - n * c := by
+  filter_upwards [ae_forall_mem_of_identDistrib hident (S := {k | d ∣ k - c})
+    (ae_iff.1 hc)] with ω hω
+  rw [show ∑ i ∈ Finset.range n, X i ω - n * c = ∑ i ∈ Finset.range n, (X i ω - c) by
+    simp [Finset.sum_sub_distrib]]
+  exact Finset.dvd_sum fun i _ ↦ hω i
+
 open Filter Set
 open scoped ENNReal NNReal
 
@@ -120,7 +169,7 @@ theorem ae_eventually_le_natCast_of_identDistrib {Ω Ω' : Type*}
 section PrefixMaxima
 
 variable {Ω Ω' E : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] [NormedAddCommGroup E]
-  [MeasurableSpace E] [BorelSpace E] {P : Measure Ω} {Q : Measure Ω'}
+  [MeasurableSpace E] [OpensMeasurableSpace E] {P : Measure Ω} {Q : Measure Ω'}
   {X : ℕ → Ω → E} {Y : Ω' → E}
 
 /-- If the prefix length is at most the `p`-th power of a divergent scale, its maximal
@@ -172,6 +221,22 @@ theorem ae_eventually_forall_lt_norm_le_mul_of_identDistrib
   exact ((div_le_iff₀ hδ).1 hle).trans (by
     rw [mul_comm (s n) δ]
     exact mul_le_mul_of_nonneg_right hk.le hs₀)
+
+open scoped Topology in
+/-- If variables have a common law of finite `p`-th absolute moment and the prefix length `m n` is
+eventually at most the `p`-th power of a divergent scale `s n`, then the maximal norm over the
+prefix divided by `s n` tends to `0` almost surely. The maximum over an empty prefix is `0`, and the
+variables may be dependent. -/
+theorem ae_tendsto_iSup_norm_div_of_identDistrib
+    (hX : ∀ i, IdentDistrib (X i) Y P Q) {p : ℝ≥0} (hY : MemLp Y p Q)
+    {m : ℕ → ℕ} {s : ℕ → ℝ} (hs : Tendsto s atTop atTop)
+    (hm : ∀ᶠ n in atTop, (m n : ℝ) ≤ s n ^ (p : ℝ)) :
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦ (⨆ i : Fin (m n), ‖X i ω‖) / s n) atTop (𝓝 0) := by
+  filter_upwards [ae_eventually_forall_lt_norm_le_mul_of_identDistrib hX hY hs hm] with ω hω
+  refine (Asymptotics.isLittleO_iff.2 fun ε hε ↦ ?_).tendsto_div_nhds_zero
+  filter_upwards [hω ε hε, hs.eventually_ge_atTop 0] with n hn hsn
+  rw [Real.norm_of_nonneg (Real.iSup_nonneg fun _ ↦ norm_nonneg _), Real.norm_of_nonneg hsn]
+  exact Real.iSup_le (fun i : Fin (m n) ↦ hn i i.isLt) (by positivity)
 
 end PrefixMaxima
 
@@ -295,6 +360,21 @@ end TauCeti.Probability
 
 namespace ProbabilityTheory.IdentDistrib
 
+/-- A common joint law gives identically distributed finite subsums. A.e. strong measurability
+of the selected coordinates of the first family suffices, even when addition is not jointly
+measurable on the ambient space. -/
+theorem finsetSum {Ω Ω' ι E : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
+    [AddCommMonoid E] [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E]
+    [ContinuousAdd E] [MeasurableSpace E] [BorelSpace E] {μ : Measure Ω} {ν : Measure Ω'}
+    {X : Ω → ι → E} {Y : Ω' → ι → E} (h : IdentDistrib X Y μ ν) (s : Finset ι)
+    (hX : ∀ i ∈ s, AEStronglyMeasurable (fun ω ↦ X ω i) μ) :
+    IdentDistrib (fun ω ↦ ∑ i ∈ s, X ω i) (fun ω ↦ ∑ i ∈ s, Y ω i) μ ν := by
+  have hcoord (i : ι) (hi : i ∈ s) :
+      AEStronglyMeasurable (fun z : ι → E ↦ z i) (μ.map X) :=
+    (((hasLaw_map h.aemeasurable_fst).identDistrib HasLaw.id).comp
+      (measurable_pi_apply i)).aestronglyMeasurable_snd (hX i hi)
+  exact h.comp_of_aemeasurable (Finset.aestronglyMeasurable_fun_sum s hcoord).aemeasurable
+
 variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   {μ : Measure α} {ν : Measure β} {f : α → E} {g : β → E}
@@ -349,5 +429,38 @@ theorem setIntegral_preimage_eq [NormedAddCommGroup γ] [NormedSpace ℝ γ] [Bo
   rw [← integral_indicator₀ (h.aemeasurable_fst.snd.nullMeasurable hB),
     ← integral_indicator₀ (h.aemeasurable_snd.snd.nullMeasurable hB)]
   exact (h.indicator_preimage hB).integral_eq
+
+/-- Identically distributed functions have the same average, for measures of any total mass. -/
+theorem average_eq {X Y F : Type*} [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X}
+    {ν : Measure Y} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F] [BorelSpace F]
+    {f : X → F} {g : Y → F} (h : IdentDistrib f g μ ν) : ⨍ x, f x ∂μ = ⨍ y, g y ∂ν := by
+  have huniv : μ Set.univ = ν Set.univ := by simpa using h.measure_mem_eq MeasurableSet.univ
+  rw [MeasureTheory.average_eq, MeasureTheory.average_eq, h.integral_eq, measureReal_def,
+    measureReal_def, huniv]
+
+end ProbabilityTheory.IdentDistrib
+
+/-! ### Symmetric random variables -/
+
+namespace ProbabilityTheory.IdentDistrib
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α}
+
+/-- The law of a random variable with the law of its negative is invariant under negation. -/
+theorem isNegInvariant_map {E : Type*} [MeasurableSpace E] [Neg E] [MeasurableNeg E] {f : α → E}
+    (h : IdentDistrib (fun x ↦ -f x) f μ μ) : (μ.map f).IsNegInvariant := ⟨by
+  rw [Measure.neg_def, measurable_neg.aemeasurable.map_map_of_aemeasurable h.aemeasurable_snd]
+  exact h.map_eq⟩
+
+/-- A real random variable with the law of its negative is nonnegative with probability at least
+`1 / 2`. This is the `Set.Ici 0` half of `0` being a median of its law; the other half,
+`2⁻¹ ≤ μ.real {x | f x ≤ 0}`, follows by applying it to `-f`. -/
+theorem inv_two_le_measureReal_nonneg [IsProbabilityMeasure μ] {f : α → ℝ}
+    (h : IdentDistrib (fun x ↦ -f x) f μ μ) : 2⁻¹ ≤ μ.real {x | 0 ≤ f x} := by
+  have := h.isNegInvariant_map
+  have key := ENNReal.toReal_mono (measure_ne_top _ _) (μ.map f).inv_two_le_measure_Ici_zero
+  rwa [← measureReal_def,
+    map_measureReal_apply_of_aemeasurable h.aemeasurable_snd measurableSet_Ici, ENNReal.toReal_inv,
+    ENNReal.toReal_ofNat] at key
 
 end ProbabilityTheory.IdentDistrib

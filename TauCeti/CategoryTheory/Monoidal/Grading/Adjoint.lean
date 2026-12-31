@@ -115,7 +115,8 @@ variable [IsFiniteSemisimpleCategory C]
 /-- A nonzero object has a simple constituent. -/
 private theorem exists_occurs {Y : C} (hY : ¬IsZero Y) :
     ∃ W : SimpleClasses C, Occurs W.repr Y := by
-  obtain ⟨S, _, f, hf⟩ := exists_simple_hom_ne_zero hY
+  obtain ⟨S, _, f, hf⟩ := exists_simple_hom_ne_zero
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _) hY
   exact ⟨SimpleClasses.classOf S, Occurs.of_iso_left (SimpleClasses.classOfReprIso S) ⟨f, hf⟩⟩
 
 variable [MonoidalCategory C]
@@ -125,14 +126,14 @@ private theorem Occurs.whiskerRight {U X X' : C} [Simple X] {Y : C} (h : Occurs 
     (h' : Occurs X X') : Occurs U (X' ⊗ Y) := by
   obtain ⟨f, hf⟩ := h
   obtain ⟨g, hg⟩ := h'
-  exact ⟨_, comp_whiskerRight_ne_zero hf hg⟩
+  exact ⟨_, comp_whiskerRight_ne_zero (IsFiniteSemisimpleCategory.isSemisimpleObject _) hf hg⟩
 
 /-- Replacing a simple factor of a tensor product by an object containing it. -/
 private theorem Occurs.whiskerLeft {U X : C} {Y Y' : C} [Simple Y] (h : Occurs U (X ⊗ Y))
     (h' : Occurs Y Y') : Occurs U (X ⊗ Y') := by
   obtain ⟨f, hf⟩ := h
   obtain ⟨g, hg⟩ := h'
-  exact ⟨_, comp_whiskerLeft_ne_zero hf hg⟩
+  exact ⟨_, comp_whiskerLeft_ne_zero (IsFiniteSemisimpleCategory.isSemisimpleObject _) hf hg⟩
 
 section Preadditive
 
@@ -143,7 +144,8 @@ of `X`. -/
 private theorem Occurs.exists_left {U X Y : C} (h : Occurs U (X ⊗ Y)) :
     ∃ W : SimpleClasses C, Occurs U (W.repr ⊗ Y) ∧ Occurs W.repr X := by
   obtain ⟨f, hf⟩ := h
-  obtain ⟨W, _, g, j, hg, hj⟩ := exists_simple_of_nonzero_to_tensor_left hf
+  obtain ⟨W, _, g, j, hg, hj⟩ := exists_simple_of_nonzero_to_tensor_left
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _) hf
   exact ⟨SimpleClasses.classOf W,
     Occurs.of_iso_right (whiskerRightIso (SimpleClasses.classOfReprIso W).symm Y) ⟨g, hg⟩,
     Occurs.of_iso_left (SimpleClasses.classOfReprIso W) ⟨j, hj⟩⟩
@@ -153,7 +155,8 @@ of `Y`. -/
 private theorem Occurs.exists_right {U X Y : C} (h : Occurs U (X ⊗ Y)) :
     ∃ W : SimpleClasses C, Occurs U (X ⊗ W.repr) ∧ Occurs W.repr Y := by
   obtain ⟨f, hf⟩ := h
-  obtain ⟨W, _, g, j, hg, hj⟩ := exists_simple_of_nonzero_to_tensor_right hf
+  obtain ⟨W, _, g, j, hg, hj⟩ := exists_simple_of_nonzero_to_tensor_right
+    (IsFiniteSemisimpleCategory.isSemisimpleObject _) hf
   exact ⟨SimpleClasses.classOf W,
     Occurs.of_iso_right (whiskerLeftIso X (SimpleClasses.classOfReprIso W).symm) ⟨g, hg⟩,
     Occurs.of_iso_left (SimpleClasses.classOfReprIso W) ⟨j, hj⟩⟩
@@ -168,7 +171,7 @@ private theorem Occurs.tensorRightHom {U X Y : C} [Simple U] (h : Occurs U (X �
   obtain ⟨f, hf⟩ := h
   exact exists_nonzero_to_tensor_rightDual_of_nonzero_from_simple hf
 
-variable [MonoidalPreadditive C] [RigidCategory C] in
+variable [RigidCategory C] in
 /-- Right duality preserves constituents. -/
 private theorem Occurs.rightDual {U Y : C} [Simple U] (h : Occurs U Y) : Occurs Uᘁ Yᘁ := by
   obtain ⟨f, hf⟩ := h
@@ -217,7 +220,7 @@ theorem isAdjoint_classOf_unit : (classOf (𝟙_ C)).IsAdjoint := by
 
 section Dual
 
-variable [MonoidalPreadditive C] [RigidCategory C] [IsFiniteSemisimpleCategory C] [Simple (𝟙_ C)]
+variable [RigidCategory C] [IsFiniteSemisimpleCategory C]
 
 /-- Every simple constituent of `Xᘁ ⊗ X`, for `X` simple, is adjoint. Indeed `X ≅ Xᘁᘁ`, so
 `Xᘁ ⊗ X` is `Xᘁ ⊗ Xᘁᘁ`, one of the generators. -/
@@ -274,7 +277,7 @@ section Coset
 
 variable [MonoidalPreadditive C] [RigidCategory C] [IsFiniteSemisimpleCategory C]
 
-variable [Simple (𝟙_ C)] in
+omit [MonoidalPreadditive C] in
 private theorem CosetRel.symm {S T : SimpleClasses C} (h : CosetRel S T) : CosetRel T S := by
   obtain ⟨A, hA, h⟩ := h
   exact ⟨A.dual, hA.dual, h.tensorRightHom.of_iso_right (whiskerLeftIso _ (dualReprIso A).symm)⟩
@@ -298,6 +301,7 @@ private abbrev Coset (C : Type u) [Category.{v} C] [Abelian C] [MonoidalCategory
     [MonoidalPreadditive C] [RigidCategory C] [IsFiniteSemisimpleCategory C] [Simple (𝟙_ C)] :=
   Quotient (cosetSetoid (C := C))
 
+omit [Simple (𝟙_ C)] in
 /-- Any two simple constituents of `S ⊗ T`, for `S` and `T` simple, lie in the same coset:
 `Tᘁ ⊗ T` has adjoint constituents. -/
 private theorem cosetRel_of_occurs {S T Z Z' : SimpleClasses C}
@@ -307,6 +311,7 @@ private theorem cosetRel_of_occurs {S T Z Z' : SimpleClasses C}
   obtain ⟨W, hW, f, hf⟩ := this.exists_right
   exact ⟨W, .of_rightDual_tensor T W f hf, hW⟩
 
+omit [Simple (𝟙_ C)] in
 /-- Left multiplication by a simple object respects cosets. -/
 private theorem cosetRel_of_occurs_of_cosetRel {S T T' Z Z' : SimpleClasses C}
     (hT : CosetRel T T') (h : Occurs Z.repr (S.repr ⊗ T.repr))
@@ -384,7 +389,7 @@ end AdjointGrading
 
 namespace universalGradingGroup
 
-variable [MonoidalPreadditive C] [RigidCategory C] [Simple (𝟙_ C)] in
+variable [RigidCategory C] [Simple (𝟙_ C)] in
 /-- Adjoint simple classes have neutral universal degree. -/
 theorem _root_.TauCeti.SimpleClasses.IsAdjoint.degree_eq_one {U : SimpleClasses C}
     (hU : U.IsAdjoint) : degree U = 1 := by

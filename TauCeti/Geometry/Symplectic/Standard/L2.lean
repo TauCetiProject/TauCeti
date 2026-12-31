@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 public import TauCeti.Geometry.Symplectic.Standard.Compatible
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
+import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 
 /-!
 # The standard symplectic structure on the Euclidean product
@@ -32,6 +34,9 @@ symplectic vector spaces whose inner product is the metric `ω(·, J ·)` apply 
 * `TauCeti.AlmostComplexStructure.productL2_mem_orthogonal_zeroSectionL2`,
   `TauCeti.AlmostComplexStructure.productL2_mem_zeroSectionL2`: `J₀` exchanges the zero section
   and its orthogonal complement.
+* `TauCeti.stdPrimitiveL2`: the primitive `(x, y) ↦ -⟪y, dx⟫` of the standard symplectic form,
+  which vanishes along the zero section (`TauCeti.stdPrimitiveL2_eq_zero`) and whose exterior
+  derivative is the standard symplectic form (`TauCeti.extDeriv_stdPrimitiveL2_apply_pair`).
 -/
 
 public section
@@ -40,7 +45,11 @@ open scoped RealInnerProductSpace
 
 namespace TauCeti
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+variable {V : Type*} [NormedAddCommGroup V]
+
+section
+
+variable [InnerProductSpace ℝ V]
 
 /-- The standard symplectic form `ω₀((x₁, y₁), (x₂, y₂)) = ⟪x₁, y₂⟫ - ⟪y₁, x₂⟫`, on the Euclidean
 product `WithLp 2 (V × V)`. -/
@@ -60,16 +69,22 @@ theorem stdSymplecticFormL2_apply (v w : WithLp 2 (V × V)) :
     stdSymplecticFormL2 v w = ⟪v.fst, w.snd⟫ - ⟪v.snd, w.fst⟫ := by
   simp [stdSymplecticFormL2]
 
+end
+
+section
+
+variable [NormedSpace ℝ V]
+
 variable (V) in
-/-- The standard complex structure `(x, y) ↦ (-y, x)`, on the Euclidean product
-`WithLp 2 (V × V)`. -/
+/-- The standard complex structure `(x, y) ↦ (-y, x)`, on the ℓ² product of a real
+normed space with itself. -/
 noncomputable def AlmostComplexStructure.productL2 :
     AlmostComplexStructure (WithLp 2 (V × V)) :=
   (AlmostComplexStructure.product V).transport
     (WithLp.prodContinuousLinearEquiv 2 ℝ V V).symm.toLinearEquiv
 
 variable (V) in
-/-- The standard complex structure on the Euclidean product is the transport of the product
+/-- The standard complex structure on the ℓ² product is the transport of the product
 structure on `V × V` along the identity map. -/
 theorem AlmostComplexStructure.productL2_eq_transport :
     AlmostComplexStructure.productL2 V = (AlmostComplexStructure.product V).transport
@@ -77,11 +92,15 @@ theorem AlmostComplexStructure.productL2_eq_transport :
   (rfl)
 
 /-- The coordinate formula `J₀ (x, y) = (-y, x)` for the standard complex structure on the
-Euclidean product. -/
+ℓ² product. -/
 @[simp]
 theorem AlmostComplexStructure.productL2_apply (a : WithLp 2 (V × V)) :
     AlmostComplexStructure.productL2 V a = WithLp.toLp 2 (-a.snd, a.fst) := by
   simp [AlmostComplexStructure.productL2]
+
+end
+
+variable [InnerProductSpace ℝ V]
 
 variable (V) in
 /-- The zero section `{(x, 0)}` of the Euclidean product `WithLp 2 (V × V)`. -/
@@ -122,5 +141,34 @@ zero section. -/
 theorem AlmostComplexStructure.productL2_mem_zeroSectionL2 {x : WithLp 2 (V × V)}
     (hx : x ∈ (zeroSectionL2 V)ᗮ) : AlmostComplexStructure.productL2 V x ∈ zeroSectionL2 V := by
   simpa using hx
+
+variable (V) in
+/-- The standard primitive `(x, y) ↦ -⟪y, dx⟫` of the standard symplectic form on the Euclidean
+product `WithLp 2 (V × V)`, as a covector field which is a continuous linear function of the base
+point. It vanishes along the zero section, and its exterior derivative is
+`TauCeti.stdSymplecticFormL2`. It is the coordinate formula of the normal primitive
+`TauCeti.IsMaximalTotallyReal.normalPrimitive` of the zero section for the product structure. -/
+noncomputable def stdPrimitiveL2 : WithLp 2 (V × V) →L[ℝ] WithLp 2 (V × V) →L[ℝ] ℝ :=
+  -((innerSL ℝ).bilinearComp (WithLp.sndL 2 ℝ V V) (WithLp.fstL 2 ℝ V V))
+
+/-- The coordinate formula for the standard primitive. -/
+@[simp]
+theorem stdPrimitiveL2_apply (a b : WithLp 2 (V × V)) :
+    stdPrimitiveL2 V a b = -⟪a.snd, b.fst⟫ := by
+  simp [stdPrimitiveL2]
+
+/-- The standard primitive vanishes along the zero section. -/
+theorem stdPrimitiveL2_eq_zero {a : WithLp 2 (V × V)} (ha : a ∈ zeroSectionL2 V) :
+    stdPrimitiveL2 V a = 0 := by
+  ext b
+  simp_all
+
+/-- The exterior derivative of the standard primitive is the standard symplectic form. -/
+theorem extDeriv_stdPrimitiveL2_apply_pair (p v w : WithLp 2 (V × V)) :
+    extDeriv (fun q ↦ ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) (stdPrimitiveL2 V q))
+      p ![v, w] = stdSymplecticFormL2 v w := by
+  rw [extDeriv_ofSubsingletonLIE_apply_pair, (stdPrimitiveL2 V).fderiv]
+  simp [real_inner_comm v.fst]
+  ring
 
 end TauCeti

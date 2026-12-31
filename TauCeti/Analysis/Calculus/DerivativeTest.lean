@@ -16,8 +16,10 @@ public import Mathlib.LinearAlgebra.BilinearForm.Properties
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Topology.Instances.Sign
 import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -49,6 +51,9 @@ top of the space-time cylinder. The same test along the inward ray `t ↦ x - t 
 bound on difference quotients into a lower bound on a directional derivative, which is the last
 step of Hopf's boundary-point lemma.
 
+On a one-dimensional real normed space, a function with nonzero derivative `L` at `x` is larger
+than `f x` near `x` exactly on the open half-line `{z | 0 < L (z - x)}`.
+
 The finite-dimensional strict second-derivative test is adapted from Giada Franz's
 ForTauCeti formalization, with topology compatibility repairs by Riccardo Brasca.
 
@@ -63,6 +68,8 @@ ForTauCeti formalization, with topology compatibility repairs by Riccardo Brasca
   derivative just to the right of `x₀`.
 * `TauCeti.eventually_lt_of_deriv_deriv_pos`, `TauCeti.eventually_gt_of_deriv_deriv_neg`: the
   strict second-derivative tests.
+* `TauCeti.eventually_nhdsGT_gt_of_hasDerivWithinAt_Ici_neg`: a one-sided strict
+  second-derivative test at the left endpoint of `[a, ∞)`, with derivatives taken within `[a, ∞)`.
 * `ContDiffAt.min_deriv_deriv_le_of_eventually`: a local comparison by a minimum implies the
   corresponding comparison of second derivatives.
 * `ContDiffAt.deriv_deriv_nonpos_of_forall_min_le`: a symmetric local comparison against
@@ -84,6 +91,8 @@ ForTauCeti formalization, with topology compatibility repairs by Riccardo Brasca
   coupled partial-derivative identities at a local extremum.
 * `TauCeti.le_fderiv_of_le_sub`: a lower bound `g t ≤ f x - f (x - t • e)` for small `t > 0`
   bounds the directional derivative `fderiv ℝ f x e` below by the right derivative of `g` at `0`.
+* `HasFDerivAt.eventually_lt_iff_of_finrank_eq_one`: in dimension one, `f x < f z` if and only if
+  `0 < L (z - x)`, for `z` near a point `x` where `f` has derivative `L ≠ 0`.
 
 ## References
 
@@ -289,6 +298,32 @@ local maximum of `f`. -/
 theorem eventually_gt_of_deriv_deriv_neg {f : ℝ → ℝ} {x₀ : ℝ} (hf : deriv (deriv f) x₀ < 0)
     (hd : deriv f x₀ = 0) (hc : ContinuousAt f x₀) : ∀ᶠ x in 𝓝[≠] x₀, f x < f x₀ := by
   simpa using eventually_lt_of_deriv_deriv_pos (f := (-f ·)) (by simpa) (by simpa) hc.neg
+
+/-- **One-sided strict second-derivative test.** Let `f : ℝ → ℝ` have derivative `f' x` within
+`[a, ∞)` at every `x ≥ a` near `a`, with `f' a ≤ 0`, and let `f'` have a negative derivative within
+`[a, ∞)` at `a`. Then `f x < f a` for every `x > a` close to `a`. -/
+theorem eventually_nhdsGT_gt_of_hasDerivWithinAt_Ici_neg {f f' : ℝ → ℝ} {a c : ℝ}
+    (hf : ∀ᶠ x in 𝓝[≥] a, HasDerivWithinAt f (f' x) (Set.Ici a) x) (ha : f' a ≤ 0)
+    (hf' : HasDerivWithinAt f' c (Set.Ici a) a) (hc : c < 0) : ∀ᶠ x in 𝓝[>] a, f x < f a := by
+  obtain ⟨u, hau, hu⟩ := mem_nhdsGE_iff_exists_Ico_subset.1 hf
+  obtain ⟨u', hau', hu'⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
+    ((hf'.mono Set.Ioi_subset_Ici_self).eventually_lt_of_neg hc)
+  have hd : ∀ y ∈ Set.Ico a u, HasDerivWithinAt f (f' y) (Set.Ici a) y := hu
+  have hneg : ∀ y ∈ Set.Ioo a u', f' y < f' a := hu'
+  filter_upwards [Ioo_mem_nhdsGT (lt_min hau hau')] with x hx
+  have hxu : x < u := hx.2.trans_le (min_le_left _ _)
+  have hxu' : x < u' := hx.2.trans_le (min_le_right _ _)
+  -- On `[a, x]` the function `f` is differentiable, with negative derivative on `(a, x)`.
+  have hanti : StrictAntiOn f (Set.Icc a x) := by
+    refine strictAntiOn_of_hasDerivWithinAt_neg (f' := f') (convex_Icc a x)
+      (fun y hy ↦ (hd y ⟨hy.1, hy.2.trans_lt hxu⟩).continuousWithinAt.mono
+        Set.Icc_subset_Ici_self) (fun y hy ↦ ?_) (fun y hy ↦ ?_)
+    · rw [interior_Icc] at hy
+      exact (hd y ⟨hy.1.le, hy.2.trans hxu⟩).mono
+        (interior_subset.trans Set.Icc_subset_Ici_self)
+    · rw [interior_Icc] at hy
+      exact (hneg y ⟨hy.1, hy.2.trans hxu'⟩).trans_le ha
+  exact hanti (Set.left_mem_Icc.2 hx.1.le) (Set.right_mem_Icc.2 hx.1.le) hx.1
 
 /-- If `min (a σ - a x₀) (b σ - b x₀) ≤ v σ - v x₀` near `x₀`, for functions that are
 `C²` at `x₀` with the same derivative there, then `min (a'' x₀) (b'' x₀) ≤ v'' x₀`. -/
@@ -502,6 +537,26 @@ theorem le_fderiv_of_le_sub {g : ℝ → ℝ} {e : E} {κ δ : ℝ} (hδ : 0 < �
       linarith [hle t ⟨ht0, ht.2⟩]
   have h := hmin.hasDerivWithinAt_Ici_nonneg ((hray.const_sub (f x)).hasDerivWithinAt.sub hg)
   linarith
+
+/-- **The first-derivative test in dimension one.** If `f` has nonzero derivative `L` at a point
+`x` of a one-dimensional real normed space, then near `x` the superlevel set `{z | f x < f z}` is
+the open half-line `{z | 0 < L (z - x)}`. -/
+theorem _root_.HasFDerivAt.eventually_lt_iff_of_finrank_eq_one {L : E →L[ℝ] ℝ}
+    (hf : HasFDerivAt f L x) (hE : Module.finrank ℝ E = 1) (hL : L ≠ 0) :
+    ∀ᶠ z in 𝓝 x, f x < f z ↔ 0 < L (z - x) := by
+  obtain ⟨v, hv⟩ := L.exists_ne_zero hL
+  -- Rescale `v` so that `L v = 1`; then `z = x + L (z - x) • v` for every `z`.
+  obtain ⟨w, hw⟩ : ∃ w, L w = 1 := ⟨(L v)⁻¹ • v, by simp [hv]⟩
+  have hd : HasDerivAt (fun c : ℝ ↦ f (x + c • w) - f x) 1 0 :=
+    hw ▸ HasDerivAt.sub_const (f x) (hf.hasLineDerivAt w)
+  have hsign := eventually_nhdsWithin_sign_eq_of_deriv_pos (hd.deriv ▸ one_pos) (by simp)
+  have hcoord : Filter.Tendsto (fun z ↦ L (z - x)) (𝓝 x) (𝓝 0) :=
+    Continuous.tendsto' (by fun_prop) _ _ (by simp)
+  filter_upwards [hcoord.eventually hsign] with z hz
+  obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' w (by rintro rfl; simp at hw)).1 hE (z - x)
+  have hcz : L (z - x) = c := by simp [← hc, hw]
+  rw [hcz, hc, add_sub_cancel, sub_zero] at hz
+  rw [hcz, ← sub_pos, ← sign_eq_one_iff, hz, sign_eq_one_iff]
 
 end NormedSpace
 

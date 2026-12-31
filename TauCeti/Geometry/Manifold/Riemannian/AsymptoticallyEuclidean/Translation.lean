@@ -233,10 +233,9 @@ theorem tendsto_normalizedCoordinateFlux_comp_add_right_iff
   -- In dimension one the normalization `2 (n - 1)` vanishes and both fluxes are `0`. Otherwise
   -- `t > (n - 2) / 2` is positive.
   rcases (Nat.succ_le_of_lt h.dim_pos).eq_or_lt with h₁ | hn
-  · have h₀ (g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ) :
-        normalizedCoordinateFlux g = fun _ ↦ 0 :=
-      funext fun r ↦ by simp [normalizedCoordinateFlux_def, ← h₁]
-    exact Iff.of_eq (congrArg (Tendsto · atTop (𝓝 m)) ((h₀ _).trans (h₀ _).symm))
+  · refine tendsto_congr fun r ↦ ?_
+    exact (normalizedCoordinateFlux_eq_zero_of_le_one h₁.ge _ r).trans
+      (normalizedCoordinateFlux_eq_zero_of_le_one h₁.ge _ r).symm
   have ht : 0 < t := by
     have : (2 : ℝ) ≤ n := by exact_mod_cast hn
     linarith

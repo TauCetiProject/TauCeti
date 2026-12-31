@@ -10,7 +10,7 @@ public import TauCeti.Analysis.ODE.EnergyEstimate.Basic
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.InnerProductSpace.Coercive
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Interpolation
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 
 /-!
 # Global estimates for a first-order operator on the line
@@ -243,7 +243,7 @@ theorem exists_pos_nonneg_forall_integral_norm_deriv_sq_add_integral_norm_sq_le_
     (Real.le_norm_self _).trans (hK s hs)
   have hK₀ : 0 ≤ K := (by positivity : (0 : ℝ) ≤ ‖S 0‖ * ‖A 0‖ + ‖deriv S 0‖ / 2).trans
     (hK' 0 ⟨by linarith, by linarith⟩)
-  obtain ⟨MA, hMA⟩ := exists_forall_norm_le_of_tendsto hA hbot htop
+  obtain ⟨MA, hMA⟩ := hA.exists_forall_norm_le_of_tendsto hbot htop
   set c := min cm cp
   have hc : 0 < c := lt_min hcm hcp
   refine ⟨R, hR, 2 + (2 * MA ^ 2 + 1) * (2 / c) * ((‖Sm‖ + ‖Sp - Sm‖) ^ 2 / (2 * c) + (K + c)),

@@ -7,10 +7,12 @@ module
 
 public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.Basic
 public import TauCeti.Topology.VectorBundle.Contractible
+public import TauCeti.Topology.Circle.Normalize
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Topology.EMetricSpace.Paracompact
 import TauCeti.AlgebraicTopology.ThricePuncturedSphere.ClosedHalfPlanes
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.Connected
+import TauCeti.Analysis.SpecialFunctions.Ramp
 
 /-!
 # Complex vector bundles along the thrice-punctured sphere are trivial
@@ -33,6 +35,22 @@ complex vector space form a path-connected group
 (`ContinuousLinearEquiv.exists_continuous_path_refl`); for real bundles it fails, since the
 orientation of `f^* E` may be reversed around a loop of `S`.
 
+The frame can be prescribed on the ends of `S`, up to a twist at one of them
+(`TauCeti.ThricePuncturedSphere.exists_continuous_frame_eq_of_ends_up_to_loop`). Given frames
+`ψ₀`, `ψ₁` and `χ` along `f`, continuous on the ends `‖z‖ ≤ ε` at `0`, `‖z - 1‖ ≤ ε` at `1` and
+`R ≤ ‖z‖` at `∞` (with `ε < 1 / 2` and `1 + ε ≤ R`), there is a continuous frame `φ` along `f`
+equal to `ψ₀` and to `ψ₁` on the first two ends, and equal to `χ z ∘ h u` on the third, for a
+continuous loop `h` of automorphisms of `F` evaluated at the direction
+`u = Complex.circleDirection z = z / ‖z‖`. In the cylindrical end
+coordinate `z = 2 e^(-2π(s + i t))` at `∞` the direction is `e^(-2π i t)`, so the twist depends on
+the angular coordinate `t` alone: if `χ` converges along the end to a frame along a loop, so does
+`φ`. This is the form in which a frame of `u^* TM` along a Floer pair of pants `u` is chosen with
+given asymptotic frames along the orbits, up to a loop of automorphisms at the output orbit. The
+twist cannot be dropped: if a frame along `f` agreed with frames prescribed on all three ends, the
+transitions to these from a fixed global frame would be restrictions of one continuous family of
+automorphisms of `F` on `S`, so the winding numbers of their determinants along the three
+boundary circles would satisfy one linear relation, which general prescribed frames violate.
+
 ## The argument
 
 The real axis cuts `S` into the closed upper and lower halves `S₊ = {0 ≤ im z}` and
@@ -52,11 +70,24 @@ vanishes on `J` and is `1` on the other two components, such as `z ↦ (1 + re z
 components. The product of the three maps is `ĝ`. Then `ψ₊` on `S₊` and `ψ₋ ∘ ĝ` on `S₋` agree
 on the real axis and glue to a frame.
 
+For prescribed ends, the transitions `g₀`, `g₁` from a global frame `φ₀` to `ψ₀`, `ψ₁` are
+extended from the two discs to the whole of `S`. A continuous retraction of `ℂ ∖ {0}` onto the
+disc `‖z‖ ≤ ε` which sends the disc `‖z - 1‖ ≤ ε` to the point `ε` (radial projection, with the
+direction turned to the positive real axis near `1`) extends `g₀`; a path of automorphisms from
+`g₀ ε` back to the identity makes the extension the identity near `1`. Exchanging `0` and `1` by
+`z ↦ 1 - z` gives the same for `g₁`, and the product of the two extensions is `g₀` near `0` and
+`g₁` near `1`. Beyond the circle `‖z‖ = R` this extension `G` is replaced by the transition `g`
+to `χ` composed with the loop `h u = g(R u)⁻¹ G(R u)`; the two agree on the circle. Composing
+`φ₀` with the resulting family of automorphisms gives `φ`.
+
 ## Main results
 
 * `TauCeti.ThricePuncturedSphere.exists_continuous_frame`: a complex vector bundle with
   finite-dimensional model fibre has a continuous frame along every continuous map from
   `ℂ ∖ {0, 1}`.
+* `TauCeti.ThricePuncturedSphere.exists_continuous_frame_eq_of_ends_up_to_loop`: such a frame can be
+  chosen equal to given frames on the ends at `0` and `1`, and to a given frame twisted by a loop
+  of automorphisms depending only on the angle on the end at `∞`.
 
 ## References
 
@@ -99,6 +130,32 @@ private theorem norm_coe_sub_one_of_im_eq_zero {z : ThricePuncturedSphere}
     (hz : (z : ℂ).im = 0) : ‖(z : ℂ) - 1‖ = |(z : ℂ).re - 1| := by
   simpa using (Complex.abs_re_eq_norm.2 (by simpa using hz : ((z : ℂ) - 1).im = 0)).symm
 
+/-- **Carrying a family to the identity.** Let `g` be a family of automorphisms of `F`,
+continuous on a set `K` of `ℂ ∖ {0, 1}`, let `p` be a continuous map of `ℂ ∖ {0, 1}` into `K`,
+`c` a point of `ℂ ∖ {0, 1}` and `θ` a continuous time. Then there is a continuous family of
+automorphisms on the whole of `ℂ ∖ {0, 1}` which is `g z` at the points `z` with `θ z = 0` and
+`p z = z`, and the identity at the points with `θ z = 1` and `p z = c`: it is the point at time
+`θ z` of a path of automorphisms from the identity to the inverse of `g c`, followed by
+`g (p z)`. -/
+private theorem exists_continuous_eq_and_eq_refl {g : ThricePuncturedSphere → F ≃L[ℂ] F}
+    {K : Set ThricePuncturedSphere} (hg : ContinuousOn (fun z ↦ (g z : F →L[ℂ] F)) K)
+    {p : ThricePuncturedSphere → ThricePuncturedSphere} (hp : Continuous p) (hpK : ∀ z, p z ∈ K)
+    (c : ThricePuncturedSphere) {θ : ThricePuncturedSphere → unitInterval} (hθ : Continuous θ) :
+    ∃ h : ThricePuncturedSphere → F ≃L[ℂ] F, Continuous (fun z ↦ (h z : F →L[ℂ] F)) ∧
+      (∀ z, θ z = 0 → p z = z → h z = g z) ∧
+        ∀ z, θ z = 1 → p z = c → h z = ContinuousLinearEquiv.refl ℂ F := by
+  obtain ⟨Q, hQc, hQ₀, hQ₁⟩ := ContinuousLinearEquiv.exists_continuous_path_refl (g c).symm
+  refine ⟨fun z ↦ (Q (θ z)).trans (g (p z)), ?_, fun z hz hpz ↦ ?_, fun z hz hpz ↦ ?_⟩
+  · exact ((hg.comp_continuous hp hpK).clm_comp (hQc.comp hθ)).congr fun z ↦ by simp
+  · dsimp only
+    rw [hz, hQ₀, hpz]
+    ext v
+    simp
+  · dsimp only
+    rw [hz, hQ₁, hpz]
+    ext v
+    simp
+
 /-- **One component at a time.** Let `g` be a continuous family of automorphisms of `F` on the
 real points of `ℂ ∖ {0, 1}`, let `J` be a convex set of real numbers containing neither `0` nor
 `1`, `r` a continuous map of `ℂ ∖ {0, 1}` into `J` and `θ` a continuous time. Then there is a
@@ -126,23 +183,10 @@ private theorem exists_continuous_component {g : ThricePuncturedSphere → F ≃
     refine Continuous.subtype_mk (Complex.continuous_ofReal.comp ?_) _
     exact ((continuous_const.sub (continuous_subtypeVal.comp hθ)).mul hr).add
       ((continuous_subtypeVal.comp hθ).mul continuous_const)
-  -- A path of automorphisms from the identity to the inverse of the value at `c`.
-  obtain ⟨Q, hQc, hQ₀, hQ₁⟩ :=
-    ContinuousLinearEquiv.exists_continuous_path_refl (g (realPoint c (hJ' c hc))).symm
-  refine ⟨fun z ↦ (Q (θ z)).trans (g (p z)), ?_, fun z hz hzr ↦ ?_, fun z hz ↦ ?_⟩
-  · have hgp : Continuous fun z ↦ (g (p z) : F →L[ℂ] F) :=
-      hg.comp_continuous hpc fun z ↦ by simp [hp, realPoint]
-    exact (hgp.clm_comp (hQc.comp hθ)).congr fun z ↦ by simp
-  · have hpz : p z = z := Subtype.ext <| by simp [hp, hs, realPoint, hz, hzr]
-    dsimp only
-    rw [hz, hQ₀, hpz]
-    ext v
-    simp
-  · have hpz : p z = realPoint c (hJ' c hc) := Subtype.ext <| by simp [hp, hs, realPoint, hz]
-    dsimp only
-    rw [hz, hQ₁, hpz]
-    ext v
-    simp
+  obtain ⟨h, hhc, hh₀, hh₁⟩ := exists_continuous_eq_and_eq_refl hg hpc
+    (fun z ↦ by simp [hp, realPoint]) (realPoint c (hJ' c hc)) hθ
+  exact ⟨h, hhc, fun z hz hzr ↦ hh₀ z hz (Subtype.ext <| by simp [hp, hs, realPoint, hz, hzr]),
+    fun z hz ↦ hh₁ z hz (Subtype.ext <| by simp [hp, hs, realPoint, hz])⟩
 
 /-- The time which is `0` on the real points of `(-∞, 0)` and `1` on those of `(0, ∞)`. -/
 private def leftTime (z : ThricePuncturedSphere) : unitInterval :=
@@ -312,6 +356,233 @@ private theorem exists_continuous_eq_of_im_eq_zero {g : ThricePuncturedSphere �
 
 end Extension
 
+/-! ### Extending a family of automorphisms from the ends -/
+
+section DiscExtension
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
+
+/-- The time which is `1` on the disc `‖z - 1‖ ≤ ε` and `0` off the disc `‖z - 1‖ < 1 - ε`: one
+minus the ramp `TauCeti.ramp ε (1 - 2 ε)` from `0` at `ε` to `1` at `1 - ε`. -/
+private def freezeWeight (ε : ℝ) (z : ℂ) : unitInterval :=
+  unitInterval.symm ⟨ramp ε (1 - 2 * ε) ‖z - 1‖, ramp_nonneg _ _ _, ramp_le_one _ _ _⟩
+
+private theorem freezeWeight_eq_zero {ε : ℝ} (hε : ε < 1 / 2) {z : ℂ} (hz : 1 - ε ≤ ‖z - 1‖) :
+    (freezeWeight ε z : ℝ) = 0 := by
+  simp [freezeWeight, ramp_eq_one (by linarith : 0 < 1 - 2 * ε) (by linarith : ε + (1 - 2 * ε) ≤ _)]
+
+private theorem freezeWeight_eq_one {ε : ℝ} (hε : ε ≤ 1 / 2) {z : ℂ} (hz : ‖z - 1‖ ≤ ε) :
+    (freezeWeight ε z : ℝ) = 1 := by
+  simp [freezeWeight, ramp_eq_zero (by linarith : 0 ≤ 1 - 2 * ε) hz]
+
+/-- The direction `(1 - λ) z + λ ‖z‖` for the weight `λ = freezeWeight ε z`, which turns the
+direction of `z` to the positive real axis near `1`. -/
+private def frozenDir (ε : ℝ) (z : ℂ) : ℂ :=
+  ((1 - freezeWeight ε z : ℝ) : ℂ) * z + ((freezeWeight ε z * ‖z‖ : ℝ) : ℂ)
+
+private theorem continuous_frozenDir (ε : ℝ) : Continuous (frozenDir ε) := by
+  have : Continuous fun z ↦ (freezeWeight ε z : ℝ) := by
+    simp only [freezeWeight, unitInterval.coe_symm_eq]
+    fun_prop
+  unfold frozenDir
+  fun_prop
+
+private theorem frozenDir_ne_zero {ε : ℝ} (hε₀ : 0 ≤ ε) (hε : ε < 1 / 2) {z : ℂ} (hz : z ≠ 0) :
+    frozenDir ε z ≠ 0 := by
+  by_cases h : ‖z - 1‖ < 1 - ε
+  · -- Near `1` the real part of `z` is positive, and so is that of the direction.
+    have hre : 0 < z.re := by
+      have := (Complex.abs_re_le_norm (z - 1)).trans_lt h
+      rw [Complex.sub_re, Complex.one_re, abs_lt] at this
+      linarith
+    have hle : z.re ≤ ‖z‖ := Complex.re_le_norm z
+    intro h0
+    have := congrArg Complex.re h0
+    simp only [frozenDir, Complex.add_re, Complex.re_ofReal_mul, Complex.ofReal_re,
+      Complex.zero_re] at this
+    nlinarith [unitInterval.nonneg (freezeWeight ε z), unitInterval.le_one (freezeWeight ε z)]
+  · simpa [frozenDir, freezeWeight_eq_zero hε (not_lt.1 h)] using hz
+
+/-- The retraction `z ↦ min ‖z‖ ε · Complex.circleDirection d` of `ℂ ∖ {0}` onto the punctured
+disc `‖z‖ ≤ ε`, with `d = frozenDir ε z`. It fixes that disc and sends the disc `‖z - 1‖ ≤ ε` to
+the point `ε`. -/
+private def frozenRetraction (ε : ℝ) (z : ℂ) : ℂ :=
+  (min ‖z‖ ε : ℝ) * Complex.circleDirection (frozenDir ε z)
+
+private theorem norm_frozenRetraction {ε : ℝ} (hε₀ : 0 ≤ ε) (z : ℂ) :
+    ‖frozenRetraction ε z‖ = min ‖z‖ ε :=
+  Circle.norm_ofReal_mul_coe (le_min (norm_nonneg z) hε₀) _
+
+private theorem frozenRetraction_of_norm_le {ε : ℝ} (hε : ε < 1 / 2) {z : ℂ}
+    (hzε : ‖z‖ ≤ ε) : frozenRetraction ε z = z := by
+  have h₁ : 1 - ε ≤ ‖z - 1‖ := by
+    linarith [norm_sub_norm_le (1 : ℂ) z, norm_sub_rev (1 : ℂ) z, norm_one (α := ℂ)]
+  have hd : frozenDir ε z = z := by simp [frozenDir, freezeWeight_eq_zero hε h₁]
+  rw [frozenRetraction, hd, min_eq_left hzε, Complex.ofReal_norm_mul_circleDirection]
+
+private theorem frozenRetraction_of_norm_sub_one_le {ε : ℝ} (hε : ε < 1 / 2) {z : ℂ}
+    (hz : ‖z - 1‖ ≤ ε) : frozenRetraction ε z = ε := by
+  have h₁ : 1 - ε ≤ ‖z‖ := by
+    linarith [norm_le_norm_sub_add (1 : ℂ) z, norm_sub_rev (1 : ℂ) z, norm_one (α := ℂ)]
+  have hd : frozenDir ε z = (‖z‖ : ℂ) * (1 : Circle) := by
+    simp [frozenDir, freezeWeight_eq_one hε.le hz]
+  rw [frozenRetraction, hd, Complex.circleDirection_ofReal_mul_of_pos (by linarith),
+    Complex.circleDirection_coe, min_eq_right (by linarith), Circle.coe_one, mul_one]
+
+/-- **A retraction onto the disc about `0`.** For `0 < ε < 1 / 2` there is a continuous map of
+`ℂ ∖ {0, 1}` into the points `‖z‖ ≤ ε` which fixes them and sends the disc `‖z - 1‖ ≤ ε` to the
+point `ε`. -/
+private theorem exists_continuous_retraction {ε : ℝ} (hε₀ : 0 < ε) (hε : ε < 1 / 2) :
+    ∃ p : ThricePuncturedSphere → ThricePuncturedSphere, Continuous p ∧
+      (∀ z, ‖(p z : ℂ)‖ ≤ ε) ∧ (∀ z : ThricePuncturedSphere, ‖(z : ℂ)‖ ≤ ε → p z = z) ∧
+        ∀ z : ThricePuncturedSphere, ‖(z : ℂ) - 1‖ ≤ ε → (p z : ℂ) = ε := by
+  have hp (z : ThricePuncturedSphere) :
+      frozenRetraction ε z ≠ 0 ∧ frozenRetraction ε z ≠ 1 := by
+    have hn := norm_frozenRetraction hε₀.le (z : ℂ)
+    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · rw [h, norm_zero] at hn
+      exact (lt_min (norm_pos_iff.2 z.property.1) hε₀).ne hn
+    · rw [h, norm_one] at hn
+      linarith [min_le_right ‖(z : ℂ)‖ ε]
+  refine ⟨fun z ↦ ⟨frozenRetraction ε z, hp z⟩, ?_, fun z ↦ ?_, fun z hz ↦ ?_, fun z hz ↦ ?_⟩
+  · have hd : Continuous fun z : ThricePuncturedSphere ↦
+        Complex.circleDirection (frozenDir ε z) :=
+      continuousOn_univ.1 (((continuous_frozenDir ε).comp continuous_subtypeVal).continuousOn
+        |>.circleDirection fun z _ ↦ frozenDir_ne_zero hε₀.le hε z.property.1)
+    exact Continuous.subtype_mk (by unfold frozenRetraction; fun_prop) _
+  · exact (norm_frozenRetraction hε₀.le _).trans_le (min_le_right _ _)
+  · exact Subtype.ext (frozenRetraction_of_norm_le hε hz)
+  · exact frozenRetraction_of_norm_sub_one_le hε hz
+
+/-- **Extension from the disc about `0`.** A continuous family of automorphisms of `F` on the
+points `‖z‖ ≤ ε` of `ℂ ∖ {0, 1}`, for `ε < 1 / 2`, is the restriction of a continuous family of
+automorphisms on the whole of `ℂ ∖ {0, 1}` which is the identity on the disc `‖z - 1‖ ≤ ε`. -/
+private theorem exists_continuous_eq_of_norm_le {g : ThricePuncturedSphere → F ≃L[ℂ] F} {ε : ℝ}
+    (hε₀ : 0 < ε) (hε : ε < 1 / 2)
+    (hg : ContinuousOn (fun z ↦ (g z : F →L[ℂ] F)) {z : ThricePuncturedSphere | ‖(z : ℂ)‖ ≤ ε}) :
+    ∃ A : ThricePuncturedSphere → F ≃L[ℂ] F, Continuous (fun z ↦ (A z : F →L[ℂ] F)) ∧
+      (∀ z : ThricePuncturedSphere, ‖(z : ℂ)‖ ≤ ε → A z = g z) ∧
+        ∀ z : ThricePuncturedSphere, ‖(z : ℂ) - 1‖ ≤ ε → A z = ContinuousLinearEquiv.refl ℂ F := by
+  obtain ⟨p, hpc, hpε, hp₀, hp₁⟩ := exists_continuous_retraction hε₀ hε
+  -- The image `ε` of the disc about `1`.
+  let c : ThricePuncturedSphere :=
+    ⟨(ε : ℂ), by exact_mod_cast hε₀.ne', by exact_mod_cast (show ε ≠ 1 by linarith)⟩
+  -- The time which is `0` on the disc about `0` and `1` on the disc about `1`.
+  let τ : ThricePuncturedSphere → unitInterval :=
+    fun z ↦ ⟨ramp ε (1 - 2 * ε) ‖(z : ℂ)‖, ramp_nonneg _ _ _, ramp_le_one _ _ _⟩
+  have hτ : Continuous τ := (by fun_prop : Continuous fun z : ThricePuncturedSphere ↦
+    ramp ε (1 - 2 * ε) ‖(z : ℂ)‖).subtype_mk _
+  obtain ⟨A, hAc, hA₀, hA₁⟩ := exists_continuous_eq_and_eq_refl hg hpc hpε c hτ
+  refine ⟨A, hAc, fun z hz ↦ hA₀ z (Subtype.ext (ramp_eq_zero (by linarith) hz)) (hp₀ z hz),
+    fun z hz ↦ hA₁ z (Subtype.ext (ramp_eq_one (by linarith) ?_)) (Subtype.ext (hp₁ z hz))⟩
+  linarith [norm_le_norm_sub_add (1 : ℂ) z, norm_sub_rev (1 : ℂ) (z : ℂ), norm_one (α := ℂ)]
+
+/-- **Extension from the discs about `0` and `1`.** Continuous families of automorphisms of `F` on
+the points `‖z‖ ≤ ε` and on the points `‖z - 1‖ ≤ ε` of `ℂ ∖ {0, 1}`, for `ε < 1 / 2`, are the
+restrictions of one continuous family of automorphisms on the whole of `ℂ ∖ {0, 1}`. -/
+private theorem exists_continuous_eq_of_norm_le_of_norm_sub_one_le
+    {g₀ g₁ : ThricePuncturedSphere → F ≃L[ℂ] F} {ε : ℝ} (hε₀ : 0 < ε) (hε : ε < 1 / 2)
+    (hg₀ : ContinuousOn (fun z ↦ (g₀ z : F →L[ℂ] F)) {z : ThricePuncturedSphere | ‖(z : ℂ)‖ ≤ ε})
+    (hg₁ : ContinuousOn (fun z ↦ (g₁ z : F →L[ℂ] F))
+      {z : ThricePuncturedSphere | ‖(z : ℂ) - 1‖ ≤ ε}) :
+    ∃ G : ThricePuncturedSphere → F ≃L[ℂ] F, Continuous (fun z ↦ (G z : F →L[ℂ] F)) ∧
+      (∀ z : ThricePuncturedSphere, ‖(z : ℂ)‖ ≤ ε → G z = g₀ z) ∧
+        ∀ z : ThricePuncturedSphere, ‖(z : ℂ) - 1‖ ≤ ε → G z = g₁ z := by
+  obtain ⟨A, hAc, hA₀, hA₁⟩ := exists_continuous_eq_of_norm_le hε₀ hε hg₀
+  -- The extension from the disc about `1`, through the exchange `z ↦ 1 - z` of `0` and `1`.
+  obtain ⟨B, hBc, hB₁, hB₀⟩ := exists_continuous_eq_of_norm_le (g := fun z ↦ g₁ (mob01 z)) hε₀ hε
+    (hg₁.comp mob01.continuous.continuousOn fun z hz ↦ by simpa [norm_sub_rev] using hz)
+  refine ⟨fun z ↦ (B (mob01 z)).trans (A z), ?_, fun z hz ↦ ?_, fun z hz ↦ ?_⟩
+  · exact (hAc.clm_comp (hBc.comp mob01.continuous)).congr fun z ↦ by simp
+  · dsimp only
+    rw [hB₀ _ (by simpa [norm_sub_rev] using hz), hA₀ z hz]
+    ext v
+    simp
+  · dsimp only
+    rw [hB₁ _ (by simpa [norm_sub_rev] using hz), hA₁ z hz, mob01_mob01]
+    ext v
+    simp
+
+/-- The point `R u` of `ℂ ∖ {0, 1}` on the circle `‖z‖ = R`, for `1 < R`. -/
+private def circlePoint {R : ℝ} (hR : 1 < R) (u : Circle) : ThricePuncturedSphere :=
+  ⟨(R : ℂ) * u, by
+    have hn := Circle.norm_ofReal_mul_coe (by linarith : (0 : ℝ) ≤ R) u
+    exact ⟨fun h ↦ by rw [h, norm_zero] at hn; linarith,
+      fun h ↦ by rw [h, norm_one] at hn; linarith⟩⟩
+
+private theorem coe_circlePoint {R : ℝ} (hR : 1 < R) (u : Circle) :
+    ((circlePoint hR u : ThricePuncturedSphere) : ℂ) = R * u :=
+  rfl
+
+private theorem norm_circlePoint {R : ℝ} (hR : 1 < R) (u : Circle) :
+    ‖((circlePoint hR u : ThricePuncturedSphere) : ℂ)‖ = R := by
+  rw [coe_circlePoint, Circle.norm_ofReal_mul_coe (by linarith)]
+
+private theorem continuous_circlePoint {R : ℝ} (hR : 1 < R) : Continuous (circlePoint hR) :=
+  Continuous.subtype_mk (continuous_const.mul continuous_subtypeVal) _
+
+/-- **Extension from the three ends.** Let `g₀`, `g₁` and `g` be families of automorphisms of `F`,
+continuous on the points `‖z‖ ≤ ε`, `‖z - 1‖ ≤ ε` and `R ≤ ‖z‖` of `ℂ ∖ {0, 1}` respectively, with
+`ε < 1 / 2` and `1 + ε ≤ R`, the inverses of `g` being continuous as well. There is a continuous
+family of automorphisms on the whole of `ℂ ∖ {0, 1}` which is `g₀` and `g₁` on the first two
+sets, and which on the third is `g` composed with a continuous loop `h` of automorphisms of `F`
+evaluated at the direction `Complex.circleDirection z = z / ‖z‖`. -/
+private theorem exists_continuous_eq_of_ends_up_to_loop
+    {g₀ g₁ g : ThricePuncturedSphere → F ≃L[ℂ] F}
+    {ε R : ℝ} (hε₀ : 0 < ε) (hε : ε < 1 / 2) (hR : 1 + ε ≤ R)
+    (hg₀ : ContinuousOn (fun z ↦ (g₀ z : F →L[ℂ] F)) {z : ThricePuncturedSphere | ‖(z : ℂ)‖ ≤ ε})
+    (hg₁ : ContinuousOn (fun z ↦ (g₁ z : F →L[ℂ] F))
+      {z : ThricePuncturedSphere | ‖(z : ℂ) - 1‖ ≤ ε})
+    (hg : ContinuousOn (fun z ↦ (g z : F →L[ℂ] F)) {z : ThricePuncturedSphere | R ≤ ‖(z : ℂ)‖})
+    (hg' : ContinuousOn (fun z ↦ ((g z).symm : F →L[ℂ] F))
+      {z : ThricePuncturedSphere | R ≤ ‖(z : ℂ)‖}) :
+    ∃ ĝ : ThricePuncturedSphere → F ≃L[ℂ] F, Continuous (fun z ↦ (ĝ z : F →L[ℂ] F)) ∧
+      (∀ z : ThricePuncturedSphere, ‖(z : ℂ)‖ ≤ ε → ĝ z = g₀ z) ∧
+      (∀ z : ThricePuncturedSphere, ‖(z : ℂ) - 1‖ ≤ ε → ĝ z = g₁ z) ∧
+      ∃ h : Circle → F ≃L[ℂ] F, Continuous (fun u ↦ (h u : F →L[ℂ] F)) ∧
+        ∀ z : ThricePuncturedSphere, R ≤ ‖(z : ℂ)‖ →
+          ĝ z = (h (Complex.circleDirection z)).trans (g z) := by
+  have hR₁ : 1 < R := by linarith
+  obtain ⟨G, hGc, hG₀, hG₁⟩ := exists_continuous_eq_of_norm_le_of_norm_sub_one_le hε₀ hε hg₀ hg₁
+  -- The twist `h u = g⁻¹ ∘ G` at the point `R u` of the circle `‖z‖ = R`.
+  let p := circlePoint hR₁
+  let h : Circle → F ≃L[ℂ] F := fun u ↦ (G (p u)).trans (g (p u)).symm
+  have hhc : Continuous fun u ↦ (h u : F →L[ℂ] F) :=
+    ((hg'.comp_continuous (continuous_circlePoint hR₁) fun u ↦ (norm_circlePoint hR₁ u).ge).clm_comp
+      (hGc.comp (continuous_circlePoint hR₁))).congr fun u ↦ ContinuousLinearEquiv.comp_coe _ _
+  have hpd {z : ThricePuncturedSphere} (hz : ‖(z : ℂ)‖ = R) :
+      p (Complex.circleDirection z) = z := by
+    refine Subtype.ext ?_
+    rw [coe_circlePoint, ← hz, Complex.ofReal_norm_mul_circleDirection]
+  have hdc : Continuous fun z : ThricePuncturedSphere ↦ Complex.circleDirection z :=
+    continuousOn_univ.1 (continuous_subtypeVal.continuousOn.circleDirection
+      fun z _ ↦ z.property.1)
+  -- Inside the circle `‖z‖ = R` the family is `G`, beyond it `g ∘ h`; they agree on the circle.
+  let ĝ : ThricePuncturedSphere → F ≃L[ℂ] F := fun z ↦
+    if ‖(z : ℂ)‖ ≤ R then G z else (h (Complex.circleDirection z)).trans (g z)
+  have hĝ : Continuous fun z ↦ (ĝ z : F →L[ℂ] F) := by
+    refine (continuous_if_le (continuous_norm.comp continuous_subtypeVal) continuous_const
+      hGc.continuousOn ((hg.clm_comp (hhc.comp hdc).continuousOn).congr
+        fun z _ ↦ ContinuousLinearEquiv.comp_coe _ _) fun z hz ↦ ?_).congr fun z ↦ ?_
+    · have hGz : G z = (h (Complex.circleDirection z)).trans (g z) := by
+        simp only [h, hpd hz]
+        ext v
+        simp
+      simp [hGz]
+    · simp only [ĝ, Function.comp_apply]
+      split_ifs <;> simp
+  refine ⟨ĝ, hĝ, fun z hz ↦ ?_, fun z hz ↦ ?_, h, hhc, fun z hz ↦ ?_⟩
+  · simp [ĝ, show ‖(z : ℂ)‖ ≤ R by linarith, hG₀ z hz]
+  · simp [ĝ, show ‖(z : ℂ)‖ ≤ R by linarith [norm_le_norm_sub_add (z : ℂ) 1, norm_one (α := ℂ)],
+      hG₁ z hz]
+  · by_cases hzR : ‖(z : ℂ)‖ ≤ R
+    · simp only [ĝ, hzR, ite_true, h, hpd (le_antisymm hzR hz)]
+      ext v
+      simp
+    · simp [ĝ, hzR]
+
+end DiscExtension
+
 /-! ### Frames along maps of the thrice-punctured sphere -/
 
 section Frame
@@ -433,6 +704,51 @@ theorem exists_continuous_frame {f : ThricePuncturedSphere → X} (hf : Continuo
     fun z h ↦ ?_⟩
   ext v
   simp [hĝ z h, g, h]
+
+/-- **Frames along the thrice-punctured sphere with prescribed ends.** Let `ψ₀`, `ψ₁` and `χ` be
+frames of a complex vector bundle `E` along a continuous map `f` from `ℂ ∖ {0, 1}`, continuous on
+the end `‖z‖ ≤ ε` at `0`, the end `‖z - 1‖ ≤ ε` at `1` and the end `R ≤ ‖z‖` at `∞`, with
+`ε < 1 / 2` and `1 + ε ≤ R`. There is a continuous frame `φ` along `f` which is `ψ₀` on the end at
+`0` and `ψ₁` on the end at `1`, and which on the end at `∞` is `χ` twisted by a continuous loop
+of automorphisms `h` of `F` evaluated at the direction `Complex.circleDirection z = z / ‖z‖`:
+`φ z = χ z ∘ h (z / ‖z‖)`.
+
+The twist cannot be avoided in general: if a frame along `f` agreed with frames prescribed on all
+three ends, the winding numbers of the determinants of the transitions to them from a global
+frame, along the three boundary circles, would satisfy one linear relation. -/
+theorem exists_continuous_frame_eq_of_ends_up_to_loop {f : ThricePuncturedSphere → X}
+    (hf : Continuous f)
+    {ε R : ℝ} (hε₀ : 0 < ε) (hε : ε < 1 / 2) (hR : 1 + ε ≤ R) {ψ₀ ψ₁ χ : ∀ z, F ≃L[ℂ] E (f z)}
+    (hψ₀ : ContinuousOn (fun q : ThricePuncturedSphere × F ↦ TotalSpace.mk' F (f q.1) (ψ₀ q.1 q.2))
+      ({z : ThricePuncturedSphere | ‖(z : ℂ)‖ ≤ ε} ×ˢ univ))
+    (hψ₁ : ContinuousOn (fun q : ThricePuncturedSphere × F ↦ TotalSpace.mk' F (f q.1) (ψ₁ q.1 q.2))
+      ({z : ThricePuncturedSphere | ‖(z : ℂ) - 1‖ ≤ ε} ×ˢ univ))
+    (hχ : ContinuousOn (fun q : ThricePuncturedSphere × F ↦ TotalSpace.mk' F (f q.1) (χ q.1 q.2))
+      ({z : ThricePuncturedSphere | R ≤ ‖(z : ℂ)‖} ×ˢ univ)) :
+    ∃ φ : ∀ z, F ≃L[ℂ] E (f z),
+      Continuous (fun q : ThricePuncturedSphere × F ↦ TotalSpace.mk' F (f q.1) (φ q.1 q.2)) ∧
+      (∀ z : ThricePuncturedSphere, ‖(z : ℂ)‖ ≤ ε → φ z = ψ₀ z) ∧
+      (∀ z : ThricePuncturedSphere, ‖(z : ℂ) - 1‖ ≤ ε → φ z = ψ₁ z) ∧
+      ∃ h : Circle → F ≃L[ℂ] F, Continuous (fun u ↦ (h u : F →L[ℂ] F)) ∧
+        ∀ z : ThricePuncturedSphere, R ≤ ‖(z : ℂ)‖ →
+          φ z = (h (Complex.circleDirection z)).trans (χ z) := by
+  -- A global frame, corrected by the extension `ĝ` of the transitions to the prescribed frames.
+  obtain ⟨φ₀, hφ₀⟩ := exists_continuous_frame (F := F) (E := E) hf
+  obtain ⟨ĝ, hĝ, hĝ₀, hĝ₁, h, hhc, hĝR⟩ := exists_continuous_eq_of_ends_up_to_loop hε₀ hε hR
+    (continuousOn_trans_symm_of_continuousOn_frame hψ₀ hφ₀.continuousOn)
+    (continuousOn_trans_symm_of_continuousOn_frame hψ₁ hφ₀.continuousOn)
+    (continuousOn_trans_symm_of_continuousOn_frame hχ hφ₀.continuousOn)
+    ((continuousOn_trans_symm_of_continuousOn_frame hφ₀.continuousOn hχ).congr fun z _ ↦ by
+      ext v
+      simp)
+  refine ⟨fun z ↦ (ĝ z).trans (φ₀ z), ?_, fun z hz ↦ ?_, fun z hz ↦ ?_, h, hhc,
+    fun z hz ↦ ?_⟩
+  · exact (hφ₀.comp (continuous_fst.prodMk ((hĝ.comp continuous_fst).clm_apply
+      continuous_snd))).congr fun q ↦ by simp
+  all_goals ext v
+  · simp [hĝ₀ z hz]
+  · simp [hĝ₁ z hz]
+  · simp [hĝR z hz]
 
 end Frame
 

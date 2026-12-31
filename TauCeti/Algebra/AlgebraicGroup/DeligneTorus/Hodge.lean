@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer.BaseChange
+public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.Geometry.Hodge.Decomposition
-public import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # The Hodge decomposition of a representation of the Deligne torus
@@ -40,16 +40,19 @@ weight `n`.
 ## Main definitions
 
 * `TauCeti.DeligneTorus.hodgeComponent V p q`: the subspace `V^{p,q}` of `ℂ ⊗[ℝ] V`.
+* `TauCeti.DeligneTorus.hodgeGrading V`: the grading of `ℂ ⊗[ℝ] V` by the Hodge components.
 
 ## Main results
 
 * `TauCeti.DeligneTorus.endOfPoint_rTensor_of_mem_hodgeComponent`: a point `g` of `S` with
   values in a complex algebra acts on `V^{p,q}` by the character `(-p, -q)` of `g`. For complex
   points this is `TauCeti.DeligneTorus.endOfPoint_of_mem_hodgeComponent`, for real points
-  `TauCeti.DeligneTorus.endOfPoint_real_of_mem_hodgeComponent`, and for the weight
-  `TauCeti.DeligneTorus.endOfPoint_weight_of_mem_hodgeComponent`.
+  `TauCeti.DeligneTorus.endOfPoint_real_of_mem_hodgeComponent` and
+  `TauCeti.DeligneTorus.baseChange_basePointsRepresentation_of_mem_hodgeComponent`, and for the
+  weight `TauCeti.DeligneTorus.endOfPoint_weight_of_mem_hodgeComponent`.
 * `TauCeti.DeligneTorus.mem_hodgeComponent_iff`: `V^{p,q}` is cut out by the action of the
   universal point of `𝔾ₘ × 𝔾ₘ`.
+* `TauCeti.DeligneTorus.map_mem_hodgeComponent`: morphisms of representations preserve Hodge types.
 * `TauCeti.DeligneTorus.isInternal_hodgeComponent`: `ℂ ⊗[ℝ] V` is the internal direct sum of the
   `V^{p,q}`.
 * `TauCeti.DeligneTorus.finite_setOf_hodgeComponent_ne_bot`: a finite-dimensional
@@ -112,20 +115,6 @@ section Points
 -- real module structure on `R`.
 variable {R : Type*} [CommRing R] [Algebra ℂ R]
 
-/-- The action of the `ℂ`-linear extension of a point `f` of `S` on `1 ⊗ v` in `R ⊗[ℂ] (ℂ ⊗[ℝ] V)`
-is multiplication by `c` exactly when `f` acts by `c` on the image of `v` in `R ⊗[ℝ] V`. -/
-private theorem endOfPoint_liftEquiv_one_tmul_eq_tmul_iff (f : S →ₐ[ℝ] R) (c : R)
-    (v : ℂ ⊗[ℝ] V) :
-    letI := Comodule.baseChange (R := ℝ) (H := S) (M := V) ℂ
-    Comodule.endOfPoint (ℂ ⊗[ℝ] V) (AlgHom.liftEquiv ℝ ℂ S R f) (1 ⊗ₜ v) = c ⊗ₜ v ↔
-      Comodule.endOfPoint V f (LinearMap.rTensor V (IsScalarTower.toAlgHom ℝ ℂ R).toLinearMap v) =
-        c • LinearMap.rTensor V (IsScalarTower.toAlgHom ℝ ℂ R).toLinearMap v := by
-  let _ := Comodule.baseChange (R := ℝ) (H := S) (M := V) ℂ
-  rw [← (TensorProduct.AlgebraTensorModule.cancelBaseChange ℝ ℂ R R V).injective.eq_iff,
-    Comodule.cancelBaseChange_endOfPoint_liftEquiv,
-    TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor,
-    TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, one_smul]
-
 /-- **A point of `S` acts on `V^{p,q}` by the character `(-p, -q)`.** For a point `g` of `S`
 with values in a complex algebra `R`, with coordinates `(z₁, z₂)` in `S(R) ≃ Rˣ × Rˣ`, and for
 `v ∈ V^{p,q}`, the action of `g` on the image of `v` in `R ⊗[ℝ] V` is multiplication by
@@ -151,7 +140,7 @@ theorem endOfPoint_rTensor_of_mem_hodgeComponent (g : WithConv (S →ₐ[ℝ] R)
     splittingBialgEquiv.toBialgHom χ 1
     ((hodgeComponent_def V p q).le hv)
   rw [hχ, one_mul, hχ'] at h
-  exact (endOfPoint_liftEquiv_one_tmul_eq_tmul_iff _ _ v).mp h
+  exact (Comodule.endOfPoint_liftEquiv_one_tmul_eq_tmul_iff _ _ v).mp h
 
 /-- **A complex point of `S` acts on `V^{p,q}` by the character `(-p, -q)`**: a point `g` of
 `S(ℂ) ≃ ℂˣ × ℂˣ` with coordinates `(z₁, z₂)` acts on `V^{p,q}` by `z₁ ^ (-p) * z₂ ^ (-q)`. -/
@@ -171,6 +160,15 @@ theorem endOfPoint_real_of_mem_hodgeComponent (f : WithConv (S →ₐ[ℝ] ℝ))
       ((realPointsMulEquiv f ^ (-p) * star (realPointsMulEquiv f) ^ (-q) : ℂˣ) : ℂ) • v := by
   have h := endOfPoint_of_mem_hodgeComponent (AlgHom.mapValue (Algebra.ofId ℝ ℂ) f) hv
   rwa [characterGroup_apply, complexSplitting_real, AlgHom.mapValue_apply, ofConv_toConv] at h
+
+/-- The complexified action of a real point `z ∈ S(ℝ) = ℂˣ` is multiplication by
+`z ^ (-p) * conj z ^ (-q)` on `V^{p,q}`. -/
+theorem baseChange_basePointsRepresentation_of_mem_hodgeComponent
+    (z : WithConv (S →ₐ[ℝ] ℝ)) {p q : ℤ} {v : ℂ ⊗[ℝ] V} (hv : v ∈ hodgeComponent V p q) :
+    (Comodule.basePointsRepresentation V z).baseChange ℂ v =
+      ((realPointsMulEquiv z ^ (-p) * star (realPointsMulEquiv z) ^ (-q) : ℂˣ) : ℂ) • v := by
+  rw [← endOfPoint_real_of_mem_hodgeComponent z hv, ← Comodule.endOfPoint_mapValue_algebraOfId,
+    AlgHom.mapValue_apply, ofConv_toConv]
 
 /-- **The weight `w(r)` acts on `V^{p,q}` by `r ^ (p + q)`.** -/
 theorem endOfPoint_weight_of_mem_hodgeComponent (r : Rˣ) {p q : ℤ} {v : ℂ ⊗[ℝ] V}
@@ -205,9 +203,23 @@ theorem mem_hodgeComponent_iff {p q : ℤ} {v : ℂ ⊗[ℝ] V} :
           AlgHom.liftEquiv ℝ ℂ S _ splittingPoint.ofConv :=
       AlgHom.ext fun x ↦ by simp [← splittingBialgEquiv_toAlgHom]
     rw [← hodgeComponent_def, halg] at hiff
-    exact hiff.mpr ((endOfPoint_liftEquiv_one_tmul_eq_tmul_iff _ _ v).mpr hv)
+    exact hiff.mpr ((Comodule.endOfPoint_liftEquiv_one_tmul_eq_tmul_iff _ _ v).mpr hv)
 
 end Points
+
+/-! ### Functoriality -/
+
+/-- **Morphisms of representations preserve Hodge types**: the complexification of a morphism
+`V → W` of representations of `S` maps `V^{p,q}` into `W^{p,q}`. -/
+theorem map_mem_hodgeComponent {W : Type*} [AddCommGroup W] [Module ℝ W] [Comodule ℝ S W]
+    (f : Comodule.Hom ℝ S V W) {p q : ℤ} {v : ℂ ⊗[ℝ] V} (hv : v ∈ hodgeComponent V p q) :
+    f.toLinearMap.baseChange ℂ v ∈ hodgeComponent W p q := by
+  let _ := Comodule.baseChange (R := ℝ) (H := S) (M := V) ℂ
+  let _ := Comodule.baseChange (R := ℝ) (H := S) (M := W) ℂ
+  rw [hodgeComponent_def] at hv ⊢
+  rw [← Comodule.Hom.baseChange_toLinearMap]
+  exact DiagonalizableGroup.map_mem_weightSpace
+    splittingBialgEquiv.toBialgHom.toCoalgHom (f.baseChange ℂ) hv
 
 /-! ### The Hodge decomposition -/
 
@@ -237,6 +249,19 @@ theorem isInternal_hodgeComponent :
   exact DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
     (h.submodule_iSupIndep.comp hodgeIndexEquiv.injective)
     ((hodgeIndexEquiv.surjective.iSup_comp _).trans h.submodule_iSup_eq_top)
+
+variable (V) in
+/-- The grading of the complexification `ℂ ⊗[ℝ] V` of a representation of `S` by its Hodge
+components `V^{p,q}`. -/
+noncomputable def hodgeGrading : InternalGrading ℂ (ℂ ⊗[ℝ] V) (ℤ × ℤ) :=
+  ⟨fun pq ↦ hodgeComponent V pq.1 pq.2, isInternal_hodgeComponent V⟩
+
+variable (V) in
+/-- The piece of degree `(p, q)` of `hodgeGrading V` is `V^{p,q}`. -/
+@[simp]
+theorem hodgeGrading_piece (pq : ℤ × ℤ) :
+    (hodgeGrading V).piece pq = hodgeComponent V pq.1 pq.2 :=
+  (rfl)
 
 variable (V) in
 /-- **A finite-dimensional representation of `S` has only finitely many nonzero Hodge

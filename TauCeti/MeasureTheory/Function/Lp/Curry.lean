@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Module.Normalize
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
+import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 
 /-!
 # Fubini's theorem for Bochner spaces
@@ -71,6 +72,8 @@ continuous linear map with its rectangle formula.
   `Lᵖ(μ ⊗ ν; E) ≃ Lᵖ(μ; Lᵖ(ν; E))`, with the section formula for its inverse
   `MeasureTheory.Lp.ae_ae_curryEquiv_symm_apply` and the rectangle formula for its inverse
   `MeasureTheory.Lp.curryEquiv_symm_indicatorConstLp`.
+* `HasSum.tendsto_eLpNorm_sum_smul_prod`: uncurrying a convergent series of elementary tensors
+  gives convergence in the product norm.
 * `MeasureTheory.Lp.dense_span_indicatorConstLp_prod`,
   `MeasureTheory.Lp.continuousLinearMap_ext_indicatorConstLp_prod`: the indicator classes of
   rectangles with measurable sides of finite measure span a dense subspace of `Lᵖ(μ ⊗ ν; E)`, so
@@ -289,7 +292,6 @@ private theorem stronglyMeasurable_curryLp_indicator [Fact (1 ≤ p)] (hp : p �
   by_cases hc : c = 0
   · rw [hc, indicator_zero, ← Pi.zero_def, curryLp_zero]
     exact stronglyMeasurable_zero
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   set G := {x : α | ν (Prod.mk x ⁻¹' A) < ∞}
   have hG : MeasurableSet G := measurableSet_lt (measurable_measure_prodMk_left hA) measurable_const
   have hS (k : ℕ) : ν (spanningSets ν k) ≠ ∞ := (measure_spanningSets_lt_top ν k).ne
@@ -308,7 +310,7 @@ private theorem stronglyMeasurable_curryLp_indicator [Fact (1 ≤ p)] (hp : p �
     rw [curryLp_of_not_memLp]
     · exact tendsto_const_nhds
     rw [indicator_section,
-      TauCeti.memLp_indicator_const_iff (measurable_prodMk_left hA).nullMeasurableSet hp0 hp]
+      TauCeti.memLp_indicator_const_iff (measurable_prodMk_left hA).nullMeasurableSet hp]
     exact not_or.2 ⟨hc, not_not.2 (not_lt_top_iff.1 hx)⟩
 
 variable {μ : Measure α}
@@ -680,3 +682,39 @@ theorem AEStronglyMeasurable.exists_stronglyMeasurable_prod_ae_ae_eq
   exact Filter.EventuallyEq.trans hx heq.symm
 
 end MeasureTheory
+
+open MeasureTheory in
+/-- An iterated Bochner sum of scalar-vector tensors converges in the product norm
+to the uncurried sum. Each scalar coefficient may be given by any representative. -/
+theorem HasSum.tendsto_eLpNorm_sum_smul_prod {ι Ω α 𝕜 E : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace α] [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    {ν : Measure Ω} {μ : Measure α} [SigmaFinite μ] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {a : ι → Lp 𝕜 p ν} {f : ι → Lp E p μ} {F : Lp (Lp E p μ) p ν}
+    (h : HasSum (fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (f i)).compLp (a i)) F)
+    (hp : p ≠ ∞) {r : ι → Ω → 𝕜} (ha : ∀ i, ⇑(a i) =ᵐ[ν] r i) :
+    Tendsto (fun s : Finset ι ↦ eLpNorm (fun z : Ω × α ↦
+      (∑ i ∈ s, r i z.1 • f i z.2) - (Lp.curryEquiv 𝕜 E ν μ hp).symm F z)
+        p (ν.prod μ)) atTop (𝓝 0) := by
+  let G := (Lp.curryEquiv 𝕜 E ν μ hp).symm F
+  refine (tendsto_iff_eNorm_sub_tendsto_zero.mp h).congr' (.of_forall fun s ↦ ?_)
+  have hm : AEStronglyMeasurable (fun z : Ω × α ↦ ∑ i ∈ s, r i z.1 • f i z.2)
+      (ν.prod μ) :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+      ((Lp.aestronglyMeasurable (a i)).congr (ha i)).comp_fst.smul
+        (Lp.aestronglyMeasurable (f i)).comp_snd
+  have hm' : AEStronglyMeasurable (fun z : Ω × α ↦
+      (∑ i ∈ s, r i z.1 • f i z.2) - G z) (ν.prod μ) := hm.sub (Lp.aestronglyMeasurable G)
+  dsimp only
+  rw [Lp.eNorm_def, ← eLpNorm_eNorm _ (Lp.aestronglyMeasurable _),
+    TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hm']
+  apply eLpNorm_congr_ae
+  filter_upwards [Lp.coeFn_sub
+    (∑ i ∈ s, (ContinuousLinearMap.toSpanSingleton 𝕜 (f i)).compLp (a i)) F,
+    Lp.coeFn_sum_toSpanSingleton_compLp s a f,
+    (eventually_all_finset s).mpr (fun i _ ↦ ha i), Lp.ae_ae_curryEquiv_symm_apply 𝕜 hp F]
+    with ω hsub hsum hω hF
+  rw [hsub, Pi.sub_apply, hsum, Finset.sum_congr rfl
+    (fun i hi ↦ congrArg (· • f i) (hω i hi)), Lp.eNorm_def]
+  exact eLpNorm_congr_ae ((Lp.coeFn_sub _ _).trans
+    ((Lp.coeFn_finsetSum_smul s (fun i ↦ r i ω) f).sub hF))

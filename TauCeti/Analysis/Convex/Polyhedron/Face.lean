@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Convex.ZeroLocus
 public import TauCeti.Analysis.Convex.Polyhedron.Basic
 public import Mathlib.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Exposed
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.Tactic.Linarith
@@ -37,6 +38,8 @@ are the nonempty exposed subsets.
 * `TauCeti.isExposed_setOf_active`: conversely, every such set is exposed.
 * `IsExtreme.isExposed_of_isConvexPolyhedron`: convex extreme subsets of a polyhedron are
   exposed.
+* `TauCeti.IsConvexPolyhedron.exposedPoints_eq_extremePoints`: the exposed points of a polyhedron
+  are its extreme points.
 * `IsExtreme.isConvexPolyhedron`: convex extreme subsets of a polyhedron are polyhedra.
 * `IsExposed.trans_of_isConvexPolyhedron`: faces of faces of a polyhedron are faces.
 * `TauCeti.IsConvexPolyhedron.finite_setOf_isExposed`: a polyhedron has finitely many faces.
@@ -72,7 +75,7 @@ theorem exists_pos_smul_add_forall_le [Finite ι] (g : ι → (V →ᵃ[ℝ] ℝ
   have heach (j : ι) : ∀ᶠ ε : ℝ in 𝓝 0,
       0 ≤ ε → g j (ε • v + x) ≤ 0 := by
     have hval (ε : ℝ) : g j (ε • v + x) = ε * (g j).linear v + g j x := by
-      simpa only [vadd_eq_add, map_smul, smul_eq_mul] using (g j).map_vadd x (ε • v)
+      rw [add_comm, (g j).map_add_smul, smul_eq_mul, add_comm]
     by_cases hj : g j x = 0
     · exact Eventually.of_forall fun ε hε => by
         rw [hval, hj, add_zero]
@@ -145,7 +148,6 @@ theorem IsExtreme.eq_setOf_active [Finite ι] (g : ι → (V →ᵃ[ℝ] ℝ)) {
   classical
   let := Fintype.ofFinite ι
   obtain ⟨p, hp, hpoint⟩ := hconv.exists_mem_zero_iff_forall hne g
-    (fun j x hx => hF.subset hx j)
   let I := Finset.univ.filter (fun j => g j p = 0)
   refine ⟨I, Set.ext fun x => ⟨?_, ?_⟩⟩
   · intro hx
@@ -285,6 +287,18 @@ theorem IsExtreme.isExposed_of_isConvexPolyhedron {P F : Set V} (hF : IsExtreme 
   obtain ⟨m, g, rfl⟩ := TauCeti.isConvexPolyhedron_iff.mp hP
   obtain ⟨I, rfl⟩ := hF.eq_setOf_active (fun j => (g j).toAffineMap) hconv hne
   exact TauCeti.isExposed_setOf_active g I
+
+/-- Every extreme point of a polyhedron forms a face by itself. -/
+theorem TauCeti.IsConvexPolyhedron.isExposed_singleton {P : Set V}
+    (hP : TauCeti.IsConvexPolyhedron P) {v : V} (hv : v ∈ P.extremePoints ℝ) :
+    IsExposed ℝ P {v} :=
+  (isExtreme_singleton.mpr hv).isExposed_of_isConvexPolyhedron hP (convex_singleton v)
+
+/-- The exposed points of a polyhedron are its extreme points. -/
+theorem TauCeti.IsConvexPolyhedron.exposedPoints_eq_extremePoints {P : Set V}
+    (hP : TauCeti.IsConvexPolyhedron P) : P.exposedPoints ℝ = P.extremePoints ℝ :=
+  exposedPoints_subset_extremePoints.antisymm fun _ hv =>
+    mem_exposedPoints_iff_exposed_singleton.mpr (hP.isExposed_singleton hv)
 
 /-- Exposed faces of a polyhedron are closed under taking exposed subfaces.
 The polyhedral hypothesis supplies transitivity, which fails for arbitrary convex sets. -/

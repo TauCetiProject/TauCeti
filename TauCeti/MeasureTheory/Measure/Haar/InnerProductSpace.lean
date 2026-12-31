@@ -55,6 +55,9 @@ conditions on single coordinates, such as polydiscs, are measured.
   Mathlib's `LinearIsometryEquiv.measurePreserving` by a translation.
 * `AffineIsometryEquiv.isFiniteMeasure_volume_restrict_preimage`: an affine-isometric preimage of
   a bounded set has finite volume.
+* `LinearIsometryEquiv.nullMeasurableSet_preimage_restrict_comap`: a linear-isometric preimage of a
+  set null-measurable on an open set for an additive Haar measure is null-measurable on the
+  preimage of the open set for the volume.
 * `Submodule.ae_of_ae_orthogonalProjectionOnto_prod`: a property of almost every point of a
   space linearly isomorphic to `K × Kᗮ` holds, for almost every `a`, at the image of the
   components of `a` along `K` and `Kᗮ`.
@@ -127,6 +130,12 @@ theorem volume_parallelepiped (v : ι → E) (hv : Fintype.card ι = finrank ℝ
     simpa [hfo] using f.normDet_sq_eq_det_gram o
   rw [← hf, ← image_parallelepiped, Measure.addHaar_image_linearMap, o.volume_parallelepiped,
     mul_one, ← f.normDet_eq_abs_det, hf, ← hsq, Real.sqrt_sq f.normDet_nonneg]
+
+/-- The real volume of a parallelepiped spanned by as many vectors as the dimension is the
+square root of their Gram determinant. -/
+theorem volume_real_parallelepiped (v : ι → E) (hv : Fintype.card ι = finrank ℝ E) :
+    volume.real (parallelepiped ℝ v) = √(Matrix.gram ℝ v).det := by
+  rw [measureReal_def, volume_parallelepiped v hv, ENNReal.toReal_ofReal (Real.sqrt_nonneg _)]
 
 open scoped RealInnerProductSpace in
 /-- For `⟪ν, s⟫ = 0`, the transvection `x ↦ x + ⟪ν, x⟫ s` has determinant one, so it preserves
@@ -244,6 +253,24 @@ theorem isFiniteMeasure_volume_restrict_preimage (g : E ≃ᵃⁱ[ℝ] F) {t : S
   isFiniteMeasure_restrict.2 (g.isometry.antilipschitzWith.isBounded_preimage ht).measure_lt_top.ne
 
 end AffineIsometryEquiv
+
+namespace LinearIsometryEquiv
+
+open TopologicalSpace in
+/-- The preimage under a linear isometry equivalence `e` of a set that is null-measurable on an
+open set `Ω` for an additive Haar measure is null-measurable on `e ⁻¹' Ω` for the volume. -/
+theorem nullMeasurableSet_preimage_restrict_comap {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
+    (e : E ≃ₗᵢ[ℝ] F) {μ : Measure F} [μ.IsAddHaarMeasure] {Ω : Opens F} {s : Set F}
+    (hs : NullMeasurableSet s (μ.restrict Ω)) :
+    NullMeasurableSet (e ⁻¹' s)
+      (volume.restrict (Opens.comap (ContinuousMap.ofClass e) Ω : Opens E)) := by
+  have hvμ : volume ≪ μ := Measure.absolutelyContinuous_isAddHaarMeasure volume μ
+  rw [Opens.coe_comap]
+  exact (hs.mono_ac (hvμ.restrict _)).preimage
+    (e.measurePreserving.restrict_preimage Ω.isOpen.measurableSet).quasiMeasurePreserving
+
+end LinearIsometryEquiv
 
 namespace Submodule
 

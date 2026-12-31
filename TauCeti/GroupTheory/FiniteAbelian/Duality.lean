@@ -7,7 +7,11 @@ module
 
 public import Mathlib.GroupTheory.Abelianization.Finite
 public import Mathlib.GroupTheory.FiniteAbelian.Duality
+public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.GroupTheory.Coset.Fiber
+import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
+import TauCeti.GroupTheory.ResiduallyFinite
 
 /-!
 # The character group of a finite group is the dual of its abelianization
@@ -38,10 +42,19 @@ complete list of linear characters.
 
 * `TauCeti.card_monoidHom_eq_card_abelianization`: **the linear characters of a finite group are
   counted by its abelianization.**
+* `CommGroup.exists_natCast_orderOf_ne_zero_and_apply_ne_one`: for a finitely generated
+  commutative group and a separably closed field `M`, the characters of finite order invertible
+  in `M` separate from `1` the elements `a ≠ 1` whose order, if finite, is invertible in `M`.
 * `CommGroup.card_monoidHom_le_ker`, `CommGroup.card_monoidHom_not_le_ker`: for a finite
   commutative group `G` and a subgroup `H`, the characters of `G` that are trivial on `H` are
   `#(G ⧸ H)` in number, since they are the characters of `G ⧸ H` (Mathlib's
   `CommGroup.card_domRestrictHom_ker`), and those nontrivial on `H` are `#G - #(G ⧸ H)`.
+* `CommGroup.nonempty_subgroupOrderIsoSubgroupMonoidHom_mulEquiv_quotient`,
+  `CommGroup.nonempty_quotient_subgroupOrderIsoSubgroupMonoidHom_mulEquiv`: for a subgroup `H` of
+  a finite commutative group `G`, the characters trivial on `H` form a group isomorphic to
+  `G ⧸ H`, and the character group of `G` modulo them is isomorphic to `H`. Mathlib's
+  `CommGroup.subgroupOrderIsoSubgroupMonoidHom` therefore exchanges the isomorphism types of
+  subgroup and quotient.
 * `CommGroup.finsum_domRestrictHom`: for a subgroup `H` of a finite commutative group `G`, a
   function of the restriction to `H`, summed over the characters of `G`, is `#(G ⧸ H)` times its
   sum over the characters of `H`.
@@ -72,6 +85,38 @@ theorem card_monoidHom_eq_card_abelianization (G M : Type*) [Group G] [Finite G]
   exact Nat.card_congr Group.Abelianization.lift
 
 end TauCeti
+
+/-- **Characters of finite invertible order separate from `1` the elements whose order, if finite,
+is invertible.** Let `G` be a finitely generated commutative group, let `M` be a separably
+closed field and let `a ≠ 1`. If the order of `a` is finite, assume that it is invertible in `M`.
+Then there is a homomorphism `φ : G →* Mˣ` of finite order invertible in `M` such that `φ a ≠ 1`. -/
+theorem CommGroup.exists_natCast_orderOf_ne_zero_and_apply_ne_one {G : Type*} [CommGroup G]
+    [IsMulFG G] (M : Type*) [Field M] [IsSepClosed M] {a : G} (ha : a ≠ 1)
+    (hM : orderOf a ≠ 0 → (orderOf a : M) ≠ 0) :
+    ∃ φ : G →* Mˣ, (orderOf φ : M) ≠ 0 ∧ φ a ≠ 1 := by
+  -- Choose a prime `q ≠ 0` in `M` that divides the order of `a`.
+  obtain ⟨q, hq, hqM, hqa⟩ : ∃ q : ℕ, q.Prime ∧ (q : M) ≠ 0 ∧ q ∣ orderOf a := by
+    rcases eq_or_ne (orderOf a) 0 with h | h
+    · obtain ⟨q, hq, hqM⟩ := TauCeti.exists_prime_natCast_ne_zero M
+      exact ⟨q, hq, hqM, h ▸ dvd_zero q⟩
+    · obtain ⟨q, hq, hqa⟩ := Nat.exists_prime_and_dvd (mt orderOf_eq_one_iff.1 ha)
+      exact ⟨q, hq, ne_zero_of_dvd_ne_zero (hM h) (Nat.cast_dvd_cast hqa), hqa⟩
+  -- Some quotient by `q ^ n`-th powers is finite and detects `a`; its characters separate its
+  -- elements.
+  obtain ⟨n, hn⟩ := exists_notMem_range_powMonoidHom hq.ne_one hqa
+  let N := (powMonoidHom (q ^ n) : G →* G).range
+  have : N.FiniteIndex := Subgroup.finiteIndex_range_powMonoidHom_of_fg G (pow_ne_zero n hq.ne_zero)
+  have hexp (b : G ⧸ N) : b ^ q ^ n = 1 :=
+    QuotientGroup.pow_eq_one_quotient_range_powMonoidHom (q ^ n) b
+  have hne {m : ℕ} (hm : m ∣ q ^ n) : (m : M) ≠ 0 :=
+    ne_zero_of_dvd_ne_zero (by simpa using pow_ne_zero n hqM) (Nat.cast_dvd_cast hm)
+  have : NeZero (Monoid.exponent (G ⧸ N) : M) :=
+    ⟨hne (Monoid.exponent_dvd_of_forall_pow_eq_one hexp)⟩
+  obtain ⟨φ, hφ⟩ := exists_apply_ne_one_of_hasEnoughRootsOfUnity (G ⧸ N) M
+    (mt (QuotientGroup.eq_one_iff a).1 hn)
+  refine ⟨φ.comp (QuotientGroup.mk' N), hne (orderOf_dvd_of_pow_eq_one ?_), by simpa using hφ⟩
+  ext b
+  simp [← map_pow, hexp]
 
 namespace CommGroup
 
@@ -115,6 +160,29 @@ theorem finsum_domRestrictHom {N : Type*} [AddCommMonoid N] (H : Subgroup G)
   simpa only [Function.comp_apply, toAdd_prod, toAdd_pow, toAdd_ofAdd] using
     congrArg Multiplicative.toAdd <| MonoidHom.prod_comp_of_surjective _
       (MonoidHom.domRestrict_surjective M H) (Multiplicative.ofAdd ∘ g)
+
+/-- **The dual subgroup is the dual of the quotient.** If `M` has enough roots of unity, the
+characters of a finite commutative group `G` trivial on a subgroup `H` form a group isomorphic
+to `G ⧸ H`: they are the characters of `G ⧸ H`, and a finite commutative group is isomorphic to
+its character group. -/
+theorem nonempty_subgroupOrderIsoSubgroupMonoidHom_mulEquiv_quotient (H : Subgroup G) :
+    Nonempty ((subgroupOrderIsoSubgroupMonoidHom G M H).ofDual ≃* G ⧸ H) := by
+  have : HasEnoughRootsOfUnity M (Monoid.exponent (G ⧸ H)) :=
+    HasEnoughRootsOfUnity.of_dvd M (Group.exponent_quotient_dvd H)
+  exact ⟨(MonoidHom.domRestrictHomKerEquiv Mˣ H).trans
+    (monoidHom_mulEquiv_of_hasEnoughRootsOfUnity (G ⧸ H) M).some⟩
+
+/-- **The quotient by the dual subgroup is the dual of the subgroup.** If `M` has enough roots
+of unity, the quotient of the character group of a finite commutative group `G` by the characters
+trivial on a subgroup `H` is isomorphic to `H`: restriction to `H` is onto the characters of `H`
+with exactly that kernel, and a finite commutative group is isomorphic to its character group. -/
+theorem nonempty_quotient_subgroupOrderIsoSubgroupMonoidHom_mulEquiv (H : Subgroup G) :
+    Nonempty (((G →* Mˣ) ⧸ (subgroupOrderIsoSubgroupMonoidHom G M H).ofDual) ≃* H) := by
+  have : HasEnoughRootsOfUnity M (Monoid.exponent H) :=
+    HasEnoughRootsOfUnity.of_dvd M (Monoid.exponent_submonoid_dvd H.toSubmonoid)
+  exact ⟨(QuotientGroup.quotientKerEquivOfSurjective _
+    (MonoidHom.domRestrict_surjective M H)).trans
+    (monoidHom_mulEquiv_of_hasEnoughRootsOfUnity H M).some⟩
 
 end CommGroup
 

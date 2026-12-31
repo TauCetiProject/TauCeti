@@ -7,8 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Basic
+import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.Analysis.Calculus.FDeriv.AlmostComplexType
-import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
+import TauCeti.Analysis.Calculus.DifferentialForm.AlmostComplexPoincare
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.Diffeomorph.RestrictScalars
+import TauCeti.Geometry.Manifold.DifferentialForm.Opens.ModelSpace
 
 /-!
 # The Dolbeault operators on a complex manifold
@@ -39,6 +43,8 @@ shows that the alternation of the derivative, the exterior derivative, has compo
 
 ## Main declarations
 
+* `TauCeti.SmoothForm.IsOfType.inChartAt_ofComplexManifold`: holomorphic chart coordinates
+  preserve the bidegree of a smooth form.
 * `TauCeti.SmoothForm.IsOfType.typeProjection_mextDerivₗ_eq_zero_ofComplexManifold`: on a complex
   manifold, the exterior derivative of a form of type `(p,q)` has components of the types
   `(p+1,q)` and `(p,q+1)` only.
@@ -50,18 +56,24 @@ shows that the alternation of the derivative, the exterior derivative, has compo
   `∂² = 0`, `∂bar² = 0` and `∂ ∂bar + ∂bar ∂ = 0` on a complex manifold.
 * `TauCeti.SmoothAlmostComplexStructure.delBarType_delBarType_ofComplexManifold`: `∂bar² = 0` on
   forms of type `(p,q)`.
+* `TauCeti.holomorphicPoincare`: closed holomorphic forms of positive degree have local
+  holomorphic primitives.
 
 ## References
 
 * Daniel Huybrechts, *Complex Geometry: An Introduction*, Universitext, Springer, 2005,
   Sections 1.3 and 2.6.
+* Pierre Deligne, *Équations différentielles à points singuliers réguliers*,
+  Lecture Notes in Mathematics 163, Springer (1970), I.2.19 and I.2.23(ii), pp. 13–17.
+* The holomorphic Poincaré argument is motivated by
+  [HodgeConjecture](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/Analysis/Calculus/DifferentialForm/HolomorphicPoincare.lean).
 -/
 
 public section
 
 noncomputable section
 
-open Set Filter
+open Set Filter TopologicalSpace
 open scoped Manifold ContDiff Topology TauCeti.ComplexManifold
 
 namespace TauCeti
@@ -78,20 +90,11 @@ variable {φ : SmoothForm 𝓘(ℝ, E) M F k} {p q P Q : ℕ}
 
 /-- In the chart at `x`, the coordinate expression of a form of type `(p,q)` has type `(p,q)` for
 multiplication by `i`. -/
-private theorem IsOfType.inChartAt_isOfType (hφ : φ.IsOfType (ofComplexManifold E M) p q) (x : M)
+theorem IsOfType.inChartAt_ofComplexManifold (hφ : φ.IsOfType (ofComplexManifold E M) p q) (x : M)
     {z : E} (hz : z ∈ (extChartAt 𝓘(ℝ, E) x).target) :
     (RoughForm.inChartAt φ.val x z).IsOfType (Complex.I • ContinuousLinearMap.id ℝ E) p q := by
-  have h := hφ.apply ((extChartAt 𝓘(ℝ, E) x).symm z)
-  rw [toEndomorphism_ofComplexManifold] at h
-  have heq : RoughForm.inChartAt φ.val x z =
-      (φ.val ((extChartAt 𝓘(ℝ, E) x).symm z)).compContinuousLinearMap
-        (mfderivWithin 𝓘(ℝ, E) 𝓘(ℝ, E) (extChartAt 𝓘(ℝ, E) x).symm (range 𝓘(ℝ, E)) z) := by
-    ext v
-    rw [RoughForm.inChartAt_apply]
-    exact (ContinuousAlternatingMap.compContinuousLinearMap_apply _ _ _).symm
-  rw [heq]
-  exact h.compContinuousLinearMap fun w ↦
-    (mfderivWithin_extChartAt_symm_smul ℝ (𝕜' := ℂ) hz Complex.I w).symm
+  rw [← SmoothAlmostComplexStructure.inChart_ofComplexManifold (x := x) (z := z) hz]
+  exact hφ.inChartAt x hz
 
 /-- **`d` has two bidegrees on a complex manifold.** The exterior derivative of a smooth form of
 type `(p,q)` on a complex manifold has no component of type `(P,Q)` other than `(p+1,q)` and
@@ -113,7 +116,7 @@ theorem IsOfType.typeProjection_mextDerivₗ_eq_zero_ofComplexManifold
       ContinuousAlternatingMap.isOfType_fderivWithin
         (𝓘(ℝ, E).uniqueDiffOn.uniqueDiffWithinAt (mem_range_self _)) (mem_range_self _)
         (Filter.mem_of_superset (extChartAt_target_mem_nhdsWithin x)
-          fun _ hz ↦ hφ.inChartAt_isOfType x hz) v
+          fun _ hz ↦ hφ.inChartAt_ofComplexManifold x hz) v
     simp only [coe_typeProjection, mextDerivₗ_apply, ZeroMemClass.coe_zero, Pi.zero_apply]
     rw [mextDeriv_def, extDerivWithin, toEndomorphism_ofComplexManifold]
     exact ContinuousAlternatingMap.typeProjection_alternatizeUncurryFin_eq_zero_of_forall_isOfType
@@ -178,5 +181,106 @@ theorem delBar_del_ofComplexManifold (φ : SmoothForm 𝓘(ℝ, E) M F k) :
     mextDerivₗ_eq_del_add_delBar_ofComplexManifold φ
 
 end SmoothAlmostComplexStructure
+
+variable [CompleteSpace F]
+
+open SmoothForm
+
+/-- A closed form of type `(k+1,0)` on an open star-convex subset of a complex normed
+space has a `∂bar`-closed primitive of type `(k,0)` on the same subset. -/
+theorem _root_.StarConvex.exists_isOfType_mextDeriv_eq {U : Opens E} {c : E} {k : ℕ}
+    (hs : StarConvex ℝ c (U : Set E))
+    (α : SmoothForm 𝓘(ℝ, E) U F (k + 1))
+    (hα : α.IsOfType (SmoothAlmostComplexStructure.ofComplexManifold E U) (k + 1) 0)
+    (hc : mextDerivₗ 𝓘(ℝ, E) (k + 1) α = 0) :
+    ∃ β : SmoothForm 𝓘(ℝ, E) U F k,
+      β.IsOfType (SmoothAlmostComplexStructure.ofComplexManifold E U) k 0 ∧
+      (SmoothAlmostComplexStructure.ofComplexManifold E U).delBar β = 0 ∧
+      mextDerivₗ 𝓘(ℝ, E) k β = α := by
+  obtain ⟨a, ha, hae⟩ := α.isSmoothForm.exists_contDiffOn_opens
+  have hac : ∀ x ∈ U, extDeriv a x = 0 := by
+    apply (mextDeriv_opens_eq_zero_iff hae).1
+    rw [← mextDerivₗ_apply]
+    exact congrArg Subtype.val hc
+  have htype : ∀ x ∈ U, (a x).IsOfType
+      (Complex.I • ContinuousLinearMap.id ℝ E) (k + 1) 0 := by
+    intro x hx
+    have ht := hα.apply (⟨x, hx⟩ : U)
+    rw [SmoothAlmostComplexStructure.toEndomorphism_ofComplexManifold] at ht
+    exact (hae ⟨x, hx⟩) ▸ ht
+  have hJ (v : E) : (Complex.I • ContinuousLinearMap.id ℝ E)
+      ((Complex.I • ContinuousLinearMap.id ℝ E) v) = -v := by
+    simp only [smul_apply, ContinuousLinearMap.id_apply]
+    exact Complex.I_smul_I_smul v
+  obtain ⟨b, hb, -, hbd⟩ := hs.exists_contDiffOn_forall_extDeriv_eq_isOfType
+    U.isOpen (by simp : 1 ≤ (⊤ : ℕ∞)) hJ ha hac htype
+  let β₀ : RoughForm 𝓘(ℝ, E) U F k := fun x ↦ b x
+  have hb₀ : IsSmoothForm 𝓘(ℝ, E) ∞ β₀ :=
+    (isSmoothForm_opens_iff (fun _ ↦ rfl)).2 hb
+  let β : SmoothForm 𝓘(ℝ, E) U F k := ⟨β₀, hb₀.mem_smoothBundleForms⟩
+  have hβ : β.IsOfType (SmoothAlmostComplexStructure.ofComplexManifold E U) k 0 := by
+    refine isOfType_iff_forall.2 ⟨by simp, fun x ↦ ?_⟩
+    rw [SmoothAlmostComplexStructure.toEndomorphism_ofComplexManifold]
+    exact (hbd x x.property).2
+  have hd : mextDerivₗ 𝓘(ℝ, E) k β = α := by
+    apply Subtype.ext
+    funext x
+    simp only [mextDerivₗ_apply, β]
+    rw [mextDeriv_opens_eq_extDeriv (ω₀ := b) (fun _ ↦ rfl) x, (hbd x x.property).1, hae]
+  refine ⟨β, hβ, ?_, hd⟩
+  rw [hβ.delBar_eq, hd]
+  exact hα.typeProjection_of_ne (by simp)
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
+
+/-- **The holomorphic Poincaré lemma.** A closed smooth form of type `(k+1,0)` on a
+complex manifold has, near every point, a `∂bar`-closed primitive of type `(k,0)`.
+The type condition and closedness imply that `∂bar α = 0`. -/
+theorem holomorphicPoincare {k : ℕ}
+    (α : SmoothForm 𝓘(ℝ, E) M F (k + 1))
+    (hα : α.IsOfType (SmoothAlmostComplexStructure.ofComplexManifold E M) (k + 1) 0)
+    (hc : mextDerivₗ 𝓘(ℝ, E) (k + 1) α = 0) (x : M) :
+    ∃ U : Opens M, x ∈ U ∧ ∃ β : SmoothForm 𝓘(ℝ, E) U F k,
+      β.IsOfType (SmoothAlmostComplexStructure.ofComplexManifold E U) k 0 ∧
+      (SmoothAlmostComplexStructure.ofComplexManifold E U).delBar β = 0 ∧
+      mextDerivₗ 𝓘(ℝ, E) k β = SmoothForm.mpullback Subtype.val contMDiff_subtypeVal α := by
+  obtain ⟨r, hr, hB⟩ := Metric.isOpen_iff.mp
+    (isOpen_extChartAt_target (I := 𝓘(ℂ, E)) x) _ (mem_extChartAt_target (I := 𝓘(ℂ, E)) x)
+  let B : Opens E := ⟨Metric.ball (extChartAt 𝓘(ℂ, E) x x) r, Metric.isOpen_ball⟩
+  have hB' : (B : Set E) ⊆ (extChartAt 𝓘(ℂ, E) x).target := hB
+  let U : Opens M := ⟨(chartAt E x).source ∩ (extChartAt 𝓘(ℂ, E) x) ⁻¹' B,
+    isOpen_extChartAt_preimage (I := 𝓘(ℂ, E)) x B.isOpen⟩
+  have hx : x ∈ U := ⟨mem_chart_source E x, Metric.mem_ball_self hr⟩
+  let e := extChartAtRestrictDiffeomorph (I := 𝓘(ℂ, E)) ∞ x hB' (U := U)
+    (by simp only [U, Opens.coe_mk])
+  let er := e.restrictScalarsSelf ℝ
+  have he : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold E U)
+      (SmoothAlmostComplexStructure.ofComplexManifold E B) er := by
+    apply isPseudoholomorphic_ofComplexManifold_iff.mpr
+    simpa only [er, Diffeomorph.coe_restrictScalarsSelf] using
+      e.contMDiff.mdifferentiable (by simp)
+  have hes : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold E B)
+      (SmoothAlmostComplexStructure.ofComplexManifold E U) er.symm := by
+    exact he.diffeomorph_symm (by simp)
+  let αU := SmoothForm.mpullback (Subtype.val : U → M) contMDiff_subtypeVal α
+  have hαU : αU.IsOfType (SmoothAlmostComplexStructure.ofComplexManifold E U) (k + 1) 0 :=
+    hα.mpullback contMDiff_subtypeVal (isPseudoholomorphic_ofComplexManifold_subtype_val U)
+  let αB := SmoothForm.mpullback er.symm er.symm.contMDiff αU
+  have hαB : αB.IsOfType (SmoothAlmostComplexStructure.ofComplexManifold E B) (k + 1) 0 :=
+    hαU.mpullback er.symm.contMDiff hes
+  have hcU : mextDerivₗ 𝓘(ℝ, E) (k + 1) αU = 0 := by
+    dsimp only [αU]
+    rw [SmoothForm.mextDerivₗ_mpullback, hc, map_zero]
+  have hcB : mextDerivₗ 𝓘(ℝ, E) (k + 1) αB = 0 := by
+    dsimp only [αB]
+    rw [SmoothForm.mextDerivₗ_mpullback, hcU, map_zero]
+  have hs : StarConvex ℝ (extChartAt 𝓘(ℂ, E) x x) (B : Set E) :=
+    (convex_ball _ _).starConvex (Metric.mem_ball_self hr)
+  obtain ⟨βB, hβB, hbarB, hdB⟩ :=
+    hs.exists_isOfType_mextDeriv_eq αB hαB hcB
+  refine ⟨U, hx, SmoothForm.mpullback er er.contMDiff βB, hβB.mpullback er.contMDiff he, ?_, ?_⟩
+  · rw [← SmoothAlmostComplexStructure.mpullback_delBar _ er.contMDiff he βB, hbarB, map_zero]
+  · rw [SmoothForm.mextDerivₗ_mpullback, hdB]
+    exact SmoothForm.mpullback_mpullback_symm er αU
 
 end TauCeti

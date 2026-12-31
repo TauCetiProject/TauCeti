@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandTrick
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.Coset.SubgroupOf
 
 /-!
 # The algebra of Hecke functions
@@ -24,6 +25,10 @@ of left cosets.
 * `Subgroup.HeckeFunctionAlgebra`: the `A`-algebra of Hecke functions, with support bounds
   `Subgroup.HeckeFunctionAlgebra.support_mul_subset` and
   `Subgroup.HeckeFunctionAlgebra.support_pow_subset`.
+* `Subgroup.HeckeFunctionAlgebra.finite_support_apply_mul_out`: on a translate `g H` of a subgroup
+  `H`, a Hecke function is supported on finitely many cosets of `H ∩ K`, and
+  `Subgroup.HeckeFunctionAlgebra.apply_mul_out_subgroupOf`: its values there can be computed at any
+  representatives of these cosets.
 * `Representation.heckeAction`: for a representation `π` of `G` on an `A`-module `W`, the
   `A`-algebra homomorphism from `Subgroup.HeckeFunctionAlgebra K A` to the endomorphisms of the
   `K`-fixed vectors `weightSpace (π.comp K.subtype) 1` of `π`, sending `f` to the Hecke operator
@@ -209,6 +214,22 @@ theorem isHeckeFunction (f : K.HeckeFunctionAlgebra A) : K.IsHeckeFunction f :=
 @[simp] theorem apply_out (f : K.HeckeFunctionAlgebra A) (x : G) : f (x : G ⧸ K).out = f x := by
   simpa only [one_mul] using f.isHeckeFunction.apply_mul_out 1 x
 
+/-- For a Hecke function `f` of level `K` and a subgroup `H`, the value of `f` at `g * h` for
+`h : H` depends only on the coset of `h` in `H ⧸ (H ∩ K)`: it can be computed at the chosen
+representative of that coset. -/
+@[simp] theorem apply_mul_out_subgroupOf (f : K.HeckeFunctionAlgebra A) (H : Subgroup G) (g : G)
+    (h : H) : f (g * ((h : H ⧸ K.subgroupOf H).out : G)) = f (g * h) :=
+  QuotientGroup.apply_out_mk (f := fun x : H ↦ f (g * x)) (fun x k hk ↦ by
+    rw [Subgroup.coe_mul, ← mul_assoc,
+      f.isHeckeFunction.mul_right _ (Subgroup.mem_subgroupOf.1 hk)]) h
+
+/-- For a Hecke function `f` of level `K`, a subgroup `H` and `g : G`, only finitely many cosets of
+`H ∩ K` in `H` contribute to the sum of `f (g * h)` over `h ∈ H ⧸ (H ∩ K)`. -/
+theorem finite_support_apply_mul_out (f : K.HeckeFunctionAlgebra A) (H : Subgroup G) (g : G) :
+    (Function.support fun h : H ⧸ K.subgroupOf H ↦ f (g * (h.out : G))).Finite :=
+  Subgroup.finite_support_apply_mul_out (fun x _ hk ↦ f.isHeckeFunction.mul_right x hk)
+    f.isHeckeFunction.finite_support H g
+
 instance : Zero (K.HeckeFunctionAlgebra A) := ⟨⟨0, K.isHeckeFunction_zero⟩⟩
 
 instance : Add (K.HeckeFunctionAlgebra A) :=
@@ -225,13 +246,20 @@ instance : One (K.HeckeFunctionAlgebra A) :=
 instance : Mul (K.HeckeFunctionAlgebra A) :=
   ⟨fun f f' ↦ ⟨K.heckeConv f f', f.isHeckeFunction.heckeConv f'.isHeckeFunction⟩⟩
 
-@[simp] theorem coe_zero : ⇑(0 : K.HeckeFunctionAlgebra A) = 0 := (rfl)
+/-- The zero Hecke function evaluates pointwise, as required by Mathlib's `FunLike` API. With
+`IsAddApply`, this provides the `simp` lemmas `FunLike.coe_zero` and `FunLike.coe_add`. -/
+instance : IsZeroApply (K.HeckeFunctionAlgebra A) where
 
-@[simp] theorem coe_add (f f' : K.HeckeFunctionAlgebra A) : ⇑(f + f') = f + f' := (rfl)
+/-- Addition of Hecke functions evaluates pointwise, as required by Mathlib's `FunLike` API. -/
+instance : IsAddApply (K.HeckeFunctionAlgebra A) where
 
-@[simp] theorem coe_smul (c : A) (f : K.HeckeFunctionAlgebra A) : ⇑(c • f) = c • ⇑f := (rfl)
+/-- Scalar multiplication of Hecke functions evaluates pointwise, as required by Mathlib's
+`FunLike` API; this provides the `simp` lemma `FunLike.coe_smul`. -/
+instance instIsSMulApply : IsSMulApply A (K.HeckeFunctionAlgebra A) where
 
-theorem coe_nsmul (n : ℕ) (f : K.HeckeFunctionAlgebra A) : ⇑(n • f) = n • ⇑f := (rfl)
+/-- Natural multiples of Hecke functions evaluate pointwise, as required by Mathlib's `FunLike`
+API. -/
+instance instIsSMulApplyNat : IsSMulApply ℕ (K.HeckeFunctionAlgebra A) where
 
 @[simp] theorem coe_one : ⇑(1 : K.HeckeFunctionAlgebra A) = Set.indicator (K : Set G) 1 := (rfl)
 
@@ -242,7 +270,8 @@ theorem mul_apply (f f' : K.HeckeFunctionAlgebra A) (x : G) :
   rw [coe_mul, heckeConv_def]
 
 instance : AddCommMonoid (K.HeckeFunctionAlgebra A) :=
-  DFunLike.coe_injective.addCommMonoid _ coe_zero coe_add fun _ _ ↦ coe_nsmul _ _
+  DFunLike.coe_injective.addCommMonoid _ FunLike.coe_zero FunLike.coe_add fun _ _ ↦
+    FunLike.coe_smul _ _
 
 instance : Module A (K.HeckeFunctionAlgebra A) where
   one_smul f := ext fun x ↦ by simp
@@ -260,12 +289,12 @@ instance : Semiring (K.HeckeFunctionAlgebra A) where
   mul_one f := ext fun x ↦ by
     rw [coe_mul, coe_one,
       heckeConv_indicator_one_right fun g _ hk ↦ f.isHeckeFunction.mul_right g hk]
-  zero_mul f := ext fun x ↦ by rw [coe_mul, coe_zero, heckeConv_zero_left]
-  mul_zero f := ext fun x ↦ by rw [coe_mul, coe_zero, heckeConv_zero_right]
+  zero_mul f := ext fun x ↦ by rw [coe_mul, FunLike.coe_zero, heckeConv_zero_left]
+  mul_zero f := ext fun x ↦ by rw [coe_mul, FunLike.coe_zero, heckeConv_zero_right]
   left_distrib f f₁ f₂ := ext fun x ↦ by
-    simp only [coe_mul, coe_add, heckeConv_add_right K f.isHeckeFunction.finite_support]
+    simp only [coe_mul, FunLike.coe_add, heckeConv_add_right K f.isHeckeFunction.finite_support]
   right_distrib f₁ f₂ f := ext fun x ↦ by
-    simp only [coe_mul, coe_add, heckeConv_add_left K f₁.isHeckeFunction.finite_support
+    simp only [coe_mul, FunLike.coe_add, heckeConv_add_left K f₁.isHeckeFunction.finite_support
       f₂.isHeckeFunction.finite_support]
 
 open scoped Pointwise in
@@ -302,13 +331,14 @@ theorem support_pow_subset (f : K.HeckeFunctionAlgebra A) {m : ℕ} (hm : m ≠ 
 instance : Algebra A (K.HeckeFunctionAlgebra A) :=
   Algebra.ofModule
     (fun c f f' ↦ ext fun x ↦ by
-      simp only [coe_mul, coe_smul, heckeConv_smul_left K f.isHeckeFunction.finite_support])
+      simp only [coe_mul, FunLike.coe_smul, heckeConv_smul_left K f.isHeckeFunction.finite_support])
     (fun c f f' ↦ ext fun x ↦ by
-      simp only [coe_mul, coe_smul, heckeConv_smul_right K f.isHeckeFunction.finite_support])
+      simp only [coe_mul, FunLike.coe_smul,
+        heckeConv_smul_right K f.isHeckeFunction.finite_support])
 
 @[simp] theorem coe_algebraMap (c : A) :
     ⇑(algebraMap A (K.HeckeFunctionAlgebra A) c) = c • Set.indicator (K : Set G) 1 := by
-  rw [Algebra.algebraMap_eq_smul_one, coe_smul, coe_one]
+  rw [Algebra.algebraMap_eq_smul_one, FunLike.coe_smul, coe_one]
 
 /-- On a `K`-fixed vector, the Hecke operator of a product of Hecke functions is the composite of
 their Hecke operators. -/

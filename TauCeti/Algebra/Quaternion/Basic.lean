@@ -19,6 +19,10 @@ Mathlib's `Mathlib.Algebra.Quaternion`.
 
 * `QuaternionAlgebra.instStarModule`: scalars from a ring with trivial star commute with the
   quaternion conjugation, so for example `ℍ` is a real star module.
+* `QuaternionAlgebra.coe_basisOneIJK`: Mathlib's basis `QuaternionAlgebra.basisOneIJK` is the
+  quadruple `1, i, j, k`.
+* `TauCeti.QuaternionAlgebra.j_sq_ne_zero_of_isDomain`: if `ℍ[R,c₁,c₂,c₃]` has no zero divisors,
+  then `c₃` is not zero.
 * `Quaternion.isLeftRegular_two`: if `ℍ[R]` has no zero divisors then `2` is left regular in `R`,
   because the quaternion `r + r i` squares to `2 r² i`.
 * `Quaternion.normSq_mk_div`: the norm of `(a + b i + c j + d k) / e` is
@@ -42,6 +46,28 @@ variable {R : Type*} [CommRing R] [Star R] [TrivialStar R] {c₁ c₂ c₃ : R}
 /-- Quaternion conjugation commutes with scalars from a ring with trivial star. -/
 instance : StarModule R ℍ[R,c₁,c₂,c₃] where
   star_smul r a := by rw [QuaternionAlgebra.star_smul, star_trivial r]
+
+end QuaternionAlgebra
+
+namespace QuaternionAlgebra
+
+variable {R : Type*} [CommRing R] {c₁ c₂ c₃ : R}
+
+/-- The basis `1, i, j, k` of `ℍ[R,c₁,c₂,c₃]` as a quadruple of quaternions. -/
+theorem coe_basisOneIJK :
+    ⇑(basisOneIJK c₁ c₂ c₃) = ![1, ⟨0, 1, 0, 0⟩, ⟨0, 0, 1, 0⟩, ⟨0, 0, 0, 1⟩] := by
+  ext1 i
+  fin_cases i <;> ext <;> simp [basisOneIJK]
+
+variable (c₁ c₂ c₃) in
+/-- In a quaternion algebra without zero divisors the square `c₃` of the generator `j` is not zero.
+-/
+theorem _root_.TauCeti.QuaternionAlgebra.j_sq_ne_zero_of_isDomain [IsDomain ℍ[R,c₁,c₂,c₃]] :
+    c₃ ≠ 0 := by
+  rintro rfl
+  have : Nontrivial R := Module.nontrivial R ℍ[R,c₁,c₂,0]
+  have hj : (⟨0, 0, 1, 0⟩ : ℍ[R,c₁,c₂,0]) * ⟨0, 0, 1, 0⟩ = 0 := by ext <;> simp
+  simpa using congrArg imJ (mul_self_eq_zero.1 hj)
 
 end QuaternionAlgebra
 

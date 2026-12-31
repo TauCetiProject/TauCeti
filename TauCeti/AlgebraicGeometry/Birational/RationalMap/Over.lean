@@ -7,6 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.Birational.RationalMap
 public import TauCeti.AlgebraicGeometry.Birational.RationalMap.Basic
+import TauCeti.AlgebraicGeometry.Gluing.Pushout
+import TauCeti.AlgebraicGeometry.Morphisms.UnderlyingMap
 
 /-!
 # Relative maximal representatives of rational maps
@@ -50,6 +52,8 @@ The construction and proofs are adapted from Mathlib's `RationalMap.domain`,
   represents `f`.
 * `AlgebraicGeometry.Scheme.RationalMap.toPartialMapOver_eq_toPartialMap`: when `Y` and `S` are
   separated, `f.toPartialMapOver` equals `f.toPartialMap`.
+* `AlgebraicGeometry.Scheme.PartialMap.le_domainOver_toRationalMap_of_homOfLE_comp_eq`: a local
+  extension of an `S`-partial map enlarges its relative domain of definition.
 
 ## References
 
@@ -313,5 +317,56 @@ theorem RationalMap.toPartialMapOver_eq_toPartialMap [IsReduced X] [Y.IsSeparate
     (terminal.from X) (terminal.from Y) hdom).mp ?_
   have h1 := toRationalMap_toPartialMapOver sX sY f
   rw [← PartialMap.toRationalMap_eq_iff, h1, f.toRationalMap_toPartialMap]
+
+/-! ### Local extensions -/
+
+/-- **Gluing a local extension.** Let `f` be an `S`-partial map from a reduced scheme `X` to a
+scheme separated over `S`, and `g` an `S`-morphism on an open `N` of `X`. If `f` and `g` agree on
+an open `W` which is dense in `N`, then the rational map of `f` is defined on `N`. -/
+theorem PartialMap.le_domainOver_toRationalMap_of_homOfLE_comp_eq [IsReduced X] (sX : X ⟶ S)
+    (sY : Y ⟶ S) [IsSeparated sY] (f : X.PartialMap Y) [f.IsOver sX sY] {N W : X.Opens}
+    (g : N.toScheme ⟶ Y) (hg : g ≫ sY = N.ι ≫ sX) (hWN : W ≤ N) (hWf : W ≤ f.domain)
+    (hW : (N : Set X) ⊆ closure W) (h : X.homOfLE hWN ≫ g = X.homOfLE hWf ≫ f.hom) :
+    N ≤ f.toRationalMap.domainOver sX sY := by
+  -- By density of `W` and separatedness, `f` and `g` agree on the whole overlap.
+  have hcompat : X.homOfLE (inf_le_left : N ⊓ f.domain ≤ N) ≫ g =
+      X.homOfLE (inf_le_right : N ⊓ f.domain ≤ f.domain) ≫ f.hom := by
+    have : IsDominant (X.homOfLE (le_inf hWN hWf)) :=
+      (Opens.isDominant_homOfLE_iff _).mpr fun x hx ↦ hW hx.1
+    refine ext_of_isDominant_of_isSeparated sY ?_ (X.homOfLE (le_inf hWN hWf)) ?_
+    · simp [hg, f.over sX sY]
+    · simpa using h
+  have hpo := isPushout_opens_sup N f.domain
+  obtain ⟨G, hGN, hGf⟩ := hpo.exists_desc g f.hom hcompat
+  let F : X.PartialMap Y := ⟨N ⊔ f.domain, f.dense_domain.mono le_sup_right, G⟩
+  have : F.IsOver sX sY := by
+    exact ⟨hpo.hom_ext (by simp [F, reassoc_of% hGN, hg])
+      (by simp [F, reassoc_of% hGf, f.over sX sY])⟩
+  have hF : F.toRationalMap = f.toRationalMap := PartialMap.toRationalMap_eq_iff.mpr
+    ⟨f.domain, f.dense_domain, le_sup_right, le_rfl, by simpa [F] using hGf⟩
+  exact hF ▸ le_sup_left.trans (F.le_domainOver_toRationalMap sX sY)
+
+/-- **Gluing a local extension**, for a partial map on an open subscheme. Let `f` be an `S`-partial
+map from `X`, let `j : V ⟶ X` be an open immersion, and `g` an `S`-partial map from `V`. If `f`
+and `g` agree on a dense open of `V`, then the rational map of `f` is defined on the image of the
+domain of `g`. -/
+theorem PartialMap.mem_domainOver_toRationalMap_of_isOpenImmersion [IsReduced X] (sX : X ⟶ S)
+    (sY : Y ⟶ S) [IsSeparated sY] (f : X.PartialMap Y) [f.IsOver sX sY] {V : Scheme.{u}}
+    (j : V ⟶ X) [IsOpenImmersion j] (g : V.PartialMap Y) [g.IsOver (j ≫ sX) sY] {W : V.Opens}
+    (hW : Dense (W : Set V)) (hWg : W ≤ g.domain) (hWf : W ≤ j ⁻¹ᵁ f.domain)
+    (h : V.homOfLE hWg ≫ g.hom = j.resLE f.domain W hWf ≫ f.hom) {y : V} (hy : y ∈ g.domain) :
+    j y ∈ f.toRationalMap.domainOver sX sY := by
+  refine f.le_domainOver_toRationalMap_of_homOfLE_comp_eq sX sY (N := j ''ᵁ g.domain)
+    (W := j ''ᵁ W) ((j.isoImage g.domain).inv ≫ g.hom) ?_ (j.image_mono hWg)
+    ((j.image_mono hWf).trans (j.image_preimage_le _)) ?_ ?_ ⟨y, hy, rfl⟩
+  · rw [Category.assoc, g.over (j ≫ sX) sY, Iso.inv_comp_eq, Scheme.Hom.isoImage_hom_ι_assoc]
+  · rintro _ ⟨z, -, rfl⟩
+    exact image_closure_subset_closure_image j.continuous ⟨z, hW z, rfl⟩
+  · rw [← cancel_epi (j.isoImage W).hom, Scheme.Hom.isoImage_hom_homOfLE_assoc,
+      Iso.hom_inv_id_assoc, h, ← Category.assoc]
+    · congr 1
+      rw [← cancel_mono f.domain.ι]
+      simp
+    · exact hWg
 
 end AlgebraicGeometry.Scheme

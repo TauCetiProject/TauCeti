@@ -11,9 +11,10 @@ public import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
-import Mathlib.Topology.Order.MonotoneContinuity
 import TauCeti.Analysis.Calculus.Morse.GradientFlow
+import TauCeti.Data.EReal.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # The flow of the interval base of a Morse continuation
@@ -1088,35 +1089,14 @@ theorem intervalBaseOrbitEReal_mem_Icc (a : EReal) : intervalBaseOrbitEReal a �
   | coe s => exact Ioo_subset_Icc_self (by simpa using intervalBaseOrbit_mem_Ioo 1 s)
 
 /-- The extended trajectory is strictly increasing. -/
-theorem strictMono_intervalBaseOrbitEReal : StrictMono intervalBaseOrbitEReal := by
-  intro a b hab
-  induction a with
-  | top => exact absurd hab not_top_lt
-  | bot =>
-    induction b with
-    | bot => exact absurd hab (lt_irrefl _)
-    | top => simp
-    | coe s => simpa using (intervalBaseOrbit_mem_Ioo 1 s).1
-  | coe s =>
-    induction b with
-    | bot => exact absurd hab not_lt_bot
-    | top => simpa using (intervalBaseOrbit_mem_Ioo 1 s).2
-    | coe s' => simpa using strictMono_intervalBaseOrbit one_pos (EReal.coe_lt_coe_iff.1 hab)
+theorem strictMono_intervalBaseOrbitEReal : StrictMono intervalBaseOrbitEReal :=
+  EReal.strictMono_rec (strictMono_intervalBaseOrbit one_pos)
+    (fun s ↦ (intervalBaseOrbit_mem_Ioo 1 s).1) fun s ↦ (intervalBaseOrbit_mem_Ioo 1 s).2
 
 /-- The extended trajectory is continuous: a strictly increasing map of `EReal` onto `[0, 1]`. -/
-theorem continuous_intervalBaseOrbitEReal : Continuous intervalBaseOrbitEReal := by
-  let g : EReal → Icc (0 : ℝ) 1 := fun a ↦ ⟨_, intervalBaseOrbitEReal_mem_Icc a⟩
-  have hg : Continuous g := by
-    refine Monotone.continuous_of_surjective
-      (fun a b hab ↦ strictMono_intervalBaseOrbitEReal.monotone hab) ?_
-    rintro ⟨y, hy⟩
-    rcases hy.1.eq_or_lt with rfl | h₀
-    · exact ⟨⊥, rfl⟩
-    rcases hy.2.eq_or_lt with rfl | h₁
-    · exact ⟨⊤, rfl⟩
-    obtain ⟨s, hs⟩ := exists_intervalBaseOrbit_eq one_ne_zero ⟨h₀, h₁⟩
-    exact ⟨s, Subtype.ext hs⟩
-  exact continuous_subtypeVal.comp hg
+theorem continuous_intervalBaseOrbitEReal : Continuous intervalBaseOrbitEReal :=
+  EReal.continuous_rec (continuous_intervalBaseOrbit 1) (tendsto_intervalBaseOrbit_atBot one_pos)
+    (tendsto_intervalBaseOrbit_atTop one_pos)
 
 /-- A trajectory from `0` to `1` forces the rate of the potential to be positive. -/
 theorem _root_.IsIntegralCurve.pos_of_tendsto_intervalBasePotential {γ : ℝ → ℝ}

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.Module
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.ScalarAction
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Scalar.Action
 public import TauCeti.Topology.Algebra.ConstMulAction.Discrete
 
 /-!
@@ -47,7 +47,7 @@ these comparisons are `k`-linear too.
 
 The design of defining the cohomology once and supplying the `R`-module structures by instances
 follows David Loeffler's advice; see the references in
-`TauCeti.RepresentationTheory.Homological.ContCohomology.ScalarAction`. The additive comparisons
+`TauCeti.RepresentationTheory.Homological.ContCohomology.Scalar.Action`. The additive comparisons
 made linear here are those of the existing Tau Ceti file
 `TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison`.
 -/

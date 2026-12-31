@@ -8,20 +8,21 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
-import TauCeti.AlgebraicGeometry.Descent.Contraction
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+import Mathlib.AlgebraicGeometry.PullbackCarrier
+import TauCeti.AlgebraicGeometry.Descent.Contraction.Section
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 
 /-!
 # Rigidity under surjective base change
 
 Let `π : X ⟶ S` have a section `x₀` and satisfy `𝒪_S ≅ π_*𝒪_X`. Two morphisms from `X` to a
-group scheme over `S` that become equal after a surjective base change differ by left translation
-by a section of the target. Evaluate the pointwise quotient at `x₀` to recover that section.
-In particular, if the morphisms agree at `x₀`, they are equal over `S`.
+group scheme over `S` that become equal after each base change in a jointly surjective family
+differ by left translation by a section of the target. Evaluate the pointwise quotient at `x₀` to
+recover that section. In particular, if the morphisms agree at `x₀`, they are equal over `S`.
 
-The quotient is constant on the fibres of `π` as a map of spaces, so it descends over the
-original base by `Scheme.Hom.existsUnique_comp_eq_of_isQuotientMap`.
+Both statements rest on `CategoryTheory.Over.eq_toUnit_comp_of_factorsThrough`: a
+morphism out of `X` whose map of points is constant on the fibres of `π` is pulled back from its
+value at `x₀` (`TauCeti.AlgebraicGeometry.Descent.Contraction.Section`).
 
 ## References
 
@@ -31,65 +32,50 @@ original base by `Scheme.Hom.existsUnique_comp_eq_of_isQuotientMap`.
 
 public section
 
-open AlgebraicGeometry CategoryTheory MonoidalCategory CartesianMonoidalCategory MonObj Topology
+open AlgebraicGeometry CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonObj
+open Topology
 
-universe u
+universe u v
 
-namespace AlgebraicGeometry.Scheme.Hom
+namespace TauCeti.AlgebraicGeometry
 
-variable {S T : Scheme.{u}} {X G : Over S} [GrpObj G]
+variable {S : Scheme.{u}} {X G : Over S} [GrpObj G]
 
-/-- If two morphisms into a group scheme agree after surjective base change, their pointwise
-quotient is pulled back from its value at any section of the source, provided the structure
-map induces an isomorphism on the sections of the structure sheaves over affine opens. -/
-theorem div_eq_toUnit_comp_of_pullback_map_eq (i : T ⟶ S) [Surjective i]
+/-- If two morphisms into a group scheme agree after base change along each member of a jointly
+surjective family, their pointwise quotient is pulled back from its value at any section of the
+source, provided the structure map induces an isomorphism on the sections of the structure sheaves
+over affine opens. -/
+theorem div_eq_toUnit_comp_of_forall_pullback_map_eq {J : Type v} {T : J → Scheme.{u}}
+    (i : ∀ j, T j ⟶ S) (hi : ⋃ j, Set.range (i j) = Set.univ)
     (hX : ∀ V : S.affineOpens, IsIso (X.hom.app V))
     (x₀ : 𝟙_ (Over S) ⟶ X) {f g : X ⟶ G}
-    (h : (Over.pullback i).map f = (Over.pullback i).map g) :
+    (h : ∀ j, (Over.pullback (i j)).map f = (Over.pullback (i j)).map g) :
     f / g = toUnit X ≫ x₀ ≫ (f / g) := by
-  let p := (Over.mapPullbackAdj i).counit.app X
-  have hp : p ≫ f = p ≫ g := by
-    have hf := (Over.mapPullbackAdj i).counit.naturality f
-    have hg := (Over.mapPullbackAdj i).counit.naturality g
-    simp only [Functor.comp_map, Functor.id_map, h] at hf hg
-    exact hf.symm.trans hg
-  have hquotient : p ≫ (f / g) = p ≫ (1 : X ⟶ G) := by
-    simp only [GrpObj.comp_div, hp, div_self', comp_one]
-  have hpSurj : Surjective p.left := by
-    simp only [p, Over.mapPullbackAdj_counit_app, Over.homMk_left]
-    infer_instance
-  have hx₀ : x₀.left ≫ X.hom = 𝟙 S := by
-    simpa only [Over.tensorUnit_hom] using x₀.w
-  have hq : IsQuotientMap X.hom := by
-    apply IsQuotientMap.of_inverse x₀.left.continuous X.hom.continuous
-    intro s
-    rw [← Scheme.Hom.comp_apply, hx₀]
-    rfl
   have hpoints : ⇑(f / g).left = ⇑(1 : X ⟶ G).left := by
-    apply p.left.surjective.injective_comp_right
-    funext y
-    simpa only [Over.comp_left, Scheme.Hom.comp_apply, Function.comp_apply] using
-      congrArg (fun k ↦ k.left y) hquotient
-  have hfactor : Function.FactorsThrough (f / g).left X.hom := by
-    rw [hpoints]
-    intro a b hab
-    simpa only [Hom.one_def, Over.comp_left, Over.toUnit_left, Scheme.Hom.comp_apply] using
-      congrArg (fun s ↦ η[G].left s) hab
-  obtain ⟨k, hk, -⟩ := X.hom.existsUnique_comp_eq_of_isQuotientMap hq
-    (X.hom.isIso_app_of_isBasis S.isBasis_range_affineOpens hX) (f / g).left hfactor
-  have hk₀ : x₀.left ≫ (f / g).left = k := by
-    rw [← hk, ← Category.assoc, hx₀]
-    exact Category.id_comp k
-  apply Over.OverMorphism.ext
-  simpa only [Over.comp_left, Over.toUnit_left, hk₀] using hk.symm
+    funext x
+    obtain ⟨j, t, ht⟩ := Set.mem_iUnion.mp (hi.symm ▸ Set.mem_univ (X.hom x))
+    obtain ⟨z, rfl, -⟩ := Scheme.Pullback.exists_preimage_pullback x t ht.symm
+    have hj := (Over.pullback_map_eq_map_iff_counit_comp_eq (i j) f g).mp (h j)
+    have hquotient : (Over.mapPullbackAdj (i j)).counit.app X ≫ (f / g) =
+        (Over.mapPullbackAdj (i j)).counit.app X ≫ (1 : X ⟶ G) := by
+      simp only [GrpObj.comp_div, hj, div_self', comp_one]
+    simpa only [Over.comp_left, Scheme.Hom.comp_apply, Over.mapPullbackAdj_counit_app,
+      Over.homMk_left] using congrArg (fun k ↦ k.left z) hquotient
+  refine Over.eq_toUnit_comp_of_factorsThrough hX x₀ (f / g) ?_
+  rw [hpoints]
+  intro a b hab
+  simpa only [Hom.one_def, Over.comp_left, Over.toUnit_left, Scheme.Hom.comp_apply] using
+    congrArg (fun s ↦ η[G].left s) hab
 
-/-- Two morphisms to a group scheme agree if they agree on a section and after surjective
-base change, provided the source has `𝒪_S ≅ π_*𝒪_X`. -/
-theorem eq_of_pullback_map_eq_of_isIso_app (i : T ⟶ S) [Surjective i]
+/-- Two morphisms to a group scheme agree if they agree on a section and after base change along
+each member of a jointly surjective family, provided the source has `𝒪_S ≅ π_*𝒪_X`. -/
+theorem eq_of_forall_pullback_map_eq_of_isIso_app {J : Type v} {T : J → Scheme.{u}}
+    (i : ∀ j, T j ⟶ S) (hi : ⋃ j, Set.range (i j) = Set.univ)
     (hX : ∀ V : S.affineOpens, IsIso (X.hom.app V))
     (x₀ : 𝟙_ (Over S) ⟶ X) {f g : X ⟶ G} (h₀ : x₀ ≫ f = x₀ ≫ g)
-    (h : (Over.pullback i).map f = (Over.pullback i).map g) : f = g := by
+    (h : ∀ j, (Over.pullback (i j)).map f = (Over.pullback (i j)).map g) : f = g := by
   apply div_eq_one.mp
-  rw [div_eq_toUnit_comp_of_pullback_map_eq i hX x₀ h, GrpObj.comp_div, h₀, div_self', comp_one]
+  rw [div_eq_toUnit_comp_of_forall_pullback_map_eq i hi hX x₀ h, GrpObj.comp_div, h₀, div_self',
+    comp_one]
 
-end AlgebraicGeometry.Scheme.Hom
+end TauCeti.AlgebraicGeometry

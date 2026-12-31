@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Image
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
 /-!
 # Closures of closed subschemes of the generic fibre
@@ -32,11 +33,24 @@ the canonical model of `V(J)` over `S`.
   applied to `V(J) ⟶ X_η ⟶ X`): the sections of the closure embed into sections of `V(J)`, on
   which the nonzero sections of `S` act invertibly through the function field.
 
-Together these say that the closure is the unique `S`-flat closed subscheme of `X` with generic
-fibre `V(J)` (`AlgebraicGeometry.Scheme.IdealSheafData.existsUnique_flat_comap_eq`). Its formation
-commutes with flat base change by
+On points, a prime of `𝒪_{X,x}` over the zero ideal of `𝒪_{S,p x}` is a generization of `x` in the
+generic fibre (`AlgebraicGeometry.Scheme.fromSpecStalk_mem_range_of_comap_stalkMap_eq_bot`).
+
+Together the three properties say that the closure is the unique `S`-flat closed subscheme of `X`
+with generic fibre `V(J)` (`AlgebraicGeometry.Scheme.IdealSheafData.existsUnique_flat_comap_eq`).
+Its formation commutes with flat base change by
 `AlgebraicGeometry.Scheme.IdealSheafData.comap_map_of_isPullback_of_flat`, and on affine opens it
 is the contraction of ideals described by `AlgebraicGeometry.Scheme.IdealSheafData.ideal_map`.
+
+*Change of the base.* Let `g : T ⟶ S` be a morphism from another integral scheme, `X' = X ×_S T`,
+and `γ` a map from the generic fibre of `X'` over `T` to `X_η` compatible with the projection
+`X' ⟶ X`; for dominant `g` it exists and is unique
+(`TauCeti.AlgebraicGeometry.existsUnique_comp_eq_comp_of_isPullback`). Over a base `S` whose
+stalks are valuation rings, the closure of the inverse image of `V(J)` along `γ` is the base change
+of the closure of `V(J)`, whether or not `g` is flat
+(`AlgebraicGeometry.Scheme.IdealSheafData.map_comap_eq_comap_map_of_isPullback` and
+`AlgebraicGeometry.Scheme.IdealSheafData.exists_isPullback_subschemeι_map_comap`): the base change
+of the closure is flat over `T`, with generic fibre the inverse image of `V(J)`.
 
 ## References
 
@@ -57,7 +71,25 @@ namespace AlgebraicGeometry
 
 variable {X S Xη : Scheme.{u}} {p : X ⟶ S} {ι : Xη ⟶ X}
 
-namespace Scheme.IdealSheafData
+namespace Scheme
+
+/-- For a point `x` of `X` and a prime `P` of `𝒪_{X,x}` lying over the zero ideal of `𝒪_{S,p x}`,
+the generization of `x` corresponding to `P` lies in the generic fibre of `p`. -/
+theorem fromSpecStalk_mem_range_of_comap_stalkMap_eq_bot [IsIntegral S]
+    {q : Xη ⟶ Spec S.functionField} (h : IsPullback ι q p (S.fromSpecStalk (genericPoint S)))
+    (x : X) (P : Spec (X.presheaf.stalk x))
+    (hP : (PrimeSpectrum.asIdeal P).comap (p.stalkMap x).hom = ⊥) :
+    X.fromSpecStalk x P ∈ Set.range ι := by
+  rw [Scheme.Pullback.range_fst_of_isPullback h, Set.mem_preimage, range_fromSpecStalk,
+    Set.mem_ofPred_eq, ← Scheme.Hom.comp_apply, ← Scheme.SpecMap_stalkMap_fromSpecStalk,
+    Scheme.Hom.comp_apply]
+  have hP' : Spec.map (p.stalkMap x) P = genericPoint (Spec (S.presheaf.stalk (p x))) := by
+    rw [Spec.map_apply, genericPoint_eq_bot_of_affine]
+    refine PrimeSpectrum.ext ((PrimeSpectrum.comap_asIdeal _ P).trans ?_)
+    rwa [PrimeSpectrum.asIdeal_bot]
+  rw [hP', isDominant_iff_genericPoint_eq.mp inferInstance]
+
+namespace IdealSheafData
 
 section Base
 
@@ -120,6 +152,49 @@ theorem existsUnique_flat_comap_eq (h : IsPullback ι q p (S.fromSpecStalk (gene
   rintro I ⟨hI, rfl⟩
   exact (map_comap_of_isPullback_of_flat h I).symm
 
-end Scheme.IdealSheafData
+variable {X' T Xη' : Scheme.{u}} {p' : X' ⟶ T} {ι' : Xη' ⟶ X'} {g : T ⟶ S} {g' : X' ⟶ X}
+  [IsIntegral T] {q' : Xη' ⟶ Spec T.functionField} {γ : Xη' ⟶ Xη}
+
+/-- **Closures of generic subschemes commute with change of the base.** Let `p : X ⟶ S` be a
+morphism to an integral scheme whose stalks are valuation rings, `X' = X ×_S T` its base change to
+an integral scheme `T`, and `V(J)` a closed subscheme of the generic fibre of `X`. The closure in
+`X'` of the inverse image of `V(J)` in the generic fibre of `X'` is the base change of the closure
+of `V(J)` in `X`. -/
+theorem map_comap_eq_comap_map_of_isPullback (J : Xη.IdealSheafData)
+    (hX : IsPullback g' p' p g) (h : IsPullback ι q p (S.fromSpecStalk (genericPoint S)))
+    (h' : IsPullback ι' q' p' (T.fromSpecStalk (genericPoint T))) (hγ : γ ≫ ι = ι' ≫ g') :
+    (J.comap γ).map ι' = (J.map ι).comap g' := by
+  have hJ := flat_subschemeι_map_comp hS h J
+  have : IsSchemeTheoreticallyDominant (S.fromSpecStalk (genericPoint S)) := .of_isDominant _
+  have : IsSchemeTheoreticallyDominant (T.fromSpecStalk (genericPoint T)) := .of_isDominant _
+  -- The base change of the closure of `V(J)` is flat over `T`, with generic fibre `V(J.comap γ)`.
+  have : Flat (((J.map ι).comap g').subschemeι ≫ p') :=
+    MorphismProperty.of_isPullback ((J.map ι).isPullback_subschemeMap_comap p hX) hJ
+  refine ((eq_map_iff_comap_eq_of_isPullback h').2 ?_).symm
+  rw [← comap_comp, ← hγ, comap_comp, (eq_map_iff_comap_eq_of_isPullback h).1 rfl]
+
+/-- The closure of the base change of `V(J)` is a base change of the closure of `V(J)`, compatibly
+with the structure morphisms to `T` and `S`. -/
+theorem exists_isPullback_subschemeι_map_comap (J : Xη.IdealSheafData)
+    (hX : IsPullback g' p' p g) (h : IsPullback ι q p (S.fromSpecStalk (genericPoint S)))
+    (h' : IsPullback ι' q' p' (T.fromSpecStalk (genericPoint T))) (hγ : γ ≫ ι = ι' ≫ g') :
+    ∃ a : ((J.comap γ).map ι').subscheme ⟶ (J.map ι).subscheme,
+      IsPullback a (((J.comap γ).map ι').subschemeι ≫ p') ((J.map ι).subschemeι ≫ p) g := by
+  rw [map_comap_eq_comap_map_of_isPullback hS J hX h h' hγ]
+  exact ⟨_, (J.map ι).isPullback_subschemeMap_comap p hX⟩
+
+/-- If the closure of `V(J)` is locally of finite presentation over `S`, then the closure of its
+base change is locally of finite presentation over `T`. -/
+theorem locallyOfFinitePresentation_subschemeι_map_comap (J : Xη.IdealSheafData)
+    (hX : IsPullback g' p' p g) (h : IsPullback ι q p (S.fromSpecStalk (genericPoint S)))
+    (h' : IsPullback ι' q' p' (T.fromSpecStalk (genericPoint T))) (hγ : γ ≫ ι = ι' ≫ g')
+    [LocallyOfFinitePresentation ((J.map ι).subschemeι ≫ p)] :
+    LocallyOfFinitePresentation (((J.comap γ).map ι').subschemeι ≫ p') :=
+  let ⟨_, ha⟩ := exists_isPullback_subschemeι_map_comap hS J hX h h' hγ
+  MorphismProperty.of_isPullback ha inferInstance
+
+end IdealSheafData
+
+end Scheme
 
 end AlgebraicGeometry

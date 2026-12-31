@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Admissible
 import Mathlib.RepresentationTheory.Invariants
+public import TauCeti.RepresentationTheory.Intertwining.EndCenter
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
 
@@ -27,7 +28,9 @@ endomorphism algebra `End_G(π)` of an irreducible admissible representation `π
 finite-dimensional division algebra over `k` (Schur's lemma). When `k` is finite, `End_G(π)` is a
 finite division ring, hence a finite field `k'` by Wedderburn's little theorem; this is the field
 of scalars over which `π` is studied in the Galois descent of irreducible admissible mod `p`
-representations.
+representations. As a representation over `k'` (`Representation.overEndCenter`, the centre of
+`End_G(π)` being all of it), `π` is absolutely irreducible: it stays irreducible after extending
+scalars from `k'` to any field.
 
 ## Main results
 
@@ -39,11 +42,19 @@ representations.
   `Hom_G(ρ, σ)` is finite-dimensional for `ρ` irreducible and `σ` admissible; in particular
   the endomorphism algebra of an irreducible admissible representation is finite-dimensional
   (take `σ = ρ`).
+* `Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAdmissible`: over an
+  algebraically closed field, the endomorphisms of an irreducible admissible representation are the
+  scalars.
 * `Representation.IsIrreducible.finite_intertwiningMap_of_isAdmissible`: over a finite field,
   there are finitely many intertwining maps from an irreducible to an admissible representation.
 * `Representation.IsIrreducible.isField_intertwiningMap_self_of_isAdmissible`: over a finite field,
   the endomorphism ring of an irreducible admissible representation is a field (finite by
   `Representation.IsIrreducible.finite_intertwiningMap_of_isAdmissible`).
+* `Representation.IsIrreducible.center_intertwiningMap_eq_top_of_isAdmissible`: over a finite
+  field, the endomorphism ring of an irreducible admissible representation is its own centre.
+* `Representation.IsIrreducible.isIrreducible_baseChange_overEndCenter_of_isAdmissible`: over a
+  finite field, an irreducible admissible representation is absolutely irreducible over its
+  endomorphism field.
 
 ## References
 
@@ -122,6 +133,15 @@ theorem IsIrreducible.finiteDimensional_intertwiningMap_of_isAdmissible [ρ.IsIr
     FiniteDimensional k (IntertwiningMap ρ σ) :=
   (IsAdmissible.hasFiniteMultiplicities hG).finiteDimensional ρ
 
+/-- **Schur's lemma for irreducible admissible representations.** Over an algebraically closed
+field, for a group with a compact open subgroup, every intertwining endomorphism of an irreducible
+admissible representation is multiplication by a unique scalar. -/
+theorem IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAdmissible [IsAlgClosed k]
+    [ρ.IsIrreducible] [IsAdmissible ρ] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) :
+    Function.Bijective (algebraMap k (IntertwiningMap ρ ρ)) :=
+  have := finiteDimensional_intertwiningMap_of_isAdmissible (ρ := ρ) (σ := ρ) hG
+  algebraMap_intertwiningMap_bijective_of_finiteDimensional_intertwiningMap
+
 /-- Over a finite field, for a group with a compact open subgroup, there are only finitely many
 intertwining maps from an irreducible representation to an admissible one. -/
 theorem IsIrreducible.finite_intertwiningMap_of_isAdmissible [Finite k] [ρ.IsIrreducible]
@@ -137,6 +157,27 @@ theorem IsIrreducible.isField_intertwiningMap_self_of_isAdmissible [Finite k] [�
     [IsAdmissible ρ] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) :
     IsField (IntertwiningMap ρ ρ) :=
   (IsAdmissible.hasFiniteMultiplicities hG).isField_intertwiningMap_self
+
+/-- Over a finite field, for a group with a compact open subgroup, the endomorphism ring of an
+irreducible admissible representation is commutative, hence equal to its centre: the field over
+which `Representation.overEndCenter` regards the representation is all of `End_G(ρ)`. -/
+theorem IsIrreducible.center_intertwiningMap_eq_top_of_isAdmissible [Finite k] [ρ.IsIrreducible]
+    [IsAdmissible ρ] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) :
+    Subalgebra.center k (IntertwiningMap ρ ρ) = ⊤ :=
+  eq_top_iff.2 fun f _ ↦ Subalgebra.mem_center_iff.2
+    ((isField_intertwiningMap_self_of_isAdmissible hG).mul_comm · f)
+
+/-- **An irreducible admissible representation is absolutely irreducible over its endomorphism
+field.** Let `G` have a compact open subgroup and `k` be finite, and let `ρ` be an irreducible
+admissible representation of `G` over `k`, with endomorphism field `k' = End_G(ρ)`. Then `ρ`,
+regarded as a representation over `k'`, stays irreducible after extending scalars from `k'` to any
+field `L`. -/
+theorem IsIrreducible.isIrreducible_baseChange_overEndCenter_of_isAdmissible [Finite k]
+    [hρ : ρ.IsIrreducible] [IsAdmissible ρ] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G))
+    {L : Type*} [Field L] [Algebra (Subalgebra.center k (IntertwiningMap ρ ρ)) L] :
+    (baseChange L ρ.overEndCenter).IsIrreducible :=
+  hρ.isIrreducible_baseChange_overEndCenter
+    (isField_intertwiningMap_self_of_isAdmissible hG).mul_comm
 
 end Field
 

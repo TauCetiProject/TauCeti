@@ -27,11 +27,10 @@ polyhedral cone, cut out by the half-spaces with normals `e_j - e_i`
 maximal coordinates of `z - x`, the translate `x + Ω^i` agrees with the open half-space
 `{y | ⟪y, e_j - e_i⟫ < ⟪x, e_j - e_i⟫}`
 (`TauCeti.translatedModelCell_eventuallyEq_halfSpace_of_simpleTie`). For a fixed apex the
-translates are pairwise disjoint and cover the space up to the null set of ties. For `2 ≤ q` each
-translate has finite Gaussian perimeter
-(`TauCeti.gaussianPerimeter_translatedModelCell_lt_top`). Together they form the Gaussian
-cluster `TauCeti.modelCluster`; the cells themselves are plain cones, and the Gaussian enters
-only through the weight of the cluster.
+translates are pairwise disjoint and cover the space up to the null set of ties. Each translate
+has finite Gaussian perimeter (`TauCeti.gaussianPerimeter_translatedModelCell_lt_top`). For
+`2 ≤ q` they together form the Gaussian cluster `TauCeti.modelCluster`; the cells themselves are
+plain cones, and the Gaussian enters only through the weight of the cluster.
 
 This is the canonical model to which simplicial clusters in a Euclidean space reduce.
 
@@ -131,6 +130,13 @@ theorem translatedModelCell_eq_vadd {q : ℕ} (x : simplexTangent (Fin q)) (i : 
   ext z
   rw [mem_vadd_set_iff_neg_vadd_mem, mem_translatedModelCell, vadd_eq_add, neg_add_eq_sub]
 
+/-- The model cells are cones: `c • Ω^m_i = Ω^m_i` for `c > 0`. -/
+theorem smul_modelCell {q : ℕ} {c : ℝ} (hc : 0 < c) (i : Fin q) :
+    c • modelCell q i = modelCell q i := by
+  ext z
+  rw [mem_smul_set_iff_inv_smul_mem₀ hc.ne', mem_modelCell, mem_modelCell]
+  simp [mul_lt_mul_iff_right₀ (inv_pos.2 hc)]
+
 @[simp]
 theorem translatedModelCell_zero {q : ℕ} (i : Fin q) :
     translatedModelCell 0 i = modelCell q i := by
@@ -182,6 +188,14 @@ theorem mem_orthogonal_modelCellNormal_iff {q : ℕ} {z : simplexTangent (Fin q)
     z ∈ (ℝ ∙ modelCellNormal i j)ᗮ ↔ z.val i = z.val j := by
   rw [Submodule.mem_orthogonal_singleton_iff_inner_right, real_inner_comm, inner_modelCellNormal,
     sub_eq_zero, eq_comm]
+
+/-- The difference of two cell rays is `q` times a normal: `r_j − r_i = q (e_j − e_i)`. -/
+theorem modelCellRay_sub {q : ℕ} (i j : Fin q) :
+    modelCellRay j - modelCellRay i = (q : ℝ) • modelCellNormal i j := by
+  refine Subtype.ext (PiLp.ext fun k ↦ ?_)
+  simp only [Submodule.coe_sub, Submodule.coe_smul, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul,
+    modelCellRay_apply, modelCellNormal_apply]
+  split_ifs <;> ring
 
 /-- The normal between a label and itself vanishes. -/
 @[simp]
@@ -363,27 +377,12 @@ private theorem volume_compl_iUnion_translatedModelCell {q : ℕ} (hq : 0 < q)
   exact sub_eq_sub_iff_sub_eq_sub.mp heq
 
 /-- Every translated model cell has finite Gaussian perimeter. -/
-theorem gaussianPerimeter_translatedModelCell_lt_top {q : ℕ} (hq : 2 ≤ q)
+theorem gaussianPerimeter_translatedModelCell_lt_top {q : ℕ}
     (x : simplexTangent (Fin q)) (i : Fin q) : gaussianPerimeter (translatedModelCell x i) < ∞ := by
   classical
-  -- The frontier bound `weightedPerimeter_le_setLIntegral_frontier_inter` needs ambient dimension
-  -- at least `2`; for `q = 2` the tangent space is a line and the cell is a single half-space.
-  by_cases h2 : q = 2
-  · subst q
-    let j : Fin 2 := i.succAbove 0
-    have hs : translatedModelCell x i =
-        {z | ⟪z, modelCellNormal i j⟫ < ⟪x, modelCellNormal i j⟫} := by
-      rw [translatedModelCell_eq_iInter, ← (finSuccAboveEquiv i).surjective.iInter_comp]
-      ext z
-      simp [finSuccAboveEquiv_apply, Fin.forall_fin_one, j]
-    rw [hs, gaussianPerimeter_setOf_inner_lt_of_ne_zero
-      (modelCellNormal_ne_zero (i.succAbove_ne 0))]
-    exact ENNReal.ofReal_lt_top
-  have hn : 2 ≤ finrank ℝ (simplexTangent (Fin q)) :=
-    two_le_finrank_simplexTangent (by rw [Fintype.card_fin]; omega)
   rw [gaussianPerimeter_def, translatedModelCell_eq_iInter]
   refine (weightedPerimeter_le_setLIntegral_frontier_inter
-    contDiff_gaussianWeight hn ⊤ _).trans_lt ?_
+    contDiff_gaussianWeight ⊤ _).trans_lt ?_
   simp only [Opens.coe_top, inter_univ]
   refine (lintegral_mono_set (frontier_iInter_lt_subset_iUnion_eq (fun _ ↦ by fun_prop)
     fun _ ↦ continuous_const)).trans_lt ?_
@@ -401,7 +400,7 @@ def modelCluster {q : ℕ} (hq : 2 ≤ q) (x : simplexTangent (Fin q)) :
   volume_compl_iUnion := volume_compl_iUnion_translatedModelCell (by omega) x
   weightedPerimeter_lt_top i := by
     rw [← gaussianPerimeter_def]
-    exact gaussianPerimeter_translatedModelCell_lt_top hq x i
+    exact gaussianPerimeter_translatedModelCell_lt_top x i
 
 @[simp]
 theorem modelCluster_cell {q : ℕ} (hq : 2 ≤ q) (x : simplexTangent (Fin q)) (i : Fin q) :

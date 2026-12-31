@@ -10,7 +10,7 @@ public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LargestEigenva
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
 import TauCeti.Data.EReal.Operations
-import TauCeti.MeasureTheory.Integral.LogMax
+import TauCeti.MeasureTheory.Integral.Log.Max
 import TauCeti.Probability.Distributions.BetaGas.Dilation
 import TauCeti.Probability.Distributions.BetaGas.Normalizability
 import TauCeti.Probability.Distributions.BetaGas.OneParticle

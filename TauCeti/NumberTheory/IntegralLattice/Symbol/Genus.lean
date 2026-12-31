@@ -104,6 +104,21 @@ theorem oddPadicSymbol_eq {L : IntegralLattice V} (hp : p ≠ 2)
     (L.isSymm_localIntegralForm p) (PadicInt.isUnit_two hp) PadicInt.irreducible_p.ne_zero
     PadicInt.irreducible_p.not_isUnit (.refl _)
 
+/-- Without a Jordan splitting of the localization, the `p`-adic symbol is the empty symbol. -/
+theorem oddPadicSymbol_eq_zero_of_forall_not_isJordanSplitting {L : IntegralLattice V}
+    (h : ∀ N, ¬(L.localIntegralForm p).IsJordanSplitting (p : ℤ_[p]) N) :
+    L.oddPadicSymbol p = 0 := by
+  classical
+  rw [oddPadicSymbol, dite_eq_right_iff]
+  exact fun ⟨N, hN⟩ ↦ (h N hN).elim
+
+/-- A lattice of determinant zero has the empty `p`-adic symbol, since its localization at `p` has
+no Jordan splitting (`TauCeti.IntegralLattice.determinant_ne_zero_of_isJordanSplitting`). -/
+theorem oddPadicSymbol_eq_zero_of_determinant_eq_zero {L : IntegralLattice V}
+    (hdet : L.determinant = 0) : L.oddPadicSymbol p = 0 :=
+  oddPadicSymbol_eq_zero_of_forall_not_isJordanSplitting fun _ hN ↦
+    determinant_ne_zero_of_isJordanSplitting hN PadicInt.irreducible_p.ne_zero hdet
+
 /-- The ranks recorded by the chosen symbol are the ranks of any Jordan splitting.
 Unlike its signs, this statement also holds at two. -/
 theorem oddPadicSymbol_ranks_eq (L : IntegralLattice V)

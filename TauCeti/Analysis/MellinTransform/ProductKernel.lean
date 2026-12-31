@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.MellinTransform
 import TauCeti.Analysis.MellinTransform.Basic
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 
 /-!
 # Mellin transforms of integral operators with improper product kernels
@@ -96,7 +96,7 @@ private lemma exists_norm_partialMellin_le {H : ℂ} (ht : 0 < t)
     (hint : ∀ R : ℝ, 0 < R → IntegrableOn (fun x : ℝ ↦ (x : ℂ) ^ (s - 1) * h (x * t)) (Ioc 0 R))
     (hH : Tendsto (fun R : ℝ ↦ ∫ y in (0 : ℝ)..R, (y : ℂ) ^ (s - 1) * h y) atTop (𝓝 H)) :
     ∃ C, ∀ R, 0 ≤ R → ‖∫ y in (0 : ℝ)..R, (y : ℂ) ^ (s - 1) * h y‖ ≤ C := by
-  refine exists_forall_ge_norm_le_of_tendsto (fun R (hR : 0 ≤ R) ↦ ?_) hH
+  refine ContinuousOn.exists_forall_ge_norm_le_of_tendsto (fun R (hR : 0 ≤ R) ↦ ?_) hH
   have hR1 : 0 < R + 1 := by linarith
   -- undo the scaling `y = x t`
   have hii : IntervalIntegrable (fun y : ℝ ↦ (y : ℂ) ^ (s - 1) * h y) volume 0 (R + 1) := by

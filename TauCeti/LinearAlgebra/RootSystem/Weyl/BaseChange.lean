@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Pi
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Comparison
 
 /-!
 # Weyl groups under entrywise base change
@@ -48,75 +48,19 @@ private theorem ofIdx_smul_piAlgebraMap (i : ι) (x : κ → R) :
   ext j
   simp [Function.comp_apply, hP, ← RingHom.map_dotProduct, Algebra.smul_def]
 
-private theorem exists_weylGroup_smul_piAlgebraMap (w : P.weylGroup) :
-    ∃ v : (Q).weylGroup, ∀ x : κ → R, v • A x = A (w • x) := by
-  obtain ⟨w, hw⟩ := w
-  -- The construction uses Mathlib's `RootPairing.weylGroup.induction` on indexed reflections.
-  induction hw using weylGroup.induction with
-  | mem i => exact ⟨weylGroup.ofIdx Q i, ofIdx_smul_piAlgebraMap S P hP i⟩
-  | one => exact ⟨1, by simp⟩
-  | mul w₁ w₂ hw₁ hw₂ ih₁ ih₂ =>
-    obtain ⟨v₁, hv₁⟩ := ih₁
-    obtain ⟨v₂, hv₂⟩ := ih₂
-    refine ⟨v₁ * v₂, fun x => ?_⟩
-    rw [← Submonoid.mk_mul_mk _ _ _ hw₁ hw₂, mul_smul, hv₂, hv₁, mul_smul]
-
-private theorem weylGroup_ext_piAlgebraMap {v w : (Q).weylGroup}
-    (h : ∀ x : κ → R, v • A x = w • A x) : v = w := by
-  apply Subtype.ext
-  apply Equiv.weightHom_injective Q
-  apply LinearEquiv.toLinearMap_injective
-  exact LinearMap.ext_on_range
-    (span_range_piAlgebraMap_eq_top S (v := id) (by simp)) h
-
-private noncomputable def weylGroupBaseChangeHom : P.weylGroup →* (Q).weylGroup where
-  toFun w := (exists_weylGroup_smul_piAlgebraMap S P hP w).choose
-  map_one' := weylGroup_ext_piAlgebraMap S P hP fun x => by
-    simpa only [one_smul] using (exists_weylGroup_smul_piAlgebraMap S P hP 1).choose_spec x
-  map_mul' w₁ w₂ := weylGroup_ext_piAlgebraMap S P hP fun x => by
-    rw [(exists_weylGroup_smul_piAlgebraMap S P hP (w₁ * w₂)).choose_spec,
-      mul_smul (exists_weylGroup_smul_piAlgebraMap S P hP w₁).choose,
-      (exists_weylGroup_smul_piAlgebraMap S P hP w₂).choose_spec,
-      (exists_weylGroup_smul_piAlgebraMap S P hP w₁).choose_spec, mul_smul]
-
-private theorem weylGroupBaseChangeHom_smul (w : P.weylGroup) (x : κ → R) :
-    weylGroupBaseChangeHom S P hP w • A x = A (w • x) :=
-  (exists_weylGroup_smul_piAlgebraMap S P hP w).choose_spec x
-
-private theorem weylGroupBaseChangeHom_ofIdx (i : ι) :
-    weylGroupBaseChangeHom S P hP (weylGroup.ofIdx P i) = weylGroup.ofIdx Q i := by
-  apply weylGroup_ext_piAlgebraMap S P hP
-  intro x
-  rw [weylGroupBaseChangeHom_smul, ofIdx_smul_piAlgebraMap]
-
-private theorem weylGroupBaseChangeHom_bijective : Bijective (weylGroupBaseChangeHom S P hP) := by
-  constructor
-  · intro v w h
-    apply weylGroup.ext
-    intro x
-    apply piAlgebraMap_injective S
-    rw [← weylGroupBaseChangeHom_smul S P hP, ← weylGroupBaseChangeHom_smul S P hP, h]
-  · rintro ⟨v, hv⟩
-    induction hv using weylGroup.induction with
-    | mem i => exact ⟨weylGroup.ofIdx P i, weylGroupBaseChangeHom_ofIdx S P hP i⟩
-    | one => exact ⟨1, map_one _⟩
-    | mul v₁ v₂ hv₁ hv₂ ih₁ ih₂ =>
-      obtain ⟨w₁, hw₁⟩ := ih₁
-      obtain ⟨w₂, hw₂⟩ := ih₂
-      refine ⟨w₁ * w₂, ?_⟩
-      rw [map_mul, hw₁, hw₂, Submonoid.mk_mul_mk]
-
 /-- Entrywise extension of coefficients identifies Weyl groups.
 The identification preserves the permutation of root indices. -/
 noncomputable def weylGroupBaseChangeEquiv : P.weylGroup ≃* (Q).weylGroup :=
-  MulEquiv.ofBijective (weylGroupBaseChangeHom S P hP) (weylGroupBaseChangeHom_bijective S P hP)
+  weylGroupEquivOfInjective P Q A (piAlgebraMap_injective S)
+    (span_range_piAlgebraMap_eq_top S (v := id) (by simp)) fun i x ↦ by
+      simpa only [weylGroup.ofIdx_smul, Equiv.reflection_smul] using
+        (ofIdx_smul_piAlgebraMap S P hP i x).symm
 
 /-- Entrywise scalar extension intertwines the Weyl-group actions on weight vectors. -/
 @[simp]
 theorem weylGroupBaseChangeEquiv_smul (w : P.weylGroup) (x : κ → R) :
-    weylGroupBaseChangeEquiv S P hP w • A x = A (w • x) := by
-  rw [weylGroupBaseChangeEquiv, MulEquiv.ofBijective_apply]
-  exact weylGroupBaseChangeHom_smul S P hP w x
+    weylGroupBaseChangeEquiv S P hP w • A x = A (w • x) :=
+  weylGroupEquivOfInjective_smul P Q A _ _ _ w x
 
 /-- The inverse comparison intertwines the Weyl-group actions on weight vectors. -/
 @[simp low]
@@ -128,11 +72,9 @@ theorem weylGroupBaseChangeEquiv_symm_smul (w : (Q).weylGroup) (x : κ → R) :
 /-- The base-change comparison leaves the root-index permutation unchanged.
 This is a rewrite rule, not a simp rule: `weylGroupToPerm` simplifies to `indexEquiv`. -/
 theorem weylGroupToPerm_weylGroupBaseChangeEquiv (w : P.weylGroup) :
-    (Q).weylGroupToPerm (weylGroupBaseChangeEquiv S P hP w) = P.weylGroupToPerm w := by
-  ext i
-  apply (Q).root.injective
-  rw [← weylGroup_apply_root, root_rootPairingBaseChange, weylGroupBaseChangeEquiv_smul,
-    weylGroup_apply_root, root_rootPairingBaseChange]
+    (Q).weylGroupToPerm (weylGroupBaseChangeEquiv S P hP w) = P.weylGroupToPerm w :=
+  weylGroupToPerm_weylGroupEquivOfInjective P Q A _ _ _
+    (fun i ↦ (root_rootPairingBaseChange S P hP i).symm) w
 
 /-- The inverse comparison also leaves the root-index permutation unchanged.
 As in the forward direction, use this with `rw` rather than `simp`. -/
@@ -144,9 +86,8 @@ theorem weylGroupToPerm_weylGroupBaseChangeEquiv_symm (w : (Q).weylGroup) :
 /-- Base change sends each indexed reflection to the reflection with the same index. -/
 @[simp]
 theorem weylGroupBaseChangeEquiv_ofIdx (i : ι) :
-    weylGroupBaseChangeEquiv S P hP (weylGroup.ofIdx P i) = weylGroup.ofIdx Q i := by
-  rw [weylGroupBaseChangeEquiv, MulEquiv.ofBijective_apply]
-  exact weylGroupBaseChangeHom_ofIdx S P hP i
+    weylGroupBaseChangeEquiv S P hP (weylGroup.ofIdx P i) = weylGroup.ofIdx Q i :=
+  weylGroupEquivOfInjective_ofIdx P Q A _ _ _ i
 
 /-- The inverse base-change comparison preserves indexed reflections. -/
 @[simp]

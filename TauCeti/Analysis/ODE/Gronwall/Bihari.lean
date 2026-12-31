@@ -7,9 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
 # The Bihari–LaSalle inequality and Osgood's criterion
@@ -76,16 +76,6 @@ private theorem continuousOn_inv_Ioi {w : ℝ → ℝ} (hw : ContinuousOn w (Ici
     (hwpos : ∀ s, 0 < s → 0 < w s) : ContinuousOn (fun s ↦ (w s)⁻¹) (Ioi 0) :=
   (hw.mono Ioi_subset_Ici_self).inv₀ fun s hs ↦ (hwpos s hs).ne'
 
-/-- For `k > 0` and `w` continuous on `[0, ∞)` and positive on `(0, ∞)`, `G x = ∫_k^x 1/w` has
-derivative `1 / w s` at every `s > 0`. -/
-private theorem hasDerivAt_integral_inv {w : ℝ → ℝ} {k s : ℝ} (hk : 0 < k)
-    (hw : ContinuousOn w (Ici 0)) (hwpos : ∀ s, 0 < s → 0 < w s) (hs : 0 < s) :
-    HasDerivAt (fun x ↦ ∫ r in k..x, (w r)⁻¹) (w s)⁻¹ s := by
-  have hwinv := continuousOn_inv_Ioi hw hwpos
-  exact intervalIntegral.integral_hasDerivAt_right
-    ((hwinv.mono (ordConnected_Ioi.uIcc_subset hk hs)).intervalIntegrable)
-    (hwinv.stronglyMeasurableAtFilter isOpen_Ioi s hs) (hwinv.continuousAt (Ioi_mem_nhds hs))
-
 /-- The core of the Bihari–LaSalle inequality, for `k > 0`: with `z t = k + ∫₀ᵗ f w(u)` and
 `G x = ∫_k^x 1/w`, `G (z t) ≤ ∫₀ᵗ f` on `[0, T]`. -/
 private theorem integral_inv_le_of_pos {u f w : ℝ → ℝ} {k T : ℝ} (hk : 0 < k)
@@ -100,23 +90,22 @@ private theorem integral_inv_le_of_pos {u f w : ℝ → ℝ} {k T : ℝ} (hk : 0
     hf.mul (hw.comp hu fun s hs ↦ hu0 s hs)
   have hzpos : ∀ t ∈ Icc 0 T, 0 < k + ∫ s in 0..t, f s * w (u s) := fun t ht ↦
     hk.trans_le (le_add_integral_mul hu0 hf0 hw hwpos t ht)
-  have hG := fun s (hs : 0 < s) ↦ hasDerivAt_integral_inv hk hw hwpos hs
-  have hGc : ContinuousOn (fun x ↦ ∫ r in k..x, (w r)⁻¹) (Ioi 0) := fun s hs ↦
-    (hG s hs).continuousAt.continuousWithinAt
-  have hprim : ∀ {g : ℝ → ℝ}, ContinuousOn g (Icc 0 T) →
-      ContinuousOn (fun t ↦ ∫ s in 0..t, g s) (Icc 0 T) := fun {g} hg τ hτ ↦
-    (TauCeti.intervalIntegral.hasDerivWithinAt_integral hg ⟨le_rfl, hT⟩ hτ).continuousWithinAt
+  have hwinv := continuousOn_inv_Ioi hw hwpos
+  have hGc := hwinv.continuousOn_primitive_of_ordConnected (μ := volume) ordConnected_Ioi k
   -- `H t = G (z t) - ∫₀ᵗ f` is continuous on `[0, T]` with derivative `≤ 0` inside.
   have hHc : ContinuousOn (fun t ↦ (∫ r in k..(k + ∫ s in 0..t, f s * w (u s)), (w r)⁻¹) -
       ∫ s in 0..t, f s) (Icc 0 T) :=
-    (hGc.comp (continuousOn_const.add (hprim hφc)) hzpos).sub (hprim hf)
+    (hGc.comp (continuousOn_const.add
+      (hφc.continuousOn_primitive_of_ordConnected ordConnected_Icc 0)) hzpos).sub
+      (hf.continuousOn_primitive_of_ordConnected ordConnected_Icc 0)
   have hHd : ∀ x ∈ interior (Icc 0 T), HasDerivWithinAt (fun t ↦
       (∫ r in k..(k + ∫ s in 0..t, f s * w (u s)), (w r)⁻¹) - ∫ s in 0..t, f s)
       ((w (k + ∫ s in 0..x, f s * w (u s)))⁻¹ * (f x * w (u x)) - f x) (interior (Icc 0 T)) x := by
     intro x hx
     rw [interior_Icc] at hx
-    exact (((hG _ (hzpos x (Ioo_subset_Icc_self hx))).comp x
-      ((hφc.integral_hasDerivAt_of_mem_Ioo hx).const_add k)).sub
+    have hz := hzpos x (Ioo_subset_Icc_self hx)
+    have hG := hwinv.hasDerivAt_primitive (Ioi_mem_nhds hz) (ordConnected_Ioi.uIcc_subset hk hz)
+    exact ((hG.comp x ((hφc.integral_hasDerivAt_of_mem_Ioo hx).const_add k)).sub
       (hf.integral_hasDerivAt_of_mem_Ioo hx)).hasDerivWithinAt
   -- `w (u x) ≤ w (z x)`, so `f w(u) / w(z) ≤ f`.
   have hH' : ∀ x ∈ interior (Icc 0 T),
@@ -143,14 +132,11 @@ private theorem bihari_of_pos {u f w : ℝ → ℝ} {k T : ℝ} (hk : 0 < k)
   have hwinv := continuousOn_inv_Ioi hw hwpos
   intro t ht
   have hzt := hk.trans_le (hz t ht)
-  -- `max (u t) k ≤ z t`, and `1 / w ≥ 0` on `[k, z t]`.
-  refine le_trans ?_
-    (integral_inv_le_of_pos hk hu hu0 hf hf0 hw hwm hwpos h t ht)
-  refine intervalIntegral.integral_mono_interval le_rfl (le_max_right _ _)
-    (max_le (h t ht) (hz t ht)) ?_
-    ((hwinv.mono (ordConnected_Ioi.uIcc_subset hk hzt)).intervalIntegrable)
-  exact (ae_restrict_mem measurableSet_Ioc).mono fun r hr ↦
-    inv_nonneg.2 (hwpos r (hk.trans hr.1)).le
+  -- `max (u t) k ≤ z t`, and the primitive of `1 / w` is increasing on `(0, ∞)`.
+  have hmono := hwinv.strictMonoOn_primitive (μ := volume) ordConnected_Ioi hk
+    fun r hr ↦ inv_pos.mpr (hwpos r (interior_subset hr))
+  exact (hmono.monotoneOn (hk.trans_le (le_max_right _ _)) hzt
+    (max_le (h t ht) (hz t ht))).trans (integral_inv_le_of_pos hk hu hu0 hf hf0 hw hwm hwpos h t ht)
 
 /-- **The Bihari–LaSalle inequality.** Let `u, f ≥ 0` be continuous on `[0, T]`, and `w` continuous
 and monotone on `[0, ∞)` and positive on `(0, ∞)`. If `u t ≤ k + ∫₀ᵗ f w(u)` on `[0, T]`, then
@@ -175,10 +161,8 @@ theorem bihari {u f w : ℝ → ℝ} {k T : ℝ} (hu : ContinuousOn u (Icc 0 T))
     · rw [← hc, intervalIntegral.integral_same]
       exact hF
     by_cases hint : IntervalIntegrable (fun s ↦ (w s)⁻¹) volume 0 (u t)
-    · have hcont := intervalIntegral.continuousOn_primitive_interval_left
-        (((intervalIntegrable_iff_integrableOn_Icc_of_le hc.le).1 hint).mono_set
-          (by rw [uIcc_of_le hc.le]))
-      rw [uIcc_of_le hc.le] at hcont
+    · have hcont := ((intervalIntegrable_iff_integrableOn_Icc_of_le hc.le).1
+        hint).continuousOn_intervalIntegral_left
       have hlim : Tendsto (fun ε ↦ ∫ s in ε..u t, (w s)⁻¹) (𝓝[Ioc 0 (u t)] 0)
           (𝓝 (∫ s in 0..u t, (w s)⁻¹)) :=
         (hcont 0 ⟨le_rfl, hc.le⟩).mono_left (nhdsWithin_mono _ Ioc_subset_Icc_self)

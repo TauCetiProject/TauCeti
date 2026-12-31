@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.PeriodicPts.Transcritical
+public import TauCeti.Dynamics.PeriodicPts.Transcritical.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight
 

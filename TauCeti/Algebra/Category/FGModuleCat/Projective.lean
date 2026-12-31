@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.Algebra.Module.Shrink
 public import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
+import Mathlib.CategoryTheory.Abelian.Refinements
 
 /-!
 # Projective objects and projective dimension of finitely generated modules
@@ -93,19 +94,29 @@ theorem projective_of_free (X : FGModuleCat.{v} R) [Module.Free R X] :
   exact FGModuleCat.projective_of_moduleProjective R X
 
 variable {R} in
+/-- A finitely generated module is projective among all modules exactly when it is a projective
+object of `FGModuleCat R`. -/
+@[simp]
+theorem projective_obj_iff (X : FGModuleCat.{v} R) :
+    Projective X.obj ↔ Projective X := by
+  let F := (ModuleCat.isFG.{v} R).ι
+  refine ⟨F.projective_of_map_projective, fun hX ↦ ⟨fun g f _ ↦ ?_⟩⟩
+  -- Refine the lift to an epimorphism onto X with finitely generated source, then split it.
+  obtain ⟨Y, π, _, l, hl⟩ := surjective_up_to_refinements_of_epi f g
+  obtain ⟨P, i, hi⟩ := X.exists_epi_comp π
+  let p : P ⟶ X := ObjectProperty.homMk (i ≫ π)
+  have : Epi p := (F.epi_map_iff_epi p).mp hi
+  let s := Projective.factorThru (𝟙 X) p
+  have hs : s.hom ≫ i ≫ π = 𝟙 X.obj := F.congr_map (Projective.factorThru_comp (𝟙 X) p)
+  refine ⟨s.hom ≫ i ≫ l, ?_⟩
+  simpa only [Category.assoc, hl, Category.id_comp] using hs =≫ g
+
+variable {R} in
 /-- A projective object among the finitely generated modules is projective as an `R`-module. The
 smallness hypothesis holds automatically when the modules live in a universe containing `R`. -/
 theorem moduleProjective_of_projective [Small.{v} R]
-    (X : FGModuleCat.{v} R) [Projective X] : Module.Projective R X := by
-  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R X
-  let e := Shrink.linearEquiv.{v} R (Fin n → R)
-  let p : FGModuleCat.of R (Shrink.{v} (Fin n → R)) ⟶ X := FGModuleCat.ofHom (f ∘ₗ e.toLinearMap)
-  let _ : Epi p := ConcreteCategory.epi_of_surjective p (hf.comp e.surjective)
-  let s := Projective.factorThru (𝟙 X) p
-  apply Module.Projective.of_split s.hom.hom p.hom.hom
-  apply LinearMap.ext
-  intro x
-  exact congrArg (fun g : X ⟶ X ↦ g.hom.hom x) (Projective.factorThru_comp (𝟙 X) p)
+    (X : FGModuleCat.{v} R) [Projective X] : Module.Projective R X :=
+  (IsProjective.iff_projective X).mpr ((projective_obj_iff X).mpr inferInstance)
 
 variable {R} in
 /-- An object of the full subcategory of projective objects of `FGModuleCat R` is a projective
@@ -115,13 +126,11 @@ instance moduleProjective_isProjective_obj [Small.{v} R]
   have : Projective P.obj := P.property
   moduleProjective_of_projective P.obj
 
-variable {R} in
-/-- A finitely generated module is projective among all modules exactly when it is a projective
-object of `FGModuleCat R`. -/
-theorem projective_obj_iff [Small.{v} R] (X : FGModuleCat.{v} R) :
-    Projective X.obj ↔ Projective X :=
-  (IsProjective.iff_projective X).symm.trans
-    ⟨fun _ ↦ projective_of_moduleProjective R X, fun _ ↦ moduleProjective_of_projective X⟩
+/-- The inclusion of finitely generated modules into all modules preserves projectives. -/
+instance :
+    (forget₂ (FGModuleCat.{v} R) (ModuleCat.{v} R)).PreservesProjectiveObjects :=
+  -- By definition, `forget₂` is the full-subcategory inclusion sending `X` to `X.obj`.
+  ⟨fun {X} hX ↦ (projective_obj_iff X).2 hX⟩
 
 /-- An equivalence between the categories of finitely generated modules carries the regular module
 to a projective module. -/

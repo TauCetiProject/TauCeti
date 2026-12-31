@@ -12,8 +12,9 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.Order.Filter.ENNReal
 import Mathlib.Topology.Order.LiminfLimsup
 import TauCeti.Geometry.Euclidean.Volume.Measure
-import TauCeti.MeasureTheory.Measure.InterBall
+import TauCeti.MeasureTheory.Measure.Ball.Semicontinuity
 import TauCeti.Topology.Algebra.Order.Field
+import TauCeti.Topology.EMetricSpace.Basic
 import TauCeti.Topology.Instances.ENNReal
 
 /-!
@@ -39,6 +40,9 @@ This file proves:
   `MeasureTheory.Measure.hasDensity_iff_tendsto_closedEBall`);
 * the density exists exactly when the lower and upper densities agree, densities are additive
   and positively homogeneous in the measure, and they only depend on the measure near the point;
+* the mass of a set `A ⊆ B_s(x)`, divided by `ω_k rᵏ`, is at most
+  `(s / r)ᵏ` times the density ratio at `x` and radius `s`
+  (`MeasureTheory.Measure.measure_div_le_ofReal_div_pow_mul_densityRatio`);
 * `x ↦ Θ^{*k}(μ, x)` is Borel measurable for every measure `μ`
   (`MeasureTheory.Measure.measurable_upperDensity`), since `x ↦ μ (B_r(x))` is lower
   semicontinuous (`MeasureTheory.Measure.lowerSemicontinuous_measure_eball`);
@@ -51,7 +55,10 @@ This file proves:
   (`MeasureTheory.Measure.ae_upperDensity_eq_zero_of_measure_eq_zero`). Applied to
   `μ = θ μHE[k]⌞Γ` and the complement of `Γ`, the last statement says that such a measure, when it
   is outer regular (for instance, when it is locally finite on a Euclidean space), has upper
-  density zero at `μHE[k]`-almost every point off its carrier.
+  density zero at `μHE[k]`-almost every point off its carrier;
+* for a `k`-dimensional affine subspace `s`, the measure `μHE[k]⌞s` has density ratio `1` about
+  every point of `s` at every positive radius
+  (`AffineSubspace.densityRatio_euclideanHausdorffMeasure_restrict`).
 
 ## References
 
@@ -118,6 +125,19 @@ theorem lowerDensity_def (μ : Measure X) (k : ℕ) (x : X) :
 theorem densityRatio_of_nonpos (μ : Measure X) (k : ℕ) (x : X) {ρ : ℝ} (hρ : ρ ≤ 0) :
     μ.densityRatio k x ρ = 0 := by
   rw [densityRatio_def, ENNReal.ofReal_of_nonpos hρ, eball_zero, measure_empty, ENNReal.zero_div]
+
+/-- A nonnegative real multiple of the density ratio at a radius `ρ > 0`, in terms of the real mass
+ratio `ρ⁻ᵏ μ (B_ρ(x))`, when the ball `B_ρ(x)` has finite mass. -/
+theorem ofReal_mul_densityRatio_eq {c ρ : ℝ} (hc : 0 ≤ c) (hρ : 0 < ρ)
+    (hμ : μ (eball x (ENNReal.ofReal ρ)) ≠ ∞) :
+    ENNReal.ofReal c * μ.densityRatio k x ρ =
+      ENNReal.ofReal (c * ((ρ ^ k)⁻¹ * μ.real (eball x (ENNReal.ofReal ρ)))) /
+        unitBallVolume k := by
+  rw [ENNReal.ofReal_mul hc, ENNReal.ofReal_mul (by positivity), ofReal_measureReal hμ,
+    ENNReal.ofReal_inv_of_pos (pow_pos hρ k), ENNReal.ofReal_pow hρ.le, densityRatio_def]
+  simp only [ENNReal.div_eq_inv_mul, ENNReal.mul_inv (Or.inl (unitBallVolume_ne_zero k))
+    (Or.inl (unitBallVolume_ne_top k))]
+  ring
 
 @[simp]
 theorem densityRatio_zero (k : ℕ) (x : X) (ρ : ℝ) : (0 : Measure X).densityRatio k x ρ = 0 := by
@@ -196,6 +216,11 @@ theorem upperDensity_mono (h : μ ≤ ν) (k : ℕ) (x : X) :
     μ.upperDensity k x ≤ ν.upperDensity k x :=
   limsup_le_limsup (Eventually.of_forall (densityRatio_mono h k x))
 
+/-- If every density ratio about `x` is at most `c`, so is the upper density at `x`. -/
+theorem upperDensity_le_of_forall_densityRatio_le {c : ℝ≥0∞}
+    (h : ∀ ρ, μ.densityRatio k x ρ ≤ c) : μ.upperDensity k x ≤ c :=
+  limsup_le_of_le (by isBoundedDefault) (Eventually.of_forall h)
+
 @[gcongr]
 theorem lowerDensity_mono (h : μ ≤ ν) (k : ℕ) (x : X) :
     μ.lowerDensity k x ≤ ν.lowerDensity k x :=
@@ -254,6 +279,26 @@ end Restrict
 
 section ClosedBall
 
+/-- The mass of a set `A ⊆ B_s(x)`, divided by `ω_k rᵏ` for a radius `r > 0`, is at most
+`(s / r)ᵏ` times the density ratio of `μ` at `x` and radius `s`. -/
+theorem measure_div_le_ofReal_div_pow_mul_densityRatio (μ : Measure X) (k : ℕ) {x : X}
+    {A : Set X} {r s : ℝ} (hA : A ⊆ eball x (ENNReal.ofReal s)) (hr : 0 < r) :
+    μ A / (unitBallVolume k * ENNReal.ofReal r ^ k) ≤
+      ENNReal.ofReal ((s / r) ^ k) * μ.densityRatio k x s := by
+  rcases le_or_gt s 0 with hs | hs
+  · simp [subset_empty_iff.1 (hA.trans_eq (by rw [ENNReal.ofReal_of_nonpos hs, eball_zero]))]
+  -- Write `s = c r`, so that `(s / r)ᵏ = cᵏ` cancels against the denominators.
+  obtain ⟨c, rfl⟩ : ∃ c, s = c * r := ⟨s / r, (div_mul_cancel₀ s hr.ne').symm⟩
+  have hc0 : 0 < c := (pos_iff_pos_of_mul_pos hs).2 hr
+  have hC0 : ENNReal.ofReal c ^ k ≠ 0 := pow_ne_zero _ (ENNReal.ofReal_pos.2 hc0).ne'
+  have hCtop : ENNReal.ofReal c ^ k ≠ ∞ := ENNReal.pow_ne_top ENNReal.ofReal_ne_top
+  calc _ ≤ μ (eball x (ENNReal.ofReal (c * r))) / (unitBallVolume k * ENNReal.ofReal r ^ k) :=
+        ENNReal.div_le_div_right (measure_mono hA) _
+    _ = _ := by
+        rw [mul_div_cancel_right₀ c hr.ne', ENNReal.ofReal_pow hc0.le, densityRatio_def,
+          ENNReal.ofReal_mul hc0.le, mul_pow, mul_left_comm (unitBallVolume k), ← mul_div_assoc,
+          ENNReal.mul_div_mul_left _ _ hC0 hCtop]
+
 /-- Enlarging the radius by a factor `c > 1`: the closed ball of radius `ρ` lies in the open ball
 of radius `c ρ`, so its ratio is at most `c ^ k` times the density ratio at `c ρ`. -/
 private lemma measure_closedEBall_div_le (μ : Measure X) (k : ℕ) (x : X) {c ρ : ℝ} (hc : 1 < c)
@@ -261,16 +306,11 @@ private lemma measure_closedEBall_div_le (μ : Measure X) (k : ℕ) (x : X) {c �
     μ (closedEBall x (ENNReal.ofReal ρ)) / (unitBallVolume k * ENNReal.ofReal ρ ^ k) ≤
       ENNReal.ofReal c ^ k * μ.densityRatio k x (c * ρ) := by
   have hc0 : 0 < c := zero_lt_one.trans hc
-  have hC0 : ENNReal.ofReal c ^ k ≠ 0 := pow_ne_zero _ (ENNReal.ofReal_pos.2 hc0).ne'
-  have hCtop : ENNReal.ofReal c ^ k ≠ ∞ := ENNReal.pow_ne_top ENNReal.ofReal_ne_top
-  have hsub : closedEBall x (ENNReal.ofReal ρ) ⊆ eball x (ENNReal.ofReal (c * ρ)) := fun y hy ↦
-    (mem_closedEBall.1 hy).trans_lt <| (ENNReal.ofReal_lt_ofReal_iff (mul_pos hc0 hρ)).2 <|
+  have hsub : closedEBall x (ENNReal.ofReal ρ) ⊆ eball x (ENNReal.ofReal (c * ρ)) :=
+    closedEBall_subset_eball <| (ENNReal.ofReal_lt_ofReal_iff (mul_pos hc0 hρ)).2 <|
       lt_mul_of_one_lt_left hρ hc
-  calc _ ≤ μ (eball x (ENNReal.ofReal (c * ρ))) / (unitBallVolume k * ENNReal.ofReal ρ ^ k) :=
-        ENNReal.div_le_div_right (measure_mono hsub) _
-    _ = _ := by
-        rw [densityRatio_def, ENNReal.ofReal_mul hc0.le, mul_pow, mul_left_comm (unitBallVolume k),
-          ← mul_div_assoc, ENNReal.mul_div_mul_left _ _ hC0 hCtop]
+  simpa only [mul_div_cancel_right₀ c hρ.ne', ENNReal.ofReal_pow hc0.le] using
+    measure_div_le_ofReal_div_pow_mul_densityRatio μ k hsub hρ
 
 /-- The upper density may be computed with closed balls. -/
 theorem upperDensity_eq_limsup_closedEBall (μ : Measure X) (k : ℕ) (x : X) :
@@ -392,13 +432,77 @@ theorem upperDensity_dirac_self (x : X) (hk : k ≠ 0) : (dirac x).upperDensity 
 
 end PseudoEMetricSpace
 
+section PseudoMetricSpace
+
+variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
+
+/-- In a pseudometric space the density ratio is `μ (ball x ρ) / (ω_k ρ ^ k)`. -/
+theorem densityRatio_eq_measure_ball_div (μ : Measure X) (k : ℕ) (x : X) (ρ : ℝ) :
+    μ.densityRatio k x ρ = μ (ball x ρ) / (unitBallVolume k * ENNReal.ofReal ρ ^ k) := by
+  rw [densityRatio_def, eball_ofReal]
+
+/-- The mass of a ball is the density ratio times `ω_k ρ ^ k`. -/
+theorem densityRatio_mul_unitBallVolume_mul_pow (μ : Measure X) (k : ℕ) (x : X) (ρ : ℝ) :
+    μ.densityRatio k x ρ * (unitBallVolume k * ENNReal.ofReal ρ ^ k) = μ (ball x ρ) := by
+  rcases le_or_gt ρ 0 with hρ | hρ
+  · simp [densityRatio_of_nonpos _ k x hρ, ball_eq_empty.2 hρ]
+  rw [densityRatio_eq_measure_ball_div, ENNReal.div_mul_cancel
+    (unitBallVolume_mul_ofReal_pow_ne_zero k hρ) (unitBallVolume_mul_ofReal_pow_ne_top k ρ)]
+
+/-- If the ball of radius `ρ > 0` has mass `c ω_k ρ ^ k`, the density ratio at `ρ` is `c`. -/
+theorem densityRatio_eq_of_measure_ball_eq {μ : Measure X} {k : ℕ} {x : X} {ρ : ℝ} {c : ℝ≥0∞}
+    (hρ : 0 < ρ) (h : μ (ball x ρ) = c * (unitBallVolume k * ENNReal.ofReal ρ ^ k)) :
+    μ.densityRatio k x ρ = c := by
+  rw [densityRatio_eq_measure_ball_div, h, ENNReal.mul_div_cancel_right
+    (unitBallVolume_mul_ofReal_pow_ne_zero k hρ) (unitBallVolume_mul_ofReal_pow_ne_top k ρ)]
+
+/-- If the upper density of `μ` at `x` is finite, the restriction of `μ` to a small ball about `x`
+has bounded density ratios at `x`, for all radii at once. -/
+theorem exists_forall_densityRatio_restrict_ball_le {μ : Measure X} {k : ℕ} {x : X}
+    (h : μ.upperDensity k x ≠ ∞) :
+    ∃ δ > 0, ∃ c ≠ ∞, ∀ ρ, (μ.restrict (ball x δ)).densityRatio k x ρ ≤ c := by
+  obtain ⟨c, hc, hc'⟩ := exists_between h.lt_top
+  rw [upperDensity_def] at hc
+  obtain ⟨ε, hε, hεc⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 (eventually_lt_of_limsup_lt hc)
+  have hδ : 0 < ε / 2 := half_pos hε
+  have hle {ρ : ℝ} (hρ : 0 < ρ) (hρε : ρ ≤ ε / 2) : μ.densityRatio k x ρ ≤ c :=
+    (hεc ⟨hρ, hρε.trans_lt (half_lt_self hε)⟩).le
+  refine ⟨ε / 2, hδ, c, hc'.ne, fun ρ ↦ ?_⟩
+  rcases le_or_gt ρ 0 with hρ | hρ
+  · simp [densityRatio_of_nonpos _ k x hρ]
+  rcases le_total ρ (ε / 2) with hρε | hρε
+  · exact (densityRatio_mono restrict_le_self k x ρ).trans (hle hρ hρε)
+  -- A larger ball has at most the total restricted mass, the mass of the ball `B_{ε/2}(x)`.
+  have hm : μ.restrict (ball x (ε / 2)) (ball x ρ) ≤ μ (ball x (ε / 2)) :=
+    (measure_mono (subset_univ _)).trans_eq (restrict_apply_univ _)
+  refine le_trans ?_ (hle hδ le_rfl)
+  rw [densityRatio_eq_measure_ball_div, densityRatio_eq_measure_ball_div]
+  gcongr
+
+/-- When the ball `B_ρ(x)` has finite measure, the density ratio is the real number
+`μ (B_ρ(x)) / (ω_k ρ ^ k)`. -/
+theorem densityRatio_eq_ofReal {μ : Measure X} (k : ℕ) {x : X} {ρ : ℝ}
+    (hμ : μ (ball x ρ) ≠ ∞) :
+    μ.densityRatio k x ρ =
+      ENNReal.ofReal (μ.real (ball x ρ) / ((unitBallVolume k).toReal * ρ ^ k)) := by
+  rcases le_or_gt ρ 0 with hρ | hρ
+  · rw [densityRatio_of_nonpos μ k x hρ, ball_eq_empty.2 hρ, measureReal_empty, zero_div,
+      ENNReal.ofReal_zero]
+  have hω : 0 < (unitBallVolume k).toReal :=
+    ENNReal.toReal_pos (unitBallVolume_ne_zero k) (unitBallVolume_ne_top k)
+  rw [densityRatio_eq_measure_ball_div, ENNReal.ofReal_div_of_pos (by positivity),
+    ofReal_measureReal hμ, ENNReal.ofReal_mul hω.le,
+    ENNReal.ofReal_toReal (unitBallVolume_ne_top k), ENNReal.ofReal_pow hρ.le]
+
+end PseudoMetricSpace
+
 /-- Lebesgue measure on a real inner product space of dimension `k` has `k`-dimensional density
 `1` at every point. -/
 theorem hasDensity_volume {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (x : E) :
     (volume : Measure E).HasDensity (finrank ℝ E) x 1 := by
   refine tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun ρ (hρ : 0 < ρ) ↦ ?_)
-  rw [densityRatio_def, eball_ofReal, volume_ball_eq_unitBallVolume_mul x hρ,
+  rw [densityRatio_eq_measure_ball_div, volume_ball_eq_unitBallVolume_mul x hρ,
     ENNReal.div_self (unitBallVolume_mul_ofReal_pow_ne_zero _ hρ)
       (unitBallVolume_mul_ofReal_pow_ne_top _ _)]
 
@@ -439,7 +543,7 @@ theorem mul_euclideanHausdorffMeasure_le_measure_of_isOpen_of_le_upperDensity (�
   refine mul_euclideanHausdorffMeasure_le_measure_of_isOpen μ k hU hAU fun x hx ↦ ?_
   refine ((frequently_lt_of_lt_limsup (by isBoundedDefault) (hc'.trans_le (h x hx))).and_eventually
     self_mem_nhdsWithin).mono fun ρ ⟨hlt, (hρ : 0 < ρ)⟩ ↦ ?_
-  rw [densityRatio_def, eball_ofReal] at hlt
+  rw [densityRatio_eq_measure_ball_div] at hlt
   exact ((le_div_unitBallVolume_mul_iff k hρ).1 hlt.le).trans (measure_mono ball_subset_closedBall)
 
 /-- **Lower density bound.** If `μ` is outer regular and its upper density is at least `c` at
@@ -516,3 +620,29 @@ theorem ae_upperDensity_eq_zero_of_measure_eq_zero (μ : Measure X) [μ.OuterReg
 end Hausdorff
 
 end MeasureTheory.Measure
+
+/-! ### Affine subspaces -/
+
+namespace AffineSubspace
+
+open MeasureTheory MeasureTheory.Measure TauCeti Module
+
+variable {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace P]
+  [NormedAddTorsor V P] [MeasurableSpace P] [BorelSpace P]
+
+/-- The measure `μHE[k]⌞s` of an affine subspace `s` of dimension `k` gives every ball of radius `R`
+about a point of `s` the mass `ω_k Rᵏ`: its density ratios about such a point are `1` at every
+positive radius. -/
+theorem densityRatio_euclideanHausdorffMeasure_restrict {s : AffineSubspace ℝ P}
+    [FiniteDimensional ℝ s.direction] {x : P} (hx : x ∈ s) {R : ℝ} (hR : 0 < R) :
+    (μHE[finrank ℝ s.direction].restrict (s : Set P)).densityRatio (finrank ℝ s.direction) x R =
+      1 := by
+  borelize V
+  have : Nonempty s := ⟨⟨x, hx⟩⟩
+  have hpre := (s.isometry_coe_vadd ⟨x, hx⟩).preimage_ball 0 R
+  rw [zero_vadd] at hpre
+  refine densityRatio_eq_of_measure_ball_eq hR ?_
+  rw [Measure.restrict_apply measurableSet_ball, ← s.volume_preimage_coe_vadd ⟨x, hx⟩, hpre,
+    volume_ball_eq_unitBallVolume_mul _ hR, one_mul]
+
+end AffineSubspace

@@ -1,0 +1,68 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.SierpinskiGasket.RandomWalk.LevelOneCrossing
+import TauCeti.Probability.Distributions.Geometric.Basic
+
+/-!
+# The first crossing of the level-one gasket graph in numbers
+
+The simple random walk on the level-`1` graph of the Sierpiński gasket started at the corner `p₀`
+first hits `{p₁, p₂}` at time `k + 2` with probability `(1/4) (3/4)^k`. So the time of the hit is
+`2`, `3`, `4` with probabilities `1/4`, `3/16`, `9/64`, and the walk is at `p₁` at time `2` with
+probability `1/8`. The law of `1 + G` instead of `2 + G`, for `G` geometric with success probability
+`1/4`, would have mean `4` instead of `5`.
+
+## References
+
+* M. T. Barlow, *Diffusions on fractals*, in: Lectures on probability theory and statistics
+  (Saint-Flour, 1995), Lecture Notes in Mathematics 1690, Springer, 1998, 1–121, Lemma 2.16.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory TauCeti.Probability
+
+namespace TauCeti.Examples.SierpinskiGasketLevelOneCrossing
+
+open TauCeti SierpinskiGasket
+
+/-- The walk takes the least possible time `2` with probability `1/4`. -/
+example : (markovChainLaw (Measure.dirac (cornerVertex 1 0)) (levelNetwork 1).walk).real
+    {ω | Function.hittingAfter ω {cornerVertex 1 1, cornerVertex 1 2} 0 = (2 : ℕ)} = 1 / 4 := by
+  rw [markovChainLaw_levelNetwork_one_real_hittingAfter_eq_add_two 0]
+  norm_num
+
+example : (markovChainLaw (Measure.dirac (cornerVertex 1 0)) (levelNetwork 1).walk).real
+    {ω | Function.hittingAfter ω {cornerVertex 1 1, cornerVertex 1 2} 0 = (3 : ℕ)} = 3 / 16 := by
+  rw [markovChainLaw_levelNetwork_one_real_hittingAfter_eq_add_two 1]
+  norm_num
+
+example : (markovChainLaw (Measure.dirac (cornerVertex 1 0)) (levelNetwork 1).walk).real
+    {ω | Function.hittingAfter ω {cornerVertex 1 1, cornerVertex 1 2} 0 = (4 : ℕ)} = 9 / 64 := by
+  rw [markovChainLaw_levelNetwork_one_real_hittingAfter_eq_add_two 2]
+  norm_num
+
+/-- The walk first hits `{p₁, p₂}` at time `2` and at `p₁` with probability `1/8`. -/
+example : (markovChainLaw (Measure.dirac (cornerVertex 1 0)) (levelNetwork 1).walk).real
+    {ω | Function.hittingAfter ω {cornerVertex 1 1, cornerVertex 1 2} 0 = (2 : ℕ) ∧
+      ω 2 = cornerVertex 1 1} = 1 / 8 := by
+  rw [markovChainLaw_levelNetwork_one_real_hittingAfter_eq_and_eq (Or.inl rfl) 0]
+  norm_num
+
+/-- The law of `1 + G`, with `G` geometric of success probability `1/4`, has mean `4`, not
+`5`, so it is not the law of the crossing time. -/
+example (p : unitInterval) (hp : (p : ℝ) = 1 / 4) :
+    ∫ k, (k : ℝ) ∂(geometricMeasure p).map (fun k : ℕ ↦ k + 1) = 4 := by
+  rw [integral_map (measurable_of_countable _).aemeasurable
+    (measurable_of_countable _).aestronglyMeasurable]
+  simp only [Nat.cast_add]
+  rw [integral_add integrable_cast_geometricMeasure (integrable_const _),
+    integral_natCast_geometricMeasure, hp]
+  norm_num
+
+end TauCeti.Examples.SierpinskiGasketLevelOneCrossing

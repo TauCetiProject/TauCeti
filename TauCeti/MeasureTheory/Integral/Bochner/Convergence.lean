@@ -7,7 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # Convergence estimates for Bochner integrals
@@ -48,6 +51,15 @@ The conversion is `MeasureTheory.ofReal_integral_norm_eq_lintegral_eNorm`, whose
 * `norm_integral_smul_sub_integral_smul_le` and `norm_integral_smul_sub_le` bound the change of
   such an integral when the weight is perturbed uniformly on a finite-measure or compact set.
 
+## Termwise integration
+
+* `hasSum_integral_smul_of_tsum_norm_le`: a series of functions whose sum of norms is bounded can
+  be integrated term by term against an integrable function.
+* `MeasureTheory.Integrable.hasSum_integral_pow_smul`: for an integrable `g` and an almost
+  everywhere strongly measurable `q`, with values in a normed division ring that acts boundedly on
+  the values of `g`, such that `‖q‖ ≤ r < 1` almost everywhere, `∫ (1 - q)⁻¹ • g` is the sum over
+  `k` of `∫ q ^ k • g`.
+
 ## Integrals against measures of small mass
 
 * `tendsto_integral_of_tendsto_measureReal_univ`: integrals of functions eventually bounded by a
@@ -57,6 +69,12 @@ The conversion is `MeasureTheory.ofReal_integral_norm_eq_lintegral_eNorm`, whose
   converging uniformly on a compact set `K` to a function continuous on `K`, against measures
   carried by `K`.
 
+## Integrals against varying probability measures
+
+* `tendsto_integral_of_tendsto_measureReal_lt`: for nonnegative integrable functions `f i` with
+  integral at most `c` against probability measures `P i`, on spaces which may vary with `i`, the
+  integrals tend to `c` as soon as `P i {f i < c - ε}` tends to zero for every `ε > 0`.
+
 ## Bounded convergence on a set of finite measure
 
 A function bounded by a constant `c` and vanishing outside a set `S` of finite measure is
@@ -65,6 +83,14 @@ constant bound alone.
 
 * `tendsto_integral_of_norm_le_of_support_subset`: bounded convergence for functions that are
   uniformly bounded and vanish outside a fixed set of finite measure.
+
+## Sets of small `|h|`-mass
+
+* `MeasureTheory.Integrable.tendsto_setIntegral_of_tendsto_setIntegral_abs`: if measurable sets
+  `B i` lie where an integrable real function `h` does not vanish and `∫_{B i} |h| → 0` along a
+  filter, then `∫_{B i} g → 0` for every integrable `g`. On `{h ≠ 0}` the finite measure with
+  density `‖g‖` is absolutely continuous with respect to the measure with density `|h|`, so this
+  is `MeasureTheory.Measure.AbsolutelyContinuous.tendsto_measure_zero`.
 -/
 
 public section
@@ -100,6 +126,58 @@ theorem tendsto_lintegral_enorm_of_tendsto_integral_norm {α E ι : Type*} {m : 
     exact ofReal_integral_norm_eq_lintegral_eNorm hj
   · rw [ENNReal.ofReal_zero]
 
+/-- **Termwise integration of a bounded series against an integrable function.** Let `f` be
+integrable, and let `W i` be countably many almost everywhere strongly measurable functions with
+`∑ i, ‖W i x‖` convergent and at most `C` for almost all `x`. Then `∑ i, ∫ f • W i` converges to
+`∫ f • ∑ i, W i`. -/
+theorem hasSum_integral_smul_of_tsum_norm_le {α 𝕜 F J : Type*} [MeasurableSpace α] [NormedRing 𝕜]
+    [NormedAddCommGroup F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] [NormedSpace ℝ F] [Countable J]
+    {μ : Measure α} {f : α → 𝕜} (hf : Integrable f μ) {W : J → α → F} {C : ℝ}
+    (hW : ∀ i, AEStronglyMeasurable (W i) μ) (hs : ∀ᵐ x ∂μ, Summable fun i ↦ ‖W i x‖)
+    (hC : ∀ᵐ x ∂μ, ∑' i, ‖W i x‖ ≤ C) :
+    HasSum (fun i ↦ ∫ x, f x • W i x ∂μ) (∫ x, f x • ∑' i, W i x ∂μ) := by
+  by_cases hF : CompleteSpace F; swap
+  · simp [integral_of_not_completeSpace hF, hasSum_zero]
+  have hi i : Integrable (fun x ↦ f x • W i x) μ := hf.smul_bdd C (hW i) <| by
+    filter_upwards [hs, hC] with x hsx hCx
+    exact (hsx.le_tsum i fun _ _ ↦ norm_nonneg _).trans hCx
+  rw [integral_congr_ae (g := fun x ↦ ∑' i, f x • W i x) <| by
+    filter_upwards [hs] with x hsx
+    exact (hsx.of_norm.tsum_const_smul (f x)).symm]
+  refine hasSum_integral_of_summable_integral_norm hi
+    (summable_of_sum_le (c := ∫ x, ‖f x‖ * C ∂μ) (fun _ ↦ by positivity) fun t ↦ ?_)
+  rw [← integral_finsetSum _ fun i _ ↦ (hi i).norm]
+  refine integral_mono_ae (integrable_finsetSum _ fun i _ ↦ (hi i).norm) (hf.norm.mul_const C) ?_
+  filter_upwards [hs, hC] with x hsx hCx
+  refine (Finset.sum_le_sum fun i _ ↦ norm_smul_le (f x) (W i x)).trans ?_
+  rw [← Finset.mul_sum]
+  gcongr
+  exact (hsx.sum_le_tsum t fun _ _ ↦ norm_nonneg _).trans hCx
+
+/-- **Termwise integration of a geometric series.** Let `g` be integrable, and let `q` be almost
+everywhere strongly measurable with values in a normed division ring that acts boundedly on the
+values of `g`. If `‖q‖ ≤ r < 1` almost everywhere, then `∫ (1 - q)⁻¹ • g` is the sum over `k` of
+`∫ q ^ k • g`. -/
+theorem _root_.MeasureTheory.Integrable.hasSum_integral_pow_smul {α 𝕜 E : Type*}
+    [MeasurableSpace α] {μ : Measure α} [NormedDivisionRing 𝕜] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {g : α → E} (hg : Integrable g μ)
+    {q : α → 𝕜} (hq : AEStronglyMeasurable q μ) {r : ℝ} (hr : r < 1) (hqr : ∀ᵐ a ∂μ, ‖q a‖ ≤ r) :
+    HasSum (fun k : ℕ ↦ ∫ a, q a ^ k • g a ∂μ) (∫ a, (1 - q a)⁻¹ • g a ∂μ) := by
+  -- The ratio of the dominating series is `max r 0`, since `r` may be negative if `μ = 0`.
+  refine hasSum_integral_of_dominated_convergence (fun k a ↦ max r 0 ^ k * ‖g a‖)
+    (fun k ↦ (hq.pow k).smul hg.aestronglyMeasurable) (fun k ↦ ?_)
+    (.of_forall fun a ↦ (summable_geometric_of_lt_one (le_max_right r 0)
+      (max_lt hr zero_lt_one)).mul_right _) ?_ ?_
+  · filter_upwards [hqr] with a ha
+    refine (norm_smul_le _ _).trans ?_
+    rw [norm_pow]
+    gcongr
+    exact ha.trans (le_max_left r 0)
+  · simp only [tsum_mul_right]
+    exact hg.norm.const_mul _
+  · filter_upwards [hqr] with a ha
+    exact (hasSum_geometric_of_norm_lt_one (ha.trans_lt hr)).smul_const (g a)
+
 /-- Integrals against measures `ν i` carried by a set `s`, whose masses tend to zero, of functions
 eventually bounded on `s` by a common constant tend to zero. -/
 theorem tendsto_integral_of_tendsto_measureReal_univ {α G ι : Type*} [MeasurableSpace α]
@@ -128,6 +206,31 @@ theorem tendsto_integral_of_tendsto_measureReal_univ_of_tendstoUniformlyOn {E G 
   have h1 := hi w hw
   rw [dist_comm, dist_eq_norm] at h1
   linarith [norm_le_norm_add_norm_sub' (f i w) (g w), hCg w hw]
+
+/-- For each `i`, let `P i` be a probability measure on a space `Ω i` which may vary with `i`, and
+let `f i` be a real function on `Ω i` which, eventually along `l`, is almost everywhere nonnegative
+and integrable with integral at most `c`. If `f i` is asymptotically at least `c` in probability,
+that is, if the `P i`-mass of `{ω | f i ω < c - ε}` tends to `0` for every `ε > 0`, then the
+integrals of the `f i` tend to `c`. -/
+theorem tendsto_integral_of_tendsto_measureReal_lt {ι : Type*} {l : Filter ι} {Ω : ι → Type*}
+    [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (P i)]
+    {f : ∀ i, Ω i → ℝ} {c : ℝ} (hf_nonneg : ∀ᶠ i in l, 0 ≤ᵐ[P i] f i)
+    (hf_int : ∀ᶠ i in l, Integrable (f i) (P i)) (hf_le : ∀ᶠ i in l, ∫ ω, f i ω ∂P i ≤ c)
+    (h : ∀ ε : ℝ, 0 < ε → Tendsto (fun i ↦ (P i).real {ω | f i ω < c - ε}) l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫ ω, f i ω ∂P i) l (𝓝 c) := by
+  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦ hf_le.mono fun i hi ↦ hi.trans_lt ha⟩
+  rcases lt_or_ge a 0 with ha0 | ha0
+  · filter_upwards [hf_nonneg] with i hi using ha0.trans_le (integral_nonneg_of_ae hi)
+  -- Markov's inequality at a level `b` strictly between `a` and `c` bounds the integral below by
+  -- `b * (1 - P i {f i < b})`, which tends to `b`.
+  obtain ⟨b, hab, hbc⟩ := exists_between ha
+  have hlim : Tendsto (fun i ↦ b * (1 - (P i).real {ω | f i ω < b})) l (𝓝 b) := by
+    simpa using ((h (c - b) (sub_pos.2 hbc)).const_sub 1).const_mul b
+  filter_upwards [hf_nonneg, hf_int, hlim.eventually_const_lt hab] with i hnonneg hint hi
+  have hcompl := Measure.one_sub_measureReal_compl_le (P i) {ω | b ≤ f i ω}
+  simp only [Set.compl_ofPred, not_le] at hcompl
+  exact hi.trans_le ((mul_le_mul_of_nonneg_left (by linarith) (ha0.trans hab.le)).trans
+    (mul_meas_ge_le_integral_of_nonneg hnonneg hint b))
 
 /-- If `a i → b` in `L¹(s)`, then the integrals `∫ x, c x • a i x ∂μ` converge to
 `∫ x, c x • b x ∂μ` for an almost everywhere bounded scalar multiplier `c` vanishing
@@ -375,5 +478,39 @@ theorem tendsto_integral_of_norm_le_of_support_subset {E : Type*} [NormedAddComm
     fun i ↦ setIntegral_eq_integral_of_forall_compl_eq_zero fun _ ↦ hF0 i
 
 end BoundedSupport
+
+/-- If the measurable sets `B i` lie where an integrable real function `h` does not vanish and the
+integrals of `|h|` over them tend to `0` along a filter `l`, then so do the integrals over them of
+every integrable `g`. -/
+theorem _root_.MeasureTheory.Integrable.tendsto_setIntegral_of_tendsto_setIntegral_abs
+    {Ω F ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {g : Ω → F} {h : Ω → ℝ} (hg : Integrable g P) (hh : Integrable h P)
+    {l : Filter ι} {B : ι → Set Ω} (hBm : ∀ i, MeasurableSet (B i))
+    (hBh : ∀ i, B i ⊆ {ω | h ω ≠ 0}) (hlim : Tendsto (fun i ↦ ∫ ω in B i, |h ω| ∂P) l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫ ω in B i, g ω ∂P) l (𝓝 0) := by
+  -- On `S = {h ≠ 0}`, the finite measure with density `‖g‖` is absolutely continuous with
+  -- respect to the measure with density `|h|`, which gives `B i` vanishing mass.
+  set S : Set Ω := {ω | h ω ≠ 0}
+  have hS : NullMeasurableSet S P :=
+    hh.aemeasurable.nullMeasurableSet_preimage (measurableSet_singleton 0).compl
+  have hres (n) : (P.restrict S).restrict (B n) = P.restrict (B n) := by
+    rw [Measure.restrict_restrict (hBm n), Set.inter_eq_left.2 (hBh n)]
+  set ρ := (P.restrict S).withDensity (‖h ·‖ₑ)
+  set ν := (P.restrict S).withDensity (‖g ·‖ₑ)
+  have : IsFiniteMeasure ν := isFiniteMeasure_withDensity hg.restrict.2.ne
+  have hνρ : ν ≪ ρ := (withDensity_absolutelyContinuous _ _).trans
+    (withDensity_absolutelyContinuous' hh.aemeasurable.eNorm.restrict
+      ((ae_restrict_mem₀ hS).mono fun _ hω ↦ eNorm_ne_zero.2 hω))
+  have hρ : Tendsto (fun n ↦ ρ (B n)) l (𝓝 0) := by
+    refine (ENNReal.ofReal_zero ▸ ENNReal.tendsto_ofReal hlim).congr fun n ↦ ?_
+    rw [withDensity_apply _ (hBm n), hres, ← ofReal_integral_norm_eq_lintegral_eNorm
+      hh.integrableOn]
+    simp only [Real.norm_eq_abs]
+  refine tendsto_zero_iff_norm_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
+    (ENNReal.toReal_zero ▸ (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
+      (hνρ.tendsto_measure_zero hρ)))
+  rw [Function.comp_apply, withDensity_apply _ (hBm n), hres]
+  simpa only [ofReal_norm] using
+    norm_integral_le_lintegral_norm (μ := P.restrict (B n)) g
 
 end TauCeti.MeasureTheory

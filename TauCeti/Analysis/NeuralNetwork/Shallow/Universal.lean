@@ -9,13 +9,14 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.Analysis.NeuralNetwork.Shallow.Basic
 public import TauCeti.Topology.ContinuousMap.CompactConvergence.Dense
 import Mathlib.Topology.Algebra.Order.Polynomial
+import TauCeti.Algebra.Polynomial.Eval.Mem
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.IteratedDeriv.CompactConvergence
 import TauCeti.Analysis.Calculus.IteratedDeriv.Polynomial
 import TauCeti.Analysis.NeuralNetwork.Shallow.Convolution
 import TauCeti.Analysis.NeuralNetwork.Shallow.Polynomial
-import TauCeti.Analysis.NeuralNetwork.Shallow.Ridge
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.NeuralNetwork.Shallow.Ridge.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Topology.ContinuousMap.CompactConvergence.Polynomial
 
 /-!
@@ -116,13 +117,9 @@ theorem denseOnCompacts_shallowNetFunctions_real {σ : ℝ → ℝ} (hσ : Conti
   · refine denseOnCompacts_polynomial_eval.of_approx ?_
     rintro _ ⟨p, rfl⟩
     rw [← coe_shallowNetSubmodule, ← (shallowNetSubmodule σ ℝ).coe_closureOnCompacts]
-    have hp : (fun t : ℝ => p.eval t) = ∑ k ∈ p.support, p.coeff k • fun t : ℝ => t ^ k := by
-      ext t
-      simp [Polynomial.eval_eq_sum, Polynomial.sum_def, Finset.sum_apply]
-    dsimp only
-    rw [hp]
-    exact (shallowNetSubmodule σ ℝ).closureOnCompacts.sum_mem fun k _ =>
-      (shallowNetSubmodule σ ℝ).closureOnCompacts.smul_mem _ (hmon k)
+    simpa only [aeval_pi_apply, coe_aeval_eq_eval] using!
+      (shallowNetSubmodule σ ℝ).closureOnCompacts.aeval_mem_of_pow_mem
+        (x := fun t => t) p (fun n _ => hmon n)
   · exfalso
     push Not at hmon
     obtain ⟨k, hk⟩ := hmon
@@ -174,7 +171,7 @@ theorem denseOnCompacts_shallowNetFunctions_of_tendsto {E : Type*} [NormedAddCom
     (hbot : Tendsto σ atBot (𝓝 a)) (htop : Tendsto σ atTop (𝓝 b)) :
     DenseOnCompacts (shallowNetFunctions σ E) := by
   refine denseOnCompacts_shallowNetFunctions_of_bounded hσ ?_ ?_
-  · obtain ⟨M, hM⟩ := exists_forall_norm_le_of_tendsto hσ hbot htop
+  · obtain ⟨M, hM⟩ := hσ.exists_forall_norm_le_of_tendsto hbot htop
     exact ⟨M, fun t => by simpa [Real.norm_eq_abs] using hM t⟩
   · by_contra hconst
     push Not at hconst

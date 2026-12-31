@@ -18,12 +18,20 @@ representative of `q`: it agrees with `g` on the cosets (`QuotientGroup.apply_ou
 carries the quotient topology. For the same reason the function `QuotientGroup.liftPeriodic s g hg`
 that `g` induces on `G ⧸ s` is continuous.
 
+Likewise a continuous function that is invariant under left multiplication by a subgroup `H` gives a
+continuous function `q ↦ f q.out` on the space `H \ G` of right cosets.
+
 ## Main results
 
 * `QuotientGroup.continuous_apply_out`, `QuotientAddGroup.continuous_apply_out`: continuity of
   `q ↦ g q.out`.
 * `QuotientGroup.continuous_liftPeriodic`, `QuotientAddGroup.continuous_liftPeriodic`: continuity
   of the induced function.
+* `QuotientGroup.continuous_uncurry_apply_out`, `QuotientAddGroup.continuous_uncurry_apply_out`:
+  continuity of `(x, q) ↦ F x q.out` on `X × G ⧸ s` for a continuous family of periodic functions.
+* `Subgroup.continuous_apply_out_of_forall_mul_eq`,
+  `Subgroup.continuous_uncurry_apply_out_of_forall_mul_eq`, with their additive forms: the analogues
+  for left `H`-invariant functions and `H \ G`, where the parameter is the second variable.
 -/
 
 public section
@@ -50,4 +58,48 @@ theorem continuous_liftPeriodic {g : G → α} (hg_cont : Continuous g)
     (hg : ∀ a, ∀ v ∈ s, g (a * v) = g a) : Continuous (liftPeriodic s g hg) :=
   (isQuotientMap_mk s).continuous_iff.2 <| by rwa [liftPeriodic_comp_mk]
 
+/-- **Representatives with a parameter.** If `F` is continuous on `X × G` and each `F x` is
+invariant under right multiplication by `s`, then `(x, q) ↦ F x q.out` is continuous on
+`X × G ⧸ s`. -/
+@[to_additive /-- **Representatives with a parameter.** If `F` is continuous on `X × G` and each
+`F x` is invariant under addition of elements of `s`, then `(x, q) ↦ F x q.out` is continuous on
+`X × G ⧸ s`. -/]
+theorem continuous_uncurry_apply_out [SeparatelyContinuousMul G] {X : Type*} [TopologicalSpace X]
+    {F : X → G → α} (hF : ∀ x g, ∀ h ∈ s, F x (g * h) = F x g)
+    (hc : Continuous (Function.uncurry F)) :
+    Continuous fun p : X × G ⧸ s ↦ F p.1 p.2.out := by
+  rw [← (IsOpenQuotientMap.id.prodMap isOpenQuotientMap_mk).continuous_comp_iff]
+  refine hc.congr fun ⟨x, g⟩ ↦ ?_
+  simp only [Function.comp_apply, Prod.map_apply, id_eq, Function.uncurry_apply_pair,
+    apply_out_mk (hF x)]
+
 end QuotientGroup
+
+namespace Subgroup
+
+open MulAction
+
+/-- A continuous function on `G × Y` that is left `H`-invariant in the first variable is continuous
+as a function on `(H \ G) × Y`. -/
+@[to_additive /-- A continuous function on `G × Y` that is left `H`-invariant in the first variable
+is continuous as a function on `(H \ G) × Y`. -/]
+theorem continuous_uncurry_apply_out_of_forall_mul_eq {G X Y : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [TopologicalSpace X] [TopologicalSpace Y] (H : Subgroup G)
+    {f : G → Y → X}
+    (hf : ∀ (h : H) (g : G), f (h * g) = f g) (hc : Continuous fun p : G × Y ↦ f p.1 p.2) :
+    Continuous fun p : orbitRel.Quotient H G × Y ↦ f p.1.out p.2 := by
+  have hq : IsOpenQuotientMap (Quotient.mk (orbitRel H G)) := isOpenQuotientMap_quotientMk
+  refine (hq.prodMap (.id (X := Y))).isQuotientMap.continuous_iff.2 (hc.congr fun p ↦ ?_)
+  exact (congr_fun (QuotientGroup.apply_out_mk_rightRel (fun h hh ↦ hf ⟨h, hh⟩) p.1) p.2).symm
+
+/-- A continuous left `H`-invariant function on `G` is continuous as a function on `H \ G`. -/
+@[to_additive /-- A continuous left `H`-invariant function on `G` is continuous as a function on
+`H \ G`. -/]
+theorem continuous_apply_out_of_forall_mul_eq {G X : Type*} [Group G] [TopologicalSpace G]
+    [TopologicalSpace X] (H : Subgroup G) {f : G → X}
+    (hf : ∀ (h : H) (g : G), f (h * g) = f g) (hc : Continuous f) :
+    Continuous fun q : orbitRel.Quotient H G ↦ f q.out :=
+  isQuotientMap_quotient_mk'.continuous_iff.2
+    (hc.congr fun g ↦ (QuotientGroup.apply_out_mk_rightRel (fun h hh ↦ hf ⟨h, hh⟩) g).symm)
+
+end Subgroup

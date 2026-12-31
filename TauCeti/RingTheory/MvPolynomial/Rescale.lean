@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
+public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.RingTheory.Ideal.Maps
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+
+import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
 # Rescaling the variables of a multivariate polynomial
@@ -22,14 +26,24 @@ Such diagonal changes of variables relate algebra maps `X i ↦ f i` and `X i �
 (`MvPolynomial.aeval_rescale`), for instance a presentation of a subalgebra by generators to the
 presentation by rescaled generators.
 
+For a nonempty family of variables, an algebra map taking every `a * X i * X j` to
+`b * X i * X j` exists exactly when `b = a * r ^ 2` for some `r`. For unit coefficients,
+an automorphism does this exactly when the coefficients have the same square class.
+This criterion compares polynomial presentations of the quadric cone.
+
 ## Main declarations
 
 * `MvPolynomial.rescale`: the endomorphism `X i ↦ a i * X i`.
 * `MvPolynomial.coeff_rescale`: the coefficient of `X^n` is multiplied by `∏ i, a i ^ n i`.
 * `MvPolynomial.aeval_rescale`: evaluating a rescaled polynomial at `x` is evaluating it at
   `a i • x i`.
+* `MvPolynomial.IsHomogeneous.rescale_const`: rescaling every variable by the same `a` multiplies a
+  homogeneous polynomial of degree `n` by `a ^ n`.
+* `MvPolynomial.pderiv_rescale`: the chain rule for a rescaling.
 * `MvPolynomial.rescale_mul`: rescalings compose multiplicatively.
 * `MvPolynomial.rescale_rename`: rescaling commutes with renaming the variables.
+* `MvPolynomial.eval_rescale_rename_map_rescale`: evaluating a polynomial after rescaling, a change
+  of coefficients along a ring isomorphism, renaming and rescaling again.
 * `MvPolynomial.map_rescale`: rescaling commutes with a change of coefficients, which is applied to
   the scaling factors.
 * `MvPolynomial.rescaleEquiv`: for units `u`, rescaling by `u` as an algebra automorphism, with
@@ -37,6 +51,9 @@ presentation by rescaled generators.
 * `MvPolynomial.comap_rescale`, `MvPolynomial.comap_mapAlgHom_rescale`: contraction along the
   rescaling by `a` (and its coefficientwise lift to polynomials) is extension along the rescaling
   by an inverse family `b`.
+* `TauCeti.exists_algHom_C_mul_X_mul_X_iff` characterizes changes of the common coefficient
+  of quadratic coordinates by algebra maps.
+* `Units.exists_algEquiv_C_mul_X_mul_X_iff` gives the square class criterion for automorphisms.
 -/
 
 public section
@@ -94,6 +111,23 @@ theorem support_rescale_subset (a : σ → R) (p : MvPolynomial σ R) :
   rw [mem_support_iff, coeff_rescale] at hn
   exact mem_support_iff.2 (right_ne_zero_of_mul hn)
 
+/-- Rescaling every variable by `a` multiplies a homogeneous polynomial of degree `n` by `a ^ n`. -/
+theorem IsHomogeneous.rescale_const {p : MvPolynomial σ R} {n : ℕ} (hp : p.IsHomogeneous n)
+    (a : R) : rescale (fun _ ↦ a) p = a ^ n • p := by
+  have h : (fun i ↦ C a * X i : σ → MvPolynomial σ R) = a • X :=
+    _root_.funext fun i ↦ (smul_eq_C_mul (X i) a).symm
+  rw [rescale_eq_aeval, h, hp.aeval_smul, aeval_X_left_apply]
+
+/-- **The chain rule for a rescaling**: `∂/∂Xⱼ (p(a X)) = aⱼ · (∂p/∂Xⱼ)(a X)`. -/
+@[simp]
+theorem pderiv_rescale (a : σ → R) (j : σ) (p : MvPolynomial σ R) :
+    pderiv j (rescale a p) = C (a j) * rescale a (pderiv j p) := by
+  classical
+  rw [rescale_eq_aeval, pderiv_aeval_of_vars_subset _ _ (Finset.subset_insert j p.vars),
+    Finset.sum_eq_single_of_mem j (Finset.mem_insert_self j _) fun i _ hij ↦ by
+      rw [pderiv_C_mul, pderiv_X_of_ne hij, mul_zero, mul_zero],
+    pderiv_C_mul, pderiv_X_self, mul_one, mul_comm]
+
 @[simp]
 theorem rescale_one : rescale (1 : σ → R) = AlgHom.id R (MvPolynomial σ R) :=
   algHom_ext fun i ↦ by simp
@@ -106,6 +140,24 @@ theorem rescale_rescale (a b : σ → R) (p : MvPolynomial σ R) :
 
 theorem rescale_mul (a b : σ → R) : rescale (a * b) = (rescale b).comp (rescale a) :=
   AlgHom.ext fun p ↦ (rescale_rescale a b p).symm
+
+/-- Evaluating a rescaled polynomial at `x` is evaluating the polynomial at `a i * x i`. -/
+theorem eval_rescale (a : σ → R) (x : σ → R) (p : MvPolynomial σ R) :
+    eval x (rescale a p) = eval (fun i ↦ a i * x i) p := by
+  simpa only [aeval_eq_eval, smul_eq_mul] using aeval_rescale a x p
+
+/-- Evaluating a polynomial obtained from `p` by rescaling by `c`, mapping the coefficients along a
+ring isomorphism `φ`, renaming by `f` and rescaling by `t` at `ζ` is `φ` of `p` evaluated at
+`i ↦ c i * φ⁻¹ (t (f i) * ζ (f i))`. -/
+theorem eval_rescale_rename_map_rescale {S τ : Type*} [CommSemiring S] (φ : R ≃+* S)
+    (f : σ → τ) (c : σ → R) (t ζ : τ → S) (p : MvPolynomial σ R) :
+    eval ζ (rescale t (rename f (map (φ : R →+* S) (rescale c p)))) =
+      φ (eval (fun i ↦ c i * φ.symm (t (f i) * ζ (f i))) p) := by
+  have hg : (fun j ↦ t j * ζ j) ∘ f =
+      (φ : R →+* S) ∘ fun i ↦ φ.symm (t (f i) * ζ (f i)) := by
+    funext i
+    simp
+  rw [eval_rescale, eval_rename, hg, ← map_eval, eval_rescale, RingHom.coe_coe]
 
 /-- Rescaling commutes with renaming: rescaling `rename e p` by `a` is renaming the rescaling of
 `p` by `a ∘ e`. -/
@@ -173,3 +225,49 @@ theorem comap_mapAlgHom_rescale {a b : σ → R} (h : ∀ i, a i * b i = 1)
     (Ideal.map_le_comap_of_inverse _ _ _ (hinv fun i ↦ by rw [mul_comm, h]))
 
 end MvPolynomial
+
+/-! ## Changing quadratic coordinates by a square factor -/
+
+open MvPolynomial
+
+variable {σ R : Type*}
+
+private theorem rescale_C_mul_X_mul_X [CommSemiring R] (a r : R) (i j : σ) :
+    rescale (fun _ ↦ r) (C a * X i * X j) = C (a * r ^ 2) * X i * X j := by
+  simp only [map_mul, algHom_C, rescale_X, pow_two, algebraMap_eq]
+  simp only [mul_left_comm, mul_comm]
+
+variable [Nonempty σ]
+
+/-- An algebra map taking each quadratic coordinate `a * X i * X j` to the
+corresponding coordinate with coefficient `b` exists exactly when `b = a * r ^ 2` for some `r`. -/
+theorem TauCeti.exists_algHom_C_mul_X_mul_X_iff [CommSemiring R] (a b : R) :
+    (∃ f : MvPolynomial σ R →ₐ[R] MvPolynomial σ R, ∀ i j : σ,
+      f (C a * X i * X j) = C b * X i * X j) ↔ ∃ r : R, b = a * r ^ 2 := by
+  constructor
+  · rintro ⟨f, hf⟩
+    obtain ⟨i⟩ := ‹Nonempty σ›
+    refine ⟨eval (fun _ ↦ 1) (f (X i)), ?_⟩
+    simpa [map_mul, algHom_C, pow_two, mul_assoc] using
+      congrArg (eval (fun _ ↦ 1)) (hf i i).symm
+  · rintro ⟨r, rfl⟩
+    exact ⟨rescale (fun _ ↦ r), rescale_C_mul_X_mul_X a r⟩
+
+/-- For unit coefficients a change of quadratic coordinates exists precisely within
+one square class. Uniform rescaling realizes the change by an automorphism. -/
+theorem Units.exists_algEquiv_C_mul_X_mul_X_iff [CommSemiring R] (a b : Rˣ) :
+    (∃ e : MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R, ∀ i j : σ,
+      e (C (a : R) * X i * X j) = C (b : R) * X i * X j) ↔
+      ∃ r : Rˣ, b = a * r ^ 2 := by
+  constructor
+  · rintro ⟨e, he⟩
+    obtain ⟨r, hr⟩ := (TauCeti.exists_algHom_C_mul_X_mul_X_iff (σ := σ) (a : R) b).mp
+      ⟨e.toAlgHom, he⟩
+    have hu : IsUnit r := by
+      simpa only [hr, Units.isUnit_units_mul, isUnit_pow_iff two_ne_zero] using b.isUnit
+    refine ⟨hu.unit, Units.ext ?_⟩
+    simpa only [Units.val_mul, Units.val_pow_eq_pow_val, IsUnit.unit_spec] using hr
+  · rintro ⟨r, rfl⟩
+    refine ⟨rescaleEquiv (fun _ ↦ r), fun i j ↦ ?_⟩
+    rw [rescaleEquiv_apply, Units.val_mul, Units.val_pow_eq_pow_val]
+    exact rescale_C_mul_X_mul_X (a : R) (r : R) i j

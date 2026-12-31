@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.ModelSpace
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Christoffel.Basic
@@ -14,6 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.ModelSpace
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Flat
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Topology.Algebra.Module.BilinearForm
@@ -48,6 +50,8 @@ Christoffel map, which is the input of the coordinate curvature formula of
   Levi-Civita connection is the flat derivative plus the Christoffel symbols of the second kind
   of the metric, as constructed for any nondegenerate metric in
   `TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Christoffel.Basic`.
+* `Module.Basis.christoffelMap_leviCivita_eq_christoffelSecondKind`: the Christoffel map
+  evaluates to the symbols of the second kind for the model-space metric coefficients.
 * `TauCeti.Manifold.leviCivitaConnection_eq_fderiv_model_space`: for the standard metric, the
   Levi-Civita connection is the ordinary Fréchet derivative.
 * `TauCeti.Manifold.christoffelMap_leviCivita_model_space`: the Christoffel map of the standard
@@ -214,6 +218,32 @@ theorem leviCivitaConnection_model_space_eq_fderiv_add_christoffelSecondKind
       (tangentSpaceCastModel 𝓘(ℝ, F) x (V x))]
   ring
 
+/-- In any basis of the model space, the Christoffel map of the Levi-Civita connection
+of a `C¹` metric is given by the symbols of the second kind. The map takes the field
+value `v` first and the differentiation direction `u` second. -/
+theorem _root_.Module.Basis.christoffelMap_leviCivita_eq_christoffelSecondKind
+    {ι : Type*} [Fintype ι]
+    (b : Module.Basis ι ℝ F) (x v u : F) :
+    christoffelMap b
+      ((leviCivitaConnection 𝓘(ℝ, F) F).isCovariantDerivativeOn
+        (s := (trivializationAt F (TangentSpace 𝓘(ℝ, F)) x).baseSet)) x v u =
+      christoffelSecondKind (metricCoeff F) x u v := by
+  rw [christoffelMap_model_space]
+  let V (y : F) : TangentSpace 𝓘(ℝ, F) y := (tangentSpaceCastModel 𝓘(ℝ, F) y).symm v
+  -- The model tangent cast and its inverse act as the identity on underlying vectors.
+  have hV : (V : F → F) = fun _ ↦ v := rfl
+  have hVdiff : DifferentiableAt ℝ (V : F → F) x := hV.symm ▸ differentiableAt_const v
+  have hVderiv : fderiv ℝ (V : F → F) x u = 0 := by
+    rw [hV, fderiv_const_apply, zero_apply]
+  have he : tangentSpaceCastModel 𝓘(ℝ, F) x (V x) = v :=
+    (tangentSpaceCastModel 𝓘(ℝ, F) x).apply_symm_apply v
+  -- Read the connection on the underlying model space using the identity tangent cast.
+  change tangentSpaceCastModel 𝓘(ℝ, F) x
+    (leviCivitaConnection 𝓘(ℝ, F) F V x ((tangentSpaceCastModel 𝓘(ℝ, F) x).symm u)) = _
+  have h := leviCivitaConnection_model_space_eq_fderiv_add_christoffelSecondKind
+    inner_eq_metricCoeff (x := x) (V := V) hVdiff u
+  simpa only [hVderiv, he, zero_add] using h
+
 /-- For the standard Riemannian metric on a finite-dimensional real inner-product space, the
 Levi-Civita derivative is the ordinary Fréchet derivative. -/
 theorem leviCivitaConnection_eq_fderiv_model_space
@@ -253,43 +283,13 @@ section InnerProductSpace
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 
-private theorem leviCivitaConnection_const_apply (u v : F) (x : F) :
-    leviCivitaConnection 𝓘(ℝ, F) F (fun _ : F ↦ v) x u = 0 := by
-  let C (a : F) : ∀ y : F, TangentSpace 𝓘(ℝ, F) y := fun _ ↦ a
-  -- Writing the constant sections dependently keeps all Koszul-formula terms well typed.
-  change leviCivitaConnection 𝓘(ℝ, F) F (C v) x (C u x) = 0
-  have hconst (a : F) :
-      MDiffAt (fun y : F ↦ (TotalSpace.mk' F y (C a y) : TangentBundle 𝓘(ℝ, F) F)) x := by
-    simpa only [C] using
-      ((contMDiffAt_vectorSpace_iff_contDiffAt (n := (1 : ℕ∞ω))
-        (V := fun _ : F ↦ a)).2 contDiffAt_const).mdifferentiableAt one_ne_zero
-  -- The inner product of two constant fields is constant, so its differential vanishes.
-  have hinner (a b : F) : d% (fun y : F ↦ inner ℝ (C a y) (C b y)) x = 0 :=
-    mvfderiv_const (I := 𝓘(ℝ, F)) (c := inner ℝ a b)
-  -- Constant fields commute, so every bracket term of the Koszul formula vanishes.
-  have hbracket (a b c : F) :
-      inner ℝ (C a x) (VectorField.mlieBracket 𝓘(ℝ, F) (C b) (C c) x) = 0 := by
-    have h : VectorField.mlieBracket 𝓘(ℝ, F) (C b) (C c) x = 0 := by
-      simpa only [C] using VectorField.mlieBracket_const_model_space b c x
-    rw [h]
-    exact inner_zero_right (𝕜 := ℝ) (C a x)
-  let w : F := leviCivitaConnection 𝓘(ℝ, F) F (C v) x (C u x)
-  -- `w` abbreviates a tangent vector represented in the model vector space.
-  change w = 0
-  rw [← inner_self_eq_zero (𝕜 := ℝ)]
-  -- Re-expose the dependent constant section so the Koszul formula applies directly.
-  change inner ℝ (leviCivitaConnection 𝓘(ℝ, F) F (C v) x (C u x)) (C w x) = 0
-  rw [leviCivitaConnection_apply_inner 𝓘(ℝ, F)
-    (X := C u) (Y := C v) (Z := C w) (hconst u) (hconst v) (hconst w)]
-  simp [hinner, hbracket]
-
 /-- The Levi-Civita connection of the standard Riemannian metric differentiates a constant vector
 field to zero. -/
 @[simp]
 theorem leviCivitaConnection_const_model_space (v : F) (x : F) :
-    leviCivitaConnection 𝓘(ℝ, F) F (fun _ : F ↦ v) x = 0 := by
-  ext u
-  simpa using leviCivitaConnection_const_apply (F := F) u v x
+    leviCivitaConnection 𝓘(ℝ, F) F (fun _ : F ↦ v) x = 0 :=
+  congrFun (apply_const_eq_zero_of_eq_fderiv
+    (fun _ _ w hV ↦ leviCivitaConnection_eq_fderiv_model_space hV w) v) x
 
 /-- The Christoffel map of the standard Riemannian metric on an inner-product space vanishes in
 its canonical coordinates. -/

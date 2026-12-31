@@ -10,9 +10,9 @@ public import TauCeti.Algebra.Algebra.Unipotent
 public import TauCeti.Geometry.Lie.Subgroup.Units
 public import TauCeti.Topology.Algebra.Group.Connected
 public import Mathlib.Algebra.Lie.Normalizer
+public import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.Analysis.SpecialFunctions.Exponential
 import TauCeti.Geometry.Lie.Exponential.Units.Basic
-import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 import TauCeti.Geometry.Lie.Adjoint.InvariantSubmodule
 
@@ -21,8 +21,7 @@ import TauCeti.Geometry.Lie.Adjoint.InvariantSubmodule
 
 The normalizer acts by Lie algebra automorphisms. If a subgroup fixes the vectors
 of one submodule modulo another, its Lie algebra acts trivially on the same vectors
-modulo that submodule. For a closed subgroup this condition characterizes the Lie
-algebra of the kernel.
+modulo that submodule. This condition characterizes the Lie algebra of the kernel.
 
 For a closed subgroup, `Subgroup.conj_sub_mem_of_commutator_mem` gives the converse
 on the identity component. If the Lie algebra commutes with an element modulo an
@@ -32,13 +31,17 @@ modulo the submodule.
 Suppose that every commutator of an element of `H` with `s` belongs to `N`.
 For a real eigenvector of conjugation by `s` with eigenvalue other than one,
 `Subgroup.mem_linearLieAlgebra_of_commutator_mem_of_conjLinear_eq_smul` transfers its
-exponential line from `H` to `N`. For closed `H` this gives the corresponding inclusion
-of Lie algebra vectors.
+exponential line from `H` to `N`. This gives the corresponding inclusion of Lie algebra
+vectors.
+
+For a closed subspace of a complete real normed algebra, the Lie algebra of its
+conjugation stabilizer consists of the vectors whose commutators preserve that subspace.
 
 ## References
 
 * G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
-  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), Proposition 8.2(c).
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), Proposition 8.2(c) and
+  §10, pp. 386–387.
 
 * Dave Witte Morris, *Ratner’s Theorems on Unipotent Flows*,
   [§4.9](https://arxiv.org/pdf/math/0310402#page=159), Proposition 4.9.12, Definition 4.9.18 and
@@ -86,20 +89,31 @@ theorem mem_linearLieAlgebra_of_commutator_mem_of_conjLinear_eq_smul
       _ = _ := by rw [he, ← TauCeti.expUnit_add_smul, ha]
   exact heq ▸ hm
 
+/-- For `g` in the normalizer of `H`, the conjugate of `x` by `g` lies in the linear Lie algebra of
+`H` if and only if `x` does. -/
+theorem toConjAct_smul_mem_linearLieAlgebra_iff
+    {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A] {H : Subgroup Aˣ} {g : Aˣ}
+    {x : A} (hg : g ∈ normalizer (H : Set Aˣ)) :
+    ConjAct.toConjAct g • x ∈ H.linearLieAlgebra ↔ x ∈ H.linearLieAlgebra := by
+  rw [mem_linearLieAlgebra_iff, mem_linearLieAlgebra_iff]
+  refine forall_congr' fun t ↦ ?_
+  rw [mem_normalizer_iff.1 hg (TauCeti.expUnit (t • x)), ← TauCeti.expUnit_units_conj,
+    ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, mul_smul_comm, smul_mul_assoc]
+
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ A]
   {H N : Subgroup Aˣ} {x y : A} {g : Aˣ} {V W : Submodule ℝ A}
 
 local instance : CompleteSpace A := FiniteDimensional.completeSpace ℝ A
 
-/-- If the commutators of a closed subgroup `H` with `s` lie in `N`, every eigenvector
+/-- If the commutators of a subgroup `H` with `s` lie in `N`, every eigenvector
 in the Lie algebra of `H` for conjugation by `s` with eigenvalue other than one belongs
 to the Lie algebra of `N`. -/
 theorem mem_linearLieSubalgebra_of_commutator_mem_of_conjLinear_eq_smul
-    {s : Aˣ} {r : ℝ} (hH : IsClosed (H : Set Aˣ)) (hc : ∀ a ∈ H, a * s * a⁻¹ * s⁻¹ ∈ N)
+    {s : Aˣ} {r : ℝ} (hc : ∀ a ∈ H, a * s * a⁻¹ * s⁻¹ ∈ N)
     (hx : x ∈ H.linearLieSubalgebra) (hr : r ≠ 1) (hw : Units.conjLinear ℝ s x = r • x) :
     x ∈ N.linearLieSubalgebra := by
   have h := mem_linearLieAlgebra_of_commutator_mem_of_conjLinear_eq_smul hc
-    ((mem_linearLieSubalgebra_iff hH).mp hx) hr hw
+    (mem_linearLieSubalgebra_iff.mp hx) hr hw
   rw [mem_linearLieAlgebra_iff] at h
   rw [mem_linearLieSubalgebra]
   apply TauCeti.Lie.mem_lieSubalgebraOfSubgroup_of_forall
@@ -137,7 +151,7 @@ theorem conj_expUnit_mem_of_conj_mem
     (hx : x ∈ H.linearLieSubalgebra) (hy : y ∈ V) (t : ℝ) :
     (TauCeti.expUnit (t • x)).val * y * ↑((TauCeti.expUnit (t • x))⁻¹) ∈ V := by
   have hm := mem_linearLieAlgebra_iff.mp
-    ((mem_linearLieSubalgebra_iff H.isClosed_topologicalClosure).mp
+    (mem_linearLieSubalgebra_iff.mp
       (linearLieSubalgebra_mono H.le_topologicalClosure hx))
   exact conj_mem_of_mem_topologicalClosure hV (hm t) hy
 
@@ -185,17 +199,17 @@ theorem conj_expUnit_sub_mem_of_commutator_mem
   simp only [f, zero_smul, neg_zero, exp_zero, one_mul, mul_one] at he
   exact he
 
-/-- For closed `H`, the Lie algebra of the conjugation kernel consists of elements
+/-- The Lie algebra of the conjugation kernel consists of elements
 of the Lie algebra of `H` whose commutators with `V` belong to `W`. -/
-theorem mem_linearLieSubalgebra_conjugationKernel_iff (hH : IsClosed (H : Set Aˣ))
+theorem mem_linearLieSubalgebra_conjugationKernel_iff
     {hW : ∀ g ∈ H, ∀ z ∈ W, g.val * z * ↑(g⁻¹) ∈ W} :
     x ∈ (conjugationKernel H V W hW).linearLieSubalgebra ↔
       x ∈ H.linearLieSubalgebra ∧ ∀ y ∈ V, x * y - y * x ∈ W := by
   have hw : IsClosed (W : Set A) := W.isClosed_of_finiteDimensional
-  rw [mem_linearLieSubalgebra_iff (isClosed_conjugationKernel hH hw), mem_linearLieAlgebra_iff]
+  rw [mem_linearLieSubalgebra_iff, mem_linearLieAlgebra_iff]
   constructor
   · intro hm
-    refine ⟨(mem_linearLieSubalgebra_iff hH).mpr (mem_linearLieAlgebra_iff.mpr
+    refine ⟨mem_linearLieSubalgebra_iff.mpr (mem_linearLieAlgebra_iff.mpr
       fun t ↦ (mem_conjugationKernel_iff.mp (hm t)).1), ?_⟩
     intro y hy
     have he (t : ℝ) : W.mkQL (exp (t • x) * y * exp (-(t • x)) - y) = 0 := by
@@ -207,7 +221,7 @@ theorem mem_linearLieSubalgebra_conjugationKernel_iff (hH : IsClosed (H : Set A�
         W.mkQL.comp_hasDerivAt ((TauCeti.hasDerivAt_exp_smul_conj x y 0).sub_const y)
     exact (Submodule.Quotient.mk_eq_zero W).mp (hd.unique (hasDerivAt_const _ _))
   · rintro ⟨hx, hx'⟩ t
-    have hm := mem_linearLieAlgebra_iff.mp ((mem_linearLieSubalgebra_iff hH).mp hx)
+    have hm := mem_linearLieAlgebra_iff.mp (mem_linearLieSubalgebra_iff.mp hx)
     exact mem_conjugationKernel_iff.mpr ⟨hm t,
       fun y hy ↦ conj_expUnit_sub_mem_of_commutator_mem hW hx (hx' y hy) t⟩
 
@@ -223,10 +237,9 @@ theorem conj_sub_mem_of_commutator_mem
     apply Subgroup.le_of_linearLieSubalgebra_le
       (Subgroup.isClosed_ambientConnectedComponentOfOne hH)
       H.isPreconnected_ambientConnectedComponentOfOne
-      (isClosed_conjugationKernel hH W.isClosed_of_finiteDimensional)
     apply le_trans (Subgroup.linearLieSubalgebra_mono H.ambientConnectedComponentOfOne_le)
     intro y hy
-    refine (mem_linearLieSubalgebra_conjugationKernel_iff hH).mpr ⟨hy, ?_⟩
+    refine mem_linearLieSubalgebra_conjugationKernel_iff.mpr ⟨hy, ?_⟩
     intro z hz
     obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.mp hz
     rw [mul_smul_comm, smul_mul_assoc, ← smul_sub]
@@ -234,3 +247,45 @@ theorem conj_sub_mem_of_commutator_mem
   exact (mem_conjugationKernel_iff.mp (hle hg)).2 x (Submodule.subset_span (Set.mem_singleton x))
 
 end Subgroup
+
+open Subgroup
+
+namespace Submodule
+
+attribute [local instance] TauCeti.normedAlgebraRatOfReal
+
+variable {E : Type*} [NormedRing E] [NormedAlgebra ℝ E]
+
+/-- For a closed subspace `D` of a complete real normed algebra, `x` lies in the Lie algebra
+of the conjugation stabilizer of `D` if and only if `x * y - y * x ∈ D` for all `y ∈ D`. -/
+@[simp] theorem mem_linearLieAlgebra_conjStabilizer_iff [CompleteSpace E]
+    (D : Submodule ℝ E) (hD : IsClosed (D : Set E)) {x : E} :
+    x ∈ D.conjStabilizer.linearLieAlgebra ↔ ∀ y ∈ D, x * y - y * x ∈ D := by
+  rw [mem_linearLieAlgebra_iff,
+    ← TauCeti.Lie.forall_exp_smul_mul_mem_iff_forall_commutator_mem x hD]
+  have he (t : ℝ) (y : E) :
+      Units.conjLinear ℝ (TauCeti.expUnit (t • x)) y =
+        NormedSpace.exp (t • x) * y * NormedSpace.exp (-(t • x)) := by
+    rw [Units.conjLinear_apply, Units.inv_eq_val_inv, TauCeti.expUnit_conj_eq]
+  constructor
+  · intro h t y hy
+    rw [← he]
+    exact (mem_conjStabilizer_iff.mp (h t)).1 y hy
+  · intro h t
+    apply mem_conjStabilizer_iff.mpr
+    refine ⟨fun y hy ↦ by rw [he]; exact h t y hy, ?_⟩
+    intro y hy
+    rw [← TauCeti.expUnit_neg, ← neg_smul, he]
+    exact h (-t) y hy
+
+/-- In a finite-dimensional real normed algebra, `x` lies in the Lie subalgebra of the
+conjugation stabilizer of `D` if and only if `x * y - y * x ∈ D` for all `y ∈ D`. -/
+@[simp] theorem mem_linearLieSubalgebra_conjStabilizer_iff [FiniteDimensional ℝ E]
+    {D : Submodule ℝ E} {x : E} :
+    x ∈ D.conjStabilizer.linearLieSubalgebra ↔ ∀ y ∈ D, x * y - y * x ∈ D := by
+  have := FiniteDimensional.completeSpace ℝ E
+  have hD : IsClosed (D : Set E) := D.isClosed_of_finiteDimensional
+  rw [mem_linearLieSubalgebra_iff,
+    mem_linearLieAlgebra_conjStabilizer_iff D hD]
+
+end Submodule

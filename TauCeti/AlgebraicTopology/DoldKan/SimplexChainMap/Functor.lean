@@ -73,18 +73,27 @@ lemma postcomp_map (g : K.SimplexChainMap n) (α : Fin (m + 1) →o Fin (n + 1))
 
 end SimplexChainMap
 
+/-- The map of normalized simplex-chain models induced by a cochain map. -/
+def simplexChainMapsMap (f : K ⟶ L) : K.simplexChainMaps ⟶ L.simplexChainMaps where
+  app _ := ↾fun g ↦ g.postcomp f
+  naturality _ _ θ := by
+    apply ConcreteCategory.hom_ext
+    intro g
+    simp only [types_comp_apply, simplexChainMaps_map_apply]
+    exact g.postcomp_map θ.unop.toOrderHom f
+
+/-- The induced map applies the coefficient cochain map to every value of a simplex chain map. -/
+@[simp]
+lemma simplexChainMapsMap_app (f : K ⟶ L) (Δ : SimplexCategoryᵒᵖ)
+    (g : K.simplexChainMaps.obj Δ) : (simplexChainMapsMap f).app Δ g = g.postcomp f :=
+  (rfl)
+
 variable (R) in
 /-- The normalized-simplex-chain model of the connective Dold–Kan construction,
 functorial in cochain complexes. -/
 def simplexChainMapsFunctor : CochainComplex (ModuleCat.{v} R) ℤ ⥤ SSet.{v} where
   obj K := K.simplexChainMaps
-  map f :=
-    { app _ := ↾fun g ↦ g.postcomp f
-      naturality _ _ θ := by
-        apply ConcreteCategory.hom_ext
-        intro g
-        simp only [types_comp_apply, simplexChainMaps_map_apply]
-        exact g.postcomp_map θ.unop.toOrderHom f }
+  map f := simplexChainMapsMap f
   map_id _ := by ext Δ g; exact g.postcomp_id
   map_comp _ _ := by ext Δ g; exact (g.postcomp_postcomp _ _).symm
 
@@ -93,6 +102,16 @@ def simplexChainMapsFunctor : CochainComplex (ModuleCat.{v} R) ℤ ⥤ SSet.{v} 
 lemma simplexChainMapsFunctor_obj (K : CochainComplex (ModuleCat.{v} R) ℤ) :
     (simplexChainMapsFunctor R).obj K = K.simplexChainMaps :=
   (rfl)
+
+/-- The object identifications of the normalized chain model intertwine the functor map
+and the map of simplex-chain models. -/
+@[reassoc]
+lemma simplexChainMapsFunctor_map_comp_eqToHom (f : K ⟶ L) :
+    (simplexChainMapsFunctor R).map f ≫ eqToHom (simplexChainMapsFunctor_obj L) =
+      eqToHom (simplexChainMapsFunctor_obj K) ≫ simplexChainMapsMap f := by
+  -- Both object comparisons are reflexive in the defining module of the functor.
+  change simplexChainMapsMap f ≫ 𝟙 _ = 𝟙 _ ≫ simplexChainMapsMap f
+  rw [Category.comp_id, Category.id_comp]
 
 /-- The simplices of a value of the functor are normalized simplex chain maps. Transport along
 this equality is the canonical identification used in the simplex-level formulas. -/

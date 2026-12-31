@@ -36,6 +36,10 @@ mapping cocone `Cone(f∨)⟦-1⟧` of the transpose, is `TauCeti.linearHomCompl
 
 * `TauCeti.linearHomComplexLeftShiftIso`: `Hom(K⟦a⟧, L) ≅ Hom(K, L)⟦-a⟧`.
 * `TauCeti.linearHomComplexRightShiftIso`: `Hom(K, L⟦a⟧) ≅ Hom(K, L)⟦a⟧`.
+* `CochainComplex.shiftLinearDualShiftIso`: for `n = n' + 2 a`, the comparison
+  `(K∨⟦-n⟧)⟦a⟧ ≅ (K⟦a⟧)∨⟦-n'⟧` of the targets of the adjoints of a dimension-`n` pairing on `K`
+  and of its shift to `K⟦a⟧`, which multiplies forms of degree `p` by `(-1)^(a p)`
+  (`CochainComplex.linearDualXEquiv_shiftLinearDualShiftIso_hom_f_apply`).
 
 ## Main results
 
@@ -275,5 +279,38 @@ theorem linearDualXEquiv_linearHomComplexLeftShiftIso_one_inv_f_apply {p n : ℤ
       n.negOnePow •
         linearDualXEquiv K (p := p + 1) (show p + 1 + (n + -1) = 0 by omega) f x := by
   simpa using linearDualXEquiv_linearHomComplexLeftShiftIso_inv_f_apply 1 h f x
+
+variable (K) in
+/-- **The dual-shift comparison for shifted duals.** For `n = n' + 2 a`, the identification
+`(K∨⟦-n⟧)⟦a⟧ ≅ (K⟦a⟧)∨⟦-n'⟧`. It is assembled from the dual-shift comparison
+`TauCeti.linearHomComplexLeftShiftIso` and the additivity of shifts, normalized by the sign
+`(-1)^(a n' + a (a - 1) / 2)` so that in degree `p` it multiplies forms by `(-1)^(a p)`
+(`CochainComplex.linearDualXEquiv_shiftLinearDualShiftIso_hom_f_apply`). -/
+def shiftLinearDualShiftIso {n : ℤ} (a n' : ℤ) (hn : n = n' + 2 * a) :
+    ((linearDual R K)⟦-n⟧)⟦a⟧ ≅ (linearDual R (K⟦a⟧))⟦-n'⟧ :=
+  (a * n' + a * (a - 1) / 2).negOnePow •
+    ((CategoryTheory.shiftFunctorAdd' _ (-n) a (a - n) (by omega)).symm.app (linearDual R K) ≪≫
+      (CategoryTheory.shiftFunctorAdd' _ (-a) (-n') (a - n) (by omega)).app (linearDual R K) ≪≫
+      (CategoryTheory.shiftFunctor _ (-n')).mapIso
+        (TauCeti.linearHomComplexLeftShiftIso R K _ a).symm)
+
+/-- The comparison `(K∨⟦-n⟧)⟦a⟧ ≅ (K⟦a⟧)∨⟦-n'⟧` multiplies a form on `K^(q + a)`, of degree `p`,
+by `(-1)^(a p)`. -/
+theorem linearDualXEquiv_shiftLinearDualShiftIso_hom_f_apply {n a n' : ℤ} (hn : n = n' + 2 * a)
+    {p q : ℤ} (h : q + (p + -n') = 0) (f : (((linearDual R K)⟦-n⟧)⟦a⟧).X p) (x : (K⟦a⟧).X q) :
+    linearDualXEquiv (K⟦a⟧) h (((shiftLinearDualShiftIso K a n' hn).hom.f p).hom f) x =
+      (a * p).negOnePow • linearDualXEquiv K (p := q + a) (n := p + a + -n) (by omega) f x := by
+  simp only [shiftLinearDualShiftIso, Preadditive.smul_iso_hom, Iso.trans_hom, Iso.symm_hom,
+    Iso.app_hom, Functor.mapIso_hom, HomologicalComplex.comp_f,
+    HomologicalComplex.units_smul_f_apply, ModuleCat.hom_smul, ModuleCat.hom_comp,
+    LinearMap.smul_apply, LinearMap.comp_apply, map_zsmul_unit, shiftFunctor_map_f',
+    linearDualXEquiv_linearHomComplexLeftShiftIso_inv_f_apply a h, shiftFunctorAdd'_hom_app_f',
+    shiftFunctorAdd'_inv_app_f', smul_smul, ← Int.negOnePow_add]
+  -- `simp` does not fire on these two `XIsoOfEq` transports, so they are rewritten explicitly.
+  rw [linearDualXEquiv_XIsoOfEq_hom_apply, linearDualXEquiv_XIsoOfEq_hom_apply]
+  -- The two signs multiply to `(-1)^(a p + a (a - 1))`, and `a (a - 1)` is even.
+  congr 1
+  rw [Int.negOnePow_eq_iff]
+  exact ⟨a * (a - 1) / 2, by ring⟩
 
 end CochainComplex

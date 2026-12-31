@@ -126,13 +126,6 @@ instance isIso_rootProductParametersPoint : IsIso (t.rootProductParametersPoint 
       (t.rootProductParametersPoint l)) := t.isIso_rootProductParametersPoint_left l
   exact isIso_of_reflects_iso _ (Over.forget _)
 
-/-- The parameter scheme of an ordered root product is affine. -/
-instance isAffine_rootProductParameters : IsAffine (t.rootProductParameters l).left := by
-  have : IsAffine ((Spec (CommRingCat.of (MvPolynomial {γ // γ ∈ l} ℤ))).asOver
-      (Spec (CommRingCat.of ℤ))).left :=
-    inferInstanceAs (IsAffine (Spec (CommRingCat.of (MvPolynomial {γ // γ ∈ l} ℤ))))
-  exact .of_isIso (inv (t.rootProductParametersPoint l).left)
-
 /-- The coordinate ring of the root-product parameter scheme is the polynomial ring over
 `ℤ`, indexed by the roots occurring in the list. -/
 def rootProductParametersCoordinateRingIso :

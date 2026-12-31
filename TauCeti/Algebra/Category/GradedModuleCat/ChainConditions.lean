@@ -1,0 +1,85 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Subobject.ArtinianObject
+public import Mathlib.CategoryTheory.Subobject.NoetherianObject
+public import Mathlib.RingTheory.Artinian.Module
+public import TauCeti.Algebra.Category.GradedModuleCat.Abelian
+import TauCeti.Algebra.Category.ModuleCat.Artinian
+import TauCeti.Algebra.Category.ModuleCat.Noetherian
+import TauCeti.CategoryTheory.Subobject.Functor
+
+/-!
+# Chain conditions on graded modules
+
+The graded submodules of a graded module `M` are its subobjects in the abelian category of graded
+modules. This file shows that they satisfy the ascending (descending) chain condition, that is,
+that `M` is a Noetherian (Artinian) object, as soon as all submodules of the underlying module do,
+over the algebra or over the base ring. The reason is that the forgetful functor to modules
+preserves monomorphisms and reflects isomorphisms, and such a functor reflects both chain
+conditions. In particular both hold for every graded module that is finite-dimensional over a base
+field, whatever the algebra.
+
+The descending chain condition on graded submodules is strictly weaker than the one on all
+submodules: for a field `k`, the regular module over `k[x, x⁻¹]` with `x` in degree one is simple as
+a graded module, but its underlying module is not Artinian.
+
+A Noetherian and Artinian object of an abelian category has composition series and Jordan–Hölder
+multiplicities (`CategoryTheory.exists_compositionSeries_of_isNoetherianObject_isArtinianObject`,
+`CategoryTheory.jordanHolderMultiplicity`), so these instances provide them for graded modules.
+
+## Main results
+
+* `TauCeti.GradedModuleCat.isNoetherianObject_of_isNoetherian` and
+  `TauCeti.GradedModuleCat.isArtinianObject_of_isArtinian`: a graded module that is Noetherian
+  (Artinian) as a module is a Noetherian (Artinian) object.
+* `TauCeti.GradedModuleCat.isNoetherianObject_of_isNoetherian_base` and
+  `TauCeti.GradedModuleCat.isArtinianObject_of_isArtinian_base`: the same for a graded module that
+  is Noetherian (Artinian) over the base ring.
+
+## References
+
+* C. Năstăsescu and F. Van Oystaeyen, *Methods of Graded Rings*, Lecture Notes in Mathematics
+  1836, Springer (2004), Section 2.3, for graded modules and their graded submodules.
+-/
+
+public section
+
+namespace TauCeti.GradedModuleCat
+
+open CategoryTheory
+
+universe uk uA v
+
+variable {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A] {𝒜 : ℤ → Submodule k A}
+  (M : GradedModuleCat.{v} 𝒜)
+
+/-- A graded module that is Noetherian as a module is a Noetherian object: its graded submodules
+satisfy the ascending chain condition. -/
+instance isNoetherianObject_of_isNoetherian [IsNoetherian A M] : IsNoetherianObject M :=
+  have : IsNoetherianObject (toModuleCat.obj M) := (ModuleCat.isNoetherianObject_iff _).2 ‹_›
+  toModuleCat.isNoetherianObject_of_obj M
+
+/-- A graded module that is Artinian as a module is an Artinian object: its graded submodules
+satisfy the descending chain condition. -/
+instance isArtinianObject_of_isArtinian [IsArtinian A M] : IsArtinianObject M :=
+  have : IsArtinianObject (toModuleCat.obj M) := ⟨(ModuleCat.isArtinianObject_iff _).2 ‹_›⟩
+  toModuleCat.isArtinianObject_of_obj M
+
+/-- A graded module that is Noetherian over the base ring is a Noetherian object. In particular a
+graded module finite over a Noetherian base ring is one, whatever the algebra. -/
+instance isNoetherianObject_of_isNoetherian_base [IsNoetherian k M] : IsNoetherianObject M :=
+  have : IsNoetherian A M := isNoetherian_of_tower k inferInstance
+  isNoetherianObject_of_isNoetherian M
+
+/-- A graded module that is Artinian over the base ring is an Artinian object. In particular a
+graded module finite over an Artinian base ring is one, whatever the algebra. -/
+instance isArtinianObject_of_isArtinian_base [IsArtinian k M] : IsArtinianObject M :=
+  have : IsArtinian A M := isArtinian_of_tower k inferInstance
+  isArtinianObject_of_isArtinian M
+
+end TauCeti.GradedModuleCat

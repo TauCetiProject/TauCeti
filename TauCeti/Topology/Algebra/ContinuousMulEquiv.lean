@@ -10,6 +10,7 @@ public import Mathlib.Topology.Constructions
 public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Algebra.Group.Equiv.TypeTags
 public import Mathlib.Algebra.Group.ULift
+public import Mathlib.Algebra.Group.Units.Equiv
 
 /-!
 # Topological isomorphisms between type tags
@@ -35,11 +36,16 @@ upgraded to a `ContinuousMulEquiv`; it lets a universal property whose target mu
 universe be applied to a group in a smaller one.
 Postcomposition with a topological isomorphism `N ≃ₜ* N'` identifies the continuous homomorphisms
 into `N` with those into `N'`, as `MulEquiv.monoidHomCongrRightEquiv` does without topologies.
+Inversion on a commutative group with continuous inversion is a topological isomorphism, which is
+`MulEquiv.inv` upgraded to a `ContinuousMulEquiv`.
 A continuous bijective homomorphism from a compact space to a Hausdorff space is a topological
 isomorphism, since its inverse is automatically continuous.
 As monoid homomorphisms, the identity topological isomorphism is the identity and a topological
 isomorphism composed with its inverse is the identity, as `MulEquiv.toMonoidHom_refl` and
-`MulEquiv.toMonoidHom_comp_toMonoidHom_symm` say without topologies.
+`MulEquiv.toMonoidHom_comp_toMonoidHom_symm` say without topologies. As multiplicative
+equivalences, taking the inverse commutes with forgetting the topologies
+(`ContinuousMulEquiv.symm_toMulEquiv`). The inverse of the identity is the identity
+(`ContinuousMulEquiv.refl_symm`).
 
 ## Main definitions
 
@@ -72,6 +78,13 @@ isomorphism composed with its inverse is the identity, as `MulEquiv.toMonoidHom_
   `(M →ₜ* N) ≃ (M →ₜ* N')` given by postcomposition with `N ≃ₜ* N'` (with additive version
   `ContinuousAddEquiv.continuousAddMonoidHomCongrRightEquiv`), with its evaluation lemma
   `continuousMonoidHomCongrRightEquiv_apply_apply`.
+* `ContinuousMulEquiv.continuousMonoidHomCongrLeftEquiv`: the equivalence
+  `(M →ₜ* N) ≃ (M' →ₜ* N)` given by precomposition with the inverse of `M ≃ₜ* M'` (with additive
+  version `ContinuousAddEquiv.continuousAddMonoidHomCongrLeftEquiv`), with its evaluation lemma
+  `continuousMonoidHomCongrLeftEquiv_apply_apply`.
+* `ContinuousMulEquiv.inv`: inversion `G ≃ₜ* G` on a commutative topological group (with
+  additive version `ContinuousAddEquiv.neg`), with its evaluation lemmas `inv_apply` and
+  `symm_inv`.
 * `ContinuousMulEquiv.ofBijectiveOfCompact`: a continuous bijective homomorphism from a compact
   space to a Hausdorff space, as a topological isomorphism (with additive version
   `ContinuousAddEquiv.ofBijectiveOfCompact`), with its coercion lemma `coe_ofBijectiveOfCompact`.
@@ -321,8 +334,8 @@ end ULift
 
 section HomCongr
 
-variable {M N N' : Type*} [Monoid M] [Monoid N] [Monoid N'] [TopologicalSpace M]
-  [TopologicalSpace N] [TopologicalSpace N']
+variable {M M' N N' : Type*} [Monoid M] [Monoid M'] [Monoid N] [Monoid N'] [TopologicalSpace M]
+  [TopologicalSpace M'] [TopologicalSpace N] [TopologicalSpace N']
 
 /-- The equivalence `(M →ₜ* N) ≃ (M →ₜ* N')` given by postcomposition with a topological
 isomorphism `e : N ≃ₜ* N'`. This is `MulEquiv.monoidHomCongrRightEquiv` for continuous
@@ -346,6 +359,30 @@ theorem _root_.ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv_apply_apply
 theorem _root_.ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv_symm (e : N ≃ₜ* N') :
     (e.continuousMonoidHomCongrRightEquiv : (M →ₜ* N) ≃ (M →ₜ* N')).symm =
       e.symm.continuousMonoidHomCongrRightEquiv :=
+  (rfl)
+
+/-- The equivalence `(M →ₜ* N) ≃ (M' →ₜ* N)` given by precomposition with the inverse of a
+topological isomorphism `e : M ≃ₜ* M'`. This is `MulEquiv.monoidHomCongrLeftEquiv` for continuous
+homomorphisms. -/
+@[to_additive /-- The equivalence `(M →ₜ+ N) ≃ (M' →ₜ+ N)` given by precomposition with the inverse
+of a topological isomorphism `e : M ≃ₜ+ M'`. This is `AddEquiv.addMonoidHomCongrLeftEquiv` for
+continuous homomorphisms. -/]
+def _root_.ContinuousMulEquiv.continuousMonoidHomCongrLeftEquiv (e : M ≃ₜ* M') :
+    (M →ₜ* N) ≃ (M' →ₜ* N) where
+  toFun φ := φ.comp e.symm.toContinuousMonoidHom
+  invFun φ := φ.comp e.toContinuousMonoidHom
+  left_inv φ := ContinuousMonoidHom.ext fun _ ↦ congrArg φ (e.symm_apply_apply _)
+  right_inv φ := ContinuousMonoidHom.ext fun _ ↦ congrArg φ (e.apply_symm_apply _)
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.continuousMonoidHomCongrLeftEquiv_apply_apply (e : M ≃ₜ* M')
+    (φ : M →ₜ* N) (x : M') : e.continuousMonoidHomCongrLeftEquiv φ x = φ (e.symm x) :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.continuousMonoidHomCongrLeftEquiv_symm (e : M ≃ₜ* M') :
+    (e.continuousMonoidHomCongrLeftEquiv : (M →ₜ* N) ≃ (M' →ₜ* N)).symm =
+      e.symm.continuousMonoidHomCongrLeftEquiv :=
   (rfl)
 
 end HomCongr
@@ -373,6 +410,54 @@ theorem _root_.ContinuousMulEquiv.toMonoidHom_comp_toMonoidHom_symm (e : M ≃�
   ext; simp
 
 end ToMonoidHom
+
+section ToMulEquiv
+
+variable {M N : Type*} [Mul M] [Mul N] [TopologicalSpace M] [TopologicalSpace N]
+
+/-- Taking the inverse of a topological isomorphism commutes with forgetting the topologies. This is
+the analogue of `ContinuousMulEquiv.symm_toHomeomorph` for the underlying multiplicative
+equivalence. -/
+@[to_additive (attr := simp) /-- Taking the inverse of a topological isomorphism of additive groups
+commutes with forgetting the topologies. This is the analogue of
+`ContinuousAddEquiv.symm_toHomeomorph` for the underlying additive equivalence. -/]
+theorem _root_.ContinuousMulEquiv.symm_toMulEquiv (e : M ≃ₜ* N) :
+    (e : M ≃* N).symm = (e.symm : N ≃* M) :=
+  rfl
+
+/-- The inverse of the identity topological isomorphism is the identity. This is the analogue of
+`MulEquiv.refl_symm`. -/
+@[to_additive (attr := simp) /-- The inverse of the identity topological isomorphism of additive
+groups is the identity. This is the analogue of `AddEquiv.refl_symm`. -/]
+theorem _root_.ContinuousMulEquiv.refl_symm :
+    (ContinuousMulEquiv.refl M).symm = ContinuousMulEquiv.refl M :=
+  rfl
+
+end ToMulEquiv
+
+section Inv
+
+variable (G : Type*) [DivisionCommMonoid G] [TopologicalSpace G] [ContinuousInv G]
+
+/-- Inversion on a commutative group with continuous inversion, as a topological isomorphism.
+This is `MulEquiv.inv` as a `ContinuousMulEquiv`. -/
+@[to_additive /-- Negation on a commutative additive group with continuous negation, as a
+topological isomorphism. This is `AddEquiv.neg` as a `ContinuousAddEquiv`. -/]
+def _root_.ContinuousMulEquiv.inv : G ≃ₜ* G where
+  toMulEquiv := MulEquiv.inv G
+  continuous_toFun := continuous_inv
+  continuous_invFun := continuous_inv
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.inv_apply (x : G) : ContinuousMulEquiv.inv G x = x⁻¹ :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.symm_inv :
+    (ContinuousMulEquiv.inv G).symm = ContinuousMulEquiv.inv G :=
+  (rfl)
+
+end Inv
 
 section OfBijective
 

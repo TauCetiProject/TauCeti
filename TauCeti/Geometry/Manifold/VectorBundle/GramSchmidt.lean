@@ -206,7 +206,7 @@ theorem Bundle.Trivialization.contMDiffOn_orthonormalBasis [ContMDiffVectorBundl
     congr 1
     funext j
     rw [e.localFrame_apply_of_mem_baseSet c hy, basisAt, Module.Basis.map_apply,
-      e.symmL_apply hy, e.linearEquivAt_symm_apply]
+      e.linearEquivAt_symm_apply]
   intro x hx
   refine ((ContMDiffAt.gramSchmidtNormed_bundle i (fun j _ ↦ hfr.contMDiffAt e.open_baseSet hx j)
     ((hfr.linearIndependent hx).linearIndepOn _)).contMDiffWithinAt).congr (fun y hy ↦ ?_) ?_

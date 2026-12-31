@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.MatrixPolynomialAlgebra
 public import TauCeti.GroupTheory.GroupAction.Orbit.Units
 public import TauCeti.FieldTheory.RatFunc.RescaleEval
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
@@ -35,6 +36,29 @@ evaluates to an invertible matrix.
 public noncomputable section
 
 variable {K : Type*} [Field K]
+
+namespace TauCeti
+
+open Matrix
+
+/-- Evaluating the entrywise rational quotient gives the frame wherever its scalar
+denominator does not vanish. -/
+theorem map_eval_div_eq_rationalFrame {T ι : Type*} [Fintype ι] [DecidableEq ι]
+    [DecidableEq K]
+    {d m : ℕ} (p_c : Fin d → T → K) (P_c : Fin m → T → Matrix ι ι K) {s : T} {z : K}
+    (hp : (Polynomial.ofFn d (fun k ↦ p_c k s)).eval z ≠ 0) :
+    (Matrix.of fun i j ↦
+      algebraMap (Polynomial K) (RatFunc K)
+        (matPolyEquiv.symm (Polynomial.ofFn m (fun k ↦ P_c k s)) i j) /
+      algebraMap (Polynomial K) (RatFunc K) (Polynomial.ofFn d (fun k ↦ p_c k s))).map
+        (RatFunc.eval (RingHom.id K) z) = rationalFrame p_c P_c z s := by
+  ext i j
+  rw [Matrix.map_apply, Matrix.of_apply, RingHom.eval_algebraMap_div_algebraMap _
+    (by simpa only [Polynomial.eval₂_id] using hp)]
+  simp only [Polynomial.eval₂_id, rationalFrame_apply, Matrix.smul_apply, Matrix.map_apply,
+    smul_eq_mul, div_eq_inv_mul]
+
+end TauCeti
 
 namespace TauCeti.RationalSpecialization
 

@@ -53,6 +53,8 @@ presented; the corresponding inclusions of full subcategories are fully faithful
 * `AlgebraicGeometry.Scheme.Modules.containsZero_isFiniteLocallyFree` and
   `AlgebraicGeometry.Scheme.Modules.isClosedUnderFiniteProducts_isFiniteLocallyFree`, from which
   `FiniteLocallyFreeSheaf X` has finite biproducts;
+* `AlgebraicGeometry.Scheme.isInvertible_le_isFiniteLocallyFree`: every invertible sheaf is
+  finite locally free;
 * `FiniteLocallyFreeSheaf.toFinitelyPresented` and `InvertibleSheaf.toFiniteLocallyFree`: the
   fully faithful inclusions;
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.trivialIsoFree X`: the trivial invertible sheaf is the
@@ -141,6 +143,29 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_pullback {Y 
   ⟨Scheme.Modules.isLocallyFree_pullback f M, Scheme.Modules.isFinitePresentation_pullback f M⟩
 
 variable {X} in
+/-- If `F` is finite locally free over an open `U`, then `g^* F` is finite locally free over
+`g⁻¹(U)`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_pullback_preimage
+    {X' : Scheme.{u}} (g : X' ⟶ X) (F : X.Modules) (U : X.Opens)
+    (hF : Scheme.Modules.isFiniteLocallyFree U ((Scheme.Modules.pullback U.ι).obj F)) :
+    Scheme.Modules.isFiniteLocallyFree (g ⁻¹ᵁ U)
+      ((Scheme.Modules.pullback (g ⁻¹ᵁ U).ι).obj ((Scheme.Modules.pullback g).obj F)) :=
+  (Scheme.Modules.isFiniteLocallyFree _).prop_of_iso
+    ((Scheme.Modules.pullbackCompIsoOfCommSq ⟨morphismRestrict_ι g U⟩).app F)
+    (Scheme.Modules.isFiniteLocallyFree_pullback (g ∣_ U) hF)
+
+variable {X} in
+/-- A pullback along a composite is finite locally free exactly when the iterated
+pullback is finite locally free. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_pullback_comp_iff
+    {Y Z : Scheme.{u}} (M : X.Modules) (f : Y ⟶ X) (g : Z ⟶ Y) :
+    Scheme.Modules.isFiniteLocallyFree Z ((Scheme.Modules.pullback (g ≫ f)).obj M) ↔
+      Scheme.Modules.isFiniteLocallyFree Z
+        ((Scheme.Modules.pullback g).obj ((Scheme.Modules.pullback f).obj M)) :=
+  (Scheme.Modules.isFiniteLocallyFree Z).prop_iff_of_iso
+    ((Scheme.Modules.pullbackComp g f).app M).symm
+
+variable {X} in
 /-- Restricting a finite locally free `𝒪_X`-module along an open immersion produces a finite
 locally free sheaf. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_restrict {U : Scheme.{u}}
@@ -225,8 +250,27 @@ noncomputable def pullbackFreeIso {Y : Scheme.{u}} (f : X ⟶ Y) (J : Type u) [F
     (pullback f).obj (free Y J) ≅ free X J :=
   ObjectProperty.isoMk _
     (eqToIso (by rw [pullback_obj_obj, free_obj]; rfl) ≪≫
-      SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom J ≪≫
-      eqToIso (free_obj X J).symm)
+      SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom J)
+
+variable {X} in
+/-- On underlying modules, `pullbackFreeIso f J` is Mathlib's identification of the pullback of a
+free sheaf. -/
+@[simp]
+lemma pullbackFreeIso_hom_hom {Y : Scheme.{u}} (f : X ⟶ Y) (J : Type u) [Finite J] :
+    (pullbackFreeIso f J).hom.hom =
+      eqToHom (by rw [pullback_obj_obj, free_obj]; rfl) ≫
+        (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom J).hom :=
+  (rfl)
+
+variable {X} in
+/-- On underlying modules, the inverse of `pullbackFreeIso f J` is the inverse of Mathlib's
+identification of the pullback of a free sheaf. -/
+@[simp]
+lemma pullbackFreeIso_inv_hom {Y : Scheme.{u}} (f : X ⟶ Y) (J : Type u) [Finite J] :
+    (pullbackFreeIso f J).inv.hom =
+      (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom J).inv ≫
+        eqToHom (by rw [pullback_obj_obj, free_obj]; rfl) :=
+  (rfl)
 
 variable {X} in
 /-- Pullback of finite locally free sheaves is the lift of module pullback to the full subcategories
@@ -295,6 +339,13 @@ theorem hom_ext_of_toModuleHom_eq {f g : (pullback j).obj E ⟶ (pullback j).obj
     (h : toModuleHom f = toModuleHom g) : f = g :=
   ObjectProperty.hom_ext _ ((Iso.homCongr _ _).injective h)
 
+/-- Every morphism between the module pullbacks of two finite locally free sheaves underlies a
+morphism of their pullbacks. -/
+theorem toModuleHom_surjective :
+    Function.Surjective (toModuleHom (j := j) (E := E) (F := F)) := fun m ↦
+  ⟨ObjectProperty.homMk (eqToHom (pullback_obj_obj j E) ≫ m ≫
+    eqToHom (pullback_obj_obj j F).symm), by simp [toModuleHom_def]⟩
+
 @[simp] theorem toModuleHom_id (E : FiniteLocallyFreeSheaf X) :
     toModuleHom (𝟙 ((pullback j).obj E)) = 𝟙 _ := by
   simp [toModuleHom_def]
@@ -339,6 +390,22 @@ instance : (toFinitelyPresented X).Full :=
 
 instance : (toFinitelyPresented X).Faithful :=
   ObjectProperty.faithful_ιOfLE _
+
+variable {X} in
+/-- The underlying sheaf of a finite locally free sheaf `E`, viewed as a finitely presented sheaf,
+is that of `E`. -/
+@[simp]
+lemma toModules_obj_toFinitelyPresented_obj (E : FiniteLocallyFreeSheaf X) :
+    (FinitelyPresentedSheaf.toModules X).obj ((toFinitelyPresented X).obj E) = E.obj :=
+  (rfl)
+
+variable {X} in
+/-- The underlying morphism of a morphism `f` of finite locally free sheaves, viewed as a morphism
+of finitely presented sheaves, is that of `f`. -/
+@[simp]
+lemma toModules_map_toFinitelyPresented_map {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F) :
+    (FinitelyPresentedSheaf.toModules X).map ((toFinitelyPresented X).map f) = f.hom :=
+  (rfl)
 
 section Monoidal
 
@@ -425,19 +492,29 @@ end Monoidal
 
 end FiniteLocallyFreeSheaf
 
-/-- The fully faithful inclusion of invertible sheaves into finite locally free sheaves: an
-invertible sheaf is locally free of rank one, hence locally free and finitely presented. -/
+/-- Every invertible `𝒪_X`-module is finite locally free. -/
+theorem _root_.AlgebraicGeometry.Scheme.isInvertible_le_isFiniteLocallyFree :
+    SheafOfModules.isInvertible X ≤ Scheme.Modules.isFiniteLocallyFree X := by
+  intro M hM
+  have : TauCeti.SheafOfModules.IsInvertible (R := X.ringCatSheaf) M := hM
+  exact ⟨TauCeti.SheafOfModules.IsInvertible.isLocallyFree M,
+    TauCeti.SheafOfModules.IsInvertible.isFinitePresentation (M := M)⟩
+
+/-- The fully faithful inclusion of invertible sheaves into finite locally free sheaves. -/
 abbrev InvertibleSheaf.toFiniteLocallyFree : InvertibleSheaf X ⥤ FiniteLocallyFreeSheaf X :=
-  ObjectProperty.ιOfLE fun M hM ↦
-    have : TauCeti.SheafOfModules.IsInvertible (R := X.ringCatSheaf) M := hM
-    ⟨TauCeti.SheafOfModules.IsInvertible.isLocallyFree M,
-      TauCeti.SheafOfModules.IsInvertible.isFinitePresentation (M := M)⟩
+  ObjectProperty.ιOfLE X.isInvertible_le_isFiniteLocallyFree
 
 instance : (InvertibleSheaf.toFiniteLocallyFree X).Full :=
   ObjectProperty.full_ιOfLE _
 
 instance : (InvertibleSheaf.toFiniteLocallyFree X).Faithful :=
   ObjectProperty.faithful_ιOfLE _
+
+/-- Forgetting invertibility preserves the underlying module map. -/
+@[simp]
+theorem InvertibleSheaf.toFiniteLocallyFree_map_hom {L M : InvertibleSheaf X} (φ : L ⟶ M) :
+    ((InvertibleSheaf.toFiniteLocallyFree X).map φ).hom = φ.hom := by
+  simp [InvertibleSheaf.toFiniteLocallyFree, ObjectProperty.ιOfLE_map]
 
 /-- The trivial invertible sheaf, as a finite locally free sheaf, is the free sheaf on `PUnit`. -/
 def InvertibleSheaf.trivialIsoFree :

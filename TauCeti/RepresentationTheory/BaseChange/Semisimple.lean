@@ -7,16 +7,20 @@ module
 
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.BaseChange
+public import TauCeti.RepresentationTheory.Irreducible.Absolute
 -- Non-public: the semisimplicity of base change for modules over an algebra, and the action of
--- `L ⊗[k] B` on `L ⊗[k] V`, are used only inside the proof.
+-- `L ⊗[k] B` on `L ⊗[k] V`, are used only inside the proof, as is induction on tensors.
 import TauCeti.Algebra.TensorProduct.Module
+import TauCeti.LinearAlgebra.TensorProduct.Basic
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 import TauCeti.RepresentationTheory.Semisimple.Range
 import TauCeti.RingTheory.TensorProduct.MonoidAlgebra
 import TauCeti.RingTheory.Semisimple.BaseChange
 import TauCeti.RingTheory.SimpleModule.Basic
--- Non-public: absolute irreducibility in dimension two and its invariance under base change, and
--- the splitting of a representation along complementary subrepresentations, are used only in the
--- proof for planes.
+-- Non-public: absolute irreducibility and its invariance under base change, and the splitting of a
+-- representation along complementary subrepresentations or equivariant projections, are used only
+-- inside the proofs, as is the descent of projections along extension of scalars.
+import TauCeti.LinearAlgebra.Projection.BaseChange
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Irreducible.Absolute.BaseChange
 import TauCeti.RepresentationTheory.Irreducible.Absolute.RankOne
@@ -44,7 +48,16 @@ has an eigenvalue in `k` without being a scalar also stays semisimple under ever
 (`Representation.isSemisimpleRepresentation_baseChange_of_hasEigenvalue_of_finrank_eq_two`). Such
 a plane is either a sum of two lines or absolutely irreducible. This applies to a two-dimensional
 Galois representation over a field of characteristic other than `2` in which a complex
-conjugation acts with trace `0`.
+conjugation acts with trace `0`. More generally, over any field, a semisimple representation whose
+irreducible subrepresentations are absolutely irreducible stays semisimple under every base change
+(`Representation.isSemisimpleRepresentation_baseChange_of_forall_isAtom`): it is spanned by the
+images of the base changes of those subrepresentations, which are irreducible.
+
+Conversely, semisimplicity descends: if `L ⊗[k] ρ` is semisimple for some field `L` over `k`, then
+`ρ` is semisimple, over any field and in any dimension
+(`Representation.isSemisimpleRepresentation_of_baseChange`). An equivariant projection of
+`L ⊗[k] V` onto `L ⊗[k] S`, followed by a `k`-linear functional `L → k` taking `1` to `1`, is an
+equivariant projection of `V` onto `S`.
 -/
 
 public section
@@ -145,5 +158,47 @@ theorem isSemisimpleRepresentation_baseChange_of_hasEigenvalue_of_finrank_eq_two
     (by rw [Module.finrank_baseChange]; omega)
   exact (((Subrepresentation.equivProdOfIsCompl hWW').baseChange L).trans
     (baseChangeProdEquiv _ _)).isSemisimpleRepresentation_iff.mpr inferInstance
+
+/-- **Semisimplicity survives base change when the irreducible subrepresentations are absolutely
+irreducible.** If `ρ` is semisimple over any field `k` and each of its irreducible
+subrepresentations is absolutely irreducible, then `L ⊗[k] ρ` is semisimple for every field `L`
+over `k`; neither perfectness of `k` nor finite dimension is needed. -/
+theorem isSemisimpleRepresentation_baseChange_of_forall_isAtom (ρ : Representation k G V)
+    [ρ.IsSemisimpleRepresentation]
+    (h : ∀ S : Subrepresentation ρ, IsAtom S → IsAbsolutelyIrreducible S.toRepresentation) :
+    (ρ.baseChange L).IsSemisimpleRepresentation := by
+  -- `L ⊗[k] ρ` is spanned by the images of the irreducible `L ⊗[k] S`, for the atoms `S` of `ρ`.
+  let f (S : {S : Subrepresentation ρ // IsAtom S}) :
+      IntertwiningMap ((S : Subrepresentation ρ).toRepresentation.baseChange L)
+        (ρ.baseChange L) :=
+    (S : Subrepresentation ρ).subtype.baseChange L
+  refine isSemisimpleRepresentation_of_iSup_eq_top (σ := fun S ↦ (f S).range) (fun S ↦ ?_) ?_
+  · have := (isAbsolutelyIrreducible_baseChange_iff (K := L) |>.mpr (h S S.property)).isIrreducible
+    exact (f S).isSemisimpleRepresentation_range
+  have hV := (isSemisimpleRepresentation_iff_iSup_atoms_eq_top (ρ := ρ)).mp ‹_›
+  refine Submodule.eq_top_iff'.mpr fun x ↦ ?_
+  induction x using TensorProduct.inductionOn_iSup hV with
+  | zero => exact zero_mem _
+  | add x y hx hy => exact add_mem hx hy
+  | tmul S a v hv => exact Submodule.mem_iSup_of_mem S ⟨a ⊗ₜ ⟨v, hv⟩, by simp [f]⟩
+
+/-- **Semisimplicity descends along field extensions.** If the extension of scalars of `ρ` to a
+field `L` is semisimple, then `ρ` is semisimple, over any field `k` and in any dimension. -/
+theorem isSemisimpleRepresentation_of_baseChange (ρ : Representation k G V)
+    [(ρ.baseChange L).IsSemisimpleRepresentation] : ρ.IsSemisimpleRepresentation := by
+  rw [isSemisimpleRepresentation_iff_forall_exists_equivariant_projection]
+  intro S
+  -- An equivariant projection of `L ⊗[k] V` onto `L ⊗[k] S` descends to one of `V` onto `S`.
+  let R : Subrepresentation (ρ.baseChange L) := ⟨S.toSubmodule.baseChange L, fun g x hx ↦ by
+    rw [baseChange_apply]
+    exact Submodule.baseChange_apply_mem_baseChange (fun _ hv ↦ S.apply_mem_toSubmodule g hv) hx⟩
+  obtain ⟨Q, hQ, hQG⟩ := Subrepresentation.exists_equivariant_projection R
+  have hproj : LinearMap.IsProj (S.toSubmodule.baseChange L) (R.toSubmodule.subtype ∘ₗ Q) :=
+    ⟨fun x ↦ (Q x).property, fun x hx ↦ congr(($(hQ ⟨x, hx⟩) : L ⊗[k] V))⟩
+  obtain ⟨l, hl⟩ := Module.Projective.exists_dual_eq_one k (one_ne_zero : (1 : L) ≠ 0)
+  obtain ⟨P, hP, hPρ⟩ := hproj.exists_isProj_of_baseChange l hl
+  have hc (g : G) : Commute P (ρ g) :=
+    hPρ (ρ g) ((commute_iff_eq _ _).mpr (LinearMap.ext fun x ↦ by simpa using hQG g x))
+  exact ⟨hP.codRestrict, hP.codRestrict_apply_cod, fun g v ↦ by simpa using congr($((hc g).eq) v)⟩
 
 end Representation

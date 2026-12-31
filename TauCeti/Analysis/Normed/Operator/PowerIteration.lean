@@ -11,7 +11,7 @@ import Mathlib.Algebra.DirectSum.LinearMap
 import Mathlib.Data.Finset.DenselyOrdered
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
-import TauCeti.Analysis.Normed.Operator.SpectralPower
+import TauCeti.Analysis.Normed.Operator.Spectral.Power
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.Order.SupIndep
 

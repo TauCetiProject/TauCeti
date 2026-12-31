@@ -11,6 +11,7 @@ public import Mathlib.Topology.ContinuousMap.Lattice
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.LinearAlgebra.Span.NatIndexed
@@ -454,8 +455,7 @@ private theorem IsEIMData.update_residual (h : IsEIMData ρ t M) {ξ : C(X, ℝ)
     (fun j hj ↦ update_of_ne hj.ne _ _)]
   simp only [update_self]
   refine ⟨h, by simpa using inv_mul_cancel₀ hne, ?_, fun i hi ↦ ?_⟩
-  · rw [norm_smul, norm_inv, Real.norm_eq_abs]
-    exact inv_mul_le_one_of_le₀ hx (abs_nonneg _)
+  · exact norm_inv_smul_le_one_of_norm_le hx
   · rw [update_of_ne hi.ne]
     simp [h.eimInterp_apply ξ ⟨i, hi⟩]
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Chart
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LongNeck
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
@@ -30,8 +30,9 @@ condition on where the solutions take their values.
 The two pieces are treated as in the vector-space case, but with the compactness theorem in a
 closed manifold,
 `IsNondegenerate.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset`
-in the namespace `TauCeti.SmoothTwoForm` (`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`),
-in place of the compactness theorem in a vector space.
+in the namespace `TauCeti.SmoothTwoForm`
+(`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`), in place of the compactness theorem in
+a vector space.
 
 * **The pair of pants.** On the truncation `S_T`, once `T ≤ R + 1`, the datum `K_R` is the
   pair-of-pants perturbation `TauCeti.Floer.pairOfPantsPerturbation H` and `J_R` is the capped
@@ -58,7 +59,7 @@ bounded uniformly in `R`. The structures read in the charts of `M` are `C²` bec
 structures are (`TauCeti.SmoothTwoForm.Compatible.contMDiff_cappedAlmostComplex`,
 `TauCeti.Floer.contDiffOn_almostComplexInChartAt_almostComplexStructureAt`; see
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Chart`). As in
-`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`, sizes in `M` are measured through an
+`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`, sizes in `M` are measured through an
 injective differentiable map `e : M → F` into a normed space, such as the Whitney embedding, with
 the limit structures uniformly tame with respect to `e` and the pushforwards through `e` of the
 Hamiltonian vector fields of the limit data bounded.
@@ -77,6 +78,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
   `floerEnergyDensity_cappedComparisonPerturbation_of_mem_truncation`: the Floer equation and the
   energy density on the truncation `S_T` of the pair of pants are those of the pair-of-pants
   perturbation.
+* `eventually_eqOn_floerEnergyDensity_cappedComparisonPerturbation_truncation`: along parameters
+  `R → ∞` the energy densities on `S_T` are eventually those of the pair-of-pants perturbation.
 
 In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
 
@@ -321,6 +324,25 @@ theorem floerEnergyDensity_cappedComparisonPerturbation_of_mem_truncation (ω : 
         (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) u z := by
   have hK := cappedComparisonPerturbation_eq_pairOfPantsPerturbation_of_mem_truncation H hR hRT hz
   exact ω.floerEnergyDensity_congr_perturbation u (by rw [hK]) (by rw [hK])
+
+omit [FiniteDimensional ℝ E] in
+/-- **The energy densities on a truncation at the long-neck end.** For parameters `Rᵢ → ∞`, the
+energy densities of maps `uᵢ : ℝ × ℝ → M` for the comparison data `K_{Rᵢ}` eventually agree on the
+truncation `S_T` of the pair of pants with their energy densities for the pair-of-pants
+perturbation, since eventually `Rᵢ ≥ 2` and `T ≤ Rᵢ + 1`. -/
+theorem eventually_eqOn_floerEnergyDensity_cappedComparisonPerturbation_truncation
+    (ω : SmoothTwoForm I M) {ι : Type*} {l : Filter ι} {R : ι → ℝ} (hR : Tendsto R l atTop)
+    (T : ℝ) (u : ι → ℝ × ℝ → M) :
+    ∀ᶠ i in l, EqOn
+      (ω.floerEnergyDensity
+        (fun z x ↦ cappedComparisonPerturbation H (R i) (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedComparisonPerturbation H (R i) (equivRealProdCLM.symm z) x Complex.I)
+        (u i))
+      (ω.floerEnergyDensity (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u i))
+      (equivRealProdCLM.symm ⁻¹' truncation T) := by
+  filter_upwards [hR.eventually_ge_atTop 2, hR.eventually_ge_atTop (T - 1)] with i h2 hT z hz
+  exact ω.floerEnergyDensity_cappedComparisonPerturbation_of_mem_truncation h2 (by linarith) hz _
 
 end TauCeti.SmoothTwoForm
 

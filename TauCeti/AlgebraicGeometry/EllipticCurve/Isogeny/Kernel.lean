@@ -38,6 +38,9 @@ is proved here.
   pullback, equivalently its tautological point.
 * `TauCeti.Isogeny.card_ker_le_degree`: the kernel has at most `deg φ` elements.
 * `TauCeti.Isogeny.ker_le_ker_comp`: postcomposition can only enlarge the kernel.
+* `TauCeti.Isogeny.ker_comp_of_separableDegree_eq_one`: postcomposition with an isogeny of separable
+  degree one, in particular of degree one (`TauCeti.Isogeny.ker_comp_of_degree_eq_one`), does not
+  change it.
 * `TauCeti.Isogeny.ker_eq_bot_of_separableDegree_eq_one`: separable degree one forces this kernel
   to be trivial, as for Frobenius.
 * `TauCeti.Isogeny.card_ker_eq_degree_iff`: the cardinality statement is *equivalent* to the
@@ -127,6 +130,30 @@ theorem ker_le_ker_comp {W₃ : WeierstrassCurve.Affine F} (ψ : Isogeny W₂ W�
   refine translationFixingSubgroup_antitone W₁ ?_
   rintro _ ⟨z, rfl⟩
   exact AlgHom.mem_fieldRange.2 ⟨ψ.fieldPullback z, by rw [comp_fieldPullback]; rfl⟩
+
+/-- **Postcomposition with an isogeny of separable degree one does not change the kernel**: a
+translation fixing the functions pulled back from `W₃` fixes those pulled back from `W₂`, because
+`F(W₂)` is purely inseparable over the field pulled back from `W₃`. -/
+theorem ker_comp_of_separableDegree_eq_one {W₃ : WeierstrassCurve.Affine F} {χ : Isogeny W₂ W₃}
+    (hχ : χ.separableDegree = 1) (φ : Isogeny W₁ W₂) : (χ.comp φ).ker = φ.ker := by
+  refine le_antisymm (fun P hP ↦ ?_) (ker_le_ker_comp χ φ)
+  have := χ.separableDegree_eq_one_iff_isPurelyInseparable.mp hχ
+  rw [mem_ker_iff] at hP ⊢
+  -- `τ_P^* ∘ φ^*` and `φ^*` agree on the field pulled back from `W₃`.
+  have h : ((translation W₁ P).toAlgHom.comp φ.fieldPullback).toRingHom =
+      φ.fieldPullback.toRingHom := by
+    refine IsPurelyInseparable.injective_comp_algebraMap χ.fieldPullback.fieldRange
+      W₂.FunctionField W₁.FunctionField (RingHom.ext ?_)
+    rintro ⟨_, w, rfl⟩
+    exact hP _ ⟨w, by rw [comp_fieldPullback]; rfl⟩
+  rintro _ ⟨z, rfl⟩
+  exact RingHom.congr_fun h z
+
+/-- Postcomposition with an isogeny of degree one does not change the kernel. -/
+theorem ker_comp_of_degree_eq_one {W₃ : WeierstrassCurve.Affine F} {χ : Isogeny W₂ W₃}
+    (hχ : χ.degree = 1) (φ : Isogeny W₁ W₂) : (χ.comp φ).ker = φ.ker :=
+  ker_comp_of_separableDegree_eq_one
+    (Nat.eq_one_of_mul_eq_one_right (χ.separableDegree_mul_inseparableDegree.trans hχ)) φ
 
 /-- **The kernel order divides the separable degree**, the kernel being the subgroup of
 translations fixing the pulled-back field and that field having finite degree. -/

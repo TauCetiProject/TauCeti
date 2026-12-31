@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Symplectic.Cayley.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 import TauCeti.Algebra.Algebra.NatCast
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Endomorphism
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Endomorphism.Basic
 
 /-!
 # Cayley charts of almost complex structures of finite regularity
@@ -255,15 +255,16 @@ theorem isUnit_add_cayleyParam
     (hη : ∀ x, IsUnit (1 + η x)) (x : M) :
     IsUnit (J₀.toEndomorphism x + (J₀.cayleyParam η hη).toEndomorphism x) :=
   TauCeti.isUnit_add_cayleyParam (IsUnit.ofNat_of_algebra (K := ℝ) two_ne_zero.isUnit)
-    (J₀.toEndomorphism_mul_self x) (hη' x) (hη x)
+    (isUnit_of_mul_self_eq_neg_one (J₀.toEndomorphism_mul_self x)) (hη' x)
 
 /-- The Cayley coordinate lies in the domain of the Cayley parametrization: `1 + J₀.cayleyCoord J`
 is invertible at every point. -/
 theorem isUnit_one_add_cayleyCoord
     (hJ : ∀ x, IsUnit (J₀.toEndomorphism x + J.toEndomorphism x)) (x : M) :
     IsUnit (1 + J₀.cayleyCoord J hJ x) :=
-  TauCeti.isUnit_one_add_cayleyCoord (IsUnit.ofNat_of_algebra (K := ℝ) two_ne_zero.isUnit)
-    (J₀.toEndomorphism_mul_self x) (hJ x)
+  TauCeti.isUnit_one_add_cayleyCoord (J.toEndomorphism x)
+    (IsUnit.ofNat_of_algebra (K := ℝ) two_ne_zero.isUnit)
+    (isUnit_of_mul_self_eq_neg_one (J₀.toEndomorphism_mul_self x))
 
 /-- **The Cayley coordinate inverts the Cayley parametrization** on the `J₀`-antilinear sections. -/
 @[simp]
@@ -274,7 +275,7 @@ theorem cayleyCoord_cayleyParam
   refine ContMDiffSection.ext fun x ↦ ?_
   simp only [cayleyCoord_apply, cayleyParam_toEndomorphism_apply]
   exact TauCeti.cayleyCoord_cayleyParam (IsUnit.ofNat_of_algebra (K := ℝ) two_ne_zero.isUnit)
-    (J₀.toEndomorphism_mul_self x) (hη' x) (hη x)
+    (isUnit_of_mul_self_eq_neg_one (J₀.toEndomorphism_mul_self x)) (hη' x) (hη x)
 
 /-- **The Cayley parametrization inverts the Cayley coordinate.** -/
 @[simp]
@@ -368,6 +369,20 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {η : ContMDiffSection I (E →L[ℝ] E) n fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x}
   {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate)
 
+variable (J₀) in
+/-- **The Cayley coordinate is the linear Cayley transform**, for a complex structure `K` on a
+single tangent space: the Cayley transform `-(1 + J₀ K)(1 - J₀ K)⁻¹` of `K` relative to `J₀` is the
+Cayley coordinate `(J₀ - K)(J₀ + K)⁻¹`. -/
+theorem cayley_almostComplexStructureAt_left {x : M}
+    (K : AlmostComplexStructure (TangentSpace I x)) :
+    (J₀.almostComplexStructureAt x).cayley K =
+      (TauCeti.cayleyCoord (J₀.toEndomorphism x)
+        (LinearMap.toContinuousLinearMap K.toLinearMap)).toLinearMap := by
+  rw [AlmostComplexStructure.cayley_eq_cayleyFormula, almostComplexStructureAt_toLinearMap,
+    ← cayleyCoord_eq_cayleyFormula (coe_toEndomorphism_mul_self J₀ x) K.toLinearMap_mul_self]
+  exact (ContinuousLinearMap.coe_cayleyCoord (V := E) (J₀.toEndomorphism x)
+    (LinearMap.toContinuousLinearMap K.toLinearMap)).symm
+
 variable (J₀ J) in
 /-- **The Cayley coordinate is the linear Cayley transform.** At every point, the Cayley coordinate
 `(J₀ - J)(J₀ + J)⁻¹` of two almost complex structures is the Cayley transform
@@ -375,10 +390,7 @@ variable (J₀ J) in
 theorem cayley_almostComplexStructureAt (x : M) :
     (J₀.almostComplexStructureAt x).cayley (J.almostComplexStructureAt x) =
       (TauCeti.cayleyCoord (J₀.toEndomorphism x) (J.toEndomorphism x)).toLinearMap := by
-  rw [AlmostComplexStructure.cayley_eq_cayleyFormula, almostComplexStructureAt_toLinearMap,
-    almostComplexStructureAt_toLinearMap, ← cayleyCoord_eq_cayleyFormula
-      (coe_toEndomorphism_mul_self J₀ x) (coe_toEndomorphism_mul_self J x)]
-  exact (ContinuousLinearMap.coe_cayleyCoord (V := E) _ _).symm
+  rw [cayley_almostComplexStructureAt_left, toContinuousLinearMap_almostComplexStructureAt]
 
 /-- At a point where `η` is `J₀`-antilinear, the linear Cayley transform of the Cayley
 parametrization `J₀.cayleyParam η` relative to `J₀` is `η`. -/
@@ -389,7 +401,7 @@ theorem cayley_almostComplexStructureAt_cayleyParam {x : M}
       (η x).toLinearMap := by
   rw [cayley_almostComplexStructureAt, cayleyParam_toEndomorphism_apply,
     TauCeti.cayleyCoord_cayleyParam (IsUnit.ofNat_of_algebra (K := ℝ) two_ne_zero.isUnit)
-      (J₀.toEndomorphism_mul_self x) hη' (hη x)]
+      (isUnit_of_mul_self_eq_neg_one (J₀.toEndomorphism_mul_self x)) hη' (hη x)]
 
 /-- At a point where `η` lies in the Cayley ball, the Cayley parametrization is the inverse linear
 Cayley transform of `η x`. -/
@@ -402,7 +414,8 @@ private theorem almostComplexStructureAt_cayleyParam {x : M}
   rw [SymplecticForm.Compatible.cayleyEquiv_symm_apply_toLinearMap,
     almostComplexStructureAt_toLinearMap, almostComplexStructureAt_toLinearMap,
     cayleyParam_toEndomorphism_apply, ← cayleyParam_eq_mul_mul_inverse
-      (coe_toEndomorphism_mul_self J₀ x) (by simpa using (SymplecticForm.mem_cayleyBall.1 hC).1)]
+      (isUnit_of_mul_self_eq_neg_one (coe_toEndomorphism_mul_self J₀ x))
+      (by simpa using (SymplecticForm.mem_cayleyBall.1 hC).1)]
   exact ContinuousLinearMap.coe_cayleyParam (V := E) _ _
 
 /-- **Tameness in the Cayley chart.** Let `J₀` be compatible with `σ` at `x`, and `η`

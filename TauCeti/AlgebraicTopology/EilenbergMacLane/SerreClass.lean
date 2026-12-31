@@ -28,8 +28,8 @@ This is the input on Eilenberg--Mac Lane spaces of Serre's Hurewicz theorem modu
 
 ## Main results
 
-* `CategoryTheory.ObjectProperty.SatisfiesEilenbergMacLaneAxiom`: Serre's axiom on
-  Eilenberg--Mac Lane spaces through a given degree, the hypothesis on the class in Serre's
+* `CategoryTheory.ObjectProperty.SatisfiesEilenbergMacLaneAxiom`: a strengthening of Serre's axiom
+  on Eilenberg--Mac Lane spaces through a given degree, the hypothesis on the class in Serre's
   Hurewicz theorem modulo a class, unfolded by
   `CategoryTheory.ObjectProperty.satisfiesEilenbergMacLaneAxiom_iff`.
 * `TauCeti.IsEilenbergMacLaneSpace.prop_singularHomology_of_one`: for a Serre class closed under
@@ -50,10 +50,16 @@ open CategoryTheory Limits AlgebraicTopology
 
 namespace CategoryTheory.ObjectProperty
 
-/-- **Serre's axiom on Eilenberg--Mac Lane spaces through degree `k`**, in the form taken by
+/-- **A strong form of Serre's axiom on Eilenberg--Mac Lane spaces through degree `k`**, taken by
 Serre's Hurewicz theorem modulo `P`: for every `G ∈ P` and `m ≥ 1` there is a property `Q ≤ P`
 of `ℤ`-modules, closed under isomorphisms and direct sums and containing zero, which contains
-the integral homology in degrees `1, …, k` of every `K(G, m)` space. -/
+the integral homology in degrees `1, …, k` of every `K(G, m)` space.
+
+This is stronger than Serre's axiom, which only asks that the homology lie in `P`: the subclass `Q`
+is closed under direct sums of any size. Finitely generated groups and finite groups satisfy Serre's
+axiom but not this condition for `k ≥ 1`, because `H₁(K(G, 1); ℤ) = G` has no infinite direct sum of
+copies in the class when `G = ℤ`, respectively `G = ℤ/2`. The class of torsion groups satisfies
+it. -/
 def SatisfiesEilenbergMacLaneAxiom (P : ObjectProperty (ModuleCat.{0} ℤ)) (k : ℕ) : Prop :=
   ∀ (G : Type) [CommGroup G], P (ModuleCat.of ℤ (Additive G)) → ∀ m : ℕ,
     ∃ Q : ObjectProperty (ModuleCat.{0} ℤ), Q ≤ P ∧ Q.IsClosedUnderIsomorphisms ∧
@@ -63,10 +69,10 @@ def SatisfiesEilenbergMacLaneAxiom (P : ObjectProperty (ModuleCat.{0} ℤ)) (k :
           Q (((singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj (ModuleCat.of ℤ ℤ)).obj
             (TopCat.of Z))
 
-/-- Unfolding `ObjectProperty.SatisfiesEilenbergMacLaneAxiom`: the class `P` satisfies Serre's
-axiom through degree `k` exactly when every `G ∈ P` and `m` admit a property `Q ≤ P`, closed
-under isomorphisms and direct sums and containing zero, which contains the integral homology in
-degrees `1, …, k` of every `K(G, m + 1)` space. -/
+/-- Unfolding `ObjectProperty.SatisfiesEilenbergMacLaneAxiom`: the class `P` satisfies this strong
+form of Serre's axiom through degree `k` exactly when every `G ∈ P` and `m` admit a property
+`Q ≤ P`, closed under isomorphisms and direct sums and containing zero, which contains the integral
+homology in degrees `1, …, k` of every `K(G, m + 1)` space. -/
 theorem satisfiesEilenbergMacLaneAxiom_iff (P : ObjectProperty (ModuleCat.{0} ℤ)) (k : ℕ) :
     P.SatisfiesEilenbergMacLaneAxiom k ↔
       ∀ (G : Type) [CommGroup G], P (ModuleCat.of ℤ (Additive G)) → ∀ m : ℕ,

@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Measure.Count
 import Mathlib.Algebra.Group.Equiv.TypeTags
 import TauCeti.Algebra.Group.Action.Pointwise.Finset
 import TauCeti.Data.ENNReal.NatCastDiv
+import TauCeti.MeasureTheory.Group.Foelner.Count
 import TauCeti.MeasureTheory.MeasurableSpace.TypeTags
 
 /-!
@@ -55,9 +56,8 @@ and `Additive`.
 
 ## Main results
 
-* `IsFoelner.tendsto_card_smul_symmDiff_div_card` and
-  `IsAddFoelner.tendsto_card_vadd_symmDiff_div_card`: the real cardinality ratios of a
-  counting-measure Følner family of finite sets tend to zero.
+* `TauCeti.forall_card_smul_symmDiff_lt_mono` and `TauCeti.forall_card_vadd_symmDiff_lt_mono`: a
+  finite set passing the finite test for `K` and `ε` passes it for every `K' ⊆ K` and `ε' ≥ ε`.
 * `IsFoelner.exists_finset_card_smul_symmDiff_lt` and
   `IsAddFoelner.exists_finset_card_vadd_symmDiff_lt`: a nontrivial counting-measure Følner family
   passes every finite test.
@@ -115,42 +115,6 @@ theorem MeasureTheory.Measure.count_smul_symmDiff_div_count_lt_ofReal_iff {M : T
   -- Turn the counting measures into cardinalities.
   simp only [← coe_smul_finset, ← coe_symmDiff, Measure.count_apply_finset]
   exact ENNReal.natCast_div_natCast_lt_ofReal_iff (Finset.card_pos.2 hF)
-
-omit [MeasurableSingletonClass X] in
-/-- The counting-measure Følner ratio of a measurable finite set bounds the cardinality ratio
-from above. -/
-@[to_additive MeasureTheory.Measure.card_vadd_symmDiff_div_card_le_count_div_count
-  /-- The counting-measure additive Følner ratio of a measurable finite set bounds the cardinality
-  ratio from above. -/]
-theorem MeasureTheory.Measure.card_smul_symmDiff_div_card_le_count_div_count {M : Type*}
-    [SMul M X] {F : Finset X} (hFm : MeasurableSet (F : Set X)) (m : M) :
-    (#((m • F) ∆ F) : ℝ≥0∞) / #F ≤
-      Measure.count ((m • (F : Set X)) ∆ F) / Measure.count (F : Set X) := by
-  rw [Measure.count_apply_finset' hFm]
-  refine ENNReal.div_le_div_right ?_ _
-  rw [← coe_smul_finset, ← coe_symmDiff]
-  calc (#((m • F) ∆ F) : ℝ≥0∞) = ∑' _ : (((m • F) ∆ F : Finset X) : Set X), (1 : ℝ≥0∞) := by simp
-    _ ≤ _ := Measure.le_count_apply
-
-omit [MeasurableSingletonClass X] in
-/-- The real cardinality ratios of a counting-measure Følner family of finite sets tend to
-zero for every group element. -/
-@[to_additive IsAddFoelner.tendsto_card_vadd_symmDiff_div_card
-  /-- The real cardinality ratios of a counting-measure additive Følner family of finite sets tend
-  to zero for every group element. -/]
-theorem IsFoelner.tendsto_card_smul_symmDiff_div_card [MulAction G X] {ι : Type*}
-    {l : Filter ι} {F : ι → Finset X}
-    (hF : IsFoelner G Measure.count l (fun i => (F i : Set X))) (g : G) :
-    Tendsto (fun i => (#((g • F i) ∆ F i) : ℝ) / #(F i)) l (𝓝 0) := by
-  have hlimit := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
-    (hF.tendsto_meas_smul_symmDiff g)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlimit
-    (Eventually.of_forall fun i => by positivity) ?_
-  filter_upwards [hF.eventually_measurableSet,
-    (hF.tendsto_meas_smul_symmDiff g).eventually (gt_mem_nhds zero_lt_one)] with i hFm hlt
-  have hle := Measure.card_smul_symmDiff_div_card_le_count_div_count hFm g
-  have := ENNReal.toReal_mono hlt.ne_top hle
-  simpa [ENNReal.toReal_div, Function.comp_def] using this
 
 omit [MeasurableSingletonClass X] in
 /-- A Følner family for counting measure along a nontrivial filter passes every finite test: for
@@ -213,6 +177,18 @@ end TauCeti
 end Count
 
 namespace TauCeti
+
+/-- A finite set `F` that passes the finite Følner test for `K` with tolerance `ε`, that is
+`|gF △ F| < ε · |F|` for all `g ∈ K`, passes it for every `K' ⊆ K` with every tolerance
+`ε' ≥ ε`. -/
+@[to_additive /-- A finite set `F` that passes the finite additive Følner test for `K` with
+tolerance `ε`, that is `|(g +ᵥ F) △ F| < ε · |F|` for all `g ∈ K`, passes it for every `K' ⊆ K`
+with every tolerance `ε' ≥ ε`. -/]
+theorem forall_card_smul_symmDiff_lt_mono {M X : Type*} [SMul M X] [DecidableEq X]
+    {K K' : Finset M} {F : Finset X} {ε ε' : ℝ} (hK : K' ⊆ K) (hε : ε ≤ ε')
+    (hF : ∀ g ∈ K, (#((g • F) ∆ F) : ℝ) < ε * #F) :
+    ∀ g ∈ K', (#((g • F) ∆ F) : ℝ) < ε' * #F :=
+  fun g hg ↦ (hF g (hK hg)).trans_le (by gcongr)
 
 variable (G) in
 /-- A group `G` has Følner sets when Mathlib's maximal Følner filter for the left regular action
@@ -312,13 +288,8 @@ theorem HasFoelnerSets.of_tendsto_card_smul_symmDiff_div_card [DecidableEq G] {�
     {l : Filter ι} [l.NeBot] {F : ι → Finset G} (hne : ∀ᶠ i in l, (F i).Nonempty)
     (hF : ∀ g : G, Tendsto (fun i => (#((g • F i) ∆ F i) : ℝ) / #(F i)) l (𝓝 0)) :
     HasFoelnerSets G := by
-  rw [hasFoelnerSets_iff]
-  intro K ε hε
-  have hevent : ∀ᶠ i in l, ∀ g ∈ K, (#((g • F i) ∆ F i) : ℝ) / #(F i) < ε :=
-    (eventually_all_finset K).2 fun g _ => (hF g).eventually (gt_mem_nhds hε)
-  obtain ⟨i, hni, hi⟩ := (hne.and hevent).exists
-  exact ⟨F i, hni, fun g hg =>
-    (div_lt_iff₀ (by exact_mod_cast hni.card_pos)).1 (hi g hg)⟩
+  let : MeasurableSpace G := ⊤
+  exact (isFoelner_count_iff.2 ⟨hne, hF⟩).hasFoelnerSets
 
 /-- If every finite test on finite subsets of `S ⊆ G` has a witness, then so does every finite test
 on a finite subset `K` of the subgroup generated by `S`: for every `ε > 0` some finite nonempty
@@ -386,7 +357,7 @@ theorem hasFoelnerSets_iff_of_closure_finset_eq_top [DecidableEq G] {S : Finset 
   rw [hasFoelnerSets_iff_of_closure_eq_top hS]
   refine ⟨fun h => h S subset_rfl, fun h K hK ε hε => ?_⟩
   obtain ⟨F, hF, hFS⟩ := h ε hε
-  exact ⟨F, hF, fun g hg => hFS g (mod_cast hK hg)⟩
+  exact ⟨F, hF, forall_card_smul_symmDiff_lt_mono (mod_cast hK) le_rfl hFS⟩
 
 end TauCeti
 

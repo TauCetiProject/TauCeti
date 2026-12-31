@@ -17,7 +17,8 @@ import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Sum
 Self-concordant barriers are closed under sums, with addition of the parameters, and under affine
 substitution, with the same parameter. Since `-log` is a `1`-self-concordant barrier for `(0, ∞)`,
 it follows that the logarithmic barrier `x ↦ -∑ i, log (b i - a i x)` of `m` strict linear
-inequalities `a i x < b i` is an `m`-self-concordant barrier for their solution set.
+inequalities `a i x < b i` is an `m`-self-concordant barrier for their solution set. It also tends
+to infinity at every frontier point of that set.
 
 For the sum, if `p ^ 2 ≤ ν₁ * A` and `q ^ 2 ≤ ν₂ * B` with nonnegative `ν₁, ν₂, A, B`, then
 `(p + q) ^ 2 ≤ (ν₁ + ν₂) * (A + B)` by the Cauchy–Schwarz inequality. The hypotheses `0 ≤ ν₁` and
@@ -34,16 +35,22 @@ not a barrier with parameter `0`.
   `y ↦ F (A y + b)` is a `ν`-barrier for `{y | A y + b ∈ U}`.
 * `TauCeti.isSelfConcordantBarrier_logBarrier`: the logarithmic barrier of `m` strict linear
   inequalities is an `m`-barrier for their solution set.
+* `TauCeti.logBarrier_linear`: the same barrier is self-concordant on the solution set and tends to
+  infinity at its frontier.
 
 ## References
 
 * Yu. Nesterov, *Lectures on Convex Optimization*, 2nd ed., Springer Optimization and Its
   Applications 137, Springer, 2018: Example 5.3.1, p. 370, and Theorems 5.3.2 and 5.3.3, p. 371.
+* A. Nemirovski, *Interior Point Polynomial Time Methods in Convex Programming*, lecture notes,
+  1996: Corollary 2.1.1, p. 19, where a self-concordant function tends to infinity at the boundary
+  of its domain by definition (Definition 2.0.1, p. 17).
 -/
 
 public section
 
-open Set
+open Filter Set
+open scoped Topology
 
 namespace TauCeti
 
@@ -130,5 +137,18 @@ theorem isSelfConcordantBarrier_logBarrier {ι : Type*} [Fintype ι] (a : ι →
     simp [neg_add_eq_sub]
   rw [hF, hU]
   simpa using h
+
+/-- **The logarithmic barrier of a polyhedron, with its behaviour at the frontier** (Nemirovski,
+Corollary 2.1.1): the logarithmic barrier `x ↦ -∑ i, log (b i - a i x)` of finitely many strict
+linear inequalities `a i x < b i` is self-concordant on their solution set, and tends to infinity
+along that set at every point of its frontier. -/
+theorem logBarrier_linear {ι : Type*} [Fintype ι] (a : ι → E →L[ℝ] ℝ) (b : ι → ℝ) :
+    SelfConcordantOn (logBarrier fun i x ↦ a i x - b i)
+        (strictFeasibleSet univ fun i x ↦ a i x - b i) ∧
+      ∀ y ∈ frontier (strictFeasibleSet univ fun i x ↦ a i x - b i),
+        Tendsto (logBarrier fun i x ↦ a i x - b i)
+          (𝓝[strictFeasibleSet univ fun i x ↦ a i x - b i] y) atTop :=
+  ⟨(isSelfConcordantBarrier_logBarrier a b).toSelfConcordantOn, fun _ hy ↦
+    tendsto_logBarrier_atTop_of_mem_frontier univ_mem (fun i ↦ by fun_prop) hy⟩
 
 end TauCeti

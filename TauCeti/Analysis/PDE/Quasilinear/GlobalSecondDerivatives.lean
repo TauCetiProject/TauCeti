@@ -175,13 +175,13 @@ private theorem exists_value_ae_eq_and_lipschitzOnWith_and_hasFDerivAt
   -- **De Giorgi up to the boundary**: `u` agrees with a function `v`, Hölder on `closure Ω`.
   obtain ⟨γ₀, Cv, v, hγ₀, huv, hv⟩ :=
     exists_value_ae_eq_and_holderOnWith_closure_of_forall_energyFormH1_quasilinear_eq hb hLip hα hA
-      hAx hAs hG le_top (by simp) hftop hug hg hφL hu'
+      hAx hAs hG (by simp) hftop hug hg hφL hu'
   -- **`C^{1,α}` up to the boundary**: `∇u` agrees with a field `h`, `α`-Hölder on `closure Ω`, so
   -- `v` is `C¹` and Lipschitz on `Ω` with `∇v = h`.
   obtain ⟨h, hh, C, hhH⟩ :=
     exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule_of_quasilinear_eq hb
       (fun x hx => hbdry.exists_chart_of_mem_frontier finrank_euclideanSpace_fin hα1.le hx) hA hAx
-      hAs hG le_top hftop hug hg hφL hgD hDK hu' hα hα1 le_rfl (by simpa using hα1.le)
+      hAs hG ENNReal.top_ne_zero hftop hug hg hφL hgD hDK hu' hα hα1 le_rfl (by simpa using hα1.le)
   obtain ⟨hvC, hder, Kv, hvL⟩ :=
     W1p.contDiffOn_and_hasFDerivAt_and_exists_lipschitzOnWith_of_ae_eq hb hLip hγ₀ hα huv
       (hv.mono hΩΩ) hh (hhH.mono hΩΩ)

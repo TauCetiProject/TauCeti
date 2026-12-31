@@ -392,8 +392,9 @@ theorem le_adjoinChart [IsAlgClosed K] (B : absolutelyIntegrallyClosedSubrings �
 `B` and `s`. -/
 theorem adjoinChart_val_le_iff [IsAlgClosed K] (B : absolutelyIntegrallyClosedSubrings γ) (s : K)
     {U : Subring K} [IsIntegrallyClosedIn U K] :
-    (adjoinChart B s).val ≤ U ↔ B.val ≤ U ∧ s ∈ U :=
-  Subring.integralClosure_adjoin_toSubring_le_iff.trans (by simp)
+    (adjoinChart B s).val ≤ U ↔ B.val ≤ U ∧ s ∈ U := by
+  rw [adjoinChart_val, Subring.integralClosure_adjoin_toSubring_le_iff]
+  simp [Algebra.algebraMap_ofSubsemiring_apply, IsMemLE.le_iff_mem_imp_mem]
 
 /-- The overlap chart `integralClosure (Algebra.adjoin B.val {t, t⁻¹}) K` as an element of
 `absolutelyIntegrallyClosedSubrings γ`. -/
@@ -538,8 +539,9 @@ theorem isLocalization_away_inv_overlapChart [IsAlgClosed K]
 contains `B`, `t`, and `t⁻¹`. -/
 theorem overlapChart_val_le_iff [IsAlgClosed K] (B : absolutelyIntegrallyClosedSubrings γ) (t : K)
     {U : Subring K} [IsIntegrallyClosedIn U K] :
-    (overlapChart B t).val ≤ U ↔ B.val ≤ U ∧ t ∈ U ∧ t⁻¹ ∈ U :=
-  Subring.integralClosure_adjoin_toSubring_le_iff.trans (by simp [Set.insert_subset_iff])
+    (overlapChart B t).val ≤ U ↔ B.val ≤ U ∧ t ∈ U ∧ t⁻¹ ∈ U := by
+  rw [overlapChart_val, Subring.integralClosure_adjoin_toSubring_le_iff]
+  simp [Algebra.algebraMap_ofSubsemiring_apply, IsMemLE.le_iff_mem_imp_mem]
 
 /-- Given `B ∈ absolutelyIntegrallyClosedSubrings γ` and `t ∈ K` with `t ∉ B` and `t⁻¹ ∉ B`,
 the constructed reciprocal adjunction charts `adjoinChart B t`, `adjoinChart B t⁻¹`, and

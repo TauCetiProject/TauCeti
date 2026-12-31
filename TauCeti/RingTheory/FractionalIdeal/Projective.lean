@@ -24,7 +24,8 @@ ideals when finite torsion-free modules are projective.
 The corresponding integral-ideal statement is `Ideal.moduleInvertible_of_ne_bot`: a nonzero
 projective ideal of a domain is an invertible module.
 Over a Dedekind domain every nonzero fractional ideal is invertible, so every fractional ideal is
-projective, and hence so is every integral ideal (`Ideal.projective`).
+projective, and hence so is every integral ideal (`Ideal.projective`); a nonzero integral ideal is
+an invertible module (`Module.Invertible.nonZeroDivisors_ideal`).
 -/
 
 public section
@@ -127,3 +128,9 @@ theorem moduleInvertible_of_ne_bot {R : Type*} [CommRing R] [IsDomain R] (I : Id
     (FractionalIdeal.isUnit_of_projective (FractionalIdeal.coeIdeal_ne_zero.mpr hI))
 
 end Ideal
+
+open scoped nonZeroDivisors in
+/-- A nonzero ideal of a Dedekind domain is an invertible module. -/
+instance Module.Invertible.nonZeroDivisors_ideal {R : Type*} [CommRing R] [IsDedekindDomain R]
+    (I : (Ideal R)⁰) : Module.Invertible R (I : Ideal R) :=
+  Ideal.moduleInvertible_of_ne_bot _ (mem_nonZeroDivisors_iff_ne_zero.mp I.property)

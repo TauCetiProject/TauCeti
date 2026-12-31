@@ -9,9 +9,10 @@ public import TauCeti.NumberTheory.Padics.AlgebraicClosure.CoeffRing
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.RingTheory.Perfectoid.Padic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
-public import TauCeti.RingTheory.WittVector.TensorMap
+public import TauCeti.RingTheory.WittVector.Tensor.Map
 
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
+import TauCeti.NumberTheory.Padics.Complex.PadicIntAlgebra
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
@@ -53,9 +54,6 @@ variable {p : ℕ} [Fact p.Prime]
 
 section
 
-private noncomputable local instance padicIntAlgebraPadicComplex : Algebra ℤ_[p] ℂ_[p] :=
-  ((algebraMap ℚ_[p] ℂ_[p]).comp (algebraMap ℤ_[p] ℚ_[p])).toAlgebra
-
 private noncomputable def fontaineThetaAlgHom
     [Algebra ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))] :
     WittVector p (PreTilt 𝓞_ℂ_[p] p) →ₐ[ℤ_[p]] ℂ_[p] where
@@ -78,9 +76,9 @@ private noncomputable def coeffRingAlgHom (O : PadicAlgCl.CoeffRing p) :
     O.val →ₐ[ℤ_[p]] ℂ_[p] where
   toRingHom := (algebraMap (PadicAlgCl p) ℂ_[p]).comp O.val.val.toRingHom
   commutes' r := by
-    simp [RingHom.algebraMap_toAlgebra,
-      IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (PadicAlgCl p),
-      ← IsScalarTower.algebraMap_apply ℚ_[p] (PadicAlgCl p) ℂ_[p]]
+    simp [IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (PadicAlgCl p),
+      ← IsScalarTower.algebraMap_apply ℚ_[p] (PadicAlgCl p) ℂ_[p],
+      IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] ℂ_[p]]
 
 private lemma coeffRingAlgHom_apply (O : PadicAlgCl.CoeffRing p) (o : O.val) :
     coeffRingAlgHom O o = algebraMap (PadicAlgCl p) ℂ_[p] (o : PadicAlgCl p) :=

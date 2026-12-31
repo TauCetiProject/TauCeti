@@ -24,6 +24,8 @@ with weights `w i * m`.
   `w` sends a unit `t` to `diag(t ^ w i)`.
 * `TauCeti.GeneralLinear.powCocharacter_weightCocharacter`: the `m`-th power of the weight
   cocharacter with weights `w` is the weight cocharacter with weights `w i * m`.
+* `TauCeti.GeneralLinear.oppositeCocharacter_weightCocharacter`: the opposite of the weight
+  cocharacter with weights `w` is the weight cocharacter with weights `-w`.
 -/
 
 public section
@@ -96,5 +98,15 @@ theorem powCocharacter_weightCocharacter (w : Fin N → ℤ) (m : ℤ) :
   apply Cocharacter.genericPoint_injective
   rw [Cocharacter.genericPoint_eq_pointsHom, Cocharacter.genericPoint_eq_pointsHom]
   exact hpts _
+
+/-- The opposite of the weight cocharacter with weights `w` is the weight cocharacter with weights
+`-w`. -/
+@[simp]
+theorem oppositeCocharacter_weightCocharacter (w : Fin N → ℤ) :
+    (weightCocharacter (R := R) w).oppositeCocharacter = weightCocharacter (-w) := by
+  rw [← BialgHom.powCocharacter_neg_one, powCocharacter_weightCocharacter]
+  congr 1
+  funext i
+  simp
 
 end TauCeti.GeneralLinear

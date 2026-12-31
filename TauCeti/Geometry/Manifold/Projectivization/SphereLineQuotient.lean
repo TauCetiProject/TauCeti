@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Prod.Sphere.LineInvo
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 import TauCeti.Geometry.Manifold.Instances.Cylinder
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Fiber
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Fiber.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
 

@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Analysis.Convex.Polyhedron.Rational.Stratification.Basic
+import TauCeti.Analysis.Convex.Intrinsic.Closure
 
 /-!
 # Closed charts subordinate to finite semilinear covers
@@ -81,12 +82,8 @@ theorem IsRationalSemilinear.exists_cover_polyhedralCharts
   · intro j
     refine ⟨(hC j.val).1, (hC j.val).2.1, (hC j.val).2.2.1,
       (hC j.val).2.2.2, hsubpatch j, ?_⟩
-    intro y hy
-    apply closure_mono (hsubpatch j)
-    exact closure_mono
-      ((hC j.val).2.1.convex.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior
-        (hx j.val) (subset_intrinsicClosure hy))
-      (segment_subset_closure_openSegment (right_mem_segment ℝ (x j.val) y))
+    exact ((hC j.val).2.1.convex.subset_closure_intrinsicInterior ⟨x j.val, hx j.val⟩).trans
+      (closure_mono (hsubpatch j))
   · intro j l hjl
     exact hdisj (Subtype.coe_injective.ne hjl)
   · apply Subset.antisymm

@@ -17,13 +17,15 @@ import Mathlib.Data.Fintype.Order
 group for each generating family `P`. Thus two word metrics can be used simultaneously.
 The group equivalence `P.toWithWordMetric` identifies elements of the original group with
 points of this space. For arbitrary points, `norm_eq_wordLength` and `dist_eq_wordLength`
-compute norms and distances via the inverse equivalence.
+compute norms and distances via the inverse equivalence. Any two points are joined by a chain of
+steps of length at most `1` (`reflTransGen_dist_le_one`).
 Mathlib's `isometry_mul_left` gives left invariance, and
 `dist_self_mul_right` with `norm_toWithWordMetric` computes the displacement of right
 multiplication.
 
-For finite families the spaces are proper and the change of generators is bi-Lipschitz
-(Drutu and Kapovich, *Geometric Group Theory*, §7.9 and Exercise 7.83).
+For finite families the spaces are proper, they are bounded only when the group is finite, and the
+change of generators is bi-Lipschitz (Drutu and Kapovich, *Geometric Group Theory*, §7.9 and
+Exercise 7.83).
 -/
 
 public section
@@ -70,6 +72,25 @@ theorem dist_eq_wordLength (x y : P.WithWordMetric) :
   simpa only [MulEquiv.apply_symm_apply] using
     P.dist_toWithWordMetric (P.toWithWordMetric.symm x) (P.toWithWordMetric.symm y)
 
+/-- Any two points of a word metric are joined by a finite sequence of points with consecutive
+distances at most `1`. -/
+@[to_additive /-- Any two points of an additive word metric are joined by a finite sequence of
+points with consecutive distances at most `1`. -/]
+theorem reflTransGen_dist_le_one (x y : P.WithWordMetric) :
+    Relation.ReflTransGen (fun a b ↦ dist a b ≤ 1) x y := by
+  obtain ⟨l, hl⟩ :=
+    P.wordProd_surjective ((P.toWithWordMetric.symm x)⁻¹ * P.toWithWordMetric.symm y)
+  -- Multiply `x` by the successive prefixes of a word for `x⁻¹ * y`.
+  have hchain (k : ℕ) : Relation.ReflTransGen (fun a b ↦ dist a b ≤ 1) x
+      (x * P.toWithWordMetric (P.wordProd (l.take k))) := by
+    induction k with
+    | zero => simp [Relation.ReflTransGen.refl]
+    | succ k ih =>
+      refine ih.tail ?_
+      rw [dist_mul_left, P.dist_toWithWordMetric]
+      exact_mod_cast P.wordLength_inv_wordProd_take_mul_wordProd_take_succ l k
+  simpa [hl] using hchain l.length
+
 /-- Every closed ball for a finite generating family is finite, at any real radius. -/
 @[to_additive /-- Every closed ball for a finite additive generating family is finite. -/]
 theorem finite_closedBall [Finite ι] (x : P.WithWordMetric) (r : ℝ) :
@@ -80,6 +101,16 @@ theorem finite_closedBall [Finite ι] (x : P.WithWordMetric) (r : ℝ) :
   intro y hy
   rw [Metric.mem_closedBall, dist_comm, P.dist_eq_wordLength] at hy
   exact ⟨g⁻¹ * P.toWithWordMetric.symm y, Nat.cast_le.mp (hy.trans hn.le), by simp⟩
+
+/-- The word metric of a finite generating family is bounded exactly when the group is finite. -/
+@[to_additive /-- The additive word metric of a finite generating family is bounded exactly when
+the group is finite. -/]
+theorem boundedSpace_withWordMetric_iff [Finite ι] : BoundedSpace P.WithWordMetric ↔ Finite G := by
+  rw [P.toWithWordMetric.toEquiv.finite_iff]
+  refine ⟨fun _ ↦ ?_, fun _ ↦ inferInstance⟩
+  obtain ⟨r, hr⟩ := (Metric.isBounded_iff_subset_closedBall (1 : P.WithWordMetric)).1
+    (Bornology.isBounded_univ.2 ‹_›)
+  exact Set.finite_univ_iff.1 ((P.finite_closedBall 1 r).subset hr)
 
 /-- A word metric from a finite family is proper. -/
 @[to_additive /-- An additive word metric from a finite family is proper. -/]
@@ -100,6 +131,17 @@ theorem lipschitzWith_map (Q : Group.Generators H κ) (f : G →* H) {M : ℕ}
       norm_toWithWordMetric]
     exact_mod_cast P.wordLength_map_le_mul Q f hf (P.toWithWordMetric.symm x)
   simpa [F, MonoidHom.coe_comp] using MonoidHomClass.lipschitz_of_bound F M hF
+
+/-- A homomorphism that preserves word lengths is an isometry for the word metrics. -/
+@[to_additive /-- An additive homomorphism that preserves word lengths is an isometry for the word
+metrics. -/]
+theorem isometry_map (Q : Group.Generators H κ) (f : G →* H)
+    (hf : ∀ g, Q.wordLength (f g) = P.wordLength g) :
+    Isometry (Q.toWithWordMetric ∘ f ∘ P.toWithWordMetric.symm) := by
+  let F := Q.toWithWordMetric.toMonoidHom.comp (f.comp P.toWithWordMetric.symm.toMonoidHom)
+  have hF (x : P.WithWordMetric) : ‖F x‖ = ‖x‖ := by
+    simp [F, norm_toWithWordMetric, hf, P.norm_eq_wordLength]
+  simpa [F, MonoidHom.coe_comp] using MonoidHomClass.isometry_of_norm F hF
 
 /-- The identity on the underlying group is Lipschitz from a finite generating family
 to any other family. -/

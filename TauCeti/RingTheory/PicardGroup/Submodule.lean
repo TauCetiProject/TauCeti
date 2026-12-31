@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.Ideal.Dual
+import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.PicardGroup.Contraction
 
 /-!
@@ -16,17 +18,18 @@ import TauCeti.RingTheory.PicardGroup.Contraction
 A submodule whose underlying module is invertible is free exactly when it is principal.
 This identifies trivial invertible-module classes with principal submodules, over any
 commutative semiring. An invertible ideal is principal near each prime
-(`Ideal.exists_mul_mem_span_singleton`), and a local generator of a faithful ideal is a
-nonzerodivisor near that prime
+(`Ideal.exists_mul_mem_span_singleton`, `Ideal.exists_isPrincipal_map_localizationAway`), and a
+local generator of a faithful ideal is a nonzerodivisor near that prime
 (`Ideal.algebraMap_mem_nonZeroDivisors_of_mul_mem_span_singleton`). The isomorphism `I ⊗ J ≃ I * J`
 of invertible submodules of an algebra is multiplication (`Submodule.coe_tensorEquivMul_tmul`).
 An invertible ideal cancels from colon ideals, `(I J : I) = J`
-(`Ideal.mul_colon_eq_of_invertible`).
+(`Ideal.mul_colon_eq_of_invertible`). Products and powers of invertible ideals of a commutative ring
+are invertible (`Ideal.invertible_mul`, `Ideal.invertible_pow`).
 -/
 
 public section
 
-open scoped TensorProduct
+open scoped Pointwise TensorProduct
 
 namespace Submodule
 
@@ -83,6 +86,17 @@ theorem exists_mul_mem_span_singleton {B : Type*} [CommSemiring B] (J : Ideal B)
   rw [h2, map_smul, smul_eq_mul, smul_eq_mul] at h3
   rw [mul_comm (i.1 i.2), ← h3, mul_comm]
 
+/-- An invertible ideal is principal near each prime: it becomes principal in `A[1/s]` for some `s`
+outside the prime. -/
+theorem exists_isPrincipal_map_localizationAway {A : Type*} [CommSemiring A] (I : Ideal A)
+    [Module.Invertible A I] (m : Ideal A) [m.IsPrime] :
+    ∃ s ∉ m, (I.map (algebraMap A (Localization.Away s))).IsPrincipal := by
+  obtain ⟨e, he, s, hs, h⟩ := I.exists_mul_mem_span_singleton m
+  refine ⟨s, hs, algebraMap A _ e,
+    Ideal.map_algebraMap_away_eq_span_singleton (r := s) he fun x hx ↦ ?_⟩
+  obtain ⟨a, ha, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
+  exact h a ha
+
 /-- An invertible ideal cancels from colon ideals: `(I J : I) = J`. Writing
 `1 = ∑ fᵢ(aᵢ)` with `aᵢ ∈ I` and `fᵢ : I → B`, an element `y` with `y I ⊆ I J` is
 `∑ fᵢ(y aᵢ) ∈ J`. -/
@@ -118,5 +132,27 @@ theorem algebraMap_mem_nonZeroDivisors_of_mul_mem_span_singleton {B S : Type*} [
     linear_combination (c * a : B) * hf.symm + f * hc
   exact (IsLocalization.mk'_eq_zero_iff _ _).mpr
     ⟨⟨c * t, m.primeCompl.mul_mem c.property ht⟩, hcta⟩
+
+section Mul
+
+variable {R : Type*} [CommRing R] (I J : Ideal R) [Module.Invertible R I]
+
+/-- **The product of two invertible ideals is an invertible module**: invertible ideals are flat, so
+multiplication `I ⊗ J → I J` is an isomorphism. -/
+instance invertible_mul [Module.Invertible R J] : Module.Invertible R ↥(I * J) :=
+  .congr (Submodule.LinearDisjoint.of_left_le_one_of_flat (M := I) (N := J)
+    (by rw [one_eq_top]; exact le_top)).mulMap
+
+/-- **The powers of an invertible ideal are invertible modules.** -/
+instance invertible_pow (n : ℕ) : Module.Invertible R ↥(I ^ n) := by
+  induction n with
+  | zero =>
+    rw [pow_zero, one_eq_top]
+    exact .congr Submodule.topEquiv.symm
+  | succ n ih =>
+    rw [pow_succ]
+    exact invertible_mul _ _
+
+end Mul
 
 end Ideal

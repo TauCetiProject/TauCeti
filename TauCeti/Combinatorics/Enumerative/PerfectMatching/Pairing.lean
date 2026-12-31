@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Enumerative.PerfectMatching
 public import TauCeti.Order.Partition.Finpartition
 public import TauCeti.Order.Partition.Pairing
+public import TauCeti.Order.Partition.Perm
 
 /-!
 # Perfect matchings and pair partitions
@@ -16,8 +17,12 @@ A fixed-point-free involution and a partition into two-element blocks encode the
 matching. `TauCeti.PerfectMatching.pairingEquiv` converts between these encodings on any
 finite type. Its forward map is the orbit partition, with block `{a, D.val a}` at `a`;
 its inverse sends a point to the unique other point of its block.
+`TauCeti.PerfectMatching.parts_toFinpartition` lists all the blocks.
 `TauCeti.PerfectMatching.toFinpartition_congr` describes how this orbit partition
-pulls back along the inverse of a relabelling equivalence.
+pulls back along the inverse of a relabelling equivalence. For a permutation `σ` this is the
+action of `σ` on partitions (`TauCeti.PerfectMatching.toFinpartition_congr_perm`), so `σ` fixes as
+many partitions into pairs as perfect matchings
+(`Equiv.Perm.natCard_partCardSubMulAction_two_smul_eq_self_eq_natCard_perfectMatching`).
 
 The conversion and its characteristic block formulas require no order on the underlying
 finite type. Noncrossing compatibility is developed in
@@ -108,6 +113,19 @@ theorem part_toFinpartition (D : PerfectMatching α) (a : α) :
   · exact Or.inl h.symm
   · exact Or.inr ((D.apply_eq_comm).mp h.symm).symm
 
+/-- The blocks of the orbit partition of a perfect matching are its arcs `{a, D.val a}`. -/
+@[simp]
+theorem parts_toFinpartition (D : PerfectMatching α) :
+    D.toFinpartition.parts = univ.image fun a ↦ {a, D.val a} := by
+  ext B
+  simp only [mem_image, mem_univ, true_and, ← part_toFinpartition]
+  constructor
+  · intro hB
+    obtain ⟨a, -, rfl⟩ := D.toFinpartition.part_surjOn hB
+    exact ⟨a, rfl⟩
+  · rintro ⟨a, rfl⟩
+    exact D.toFinpartition.part_mem.2 (mem_univ a)
+
 /-- Relabelling a perfect matching by `e` pulls its pair partition back along `e.symm`. -/
 theorem toFinpartition_congr {β : Type*} [Fintype β] [DecidableEq β]
     (e : α ≃ β) (D : PerfectMatching α) :
@@ -117,6 +135,12 @@ theorem toFinpartition_congr {β : Type*} [Fintype β] [DecidableEq β]
   intro b _
   simp only [Finpartition.part_comap_copy_equiv, part_toFinpartition, congr_val_apply,
     Equiv.symm_symm, map_insert, map_singleton, Equiv.toEmbedding_apply, Equiv.apply_symm_apply]
+
+/-- Relabelling a perfect matching by a permutation moves its pair partition by that permutation. -/
+theorem toFinpartition_congr_perm (σ : Equiv.Perm α) (D : PerfectMatching α) :
+    (congr σ D).toFinpartition = σ • D.toFinpartition :=
+  -- a permutation acts on partitions by pulling them back along its inverse
+  toFinpartition_congr σ D
 
 /-- Every block of the orbit partition of a perfect matching has two elements. -/
 theorem isPairing_toFinpartition (D : PerfectMatching α) : D.toFinpartition.IsPairing := by
@@ -158,6 +182,20 @@ theorem pairingEquiv_apply_coe (D : PerfectMatching α) :
 @[simp]
 theorem pairingEquiv_symm_apply (P : {P : Finpartition (univ : Finset α) // P.IsPairing}) :
     pairingEquiv.symm P = P.property.toPerfectMatching := (rfl)
+
+/-- A permutation fixes as many partitions into pairs as perfect matchings. -/
+theorem _root_.Equiv.Perm.natCard_partCardSubMulAction_two_smul_eq_self_eq_natCard_perfectMatching
+    (σ : Equiv.Perm α) :
+    Nat.card {P : Finpartition.partCardSubMulAction α 2 // σ • P = P} =
+      Nat.card {D : PerfectMatching α // congr σ D = D} := by
+  let e : PerfectMatching α ≃ Finpartition.partCardSubMulAction α 2 :=
+    pairingEquiv.trans (Equiv.subtypeEquivRight fun _ ↦
+      Finpartition.isPairing_iff.trans Finpartition.mem_partCardSubMulAction.symm)
+  have he (D : PerfectMatching α) : (e D).val = D.toFinpartition := pairingEquiv_apply_coe D
+  have hσ (D : PerfectMatching α) : e (congr σ D) = σ • e D := Subtype.ext <| by
+    rw [he, toFinpartition_congr_perm, SubMulAction.val_smul, he]
+  refine (Nat.card_congr (e.subtypeEquiv fun D ↦ ?_)).symm
+  rw [← hσ, EmbeddingLike.apply_eq_iff_eq]
 
 end Finite
 

@@ -12,7 +12,7 @@ import TauCeti.LinearAlgebra.RootSystem.FiniteType.Irreducible
 import TauCeti.LinearAlgebra.IntegralLattice.StandardCoordinates
 
 /-!
-# The isometry group of `E₈ ⊕ E₈`, of order `2 · 696729600²`
+# The isometry groups of `E₈ ⊕ E₈` and of the coordinate powers of `E₈`
 
 The E₈ lattice is orthogonally indecomposable: its eight simple roots are roots of an even positive
 definite lattice, hence orthogonally irreducible, they span the lattice, and the E₈ Dynkin diagram
@@ -25,6 +25,9 @@ we prove its order (`TauCeti.IntegralLattice.natCard_isometry_orthogonalSum_self
 ```
 
 using `|O(E₈)| = |W(E₈)| = 696729600` (`TauCeti.IntegralLattice.card_isometry_typeE₈RootLattice`).
+More generally, an isometry of the coordinate power `E₈^ι` permutes its `|ι|` copies of `E₈`
+(`TauCeti.IntegralLattice.natCard_isometry_coordinatePower`), so `|O(E₈^ι)| = |ι|! · 696729600^|ι|`;
+for `|ι| = 3` this is the automorphism order of the rank-24 lattice `E₈³`.
 The lattice `E₈²` on `ℚ¹⁶` (`TauCeti.IntegralLattice.e8PowLattice 2`), a lattice in the genus of
 even unimodular positive definite lattices of rank sixteen, is isometric to the orthogonal sum
 `E₈ ⊕ E₈` of two copies of `typeE₈RootLattice`, and so has the same isometry group order. Its
@@ -36,6 +39,8 @@ reciprocal is the contribution of the class of `E₈²` to the mass of that genu
   is orthogonally indecomposable.
 * `TauCeti.IntegralLattice.natCard_isometry_orthogonalSum_typeE₈RootLattice`:
   `|O(E₈ ⊕ E₈)| = 2 · 696729600²`.
+* `TauCeti.IntegralLattice.natCard_isometry_coordinatePower_typeE₈RootLattice`:
+  `|O(E₈^ι)| = |ι|! · 696729600^|ι|` for the coordinate power over a finite type `ι`.
 * `TauCeti.IntegralLattice.nonempty_isometry_e8PowLattice_two_orthogonalSum`: `E₈²` on `ℚ¹⁶` is
   isometric to `E₈ ⊕ E₈`.
 * `TauCeti.IntegralLattice.natCard_isometry_e8PowLattice_two`: `|O(E₈²)| = 2 · 696729600²`.
@@ -78,6 +83,16 @@ theorem natCard_isometry_orthogonalSum_typeE₈RootLattice :
     Nat.card (Isometry (typeE₈RootLattice.orthogonalSum typeE₈RootLattice)
       (typeE₈RootLattice.orthogonalSum typeE₈RootLattice)) = 2 * 696729600 ^ 2 := by
   rw [natCard_isometry_orthogonalSum_self isPosDef_typeE₈RootLattice
+    isOrthIndecomposable_integralForm_typeE₈RootLattice, card_isometry_typeE₈RootLattice]
+
+/-- **The isometry group of the coordinate power `E₈^ι` has order `|ι|! · 696729600^|ι|`**, the
+order of the wreath product `O(E₈) ≀ Sym(ι)`: every isometry permutes the `|ι|` copies of `E₈` and
+acts on each by an element of `O(E₈) = W(E₈)`. -/
+theorem natCard_isometry_coordinatePower_typeE₈RootLattice (ι : Type*) [Fintype ι] :
+    Nat.card (Isometry (typeE₈RootLattice.coordinatePower ι)
+      (typeE₈RootLattice.coordinatePower ι)) =
+      (Fintype.card ι).factorial * 696729600 ^ Fintype.card ι := by
+  rw [natCard_isometry_coordinatePower isPosDef_typeE₈RootLattice
     isOrthIndecomposable_integralForm_typeE₈RootLattice, card_isometry_typeE₈RootLattice]
 
 /-! ## The lattice `E₈²` on `ℚ¹⁶` -/

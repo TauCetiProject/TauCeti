@@ -50,6 +50,8 @@ proved here.
   diffeomorphism is `collarAmbientEquiv`.
 * `EuclideanHalfSpace.exists_continuousLinearEquiv_image_range_prod`: the product model
   `ℝⁿ × [0, ∞)` and the half-space model are linearly equivalent, with matching ranges.
+* `ModelWithCorners.exists_continuousLinearEquiv_image_range_prod`: the same for the product of any
+  boundaryless model of dimension `n` with `[0, ∞)`.
 * `TauCeti.EuclideanHalfSpace.ext_of_boundaryProj`: a point of `EuclideanHalfSpace (n + 1)` is
   determined by its boundary coordinates and its normal coordinate.
 
@@ -303,6 +305,31 @@ theorem exists_continuousLinearEquiv_image_range_prod (n : ℕ) :
   rw [ContinuousLinearEquiv.image_eq_preimage_symm, mem_preimage, ModelWithCorners.range_prod,
     range_modelWithCornersEuclideanHalfSpace, range_modelWithCornersEuclideanHalfSpace]
   simp [collarAmbientEquiv_symm_apply_snd_apply_zero]
+
+/-- The product of a boundaryless model `J` of dimension `n` with the half-line `𝓡∂ 1` is linearly
+the half-space model of dimension `n + 1`: a continuous linear equivalence of the ambient spaces
+carries the range of `J.prod (𝓡∂ 1)` onto the range `{y | 0 ≤ y 0}` of `𝓡∂ (n + 1)`. -/
+theorem _root_.ModelWithCorners.exists_continuousLinearEquiv_image_range_prod {E H : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
+    (J : ModelWithCorners ℝ E H) [J.Boundaryless] {n : ℕ} (hn : Module.finrank ℝ E = n) :
+    ∃ A : (E × EuclideanSpace ℝ (Fin 1)) ≃L[ℝ] EuclideanSpace ℝ (Fin (n + 1)),
+      A '' range (J.prod (𝓡∂ 1)) = range (𝓡∂ (n + 1)) := by
+  obtain ⟨A, hA⟩ := TauCeti.EuclideanHalfSpace.exists_continuousLinearEquiv_image_range_prod n
+  let e : E ≃L[ℝ] EuclideanSpace ℝ (Fin n) :=
+    ContinuousLinearEquiv.ofFinrankEq (by rw [hn, finrank_euclideanSpace_fin])
+  -- Since `J` is boundaryless, `e × id` carries the range of `J.prod (𝓡∂ 1)` onto that of
+  -- `(𝓡 n).prod (𝓡∂ 1)`.
+  have he : e.prodCongr (ContinuousLinearEquiv.refl ℝ (EuclideanSpace ℝ (Fin 1))) ''
+      range (J.prod (𝓡∂ 1)) = range ((𝓡 n).prod (𝓡∂ 1)) := by
+    ext ⟨v, s⟩
+    simp only [ModelWithCorners.range_prod, ModelWithCorners.Boundaryless.range_eq_univ,
+      mem_image, mem_prod, mem_univ, true_and, Prod.exists,
+      ContinuousLinearEquiv.prodCongr_apply, ContinuousLinearEquiv.coe_refl', id_eq,
+      Prod.mk.injEq]
+    exact ⟨fun ⟨_, _, hb, _, hs⟩ ↦ hs ▸ hb, fun hs ↦ ⟨e.symm v, s, hs, by simp, rfl⟩⟩
+  refine ⟨(e.prodCongr (ContinuousLinearEquiv.refl ℝ _)).trans A, ?_⟩
+  rw [← hA, ← he, image_image]
+  exact image_congr fun x _ ↦ ContinuousLinearEquiv.trans_apply _ _ x
 
 end TauCeti.EuclideanHalfSpace
 

@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Algebra.LinearRecurrence.Basic
 public import TauCeti.Algebra.LinearRecurrence.ExponentialPolynomial
 import Mathlib.Data.Finsupp.Indicator
+import TauCeti.Algebra.LinearRecurrence.NatShift
+import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 
 /-!
@@ -34,14 +36,16 @@ characteristic zero nor a nonzero constant term, since the geometric sequences `
 distinct roots are linearly independent (`TauCeti.linearIndependent_geometric`), and there are
 `E.order` of them. This is the form used to study the zeros of a solution through unit equations.
 
-For the polynomial-coefficient closed form, the proof is a dimension count. The characteristic
-polynomial evaluated at the forward shift annihilates exactly the solutions
-(`LinearRecurrence.isSolution_iff_aeval_charPoly_apply`), so each `n ↦ p.eval n * θ ^ n` with
-`deg p` below the multiplicity of `θ` is a solution
-(`LinearRecurrence.isSolution_eval_mul_pow`). These sequences form a space of dimension
-`∑ θ, mult θ = E.order`, mapped injectively into the solution space by the uniqueness theorem
-`TauCeti.eq_zero_of_sum_eval_mul_pow_eq_zero`. Since the solution space also has dimension
-`E.order`, the map is onto.
+The solutions of `E` are the sequences annihilated by its characteristic polynomial, evaluated at
+the forward shift (`LinearRecurrence.isSolution_iff_aeval_charPoly_apply`). The closed form with
+polynomial coefficients is therefore proved for the sequences annihilated by a product
+`∏ θ ∈ s, (X - θ) ^ m θ` with nonzero `θ`, by a dimension count. The families of polynomials `P θ`,
+for `θ ∈ s`, with `deg (P θ) < m θ` form the space `Π θ : s, degreeLT K (m θ)`, of dimension
+`∑ θ ∈ s, m θ`. The linear map that sends such a family to the sequence
+`n ↦ ∑ θ ∈ s, (P θ).eval n * θ ^ n` takes values in the space of annihilated sequences, and it is
+injective by the uniqueness theorem `TauCeti.eq_zero_of_sum_eval_mul_pow_eq_zero`. The space of
+annihilated sequences is the solution space of the recurrence with this characteristic polynomial,
+so it has the same dimension, and the map is onto.
 
 ## Main results
 
@@ -52,6 +56,10 @@ polynomial evaluated at the forward shift annihilates exactly the solutions
 * `LinearRecurrence.exists_eq_sum_eval_mul_pow`: the closed form of a solution.
 * `LinearRecurrence.isSolution_iff_exists_eq_sum_eval_mul_pow`: the solutions of `E` are
   exactly these exponential polynomials.
+* `TauCeti.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_eq_sum_eval_mul_pow`: for
+  nonzero `θ`, in characteristic zero, the sequences annihilated by `∏ θ ∈ s, (X - θ) ^ m θ`,
+  evaluated at the forward shift, are exactly the exponential polynomials with bases `θ ∈ s` and
+  coefficient polynomials of degree less than `m θ`.
 * `LinearRecurrence.exists_eq_sum_mul_pow`, `LinearRecurrence.isSolution_iff_exists_eq_sum_mul_pow`:
   the closed form with constant coefficients when the characteristic polynomial splits with
   distinct roots, over any field.
@@ -63,6 +71,12 @@ polynomial evaluated at the forward shift annihilates exactly the solutions
 * J.-H. Evertse, *Diophantine Approximation*, lecture notes (2019), §8.4, Theorem 8.17.
 * R. P. Stanley, *Enumerative Combinatorics*, vol. 1, second edition, Theorem 4.1.1,
   pp. 535–536.
+* The statement of
+  `TauCeti.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_eq_sum_eval_mul_pow` is adapted
+  from AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache 2.0), commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`: it is the equivalence of the recurrence and the closed
+  form in `tfae_mk_mul_eq_satisfiesRecurrence_expPolySum` in
+  `EnumerativeCombinatorics/RationalSeries/ExpPolySum.lean`.
 -/
 
 public section
@@ -79,17 +93,10 @@ variable {R : Type*} [CommRing R] (E : LinearRecurrence R)
 forward shift `u ↦ (n ↦ u (n + 1))`, annihilates it. -/
 theorem isSolution_iff_aeval_charPoly_apply {u : ℕ → R} :
     E.IsSolution u ↔ aeval (LinearMap.funLeft R R Nat.succ) E.charPoly u = 0 := by
-  have hpow (k n : ℕ) : ((LinearMap.funLeft R R Nat.succ) ^ k) u n = u (n + k) := by
-    induction k generalizing n with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ', mul_apply_eq_comp, LinearMap.funLeft_apply, ih]
-      congr 1
-      omega
   have h (n : ℕ) : aeval (LinearMap.funLeft R R Nat.succ) E.charPoly u n =
       u (n + E.order) - ∑ i, E.coeffs i * u (n + i) := by
     simp [charPoly, ← C_mul_X_pow_eq_monomial, Finset.sum_apply, LinearMap.sum_apply,
-      Module.algebraMap_end_apply, hpow]
+      Module.algebraMap_end_apply]
   simp only [IsSolution, funext_iff, Pi.zero_apply, h, sub_eq_zero]
 
 /-- If `p.degree` is less than the multiplicity of `θ` as a root of the characteristic
@@ -98,11 +105,8 @@ including at `θ = 0`. -/
 theorem isSolution_eval_mul_pow {p : R[X]} {θ : R}
     (hp : p.degree < E.charPoly.rootMultiplicity θ) :
     E.IsSolution fun n ↦ p.eval (n : R) * θ ^ n := by
-  obtain ⟨q, hq⟩ := E.charPoly.pow_rootMultiplicity_dvd θ
-  have hker := Module.End.mem_genEigenspace_nat.mp (eval_mul_pow_mem_genEigenspace θ hp)
-  rw [LinearMap.mem_ker] at hker
-  rw [isSolution_iff_aeval_charPoly_apply, hq, mul_comm, map_mul, mul_apply_eq_comp,
-    map_pow, map_sub, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one, hker, map_zero]
+  rw [isSolution_iff_aeval_charPoly_apply]
+  exact aeval_funLeft_succ_eval_mul_pow_eq_zero hp (E.charPoly.pow_rootMultiplicity_dvd θ)
 
 end CommRing
 
@@ -226,49 +230,48 @@ private theorem expPolyMap_injective {s : Finset K} (m : K → ℕ) (hs : ∀ θ
   rw [Finsupp.indicator_of_mem θ.property] at this
   exact Subtype.ext this
 
-variable [DecidableEq K]
-
-/-- **Closed form of a linear recurrence.** If the characteristic polynomial of `E` splits and
-has nonzero constant term, every solution of `E` is `∑ θ, (P θ).eval n * θ ^ n` over the
-distinct characteristic roots `θ`, with `deg (P θ)` less than the multiplicity of `θ`.
-Over an algebraically closed field the splitting hypothesis is `IsAlgClosed.splits`. -/
-theorem exists_eq_sum_eval_mul_pow (hsplit : E.charPoly.Splits) (h0 : E.charPoly.coeff 0 ≠ 0)
-    {u : ℕ → K} (hu : E.IsSolution u) :
-    ∃ P : K → K[X],
-      (∀ θ ∈ E.charPoly.roots, (P θ).degree < E.charPoly.rootMultiplicity θ) ∧
-        ∀ n : ℕ, u n = ∑ θ ∈ E.charPoly.roots.toFinset, (P θ).eval (n : K) * θ ^ n := by
-  set s := E.charPoly.roots.toFinset
-  set m : K → ℕ := fun θ ↦ E.charPoly.rootMultiplicity θ
+/-- **Sequences annihilated by a product of linear factors in the shift.** Over a field of
+characteristic zero, let `s` be a finite set of nonzero elements. The polynomial
+`∏ θ ∈ s, (X - θ) ^ m θ`, evaluated at the forward shift, annihilates `u` if and only if `u` is an
+exponential polynomial `u n = ∑ θ ∈ s, (P θ).eval n * θ ^ n` with `deg (P θ) < m θ`. -/
+theorem _root_.TauCeti.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_eq_sum_eval_mul_pow
+    {s : Finset K} (hs : ∀ θ ∈ s, θ ≠ 0) {m : K → ℕ} {u : ℕ → K} :
+    aeval (LinearMap.funLeft K K Nat.succ) (∏ θ ∈ s, (X - C θ) ^ m θ) u = 0 ↔
+      ∃ P : K → K[X], (∀ θ ∈ s, (P θ).degree < m θ) ∧
+        ∀ n : ℕ, u n = ∑ θ ∈ s, (P θ).eval (n : K) * θ ^ n := by
+  have hdvd : ∀ θ ∈ s, (X - C θ) ^ m θ ∣ ∏ θ ∈ s, (X - C θ) ^ m θ := fun θ hθ ↦
+    Finset.dvd_prod_of_mem (fun θ ↦ (X - C θ) ^ m θ) hθ
+  refine ⟨fun hu ↦ ?_, fun ⟨P, hP, hu⟩ ↦ funext hu ▸
+    TauCeti.aeval_funLeft_succ_sum_eval_mul_pow_eq_zero hP hdvd⟩
+  -- The sequences annihilated by the product are the solutions of a linear recurrence `E`.
+  obtain ⟨E, -, hE⟩ := exists_charPoly_eq_of_monic (monic_prod_X_sub_C_pow s (fun θ ↦ θ) m)
   -- The exponential polynomials of the closed form are solutions of `E`.
   have hmem (g : Π θ : s, degreeLT K (m θ)) : expPolyMap s m g ∈ E.solSpace := by
-    have : expPolyMap s m g = ∑ θ : s, fun n : ℕ ↦ (g θ : K[X]).eval (n : K) * (θ : K) ^ n := by
-      ext n
-      simp [expPolyMap_apply, Finset.sum_apply]
-    rw [this]
-    exact Submodule.sum_mem _ fun θ _ ↦ E.isSolution_eval_mul_pow (mem_degreeLT.mp (g θ).property)
+    rw [funext (expPolyMap_apply s m g), ← E.is_sol_iff_mem_solSpace,
+      isSolution_iff_aeval_charPoly_apply, hE]
+    exact TauCeti.aeval_funLeft_succ_sum_eval_mul_pow_eq_zero
+      (fun θ _ ↦ mem_degreeLT.mp (g θ).property) fun θ _ ↦ hdvd θ θ.property
   let Φ := (expPolyMap s m).codRestrict E.solSpace hmem
-  -- They are independent, since the characteristic roots are nonzero.
+  -- They are independent, since the bases are nonzero.
   have hinj : Function.Injective Φ :=
-    (LinearMap.injective_codRestrict_iff hmem).mpr <|
-      expPolyMap_injective m fun θ hθ ↦
-        ne_zero_of_dvd_ne_zero h0 (isRoot_of_mem_roots (Multiset.mem_toFinset.mp hθ)).dvd_coeff_zero
-  -- Both spaces have dimension `E.order = ∑ θ, mult θ`, so every solution is attained.
+    (LinearMap.injective_codRestrict_iff hmem).mpr (expPolyMap_injective m hs)
+  -- Both spaces have dimension `∑ θ, m θ`, so every solution is attained.
   have := Module.Finite.of_basis E.basis
   have (θ : s) : Module.Finite K (degreeLT K (m θ)) := .equiv (degreeLTEquiv K (m θ)).symm
   have hdim : Module.finrank K (Π θ : s, degreeLT K (m θ)) = Module.finrank K E.solSpace := by
-    rw [Module.finrank_pi_fintype, E.finrank_solSpace_eq_natDegree_charPoly,
-      hsplit.natDegree_eq_card_roots,
-      ← Multiset.toFinset_sum_count_eq, ← Finset.sum_coe_sort s]
-    refine Finset.sum_congr rfl fun θ _ ↦ ?_
-    rw [(degreeLTEquiv K (m θ)).finrank_eq, Module.finrank_fin_fun, count_roots]
+    rw [Module.finrank_pi_fintype, E.finrank_solSpace_eq_natDegree_charPoly, hE,
+      natDegree_prod_X_sub_C_pow, ← Finset.sum_coe_sort s]
+    exact Finset.sum_congr rfl fun θ _ ↦ by
+      rw [(degreeLTEquiv K (m θ)).finrank_eq, Module.finrank_fin_fun]
   obtain ⟨g, hg⟩ := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp hinj
-    ⟨u, (E.is_sol_iff_mem_solSpace u).mp hu⟩
+    ⟨u, (E.is_sol_iff_mem_solSpace u).mp (E.isSolution_iff_aeval_charPoly_apply.2 (hE ▸ hu))⟩
   refine ⟨Finsupp.indicator s (fun θ hθ ↦ (g ⟨θ, hθ⟩ : K[X])), fun θ hθ ↦ ?_, fun n ↦ ?_⟩
-  · have hθs : θ ∈ s := Multiset.mem_toFinset.mpr hθ
-    simpa only [Finsupp.indicator_of_mem hθs] using mem_degreeLT.mp (g ⟨θ, hθs⟩).property
+  · simpa only [Finsupp.indicator_of_mem hθ] using mem_degreeLT.mp (g ⟨θ, hθ⟩).property
   · have := congrArg (fun v : E.solSpace ↦ (v : ℕ → K) n) hg
     simp only [Φ, LinearMap.codRestrict_apply] at this
     simpa only [sum_indicator_eval_mul_pow] using this.symm
+
+variable [DecidableEq K]
 
 /-- The solutions of a linear recurrence whose characteristic polynomial splits and has nonzero
 constant term are exactly the exponential polynomials `∑ θ, (P θ).eval n * θ ^ n` over the
@@ -278,14 +281,27 @@ theorem isSolution_iff_exists_eq_sum_eval_mul_pow (hsplit : E.charPoly.Splits)
     E.IsSolution u ↔ ∃ P : K → K[X],
       (∀ θ ∈ E.charPoly.roots, (P θ).degree < E.charPoly.rootMultiplicity θ) ∧
         ∀ n : ℕ, u n = ∑ θ ∈ E.charPoly.roots.toFinset, (P θ).eval (n : K) * θ ^ n := by
-  refine ⟨E.exists_eq_sum_eval_mul_pow hsplit h0, ?_⟩
-  rintro ⟨P, hP, hu⟩
-  have : u = ∑ θ ∈ E.charPoly.roots.toFinset, fun n : ℕ ↦ (P θ).eval (n : K) * θ ^ n := by
-    ext n
-    simp [hu n, Finset.sum_apply]
-  rw [E.is_sol_iff_mem_solSpace, this]
-  exact Submodule.sum_mem _ fun θ hθ ↦
-    E.isSolution_eval_mul_pow (hP θ (Multiset.mem_toFinset.mp hθ))
+  have hprod : E.charPoly = ∏ θ ∈ E.charPoly.roots.toFinset,
+      (X - C θ) ^ E.charPoly.rootMultiplicity θ := by
+    rw [← prod_multiset_root_eq_finset_root]
+    exact hsplit.eq_prod_roots_of_monic E.charPoly_monic
+  have hne : ∀ θ ∈ E.charPoly.roots.toFinset, θ ≠ 0 := fun θ hθ ↦
+    ne_zero_of_dvd_ne_zero h0 (isRoot_of_mem_roots (Multiset.mem_toFinset.mp hθ)).dvd_coeff_zero
+  have h := TauCeti.aeval_funLeft_succ_prod_X_sub_C_pow_eq_zero_iff_exists_eq_sum_eval_mul_pow hne
+    (m := fun θ ↦ E.charPoly.rootMultiplicity θ) (u := u)
+  rw [← hprod] at h
+  simpa only [isSolution_iff_aeval_charPoly_apply, Multiset.mem_toFinset] using h
+
+/-- **Closed form of a linear recurrence.** If the characteristic polynomial of `E` splits and
+has nonzero constant term, every solution of `E` is `∑ θ, (P θ).eval n * θ ^ n` over the
+distinct characteristic roots `θ`, with `deg (P θ)` less than the multiplicity of `θ`.
+Over an algebraically closed field the splitting hypothesis is `IsAlgClosed.splits`. -/
+theorem exists_eq_sum_eval_mul_pow (hsplit : E.charPoly.Splits) (h0 : E.charPoly.coeff 0 ≠ 0)
+    {u : ℕ → K} (hu : E.IsSolution u) :
+    ∃ P : K → K[X],
+      (∀ θ ∈ E.charPoly.roots, (P θ).degree < E.charPoly.rootMultiplicity θ) ∧
+        ∀ n : ℕ, u n = ∑ θ ∈ E.charPoly.roots.toFinset, (P θ).eval (n : K) * θ ^ n :=
+  (E.isSolution_iff_exists_eq_sum_eval_mul_pow hsplit h0).1 hu
 
 end Field
 

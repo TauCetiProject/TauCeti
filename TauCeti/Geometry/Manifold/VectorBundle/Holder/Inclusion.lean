@@ -37,10 +37,10 @@ finitely many charts, so the inclusion into the product of the chartwise spaces 
 For `k ≥ 1` the chartwise inclusion `C^{k,α} → C^{k,β}` is compact only on chart images where the
 lower derivative fields are controlled by the next ones, for instance convex ones
 (`TauCeti.CkHolderSpaceOn.isCompactOperator_inclusionL_of_convex`). The chart images of an
-arbitrary atlas need not be convex, but there is always an atlas whose chart images are balls
-(`TauCeti.FiniteBundleAtlas.exists_image_eq_ball`), and for `α ≤ 1` the Hölder spaces of two
+arbitrary atlas need not be convex, but there is always an atlas whose chart images are convex
+(`TauCeti.FiniteBundleAtlas.exists_forall_convex_image`), and for `α ≤ 1` the Hölder spaces of two
 atlases are isomorphic by the identity on sections (`TauCeti.HolderSection.atlasEquiv`). So the
-inclusion for any atlas is that for an atlas with round chart images, conjugated by these
+inclusion for any atlas is that for an atlas with convex chart images, conjugated by these
 isomorphisms.
 
 This is the compactness of the Hölder embeddings on strict exponent margins: composed with a
@@ -191,14 +191,13 @@ theorem isCompactOperator_inclusionL_of_le_one [FiniteDimensional ℝ E] [Finite
     (hα : α ≤ 1) (hn : (k : WithTop ℕ∞) + 1 ≤ n) (hβα : β < α) :
     IsCompactOperator (inclusionL A (k := k) hβα.le) := by
   have := A.compactSpace
-  obtain ⟨B, hB⟩ := FiniteBundleAtlas.exists_image_eq_ball (E := E) (M := M) (F := F) (V := V)
-  -- For an atlas with balls as chart images, the inclusion is compact chartwise.
+  obtain ⟨B, hconv⟩ :=
+    FiniteBundleAtlas.exists_forall_convex_image (E := E) (M := M) (F := F) (V := V)
+  -- For an atlas with convex chart images, the inclusion is compact chartwise.
   have hB' : IsCompactOperator (inclusionL B (k := k) hβα.le) :=
-    isCompactOperator_inclusionL_of_forall hβα.le fun i ↦ by
-      obtain ⟨r, hr⟩ := hB i
-      exact CkHolderSpaceOn.isCompactOperator_inclusionL_of_convex
-        ((B.isCompact_closure_image i).totallyBounded.subset subset_closure)
-        (hr ▸ convex_ball _ _) hα hβα
+    isCompactOperator_inclusionL_of_forall hβα.le fun i ↦
+      CkHolderSpaceOn.isCompactOperator_inclusionL_of_convex
+        ((B.isCompact_closure_image i).totallyBounded.subset subset_closure) (hconv i) hα hβα
   -- The inclusion for `A` is that for `B`, read through the isomorphisms of the two atlases.
   have h : inclusionL A (k := k) hβα.le =
       (atlasEquiv B A k β (hβα.le.trans hα) hn : HolderSection B k β →L[ℝ] HolderSection A k β) ∘L

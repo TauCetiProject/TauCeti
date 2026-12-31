@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.CoherentFormalModule.Abelian
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.CoherentFormalModule.CompletionSections
+public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.CoherentFormalModule.Kernels
 import Mathlib.RingTheory.AdicCompletion.Exactness
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 
@@ -18,8 +18,9 @@ coherent formal modules on the formal completion `X/V(I)`. It is not exact level
 multiplication by `t` on `k[t]` is injective, but its reduction modulo `t` is zero. It is
 nevertheless exact into the abelian category of coherent formal modules when `X` is noetherian
 (Stacks, Lemma 30.23.4). This file proves that the completion functor preserves monomorphisms on
-every locally noetherian scheme, and that it is exact on every affine locally noetherian scheme,
-into the abelian category of coherent formal modules on `X/V(I)`.
+every locally noetherian scheme, and that it is exact on every locally noetherian scheme, into the
+abelian category of coherent formal modules on `X/V(I)`
+(`formalCompletion.coherentFormalModuleAbelian`).
 
 Right exactness holds on every scheme, since pullback along the closed immersions
 `V(I ^ (n + 1)) ⟶ X` preserves cokernels and cokernels of coherent formal modules are computed
@@ -44,7 +45,7 @@ monomorphism.
 
 * `AlgebraicGeometry.Scheme.formalCompletion.mono_completionFunctor_map`: on a locally noetherian
   scheme, the completion functor preserves monomorphisms.
-* `AlgebraicGeometry.Scheme.formalCompletion.shortExact_completionFunctor`: on an affine locally
+* `AlgebraicGeometry.Scheme.formalCompletion.shortExact_completionFunctor`: on a locally
   noetherian scheme, the completion functor sends short exact sequences to short exact sequences.
 
 ## References
@@ -147,16 +148,16 @@ theorem mono_completionFunctor_map {X : Scheme.{u}} [IsLocallyNoetherian X]
 
 end Mono
 
-/-! ### Exactness on an affine locally noetherian scheme -/
+/-! ### Exactness on a locally noetherian scheme -/
 
-section Affine
+section Exact
 
-/-- **The completion functor is exact on an affine locally noetherian scheme** (Stacks,
-Lemma 30.23.4): for an affine locally noetherian scheme `X` and an ideal sheaf `I` on `X`, the
-completion of a short exact sequence of finitely presented `𝒪_X`-modules is a short exact
+/-- **The completion functor is exact on a locally noetherian scheme** (Stacks, Lemma 30.23.4,
+stated there for noetherian schemes): for a locally noetherian scheme `X` and an ideal sheaf `I` on
+`X`, the completion of a short exact sequence of finitely presented `𝒪_X`-modules is a short exact
 sequence in the abelian category of coherent formal modules on `X/V(I)`. -/
 @[stacks 0881]
-theorem shortExact_completionFunctor {X : Scheme.{u}} [IsAffine X] [IsLocallyNoetherian X]
+theorem shortExact_completionFunctor {X : Scheme.{u}} [IsLocallyNoetherian X]
     (I : X.IdealSheafData) {S : ShortComplex (FinitelyPresentedSheaf X)}
     (hS : (S.map (ObjectProperty.ι _)).ShortExact) :
     (S.map (completionFunctor _ I)).ShortExact := by
@@ -168,6 +169,6 @@ theorem shortExact_completionFunctor {X : Scheme.{u}} [IsAffine X] [IsLocallyNoe
     (isColimitCokernelCoforkCompletionFunctorMap I _ hS.gIsCokernel))
     (mono_completionFunctor_map I S.f) (epi_completionFunctor_map I S.g)
 
-end Affine
+end Exact
 
 end AlgebraicGeometry.Scheme.formalCompletion

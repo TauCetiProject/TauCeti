@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Topology.Algebra.InfiniteSum.UniformTail
+import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.Analysis.Normed.Module.RCLike.Basic
 
 /-!
@@ -72,6 +74,10 @@ index sets.
 If the bound `S` holds for all scalar phases, coefficients of norm at most `t` give `t * S`
 over either field (`TauCeti.norm_sum_smul_le_of_forall_norm_eq_one`). Thus passing from scalar
 phases to the closed scalar unit ball preserves the constant.
+
+The reflection estimate
+`TauCeti.two_mul_sub_mul_norm_le_norm_sum_smul` turns an upper bound in the coefficient sup
+norm and lower bounds on vector lengths into a lower bound in the same norm.
 
 ## References
 
@@ -226,6 +232,34 @@ theorem norm_sum_smul_le_of_forall_norm_eq_one
         (fun i ↦ by simp [norm_mul, hε i, hc i])) ht
     (fun i hi ↦ by simpa only [abs_norm] using ha i hi)
   simpa only [← mul_smul, mul_comm _ (c _), hca] using h
+
+/-- If `‖∑ aᵢ xᵢ‖ ≤ U ‖a‖` for all coefficients, where `‖a‖` is the supremum norm, and every
+vector has length at least `ℓ`, then `(2 ℓ - U) ‖a‖ ≤ ‖∑ aᵢ xᵢ‖`. -/
+theorem two_mul_sub_mul_norm_le_norm_sum_smul [Fintype ι] {x : ι → E} {ℓ U : ℝ}
+    (hℓ : ∀ i, ℓ ≤ ‖x i‖) (hU : ∀ a : ι → 𝕜, ‖∑ i, a i • x i‖ ≤ U * ‖a‖) (a : ι → 𝕜) :
+    (2 * ℓ - U) * ‖a‖ ≤ ‖∑ i, a i • x i‖ := by
+  classical
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp [Subsingleton.elim a 0]
+  -- Reflect a coordinate `k` of maximal modulus.
+  obtain ⟨k, hak⟩ := (IsGreatest.pi_norm a).1
+  dsimp only at hak
+  set a' : ι → 𝕜 := (fun i ↦ if i = k then -1 else 1) * a
+  have ha' : ‖a'‖ = ‖a‖ :=
+    Pi.norm_mul_of_forall_norm_eq_one (fun i ↦ by split_ifs <;> simp) a
+  have hdiff : ∑ i, a i • x i - ∑ i, a' i • x i = (2 * a k) • x k := by
+    rw [← Finset.sum_sub_distrib]
+    simp_rw [← sub_smul]
+    rw [Finset.sum_eq_single k (fun i _ hi ↦ by simp [a', hi]) (by simp)]
+    simp only [a', Pi.mul_apply, ite_eq_left, neg_one_mul]
+    ring_nf
+  have h1 : 2 * ‖a‖ * ‖x k‖ ≤ ‖∑ i, a i • x i‖ + U * ‖a‖ := by
+    have := norm_sub_le (∑ i, a i • x i) (∑ i, a' i • x i)
+    rw [hdiff, norm_smul, norm_mul, hak, RCLike.norm_ofNat] at this
+    have h2 := hU a'
+    rw [ha'] at h2
+    linarith
+  nlinarith [mul_le_mul_of_nonneg_left (hℓ k) (norm_nonneg a)]
 
 /-- If every `±1`-signed combination `∑ i ∈ s, ε i • v i` with `|ε i| = 1` has norm at most `S`,
 then any subsum over `u ⊆ s` has norm at most `(‖∑ i ∈ s, v i‖ + S) / 2`. -/
@@ -395,16 +429,14 @@ end FiniteSubsums
 
 end TauCeti
 
-/-- Bounded termwise scalar multiplication preserves Cauchy finite partial sums in a real or
-complex seminormed space. No completeness is needed. -/
-theorem CauchySeq.finset_sum_smul_of_norm_bounded {ι 𝕜 E : Type*} [RCLike 𝕜]
+private theorem exists_finset_norm_sum_smul_lt {ι 𝕜 E : Type*} [RCLike 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {v : ι → E}
-    (hv : CauchySeq fun s : Finset ι ↦ ∑ i ∈ s, v i) {a : ι → 𝕜} {M : ℝ}
-    (ha : ∀ i, ‖a i‖ ≤ M) : CauchySeq fun s : Finset ι ↦ ∑ i ∈ s, a i • v i := by
-  refine cauchySeq_finset_iff_vanishing_norm.2 fun ε hε ↦ ?_
+    (hv : CauchySeq fun s : Finset ι ↦ ∑ i ∈ s, v i) (M : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ s : Finset ι, ∀ t : Finset ι, Disjoint t s → ∀ a : ι → 𝕜, (∀ i, ‖a i‖ ≤ M) →
+      ‖∑ i ∈ t, a i • v i‖ < ε := by
   obtain ⟨s, hs⟩ := cauchySeq_finset_iff_vanishing_norm.1 hv
     (ε / (4 * (|M| + 1))) (by positivity)
-  refine ⟨s, fun t ht ↦ ?_⟩
+  refine ⟨s, fun t ht a ha ↦ ?_⟩
   calc
     ‖∑ i ∈ t, a i • v i‖ ≤ 4 * |M| * (ε / (4 * (|M| + 1))) :=
       TauCeti.norm_sum_smul_le_four_mul (fun u hu ↦ (hs u (ht.mono_left hu)).le)
@@ -415,6 +447,16 @@ theorem CauchySeq.finset_sum_smul_of_norm_bounded {ι 𝕜 E : Type*} [RCLike �
       exact (div_lt_one (by positivity)).2 (lt_add_one _)
     _ = ε := mul_one ε
 
+/-- Bounded termwise scalar multiplication preserves Cauchy finite partial sums in a real or
+complex seminormed space. No completeness is needed. -/
+theorem CauchySeq.finset_sum_smul_of_norm_bounded {ι 𝕜 E : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {v : ι → E}
+    (hv : CauchySeq fun s : Finset ι ↦ ∑ i ∈ s, v i) {a : ι → 𝕜} {M : ℝ}
+    (ha : ∀ i, ‖a i‖ ≤ M) : CauchySeq fun s : Finset ι ↦ ∑ i ∈ s, a i • v i := by
+  refine cauchySeq_finset_iff_vanishing_norm.2 fun ε hε ↦ ?_
+  obtain ⟨s, hs⟩ := exists_finset_norm_sum_smul_lt (𝕜 := 𝕜) hv M hε
+  exact ⟨s, fun t ht ↦ hs t ht a ha⟩
+
 /-- Bounded termwise scalar multiplication preserves unconditional summability in a complete
 real or complex seminormed space. -/
 theorem Summable.smul_of_norm_bounded {ι 𝕜 E : Type*} [RCLike 𝕜]
@@ -423,6 +465,22 @@ theorem Summable.smul_of_norm_bounded {ι 𝕜 E : Type*} [RCLike 𝕜]
     (ha : ∀ i, ‖a i‖ ≤ M) : Summable fun i ↦ a i • v i :=
   summable_iff_cauchySeq_finset.2
     ((summable_iff_cauchySeq_finset.1 hv).finset_sum_smul_of_norm_bounded ha)
+
+/-- Uniformly bounded scalar multipliers give uniform convergence of the weighted series
+on `S` whenever the original family is unconditionally summable in a complete space. -/
+theorem Summable.tendstoUniformlyOn_smul_of_norm_bounded {ι α 𝕜 E : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+    {v : ι → E} (hv : Summable v) {a : ι → α → 𝕜} {S : Set α} {M : ℝ}
+    (ha : ∀ i, ∀ x ∈ S, ‖a i x‖ ≤ M) :
+    TendstoUniformlyOn (fun s : Finset ι ↦ fun x ↦ ∑ i ∈ s, a i x • v i)
+      (fun x ↦ ∑' i, a i x • v i) Filter.atTop S := by
+  apply (hasSumUniformlyOn_iff_tendstoUniformlyOn (f := fun i x ↦ a i x • v i)).mp
+  refine TauCeti.hasSumUniformlyOn_of_forall_exists_tail_norm_sum_lt (fun x hx ↦
+    (hv.smul_of_norm_bounded (a := fun i ↦ a i x) fun i ↦ ha i x hx).hasSum) ?_
+  intro ε hε
+  obtain ⟨s, hs⟩ := exists_finset_norm_sum_smul_lt (𝕜 := 𝕜)
+    (summable_iff_cauchySeq_finset.1 hv) M hε
+  exact ⟨s, fun t ht x hx ↦ hs t ht (fun i ↦ a i x) fun i ↦ ha i x hx⟩
 
 namespace TauCeti
 

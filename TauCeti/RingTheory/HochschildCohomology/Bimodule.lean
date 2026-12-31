@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.TensorProduct.Module
 public import TauCeti.RingTheory.HochschildCohomology.Coboundary
 public import TauCeti.AlgebraicTopology.SimplexCategory.GeneratorsRelations
 public import TauCeti.AlgebraicTopology.AlternatingCofaceMapComplex
@@ -13,6 +14,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Central.Defs
 public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.Tactic.Abel
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Algebra.Subalgebra.Center.Basic
 
@@ -39,7 +41,7 @@ codegeneracies through Mathlib's presentation `SimplexCategoryGenRel` of the sim
 the Hochschild simplicial module `TauCeti.hochschildSimplicial` of the chains is. The cochain
 complex is its alternating coface map complex, so its differential is `δ = ∑ᵢ (-1)ⁱ ∂ᵢ`
 (`TauCeti.hochschildBimoduleCochainComplex_d`), and the normalized cochains of
-`TauCeti.RingTheory.HochschildCohomology.Normalized` are the cochains killed by every
+`TauCeti.RingTheory.HochschildCohomology.Normalized.Basic` are the cochains killed by every
 codegeneracy.
 
 The degree of a cochain is its number of arguments. For `M = A`, with the actions by left and right
@@ -49,13 +51,16 @@ contain the obstructions.
 
 The class map `TauCeti.hochschildBimoduleCohomology.mk` is surjective, and its kernel consists
 exactly of the coboundaries. In degree zero there are no coboundaries and the cocycles are the
-central elements of `M`. In degree one the cocycles are the derivations `A → M` and the
-coboundaries the inner derivations `a ↦ a m - m a`.
+central elements of `M`; for the bimodule `A` itself the unit is central, and `f ↦ f 1` identifies
+the bimodule maps `A → M` with the centre of `M`. In degree one the cocycles are the derivations
+`A → M` and the coboundaries the inner derivations `a ↦ a m - m a`.
 
 ## Main definitions
 
 * `TauCeti.hochschildBimoduleCocycles`, `TauCeti.hochschildBimoduleCoboundaries`: Hochschild
   cocycles and coboundaries with coefficients in `M`.
+* `TauCeti.hochschildBimoduleCocyclesZeroEquivHom`: the centre of a bimodule `M`, that is, its
+  module of cocycles in degree zero, is the module of bimodule maps `A → M`.
 * `TauCeti.hochschildBimoduleCosimplicial`: the Hochschild cosimplicial module `Y(A, M)`.
 * `TauCeti.hochschildBimoduleCochainComplex`: the Hochschild cochain complex `C^•(A, M)`, the
   alternating coface map complex of `Y(A, M)`.
@@ -72,6 +77,9 @@ coboundaries the inner derivations `a ↦ a m - m a`.
   cofaces and codegeneracies of `Y(A, M)`.
 * `TauCeti.hochschildBimoduleCochainComplex_d`: the differential of `C^•(A, M)` is the Hochschild
   coboundary.
+* `TauCeti.objD_hochschildBimoduleCosimplicial`,
+  `TauCeti.objD_hochschildBimoduleCosimplicial_apply`: the alternating sum of the cofaces of
+  `Y(A, M)` is the Hochschild coboundary.
 * `TauCeti.hochschildBimoduleCochainComplexIsoAlternatingCofaceMapComplex`: `C^•(A, M)` is the
   alternating coface map complex of `Y(A, M)`. This identification lets downstream files compare
   the two constructions without unfolding the body of the complex.
@@ -81,6 +89,9 @@ coboundaries the inner derivations `a ↦ a m - m a`.
   `TauCeti.hochschildBimoduleCohomology.mk_eq_zero_iff`,
   `TauCeti.hochschildBimoduleCohomology.mk_eq_mk_iff`: the classes are the cocycles modulo the
   coboundaries.
+* `TauCeti.zsmul_mem_hochschildBimoduleCoboundaries`,
+  `TauCeti.neg_mem_hochschildBimoduleCoboundaries`: the coboundaries are closed under integer
+  multiples and negation, even over a semiring of scalars.
 * `TauCeti.mem_hochschildBimoduleCocycles_zero_iff`: the degree-zero cocycles are the central
   elements.
 * `TauCeti.map_hochschildBimoduleCocycles_zero_self`: with coefficients in `A`, the degree-zero
@@ -94,6 +105,8 @@ coboundaries the inner derivations `a ↦ a m - m a`.
 * `TauCeti.mem_hochschildBimoduleCoboundaries_one_iff`,
   `TauCeti.hochschildBimoduleCohomology.mk_one_eq_zero_iff`: a degree-one cochain is a coboundary
   exactly when it is an inner derivation.
+* `TauCeti.apply_swap_of_mem_hochschildBimoduleCoboundaries_two`: for commutative `A` and equal left
+  and right actions, the degree-two coboundaries are symmetric.
 
 The construction of the complex and of the class map follows the bounded Hochschild complex in
 `TauCeti.Analysis.Normed.Algebra.HochschildCohomology.Complex` and the Hochschild complex with
@@ -162,6 +175,27 @@ theorem mem_hochschildBimoduleCoboundaries_succ_iff {n : ℕ}
       ∃ φ, hochschildBimoduleCoboundary R A M n φ = ψ :=
   LinearMap.mem_range
 
+variable {R A M} in
+/-- Integer multiples of Hochschild coboundaries are coboundaries. Over a semiring `R` this is not
+an instance of `zsmul_mem`, since a submodule need not be closed under negation. -/
+theorem zsmul_mem_hochschildBimoduleCoboundaries {n : ℕ} {ψ : (Fin n → A) →ₘₗ[R] M}
+    (hψ : ψ ∈ hochschildBimoduleCoboundaries R A M n) (z : ℤ) :
+    z • ψ ∈ hochschildBimoduleCoboundaries R A M n := by
+  cases n with
+  | zero =>
+    rw [hochschildBimoduleCoboundaries_zero, Submodule.mem_bot] at hψ ⊢
+    rw [hψ, smul_zero]
+  | succ n =>
+    obtain ⟨φ, rfl⟩ := mem_hochschildBimoduleCoboundaries_succ_iff.1 hψ
+    exact mem_hochschildBimoduleCoboundaries_succ_iff.2 ⟨z • φ, map_zsmul _ z φ⟩
+
+variable {R A M} in
+/-- The Hochschild coboundaries are closed under negation, even when `R` is only a semiring. -/
+theorem neg_mem_hochschildBimoduleCoboundaries {n : ℕ} {ψ : (Fin n → A) →ₘₗ[R] M}
+    (hψ : ψ ∈ hochschildBimoduleCoboundaries R A M n) :
+    -ψ ∈ hochschildBimoduleCoboundaries R A M n := by
+  simpa only [neg_smul, one_smul] using zsmul_mem_hochschildBimoduleCoboundaries hψ (-1)
+
 /-- Every Hochschild coboundary is a cocycle. -/
 theorem hochschildBimoduleCoboundaries_le_hochschildBimoduleCocycles [SMulCommClass A Aᵐᵒᵖ M]
     (n : ℕ) : hochschildBimoduleCoboundaries R A M n ≤ hochschildBimoduleCocycles R A M n := by
@@ -228,6 +262,23 @@ theorem mem_hochschildBimoduleCoboundaries_one_iff
 
 end Cocycles
 
+section Commutative
+
+variable {R A M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [AddCommGroup M]
+  [Module R M] [Module A M] [Module Aᵐᵒᵖ M] [IsCentralScalar A M] [IsScalarTower R A M]
+  [IsScalarTower R Aᵐᵒᵖ M]
+
+/-- A `2`-coboundary of a commutative algebra with coefficients in a module is symmetric. -/
+theorem apply_swap_of_mem_hochschildBimoduleCoboundaries_two {f : (Fin 2 → A) →ₘₗ[R] M}
+    (hf : f ∈ hochschildBimoduleCoboundaries R A M 2) (a b : A) : f ![a, b] = f ![b, a] := by
+  obtain ⟨χ, rfl⟩ := mem_hochschildBimoduleCoboundaries_succ_iff.1 hf
+  obtain ⟨g, rfl⟩ := (MultilinearMap.ofSubsingleton (RingHom.id R) A M (0 : Fin 1)).surjective χ
+  simp only [hochschildBimoduleCoboundary_ofSubsingleton, Matrix.cons_val_zero,
+    Matrix.cons_val_one, op_smul_eq_smul, mul_comm b a]
+  abel
+
+end Commutative
+
 section Center
 
 variable (R A : Type*) [CommSemiring R] [Ring A] [Algebra R A]
@@ -252,6 +303,66 @@ theorem finrank_hochschildBimoduleCocycles_zero_self_of_isCentral [FaithfulSMul 
   exact finrank_center_of_isCentral R A
 
 end Center
+
+/-! ### The centre of a bimodule as bimodule maps -/
+
+section BimoduleMaps
+
+open scoped TensorProduct
+
+-- The action `(a ⊗ op b) • m = a • op b • m` of the enveloping algebra on a bimodule, and its
+-- action `(a ⊗ op b) • c = a * c * b` on `A`.
+attribute [local instance 10] TensorProduct.Algebra.module
+attribute [local instance] Algebra.TensorProduct.isScalarTower_module instModuleTensorProductMop
+
+variable (k A M : Type*) [CommSemiring k] [Semiring A] [Algebra k A] [AddCommGroup M]
+  [Module k M] [Module A M] [Module Aᵐᵒᵖ M] [IsScalarTower k A M] [IsScalarTower k Aᵐᵒᵖ M]
+  [SMulCommClass A Aᵐᵒᵖ M]
+
+/-- **The centre of a bimodule as bimodule maps out of the algebra**, `Mᴬ ≃ Hom_{Aᵉ}(A, M)`. The
+centre is the module of Hochschild cocycles in degree zero; a central element `m` corresponds to the
+bimodule map `a ↦ a m`, and a bimodule map to its value at `1`. -/
+def hochschildBimoduleCocyclesZeroEquivHom :
+    hochschildBimoduleCocycles k A M 0 ≃ₗ[k] (A →ₗ[A ⊗[k] Aᵐᵒᵖ] M) where
+  toFun ψ := Algebra.TensorProduct.linearMapOfFactors A
+    ((LinearMap.toSpanSingleton A M (ψ.val 0)).restrictScalars k)
+    (fun a b ↦ by simp [TensorProduct.Algebra.smul_def, mul_smul])
+    (fun a b ↦ by
+      obtain ⟨a, rfl⟩ := op_surjective a
+      have hψ := (mem_hochschildBimoduleCocycles_zero_iff ψ.val).1 ψ.property a
+      simp only [TensorProduct.Algebra.smul_def, LinearMap.restrictScalars_apply,
+        LinearMap.toSpanSingleton_apply, one_smul, op_smul_eq_mul, mul_smul]
+      rw [hψ, smul_comm])
+  map_add' ψ φ := LinearMap.ext fun a ↦ by simp
+  map_smul' c ψ := LinearMap.ext fun a ↦ by simp [smul_comm a c]
+  invFun g := ⟨.constOfIsEmpty (RingHom.id k) (fun _ : Fin 0 ↦ A) (g 1),
+    (mem_hochschildBimoduleCocycles_zero_iff _).2 fun a ↦ by
+      have h : a • g 1 = op a • g 1 := by
+        rw [← g.map_smul_left_of_tensorProductAlgebraModule,
+          ← g.map_smul_right_of_tensorProductAlgebraModule, smul_eq_mul, op_smul_eq_mul, mul_one,
+          one_mul]
+      simpa using h⟩
+  left_inv ψ := Subtype.ext <| MultilinearMap.ext fun v ↦ by
+    simp [Subsingleton.elim v 0]
+  right_inv g := LinearMap.ext fun a ↦ by
+    simpa using (g.map_smul_left_of_tensorProductAlgebraModule a 1).symm
+
+variable {k A M}
+
+/-- The bimodule map attached to a central element `m` is `a ↦ a m`. -/
+@[simp]
+theorem hochschildBimoduleCocyclesZeroEquivHom_apply (ψ : hochschildBimoduleCocycles k A M 0)
+    (a : A) : hochschildBimoduleCocyclesZeroEquivHom k A M ψ a = a • ψ.val 0 :=
+  Algebra.TensorProduct.linearMapOfFactors_apply ..
+
+/-- The central element attached to a bimodule map is its value at `1`. -/
+@[simp]
+theorem hochschildBimoduleCocyclesZeroEquivHom_symm_apply (g : A →ₗ[A ⊗[k] Aᵐᵒᵖ] M)
+    (v : Fin 0 → A) :
+    ((hochschildBimoduleCocyclesZeroEquivHom k A M).symm g).val v = g 1 :=
+  (rfl)
+
+end BimoduleMaps
 
 section Inner
 
@@ -468,6 +579,27 @@ theorem hochschildBimoduleCochainComplex_d (n : ℕ) :
   -- The identifications `hochschildBimoduleCochainComplexXIso` are identities.
   rw [h]
   exact (Category.comp_id _).trans (Category.id_comp _).symm
+
+/-- The alternating sum of the cofaces of the Hochschild cosimplicial module is the Hochschild
+coboundary, as a morphism of modules. -/
+theorem objD_hochschildBimoduleCosimplicial (n : ℕ) :
+    AlgebraicTopology.AlternatingCofaceMapComplex.objD (hochschildBimoduleCosimplicial R A M) n =
+      ModuleCat.ofHom (hochschildBimoduleCoboundary R A M n) := by
+  rw [← AlgebraicTopology.alternatingCofaceMapComplex_obj_d]
+  have h := (hochschildBimoduleCochainComplexIsoAlternatingCofaceMapComplex R A M).hom.comm
+    n (n + 1)
+  rw [hochschildBimoduleCochainComplexIsoAlternatingCofaceMapComplex_hom_f,
+    hochschildBimoduleCochainComplexIsoAlternatingCofaceMapComplex_hom_f] at h
+  exact (cancel_epi (hochschildBimoduleCochainComplexXIso R A M n).hom).1
+    (h.trans (hochschildBimoduleCochainComplex_d R A M n))
+
+variable {R A M} in
+/-- The alternating sum of the cofaces of the Hochschild cosimplicial module is the Hochschild
+coboundary. -/
+theorem objD_hochschildBimoduleCosimplicial_apply {n : ℕ} (ψ : (Fin n → A) →ₘₗ[R] M) :
+    AlgebraicTopology.AlternatingCofaceMapComplex.objD (hochschildBimoduleCosimplicial R A M) n ψ =
+      hochschildBimoduleCoboundary R A M n ψ :=
+  ConcreteCategory.congr_hom (objD_hochschildBimoduleCosimplicial R A M n) ψ
 
 variable {R A M} in
 /-- An element of the Hochschild cochain complex is killed by the differential exactly when its

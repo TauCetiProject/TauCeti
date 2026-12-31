@@ -10,7 +10,6 @@ public import Mathlib.RepresentationTheory.Semisimple
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import TauCeti.RepresentationTheory.BaseChange
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.RepresentationTheory.Submodule
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
@@ -18,11 +17,13 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Topology.Algebra.GroupWithZero
 import TauCeti.Algebra.MonoidAlgebra.Basis
 import TauCeti.Algebra.MonoidAlgebra.CyclicLinearForm
+import TauCeti.LinearAlgebra.Basis.Expansion
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Eigenspace.Involution
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.RepresentationTheory.BaseChange.Semisimple
+import TauCeti.RepresentationTheory.OfGL
 import TauCeti.RepresentationTheory.Semisimple
 import TauCeti.RingTheory.Pseudocharacter.Realization
 
@@ -251,16 +252,6 @@ private lemma toMatrix_entries {ρ : Representation K G V} (b : Basis (Fin 2) K 
     Matrix.trace_apply_mul_mul_one_sub_mul_of_apply_eq N hNe,
     and_self]
 
-/-- A vector of a plane is the sum of its two coordinates along a basis. -/
-private lemma repr_smul_add_repr_smul (b : Basis (Fin 2) K V) {i j : Fin 2} (hij : i ≠ j)
-    (v : V) : b.repr v i • b i + b.repr v j • b j = v := by
-  conv_rhs => rw [← b.sum_repr v, Fin.sum_univ_two]
-  fin_cases i <;> fin_cases j
-  · exact absurd rfl hij
-  · rfl
-  · exact add_comm _ _
-  · exact absurd rfl hij
-
 /-- A complement of the line through `b i` on which the `i`-th coordinate vanishes contains
 `b j`. -/
 private lemma mem_of_isCompl_span_singleton (b : Basis (Fin 2) K V) {i j : Fin 2} (hij : i ≠ j)
@@ -273,7 +264,7 @@ private lemma mem_of_isCompl_span_singleton (b : Basis (Fin 2) K V) {i j : Fin 2
     have hjL : b j ∈ K ∙ b i := htop ▸ Submodule.mem_top
     obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp hjL
     simpa [hij] using congrArg (fun v => b.repr v j) hr
-  have hw' := repr_smul_add_repr_smul b hij w
+  have hw' := b.repr_smul_add_repr_smul hij w
   rw [hWi w hw, zero_smul, zero_add] at hw'
   set r := b.repr w j
   have hr : r ≠ 0 := fun h0 => hw0 (by rw [← hw', h0, zero_smul])
@@ -291,7 +282,7 @@ private lemma toMatrix_offDiag_eq_zero {ρ : Representation K G V}
       LinearMap.toMatrix b b (ρ.asAlgebraHom u) i k • b i +
         LinearMap.toMatrix b b (ρ.asAlgebraHom u) j k • b j := by
     rw [LinearMap.toMatrix_apply, LinearMap.toMatrix_apply,
-      repr_smul_add_repr_smul b hij]
+      b.repr_smul_add_repr_smul hij]
   have hline {r : K} : r • b i ∈ K ∙ b i :=
     Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
   -- The line `L` through `b i` is a subrepresentation; let `W` be a complement.
@@ -307,7 +298,7 @@ private lemma toMatrix_offDiag_eq_zero {ρ : Representation K G V}
   -- `q` projects `W` into `L ⊓ W = 0`, so `W` is the line through `b j`.
   have hbj : b j ∈ W := mem_of_isCompl_span_singleton b hij hLW' fun w hw => hsmul <| by
     have hq' : ρ.asAlgebraHom q w = b.repr w i • b i := by
-      conv_lhs => rw [← repr_smul_add_repr_smul b hij w]
+      conv_lhs => rw [← b.repr_smul_add_repr_smul hij w]
       rw [map_add, map_smul, map_smul, hexp, hexp, hq]
       simp [hij]
     exact hq' ▸ asAlgebraHom_mem W hw q
@@ -327,27 +318,14 @@ private lemma nonempty_equiv_of_toMatrix {W : Type*} [AddCommGroup W] [Module K 
     (h₀₁ : ∀ u, N₁ u 0 1 = N₂ u 0 1 * t) (h₁₀ : ∀ u, t * N₁ u 1 0 = N₂ u 1 0) :
     Nonempty (ρ.Equiv σ) := by
   set D : Matrix (Fin 2) (Fin 2) K := !![1, 0; 0, t]
-  let := D.invertibleOfIsUnitDet (isUnit_iff_ne_zero.mpr (by simpa [D] using ht))
   have hD (g : G) : D * LinearMap.toMatrix b₁ b₁ (ρ g) =
       LinearMap.toMatrix b₂ b₂ (σ g) * D := by
     rw [← Representation.asAlgebraHom_of, ← Representation.asAlgebraHom_of, hN₁, hN₂,
       Matrix.eta_fin_two (N₁ _), Matrix.eta_fin_two (N₂ _)]
     simp only [D, Matrix.mul_fin_two, one_mul, zero_mul, add_zero, zero_add, mul_one, mul_zero]
     rw [h₀₀, h₁₁, h₀₁, h₁₀, mul_comm t]
-  let φ : V ≃ₗ[K] W := b₁.equivFun ≪≫ₗ D.toLinearEquiv' ‹_› ≪≫ₗ b₂.equivFun.symm
-  refine ⟨Representation.Equiv.mk φ fun g => ?_⟩
-  ext v
-  apply b₂.equivFun.injective
-  have h₁ := LinearMap.toMatrix_mulVec_repr b₁ b₁ (ρ g) v
-  have h₂ := LinearMap.toMatrix_mulVec_repr b₂ b₂ (σ g) (φ v)
-  have hφ (v : V) : ⇑(b₂.repr (φ v)) = D *ᵥ ⇑(b₁.repr v) := by
-    rw [← Basis.equivFun_apply, ← Basis.equivFun_apply]
-    simp only [φ, LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
-    rw [← LinearEquiv.coe_toLinearMap, Matrix.toLinearEquiv'_apply, Matrix.mulVecLin_apply]
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-      Basis.equivFun_apply]
-  rw [hφ, ← h₂, hφ, ← h₁, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec]
-  exact congrArg (· *ᵥ _) (hD g)
+  exact (Representation.nonempty_equiv_iff_exists_matrix b₁ b₂ ρ σ).2
+    ⟨.mkOfDetNeZero D (by simpa [D] using ht), hD⟩
 
 /-- In a semisimple representation on a plane, in a basis adapted to the idempotent `e`, if the
 off-diagonal entries pair to zero then both vanish. -/

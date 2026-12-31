@@ -84,6 +84,9 @@ almost everywhere.
   the complementary inverses `R_P` depend continuously on the parameter along families with
   continuous coefficients, the counterpart of
   `TauCeti.Vortex.continuous_orthogonalRightInverse_sobolevGaugeFixedOperator_polynomialVortexLp`.
+* `exists_forall_norm_orthogonalRightInverse_le_and_orthogonalLeftInverse_le_of_isCompact`:
+  so one constant bounds the right inverses of `L_P` and the left inverses of `L_P*` over a compact
+  set of parameters.
 
 ## References
 
@@ -452,33 +455,15 @@ private theorem vortexParts_mem_partsWindow {c₀ : Fin m → ℂ} {f : ℂ →�
     f z ∈ partsWindow (‖vortexParts c₀ c₀‖ + 1) :=
   ball_vortexParts_subset_partsWindow c₀ z ((dist_coe_le_dist z).trans_lt hf)
 
-open scoped Classical in
-/-- The superposition operator `f ↦ fieldOfParts ∘ f`, on parts with values in the window, and
-`0` otherwise. -/
-private def fieldOfPartsBCF (R : ℝ) (f : ℂ →ᵇ (Fin 6 → ℂ)) : ℂ →ᵇ EuclideanSpace ℝ (Fin 4) :=
-  if h : ∀ z, f z ∈ partsWindow R then
-    .ofNormedAddCommGroup (fun z ↦ fieldOfParts (f z))
-      ((continuousOn_fieldOfParts R).comp_continuous f.continuous h) _ fun z ↦
-        ((isCompact_partsWindow R).exists_bound_of_continuousOn
-          (continuousOn_fieldOfParts R)).choose_spec _ (h z)
-  else 0
-
-private theorem fieldOfPartsBCF_apply {R : ℝ} {f : ℂ →ᵇ (Fin 6 → ℂ)}
-    (h : ∀ z, f z ∈ partsWindow R) (z : ℂ) : fieldOfPartsBCF R f z = fieldOfParts (f z) := by
-  rw [fieldOfPartsBCF, dite_eq_left h, coe_ofNormedAddCommGroup]
-
-/-- The superposition operator is smooth at the parts of the vortex of `P_{c₀}`. -/
-private theorem contDiffAt_fieldOfPartsBCF (c₀ : Fin m → ℂ) :
-    ContDiffAt ℝ ∞ (fieldOfPartsBCF (‖vortexParts c₀ c₀‖ + 1)) (vortexParts c₀ c₀) := by
-  set R := ‖vortexParts c₀ c₀‖ + 1
+/-- The superposition operator `f ↦ fieldOfParts ∘ f` is smooth at the parts of the vortex of
+`P_{c₀}`. -/
+private theorem contDiffAt_compLeft_fieldOfParts (c₀ : Fin m → ℂ) :
+    ContDiffAt ℝ ∞ (compLeft (α := ℂ) fieldOfParts) (vortexParts c₀ c₀) := by
   have hopen : IsOpen {x : Fin 6 → ℂ | 0 < partsNormSq x} :=
     isOpen_lt continuous_const contDiff_partsNormSq.continuous
-  refine contDiffAt_infty.2 fun n ↦ contDiffAt_of_forall_apply_eq
-    (ContDiffOn.uniformContDiffOn (hopen.mem_nhdsSet.2 (partsWindow_subset R))
-      (isCompact_partsWindow R)
-      fun x hx ↦ (contDiffAt_infty.1 (contDiffAt_fieldOfParts hx) n).contDiffWithinAt)
-    (by norm_num) (ball_vortexParts_subset_partsWindow c₀) fun f hf z ↦
-      fieldOfPartsBCF_apply (vortexParts_mem_partsWindow hf) z
+  exact contDiffAt_compLeft (n := ⊤) (fun x hx ↦ (contDiffAt_fieldOfParts hx).contDiffWithinAt)
+    (hopen.mem_nhdsSet.2 (partsWindow_subset _)) (isCompact_partsWindow _) (by norm_num)
+    (ball_vortexParts_subset_partsWindow c₀)
 
 /-! ### Smooth dependence on the divisor -/
 
@@ -492,17 +477,18 @@ theorem contDiff_polynomialVortexLp_monicOfCoeff :
   set R := ‖vortexParts c₀ c₀‖ + 1
   have hF := contDiff_vortexParts c₀
   have hcomp : ContDiffAt ℝ ∞
-      (fun c ↦ toLpTop μ⊤ ℝ (fieldOfPartsBCF R (vortexParts c₀ c))) c₀ :=
+      (fun c ↦ toLpTop μ⊤ ℝ (compLeft fieldOfParts (vortexParts c₀ c))) c₀ :=
     (toLpTop μ⊤ ℝ : (ℂ →ᵇ EuclideanSpace ℝ (Fin 4)) →L[ℝ] _).contDiff.contDiffAt.comp c₀
-      ((contDiffAt_fieldOfPartsBCF c₀).comp c₀ hF.contDiffAt)
+      ((contDiffAt_compLeft_fieldOfParts c₀).comp c₀ hF.contDiffAt)
   refine hcomp.congr_of_eventuallyEq ?_
   filter_upwards [hF.continuous.continuousAt.preimage_mem_nhds
     (ball_mem_nhds (vortexParts c₀ c₀) (by norm_num : (0 : ℝ) < 1 / 8))] with c hc
   refine Lp.ext ?_
   filter_upwards [polynomialVortexLp_ae_eq (monicOfCoeff c),
-    coeFn_toLpTop μ⊤ (𝕜 := ℝ) (fieldOfPartsBCF R (vortexParts c₀ c)),
+    coeFn_toLpTop μ⊤ (𝕜 := ℝ) (compLeft fieldOfParts (vortexParts c₀ c)),
     ae_restrict_of_ae (ae_fieldOfParts_vortexParts c₀ c)] with z h₁ h₂ h₃
-  rw [h₁, h₂, fieldOfPartsBCF_apply (vortexParts_mem_partsWindow hc), h₃]
+  rw [h₁, h₂, compLeft_apply_of_isCompact (isCompact_partsWindow R) (continuousOn_fieldOfParts R)
+    (vortexParts_mem_partsWindow hc), h₃]
 
 /-- **The adjoint block at a vortex has a continuous left inverse.** At the vortex of a monic
 polynomial of positive degree, `L_P* : H¹(ℂ)⁴ → L²(ℂ; ℝ⁴)` is injective with closed range, so it
@@ -532,6 +518,28 @@ theorem continuous_orthogonalLeftInverse_sobolevGaugeFixedAdjoint_polynomialVort
       (f := fun y ↦ sobolevGaugeFixedAdjoint (polynomialVortexLp (P y)))
       (continuous_sobolevGaugeFixedAdjoint.comp
         (continuous_polynomialVortexLp hm hdeg hcoeff)).continuousAt
+
+/-- **The right inverses of `L_P` and the left inverses of `L_P*` are bounded uniformly over a
+compact window of divisors.** For a family of monic polynomials `P y` of a fixed degree `m ≥ 1`
+whose coefficients depend continuously on `y`, and a compact set `K` of parameters, one constant
+bounds, for every `y ∈ K`, the right inverse of `L_{P y}` with values `L²`-orthogonal to its kernel
+and the left inverse of `L_{P y}*` vanishing on the `L²`-orthogonal complement of its range. -/
+theorem exists_forall_norm_orthogonalRightInverse_le_and_orthogonalLeftInverse_le_of_isCompact
+    {Y : Type*} [TopologicalSpace Y] {P : Y → _root_.Polynomial ℂ} (hm : 0 < m)
+    (hmonic : ∀ y, (P y).Monic) (hdeg : ∀ y, (P y).natDegree = m)
+    (hcoeff : ∀ k, Continuous fun y ↦ (P y).coeff k) {K : Set Y} (hK : IsCompact K) :
+    ∃ M : ℝ, ∀ y ∈ K,
+      ‖ContinuousLinearMap.orthogonalRightInverse sobolevFieldValues
+        (sobolevGaugeFixedOperator (polynomialVortexLp (P y)))‖ ≤ M ∧
+      ‖(sobolevGaugeFixedAdjoint (polynomialVortexLp (P y))).orthogonalLeftInverse‖ ≤ M := by
+  obtain ⟨C₁, hC₁⟩ := exists_norm_orthogonalRightInverse_sobolevGaugeFixedOperator_le_of_isCompact
+    hm hmonic hdeg hcoeff hK
+  obtain ⟨C₂, hC₂⟩ := hK.exists_bound_of_continuousOn
+    (E := Lp (EuclideanSpace ℝ (Fin 4)) 2 μ⊤ →L[ℝ] (Fin 4 → W1p (volume : Measure ℂ) ⊤ 2))
+    (continuous_orthogonalLeftInverse_sobolevGaugeFixedAdjoint_polynomialVortexLp hm
+      hmonic hdeg hcoeff).continuousOn
+  exact ⟨max C₁ C₂, fun y hy ↦ ⟨(hC₁ y hy).trans (le_max_left _ _),
+    (hC₂ y hy).trans (le_max_right _ _)⟩⟩
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] {P : X → _root_.Polynomial ℂ}
   {n : ℕ∞}

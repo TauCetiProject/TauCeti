@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.Algebra.Star.Unitary.Basic
+import TauCeti.Data.Matrix.Block
 import TauCeti.NumberTheory.NumberField.CMField.UnimodularHermitian
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Matrix
 
@@ -34,6 +35,10 @@ group. The Gram matrix may be degenerate.
   the finite adeles with entries in `Ô`.
 * `TauCeti.exists_mem_integralAdelicUnitaryGroup_smul_single_eq`: `K₀` moves a standard basis
   vector to every integral vector of norm one.
+* `TauCeti.exists_mem_integralAdelicUnitaryGroup_submatrix_eq`: orthonormal integral columns are
+  columns of an element of `K₀`, at any prescribed positions. The cases of the first and of the last
+  columns are `TauCeti.exists_mem_integralAdelicUnitaryGroup_toCols₁_eq` and
+  `TauCeti.exists_mem_integralAdelicUnitaryGroup_toCols₂_eq`.
 
 ## Method
 
@@ -198,5 +203,63 @@ theorem exists_mem_integralAdelicUnitaryGroup_smul_single_eq {ζ₄ ζ₇ : E}
     by_cases hi : i = i₀ <;> simp [X, hi]
   rw [hXe] at hkXY
   exact ⟨⟨k, hk⟩, funext fun i ↦ congrFun (congrFun hkXY i) ()⟩
+
+/-- **Orthonormal integral columns are columns of `K₀`.** Let the CM field `E` contain a primitive
+fourth and a primitive seventh root of unity. If `Z` is a matrix over the finite adeles with entries
+in `Ô` and `Zᴴ * Z = 1`, and `f` is an injective map from its columns to the indices of its rows,
+then some `k` in the integral subgroup `K₀` of the finite adelic unitary group has the column `j` of
+`Z` as its column `f j`, for all `j`. -/
+theorem exists_mem_integralAdelicUnitaryGroup_submatrix_eq {ζ₄ ζ₇ : E}
+    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {f : κ → ι} (hf : Function.Injective f)
+    {Z : Matrix ι κ 𝔸ᶠ[E]} (hZ : ∀ i j, Z i j ∈ integralAdeles (𝓞 E) E) (hZZ : Zᴴ * Z = 1) :
+    ∃ k ∈ integralAdelicUnitaryGroup E ι,
+      (((k : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).submatrix id f =
+        Z := by
+  set X : Matrix ι κ 𝔸ᶠ[E] := (1 : Matrix ι ι 𝔸ᶠ[E]).submatrix id f with hX_def
+  have hX (i : ι) (j : κ) : X i j ∈ integralAdeles (𝓞 E) E := by
+    rw [hX_def, submatrix_apply, Matrix.one_apply]
+    split_ifs
+    exacts [one_mem _, zero_mem _]
+  have hXX : Xᴴ * X = 1 := by
+    rw [hX_def, conjTranspose_submatrix, conjTranspose_one]
+    ext i j
+    simp [Matrix.mul_apply, Matrix.one_apply, hf.eq_iff]
+  obtain ⟨k, hk, hkZ⟩ := exists_mem_integralAdelicUnitaryGroup_mul_eq_of_forall_mem h₄ h₇ hX hZ
+    (fun j i ↦ star_mem_integralAdeles_iff.2 (hX i j))
+    (fun j i ↦ star_mem_integralAdeles_iff.2 (hZ i j)) hXX hZZ (hXX.trans hZZ.symm)
+  refine ⟨k, hk, ?_⟩
+  rw [← hkZ]
+  ext i j
+  simp [hX_def, Matrix.mul_apply, Matrix.one_apply]
+
+omit [Finite κ] in
+/-- **Orthonormal integral columns are first columns of `K₀`.** Let the CM field `E` contain a
+primitive fourth and a primitive seventh root of unity. If `Z` is a matrix of `m` columns over the
+finite adeles with entries in `Ô` and `Zᴴ * Z = 1`, then some `k` in the integral subgroup `K₀` of
+the finite adelic unitary group of rank `m + n` has `Z` as its first block of columns. -/
+theorem exists_mem_integralAdelicUnitaryGroup_toCols₁_eq [Fintype κ] {ζ₄ ζ₇ : E}
+    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {Z : Matrix (ι ⊕ κ) ι 𝔸ᶠ[E]}
+    (hZ : ∀ i j, Z i j ∈ integralAdeles (𝓞 E) E) (hZZ : Zᴴ * Z = 1) :
+    ∃ k ∈ integralAdelicUnitaryGroup E (ι ⊕ κ),
+      (((k : finiteAdelicUnitaryGroup E (ι ⊕ κ)) : GL (ι ⊕ κ) 𝔸ᶠ[E]) :
+        Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]).toCols₁ = Z := by
+  obtain ⟨k, hk, hkZ⟩ :=
+    exists_mem_integralAdelicUnitaryGroup_submatrix_eq h₄ h₇ Sum.inl_injective hZ hZZ
+  exact ⟨k, hk, by ext i j; simp [← hkZ]⟩
+
+omit [Finite κ] in
+/-- **Orthonormal integral columns are last columns of `K₀`.** This is
+`TauCeti.exists_mem_integralAdelicUnitaryGroup_toCols₁_eq` for the last block of columns: a matrix
+`Z` of `n` columns with entries in `Ô` and `Zᴴ * Z = 1` is the last block of columns of some `k` in
+the integral subgroup `K₀` of rank `m + n`. -/
+theorem exists_mem_integralAdelicUnitaryGroup_toCols₂_eq [Fintype κ] {ζ₄ ζ₇ : E}
+    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {Z : Matrix (ι ⊕ κ) κ 𝔸ᶠ[E]}
+    (hZ : ∀ i j, Z i j ∈ integralAdeles (𝓞 E) E) (hZZ : Zᴴ * Z = 1) :
+    ∃ k ∈ integralAdelicUnitaryGroup E (ι ⊕ κ),
+      (((k : finiteAdelicUnitaryGroup E (ι ⊕ κ)) : GL (ι ⊕ κ) 𝔸ᶠ[E]) :
+        Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]).toCols₂ = Z := by
+  obtain ⟨k, hk, hkZ⟩ :=
+    exists_mem_integralAdelicUnitaryGroup_submatrix_eq h₄ h₇ Sum.inr_injective hZ hZZ
+  exact ⟨k, hk, by ext i j; simp [← hkZ]⟩
 
 end TauCeti

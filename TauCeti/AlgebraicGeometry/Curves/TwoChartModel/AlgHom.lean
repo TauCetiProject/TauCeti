@@ -9,6 +9,10 @@ public import TauCeti.AlgebraicGeometry.Birational.AlgHom
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Map
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Proper
 
+-- Proof-only: a morphism over `k` of schemes locally of finite type over `k` is locally of finite
+-- type.
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
+
 /-!
 # Morphisms of two-chart models are embeddings of function fields
 
@@ -42,11 +46,15 @@ regular projective curves.
 
 ## Main results
 
-* the instances `(homOfAlgHom …).IsOver (Spec k)` and `IsDominant (homOfAlgHom …)`.
+* the instances `(homOfAlgHom …).IsOver (Spec k)`, `IsDominant (homOfAlgHom …)` and
+  `LocallyOfFiniteType (homOfAlgHom …)`.
 * `TauCeti.AlgebraicGeometry.twoChartModel.functionFieldEquiv_functionFieldMap_homOfAlgHom`: the
   pullback of rational functions along `homOfAlgHom φ` is `φ`.
 * `TauCeti.AlgebraicGeometry.twoChartModel.eq_homOfAlgHom_iff`: a dominant morphism is
   `homOfAlgHom φ` exactly when its pullback of rational functions is `φ`.
+* `TauCeti.AlgebraicGeometry.twoChartModel.homOfAlgHom_injective` and
+  `TauCeti.AlgebraicGeometry.twoChartModel.homOfAlgHom_eq_id_iff`: distinct embeddings induce
+  distinct morphisms, and only the identity induces the identity.
 * `TauCeti.AlgebraicGeometry.twoChartModel.homOfAlgHom_id` and
   `TauCeti.AlgebraicGeometry.twoChartModel.homOfAlgHom_comp`: functoriality.
 * `TauCeti.AlgebraicGeometry.twoChartModel.map_eq_homOfAlgHom`: the morphism glued from the chart
@@ -100,6 +108,11 @@ instance : IsDominant (homOfAlgHom hF hF' hx hx' hxt hx't φ) := by
   rw [homOfAlgHom]
   infer_instance
 
+/-- `homOfAlgHom φ` is locally of finite type, the two-chart models being locally of finite type
+over `k`. -/
+instance : LocallyOfFiniteType (homOfAlgHom hF hF' hx hx' hxt hx't φ) :=
+  Scheme.Hom.locallyOfFiniteType_of_isOver (Spec (.of k)) _
+
 /-- The pullback of rational functions along `homOfAlgHom φ` is the map of function fields given by
 `φ`. -/
 private theorem functionFieldMap_homOfAlgHom :
@@ -131,6 +144,14 @@ theorem eq_homOfAlgHom_iff (f : twoChartModel hF' hx' ⟶ twoChartModel hF hx)
   refine (functionFieldEquiv hx't).injective ?_
   simp [h, functionFieldAlgHom]
 
+/-- **Distinct `k`-embeddings induce distinct morphisms of two-chart models**: `φ` is recovered
+from `homOfAlgHom φ` as its pullback of rational functions. -/
+theorem homOfAlgHom_injective :
+    Function.Injective (homOfAlgHom hF hF' hx hx' hxt hx't) := by
+  intro φ ψ h
+  ext z
+  simpa using (eq_homOfAlgHom_iff hF hF' hx hx' ψ _).mp h z
+
 /-! ### Functoriality -/
 
 variable {hF hx} in
@@ -145,6 +166,13 @@ private theorem functionFieldAlgHom_id :
 @[simp]
 theorem homOfAlgHom_id : homOfAlgHom hF hF hx hx hxt hxt (AlgHom.id k F) = 𝟙 _ := by
   rw [homOfAlgHom, functionFieldAlgHom_id, Scheme.homOfFunctionFieldAlgHom_id]
+
+/-- **Only the identity induces the identity**: `homOfAlgHom φ` is the identity of the two-chart
+model exactly when `φ` is the identity of `F`. -/
+@[simp]
+theorem homOfAlgHom_eq_id_iff (φ : F →ₐ[k] F) :
+    homOfAlgHom hF hF hx hx hxt hxt φ = 𝟙 _ ↔ φ = AlgHom.id k F := by
+  rw [← homOfAlgHom_id hF hx (hxt := hxt), (homOfAlgHom_injective hF hF hx hx).eq_iff]
 
 variable {F'' : Type u} [Field F''] [Algebra k F''] (hF'' : IsFunctionField k F'') {x'' : F''}
   (hx'' : x'' ≠ 0) {hx''t : Transcendental k x''}

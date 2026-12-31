@@ -32,7 +32,7 @@ open Function
 
 namespace TauCeti.Huber.BanachModule.CompletedTensor
 
-variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+variable {A : Type*} [CommRing A] [TopologicalSpace A]
   {U : Type*} [AddCommGroup U] [Module A U] [TopologicalSpace U]
   {V : Type*} [AddCommGroup V] [Module A V] [TopologicalSpace V]
   {Q : Type*} [AddCommGroup Q] [Module A Q] [TopologicalSpace Q]

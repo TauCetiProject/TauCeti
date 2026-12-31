@@ -15,11 +15,14 @@ For positive rational edge lengths the harmonic and exact subspaces of a multigr
 many actual edges are complementary over every characteristic-zero field
 (`Graph.isCompl_harmonic_exact`, in `TauCeti.Combinatorics.Graph.HarmonicCochain`). The harmonic
 projection selects the unique harmonic representative modulo exact cochains. It commutes with
-coefficient extension and with sign changes on reversed edges.
+coefficient extension, with sign changes on reversed edges, and with relabelling vertices, edges
+and lengths compatibly with the endpoint maps.
 
 ## Main results
 
 - `Graph.harmonicProjectionOnto` is the linear projection onto the harmonic subspace.
+- `Graph.harmonicProjectionOnto_comp_equiv`: the harmonic part of a relabelled cochain is the
+  relabelled harmonic part.
 
 This is the rational-length version of Besser, *p-adic heights and Vologodsky integration*,
 arXiv:1711.06957, Definitions 4.1–4.3 and Theorem 4.4.
@@ -179,5 +182,27 @@ theorem Orientation.harmonicProjectionOnto_reverseOn (o : G.Orientation)
         G.edgeSet → K) := by
   rw [o.reverseOn_tail_eq_edgeSwapTail, o.reverseOn_head_eq_edgeSwapHead]
   exact harmonicProjectionOnto_swap K o.tail o.head length hpos s c
+
+/-- Relabelling vertices and edges compatibly with the endpoint maps commutes with harmonic
+projection, when the lengths are relabelled along with the cochain: the harmonic part of a
+pulled-back cochain is the pulled-back harmonic part. -/
+theorem harmonicProjectionOnto_comp_equiv {V' : Type*} {E' : Type*} {G' : Graph V' E'}
+    (eV : G.vertexSet ≃ G'.vertexSet) (eE : G.edgeSet ≃ G'.edgeSet)
+    {tail head : G.edgeSet → G.vertexSet} {tail' head' : G'.edgeSet → G'.vertexSet}
+    (K : Type w) [Field K] [CharZero K] [Fintype G.edgeSet] [Fintype G'.edgeSet]
+    (htail : ∀ e, tail' (eE e) = eV (tail e)) (hhead : ∀ e, head' (eE e) = eV (head e))
+    (length : G'.edgeSet → ℚ) (hpos : ∀ e, 0 < length e) (c : G'.edgeSet → K) :
+    (harmonicProjectionOnto K tail head (length ∘ eE) (fun e ↦ hpos (eE e)) (c ∘ eE) :
+        G.edgeSet → K) =
+      (harmonicProjectionOnto K tail' head' length hpos c : G'.edgeSet → K) ∘ eE := by
+  have hφ (f : G'.edgeSet → K) : (LinearMap.funLeft K K eE).toAddMonoidHom f = f ∘ eE :=
+    funext (LinearMap.funLeft_apply K K eE f)
+  simp only [harmonicProjectionOnto_def, Submodule.coe_projectionOnto_apply, ← hφ]
+  refine Submodule.projection_map_apply_of_mem (isCompl_harmonic_exact K tail' head' length hpos)
+    (isCompl_harmonic_exact K tail head _ fun e ↦ hpos (eE e)) _ (fun h hh ↦ ?_) (fun r hr ↦ ?_) c
+  · rw [hφ]
+    exact (comp_equiv_mem_harmonicCochains_iff eV eE K htail hhead length).2 hh
+  · rw [hφ]
+    exact (comp_equiv_mem_exactCochains_iff eV eE K htail hhead).2 hr
 
 end Graph

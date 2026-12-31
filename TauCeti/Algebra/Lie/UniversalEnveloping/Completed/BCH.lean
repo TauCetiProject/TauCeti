@@ -66,7 +66,7 @@ of the corresponding finite enveloping quotient. -/
 noncomputable def truncatedBCHToUnits (k : ℕ) :
     BCHGroup (d.truncatedLie ℒ k) →* (U ⧸ (F).ideal (k + 1))ˣ where
   toFun g := nilpotentExpUnit (isNilpotent_truncatedLieToU d ℒ k (BCHGroup.log g))
-  map_one' := Units.ext (by simp [IsNilpotent.exp_zero])
+  map_one' := Units.ext (by simp)
   map_mul' g h := Units.ext <| by
     rw [Units.val_mul, coe_nilpotentExpUnit, coe_nilpotentExpUnit, coe_nilpotentExpUnit,
       BCHGroup.log_mul]

@@ -38,6 +38,9 @@ generic Shapiro map with `res a ⌣ b`, while the coefficient trace sends this f
 * `TauCeti.coindTopPairing_trace`, `TauCeti.coindTopPairing_coindTraceHom`: the trace commutes
   with the pairing.
 * `TauCeti.TopPairing.cup_projection`: **the projection formula in every bidegree**.
+* `TauCeti.ContinuousCohomology.corestriction_cup_res`: the projection formula for discrete
+  modules, for the corestriction `TauCeti.ContinuousCohomology.corestriction` of discrete
+  modules.
 
 ## References
 
@@ -311,5 +314,40 @@ theorem cup_projection [TotallyDisconnectedSpace G]
     (coindTopPairing_coindTraceHom U hU Y₀ Z₀ P) m n a b
 
 end TopPairing
+
+/-! ### Discrete coefficient modules -/
+
+namespace ContinuousCohomology
+
+variable {G : Type v} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  [TotallyDisconnectedSpace G] (U : Subgroup G) (hU : IsOpen (U : Set G)) [U.FiniteIndex]
+  {M N P : Type v} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+  [DistribMulAction G M] [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
+  [DistribMulAction G N] [ContinuousSMul G N] [AddCommGroup P] [TopologicalSpace P]
+  [DiscreteTopology P] [DistribMulAction G P] [ContinuousSMul G P]
+  (μ : M →+ N →+ P) (hμ : ∀ (g : G) (m : M) (n : N), μ (g • m) (g • n) = g • μ m n)
+
+/-- **The projection formula for discrete modules** in every bidegree: for an equivariant
+biadditive map `μ : M × N → P` of discrete `G`-modules, `a ∈ Hᵐ(G, M)` and `b ∈ Hⁿ(U, N)`,
+`cor (res a ⌣ b) = a ⌣ cor b`, for the all-degree corestriction
+`TauCeti.ContinuousCohomology.corestriction` of discrete modules. -/
+theorem corestriction_cup_res (m n : ℕ)
+    (a : continuousCohomology m (ofDiscreteModule ℤ G M))
+    (b : continuousCohomology n (ofDiscreteModule ℤ U N)) :
+    corestriction U P hU (m + n)
+        ((ofDiscreteModulePairing μ fun (u : U) ↦ hμ u).cup m n
+          (res U (ofDiscreteModule ℤ G M) m a) b) =
+      (ofDiscreteModulePairing μ hμ).cup m n a (corestriction U N hU n b) := by
+  -- the restricted pairing has the same bilinear map as the pairing over `G`
+  have hPres : (ofDiscreteModulePairing μ fun (u : U) ↦ hμ u).bil =
+      (ofDiscreteModulePairing μ hμ).bil :=
+    LinearMap.ext fun x ↦ LinearMap.ext fun y ↦
+      (ofDiscreteModulePairing_bil_apply μ (fun (u : U) ↦ hμ u) x y).trans
+        (ofDiscreteModulePairing_bil_apply μ hμ x y).symm
+  rw [← corestrictionTopRep_ofDiscreteModule, ← corestrictionTopRep_ofDiscreteModule]
+  exact TopPairing.cup_projection U hU ⟨_, ofDiscreteModule_isSmoothDiscrete ℤ G N⟩
+    ⟨_, ofDiscreteModule_isSmoothDiscrete ℤ G P⟩ _ _ hPres m n a b
+
+end ContinuousCohomology
 
 end TauCeti

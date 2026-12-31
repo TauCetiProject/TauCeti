@@ -6,7 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
+public import Mathlib.RingTheory.Noetherian.Defs
+import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
+import TauCeti.RingTheory.Flat.NonZeroDivisors
+import TauCeti.RingTheory.MvPowerSeries.InitialSegment
+import Mathlib.RingTheory.MvPowerSeries.Equiv
 import Mathlib.Algebra.Ring.Hom.InjSurj
+import Mathlib.RingTheory.MvPowerSeries.Inverse
+import Mathlib.RingTheory.MvPowerSeries.Substitution
 
 /-!
 # Non-zero-divisors of multivariate power series
@@ -18,20 +25,31 @@ regular? It is, and this file proves it. It also records that power series over 
 domain, the multivariate analogue of Mathlib's instance for `PowerSeries`; subrings of power
 series, such as Tate algebras, then inherit `IsDomain` from Mathlib's subring instance.
 
+Over a noetherian commutative ring, polynomials that are non-zero-divisors remain
+non-zero-divisors as power series. This lets us cancel polynomial denominators in equations
+for rational power series.
+
 ## Main results
 
 * `MvPowerSeries.X_sub_X_mem_nonZeroDivisors`: for `i ≠ j`, the difference `X i - X j` is a
   non-zero-divisor of `MvPowerSeries σ R` over an arbitrary ring.
 * `MvPowerSeries.isDomain_of_isDomain`: a semiring whose power series ring is a domain is
   a domain.
+* `MvPolynomial.coe_mem_nonZeroDivisors` shows that over a noetherian commutative ring,
+  a regular polynomial remains regular as a power series.
+* `MvPowerSeries.prime_X`: over a domain, the variables are prime, the multivariate analogue of
+  Mathlib's `PowerSeries.prime_X`.
 
 ## Implementation notes
 
-The proof is a coefficient recursion rather than a cancellation in `R`, which is what lets the
-hypotheses on `R` drop. Reading `f * (X i - X j) = 0` at the exponent `d + single i 1` gives
+The proof of `MvPowerSeries.X_sub_X_mem_nonZeroDivisors` uses coefficient recursion
+without cancelling in `R`. Reading `f * (X i - X j) = 0` at the exponent `d + single i 1` gives
 `coeff d f = coeff (d + single i 1 - single j 1) f` when `d j ≠ 0`, and `coeff d f = 0` when
 `d j = 0`, since the `X j` term is then absent for degree reasons. Each step lowers the
 `j`-exponent by one, so induction on `d j` walks every coefficient down to that base case.
+
+For `MvPolynomial.coe_mem_nonZeroDivisors`, we restrict to finite sets of variables containing
+those of the polynomial and use flatness of the adic completion in each finite set.
 -/
 
 public section
@@ -82,5 +100,48 @@ theorem X_sub_X_mem_nonZeroDivisors [Ring R] {i j : σ} (hij : i ≠ j) :
     (f.commute_X i).sub_right (f.commute_X j)
   rw [mem_nonZeroDivisors_iff]
   exact ⟨fun f hf ↦ main f ((hcomm f).eq.trans hf), main⟩
+
+/-- **Variables are prime.** Over a domain `R`, each variable `X i` is a prime element of
+`MvPowerSeries σ R`: setting `X i` to zero is a ring endomorphism whose kernel is `(X i)`. -/
+theorem prime_X [CommRing R] [IsDomain R] (i : σ) : Prime (X i : MvPowerSeries σ R) := by
+  classical
+  -- `e` sets the variable `i` to zero, and `X i ∣ f` exactly when `e f = 0`.
+  set e := rescale (({i}ᶜ : Set σ).indicator (1 : σ → R))
+  have hdvd (f : MvPowerSeries σ R) : X i ∣ f ↔ e f = 0 := by
+    rw [X_dvd_iff, MvPowerSeries.ext_iff]
+    simp [e, or_iff_not_imp_left]
+  refine ⟨nonZeroDivisors.ne_zero X_mem_nonZeroDivisors,
+    fun h ↦ by simpa using (isUnit_iff_constantCoeff.1 h).ne_zero, fun f g h ↦ ?_⟩
+  rw [hdvd, map_mul] at h
+  rw [hdvd, hdvd]
+  exact mul_eq_zero.1 h
+
+/-- Over a noetherian commutative ring, a non-zero-divisor of `MvPolynomial σ R` remains a
+non-zero-divisor of `MvPowerSeries σ R` for any type of variables `σ`. -/
+theorem _root_.MvPolynomial.coe_mem_nonZeroDivisors {σ R : Type*} [CommRing R]
+    [IsNoetherianRing R] {Q : MvPolynomial σ R} (hQ : Q ∈ nonZeroDivisors (MvPolynomial σ R)) :
+    (Q : MvPowerSeries σ R) ∈ nonZeroDivisors (MvPowerSeries σ R) := by
+  -- Restrict to finite sets containing the variables of Q, where the adic completion is flat.
+  classical
+  refine mem_nonZeroDivisors_iff_left.mpr fun F h ↦ ?_
+  let e (s : Finset σ) := Function.Embedding.subtype (· ∈ Q.vars ∪ s)
+  refine ext_killCompl e (fun s ↦ ⟨s, fun i hi ↦ ⟨⟨i, Finset.mem_union_right _ hi⟩, rfl⟩⟩)
+    fun s ↦ ?_
+  obtain ⟨q, hq⟩ := Q.exists_rename_eq_of_vars_subset_range (e s) (e s).injective
+    (fun i hi ↦ ⟨⟨i, Finset.mem_union_left _ hi⟩, rfl⟩)
+  have hreg := mem_nonZeroDivisors_of_injective (MvPolynomial.rename_injective _ (e s).injective)
+    (hq.symm ▸ hQ : MvPolynomial.rename (e s) q ∈ nonZeroDivisors _)
+  let τ := ↥(Q.vars ∪ s)
+  have : Module.Flat (MvPolynomial τ R) (MvPowerSeries τ R) :=
+    Module.Flat.of_linearEquiv (toAdicCompletionAlgEquiv τ R).toLinearEquiv
+  have hc : (q : MvPowerSeries τ R) ∈ nonZeroDivisors (MvPowerSeries τ R) := by
+    have he : algebraMap (MvPolynomial τ R) (MvPowerSeries τ R) q = ↑q := by
+      rw [algebraMap_apply', Algebra.algebraMap_self, map_id, RingHom.id_apply]
+    rw [← he]
+    exact Module.Flat.algebraMap_mem_nonZeroDivisors hreg
+  rw [← hq, ← rename_coe] at h
+  rw [map_zero]
+  apply (mul_left_mem_nonZeroDivisors_eq_zero_iff hc).mp
+  simpa only [map_mul, killCompl_rename_app, map_zero] using congrArg (killCompl (e s)) h
 
 end MvPowerSeries

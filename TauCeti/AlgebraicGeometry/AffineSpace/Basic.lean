@@ -43,25 +43,94 @@ sections as polynomial variables, also after evaluation along an algebra map.
   `Spec R` for a variable type lifted into the scheme universe.
 * `AlgebraicGeometry.AffineSpace.specMvPolynomialIsoAffineSpaceULift_hom_left_appTop_coord`:
   the coordinate formula for the lifted spectrum comparison.
+* `AlgebraicGeometry.AffineSpace.comp_toSpecMvPolyIntEquiv_symm`: precomposition of the morphism
+  to the integral affine space given by a family of functions.
+* `AlgebraicGeometry.AffineSpace.homOfVector_map`: change of the base of affine space on morphisms
+  given by a family of functions.
+* `AlgebraicGeometry.AffineSpace.pullbackLift_comp_homOfVector`: the morphism `S ×_Z E ⟶ 𝔸(n; S)`
+  induced by `E ⟶ 𝔸ⁿ_ℤ`, on points given by their two components.
+* `AlgebraicGeometry.AffineSpace.isPullback_homOfVector`: a base change of the morphism
+  `X ⟶ 𝔸ⁿ_ℤ` given by functions on `X` is also a base change of the corresponding morphism
+  `X ⟶ 𝔸(n; S)`.
 * `AlgebraicGeometry.AffineSpace.homOfVector_appLE_coord`: the coordinate equation for
   `homOfVector` on restrictions to arbitrary opens.
 * `AlgebraicGeometry.AffineSpace.homOfVector_inj` and
   `AlgebraicGeometry.AffineSpace.specMap_comp_homOfVector`: a morphism `homOfVector f v` determines
   `f` and `v`, and `Spec.map ψ` acts on ring-valued points of affine space through `ψ` on the
   coordinates.
+* `AlgebraicGeometry.AffineSpace.infinite_rationalPoints`: affine space in a nonempty family of
+  coordinates over an infinite commutative ring `R` has infinitely many `R`-points over `Spec R`.
 * `AlgebraicGeometry.AffineSpace.homOfAlgebra`: the evaluation morphism
   `Spec (.of A) ⟶ 𝔸(n; Spec (.of R))` attached to a coordinate tuple `x : n → A`.
+* `AlgebraicGeometry.AffineSpace.isLocallyNoetherian`: affine space in finitely many coordinates
+  over a locally Noetherian scheme is locally Noetherian.
+* `AlgebraicGeometry.AffineSpace.locallyOfFiniteType_over`: affine space in finitely many
+  coordinates over a scheme locally of finite type over `B` is locally of finite type over `B`.
+* `AlgebraicGeometry.AffineSpace.isSeparated_of_isOver`: morphisms over `S` from an affine space
+  over `S` are separated.
 -/
 
 public section
 
-open CategoryTheory MvPolynomial
+open CategoryTheory Limits MvPolynomial
 
 namespace AlgebraicGeometry.AffineSpace
 
 universe u
 
 noncomputable section
+
+/-- Affine space in finitely many coordinates over a locally Noetherian scheme is locally
+Noetherian. -/
+instance isLocallyNoetherian (n : Type u) [Finite n] (S : Scheme.{u}) [IsLocallyNoetherian S] :
+    IsLocallyNoetherian 𝔸(n; S) :=
+  LocallyOfFiniteType.isLocallyNoetherian (𝔸(n; S) ↘ S)
+
+/-- Affine space in finitely many coordinates over a scheme locally of finite type over `B` is
+locally of finite type over `B`. -/
+instance locallyOfFiniteType_over (n : Type u) [Finite n] (S B : Scheme.{u}) [S.Over B]
+    [LocallyOfFiniteType (S ↘ B)] : LocallyOfFiniteType (𝔸(n; S) ↘ B) := by
+  rw [← comp_over (𝔸(n; S) ↘ S) B]
+  infer_instance
+
+/-- Morphisms over `S` from an affine space over `S` are separated, for instance the coordinate
+projections. -/
+instance isSeparated_of_isOver {ι : Type u} {S Y : Scheme.{u}} [Y.Over S] (f : 𝔸(ι; S) ⟶ Y)
+    [f.IsOver S] : IsSeparated f :=
+  have : IsSeparated (f ≫ Y ↘ S) := by
+    rw [comp_over]
+    infer_instance
+  .of_comp f (Y ↘ S)
+
+/-- The morphism to the integral affine space given by functions `v` on `Y`, composed with
+`f : X ⟶ Y`, is the morphism given by the pullbacks of `v` along `f`. -/
+@[reassoc]
+lemma comp_toSpecMvPolyIntEquiv_symm {X Y : Scheme.{u}} {n : Type u} (f : X ⟶ Y)
+    (v : n → Γ(Y, ⊤)) :
+    f ≫ (toSpecMvPolyIntEquiv n).symm v = (toSpecMvPolyIntEquiv n).symm (f.appTop ∘ v) := by
+  refine (toSpecMvPolyIntEquiv n).injective (funext fun i ↦ ?_)
+  rw [toSpecMvPolyIntEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
+    Function.comp_apply]
+
+/-- The image under `Spec.map ψ` of the ring-valued point of the integral affine space with
+coordinates `c` is the point with coordinates `ψ ∘ c`. -/
+lemma specMap_comp_toSpecMvPolyIntEquiv_symm {n : Type u} {C C' : CommRingCat.{u}} (ψ : C ⟶ C')
+    (c : n → C) :
+    Spec.map ψ ≫ (toSpecMvPolyIntEquiv n).symm (fun i ↦ (Scheme.ΓSpecIso C).inv (c i)) =
+      (toSpecMvPolyIntEquiv n).symm (fun i ↦ (Scheme.ΓSpecIso C').inv (ψ (c i))) := by
+  rw [comp_toSpecMvPolyIntEquiv_symm]
+  congr 1
+  funext i
+  exact congr($(Scheme.ΓSpecIso_inv_naturality ψ) (c i)).symm
+
+/-- Changing the base of affine space along `g` composes the base morphism of `homOfVector f v`
+with `g` and keeps the coordinates. -/
+@[reassoc (attr := simp)]
+lemma homOfVector_map {X S T : Scheme.{u}} {n : Type u} (f : X ⟶ S) (v : n → Γ(X, ⊤)) (g : S ⟶ T) :
+    homOfVector f v ≫ map n g = homOfVector (f ≫ g) v := by
+  refine hom_ext (by simp) fun i ↦ ?_
+  simp only [Scheme.Hom.comp_appTop, CommRingCat.comp_apply, map_appTop_coord,
+    homOfVector_appTop_coord]
 
 /-- Restricting the coordinates before pulling them back along `homOfVector` gives the
 corresponding restricted entries of the coordinate family. -/
@@ -86,6 +155,49 @@ lemma homOfVector_inj {X S : Scheme.{u}} {ι : Type u} {f g : X ⟶ S}
   · simpa using congr(($h).appTop (coord S i))
   · rintro ⟨rfl, rfl⟩
     rfl
+
+/-- The morphism `S ×_Z E ⟶ 𝔸(n; S)` induced by `e : E ⟶ 𝔸ⁿ_ℤ` sends the point with components
+`a` and `b` to the point over `a` with the coordinates of `b ≫ e`. -/
+@[reassoc]
+lemma pullbackLift_comp_homOfVector {T S E Z : Scheme.{u}} {n : Type u} {p : S ⟶ Z} {q : E ⟶ Z}
+    (a : T ⟶ S) (b : T ⟶ E) (h : a ≫ p = b ≫ q)
+    (e : E ⟶ Spec (.of (MvPolynomial n (ULift.{u} ℤ)))) :
+    pullback.lift a b h ≫
+        homOfVector (pullback.fst p q) (toSpecMvPolyIntEquiv n (pullback.snd p q ≫ e)) =
+      homOfVector a (toSpecMvPolyIntEquiv n (b ≫ e)) := by
+  rw [comp_homOfVector, homOfVector_inj]
+  refine ⟨pullback.lift_fst _ _ _, funext fun i ↦ ?_⟩
+  rw [Function.comp_apply, ← toSpecMvPolyIntEquiv_comp, pullback.lift_snd_assoc]
+
+/-- Let `Q` be the base change along `e : E ⟶ 𝔸ⁿ_ℤ` of the morphism `X ⟶ 𝔸ⁿ_ℤ` given by functions
+`v` on `X`. For `f : X ⟶ S`, the morphism `Q ⟶ S × E` is the base change of the morphism
+`X ⟶ 𝔸(n; S)` given by `f` and `v`, along the morphism `S × E ⟶ 𝔸(n; S)` induced by `e`. -/
+theorem isPullback_homOfVector {X S E Q : Scheme.{u}} {n : Type u} {f : X ⟶ S} {v : n → Γ(X, ⊤)}
+    {e : E ⟶ Spec (.of (MvPolynomial n (ULift.{u} ℤ)))} {q₁ : Q ⟶ X} {q₂ : Q ⟶ E}
+    (h : IsPullback q₁ q₂ ((toSpecMvPolyIntEquiv n).symm v) e) :
+    IsPullback q₁
+      (pullback.lift (q₁ ≫ f) q₂ (terminal.hom_ext _ _) :
+        Q ⟶ pullback (terminal.from S) (terminal.from E))
+      (homOfVector f v)
+      (homOfVector (pullback.fst _ _) (toSpecMvPolyIntEquiv n (pullback.snd _ _ ≫ e))) := by
+  refine .mk' ?_ (fun T φ φ' h₁ h₂ ↦ h.hom_ext h₁ ?_) fun T a c hac ↦ ?_
+  · rw [pullbackLift_comp_homOfVector, comp_homOfVector, homOfVector_inj]
+    refine ⟨rfl, funext fun i ↦ ?_⟩
+    rw [Function.comp_apply, ← h.w, toSpecMvPolyIntEquiv_comp, Equiv.apply_symm_apply]
+  · simpa using h₂ =≫ pullback.snd _ _
+  · have h₁ : a ≫ f = c ≫ pullback.fst _ _ := by simpa using hac =≫ 𝔸(n; S) ↘ S
+    have h₂ : a ≫ (toSpecMvPolyIntEquiv n).symm v = (c ≫ pullback.snd _ _) ≫ e := by
+      simpa [homOfVector_toSpecMvPoly] using hac =≫ toSpecMvPoly n S
+    exact ⟨h.lift a _ h₂, h.lift_fst _ _ _, by apply pullback.hom_ext <;> simp [h₁]⟩
+
+/-- Affine space in a nonempty family of coordinates over an infinite commutative ring `R` has
+infinitely many `R`-points over `Spec R`. For an infinite field these are its rational points. -/
+theorem infinite_rationalPoints (n : Type u) [Nonempty n] (R : Type u) [CommRing R] [Infinite R] :
+    Infinite {p : Spec (.of R) ⟶ 𝔸(n; Spec (.of R)) //
+      p ≫ 𝔸(n; Spec (.of R)) ↘ Spec (.of R) = 𝟙 _} :=
+  let e : R ≃+* Γ(Spec (.of R), ⊤) := (Scheme.ΓSpecIso (.of R)).symm.commRingCatIsoToRingEquiv
+  .of_injective (fun a : R ↦ ⟨homOfVector (𝟙 _) fun _ ↦ e a, homOfVector_over _ _⟩) fun _ _ hab ↦
+    e.injective (congrFun (homOfVector_inj.mp (congrArg Subtype.val hab)).2 (Classical.arbitrary n))
 
 /-- The image under `Spec.map ψ` of the ring-valued point of affine space over `t` with
 coordinates `c` is the point over `Spec.map ψ ≫ t` with coordinates `ψ ∘ c`. -/

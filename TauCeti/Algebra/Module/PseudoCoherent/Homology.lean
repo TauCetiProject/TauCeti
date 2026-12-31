@@ -19,12 +19,15 @@ Let `K` be a bounded above cochain complex of finitely generated projective modu
 (`TauCeti.Huber.IsPseudoCoherentOver.homology`). This is the algebraic half of the statement that a
 module sheaf which, placed in one degree, is a pseudo-coherent complex is a pseudo-coherent module
 sheaf (`TauCeti.AlgebraicGeometry.PseudoCoherence.isPseudoCoherentComplex_singleFunctor_obj_iff`).
+If `K` is only known to be exact in degrees above `n`, then `Hⁿ(K)` is still finitely generated
+(`TauCeti.Huber.IsPseudoCoherentOver.finite_homology`).
 
 The proof splits `Hⁿ(K)` as the cokernel of the boundaries `Bⁿ ⊆ Zⁿ` in the cycles.
 
 * The cycles `Zⁿ` are pseudocoherent by descending induction: above the top degree of `K` they are
   the whole term, and exactness in degree `i + 1 > n` makes `0 → Zⁱ → Kⁱ → Zⁱ⁺¹ → 0` exact, so
-  `TauCeti.Huber.IsPseudoCoherentOver.kernel` passes pseudocoherence from `Zⁱ⁺¹` to `Zⁱ`.
+  `TauCeti.Huber.IsPseudoCoherentOver.kernel` passes pseudocoherence from `Zⁱ⁺¹` to `Zⁱ`
+  (`TauCeti.Huber.IsPseudoCoherentOver.ker_d`, which needs exactness only above `n`).
 * The boundaries `Bⁿ` have the resolution `⋯ → Kⁿ⁻² → Kⁿ⁻¹ → Bⁿ → 0` by finitely generated
   projective modules, exact because `K` is exact below `n`, so they are pseudocoherent by
   `TauCeti.Huber.IsPseudoCoherentOver.of_exact`.
@@ -67,7 +70,7 @@ private theorem range_d (a : ℤ) (hfin : ∀ i ≤ a, Module.Finite R (K.X i))
 /-- The cycles `Zⁱ`, the kernel of `Kⁱ → Kⁱ⁺¹`, are pseudocoherent in every degree `i ≥ n` when
 `K` is bounded above, its terms `Kⁱ` with `i ≥ n` are pseudocoherent, and `K` is exact in every
 degree above `n`. -/
-private theorem ker_d (N n : ℤ) [K.IsStrictlyLE N]
+theorem ker_d (N n : ℤ) [K.IsStrictlyLE N]
     (hK : ∀ i, n ≤ i → IsPseudoCoherentOver R (K.X i) ⊤) (hex : ∀ i, n < i → K.ExactAt i)
     (i : ℤ) (hi : n ≤ i) : IsPseudoCoherentOver R (ker (K.d i (i + 1)).hom) ⊤ := by
   suffices h : ∀ k : ℕ, ∀ i, n ≤ i → N ≤ i + k →
@@ -95,6 +98,16 @@ private theorem ker_d (N n : ℤ) [K.IsStrictlyLE N]
       exact_iff.2 ((ker_codRestrict _ _ _).trans (Submodule.range_subtype _).symm)
     exact kernel (Submodule.injective_subtype _) hfg hg (hK i hni)
       (by simpa using ih (i + 1) (by lia) (by lia))
+
+/-- Let `K` be a bounded above cochain complex, exact in every degree above `n`, whose terms `Kⁱ`
+with `i ≥ n` are pseudocoherent. Then `Hⁿ(K)`, a quotient of the cycles `Zⁿ`, is finitely
+generated. -/
+theorem finite_homology (N n : ℤ) [K.IsStrictlyLE N]
+    (hK : ∀ i, n ≤ i → IsPseudoCoherentOver R (K.X i) ⊤) (hex : ∀ i, n < i → K.ExactAt i) :
+    Module.Finite R (K.homology n) :=
+  have := (ker_d K N n hK hex n le_rfl).finite
+  Module.Finite.of_surjective _
+    (K.moduleCatKerHomologyClass_surjective (n := n) (m := n + 1) (by simp))
 
 /-- **The cohomology of a bounded above complex of finite projective modules, exact outside one
 degree, is pseudocoherent.** Let `K` be a bounded above cochain complex of finitely generated

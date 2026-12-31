@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Bialgebra.ProductIdeal
 public import TauCeti.RingTheory.FiniteType.GenericPointLifting
 import Mathlib.RingTheory.FiniteStability
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
-import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RingTheory.FiniteType.AlgHom
 import TauCeti.RingTheory.TensorProduct.IsDomain
@@ -68,9 +67,7 @@ theorem Set.ContainsBasicOpenPoints.productIdeal {S : Set (WithConv (H →ₐ[k]
   obtain ⟨g, hg, hgS⟩ := containsBasicOpenPoints_iff.mp hI
   obtain ⟨g', hg', hgS'⟩ := containsBasicOpenPoints_iff.mp hJ
   have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-  let φ : H →ₐ[k] (H ⧸ I) ⊗[k] (H ⧸ J) :=
-    (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ k I) (Ideal.Quotient.mkₐ k J)).comp
-      (Bialgebra.comulAlgHom k H)
+  let φ : H →ₐ[k] (H ⧸ I) ⊗[k] (H ⧸ J) := Bialgebra.productCoordinateMap k I J
   have hφ : RingHom.ker (φ : H →+* (H ⧸ I) ⊗[k] (H ⧸ J)) = Bialgebra.productIdeal k I J :=
     (I.productIdeal_eq_ker J).symm
   have : Algebra.FiniteType k ((H ⧸ I) ⊗[k] (H ⧸ J)) :=
@@ -78,7 +75,7 @@ theorem Set.ContainsBasicOpenPoints.productIdeal {S : Set (WithConv (H →ₐ[k]
   have ht : Ideal.Quotient.mkₐ k I g ⊗ₜ[k] Ideal.Quotient.mkₐ k J g' ≠ 0 :=
     tmul_ne_zero (mt Ideal.Quotient.eq_zero_iff_mem.mp hg)
       (mt Ideal.Quotient.eq_zero_iff_mem.mp hg')
-  obtain ⟨a, ha, h⟩ := φ.exists_notMem_ker_forall_exists_comp_eq_and_apply_ne_zero (K := k)
+  obtain ⟨a, ha, h⟩ := φ.exists_notMem_ker_forall_exists_comp_eq_and_apply_ne_zero
     φ.finitePresentation_of_isNoetherianRing ht
   rw [hφ] at ha h
   refine containsBasicOpenPoints_iff.mpr ⟨a, ha, fun z hz hza ↦ ?_⟩
@@ -89,9 +86,7 @@ theorem Set.ContainsBasicOpenPoints.productIdeal {S : Set (WithConv (H →ₐ[k]
   let z₂ : WithConv (H →ₐ[k] k) :=
     toConv ((y.comp Algebra.TensorProduct.includeRight).comp (Ideal.Quotient.mkₐ k J))
   have hz : z = z₁ * z₂ := by
-    have h := AlgHom.toConv_comp_comulAlgHom
-      (y.comp (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ k I) (Ideal.Quotient.mkₐ k J)))
-    simpa [z₁, z₂, φ, AlgHom.comp_assoc, hy] using h
+    rw [← Bialgebra.toConv_comp_productCoordinateMap, hy, toConv_ofConv]
   have hne : z₁.ofConv g * z₂.ofConv g' ≠ 0 := by
     simpa [z₁, z₂, ← map_mul] using hyt
   have hz₁ : z₁ ∈ S := hgS z₁ (fun x hx ↦ by
@@ -111,11 +106,12 @@ theorem Submonoid.exists_isLeast_isPrime_containsBasicOpenPoints
       J ≤ RingHom.ker (Bialgebra.counitAlgHom k H : H →+* k) ∧
         (S : Set (WithConv (H →ₐ[k] k))).ContainsBasicOpenPoints J} P := by
   have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
+  have hε := RingHom.ker_isPrime (Bialgebra.counitAlgHom k H : H →+* k)
   -- The augmentation ideal itself is such an ideal; choose one of least height.
   obtain ⟨P, ⟨hPp, hPε, hPS⟩, hmin⟩ := exists_minimalFor_of_wellFoundedLT
     (fun J : Ideal H ↦ J.IsPrime ∧ J ≤ RingHom.ker (Bialgebra.counitAlgHom k H : H →+* k) ∧
       (S : Set (WithConv (H →ₐ[k] k))).ContainsBasicOpenPoints J) Ideal.height
-    ⟨_, RingHom.ker_isPrime _, le_rfl, (Bialgebra.counitAlgHom k H).containsBasicOpenPoints_ker
+    ⟨_, hε, le_rfl, (Bialgebra.counitAlgHom k H).containsBasicOpenPoints_ker
       (Bialgebra.counitAlgHom k H).finitePresentation_of_isNoetherianRing fun b ↦ by
         rw [Subsingleton.elim b (Algebra.ofId k k), ← AlgHom.convOne_def]
         exact S.one_mem⟩

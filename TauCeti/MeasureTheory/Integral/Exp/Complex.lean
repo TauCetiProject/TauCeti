@@ -10,9 +10,12 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import Mathlib.MeasureTheory.Integral.ExpDecay
+import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 
 /-!
 # Integrability, interval and half-line integrals with a complex exponential kernel
@@ -27,12 +30,16 @@ functions weighted by the complex exponential kernel `t ↦ Complex.exp (-s * t)
 * `TauCeti.integrable_cexp_neg_mul_smul_of_re_le`: for a measure supported on `[0, ∞)`,
   integrability of `t ↦ exp (-s₀ * t) • f t` implies integrability of `t ↦ exp (-s * t) • f t`
   whenever `s₀.re ≤ s.re`.
+* `AEMeasurable.integrable_prod_cexp_neg_sub_mul_smul`: product integrability for a.e. measurable
+  exponential rates with real parts uniformly below `Re s` a.e. and an integrable density.
 * `TauCeti.norm_cexp_neg_mul_smul_le_mul_exp`: a pointwise exponential bound on the integrand.
 * `TauCeti.integrable_cexp_neg_mul_smul_of_norm_le_mul_exp`: the integrand is integrable on
   `(c, ∞)` when `f` is a.e. strongly measurable there, `‖f(t)‖ ≤ M e^{σt}` a.e. there, and
   `σ < Re s`.
 * `TauCeti.norm_integral_cexp_neg_mul_smul_le_of_norm_le_mul_exp`: the exponential bound and
   `σ < Re s` give the bound `M e^{-(Re s - σ)c} / (Re s - σ)` on the integral over `(c, ∞)`.
+* `TauCeti.integrableOn_cexp_neg_mul_smul_of_isBigO_exp`: the integrand is integrable on
+  `[a, ∞)` when `f` is locally integrable there, `f(t) = O(e^{ct})` at infinity, and `c < Re s`.
 * `TauCeti.intervalIntegrable_cexp_neg_mul_smul_iff`: multiplying by `t ↦ exp (-s * t)` preserves
   `IntervalIntegrable` for vector-valued functions and arbitrary measures.
 * `TauCeti.intervalIntegrable_of_integrableOn_cexp_neg_mul_smul_Ioi`: integrability of
@@ -105,6 +112,29 @@ section ExponentialGrowth
 
 open Complex
 
+/-- The double integrand for the Laplace transform of a superposition of the exponentials
+`t ↦ e^{t u(θ)}` is integrable if `u` is a.e. measurable, `Re u(θ) ≤ a` almost everywhere,
+`a < Re s` and the density `G` is integrable with respect to the parameter measure `ν`. -/
+theorem _root_.AEMeasurable.integrable_prod_cexp_neg_sub_mul_smul
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {α : Type*} [MeasurableSpace α] {ν : Measure α} {u : α → ℂ} {G : α → E}
+    {a : ℝ} {s : ℂ} (hu : AEMeasurable u ν) (hua : ∀ᵐ θ ∂ν, (u θ).re ≤ a) (hs : a < s.re)
+    (hG : Integrable G ν) :
+    Integrable (fun p : ℝ × α ↦ cexp (-(s - u p.2) * p.1) • G p.2)
+      ((volume.restrict (Ioi 0)).prod ν) := by
+  by_cases hν : SFinite ν
+  case neg => simp [Measure.prod_eq_zero_of_not_sfinite hν]
+  have hexp : IntegrableOn (fun t : ℝ ↦ Real.exp (-(s.re - a) * t)) (Ioi 0) :=
+    integrableOn_exp_mul_Ioi (by linarith) 0
+  refine (hexp.mul_prod hG.norm).mono' ?_ ?_
+  · exact (((aemeasurable_const.sub hu.comp_snd).neg.mul
+      measurable_fst.aemeasurable.complex_ofReal).cexp.aestronglyMeasurable.smul
+        hG.aestronglyMeasurable.comp_snd)
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioi),
+    Measure.quasiMeasurePreserving_snd.ae hua] with p (hp : 0 < p.1) hle
+  rw [norm_smul, norm_exp, re_mul_ofReal, neg_re, sub_re]
+  gcongr
+
 /-- At a point `t` with `‖f(t)‖ ≤ M e^{σt}`, the Laplace integrand has
 `‖e^{-st} f(t)‖ ≤ M e^{-(Re s - σ)t}`. -/
 theorem norm_cexp_neg_mul_smul_le_mul_exp {E : Type*} [Norm E] [SMul ℂ E]
@@ -141,6 +171,19 @@ theorem norm_integral_cexp_neg_mul_smul_le_of_norm_le_mul_exp {f : ℝ → E} {s
     (hb.mono fun _ ht => norm_cexp_neg_mul_smul_le_mul_exp ht)).trans_eq ?_
   rw [integral_const_mul, integral_exp_mul_Ioi hσs, neg_div_neg_eq, mul_div_assoc]
 
+/-- If `f` is locally integrable on `[a, ∞)` and `f(t) = O(e^{ct})` as `t → ∞`, then the Laplace
+integrand `t ↦ e^{-st} f(t)` is integrable on `[a, ∞)` for every `s` with `c < Re s`. This is the
+complex-rate form of Mathlib's `integrableOn_exp_neg_smul_of_isBigO_exp`. -/
+theorem integrableOn_cexp_neg_mul_smul_of_isBigO_exp {f : ℝ → E} {a c : ℝ}
+    (hf : LocallyIntegrableOn f (Ici a))
+    (ho : f =O[Filter.atTop] fun t ↦ Real.exp (c * t)) {s : ℂ} (hs : c < s.re) :
+    IntegrableOn (fun t : ℝ ↦ cexp (-s * t) • f t) (Ici a) := by
+  refine (integrableOn_exp_neg_smul_of_isBigO_exp hf ho hs).norm.mono'
+    ((by fun_prop : Continuous fun t : ℝ ↦ cexp (-s * t)).aestronglyMeasurable.smul
+      hf.aestronglyMeasurable) (ae_of_all _ fun t ↦ ?_)
+  rw [norm_smul, norm_smul, Complex.norm_exp, re_mul_ofReal, neg_re,
+    Real.norm_of_nonneg (Real.exp_pos _).le]
+
 end ExponentialGrowth
 
 /-- Multiplying by the scalar exponential `t ↦ exp (-s * t)` preserves `IntervalIntegrable` for
@@ -173,6 +216,25 @@ theorem intervalIntegral_const_mul_cexp_neg_mul (s : ℂ) (a b : ℝ) :
   · rw [intervalIntegral.integral_const_mul, integral_exp_mul_complex (neg_ne_zero.mpr hs)]
     field_simp [hs]
     ring
+
+/-- The step at `a` multiplied by `e^(w (t - a))` is the step plus `w` times the primitive of
+that product starting at any `b ≤ a`. -/
+theorem indicator_Ici_cexp_smul_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [CompleteSpace E] {b a : ℝ} (ha : b ≤ a) (w : ℂ) (j : E) (t : ℝ) :
+    (Ici a).indicator (fun t ↦ Complex.exp (w * (t - a : ℝ)) • j) t =
+      (Ici a).indicator (fun _ ↦ j) t +
+        ∫ u in b..t, w • (Ici a).indicator (fun t ↦ Complex.exp (w * (t - a : ℝ)) • j) u := by
+  rw [intervalIntegral.integral_smul,
+    intervalIntegral.integral_indicator_Ici_of_le (μ := volume) ha (measure_singleton _) t]
+  by_cases hat : t ∈ Ici a
+  · have hexp : w * ∫ u in a..t, Complex.exp (w * (u - a : ℝ)) =
+        Complex.exp (w * (t - a : ℝ)) - 1 := by
+      rw [intervalIntegral.integral_comp_sub_right (fun u : ℝ ↦ Complex.exp (w * u)),
+        ← intervalIntegral.integral_const_mul]
+      simpa [neg_eq_iff_eq_neg] using intervalIntegral_const_mul_cexp_neg_mul (-w) (a - a) (t - a)
+    simp only [indicator_of_mem hat, intervalIntegral.integral_smul_const, smul_smul, hexp]
+    module
+  · simp [indicator_of_notMem hat]
 
 /-- **Substitution `x = exp t`.** For `0 < u` and `0 < v`, the integral of `x ^ (-z - 1)` over
 `[u, v]` is the truncated Laplace transform `∫ t in log u..log v, exp (-z t)` of the constant

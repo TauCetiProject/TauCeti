@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Residue
-public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol
+public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.Basic
 
 /-!
 # The tame value of two functions at a place
@@ -49,6 +49,7 @@ Weibel's *K-book*, Lemma III.6.3, is its inverse.
 * `TauCeti.Place.tameValue_map_algebraMap_left`, `TauCeti.Place.tameValue_map_algebraMap_right`:
   the tame value of a function `f` against a constant `c` is `c ^ (± ord_P f)`.
 * `TauCeti.Place.tameValue_self`: `tameValue P f f = (-1) ^ ord_P f`.
+* `TauCeti.Place.tameValue_map`: the tame value is invariant under isomorphisms of function fields.
 
 ## References
 
@@ -188,6 +189,23 @@ theorem tameValue_map_algebraMap_right (f : Kˣ) (c : kˣ) :
       Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c ^ (-P.ord (f : K)) := by
   rw [tameValue_of_ord_eq_zero_right P f (by simp), residueUnit_map_algebraMap]
 
+/-- If `u` has the value `c ∈ kˣ` at `P`, the tame value of `u` and any `f` is `c ^ ord_P f`, read
+in the residue field. -/
+theorem tameValue_of_valuation_sub_algebraMap_lt_one_left {u : Kˣ} (c : kˣ)
+    (hu : P.valuation (u - algebraMap k K c) < 1) (f : Kˣ) :
+    P.tameValue u f =
+      Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c ^ P.ord (f : K) := by
+  have h := P.ord_eq_zero_of_valuation_sub_algebraMap_lt_one c hu
+  rw [tameValue_of_ord_eq_zero_left P h, (P.residueUnit_eq_map_algebraMap_iff h c).2 hu]
+
+/-- If `u` has the value `c ∈ kˣ` at `P`, the tame value of any `f` and `u` is `c ^ (-ord_P f)`,
+read in the residue field. -/
+theorem tameValue_of_valuation_sub_algebraMap_lt_one_right (f : Kˣ) {u : Kˣ} (c : kˣ)
+    (hu : P.valuation (u - algebraMap k K c) < 1) :
+    P.tameValue f u =
+      Units.map (algebraMap k P.ResidueField : k →* P.ResidueField) c ^ (-P.ord (f : K)) := by
+  rw [tameValue_swap, tameValue_of_valuation_sub_algebraMap_lt_one_left P c hu, zpow_neg]
+
 /-- **Two functions of order zero have tame value one.** -/
 theorem tameValue_of_ord_eq_zero {f g : Kˣ} (hf : P.ord (f : K) = 0) (hg : P.ord (g : K) = 0) :
     P.tameValue f g = 1 := by
@@ -246,5 +264,19 @@ theorem tameValue_neg_one_left (f : Kˣ) : P.tameValue (-1) f = (-1) ^ P.ord (f 
 theorem tameValue_neg_one_right (f : Kˣ) : P.tameValue f (-1) = (-1) ^ P.ord (f : K) := by
   rw [tameValue_def, Valuation.tameSymbol_neg_one_right, map_zpow, Units.map_neg_one,
     ord_valuation]
+
+/-! ### Transport along isomorphisms -/
+
+/-- **The tame value is invariant under isomorphisms of function fields**: the tame value at the
+transported place `P.map e` of the images of `f` and `g` is the image of their tame value at `P`. -/
+@[simp]
+theorem tameValue_map {K' : Type*} [Field K'] [Algebra k K'] (e : K ≃ₐ[k] K') (f g : Kˣ) :
+    (P.map e).tameValue (Units.map (e : K →* K') f) (Units.map (e : K →* K') g) =
+      Units.map (residueFieldEquivMap e P : P.ResidueField →* (P.map e).ResidueField)
+        (P.tameValue f g) := by
+  have h (x : Kˣ) : (P.map e).ord (Units.map (e : K →* K') x : K') = P.ord (x : K) :=
+    ord_map_apply e P x
+  simp only [tameValue_eq_residueUnit, h, map_mul, map_zpow, Units.map_neg_one,
+    ← residueUnit_map e P, map_div]
 
 end TauCeti.Place

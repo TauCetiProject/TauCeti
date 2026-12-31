@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Algebra.NoSmallSubgroups
+public import Mathlib.GroupTheory.OrderOfElement
 
 import Mathlib.Topology.Algebra.ClopenNhdofOne
 import Mathlib.Topology.Algebra.Group.Basic
+import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Separation.Connected
 
 /-!
@@ -43,9 +45,15 @@ no small subgroups if and only if it is discrete
 * `TauCeti.hasNoSmallSubgroups_units`, `TauCeti.hasNoSmallAddSubgroups_of_normedAddCommGroup`:
   units of normed rings with integer norm homogeneity have no small subgroups, and normed additive
   groups with integer norm homogeneity have no small additive subgroups.
+* `MonoidHom.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups`: a homomorphism that is
+  continuous at `1` into a group with no small subgroups is trivial on all small subgroups.
 * `ContinuousMonoidHom.isOpen_ker_of_hasNoSmallSubgroups`,
   `TauCeti.hasNoSmallSubgroups_iff_discreteTopology`: continuous homomorphisms out of profinite
   groups into NSS groups have open kernel, so an NSS profinite group is discrete.
+* `ContinuousMonoidHom.isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace`: a continuous
+  homomorphism from a profinite group into `Aˣ` has open kernel.
+* `ContinuousMonoidHom.isOfFinOrder_apply_of_compactSpace_of_totallyDisconnectedSpace`: the
+  values of a continuous homomorphism from a profinite group into `A` have finite order.
 
 ## References
 
@@ -195,27 +203,27 @@ theorem hasNoSmallSubgroups_iff {G G' : Type*} [Group G] [TopologicalSpace G]
 
 end ContinuousMulEquiv
 
-namespace ContinuousMonoidHom
+namespace MonoidHom
 
 variable {G G' : Type*} [Group G] [TopologicalSpace G] [Group G'] [TopologicalSpace G']
 
-/-- **A continuous homomorphism into a group with no small subgroups kills every small subgroup.**
-There is an identity neighbourhood in the source such that every subgroup contained in it lies in
-the kernel. -/
-@[to_additive /-- **A continuous additive homomorphism into an additive group with no small additive
-subgroups kills every small additive subgroup.** -/]
+/-- **A homomorphism into a group with no small subgroups kills every small subgroup**, if it is
+continuous at `1`. There is an identity neighbourhood in the source such that every subgroup
+contained in it lies in the kernel. -/
+@[to_additive /-- **An additive homomorphism into an additive group with no small additive subgroups
+kills every small additive subgroup**, if it is continuous at `0`. -/]
 theorem exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups
-    (f : G →ₜ* G') (hG' : TauCeti.HasNoSmallSubgroups G') :
+    (f : G →* G') (hf : ContinuousAt f 1) (hG' : TauCeti.HasNoSmallSubgroups G') :
     ∃ N ∈ 𝓝 (1 : G), ∀ H : Subgroup G, (H : Set G) ⊆ N → H ≤ f.ker := by
   obtain ⟨U, hU, hbot⟩ := hG'
-  refine ⟨f ⁻¹' U, f.continuous.continuousAt.preimage_mem_nhds (by simpa using hU),
-    fun H hH g hg ↦ ?_⟩
-  have hmap : H.map f.toMonoidHom = ⊥ := by
-    apply hbot
-    rintro _ ⟨x, hx, rfl⟩
-    exact hH hx
-  exact MonoidHom.mem_ker.mpr
-    (Subgroup.mem_bot.mp (hmap ▸ Subgroup.mem_map_of_mem f.toMonoidHom hg))
+  refine ⟨f ⁻¹' U, hf.preimage_mem_nhds (by simpa using hU), fun H hH ↦ ?_⟩
+  exact (Subgroup.map_eq_bot_iff H).mp (hbot _ (by simpa using hH))
+
+end MonoidHom
+
+namespace ContinuousMonoidHom
+
+variable {G G' : Type*} [Group G] [TopologicalSpace G] [Group G'] [TopologicalSpace G']
 
 /-- A continuous homomorphism from a profinite group to a topological group with no small subgroups
 has open kernel. -/
@@ -225,7 +233,8 @@ theorem isOpen_ker_of_hasNoSmallSubgroups
     [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G]
     (f : G →ₜ* G') (hG' : TauCeti.HasNoSmallSubgroups G') :
     IsOpen (f.ker : Set G) := by
-  obtain ⟨N, hN, hNker⟩ := f.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups hG'
+  obtain ⟨N, hN, hNker⟩ :=
+    f.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups f.continuous.continuousAt hG'
   obtain ⟨U, hUN, hU, h1U⟩ := mem_nhds_iff.mp hN
   obtain ⟨H, hH⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hU h1U
   exact Subgroup.isOpen_mono (hNker H.toSubgroup (hH.trans hUN)) H.isOpen
@@ -270,3 +279,31 @@ theorem hasNoSmallSubgroups_iff_discreteTopology {G : Type*} [Group G] [Topologi
   rwa [hker] at hopen
 
 end TauCeti
+
+namespace ContinuousMonoidHom
+
+variable {G A : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  [TotallyDisconnectedSpace G] [NormedRing A] [NormSMulClass ℤ A]
+
+/-- A continuous homomorphism from a profinite group to the units of a normed ring whose norm
+is homogeneous under integer scalar multiplication has open kernel. -/
+theorem isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace (f : G →ₜ* Aˣ) :
+    IsOpen (f.ker : Set G) :=
+  f.isOpen_ker_of_hasNoSmallSubgroups (TauCeti.hasNoSmallSubgroups_units A)
+
+/-- **Values of a continuous homomorphism from a profinite group to a normed ring have finite
+order** when the norm is homogeneous under integer scalar multiplication, as in `ℂ`. Such a
+homomorphism is trivial on an open subgroup, which has finite index. -/
+theorem isOfFinOrder_apply_of_compactSpace_of_totallyDisconnectedSpace (f : G →ₜ* A) (g : G) :
+    IsOfFinOrder (f g) := by
+  let χ : G →ₜ* Aˣ := ⟨(f : G →* A).toHomUnits, .of_coeHom_comp f.continuous⟩
+  have hχ (x : G) : (χ x : A) = f x := MonoidHom.coe_toHomUnits _ x
+  have := χ.ker.quotient_finite_of_isOpen
+    χ.isOpen_ker_of_compactSpace_of_totallyDisconnectedSpace
+  have : χ.ker.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  have hg : f g ^ χ.ker.index = 1 := by
+    simpa [Units.ext_iff, hχ] using χ.ker.pow_index_mem g
+  exact isOfFinOrder_iff_pow_eq_one.2
+    ⟨_, Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero, hg⟩
+
+end ContinuousMonoidHom

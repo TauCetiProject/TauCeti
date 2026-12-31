@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Family
 import TauCeti.LinearAlgebra.QuadraticForm.Real
 
 /-!
@@ -22,7 +23,8 @@ without an inner-product-space structure:
   (`LinearMap.BilinForm.repr_apply_eq_apply_basis`);
 * the matrix of a `B`-adjoint is the transpose: if `B (f x) y = B x (g y)`, then
   `(toMatrix b b f)ᵀ = toMatrix b b g` (`LinearMap.IsAdjointPair.transpose_toMatrix`, the case
-  `J = J' = 1` of `isAdjointPair_toLinearMap₂`).
+  `J = J' = 1` of `isAdjointPair_toLinearMap₂`), and conversely
+  (`LinearMap.IsAdjointPair.of_transpose_toMatrix`).
 
 Such bases exist for every positive definite symmetric bilinear form on a finite-dimensional real
 vector space (`LinearMap.BilinForm.exists_basis_toMatrix₂_eq_one`): this is the case of no
@@ -51,12 +53,8 @@ theorem apply_basis_basis_of_toMatrix₂_eq_one (hb : LinearMap.toMatrix₂ b b 
 /-- In a basis in which `B` has the identity matrix, the `i`-th coordinate of `x` is
 `B x (b i)`. -/
 theorem repr_apply_eq_apply_basis (hb : LinearMap.toMatrix₂ b b B = 1) (x : M) (i : ι) :
-    b.repr x i = B x (b i) := by
-  calc b.repr x i = ∑ j, b.repr x j * B (b j) (b i) := by
-        simp [apply_basis_basis_of_toMatrix₂_eq_one hb]
-    _ = B x (b i) := by
-        conv_rhs => rw [← b.sum_repr x]
-        simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul]
+    b.repr x i = B x (b i) :=
+  b.repr_apply_eq_apply_of_dual (apply_basis_basis_of_toMatrix₂_eq_one hb) x i
 
 end CommRing
 
@@ -89,5 +87,16 @@ theorem transpose_toMatrix (h : LinearMap.IsAdjointPair B B f g)
   rw [← Matrix.toLinearMap₂_toMatrix₂ b b B, hb, ← Matrix.toLin_toMatrix b b f,
     ← Matrix.toLin_toMatrix b b g] at h
   simpa [Matrix.IsAdjointPair] using (isAdjointPair_toLinearMap₂ b b _ _ _ _).1 h
+
+/-- **Transposes are adjoints in an orthonormal basis.** If `B` has the identity matrix in the
+basis `b` and the matrix of `g` in `b` is the transpose of that of `f`, then
+`B (f x) y = B x (g y)` for all `x` and `y`. This is the converse of
+`LinearMap.IsAdjointPair.transpose_toMatrix`. -/
+theorem of_transpose_toMatrix (hb : LinearMap.toMatrix₂ b b B = 1)
+    (h : (LinearMap.toMatrix b b f)ᵀ = LinearMap.toMatrix b b g) :
+    LinearMap.IsAdjointPair B B f g := by
+  rw [← Matrix.toLinearMap₂_toMatrix₂ b b B, hb, ← Matrix.toLin_toMatrix b b f,
+    ← Matrix.toLin_toMatrix b b g, isAdjointPair_toLinearMap₂]
+  simpa [Matrix.IsAdjointPair] using h
 
 end LinearMap.IsAdjointPair

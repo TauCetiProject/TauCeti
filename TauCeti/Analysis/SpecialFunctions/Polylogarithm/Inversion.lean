@@ -262,13 +262,8 @@ private theorem hasDerivAt_polylog_add_neg_one_pow_mul_polylog_inv (n : ℕ) {z 
     HasDerivAt (fun w ↦ polylog (n + 1 : ℕ) w + (-1 : ℂ) ^ (n + 1) * polylog (n + 1 : ℕ) w⁻¹)
       ((polylog n z + (-1 : ℂ) ^ n * polylog n z⁻¹) / z) z := by
   have hz0 : z ≠ 0 := neg_ne_zero.mp (slitPlane_ne_zero hz)
-  have h1 : 1 - z ∈ slitPlane := by
-    simpa [sub_eq_add_neg] using ofReal_add_mem_slitPlane hz zero_le_one
-  have h2 : 1 - z⁻¹ ∈ slitPlane := by
-    rw [one_sub_inv_mem_slitPlane_iff]
-    rintro ⟨t, ht, rfl⟩
-    rw [← ofReal_neg, ofReal_mem_slitPlane] at hz
-    linarith [ht.1]
+  have h1 := Complex.one_sub_mem_slitPlane_of_neg_mem_slitPlane hz
+  have h2 := Complex.one_sub_inv_mem_slitPlane_of_neg_mem_slitPlane hz
   have hw : ((n + 1 : ℕ) : ℤ) - 1 = n := by omega
   have hd1 := hasDerivAt_polylog ((n + 1 : ℕ) : ℤ) h1 hz0
   have hd2 := (hasDerivAt_polylog ((n + 1 : ℕ) : ℤ) h2 (inv_ne_zero hz0)).comp z

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Mon
+public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 
 /-!
@@ -19,6 +20,11 @@ labelled by the entries of the list, so that sublists, concatenations and reorde
 labels give tensor products of the same family. This is the form in which tensor products over
 the fibers of a map of finite sets appear in the category of operators of a symmetric monoidal
 category.
+
+Families of morphisms `f i : X i ⟶ Y i` and of isomorphisms `e i : X i ≅ Y i` give their ordered
+tensor products `TauCeti.listTensorMap f l` and `TauCeti.listTensorMapIso e l`, which are
+functorial in the family. The tensor product of objects of a monoidal class is in the class
+(`CategoryTheory.ObjectProperty.prop_listTensor`).
 
 The structural isomorphisms are built from the unitors and associators:
 
@@ -76,6 +82,15 @@ lemma listTensor_cons (X : ι → C) (a : ι) (l : List ι) :
     listTensor X (a :: l) = X a ⊗ listTensor X l :=
   rfl
 
+/-- Two families which agree on the entries of `l` have the same ordered tensor product over `l`. -/
+lemma listTensor_congr {X Y : ι → C} {l : List ι} (h : ∀ i ∈ l, X i = Y i) :
+    listTensor X l = listTensor Y l := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    rw [listTensor_cons, listTensor_cons, h a List.mem_cons_self,
+      ih fun i hi ↦ h i (List.mem_cons_of_mem a hi)]
+
 /-- The tensor product over a list of a family of morphisms `f i : X i ⟶ Y i`. -/
 def listTensorMap {X Y : ι → C} (f : ∀ i, X i ⟶ Y i) :
     (l : List ι) → (listTensor X l ⟶ listTensor Y l)
@@ -105,6 +120,49 @@ lemma listTensorMap_comp {X Y Z : ι → C} (f : ∀ i, X i ⟶ Y i) (g : ∀ i,
   induction l with
   | nil => simp
   | cons a l ih => simp [tensorHom_comp_tensorHom, ih]
+
+/-- The tensor product over a list of a family of isomorphisms `e i : X i ≅ Y i`, with components
+the tensor products `TauCeti.listTensorMap` of the components. -/
+def listTensorMapIso {X Y : ι → C} (e : ∀ i, X i ≅ Y i) (l : List ι) :
+    listTensor X l ≅ listTensor Y l where
+  hom := listTensorMap (fun i ↦ (e i).hom) l
+  inv := listTensorMap (fun i ↦ (e i).inv) l
+
+@[simp]
+lemma listTensorMapIso_hom {X Y : ι → C} (e : ∀ i, X i ≅ Y i) (l : List ι) :
+    (listTensorMapIso e l).hom = listTensorMap (fun i ↦ (e i).hom) l :=
+  (rfl)
+
+@[simp]
+lemma listTensorMapIso_inv {X Y : ι → C} (e : ∀ i, X i ≅ Y i) (l : List ι) :
+    (listTensorMapIso e l).inv = listTensorMap (fun i ↦ (e i).inv) l :=
+  (rfl)
+
+@[simp]
+lemma listTensorMapIso_nil {X Y : ι → C} (e : ∀ i, X i ≅ Y i) :
+    listTensorMapIso e [] = Iso.refl (𝟙_ C) :=
+  Iso.ext (listTensorMap_nil fun i ↦ (e i).hom)
+
+@[simp]
+lemma listTensorMapIso_cons {X Y : ι → C} (e : ∀ i, X i ≅ Y i) (a : ι) (l : List ι) :
+    listTensorMapIso e (a :: l) = e a ⊗ᵢ listTensorMapIso e l :=
+  Iso.ext (listTensorMap_cons (fun i ↦ (e i).hom) a l)
+
+@[simp]
+lemma listTensorMapIso_refl (X : ι → C) (l : List ι) :
+    listTensorMapIso (fun i ↦ Iso.refl (X i)) l = Iso.refl (listTensor X l) :=
+  Iso.ext (listTensorMap_id X l)
+
+@[simp]
+lemma listTensorMapIso_trans {X Y Z : ι → C} (e : ∀ i, X i ≅ Y i) (e' : ∀ i, Y i ≅ Z i)
+    (l : List ι) :
+    listTensorMapIso (fun i ↦ e i ≪≫ e' i) l = listTensorMapIso e l ≪≫ listTensorMapIso e' l :=
+  Iso.ext (listTensorMap_comp _ _ l).symm
+
+@[simp]
+lemma listTensorMapIso_symm {X Y : ι → C} (e : ∀ i, X i ≅ Y i) (l : List ι) :
+    listTensorMapIso (fun i ↦ (e i).symm) l = (listTensorMapIso e l).symm :=
+  (rfl)
 
 /-- The ordered tensor product over a concatenation `l₁ ++ l₂` is the tensor product of the
 ordered tensor products over `l₁` and over `l₂`. -/
@@ -390,3 +448,19 @@ lemma listTensorFlatMapIso_hom_listTensorMul (L : κ → List ι) (N : List κ) 
 end Mon
 
 end TauCeti
+
+namespace CategoryTheory.ObjectProperty
+
+open TauCeti
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C] (P : ObjectProperty C)
+
+/-- An ordered tensor product of objects of a monoidal class `P` is in `P`. -/
+lemma prop_listTensor [P.IsMonoidal] {ι : Type w} {X : ι → C} {l : List ι}
+    (h : ∀ i ∈ l, P (X i)) : P (listTensor X l) := by
+  induction l with
+  | nil => exact P.prop_unit
+  | cons a l ih =>
+    exact P.prop_tensor (h a List.mem_cons_self) (ih fun i hi ↦ h i (List.mem_cons_of_mem a hi))
+
+end CategoryTheory.ObjectProperty

@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
+public import Mathlib.Analysis.Calculus.TangentCone.Defs
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 import Mathlib.Analysis.Calculus.FDeriv.Comp
+import Mathlib.Analysis.Calculus.FDeriv.Const
+import Mathlib.Analysis.Calculus.TangentCone.Prod
+import Mathlib.Analysis.Calculus.TangentCone.Real
 import TauCeti.Topology.Instances.Real.Strip
 
 /-!
@@ -25,6 +29,7 @@ what the two deformations share.
   differential at every point of the strip. They are closed under composition
   (`TauCeti.IsStripImmersion.comp`), and a continuous one fixing both boundary lines maps the
   strip onto itself (`TauCeti.IsStripImmersion.bijOn`).
+* `TauCeti.uniqueDiffOn_univ_prod_Icc_zero_one`: derivatives within the strip are unique.
 -/
 
 public section
@@ -37,6 +42,11 @@ namespace TauCeti
 
 /-! ### Maps of the strip -/
 
+/-- The strip `ℝ × [0, 1]` is a set of unique differentiability. -/
+theorem uniqueDiffOn_univ_prod_Icc_zero_one :
+    UniqueDiffOn ℝ ((univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1) :=
+  uniqueDiffOn_univ.prod uniqueDiffOn_Icc_zero_one
+
 /-- A map of the plane commuting with the deck translations `(x, y) ↦ (x + k, y)`, `k ∈ ℤ`,
 mapping the strip `ℝ × [0, 1]` injectively into itself, with invertible differential at every
 point of the strip. -/
@@ -46,15 +56,18 @@ structure IsStripImmersion (f : ℝ × ℝ → ℝ × ℝ) : Prop where
   injOn : InjOn f (univ ×ˢ Icc 0 1)
   isInvertible : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ f p).IsInvertible
 
+/-- Maps of the kind `IsStripImmersion` are closed under composition. -/
 theorem IsStripImmersion.comp {f g : ℝ × ℝ → ℝ × ℝ} (hf : IsStripImmersion f)
-    (hg : IsStripImmersion g) (hfd : Differentiable ℝ f) (hgd : Differentiable ℝ g) :
-    IsStripImmersion (f ∘ g) where
+    (hg : IsStripImmersion g) : IsStripImmersion (f ∘ g) where
   add_int p k := by simp only [comp_apply, hg.add_int, hf.add_int]
   mapsTo := hf.mapsTo.comp hg.mapsTo
   injOn := hf.injOn.comp hg.injOn hg.mapsTo
   isInvertible p hp := by
-    rw [fderiv_comp p (hfd _) (hgd p)]
-    exact (hf.isInvertible _ (hg.mapsTo hp)).comp (hg.isInvertible p hp)
+    have hfp := hf.isInvertible _ (hg.mapsTo hp)
+    have hgp := hg.isInvertible p hp
+    rw [fderiv_comp p (differentiableAt_of_isInvertible_fderiv hfp)
+      (differentiableAt_of_isInvertible_fderiv hgp)]
+    exact hfp.comp hgp
 
 /-- A continuous map of the kind `IsStripImmersion` fixing both boundary lines of the strip
 pointwise maps the strip onto itself. -/

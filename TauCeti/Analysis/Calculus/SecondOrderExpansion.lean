@@ -55,6 +55,8 @@ convex function.
   cubic remainder.
 * `ContDiffAt.isLittleO_sub_taylor_two` — the second-order Taylor expansion of a `C²` map, with
   Peano remainder `o(‖x' - x‖ ^ 2)`.
+* `Convex.isLittleO_sub_taylor_two` — the same expansion for a function of a real variable on a
+  convex set, also at an end point of the set.
 * `TauCeti.eq_of_isSymmetric_of_isLittleO` — the symmetric second-order term of a Taylor
   expansion is unique.
 -/
@@ -79,13 +81,9 @@ private theorem hasFDerivAt_sub_taylor_two {f : E → F} {f' : E → E →L[ℝ]
     (hy : HasFDerivAt f (f' y) y) :
     HasFDerivAt (fun x' ↦ f x' - f x - f' x (x' - x) - (2⁻¹ : ℝ) • S (x' - x) (x' - x))
       (f' y - f' x - S (y - x)) y := by
-  have hq : HasFDerivAt (fun y ↦ (2⁻¹ : ℝ) • S (y - x) (y - x)) (S (y - x)) y := by
-    refine (((S.hasFDerivAt_apply_self (y - x)).comp y
-      ((hasFDerivAt_id y).sub_const x)).const_smul (2⁻¹ : ℝ)).congr_fderiv
-        (ContinuousLinearMap.ext fun v ↦ ?_)
-    simp only [smul_apply, ContinuousLinearMap.comp_apply, add_apply,
-      ContinuousLinearMap.flip_apply, ContinuousLinearMap.id_apply, hS v (y - x)]
-    module
+  have hq := (S.hasFDerivAt_inv_two_smul_apply_self_of_symm hS (y - x)).comp y
+    ((hasFDerivAt_id y).sub_const x)
+  rw [ContinuousLinearMap.comp_id] at hq
   exact (((hy.sub_const (f x)).sub
     ((f' x).hasFDerivAt.comp y ((hasFDerivAt_id y).sub_const x))).sub hq).congr_fderiv
       (by ext v; simp)
@@ -225,5 +223,26 @@ theorem eq_of_isSymmetric_of_isLittleO {u : E → ℝ} {x y : E} {A B : E →L[�
       field_simp
   have h := (hA.sub hB).inner_map_self_eq_zero.1 (by simpa using hq)
   exact sub_eq_zero.1 (ContinuousLinearMap.coe_injective (by simpa using h))
+
+/-- **The second order expansion of a curve on a convex set.** Let `f` have the derivative `f'` on a
+convex set `s` of real numbers, within `s`, and let `f'` have the derivative `v` at `x₀ ∈ s` within
+`s`. Then `f x = f x₀ + (x - x₀) • f' x₀ + ((x - x₀) ^ 2 / 2) • v + o((x - x₀) ^ 2)` as `x` tends to
+`x₀` in `s`. The point `x₀` may be an end point of `s`. -/
+theorem _root_.Convex.isLittleO_sub_taylor_two {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f f' : ℝ → E} {v : E} {s : Set ℝ} {x₀ : ℝ} (hs : Convex ℝ s) (hx₀ : x₀ ∈ s)
+    (hf : ∀ x ∈ s, HasDerivWithinAt f (f' x) s x) (hv : HasDerivWithinAt f' v s x₀) :
+    (fun x ↦ f x - (f x₀ + (x - x₀) • f' x₀ + ((x - x₀) ^ 2 / 2) • v))
+      =o[𝓝[s] x₀] fun x ↦ (x - x₀) ^ 2 := by
+  have hG (x : ℝ) (hx : x ∈ s) : HasDerivWithinAt
+      (fun x ↦ f x - (x - x₀) • f' x₀ - ((x - x₀) ^ 2 / 2) • v)
+      (f' x - f' x₀ - (x - x₀) • v) s x := by
+    have h1 : HasDerivWithinAt (fun x : ℝ ↦ x - x₀) 1 s x := (hasDerivWithinAt_id x _).sub_const x₀
+    refine (((hf x hx).sub (h1.smul_const _)).sub
+      (((h1.pow 2).div_const 2).smul_const v)).congr_deriv ?_
+    norm_num
+  refine (hs.isLittleO_pow_succ_real hx₀ hG
+    (by simpa using hasDerivWithinAt_iff_isLittleO.1 hv) (n := 1)).congr_left fun x ↦ ?_
+  simp only [sub_self, zero_smul]
+  module
 
 end TauCeti

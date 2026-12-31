@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.GradeTwoOrbit
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Exponential
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.NilpotentCone.Basic
 public import TauCeti.Algebra.Lie.AdjointAction.Regular
 public import TauCeti.Algebra.Lie.Sl2.WeightedDiagram.Uniqueness
 import Mathlib.Data.Set.Card

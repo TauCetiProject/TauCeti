@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.BigOperators.Pi
 public import Mathlib.Algebra.Group.Indicator
+public import Mathlib.Data.Set.Card
 public import Mathlib.Data.Set.Pairwise.Basic
 
 /-!
@@ -24,6 +25,8 @@ fibres of `q` into a product over `s.image q` (`Finset.prod_mulIndicator_preimag
 This is how step functions `∑ i, 1_{t i} • c i` on a finite partition are evaluated; in
 particular, a map `φ` with `φ 0 = 0` passes through a finite sum of indicators of constants on
 pairwise disjoint sets (`Finset.comp_sum_indicator`).
+For any finite indexed family of sets `t i`, the total of `∑_{i ∈ u} c_i 1_{t i}` over a finite
+set `s` is `∑_{i ∈ u} |s ∩ t i| c_i` (`Finset.sum_sum_indicator_apply`).
 For pairwise disjoint sets, a product of multiplicative indicators is one plus the sum of
 the corresponding indicators of `f i - 1` (`Finset.prod_mulIndicator_eq_one_add_sum_indicator`).
 
@@ -32,6 +35,8 @@ is `1` off `s`, so it takes each value of `f` at most once. Hence a finite produ
 `h (s.mulIndicator (f ∘ g) j)`, for any `h` with `h 1 = 1`, is the product of `h (f k)` over the
 image under `g` of the points of `t` in `s` (`Finset.prod_apply_mulIndicator_comp_eq_prod_image`).
 With `h = ‖·‖ ^ r` this compares the `ℓᵖ` sums of a reindexed sequence with those of the original.
+A sum over `s` of a function of the indicator of a point `a ∈ s` takes one value at `a` and another
+at the remaining `#s - 1` points (`Finset.sum_apply_indicator_singleton`).
 -/
 
 public section
@@ -120,5 +125,31 @@ theorem prod_apply_mulIndicator_comp_eq_prod_image {M : Type*} [One M] [Decidabl
     ∏ j ∈ t, h (s.mulIndicator (f ∘ g) j) = ∏ k ∈ {j ∈ t | j ∈ s}.image g, h (f k) := by
   rw [prod_image fun j hj j' hj' ↦ hg (mem_filter.1 hj).2 (mem_filter.1 hj').2, prod_filter]
   exact prod_congr rfl fun j _ ↦ by by_cases hj : j ∈ s <;> simp [hj, h1]
+
+/-- The sum over `s` of a function `g` of the indicator `f 1_{a}` of a point `a ∈ s` is `g (f a)`
+plus `#s - 1` copies of `g 0`. -/
+theorem sum_apply_indicator_singleton {ι N M : Type*} [Zero N] [AddCommMonoid M] {s : Finset ι}
+    {a : ι} (ha : a ∈ s) (f : ι → N) (g : N → M) :
+    ∑ i ∈ s, g (({a} : Set ι).indicator f i) = g (f a) + (#s - 1) • g 0 := by
+  classical
+  rw [← add_sum_erase s _ ha, Set.indicator_of_mem (Set.mem_singleton a), ← card_erase_of_mem ha,
+    ← sum_const]
+  exact congrArg _ (sum_congr rfl fun i hi => by
+    rw [Set.indicator_of_notMem (by simpa using ne_of_mem_erase hi)])
+
+/-- The total of `∑_{i ∈ u} c_i 1_{t i}` over a finite set `s` is `∑_{i ∈ u} |s ∩ t i| c_i`. -/
+theorem sum_sum_indicator_apply {R : Type*} [AddCommMonoid R] (s : Finset κ)
+    (u : Finset ι) (t : ι → Set κ) (c : ι → R) :
+    ∑ e ∈ s, (∑ i ∈ u, (t i).indicator fun _ ↦ c i) e =
+      ∑ i ∈ u, ((s : Set κ) ∩ t i).ncard • c i := by
+  classical
+  simp only [Finset.sum_apply]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [Set.indicator_apply]
+  rw [← Finset.sum_filter, Finset.sum_const, ← Set.ncard_coe_finset]
+  congr 2
+  ext
+  simp
 
 end Finset

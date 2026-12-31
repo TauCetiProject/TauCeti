@@ -44,14 +44,14 @@ def kaehlerBasisRatFunc : Basis Unit (RatFunc k) Ω[RatFunc k⁄k] :=
   haveI : Algebra.FormallyEtale k[X] (RatFunc k) :=
     Algebra.FormallyEtale.of_isLocalization (Rₘ := RatFunc k) (k[X])⁰
   kaehlerBasisOfFormallyEtale k k[X] (RatFunc k)
-    ((Basis.singleton Unit k[X]).map (KaehlerDifferential.polynomialEquiv k).symm)
+    (polynomialBasis k)
 
 @[simp]
 theorem kaehlerBasisRatFunc_apply (i : Unit) :
     kaehlerBasisRatFunc k i = D k (RatFunc k) RatFunc.X := by
   have : Algebra.FormallyEtale k[X] (RatFunc k) :=
     Algebra.FormallyEtale.of_isLocalization (Rₘ := RatFunc k) (k[X])⁰
-  rw [kaehlerBasisRatFunc, kaehlerBasisOfFormallyEtale_apply]
+  rw [kaehlerBasisRatFunc, kaehlerBasisOfFormallyEtale_apply, polynomialBasis_apply]
   simp [KaehlerDifferential.map_D, RatFunc.algebraMap_X]
 
 /-- The differential of the variable of a rational function field is nonzero. -/

@@ -36,6 +36,8 @@ identity of `Γ` without injectivity, conjugating the boundary homomorphisms by 
   pre-graphs of groups over the identity of `Γ`.
 * `TauCeti.PreGraphOfGroups.TwistedHom`, `TauCeti.PreGraphOfGroups.TwistedIso`: twisted morphisms
   and twisted isomorphisms over the identity of `Γ`.
+* `TauCeti.PreGraphOfGroups.Iso.toTwistedIso`, `TauCeti.PreGraphOfGroups.TwistedIso.toIso`: an
+  isomorphism is a twisted isomorphism with trivial twisting elements, and conversely.
 * `TauCeti.PreGraphOfGroups.segment`, `TauCeti.PreGraphOfGroups.loop`: the one-edge pre-graphs of
   groups for amalgamated products and generalized HNN extensions.
 
@@ -594,6 +596,38 @@ def Iso.toTwistedIso {𝔸 : PreGraphOfGroups.{u, v, w₁, x₁} Γ}
     {𝔹 : PreGraphOfGroups.{u, v, w₂, x₂} Γ} (F : Iso 𝔸 𝔹) :
     F.toTwistedIso.toTwistedHom = F.toHom.toTwistedHom := by
   ext <;> rfl
+
+/-- A twisted isomorphism whose twisting elements are all trivial is an isomorphism. -/
+def TwistedIso.toIso {𝔸 : PreGraphOfGroups.{u, v, w₁, x₁} Γ}
+    {𝔹 : PreGraphOfGroups.{u, v, w₂, x₂} Γ} (F : TwistedIso 𝔸 𝔹) (h : ∀ e, F.twist e = 1) :
+    Iso 𝔸 𝔹 where
+  vertexEquiv := F.vertexEquiv
+  edgeEquiv := F.edgeEquiv
+  vertexEquiv_ω e c := by simpa [h e] using F.vertexEquiv_ω e c
+
+@[simp] theorem TwistedIso.toIso_vertexEquiv {𝔸 : PreGraphOfGroups.{u, v, w₁, x₁} Γ}
+    {𝔹 : PreGraphOfGroups.{u, v, w₂, x₂} Γ} (F : TwistedIso 𝔸 𝔹) (h : ∀ e, F.twist e = 1)
+    (v : Γ.V) : (F.toIso h).vertexEquiv v = F.vertexEquiv v := (rfl)
+
+@[simp] theorem TwistedIso.toIso_edgeEquiv {𝔸 : PreGraphOfGroups.{u, v, w₁, x₁} Γ}
+    {𝔹 : PreGraphOfGroups.{u, v, w₂, x₂} Γ} (F : TwistedIso 𝔸 𝔹) (h : ∀ e, F.twist e = 1)
+    (y : Γ.GeomEdge) : (F.toIso h).edgeEquiv y = F.edgeEquiv y := (rfl)
+
+/-- Converting a twisted isomorphism with trivial twisting elements to an isomorphism and back
+recovers it. -/
+@[simp] theorem TwistedIso.toIso_toTwistedIso {𝔸 : PreGraphOfGroups.{u, v, w₁, x₁} Γ}
+    {𝔹 : PreGraphOfGroups.{u, v, w₂, x₂} Γ} (F : TwistedIso 𝔸 𝔹) (h : ∀ e, F.twist e = 1) :
+    (F.toIso h).toTwistedIso = F := by
+  ext e
+  · rfl
+  · rfl
+  · exact (h e).symm
+
+/-- Converting an isomorphism to a twisted isomorphism and back recovers it. -/
+@[simp] theorem Iso.toTwistedIso_toIso {𝔸 : PreGraphOfGroups.{u, v, w₁, x₁} Γ}
+    {𝔹 : PreGraphOfGroups.{u, v, w₂, x₂} Γ} (F : Iso 𝔸 𝔹) :
+    F.toTwistedIso.toIso (Iso.toTwistedIso_twist F) = F :=
+  (rfl)
 
 /-! ### One-edge pre-graphs of groups: segment and loop -/
 

@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
 public import TauCeti.RepresentationTheory.OfMulAction.CharEigenspace
 
 /-!
-# The multiplicity of an odd character in the permutation module of infinite places
+# The multiplicity of a character in the permutation module of infinite places
 
 Let `L/F` be a finite Galois extension of number fields, and let `χ` be a character of `Gal(L/F)`
 with values in the units of a domain `k`. Call `χ` odd if, for each infinite place of `L` above a
@@ -21,6 +21,11 @@ on which `χ` is trivial on stabilizers correspond to the complex places of `F`.
 of its eigenspaces, the multiplicity of an odd character in the permutation module of the
 infinite places of `L` is the number `r₂(F)` of complex places of `F`.
 
+Call `χ` even if it is trivial on the stabilizer of every infinite place of `L`; for instance every
+character is even when `L` is totally real, since the stabilizer of a real place is trivial. Then
+every orbit counts, and the orbits of the infinite places of `L` are the infinite places of `F`, so
+the multiplicity of an even character is the number `r₁(F) + r₂(F)` of infinite places of `F`.
+
 ## Main results
 
 * `NumberField.InfinitePlace.stabilizer_le_ker_iff_isComplex_comap`: an odd character is trivial on
@@ -29,6 +34,8 @@ infinite places of `L` is the number `r₂(F)` of complex places of `F`.
   of these orbits is `r₂(F)`.
 * `TauCeti.finrank_charEigenspace_ofMulAction_infinitePlace_eq_nrComplexPlaces`: the
   multiplicity of an odd character in the permutation module of infinite places is `r₂(F)`.
+* `TauCeti.finrank_charEigenspace_ofMulAction_infinitePlace_eq_card`: the multiplicity of an even
+  character in the permutation module of infinite places is the number of infinite places of `F`.
 
 ## References
 
@@ -52,6 +59,16 @@ theorem stabilizer_le_ker_iff_isComplex_comap {N : Type*} [Monoid N] {χ : Gal(L
   refine ⟨fun h ↦ not_isReal_iff_isComplex.1 fun hr ↦ hodd w hr h, fun h ↦ ?_⟩
   rw [IsUnramified.stabilizer_eq_bot (isUnramified_iff.2 (Or.inr h))]
   exact bot_le
+
+/-- **A faithful character is odd at every ramified infinite place.** If `χ` is an injective
+character of `Gal(L/F)`, then `χ` is not trivial on the stabilizer of a complex place of `L` above a
+real place of `F`. -/
+theorem not_stabilizer_le_ker_of_injective [IsGalois F L] {N : Type*} [Monoid N]
+    {χ : Gal(L/F) →* N} (hχ : Function.Injective χ) {w : InfinitePlace L} (hwL : w.IsComplex)
+    (hw : (w.comap (algebraMap F L)).IsReal) : ¬ stabilizer Gal(L/F) w ≤ χ.ker := by
+  rw [(MonoidHom.ker_eq_bot_iff χ).2 hχ, le_bot_iff, ← isUnramified_iff_stabilizer_eq_bot,
+    not_isUnramified_iff]
+  exact ⟨hwL, hw⟩
 
 end NumberField.InfinitePlace
 
@@ -88,5 +105,27 @@ theorem finrank_charEigenspace_ofMulAction_infinitePlace_eq_nrComplexPlaces [IsD
       nrComplexPlaces F :=
   (Module.finrank_eq_nat_card_basis (charEigenspaceOfMulActionBasis k _ _ χ)).trans
     (card_charTrivialOrbits_infinitePlace_eq_nrComplexPlaces hodd)
+
+/-- For an even character, every orbit of infinite places of `L` has stabilizers in the kernel, so
+these orbits are as many as the infinite places of `F`. -/
+theorem card_charTrivialOrbits_infinitePlace_eq_card
+    (heven : ∀ w : InfinitePlace L, stabilizer Gal(L/F) w ≤ χ.ker) :
+    Nat.card (charTrivialOrbits (InfinitePlace L) χ) = Fintype.card (InfinitePlace F) := by
+  rw [← Nat.card_eq_fintype_card]
+  refine Nat.card_congr ((Equiv.subtypeUnivEquiv fun ω ↦ ?_).trans orbitRelEquiv)
+  induction ω using Quotient.inductionOn with
+  | h w => exact mk_mem_charTrivialOrbits_iff.2 (heven w)
+
+/-- **The multiplicity of an even character in the permutation module of infinite places.** Let
+`L/F` be a finite Galois extension of number fields. Let `χ` be a character of `Gal(L/F)` that is
+trivial on the stabilizer of every infinite place of `L`. Then the `χ`-eigenspace of the
+permutation module of the infinite places of `L` has rank the number `r₁(F) + r₂(F)` of infinite
+places of `F`. -/
+theorem finrank_charEigenspace_ofMulAction_infinitePlace_eq_card [IsDomain k] [NumberField L]
+    (heven : ∀ w : InfinitePlace L, stabilizer Gal(L/F) w ≤ χ.ker) :
+    Module.finrank k ((ofMulAction k Gal(L/F) (InfinitePlace L)).charEigenspace χ) =
+      Fintype.card (InfinitePlace F) :=
+  (Module.finrank_eq_nat_card_basis (charEigenspaceOfMulActionBasis k _ _ χ)).trans
+    (card_charTrivialOrbits_infinitePlace_eq_card heven)
 
 end TauCeti

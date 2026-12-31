@@ -64,6 +64,8 @@ quadratic forms with the subgroup preserving both summands.
   `f.coprod (-g)` are surjective if and only if `range f ⊔ range g = ⊤`;
   `LinearMap.surjective_coprod_of_surjective_left`: `f.coprod g` is onto when `f` is.
 * `LinearMap.prodMap_inj`: products of linear maps are equal exactly when their factors are.
+* `LinearMap.prodMap_eq_zero_iff`: a product of linear maps vanishes exactly when both factors do.
+* `LinearMap.prodMap_sub`: the product of differences is the difference of products.
 * `Submodule.prod_le_prod_iff`: `p.prod q ≤ p'.prod q'` exactly when `p ≤ p'` and `q ≤ q'`.
 * `LinearMap.injective_prodMap`, `LinearMap.surjective_prodMap`: a product of injective, resp.
   surjective, linear maps is injective, resp. surjective, stated for the coercion of
@@ -104,6 +106,8 @@ quadratic forms with the subgroup preserving both summands.
   (`LinearMap.notMem_range_inclusion_ker_id_prodMap_comp`).
 * `LinearMap.snd_snd_apply_eq_mul`: a linear map `E × F × R → E' × F' × R` carrying the
   hyperplane `z = 0` into itself multiplies the `z` coordinate by that of the image of `(0, 0, 1)`.
+* `LinearMap.map_eq_fst_smul_add`: a linear map out of `R × V` splits along `(1, v)`, sending
+  `(a, x)` to `a • ζ (1, v) + ζ (0, x - a • v)`.
 * `LinearMap.apply_eq_smul_add_smul_add_smul`: a linear map out of `R × R × R` sends
   `(x, y, z)` to `x • L (1, 0, 0) + y • L (0, 1, 0) + z • L (0, 0, 1)`.
 * `LinearMap.axes_of_commute_neg_snd`: a linear endomorphism of `R × R × R` preserving the third
@@ -406,6 +410,12 @@ theorem prodMap_inj {f f' : M₁ →ₗ[R] M₃} {g g' : M₂ →ₗ[R] M₄} :
   · simpa using congrArg Prod.fst (LinearMap.congr_fun h (x, 0))
   · simpa using congrArg Prod.snd (LinearMap.congr_fun h (0, y))
 
+/-- A componentwise product of linear maps vanishes exactly when both factors do. -/
+@[simp]
+theorem prodMap_eq_zero_iff {f : M₁ →ₗ[R] M₃} {g : M₂ →ₗ[R] M₄} :
+    f.prodMap g = 0 ↔ f = 0 ∧ g = 0 := by
+  rw [← prodMap_zero, prodMap_inj]
+
 /-- A product of injective linear maps is injective, stated for the coercion of `f.prodMap g`. -/
 theorem injective_prodMap {f : M₁ →ₗ[R] M₃} {g : M₂ →ₗ[R] M₄} (hf : Function.Injective f)
     (hg : Function.Injective g) : Function.Injective (f.prodMap g) := hf.prodMap hg
@@ -534,6 +544,13 @@ theorem finite_ker_of_injective_prod [IsNoetherian R M₃] {f : M₁ →ₗ[R] M
   Module.Finite.of_injective _ (injective_domRestrict_of_injective_prod h)
 
 end Semiring
+
+/-- `LinearMap.prodMap` is additive for differences in both arguments together. -/
+theorem prodMap_sub {R M₁ M₂ M₃ M₄ : Type*} [Semiring R] [AddCommMonoid M₁] [Module R M₁]
+    [AddCommMonoid M₂] [Module R M₂] [AddCommGroup M₃] [Module R M₃] [AddCommGroup M₄]
+    [Module R M₄] (f₁ f₂ : M₁ →ₗ[R] M₃) (g₁ g₂ : M₂ →ₗ[R] M₄) :
+    (f₁ - f₂).prodMap (g₁ - g₂) = f₁.prodMap g₁ - f₂.prodMap g₂ := by
+  ext <;> simp
 
 /-- The difference coproduct `(x, y) ↦ f x - g y` of two linear maps is surjective if and only if
 their ranges together span the codomain. -/
@@ -736,6 +753,15 @@ end Module.Basis
 
 namespace LinearMap
 
+/-- A linear map on `R × V` splits along the direction `(1, v)`:
+`ζ (a, x) = a • ζ (1, v) + ζ (0, x - a • v)`. -/
+theorem map_eq_fst_smul_add {R V M F : Type*} [Semiring R] [AddCommGroup V] [Module R V]
+    [AddCommMonoid M] [Module R M] [FunLike F (R × V) M] [LinearMapClass F R (R × V) M] (ζ : F)
+    (v : V) (p : R × V) : ζ p = p.1 • ζ (1, v) + ζ (0, p.2 - p.1 • v) := by
+  rw [← map_smul, ← map_add]
+  congr 1
+  ext <;> simp
+
 section TripleProduct
 
 section CommSemiring
@@ -874,7 +900,9 @@ variable {𝕜 E N E' N' : Type*} [Semiring 𝕜]
 /-- The normal blocks of left-inverse product maps are left inverses when the
 left inverse sends the first factor into the first factor.
 
-Adapted from [HodgeConjecture, HolomorphicNormalTransition](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/HolomorphicNormalTransition.lean). -/
+Adapted from
+`HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/HolomorphicNormalTransition.lean`
+in `Paul-Lez/HodgeConjecture`, commit `2ead713179628a3c738197d5996f51c8a9c886ac`. -/
 theorem snd_apply_inr_leftInverse {A : (E × N) →ₗ[𝕜] (E' × N')}
     {B : (E' × N') →ₗ[𝕜] (E × N)}
     (hBA : B.comp A = LinearMap.id)

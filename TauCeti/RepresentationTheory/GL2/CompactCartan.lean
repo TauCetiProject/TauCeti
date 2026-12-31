@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Sl2.Casimir.Basic
 public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.Basic.Complex.Basic
+import TauCeti.Algebra.Lie.GeneralLinear.Basic
 
 /-!
 # The compact Cartan basis of `𝔤𝔩₂(ℂ)`
@@ -39,6 +40,10 @@ is a basis of `𝔤𝔩₂(ℂ)`; this file gives the coordinates in that basis,
   coordinates; `TauCeti.compactCoordH_lie` and its siblings compute the coordinates of a bracket.
 * `TauCeti.compactCoordX_compactCartanReflection_mul_mul` and its siblings: conjugation by `A`
   exchanges `X_c` and `Y_c` and negates `H_c`.
+* `TauCeti.gl2Casimir_apply_split`: `Ω = (A² + 2 E₁₂ E₂₁ + 2 E₂₁ E₁₂) / 4` in the split basis.
+* `TauCeti.gl2Casimir_apply_of_lie_compactCartanY_eq_zero`: `Ω` acts by `c (c - 2) / 4` on a vector
+  of weight `c` annihilated by `Y_c`.
+* `TauCeti.lie_gl2Casimir`: the Casimir operator commutes with the action of `𝔤𝔩₂(ℂ)`.
 * `TauCeti.coe_gl2Casimir_lieSubmodule`: the Casimir operator of a Lie submodule is the
   restriction of that of the ambient module.
 
@@ -345,10 +350,58 @@ theorem gl2Casimir_apply (v : V) :
   rw [gl2Casimir, LinearMap.smul_apply, sl2Casimir_apply]
   module
 
+/-- **The Casimir operator in the split basis**: `Ω v = (A² v + 2 E₁₂ E₂₁ v + 2 E₂₁ E₁₂ v) / 4`,
+with `A = diag(1, -1)`. -/
+theorem gl2Casimir_apply_split (v : V) :
+    gl2Casimir V v = (4⁻¹ : ℂ) • (⁅compactCartanReflection, ⁅compactCartanReflection, v⁆⁆ +
+      (2 : ℂ) • ⁅(!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) ℂ),
+        ⁅(!![0, 0; 1, 0] : Matrix (Fin 2) (Fin 2) ℂ), v⁆⁆ +
+      (2 : ℂ) • ⁅(!![0, 0; 1, 0] : Matrix (Fin 2) (Fin 2) ℂ),
+        ⁅(!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) ℂ), v⁆⁆) := by
+  have hJ : gl2RotationGenerator = !![0, 1; 0, 0] - !![0, 0; 1, 0] := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [gl2RotationGenerator]
+  have hB : (!![0, 1; 1, 0] : Matrix (Fin 2) (Fin 2) ℂ) = !![0, 1; 0, 0] + !![0, 0; 1, 0] := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp
+  rw [gl2Casimir_apply, compactCartanH_eq, compactCartanX_eq, compactCartanY_eq, hJ, hB]
+  generalize (!![0, 1; 0, 0] : Matrix (Fin 2) (Fin 2) ℂ) = E
+  generalize (!![0, 0; 1, 0] : Matrix (Fin 2) (Fin 2) ℂ) = F
+  simp only [smul_lie, lie_smul, add_lie, sub_lie, lie_add, lie_sub]
+  linear_combination (norm := module) I_sq • ((-1 / 2 : ℂ) • (⁅E, ⁅F, v⁆⁆ + ⁅F, ⁅E, v⁆⁆))
+
+/-- **The Casimir operator on a vector annihilated by the lowering element**: if `H_c v = c v` and
+`Y_c v = 0`, then `Ω v = (c (c - 2) / 4) v`. -/
+theorem gl2Casimir_apply_of_lie_compactCartanY_eq_zero {c : ℂ} {v : V}
+    (hH : ⁅compactCartanH, v⁆ = c • v) (hY : ⁅compactCartanY, v⁆ = 0) :
+    gl2Casimir V v = (c * (c - 2) / 4) • v := by
+  have hYX : ⁅compactCartanY, ⁅compactCartanX, v⁆⁆ = -(c • v) := by
+    have h := lie_lie compactCartanX compactCartanY v
+    rw [lie_compactCartanX_compactCartanY, hH, hY, lie_zero, zero_sub] at h
+    rw [h, neg_neg]
+  rw [gl2Casimir_apply, hH, hY, hYX, lie_smul, hH, lie_zero]
+  module
+
 /-- The Casimir operator of a Lie submodule is the restriction of that of the ambient module. -/
 theorem coe_gl2Casimir_lieSubmodule {N : LieSubmodule ℂ (Matrix (Fin 2) (Fin 2) ℂ) V}
     (v : N) : (gl2Casimir N v : V) = gl2Casimir V (v : V) := by
   simp [gl2Casimir_apply]
+
+/-- **The Casimir operator commutes with the action of `𝔤𝔩₂(ℂ)`.** -/
+theorem lie_gl2Casimir (M : Matrix (Fin 2) (Fin 2) ℂ) (v : V) :
+    ⁅M, gl2Casimir V v⁆ = gl2Casimir V ⁅M, v⁆ := by
+  have t := isSl2Triple_compactCartan
+  have hone : ⁅(1 : Matrix (Fin 2) (Fin 2) ℂ), gl2Casimir V v⁆ =
+      gl2Casimir V ⁅(1 : Matrix (Fin 2) (Fin 2) ℂ), v⁆ := by
+    have h1 (N : Matrix (Fin 2) (Fin 2) ℂ) (w : V) :
+        ⁅(1 : Matrix (Fin 2) (Fin 2) ℂ), ⁅N, w⁆⁆ = ⁅N, ⁅(1 : Matrix (Fin 2) (Fin 2) ℂ), w⁆⁆ :=
+      LinearMap.congr_fun (LieModule.commute_toEnd_of_mem_center_left V
+        (one_mem_center_matrix ℂ (Fin 2)) N).eq w
+    simp only [gl2Casimir_apply, lie_smul, lie_add, h1]
+  rw [eq_compactCoord M]
+  simp only [add_lie, smul_lie, map_add, map_smul, hone]
+  simp only [gl2Casimir, LinearMap.smul_apply, lie_smul, lie_h_sl2Casimir t, lie_e_sl2Casimir t,
+    lie_f_sl2Casimir t]
 
 end GlTwoCasimir
 

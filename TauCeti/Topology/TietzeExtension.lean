@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.TietzeExtension
+import Mathlib.Topology.Compactification.OnePoint.Basic
 
 /-!
-# Tietze extension with prescribed constant values
+# Variants of the Tietze extension theorem
 
 Let `e : X₁ → X` be a closed embedding into a normal space and let `s` and `t` be disjoint closed
 subsets of `X`. A continuous function `f` on `X₁` with values in a space satisfying the Tietze
@@ -26,18 +27,35 @@ into a normal space is surjective on continuous maps into a Tietze extension spa
 Tietze extension property, the algebra map `ContinuousMap.compRightAlgHom R A e` is surjective
 (`ContinuousMap.surjective_compRightAlgHom_of_isClosedEmbedding`).
 
+For a continuous map `p : K → X` from a compact space to a normal Hausdorff space that need not be
+injective, a continuous map `f` from `K` to a space with the Tietze extension property is `χ ∘ p`
+for a continuous `χ` on `X` exactly when it is constant on the fibres of `p`
+(`ContinuousMap.exists_comp_eq_iff_factorsThrough`).
+
+In a locally compact Hausdorff space, a map continuous on a compact set `K`, with values in a
+topological real module that has the Tietze extension property, agrees on `K` with a continuous map
+of compact support (`ContinuousOn.exists_continuous_hasCompactSupport_eqOn`).
+
 ## References
 
 * J. R. Munkres, *Topology*, 2nd ed., Prentice Hall (2000), §35, Theorem 35.1.
+
+## Attribution
+
+`ContinuousMap.exists_comp_eq_iff_factorsThrough` is ported from
+`New.SiegelWeil.exists_continuousMap_comp_eq` in `src/Lib/Weil/Periods/DescentVanishing.lean` of
+the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
+descends from https://github.com/lsernau/grh-lean).
 -/
 
 public section
 
 open Set
 
-namespace ContinuousMap
-
 universe u₁ u v
+
+namespace ContinuousMap
 
 variable {X₁ : Type u₁} [TopologicalSpace X₁] {X : Type u} [TopologicalSpace X] [NormalSpace X]
   {Y : Type v} [TopologicalSpace Y] [TietzeExtension.{u, v} Y] {e : X₁ → X}
@@ -84,6 +102,26 @@ theorem surjective_comp_of_isClosedEmbedding {e : C(X₁, X)} (he : Topology.IsC
     Function.Surjective fun f : C(X, Y) ↦ f.comp e :=
   fun f ↦ (f.exists_extension he).imp fun g hg ↦ by ext x; exact congr($hg x)
 
+/-- Let `p : K → X` be a continuous map from a compact space to a normal Hausdorff space. A
+continuous map `f` from `K` to a space with the Tietze extension property is `χ ∘ p` for a
+continuous `χ` on `X` exactly when it is constant on the fibres of `p`. -/
+theorem exists_comp_eq_iff_factorsThrough {K : Type*} [TopologicalSpace K] [CompactSpace K]
+    [T2Space X] {p : C(K, X)} {f : C(K, Y)} :
+    (∃ χ : C(X, Y), χ.comp p = f) ↔ Function.FactorsThrough f p := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨χ, rfl⟩ a b hab
+    rw [comp_apply, comp_apply, hab]
+  -- `f` descends to the image of `p`, which is closed, and extends from there.
+  let q : C(K, Set.range p) := ⟨Set.rangeFactorization p, by fun_prop⟩
+  have hq : Topology.IsQuotientMap q := .of_surjective_continuous Set.rangeFactorization_surjective
+    q.continuous
+  have hfq : Function.FactorsThrough f q := fun a b hab ↦
+    h (by simpa [q] using congrArg Subtype.val hab)
+  obtain ⟨χ, hχ⟩ := (hq.lift f hfq).exists_restrict_eq (isCompact_range p.continuous).isClosed
+  refine ⟨χ, ext fun a ↦ ?_⟩
+  have hqa : (q a : X) = p a := by simp [q]
+  rw [comp_apply, ← hqa, ← restrict_apply χ, hχ, ← comp_apply, hq.lift_comp]
+
 /-- Restriction along a closed embedding into a normal space is a surjective algebra map on
 functions with values in a topological algebra with the Tietze extension property, such as `ℝ`
 or `ℂ` (`ContinuousMap.surjective_comp_of_isClosedEmbedding`). -/
@@ -94,3 +132,24 @@ theorem surjective_compRightAlgHom_of_isClosedEmbedding (R : Type*) {A : Type v}
   simpa [compRightAlgHom_apply] using surjective_comp_of_isClosedEmbedding he f
 
 end ContinuousMap
+
+/-- **Compactly supported extension.** In a locally compact Hausdorff space, a map continuous on a
+compact set `K`, with values in a topological real module that has the Tietze extension property,
+agrees on `K` with a continuous map of compact support: extend it to the one-point compactification,
+which is normal, and multiply by a compactly supported Urysohn cutoff equal to `1` on `K`. -/
+theorem ContinuousOn.exists_continuous_hasCompactSupport_eqOn {X : Type u} {E : Type v}
+    [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X] [TopologicalSpace E] [AddCommMonoid E]
+    [Module ℝ E] [ContinuousSMul ℝ E] [TietzeExtension.{u, v} E] {u : X → E} {K : Set X}
+    (hu : ContinuousOn u K) (hK : IsCompact K) :
+    ∃ g : X → E, Continuous g ∧ HasCompactSupport g ∧ EqOn g u K := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have he : Topology.IsClosedEmbedding fun x : K ↦ ((x : X) : OnePoint X) :=
+    (OnePoint.continuous_coe.comp continuous_subtypeVal).isClosedEmbedding
+      (OnePoint.coe_injective.comp Subtype.val_injective)
+  obtain ⟨g, hg⟩ := ContinuousMap.exists_extension' he ⟨_, hu.domRestrict⟩
+  obtain ⟨χ, hχ, -, hχc, -⟩ :=
+    exists_continuous_one_zero_of_isCompact hK isClosed_empty (disjoint_empty _)
+  refine ⟨fun x ↦ χ x • g x, χ.continuous.smul (g.continuous.comp OnePoint.continuous_coe),
+    hχc.smul_right, fun x hx ↦ ?_⟩
+  have h : g x = u x := congrFun hg ⟨x, hx⟩
+  simp only [hχ hx, Pi.one_apply, one_smul, h]

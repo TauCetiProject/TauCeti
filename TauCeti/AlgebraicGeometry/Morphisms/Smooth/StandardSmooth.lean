@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
+import TauCeti.AlgebraicGeometry.Morphisms.Terminal
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
@@ -52,6 +53,11 @@ relative dimension `n` over the terminal scheme.
   along a section while preserving its standard smooth relative dimension.
 * `SmoothOfRelativeDimension.exists_isStandardSmoothOfRelativeDimension_of_comp_ι`: standard
   smooth charts of `f` inside an open `U ⊆ X` on which `f` is smooth.
+* `AlgebraicGeometry.smoothOfRelativeDimension_SpecMap_algebraMap`: the spectrum of a standard
+  smooth `R`-algebra of relative dimension `n` is smooth of relative dimension `n` over `Spec R`.
+* `SmoothOfRelativeDimension.opensRange_ι_comp_of_isStandardSmoothOfRelativeDimension`: the
+  image of an open immersion from the spectrum of a standard smooth `R`-algebra of relative
+  dimension `n` is smooth of relative dimension `n` over `Spec R`.
 * `SmoothOfRelativeDimension.terminal_from_Spec` and
   `SmoothOfRelativeDimension.terminal_from_Spec_ulift`: if `R` is standard smooth of relative
   dimension `n` over `ℤ`, then `Spec R` (and `Spec (ULift R)`) is smooth of relative dimension `n`
@@ -250,6 +256,32 @@ theorem exists_isStandardSmoothOfRelativeDimension_of_comp_ι {X Y : Scheme.{u}}
   rw [heq] at h
   exact (isStandardSmoothOfRelativeDimension_respectsIso (n := n)).cancel_right_isIso _ _ |>.mp h
 
+/-- The structure morphism of the spectrum of a standard smooth algebra of relative dimension `n`
+is smooth of relative dimension `n`. -/
+instance _root_.AlgebraicGeometry.smoothOfRelativeDimension_SpecMap_algebraMap (n : ℕ)
+    (R S : Type u) [CommRing R] [CommRing S] [Algebra R S]
+    [Algebra.IsStandardSmoothOfRelativeDimension n R S] :
+    SmoothOfRelativeDimension n (Spec.map (CommRingCat.ofHom (algebraMap R S))) := by
+  rw [HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension n)]
+  exact RingHom.locally_of isStandardSmoothOfRelativeDimension_respectsIso _
+    ((isStandardSmoothOfRelativeDimension_algebraMap n).mpr ‹_›)
+
+/-- An open immersion `c : Spec S ⟶ X` over `Spec R`, with `S` standard smooth of relative
+dimension `n` over `R`, has an image on which `s : X ⟶ Spec R` is smooth of relative
+dimension `n`. -/
+theorem opensRange_ι_comp_of_isStandardSmoothOfRelativeDimension {R S : Type u} [CommRing R]
+    [CommRing S] [Algebra R S] {X : Scheme.{u}} {s : X ⟶ Spec (.of R)}
+    (c : Spec (.of S) ⟶ X) [IsOpenImmersion c]
+    (hc : c ≫ s = Spec.map (CommRingCat.ofHom (algebraMap R S))) {n : ℕ}
+    [Algebra.IsStandardSmoothOfRelativeDimension n R S] :
+    SmoothOfRelativeDimension n (c.opensRange.ι ≫ s) := by
+  have h_smooth_c : SmoothOfRelativeDimension n (c ≫ s) := by
+    rw [hc]
+    infer_instance
+  -- `c.opensRange.ι` is `c` up to the isomorphism `Spec S ≅ c.opensRange`.
+  rw [← Scheme.Hom.isoOpensRange_inv_comp, Category.assoc]
+  exact HasRingHomProperty.comp_of_isOpenImmersion _ _ _ h_smooth_c
+
 /-- If a commutative ring `R` is standard smooth of relative dimension `n` over `ℤ`, then `Spec R`
 is smooth of relative dimension `n` over the terminal scheme. -/
 theorem terminal_from_Spec (R : CommRingCat.{u}) (n : ℕ) [Algebra ℤ R]
@@ -264,10 +296,7 @@ theorem terminal_from_Spec (R : CommRingCat.{u}) (n : ℕ) [Algebra ℤ R]
   have : SmoothOfRelativeDimension n (Spec.map g) :=
     (HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension n)).mpr
       (locally_of isStandardSmoothOfRelativeDimension_respectsIso _ hg)
-  have := isIso_of_isTerminal specULiftZIsTerminal.{u} terminalIsTerminal (terminal.from _)
-  rw [← terminal.comp_from (Spec.map g)]
-  exact (MorphismProperty.cancel_right_of_respectsIso
-    (P := @SmoothOfRelativeDimension.{u} n) (Spec.map g) _).mpr inferInstance
+  exact (MorphismProperty.terminal_from_Spec_iff (@SmoothOfRelativeDimension.{u} n) g).mpr this
 
 /-- If a commutative ring `R` is standard smooth of relative dimension `n` over `ℤ`, then
 `Spec (ULift R)` is smooth of relative dimension `n` over the terminal scheme. -/

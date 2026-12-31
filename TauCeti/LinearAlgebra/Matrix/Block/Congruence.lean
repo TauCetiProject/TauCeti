@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
+import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # Congruences of block diagonal matrices
 
 Multiplying a block diagonal matrix by a stack of row blocks multiplies each row block
-separately. Congruence by the stack then sums the congruences of the individual blocks.
+separately. The form of the block diagonal matrix on two stacks, and in particular the congruence
+by one stack, then sums the forms of the individual blocks.
 The results cover both a pair assembled with `Matrix.fromRows` and an indexed family
 assembled with `Matrix.rowStack`.
 
@@ -19,17 +22,24 @@ Congruence by a block diagonal matrix `diag(x, 1)` acts on the first block of a 
 Gram matrix only: if the columns `F` have the Gram matrix `diag(J, B₀)` and `xᴴ J x = S`, then
 the columns `F diag(x, 1)` have the Gram matrix `diag(S, B₀)`
 (`Matrix.conjTranspose_mul_fromBlocks_mul_mul_fromBlocks`).
+
+For a hermitian form, the columns `(P | Y)` have the Gram matrix `diag(A, D)` exactly when `P` and
+`Y` have the Gram matrices `A` and `D` and are orthogonal
+(`Matrix.IsHermitian.conjTranspose_fromCols_mul_mul_fromCols_eq_fromBlocks_zero_iff`).
 -/
 
 public section
 
 namespace Matrix
 
-/-- Congruence of a two-block diagonal matrix by a stacked pair adds the two congruences. -/
-theorem conjTranspose_fromRows_mul_fromBlocks_mul_fromRows {R m n j : Type*}
+/-- The form of a two-block diagonal matrix on two stacked pairs is the sum of the forms of the
+blocks: `(V; W)ᴴ diag(A, B) (V'; W') = Vᴴ A V' + Wᴴ B W'`. For `V' = V` and `W' = W`, congruence by
+a stacked pair adds the two congruences. -/
+theorem conjTranspose_fromRows_mul_fromBlocks_mul_fromRows {R m n j j' : Type*}
     [NonUnitalNonAssocSemiring R] [Star R] [Fintype m] [Fintype n]
-    (V : Matrix m j R) (W : Matrix n j R) (A : Matrix m m R) (B : Matrix n n R) :
-    (fromRows V W)ᴴ * fromBlocks A 0 0 B * fromRows V W = Vᴴ * A * V + Wᴴ * B * W := by
+    (V : Matrix m j R) (W : Matrix n j R) (A : Matrix m m R) (B : Matrix n n R)
+    (V' : Matrix m j' R) (W' : Matrix n j' R) :
+    (fromRows V W)ᴴ * fromBlocks A 0 0 B * fromRows V' W' = Vᴴ * A * V' + Wᴴ * B * W' := by
   ext i j
   simp [Matrix.mul_apply, Fintype.sum_sum_type]
 
@@ -46,6 +56,17 @@ theorem conjTranspose_mul_fromBlocks_mul_mul_fromBlocks {R m q n : Type*} [CommS
     simp only [conjTranspose_mul, Matrix.mul_assoc]
   rw [h, hF, fromBlocks_conjTranspose]
   simp [fromBlocks_multiply, hx]
+
+/-- Two families of columns `P` and `Y` together have the block diagonal Gram matrix `A ⊕ D` for a
+Hermitian form `G` exactly when they have the Gram matrices `A` and `D` and are orthogonal. -/
+theorem IsHermitian.conjTranspose_fromCols_mul_mul_fromCols_eq_fromBlocks_zero_iff
+    {m k n R : Type*} [Fintype m] [Semiring R] [StarRing R] {G : Matrix m m R}
+    (hG : G.IsHermitian) {P : Matrix m k R} {Y : Matrix m n R} {A : Matrix k k R}
+    {D : Matrix n n R} :
+    (fromCols P Y)ᴴ * G * fromCols P Y = Matrix.fromBlocks A 0 0 D ↔
+      Pᴴ * G * P = A ∧ Yᴴ * G * Y = D ∧ (Pᴴ * G) * Y = 0 := by
+  rw [hG.conjTranspose_fromCols_mul_mul_fromCols, fromBlocks_inj, conjTranspose_eq_zero]
+  tauto
 
 variable {R m n k ι : Type*}
 

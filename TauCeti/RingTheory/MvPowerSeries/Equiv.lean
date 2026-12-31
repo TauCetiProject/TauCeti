@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPowerSeries.Equiv
+public import TauCeti.Data.Finsupp.Fin
+import TauCeti.RingTheory.MvPowerSeries.Rename
 
 /-!
 # Equivalences and coefficient formulas for power series
@@ -28,12 +30,18 @@ Mathlib's `MvPowerSeries.optionEquivLeft`, which separates a single variable. It
 identification of restricted series in two families of variables with iterated restricted series
 (`TauCeti.MvPowerSeries.restrictedSumEquiv`).
 
+For the variables `X₁, …, X_N, Y₁, …, Y_M` indexed by `Fin (N + M)`, `Finsupp.blockExponent`
+joins the exponents of a monomial in `X` and of a monomial in `Y`, and
+`MvPowerSeries.finAddAlgEquiv` views a power series as one in `Y` whose coefficients are power
+series in `X`.
+
 ## Power series as the adic completion of polynomials
 
 For finitely many variables, Mathlib identifies `R⟦X_σ⟧` with the adic completion of `R[X_σ]`
 along the ideal of the variables (`MvPowerSeries.toAdicCompletionAlgEquiv`). The inverse of this
 isomorphism sends the image of a polynomial in the completion to the polynomial read as a power
-series (`MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`).
+series (`MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`). If `Q F = P` for polynomials `P`, `Q`,
+the truncations of `F` give `P ≡ Q · truncTotal n F` modulo the `n`-th power of that ideal.
 
 ## Main results
 
@@ -42,6 +50,8 @@ series (`MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`).
 * `PowerSeries.coeff_prod_toMvPowerSeries`: the coefficients of a product of one-variable series
   placed in separate variables.
 * `PowerSeries.toMvPowerSeries_unit`: for the index type `Unit`, the embedding is the identity.
+* `PowerSeries.toMvPowerSeries_bijective`: the embedding is bijective when there is only one
+  variable.
 * `PowerSeries.subst_toMvPowerSeries_toMvPowerSeries`: substituting `χ(X_t)` for every variable
   commutes with placing a one-variable series in a single variable.
 * `MvPowerSeries.finSuccEquiv_apply`: Mathlib's finite splitting as a renaming followed by
@@ -55,8 +65,17 @@ series (`MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`).
 * `MvPowerSeries.sumAlgEquiv_X_inl` and `MvPowerSeries.sumAlgEquiv_X_inr`: its action on the
   variables, with inverses `MvPowerSeries.sumAlgEquiv_symm_X` and
   `MvPowerSeries.sumAlgEquiv_symm_C_X`.
+* `MvPowerSeries.finAddAlgEquiv`: the algebra isomorphism
+  `MvPowerSeries (Fin (N + M)) R ≃ₐ[R] MvPowerSeries (Fin M) (MvPowerSeries (Fin N) R)`, with its
+  coefficients `MvPowerSeries.coeff_coeff_finAddAlgEquiv` and
+  `MvPowerSeries.coeff_finAddAlgEquiv_symm`.
+  `MvPowerSeries.finAddAlgEquiv_C`, `MvPowerSeries.finAddAlgEquiv_X_castAdd` and
+  `MvPowerSeries.finAddAlgEquiv_X_natAdd` give its action on constants and variables, and the
+  `symm` lemmas give the action of its inverse.
 * `MvPowerSeries.toAdicCompletionAlgEquiv_symm_of`: the inverse of Mathlib's completion
   isomorphism on the image of a polynomial.
+* `MvPowerSeries.sub_mul_truncTotal_mem_pow_idealOfVars`: if `Q F = P` for polynomials, then
+  `P − Q · truncTotal n F` lies in the `n`-th power of the ideal of the variables.
 
 ## Provenance
 
@@ -69,6 +88,16 @@ carries no elliptic content so it is recorded on its own.
 -/
 
 public section
+
+/-- Embedding a polynomial in variable `i` commutes with passing to power series. -/
+@[simp]
+theorem Polynomial.coe_toMvPolynomial {σ R : Type*} [CommSemiring R] (p : Polynomial R) (i : σ) :
+    ((p.toMvPolynomial i : MvPolynomial σ R) : MvPowerSeries σ R) =
+      (p : PowerSeries R).toMvPowerSeries i := by
+  rw [Polynomial.toMvPolynomial_eq_rename_comp, AlgHom.comp_apply,
+    PowerSeries.toMvPowerSeries_apply, ← MvPowerSeries.rename_coe]
+  exact congrArg (MvPowerSeries.rename (fun _ : Unit ↦ i))
+    Polynomial.pUnitAlgEquiv_symm_toPowerSeries.symm
 
 namespace PowerSeries
 
@@ -146,16 +175,32 @@ theorem toMvPowerSeries_unit (i : Unit) (w : PowerSeries R) : w.toMvPowerSeries 
     AlgHom.id_apply]
 
 omit [DecidableEq σ] in
+/-- Viewing one-variable power series in the variable `i` is bijective when `i` is the only
+variable. -/
+theorem toMvPowerSeries_bijective [Subsingleton σ] (i : σ) :
+    Function.Bijective (toMvPowerSeries (R := R) i) := by
+  refine ⟨toMvPowerSeries_injective i, fun φ ↦ ⟨φ.rename fun _ ↦ (), ?_⟩⟩
+  have h : (fun _ : Unit ↦ i) ∘ (fun _ : σ ↦ ()) = id := Subsingleton.elim _ _
+  simp only [toMvPowerSeries_apply, MvPowerSeries.rename_rename, h, MvPowerSeries.rename_id,
+    AlgHom.id_apply]
+
+omit [DecidableEq σ] in
 /-- Substituting `χ(X_t)` for every variable `X_t` in a one-variable series `g` placed in the
-variable `X_s` gives the composite `g(χ)` placed in `X_s`. -/
-theorem subst_toMvPowerSeries_toMvPowerSeries {R : Type*} [CommRing R] {χ : PowerSeries R}
-    (hχ : constantCoeff χ = 0) (g : PowerSeries R) (s : σ) :
+variable `X_s` gives the composite `g(χ)` placed in `X_s`. The series `χ` may have coefficients in
+an algebra over the coefficient ring of `g`. -/
+theorem subst_toMvPowerSeries_toMvPowerSeries {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    {χ : PowerSeries S} (hχ : constantCoeff χ = 0) (g : PowerSeries R) (s : σ) :
     (g.toMvPowerSeries s).subst (fun t ↦ χ.toMvPowerSeries t) =
       toMvPowerSeries s (g.subst χ) := by
-  rw [subst_toMvPowerSeries (MvPowerSeries.HasSubst.toMvPowerSeries hχ),
-    toMvPowerSeries_eq_subst (f := g.subst χ),
-    subst_comp_subst_apply (HasSubst.of_constantCoeff_zero' hχ) (HasSubst.X s),
-    ← toMvPowerSeries_eq_subst]
+  have hb := MvPowerSeries.HasSubst.toMvPowerSeries (σ := σ) hχ
+  calc (g.toMvPowerSeries s).subst (fun t ↦ χ.toMvPowerSeries t)
+      = g.subst (χ.toMvPowerSeries s) := by
+        rw [toMvPowerSeries_eq_subst, subst_def,
+          MvPowerSeries.subst_comp_subst_apply (HasSubst.X s).const hb, MvPowerSeries.subst_X hb,
+          subst_def]
+    _ = toMvPowerSeries s (g.subst χ) := by
+        rw [toMvPowerSeries_eq_subst, toMvPowerSeries_eq_subst,
+          subst_comp_subst_apply (HasSubst.of_constantCoeff_zero' hχ) (HasSubst.X s)]
 
 end PowerSeries
 
@@ -273,6 +318,74 @@ second family. -/
 theorem sumAlgEquiv_symm_C_X (j : τ) : (sumAlgEquiv R A σ τ).symm (C (X j)) = X (.inr j) := by
   rw [AlgEquiv.symm_apply_eq, sumAlgEquiv_X_inr]
 
+section FinAdd
+
+variable {N M : ℕ}
+
+variable (R N M) in
+/-- **Power series in `N + M` variables are power series in the last `M` variables over power series
+in the first `N` variables.** -/
+noncomputable def finAddAlgEquiv :
+    MvPowerSeries (Fin (N + M)) R ≃ₐ[R] MvPowerSeries (Fin M) (MvPowerSeries (Fin N) R) :=
+  (renameEquiv R (finSumFinEquiv.symm.trans (Equiv.sumComm (Fin N) (Fin M)))).trans
+    (sumAlgEquiv R R (Fin M) (Fin N))
+
+/-- The coefficients of `finAddAlgEquiv`: the coefficient of `Xᵃ` in the coefficient of `Yᵇ` of the
+image of `f` is the coefficient of `Xᵃ Yᵇ` in `f`. -/
+@[simp]
+theorem coeff_coeff_finAddAlgEquiv (f : MvPowerSeries (Fin (N + M)) R) (a : Fin N →₀ ℕ)
+    (b : Fin M →₀ ℕ) :
+    coeff a (coeff b (finAddAlgEquiv R N M f)) = coeff (Finsupp.blockExponent (a, b)) f := by
+  rw [finAddAlgEquiv, AlgEquiv.trans_apply, coeff_coeff_sumAlgEquiv, renameEquiv_apply,
+    Finsupp.blockExponent_apply, ← Finsupp.equivMapDomain_symm_trans_sumComm_sumElim a b]
+  exact coeff_equivMapDomain_rename _ f _
+
+/-- The coefficients of the inverse of `finAddAlgEquiv`. -/
+@[simp]
+theorem coeff_finAddAlgEquiv_symm (g : MvPowerSeries (Fin M) (MvPowerSeries (Fin N) R))
+    (a : Fin N →₀ ℕ) (b : Fin M →₀ ℕ) :
+    coeff (Finsupp.blockExponent (a, b)) ((finAddAlgEquiv R N M).symm g) = coeff a (coeff b g) := by
+  rw [← coeff_coeff_finAddAlgEquiv, AlgEquiv.apply_symm_apply]
+
+/-- `finAddAlgEquiv` sends a constant to the corresponding constant with constant coefficient. -/
+@[simp]
+theorem finAddAlgEquiv_C (r : R) : finAddAlgEquiv R N M (C r) = C (C r) := by
+  simp [finAddAlgEquiv, sumAlgEquiv_C]
+
+/-- The inverse of `finAddAlgEquiv` sends a constant with constant coefficient to the constant. -/
+@[simp]
+theorem finAddAlgEquiv_symm_C (r : R) : (finAddAlgEquiv R N M).symm (C (C r)) = C r := by
+  rw [AlgEquiv.symm_apply_eq, finAddAlgEquiv_C]
+
+/-- `finAddAlgEquiv` sends a variable of the first block to the corresponding variable, viewed as a
+constant coefficient. -/
+@[simp]
+theorem finAddAlgEquiv_X_castAdd (i : Fin N) :
+    finAddAlgEquiv R N M (X (Fin.castAdd M i)) = C (X i) := by
+  simp [finAddAlgEquiv]
+
+/-- `finAddAlgEquiv` sends a variable of the last block to the corresponding variable. -/
+@[simp]
+theorem finAddAlgEquiv_X_natAdd (j : Fin M) :
+    finAddAlgEquiv R N M (X (Fin.natAdd N j)) = X j := by
+  simp [finAddAlgEquiv]
+
+/-- The inverse of `finAddAlgEquiv` sends a variable over the first block to the corresponding
+variable of the last block. -/
+@[simp]
+theorem finAddAlgEquiv_symm_X (j : Fin M) :
+    (finAddAlgEquiv R N M).symm (X j) = X (Fin.natAdd N j) := by
+  rw [AlgEquiv.symm_apply_eq, finAddAlgEquiv_X_natAdd]
+
+/-- The inverse of `finAddAlgEquiv` sends a variable of the first block, viewed as a constant
+coefficient, to the corresponding variable. -/
+@[simp]
+theorem finAddAlgEquiv_symm_C_X (i : Fin N) :
+    (finAddAlgEquiv R N M).symm (C (X i)) = X (Fin.castAdd M i) := by
+  rw [AlgEquiv.symm_apply_eq, finAddAlgEquiv_X_castAdd]
+
+end FinAdd
+
 section AdicCompletion
 
 variable {σ R : Type*} [Finite σ] [CommRing R]
@@ -283,6 +396,20 @@ theorem toAdicCompletionAlgEquiv_symm_of (p : MvPolynomial σ R) :
     (toAdicCompletionAlgEquiv σ R).symm (AdicCompletion.of (MvPolynomial.idealOfVars σ R) _ p) =
       (p : MvPowerSeries σ R) := by
   rw [AlgEquiv.symm_apply_eq, toAdicCompletionAlgEquiv_apply, toAdicCompletion_coe]
+
+/-- If `Q * F = P` for polynomials `P`, `Q`, then `P − Q · truncTotal n F` lies in the `n`-th
+power of the ideal of the variables: it has no monomial of total degree below `n`. -/
+theorem sub_mul_truncTotal_mem_pow_idealOfVars {F : MvPowerSeries σ R} {P Q : MvPolynomial σ R}
+    (h : (Q : MvPowerSeries σ R) * F = P) (n : ℕ) :
+    P - Q * truncTotal n F ∈ MvPolynomial.idealOfVars σ R ^ n := by
+  -- `truncTotal n` is `R[X_σ]`-linear modulo the `n`-th power of the ideal of the variables
+  have hc (p : MvPolynomial σ R) :
+      (p : MvPowerSeries σ R) = algebraMap (MvPolynomial σ R) (MvPowerSeries σ R) p := by
+    rw [algebraMap_apply', Algebra.algebraMap_self, map_id, RingHom.id_apply]
+  have h' := congrArg (truncTotalAlgHom σ R n) h
+  rw [hc, hc, map_mul, AlgHom.commutes, AlgHom.commutes, truncTotalAlgHom_apply,
+    Ideal.Quotient.algebraMap_eq] at h'
+  rw [← Ideal.Quotient.eq, map_mul, h']
 
 end AdicCompletion
 

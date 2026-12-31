@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Conj.Act
 public import TauCeti.NumberTheory.ModularForms.LevelOne.TraceFormula.MatrixModule
 import Mathlib.Tactic.LinearCombination
 

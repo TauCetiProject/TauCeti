@@ -65,10 +65,14 @@ forms.
 * `TauCeti.ModuleConnection.extDeriv_extDeriv_tmul`: `d∇ (d∇ (m ⊗ ξ)) = K m ∧ ξ`.
 * `TauCeti.ModuleConnection.extDeriv_comp_extDeriv_eq_zero_iff`: `d∇` squares to zero if and
   only if the connection is integrable.
+* `TauCeti.ModuleConnection.isIntegrable_of_span_eq_top`: a connection whose horizontal sections
+  span the module is integrable.
 * `TauCeti.ModuleConnection.extDeriv_mem_range_lTensor_exteriorPower`: `d∇` raises the exterior
   degree by one.
 * `TauCeti.ModuleConnection.curvature_mem_range_lTensor_exteriorPower`: the curvature takes values
   in forms of degree two.
+* `TauCeti.ModuleConnection.isGriffithsTransversal_of_horizontal`: a descending filtration by
+  horizontal submodules satisfies Griffiths transversality.
 * `TauCeti.ModuleConnection.extDeriv_mem_range_map_of_isGriffithsTransversal`: under Griffiths
   transversality, the forms `F (-n) ⊗ ⋀ⁿΩ` form a subcomplex.
 * `TauCeti.ModuleConnection.IsSemilinearHorizontal.map_extDeriv`: semilinear horizontal maps
@@ -144,20 +148,38 @@ theorem isGriffithsTransversal_iff (c : ModuleConnection d M) (F : ℤ → Submo
   Iff.rfl
 
 omit [IsScalarTower R A Ω] in
+/-- Every connection is transversal to the constant filtration `F j = M`, whose filtered de Rham
+complex is the whole de Rham complex `M ⊗ ⋀•Ω`. -/
+theorem isGriffithsTransversal_top (c : ModuleConnection d M) :
+    c.IsGriffithsTransversal fun _ ↦ ⊤ :=
+  fun _ m _ ↦ LinearMap.rTensor_surjective Ω (g := (⊤ : Submodule A M).subtype)
+    (fun x ↦ ⟨⟨x, Submodule.mem_top⟩, rfl⟩) (c m)
+
+omit [IsScalarTower R A Ω] in
 /-- Every connection is transversal to the filtration that is `M` up to `k` and `0` above `k`,
 the filtration of the twist `O(-k)` of a module with connection. -/
 theorem isGriffithsTransversal_ite (c : ModuleConnection d M) (k : ℤ) :
     c.IsGriffithsTransversal fun j ↦ if j ≤ k then ⊤ else ⊥ := by
   intro j m hm
   by_cases hj : j ≤ k
-  · obtain ⟨z, hz⟩ := LinearMap.rTensor_surjective Ω (g := (⊤ : Submodule A M).subtype)
-      (fun x ↦ ⟨⟨x, Submodule.mem_top⟩, rfl⟩) (c m)
+  · obtain ⟨z, hz⟩ := c.isGriffithsTransversal_top j m Submodule.mem_top
     have hle : (⊤ : Submodule A M) ≤ if j - 1 ≤ k then ⊤ else ⊥ := by simp [show j - 1 ≤ k by omega]
     refine ⟨(Submodule.inclusion hle).rTensor Ω z, ?_⟩
     rw [← hz, ← LinearMap.comp_apply, ← LinearMap.rTensor_comp, Submodule.subtype_comp_inclusion]
   · simp only [hj, ite_false, Submodule.mem_bot] at hm
     rw [hm, map_zero]
     exact zero_mem _
+
+omit [IsScalarTower R A Ω] in
+/-- A descending filtration whose steps are all horizontal satisfies Griffiths transversality. -/
+theorem isGriffithsTransversal_of_horizontal (c : ModuleConnection d M) {F : ℤ → Submodule A M}
+    (hF : Antitone F)
+    (hhoriz : ∀ i, ∀ m ∈ F i, c m ∈ LinearMap.range ((F i).subtype.rTensor Ω)) :
+    c.IsGriffithsTransversal F := by
+  intro i m hm
+  exact TensorProduct.range_map_mono
+    (by simpa only [Submodule.range_subtype] using hF (by omega : i - 1 ≤ i)) le_rfl
+    (hhoriz i m hm)
 
 variable [Module R M] [IsScalarTower R A M]
 
@@ -356,6 +378,19 @@ theorem IsSemilinearHorizontal.map_extDeriv {c : ModuleConnection d M}
     rw [(isSemilinearHorizontal_iff c c' φ f).mp hf m]
   | add x y hx hy => simp only [map_add, hx, hy]
 
+/-- **Semilinear horizontal maps commute with curvature** when the induced map of exterior
+algebras intertwines the exterior derivatives. -/
+theorem IsSemilinearHorizontal.map_curvature {c : ModuleConnection d M}
+    {c' : ModuleConnection d' Q} {φ : Ω →ₛₗ[g] Ω'} {f : M →ₛₗ[g] Q}
+    (hf : c.IsSemilinearHorizontal c' φ f) (hD : d.IsExtDeriv D) (hD' : d'.IsExtDeriv D')
+    (hφD : ∀ ξ, D' (ExteriorAlgebra.semilinearMap φ ξ) = ExteriorAlgebra.semilinearMap φ (D ξ))
+    (m : M) :
+    TensorProduct.map f (ExteriorAlgebra.semilinearMapLinear φ) (c.curvature hD m) =
+      c'.curvature hD' (f m) := by
+  rw [curvature_eq_extDeriv_extDeriv_tmul_one, curvature_eq_extDeriv_extDeriv_tmul_one,
+    hf.map_extDeriv hD hD' hφD, hf.map_extDeriv hD hD' hφD]
+  simp
+
 end Semilinear
 
 variable [Module R N] [IsScalarTower R A N]
@@ -366,10 +401,8 @@ theorem IsHorizontal.rTensor_extDeriv {c : ModuleConnection d M} {c' : ModuleCon
     (x : M ⊗[A] ExteriorAlgebra A Ω) :
     f.rTensor (ExteriorAlgebra A Ω) (c.extDeriv hD x) =
       c'.extDeriv hD (f.rTensor (ExteriorAlgebra A Ω) x) := by
-  have hF : ExteriorAlgebra.semilinearMapLinear (LinearMap.id : Ω →ₗ[A] Ω) = LinearMap.id :=
-    LinearMap.ext fun ξ ↦ by simp
   have h := ((isSemilinearHorizontal_id_iff c c' f).mpr hf).map_extDeriv hD hD (by simp) x
-  rwa [hF, ← LinearMap.rTensor_def] at h
+  rwa [ExteriorAlgebra.semilinearMapLinear_id, ← LinearMap.rTensor_def] at h
 
 /-- Horizontal maps commute with the curvatures of the connections. -/
 theorem IsHorizontal.rTensor_curvature {c : ModuleConnection d M} {c' : ModuleConnection d N}
@@ -394,5 +427,41 @@ theorem isIntegrable_moduleConnection (hD : d.IsExtDeriv D) :
   rw [isIntegrable_iff]
   intro a
   simp [curvature_apply, hD.map_ι_d]
+
+/-- A connection whose horizontal sections span the module is integrable. -/
+theorem isIntegrable_of_span_eq_top {c : ModuleConnection d M} (hD : d.IsExtDeriv D)
+    (h : Submodule.span A {m : M | c m = 0} = ⊤) : c.IsIntegrable hD :=
+  (isIntegrable_iff c hD).mpr <| LinearMap.congr_fun
+    (show c.curvature hD = 0 from LinearMap.ext_on h fun m hm ↦ by
+      rw [c.curvature_apply, hm, map_zero, map_zero, LinearMap.zero_apply])
+
+/-- The curvature of `d.rankOneConnection ω` with respect to an exterior derivative `D` extending
+`d` sends `a` to `a ⊗ₜ D (ι A ω)`. -/
+@[simp]
+theorem curvature_rankOneConnection (hD : d.IsExtDeriv D) (ω : Ω) (a : A) :
+    (d.rankOneConnection ω).curvature hD a = a ⊗ₜ[A] D (ExteriorAlgebra.ι A ω) := by
+  have hanti :
+      ExteriorAlgebra.ι A ω * ExteriorAlgebra.ι A (d a) =
+        -(ExteriorAlgebra.ι A (d a) * ExteriorAlgebra.ι A ω) :=
+    eq_neg_of_add_eq_zero_left (ExteriorAlgebra.ι_add_mul_swap _ _)
+  simp only [curvature_apply, Derivation.rankOneConnection_apply, map_add, LinearMap.lTensor_tmul,
+    extDeriv_tmul, LinearMap.mulRight_apply, hD.map_ι_d, Derivation.map_one_eq_zero,
+    ExteriorAlgebra.ι_sq_zero, TensorProduct.tmul_zero, add_zero, zero_add, hanti,
+    TensorProduct.tmul_neg, neg_add_cancel_left]
+
+/-- The rank-one connection `d.rankOneConnection ω` is integrable for `hD` if and only if `ω` is
+closed (`D (ι A ω) = 0`). -/
+@[simp]
+theorem isIntegrable_rankOneConnection_iff (hD : d.IsExtDeriv D) (ω : Ω) :
+    (d.rankOneConnection ω).IsIntegrable hD ↔ D (ExteriorAlgebra.ι A ω) = 0 := by
+  rw [isIntegrable_iff]
+  constructor
+  · intro h
+    have h1 := h 1
+    rw [curvature_rankOneConnection] at h1
+    simpa only [TensorProduct.lid_tmul, one_smul, map_zero] using
+      congrArg (TensorProduct.lid A (ExteriorAlgebra A Ω)) h1
+  · intro h a
+    rw [curvature_rankOneConnection, h, TensorProduct.tmul_zero]
 
 end TauCeti.ModuleConnection

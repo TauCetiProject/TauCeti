@@ -44,18 +44,8 @@ private theorem CubeBound.norm_sum_range_conditionalDifference_le
     (a : ℕ → 𝕜) (ha : ∀ j, ‖a j‖ ≤ 1) (n : ℕ) :
     ‖∑ j ∈ Finset.range (n + 1), a j •
       (F.conditionalDifferenceProjectionFamily 𝕜 E p μ).component j f‖ ≤ C * ‖f‖ := by
-  let h (n : ℕ) := isRelativeCondExp_relativeCondExpLpCLM (𝕜 := 𝕜) (F.le n) f
-  let g (n : ℕ) := (h n).aestronglyMeasurable.mk (relativeCondExpLpCLM 𝕜 p (F.le n) f)
-  have heq (n : ℕ) : relativeCondExpLpCLM 𝕜 p (F.le n) f =ᵐ[μ] g n :=
-    (h n).aestronglyMeasurable.ae_eq_mk
-  have hg : MartingaleOnCover g F μ := by
-    refine ⟨fun n ↦ (h n).aestronglyMeasurable.stronglyMeasurable_mk, ?_, ?_⟩
-    · intro i j hij
-      exact ((h j).sigmaIntegrable_of_le (F.mono hij)
-        ((Lp.memLp f).sigmaIntegrable (F.le i) Fact.out)).congr (heq j)
-    · intro i j hij
-      exact (((h j).isRelativeCondExp_of_le (h i) (F.mono hij)
-        ((Lp.memLp f).sigmaIntegrable (F.le i) Fact.out)).congr_left (heq j)).congr_right (heq i)
+  obtain ⟨g, hg, -, heq⟩ := (Lp.memLp f).exists_martingaleOnCover_ae_eq Fact.out
+    fun n ↦ isRelativeCondExp_relativeCondExpLpCLM (𝕜 := 𝕜) (F.le n) f
   have ht := hC.eLpNorm_scalarTransform_predictable_le_of_martingaleOnCover hg Fact.out hp
     (fun j _ ↦ a j) (fun _ _ ↦ aestronglyMeasurable_const)
     (fun j _ ↦ by

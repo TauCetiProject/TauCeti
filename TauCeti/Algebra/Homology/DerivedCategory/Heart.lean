@@ -130,12 +130,8 @@ noncomputable def heartEquivalence :
       (NatIso.ofComponents (F := t.heart.ι)
           (G := t.heart.ι ⋙ homologyFunctor C 0 ⋙ singleFunctor C 0)
         (fun Y ↦
-          have := ((t.mem_heart_iff Y.obj).1 Y.property).1
-          have := ((t.mem_heart_iff Y.obj).1 Y.property).2
           isoSingleFunctorHomology Y.obj 0)
         fun {Y Y'} f ↦ by
-          obtain ⟨_, _⟩ := (t.mem_heart_iff Y.obj).1 Y.property
-          obtain ⟨_, _⟩ := (t.mem_heart_iff Y'.obj).1 Y'.property
           exact isoSingleFunctorHomology_hom_naturality f.hom)
   functor_unitIso_comp A := by
     ext
@@ -145,7 +141,7 @@ noncomputable def heartEquivalence :
       ObjectProperty.lift_obj_obj, ObjectProperty.lift_map, ObjectProperty.homMk_hom]
     dsimp only [Functor.comp_obj, ObjectProperty.ι_obj, ObjectProperty.lift_obj_obj]
     rw [Iso.comp_inv_eq, Category.id_comp]
-    apply hom_ext_of_isLE
+    apply hom_ext_of_isLE_of_isGE (q := 0)
     rw [← cancel_mono ((singleFunctorCompHomologyFunctorIso C 0).hom.app _),
       homologyFunctor_map_isoSingleFunctorHomology_hom]
     simpa using (singleFunctorCompHomologyFunctorIso C 0).hom.naturality

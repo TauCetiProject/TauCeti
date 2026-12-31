@@ -55,7 +55,6 @@ theorem exists_isCoprime_eval_pos (f : BinaryQuadraticForm ℤ) (hD : 0 < f.disc
     exact mul_pos (neg_pos.mpr ha') hD
   obtain ⟨x, y, hxy, _, _, hscale⟩ :=
     exists_isCoprime_eval_eq_gcd_sq_mul f (-f.b) (2 * f.a)
-      (Or.inr (mul_ne_zero (by decide) ha₀))
   refine ⟨x, y, hxy, ?_⟩
   rw [hscale] at hval
   exact pos_of_mul_pos_right hval (sq_nonneg _)

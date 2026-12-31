@@ -29,9 +29,11 @@ multiplication by `a` inverts multiplication by `b` when `a b = 1` almost everyw
 Over a nontrivially normed field `𝕜` on a sigma-finite measure space with nontrivial fiber `E`, the
 operator norm on `Lp E p μ` equals the `L∞` norm `‖a‖` (`norm_multiplicationOperator`). On
 `Lp E 2 μ` for a complete inner-product space `E` over `𝕜` (`[RCLike 𝕜]`), the Hilbert adjoint of
-multiplication by `a` is multiplication by `star a` (`adjoint_multiplicationOperator`), giving
-a unital ⋆-algebra homomorphism `MeasureTheory.Lp.multiplicationStarAlgHom`. The underlying
-identity `⟪a f, g⟫ = ⟪f, (star a) g⟫` needs no completeness (`inner_multiplicationOperator_left`).
+multiplication by `a` is multiplication by `star a` (`adjoint_multiplicationOperator`), so
+multiplication by a self-adjoint `a` is self-adjoint (`isSelfAdjoint_multiplicationOperator`), and
+this gives a unital ⋆-algebra homomorphism `MeasureTheory.Lp.multiplicationStarAlgHom`. The
+underlying identity `⟪a f, g⟫ = ⟪f, (star a) g⟫` needs no completeness
+(`inner_multiplicationOperator_left`).
 Pointwise conjugation satisfies `star (a f) = (star a) (star f)` on every `Lᵖ`
 (`star_multiplicationOperator`).
 
@@ -122,6 +124,25 @@ theorem multiplicationOperator_ae (a : Lp 𝕜 ∞ μ) (f : Lp E p μ) :
 theorem norm_multiplicationOperator_apply_le (a : Lp 𝕜 ∞ μ) (f : Lp E p μ) :
     ‖multiplicationOperator a f‖ ≤ ‖a‖ * ‖f‖ :=
   Lp.norm_smul_le a f
+
+/-- If `c ≤ ‖a‖` almost everywhere on `s`, then multiplication by `a` scales the `Lᵖ`
+norm of a constant indicator of `s` by at least `c`. -/
+theorem mul_norm_indicatorConstLp_le {a : Lp 𝕜 ∞ μ} {c : ℝ}
+    {s : Set α} (hs : MeasurableSet s) (hs_top : μ s ≠ ∞) (ha : ∀ᵐ x ∂μ, x ∈ s → c ≤ ‖a x‖)
+    (v : E) :
+    c * ‖indicatorConstLp p hs hs_top v‖ ≤
+      ‖multiplicationOperator a (indicatorConstLp p hs hs_top v)‖ := by
+  rcases le_or_gt c 0 with hc | hc_pos
+  · exact (mul_nonpos_of_nonpos_of_nonneg hc (norm_nonneg _)).trans (norm_nonneg _)
+  set f := indicatorConstLp p hs hs_top v
+  refine (le_inv_mul_iff₀ hc_pos).1 (Lp.norm_le_mul_norm_of_ae_le_mul ?_)
+  filter_upwards [multiplicationOperator_ae a f,
+    indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hs_top) (c := v), ha] with x hmul hf hax
+  rw [hmul, hf]
+  by_cases hx : x ∈ s
+  · rw [Set.indicator_of_mem hx, norm_smul]
+    exact (le_inv_mul_iff₀ hc_pos).2 (mul_le_mul_of_nonneg_right (hax hx) (norm_nonneg v))
+  · simp [Set.indicator_of_notMem hx]
 
 @[simp]
 theorem multiplicationOperator_zero :
@@ -379,6 +400,12 @@ theorem adjoint_multiplicationOperator [CompleteSpace E] (a : Lp 𝕜 ∞ μ) :
       multiplicationOperator (E := E) (p := 2) (star a) :=
   ((eq_adjoint_iff _ _).2 fun f g ↦ by rw [inner_multiplicationOperator_left, star_star]).symm
 
+/-- On `L²`, multiplication by a self-adjoint `a`, that is, by an almost everywhere real-valued
+essentially bounded function, is self-adjoint. -/
+theorem isSelfAdjoint_multiplicationOperator [CompleteSpace E] {a : Lp 𝕜 ∞ μ}
+    (ha : IsSelfAdjoint a) : IsSelfAdjoint (multiplicationOperator (E := E) (p := 2) a) := by
+  rw [ContinuousLinearMap.isSelfAdjoint_iff', adjoint_multiplicationOperator, ha.star_eq]
+
 /-- Pointwise conjugation of a product: `star (a f) = (star a) (star f)` on `Lᵖ`. -/
 theorem star_multiplicationOperator {p : ℝ≥0∞} [Fact (1 ≤ p)] (a : Lp 𝕜 ∞ μ) (f : Lp 𝕜 p μ) :
     star (multiplicationOperator a f) = multiplicationOperator (star a) (star f) := by
@@ -450,23 +477,6 @@ theorem norm_multiplicationOperator_le (a : Lp 𝕜 ∞ μ) :
     ‖multiplicationOperator (E := E) (p := p) a‖ ≤ ‖a‖ :=
   LinearMap.mkContinuous_norm_le _ (norm_nonneg a) _
 
-/-- If `0 < c` and `c ≤ ‖a‖` almost everywhere on `s`, then multiplication by `a` scales the `Lᵖ`
-norm of a constant indicator of `s` by at least `c`. -/
-private theorem mul_norm_indicatorConstLp_le {a : Lp 𝕜 ∞ μ} {c : ℝ} (hc_pos : 0 < c)
-    {s : Set α} (hs : MeasurableSet s) (hs_top : μ s ≠ ∞) (ha : ∀ᵐ x ∂μ, x ∈ s → c ≤ ‖a x‖)
-    (v : E) :
-    c * ‖indicatorConstLp p hs hs_top v‖ ≤
-      ‖multiplicationOperator a (indicatorConstLp p hs hs_top v)‖ := by
-  set f := indicatorConstLp p hs hs_top v
-  refine (le_inv_mul_iff₀ hc_pos).1 (Lp.norm_le_mul_norm_of_ae_le_mul ?_)
-  filter_upwards [multiplicationOperator_ae a f,
-    indicatorConstLp_coeFn (p := p) (hs := hs) (hμs := hs_top) (c := v), ha] with x hmul hf hax
-  rw [hmul, hf]
-  by_cases hx : x ∈ s
-  · rw [Set.indicator_of_mem hx, norm_smul]
-    exact (le_inv_mul_iff₀ hc_pos).2 (mul_le_mul_of_nonneg_right (hax hx) (norm_nonneg v))
-  · simp [Set.indicator_of_notMem hx]
-
 /-- On a sigma-finite measure space over a nontrivially normed field, the operator norm of
 multiplication by `a` on `Lp E p μ` (`1 ≤ p ≤ ∞`) with values in a nontrivial space `E` is
 exactly the `L∞` norm of `a`. -/
@@ -495,7 +505,7 @@ theorem norm_multiplicationOperator [SigmaFinite μ] [Nontrivial E] (a : Lp 𝕜
   have hf_pos : 0 < ‖f‖ :=
     norm_pos_iff.2 fun hf0 ↦ (TauCeti.indicatorConstLp_eq_zero_iff.1 hf0).elim hμt_pos.ne' hv
   have hcancel : c * ‖f‖ ≤ ‖multiplicationOperator (E := E) (p := p) a‖ * ‖f‖ :=
-    (mul_norm_indicatorConstLp_le hc_pos ht hμt_top.ne
+    (mul_norm_indicatorConstLp_le ht hμt_top.ne
       (ha_meas.ae_eq_mk.mono fun _ hmk hx ↦ by rw [hmk]; exact le_of_lt (hts hx)) v).trans
       (le_opNorm _ _)
   exact (not_le_of_gt hop_lt_c) (le_of_mul_le_mul_right hcancel hf_pos)

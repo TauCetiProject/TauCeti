@@ -12,6 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.Schmidt
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Topology.Algebra.InfiniteSum.Constructions
 import TauCeti.Topology.Algebra.InfiniteSum.UniformTail
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Mercer's theorem
@@ -135,8 +136,8 @@ private theorem exists_mercer_data (Φ : C(D, H)) :
       ((sq_nonneg _).eq_of_not_lt hi).symm)) hx
   have hs := Φ.hasSum_norm_featureToLp_sq 𝕜 μ b
   obtain ⟨j, hj, ha⟩ := exists_antitone_enumeration (fun i : P ↦ ‖J (b i)‖ ^ 2)
-    (fun i ↦ i.property) fun _ ↦ finite_setOf_le_of_tendsto_cofinite_zero
-      (hs.summable.comp_injective Subtype.val_injective).tendsto_cofinite_zero
+    (fun i ↦ i.property) fun _ ↦
+      (hs.summable.comp_injective Subtype.val_injective).tendsto_cofinite_zero.finite_setOf_le
   let a : ℕ → ℝ := Sum.elim (fun i : P ↦ ‖J (b i)‖ ^ 2) (fun _ ↦ 0) ∘ j
   let u : ℕ → H := Sum.elim (fun i : P ↦ b i) (fun _ ↦ 0) ∘ j
   have hleft {n : ℕ} (hn : 0 < a n) : ∃ i, j n = Sum.inl i := by
@@ -257,10 +258,14 @@ theorem _root_.Matrix.PosSemidef.mercer_expansion {k : D → D → 𝕜} (hk : M
     Φ.isKernelOperatorL2_featureToLp_comp_adjoint 𝕜 μ,
     fun n _ ↦ integral_inner_mul_mercerFunction μ Φ (huEig n),
     fun n m hn hm ↦ integral_conj_mercerFunction_mul μ Φ (huEig m) (huOrth n m hn hm) hm,
-    hasSumUniformlyOn_of_forall_exists_tail_sum_norm_lt (fun p hp ↦ ?_) htail, htail, ?_,
+    hasSumUniformlyOn_of_forall_exists_tail_norm_sum_lt (fun p hp ↦ ?_) ?_, htail, ?_,
     Φ.trace_featureToLp_comp_adjoint 𝕜 μ⟩
   · simp only [hTerm, inner_conj_symm]
     exact hPars p.1 hp.1 p.2
+  · intro ε hε
+    obtain ⟨N, hN⟩ := htail ε hε
+    refine ⟨Finset.range N, fun s hs p hp ↦ (norm_sum_le _ _).trans_lt (hN s ?_ p hp)⟩
+    exact fun n hn ↦ Nat.le_of_not_gt fun h ↦ Finset.disjoint_left.1 hs hn (Finset.mem_range.2 h)
   · rw [hsum.tsum_eq]
     exact integral_congr_ae (.of_forall fun x ↦ (inner_self_eq_norm_sq (𝕜 := 𝕜) (Φ x)).symm)
 

@@ -10,7 +10,8 @@ public import TauCeti.NumberTheory.LocalField.EtaleMassFormula.EtaleAlgebra
 public import TauCeti.NumberTheory.LocalField.EtaleMassFormula.SplittingSymbol
 public import TauCeti.NumberTheory.LocalField.EtaleMassFormula.Transitive
 import Mathlib.Algebra.BigOperators.Fin
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Combinatorics.Enumerative.Partition.DivisorSum
+import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.Logic.Equiv.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
@@ -692,22 +693,10 @@ theorem etaleMass_four :
         1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ 3 := by
   classical
   -- The partitions of `2` are `(2)` and `(1, 1)`, both into at most `4 - 2` parts.
-  have hcases (μ : (2 : ℕ).Partition) :
-      μ = _root_.Nat.Partition.indiscrete 2 ∨ μ = Nat.Partition.ones 2 := by
-    rcases le_or_gt (Multiset.card μ.parts) 1 with h | h
-    · exact Or.inl ((Nat.Partition.card_parts_le_one_iff μ).1 h)
-    refine Or.inr (_root_.Nat.Partition.ext ?_)
-    obtain ⟨a, b, hab⟩ := Multiset.card_eq_two.1 (le_antisymm μ.card_parts_le h)
-    have ha := μ.parts_pos (i := a) (by simp [hab])
-    have hb := μ.parts_pos (i := b) (by simp [hab])
-    have hsum : a + b = 2 := by simpa [hab] using μ.parts_sum
-    rw [hab, Nat.Partition.ones_parts, show a = 1 by omega, show b = 1 by omega]
-    simp [Multiset.replicate_succ]
   have h2 : ((Finset.univ : Finset (2 : ℕ).Partition).filter fun π ↦
       Multiset.card π.parts ≤ 4 - 2).card = 2 := by
-    rw [Finset.filter_true_of_mem fun μ _ ↦ μ.card_parts_le, Finset.card_eq_two]
-    refine ⟨_, _, fun h ↦ ?_, (Finset.eq_univ_of_forall fun μ ↦ by simpa using hcases μ).symm⟩
-    simpa using congrArg _root_.Nat.Partition.parts h
+    rw [Finset.filter_true_of_mem fun μ _ ↦ μ.card_parts_le, Finset.card_univ,
+      _root_.Nat.Partition.card_two]
   rw [etaleMass_eq, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ,
     Finset.sum_range_succ, Finset.sum_range_one, h2]
   simp [Finset.univ_unique, Finset.filter_eq']

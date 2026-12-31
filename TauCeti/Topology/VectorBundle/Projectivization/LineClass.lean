@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Cohomology.InjectiveMap
 public import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.RealProjective
 public import TauCeti.Topology.VectorBundle.MayerVietoris.DirectedUnion
 public import TauCeti.Topology.VectorBundle.Projectivization.Tautological
+import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.Restriction
 import TauCeti.AlgebraicTopology.Cohomology.Point
+import TauCeti.Data.ZMod.Two
 import TauCeti.LinearAlgebra.Projectivization.Basic
 import TauCeti.Topology.VectorBundle.Projectivization.NonzeroVector
 
@@ -30,7 +33,8 @@ hypothesis of the Leray–Hirsch theorem for `P(E)`, so over a compact base the 
 `1, a, …, aᴺ` are a basis of `H*(P(E); 𝔽₂)` over `H*(B; 𝔽₂)`
 (`TauCeti.ProjectiveBundle.lerayHirsch_singularCohomologyPow_modTwoLineClass_bijective`). Writing
 `a^(N + 1)` in this basis defines the Stiefel–Whitney classes of `E` (Hatcher, *Vector Bundles and
-K-Theory*, §3.1).
+K-Theory*, §3.1). In particular the projection `π` is injective on mod `2` cohomology when `E` has
+positive rank (`TauCeti.ProjectiveBundle.singularCohomologyInjective_projHom`).
 
 The restriction is computed by naturality of the Euler class: on the fibre over `x` it is the Euler
 class of the mod `2` Thom class of `H` pulled back to `π⁻¹(x)`. For `N ≥ 1` the nonzero vectors of
@@ -62,6 +66,10 @@ vanishes (`TauCeti.ProjectiveBundle.modTwoLineClass_eq_zero_of_forall_ne_zero`).
   class restricts on every fibre to a generator of its first cohomology.
 * `TauCeti.ProjectiveBundle.lerayHirsch_singularCohomologyPow_modTwoLineClass_bijective`: over a
   compact base, `1, a, …, aᴺ` is a basis of `H*(P(E); 𝔽₂)` over `H*(B; 𝔽₂)`.
+* `TauCeti.ProjectiveBundle.eq_singularCohomologyPow_modTwoLineClass_of_ne_zero`: over a point,
+  every nonzero class of `P(E)` is a power of the line class.
+* `TauCeti.ProjectiveBundle.singularCohomologyInjective_projHom`: over a compact base, the
+  projection `P(E) → B` is injective on mod `2` cohomology in positive rank.
 * `TauCeti.ProjectiveBundle.modTwoLineClass_eq_zero_of_forall_ne_zero`: the line class of a line
   bundle with a nowhere-vanishing section vanishes.
 
@@ -323,6 +331,45 @@ theorem lerayHirsch_singularCohomologyPow_modTwoLineClass_bijective [CompactSpac
         TopCat.singularCohomologyPow (modTwoLineClass F E V) d (mul_one d)) :=
   lerayHirsch_singularCohomologyPow_bijective hN (modTwoLineClass F E V)
     (span_singularCohomologyMap_fiberι_modTwoLineClass_eq_top) n
+
+/-- Over a point, every nonzero mod `2` class of degree `n` of a real projective bundle is the
+`n`-th power of the line class. -/
+theorem eq_singularCohomologyPow_modTwoLineClass_of_ne_zero [Unique B] {n : ℕ}
+    {c : (TopCat.of (TotalSpace (ℙ ℝ V) (ProjectiveBundle ℝ F E V))).singularCohomology
+      (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) n} (hc : c ≠ 0) :
+    c = TopCat.singularCohomologyPow (modTwoLineClass F E V) n (mul_one n) := by
+  have hF : finrank ℝ F ≠ 0 := by
+    intro h
+    have := isEmpty_totalSpace_of_finrank_eq_zero (E := E) (V := V) h
+    exact hc ((ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_of_isEmpty
+      (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) _ n)).elim _ _)
+  obtain ⟨N, hN⟩ := Nat.exists_eq_add_one_of_ne_zero hF
+  obtain ⟨ξ, rfl⟩ :=
+    (lerayHirsch_singularCohomologyPow_modTwoLineClass_bijective (E := E) (V := V) hN n).2 c
+  -- The whole space is the fibre over the point, so `c` is a combination of the powers of degree
+  -- `n`, of which there is at most one.
+  have h := TopCat.singularCohomologyMap_lerayHirsch_of_comp_eq_const (projHom ℝ F E V) (𝟙 _)
+    default (TopCat.ext fun _ ↦ Subsingleton.elim (α := B) _ _) n
+    (fun d (_ : {_u : Unit // d ≤ N}) ↦
+      TopCat.singularCohomologyPow (modTwoLineClass F E V) d (mul_one d)) ξ
+  simp only [TopCat.singularCohomologyMap_id, ModuleCat.id_apply] at h
+  rw [h] at hc ⊢
+  obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero hc
+  rw [Fintype.sum_subsingleton _ i]
+  obtain ⟨s, hs⟩ : ∃ s : ZMod 2, singularCohomologyZeroEval (X := TopCat.of B) default
+    (ξ ⟨⟨(n, 0), add_zero n⟩, i⟩) = s := ⟨_, rfl⟩
+  rw [hs] at hi ⊢
+  rw [ZMod.ne_zero_iff_eq_one.1 (left_ne_zero_of_smul hi), one_smul]
+
+/-- **The projection of a projectivization is injective on mod `2` cohomology.** For a real vector
+bundle `E` of positive rank over a compact base `B`, the projection `P(E) → B` induces injective
+maps `Hⁿ(B; 𝔽₂) → Hⁿ(P(E); 𝔽₂)` in every degree, by the Leray–Hirsch theorem for the line class. -/
+theorem singularCohomologyInjective_projHom [CompactSpace B] (h : 0 < finrank ℝ F) :
+    TopCat.singularCohomologyInjective (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2)
+      (𝟙_ (ModuleCat.{0} (ZMod 2))) (projHom ℝ F E V) :=
+  (TopCat.singularCohomologyInjective_iff _).2 <|
+    injective_singularCohomologyMap_projHom (Nat.succ_pred_eq_of_pos h).symm
+      (modTwoLineClass F E V) span_singularCohomologyMap_fiberι_modTwoLineClass_eq_top
 
 /-! ### Line bundles with a nowhere-vanishing section -/
 

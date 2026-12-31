@@ -7,10 +7,13 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
-import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
+
+import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import Mathlib.RingTheory.TensorProduct.Quotient
 
 /-!
 # The special fibre as the zero scheme of the maximal ideal
@@ -47,6 +50,8 @@ factorization criterion for morphisms from reduced schemes
 * `TauCeti.ker_specialFiberι`: the ideal sheaf of the special fibre is `𝔪·𝒪_X`;
 * `TauCeti.ker_specialFiberι_eq_ofIdealTop_span`: when `𝔪 = (π)`, it is the ideal sheaf generated
   by the pullback of `π`;
+* `TauCeti.isPrincipal_stalkIdeal_ker_specialFiberι`: when `𝔪` is principal, so is the ideal of the
+  special fibre in the local ring of `X` at each of its points;
 * `TauCeti.specialFiberIsoSubscheme`: the special fibre is isomorphic over `X` to the zero scheme
   of `𝔪·𝒪_X`, and `TauCeti.isPullback_subschemeι_specialFiber` records the resulting pullback
   square.
@@ -82,10 +87,44 @@ public section
 noncomputable section
 
 open CategoryTheory Limits AlgebraicGeometry IsLocalRing
+open scoped TensorProduct
 
 namespace TauCeti
 
 universe u
+
+/-- The special fibre of an affine scheme over a local ring is reduced if and only if the
+quotient by the image of the maximal ideal is reduced. -/
+theorem _root_.CommRingCat.Hom.isReduced_specialFiber_iff
+    {R : Type u} [CommRing R] [IsLocalRing R] {A : CommRingCat.{u}}
+    (φ : CommRingCat.of R ⟶ A) :
+    IsReduced (specialFiber R (Spec.map φ)).left ↔
+      _root_.IsReduced (A ⧸ (maximalIdeal R).map φ.hom) := by
+  algebraize [φ.hom]
+  -- The abbreviation `specialFiber` unfolds to the pullback of `Spec A` and `Spec k`,
+  -- where `k = R ⧸ maximalIdeal R` and `φ = ofHom (algebraMap R A)`.
+  have h := ObjectProperty.prop_iff_of_iso (IsReduced ·)
+    (pullbackSpecIso R A (ResidueField R))
+  rw [affine_isReduced_iff] at h
+  -- The residue field is the quotient by the maximal ideal.
+  refine h.trans ?_
+  let e := (Algebra.TensorProduct.quotIdealMapEquivTensorQuot A (maximalIdeal R)).toRingEquiv
+  constructor
+  · intro h
+    have : _root_.IsReduced (A ⊗[R] (R ⧸ maximalIdeal R)) := h
+    exact isReduced_of_injective e e.injective
+  · intro h
+    have : _root_.IsReduced (A ⧸ (maximalIdeal R).map (algebraMap R A)) := h
+    exact isReduced_of_injective e.symm e.symm.injective
+
+/-- The special fibre of an affine scheme over a discrete valuation ring is reduced if and
+only if the quotient by the image of a uniformizer is reduced. -/
+theorem _root_.CommRingCat.Hom.isReduced_specialFiber_iff_quotient_span
+    {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] {A : CommRingCat.{u}}
+    (φ : CommRingCat.of R ⟶ A) {ϖ : R} (hϖ : Irreducible ϖ) :
+    IsReduced (specialFiber R (Spec.map φ)).left ↔
+      _root_.IsReduced (A ⧸ Ideal.span {φ ϖ}) := by
+  rw [φ.isReduced_specialFiber_iff, hϖ.maximalIdeal_eq, Ideal.map_span, Set.image_singleton]
 
 variable (R : Type u) [CommRing R] [IsLocalRing R] {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R))
 
@@ -126,6 +165,17 @@ theorem ker_specialFiberι_stalkMap
   simp only [Scheme.IdealSheafData.stalkIdeal_eq_map _ ⟨U, hU⟩ x hxU,
     Scheme.IdealSheafData.ofIdealTop_ideal, Ideal.map_map, hgerm,
     Scheme.algebraMap_stalk_eq_baseRingToStalk]
+
+/-- If the maximal ideal of the base is principal, for instance if the base is a discrete valuation
+ring, then the ideal of the special fibre is principal in the local ring of `X` at every point of
+the special fibre. -/
+theorem isPrincipal_stalkIdeal_ker_specialFiberι [(maximalIdeal R).IsPrincipal]
+    (z : (specialFiber R toBase).left) :
+    ((specialFiberι R toBase).ker.stalkIdeal (specialFiberι R toBase z)).IsPrincipal := by
+  have := isClosedImmersion_specialFiberι R toBase
+  let : X.Over (Spec (.of R)) := ⟨toBase⟩
+  rw [← Scheme.Hom.ker_stalkMap_of_isClosedImmersion, ker_specialFiberι_stalkMap]
+  infer_instance
 
 variable {R toBase} in
 /-- The image of the closed point under a section lies in the special fibre. -/
@@ -229,6 +279,14 @@ lemma isClosedImmersion_subschemeToSpecialFiber {I : X.IdealSheafData}
     rw [subschemeToSpecialFiber_specialFiberι]
     infer_instance
   exact .of_comp_isClosedImmersion _ (specialFiberι R toBase)
+
+/-- The closed subscheme cut out by the ideal sheaf `𝔪·𝒪_X` of the special fibre is the special
+fibre: its morphism to the special fibre is an isomorphism. -/
+instance isIso_subschemeToSpecialFiber_ker :
+    IsIso (subschemeToSpecialFiber (le_refl (specialFiberι R toBase).ker)) :=
+  haveI := isClosedImmersion_specialFiberι R toBase
+  IsClosedImmersion.isIso_of_ker_eq _ (specialFiberι R toBase) _
+    (subschemeToSpecialFiber_specialFiberι _) (Scheme.IdealSheafData.ker_subschemeι _)
 
 /-- Composing an inclusion of closed subschemes contained in the special fibre with
 `subschemeToSpecialFiber` gives `subschemeToSpecialFiber` on the smaller subscheme. -/
@@ -379,9 +437,8 @@ theorem
     {x : X} (hx : toBase x = closedPoint R) :
     (reducedSpecialFiberι R toBase).ker ≤
       Scheme.IdealSheafData.vanishingIdeal ⟨closure {x}, isClosed_closure⟩ :=
-  ker_reducedSpecialFiberι_le_vanishingIdeal_iff.mpr <|
-    closure_minimal (Set.singleton_subset_iff.mpr hx)
-      ((isClosed_singleton_closedPoint R).preimage toBase.continuous)
+  ker_reducedSpecialFiberι_le_vanishingIdeal_iff.mpr
+    (toBase.closure_singleton_subset_preimage_closedPoint hx)
 
 /-- The ideal sheaf of the scheme-theoretic special fibre is contained in that of the reduced
 special fibre. -/

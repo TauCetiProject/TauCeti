@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.SimpleGraph.Contract
+public import TauCeti.Combinatorics.SimpleGraph.Maps
 public import TauCeti.Data.List.OneDegenerateOrder
 import Mathlib.GroupTheory.Perm.List
 import TauCeti.Combinatorics.SimpleGraph.SpanningForest
@@ -37,6 +38,8 @@ its finite subgraphs are.
   not join.
 * `SimpleGraph.isAcyclic_fromEdgeSet_iff_forall_finite`: the graph with edge set `I` is acyclic
   exactly when the graph with edge set `J` is, for every finite `J ⊆ I`.
+* `SimpleGraph.isAcyclic_iff_induce_and_induce_compl`: a graph with no edge between `s` and its
+  complement is acyclic exactly when the graphs induced on `s` and on the complement are.
 * `SimpleGraph.IsAcyclic.exists_degree_le_one`: a nonempty finite forest has a vertex of degree
   at most one.
 * `SimpleGraph.IsAcyclic.exists_degree_eq_one_of_ne_bot`: a locally finite forest with finitely
@@ -66,13 +69,33 @@ its finite subgraphs are.
   differs from every neighbour of its end.
 * `SimpleGraph.IsAcyclic.not_adj_of_adj_start_of_adj_end`: when both lie off the walk, such a
   neighbour of the start and a neighbour of the end are not adjacent.
+* `SimpleGraph.IsAcyclic.mem_support_of_dist_add_dist_eq`: in a forest, every walk from `u` to `v`
+  visits the vertices of their component that lie between `u` and `v`.
 * `SimpleGraph.IsAcyclic.existsUnique_adj_dist_lt`: in a forest every vertex reachable from a
   root, other than the root itself, has exactly one neighbour closer to the root.
 * `SimpleGraph.IsTree.card_filter_neighborFinset_dist_lt`: in a finite tree a root has no
   neighbour closer to it, and every other vertex has exactly one.
 * `SimpleGraph.IsTree.card_filter_dist_lt_add_card_filter_dist_gt`: no neighbour of a vertex of a
   tree is at its distance from a root.
+* `SimpleGraph.IsAcyclic.two_mul_dist_le`: in a forest, the distance to a fixed vertex is convex
+  along the paths.
+* `SimpleGraph.IsAcyclic.two_mul_sum_dist_lt`: the sum of the distances to all vertices is strictly
+  convex along the paths of a finite forest.
+* `SimpleGraph.IsAcyclic.eq_of_adj_of_sum_dist_le`: a vertex of a finite forest has at most one
+  neighbour whose sum of distances to all vertices is at most its own.
+* `SimpleGraph.childCount`: the number of children of a vertex in a rooted graph, that is, of
+  neighbours farther from the root.
+* `SimpleGraph.IsAcyclic.childCount_add_one`: in a forest, a vertex of finite degree reachable from
+  the root, other than the root itself, has one more neighbour than it has children.
 * `SimpleGraph.IsTree.sum_degrees_eq`: the degrees of a finite tree sum to `2 (n - 1)`.
+* `SimpleGraph.IsTree.card_dart_add_one`: the oriented edges of a finite tree are one fewer than
+  its vertices and edges together.
+* `SimpleGraph.isTree_fin_two_iff`: the only tree on `Fin 2` is the complete graph.
+* `SimpleGraph.IsTree.induce_compl_singleton_of_degree_eq_one`: deleting a leaf of a tree leaves a
+  tree.
+* `SimpleGraph.IsTree.spanningCoe_sup_edge`: adding a leaf `ℓ` to a tree on `{ℓ}ᶜ` gives a tree.
+* `SimpleGraph.isTreeLeafEquiv`: the trees in which `ℓ` is a leaf with neighbour `u` correspond
+  to the trees on `{ℓ}ᶜ`, by deleting `ℓ`.
 
 The distance lemmas for trees are adapted from the file
 `ASGT/SpanningTreesAndResistance/TreeDistance.lean` of the project lean-ASGT
@@ -407,6 +430,21 @@ theorem _root_.List.exists_perm_isOneDegenerateOrder {α : Type*} {G : SimpleGra
 
 /-! ### Distances in forests and trees -/
 
+/-- In a forest, let `w` be a vertex of the component of `u` that lies between `u` and `v`, that is,
+`dist u w + dist w v = dist u v`. Then every walk from `u` to `v` visits `w`. -/
+theorem IsAcyclic.mem_support_of_dist_add_dist_eq {V : Type*} {G : SimpleGraph V}
+    (hG : G.IsAcyclic) {u v w : V} (hw : G.dist u w + G.dist w v = G.dist u v)
+    (huw : G.Reachable u w) (p : G.Walk u v) : w ∈ p.support := by
+  classical
+  obtain ⟨q, hq⟩ := huw.exists_walk_length_eq_dist
+  obtain ⟨r, hr⟩ := (huw.symm.trans p.reachable).exists_walk_length_eq_dist
+  have hqr : (q.append r).IsPath :=
+    Walk.isPath_of_length_eq_dist _ (by rw [Walk.length_append, hq, hr, hw])
+  have := hG.subsingleton_path u v
+  have h : q.append r = p.bypass :=
+    congrArg Subtype.val (Subsingleton.elim (⟨_, hqr⟩ : G.Path u v) ⟨_, p.bypass_isPath⟩)
+  exact p.support_bypass_subset_support (h ▸ by simp)
+
 /-- In a forest, every vertex `x` other than a root `r` in its component has exactly one
 neighbour closer to `r`. -/
 theorem IsAcyclic.existsUnique_adj_dist_lt {V : Type*} {G : SimpleGraph V} (hG : G.IsAcyclic)
@@ -456,6 +494,16 @@ theorem IsTree.sum_degrees_eq {V : Type*} {G : SimpleGraph V} [Fintype V] [Decid
   rw [sum_degrees_eq_twice_card_edges]
   omega
 
+/-- The oriented edges of a finite tree are one fewer than its vertices and edges together. -/
+theorem IsTree.card_dart_add_one {V : Type*} [Finite V] {G : SimpleGraph V} (hG : G.IsTree) :
+    Nat.card G.Dart + 1 = Nat.card V + Nat.card G.edgeSet := by
+  classical
+  have := Fintype.ofFinite V
+  have := hG.card_edgeFinset
+  rw [Nat.card_eq_fintype_card, G.dart_card_eq_twice_card_edges, Nat.card_eq_fintype_card,
+    Nat.card_eq_fintype_card, ← edgeFinset_card]
+  omega
+
 open Finset in
 /-- In a finite tree, the neighbours of `x` split into those closer to a root `r` and those
 farther from `r`: no neighbour is at the same distance. -/
@@ -469,6 +517,108 @@ theorem IsTree.card_filter_dist_lt_add_card_filter_dist_gt {V : Type*} {G : Simp
   refine filter_congr fun y hy ↦ ?_
   have hne := hG.dist_ne_of_adj r ((mem_neighborFinset G x y).1 hy)
   omega
+
+/-- The distance to a fixed vertex `u` is convex along the paths of a forest: at a vertex `a` it is
+at most the average of its values at two different neighbours of `a`. -/
+theorem IsAcyclic.two_mul_dist_le {V : Type*} {G : SimpleGraph V} (hG : G.IsAcyclic) {a b c : V}
+    (hab : G.Adj a b) (hac : G.Adj a c) (hbc : b ≠ c) (u : V) :
+    2 * G.dist u a ≤ G.dist u b + G.dist u c := by
+  by_cases hua : G.Reachable u a
+  · have hb := hG.dist_eq_dist_add_one_of_adj_of_reachable u hab hua
+    have hc := hG.dist_eq_dist_add_one_of_adj_of_reachable u hac hua
+    by_contra! hlt
+    -- Otherwise one neighbour is closer to `u` than `a`, and so is the other.
+    have hau : a ≠ u := by
+      rintro rfl
+      simp at hlt
+    exact hbc ((hG.existsUnique_adj_dist_lt hua hau).unique ⟨hab, by omega⟩ ⟨hac, by omega⟩)
+  · simp [dist_eq_zero_of_not_reachable hua]
+
+open Finset in
+/-- The sum of the distances to all vertices is strictly convex along the paths of a finite forest:
+at a vertex `a` it is less than the average of its values at two different neighbours of `a`.
+Vertices outside the component of `a` do not contribute, since their distance to it is `0`. -/
+theorem IsAcyclic.two_mul_sum_dist_lt {V : Type*} {G : SimpleGraph V} [Fintype V]
+    (hG : G.IsAcyclic) {a b c : V} (hab : G.Adj a b) (hac : G.Adj a c) (hbc : b ≠ c) :
+    2 * ∑ u, G.dist u a < ∑ u, G.dist u b + ∑ u, G.dist u c := by
+  rw [mul_sum, ← sum_add_distrib]
+  refine sum_lt_sum (fun u _ ↦ hG.two_mul_dist_le hab hac hbc u) ⟨a, mem_univ a, ?_⟩
+  simp [dist_eq_one_iff_adj.2 hab, dist_eq_one_iff_adj.2 hac]
+
+/-- A vertex of a finite forest has at most one neighbour whose sum of distances to all vertices is
+at most its own. -/
+theorem IsAcyclic.eq_of_adj_of_sum_dist_le {V : Type*} {G : SimpleGraph V} [Fintype V]
+    (hG : G.IsAcyclic) {a b c : V} (hab : G.Adj a b) (hac : G.Adj a c)
+    (hb : ∑ u, G.dist u b ≤ ∑ u, G.dist u a) (hc : ∑ u, G.dist u c ≤ ∑ u, G.dist u a) :
+    b = c := by
+  by_contra hbc
+  have := hG.two_mul_sum_dist_lt hab hac hbc
+  omega
+
+/-- The number of children of the vertex `v` in the graph `G` rooted at `r`: the number of
+neighbours of `v` that are farther from `r` than `v`. It is `0` when there are infinitely many, and
+also when `v` is not reachable from `r`, since all the distances are then `0`. -/
+noncomputable def childCount {V : Type*} (G : SimpleGraph V) (r v : V) : ℕ :=
+  {u | G.Adj v u ∧ G.dist r v < G.dist r u}.ncard
+
+/-- The defining formula of `SimpleGraph.childCount`. -/
+theorem childCount_def {V : Type*} (G : SimpleGraph V) (r v : V) :
+    G.childCount r v = {u | G.Adj v u ∧ G.dist r v < G.dist r u}.ncard := (rfl)
+
+open Finset in
+/-- At a vertex of finite degree, the number of children is the cardinality of a finite set of
+neighbours. -/
+theorem childCount_eq_card_filter {V : Type*} (G : SimpleGraph V) (r v : V)
+    [Fintype (G.neighborSet v)] :
+    G.childCount r v = #{u ∈ G.neighborFinset v | G.dist r v < G.dist r u} := by
+  rw [childCount_def, ← Set.ncard_coe_finset]
+  congr 1
+  ext u
+  simp
+
+/-- The root has as many children as neighbours. -/
+theorem childCount_self {V : Type*} (G : SimpleGraph V) (r : V) :
+    G.childCount r r = (G.neighborSet r).ncard := by
+  rw [childCount_def]
+  congr 1
+  ext u
+  simp only [dist_self, Set.mem_ofPred_eq, mem_neighborSet, and_iff_left_iff_imp]
+  exact fun h ↦ h.reachable.pos_dist_of_ne h.ne
+
+/-- An isomorphism of graphs preserves the numbers of children. -/
+@[simp]
+theorem Iso.childCount_eq {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W} (f : G ≃g H)
+    (r v : V) : H.childCount (f r) (f v) = G.childCount r v := by
+  rw [childCount_def, childCount_def, ← Set.ncard_image_of_injective _ f.injective]
+  congr 1
+  ext w
+  obtain ⟨u, rfl⟩ := f.surjective w
+  simp [f.dist_eq, f.map_adj_iff]
+
+/-- Relabelling the vertices by a bijection preserves the numbers of children. -/
+@[simp]
+theorem childCount_map {V W : Type*} (G : SimpleGraph V) (e : V ≃ W) (r v : V) :
+    (G.map e).childCount (e r) (e v) = G.childCount r v :=
+  (Iso.map e G).childCount_eq r v
+
+/-- In a forest, a vertex `v ≠ r` of finite degree that is reachable from the root `r` has one
+neighbour, its parent, besides its children. When the degree is infinite, both numbers of vertices
+are `0` by convention and the equality fails. -/
+theorem IsAcyclic.childCount_add_one {V : Type*} {G : SimpleGraph V} (hG : G.IsAcyclic) {r v : V}
+    [Finite (G.neighborSet v)] (hrv : G.Reachable r v) (hv : v ≠ r) :
+    G.childCount r v + 1 = (G.neighborSet v).ncard := by
+  obtain ⟨y, hy, huniq⟩ := hG.existsUnique_adj_dist_lt hrv hv
+  have hnbr : G.neighborSet v = insert y {u | G.Adj v u ∧ G.dist r v < G.dist r u} := by
+    ext u
+    rw [mem_neighborSet, Set.mem_insert_iff, Set.mem_ofPred_eq]
+    refine ⟨fun h ↦ ?_, ?_⟩
+    · rcases (hG.dist_ne_of_adj h hrv).lt_or_gt with hlt | hlt
+      exacts [.inr ⟨h, hlt⟩, .inl (huniq u ⟨h, hlt⟩)]
+    · rintro (rfl | h)
+      exacts [hy.1, h.1]
+  have hfin : {u | G.Adj v u ∧ G.dist r v < G.dist r u}.Finite :=
+    (Set.toFinite (G.neighborSet v)).subset fun _ h ↦ h.1
+  rw [childCount_def, hnbr, Set.ncard_insert_of_notMem (fun h ↦ (h.2.trans hy.2).false) hfin]
 
 /-- **Edges and components.** A graph with `n` vertices, `m` edges and `c` connected components
 has `n ≤ m + c`: a spanning forest has the same components and `n - c` edges. On an infinite
@@ -558,5 +708,92 @@ theorem isAcyclic_fromEdgeSet_iff_forall_finite {V : Type*} {I : Set (Sym2 V)} :
     (hc.transfer _)
   rw [edgeSet_fromEdgeSet]
   exact ⟨he, (edgeSet_fromEdgeSet I ▸ hsub e he).2⟩
+
+/-- A graph with no edge between `s` and its complement is acyclic exactly when the graphs induced
+on `s` and on the complement are. -/
+theorem isAcyclic_iff_induce_and_induce_compl {V : Type*} {G : SimpleGraph V} {s : Set V}
+    (h : ∀ v ∈ s, ∀ w ∉ s, ¬G.Adj v w) :
+    G.IsAcyclic ↔ (G.induce s).IsAcyclic ∧ (G.induce sᶜ).IsAcyclic := by
+  classical
+  -- A cycle that starts in a set `t` which no edge leaves is a cycle of the graph induced on `t`.
+  have key {t : Set V} (ht : ∀ v ∈ t, ∀ w ∉ t, ¬G.Adj v w) (hG : (G.induce t).IsAcyclic)
+      {v : V} (hv : v ∈ t) (c : G.Walk v v) : ¬c.IsCycle := by
+    have hc : ∀ x ∈ c.support, x ∈ t := fun x hx ↦
+      (c.takeUntil x hx).reachable.imp_of_adj (p := (· ∈ t))
+        (fun a b hab ha ↦ by_contra fun hb ↦ ht a ha b hb hab) hv
+    exact fun hcyc ↦ hG _ (Walk.isCycle_induce (hc := hc).mpr hcyc)
+  refine ⟨fun hG ↦ ⟨hG.induce s, hG.induce sᶜ⟩, fun hG v c ↦ ?_⟩
+  by_cases hv : v ∈ s
+  · exact key h hG.1 hv c
+  · exact key (fun x hx y hy hxy ↦ h y (Set.notMem_compl_iff.mp hy) x hx hxy.symm) hG.2 hv c
+
+/-- The only tree on two vertices is the complete graph. -/
+@[simp]
+theorem isTree_fin_two_iff {G : SimpleGraph (Fin 2)} : G.IsTree ↔ G = ⊤ := by
+  refine ⟨fun hG ↦ ?_, ?_⟩
+  · have h : G.Adj 0 1 := by
+      obtain ⟨w, hw⟩ := hG.connected.preconnected.exists_adj_of_nontrivial 0
+      obtain rfl : w = 1 := by have := hw.ne; omega
+      exact hw
+    ext a b
+    fin_cases a <;> fin_cases b <;> simp [h, h.symm]
+  · rintro rfl
+    rw [← pathGraph_two_eq_top]
+    exact isTree_pathGraph_add_one 1
+
+/-! ### Deleting and adding a leaf -/
+
+section Leaf
+
+variable {V : Type*} {ℓ u : V}
+
+/-- Deleting a vertex of degree one from a tree leaves a tree. -/
+theorem IsTree.induce_compl_singleton_of_degree_eq_one {G : SimpleGraph V} {v : V}
+    [Fintype (G.neighborSet v)] (hG : G.IsTree) (hv : G.degree v = 1) :
+    (G.induce ({v}ᶜ : Set V)).IsTree :=
+  ⟨hG.connected.induce_compl_singleton_of_degree_eq_one hv, hG.isAcyclic.induce _⟩
+
+/-- Adding a leaf `ℓ` at `u` to a tree on `{ℓ}ᶜ` gives a tree. -/
+theorem IsTree.spanningCoe_sup_edge (hu : u ≠ ℓ)
+    {T : SimpleGraph ({ℓ}ᶜ : Set V)} (hT : T.IsTree) : (T.spanningCoe ⊔ edge ℓ u).IsTree := by
+  have hℓ : ℓ ∉ ({ℓ}ᶜ : Set V) := Set.notMem_compl_iff.2 (Set.mem_singleton ℓ)
+  refine ⟨(connected_iff_exists_forall_reachable _).2 ⟨u, fun w => ?_⟩, ?_⟩
+  · by_cases hw : w = ℓ
+    · subst hw
+      exact Adj.reachable (by simp [edge_adj, hu])
+    · exact ((hT.connected ⟨u, hu⟩ ⟨w, hw⟩).map (Embedding.spanningCoe T).toHom).mono le_sup_left
+  · -- A cycle of `T.spanningCoe` avoids `ℓ`, so it lifts to a cycle of `T`; and `ℓ` is isolated
+    -- in `T.spanningCoe`, so adding the edge `ℓu` creates no cycle.
+    have hT' : (T.spanningCoe.induce ({ℓ}ᶜ : Set V)).IsAcyclic := by
+      rw [induce_spanningCoe]
+      exact hT.isAcyclic
+    refine IsAcyclic.sup_edge_of_not_reachable ?_
+      fun _ c hc => hT' (c.induce _ fun x hx => ?_) (Walk.isCycle_induce.2 hc)
+    · rintro ⟨_ | ⟨h, -⟩⟩
+      · exact hu rfl
+      · exact hℓ (Subgraph.mem_of_adj_spanningCoe T h)
+    · obtain ⟨e, he, hxe⟩ := (c.mem_support_iff_exists_mem_edges_of_not_nil hc.not_nil).1 hx
+      obtain ⟨y, rfl⟩ := Sym2.mem_iff_exists.1 hxe
+      exact Subgraph.mem_of_adj_spanningCoe T (c.adj_of_mem_edges he)
+
+/-- The trees on `V` in which `ℓ` is a leaf with neighbour `u` correspond to the trees on
+`{ℓ}ᶜ`: the correspondence deletes `ℓ`, and its inverse adds `ℓ` back as a leaf at `u`. -/
+@[expose, simps apply_coe symm_apply_coe]
+def isTreeLeafEquiv (hu : u ≠ ℓ) :
+    {T : SimpleGraph V // T.IsTree ∧ T.neighborSet ℓ = {u}} ≃
+      {T : SimpleGraph ({ℓ}ᶜ : Set V) // T.IsTree} where
+  toFun T := ⟨T.val.induce _, by
+    have : Fintype (T.val.neighborSet ℓ) := by
+      rw [T.property.2]
+      infer_instance
+    refine T.property.1.induce_compl_singleton_of_degree_eq_one ?_
+    rw [← ncard_neighborSet, T.property.2, Set.ncard_singleton]⟩
+  invFun T := ⟨T.val.spanningCoe ⊔ edge ℓ u, T.property.spanningCoe_sup_edge hu,
+    neighborSet_spanningCoe_sup_edge T.val (Set.notMem_compl_iff.2 (Set.mem_singleton ℓ)) hu⟩
+  left_inv T := Subtype.ext (spanningCoe_induce_sup_edge T.property.2)
+  right_inv T := Subtype.ext
+    (induce_spanningCoe_sup_edge T.val (Set.notMem_compl_iff.2 (Set.mem_singleton ℓ)))
+
+end Leaf
 
 end SimpleGraph

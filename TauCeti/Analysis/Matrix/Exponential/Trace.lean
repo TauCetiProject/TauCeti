@@ -43,6 +43,11 @@ derivative of the exponential at `X` inserts the direction `K` in every position
   of `H` is at most `r`.
 * `Matrix.IsHermitian.re_trace_exp_le_card_mul_exp`: `Tr exp A ≤ d e^r` for a `d × d` Hermitian
   matrix `A` whose eigenvalues are at most `r`.
+* `Matrix.IsHermitian.re_trace_exp_le_exp_norm_sub_mul`: `Tr exp A ≤ e^‖A - B‖ Tr exp B` for
+  Hermitian `A` and `B`.
+* `Matrix.IsHermitian.abs_log_re_trace_exp_sub_log_re_trace_exp_le`: `log Tr exp` is `1`-Lipschitz
+  on the Hermitian matrices, `|log Tr exp A - log Tr exp B| ≤ ‖A - B‖`. This is the estimate
+  behind the continuity of the pressure of a quantum spin system in its interaction.
 
 ## References
 
@@ -145,5 +150,35 @@ theorem IsHermitian.re_trace_exp_le_card_mul_exp {A : Matrix n n 𝕜} (hA : A.I
     (hr : ∀ x ∈ spectrum ℝ A, x ≤ r) :
     RCLike.re (NormedSpace.exp A).trace ≤ Fintype.card n * Real.exp r := by
   simpa [mul_comm] using hA.re_trace_exp_add_le isHermitian_zero hr
+
+/-- For Hermitian `A` and `B`, `Tr exp A ≤ e^‖A - B‖ Tr exp B`, for the `ℓ²` operator norm. -/
+theorem IsHermitian.re_trace_exp_le_exp_norm_sub_mul {A B : Matrix n n 𝕜} (hA : A.IsHermitian)
+    (hB : B.IsHermitian) :
+    RCLike.re (NormedSpace.exp A).trace ≤
+      Real.exp ‖A - B‖ * RCLike.re (NormedSpace.exp B).trace := by
+  let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
+  simpa using (hA.sub hB).re_trace_exp_add_le hB fun x hx ↦
+    (Real.le_norm_self x).trans (spectrum.norm_le_norm_of_mem hx)
+
+/-- **`log Tr exp` is `1`-Lipschitz** on the Hermitian matrices, for the `ℓ²` operator norm:
+`|log Tr exp A - log Tr exp B| ≤ ‖A - B‖`. -/
+theorem IsHermitian.abs_log_re_trace_exp_sub_log_re_trace_exp_le {A B : Matrix n n 𝕜}
+    (hA : A.IsHermitian) (hB : B.IsHermitian) :
+    |Real.log (RCLike.re (NormedSpace.exp A).trace) -
+        Real.log (RCLike.re (NormedSpace.exp B).trace)| ≤ ‖A - B‖ := by
+  cases isEmpty_or_nonempty n
+  · simp [trace]
+  have hpos {C : Matrix n n 𝕜} (hC : C.IsHermitian) : 0 < RCLike.re (NormedSpace.exp C).trace :=
+    (RCLike.pos_iff.1 hC.posDef_exp.trace_pos).1
+  -- each trace exponential is at most `e^‖A - B‖` times the other
+  have hle {C D : Matrix n n 𝕜} (hC : C.IsHermitian) (hD : D.IsHermitian) :
+      Real.log (RCLike.re (NormedSpace.exp C).trace) ≤
+        ‖C - D‖ + Real.log (RCLike.re (NormedSpace.exp D).trace) := by
+    have h := Real.log_le_log (hpos hC) (hC.re_trace_exp_le_exp_norm_sub_mul hD)
+    rwa [Real.log_mul (Real.exp_pos _).ne' (hpos hD).ne', Real.log_exp] at h
+  rw [abs_sub_le_iff]
+  constructor
+  · linarith [hle hA hB]
+  · linarith [hle hB hA, norm_sub_rev A B]
 
 end Matrix

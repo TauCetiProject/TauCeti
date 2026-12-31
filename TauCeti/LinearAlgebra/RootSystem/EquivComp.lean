@@ -39,12 +39,16 @@ permutations of products and powers of automorphisms is recorded.
 
 ## Main results
 
+* `RootPairing.Equiv.weightEquiv_symm_root`: the inverse of the weight-space equivalence on roots.
 * `RootPairing.Equiv.self_comp_symm` and `RootPairing.Equiv.symm_comp_self`: an equivalence
   composes with its inverse to the identity, in both orders.
+* `RootPairing.Equiv.symm_symm`: inverting an equivalence twice gives it back.
 * `RootPairing.Equiv.symm_comp`: the inverse of a composite is the composite of the inverses in
   the reverse order.
 * `RootPairing.Equiv.weightEquiv_comp` and `RootPairing.Equiv.coweightEquiv_comp`: the weight- and
   coweight-space equivalences of a composite.
+* `RootPairing.Equiv.weightEquiv_symm` and `RootPairing.Equiv.coweightEquiv_symm`: the weight- and
+  coweight-space equivalences of an inverse.
 * `RootPairing.Equiv.weightEquiv_autCongr_apply`,
   `RootPairing.Equiv.coweightEquiv_autCongr_apply` and
   `RootPairing.Equiv.indexEquiv_autCongr_apply`: the weight-space map, the coweight-space map and
@@ -53,11 +57,13 @@ permutations of products and powers of automorphisms is recorded.
   index permutation.
 * `RootPairing.Equiv.autCongr_smul` and `RootPairing.Equiv.autCongr_smul_index`: conjugation
   transports the actions on weight vectors and on root indices.
+* `RootPairing.Equiv.autCongr_eq_mul_mul_inv`: conjugation by an automorphism, as an equivalence, is
+  conjugation in the automorphism group.
 * `RootPairing.Equiv.autCongr_id` and `RootPairing.Equiv.autCongr_comp`: conjugation is
   functorial.
-* `RootPairing.Equiv.indexEquiv_pow` and `RootPairing.Equiv.weightMap_pow`: the index
-  permutation and the weight map of a power of an automorphism are the powers of those of the
-  automorphism.
+* `RootPairing.Equiv.indexEquiv_pow`, `RootPairing.Equiv.weightMap_pow` and
+  `RootPairing.Equiv.coweightMap_pow`: the index permutation, the weight map and the coweight map of
+  a power of an automorphism are the powers of those of the automorphism.
 * `RootPairing.Hom.weightMap_comp_of_indexEquiv`,
   `RootPairing.Hom.indexEquiv_apply_of_weightMap_comp`,
   `RootPairing.Equiv.weightEquiv_comp_weightMap_of_indexEquiv`, and
@@ -85,6 +91,13 @@ variable {ι ι₂ ι₃ R M N M₂ N₂ M₃ N₃ : Type*} [CommRing R]
   [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃] [Module R N₃]
   {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} {S : RootPairing ι₃ R M₃ N₃}
 
+/-- The inverse of the weight-space equivalence sends the root with the image index to the original
+root. -/
+@[simp]
+theorem weightEquiv_symm_root (e : P.Equiv Q) (i : ι) :
+    e.weightEquiv.symm (Q.root (e.indexEquiv i)) = P.root i := by
+  rw [← Hom.root_weightMap_apply P Q i e.toHom, weightEquiv_symm_weightMap]
+
 /-- An equivalence of root pairings composed with its inverse is the identity of the target. -/
 @[simp]
 theorem self_comp_symm (e : P.Equiv Q) :
@@ -97,6 +110,12 @@ source. -/
 theorem symm_comp_self (e : P.Equiv Q) :
     RootPairing.Equiv.comp (RootPairing.Equiv.symm P Q e) e = RootPairing.Equiv.id P := by
   ext x <;> simp
+
+/-- Inverting an equivalence of root pairings twice gives it back. -/
+@[simp]
+theorem symm_symm (e : P.Equiv Q) :
+    RootPairing.Equiv.symm Q P (RootPairing.Equiv.symm P Q e) = e := by
+  ext x <;> simp [LinearEquiv.symm_apply_eq]
 
 /-- The weight-space equivalence of a composite is the composite of the weight-space
 equivalences. -/
@@ -112,6 +131,21 @@ theorem coweightEquiv_comp (e : P.Equiv Q) (f : Q.Equiv S) :
     RootPairing.Equiv.coweightEquiv (RootPairing.Equiv.comp f e) =
       f.coweightEquiv ≪≫ₗ e.coweightEquiv :=
   LinearEquiv.ext fun _ ↦ rfl
+
+/-- The weight-space equivalence of an inverse is the inverse of the weight-space equivalence. -/
+@[simp]
+theorem weightEquiv_symm (e : P.Equiv Q) :
+    (RootPairing.Equiv.symm P Q e).weightEquiv = e.weightEquiv.symm := by
+  ext x
+  simp
+
+/-- The coweight-space equivalence of an inverse is the inverse of the coweight-space
+equivalence. -/
+@[simp]
+theorem coweightEquiv_symm (e : P.Equiv Q) :
+    (RootPairing.Equiv.symm P Q e).coweightEquiv = e.coweightEquiv.symm := by
+  ext x
+  simp
 
 /-- The inverse of a composite of equivalences is the composite of the inverses, in the reverse
 order. -/
@@ -143,6 +177,19 @@ def autCongr (e : P.Equiv Q) : Aut P ≃* Aut Q where
 theorem autCongr_apply (e : P.Equiv Q) (g : Aut P) :
     e.autCongr g = .comp e (.comp g (.symm P Q e)) :=
   (rfl)
+
+/-- The unit of the automorphism group is the identity equivalence. -/
+theorem one_eq_id : (1 : Aut P) = RootPairing.Equiv.id P :=
+  (rfl)
+
+/-- The inverse in the automorphism group is the inverse equivalence. -/
+theorem inv_eq_symm (g : Aut P) : g⁻¹ = RootPairing.Equiv.symm P P g :=
+  (rfl)
+
+/-- For an automorphism `f` of `Q`, conjugation by `f` as an equivalence is conjugation in the
+automorphism group. -/
+theorem autCongr_eq_mul_mul_inv (f g : Aut Q) : autCongr f g = f * g * f⁻¹ := by
+  rw [autCongr_apply, mul_assoc, mul_eq_comp, mul_eq_comp, inv_eq_symm]
 
 theorem autCongr_symm_apply (e : P.Equiv Q) (h : Aut Q) :
     e.autCongr.symm h = .comp (.symm P Q e) (.comp h e) :=
@@ -288,6 +335,22 @@ theorem weightMap_pow (σ : Aut P) (n : ℕ) : (σ ^ n).toHom.weightMap = σ.toH
   induction n with
   | zero => simp only [pow_zero, toHom_one, Hom.weightMap_one, Module.End.one_eq_id]
   | succ n ih => ext x; rw [pow_succ, weightMap_mul_apply, ih, pow_succ, mul_apply_eq_comp]
+
+/-- The coweight map of a product of automorphisms is the composite of their coweight maps in the
+opposite order.
+
+Not a `simp` lemma: `RootPairing.Equiv.mul_eq_comp` rewrites its left-hand side. -/
+theorem coweightMap_mul (σ τ : Aut P) :
+    (σ * τ).toHom.coweightMap = τ.toHom.coweightMap ∘ₗ σ.toHom.coweightMap :=
+  Hom.coweightMap_mul P σ.toHom τ.toHom
+
+/-- The coweight map of a power of an automorphism is the power of its coweight map. -/
+@[simp]
+theorem coweightMap_pow (σ : Aut P) (n : ℕ) :
+    (σ ^ n).toHom.coweightMap = σ.toHom.coweightMap ^ n := by
+  induction n with
+  | zero => simp only [pow_zero, toHom_one, Hom.coweightMap_one, Module.End.one_eq_id]
+  | succ n ih => rw [pow_succ, coweightMap_mul, ih, pow_succ', Module.End.mul_eq_comp]
 
 end Pow
 

@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.PowersetCard
 public import TauCeti.Combinatorics.SimpleGraph.IncMatrix.Minor
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Weighted
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.Order.Hom.PowersetCard
 
 /-!
@@ -34,18 +36,20 @@ of `G` (Kirchhoff's matrix-tree theorem).
   every commutative ring.
 * `SimpleGraph.det_submatrix_lapMatrix_eq_numSpanningTrees`: Kirchhoff's matrix-tree theorem, over
   every commutative ring.
+* `SimpleGraph.sum_powersetCard_ite_mem_rootedForests`: a sum over the forests rooted at `R`, as a
+  sum over the sets of `n - #R` chosen darts of an orientation.
 
 ## Implementation notes
 
 The proof orients `G`, factors `L_w = B diag(w) Bᵀ` through the oriented incidence matrix `B`
 (`SimpleGraph.orientedIncMatrix_mul_diagonal_mul_transpose`), and expands the principal minor by
-the Cauchy–Binet formula (`Matrix.det_submatrix_mul_eq_sum`) over the sets `T` of `n - #R` chosen
-darts. The term of `T` is the square of the minor of `B` on the rows off `R` and the columns `T`,
-times the weight of the edges under `T`; that square is `1` when these edges form a forest rooted
-at `R` and `0` otherwise (`SimpleGraph.det_submatrix_orientedIncMatrix_sq`). Every forest rooted
-at `R` has `n - #R` edges, so it lies under exactly one such `T`. This expansion holds for weights
-in any commutative ring; the unit-weight case applies it to `L = B Bᵀ`
-(`SimpleGraph.orientedIncMatrix_mul_transpose`).
+the weighted Cauchy–Binet formula (`Matrix.det_mul_diagonal_mul_transpose_eq_sum_plucker_sq`) over
+the sets `T` of `n - #R` chosen darts. The term of `T` is the square of the minor of `B` on the
+rows off `R` and the columns `T`, times the weight of the edges under `T`; that square is `1` when
+these edges form a forest rooted at `R` and `0` otherwise
+(`SimpleGraph.det_submatrix_orientedIncMatrix_sq`). Every forest rooted at `R` has `n - #R` edges,
+so it lies under exactly one such `T`. This expansion holds for weights in any commutative ring;
+the unit-weight case applies it to `L = B Bᵀ` (`SimpleGraph.orientedIncMatrix_mul_transpose`).
 
 ## References
 
@@ -64,59 +68,48 @@ namespace SimpleGraph
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
   {K : Type*} [CommRing K]
 
-/-- The Cauchy–Binet term of a set `T` of `k` chosen darts in the expansion of the principal minor
-of `B diag(w) Bᵀ` on the `k` vertices off `R` is the weight of the edges under `T` if they
-form a forest rooted at `R`, and `0` otherwise. -/
-private theorem det_submatrix_mul_det_submatrix_transpose (O : DoubledQuiver.Orientation G)
-    [Fintype O.carrier] [LinearOrder O.carrier] (w : Sym2 V → K) {R : Finset V} {k : ℕ}
+/-- The weighted Cauchy–Binet term of a set `T` of `k` chosen darts in the expansion of the
+principal minor of `B diag(w) Bᵀ` on the `k` vertices off `R` is the weight of the edges under `T`
+if they form a forest rooted at `R`, and `0` otherwise. -/
+private theorem plucker_sq_mul_prod_eq_ite (O : DoubledQuiver.Orientation G)
+    [LinearOrder O.carrier] (w : Sym2 V → K) {R : Finset V} {k : ℕ}
     (e : Fin k ≃ {x // x ∉ R}) (T : Set.powersetCard O.carrier k) :
-    ((G.orientedIncMatrix O K * diagonal fun d : O.carrier => w d.val.edge).submatrix
-          (fun i => (e i).val) (Set.powersetCard.ofFinEmbEquiv.symm T)).det *
-        ((G.orientedIncMatrix O K)ᵀ.submatrix (Set.powersetCard.ofFinEmbEquiv.symm T)
-          fun i => (e i).val).det =
+    plucker ((G.orientedIncMatrix O K).submatrix (fun i => (e i).val) id).row T ^ 2 *
+        ∏ d ∈ (T : Finset O.carrier), w d.val.edge =
       if (T.val.image fun d => d.val.edge) ∈ G.rootedForests R then
-        ∏ d ∈ T.val, w d.val.edge else 0 := by
+        forestWeight w (T.val.image fun d => d.val.edge) else 0 := by
+  rw [forestWeight_image _ fun d _ d' _ h => O.edge_injective h]
   set c := Set.powersetCard.ofFinEmbEquiv.symm T
-  have hc : (G.orientedIncMatrix O K * diagonal fun d : O.carrier => w d.val.edge).submatrix
-      (fun i => (e i).val) c =
-        (G.orientedIncMatrix O K).submatrix (fun i => (e i).val) c *
-          diagonal fun a => w (c a).val.edge := by
-    ext i j
-    simp [mul_diagonal]
   -- The darts `c a` enumerate `T`.
   have himage : (univ.image fun i => (c i).val.edge) = T.val.image fun d => d.val.edge := by
-    ext x
-    simp only [mem_image, mem_univ, true_and]
-    constructor
-    · rintro ⟨i, rfl⟩
-      exact ⟨c i, Set.powersetCard.mem_coe_iff.2
-        ((Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem T _).1 ⟨i, rfl⟩), rfl⟩
-    · rintro ⟨d, hd, rfl⟩
-      obtain ⟨i, rfl⟩ := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem T d).2
-        (Set.powersetCard.mem_coe_iff.1 hd)
-      exact ⟨i, rfl⟩
-  have hprod : ∏ i, w (c i).val.edge = ∏ d ∈ T.val, w d.val.edge :=
-    Set.powersetCard.prod_comp_ofFinEmbEquiv_symm T fun d => w d.val.edge
-  -- The term is the squared minor of `B` times the weight of `T`.
+    rw [← Set.powersetCard.image_ofFinEmbEquiv_symm_univ T, image_image]
+    rfl
+  -- The squared Plücker coordinate is the squared minor of `B` on the columns `T`.
   have hsq := det_submatrix_orientedIncMatrix_sq (K := K) e c
   rw [himage] at hsq
-  rw [hc, det_mul, det_diagonal, ← transpose_submatrix, det_transpose, hprod]
+  have hminor : plucker ((G.orientedIncMatrix O K).submatrix (fun i => (e i).val) id).row T =
+      ((G.orientedIncMatrix O K).submatrix (fun i => (e i).val) c).det := by
+    rw [plucker_apply]
+    refine congrArg det (ext fun i j => ?_)
+    simp only [of_apply, row_apply, submatrix_apply, id_eq, c]
+  rw [hminor]
   split_ifs at hsq ⊢ <;> linear_combination (∏ d ∈ T.val, w d.val.edge) * hsq
 
-/-- Summing the weights of the sets of `n - #R` chosen darts whose edges form a forest rooted at
-`R` is summing the weights of the forests rooted at `R`: such a forest has `n - #R` edges, and
-lies under exactly one set of chosen darts. -/
-private theorem sum_powersetCard_ite_mem_rootedForests (O : DoubledQuiver.Orientation G)
-    [Fintype O.carrier] (w : Sym2 V → K) {R : Finset V} {k : ℕ} (hk : k + #R = Fintype.card V) :
+/-- Summing a function `f` of edge sets over the sets of `n - #R` chosen darts whose edges form a
+forest rooted at `R` is summing it over the forests rooted at `R`: such a forest has `n - #R`
+edges, and lies under exactly one set of chosen darts. -/
+theorem sum_powersetCard_ite_mem_rootedForests {M : Type*} [AddCommMonoid M]
+    (O : DoubledQuiver.Orientation G) [Fintype O.carrier] (f : Finset (Sym2 V) → M) {R : Finset V}
+    {k : ℕ} (hk : k + #R = Fintype.card V) :
     ∑ T : Set.powersetCard O.carrier k,
         (if (T.val.image fun d => d.val.edge) ∈ G.rootedForests R then
-          ∏ d ∈ T.val, w d.val.edge else 0) =
-      ∑ F ∈ G.rootedForests R, ∏ e ∈ F, w e := by
+          f (T.val.image fun d => d.val.edge) else 0) =
+      ∑ F ∈ G.rootedForests R, f F := by
   classical
   rw [← sum_filter]
   refine sum_bij (fun T _ => T.val.image fun d => d.val.edge) (fun T hT => (mem_filter.1 hT).2)
     (fun T _ T' _ h => Subtype.ext (image_injective O.edge_injective h)) (fun F hF => ?_)
-    (fun T _ => (prod_image fun d _ d' _ h => O.edge_injective h).symm)
+    (fun _ _ => rfl)
   -- The forest `F` lies under the set of chosen darts over its edges.
   have hFE := (mem_rootedForests.1 hF).1
   have himage : ((univ.filter fun d : O.carrier => d.val.edge ∈ F).image
@@ -140,7 +133,7 @@ private theorem det_submatrix_eq_sum_rootedForests (w : Sym2 V → K) (R : Finse
       G.orientedIncMatrix O K * diagonal (fun d : O.carrier => w d.val.edge) *
         (G.orientedIncMatrix O K)ᵀ = L) :
     (L.submatrix (fun x : {x // x ∉ R} => x.val) fun x => x.val).det =
-      ∑ F ∈ G.rootedForests R, ∏ e ∈ F, w e := by
+      ∑ F ∈ G.rootedForests R, forestWeight w F := by
   classical
   -- Orient `G` along a linear order of the vertices, and order the chosen darts.
   let := LinearOrder.lift' (Fintype.equivFin V) (Fintype.equivFin V).injective
@@ -151,18 +144,26 @@ private theorem det_submatrix_eq_sum_rootedForests (w : Sym2 V → K) (R : Finse
     rw [Fintype.card_subtype_compl, Fintype.card_coe, Nat.sub_add_cancel R.card_le_univ]
   -- Expand `det (B diag(w) Bᵀ)[V ∖ R]` by the Cauchy–Binet formula over the sets of chosen darts.
   let e : Fin (Fintype.card {x // x ∉ R}) ≃ {x // x ∉ R} := (Fintype.equivFin _).symm
-  rw [← hL O, ← det_submatrix_equiv_self e, submatrix_submatrix, det_submatrix_mul_eq_sum]
-  exact (sum_congr rfl fun T _ => det_submatrix_mul_det_submatrix_transpose O w e T).trans
-    (sum_powersetCard_ite_mem_rootedForests O w hk)
+  set B := (G.orientedIncMatrix O K).submatrix (fun i => (e i).val) id
+  have hB : (G.orientedIncMatrix O K * diagonal (fun d : O.carrier => w d.val.edge) *
+      (G.orientedIncMatrix O K)ᵀ).submatrix (fun i => (e i).val) (fun i => (e i).val) =
+        B * diagonal (fun d : O.carrier => w d.val.edge) * Bᵀ := by
+    rw [transpose_submatrix, submatrix_mul_mul_submatrix]
+  rw [← hL O, ← det_submatrix_equiv_self e, submatrix_submatrix, Function.comp_def, hB]
+  -- `convert` reconciles the decidable-equality instance on the darts used by `diagonal`.
+  convert (det_mul_diagonal_mul_transpose_eq_sum_plucker_sq B _).trans
+    ((sum_congr rfl fun T _ => plucker_sq_mul_prod_eq_ite O w e T).trans
+      (sum_powersetCard_ite_mem_rootedForests O (forestWeight w) hk))
 
 variable (G)
 
 /-- **The rooted-forest theorem.** For real edge weights `w` and every set `R` of vertices, the
 principal minor of the weighted Laplacian `L_w` on the vertices off `R` is the total weight
-`∑_F ∏_{e ∈ F} w e` of the spanning forests `F` of `G` rooted at `R`. -/
+`∑_F forestWeight w F` of the spanning forests `F` of `G` rooted at `R`, the weight of a forest
+being the product `∏_{e ∈ F} w e` of the weights of its edges. -/
 theorem det_submatrix_laplacian_weightMatrix (w : Sym2 V → ℝ) (R : Finset V) :
     ((laplacian (G.weightMatrix w)).submatrix (fun x : {x // x ∉ R} => x.val)
-        fun x => x.val).det = ∑ F ∈ G.rootedForests R, ∏ e ∈ F, w e :=
+        fun x => x.val).det = ∑ F ∈ G.rootedForests R, forestWeight w F :=
   det_submatrix_eq_sum_rootedForests w R fun O _ =>
     orientedIncMatrix_mul_diagonal_mul_transpose O w
 

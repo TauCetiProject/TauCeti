@@ -10,33 +10,34 @@ public import TauCeti.MeasureTheory.Measure.HermitianMatrix.Lebesgue
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 import TauCeti.MeasureTheory.Integral.Dilation
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
+import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Congruence
 
 /-!
 # Lebesgue Jacobians on complex and Hermitian matrices
 
 This file computes two Jacobians for Lebesgue measure on complex Hermitian matrices, part of the
 bookkeeping behind the polar formula for the Gram map `Y ↦ Yᴴ J Y`; the third, for two-sided
-multiplication `Y ↦ P * Y * Q` of complex matrices, is
+multiplication `Y ↦ P * Y * Q` of matrices over `𝕜 = ℝ` or `ℂ`, used here for `𝕜 = ℂ`, is
 `MeasureTheory.lintegral_eq_enorm_det_pow_mul_enorm_det_pow_mul_lintegral_comp_matrix_mul_mul`
-in `TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex`. Complex matrices carry the product
+in `TauCeti.MeasureTheory.Measure.Haar.Matrix.Basic`. Complex matrices carry the product
 Lebesgue measure `dZ` of the real and imaginary parts of their entries, and the Hermitian
 matrices of size `p` carry `TauCeti.hermitianLebesgue p`, the product of the Lebesgue measures of
 the entries on and above the diagonal.
 
-* `MeasureTheory.lintegral_comp_selfAdjointConjugate`: for invertible `C`, the congruence
-  `T ↦ C * T * Cᴴ` of Hermitian `n × n` matrices has Jacobian `|det C| ^ (2 n)`, for every
-  additive Haar measure, and
-  `MeasureTheory.lintegral_eq_enorm_det_pow_mul_lintegral_comp_selfAdjointConjugate_conjTranspose`
-  states it in the form `∫⁻ T, g T = ‖C.det‖ₑ ^ (2 n) * ∫⁻ T, g (Cᴴ * T * C)`.
+* `MeasureTheory.lintegral_eq_enorm_det_pow_mul_lintegral_comp_selfAdjointConjugate_conjTranspose`:
+  for invertible `C`, the congruence `T ↦ C * T * Cᴴ` of Hermitian `n × n` matrices has Jacobian
+  `|det C| ^ (2 n)`, for every additive Haar measure, in the form
+  `∫⁻ T, g T = ‖C.det‖ₑ ^ (2 n) * ∫⁻ T, g (Cᴴ * T * C)`.
 * `TauCeti.lintegral_eq_inv_two_pow_mul_lintegral_lintegral_I_smul_add`: writing a square
   complex matrix of size `p` as `Z = i S + T / 2`, with `S` and `T` Hermitian, so that `i S` is
   its skew-Hermitian and `T / 2` its Hermitian part, Lebesgue measure is `dZ = 2 ^ (-p) dS dT`.
 
-The first is a linear change of variables with the determinant
-`Matrix.det_selfAdjointConjugate_complex`. For the second, the real trace form
+The first is the case `𝕜 = ℂ` of the change of variables
+`MeasureTheory.lintegral_comp_selfAdjointConjugate` in
+`TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Congruence`. For the second, the real trace form
 `Re tr(Xᴴ Y)` is the dot product of the real coordinates of the entries, and for Hermitian `S`,
 `S'`, `T`, `T'` it gives `⟪i S + T, i S' + T'⟫ = ⟪S, S'⟫ + ⟪T, T'⟫`, since `tr(S T')` is real.
 So `(S, T) ↦ i S + T` carries a product of orthonormal bases of the Hermitian matrices to a
@@ -64,22 +65,6 @@ open scoped Matrix ComplexConjugate ENNReal RealInnerProductSpace
 
 namespace MeasureTheory
 
-/-- **Change of variables for the congruence of Hermitian matrices**: for an invertible complex
-matrix `C` and an additive Haar measure `μ` on the Hermitian matrices of size `p`, the
-substitution `T ↦ C * T * Cᴴ` has the real Jacobian `|det C| ^ (2 p)`. -/
-theorem lintegral_comp_selfAdjointConjugate {p : ℕ}
-    (μ : Measure (selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℂ))) [μ.IsAddHaarMeasure]
-    {C : Matrix (Fin p) (Fin p) ℂ} (hC : C.det ≠ 0)
-    (g : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℂ) → ℝ≥0∞) :
-    ∫⁻ T, g (Matrix.selfAdjointConjugate ℝ C T) ∂μ =
-      ENNReal.ofReal ((‖C.det‖ ^ (2 * p))⁻¹) * ∫⁻ T, g T ∂μ := by
-  have h_det : LinearMap.det (Matrix.selfAdjointConjugate ℝ C) = ‖C.det‖ ^ (2 * p) := by
-    rw [Matrix.det_selfAdjointConjugate_complex, Complex.normSq_eq_norm_sq, Fintype.card_fin,
-      pow_mul]
-  have h_pos : 0 < ‖C.det‖ ^ (2 * p) := pow_pos (norm_pos_iff.2 hC) _
-  rw [lintegral_comp_linearMap μ (h_det.trans_ne h_pos.ne') g, h_det,
-    abs_of_pos (inv_pos.2 h_pos)]
-
 /-- **Change of variables for the congruence of Hermitian matrices**, in the form
 `∫⁻ T, G T = |det C| ^ (2 p) * ∫⁻ T, G (Cᴴ * T * C)` for an invertible complex matrix `C` and
 an additive Haar measure on the Hermitian matrices of size `p`. -/
@@ -90,9 +75,16 @@ theorem lintegral_eq_enorm_det_pow_mul_lintegral_comp_selfAdjointConjugate_conjT
     ∫⁻ T, g T ∂μ = ‖C.det‖ₑ ^ (2 * p) *
       ∫⁻ T, g (Matrix.selfAdjointConjugate ℝ Cᴴ T) ∂μ := by
   have hC' : Cᴴ.det ≠ 0 := by rwa [Matrix.det_conjTranspose, star_ne_zero]
+  -- Over `ℂ` the congruence Jacobian `|det C| ^ (2 + 2 (p - 1))` is `|det C| ^ (2 p)`.
+  have hexp : ‖C.det‖ ^ (2 + finrank ℝ ℂ * (p - 1)) = ‖C.det‖ ^ (2 * p) := by
+    rcases p with _ | p
+    · rw [Matrix.det_fin_zero, norm_one, one_pow, one_pow]
+    · rw [Complex.finrank_real_complex]
+      congr 1
+      omega
   -- The Jacobian cancels against the inverse factor of `lintegral_comp_selfAdjointConjugate`.
-  rw [lintegral_comp_selfAdjointConjugate μ hC', Matrix.det_conjTranspose, norm_star, ← mul_assoc,
-    ENNReal.ofReal_inv_of_pos (pow_pos (norm_pos_iff.2 hC) _),
+  rw [lintegral_comp_selfAdjointConjugate μ hC', Matrix.det_conjTranspose, norm_star, hexp,
+    ← mul_assoc, ENNReal.ofReal_inv_of_pos (pow_pos (norm_pos_iff.2 hC) _),
     ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm,
     ENNReal.mul_inv_cancel (by simp [hC]) (by simp), one_mul]
 
@@ -153,9 +145,10 @@ private theorem sum_re_conj_mul_I_smul_add
     rw [← Matrix.frobenius_inner_eq_sum_conj_mul, Matrix.frobenius_inner_eq_trace_conjTranspose_mul,
       selfAdjoint.conjTranspose_coe]
   simp only [h, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Complex.re_sum,
-    ← Complex.im_sum, htr, selfAdjoint.im_trace_mul, sub_zero, add_zero,
-    selfAdjoint.inner_eq_re_trace_mul]
-  rw [Matrix.trace_mul_comm (S : Matrix (Fin p) (Fin p) ℂ),
+    ← Complex.im_sum, htr, selfAdjoint.inner_eq_re_trace_mul]
+  rw [← RCLike.im_eq_complex_im, S.property.isHermitian.im_trace_mul_eq_zero T'.property,
+    T.property.isHermitian.im_trace_mul_eq_zero S'.property, sub_zero, add_zero,
+    Matrix.trace_mul_comm (S : Matrix (Fin p) (Fin p) ℂ),
     Matrix.trace_mul_comm (T : Matrix (Fin p) (Fin p) ℂ)]
 
 variable (p) in

@@ -32,7 +32,8 @@ sets, remains a colimit after extension to `ℤ`.
 
 * `HomologicalComplex.mapExtendIso`: the isomorphism
   `F(K.extend e) ≅ (F K).extend e` of complexes of shape `c'`, natural in `K`
-  (`HomologicalComplex.mapExtendIso_hom_naturality`), with components given by
+  (`HomologicalComplex.mapExtendIso_hom_naturality`) and in `F`
+  (`HomologicalComplex.mapExtendIso_hom_natTrans`), with components given by
   `HomologicalComplex.mapExtendIso_hom_f` and `HomologicalComplex.mapExtendIso_inv_f`.
 
 ## Main results
@@ -130,6 +131,40 @@ lemma mapExtendIso_hom_naturality (φ : K ⟶ L) :
       mapExtendIso_hom_f F _ e hi, Functor.map_comp, Category.assoc, Iso.inv_hom_id_map_assoc,
       Iso.inv_hom_id_assoc]
   · exact (((F.mapHomologicalComplex c).obj L).isZero_extend_X e i'
+      fun i hi ↦ hi' ⟨i, hi⟩).eq_of_tgt _ _
+
+/-- Let `φ : F K ⟶ L` be a chain map, and let `β : K_a ⟶ K_b` and `γ : L_a ⟶ L_b` be morphisms, of
+any degree, which `φ` intertwines. Then the comparison
+`F (K.extend e) ⟶ (F K).extend e ⟶ L.extend e` intertwines `β` and `γ`, read on the terms of the
+extensions. -/
+lemma mapExtendIso_hom_comp_extendMap_f_comp {L : HomologicalComplex D c}
+    (φ : (F.mapHomologicalComplex c).obj K ⟶ L) {a b : ι} {a' b' : ι'} (ha : e.f a = a')
+    (hb : e.f b = b') {β : K.X a ⟶ K.X b} {γ : L.X a ⟶ L.X b}
+    (comm : φ.f a ≫ γ = F.map β ≫ φ.f b) :
+    ((mapExtendIso F K e).hom ≫ extendMap φ e).f a' ≫
+        (L.extendXIso e ha).hom ≫ γ ≫ (L.extendXIso e hb).inv =
+      F.map ((K.extendXIso e ha).hom ≫ β ≫ (K.extendXIso e hb).inv) ≫
+        ((mapExtendIso F K e).hom ≫ extendMap φ e).f b' := by
+  simp only [comp_f, mapExtendIso_hom_f F K e ha, mapExtendIso_hom_f F K e hb,
+    extendMap_f φ e ha, extendMap_f φ e hb, Category.assoc, Iso.inv_hom_id_assoc, F.map_comp,
+    Iso.inv_hom_id_map_assoc, reassoc_of% comm]
+
+variable (K) {G : C ⥤ D} [G.PreservesZeroMorphisms]
+
+/-- The isomorphism `mapExtendIso` is natural in the functor: for a natural transformation
+`τ : F ⟶ G`, applying `τ` degreewise to `K.extend e` corresponds to extending the morphism
+`F K ⟶ G K` that `τ` induces. -/
+@[reassoc]
+lemma mapExtendIso_hom_natTrans (τ : F ⟶ G) :
+    (NatTrans.mapHomologicalComplex τ c').app (K.extend e) ≫ (mapExtendIso G K e).hom =
+      (mapExtendIso F K e).hom ≫ extendMap ((NatTrans.mapHomologicalComplex τ c).app K) e := by
+  ext i'
+  by_cases hi' : ∃ i, e.f i = i'
+  · obtain ⟨i, hi⟩ := hi'
+    simp only [comp_f, NatTrans.mapHomologicalComplex_app_f, extendMap_f _ e hi,
+      mapExtendIso_hom_f F _ e hi, mapExtendIso_hom_f G _ e hi, Category.assoc,
+      Iso.inv_hom_id_assoc, NatTrans.naturality_assoc]
+  · exact (((G.mapHomologicalComplex c).obj K).isZero_extend_X e i'
       fun i hi ↦ hi' ⟨i, hi⟩).eq_of_tgt _ _
 
 end HomologicalComplex

@@ -31,6 +31,9 @@ from `EuclideanSpace ℂ ι` to `EuclideanSpace ℝ ι × EuclideanSpace ℝ ι`
 When `ι` is finite, its inverse `(x, y) ↦ x + i y` carries the sum of the real inner products to
 `Re ⟪·, ·⟫_ℂ` (`TauCeti.real_inner_complexEuclideanEquivRealProd_symm`), and in particular
 `‖x‖² + ‖y‖²` to `‖x + i y‖²` (`TauCeti.norm_complexEuclideanEquivRealProd_symm_sq`).
+The complex coordinates `x i + y i * I` are the continuous real-linear maps
+`TauCeti.complexCoordCLM i`, which together determine the topology of the product
+(`TauCeti.isInducing_complexCoordCLM`).
 
 In dimension two, `TauCeti.euclideanULiftComplexEquiv` reads the Euclidean plane
 `EuclideanSpace ℝ (ULift (Fin 2))` as `ℂ` through `x ↦ x₀ + x₁ i`, sending the standard basis to
@@ -40,7 +43,10 @@ Its components and the embedding `x ↦ x + i 0` are also available separately, 
 real-linear maps `EuclideanSpace.reCLM`, `EuclideanSpace.imCLM : EuclideanSpace ℂ ι →L[ℝ]
 EuclideanSpace ℝ ι` and `EuclideanSpace.ofRealCLM : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℂ ι`,
 each of operator norm at most `1` when `ι` is finite. They pass real operators on spaces of
-`ℝⁿ`-valued functions to complex ones.
+`ℝⁿ`-valued functions to complex ones. Dually, the real inner product with the basis vector
+`single i c` is `Re (conj(zᵢ) c)` (`EuclideanSpace.real_inner_single_right`); for `c = 1` and
+`c = i` these are the real and imaginary parts of the `i`-th coordinate, which combine to
+`conj(zᵢ)` (`EuclideanSpace.real_inner_single_one_sub_I_mul`).
 -/
 
 public section
@@ -225,6 +231,19 @@ theorem complexCoordCLM_apply (i : ι) (x : EuclideanSpace ℝ ι × EuclideanSp
     complexCoordCLM i x = (complexEuclideanEquivRealProd ι).symm x i := by
   simp [complexCoordCLM]
 
+/-- The complex coordinates determine the topology of the doubled real Euclidean space. -/
+theorem isInducing_complexCoordCLM :
+    Topology.IsInducing
+      fun (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (j : ι) ↦ complexCoordCLM j x := by
+  have h : (fun (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (j : ι) ↦ complexCoordCLM j x) =
+      PiLp.homeomorph 2 (fun _ : ι ↦ ℂ) ∘ (complexEuclideanEquivRealProd ι).symm.toHomeomorph := by
+    funext x j
+    rw [complexCoordCLM_apply, Function.comp_apply, ContinuousLinearEquiv.coe_toHomeomorph,
+      ← Homeomorph.coe_toEquiv, PiLp.toEquiv_homeomorph, WithLp.equiv_apply]
+  rw [h]
+  exact (PiLp.homeomorph 2 _).isInducing.comp
+    (complexEuclideanEquivRealProd ι).symm.toHomeomorph.isInducing
+
 section Fintype
 
 variable [Fintype ι]
@@ -252,6 +271,14 @@ end RealProd
 /-! ### The Euclidean plane as `ℂ` -/
 
 section Plane
+
+/-- The Euclidean norm of a real pair is the modulus of the complex number with these
+coordinates. -/
+theorem norm_toLp_two_fin_two (b : Fin 2 → ℝ) :
+    ‖WithLp.toLp 2 b‖ = ‖(b 0 : ℂ) + b 1 * Complex.I‖ := by
+  rw [← Complex.orthonormalBasisOneI.repr.symm.norm_map]
+  simp
+
 
 universe w
 
@@ -439,5 +466,31 @@ theorem opNorm_ofRealCLM_le : ‖(ofRealCLM : EuclideanSpace ℝ ι →L[ℝ] _)
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x => by rw [one_mul, norm_ofRealCLM]
 
 end Norm
+
+section Single
+
+variable [Fintype ι] [DecidableEq ι]
+
+open ComplexConjugate in
+/-- The real inner product with `EuclideanSpace.single i c` is the real inner product
+`Re (conj(zᵢ) c)` of the `i`-th coordinate with `c`. -/
+theorem real_inner_single_right (z : EuclideanSpace ℂ ι) (i : ι) (c : ℂ) :
+    inner ℝ z (single i c) = (conj (z i) * c).re := by
+  simp [PiLp.inner_apply, Complex.inner, apply_ite Complex.re, mul_comm]
+
+open ComplexConjugate in
+/-- `⟪z, eᵢ⟫ - i ⟪z, i eᵢ⟫ = conj(zᵢ)` for the real inner product of `EuclideanSpace ℂ ι`: the
+directional derivatives along `eᵢ` and `i eᵢ` combine to twice the holomorphic Wirtinger
+derivative. -/
+theorem real_inner_single_one_sub_I_mul (z : EuclideanSpace ℂ ι) (i : ι) :
+    (inner ℝ z (single i (1 : ℂ)) : ℂ) - Complex.I * inner ℝ z (Complex.I • single i (1 : ℂ)) =
+      conj (z i) := by
+  have hI : Complex.I • single i (1 : ℂ) = single i Complex.I := by
+    ext j
+    by_cases hj : j = i <;> simp [hj]
+  rw [hI, real_inner_single_right, real_inner_single_right]
+  apply Complex.ext <;> simp
+
+end Single
 
 end EuclideanSpace

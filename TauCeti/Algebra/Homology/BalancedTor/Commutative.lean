@@ -31,7 +31,9 @@ variable, agrees with `Tor' (ModuleCat R) n`, derived in the first (`TauCeti.tor
 `X`, through the comparison of tensor products
 `TauCeti.BalancedTensorProduct.functorMulOppositeIsoTensoringRight` and the commutation of left
 derived functors with precomposition by an equivalence
-(`CategoryTheory.Functor.leftDerivedPrecompIso`).
+(`CategoryTheory.Functor.leftDerivedPrecompIso`). With the symmetry of the tensor product, this
+gives
+`Tor_n(X, Y) ≅ Tor_n(Y, X)`, naturally in both modules (`TauCeti.torSwapIso`).
 
 ## References
 
@@ -158,5 +160,31 @@ theorem torIsoTor'_hom_app_app (n : ℕ) (X Y : ModuleCat.{u} R) :
 theorem nonempty_torIsoTor' (n : ℕ) :
     Nonempty (Tor (ModuleCat.{u} R) n ≅ Tor' (ModuleCat.{u} R) n) :=
   ⟨torIsoTor' R n⟩
+
+/-- **Symmetry of `Tor` over a commutative ring**: `Tor_n(X, Y) ≅ Tor_n(Y, X)`, naturally in both
+modules. It is the balance `torIsoTor'` followed by the symmetry of the tensor product. -/
+def torSwapIso (n : ℕ) : Tor (ModuleCat.{u} R) n ≅ (Tor (ModuleCat.{u} R) n).flip :=
+  torIsoTor' R n ≪≫ (flipFunctor _ _ _).mapIso
+    (NatIso.ofComponents
+      (F := (tensoringRight (ModuleCat.{u} R)).leftDerivedLeft n)
+      (G := Tor (ModuleCat.{u} R) n)
+      (fun Y ↦ NatIso.leftDerived (BraidedCategory.tensorLeftIsoTensorRight Y).symm n)
+      fun {Y Y'} g ↦ by
+        have h : (tensoringRight (ModuleCat.{u} R)).map g ≫
+              (BraidedCategory.tensorLeftIsoTensorRight Y').symm.hom =
+            (BraidedCategory.tensorLeftIsoTensorRight Y).symm.hom ≫
+              (tensoringLeft (ModuleCat.{u} R)).map g := by
+          ext Z : 2
+          simp
+        rw [NatIso.leftDerived_hom, NatIso.leftDerived_hom]
+        exact (NatTrans.leftDerived_comp _ _ n).symm.trans
+          ((congrArg (NatTrans.leftDerived · n) h).trans (NatTrans.leftDerived_comp _ _ n)))
+
+/-- The component of `torSwapIso` at `X` and `Y` is that of `torIsoTor'`, followed by the left
+derived functor of the braiding `- ⊗ Y ≅ Y ⊗ -` of the tensor product. -/
+theorem torSwapIso_hom_app_app (n : ℕ) (X Y : ModuleCat.{u} R) :
+    ((torSwapIso R n).hom.app X).app Y = ((torIsoTor' R n).hom.app X).app Y ≫
+      (NatIso.leftDerived (BraidedCategory.tensorLeftIsoTensorRight Y).symm n).hom.app X :=
+  (rfl)
 
 end TauCeti

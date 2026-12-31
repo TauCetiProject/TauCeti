@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.ResiduallyFinite
 public import Mathlib.Topology.Algebra.ClopenNhdofOne
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
+import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Topology.Separation.Connected
 
 /-!
-# Profinite groups: quotients by normal subgroups, and open subgroups
+# Profinite groups: coset spaces of closed subgroups, and open subgroups
 
 The foundational layer for profinite groups in the unbundled classes: `G` is a group with a
 topology making it a topological group, compact and totally disconnected. The separation chain
@@ -18,17 +20,15 @@ itself needs no new work — Mathlib derives `T1Space`, `T2Space` and `T3Space` 
 `TotallyDisconnectedSpace.t1Space` and `IsTopologicalGroup.regularSpace` — so no statement of
 the profinite and pro-`p` development has to carry a `[T2Space G]` hypothesis.
 
-What is genuinely missing is total disconnectedness of a quotient by a *closed* normal
-subgroup. We prove it through the clopen-image argument: the quotient map sends the open
-normal subgroups of `G` to clopen neighbourhoods of the identity in `G ⧸ N`, their
-intersection is the image of `N`, and in a compact Hausdorff group the connected component of
-the identity is the intersection of its clopen neighbourhoods. With the compactness,
-topological-group and separation instances, `G ⧸ N` is then a profinite group again.
+What is genuinely missing is total disconnectedness of the coset space of a *closed* subgroup
+`H`, normal or not. We prove it from `Subgroup.eq_iInf_sup_openNormalSubgroup`: two different
+cosets have different images in the discrete space `G ⧸ (H ⊔ U)` for some open normal `U`. With
+the compactness and separation instances, `G ⧸ H` is then a profinite space, and for normal `H` a
+profinite group again.
 
-Closedness of `N` is needed only for the total-disconnectedness results: a quotient by a
-non-closed subgroup is not even `T1` (take `ℤ̂ ⧸ ℤ` with `ℤ` dense), so
-`QuotientGroup.connectedComponent_one` and `QuotientGroup.instTotallyDisconnectedSpace`
-carry the hypothesis, while the clopen-image statement is valid for an arbitrary normal subgroup.
+Closedness of `H` is needed for total disconnectedness: a quotient by a non-closed subgroup is
+not even `T1` (take `ℤ̂ ⧸ ℤ` with `ℤ` dense), so `QuotientGroup.instTotallyDisconnectedSpace`
+carries the hypothesis.
 
 ## Main results
 
@@ -40,12 +40,18 @@ carry the hypothesis, while the clopen-image statement is valid for an arbitrary
   subgroups whose infimum lies in an open subgroup has a member lying in it.
 * `Subgroup.exists_openSubgroup_le_subset_of_isClosed`: an open set containing a closed subgroup
   contains an open subgroup containing it.
-* `Subgroup.exists_openNormalSubgroup_comap_le`: open normal subgroups of a subgroup are
-  refined by pullbacks of ambient open normal subgroups.
-* `QuotientGroup.connectedComponent_one`, `QuotientGroup.instTotallyDisconnectedSpace`:
-  the quotient of a profinite group by a closed normal subgroup is totally disconnected.
+* `Subgroup.exists_openNormalSubgroup_comap_le`: open subgroups of a subgroup are refined by
+  pullbacks of ambient open normal subgroups.
+* `Subgroup.exists_openNormalSubgroup_surjective_map_mk'`: a quotient of a subgroup `H` by an open
+  normal subgroup is a quotient of the image of `H` in `G ⧸ N`, for some open normal subgroup `N`
+  of `G`.
+* `Subgroup.exists_pow_eq_pow_mul_of_inv_mul_mem`: elements agreeing modulo a subgroup `K` have
+  equal nonzero powers modulo any open subgroup of `K`, for `K` normal.
+* `QuotientGroup.instTotallyDisconnectedSpace`: the coset space of a closed subgroup of a
+  profinite group is totally disconnected.
 * `exists_openNormalSubgroup_lt_card_quotient`: an infinite profinite group has finite
   quotients of arbitrarily large order.
+* `TauCeti.residuallyFinite_of_profinite`: profinite groups are residually finite.
 * `Subgroup.iInf_openNormalSubgroup_eq_bot`: the infimum of the open normal subgroups of a
   profinite group is trivial.
 * `Subgroup.exists_openNormalSubgroup_inf_eq_bot`: a finite subgroup of a profinite group meets
@@ -82,9 +88,9 @@ theorem _root_.Subgroup.map_topologicalClosure_quotient_eq (H : Subgroup G)
         (QuotientGroup.continuous_mk (N := N.toSubgroup))
   · exact Subgroup.map_mono H.le_topologicalClosure
 
-/-- A closed subgroup of a profinite group is the infimum of the subgroups `N ⊔ U`, over the
-open normal subgroups `U` of `G`: the open normal subgroups are cofinal among the open
-subgroups containing `N`. This is the saturation statement behind the clopen-image argument
+/-- A closed subgroup `N` of a profinite group `G` is the infimum of the subgroups `N ⊔ U`, over the
+open normal subgroups `U` of `G`: these are open subgroups, and every open subgroup containing `N`
+contains one of them. This is the saturation statement behind the clopen-image argument
 for quotients, and the form of `ProfiniteGrp.closedSubgroup_eq_sInf_open` that the pro-`p`
 development uses. -/
 theorem _root_.Subgroup.eq_iInf_sup_openNormalSubgroup (N : Subgroup G)
@@ -154,20 +160,46 @@ theorem _root_.Subgroup.exists_openSubgroup_le_subset_of_isClosed (H : Subgroup 
       SetLike.coe_subset_coe.mpr (sup_le_sup_left inf_le_right _)⟩)
   exact ⟨⟨H ⊔ U.toSubgroup, hopen U⟩, le_sup_left, Set.disjoint_compl_left_iff_subset.mp hU⟩
 
-/-- Every open normal subgroup of a subgroup of a profinite group contains the pullback of
-an ambient open normal subgroup. -/
+/-- Every open subgroup of a subgroup of a profinite group contains the pullback of an ambient
+open normal subgroup. -/
 theorem _root_.Subgroup.exists_openNormalSubgroup_comap_le (H : Subgroup G)
-    (V : OpenNormalSubgroup H) :
+    (V : OpenSubgroup H) :
     ∃ N : OpenNormalSubgroup G, N.toSubgroup.comap H.subtype ≤ V.toSubgroup := by
-  obtain ⟨s, hs, hpre⟩ := isOpen_induced_iff.mp V.toOpenSubgroup.isOpen
-  have h_one : (1 : G) ∈ s := by
-    have : (1 : H) ∈ V := V.toSubgroup.one_mem
-    exact hpre.symm.subset this
+  obtain ⟨s, hs, hpre⟩ := isOpen_induced_iff.mp V.isOpen
+  have h_one : (1 : G) ∈ s := by simpa using (Set.ext_iff.1 hpre 1).2 V.one_mem
   obtain ⟨N, hN⟩ :=
     ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hs h_one
   refine ⟨N, fun x hx ↦ ?_⟩
-  have : (x : G) ∈ s := hN hx
-  exact hpre.subset this
+  rw [OpenSubgroup.mem_toSubgroup, ← SetLike.mem_coe, ← hpre, Set.mem_preimage]
+  exact hN (Subgroup.mem_comap.1 hx)
+
+/-- The quotient of a subgroup `H` of a profinite group by an open normal subgroup of `H` is a
+quotient of the image of `H` in the quotient of the ambient group by some open normal subgroup. -/
+theorem _root_.Subgroup.exists_openNormalSubgroup_surjective_map_mk' (H : Subgroup G)
+    (V : OpenNormalSubgroup H) :
+    ∃ (N : OpenNormalSubgroup G)
+      (φ : H.map (QuotientGroup.mk' N.toSubgroup) →* H ⧸ V.toSubgroup),
+      Function.Surjective φ := by
+  obtain ⟨N, hN⟩ := H.exists_openNormalSubgroup_comap_le V.toOpenSubgroup
+  rw [Subgroup.comap_subtype] at hN
+  let e := Subgroup.quotientSubgroupOfMulEquivMap N.toSubgroup H
+  exact ⟨N, (QuotientGroup.mapOfLE hN).comp e.symm.toMonoidHom,
+    (QuotientGroup.mapOfLE_surjective hN).comp e.symm.surjective⟩
+
+/-- If `x` and `y` agree modulo a normal subgroup `K` of a profinite group, then for every open
+subgroup `U` of `K` some nonzero power of `y` is the same power of `x` times an element of `U`. -/
+theorem _root_.Subgroup.exists_pow_eq_pow_mul_of_inv_mul_mem {K : Subgroup G} [K.Normal]
+    (U : Subgroup K) (hU : IsOpen (U : Set K)) {x y : G} (hxy : x⁻¹ * y ∈ K) :
+    ∃ m ≠ 0, ∃ σ ∈ U, y ^ m = x ^ m * σ := by
+  -- An open normal subgroup `W` of `G` meets `K` inside `U`, and contains the `m`-th power of
+  -- every element for `m` its index.
+  obtain ⟨W, hW⟩ := K.exists_openNormalSubgroup_comap_le ⟨U, hU⟩
+  have : Finite (G ⧸ W.toSubgroup) :=
+    W.toSubgroup.quotient_finite_of_isOpen W.toOpenSubgroup.isOpen
+  refine ⟨W.toSubgroup.index, Subgroup.index_ne_zero_of_finite, ⟨(x ^ _)⁻¹ * y ^ _, ?_⟩,
+    hW (Subgroup.mem_comap.2 ?_), (mul_inv_cancel_left _ _).symm⟩
+  · rw [← QuotientGroup.eq, QuotientGroup.mk_pow, QuotientGroup.mk_pow, QuotientGroup.eq.2 hxy]
+  · exact mul_mem (inv_mem (W.toSubgroup.pow_index_mem x)) (W.toSubgroup.pow_index_mem y)
 
 /-- In a profinite group, an element that lies in every open normal subgroup is `1`. -/
 theorem _root_.Subgroup.eq_one_of_mem_iInf_openNormalSubgroup {x : G}
@@ -178,6 +210,15 @@ theorem _root_.Subgroup.eq_one_of_mem_iInf_openNormalSubgroup {x : G}
   obtain ⟨U₀, hU₀⟩ :=
     ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hopen hone
   exact (Set.mem_compl_singleton_iff.mp (hU₀ (hx U₀))) rfl
+
+/-- Profinite groups are residually finite since open normal subgroups have finite index
+and separate points. -/
+instance (priority := low) residuallyFinite_of_profinite (G : Type*) [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [TotallyDisconnectedSpace G] :
+    Group.ResiduallyFinite G :=
+  Group.residuallyFinite_iff_forall_finiteIndex.mpr fun _ hx ↦
+    Subgroup.eq_one_of_mem_iInf_openNormalSubgroup fun U ↦
+      @hx U.toSubgroup Subgroup.finiteIndex_of_finite_quotient
 
 /-- In a profinite group, the infimum of the open normal subgroups is trivial. -/
 @[simp]
@@ -280,61 +321,23 @@ theorem _root_.Subgroup.isOpen_of_index_sup_openNormalSubgroup_le {H : Subgroup 
 
 namespace QuotientGroup
 
-variable {N : Subgroup G} [N.Normal]
-
-/-- In the quotient of a profinite group by a closed normal subgroup, the connected
-component of the identity is trivial: it is contained in every clopen image `mk '' U`, and
-the intersection of those images is the image of `N`, a single point. -/
-theorem connectedComponent_one (hN : IsClosed (N : Set G)) :
-    connectedComponent (1 : G ⧸ N) = {1} := by
-  have key : ⋂ U : OpenNormalSubgroup G, (QuotientGroup.mk : G → G ⧸ N) '' (U : Set G) =
-      (QuotientGroup.mk : G → G ⧸ N) '' (N : Set G) := by
-    ext z
-    simp only [Set.mem_iInter, Set.mem_image]
-    constructor
-    · intro h
-      obtain ⟨g, rfl⟩ := QuotientGroup.mk'_surjective N z
-      refine ⟨g, ?_, rfl⟩
-      have hN' : g ∈ ⨅ U : OpenNormalSubgroup G, N ⊔ U.toSubgroup := by
-        refine Subgroup.mem_iInf.mpr fun U => ?_
-        rw [sup_comm]
-        have hgU : g ∈ (QuotientGroup.mk : G → G ⧸ N) ⁻¹'
-            ((QuotientGroup.mk : G → G ⧸ N) '' (U : Set G)) := by simpa using h U
-        rw [QuotientGroup.preimage_image_mk_eq_mul] at hgU
-        -- `Subgroup.mul_normal` is stated for the `Set G` coercion of a `Subgroup`, but `U`
-        -- coerces through the `OpenNormalSubgroup` `SetLike` instance; the two coercions are
-        -- definitionally equal and Mathlib provides no lemma bridging them, so normalize by
-        -- `rfl` before the rewrite.
-        rw [show ((U : Set G) : Set G) = ((↑U : Subgroup G) : Set G) from rfl] at hgU
-        rwa [← Subgroup.mul_normal] at hgU
-      rwa [← Subgroup.eq_iInf_sup_openNormalSubgroup N hN] at hN'
-    · rintro ⟨g, hg, rfl⟩ U
-      exact ⟨1, U.one_mem', QuotientGroup.eq.mpr (by simpa using hg)⟩
-  have himg : (QuotientGroup.mk : G → G ⧸ N) '' (N : Set G) = {1} := by
-    ext z
-    simp only [Set.mem_image, Set.mem_singleton_iff]
-    constructor
-    · rintro ⟨g, hg, rfl⟩
-      exact (QuotientGroup.eq_one_iff g).mpr hg
-    · rintro rfl
-      exact ⟨1, Subgroup.one_mem N, QuotientGroup.mk_one N⟩
-  have hsub : connectedComponent (1 : G ⧸ N) ⊆ {1} := by
-    intro y hy
-    have hy' : y ∈ ⋂ U : OpenNormalSubgroup G,
-        (QuotientGroup.mk : G → G ⧸ N) '' (U : Set G) :=
-      Set.mem_iInter.mpr fun U =>
-        IsClopen.connectedComponent_subset (OpenSubgroup.isClopen_image_mk U.toOpenSubgroup)
-        ⟨1, U.one_mem', QuotientGroup.mk_one N⟩ hy
-    rw [key, himg] at hy'
-    exact hy'
-  exact le_antisymm hsub (Set.singleton_subset_iff.mpr mem_connectedComponent)
-
-/-- The quotient of a profinite group by a closed normal subgroup is totally disconnected.
-Together with the compactness, topological-group and separation instances, this says that
-`G ⧸ N` is a profinite group again. -/
-instance instTotallyDisconnectedSpace [hN : IsClosed (N : Set G)] :
-    TotallyDisconnectedSpace (G ⧸ N) :=
-  totallyDisconnectedSpace_iff_connectedComponent_one.mpr (connectedComponent_one hN)
+/-- The coset space of a closed subgroup `H` of a profinite group is totally disconnected. The
+subgroup need not be normal; with the compactness and separation instances, this says that
+`G ⧸ H` is a profinite space. -/
+instance instTotallyDisconnectedSpace {H : Subgroup G} [hH : IsClosed (H : Set G)] :
+    TotallyDisconnectedSpace (G ⧸ H) := by
+  -- `H` is the infimum of the open subgroups `K U = H ⊔ U`, so `G ⧸ H` embeds into the product
+  -- of the discrete spaces `G ⧸ K U`.
+  let K (U : OpenNormalSubgroup G) : Subgroup G := H ⊔ U.toSubgroup
+  suffices ∀ N : Subgroup G, N = ⨅ U, K U → TotallyDisconnectedSpace (G ⧸ N) from
+    this H (Subgroup.eq_iInf_sup_openNormalSubgroup H hH)
+  rintro N rfl
+  have (U : OpenNormalSubgroup G) : DiscreteTopology (G ⧸ K U) :=
+    QuotientGroup.discreteTopology (Subgroup.isOpen_mono le_sup_right U.toOpenSubgroup.isOpen)
+  have hf : Continuous (Subgroup.quotientiInfEmbedding K) :=
+    continuous_pi fun U => Subgroup.continuous_quotientMapOfLE (iInf_le K U)
+  exact ⟨isTotallyDisconnected_of_image hf.continuousOn (Subgroup.quotientiInfEmbedding K).injective
+    (isTotallyDisconnected_of_totallyDisconnectedSpace _)⟩
 
 end QuotientGroup
 

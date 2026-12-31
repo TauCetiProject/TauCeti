@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.JordanChevalley.Prod
+public import TauCeti.LinearAlgebra.JordanChevalley.Multiplicative
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Intertwining
 
+import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.JordanChevalley.Additive
 
 /-!
 # Functoriality of the multiplicative Jordan decomposition
@@ -98,14 +100,9 @@ theorem jordanDecomposition_congrLinearEquiv
       (LinearMap.GeneralLinearGroup.congrLinearEquiv e (semisimplePart g),
         LinearMap.GeneralLinearGroup.congrLinearEquiv e (unipotentPart g)) := by
   let _ := FiniteDimensional.of_surjective e.toLinearMap e.surjective
-  symm
-  apply (eq_jordanDecomposition_iff
-    (LinearMap.GeneralLinearGroup.congrLinearEquiv e g) _ _).2
-  refine ⟨(isSemisimple_congrLinearEquiv_iff e _).2 (isSemisimple_semisimplePart g),
-    (isUnipotent_congrLinearEquiv_iff e _).2 (isUnipotent_unipotentPart g), ?_, ?_⟩
-  · exact (commute_semisimplePart_unipotentPart g).map
-      (LinearMap.GeneralLinearGroup.congrLinearEquiv e).toMonoidHom
-  · rw [← map_mul, semisimplePart_mul_unipotentPart]
+  exact jordanDecomposition_map (LinearMap.GeneralLinearGroup.congrLinearEquiv e).toMonoidHom
+    (fun h ↦ (isSemisimple_congrLinearEquiv_iff e _).2 h)
+    (fun h ↦ (isUnipotent_congrLinearEquiv_iff e _).2 h) g
 
 /-- The semisimple factor of the multiplicative Jordan decomposition commutes with transport by
 a linear equivalence. -/
@@ -118,8 +115,9 @@ theorem semisimplePart_congrLinearEquiv
       LinearMap.GeneralLinearGroup.congrLinearEquiv e (semisimplePart g) := by
   let _ := FiniteDimensional.of_surjective e.toLinearMap e.surjective
   rw [← LinearMap.GeneralLinearGroup.congrLinearEquiv_apply e g]
-  rw [semisimplePart_def (LinearMap.GeneralLinearGroup.congrLinearEquiv e g)]
-  exact congrArg Prod.fst (jordanDecomposition_congrLinearEquiv e g)
+  exact semisimplePart_map (LinearMap.GeneralLinearGroup.congrLinearEquiv e).toMonoidHom
+    (fun h ↦ (isSemisimple_congrLinearEquiv_iff e _).2 h)
+    (fun h ↦ (isUnipotent_congrLinearEquiv_iff e _).2 h) g
 
 /-- The unipotent factor of the multiplicative Jordan decomposition commutes with transport by a
 linear equivalence. -/
@@ -132,8 +130,9 @@ theorem unipotentPart_congrLinearEquiv
       LinearMap.GeneralLinearGroup.congrLinearEquiv e (unipotentPart g) := by
   let _ := FiniteDimensional.of_surjective e.toLinearMap e.surjective
   rw [← LinearMap.GeneralLinearGroup.congrLinearEquiv_apply e g]
-  rw [unipotentPart_def (LinearMap.GeneralLinearGroup.congrLinearEquiv e g)]
-  exact congrArg Prod.snd (jordanDecomposition_congrLinearEquiv e g)
+  exact unipotentPart_map (LinearMap.GeneralLinearGroup.congrLinearEquiv e).toMonoidHom
+    (fun h ↦ (isSemisimple_congrLinearEquiv_iff e _).2 h)
+    (fun h ↦ (isUnipotent_congrLinearEquiv_iff e _).2 h) g
 
 section Intertwining
 
@@ -145,30 +144,14 @@ theorem comp_semisimplePart_eq_of_comp_eq
     (hfg : f.comp (g : Module.End K V) = (h : Module.End K W).comp f) :
     f.comp (semisimplePart g : Module.End K V) =
       (semisimplePart h : Module.End K W).comp f := by
-  let gh : GeneralLinearGroup K (V × W) := prodMap g h
-  have hgraph : f.graph ≤ f.graph.comap (gh : Module.End K (V × W)) := by
-    intro x hx
-    -- Unfold `Submodule.comap` membership to the action of the locally named product map.
-    change (gh : Module.End K (V × W)) x ∈ f.graph
-    rw [LinearMap.mem_graph_iff] at hx ⊢
-    rw [coe_prodMap, LinearMap.prodMap_apply, hx]
-    exact (LinearMap.congr_fun hfg x.1).symm
-  have hs := coe_semisimplePart_mem_adjoin gh
-  rw [Algebra.adjoin_singleton_eq_range_aeval] at hs
-  obtain ⟨p, hp⟩ := hs
-  apply LinearMap.ext
-  intro x
-  have hx : (x, f x) ∈ f.graph := by simp
-  have hpx : aeval (gh : Module.End K (V × W)) p (x, f x) ∈ f.graph :=
-    aeval_apply_smul_mem_of_le_comap hx p _ hgraph
-  have hp' : aeval (gh : Module.End K (V × W)) p =
-      (semisimplePart gh : Module.End K (V × W)) := hp
-  rw [hp'] at hpx
-  -- Replace the local name `gh` by its defining product map before using its factor formula.
-  change (semisimplePart (prodMap g h) : Module.End K (V × W)) (x, f x) ∈ f.graph at hpx
-  rw [semisimplePart_prodMap, LinearMap.mem_graph_iff, coe_prodMap,
-    LinearMap.prodMap_apply] at hpx
-  exact hpx.symm
+  have hg := isSemisimple_semisimplePart g
+  have hh := isSemisimple_semisimplePart h
+  rw [isSemisimple_def] at hg hh
+  exact (Module.End.comp_eq_comp_of_locallyNilpotent_of_isSemisimple
+    (isNilpotent_sub_semisimplePart g).exists_pow_apply_eq_zero hg
+    (commute_sub_semisimplePart g) (isNilpotent_sub_semisimplePart h).exists_pow_apply_eq_zero
+    hh (commute_sub_semisimplePart h)
+    (by rw [sub_add_cancel, sub_add_cancel, hfg])).2
 
 /-- A linear map intertwining two automorphisms also intertwines their unipotent factors. -/
 theorem comp_unipotentPart_eq_of_comp_eq

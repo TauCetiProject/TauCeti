@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.CategoryTheory.Category.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.Topology.Algebra.Algebra
+
+import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 
 /-!
 # Sympathetic algebras
@@ -29,15 +32,27 @@ the elements of `Λ`, and `Λ` is of countable type, the span of a sequence bein
 Sympathetic algebras with continuous `C`-algebra maps form the category
 `TauCeti.SympatheticAlgebra p C`. Its covariant functors to `ℚ_p`-vector spaces are the
 sympathetic Vector Spaces on which Banach–Colmez spaces are built. When `C` is complete and
-algebraically closed, `C` itself is a sympathetic algebra (`TauCeti.SympatheticAlgebra.point`), the
-point at which those functors are evaluated to recover their `C`-points.
+algebraically closed and `p ≠ 0`, `C` itself is a sympathetic algebra
+(`TauCeti.SympatheticAlgebra.point`), the
+point at which those functors are evaluated to recover their `C`-points. It is an initial object
+(`TauCeti.SympatheticAlgebra.isInitialPoint`): the structure map `C → Λ` is the only continuous
+`C`-algebra map, so a natural transformation out of a constant functor on sympathetic algebras
+is determined by its component at the point (`TauCeti.SympatheticVectorSpace.constHomLinearEquiv`).
 
 ## Main definitions
 
 * `TauCeti.IsSympathetic p C Λ`: the normed `C`-algebra `Λ` is sympathetic.
 * `TauCeti.SympatheticAlgebra p C`: the category of sympathetic Banach `C`-algebras, with
   continuous `C`-algebra homomorphisms as morphisms.
-* `TauCeti.SympatheticAlgebra.point p C`: the field `C` as a sympathetic algebra over itself.
+* `TauCeti.SympatheticAlgebra.point p C`: the field `C`, complete and algebraically closed, as a
+  sympathetic algebra over itself, for `p ≠ 0`.
+
+## Main results
+
+* `TauCeti.SympatheticAlgebra.completeSpace_base`: a normed field which has a sympathetic algebra is
+  complete.
+* `TauCeti.SympatheticAlgebra.isInitialPoint`: for `C` complete and algebraically closed and
+  `p ≠ 0`, the point is an initial sympathetic algebra.
 
 ## References
 
@@ -51,7 +66,7 @@ public section
 
 universe u v
 
-open CategoryTheory
+open CategoryTheory Limits
 
 namespace TauCeti
 
@@ -125,6 +140,18 @@ instance : CoeSort (SympatheticAlgebra.{u, v} p C) (Type v) := ⟨carrier⟩
 
 attribute [coe] carrier
 
+instance (Λ : SympatheticAlgebra.{u, v} p C) : Nontrivial Λ := Λ.isSympathetic.nontrivial
+
+instance (Λ : SympatheticAlgebra.{u, v} p C) : NormOneClass Λ :=
+  Λ.isSympathetic.isPowMul_norm.normOneClass
+
+/-- A normed field `C` which has a sympathetic algebra `Λ` is complete. -/
+theorem completeSpace_base (Λ : SympatheticAlgebra.{u, v} p C) : CompleteSpace C := by
+  -- A point `Λ → C` makes `C` a retract of `Λ`.
+  obtain ⟨φ, -⟩ := Λ.isSympathetic.exists_apply_ne_zero 1 one_ne_zero
+  exact .of_comp_eq_id φ (algebraMap C Λ) (funext fun c ↦ AlgHomClass.commutes φ c) φ.continuous
+    (algebraMap_isometry C Λ).uniformContinuous
+
 /-- The sympathetic algebra given by a complete sympathetic normed `C`-algebra. -/
 abbrev of (Λ : Type v) [NormedCommRing Λ] [NormedAlgebra C Λ] [CompleteSpace Λ]
     (h : IsSympathetic p C Λ) : SympatheticAlgebra.{u, v} p C :=
@@ -170,9 +197,32 @@ theorem ofHom_hom (f : Λ ⟶ Λ') : ofHom f.hom = f :=
 
 variable (p C) in
 /-- **The point**: a complete, algebraically closed normed field `C` as a sympathetic algebra
-over itself. Evaluating a sympathetic Vector Space here gives its `C`-points. -/
+over itself, for `p ≠ 0`. Evaluating a sympathetic Vector Space here gives its `C`-points. -/
 abbrev point [CompleteSpace C] [IsAlgClosed C] [NeZero p] : SympatheticAlgebra.{u, u} p C :=
   of C (isSympathetic_self p C (NeZero.ne p))
+
+section Point
+
+variable [CompleteSpace C] [IsAlgClosed C] [NeZero p]
+
+variable (p C) in
+/-- **The point is initial**: for every sympathetic algebra `Λ`, the structure map `C → Λ` is the
+unique continuous `C`-algebra map. -/
+def isInitialPoint : IsInitial (point p C) :=
+  IsInitial.ofUniqueHom
+    (fun Λ => ofHom { Algebra.ofId C Λ with cont := continuous_algebraMap C Λ })
+    fun _ _ => hom_ext <| ContinuousAlgHom.coe_inj.mp <| Subsingleton.elim _ _
+
+/-- The unique morphism out of the point is the structure map `C → Λ`. -/
+@[simp]
+theorem isInitialPoint_to_hom_apply (Λ : SympatheticAlgebra.{u, u} p C) (c : C) :
+    ((isInitialPoint p C).to Λ).hom c = algebraMap C Λ c :=
+  (rfl)
+
+instance : HasInitial (SympatheticAlgebra.{u, u} p C) :=
+  (isInitialPoint p C).hasInitial
+
+end Point
 
 end SympatheticAlgebra
 

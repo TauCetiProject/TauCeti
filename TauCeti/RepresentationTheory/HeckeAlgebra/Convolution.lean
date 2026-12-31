@@ -8,9 +8,11 @@ module
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Integral
 public import TauCeti.GroupTheory.Coset.Basic
+public import TauCeti.RepresentationTheory.HeckeAlgebra.DoubleCoset
 public import TauCeti.RepresentationTheory.HeckeAlgebra.FunctionAlgebra
 public import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandTrick
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
+import TauCeti.RepresentationTheory.HeckeOperator.Integral
 
 /-!
 # Convolution and the integrated action at a compact open level
@@ -41,8 +43,16 @@ on `G ⧸ U` sends it to a locally constant function with compact support. The m
 as an `A`-linear map; it is injective, and sends `1` to the indicator of `U`; it respects the Hecke
 structure compatibly: convolution against `μ` of two test functions is `μ(U)` times the
 test function of their Hecke product, and the integrated action is `μ(U)` times the Hecke
-operator, with the plain convolution and integrated action at volume one. The adjoint form
-of the integrated action, for an invariant sesquilinear pairing and an automorphism
+operator, with the plain convolution and integrated action at volume one. In particular the
+indicator of a double coset acts by `μ(U)` times a sum over its cosets
+(`Subgroup.HeckeFunctionAlgebra.integratedAction_indicatorDoubleCoset`), and its integral is `μ(U)`
+times their number (`Subgroup.HeckeFunctionAlgebra.integral_indicatorDoubleCoset`).
+For an open subgroup `U` of volume one under a left-invariant measure `m`, with measurable open
+sets and left translations, the Bochner integral `∫ g, f g • ρ g v ∂m` equals
+`ρ.heckeOperator U.toSubgroup f v` for a Hecke function `f` at level `U` and a `U`-fixed vector `v`
+in a representation `ρ` on a real Banach space
+(`Subgroup.HeckeFunctionAlgebra.integral_smul_apply_eq_heckeOperator_of_volume_one`).
+The adjoint form of the integrated action, for an invariant sesquilinear pairing and an automorphism
 sending every `g⁻¹` into the double coset of `g`, is
 `Subgroup.IsHeckeFunction.integratedAction_adjoint_of_doubleCoset`.
 
@@ -152,11 +162,10 @@ private noncomputable def toFinsupp :
     simpa only [Function.support] using f.isHeckeFunction.finite_support)
   map_add' f f' := by
     ext q
-    simp only [Finsupp.ofSupportFinite_coe, add_apply, coe_add, Pi.add_apply]
+    simp only [Finsupp.ofSupportFinite_coe, add_apply]
   map_smul' c f := by
     ext q
-    simp only [Finsupp.ofSupportFinite_coe, smul_apply, coe_smul, Pi.smul_apply,
-      RingHom.id_apply]
+    simp only [Finsupp.ofSupportFinite_coe, smul_apply, RingHom.id_apply]
 
 /-- The test function of a Hecke function at a compact open level `U`, as an `A`-linear map:
 a Hecke function is invariant under right translation by `U` and supported on finitely many
@@ -206,6 +215,17 @@ theorem toCompactlySupported_mul_left (f : (U : Subgroup G).HeckeFunctionAlgebra
       (toCompactlySupported U hU f : LocallyConstant G A) y := by
   rw [toCompactlySupported_apply, toCompactlySupported_apply]
   exact f.isHeckeFunction.mul_left y hu
+
+omit [T2Space G] in
+/-- The translation representation of `U` fixes the test function of a Hecke function at level
+`U`. -/
+theorem le_stabilizer_toCompactlySupported (f : (U : Subgroup G).HeckeFunctionAlgebra A) :
+    (U : Subgroup G) ≤
+      (TauCeti.compactlySupportedRep A G G A).stabilizer (toCompactlySupported U hU f) :=
+  fun u hu ↦ Representation.mem_stabilizer.2 <| by
+    ext x
+    rw [TauCeti.compactlySupportedRep_apply_coe, smul_eq_mul]
+    exact toCompactlySupported_mul_left U hU f (U.inv_mem hu) x
 
 omit [T2Space G] [ContinuousConstSMul G G] in
 /-- A Hecke function is determined by its test function. -/
@@ -346,6 +366,56 @@ theorem integratedAction_toCompactlySupported_of_volume_one
     μ.integratedAction ρ (toCompactlySupported U hU f) v =
       ρ.heckeOp (U : Subgroup G) f v := by
   rw [integratedAction_toCompactlySupported U hU μ ρ f hv, hμ, one_smul]
+
+omit [T2Space G] in
+/-- **The integrated action of a double coset.** Let `U g U` be the disjoint union of the cosets
+`t i U`. On a `U`-fixed vector `v` of a smooth representation the indicator of `U g U` acts by
+`1_{U g U} · v = μ(U) • ∑ i, ρ(t i) v`. -/
+theorem integratedAction_indicatorDoubleCoset (μ : TauCeti.HaarMeasureWithValues A G)
+    {V : Type*} [AddCommMonoid V] [Module A V] (ρ : Representation A G V) [ρ.IsSmooth] {g : G}
+    [(ConjAct.toConjAct g • (U : Subgroup G)).IsFiniteRelIndex (U : Subgroup G)]
+    {ι : Type*} [Fintype ι] {t : ι → G}
+    (ht : (U : Subgroup G).IsCosetSystem (U : Subgroup G) g t)
+    {v : V} (hv : ∀ u ∈ U, ρ u v = v) :
+    μ.integratedAction ρ
+        (toCompactlySupported U hU (.indicatorDoubleCoset (U : Subgroup G) A g)) v =
+      μ (U.toCompactOpens hU) • ∑ i, ρ (t i) v := by
+  rw [integratedAction_toCompactlySupported U hU μ ρ _ hv, ρ.heckeOp_indicatorDoubleCoset,
+    ρ.doubleCosetOperator_apply_eq_finsum_of_isCosetSystem ht
+      (Representation.mem_weightSpace_comp_subgroup_subtype_one_iff.2 hv),
+    finsum_eq_sum_of_fintype]
+
+omit [T2Space G] in
+/-- **The volume of a double coset.** The integral of the indicator of `U g U` is `μ(U)` times the
+number `[U : U ∩ g U g⁻¹]` of cosets `x U` in `U g U`. -/
+theorem integral_indicatorDoubleCoset (μ : TauCeti.HaarMeasureWithValues A G) (g : G)
+    [(ConjAct.toConjAct g • (U : Subgroup G)).IsFiniteRelIndex (U : Subgroup G)] :
+    μ.integral (toCompactlySupported U hU (.indicatorDoubleCoset (U : Subgroup G) A g)) =
+      μ (U.toCompactOpens hU) *
+        (ConjAct.toConjAct g • (U : Subgroup G)).relIndex (U : Subgroup G) := by
+  have ht := Subgroup.isCosetSystem_out_mul (U : Subgroup G) (U : Subgroup G) g
+  have := ht.finite_of_isFiniteRelIndex
+  have := Fintype.ofFinite (DoubleCoset.DecompQuotient (U : Subgroup G) (U : Subgroup G) g)
+  have h := integratedAction_indicatorDoubleCoset U hU μ (.trivial A G A) ht
+    (v := 1) fun _ _ ↦ by simp
+  simpa [← ht.natCard_eq_relIndex] using h
+
+open MeasureTheory in
+omit [IsTopologicalGroup G] [T2Space G] [ContinuousConstSMul G G] in
+/-- Suppose open sets and left translations are measurable, and a left-invariant measure gives
+the open subgroup `U` volume one. The Hecke operator of a Hecke function on a `U`-fixed vector
+in a representation on a real Banach space is the Bochner integral of the orbit weighted by
+that function. -/
+theorem integral_smul_apply_eq_heckeOperator_of_volume_one {E : Type*}
+    [MeasurableSpace G] [OpensMeasurableSpace G] [MeasurableConstSMul G G]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Module A E]
+    (m : Measure G) [m.IsMulLeftInvariant] (hm : m (U : Set G) = 1)
+    (ρ : Representation A G E) (f : (U : Subgroup G).HeckeFunctionAlgebra A)
+    {v : E} (hv : ∀ u ∈ U, ρ u v = v) :
+    ∫ g, f g • ρ g v ∂m = ρ.heckeOperator U.toSubgroup f v := by
+  simpa only [Measure.real_def, hm, ENNReal.toReal_one, one_smul] using
+    ρ.integral_smul_apply_eq_measureReal_smul_heckeOperator (U := U) m
+      (fun g _ hu ↦ f.isHeckeFunction.mul_right g hu) f.isHeckeFunction.finite_support hv
 
 end Subgroup.HeckeFunctionAlgebra
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Completion
+public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Topology.Algebra.LinearMapCompletion
 import Mathlib.Analysis.InnerProductSpace.LinearMap
 
@@ -23,7 +24,8 @@ both sides of the defining identity are continuous and the spaces are dense in t
 This computes adjoints of operators on completed tensor products of Hilbert spaces, where the
 algebraic tensor product is not complete. For the same reason, the norm of an operator between
 completions is bounded by its matrix coefficients between vectors of the uncompleted spaces
-(`ContinuousLinearMap.opNorm_le_of_forall_inner_coe_le`).
+(`ContinuousLinearMap.opNorm_le_of_forall_inner_coe_le`). The extension of a positive operator is
+positive (`ContinuousLinearMap.IsPositive.completion`).
 -/
 
 public section
@@ -46,6 +48,16 @@ theorem adjoint_completion {f : E →L[𝕜] F} {g : F →L[𝕜] E}
   | ih y x =>
     simp only [completion_apply_coe, Completion.inner_coe]
     simpa only [inner_conj_symm] using (congrArg (starRingEnd 𝕜) (h x y)).symm
+
+/-- The extension of a positive operator to the completion is positive. -/
+theorem IsPositive.completion {T : E →L[𝕜] E} (hpos : T.IsPositive) : T.completion.IsPositive := by
+  refine ⟨fun x y ↦ ?_, fun x ↦ ?_⟩
+  · induction x, y using Completion.induction_on₂ with
+    | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
+    | ih x y => simpa using hpos.isSymmetric x y
+  · induction x using Completion.induction_on with
+    | hp => exact isClosed_le continuous_const (by unfold reApplyInnerSelf; fun_prop)
+    | ih x => simpa [reApplyInnerSelf] using hpos.re_inner_nonneg_left x
 
 /-- For a submodule `M` of finite codimension in a seminormed inner product space `E` over `ℝ` or
 `ℂ`, the orthogonal complement in `Completion E` of the image of `M` has dimension at most the

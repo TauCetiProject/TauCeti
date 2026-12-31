@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Algebra.Group.Subgroup.Basic
 import Mathlib.Data.Set.Lattice.Order
 import Mathlib.GroupTheory.Coset.Basic
@@ -56,6 +57,8 @@ The kernel of an equivariant group homomorphism has twisted conjugation endomorp
   kernel of an integer power map or of the multiplication by an integer.
 * `MonoidHom.mem_ker_evalMonoidHom`, `AddMonoidHom.mem_ker_evalAddMonoidHom`: membership in the
   kernel of evaluation at a coordinate.
+* `Units.mem_ker_map`: a unit lies in the kernel of `Units.map f` exactly when `f` sends it
+  to one.
 * `MonoidHom.ker_inf_ker_le_ker_mul`: the kernel of `f * g` contains the kernels' intersection.
 * `MonoidHom.ker_pi`: the kernel of `MonoidHom.pi f` is the intersection of the kernels of the
   `f i`.
@@ -74,10 +77,14 @@ The kernel of an equivariant group homomorphism has twisted conjugation endomorp
   isomorphism `N ≃* g.range` sending `f c` to `g c`.
 * `MonoidHom.extend_subtype_comp_mul_of_mem_map_ker`: extending `f ∘ red` from a subgroup `H ≤ G`
   by zero is right-invariant under `red.ker.map H.subtype`.
+* `MonoidHom.preimage_image_eq_mul_ker`, `AddMonoidHom.preimage_image_eq_add_ker`: the preimage of
+  the image of a set is its product with the kernel.
 * `Subgroup.sup_hom_ext`: homomorphisms out of a join are determined by their restrictions.
 -/
 
 public section
+
+open scoped Pointwise
 
 namespace MonoidHom
 
@@ -449,3 +456,22 @@ coordinate is zero. -/]
 theorem MonoidHom.mem_ker_evalMonoidHom {ι : Type*} {M : ι → Type*} [∀ i, Group (M i)]
     {i : ι} {x : ∀ i, M i} : x ∈ (Pi.evalMonoidHom M i).ker ↔ x i = 1 := by
   rw [MonoidHom.mem_ker, Pi.evalMonoidHom_apply]
+
+/-- A unit lies in the kernel of `Units.map f` exactly when `f` sends its value to one. -/
+theorem Units.mem_ker_map {M N : Type*} [Monoid M] [Monoid N] {f : M →* N} {u : Mˣ} :
+    u ∈ (Units.map f).ker ↔ f u = 1 := by
+  rw [MonoidHom.mem_ker, Units.ext_iff, Units.coe_map, Units.val_one]
+
+/-- The preimage of the image of a set under a group homomorphism is the product of the set with
+the kernel. -/
+@[to_additive /-- The preimage of the image of a set under a homomorphism of additive groups is the
+sum of the set with the kernel. -/]
+theorem MonoidHom.preimage_image_eq_mul_ker {G H : Type*} [Group G] [Group H] (f : G →* H)
+    (s : Set G) : f ⁻¹' (f '' s) = s * (f.ker : Set G) := by
+  ext x
+  simp only [Set.mem_mul, SetLike.mem_coe, MonoidHom.mem_ker, Set.mem_preimage, Set.mem_image]
+  constructor
+  · rintro ⟨a, ha, hax⟩
+    exact ⟨a, ha, a⁻¹ * x, by rw [map_mul, map_inv, hax, inv_mul_cancel], mul_inv_cancel_left a x⟩
+  · rintro ⟨a, ha, b, hb, rfl⟩
+    exact ⟨a, ha, by rw [map_mul, hb, mul_one]⟩

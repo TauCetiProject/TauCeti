@@ -22,7 +22,7 @@ Every point `x` of `M` lies in a convexity chart of `μ`
 `G_x` is closed, so it is an embedded Lie subgroup of `G` whose Lie algebra is the isotropy algebra
 `𝔤_x`, and since the adjoint action of `G` is trivial, any complement of `𝔤_x` in `𝔤` is invariant.
 With these, the local model of `μ` in weight coordinates near the orbit of `x`
-(`TauCeti.CotangentBundle.exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative`)
+(`TauCeti.CotangentBundle.exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative`)
 gives the convexity chart. By the local-to-global principle
 (`TauCeti.IsProperMap.convex_range_of_codRestrict_of_isConvexChart`), a moment map proper into a
 convex open set then has convex image and connected fibres on a preconnected `M`. For equivariant
@@ -97,8 +97,8 @@ theorem exists_isConvexChart_of_properSMul (hμ : σ.IsEquivariantMomentMap μ)
       rwa [MonoidHom.comp_apply, Lie.adjointRepresentation_apply,
         Lie.adjointContinuousLinearMap_eq_id,
         ContinuousLinearMap.id_apply]⟩
-  obtain ⟨_, _, _, _, _, _, _, _, _, hU, _⟩ :=
-    CotangentBundle.exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, hU, _⟩ :=
+    CotangentBundle.exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative
       (𝔪 := 𝔪) hS d.injective_groupLieAlgebraMap_subtype
       (Lie.range_groupLieAlgebraMap_subtype_stabilizer d) hσ.isNondegenerate hσG hμ hσ.isClosed
   exact hU

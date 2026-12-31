@@ -1,0 +1,266 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.OptimalControl.HamiltonJacobiBellman
+import Mathlib.Analysis.Calculus.FDeriv.Norm
+import Mathlib.Analysis.Normed.Module.Ball.Pointwise
+import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Analysis.Normed.Module.Dual.Basic
+
+/-!
+# Value functions with kinks
+
+Take the control problem `y' = u` in `ℝⁿ` with control values in the closed unit ball, no running
+cost, a terminal cost `g` and a terminal time `T`. From `(t, x)` with `t ≤ T`, the trajectories
+reach exactly the points of the closed ball of radius `T - t` around `x` at time `T`, so the value
+function is the infimum of `g` over that ball. For the terminal costs `±min(‖x‖, 1)` this gives
+explicit value functions with kinks, which illustrate the theory of viscosity solutions of the
+Hamilton–Jacobi–Bellman equation `-∂ₜv + ‖Dₓv‖ = 0`.
+
+## Main results
+
+* `TauCeti.KinksExample.costs_eq` and `TauCeti.KinksExample.valueFunction_eq`: the costs
+  from `(t, x)` are the values of `g` on the closed ball of radius `T - t` around `x`, and the
+  value is their infimum.
+* `TauCeti.KinksExample.valueFunction_min_norm`: for `g(x) = min(‖x‖, 1)` the value is
+  `min(max(0, ‖x‖ - (T - t)), 1)`, with a convex kink on the sphere `‖x‖ = T - t` and a concave
+  kink on the sphere `‖x‖ = 1 + (T - t)`.
+* `TauCeti.KinksExample.valueFunction_neg_min_norm`: for `g(x) = -min(‖x‖, 1)` and `n ≠ 0` the
+  value is `-min(‖x‖ + (T - t), 1)`, which is `-‖x‖ - (T - t)` near `x = 0` when `T - t < 1`.
+* `TauCeti.KinksExample.hamiltonian_eq`: the Hamiltonian of the problem is `H(x, p) = ‖p‖`.
+* `TauCeti.KinksExample.isHamiltonJacobiViscositySolution_min_max_norm_sub` and
+  `TauCeti.KinksExample.isHamiltonJacobiViscositySolution_neg_min_norm_add`: both explicit value
+  functions (the second for `n ≠ 0`) are viscosity solutions of `-∂ₜv + ‖Dₓv‖ = 0` on
+  `(0, T) × ℝⁿ`.
+* `TauCeti.KinksExample.not_differentiableAt_valueFunction_neg_min_norm`: for `n ≠ 0`, the second
+  value function is not differentiable at `(t, 0)` when `T - 1 < t < T`, and
+  `TauCeti.KinksExample.not_isViscositySubsolution_valueFunction_neg_min_norm`: for `n ≠ 0` and
+  `0 < T`, it is not a viscosity subsolution of the equation multiplied by `-1`,
+  `∂ₜv - ‖Dₓv‖ = 0`, so the sign of the equation matters.
+
+## References
+
+* D. Liberzon, *Calculus of Variations and Optimal Control Theory: A Concise Introduction*,
+  Princeton University Press, 2012, §5.3.
+* J. Calder, *Lecture notes on viscosity solutions*, University of Minnesota, 2018, §2.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti.KinksExample
+
+open Set Filter
+open scoped Topology
+
+variable {n : ℕ}
+
+/-- The control problem `y' = u` in `ℝⁿ` with control values in the closed unit ball, no running
+cost, terminal cost `g` and terminal time `T`. -/
+def problem (g : EuclideanSpace ℝ (Fin n) → ℝ) (T : ℝ) : ControlProblem n n where
+  U := Metric.closedBall 0 1
+  f _ u := u
+  L _ _ := 0
+  g := g
+  T := T
+
+variable {g : EuclideanSpace ℝ (Fin n) → ℝ} {T t : ℝ} {x : EuclideanSpace ℝ (Fin n)}
+
+@[simp] theorem problem_U : (problem g T).U = Metric.closedBall 0 1 := (rfl)
+
+@[simp] theorem problem_f (x u : EuclideanSpace ℝ (Fin n)) : (problem g T).f x u = u := (rfl)
+
+@[simp] theorem problem_L (x u : EuclideanSpace ℝ (Fin n)) : (problem g T).L x u = 0 := (rfl)
+
+@[simp] theorem problem_g : (problem g T).g = g := (rfl)
+
+@[simp] theorem problem_T : (problem g T).T = T := (rfl)
+
+/-! ### Reachable points and the value function -/
+
+/-- A constant control `u` in the closed unit ball, with the straight line `s ↦ x + (s - t) u`, is
+an admissible pair from `(t, x)`. -/
+theorem isAdmissiblePair_const {u : EuclideanSpace ℝ (Fin n)} (hu : ‖u‖ ≤ 1) :
+    (problem g T).IsAdmissiblePair t x (fun _ ↦ u) (fun s ↦ x + (s - t) • u) where
+  measurable := measurable_const
+  mem _ := mem_closedBall_zero_iff.2 hu
+  continuousOn := by fun_prop
+  integrableOn_f := continuous_const.integrableOn_Icc
+  integrableOn_L := continuous_const.integrableOn_Icc
+  eq_integral s _ := by simp
+
+/-- For `t ≤ T`, the costs of the admissible pairs from `(t, x)` are the values of `g` on the closed
+ball of radius `T - t` around `x`: every trajectory ends in that ball, and a straight line reaches
+each of its points. -/
+theorem costs_eq (ht : t ≤ T) (x : EuclideanSpace ℝ (Fin n)) :
+    (problem g T).costs t x = g '' Metric.closedBall x (T - t) := by
+  ext c
+  rw [ControlProblem.mem_costs]
+  constructor
+  · rintro ⟨α, y, h, rfl⟩
+    refine ⟨y T, ?_, by simp [ControlProblem.cost_def]⟩
+    rw [mem_closedBall_iff_norm]
+    simpa using h.norm_sub_le_mul (M := 1) (fun _ u hu ↦ by simpa using hu) ⟨ht, le_rfl⟩
+  · rintro ⟨z, hz, rfl⟩
+    rw [mem_closedBall_iff_norm] at hz
+    have hu : ‖(T - t)⁻¹ • (z - x)‖ ≤ 1 := by
+      rw [norm_smul, norm_inv, Real.norm_of_nonneg (sub_nonneg.2 ht)]
+      exact inv_mul_le_one_of_le₀ hz (sub_nonneg.2 ht)
+    refine ⟨_, _, isAdmissiblePair_const hu, ?_⟩
+    rcases (sub_nonneg.2 ht).eq_or_lt with h | h
+    · rw [← h, norm_le_zero_iff, sub_eq_zero] at hz
+      simp [ControlProblem.cost_def, ← h, hz]
+    · simp [ControlProblem.cost_def, smul_inv_smul₀ h.ne']
+
+/-- For `t ≤ T`, the value from `(t, x)` is the infimum of `g` on the closed ball of radius
+`T - t` around `x`. -/
+theorem valueFunction_eq (ht : t ≤ T) (x : EuclideanSpace ℝ (Fin n)) :
+    (problem g T).valueFunction t x = sInf (g '' Metric.closedBall x (T - t)) := by
+  rw [ControlProblem.valueFunction_def, costs_eq ht]
+
+/-- For `g(x) = min(‖x‖, 1)` and `t ≤ T`, the value from `(t, x)` is
+`min(max(0, ‖x‖ - (T - t)), 1)`: the closest point to the origin in the reachable ball has norm
+`max(0, ‖x‖ - (T - t))`. -/
+theorem valueFunction_min_norm (ht : t ≤ T) (x : EuclideanSpace ℝ (Fin n)) :
+    (problem (fun z ↦ min ‖z‖ 1) T).valueFunction t x = min (max 0 (‖x‖ - (T - t))) 1 := by
+  rw [valueFunction_eq ht, ← image_image (fun r ↦ min r 1) norm]
+  have hle : ∀ z ∈ Metric.closedBall x (T - t), max 0 (‖x‖ - (T - t)) ≤ ‖z‖ := fun z hz ↦ by
+    rw [mem_closedBall_iff_norm'] at hz
+    exact max_le (norm_nonneg z) (by linarith [norm_sub_norm_le x z])
+  obtain ⟨z, hxz, hz⟩ := exists_dist_le_le (x := x) (z := 0) (sub_nonneg.2 ht)
+    (le_max_left 0 (‖x‖ - (T - t)))
+    (by rw [dist_zero_right]; linarith [le_max_right 0 (‖x‖ - (T - t))])
+  rw [← Metric.mem_closedBall'] at hxz
+  rw [dist_zero_right] at hz
+  have hleast : IsLeast (norm '' Metric.closedBall x (T - t)) (max 0 (‖x‖ - (T - t))) :=
+    ⟨⟨z, hxz, hz.antisymm (hle z hxz)⟩, forall_mem_image.2 hle⟩
+  exact ((monotone_id.min monotone_const).map_isLeast hleast).csInf_eq
+
+/-- For `g(x) = -min(‖x‖, 1)`, `n ≠ 0` and `t ≤ T`, the value from `(t, x)` is
+`-min(‖x‖ + (T - t), 1) = max(-1, -(‖x‖ + (T - t)))`: the farthest point from the origin in the
+reachable ball has norm `‖x‖ + (T - t)`. -/
+theorem valueFunction_neg_min_norm [NeZero n] (ht : t ≤ T) (x : EuclideanSpace ℝ (Fin n)) :
+    (problem (fun z ↦ -min ‖z‖ 1) T).valueFunction t x = -min (‖x‖ + (T - t)) 1 := by
+  rw [valueFunction_eq ht, ← image_image (fun r ↦ -min r 1) norm]
+  have hle : ∀ z ∈ Metric.closedBall x (T - t), ‖z‖ ≤ ‖x‖ + (T - t) := fun z hz ↦ by
+    rw [mem_closedBall_iff_norm] at hz
+    linarith [norm_le_norm_add_norm_sub' z x]
+  obtain ⟨z, hz, hmax⟩ := (isCompact_closedBall x (T - t)).exists_isMaxOn
+    (Metric.nonempty_closedBall.2 (sub_nonneg.2 ht)) continuous_norm.continuousOn
+  have hxz : T - t + dist x 0 ≤ ‖z‖ := (closedBall_subset_closedBall_iff (sub_nonneg.2 ht)).1
+    fun w hw ↦ mem_closedBall_zero_iff.2 (hmax hw)
+  rw [dist_zero_right, add_comm] at hxz
+  have hgreatest : IsGreatest (norm '' Metric.closedBall x (T - t)) (‖x‖ + (T - t)) :=
+    ⟨⟨z, hz, (hle z hz).antisymm hxz⟩, forall_mem_image.2 hle⟩
+  exact ((monotone_id.min monotone_const).neg.map_isGreatest hgreatest).csInf_eq
+
+/-! ### The Hamilton–Jacobi–Bellman equation -/
+
+/-- If the terminal cost is bounded and Lipschitz, the problem satisfies the standing
+assumptions. -/
+theorem assumptions (hg : ∃ M, ∀ x, |g x| ≤ M) (hgL : ∃ K, LipschitzWith K g) :
+    (problem g T).Assumptions where
+  isCompact_U := isCompact_closedBall (0 : EuclideanSpace ℝ (Fin n)) 1
+  nonempty_U := ⟨0, by simp⟩
+  continuousOn_f := continuous_snd.continuousOn
+  continuousOn_L := continuousOn_const
+  bounded_f := ⟨1, fun _ u hu ↦ by simpa using hu⟩
+  bounded_L := ⟨0, by simp⟩
+  bounded_g := hg
+  lipschitz_f := ⟨0, fun _ _ ↦ LipschitzWith.const _⟩
+  lipschitz_L := ⟨0, fun _ _ ↦ LipschitzWith.const _⟩
+  lipschitz_g := hgL
+
+/-- The Hamiltonian of the problem is `H(x, p) = sup_{‖u‖ ≤ 1} (-p u) = ‖p‖`. -/
+@[simp] theorem hamiltonian_eq : (problem g T).hamiltonian = fun _ p ↦ ‖p‖ := by
+  ext x p
+  rw [ControlProblem.hamiltonian_def]
+  have hlub : IsLUB ((fun u ↦ -p u) '' Metric.closedBall 0 1) ‖p‖ := isLUB_iff_le_iff.2 fun c ↦ by
+    simpa [mem_upperBounds] using
+      StrongDual.re_apply_add_mul_norm_le_iff (f := -p) (x := 0) (u := c) zero_le_one
+  simpa using hlub.sSup_eq
+
+/-- If the terminal cost is bounded and Lipschitz, the value function is a viscosity solution of
+`-∂ₜv + ‖Dₓv‖ = 0` on `(0, T) × ℝⁿ`. -/
+theorem isHamiltonJacobiViscositySolution_valueFunction (hg : ∃ M, ∀ x, |g x| ≤ M)
+    (hgL : ∃ K, LipschitzWith K g) :
+    IsHamiltonJacobiViscositySolution (fun _ p ↦ ‖p‖) (Ioo 0 T ×ˢ univ)
+      (fun z ↦ (problem g T).valueFunction z.1 z.2) := by
+  simpa using
+    ControlProblem.isHamiltonJacobiViscositySolution_valueFunction (assumptions (T := T) hg hgL)
+
+/-- The function `min(max(0, ‖x‖ - (T - t)), 1)`, which has a convex kink on the sphere
+`‖x‖ = T - t` and a concave kink on the sphere `‖x‖ = 1 + (T - t)`, is a viscosity solution of
+`-∂ₜv + ‖Dₓv‖ = 0` on `(0, T) × ℝⁿ`: it is the value function for `g(x) = min(‖x‖, 1)`. -/
+theorem isHamiltonJacobiViscositySolution_min_max_norm_sub :
+    IsHamiltonJacobiViscositySolution (fun _ p ↦ ‖p‖) (Ioo 0 T ×ˢ univ)
+      (fun z : ℝ × EuclideanSpace ℝ (Fin n) ↦ min (max 0 (‖z.2‖ - (T - z.1))) 1) :=
+  (isHamiltonJacobiViscositySolution_valueFunction ⟨1, fun x ↦ by
+    simp [abs_of_nonneg (le_min (norm_nonneg x) zero_le_one)]⟩
+    ⟨1, lipschitzWith_one_norm.min_const 1⟩).congr
+    fun z hz ↦ valueFunction_min_norm hz.1.2.le z.2
+
+/-- The function `-min(‖x‖ + (T - t), 1)`, which has a concave kink at `x = 0` for
+`T - 1 < t < T` and a convex kink on the sphere `‖x‖ = 1 - (T - t)`, is a viscosity solution of
+`-∂ₜv + ‖Dₓv‖ = 0` on `(0, T) × ℝⁿ` for `n ≠ 0`: it is the value function for
+`g(x) = -min(‖x‖, 1)`. -/
+theorem isHamiltonJacobiViscositySolution_neg_min_norm_add [NeZero n] :
+    IsHamiltonJacobiViscositySolution (fun _ p ↦ ‖p‖) (Ioo 0 T ×ˢ univ)
+      (fun z : ℝ × EuclideanSpace ℝ (Fin n) ↦ -min (‖z.2‖ + (T - z.1)) 1) :=
+  (isHamiltonJacobiViscositySolution_valueFunction ⟨1, fun x ↦ by
+    simp [abs_of_nonneg (le_min (norm_nonneg x) zero_le_one)]⟩
+    ⟨1, (lipschitzWith_one_norm.min_const 1).neg⟩).congr
+    fun z hz ↦ valueFunction_neg_min_norm hz.1.2.le z.2
+
+/-! ### The concave kink of the second value function -/
+
+/-- Near `(t₀, 0)` with `T - 1 < t₀ < T`, the value function for `g(x) = -min(‖x‖, 1)` is
+`-(‖x‖ + (T - t))`. -/
+private theorem valueFunction_neg_min_norm_eventuallyEq [NeZero n] {t₀ : ℝ} (h₁ : T - 1 < t₀)
+    (h₂ : t₀ < T) :
+    (fun z : ℝ × EuclideanSpace ℝ (Fin n) ↦
+      (problem (fun z ↦ -min ‖z‖ 1) T).valueFunction z.1 z.2) =ᶠ[𝓝 (t₀, 0)]
+      fun z ↦ -(‖z.2‖ + (T - z.1)) := by
+  have hc : Continuous fun z : ℝ × EuclideanSpace ℝ (Fin n) ↦ ‖z.2‖ + (T - z.1) := by fun_prop
+  filter_upwards [continuousAt_fst.eventually_lt continuousAt_const h₂,
+    hc.continuousAt.eventually_lt continuousAt_const (show ‖(0 : EuclideanSpace ℝ (Fin n))‖ +
+      (T - t₀) < 1 by rw [norm_zero]; linarith)] with z hz hz'
+  rw [valueFunction_neg_min_norm hz.le, min_eq_left hz'.le]
+
+/-- For `n ≠ 0` and `T - 1 < t < T`, the value function for `g(x) = -min(‖x‖, 1)` is not
+differentiable at `(t, 0)`: there it is `-‖x‖ - (T - t)`. -/
+theorem not_differentiableAt_valueFunction_neg_min_norm [NeZero n] (h₁ : T - 1 < t)
+    (h₂ : t < T) :
+    ¬DifferentiableAt ℝ (fun z : ℝ × EuclideanSpace ℝ (Fin n) ↦
+      (problem (fun z ↦ -min ‖z‖ 1) T).valueFunction z.1 z.2) (t, 0) := fun h ↦ by
+  have h' := (h.congr_of_eventuallyEq (valueFunction_neg_min_norm_eventuallyEq h₁ h₂).symm).comp
+    (0 : EuclideanSpace ℝ (Fin n)) ((differentiableAt_const t).prodMk differentiableAt_id)
+  refine not_differentiableAt_norm_zero _ ((h'.neg.sub_const (T - t)).congr_of_eventuallyEq
+    (Eventually.of_forall fun x ↦ ?_))
+  simp
+
+/-- For `n ≠ 0` and `0 < T`, the value function for `g(x) = -min(‖x‖, 1)` is not a viscosity
+subsolution on `(0, T) × ℝⁿ` of the equation multiplied by `-1`, `∂ₜv - ‖Dₓv‖ = 0`, written as
+`F(z, v, Dv) = 0` with `F(z, r, p) = p(1, 0) - ‖p ∘ (x ↦ (0, x))‖`. Indeed the test function
+`φ(t, x) = t` touches it from above at `(t₀, 0)` for `max(0, T - 1) < t₀ < T`, where
+`∂ₜφ - ‖Dₓφ‖ = 1 > 0`, whereas it is a viscosity solution of `-∂ₜv + ‖Dₓv‖ = 0`. -/
+theorem not_isViscositySubsolution_valueFunction_neg_min_norm [NeZero n] (hT : 0 < T) :
+    ¬IsViscositySubsolution
+      (fun _ _ p ↦ p (1, 0) - ‖p.comp (ContinuousLinearMap.inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖)
+      (Ioo 0 T ×ˢ univ) (fun z ↦ (problem (fun z ↦ -min ‖z‖ 1) T).valueFunction z.1 z.2) := by
+  intro h
+  have h₁ : T - 1 < max (T / 2) (T - 1 / 2) := lt_max_of_lt_right (by linarith)
+  have h₂ : max (T / 2) (T - 1 / 2) < T := max_lt (by linarith) (by linarith)
+  have heq := valueFunction_neg_min_norm_eventuallyEq (n := n) h₁ h₂
+  have hle := h.le_zero ⟨⟨lt_max_of_lt_left (by linarith), h₂⟩, mem_univ _⟩ contDiffAt_fst
+    (heq.mono fun z hz ↦ by
+      simp only [hz, heq.eq_of_nhds, norm_zero]
+      linarith [norm_nonneg z.2])
+  norm_num [fderiv_fst] at hle
+
+end TauCeti.KinksExample

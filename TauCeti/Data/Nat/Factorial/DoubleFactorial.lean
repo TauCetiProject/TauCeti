@@ -9,6 +9,7 @@ public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 import Mathlib.Algebra.Order.Ring.Pow
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
@@ -16,14 +17,17 @@ import Mathlib.Tactic.Ring
 # Odd double factorials
 
 The odd double factorial `(2n - 1)‼ = 1 · 3 ⋯ (2n - 1)` is the `2n`-th moment of a standard
-Gaussian. This file records five elementary facts about it:
+Gaussian. This file records seven elementary facts about it:
 
 * `Nat.factorial_two_mul_eq_mul_doubleFactorial`: `(2n)! = 2 ^ n n! (2n - 1)‼`;
 * `Nat.choose_two_mul_mul_doubleFactorial_le`: `C(2m, 2l) (2(m - l) - 1)‼ ≤ (2m - 1)‼ C(m, l)`;
 * `Nat.doubleFactorial_two_mul_sub_one_le_pow`: `(2n - 1)‼ ≤ n ^ n`;
 * `Nat.factorial_le_doubleFactorial_two_mul_sub_one`: `n! ≤ (2n - 1)‼`;
 * `Nat.three_pow_mul_factorial_le_two_pow_mul_doubleFactorial`: `3 ^ n n! ≤ 2 ^ n (2n - 1)‼` for
-  `n ≥ 5`.
+  `n ≥ 5`;
+* `Nat.doubleFactorial_two_mul_sub_one_mul_prod` splits off the largest `m` odd factors;
+* `Nat.choose_mul_doubleFactorial_succ` is the recurrence for the numbers `C(n, 2j) (2j - 1)‼` of
+  involutions of `n` letters with `j` transpositions.
 
 The second compares the binomial expansion of `(x + y) ^ (2m)` with that of
 `(x ^ 2 + y ^ 2) ^ m` when `y` is replaced by a variable with Gaussian even moments; it is the
@@ -112,5 +116,31 @@ theorem three_pow_mul_factorial_le_two_pow_mul_doubleFactorial {n : ℕ} (hn : 5
     calc 3 ^ (n + 1) * ((n + 1) * n !) = 3 * (n + 1) * (3 ^ n * n !) := by ring
       _ ≤ 2 * (2 * n + 1) * (2 ^ n * (2 * n - 1)‼) := Nat.mul_le_mul (by omega) ih
       _ = 2 ^ (n + 1) * ((2 * n + 1) * (2 * n - 1)‼) := by ring
+
+/-- Split the largest `m` odd factors from `(2n - 1)‼` in descending order. -/
+theorem doubleFactorial_two_mul_sub_one_mul_prod {m n : ℕ} (hmn : m ≤ n) :
+    (2 * (n - m) - 1)‼ * (∏ i ∈ Finset.range m, (2 * n - 2 * i - 1)) = (2 * n - 1)‼ := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    have step : (2 * (n - m) - 1)‼ =
+        (2 * n - 2 * m - 1) * (2 * (n - (m + 1)) - 1)‼ := by
+      rw [show 2 * (n - m) - 1 = 2 * (n - (m + 1)) + 1 by omega,
+        Nat.doubleFactorial_add_one, show 2 * (n - (m + 1)) + 1 = 2 * n - 2 * m - 1 by omega]
+    rw [Finset.prod_range_succ, ← ih (by omega), step]
+    ac_rfl
+
+/-- The numbers `C(n, 2j) (2j - 1)‼` of involutions of `n` letters with `j` transpositions satisfy
+the recurrence obtained by removing the last letter, together with its partner if it has one. -/
+theorem choose_mul_doubleFactorial_succ (n j : ℕ) :
+    (n + 2).choose (2 * (j + 1)) * (2 * (j + 1) - 1)‼ =
+      (n + 1).choose (2 * (j + 1)) * (2 * (j + 1) - 1)‼ +
+        (n + 1) * (n.choose (2 * j) * (2 * j - 1)‼) := by
+  have h₁ : (n + 1).choose (2 * j + 1) * (2 * j + 1) = (n + 1) * n.choose (2 * j) :=
+    (add_one_mul_choose_eq n (2 * j)).symm
+  have h₂ : (2 * j + 1)‼ = (2 * j + 1) * (2 * j - 1)‼ := doubleFactorial_add_one _
+  rw [show 2 * (j + 1) - 1 = 2 * j + 1 by omega, show 2 * (j + 1) = 2 * j + 1 + 1 by ring,
+    choose_succ_succ' (n + 1), h₂]
+  linear_combination (2 * j - 1)‼ * h₁
 
 end Nat

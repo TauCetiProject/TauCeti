@@ -10,7 +10,10 @@ public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Algebra.Homology.Embedding.CochainComplex
 import TauCeti.Algebra.Homology.ModuleCat.Exact
+import TauCeti.Algebra.Homology.ModuleCat.Extend
+import TauCeti.Algebra.Homology.ModuleCat.Single
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
 
@@ -27,6 +30,9 @@ distinguished triangles. To construct the third finite model, a derived morphism
 bounded projective models is represented by a chain map, whose mapping cone again has finite
 projective terms. This is the elementary finite-model input to lifting and inverse-system
 arguments for perfect complexes.
+
+A complex of finite projective modules indexed by `ℕ` that is zero in large degrees becomes perfect
+after extension by zero to `ℤ` (`CochainComplex.isPerfect_Q_obj_extend_embeddingUpNat`).
 
 The cohomology of a perfect object is nonzero in only finitely many degrees
 (`TauCeti.DerivedDeRham.IsPerfect.finite_setOf_not_isZero_homology`), and, over a left
@@ -113,6 +119,15 @@ theorem isPerfect_Q_obj (P : CochainComplex (ModuleCat.{v} A) ℤ)
     [∀ i, Module.Projective A (P.X i)] : IsPerfect A (Q.obj P) :=
   ⟨P, hP, fun _ ↦ inferInstance, fun _ ↦ inferInstance, ⟨Iso.refl _⟩⟩
 
+/-- A cochain complex of finite projective modules indexed by `ℕ` that is zero above degree `n`,
+extended by zero to a complex indexed by `ℤ`, represents a perfect object. -/
+theorem isPerfect_Q_obj_extend_embeddingUpNat {K : CochainComplex (ModuleCat.{v} A) ℕ}
+    [∀ i, Module.Finite A (K.X i)] [∀ i, Module.Projective A (K.X i)] {n : ℕ}
+    (hK : ∀ i, n < i → IsZero (K.X i)) :
+    IsPerfect A (Q.obj (K.extend ComplexShape.embeddingUpNat)) :=
+  isPerfect_Q_obj _ ((CochainComplex.bounded_iff _ _).2
+    ⟨0, n, inferInstance, isStrictlyLE_extend_embeddingUpNat hK⟩)
+
 end CochainComplex
 
 namespace ModuleCat
@@ -123,19 +138,11 @@ variable {A : Type u} [Ring A] [HasDerivedCategory.{w} (ModuleCat.{v} A)]
 
 /-- A finite projective module placed in any integer degree is perfect. -/
 theorem isPerfect_single (M : ModuleCat.{v} A) [Module.Finite A M] [Module.Projective A M]
-    (n : ℤ) : IsPerfect A ((singleFunctor (ModuleCat A) n).obj M) := by
-  let P := (HomologicalComplex.single (ModuleCat A) (.up ℤ) n).obj M
-  have hterm (i : ℤ) : Module.Finite A (P.X i) ∧ Module.Projective A (P.X i) := by
-    by_cases hi : i = n
-    · subst i
-      let e := (HomologicalComplex.singleObjXSelf (.up ℤ) n M).toLinearEquiv
-      exact ⟨Module.Finite.equiv e.symm, Module.Projective.of_equiv e.symm⟩
-    · have := ModuleCat.subsingleton_of_isZero
-        (HomologicalComplex.isZero_single_obj_X (.up ℤ) n M i hi)
-      exact ⟨inferInstance, inferInstance⟩
-  exact ⟨P, (CochainComplex.bounded_iff _ _).2 ⟨n, n, inferInstance, inferInstance⟩,
-    fun i ↦ (hterm i).1,
-    fun i ↦ (hterm i).2, ⟨(singleFunctorIsoCompQ (ModuleCat A) n).symm.app M⟩⟩
+    (n : ℤ) : IsPerfect A ((singleFunctor (ModuleCat A) n).obj M) :=
+  ⟨(HomologicalComplex.single (ModuleCat A) (.up ℤ) n).obj M,
+    (CochainComplex.bounded_iff _ _).2 ⟨n, n, inferInstance, inferInstance⟩,
+    fun _ ↦ inferInstance, fun _ ↦ inferInstance,
+    ⟨(singleFunctorIsoCompQ (ModuleCat A) n).symm.app M⟩⟩
 
 end ModuleCat
 
@@ -242,7 +249,8 @@ instance : ObjectProperty.ContainsZero (IsPerfect A) := by
   exact ⟨⟨_, (singleFunctor (ModuleCat A) 0).map_isZero hM, ModuleCat.isPerfect_single M 0⟩⟩
 
 /-- Perfect complexes form a triangulated subcategory, giving two out of three for every
-vertex of a distinguished triangle. This does not assert closure under arbitrary retracts. -/
+vertex of a distinguished triangle. Closure under retracts, which makes it thick, is
+`TauCeti.DerivedDeRham.IsPerfect.of_retract`. -/
 instance : ObjectProperty.IsTriangulated (IsPerfect A) where
   toIsTriangulatedClosed₂ := .of_isTriangulatedClosed₃
 

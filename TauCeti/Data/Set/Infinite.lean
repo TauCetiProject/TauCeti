@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Basic.Countable.Defs
+public import Mathlib.Order.Filter.AtTopBot.Defs
+import Mathlib.Combinatorics.Hall.Finite
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Set.Piecewise
+import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
@@ -19,10 +22,16 @@ subset of the target. This lets us reindex a countable sequence or an array axis
 coordinate subset while leaving distinguished coordinates unchanged.
 
 A set is infinite exactly when it contains injective tuples of every finite length
-(`Set.forall_exists_injective_iff_infinite`).
+(`Set.forall_exists_injective_iff_infinite`). A finite family of infinite sets has a system of
+distinct representatives (`Set.exists_injective_forall_mem_of_forall_infinite`).
 
 The pigeonhole principle for sets: a map from an infinite set into a finite set has an infinite
 fiber (`Set.Infinite.exists_infinite_fiber_of_mapsTo`).
+
+Conversely, the image `f '' S` is finite if along a subsequence of every sequence in `S` the values
+of `f` are eventually constant (`Set.finite_image_of_forall_exists_strictMono_eventually_eq`). This
+is how compactness and isolation together give finiteness: a sequence has a convergent subsequence,
+and near an isolated limit the sequence is eventually constant.
 -/
 
 public section
@@ -73,5 +82,36 @@ theorem forall_exists_injective_iff_infinite {α : Type*} (s : Set α) :
       fun i j hij => Fin.val_injective ((hs.natEmbedding s).injective
         (Subtype.val_injective hij)),
       fun i => (hs.natEmbedding s i).property⟩
+
+/-- A finite family of infinite sets has a system of distinct representatives. -/
+theorem exists_injective_forall_mem_of_forall_infinite {ι α : Type*} [Finite ι] {t : ι → Set α}
+    (ht : ∀ i, (t i).Infinite) : ∃ f : ι → α, Function.Injective f ∧ ∀ i, f i ∈ t i := by
+  classical
+  have := Fintype.ofFinite ι
+  -- by Hall's theorem it is enough to choose from subsets with as many elements as `ι`
+  choose T hT hcard using fun i ↦ (ht i).exists_subset_card_eq (Fintype.card ι)
+  obtain ⟨f, hf, hfT⟩ := (Finset.all_card_le_biUnion_card_iff_existsInjective' T).1 fun s ↦ by
+    obtain rfl | ⟨i, hi⟩ := s.eq_empty_or_nonempty
+    · simp
+    · exact (s.card_le_univ.trans_eq (hcard i).symm).trans
+        (Finset.card_le_card (Finset.subset_biUnion_of_mem T hi))
+  exact ⟨f, hf, fun i ↦ hT i (hfT i)⟩
+
+/-- **Finiteness from eventually constant subsequences.** If every sequence `w` in `S` has a
+subsequence `w ∘ φ` along which the values of `f` are eventually constant, then `f '' S` is
+finite. -/
+theorem finite_image_of_forall_exists_strictMono_eventually_eq {α β : Type*} {f : α → β}
+    {S : Set α} (h : ∀ w : ℕ → α, (∀ n, w n ∈ S) →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ b, ∀ᶠ n in Filter.atTop, f (w (φ n)) = b) :
+    (f '' S).Finite := by
+  by_contra hinf
+  -- Otherwise some sequence in `S` has pairwise distinct values under `f`.
+  set g := Infinite.natEmbedding _ hinf
+  choose w hw hwg using fun n ↦ (g n).property
+  obtain ⟨φ, hφ, b, hb⟩ := h w hw
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 hb
+  have hg : g (φ N) = g (φ (N + 1)) := Subtype.ext <| by
+    rw [← hwg, ← hwg, hN N le_rfl, hN (N + 1) N.le_succ]
+  exact N.succ_ne_self (hφ.injective (g.injective hg)).symm
 
 end Set

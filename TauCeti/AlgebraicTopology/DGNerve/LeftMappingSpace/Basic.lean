@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGNerve.Opposite
-public import TauCeti.AlgebraicTopology.DGNerve.RightMappingSpace
+public import TauCeti.AlgebraicTopology.DGNerve.RightMappingSpace.Basic
 public import TauCeti.AlgebraicTopology.DoldKan.SimplexChainMap.Opposite
 public import TauCeti.AlgebraicTopology.Quasicategory.LeftMappingSpace
 import TauCeti.AlgebraicTopology.SimplicialSet.ULift

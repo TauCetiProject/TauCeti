@@ -51,7 +51,9 @@ onto the other
 
 On smooth schemes, the canonical line `det Ω_{X/R}` pulls back along any `f` whose cotangent map is
 an isomorphism, such as an open immersion: `f^* det Ω_{Y/R} ≅ det Ω_{X/R}`, the pullback comparison
-of determinants followed by the determinant of the cotangent map.
+of determinants followed by the determinant of the cotangent map. It also commutes with base change
+along any ring homomorphism `R → S`: `g^* det Ω_{X/R} ≅ det Ω_{X'/S}` for
+`X' = X ×_{Spec R} Spec S`.
 
 ## Main declarations
 
@@ -69,7 +71,9 @@ of determinants followed by the determinant of the cotangent map.
   automorphism group of `X` over `Spec R` on global `p`-forms by inverse pullback, with
   `map_ker_differentialFormsRepresentation_autMulEquivOfIso` for its kernel under conjugation;
 * `TauCeti.AlgebraicGeometry.pullbackDetRelativeDifferentialsIso`: the isomorphism
-  `f^* det Ω_{Y/R} ≅ det Ω_{X/R}` along a morphism with invertible cotangent map.
+  `f^* det Ω_{Y/R} ≅ det Ω_{X/R}` along a morphism with invertible cotangent map;
+* `TauCeti.AlgebraicGeometry.detRelativeDifferentialsBaseChangeIso`: the isomorphism
+  `g^* det Ω_{X/R} ≅ det Ω_{X'/S}` for a base change `X' = X ×_{Spec R} Spec S`.
 
 ## References
 
@@ -269,46 +273,65 @@ variable {R : Type u} [CommRing R] {X Y : Scheme.{u}} [X.Over (Spec (.of R))]
 variable (R) in
 /-- **Pullback of the canonical line.** Along a morphism `f : X ⟶ Y` over `Spec R` whose cotangent
 map `f^* Ω_{Y/R} ⟶ Ω_{X/R}` is an isomorphism, such as an open immersion, the canonical line
-pulls back to the canonical line: `f^* det Ω_{Y/R} ≅ det Ω_{X/R}`. It is the pullback comparison of
-determinants `FiniteLocallyFreeSheaf.pullbackDetIso` followed by the determinant of the cotangent
-map. -/
+pulls back to the canonical line: `f^* det Ω_{Y/R} ≅ det Ω_{X/R}`, the determinant
+(`FiniteLocallyFreeSheaf.pullbackDetIsoOfIso`) of the cotangent map. -/
 def pullbackDetRelativeDifferentialsIso (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
     [IsIso (cotangentMap R f)] :
     (InvertibleSheaf.pullback f).obj (FiniteLocallyFreeSheaf.relativeDifferentials R Y).det ≅
       (FiniteLocallyFreeSheaf.relativeDifferentials R X).det :=
-  FiniteLocallyFreeSheaf.pullbackDetIso f _ ≪≫
-    eqToIso (FiniteLocallyFreeSheaf.determinantCore_obj _).symm ≪≫
-    (FiniteLocallyFreeSheaf.determinantCore X).mapIso
-      (Core.isoMk (x := ⟨(FiniteLocallyFreeSheaf.pullback f).obj
-          (FiniteLocallyFreeSheaf.relativeDifferentials R Y)⟩)
-        (y := ⟨FiniteLocallyFreeSheaf.relativeDifferentials R X⟩)
+  FiniteLocallyFreeSheaf.pullbackDetIsoOfIso f
+    (ObjectProperty.isoMk _
+      (eqToIso (by
+          rw [FiniteLocallyFreeSheaf.pullback_obj_obj,
+            FiniteLocallyFreeSheaf.relativeDifferentials_obj]) ≪≫
+        asIso (cotangentMap R f) ≪≫
+        eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj R X).symm))
+
+variable (R) in
+/-- `pullbackDetRelativeDifferentialsIso` is the determinant of the cotangent map, regarded as an
+isomorphism of finite locally free sheaves. -/
+lemma pullbackDetRelativeDifferentialsIso_def (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
+    [IsIso (cotangentMap R f)] :
+    pullbackDetRelativeDifferentialsIso R f =
+      FiniteLocallyFreeSheaf.pullbackDetIsoOfIso f
         (ObjectProperty.isoMk _
           (eqToIso (by
               rw [FiniteLocallyFreeSheaf.pullback_obj_obj,
                 FiniteLocallyFreeSheaf.relativeDifferentials_obj]) ≪≫
             asIso (cotangentMap R f) ≪≫
-            eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj R X).symm))) ≪≫
-    eqToIso (FiniteLocallyFreeSheaf.determinantCore_obj _)
+            eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj R X).symm)) :=
+  (rfl)
 
-variable (R) in
-/-- `pullbackDetRelativeDifferentialsIso` is the pullback comparison of determinants followed by
-the determinant of the cotangent map, regarded as an isomorphism of finite locally free sheaves. -/
-lemma pullbackDetRelativeDifferentialsIso_def (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
-    [IsIso (cotangentMap R f)] :
-    pullbackDetRelativeDifferentialsIso R f =
-      FiniteLocallyFreeSheaf.pullbackDetIso f _ ≪≫
-        eqToIso (FiniteLocallyFreeSheaf.determinantCore_obj _).symm ≪≫
-        (FiniteLocallyFreeSheaf.determinantCore X).mapIso
-          (Core.isoMk (x := ⟨(FiniteLocallyFreeSheaf.pullback f).obj
-              (FiniteLocallyFreeSheaf.relativeDifferentials R Y)⟩)
-            (y := ⟨FiniteLocallyFreeSheaf.relativeDifferentials R X⟩)
-            (ObjectProperty.isoMk _
-              (eqToIso (by
-                  rw [FiniteLocallyFreeSheaf.pullback_obj_obj,
-                    FiniteLocallyFreeSheaf.relativeDifferentials_obj]) ≪≫
-                asIso (cotangentMap R f) ≪≫
-                eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj R X).symm))) ≪≫
-        eqToIso (FiniteLocallyFreeSheaf.determinantCore_obj _) :=
+variable {S : Type u} [CommRing S] [Algebra R S] {X' : Scheme.{u}} [X'.Over (Spec (.of S))]
+  [Smooth (X' ↘ Spec (.of S))] {g : X' ⟶ X}
+
+/-- **The determinant of the relative differentials commutes with base change.** For a cartesian
+square `X' = X ×_{Spec R} Spec S`, the isomorphism `g^* det Ω_{X/R} ≅ det Ω_{X'/S}` given by the
+determinant of `relativeDifferentialsBaseChangeIso`. -/
+def detRelativeDifferentialsBaseChangeIso
+    (H : IsPullback g (X' ↘ Spec (.of S)) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R S)))) :
+    (InvertibleSheaf.pullback g).obj (FiniteLocallyFreeSheaf.relativeDifferentials R X).det ≅
+      (FiniteLocallyFreeSheaf.relativeDifferentials S X').det :=
+  FiniteLocallyFreeSheaf.pullbackDetIsoOfIso g (ObjectProperty.isoMk _
+    (eqToIso (by
+        rw [FiniteLocallyFreeSheaf.pullback_obj_obj,
+          FiniteLocallyFreeSheaf.relativeDifferentials_obj]) ≪≫
+      relativeDifferentialsBaseChangeIso H ≪≫
+      eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj S X').symm))
+
+/-- `detRelativeDifferentialsBaseChangeIso` is the determinant of
+`relativeDifferentialsBaseChangeIso`, regarded as an isomorphism of finite locally free sheaves. -/
+lemma detRelativeDifferentialsBaseChangeIso_def
+    (H : IsPullback g (X' ↘ Spec (.of S)) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R S)))) :
+    detRelativeDifferentialsBaseChangeIso H =
+      FiniteLocallyFreeSheaf.pullbackDetIsoOfIso g (ObjectProperty.isoMk _
+        (eqToIso (by
+            rw [FiniteLocallyFreeSheaf.pullback_obj_obj,
+              FiniteLocallyFreeSheaf.relativeDifferentials_obj]) ≪≫
+          relativeDifferentialsBaseChangeIso H ≪≫
+          eqToIso (FiniteLocallyFreeSheaf.relativeDifferentials_obj S X').symm)) :=
   (rfl)
 
 end CanonicalLine
@@ -420,6 +443,33 @@ lemma differentialFormsPullbackEquiv_apply
       differentialFormsPullback R (X := X) (Y := Y) e.hom.left p s :=
   (rfl)
 
+/-- Pullback along the identity isomorphism is the identity equivalence on global `p`-forms. -/
+@[simp]
+theorem differentialFormsPullbackEquiv_refl (p : ℕ) :
+    differentialFormsPullbackEquiv R (Iso.refl (Over.mk (X ↘ Spec (.of R)))) p =
+      LinearEquiv.refl R _ := by
+  apply LinearEquiv.toLinearMap_injective
+  exact (toLinearMap_differentialFormsPullbackEquiv R _ p).trans (differentialFormsPullback_id R p)
+
+/-- Reversing an isomorphism reverses the induced equivalence on global `p`-forms. -/
+@[simp]
+theorem differentialFormsPullbackEquiv_symm
+    (e : Over.mk (X ↘ Spec (.of R)) ≅ Over.mk (Y ↘ Spec (.of R))) (p : ℕ) :
+    differentialFormsPullbackEquiv R e.symm p = (differentialFormsPullbackEquiv R e p).symm := by
+  apply LinearEquiv.toLinearMap_injective
+  exact (toLinearMap_differentialFormsPullbackEquiv R e.symm p).trans
+    (toLinearMap_differentialFormsPullbackEquiv_symm R e p).symm
+
+/-- Composing isomorphisms composes the induced equivalences on global `p`-forms contravariantly. -/
+theorem differentialFormsPullbackEquiv_trans
+    (e₁ : Over.mk (X ↘ Spec (.of R)) ≅ Over.mk (Y ↘ Spec (.of R)))
+    (e₂ : Over.mk (Y ↘ Spec (.of R)) ≅ Over.mk (Z ↘ Spec (.of R))) (p : ℕ) :
+    differentialFormsPullbackEquiv R (e₁ ≪≫ e₂) p =
+      (differentialFormsPullbackEquiv R e₂ p).trans (differentialFormsPullbackEquiv R e₁ p) := by
+  apply LinearEquiv.toLinearMap_injective
+  exact (toLinearMap_differentialFormsPullbackEquiv R (e₁ ≪≫ e₂) p).trans
+    (differentialFormsPullback_comp R e₁.hom.left e₂.hom.left p)
+
 /-- Applying the inverse of `differentialFormsPullbackEquiv R e p` to a form is pulling it back
 along `e⁻¹`. -/
 @[simp]
@@ -514,14 +564,12 @@ theorem differentialFormsToPushforward_app_top (p : ℕ)
   have hn := (j.pullbackSections_naturality _ W (eqToHom e)
     ((eqToHom e.symm).app W t)).trans (congrArg (j.pullbackSections _ W)
       (Scheme.Modules.eqToHom_app_eqToHom_symm_app e W t))
-  have hw := (congrArg (((Scheme.Modules.pullbackExteriorPowerComparison j p).app M).app
-    (j ⁻¹ᵁ W)) hn).trans
-      (Scheme.Modules.pullbackExteriorPowerComparison_app_pullbackSections_mk M j W m)
   refine congrArg ((eqToHom (differentialForms_def R U p).symm).app (j ⁻¹ᵁ W)) ?_
-  refine (congrArg (Scheme.Modules.Hom.app (X := U)
-    ((SheafOfModules.exteriorPower U.sheaf p).map (cotangentMap R j)) (j ⁻¹ᵁ W)) hw).trans ?_
-  refine (Scheme.Modules.exteriorPower_map_app_exteriorPowerSections_mk _
-    (cotangentMap R j) (j ⁻¹ᵁ W) (j.pullbackSections M W ∘ m)).trans ?_
+  -- A composite acts on sections by definition.
+  refine (congrArg (((Scheme.Modules.pullbackExteriorPowerComparison j p).app M ≫
+    (SheafOfModules.exteriorPower U.sheaf p).map (cotangentMap R j)).app (j ⁻¹ᵁ W)) hn).trans ?_
+  refine (Scheme.Modules.pullbackExteriorPowerComparison_comp_map_app_pullbackSections_mk
+    (cotangentMap R j) W m).trans ?_
   exact congrArg (fun w ↦ (U.relativeDifferentials R).exteriorPowerSections (j ⁻¹ᵁ W) p
     (ModuleCat.exteriorPower.mk w)) (funext fun k ↦ cotangentMap_app_pullbackSections_d R j W (v k))
 

@@ -52,6 +52,10 @@ the submodule.
 * `TauCeti.UniversalEnvelopingAlgebra.mem_iSup_generalizedCharacter_iff`: over a field, the vectors
   in the sum of the generalized eigenspaces are those killed by a finite product of kernels of
   characters.
+* `TauCeti.UniversalEnvelopingAlgebra.generalizedCharacter_eq_bot_of_forall_mem_prod`,
+  `TauCeti.UniversalEnvelopingAlgebra.finite_setOf_generalizedCharacter_ne_bot_of_forall_mem_prod`:
+  if a finite product of kernels of characters kills `M`, only the characters in the product have
+  nonzero generalized eigenspaces.
 * `TauCeti.UniversalEnvelopingAlgebra.iSup_generalizedCharacter_eq_top_of_injective`,
   `TauCeti.UniversalEnvelopingAlgebra.iSup_generalizedCharacter_eq_top_of_surjective`,
   `TauCeti.UniversalEnvelopingAlgebra.iSup_generalizedCharacter_eq_top_of_iSup_range_eq_top`,
@@ -323,6 +327,37 @@ theorem iSup_generalizedCharacter_eq_top_of_forall_mem_prod
     ⨆ χ, generalizedCharacter K L M χ = ⊤ :=
   eq_top_iff.mpr fun m _ ↦ mem_iSup_generalizedCharacter_iff.mpr
     ⟨s, fun z hz ↦ by rw [h z hz, LinearMap.zero_apply]⟩
+
+/-- If a finite product of kernels of characters of the centre kills a Lie module, then the
+generalized eigenspace of every character outside the product is zero. -/
+theorem generalizedCharacter_eq_bot_of_forall_mem_prod
+    (s : Multiset (Subalgebra.center K U →ₐ[K] K))
+    (h : ∀ z ∈ (s.map fun χ : Subalgebra.center K U →ₐ[K] K ↦
+        RingHom.ker (χ : Subalgebra.center K U →+* K)).prod, centralAction K L M z = 0)
+    {χ : Subalgebra.center K U →ₐ[K] K} (hχ : χ ∉ s) : generalizedCharacter K L M χ = ⊥ := by
+  -- `ker χ` is coprime to each factor of the product, hence to the product.
+  have hcop : IsCoprime (RingHom.ker (χ : Subalgebra.center K U →+* K))
+      (s.map fun χ : Subalgebra.center K U →ₐ[K] K ↦
+        RingHom.ker (χ : Subalgebra.center K U →+* K)).prod :=
+    Ideal.isCoprime_iff_sup_eq.mpr <| Ideal.sup_multiset_prod_eq_top fun q hq ↦ by
+      obtain ⟨ψ, hψ, rfl⟩ := Multiset.mem_map.mp hq
+      exact Ideal.isCoprime_iff_sup_eq.mp (AlgHom.isCoprime_ker fun h ↦ hχ (h ▸ hψ))
+  refine eq_bot_iff.mpr fun m hm ↦ ?_
+  obtain ⟨n, hn⟩ := mem_generalizedCharacter.mp hm
+  obtain ⟨a, ha, b, hb, hab⟩ := Ideal.isCoprime_iff_exists.mp (hcop.pow_left (m := n))
+  rw [LieSubmodule.mem_bot]
+  calc m = centralAction K L M (a + b) m := by rw [hab, map_one, one_apply_eq_self]
+    _ = 0 := by rw [map_add, LinearMap.add_apply, hn a ha, h b hb, LinearMap.zero_apply, add_zero]
+
+/-- If a finite product of kernels of characters of the centre kills a Lie module, then only
+finitely many characters have a nonzero generalized eigenspace. -/
+theorem finite_setOf_generalizedCharacter_ne_bot_of_forall_mem_prod
+    (s : Multiset (Subalgebra.center K U →ₐ[K] K))
+    (h : ∀ z ∈ (s.map fun χ : Subalgebra.center K U →ₐ[K] K ↦
+        RingHom.ker (χ : Subalgebra.center K U →+* K)).prod, centralAction K L M z = 0) :
+    {χ : Subalgebra.center K U →ₐ[K] K | generalizedCharacter K L M χ ≠ ⊥}.Finite :=
+  s.finite_toSet.subset fun _ hχ ↦ by_contra fun h' ↦
+    hχ (generalizedCharacter_eq_bot_of_forall_mem_prod s h h')
 
 /-- Over a field, a submodule of a Lie module that is the sum of its generalized eigenspaces for the
 centre is the sum of its own. -/

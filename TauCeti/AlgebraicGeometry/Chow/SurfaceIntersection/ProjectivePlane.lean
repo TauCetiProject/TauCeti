@@ -6,9 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Basic
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
+public import TauCeti.AlgebraicGeometry.LineBundle.Degree
+public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Picard
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
+import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Restriction
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.EulerCharacteristic
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Dimension
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.KrullDimension
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Basic
@@ -51,9 +58,11 @@ The canonical class `K = 𝒪(-3)` has self-intersection 9.
 * `TauCeti.AlgebraicGeometry.Chow.classIntersectionNumber_projectivePlane`: `a · b = deg a · deg b`.
 * `TauCeti.AlgebraicGeometry.Chow.numericallyEquivalent_iff_eq_projectivePlane`: numerically
   equivalent classes on `ℙ²` are equal.
-* `TauCeti.AlgebraicGeometry.Chow.numProjectivePlaneEquiv`: `Num ℙ² ≃ ℤ` through the degree, under
+* `TauCeti.AlgebraicGeometry.Chow.numProjectivePlaneEquiv`: `Num ℙ² ≃+ ℤ` through the degree, under
   which the intersection pairing is multiplication
   (`TauCeti.AlgebraicGeometry.Chow.Num.intersectionNumber_projectivePlane`).
+* `TauCeti.SymmetricAlgebra.eulerDegree_pullback_zpow_twistingSheaf_one_projectivePlane`: the
+  restriction of `𝒪(m)` to a plane curve of degree `d` has degree `md`.
 
 ## References
 
@@ -140,39 +149,43 @@ theorem numericallyEquivalent_iff_eq_projectivePlane (hV : Module.finrank k V = 
     picardTwistEquiv_mk_twistingSheaf, mul_one, mul_one] at hl
   exact Additive.ofMul.injective ((picardTwistEquiv (by omega)).injective hl)
 
-/-- **`Num ℙ² ≃ ℤ`.** The numerical classes of line bundles on the projective plane
-`Proj (Sym V)`, with `V` of dimension three over `k`, are identified with the integers by the
-degree; the class of a line corresponds to `1`. -/
-noncomputable def numProjectivePlaneEquiv (hV : Module.finrank k V = 3) : Num k (Proj 𝒮) ≃ ℤ where
-  toFun := Num.lift (fun a ↦ picardTwistEquiv (by omega) (Additive.ofMul a))
-    fun _ _ h ↦ by rw [(numericallyEquivalent_iff_eq_projectivePlane hV).mp h]
-  invFun m := Num.mk k ((picardTwistEquiv (by omega)).symm m).toMul
-  left_inv x := by
-    obtain ⟨a, rfl⟩ := Num.mk_surjective x
-    simp
-  right_inv m := by simp
+/-- On the projective plane, the quotient homomorphism from line-bundle classes to numerical
+classes is bijective. -/
+private theorem mkHom_bijective_projectivePlane (hV : Module.finrank k V = 3) :
+    Function.Bijective (Num.mkHom k (S := Proj 𝒮)) :=
+  ⟨fun _ _ h ↦ (numericallyEquivalent_iff_eq_projectivePlane hV).mp (by simpa using h),
+    Num.mkHom_surjective⟩
 
-/-- The identification `Num ℙ² ≃ ℤ` sends the numerical class of a line-bundle class to its
+/-- **`Num ℙ² ≃+ ℤ`.** The group of numerical classes of line bundles on the projective plane
+`Proj (Sym V)`, with `V` of dimension three over `k`, is identified with the integers by the
+degree; the class of a line corresponds to `1`. -/
+noncomputable def numProjectivePlaneEquiv (hV : Module.finrank k V = 3) :
+    Additive (Num k (Proj 𝒮)) ≃+ ℤ :=
+  (MulEquiv.ofBijective _ (mkHom_bijective_projectivePlane hV)).toAdditive.symm.trans
+    (picardTwistEquiv (by omega))
+
+/-- The identification `Num ℙ² ≃+ ℤ` sends the numerical class of a line-bundle class to its
 degree. -/
 @[simp]
 theorem numProjectivePlaneEquiv_mk (hV : Module.finrank k V = 3) (a : LineBundleClass (Proj 𝒮)) :
-    numProjectivePlaneEquiv hV (Num.mk k a) =
-      picardTwistEquiv (by omega) (Additive.ofMul a) :=
-  Num.lift_mk a
+    numProjectivePlaneEquiv hV (Additive.ofMul (Num.mk k a)) =
+      picardTwistEquiv (by omega) (Additive.ofMul a) := by
+  simp [numProjectivePlaneEquiv, MulEquiv.symm_apply_eq]
 
-/-- The identification `ℤ ≃ Num ℙ²` sends `m` to the numerical class of `𝒪(m)`. -/
+/-- The identification `ℤ ≃+ Num ℙ²` sends `m` to the numerical class of `𝒪(m)`. -/
 @[simp]
 theorem numProjectivePlaneEquiv_symm_apply (hV : Module.finrank k V = 3) (m : ℤ) :
     (numProjectivePlaneEquiv hV).symm m =
-      Num.mk k (LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 m, inferInstance⟩) :=
+      Additive.ofMul (Num.mk k (LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 m, inferInstance⟩)) :=
   (numProjectivePlaneEquiv hV).symm_apply_eq.mpr (by simp)
 
-/-- Under `Num ℙ² ≃ ℤ`, the intersection pairing on numerical classes of the projective plane is
+/-- Under `Num ℙ² ≃+ ℤ`, the intersection pairing on numerical classes of the projective plane is
 multiplication of integers. -/
 theorem Num.intersectionNumber_projectivePlane (hV : Module.finrank k V = 3)
     (x y : Num k (Proj 𝒮)) :
     Num.intersectionNumber k (Proj 𝒮) x y =
-      numProjectivePlaneEquiv hV x * numProjectivePlaneEquiv hV y := by
+      numProjectivePlaneEquiv hV (Additive.ofMul x) *
+        numProjectivePlaneEquiv hV (Additive.ofMul y) := by
   obtain ⟨a, rfl⟩ := Num.mk_surjective x
   obtain ⟨b, rfl⟩ := Num.mk_surjective y
   rw [Num.intersectionNumber_mk_mk, numProjectivePlaneEquiv_mk, numProjectivePlaneEquiv_mk,
@@ -203,3 +216,33 @@ theorem finrank_picard_add_classIntersectionNumber_canonicalBundle_self_projecti
     classIntersectionNumber_canonicalBundle_self_projectivePlane hV]; norm_num
 
 end TauCeti.AlgebraicGeometry.Chow
+
+namespace TauCeti.SymmetricAlgebra
+
+open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Chow
+
+variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V]
+
+local notation "𝒮" => homogeneousSubmodule k V
+
+/-- **The degree of `𝒪(m)` on a plane curve.** Let `C = V(I)` be an effective Cartier divisor on
+the projective plane `Proj (Sym V)`, with `V` of dimension three over `k`, whose ideal sheaf has
+the class of `𝒪(-d)`. Then the restriction of `𝒪(m)` to `C` has degree `md`. The curve may be
+singular, reducible or nonreduced. -/
+theorem eulerDegree_pullback_zpow_twistingSheaf_one_projectivePlane (hV : Module.finrank k V = 3)
+    {I : (Proj 𝒮).IdealSheafData} (hI : I.IsEffectiveCartier) {d : ℤ}
+    (hd : LineBundleClass.mk hI.toInvertibleSheaf =
+      LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩ ^ (-d)) (m : ℤ) :
+    LineBundleClass.eulerDegree k (LineBundleClass.pullback I.subschemeι
+      (LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩ ^ m)) = m * d := by
+  have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
+  have hdim : topologicalKrullDim I.subscheme ≤ 1 :=
+    hI.topologicalKrullDim_subscheme_le (d := 1)
+      (by exact_mod_cast topologicalKrullDim_proj_le_of_finrank_eq_succ (n := 2) hV)
+  have h := classIntersectionNumber_inv_mk_toInvertibleSheaf_inv k I hI hdim
+    (LineBundleClass.mk ⟨Proj.twistingSheaf 𝒮 1, inferInstance⟩ ^ m)
+  rw [hd, ← zpow_neg, ← zpow_neg, classIntersectionNumber_zpow_twistingSheaf_one hV,
+    LineBundleClass.intersectionNumber_def] at h
+  linarith
+
+end TauCeti.SymmetricAlgebra

@@ -14,7 +14,9 @@ The inclusion maps `IntermediateField.inclusion` between nested intermediate fie
 algebra homomorphisms, to the inclusion along the composite inequality
 (`IntermediateField.inclusion_comp_inclusion`). This is the morphism-level form of Mathlib's
 pointwise `IntermediateField.inclusion_inclusion`, as `Set.inclusion_comp_inclusion` and
-`Submodule.inclusion_comp_inclusion` are for sets and submodules.
+`Submodule.inclusion_comp_inclusion` are for sets and submodules. Composing with the embedding of
+the larger field gives the embedding of the smaller one (`IntermediateField.val_comp_inclusion`), as
+`Subalgebra.val_comp_inclusion` states for subalgebras.
 -/
 
 public section
@@ -29,5 +31,11 @@ inequality. -/
 theorem inclusion_comp_inclusion {E F G : IntermediateField K L} (hEF : E ≤ F) (hFG : F ≤ G) :
     (inclusion hFG).comp (inclusion hEF) = inclusion (hEF.trans hFG) :=
   AlgHom.ext (inclusion_inclusion hEF hFG)
+
+/-- For `E ≤ F`, the embedding of `F` restricts to the embedding of `E`. -/
+@[simp]
+theorem val_comp_inclusion {E F : IntermediateField K L} (h : E ≤ F) :
+    F.val.comp (inclusion h) = E.val :=
+  AlgHom.ext (coe_inclusion h)
 
 end IntermediateField

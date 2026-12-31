@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Gerbe
+public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.LocalEquivalence
+public import TauCeti.CategoryTheory.Sites.GroupoidObject.ActionHom
 
 /-!
 # The classifying stack of a sheaf of groups
@@ -13,10 +14,16 @@ public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Gerbe
 The classifying stack `BG = [pt/G]` of a sheaf of groups `G` is the quotient stack of the trivial
 action of `G` on the terminal sheaf. Its projection `BG ⟶ pt` to the terminal pseudofunctor is a
 relative gerbe. A morphism of sheaves of groups `φ : H ⟶ G` induces a morphism `BH ⟶ BG`, which is
-always locally essentially surjective, because both classifying stacks are locally trivial. If it is
-a relative gerbe, then `φ` is locally surjective: an arrow of the trivial object of `BG` is a
-section of `G`, and lifting it locally to an arrow of the trivial object of `BH` is lifting the
-section locally along `φ`.
+always locally essentially surjective, because both classifying stacks are locally trivial. If
+`BH ⟶ BG` is a relative gerbe, then `φ` is locally surjective: an arrow of the trivial object of
+`BG` is a section of `G`, and lifting it locally to an arrow of the trivial object of `BH` is
+lifting the section locally along `φ`. The morphism `BH ⟶ BG` is an equivalence on fibres if and
+only if `φ` is an isomorphism.
+
+Over every object `U`, the fibre of `BG` contains the trivial torsor, whose endomorphisms are the
+sections of `G` over `U`, because an endomorphism of the unique object of the action groupoid over
+`U` is such a section and the unit of the stackification is fully faithful on fibres. In
+particular, this fibre is not a thin category if `G` has a nontrivial section over `U`.
 
 ## Main declarations
 
@@ -25,9 +32,19 @@ section locally along `φ`.
 * `TauCeti.Stack.classifying.map J φ`: the morphism `BH ⟶ BG` induced by `φ : H ⟶ G`, compatible
   with identities and composites (`TauCeti.Stack.classifying.mapId`,
   `TauCeti.Stack.classifying.mapComp`).
-* `TauCeti.Stack.classifying.isLocallyEssSurj_map`: it is locally essentially surjective.
-* `TauCeti.Stack.classifying.isLocallySurjective_of_isRelativeGerbe_map`: if it is a relative
-  gerbe, then `φ` is locally surjective.
+* `TauCeti.Stack.classifying.isLocallyEssSurj_map`: `BH ⟶ BG` is locally essentially surjective.
+* `TauCeti.Stack.classifying.isLocallySurjective_of_isRelativeGerbe_map`: if `BH ⟶ BG` is a
+  relative gerbe, then `φ` is locally surjective.
+* `TauCeti.Stack.classifying.isEquivalence_map_app_iff`: `BH ⟶ BG` is an equivalence on fibres if
+  and only if `φ` is an isomorphism.
+* `TauCeti.Stack.classifying.trivial J G U`: the trivial torsor over `U`, an object of the fibre of
+  `BG`.
+* `TauCeti.Stack.classifying.endTrivialEquiv J G U`: the endomorphisms of the trivial torsor over
+  `U` are the sections of `G` over `U`, as monoids. A section `g` corresponds to the image of the
+  arrow of the action groupoid given by `g`
+  (`TauCeti.Stack.classifying.endTrivialEquiv_symm_apply_asHom`).
+* `TauCeti.Stack.classifying.not_isThin`: if `G` has a nontrivial section over `U`, then the fibre
+  of `BG` over `U` is not thin.
 
 ## References
 
@@ -68,6 +85,86 @@ instance isRelativeGerbe_terminal_lift (G : Sheaf J GrpCat.{w}) :
     inferInstanceAs (Unique ((point G).sheaf.obj.obj U))
   quotient.isRelativeGerbe_terminal_lift J _
 
+/-- The object of the prestack of the action groupoid of `G` on the point given by the unique point
+over `U`. -/
+abbrev pointObj (G : Sheaf J GrpCat.{w}) (U : C) :
+    (toPseudofunctor.{max (w + 1) u v} (point G).actionGroupoid).obj (.mk (op U)) :=
+  ⟨PUnit.unit⟩
+
+/-- The trivial torsor over `U`, as an object of the fibre of the classifying stack `BG` over
+`U`: the image of the unique point over `U` under the projection to the quotient stack. -/
+abbrev trivial (G : Sheaf J GrpCat.{w}) (U : C) : (classifying J G).obj (.mk (op U)) :=
+  ((quotient.unit J (point G).actionGroupoid).app (.mk (op U))).toFunctor.obj (pointObj J G U)
+
+/-- The endomorphisms of the point over `U` in the action groupoid of `G` on the point are the
+sections of `G` over `U`, since all of them fix the point. -/
+private def endPointEquiv (G : Sheaf J GrpCat.{w}) (U : C) :
+    End (pointObj J G U) ≃* G.obj.obj (op U) where
+  toEquiv := End.homEquiv.trans ((actionGroupoid.homEquiv (U := op U) _ _).trans
+    (Equiv.subtypeUnivEquiv fun _ ↦ rfl))
+  -- `(φ * ψ).asHom` is `ψ.asHom ≫ φ.asHom` by definition (`End.mul_asHom`), and the underlying
+  -- equivalence sends `φ` to the section `actionGroupoid.homEquiv _ _ φ.asHom`
+  -- (`endPointEquiv_apply`), so this is `actionGroupoid.homEquiv_toPseudofunctor_comp`.
+  map_mul' φ ψ := actionGroupoid.homEquiv_toPseudofunctor_comp ψ.asHom φ.asHom
+
+omit [HasPullbacks C] in
+/-- The section of `G` corresponding to an endomorphism `φ` of the point is the section given by
+the underlying arrow of the action groupoid. This holds by definition: `End.homEquiv` sends `φ` to
+`φ.asHom`, and `Equiv.subtypeUnivEquiv` sends an element of the subtype to its value. -/
+private lemma endPointEquiv_apply (G : Sheaf J GrpCat.{w}) (U : C) (φ : End (pointObj J G U)) :
+    endPointEquiv J G U φ =
+      (actionGroupoid.homEquiv (U := op U) (pointObj J G U) (pointObj J G U) φ.asHom).val :=
+  rfl
+
+/-- **The automorphisms of the trivial torsor**: the endomorphisms of the trivial torsor over `U`,
+with the multiplication `φ * ψ = ψ ≫ φ`, are the sections of `G` over `U`. -/
+def endTrivialEquiv (G : Sheaf J GrpCat.{w}) (U : C) :
+    End (trivial J G U) ≃* G.obj.obj (op U) :=
+  ((Stackification.Obj.fullyFaithfulToObjFunctor.{w} J _ U).mulEquivEnd
+    (pointObj J G U)).symm.trans (endPointEquiv J G U)
+
+/-- The image of an endomorphism `φ` of the point in the action groupoid under the projection to the
+quotient stack corresponds to the section of `G` that gives `φ`. -/
+@[simp]
+lemma endTrivialEquiv_unit_map (G : Sheaf J GrpCat.{w}) (U : C)
+    (φ : pointObj J G U ⟶ pointObj J G U) :
+    endTrivialEquiv J G U (End.of
+      (((quotient.unit J (point G).actionGroupoid).app (.mk (op U))).toFunctor.map φ)) =
+      (actionGroupoid.homEquiv (U := op U) (pointObj J G U) (pointObj J G U) φ).val :=
+  -- `endTrivialEquiv` first applies the inverse of `mulEquivEnd`, which sends `End.of φ` to
+  -- `End.of (F.map φ)` by definition (`Functor.FullyFaithful.mulEquivEnd_apply`), and then
+  -- `endPointEquiv`, which is computed by `endPointEquiv_apply`.
+  (congrArg (endPointEquiv J G U) (MulEquiv.symm_apply_apply _ (End.of φ))).trans
+    (endPointEquiv_apply J G U (End.of φ))
+
+/-- The endomorphism of the trivial torsor corresponding to a section `g` of `G` is the image under
+the projection to the quotient stack of the arrow of the action groupoid given by `g`. -/
+@[simp]
+lemma endTrivialEquiv_symm_apply_asHom (G : Sheaf J GrpCat.{w}) (U : C) (g : G.obj.obj (op U)) :
+    ((endTrivialEquiv J G U).symm g).asHom =
+      ((quotient.unit J (point G).actionGroupoid).app (.mk (op U))).toFunctor.map
+        ((actionGroupoid.homEquiv (U := op U) (pointObj J G U) (pointObj J G U)).symm ⟨g, rfl⟩) :=
+  let e := actionGroupoid.homEquiv (U := op U) (pointObj J G U) (pointObj J G U)
+  congrArg End.asHom ((MulEquiv.symm_apply_eq _).2
+    ((endTrivialEquiv_unit_map J G U (e.symm ⟨g, rfl⟩)).trans
+      (congrArg Subtype.val (e.apply_symm_apply ⟨g, rfl⟩))).symm)
+
+/-- Composition of endomorphisms of the trivial torsor corresponds to multiplication in the group,
+in the opposite order. -/
+lemma endTrivialEquiv_comp (G : Sheaf J GrpCat.{w}) (U : C)
+    (φ ψ : trivial J G U ⟶ trivial J G U) :
+    endTrivialEquiv J G U (.of (φ ≫ ψ)) =
+      endTrivialEquiv J G U (.of ψ) * endTrivialEquiv J G U (.of φ) :=
+  map_mul (endTrivialEquiv J G U) (.of ψ) (.of φ)
+
+/-- If `G` has a nontrivial section over `U`, then the fibre of the classifying stack `BG` over `U`
+is not thin: the trivial torsor has a nontrivial automorphism. -/
+theorem not_isThin (G : Sheaf J GrpCat.{w}) (U : C) [Nontrivial (G.obj.obj (op U))] :
+    ¬ Quiver.IsThin ((classifying J G).obj (.mk (op U))) := fun h ↦
+  have : Subsingleton (End (trivial J G U)) :=
+    (End.homEquiv (X := trivial J G U)).subsingleton_congr.2 (h _ _)
+  not_subsingleton _ (endTrivialEquiv J G U).toEquiv.symm.subsingleton
+
 /-- The morphism of classifying stacks `BH ⟶ BG` induced by a morphism `φ : H ⟶ G` of sheaves of
 groups. -/
 abbrev map (φ : H ⟶ G) : classifying J H ⟶ classifying J G :=
@@ -106,6 +203,23 @@ theorem isLocallySurjective_of_isRelativeGerbe_map (φ : H ⟶ G) [(map J φ).Is
     obtain ⟨r, hr, -⟩ := h f hf
     rw [pointHom_homR_app] at hr
     exact ⟨r.1, congrArg Prod.fst hr⟩
+
+/-- The morphism `BH ⟶ BG` induced by a morphism `φ : H ⟶ G` of sheaves of groups is an equivalence
+on fibres if and only if `φ` is an isomorphism. -/
+theorem isEquivalence_map_app_iff (φ : H ⟶ G) :
+    (∀ U : C, ((map J φ).app (.mk (op U))).toFunctor.IsEquivalence) ↔ IsIso φ := by
+  refine ⟨fun h ↦ (isLocalEquivalence_pointHom_iff φ J).1
+    (quotient.isLocalEquivalence_of_isEquivalence_map_app J h), fun h U ↦ ?_⟩
+  obtain ⟨hF⟩ := (quotient.nonempty_fullyFaithful_map_app_iff J (pointHom φ)).2
+    ((isLocalEquivalence_pointHom_iff φ J).2 h).isRestriction U
+  -- The morphism induced by the inverse of `φ` provides preimages.
+  let e : map J (inv φ) ≫ map J φ ≅ 𝟙 (classifying J G) :=
+    (mapComp J (inv φ) φ).symm ≪≫ eqToIso (congrArg (map J) (IsIso.inv_hom_id φ)) ≪≫ mapId J G
+  exact
+    { full := hF.full
+      faithful := hF.faithful
+      essSurj := ⟨fun A ↦ ⟨((map J (inv φ)).app _).toFunctor.obj A,
+        ⟨(Cat.Hom.toNatIso (StrongTrans.isoApp e (.mk (op U)))).app A⟩⟩⟩ }
 
 end classifying
 

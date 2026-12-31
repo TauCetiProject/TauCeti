@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Elementary
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Basic
+public import TauCeti.Algebra.Group.IterateOneParameter
 public import Mathlib.FieldTheory.Perfect
 
 /-!
@@ -18,8 +20,19 @@ torus. These inverse maps are natural under arbitrary homomorphisms of perfect v
 No point-generation theorem, field assumption, or restriction on the weight lattice is needed.
 
 This gives the invertibility input for exceptional point isogenies: an endomorphism whose
-square is Frobenius is bijective over a perfect field. Perfection is essential; the assertion
-is not made for a general value ring of positive characteristic.
+square is Frobenius is bijective over a perfect field. On the elementary subgroup this is
+`TauCeti.DynkinType.ChevalleyDatum.bijective_of_apply_apply_eq_frobenius`. Perfection is
+essential; the assertion is not made for a general value ring of positive characteristic.
+
+Without perfection, the iterates of such a square root of the Frobenius are again described by
+Frobenius maps: `τ ^ (2 * n)` and the square of `τ ^ n` are `p ^ (k * n)`-power Frobenius maps
+(`TauCeti.DynkinType.ChevalleyDatum.coe_iterate_two_mul_apply_of_apply_apply_eq_frobenius` and
+`TauCeti.DynkinType.ChevalleyDatum.coe_iterate_apply_iterate_apply_of_apply_apply_eq_frobenius`),
+and the odd power `τ ^ (2 * m + 1)` sends a root element `x_γ(u)` with `τ (x_γ(u)) = x_β(v)` to
+`x_β(v ^ p ^ (k * m))`
+(`TauCeti.DynkinType.ChevalleyDatum.iterate_two_mul_add_one_rootSubgroupPoints_of_apply_apply_eq_frobenius`).
+For the exceptional isogenies over an algebraic closure of `𝔽_p`, the second of these is the
+condition on a Steinberg endomorphism that some power of it is a Frobenius map.
 
 The construction lifts Mathlib's `iterateFrobeniusEquiv` through
 `GeneralLinear.IntegralPointsPresentation.mapEquiv`. Thus the inverse preserves the integral
@@ -88,6 +101,102 @@ theorem frobenius_bijective : Function.Bijective (D.frobenius p k A) := by
     funext (D.frobeniusEquiv_apply p k A)
   rw [← h]
   exact (D.frobeniusEquiv p k A).bijective
+
+open Multiplicative in
+variable {p k A} in
+omit [PerfectRing A p] in
+/-- An elementary endomorphism acting by powers on root parameters squares to the
+`p ^ k`-power Frobenius if the root map is involutive and successive exponents multiply
+to `p ^ k`. -/
+theorem apply_apply_eq_frobenius_of_rootSubgroupPoints_pow
+    (π : Fin t.numRoots → Fin t.numRoots) (q : Fin t.numRoots → ℕ)
+    {τ : D.elementarySubgroup A →* D.elementarySubgroup A}
+    (hτ : ∀ γ u, τ ⟨D.rootSubgroupPoints γ A (ofAdd u),
+        D.rootSubgroupPoints_mem_elementarySubgroup A γ _⟩ =
+      ⟨D.rootSubgroupPoints (π γ) A (ofAdd (u ^ q γ)),
+        D.rootSubgroupPoints_mem_elementarySubgroup A _ _⟩)
+    (hπ : ∀ γ, π (π γ) = γ) (hq : ∀ γ, q γ * q (π γ) = p ^ k)
+    (g : D.elementarySubgroup A) :
+    (τ (τ g) : D.points A) = D.frobenius p k A g := by
+  have h : (D.elementarySubgroup A).subtype.comp (τ.comp τ) =
+      (D.frobenius p k A).comp (D.elementarySubgroup A).subtype := by
+    refine D.elementarySubgroup_hom_ext A (fun i u => ?_) (fun i u => ?_) <;>
+    · rw [← ofAdd_toAdd u]
+      simp only [MonoidHom.comp_apply, hτ, Subgroup.coe_subtype, frobenius_rootSubgroupPoints,
+        hπ, ← pow_mul, hq]
+  exact DFunLike.congr_fun h g
+
+variable {D p k A} in
+/-- **A square root of Frobenius is bijective on the elementary subgroup.** Over a perfect ring,
+a self-map `τ` of the elementary subgroup `E(A)` with `τ (τ g)` the `p ^ k`-power Frobenius of
+`g` is bijective: Frobenius is injective and maps `E(A)` onto itself. -/
+theorem bijective_of_apply_apply_eq_frobenius
+    {τ : D.elementarySubgroup A → D.elementarySubgroup A}
+    (h : ∀ g, (τ (τ g) : D.points A) = D.frobenius p k A g) : Function.Bijective τ := by
+  have hF := D.frobenius_bijective p k A
+  refine ⟨fun g g' hgg' => Subtype.ext (hF.1 ?_), fun g => ?_⟩
+  · rw [← h, ← h, hgg']
+  · -- Frobenius maps `E(A)` onto itself, so `g` is the Frobenius of some `g'`, and `g = τ (τ g')`.
+    have hg : (g : D.points A) ∈ (D.elementarySubgroup A).map (D.frobenius p k A) := by
+      rw [frobenius_def, D.map_elementarySubgroup_eq_of_surjective
+        (bijective_iterateFrobenius A p k).2]
+      exact g.property
+    obtain ⟨g', hg', hgg'⟩ := hg
+    exact ⟨τ ⟨g', hg'⟩, Subtype.ext ((h ⟨g', hg'⟩).trans hgg')⟩
+
+variable {D p k A} in
+omit [PerfectRing A p] in
+/-- **The even powers of a square root of the Frobenius are Frobenius maps.** If `τ (τ g)` is the
+`p ^ k`-power Frobenius of `g` for every `g ∈ E(A)`, then `τ ^ (2 * n)` is the `p ^ (k * n)`-power
+Frobenius on `E(A)`. -/
+theorem coe_iterate_two_mul_apply_of_apply_apply_eq_frobenius
+    {τ : D.elementarySubgroup A → D.elementarySubgroup A}
+    (h : ∀ g, (τ (τ g) : D.points A) = D.frobenius p k A g) (n : ℕ)
+    (g : D.elementarySubgroup A) :
+    (τ^[2 * n] g : D.points A) = D.frobenius p (k * n) A g := by
+  induction n generalizing g with
+  | zero => simp [frobenius_zero]
+  | succ n ih =>
+    rw [mul_add, mul_one, Function.iterate_add_apply, ih, Function.iterate_succ_apply,
+      Function.iterate_one, mul_add, mul_one, frobenius_add, MonoidHom.comp_apply, h]
+
+variable {D p k A} in
+omit [PerfectRing A p] in
+/-- **The square of a power of a square root of the Frobenius is a Frobenius map.** If `τ (τ g)`
+is the `p ^ k`-power Frobenius of `g` for every `g ∈ E(A)`, then `τ ^ n` applied twice is the
+`p ^ (k * n)`-power Frobenius on `E(A)`. -/
+theorem coe_iterate_apply_iterate_apply_of_apply_apply_eq_frobenius
+    {τ : D.elementarySubgroup A → D.elementarySubgroup A}
+    (h : ∀ g, (τ (τ g) : D.points A) = D.frobenius p k A g) (n : ℕ)
+    (g : D.elementarySubgroup A) :
+    (τ^[n] (τ^[n] g) : D.points A) = D.frobenius p (k * n) A g := by
+  rw [← coe_iterate_two_mul_apply_of_apply_apply_eq_frobenius h n g, two_mul,
+    Function.iterate_add_apply]
+
+open Multiplicative in
+variable {D p k A} in
+omit [PerfectRing A p] in
+/-- **The odd powers of a square root of the Frobenius on a root element.** If `τ (τ g)` is the
+`p ^ k`-power Frobenius of `g` for every `g ∈ E(A)` and `τ (x_γ(u)) = x_β(v)`, then
+`τ ^ (2 * m + 1) (x_γ(u)) = x_β(v ^ p ^ (k * m))`. -/
+theorem iterate_two_mul_add_one_rootSubgroupPoints_of_apply_apply_eq_frobenius
+    {τ : D.elementarySubgroup A → D.elementarySubgroup A}
+    (h : ∀ g, (τ (τ g) : D.points A) = D.frobenius p k A g) {γ β : Fin t.numRoots} {u v : A}
+    (hγ : τ ⟨D.rootSubgroupPoints γ A (ofAdd u),
+        D.rootSubgroupPoints_mem_elementarySubgroup A γ _⟩ =
+      ⟨D.rootSubgroupPoints β A (ofAdd v), D.rootSubgroupPoints_mem_elementarySubgroup A β _⟩)
+    (m : ℕ) :
+    τ^[2 * m + 1]
+        ⟨D.rootSubgroupPoints γ A (ofAdd u), D.rootSubgroupPoints_mem_elementarySubgroup A γ _⟩ =
+      ⟨D.rootSubgroupPoints β A (ofAdd (v ^ p ^ (k * m))),
+        D.rootSubgroupPoints_mem_elementarySubgroup A β _⟩ := by
+  -- The square of `τ` is the `p ^ k`-power Frobenius, which raises the parameters of the root
+  -- subgroup of `β` to the `p ^ k`-th power.
+  rw [pow_mul]
+  exact iterate_two_mul_add_one_apply_of_apply_eq
+    (y := fun w => (⟨D.rootSubgroupPoints β A (ofAdd w),
+      D.rootSubgroupPoints_mem_elementarySubgroup A β _⟩ : D.elementarySubgroup A))
+    hγ (fun w => Subtype.ext (by rw [h, frobenius_rootSubgroupPoints])) m
 
 -- Cancel before the root and torus parameter formulas rewrite the inner point.
 /-- Inverse Frobenius cancels the forward automorphism on every point. -/

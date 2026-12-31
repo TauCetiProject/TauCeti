@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Affine.MazurUlam
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Action
 public import TauCeti.Analysis.Normed.Affine.Isometry.SemidirectProduct
+import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Determinant
 
 /-!
@@ -77,16 +78,9 @@ def toRiemannianIsometry (f : F ≃ᵃⁱ[ℝ] G) :
   contMDiff_toFun := f.toAffineIsometry.toContinuousAffineMap.contDiff.contMDiff
   contMDiff_invFun := f.symm.toAffineIsometry.toContinuousAffineMap.contDiff.contMDiff
   inner_mfderiv' x v w := by
-    have hf : HasFDerivAt f (f.linearIsometryEquiv.toContinuousLinearEquiv : F →L[ℝ] G) x := by
-      convert f.toAffineIsometry.toContinuousAffineMap.hasFDerivAt (x := x) using 1
-      · ext u
-        simp
-      · ext u
-        simpa using (f.map_vsub u 0).trans
-          (f.toAffineIsometry.toContinuousAffineMap.contLinear_apply_vsub u 0).symm
     have h : mfderiv 𝓘(ℝ, F) 𝓘(ℝ, G) f x =
         (f.linearIsometryEquiv.toContinuousLinearEquiv : F →L[ℝ] G) :=
-      hf.hasMFDerivAt.mfderiv
+      f.hasFDerivAt.hasMFDerivAt.mfderiv
     exact (congrArg₂ (inner ℝ) (DFunLike.congr_fun h v) (DFunLike.congr_fun h w)).trans
       (f.linearIsometryEquiv.inner_map_map v w)
 

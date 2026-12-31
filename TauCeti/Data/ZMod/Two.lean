@@ -36,11 +36,18 @@ and an isomorphism onto `C₂` is unique, since it must send every non-identity 
 * `ZMod.eq_zero_or_eq_one`: every element of `ZMod 2` is `0` or `1`.
 * `ZMod.ne_zero_iff_eq_one`: a residue in `ZMod 2` is nonzero if and only if it equals `1`.
 * `ZMod.add_one_eq_iff_ne`: two residues in `ZMod 2` differ if and only if `a + 1 = b`.
+* `ZMod.eq_iff_eq_zero_iff`: two residues in `ZMod 2` are equal if both or neither are `0`.
 * `ZMod.val_eq_ite_mod_two`: `a.val = if a ≠ 0 then 1 else 0` for `a : ZMod 2`.
 * `ZMod.sum_univ_two`: a sum over `ZMod 2` is the sum of the values at `0` and at `1`.
 * `ZMod.isUnit_two_iff`: `2` is a unit modulo `n` exactly when `n` is odd.
 * `ZMod.isUnit_two_mul_add`: `2c + u` is a unit in `ℤ/2^n` when `u` is.
 * `ZMod.not_isUnit_two_mul`: `2c` is not a unit in `ℤ/2^{k+1}`.
+* `ZMod.cast_units_eq_one_of_two_dvd`: a unit modulo an even `n` reduces to `1` modulo two.
+* `ZMod.cast_mul_eq_cast_right_of_two_dvd_of_isUnit`: multiplying by a unit does not change the
+  parity of a residue modulo an even number.
+* `ZMod.even_intCast_iff`, `ZMod.even_natCast_iff`, `ZMod.not_even_one`: modulo an even number,
+  the cast of an integer or natural number is even exactly when the number is, and `1` is not
+  even.
 * `ZMod.eq_two_mul_or_eq_two_mul_add_one`: every element of `ℤ/n` is even or odd.
 * `ZMod.even_val_add_one_of_odd_val`: for even `n`, the successor of a residue with odd value
   has even value.
@@ -83,6 +90,12 @@ theorem add_one_eq_iff_ne {a b : ZMod 2} : a + 1 = b ↔ a ≠ b := by
   revert a b
   decide
 
+/-- Two residues modulo two are equal if and only if both or neither are `0`. This is
+`Fin.eq_iff_eq_zero_iff` for `ZMod 2`, which is `Fin 2` only after unfolding. -/
+theorem eq_iff_eq_zero_iff {a b : ZMod 2} : a = b ↔ (a = 0 ↔ b = 0) := by
+  revert a b
+  decide
+
 /-- **The representative of a residue modulo two is the indicator of being nonzero.** -/
 theorem val_eq_ite_mod_two (a : ZMod 2) : a.val = if a ≠ 0 then 1 else 0 := by
   revert a
@@ -109,6 +122,35 @@ theorem not_isUnit_two_mul {k : ℕ} (c : ZMod (2 ^ (k + 1))) : ¬ IsUnit (2 * c
   have : Nontrivial (ZMod (2 ^ (k + 1))) :=
     ZMod.nontrivial_iff.2 (Nat.one_lt_two_pow k.succ_ne_zero).ne'
   mod_cast not_isUnit_natCast_mul (p := 2) c
+
+/-- A unit modulo an even number `n` is odd: its reduction modulo two is `1`. -/
+@[simp]
+theorem cast_units_eq_one_of_two_dvd (h : 2 ∣ n) (u : (ZMod n)ˣ) :
+    ((u : ZMod n).cast : ZMod 2) = 1 :=
+  ne_zero_iff_eq_one.1 ((castHom h (ZMod 2)).isUnit_map u.isUnit).ne_zero
+
+/-- Multiplying a residue modulo an even number `n` by a unit does not change its parity. -/
+theorem cast_mul_eq_cast_right_of_two_dvd_of_isUnit (h : 2 ∣ n) {y : ZMod n} (hy : IsUnit y)
+    (x : ZMod n) : ((y * x).cast : ZMod 2) = x.cast := by
+  rw [cast_mul h, ← hy.unit_spec, cast_units_eq_one_of_two_dvd h, one_mul]
+
+/-- Modulo an even number `n`, the cast of an integer `k` is even exactly when `k` is. -/
+@[simp]
+theorem even_intCast_iff (h : 2 ∣ n) {k : ℤ} : Even (k : ZMod n) ↔ Even k := by
+  refine ⟨fun hk ↦ ?_, fun hk ↦ hk.intCast⟩
+  obtain ⟨r, hr⟩ := hk.map (castHom h (ZMod 2))
+  rw [map_intCast, CharTwo.add_self_eq_zero] at hr
+  exact intCast_eq_zero_iff_even.mp hr
+
+/-- Modulo an even number `n`, the cast of a natural number `k` is even exactly when `k` is. -/
+@[simp]
+theorem even_natCast_iff (h : 2 ∣ n) {k : ℕ} : Even (k : ZMod n) ↔ Even k := by
+  rw [← Int.even_natCast, ← even_intCast_iff h, Int.cast_natCast]
+
+/-- Modulo an even number `n`, the residue `1` is not even. -/
+@[simp]
+theorem not_even_one (h : 2 ∣ n) : ¬Even (1 : ZMod n) := by
+  simpa using (even_natCast_iff h (k := 1)).not
 
 /-- Every element of `ℤ/n` is even or odd, according to the parity of an integer lift. -/
 theorem eq_two_mul_or_eq_two_mul_add_one (x : ZMod n) :

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import TauCeti.Analysis.SpecialFunctions.Gaussian.Covariance
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Bilinear
 
 /-!
@@ -49,8 +50,12 @@ covariance.
   `x ↦ exp (π i τ ‖x‖²)`, with the factor `(τ / i) ^ (-n / 2)`.
 * `TauCeti.fourier_cexp_pi_mul_I_mul_norm_sq_mul_of_finrank_eq`: the same in even rank `2k`, with
   the factor `((-i) ^ k * τ ^ k)⁻¹`.
+* `TauCeti.integrable_fourier_mul_gaussian`: for `c > 0`, the Gaussian-damped transform
+  `w ↦ 𝓕 f w · e^{−‖w‖²/c}` is integrable.
 * `TauCeti.fourierInv_fourier_mul_gaussian`: Gaussian damping on the Fourier side is convolution
   with a Gaussian.
+* `TauCeti.tendsto_fourierInv_fourier_mul_gaussian`: as the damping is removed, these
+  convolutions converge to `f` at each point of continuity, with no integrability of `𝓕 f`.
 * `OrthonormalBasis.integrable_cexp_neg_sum_mul_inner_sq` and
   `OrthonormalBasis.fourier_cexp_neg_sum_mul_inner_sq`: the Gaussian `exp (-∑ βᵢ ⟪vᵢ, x⟫²)` with
   complex rates `re βᵢ > 0` along an orthonormal basis `v` is integrable, and its Fourier transform
@@ -60,6 +65,8 @@ covariance.
 * `TauCeti.norm_pi_div_cpow_mul_cexp_le`: each one-dimensional factor
   `(π / b) ^ (1 / 2) exp (-π² y² / b)` of that transform is bounded by `(π / |im b|) ^ (1 / 2)`
   when `re b ≥ 0`, uniformly as `re b → 0`.
+* `TauCeti.integral_cexp_neg_mul_I_mul_cexp_sub_sq`: the Fourier integral over `ℝ` of
+  `exp (i θ A - θ² B / 2)` is `2π` times the Gaussian density of mean `A` and variance `B`.
 * `TauCeti.fourier_gaussianCovariance`: the Fourier transform of the Gaussian covariance
   `ρ exp (-(‖x‖ / α)²)`, `α > 0`, is `ρ (√π α)^n exp (-(π α ‖ξ‖)²)`.
 
@@ -76,7 +83,7 @@ The damping identity and its proof follow `MSSS/RandomFields/SpaceTime.lean` of 
 
 public section
 
-open Complex Module MeasureTheory
+open Complex Filter Module MeasureTheory Topology
 open scoped Real FourierTransform RealInnerProductSpace SchwartzMap
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -128,6 +135,19 @@ theorem fourier_cexp_pi_mul_I_mul_norm_sq_mul_of_finrank_eq {k : ℕ}
   congr 2
   ring
 
+/-- For `c > 0`, the Gaussian-damped transform `w ↦ 𝓕 f w · e^{−‖w‖²/c}` is integrable: `𝓕 f` is
+bounded by `∫ ‖f‖` and the Gaussian is integrable (for non-integrable `f`, `𝓕 f = 0`). -/
+theorem integrable_fourier_mul_gaussian (f : E → ℂ) {c : ℝ} (hc : 0 < c) :
+    Integrable fun w ↦ 𝓕 f w * cexp ((-c⁻¹ * ‖w‖ ^ 2 : ℝ) : ℂ) := by
+  by_cases hf : Integrable f
+  · have hgauss : Integrable fun w : E ↦ cexp ((-c⁻¹ * ‖w‖ ^ 2 : ℝ) : ℂ) := by
+      simpa only [zero_mul, add_zero, ofReal_mul, ofReal_neg, ofReal_pow, neg_mul] using
+        GaussianFourier.integrable_cexp_neg_mul_sq_norm_add (V := E) (b := ((c⁻¹ : ℝ) : ℂ))
+          (by simpa using hc) 0 0
+    exact hgauss.bdd_mul hf.continuous_fourier.aestronglyMeasurable
+      (ae_of_all _ fun w ↦ Real.norm_fourier_le_integral_norm f w)
+  · simp [Real.fourier_eq_zero_of_not_integrable hf]
+
 /-- **Gaussian damping on the Fourier side**: for integrable `f` and `c > 0`, the inverse Fourier
 transform of `w ↦ 𝓕 f w · e^{−‖w‖²/c}` is the convolution of `f` with the Gaussian
 `(π c)^{n/2} e^{−π² c ‖v‖²}`, where `n = finrank ℝ E`. -/
@@ -160,6 +180,17 @@ theorem fourierInv_fourier_mul_gaussian {f : E → ℂ} (hf : Integrable f) {c :
       rw [fourier_gaussian_innerProductSpace' hb]
       simp only [ofReal_inv, div_inv_eq_mul, neg_mul]
       ring_nf
+
+/-- **Gaussian damping recovers `f` at its points of continuity**: for integrable `f` continuous
+at `v`, the inverse Fourier transform of `w ↦ 𝓕 f w · e^{−‖w‖²/c}` tends to `f v` as `c → ∞`.
+Unlike Mathlib's `Real.tendsto_integral_gaussian_smul`, this does not assume that `𝓕 f` is
+integrable. -/
+theorem tendsto_fourierInv_fourier_mul_gaussian {f : E → ℂ} (hf : Integrable f) {v : E}
+    (hv : ContinuousAt f v) :
+    Tendsto (fun c : ℝ ↦ 𝓕⁻ (fun w ↦ 𝓕 f w * cexp ((-c⁻¹ * ‖w‖ ^ 2 : ℝ) : ℂ)) v) atTop
+      (𝓝 (f v)) :=
+  (Real.tendsto_integral_gaussian_smul' hf hv).congr' <|
+    (eventually_gt_atTop 0).mono fun _ hc ↦ (fourierInv_fourier_mul_gaussian hf hc v).symm
 
 /-- **The Fourier transform of the Gaussian covariance**: for `α > 0`, the Fourier transform of
 the Gaussian covariance `ρ exp (-(‖x‖ / α)²)` on a real inner product space of dimension `n` is
@@ -195,6 +226,46 @@ theorem fourier_gaussianCovariance (ρ : ℝ) {α : ℝ} (hα : 0 < α) (ξ : E)
   congr 3
   push_cast [b]
   field_simp
+
+/-- **Fourier inversion for the Gaussian density.** The integral of
+`exp (-i x θ) exp (i θ A - θ² B / 2)` over `θ ∈ ℝ` is `2π` times the value at `x` of the Gaussian
+density of mean `A` and variance `B`. For `B ≤ 0` both sides are `0`. -/
+theorem integral_cexp_neg_mul_I_mul_cexp_sub_sq (A B x : ℝ) :
+    ∫ θ : ℝ, cexp (-(x * θ * I)) * cexp (θ * A * I - θ ^ 2 * B / 2) =
+      2 * π * (Real.exp (-((A - x) ^ 2 / (2 * B))) / √(2 * π * B) : ℝ) := by
+  rcases le_or_gt B 0 with hB | hB
+  · -- The integrand has modulus at least one, so it is not integrable on the line.
+    have hint : ¬ Integrable fun θ : ℝ ↦
+        cexp (-(x * θ * I)) * cexp (θ * A * I - θ ^ 2 * B / 2) := fun h ↦ by
+      have h1 : Integrable (fun _ : ℝ ↦ (1 : ℝ)) := h.mono (by fun_prop) (.of_forall fun θ ↦ by
+        have hphase : ‖cexp (-(x * θ * I))‖ = 1 := by simp [Complex.norm_exp]
+        rw [norm_mul, hphase, one_mul, norm_exp_ofReal_mul_I_sub_sq_mul_div_two, norm_one]
+        exact Real.one_le_exp (by nlinarith [sq_nonneg θ]))
+      have := ((integrable_const_iff.1 h1).resolve_left one_ne_zero).measure_univ_lt_top
+      simp at this
+    have hsqrt : √(2 * π * B) = 0 :=
+      Real.sqrt_eq_zero_of_nonpos (mul_nonpos_of_nonneg_of_nonpos (by positivity) hB)
+    simp [integral_undef hint, hsqrt]
+  have hb : 0 < ((B / 2 : ℝ) : ℂ).re := by simpa using hB
+  have h := fourierIntegral_gaussian hb ((A - x : ℝ) : ℂ)
+  have hsqrt : √(π / (B / 2)) = 2 * π / √(2 * π * B) := by
+    rw [show π / (B / 2) = (2 * π) ^ 2 / (2 * π * B) by field_simp,
+      Real.sqrt_div (by positivity), Real.sqrt_sq (by positivity)]
+  have hroot : ((π / (B / 2 : ℝ) : ℂ) ^ (1 / 2 : ℂ)) = ((2 * π / √(2 * π * B) : ℝ) : ℂ) := by
+    rw [← hsqrt, Real.sqrt_eq_rpow, ofReal_cpow (by positivity)]
+    norm_num
+  rw [hroot] at h
+  calc _ = ∫ θ : ℝ, cexp (I * ((A - x : ℝ) : ℂ) * θ) * cexp (-((B / 2 : ℝ) : ℂ) * θ ^ 2) := by
+        refine integral_congr_ae (.of_forall fun θ ↦ ?_)
+        simp only [← Complex.exp_add]
+        congr 1
+        push_cast
+        ring
+    _ = _ := by
+        rw [h, show -((A - x : ℝ) : ℂ) ^ 2 / (4 * ((B / 2 : ℝ) : ℂ)) =
+          ((-((A - x) ^ 2 / (2 * B)) : ℝ) : ℂ) by push_cast; field_simp; ring, ← ofReal_exp]
+        push_cast
+        ring
 
 section Anisotropic
 

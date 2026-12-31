@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.Algebra.Polynomial.Degree.Operations
 
@@ -27,6 +28,10 @@ directly over `IsLocalRing.ResidueField.map` and `IsLocalRing.ResidueField.mapEq
 * `IsLocalRing.ResidueField.ringHomCompTriple_map`,
   `IsLocalRing.ResidueField.ringHomCompTriple_mapEquiv`: low-priority composition-triple instances
   for induced residue-field maps and equivalences.
+* `IsLocalRing.ResidueField.finrank_eq_of_ringEquiv`: the degree of the residue field extension of a
+  local algebra is invariant under compatible ring isomorphisms.
+* `IsLocalRing.map_maximalIdeal_le_of_residue_eq`: a homomorphism which induces a map of residue
+  fields maps the maximal ideal into the maximal ideal.
 * `IsLocalRing.isUnit_and_not_isUnit_of_transcendental`: if `φ a = u * φ b` for a local
   homomorphism `φ` and the residue of `u` is transcendental over the residue field of the source,
   then `u` is a unit and neither `a` nor `b` is.
@@ -36,10 +41,61 @@ public section
 
 namespace IsLocalRing
 
+/-- A commutative square with vertical ring isomorphisms transports finiteness of the
+induced maps on residue fields. -/
+theorem _root_.RingHom.finite_residueFieldMap_of_comm
+    {A B A' B' : Type*} [CommRing A] [CommRing B] [CommRing A'] [CommRing B']
+    [IsLocalRing A] [IsLocalRing B] [IsLocalRing A'] [IsLocalRing B']
+    (f : A' →+* B') [IsLocalHom f] (φ : A →+* B) [IsLocalHom φ]
+    (eL : A' ≃+* A) (eR : B' ≃+* B)
+    (hcomm : eR.toRingHom.comp f = φ.comp eL.toRingHom)
+    (hfin : (ResidueField.map φ).Finite) :
+    (ResidueField.map f).Finite := by
+  let : IsLocalHom eL.toRingHom := isLocalHom_toRingHom eL
+  let : IsLocalHom eR.toRingHom := isLocalHom_toRingHom eR
+  have hres : (ResidueField.map eR.toRingHom).comp (ResidueField.map f) =
+      (ResidueField.map φ).comp (ResidueField.map eL.toRingHom) := by
+    rw [← ResidueField.map_comp, ← ResidueField.map_comp]
+    simp only [hcomm]
+  have heq : ResidueField.map f =
+      (ResidueField.mapEquiv eR).symm.toRingHom.comp
+        ((ResidueField.map φ).comp (ResidueField.mapEquiv eL).toRingHom) :=
+    RingHom.ext fun z ↦ by
+      apply (ResidueField.mapEquiv eR).injective
+      simpa only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+        RingEquiv.apply_symm_apply, ResidueField.mapEquiv_apply] using
+        congrFun (congrArg DFunLike.coe hres) z
+  rw [heq]
+  have hR := RingHom.Finite.of_surjective _ (ResidueField.mapEquiv eR).symm.surjective
+  have hL := RingHom.Finite.of_surjective _ (ResidueField.mapEquiv eL).surjective
+  exact hR.comp (hfin.comp hL)
+
+/-- **Isomorphic local extensions have the same residue degree**: ring isomorphisms `i : R ≃+* R'`
+and `j : S ≃+* S'` of local rings that commute with the local algebra maps `R → S` and `R' → S'`
+give `[k_S : k_R] = [k_S' : k_R']`. -/
+theorem ResidueField.finrank_eq_of_ringEquiv {R S R' S' : Type*}
+    [CommRing R] [CommRing S] [CommRing R'] [CommRing S']
+    [IsLocalRing R] [IsLocalRing S] [IsLocalRing R'] [IsLocalRing S']
+    [Algebra R S] [IsLocalHom (algebraMap R S)] [Algebra R' S'] [IsLocalHom (algebraMap R' S')]
+    (i : R ≃+* R') (j : S ≃+* S') (h : ∀ x, j (algebraMap R S x) = algebraMap R' S' (i x)) :
+    Module.finrank (ResidueField R) (ResidueField S) =
+      Module.finrank (ResidueField R') (ResidueField S') := by
+  refine Algebra.finrank_eq_of_equiv_equiv (mapEquiv i) (mapEquiv j) (RingHom.ext fun x ↦ ?_)
+  obtain ⟨x, rfl⟩ := residue_surjective x
+  simp [h]
+
 section ResidueField
 
 variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
   [IsLocalRing R] [IsLocalRing S] [IsLocalRing T]
+
+/-- A homomorphism of local rings which induces a map of the residue fields maps the maximal ideal
+into the maximal ideal. -/
+theorem map_maximalIdeal_le_of_residue_eq {φ : R →+* S}
+    {τ : ResidueField R →+* ResidueField S} (hφ : ∀ x, residue S (φ x) = τ (residue R x)) :
+    (maximalIdeal R).map φ ≤ maximalIdeal S :=
+  Ideal.map_le_iff_le_comap.2 fun x hx => by
+    rw [Ideal.mem_comap, ← residue_eq_zero_iff, hφ, (residue_eq_zero_iff x).2 hx, map_zero]
 
 /-- `ResidueField.map (RingHom.id R)` is propositionally the identity ring homomorphism. -/
 instance ResidueField.ringHomId_map :

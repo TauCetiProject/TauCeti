@@ -21,9 +21,11 @@ endpoints, can be chosen of size exactly `α` at both `η₁` and `η₂`, and i
 powerful of level `α`.
 
 The test is the interval weight of a window `(a, a + α)` of levels of the law `μ` of `T` under
-`P_{η₁}`: its size at `η₁` is the length `α` of the window, and its size at `η₂` is the average
-over the window of the increasing likelihood ratio `exp ((η₂ - η₁) T)`, which the intermediate value
-theorem makes equal to its overall average.
+`P_{η₁}`. Its size at `η₁` is the length `α` of the window. The likelihood ratio of `P_{η₂}` to
+`P_{η₁}` is the increasing function `exp ((η₂ - η₁) T)` divided by its mean under `P_{η₁}`, so the
+size at `η₂` is the integral of this exponential, as a function of the level, over the window,
+divided by its integral over all levels. The intermediate value theorem gives a window on which the
+average of the exponential is its overall average, and there the size at `η₂` is `α` as well.
 
 Optimality is the generalized Neyman–Pearson lemma with the two constraints at `η₁` and `η₂`. At
 an alternative `η₁ < η < η₂`, a positive combination of `exp (η₁ t)` and `exp (η₂ t)` lies below
@@ -40,7 +42,7 @@ the roles of the three exponentials are exchanged: the complementary test maximi
 * `TauCeti.isUniformlyMostPowerfulTest_intervalTest`: every interval test with size `α` at `η₁`
   and at `η₂` is uniformly most powerful of level `α` for `η ≤ η₁ ∨ η ≥ η₂` against
   `η₁ < η < η₂`.
-* `TauCeti.exists_ump_interval_test`: the uniformly most powerful interval test exists.
+* `TauCeti.exists_ump_interval_test`: a uniformly most powerful interval test exists.
 
 ## References
 
@@ -196,7 +198,8 @@ theorem exists_intervalTest_integral_eq (ν : Measure X) (T : X → ℝ) (hT : M
   have : NeZero ν := ⟨fun h ↦ hnc 0 (by simp [h])⟩
   have : IsProbabilityMeasure (exponentialFamilyMeasure ν T η₁) :=
     isProbabilityMeasure_exponentialFamilyMeasure hη₁
-  -- `μ` is the law of `T` under `P_{η₁}`, and `exp ((η₂ - η₁) t)` the likelihood ratio.
+  -- `μ` is the law of `T` under `P_{η₁}`, and `exp ((η₂ - η₁) t)` is the likelihood ratio up to a
+  -- constant factor.
   set μ := (exponentialFamilyMeasure ν T η₁).map T
   have : IsProbabilityMeasure μ := (Measure.isProbabilityMeasure_map_iff hT.aemeasurable).2 ‹_›
   have hmap {f : ℝ → ℝ} (hf : Measurable f) :
@@ -227,7 +230,8 @@ theorem exists_intervalTest_integral_eq (ν : Measure X) (T : X → ℝ) (hT : M
     simp only [one_mul] at h1
     rw [hmap hwm, h1, setIntegral_const, Real.volume_real_Ioo_of_le (by linarith [hα.1]),
       smul_eq_mul, mul_one, add_sub_cancel_left]
-  · -- The size at `η₂` is the average of the likelihood ratio over the window.
+  · -- The size at `η₂` is the integral of the exponential over the window, divided by its integral
+    -- over all levels.
     simp_rw [hw]
     have hZ : 0 < ∫ x, exp ((η₂ - η₁) * T x) ∂exponentialFamilyMeasure ν T η₁ :=
       integral_exp_pos hiP
@@ -289,7 +293,8 @@ theorem isUniformlyMostPowerfulTest_intervalTest (ν : Measure X) (T : X → ℝ
           {η | η₁.val < η.val ∧ η.val < η₂.val} α (fun x ↦ intervalTest (T x) c₁ c₂ γ₁ γ₂) := by
   intro P h₁ h₂
   have hφ : IsStatisticalTest fun x ↦ intervalTest (T x) c₁ c₂ γ₁ γ₂ :=
-    isStatisticalTest_intervalTest hT c₁ c₂ hγ₁ hγ₂
+    isStatisticalTest_intervalTest hT measurable_const measurable_const measurable_const
+      measurable_const (fun _ ↦ hγ₁) (fun _ ↦ hγ₂)
   rcases eq_zero_or_neZero ν with rfl | hν
   · -- For the zero reference measure every power vanishes.
     have hP (η : U) : P η = 0 := exponentialFamilyMeasure_zero_measure T η.val

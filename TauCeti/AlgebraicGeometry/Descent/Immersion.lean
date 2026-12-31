@@ -1,0 +1,89 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
+public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
+public import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
+import TauCeti.AlgebraicGeometry.Morphisms.UniversallyOpen
+import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.LocallyClosed
+import TauCeti.Topology.Maps.OpenQuotient
+
+/-!
+# Fppf descent of immersions
+
+A morphism of schemes whose base change along a surjective flat morphism `p : S' ⟶ S` locally of
+finite presentation is an immersion is an immersion (Stacks, Lemma 35.24.1 (02YM)). Since `p` is
+open and surjective, the range of `g : X ⟶ S` is locally closed when its inverse image under `p` is.
+On the open subscheme of `S` in which this range is closed, `g` is a closed immersion by fpqc
+descent of closed immersions.
+
+With `TauCeti.AlgebraicGeometry.presheaf_of_isSheaf_of_fppfCover` it follows that for a morphism
+`f : F ⟶ h_S` from an fppf sheaf to a scheme, being representable by an immersion, an open immersion
+or a closed immersion can be tested on an fppf covering of `S`.
+
+## Main results
+
+* `AlgebraicGeometry.IsImmersion.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation`:
+  immersions satisfy fppf descent. The instance of the same name in the namespace
+  `IsOpenImmersion` is the statement for open immersions.
+
+## References
+
+* [Stacks Project, Lemma 35.24.1](https://stacks.math.columbia.edu/tag/02YM)
+-/
+
+public section
+
+open CategoryTheory Limits
+
+namespace AlgebraicGeometry
+
+universe u
+
+/-- **Open immersions satisfy fppf descent.** -/
+instance IsOpenImmersion.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation :
+    MorphismProperty.DescendsAlong @IsOpenImmersion.{u}
+      (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation) :=
+  MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation
+    @IsOpenImmersion
+
+/-- **Immersions satisfy fppf descent** (Stacks, Lemma 35.24.1 (02YM)). A morphism whose base
+change along a surjective, flat morphism locally of finite presentation is an immersion is itself an
+immersion. -/
+instance IsImmersion.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation :
+    MorphismProperty.DescendsAlong @IsImmersion.{u}
+      (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation) := by
+  have := IsImmersion.isStableUnderBaseChange.{u}.respectsIso
+  refine .mk' fun {S' X S p g} _ ⟨⟨_, _⟩, _⟩ (h : IsImmersion _) ↦ ?_
+  -- The range of `g` is locally closed, since its inverse image under the open quotient map `p` is.
+  have hg : IsLocallyClosed (Set.range g) := by
+    rw [← p.isOpenQuotientMap.isLocallyClosed_preimage_iff, ← Scheme.Pullback.range_fst]
+    exact h.isLocallyClosed_range
+  -- `g` factors through the open subscheme `U` in which its range is closed.
+  let U : S.Opens := g.coborderRangeOfIsLocallyClosed hg
+  let g' : X ⟶ U := g.liftCoborderRange hg
+  have hfac : g' ≫ U.ι = g := g.liftCoborderRange_ι hg
+  suffices IsClosedImmersion g' from hfac ▸ inferInstance
+  -- The base change of `g'` to the inverse image of `U` is an immersion with closed range.
+  have hpb := (IsPullback.of_hasPullback (p ∣_ U) g').paste_horiz
+    (isPullback_morphismRestrict p U).flip
+  rw [hfac] at hpb
+  have : IsImmersion (pullback.fst (p ∣_ U) g' ≫ (p ⁻¹ᵁ U).ι) := by
+    rw [← hpb.isoPullback_hom_fst]
+    infer_instance
+  have : IsImmersion (pullback.fst (p ∣_ U) g') := .of_comp _ (p ⁻¹ᵁ U).ι
+  have hrange : IsClosed (Set.range (pullback.fst (p ∣_ U) g')) := by
+    rw [Scheme.Pullback.range_fst]
+    exact (g.isClosed_range_liftCoborderRange hg).preimage (p ∣_ U).continuous
+  have : Surjective (p ∣_ U) := IsZariskiLocalAtTarget.restrict (P := @Surjective) ‹_› U
+  exact MorphismProperty.of_pullback_fst_of_descendsAlong
+    (P := @IsClosedImmersion) (Q := @Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)
+    (f := p ∣_ U) ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩
+    (IsClosedImmersion.of_isPreimmersion _ hrange)
+
+end AlgebraicGeometry

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.InternalGradedModule.Basic
-public import TauCeti.Algebra.Module.GradedModule.GradedObject
+public import TauCeti.Algebra.Module.GradedModule.GradedObject.Shift
 
 /-!
 # Internal gradings and graded objects
@@ -15,6 +15,11 @@ The category `InternalGradedModule` of modules with an `InternalGrading` is equi
 Mathlib’s `GradedObject` category via `InternalGradedModule.toGradedObjectEquivalence`.
 The functors use the object comparisons from `InternalGrading.toGradedObject` and
 `InternalGrading.ofGradedObjectToGradedObjectIso`.
+
+The equivalence carries the shift of internal gradings by `c` to Mathlib’s shift of graded objects,
+by `InternalGradedModule.toGradedObjectFunctorShiftIso`. Taking homogeneous pieces likewise carries
+tensor products and direct sums of internal gradings to those of graded objects: see
+`InternalGrading.tensorProductGradedObjectIso` and `InternalGrading.directSumCofanIsColimit`.
 -/
 
 public section
@@ -173,6 +178,25 @@ noncomputable abbrev toGradedObjectEquivalence :
 @[simp] theorem toGradedObjectEquivalence_counitIso_app
     (X : GradedObject ι (ModuleCat.{max v w} R)) :
     (toGradedObjectEquivalence R ι).counitIso.app X = ofGradedObjectToGradedObjectIso R X := (rfl)
+
+variable {ι} [AddCommGroup ι]
+
+/-- **The equivalence carries the shift of internal gradings to the shift of graded objects.** When
+`n • s = c`, taking homogeneous pieces intertwines the shift of the gradings by `c` with Mathlib's
+shift by `n` with step `s`. For integer degrees the case `s = 1`, `n = c` compares the shifts by `c`
+on both sides. -/
+def toGradedObjectFunctorShiftIso {s c : ι} {n : ℤ} (h : n • s = c) :
+    shiftFunctor.{u, v, w} R c ⋙ toGradedObjectFunctor R ι ≅
+      toGradedObjectFunctor R ι ⋙
+        CategoryTheory.shiftFunctor (GradedObjectWithShift s (ModuleCat.{v} R)) n :=
+  NatIso.ofComponents (fun X ↦ X.grading.toGradedObjectShiftIso h) fun f ↦
+    toGradedObjectShiftIso_natural f.map_mem h
+
+/-- On an internally graded module, the shift comparison of the functors is the comparison of its
+grading. -/
+@[simp] theorem toGradedObjectFunctorShiftIso_app {s c : ι} {n : ℤ} (h : n • s = c)
+    (X : InternalGradedModule.{u, v, w} R ι) :
+    (toGradedObjectFunctorShiftIso R h).app X = X.grading.toGradedObjectShiftIso h := (rfl)
 
 end InternalGradedModule
 

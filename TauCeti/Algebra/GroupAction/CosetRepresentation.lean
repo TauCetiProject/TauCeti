@@ -15,6 +15,7 @@ public import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.GroupTheory.QuotientGroup.Congr
+import TauCeti.GroupTheory.Schreier
 
 /-!
 # Permutation representations on coset spaces
@@ -41,6 +42,11 @@ representations, without assuming `H` normal or of finite index:
   `Equiv.permCongr_rightCosetPerm`, and `Subgroup.quotientEquivOp`. Right multiplication makes
   the right coset space a `Gᵐᵒᵖ`-set (`Subgroup.instMulActionOpQuotientRightRel`, with
   `Subgroup.op_smul_quotientRightRel_mk`).
+* **Normalized right-coset representatives.** `Subgroup.RightCosetSpace` has the distinguished
+  coset `Subgroup.rightCosetBase`. The choice `Subgroup.rightCosetRep` takes the value `1` there,
+  and every chosen representative maps the distinguished coset to the coset it represents.
+  The linearized right-coset representation is available in
+  `TauCeti.RepresentationTheory.RightCoset`.
 * **Normal core, centralizer, and conjugate count.** The kernel of the coset representation is
   `H.normalCore`, so its image is `G ⧸ H.normalCore`, of order `[G : H.normalCore]`
   (`Equiv.ker_permutationRepresentation_quotient`,
@@ -569,3 +575,51 @@ theorem permutationRepresentation_quotientStabilizerEquiv (G : Type*) {Ω : Type
     fun g q ↦ quotientStabilizerEquiv_smul G a g q
 
 end TauCeti
+
+/-! ### Normalized right-coset representatives -/
+
+/-- The space of right cosets of a subgroup. -/
+public abbrev Subgroup.RightCosetSpace {G : Type*} [Group G] (H : Subgroup G) :=
+  Quotient (QuotientGroup.rightRel H)
+
+namespace Subgroup
+
+variable {G : Type*} [Group G] (H : Subgroup G)
+
+/-- The distinguished right coset `H`. -/
+public def rightCosetBase : Subgroup.RightCosetSpace H := Quotient.mk'' (1 : G)
+
+/-- The distinguished right coset is the class of the identity. -/
+theorem rightCosetBase_def : H.rightCosetBase = Quotient.mk'' (1 : G) := (rfl)
+
+/-- A representative system normalized to be exactly `1` at the distinguished right coset. -/
+public noncomputable def rightCosetRep (x : Subgroup.RightCosetSpace H) : G :=
+  (H.exists_isComplement_right 1).choose_spec.1.rightQuotientEquiv x
+
+@[simp] theorem rightCosetRep_base : H.rightCosetRep H.rightCosetBase = 1 :=
+  (H.exists_isComplement_right 1).choose_spec.1.coe_toRightFun_of_mem
+    (H.exists_isComplement_right 1).choose_spec.2
+
+/-- The normalized representative belongs to the right coset it represents. -/
+@[simp] theorem mk_rightCosetRep (x : Subgroup.RightCosetSpace H) :
+    Quotient.mk'' (H.rightCosetRep x) = x :=
+  (H.exists_isComplement_right 1).choose_spec.1.mk''_rightQuotientEquiv x
+
+/-- An element fixes the distinguished right coset exactly when it belongs to the subgroup. -/
+@[simp] theorem rightCosetPerm_rightCosetBase_eq_iff {g : G} :
+    H.rightCosetPerm g H.rightCosetBase = H.rightCosetBase ↔ g ∈ H := by
+  rw [rightCosetBase_def, H.rightCosetPerm_mk, one_mul, Quotient.eq'',
+    QuotientGroup.rightRel_apply]
+  simp
+
+/-- A subgroup member fixes the distinguished right coset. -/
+theorem rightCosetPerm_rightCosetBase_of_mem {g : G} (hg : g ∈ H) :
+    H.rightCosetPerm g H.rightCosetBase = H.rightCosetBase :=
+  H.rightCosetPerm_rightCosetBase_eq_iff.mpr hg
+
+/-- The normalized representative sends the distinguished right coset to its represented coset. -/
+@[simp] theorem rightCosetPerm_rightCosetRep_rightCosetBase (x : Subgroup.RightCosetSpace H) :
+    H.rightCosetPerm (H.rightCosetRep x) H.rightCosetBase = x := by
+  rw [rightCosetBase, H.rightCosetPerm_mk, one_mul, H.mk_rightCosetRep]
+
+end Subgroup

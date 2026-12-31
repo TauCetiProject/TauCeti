@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.DerivationMap
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Naturality
@@ -32,6 +33,9 @@ even when `B` is noncommutative. For commutative `B`, the tangent Lie bracket va
   `TauCeti.MultiplicativeGroup.derivationMulEquivTangentKer_tangentLinearEquiv_symm`: the
   dual-number point attached to `tangentLinearEquiv.symm b` is Laurent evaluation at the
   dual-number unit `1 + ε b`.
+* `TauCeti.MultiplicativeGroup.dualNumberPoint_tangentLinearEquiv_symm` and
+  `BialgHom.dualNumberPoint_derivationComp_tangentLinearEquiv_symm`: the same two computations for
+  `Derivation.dualNumberPoint`, whose dual numbers have coefficients in `B` itself.
 * `BialgHom.derivationMulEquivTangentKer_derivationComp_tangentLinearEquiv_symm`: the dual-number
   tangent point of a cocharacter's differential at `b` is `Cocharacter.pointsHom` at `1 + ε b`.
 * `TauCeti.MultiplicativeGroup.tangent_bracket_eq_zero`: the tangent Lie bracket of `𝔾ₘ`
@@ -58,7 +62,7 @@ namespace TauCeti
 
 namespace MultiplicativeGroup
 
-open TauCeti.Bialgebra TrivSqZeroExt
+open TauCeti.Bialgebra _root_.TrivSqZeroExt
 
 universe u w
 
@@ -205,12 +209,7 @@ theorem mapValue_derivationComp_tangentLinearEquiv_symm_one
     apply (tangentLinearEquiv (R := R) (B := D)).injective
     simp only [tangentLinearEquiv_apply, Derivation.mapValue_apply,
       CounitAlgebra.algEquivSelf_map, tangentLinearEquiv_symm_apply_T, one_zsmul, map_one]
-  ext a
-  simp only [Derivation.mapValue_apply, derivationComp_apply]
-  have h := DFunLike.congr_fun hgm (φ a)
-  simp only [Derivation.mapValue_apply] at h
-  -- Evaluation erases the counit-algebra indexing introduced by precomposition.
-  exact h
+  rw [Derivation.mapValue_derivationComp, hgm]
 
 end Ring
 
@@ -243,6 +242,16 @@ theorem derivationMulEquivTangentKer_tangentLinearEquiv_symm (b : B) :
   WithConv.ofConv_injective <| by
     rw [derivationMulEquivTangentKer_apply_ofConv, WithConv.ofConv_toConv, toAdd_ofAdd]
     exact derivationToTrivSqZeroExtEquivLift_tangentLinearEquiv_symm b
+
+/-- The dual-number point `1 + ε d` of the tangent vector `d = tangentLinearEquiv.symm b` of `𝔾ₘ`
+is the dual-number unit `1 + ε b`. -/
+@[simp]
+theorem dualNumberPoint_tangentLinearEquiv_symm {R : Type u} [CommRing R] [Algebra R B] (b : B) :
+    ((tangentLinearEquiv (R := R) (B := B)).symm b).dualNumberPoint =
+      WithConv.toConv (laurentEval (dualNumberUnit b)) := by
+  refine WithConv.ofConv_injective (laurentEval_unique _ _ ?_)
+  rw [Derivation.dualNumberPoint_apply, tangentLinearEquiv_symm_apply_T, coe_dualNumberUnit,
+    LaurentPolynomial.counit_T, map_one, inl_one, one_zsmul]
 
 /-- **The tangent Lie algebra of `𝔾ₘ` is abelian.** -/
 @[simp]
@@ -287,5 +296,17 @@ theorem derivationMulEquivTangentKer_derivationComp_tangentLinearEquiv_symm
   exact (congrArg
     (BialgHom.mapDomain (A := DualNumber (Bialgebra.CounitAlgebra R H B)) l) hgm).trans
     (by rw [hb]; rfl)
+
+/-- The dual-number point `1 + ε dl(b)` attached to the differential of a cocharacter `l` on the
+tangent vector `b` of `𝔾ₘ` is the image of the dual-number unit `1 + ε b` under `l`. -/
+@[simp]
+theorem dualNumberPoint_derivationComp_tangentLinearEquiv_symm {R H B : Type*} [CommRing R]
+    [CommRing H] [HopfAlgebra R H] [CommRing B] [Algebra R B] (l : H →ₐc[R] LaurentPolynomial R)
+    (b : B) :
+    (derivationComp (B := B) l
+        ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := B)).symm b)).dualNumberPoint =
+      Cocharacter.pointsHom (DualNumber B) l (dualNumberUnit b) := by
+  rw [← Derivation.mapDomain_dualNumberPoint,
+    MultiplicativeGroup.dualNumberPoint_tangentLinearEquiv_symm, Cocharacter.pointsHom_apply]
 
 end BialgHom

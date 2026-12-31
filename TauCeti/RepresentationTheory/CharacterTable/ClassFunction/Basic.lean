@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.ConjFinite
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import TauCeti.RepresentationTheory.Character.Basic
+import TauCeti.Algebra.Group.ConjFinite
 
 /-!
 # Class functions
@@ -28,7 +29,7 @@ proper subgroups, a class function invariant under conjugation by one outside el
 under all ambient conjugations (`TauCeti.ClassFunction.apply_conjNormal_eq_of_isCoatom`).
 
 Inverting the group element, `TauCeti.ClassFunction.invMap`, is the involution that turns the
-character of a representation into the character of its dual
+character of a representation on a free module into the character of its dual
 (`TauCeti.ClassFunction.invMap_ofCharacter`). For finite groups, inversion also conjugates the
 values of finite-dimensional complex characters.
 
@@ -223,8 +224,8 @@ theorem powMap_mul (i j : ℕ) :
   ext f g
   simp [pow_mul]
 
-/-- The linear inversion twist `f ↦ (g ↦ f g⁻¹)` of a class function. On characters of
-finite-dimensional representations, this is passage to the dual representation. -/
+/-- The linear inversion twist `f ↦ (g ↦ f g⁻¹)` of a class function. For representations on
+free modules over a commutative ring, this sends the character to the dual character. -/
 def invMap : ClassFunction k G →ₗ[k] ClassFunction k G where
   toFun f := ⟨fun g => f.val g⁻¹, fun g h => by
     simpa only [mul_inv_rev, inv_inv, mul_assoc] using f.property g⁻¹ h⟩
@@ -427,11 +428,7 @@ classes, weighted by the sizes of those classes. This converts group sums into s
 columns of a character table. -/
 theorem sum_eq_sum_conjClasses [Fintype G] [Fintype (ConjClasses G)] (f : ClassFunction k G) :
     ∑ g : G, f.val g = ∑ C : ConjClasses G, (Nat.card C.carrier : k) * toConjClasses f C := by
-  classical
-  simp_rw [← toConjClasses_mk f, Finset.sum_comp,
-    Finset.image_univ_of_surjective ConjClasses.mk_surjective,
-    ConjClasses.carrier_eq_preimage_mk, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  simp
+  simp_rw [← toConjClasses_mk f, ConjClasses.sum_comp_mk, nsmul_eq_mul]
 
 end ClassFunction
 
@@ -526,25 +523,19 @@ theorem ofCharacter_apply {V : Type w} [AddCommGroup V] [Module k V]
     (ρ : Representation k G V) (g : G) : (ofCharacter ρ).val g = ρ.character g :=
   (rfl)
 
+/-- Inverting the group element in a character gives the character of the dual
+representation: `χ_{ρ*}(g) = χ_ρ(g⁻¹)`. For a free module of infinite rank both sides are `0`. -/
+@[simp]
+theorem invMap_ofCharacter {V : Type w} [AddCommGroup V] [Module k V] [Module.Free k V]
+    (ρ : Representation k G V) : invMap (ofCharacter ρ) = ofCharacter ρ.dual := by
+  ext g
+  simp only [invMap_apply, ofCharacter_apply, Representation.character_dual]
+
 end ClassFunction
 
 namespace ClassFunction
 
 variable {k : Type u} {G : Type v} [Field k] [Group G]
-
-/-- Inverting the group element in a character gives the character of the dual
-representation: `χ_{ρ*}(g) = χ_ρ(g⁻¹)`. For an infinite-dimensional space both sides are `0`, since
-the trace is `0` there. -/
-@[simp]
-theorem invMap_ofCharacter {V : Type w} [AddCommGroup V] [Module k V]
-    (ρ : Representation k G V) : invMap (ofCharacter ρ) = ofCharacter ρ.dual :=
-  Subtype.ext (funext fun g => by
-    rw [invMap_apply, ofCharacter_apply, ofCharacter_apply]
-    by_cases hV : FiniteDimensional k V
-    · exact (Representation.char_dual ρ g).symm
-    · have hVd : ¬ Module.Finite k (Module.Dual k V) := fun h =>
-        hV ((Module.finite_dual_iff k).mp h)
-      simp [ρ.character_eq_zero_of_not_finite hV, ρ.dual.character_eq_zero_of_not_finite hVd])
 
 /-- The character of a finite-dimensional bundled representation is a class function. -/
 noncomputable def ofFDRep (V : FDRep k G) : ClassFunction k G :=
@@ -600,5 +591,17 @@ theorem comp_mem_classFunction {M : Type*} [CommMonoid M] (χ : G →* M) (f : M
     (fun g => f (χ g)) ∈ TauCeti.ClassFunction k G :=
   TauCeti.ClassFunction.mem_iff.2 fun _ h =>
     congrArg f (isConj_iff_eq.1 (χ.map_isConj (isConj_iff.2 ⟨h, rfl⟩))).symm
+
+/-- Pulling the character of a representation back along a group homomorphism `φ` gives the
+character of the representation composed with `φ`. For `φ = S.subtype` this is the character of the
+restriction to the subgroup `S`. -/
+@[simp]
+theorem comap_ofCharacter {k G H V : Type*} [CommRing k] [Group G] [Group H] [AddCommGroup V]
+    [Module k V] (φ : H →* G) (ρ : Representation k G V) :
+    TauCeti.ClassFunction.comap φ (TauCeti.ClassFunction.ofCharacter ρ) =
+      TauCeti.ClassFunction.ofCharacter (ρ.comp φ) := by
+  ext h
+  simp only [TauCeti.ClassFunction.comap_apply, TauCeti.ClassFunction.ofCharacter_apply,
+    Representation.character_comp, Function.comp_apply]
 
 end MonoidHom

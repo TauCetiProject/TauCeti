@@ -8,25 +8,38 @@ module
 public import Mathlib.Data.Finset.NatAntidiagonal
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Order.Interval.Finset.Nat
--- Proof-only: Gauss's summation formula and counting with `sum_boole`.
+-- Proof-only: Gauss's summation formula, sums over antidiagonals and counting with `sum_boole`.
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.BigOperators.NatAntidiagonal
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import TauCeti.Algebra.BigOperators.NatAntidiagonal
 
 /-!
 # Pairs and triples of natural numbers with bounded or prescribed sum
 
 The pairs `(i, j)` of natural numbers with `i + j < m` are the union of the antidiagonals
-`i + j = s` for `s < m`, and there are `m (m + 1) / 2` of them. Similarly, there are
-`binom(N - 1, 2)` ordered triples of positive integers with sum `N`.
+`i + j = s` for `s < m`, and there are `m (m + 1) / 2` of them. The antidiagonal `i + j = n` has
+`⌊(n + 1) / 2⌋` pairs with `i < j`. Similarly, there are `binom(N - 1, 2)` ordered triples of
+positive integers with sum `N`.
 
 ## Main results
 
+* `Finset.Nat.card_filter_fst_lt_snd_antidiagonal`: there are `⌊(n + 1) / 2⌋` pairs `(i, j)` with
+  `i < j` and `i + j = n`.
 * `Finset.Nat.two_mul_card_biUnion_range_antidiagonal`: the union of the antidiagonals
   `i + j = s` for `s < m` has `m (m + 1) / 2` elements.
 * `Finset.Nat.card_filter_Icc_triple`: there are `binom(N - 1, 2)` ordered triples of positive
   integers with sum `N`.
 * `Finset.Nat.div_eq_zero_of_mem_antidiagonal`: both coordinates of any pair in `antidiagonal n`
   vanish upon Euclidean division by `d > n`.
+
+## References
+
+* The count `Finset.Nat.card_filter_fst_lt_snd_antidiagonal` is a step inside the proof of
+  `prod_inv_one_sub_eq_prod_upperCellsSumLt` in
+  `EnumerativeCombinatorics/PlanePartition/Symmetric.lean` of
+  <https://github.com/AxiomMath/EnumerativeCombinatorics> (Colin Defant, Apache-2.0, commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`).
 -/
 
 public section
@@ -48,15 +61,7 @@ theorem two_mul_card_biUnion_range_antidiagonal (m : ℕ) :
 theorem card_filter_Icc_triple (N : ℕ) :
     #{x ∈ Icc 1 N ×ˢ Icc 1 N ×ˢ Icc 1 N | x.1 + x.2.1 + x.2.2 = N} = (N - 1).choose 2 := by
   have hc (a b : ℕ) : #{c ∈ Icc 1 N | a + b + c = N} = if a + b < N then 1 else 0 := by
-    split_ifs with h
-    · rw [Finset.card_eq_one]
-      refine ⟨N - (a + b), ?_⟩
-      ext c
-      simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_singleton]
-      omega
-    · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      simp only [Finset.mem_Icc]
-      omega
+    rw [Finset.card_filter, sum_Icc_ite_add_eq N a b fun _ ↦ 1]
   have hb (a : ℕ) : #{b ∈ Icc 1 N | a + b < N} = N - 1 - a := by
     have : ({b ∈ Icc 1 N | a + b < N} : Finset ℕ) = Ico 1 (N - a) := by
       ext b
@@ -83,5 +88,15 @@ theorem div_eq_zero_of_mem_antidiagonal {d n : ℕ} {ij : ℕ × ℕ}
     ij.1 / d = 0 ∧ ij.2 / d = 0 :=
   ⟨Nat.div_eq_of_lt ((HasAntidiagonal.antidiagonal.fst_le hij).trans_lt hn),
    Nat.div_eq_of_lt ((HasAntidiagonal.antidiagonal.snd_le hij).trans_lt hn)⟩
+
+/-- **There are `⌊(n + 1) / 2⌋` pairs `(i, j)` of natural numbers with `i < j` and
+`i + j = n`.** -/
+@[simp]
+theorem card_filter_fst_lt_snd_antidiagonal (n : ℕ) :
+    #{p ∈ antidiagonal n | p.1 < p.2} = (n + 1) / 2 := by
+  rw [card_filter, sum_antidiagonal_eq_sum_range_succ (fun i j ↦ if i < j then 1 else 0),
+    ← card_filter, ← card_range ((n + 1) / 2)]
+  congr 1
+  grind
 
 end Finset.Nat

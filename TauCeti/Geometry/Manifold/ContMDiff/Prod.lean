@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.ContMDiff.Defs
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
@@ -37,8 +38,12 @@ slice.
   one of the last two factors of a three-factor product preserves joint regularity.
 * `ContMDiffAt.differentiableAt_slice_fst`: a jointly differentiable family is differentiable
   in its scalar variable at a fixed manifold parameter.
+* `ContMDiffAt.hasDerivAt_deriv_slice_snd`: a function on `M × 𝕜` which is jointly
+  differentiable at a point is differentiable in its scalar variable there.
 * `ContMDiffAt.mdifferentiableAt_slice_right`, `ContMDiffAt.mdifferentiableAt_slice_left`: a
   jointly `C^n` family of maps, `n ≠ 0`, has differentiable slices in each variable.
+* `ContMDiffAt.contMDiffAt_prod_prod_slice_right`: fixing the first factor of a product
+  `(N × N') × M` of manifolds preserves joint regularity in the other two.
 * `TauCeti.contMDiff_prod_prod_modelWithCornersSelf_iff`,
   `TauCeti.contMDiffOn_prod_prod_modelWithCornersSelf_iff`,
   `TauCeti.contMDiffAt_prod_prod_modelWithCornersSelf_iff`: the same bridge on the left factor of
@@ -134,6 +139,14 @@ theorem ContMDiffAt.differentiableAt_slice_fst
     DifferentiableAt 𝕜 (fun s ↦ u s x) t :=
   (hu.comp t (contMDiffAt_id.prodMk contMDiffAt_const)).contDiffAt.differentiableAt hk
 
+/-- The slice `t ↦ F (x, t)` of a function on `M × 𝕜` which is `C^k`, `k ≠ 0`, at `(x, t)` is
+differentiable at `t`. -/
+theorem ContMDiffAt.hasDerivAt_deriv_slice_snd {F : M × 𝕜 → E₂} {k : ℕ∞ω} {x : M} {t : 𝕜}
+    (hF : ContMDiffAt (I'.prod 𝓘(𝕜)) 𝓘(𝕜, E₂) k F (x, t)) (hk : k ≠ 0) :
+    HasDerivAt (fun s ↦ F (x, s)) (deriv (fun s ↦ F (x, s)) t) t :=
+  ((hF.comp t (contMDiffAt_const.prodMk contMDiffAt_id)).contDiffAt.differentiableAt
+    hk).hasDerivAt
+
 /-- A family `F` of maps which is jointly `C^n`, `n ≠ 0`, at `(x, y)` has its slice `F x`
 differentiable at `y`. -/
 theorem ContMDiffAt.mdifferentiableAt_slice_right {F : E₁ → E₂ → M} {x : E₁} {y : E₂}
@@ -147,6 +160,20 @@ theorem ContMDiffAt.mdifferentiableAt_slice_left {F : E₁ → E₂ → M} {x : 
     (hF : ContMDiffAt 𝓘(𝕜, E₁ × E₂) I' n (fun z : E₁ × E₂ ↦ F z.1 z.2) (x, y)) (hn : n ≠ 0) :
     MDifferentiableAt 𝓘(𝕜, E₁) I' (fun u ↦ F u y) x :=
   (hF.comp x (contDiff_prodMk_left y).contMDiff.contMDiffAt).mdifferentiableAt hn
+
+/-- If a map `f` from a product `(N × N') × M` of manifolds is `C^n` at `((p, z), x)`, then its
+slice `(z, x) ↦ f ((p, z), x)` at the fixed first factor `p` is `C^n` at `(z, x)`. -/
+theorem ContMDiffAt.contMDiffAt_prod_prod_slice_right
+    {E₃ H₃ N : Type*} [NormedAddCommGroup E₃] [NormedSpace 𝕜 E₃] [TopologicalSpace H₃]
+    {I₃ : ModelWithCorners 𝕜 E₃ H₃} [TopologicalSpace N] [ChartedSpace H₃ N]
+    {E₄ H₄ N' : Type*} [NormedAddCommGroup E₄] [NormedSpace 𝕜 E₄] [TopologicalSpace H₄]
+    {I₄ : ModelWithCorners 𝕜 E₄ H₄} [TopologicalSpace N'] [ChartedSpace H₄ N']
+    {E₅ H₅ X : Type*} [NormedAddCommGroup E₅] [NormedSpace 𝕜 E₅] [TopologicalSpace H₅]
+    {I₅ : ModelWithCorners 𝕜 E₅ H₅} [TopologicalSpace X] [ChartedSpace H₅ X]
+    {f : (N × N') × M → X} {p : N} {z : N'} {x : M}
+    (hf : ContMDiffAt ((I₃.prod I₄).prod I') I₅ n f ((p, z), x)) :
+    ContMDiffAt (I₄.prod I') I₅ n (fun r : N' × M ↦ f ((p, r.1), r.2)) (z, x) :=
+  hf.comp (z, x) ((contMDiff_const.prodMk contMDiff_fst).prodMk contMDiff_snd).contMDiffAt
 
 namespace TauCeti
 

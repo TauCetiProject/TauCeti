@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Path.Strict
-public import Mathlib.CategoryTheory.Bicategory.Functor.Pseudofunctor
+public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 
 /-!
 # Evaluation of the strict path bicategory
@@ -22,6 +22,8 @@ by the identity 2-cell of its evaluation. These comparisons retain all genuine
 2-cells of `B` and make explicit the representation of arbitrary paths. The inverse
 local functors are the action of the singleton pseudofunctor `singleton`; composing
 this pseudofunctor with evaluation recovers the identity pseudofunctor of `B`.
+
+When `B` is strict, so is evaluation (`strictEvaluation`).
 
 ## References
 
@@ -96,6 +98,21 @@ theorem evaluation_mapId (a : Paths B) : (evaluation B).mapId a = Iso.refl (𝟙
 theorem evaluation_mapComp (p : a ⟶ b) (q : b ⟶ c) :
     (evaluation B).mapComp p q = Path.evalComp p q :=
   (rfl)
+
+variable (B) in
+/-- For a strict bicategory `B`, evaluation of paths is a strict pseudofunctor. -/
+-- The object and arrow maps must compute in dependent types during simplification.
+@[expose]
+def strictEvaluation [Strict B] : StrictPseudofunctor (Paths B) B where
+  toPseudofunctor := evaluation B
+  map_id _ := rfl
+  mapId_eq_eqToIso _ := rfl
+  map_comp p q := Path.eval_comp p q
+  mapComp_eq_eqToIso p q := Path.evalComp_eq_eqToIso p q
+
+@[simp]
+theorem strictEvaluation_toPseudofunctor [Strict B] :
+    (strictEvaluation B).toPseudofunctor = evaluation B := rfl
 
 private theorem singleton_associator {x y z t : B} (f : x ⟶ y) (g : y ⟶ z) (h : z ⟶ t) :
     (α_ f g h).hom = 𝟙 _ ≫ Path.whiskerRightEval (p := (f ≫ g).toPath)

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Topology.ContinuousMap.Algebra
+public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.Path
 
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
@@ -48,20 +49,27 @@ vanish somewhere and is continuous wherever they do not.
 * `ContinuousMap.exists_path_eq_div_norm`: normalization on the unit interval with equal
   endpoint directions gives a loop in `Circle`.
 * `Circle.ne_zero_of_coe_eq_div_norm`: a point of the circle equal to `w / ‖w‖` forces `w ≠ 0`.
+* `Circle.norm_ofReal_mul_coe`: for `0 ≤ R` and `u` on the circle, `‖(R : ℂ) * u‖ = R`.
 * `Complex.coe_circleDirection`, `Complex.circleDirection_zero`,
   `Complex.circleDirection_eq_exp_arg`, `Complex.ofReal_norm_mul_circleDirection`: the direction
   of `z ≠ 0` is `z / ‖z‖`, that of `0` is `1`, it is `exp (i arg z)`, and `z = ‖z‖ ·` its
   direction.
-* `Complex.circleDirection_coe`, `Complex.circleDirection_ofReal_mul_of_pos`: a point of the
-  circle is its own direction, and positive real multiples keep the direction.
+* `Complex.circleDirection_coe`, `Complex.circleDirection_one`,
+  `Complex.circleDirection_ofReal_mul_of_pos`: a point of the circle is its own direction, in
+  particular `1` is, and positive real multiples keep the direction.
+* `Complex.circleDirection_smul`: rotating `z ≠ 0` by a point of the circle rotates its direction.
 * `Complex.continuousAt_circleDirection`, `ContinuousOn.circleDirection`: the direction is
   continuous away from `0`.
 * `ContinuousMap.normalizeToCircle_apply`: radial normalization is the pointwise direction.
+* `ContinuousMap.homotopic_of_circleDirection_homotopy` gives a homotopy between the normalized
+  endpoints of a nowhere-zero complex family.
 -/
 
 public section
 
 noncomputable section
+
+open scoped unitInterval
 
 namespace ContinuousMap
 
@@ -136,6 +144,11 @@ theorem ne_zero_of_coe_eq_div_norm {z : Circle} {w : ℂ} (h : (z : ℂ) = w / �
   rintro rfl
   simp at h
 
+/-- The point `R u` of the circle `‖z‖ = R` in `ℂ`, for `0 ≤ R` and `u` on the unit circle, has
+norm `R`. -/
+theorem norm_ofReal_mul_coe {R : ℝ} (hR : 0 ≤ R) (u : Circle) : ‖(R : ℂ) * u‖ = R := by
+  rw [norm_mul, Circle.norm_coe, mul_one, Complex.norm_real, Real.norm_of_nonneg hR]
+
 end Circle
 
 namespace Complex
@@ -184,6 +197,11 @@ theorem circleDirection_coe (ζ : Circle) : circleDirection ζ = ζ := by
   rw [coe_circleDirection_eq]
   exact congrArg Subtype.val h
 
+/-- The direction of `1` is `1`. -/
+@[simp]
+theorem circleDirection_one : circleDirection 1 = 1 := by
+  simpa using circleDirection_coe 1
+
 /-- A positive real multiple of a complex number has the same direction. -/
 @[simp]
 theorem circleDirection_ofReal_mul_of_pos {r : ℝ} (hr : 0 < r) (z : ℂ) :
@@ -194,6 +212,15 @@ theorem circleDirection_ofReal_mul_of_pos {r : ℝ} (hr : 0 < r) (z : ℂ) :
     ext1
     rw [coe_circleDirection (mul_ne_zero hr' hz), coe_circleDirection hz, norm_mul, norm_real,
       Real.norm_of_nonneg hr.le, ofReal_mul, mul_div_mul_left _ _ hr']
+
+/-- Rotating a nonzero complex number by a point `g` of the circle rotates its direction by `g`. -/
+@[simp]
+theorem circleDirection_smul (g : Circle) {z : ℂ} (hz : z ≠ 0) :
+    circleDirection (g • z) = g * circleDirection z := by
+  have hgz : g • z ≠ 0 := by simpa [Circle.smul_def] using hz
+  ext1
+  rw [coe_circleDirection hgz, Circle.coe_mul, coe_circleDirection hz, Circle.smul_def, smul_eq_mul,
+    norm_mul, Circle.norm_coe, one_mul, mul_div_assoc]
 
 /-- The direction map is continuous away from `0`. -/
 theorem continuousAt_circleDirection {z : ℂ} (hz : z ≠ 0) : ContinuousAt circleDirection z :=
@@ -218,6 +245,14 @@ variable {X : Type*} [TopologicalSpace X]
 theorem normalizeToCircle_apply (f : C(X, ℂ)) (hf : ∀ x, f x ≠ 0) (x : X) :
     f.normalizeToCircle hf x = (f x).circleDirection :=
   Circle.ext <| by rw [coe_normalizeToCircle_apply, Complex.coe_circleDirection (hf x)]
+
+/-- The endpoint directions of a nowhere-zero continuous complex family are homotopic. -/
+theorem homotopic_of_circleDirection_homotopy (F : C(I × X, ℂ)) (hne : ∀ w, F w ≠ 0)
+    {f g : C(X, Circle)} (h₀ : ∀ z, f z = (F (0, z)).circleDirection)
+    (h₁ : ∀ z, g z = (F (1, z)).circleDirection) : f.Homotopic g :=
+  ⟨{ toContinuousMap := F.normalizeToCircle hne
+     map_zero_left := fun z ↦ (F.normalizeToCircle_apply hne (0, z)).trans (h₀ z).symm
+     map_one_left := fun z ↦ (F.normalizeToCircle_apply hne (1, z)).trans (h₁ z).symm }⟩
 
 end ContinuousMap
 

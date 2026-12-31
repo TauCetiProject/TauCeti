@@ -152,16 +152,9 @@ simple Killing coroot of the correspondingly numbered Lie-algebra generator. -/
       ((t.rationalRootSystem ht).coroot (t.simpleIndex ht i)) =
       (rootSystem (t.cartanSubalgebra ht)).coroot
         ((t.lieBasis ht).baseSupportEquiv i) := by
-    simpa only [rationalRootSystemEquiv, rationalLieBaseSupportEquiv, Equiv.trans_apply,
-      Equiv.symm_apply_apply, coe_simpleSupportEquiv] using
-      equivOfCartanMatrixEq_coweightEquiv_symm_apply_coroot (t.rationalBase ht) (t.lieBasis ht).base
-        (t.rationalLieBaseSupportEquiv ht) (t.cartanMatrix_rationalLieBaseSupportEquiv ht)
-        (t.simpleSupportEquiv ht i)
+    rw [RootPairing.Equiv.coweightEquiv_symm_coroot, ← rootEquiv_eq_indexEquiv,
+      rootEquiv_simpleIndex]
   simpa only [coroot_rationalRootSystem_simpleIndex] using h
-
-/-- The `i`-th vector of the Cartan basis is the `i`-th coroot generator of the numbered basis. -/
-private theorem cartanBasis_eq_h' (i : Fin t.rank) : t.cartanBasis ht i = (t.lieBasis ht).h' i :=
-  Subtype.ext (t.coe_cartanBasis ht i)
 
 /-- Every Killing coroot has the simple-coroot coordinates of the pinned integral datum. -/
 theorem coroot_rootEquiv_eq_sum (α : Fin t.numRoots) :
@@ -171,14 +164,11 @@ theorem coroot_rootEquiv_eq_sum (α : Fin t.numRoots) :
   let E := t.rationalRootSystemEquiv ht
   have hcoroot : E.coweightEquiv.symm ((t.rationalRootSystem ht).coroot α) =
       (rootSystem (t.cartanSubalgebra ht)).coroot (t.rootEquiv ht α) := by
-    apply E.coweightEquiv.injective
-    rw [LinearEquiv.apply_symm_apply, RootPairing.Equiv.coweightEquiv_apply]
-    simpa only [rootEquiv_eq_indexEquiv, Equiv.symm_apply_apply] using
-      (RootPairing.Hom.coroot_coweightMap_apply _ _ (E.indexEquiv α) E.toHom).symm
+    rw [RootPairing.Equiv.coweightEquiv_symm_coroot, rootEquiv_eq_indexEquiv]
   have hsimple (i : Fin t.rank) :
       E.coweightEquiv.symm (Pi.single i 1) = t.cartanBasis ht i := by
     rw [rationalRootSystemEquiv_coweightEquiv_symm_single, rootSystem_coroot_apply,
-      (t.lieBasis ht).coroot_eq_h', cartanBasis_eq_h']
+      (t.lieBasis ht).coroot_eq_h', cartanBasis_apply]
   have hexp := congrArg E.coweightEquiv.symm
     (pi_eq_sum_univ' ((t.rationalRootSystem ht).coroot α))
   rw [map_sum] at hexp
@@ -205,7 +195,7 @@ value `⟨α, αᵢ^∨⟩` on the `i`-th Cartan generator `hᵢ = αᵢ^∨`, w
       coroot'_simpleIndex_apply]
   have h := (t.rationalRootSystemEquiv ht).toHom.pairing (i := α) (j := t.simpleIndex ht i)
   rw [← rootEquiv_eq_indexEquiv, rootEquiv_simpleIndex, rootSystem_pairing_apply, hcoroot] at h
-  exact (congrArg _ (cartanBasis_eq_h' t ht i)).trans (h.trans hpairing)
+  exact (congrArg _ (t.cartanBasis_apply ht i)).trans (h.trans hpairing)
 
 /-- **A weight is the root with a given number exactly when it takes the values of that root of the
 pinned datum on the Cartan generators.** The Cartan generators are a basis of the Cartan

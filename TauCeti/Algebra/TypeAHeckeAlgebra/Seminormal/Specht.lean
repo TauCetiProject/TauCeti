@@ -55,12 +55,6 @@ open YoungTableau _root_.Representation
 
 variable (K : Type*) [Field K] [CharZero K] (μ : YoungDiagram)
 
-/-- At `q = 1` the additive content of a positive integer `d` is `d`, which does not vanish in
-characteristic zero: this makes the seminormal representation at `q = 1` defined. -/
-private theorem additiveContent_one_sq_ne_zero {d : ℕ} (hd : 0 < d) :
-    additiveContent (((1 : Kˣ) : K) ^ 2) d ≠ 0 := by
-  simpa [additiveContent_one] using hd.ne'
-
 /-- **Young's seminormal form** of the symmetric group `Sₙ`, `n = μ.card`, over a field `K` of
 characteristic zero, on the functions on the standard Young tableaux of shape `μ`: Hoefsmit's
 seminormal representation of `H_n(1)` transported along
@@ -71,12 +65,14 @@ sends the vector `v_U` to `(1 / d) v_U` when `|d| = 1`, to `(1 / d) v_U + v_(s_i
 noncomputable def youngSeminormalRep :
     Representation K (Equiv.Perm (Fin μ.card)) (StandardYoungTableau μ → K) :=
   groupRepresentationEquiv (permCoxeterSystem μ.card) inv_one.symm
-    (seminormalRep 1 μ (fun _ hd _ => additiveContent_one_sq_ne_zero K hd))
+    (seminormalRep 1 μ
+      (fun _ hd _ => additiveContent_sq_natCast_ne_zero_of_eq_inv inv_one.symm hd))
 
 /-- Young's seminormal form acts through the Hecke seminormal representation at `q = 1`. -/
 theorem youngSeminormalRep_apply (σ : Equiv.Perm (Fin μ.card)) :
     youngSeminormalRep K μ σ =
-      seminormalRep 1 μ (by exact fun _ hd _ => additiveContent_one_sq_ne_zero K hd)
+      seminormalRep 1 μ
+        (fun _ hd _ => additiveContent_sq_natCast_ne_zero_of_eq_inv inv_one.symm hd)
         (Tw 1 (permCoxeterSystem μ.card) σ) :=
   groupRepresentationEquiv_apply _ _ _ σ
 
@@ -85,7 +81,8 @@ transported along `TauCeti.TypeAHeckeAlgebra.groupAlgebraEquiv`. -/
 @[simp]
 theorem asAlgebraHom_youngSeminormalRep (a : MonoidAlgebra K (Equiv.Perm (Fin μ.card))) :
     (youngSeminormalRep K μ).asAlgebraHom a =
-      seminormalRep 1 μ (by exact fun _ hd _ => additiveContent_one_sq_ne_zero K hd)
+      seminormalRep 1 μ
+        (fun _ hd _ => additiveContent_sq_natCast_ne_zero_of_eq_inv inv_one.symm hd)
         ((groupAlgebraEquiv (permCoxeterSystem μ.card) inv_one.symm).symm a) :=
   asAlgebraHom_groupRepresentationEquiv _ _ _ _
 
@@ -134,7 +131,8 @@ instance isIrreducible_youngSeminormalRep : (youngSeminormalRep K μ).IsIrreduci
   have : Nonempty (StandardYoungTableau μ) := ⟨StandardYoungTableau.rowSuperstandard μ⟩
   refine isIrreducible_of_asAlgebraHom_surjective _ fun f => ?_
   obtain ⟨x, rfl⟩ :=
-    seminormalRep_surjective (q := (1 : Kˣ)) (fun _ hd _ => additiveContent_one_sq_ne_zero K hd) f
+    seminormalRep_surjective (q := (1 : Kˣ))
+      (fun _ hd _ => additiveContent_sq_natCast_ne_zero_of_eq_inv inv_one.symm hd) f
   exact ⟨groupAlgebraEquiv (permCoxeterSystem μ.card) inv_one.symm x, by
     rw [asAlgebraHom_youngSeminormalRep, AlgEquiv.symm_apply_apply]⟩
 
@@ -169,7 +167,8 @@ theorem spechtEquivSeminormalRep_apply
 Hecke seminormal representation using nonvanishing of positive integers in characteristic zero. -/
 noncomputable def spechtEquivYoungSeminormal :
     (spechtSubrepresentation (R := K) μ).toRepresentation.Equiv (youngSeminormalRep K μ) :=
-  spechtEquivSeminormalRep K μ (fun _ hd _ => additiveContent_one_sq_ne_zero K hd)
+  spechtEquivSeminormalRep K μ
+    (fun _ hd _ => additiveContent_sq_natCast_ne_zero_of_eq_inv inv_one.symm hd)
 
 /-- The Specht comparison evaluates the Hecke seminormal equivalence on the inverse
 specialization of a Specht vector. -/
@@ -178,7 +177,7 @@ theorem spechtEquivYoungSeminormal_apply
     (v : (spechtSubrepresentation (R := K) μ).toSubmodule) :
     spechtEquivYoungSeminormal K μ v =
       youngPolytabloidSeminormalEquiv (q := (1 : Kˣ))
-        (by exact fun _ hd _ => additiveContent_one_sq_ne_zero K hd)
+        (fun _ hd _ => additiveContent_sq_natCast_ne_zero_of_eq_inv inv_one.symm hd)
         ((youngPolytabloidSubmoduleEquiv μ).symm v) := (rfl)
 
 omit [CharZero K] in

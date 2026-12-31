@@ -62,6 +62,8 @@ target is a finite projective module, hence complete and Hausdorff for its natur
 * `TauCeti.Huber.Pair.Hom.isFinite_of_finite_of_isIntegral_plus`: over a Tate ring, a
   module-finite morphism into a complete Hausdorff pair whose target plus ring is integral over the
   image of the source plus ring is finite.
+* `TauCeti.Huber.Pair.Hom.IsFiniteEtale.completeSpace_and_t2Space`: over a complete Hausdorff
+  ring, the target of a finite étale morphism of Huber pairs is complete and Hausdorff.
 * `TauCeti.Huber.Pair.Hom.IsFiniteEtale.isFinite`: over a complete Hausdorff Tate ring, a finite
   étale morphism of Huber pairs is finite.
 
@@ -69,6 +71,8 @@ target is a finite projective module, hence complete and Hausdorff for its natur
 
 * R. Huber, *Étale cohomology of rigid analytic varieties and adic spaces*, Aspects of
   Mathematics E30 (1996), §1.4, (1.4.2), and Example 1.6.6(ii).
+* K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory, II: Imperfect period rings*, §1.2,
+  Remark 1.2.4.
 * B. Zavyalov, *Quotients of admissible formal schemes and adic spaces by finite groups*,
   Appendix B.2, Definition B.2.6 and Lemmas B.2.8–B.2.9.
 * [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), Definition 8.42.
@@ -242,11 +246,16 @@ section FiniteEtale
 
 variable {B : Type*} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
   {A : Type*} [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
-  [IsTateRing A] [CompleteSpace A] [T2Space A] {S : Pair A} {U : Pair B}
+  [CompleteSpace A] [T2Space A]
 
-/-- **A finite étale morphism of Huber pairs over a complete Hausdorff Tate ring is finite**
-(compare Huber 1996, Example 1.6.6(ii), stated for noetherian complete f-adic rings). -/
-theorem Hom.IsFiniteEtale.isFinite {φ : Hom S U} (hφ : φ.IsFiniteEtale) : φ.IsFinite := by
+/-- **The target of a finite étale morphism is complete and Hausdorff.** If `(A, A⁺) → (B, B⁺)` is
+finite étale and `A` is complete and Hausdorff, then `B` is complete and Hausdorff for the uniform
+structure of its topological additive group: `B` is a finite projective `A`-module with its natural
+topology, hence naturally complete (Kedlaya–Liu II, Remark 1.2.4). -/
+theorem Hom.IsFiniteEtale.completeSpace_and_t2Space [IsHuberRing A] {S : Pair A} {U : Pair B}
+    {φ : Hom S U} (hφ : φ.IsFiniteEtale) :
+    letI := IsTopologicalAddGroup.rightUniformSpace B
+    CompleteSpace B ∧ T2Space B := by
   let _ : Algebra A B := φ.toRingHom.toAlgebra
   have : Module.Finite A B := hφ.finite
   have : Algebra.Etale A B := hφ.etale
@@ -255,7 +264,16 @@ theorem Hom.IsFiniteEtale.isFinite {φ : Hom S U} (hφ : φ.IsFiniteEtale) : φ.
   have : Module.Projective A B := Module.Flat.projective_of_finitePresentation
   let _ : UniformSpace B := IsTopologicalAddGroup.rightUniformSpace B
   have : IsUniformAddGroup B := isUniformAddGroup_of_addCommGroup
-  obtain ⟨_, _⟩ := isNaturallyComplete_iff.mp (IsNaturallyComplete.of_projective (A := A) (M := B))
+  exact isNaturallyComplete_iff.mp (IsNaturallyComplete.of_projective (A := A) (M := B))
+
+variable [IsTateRing A] {S : Pair A} {U : Pair B}
+
+/-- **A finite étale morphism of Huber pairs over a complete Hausdorff Tate ring is finite**
+(compare Huber 1996, Example 1.6.6(ii), stated for noetherian complete f-adic rings). -/
+theorem Hom.IsFiniteEtale.isFinite {φ : Hom S U} (hφ : φ.IsFiniteEtale) : φ.IsFinite := by
+  let _ : UniformSpace B := IsTopologicalAddGroup.rightUniformSpace B
+  have : IsUniformAddGroup B := isUniformAddGroup_of_addCommGroup
+  obtain ⟨_, _⟩ := hφ.completeSpace_and_t2Space
   refine isFinite_of_finite_of_isIntegral_plus hφ.finite fun b hb ↦ ?_
   rw [hφ.plus_eq] at hb
   exact (mem_integralClosure_iff _ _).mp hb

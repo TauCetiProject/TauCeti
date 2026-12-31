@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Instances.Stiefel.Fiber
 public import TauCeti.Geometry.Manifold.Instances.Stiefel.LinearIsometry
 public import TauCeti.Topology.Homotopy.HurewiczFibration.LocallyTrivial
-public import TauCeti.Topology.Homotopy.SerreFibration.Connected
+public import TauCeti.Topology.Homotopy.SerreFibration.TotalSpace
 import TauCeti.Geometry.Manifold.Instances.Stiefel.Homogeneous
 import TauCeti.Topology.FiberBundle.Empty
 import TauCeti.Topology.Grassmannian.StiefelFibration.ForgetLast
@@ -249,12 +249,13 @@ section Connectivity
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- **Connectivity of Stiefel manifolds.** For a finite-dimensional real inner product space `E`,
+/-- **Connectivity of Stiefel manifolds.** For a real inner product space `E`,
 the Stiefel manifold `V_k(E)` is `(finrank ℝ E - k - 1)`-connected: its homotopy group indexed by
 a finite type `M` is trivial whenever `Nat.card M + k < finrank ℝ E`. -/
-theorem subsingleton_homotopyGroup_stiefel [FiniteDimensional ℝ E] {M : Type*} {k : ℕ}
+theorem subsingleton_homotopyGroup_stiefel {M : Type*} {k : ℕ}
     (h : Nat.card M + k < finrank ℝ E) (v : stiefel E k) :
     Subsingleton (HomotopyGroup M (stiefel E k) v) := by
+  have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
   let L : E ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ E)) := (stdOrthonormalBasis ℝ E).repr
   let φ : stiefel E k ≃ₜ finiteOrthonormalFrame ℝ k (finrank ℝ E) :=
     (L.stiefelHomeomorph k).trans (stiefel.finiteOrthonormalFrameHomeomorph k (finrank ℝ E))
@@ -262,8 +263,9 @@ theorem subsingleton_homotopyGroup_stiefel [FiniteDimensional ℝ E] {M : Type*}
   exact (HomotopyGroup.homeomorphEquiv φ v).subsingleton
 
 /-- For `k < finrank ℝ E`, the Stiefel manifold `V_k(E)` is path-connected. -/
-theorem pathConnectedSpace_stiefel [FiniteDimensional ℝ E] {k : ℕ} (h : k < finrank ℝ E) :
+theorem pathConnectedSpace_stiefel {k : ℕ} (h : k < finrank ℝ E) :
     PathConnectedSpace (stiefel E k) := by
+  have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
   obtain ⟨v, hv⟩ := (nonempty_stiefel (E := E) (k := k)).2 h.le
   exact (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (N := Fin 0) ⟨v, hv⟩).2
     (subsingleton_homotopyGroup_stiefel (by simpa using h) ⟨v, hv⟩)
@@ -274,21 +276,10 @@ are nonempty and `(n - k - 1)`-connected. -/
 theorem isNConnected_stiefelProj_zero {n k : ℕ} (hE : finrank ℝ E = n + 1) (hk : k ≤ n) :
     (⟨stiefelProj E (k + 1) 0, continuous_stiefelProj 0⟩ :
       C(stiefel E (k + 1), sphere (0 : E) 1)).IsNConnected (n - k) := by
-  have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
-  have : Fact (finrank ℝ E = n + 1) := ⟨hE⟩
-  refine (TopCat.isNConnected_iff_of_mem_serreFibrations
-    (TopCat.mem_serreFibrations_stiefelProj_zero E k) (n - k)).2 fun p ↦ ?_
-  have hperp : finrank ℝ (ℝ ∙ (p : E))ᗮ = n :=
-    Submodule.finrank_orthogonal_span_singleton (ne_zero_of_mem_unit_sphere p)
-  refine ⟨?_, fun e m hm ↦ ?_⟩
-  · obtain ⟨x, hx⟩ := (nonempty_stiefel (E := (ℝ ∙ (p : E))ᗮ) (k := k)).2 (by omega)
-    exact ⟨stiefelFrameHomeomorph p k ⟨x, hx⟩⟩
-  · let φ : (_root_.TopCat.ofHom ⟨stiefelProj E (k + 1) 0, continuous_stiefelProj 0⟩ :
-        _root_.TopCat.of (stiefel E (k + 1)) ⟶ _root_.TopCat.of (sphere (0 : E) 1)).fiber p ≃ₜ
-        stiefel (ℝ ∙ (p : E))ᗮ k :=
-      ((Homeomorph.refl _).subtype fun _ ↦ Iff.rfl).trans (stiefelFrameHomeomorph p k).symm
-    have := subsingleton_homotopyGroup_stiefel (M := Fin m) (by simp [hperp]; omega) (φ e)
-    exact (HomotopyGroup.homeomorphEquiv φ e).subsingleton
+  have : Nonempty (stiefel (EuclideanSpace ℝ (Fin n)) k) :=
+    (nonempty_stiefel.2 (by simpa using hk)).to_subtype
+  exact isNConnected_of_exists_trivialization (exists_trivialization_stiefelProj_zero hE k)
+    fun x m hm ↦ subsingleton_homotopyGroup_stiefel (M := Fin m) (by simp; omega) x
 
 end Connectivity
 

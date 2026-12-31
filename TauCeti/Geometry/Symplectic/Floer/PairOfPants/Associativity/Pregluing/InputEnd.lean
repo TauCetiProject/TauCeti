@@ -538,8 +538,6 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueAffineEnd_add_
         associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y Complex.I) z)
       (G'' z y) y)
     (hG'K : ∀ z y, ‖G'' z y‖ ≤ M) (hG'L : ∀ z, LipschitzWith P (G'' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y
         Complex.I)) y)
@@ -603,7 +601,7 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueAffineEnd_add_
   exact ω.exists_eventually_exists_norm_le_ae_floerConformal_add (G' := fun _ ↦ G'')
     (hasBoundedGeometry_movingEndsWeight _) (finite_compl_setOf_forall_equivRealProdCLM_symm_ne _)
     hκ hw hB' hp hpt hCF hJc (fun _ ↦ hGc) hJ'c (fun _ ↦ hG'c) hJC hJ hJ'K hJ'L (fun _ ↦ hG)
-    (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt) hQ
+    (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKt) hQ
 
 /-- **Gluing a Floer cylinder into an input end of the associativity family gives classical
 solutions.** Under the hypotheses of
@@ -679,8 +677,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_assoc
         associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y Complex.I) z)
       (G'' z y) y)
     (hG'K : ∀ z y, ‖G'' z y‖ ≤ M) (hG'L : ∀ z, LipschitzWith P (G'' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y
         Complex.I)) y)
@@ -723,13 +719,8 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_assoc
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ
   -- The associativity datum is of class `C^(ℓ+1)` off the centers.
-  have hKℓ (w : ℂ) : ContDiffOn ℝ (ℓ + 1)
-      (uncurry fun z x ↦
-        associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x w)
-      ({z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j} ×ˢ univ) := fun q hq ↦
-    (contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's hL hq.1 q.2
-      w).contDiffWithinAt
+  have hKℓ :=
+    contDiffOn_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's hL τ
   obtain ⟨-, ⟨B', hB'⟩, ⟨CF, hCF⟩⟩ :=
     eventually_continuousOn_and_exists_le_preglueAffineEnd_of_associativity ω (by linarith) τ i
       (hH i) ((hHs i).of_le (WithTop.coe_le_coe.2 h2)) hJi hJiq hx hxp (hu.of_le hℓ') huF
@@ -740,7 +731,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_assoc
   refine ω.exists_eventually_exists_floerOperator_eq_zero (G' := fun _ ↦ G'')
     (hasBoundedGeometry_movingEndsWeight _) (finite_compl_setOf_forall_equivRealProdCLM_symm_ne _)
     hℓ hκ ?_ hB' hp hpt hCF hJℓ (fun _ ↦ hKℓ 1) (fun _ ↦ hKℓ Complex.I) hJ'c (fun _ ↦ hG'c) hJC
-    hJ hJ'K hJ'L (fun _ ↦ hGd) (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKs) (fun _ ↦ hKt) hQ
+    hJ hJ'K hJ'L (fun _ ↦ hGd) (fun _ ↦ hG'K) (fun _ ↦ hG'L) (fun _ ↦ hKt) hQ
   filter_upwards [eventually_ge_atTop 1] with R hR1
   exact contDiffOn_preglueAffineEnd (ha i) hxℓ hxp hv hvp hR1 (isWeight_movingEndsWeight _).isOpen
     (ne_add_mul_endCenter_zero_of_mem i) hu
@@ -833,8 +824,6 @@ exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_associativity
         associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y Complex.I) z)
       (G'' z y) y)
     (hG'K : ∀ z y, ‖G'' z y‖ ≤ M) (hG'L : ∀ z, LipschitzWith P (G'' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y 1)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun y ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y
         Complex.I)) y)
@@ -900,7 +889,7 @@ exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_associativity
       (hv.of_le hℓ') hvp hvF hvBv hκ hux hdux hvx hdvx hM hp.le hpt hQu hQv
   exact exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_associativity ω hℓ hL τ
     i hH hHs hHout hHouts hG hGs hG' hG's hJi.continuous hJiq hx hxp hu huF hv hvp hvF hκ hux hdux
-    hvx hdvx huB hvB hp hpt hJℓ hJ'c hG'c hJC hJ hJ'K hJ'L hGd hG'K hG'L hKs hKt hQ
+    hvx hdvx huB hvB hp hpt hJℓ hJ'c hG'c hJC hJ hJ'K hJ'L hGd hG'K hG'L hKt hQ
 
 end SymplecticForm
 

@@ -21,7 +21,7 @@ The bound is independent of the number of summands and of the target space.
 
 This estimate controls exponential square moments of tails of convergent sign series. It is the
 general exponential square bound
-`MeasureTheory.AEStronglyMeasurable.integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_mul` on the
+`MeasureTheory.MemLp.integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_mul` on the
 uniform sign cube, whose hypercontractive moment hypothesis is
 `TauCeti.rademacherMoment_le_sqrt_mul`.
 
@@ -56,8 +56,9 @@ theorem expect_exp_mul_norm_sum_units_smul_sq_le (x : ι → E) {δ : ℝ} (hδ 
     rw [h2, ENNReal.toReal_ofReal (rademacherSecondMoment_nonneg x)]
   have hmom (k : ℕ) (hk : 1 ≤ k) :
       eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i) (2 * k) (uniformOn Set.univ) ≤
-        ENNReal.ofReal √(2 * k - 1) *
+        (1 : NNReal) * ENNReal.ofReal √(2 * k - 1) *
           eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i) 2 (uniformOn Set.univ) := by
+    rw [ENNReal.coe_one, one_mul]
     have hk' : (2 : ℝ) ≤ 2 * k := by
       have : (1 : ℝ) ≤ k := by exact_mod_cast hk
       linarith
@@ -67,8 +68,10 @@ theorem expect_exp_mul_norm_sum_units_smul_sq_le (x : ι → E) {δ : ℝ} (hδ 
       ← ENNReal.ofReal_mul (sqrt_nonneg _), ← rademacherMoment_two]
     refine ENNReal.ofReal_le_ofReal ?_
     simpa [show (2 : ℝ) - 1 = 1 by norm_num] using rademacherMoment_le_sqrt_mul one_lt_two hk' x
-  have h := AEStronglyMeasurable.of_discrete.integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_mul
-    prob_le_one (by simp [h2]) hmom hδ (hv ▸ hsmall)
-  rwa [hv, Probability.integral_uniformOn_univ_eq_expect] at h
+  have hmem : MemLp (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i) 2 (uniformOn Set.univ) :=
+    (memLp_iff_eLpNorm_of_pos two_pos).2 (by simp [h2])
+  have h := hmem.integral_exp_mul_norm_sq_le_of_eLpNorm_le_sqrt_mul prob_le_one 1 hmom hδ
+    (by rw [NNReal.coe_one, one_pow, mul_one]; exact hv ▸ hsmall)
+  rwa [NNReal.coe_one, one_pow, mul_one, hv, Probability.integral_uniformOn_univ_eq_expect] at h
 
 end TauCeti

@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Polarization
-import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Constancy
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Einstein
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Schur
 
 /-!
 # Schur's theorem
@@ -19,12 +17,11 @@ at every point `x` all tangent two-planes have the same sectional curvature `κ 
 curvature tensor is `R(w, u)v = κ(x) (⟨u, v⟩ w - ⟨w, v⟩ u)`. Schur's theorem states that the
 function `κ` is then locally constant, hence constant when `M` is connected.
 
-Schur's theorem is derived from the Ricci tensor. Under the constant-curvature form the Ricci
-tensor is `(n - 1) κ g`, and Einstein's constancy theorem
-(`CovariantDerivative.hasMFDerivAt_zero_of_ricciTensor_eq_smul_inner`) makes `(n - 1) κ` locally
-constant when `n ≠ 2`; since `n - 1 ≠ 0` for `n ≥ 3`, `κ` is locally constant. In dimension two
-every tangent space has a single two-plane, so the curvature is pointwise isotropic for every
-metric, and the conclusion fails for any surface whose Gaussian curvature is not constant.
+This is the positive-definite case of Schur's theorem for nondegenerate metrics of any signature,
+`IsMetricCompatible.eq_of_forall_hasSectionalCurvatureAt` in the namespace
+`TauCeti.Manifold.ContMDiffNondegenerateMetric`. In dimension two every tangent space has a single
+two-plane, so the curvature is pointwise isotropic for every metric, and the conclusion fails for
+any surface whose Gaussian curvature is not constant.
 
 ## Main results
 
@@ -43,10 +40,8 @@ metric, and the conclusion fails for any surface whose Gaussian curvature is not
 
 public section
 
-open Bundle
+open Bundle TauCeti.Manifold.ContMDiffNondegenerateMetric
 open scoped ContDiff InnerProductSpace Manifold Topology
-
-noncomputable section
 
 namespace CovariantDerivative
 
@@ -72,19 +67,10 @@ theorem mfderiv_eq_zero_of_curvatureTensor_eq_smul_inner_sub
     (ht : cov.torsion = 0) (hdim : 3 ≤ Module.finrank ℝ E) {κ : M → ℝ} {x : M}
     (hκ : ∀ᶠ y in 𝓝 x, ∀ (w u v : TangentSpace I y),
       curvature y w u v = κ y • (⟪u, v⟫_ℝ • w - ⟪w, v⟫_ℝ • u)) :
-    mfderiv I 𝓘(ℝ) κ x = 0 := by
-  have hκx := cov.mdifferentiableAt_of_eventually_curvatureTensor_eq_smul_inner_sub (by omega) hκ
-  -- Near `x` the Ricci tensor is `(n - 1) κ g`, so Einstein's constancy theorem applies.
-  have hn : ((Module.finrank ℝ E : ℝ) - 1) ≠ 0 := by
-    have : (3 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hdim
-    linarith
-  have h := (hasMFDerivAt_zero_of_ricciTensor_eq_smul_inner hcov ht (by omega)
-    (a := ((Module.finrank ℝ E : ℝ) - 1) • κ) (x := x)
-    (hκ.mono fun y hy ↦ by
-      rw [cov.ricciTensor_eq_of_curvatureTensor_eq_smul_inner_sub y (κ y) hy]
-      rw [Pi.smul_apply, smul_eq_mul, TauCeti.finrank_tangentSpace (I := I) (𝕜 := ℝ) y])).mfderiv
-  rw [(hκx.hasMFDerivAt.const_smul _).mfderiv] at h
-  exact (smul_eq_zero.1 h).resolve_left hn
+    mfderiv I 𝓘(ℝ) κ x = 0 :=
+  (isMetricCompatible_ofRiemannianBundle_iff.2 hcov
+    |>.hasMFDerivAt_zero_of_hasSectionalCurvatureAt (by simp) ht hdim <| hκ.mono fun y hy ↦
+      hasSectionalCurvatureAt_of_curvatureTensor_eq_smul_apply_sub <| by simpa using hy).mfderiv
 
 /-- **Schur's theorem.** Let a metric-compatible torsion-free connection on a preconnected
 manifold of dimension at least three have, at every point `x`, the same sectional curvature `κ x`
@@ -92,14 +78,10 @@ on all tangent two-planes at `x`. Then `κ` is constant. -/
 theorem eq_of_forall_hasSectionalCurvatureAt [PreconnectedSpace M]
     (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : M ↦ TangentSpace I x) cov)
     (ht : cov.torsion = 0) (hdim : 3 ≤ Module.finrank ℝ E) {κ : M → ℝ}
-    (hκ : ∀ x, cov.HasSectionalCurvatureAt hcov x (κ x)) (x y : M) : κ x = κ y := by
-  have hform (z : M) : ∀ᶠ y in 𝓝 z, ∀ (w u v : TangentSpace I y),
-      curvature y w u v = κ y • (⟪u, v⟫_ℝ • w - ⟪w, v⟫_ℝ • u) :=
-    .of_forall fun y ↦ (hκ y).curvatureTensor_eq_smul_inner_sub ht
-  exact MDifferentiable.apply_eq_of_mfderiv_eq_zero
-    (fun z ↦ cov.mdifferentiableAt_of_eventually_curvatureTensor_eq_smul_inner_sub (by omega)
-      (hform z))
-    (fun z ↦ mfderiv_eq_zero_of_curvatureTensor_eq_smul_inner_sub hcov ht hdim (hform z)) x y
+    (hκ : ∀ x, cov.HasSectionalCurvatureAt hcov x (κ x)) (x y : M) : κ x = κ y :=
+  (isMetricCompatible_ofRiemannianBundle_iff.2 hcov).eq_of_forall_hasSectionalCurvatureAt
+    (by simp) ht hdim (fun z ↦ (hasSectionalCurvatureAt_iff_of_apply_eq_inner hcov
+      (ofRiemannianBundle_apply I M z) _).2 (hκ z)) x y
 
 /-- **Schur's theorem**, global form. If a metric-compatible torsion-free connection on a
 preconnected manifold of dimension at least three has, at every point `x`, the same sectional

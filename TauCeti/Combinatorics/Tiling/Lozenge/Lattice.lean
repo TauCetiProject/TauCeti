@@ -258,6 +258,10 @@ theorem existsUnique_mem_edges_iff (f : TriFace) (M : Set TriEdge) :
   cases c <;> rw [Finset.card_eq_three] <;>
     exact ⟨_, _, _, by simp, by simp, by simp, rfl⟩
 
+/-- The base vertex of a face is one of its vertices. -/
+@[simp] theorem v_mem_vertices (f : TriFace) : f.v ∈ f.vertices := by
+  obtain ⟨v, _ | _⟩ := f <;> simp
+
 /-- Two faces sharing an edge and differing are of opposite colours. -/
 theorem isWhite_ne_of_mem_edges {f g : TriFace} {e : TriEdge} (hfg : f ≠ g) (hf : e ∈ f.edges)
     (hg : e ∈ g.edges) : f.isWhite ≠ g.isWhite := by
@@ -320,6 +324,13 @@ theorem eq_of_whiteFace_eq_of_blackFace_eq {e e' : TriEdge} (hw : e.whiteFace = 
     (hb : e.blackFace = e'.blackFace) : e = e' :=
   TriFace.eq_of_mem_edges_of_mem_edges e.whiteFace_ne_blackFace e.mem_whiteFace_edges
     e.mem_blackFace_edges (hw ▸ e'.mem_whiteFace_edges) (hb ▸ e'.mem_blackFace_edges)
+
+/-- An edge is determined by its direction and the vertex of its white face. -/
+theorem eq_of_whiteFace_v_eq_of_k_eq {e e' : TriEdge} (hv : e.whiteFace.v = e'.whiteFace.v)
+    (hk : e.k = e'.k) : e = e' := by
+  rw [← TriFace.mem_edges_iff_edge_eq.1 e.mem_whiteFace_edges,
+    ← TriFace.mem_edges_iff_edge_eq.1 e'.mem_whiteFace_edges, hk,
+    TriFace.ext hv (by rw [whiteFace_isWhite, whiteFace_isWhite])]
 
 /-- The white face of an edge is the unique white face containing it. -/
 theorem eq_whiteFace_of_mem_edges {e : TriEdge} {f : TriFace} (he : e ∈ f.edges)

@@ -9,10 +9,9 @@ public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Naturality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
-import Mathlib.AlgebraicGeometry.Gluing
-import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.AlgebraicGeometry.Cover.Open
 import TauCeti.CategoryTheory.Thin
-import TauCeti.RingTheory.MvPolynomial.HomogeneousLocalization
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Morphisms to projective space defined by sections of a line bundle
@@ -32,11 +31,13 @@ open CategoryTheory AlgebraicGeometry Opposite TopologicalSpace
 
 noncomputable section
 
-universe u
+universe u v
 
 namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
-variable {X : Scheme.{u}} (L : InvertibleSheaf X) {I : Type u}
+section Ratios
+
+variable {X : Scheme.{u}} (L : InvertibleSheaf X) {I : Type v}
   (s : I → Γ(L.obj, ⊤))
 
 /-- The restriction of a global section to the locus where `s i` generates. -/
@@ -101,6 +102,10 @@ theorem eq_sectionRatio_iff (i j : I) (a : Γ(X, L.obj.nonvanishingLocus (s i)))
 theorem sectionRatio_self (i : I) : L.sectionRatio s i i = 1 :=
   ((L.eq_sectionRatio_iff s i i 1).2 (one_smul _ _)).symm
 
+/-- The coefficient of a section in its own basis is a unit. -/
+theorem isUnit_sectionRatio_self (i : I) : IsUnit (L.sectionRatio s i i) :=
+  (L.sectionRatio_self s i).symm ▸ isUnit_one
+
 /-- Coordinate ratios satisfy their multiplicative cocycle equation wherever both bases exist. -/
 theorem sectionRatio_mul_sectionRatio {U : X.Opens} (i j k : I)
     (hi : U ≤ L.obj.nonvanishingLocus (s i))
@@ -111,6 +116,19 @@ theorem sectionRatio_mul_sectionRatio {U : X.Opens} (i j k : I)
   apply (L.eq_map_sectionRatio_iff s j k hj _).2
   rw [mul_comm, mul_smul, L.map_sectionRatio_smul s j i hj,
     L.map_sectionRatio_smul s i k hi]
+
+/-- Where the sections `s i` and `s j` both generate, their vectors of coordinate ratios differ by a
+unit, also after applying a ring homomorphism `ψ`. -/
+theorem exists_units_smul_map_sectionRatio {U : X.Opens} (i j : I)
+    (hi : U ≤ L.obj.nonvanishingLocus (s i)) (hj : U ≤ L.obj.nonvanishingLocus (s j))
+    {A : Type*} [CommRing A] (ψ : Γ(X, U) →+* A) :
+    ∃ v : Aˣ, (fun k ↦ ψ (X.presheaf.map (homOfLE hj).op (L.sectionRatio s j k))) =
+      v • fun k ↦ ψ (X.presheaf.map (homOfLE hi).op (L.sectionRatio s i k)) := by
+  have hmul (k : I) := (map_mul ψ _ _).symm.trans
+    (congrArg ψ (L.sectionRatio_mul_sectionRatio s i j k hi hj))
+  have hu := IsUnit.of_mul_eq_one _ ((hmul j).trans (by simp))
+  refine ⟨hu.unit, funext fun k ↦ ?_⟩
+  rw [Pi.smul_apply, Units.smul_def, smul_eq_mul, hu.unit_spec, hmul k]
 
 /-- The basic open of a coordinate ratio is the intersection of the two nonvanishing loci. -/
 theorem basicOpen_sectionRatio (i j : I) :
@@ -123,11 +141,16 @@ theorem basicOpen_sectionRatio (i j : I) :
   have hle := X.basicOpen_le (L.sectionRatio s i j)
   simpa only [inf_idem, inf_eq_left.mpr hle] using h
 
+end Ratios
+
 section Morphism
+
+variable {X : Scheme.{max u v}} (L : InvertibleSheaf X) {I : Type v}
+  (s : I → Γ(L.obj, ⊤))
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
-variable {R : Type u} [CommRing R] (c : R →+* Γ(X, ⊤))
+variable {R : Type (max u v)} [CommRing R] (c : R →+* Γ(X, ⊤))
 
 /-- Evaluation at the ratios in a nonvanishing chart, with coefficients pulled back from `R`. -/
 def coordinateRingHom (i : I) :
@@ -154,7 +177,7 @@ theorem coordinateRingHom_X (i j : I) :
 /-- The coordinate defining the chart evaluates to one. -/
 theorem coordinateRingHom_X_self (i : I) :
     L.coordinateRingHom s c i (MvPolynomial.X i) = 1 := by
-  simp only [L.coordinateRingHom_X, L.sectionRatio_self, map_one]
+  simp only [L.coordinateRingHom_X s c, L.sectionRatio_self, map_one]
 
 /-- The coordinate defining the chart becomes a unit under evaluation. -/
 theorem isUnit_coordinateRingHom_X (i : I) :
@@ -168,6 +191,26 @@ theorem coordinateRingHom_C (i : I) (r : R) :
       (L.obj.nonvanishingLocus (s i)).topIso.inv
         (X.presheaf.map (homOfLE le_top).op (c r)) := by
   simp [coordinateRingHom]
+
+/-- On a chart whose coordinate homomorphism is surjective, every function is a polynomial in the
+section ratios, with coefficients pulled back from `R`. -/
+theorem exists_eq_eval₂_sectionRatio {j : I}
+    (hj : Function.Surjective (L.coordinateRingHom s c j))
+    (f : Γ(X, L.obj.nonvanishingLocus (s j))) :
+    ∃ P : MvPolynomial I R,
+      f = P.eval₂ ((X.presheaf.map (homOfLE le_top).op).hom.comp c) (L.sectionRatio s j) := by
+  obtain ⟨P, hP⟩ := hj ((L.obj.nonvanishingLocus (s j)).topIso.inv f)
+  refine ⟨P, ?_⟩
+  have := congrArg (L.obj.nonvanishingLocus (s j)).topIso.hom hP
+  rw [Iso.inv_hom_id_apply] at this
+  rw [← this, coordinateRingHom_def, MvPolynomial.coe_eval₂Hom,
+    MvPolynomial.hom_eval₂ P _ (L.obj.nonvanishingLocus (s j)).topIso.hom.hom]
+  congr 1
+  · ext a
+    simp only [RingHom.comp_apply]
+    exact Iso.inv_hom_id_apply _ _
+  · funext l
+    exact Iso.inv_hom_id_apply _ _
 
 /-- The irrelevant ideal generates the unit ideal under evaluation at the section ratios,
 so the coordinates have no common zero on the chart. -/
@@ -254,12 +297,8 @@ theorem localProjectiveMap_compat (i j : I) :
     U.topIso.inv (X.presheaf.map (homOfLE inf_le_left).op (L.sectionRatio s i k))
   let b : I → Γ(U.toScheme, ⊤) := fun k ↦
     U.topIso.inv (X.presheaf.map (homOfLE inf_le_right).op (L.sectionRatio s j k))
-  have hratio (k : I) : b i * a k = b k := by
-    dsimp only [a, b]
-    rw [← map_mul, L.sectionRatio_mul_sectionRatio s i j k inf_le_left inf_le_right]
-  have hu : IsUnit (b i) := IsUnit.of_mul_eq_one (a j) (by
-    rw [hratio]
-    simp [b])
+  obtain ⟨v, hb⟩ : ∃ v : Γ(U.toScheme, ⊤)ˣ, b = v • a :=
+    L.exists_units_smul_map_sectionRatio s i j inf_le_left inf_le_right U.topIso.inv.hom
   let d : R →+* Γ(U.toScheme, ⊤) :=
     U.topIso.inv.hom.comp ((X.presheaf.map U.leTop.op).hom.comp c)
   have hp : p.appTop.hom.comp (L.coordinateRingHom s c i) = MvPolynomial.eval₂Hom d a :=
@@ -270,19 +309,12 @@ theorem localProjectiveMap_compat (i j : I) :
     Proj.fromOfGlobalSections_naturality, Proj.fromOfGlobalSections_naturality]
   have heval (n : ℕ) (f : MvPolynomial I R)
       (hf : f ∈ MvPolynomial.homogeneousSubmodule I R n) :
-      MvPolynomial.eval₂Hom d b f = hu.unit ^ n * MvPolynomial.eval₂Hom d a f := by
-    have hb : b = fun k ↦ (hu.unit : Γ(U.toScheme, ⊤)) * a k := by
-      funext k
-      rw [IsUnit.unit_spec]
-      exact (hratio k).symm
-    calc
-      MvPolynomial.eval₂Hom d b f =
-          MvPolynomial.eval₂Hom d (fun k ↦ (hu.unit : Γ(U.toScheme, ⊤)) * a k) f :=
-        congrArg (fun v ↦ MvPolynomial.eval₂Hom d v f) hb
-      _ = _ := ((MvPolynomial.mem_homogeneousSubmodule n f).mp hf).eval₂_const_mul d a _
+      MvPolynomial.eval₂Hom d b f = v ^ n * MvPolynomial.eval₂Hom d a f := by
+    rw [hb]
+    exact ((MvPolynomial.mem_homogeneousSubmodule n f).mp hf).eval₂_const_mul d a _
   symm
   exact TauCeti.ProjectiveSpectrum.fromOfGlobalSections_eq_of_unit_rescaling
-    (MvPolynomial.homogeneousSubmodule I R) _ _ hu.unit
+    (MvPolynomial.homogeneousSubmodule I R) _ _ v
     (fun n f hf ↦ by rw [hp, hq]; exact heval n f hf) _
 
 variable (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
@@ -290,16 +322,8 @@ variable (hcover : ⨆ i, L.obj.nonvanishingLocus (s i) = ⊤)
 /-- A family of sections generating a line bundle defines a morphism to projective space. -/
 def projectiveMap : X ⟶ Proj (MvPolynomial.homogeneousSubmodule I R) :=
   (X.openCoverOfIsOpenCover _ (IsOpenCover.mk hcover)).glueMorphisms
-    (L.localProjectiveMap s c) (by
-      -- The cover's overlap maps are the two pullback projections.
-      change ∀ i j : I, Limits.pullback.fst (L.obj.nonvanishingLocus (s i)).ι
-          (L.obj.nonvanishingLocus (s j)).ι ≫ L.localProjectiveMap s c i =
-        Limits.pullback.snd (L.obj.nonvanishingLocus (s i)).ι
-          (L.obj.nonvanishingLocus (s j)).ι ≫ L.localProjectiveMap s c j
-      intro i j
-      rw [← cancel_epi (isPullback_opens_inf _ _).isoPullback.hom,
-        IsPullback.isoPullback_hom_fst_assoc, IsPullback.isoPullback_hom_snd_assoc]
-      exact L.localProjectiveMap_compat s c i j)
+    (L.localProjectiveMap s c)
+    (Scheme.openCoverOfIsOpenCover_fst_comp_eq_snd_comp _ _ (L.localProjectiveMap_compat s c))
 
 /-- The morphism to projective space restricts to the map defined by ratios in each chart. -/
 @[reassoc (attr := simp)]
@@ -318,22 +342,12 @@ theorem projectiveMap_preimage_basicOpen (j : I) :
         (L.projectiveMap s c hcover ⁻¹ᵁ
           Proj.basicOpen (MvPolynomial.homogeneousSubmodule I R) (MvPolynomial.X j)) =
       L.obj.nonvanishingLocus (s i) ⊓ L.obj.nonvanishingLocus (s j) := by
-    rw [← Scheme.Opens.opensRange_ι (L.obj.nonvanishingLocus (s i)),
-      ← Scheme.Hom.image_preimage_eq_opensRange_inf,
-      ← Scheme.Hom.comp_preimage, L.ι_projectiveMap, localProjectiveMap,
+    rw [Scheme.Opens.inf_preimage_eq_ι_image, L.ι_projectiveMap, localProjectiveMap,
       Proj.fromOfGlobalSections_preimage_basicOpen _ _ _ one_pos
         (MvPolynomial.X_mem_homogeneousSubmodule j)]
     simp only [coordinateRingHom, MvPolynomial.eval₂Hom_X']
     rw [Scheme.Opens.ι_image_basicOpen_topIso_inv, L.basicOpen_sectionRatio]
-    rw [Scheme.Opens.opensRange_ι]
-  ext x
-  obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (hcover.ge (Opens.mem_top x))
-  have h := congrArg (fun U : X.Opens ↦ x ∈ U) (hlocal i)
-  -- Express the extensionality goal in open-set membership before cancelling the chart.
-  change x ∈ (L.projectiveMap s c hcover ⁻¹ᵁ
-      Proj.basicOpen (MvPolynomial.homogeneousSubmodule I R) (MvPolynomial.X j)) ↔
-    x ∈ L.obj.nonvanishingLocus (s j)
-  simpa only [Opens.mem_inf, hi, true_and] using Iff.of_eq h
+  exact (IsOpenCover.mk hcover).eq_of_forall_inf_eq hlocal
 
 /-- On each nonvanishing locus, pullback evaluates a localized projective coordinate at
 the ratios defining the map. -/
@@ -383,8 +397,40 @@ theorem projectiveMap_appLE_awayXRatio (i j : I) :
       (L.coordinateRingHom_X_self s c i))
     (MvPolynomial.X j)
   simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.aeval_X,
-    L.coordinateRingHom_X] at h
+    L.coordinateRingHom_X s c] at h
   rw [h, Iso.inv_hom_id_apply]
+
+/-- **The chart homomorphism through the projective map.** The homomorphism from the polynomial ring
+to the functions on the nonvanishing locus `U` of `s i` that evaluates at the section ratios is a
+surjection onto the functions on the standard chart `D₊(X i)`, followed by pull-back along the
+projective map to `Γ(X, U)`, and by the isomorphism of `Γ(X, U)` with the global functions on
+`U`. -/
+theorem exists_surjective_coordinateRingHom_eq_comp (i : I) :
+    ∃ σ : MvPolynomial I R →+* Γ(Proj (MvPolynomial.homogeneousSubmodule I R),
+        Proj.basicOpen (MvPolynomial.homogeneousSubmodule I R) (MvPolynomial.X i)),
+      Function.Surjective σ ∧
+        L.coordinateRingHom s c i = ((L.obj.nonvanishingLocus (s i)).topIso.inv.hom.comp
+          ((L.projectiveMap s c hcover).appLE _ (L.obj.nonvanishingLocus (s i))
+            (L.projectiveMap_preimage_basicOpen s c hcover i).ge).hom).comp σ := by
+  let A := MvPolynomial.homogeneousSubmodule I R
+  -- The chart is generated by the ratios of the coordinates.
+  have hratio : Function.Surjective
+      (MvPolynomial.aeval (R := R) (TauCeti.MvPolynomial.awayXRatio (R := R) i)) := by
+    rw [← AlgHom.range_eq_top, ← Algebra.adjoin_range_eq_range_aeval,
+      TauCeti.MvPolynomial.adjoin_range_awayXRatio]
+  have hsection : Function.Surjective (Proj.awayToSection A (MvPolynomial.X i)).hom := by
+    simpa only [Proj.basicOpenIsoAway_hom] using
+      (ConcreteCategory.bijective_of_isIso (Proj.basicOpenIsoAway A (MvPolynomial.X i)
+        (MvPolynomial.X_mem_homogeneousSubmodule i) one_pos).hom).surjective
+  refine ⟨(Proj.awayToSection A (MvPolynomial.X i)).hom.comp
+    (MvPolynomial.aeval (R := R) (TauCeti.MvPolynomial.awayXRatio (R := R) i)).toRingHom,
+    hsection.comp hratio, RingHom.ext fun p ↦ ?_⟩
+  have h := congrArg (L.obj.nonvanishingLocus (s i)).topIso.inv
+    (L.projectiveMap_appLE_awayToSection s c hcover i
+      (MvPolynomial.aeval (TauCeti.MvPolynomial.awayXRatio (R := R) i) p))
+  rw [Iso.hom_inv_id_apply] at h
+  exact (DFunLike.congr_fun (RingHom.lift_comp_aeval_awayXRatio (L.coordinateRingHom s c i) i
+    (L.coordinateRingHom_X_self s c i)) p).symm.trans h.symm
 
 /-- A pulled back homogeneous coordinate ratio converts its denominator section into its
 numerator section. -/

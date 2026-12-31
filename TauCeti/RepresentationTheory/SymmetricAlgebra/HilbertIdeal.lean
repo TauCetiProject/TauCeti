@@ -103,6 +103,12 @@ irrelevant ideal `S₊` to the invariant subalgebra `A`. It is the ideal
 noncomputable def symmetricAlgebraHilbertIdeal : Ideal (SymmetricAlgebra R M) :=
   ρ.symmetricAlgebraInvariants.symmetricAlgebraHilbertIdeal
 
+/-- The Hilbert ideal of `ρ` is the ideal `Subalgebra.symmetricAlgebraHilbertIdeal` of its
+invariant subalgebra. -/
+theorem symmetricAlgebraHilbertIdeal_def :
+    ρ.symmetricAlgebraHilbertIdeal = ρ.symmetricAlgebraInvariants.symmetricAlgebraHilbertIdeal :=
+  (rfl)
+
 /-- An ideal contains the Hilbert ideal exactly when it contains every invariant with zero
 constant term. -/
 theorem symmetricAlgebraHilbertIdeal_le_iff {J : Ideal (SymmetricAlgebra R M)} :

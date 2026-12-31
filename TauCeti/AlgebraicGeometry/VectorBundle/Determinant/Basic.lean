@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
+import TauCeti.AlgebraicGeometry.LineBundle.Dual
 
 /-!
 # The determinant of a vector bundle of fixed rank
@@ -17,12 +18,17 @@ packages the top exterior power as the determinant functor
 `FiniteLocallyFreeSheaf.determinant X r : FixedRank X r ⥤ InvertibleSheaf X`, and computes it in
 the basic cases: the determinant of the free sheaf of rank `r` is the trivial line bundle, the
 determinant of a sheaf of constant rank one is the sheaf itself, and every sheaf of rank zero has
-trivial determinant.
+trivial determinant. When the local rings of `X` are domains, the determinant of a monomorphism is
+a monomorphism.
 
 ## Main declarations
 
 * `FiniteLocallyFreeSheaf.determinant X r`: the determinant `E ↦ ⋀ʳ E` of finite locally free
   sheaves of constant rank `r`, with values in invertible sheaves;
+* `FiniteLocallyFreeSheaf.isEquivalence_tensorRight_exteriorPower`: tensoring with the determinant
+  of a vector bundle of constant rank is an equivalence;
+* `FiniteLocallyFreeSheaf.mono_determinant_map_hom`: when the local rings are domains,
+  the determinant of a monomorphism of vector bundles of constant rank is a monomorphism;
 * `FiniteLocallyFreeSheaf.determinantFreeIso`: the determinant of the free sheaf of rank `r` is
   the trivial invertible sheaf;
 * `FiniteLocallyFreeSheaf.determinantOneIso`: on sheaves of constant rank one, the determinant is
@@ -37,7 +43,7 @@ trivial determinant.
 
 public section
 
-open CategoryTheory
+open CategoryTheory MonoidalCategory
 
 namespace TauCeti
 
@@ -61,8 +67,8 @@ def determinant (r : ℕ) : FixedRank X r ⥤ InvertibleSheaf X :=
     (FixedRank.toFiniteLocallyFree X r ⋙ (Scheme.Modules.isFiniteLocallyFree X).ι ⋙
       SheafOfModules.exteriorPower X.sheaf r)
     fun E ↦ exteriorPower_obj_obj r E.obj ▸
-      (isInvertible_iff_forall_rank_eq_one ((exteriorPower X r).obj E.obj)).mpr fun x ↦ by
-        rw [rank_exteriorPower_apply, FixedRank.rank_apply, Nat.choose_self]
+      (isInvertible_iff_forall_rank_eq_one ((exteriorPower X r).obj E.obj)).mpr
+        (rank_exteriorPower_eq_one E.rank_apply)
 
 variable {X}
 
@@ -72,6 +78,16 @@ exterior power of the underlying `𝒪_X`-module of `E`. -/
 theorem determinant_obj_obj {r : ℕ} (E : FixedRank X r) :
     ((determinant X r).obj E).obj = (SheafOfModules.exteriorPower X.sheaf r).obj E.obj.obj :=
   (rfl)
+
+/-- Tensoring on the right with the determinant `⋀ⁿ M` of a vector bundle `M` of rank `n` is an
+equivalence. -/
+theorem isEquivalence_tensorRight_exteriorPower {n : ℕ} {M : X.Modules}
+    (h : Scheme.Modules.isVectorBundleOfRank X n M) :
+    (tensorRight (C := X.Modules)
+      ((SheafOfModules.exteriorPower X.sheaf n).obj M)).IsEquivalence := by
+  have h' : (tensorRight ((determinant X n).obj (.ofIsVectorBundleOfRank h)).obj).IsEquivalence :=
+    inferInstance
+  rwa [determinant_obj_obj, FixedRank.ofIsVectorBundleOfRank_obj_obj] at h'
 
 /-- The determinant acts on a morphism of sheaves of constant rank `r` by the `r`-th exterior
 power of the underlying morphism of `𝒪_X`-modules. -/
@@ -83,6 +99,15 @@ theorem determinant_map_hom {r : ℕ} {E F : FixedRank X r} (φ : E ⟶ F) :
   -- Both `eqToHom`s are identities, since `determinant` is a lift of the exterior power; they only
   -- record `determinant_obj_obj`, which is not a syntactic equality outside this file.
   ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+/-- **The determinant of a monomorphism is a monomorphism.** If the local rings of `X` are domains,
+the top exterior power `⋀ʳ φ : det E ⟶ det F` of a monomorphism `φ : E ⟶ F` of vector bundles of
+constant rank `r` is a monomorphism; this is the top-degree case of `mono_exteriorPower_map`. -/
+theorem mono_determinant_map_hom [∀ x : X, IsDomain (X.presheaf.stalk x)] {r : ℕ}
+    {E F : FixedRank X r} (φ : E ⟶ F) [Mono φ.hom.hom] : Mono ((determinant X r).map φ).hom :=
+  -- The transports in `determinant_map_hom` are identities (`determinant` is a lift of the exterior
+  -- power), so the morphism is definitionally `⋀ʳ φ` itself.
+  mono_exteriorPower_map r φ.hom
 
 variable (X) in
 /-- The determinant of the free sheaf of rank `r` is the trivial invertible sheaf: the top

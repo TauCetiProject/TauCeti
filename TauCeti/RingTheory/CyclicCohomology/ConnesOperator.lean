@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.CyclicCohomology.Cochain
 import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.BigOperators.AlternatingSum
+import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
@@ -120,12 +121,10 @@ theorem cyclicOperator_pow_apply (k : ℕ) (φ : MultilinearMap (RingHom.id R) (
 
 /-- The cyclic operator on `n`-cochains has order dividing `n + 1`. -/
 theorem cyclicOperator_pow_eq_one (n : ℕ) : cyclicOperator R A M n ^ (n + 1) = 1 := by
-  have hrot : finRotate (n + 1) ^ (n + 1) = 1 :=
-    Equiv.ext fun c ↦ Fin.ext <| by
-      rw [Fin.coe_finRotate_pow, Nat.add_mod_right, Nat.mod_eq_of_lt c.isLt, Equiv.Perm.one_apply]
   ext φ a
-  rw [cyclicOperator_pow_apply, hrot, (Nat.even_mul_succ_self n).neg_one_pow, one_smul,
-    Equiv.Perm.one_def, Equiv.refl_symm, Equiv.coe_refl, comp_id, _root_.one_apply_eq_self]
+  rw [cyclicOperator_pow_apply, Fin.finRotate_pow_self,
+    (Nat.even_mul_succ_self n).neg_one_pow, one_smul, Equiv.Perm.one_def, Equiv.refl_symm,
+    Equiv.coe_refl, comp_id, _root_.one_apply_eq_self]
 
 /-- The cyclic cochains are the fixed points of the cyclic operator. -/
 theorem mem_cyclicCochains_iff_cyclicOperator_apply_eq_self
@@ -161,35 +160,29 @@ theorem cyclicNorm_apply (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1
 @[simp]
 theorem cyclicOperator_mul_cyclicNorm :
     cyclicOperator R A M n * cyclicNorm R A M n = cyclicNorm R A M n := by
-  have h := (Finset.sum_range_succ' (fun k ↦ cyclicOperator R A M n ^ k) (n + 1)).symm.trans
-    (Finset.sum_range_succ (fun k ↦ cyclicOperator R A M n ^ k) (n + 1))
-  rw [cyclicOperator_pow_eq_one, pow_zero, add_left_inj] at h
-  rw [cyclicNorm_def, Finset.mul_sum]
-  simp_rw [← pow_succ']
-  exact h
+  simpa only [pow_one, cyclicNorm_def] using
+    pow_mul_geom_sum_of_pow_eq_one (cyclicOperator_pow_eq_one (R := R) (A := A) (M := M) n) 1
 
 /-- The cyclic norm absorbs the cyclic operator on the right: `N λ = N`. -/
 @[simp]
 theorem cyclicNorm_mul_cyclicOperator :
     cyclicNorm R A M n * cyclicOperator R A M n = cyclicNorm R A M n := by
-  refine (Commute.sum_left _ _ _ fun k _ ↦ (Commute.self_pow _ k).symm).eq.trans ?_
-  exact cyclicOperator_mul_cyclicNorm
+  simpa only [pow_one, cyclicNorm_def] using
+    geom_sum_mul_pow_of_pow_eq_one (cyclicOperator_pow_eq_one (R := R) (A := A) (M := M) n) 1
 
 /-- The cyclic norm absorbs every power of the cyclic operator on the left. -/
 @[simp]
 theorem cyclicOperator_pow_mul_cyclicNorm (k : ℕ) :
     cyclicOperator R A M n ^ k * cyclicNorm R A M n = cyclicNorm R A M n := by
-  induction k with
-  | zero => rw [pow_zero, one_mul]
-  | succ k ih => rw [pow_succ, mul_assoc, cyclicOperator_mul_cyclicNorm, ih]
+  rw [cyclicNorm_def]
+  exact pow_mul_geom_sum_of_pow_eq_one (cyclicOperator_pow_eq_one n) k
 
 /-- The cyclic norm absorbs every power of the cyclic operator on the right. -/
 @[simp]
 theorem cyclicNorm_mul_cyclicOperator_pow (k : ℕ) :
     cyclicNorm R A M n * cyclicOperator R A M n ^ k = cyclicNorm R A M n := by
-  induction k with
-  | zero => rw [pow_zero, mul_one]
-  | succ k ih => rw [pow_succ', ← mul_assoc, cyclicNorm_mul_cyclicOperator, ih]
+  rw [cyclicNorm_def]
+  exact geom_sum_mul_pow_of_pow_eq_one (cyclicOperator_pow_eq_one n) k
 
 /-- The cyclic norm of any cochain is a cyclic cochain. -/
 theorem cyclicNorm_mem_cyclicCochains (φ : MultilinearMap (RingHom.id R) (fun _ : Fin (n + 1) ↦ A)
@@ -218,31 +211,6 @@ theorem ker_one_sub_cyclicOperator :
   exact eq_comm
 
 end CyclicOperator
-
-/-! ### Hochschild faces of tuples starting with a given entry -/
-
-section Face
-
-variable {A : Type*} {n : ℕ}
-
-/-- The zeroth Hochschild face of `(1, a₀, …, aₙ)` is `(a₀, …, aₙ)`. -/
-theorem hochschildFace_zero_cons_one [MulOneClass A] (a : Fin (n + 1) → A) :
-    hochschildFace 0 (Fin.cons 1 a : Fin (n + 2) → A) = a := by
-  rw [← Fin.castSucc_zero, hochschildFace_castSucc]
-  funext k
-  cases k using Fin.cases <;> simp [Fin.contractNth]
-
-/-- A Hochschild face other than the last one of `(x, a₀, …, aₙ₊₁)` is `x` followed by the
-previous face of `(a₀, …, aₙ₊₁)`. -/
-theorem hochschildFace_succ_castSucc_cons [Mul A] (i : Fin (n + 1)) (x : A)
-    (a : Fin (n + 2) → A) :
-    hochschildFace i.succ.castSucc (Fin.cons x a : Fin (n + 3) → A) =
-      Fin.cons x (hochschildFace i.castSucc a) := by
-  rw [hochschildFace_castSucc, hochschildFace_castSucc]
-  funext k
-  cases k using Fin.cases <;> simp [Fin.contractNth]
-
-end Face
 
 /-! ### The cyclic operator and the Hochschild cofaces -/
 

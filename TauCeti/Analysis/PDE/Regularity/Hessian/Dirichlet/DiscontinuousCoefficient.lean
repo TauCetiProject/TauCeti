@@ -32,9 +32,9 @@ is `u(x) = ‖x‖ ^ γ - R ^ γ` with `0 < γ < 1` chosen so that `p < n / (2 -
 `b = (n + γ - 2) / (1 - γ)`: on a bounded set `‖x‖ ^ γ` is a `W^{2,p}` strong solution of the
 homogeneous equation exactly for `p < n / (2 - γ)`
 (`TauCeti.PDE.exists_wkp_two_value_ae_eq_norm_rpow_and_sum_radialCoefficient_eq_zero_iff`),
-subtracting the constant `R ^ γ` does not change its Hessian, and the difference is continuous on
-the closed ball and vanishes on the sphere, so it lies in `W^{1,p}_0`
-(`TauCeti.W1p.mem_w1p0Submodule_of_continuousOn_closure`).
+subtracting the constant `R ^ γ` does not change its Hessian, and the difference vanishes on the
+sphere, so it lies in `W^{1,p}_0`. This last step holds for every radial `f ‖x‖ ∈ W^{2,p}` with a
+limit `c` of `f` at `R` (`TauCeti.PDE.exists_ne_zero_sub_const_firstOrder_mem_w1p0Submodule`).
 
 So below the dimension, uniqueness for the `W^{2,p}` Dirichlet problem, and with it every a priori
 estimate `‖u‖_{W^{2,p}} ≤ C ‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu‖_{Lᵖ}` on `W^{2,p} ∩ W^{1,p}_0`, needs a regularity
@@ -65,13 +65,56 @@ public section
 noncomputable section
 
 open MeasureTheory Metric Set Filter TopologicalSpace Module
-open scoped InnerProductSpace ENNReal
+open scoped InnerProductSpace ENNReal Topology
 
 namespace TauCeti
 
 namespace PDE
 
 variable {n : ℕ}
+
+/-- Subtract from a radial `W ∈ W^{2,p}(B(0, R))`, equal to `f ‖x‖`, the limit `c` of `f` at `R`.
+The difference vanishes on the sphere, so it lies in `W^{1,p}_0(B(0, R))`; it has the weak Hessian
+of `W`; and it is nonzero if `f` does not take the value `c` on `(0, R)`. -/
+theorem exists_ne_zero_sub_const_firstOrder_mem_w1p0Submodule (hn : 0 < n)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) {R : ℝ} (hR : 0 < R) {f : ℝ → ℝ} {c : ℝ}
+    (hf : Tendsto f (𝓝[<] R) (𝓝 c)) (hfc : ∀ t, 0 < t → t < R → f t ≠ c)
+    (W : Wkp volume (⟨ball 0 R, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin n))) p 2)
+    (hW : Wkp.value 2 W =ᵐ[volume.restrict (ball 0 R)] fun x => f ‖x‖) :
+    ∃ u : Wkp volume (⟨ball 0 R, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin n))) p 2,
+      u ≠ 0 ∧ Wkp.value 2 u =ᵐ[volume.restrict (ball 0 R)] (fun x => f ‖x‖ - c) ∧
+      Wkp.firstOrder 1 u ∈ w1p0Submodule volume ⟨ball 0 R, isOpen_ball⟩ p ∧
+      Wkp.iteratedGradient 1 u = Wkp.iteratedGradient 1 W := by
+  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
+    Module.nontrivial_of_finrank_pos (R := ℝ) (by rwa [finrank_euclideanSpace_fin])
+  -- `u = W - W₀`, where `W₀` represents the constant `c`.
+  obtain ⟨W₀, hW₀⟩ := Wkp.exists_value_ae_eq_of_contDiffOn_of_isCompact (mu := volume)
+    (Omega := (⟨ball 0 R, isOpen_ball⟩ : Opens (EuclideanSpace ℝ (Fin n)))) (p := p) 2
+    isOpen_univ (contDiffOn_const (c := c)) (isCompact_closedBall 0 R) ball_subset_closedBall
+    (subset_univ _)
+  have hval : Wkp.value 2 (W - W₀) =ᵐ[volume.restrict (ball (0 : EuclideanSpace ℝ (Fin n)) R)]
+      fun x => f ‖x‖ - c := by
+    filter_upwards [Wkp.value_sub_ae 2 W W₀, hW, hW₀] with x hx h₁ h₀
+    rw [hx, Pi.sub_apply, h₁, h₀]
+  refine ⟨W - W₀, fun h0 => ?_, hval, ?_, ?_⟩
+  · -- `f ‖x‖ - c` does not vanish on the punctured ball, which has positive measure.
+    rw [h0, ← Wkp.valueL_apply, map_zero] at hval
+    have hfalse : ∀ᵐ _ ∂volume.restrict (ball (0 : EuclideanSpace ℝ (Fin n)) R), False := by
+      filter_upwards [hval, Lp.coeFn_zero ℝ p (volume.restrict (ball 0 R)),
+        ae_restrict_mem measurableSet_ball,
+        ae_restrict_of_ae (volume.ae_ne (0 : EuclideanSpace ℝ (Fin n)))] with x hx hx0 hxb hxne
+      rw [hx0, Pi.zero_apply] at hx
+      exact hfc ‖x‖ (norm_pos_iff.2 hxne) (mem_ball_zero_iff.1 hxb) (sub_eq_zero.1 hx.symm)
+    exact (measure_ball_pos volume (0 : EuclideanSpace ℝ (Fin n)) hR).ne'
+      (Measure.restrict_eq_zero.1 (ae_eq_bot.1 (eventually_false_iff_eq_bot.1 hfalse)))
+  · refine W1p.mem_w1p0Submodule_ball_of_tendsto hp (φ := fun t => f t - c)
+      (by simpa only [sub_self] using hf.sub_const c) ?_
+    rw [Wkp.value_firstOrder]
+    simpa only [sub_zero] using hval
+  · -- The constant has zero Hessian.
+    rw [Wkp.iteratedGradient_sub,
+      Wkp.iteratedGradient_eq_zero_of_ae_eq_mem_polynomialsDegLE (Nat.zero_le 1)
+        (const_mem_polynomialsDegLE (Fin n) 0 c) hW₀, sub_zero]
 
 /-- **The `W^{2,p}` Dirichlet problem is not unique for a discontinuous coefficient.** Let
 `1 ≤ p < n`, so that `n ≥ 2`. There are `b > 0` and `0 < γ < 1` such that, for the coefficient field
@@ -97,42 +140,17 @@ theorem exists_radialCoefficient_ne_zero_firstOrder_mem_w1p0Submodule {p : ℝ�
   obtain ⟨γ, hγ0, hγ1, hγp⟩ := exists_exponent_neg_lt_sub_two_mul_of_lt hpn
   refine ⟨(n + γ - 2) / (1 - γ), γ, div_pos (by linarith) (by linarith), hγ0, hγ1,
     fun {R} hR => ?_⟩
-  set Ω : Opens (EuclideanSpace ℝ (Fin n)) := ⟨ball 0 R, isOpen_ball⟩
-  -- `u = W₁ - W₀`, where `W₁` represents `‖x‖ ^ γ` and `W₀` the constant `R ^ γ`.
-  obtain ⟨W₁, hW₁⟩ := exists_wkp_two_value_ae_eq_norm_rpow (μ := volume) (Ω := Ω) (s := γ)
-    isBounded_ball hpn.ne_top (by rwa [finrank_euclideanSpace_fin])
-  obtain ⟨W₀, hW₀⟩ := Wkp.exists_value_ae_eq_of_contDiffOn_of_isCompact (mu := volume)
-    (Omega := Ω) (p := p) 2 isOpen_univ (contDiffOn_const (c := R ^ γ))
-    (isCompact_closedBall 0 R) ball_subset_closedBall (subset_univ _)
-  have hval : Wkp.value 2 (W₁ - W₀) =ᵐ[volume.restrict (ball 0 R)]
-      fun x => ‖x‖ ^ γ - R ^ γ := by
-    rw [Wkp.value_sub]
-    filter_upwards [Lp.coeFn_sub (Wkp.value 2 W₁) (Wkp.value 2 W₀), hW₁, hW₀] with x hx h₁ h₀
-    rw [hx, Pi.sub_apply, h₁, h₀]
-  -- The constant has zero Hessian, so `u` has the Hessian of `‖x‖ ^ γ`.
-  have hD : Wkp.iteratedGradient 1 (W₁ - W₀) = Wkp.iteratedGradient 1 W₁ := by
-    rw [Wkp.iteratedGradient_sub,
-      Wkp.iteratedGradient_eq_zero_of_ae_eq_mem_polynomialsDegLE (Nat.zero_le 1)
-        (const_mem_polynomialsDegLE (Fin n) 0 (R ^ γ)) hW₀, sub_zero]
-  refine ⟨W₁ - W₀, fun h0 => ?_, hval, ?_, ?_⟩
-  · -- `‖x‖ ^ γ - R ^ γ` is negative on the ball, which has positive measure.
-    rw [h0, ← Wkp.valueL_apply, map_zero] at hval
-    have hfalse : ∀ᵐ _ ∂volume.restrict (ball (0 : EuclideanSpace ℝ (Fin n)) R), False := by
-      filter_upwards [hval, Lp.coeFn_zero ℝ p (volume.restrict (ball 0 R)),
-        ae_restrict_mem measurableSet_ball] with x hx hx0 hxb
-      rw [hx0, Pi.zero_apply] at hx
-      linarith [Real.rpow_lt_rpow (norm_nonneg x) (mem_ball_zero_iff.1 hxb) hγ0]
-    exact (measure_ball_pos volume (0 : EuclideanSpace ℝ (Fin n)) hR).ne'
-      (Measure.restrict_eq_zero.1 (ae_eq_bot.1 (eventually_false_iff_eq_bot.1 hfalse)))
-  · refine W1p.mem_w1p0Submodule_of_continuousOn_closure hpn.ne_top isBounded_ball
-      (((continuous_norm.rpow_const fun _ => Or.inr hγ0.le).sub continuous_const).continuousOn)
-      (fun x hx => ?_) (by rw [Wkp.value_firstOrder]; exact hval)
-    -- The frontier of `Ω` is the sphere `‖x‖ = R`.
-    simp only [Ω, Opens.coe_mk] at hx
-    rw [frontier_ball 0 hR.ne', mem_sphere_zero_iff_norm] at hx
-    rw [Pi.sub_apply, hx, sub_self]
-  · rw [hD]
-    exact ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq_zero hγ1 (by linarith) W₁ hW₁
+  obtain ⟨W, hW⟩ := exists_wkp_two_value_ae_eq_norm_rpow (μ := volume)
+    (E := EuclideanSpace ℝ (Fin n)) (Ω := ⟨ball 0 R, isOpen_ball⟩) (s := γ) isBounded_ball
+    hpn.ne_top (by rwa [finrank_euclideanSpace_fin])
+  -- `u = W - R ^ γ`; `t ^ γ < R ^ γ` for `0 ≤ t < R`, since `γ > 0`.
+  obtain ⟨u, hu0, hval, hu, hD⟩ := exists_ne_zero_sub_const_firstOrder_mem_w1p0Submodule
+    (by omega) hpn.ne_top hR (f := fun t => t ^ γ)
+    ((Real.continuousAt_rpow_const R γ (Or.inl hR.ne')).tendsto.mono_left nhdsWithin_le_nhds)
+    (fun t ht htR => (Real.rpow_lt_rpow ht.le htR hγ0).ne) W hW
+  refine ⟨u, hu0, hval, hu, ?_⟩
+  rw [hD]
+  exact ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq_zero hγ1 (by linarith) W hW
 
 /-- **The dimension threshold of uniqueness for measurable coefficients is sharp.** Let
 `1 ≤ p < n`. There is `b > 0` such that the field `A(x)` of endomorphisms of `ℝⁿ` with matrix

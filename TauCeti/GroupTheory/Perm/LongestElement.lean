@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism
 public import TauCeti.GroupTheory.Coxeter.LongestElement
 public import TauCeti.GroupTheory.Perm.Coxeter
+import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism.Length
 
 /-!
 # Order reversal as the longest element of the symmetric group
@@ -25,6 +27,10 @@ its Coxeter length in `TauCeti.permCoxeterSystem n` is `n.choose 2`. Right multi
   `TauCeti.permCoxeterSystem n`.
 * `TauCeti.permCoxeterSystem_bruhatLE_revPerm`: every permutation lies below `Fin.revPerm` in the
   Bruhat order of `TauCeti.permCoxeterSystem n`.
+* `TauCeti.conj_revPerm_eq_diagramAut`: conjugation by `Fin.revPerm` is the automorphism induced by
+  the reversal of the Coxeter diagram.
+* `TauCeti.revPerm_mul_mul_revPerm_mem_parabolic_iff`: conjugation by `Fin.revPerm` carries the
+  standard parabolic subgroups to those of the reversed sets of generators.
 
 ## References
 
@@ -55,37 +61,40 @@ theorem isLongest_permCoxeterSystem_revPerm (n : ℕ) :
   rw [CoxeterSystem.isLongest_iff]
   intro σ
   rw [permCoxeterSystem_length_eq_card_inversion, permCoxeterSystem_length_eq_card_inversion,
-    permCoxeterSystem_length_revPerm]
-  set U := Finset.univ.filter fun p : Fin n × Fin n ↦ p.1 < p.2
-  let e : Fin n × Fin n ≃ Fin n × Fin n :=
-    { toFun p := (p.2.rev, p.1.rev)
-      invFun p := (p.2.rev, p.1.rev)
-      left_inv p := by simp
-      right_inv p := by simp }
-  have hmap : (Finset.univ.filter fun p : Fin n × Fin n ↦
-      p.1 < p.2 ∧ (σ * Fin.revPerm : Equiv.Perm (Fin n)) p.2 <
-        (σ * Fin.revPerm : Equiv.Perm (Fin n)) p.1).map e.toEmbedding =
-      U.filter fun q ↦ ¬ σ q.2 < σ q.1 := by
-    ext ⟨a, b⟩
-    simp only [Finset.mem_map_equiv, Finset.mem_filter, Finset.mem_univ, true_and, U, e,
-      Equiv.coe_fn_symm_mk, Fin.rev_lt_rev, Equiv.Perm.mul_apply, Fin.revPerm_apply, Fin.rev_rev]
-    exact and_congr_right fun hab ↦
-      ⟨not_lt_of_gt, fun h ↦ lt_of_le_of_ne (not_lt.mp h) (σ.injective.ne hab.ne)⟩
-  have hcard : (Finset.univ.filter fun p : Fin n × Fin n ↦
-      p.1 < p.2 ∧ (σ * Fin.revPerm : Equiv.Perm (Fin n)) p.2 <
-        (σ * Fin.revPerm : Equiv.Perm (Fin n)) p.1).card =
-      (U.filter fun q ↦ ¬ σ q.2 < σ q.1).card := by
-    rw [← hmap, Finset.card_map]
-  have hfilter : (Finset.univ.filter fun p : Fin n × Fin n ↦ p.1 < p.2 ∧ σ p.2 < σ p.1) =
-      U.filter fun q ↦ σ q.2 < σ q.1 := by
-    rw [Finset.filter_filter]
-  rw [hcard, hfilter, add_comm, Finset.card_filter_add_card_filter_not,
-    Fintype.card_product_filter_lt, Fintype.card_fin]
+    permCoxeterSystem_length_revPerm, ← Finset.inversions_univ, ← Finset.inversions_univ]
+  have h : ⇑(σ * Fin.revPerm : Equiv.Perm (Fin n)) = σ ∘ Fin.rev := funext fun i ↦ by simp
+  rw [h]
+  exact Finset.card_univ_inversions_comp_rev_add_card_univ_inversions σ.injective
 
 /-- Every permutation of `Fin n` lies below `Fin.revPerm` in the Bruhat order of
 `TauCeti.permCoxeterSystem n`. -/
 theorem permCoxeterSystem_bruhatLE_revPerm {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     (permCoxeterSystem n).BruhatLE σ Fin.revPerm :=
   (isLongest_permCoxeterSystem_revPerm n).bruhatLE σ
+
+/-- **Conjugation by the order reversal is a diagram automorphism**: it is the automorphism of
+`TauCeti.permCoxeterSystem n` induced by the reversal of the simple reflections. -/
+theorem conj_revPerm_eq_diagramAut (n : ℕ) :
+    MulAut.conj (Fin.revPerm : Equiv.Perm (Fin n)) =
+      (permCoxeterSystem n).diagramAut Fin.revPerm (fun i j ↦ by
+        simp only [coxeterMatrixA_apply, Fin.revPerm_apply, Fin.val_rev, Fin.rev_inj]
+        split_ifs <;> omega) := by
+  refine MulEquiv.toMonoidHom_injective <|
+    (permCoxeterSystem n).eq_diagramAut_of_forall_apply_simple_eq _ _ _ fun i ↦ ?_
+  rw [MulEquiv.coe_toMonoidHom, MulAut.conj_apply, (isLongest_permCoxeterSystem_revPerm n).inv_eq,
+    permCoxeterSystem_simple, BraidGroup.revPerm_mul_transposition_mul_revPerm]
+  simp
+
+/-- **Conjugation by the order reversal and parabolic subgroups.** Conjugation by `Fin.revPerm`
+carries the standard parabolic subgroup of `J` onto that of the reversed set of generators. -/
+@[simp]
+theorem revPerm_mul_mul_revPerm_mem_parabolic_iff {n : ℕ} {J : Set (Fin (n - 1))}
+    {σ : Equiv.Perm (Fin n)} :
+    Fin.revPerm * σ * Fin.revPerm ∈ (permCoxeterSystem n).parabolic (Fin.rev ⁻¹' J) ↔
+      σ ∈ (permCoxeterSystem n).parabolic J := by
+  have h : Fin.revPerm * σ * Fin.revPerm = MulAut.conj (Fin.revPerm : Equiv.Perm (Fin n)) σ := by
+    rw [MulAut.conj_apply, (isLongest_permCoxeterSystem_revPerm n).inv_eq]
+  have hJ : Fin.rev ⁻¹' J = Fin.revPerm '' J := by simp
+  rw [h, hJ, conj_revPerm_eq_diagramAut, CoxeterSystem.diagramAut_mem_parabolic_image_iff]
 
 end TauCeti

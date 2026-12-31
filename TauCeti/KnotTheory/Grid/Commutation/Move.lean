@@ -68,7 +68,11 @@ variable {n : ℕ}
 /-- Two grid diagrams differ by one elementary column commutation.
 
 The columns are consecutive in the cyclic order on `Fin n`, have non-interleaving marking
-segments in the source diagram, and are swapped to obtain the target diagram. -/
+segments in the source diagram, and are swapped to obtain the target diagram.
+
+This includes some exchanges of columns with an `X` and an `O` in the same row, those with one of
+the two cyclic orders of the other markings. Ozsváth–Stipsicz–Szabó call all such exchanges switches
+and do not count them as commutations. -/
 def IsColumnCommutation (G G' : GridDiagram n) : Prop :=
   ∃ a : Fin n, a ≠ finRotate n a ∧
     ColumnsNoninterleaving G a (finRotate n a) ∧
@@ -333,7 +337,10 @@ theorem isColumnCommutation_comm {G G' : GridDiagram n} :
 /-- Two grid diagrams differ by one elementary row commutation.
 
 The rows are consecutive in the cyclic order on `Fin n`, have non-interleaving marking
-segments in the source diagram, and are swapped to obtain the target diagram. -/
+segments in the source diagram, and are swapped to obtain the target diagram.
+
+As for `TauCeti.GridDiagram.IsColumnCommutation`, this includes some exchanges of rows with an `X`
+and an `O` in the same column, which Ozsváth–Stipsicz–Szabó call switches. -/
 def IsRowCommutation (G G' : GridDiagram n) : Prop :=
   ∃ a : Fin n, a ≠ finRotate n a ∧
     RowsNoninterleaving G a (finRotate n a) ∧

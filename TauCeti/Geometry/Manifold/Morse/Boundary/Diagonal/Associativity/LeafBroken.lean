@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Associativity.RootBroken
 import TauCeti.Topology.Instances.Real.IcoScale
+import TauCeti.Dynamics.Flow.Lyapunov
+import TauCeti.Geometry.Manifold.Boundary.LocalModels
 
 /-!
 # Gluing metric flow trees broken at a leaf
@@ -70,6 +72,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `IsMorseSmaleTree.exists_homeomorph_Ico_of_firstLeaf_of_neg`, and their counterparts for the
   second and third leaves: the trees broken at a leaf are endpoints of the compactified
   one-dimensional tree slice.
+* `exists_homeomorph_Ico_closure_image_of_lowerLevelPoint`: the half-open charts at a configuration
+  broken at a leaf transfer to records which record the leaf by the point of its orbit on a level.
 * `IsMorseSmaleTree.mem_closure_morseTreeSlice_of_firstLeaf`,
   `IsMorseSmaleTree.mem_closure_morseTreeSlice_of_secondLeaf` and
   `IsMorseSmaleTree.mem_closure_morseTreeSlice_of_thirdLeaf`: a tree broken at a leaf is a limit
@@ -324,6 +328,62 @@ theorem IsMorseSmale.exists_homeomorph_Ico_of_tree_of_innerLeaf
     ?_ (h₂.exists_homeomorph_Ico_of_tree_of_innerLeaf_readInner hZ₀ hZ₁ hZ₃ hφ₀ hφ₂ hG hG' hG'G
       hGG' htr hS hcc' hrig ha₁ hx)
   exacts [fun u hu ↦ ⟨hu.1, (hrec u).1 hu.2⟩, fun u hu ↦ (hrec u).2 hu]
+
+/-- **Half-open charts of configurations broken at a leaf, in records.** Let `Z` be a
+pseudo-gradient adapted to a Morse function `φ`, and let `ρ y = ins (Z.lowerLevelPoint c (V y)) y`
+record the points `y` of a set `Q ⊆ S`, where `V y`, continuous, lies on `W^s_Z(b)` for `y ∈ S`,
+with `φ b < c`, and `ins` inserts a point of `M` into a record, read back by `get` and `proj`,
+continuously where the second argument lies in a set `D ⊇ S`. Let `x ∈ D` with `V x` on
+`W^s_Z(b')`, `c < φ b'`, and `a₁` on the level `c`, and suppose that the configuration `(a₁, x)`
+has a half-open chart among the pairs `(w, y)` with `y ∈ S`, `w` on the level of `a₁` and on the
+`Z`-orbit of `V' y`, where `V' = V` near `x`. If the closure of the records adds finitely many
+points and the points of `S` near `x` lie in `Q`, then `ins a₁ x` has a half-open chart in the
+closure of the records. This transports the half-open gluing charts at a tree broken at a leaf to
+a compactification recording the leaf by its point on the level `c`. -/
+theorem exists_homeomorph_Ico_closure_image_of_lowerLevelPoint {K : Type*} [TopologicalSpace K]
+    [T1Space K] {φ : M → ℝ} {Z : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+    {hZ : IsAdaptedPseudoGradient φ Z} {S Q D : Set (ℝ × M)} {ρ : ℝ × M → K}
+    (hfin : (closure (ρ '' Q) \ ρ '' Q).Finite) (hQS : Q ⊆ S) (hSD : S ⊆ D)
+    {V V' : ℝ × M → M} (hV : Continuous V) {b b' : M} {c : ℝ} (hbc : φ b < c)
+    (hcb' : c < φ b') (hVS : ∀ y ∈ S, V y ∈ hZ.flow.stableSet b) (ins : M → ℝ × M → K)
+    (get : K → M) {proj : K → ℝ × M} (hget : Continuous get) (hproj : Continuous proj)
+    (hgetins : ∀ m y, get (ins m y) = m) (hinsy : ∀ m y, proj (ins m y) = y)
+    (hρ : ∀ y, ρ y = ins (hZ.lowerLevelPoint c (V y)) y)
+    (hins : ContinuousOn (fun w : M × (ℝ × M) ↦ ins w.1 w.2) {w | w.2 ∈ D})
+    {a₁ : M} {x : ℝ × M} (hxD : x ∈ D) (hVx : V x ∈ hZ.flow.stableSet b') (ha₁ : φ a₁ = c)
+    (hQ : ∀ᶠ y in 𝓝 x, y ∈ S → y ∈ Q) (hV' : ∀ᶠ y in 𝓝 x, V' y = V y)
+    (hchart : ∃ (N : Set (M × (ℝ × M))) (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hδ⟩ : M × (ℝ × M)) = (a₁, x) ∧
+      N ⊆ insert (a₁, x) {w | w.2 ∈ S ∧ φ w.1 = φ a₁ ∧ ∃ t, hZ.flow t w.1 = V' w.2} ∧
+      N ∈ 𝓝[insert (a₁, x) {w | w.2 ∈ S ∧ φ w.1 = φ a₁ ∧ ∃ t, hZ.flow t w.1 = V' w.2}] (a₁, x)) :
+    ∃ hb : ins a₁ x ∈ closure (ρ '' Q), ∃ N' ∈ 𝓝 (⟨ins a₁ x, hb⟩ : closure (ρ '' Q)),
+      ∃ (δ' : ℝ) (hδ' : 0 < δ') (e' : Ico (0 : ℝ) δ' ≃ₜ N'),
+        (e' ⟨0, left_mem_Ico.2 hδ'⟩ : closure (ρ '' Q)) = ⟨ins a₁ x, hb⟩ := by
+  have hcont : Continuous φ := hZ.mdifferentiable.continuous
+  have hRD : ∀ w ∈ insert (a₁, x)
+      {w : M × (ℝ × M) | w.2 ∈ S ∧ φ w.1 = φ a₁ ∧ ∃ t, hZ.flow t w.1 = V' w.2}, w.2 ∈ D :=
+    fun w hw ↦ hw.elim (fun h ↦ h ▸ hxD) fun h ↦ hSD h.1
+  -- Near `x`, the vertices `V y` lie above the level `c`.
+  have hxc : c < φ (V x) := hcb'.trans_le
+    (Flow.le_of_mem_stableSet_of_antitone hVx hcont.continuousAt (hZ.antitone_flow _))
+  have hev : ∀ᶠ y in 𝓝 x, c < φ (V y) :=
+    ((hcont.comp hV).tendsto x).eventually (lt_mem_nhds hxc)
+  obtain ⟨N, δ, hδ, e, he, hNR, hN⟩ := hchart
+  refine exists_homeomorph_Ico_closure_image_of_homeomorph_Ico_prod hfin (fun w ↦ ins w.1 w.2)
+    (fun u ↦ (get u, proj u)) (hget.prodMk hproj) (fun y _ ↦ by dsimp only; rw [hρ, hinsy])
+    (hins.mono hRD) (fun w _ ↦ by simp only [hgetins, hinsy]) ?_ ?_ hδ e he hNR hN
+  · filter_upwards [(continuous_snd.tendsto (a₁, x)).eventually (hQ.and (hev.and hV'))] with
+      v ⟨hvQ, hvc, hvV⟩ hvR hva
+    obtain ⟨hvS, hv₁, t, ht⟩ := hvR.resolve_left hva
+    refine ⟨hvQ hvS, ?_⟩
+    rw [hρ, hZ.lowerLevelPoint_eq_of_flow_eq (hVS _ hvS) hbc hvc (hv₁.trans ha₁) (ht.trans hvV)]
+  · filter_upwards [hev, hV'] with y hyc hyV hyQ
+    have hyS := hQS hyQ
+    simp only [hρ, hgetins, hinsy]
+    refine ⟨Or.inr ⟨hyS, ?_, ?_⟩, trivial⟩
+    · rw [hZ.apply_lowerLevelPoint_of_mem_stableSet (hVS y hyS) hbc hyc, ha₁]
+    · rw [hyV]
+      exact hZ.exists_flow_lowerLevelPoint_eq c (V y)
 
 end IsAdaptedPseudoGradient
 

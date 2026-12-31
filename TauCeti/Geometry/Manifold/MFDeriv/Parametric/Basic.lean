@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import Mathlib.Analysis.Calculus.Deriv.Shift
@@ -46,6 +47,8 @@ boundary points.
   identity near `x` at time `t` is, read in the chart at `x`, the identity near the image of `x`.
 * `TauCeti.Manifold.contMDiffAt_deriv_of_contMDiffAt_uncurry`: the parameter derivative of a
   jointly `C^n` family is `C^m` for `m + 1 ≤ n`.
+* `TauCeti.Manifold.contMDiffAt_lineDeriv_fst_of_contMDiffAt`: the derivative of a `C^n` function on
+  `V × M` in a fixed direction of the normed space `V` is `C^m` for `m + 1 ≤ n`.
 * `TauCeti.Manifold.contMDiffAt_deriv_fst_of_contMDiffAt`: the partial derivative in the parameter
   of a `C^n` function on `𝕜 × M` is `C^m` for `m + 1 ≤ n`.
 * `ContMDiffAt.contMDiffAt_curveVelocity_snd`: for a jointly `C^n` map `f : 𝕜 → 𝕜 → M`, the
@@ -62,6 +65,9 @@ boundary points.
   given one-forms: the parameter derivative is a primitive of the parameter derivative of the forms.
 * `TauCeti.Manifold.contMDiffAt_mvfderiv_of_contMDiffAt_uncurry`: the differential at a fixed point
   of a jointly `C^n` family parametrized by a manifold is `C^m` in the parameter for `m + 1 ≤ n`.
+* `TauCeti.Manifold.continuous_mvfderiv`: for a jointly `C¹` family `G` parametrized by a manifold,
+  the differential `r ↦ d (G r) x` at a fixed point is continuous.
+  `TauCeti.Manifold.continuous_mvfderiv_apply` is the same statement for its value at a vector.
 * `TauCeti.Manifold.contMDiff_mfderiv_apply_one_zero`: the velocity `q ↦ dΓ_q (1, 0)` of a `C^n`
   map `Γ` out of `𝕜 × M` is a `C^m` section along it for `m + 1 ≤ n`.
 -/
@@ -152,20 +158,30 @@ theorem contMDiffAt_deriv_of_contMDiffAt_uncurry
     (contDiffWithinAt_extChartAt_symm_of_contMDiffAt_uncurry hF) (hrange x) hmn
   exact contMDiffAt_iff_source.2 (contMDiffWithinAt_iff_contDiffWithinAt.2 hD')
 
+/-- **Regularity of a directional derivative in the parameter.** If `G : V × M → F'` is `C^n` at
+`p`, for a normed space `V`, then its derivative `q ↦ ∂_w G (·, q.2)` at `q.1` in a fixed direction
+`w` of `V` is `C^m` at `p` for every `m` with `m + 1 ≤ n`. -/
+theorem contMDiffAt_lineDeriv_fst_of_contMDiffAt {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace 𝕜 V] {G : V × M → F'} {p : V × M}
+    (hG : ContMDiffAt (𝓘(𝕜, V).prod I) 𝓘(𝕜, F') n G p) (w : V) (hmn : m + 1 ≤ n) :
+    ContMDiffAt (𝓘(𝕜, V).prod I) 𝓘(𝕜, F') m
+      (fun q ↦ lineDeriv 𝕜 (fun v ↦ G (v, q.2)) q.1 w) p := by
+  -- Shift the parameter, so that the derivative is taken at the fixed parameter `0`.
+  have hf : ContMDiffAt (𝓘(𝕜).prod (𝓘(𝕜, V).prod I)) 𝓘(𝕜, F') n
+      (uncurry fun (r : 𝕜) (q : V × M) ↦ G (q.1 + r • w, q.2)) (0, p) :=
+    hG.comp_of_eq ((contMDiffAt_snd.fst.add (contMDiffAt_fst.smul contMDiffAt_const)).prodMk
+      contMDiffAt_snd.snd) (by simp)
+  exact contMDiffAt_deriv_of_contMDiffAt_uncurry hf hmn
+
 /-- **Regularity of the partial derivative in the parameter.** If `G : 𝕜 × M → F'` is `C^n` at
 `p`, then its partial derivative `q ↦ ∂ᵣ G (r, q.2)` at `r = q.1` is `C^m` at `p` for every `m`
 with `m + 1 ≤ n`. -/
 theorem contMDiffAt_deriv_fst_of_contMDiffAt {G : 𝕜 × M → F'} {p : 𝕜 × M}
     (hG : ContMDiffAt (𝓘(𝕜).prod I) 𝓘(𝕜, F') n G p) (hmn : m + 1 ≤ n) :
     ContMDiffAt (𝓘(𝕜).prod I) 𝓘(𝕜, F') m (fun q ↦ deriv (fun r ↦ G (r, q.2)) q.1) p := by
-  -- Shift the parameter, so that the derivative is taken at the fixed parameter `0`.
-  have hf : ContMDiffAt (𝓘(𝕜).prod (𝓘(𝕜).prod I)) 𝓘(𝕜, F') n
-      (uncurry fun (r : 𝕜) (q : 𝕜 × M) ↦ G (q.1 + r, q.2)) (0, p) :=
-    hG.comp_of_eq ((contMDiffAt_snd.fst.add contMDiffAt_fst).prodMk contMDiffAt_snd.snd)
-      (by simp)
-  refine (contMDiffAt_deriv_of_contMDiffAt_uncurry hf hmn).congr_of_eventuallyEq
+  refine (contMDiffAt_lineDeriv_fst_of_contMDiffAt hG 1 hmn).congr_of_eventuallyEq
     (Eventually.of_forall fun q ↦ ?_)
-  simp only
+  simp only [lineDeriv, smul_eq_mul, mul_one]
   rw [deriv_comp_const_add (f := fun r ↦ G (r, q.2)), add_zero]
 
 variable [IsManifold I 1 M]
@@ -374,6 +390,21 @@ theorem contMDiffAt_mvfderiv_of_contMDiffAt_uncurry
   erw [TangentBundle.symmL_trivializationAt (mem_chart_source H x),
     mfderivWithin_range_extChartAt_symm, TangentBundle.continuousLinearMapAt_model_space]
   rfl
+
+/-- For a jointly `C¹` family `G : P → M → F'`, the differential `d (G r) x` at a fixed point `x`
+is continuous in `r`. -/
+theorem continuous_mvfderiv (hG : ContMDiff (J.prod I) 𝓘(𝕜, F') 1 (uncurry G)) (x : M) :
+    Continuous fun r ↦ mvfderiv I (G r) x :=
+  -- `contMDiffAt_mvfderiv_of_contMDiffAt_uncurry` views the differentials in `E →L[𝕜] F'`, for the
+  -- model space `E`, which is `TangentSpace I x` by definition.
+  continuous_iff_continuousAt.2 fun r ↦
+    (contMDiffAt_mvfderiv_of_contMDiffAt_uncurry (m := 0) (hG (r, x)) (by simp)).continuousAt
+
+/-- For a jointly `C¹` family `G : P → M → F'` and a tangent vector `v` at a point of `M`, the
+function `r ↦ d (G r) v` is continuous. -/
+theorem continuous_mvfderiv_apply (hG : ContMDiff (J.prod I) 𝓘(𝕜, F') 1 (uncurry G))
+    (v : TangentSpace I x) : Continuous fun r ↦ mvfderiv I (G r) x v :=
+  (continuous_mvfderiv hG x).eval_const v
 
 end ManifoldParameter
 

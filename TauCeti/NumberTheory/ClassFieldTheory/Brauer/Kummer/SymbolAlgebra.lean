@@ -8,9 +8,7 @@ module
 public import TauCeti.Algebra.SymbolAlgebra.CentralSimple
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CentralSimple.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.Basic
-import TauCeti.Algebra.CrossedProduct.Cyclic
 import TauCeti.Algebra.SymbolAlgebra.CrossedProduct
-import TauCeti.Algebra.SymbolAlgebra.MatrixCorner
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.Kummer.Cyclic
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.CyclicClass
@@ -27,24 +25,28 @@ of the cup product `(a) ∪ (b)` of Kummer classes along the pairing of `ζ`, in
 (`brauerGroupEquivBr_brauerClass`). The field `K` may lie in any universe.
 
 Choose `α ∈ Kˢ` with `αⁿ = a` and let `E = K(α)`, of degree `d ∣ n`. Its Galois group is generated
-by an automorphism `g` with `g α = ζ ^ (n / d) α`, and `c = α ^ d` lies in `K` with
-`c ^ (n / d) = a`. Let `z` be the cyclic cocycle `TauCeti.TwoCocycle.cyclic` of `b` at `g`, with
-the carry values `z(gⁱ, gʲ) = b` if `i + j ≥ d`, and `1` otherwise, for `0 ≤ i, j < d`. On the
-algebra side, `(a, b)_ζ` is the `(n / d)`-by-`(n / d)` matrix algebra over the degree-`d` cyclic
-algebra `(c, b)_{ζ ^ (n / d)}` (`TauCeti.SymbolAlgebra.algEquivMatrixOfPow`), so the two have the
-same Brauer class (`TauCeti.SymbolAlgebra.brauerClass_eq_of_pow`). The smaller algebra is the
-crossed product of `z` (`TauCeti.SymbolAlgebra.brauerClass_eq_crossedProductClass`): classically,
-it is the cyclic algebra `(E/K, g, b)`. So its class in `Br K` is the class of the inflation of `z`
-to `G_K` (`TauCeti.brauerExplicitH2Equiv_crossedProductClass`), which has the carry values of `b`
-along restriction to `E` (`TauCeti.TwoCocycle.inflateZ2_apply_of_carry`). On the cohomology side,
+by an automorphism `g` with `g α = ζ ^ (n / d) α`. Let `z` be the cyclic cocycle
+`TauCeti.TwoCocycle.cyclic` of `b` at `g`, with the carry values `z(gⁱ, gʲ) = b` if `i + j ≥ d`,
+and `1` otherwise, for `0 ≤ i, j < d`. On the algebra side, `(a, b)_ζ` is a matrix algebra over the
+crossed product of `z`, classically the cyclic algebra `(E/K, g, b)`, so the two have the same
+Brauer class (`IsPrimitiveRoot.brauerClass_eq_crossedProductClass_cyclic`). Its image in
+`Br K` is the class of the inflation of `z` to `G_K`
+(`TauCeti.brauerExplicitH2Equiv_crossedProductClass`), which has the carry values of `b` along
+restriction to `E` (`TauCeti.TwoCocycle.inflateZ2_apply_of_carry`). On the cohomology side,
 `kummerBrauerClass_eq_neg_unitsRepH2Equiv` computes `β_ζ(b, a)` as minus the class of that
 inflation, by an explicit coboundary in continuous cohomology, and `β_ζ` is antisymmetric
 (`kummerBrauerClass_antisymm`).
+
+Since `(b, a)_ζ` is split exactly when `a` is a norm from `K(ⁿ√b)`
+(`IsPrimitiveRoot.brauerClass_eq_one_iff_mem_normGroup`), so is the vanishing of `β_ζ(a, b)`
+(`IsPrimitiveRoot.kummerBrauerClass_eq_zero_iff_mem_normGroup`).
 
 ## Main results
 
 * `TauCeti.ClassFieldTheory.brauerGroupEquivBr_brauerClass`: the class of `(a, b)_ζ` is
   `β_ζ(a, b)`.
+* `IsPrimitiveRoot.kummerBrauerClass_eq_zero_iff_mem_normGroup`: `β_ζ(a, b) = 0` exactly when
+  `a` is a norm from `K(ⁿ√b)`.
 
 ## References
 
@@ -88,34 +90,25 @@ theorem brauerGroupEquivBr_brauerClass {n : ℕ} [NeZero n] {ζ : K} (hζ : IsPr
     (Polynomial.X ^ n - Polynomial.C (a : K))
   have := isGalois_of_pow_eq_of_adjoin_eq_top hζ hroot hgen
   obtain ⟨g, hg, hdvd, hgs⟩ := exists_forall_mem_zpowers_apply_eq hζ hroot hgen
-  obtain ⟨c, hs, hca⟩ := exists_pow_finrank_eq_algebraMap hζ hroot hgen
   -- the cyclic cocycle of `b` at `g` has the carry values of `b` below `d = [E : K]`
-  have hord : orderOf g = finrank K E := by
-    rw [orderOf_eq_card_of_forall_mem_zpowers hg, IsGalois.card_aut_eq_finrank]
-  have hz : ∀ i j, i < orderOf g → j < orderOf g →
-      (TwoCocycle.cyclic hg b).toFun (g ^ i) (g ^ j) =
-        if orderOf g ≤ i + j then Units.map (algebraMap K E : K →* E) b else 1 :=
-    fun _ _ ↦ TwoCocycle.cyclic_toFun_pow hg b
-  rw [hord] at hz
+  have hz := fun i j ↦ TwoCocycle.cyclic_toFun_pow_of_lt_finrank hg b (i := i) (j := j)
   -- the Kummer side: `β_ζ(a, b) = -β_ζ(b, a)` is the class of the inflated cyclic cocycle
   rw [kummerBrauerClass_antisymm, kummerBrauerClass_eq_neg_unitsRepH2Equiv hζ b a hroot hdvd hgs
     E.val _ fun σ τ p q hp hq hpσ hqτ ↦ TwoCocycle.inflateZ2_apply_of_carry E hz hp hq
       (by rwa [restrictNormalHom_val] at hpσ) (by rwa [restrictNormalHom_val] at hqτ), neg_neg]
-  -- the algebra side: with `n = d * m`, `(a, b)_ζ` has the class of `(c, b)_{ζ ^ m}`
-  set d := finrank K E
-  obtain ⟨m, rfl⟩ := hdvd
-  have hd : 0 < d := finrank_pos
-  have : NeZero d := ⟨hd.ne'⟩
-  have : NeZero m := ⟨right_ne_zero_of_mul (NeZero.ne (d * m))⟩
-  rw [Nat.mul_div_cancel_left m hd] at hgs hca
-  have hc : c ≠ 0 := fun h ↦ a.ne_zero (by rw [← hca, h, zero_pow (NeZero.ne m)])
-  have hζm : IsPrimitiveRoot (ζ ^ m) d := hζ.pow (NeZero.pos (d * m)) (Nat.mul_comm d m)
-  have hcorner : ∀ {a' : K} (ha' : a' ≠ 0), a' = c ^ m →
-      SymbolAlgebra.brauerClass hζ ha' b.ne_zero = SymbolAlgebra.brauerClass hζm hc b.ne_zero := by
-    rintro a' ha' rfl
-    exact SymbolAlgebra.brauerClass_eq_of_pow d m hζ hc b.ne_zero
-  rw [hcorner a.ne_zero hca.symm,
-    SymbolAlgebra.brauerClass_eq_crossedProductClass hs hgs hz hζm hc rfl,
+  rw [hζ.brauerClass_eq_crossedProductClass_cyclic a.ne_zero hroot hgen hg hgs,
     brauerGroupEquivBr_apply, brauerExplicitH2Equiv_crossedProductClass, TwoCocycle.inflateH2_def]
+
+/-- **The norm criterion for the Brauer class of a cup product.** Let `ζ ∈ K` be a primitive `n`-th
+root of unity, and let `L = K(s)` with `sⁿ = b`. The image `kummerBrauerClass ζ hζ a b` in `Br K` of
+the cup product `(a) ∪ (b)` of Kummer classes vanishes exactly when `a` is a norm from `L`.
+The fields `K` and `L` may lie in different universes. -/
+theorem _root_.IsPrimitiveRoot.kummerBrauerClass_eq_zero_iff_mem_normGroup {n : ℕ} [NeZero n]
+    {ζ : K} (hζ : IsPrimitiveRoot ζ n) (a b : Kˣ) {L : Type*} [Field L] [Algebra K L] {s : L}
+    (hs : s ^ n = algebraMap K L b) (hgen : K⟮s⟯ = ⊤) :
+    kummerBrauerClass ζ hζ a b = 0 ↔ a ∈ normGroup K L := by
+  rw [kummerBrauerClass_antisymm, neg_eq_zero, ← brauerGroupEquivBr_brauerClass,
+    EmbeddingLike.map_eq_zero_iff, ofMul_eq_zero,
+    hζ.brauerClass_eq_one_iff_mem_normGroup b.ne_zero hs hgen]
 
 end TauCeti.ClassFieldTheory

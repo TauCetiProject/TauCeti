@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BrownianMotion.Filtered
+import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Order.Monotone.Basic
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -26,10 +27,12 @@ The one-interval identity is proved for an affine multiplier: for a height `ξ` 
 
 The heights need only be square integrable, not bounded or mutually independent. Distinct
 weighted increments are orthogonal because the later Brownian increment is centered and
-independent of the information at its left endpoint. Empty sums and repeated grid times
-are allowed. Only finite-dimensional Brownian laws, adaptedness to the filtration, and
-filtration-relative increment independence are used; neither path continuity nor usual
-conditions are needed.
+independent of the information at its left endpoint; the earlier increment may be that of any
+adapted process, such as a second Brownian motion relative to the same filtration
+(`TauCeti.Probability.IsFilteredPreBrownianReal.integral_mul_sub_mul_mul_sub_eq_zero_of_adapted`).
+Empty sums and repeated grid times are allowed. Only finite-dimensional Brownian laws,
+adaptedness to the filtration, and filtration-relative increment independence are used; neither
+path continuity nor usual conditions are needed.
 
 The isometry also holds for finite families of pairwise chronologically disjoint intervals,
 without an order on their index type. Its arbitrary-observation-time version truncates both
@@ -111,18 +114,28 @@ theorem integral_sq_mul_sub (hW : IsFilteredPreBrownianReal ℱ W P) (hst : s �
       (∫ ω, ξ ω ^ 2 ∂P) * ((t : ℝ) - s) := by
   simpa using hW.integral_sq_mul_add_mul_sub hst hξ 0 1
 
+/-- A weighted increment of an `ℱ`-adapted process `V` on `(u, v]` times a weighted Brownian
+increment on a later interval `(s, t]` has integral zero. The heights need only be measurable at
+their respective left endpoints. The process `V` may be a second Brownian motion relative to the
+same filtration, such as another coordinate of a vector Brownian motion. -/
+theorem integral_mul_sub_mul_mul_sub_eq_zero_of_adapted (hW : IsFilteredPreBrownianReal ℱ W P)
+    {V : ℝ≥0 → Ω → ℝ} (hV : Adapted ℱ V) (huv : u ≤ v) (hvs : v ≤ s) (hst : s ≤ t)
+    (hξ : StronglyMeasurable[ℱ u] ξ) (hη : StronglyMeasurable[ℱ s] η) :
+    ∫ ω, (ξ ω * (V v ω - V u ω)) * (η ω * (W t ω - W s ω)) ∂P = 0 := by
+  have hknown : StronglyMeasurable[ℱ s] (fun ω => (ξ ω * (V v ω - V u ω)) * η ω) :=
+    (((hξ.mono (ℱ.mono (huv.trans hvs))).mul
+      ((hV.stronglyAdapted.stronglyMeasurable_le hvs).sub
+        (hV.stronglyAdapted.stronglyMeasurable_le (huv.trans hvs)))).mul hη)
+  simpa only [mul_assoc] using hW.integral_mul_sub_eq_zero hst hknown
+
 /-- The product of weighted Brownian increments on ordered disjoint intervals has integral zero.
 The heights need only be measurable at their respective left endpoints; in the square-integrable
 case this is orthogonality in `L²`. -/
 theorem integral_mul_sub_mul_mul_sub_eq_zero (hW : IsFilteredPreBrownianReal ℱ W P)
     (huv : u ≤ v) (hvs : v ≤ s) (hst : s ≤ t)
     (hξ : StronglyMeasurable[ℱ u] ξ) (hη : StronglyMeasurable[ℱ s] η) :
-    ∫ ω, (ξ ω * (W v ω - W u ω)) * (η ω * (W t ω - W s ω)) ∂P = 0 := by
-  have hknown : StronglyMeasurable[ℱ s] (fun ω => (ξ ω * (W v ω - W u ω)) * η ω) :=
-    (((hξ.mono (ℱ.mono (huv.trans hvs))).mul
-      ((hW.adapted.stronglyAdapted.stronglyMeasurable_le hvs).sub
-        (hW.adapted.stronglyAdapted.stronglyMeasurable_le (huv.trans hvs)))).mul hη)
-  simpa only [mul_assoc] using hW.integral_mul_sub_eq_zero hst hknown
+    ∫ ω, (ξ ω * (W v ω - W u ω)) * (η ω * (W t ω - W s ω)) ∂P = 0 :=
+  hW.integral_mul_sub_mul_mul_sub_eq_zero_of_adapted hW.adapted huv hvs hst hξ hη
 
 /-- A finite sum of weighted Brownian increments with square-integrable left-endpoint
 heights lies in `L²`. No disjointness of the intervals is required. -/
@@ -221,27 +234,20 @@ theorem integral_sq_sum_mul_sub_min (hW : IsFilteredPreBrownianReal ℱ W P)
     ∫ ω, (∑ i ∈ I, X i ω * (W (min (t i) T) ω - W (min (s i) T) ω)) ^ 2 ∂P =
       ∑ i ∈ I, (∫ ω, X i ω ^ 2 ∂P) * (↑(min (t i) T) - ↑(min (s i) T)) := by
   classical
-  -- Discard intervals not yet started before applying the disjoint-family isometry
-  -- integral_sq_sum_mul_sub_of_pairwise_disjoint. Their heights need not be measurable
+  -- Discard degenerate intervals and those not yet started before applying the disjoint-family
+  -- isometry integral_sq_sum_mul_sub_of_pairwise_disjoint. Their heights need not be measurable
   -- at the observation time.
-  have h := hW.integral_sq_sum_mul_sub_of_pairwise_disjoint (I.filter fun i => s i < T)
+  have h := hW.integral_sq_sum_mul_sub_of_pairwise_disjoint (I.filter fun i => s i < min (t i) T)
     (s := s) (t := fun i => min (t i) T) (X := X)
-    (fun i hi => le_min (hst i (mem_filter.mp hi).1) (mem_filter.mp hi).2.le)
+    (fun i hi => (mem_filter.mp hi).2.le)
     (fun i hi j hj hij => (hdisj (mem_filter.mp hi).1 (mem_filter.mp hj).1 hij).imp
       (fun hij => (min_le_left _ _).trans hij) (fun hji => (min_le_left _ _).trans hji))
     (fun i hi => hX i (mem_filter.mp hi).1)
     (fun i hi => hXi i (mem_filter.mp hi).1)
-  have hfilter (c : ι → ℝ) (f : ι → ℝ≥0 → ℝ) :
-      (∑ i ∈ I, c i * (f i (min (t i) T) - f i (min (s i) T))) =
-        ∑ i ∈ I.filter (fun i => s i < T), c i * (f i (min (t i) T) - f i (s i)) := by
-    rw [sum_filter]
-    refine sum_congr rfl fun i hi => ?_
-    by_cases hs : s i < T
-    · simp [hs, min_eq_left hs.le]
-    · have hTs : T ≤ s i := le_of_not_gt hs
-      simp [hs, min_eq_right hTs, min_eq_right (hTs.trans (hst i hi))]
-  have hsum (ω : Ω) := hfilter (fun i => X i ω) (fun _ r => W r ω)
-  simp_rw [hsum, hfilter]
+  rw [sum_apply_min_min_eq_sum_filter_lt T
+    (f := fun i r u => (∫ ω, X i ω ^ 2 ∂P) * ((u : ℝ) - r)) hst (by simp)]
+  simp_rw [fun ω => sum_apply_min_min_eq_sum_filter_lt T
+    (f := fun i r u => X i ω * (W u ω - W r ω)) hst (by simp)]
   exact h
 
 end TauCeti.Probability.IsFilteredPreBrownianReal

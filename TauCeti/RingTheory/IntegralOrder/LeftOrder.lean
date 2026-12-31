@@ -27,10 +27,16 @@ The lattice statement rests on clearing denominators, `Submodule.FG.exists_smul_
 ## Main definitions
 
 * `Submodule.leftOrder M`: the left order `{x ∈ E | x * M ⊆ M}` of an `R`-submodule `M` of `E`.
+* `Submodule.leftOrderIdeal M`: the left ideal `M ∩ O_l(M)` of the left order (equal to `M` when
+  `M ⊆ O_l(M)`).
+* `Submodule.instModuleLeftOrder`, `NonUnitalSubalgebra.instModuleLeftOrder`: the action of `O_l(M)`
+  on `M` by left multiplication, for a submodule and for a nonunital subalgebra.
 
 ## Main results
 
 * `Submodule.mem_leftOrder_iff`: `x ∈ O_l(M)` exactly when `x * m ∈ M` for all `m ∈ M`.
+* `Submodule.mem_leftOrder_span_iff`: `x ∈ O_l(span R s)` exactly when `x * y ∈ span R s` for all
+  `y ∈ s`.
 * `Submodule.le_leftOrder_iff`: `O_l(M)` is the largest subalgebra `Λ` with `Λ * M ≤ M`.
 * `Subalgebra.leftOrder_toSubmodule`: the left order of a subalgebra, and in particular of an order,
   is itself.
@@ -83,6 +89,47 @@ variable {M : Submodule R E}
 @[simp]
 theorem mem_leftOrder_iff {x : E} : x ∈ M.leftOrder ↔ ∀ m ∈ M, x * m ∈ M :=
   Iff.rfl
+
+/-- The left order of `M` acts on `M` by left multiplication. -/
+instance instModuleLeftOrder (M : Submodule R E) : Module M.leftOrder M where
+  smul x m := ⟨x * m, mem_leftOrder_iff.1 x.property m m.property⟩
+  one_smul m := Subtype.ext (one_mul (m : E))
+  mul_smul x y m := Subtype.ext (mul_assoc (x : E) y m)
+  smul_zero x := Subtype.ext (mul_zero (x : E))
+  smul_add x m n := Subtype.ext (mul_add (x : E) m n)
+  add_smul x y m := Subtype.ext (add_mul (x : E) y m)
+  zero_smul m := Subtype.ext (zero_mul (m : E))
+
+@[simp]
+theorem coe_leftOrder_smul (x : M.leftOrder) (m : M) : ((x • m : M) : E) = x * m :=
+  (rfl)
+
+instance instIsScalarTowerLeftOrder (M : Submodule R E) : IsScalarTower R M.leftOrder M where
+  smul_assoc r x m := Subtype.ext (smul_mul_assoc r (x : E) m)
+
+section NonUnitalSubalgebra
+
+variable (S : NonUnitalSubalgebra R E)
+
+/-- The left order of a nonunital subalgebra `S` acts on `S` by left multiplication. -/
+instance _root_.NonUnitalSubalgebra.instModuleLeftOrder : Module S.toSubmodule.leftOrder S :=
+  inferInstanceAs (Module S.toSubmodule.leftOrder S.toSubmodule)
+
+variable {S} in
+@[simp]
+theorem _root_.NonUnitalSubalgebra.coe_leftOrder_smul (x : S.toSubmodule.leftOrder) (y : S) :
+    ((x • y : S) : E) = x * y :=
+  (rfl)
+
+instance _root_.NonUnitalSubalgebra.instIsScalarTowerLeftOrder :
+    IsScalarTower R S.toSubmodule.leftOrder S :=
+  inferInstanceAs (IsScalarTower R S.toSubmodule.leftOrder S.toSubmodule)
+
+instance _root_.NonUnitalSubalgebra.instIsScalarTowerLeftOrderSelf :
+    IsScalarTower S.toSubmodule.leftOrder S S where
+  smul_assoc x y z := Subtype.ext (mul_assoc (x : E) y z)
+
+end NonUnitalSubalgebra
 
 /-- **Universal property of the left order.** A subalgebra `Λ` lies in the left order of `M` exactly
 when `Λ * M ≤ M`, so `O_l(M)` is the largest subalgebra over which `M` is a left module. -/
@@ -144,6 +191,18 @@ theorem leftOrder_map {E' : Type*} [Semiring E'] [Algebra R E'] (M : Submodule R
   obtain ⟨x, rfl⟩ := e.surjective x
   simp [Subalgebra.mem_map, e.injective.eq_iff, e.surjective.forall, ← map_mul]
 
+/-- **The left order of a span.** An element `x` lies in the left order of `span R s` exactly when
+`x * y ∈ span R s` for every generator `y ∈ s`. -/
+theorem mem_leftOrder_span_iff {s : Set E} {x : E} :
+    x ∈ (span R s).leftOrder ↔ ∀ y ∈ s, x * y ∈ span R s := by
+  refine ⟨fun h y hy => mem_leftOrder_iff.1 h y (subset_span hy), fun h => ?_⟩
+  refine mem_leftOrder_iff.2 fun z hz => ?_
+  induction hz using span_induction with
+  | mem z hz => exact h z hz
+  | zero => simp
+  | add z w _ _ hz hw => simpa [mul_add] using add_mem hz hw
+  | smul c z _ hz => simpa [mul_smul_comm] using smul_mem _ c hz
+
 /-- **Left orders under left multiplication by a unit.** `O_l(u M) = u O_l(M) u⁻¹`: an element `x`
 lies in `O_l(u M)` exactly when `u⁻¹ x u` lies in `O_l(M)`. -/
 theorem mem_leftOrder_span_singleton_mul_iff (M : Submodule R E) (u : Eˣ) {x : E} :
@@ -165,6 +224,19 @@ theorem leftOrder_span_singleton_mul (M : Submodule R E) (u : Eˣ) :
   simp only [mem_leftOrder_span_singleton_mul_iff, Subalgebra.mem_map,
     MulSemiringAction.toAlgHom_apply, ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct]
   exact ⟨fun h => ⟨_, h, by simp [mul_assoc]⟩, fun ⟨y, hy, hyx⟩ => by simpa [← hyx, mul_assoc]⟩
+
+/-- The left ideal of the left order `O_l(M)` consisting of the elements that lie in `M`, i.e.
+`M ∩ O_l(M)`. -/
+def leftOrderIdeal (M : Submodule R E) : Ideal M.leftOrder where
+  carrier := {t | (t : E) ∈ M}
+  add_mem' := M.add_mem
+  zero_mem' := M.zero_mem
+  smul_mem' c _ ht := mem_leftOrder_iff.mp c.property _ ht
+
+@[simp]
+theorem mem_leftOrderIdeal {M : Submodule R E} {t : M.leftOrder} :
+    t ∈ M.leftOrderIdeal ↔ (t : E) ∈ M :=
+  Iff.rfl
 
 end Basic
 

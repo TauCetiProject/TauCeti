@@ -112,6 +112,32 @@ variable {μ : Measure ℝ} {p q : ℝ[X]}
 theorem pairing_def (μ : Measure ℝ) (p q : ℝ[X]) :
     pairing μ p q = ∫ x, p.eval x * q.eval x ∂μ := (rfl)
 
+/-- The pairing of `μ + ν` is the sum of the pairings of `μ` and of `ν`, at two polynomials whose
+product is integrable for both measures. -/
+theorem pairing_add_measure {ν : Measure ℝ}
+    (hμ : Integrable (fun x ↦ p.eval x * q.eval x) μ)
+    (hν : Integrable (fun x ↦ p.eval x * q.eval x) ν) :
+    pairing (μ + ν) p q = pairing μ p q + pairing ν p q := by
+  simp only [pairing_def, integral_add_measure hμ hν]
+
+open scoped ENNReal in
+/-- The pairing of the weighted point mass `c δ_a` is `c p(a) q(a)`; for `c = ∞` it is the junk
+value `0`. -/
+@[simp]
+theorem pairing_smul_dirac (c : ℝ≥0∞) (a : ℝ) (p q : ℝ[X]) :
+    pairing (c • Measure.dirac a) p q = c.toReal * (p.eval a * q.eval a) := by
+  rw [pairing_def, integral_smul_measure, integral_dirac, smul_eq_mul]
+
+/-- The sum of an orthogonality measure and a measure with finite moments is an orthogonality
+measure. -/
+theorem IsOrthogonalityMeasure.add {ν : Measure ℝ}
+    (hμ : IsOrthogonalityMeasure μ)
+    (hν : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) ν) : IsOrthogonalityMeasure (μ + ν) where
+  integrable_pow k := (hμ.integrable_pow k).add_measure (hν k)
+  support_infinite := by
+    rw [Measure.support_add]
+    exact hμ.support_infinite.mono Set.subset_union_left
+
 /-! ## The pairing -/
 
 section Pairing
@@ -176,6 +202,15 @@ theorem integrable_eval_mul_eval (p q : ℝ[X]) :
     Integrable (fun x => p.eval x * q.eval x) μ := by
   simpa only [eval_mul, id] using
     TauCeti.integrable_eval_of_forall_integrable_pow (g := id) hint (p * q)
+
+open scoped ENNReal NNReal in
+/-- With finite moments, the pairing of `μ + M δ_a` is `⟨p, q⟩ + M p(a) q(a)`. -/
+theorem pairing_add_smul_dirac (a : ℝ) (M : ℝ≥0) (p q : ℝ[X]) :
+    pairing (μ + (M : ℝ≥0∞) • Measure.dirac a) p q =
+      pairing μ p q + M * (p.eval a * q.eval a) := by
+  rw [pairing_add_measure (integrable_eval_mul_eval hint p q)
+    (integrable_eval_mul_eval (integrable_pow_smul_dirac M a) p q), pairing_smul_dirac,
+    ENNReal.coe_toReal]
 
 /-- With finite moments, every polynomial lies in `Lᵖ(μ)` for every finite exponent `p`. -/
 theorem memLp_eval {p : ENNReal} (hp : p ≠ ⊤) (q : ℝ[X]) : MemLp (fun x => q.eval x) p μ :=
@@ -328,6 +363,22 @@ theorem pairing_withDensity_abs_eval (μ : Measure ℝ) (r p q : ℝ[X]) :
     r.continuous.abs.measurable.ennreal_ofReal (by simp)]
   simp only [ENNReal.toReal_ofReal (abs_nonneg _), smul_eq_mul]
 
+/-- `⟨Xᵈ p, Xᵈ q⟩` is the pairing of `p` and `q` for the measure `x²ᵈ dμ`. -/
+theorem pairing_X_pow_mul_X_pow_mul (μ : Measure ℝ) (d : ℕ) (p q : ℝ[X]) :
+    pairing μ (X ^ d * p) (X ^ d * q) =
+      pairing (μ.withDensity fun x => ENNReal.ofReal |(X ^ (2 * d) : ℝ[X]).eval x|) p q := by
+  rw [pairing_withDensity_abs_eval, pairing_def]
+  refine integral_congr_ae (.of_forall fun x => ?_)
+  simp only [eval_mul, eval_pow, eval_X, abs_of_nonneg ((even_two_mul d).pow_nonneg x)]
+  ring
+
+/-- If the moment of order `2 k` is not finite, then `⟨Xᵏ, Xᵏ⟩` has the value `0`. -/
+theorem pairing_X_pow_self_eq_zero {k : ℕ}
+    (h : ¬Integrable (fun x : ℝ => x ^ (2 * k)) μ) : pairing μ (X ^ k) (X ^ k) = 0 := by
+  rw [pairing_def]
+  simp only [eval_pow, eval_X, ← pow_add, ← two_mul]
+  exact integral_undef h
+
 /-- For an orthogonality measure `μ` and a nonzero polynomial `r`, the measure `|r(x)| dμ(x)` is an
 orthogonality measure. -/
 theorem IsOrthogonalityMeasure.withDensity_abs_eval (hμ : IsOrthogonalityMeasure μ) {r : ℝ[X]}
@@ -354,6 +405,16 @@ theorem IsOrthogonalityMeasure.withDensity_abs_eval (hμ : IsOrthogonalityMeasur
     simp only [Pi.zero_apply, mul_eq_zero, abs_eq_zero, or_self] at hx
     simpa [mul_eq_zero] using hx
 
+/-- For an orthogonality measure `μ`, a nonzero polynomial `r` that is nonnegative almost
+everywhere and a nonzero polynomial `p`, the integral `∫ r p² dμ` is positive. -/
+theorem IsOrthogonalityMeasure.pairing_mul_self_pos (hμ : IsOrthogonalityMeasure μ) {r : ℝ[X]}
+    (hr : r ≠ 0) (hr0 : ∀ᵐ x ∂μ, 0 ≤ r.eval x) (hp : p ≠ 0) : 0 < pairing μ (r * p) p := by
+  refine ((hμ.withDensity_abs_eval hr).pairing_self_pos hp).trans_eq ?_
+  rw [pairing_withDensity_abs_eval, pairing_def]
+  refine integral_congr_ae ?_
+  filter_upwards [hr0] with x hx
+  rw [abs_of_nonneg hx, eval_mul, mul_assoc]
+
 /-! ## The monic orthogonal polynomials -/
 
 /-- The `n`-th *monic orthogonal polynomial* of `μ`, obtained by Gram–Schmidt from the monomials:
@@ -372,6 +433,34 @@ theorem monic_def (μ : Measure ℝ) (n : ℕ) :
     monic μ n = X ^ n - ∑ k : Fin n,
       (pairing μ (X ^ n) (monic μ k) / pairing μ (monic μ k) (monic μ k)) • monic μ k := by
   rw [monic]
+
+/-- If no moment of order `2 k` with `k < n` is finite, then `monic μ n = Xⁿ`, because all
+denominators in the Gram–Schmidt sum are `0`. -/
+theorem monic_eq_X_pow {n : ℕ} (h : ∀ k < n, ¬Integrable (fun x : ℝ => x ^ (2 * k)) μ) :
+    monic μ n = X ^ n := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    rw [monic_def, sub_eq_self]
+    refine Finset.sum_eq_zero fun k _ => ?_
+    rw [ih k k.isLt fun j hj => h j (hj.trans k.isLt), pairing_X_pow_self_eq_zero (h k k.isLt),
+      div_zero, zero_smul]
+
+/-- If no moment of order `2 k` with `k < d` is finite, then the polynomials `monic μ (d + n)` are
+the products of `Xᵈ` with the monic orthogonal polynomials of the measure `x²ᵈ dμ`. -/
+theorem monic_add_eq_X_pow_mul {d : ℕ}
+    (h : ∀ k < d, ¬Integrable (fun x : ℝ => x ^ (2 * k)) μ) (n : ℕ) :
+    monic μ (d + n) = X ^ d *
+      monic (μ.withDensity fun x => ENNReal.ofReal |(X ^ (2 * d) : ℝ[X]).eval x|) n := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    rw [monic_def, Fin.sum_univ_add, Finset.sum_eq_zero fun k _ => ?_, zero_add, monic_def _ n,
+      mul_sub, ← pow_add, Finset.mul_sum]
+    · congr 1
+      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [Fin.val_natAdd, ih k k.isLt, pow_add, pairing_X_pow_mul_X_pow_mul,
+        pairing_X_pow_mul_X_pow_mul, mul_smul_comm]
+    · rw [Fin.val_castAdd, monic_eq_X_pow fun j hj => h j (hj.trans k.isLt),
+        pairing_X_pow_self_eq_zero (h k k.isLt), div_zero, zero_smul]
 
 /-- The Gram–Schmidt recursion read backwards: `Xⁿ` is `monic μ n` plus a combination of the
 `monic μ k` with `k < n`. -/
@@ -513,6 +602,14 @@ end Orthogonality
 
 /-! ## Examples of orthogonality measures -/
 
+/-- A nonzero measure vanishing on singletons has infinite support, so finite moments
+suffice for it to be an orthogonality measure. -/
+theorem isOrthogonalityMeasure_of_ne_zero [NullSingletonClass μ] (hμ : μ ≠ 0)
+    (hint : ∀ n : ℕ, Integrable (fun x : ℝ => x ^ n) μ) : IsOrthogonalityMeasure μ := by
+  refine ⟨hint, fun hfin => hμ ?_⟩
+  rw [← Measure.measure_univ_eq_zero, ← Set.union_compl_self μ.support]
+  exact measure_union_null (hfin.measure_zero μ) Measure.measure_compl_support
+
 /-- **Weights.** A weight `w` on a set `s` with `0 < ∫_s w` and every moment `∫_s |x|ⁿ w(x) dx`
 finite gives an orthogonality measure `w(x) dx` on `s`. The weight need not be nonnegative: the
 measure has density `max(w, 0)`, which inherits both conditions from `w`. -/
@@ -522,7 +619,9 @@ theorem isOrthogonalityMeasure_withDensity {s : Set ℝ} {w : ℝ → ℝ} (hpos
   have hw : IntegrableOn w s := by simpa using hmom 0
   have hf : AEMeasurable (fun x => ENNReal.ofReal (w x)) (volume.restrict s) :=
     hw.aemeasurable.ennreal_ofReal
-  refine ⟨fun n => ?_, fun hfin => ?_⟩
+  refine isOrthogonalityMeasure_of_ne_zero ?_ (fun n => ?_)
+  · rw [ne_eq, withDensity_eq_zero_iff hf]
+    exact fun h0 => hpos.not_ge (integral_nonpos_of_ae (h0.mono fun x hx => by simpa using hx))
   · rw [integrable_withDensity_iff_integrable_smul₀' hf
       (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
     refine (hmom n).norm.mono' (hf.ennreal_toReal.aestronglyMeasurable.smul
@@ -532,16 +631,6 @@ theorem isOrthogonalityMeasure_withDensity {s : Set ℝ} {w : ℝ → ℝ} (hpos
     rw [mul_comm]
     gcongr
     exact max_le (le_abs_self _) (abs_nonneg _)
-  · -- a measure absolutely continuous with respect to `volume` and carried by a finite set is `0`
-    have hac : (volume.restrict s).withDensity (fun x => ENNReal.ofReal (w x)) ≪ volume :=
-      (withDensity_absolutelyContinuous _ _).trans
-        (Measure.absolutelyContinuous_of_le Measure.restrict_le_self)
-    have h0 : (volume.restrict s).withDensity (fun x => ENNReal.ofReal (w x)) = 0 := by
-      rw [← Measure.measure_univ_eq_zero, ← Set.union_compl_self (Measure.support _)]
-      exact measure_union_null (hac (hfin.measure_zero _))
-        Measure.measure_compl_support
-    rw [withDensity_eq_zero_iff hf] at h0
-    exact hpos.not_ge (integral_nonpos_of_ae (h0.mono fun x hx => by simpa using hx))
 
 /-- Lebesgue measure on a nondegenerate compact interval, the orthogonality measure of the Legendre
 polynomials on `[-1, 1]`, is an orthogonality measure. -/

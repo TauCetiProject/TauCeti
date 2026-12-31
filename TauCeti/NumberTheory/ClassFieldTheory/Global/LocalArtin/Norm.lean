@@ -26,9 +26,8 @@ formation.
 
 The proof is local. Both sides are homomorphisms `C_E → Gal(L/K)^ab` with open kernels, the
 first containing the preimage of `N_{L/K}(C_L)` and the second containing `N_{L/E}(C_L)`
-(`isOpen_range_ideleClassNormMap`). So both kill a ray subgroup of `C_E`
-(`exists_raySubgroup_le_of_isOpen`), and they agree as soon as they agree on the ideles
-concentrated at one finite place (`ideleClassGroup_hom_ext_of_raySubgroup_le`). On such an
+(`isOpen_range_ideleClassNormMap`). So they agree as soon as they agree on the ideles
+concentrated at one finite place (`ideleClassGroup_hom_ext_of_isOpen_ker`). On such an
 idele, with component `y` at a place `w` of `E` above `v`, the norm is concentrated at `v` with
 component `N_{E_w/K_v}(y)` (`ideleClassNormMap_ofAdicCompletion`), both global symbols are local
 symbols (`globalArtinMap_local`), and the local symbols agree by `localArtinAt_norm`.
@@ -79,7 +78,7 @@ theorem globalArtinMap_ideleClassNormMap (ι : L →ₐ[K] SeparableClosure K)
   let G : IdeleClassGroup (𝓞 E) E →* Group.Abelianization Gal(L/K) :=
     (Group.Abelianization.map (AlgEquiv.restrictScalarsHom K)).comp
       (MonoidHom.toAdditive.symm (globalArtinMap E L ι'))
-  -- Their kernels contain the open norm groups, so both kill some ray subgroup of `C_E`.
+  -- Both kernels are open in `C_E`, as they contain preimages of open norm groups.
   have hF : IsOpen (F.ker : Set (IdeleClassGroup (𝓞 E) E)) := by
     have : F.ker = (ideleClassNormMap K L :
         IdeleClassGroup (𝓞 L) L →* IdeleClassGroup (𝓞 K) K).range.comap
@@ -94,12 +93,11 @@ theorem globalArtinMap_ideleClassNormMap (ι : L →ₐ[K] SeparableClosure K)
     have h0 := (globalArtinMap_eq_zero_iff E L ι' c).mpr hc
     rw [MonoidHom.mem_ker]
     simp [G, h0]
-  obtain ⟨𝔪, h𝔪⟩ := exists_raySubgroup_le_of_isOpen (F.ker ⊓ G.ker) (by
-    rw [Subgroup.coe_inf]
-    exact hF.inter hG)
   -- On an idele concentrated at a finite place `w`, both sides are local Artin symbols.
-  have hFG : F = G := ideleClassGroup_hom_ext_of_raySubgroup_le (h𝔪.trans inf_le_left)
-    (h𝔪.trans inf_le_right) fun w _ y _ ↦ by
+  have hFG : F = G :=
+    ideleClassGroup_hom_ext_of_isOpen_ker (𝔪 := Modulus.one E) hF hG fun w _ ↦ by
+      obtain ⟨y, hy⟩ := exists_isUniformizer (w.adicCompletion E)
+      refine ⟨y, hy, ?_⟩
       simp only [F, G, MonoidHom.comp_apply, MonoidHom.coe_ofClass,
         MonoidHom.toAdditive_symm_apply_apply]
       rw [ideleClassNormMap_ofAdicCompletion (w.under (𝓞 K)) w,

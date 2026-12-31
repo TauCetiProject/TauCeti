@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Basic
+public import TauCeti.Algebra.Group.Subgroup.Prod
 public import TauCeti.LinearAlgebra.QuadraticForm.DiscrNondegenerate
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.Data.Matrix.DotProduct
@@ -477,35 +478,23 @@ theorem fst_injective (hn : 0 < n) (hq : IsDiscrNondegenerate q) :
 variable (A) in
 /-- **`O(q)` is the kernel of the multiplier on points**: `(g, 1) ↦ g` identifies the kernel of
 the multiplier on `GO(q)(A)` with the group of points of the orthogonal group scheme. -/
-def kerMultiplierPointsMulEquiv :
-    (multiplierPoints R n q A).ker ≃* QuadraticOrthogonal.pointsSubgroup R n q A where
-  toFun p := ⟨((p : pointsSubgroup R n q A) : GL (Fin n) A × Aˣ).1, by
-    have hmem := (p : pointsSubgroup R n q A).property
-    rw [← Prod.mk.eta (p := ((p : pointsSubgroup R n q A) : GL (Fin n) A × Aˣ)),
-      (mem_ker_multiplierPoints_iff R n q _).mp p.property] at hmem
-    exact (mk_one_mem_pointsSubgroup_iff R n q _).mp hmem⟩
-  invFun g := ⟨⟨((g : GL (Fin n) A), 1), (mk_one_mem_pointsSubgroup_iff R n q _).mpr g.property⟩,
-    (mem_ker_multiplierPoints_iff R n q _).mpr rfl⟩
-  left_inv p := Subtype.ext <| Subtype.ext <|
-    Prod.ext rfl ((mem_ker_multiplierPoints_iff R n q _).mp p.property).symm
-  right_inv _ := rfl
-  map_mul' _ _ := rfl
+noncomputable def kerMultiplierPointsMulEquiv :
+    (multiplierPoints R n q A).ker ≃* QuadraticOrthogonal.pointsSubgroup R n q A :=
+  Subgroup.kerSndEquiv (multiplierPoints_apply R n q) (mk_one_mem_pointsSubgroup_iff R n q)
 
 /-- The point of `O(q)` attached to a similitude with multiplier `1` is its matrix. -/
 @[simp]
 theorem coe_kerMultiplierPointsMulEquiv (p : (multiplierPoints R n q A).ker) :
     (kerMultiplierPointsMulEquiv R n q A p : GL (Fin n) A) =
       ((p : pointsSubgroup R n q A) : GL (Fin n) A × Aˣ).1 := by
-  unfold kerMultiplierPointsMulEquiv
-  rfl
+  rw [kerMultiplierPointsMulEquiv, Subgroup.coe_kerSndEquiv_apply]
 
 /-- The similitude attached to a point `g` of `O(q)` is `(g, 1)`. -/
 @[simp]
 theorem coe_kerMultiplierPointsMulEquiv_symm (g : QuadraticOrthogonal.pointsSubgroup R n q A) :
     (((kerMultiplierPointsMulEquiv R n q A).symm g : pointsSubgroup R n q A) :
         GL (Fin n) A × Aˣ) = ((g : GL (Fin n) A), 1) := by
-  unfold kerMultiplierPointsMulEquiv
-  rfl
+  rw [kerMultiplierPointsMulEquiv, Subgroup.coe_kerSndEquiv_symm_apply]
 
 variable {B : Type*} [CommRing B] [Algebra R B]
 

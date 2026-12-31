@@ -27,6 +27,9 @@ coherent family of finite-prefix laws.
 * `TauCeti.Measure.exists_isProjectiveLimit_nat` realizes a projective family indexed by finite
   subsets of `ℕ`.
 
+* `TauCeti.Measure.ext_of_map_frestrictLe`: a finite measure on a dependent sequence is determined
+  by its finite-prefix laws.
+
 Uniqueness is Mathlib's `MeasureTheory.IsProjectiveLimit.unique`. The construction follows the
 standard proof of Kolmogorov extension for countable products by successive disintegration,
 combined with Mathlib's Ionescu--Tulcea theorem (`ProbabilityTheory.Kernel.trajMeasure`).
@@ -45,6 +48,15 @@ namespace Measure
 universe u
 
 variable {X : ℕ → Type u} [∀ n, MeasurableSpace (X n)]
+
+/-- A finite measure on a dependent sequence is determined by its images on the prefixes. -/
+theorem ext_of_map_frestrictLe {μ ν : Measure (∀ n, X n)} [IsFiniteMeasure μ]
+    (h : ∀ n, μ.map (frestrictLe n) = ν.map (frestrictLe n)) : μ = ν := by
+  have hproj : IsProjectiveMeasureFamily fun I : Finset ℕ ↦ μ.map I.restrict := fun I J hJI ↦ by
+    rw [Measure.map_map (measurable_restrict₂ hJI) (measurable_restrict I),
+      restrict₂_comp_restrict]
+  exact IsProjectiveLimit.unique (fun _ ↦ rfl)
+    ((isProjectiveLimit_nat_iff hproj ν).2 fun n ↦ (h n).symm)
 
 /-- The Ionescu--Tulcea path law whose `n`-th transition kernel is the conditional law of
 coordinate `n + 1` given the prefix through time `n` under the prescribed law `P (n + 1)`. -/

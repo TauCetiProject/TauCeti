@@ -10,9 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Data.Finsupp.Weight
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Data.Nat.Digits.Lemmas
 import TauCeti.Data.Nat.Factorial.Basic
+import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
@@ -29,6 +28,7 @@ one-parameter subgroup. Divisibility by each fixed prime power suffices for the 
   `v_p(n!) = v_p(⌊n / pʰ⌋!) + ∑_{k = 1}^{h} ⌊n / pᵏ⌋`.
 * `TauCeti.sub_one_mul_padicValNat_factorial_pow`: Legendre's formula for `(pᵏ)!`,
   `(p - 1) v_p((pᵏ)!) = pᵏ - 1`, and its real form `TauCeti.cast_multiplicity_factorial_pow`.
+* `TauCeti.sub_padicValNat_factorial_add_two`: the recursion for `n - v_p(n!)`.
 * `TauCeti.multiplicity_factorial_lt_div`, `TauCeti.multiplicity_factorial_le_div`: Legendre's
   bound `v_p(n!) < n / (p - 1)` for `n ≠ 0`, and its non-strict form for every `n`.
 * `TauCeti.norm_factorial_eq_norm_factorial_div_mul_pow`,
@@ -43,6 +43,12 @@ one-parameter subgroup. Divisibility by each fixed prime power suffices for the 
   `TauCeti.div_sub_logb_le_multiplicity_prod_factorial`: its form for a multi-index `κ`,
   `v_p(∏ᵢ κᵢ!) ≥ |κ| / (p - 1) - #supp(κ) (⌊log_p |κ|⌋ + 1)`, and the weaker form with
   `log_p max(|κ|, 1) + 1`.
+* `TauCeti.multiplicity_prod_factorial`: `v_p(∏ᵢ κᵢ!) = ∑ᵢ v_p(κᵢ!)`, the conversion between the
+  valuation of a factorial product and coordinatewise sums.
+* `TauCeti.multiplicity_prod_factorial_le_degree_div`: Legendre's upper bound for a multi-index,
+  `v_p(∏ₓ νₓ!) ≤ |ν| / (p - 1)`.
+* `TauCeti.norm_prod_factorial_eq_rpow`: `‖∏ₓ νₓ!‖ = p ^ (-v_p(∏ₓ νₓ!))` in a seminormed
+  `ℚ_p`-algebra with `‖1‖ = 1`.
 * `Padic.norm_factorial_mul`: `‖(p k)!‖ = p ^ (-k) ‖k!‖` in `ℚ_[p]`, by Legendre's formula.
 * `Padic.rpow_neg_div_le_norm_factorial`: `p ^ (-n / (p - 1)) ≤ ‖n!‖` in `ℚ_[p]`.
 * `Padic.norm_factorial_le_rpow_log_add_one_sub_div`: the upper bound
@@ -176,7 +182,7 @@ theorem div_sub_ceil_logb_le_multiplicity_factorial (p : ℕ) [Fact p.Prime] (n 
   exact (sub_le_sub_left hceil _).trans (div_sub_log_le_multiplicity_factorial p n)
 
 /-- The `p`-adic valuation of `∏ᵢ κᵢ!` is the sum of those of the `κᵢ!`. -/
-private theorem multiplicity_prod_factorial (p : ℕ) [Fact p.Prime] {ι : Type*} (κ : ι →₀ ℕ) :
+theorem multiplicity_prod_factorial (p : ℕ) [Fact p.Prime] {ι : Type*} (κ : ι →₀ ℕ) :
     multiplicity p (κ.prod fun _ k ↦ k.factorial) =
       ∑ i ∈ κ.support, multiplicity p (κ i).factorial := by
   classical
@@ -226,6 +232,37 @@ theorem div_sub_logb_le_multiplicity_prod_factorial (p : ℕ) [hp : Fact p.Prime
   · exact Real.logb_le_logb_of_le (by exact_mod_cast hp.out.one_lt) (by exact_mod_cast h)
       (le_max_left _ _)
 
+/-- **Legendre's bound for a multi-index**, upper form: `v_p(∏ₓ νₓ!) ≤ |ν| / (p - 1)`. -/
+theorem multiplicity_prod_factorial_le_degree_div (p : ℕ) [Fact p.Prime] {X : Type*}
+    (ν : X →₀ ℕ) :
+    (multiplicity p (ν.prod fun _ k ↦ k.factorial) : ℝ) ≤ (ν.degree : ℝ) / ((p : ℝ) - 1) := by
+  rw [multiplicity_prod_factorial, Finsupp.degree_apply, Nat.cast_sum, Nat.cast_sum,
+    Finset.sum_div]
+  exact Finset.sum_le_sum fun x _ ↦ multiplicity_factorial_le_div p (ν x)
+
+/-- In a seminormed commutative `ℚ_p`-algebra with `‖1‖ = 1`, the product of the factorials of
+the values of a multidegree has norm `p ^ (-v_p(∏ₓ νₓ!))`. -/
+theorem norm_prod_factorial_eq_rpow (p : ℕ) [Fact p.Prime] {K : Type*} [SeminormedCommRing K]
+    [NormOneClass K] [NormedAlgebra ℚ_[p] K] {X : Type*} (ν : X →₀ ℕ) :
+    ‖ν.prod (fun _ n ↦ (n.factorial : K))‖ =
+      (p : ℝ) ^ (-(multiplicity p (ν.prod fun _ k ↦ k.factorial) : ℝ)) := by
+  rw [Finsupp.prod, ← Nat.cast_prod, norm_natCast_eq_norm_padic (p := p),
+    Padic.norm_natCast_eq_rpow (Finset.prod_ne_zero_iff.2 fun _ _ ↦ Nat.factorial_ne_zero _),
+    Nat.padicValNat_def, Finsupp.prod]
+
+/-- The recursion for `n - v_p(n!)`, in truncated subtraction. It holds because
+`v_p((n + 1)!) = v_p(n + 1) + v_p(n!)` and `v_p(m!) ≤ m`. -/
+theorem sub_padicValNat_factorial_add_two (p : ℕ) [Fact p.Prime] (n : ℕ) :
+    n - padicValNat p n.factorial + 2 =
+      (n + 1 - padicValNat p (n + 1).factorial) + padicValNat p (n + 1) + 1 := by
+  simp only [Nat.padicValNat_def]
+  have h1 : multiplicity p (n + 1).factorial =
+      multiplicity p (n + 1) + multiplicity p n.factorial := by
+    rw [Nat.factorial_succ, Nat.multiplicity_mul n.succ_ne_zero n.factorial_ne_zero]
+  have h2 := multiplicity_factorial_le p (n + 1)
+  have h3 := multiplicity_factorial_le p n
+  omega
+
 open Nat in
 /-- In `ℤ_p`, `n!` has the norm of `⌊n / pʰ⌋! p ^ (∑_{k = 1}^{h} ⌊n / pᵏ⌋)`: by Legendre's formula
 both have valuation `v_p(n!)`. -/
@@ -262,6 +299,15 @@ theorem rpow_neg_div_le_norm_factorial (n : ℕ) :
   rw [norm_natCast_eq_rpow (factorial_ne_zero _), Nat.padicValNat_def]
   exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (Fact.out : p.Prime).one_le)
     (neg_le_neg (TauCeti.multiplicity_factorial_le_div p n))
+
+/-- The inverse of the norm of `n!` in `ℚ_[p]` is at most `p ^ (n / (p - 1))`: this is
+`Padic.rpow_neg_div_le_norm_factorial` inverted. -/
+theorem inv_norm_factorial_le_rpow_div (n : ℕ) :
+    ‖(n ! : ℚ_[p])‖⁻¹ ≤ (p : ℝ) ^ ((n : ℝ) / ((p : ℝ) - 1)) := by
+  have hp : (0 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).pos
+  calc ‖(n ! : ℚ_[p])‖⁻¹ ≤ ((p : ℝ) ^ (-((n : ℝ) / ((p : ℝ) - 1))))⁻¹ :=
+        inv_anti₀ (Real.rpow_pos_of_pos hp _) (rpow_neg_div_le_norm_factorial n)
+    _ = _ := by rw [Real.rpow_neg hp.le, inv_inv]
 
 /-- The norm of `n!` in `ℚ_[p]` is bounded above by `p ^ (Nat.log p n + 1 - n / (p - 1))`,
 by Legendre's bound with the number of base-`p` digits. This includes `n = 0`, since

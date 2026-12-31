@@ -51,8 +51,11 @@ comparisons change when both endpoints are multiplied by the same simple reflect
 
 * `CoxeterSystem.BruhatLE.length_le` and `CoxeterSystem.BruhatLE.length_lt_of_ne`: the length is
   monotone along the order, and strictly monotone below the top.
+* `CoxeterSystem.BruhatLE.eq_of_length_le`: comparable elements are equal if the larger one is
+  not longer; `CoxeterSystem.simple_bruhatLE_simple_iff` is the case of simple reflections.
 * `CoxeterSystem.BruhatLE.antisymm`: **the Bruhat order is antisymmetric**, so together with
   reflexivity and transitivity it is a partial order.
+* `CoxeterSystem.bruhatPartialOrder_wellFoundedLT`: the Bruhat order is well-founded.
 * `CoxeterSystem.one_bruhatLE` and `CoxeterSystem.bruhatLE_one_iff`: the identity is the least
   element.
 * `CoxeterSystem.bruhatLE_inv_iff`: the order is invariant under inversion.
@@ -68,6 +71,10 @@ comparisons change when both endpoints are multiplied by the same simple reflect
   below the product of the whole word.
 * `CoxeterSystem.bruhatLE_iff_exists_sublist_wordProd_eq`: the full subword characterization of
   Bruhat order.
+* `CoxeterSystem.BruhatLE.mem_parabolic`: a standard parabolic subgroup is a lower set for the
+  Bruhat order.
+* `CoxeterSystem.bruhatLE_apply_iff_of_length_eq`: a length-preserving homomorphism of Coxeter
+  groups preserves and reflects the Bruhat order.
 * `CoxeterSystem.bruhatLE_map_iff`: a group isomorphism carries the Bruhat order of a Coxeter system
   to that of the transported system.
 * `CoxeterSystem.finite_setOf_bruhatLE` and `CoxeterSystem.interval_finite`: principal lower sets
@@ -83,6 +90,10 @@ comparisons change when both endpoints are multiplied by the same simple reflect
   `CoxeterSystem.BruhatLE.simple_mul_simple_mul_of_isLeftDescent` and
   `CoxeterSystem.BruhatLE.bruhatLE_simple_mul`: the left-multiplication forms of the lifting
   property.
+* `CoxeterSystem.BruhatLE.bruhatLE_or_simple_mul_mul_simple_of_length_eq` and
+  `CoxeterSystem.BruhatLE.bruhatLE_or_simple_mul_mul_simple_of_length_lt`: if `u ≤ w` and `s`, `t`
+  are simple reflections, one of `u` and `s * u * t` lies below `s * w * t` when this has the length
+  of `w`, and below `s * w` when `s * w * t` is shorter than `w`.
 * `CoxeterSystem.IsMinimalCosetRep.bruhatLE_mul` and
   `CoxeterSystem.isMinimalCosetRep_iff_forall_bruhatLE_mul`: a minimal representative of a left
   coset of a standard parabolic subgroup is the Bruhat-least element of that coset.
@@ -232,16 +243,26 @@ theorem BruhatLE.length_lt_of_ne (h : cs.BruhatLE u w) (hne : u ≠ w) : ℓ u <
   · exact absurd rfl hne
   · exact hs.length_lt.trans_le (BruhatLE.length_le hv)
 
-/-- **The Bruhat order is antisymmetric**: a two-way chain cannot increase the length. -/
-theorem BruhatLE.antisymm (h₁ : cs.BruhatLE u w) (h₂ : cs.BruhatLE w u) : u = w := by
+/-- Elements comparable in Bruhat order are equal if the larger one is not longer. -/
+theorem BruhatLE.eq_of_length_le (h : cs.BruhatLE u w) (hlen : ℓ w ≤ ℓ u) : u = w := by
   by_contra hne
-  exact absurd ((h₁.length_lt_of_ne hne).trans (h₂.length_lt_of_ne (Ne.symm hne))) (lt_irrefl _)
+  exact hlen.not_gt (h.length_lt_of_ne hne)
+
+/-- **The Bruhat order is antisymmetric**: a two-way chain cannot increase the length. -/
+theorem BruhatLE.antisymm (h₁ : cs.BruhatLE u w) (h₂ : cs.BruhatLE w u) : u = w :=
+  h₁.eq_of_length_le h₂.length_le
 
 /-- The Bruhat order is invariant under inversion. -/
 theorem BruhatLE.inv (h : cs.BruhatLE u w) : cs.BruhatLE u⁻¹ w⁻¹ :=
   Relation.ReflTransGen.lift (fun x : W => x⁻¹) (fun _ _ hs => BruhatStep.inv hs) u w h
 
 end
+
+/-- Simple reflections are comparable in Bruhat order only when they are equal. -/
+@[simp]
+theorem simple_bruhatLE_simple_iff {i j : B} :
+    cs.BruhatLE (cs.simple i) (cs.simple j) ↔ cs.simple i = cs.simple j :=
+  ⟨fun h => h.eq_of_length_le (by simp), fun h => h ▸ cs.bruhatLE_refl _⟩
 
 /-- **The Bruhat order is invariant under inversion**: `u⁻¹ ≤ w⁻¹` exactly when `u ≤ w`, since
 inverting a chain of edges term by term is an involution on chains. -/
@@ -317,6 +338,13 @@ theorem bruhatPartialOrder_length_strictMono :
   intro u v h
   obtain ⟨huv, hne⟩ := cs.bruhatPartialOrder_lt.mp h
   exact huv.length_lt_of_ne hne
+
+/-- The Bruhat partial order is well-founded, because length is strictly increasing for it. -/
+theorem bruhatPartialOrder_wellFoundedLT :
+    letI := cs.bruhatPartialOrder
+    WellFoundedLT W :=
+  letI := cs.bruhatPartialOrder
+  cs.bruhatPartialOrder_length_strictMono.wellFoundedLT
 
 /-! ### The subword description -/
 
@@ -517,16 +545,54 @@ theorem bruhatLE_iff_exists_sublist_wordProd_eq {u : W} {ω : List B} (hω : cs.
   · rintro ⟨σ, hσ, rfl⟩
     exact cs.bruhatLE_wordProd_of_sublist hω hσ
 
+/-- The subword criterion as membership in the list of products of subwords. -/
+theorem bruhatLE_wordProd_iff_mem {w : W} {ω : List B} (hω : cs.IsReduced ω) :
+    cs.BruhatLE w (cs.wordProd ω) ↔ w ∈ ω.sublists.map cs.wordProd := by
+  rw [cs.bruhatLE_iff_exists_sublist_wordProd_eq hω]
+  simp only [List.mem_map, List.mem_sublists]
+
+variable {cs} in
+/-- **A standard parabolic subgroup is a lower set for the Bruhat order**: an element below an
+element of `cs.parabolic J` lies in `cs.parabolic J`. -/
+theorem BruhatLE.mem_parabolic {J : Set B} (h : cs.BruhatLE u w) (hw : w ∈ cs.parabolic J) :
+    u ∈ cs.parabolic J := by
+  -- A word for `w` with letters in `J` has a subword spelling `u`, whose letters are in `J` too.
+  obtain ⟨ω, hωJ, rfl⟩ := cs.exists_wordProd_eq_of_mem_parabolic hw
+  obtain ⟨σ, hσ, rfl⟩ := h.exists_sublist_wordProd_eq ω rfl
+  exact cs.wordProd_mem_parabolic fun i hi ↦ hωJ i (hσ.subset hi)
+
+/-- **A length-preserving homomorphism of Coxeter groups preserves and reflects the Bruhat
+order.** -/
+theorem bruhatLE_apply_iff_of_length_eq {B' H F : Type*} [Group H] {M' : CoxeterMatrix B'}
+    [FunLike F W H] [MonoidHomClass F W H] (cs' : CoxeterSystem M' H) (φ : F)
+    (hφ : ∀ w, cs'.length (φ w) = ℓ w) {u w : W} :
+    cs'.BruhatLE (φ u) (φ w) ↔ cs.BruhatLE u w := by
+  -- `φ` carries simple reflections to simple reflections, hence words to words.
+  choose f hf using fun i ↦ cs'.length_eq_one_iff.mp ((hφ (cs.simple i)).trans (cs.length_simple i))
+  have hword (ω : List B) : φ (π ω) = cs'.wordProd (ω.map f) := by
+    induction ω with
+    | nil => simp
+    | cons i ω ih => simp [wordProd_cons, hf, ih]
+  have hinj : Function.Injective φ := (injective_iff_map_eq_one φ).mpr fun w hw ↦ by
+    rw [← cs.length_eq_zero_iff, ← hφ, hw, cs'.length_one]
+  -- It carries the subwords of a reduced word bijectively onto the subwords of its image.
+  obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced w
+  have hω' : cs'.IsReduced (ω.map f) := by
+    rw [IsReduced, ← hword, hφ, hω.eq, List.length_map]
+  rw [hword, cs'.bruhatLE_iff_exists_sublist_wordProd_eq hω',
+    cs.bruhatLE_iff_exists_sublist_wordProd_eq hω]
+  constructor
+  · rintro ⟨τ, hτ, hprod⟩
+    obtain ⟨σ, hσ, rfl⟩ := List.sublist_map_iff.mp hτ
+    exact ⟨σ, hσ, hinj ((hword σ).trans hprod)⟩
+  · rintro ⟨σ, hσ, rfl⟩
+    exact ⟨σ.map f, hσ.map f, (hword σ).symm⟩
+
 /-- Pushing a Coxeter system through a group isomorphism preserves the Bruhat order. -/
 @[simp]
 theorem bruhatLE_map_iff {H : Type*} [Group H] (e : W ≃* H) {u w : W} :
-    (cs.map e).BruhatLE (e u) (e w) ↔ cs.BruhatLE u w := by
-  obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced w
-  have hω' : (cs.map e).IsReduced ω := by
-    rw [IsReduced, wordProd_map, length_map, hω.eq]
-  rw [← wordProd_map, bruhatLE_iff_exists_sublist_wordProd_eq _ hω',
-    bruhatLE_iff_exists_sublist_wordProd_eq _ hω]
-  simp
+    (cs.map e).BruhatLE (e u) (e w) ↔ cs.BruhatLE u w :=
+  cs.bruhatLE_apply_iff_of_length_eq (cs.map e) e (cs.length_map e)
 
 /-! ### Finite intervals -/
 
@@ -662,6 +728,69 @@ theorem BruhatLE.mul_simple_mul_simple_of_isRightDescent (h : cs.BruhatLE u w) {
     (hu : cs.IsRightDescent u i) : cs.BruhatLE (u * cs.simple i) (w * cs.simple i) := by
   simpa only [mul_inv_rev, cs.inv_simple, inv_inv] using
     (h.inv.simple_mul_simple_mul_of_isLeftDescent (cs.isLeftDescent_inv_iff.mpr hu)).inv
+
+/-! ### Two-sided multiplication by simple reflections -/
+
+/-- Let `s` and `t` be simple reflections, and let `a * t ≤ v` for all `a ≤ s * w`. If `u ≤ w`, then
+`u ≤ v`, or `s * u * t` is not longer than `u` and `s * u * t ≤ v`. -/
+private theorem BruhatLE.bruhatLE_or_simple_mul_mul_simple (h : cs.BruhatLE u w) {i j : B}
+    (hj : ∀ a, cs.BruhatLE a (cs.simple i * w) → cs.BruhatLE (a * cs.simple j) v) :
+    cs.BruhatLE u v ∨ ℓ (cs.simple i * u * cs.simple j) ≤ ℓ u ∧
+      cs.BruhatLE (cs.simple i * u * cs.simple j) v := by
+  -- The hypothesis for `a = s w` or for `a = s w t` gives `s w ≤ v`.
+  have hv : cs.BruhatLE (cs.simple i * w) v := by
+    have hr := cs.bruhatLE_refl (cs.simple i * w)
+    by_cases hd : cs.IsRightDescent (cs.simple i * w) j
+    · simpa using hj _ (hr.mul_simple_of_isRightDescent j hd)
+    · exact (hr.bruhatLE_mul_simple hd).trans (hj _ hr)
+  by_cases hu : cs.IsLeftDescent u i
+  · refine .inr ⟨?_, hj _ (h.simple_mul_simple_mul_of_isLeftDescent hu)⟩
+    have := cs.length_mul_simple (cs.simple i * u) j
+    have := cs.isLeftDescent_iff.mp hu
+    omega
+  · exact .inl ((h.bruhatLE_simple_mul hu).trans hv)
+
+/-- **Two-sided lifting, for a product of the same length.** Let `s` and `t` be simple reflections
+with `ℓ (s * w * t) = ℓ w`. If `u ≤ w`, then `u ≤ s * w * t`, or `s * u * t` is not longer than `u`
+and `s * u * t ≤ s * w * t`. -/
+theorem BruhatLE.bruhatLE_or_simple_mul_mul_simple_of_length_eq (h : cs.BruhatLE u w) {i j : B}
+    (hw : ℓ (cs.simple i * w * cs.simple j) = ℓ w) :
+    cs.BruhatLE u (cs.simple i * w * cs.simple j) ∨
+      ℓ (cs.simple i * u * cs.simple j) ≤ ℓ u ∧
+      cs.BruhatLE (cs.simple i * u * cs.simple j) (cs.simple i * w * cs.simple j) := by
+  by_cases hi : cs.IsLeftDescent w i
+  · -- `s` shortens `w`, and `t` lengthens `s w`.
+    have hj : ¬cs.IsRightDescent (cs.simple i * w) j := by
+      rw [cs.not_isRightDescent_iff, hw, cs.isLeftDescent_iff.mp hi]
+    exact h.bruhatLE_or_simple_mul_mul_simple fun a ha ↦ ha.mul_simple_of_not_isRightDescent j hj
+  by_cases hj : cs.IsRightDescent w j
+  · -- `t` shortens `w`, and `s` lengthens `w t`.
+    have hi' : ¬cs.IsLeftDescent (w * cs.simple j) i := by
+      rw [cs.not_isLeftDescent_iff, ← mul_assoc, hw, cs.isRightDescent_iff.mp hj]
+    rw [mul_assoc _ w, mul_assoc _ u]
+    by_cases hu : cs.IsRightDescent u j
+    · refine .inr ⟨?_,
+        (h.mul_simple_mul_simple_of_isRightDescent hu).simple_mul_of_not_isLeftDescent i hi'⟩
+      have := cs.length_simple_mul (u * cs.simple j) i
+      have := cs.isRightDescent_iff.mp hu
+      omega
+    · exact .inl ((h.bruhatLE_mul_simple hu).trans ((cs.bruhatLE_refl _).bruhatLE_simple_mul hi'))
+  · -- Both `s` and `t` lengthen `w`, so `w ≤ s w t`.
+    exact .inl (h.trans (((cs.bruhatLE_refl w).bruhatLE_simple_mul hi).bruhatLE_mul_simple hj))
+
+/-- **Two-sided lifting, for a shorter product.** Let `s` and `t` be simple reflections with
+`ℓ (s * w * t) < ℓ w`. If `u ≤ w`, then `u ≤ s * w`, or `s * u * t` is not longer than `u` and
+`s * u * t ≤ s * w`. -/
+theorem BruhatLE.bruhatLE_or_simple_mul_mul_simple_of_length_lt (h : cs.BruhatLE u w) {i j : B}
+    (hw : ℓ (cs.simple i * w * cs.simple j) < ℓ w) :
+    cs.BruhatLE u (cs.simple i * w) ∨
+      ℓ (cs.simple i * u * cs.simple j) ≤ ℓ u ∧
+      cs.BruhatLE (cs.simple i * u * cs.simple j) (cs.simple i * w) := by
+  refine h.bruhatLE_or_simple_mul_mul_simple fun a ha ↦ ha.mul_simple_of_isRightDescent j ?_
+  have := cs.length_simple_mul w i
+  have := cs.length_mul_simple (cs.simple i * w) j
+  rw [cs.isRightDescent_iff]
+  omega
 
 end
 

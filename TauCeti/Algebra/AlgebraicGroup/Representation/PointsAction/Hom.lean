@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Product
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 
 /-!
 # Functoriality of the base-point action in the comodule
@@ -14,9 +17,14 @@ public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 Morphisms of right `H`-comodules intertwine the action `TauCeti.Comodule.basePointsRepresentation`
 of base-valued points (`TauCeti.Comodule.Hom.comp_basePointsRepresentation` and
 `TauCeti.Comodule.Hom.map_basePointsRepresentation`), as well as the scalar-extended automorphism
-action `TauCeti.Comodule.pointsAction` (`TauCeti.Comodule.Hom.baseChange_pointsAction`). Applied
-to the inclusion of a subcomodule over a flat Hopf algebra, the induced base-point action on the
-subcomodule agrees with the ambient action (`TauCeti.Subcomodule.coe_basePointsRepresentation`).
+action `TauCeti.Comodule.pointsAction` (`TauCeti.Comodule.Hom.baseChange_pointsAction`). Hence they
+preserve the eigenvectors of a base-valued point
+(`TauCeti.Comodule.Hom.map_mem_eigenspace_basePointsRepresentation`), and injective morphisms also
+reflect them (`TauCeti.Comodule.Hom.map_mem_eigenspace_basePointsRepresentation_iff`). Applied
+to the two projections of a direct sum, base-valued points act componentwise on it
+(`TauCeti.Comodule.basePointsRepresentation_prod`). Applied to the inclusion of a subcomodule over a
+flat Hopf algebra, the induced base-point action on the subcomodule agrees with the ambient action
+(`TauCeti.Subcomodule.coe_basePointsRepresentation`).
 
 ## References
 
@@ -65,7 +73,55 @@ theorem map_basePointsRepresentation (f : Hom R H M N) (g : WithConv (H →ₐ[R
     f (basePointsRepresentation (H := H) M g m) = basePointsRepresentation (H := H) N g (f m) :=
   LinearMap.congr_fun (f.comp_basePointsRepresentation g) m
 
+section Eigenspace
+
+variable {R : Type u} {H : Type v} {M : Type w} {N : Type x}
+variable [CommRing R] [Semiring H] [HopfAlgebra R H]
+variable [AddCommGroup M] [Module R M] [Comodule R H M]
+variable [AddCommGroup N] [Module R N] [Comodule R H N]
+
+/-- A comodule morphism maps the eigenspace of a base-valued point at `μ` on its source into the
+eigenspace at `μ` on its target. -/
+theorem map_mem_eigenspace_basePointsRepresentation (f : Hom R H M N) {g : WithConv (H →ₐ[R] R)}
+    {μ : R} {m : M} (hm : m ∈ (basePointsRepresentation (H := H) M g).eigenspace μ) :
+    f m ∈ (basePointsRepresentation (H := H) N g).eigenspace μ :=
+  Module.End.mapsTo_genEigenspace_of_comp f.toLinearMap
+    (f.comp_basePointsRepresentation g).symm μ 1 hm
+
+/-- An injective comodule morphism preserves and reflects the eigenvectors of a base-valued
+point. -/
+theorem map_mem_eigenspace_basePointsRepresentation_iff {f : Hom R H M N}
+    (hf : Function.Injective f) {g : WithConv (H →ₐ[R] R)} {μ : R} {m : M} :
+    f m ∈ (basePointsRepresentation (H := H) N g).eigenspace μ ↔
+      m ∈ (basePointsRepresentation (H := H) M g).eigenspace μ := by
+  rw [Module.End.eigenspace, Module.End.eigenspace, genEigenspace_eq_comap_of_intertwine
+    (e := f.toLinearMap) hf (f.map_basePointsRepresentation g) μ 1,
+    Submodule.mem_comap, coe_toLinearMap]
+
+end Eigenspace
+
 end Comodule.Hom
+
+namespace Comodule
+
+variable {R : Type u} {H : Type v} {M : Type w} {N : Type x}
+variable [CommSemiring R] [Semiring H] [HopfAlgebra R H]
+variable [AddCommMonoid M] [Module R M] [Comodule R H M]
+variable [AddCommMonoid N] [Module R N] [Comodule R H N]
+
+/-- A base-valued point acts componentwise on the direct-sum comodule `M × N`. -/
+theorem basePointsRepresentation_prod (g : WithConv (H →ₐ[R] R)) :
+    letI : Comodule R H (M × N) := Prod
+    basePointsRepresentation (H := H) (M × N) g =
+      (basePointsRepresentation (H := H) M g).prodMap (basePointsRepresentation (H := H) N g) := by
+  let _ : Comodule R H (M × N) := Prod
+  refine LinearMap.ext fun p ↦ _root_.Prod.ext ?_ ?_
+  · simpa only [prodFst_apply, LinearMap.prodMap_apply] using
+      (prodFst (R := R) (C := H) (M := M) (N := N)).map_basePointsRepresentation g p
+  · simpa only [prodSnd_apply, LinearMap.prodMap_apply] using
+      (prodSnd (R := R) (C := H) (M := M) (N := N)).map_basePointsRepresentation g p
+
+end Comodule
 
 namespace Subcomodule
 

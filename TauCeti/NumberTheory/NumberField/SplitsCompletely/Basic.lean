@@ -14,7 +14,9 @@ public import TauCeti.NumberTheory.RamificationInertia.Galois
 public import TauCeti.NumberTheory.RamificationInertia.Splitting
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
-import TauCeti.NumberTheory.NumberField.Ideal.AdicCompletion
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Completion
+import TauCeti.RingTheory.Ideal.LiesOver
+import TauCeti.RingTheory.Ideal.PrimesOver.Transport
 
 /-!
 # Complete splitting in number fields
@@ -47,6 +49,8 @@ the equivalence between a number field and its image under an embedding.
 * `NumberField.ncard_primesOver_eq_finrank_iff_of_isGalois`: the relative criterion over an
   arbitrary Dedekind base.
 * `NumberField.ncard_primesOver_eq_finrank_iff`: the rational-prime specialization.
+* `NumberField.ncard_primesOver_under_eq_finrank`: below a prime with `e = f = 1`, the prime splits
+  completely in every Galois subextension.
 * `Ideal.isUnramifiedAt_of_ncard_primesOver_eq_finrank`: complete splitting implies
   unramifiedness in any extension of number fields.
 * `Ideal.bijective_algebraMap_int_quotient_of_ncard_primesOver_eq_finrank`:
@@ -127,6 +131,29 @@ theorem ncard_primesOver_eq_finrank_iff_stabilizer_eq_bot {A : Type*} [CommRing 
   have : NumberField K := NumberField.of_tower ℚ L K
   rw [← IsGaloisGroup.card_eq_finrank Gal(L/K) K L,
     ncard_primesOver_eq_natCard_iff_stabilizer_eq_bot _ _ Q]
+
+omit [NumberField K] in
+/-- **A prime of degree one and unramified splits completely in every Galois subextension.** Let
+`L/K` be a Galois extension of number fields and `B` a torsion-free `𝓞 L`-algebra, for instance the
+integers of an extension of `L`. If a prime `Q` of `B` has ramification index and inertia degree one
+over the base ring `A`, which may be `𝓞 K` or, when `K = ℚ`, the rational integers, then there are
+`[L : K]` primes of `𝓞 L` above `Q.under A`. -/
+theorem ncard_primesOver_under_eq_finrank {A B : Type*} [CommRing A] [IsDedekindDomain A]
+    [CommRing B] [Algebra A (𝓞 L)] [Module.Finite A (𝓞 L)] [IsTorsionFree A (𝓞 L)]
+    [IsGaloisGroup Gal(L/K) A (𝓞 L)] [Algebra A B] [Algebra (𝓞 L) B] [IsTorsionFree (𝓞 L) B]
+    [IsScalarTower A (𝓞 L) B] (Q : Ideal B)
+    (he : Q.ramificationIdx A = 1) (hf : Q.inertiaDeg A = 1) :
+    (primesOver (Q.under A) (𝓞 L)).ncard = finrank K L := by
+  -- By convention `e = 0` when `Q` is not prime.
+  have : Q.IsPrime := by
+    by_contra h
+    exact zero_ne_one ((Q.ramificationIdx_of_not_isPrime A h).symm.trans he)
+  -- `e` and `f` are multiplicative, so both are one at `Q.under (𝓞 L)`.
+  rw [ramificationIdx_tower (Q.under (𝓞 L)) Q] at he
+  rw [inertiaDeg_tower (Q.under (𝓞 L)) Q] at hf
+  rw [ncard_primesOver_eq_finrank_iff_stabilizer_eq_bot K L _ (Q.under (𝓞 L)),
+    ← Subgroup.card_eq_one, card_stabilizer_eq_ramificationIdx_mul_inertiaDeg (R := A),
+    Nat.eq_one_of_mul_eq_one_right he, Nat.eq_one_of_mul_eq_one_right hf]
 
 /-- Every rational prime splits completely in `ℚ`: there is exactly one prime of `𝓞 ℚ` above
 it. -/
@@ -275,7 +302,10 @@ theorem valued_natCast_eq_exp_neg_one_of_ncard_primesOver_eq_finrank {K : Type*}
     Valued.v (p : w.adicCompletion K) = WithZero.exp (-1) := by
   have he := (ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank
     (span {(p : ℤ)}) w.asIdeal (by rwa [NumberField.RingOfIntegers.rank])).1
-  simpa only [he, Nat.cast_one] using w.valued_natCast_eq_exp_neg_ramificationIdx (p := p)
+  have := w.isMaximal
+  have hp : p.Prime := w.asIdeal.prime_of_isMaximal_of_liesOver
+  simpa only [he, Nat.cast_one] using
+    w.valued_natCast_eq_exp_neg_ramificationIdx (K := K) (Nat.cast_ne_zero.mpr hp.ne_zero)
 
 end IsDedekindDomain.HeightOneSpectrum
 
@@ -308,5 +338,5 @@ theorem AlgEquiv.ncard_primesOver_eq_finrank_iff {L M : Type*} [Field L] [Field 
     [CharZero L] [CharZero M] (e : L ≃ₐ[ℚ] M) (q : Ideal ℤ) :
     (q.primesOver (𝓞 M)).ncard = finrank ℚ M ↔
       (q.primesOver (𝓞 L)).ncard = finrank ℚ L := by
-  rw [Ideal.ncard_primesOver_congr (RingOfIntegers.mapRingEquiv e.toRingEquiv).toIntAlgEquiv,
+  rw [q.ncard_primesOver_congr (RingOfIntegers.mapRingEquiv e.toRingEquiv).toIntAlgEquiv,
     ← e.toLinearEquiv.finrank_eq]

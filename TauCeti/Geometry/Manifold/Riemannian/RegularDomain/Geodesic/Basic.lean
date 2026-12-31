@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Extension
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Geodesic
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Basic
 import TauCeti.Analysis.Calculus.Deriv.Slope
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
 
 /-!
 # Geodesics of a regular sublevel
@@ -32,14 +33,17 @@ The direction from `N` to `D` uses that a curve in `D` is `C²` as soon as its i
 (`TauCeti.contMDiffOn_subtypeVal_comp_scalarRegularSublevel_iff`), also where it meets the level
 `f⁻¹(a)`. Consequences for `D`, from the theory of geodesics of `N`:
 
-* `TauCeti.eqOn_inter_of_isGeodesicCurveOnFrom_scalarRegularSublevel`: two geodesics of `D` with the
-  same initial data agree on the intersection of their preconnected parameter sets;
 * `TauCeti.exists_isGeodesicCurveOnFrom_Ioo_scalarRegularSublevel`: from a point of the interior
   `{f < a}` there is a geodesic of `D` with any initial velocity on an open interval about `0`;
 * `TauCeti.exists_isGeodesicCurveOnFrom_Ico_scalarRegularSublevel_of_isOutwardPointing_neg`: from a
   boundary point with an inward velocity there is a geodesic of `D` on some `[0, ε)`, `ε > 0`;
 * `TauCeti.not_isGeodesicCurveOnFrom_Ico_scalarRegularSublevel_of_isOutwardPointing`: from a
   boundary point with an outward velocity there is none on any `[0, ε)`.
+
+When `N` is a real inner product space with its flat metric, whose geodesics are the affine lines,
+a curve `γ` in `D` on a preconnected parameter set `s` with unique derivatives containing `0` is a
+geodesic of `D` with initial data `(p, v)` iff `j (γ t) = p + t • dj v` for `t ∈ s`
+(`TauCeti.isGeodesicCurveOnFrom_scalarRegularSublevel_iff_eqOn_add_smul`).
 
 ## References
 
@@ -139,32 +143,6 @@ theorem exists_isGeodesicCurveOnFrom_scalarRegularSublevel_of_mapsTo {c : ℝ �
     simp [γ, show f (c t) ≤ a from hcs ht]
   exact ⟨γ, hγ,
     (isGeodesicCurveOnFrom_subtypeVal_comp_scalarRegularSublevel_iff hf hreg hn).1 (hc.congr hγ)⟩
-
-/-- **Uniqueness of geodesics of a regular sublevel.** Two geodesics of the regular sublevel
-`D = {f ≤ a}`, with the pulled-back metric, with the same initial data agree on the intersection
-of their parameter sets, provided both are preconnected. -/
-theorem eqOn_inter_of_isGeodesicCurveOnFrom_scalarRegularSublevel [T2Space N]
-    {γ γ' : ℝ → {x | f x ≤ a}} {s s' : Set ℝ} {p : {x | f x ≤ a}}
-    {v : letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-      TangentSpace (𝓡∂ (n + 1)) p} :
-    letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-    haveI := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
-    letI : RiemannianBundle (fun x : {x | f x ≤ a} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
-      ⟨(scalarRegularSublevelMetric hf hreg hn).toRiemannianMetric⟩
-    Manifold.IsGeodesicCurveOnFrom (𝓡∂ (n + 1)) γ s p v →
-      Manifold.IsGeodesicCurveOnFrom (𝓡∂ (n + 1)) γ' s' p v → IsPreconnected s →
-        IsPreconnected s' → EqOn γ γ' (s ∩ s') := by
-  let := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
-  have := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
-  let : RiemannianBundle (fun x : {x | f x ≤ a} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
-    ⟨(scalarRegularSublevelMetric hf hreg hn).toRiemannianMetric⟩
-  have := isContMDiffRiemannianBundle_scalarRegularSublevel hf hreg hn
-  have hj := isLocalRiemannianIsometry_subtypeVal_scalarRegularSublevel hf hreg hn
-  intro hγ hγ' hs hs' t ht
-  -- Both images in `N` are the maximal geodesic of `N` with initial data `(j p, dj v)`.
-  exact Subtype.val_injective
-    (((hj.isGeodesicCurveOnFrom_comp hγ).eqOn_maximalGeodesic_of_isPreconnected hs ht.1).symm.trans
-      ((hj.isGeodesicCurveOnFrom_comp hγ').eqOn_maximalGeodesic_of_isPreconnected hs' ht.2))
 
 /-- **Geodesics from interior points of a regular sublevel.** From a point `p` of the interior
 `{f < a}` of the regular sublevel `D = {f ≤ a}`, with the pulled-back metric, there is a geodesic
@@ -282,5 +260,34 @@ theorem not_isGeodesicCurveOnFrom_Ico_scalarRegularSublevel_of_isOutwardPointing
   have hγt : f (γ t) ≤ a := (γ t).property
   simp only [Function.comp_apply, h0, hpa] at ht
   linarith
+
+section InnerProductSpace
+
+variable {n : ℕ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  {f : E → ℝ} {a : ℝ}
+
+/-- **Geodesics of a regular sublevel of an inner product space are straight segments.** Let
+`D = {f ≤ a}` be a regular sublevel of a real inner product space, with the flat metric pulled back
+along the inclusion `j`. On a preconnected parameter set `s` with unique derivatives containing `0`,
+a curve `γ` in `D` is a geodesic with initial data `(p, v)` exactly when `j (γ t) = p + t • dj v`
+for every `t ∈ s`. -/
+theorem isGeodesicCurveOnFrom_scalarRegularSublevel_iff_eqOn_add_smul
+    (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ f) (hreg : IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f a)
+    (hn : finrank ℝ E = n + 1) {γ : ℝ → {x | f x ≤ a}} {s : Set ℝ} (hs : UniqueDiffOn ℝ s)
+    (hs' : IsPreconnected s) (h0 : (0 : ℝ) ∈ s) {p : {x | f x ≤ a}}
+    {v : letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
+      TangentSpace (𝓡∂ (n + 1)) p} :
+    letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
+    haveI := isManifold_scalarRegularSublevel hreg hn ENat.LEInfty.out hf
+    letI : RiemannianBundle (fun x : {x | f x ≤ a} ↦ TangentSpace (𝓡∂ (n + 1)) x) :=
+      ⟨(scalarRegularSublevelMetric hf hreg hn).toRiemannianMetric⟩
+    Manifold.IsGeodesicCurveOnFrom (𝓡∂ (n + 1)) γ s p v ↔
+      EqOn (fun t ↦ (γ t : E))
+        (fun t ↦ (p : E) + t • NormedSpace.fromTangentSpace (𝕜 := ℝ) (p : E)
+          (mfderiv (𝓡∂ (n + 1)) 𝓘(ℝ, E) (Subtype.val : {x | f x ≤ a} → E) p v)) s :=
+  (isGeodesicCurveOnFrom_subtypeVal_comp_scalarRegularSublevel_iff hf hreg hn).symm.trans
+    (Manifold.isGeodesicCurveOnFrom_iff_eqOn_add_smul hs hs' h0)
+
+end InnerProductSpace
 
 end TauCeti

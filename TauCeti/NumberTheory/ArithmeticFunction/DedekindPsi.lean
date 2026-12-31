@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ArithmeticFunction.JordanTotient
-import Mathlib.Data.Finset.NatDivisors
 import Mathlib.Tactic.FieldSimp
+import TauCeti.Data.Nat.GCD
 import TauCeti.Data.Nat.Totient
+import TauCeti.NumberTheory.Divisors
 
 /-!
 # The Dedekind ψ function
@@ -139,34 +140,13 @@ private theorem gcdTotientTerm_mul_of_coprime {m n d e : ℕ}
     (hmn : m.Coprime n) (hd : d ∣ m) (he : e ∣ n) :
     gcdTotientTerm (m * n) (d * e) =
       gcdTotientTerm m d * gcdTotientTerm n e := by
-  have hMd : m / d ∣ m := ⟨d, (Nat.div_mul_cancel hd).symm⟩
-  have hNe : n / e ∣ n := ⟨e, (Nat.div_mul_cancel he).symm⟩
-  have hde : d.Coprime e :=
-    (hmn.coprime_dvd_left hd).coprime_dvd_right he
-  have hNd : (n / e).Coprime d :=
-    ((hmn.coprime_dvd_left hd).coprime_dvd_right hNe).symm
-  have hMe : (m / d).Coprime e :=
-    (hmn.coprime_dvd_left hMd).coprime_dvd_right he
-  have hgcd : Nat.gcd (m / d * (n / e)) (d * e) =
-      Nat.gcd (m / d) d * Nat.gcd (n / e) e := by
-    rw [hde.gcd_mul, hNd.gcd_mul_right_cancel, hMe.gcd_mul_left_cancel]
   have hgg : (Nat.gcd (m / d) d).Coprime (Nat.gcd (n / e) e) :=
-    (hmn.coprime_dvd_left ((Nat.gcd_dvd_right _ _).trans hd)).coprime_dvd_right
-      ((Nat.gcd_dvd_right _ _).trans he)
+    ((hmn.coprime_dvd_left hd).coprime_dvd_right he).gcd_both _ _
   unfold gcdTotientTerm
-  rw [← Nat.div_mul_div_comm hd he, hgcd,
+  rw [← Nat.div_mul_div_comm hd he, hmn.gcd_div_mul_div_mul hd he,
     ← Nat.div_mul_div_comm (Nat.gcd_dvd_right (m / d) d)
       (Nat.gcd_dvd_right (n / e) e), Nat.totient_mul hgg]
   ring
-
-private theorem sum_gcdTotientTerm_mul {m n : ℕ} (hmn : m.Coprime n) :
-    (∑ d ∈ (m * n).divisors, gcdTotientTerm (m * n) d) =
-      (∑ d ∈ m.divisors, gcdTotientTerm m d) * ∑ e ∈ n.divisors, gcdTotientTerm n e := by
-  classical
-  rw [Nat.divisors_mul, Finset.mul_def, Finset.sum_image hmn.mul_injOn_divisors,
-    Finset.sum_product, Finset.sum_mul_sum]
-  refine Finset.sum_congr rfl fun d hd ↦ Finset.sum_congr rfl fun e he ↦ ?_
-  exact gcdTotientTerm_mul_of_coprime hmn (Nat.dvd_of_mem_divisors hd) (Nat.dvd_of_mem_divisors he)
 
 private theorem gcdTotientTerm_pow (p i j : ℕ) :
     gcdTotientTerm (p ^ (i + (j + 1))) (p ^ i) = (p ^ i).totient := by
@@ -201,11 +181,8 @@ private theorem sum_gcdTotientTerm_prime_pow {p e : ℕ}
         intro i hi
         obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_lt (Finset.mem_range.mp hi)
         rw [hj, Nat.add_assoc, gcdTotientTerm_pow]
-      _ = ∑ d ∈ (p ^ (e - 1)).divisors, d.totient := by
-        rw [Nat.sum_divisors_prime_pow hp]
-        congr 2
-        omega
-      _ = p ^ (e - 1) := Nat.sum_totient _
+      _ = p ^ (e - 1) := by
+        rw [← Nat.sum_range_totient_prime_pow hp (e - 1), Nat.sub_add_cancel he]
   rw [hsum, gcdTotientTerm_self, add_comm]
 
 /-- Dedekind's ψ is the divisor sum of the totient of each factor-pair gcd, weighted by
@@ -223,7 +200,8 @@ theorem dedekindPsi_eq_sum_gcd_totient (n : ℕ) :
   | zero => simp
   | one => simp [gcdTotientTerm]
   | coprime a b _ _ hab ha hb =>
-    rw [sum_gcdTotientTerm_mul hab, Nat.cast_mul,
+    rw [hab.sum_divisors_mul_eq_mul fun d hd e he ↦ gcdTotientTerm_mul_of_coprime hab
+      (Nat.dvd_of_mem_divisors hd) (Nat.dvd_of_mem_divisors he), Nat.cast_mul,
       isMultiplicative_dedekindPsi.map_mul_of_coprime hab, ha, hb]
 
 end ArithmeticFunction

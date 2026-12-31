@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Bl
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 
 /-!
 # Block data for theta descent
@@ -221,11 +222,8 @@ theorem descentBlockDatum_inv_mul_mul {R : Type*} [CommMonoidWithZero R] {K' : C
   classical
   have hchosen (w : C) :
       (↑(h w)⁻¹ : Matrix (ι ⊕ κ) (ι ⊕ κ) (K' w)) * X w * (g w : Matrix ι ι (K' w)) =
-        fromRows 1 0 ↔ X w = fromRows 1 0 := by
-    let := (h w).invertible
-    let := (g w).invertible
-    rw [← invOf_units (h w), Matrix.mul_assoc, Matrix.invOf_mul_eq_iff_eq_mul_left, hg w,
-      Matrix.mul_right_eq_iff_eq_mul_invOf, Matrix.mul_invOf_cancel_right]
+        fromRows 1 0 ↔ X w = fromRows 1 0 :=
+    GeneralLinearGroup.inv_mul_mul_eq_iff_eq_of_mul_eq_mul (h w) (g w) (hg w)
   simp only [descentBlockDatum_def, descentBlockCharacter_apply, hchosen]
   split_ifs
   · simp only [← Finset.prod_mul_distrib]

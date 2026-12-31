@@ -83,6 +83,40 @@ theorem continuousAlternatingMapLinearEquiv_symm_apply (F : ⋀[𝕜]^k E →ₗ
     (continuousAlternatingMapLinearEquiv 𝕜 E k N).symm F v = F (ιMulti 𝕜 k v) := by
   rw [← continuousAlternatingMapLinearEquiv_apply_ιMulti, LinearEquiv.apply_symm_apply]
 
+/-- The linear map on `⋀[𝕜]^k E` induced by `T ∘ f` is `T` composed with the one induced by `f`. -/
+@[simp]
+theorem continuousAlternatingMapLinearEquiv_compContinuousAlternatingMap {N' : Type*}
+    [AddCommGroup N'] [Module 𝕜 N'] [TopologicalSpace N'] [ContinuousAdd N'] [ContinuousSMul 𝕜 N']
+    (T : N →L[𝕜] N') (f : E [⋀^Fin k]→L[𝕜] N) :
+    continuousAlternatingMapLinearEquiv 𝕜 E k N' (T.compContinuousAlternatingMap f) =
+      (T : N →ₗ[𝕜] N') ∘ₗ continuousAlternatingMapLinearEquiv 𝕜 E k N f := by
+  ext v
+  simp
+
+/-- The linear map on `⋀[𝕜]^k E` induced by `f.smulRight x`, for a scalar-valued `f`, is the one
+induced by `f` multiplied by `x`. -/
+@[simp]
+theorem continuousAlternatingMapLinearEquiv_smulRight (f : E [⋀^Fin k]→L[𝕜] 𝕜) (x : N) :
+    continuousAlternatingMapLinearEquiv 𝕜 E k N (f.smulRight x) =
+      (continuousAlternatingMapLinearEquiv 𝕜 E k 𝕜 f).smulRight x := by
+  ext v
+  simp
+
+/-- The linear map on `⋀[𝕜]^k E` induced by `c • f` is `c •` the one induced by `f`, for scalars
+`c` acting on the values, such as complex scalars on a complex vector space viewed over `ℝ`. -/
+@[simp]
+theorem continuousAlternatingMapLinearEquiv_smul_apply {S : Type*} [Monoid S]
+    [DistribMulAction S N] [ContinuousConstSMul S N] [SMulCommClass 𝕜 S N] (c : S)
+    (f : E [⋀^Fin k]→L[𝕜] N) (x : ⋀[𝕜]^k E) :
+    continuousAlternatingMapLinearEquiv 𝕜 E k N (c • f) x =
+      c • continuousAlternatingMapLinearEquiv 𝕜 E k N f x := by
+  have : SMulCommClass S 𝕜 N := .symm 𝕜 S N
+  have h : continuousAlternatingMapLinearEquiv 𝕜 E k N (c • f) =
+      DistribSMul.toLinearMap 𝕜 N c ∘ₗ continuousAlternatingMapLinearEquiv 𝕜 E k N f := by
+    ext v
+    simp
+  rw [h, LinearMap.comp_apply, DistribSMul.toLinearMap_apply]
+
 end ContinuousAlternatingMap
 
 /-- The identification of the `k`-vectors `⋀[𝕜]^k E` of a finite-dimensional normed space with the

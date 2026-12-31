@@ -164,6 +164,16 @@ theorem measurable_observedDensity (hf : Measurable (Function.uncurry f)) (hπ :
   exact (Measurable.ite (measurable_fst (measurableSet_singleton true)) hπ'
     (measurable_const.sub hπ')).mul (measurable_ignorableDensity hf)
 
+/-- The ignorable density of a family `F θ` is jointly measurable in the parameter and the
+observation when `F` is jointly measurable. -/
+theorem measurable_ignorableDensity_family {Θ : Type*} [MeasurableSpace Θ] {F : Θ → X → ℝ → ℝ}
+    (hF : Measurable fun p : Θ × X × ℝ ↦ F p.1 p.2.1 p.2.2) :
+    Measurable fun p : Θ × Bool × X × ℝ ↦ ignorableDensity ρ (F p.1) p.2 := by
+  -- treat the parameter as part of the covariate
+  have h : Measurable fun p : Θ × Bool × X × ℝ ↦ ignorableDensity ρ
+      (fun (q : Θ × X) (y : ℝ) ↦ F q.1 q.2 y) (p.2.1, (p.1, p.2.2.1), p.2.2.2) := by fun_prop
+  simpa only [ignorableDensity_def] using h
+
 end Density
 
 section Reference

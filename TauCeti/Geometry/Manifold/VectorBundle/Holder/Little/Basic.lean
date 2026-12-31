@@ -116,6 +116,18 @@ theorem isClosed_littleHolder : IsClosed (littleHolder A k α : Set (HolderSecti
 instance instCompleteSpaceLittleHolder [CompleteSpace F] : CompleteSpace (littleHolder A k α) :=
   (isClosed_littleHolder A k α).completeSpace_coe
 
+/-- The little Hölder space of sections is a normed group. It is a subspace of
+`HolderSection A k α`, itself a subspace, so finding this instance while solving a pending instance
+problem, for instance for the operator norm, exceeds the default `maxSynthPendingDepth` and fails.
+This shortcut makes the operator norm available on the operators between these spaces. -/
+instance instNormedAddCommGroupLittleHolder : NormedAddCommGroup (littleHolder A k α) :=
+  inferInstance
+
+/-- The little Hölder space of sections is a real normed space, a shortcut found within the default
+`maxSynthPendingDepth` like `TauCeti.HolderSection.instNormedAddCommGroupLittleHolder`. -/
+instance instNormedSpaceLittleHolder : NormedSpace ℝ (littleHolder A k α) :=
+  inferInstance
+
 variable [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
 
 /-- For `α ≤ 1`, the smooth sections of `C^{k,α}(V)` are the images of the smooth sections of

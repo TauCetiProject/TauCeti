@@ -15,9 +15,9 @@ public import Mathlib.LinearAlgebra.TensorPower.Symmetric
 
 This file equips Mathlib's symmetric tensor power with the linear map induced by a linear map of
 the underlying modules, and the linear equivalence induced by a linear equivalence. It proves the
-expected action on pure tensors, identity law, and composition law. It also records that a
-symmetric power indexed by a finite type is finitely generated when its underlying module is, and
-that it is spanned by the pure symmetric tensors of elements of any spanning family.
+expected action on pure tensors, identity law, composition law, and homogeneity. It also records
+that a symmetric power indexed by a finite type is finitely generated when its underlying module
+is, and that it is spanned by the pure symmetric tensors of elements of any spanning family.
 
 It then builds the map back, `SymmetricPower.toTensorPower : Sym[R] ι M →ₗ[R] ⨂[R] (_ : ι), M`,
 for a finite index type. The **symmetrization** `∑_σ σ` of the tensor power is constant on the
@@ -42,6 +42,9 @@ power. That is the statement a Young symmetrizer of a one-row shape consumes.
 
 ## Main results
 
+* `SymmetricPower.mk_tprod`: the class of a pure tensor is the pure symmetric tensor.
+* `SymmetricPower.map_smul_eq_pow_smul`: scaling a linear map by `c` scales the induced map by
+  `c ^ card ι`.
 * `SymmetricPower.ext`: linear maps out of a symmetric power are determined by pure tensors.
 * `LinearMap.apply_mem_of_forall_symmetricPower_tprod`: a linear map out of a symmetric power
   lands in a submodule once every pure tensor does.
@@ -76,6 +79,11 @@ namespace SymmetricPower
 
 variable [CommSemiring R] [AddCommMonoid M] [Module R M]
 variable {N : Type*} [AddCommMonoid N] [Module R N]
+
+/-- The class of a pure tensor in the symmetric power is the pure symmetric tensor. -/
+@[simp]
+theorem mk_tprod (m : ι → M) : mk R ι M (⨂ₜ[R] i, m i) = ⨂ₛ[R] i, m i := by
+  rw [tprod, LinearMap.compMultilinearMap_apply]
 
 /-- A linear map out of a symmetric power is determined by its values on pure symmetric
 tensors. -/
@@ -141,6 +149,13 @@ theorem map_comp {P : Type*} [AddCommMonoid P] [Module R P] (f : M →ₗ[R] N) 
     map (ι := ι) (g.comp f) = (map (ι := ι) g).comp (map (ι := ι) f) := by
   ext m
   simp
+
+/-- Scaling a linear map by `c` scales the induced map on the symmetric power by `c ^ card ι`. -/
+@[simp]
+theorem map_smul_eq_pow_smul [Fintype ι] (c : R) (f : M →ₗ[R] N) :
+    map (ι := ι) (c • f) = c ^ Fintype.card ι • map (ι := ι) f := by
+  ext m
+  simpa using (tprod R).map_smul_univ (fun _ ↦ c) fun i ↦ f (m i)
 
 /-- A linear equivalence induces a linear equivalence on every symmetric tensor power. -/
 noncomputable def congr (e : M ≃ₗ[R] N) : Sym[R] ι M ≃ₗ[R] Sym[R] ι N :=
@@ -262,9 +277,7 @@ theorem mk_comp_toTensorPower :
     (mk R ι M) ∘ₗ (toTensorPower R ι M) =
       (Fintype.card ι).factorial • LinearMap.id (R := R) (M := Sym[R] ι M) := by
   ext m
-  have h (σ : Equiv.Perm ι) : mk R ι M (⨂ₜ[R] i, m (σ i)) = ⨂ₛ[R] i, m i :=
-    tprod_equiv σ m
-  simp [h, Fintype.card_perm]
+  simp [Fintype.card_perm]
 
 /-- The symmetrization is injective as soon as multiplication by `(card ι)!` is injective on the
 symmetric power, for instance when `(card ι)!` is a unit in the base ring, as over a `ℚ`-algebra

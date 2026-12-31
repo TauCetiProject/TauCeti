@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
+public import TauCeti.AlgebraicTopology.Cohomology.LocalEvaluation
+public import TauCeti.Analysis.Complex.UnitDisc.Retraction
 public import TauCeti.Geometry.Symplectic.Manifold.SectionZeroCharge
+import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Disjoint
+import TauCeti.Data.Set.Lattice
 
 /-!
 # Charges of discs from a relative cohomology class
@@ -51,11 +55,20 @@ and obeys the vacuum, homotopy, degree and additivity laws for every `c`
 nonconstant pseudoholomorphic discs meeting `Z`, the charges form a positive cohomology assignment
 (`TauCeti.PositiveCohomologyAssignment.ofRelativeClass`).
 
+The charge is local on the disc. It does not change when a disc is cut off at a radius beyond
+`σ⁻¹(Z)` (`TauCeti.relativeCharge_comp_discRetraction`), and when `σ⁻¹(Z)` is finite it is the sum
+of the local evaluations of `c` along `σ` at the points of `σ⁻¹(Z)`
+(`TauCeti.relativeCharge_eq_sum_localEval`), the local intersection numbers of `σ` with `Z` when `c`
+is a Thom class.
+
 **Changing the set.** For `Z ⊆ Z'`, the relative class along `Z'` restricts to the one along `Z`
 (`ContinuousMap.localHomologyRestriction_relativeDiscClass`), so a class over `Z` and its image
 over `Z'` give the same charges (`TauCeti.relativeCharge_singularCohomologyMap_ofSubsetMap`). Hence
 the sum of the assignments of classes over closed sets `Zs i` is given by the sum of their images
-over `⋃ i, Zs i` (`TauCeti.PositiveCohomologyAssignment.charge_sum_ofRelativeClass`).
+over `⋃ i, Zs i` (`TauCeti.PositiveCohomologyAssignment.charge_sum_ofRelativeClass`). For
+finitely many closed, pairwise disjoint sets `Z i`, a class over `⋃ i, Z i` is determined by its
+charges on discs each meeting only one `Z i`, as soon as these discs determine the classes over
+that `Z i` (`TauCeti.singularCohomology_iUnion_ext_relativeCharge`).
 
 **Sections of line bundles.** For a continuous map `α` to the total space of a complex line bundle,
 such as a section, with zero set `Z`, the zero charges of discs (`ContinuousMap.sectionZeroCharge`)
@@ -79,6 +92,9 @@ charges of a Hermitian line with a framing section are the relative Euler degree
 * `TauCeti.relativeCharge_eq_zero`, `TauCeti.relativeCharge_eq_of_homotopy`,
   `TauCeti.relativeCharge_comp`, `TauCeti.relativeCharge_eq_sum`: the same laws for the charge of
   any relative class.
+* `TauCeti.relativeCharge_comp_discRetraction`, `TauCeti.relativeCharge_eq_sum_localEval`: the
+  charge is unchanged by cutting off the disc beyond `σ⁻¹(Z)`, and is the sum of the local
+  evaluations at the points of `σ⁻¹(Z)` when this set is finite.
 * `TauCeti.relativeCharge_singularCohomologyMap_ofSubsetMap`,
   `TauCeti.PositiveCohomologyAssignment.charge_sum_ofRelativeClass`: charges are unchanged by
   enlarging the set, and sums of assignments of relative classes are charges of one class.
@@ -385,6 +401,49 @@ theorem relativeCharge_eq_sum {ι : Type*} [Fintype ι] {σ : C(𝔻, Y)} (h : I
     (fun _ _ hij ↦ disjoint_range_subdisc (hdisj hij))
     (fun z hz ↦ (hcov z hz).imp fun _ ↦ mem_range_subdisc.2) h'
 
+/-- **Cutting off a disc.** If `σ⁻¹(Z)` lies in the open disc of radius `ρ`, the charge of `σ` does
+not change when `σ` is precomposed with the radial retraction of `𝔻` onto its closed subdisc of
+radius `ρ`: both discs restrict to the same disc on the subdisc of radius `ρ`. -/
+theorem relativeCharge_comp_discRetraction {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)) {ρ : ℝ}
+    (hρ : 0 ≤ ρ) (hρ₁ : ρ < 1) (hσ : ∀ z : 𝔻, σ z ∈ Z → ‖(z : ℂ)‖ < ρ)
+    (h' : IsCompact ((σ.comp (discRetraction ρ hρ hρ₁)) ⁻¹' Z)) :
+    relativeCharge c (σ.comp (discRetraction ρ hρ hρ₁)) h' = relativeCharge c σ h := by
+  rcases hρ.eq_or_lt with rfl | hρ₀
+  · -- Then `σ` misses `Z`, and so does the constant disc `σ ∘ D₀`.
+    have hZ : ∀ z, σ z ∉ Z := fun z hz ↦ (norm_nonneg _).not_gt (hσ z hz)
+    rw [relativeCharge_eq_zero c h hZ, relativeCharge_eq_zero c h' fun z ↦ hZ _]
+  have hr : ‖(0 : ℂ)‖ + ρ ≤ 1 := by simpa using hρ₁.le
+  have hball {z : 𝔻} (hz : ‖(z : ℂ)‖ < ρ) : (z : ℂ) ∈ ball (0 : ℂ) ρ := mem_ball_zero_iff.2 hz
+  -- On the subdisc of radius `ρ` the retraction is the identity.
+  have hcomp : (σ.comp (discRetraction ρ hρ hρ₁)).comp (subdisc 0 ρ hr hρ₀) =
+      σ.comp (subdisc 0 ρ hr hρ₀) := by
+    ext z
+    have hz : ‖(subdisc 0 ρ hr hρ₀ z : ℂ)‖ < ρ :=
+      mem_ball_zero_iff.1 (mem_range_subdisc.1 (mem_range_self z))
+    simp only [ContinuousMap.comp_apply, discRetraction_apply_of_norm_le hz.le]
+  have hc : IsCompact ((σ.comp (subdisc 0 ρ hr hρ₀)) ⁻¹' Z) :=
+    isOpenEmbedding_subdisc.isInducing.isCompact_preimage'
+      h fun z hz ↦ mem_range_subdisc.2 (hball (hσ z hz))
+  rw [relativeCharge_eq_sum c h (fun _ : Unit ↦ 0) (fun _ ↦ ρ) (fun _ ↦ hr) (fun _ ↦ hρ₀)
+      Subsingleton.pairwise (fun z hz ↦ ⟨(), hball (hσ z hz)⟩) fun _ ↦ hc,
+    relativeCharge_eq_sum c h' (fun _ : Unit ↦ 0) (fun _ ↦ ρ) (fun _ ↦ hr) (fun _ ↦ hρ₀)
+      Subsingleton.pairwise (fun z hz ↦ ⟨(), hball
+        (discRetraction_apply_eq_and_norm_lt (hσ _ hz) le_rfl).2⟩) fun _ ↦ hcomp ▸ hc]
+  simp only [hcomp]
+
+/-- **The charge is a sum of local evaluations.** If a disc `σ` meets `Z` in a finite set, its
+charge is the sum, over the points `z` of `σ⁻¹(Z)`, of the local evaluations of `c` along `σ` at `z`
+(`TauCeti.HomologicalOrientation.localEval`), for the orientation of `𝔻` as a Riemann surface. -/
+theorem relativeCharge_eq_sum_localEval {σ : C(𝔻, Y)} (hfin : (σ ⁻¹' Z).Finite) :
+    relativeCharge c σ hfin.isCompact =
+      ∑ z ∈ hfin.toFinset, ((complexHomologicalOrientation 𝔻).localEval
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) c σ z).down := by
+  rw [relativeCharge_eq_singularKronecker_singularCohomologyMap,
+    comap_unitDisc_coe_complexHomologicalOrientation,
+    HomologicalOrientation.singularKronecker_fundamentalClassOn_eq_sum_localEval (hS := hfin),
+    ← ULift.moduleEquiv_apply (R := ℤ), map_sum]
+  simp only [ULift.moduleEquiv_apply]
+
 /-- **Enlarging the set.** For `Z ⊆ Z'`, a class `c ∈ H²(Y, Y ∖ Z; ℤ)` and its image in
 `H²(Y, Y ∖ Z'; ℤ)` under the map induced by the inclusion `(Y, Y ∖ Z') ⟶ (Y, Y ∖ Z)` give every
 disc the same charge. -/
@@ -397,7 +456,82 @@ theorem relativeCharge_singularCohomologyMap_ofSubsetMap {Z' : Set Y} (hZ : Z �
     LinearMap.comp_apply, ← localHomologyRestriction_def _ hZ,
     ContinuousMap.localHomologyRestriction_relativeDiscClass hZ h h']
 
+/-- **Enlarging the set, off the original set.** For `Z ⊆ Z'`, the image in `H²(Y, Y ∖ Z'; ℤ)` of a
+class `c ∈ H²(Y, Y ∖ Z; ℤ)` has charge zero on every disc missing `Z`. -/
+theorem relativeCharge_singularCohomologyMap_ofSubsetMap_eq_zero {Z' : Set Y} (hZ : Z ⊆ Z')
+    {σ : C(𝔻, Y)} (hσ : ∀ z, σ z ∉ Z) (h' : IsCompact (σ ⁻¹' Z')) :
+    relativeCharge (TopPair.singularCohomologyMap
+      (TopPair.ofSubsetMap (𝟙 (TopCat.of Y)) (compl_subset_compl.2 hZ)) 2 c) σ h' = 0 := by
+  have h : IsCompact (σ ⁻¹' Z) := by
+    rw [eq_empty_of_forall_notMem (s := σ ⁻¹' Z) hσ]
+    exact isCompact_empty
+  exact (relativeCharge_singularCohomologyMap_ofSubsetMap c hZ h h').trans
+    (relativeCharge_eq_zero c h hσ)
+
+/-- **The homotopy law for discs meeting `Z` at their centres.** Discs joined by a homotopy whose
+discs all meet `Z` exactly at their centre have the same charge. -/
+theorem relativeCharge_eq_of_homotopy_of_mem_iff {σ₀ σ₁ : C(𝔻, Y)} (F : σ₀.Homotopy σ₁)
+    (hF : ∀ t z, F (t, z) ∈ Z ↔ z = 0) (h₀ : IsCompact (σ₀ ⁻¹' Z))
+    (h₁ : IsCompact (σ₁ ⁻¹' Z)) : relativeCharge c σ₀ h₀ = relativeCharge c σ₁ h₁ := by
+  refine relativeCharge_eq_of_homotopy c F ?_ h₀ h₁
+  have hF' : (F : unitInterval × 𝔻 → Y) ⁻¹' Z = univ ×ˢ {0} := by
+    ext q
+    simp [hF q.1 q.2]
+  rw [hF']
+  exact isCompact_univ.prod isCompact_singleton
+
 end Laws
+
+/-- **Classes supported on separate sets.** Let `c j ∈ H²(Y, Y ∖ Z j; ℤ)` be finitely many classes
+and `σ` a disc missing every `Z j` with `j ≠ i`. On `σ`, the sum of the images of the `c j` in
+`H²(Y, Y ∖ ⋃ j, Z j; ℤ)` has the charge of `c i`. -/
+theorem relativeCharge_sum_singularCohomologyComplRestrict {ι : Type*} [Fintype ι]
+    {Z : ι → Set Y}
+    (c : ∀ j, (TopPair.ofSubset ((Z j)ᶜ : Set (TopCat.of Y))).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)
+    {σ : C(𝔻, Y)} {i : ι} (hσ : ∀ j ≠ i, ∀ z, σ z ∉ Z j) (h : IsCompact (σ ⁻¹' Z i))
+    (h' : IsCompact (σ ⁻¹' ⋃ j, Z j)) :
+    relativeCharge (∑ j, TopCat.singularCohomologyComplRestrict _ ℤ _
+      (subset_iUnion (fun j ↦ (Z j : Set (TopCat.of Y))) j) 2 (c j)) σ h' =
+      relativeCharge (c i) σ h := by
+  rw [relativeCharge_sum, Finset.sum_eq_single i]
+  · exact relativeCharge_singularCohomologyMap_ofSubsetMap (c i) (subset_iUnion Z i) h h'
+  · exact fun j _ hji ↦
+      relativeCharge_singularCohomologyMap_ofSubsetMap_eq_zero (c j) (subset_iUnion Z j)
+        (hσ j hji) h'
+  · exact fun hi ↦ (hi (Finset.mem_univ i)).elim
+
+open Function in
+/-- **Classes on disjoint sets are determined set by set.** Let `Z i` be finitely many closed,
+pairwise disjoint sets, and for each `i` let `σ i t` be discs missing every `Z j` with `j ≠ i`
+whose charges determine the classes of `H²(Y, Y ∖ Z i; ℤ)`. Two classes of
+`H²(Y, Y ∖ ⋃ i, Z i; ℤ)` with the same charges on all the discs `σ i t` are equal. -/
+theorem singularCohomology_iUnion_ext_relativeCharge {ι : Type*} [Finite ι] {Z : ι → Set Y}
+    (hZ : ∀ i, IsClosed (Z i)) (hdZ : Pairwise (Disjoint on Z)) {T : ι → Type*}
+    {σ : ∀ i, T i → C(𝔻, Y)} (hσ : ∀ i t, ∀ j ≠ i, ∀ z, σ i t z ∉ Z j)
+    (hσZ : ∀ i t, IsCompact (σ i t ⁻¹' Z i))
+    (hext : ∀ i (a₁ a₂ : (TopPair.ofSubset ((Z i)ᶜ : Set (TopCat.of Y))).singularCohomology
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2),
+      (∀ t, relativeCharge a₁ (σ i t) (hσZ i t) = relativeCharge a₂ (σ i t) (hσZ i t)) → a₁ = a₂)
+    {c₁ c₂ : (TopPair.ofSubset ((⋃ i, Z i)ᶜ : Set (TopCat.of Y))).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2}
+    (hc : ∀ i t (h : IsCompact (σ i t ⁻¹' ⋃ j, Z j)),
+      relativeCharge c₁ (σ i t) h = relativeCharge c₂ (σ i t) h) :
+    c₁ = c₂ := by
+  have := Fintype.ofFinite ι
+  -- Split the classes into classes supported on the separate sets. On a disc `σ i t`, which misses
+  -- the other sets, each sum only sees its `i`-th term.
+  obtain ⟨a₁, rfl⟩ :=
+    TopCat.exists_eq_sum_singularCohomologyComplRestrict_of_pairwise_disjoint hZ hdZ c₁
+  obtain ⟨a₂, rfl⟩ :=
+    TopCat.exists_eq_sum_singularCohomologyComplRestrict_of_pairwise_disjoint hZ hdZ c₂
+  refine Finset.sum_congr rfl fun i _ ↦ congrArg _ <| hext i _ _ fun t ↦ ?_
+  have h : IsCompact (σ i t ⁻¹' ⋃ j, Z j) := by
+    rw [preimage_iUnion_eq_of_ne _ (hσ i t)]
+    exact hσZ i t
+  rw [← relativeCharge_sum_singularCohomologyComplRestrict a₁ (hσ i t) _ h,
+    ← relativeCharge_sum_singularCohomologyComplRestrict a₂ (hσ i t) _ h]
+  exact hc i t h
 
 /-- **The charge of the unit disc in `ℂ`.** The charge of the inclusion `𝔻 ↪ ℂ` along the origin,
 for a class `β ∈ H²(ℂ, ℂ ∖ {0}; ℤ)`, is the pairing of `β` with the local orientation of `ℂ` at
@@ -426,6 +560,59 @@ theorem relativeCharge_coe_eq_singularKronecker_localOrientation
       Complex.UnitDisc.isOpenEmbedding_coe).localHomologyMap_fundamentalClassOn_preimage_singleton
       (complexHomologicalOrientation ℂ) Complex.finrank_real_complex _ h,
     hdeg, one_smul, complexHomologicalOrientation_complex_zero]
+
+/-- **The charge of the unit disc of a map from `ℂ` meeting `Z` only at the origin.** Let
+`g : ℂ → Y` send the origin, and no other point, into `Z`. The charge of its restriction to the
+unit disc, for a class `c ∈ H²(Y, Y ∖ Z; ℤ)`, is the pairing of the pull-back
+`g^* c ∈ H²(ℂ, ℂ ∖ {0}; ℤ)` with the local orientation of `ℂ` at the origin. -/
+theorem relativeCharge_comp_coe_eq_singularKronecker
+    (c : (TopPair.ofSubset (Zᶜ : Set (TopCat.of Y))).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)
+    (g : C(ℂ, Y)) (hg : MapsTo g {0}ᶜ Zᶜ) (hg₀ : g 0 ∈ Z)
+    (h : IsCompact ((g.comp (⟨(↑), Complex.UnitDisc.continuous_coe⟩ : C(𝔻, ℂ))) ⁻¹' Z)) :
+    relativeCharge c (g.comp (⟨(↑), Complex.UnitDisc.continuous_coe⟩ : C(𝔻, ℂ))) h =
+      (((TopPair.ofSubset ({0}ᶜ : Set (TopCat.of ℂ))).singularKronecker ℤ 2
+        (TopPair.singularCohomologyMap (TopPair.ofSubsetMap (TopCat.ofHom g) hg) 2 c)).hom
+        (Complex.orientation.localOrientation Complex.finrank_real_complex).val).down := by
+  -- The disc meets `Z` exactly at its centre.
+  have hA : (g.comp (⟨(↑), Complex.UnitDisc.continuous_coe⟩ : C(𝔻, ℂ))) ⁻¹' Z =
+      (⟨(↑), Complex.UnitDisc.continuous_coe⟩ : C(𝔻, ℂ)) ⁻¹' {0} := by
+    ext z
+    simp only [mem_preimage, ContinuousMap.comp_apply, ContinuousMap.coe_mk, mem_singleton_iff]
+    exact ⟨fun hz ↦ by_contra fun h0 ↦ hg h0 hz, fun h0 ↦ h0 ▸ hg₀⟩
+  have hmaps : MapsTo (TopCat.ofHom ⟨((↑) : 𝔻 → ℂ), Complex.UnitDisc.continuous_coe⟩)
+      ((g.comp (⟨(↑), Complex.UnitDisc.continuous_coe⟩ : C(𝔻, ℂ))) ⁻¹' Z)ᶜ
+      ({0}ᶜ : Set (TopCat.of ℂ)) := by
+    rw [hA, ← preimage_compl, ConcreteCategory.hom_ofHom]
+    exact mapsTo_preimage _ _
+  -- The disc, as a map of pairs, is the inclusion of the unit disc into `ℂ` followed by `g`.
+  have hfac : TopPair.ofSubsetMap
+      (TopCat.ofHom (g.comp (⟨(↑), Complex.UnitDisc.continuous_coe⟩ : C(𝔻, ℂ))))
+      ((mapsTo_preimage _ _).mono_left (compl_subset_compl.2 (subset_refl _))) =
+      TopPair.ofSubsetMap (TopCat.ofHom ⟨((↑) : 𝔻 → ℂ), Complex.UnitDisc.continuous_coe⟩) hmaps ≫
+        TopPair.ofSubsetMap (TopCat.ofHom g) hg :=
+    TopPair.hom_ext_of_fst _ (ConcreteCategory.hom_ext _ _ fun _ ↦ by
+      simp [TopPair.Hom.fst_comp])
+  -- The preimage of the origin under the unit disc is its centre only propositionally, so the
+  -- charge of the inclusion of the unit disc is read along any set equal to it.
+  have key (A : Set 𝔻) (hA : A = (⟨(↑), Complex.UnitDisc.continuous_coe⟩ : C(𝔻, ℂ)) ⁻¹' {0})
+      (hAc : IsCompact A)
+      (hmaps : MapsTo (TopCat.ofHom ⟨((↑) : 𝔻 → ℂ), Complex.UnitDisc.continuous_coe⟩) Aᶜ
+        ({0}ᶜ : Set (TopCat.of ℂ)))
+      (β : (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of ℂ))).singularCohomology
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2) :
+      (((TopPair.ofSubset (Aᶜ : Set (TopCat.of 𝔻))).singularKronecker ℤ 2
+          (TopPair.singularCohomologyMap (TopPair.ofSubsetMap
+            (TopCat.ofHom ⟨((↑) : 𝔻 → ℂ), Complex.UnitDisc.continuous_coe⟩) hmaps) 2 β)).hom
+          (((complexHomologicalOrientation ℂ).comap
+            Complex.UnitDisc.isOpenEmbedding_coe).fundamentalClassOn
+            Complex.finrank_real_complex hAc)).down =
+        relativeCharge β ⟨(↑), Complex.UnitDisc.continuous_coe⟩ (hA ▸ hAc) := by
+    subst hA
+    exact (relativeCharge_eq_singularKronecker_singularCohomologyMap _ _ _).symm
+  rw [relativeCharge_eq_singularKronecker_singularCohomologyMap, hfac,
+    TopPair.singularCohomologyMap_comp_apply, key _ hA,
+    relativeCharge_coe_eq_singularKronecker_localOrientation]
 
 section Assignment
 
@@ -528,7 +715,7 @@ theorem sectionZeroCharge_eq_relativeCharge_of_ne_zero (α : C(Y, TotalSpace ℂ
   have hZS : {y | (α y).snd = 0} ⊆ S := fun y hy ↦ by_contra fun hyS ↦ hS y hyS hy
   -- The zeros of `α ∘ σ` form a closed subset of the compact set `σ⁻¹(S)`.
   have hZ : IsCompact (σ ⁻¹' {y | (α y).snd = 0}) :=
-    h.of_isClosed_subset (α.continuous.isClosed_setOf_snd_eq_zero.preimage σ.continuous)
+    h.of_isClosed_subset ((α.continuous.isClosed_setOf_snd_eq_zero ℝ).preimage σ.continuous)
       (preimage_mono hZS)
   rw [α.sectionZeroCharge_eq_relativeCharge hZ,
     ← relativeCharge_singularCohomologyMap_ofSubsetMap _ hZS hZ h,

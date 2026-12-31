@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import TauCeti.InformationTheory.PartitionEntropy
+import Mathlib.Analysis.Convex.Integral
 import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -19,6 +21,9 @@ for their mixture. For a countable label `ξ`, concavity of `negMulLog` gives
 `a H_μ(ξ) + (1 - a) H_ν(ξ) ≤ H_m(ξ)`. For a measurable `ξ`, subadditivity of `negMulLog`
 (`Real.negMulLog_add_le`) with `negMulLog (x * y) = y negMulLog x + x negMulLog y` gives the
 reverse inequality up to the bounded error `binEntropy a = negMulLog a + negMulLog (1 - a)`.
+More generally, for a Markov kernel `κ` and a probability measure `ρ` on its parameter space,
+Jensen's inequality for `negMulLog` shows that a measurable countable label has at least the
+average entropy `∫⁻ s, H_{κ s}(ξ) ∂ρ` under the mixture `κ ∘ₘ ρ`.
 
 ## Main results
 
@@ -26,6 +31,8 @@ reverse inequality up to the bounded error `binEntropy a = negMulLog a + negMulL
   `a H_μ(ξ) + (1 - a) H_ν(ξ) ≤ H_m(ξ)`.
 * `TauCeti.countablePartitionEntropy_smul_add_smul_le`:
   `H_m(ξ) ≤ a H_μ(ξ) + (1 - a) H_ν(ξ) + binEntropy a`.
+* `TauCeti.lintegral_countablePartitionEntropy_le_countablePartitionEntropy_comp`:
+  `∫⁻ s, H_{κ s}(ξ) ∂ρ ≤ H_{κ ∘ₘ ρ}(ξ)`.
 
 ## References
 
@@ -34,7 +41,7 @@ reverse inequality up to the bounded error `binEntropy a = negMulLog a + negMulL
 
 public section
 
-open MeasureTheory Real
+open MeasureTheory ProbabilityTheory Real
 open scoped ENNReal
 
 namespace TauCeti
@@ -107,5 +114,41 @@ theorem countablePartitionEntropy_smul_add_smul_le (ha : a ≤ 1) {ξ : X → ι
   refine (tsum_le_tsum hcell).trans_eq ?_
   simp [tsum_add, ENNReal.tsum_mul_left, tsum_measure_preimage_singleton_eq_measure_univ hξ,
     binEntropy_eq_negMulLog_add_negMulLog_one_sub, ← hsub, ENNReal.ofReal_add hα hβ]
+
+/-- **Concavity for kernel mixtures.** The entropy of a measurable countable label under the
+mixture `κ ∘ₘ ρ` of the probability measures `κ s` is at least its average entropy under them,
+`∫⁻ s, H_{κ s}(ξ) ∂ρ ≤ H_{κ ∘ₘ ρ}(ξ)`, whether or not these entropies are finite. -/
+theorem lintegral_countablePartitionEntropy_le_countablePartitionEntropy_comp {S : Type*}
+    [MeasurableSpace S] (ρ : Measure S) [IsZeroOrProbabilityMeasure ρ] (κ : Kernel S X)
+    [IsMarkovKernel κ] {ξ : X → ι} (hξ : Measurable ξ) :
+    ∫⁻ s, countablePartitionEntropy (κ s) ξ ∂ρ ≤ countablePartitionEntropy (κ ∘ₘ ρ) ξ := by
+  obtain rfl | _ := eq_zero_or_isProbabilityMeasure ρ
+  · simp
+  have hA (i : ι) : MeasurableSet (ξ ⁻¹' {i}) := hξ (measurableSet_singleton i)
+  have hf (i : ι) : Measurable fun s ↦ (κ s).real (ξ ⁻¹' {i}) :=
+    (κ.measurable_coe (hA i)).ennreal_toReal
+  have hm (i : ι) :
+      AEMeasurable (fun s ↦ ENNReal.ofReal (negMulLog ((κ s).real (ξ ⁻¹' {i})))) ρ :=
+    (continuous_negMulLog.measurable.comp (hf i)).ennreal_ofReal.aemeasurable
+  simp only [countablePartitionEntropy_def]
+  rw [lintegral_tsum hm]
+  refine tsum_le_tsum fun i ↦ ?_
+  -- Jensen's inequality for the concave `negMulLog`, atom by atom.
+  have hmem (s : S) : (κ s).real (ξ ⁻¹' {i}) ∈ Set.Icc (0 : ℝ) 1 :=
+    ⟨measureReal_nonneg, measureReal_le_one⟩
+  have hg (s : S) : negMulLog ((κ s).real (ξ ⁻¹' {i})) ∈ Set.Icc (0 : ℝ) 1 :=
+    ⟨negMulLog_nonneg (hmem s).1 (hmem s).2,
+      (negMulLog_le_one_sub_self (hmem s).1).trans (by linarith [(hmem s).1])⟩
+  have hfi : Integrable (fun s ↦ (κ s).real (ξ ⁻¹' {i})) ρ :=
+    .of_mem_Icc 0 1 (hf i).aemeasurable (.of_forall hmem)
+  have hgi : Integrable (fun s ↦ negMulLog ((κ s).real (ξ ⁻¹' {i}))) ρ :=
+    .of_mem_Icc 0 1 (continuous_negMulLog.measurable.comp (hf i)).aemeasurable (.of_forall hg)
+  have hmix : (κ ∘ₘ ρ).real (ξ ⁻¹' {i}) = ∫ s, (κ s).real (ξ ⁻¹' {i}) ∂ρ := by
+    simp only [measureReal_def]
+    rw [Measure.bind_apply (hA i) κ.aemeasurable, integral_toReal
+      (κ.measurable_coe (hA i)).aemeasurable (.of_forall fun s ↦ measure_lt_top _ _)]
+  rw [← ofReal_integral_eq_lintegral_ofReal hgi (.of_forall fun s ↦ (hg s).1), hmix]
+  exact ENNReal.ofReal_le_ofReal (concaveOn_negMulLog.le_map_integral
+    continuous_negMulLog.continuousOn isClosed_Ici (.of_forall fun s ↦ (hmem s).1) hfi hgi)
 
 end TauCeti

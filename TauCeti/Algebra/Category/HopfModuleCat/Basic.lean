@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Algebra
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 public import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 public import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.RingTheory.Finiteness.Small
@@ -157,9 +158,12 @@ instance instEnoughInjectivesOfFinite : EnoughInjectives (HopfModuleCat k H) := 
 
 end Finite
 
-variable (k : Type u) [Field k] (H : Type v) [Ring H] [Algebra k H]
+open scoped ModuleCat.Algebra in
+instance (k : Type u) [CommSemiring k] (H : Type v) [Ring H] [Algebra k H] :
+    Linear k (HopfModuleCat k H) :=
+  inferInstanceAs (Linear k (ModuleCat.{u} H))
 
-instance : Linear k (HopfModuleCat k H) := inferInstanceAs (Linear k (ModuleCat.{u} H))
+variable (k : Type u) [Field k] (H : Type v) [Ring H] [Algebra k H]
 
 -- The carrier reduces to the native carrier, so this instance also matches carriers of plain
 -- `ModuleCat` objects. Its low priority keeps their native action preferred there; on a
@@ -180,6 +184,14 @@ theorem hom_smul {M N : HopfModuleCat k H} (c : k) (f : M ⟶ N) : (c • f).hom
 /-- Forget the `H`-action by native restriction of scalars to `k`. -/
 abbrev forgetToModule : HopfModuleCat k H ⥤ ModuleCat.{u} k :=
   ModuleCat.restrictScalars (algebraMap k H)
+
+instance : CategoryTheory.Limits.PreservesFiniteLimits (forgetToModule k H) :=
+  inferInstanceAs (CategoryTheory.Limits.PreservesFiniteLimits
+    (ModuleCat.restrictScalars.{u} (algebraMap k H)))
+
+instance : CategoryTheory.Limits.PreservesFiniteColimits (forgetToModule k H) :=
+  inferInstanceAs (CategoryTheory.Limits.PreservesFiniteColimits
+    (ModuleCat.restrictScalars.{u} (algebraMap k H)))
 
 /-- The forgetful functor keeps the underlying function of a morphism. -/
 @[simp]

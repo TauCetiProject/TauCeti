@@ -39,6 +39,12 @@ elements with linearly independent residues automatically have value `1`.
 
 * `Valuation.ValuationIndependent.linearIndependent`: a valuation independent family of nonzero
   elements of a division ring is linearly independent over a field.
+* `Valuation.ValuationIndependent.linearIndependent_sigma`: for valuations with values in one
+  ordered monoid that agree on `K`, families of elements of nonzero value, each valuation
+  independent for its own valuation, are together linearly independent if each member has a smaller
+  value for every other valuation.
+* `Valuation.IsEquiv.valuationIndependent_iff`: valuation independence only depends on the
+  equivalence class of the valuation.
 * `Valuation.valuationIndependent_of_exists_superset`: valuation independence can be tested on
   index sets containing any given finite one.
 * `Valuation.ValuationIndependent.comp`, `Valuation.valuationIndependent_equiv`: reindexing.
@@ -46,6 +52,9 @@ elements with linearly independent residues automatically have value `1`.
   `Valuation.valuationIndependent_smul_iff`: scaling the members by elements of `K`.
 * `Valuation.ValuationIndependent.mul_left`: multiplying the members on the left by an element of
   `L`.
+* `Valuation.ValuationIndependent.extendScalars`: in a tower `K → F → L`, if every `c ∈ F` of
+  nonzero value has an approximation `a ∈ K` with `v (c - a) < v c`, then a family valuation
+  independent over `K` is valuation independent over `F`.
 * `Valuation.HasExtension.valuationIndependent_iff_linearIndependent_residue`: elements of value
   `1` are valuation independent over `K` exactly when their residues are linearly independent over
   the residue field of `K`.
@@ -91,6 +100,22 @@ theorem valuationIndependent_iff :
 theorem ValuationIndependent.map_sum (h : v.ValuationIndependent K b) (s : Finset ι)
     (c : ι → K) : v (∑ i ∈ s, c i • b i) = s.sup fun i ↦ v (c i • b i) :=
   h s c
+
+/-- A family is valuation independent when no term of a combination of it has a larger value than
+the combination itself. -/
+theorem valuationIndependent_iff_forall_le :
+    v.ValuationIndependent K b ↔
+      ∀ (s : Finset ι) (c : ι → K), ∀ i ∈ s, v (c i • b i) ≤ v (∑ i ∈ s, c i • b i) := by
+  refine forall₂_congr fun s c ↦ ⟨fun h i hi ↦ ?_, fun h ↦ ?_⟩
+  · exact h ▸ Finset.le_sup (f := fun i ↦ v (c i • b i)) hi
+  · exact le_antisymm (v.map_sum_le fun i hi ↦ Finset.le_sup (f := fun i ↦ v (c i • b i)) hi)
+      (Finset.sup_le h)
+
+/-- Equivalent valuations have the same valuation independent families. -/
+theorem IsEquiv.valuationIndependent_iff {Γ' : Type*} [LinearOrderedCommMonoidWithZero Γ']
+    {w : Valuation L Γ'} (h : v.IsEquiv w) :
+    v.ValuationIndependent K b ↔ w.ValuationIndependent K b := by
+  simp only [valuationIndependent_iff_forall_le, h.le_iff_le]
 
 /-- **Valuation independence can be tested on large index sets.** If every finite set of indices
 lies in a finite set `t` on which every combination `∑ i ∈ t, c i • b i` has the largest value of
@@ -156,6 +181,66 @@ theorem ValuationIndependent.mul_left (h : v.ValuationIndependent K b) (z : L) :
 
 end Algebra
 
+section ExtendScalars
+
+variable {K F Ω Γ : Type*} [CommRing K] [CommRing F] [Ring Ω] [Algebra K F] [Algebra F Ω]
+  [Algebra K Ω] [IsScalarTower K F Ω] [LinearOrderedCommMonoidWithZero Γ] {w : Valuation Ω Γ}
+  {ι : Type*} {b : ι → Ω}
+
+/-- **Valuation independence persists under approximation.** Let `K → F → Ω` be a tower of
+algebras and `w` a valuation on `Ω`. If every `c ∈ F` of nonzero value is approximated by some
+`a ∈ K` better than to its own size, `w (c - a) < w c`, then every family valuation independent
+over `K` is valuation independent over `F`. For fields this approximation property says that
+`F / K` is immediate: it changes neither the value group nor the residue field. -/
+theorem ValuationIndependent.extendScalars (h : w.ValuationIndependent K b)
+    (happrox : ∀ c : F, w (algebraMap F Ω c) ≠ 0 →
+      ∃ a : K, w (algebraMap F Ω c - algebraMap K Ω a) < w (algebraMap F Ω c)) :
+    w.ValuationIndependent F b := by
+  rw [valuationIndependent_iff]
+  intro s c
+  set M := s.sup fun i ↦ w (c i • b i) with hM
+  refine le_antisymm (w.map_sum_le fun i hi ↦ Finset.le_sup (f := fun i ↦ w (c i • b i)) hi) ?_
+  rcases eq_or_ne M 0 with hM0 | hM0
+  · exact hM0 ▸ zero_le
+  -- Approximate the coefficient of each maximal term by an element of `K`; drop the others.
+  have key : ∀ i, ∃ a : K, (i ∈ s → w ((c i - algebraMap K F a) • b i) < M) ∧
+      w (a • b i) ≤ M ∧ (w (c i • b i) = M → w (a • b i) = M) := by
+    intro i
+    by_cases hi : w (c i • b i) = M
+    · have hcb : w (algebraMap F Ω (c i)) * w (b i) = M := by
+        rw [← map_mul, ← Algebra.smul_def, hi]
+      have hc0 : w (algebraMap F Ω (c i)) ≠ 0 := left_ne_zero_of_mul (hcb ▸ hM0)
+      have hb0 : w (b i) ≠ 0 := right_ne_zero_of_mul (hcb ▸ hM0)
+      obtain ⟨a, ha⟩ := happrox (c i) hc0
+      have hwa : w (algebraMap K Ω a) = w (algebraMap F Ω (c i)) :=
+        w.map_eq_of_sub_lt (by rwa [w.map_sub_swap])
+      have hab : w (a • b i) = M := by rw [Algebra.smul_def, map_mul, hwa, hcb]
+      refine ⟨a, fun _ ↦ ?_, hab.le, fun _ ↦ hab⟩
+      rw [Algebra.smul_def, _root_.map_sub, ← IsScalarTower.algebraMap_apply, map_mul, ← hcb]
+      exact mul_lt_mul_of_pos_right ha (pos_iff_ne_zero.2 hb0)
+    · refine ⟨0, fun his ↦ ?_, by simp, fun h ↦ absurd h hi⟩
+      rw [map_zero, sub_zero]
+      exact lt_of_le_of_ne (Finset.le_sup (f := fun i ↦ w (c i • b i)) his) hi
+  choose a hlt hle heq using key
+  -- The approximating combination over `K` has value `M`, and the error has smaller value.
+  obtain ⟨i₀, hi₀, hMi₀⟩ := s.exists_mem_eq_sup
+    (Finset.ne_empty_iff_nonempty.1 fun hs ↦ hM0 (by simp [hM, hs, bot_eq_zero]))
+    fun i ↦ w (c i • b i)
+  have hA : w (∑ i ∈ s, a i • b i) = M := by
+    rw [h.map_sum]
+    exact le_antisymm (Finset.sup_le fun i _ ↦ hle i)
+      ((heq i₀ hMi₀.symm).symm.le.trans (Finset.le_sup (f := fun i ↦ w (a i • b i)) hi₀))
+  have hE : w (∑ i ∈ s, (c i - algebraMap K F (a i)) • b i) < M :=
+    w.map_sum_lt hM0 fun i hi ↦ hlt i hi
+  have hsplit : ∑ i ∈ s, c i • b i =
+      ∑ i ∈ s, a i • b i + ∑ i ∈ s, (c i - algebraMap K F (a i)) • b i := by
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [sub_smul, algebraMap_smul, add_sub_cancel]
+  rw [hsplit, w.map_add_eq_of_lt_left (hA ▸ hE), hA]
+
+end ExtendScalars
+
 section Field
 
 variable {K L Γ : Type*} [Field K] [Ring L] [Algebra K L] [LinearOrderedCommMonoidWithZero Γ]
@@ -187,6 +272,59 @@ theorem ValuationIndependent.linearIndependent (h : v.ValuationIndependent K b)
   exact hi0.resolve_right (hb i)
 
 end DivisionRing
+
+section Sigma
+
+variable {K L Γ ι : Type*} [Field K] [Ring L] [Algebra K L]
+  [LinearOrderedCommMonoidWithZero Γ]
+  {u : ι → Valuation L Γ} {κ : ι → Type*} {b : ∀ i, κ i → L}
+
+/-- **Families that are valuation independent for different valuations.** Let `u i` be valuations
+on a `K`-algebra `L`, with values in one ordered monoid and with the same restriction to `K`. For
+each `i` let `b i` be a family of elements of nonzero value that is valuation independent for
+`u i`, and suppose that each `b j k` has a smaller value for every other `u i` than for `u j`. Then
+the families `b i` together are linearly independent over `K`. -/
+theorem ValuationIndependent.linearIndependent_sigma
+    (hb : ∀ i, (u i).ValuationIndependent K (b i)) (h0 : ∀ i k, u i (b i k) ≠ 0)
+    (hu : ∀ i j (a : K), u i (algebraMap K L a) = u j (algebraMap K L a))
+    (hlt : ∀ i j, i ≠ j → ∀ k, u i (b j k) < u j (b j k)) :
+    LinearIndependent K fun p : Σ i, κ i ↦ b p.1 p.2 := by
+  classical
+  rw [linearIndependent_iff']
+  intro s c hc p hp
+  have : Nontrivial Γ := nontrivial_of_ne _ _ (h0 p.1 p.2)
+  by_contra hcp
+  -- Among the terms, each valued by its own valuation, let the one at `(i, k)` be largest.
+  obtain ⟨⟨i, k⟩, hik, hmax⟩ := s.exists_max_image (fun p ↦ u p.1 (c p • b p.1 p.2)) ⟨p, hp⟩
+  have hval (j : ι) (a : K) (x : L) : u j (a • x) = u i (algebraMap K L a) * u j x := by
+    rw [Algebra.smul_def, map_mul, hu j i]
+  have hc0 {a : K} (ha : a ≠ 0) : u i (algebraMap K L a) ≠ 0 :=
+    ((ha.isUnit.map (algebraMap K L)).map (u i)).ne_zero
+  have hM : u i (c ⟨i, k⟩ • b i k) ≠ 0 := by
+    refine (lt_of_lt_of_le (pos_iff_ne_zero.2 ?_) (hmax p hp)).ne'
+    rw [hval]
+    exact mul_ne_zero (hc0 hcp) (h0 _ _)
+  -- Group the sum by the first index.
+  let T (j : ι) : Finset (κ j) := s.preimage (Sigma.mk j) sigma_mk_injective.injOn
+  have hT {j : ι} {l : κ j} : l ∈ T j ↔ (⟨j, l⟩ : Σ i, κ i) ∈ s := Finset.mem_preimage
+  have hsum : ∑ j ∈ s.image Sigma.fst, ∑ l ∈ T j, c ⟨j, l⟩ • b j l = 0 := by
+    rw [← hc, Finset.sum_sigma', Finset.sigma_image_fst_preimage_mk]
+  -- For `u i`, the group of `i` has at least the largest value, and the others have a smaller one.
+  have hi : u i (c ⟨i, k⟩ • b i k) ≤ u i (∑ l ∈ T i, c ⟨i, l⟩ • b i l) :=
+    valuationIndependent_iff_forall_le.1 (hb i) (T i) (fun l ↦ c ⟨i, l⟩) k (hT.2 hik)
+  have h := (u i).map_sum_eq_of_lt (f := fun j ↦ ∑ l ∈ T j, c ⟨j, l⟩ • b j l)
+    (Finset.mem_image_of_mem Sigma.fst hik) fun j hj ↦ by
+      refine ((u i).map_sum_lt hM fun l hl ↦ ?_).trans_le hi
+      by_cases ha : c ⟨j, l⟩ = 0
+      · simpa [ha] using pos_iff_ne_zero.2 hM
+      refine lt_of_lt_of_le ?_ (hmax ⟨j, l⟩ (hT.1 hl))
+      have hij : i ≠ j := fun h ↦ (Finset.mem_sdiff.1 hj).2 (Finset.mem_singleton.2 h.symm)
+      rw [hval, hval]
+      exact mul_lt_mul_of_pos_left (hlt i j hij l) (pos_iff_ne_zero.2 (hc0 ha))
+  rw [hsum, map_zero] at h
+  exact hM (le_antisymm (hi.trans h.symm.le) zero_le)
+
+end Sigma
 
 namespace HasExtension
 

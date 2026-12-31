@@ -9,6 +9,9 @@ public import TauCeti.AlgebraicGeometry.AugmentationPoint.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Jacobson.Ring
 public import Mathlib.Topology.JacobsonSpace
+import Mathlib.RingTheory.FiniteStability
+import TauCeti.RingTheory.FiniteType.PointSeparation
+import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 
 /-!
 # Closed points of an affine scheme over an algebraically closed field
@@ -16,7 +19,11 @@ public import Mathlib.Topology.JacobsonSpace
 For a finite-type algebra over an algebraically closed field, the closed points of its
 spectrum are exactly the kernels of algebra homomorphisms to the base field. This affine
 form of the weak Nullstellensatz connects the augmentation-point API to closed-point
-arguments on schemes. It includes nonreduced algebras.
+arguments on schemes. It includes nonreduced algebras. In particular, every nonzero finite-type
+algebra over an algebraically closed field has a rational point
+(`TauCeti.nonempty_algHom`). The images of the spectra of two finite-type algebras in
+the spectrum of an algebra `A` meet if and only if they have a common rational point, also when `A`
+is of infinite type (`PrimeSpectrum.disjoint_range_comap_iff_forall_comp_ne`).
 
 The construction uses Zariski's lemma `finite_of_finite_type_of_isJacobsonRing` and
 `IsAlgClosed.algebraMap_bijective_of_isIntegral`.
@@ -29,6 +36,7 @@ The construction uses Zariski's lemma `finite_of_finite_type_of_isJacobsonRing` 
 public section
 
 open TopologicalSpace
+open scoped TensorProduct
 
 namespace AlgHom
 
@@ -86,5 +94,37 @@ theorem range_kernelPoint_eq_closedPoints :
   · rintro ⟨f, rfl⟩
     exact f.isClosed_singleton_kernelPoint
   · exact PrimeSpectrum.exists_kernelPoint_eq_of_isClosed x
+
+/-- **Disjoint images are tested on rational points.** Let `B` and `C` be finite-type algebras over
+an algebraically closed field `k`, and let `f : A → B` and `g : A → C` be homomorphisms of
+`k`-algebras. The images of `Spec B` and `Spec C` in `Spec A` are disjoint if and only if no
+rational point of `Spec B` has the same image as a rational point of `Spec C`. The algebra `A` can
+be of infinite type. -/
+theorem _root_.PrimeSpectrum.disjoint_range_comap_iff_forall_comp_ne {A B C : Type*}
+    [CommRing A] [Algebra k A] [CommRing B] [Algebra k B] [Algebra.FiniteType k B]
+    [CommRing C] [Algebra k C]
+    [Algebra.FiniteType k C] (f : A →ₐ[k] B) (g : A →ₐ[k] C) :
+    Disjoint (Set.range (PrimeSpectrum.comap (f : A →+* B)))
+        (Set.range (PrimeSpectrum.comap (g : A →+* C))) ↔
+      ∀ (φ : B →ₐ[k] k) (ψ : C →ₐ[k] k), φ.comp f ≠ ψ.comp g := by
+  refine ⟨fun h φ ψ hφ ↦ Set.disjoint_left.1 h ⟨AlgHom.kernelPoint φ, AlgHom.comap_kernelPoint φ f⟩
+    ⟨AlgHom.kernelPoint ψ, (AlgHom.comap_kernelPoint ψ g).trans (by rw [hφ])⟩, fun h ↦ ?_⟩
+  rw [Set.disjoint_left]
+  rintro _ ⟨y, rfl⟩ hy
+  algebraize [(f : A →+* B), (g : A →+* C)]
+  have : IsScalarTower k A B := .of_algHom f
+  have : IsScalarTower k A C := .of_algHom g
+  -- A common point of the images gives a point of `B ⊗[A] C`, which is of finite type over `k`.
+  obtain ⟨z, -⟩ : y ∈ Set.range (PrimeSpectrum.comap (algebraMap B (B ⊗[A] C))) := by
+    rw [PrimeSpectrum.range_comap_algebraMap_tensorProduct]
+    exact hy
+  have : Nontrivial (B ⊗[A] C) := z.nontrivial
+  have : Algebra.FiniteType A C := .of_restrictScalars_finiteType k A C
+  have : Algebra.FiniteType k (B ⊗[A] C) := .trans (S := B) inferInstance inferInstance
+  obtain ⟨χ⟩ := nonempty_algHom (k := k) (K := k) (A := B ⊗[A] C)
+  refine h (χ.comp (Algebra.TensorProduct.includeLeft (S := k)))
+    (χ.comp ((Algebra.TensorProduct.includeRight (R := A) (A := B)).restrictScalars k))
+    (AlgHom.ext fun a ↦ congrArg χ ?_)
+  exact Algebra.TensorProduct.tmul_one_eq_one_tmul a
 
 end TauCeti

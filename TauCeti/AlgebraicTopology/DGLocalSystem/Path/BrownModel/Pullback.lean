@@ -79,6 +79,9 @@ space `Q` with coefficients pulled back along the constant loops `Q → 𝓛₀Q
   component of `b`, for a base that need not be path connected.
 * `TauCeti.BrownModel.pullbackFibrationComparisonHomologyMap`: the fibration comparison
   `H^{-n}(φ^* C_*(F'_q) ⊗ K_m) → H_n(B ×_{B'} E'_q)` underlying both, with no connectivity.
+* `TauCeti.BrownModel.squareFibrationHomologyIso`: for a commutative square `p' ∘ k = φ ∘ p`, with
+  `p : Z → B`, whose morphism of DG local systems `C_*(F'_p) → φ^* C_*(F'_{p'})` is a
+  quasi-isomorphism, the isomorphism `H^{-n}(φ^* C_*(F'_{p'}) ⊗ K_m) ≅ H_n(Z)`.
 
 ## Main results
 
@@ -93,6 +96,8 @@ space `Q` with coefficients pulled back along the constant loops `Q → 𝓛₀Q
   with no connectivity.
 * `TauCeti.BrownModel.mono_pullbackFibrationComparisonHomologyMap`: the fibration comparison with
   pulled-back coefficients is injective over every base.
+* `TauCeti.BrownModel.homologyMap_pullback_map_squareFibrationHomologyIso_hom`: naturality of
+  `TauCeti.BrownModel.squareFibrationHomologyIso` in maps of squares.
 
 ## References
 
@@ -246,6 +251,80 @@ theorem pullbackFibrationHomologyIso_hom_eq_pullbackFibrationComparisonHomologyM
   rfl
 
 end Pullback
+
+/-! ### Brown's theorem with coefficients pulled back along a square -/
+
+section Square
+
+universe u
+
+variable {Z Z' W W' B B' : Type u} [TopologicalSpace Z] [TopologicalSpace Z']
+  [TopologicalSpace W] [TopologicalSpace W'] [TopologicalSpace B] [TopologicalSpace B']
+  {b : B} {b' : B'} {H : Type*} {R : Type u} [CommRing R] {P : Type u} {ind : P → ℤ}
+  {p : C(Z, B)} {p' : C(Z', B')} {q : C(W, B)} {q' : C(W', B')}
+  {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+    (cubicalChainGrading (MooreLoopSpace B b) R) (cubicalChainDifferential (MooreLoopSpace B b) R)
+    P ind}
+  {M : BrownModel B b H R P ind} (hm : M.cocycle = m)
+
+variable {g : C(B, B')} {hg : g b = b'} {k : C(Z, Z')} {hsq : p'.comp k = g.comp p}
+  (hk : DGRightModuleCat.IsQuasiIso (fibrationLocalSystemSquareMap R k g hsq hg))
+
+/-- **Brown's isomorphism with pulled-back coefficients.** For a commutative square `p' ∘ k = g ∘ p`
+whose morphism of DG local systems `C_*(F'_p) → g^* C_*(F'_{p'})` is a quasi-isomorphism, as for the
+base change of a Hurewicz fibration, the homology in degree `-n` of the twisted complex with
+coefficients in the pullback `g^* C_*(F'_{p'})` is the homology `H_n(Z)` of the total space of `p`:
+the inverse of the map induced by the square, followed by Brown's isomorphism for `p`. For any map
+`p'` and its homotopy pullback along `g`, see `TauCeti.BrownModel.pullbackFibrationHomologyIso`. -/
+def squareFibrationHomologyIso [QuasiIso (M.projFibrationComparisonCochainMap p)] (n : ℕ) :
+    (m.coefficientCochainComplex ((DGLocalSystem.pullback R g hg).obj
+        (fibrationLocalSystem R p' b')).isDGRightModule).homology (-n) ≅
+      ((normalizedCubicalChainComplex R).obj (TopCat.of Z)).homology n :=
+  haveI := m.quasiIso_coefficientCochainComplexMap _ _ (hm ▸ M.wellFounded) hk
+  (isoOfQuasiIsoAt (m.coefficientCochainComplexMap _ _
+    (fibrationLocalSystemSquareMap R k g hsq hg)) (-n)).symm ≪≫
+      fibrationHomologyIsoOfCocycleEq hm p n
+
+/-- The map induced by the square on coefficients, followed by Brown's isomorphism with pulled-back
+coefficients, is Brown's isomorphism for `p`. -/
+@[reassoc (attr := simp)]
+theorem homologyMap_coefficientCochainComplexMap_squareFibrationHomologyIso_hom
+    [QuasiIso (M.projFibrationComparisonCochainMap p)] (n : ℕ) :
+    homologyMap (m.coefficientCochainComplexMap _ _
+        (fibrationLocalSystemSquareMap R k g hsq hg)) (-n) ≫
+      (squareFibrationHomologyIso hm hk n).hom = (fibrationHomologyIsoOfCocycleEq hm p n).hom := by
+  have := m.quasiIso_coefficientCochainComplexMap _ _ (hm ▸ M.wellFounded) hk
+  rw [squareFibrationHomologyIso, Iso.trans_hom, Iso.symm_hom]
+  exact isoOfQuasiIsoAt_hom_inv_id_assoc _ _ _
+
+/-- **Naturality of Brown's isomorphism with pulled-back coefficients.** For a map of squares over
+`g`, given by `l : Z → W` over `B` and `l' : Z' → W'` over `B'`, the map induced by the pullback
+along `g` of the morphism of DG local systems of `l'` is `l_*` on the total spaces over `B`. -/
+@[reassoc]
+theorem homologyMap_pullback_map_squareFibrationHomologyIso_hom
+    {h : C(W, W')} {hsq' : q'.comp h = g.comp q}
+    (hh : DGRightModuleCat.IsQuasiIso (fibrationLocalSystemSquareMap R h g hsq' hg))
+    (l : C(Z, W)) (hl : q.comp l = p) (l' : C(Z', W')) (hl' : q'.comp l' = p')
+    (hll' : h.comp l = l'.comp k) [QuasiIso (M.projFibrationComparisonCochainMap p)]
+    [QuasiIso (M.projFibrationComparisonCochainMap q)] (n : ℕ) :
+    homologyMap (m.coefficientCochainComplexMap _ _
+        ((DGLocalSystem.pullback R g hg).map (fibrationLocalSystemMap R l' hl'))) (-n) ≫
+      (squareFibrationHomologyIso hm hh n).hom =
+    (squareFibrationHomologyIso hm hk n).hom ≫
+      homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom l)) n := by
+  have := m.quasiIso_coefficientCochainComplexMap _ _ (hm ▸ M.wellFounded) hk
+  rw [← cancel_epi (homologyMap (m.coefficientCochainComplexMap _ _
+    (fibrationLocalSystemSquareMap R k g hsq hg)) (-n)),
+    homologyMap_coefficientCochainComplexMap_squareFibrationHomologyIso_hom_assoc,
+    ← homologyMap_coefficientCochainComplexMap_fibrationHomologyIsoOfCocycleEq_hom hm l hl,
+    ← homologyMap_coefficientCochainComplexMap_squareFibrationHomologyIso_hom hm hh,
+    ← Category.assoc, ← Category.assoc,
+    ← RowFiniteTwistingCocycle.homologyMap_coefficientCochainComplexMap_comp,
+    ← RowFiniteTwistingCocycle.homologyMap_coefficientCochainComplexMap_comp,
+    ← DGRightModuleCat.comp_eq_comp, ← DGRightModuleCat.comp_eq_comp,
+    fibrationLocalSystemSquareMap_comp_pullback_map R k g hsq hg h hsq' l hl l' hl' hll']
+
+end Square
 
 section PathComponent
 

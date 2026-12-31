@@ -41,6 +41,10 @@ the general-linear Tits system, whose standard parabolics are the rational point
 the upper-triangular Borel subgroup and applies the classification of reduced closed subgroups
 containing it, `GeneralLinear.exists_unique_standardWeight_eq`.
 
+That every parabolic subgroup, standard or not, is its own normalizer on rational points holds for
+all smooth connected groups; see
+`TauCeti.HopfIdeal.IsBorelOverAlgClosed.conjugate_eq_self_iff_of_le_of_smooth_of_connectedSpace`.
+
 ## Main declarations
 
 All declarations below are in the `TauCeti.GeneralLinear` namespace.
@@ -61,7 +65,7 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
 ## References
 
 * J. E. Humphreys, *Linear Algebraic Groups*, GTM 21, §29.3 and §30.1.
-* J. S. Milne, *Algebraic Groups* (2017), Theorem 21.91.
+* J. S. Milne, *Algebraic Groups* (2017), Corollary 17.49 and Theorem 21.91.
 * N. Bourbaki, *Groupes et algèbres de Lie*, Ch. IV, §2, nos. 5–6.
 -/
 

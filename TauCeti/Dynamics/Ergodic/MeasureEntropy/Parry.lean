@@ -63,6 +63,7 @@ namespace ParryData
 
 variable [Nonempty α]
 
+omit [Nonempty α] in
 /-- Every irreducible finite-type transition matrix admits positive Perron data. -/
 theorem nonempty (hA : (sftTransitionMatrix ℝ A).IsIrreducible) : Nonempty (ParryData A) := by
   obtain ⟨r, hr, v, hv, hrv⟩ := hA.exists_mulVec_eq_smul

@@ -11,6 +11,7 @@ public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import TauCeti.Probability.Distributions.Poisson.Basic
 
 import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Independence.InfinitePi
 import Mathlib.MeasureTheory.Function.Floor
 
 /-!
@@ -211,22 +212,31 @@ theorem IsPoissonRandomMeasure.isProbabilityMeasure (h : IsPoissonRandomMeasure 
   (h.iIndepFun (n := 0) (A := fun _ => ∅) (fun _ => .empty)
     (by simp) (by simp)).isProbabilityMeasure
 
+/-- The second factorial moment of a Poisson count equals the squared intensity
+of the set. -/
+theorem IsPoissonRandomMeasure.integral_toReal_mul_sub_one
+    (h : IsPoissonRandomMeasure P N Λ)
+    {A : Set X} (hA : MeasurableSet A) (hfin : Λ A < ∞) :
+    ∫ ω, (N ω A).toReal * ((N ω A).toReal - 1) ∂P = (Λ A).toReal ^ 2 := by
+  have := h.isProbabilityMeasure
+  have hX := h.hasLaw_toReal hA hfin
+  have hmem := hX.memLp_map_cast_poissonMeasure 2
+  simp_rw [mul_sub_one, ← sq]
+  rw [integral_sub hmem.integrable_sq (hmem.integrable one_le_two),
+    hX.integral_sq_map_cast_poissonMeasure,
+    integral_of_hasLaw_map_cast_poissonMeasure hX]
+  simp [ENNReal.coe_toNNReal_eq_toReal]
+
 /-- The Poisson property depends only on the law of a measurable random measure. -/
 theorem IsPoissonRandomMeasure.of_identDistrib (h : IsPoissonRandomMeasure P N Λ)
     (hN' : Measurable N') (hLaw : IdentDistrib N N' P P') :
     IsPoissonRandomMeasure P' N' Λ := by
-  let := h.isProbabilityMeasure
-  let : IsProbabilityMeasure P' :=
-    (hLaw.hasLaw (hasLaw_map h.measurable.aemeasurable)).isProbabilityMeasure
   refine isPoissonRandomMeasure_iff.mpr ⟨hN', ?_, ?_⟩
   · intro n A hA hd
     have hcounts := (isPoissonRandomMeasure_iff.mp h).2.1 n A hA hd
     have hvec := hLaw.comp (measurable_pi_iff.mpr fun i => Measure.measurable_coe (hA i).1)
-    have hpi := hvec.hasLaw (iIndepFun.hasLaw_pi hcounts.2 hcounts.1)
-    have hlaw : ∀ i, HasLaw (fun ω => N' ω (A i))
-        ((poissonMeasure (Λ (A i)).toNNReal).map (Nat.cast : ℕ → ℝ≥0∞)) P' :=
-      fun i => (hLaw.comp (Measure.measurable_coe (hA i).1)).hasLaw (hcounts.2 i)
-    exact ⟨(iIndepFun_iff_hasLaw_pi_pi hlaw).mpr hpi, hlaw⟩
+    exact ⟨hcounts.1.of_identDistrib hvec,
+      fun i => (hLaw.comp (Measure.measurable_coe (hA i).1)).hasLaw (hcounts.2 i)⟩
   · intro A hA hΛ
     exact (hLaw.comp (Measure.measurable_coe hA)).ae_snd
       (measurableSet_singleton ∞) (h.ae_eq_top hA hΛ)

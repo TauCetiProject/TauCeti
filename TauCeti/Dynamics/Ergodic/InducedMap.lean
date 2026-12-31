@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.ReturnTime
+public import TauCeti.Dynamics.ForwardOrbit
+import TauCeti.GroupTheory.Perm.Cycle.SameCycle
+import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 
 /-!
 # Induced maps
@@ -34,7 +37,29 @@ is, first entering `A` at time `n`, inside `B`. These sets are disjoint, so `μ 
 ## Main results
 
 * `TauCeti.inducedMap_mem`: points with finite return time return to `A`.
+* `Set.EqOn.inducedMap_eq_inducedMap`: the first return to `A` of a point that returns to `A`
+  depends only on the first step and on the map outside `A`.
+* `Function.Injective.inducedMap_compl_pair_of_apply_eq`: for an injective map, the first return to
+  the complement of two points of a point sent to one of them.
+* `TauCeti.mapsTo_inducedMap`: the induced map sends `A` into `A`.
+* `TauCeti.inducedMap_eq_iterate_of_first_return`: the induced map at a first return is the
+  corresponding iterate.
+* `TauCeti.apply_inducedMap_of_comp_eq`: a function invariant under the map is invariant under the
+  induced map.
+* `Function.Semiconj.semiconj_inducedMap`: first returns under a semiconjugacy.
+* `TauCeti.inducedMap_inducedMap_of_subset`: for `A ⊆ B`, taking first returns to `B` and then to
+  `A` gives the first-return map to `A`.
+* `TauCeti.inducedMap_eq_iterate_and_inducedMap_iterate_eq`: the induced map swaps a
+  periodic point of `A` with the only other visit of its orbit to `A` during a period.
+* `TauCeti.forwardOrbit_inducedMap_subset`: the forward orbit under the induced map is contained
+  in the original forward orbit.
+* `TauCeti.exists_pos_iterate_inducedMap_eq_of_forall_notMem`: a visit at positive time stays a
+  positive visit under the induced map, preserving avoidance of another set at earlier times.
 * `TauCeti.exists_iterate_inducedMap_eq`: visits to `A` are iterates of the induced map.
+* `TauCeti.exists_iterate_inducedMap_eq_iff`: the iterates of the induced map and the visits of
+  the orbit of a point to `A` reach the same points of `A`.
+* `Equiv.Perm.sameCycle_inducedMap_iff`: a permutation of `A` given by the first return has the
+  cycles of `T` on `A`.
 * `TauCeti.measurable_inducedMap`.
 * `TauCeti.measure_inter_inducedMap_preimage`: `μ (A ∩ inducedMap T A ⁻¹' B) = μ B` for
   measurable `B ⊆ A`.
@@ -80,31 +105,217 @@ theorem inducedMap_mem {T : X → X} {A : Set X} {x : X} (h : positiveReturnTime
     inducedMap T A x ∈ A :=
   iterate_toNat_positiveReturnTime_mem h
 
+/-- If `T x` is in `A`, then the first return of `x` to `A` is `T x`. -/
+theorem inducedMap_of_apply_mem {T : X → X} {A : Set X} {x : X} (h : T x ∈ A) :
+    inducedMap T A x = T x :=
+  inducedMap_eq_iterate_of_positiveReturnTime_eq (n := 1) <|
+    (positiveReturnTime_eq_coe_iff one_pos).2 ⟨by simpa using h, fun _ hi hi' ↦ by omega⟩
+
+/-- **The first return depends only on the first step and on the map outside `A`.** Let `T` and
+`T'` agree outside `A`, and let `T x = T' z`. If `x` returns to `A` under `T`, then its first
+return is that of `z` under `T'`. -/
+theorem _root_.Set.EqOn.inducedMap_eq_inducedMap {T T' : X → X} {A : Set X} {x z : X}
+    (h : EqOn T T' Aᶜ) (hxz : T x = T' z) (hx : positiveReturnTime T A x ≠ ⊤) :
+    inducedMap T A x = inducedMap T' A z := by
+  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 hx
+  have hpos : 0 < n := Nat.pos_of_ne_zero fun h0 ↦
+    positiveReturnTime_ne_zero T A x (by simp [← hn, h0])
+  obtain ⟨hmem, hlt⟩ := (positiveReturnTime_eq_coe_iff hpos).1 hn.symm
+  -- Up to the first return time, the two orbits agree.
+  have hiter (i : ℕ) (hi : 0 < i) (hin : i ≤ n) : T^[i] x = T'^[i] z := by
+    induction i, hi using Nat.le_induction with
+    | base => exact hxz
+    | succ i hi ih =>
+      rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ← ih (by omega)]
+      exact h (hlt i hi (by omega))
+  have hz : positiveReturnTime T' A z = n := (positiveReturnTime_eq_coe_iff hpos).2
+    ⟨hiter n hpos le_rfl ▸ hmem, fun i hi hin ↦ hiter i hi hin.le ▸ hlt i hi hin⟩
+  rw [inducedMap_eq_iterate_of_positiveReturnTime_eq hn.symm,
+    inducedMap_eq_iterate_of_positiveReturnTime_eq hz, hiter n hpos le_rfl]
+
+/-- Let `T` be injective, let `x ≠ b` and let `T x = a`. Then the first return of `x` to the
+complement of `{a, b}` is `T a`, or `T b` if `T a = b`. If `x = a`, then `T` fixes `a`, which never
+returns, and both sides are `a`. -/
+theorem _root_.Function.Injective.inducedMap_compl_pair_of_apply_eq [DecidableEq X] {T : X → X}
+    (hT : Function.Injective T) {a b x : X} (hxb : x ≠ b) (h : T x = a) :
+    inducedMap T {a, b}ᶜ x = if T a = b then T b else T a := by
+  obtain rfl | hxa := eq_or_ne x a
+  · rw [inducedMap_eq_self_of_positiveReturnTime_eq_top <| positiveReturnTime_eq_top_iff.2
+      fun n _ ↦ by simp [Function.iterate_fixed h], h]
+    simp [hxb]
+  have ha : T a ≠ a := fun h' ↦ hxa (hT (h.trans h'.symm))
+  have hb : T b ≠ a := fun h' ↦ hxb (hT (h.trans h'.symm))
+  have h₂ : T^[2] x = T a := by rw [Function.iterate_succ_apply', Function.iterate_one, h]
+  split_ifs with hab
+  · have h₃ : T^[3] x = T b := by rw [Function.iterate_succ_apply', h₂, hab]
+    have hb' : T b ≠ b := fun h' ↦ ha (hab.trans (hT (hab.trans h'.symm)).symm)
+    refine (inducedMap_eq_iterate_of_positiveReturnTime_eq (n := 3)
+      ((positiveReturnTime_eq_coe_iff three_pos).2 ⟨?_, fun i hi hi' ↦ ?_⟩)).trans h₃
+    · simp [h₃, hb, hb']
+    · interval_cases i <;> simp [h, h₂, hab]
+  · refine (inducedMap_eq_iterate_of_positiveReturnTime_eq (n := 2)
+      ((positiveReturnTime_eq_coe_iff two_pos).2 ⟨?_, fun i hi hi' ↦ ?_⟩)).trans h₂
+    · simp [h₂, hab, ha]
+    · interval_cases i
+      simp [h]
+
+/-- The induced map sends `A` into `A`: a point of `A` either returns to `A` or is fixed. -/
+theorem mapsTo_inducedMap (T : X → X) (A : Set X) : MapsTo (inducedMap T A) A A := fun x hx ↦ by
+  by_cases h : positiveReturnTime T A x = ⊤
+  · rwa [inducedMap_eq_self_of_positiveReturnTime_eq_top h]
+  · exact inducedMap_mem h
+
+/-- If the orbit visits `B` at positive time `n` and avoids `A` at earlier positive times,
+that visit is reached at a positive iterate of the first-return map to `B`, with the same avoidance
+condition on the earlier positive iterates. -/
+theorem exists_pos_iterate_inducedMap_eq_of_forall_notMem {T : X → X} {A B : Set X}
+    {x : X} {n : ℕ} (hn : 0 < n) (hmem : T^[n] x ∈ B)
+    (hno : ∀ i, 0 < i → i < n → T^[i] x ∉ A) :
+    ∃ k, 0 < k ∧ (inducedMap T B)^[k] x = T^[n] x ∧
+      ∀ i, 0 < i → i < k → (inducedMap T B)^[i] x ∉ A := by
+  induction n using Nat.strong_induction_on generalizing x with
+  | _ n ih =>
+    obtain ⟨m, hm, hmle⟩ := ENat.le_natCast_iff.mp (positiveReturnTime_le_of_mem hn hmem)
+    have hmpos : 0 < m := pos_of_positiveReturnTime_eq_coe hm
+    have hSx : inducedMap T B x = T^[m] x := inducedMap_eq_iterate_of_positiveReturnTime_eq hm
+    rcases lt_or_eq_of_le hmle with hmlt | rfl
+    · have hSxNotA : inducedMap T B x ∉ A := hSx ▸ hno m hmpos hmlt
+      have hshift (i : ℕ) : T^[i] (inducedMap T B x) = T^[i + m] x := by
+        rw [hSx, Function.iterate_add_apply]
+      have hrem : T^[n - m] (inducedMap T B x) = T^[n] x := by
+        rw [hshift, Nat.sub_add_cancel hmlt.le]
+      obtain ⟨k, _, hkiter, hkno⟩ := ih (n - m) (by omega) (by omega) (hrem ▸ hmem)
+        (fun i hi hin ↦ hshift i ▸ hno (i + m) (by omega) (by omega))
+      refine ⟨k + 1, Nat.succ_pos k, ?_, ?_⟩
+      · rw [Function.iterate_succ_apply, hkiter, hrem]
+      · intro i hi0 hik
+        by_cases hi1 : i = 1
+        · subst hi1
+          simpa using hSxNotA
+        · obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi0.ne'
+          rw [Function.iterate_succ_apply]
+          exact hkno j (by omega) (by omega)
+    · refine ⟨1, Nat.one_pos, ?_, fun i hi0 hi1 ↦ by omega⟩
+      simpa using hSx
+
 /-- **Visits to `A` are induced iterates.** If the orbit of `x` is in `A` at time `n`, then
 `T^[n] x` is an iterate of `x` under the induced map. -/
 theorem exists_iterate_inducedMap_eq {T : X → X} {A : Set X} {n : ℕ} {x : X}
     (hx : T^[n] x ∈ A) : ∃ k, (inducedMap T A)^[k] x = T^[n] x := by
-  induction n using Nat.strong_induction_on generalizing x with
-  | _ n ih =>
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · exact ⟨0, rfl⟩
-    obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.1
-      (positiveReturnTime_ne_top_iff.2 ⟨n, hn, hx⟩)
-    have hmn : (m : ℕ∞) ≤ n := hm ▸ positiveReturnTime_le_of_mem hn hx
-    have hm0 : m ≠ 0 := by
-      rintro rfl
-      exact positiveReturnTime_ne_zero T A x (by simpa using hm.symm)
-    have hmn' : m ≤ n := by exact_mod_cast hmn
-    have hT : T^[n] x = T^[n - m] (inducedMap T A x) := by
-      rw [inducedMap_eq_iterate_of_positiveReturnTime_eq hm.symm, ← Function.iterate_add_apply,
-        Nat.sub_add_cancel hmn']
-    obtain ⟨k, hk⟩ := ih (n - m) (by omega) (hT ▸ hx)
-    exact ⟨k + 1, by rw [Function.iterate_succ_apply, hk, hT]⟩
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · exact ⟨0, rfl⟩
+  · obtain ⟨k, -, hk, -⟩ :=
+      exists_pos_iterate_inducedMap_eq_of_forall_notMem (A := ∅) hn hx (by simp)
+    exact ⟨k, hk⟩
+
+/-- Taking first returns can only shrink the forward orbit of a point. -/
+theorem forwardOrbit_inducedMap_subset (T : X → X) (A : Set X) (x : X) :
+    Function.forwardOrbit (inducedMap T A) x ⊆ Function.forwardOrbit T x := by
+  have hmap : MapsTo (inducedMap T A) (Function.forwardOrbit T x) (Function.forwardOrbit T x) := by
+    intro y hy
+    rw [inducedMap_def]
+    exact Function.forwardOrbit_subset_of_mem hy (Function.iterate_mem_forwardOrbit _ _ _)
+  exact hmap.forwardOrbit_subset_iff.2 (Function.self_mem_forwardOrbit T x)
+
+/-- An iterate of the first return to `A` is an iterate of the map, and conversely every visit of
+the orbit of `x` to `A` is reached by an iterate of the first return. -/
+theorem exists_iterate_inducedMap_eq_iff {T : X → X} {A : Set X} {x y : X} (hy : y ∈ A) :
+    (∃ n : ℕ, (inducedMap T A)^[n] x = y) ↔ ∃ n : ℕ, T^[n] x = y := by
+  constructor
+  · rintro ⟨n, hn⟩
+    have hmem : y ∈ Function.forwardOrbit (inducedMap T A) x := Function.mem_forwardOrbit.2 ⟨n, hn⟩
+    exact Function.mem_forwardOrbit.1 (forwardOrbit_inducedMap_subset T A x hmem)
+  · rintro ⟨n, hn⟩
+    obtain ⟨k, hk⟩ := exists_iterate_inducedMap_eq (T := T) (A := A) (n := n) (x := x)
+      (by rw [hn]; exact hy)
+    exact ⟨k, hk.trans hn⟩
 
 /-- **Check.** The induced map of the identity is the identity. -/
 @[simp]
 theorem inducedMap_id (A : Set X) : inducedMap id A = id :=
   funext fun x ↦ by simp [inducedMap_def]
+
+/-- Where the orbit first returns to `A` at time `n > 0`, the induced map is `T^[n]`. -/
+theorem inducedMap_eq_iterate_of_first_return {T : X → X} {A : Set X} {x : X} {n : ℕ}
+    (hn : 0 < n) (hnA : T^[n] x ∈ A) (hno : ∀ i, 0 < i → i < n → T^[i] x ∉ A) :
+    inducedMap T A x = T^[n] x :=
+  inducedMap_eq_iterate_of_positiveReturnTime_eq
+    ((positiveReturnTime_eq_coe_iff hn).2 ⟨hnA, hno⟩)
+
+/-- A function invariant under `T` is invariant under the induced map. -/
+theorem apply_inducedMap_of_comp_eq {Y : Type*} {T : X → X} {f : X → Y}
+    (hf : ∀ x, f (T x) = f x) (A : Set X) (x : X) : f (inducedMap T A x) = f x := by
+  rw [inducedMap_def]
+  have h : f ∘ T = f := funext hf
+  simpa using congrFun (Function.iterate_invariant h (positiveReturnTime T A x).toNat) x
+
+/-- **First returns under a semiconjugacy.** If `e` carries `g` to `T`, that is, `e ∘ g = T ∘ e`,
+then it carries the first return of `g` to the preimage of `A` to the first return of `T` to `A`. -/
+theorem _root_.Function.Semiconj.semiconj_inducedMap {Y : Type*} {e : Y → X} {g : Y → Y}
+    {T : X → X} (h : Function.Semiconj e g T) (A : Set X) :
+    Function.Semiconj e (inducedMap g (e ⁻¹' A)) (inducedMap T A) := fun x ↦ by
+  rw [inducedMap_def, inducedMap_def, h.positiveReturnTime_apply, (h.iterate_right _).eq]
+
+/-- **First returns in stages.** For `A ⊆ B`, the first return to `A` of the first-return map of `T`
+to `B` is the first return of `T` to `A`. This holds at every point: both sides fix a point that
+never returns to `A`. -/
+@[simp]
+theorem inducedMap_inducedMap_of_subset (T : X → X) {A B : Set X} (h : A ⊆ B) :
+    inducedMap (inducedMap T B) A = inducedMap T A := by
+  funext x
+  by_cases hret : positiveReturnTime T A x = ⊤
+  · rw [inducedMap_eq_self_of_positiveReturnTime_eq_top hret]
+    by_cases hSret : positiveReturnTime (inducedMap T B) A x = ⊤
+    · exact inducedMap_eq_self_of_positiveReturnTime_eq_top hSret
+    · obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.1 hSret
+      have hmemA : (inducedMap T B)^[k] x ∈ A := by
+        rw [← inducedMap_eq_iterate_of_positiveReturnTime_eq hk.symm]
+        exact inducedMap_mem hSret
+      obtain ⟨m, hm⟩ := Function.mem_forwardOrbit.1
+        (forwardOrbit_inducedMap_subset T B x (Function.iterate_mem_forwardOrbit _ _ k))
+      have hm0 : m = 0 := by
+        by_contra h0
+        exact positiveReturnTime_eq_top_iff.1 hret m (Nat.pos_of_ne_zero h0) (hm.symm ▸ hmemA)
+      subst hm0
+      rw [inducedMap_eq_iterate_of_positiveReturnTime_eq hk.symm]
+      simpa using hm.symm
+  · obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 hret
+    have hnpos : 0 < n := pos_of_positiveReturnTime_eq_coe hn.symm
+    obtain ⟨hmemA, hnoA⟩ := (positiveReturnTime_eq_coe_iff hnpos).1 hn.symm
+    obtain ⟨k, hkpos, hkiter, hkno⟩ :=
+      exists_pos_iterate_inducedMap_eq_of_forall_notMem hnpos (h hmemA) hnoA
+    rw [inducedMap_eq_iterate_of_first_return hkpos (hkiter ▸ hmemA) hkno,
+      inducedMap_eq_iterate_of_positiveReturnTime_eq hn.symm]
+    exact hkiter
+
+/-- Suppose `x ∈ A` satisfies `T^[n] x = x` with `0 < n`, the orbit visits `A` at time `k`, and it
+visits `A` at no time `0 < i < n` other than `k`. Then the induced map swaps `x` and `T^[k] x`
+(both are `x` when `n` divides `k`). -/
+theorem inducedMap_eq_iterate_and_inducedMap_iterate_eq {T : X → X} {A : Set X} {x : X}
+    {n k : ℕ} (hn : T^[n] x = x) (hx : x ∈ A) (hn0 : 0 < n)
+    (hkA : T^[k] x ∈ A) (hno : ∀ i, 0 < i → i < n → i ≠ k → T^[i] x ∉ A) :
+    inducedMap T A x = T^[k] x ∧ inducedMap T A (T^[k] x) = x := by
+  have hmod : T^[k % n] x = T^[k] x := Function.IsPeriodicPt.iterate_mod_apply hn k
+  have hlt : k % n < n := Nat.mod_lt k hn0
+  rcases Nat.eq_zero_or_pos (k % n) with h0 | hpos
+  · have hk : T^[k] x = x := by rw [← hmod, h0, Function.iterate_zero_apply]
+    have h : inducedMap T A x = x := by
+      rw [inducedMap_eq_iterate_of_first_return hn0 (by rwa [hn]) fun i hi hin ↦
+        hno i hi hin (by rintro rfl; rw [Nat.mod_eq_of_lt hin] at h0; omega), hn]
+    rw [hk]
+    exact ⟨h, h⟩
+  · have hkn : k < n := by
+      by_contra h
+      exact hno (k % n) hpos hlt (by omega) (hmod ▸ hkA)
+    have hk : 0 < k := hpos.trans_le (Nat.mod_le k n)
+    refine ⟨inducedMap_eq_iterate_of_first_return hk hkA fun i hi hik ↦
+      hno i hi (by omega) (by omega), ?_⟩
+    rw [inducedMap_eq_iterate_of_first_return (n := n - k) (by omega)
+      (by rw [← Function.iterate_add_apply, Nat.sub_add_cancel hkn.le, hn]; exact hx) ?_]
+    · rw [← Function.iterate_add_apply, Nat.sub_add_cancel hkn.le, hn]
+    · intro i hi hik
+      rw [← Function.iterate_add_apply]
+      exact hno (i + k) (by omega) (by omega) (by omega)
 
 variable [MeasurableSpace X]
 
@@ -307,3 +518,40 @@ theorem measurePreserving_inducedMap_smul [IsFiniteMeasure μ] {T : X → X}
   (measurePreserving_inducedMap hT hA).smul_measure _
 
 end TauCeti
+
+namespace Equiv.Perm
+
+/-- A permutation of a set `A` that acts as the first return of a permutation `T` has the cycles
+of `T` on the points of `A`. -/
+theorem sameCycle_inducedMap_iff {X : Type*} {T : Perm X} {A : Set X}
+    (e : Perm A) (he : ∀ x : A, (e x : X) = TauCeti.inducedMap T A x) {x y : A} :
+    e.SameCycle x y ↔ T.SameCycle (x : X) (y : X) := by
+  have hcoe : ∀ (n : ℕ) (a : A),
+      ((e^[n] a : A) : X) = (TauCeti.inducedMap T A)^[n] (a : X) := fun n a ↦
+    Function.Semiconj.iterate_right (f := Subtype.val) he n a
+  have hstep : ∀ a : A, T.SameCycle (a : X) ((e a : X)) := by
+    intro a
+    rw [he a, TauCeti.inducedMap_def]
+    refine ⟨((TauCeti.positiveReturnTime T A (a : X)).toNat : ℤ), ?_⟩
+    rw [zpow_natCast, Equiv.Perm.iterate_eq_pow]
+  constructor
+  · intro h
+    exact h.map_of_forall_sameCycle_apply (g := Subtype.val) hstep
+  · intro h
+    rw [sameCycle_iff_exists_iterate_or_exists_iterate T] at h
+    rw [sameCycle_iff_exists_iterate_or_exists_iterate e]
+    have key (a b : A) :
+        (∃ n : ℕ, e^[n] a = b) ↔ ∃ n : ℕ, T^[n] (a : X) = (b : X) := by
+      constructor
+      · rintro ⟨n, hn⟩
+        have hv := congrArg Subtype.val hn
+        rw [hcoe n a] at hv
+        exact (TauCeti.exists_iterate_inducedMap_eq_iff (T := T) (A := A)
+          (x := (a : X)) (y := (b : X)) b.property).1 ⟨n, hv⟩
+      · intro h
+        obtain ⟨k, hk⟩ := (TauCeti.exists_iterate_inducedMap_eq_iff (T := T) (A := A)
+          (x := (a : X)) (y := (b : X)) b.property).2 h
+        exact ⟨k, Subtype.ext (by rw [hcoe k a]; exact hk)⟩
+    exact (or_congr (key x y) (key y x)).mpr h
+
+end Equiv.Perm

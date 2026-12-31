@@ -11,13 +11,8 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
 public import TauCeti.RepresentationTheory.Symmetric.Standard
 public import TauCeti.RepresentationTheory.SymmetricPower
-import Mathlib.Data.Sym.Card
-import TauCeti.GroupTheory.Perm.FinThree.Basic
-import TauCeti.LinearAlgebra.SymmetricPower.Basis
-import TauCeti.LinearAlgebra.SymmetricPower.Coordinates
-import TauCeti.LinearAlgebra.Trace.Basic
-import TauCeti.Logic.Equiv.Fin.Basic
-import TauCeti.RepresentationTheory.Character.Basic
+import TauCeti.LinearAlgebra.Charpoly.FinrankTwo
+import TauCeti.LinearAlgebra.SymmetricPower.Trace
 import TauCeti.RepresentationTheory.FDRep.Basic
 
 /-!
@@ -25,8 +20,8 @@ import TauCeti.RepresentationTheory.FDRep.Basic
 
 Over every commutative ring, the standard module and its symmetric square and cube have characters
 `(2, 0, -1)`, `(3, 1, 0)` and `(4, 0, 1)` in the class order identity, transposition, `3`-cycle.
-The monomial bases built from `e₀ - e₂`, `e₁ - e₂` give the traces without a primitive cube root
-of unity or division by `2` or `3`.
+The standard character and the sign determine the symmetric-power traces by the rank-two
+recurrence, without a primitive cube root of unity or division by `2` or `3`.
 
 ## Main results
 
@@ -48,8 +43,6 @@ of unity or division by `2` or `3`.
 -/
 
 public section
-
-open MonoidAlgebra Module
 
 namespace TauCeti
 
@@ -87,216 +80,106 @@ The characters of `Sym² V₃` and `Sym³ V₃` are stated as traces, `LinearMap
 representation `Representation.symmetricPower` is built on the additive monoid structure of the
 symmetric power.
 
-We use `Module.Basis.sumCoordsKerBasis` with the last label omitted to obtain the basis
-`x = e₀ - e₂`, `y = e₁ - e₂` of `V₃` over any ring. There `σ = (0 1)` exchanges `x` and `y`, so
-it permutes the monomials, and `τ = (0 1 2)` acts by `τ x = y - x`, `τ y = -x`, so the diagonal
-coefficients of its action on a monomial are read off by expanding the product. -/
-
-section DifferenceBasis
-
-variable {k : Type*} [Ring k]
-
-/-- The basis `x = e₀ - e₂`, `y = e₁ - e₂` of the standard module of `S₃`. -/
-private noncomputable def symmetricGroupThreeDiffBasis :
-    Basis (Fin 2) k (augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule :=
-  (((MonoidAlgebra.basis (Fin 3) k).sumCoordsKerBasis (Fin.last 2)).map
-    (LinearEquiv.ofEq _ _ (toSubmodule_augmentationSubrepresentation k _ _).symm)).reindex
-      (finSuccAboveEquiv (Fin.last 2)).symm
-
-/-- The difference basis in the ambient permutation module. -/
-private theorem coe_symmetricGroupThreeDiffBasis_apply (i : Fin 2) :
-    (symmetricGroupThreeDiffBasis (k := k) i : MonoidAlgebra k (Fin 3)) =
-      single i.castSucc 1 - single 2 1 := by
-  rw [symmetricGroupThreeDiffBasis, Basis.reindex_apply, Equiv.symm_symm,
-    finSuccAboveEquiv_last_apply, Basis.map_apply, LinearEquiv.coe_ofEq_apply,
-    Basis.coe_sumCoordsKerBasis_apply, MonoidAlgebra.basis_apply, MonoidAlgebra.basis_apply]
-  rfl
-
-/-- `σ` exchanges `x` and `y`. -/
-private theorem standardRepresentation_swap_symmetricGroupThreeDiffBasis (i : Fin 2) :
-    standardRepresentation k (Fin 3) (Equiv.swap 0 1) (symmetricGroupThreeDiffBasis i) =
-      symmetricGroupThreeDiffBasis (Equiv.swap 0 1 i) := by
-  apply Subtype.ext
-  fin_cases i <;>
-    simp [coe_symmetricGroupThreeDiffBasis_apply, Representation.ofMulAction_single,
-      Equiv.swap_apply_of_ne_of_ne]
-
-/-- `τ x = y - x` and `τ y = -x`, as the matrix of `τ` in the basis `x, y`. -/
-private theorem repr_standardRepresentation_finRotate_symmetricGroupThreeDiffBasis (i j : Fin 2) :
-    symmetricGroupThreeDiffBasis.repr
-        (standardRepresentation k (Fin 3) (finRotate 3) (symmetricGroupThreeDiffBasis j)) i =
-      !![-1, -1; 1, 0] i j := by
-  have hx : standardRepresentation k (Fin 3) (finRotate 3) (symmetricGroupThreeDiffBasis 0) =
-      symmetricGroupThreeDiffBasis 1 - symmetricGroupThreeDiffBasis 0 := by
-    apply Subtype.ext
-    simp [coe_symmetricGroupThreeDiffBasis_apply, Representation.ofMulAction_single]
-  have hy : standardRepresentation k (Fin 3) (finRotate 3) (symmetricGroupThreeDiffBasis 1) =
-      -symmetricGroupThreeDiffBasis 0 := by
-    apply Subtype.ext
-    simp [coe_symmetricGroupThreeDiffBasis_apply, Representation.ofMulAction_single]
-  fin_cases j <;> fin_cases i <;> simp [hx, hy]
-
-end DifferenceBasis
+Each transposition acts on `V₃` by a traceless involution, so its determinant is `-1`.
+Thus the determinant character is the sign. For trace `t` and determinant `d`, the recurrence
+`LinearMap.trace_symmetricPower_map_eq_lucasU` gives `t² - d` and `t³ - 2dt` in degrees two
+and three. -/
 
 section Trace
 
-variable {k : Type} [CommRing k]
+variable {k : Type*} [CommRing k]
 
-/-- The trace of `σ` on `Symⁿ V₃` counts the monomials in `x, y` fixed by exchanging `x` and `y`. -/
-private theorem trace_symmetricPower_standardRepresentation_fin_three_swap (n : ℕ) :
-    LinearMap.trace k _ ((standardRepresentation k (Fin 3)).symmetricPower n (Equiv.swap 0 1)) =
-      (Finset.univ.filter fun s : Sym (Fin 2) n => s.map (Equiv.swap 0 1) = s).card := by
-  rw [LinearMap.trace_eq_natCard_of_apply_basis_eq (symmetricGroupThreeDiffBasis.symmetricPower n)
-    (π := fun s => s.map (Equiv.swap 0 1)) ?_, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  intro s
-  rw [Representation.symmetricPower_apply]
-  apply Basis.map_symmetricPower_apply_eq_symmetricPower_map
-  exact standardRepresentation_swap_symmetricGroupThreeDiffBasis
-
-/-- The diagonal coefficient of `τ` on `Symⁿ V₃` at the monomial indexed by `Sym.ofFn p` is the
-sum, over the orderings `q` of `p`, of the products of the matrix coefficients of `τ` at `q, p`. -/
-private theorem symmetricPower_repr_finRotate_symmetricGroupThreeDiffBasis {n : ℕ}
-    (p : Fin n → Fin 2) (S : Finset (Fin n → Fin 2))
-    (hS : ∀ q, q ∈ S ↔ Sym.ofFn q = Sym.ofFn p) :
-    (symmetricGroupThreeDiffBasis.symmetricPower n).repr
-        ((standardRepresentation k (Fin 3)).symmetricPower n (finRotate 3)
-          (symmetricGroupThreeDiffBasis.symmetricPower n (Sym.ofFn p)))
-        (Sym.ofFn p) =
-      ∑ q ∈ S, ∏ i, !![(-1 : k), -1; 1, 0] (q i) (p i) := by
-  simp_rw [Basis.symmetricPower_apply, SymmetricPower.tprodOfSym_ofFn,
-    Representation.symmetricPower_apply_tprod, Basis.symmetricPower_repr_tprod_apply,
-    repr_standardRepresentation_finRotate_symmetricGroupThreeDiffBasis]
-  exact finsum_cond_eq_sum_of_cond_iff _ fun {q} _ => (hS q).symm
-
-/-- The trace of the identity on `Symⁿ V₃` counts the monomials of degree `n` in `x, y`. -/
-private theorem trace_symmetricPower_standardRepresentation_fin_three_one (n : ℕ) :
-    LinearMap.trace k _ ((standardRepresentation k (Fin 3)).symmetricPower n 1) =
-      Nat.multichoose 2 n := by
-  rw [map_one, LinearMap.trace_eq_matrix_trace k (symmetricGroupThreeDiffBasis.symmetricPower n),
-    LinearMap.toMatrix_one, Matrix.trace_one, Sym.card_sym_eq_multichoose, Fintype.card_fin]
-
-/-- **`χ_{Sym² V₃}(1) = 3`**: the monomial basis is `x², xy, y²`. -/
-theorem trace_symmetricPower_two_standardRepresentation_fin_three_one :
-    LinearMap.trace k _ ((standardRepresentation k (Fin 3)).symmetricPower 2 1) = 3 := by
-  rw [trace_symmetricPower_standardRepresentation_fin_three_one]
-  simp [Nat.multichoose_eq]
-
-/-- **`χ_{Sym² V₃}(σ) = 1`** for the transposition `σ = (0 1)`, which fixes the monomial `xy` and
-exchanges `x²` and `y²`. -/
-theorem trace_symmetricPower_two_standardRepresentation_fin_three_swap :
-    LinearMap.trace k _
-      ((standardRepresentation k (Fin 3)).symmetricPower 2 (Equiv.swap 0 1)) = 1 := by
-  rw [trace_symmetricPower_standardRepresentation_fin_three_swap, show (Finset.univ.filter
-    fun s : Sym (Fin 2) 2 => s.map (Equiv.swap 0 1) = s).card = 1 by decide, Nat.cast_one]
-
-/-- **`χ_{Sym² V₃}(τ) = 0`** for the cycle `τ = (0 1 2)`, whose diagonal coefficients on the
-monomials `x², xy, y²` are `1, -1, 0`. -/
-theorem trace_symmetricPower_two_standardRepresentation_fin_three_finRotate :
-    LinearMap.trace k _
-      ((standardRepresentation k (Fin 3)).symmetricPower 2 (finRotate 3)) = 0 := by
-  have huniv : (Finset.univ : Finset (Sym (Fin 2) 2)) =
-      {Sym.ofFn ![0, 0], Sym.ofFn ![0, 1], Sym.ofFn ![1, 1]} :=
-    (Finset.eq_univ_of_forall fun s => by
-      simpa only [Finset.mem_insert, Finset.mem_singleton] using Sym.fin_two_two_cases s).symm
-  rw [LinearMap.trace_eq_matrix_trace k (symmetricGroupThreeDiffBasis.symmetricPower 2),
-    Matrix.trace, huniv, Finset.sum_insert ?_, Finset.sum_insert ?_, Finset.sum_singleton]
-  · simp only [Matrix.diag_apply, LinearMap.toMatrix_apply]
-    rw [symmetricPower_repr_finRotate_symmetricGroupThreeDiffBasis _ {![0, 0]} ?_,
-      symmetricPower_repr_finRotate_symmetricGroupThreeDiffBasis _ {![0, 1], ![1, 0]} ?_,
-      symmetricPower_repr_finRotate_symmetricGroupThreeDiffBasis _ {![1, 1]} ?_]
-    · simp [Fin.prod_univ_two]
-    -- The orderings of each monomial.
-    all_goals
-      simp only [Finset.mem_insert, Finset.mem_singleton, ← Sym.coe_inj, Sym.coe_ofFn]
-      decide
-  -- The three monomials are distinct.
-  all_goals
-    simp only [Finset.mem_insert, Finset.mem_singleton, ← Sym.coe_inj, Sym.coe_ofFn]
-    decide
+/-- The symmetric-power traces of `V₃` are the Lucas sequence of its character and the sign,
+shifted by one. -/
+private theorem trace_symmetricPower_standardRepresentation_fin_three (n : ℕ)
+    (g : Equiv.Perm (Fin 3)) :
+    LinearMap.trace k _ ((standardRepresentation k (Fin 3)).symmetricPower n g) =
+      lucasU ((standardRepresentation k (Fin 3)).character g) (Equiv.Perm.sign g : ℤ) (n + 1) := by
+  nontriviality k
+  have hV : Module.finrank k
+      (augmentationSubrepresentation k (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule = 2 := by simp
+  suffices hdet : LinearMap.det (standardRepresentation k (Fin 3) g) =
+      ((Equiv.Perm.sign g : ℤ) : k) by
+    rw [Representation.symmetricPower_apply, LinearMap.trace_symmetricPower_map_eq_lucasU _ hV,
+      hdet, Representation.character]
+  induction g using Equiv.Perm.swap_induction_on with
+  | one => simp
+  | swap_mul g i j hij ih =>
+    have hswap : LinearMap.det (standardRepresentation k (Fin 3) (Equiv.swap i j)) = -1 := by
+      rw [LinearMap.det_eq_neg_one_iff_trace_eq_zero_of_mul_self_eq_one hV]
+      · rw [← Representation.character, char_standardRepresentation_fin_three]
+        simp [hij]
+      · rw [← map_mul, Equiv.swap_mul_self, map_one]
+    simp [hswap, ih, hij]
 
 /-- **The character of `Sym² V₃` is `1 + χ_{V₃}`**, the character of `1 ⊕ V₃`
-(compare `TauCeti.symmetricGroupThreeSymSqEquiv`). Both sides are class functions, so it suffices
-to compare them at the identity, at `σ = (0 1)` and at `τ = (0 1 2)`. This holds over every
-commutative ring. -/
+(compare `TauCeti.symmetricGroupThreeSymSqEquiv`). This holds over every commutative ring. -/
 theorem trace_symmetricPower_two_standardRepresentation_fin_three (g : Equiv.Perm (Fin 3)) :
     LinearMap.trace k _ ((standardRepresentation k (Fin 3)).symmetricPower 2 g) =
       1 + (standardRepresentation k (Fin 3)).character g := by
-  obtain ⟨h, rfl | rfl | rfl⟩ := Equiv.Perm.fin_three_conj_cases g
-  · rw [trace_symmetricPower_two_standardRepresentation_fin_three_one,
-      char_standardRepresentation_fin_three_one]
-    norm_num
-  · rw [Representation.trace_conj, Representation.char_conj,
-      trace_symmetricPower_two_standardRepresentation_fin_three_swap,
-      char_standardRepresentation_fin_three_swap, add_zero]
-  · rw [Representation.trace_conj, Representation.char_conj,
-      trace_symmetricPower_two_standardRepresentation_fin_three_finRotate,
-      char_standardRepresentation_fin_three_finRotate, add_neg_cancel]
+  rw [trace_symmetricPower_standardRepresentation_fin_three, lucasU_three,
+    char_standardRepresentation_fin_three]
+  split_ifs with hg hs
+  · norm_num [hg]
+  · norm_num [hs]
+  · norm_num [(Int.units_eq_one_or _).resolve_right hs]
 
-/-- **`χ_{Sym³ V₃}(1) = 4`**: the monomial basis is `x³, x²y, xy², y³`. -/
-theorem trace_symmetricPower_three_standardRepresentation_fin_three_one :
-    LinearMap.trace k _ ((standardRepresentation k (Fin 3)).symmetricPower 3 1) = 4 := by
-  rw [trace_symmetricPower_standardRepresentation_fin_three_one]
-  simp [Nat.multichoose_eq]
+/-- **`χ_{Sym² V₃}(1) = 3`.** -/
+theorem trace_symmetricPower_two_standardRepresentation_fin_three_one :
+    LinearMap.trace k _ ((standardRepresentation k (Fin 3)).symmetricPower 2 1) = 3 := by
+  rw [trace_symmetricPower_two_standardRepresentation_fin_three,
+    char_standardRepresentation_fin_three_one]
+  norm_num
 
-/-- **`χ_{Sym³ V₃}(σ) = 0`** for the transposition `σ = (0 1)`, which permutes the monomials
-`x³, x²y, xy², y³` without fixed points. -/
-theorem trace_symmetricPower_three_standardRepresentation_fin_three_swap :
+/-- **`χ_{Sym² V₃}(σ) = 1`** for the transposition `σ = (0 1)`. -/
+theorem trace_symmetricPower_two_standardRepresentation_fin_three_swap :
     LinearMap.trace k _
-      ((standardRepresentation k (Fin 3)).symmetricPower 3 (Equiv.swap 0 1)) = 0 := by
-  rw [trace_symmetricPower_standardRepresentation_fin_three_swap, show (Finset.univ.filter
-    fun s : Sym (Fin 2) 3 => s.map (Equiv.swap 0 1) = s).card = 0 by decide, Nat.cast_zero]
+      ((standardRepresentation k (Fin 3)).symmetricPower 2 (Equiv.swap 0 1)) = 1 := by
+  rw [trace_symmetricPower_two_standardRepresentation_fin_three,
+    char_standardRepresentation_fin_three_swap, add_zero]
 
-/-- **`χ_{Sym³ V₃}(τ) = 1`** for the cycle `τ = (0 1 2)`, whose diagonal coefficients on the
-monomials `x³, x²y, xy², y³` are `-1, 2, 0, 0`. -/
-theorem trace_symmetricPower_three_standardRepresentation_fin_three_finRotate :
+/-- **`χ_{Sym² V₃}(τ) = 0`** for the cycle `τ = (0 1 2)`. -/
+theorem trace_symmetricPower_two_standardRepresentation_fin_three_finRotate :
     LinearMap.trace k _
-      ((standardRepresentation k (Fin 3)).symmetricPower 3 (finRotate 3)) = 1 := by
-  have huniv : (Finset.univ : Finset (Sym (Fin 2) 3)) = {Sym.ofFn ![0, 0, 0],
-      Sym.ofFn ![0, 0, 1], Sym.ofFn ![0, 1, 1], Sym.ofFn ![1, 1, 1]} :=
-    (Finset.eq_univ_of_forall fun s => by
-      simpa only [Finset.mem_insert, Finset.mem_singleton] using Sym.fin_two_three_cases s).symm
-  rw [LinearMap.trace_eq_matrix_trace k (symmetricGroupThreeDiffBasis.symmetricPower 3),
-    Matrix.trace, huniv, Finset.sum_insert ?_, Finset.sum_insert ?_, Finset.sum_insert ?_,
-    Finset.sum_singleton]
-  · simp only [Matrix.diag_apply, LinearMap.toMatrix_apply]
-    rw [symmetricPower_repr_finRotate_symmetricGroupThreeDiffBasis _ {![0, 0, 0]} ?_,
-      symmetricPower_repr_finRotate_symmetricGroupThreeDiffBasis _
-        {![0, 0, 1], ![0, 1, 0], ![1, 0, 0]} ?_,
-      symmetricPower_repr_finRotate_symmetricGroupThreeDiffBasis _
-        {![0, 1, 1], ![1, 0, 1], ![1, 1, 0]} ?_,
-      symmetricPower_repr_finRotate_symmetricGroupThreeDiffBasis _ {![1, 1, 1]} ?_]
-    · simp [Fin.prod_univ_three]
-    -- The orderings of each monomial.
-    all_goals
-      simp only [Finset.mem_insert, Finset.mem_singleton, ← Sym.coe_inj, Sym.coe_ofFn]
-      decide
-  -- The four monomials are distinct.
-  all_goals
-    simp only [Finset.mem_insert, Finset.mem_singleton, ← Sym.coe_inj, Sym.coe_ofFn]
-    decide
+      ((standardRepresentation k (Fin 3)).symmetricPower 2 (finRotate 3)) = 0 := by
+  rw [trace_symmetricPower_two_standardRepresentation_fin_three,
+    char_standardRepresentation_fin_three_finRotate, add_neg_cancel]
 
-/-- **The character of `Sym³ V₃` is `1 + sgn + χ_{V₃}`**, the character of `1 ⊕ sgn ⊕ V₃`
-(compare `TauCeti.symmetricGroupThreeSymCubeEquiv`). Both sides are class functions, so it
-suffices to compare them at the identity, at `σ = (0 1)` and at `τ = (0 1 2)`. Unlike the
-isomorphism `1 ⊕ sgn ⊕ V₃ ≃ Sym³ V₃`, this holds over every commutative ring. -/
+/-- **The character of `Sym³ V₃` is `1 + sgn + χ_{V₃}`**, the character of `1 ⊕ sgn ⊕ V₃`.
+Unlike the isomorphism `TauCeti.symmetricGroupThreeSymCubeEquiv`, this holds over every
+commutative ring. -/
 theorem trace_symmetricPower_three_standardRepresentation_fin_three (g : Equiv.Perm (Fin 3)) :
     LinearMap.trace k _ ((standardRepresentation k (Fin 3)).symmetricPower 3 g) =
       1 + (Equiv.Perm.sign g : ℤ) + (standardRepresentation k (Fin 3)).character g := by
-  have hsign : ∀ x h : Equiv.Perm (Fin 3), Equiv.Perm.sign (h * x * h⁻¹) = Equiv.Perm.sign x := by
-    intro x h
-    rw [map_mul, map_mul, Equiv.Perm.sign_inv, mul_right_comm, Int.units_mul_self, one_mul]
-  obtain ⟨h, rfl | rfl | rfl⟩ := Equiv.Perm.fin_three_conj_cases g
-  · rw [trace_symmetricPower_three_standardRepresentation_fin_three_one, map_one,
-      char_standardRepresentation_fin_three_one]
-    norm_num
-  · rw [Representation.trace_conj, hsign, Representation.char_conj,
-      trace_symmetricPower_three_standardRepresentation_fin_three_swap,
-      char_standardRepresentation_fin_three_swap, Equiv.Perm.sign_swap (by decide)]
-    norm_num
-  · rw [Representation.trace_conj, hsign, Representation.char_conj,
-      trace_symmetricPower_three_standardRepresentation_fin_three_finRotate,
-      char_standardRepresentation_fin_three_finRotate, sign_finRotate]
-    norm_num
+  rw [trace_symmetricPower_standardRepresentation_fin_three, lucasU_add_two _ _ 2,
+    lucasU_three, lucasU_two, char_standardRepresentation_fin_three]
+  split_ifs with hg hs
+  · norm_num [hg]
+  · norm_num [hs]
+  · norm_num [(Int.units_eq_one_or _).resolve_right hs]
+
+/-- **`χ_{Sym³ V₃}(1) = 4`.** -/
+theorem trace_symmetricPower_three_standardRepresentation_fin_three_one :
+    LinearMap.trace k _ ((standardRepresentation k (Fin 3)).symmetricPower 3 1) = 4 := by
+  rw [trace_symmetricPower_three_standardRepresentation_fin_three, map_one,
+    char_standardRepresentation_fin_three_one]
+  norm_num
+
+/-- **`χ_{Sym³ V₃}(σ) = 0`** for the transposition `σ = (0 1)`. -/
+theorem trace_symmetricPower_three_standardRepresentation_fin_three_swap :
+    LinearMap.trace k _
+      ((standardRepresentation k (Fin 3)).symmetricPower 3 (Equiv.swap 0 1)) = 0 := by
+  rw [trace_symmetricPower_three_standardRepresentation_fin_three,
+    char_standardRepresentation_fin_three_swap, Equiv.Perm.sign_swap (by decide)]
+  norm_num
+
+/-- **`χ_{Sym³ V₃}(τ) = 1`** for the cycle `τ = (0 1 2)`. -/
+theorem trace_symmetricPower_three_standardRepresentation_fin_three_finRotate :
+    LinearMap.trace k _
+      ((standardRepresentation k (Fin 3)).symmetricPower 3 (finRotate 3)) = 1 := by
+  rw [trace_symmetricPower_three_standardRepresentation_fin_three,
+    char_standardRepresentation_fin_three_finRotate, sign_finRotate]
+  norm_num
 
 end Trace
 

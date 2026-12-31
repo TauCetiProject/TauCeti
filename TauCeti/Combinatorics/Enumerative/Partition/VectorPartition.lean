@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.Combinatorics.Enumerative.Partition.WeightedGenFun
 
+import TauCeti.Combinatorics.Enumerative.Pentagonal.PowerSeries
+
 /-!
 # Weighted vector partitions
 
@@ -16,7 +18,8 @@ A vector partition is a triple `(λ, μ, ν)` of native partitions of prescribed
 counts parts. Swapping the last two components negates the crank and preserves the sign.
 
 The Laurent-coefficient series of these signed counts equals the Euler product for the first
-component divided by the two positive q-Pochhammer products with weights `z` and `z⁻¹`.
+component divided by the two positive q-Pochhammer products with weights `z` and `z⁻¹`; evaluated
+at a unit `ζ`, it times `(ζ X; X)_∞ (ζ⁻¹ X; X)_∞` is the Euler product.
 The coefficient identity is the convolution of the three native weighted partition series.
 
 ## References
@@ -261,6 +264,20 @@ theorem genFun_eq_formalQPochhammerTail_mul_invOfUnit {R : Type*} [CommRing R] :
     (mul_invOfUnit _ _ (by simp [constantCoeff_formalQPochhammerTail]))
   rw [mul_mul_mul_comm, Partition.partCountGenFun_mul_formalQPochhammerTail,
     Partition.partCountGenFun_mul_formalQPochhammerTail, one_mul]
+
+/-- At a unit `ζ`, the vector partition series `V(ζ; X)` times `(ζ X; X)_∞ (ζ⁻¹ X; X)_∞` is Euler's
+product `(X; X)_∞`. -/
+theorem map_eval₂_genFun_mul_formalQPochhammerTail_mul_formalQPochhammerTail {R : Type*}
+    [CommRing R] (ζ : Rˣ) :
+    map (eval₂ (RingHom.id R) ζ) (genFun R) *
+      (formalQPochhammerTail (ζ : R) * formalQPochhammerTail (↑ζ⁻¹ : R)) = pentagonalSeries R := by
+  set D := formalQPochhammerTail (T 1 : R[T;T⁻¹]) * formalQPochhammerTail (T (-1))
+  have hD := congrArg (map (eval₂ (RingHom.id R) ζ)) (mul_invOfUnit D 1 (by simp [D]))
+  rw [map_mul, map_one] at hD
+  rw [genFun_eq_formalQPochhammerTail_mul_invOfUnit, map_mul]
+  simp only [D, map_mul, TauCeti.map_formalQPochhammerTail, eval₂_T, map_pentagonalSeries,
+    TauCeti.formalQPochhammerTail_one, zpow_one, zpow_neg_one] at hD ⊢
+  linear_combination pentagonalSeries R * hD
 
 end VectorPartition
 end Nat

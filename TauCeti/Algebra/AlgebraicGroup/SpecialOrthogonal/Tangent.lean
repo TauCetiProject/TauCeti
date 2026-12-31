@@ -121,7 +121,7 @@ theorem map_lieSubalgebra_definingHopfIdeal [Invertible (2 : B)] :
     refine ⟨(GeneralLinear.tangentLieEquivMatrix (R := R) (B := B) n).symm X, ?_,
       (GeneralLinear.tangentLieEquivMatrix (R := R) (B := B) n).apply_symm_apply X⟩
     rw [mem_lieSubalgebra_definingHopfIdeal_iff,
-      ← GeneralLinear.tangentLieEquivMatrix_apply, LieEquiv.apply_symm_apply]
+      GeneralLinear.tangentMatrix_tangentLieEquivMatrix_symm]
     exact hX
 
 /-- The tangent Lie algebra of `SOₙ` is the classical orthogonal Lie algebra, whenever `2` is

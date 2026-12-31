@@ -14,7 +14,7 @@ import TauCeti.Analysis.Complex.Circle.Torsion
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.GroupTheory.QuotientGroup.PowMonoidHom
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
-import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Algebra.Group.NoSmallSubgroups.Nonarchimedean
 
 /-!
 # Pontryagin biduality for profinite abelian groups and discrete abelian torsion groups
@@ -62,12 +62,10 @@ theorem exists_apply_ne_one_of_discrete {D : Type*} [CommGroup D] [TopologicalSp
     [DiscreteTopology D] {x : D} (hx : x ≠ 1) : ∃ χ : PontryaginDual D, χ x ≠ 1 := by
   obtain ⟨c, hc⟩ := CharacterModule.exists_character_apply_ne_zero_of_ne_zero
     (mt (ofMul_eq_zero (x := x)).mp hx)
-  let e : D →* ℂ := (TauCeti.expCircle.compAddMonoidHom c).toMonoidHom
-  let χ : D →* Circle := e.codRestrict (Submonoid.unitSphere ℂ) fun y ↦
-    mem_sphere_zero_iff_norm.mpr (TauCeti.norm_expCircle (c (Additive.ofMul y)))
+  let χ : D →* Circle := (TauCeti.expCircleToCircle.compAddMonoidHom c).toMonoidHom
   let ψ : PontryaginDual D := ⟨χ, continuous_of_discreteTopology⟩
-  -- Coercing the restricted value back to ℂ recovers the original character.
-  have hcoe : (ψ x : ℂ) = TauCeti.expCircle (c (Additive.ofMul x)) := rfl
+  have hcoe : (ψ x : ℂ) = TauCeti.expCircle (c (Additive.ofMul x)) :=
+    TauCeti.coe_expCircleToCircle _
   refine ⟨ψ, fun h ↦ hc (TauCeti.expCircle_eq_one_iff.mp ?_)⟩
   exact hcoe.symm.trans (Circle.coe_eq_one.mpr h)
 
@@ -94,11 +92,6 @@ theorem eval_bijective_of_finite : Bijective (eval (G := F)) := by
 
 end Finite
 
-/-- Bidual evaluation on a discrete abelian group is injective. -/
-theorem eval_injective_of_discrete {D : Type*} [CommGroup D] [TopologicalSpace D]
-    [DiscreteTopology D] : Injective (eval (G := D)) :=
-  eval_injective_of_separates fun _ ↦ exists_apply_ne_one_of_discrete
-
 /-- A nonidentity element of a Hausdorff nonarchimedean abelian group is detected by a
 continuous character. -/
 theorem exists_apply_ne_one_of_nonarchimedean {G : Type*} [CommGroup G] [TopologicalSpace G]
@@ -122,8 +115,7 @@ theorem eval_injective_of_nonarchimedean {G : Type*} [CommGroup G] [TopologicalS
 /-- The Pontryagin dual of a compact nonarchimedean group is a torsion group. -/
 theorem isMulTorsion_of_compactSpace_of_nonarchimedean {K : Type*} [Group K] [TopologicalSpace K]
     [CompactSpace K] [NonarchimedeanGroup K] : IsMulTorsion (PontryaginDual K) :=
-  fun χ ↦ (ContinuousMonoidHom.isOfFinOrder_coe χ).mp
-    (χ.toMonoidHom.isOfFinOrder_of_isOpen_ker χ.isOpen_ker_of_nonarchimedean)
+  fun χ ↦ χ.isOfFinOrder_of_nonarchimedean Circle.hasNoSmallSubgroups
 
 section Compact
 
@@ -136,7 +128,7 @@ private theorem exists_eval_eq_on_finset (φ : PontryaginDual (PontryaginDual K)
     (S : Finset (PontryaginDual K)) : ∃ x : K, ∀ χ ∈ S, eval x χ = φ χ := by
   have hU : (⋂ χ ∈ S, (χ.ker : Set K)) ∈ 𝓝 (1 : K) :=
     (Filter.biInter_finset_mem S).2 fun χ _ ↦
-      χ.isOpen_ker_of_nonarchimedean.mem_nhds χ.ker.one_mem
+      (χ.isOpen_ker_of_nonarchimedean Circle.hasNoSmallSubgroups).mem_nhds χ.ker.one_mem
   obtain ⟨N, hN⟩ := NonarchimedeanGroup.is_nonarchimedean _ hU
   let q := QuotientTopGroup.mk N.toSubgroup
   have : Finite (K ⧸ N.toSubgroup) := N.toSubgroup.quotient_finite_of_isOpen N.isOpen
@@ -238,7 +230,7 @@ theorem _root_.IsMulTorsion.pontryaginDualEval_surjective_of_discrete
         exact ⟨d, rfl⟩
       simp [hd]
     simpa using DFunLike.congr_fun (map_eval_injective_of_compactSpace h) x
-  have hxq := (injective_iff_map_eq_one eval).1 eval_injective_of_discrete (q x) hx
+  have hxq := (injective_iff_map_eq_one eval).1 eval_injective_of_nonarchimedean (q x) hx
   have hxS : x ∈ S := by simpa [q] using hxq
   exact hxS
 
@@ -251,7 +243,7 @@ noncomputable def _root_.IsMulTorsion.pontryaginDualEvalEquivOfDiscrete (hD : Is
     D ≃ₜ* PontryaginDual (PontryaginDual D) :=
   let : CommGroup D := { hD.group, ‹CommMonoid D› with }
   { MulEquiv.ofBijective eval
-      ⟨eval_injective_of_discrete, hD.pontryaginDualEval_surjective_of_discrete⟩ with
+      ⟨eval_injective_of_nonarchimedean, hD.pontryaginDualEval_surjective_of_discrete⟩ with
     continuous_toFun := continuous_of_discreteTopology
     continuous_invFun := continuous_of_discreteTopology }
 
@@ -276,7 +268,6 @@ theorem _root_.IsMulTorsion.pontryaginDualEvalEquivOfDiscrete_symm_eval (hD : Is
     (x : D) : hD.pontryaginDualEvalEquivOfDiscrete.symm (eval x) = x := by
   rw [← hD.coe_pontryaginDualEvalEquivOfDiscrete]
   exact hD.pontryaginDualEvalEquivOfDiscrete.symm_apply_apply x
-
 
 end Discrete
 

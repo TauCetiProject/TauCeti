@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+import TauCeti.Data.Set.Function
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 
 /-!
@@ -28,6 +30,9 @@ nor boundarylessness hypotheses.
   `Diffeomorph.isLocalDiffeomorph_diffeomorph_comp_iff`: postcomposing with a diffeomorphism.
 * `IsLocalDiffeomorphAt.of_comp_diffeomorph_eq`: transporting `IsLocalDiffeomorphAt` along an
   intertwining equation `f ∘ e₁ = e₂ ∘ g` with diffeomorphisms `e₁`, `e₂`.
+* `Diffeomorph.exists_isLocalDiffeomorph_injective_subset_image_of_image_subset`: pulling an
+  injective local diffeomorphism with range in `U` back along a diffeomorphism which is the identity
+  outside a subset of `U`.
 
 ## References
 
@@ -64,13 +69,8 @@ for `m ≤ n`, if and only if the map is a `C^m` local diffeomorphism at `h x`. 
 @[simp]
 theorem isLocalDiffeomorphAt_comp_diffeomorph_iff (h : M ≃ₘ^n⟮I, J⟯ N) {f : N → P} {x : M}
     (hm : m ≤ n) :
-    IsLocalDiffeomorphAt I K m (f ∘ h) x ↔ IsLocalDiffeomorphAt J K m f (h x) := by
-  refine ⟨fun hfh ↦ ?_, fun hf ↦ (h.isLocalDiffeomorph_of_le hm x).comp (hg := hf)⟩
-  have hfh' : IsLocalDiffeomorphAt I K m (f ∘ h) (h.symm (h x)) := by
-    rwa [h.symm_apply_apply]
-  have hcomp := (h.symm.isLocalDiffeomorph_of_le hm (h x)).comp (hg := hfh')
-  have heq : (f ∘ ⇑h) ∘ ⇑h.symm = f := funext fun y ↦ congrArg f (h.apply_symm_apply y)
-  rwa [heq] at hcomp
+    IsLocalDiffeomorphAt I K m (f ∘ h) x ↔ IsLocalDiffeomorphAt J K m f (h x) :=
+  (h.isLocalDiffeomorph_of_le hm x).comp_iff_right
 
 /-- Precomposing a map with a `C^n` diffeomorphism `h` is a `C^m` local diffeomorphism on `s`,
 for `m ≤ n`, if and only if the map is a `C^m` local diffeomorphism on `h.symm ⁻¹' s`. -/
@@ -100,10 +100,9 @@ for `m ≤ n`, if and only if the map is a `C^m` local diffeomorphism at `x`. -/
 theorem isLocalDiffeomorphAt_diffeomorph_comp_iff (h : M ≃ₘ^n⟮I, J⟯ N) {f : P → M} (hm : m ≤ n)
     {x : P} :
     IsLocalDiffeomorphAt K J m (h ∘ f) x ↔ IsLocalDiffeomorphAt K I m f x := by
-  refine ⟨fun hhf ↦ ?_, fun hf ↦ hf.comp (hg := h.isLocalDiffeomorph_of_le hm (f x))⟩
-  have hcomp := hhf.comp (hg := h.symm.isLocalDiffeomorph_of_le hm (h (f x)))
-  have heq : ⇑h.symm ∘ (⇑h ∘ f) = f := funext fun y ↦ h.symm_apply_apply (f y)
-  rwa [heq] at hcomp
+  refine ⟨fun hhf ↦ hhf.of_comp_left (h.isLocalDiffeomorph_of_le hm (f x)) ?_,
+    fun hf ↦ hf.comp (hg := h.isLocalDiffeomorph_of_le hm (f x))⟩
+  exact (h.toHomeomorph.comp_continuousAt_iff f x).1 hhf.contMDiffAt.continuousAt
 
 /-- Postcomposing a map with a `C^n` diffeomorphism `h` is a `C^m` local diffeomorphism on `s`,
 for `m ≤ n`, if and only if the map is a `C^m` local diffeomorphism on `s`. -/
@@ -133,5 +132,24 @@ theorem _root_.IsLocalDiffeomorphAt.of_comp_diffeomorph_eq
     IsLocalDiffeomorphAt J K m f (e₁ x) :=
   (e₁.isLocalDiffeomorphAt_comp_diffeomorph_iff hm).1
     (hcomp ▸ (e₂.isLocalDiffeomorphAt_diffeomorph_comp_iff hm).2 hg)
+
+/-- **Pulling an embedded ball back along a diffeomorphism.** Let `h` be a `C^n` diffeomorphism of
+`M` fixing every point outside a set `C ⊆ U`, and let `f` be an injective `C^m` local
+diffeomorphism (`m ≤ n`) with range in `U`. If `h` maps `A` into `f '' S`, then some injective
+`C^m` local diffeomorphism (for instance `h.symm ∘ f`) has range in `U` and image of `S`
+containing `A`. -/
+theorem exists_isLocalDiffeomorph_injective_subset_image_of_image_subset (h : M ≃ₘ^n⟮I, I⟯ M)
+    {f : P → M} (hm : m ≤ n) (hf : IsLocalDiffeomorph K I m f) (hfi : Function.Injective f)
+    {C U : Set M} (hCU : C ⊆ U) (hC : ∀ x ∉ C, h x = x) (hfU : range f ⊆ U) {A : Set M}
+    {S : Set P} (hA : h '' A ⊆ f '' S) :
+    ∃ g : P → M, IsLocalDiffeomorph K I m g ∧ Function.Injective g ∧ range g ⊆ U ∧
+      A ⊆ g '' S := by
+  refine ⟨h.symm ∘ f, (h.symm.isLocalDiffeomorph_diffeomorph_comp_iff hm).2 hf,
+    h.symm.injective.comp hfi, ?_, fun x hx ↦ ?_⟩
+  · rintro _ ⟨y, rfl⟩
+    exact (h.symm.injective.apply_mem_iff_of_eq_self
+      (fun x hx ↦ h.toEquiv.symm_apply_eq.2 (hC x hx).symm) hCU _).2 (hfU (mem_range_self y))
+  · obtain ⟨y, hy, hyx⟩ := hA (mem_image_of_mem h hx)
+    exact ⟨y, hy, by rw [Function.comp_apply, hyx, h.symm_apply_apply]⟩
 
 end Diffeomorph

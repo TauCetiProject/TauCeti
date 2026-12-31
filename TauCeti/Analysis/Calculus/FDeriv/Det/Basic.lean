@@ -12,7 +12,9 @@ public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
 public import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 public import TauCeti.Topology.Algebra.Module.Trace
+public import TauCeti.Topology.Instances.Matrix.Trace
 import TauCeti.Analysis.Matrix.Normed
+import TauCeti.Topology.Algebra.Module.Alternating.Determinant
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.CPolynomial
 import Mathlib.Analysis.Calculus.ContDiff.Comp
@@ -74,34 +76,42 @@ namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
-private noncomputable def detMultilinear :
-    ContinuousMultilinearMap 𝕜 (fun _ : n => n → 𝕜) 𝕜 :=
-  { (detRowAlternating : (n → 𝕜) [⋀^n]→ₗ[𝕜] 𝕜).toMultilinearMap with
-    cont := by
-      -- The alternating map acts on rows; expose its determinant expression for continuity.
-      change Continuous (fun M : n → n → 𝕜 => (Matrix.of M).det)
-      simp only [det_apply, Matrix.of_apply]
-      fun_prop }
-
 /-- The determinant is smooth, including at singular matrices. -/
 @[fun_prop]
 theorem contDiff_det {r : ℕ∞ω} : ContDiff 𝕜 r (det : Matrix n n 𝕜 → 𝕜) := by
-  have h := (detMultilinear (n := n) (𝕜 := 𝕜)).contDiff.comp
-    (ofContinuousLinearEquiv 𝕜 : (n → n → 𝕜) ≃L[𝕜] Matrix n n 𝕜).symm.contDiff (n := r)
-  rwa [coe_ofContinuousLinearEquiv_symm] at h
+  have h :=
+    (detRowContinuousAlternating (n := n) (R := 𝕜)).toContinuousMultilinearMap.contDiff.comp
+      (ofContinuousLinearEquiv 𝕜 : (n → n → 𝕜) ≃L[𝕜] Matrix n n 𝕜).symm.contDiff (n := r)
+  rwa [coe_ofContinuousLinearEquiv_symm, ContinuousAlternatingMap.coe_toContinuousMultilinearMap,
+    detRowContinuousAlternating_comp_of_symm] at h
 
 /-- The determinant is differentiable at every matrix over a nontrivially normed field. -/
 theorem differentiable_det : Differentiable 𝕜 (det : Matrix n n 𝕜 → 𝕜) :=
-  fun A => (detMultilinear.hasFDerivAt (fun i => A i)).differentiableAt
+  contDiff_det.differentiable one_ne_zero
 
 /-- The differential of the determinant is the sum of determinants with one row replaced. -/
 theorem fderiv_det_eq_sum_updateRow (A H : Matrix n n 𝕜) :
     fderiv 𝕜 det A H = ∑ i, (A.updateRow i (H i)).det := by
-  -- Matrices are row families; this presents the determinant to multilinear differentiation.
-  change fderiv 𝕜 (detMultilinear : (n → n → 𝕜) → 𝕜) (fun i => A i) (fun i => H i) = _
-  rw [(detMultilinear.hasFDerivAt (fun i => A i)).fderiv,
-    ContinuousMultilinearMap.linearDeriv_apply]
-  exact Finset.sum_congr rfl fun _ _ => rfl
+  let e : (n → n → 𝕜) ≃L[𝕜] Matrix n n 𝕜 := ofContinuousLinearEquiv 𝕜
+  have he : ⇑e.symm = of.symm := coe_ofContinuousLinearEquiv_symm 𝕜
+  let D := (detRowContinuousAlternating (n := n) (R := 𝕜)).toContinuousMultilinearMap
+  have hD : ⇑D = detRowContinuousAlternating :=
+    ContinuousAlternatingMap.coe_toContinuousMultilinearMap _
+  -- Differentiate the multilinear map `D` of the rows, and transport along `Matrix.of`.
+  have h : HasFDerivAt (D ∘ e.symm) _ A := (D.hasFDerivAt (e.symm A)).comp A e.symm.hasFDerivAt
+  rw [he, hD, detRowContinuousAlternating_comp_of_symm] at h
+  have hrow (i : n) : D (Function.update (of.symm A) i (e.symm H i)) =
+      (A.updateRow i (H i)).det := by
+    have hupd : of (Function.update (of.symm A) i (of.symm H i)) = A.updateRow i (H i) := by
+      ext j k
+      simp [updateRow_apply, Function.update_apply, ite_apply]
+    rw [hD, coe_detRowContinuousAlternating, Function.comp_apply, he, hupd]
+  have hsum : D.linearDeriv (of.symm A) (e.symm H) = ∑ i, (A.updateRow i (H i)).det := by
+    simp only [ContinuousMultilinearMap.linearDeriv_apply, hrow]
+  -- `rw` cannot evaluate this composite: `e` uses the entrywise topology on matrices, and `fderiv`
+  -- the one of the operator norm, which is the same only after unfolding instances.
+  rw [h.fderiv]
+  exact (ContinuousLinearMap.comp_apply _ _ _).trans hsum
 
 /-- **The chain rule for the determinant, by rows.** For a matrix field `A : E → n → n → 𝕜`
 whose entries are differentiable at `x`, the differential of `y ↦ det (A y)` at `x` in direction
@@ -194,13 +204,11 @@ theorem fderiv_det_apply {A : Matrix n n 𝕜} (hA : IsUnit A.det) (H : Matrix n
 
 /-- The Fréchet derivative of the determinant at the identity is the trace. -/
 theorem hasFDerivAt_det_one :
-    HasFDerivAt (det : Matrix n n 𝕜 → 𝕜)
-      ⟨traceLinearMap n 𝕜 𝕜, continuous_id.matrix_trace⟩ 1 :=
+    HasFDerivAt (det : Matrix n n 𝕜 → 𝕜) (traceCLM n 𝕜 𝕜) 1 :=
   (differentiable_det 1).hasFDerivAt.congr_fderiv <| by
     ext H
     rw [fderiv_det_apply_adjugate, adjugate_one, one_mul]
-    exact ((congrFun (ContinuousLinearMap.coe_mk' (traceLinearMap n 𝕜 𝕜)
-      continuous_id.matrix_trace) H).trans (traceLinearMap_apply n 𝕜 𝕜 H)).symm
+    exact (traceCLM_apply 𝕜 H).symm
 
 /-- The determinant along the line through the identity in the direction `B` has derivative
 `trace B` at the identity. -/
@@ -209,19 +217,17 @@ theorem hasDerivAt_det_one_add_smul (B : Matrix n n 𝕜) :
   have h := hasFDerivAt_det_one.comp_hasDerivAt_of_eq (0 : 𝕜)
     (((hasDerivAt_id (0 : 𝕜)).smul_const B).const_add 1) (by simp)
   rw [one_smul] at h
-  -- The continuous trace map is built from `traceLinearMap`, so it applies to `B` as `trace B`.
-  exact h
+  exact h.congr_deriv (traceCLM_apply 𝕜 B)
 
 /-- **Jacobi's inverse formula.** At a matrix with invertible determinant, the differential is
 `H ↦ det A * trace (A⁻¹ * H)`. -/
 theorem hasFDerivAt_det {A : Matrix n n 𝕜} (hA : IsUnit A.det) :
     HasFDerivAt (det : Matrix n n 𝕜 → 𝕜)
-      (A.det • (⟨traceLinearMap n 𝕜 𝕜, continuous_id.matrix_trace⟩ : Matrix n n 𝕜 →L[𝕜] 𝕜).comp
-        (ContinuousLinearMap.mul 𝕜 (Matrix n n 𝕜) A⁻¹)) A := by
+      (A.det • (traceCLM n 𝕜 𝕜).comp (ContinuousLinearMap.mul 𝕜 (Matrix n n 𝕜) A⁻¹)) A := by
   refine (differentiable_det A).hasFDerivAt.congr_fderiv ?_
   ext H
   -- At H, the scaled composition evaluates to A.det * trace (A⁻¹ * H).
-  exact fderiv_det_apply hA H
+  exact (fderiv_det_apply hA H).trans (congrArg (A.det * ·) (traceCLM_apply 𝕜 (A⁻¹ * H)).symm)
 
 end Matrix
 
@@ -274,9 +280,10 @@ theorem hasFDerivAt_det_one :
     |>.congr_fderiv ?_
   ext H
   -- The derivative carries the operator-norm topology on matrices and `toMatrixCLM` the product
-  -- topology; they are defeq but not syntactically equal, so `toMatrixCLM_apply` is applied as a
-  -- term rather than by rewriting.
-  refine (congrArg Matrix.trace (toMatrixCLM_apply b H)).trans ?_
+  -- topology; they are defeq but not syntactically equal, so `Matrix.traceCLM_apply` and
+  -- `toMatrixCLM_apply` are applied as terms rather than by rewriting.
+  refine (Matrix.traceCLM_apply 𝕜 _).trans <|
+    (congrArg Matrix.trace (toMatrixCLM_apply b H)).trans ?_
   rw [TauCeti.traceCLM_apply, LinearMap.trace_eq_matrix_trace 𝕜 b]
 
 /-- **Jacobi's formula at an invertible endomorphism.** If `A ∘ B = 1`, the derivative of

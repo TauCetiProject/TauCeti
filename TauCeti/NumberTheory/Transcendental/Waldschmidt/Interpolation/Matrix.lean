@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Data
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Line.Derivation
 import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
@@ -36,7 +37,8 @@ columns span a space of dimension at most
 
 when `|t| ≤ T₁`. This file proves only this upper bound on the rank, for arbitrary families of
 rows and columns. That the bound `L_d` is attained, for the monomial rows and under the additional
-hypotheses of Waldschmidt's zero estimate, is a separate result not proved here.
+hypotheses of Waldschmidt's zero estimate, is
+`TauCeti.rank_waldschmidtInterpolationMatrix_eq_of_isWaldschmidtResidual`.
 
 ## Main definitions
 
@@ -83,8 +85,8 @@ theorem waldschmidtInterpolationMatrix_apply {ι κ : Type*} (α b : Fin (n + 1)
   (rfl)
 
 /-- On columns whose grid points lie in a subspace `W` containing `e₀`, the row of the interpolation
-matrix with polynomial `F` and exponent `t'` is the image under a linear map `Φ t'` of the
-restriction of `F` to `W`, a polynomial of total degree at most `T₀` in `dim W` coordinates. -/
+matrix with polynomial `F` and exponent `t'` is the image under a linear map `Φ t'` of some
+polynomial of total degree at most `T₀` in `dim W` coordinates. -/
 private theorem exists_row_waldschmidtInterpolationMatrix_mem_map {ι κ : Type*}
     (α b : Fin (n + 1) → K) {F : ι → MvPolynomial (Fin (n + 1)) K} (t : ι → ℤ)
     (P : κ → Polynomial K) {s : κ → Fin (n + 1) → ℤ} {T₀ : ℕ}
@@ -108,13 +110,13 @@ private theorem exists_row_waldschmidtInterpolationMatrix_mem_map {ι κ : Type*
       smul_eq_mul] using h
   -- The derivative `∂/∂z₀` becomes the derivative `D` of `W` in the direction `e₀`.
   let a := ψ.repr ⟨Pi.single 0 1, hW⟩
-  let D : Derivation K (MvPolynomial (Fin d) K) (MvPolynomial (Fin d) K) := ∑ j, a j • pderiv j
+  let D : Derivation K (MvPolynomial (Fin d) K) (MvPolynomial (Fin d) K) := lineDerivation a
   have hD (G : MvPolynomial (Fin (n + 1)) K) : D (aeval f G) = aeval f (pderiv 0 G) := by
     have hfj (i : Fin (n + 1)) (j : Fin d) : pderiv j (f i) = C ((ψ j : Fin (n + 1) → K) i) := by
       simp [f, pderiv_X, Pi.single_apply]
     calc D (aeval f G) = ∑ i, aeval f (pderiv i G) * C (∑ j, a j * (ψ j : Fin (n + 1) → K) i) := by
-          simp only [_root_.sum_apply, FunLike.coe_smul, Pi.smul_apply, pderiv_aeval, hfj,
-            smul_sum, map_sum, C_mul, mul_sum, D]
+          simp only [D, lineDerivation_apply, pderiv_aeval, hfj, smul_sum, map_sum, C_mul,
+            mul_sum]
           rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
           rw [smul_eq_C_mul]

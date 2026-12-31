@@ -41,6 +41,7 @@ the unipotent Bessel group and `h ∈ U(κ)`, `u ι(h) - 1` lowers the standard 
   position, and carrying every position of norm `-1` to it (via Witt's theorem when `star ≠ id`,
   or by direct hyperbolic frame completion whenever `2` is invertible).
 * `TauCeti.splitInclusion_mul_besselFrameMatrix`: `ι(h)` fixes the frame.
+* `TauCeti.splitInclusion_mem_frameFixingSubgroup`: `ι(U(κ))` lies in the subgroup fixing the frame.
 * `TauCeti.lowersFlag_besselFrameMatrix_of_mem_besselU`,
   `TauCeti.sub_one_mul_besselInclusionMatrix_of_mem_besselU`: for `u` in `U`, `u - 1` maps the
   frame and `X₀` into the span of the `e_a`, lowering the frame's flag.
@@ -188,7 +189,7 @@ theorem LowersFlag.apply_besselFrame_eq_zero {R : Type*} [Semiring R]
     {i : BesselIndex ϱ κ} {b : Fin (ϱ + 1)} (hb : b.val ≤ splitLevel i) :
     Y i (besselFrame b) = 0 := by
   obtain ⟨N', hN'tri, hN'eq, -⟩ := lowersFlag_iff.mp hY
-  rw [besselFrameMatrix_eq_submatrix, Matrix.mul_submatrix_one] at hN'eq
+  rw [mul_besselFrameMatrix, besselFrameMatrix_eq_submatrix] at hN'eq
   have hentry : Y i (besselFrame b) =
       ((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id
         (besselFrame ∘ Fin.castSucc) * N') i b := by
@@ -212,6 +213,12 @@ theorem splitInclusion_mul_besselFrameMatrix (N : R) (h : unitaryGroup κ R) :
   ext (a | (i | ⟨⟩) | a) b <;> induction b using Fin.lastCases <;>
     simp [Matrix.mul_apply, Matrix.one_apply]
 
+/-- `ι(U(κ))` fixes the Bessel frame. -/
+theorem splitInclusion_mem_frameFixingSubgroup (N : R) (h : unitaryGroup κ R) :
+    splitInclusion ϱ N h ∈ frameFixingSubgroup ϱ (middleGram (κ := κ) N) := by
+  rw [mem_frameFixingSubgroup_iff_mul_frameColumns, ← besselFrameMatrix_eq_submatrix,
+    splitInclusion_mul_besselFrameMatrix]
+
 /- `⌜g⌝` is the matrix of an element `g` of `GL (BesselIndex ϱ κ) R`. -/
 local notation "⌜" g "⌝" =>
   ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
@@ -227,7 +234,7 @@ private theorem sub_one_apply_eq_zero_of_mem_besselU (hu : u ∈ besselU ϱ T)
 /-- For `u` in the unipotent Bessel group, `u - 1` maps each `x_i` into the span of the `e_a`. -/
 theorem sub_one_mul_besselInclusionMatrix_of_mem_besselU (hu : u ∈ besselU ϱ T) :
     (⌜u⌝ - 1) * besselInclusionMatrix =
-      (besselFrameMatrix (ϱ := ϱ) (κ := κ)).submatrix id Fin.castSucc *
+      besselIsotropicFrameMatrix (ϱ := ϱ) (κ := κ) *
         Matrix.of fun a i ↦ (⌜u⌝ - 1) (Sum.inl a) (Sum.inr (Sum.inl (Sum.inl i))) := by
   ext (a | i) j
   · simp [Matrix.mul_apply]
@@ -266,7 +273,8 @@ theorem lowersFlag_and_inducesModFlag_besselFrameMatrix (hw : w ∈ besselU ϱ (
         Matrix.mul_zero], by simp⟩
   obtain ⟨C, hC⟩ : ∃ C, ⌜w⌝ * besselInclusionMatrix - besselInclusionMatrix =
       (besselFrameMatrix (ϱ := ϱ) (κ := κ)).submatrix id Fin.castSucc * C :=
-    ⟨_, by rw [← sub_one_mul_besselInclusionMatrix_of_mem_besselU hw, Matrix.sub_mul,
+    ⟨_, by rw [← besselIsotropicFrameMatrix_eq_submatrix,
+      ← sub_one_mul_besselInclusionMatrix_of_mem_besselU hw, Matrix.sub_mul,
       Matrix.one_mul]⟩
   refine ⟨by simpa using (lowersFlag_besselFrameMatrix_of_mem_besselU hw).mul_sub_one hι,
     inducesModFlag_iff.mpr ⟨C * (h : Matrix κ κ R), ?_⟩⟩

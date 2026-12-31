@@ -7,10 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.Algebra.Module.LinearMap.End
-import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.LinearAlgebra.Determinant.Semilinear
 import TauCeti.LinearAlgebra.Pi
 
 /-!
@@ -37,6 +38,9 @@ Let `V` be a module over a commutative ring `E` with a commuting action of a sem
   `a` acts on `V × W` componentwise (`DistribSMul.toLinearMap_prod`); `TauCeti.smulDet_pi` is the
   version for a finite family.
 * `TauCeti.smulDet_self`: for an `E`-algebra `k` acting on itself, it is the norm `Nm_{k/E}`.
+* `LinearMap.trace_baseChangeModule_eq_trace_of_section`: let `s : k → C` be a `C`-linear section of
+  `C → k`. If `V` is finite free over `E` and `k ⊗_C V` is free over `E`, the trace of `x ∈ k` on
+  `k ⊗_C V` is the trace of `s x` on `V`.
 
 ## Base change
 
@@ -142,29 +146,9 @@ theorem smulDet_eq_symm_apply_of_map_smul {V' : Type*} [AddCommGroup V'] [Module
   let eE : V ≃ₛₗ[(σ.symm : E →+* E)] V' :=
     { e.symm.toAddEquiv with
       map_smul' c v := e.injective (by simp [he]) }
-  -- `eE` is `k`-linear, since `e` is.
-  have hk (a : k) (v : V) : eE (a • v) = a • eE v := e.symm.map_smul a v
   rw [smulDet_apply, smulDet_apply]
-  by_cases H : ∃ s : Finset V, Nonempty (Module.Basis s E V)
-  · classical
-    obtain ⟨s, ⟨b⟩⟩ := H
-    let b' := b.mapₛₗ eE
-    have hb' (j : s) : b' j = eE (b j) := b.mapₛₗ_apply eE j
-    -- `eE` applies `σ⁻¹` to the coordinates in `b` and reads the result in `b'`.
-    have hb (v : V) (i : s) : b'.repr (eE v) i = σ.symm (b.repr v i) := by
-      have h : eE v = b.semilinearMap σ.symm b' v :=
-        LinearMap.congr_fun (b.ext (f₁ := (eE : V →ₛₗ[(σ.symm : E →+* E)] V')) fun j ↦ by
-          simp [hb']) v
-      simp [h]
-    rw [← LinearMap.det_toMatrix b, ← LinearMap.det_toMatrix b', RingEquiv.map_det]
-    congr 1
-    ext i j
-    simp [LinearMap.toMatrix_apply, hb', ← hk, hb]
-  · have H' : ¬∃ s : Finset V', Nonempty (Module.Basis s E V') := fun ⟨s, ⟨b⟩⟩ ↦ by
-      classical
-      exact H ⟨_, ⟨(b.mapₛₗ eE.symm).reindexFinsetRange⟩⟩
-    classical
-    simp [LinearMap.coe_det, H, H']
+  rw [← RingHom.coe_coe σ.symm, ← LinearMap.det_conjₛₗ (DistribSMul.toLinearMap E V a) eE]
+  exact congrArg LinearMap.det (LinearMap.ext fun v ↦ e.injective (by simp [eE]))
 
 section BaseChangeToModuleEnd
 
@@ -199,6 +183,10 @@ theorem smulCommClass_baseChangeModule : SMulCommClass E k (k ⊗[C] V) :=
 
 attribute [local instance] smulCommClass_baseChangeModule
 
+/-- `TauCeti.smulCommClass_baseChangeModule` with the two rings exchanged. -/
+theorem smulCommClass_baseChangeModule_symm : SMulCommClass k E (k ⊗[C] V) :=
+  .symm E k _
+
 variable {C k E V}
 
 /-- Under `TauCeti.baseChangeModule`, `c ∈ E` acts on `k ⊗_C V` as the base change of its action
@@ -212,6 +200,67 @@ theorem baseChangeModule_smul_tmul (c : E) (x : k) (v : V) :
     c • (x ⊗ₜ[C] v) = x ⊗ₜ[C] (c • v) := by
   rw [← DistribSMul.toLinearMap_apply k, toLinearMap_baseChangeModule]
   simp
+
+variable (C k E V) in
+/-- The `E`-linear map `V → k ⊗_C V`, `v ↦ 1 ⊗ v`. -/
+private noncomputable def oneTMul : V →ₗ[E] k ⊗[C] V where
+  toFun v := 1 ⊗ₜ v
+  map_add' := TensorProduct.tmul_add 1
+  map_smul' c v := (baseChangeModule_smul_tmul c 1 v).symm
+
+private theorem oneTMul_apply (v : V) : oneTMul C k E V v = 1 ⊗ₜ v := rfl
+
+/-- If `V` is a finite `E`-module and `C → k` is surjective, then `k ⊗_C V` is a finite
+`E`-module. -/
+theorem _root_.Function.Surjective.finite_baseChangeModule [Module.Finite E V]
+    (h : Function.Surjective (algebraMap C k)) : Module.Finite E (k ⊗[C] V) :=
+  .of_surjective (oneTMul C k E V) (TensorProduct.mk_surjective C V k h)
+
+-- `k` acts on `k ⊗_C V` by `E`-linear maps.
+attribute [local instance] smulCommClass_baseChangeModule_symm
+
+/-- Let `s : k → C` be a `C`-linear section of `C → k`. For `x ∈ k`, the map `v ↦ 1 ⊗ v` followed
+by some `E`-linear map `g : k ⊗_C V → V` is the action of `s x`, and in the opposite order they
+compose to the action of `x`. -/
+private theorem exists_comp_eq_toLinearMap_of_section (s : k →ₗ[C] C)
+    (hs : ∀ x, algebraMap C k (s x) = x) (x : k) :
+    haveI : SMulCommClass C E V := .symm E C V
+    ∃ g : k ⊗[C] V →ₗ[E] V,
+      oneTMul C k E V ∘ₗ g = DistribSMul.toLinearMap E (k ⊗[C] V) x ∧
+        g ∘ₗ oneTMul C k E V = DistribSMul.toLinearMap E V (s x) := by
+  have : SMulCommClass C E V := .symm E C V
+  let g : k ⊗[C] V →ₗ[E] V :=
+    { TensorProduct.lid C V ∘ₗ (s ∘ₗ LinearMap.mulLeft C x).rTensor V with
+      map_smul' c z := by
+        induction z with
+        | add y z hy hz =>
+          simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, RingHom.id_apply] at hy hz ⊢
+          rw [smul_add, map_add, hy, hz, map_add, smul_add]
+        | tmul y v =>
+          rw [baseChangeModule_smul_tmul]
+          exact smul_comm _ _ _ }
+  have hg (y : k) (v : V) : g (y ⊗ₜ v) = s (x * y) • v := by simp [g]
+  refine ⟨g, LinearMap.ext fun z ↦ ?_, LinearMap.ext fun v ↦ by simp [oneTMul_apply, hg]⟩
+  induction z with
+  | add y z hy hz => rw [map_add, hy, hz, map_add]
+  | tmul y v =>
+    rw [LinearMap.comp_apply, hg, oneTMul_apply, DistribSMul.toLinearMap_apply]
+    rw [← TensorProduct.smul_tmul, Algebra.smul_def, hs, mul_one, TensorProduct.smul_tmul',
+      smul_eq_mul]
+
+/-- **The trace on `k ⊗_C V` through a section.** If `s : k → C` is a `C`-linear section of
+`C → k`, such as the inclusion of a direct factor of `C`, `V` is finite free over `E` and `k ⊗_C V`
+is free over `E`, then the trace over `E` of `x ∈ k` on `k ⊗_C V` is the trace of `s x` on `V`. -/
+theorem _root_.LinearMap.trace_baseChangeModule_eq_trace_of_section [Module.Free E V]
+    [Module.Finite E V] [Module.Free E (k ⊗[C] V)] (s : k →ₗ[C] C)
+    (hs : ∀ x, algebraMap C k (s x) = x) (x : k) :
+    haveI : SMulCommClass C E V := .symm E C V
+    LinearMap.trace E (k ⊗[C] V) (DistribSMul.toLinearMap E (k ⊗[C] V) x) =
+      LinearMap.trace E V (DistribSMul.toLinearMap E V (s x)) := by
+  have : SMulCommClass C E V := .symm E C V
+  have := Function.Surjective.finite_baseChangeModule (E := E) (V := V) fun x ↦ ⟨s x, hs x⟩
+  obtain ⟨g, hg, hg'⟩ := exists_comp_eq_toLinearMap_of_section (E := E) (V := V) s hs x
+  rw [← hg, LinearMap.trace_comp_comm', hg']
 
 /-- The coordinates `k ⊗_C V ≃ (ι →₀ V)` in a basis `κ` of `k` over `C`, that is
 `TensorProduct.equivFinsuppOfBasisLeft κ`, are `E`-linear. -/

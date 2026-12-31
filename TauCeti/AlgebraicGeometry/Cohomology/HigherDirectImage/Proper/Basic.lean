@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Spec
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Noetherian
+public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Restrict
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation
@@ -17,7 +18,13 @@ import TauCeti.AlgebraicGeometry.Modules.Restriction.FinitePresentation
 
 The affine-base cohomology finiteness theorem implies that the higher direct images of
 a coherent module under a proper morphism to a locally Noetherian scheme are coherent
-(`AlgebraicGeometry.Scheme.Hom.isFinitePresentation_higherDirectImage_of_isProper`).
+(`AlgebraicGeometry.Scheme.Hom.isFinitePresentation_higherDirectImage_of_isProper`). In degree
+zero this says that the pushforward of a coherent module is coherent
+(`AlgebraicGeometry.Scheme.Hom.isFinitePresentation_pushforward_of_isProper`).
+
+Over a field, every higher direct image of a finitely presented module on a proper scheme
+is finite locally free
+(`AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_higherDirectImage_of_isProper_of_field`).
 
 ## References
 
@@ -30,9 +37,9 @@ open CategoryTheory
 open AlgebraicGeometry.Scheme.Modules
 open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Scheme.Modules
 
-namespace AlgebraicGeometry.Scheme.Hom
-
 universe u
+
+namespace AlgebraicGeometry.Scheme.Hom
 
 /-- Every higher direct image of a coherent module along a proper morphism to a
 locally Noetherian scheme is coherent. -/
@@ -66,4 +73,27 @@ theorem isFinitePresentation_higherDirectImage_of_isProper
   exact (SheafOfModules.isFinitePresentation U.val.toScheme.ringCatSheaf).prop_of_iso
     ((f.higherDirectImageRestrictIso U.val q).app M).symm hN
 
+/-- The pushforward of a coherent module along a proper morphism to a locally Noetherian scheme is
+coherent. -/
+@[stacks 02O5]
+theorem isFinitePresentation_pushforward_of_isProper
+    {X Y : Scheme.{u}} (f : X ⟶ Y) [IsProper f] [IsLocallyNoetherian Y]
+    (M : X.Modules) [M.IsFinitePresentation] :
+    ((Scheme.Modules.pushforward f).obj M).IsFinitePresentation :=
+  (SheafOfModules.isFinitePresentation Y.ringCatSheaf).prop_of_iso
+    (f.higherDirectImageZeroIso.app M) (f.isFinitePresentation_higherDirectImage_of_isProper M 0)
+
 end AlgebraicGeometry.Scheme.Hom
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+/-- Over a field, every higher direct image of a finitely presented module on a proper scheme
+is finite locally free. -/
+theorem isFiniteLocallyFree_higherDirectImage_of_isProper_of_field
+    {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
+    [IsProper (X ↘ Spec (.of k))] (M : X.Modules) [M.IsFinitePresentation] (q : ℕ) :
+    isFiniteLocallyFree (Spec (.of k)) (((X ↘ Spec (.of k)).higherDirectImage q).obj M) := by
+  have := finite_cohomology_of_isProper k M q
+  exact (isFiniteLocallyFree_higherDirectImage_Spec_iff M k q).mpr ⟨inferInstance, inferInstance⟩
+
+end AlgebraicGeometry.Scheme.Modules

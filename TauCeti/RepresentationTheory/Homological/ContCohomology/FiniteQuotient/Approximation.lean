@@ -6,10 +6,12 @@ Authors: Codex
 module
 
 public import Mathlib.Topology.Algebra.OpenSubgroup
+public import Mathlib.Analysis.Normed.Group.Ultra
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.Topology.Algebra.GroupAction.ForcedDiscrete
 
 import Mathlib.Topology.ContinuousMap.Compact
+import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteQuotient.Descent
 import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree.Norm
@@ -33,7 +35,9 @@ the seminormed target is jointly continuous. In particular, a continuous cocycle
 replaced by a finite-quotient cochain whose cocycle defect is uniformly small in the target,
 as needed for controlled trace homotopy. The differential comparison uses
 `TauCeti.ContCohomology.cochainsMap2_d1` and `IsCompact.exists_pos_forall_norm_lt` controls
-the translated error.
+the translated error. The norm-preserving case for cocycles
+`ContinuousMap.exists_norm_controlled_finiteQuotient_approx` preserves the norm bound of the
+cochain and controls the cocycle defect in the original coefficients.
 
 See Brinon–Conrad, *CMI summer school notes on p-adic Hodge theory*, §14.3, Lemma 14.3.1.
 -/
@@ -77,6 +81,8 @@ theorem exists_finiteQuotient_approx {A : Type*} [AddGroup A] [DistribMulAction 
   simp only [ha, ha', Function.comp_apply, AddEquiv.symm_apply_apply]
   exact (dist_triangle _ (c (QuotientGroup.mk g)) _).trans_lt
     (add_halves δ ▸ add_lt_add hfg (hx (QuotientGroup.mk g)))
+
+section Differential
 
 variable {A E : Type*} [AddCommGroup A] [DistribMulAction G A]
   [ContinuousSMul G (ForcedDiscrete A)] [SeminormedAddCommGroup E] [DistribMulAction G E]
@@ -125,5 +131,55 @@ theorem exists_finiteQuotient_approx_d1 (f : C(G, E)) (φ : A →+[G] E)
   refine (norm_d1_apply_sub_le _ _ g h).trans_lt ?_
   have htranslated := hsmul ((ha h).trans_le (min_le_left r _)) g (Set.mem_univ g)
   linarith only [htranslated, (ha (g * h)).trans_le hδε, (ha g).trans_le hδε]
+
+end Differential
+
+section NormControlled
+
+variable {A E : Type*} [SeminormedAddCommGroup A] [DistribMulAction G A]
+  [ContinuousSMul G (ForcedDiscrete A)] [SeminormedAddCommGroup E] [IsUltrametricDist E]
+  [DistribMulAction G E] [ContinuousSMul G E]
+
+/-- For a norm-preserving, dense-range equivariant coefficient homomorphism, a bounded continuous
+cocycle admits a finite-quotient approximation with the same norm bound and small cocycle defect
+in the original coefficients. -/
+theorem exists_norm_controlled_finiteQuotient_approx (f : C(G, E)) (hc : (f : G → E) ∈ Z1 G E)
+    (φ : A →+[G] E) (hdense : DenseRange φ) (hφ : ∀ a : A, ‖φ a‖ = ‖a‖)
+    {R δ : ℝ} (hbound : ∀ g, ‖f g‖ ≤ R) (hδ : 0 < δ) :
+    ∃ (U : OpenNormalSubgroup G)
+      (a : G ⧸ U.toSubgroup → FixedPoints.addSubgroup U.toSubgroup A),
+      (∀ g : G, ‖f g - φ (a (QuotientGroup.mk g))‖ < δ) ∧
+      (∀ q, ‖(a q : A)‖ ≤ R) ∧
+      ∀ q r, ‖(d1 (G ⧸ U.toSubgroup) (FixedPoints.addSubgroup U.toSubgroup A) a
+        (q, r) : A)‖ ≤ δ := by
+  have hR : 0 ≤ R := (norm_nonneg (f 1)).trans (hbound 1)
+  by_cases hR0 : R = 0
+  · subst R
+    refine ⟨⊤, 0, ?_, ?_, ?_⟩
+    · intro g
+      simpa only [Pi.zero_apply, AddSubgroup.coe_zero, map_zero, sub_zero] using
+        (hbound g).trans_lt hδ
+    · intro q
+      simp
+    · intro q r
+      simpa [d1_apply] using hδ.le
+  have hε : 0 < min δ R := lt_min hδ (lt_of_le_of_ne hR (Ne.symm hR0))
+  obtain ⟨U, a, ha, hda⟩ := f.exists_finiteQuotient_approx_d1 φ hdense hε
+  refine ⟨U, a, fun g ↦ (ha g).trans_le (min_le_left _ _), ?_, ?_⟩
+  · intro q
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+    rw [← hφ]
+    apply IsUltrametricDist.norm_le_of_norm_sub_le (hbound g)
+    rw [norm_sub_rev]
+    exact (ha g).le.trans (min_le_right _ _)
+  · intro q r
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+    obtain ⟨h, rfl⟩ := QuotientGroup.mk_surjective r
+    have hdc : d1 G E f = 0 := d1_apply_eq_zero_iff.mpr (mem_Z1_iff.mp hc).2
+    have hh := hda g h
+    rw [hdc, Pi.zero_apply, zero_sub, norm_neg, hφ] at hh
+    exact hh.le.trans (min_le_left _ _)
+
+end NormControlled
 
 end ContinuousMap

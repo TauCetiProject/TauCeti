@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Edgewise.Basic
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.Basic
 
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.LinearAlgebra.Finsupp.Pi
@@ -52,8 +52,12 @@ and the resulting homeomorphism, are proved in
 
 * `AbstractSimplicialComplex.edgewiseSubdivisionRealizationMap_vertex`: a vertex `u` of the
   subdivision is sent to `edgewisePoint u`.
+* `AbstractSimplicialComplex.val_edgewiseSubdivisionRealizationMap_eq_linearExtension`: the
+  realization map is linear in barycentric coordinates on every closed simplex.
 * `AbstractSimplicialComplex.edgewiseSubdivisionRealizationMap_comp_faceInclusion`: on a simplex
   of the subdivision, the realization map is the face map followed by a face inclusion.
+* `AbstractSimplicialComplex.support_edgewiseSubdivisionRealizationMap_vertex_subset`: the
+  vertices of the carrier of a point are sent into the closed carrier simplex of its image.
 * `AbstractSimplicialComplex.continuous_edgewiseSubdivisionRealizationMap`: the realization map
   is continuous.
 * `AbstractSimplicialComplex.edgewiseSubdivisionRealizationMap_injective`: the realization map is
@@ -81,24 +85,13 @@ variable {ι : Type*} [LinearOrder ι] {K : AbstractSimplicialComplex ι} {k : �
 
 /-! ### The face map -/
 
-private theorem linearCombination_edgewisePoint_mem {ρ : Finset (K.EdgewiseVertex k)}
-    {σ : Finset ι} (hρσ : ∀ u ∈ ρ, ∀ l, u.val l ∈ σ) (x : StandardSimplex ρ) :
-    Finsupp.linearCombination ℝ (fun u : K.EdgewiseVertex k => edgewisePoint u.val) x.val ∈
-      convexHull ℝ ((fun v => Finsupp.single v (1 : ℝ)) '' (σ : Set ι)) := by
-  rw [Finsupp.linearCombination_apply, Finsupp.sum]
-  refine (convex_convexHull ℝ _).sum_mem (fun u _ => StandardSimplex.nonneg x u)
-    (by simpa [Finsupp.sum] using StandardSimplex.sum_eq_one x) fun u hu => ?_
-  exact edgewisePoint_mem_convexHull u.ne_zero
-    (hρσ u (StandardSimplex.support_subset x hu))
-
 /-- The map from the closed simplex on a set `ρ` of vertices of the edgewise subdivision to the
 closed simplex on a set `σ` of vertices of `K` containing all their entries. It is linear in
 barycentric coordinates and sends the vertex `u` to `edgewisePoint u`. -/
 def edgewiseSubdivisionFaceMap {ρ : Finset (K.EdgewiseVertex k)} {σ : Finset ι}
     (hρσ : ∀ u ∈ ρ, ∀ l, u.val l ∈ σ) : StandardSimplex ρ → StandardSimplex σ :=
-  fun x => ⟨Finsupp.linearCombination ℝ (fun u : K.EdgewiseVertex k => edgewisePoint u.val) x.val,
-      by
-    simpa only [coe_image] using linearCombination_edgewisePoint_mem hρσ x⟩
+  StandardSimplex.linearExtension (fun u => edgewisePoint u.val) fun u hu =>
+    edgewisePoint_mem_convexHull u.ne_zero (hρσ u hu)
 
 /-- The edgewise face map is the linear combination of the points `edgewisePoint u`. -/
 @[simp]
@@ -106,7 +99,7 @@ theorem edgewiseSubdivisionFaceMap_val {ρ : Finset (K.EdgewiseVertex k)} {σ : 
     (hρσ : ∀ u ∈ ρ, ∀ l, u.val l ∈ σ) (x : StandardSimplex ρ) :
     (edgewiseSubdivisionFaceMap hρσ x : ι →₀ ℝ) =
       Finsupp.linearCombination ℝ (fun u : K.EdgewiseVertex k => edgewisePoint u.val) x.val :=
-  (rfl)
+  StandardSimplex.coe_linearExtension_apply _ _ x
 
 /-- The coordinates of the edgewise face map: the coordinate at `i` is the combination of the
 coordinates at `i` of the points `edgewisePoint u`, weighted by the barycentric coordinates. -/
@@ -120,12 +113,20 @@ theorem edgewiseSubdivisionFaceMap_apply {ρ : Finset (K.EdgewiseVertex k)} {σ 
 
 /-- The edgewise face map is continuous. -/
 theorem continuous_edgewiseSubdivisionFaceMap {ρ : Finset (K.EdgewiseVertex k)} {σ : Finset ι}
-    (hρσ : ∀ u ∈ ρ, ∀ l, u.val l ∈ σ) : Continuous (edgewiseSubdivisionFaceMap hρσ) := by
-  refine continuous_induced_rng.mpr (continuous_pi fun i => ?_)
-  simp only [Function.comp_apply, edgewiseSubdivisionFaceMap_apply]
-  have hcoe : Continuous fun x : StandardSimplex ρ => (x.val : K.EdgewiseVertex k → ℝ) :=
-    continuous_induced_dom
-  exact continuous_finsetSum _ fun u _ => ((continuous_apply u).comp hcoe).mul continuous_const
+    (hρσ : ∀ u ∈ ρ, ∀ l, u.val l ∈ σ) : Continuous (edgewiseSubdivisionFaceMap hρσ) :=
+  ContinuousMap.continuous (StandardSimplex.linearExtension _ _)
+
+/-- The edgewise face map carries a segment of the closed simplex on `ρ` to the segment between the
+images of its endpoints: it is linear in barycentric coordinates. -/
+@[simp]
+theorem edgewiseSubdivisionFaceMap_lineMap {ρ : Finset (K.EdgewiseVertex k)} {σ : Finset ι}
+    (hρσ : ∀ u ∈ ρ, ∀ l, u.val l ∈ σ) (b x : StandardSimplex ρ) (t : unitInterval) :
+    edgewiseSubdivisionFaceMap hρσ (StandardSimplex.lineMap b x t) =
+      StandardSimplex.lineMap (edgewiseSubdivisionFaceMap hρσ b) (edgewiseSubdivisionFaceMap hρσ x)
+        t := by
+  apply Subtype.ext
+  simp only [edgewiseSubdivisionFaceMap_val, StandardSimplex.coe_lineMap,
+    AffineMap.lineMap_apply_module, map_add, map_smul]
 
 /-- The vertex `a` of a simplex `ρ` of the edgewise subdivision, placed at `edgewisePoint a` in
 the closed simplex on a set `σ` containing the entries of all vertices of `ρ`. -/
@@ -164,8 +165,9 @@ private theorem linearCombination_edgewisePoint_mem_realization
     Finsupp.linearCombination ℝ (fun u : K.EdgewiseVertex k => edgewisePoint u.val) x.val ∈
       (standardGeometricComplex K).space :=
   mem_realization_iff.mpr ⟨_, biUnion_image_mem_of_mem_edgewiseSubdivision (support_mem _ x), by
-    simpa only [coe_image] using linearCombination_edgewisePoint_mem (mem_biUnion_image _)
-      ⟨x.val, by simpa only [carrier_val] using mem_convexHull_carrier _ x⟩⟩
+    rw [← edgewiseSubdivisionFaceMap_val (mem_biUnion_image _)
+      ⟨x.val, by simpa only [carrier_val] using mem_convexHull_carrier _ x⟩]
+    exact (edgewiseSubdivisionFaceMap _ _).property⟩
 
 variable (K k) in
 /-- The canonical map from the realization of the `k`-th edgewise subdivision of `K` to the
@@ -189,6 +191,15 @@ theorem edgewiseSubdivisionRealizationMap_vertex (u : K.EdgewiseVertex k) :
     (edgewiseSubdivisionRealizationMap K k (vertex _ u) : ι →₀ ℝ) = edgewisePoint u.val := by
   simp
 
+/-- In barycentric coordinates, the edgewise realization map is the linear extension of its
+values at the vertices of the subdivision. -/
+theorem val_edgewiseSubdivisionRealizationMap_eq_linearExtension
+    (x : Realization (K.edgewiseSubdivision k)) :
+    (edgewiseSubdivisionRealizationMap K k x : ι →₀ ℝ) = (K.edgewiseSubdivision k).linearExtension
+      (fun u => (edgewiseSubdivisionRealizationMap K k (vertex _ u) : ι →₀ ℝ)) x := by
+  rw [linearExtension_apply, edgewiseSubdivisionRealizationMap_val]
+  simp only [edgewiseSubdivisionRealizationMap_vertex]
+
 /-- On a simplex `ρ` of the edgewise subdivision whose vertices have their entries in a face `σ`
 of `K`, the edgewise realization map is the edgewise face map followed by the face inclusion
 of `σ`. -/
@@ -200,6 +211,18 @@ theorem edgewiseSubdivisionRealizationMap_comp_faceInclusion (ρ : Face (K.edgew
   apply Subtype.ext
   simp only [Function.comp_apply, edgewiseSubdivisionRealizationMap_val, faceInclusion_val,
     edgewiseSubdivisionFaceMap_val]
+
+/-- The realization map sends every vertex of the carrier of a point `y` of the subdivision into
+the closed carrier simplex of the image of `y`: the barycentric support of the image of such a
+vertex lies in the support of the image of `y`. -/
+theorem support_edgewiseSubdivisionRealizationMap_vertex_subset
+    {y : Realization (K.edgewiseSubdivision k)} {u : K.EdgewiseVertex k}
+    (hu : u ∈ y.val.support) :
+    (edgewiseSubdivisionRealizationMap K k (vertex _ u)).val.support ⊆
+      (edgewiseSubdivisionRealizationMap K k y).val.support := by
+  have h := support_subset_support_linearExtension
+    (fun u => edgewiseSubdivisionRealizationMap K k (vertex _ u)) hu
+  rwa [← val_edgewiseSubdivisionRealizationMap_eq_linearExtension] at h
 
 open Set in
 /-- In the original coordinates, the image of a closed subdivided simplex is the convex hull

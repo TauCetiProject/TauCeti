@@ -8,10 +8,9 @@ module
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Solution
 import TauCeti.Probability.Cdf
-import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Integrable
-import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
 import TauCeti.Probability.Distributions.Gaussian.OwensT
 
 /-!
@@ -41,6 +40,9 @@ This gives the uniform bound `|f_h′| ≤ √(2/π) K`.
 * `TauCeti.Probability.steinDerivativeEnvelope_le_of_sq_le`,
   `TauCeti.Probability.antitoneOn_steinDerivativeEnvelope`: `g` decreases in `|w|`.
 * `TauCeti.Probability.abs_deriv_steinSolution_le`: `|f_h′(w)| ≤ K √(2/π)`.
+* `TauCeti.Probability.tendsto_steinSolution_add_div_cocompact` and
+  `TauCeti.Probability.tendsto_steinSolution_of_tendsto_div`: since `f_h′` is bounded, the Stein
+  equation gives `f_h(w) = -(h(w) - ∫ h dγ) / w + o(1)` as `|w| → ∞`.
 
 ## References
 
@@ -53,8 +55,8 @@ This gives the uniform bound `|f_h′| ≤ √(2/π) K`.
 
 public section
 
-open MeasureTheory ProbabilityTheory Real Set
-open scoped NNReal
+open MeasureTheory ProbabilityTheory Real Set Filter
+open scoped NNReal Topology
 
 namespace TauCeti.Probability
 
@@ -88,18 +90,12 @@ theorem steinDerivativeEnvelope_eq_integral (w : ℝ) :
         (1 + w * (cdf (gaussianReal 0 1) w / gaussianPDFReal 0 1 w)) *
           (∫ t in Ioi w, t - w ∂gaussianReal 0 1) := by
   have hφ := (gaussianPDFReal_pos 0 1 w one_ne_zero).ne'
-  -- The known solution of the identity test evaluates the left truncated first moment.
-  have hid := steinSolution_eq_integral_gaussianReal (id : ℝ → ℝ) w
-  simp only [steinSolution_id, Pi.neg_apply, Pi.one_apply, id_eq,
-    integral_id_gaussianReal, sub_zero] at hid
-  have hleft := (div_eq_iff hφ).mp hid.symm
+  have hleft : (∫ t in Iic w, t ∂gaussianReal 0 1) = -gaussianPDFReal 0 1 w := by
+    simpa using setIntegral_Iic_sub_gaussianReal 0 1 w
   have hi : Integrable (fun t : ℝ => t) (gaussianReal 0 1) :=
     memLp_one_iff_integrable.mp (memLp_id_gaussianReal 1)
-  have hsum := intervalIntegral.integral_Iic_add_Ioi
-    (b := w) hi.integrableOn hi.integrableOn
-  simp only [integral_id_gaussianReal] at hsum
   have hright : (∫ t in Ioi w, t ∂gaussianReal 0 1) = gaussianPDFReal 0 1 w := by
-    linarith
+    simpa using setIntegral_Ioi_sub_gaussianReal 0 1 w
   simp only [integral_sub (integrable_const _).integrableOn hi.integrableOn,
     integral_sub hi.integrableOn (integrable_const _).integrableOn, setIntegral_const,
     smul_eq_mul, ← cdf_eq_real, Measure.measureReal_Ioi_eq_one_sub_cdf, hleft, hright,
@@ -268,5 +264,35 @@ theorem abs_deriv_steinSolution_le {K : ℝ≥0} {h : ℝ → ℝ} (hh : Lipschi
     |deriv (steinSolution h) w| ≤ K * √(2 / π) :=
   (abs_deriv_steinSolution_le_envelope hh w).trans
     (mul_le_mul_of_nonneg_left (steinDerivativeEnvelope_le w) K.coe_nonneg)
+
+/-- **The Stein solution at infinity.** For a `K`-Lipschitz `h`,
+`f_h(w) + (h(w) - ∫ h dγ) / w → 0` as `|w| → ∞`: by the Stein equation the left side is
+`f_h′(w) / w` for `w ≠ 0`, and `f_h′` is bounded. -/
+theorem tendsto_steinSolution_add_div_cocompact {K : ℝ≥0} {h : ℝ → ℝ} (hh : LipschitzWith K h) :
+    Tendsto (fun w => steinSolution h w + (h w - ∫ x, h x ∂gaussianReal 0 1) / w)
+      (cocompact ℝ) (𝓝 0) := by
+  have hint : Integrable h (gaussianReal 0 1) := IsGaussian.integrable_of_lipschitzWith hh
+  have hinv : Tendsto (fun w : ℝ => w⁻¹) (cocompact ℝ) (𝓝 0) := by
+    simpa only [← Metric.cobounded_eq_cocompact] using tendsto_inv₀_cobounded
+  have hbdd : IsBoundedUnder (· ≤ ·) (cocompact ℝ) (norm ∘ deriv (steinSolution h)) :=
+    isBoundedUnder_of ⟨K * √(2 / π), fun w => by
+      simpa only [Function.comp_apply, Real.norm_eq_abs] using abs_deriv_steinSolution_le hh w⟩
+  refine (hinv.zero_mul_isBoundedUnder_le hbdd).congr' ?_
+  filter_upwards [isCompact_singleton.compl_mem_cocompact] with w hw
+  have hw0 : w ≠ 0 := mem_compl_singleton_iff.1 hw
+  rw [deriv_steinSolution hint hh.continuous.continuousAt]
+  field_simp
+  ring
+
+/-- **The limits of the Stein solution at infinity.** Let `h` be `K`-Lipschitz and let `l` be a
+filter converging to infinity. If `(h(w) - ∫ h dγ) / w` tends to `L` along `l`, then `f_h(w)`
+tends to `-L`. -/
+theorem tendsto_steinSolution_of_tendsto_div {K : ℝ≥0} {h : ℝ → ℝ} (hh : LipschitzWith K h)
+    {l : Filter ℝ} (hl : l ≤ cocompact ℝ) {L : ℝ}
+    (hq : Tendsto (fun w => (h w - ∫ x, h x ∂gaussianReal 0 1) / w) l (𝓝 L)) :
+    Tendsto (steinSolution h) l (𝓝 (-L)) := by
+  have h := ((tendsto_steinSolution_add_div_cocompact hh).mono_left hl).sub hq
+  rw [zero_sub] at h
+  exact h.congr fun w => add_sub_cancel_right _ _
 
 end TauCeti.Probability

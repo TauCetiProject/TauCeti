@@ -25,7 +25,8 @@ exterior-power functor (`LinearMap.detLineMap`), with no scalar chosen; between
 finite-dimensional spaces over a field it is bijective exactly when `f` is, and zero otherwise
 (`LinearMap.detLineMap_eq_zero_of_not_bijective`). A module of rank zero
 has determinant line canonically `R`, the empty wedge product going to `1`
-(`TauCeti.detLineEquivOfFinrankEqZero`).
+(`TauCeti.detLineEquivOfFinrankEqZero`), and a module of rank one is its own determinant line
+(`TauCeti.detLineEquivOfFinrankEqOne`).
 
 The determinant line of a linear map `f : M → N` is
 `det (ker f) ⊗ (det (coker f))^*` (`LinearMap.detLine`), with the cokernel `N ⧸ range f`. When
@@ -67,6 +68,7 @@ determinant of its matrix in these bases times the exterior product of `b'`
   `h : dim V = dim W`.
 * `LinearEquiv.detLineCongr`: the isomorphism of determinant lines induced by `V ≃ₗ[R] W`.
 * `TauCeti.detLineEquivOfFinrankEqZero`: the determinant line of a rank-zero module is `R`.
+* `TauCeti.detLineEquivOfFinrankEqOne`: a module of rank one is its own determinant line.
 * `LinearMap.detLine f`: the determinant line `det (ker f) ⊗ (det (N ⧸ range f))^*` of `f`.
 * `LinearMap.detLineEquivOfBijective`: the determinant line of a bijective map is `R`.
 * `LinearMap.detLineEquivOfBijective_symm_one_eq_ιMulti_tmul`: the element `1` of the
@@ -518,6 +520,27 @@ theorem detLineEquivOfFinrankEqZero_smul_ιMulti (h : finrank R V = 0) (x : detL
     (v : Fin (finrank R V) → V) :
     detLineEquivOfFinrankEqZero h x • exteriorPower.ιMulti R _ v = x :=
   (detLineEquivOfFinrankEqZero h).injective (by simp)
+
+/-- A module of rank one is its own determinant line: the vector `v` goes to the exterior product
+of the one-term family `v`. -/
+def detLineEquivOfFinrankEqOne (h : finrank R V = 1) : V ≃ₗ[R] detLine R V :=
+  (exteriorPower.oneEquiv R V).symm.trans (LinearEquiv.ofEq _ _ (congrArg (⋀[R]^· V) h.symm))
+
+/-- In the exterior algebra, the element of the determinant line of a module of rank one given by
+`v` is the exterior product of the one-term family `v`. -/
+@[simp]
+theorem coe_detLineEquivOfFinrankEqOne (h : finrank R V = 1) (v : V) :
+    (detLineEquivOfFinrankEqOne h v : ExteriorAlgebra R V) =
+      ExteriorAlgebra.ιMulti R 1 fun _ ↦ v := by
+  simp [detLineEquivOfFinrankEqOne, exteriorPower.oneEquiv_symm_apply]
+
+/-- Isomorphisms of modules of rank one are their own maps of determinant lines. -/
+@[simp]
+theorem detLineCongr_detLineEquivOfFinrankEqOne {W : Type*} [AddCommGroup W] [Module R W]
+    (hV : finrank R V = 1) (hW : finrank R W = 1) (e : V ≃ₗ[R] W) (v : V) :
+    e.detLineCongr (detLineEquivOfFinrankEqOne hV v) = detLineEquivOfFinrankEqOne hW (e v) :=
+  Subtype.ext ((LinearEquiv.coe_detLineCongr_of_coe_eq_ιMulti e
+    (coe_detLineEquivOfFinrankEqOne hV v)).trans (coe_detLineEquivOfFinrankEqOne hW (e v)).symm)
 
 /-- An exterior product of `n` vectors, with `n = dim V` not necessarily definitionally, is an
 element of the determinant line `det V`. -/
@@ -1048,6 +1071,33 @@ theorem detLineCongr_neg_apply (f : M →ₗ[R] N) [Module.Free R (ker f)]
     Units.smul_def, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
 
 end CommRing
+
+section Monoid
+
+variable {G : Type*} [Monoid G] (f : M →ₗ[R] N)
+  {ρ : G →* (M ≃ₗ[R] M)} {σ : G →* (N ≃ₗ[R] N)}
+  (h : ∀ g, f ∘ₗ (ρ g).toLinearMap = (σ g).toLinearMap ∘ₗ f)
+
+/-- A pair of actions intertwined by `f` induces an action on its determinant line.
+Over a linearly ordered commutative ring, composing with `LinearEquiv.orientationCharacter` gives
+the sign representation. -/
+def detLineAction : G →* (f.detLine ≃ₗ[R] f.detLine) where
+  toFun g := f.detLineCongr (ρ g) (σ g) (h g)
+  map_one' := by
+    rw [LinearEquiv.one_eq_refl, ← f.detLineCongr_refl]
+    exact f.detLineCongr_congr (by rw [map_one, LinearEquiv.one_eq_refl])
+      (by rw [map_one, LinearEquiv.one_eq_refl]) _ _
+  map_mul' g k := by
+    rw [LinearEquiv.mul_eq_trans, ← f.detLineCongr_trans]
+    exact f.detLineCongr_congr (by rw [map_mul, LinearEquiv.mul_eq_trans])
+      (by rw [map_mul, LinearEquiv.mul_eq_trans]) _ _
+
+@[simp]
+theorem detLineAction_apply (g : G) :
+    f.detLineAction h g = f.detLineCongr (ρ g) (σ g) (h g) :=
+  (rfl)
+
+end Monoid
 
 section Field
 

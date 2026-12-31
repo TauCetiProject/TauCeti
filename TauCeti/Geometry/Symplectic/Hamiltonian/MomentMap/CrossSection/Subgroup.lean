@@ -13,6 +13,8 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Torus
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Transverse
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.CrossSection.Wall
 
+import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
+
 /-!
 # Subgroup actions on symplectic cross-sections
 
@@ -82,6 +84,8 @@ is in `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.Wall`.
 * `contMDiffSMul_crossSection`: `K` acts smoothly on the cross-section.
 * `continuousConstSMul_crossSection`: `K` acts on the cross-section by homeomorphisms.
 * `isEquivariantMomentMap_crossSection`: the cross-section is a Hamiltonian `K`-space.
+* `mpullback_smul_mpullback_coe_crossSection`: `K` preserves the restricted form when it
+  preserves `σ`.
 * `hamiltonianTorusData_crossSection`: if `K` preserves `σ`, the cross-section carries
   Hamiltonian torus data.
 * `isLocalDiffeomorph_liftRightTranslation_crossSection_range_ad`: `G ×_{G_p} Y_p → M` is a local
@@ -260,6 +264,39 @@ theorem isEquivariantMomentMap_crossSection [CompleteSpace F]
   let : ContMDiffSMul IF I' ∞ K M := MulAction.contMDiffSMul_compHom (f := K.subtype) hKs
   exact (h.comp_subtype (hKs.mdifferentiableAt (by simp))).mpullback
     (h.contMDiff_coe_crossSection hreg hn) fun _ _ ↦ rfl
+
+include hKs in
+/-- **`K` preserves the restricted form.** If every element of `K` preserves `σ`, then every element
+of `K` preserves the restriction `σ|_Y` of `σ` to the regular cross-section
+`Y = {x ∈ U | μ(x) ∈ S°}` of a `K`-invariant open set `U`. This holds for any manifold structure on
+`K` whose inclusion into `G` is smooth, with the smooth action of `contMDiffSMul_crossSection` and
+the submanifold structure of the cross-section. -/
+theorem mpullback_smul_mpullback_coe_crossSection
+    (hσK : ∀ g ∈ K, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) (k : K) :
+    letI := h.crossSectionChartedSpace hreg hn
+    haveI := h.isManifold_crossSection hreg hn
+    letI := h.crossSectionMulAction hK U hU
+    haveI := h.contMDiffSMul_crossSection hK U hU hreg hn hKs
+    SmoothForm.mpullback (fun y : {x : M // x ∈ U ∧ μ x ∈ S.dualAnnihilator} ↦ k • y)
+        (ContMDiffSMul.contMDiff_const_smul (I := IF) k)
+        (SmoothForm.mpullback Subtype.val (h.contMDiff_coe_crossSection hreg hn) σ) =
+      SmoothForm.mpullback Subtype.val (h.contMDiff_coe_crossSection hreg hn) σ := by
+  let := h.crossSectionChartedSpace hreg hn
+  have := h.isManifold_crossSection hreg hn
+  let := h.crossSectionMulAction hK U hU
+  have := h.contMDiffSMul_crossSection hK U hU hreg hn hKs
+  have : ContMDiffConstSMul I' ∞ K M :=
+    ⟨fun k ↦ ContMDiffSMul.contMDiff_const_smul (I := I) (k : G)⟩
+  have : ContMDiffConstSMul 𝓘(ℝ, Fin n → ℝ) ∞ K {x : M // x ∈ U ∧ μ x ∈ S.dualAnnihilator} :=
+    ⟨fun k ↦ ContMDiffSMul.contMDiff_const_smul (I := IF) k⟩
+  -- The inclusion of `Y` commutes with `k`, which preserves `σ`.
+  have hσk := congrArg Subtype.val (hσK k k.property)
+  rw [SmoothForm.coe_mpullback] at hσk
+  apply Subtype.ext
+  rw [SmoothForm.coe_mpullback]
+  exact SmoothForm.mpullback_smul_mpullback_of_map_smul (h.contMDiff_coe_crossSection hreg hn)
+    (g := k) (h.coe_smul_crossSection hK U hU k) hσk
 
 open scoped IsMulCommutative in
 include hKs in

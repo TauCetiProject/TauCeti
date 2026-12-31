@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.RepresentationTheory.BaseChange.Charpoly
 public import TauCeti.RepresentationTheory.Semisimplification
 public import TauCeti.RingTheory.Semisimple.Charpoly
+import Mathlib.RepresentationTheory.Maschke
 import TauCeti.RepresentationTheory.BaseChange.Semisimple
 
 /-!
@@ -55,6 +56,9 @@ every element, but only the first is semisimple.
   `Representation.nonempty_equiv_iff_charpoly_eq_of_isSemisimpleRepresentation`: over any field,
   semisimple representations are equivalent if and only if they have the same characteristic
   polynomials.
+* `Representation.nonempty_equiv_baseChange_of_charpoly_eq`: finite free representations over a
+  ring with the same characteristic polynomials have equivalent scalar extensions to every field
+  in which the order of the group is nonzero, by Maschke's theorem.
 * `Representation.nonempty_equiv_semisimplification_baseChange_iff`: for any field extension
   `L / k`, `(L ⊗ V)^ss ≅ (L ⊗ W)^ss` if and only if `V^ss ≅ W^ss`.
 * `Representation.nonempty_equiv_semisimplification_baseChange_semisimplification`:
@@ -77,6 +81,8 @@ public section
 open scoped MonoidAlgebra
 
 namespace Representation
+
+section Field
 
 variable {k G V W : Type*} [Field k] [Monoid G]
   [AddCommGroup V] [Module k V] [FiniteDimensional k V]
@@ -177,5 +183,21 @@ theorem nonempty_equiv_semisimplification_baseChange_of_perfectField [PerfectFie
   obtain ⟨e'⟩ := (ρ.semisimplification.baseChange L).nonempty_equiv_semisimplification_iff.2
     inferInstance
   exact ⟨e.trans e'⟩
+
+end Field
+
+/-- **Equal characteristic polynomials give equivalent reductions in the non-modular case.** Two
+finite free representations over `R` of a group `G` with the same characteristic polynomial at
+every element have equivalent scalar extensions to every field `k` in which the order of `G` is
+nonzero: both are semisimple by Maschke's theorem, so the Brauer–Nesbitt theorem applies. -/
+theorem nonempty_equiv_baseChange_of_charpoly_eq {R G V W : Type*} [CommRing R] [Group G]
+    [AddCommGroup V] [Module R V] [Module.Free R V] [Module.Finite R V]
+    [AddCommGroup W] [Module R W] [Module.Free R W] [Module.Finite R W]
+    {ρ : Representation R G V} {σ : Representation R G W} (k : Type*) [Field k] [Algebra R k]
+    [NeZero (Nat.card G : k)] (h : ∀ g, (ρ g).charpoly = (σ g).charpoly) :
+    Nonempty ((baseChange k ρ).Equiv (baseChange k σ)) := by
+  have : Finite G := Nat.finite_of_card_ne_zero fun h ↦ NeZero.ne (Nat.card G : k) (by simp [h])
+  exact nonempty_equiv_of_charpoly_eq_of_isSemisimpleRepresentation _ _ fun g ↦ by
+    rw [charpoly_baseChange_apply, charpoly_baseChange_apply, h]
 
 end Representation

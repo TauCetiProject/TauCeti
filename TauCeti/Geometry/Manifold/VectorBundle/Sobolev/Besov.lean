@@ -12,7 +12,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BesselPotential
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalBesov
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Local
-import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Besov spaces of distributions on bundle tests
@@ -56,7 +57,9 @@ Littlewood–Paley partition of a bump function `φ`, in the same way as the Sob
 The Euclidean comparisons pass to these spaces componentwise, as continuous linear maps which do
 not change the represented functional: the inclusions `B^s_{p,q} ⊆ B^{s'}_{p,q'}` for `s' ≤ s`,
 `q ≤ q'` and for `s' < s` (`TauCeti.SquareChartPartition.besovInclusion`,
-`TauCeti.SquareChartPartition.besovInclusionOfLT`), the change of bump function
+`TauCeti.SquareChartPartition.besovInclusionOfLT`), the Bernstein embedding
+`B^s_{p,q} ⊆ B^{s - n (1/p - 1/r)}_{r,q}` for `p ≤ r`
+(`TauCeti.SquareChartPartition.besovInclusionOfExponentLE`), the change of bump function
 (`TauCeti.SquareChartPartition.besovBumpEquiv`), the inclusions `H^{s,p} ⊆ B^s_{p,∞}` and
 `B^s_{p,1} ⊆ H^{s,p}` with the Bessel-potential spaces of the same partition
 (`TauCeti.SquareChartPartition.besselPotentialSpaceToBesovSpace`,
@@ -96,6 +99,7 @@ This comparison gives no explicit equivalence constants.
   `TauCeti.SquareChartPartition.besovSpaceEquiv`: the Besov space represents exactly the
   functionals that are `B^s_{p,q}` with respect to the partition.
 * `TauCeti.SquareChartPartition.besovInclusion`, `TauCeti.SquareChartPartition.besovInclusionOfLT`,
+  `TauCeti.SquareChartPartition.besovInclusionOfExponentLE`,
   `TauCeti.SquareChartPartition.besovBumpEquiv`,
   `TauCeti.SquareChartPartition.besselPotentialSpaceToBesovSpace`,
   `TauCeti.SquareChartPartition.besovSpaceToBesselPotentialSpace` and
@@ -584,6 +588,58 @@ theorem norm_besovInclusionOfLT_le (hs : s' < s) :
       (sub_nonpos.2 hs.le)))
   exact ContinuousLinearMap.opNorm_le_bound _ hC <|
     A.norm_mapOfToDistrEq_apply_le φ _ _ hC fun u ↦ BesovSpace.norm_inclusionOfLT_le hs u
+
+/-! ### The Bernstein embedding -/
+
+variable (q) in
+/-- **The Bernstein embedding `B^s_{p,q} ⊆ B^{s - n (1/p - 1/r)}_{r,q}`** of the Besov spaces of
+`A`, for `p ≤ r`, where `n` is the dimension of the model space `E` and `1/∞ = 0`: the embedding
+`TauCeti.BesovSpace.inclusionOfExponentLE` in every component. It represents the same functional on
+bundle tests (`TauCeti.SquareChartPartition.besovToDistribution_besovInclusionOfExponentLE`), and
+it is bounded uniformly in `A`, `s` and `q`
+(`TauCeti.SquareChartPartition.exists_norm_besovInclusionOfExponentLE_le`). -/
+def besovInclusionOfExponentLE {r : ℝ≥0∞} [Fact (1 ≤ r)] (hpr : p ≤ r) :
+    A.besovSpace φ s p q →L[ℝ]
+      A.besovSpace φ (s - Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹)) r q :=
+  A.mapOfToDistrEq φ (BesovSpace.inclusionOfExponentLE ℂ φ q hpr)
+    (BesovSpace.toDistr_inclusionOfExponentLE hpr)
+
+@[simp]
+theorem besovInclusionOfExponentLE_apply {r : ℝ≥0∞} [Fact (1 ≤ r)] (hpr : p ≤ r)
+    (u : A.besovSpace φ s p q) (k : ι × Fin (Module.finrank ℝ F)) :
+    (A.besovInclusionOfExponentLE φ q hpr u).val k =
+      BesovSpace.inclusionOfExponentLE ℂ φ q hpr (u.val k) :=
+  (rfl)
+
+/-- The Bernstein embedding does not change the represented functional. -/
+@[simp]
+theorem besovToDistribution_besovInclusionOfExponentLE {r : ℝ≥0∞} [Fact (1 ≤ r)] (hpr : p ≤ r)
+    (u : A.besovSpace φ s p q) :
+    A.besovToDistribution φ _ r q (A.besovInclusionOfExponentLE φ q hpr u) =
+      A.besovToDistribution φ s p q u :=
+  A.besovToDistribution_mapOfToDistrEq φ _ _ u
+
+@[simp]
+theorem besovInclusionOfExponentLE_ofMemBesov {r : ℝ≥0∞} [Fact (1 ≤ r)] (hpr : p ≤ r)
+    {T : BundleTest I F V →L_c[ℝ] ℝ} (hT : A.MemBesov φ s p q T) :
+    A.besovInclusionOfExponentLE φ q hpr (A.ofMemBesov φ hT) =
+      A.ofMemBesov φ (hT.mono_exponent hpr) :=
+  A.besovToDistribution_injective φ (by simp)
+
+theorem besovInclusionOfExponentLE_injective {r : ℝ≥0∞} [Fact (1 ≤ r)] (hpr : p ≤ r) :
+    Function.Injective (A.besovInclusionOfExponentLE φ q hpr : A.besovSpace φ s p q → _) :=
+  A.mapOfToDistrEq_injective φ _ _
+
+/-- **The Bernstein embedding is bounded uniformly in `A`, `s` and `q`.** For `p ≤ r` there is `C`
+such that, for every square chart partition `A` of `V` indexed by `ι`, every `s` and every `q ≥ 1`,
+the embedding `B^s_{p,q} ⊆ B^{s - n (1/p - 1/r)}_{r,q}` of the Besov spaces of `A` has norm at most
+`C`. -/
+theorem exists_norm_besovInclusionOfExponentLE_le {r : ℝ≥0∞} [Fact (1 ≤ r)] (hpr : p ≤ r) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (A : SquareChartPartition ι I F V) {s : ℝ} {q : ℝ≥0∞} [Fact (1 ≤ q)],
+      ‖(A.besovInclusionOfExponentLE φ q hpr : A.besovSpace φ s p q →L[ℝ] _)‖ ≤ C := by
+  obtain ⟨C, hC, h⟩ := BesovSpace.exists_norm_inclusionOfExponentLE_le ℂ φ hpr
+  exact ⟨C, hC, fun A _ _ _ ↦ ContinuousLinearMap.opNorm_le_bound _ hC <|
+    A.norm_mapOfToDistrEq_apply_le φ _ _ hC h⟩
 
 /-! ### Change of bump function -/
 

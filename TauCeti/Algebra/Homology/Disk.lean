@@ -15,7 +15,7 @@ public import TauCeti.Algebra.Homology.HomologicalComplex.Double
 For an object `Q` of a category with zero morphisms and a zero object, the **disk** of `Q` is the
 cochain complex `Q --𝟙--> Q` concentrated in degrees `-1` and `0`. It is acyclic, its terms are
 projective when `Q` is, and its cycles in degree `0` are `Q`; so it is a complete resolution of a
-projective object.
+projective object. In a preadditive category it is contractible.
 
 ## Main definitions
 
@@ -23,6 +23,9 @@ projective object.
   `CochainComplex.diskXIso₀` and `CochainComplex.diskXIso₁` and differential
   `CochainComplex.disk_d`.
 * `CochainComplex.diskCyclesIso Q`: the cycles of the disk in degree `0` are `Q`.
+* `CochainComplex.diskHomotopyToZero Q`: the null-homotopy of the identity of the disk given by
+  `𝟙 Q` from degree `0` to degree `-1` (`CochainComplex.diskHomotopyToZero_hom`) and zero otherwise
+  (`CochainComplex.diskHomotopyToZero_hom_eq_zero`).
 
 ## Main results
 
@@ -87,6 +90,30 @@ lemma projective_disk_X [Projective Q] (n : ℤ) : Projective ((disk Q).X n) := 
 /-- The cycles of the disk in degree `0` are `Q`. -/
 noncomputable def diskCyclesIso [(disk Q).HasHomology 0] : (disk Q).cycles 0 ≅ Q :=
   (disk Q).iCyclesIso 0 1 (by simp) (disk_d_eq_zero Q _ _ (by decide)) ≪≫ diskXIso₁ Q
+
+end CochainComplex
+
+namespace CochainComplex
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] (Q : C)
+
+/-- The disk is contractible, by the identity of `Q` from degree `0` to degree `-1`. -/
+noncomputable def diskHomotopyToZero : Homotopy (𝟙 (disk Q)) 0 :=
+  HomologicalComplex.doubleHomotopyToZero (𝟙 Q) up_rel_neg_one_zero (by decide)
+
+/-- The null-homotopy of the identity of the disk is the identity of `Q` from degree `0` to degree
+`-1`. -/
+@[simp]
+lemma diskHomotopyToZero_hom :
+    (diskHomotopyToZero Q).hom 0 (-1) = (diskXIso₁ Q).hom ≫ (diskXIso₀ Q).inv :=
+  (HomologicalComplex.doubleHomotopyToZero_hom (𝟙 Q) up_rel_neg_one_zero (by decide)).trans
+    -- What remains is the definition of `diskXIso₀` and `diskXIso₁`.
+    (by rw [IsIso.inv_id, Category.id_comp]; rfl)
+
+/-- The other components of the null-homotopy of the identity of the disk vanish. -/
+lemma diskHomotopyToZero_hom_eq_zero {i j : ℤ} (hij : ¬ (i = 0 ∧ j = -1)) :
+    (diskHomotopyToZero Q).hom i j = 0 :=
+  HomologicalComplex.doubleHomotopyToZero_hom_eq_zero _ _ _ hij
 
 end CochainComplex
 

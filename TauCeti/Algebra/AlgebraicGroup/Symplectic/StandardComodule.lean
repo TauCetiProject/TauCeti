@@ -43,7 +43,7 @@ so every subcomodule is stable under symplectic matrices.
 
 * J. S. Milne, *Algebraic Groups* (2017), §§2.3 and 24.6.
 * J. C. Jantzen, *Representations of Algebraic Groups*, I.2.
-* `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule`, for the parallel
+* `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule`, for the parallel
   corestriction, faithfulness, point-action, and subcomodule-stability arguments.
 -/
 
@@ -65,6 +65,14 @@ noncomputable def standardComodule :
     Comodule R (coordinateHopfAlgebra R m) (Fin (m + m) → R) :=
   let _ := GeneralLinear.standardComodule R (m + m)
   Comodule.Corestrict (coordinateMap R m).hom.toCoalgHom
+
+/-- The standard comodule of `Sp₂ₘ` is the standard `GL₂ₘ`-comodule corestricted along the
+symplectic quotient map. -/
+theorem standardComodule_eq_corestrict :
+    standardComodule R m =
+      let _ := GeneralLinear.standardComodule R (m + m)
+      Comodule.Corestrict (coordinateMap R m).hom.toCoalgHom :=
+  (rfl)
 
 attribute [local instance] GeneralLinear.standardComodule standardComodule
 

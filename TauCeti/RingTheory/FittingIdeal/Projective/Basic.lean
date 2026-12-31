@@ -13,6 +13,10 @@ public import TauCeti.RingTheory.FittingIdeal.Matrix
 public import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 public import TauCeti.RingTheory.LocalRing.Module
 
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import TauCeti.RingTheory.FittingIdeal.Determinant
+import TauCeti.RingTheory.FittingIdeal.Span
+
 /-!
 # Fitting ideals of projective modules
 
@@ -35,7 +39,10 @@ with a Frobenius-semilinear automorphism is projective
 
 The Fitting ideals of a finite flat module, for instance a finite projective one, also detect its
 rank: `Fitt_k` is `⊥` exactly when the rank is greater than `k` at every prime, and `⊤` exactly when
-the rank is at most `k` at every prime.
+the rank is at most `k` at every prime. So do the minors of a finite projective module itself:
+the ideal of `k × k` minors of the whole module (`Submodule.minorsIdeal`) is `⊥` exactly when the
+rank is less than `k` at every prime. This is how a rank condition on a finite projective module
+is expressed by the vanishing of an ideal.
 
 ## Main results
 
@@ -49,6 +56,10 @@ the rank is at most `k` at every prime.
 * `TauCeti.fittingIdeal_eq_bot_iff_forall_lt_rankAtStalk`,
   `TauCeti.fittingIdeal_eq_top_iff_forall_rankAtStalk_le`: when a Fitting ideal of a finite flat
   module is `⊥` or `⊤`, in terms of the rank of the module.
+* `TauCeti.fittingIdeal_eq_minorsIdeal_ker_of_rankAtStalk_eq`: the Fitting ideals can be computed
+  from a presentation by a finite projective module of constant rank.
+* `Submodule.minorsIdeal_top_eq_bot_iff_forall_rankAtStalk_lt`: the `k × k` minors of a finite
+  projective module vanish exactly when its rank is less than `k` at every prime.
 
 ## References
 
@@ -168,4 +179,51 @@ theorem fittingIdeal_eq_top_iff_forall_rankAtStalk_le :
 
 end Rank
 
+/-- **Fitting ideals from a projective presentation.** If `φ : L → M` is a surjection from a finite
+projective module of constant rank `d`, then `Fitt_k(M)` is the ideal of `(d - k) × (d - k)` minors
+of `ker φ`. For `L` free this is `TauCeti.fittingIdeal_eq_minorsIdeal_ker`. -/
+theorem fittingIdeal_eq_minorsIdeal_ker_of_rankAtStalk_eq {L : Type*} [AddCommGroup L] [Module R L]
+    [Module.Finite R L] [Module.Projective R L] [Module.Finite R M] {d : ℕ}
+    (hd : ∀ p, rankAtStalk (R := R) L p = d) {φ : L →ₗ[R] M} (hφ : Surjective φ) (k : ℕ) :
+    fittingIdeal R M k = (ker φ).minorsIdeal (d - k) := by
+  refine Ideal.eq_of_localization_maximal fun P _ ↦ ?_
+  let A := Localization.AtPrime P
+  have : Module.Free A (A ⊗[R] L) := Module.free_of_flat_of_isLocalRing
+  have hr : finrank A (A ⊗[R] L) = d := by
+    rw [← hd ⟨P, inferInstance⟩, rankAtStalk_eq_finrank_tensorProduct]
+  rw [← fittingIdeal_baseChange, ← Submodule.minorsIdeal_baseChange,
+    ← ker_baseChange_of_surjective _ _ hφ,
+    fittingIdeal_eq_minorsIdeal_ker (φ.baseChange_surjective A hφ), hr]
+
 end TauCeti
+
+namespace Submodule
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {k : ℕ}
+
+variable [Module.Finite R M] [Module.Projective R M]
+
+/-- At a prime `p`, the `k × k` minors ideal of a finite projective module is zero if the rank of
+the module at `p` is less than `k`, and the unit ideal otherwise. -/
+theorem map_minorsIdeal_top_atPrime_eq_ite (p : PrimeSpectrum R) :
+    ((⊤ : Submodule R M).minorsIdeal k).map (algebraMap R (Localization.AtPrime p.asIdeal)) =
+      if rankAtStalk (R := R) M p < k then ⊥ else ⊤ := by
+  let Rₚ := Localization.AtPrime p.asIdeal
+  have : Module.Free Rₚ (Rₚ ⊗[R] M) := Module.free_of_flat_of_isLocalRing
+  rw [← minorsIdeal_baseChange, baseChange_top, rankAtStalk_eq_finrank_tensorProduct]
+  split_ifs with h
+  · exact minorsIdeal_top_eq_bot_of_finrank_lt h
+  · exact minorsIdeal_top_eq_top_of_le_finrank (not_lt.1 h)
+
+/-- **The minors of a finite projective module detect its rank.** The `k × k` minors ideal of a
+finite projective module vanishes exactly when the rank of the module is less than `k` at every
+prime. -/
+theorem minorsIdeal_top_eq_bot_iff_forall_rankAtStalk_lt :
+    (⊤ : Submodule R M).minorsIdeal k = ⊥ ↔ ∀ p, rankAtStalk (R := R) M p < k := by
+  refine ⟨fun h p ↦ by_contra fun hp ↦ ?_, fun h ↦ Ideal.eq_of_localization_maximal fun P _ ↦ ?_⟩
+  · have := map_minorsIdeal_top_atPrime_eq_ite (M := M) (k := k) p
+    rw [ite_eq_right hp, h, Ideal.map_bot] at this
+    exact bot_ne_top this
+  · rw [map_minorsIdeal_top_atPrime_eq_ite ⟨P, inferInstance⟩, ite_eq_left (h _), Ideal.map_bot]
+
+end Submodule

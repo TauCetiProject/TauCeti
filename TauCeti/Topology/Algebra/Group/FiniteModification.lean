@@ -5,20 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Interval.Finset.Nat
 public import Mathlib.Topology.Algebra.Group.Basic
+import TauCeti.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
-# Finite changes of ordered sums
+# Finite modifications of limits of finite products and sums
 
-For sequences in an additive commutative group agreeing outside a finite set at positive
-indices, `Finset.sum_Icc_sub_eq_sum` gives the exact difference of their ordered partial
-sums once the cutoff contains every changed index. The correction omits index `0`.
-`Finset.tendsto_sum_Icc_congr_finset_iff` transports convergence in both directions,
-assuming only separate continuity of addition.
-
-These are the finite-sum prerequisites for the finite coefficient corrections in
-`TauCeti.NumberTheory.LSeries.BoundaryConvergence.FiniteModification`.
+In a commutative group with separately continuous multiplication, modifying a family on a finite
+set `s` preserves convergence of products `∏ i ∈ t x, a i` along any filter `l` of finsets `t x`
+that eventually contains every modified index of `s` and meets no other modified index, multiplying
+the limit by `∏ i ∈ s, (b i / a i)` (`Finset.tendsto_prod_congr_finset_iff`). Additively, in an
+additive commutative group with separately continuous addition,
+`Finset.tendsto_sum_congr_finset_iff` transports convergence of sums `∑ i ∈ t x, a i` with the
+additive correction `∑ i ∈ s, (b i - a i)`.
 -/
 
 public section
@@ -28,39 +27,25 @@ open scoped Topology
 
 namespace Finset
 
-variable {G : Type*} [AddCommGroup G] {a b : ℕ → G} {L : G}
-
-/-- Once the cutoff contains every positive changed index, the difference of the ordered
-partial sums is exactly the finite correction, omitting index `0`. -/
-theorem sum_Icc_sub_eq_sum (S : Finset ℕ)
-    (hab : ∀ n, n ≠ 0 → n ∉ S → a n = b n) {N : ℕ} (hN : S.sup id ≤ N) :
-    (∑ n ∈ Icc 1 N, b n) - (∑ n ∈ Icc 1 N, a n) =
-      ∑ n ∈ S.erase 0, (b n - a n) := by
-  classical
-  have hsub : S.erase 0 ⊆ Icc 1 N := by
-    intro n hn
-    obtain ⟨hn0, hnS⟩ := mem_erase.mp hn
-    exact mem_Icc.mpr ⟨Nat.one_le_iff_ne_zero.mpr hn0,
-      (le_sup (f := id) hnS).trans hN⟩
-  rw [← sum_sub_distrib]
-  apply (sum_subset hsub _).symm
-  intro n hn hnS
-  have hn0 : n ≠ 0 := Nat.ne_zero_of_lt (mem_Icc.mp hn).1
-  have : n ∉ S := fun h ↦ hnS (mem_erase.mpr ⟨hn0, h⟩)
-  simp [hab n hn0 this]
-
-/-- Finite changes preserve convergence of ordered partial sums, with the explicit finite
-correction to the limit. No agreement at index `0` is required. -/
-theorem tendsto_sum_Icc_congr_finset_iff [TopologicalSpace G]
-    [SeparatelyContinuousAdd G] (S : Finset ℕ)
-    (hab : ∀ n, n ≠ 0 → n ∉ S → a n = b n) :
-    Tendsto (fun N : ℕ ↦ ∑ n ∈ Icc 1 N, b n) atTop
-        (𝓝 (L + ∑ n ∈ S.erase 0, (b n - a n))) ↔
-      Tendsto (fun N : ℕ ↦ ∑ n ∈ Icc 1 N, a n) atTop (𝓝 L) := by
-  have heq : (fun N : ℕ ↦ ∑ n ∈ Icc 1 N, b n) =ᶠ[atTop]
-      (fun N ↦ (∑ n ∈ Icc 1 N, a n) + ∑ n ∈ S.erase 0, (b n - a n)) := by
-    filter_upwards [eventually_ge_atTop (S.sup id)] with N hN
-    exact (sub_eq_iff_eq_add.mp (sum_Icc_sub_eq_sum S hab hN)).trans (add_comm _ _)
-  exact (tendsto_congr' heq).trans (tendsto_add_const_iff _)
+/-- Modifying a family on a finite set `s` preserves convergence of finite products along any
+filter of finsets `t` that eventually agrees with `s` on the modified indices, multiplying the
+limit by the finite product of pointwise ratios over `s`. Only separate continuity of
+multiplication is assumed. -/
+@[to_additive /-- Modifying a family on a finite set `s` preserves convergence of finite sums along
+any filter of finsets `t` that eventually agrees with `s` on the modified indices, adding to the
+limit the finite sum of pointwise differences over `s`. Only separate continuity of addition is
+assumed. -/]
+theorem tendsto_prod_congr_finset_iff {ι α G : Type*} [CommGroup G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] {l : Filter α} {t : α → Finset ι} {a b : ι → G} {L : G}
+    (s : Finset ι)
+    (hs : ∀ᶠ x in l, ∀ i ∈ s, i ∉ t x → a i = b i)
+    (ht : ∀ᶠ x in l, ∀ i ∈ t x, i ∉ s → a i = b i) :
+    Tendsto (fun x ↦ ∏ i ∈ t x, b i) l (𝓝 (L * ∏ i ∈ s, (b i / a i))) ↔
+      Tendsto (fun x ↦ ∏ i ∈ t x, a i) l (𝓝 L) := by
+  have heq : (fun x ↦ ∏ i ∈ t x, b i) =ᶠ[l]
+      (fun x ↦ (∏ i ∈ t x, a i) * ∏ i ∈ s, (b i / a i)) := by
+    filter_upwards [hs, ht] with x hxs hxt
+    rw [← prod_div_prod_eq_prod_div s hxs hxt, mul_div_cancel]
+  exact (tendsto_congr' heq).trans (tendsto_mul_const_iff _)
 
 end Finset

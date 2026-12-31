@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Split
 public import TauCeti.Algebra.Lie.Orthogonal.Cartan
 import TauCeti.Data.Matrix.Basis
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # `𝔰𝔬(n, n)` and `𝔰𝔬(n, n + 1)` are split, `𝔰𝔬(p, p + k)` for `k ≥ 2` has `𝔪 ≠ 0`
@@ -43,6 +44,9 @@ therefore the image of a skew-symmetric matrix on the indices `f l` under the em
 
 ## Main results
 
+* `LieAlgebra.Orthogonal.finrank_splitCartanSubmodule`: `𝔞` has dimension `p`.
+* `LieAlgebra.Orthogonal.splitCartanBasis`: the `H_i` form a basis of `𝔞`, whose coordinates are
+  the matrix entries at `(i, e i)` (`LieAlgebra.Orthogonal.splitCartanBasis_repr_apply`).
 * `LieAlgebra.Orthogonal.splitCartanSubmodule_le_cartanP`: `𝔞 ⊆ 𝔭`.
 * `LieAlgebra.Orthogonal.restrictedRootSpace_zero_splitCartanSubmodule`: `𝔤_0 = 𝔞`.
 * `LieAlgebra.Orthogonal.isMaximalAbelianInP_splitCartanSubmodule`: `𝔞` is maximal abelian in `𝔭`
@@ -139,6 +143,40 @@ theorem coe_sum_smul_splitCartanElement_apply_inl_inr (c : p → ℝ) (i : p) (j
   rw [Finset.sum_eq_single i (fun k _ hk ↦ by simp [Ne.symm hk]) (by simp)]
   simp
 
+/-- The `H_i` are linearly independent. -/
+theorem linearIndependent_splitCartanElement : LinearIndependent ℝ (splitCartanElement e) :=
+  Fintype.linearIndependent_iff.mpr fun c hc i ↦ by
+    simpa [hc] using (coe_sum_smul_splitCartanElement_apply_inl_inr e c i (e i)).symm
+
+/-- `𝔞` has dimension `p`. -/
+theorem finrank_splitCartanSubmodule : finrank ℝ (splitCartanSubmodule e) = Fintype.card p :=
+  finrank_span_eq_card (linearIndependent_splitCartanElement e)
+
+/-- The basis `H_i = E_(i, e i) + E_(e i, i)` of the subspace `𝔞` of `𝔰𝔬(p, q)`. -/
+noncomputable def splitCartanBasis : Basis p ℝ (splitCartanSubmodule e) :=
+  Basis.ofSpanEq (linearIndependent_splitCartanElement e) (splitCartanSubmodule_eq_span e).symm
+
+/-- The `i`-th vector of `splitCartanBasis e` is `H_i`. -/
+@[simp]
+theorem coe_splitCartanBasis_apply (i : p) :
+    (splitCartanBasis e i : so' p q ℝ) = splitCartanElement e i :=
+  Basis.coe_ofSpanEq _ _ i
+
+/-- The coordinates of `x ∈ 𝔞` in the basis `H_i` are its matrix entries at `(i, e i)`. -/
+@[simp]
+theorem splitCartanBasis_repr_apply (x : splitCartanSubmodule e) (i : p) :
+    (splitCartanBasis e).repr x i =
+      ((x : so' p q ℝ) : Matrix (p ⊕ q) (p ⊕ q) ℝ) (.inl i) (.inr (e i)) := by
+  conv_rhs => rw [(splitCartanBasis e).eq_sum_repr_smul_of_mem x.property]
+  simp only [coe_splitCartanBasis_apply, coe_sum_smul_splitCartanElement_apply_inl_inr]
+  simp
+
+/-- The `H_i` are symmetric matrices. -/
+@[simp↓]
+theorem transpose_coe_splitCartanElement (i : p) :
+    (splitCartanElement e i : Matrix (p ⊕ q) (p ⊕ q) ℝ)ᵀ = splitCartanElement e i := by
+  rw [coe_splitCartanElement, transpose_add, transpose_single, transpose_single, add_comm]
+
 /-- `𝔞` lies in the `-1`-eigenspace `𝔭` of `θ X = -Xᵀ`: the `H_i` are symmetric. -/
 theorem splitCartanSubmodule_le_cartanP :
     splitCartanSubmodule e ≤ ((so' p q ℝ).restrictNegConjTranspose
@@ -146,8 +184,7 @@ theorem splitCartanSubmodule_le_cartanP :
   refine span_le.mpr ?_
   rintro _ ⟨i, rfl⟩
   simp only [SetLike.mem_coe, LieSubalgebra.mem_cartanP_restrictNegConjTranspose_iff,
-    coe_splitCartanElement, conjTranspose_eq_transpose_of_trivial, transpose_add, transpose_single,
-    add_comm]
+    conjTranspose_eq_transpose_of_trivial, transpose_coe_splitCartanElement]
 
 variable {e}
 

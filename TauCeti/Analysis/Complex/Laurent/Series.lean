@@ -112,6 +112,19 @@ theorem hasLaurentSeriesOnAnnulus_of_hasSum {f : ℂ → E} {a : ℤ → E} {c :
   r_lt := by simp
   hasSum {w} hw := h w (by simpa using hw.2)
 
+/-- If the nonnegative-degree and the negative-degree halves of a Laurent series converge
+separately at every point of an open annulus, with sums `g` and `h`, then the whole series
+converges there to `g + h`. -/
+theorem hasLaurentSeriesOnAnnulus_of_hasSum_of_hasSum {g h : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ}
+    {R : ℝ≥0∞} (hr : 0 ≤ r) (hrR : ENNReal.ofReal r < R)
+    (hg : ∀ w ∈ eball c R \ closedBall c r, HasSum (fun n : ℕ => (w - c) ^ n • a n) (g w))
+    (hh : ∀ w ∈ eball c R \ closedBall c r,
+      HasSum (fun n : ℕ => (w - c) ^ (-((n : ℤ) + 1)) • a (-((n : ℤ) + 1))) (h w)) :
+    HasLaurentSeriesOnAnnulus (g + h) a c r R :=
+  hasLaurentSeriesOnAnnulus_iff.2 ⟨hr, hrR, fun w hw =>
+    HasSum.of_nat_of_neg_add_one (f := fun n : ℤ => (w - c) ^ n • a n)
+      (by simpa only [zpow_natCast] using hg w hw) (hh w hw)⟩
+
 /-- If all Laurent coefficients vanish, then the function vanishes on the annulus. -/
 theorem HasLaurentSeriesOnAnnulus.eqOn_zero {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
     (h : HasLaurentSeriesOnAnnulus f a c r R) (ha : ∀ n, a n = 0) :
@@ -236,6 +249,15 @@ theorem laurentNegPart_eq_zero_of_neg_eq_zero {a : ℤ → E}
   rw [laurentNegPart_def]
   simp_rw [ha, smul_zero, tsum_zero]
 
+/-- When the Laurent coefficients of degree below `-m` vanish, `laurentNegPart` is the finite sum
+of its terms of degrees `-1, …, -m`. -/
+theorem laurentNegPart_eq_sum_range {a : ℤ → E} {m : ℕ} (ha : ∀ n < -(m : ℤ), a n = 0) (c w : ℂ) :
+    laurentNegPart a c w =
+      ∑ k ∈ Finset.range m, (w - c) ^ (-((k : ℤ) + 1)) • a (-((k : ℤ) + 1)) := by
+  rw [laurentNegPart_def]
+  refine tsum_eq_sum fun k hk => ?_
+  rw [ha _ (by simp only [Finset.mem_range] at hk; omega), smul_zero]
+
 namespace HasLaurentSeriesOnAnnulus
 
 /-- The outer radius of a convergent Laurent series on an open annulus is strictly positive. -/
@@ -318,6 +340,16 @@ theorem sub {f g : ℂ → E} {a b : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0
   hasSum hw := by
     simpa only [smul_sub] using (hf.hasSum hw).sub (hg.hasSum hw)
 
+/-- A continuous complex linear map acts termwise on a Laurent series. -/
+theorem map {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
+    (h : HasLaurentSeriesOnAnnulus f a c r R) (L : E →L[ℂ] F) :
+    HasLaurentSeriesOnAnnulus (fun z ↦ L (f z)) (fun k ↦ L (a k)) c r R where
+  r_nonneg := h.r_nonneg
+  r_lt := h.r_lt
+  hasSum hz := by
+    simpa only [Function.comp_def, map_smul] using (h.hasSum hz).map L L.continuous
+
 /-- Scalar multiplication of a Laurent series by a complex constant. -/
 theorem const_smul {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
     (hf : HasLaurentSeriesOnAnnulus f a c r R) (b : ℂ) :
@@ -339,6 +371,56 @@ theorem sub_zpow_smul (v : E) (c : ℂ) (m : ℤ) {r : ℝ} {R : ℝ≥0∞}
     split_ifs with hnm
     · subst n; rfl
     · simp
+
+/-- Multiplication by an integer power of `z - c` shifts the Laurent coefficients. -/
+theorem sub_zpow_smul_series {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
+    (h : HasLaurentSeriesOnAnnulus f a c r R) (d : ℤ) :
+    HasLaurentSeriesOnAnnulus (fun z ↦ (z - c) ^ d • f z) (fun k ↦ a (k - d)) c r R where
+  r_nonneg := h.r_nonneg
+  r_lt := h.r_lt
+  hasSum {z} hz := by
+    have hz0 : z - c ≠ 0 := fun he ↦
+      hz.2 ((sub_eq_zero.mp he).symm ▸ mem_closedBall_self h.r_nonneg)
+    refine ((Equiv.subRight d).hasSum_iff.mpr
+      ((h.hasSum hz).const_smul ((z - c) ^ d))).congr_fun fun k ↦ ?_
+    simp only [Function.comp_apply, Equiv.subRight_apply, smul_smul]
+    congr 2
+    rw [← zpow_add₀ hz0, add_sub_cancel]
+
+/-- Multiplication by a natural power of `z - c` shifts the Laurent coefficients. -/
+theorem sub_pow_smul_series {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
+    (h : HasLaurentSeriesOnAnnulus f a c r R) (d : ℕ) :
+    HasLaurentSeriesOnAnnulus (fun z ↦ (z - c) ^ d • f z) (fun k ↦ a (k - d)) c r R := by
+  simpa only [zpow_natCast] using h.sub_zpow_smul_series (d : ℤ)
+
+/-- Precomposing with dilation about the center divides both radii by the dilation norm. -/
+theorem rescale {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
+    (h : HasLaurentSeriesOnAnnulus f a c r R) (q : ℂ) (hq : q ≠ 0) :
+    HasLaurentSeriesOnAnnulus (fun z ↦ f (c + q * (z - c))) (fun k ↦ q ^ k • a k)
+      c (r / ‖q‖) (R / ‖q‖ₑ) := by
+  rw [← ofReal_norm]
+  have hp := norm_pos_iff.mpr hq
+  have hn := (ENNReal.ofReal_pos.mpr hp).ne'
+  refine ⟨div_nonneg h.r_nonneg hp.le, ?_, fun {z} hz ↦ ?_⟩
+  · rw [ENNReal.ofReal_div_of_pos hp]
+    exact ENNReal.div_lt_div_right hn ENNReal.ofReal_ne_top h.r_lt
+  have hz' : c + q * (z - c) ∈ eball c R \ closedBall c r := by
+    simp only [Set.mem_sdiff, mem_eball, edist_dist, mem_closedBall, not_le, dist_eq_norm,
+      add_sub_cancel_left, norm_mul, ENNReal.ofReal_mul (norm_nonneg _)] at hz ⊢
+    constructor
+    · simpa only [mul_comm (ENNReal.ofReal ‖q‖)] using
+        (ENNReal.lt_div_iff_mul_lt (Or.inl hn) (Or.inl ENNReal.ofReal_ne_top)).mp hz.1
+    · simpa only [mul_comm ‖q‖] using (div_lt_iff₀ hp).mp hz.2
+  exact (h.hasSum hz').congr_fun fun k ↦ by
+    simp only [add_sub_cancel_left, mul_zpow, smul_smul, mul_comm (q ^ k)]
+
+/-- For `q ≠ 0`, if `f` has Laurent coefficients `a` on `ℂˣ`, then `z ↦ f (q * z)`
+has Laurent coefficients `q ^ k • a k` on `ℂˣ`. -/
+theorem rescale_mul_zero_top {f : ℂ → E} {a : ℤ → E}
+    (h : HasLaurentSeriesOnAnnulus f a 0 0 ⊤) (q : ℂ) (hq : q ≠ 0) :
+    HasLaurentSeriesOnAnnulus (fun z ↦ f (q * z)) (fun k ↦ q ^ k • a k) 0 0 ⊤ := by
+  simpa only [sub_zero, zero_add, zero_div, ENNReal.top_div_of_ne_top eNorm_ne_top]
+    using h.rescale q hq
 
 /-- The radius of convergence of the nonnegative formal power series `laurentPosPowerSeries a` is
 at least the outer radius `R`. -/
@@ -763,6 +845,20 @@ theorem continuousOn {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : �
     (h : HasLaurentSeriesOnAnnulus f a c r R) :
     ContinuousOn f (eball c R \ closedBall c r) :=
   h.differentiableOn.continuousOn
+
+omit [CompleteSpace E] in
+/-- A function with a Laurent series on an open annulus about `c` is integrable on the circles about
+`c` in it. -/
+theorem circleIntegrable {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r ρ : ℝ} {R : ℝ≥0∞}
+    (h : HasLaurentSeriesOnAnnulus f a c r R) (hrρ : r < ρ) (hρR : ENNReal.ofReal ρ < R) :
+    CircleIntegrable f c ρ := by
+  have hρ : 0 < ρ := h.r_nonneg.trans_lt hrρ
+  have hunif := h.tendstoUniformlyOn_closedAnnulus hrρ le_rfl hρR
+  rw [closedBall_sdiff_ball] at hunif
+  refine (hunif.continuousOn (Frequently.of_forall fun t => ?_)).circleIntegrable hρ.le
+  refine continuousOn_finsetSum t fun n _ => ?_
+  exact ((continuousOn_id.sub continuousOn_const).zpow₀ n fun w hw =>
+    .inl (sub_ne_zero.2 (ne_of_mem_sphere hw hρ.ne'))).smul continuousOn_const
 
 /-- If all negative-degree coefficients vanish, a function with a Laurent series on an open annulus
 agrees on that annulus with its nonnegative-degree sum `laurentPosPart a c`. -/

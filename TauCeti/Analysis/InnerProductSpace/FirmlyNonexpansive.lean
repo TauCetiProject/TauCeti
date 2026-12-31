@@ -15,7 +15,17 @@ For use with resolvents, `FirmlyNonexpansiveOn.iff_norm_sub_sq_le_re_inner` boun
 output distance, and `FirmlyNonexpansiveOn.iff_re_inner_sub_sub_nonneg` expresses monotonicity of
 the relation with pairs `(T x, x - T x)` using the real part of the inner product.
 `FirmlyNonexpansiveOn.iff_lipschitzOnWith_reflection` characterizes firm nonexpansiveness by
-nonexpansiveness of the reflection.
+nonexpansiveness of the reflection. More generally, for `0 < δ`,
+`lipschitzOnWith_add_smul_sub_iff` characterizes nonexpansiveness of the relaxation
+`x ↦ x + δ • (T x - x)` by an averagedness inequality for `T`; firm nonexpansiveness is the case
+`δ = 2`. `TauCeti.firmlyNonexpansiveOn_tfae` collects these characterizations, together with firm
+nonexpansiveness of the residual map, into one list of equivalent conditions
+(Bauschke–Combettes, Proposition 4.4).
+
+## References
+
+* H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*, 2nd ed., CMS Books in Mathematics, Springer, 2017, Proposition 4.4, p. 70.
 -/
 
 public section
@@ -62,21 +72,58 @@ theorem FirmlyNonexpansiveOn.re_inner_sub_sub_nonneg {T : E → E} {s : Set E}
     0 ≤ RCLike.re ⟪T x - T y, (x - T x) - (y - T y)⟫_𝕜 :=
   (FirmlyNonexpansiveOn.iff_re_inner_sub_sub_nonneg (𝕜 := 𝕜) T s).mp h x hx y hy
 
+/-- **Relaxations of averaged maps are nonexpansive** (Bauschke–Combettes, Proposition 4.35).
+For `0 < δ`, the relaxation `x ↦ x + δ • (T x - x)` is nonexpansive on `s` exactly when
+`‖T x - T y‖ ^ 2 + (δ - 1) * ‖(x - T x) - (y - T y)‖ ^ 2 ≤ ‖x - y‖ ^ 2` for all `x, y ∈ s`.
+For `δ = 2` the right side is firm nonexpansiveness and the relaxation is the reflection
+`2 • T - id` (`FirmlyNonexpansiveOn.iff_lipschitzOnWith_reflection`). -/
+theorem lipschitzOnWith_add_smul_sub_iff {T : E → E} {s : Set E} {δ : ℝ} (hδ : 0 < δ) :
+    LipschitzOnWith 1 (fun x ↦ x + (δ : 𝕜) • (T x - x)) s ↔
+      ∀ x ∈ s, ∀ y ∈ s,
+        ‖T x - T y‖ ^ 2 + (δ - 1) * ‖(x - T x) - (y - T y)‖ ^ 2 ≤ ‖x - y‖ ^ 2 := by
+  rw [lipschitzOnWith_iff_dist_le_mul]
+  refine forall_congr' fun x ↦ imp_congr_right fun _ ↦
+    forall_congr' fun y ↦ imp_congr_right fun _ ↦ ?_
+  simp only [NNReal.coe_one, one_mul, dist_eq_norm]
+  set d := (x - T x) - (y - T y)
+  have hb : T x - T y = (x - y) - d := by simp only [d]; abel
+  have hR : x + (δ : 𝕜) • (T x - x) - (y + (δ : 𝕜) • (T y - y)) = (x - y) - (δ : 𝕜) • d := by
+    simp only [d]; module
+  rw [hb, hR, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sub_sq (𝕜 := 𝕜) (x - y) d,
+    norm_sub_sq (𝕜 := 𝕜) (x - y), inner_smul_right, RCLike.re_ofReal_mul, norm_smul,
+    RCLike.norm_ofReal, mul_pow, sq_abs]
+  -- Both sides say `δ * ‖d‖ ^ 2 ≤ 2 * re ⟪x - y, d⟫`; the left one is scaled by `δ > 0`.
+  constructor
+  · intro h
+    nlinarith
+  · intro h
+    nlinarith [mul_le_mul_of_nonneg_left h hδ.le]
+
 /-- A map is firmly nonexpansive on a set exactly when its reflection is nonexpansive there.
 See Bauschke–Combettes, Proposition 4.4. -/
 theorem FirmlyNonexpansiveOn.iff_lipschitzOnWith_reflection (T : E → E) (s : Set E) :
     FirmlyNonexpansiveOn T s ↔ LipschitzOnWith 1 (fun x ↦ (2 : 𝕜) • T x - x) s := by
-  rw [FirmlyNonexpansiveOn.iff_re_inner_sub_sub_nonneg (𝕜 := 𝕜), lipschitzOnWith_iff_dist_le_mul]
-  refine forall_congr' fun x ↦ imp_congr_right fun _ ↦
-    forall_congr' fun y ↦ imp_congr_right fun _ ↦ ?_
-  simp only [NNReal.coe_one, one_mul, dist_eq_norm]
-  have hsum : (T x - T y) + ((x - T x) - (y - T y)) = x - y := by abel
-  have hdiff : (2 : 𝕜) • T x - x - ((2 : 𝕜) • T y - y) =
-      (T x - T y) - ((x - T x) - (y - T y)) := by
-    simp only [two_smul]
-    abel
-  rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), hdiff, ← hsum]
-  rw [re_inner_eq_norm_add_mul_self_sub_norm_sub_mul_self_div_four (𝕜 := 𝕜), ← sq, ← sq]
-  rw [le_div_iff₀ (by norm_num : (0 : ℝ) < 4), zero_mul, sub_nonneg]
+  have hrefl : (fun x ↦ (2 : 𝕜) • T x - x) = fun x ↦ x + ((2 : ℝ) : 𝕜) • (T x - x) := by
+    funext x
+    rw [RCLike.ofReal_ofNat]
+    module
+  rw [hrefl, lipschitzOnWith_add_smul_sub_iff two_pos, FirmlyNonexpansiveOn.iff_norm_sub_sq_add_le]
+  norm_num
+
+/-- The characterizations of firm nonexpansiveness on a set `s`: `T` is firmly nonexpansive on
+`s`, iff its residual map `x ↦ x - T x` is, iff its reflection `x ↦ 2 T x - x` is nonexpansive
+on `s`, iff `‖T x - T y‖² ≤ Re ⟪x - y, T x - T y⟫` on `s`, iff
+`0 ≤ Re ⟪T x - T y, (x - T x) - (y - T y)⟫` on `s`. This is Bauschke–Combettes,
+Proposition 4.4(i)–(v); over `ℝ` the real parts are the inner products themselves. -/
+theorem firmlyNonexpansiveOn_tfae (T : E → E) (s : Set E) :
+    List.TFAE [FirmlyNonexpansiveOn T s, FirmlyNonexpansiveOn (fun x ↦ x - T x) s,
+      LipschitzOnWith 1 (fun x ↦ (2 : 𝕜) • T x - x) s,
+      ∀ x ∈ s, ∀ y ∈ s, ‖T x - T y‖ ^ 2 ≤ RCLike.re ⟪x - y, T x - T y⟫_𝕜,
+      ∀ x ∈ s, ∀ y ∈ s, 0 ≤ RCLike.re ⟪T x - T y, (x - T x) - (y - T y)⟫_𝕜] := by
+  tfae_have 1 ↔ 2 := (FirmlyNonexpansiveOn_sub_iff T s).symm
+  tfae_have 1 ↔ 3 := FirmlyNonexpansiveOn.iff_lipschitzOnWith_reflection T s
+  tfae_have 1 ↔ 4 := FirmlyNonexpansiveOn.iff_norm_sub_sq_le_re_inner T s
+  tfae_have 1 ↔ 5 := FirmlyNonexpansiveOn.iff_re_inner_sub_sub_nonneg T s
+  tfae_finish
 
 end TauCeti

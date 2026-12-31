@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Map
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Descent
-public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.LevelTransport
+public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.Level.Transport
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.ReducedClass
 
 /-!

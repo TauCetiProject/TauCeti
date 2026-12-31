@@ -106,11 +106,11 @@ theorem coalescingCoupling_pow_apply_self (κ : Kernel α α) (η : Kernel (α �
   rw [(Measure.measurePreserving_diagonal _).map_eq, coalescingCoupling_apply_self]
 
 /-- **Coalescing chains stay together.** Along almost every path `ω = (X, Y)` of the chain of a
-coalescing modification, started from any s-finite initial measure, `X s = Y s` implies
+coalescing modification, started from any initial measure, `X s = Y s` implies
 `X t = Y t` for every `t ≥ s`. The modification is a Markov kernel, as the path law requires,
 whenever `κ` and `η` are. -/
 theorem ae_fst_eq_snd_of_le_markovChainLaw_coalescingCoupling
-    [IsMarkovKernel (κ.coalescingCoupling η)] (ρ : Measure (α × α)) [SFinite ρ] :
+    [IsMarkovKernel (κ.coalescingCoupling η)] (ρ : Measure (α × α)) :
     ∀ᵐ ω ∂markovChainLaw ρ (κ.coalescingCoupling η),
       ∀ s t, s ≤ t → (ω s).1 = (ω s).2 → (ω t).1 = (ω t).2 := by
   set C := κ.coalescingCoupling η
@@ -139,11 +139,11 @@ theorem ae_fst_eq_snd_of_le_markovChainLaw_coalescingCoupling
   simpa [Nat.add_sub_cancel' hst] using hω hs
 
 /-- **The coupling time of a coalescing coupling.** For the chain of a coalescing modification
-started from an s-finite initial measure `ρ`, the probability that the coordinates have not met
+started from any initial measure `ρ`, the probability that the coordinates have not met
 by time `t` is the probability `((η' ^ t) ∘ₘ ρ) {z | z.1 ≠ z.2}` that they differ at time `t`,
 where `η' = κ.coalescingCoupling η`. -/
 theorem markovChainLaw_coalescingCoupling_setOf_forall_ne
-    [IsMarkovKernel (κ.coalescingCoupling η)] (ρ : Measure (α × α)) [SFinite ρ] (t : ℕ) :
+    [IsMarkovKernel (κ.coalescingCoupling η)] (ρ : Measure (α × α)) (t : ℕ) :
     markovChainLaw ρ (κ.coalescingCoupling η) {ω | ∀ k ≤ t, (ω k).1 ≠ (ω k).2} =
       ((κ.coalescingCoupling η ^ t) ∘ₘ ρ) {z | z.1 ≠ z.2} := by
   rw [← Measure.markovChainLaw_map_eval, Measure.map_apply (measurable_pi_apply t)

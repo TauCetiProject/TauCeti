@@ -23,7 +23,9 @@ each candidate linear map, so that on every piece the map is within any prescrib
 (`TauCeti.exists_partition_linear_approximation_of_hasFDerivWithinAt`).
 For `δ < 1` such a piece has a Lipschitz inverse
 (`TauCeti.exists_antilipschitzWith_domRestrict_of_approx`), which gives the bi-Lipschitz partition
-`TauCeti.exists_partition_lipschitz_antilipschitz_of_hasFDerivWithinAt`.
+`TauCeti.exists_partition_lipschitz_antilipschitz_of_hasFDerivWithinAt`. As each piece is mapped
+injectively and continuously, the image of the set is measurable, whether or not the map is
+injective (`TauCeti.measurableSet_image_of_injective_fderiv`).
 
 ## References
 
@@ -111,5 +113,23 @@ theorem exists_partition_lipschitz_antilipschitz_of_hasFDerivWithinAt
     _ ≤ 2 * ‖A n x - A n y‖ := by linarith [norm_nonneg (A n x - A n y)]
     _ ≤ 2 * (‖A n‖ * ‖(x : U) - y‖) := by rw [← map_sub]; gcongr; exact (A n).le_opNorm _
     _ = 2 * ‖A n‖ * ‖(x : U) - y‖ := by ring
+
+
+/-- The image of a measurable set under a map with injective derivatives within it is measurable,
+whether or not the map is injective. -/
+theorem measurableSet_image_of_injective_fderiv
+    {U V : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U] [FiniteDimensional ℝ U]
+    [MeasurableSpace U] [BorelSpace U]
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [SecondCountableTopology V]
+    [MeasurableSpace V] [BorelSpace V]
+    {f : U → V} {s : Set U} {f' : U → U →L[ℝ] V}
+    (hs : MeasurableSet s) (hd : ∀ x ∈ s, HasFDerivWithinAt f (f' x) s x)
+    (hinj : ∀ x ∈ s, Injective (f' x)) : MeasurableSet (f '' s) := by
+  obtain ⟨p, _, _, hpm, -, hcover, h⟩ :=
+    exists_partition_lipschitz_antilipschitz_of_hasFDerivWithinAt hs hd hinj
+  rw [← hcover, image_iUnion]
+  exact .iUnion fun n ↦ (hpm n).image_of_continuousOn_injOn
+    (continuousOn_iff_continuous_domRestrict.2 (h n).1.continuous)
+    (injOn_iff_injective.2 (h n).2.injective)
 
 end TauCeti

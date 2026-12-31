@@ -29,14 +29,27 @@ the algebraic side of base change for graded relative spectra, such as the linea
 The algebra laws of `f^* A` are those of `A`, stated for its unit and homogeneous
 multiplications as morphisms of quasicoherent sheaves (`GradedQuasicoherentAlgebra.one` and
 `GradedQuasicoherentAlgebra.mul`), transported along the strong symmetric monoidal pullback of
-quasicoherent sheaves to modules on `Y`
-(`AlgebraicGeometry.Scheme.Modules.pullbackToModulesBraided`), by the transport lemmas
+quasicoherent sheaves to modules on `Y`, by the transport lemmas
 `CategoryTheory.GradedObject.one_mul_of_laxMonoidal`, `mul_one_of_laxMonoidal`,
 `mul_assoc_of_laxMonoidal` and `mul_comm_of_laxBraided`.
 
 Pullback along the identity and along a composite are identified with the identity and with the
 composite of pullbacks (`pullbackId`, `pullbackComp`), degree by degree through the corresponding
-comparisons for modules.
+comparisons for modules, and the composition comparisons are associative
+(`pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app`). Around a commutative square
+`t ≫ r = l ≫ b` these give the comparison `t^* r^* ≅ l^* b^*` of the two composite pullbacks
+(`pullbackCompIsoOfCommSq`); these comparisons compose along adjacent squares and are carried by
+pullback along `d` to the comparison around the square `(d ≫ t) ≫ r = (d ≫ l) ≫ b`
+(`pullback_map_pullbackCompIsoOfCommSq_hom_app`).
+
+For `r₁, r₂ : K ⟶ S'` with `r₁ ≫ p = r₂ ≫ p`, such as the projections of the kernel pair of
+`p : S' ⟶ S`, the comparison `r₁^* p^* B ≅ r₂^* p^* B` is the canonical gluing of the pullback of
+an algebra `B` on `S`. It satisfies the cocycle and unit conditions of a descent datum
+(`cocycle_pullbackCompIsoOfCommSq`, `pullback_map_pullbackCompIsoOfCommSq_hom_app_of_commSq`),
+and so does every gluing that an isomorphism `p^* B ≅ P` carries to it
+(`cocycle_of_pullback_map_comp_eq`, `pullback_map_eq_of_pullback_map_comp_eq`). This applies to
+gluings of graded algebras known to be isomorphic to the pullback of an algebra on `S`, such as
+the gluing of the section algebra of a descended polarisation.
 
 Pullback commutes with the two ways of forgetting structure. Pulling back commutes with taking
 homogeneous components (`pullbackDegreeIso`); in particular the degree-one component of `f^* A` is
@@ -57,8 +70,17 @@ to base change of relative spectra.
   `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.pullbackComp`: its identity and
   composition isomorphisms, given in each degree by Mathlib's `Scheme.Modules.pullbackId` and
   `Scheme.Modules.pullbackComp`;
+* `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.pullbackCompIsoOfCommSq`: the comparison
+  of the two composite pullbacks around a commutative square, given in each degree by
+  `Scheme.Modules.pullbackCompIsoOfCommSq`;
+* `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.cocycle_of_pullback_map_comp_eq` and
+  `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.pullback_map_eq_of_pullback_map_comp_eq`:
+  a gluing carried to the canonical gluing of a pullback by an isomorphism satisfies the cocycle
+  and unit conditions;
 * `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.pullbackDegreeIso`: the degree-`n`
-  component of `f^* A` is the pullback of the degree-`n` component of `A`, naturally in `A`;
+  component of `f^* A` is the pullback of the degree-`n` component of `A`, naturally in `A`,
+  compatibly with composition of pullbacks
+  (`pullbackDegreeIso_inv_app_comp_degree_map_pullbackComp_inv_app`);
 * `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.pullbackToQuasicoherentAlgebraIso`: the
   isomorphism `f^* (⨁ₙ Aₙ) ≅ ⨁ₙ f^* Aₙ` of quasicoherent algebras, natural in `A`, whose inverse
   is the pullback of the inclusion of `Aₙ` on the summand `f^* Aₙ`
@@ -95,7 +117,7 @@ variable {X Y : Scheme.{u}} (f : Y ⟶ X)
 /-- Pullback of quasicoherent sheaves on `X` to modules on `Y`, a strong symmetric monoidal
 functor. -/
 private abbrev pullbackQ : QuasicoherentSheaf X ⥤ Y.Modules :=
-  (ObjectProperty.ι _ : QuasicoherentSheaf X ⥤ X.Modules) ⋙ Scheme.Modules.pullback f
+  QuasicoherentSheaf.toModules X ⋙ Scheme.Modules.pullback f
 
 variable (A : GradedQuasicoherentAlgebra X)
 
@@ -368,19 +390,6 @@ section IdComp
 
 variable {Z : Scheme.{u}}
 
-/-- The unit of a graded algebra, in the form required by `isoMkOfEq` for the trivial
-identification of its components. -/
-private lemma one_eq_comp_eqToHom (P : GradedQuasicoherentAlgebra X) :
-    P.obj.toMon.one = P.obj.toMon.one ≫ eqToHom (congrFun (rfl : P.obj.X = P.obj.X) 0).symm :=
-  (Category.comp_id _).symm
-
-/-- The homogeneous multiplication of a graded algebra, in the form required by `isoMkOfEq` for
-the trivial identification of its components. -/
-private lemma mul_eq_comp_eqToHom (P : GradedQuasicoherentAlgebra X) (i j : ℕ) :
-    P.obj.toMon.mul i j = (eqToHom (by rfl) : P.obj.X i ⊗ P.obj.X j ⟶ P.obj.X i ⊗ P.obj.X j) ≫
-      P.obj.toMon.mul i j ≫ eqToHom (congrFun (rfl : P.obj.X = P.obj.X) (i + j)).symm :=
-  ((Category.id_comp _).trans (Category.comp_id _)).symm
-
 /-- `pullback_obj_one`, bracketed as required by `isoMkOfEq`. -/
 private lemma pullback_obj_one_eq :
     ((pullback f).obj A).obj.toMon.one =
@@ -560,7 +569,331 @@ theorem pullbackComp_inv_app_hom_hom_hom (g : X ⟶ Z) (P : GradedQuasicoherentA
             (congrArg _ (pullback_obj_obj_X g P n))).symm :=
   pullbackCompApp_inv_hom_hom f g P n
 
+/-- The identification of homogeneous components of a pullback is compatible with composition:
+identifying the degree-`n` component of `(f ≫ g)^* P` with `(f ≫ g)^* Pₙ` and then with
+`f^* g^* Pₙ` agrees with first passing to `f^* g^* P` and identifying its components degree by
+degree. -/
+theorem pullbackDegreeIso_inv_app_comp_degree_map_pullbackComp_inv_app (g : X ⟶ Z)
+    (P : GradedQuasicoherentAlgebra Z) (n : ℕ) :
+    (pullbackDegreeIso (f ≫ g) n).inv.app P ≫ (degree n).map ((pullbackComp f g).inv.app P) =
+      (QuasicoherentSheaf.pullbackComp f g).inv.app _ ≫
+        (QuasicoherentSheaf.pullback f).map ((pullbackDegreeIso g n).inv.app P) ≫
+          (pullbackDegreeIso f n).inv.app _ := by
+  apply ObjectProperty.hom_ext
+  simp only [ObjectProperty.FullSubcategory.comp_hom, pullbackDegreeIso_inv_app_hom,
+    degree_map_hom, pullbackComp_inv_app_hom_hom_hom, QuasicoherentSheaf.pullbackComp_inv_app_hom,
+    QuasicoherentSheaf.pullback_map_hom]
+  -- Both sides are `Scheme.Modules.pullbackComp f g` between transports along equalities of
+  -- objects, stated partly in `Y.Modules` and partly in the unfolded sheaf category; they are
+  -- compared with the objects generalised.
+  have key {M M' : Z.Modules} (hM : M = M') {W₁ W₂ W₃ W₄ W₅ V₁ V₂ : Y.Modules}
+      {U₁ U₂ : X.Modules} (a : W₁ = W₂) (b : W₂ = W₃)
+      (c : W₃ = (Scheme.Modules.pullback (f ≫ g)).obj M)
+      (d : (Scheme.Modules.pullback f).obj ((Scheme.Modules.pullback g).obj M) = W₄)
+      (e : W₄ = W₅) (o : W₁ = (Scheme.Modules.pullback (f ≫ g)).obj M')
+      (i : (Scheme.Modules.pullback f).obj ((Scheme.Modules.pullback g).obj M') = V₁)
+      (j : V₁ = (Scheme.Modules.pullback f).obj U₁) (k : U₁ = U₂)
+      (l : (Scheme.Modules.pullback f).obj U₂ = V₂) (m : V₂ = W₅) :
+      eqToHom a ≫ eqToHom b ≫
+          (eqToHom c ≫ (Scheme.Modules.pullbackComp f g).inv.app M ≫ eqToHom d) ≫ eqToHom e =
+        (eqToHom o ≫ (Scheme.Modules.pullbackComp f g).inv.app M' ≫ eqToHom i) ≫
+          (eqToHom j ≫ (Scheme.Modules.pullback f).map (eqToHom k) ≫ eqToHom l) ≫
+            eqToHom m := by
+    subst hM k a b e m j l
+    simp
+  exact key (degree_obj_obj P n).symm _ _ _ _ _ _ _ _ _ _ _
+
+/-- Pullback along equal morphisms, transported by `eqToHom`, is `Scheme.Modules.pullbackCongr` in
+each degree. -/
+theorem eqToHom_app_pullback_hom_hom_hom {a b : X ⟶ Z} (h : a = b)
+    (A : GradedQuasicoherentAlgebra Z) (n : ℕ) :
+    ((eqToHom (congrArg pullback h)).app A).hom.hom.hom n =
+      eqToHom (pullback_obj_obj_X a A n) ≫
+        (Scheme.Modules.pullbackCongr h).hom.app (A.obj.X n) ≫
+          eqToHom (pullback_obj_obj_X b A n).symm := by
+  subst h
+  simp [Scheme.Modules.pullbackCongr]
+  -- The two identities are stated in the scheme and in the unfolded sheaf module categories.
+  rfl
+
+/-- **Associativity of the composition comparisons.** The two ways of identifying `f^* g^* h^* A`
+with the pullback of `A` along `(f ≫ g) ≫ h = f ≫ (g ≫ h)` agree. In each degree this is the
+associativity of `Scheme.Modules.pullbackComp`
+(`AlgebraicGeometry.Scheme.Modules.pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app`). -/
+@[reassoc]
+theorem pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app (g : X ⟶ Z) {W : Scheme.{u}}
+    (h : Z ⟶ W) (A : GradedQuasicoherentAlgebra W) :
+    (pullback f).map ((pullbackComp g h).hom.app A) ≫ (pullbackComp f (g ≫ h)).hom.app A =
+      (pullbackComp f g).hom.app ((pullback h).obj A) ≫ (pullbackComp (f ≫ g) h).hom.app A ≫
+        (eqToHom (congrArg pullback (Category.assoc f g h))).app A := by
+  refine hom_ext _ _ fun n ↦ ?_
+  simp only [comp_hom_hom_hom, pullback_map_hom_hom_hom, pullbackComp_hom_app_hom_hom_hom]
+  rw [eqToHom_app_pullback_hom_hom_hom (Category.assoc f g h)]
+  have h₀ := Scheme.Modules.pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app f g h
+    (A.obj.X n)
+  -- As in `pullbackId`, unfold `CommMon.toMon` to cancel the transports.
+  dsimp only [CommMon.toMon] at h₀ ⊢
+  simp only [Functor.map_comp, eqToHom_map, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
+    Category.id_comp, Scheme.Modules.pullbackCongr, eqToIso.hom, eqToHom_app]
+  -- The comparison along `f` and `g` is taken at the degree-`n` component of `h^* A` on the right
+  -- and at `h^* Aₙ` in `h₀`; these are identified by `pullback_obj_obj_X`.
+  rw [reassoc_of% h₀, eqToHom_naturality_assoc
+    (fun M ↦ (Scheme.Modules.pullbackComp f g).hom.app M) (pullback_obj_obj_X h A n)]
+  simp
+
+/-- The composition comparison `f^* u^* ≅ (f ≫ u)^*` is natural in `u` along an equality
+`u = v`. -/
+@[reassoc]
+theorem pullback_map_eqToHom_app_comp_pullbackComp_hom_app {u v : X ⟶ Z} (h : u = v)
+    (A : GradedQuasicoherentAlgebra Z) :
+    (pullback f).map ((eqToHom (congrArg pullback h)).app A) ≫ (pullbackComp f v).hom.app A =
+      (pullbackComp f u).hom.app A ≫
+        (eqToHom (congrArg pullback (congrArg (f ≫ ·) h))).app A := by
+  subst h
+  simp
+
 end IdComp
+
+section CommSq
+
+variable {W Z : Scheme.{u}} {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
+
+/-- The comparison `t^* r^* ≅ l^* b^*` of the two composite pullbacks of graded quasicoherent
+algebras around a commutative square `t ≫ r = l ≫ b`. In each degree it is the corresponding
+comparison `Scheme.Modules.pullbackCompIsoOfCommSq` of module pullbacks
+(`pullbackCompIsoOfCommSq_hom_app_hom_hom_hom`, `pullbackCompIsoOfCommSq_inv_app_hom_hom_hom`). -/
+def pullbackCompIsoOfCommSq (sq : CommSq t l r b) :
+    pullback r ⋙ pullback t ≅ pullback b ⋙ pullback l :=
+  pullbackComp t r ≪≫ eqToIso (congrArg pullback sq.w) ≪≫ (pullbackComp l b).symm
+
+/-- The components of the comparison `t^* r^* A ≅ l^* b^* A`: the composition comparison along
+`t ≫ r`, the transport along `t ≫ r = l ≫ b`, and the inverse composition comparison along
+`l ≫ b`. -/
+theorem pullbackCompIsoOfCommSq_hom_app (sq : CommSq t l r b) (A : GradedQuasicoherentAlgebra Z) :
+    (pullbackCompIsoOfCommSq sq).hom.app A =
+      (pullbackComp t r).hom.app A ≫ (eqToHom (congrArg pullback sq.w)).app A ≫
+        (pullbackComp l b).inv.app A :=
+  (rfl)
+
+/-- In degree `n`, the comparison `t^* r^* A ≅ l^* b^* A` is the comparison of module pullbacks
+of `Aₙ`, up to the identifications `pullback_obj_obj_X`. -/
+@[simp]
+theorem pullbackCompIsoOfCommSq_hom_app_hom_hom_hom (sq : CommSq t l r b)
+    (A : GradedQuasicoherentAlgebra Z) (n : ℕ) :
+    ((pullbackCompIsoOfCommSq sq).hom.app A).hom.hom.hom n =
+      eqToHom ((pullback_obj_obj_X t _ n).trans (congrArg _ (pullback_obj_obj_X r A n))) ≫
+        (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom.app (A.obj.X n) ≫
+          eqToHom ((pullback_obj_obj_X l _ n).trans
+            (congrArg _ (pullback_obj_obj_X b A n))).symm := by
+  simp only [pullbackCompIsoOfCommSq, Iso.trans_hom, Iso.symm_hom, eqToIso.hom,
+    NatTrans.comp_app, comp_hom_hom_hom, pullbackComp_hom_app_hom_hom_hom,
+    pullbackComp_inv_app_hom_hom_hom, Scheme.Modules.pullbackCompIsoOfCommSq_hom_app]
+  rw [eqToHom_app_pullback_hom_hom_hom sq.w]
+  -- As in `pullbackId`, unfold `CommMon.toMon` to cancel the transports.
+  dsimp only [CommMon.toMon]
+  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+
+/-- In degree `n`, the comparison `l^* b^* A ≅ t^* r^* A` is the comparison of module pullbacks
+of `Aₙ`, up to the identifications `pullback_obj_obj_X`. -/
+@[simp]
+theorem pullbackCompIsoOfCommSq_inv_app_hom_hom_hom (sq : CommSq t l r b)
+    (A : GradedQuasicoherentAlgebra Z) (n : ℕ) :
+    ((pullbackCompIsoOfCommSq sq).inv.app A).hom.hom.hom n =
+      eqToHom ((pullback_obj_obj_X l _ n).trans (congrArg _ (pullback_obj_obj_X b A n))) ≫
+        (Scheme.Modules.pullbackCompIsoOfCommSq sq).inv.app (A.obj.X n) ≫
+          eqToHom ((pullback_obj_obj_X t _ n).trans
+            (congrArg _ (pullback_obj_obj_X r A n))).symm := by
+  simp only [pullbackCompIsoOfCommSq, Iso.trans_inv, Iso.symm_inv, eqToIso.inv,
+    NatTrans.comp_app, comp_hom_hom_hom, pullbackComp_hom_app_hom_hom_hom,
+    pullbackComp_inv_app_hom_hom_hom, Scheme.Modules.pullbackCompIsoOfCommSq_inv_app]
+  rw [eqToHom_app_pullback_hom_hom_hom sq.w.symm]
+  -- As in `pullbackId`, unfold `CommMon.toMon` to cancel the transports.
+  dsimp only [CommMon.toMon]
+  simp only [Category.assoc, eqToHom_trans_assoc, Scheme.Modules.pullbackCongr, eqToIso.hom,
+    eqToIso.inv, eqToHom_app, eqToHom_refl, Category.id_comp]
+
+/-- Following the comparison around a square by the transport along an equality `l = l'` of its
+left side gives the comparison around the square with left side `l'`. -/
+@[reassoc]
+theorem pullbackCompIsoOfCommSq_hom_app_comp_eqToHom_app {l' : X ⟶ W} (sq : CommSq t l r b)
+    (h : l = l') (sq' : CommSq t l' r b) (A : GradedQuasicoherentAlgebra Z) :
+    (pullbackCompIsoOfCommSq sq).hom.app A ≫
+        (eqToHom (congrArg pullback h)).app ((pullback b).obj A) =
+      (pullbackCompIsoOfCommSq sq').hom.app A := by
+  subst h
+  simp
+
+/-- Preceding the comparison around a square by the transport along an equality `t = t'` of its
+top side gives the comparison around the square with top side `t`. -/
+@[reassoc]
+theorem eqToHom_app_comp_pullbackCompIsoOfCommSq_hom_app {t' : X ⟶ Y} (h : t = t')
+    (sq : CommSq t l r b) (sq' : CommSq t' l r b) (A : GradedQuasicoherentAlgebra Z) :
+    (eqToHom (congrArg pullback h)).app ((pullback r).obj A) ≫
+        (pullbackCompIsoOfCommSq sq').hom.app A =
+      (pullbackCompIsoOfCommSq sq).hom.app A := by
+  subst h
+  simp
+
+/-- The comparisons around two squares `t ≫ r = l ≫ b` and `l ≫ b = m ≫ c` compose to the
+comparison around the square `t ≫ r = m ≫ c`. -/
+@[reassoc]
+theorem pullbackCompIsoOfCommSq_hom_app_comp_pullbackCompIsoOfCommSq_hom_app {V : Scheme.{u}}
+    {m : X ⟶ V} {c : V ⟶ Z} (sq₁ : CommSq t l r b) (sq₂ : CommSq l m b c)
+    (sq₃ : CommSq t m r c) (A : GradedQuasicoherentAlgebra Z) :
+    (pullbackCompIsoOfCommSq sq₁).hom.app A ≫ (pullbackCompIsoOfCommSq sq₂).hom.app A =
+      (pullbackCompIsoOfCommSq sq₃).hom.app A := by
+  simp [pullbackCompIsoOfCommSq_hom_app]
+
+/-- The comparison around a square `t ≫ r = t' ≫ r` whose two sides `t = t'` are equal is the
+transport along that equality. -/
+theorem pullbackCompIsoOfCommSq_hom_app_of_eq {t' : X ⟶ Y} (h : t = t') (sq : CommSq t t' r r)
+    (A : GradedQuasicoherentAlgebra Z) :
+    (pullbackCompIsoOfCommSq sq).hom.app A =
+      (eqToHom (congrArg pullback h)).app ((pullback r).obj A) := by
+  subst h
+  simp [pullbackCompIsoOfCommSq_hom_app]
+
+/-- **Pulling back the comparison around a square.** The pullback along `d` of the comparison
+`t^* r^* A ≅ l^* b^* A` is, through the composition comparisons along `d`, the comparison around
+the square `(d ≫ t) ≫ r = (d ≫ l) ≫ b`. -/
+theorem pullback_map_pullbackCompIsoOfCommSq_hom_app {V : Scheme.{u}} (d : V ⟶ X)
+    (sq : CommSq t l r b) (sq' : CommSq (d ≫ t) (d ≫ l) r b) (A : GradedQuasicoherentAlgebra Z) :
+    (pullback d).map ((pullbackCompIsoOfCommSq sq).hom.app A) =
+      (pullbackComp d t).hom.app ((pullback r).obj A) ≫ (pullbackCompIsoOfCommSq sq').hom.app A ≫
+        (pullbackComp d l).inv.app ((pullback b).obj A) := by
+  rw [← cancel_mono ((pullbackComp d l).hom.app ((pullback b).obj A)),
+    ← cancel_mono ((pullbackComp (d ≫ l) b).hom.app A),
+    ← cancel_mono ((eqToHom (congrArg pullback (Category.assoc d l b))).app A)]
+  simp only [pullbackCompIsoOfCommSq_hom_app, Functor.map_comp, Category.assoc, Iso.inv_hom_id_app]
+  -- Move the composition comparisons along `d` past the transport by associativity.
+  rw [← pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app d l b A,
+    ← Functor.map_comp_assoc (pullback d) ((pullbackComp l b).inv.app A), Iso.inv_hom_id_app,
+    CategoryTheory.Functor.map_id, Category.id_comp,
+    pullback_map_eqToHom_app_comp_pullbackComp_hom_app d sq.w,
+    reassoc_of% pullback_map_pullbackComp_hom_app_comp_pullbackComp_hom_app d t r A]
+  simp
+
+end CommSq
+
+section Gluing
+
+/-! ### Gluings of graded algebras along a kernel pair
+
+Let `r₁, r₂ : K ⟶ S'` be two morphisms with `r₁ ≫ p = r₂ ≫ p`, such as the two projections of the
+kernel pair `S' ×_S S'` of `p : S' ⟶ S`. A gluing of a graded quasicoherent algebra `A` on `S'` is
+a morphism `ψ : r₁^* A ⟶ r₂^* A`. Its cocycle condition is stated over any `d₀, d₁, d₂ : T ⟶ K`
+with `d₁ ≫ r₁ = d₀ ≫ r₁`, `d₁ ≫ r₂ = d₂ ≫ r₁` and `d₂ ≫ r₂ = d₀ ≫ r₂`, such as the three
+projections `S' ×_S S' ×_S S' ⟶ S' ×_S S'`, with the comparisons around these squares
+identifying the pullbacks of `A` along equal composites. The pullback `p^* B` of an algebra on `S`
+carries the canonical gluing `r₁^* p^* B ≅ r₂^* p^* B` (`pullbackCompIsoOfCommSq`), which satisfies
+the cocycle condition (`cocycle_pullbackCompIsoOfCommSq`), and so does every gluing that an
+isomorphism `p^* B ≅ A` carries to it (`cocycle_of_pullback_map_comp_eq`). The pullback of such a
+gluing along any `d : T ⟶ K` with `d ≫ r₁ = d ≫ r₂`, such as the diagonal `S' ⟶ S' ×_S S'`, is
+the comparison of the two equal pullbacks (`pullback_map_eq_of_pullback_map_comp_eq`): the unit
+condition. -/
+
+variable {S S' K T : Scheme.{u}} {p : S' ⟶ S} {r₁ r₂ : K ⟶ S'} (hK : CommSq r₁ r₂ p p)
+  {d₀ d₁ d₂ : T ⟶ K} (h₁ : CommSq d₁ d₀ r₁ r₁) (h₂ : CommSq d₁ d₂ r₂ r₁)
+  (h₃ : CommSq d₂ d₀ r₂ r₂)
+
+include hK h₁ h₂ h₃ in
+/-- **The canonical gluing of a pullback satisfies the cocycle condition.** For a graded
+quasicoherent algebra `B` on `S`, the comparison `r₁^* p^* B ≅ r₂^* p^* B` satisfies
+`d₁^* ψ ≫ d₂^* ψ = d₀^* ψ`, up to the comparisons identifying `d₁^* r₂^* = d₂^* r₁^*`,
+`d₁^* r₁^* = d₀^* r₁^*` and `d₂^* r₂^* = d₀^* r₂^*`. -/
+theorem cocycle_pullbackCompIsoOfCommSq (B : GradedQuasicoherentAlgebra S) :
+    (pullback d₁).map ((pullbackCompIsoOfCommSq hK).hom.app B) ≫
+        (pullbackCompIsoOfCommSq h₂).hom.app ((pullback p).obj B) ≫
+          (pullback d₂).map ((pullbackCompIsoOfCommSq hK).hom.app B) ≫
+            (pullbackCompIsoOfCommSq h₃).hom.app ((pullback p).obj B) =
+      (pullbackCompIsoOfCommSq h₁).hom.app ((pullback p).obj B) ≫
+        (pullback d₀).map ((pullbackCompIsoOfCommSq hK).hom.app B) := by
+  -- Every composite `T ⟶ S` through the squares is `d₀ ≫ r₂ ≫ p`.
+  have e₁ : d₁ ≫ r₁ ≫ p = d₀ ≫ r₂ ≫ p := by rw [reassoc_of% h₁.w, hK.w]
+  have e₂ : d₁ ≫ r₂ ≫ p = d₀ ≫ r₂ ≫ p := by rw [← hK.w, reassoc_of% h₁.w]
+  have e₃ : d₂ ≫ r₁ ≫ p = d₀ ≫ r₂ ≫ p := by rw [← reassoc_of% h₂.w, e₂]
+  have e₄ : d₂ ≫ r₂ ≫ p = d₀ ≫ r₂ ≫ p := by rw [reassoc_of% h₃.w]
+  have e₅ : d₀ ≫ r₁ ≫ p = d₀ ≫ r₂ ≫ p := by rw [hK.w]
+  -- Write both sides through the composition comparisons along `d₀`, `d₁`, `d₂`, which cancel,
+  -- leaving comparisons around squares over `p` and transports, which compose.
+  rw [pullback_map_pullbackCompIsoOfCommSq_hom_app d₁ hK ⟨by simp only [Category.assoc, e₁, e₂]⟩,
+    pullback_map_pullbackCompIsoOfCommSq_hom_app d₂ hK ⟨by simp only [Category.assoc, e₃, e₄]⟩,
+    pullback_map_pullbackCompIsoOfCommSq_hom_app d₀ hK ⟨by simp only [Category.assoc, e₅]⟩,
+    pullbackCompIsoOfCommSq_hom_app h₁, pullbackCompIsoOfCommSq_hom_app h₂,
+    pullbackCompIsoOfCommSq_hom_app h₃]
+  simp only [Category.assoc, Iso.inv_hom_id_app_assoc]
+  rw [pullbackCompIsoOfCommSq_hom_app_comp_eqToHom_app_assoc _ h₂.w
+      ⟨by simp only [Category.assoc, e₁, e₃]⟩,
+    pullbackCompIsoOfCommSq_hom_app_comp_pullbackCompIsoOfCommSq_hom_app_assoc _ _
+      ⟨by simp only [Category.assoc, e₁, e₄]⟩,
+    pullbackCompIsoOfCommSq_hom_app_comp_eqToHom_app_assoc _ h₃.w
+      ⟨by simp only [Category.assoc, e₁]⟩,
+    eqToHom_app_comp_pullbackCompIsoOfCommSq_hom_app_assoc h₁.w
+      ⟨by simp only [Category.assoc, e₁]⟩]
+
+include hK in
+/-- **The canonical gluing of a pullback satisfies the unit condition.** For `d : T ⟶ K` with
+`d ≫ r₁ = d ≫ r₂`, such as the diagonal of a kernel pair, the pullback along `d` of the comparison
+`r₁^* p^* B ≅ r₂^* p^* B` is the comparison `d^* r₁^* p^* B ≅ d^* r₂^* p^* B`. -/
+theorem pullback_map_pullbackCompIsoOfCommSq_hom_app_of_commSq {d : T ⟶ K}
+    (h : CommSq d d r₁ r₂) (B : GradedQuasicoherentAlgebra S) :
+    (pullback d).map ((pullbackCompIsoOfCommSq hK).hom.app B) =
+      (pullbackCompIsoOfCommSq h).hom.app ((pullback p).obj B) := by
+  rw [pullback_map_pullbackCompIsoOfCommSq_hom_app d hK ⟨by simp only [Category.assoc, h.w]⟩,
+    pullbackCompIsoOfCommSq_hom_app_of_eq h.w, pullbackCompIsoOfCommSq_hom_app h]
+
+variable {B : GradedQuasicoherentAlgebra S} {P : GradedQuasicoherentAlgebra S'}
+  (Ψ : (pullback p).obj B ≅ P) {ψ : (pullback r₁).obj P ⟶ (pullback r₂).obj P}
+  (hψ : (pullback r₁).map Ψ.hom ≫ ψ =
+    (pullbackCompIsoOfCommSq hK).hom.app B ≫ (pullback r₂).map Ψ.hom)
+
+include hψ in
+/-- A gluing that `Ψ : p^* B ≅ P` carries to the canonical gluing is its conjugate by `Ψ`. -/
+private lemma eq_of_pullback_map_comp_eq :
+    ψ = (pullback r₁).map Ψ.inv ≫ (pullbackCompIsoOfCommSq hK).hom.app B ≫
+      (pullback r₂).map Ψ.hom := by
+  rw [← hψ, ← Functor.map_comp_assoc, Iso.inv_hom_id, CategoryTheory.Functor.map_id,
+    Category.id_comp]
+
+include hψ h₁ h₂ h₃ in
+/-- **A gluing isomorphic to a canonical one satisfies the cocycle condition.** If an isomorphism
+`Ψ : p^* B ≅ P` carries the gluing `ψ : r₁^* P ⟶ r₂^* P` to the canonical gluing of `p^* B`, then
+`ψ` satisfies `d₁^* ψ ≫ d₂^* ψ = d₀^* ψ`, up to the comparisons identifying
+`d₁^* r₂^* = d₂^* r₁^*`, `d₁^* r₁^* = d₀^* r₁^*` and `d₂^* r₂^* = d₀^* r₂^*`. -/
+theorem cocycle_of_pullback_map_comp_eq :
+    (pullback d₁).map ψ ≫ (pullbackCompIsoOfCommSq h₂).hom.app P ≫ (pullback d₂).map ψ ≫
+        (pullbackCompIsoOfCommSq h₃).hom.app P =
+      (pullbackCompIsoOfCommSq h₁).hom.app P ≫ (pullback d₀).map ψ := by
+  obtain rfl := eq_of_pullback_map_comp_eq hK Ψ hψ
+  have n₁ := (pullbackCompIsoOfCommSq h₁).hom.naturality Ψ.inv
+  have n₂ := (pullbackCompIsoOfCommSq h₂).hom.naturality Ψ.hom
+  have n₃ := (pullbackCompIsoOfCommSq h₃).hom.naturality Ψ.hom
+  simp only [Functor.comp_map] at n₁ n₂ n₃
+  simp only [Functor.map_comp, Category.assoc]
+  -- Move the copies of `Ψ` outwards by naturality, cancel the inner pair, and apply the cocycle
+  -- condition of the canonical gluing.
+  rw [reassoc_of% n₂, n₃, ← Functor.map_comp_assoc (pullback d₂) ((pullback r₁).map Ψ.hom),
+    ← Functor.map_comp (pullback r₁), Iso.hom_inv_id, CategoryTheory.Functor.map_id,
+    CategoryTheory.Functor.map_id, Category.id_comp,
+    reassoc_of% cocycle_pullbackCompIsoOfCommSq hK h₁ h₂ h₃ B, reassoc_of% n₁]
+
+include hψ in
+/-- **A gluing isomorphic to a canonical one satisfies the unit condition.** If an isomorphism
+`Ψ : p^* B ≅ P` carries the gluing `ψ : r₁^* P ⟶ r₂^* P` to the canonical gluing of `p^* B`, then
+for `d : T ⟶ K` with `d ≫ r₁ = d ≫ r₂`, such as the diagonal of a kernel pair, the pullback of `ψ`
+along `d` is the comparison `d^* r₁^* P ≅ d^* r₂^* P`. -/
+theorem pullback_map_eq_of_pullback_map_comp_eq {d : T ⟶ K} (h : CommSq d d r₁ r₂) :
+    (pullback d).map ψ = (pullbackCompIsoOfCommSq h).hom.app P := by
+  obtain rfl := eq_of_pullback_map_comp_eq hK Ψ hψ
+  have n := (pullbackCompIsoOfCommSq h).hom.naturality Ψ.inv
+  simp only [Functor.comp_map] at n
+  rw [Functor.map_comp, Functor.map_comp,
+    pullback_map_pullbackCompIsoOfCommSq_hom_app_of_commSq hK h, reassoc_of% n,
+    ← Functor.map_comp, ← Functor.map_comp, Iso.inv_hom_id, CategoryTheory.Functor.map_id,
+    CategoryTheory.Functor.map_id, Category.comp_id]
+
+end Gluing
+
 
 section DirectSum
 
