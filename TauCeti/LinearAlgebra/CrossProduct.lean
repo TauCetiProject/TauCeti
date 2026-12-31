@@ -37,6 +37,7 @@ length whose cross product has zero square are equal or opposite.
 
 ## Main results
 
+* `Pi.single_cross_single_self`: vectors supported on the same coordinate have cross product zero.
 * `TauCeti.exists_eq_units_smul_of_crossProduct_eq_zero`: if `v ⨯₃ w = 0` and `v` and `w` each
   have a unit coordinate, then `v = u • w` for a unit `u`.
 * `RingHom.map_cross`: ring homomorphisms commute with the cross product.
@@ -44,6 +45,9 @@ length whose cross product has zero square are equal or opposite.
 * `TauCeti.cross_cross_cross_eq_smul`: `(u ⨯₃ w) ⨯₃ (v ⨯₃ w) = (u ⬝ᵥ v ⨯₃ w) • w`.
 * `TauCeti.cross_cross_cross_left_eq_neg_smul`: `u ⨯₃ (u ⨯₃ (u ⨯₃ x)) = -((u ⬝ᵥ u) • u ⨯₃ x)`.
 * `TauCeti.dotProduct_cross_eq_neg`: `x ⬝ᵥ (u ⨯₃ y) = -(u ⬝ᵥ (x ⨯₃ y))`.
+* `TauCeti.dotProduct_cross_eq_zero_of_cross_eq_zero`: if `u ⨯₃ v = 0`, then `u ⬝ᵥ (v ⨯₃ x) = 0`.
+* `TauCeti.smul_sub_smul_eq_zero_of_cross_eq_zero`: if `u ⨯₃ v = 0`, then
+  `(u ⬝ᵥ y) • v - (v ⬝ᵥ y) • u = 0`.
 * `TauCeti.triple_product_eq_zero_iff_mem_span_pair`: for linearly independent `u` and `v`,
   `x ⬝ᵥ u ⨯₃ v = 0` exactly when `x` lies in the span of `u` and `v`.
 * `TauCeti.finrank_le_one_of_crossProduct_eq_zero`: over a field, a subspace of `K³` on which the
@@ -72,6 +76,14 @@ vanishing of the `2 × 2` minors is stated as the vanishing of the cross product
 public section
 
 open Matrix
+
+/-- Two vectors supported on the same coordinate have zero cross product. -/
+@[simp] theorem Pi.single_cross_single_self {R : Type*} [CommRing R]
+    (i : Fin 3) (a b : R) :
+    (Pi.single i a : Fin 3 → R) ⨯₃ Pi.single i b = 0 := by
+  let e : Fin 3 → R := Pi.single i 1
+  simpa [e, ← Pi.single_smul'] using
+    (show (a • e) ⨯₃ (b • e) = 0 by simp)
 
 namespace TauCeti
 
@@ -121,6 +133,16 @@ theorem cross_cross_cross_left_eq_neg_smul (u x : Fin 3 → R) :
 theorem dotProduct_cross_eq_neg (x u y : Fin 3 → R) :
     x ⬝ᵥ (u ⨯₃ y) = -(u ⬝ᵥ (x ⨯₃ y)) := by
   rw [triple_product_permutation, ← cross_anticomm, dotProduct_neg]
+
+/-- If `u ⨯₃ v = 0`, then `u` is orthogonal to every `v ⨯₃ x`. -/
+theorem dotProduct_cross_eq_zero_of_cross_eq_zero {u v : Fin 3 → R} (h : u ⨯₃ v = 0)
+    (x : Fin 3 → R) : u ⬝ᵥ (v ⨯₃ x) = 0 := by
+  rw [← triple_product_permutation, h, dotProduct_zero]
+
+/-- If `u ⨯₃ v = 0`, the vector triple product expansion vanishes for every `y`. -/
+theorem smul_sub_smul_eq_zero_of_cross_eq_zero {u v : Fin 3 → R} (h : u ⨯₃ v = 0)
+    (y : Fin 3 → R) : (u ⬝ᵥ y) • v - (v ⬝ᵥ y) • u = 0 := by
+  rw [← cross_cross_eq_smul_sub_smul, h, map_zero, LinearMap.zero_apply]
 
 /-- For linearly independent vectors `u` and `v` of `K³`, the triple product `x ⬝ᵥ u ⨯₃ v`
 vanishes exactly when `x` lies in the plane spanned by `u` and `v`. -/
