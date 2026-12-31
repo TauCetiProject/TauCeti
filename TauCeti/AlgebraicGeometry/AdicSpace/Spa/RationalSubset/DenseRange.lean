@@ -31,6 +31,12 @@ of Tate algebras.
 
 ## Main results
 
+* `TauCeti.ValuationSpectrum.exists_subset_rationalSubset_image_eq_of_denseRange`: a dense
+  function into a Huber ring gives presentations containing one of a family of finite sets
+  whose images can be made arbitrarily small.
+* `TauCeti.ValuationSpectrum.isInducing_spaComap_of_rational_preimage`: for a continuous map
+  preserving the plus rings with Huber target, descent of rational subsets implies inducing.
+
 * `TauCeti.ValuationSpectrum.exists_pow_mem_rationalSubset_image_eq_of_denseRange`: defining
   functions in an arbitrary dense ring, with a power of a prescribed topologically nilpotent
   image among the numerators. No topology on the source ring is required.
@@ -90,6 +96,27 @@ open Topology TauCeti.Huber
 variable {A B : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   [CommRing B] [TopologicalSpace B] [IsTopologicalRing B]
 
+open scoped Classical in
+/-- Suppose a function into a Huber ring has dense range and some member of a family of finite
+sets maps into each neighbourhood of zero. Every rational presentation with open numerator ideal
+has an equivalent presentation in the range whose numerators include the image of such a set. -/
+theorem exists_subset_rationalSubset_image_eq_of_denseRange [IsHuberRing A] {R ι : Type*}
+    {φ : R → A} (hφ : DenseRange φ) (S : ι → Finset R)
+    (hS : ∀ V ∈ 𝓝 (0 : A), ∃ i, ∀ x ∈ S i, φ x ∈ V) (Aplus : Subring A)
+    (T : Finset A) (hT : IsOpen (Ideal.span (T : Set A) : Set A)) (s : A) :
+    ∃ (i : ι) (G : Finset R) (p : R), S i ⊆ G ∧
+      rationalSubset Aplus (G.image φ) (φ p) = rationalSubset Aplus T s := by
+  classical
+  obtain ⟨V, hV, hpert⟩ :=
+    exists_mem_nhds_forall_rationalSubset_eq_of_sub_mem Aplus (insert 0 T)
+      (by simpa using hT) s
+  obtain ⟨i, hi⟩ := hS V hV
+  obtain ⟨G, p, hG, hTG, hGT, hs⟩ :=
+    hφ.exists_finset_superset_forall_sub_mem hV (Finset.mem_insert_self 0 T) (S i) hi s
+  refine ⟨i, G, p, hG, ?_⟩
+  rw [hpert (G.image φ) (φ p) (by simpa using hTG) (by simpa using hGT) hs,
+    rationalSubset_insert_of_forall_vle Aplus T s 0 fun v _ ↦ v.toValuativeRel.zero_vle s]
+
 section DenseRing
 
 variable {R : Type*} [Semiring R]
@@ -105,18 +132,12 @@ theorem exists_pow_mem_rationalSubset_image_eq_of_denseRange [IsHuberRing A]
     ∃ (n : ℕ) (G : Finset R) (p : R), u ^ n ∈ G ∧
       rationalSubset Aplus (G.image φ) (φ p) = rationalSubset Aplus T s := by
   classical
-  obtain ⟨V, hV, hpert⟩ :=
-    exists_mem_nhds_forall_rationalSubset_eq_of_sub_mem Aplus (insert 0 T)
-      (by simpa using hT) s
-  obtain ⟨n, hn⟩ := hnu.exists_pow_mem_of_mem_nhds hV
-  obtain ⟨G, p, hG, hTG, hGT, hs⟩ :=
-    hφ.exists_finset_superset_forall_sub_mem hV (Finset.mem_insert_self 0 T)
-      {u ^ n} (by simpa using hn) s
-  refine ⟨n, G, p, hG (Finset.mem_singleton_self _), ?_⟩
-  have heq := hpert (G.image φ) (φ p) (by simpa using hTG) (by simpa using hGT) hs
-  rw [rationalSubset_insert_of_forall_vle Aplus T s 0
-    (fun v _ ↦ v.toValuativeRel.zero_vle s)] at heq
-  exact heq
+  obtain ⟨n, G, p, hG, heq⟩ :=
+    exists_subset_rationalSubset_image_eq_of_denseRange hφ (fun n : ℕ ↦ {u ^ n}) (by
+      intro V hV
+      obtain ⟨n, hn⟩ := hnu.exists_pow_mem_of_mem_nhds hV
+      exact ⟨n, by simpa using hn⟩) Aplus T hT s
+  exact ⟨n, G, p, Finset.singleton_subset_iff.mp hG, heq⟩
 
 end DenseRing
 
@@ -156,6 +177,22 @@ theorem mem_spaRationalFamily_of_preimage_of_denseRange [IsHuberRing A] [IsHuber
     exists_mem_spaRationalFamily_spaComap_preimage_eq_of_denseRange hφc hφ Aplus Bplus hplus hU
   rwa [← hsurj.preimage_injective hWU]
 
+omit [IsTopologicalRing A] in
+/-- For a continuous ring map preserving the plus rings with Huber target, the map on adic
+spectra is inducing if each rational subset upstairs is the preimage of one downstairs. -/
+theorem isInducing_spaComap_of_rational_preimage [IsHuberRing B] {φ : A →+* B}
+    (hφc : Continuous φ) (Aplus : Subring A) (Bplus : Subring B)
+    (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus)
+    (h : ∀ U ∈ spaRationalFamily Bplus,
+      ∃ W ∈ spaRationalFamily Aplus, spaComap φ hφc Aplus Bplus hplus ⁻¹' W = U) :
+    IsInducing (spaComap φ hφc Aplus Bplus hplus) := by
+  refine ⟨le_antisymm (continuous_spaComap φ hφc Aplus Bplus hplus).le_induced ?_⟩
+  rw [(isTopologicalBasis_spaRationalFamily Bplus).eq_generateFrom]
+  refine le_generateFrom fun U hU ↦ ?_
+  obtain ⟨W, hW, rfl⟩ := h U hU
+  obtain ⟨T, s, -, rfl⟩ := mem_spaRationalFamily_iff.mp hW
+  exact isOpen_induced (isOpen_val_preimage_rationalSubset Aplus T s)
+
 /-- **Pullback of adic spectra along a continuous homomorphism of Huber rings with dense image is
 inducing.** For the completion `A → Â` this is the inducing part of Wedhorn Proposition 7.48; here
 neither ring needs to be complete, and `A⁺`, `B⁺` are arbitrary subrings with `φ(A⁺) ⊆ B⁺`.
@@ -164,14 +201,9 @@ Since `spa Bplus` is T0, `Topology.IsInducing.isEmbedding` upgrades this to an e
 `isEmbedding_spaComap`, this assumes no embedding of the full valuation spectra along `comap φ`. -/
 theorem isInducing_spaComap_of_denseRange [IsHuberRing A] [IsHuberRing B] {φ : A →+* B}
     (hφc : Continuous φ) (hφ : DenseRange φ) (Aplus : Subring A) (Bplus : Subring B)
-    (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus) : IsInducing (spaComap φ hφc Aplus Bplus hplus) := by
-  refine ⟨le_antisymm (continuous_spaComap φ hφc Aplus Bplus hplus).le_induced ?_⟩
-  -- every member of the rational basis of `Spa(B, B⁺)` is the preimage of an open of `Spa(A, A⁺)`
-  rw [(isTopologicalBasis_spaRationalFamily Bplus).eq_generateFrom]
-  refine le_generateFrom fun U hU ↦ ?_
-  obtain ⟨W, hW, rfl⟩ :=
+    (hplus : ∀ a ∈ Aplus, φ a ∈ Bplus) : IsInducing (spaComap φ hφc Aplus Bplus hplus) :=
+  isInducing_spaComap_of_rational_preimage hφc Aplus Bplus hplus fun _ hU ↦
     exists_mem_spaRationalFamily_spaComap_preimage_eq_of_denseRange hφc hφ Aplus Bplus hplus hU
-  exact isOpen_induced ((isTopologicalBasis_spaRationalFamily Aplus).isOpen hW)
 
 end TauCeti.ValuationSpectrum
 

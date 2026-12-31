@@ -79,6 +79,8 @@ layer deferred above.
   among the numerators.
 * `TauCeti.ValuationSpectrum.rationalSubset_image_mul_right` : multiplying every numerator and
   the denominator by the same unit does not change the rational subset.
+* `TauCeti.ValuationSpectrum.rationalSubset_image_pow` : raising the numerators and denominator
+  to a common positive power does not change the rational subset.
 * `mem_spaBasicOpen_one_iff` and `isTopologicalBasis_spaBasicOpen_one` : over a field, the
   opens requiring a finite set to lie in the valuation subring form a basis.
 * `TauCeti.ValuationSpectrum.rationalSubset_singleton_one` and
@@ -284,6 +286,18 @@ theorem rationalSubset_image_mul_right (Aplus : Subring A) (T : Finset A) (s u :
     (hu : IsUnit u) :
     rationalSubset Aplus (T.image fun t ↦ t * u) (s * u) = rationalSubset Aplus T s := by
   rw [rationalSubset_def, rationalSubset_def, basicOpenFinset_image_mul_right T s u hu]
+
+open scoped Classical in
+/-- Raising all entries of a rational presentation to the same positive power preserves it. -/
+@[simp]
+theorem rationalSubset_image_pow (Aplus : Subring A) (T : Finset A) (s : A)
+    {m : ℕ} (hm : m ≠ 0) :
+    rationalSubset Aplus (T.image (· ^ m)) (s ^ m) = rationalSubset Aplus T s := by
+  ext v
+  have cmp (x : A) : v.toValuativeRel.vle (x ^ m) (s ^ m) ↔ v.toValuativeRel.vle x s := by
+    rw [← valuation_le_iff, ← valuation_le_iff, map_pow, map_pow]
+    exact pow_le_pow_iff_left₀ zero_le zero_le hm
+  simp only [mem_rationalSubset_iff, Finset.forall_mem_image, cmp, vle_pow_zero_iff v s hm]
 
 /-- The whole adic spectrum is the rational subset `R({1}/1)` — Wedhorn's observation that
 `Spa (A, A⁺)` itself is rational. The single condition `v(1) ≤ v(1) ≠ 0` holds at every
