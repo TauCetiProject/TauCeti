@@ -15,6 +15,7 @@ import TauCeti.RepresentationTheory.Admissible.Quotient
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Rep.DirectSum.AsModule
+import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 import TauCeti.RepresentationTheory.Subrepresentation.Comap
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
@@ -189,19 +190,21 @@ noncomputable def reject : Subrepresentation ρ :=
   .ofSubmodule' (TauCeti.Module.cotraceFamily k[G] (fun _ : Unit ↦ σ.asModule) ρ.asModule)
 
 open scoped MonoidAlgebra in
-/-- The `k[G]`-submodule carried by the reject of `σ` is the cotrace of `σ.asModule`. -/
-private theorem asSubmodule_reject : (ρ.reject σ).asSubmodule =
-    TauCeti.Module.cotraceFamily k[G] (fun _ : Unit ↦ σ.asModule) ρ.asModule :=
-  Subrepresentation.subrepresentationSubmoduleOrderIso.right_inv _
+/-- A vector is in the reject of `σ` exactly when the corresponding vector of `ρ.asModule` is in the
+cotrace of `σ.asModule`. -/
+private theorem mem_reject_iff_symm_mem_cotraceFamily {v : V} :
+    v ∈ ρ.reject σ ↔ ρ.asModuleEquiv.symm v ∈
+      TauCeti.Module.cotraceFamily k[G] (fun _ : Unit ↦ σ.asModule) ρ.asModule := by
+  rw [asModuleEquiv_symm_apply]
+  exact Subrepresentation.mem_ofSubmodule'_iff
 
 variable {ρ σ}
 
 /-- A vector is in the reject of `σ` exactly when every `G`-equivariant map to `σ` kills it. -/
 @[simp]
 theorem mem_reject_iff {v : V} : v ∈ ρ.reject σ ↔ ∀ f : IntertwiningMap ρ σ, f v = 0 := by
-  rw [← Subrepresentation.mem_asSubmodule_iff, asSubmodule_reject]
-  refine (TauCeti.Module.mem_cotraceFamily_iff _ _ ρ.asModule (ρ.asModuleEquiv.symm v)).trans ?_
-  rw [forall_const, (IntertwiningMap.equivLinearMapAsModule ρ σ).surjective.forall]
+  rw [mem_reject_iff_symm_mem_cotraceFamily, TauCeti.Module.mem_cotraceFamily_iff, forall_const,
+    (IntertwiningMap.equivLinearMapAsModule ρ σ).surjective.forall]
   refine forall_congr' fun f ↦ ?_
   rw [← LinearMap.mem_ker, IntertwiningMap.mem_ker_equivLinearMapAsModule_iff,
     LinearEquiv.apply_symm_apply]
@@ -449,34 +452,21 @@ theorem exists_intertwiningMap_directSum_forall_mem_reject (v : V)
     [FiniteDimensional k (Submodule.span k (Set.range fun f : IntertwiningMap ρ σ ↦ f v))] :
     ∃ (n : ℕ) (F : IntertwiningMap ρ (directSum fun _ : Fin n ↦ σ)),
       ∀ u ∈ cyclicSubrepresentation ρ v, F u = 0 → u ∈ ρ.reject σ := by
-  let ev := (σ.isotypicComponent ρ).subtype ∘ₗ σ.evalIntertwiningMap ρ v
-  have hev_apply (f : IntertwiningMap ρ σ) : ev f = f v := by simp [ev]
-  have hev : Submodule.span k (Set.range fun f : IntertwiningMap ρ σ ↦ f v) =
-      LinearMap.range ev := by
-    simp_rw [← hev_apply]
-    rw [← LinearMap.coe_range, Submodule.span_eq]
-  have : FiniteDimensional k (LinearMap.range ev) := hev ▸ ‹_›
-  let b := Module.finBasis k (LinearMap.range ev)
-  choose f hf using fun i ↦ (b i).property
-  replace hf (i) : f i v = b i := (hev_apply _).symm.trans (hf i)
-  refine ⟨_, ∑ i, (IntertwiningMap.lof (fun _ ↦ σ) i).comp (f i), fun u hu hFu ↦
+  -- Finitely many maps `f i` have values at `v` that span the values of all maps.
+  obtain ⟨b, hb, hspan, -⟩ :=
+    Submodule.exists_fun_fin_finrank_span_eq k (Set.range fun f : IntertwiningMap ρ σ ↦ f v)
+  choose f hf using hb
+  refine ⟨_, (IntertwiningMap.directSumLinearEquiv ρ fun _ ↦ σ).symm f, fun u hu hFu ↦
     mem_reject_iff.2 fun g ↦ ?_⟩
-  have hF (i) : IntertwiningMap.component (fun _ ↦ σ) i
-      ((∑ j, (IntertwiningMap.lof (fun _ ↦ σ) j).comp (f j)) u) = f i u := by
-    rw [IntertwiningMap.sum_apply, map_sum, Finset.sum_eq_single_of_mem i (Finset.mem_univ i)]
-    · exact congr($(IntertwiningMap.component_comp_lof_same (fun _ ↦ σ) i) (f i u))
-    · exact fun j _ hj ↦
-        congr($(IntertwiningMap.component_comp_lof_of_ne (fun _ ↦ σ) hj.symm) (f j u))
-  have hfu (i) : f i u = 0 := by rw [← hF, hFu, map_zero]
+  have hfu (i) : f i u = 0 := by
+    rw [← IntertwiningMap.directSumLinearEquiv_symm_apply ρ (fun _ ↦ σ) f, hFu, DirectSum.zero_apply]
   -- `g` agrees at `v`, and so at `u`, with a linear combination of the maps `f i`.
-  have hv : ∑ i, b.repr ⟨g v, g, hev_apply g⟩ i • f i v = g v := by
-    have := congrArg Subtype.val (b.sum_repr ⟨g v, g, hev_apply g⟩)
-    rw [Submodule.coe_sum] at this
-    simpa only [Submodule.coe_smul, hf] using this
-  let h := g - ∑ i, b.repr ⟨g v, g, hev_apply g⟩ i • f i
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun k).1
+    (hspan.ge (Submodule.subset_span ⟨g, rfl⟩))
+  let h := g - ∑ i, c i • f i
   have hU : cyclicSubrepresentation ρ v ≤ (⊥ : Subrepresentation σ).comap h :=
     cyclicSubrepresentation_le_iff.2 <| Subrepresentation.mem_comap.2 <|
-      Subrepresentation.mem_bot.2 <| by simp [h, IntertwiningMap.sum_apply, hv]
+      Subrepresentation.mem_bot.2 <| by simp [h, IntertwiningMap.sum_apply, hf, hc]
   have hu' := Subrepresentation.mem_bot.1 (Subrepresentation.mem_comap.1 (hU hu))
   simpa [h, IntertwiningMap.sum_apply, hfu] using hu'
 

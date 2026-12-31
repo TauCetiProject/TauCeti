@@ -73,8 +73,13 @@ theorem HasCompactMatrixCoefficients.isSemisimpleRepresentation [HasCompactMatri
     (hG : TauCeti.HasCofinalUnitProOrder 𝕜 G) : ρ.IsSemisimpleRepresentation := by
   rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule]
   refine .of_forall_isCoatom_span_singleton_exists_isCompl fun v ↦ ?_
-  have hv := asSubmodule_cyclicSubrepresentation (ρ := ρ) (ρ.asModuleEquiv v)
-  refine hv ▸ fun N' hN' ↦ ?_
+  have hv : (cyclicSubrepresentation ρ (ρ.asModuleEquiv v)).asSubmodule =
+      Submodule.span 𝕜[G] {v} :=
+    -- `ρ.asModule` is a type synonym of `V` and `ρ.asModuleEquiv` is the identity, so the two
+    -- generators agree by definition.
+    asSubmodule_cyclicSubrepresentation _
+  rw [← hv]
+  intro N' hN'
   -- Pass from submodules to subrepresentations of the cyclic subrepresentation `U` of `v`.
   let U := cyclicSubrepresentation ρ (ρ.asModuleEquiv v)
   let e : Subrepresentation U.toRepresentation ≃o Submodule 𝕜[G] U.asSubmodule :=
