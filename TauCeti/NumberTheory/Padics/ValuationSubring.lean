@@ -9,9 +9,12 @@ public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+import Mathlib.RingTheory.KrullDimension.PID
 import TauCeti.NumberTheory.Padics.PadicNumbers
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.Henselian.Quotient
+import TauCeti.RingTheory.Valuation.Discrete.Basic
+import TauCeti.RingTheory.Valuation.Independent.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -48,6 +51,8 @@ rational number with denominator prime to `p`.
 * `Rat.residueFieldPadicValuationEquiv`: the isomorphism of the residue field of
   `Rat.padicValuation p` with `ZMod p`, sending the residue of `x` to the cast of `x`
   (`Rat.residueFieldPadicValuationEquiv_residue`).
+* `Rat.codisjoint_valuationSubring_padicValuation`: for distinct primes `p` and `q`, the `p`-adic
+  and `q`-adic valuations of `ℚ` are independent.
 -/
 
 public section
@@ -184,5 +189,20 @@ theorem residueFieldPadicValuationEquiv_mk (x : (padicValuation p).valuationSubr
         (IsLocalRing.maximalIdeal (padicValuation p).valuationSubring) x) =
       ((x : ℚ) : ZMod p) := by
   rw [← IsLocalRing.residue_def, residueFieldPadicValuationEquiv_residue]
+
+variable {p} in
+/-- For distinct primes `p` and `q`, the `p`-adic and `q`-adic valuations of `ℚ` are independent:
+their valuation subrings have no common proper overring that is a valuation subring of `ℚ`. -/
+theorem codisjoint_valuationSubring_padicValuation {q : ℕ} [Fact q.Prime] (hpq : p ≠ q) :
+    Codisjoint (padicValuation p).valuationSubring (padicValuation q).valuationSubring := by
+  have := Valuation.IsRankOneDiscrete.of_surjective (surjective_padicValuation p)
+  refine ValuationSubring.codisjoint_of_not_le fun hle ↦ ?_
+  -- The inverse of `p` is integral at `q` and fails the integrality test at `p`.
+  have hmem (r : ℕ) [Fact r.Prime] :
+      (p : ℚ)⁻¹ ∈ (padicValuation r).valuationSubring ↔ ¬r ∣ p := by
+    rw [Valuation.mem_valuationSubring_iff, padicValuation_le_one_iff,
+      inv_natCast_den_of_pos (Fact.out : p.Prime).pos]
+  have hq : ¬q ∣ p := (Nat.prime_dvd_prime_iff_eq Fact.out Fact.out).not.mpr hpq.symm
+  exact (hmem p).mp (hle ((hmem q).mpr hq)) dvd_rfl
 
 end Rat

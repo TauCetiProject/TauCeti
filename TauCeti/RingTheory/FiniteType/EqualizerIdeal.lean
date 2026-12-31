@@ -20,7 +20,7 @@ finitely-indexed difference ideals, and finite presentation of `B` passes to the
 
 * `AlgHom.span_range_sub_eq_of_adjoin_eq_top`, `AlgHom.fg_span_range_sub`,
   `AlgHom.fg_ker_of_finiteType`, `AlgHom.finitePresentation_quotient_span_range_sub`: single pair
-  `f g : A →ₐ[R] B` and augmentation kernels.
+  `f g : A →ₐ[R] B` and augmentation kernels, which are finite modules (`AlgHom.instFiniteKer`).
 * `AlgHom.ker_eq_span_image_sub_algebraMap_of_adjoin_eq_top`: generators of the kernel of an
   augmentation.
 * `TauCeti.fg_iSup_span_range_sub`, `TauCeti.finitePresentation_quotient_iSup_span_range_sub`:
@@ -79,6 +79,12 @@ theorem fg_ker_of_finiteType {R A : Type*} [CommSemiring R] [CommRing A] [Algebr
   obtain ⟨s, hs⟩ := (Algebra.FiniteType.out : (⊤ : Subalgebra R A).FG)
   exact ⟨s.image fun a ↦ a - algebraMap R A (x a), by
     rw [Finset.coe_image, x.ker_eq_span_image_sub_algebraMap_of_adjoin_eq_top hs]⟩
+
+/-- The kernel of an augmentation of a finite type `R`-algebra is a finite module over the algebra,
+whether or not `R` is Noetherian. -/
+instance instFiniteKer {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+    [Algebra.FiniteType R A] (x : A →ₐ[R] R) : Module.Finite A (RingHom.ker (x : A →+* R)) :=
+  .of_fg x.fg_ker_of_finiteType
 
 section FinitePresentation
 

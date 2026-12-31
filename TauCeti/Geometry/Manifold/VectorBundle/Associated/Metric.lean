@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Basic
 public import TauCeti.Topology.VectorBundle.Associated.Metric
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.InnerProductSpace.IsometricSMul
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.BilinMap
 
 /-!
@@ -67,26 +68,10 @@ variable [VectorBundle ℝ F (AssociatedBundle G P F)]
 private theorem contMDiff_innerSL :
     ContMDiff IB (IB.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
       (fun b ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ) b
-        (innerForm (G := G) (P := P) (F := F) b)) := by
-  intro x
-  rw [contMDiffAt_section_iff]
-  let C : F →L[ℝ] F →L[ℝ] ℝ := innerSL ℝ
-  have hc : ContMDiffAt IB 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ) n (fun _ : B ↦ C) x :=
-    contMDiffAt_const
-  apply hc.congr_of_eventuallyEq
-  filter_upwards [(trivializationAt G P x).open_baseSet.mem_nhds
-    (mem_baseSet_trivializationAt G P x)] with y hy
-  ext v w
-  rw [hom_trivializationAt_apply]
-  have hyA : y ∈ (trivializationAt F (AssociatedBundle G P F) x).baseSet := by
-    simpa only [baseSet_trivializationAt] using hy
-  rw [inCoordinates_apply_eq₂ hyA hyA (by simp)]
-  let e := trivializationAt F (AssociatedBundle G P F) x
-  have h := inner_trivializationAt (𝕜' := ℝ) hy (e.symm y v) (e.symm y w)
-  simpa only [C, innerForm_apply, e, Trivialization.apply_mk_symm _ hyA,
-    innerSL_apply_apply ℝ (E := AssociatedBundle G P F y), innerSL_apply_apply ℝ (E := F),
-    Trivial.fiberBundle_trivializationAt', Trivial.linearMapAt_trivialization, LinearMap.id_apply]
-    using h.symm
+        (innerForm (G := G) (P := P) (F := F) b)) :=
+  contMDiff_of_forall_eq_bilinMap (β := (isBoundedBilinearMap_inner (𝕜 := ℝ)
+    (E := F)).toContinuousLinearMap) isBoundedBilinearMap_inner_toContinuousLinearMap_smul_smul
+    fun b v w ↦ (innerForm_apply b v w).trans (inner_eq_bilinMap v w)
 
 /-- The native real inner products on an associated bundle vary smoothly. -/
 instance instIsContMDiffRiemannianBundle :

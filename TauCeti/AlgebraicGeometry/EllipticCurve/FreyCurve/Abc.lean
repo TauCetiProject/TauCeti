@@ -15,14 +15,15 @@ import TauCeti.RingTheory.Radical.Ideal
 /-!
 # Szpiro's conjecture implies the abc conjecture with exponent `3 / 2`
 
-Let `a + b = c` be coprime integers. The Frey curve `y² = x (x - a) (x + b)` has discriminant
-`16 (a b c)²`, and away from `2` its reduction is good or multiplicative, bad exactly at the primes
-dividing `a b c`. So its minimal discriminant is about `(a b c)²` and its conductor about
-`rad (a b c)`, and Szpiro's conjecture `|Δ_min| ≪_ε N ^ (6 + ε)` gives
+Let `a + b = c` be coprime integers with `a b c ≠ 0`. The Frey curve `y² = x (x - a) (x + b)` has
+discriminant `16 (a b c)²`, and away from `2` its reduction is good or multiplicative, bad exactly
+at the primes dividing `a b c`. So its minimal discriminant is about `(a b c)²` and its conductor
+about `rad (a b c)`, and Szpiro's conjecture `|Δ_min| ≪_ε N ^ (6 + ε)` gives
 `(a b c)² ≪_ε rad (a b c) ^ (6 + ε)`. As the largest of `|a|`, `|b|`, `|c|` is the sum of the other
 two, its square is at most `2 |a b c|`, and this is the abc conjecture with exponent `3 / 2`:
 `max (|a|, |b|, |c|) ≪_ε rad (a b c) ^ (3 / 2 + ε)`. The exponent `3 / 2` is the one this argument
-gives; it is not claimed to be optimal.
+gives; it is not claimed to be optimal. The abc conjecture is stated for all coprime triples, also
+those with `a b c = 0`, and its proof below first reduces it to positive `a` and `b`.
 
 Only the prime `2` needs care. Exactly one of `a`, `b`, `c` is even.
 
@@ -108,8 +109,9 @@ private theorem exists_pair_of_sixteen_dvd {A B : ℤ} (hAB : IsCoprime A B)
     obtain ⟨A', B', h₁, h₂, h₃, h₄⟩ := key hcop this
     exact ⟨A', B', h₁, h₂, h₃, by rw [h₄]; ring⟩
 
-/-- The Frey curve of a coprime pair with `16 ∣ B` and `A ≡ -1 (mod 4)` has
-`|Δ_min| = (A B (A + B))² / 2⁸` and algorithmic conductor dividing `rad (A B (A + B))`. -/
+/-- The Frey curve of a coprime pair with `16 ∣ B`, `A ≡ -1 (mod 4)` and `A B (A + B) ≠ 0` has
+`|Δ_min| = (A B (A + B))² / 2⁸` and algorithmic conductor of norm at most `rad (A B (A + B))`. That
+the curve is elliptic over `ℚ`, which follows from `A B (A + B) ≠ 0`, is an instance argument. -/
 private theorem natAbs_sq_eq_and_absNorm_algorithmicConductor_le {A B : ℤ}
     (hAB : IsCoprime A B) (hA : 4 ∣ A + 1) (hB : 16 ∣ B) (hP : A * B * (A + B) ≠ 0)
     [((freyCurve A B).baseChange ℚ).IsElliptic] :

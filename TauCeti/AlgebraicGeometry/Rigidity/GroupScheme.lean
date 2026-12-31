@@ -50,31 +50,32 @@ structures over `Spec K`.
 * `TauCeti.AlgebraicGeometry.isMonHom_of_one_hom_of_flat`: pointed morphisms out of a proper, flat,
   geometrically integral monoid scheme `A` over `S` with `A.hom_* 𝒪_A = 𝒪_S` into a separated
   group scheme `B` over `S` are homomorphisms.
-* `TauCeti.AlgebraicGeometry.existsUnique_isMonHom_comp_leftTranslation_hom_eq_of_flat`: every
-  morphism `f : A ⟶ B` over `S` is a unique homomorphism followed by translation by the section
-  `f(1)`.
+* `TauCeti.AlgebraicGeometry.existsUnique_isMonHom_comp_leftTranslation_hom_eq_of_flat`: for such
+  `A` and `B`, every morphism `f : A ⟶ B` over `S` is a unique homomorphism followed by translation
+  by the section `f(1)`.
 * `TauCeti.AlgebraicGeometry.monObj_eq_of_one_eq_of_flat` and
-  `TauCeti.AlgebraicGeometry.grpObj_eq_of_one_eq_of_flat`: uniqueness of monoid and group structures
-  with a prescribed identity section over `S`.
+  `TauCeti.AlgebraicGeometry.grpObj_eq_of_one_eq_of_flat`: on a proper, flat, geometrically integral
+  `G` over `S` with `G.hom_* 𝒪_G = 𝒪_S`, a group structure is unique for a prescribed identity
+  section, and a monoid structure with the same identity section as a group structure equals it.
 * `TauCeti.AlgebraicGeometry.isCommMonObj_of_isProper_of_flat`: every proper, flat, geometrically
   integral group scheme `G` over `S` with `G.hom_* 𝒪_G = 𝒪_S` is commutative.
 * `TauCeti.AlgebraicGeometry.commGrpHomOfOneHom` and
-  `TauCeti.AlgebraicGeometry.commGrpHomEquivPointed`: homomorphisms in `CommGrp (Over S)` are
-  equivalent to identity-preserving morphisms in `Over S`.
+  `TauCeti.AlgebraicGeometry.commGrpHomEquivPointed`: from such an `A` to a separated `B`,
+  homomorphisms in `CommGrp (Over S)` are equivalent to identity-preserving morphisms in `Over S`.
 * `TauCeti.AlgebraicGeometry.isMonHom_of_one_hom`,
   `TauCeti.AlgebraicGeometry.monObj_eq_of_one_eq`, and
-  `TauCeti.AlgebraicGeometry.grpObj_eq_of_one_eq`: specializations over a field `K`.
+  `TauCeti.AlgebraicGeometry.grpObj_eq_of_one_eq`: specializations over a field `K`, for proper and
+  geometrically integral schemes.
 
 ## References
 
 * D. Mumford, J. Fogarty, F. Kirwan, *Geometric Invariant Theory*, Proposition 6.1 and Corollary
   6.4.
 * D. Mumford, *Abelian Varieties*, Section 4, Corollaries 1–2 to the rigidity lemma.
-* S. Bosch, W. Lütkebohmert, M. Raynaud, *Néron Models*, Section 8.1, Lemma 2.
 * J. S. Milne, *Abelian Varieties*, Corollary 1.2.
 * N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, Theorem 2.5.1.
-* [The Stacks Project, Tag 0BF6](https://stacks.math.columbia.edu/tag/0BF6) and
-  [Tag 0BFD](https://stacks.math.columbia.edu/tag/0BFD).
+* [The Stacks Project, Lemma 39.9.5 (0BFD)](https://stacks.math.columbia.edu/tag/0BFD): an abelian
+  variety is commutative.
 -/
 
 public section
@@ -235,7 +236,7 @@ section Field
 
 variable {K : Type u} [Field K]
 
-/-- A morphism of monoid schemes over a field `K` from a proper geometrically integral source to a
+/-- Over a field `K`, a morphism of schemes from a proper geometrically integral monoid scheme to a
 group scheme is a homomorphism if it preserves the identity. -/
 theorem isMonHom_of_one_hom {A B : Over (Spec (.of K))} [MonObj A] [GrpObj B]
     [IsProper A.hom] [GeometricallyIntegral A.hom]

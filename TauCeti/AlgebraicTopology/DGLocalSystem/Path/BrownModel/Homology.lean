@@ -31,8 +31,10 @@ replacement of `p`. As a cochain map (`TauCeti.BrownModel.fibrationComparisonCoc
 quasi-isomorphism exactly when every relative cycle is a relative boundary, the element-wise form
 in which Brown's theorem is proved
 (`TauCeti.BrownModel.quasiIso_fibrationComparisonCochainMap_iff`). So when `B` contains a CW
-complex `C` containing the path component of `b` and the end points of `E'`, it is a
-quasi-isomorphism (`TauCeti.BrownModel.quasiIso_fibrationComparisonCochainMap`).
+complex `C` containing the path component of `b` and the end points of `E'`, and `b` is joined by
+paths to the centres of all the cells of `C`, it is a quasi-isomorphism
+(`TauCeti.BrownModel.quasiIso_fibrationComparisonCochainMap`). The paths are needed: when `B` is not
+path connected, the comparison does not see the part of `E` over the other path components.
 
 Followed by the projection `E' → E`, a homotopy inverse of the inclusion
 (`TauCeti.MooreReplacement.homotopyEquiv`), the comparison becomes a cochain map to the chains on
@@ -50,7 +52,8 @@ homology it gives the fibration theorem of Barraud, Damian, Humilière and Oance
 `H^{-n}(C_*(F'_b) ⊗_{C_*(Ω_b B)} K_m) ≅ H_n(E)`
 
 (`TauCeti.BrownModel.fibrationHomologyIso`) whenever this comparison is a quasi-isomorphism, for
-instance over a CW base, with the homology of the chains on `E` in degree `n` on the right, natural
+instance over a path-connected CW base, with the homology of the chains on `E` in degree `n` on the
+right, natural
 in maps over `B`
 (`TauCeti.BrownModel.homologyMap_coefficientCochainComplexMap_fibrationHomologyIso_hom`): the map
 of DG local systems induced by `h` corresponds to the map `h_*` of total spaces. The right-hand
@@ -60,8 +63,9 @@ singular homology. No fibration hypothesis on `p` is needed.
 When `p` has a transitive Moore lifting function `Φ`, transport `C_*(F'_b) → C_*(F)_Φ` onto the
 chains on the fibre `F = p⁻¹(b)` is a quasi-isomorphism of DG local systems
 (`TauCeti.isQuasiIso_transportLocalSystemHom`), and the twisted complex of a Brown model, being
-semi-free, carries it to a quasi-isomorphism. So the homology of `B` with coefficients in
-`C_*(F)_Φ` is the homology of `E` too (`TauCeti.BrownModel.liftingHomologyIso`).
+semi-free, carries it to a quasi-isomorphism. So, under the same hypotheses on a CW complex
+`C ⊆ B`, the homology of `B` with coefficients in `C_*(F)_Φ` is the homology of `E` too
+(`TauCeti.BrownModel.liftingHomologyIso`).
 
 Brown's theorem does not depend on the phantom parameter of the model: if the comparison of `M` to
 the chains on `E` is a quasi-isomorphism, so is that of `M` moved to another phantom parameter
@@ -77,7 +81,7 @@ the chains on `E` is a quasi-isomorphism, so is that of `M` moved to another pha
   quasi-isomorphism, the isomorphism from the homology of `B` with coefficients in `C_*(F'_b)`,
   computed by `M`, to the homology of `E`.
 * `TauCeti.BrownModel.liftingHomologyIso`: the same with coefficients in `C_*(F)_Φ`, for a
-  transitive lifting function `Φ`.
+  transitive lifting function `Φ`, when `B` contains a CW complex as in the next theorems.
 * `TauCeti.BrownModel.fibrationHomologyIsoOfCocycleEq`: the isomorphism
   `TauCeti.BrownModel.fibrationHomologyIso` for a cocycle equal to that of the model.
 
@@ -86,8 +90,10 @@ the chains on `E` is a quasi-isomorphism, so is that of `M` moved to another pha
 * `TauCeti.BrownModel.quasiIso_fibrationComparisonCochainMap_iff`: the fibration comparison is a
   quasi-isomorphism exactly when every relative cycle is a relative boundary.
 * `TauCeti.BrownModel.quasiIso_fibrationComparisonCochainMap`,
-  `TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap`: for a CW base, both comparisons
-  are quasi-isomorphisms.
+  `TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap`: both comparisons are
+  quasi-isomorphisms when a CW complex `C ⊆ B` contains the path component of `b` and the end points
+  of `E'`, and `b` is joined by paths to the centres of the cells of `C`, for instance when `C = B`
+  is path connected.
 * `TauCeti.BrownModel.coefficientCochainComplexMap_comp_fibrationComparisonCochainMap`: naturality
   of the fibration comparison in maps over `B`.
 * `TauCeti.BrownModel.homologyMap_coefficientCochainComplexMap_fibrationHomologyIso_hom`:
@@ -236,8 +242,10 @@ theorem projFibrationComparisonCochainMap_eq_comp_endpoint (M : BrownModel B b H
 /-- **Brown's theorem in homology**, the fibration theorem of Barraud, Damian, Humilière and
 Oancea for a Brown model. Let `p : E → B` be a map and `M` a Brown model at `b` whose fibration
 comparison followed by the projection `E' → E` is a quasi-isomorphism, as it is when a CW complex
-`C ⊆ B` contains the path component of `b` and the end points of the Moore-path replacement of `p`
-(`TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap`) and when `B` is path connected
+`C ⊆ B` contains the path component of `b` and the end points of the Moore-path replacement of `p`,
+and `b` is joined by paths to the centres of all the cells of `C`
+(`TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap`), and when `B` is path connected
+and the spaces and the ring lie in `Type`
 (`TauCeti.BrownModel.quasiIso_projFibrationComparisonCochainMap_of_pathConnectedSpace`). The
 homology in degree `-n` of the twisted complex of `M` with coefficients in the DG local system
 `C_*(F'_b)` of `p`, the homology of `B` with coefficients in `C_*(F'_b)`, is isomorphic to the
@@ -323,6 +331,25 @@ theorem fibrationHomologyIso_copy (p : C(Z, B)) [QuasiIso (M.projFibrationCompar
   -- `QuasiIso` instances, which are proofs, then agree.
   rfl
 
+/-- The fibration comparison of a copy of a Brown model (`TauCeti.BrownModel.copy`) is a
+quasi-isomorphism when that of the model is. -/
+instance quasiIso_projFibrationComparisonCochainMap_copy (p : C(Z, B))
+    [QuasiIso (M.projFibrationComparisonCochainMap p)] :
+    QuasiIso ((M.copy m hm).projFibrationComparisonCochainMap p) := by
+  subst hm
+  rwa [copy_eq]
+
+/-- Brown's isomorphism for a cocycle equal to that of the model is induced by the fibration
+comparison of the copy of the model with this cocycle, followed by the identification of the
+homology of the reindexed chain complex. -/
+theorem fibrationHomologyIsoOfCocycleEq_hom (p : C(Z, B))
+    [QuasiIso (M.projFibrationComparisonCochainMap p)] (n : ℕ) :
+    (fibrationHomologyIsoOfCocycleEq hm p n).hom =
+      homologyMap ((M.copy m hm).projFibrationComparisonCochainMap p) (-n) ≫
+        (((normalizedCubicalChainComplex R).obj (TopCat.of Z)).extendHomologyIso
+          ComplexShape.embeddingDownNat rfl).hom := by
+  rw [← fibrationHomologyIso_copy, fibrationHomologyIso_hom]
+
 /-- **Naturality of Brown's isomorphism in maps over `B`**, for a cocycle equal to that of the
 model: the map induced in homology by the morphism of DG local systems of a map `l : Z → W` over `B`
 is `l_*` on the total spaces. -/
@@ -369,28 +396,21 @@ private theorem projFibrationComparisonCochainMap_copy_changePhantom
     (p : C(E, B)) :
     ((M.changePhantom H).copy m hM').projFibrationComparisonCochainMap p =
       (M.copy m hM).projFibrationComparisonCochainMap p := by
-  refine HomologicalComplex.hom_ext _ _ fun i ↦ ?_
-  by_cases hi : ∃ n, ComplexShape.embeddingDownNat.f n = i
-  · obtain ⟨n, hn⟩ := hi
-    refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
-    refine (ModuleCat.mono_iff_injective (((normalizedCubicalChainComplex R).obj
-      (TopCat.of E)).extendXIso ComplexShape.embeddingDownNat hn).hom).1 inferInstance
-        (cubicalChainModuleLof_injective (G := H) n ?_)
-    -- Both sides are push-forwards of the fibration comparisons, which differ by the change of
-    -- phantom monoid.
-    refine (projFibrationComparisonCochainMap_f_apply _ p hn x).trans <| Eq.trans ?_ <|
-      (congrArg (cubicalChainModulePhantomEquiv E H' H R)
-        (projFibrationComparisonCochainMap_f_apply (M.copy m hM) p hn x).symm).trans
-          (cubicalChainModulePhantomEquiv_lof _)
-    rw [fibrationComparison_copy_changePhantom M hM hM', cubicalChainModulePhantomEquiv_apply,
-      cubicalChainModuleLinearMap_linearMap, cubicalChainModulePhantomEquiv_apply,
-      cubicalChainModuleLinearMap_linearMap, ContinuousMap.comp_id, ContinuousMap.id_comp]
-    -- The two sides differ only in the cocycles `((M.changePhantom H).copy m hM').cocycle` and
-    -- `(M.copy m hM).cocycle` of the equivalences applied to `x`, both `m` by unfolding `copy`
-    -- (`TauCeti.BrownModel.copy_cocycle`). The type of `x` mentions the first one, so
-    -- `copy_cocycle` cannot be rewritten in the goal.
-    rfl
-  · exact (isZero_extend_X _ _ i fun n h ↦ hi ⟨n, h⟩).eq_of_tgt _ _
+  refine hom_extend_normalizedCubicalChainComplex_ext H fun {n i} hn x ↦ ?_
+  -- Both sides are push-forwards of the fibration comparisons, which differ by the change of
+  -- phantom monoid.
+  refine (projFibrationComparisonCochainMap_f_apply _ p hn x).trans <| Eq.trans ?_ <|
+    (congrArg (cubicalChainModulePhantomEquiv E H' H R)
+      (projFibrationComparisonCochainMap_f_apply (M.copy m hM) p hn x).symm).trans
+        (cubicalChainModulePhantomEquiv_lof _)
+  rw [fibrationComparison_copy_changePhantom M hM hM', cubicalChainModulePhantomEquiv_apply,
+    cubicalChainModuleLinearMap_linearMap, cubicalChainModulePhantomEquiv_apply,
+    cubicalChainModuleLinearMap_linearMap, ContinuousMap.comp_id, ContinuousMap.id_comp]
+  -- The two sides differ only in the cocycles `((M.changePhantom H).copy m hM').cocycle` and
+  -- `(M.copy m hM).cocycle` of the equivalences applied to `x`, both `m` by unfolding `copy`
+  -- (`TauCeti.BrownModel.copy_cocycle`). The type of `x` mentions the first one, so
+  -- `copy_cocycle` cannot be rewritten in the goal.
+  rfl
 
 /-- **Brown's theorem survives a change of phantom parameter**: if the fibration comparison of a
 Brown model `M` to the chains on the total space of `p : E → B` is a quasi-isomorphism, so is that
@@ -443,10 +463,11 @@ variable {E E'' B : Type u} [TopologicalSpace E] [TopologicalSpace E''] [Topolog
 
 include τ hC in
 /-- **Brown's theorem as a quasi-isomorphism.** Let `C ⊆ B` be a CW complex containing the path
-component of `b`, and `p : E → B` a map whose Moore-path replacement has its end points in `C`.
-For every Brown model `M` at `b`, the fibration comparison is a quasi-isomorphism from the twisted
-complex of `M` with coefficients in the DG local system `C_*(F'_b)` of `p` to the chains on the
-total space `E'` of the Moore-path replacement. -/
+component of `b`, with a Moore path `τ n j` from `b` to the centre of every cell, and `p : E → B` a
+map whose Moore-path replacement has its end points in `C`. For every Brown model `M` at `b`, the
+fibration comparison is a quasi-isomorphism from the twisted complex of `M` with coefficients in the
+DG local system `C_*(F'_b)` of `p` to the chains on the total space `E'` of the Moore-path
+replacement. -/
 theorem quasiIso_fibrationComparisonCochainMap {p : C(E, B)} (hpC : range (endpoint p) ⊆ C) :
     QuasiIso (M.fibrationComparisonCochainMap p) :=
   (M.quasiIso_fibrationComparisonCochainMap_iff p).2 fun u w hu hw ↦
@@ -454,10 +475,10 @@ theorem quasiIso_fibrationComparisonCochainMap {p : C(E, B)} (hpC : range (endpo
 
 include τ hC in
 /-- **Brown's theorem to the chains on `E`.** Let `C ⊆ B` be a CW complex containing the path
-component of `b`, and `p : E → B` a map whose Moore-path replacement has its end points in `C`.
-For every Brown model `M` at `b`, the fibration comparison followed by the projection `E' → E` is
-a quasi-isomorphism from the twisted complex of `M` with coefficients in `C_*(F'_b)` to the chains
-on `E`. -/
+component of `b`, with a Moore path `τ n j` from `b` to the centre of every cell, and `p : E → B` a
+map whose Moore-path replacement has its end points in `C`. For every Brown model `M` at `b`, the
+fibration comparison followed by the projection `E' → E` is a quasi-isomorphism from the twisted
+complex of `M` with coefficients in `C_*(F'_b)` to the chains on `E`. -/
 theorem quasiIso_projFibrationComparisonCochainMap {p : C(E, B)}
     (hpC : range (endpoint p) ⊆ C) :
     QuasiIso (M.projFibrationComparisonCochainMap p) := by
@@ -467,8 +488,9 @@ theorem quasiIso_projFibrationComparisonCochainMap {p : C(E, B)}
   infer_instance
 
 /-- **Brown's theorem for a transitive lifting function.** Let `C ⊆ B` be a CW complex containing
-the path component of `b`, `p : E → B` a map whose Moore-path replacement has its end points in
-`C`, and `Φ` a transitive Moore lifting function for `p`. For every Brown model `M` at `b`, the
+the path component of `b`, with a Moore path `τ n j` from `b` to the centre of every cell,
+`p : E → B` a map whose Moore-path replacement has its end points in `C`, and `Φ` a transitive Moore
+lifting function for `p`. For every Brown model `M` at `b`, the
 homology in degree `-n` of the twisted complex of `M` with coefficients in the DG local system
 `C_*(F)_Φ` of `Φ` on the fibre `F = p⁻¹(b)` is isomorphic to the cubical singular homology `H_n(E)`
 of the total space. It is `TauCeti.BrownModel.fibrationHomologyIso` composed with the inverse of

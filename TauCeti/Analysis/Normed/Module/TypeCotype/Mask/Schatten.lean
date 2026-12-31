@@ -65,13 +65,11 @@ variable {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0∞} [Fact (1 ≤ p)] {ν : Me
 `S_p(E', F')`. This holds for every coefficient law and every moment. -/
 theorem maskConst_schattenClass_le_of_linearIsometry (W : E →ₗᵢ[𝕜] E') (U : F →ₗᵢ[𝕜] F') :
     maskConst (SchattenClass 𝕜 p E F) M ν s ≤ maskConst (SchattenClass 𝕜 p E' F') M ν s := by
-  let f := SchattenClass.compCompₗ (p := p) U.toContinuousLinearMap
-    (ContinuousLinearMap.adjoint W.toContinuousLinearMap)
-  have hf (X : SchattenClass 𝕜 p E F) : ‖f X‖ = ‖X‖ := eNorm_eq_iff_norm_eq.mp <| by
-    rw [SchattenClass.enorm_eq_schattenGauge, SchattenClass.toContinuousLinearMap_compCompₗ,
-      schattenGauge_linearIsometry_comp_comp_adjoint, SchattenClass.enorm_eq_schattenGauge]
-  simpa using maskConst_le_of_distortion (M := M) (ν := ν) (s := s) f (b := 1) (D := 1) one_pos
-    (fun X ↦ by simp [hf]) (fun X ↦ by simp [hf])
+  have hf (X : SchattenClass 𝕜 p E F) : ‖(U.schattenClassMap W).toLinearMap X‖ = ‖X‖ :=
+    (U.schattenClassMap W).norm_map X
+  simpa using maskConst_le_of_distortion (M := M) (ν := ν) (s := s)
+    (U.schattenClassMap (p := p) W).toLinearMap (b := 1) (D := 1) one_pos
+    (fun X ↦ by rw [hf]; simp) (fun X ↦ by rw [hf]; simp)
 
 variable [IsProbabilityMeasure ν]
 

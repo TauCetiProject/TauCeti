@@ -64,7 +64,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 `TauCeti.SymplecticForm.not_accPt_setOf_floerConformalSection_eq_zero_of_injective` for a weight `ρ`
 of bounded geometry on an open set `U` with finite complement, with the conditions on the Floer data
 and the bound on `ρ^(-1/2) ∂t u` required only over `U`, stated for weak solutions. The Hamiltonian
-vector fields of `K_s(z)` and `K_t(z)` are assumed differentiable on all of `V` for `z ∈ U`, whereas
+vector field of `K_t(z)` is assumed differentiable on all of `V` for `z ∈ U`, whereas
 that theorem needs this only along `u`. Let `u`,
 continuous on `U`, solve the Floer equation on `U`, with linearized operator
 `D_u : W^{1,p}_0(U) → Lᵖ(U, ρ ds dt)`, `2 < p < ∞`, injective with closed range; the equation and
@@ -83,7 +83,6 @@ theorem exists_pos_forall_eq_zero_of_injective_floerConformalW1pOperator
     (hJ'u : UniformEquicontinuous fun z : U ↦ J' z)
     (hG : ∀ z ∈ U, ∀ y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z ∈ U, ∀ y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous fun z : U ↦ G' z)
-    (hKs : ∀ z ∈ U, ∀ y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z ∈ U, ∀ y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {u : ℝ × ℝ → V} (hu : ContinuousOn u U)
     (huB : ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ B)
@@ -99,7 +98,7 @@ theorem exists_pos_forall_eq_zero_of_injective_floerConformalW1pOperator
           ω.floerConformalZerothOrder ρ J Ks Kt z (u z + continuousValue p hρ x z) = 0) →
       x = 0 := by
   obtain ⟨S, -, hS, hSiff⟩ := exists_hasStrictFDerivAt_forall_eq_zero_iff_of_finite_compl hρ hU hp
-    hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hKt hu huB huF
+    hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'u hG hG'K hG'u hKt hu huB huF
   -- No other zero of the section lies in a ball of radius `r` about `0`.
   have hiso := not_accPt_levelSet_of_injective_of_isClosed_range (c := 0) hS.hasFDerivAt hinj
     hclosed
@@ -113,7 +112,7 @@ finitely many points, `ρ` a weight of bounded geometry on `U` and `2 < p < ∞`
 every map `ξ` of class `C²` on `U` whose orthonormal jet `(ξ, ρ^(-1/2) ∂s ξ, ρ^(-1/2) ∂t ξ)` lies in
 `Lᵖ(U, ρ ds dt)` has its class in `W^{1,p}_0(U)`. Let the Floer data `(J, K_s, K_t)` satisfy the
 hypotheses of `TauCeti.SymplecticForm.not_accPt_setOf_floerConformalSection_eq_zero_of_injective`
-over the points of `U`, with the Hamiltonian vector fields of `K_s(z)` and `K_t(z)` differentiable
+over the points of `U`, with the Hamiltonian vector field of `K_t(z)` differentiable
 on all of `V` for `z ∈ U`, whereas that theorem needs this only along `u`. Let `u`, `C²` on `U`
 with `ρ^(-1/2) ∂t u` bounded there, solve the Floer equation on `U`, with linearized operator
 `D_u : W^{1,p}_0(U) → Lᵖ(U, ρ ds dt)` injective with closed range. If `w_k` are solutions of class
@@ -132,7 +131,6 @@ theorem eventually_eqOn_of_injective_floerConformalW1pOperator
     (hJ'u : UniformEquicontinuous fun z : U ↦ J' z)
     (hG : ∀ z ∈ U, ∀ y, HasFDerivAt (ω.floerConformalZerothOrder ρ J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z ∈ U, ∀ y, ‖G' z y‖ ≤ L) (hG'u : UniformEquicontinuous fun z : U ↦ G' z)
-    (hKs : ∀ z ∈ U, ∀ y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z ∈ U, ∀ y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {u : ℝ × ℝ → V} (hu : ContDiffOn ℝ 2 u U)
     (huB : ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ u z (0, 1)‖ ≤ B)
@@ -146,7 +144,7 @@ theorem eventually_eqOn_of_injective_floerConformalW1pOperator
       (𝓝 0)) :
     ∀ᶠ k in l, EqOn (w k) u U := by
   obtain ⟨r, hr, hiso⟩ := exists_pos_forall_eq_zero_of_injective_floerConformalW1pOperator hρ hU hp
-    hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'u hG hG'K hG'u hKs hKt hu.continuousOn huB huF hinj hclosed
+    hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'u hG hG'K hG'u hKt hu.continuousOn huB huF hinj hclosed
   have hd {f : ℝ × ℝ → V} (hf : ContDiffOn ℝ 2 f U) (z : ℝ × ℝ) (hz : z ∈ U) :
       DifferentiableAt ℝ f z :=
     (hf.contDiffAt (hρ.isWeight.isOpen.mem_nhds hz)).differentiableAt two_ne_zero

@@ -37,7 +37,7 @@ hypotheses: the bound `δ ≤ F(e₀, e₁) + F(e₂, e₃) + K` of the defect d
 component of `F`, and the bound `F(v, J v) ≤ ((1 + κ) δ + K) ‖v‖²` of the Hermitian part of `F`.
 Both follow from the curvature equation together with Taubes's coarse bounds
 
-`|φ|² + |β|² ≤ 1 + K / r`,  `|β|² ≤ (K / r) w₊ + K / r²`,
+`|φ|² ≤ 1 + K / r`,  `|β|² ≤ (K / r) w₊ + K / r²`,
 `|F⁻| ≤ (r / (4 √2)) (1 + C / √r) w₊ + C`,
 
 where `w₊ = max (1 - |φ|²) 0` and `F⁻ = (F - ⋆F) / 2`, and a bound `|η| ≤ H` on the forcing, with
@@ -122,13 +122,13 @@ include h₀ h₂₃ hQ he
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- **The defect density is bounded by the Kähler component of a two-form.** If the two-vector of
 the two-form `G` satisfies the curvature equation `G + ⋆G = (r / 4) ω - q(√r (φ + β)) - η` with
-`r > 0`, `K ≥ 0` and `‖φ‖² + ‖β‖² ≤ 1 + K / r`, then the defect density
+`r > 0`, `K ≥ 0` and `‖φ‖² ≤ 1 + K / r`, then the defect density
 `δ = (r / 4) |1 - ‖φ‖² - ‖β‖²|` satisfies `δ ≤ G(e₀, e₁) + G(e₂, e₃) + K / 2 + √2 ‖η‖ / 2`
 (`TauCeti.SeibergWitten.div_mul_abs_one_sub_sub_le_inner_add`). -/
 theorem div_mul_abs_one_sub_sub_le_apply_add_apply_add {G : E [⋀^Fin 2]→L[ℝ] ℝ}
     {φ β : positiveHalfSpinors o ρ} {η : ⋀[ℝ]^2 E} {r K : ℝ} (hr : 0 < r) (hK : 0 ≤ K)
     (hφ : cliffordProjection o ρ J.kahlerForm φ = φ)
-    (hβ : cliffordProjection o ρ J.kahlerForm β = 0) (hφβ : ‖φ‖ ^ 2 + ‖β‖ ^ 2 ≤ 1 + K / r)
+    (hβ : cliffordProjection o ρ J.kahlerForm β = 0) (hφK : ‖φ‖ ^ 2 ≤ 1 + K / r)
     (hGeq : (alternatingFormEquiv E 2).symm G +
         o.hodgeStar hkl ((alternatingFormEquiv E 2).symm G) = (r / 4) • J.kahlerForm -
         (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (φ + β)) : ⋀[ℝ]^2 E) - η) :
@@ -136,7 +136,7 @@ theorem div_mul_abs_one_sub_sub_le_apply_add_apply_add {G : E [⋀^Fin 2]→L[�
   have h := div_mul_abs_one_sub_sub_le_inner_add hQ hkl
     (AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he)
     (AlmostComplexStructure.norm_kahlerForm_sq_eq_two
-      (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)) hφ hβ hr hK hφβ hGeq
+      (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃)) hφ hβ hr hK hφK hGeq
   rwa [AlmostComplexStructure.inner_kahlerForm_alternatingFormEquiv_symm h₀ h₂₃] at h
 
 omit [MeasurableSpace E] [BorelSpace E] in
@@ -170,7 +170,7 @@ theorem apply_apply_le_of_add_hodgeStar_eq {G : E [⋀^Fin 2]→L[ℝ] ℝ}
 a closed `C¹` two-form field on the ball `ball c R`, and let `φ`, `β` be continuous fields of
 positive half-spinors in the canonical line of `J` and in its complement. Suppose that on the ball
 the curvature equation `F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η` holds, with `r ≥ 1`, Taubes's
-coarse bounds `‖φ‖² + ‖β‖² ≤ 1 + K / r`, `‖β‖² ≤ (K / r) w₊ + K / r²` and
+coarse bounds `‖φ‖² ≤ 1 + K / r`, `‖β‖² ≤ (K / r) w₊ + K / r²` and
 `‖F⁻‖ ≤ (r / (4 √2)) (1 + C / √r) w₊ + C`, where `w₊ = max (1 - ‖φ‖²) 0` and `F⁻ = (F - ⋆F) / 2`,
 and a forcing bound `‖η‖ ≤ H`, where `K, C ≥ 0`. Then the defect energy `ν = δ dμ`,
 `δ = (r / 4) |1 - ‖φ‖² - ‖β‖²|`, satisfies at every radius `0 < σ < R`
@@ -185,7 +185,7 @@ theorem measure_closedBall_le_mul_deriv_add_of_add_hodgeStar_eq
     (hφc : ContinuousOn φ (ball c R)) (hβc : ContinuousOn β (ball c R))
     (hφ : ∀ x ∈ ball c R, cliffordProjection o ρ J.kahlerForm (φ x) = φ x)
     (hβ : ∀ x ∈ ball c R, cliffordProjection o ρ J.kahlerForm (β x) = 0)
-    (hφβ : ∀ x ∈ ball c R, ‖φ x‖ ^ 2 + ‖β x‖ ^ 2 ≤ 1 + K / r)
+    (hφK : ∀ x ∈ ball c R, ‖φ x‖ ^ 2 ≤ 1 + K / r)
     (hβK : ∀ x ∈ ball c R, ‖β x‖ ^ 2 ≤ K / r * max (1 - ‖φ x‖ ^ 2) 0 + K / r ^ 2)
     (hη : ∀ x ∈ ball c R, ‖η x‖ ≤ H)
     (hFeq : ∀ x ∈ ball c R, (alternatingFormEquiv E 2).symm (F x) +
@@ -217,7 +217,7 @@ theorem measure_closedBall_le_mul_deriv_add_of_add_hodgeStar_eq
     have hsH : 0 ≤ √2 * H := by positivity
     exact max_le (by nlinarith [mul_nonneg hC₀ hK]) (by nlinarith [mul_nonneg hC₀ hK])
   refine (toReal_defectMeasure_closedBall_le_mul_deriv_add (μ := μ) h₀ h₂₃ hkl he hr hK hC₀ hF
-    hdF hφc hβc hcurv hφβ hβB hFm hσ).trans ?_
+    hdF hφc hβc hcurv hφK hβB hFm hσ).trans ?_
   gcongr
 
 /-- **Quadratic lower bound for the defect energy where `α` is small.** Fix constants
@@ -228,7 +228,7 @@ field, let `φ`, `β` be continuous fields of positive half-spinors in the canon
 in its complement, and let `α` be a differentiable function with `|α| = |φ|` (the coefficient of
 `φ = α u₀`), whose covariant derivative for the connection form `b` is `∇_a α`. Suppose that on
 the ball the curvature equation `F + ⋆F = (r / 4) ω - q(√r (φ + β)) - η` holds, with Taubes's
-coarse bounds `|φ|² + |β|² ≤ 1 + K / r`, `|β|² ≤ (K / r) w₊ + K / r²`,
+coarse bounds `|φ|² ≤ 1 + K / r`, `|β|² ≤ (K / r) w₊ + K / r²`,
 `|∇_a α|² ≤ K r w₊ + K` and `‖F⁻‖ ≤ (r / (4 √2)) (1 + C / √r) w₊ + C`, where
 `w₊ = max (1 - |φ|²) 0` and `F⁻ = (F - ⋆F) / 2`, and the forcing bound `‖η‖ ≤ H`. If
 `|α(x₀)|² ≤ s₀`, for instance if `x₀` is a zero of `α` (`s₀ = 0`), then the defect energy
@@ -244,7 +244,7 @@ theorem exists_forall_ofReal_mul_sq_le_measure_closedBall_of_add_hodgeStar_eq {K
       (∀ x ∈ ball x₀ R, DifferentiableAt ℝ α x) → (∀ x ∈ ball x₀ R, ‖φ x‖ = ‖α x‖) →
       (∀ x ∈ ball x₀ R, cliffordProjection o ρ J.kahlerForm (φ x) = φ x) →
       (∀ x ∈ ball x₀ R, cliffordProjection o ρ J.kahlerForm (β x) = 0) →
-      (∀ x ∈ ball x₀ R, ‖φ x‖ ^ 2 + ‖β x‖ ^ 2 ≤ 1 + K / r) →
+      (∀ x ∈ ball x₀ R, ‖φ x‖ ^ 2 ≤ 1 + K / r) →
       (∀ x ∈ ball x₀ R, ‖β x‖ ^ 2 ≤ K / r * max (1 - ‖φ x‖ ^ 2) 0 + K / r ^ 2) →
       (∀ x ∈ ball x₀ R, ‖covariantDeriv b α x‖ ^ 2 ≤ K * r * max (1 - ‖φ x‖ ^ 2) 0 + K) →
       (∀ x ∈ ball x₀ R, ‖η x‖ ≤ H) →
@@ -263,13 +263,13 @@ theorem exists_forall_ofReal_mul_sq_le_measure_closedBall_of_add_hodgeStar_eq {K
       (K' := ((1 + C) * K + √2 * H / 2 + C) * (μ.toSphere.real univ / 2 + μ.real (ball (0 : E) 1)))
       (by positivity) hR hs₀
   refine ⟨c₀, hc₀, c, hc, ρ₀, hρ₀, fun r hr hrK F φ β α b η x₀ hF hdF hφc hβc hα hφα hφ hβ
-    hφβ hβK hgrad hη hFeq hFm hx₀ ↦ ?_⟩
+    hφK hβK hgrad hη hFeq hFm hx₀ ↦ ?_⟩
   rw [defectMeasure_def]
-  refine hdens r hr hrK φ β α b x₀ hφc hβc hα hφα hφβ hβK hgrad (fun s hs ↦ ?_) hx₀
+  refine hdens r hr hrK φ β α b x₀ hφc hβc hα hφα hφK hβK hgrad (fun s hs ↦ ?_) hx₀
   -- Taubes's monotonicity inequality holds at every radius below `R`.
   rw [← defectMeasure_def μ r φ β, zero_mul, add_zero, mul_one]
   exact (measure_closedBall_le_mul_deriv_add_of_add_hodgeStar_eq (μ := μ) h₀ h₂₃ hQ hkl he hr hK
-    hC hF hdF hφc hβc hφ hβ hφβ hβK hη hFeq hFm hs).trans_eq (by ring)
+    hC hF hdF hφc hβc hφ hβ hφK hβK hη hFeq hFm hs).trans_eq (by ring)
 
 /-- **Covering the set where `α` is small.** Fix constants `K, C, H ≥ 0`, a radius `R > 0` and a
 threshold `s₀ < 1`. There are constants `c₀, c, ρ₀ > 0` with the following property. Let `r ≥ 1`
@@ -291,7 +291,7 @@ theorem exists_forall_coveringNumber_le_of_add_hodgeStar_eq {K C H R s₀ : ℝ}
       (∀ x ∈ U, DifferentiableAt ℝ α x) → (∀ x ∈ U, ‖φ x‖ = ‖α x‖) →
       (∀ x ∈ U, cliffordProjection o ρ J.kahlerForm (φ x) = φ x) →
       (∀ x ∈ U, cliffordProjection o ρ J.kahlerForm (β x) = 0) →
-      (∀ x ∈ U, ‖φ x‖ ^ 2 + ‖β x‖ ^ 2 ≤ 1 + K / r) →
+      (∀ x ∈ U, ‖φ x‖ ^ 2 ≤ 1 + K / r) →
       (∀ x ∈ U, ‖β x‖ ^ 2 ≤ K / r * max (1 - ‖φ x‖ ^ 2) 0 + K / r ^ 2) →
       (∀ x ∈ U, ‖covariantDeriv b α x‖ ^ 2 ≤ K * r * max (1 - ‖φ x‖ ^ 2) 0 + K) →
       (∀ x ∈ U, ‖η x‖ ≤ H) →
@@ -308,14 +308,14 @@ theorem exists_forall_coveringNumber_le_of_add_hodgeStar_eq {K C H R s₀ : ℝ}
   obtain ⟨c₀, hc₀, c, hc, ρ₀, hρ₀, hdens⟩ :=
     exists_forall_ofReal_mul_sq_le_measure_closedBall_of_add_hodgeStar_eq (μ := μ) (ρ := ρ) h₀ h₂₃
       hQ hkl he hK hC hH hR hs₀
-  refine ⟨c₀, hc₀, c, hc, ρ₀, hρ₀, fun r hr hrK F φ β α b η U Z hF hdF hφc hβc hα hφα hφ hβ hφβ
+  refine ⟨c₀, hc₀, c, hc, ρ₀, hρ₀, fun r hr hrK F φ β α b η U Z hF hdF hφc hβc hα hφα hφ hβ hφK
     hβK hgrad hη hFeq hFm hZ σ hσ hσρ₀ hrσ ↦ ?_⟩
   refine TauCeti.coveringNumber_le_of_mul_sq_le_measure_closedBall_of_sq_le hc
     (fun x hx ↦ ?_) hσ hσρ₀ hrσ
   obtain ⟨hx₀, hU⟩ := hZ x hx
   exact hdens r hr hrK F φ β α b η x (fun y hy ↦ hF y (hU hy)) (fun y hy ↦ hdF y (hU hy))
     (hφc.mono hU) (hβc.mono hU) (fun y hy ↦ hα y (hU hy)) (fun y hy ↦ hφα y (hU hy))
-    (fun y hy ↦ hφ y (hU hy)) (fun y hy ↦ hβ y (hU hy)) (fun y hy ↦ hφβ y (hU hy))
+    (fun y hy ↦ hφ y (hU hy)) (fun y hy ↦ hβ y (hU hy)) (fun y hy ↦ hφK y (hU hy))
     (fun y hy ↦ hβK y (hU hy)) (fun y hy ↦ hgrad y (hU hy)) (fun y hy ↦ hη y (hU hy))
     (fun y hy ↦ hFeq y (hU hy)) (fun y hy ↦ hFm y (hU hy)) hx₀
 

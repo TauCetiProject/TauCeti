@@ -171,7 +171,7 @@ private theorem fixedMap_surjective_of_pos (hn : 0 < n)
   have hyF : (y : N) ∈ hI.weightSpaceOneSubcomodule N := by
     apply (hI.mem_weightSpaceOneSubcomodule_iff_coact_corestrict N _).mpr
     rw [Comodule.corestrict_coact_apply, Comodule.mem_fixedSubcomodule.mp y.property]
-    simp [BialgHom.toCoalgHom_apply]
+    simp
   obtain ⟨m, hmy, hm⟩ := exists_specialLinear_fixed_preimage n a ha ⟨y, hyF⟩ y.property
   -- The lifted vector is fixed by both subgroups, hence by every ambient point.
   refine ⟨⟨m, fixed_of_center_and_specialLinear n hn (m : M) ?_ hm⟩, Subtype.ext ?_⟩
