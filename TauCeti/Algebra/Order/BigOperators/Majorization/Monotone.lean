@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Monotone.Monovary
 public import TauCeti.Algebra.Order.BigOperators.Majorization
+import Mathlib.Order.Monotone.MonovaryOrder
 
 /-!
 # Majorization of increasing tuples
@@ -14,6 +15,9 @@ public import TauCeti.Algebra.Order.BigOperators.Majorization
 For increasing tuples the dominance criterion compares the partial sums of the smallest
 coordinates in the reverse direction. This form is useful when invariant factors are
 ordered by increasing divisibility.
+
+If addition is cancellative, then on vectors that are ordered the same way, for instance on
+increasing tuples, majorization is antisymmetric: `TauCeti.Majorizes.eq_of_monovary`.
 
 Majorizations of vectors on any finite type add when the upper bounds are ordered the same way, for
 example when both are monotone (`TauCeti.Majorizes.add_of_monovary`). The reason is that the largest
@@ -63,6 +67,18 @@ theorem majorizes_iff_prefixSum_of_monotone [IsOrderedCancelAddMonoid M]
     rcases le_total k n with hk | hk
     · exact (hcompare hs k hk).mpr (h (n - k))
     · simpa only [prefixSum_of_le hk, Function.comp_apply, Equiv.sum_comp] using hs.le
+
+/-- Over an ordered cancellative additive monoid, two vectors that are ordered the same way and
+majorize each other are equal. -/
+theorem Majorizes.eq_of_monovary {ι : Type*} [Fintype ι] [IsOrderedCancelAddMonoid M] {x y : ι → M}
+    (hxy : Majorizes x y) (hyx : Majorizes y x) (h : Monovary x y) : x = y := by
+  obtain ⟨_, hx, hy⟩ := h.exists_monotone
+  let e := Fintype.orderIsoFinOfCardEq ι rfl
+  rw [← majorizes_comp_equiv_iff e.toEquiv] at hxy hyx
+  obtain ⟨σ, hσ⟩ := majorizes_both_iff_exists_perm.1 ⟨hxy, hyx⟩
+  have hx' : Monotone ((y ∘ e) ∘ σ) := hσ ▸ hx.comp e.monotone
+  exact e.surjective.injective_comp_right
+    (hσ.trans (Tuple.unique_monotone (τ := 1) hx' (hy.comp e.monotone)))
 
 /-- Adding two majorizations preserves majorization when the two upper bounds are ordered the same
 way. -/

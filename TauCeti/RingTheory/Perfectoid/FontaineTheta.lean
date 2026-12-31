@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.WittVector.Complete
 public import TauCeti.RingTheory.AdicCompletion.Perfection
 public import TauCeti.RingTheory.Perfectoid.Untilt
 public import TauCeti.RingTheory.WittVector.Primitive.Quotient
+import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.Primitive.Torsion
 import Mathlib.Tactic.LinearCombination
 
@@ -62,6 +63,8 @@ characterises the generators of `ker θ` as its distinguished elements
 * `WittVector.exists_isDistinguished_mem_nonZeroDivisors_ker_fontaineTheta`: the same for an
   arbitrary nonzerodivisor `π : A` with `π ^ p ∣ p`, `[IsAdicComplete (span {π}) A]`, and bijective
   relative Frobenius.
+* `WittVector.isAdicComplete_span_pair_of_mem_ker_fontaineTheta`: `W(A♭)` is `(p, ξ)`-adically
+  complete for every `ξ` in the kernel of `θ`.
 * `WittVector.coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta`: the zeroth Witt coordinate of an
   element of `ker θ` lies in the Jacobson radical of `A♭`.
 * `WittVector.associated_of_ker_fontaineTheta_eq_span_of_isDistinguished`: a generator of `ker θ` is
@@ -199,16 +202,29 @@ section Kernel
 variable {A : Type*} [CommRing A] {p : ℕ} [Fact p.Prime] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (span {(p : A)}) A]
 
+/-- If `ξ ∈ ker θ`, then the tilt `A♭` is adically complete for the zeroth Witt coordinate
+of `ξ`. -/
+theorem isAdicComplete_span_coeff_zero_of_mem_ker_fontaineTheta {ξ : WittVector p (PreTilt A p)}
+    (hξ : ξ ∈ RingHom.ker (fontaineTheta A p)) :
+    IsAdicComplete (span {ξ.coeff 0}) (PreTilt A p) :=
+  Perfection.isAdicComplete_span_singleton_of_coeff_zero_eq_zero <|
+    (mk_fontaineTheta ξ).symm.trans (by rw [RingHom.mem_ker.mp hξ, map_zero])
+
+/-- **`A_inf` is `(p, ξ)`-adically complete** for every element `ξ` of the kernel of
+`θ : W(A♭) → A`: the tilt `A♭` is complete for the zeroth Witt coordinate of `ξ`. -/
+theorem isAdicComplete_span_pair_of_mem_ker_fontaineTheta {ξ : WittVector p (PreTilt A p)}
+    (hξ : ξ ∈ RingHom.ker (fontaineTheta A p)) :
+    IsAdicComplete (span {(p : WittVector p (PreTilt A p)), ξ}) (WittVector p (PreTilt A p)) :=
+  have := isAdicComplete_span_coeff_zero_of_mem_ker_fontaineTheta hξ
+  isAdicComplete_span_pair_of_dvd_coeff_zero (ϖ := ξ.coeff 0) (by simp) dvd_rfl
+
 /-- **Zeroth Witt coordinates of `ker θ` lie in the Jacobson radical.** If `ξ ∈ ker θ`, its zeroth
 Witt coordinate `ξ₀ ∈ A♭` reduces modulo `p` to `θ ξ = 0` (`WittVector.mk_fontaineTheta`), so
 `PreTilt A p` is `(ξ₀)`-adically complete and `ξ₀` lies in its Jacobson radical. -/
 theorem coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta {ξ : WittVector p (PreTilt A p)}
-    (hξ : ξ ∈ RingHom.ker (fontaineTheta A p)) : ξ.coeff 0 ∈ Ring.jacobson (PreTilt A p) := by
-  have h : PreTilt.coeff 0 (ξ.coeff 0) = 0 := by
-    rw [← mk_fontaineTheta, RingHom.mem_ker.mp hξ, map_zero]
-  have : IsAdicComplete (span {ξ.coeff 0}) (PreTilt A p) :=
-    Perfection.isAdicComplete_span_singleton_of_coeff_zero_eq_zero h
-  exact IsAdicComplete.le_jacobson _ (mem_span_singleton_self _)
+    (hξ : ξ ∈ RingHom.ker (fontaineTheta A p)) : ξ.coeff 0 ∈ Ring.jacobson (PreTilt A p) :=
+  have := isAdicComplete_span_coeff_zero_of_mem_ker_fontaineTheta hξ
+  IsAdicComplete.le_jacobson _ (mem_span_singleton_self _)
 
 /-- If `ξ` generates the kernel of Fontaine's map, it is a unit multiple of every distinguished
 element of the kernel. -/
