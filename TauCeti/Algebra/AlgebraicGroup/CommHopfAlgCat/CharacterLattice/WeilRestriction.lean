@@ -121,6 +121,7 @@ private theorem toMul_weilRestrictionCharacterEquiv_symm [Algebra.IsSeparable K 
 over the cosets `t` of the conjugates by `s t` of the pullbacks of `x t` along the projection
 `(Res_{L/K} G)_L → G`. Here the isomorphism of `Lᵃˡ` with `Kᵃˡ` attached to `σ` transports a
 character over `Lᵃˡ` to one over `Kᵃˡ`. -/
+@[simp]
 theorem val_weilRestrictionCharacterEquiv [Fintype (Field.absoluteGaloisGroup K ⧸ U)]
     (x : Field.absoluteGaloisGroup K ⧸ U → additiveCharacterGroup H) :
     (weilRestrictionCharacterEquiv σ hU H s x).toMul.val =

@@ -444,6 +444,7 @@ theorem factorInclusion_factorProjection (x : Ω ⊗[B] H) :
 function `h` on `G` gives the function `φ ⊗ id` of the universal point on the factor of a map
 `φ : B →ₐ[K] Ω`. If `φ` is not the structure map, the restriction of this function to the factor of
 the structure map is the constant given by the value of `h` at the identity. -/
+@[simp]
 theorem factorInclusion_map_universalPoint_of_ne {φ : B →ₐ[K] Ω}
     (hφ : φ ≠ IsScalarTower.toAlgHom K B Ω) (h : H) :
     factorInclusion K B H Ω
@@ -454,6 +455,7 @@ theorem factorInclusion_map_universalPoint_of_ne {φ : B →ₐ[K] Ω}
 
 /-- The composite of the inclusion with the projection to the factor of `σ ∘ (B → Ω)` is trivial,
 for an automorphism `σ` of `Ω` over `K` that moves the structure map. -/
+@[simp]
 theorem factorInclusion_smul_factorProjection {σ : Ω ≃ₐ[K] Ω}
     (hσ : σ • IsScalarTower.toAlgHom K B Ω ≠ IsScalarTower.toAlgHom K B Ω) (x : Ω ⊗[B] H) :
     factorInclusion K B H Ω (σ • factorProjection K B H Ω x) =

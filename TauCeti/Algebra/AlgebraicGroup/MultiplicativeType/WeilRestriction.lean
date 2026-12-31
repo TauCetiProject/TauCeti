@@ -89,8 +89,11 @@ theorem multiplicativeTypeCommHopfAlgProperty.weilRestriction
     (MulAction.exists_smul_eq (AlgebraicClosure L ≃ₐ[K] AlgebraicClosure L) _)
     hH.span_groupLike_algebraicClosure_eq_top)
 
+-- `implicit_reducible` lets `simp` identify the characters of `T.weilRestriction K` with those of its
+-- coordinate ring, so that the results for affine group schemes apply to them
 /-- The Weil restriction of a group of multiplicative type along a finite separable extension. -/
-@[expose] noncomputable def MultiplicativeTypeCommHopfAlgCat.weilRestriction
+@[expose, implicit_reducible]
+noncomputable def MultiplicativeTypeCommHopfAlgCat.weilRestriction
     (T : MultiplicativeTypeCommHopfAlgCat L) : MultiplicativeTypeCommHopfAlgCat K :=
   ⟨.of K (Algebra.WeilRestriction K L T.obj), T.property.weilRestriction K⟩
 
@@ -122,6 +125,7 @@ noncomputable def weilRestrictionCharacterEquiv :
 /-- On families of characters `weilRestrictionCharacterEquiv` is the isomorphism for affine group
 schemes. So `TauCeti.CommHopfAlgCat.val_weilRestrictionCharacterEquiv` gives the character of a
 family. -/
+@[simp]
 theorem weilRestrictionCharacterEquiv_apply
     (x : Field.absoluteGaloisGroup K ⧸ U → CommHopfAlgCat.additiveCharacterGroup T.obj.obj) :
     weilRestrictionCharacterEquiv σ hU T s x =
@@ -130,6 +134,7 @@ theorem weilRestrictionCharacterEquiv_apply
 /-- On characters of `Res_{L/K} T` the inverse of `weilRestrictionCharacterEquiv` is the inverse of
 the isomorphism for affine group schemes. So
 `TauCeti.CommHopfAlgCat.val_weilRestrictionCharacterEquiv_symm` gives the family of a character. -/
+@[simp]
 theorem weilRestrictionCharacterEquiv_symm_apply
     (χ : CommHopfAlgCat.additiveCharacterGroup (T.weilRestriction K).obj.obj) :
     (weilRestrictionCharacterEquiv σ hU T s).symm χ =

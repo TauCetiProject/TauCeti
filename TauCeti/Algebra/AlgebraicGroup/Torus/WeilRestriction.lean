@@ -55,8 +55,9 @@ theorem torusCommHopfAlgProperty.weilRestriction {H : FiniteTypeCommHopfAlgCat.{
 
 namespace TorusCommHopfAlgCat
 
+-- `implicit_reducible` as for `MultiplicativeTypeCommHopfAlgCat.weilRestriction`
 /-- The Weil restriction of a torus along a finite separable extension. -/
-@[expose] noncomputable def weilRestriction (T : TorusCommHopfAlgCat L) :
+@[expose, implicit_reducible] noncomputable def weilRestriction (T : TorusCommHopfAlgCat L) :
     TorusCommHopfAlgCat K :=
   ⟨.of K (Algebra.WeilRestriction K L T.obj), T.property.weilRestriction K⟩
 
@@ -67,6 +68,7 @@ theorem weilRestriction_obj (T : TorusCommHopfAlgCat L) :
 
 /-- The Weil restriction of a torus, regarded as a group of multiplicative type, is the Weil
 restriction of the group of multiplicative type. -/
+@[simp]
 theorem toMultiplicativeTypeCommHopfAlgCat_weilRestriction (T : TorusCommHopfAlgCat L) :
     toMultiplicativeTypeCommHopfAlgCat (T.weilRestriction K) =
       (toMultiplicativeTypeCommHopfAlgCat T).weilRestriction K := (rfl)

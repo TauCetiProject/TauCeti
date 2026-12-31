@@ -92,6 +92,7 @@ theorem algebraicClosureAlgEquivOfEmbedding_symm_apply (x : AlgebraicClosure K) 
 
 /-- The image in `G_K` of an element `τ` of `G_L` acts on the algebraic closure of `L` as `τ`, if
 the algebraic closures are identified through `σ`. -/
+@[simp↓]
 theorem autCongr_absoluteGaloisGroupExtend [FiniteDimensional K L]
     (τ : Field.absoluteGaloisGroup L) :
     (algebraicClosureAlgEquivOfEmbedding K L σ).symm.autCongr
