@@ -19,8 +19,8 @@ import TauCeti.Analysis.SpecialFunctions.QPochhammer.PowerSeries
 import TauCeti.LinearAlgebra.End.Centralizer.HallIdentity
 import TauCeti.LinearAlgebra.End.OrbitType.Charpoly
 import TauCeti.LinearAlgebra.End.OrbitType.Realization
-import TauCeti.LinearAlgebra.Matrix.Charpoly.CycleIndex
 import TauCeti.RingTheory.Polynomial.Monic.CycleIndex
+import TauCeti.RingTheory.Polynomial.Monic.QPochhammer
 
 /-!
 # The cycle index of the matrix algebra over a finite field

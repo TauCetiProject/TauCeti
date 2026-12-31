@@ -15,7 +15,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Card
 import TauCeti.RingTheory.Polynomial.Monic.EulerProduct
 import TauCeti.RingTheory.Polynomial.Monic.Multiplicative
-import TauCeti.SetTheory.Cardinal.Finite
+import TauCeti.RingTheory.Polynomial.Monic.QPochhammer
 
 /-!
 # The cycle index of the matrix algebra at size weights
@@ -38,8 +38,6 @@ Corollary 1.10.10.
 
 ## Main results
 
-* `TauCeti.Polynomial.MonicIrreducible.coeff_rescale_qPochhammerInvSeries`: the coefficients of the
-  factor of the product at `f`.
 * `TauCeti.hasProd_mk_finsum_finprod_pow_multiplicity_charpoly`: the cycle index at the weights
   `t_f ^ |λ|`.
 
@@ -69,25 +67,6 @@ section CycleIndex
 open PowerSeries
 
 variable {A : Type*} [CommRing A] [Algebra ℚ A] (t : MonicIrreducible F → A)
-
-omit [Finite F] in
-/-- The coefficients of the factor of the product at `f`: with `u = q ^ (-deg f)` and
-`U_u(y) = ∑_k yᵏ / (u; u)_k`, the coefficient of `xᵏ` in `U_u(u a x)` is
-`a ^ k * (uᵏ / (u; u)ₖ)`, for every weight `a`. -/
-theorem Polynomial.MonicIrreducible.coeff_rescale_qPochhammerInvSeries (f : MonicIrreducible F)
-    (a : A) (k : ℕ) :
-    coeff k (rescale (algebraMap ℚ A ((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree) * a)
-        (qPochhammerInvSeries (algebraMap ℚ A ((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree)))) =
-      a ^ k * algebraMap ℚ A (((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree) ^ k /
-        qPochhammer ((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree) ((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree)
-          k) := by
-  have hu (n : ℕ) : IsUnit (1 - ((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree) ^ (n + 1)) := by
-    simpa only [← pow_mul] using isUnit_one_sub_inv_natCard_pow F
-      (mul_ne_zero f.property.2.natDegree_pos.ne' n.succ_ne_zero)
-  rw [coeff_rescale, ← map_qPochhammerInvSeries (algebraMap ℚ A) hu, PowerSeries.coeff_map,
-    coeff_qPochhammerInvSeries]
-  simp only [Ring.inverse_eq_inv', div_eq_mul_inv, map_mul, map_pow, mul_pow]
-  ring
 
 /-- The product over `f` of the coefficients of `x ^ v_f(p)` in the factors is the contribution of
 the matrices with characteristic polynomial `p` to the cycle index. -/

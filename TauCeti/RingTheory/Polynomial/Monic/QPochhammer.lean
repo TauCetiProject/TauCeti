@@ -45,6 +45,8 @@ derived from the formal statement.
   monic irreducible polynomials.
 * `TauCeti.hasProd_expand_rescale_qPochhammerInvSeries_monicIrreducible_ne_X`: the product over
   those other than `X`.
+* `TauCeti.Polynomial.MonicIrreducible.coeff_rescale_qPochhammerInvSeries`: the coefficients of
+  `U_u(u a X)` at `u = q ^ (-deg f)`, the factors of the cycle index at size weights.
 * `TauCeti.hasProd_inv_one_sub_X`: the product formula for `(1 - X)⁻¹`.
 * `TauCeti.hasProd_tprod_inv_one_sub_X`: the same as a double product over a normed field.
 
@@ -130,6 +132,35 @@ theorem hasProd_expand_rescale_qPochhammerInvSeries_monicIrreducible_ne_X
   · rw [Set.mulIndicator_of_mem (fun h ↦ hf (Subtype.ext h)), ite_eq_right hf, mul_one]
 
 end CommRing
+
+section Algebra
+
+variable {R A : Type*} [Semiring R] [CommRing A] [Algebra ℚ A]
+
+/-- The coefficients of the factor at `f` of the cycle index at size weights: for a monic
+irreducible polynomial `f` over a semiring with `q` elements, put `u = q ^ (-deg f)` and
+`U_u(y) = ∑_k yᵏ / (u; u)_k`. Then the coefficient of `xᵏ` in `U_u(u a x)` is
+`a ^ k * (uᵏ / (u; u)ₖ)`, for every weight `a`. This is
+`TauCeti.coeff_rescale_map_mul_qPochhammerInvSeries` at `u = q ^ (-deg f)`. -/
+theorem Polynomial.MonicIrreducible.coeff_rescale_qPochhammerInvSeries (f : MonicIrreducible R)
+    (a : A) (k : ℕ) :
+    coeff k (rescale (algebraMap ℚ A ((Nat.card R : ℚ)⁻¹ ^ f.val.natDegree) * a)
+        (qPochhammerInvSeries (algebraMap ℚ A ((Nat.card R : ℚ)⁻¹ ^ f.val.natDegree)))) =
+      a ^ k * algebraMap ℚ A (((Nat.card R : ℚ)⁻¹ ^ f.val.natDegree) ^ k /
+        qPochhammer ((Nat.card R : ℚ)⁻¹ ^ f.val.natDegree) ((Nat.card R : ℚ)⁻¹ ^ f.val.natDegree)
+          k) := by
+  -- A monic irreducible polynomial is not `1`, so `R` is nontrivial and `f` has positive degree.
+  have : Nontrivial R := by
+    by_contra h
+    rw [not_nontrivial_iff_subsingleton] at h
+    exact f.property.2.not_isUnit (isUnit_of_subsingleton _)
+  have hd : f.val.natDegree ≠ 0 :=
+    fun h ↦ f.property.2.not_isUnit (f.property.1.natDegree_eq_zero.mp h ▸ isUnit_one)
+  have hu (n : ℕ) : IsUnit (1 - ((Nat.card R : ℚ)⁻¹ ^ f.val.natDegree) ^ (n + 1)) := by
+    simpa only [← pow_mul] using isUnit_one_sub_inv_natCard_pow R (mul_ne_zero hd n.succ_ne_zero)
+  rw [coeff_rescale_map_mul_qPochhammerInvSeries _ hu, Ring.inverse_eq_inv', div_eq_mul_inv]
+
+end Algebra
 
 /-- **The product formula for `(1 - X)⁻¹`.** Over a finite field with `q` elements, let `β*(n)` be
 the number of monic irreducible polynomials of degree `n` other than `X`. Over a field of
