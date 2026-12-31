@@ -8,8 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import TauCeti.AlgebraicGeometry.Quotient.ComoduleAlgebra
-import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
-import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.GeometricallyReductive.Basic
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.GroupAction.ClosedOrbit
@@ -124,8 +123,8 @@ theorem projection_eq_iff_nonempty_orbitClosure_inter_of_isGeometricallyReductiv
     rw [hyJ] at hy
     rw [projection_def] at h
     exact (hH.disjoint_image_comap_zeroLocus
-      (fun _ ↦ coact_mem_map_includeLeft_ker (orbitAlgHom H q) (coact_orbitAlgHom q))
-      (fun _ ↦ coact_mem_map_includeLeft_ker (orbitAlgHom H r) (coact_orbitAlgHom r)) hne).ne_of_mem
+      (fun _ ↦ (orbitAlgHom H q).coact_mem_map_includeLeft_ker (coact_orbitAlgHom q))
+      (fun _ ↦ (orbitAlgHom H r).coact_mem_map_includeLeft_ker (coact_orbitAlgHom r)) hne).ne_of_mem
       (Set.mem_image_of_mem _ hx) (Set.mem_image_of_mem _ hy) h
   · rintro ⟨p, hpx, hpy⟩
     exact (orbitClosure_subset_preimage_projection x a hpx).symm.trans

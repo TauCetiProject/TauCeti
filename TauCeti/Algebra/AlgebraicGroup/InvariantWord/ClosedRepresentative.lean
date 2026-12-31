@@ -187,8 +187,9 @@ theorem _root_.AlgHom.exists_forall_existsUnique_isClosedRepresentative_append
   have hco := coact_fiberwiseMul φ hφ (Fin.castAdd m) (θ := η.comp (FreeGroup.lift δ))
     (θ' := η.comp (FreeGroup.lift (Fin.append δ ε))) fun i ↦ by simp
   obtain ⟨⟨r, ⟨⟨hr, hrχ⟩, hrx⟩, hu⟩, hstab⟩ :=
-    key ⟨n + m, Fin.append δ ε⟩ f hco (tupleCharacter_comp_fiberwiseMul (B := k) φ hφ χ δ
-      (Fin.append δ ε) (Fin.castAdd m) (funext (Fin.append_left δ ε)) hco)
+    key ⟨n + m, Fin.append δ ε⟩ f hco
+      (tupleCharacter_comp_coinvariantsMap_fiberwiseMul (B := k) φ hφ χ δ (Fin.append δ ε)
+        (Fin.castAdd m) (funext (Fin.append_left δ ε)) hco)
   have happ (y : Fin m → 𝐏[k, H].obj (.of k k)) :
       (tupleEval (Fin.append x y)).comp f = tupleEval x :=
     (hf _).trans (congrArg tupleEval (funext (Fin.append_left x y)))

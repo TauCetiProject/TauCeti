@@ -143,17 +143,9 @@ private lemma atkinLehnerAntiInvolutionGamma1_bar_mem_doubleCoset_of_primitive
     (atkinLehnerAntiInvolutionGamma1 N).bar x hx ∈
       doubleCoset x ((Gamma1 N).map (mapGL ℚ)) ((Gamma1 N).map (mapGL ℚ)) := by
   rw [atkinLehnerAntiInvolutionGamma1_bar_eq]
-  obtain ⟨A₀, hA₀, hxdet, ⟨c, hc⟩, hAunit⟩ := (mem_Delta0_iff N).mp hx
-  obtain rfl : A = A₀ := Matrix.map_injective Int.cast_injective (hA.symm.trans hA₀)
+  obtain ⟨hA_det_pos, ⟨c, hc⟩, hAunit⟩ := (mem_Delta0_iff_of_coe_eq N hA).mp hx
   have hAco : Int.gcd (A 0 0) N = 1 := Int.isUnit_intCast_iff_gcd_eq_one.mp hAunit
-  have hA_det_pos : 0 < A.det := by
-    rw [← Int.cast_pos (R := ℚ), Int.cast_det, ← hA]
-    exact hxdet
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, A.det = (m : ℤ) :=
-    ⟨A.det.natAbs, (Int.natAbs_of_nonneg hA_det_pos.le).symm⟩
-  have hdet_m : (x : Matrix (Fin 2) (Fin 2) ℚ).det = (m : ℚ) := by
-    rw [hA, ← Int.cast_det A, hm]
-    norm_cast
+  obtain ⟨m, -, hdet_m⟩ := exists_natCast_eq_det_of_coe_eq hA hA_det_pos.le
   -- `x` and its image lie in the `Γ₀(N)` double coset of `diag(1, m)`
   have hx₀ := mem_doubleCoset_natDiagGL_of_primitive N m x A hA ⟨c, hc⟩ hAco hdet_m hprim
   have hbar₀ : (atkinLehnerAntiInvolution N).bar x hx ∈ doubleCoset (natDiagGL 2 ![1, m])

@@ -86,7 +86,8 @@ theorem groupSectionMulEquiv_apply (g : WithConv (H →ₐ[R] R)) :
   groupSectionMulEquiv.symm_apply_apply g
 
 /-- The point corresponding to a section gives that section back. -/
-@[simp↓] theorem toGroupSection_groupSectionMulEquiv_symm
+@[simp↓]
+theorem _root_.CategoryTheory.Over.Hom.toGroupSection_groupSectionMulEquiv_symm
     (x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
       (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) :
     (groupSectionMulEquiv.symm x).toGroupSection = x :=

@@ -161,8 +161,8 @@ theorem tupleCharacter_comp_coinvariantsRestrictHom {n m : ℕ} (δ : Fin n → 
   erw [tupleCharacter_cocycleInvariantsEquiv, tupleCharacter_cocycleInvariantsEquiv]
   exact congrArg χ (ιCocycle_cocycleInvariantsMap 𝐏[k, H] φ hφ η f hl F)
 
-/-- The tuple character respects restriction along a map of coordinates. -/
-theorem tupleCharacter_comp_fiberwiseMul {n m : ℕ} (δ : Fin n → Γ) (ε : Fin m → Γ)
+/-- The tuple character respects the map on coinvariants induced by a map of coordinates. -/
+theorem tupleCharacter_comp_coinvariantsMap_fiberwiseMul {n m : ℕ} (δ : Fin n → Γ) (ε : Fin m → Γ)
     (g : Fin n → Fin m) (h : ε ∘ g = δ) :
     letI := (tupleAction φ hφ (η.comp (FreeGroup.lift δ))).toComoduleAlgebra
     letI := (tupleAction φ hφ (η.comp (FreeGroup.lift ε))).toComoduleAlgebra

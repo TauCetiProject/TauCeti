@@ -1,0 +1,176 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.GroupTheory.TwistedConjClasses
+public import TauCeti.NumberTheory.HeckeStacks.ADLV.Spherical
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.GroupTheory.FixedSubgroup.InnerTwist
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Descent
+import TauCeti.RingTheory.DiscreteValuationRing.Valuation
+import TauCeti.RingTheory.Isocrystal.SlopeSpace.WittVector
+import TauCeti.RingTheory.Isocrystal.TwistedConjClasses.BaseChange
+import TauCeti.RingTheory.WittVector.FractionRing
+import TauCeti.RingTheory.WittVector.Frobenius.Basic
+import TauCeti.RingTheory.WittVector.Frobenius.Periodic
+
+/-!
+# `σ`-conjugacy over an extension of algebraically closed fields
+
+Let `k ⊆ K` be an extension of fields of characteristic `p`, where `k` is algebraically closed. Let
+`σ = φ ^ r` be a nontrivial power of the Frobenius of the Witt vectors, acting on `GL_n(W(k)[1/p])`
+and on `GL_n(W(K)[1/p])`. For `b` and `b'` in `GL_n(W(k)[1/p])`, this file shows that every
+`g ∈ GL_n(W(K)[1/p])` with `g⁻¹ b σ(g) = b'` lies in `GL_n(W(k)[1/p])`. So the `σ`-centralizer
+`J_b` of `b` does not change under the extension `k ⊆ K`, and two elements of `GL_n(W(k)[1/p])`
+which are `σ`-conjugate over `K` are so over `k`.
+
+The affine Deligne–Lusztig locus `X_w(b)` of a straight element `w` is a single orbit of `J_b` on
+points over algebraically closed fields, or it is empty. So all these points are defined over an
+algebraic closure of the base field, and `X_w(b)` has dimension at most `0`. This is proved in
+`TauCeti.NumberTheory.HeckeStacks.ADLV.Dimension.Straight`.
+
+## Main results
+
+* `TauCeti.ADLV.mem_range_wittMapGL_of_twistedConjugate_eq`: a matrix over `K` which conjugates `b`
+  to `b'` is defined over `k`.
+* `TauCeti.ADLV.map_wittMapGL_stabilizer_twistedConjAction`: the `σ`-centralizer of `b` is the same
+  over `k` and over `K`.
+* `TauCeti.ADLV.twistedConjClasses_mk_wittMapGL_eq_mk_wittMapGL_iff`: `σ`-conjugacy over `K` is
+  `σ`-conjugacy over `k`.
+* `TauCeti.ADLV.twistedConjClasses_mk_wittMapGL_eq_mk_wittMapGL_iff_of_isAlgClosed`: for matrices
+  over any field `k` of characteristic `p`, `σ`-conjugacy over an algebraically closed extension
+  field does not depend on this field.
+
+## References
+
+* M. Rapoport and M. Richartz, *On the classification and specialization of `F`-isocrystals with
+  additional structure*, Compositio Math. 103 (1996), Lemma 1.3.
+* M. Rapoport and Th. Zink, *Period spaces for `p`-divisible groups*, Annals of Math. Studies 141
+  (1996), §1.12.
+-/
+
+public section
+
+open Matrix MonoidHom
+
+namespace TauCeti.ADLV
+
+open AffineGrassmannian
+
+variable {p : ℕ} [Fact p.Prime]
+
+local notation "𝕎" => WittVector p
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {r : ℕ} (hr : r ≠ 0)
+  {k : Type*} [Field k] [IsAlgClosed k]
+
+include hr
+
+variable (K : Type*) [Field K] [Algebra k K] [CharP K p]
+  {b b' : GL ι (Localization.Away (p : WittVector p k))}
+
+/-- The case of a perfect field `K` of
+`TauCeti.ADLV.mem_range_wittMapGL_of_twistedConjugate_eq`. -/
+private theorem mem_range_wittMapGL_of_twistedConjugate_eq_of_perfectRing [PerfectRing K p]
+    {g : GL ι (Localization.Away (p : 𝕎 K))}
+    (hg : (wittFrobeniusGL p ι r K).twistedConjugate (wittMapGL K b) g = wittMapGL K b') :
+    g ∈ (wittMapGL K : GL ι (Localization.Away (p : 𝕎 k)) →* _).range := by
+  have : CharP k p := (algebraMap k K).charP (algebraMap k K).injective p
+  let := IsFractionRing.toField (𝕎 k) (K := Localization.Away (p : 𝕎 k))
+  let := IsFractionRing.toField (𝕎 K) (K := Localization.Away (p : 𝕎 K))
+  simp only [wittMapGL_def, wittFrobeniusGL_def] at hg ⊢
+  have hp : Irreducible (p : 𝕎 K) := WittVector.irreducible p
+  have hs (c : GL ι (Localization.Away (p : 𝕎 k))) :=
+    WittVector.iSup_slopeSpace_eq_top hr (Localization.awayNatCastMap_algebraMap p _)
+      (mulVecSemilinear_injective (RingHom.injective _) (mulVec_injective_of_isUnit c.isUnit))
+  refine GeneralLinearGroup.mem_range_map_of_twistedConjugate_eq (fun x ↦ ?_) (by simp)
+    (TauCeti.IsDiscreteValuationRing.valuation_map_eq_of_irreducible (π := (p : 𝕎 K))
+      (Localization.awayNatCastMap_algebraMap p _) (by rwa [map_natCast]))
+    ?_ ?_ (WittVector.periodicPts_awayNatCastMap_frobenius_pow_subset_range _ hr) (hs b) (hs b') hg
+  · rw [← RingHom.comp_apply, ← RingHom.comp_apply, ← Localization.awayNatCastMap_comp,
+      ← Localization.awayNatCastMap_comp, WittVector.map_comp_frobenius_pow]
+  · have h := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors
+      (K := Localization.Away (p : 𝕎 k))
+      (mem_nonZeroDivisors_of_ne_zero (WittVector.p_ne_zero p k))
+    rwa [map_natCast] at h
+  · have h := TauCeti.IsDiscreteValuationRing.valuation_algebraMap_of_irreducible
+      (Localization.Away (p : 𝕎 K)) hp
+    rw [map_natCast] at h
+    simp [h]
+
+/-- **Conjugating matrices are defined over the small field.** Let `K` be an extension field of the
+algebraically closed field `k` of characteristic `p`, and let `σ` be the `r`-th power of the
+Frobenius, `r ≠ 0`. If `b` and `b'` lie in `GL_n(W(k)[1/p])` and `g⁻¹ b σ(g) = b'` for a matrix `g`
+in `GL_n(W(K)[1/p])`, then `g` comes from `GL_n(W(k)[1/p])`. -/
+theorem mem_range_wittMapGL_of_twistedConjugate_eq {g : GL ι (Localization.Away (p : 𝕎 K))}
+    (hg : (wittFrobeniusGL p ι r K).twistedConjugate (wittMapGL K b) g = wittMapGL K b') :
+    g ∈ (wittMapGL K : GL ι (Localization.Away (p : 𝕎 k)) →* _).range := by
+  -- the image of `g` over the algebraic closure of `K` is defined over `k`
+  have := charP_of_injective_algebraMap (algebraMap K (AlgebraicClosure K)).injective p
+  obtain ⟨h, hh⟩ := mem_range_wittMapGL_of_twistedConjugate_eq_of_perfectRing hr
+    (AlgebraicClosure K) (b := b) (b' := b') (g := wittMapGL (AlgebraicClosure K) g) <| by
+      rw [← wittMapGL_wittMapGL (S := K) _ b, ← wittMapGL_wittMapGL (S := K) _ b', ← hg,
+        map_twistedConjugate _ (MonoidHom.ext (wittMapGL_wittFrobeniusGL _ r))]
+  exact ⟨h, wittMapGL_injective (AlgebraicClosure K) (by rw [wittMapGL_wittMapGL, hh])⟩
+
+/-- **The `σ`-centralizer is the same over the large field.** Let `K` be an extension field of the
+algebraically closed field `k` of characteristic `p`, and let `σ` be the `r`-th power of the
+Frobenius, `r ≠ 0`. The `σ`-centralizer in `GL_n(W(K)[1/p])` of an element `b` of `GL_n(W(k)[1/p])`
+is the image of its `σ`-centralizer in `GL_n(W(k)[1/p])`. -/
+theorem map_wittMapGL_stabilizer_twistedConjAction :
+    (@MulAction.stabilizer _ _ _ (wittFrobeniusGL p ι r k).twistedConjAction b).map (wittMapGL K) =
+      @MulAction.stabilizer _ _ _ (wittFrobeniusGL p ι r K).twistedConjAction (wittMapGL K b) :=
+  map_stabilizer_twistedConjAction (MonoidHom.ext (wittMapGL_wittFrobeniusGL K r))
+    (wittMapGL_injective K) fun _ ↦ mem_range_wittMapGL_of_twistedConjugate_eq hr K
+
+omit hr in
+/-- **`σ`-conjugacy is the same over the large field.** Let `K` be an extension field of the
+algebraically closed field `k` of characteristic `p`, and let `σ` be a power of the Frobenius. For
+`σ = id` this is about ordinary conjugacy. Two elements of `GL_n(W(k)[1/p])` are `σ`-conjugate in
+`GL_n(W(K)[1/p])` if and only if they are `σ`-conjugate in `GL_n(W(k)[1/p])`. -/
+theorem twistedConjClasses_mk_wittMapGL_eq_mk_wittMapGL_iff :
+    TwistedConjClasses.mk (wittFrobeniusGL p ι r K) (wittMapGL K b) = .mk _ (wittMapGL K b') ↔
+      TwistedConjClasses.mk (wittFrobeniusGL p ι r k) b = .mk _ b' := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · have : CharP k p := (algebraMap k K).charP (algebraMap k K).injective p
+    let := IsFractionRing.toField (𝕎 k) (K := Localization.Away (p : 𝕎 k))
+    have := (IsFractionRing.isDomain (𝕎 K) (K := Localization.Away (p : 𝕎 K))).toNontrivial
+    let := (Localization.awayNatCastMap p (WittVector.map (p := p) (algebraMap k K))).toAlgebra
+    rw [wittFrobeniusGL_zero, wittFrobeniusGL_zero, TwistedConjClasses.mk_id_eq_mk_id_iff,
+      TwistedConjClasses.mk_id_eq_mk_id_iff, wittMapGL_def]
+    exact GeneralLinearGroup.isConj_map_iff
+  · exact TwistedConjClasses.mk_apply_eq_mk_apply_iff
+      (MonoidHom.ext (wittMapGL_wittFrobeniusGL K r)) (wittMapGL_injective K)
+      fun _ ↦ mem_range_wittMapGL_of_twistedConjugate_eq hr K
+
+omit hr [IsAlgClosed k] in
+/-- **`σ`-conjugacy over algebraically closed fields does not depend on the field.** Let `K` and
+`K'` be algebraically closed extension fields of a field `k` of characteristic `p`, and let `σ` be a
+power of the Frobenius. Two elements of `GL_n(W(k)[1/p])` are `σ`-conjugate over `K` if and only if
+they are `σ`-conjugate over `K'`. -/
+theorem twistedConjClasses_mk_wittMapGL_eq_mk_wittMapGL_iff_of_isAlgClosed (K K' : Type*) [Field K]
+    [Field K'] [IsAlgClosed K] [IsAlgClosed K'] [Algebra k K] [Algebra k K'] [CharP k p]
+    {b b' : GL ι (Localization.Away (p : WittVector p k))} :
+    TwistedConjClasses.mk (wittFrobeniusGL p ι r K) (wittMapGL K b) = .mk _ (wittMapGL K b') ↔
+      TwistedConjClasses.mk (wittFrobeniusGL p ι r K') (wittMapGL K' b) =
+        .mk _ (wittMapGL K' b') := by
+  -- compare both with the algebraic closure `E` of `k` in `K`, which embeds in `K'`
+  let E := algebraicClosure k K
+  have : IsAlgClosed E := (algebraicClosure.isAlgClosure k K).isAlgClosed
+  have := charP_of_injective_algebraMap (algebraMap k K).injective p
+  have := charP_of_injective_algebraMap (algebraMap k K').injective p
+  have := charP_of_injective_algebraMap (algebraMap k E).injective p
+  let i : E →ₐ[k] K' := IsAlgClosed.lift
+  let := i.toAlgebra
+  have : IsScalarTower k E K' := .of_algebraMap_eq' i.comp_algebraMap.symm
+  have hE := twistedConjClasses_mk_wittMapGL_eq_mk_wittMapGL_iff (r := r) K (b := wittMapGL E b)
+    (b' := wittMapGL E b')
+  have hE' := twistedConjClasses_mk_wittMapGL_eq_mk_wittMapGL_iff (r := r) K' (b := wittMapGL E b)
+    (b' := wittMapGL E b')
+  rw [wittMapGL_wittMapGL, wittMapGL_wittMapGL] at hE hE'
+  exact hE.trans hE'.symm
+
+end TauCeti.ADLV

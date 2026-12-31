@@ -265,7 +265,7 @@ theorem sectionsMulEquiv_apply_coe
         (MonoidAlgebra.single (generator n) 1) := by
   have h := WithConv.toUnit_comp_toGroupSection_eq_mapMulEquiv
     (WithConv.groupSectionMulEquiv.symm x)
-  rw [WithConv.toGroupSection_groupSectionMulEquiv_symm] at h
+  rw [x.toGroupSection_groupSectionMulEquiv_symm] at h
   rw [sectionsMulEquiv, MulEquiv.trans_apply, pointsMulEquiv_apply, h,
     MulEquiv.symm_apply_apply]
 
