@@ -46,7 +46,8 @@ solution.
 The elements of a field `Ω` over `k` separable over `k` lie in the image of every embedding over
 `k` of a separably closed field (`AlgHom.separableClosure_le_fieldRange`). So such an embedding is
 bijective when `Ω` is separable over `k` (`AlgHom.bijective_of_isSeparable`), and every homomorphism
-to `Ω` from a separable algebra over `k` factors through it (`AlgHom.exists_comp_eq_of_isSeparable`).
+to `Ω` from a separable algebra over `k` factors through it
+(`AlgHom.exists_comp_eq_of_isSeparable`).
 
 ## Separable closures in a tower
 
@@ -195,8 +196,8 @@ theorem AlgHom.separableClosure_le_fieldRange {k Ω Kbar : Type*} [Field k] [Fie
     hy.isIntegral.mem_range_algHom_of_minpoly_splits (IsSepClosed.splits_codomain _ hy) ι
 
 /-- An embedding over `k` of a separably closed field in a separable extension of `k` is bijective.
-Without separability this can fail: the separable closure of an imperfect field `k` is not all of the
-algebraic closure of `k`. -/
+Without separability this can fail: the separable closure of an imperfect field `k` is not all of
+the algebraic closure of `k`. -/
 theorem AlgHom.bijective_of_isSeparable {k Ω Kbar : Type*} [Field k] [Field Ω] [Algebra k Ω]
     [Field Kbar] [Algebra k Kbar] [IsSepClosed Kbar] [Algebra.IsSeparable k Ω] (ι : Kbar →ₐ[k] Ω) :
     Function.Bijective ι :=
