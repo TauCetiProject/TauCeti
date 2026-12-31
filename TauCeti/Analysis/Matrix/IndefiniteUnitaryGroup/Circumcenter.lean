@@ -55,6 +55,18 @@ private theorem dist_le_iff {a x : HyperbolicBall 𝕜 q} {r : ℝ} (hr : 0 ≤ 
     cosh_ballDist_div_sq a.norm_toBall_lt_one x.norm_toBall_lt_one,
     div_le_iff₀ (mul_pos (defect_pos a) (defect_pos x)), mul_assoc]
 
+/-- The strict sublevel condition for the distance to `a`, with the denominator cleared. -/
+private theorem dist_lt_iff {a x : HyperbolicBall 𝕜 q} {r : ℝ} (hr : 0 ≤ r) :
+    dist x a < r ↔
+      ‖1 - inner 𝕜 a.toBall.val x.toBall.val‖ ^ 2 <
+        (cosh (r / √2) ^ 2 * (1 - ‖a.toBall.val‖ ^ 2)) * (1 - ‖x.toBall.val‖ ^ 2) := by
+  rw [dist_comm, ← div_lt_div_iff_of_pos_right (show 0 < √2 by positivity),
+    ← cosh_strictMonoOn.lt_iff_lt (mem_Ici.mpr (by positivity)) (mem_Ici.mpr (by positivity)),
+    ← sq_lt_sq₀ (cosh_pos _).le (cosh_pos _).le]
+  rw [dist_def,
+    cosh_ballDist_div_sq a.norm_toBall_lt_one x.norm_toBall_lt_one,
+    div_lt_iff₀ (mul_pos (defect_pos a) (defect_pos x)), mul_assoc]
+
 /-- For distinct `x,y` there is a point strictly inside every closed hyperbolic ball
 containing them both. The point used here is the affine midpoint in the bounded model. -/
 theorem exists_dist_lt_of_ne {x y : HyperbolicBall 𝕜 q} (hne : x ≠ y) :
@@ -90,11 +102,7 @@ theorem exists_dist_lt_of_ne {x y : HyperbolicBall 𝕜 q} (hne : x ≠ y) :
   have hlt : ‖1 - inner 𝕜 z w‖ ^ 2 < C * (1 - ‖w‖ ^ 2) := by
     linarith only [hle, (dist_le_iff hr).mp hx, (dist_le_iff hr).mp hy,
       mul_lt_mul_of_pos_left hw hC]
-  refine lt_of_le_of_ne ((dist_le_iff hr).mpr hlt.le) fun he ↦ hlt.ne ?_
-  have h := cosh_ballDist_div_sq a.norm_toBall_lt_one m.norm_toBall_lt_one
-  rw [← dist_def, dist_comm, he] at h
-  rw [eq_div_iff (mul_pos (defect_pos a) (defect_pos m)).ne', ← mul_assoc] at h
-  exact h.symm
+  exact (dist_lt_iff hr).mpr hlt
 
 /-- A nonempty bounded subset of the hyperbolic ball has a unique circumcentre. -/
 theorem existsUnique_circumcenter {S : Set (HyperbolicBall 𝕜 q)} (hne : S.Nonempty)
