@@ -161,7 +161,7 @@ with `h(Λ) ⊆ Λ`. For `ε > 0` and all small `ρ > 0`, for every `x ∈ Λ`, 
 charts at `x` and at `h x` is defined and `C¹` at the points of the ball of radius `ρ` around the
 image of `x`, and its values and derivatives there differ by less than `ε` from those at the image
 of `x`. -/
-theorem eventually_norm_fderiv_writtenInCharts_sub_lt [I.Boundaryless] {h : M → M}
+theorem eventually_norm_fderiv_writtenInCharts_sub_lt {h : M → M}
     (hh : ContMDiff I I 1 h) (hΛ : IsCompact Λ) (hmaps : MapsTo h Λ Λ) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ ρ in 𝓝[>] (0 : ℝ), ∀ x : Λ, ∀ a ∈ ball (extChartAt I (A.center x) x) ρ,
       let q := A.center ⟨h x, hmaps x.property⟩
@@ -175,15 +175,20 @@ theorem eventually_norm_fderiv_writtenInCharts_sub_lt [I.Boundaryless] {h : M �
   have := I.t1Space M
   -- the closure of the set of points of `Λ` with centre `p`
   let N (p : M) : Set M := closure ((↑) '' (A.center ⁻¹' {p}))
-  have hN (p : M) : IsCompact (N p) := hΛ.of_isClosed_subset isClosed_closure
-    (closure_minimal (image_subset_iff.2 fun x _ ↦ x.property) hΛ.isClosed)
+  have hNsub (p : M) : N p ⊆ Λ :=
+    closure_minimal (image_subset_iff.2 fun x _ ↦ x.property) hΛ.isClosed
+  have hN (p : M) : IsCompact (N p) := hΛ.of_isClosed_subset isClosed_closure (hNsub p)
+  have hΛint : Λ ⊆ I.interior M := fun x hx ↦
+    (I.isInteriorPoint_iff_of_mem_atlas (n := 1) one_ne_zero (chart_mem_atlas H (A.center ⟨x, hx⟩))
+      (extChartAt_source I (A.center ⟨x, hx⟩) ▸ A.mem_source ⟨x, hx⟩)).2
+      (interior_maximal (A.ball_subset_target ⟨x, hx⟩) isOpen_ball (mem_ball_self A.radius_pos))
   have hmem (x : Λ) : (x : M) ∈ N (A.center x) := subset_closure ⟨x, rfl, rfl⟩
   -- it is enough to treat the finitely many pairs of centres
   have key := (eventually_all_finite A.finite_range_center).2 fun p _ ↦
     (eventually_all_finite A.finite_range_center).2 fun q _ ↦
       ((hN p).inter_right
         ((hN q).isClosed.preimage hh.continuous)).eventually_norm_fderiv_writtenInCharts_sub_lt
-        (fun _ _ ↦ BoundarylessManifold.isInteriorPoint) isOpen_univ (subset_univ _) hh.contMDiffOn
+        (inter_subset_left.trans ((hNsub p).trans hΛint)) isOpen_univ (subset_univ _) hh.contMDiffOn
         (p := p) (q := q)
         (inter_subset_left.trans (A.closure_center_preimage_subset p))
         (fun _ hx ↦ A.closure_center_preimage_subset q hx.2) hε

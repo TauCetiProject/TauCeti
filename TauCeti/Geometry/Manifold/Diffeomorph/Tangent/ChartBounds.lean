@@ -17,9 +17,9 @@ import TauCeti.Topology.VectorBundle.FiberNorm
 
 For a `C¹` diffeomorphism `f` preserving a compact subset `Λ` of `I.interior M` on a manifold `M`
 equipped with a continuous Riemannian metric and a pseudometric agreeing with
-`Manifold.riemannianEDist I` at distances `< 1`, refining a finite subcover of `Λ` by extended chart
-sources into compact pieces yields a finite-range family of chart centres `p : Λ → M` satisfying
-`Diffeomorph.HasTangentChartUniformBounds`:
+`Manifold.riemannianEDist I` at distances below a positive threshold, refining a finite subcover of
+`Λ` by extended chart sources into compact pieces yields a finite-range family of chart centres
+`p : Λ → M` satisfying `Diffeomorph.HasTangentChartUniformBounds`:
 
 * a uniform admissible-displacement and bi-Lipschitz radius against the ambient distance;
 * uniform `C¹` derivative bounds for `f` and `f.symm` read in linearized charts;
@@ -37,8 +37,9 @@ sources into compact pieces yields a finite-range family of chart centres `p : �
 * `TauCeti.exists_tangentChart_uniform_bounds_of_locallyBiLipschitz`: existence of uniform
   linearized chart bounds for any pseudometric satisfying `I.LocallyBiLipschitzExtChart M`.
 * `TauCeti.exists_tangentChart_uniform_bounds`: existence of a uniform finite chart cover for any
-  pseudometric agreeing with `Manifold.riemannianEDist I` at distances `< 1` and any continuous
-  Riemannian metric on the tangent bundle (defaulting to the ambient Riemannian metric).
+  pseudometric agreeing with `Manifold.riemannianEDist I` at distances below a positive threshold
+  and any continuous Riemannian metric on the tangent bundle (defaulting to the ambient Riemannian
+  metric).
 -/
 
 public section
@@ -246,14 +247,15 @@ theorem exists_tangentChart_uniform_bounds_of_locallyBiLipschitz
 
 /-- **Uniform linearized chart bounds over a compact invariant set.** For a `C¹` diffeomorphism `f`
 preserving a compact set `Λ ⊆ I.interior M` on a manifold equipped with a continuous Riemannian
-metric and a pseudometric agreeing with `Manifold.riemannianEDist I` at distances `< 1`,
+metric and a pseudometric agreeing with `Manifold.riemannianEDist I` at distances `< ε`,
 `Diffeomorph.HasTangentChartUniformBounds` holds for any continuous Riemannian metric `g` on the
 tangent bundle (defaulting to the ambient metric), with tangent-space norms measured by `g` and
 manifold distances measured by the ambient `dist`. -/
 theorem exists_tangentChart_uniform_bounds
     [RiemannianBundle (TangentSpace I : M → Type _)]
     [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
-    (hd : ∀ x y : M, dist x y < 1 → edist x y = Manifold.riemannianEDist I x y)
+    {ε : ℝ} (hε : 0 < ε)
+    (hd : ∀ x y : M, dist x y < ε → edist x y = Manifold.riemannianEDist I x y)
     (f : M ≃ₘ^1⟮I, I⟯ M) {Λ : Set M} (hΛ : IsCompact Λ) (hΛint : Λ ⊆ I.interior M)
     (hfΛ : ⇑f '' Λ = Λ)
     (g : ContinuousRiemannianMetric E (TangentSpace I : M → Type _) :=
@@ -264,7 +266,7 @@ theorem exists_tangentChart_uniform_bounds
   have hloc : I.LocallyBiLipschitzExtChart M :=
     fun _ _ hq ↦
       let ⟨W, hWo, hqW, hWs, C, hC1, hbi⟩ :=
-        Manifold.exists_open_biLipschitz_extChartAt_dist (I := I) hd hq
+        Manifold.exists_open_biLipschitz_extChartAt_dist (I := I) hε hd hq
       ⟨W, hWo, hqW, hWs, C, zero_lt_one.trans_le hC1, hbi⟩
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   exact exists_tangentChart_uniform_bounds_of_locallyBiLipschitz hloc f hΛ hΛint hfΛ

@@ -76,7 +76,7 @@ corresponding constructions in Mathlib's `Geometry/Manifold/Riemannian/Basic.lea
 * `TauCeti.Manifold.exists_open_biLipschitz_extChartAt_riemannianEDist` and
   `TauCeti.Manifold.exists_open_biLipschitz_extChartAt_dist`: local bi-Lipschitz comparisons
   between an extended chart and the Riemannian extended distance or a pseudometric agreeing with it
-  at distances `< 1`.
+  at distances below a positive threshold.
 * `TauCeti.Manifold.exists_eventually_dist_extChartAt_le_mul_dist` and
   `TauCeti.Manifold.exists_eventually_dist_le_mul_dist_extChartAt`: for the ambient distance of a
   Riemannian manifold, the extended chart at `x` is bi-Lipschitz at its centre, comparing the
@@ -660,12 +660,13 @@ theorem exists_open_biLipschitz_extChartAt_riemannianEDist
     exact hrev.trans (mul_le_mul' hK₂C' le_rfl)
 
 /-- Local bi-Lipschitz comparison between `extChartAt I p` and a pseudometric agreeing with
-`Manifold.riemannianEDist I` at distances `< 1`. -/
+`Manifold.riemannianEDist I` at distances `< ε`. -/
 theorem exists_open_biLipschitz_extChartAt_dist
     {M : Type*} [PseudoMetricSpace M] [ChartedSpace H M] [IsManifold I 1 M]
     [RiemannianBundle (TangentSpace I : M → Type _)]
     [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
-    (hd : ∀ x y : M, dist x y < 1 → edist x y = Manifold.riemannianEDist I x y)
+    {ε : ℝ} (hε : 0 < ε)
+    (hd : ∀ x y : M, dist x y < ε → edist x y = Manifold.riemannianEDist I x y)
     {p q : M} (hq : q ∈ (extChartAt I p).source) :
     ∃ W : Set M, IsOpen W ∧ q ∈ W ∧ W ⊆ (extChartAt I p).source ∧
       ∃ C : ℝ, 1 ≤ C ∧ ∀ y ∈ W, ∀ z ∈ W,
@@ -673,13 +674,13 @@ theorem exists_open_biLipschitz_extChartAt_dist
         dist y z ≤ C * ‖extChartAt I p y - extChartAt I p z‖ := by
   obtain ⟨W₀, hW₀open, hqW₀, hW₀sub, C, hC1, hbi⟩ :=
     exists_open_biLipschitz_extChartAt_riemannianEDist (I := I) hq
-  refine ⟨W₀ ∩ Metric.ball q (1 / 2), hW₀open.inter Metric.isOpen_ball,
-    ⟨hqW₀, Metric.mem_ball_self (by norm_num)⟩, inter_subset_left.trans hW₀sub,
+  refine ⟨W₀ ∩ Metric.ball q (ε / 2), hW₀open.inter Metric.isOpen_ball,
+    ⟨hqW₀, Metric.mem_ball_self (half_pos hε)⟩, inter_subset_left.trans hW₀sub,
     C, hC1, fun y hy z hz ↦ ?_⟩
-  have hdist_lt : dist y z < 1 := by
+  have hdist_lt : dist y z < ε := by
     calc dist y z ≤ dist y q + dist z q := dist_triangle_right y z q
-      _ < 1 / 2 + 1 / 2 := add_lt_add (Metric.mem_ball.1 hy.2) (Metric.mem_ball.1 hz.2)
-      _ = 1 := by norm_num
+      _ < ε / 2 + ε / 2 := add_lt_add (Metric.mem_ball.1 hy.2) (Metric.mem_ball.1 hz.2)
+      _ = ε := add_halves ε
   have hdeq : dist y z = (Manifold.riemannianEDist I y z).toReal := by
     rw [dist_edist, hd y z hdist_lt]
   obtain ⟨hlo, hup⟩ := hbi y hy.1 z hz.1

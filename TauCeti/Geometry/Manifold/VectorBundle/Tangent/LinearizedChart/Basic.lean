@@ -31,10 +31,11 @@ When the translated chart coordinate lies in `interior (extChartAt I p).target`,
 `I.tangentChart p x` is `Cⁿ` at `v` under `[IsManifold I n M]` and its manifold derivative is given
 by the chain rule (and is injective when `x ∈ (extChartAt I p).source`). At an interior point
 `x : M` (`I.IsInteriorPoint x`) in the chart source, the manifold derivative of `I.tangentChart p x`
-at `0` is the identity, and a map `g : M → M'` read in linearized charts is `Cⁿ` at `0` when `g` is
-`Cⁿ` at `x` with derivative `mfderiv I I' g x` when `g` is continuous at `x`. When the source
-manifold `M` is **boundaryless** (`[BoundarylessManifold I M]`), `I.tangentChartDomain p x` is
-open.
+at `0` is the identity; a map `g : M → M'` read in linearized charts is `Cⁿ` at `0` when `g` is
+`Cⁿ` at `x`, and when `g` is continuous at `x`, `fderiv` of the chart expression at `0` equals
+`mfderiv I I' g x` (with both sides equal to `0` when `g` is not differentiable at `x`). When the
+source manifold `M` is **boundaryless** (`[BoundarylessManifold I M]`), `I.tangentChartDomain p x`
+is open.
 
 ## Main definitions
 
@@ -54,7 +55,7 @@ open.
 * `TauCeti.tangentChartInv_comp_comp_tangentChart_eq`,
   `TauCeti.fderiv_tangentChartInv_comp_comp_tangentChart`,
   `ContinuousAt.fderiv_tangentChartInv_comp_comp_tangentChart_zero`: coordinate formula and
-  derivatives of a map `g : M → M'` read in linearized charts.
+  `fderiv` formulas for a map `g : M → M'` read in linearized charts.
 * `ModelWithCorners.contMDiffOn_tangentChart`, `ModelWithCorners.contMDiffAt_tangentChart`,
   `ModelWithCorners.hasMFDerivAt_tangentChart`, `ModelWithCorners.mfderiv_tangentChart_zero`,
   `ModelWithCorners.mfderiv_tangentChart_injective`: regularity and derivatives of
@@ -452,8 +453,9 @@ theorem ContMDiffAt.contDiffAt_tangentChartInv_comp_comp_tangentChart
     ((I'.contMDiffAt_tangentChartInv hgx).comp x hg).comp_of_eq
       (I.contMDiffAt_tangentChart hv) (I.tangentChart_zero hx')
 
-/-- At an interior point `x` (`I.IsInteriorPoint x`) of the source manifold, the derivative at `0`
-of a map `g : M → M'` continuous at `x`, read in linearized charts, is `mfderiv I I' g x`. -/
+/-- At an interior point `x` (`I.IsInteriorPoint x`) of the source manifold, for a map `g : M → M'`
+continuous at `x`, `fderiv 𝕜` at `0` of `g` read in linearized charts equals `mfderiv I I' g x`
+(both sides are `0` when `g` is not differentiable at `x`). -/
 theorem ContinuousAt.fderiv_tangentChartInv_comp_comp_tangentChart_zero
     {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
