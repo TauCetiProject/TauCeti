@@ -57,7 +57,7 @@ public section
 
 open TensorProduct
 
-universe u v w w' w'' x x' x''
+universe u v w w' w'' w''' x x' x'' x'''
 
 namespace TauCeti.PELDatum
 
@@ -200,6 +200,48 @@ def trans (e : M.Iso N) (e' : N.Iso T) : M.Iso T where
   lineEquiv := e.lineEquiv.trans e'.lineEquiv
   pairing_equiv Λ m n := by simp
 
+@[simp]
+theorem symm_symm (e : M.Iso N) : e.symm.symm = e :=
+  rfl
+
+@[simp]
+theorem refl_symm : (refl M).symm = refl M :=
+  rfl
+
+@[simp]
+theorem refl_trans (e : M.Iso N) : (refl M).trans e = e :=
+  rfl
+
+@[simp]
+theorem trans_refl (e : M.Iso N) : e.trans (refl N) = e :=
+  rfl
+
+/-- Composition of isomorphisms of polarized chains is associative. -/
+@[simp]
+theorem trans_assoc {U : PolarizedModuleChain.{u, w''', x'''} D R} (e : M.Iso N) (e' : N.Iso T)
+    (e'' : T.Iso U) : (e.trans e').trans e'' = e.trans (e'.trans e'') :=
+  rfl
+
+@[simp]
+theorem symm_trans (e : M.Iso N) (e' : N.Iso T) : (e.trans e').symm = e'.symm.trans e.symm :=
+  rfl
+
+@[simp]
+theorem self_trans_symm (e : M.Iso N) : e.trans e.symm = refl M :=
+  Iso.ext (congrArg _ (e.toIso.self_trans_symm)) e.lineEquiv.self_trans_symm
+
+@[simp]
+theorem symm_trans_self (e : M.Iso N) : e.symm.trans e = refl N :=
+  Iso.ext (congrArg _ (e.toIso.symm_trans_self)) e.lineEquiv.symm_trans_self
+
+@[simp]
+theorem self_trans_symm_assoc (e : M.Iso N) (e' : M.Iso T) : e.trans (e.symm.trans e') = e' := by
+  rw [← trans_assoc, self_trans_symm, refl_trans]
+
+@[simp]
+theorem symm_trans_self_assoc (e : M.Iso N) (e' : N.Iso T) : e.symm.trans (e.trans e') = e' := by
+  rw [← trans_assoc, symm_trans_self, refl_trans]
+
 /-- The automorphisms of a polarized chain form a group, with `(e * e') m = e (e' m)`. -/
 instance : Group (M.Iso M) where
   mul e e' := e'.trans e
@@ -304,6 +346,29 @@ noncomputable def Iso.baseChange {M : PolarizedModuleChain.{u, w, x} D R}
         (e.lineEquiv.baseChange R S _ _).toLinearMap) <| by
     ext m n
     simp
+
+@[simp]
+theorem Iso.baseChange_refl (M : PolarizedModuleChain.{u, w, x} D R) (S : Type v) [CommRing S]
+    [Algebra O S] [Algebra R S] [IsScalarTower O R S] :
+    (refl M).baseChange S = refl (M.baseChange S) :=
+  Iso.ext (congrArg _ (ELDatum.PeriodicSystem.Iso.baseChange_refl (P := M.toPeriodicSystem) S))
+    (LinearEquiv.baseChange_one (R := R) (A := S) (M := M.line))
+
+@[simp]
+theorem Iso.baseChange_trans {M : PolarizedModuleChain.{u, w, x} D R}
+    {N : PolarizedModuleChain.{u, w', x'} D R} {T : PolarizedModuleChain.{u, w'', x''} D R}
+    (e : M.Iso N) (e' : N.Iso T) (S : Type v) [CommRing S] [Algebra O S] [Algebra R S]
+    [IsScalarTower O R S] : (e.trans e').baseChange S = (e.baseChange S).trans (e'.baseChange S) :=
+  Iso.ext (congrArg _ (ELDatum.PeriodicSystem.Iso.baseChange_trans S e.toIso e'.toIso))
+    (LinearEquiv.baseChange_trans (A := S) (e := e.lineEquiv) (f := e'.lineEquiv))
+
+@[simp]
+theorem Iso.baseChange_symm {M : PolarizedModuleChain.{u, w, x} D R}
+    {N : PolarizedModuleChain.{u, w', x'} D R} (e : M.Iso N) (S : Type v) [CommRing S]
+    [Algebra O S] [Algebra R S] [IsScalarTower O R S] :
+    e.symm.baseChange S = (e.baseChange S).symm :=
+  Iso.ext (congrArg _ (ELDatum.PeriodicSystem.Iso.baseChange_symm S e.toIso))
+    (LinearEquiv.baseChange_symm (A := S) (e := e.lineEquiv))
 
 /-- Extension of scalars of a polarized chain along the identity of `R` does not change it. -/
 @[expose, simps toIso lineEquiv]
