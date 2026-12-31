@@ -46,7 +46,7 @@ measurability of the maps `X i` is assumed: all sets are measured by the outer m
   family bounded in probability times a family tending to `0` in probability tends to `0` in
   probability.
 * `TauCeti.TendstoInProbability.clm_apply_of_isBoundedInProbabilityAlong`: for finite measures,
-  continuous linear maps that tend to `0` in probability, applied to vectors bounded in
+  continuous semilinear maps that tend to `0` in probability, applied to vectors bounded in
   probability, give vectors that tend to `0` in probability.
 * `TauCeti.IsBoundedInProbabilityAlong.tendstoInProbability_sub_of_crossing`:
   for finite measures, if `Y` is bounded in probability and, for every interval `[s, t]` with
@@ -317,12 +317,14 @@ theorem IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero {𝕜 E : Typ
   simp only [Set.mem_ofPred_eq, dist_zero_right, div_le_iff₀' hC] at hω ⊢
   exact hω.2.trans ((norm_smul_le _ _).trans (mul_le_mul_of_nonneg_right hω.1 (norm_nonneg _)))
 
-/-- For finite measures, if the continuous linear maps `T i` tend to `0` in probability in operator
-norm and the vectors `X i` are bounded in probability, then `T i (X i) → 0` in probability. -/
-theorem TendstoInProbability.clm_apply_of_isBoundedInProbabilityAlong {𝕜 E F : Type*}
-    [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] [∀ i, IsFiniteMeasure (μ i)]
-    {T : ∀ i, Ω i → E →L[𝕜] F} {X : ∀ i, Ω i → E} (hT : TendstoInProbability μ T l 0)
+/-- For finite measures, if the continuous semilinear maps `T i` tend to `0` in probability in
+operator norm and the vectors `X i` are bounded in probability, then `T i (X i) → 0` in
+probability. -/
+theorem TendstoInProbability.clm_apply_of_isBoundedInProbabilityAlong {𝕜 𝕜₂ E F : Type*}
+    [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂] {σ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F]
+    [∀ i, IsFiniteMeasure (μ i)]
+    {T : ∀ i, Ω i → E →SL[σ] F} {X : ∀ i, Ω i → E} (hT : TendstoInProbability μ T l 0)
     (hX : IsBoundedInProbabilityAlong μ X l) :
     TendstoInProbability μ (fun i ω ↦ T i ω (X i ω)) l 0 := by
   have hT' := hT.continuousAt_comp continuous_norm.continuousAt
