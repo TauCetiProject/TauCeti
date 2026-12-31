@@ -251,7 +251,7 @@ theorem changeScalars_map (T₀ : Type*) [CommRing T₀] [Algebra S T₀] [Algeb
 
 /-- Bijectivity of the map induced by a homomorphism of presentations does not depend on the ring
 acting on the coefficients. -/
-theorem map_bijective_of_changeScalars (T₀ : Type*) [CommRing T₀] [Algebra S T₀] [Algebra S' T₀]
+theorem map_bijective_of_map_bijective (T₀ : Type*) [CommRing T₀] [Algebra S T₀] [Algebra S' T₀]
     [Module T₀ N] [IsScalarTower S T₀ N] [IsScalarTower S' T₀ N] {f : P.Hom P'}
     (h : Function.Bijective (coeffH1Cotangent.map T₀ N f)) :
     Function.Bijective (coeffH1Cotangent.map T N f) := by
@@ -545,7 +545,7 @@ coefficients in any `T'`-module. -/
 theorem map_bijective_of_smooth [Smooth S T'] {P : Extension.{w} R S}
     {Q : Extension.{w'} R T'} [FormallySmooth R P.Ring] [FormallySmooth R Q.Ring] (f : P.Hom Q) :
     Function.Bijective (coeffH1Cotangent.map T N f) := by
-  refine map_bijective_of_changeScalars T N T' ?_
+  refine map_bijective_of_map_bijective T N T' ?_
   obtain ⟨s, hs, hstd⟩ := Smooth.exists_span_eq_top_isStandardSmooth S T'
   let g (r : s) := TensorProduct.mk T' (Localization.Away r.val) N 1
   refine bijective_of_isLocalized_span s hs _ (fun r ↦ mapCoeff P (g r)) _
@@ -558,7 +558,7 @@ theorem map_bijective_of_smooth [Smooth S T'] {P : Extension.{w} R S}
     rw [IsLocalizedModule.map_comp]
     exact LinearMap.ext fun x ↦ (map_mapCoeff T' N f (g r) x).symm
   rw [h]
-  refine map_bijective_of_changeScalars T' _ (Localization.Away r.val) ?_
+  refine map_bijective_of_map_bijective T' _ (Localization.Away r.val) ?_
   have : IsStandardSmooth T' (Localization.Away r.val) := .localization_away r.val
   -- Over `T'[1/r]`, compare both sides with a standard smooth lift of `Q`.
   obtain ⟨E, q, hq, -⟩ := Q.exists_hom_isStandardSmooth (T := Localization.Away r.val)

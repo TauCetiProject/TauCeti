@@ -28,7 +28,7 @@ represents the functor `N ↦ ker (N ⊗ d)`.
 ## Main definitions
 
 * `Algebra.Extension.H1DualCotangentComplex`: the cokernel of the dual map of `d`.
-* `Algebra.Extension.H1DualCotangentComplex.map`: its functoriality in the presentation.
+* `Algebra.Extension.H1DualCotangentComplex.comap`: its functoriality in the presentation.
 * `Algebra.Extension.H1DualCotangentComplex.equivOfFormallySmooth`: the comparison of two formally
   smooth presentations.
 * `Algebra.Extension.coeffH1Cotangent.toHom`: the map from `ker (N ⊗ d)` to the linear maps
@@ -77,54 +77,54 @@ variable {R' : Type*} [CommRing R'] [Algebra R R'] [Algebra R' S] [IsScalarTower
 
 /-- The map induced by a homomorphism of presentations of the same algebra, possibly over a map
 `R → R'` of base rings. It is contravariant. -/
-protected def map (f : P.Hom P') : P'.H1DualCotangentComplex →ₗ[S] P.H1DualCotangentComplex :=
+protected def comap (f : P.Hom P') : P'.H1DualCotangentComplex →ₗ[S] P.H1DualCotangentComplex :=
   Submodule.mapQ _ _ (Cotangent.map f).dualMap <| LinearMap.range_le_comap_range_of_comp_eq <| by
     simpa only [LinearMap.restrictScalars_self] using dualMap_map_comp_dualMap_cotangentComplex f
 
 @[simp]
-theorem map_mk (f : P.Hom P') (φ : Dual S P'.Cotangent) :
-    H1DualCotangentComplex.map f (Submodule.Quotient.mk φ) =
+theorem comap_mk (f : P.Hom P') (φ : Dual S P'.Cotangent) :
+    H1DualCotangentComplex.comap f (Submodule.Quotient.mk φ) =
       Submodule.Quotient.mk (φ ∘ₗ Cotangent.map f) :=
   (rfl)
 
 /-- Two homomorphisms of presentations induce the same map. -/
-theorem map_eq (f g : P.Hom P') :
-    H1DualCotangentComplex.map f = H1DualCotangentComplex.map g := by
+theorem comap_eq (f g : P.Hom P') :
+    H1DualCotangentComplex.comap f = H1DualCotangentComplex.comap g := by
   refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)
-  simp only [LinearMap.comp_apply, Submodule.mkQ_apply, map_mk]
+  simp only [LinearMap.comp_apply, Submodule.mkQ_apply, comap_mk]
   refine (Submodule.Quotient.eq _).mpr ⟨φ ∘ₗ f.sub g, LinearMap.ext fun x ↦ ?_⟩
   simpa using congr(φ ($(Cotangent.map_sub_map f g) x)).symm
 
 @[simp]
-theorem map_id (P : Extension.{w} R S) : H1DualCotangentComplex.map (.id P) = LinearMap.id := by
+theorem comap_id (P : Extension.{w} R S) : H1DualCotangentComplex.comap (.id P) = LinearMap.id := by
   refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)
   simp
 
 /-- The map induced by a composite homomorphism of presentations is the composite. -/
-theorem map_comp {R'' : Type*} [CommRing R''] [Algebra R R''] [Algebra R' R''] [Algebra R'' S]
+theorem comap_comp {R'' : Type*} [CommRing R''] [Algebra R R''] [Algebra R' R''] [Algebra R'' S]
     [IsScalarTower R' R'' S] [IsScalarTower R R' R''] {P'' : Extension.{w''} R'' S} (f : P.Hom P')
     (g : P'.Hom P'') :
     haveI : IsScalarTower R R'' S := .to₁₃₄ R R' R'' S
-    H1DualCotangentComplex.map (g.comp f) =
-      H1DualCotangentComplex.map f ∘ₗ H1DualCotangentComplex.map g := by
+    H1DualCotangentComplex.comap (g.comp f) =
+      H1DualCotangentComplex.comap f ∘ₗ H1DualCotangentComplex.comap g := by
   have : IsScalarTower R R'' S := .to₁₃₄ R R' R'' S
   refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)
   simp [Cotangent.map_comp, LinearMap.comp_assoc]
 
 /-- The value of the map induced by a composite homomorphism of presentations. -/
 @[simp]
-theorem map_comp_apply {R'' : Type*} [CommRing R''] [Algebra R R''] [Algebra R' R'']
+theorem comap_comp_apply {R'' : Type*} [CommRing R''] [Algebra R R''] [Algebra R' R'']
     [Algebra R'' S] [IsScalarTower R' R'' S] [IsScalarTower R R' R'']
     {P'' : Extension.{w''} R'' S} (f : P.Hom P') (g : P'.Hom P'')
     (x : P''.H1DualCotangentComplex) :
     haveI : IsScalarTower R R'' S := .to₁₃₄ R R' R'' S
-    H1DualCotangentComplex.map (g.comp f) x =
-      H1DualCotangentComplex.map f (H1DualCotangentComplex.map g x) := by
-  rw [map_comp, LinearMap.comp_apply]
+    H1DualCotangentComplex.comap (g.comp f) x =
+      H1DualCotangentComplex.comap f (H1DualCotangentComplex.comap g x) := by
+  rw [comap_comp, LinearMap.comp_apply]
 
 /-- The presentations `P → S` and `P/I² → S` have the same first cohomology. -/
-theorem map_toInfinitesimal_bijective (P : Extension.{w} R S) :
-    Function.Bijective (H1DualCotangentComplex.map P.toInfinitesimal) := by
+theorem comap_toInfinitesimal_bijective (P : Extension.{w} R S) :
+    Function.Bijective (H1DualCotangentComplex.comap P.toInfinitesimal) := by
   let e₁ := LinearEquiv.ofBijective _ (Cotangent.map_toInfinitesimal_bijective P)
   let e₂ := LinearEquiv.ofBijective _ (CotangentSpace.map_toInfinitesimal_bijective P)
   have hd : e₁.dualMap.toLinearMap ∘ₗ P.infinitesimal.cotangentComplex.dualMap =
@@ -133,9 +133,9 @@ theorem map_toInfinitesimal_bijective (P : Extension.{w} R S) :
     refine LinearMap.ext fun φ ↦ LinearMap.ext fun x ↦ ?_
     simpa [e₁, e₂] using congr($h φ x)
   let e := LinearMap.cokerEquivOfComp e₂.dualMap e₁.dualMap hd
-  have he : H1DualCotangentComplex.map P.toInfinitesimal = e.toLinearMap := by
+  have he : H1DualCotangentComplex.comap P.toInfinitesimal = e.toLinearMap := by
     refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)
-    simp only [LinearMap.comp_apply, Submodule.mkQ_apply, map_mk, LinearEquiv.coe_toLinearMap, e,
+    simp only [LinearMap.comp_apply, Submodule.mkQ_apply, comap_mk, LinearEquiv.coe_toLinearMap, e,
       LinearMap.cokerEquivOfComp_mk]
     exact congrArg _ (LinearMap.ext fun x ↦ by simp [e₁])
   exact he ▸ e.bijective
@@ -145,12 +145,12 @@ variable (P : Extension.{w} R S) (P' : Extension.{w'} R S) [FormallySmooth R P.R
 
 /-- Any two formally smooth presentations of `S` have the same first cohomology. -/
 def equivOfFormallySmooth : P.H1DualCotangentComplex ≃ₗ[S] P'.H1DualCotangentComplex :=
-  .symm (.ofBijective _ (map_toInfinitesimal_bijective P)) ≪≫ₗ
-    .ofLinearMap (H1DualCotangentComplex.map (P'.homInfinitesimal P))
-      (H1DualCotangentComplex.map (P.homInfinitesimal P'))
-      (by rw [← map_comp, map_eq _ (.id _), map_id])
-      (by rw [← map_comp, map_eq _ (.id _), map_id]) ≪≫ₗ
-    .ofBijective _ (map_toInfinitesimal_bijective P')
+  .symm (.ofBijective _ (comap_toInfinitesimal_bijective P)) ≪≫ₗ
+    .ofLinearMap (H1DualCotangentComplex.comap (P'.homInfinitesimal P))
+      (H1DualCotangentComplex.comap (P.homInfinitesimal P'))
+      (by rw [← comap_comp, comap_eq _ (.id _), comap_id])
+      (by rw [← comap_comp, comap_eq _ (.id _), comap_id]) ≪≫ₗ
+    .ofBijective _ (comap_toInfinitesimal_bijective P')
 
 theorem equivOfFormallySmooth_symm :
     (equivOfFormallySmooth P P').symm = equivOfFormallySmooth P' P :=
@@ -160,20 +160,20 @@ variable {P P'}
 
 /-- The isomorphism `equivOfFormallySmooth` is compatible with the maps induced by homomorphisms
 from a third presentation. -/
-theorem map_equivOfFormallySmooth {R₀ : Type*} [CommRing R₀] [Algebra R₀ R] [Algebra R₀ S]
+theorem comap_equivOfFormallySmooth {R₀ : Type*} [CommRing R₀] [Algebra R₀ R] [Algebra R₀ S]
     [IsScalarTower R₀ R S] {Q : Extension.{w''} R₀ S} (f : Q.Hom P) (g : Q.Hom P')
     (x : P.H1DualCotangentComplex) :
-    H1DualCotangentComplex.map g (equivOfFormallySmooth P P' x) =
-      H1DualCotangentComplex.map f x := by
-  obtain ⟨y, rfl⟩ := (map_toInfinitesimal_bijective P).surjective x
-  have h := map_eq ((P'.homInfinitesimal P).comp (P'.toInfinitesimal.comp g))
+    H1DualCotangentComplex.comap g (equivOfFormallySmooth P P' x) =
+      H1DualCotangentComplex.comap f x := by
+  obtain ⟨y, rfl⟩ := (comap_toInfinitesimal_bijective P).surjective x
+  have h := comap_eq ((P'.homInfinitesimal P).comp (P'.toInfinitesimal.comp g))
     (P.toInfinitesimal.comp f)
   simpa [equivOfFormallySmooth] using congr($h y)
 
 /-- The isomorphism `equivOfFormallySmooth` is induced by any homomorphism of presentations. -/
 theorem equivOfFormallySmooth_apply (f : P'.Hom P) (x : P.H1DualCotangentComplex) :
-    equivOfFormallySmooth P P' x = H1DualCotangentComplex.map f x := by
-  simpa using map_equivOfFormallySmooth f (.id P') x
+    equivOfFormallySmooth P P' x = H1DualCotangentComplex.comap f x := by
+  simpa using comap_equivOfFormallySmooth f (.id P') x
 
 end Map
 
@@ -233,7 +233,7 @@ theorem toHom_mapCoeff {N' : Type*} [AddCommGroup N'] [Module S N'] [Module T N'
 theorem toHom_map {R' : Type*} [CommRing R'] [Algebra R R'] [Algebra R' S] [IsScalarTower R R' S]
     {P' : Extension.{w'} R' S} (f : P.Hom P') (x : P.coeffH1Cotangent T N) :
     toHom T N P' (coeffH1Cotangent.map T N f x) =
-      toHom T N P x ∘ₗ H1DualCotangentComplex.map f := by
+      toHom T N P x ∘ₗ H1DualCotangentComplex.comap f := by
   refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)
   simp
 
@@ -247,7 +247,7 @@ theorem toHom_equivOfFormallySmooth {P' : Extension.{w'} R S} [FormallySmooth R 
   obtain ⟨y, rfl⟩ := (equivOfFormallySmooth T N (Generators.self R S).toExtension P).surjective x
   refine LinearMap.ext fun φ ↦ ?_
   simp [equivOfFormallySmooth_apply P.defaultHom, equivOfFormallySmooth_map _ P'.defaultHom,
-    H1DualCotangentComplex.map_equivOfFormallySmooth P'.defaultHom P.defaultHom]
+    H1DualCotangentComplex.comap_equivOfFormallySmooth P'.defaultHom P.defaultHom]
 
 variable (T N P) in
 /-- **The universal property.** If `I/I²` is finite projective and `S ⊗[P] Ω[P⁄R]` is projective,

@@ -97,20 +97,20 @@ def equivH1DualCotangentComplex (P : Extension.{w} R S) [FormallySmooth R P.Ring
 presentation. -/
 theorem equivH1DualCotangentComplex_apply (P : Extension.{w} R S) [FormallySmooth R P.Ring]
     (f : (Generators.self R S).toExtension.Hom P) (x : P.H1DualCotangentComplex) :
-    P.equivH1DualCotangentComplex x = H1DualCotangentComplex.map f x := by
+    P.equivH1DualCotangentComplex x = H1DualCotangentComplex.comap f x := by
   rw [equivH1DualCotangentComplex, H1DualCotangentComplex.equivOfFormallySmooth_apply f]
 
 /-- The isomorphism `equivH1DualCotangentComplex` is compatible with homomorphisms of
 presentations. -/
 @[simp]
-theorem equivH1DualCotangentComplex_map {P : Extension.{w} R S} {P' : Extension.{w'} R S}
+theorem equivH1DualCotangentComplex_comap {P : Extension.{w} R S} {P' : Extension.{w'} R S}
     [FormallySmooth R P.Ring] [FormallySmooth R P'.Ring] (f : P.Hom P')
     (x : P'.H1DualCotangentComplex) :
-    P.equivH1DualCotangentComplex (H1DualCotangentComplex.map f x) =
+    P.equivH1DualCotangentComplex (H1DualCotangentComplex.comap f x) =
       P'.equivH1DualCotangentComplex x := by
   rw [P.equivH1DualCotangentComplex_apply P.defaultHom,
     P'.equivH1DualCotangentComplex_apply (f.comp P.defaultHom),
-    H1DualCotangentComplex.map_comp_apply]
+    H1DualCotangentComplex.comap_comp_apply]
 
 /-- The isomorphism `equivH1DualCotangentComplex` is compatible with the comparison isomorphisms of
 two formally smooth presentations. -/
@@ -122,13 +122,13 @@ theorem equivH1DualCotangentComplex_equivOfFormallySmooth {P : Extension.{w} R S
       P.equivH1DualCotangentComplex x := by
   rw [P'.equivH1DualCotangentComplex_apply P'.defaultHom,
     P.equivH1DualCotangentComplex_apply P.defaultHom,
-    H1DualCotangentComplex.map_equivOfFormallySmooth P.defaultHom]
+    H1DualCotangentComplex.comap_equivOfFormallySmooth P.defaultHom]
 
 /-- For the standard presentation, `equivH1DualCotangentComplex` is the identity. -/
 @[simp]
 theorem equivH1DualCotangentComplex_self (x : TauCeti.Algebra.H1DualCotangentComplex R S) :
     (Generators.self R S).toExtension.equivH1DualCotangentComplex x = x := by
-  rw [equivH1DualCotangentComplex_apply _ (.id _), H1DualCotangentComplex.map_id,
+  rw [equivH1DualCotangentComplex_apply _ (.id _), H1DualCotangentComplex.comap_id,
     LinearMap.id_apply]
 
 variable (T) (N : Type*) [AddCommGroup N] [Module S N] [Module T N] [IsScalarTower S T N]
