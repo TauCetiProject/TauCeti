@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpecialLinear
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+import TauCeti.RepresentationTheory.Irreducible.CentralRestriction
 import TauCeti.RepresentationTheory.Subrepresentation.ProportionalOperators
 
 /-!
@@ -79,13 +80,14 @@ public section
 
 namespace Representation
 
-variable {ι K V : Type*} [Fintype ι] [DecidableEq ι] [Field K] [IsAlgClosed K]
-  [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+variable {ι k K V : Type*} [Fintype ι] [DecidableEq ι] [Field k] [IsAlgClosed k]
+  [Field K] [IsAlgClosed K] [AddCommGroup V] [Module k V] [FiniteDimensional k V]
 
-/-- A finite-dimensional representation of `GL` over an algebraically closed field is
-irreducible on `SL` exactly when it is irreducible on `GL`, including in rank zero. -/
+/-- A finite-dimensional representation of `GL ι K` over an algebraically closed field `k` is
+irreducible on `SL ι K` exactly when it is irreducible on `GL ι K`, including in rank zero. The
+matrix field `K` is algebraically closed, and need not be `k`. -/
 @[simp]
-theorem isIrreducible_comp_toGL_iff (ρ : Representation K (Matrix.GeneralLinearGroup ι K) V) :
+theorem isIrreducible_comp_toGL_iff (ρ : Representation k (Matrix.GeneralLinearGroup ι K) V) :
     Representation.IsIrreducible (ρ.comp Matrix.SpecialLinearGroup.toGL) ↔ ρ.IsIrreducible := by
   refine isIrreducible_comp_iff_of_range_sup_center_eq_top ρ (eq_top_iff.2 fun g _ => ?_)
   obtain ⟨s, z, rfl⟩ := g.exists_toGL_mul_scalar_eq
@@ -329,17 +331,10 @@ theorem isIrreducible_extendToGL_iff (ρ : Representation K (SpecialLinearGroup 
       SpecialLinearGroup.toGL s = GeneralLinearGroup.scalar ι z →
         ∀ v, ρ s v = ((z ^ a : Kˣ) : K) • v) :
     (extendToGL ρ a ha).IsIrreducible ↔ ρ.IsIrreducible := by
-  let e : Subrepresentation (extendToGL ρ a ha) ≃o Subrepresentation ρ :=
-    { toFun S := ⟨S.toSubmodule, fun s v hv => by
-        simpa using S.apply_mem_toSubmodule (SpecialLinearGroup.toGL s) hv⟩
-      invFun S := ⟨S.toSubmodule, fun g v hv => by
-        obtain ⟨s, z, rfl⟩ := g.exists_toGL_mul_scalar_eq
-        rw [extendToGL_toGL_mul_scalar, LinearMap.smul_apply]
-        exact S.toSubmodule.smul_mem _ (S.apply_mem_toSubmodule s hv)⟩
-      left_inv _ := rfl
-      right_inv _ := rfl
-      map_rel_iff' := Iff.rfl }
-  exact e.isSimpleOrder_iff
+  refine isIrreducible_iff_of_smul _ ρ (fun g => ?_)
+    fun s => ⟨SpecialLinearGroup.toGL s, 1, by simp⟩
+  obtain ⟨s, z, rfl⟩ := g.exists_toGL_mul_scalar_eq
+  exact ⟨s, _, extendToGL_toGL_mul_scalar ρ a ha s z⟩
 
 /-- **The determinant-one scalar matrices act on an irreducible representation of `SL` by a power
 character.** Let `ρ` be a finite-dimensional irreducible representation of `SL ι K` over an

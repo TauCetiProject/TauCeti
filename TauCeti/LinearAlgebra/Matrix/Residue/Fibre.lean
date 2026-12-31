@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DetRatio
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Det.Ratio
 public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation

@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.ClassicalGroups.DiagonalOvergroups.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DiagonalOvergroups
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Basic
 public import TauCeti.RepresentationTheory.Tensor.External
+import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.RepresentationTheory.ClassicalGroups.Weight.CentralCharacter
+import TauCeti.RepresentationTheory.Irreducible.CentralRestriction
 import TauCeti.RepresentationTheory.Subrepresentation.ProportionalOperators
 
 /-!
@@ -24,20 +26,24 @@ the pairs with equal determinant. The two behave in opposite ways.
 
 * When the scalar matrices act on `ρ` by scalars, as they do for a finite-dimensional irreducible
   representation over an algebraically closed field, the scalar-diagonal subgroup acts through the
-  diagonal up to scalars. So it has the same invariant subspaces of `V ⊗ W` as the diagonal, and the
-  same spaces of intertwining maps: the decomposition of `V ⊗ W` is that of the tensor product, with
-  the central character of `ρ` recorded on every summand.
-* Over an algebraically closed field, the determinant-equal subgroup and the center generate
-  `GL × GL`. So every finite-dimensional irreducible representation of `GL × GL` stays irreducible
-  on the determinant-equal subgroup. So does `ρ.externalTensor σ` for irreducible `ρ` and `σ`, even
-  when only `ρ` is finite-dimensional.
+  diagonal up to scalars. So it has the same invariant subspaces of `V ⊗ W` as the diagonal. If the
+  scalar matrices act on `ρ` through a character `χ`, it also has the same spaces of intertwining
+  maps from a representation of `GL` once that representation is twisted by `χ`: the decomposition
+  of `V ⊗ W` is that of the tensor product, with the character `χ` recorded on every summand.
+* When every unit has a root of degree the matrix size, for instance over an algebraically closed
+  field, the determinant-equal subgroup and the center generate `GL × GL`. So, for coefficients in
+  an algebraically closed field, every finite-dimensional irreducible representation of `GL × GL`
+  stays irreducible on the determinant-equal subgroup. So does `ρ.externalTensor σ` for irreducible
+  `ρ` and `σ`, even when only `ρ` is finite-dimensional.
 
 ## Main definitions
 
 * `Representation.scalarDiagonalSubrepresentationOrderIso`: the subspaces of `V ⊗ W` that are
   invariant under the scalar-diagonal subgroup are those that are invariant under the diagonal.
-* `Representation.scalarDiagonalIntertwiningMapLinearEquiv`: the corresponding identification of
-  spaces of intertwining maps.
+* `Representation.scalarDiagonalIntertwiningMapLinearEquiv`: if the scalar matrices act on `ρ`
+  through `χ`, the intertwining maps of representations of `GL × Rˣ` from the twist of `τ` by `χ` to
+  the external tensor product, pulled back along `(g, u) ↦ (u g, g)`, are the intertwining maps from
+  `τ` to the tensor product.
 
 ## Main results
 
@@ -49,10 +55,14 @@ the pairs with equal determinant. The two behave in opposite ways.
   product is irreducible on the scalar-diagonal subgroup exactly when the tensor product is
   irreducible.
 * `Representation.isIrreducible_comp_determinantEqual_iff`: a finite-dimensional representation of
-  `GL × GL` is irreducible on the determinant-equal subgroup exactly when it is irreducible.
+  `GL × GL` is irreducible on the determinant-equal subgroup exactly when it is irreducible. The
+  version `Representation.isIrreducible_comp_determinantEqual_iff_of_roots` only asks that every
+  unit of the matrix ring has a root of degree the matrix size.
 * `Representation.isIrreducible_externalTensor_comp_determinantEqual`: the external tensor product
   of irreducible representations, the first one finite-dimensional, is irreducible on the
-  determinant-equal subgroup.
+  determinant-equal subgroup. The version
+  `Representation.isIrreducible_externalTensor_comp_determinantEqual_of_roots` has the weaker
+  hypothesis on the matrix ring.
 -/
 
 public section
@@ -64,16 +74,9 @@ namespace Representation
 
 section Scalar
 
-variable {ι R k U V W : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] [CommSemiring k]
+variable {ι R k U V W : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring R] [CommSemiring k]
   [AddCommMonoid U] [Module k U] [AddCommMonoid V] [Module k V] [AddCommMonoid W] [Module k W]
   (ρ : Representation k (GL ι R) V) (σ : Representation k (GL ι R) W)
-
-/-- If the scalar matrix `u` acts on `ρ` by the scalar `c`, then the pair `(u g, g)` acts on the
-external tensor product by `c` times the action of `g` on the tensor product. -/
-theorem externalTensor_scalar_mul {u : Rˣ} {c : k}
-    (hc : ∀ v, ρ (GeneralLinearGroup.scalar ι u) v = c • v) (g : GL ι R) :
-    ρ.externalTensor σ (GeneralLinearGroup.scalar ι u * g, g) = c • ρ.tprod σ g :=
-  TensorProduct.ext' fun v w ↦ by simp [hc, TensorProduct.smul_tmul']
 
 /-- **The external tensor product on the scalar-diagonal subgroup.** If the scalar matrices act on
 `ρ` through the character `χ`, then the pair `(u g, g)` acts on the external tensor product by
@@ -83,7 +86,7 @@ theorem externalTensor_comp_scalarDiagonalMap {χ : Rˣ →* kˣ}
     (ρ.externalTensor σ).comp (scalarDiagonalMap ι R) =
       charTwist (χ.comp (MonoidHom.snd _ _)) ((ρ.tprod σ).comp (MonoidHom.fst _ _)) :=
   MonoidHom.ext fun p ↦ by
-    simpa using ρ.externalTensor_scalar_mul σ (hρ p.2) p.1
+    simpa using ρ.externalTensor_mul_left_eq_smul σ (hρ p.2) p.1 p.1
 
 /-- **The scalar-diagonal subgroup and the diagonal have the same invariant subspaces.** If every
 scalar matrix acts on `ρ` by a scalar, then a subspace of `V ⊗ W` is invariant under the pairs
@@ -98,7 +101,9 @@ noncomputable def scalarDiagonalSubrepresentationOrderIso
       obtain ⟨u, hu⟩ := mem_scalarDiagonal_iff.1 hp
       obtain ⟨c, hc⟩ := hρ u
       refine ⟨p.2, c, ?_⟩
-      rw [← externalTensor_scalar_mul ρ σ hc, hu, MonoidHom.comp_apply, Subgroup.subtype_apply])
+      rw [← externalTensor_comp_diag, MonoidHom.comp_apply, MonoidHom.comp_apply,
+        Subgroup.subtype_apply, MonoidHom.prod_apply, MonoidHom.id_apply,
+        ← externalTensor_mul_left_eq_smul ρ σ hc, hu])
     fun g ↦ ⟨⟨(g, g), diagonal_le_scalarDiagonal ι R (mem_diagonal_iff.2 rfl)⟩, 1, by simp⟩
 
 @[simp]
@@ -116,10 +121,15 @@ theorem toSubmodule_scalarDiagonalSubrepresentationOrderIso_symm
   toSubmodule_subrepresentationOrderIsoOfSMul_symm ..
 
 /-- **The scalar-diagonal subgroup and the diagonal have the same multiplicities.** Suppose that the
-scalar matrices act on `ρ` through the character `χ`. For a representation `τ` of `GL`, let the pair
-`(u g, g)` act on the carrier of `τ` by `χ u • τ g`. The intertwining maps from this representation
-to the external tensor product are the intertwining maps from `τ` to the tensor product. The
-correspondence keeps the underlying linear map. -/
+scalar matrices act on `ρ` through the character `χ`. For a representation `τ` of `GL`, let `(g, u)`
+in `GL × Rˣ` act on the carrier of `τ` by `χ u • τ g`, and on `V ⊗ W` by the action of the pair
+`(u g, g)` on the external tensor product. The intertwining maps from the first representation of
+`GL × Rˣ` to the second are the intertwining maps from `τ` to the tensor product. The correspondence
+keeps the underlying linear map.
+
+In positive rank `GL × Rˣ` is the scalar-diagonal subgroup, by
+`TauCeti.DiagonalOvergroups.scalarDiagonalEquiv`, so this compares representations of that subgroup.
+In rank zero the action on `τ` need not factor through the subgroup, which is trivial. -/
 noncomputable def scalarDiagonalIntertwiningMapLinearEquiv (τ : Representation k (GL ι R) U)
     {χ : Rˣ →* kˣ} (hρ : ∀ u v, ρ (GeneralLinearGroup.scalar ι u) v = (χ u : k) • v) :
     IntertwiningMap (charTwist (χ.comp (MonoidHom.snd _ _)) (τ.comp (MonoidHom.fst _ _)))
@@ -178,13 +188,47 @@ variable {ι k V W : Type*} [Fintype ι] [DecidableEq ι] [Field k] [IsAlgClosed
 representation of `GL` over an algebraically closed field. The external tensor product of `ρ` and
 `σ` is irreducible on the pairs that differ by a scalar matrix exactly when the tensor product of
 `ρ` and `σ` is irreducible. -/
-theorem isIrreducible_externalTensor_comp_scalarDiagonal_iff {R : Type*} [CommRing R]
+theorem isIrreducible_externalTensor_comp_scalarDiagonal_iff {R : Type*} [CommSemiring R]
     (ρ : Representation k (GL ι R) V) (σ : Representation k (GL ι R) W) [ρ.IsIrreducible] :
     Representation.IsIrreducible ((ρ.externalTensor σ).comp (scalarDiagonal ι R).subtype) ↔
       (ρ.tprod σ).IsIrreducible :=
   (scalarDiagonalSubrepresentationOrderIso ρ σ fun u ↦
     IsIrreducible.exists_forall_apply_eq_smul_of_mem_center
       (scalar_mem_center u)).isSimpleOrder_iff
+
+section Roots
+
+variable {R : Type*} [CommRing R] (hR : Nonempty ι → ∀ u : Rˣ, ∃ z : Rˣ, z ^ Fintype.card ι = u)
+
+include hR
+
+/-- **Irreducibility on the determinant-equal subgroup.** Let `R` be a commutative ring in which
+every unit has a root of degree the matrix size. A finite-dimensional representation of
+`GL ι R × GL ι R` over an algebraically closed field is irreducible on the pairs with equal
+determinant exactly when it is irreducible. -/
+theorem isIrreducible_comp_determinantEqual_iff_of_roots
+    (τ : Representation k (GL ι R × GL ι R) V) :
+    Representation.IsIrreducible (τ.comp (determinantEqual ι R).subtype) ↔ τ.IsIrreducible :=
+  τ.isIrreducible_comp_iff_of_range_sup_center_eq_top <| by
+    rw [Subgroup.range_subtype, determinantEqual_sup_center_of_roots ι R hR]
+
+/-- **The external tensor product of irreducible representations is irreducible on the pairs with
+equal determinant**, when every unit of the matrix ring has a root of degree the matrix size. The
+representations are over an algebraically closed field, and the first one is finite-dimensional. -/
+theorem isIrreducible_externalTensor_comp_determinantEqual_of_roots
+    (ρ : Representation k (GL ι R) V) (σ : Representation k (GL ι R) W)
+    [hρ : ρ.IsIrreducible] [hσ : σ.IsIrreducible] :
+    Representation.IsIrreducible ((ρ.externalTensor σ).comp (determinantEqual ι R).subtype) := by
+  refine (isIrreducible_iff_of_smul ((ρ.externalTensor σ).comp (determinantEqual ι R).subtype)
+    (ρ.externalTensor σ) (fun q ↦ ⟨q, 1, by simp⟩) fun p ↦ ?_).2
+      (isIrreducible_externalTensor ρ σ hρ hσ)
+  obtain ⟨q, hq, z, rfl⟩ := exists_mem_determinantEqual_mul_eq_of_roots hR p
+  obtain ⟨c, hc⟩ := hρ.exists_forall_apply_eq_smul_of_mem_center (scalar_mem_center z)
+  refine ⟨⟨q, hq⟩, c, ?_⟩
+  rw [Prod.mul_def, mul_one, ← GeneralLinearGroup.scalar_commute,
+    externalTensor_mul_left_eq_smul ρ σ hc, MonoidHom.comp_apply, Subgroup.subtype_apply]
+
+end Roots
 
 variable {K : Type*} [Field K] [IsAlgClosed K]
 
@@ -195,23 +239,18 @@ exactly when it is irreducible. -/
 theorem isIrreducible_comp_determinantEqual_iff
     (τ : Representation k (GL ι K × GL ι K) V) :
     Representation.IsIrreducible (τ.comp (determinantEqual ι K).subtype) ↔ τ.IsIrreducible :=
-  τ.isIrreducible_comp_iff_of_range_sup_center_eq_top <| by
-    rw [Subgroup.range_subtype, determinantEqual_sup_center]
+  isIrreducible_comp_determinantEqual_iff_of_roots
+    (fun _ ↦ IsRootableBy.surjective_pow Kˣ ℕ Fintype.card_ne_zero) τ
 
 /-- **The external tensor product of irreducible representations is irreducible on the pairs with
 equal determinant**, over algebraically closed fields, when the first factor is
 finite-dimensional. No rationality is assumed. -/
 theorem isIrreducible_externalTensor_comp_determinantEqual
     (ρ : Representation k (GL ι K) V) (σ : Representation k (GL ι K) W)
-    [hρ : ρ.IsIrreducible] [hσ : σ.IsIrreducible] :
-    Representation.IsIrreducible ((ρ.externalTensor σ).comp (determinantEqual ι K).subtype) := by
-  refine (isIrreducible_iff_of_smul ((ρ.externalTensor σ).comp (determinantEqual ι K).subtype)
-    (ρ.externalTensor σ) (fun q ↦ ⟨q, 1, by simp⟩) fun p ↦ ?_).2
-      (isIrreducible_externalTensor ρ σ hρ hσ)
-  obtain ⟨q, hq, z, rfl⟩ := exists_mem_determinantEqual_mul_eq p
-  obtain ⟨c, hc⟩ := hρ.exists_forall_apply_eq_smul_of_mem_center (scalar_mem_center z)
-  refine ⟨⟨q, hq⟩, c, TensorProduct.ext' fun v w ↦ ?_⟩
-  simp [mul_apply_eq_comp, hc, TensorProduct.smul_tmul']
+    [ρ.IsIrreducible] [σ.IsIrreducible] :
+    Representation.IsIrreducible ((ρ.externalTensor σ).comp (determinantEqual ι K).subtype) :=
+  isIrreducible_externalTensor_comp_determinantEqual_of_roots
+    (fun _ ↦ IsRootableBy.surjective_pow Kˣ ℕ Fintype.card_ne_zero) ρ σ
 
 end Irreducible
 

@@ -9,11 +9,11 @@ public import Mathlib.GroupTheory.NoncommCoprod
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import TauCeti.GroupTheory.Goursat.Diagonal
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DetRatio
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Det.Ratio
+import TauCeti.FieldTheory.IsAlgClosed.Units
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpecialLinear
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 
 /-!
@@ -33,8 +33,11 @@ linear group. The diagonal is normal in the scalar-diagonal subgroup, which is i
 
 For at most one index, the determinant-equal subgroup is the diagonal and the scalar-diagonal
 subgroup is the whole group. For at least two indices over a domain with infinitely many units,
-neither of the two subgroups contains the other. Over an algebraically closed field they generate
-the whole group.
+neither of the two subgroups contains the other. They generate the whole group when every unit of
+`R` has a root of degree the matrix size, for instance over an algebraically closed field.
+
+The diagonal and its elementary properties only need a semiring, and the scalar-diagonal subgroup a
+commutative semiring. Determinants and the description of the center need a commutative ring.
 
 ## Main definitions
 
@@ -44,11 +47,12 @@ the whole group.
   the character `(g, h) ↦ det g / det h` and its kernel.
 * `TauCeti.DiagonalOvergroups.scalarDiagonalMap` and `TauCeti.DiagonalOvergroups.scalarDiagonal`:
   the homomorphism `(g, u) ↦ (u g, g)` and its image.
-* `TauCeti.DiagonalOvergroups.quotientDeterminantEqualEquiv`: the quotient by the
+* `TauCeti.DiagonalOvergroups.quotientDeterminantEqualEquiv`: in positive rank, the quotient by the
   determinant-equal subgroup is `Rˣ`.
-* `TauCeti.DiagonalOvergroups.scalarDiagonalEquiv`: the scalar-diagonal subgroup is `GL × Rˣ`.
-* `TauCeti.DiagonalOvergroups.scalarDiagonalQuotientEquiv`: the quotient of the scalar-diagonal
-  subgroup by the diagonal is `Rˣ`.
+* `TauCeti.DiagonalOvergroups.scalarDiagonalEquiv`: in positive rank, the scalar-diagonal subgroup
+  is `GL × Rˣ`.
+* `TauCeti.DiagonalOvergroups.scalarDiagonalQuotientEquiv`: in positive rank, the quotient of the
+  scalar-diagonal subgroup by the diagonal is `Rˣ`.
 
 ## Main results
 
@@ -57,11 +61,14 @@ the whole group.
   `TauCeti.DiagonalOvergroups.goursatFst_determinantEqual`: the corresponding normal subgroups.
 * `TauCeti.DiagonalOvergroups.normalizer_diagonal`: the normalizer of the diagonal is the
   scalar-diagonal subgroup.
+* `TauCeti.DiagonalOvergroups.not_normal_diagonal`: in rank at least two over a nontrivial ring, the
+  diagonal is not normal in the whole group.
 * `TauCeti.DiagonalOvergroups.scalarDiagonal_inf_determinantEqual`: the intersection of the two
-  subgroups consists of the pairs `(u g, g)` where `u` is a root of unity of order dividing the
-  matrix size.
-* `TauCeti.DiagonalOvergroups.scalarDiagonal_sup_determinantEqual`: over an algebraically closed
-  field, the two subgroups generate the whole group.
+  subgroups consists of the pairs `(u g, g)` where `u ^ Fintype.card ι = 1`.
+* `TauCeti.DiagonalOvergroups.scalarDiagonal_sup_determinantEqual_of_roots` and
+  `TauCeti.DiagonalOvergroups.scalarDiagonal_sup_determinantEqual`: when every unit has a root of
+  degree the matrix size, and over an algebraically closed field, the two subgroups generate the
+  whole group.
 * `TauCeti.DiagonalOvergroups.not_scalarDiagonal_le_determinantEqual` and
   `TauCeti.DiagonalOvergroups.not_determinantEqual_le_scalarDiagonal`: the two subgroups are
   incomparable in rank at least two over a domain with infinitely many units.
@@ -73,9 +80,13 @@ open Matrix
 
 namespace TauCeti.DiagonalOvergroups
 
-variable (ι R : Type*) [Fintype ι] [DecidableEq ι] [CommRing R]
+variable (ι R : Type*) [Fintype ι] [DecidableEq ι]
 
 /-! ### The diagonal -/
+
+section Semiring
+
+variable [Semiring R]
 
 /-- The diagonal homomorphism `g ↦ (g, g)`. -/
 abbrev diagonalMap : GL ι R →* GL ι R × GL ι R :=
@@ -101,7 +112,13 @@ theorem goursatFst_diagonal : (diagonal ι R).goursatFst = ⊥ := by
   ext a
   simp
 
+end Semiring
+
 /-! ### Pairs with equal determinant -/
+
+section CommRing
+
+variable [CommRing R]
 
 /-- The determinant ratio `(g, h) ↦ det g / det h`, the character `Matrix.detRatio` for two matrices
 of the same size and no reduction of the coefficients. -/
@@ -152,21 +169,26 @@ theorem diagonal_le_determinantEqual : diagonal ι R ≤ determinantEqual ι R :
 determinant ratio. The rank must be positive: in rank zero the quotient is trivial. -/
 noncomputable def quotientDeterminantEqualEquiv [Nonempty ι] :
     (GL ι R × GL ι R) ⧸ determinantEqual ι R ≃* Rˣ :=
-  (QuotientGroup.quotientMulEquivOfEq (ker_determinantRatio ι R).symm).trans
-    (QuotientGroup.quotientKerEquivOfSurjective _ (determinantRatio_surjective ι R))
+  QuotientGroup.liftEquiv _ (determinantRatio_surjective ι R) (ker_determinantRatio ι R).symm
 
 variable {ι R} in
 @[simp]
 theorem quotientDeterminantEqualEquiv_mk [Nonempty ι] (p : GL ι R × GL ι R) :
     quotientDeterminantEqualEquiv ι R p = determinantRatio ι R p :=
-  (rfl)
+  QuotientGroup.liftEquiv_coe _ _ _ _
+
+end CommRing
 
 /-! ### Pairs that differ by a scalar matrix -/
+
+section CommSemiring
+
+variable [CommSemiring R]
 
 /-- The homomorphism `(g, u) ↦ (u g, g)`, where `u` acts as a scalar matrix. -/
 def scalarDiagonalMap : GL ι R × Rˣ →* GL ι R × GL ι R :=
   ((MonoidHom.id _).noncommCoprod (GeneralLinearGroup.scalar ι)
-    fun g u ↦ (GeneralLinearGroup.scalar_commute u g).symm).prod (MonoidHom.fst _ _)
+    fun g u ↦ Subgroup.mem_center_iff.1 (scalar_mem_center u) g).prod (MonoidHom.fst _ _)
 
 variable {ι R} in
 @[simp]
@@ -188,44 +210,17 @@ theorem mem_scalarDiagonal_iff {p : GL ι R × GL ι R} :
     p ∈ scalarDiagonal ι R ↔ ∃ u : Rˣ, GeneralLinearGroup.scalar ι u * p.2 = p.1 := by
   simp [← range_scalarDiagonalMap, Prod.ext_iff]
 
-variable {ι R} in
-/-- A pair lies in the scalar-diagonal subgroup exactly when its first component is the second one
-up to the center. -/
-theorem mem_scalarDiagonal_iff_mul_inv_mem_center {p : GL ι R × GL ι R} :
-    p ∈ scalarDiagonal ι R ↔ p.1 * p.2⁻¹ ∈ Subgroup.center (GL ι R) := by
-  simp [mem_scalarDiagonal_iff, GeneralLinearGroup.center_eq_range_scalar, eq_mul_inv_iff_mul_eq]
-
-variable {ι R} in
-/-- A pair lies in the scalar-diagonal subgroup exactly when its two components have the same image
-in the projective general linear group. -/
-theorem mem_scalarDiagonal_iff_mk_eq_mk {p : GL ι R × GL ι R} :
-    p ∈ scalarDiagonal ι R ↔ ProjGenLinGroup.mk p.1 = ProjGenLinGroup.mk p.2 := by
-  rw [mem_scalarDiagonal_iff_mul_inv_mem_center, ← ProjGenLinGroup.mk_eq_one, map_mul, map_inv,
-    mul_inv_eq_one]
-
-/-- The normal subgroup `{a | (a, 1) ∈ scalarDiagonal}` is the center. -/
-@[simp]
-theorem goursatFst_scalarDiagonal :
-    (scalarDiagonal ι R).goursatFst = Subgroup.center (GL ι R) := by
-  ext a
-  simp [mem_scalarDiagonal_iff_mul_inv_mem_center]
-
 theorem diagonal_le_scalarDiagonal : diagonal ι R ≤ scalarDiagonal ι R := fun p hp ↦
-  mem_scalarDiagonal_iff_mul_inv_mem_center.2 (by simp_all [one_mem])
-
-/-- **The normalizer of the diagonal is the scalar-diagonal subgroup.** -/
-@[simp]
-theorem normalizer_diagonal :
-    Subgroup.normalizer (diagonal ι R : Set (GL ι R × GL ι R)) = scalarDiagonal ι R := by
-  ext p
-  rw [mem_scalarDiagonal_iff_mul_inv_mem_center]
-  exact Subgroup.mem_normalizer_graph_id_iff
+  mem_scalarDiagonal_iff.2 ⟨1, by simp_all⟩
 
 /-- The diagonal is normal in the scalar-diagonal subgroup. -/
 instance normal_diagonal_subgroupOf_scalarDiagonal :
     ((diagonal ι R).subgroupOf (scalarDiagonal ι R)).Normal :=
-  (Subgroup.normal_subgroupOf_iff_le_normalizer (diagonal_le_scalarDiagonal ι R)).2
-    (normalizer_diagonal ι R).ge
+  (Subgroup.normal_subgroupOf_iff_le_normalizer (diagonal_le_scalarDiagonal ι R)).2 fun p hp ↦ by
+    obtain ⟨u, hu⟩ := mem_scalarDiagonal_iff.1 hp
+    refine Subgroup.mem_normalizer_graph_id_iff.2 ?_
+    rw [← hu, mul_inv_cancel_right]
+    exact scalar_mem_center u
 
 /-- The map `(g, u) ↦ (u g, g)` is injective in positive rank. In rank zero its kernel is `Rˣ`. -/
 theorem scalarDiagonalMap_injective [Nonempty ι] :
@@ -243,7 +238,7 @@ variable {ι R} in
 @[simp]
 theorem coe_scalarDiagonalEquiv [Nonempty ι] (p : GL ι R × Rˣ) :
     (scalarDiagonalEquiv ι R p : GL ι R × GL ι R) = scalarDiagonalMap ι R p :=
-  (rfl)
+  MonoidHom.ofInjective_apply _
 
 /-- The scalar `u` of a pair `(u g, g)`, in positive rank. -/
 noncomputable def scalarRatio [Nonempty ι] : scalarDiagonal ι R →* Rˣ :=
@@ -254,6 +249,23 @@ variable {ι R} in
 theorem scalarRatio_scalarDiagonalEquiv [Nonempty ι] (p : GL ι R × Rˣ) :
     scalarRatio ι R (scalarDiagonalEquiv ι R p) = p.2 := by
   simp [scalarRatio]
+
+variable {ι R} in
+/-- The first coordinate of the inverse of `(g, u) ↦ (u g, g)` is the second component of the
+pair. -/
+@[simp]
+theorem fst_scalarDiagonalEquiv_symm [Nonempty ι] (p : scalarDiagonal ι R) :
+    ((scalarDiagonalEquiv ι R).symm p).1 = p.val.2 := by
+  obtain ⟨q, rfl⟩ := (scalarDiagonalEquiv ι R).surjective p
+  simp
+
+variable {ι R} in
+/-- The second coordinate of the inverse of `(g, u) ↦ (u g, g)` is the scalar ratio. -/
+@[simp]
+theorem snd_scalarDiagonalEquiv_symm [Nonempty ι] (p : scalarDiagonal ι R) :
+    ((scalarDiagonalEquiv ι R).symm p).2 = scalarRatio ι R p := by
+  obtain ⟨q, rfl⟩ := (scalarDiagonalEquiv ι R).surjective p
+  simp
 
 variable {ι R} in
 /-- The scalar ratio is characterized by `u h = g` for the pair `(g, h)`. -/
@@ -277,14 +289,70 @@ theorem ker_scalarRatio [Nonempty ι] :
 the scalar ratio, in positive rank. -/
 noncomputable def scalarDiagonalQuotientEquiv [Nonempty ι] :
     scalarDiagonal ι R ⧸ (diagonal ι R).subgroupOf (scalarDiagonal ι R) ≃* Rˣ :=
-  (QuotientGroup.quotientMulEquivOfEq (ker_scalarRatio ι R).symm).trans
-    (QuotientGroup.quotientKerEquivOfSurjective _ (scalarRatio_surjective ι R))
+  QuotientGroup.liftEquiv _ (scalarRatio_surjective ι R) (ker_scalarRatio ι R).symm
 
 variable {ι R} in
 @[simp]
 theorem scalarDiagonalQuotientEquiv_mk [Nonempty ι] (p : scalarDiagonal ι R) :
     scalarDiagonalQuotientEquiv ι R p = scalarRatio ι R p :=
-  (rfl)
+  QuotientGroup.liftEquiv_coe _ _ _ _
+
+/-- In positive rank, over a semiring with a unit other than `1`, the diagonal is strictly smaller
+than the scalar-diagonal subgroup. -/
+theorem diagonal_lt_scalarDiagonal [Nonempty ι] [Nontrivial Rˣ] :
+    diagonal ι R < scalarDiagonal ι R := by
+  obtain ⟨u, hu⟩ := exists_ne (1 : Rˣ)
+  refine (diagonal_le_scalarDiagonal ι R).lt_of_not_ge fun h ↦ hu ?_
+  have hmem := mem_diagonal_iff.1 (h (scalarDiagonalEquiv ι R (1, u)).property)
+  exact GeneralLinearGroup.scalar_injective (n := ι) (by simpa using hmem)
+
+/-- For at most one index, every invertible matrix is scalar, so the scalar-diagonal subgroup is the
+whole group. -/
+theorem scalarDiagonal_eq_top [Subsingleton ι] : scalarDiagonal ι R = ⊤ :=
+  eq_top_iff.2 fun p _ ↦ mem_scalarDiagonal_iff.2 <| by
+    cases isEmpty_or_nonempty ι with
+    | inl _ => exact ⟨1, Subsingleton.elim _ _⟩
+    | inr h =>
+      have : Unique ι := uniqueOfSubsingleton h.some
+      obtain ⟨u, hu⟩ := GeneralLinearGroup.scalar_surjective (p.1 * p.2⁻¹)
+      exact ⟨u, by rw [hu, inv_mul_cancel_right]⟩
+
+end CommSemiring
+
+section CommRing
+
+variable [CommRing R]
+
+variable {ι R} in
+/-- A pair lies in the scalar-diagonal subgroup exactly when its first component is the second one
+up to the center. -/
+theorem mem_scalarDiagonal_iff_mul_inv_mem_center {p : GL ι R × GL ι R} :
+    p ∈ scalarDiagonal ι R ↔ p.1 * p.2⁻¹ ∈ Subgroup.center (GL ι R) := by
+  simp [mem_scalarDiagonal_iff, GeneralLinearGroup.center_eq_range_scalar, eq_mul_inv_iff_mul_eq]
+
+variable {ι R} in
+/-- A pair lies in the scalar-diagonal subgroup exactly when its two components have the same image
+in the projective general linear group. -/
+@[simp]
+theorem mem_scalarDiagonal_iff_mk_eq_mk {p : GL ι R × GL ι R} :
+    p ∈ scalarDiagonal ι R ↔ ProjGenLinGroup.mk p.1 = ProjGenLinGroup.mk p.2 := by
+  rw [mem_scalarDiagonal_iff_mul_inv_mem_center, ← ProjGenLinGroup.mk_eq_one, map_mul, map_inv,
+    mul_inv_eq_one]
+
+/-- The normal subgroup `{a | (a, 1) ∈ scalarDiagonal}` is the center. -/
+@[simp]
+theorem goursatFst_scalarDiagonal :
+    (scalarDiagonal ι R).goursatFst = Subgroup.center (GL ι R) := by
+  ext a
+  simp
+
+/-- **The normalizer of the diagonal is the scalar-diagonal subgroup.** -/
+@[simp]
+theorem normalizer_diagonal :
+    Subgroup.normalizer (diagonal ι R : Set (GL ι R × GL ι R)) = scalarDiagonal ι R := by
+  ext p
+  rw [mem_scalarDiagonal_iff_mul_inv_mem_center]
+  exact Subgroup.mem_normalizer_graph_id_iff
 
 /-! ### Comparison of the two subgroups -/
 
@@ -295,7 +363,7 @@ theorem determinantRatio_scalarDiagonalMap (p : GL ι R × Rˣ) :
   simp
 
 /-- The pairs that differ by a scalar matrix and have equal determinant are the pairs `(u g, g)`
-where `u` is a root of unity of order dividing the matrix size. -/
+where `u ^ Fintype.card ι = 1`. In rank zero this is no condition on `u`. -/
 theorem scalarDiagonal_inf_determinantEqual :
     scalarDiagonal ι R ⊓ determinantEqual ι R =
       ((⊤ : Subgroup (GL ι R)).prod (rootsOfUnity (Fintype.card ι) R)).map
@@ -306,8 +374,8 @@ theorem scalarDiagonal_inf_determinantEqual :
   rw [Subgroup.mem_comap, MonoidHom.mem_ker, determinantRatio_scalarDiagonalMap]
   simp [Subgroup.mem_prod]
 
-/-- The scalar-diagonal subgroup lies in the determinant-equal subgroup exactly when every unit is
-a root of unity of order dividing the matrix size. -/
+/-- The scalar-diagonal subgroup lies in the determinant-equal subgroup exactly when every unit `u`
+satisfies `u ^ Fintype.card ι = 1`. In rank zero this always holds. -/
 theorem scalarDiagonal_le_determinantEqual_iff :
     scalarDiagonal ι R ≤ determinantEqual ι R ↔ ∀ u : Rˣ, u ^ Fintype.card ι = 1 := by
   rw [← range_scalarDiagonalMap, ← ker_determinantRatio, MonoidHom.range_le_ker_iff]
@@ -326,24 +394,34 @@ theorem not_scalarDiagonal_le_determinantEqual [Nonempty ι] [IsDomain R] [Infin
   have : Finite (⊤ : Subgroup Rˣ) := htop ▸ inferInstance
   exact not_finite_iff_infinite.2 ‹_› (Subgroup.topEquiv.toEquiv.finite_iff.1 this)
 
-/-- In rank at least two, the determinant-equal subgroup is not contained in the scalar-diagonal
-subgroup: a transvection paired with the identity is not scalar. -/
+/-- In rank at least two over a nontrivial ring, the determinant-equal subgroup is not contained in
+the scalar-diagonal subgroup: a nonzero transvection has determinant one and is not central. -/
 theorem not_determinantEqual_le_scalarDiagonal [Nontrivial ι] [Nontrivial R] :
     ¬ determinantEqual ι R ≤ scalarDiagonal ι R := fun h ↦ by
   obtain ⟨i, j, hij⟩ := exists_pair_ne ι
-  have hmem : (transvectionUnit hij (1 : R), 1) ∈ determinantEqual ι R := by simp
-  obtain ⟨u, hu⟩ := mem_scalarDiagonal_iff.1 (h hmem)
-  simpa [transvection, hij] using congr(($hu : Matrix ι ι R) i j)
+  have hmem : (SpecialLinearGroup.toGL (SpecialLinearGroup.transvection hij (1 : R)), 1) ∈
+      determinantEqual ι R := by simp
+  have hcenter := mem_scalarDiagonal_iff_mul_inv_mem_center.1 (h hmem)
+  rw [inv_one, mul_one, SpecialLinearGroup.toGL_mem_center_iff,
+    SpecialLinearGroup.transvection_mem_center_iff] at hcenter
+  exact one_ne_zero hcenter
 
-/-- In rank at least two, the diagonal is strictly smaller than the determinant-equal subgroup. -/
+/-- In rank at least two over a nontrivial ring, the diagonal is strictly smaller than the
+determinant-equal subgroup. -/
 theorem diagonal_lt_determinantEqual [Nontrivial ι] [Nontrivial R] :
     diagonal ι R < determinantEqual ι R :=
   (diagonal_le_determinantEqual ι R).lt_of_not_ge fun h ↦
     not_determinantEqual_le_scalarDiagonal ι R (h.trans (diagonal_le_scalarDiagonal ι R))
 
-/-- In rank at least two, the scalar-diagonal subgroup is proper. -/
+/-- In rank at least two over a nontrivial ring, the scalar-diagonal subgroup is proper. -/
 theorem scalarDiagonal_lt_top [Nontrivial ι] [Nontrivial R] : scalarDiagonal ι R < ⊤ :=
   lt_top_iff_ne_top.2 fun h ↦ not_determinantEqual_le_scalarDiagonal ι R (h ▸ le_top)
+
+/-- In rank at least two over a nontrivial ring, the diagonal is not normal in `GL ι R × GL ι R`,
+although it is normal in the scalar-diagonal subgroup: its normalizer is that proper subgroup. -/
+theorem not_normal_diagonal [Nontrivial ι] [Nontrivial R] : ¬ (diagonal ι R).Normal := fun h ↦
+  (scalarDiagonal_lt_top ι R).ne <|
+    (normalizer_diagonal ι R).symm.trans (Subgroup.normalizer_eq_top_iff.2 h)
 
 /-- In positive rank, over a ring with a unit other than `1`, the determinant-equal subgroup is
 proper. -/
@@ -352,26 +430,57 @@ theorem determinantEqual_lt_top [Nonempty ι] [Nontrivial Rˣ] : determinantEqua
   obtain ⟨p, rfl⟩ := determinantRatio_surjective ι R u
   exact lt_top_iff_ne_top.2 fun h ↦ hu <| MonoidHom.mem_ker.1 <| by simp [h]
 
-/-- In positive rank, over a ring with a unit other than `1`, the diagonal is strictly smaller than
-the scalar-diagonal subgroup. -/
-theorem diagonal_lt_scalarDiagonal [Nonempty ι] [Nontrivial Rˣ] :
-    diagonal ι R < scalarDiagonal ι R := by
-  obtain ⟨u, hu⟩ := exists_ne (1 : Rˣ)
-  refine (diagonal_le_scalarDiagonal ι R).lt_of_not_ge fun h ↦ hu ?_
-  have hmem := mem_diagonal_iff.1 (h (scalarDiagonalEquiv ι R (1, u)).property)
-  exact GeneralLinearGroup.scalar_injective (n := ι) (by simpa using hmem)
-
 /-- For at most one index, two matrices with equal determinant are equal, so the determinant-equal
 subgroup is the diagonal. -/
 theorem determinantEqual_eq_diagonal [Subsingleton ι] : determinantEqual ι R = diagonal ι R := by
   ext p
   simp [GeneralLinearGroup.det_injective_of_subsingleton.eq_iff]
 
-/-- For at most one index, every invertible matrix is scalar, so the scalar-diagonal subgroup is the
-whole group. -/
-theorem scalarDiagonal_eq_top [Subsingleton ι] : scalarDiagonal ι R = ⊤ :=
-  eq_top_iff.2 fun _ _ ↦ mem_scalarDiagonal_iff_mul_inv_mem_center.2 <|
-    Subgroup.mem_center_iff.2 fun _ ↦ GeneralLinearGroup.commute_of_subsingleton _ _
+section Roots
+
+/-! ### Generation
+
+The hypothesis `hR` asks for roots of units of degree the matrix size. It is empty in rank zero. -/
+
+variable {ι R} in
+/-- If every unit has a root of degree the matrix size, every pair of invertible matrices is a pair
+with equal determinant times a pair `(z, 1)` with `z` a scalar matrix. -/
+theorem exists_mem_determinantEqual_mul_eq_of_roots
+    (hR : Nonempty ι → ∀ u : Rˣ, ∃ z : Rˣ, z ^ Fintype.card ι = u) (p : GL ι R × GL ι R) :
+    ∃ q ∈ determinantEqual ι R, ∃ z : Rˣ, q * (GeneralLinearGroup.scalar ι z, 1) = p := by
+  obtain ⟨s, z, hs⟩ : ∃ (s : SpecialLinearGroup ι R) (z : Rˣ),
+      SpecialLinearGroup.toGL s * GeneralLinearGroup.scalar ι z = p.1 * p.2⁻¹ := by
+    cases isEmpty_or_nonempty ι with
+    | inl _ => exact ⟨1, 1, Subsingleton.elim _ _⟩
+    | inr h => exact GeneralLinearGroup.exists_toGL_mul_scalar_eq_of_roots _ (hR h)
+  refine ⟨(SpecialLinearGroup.toGL s * p.2, p.2), by simp, z, Prod.ext ?_ (mul_one _)⟩
+  rw [Prod.mk_mul_mk, mul_assoc, ← GeneralLinearGroup.scalar_commute, ← mul_assoc, hs,
+    inv_mul_cancel_right]
+
+/-- If every unit has a root of degree the matrix size, the determinant-equal subgroup and the
+center generate `GL ι R × GL ι R`. -/
+theorem determinantEqual_sup_center_of_roots
+    (hR : Nonempty ι → ∀ u : Rˣ, ∃ z : Rˣ, z ^ Fintype.card ι = u) :
+    determinantEqual ι R ⊔ Subgroup.center _ = ⊤ := by
+  refine eq_top_iff.2 fun p _ ↦ ?_
+  obtain ⟨q, hq, z, rfl⟩ := exists_mem_determinantEqual_mul_eq_of_roots hR p
+  refine Subgroup.mul_mem_sup hq ?_
+  rw [Subgroup.center_prod]
+  exact ⟨scalar_mem_center z, one_mem _⟩
+
+/-- If every unit has a root of degree the matrix size, the scalar-diagonal and the
+determinant-equal subgroup generate `GL ι R × GL ι R`. -/
+theorem scalarDiagonal_sup_determinantEqual_of_roots
+    (hR : Nonempty ι → ∀ u : Rˣ, ∃ z : Rˣ, z ^ Fintype.card ι = u) :
+    scalarDiagonal ι R ⊔ determinantEqual ι R = ⊤ := by
+  refine eq_top_iff.2 ((determinantEqual_sup_center_of_roots ι R hR).ge.trans
+    (sup_le le_sup_right (le_sup_of_le_left ?_)))
+  rw [← normalizer_diagonal]
+  exact Subgroup.center_le_normalizer _
+
+end Roots
+
+end CommRing
 
 section IsAlgClosed
 
@@ -381,28 +490,21 @@ variable {ι K} in
 /-- Over an algebraically closed field, every pair of invertible matrices is a pair with equal
 determinant times a pair `(z, 1)` with `z` a scalar matrix. -/
 theorem exists_mem_determinantEqual_mul_eq (p : GL ι K × GL ι K) :
-    ∃ q ∈ determinantEqual ι K, ∃ z : Kˣ, q * (GeneralLinearGroup.scalar ι z, 1) = p := by
-  obtain ⟨s, z, hs⟩ := (p.1 * p.2⁻¹).exists_toGL_mul_scalar_eq
-  refine ⟨(SpecialLinearGroup.toGL s * p.2, p.2), by simp, z, Prod.ext ?_ (mul_one _)⟩
-  rw [Prod.mk_mul_mk, mul_assoc, ← GeneralLinearGroup.scalar_commute, ← mul_assoc, hs,
-    inv_mul_cancel_right]
+    ∃ q ∈ determinantEqual ι K, ∃ z : Kˣ, q * (GeneralLinearGroup.scalar ι z, 1) = p :=
+  exists_mem_determinantEqual_mul_eq_of_roots
+    (fun _ ↦ IsRootableBy.surjective_pow Kˣ ℕ Fintype.card_ne_zero) p
 
 /-- Over an algebraically closed field, the determinant-equal subgroup and the center generate
 `GL ι K × GL ι K`. -/
-theorem determinantEqual_sup_center : determinantEqual ι K ⊔ Subgroup.center _ = ⊤ := by
-  refine eq_top_iff.2 fun p _ ↦ ?_
-  obtain ⟨q, hq, z, rfl⟩ := exists_mem_determinantEqual_mul_eq p
-  refine Subgroup.mul_mem_sup hq ?_
-  rw [Subgroup.center_prod]
-  exact ⟨scalar_mem_center z, one_mem _⟩
+theorem determinantEqual_sup_center : determinantEqual ι K ⊔ Subgroup.center _ = ⊤ :=
+  determinantEqual_sup_center_of_roots ι K
+    fun _ ↦ IsRootableBy.surjective_pow Kˣ ℕ Fintype.card_ne_zero
 
 /-- Over an algebraically closed field, the scalar-diagonal and the determinant-equal subgroup
 generate `GL ι K × GL ι K`. -/
-theorem scalarDiagonal_sup_determinantEqual : scalarDiagonal ι K ⊔ determinantEqual ι K = ⊤ := by
-  refine eq_top_iff.2 ((determinantEqual_sup_center ι K).ge.trans (sup_le le_sup_right ?_))
-  refine le_sup_of_le_left ?_
-  rw [← normalizer_diagonal]
-  exact Subgroup.center_le_normalizer _
+theorem scalarDiagonal_sup_determinantEqual : scalarDiagonal ι K ⊔ determinantEqual ι K = ⊤ :=
+  scalarDiagonal_sup_determinantEqual_of_roots ι K
+    fun _ ↦ IsRootableBy.surjective_pow Kˣ ℕ Fintype.card_ne_zero
 
 end IsAlgClosed
 

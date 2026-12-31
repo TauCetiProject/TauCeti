@@ -54,6 +54,8 @@ representation of a finite group.
 ## Main results
 
 * `Representation.externalTensor_apply_tmul`: `(g, h)` acts on `v ⊗ w` by `ρ g v ⊗ σ h w`.
+* `Representation.externalTensor_mul_left_eq_smul`: a factor of the first coordinate that acts on
+  `ρ` by a scalar acts on the external tensor product by the same scalar.
 * `Representation.externalTensor_comp_diag`: along the diagonal, the external tensor product
   restricts to the internal one.
 * `Representation.externalTensor_charTwist`: twisting the two factors by linear characters twists
@@ -102,6 +104,12 @@ theorem externalTensor_apply (p : G × H) :
 theorem externalTensor_apply_tmul (p : G × H) (v : V) (w : W) :
     ρ.externalTensor σ p (v ⊗ₜ w) = ρ p.1 v ⊗ₜ σ p.2 w := by
   simp
+
+/-- If `x` acts on `ρ` by the scalar `c`, multiplying the first coordinate by `x` multiplies the
+operator of the external tensor product by `c`. -/
+theorem externalTensor_mul_left_eq_smul {x : G} {c : k} (hc : ∀ v, ρ x v = c • v) (g : G)
+    (h : H) : ρ.externalTensor σ (x * g, h) = c • ρ.externalTensor σ (g, h) :=
+  TensorProduct.ext' fun v w ↦ by simp [hc, TensorProduct.smul_tmul']
 
 /-- **The internal tensor product is the diagonal restriction of the external one.** -/
 @[simp]
