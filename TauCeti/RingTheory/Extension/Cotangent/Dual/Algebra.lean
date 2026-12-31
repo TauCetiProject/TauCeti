@@ -164,7 +164,7 @@ def coeffH1CotangentEquivHom (P : Extension.{w} R S) [FormallySmooth R P.Ring] :
 
 /-- The isomorphism `coeffH1CotangentEquivHom` does not depend on the universe in
 `TauCeti.Algebra.HasFiniteProjectiveConormal`. -/
-theorem coeffH1CotangentEquivHom_univ_congr [hS' : HasFiniteProjectiveConormal.{v'} R S]
+theorem coeffH1CotangentEquivHom_universe_eq [hS' : HasFiniteProjectiveConormal.{v'} R S]
     (P : Extension.{w} R S) [FormallySmooth R P.Ring] :
     P.coeffH1CotangentEquivHom (hS := hS) T N = P.coeffH1CotangentEquivHom (hS := hS') T N :=
   -- By definition, the instance is only used in a proof.
@@ -280,7 +280,7 @@ def H1DualCotangentComplex.toBaseChange :
 
 /-- The map `toBaseChange` does not depend on the universe in
 `TauCeti.Algebra.HasFiniteProjectiveConormal`. -/
-theorem H1DualCotangentComplex.toBaseChange_univ_congr
+theorem H1DualCotangentComplex.toBaseChange_universe_eq
     [hS' : HasFiniteProjectiveConormal.{v'} R S] :
     toBaseChange (hS := hS) R S T = toBaseChange (hS := hS') R S T :=
   -- By definition, the instance is only used in a proof.
@@ -437,7 +437,7 @@ def equivBaseChange :
 variable (R S T) in
 /-- The isomorphism `equivBaseChange` does not depend on the universe in
 `TauCeti.Algebra.HasFiniteProjectiveConormal`. -/
-theorem equivBaseChange_univ_congr [hS' : HasFiniteProjectiveConormal.{v'} R S] :
+theorem equivBaseChange_universe_eq [hS' : HasFiniteProjectiveConormal.{v'} R S] :
     equivBaseChange (hS := hS) R S T = equivBaseChange (hS := hS') R S T :=
   -- By definition, the instance is only used in a proof.
   (rfl)

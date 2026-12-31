@@ -96,10 +96,10 @@ def pointsEquiv : (SingularityAlgebra R S →ₐ[S] A) ≃ P.coeffH1Cotangent A 
 
 /-- The bijection `pointsEquiv` does not depend on the universe in
 `TauCeti.Algebra.HasFiniteProjectiveConormal`. -/
-theorem pointsEquiv_univ_congr [hS' : HasFiniteProjectiveConormal.{v'} R S] :
+theorem pointsEquiv_universe_eq [hS' : HasFiniteProjectiveConormal.{v'} R S] :
     pointsEquiv (hS := hS) P A = pointsEquiv (hS := hS') P A := by
   unfold pointsEquiv
-  rw [coeffH1CotangentEquivHom_univ_congr (hS := hS) (hS' := hS') A A P]
+  rw [coeffH1CotangentEquivHom_universe_eq (hS := hS) (hS' := hS') A A P]
 
 variable {P A}
 
@@ -170,10 +170,10 @@ def baseChangeEquiv : T ⊗[S] SingularityAlgebra R S ≃ₐ[T] SingularityAlgeb
 variable (R S T) in
 /-- The isomorphism `baseChangeEquiv` does not depend on the universe in
 `TauCeti.Algebra.HasFiniteProjectiveConormal`. -/
-theorem baseChangeEquiv_univ_congr [hS' : HasFiniteProjectiveConormal.{v'} R S] :
+theorem baseChangeEquiv_universe_eq [hS' : HasFiniteProjectiveConormal.{v'} R S] :
     baseChangeEquiv (hS := hS) R S T = baseChangeEquiv (hS := hS') R S T := by
   unfold baseChangeEquiv
-  rw [H1DualCotangentComplex.equivBaseChange_univ_congr (hS := hS) (hS' := hS') R S T]
+  rw [H1DualCotangentComplex.equivBaseChange_universe_eq (hS := hS) (hS' := hS') R S T]
 
 /-- On generators, `baseChangeEquiv` is the inverse of
 `TauCeti.Algebra.H1DualCotangentComplex.equivBaseChange`. -/
