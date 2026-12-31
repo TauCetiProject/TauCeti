@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Stack.SmoothLocalProperty
 public import TauCeti.AlgebraicGeometry.Stack.Substack.Lattice
-import TauCeti.AlgebraicGeometry.Stack.LocallyEssSurj
 import TauCeti.AlgebraicGeometry.Stack.Substack.Subscheme
 
 /-!
@@ -99,7 +98,7 @@ substack. -/
 theorem HasSmoothLocalProperty.toStack_inf_of_isOpen [IsSmoothLocal P] {Z W : Substack X}
     (hZ : HasSmoothLocalProperty P Z.toStack.toSchPseudofunctor) (hW : W.IsOpen) :
     HasSmoothLocalProperty P (Z ⊓ W).toStack.toSchPseudofunctor := by
-  rw [← Substack.range_comap_ι_comp_ι]
+  rw [← Substack.range_comap_ι_comp_ι_eq_inf]
   exact (Substack.hasSmoothLocalProperty_toStack_range_iff _ _).2 (hZ.of_isOpen (hW.comap Z.ι))
 
 /-- **Locally closed substacks of a locally Noetherian stack are locally Noetherian** (Stacks,

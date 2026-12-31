@@ -21,7 +21,7 @@ substacks are of the same kind.
 * `TauCeti.AlgebraicGeometry.Substack.completeLattice`: the complete lattice of substacks.
 * `TauCeti.AlgebraicGeometry.Substack.sInf_prop_iff`,
   `TauCeti.AlgebraicGeometry.Substack.inf_prop_iff`: the objects of an intersection.
-* `TauCeti.AlgebraicGeometry.Substack.range_comap_ι_comp_ι`: the intersection as an iterated
+* `TauCeti.AlgebraicGeometry.Substack.range_comap_ι_comp_ι_eq_inf`: the intersection as an iterated
   substack.
 -/
 
@@ -95,7 +95,7 @@ theorem comap_sInf (f : Y.Hom X) (s : Set (Substack X)) :
 
 /-- The intersection `Z ⊓ W` as a substack of `Z`: it is the range of the inclusion in `Z` of the
 inverse image of `W`, followed by the inclusion of `Z`. -/
-theorem range_comap_ι_comp_ι (Z W : Substack X) :
+theorem range_comap_ι_comp_ι_eq_inf (Z W : Substack X) :
     range (Pseudofunctor.StrongTrans.vcomp (W.comap Z.ι).ι Z.ι)
       ((W.comap Z.ι).isFiberwiseFullyFaithful_ι.comp Z.isFiberwiseFullyFaithful_ι) = Z ⊓ W := by
   refine Substack.ext fun T x ↦ (range_prop_iff _ _ x).trans ⟨fun ⟨y, ⟨e⟩⟩ ↦ ?_, fun hx ↦ ?_⟩
@@ -109,17 +109,17 @@ variable {Z W : Substack X}
 /-- The intersection of two locally closed substacks is locally closed. -/
 theorem IsLocallyClosed.inf (hZ : Z.IsLocallyClosed) (hW : W.IsLocallyClosed) :
     (Z ⊓ W).IsLocallyClosed := by
-  rw [← range_comap_ι_comp_ι, isLocallyClosed_range_iff]
+  rw [← range_comap_ι_comp_ι_eq_inf, isLocallyClosed_range_iff]
   exact ((isLocallyClosed_iff _).1 (hW.comap Z.ι)).comp (Z.isLocallyClosed_iff.1 hZ)
 
 /-- The intersection of two closed substacks is closed. -/
 theorem IsClosed.inf (hZ : Z.IsClosed) (hW : W.IsClosed) : (Z ⊓ W).IsClosed := by
-  rw [← range_comap_ι_comp_ι, isClosed_range_iff]
+  rw [← range_comap_ι_comp_ι_eq_inf, isClosed_range_iff]
   exact ((isClosed_iff _).1 (hW.comap Z.ι)).comp (Z.isClosed_iff.1 hZ)
 
 /-- The intersection of two open substacks is open. -/
 theorem IsOpen.inf (hZ : Z.IsOpen) (hW : W.IsOpen) : (Z ⊓ W).IsOpen := by
-  rw [← range_comap_ι_comp_ι, isOpen_range_iff]
+  rw [← range_comap_ι_comp_ι_eq_inf, isOpen_range_iff]
   exact ((isOpen_iff _).1 (hW.comap Z.ι)).comp (Z.isOpen_iff.1 hZ)
 
 end TauCeti.AlgebraicGeometry.Substack

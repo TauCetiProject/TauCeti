@@ -31,9 +31,11 @@ public section
 open CategoryTheory Bicategory Opposite
 open scoped Pseudofunctor.StrongTrans
 
-namespace TauCeti.AlgebraicGeometry.Substack
+namespace TauCeti.ReducedInducedExample
 
-open _root_.AlgebraicGeometry StackInGroupoids SchPseudofunctor
+open _root_.AlgebraicGeometry TauCeti.AlgebraicGeometry
+open TauCeti.AlgebraicGeometry.Substack TauCeti.AlgebraicGeometry.StackInGroupoids
+open TauCeti.AlgebraicGeometry.SchPseudofunctor
 
 universe u
 
@@ -41,11 +43,6 @@ universe u
 noncomputable abbrev dualNumberZeroSection (R : Type u) [CommRing R] :
     Spec (.of R) ⟶ Spec (.of (DualNumber R)) :=
   Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom R R R : DualNumber R →+* R))
-
-/-- The morphism `Spec R ⟶ Spec R[ε]` over `ε ↦ 0` is a first-order thickening. -/
-instance isFirstOrderThickening_dualNumberZeroSection (R : Type u) [CommRing R] :
-    IsFirstOrderThickening (dualNumberZeroSection R) :=
-  IsFirstOrderThickening.SpecMap_fstHom
 
 /-- For a reduced ring `R`, the reduction of the stack of `Spec R[ε]` is given by the closed
 subscheme `Spec R`. -/
@@ -72,7 +69,9 @@ noncomputable abbrev originInclusion (n : ℕ) :
     Spec (.of (K[X] ⧸ Ideal.span {(X : K[X]) ^ n})) ⟶ Spec (.of K[X]) :=
   Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (Ideal.span {(X : K[X]) ^ n})))
 
-/-- The inclusion `Spec K[t]/(tⁿ) ⟶ Spec K[t]` is a closed immersion. -/
+/-- The inclusion `Spec K[t]/(tⁿ) ⟶ Spec K[t]` is a closed immersion. Mathlib's instance
+`IsClosedImmersion.spec_of_quotient_mk` is about ideals of a bundled ring and does not apply to
+ideals of `K[X]`. -/
 instance isClosedImmersion_originInclusion (n : ℕ) : IsClosedImmersion (originInclusion K n) :=
   IsClosedImmersion.spec_of_surjective _ Ideal.Quotient.mk_surjective
 
@@ -132,12 +131,11 @@ theorem range_pointSetMap_dualNumberToLineHom_subset :
   rintro _ ⟨p, rfl⟩
   obtain ⟨v, rfl⟩ := (schemeEquivPointSet _).surjective p
   have hv : dualNumberToLine K v ∈ Set.range (originInclusion K 1) := by
-    rw [mem_range_originInclusion_iff, pow_one]
+    rw [mem_range_originInclusion_iff, pow_one, Spec.map_apply]
+    refine Ideal.mem_comap.2 ?_
+    simp only [CommRingCat.hom_ofHom, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_X]
     -- `t` maps to the nilpotent element `ε`, which lies in every prime ideal.
-    have h : aeval (DualNumber.eps : DualNumber K) (X : K[X]) ∈ v.asIdeal := by
-      rw [aeval_X]
-      exact v.isPrime.mem_of_pow_mem 2 (by rw [pow_two, DualNumber.eps_mul_eps]; exact zero_mem _)
-    exact h
+    exact v.isPrime.mem_of_pow_mem 2 (by rw [pow_two, DualNumber.eps_mul_eps]; exact zero_mem _)
   rw [← preimage_support_ofMono, Set.mem_preimage] at hv
   rwa [pointSetMap_schemeEquivPointSet, dualNumberToLineHom, pointSetOfHom_ofSheafMap_yoneda_map]
 
@@ -167,4 +165,4 @@ theorem not_exists_comp_ι_iso_dualNumberToLineHom :
 
 end AffineLine
 
-end TauCeti.AlgebraicGeometry.Substack
+end TauCeti.ReducedInducedExample
