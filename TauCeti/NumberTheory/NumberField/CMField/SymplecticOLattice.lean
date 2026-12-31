@@ -80,6 +80,14 @@ theorem coe_integralClosureEquiv_symm (b : 𝓞 F) : ((integralClosureEquiv.symm
     StarOrder.integralClosure F) : F) = b :=
   (rfl)
 
+/-- On an `F`-module, the star-order of integral elements acts as the ring of integers. -/
+@[simp]
+theorem integralClosureEquiv_smul {V : Type*} [AddCommGroup V] [Module F V] [Module (𝓞 F) V]
+    [IsScalarTower (𝓞 F) F V] (a : StarOrder.integralClosure F) (x : V) :
+    integralClosureEquiv a • x = a • x :=
+  -- the star-order acts by restriction of the action of `F`
+  (algebraMap_smul F (integralClosureEquiv a) x).symm
+
 end StarOrder
 
 /-! ### Lattices -/
@@ -89,13 +97,6 @@ namespace SymplecticOLattice
 variable {V : Type*} [AddCommGroup V] [Module ℚ V] [Module F V] [Module (𝓞 F) V]
   [IsScalarTower (𝓞 F) F V]
 
-omit [Module ℚ V] in
-/-- On an `F`-module, the star-order of integral elements acts as the ring of integers. -/
-private theorem integralClosureEquiv_smul (a : StarOrder.integralClosure F) (x : V) :
-    StarOrder.integralClosureEquiv a • x = a • x :=
-  -- the star-order acts by restriction of the action of `F`
-  (algebraMap_smul F (StarOrder.integralClosureEquiv a) x).symm
-
 variable (L : SymplecticOLattice (𝓞 F) V)
 
 /-- **A symplectic lattice over the ring of integers of a CM field** as a symplectic lattice over
@@ -104,7 +105,7 @@ def ofRingOfIntegers : SymplecticOLattice (StarOrder.integralClosure F) V where
   toSubmodule :=
     { L.toSubmodule.toAddSubgroup with
       smul_mem' := fun a x hx ↦ by
-        rw [← integralClosureEquiv_smul]
+        rw [← StarOrder.integralClosureEquiv_smul]
         exact L.toSubmodule.smul_mem _ hx }
   isFullLattice := L.isFullLattice
   pairing := L.pairing
@@ -112,7 +113,8 @@ def ofRingOfIntegers : SymplecticOLattice (StarOrder.integralClosure F) V where
   nondegenerate := L.nondegenerate
   integral := L.integral
   adjoint a x y := by
-    rw [← integralClosureEquiv_smul, ← integralClosureEquiv_smul, L.adjoint, map_star]
+    rw [← StarOrder.integralClosureEquiv_smul, ← StarOrder.integralClosureEquiv_smul, L.adjoint,
+      map_star]
 
 @[simp]
 theorem mem_ofRingOfIntegers {x : V} : x ∈ L.ofRingOfIntegers.toSubmodule ↔ x ∈ L.toSubmodule :=

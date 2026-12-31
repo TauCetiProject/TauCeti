@@ -13,15 +13,19 @@ import TauCeti.RingTheory.IntegralOrder.Etale
 /-!
 # The star-order of integral elements
 
-Let `E` be a finite reduced commutative `ℚ`-algebra, that is a finite product of number fields, with an
-involution `x ↦ star x`. The integral closure of `ℤ` in `E` is a `ℤ`-order, and it is stable under
-the involution, because a ring automorphism preserves integrality. This file bundles it as a
+Let `E` be a finite reduced commutative `ℚ`-algebra, that is a finite product of number fields, with
+an involution `x ↦ star x`. The integral closure of `ℤ` in `E` is a `ℤ`-order, and it is stable
+under the involution, because a ring automorphism preserves integrality. This file bundles it as a
 star-order `TauCeti.StarOrder.integralClosure E`. For a CM field with complex conjugation it is the
 ring of integers.
 
 ## Main definitions
 
 * `TauCeti.StarOrder.integralClosure E`: the star-order of the elements of `E` integral over `ℤ`.
+
+## Main results
+
+* `TauCeti.StarOrder.le_integralClosure`: it is the largest star-order of `E`.
 -/
 
 public section
