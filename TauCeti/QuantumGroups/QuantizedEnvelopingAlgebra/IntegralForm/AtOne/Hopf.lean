@@ -268,8 +268,20 @@ theorem comul_mk_specializedToralBinomial (y : Y) (c : ℤ) (n : ℕ) :
 @[simp] theorem counit_toralH (y : Y) : counit (R := R) (toralH D R y) = 0 :=
   (isPrimitiveElem_toralH D R y).counit_eq_zero
 
-@[simp] theorem antipode_toralH (y : Y) : antipode R (toralH D R y) = toralH D R (-y) := by
-  simp [toralH_def]
+@[simp] theorem antipode_toralH (y : Y) :
+    antipode R (toralH D R y) = -toralH D R y :=
+  Bialgebra.IsPrimitiveElem.antipode_eq_neg (R := R) (a := toralH D R y)
+    (isPrimitiveElem_toralH D R y)
+
+@[simp] theorem antipode_dividedE_one (i : ι) :
+    antipode R (dividedE D R i 1) = -dividedE D R i 1 :=
+  Bialgebra.IsPrimitiveElem.antipode_eq_neg (R := R) (a := dividedE D R i 1)
+    (isPrimitiveElem_dividedE_one D R i)
+
+@[simp] theorem antipode_dividedF_one (i : ι) :
+    antipode R (dividedF D R i 1) = -dividedF D R i 1 :=
+  Bialgebra.IsPrimitiveElem.antipode_eq_neg (R := R) (a := dividedF D R i 1)
+    (isPrimitiveElem_dividedF_one D R i)
 
 /-- The antipode of a divided raising operator, with the toral factor removed. -/
 theorem antipode_dividedE (i : ι) (n : ℕ) :
