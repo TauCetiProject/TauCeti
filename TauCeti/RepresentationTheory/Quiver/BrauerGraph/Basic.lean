@@ -63,8 +63,8 @@ def Truncated (d : D) : Prop :=
 
 theorem truncated_iff (d : D) :
     G.Truncated d ↔ G.map.σ d = d ∧ G.mult (G.map.vertexOf d) = 1 := by
-  rw [Truncated, G.map.vertexDegree_def, Function.minimalPeriod_eq_one_iff_isFixedPt]
-  rfl
+  rw [Truncated, G.map.vertexDegree_def, Function.minimalPeriod_eq_one_iff_isFixedPt,
+    Function.IsFixedPt]
 
 @[simp]
 theorem truncated_σ (d : D) : G.Truncated (G.map.σ d) ↔ G.Truncated d := by

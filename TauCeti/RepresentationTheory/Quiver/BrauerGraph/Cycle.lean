@@ -44,6 +44,7 @@ def walk (h : G.Active d) (n : ℕ) : Path (G.node d) (G.node (G.map.σ^[n] d)) 
 @[simp]
 theorem walk_zero (h : G.Active d) : walk h 0 = .nil := by
   simp only [walk, Path.ofFn_zero]
+  -- The zeroth iterate is definitionally d, so both empty paths end at G.node d.
   rfl
 
 theorem walk_succ (h : G.Active d) (n : ℕ) :

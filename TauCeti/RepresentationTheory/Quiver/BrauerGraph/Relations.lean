@@ -27,7 +27,7 @@ public section
 
 namespace TauCeti.BrauerGraph
 
-open PathAlgebra
+open _root_.Quiver PathAlgebra
 
 variable {D : Type*} (G : BrauerGraph D) (k : Type*) [Ring k]
 
@@ -72,7 +72,8 @@ theorem relationIdeal_le_iff {I : Ideal (pathAlgebra k G.Node)} [I.IsTwoSided] :
     G.relationIdeal k ≤ I ↔ ∀ ⦃x⦄, G.Relation k x → x ∈ I := by
   lift I to TwoSidedIdeal (pathAlgebra k G.Node) using (inferInstance : I.IsTwoSided)
   rw [relationIdeal_eq_span, TwoSidedIdeal.asIdeal_le_asIdeal]
-  exact TwoSidedIdeal.span_le
+  simp only [TwoSidedIdeal.span_le, Set.subset_def, Set.mem_setOf_eq, SetLike.mem_coe,
+    TwoSidedIdeal.mem_asIdeal]
 
 /-- The single loop of an exceptional component squares to zero modulo the relations. -/
 theorem ofArrow_sq_mem_relationIdeal_of_exceptional (k : Type*) [Ring k] {d : D} (h : G.Active d)
@@ -95,10 +96,15 @@ theorem relationIdeal_le_arrowIdeal_sq (G : BrauerGraph D) (k : Type*) [CommRing
         (ofPath_mem_arrowIdeal_pow ⟨_, _, poweredCycle ho⟩)
   | overrun h =>
     rw [ofArrow_mul_ofPath]
-    exact Ideal.pow_le_pow_right (Nat.succ_le_succ (length_poweredCycle_pos h))
+    have hl : 2 ≤ ((poweredCycle h).cons (arrow h)).length := by
+      rw [Path.length_cons]
+      exact Nat.succ_le_succ (length_poweredCycle_pos h)
+    exact Ideal.pow_le_pow_right hl
       (ofPath_mem_arrowIdeal_pow ⟨_, _, (poweredCycle h).cons (arrow h)⟩)
   | forbidden a b _ =>
     rw [ofArrow_mul_ofArrow]
-    exact ofPath_mem_arrowIdeal_pow ⟨_, _, a.toPath.cons b⟩
+    have hl : 2 ≤ (a.toPath.cons b).length := by
+      rw [Path.length_cons, Path.length_toPath]
+    exact Ideal.pow_le_pow_right hl (ofPath_mem_arrowIdeal_pow ⟨_, _, a.toPath.cons b⟩)
 
 end TauCeti.BrauerGraph
