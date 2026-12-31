@@ -70,11 +70,9 @@ def ofPointHom (hA : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (A →�
     (ρ : LGroup σ E →ₜ* LGroup τ E) (hρ : ∀ x, (ρ x).right = x.right) (f : B ⟶ A)
     (hf : ∀ g, ρ (inl g) = inl (BialgHom.mapDomain f.hom g)) : LHom σ τ where
   hom := f
-  cocycle := CrossedCocycle.ofSemidirectHom (η := .id W) ((ρ : LGroup σ E →* LGroup τ E).comp inr)
-    (MonoidHom.ext fun w ↦ (hρ (inr w)).trans (right_inr w))
+  cocycle := LGroup.crossedCocycle (ρ : LGroup σ E →* LGroup τ E) (MonoidHom.ext hρ)
   continuous_cocycle := (continuous_left.comp (ρ.continuous_toFun.comp continuous_inr)).congr
-    fun w ↦ (CrossedCocycle.ofSemidirectHom_apply (η := .id W)
-      ((ρ : LGroup σ E →* LGroup τ E).comp inr) _ w).symm
+    fun w ↦ (LGroup.crossedCocycle_apply (ρ : LGroup σ E →* LGroup τ E) _ w).symm
   cocycle_smul w := CommHopfAlgCat.hom_ext <|
       HopfIdeal.bialgHom_ext_of_vanishingIdeal_eq_bot hA fun g _ ↦ by
     -- Compare the values of `ρ` on the two sides of `(w g, 1) (1, w) = (1, w) (g, 1)`.
@@ -84,7 +82,7 @@ def ofPointHom (hA : HopfIdeal.vanishingIdeal (⊤ : Subgroup (WithConv (A →�
     have key := CommHopfAlgCat.Hom.mapDomain_smul_apply (((τ w)⁻¹).asIso.hom ≫ f)
       (ρ (inr w)).left (CommAlgCat.of E E) g
     rw [HopfAlgebra.extendPoint_self] at key
-    rw [CrossedCocycle.ofSemidirectHom_apply]
+    rw [LGroup.crossedCocycle_apply]
     refine key.trans ?_
     simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
       ← pointsAction_apply, ← h, mul_inv_cancel_right]
@@ -104,7 +102,7 @@ theorem ofPointHom_cocycle_apply
     (ρ : LGroup σ E →ₜ* LGroup τ E) (hρ : ∀ x, (ρ x).right = x.right) (f : B ⟶ A)
     (hf : ∀ g, ρ (inl g) = inl (BialgHom.mapDomain f.hom g)) (w : W) :
     (ofPointHom hA ρ hρ f hf).cocycle w = (ρ (inr w)).left :=
-  CrossedCocycle.ofSemidirectHom_apply (η := .id W) ((ρ : LGroup σ E →* LGroup τ E).comp inr) _ w
+  LGroup.crossedCocycle_apply (ρ : LGroup σ E →* LGroup τ E) _ w
 
 /-- The point homomorphism of `ofPointHom` is the given homomorphism. -/
 @[simp]

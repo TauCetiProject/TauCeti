@@ -138,7 +138,7 @@ private theorem exists_totalDirectImage_isLE_of_isAffine_target
   obtain ⟨N, hN⟩ := Scheme.Opens.induction_on_isOpenImmersion_of_isCompact_isQuasiSeparated ⊤ P
     (fun a b c ↦ max a (max b c + 1)) isCompact_univ isQuasiSeparated_univ
     (fun U hU ↦ ⟨0, fun j _ hj L hL n _ ↦ by
-      have := j.isAffine_of_isAffineOpen_opensRange (hj ▸ hU)
+      have := j.isAffine_iff_isAffineOpen_opensRange.mpr (hj ▸ hU)
       simpa using totalDirectImage_isLE_of_isAffine (j ≫ f) hL n⟩) (by
       intro T j _ _ A B _ _ hAB a b c hA hB hW L hL n _
       have := totalDirectImage_isLE_of_two_opens (j ≫ f) A B hAB (a := a) (b := b) (c := c)

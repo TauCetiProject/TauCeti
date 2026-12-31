@@ -8,6 +8,7 @@ module
 public import TauCeti.Computability.Enumeration.Serialization
 public import TauCeti.Computability.RecursiveIn
 public import TauCeti.Data.Nat.Bit.Indices.Basic
+import TauCeti.Computability.Partrec.Code
 import TauCeti.Computability.Primrec.FiniteSet
 
 /-!
@@ -378,15 +379,7 @@ theorem exists_primrec_eval_entryAt_serializedStage :
   have hrec := TauCeti.recursiveIn₂_empty_iff.mp
     (recursiveIn_entryAt (A := fun c : Nat.Partrec.Code => serializedStage c.domStage)
       computable_serializedStage_domStage.computableIn)
-  have hnat : Nat.Partrec fun m =>
-      entryAt (serializedStage (Denumerable.ofNat Nat.Partrec.Code m.unpair.1).domStage)
-        m.unpair.2 :=
-    Partrec.nat_iff.mp (hrec.comp ((Primrec.ofNat Nat.Partrec.Code).to_comp.comp
-      (Computable.fst.comp Computable.unpair)) (Computable.snd.comp Computable.unpair))
-  obtain ⟨u, hu⟩ := Nat.Partrec.Code.exists_code.mp hnat
-  refine ⟨fun c => u.curry (Encodable.encode c),
-    Nat.Partrec.Code.primrec₂_curry.comp (Primrec.const u) Primrec.encode, fun c n => ?_⟩
-  rw [Nat.Partrec.Code.eval_curry, hu]
-  simp
+  exact ⟨hrec.specialize, hrec.primrec_specialize,
+    fun c n => by simpa using hrec.eval_specialize_nat c n⟩
 
 end TauCeti.Enumeration

@@ -21,6 +21,7 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Measure.OpenPartialHomeomorph
+import TauCeti.MeasureTheory.Measure.WithDensity.Compact
 
 /-!
 # Local `Lᵖ` classes
@@ -316,25 +317,10 @@ theorem memLpLoc_withDensity_iff {w : X → ℝ} (hw : ContinuousOn w U)
   simp only [memLpLoc_iff]
   refine forall₂_congr fun K hKU ↦ forall_congr' fun hK ↦ ?_
   rw [restrict_withDensity hK.measurableSet]
-  -- On the compact set `K` the density lies between `c⁻¹` and `C` for positive constants.
-  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn (hw.mono hKU)
-  obtain ⟨c, hc⟩ := hK.exists_bound_of_continuousOn
-    ((hw.mono hKU).inv₀ fun x hx ↦ (hpos x (hKU hx)).ne')
-  constructor
-  · refine MemLp.of_measure_le_smul (c := ENNReal.ofReal c) ENNReal.ofReal_ne_top ?_
-    calc μ.restrict K = (μ.restrict K).withDensity 1 := withDensity_one.symm
-      _ ≤ (μ.restrict K).withDensity (ENNReal.ofReal c • fun x ↦ ENNReal.ofReal (w x)) := by
-        refine withDensity_mono (ae_restrict_of_forall_mem hK.measurableSet fun x hx ↦ ?_)
-        have hwx := hpos x (hKU hx)
-        have hcx : (w x)⁻¹ ≤ c := (le_abs_self _).trans (Real.norm_eq_abs _ ▸ hc x hx)
-        have h1 : 1 ≤ c * w x := by rwa [inv_le_iff_one_le_mul₀' hwx, mul_comm] at hcx
-        simpa [← ENNReal.ofReal_mul ((inv_nonneg.2 hwx.le).trans hcx)] using
-          ENNReal.ofReal_le_ofReal h1
-      _ = _ := withDensity_smul' _ _ ENNReal.ofReal_ne_top
-  · refine MemLp.of_measure_le_smul (c := ENNReal.ofReal C) ENNReal.ofReal_ne_top ?_
-    rw [← withDensity_const]
-    exact withDensity_mono (ae_restrict_of_forall_mem hK.measurableSet fun x hx ↦
-      ENNReal.ofReal_le_ofReal ((le_abs_self _).trans (Real.norm_eq_abs _ ▸ hC x hx)))
+  obtain ⟨C, hle, hge⟩ := μ.exists_withDensity_ofReal_le_smul_restrict_and_restrict_le_smul hK
+    (hw.mono hKU) fun x hx ↦ hpos x (hKU hx)
+  exact ⟨fun hf ↦ hf.of_measure_le_smul ENNReal.coe_ne_top hge,
+    fun hf ↦ hf.of_measure_le_smul ENNReal.coe_ne_top hle⟩
 
 end Measurable
 
