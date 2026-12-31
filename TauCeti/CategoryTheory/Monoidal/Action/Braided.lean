@@ -281,6 +281,20 @@ This is the mixed compatibility required of a lax bimodule functor. -/
     MonoidalRightAction.braidedRightAction_actionHomLeft, map_comp, Category.assoc]
   rw [μₗ_associativity_inv_assoc, ← μₗ_naturality_left_assoc, μₗ_associativity]
 
+open Functor.OplaxLeftLinear Functor.OplaxRightLinear
+
+/-- An oplax left module functor with the induced right lineator respects the middle
+constraint. This is the mixed compatibility required of an oplax bimodule functor. -/
+@[reassoc] theorem Functor.braidedOplaxRightLinear_map_braidedMiddleIso_hom
+    (F : M ⥤ N) [F.OplaxLeftLinear B] (X : B) (m : M) (Y : B) :
+    letI := F.braidedOplaxRightLinear B
+    F.map (braidedMiddleIso X m Y).hom ≫ δᵣ F (X ⊙ₗ m) Y ≫ δₗ F X m ⊵ᵣ Y =
+      δₗ F X (m ⊙ᵣ Y) ≫ X ⊴ₗ δᵣ F m Y ≫ (braidedMiddleIso X (F.obj m) Y).hom := by
+  simp only [braidedMiddleIso_hom, Functor.braidedOplaxRightLinear_δᵣ,
+    MonoidalRightAction.braidedRightAction_actionObj,
+    MonoidalRightAction.braidedRightAction_actionHomLeft, map_comp, Category.assoc]
+  rw [← δₗ_associativity, δₗ_naturality_left_assoc, δₗ_associativity_inv_assoc]
+
 end CategoryTheory
 
 namespace TauCeti
