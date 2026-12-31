@@ -56,6 +56,8 @@ equality is a closed condition is represented by a closed subscheme of their pro
   precomposition, and morphisms of schemes by postcomposition.
 * `TauCeti.CommAlgCat.exists_perfectPointsFunctor_map_app_eq_iff`: a point lifts along a morphism of
   schemes exactly when it factors through it.
+* `TauCeti.CommAlgCat.isIso_perfectPointsFunctor_map_of_mono`: a monomorphism through which all
+  points over perfect algebras factor is bijective on these points.
 * `CategoryTheory.Over.map_fromSpecOver_left`: a map `φ : Γ(X, U) ⟶ A` sends the inclusion
   `AlgebraicGeometry.IsAffineOpen.fromSpecOver` of an affine open `U`, as a point of `X` with values
   in `Γ(X, U)`, to the morphism `Spec A ⟶ Spec Γ(X, U) ⟶ X`.
@@ -140,6 +142,19 @@ theorem exists_perfectPointsFunctor_map_app_eq_iff {X Y : Over (Spec (CommRingCa
       (congrArg (· ≫ Y.hom) hg).trans (Over.w y)
   · exact Over.OverMorphism.ext ((perfectPointsFunctor_map_app_apply_left f _).trans hg)
 
+variable {p R} in
+/-- A monomorphism of schemes over `R` through which every point of the target over a perfect
+algebra factors is bijective on points over perfect algebras. -/
+theorem isIso_perfectPointsFunctor_map_of_mono {X Y : Over (Spec (CommRingCat.of R))} (i : X ⟶ Y)
+    [Mono i.left]
+    (h : ∀ {A : PerfectFpAlgCat.{u} p R} (y : ((perfectPointsFunctor p R).obj Y).obj A),
+      ∃ g : Spec (.of A.obj) ⟶ X.left, g ≫ i.left = Over.Hom.left y) :
+    IsIso ((perfectPointsFunctor p R).map i) := by
+  have := Over.mono_of_mono_left i
+  exact (NatTrans.isIso_iff_isIso_app _).2 fun A ↦ (isIso_iff_bijective _).2
+    ⟨(mono_iff_injective (((perfectPointsFunctor p R).map i).app A)).1 inferInstance,
+      fun y ↦ (exists_perfectPointsFunctor_map_app_eq_iff i y).2 (h y)⟩
+
 section
 
 variable {p R} {X : Over (Spec (CommRingCat.of R))}
@@ -173,9 +188,7 @@ theorem isIso_perfectPointsFunctor_map_specMap_quotientMk :
   have : IsClosedImmersion j := .spec_of_surjective _ Ideal.Quotient.mk_surjective
   let i : Over.mk j ⟶ Over.mk (𝟙 (Spec (.of R))) := Over.homMk j
   have : Mono i.left := inferInstanceAs (Mono j)
-  have := Over.mono_of_mono_left i
-  refine (NatTrans.isIso_iff_isIso_app _).2 fun A ↦ (isIso_iff_bijective _).2
-    ⟨(mono_iff_injective (((perfectPointsFunctor p R).map i).app A)).1 inferInstance, fun y ↦ ?_⟩
+  refine isIso_perfectPointsFunctor_map_of_mono i fun {A} y ↦ ?_
   -- The structure map of `A` factors through `R ⧸ p`.
   let ρ : R ⧸ I →+* A.obj := Ideal.Quotient.lift I (algebraMap R A.obj) fun a ha ↦ by
     obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton'.1 ha
@@ -183,8 +196,8 @@ theorem isIso_perfectPointsFunctor_map_specMap_quotientMk :
   have h : CommRingCat.ofHom (algebraMap R A.obj) =
       CommRingCat.ofHom (Ideal.Quotient.mk I) ≫ CommRingCat.ofHom ρ :=
     congrArg CommRingCat.ofHom (Ideal.Quotient.lift_comp_mk I (algebraMap R A.obj) _).symm
-  exact ⟨Over.homMk (Spec.map (CommRingCat.ofHom ρ)) <|
-    (Spec.map_comp _ _).symm.trans (congrArg Spec.map h).symm, Over.mkIdTerminal.hom_ext _ _⟩
+  exact ⟨Spec.map (CommRingCat.ofHom ρ), (Spec.map_comp _ _).symm.trans <|
+    (congrArg Spec.map h).symm.trans <| (Over.w y).symm.trans (Category.comp_id _)⟩
 
 variable (p) in
 /-- **Points over perfect algebras only see the locus `p = 0`.** Every scheme `X` over `R` has a
@@ -196,14 +209,12 @@ theorem exists_isClosedImmersion_isIso_perfectPointsFunctor_map
   obtain ⟨X₀, j, hj, hX₀, hfac⟩ := X.left.exists_isClosedImmersion_natCast_eq_zero p
   let i : Over.mk (j ≫ X.hom) ⟶ X := Over.homMk j rfl
   have : Mono i.left := inferInstanceAs (Mono j)
-  have := Over.mono_of_mono_left i
-  refine ⟨_, i, hj, hX₀, (NatTrans.isIso_iff_isIso_app _).2 fun A ↦ (isIso_iff_bijective _).2
-    ⟨(mono_iff_injective (((perfectPointsFunctor p R).map i).app A)).1 inferInstance, fun y ↦ ?_⟩⟩
+  refine ⟨_, i, hj, hX₀, isIso_perfectPointsFunctor_map_of_mono i fun {A} y ↦ ?_⟩
   -- `p = 0` on `Spec A`, so every point over `A` factors through the closed subscheme.
   have hA : (p : Γ(Spec (.of A.obj), ⊤)) = 0 := by
     rw [← map_natCast (Scheme.ΓSpecIso (.of A.obj)).inv.hom]
     exact (congrArg _ A.property.natCast_eq_zero).trans (map_zero _)
-  exact (exists_perfectPointsFunctor_map_app_eq_iff i y).2 (hfac (Over.Hom.left y) hA)
+  exact hfac (Over.Hom.left y) hA
 
 end
 
@@ -730,24 +741,26 @@ theorem isIso_perfectPointsFunctor_map_iff {X Y : Over (Spec (CommRingCat.of R))
   have hg : g ≫ πY = πX ≫ f := Over.OverMorphism.ext (f.left.perfection_fromPerfection ..)
   have := isIso_perfectPointsFunctor_map_fromPerfection p X hX
   have := isIso_perfectPointsFunctor_map_fromPerfection p Y hY
-  have : Scheme.IsPerfect (Over.mk (X.left.fromPerfection p hX ≫ X.hom)).left p :=
-    X.left.isPerfect_perfection p hX
-  have : Scheme.IsPerfect (Over.mk (Y.left.fromPerfection p hY ≫ Y.hom)).left p :=
-    Y.left.isPerfect_perfection p hY
   have h : IsIso ((perfectPointsFunctor p R).map f) ↔ IsIso ((perfectPointsFunctor p R).map g) := by
     rw [← isIso_comp_left_iff ((perfectPointsFunctor p R).map πX), ← Functor.map_comp, ← hg,
       Functor.map_comp, isIso_comp_right_iff]
   have hgl : (Over.forget _).map g = f.left.perfection p hX hY := Over.homMk_left ..
   rw [h, ← hgl]
   refine ⟨fun _ ↦ ?_, fun _ ↦ ?_⟩
-  · obtain ⟨g', hg'⟩ := (bijective_perfectPointsFunctor_map p _ _).2
-      (inv ((perfectPointsFunctor p R).map g))
-    replace hg' : (perfectPointsFunctor p R).map g' = inv ((perfectPointsFunctor p R).map g) := hg'
-    have : IsIso g := ⟨g',
-      (bijective_perfectPointsFunctor_map p _ _).1 <| (Functor.map_comp ..).trans <|
-        (congrArg _ hg').trans <| (IsIso.hom_inv_id _).trans (Functor.map_id ..).symm,
-      (bijective_perfectPointsFunctor_map p _ _).1 <| (Functor.map_comp ..).trans <|
-        (congrArg (· ≫ _) hg').trans <| (IsIso.inv_hom_id _).trans (Functor.map_id ..).symm⟩
+  · -- On the full subcategory of perfect schemes the functor of points is fully faithful. The
+    -- inclusion of this subcategory sends the morphism `g'` given by `g` to `g`, by definition.
+    let P : ObjectProperty (Over (Spec (CommRingCat.of R))) := fun X ↦ Scheme.IsPerfect X.left p
+    obtain ⟨hF⟩ : Nonempty (P.ι ⋙ perfectPointsFunctor p R).FullyFaithful :=
+      (Functor.FullyFaithful.nonempty_iff_map_bijective _).2 fun X Y ↦
+        have : Scheme.IsPerfect X.obj.left p := X.property
+        (bijective_perfectPointsFunctor_map p X.obj Y.obj).comp
+          (P.fullyFaithfulι.map_bijective _ _)
+    let g' : (⟨_, X.left.isPerfect_perfection p hX⟩ : P.FullSubcategory) ⟶
+        ⟨_, Y.left.isPerfect_perfection p hY⟩ := ObjectProperty.homMk g
+    have : IsIso ((P.ι ⋙ perfectPointsFunctor p R).map g') :=
+      inferInstanceAs (IsIso ((perfectPointsFunctor p R).map g))
+    have := hF.isIso_of_isIso_map g'
+    have : IsIso g := inferInstanceAs (IsIso (P.ι.map g'))
     infer_instance
   · have : IsIso g := isIso_of_reflects_iso g (Over.forget _)
     infer_instance
