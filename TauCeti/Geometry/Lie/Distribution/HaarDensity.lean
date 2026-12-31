@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Lie.Distribution.Basic
 public import TauCeti.RepresentationTheory.Compact.Convolution
+import TauCeti.Geometry.Lie.Basic
+import TauCeti.Geometry.Manifold.Algebra.StoneWeierstrass
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
 import TauCeti.MeasureTheory.Integral.LocallyConvex.Basic
@@ -26,6 +28,7 @@ translate of `a`.
 ## Main results
 
 * `TauCeti.CompactlySupportedDistribution.haarDensity_mem_supportedOn`: it is supported on `K`.
+* `TauCeti.CompactlySupportedDistribution.haarDensity_injective`: it determines `a`.
 * `TauCeti.CompactlySupportedDistribution.delta_mul_haarDensity`,
   `TauCeti.CompactlySupportedDistribution.haarDensity_mul_delta`: its translates by elements of `K`.
 * `TauCeti.CompactlySupportedDistribution.haarDensity_mul_apply`,
@@ -87,6 +90,32 @@ theorem haarDensity_mem_supportedOn (a : C(K, ℂ)) :
   refine mem_supportedOn_iff.2 fun f hf ↦ ?_
   have h (k : K) : f k = 0 := image_eq_zero_of_notMem_tsupport (f := f) fun h ↦ hf h k.property
   simp [h]
+
+/-- **A continuous density `a` is determined by the distribution `a · dk`.** -/
+theorem haarDensity_injective : Function.Injective (haarDensity I K) := by
+  refine (injective_iff_map_eq_zero _).2 fun a ha ↦ ?_
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  -- The functional `b ↦ ∫ a(k) b(k) dk` vanishes on the restrictions of smooth functions, and these
+  -- are dense.
+  let L : C(K, ℂ) →L[ℂ] ℂ := haarAverage K ∘L ContinuousLinearMap.mul ℂ C(K, ℂ) a
+  have hL (b : C(K, ℂ)) : L b = ∫ k, a k * b k ∂haarProb K := by simp [L, haarAverage_apply]
+  have hzero (b : C(K, ℂ)) : L b = 0 := by
+    have : b ∈ closure {b : C(K, ℂ) | L b = 0} := Metric.mem_closure_iff.2 fun ε hε ↦ by
+      obtain ⟨f, hf⟩ := exists_contMDiffMap_forall_norm_sub_lt (I := I) (K := (K : Set G)) b hε
+      refine ⟨restrict f, by simpa [hL, restrict_apply] using congr($ha f), ?_⟩
+      exact (ContinuousMap.dist_lt_iff hε).2 fun k ↦ by
+        simpa [dist_eq_norm, restrict_apply] using hf k
+    rwa [(isClosed_eq L.continuous continuous_const).closure_eq] at this
+  -- At `b = conj a` it is the integral of `|a|²`.
+  have h := hzero (star a)
+  simp only [hL, ContinuousMap.star_apply, RCLike.star_def, RCLike.mul_conj] at h
+  rw [integral_congr_ae (g := fun k ↦ ((‖a k‖ ^ 2 : ℝ) : ℂ)) (.of_forall fun k ↦ by simp),
+    integral_complex_ofReal, Complex.ofReal_eq_zero] at h
+  ext k
+  by_contra hk
+  have hc : Continuous fun k ↦ ‖a k‖ ^ 2 := by fun_prop
+  exact (hc.integral_pos_of_hasCompactSupport_nonneg_ne_zero (μ := haarProb K) (x := k)
+    (.of_compactSpace _) (fun _ ↦ by positivity) (by simpa using hk)).ne' h
 
 section Translation
 

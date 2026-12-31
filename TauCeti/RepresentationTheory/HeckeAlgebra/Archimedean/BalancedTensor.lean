@@ -25,9 +25,10 @@ The space itself is defined for any Lie group `K`, with `R(K)` the space of matr
 
 For the complexified Lie algebra `𝔤` of a real reductive group with maximal compact subgroup `K`,
 this space is an algebraic model of the Hecke algebra of the pair `(𝔤, K)`, which is defined through
-distributions in `TauCeti.archimedeanHeckeAlgebra`. This file does not compare the two. It does not
-construct the product either, which involves the adjoint action of `K` on `U(𝔤)` and is not that of
-the tensor product of the two algebras.
+distributions in `TauCeti.archimedeanHeckeAlgebra`. The two are compared by
+`TauCeti.archimedeanHeckeAlgebra.ofHeckeTensor`, in a file which depends on this one. This file does
+not construct the product, which involves the adjoint action of `K` on `U(𝔤)` and is not that of the
+tensor product of the two algebras.
 
 The actions of `𝕜` and `𝔤` on the balanced tensor product, by left multiplication, are the scoped
 instances of `TauCeti.BalancedExtension.LieAction`.

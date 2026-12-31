@@ -28,6 +28,7 @@ of `X`.
 
 * `TauCeti.exists_mem_coe_eq_invariantDeriv`: a set of smooth functions stable under left and right
   differentiation contains all iterated derivatives `L_w R_v f` of its elements.
+* `TauCeti.smoothLeftDeriv_mul`, `TauCeti.smoothRightDeriv_mul`: the Leibniz rules.
 * `TauCeti.smoothLeftDeriv_smoothRightDeriv`: left and right differentiation commute.
 * `TauCeti.smoothLeftDeriv_conj`, `TauCeti.smoothRightDeriv_conj`: they commute with complex
   conjugation.
@@ -93,6 +94,18 @@ theorem exists_mem_coe_eq_invariantDeriv {S : Set C^∞⟮I, G; 𝓘(ℝ, ℂ), 
   | cons X w ih =>
     obtain ⟨f', hf', h⟩ := ih
     exact ⟨_, hL X f' hf', by rw [coe_smoothLeftDeriv, h, invariantDeriv_cons_left]⟩
+
+/-! ### The Leibniz rule -/
+
+/-- **The Leibniz rule** for left differentiation. -/
+theorem smoothLeftDeriv_mul (X : GroupLieAlgebra I G) (f g : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    smoothLeftDeriv X (f * g) = f * smoothLeftDeriv X g + g * smoothLeftDeriv X f :=
+  Derivation.leibniz _ f g
+
+/-- **The Leibniz rule** for right differentiation. -/
+theorem smoothRightDeriv_mul (X : GroupLieAlgebra I G) (f g : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    smoothRightDeriv X (f * g) = f * smoothRightDeriv X g + g * smoothRightDeriv X f :=
+  Derivation.leibniz _ f g
 
 /-! ### Complex conjugation -/
 
