@@ -13,10 +13,12 @@ public import TauCeti.LinearAlgebra.Matrix.Charpoly.Recurrence
 # Shortest recurrences for Markov parameters
 
 A realization gives a common scalar recurrence for all the matrix entries by
-Cayley–Hamilton. Conversely, when there is at most one output, each column of
-the response can itself serve as an initial state in the solution space of the
-recurrence. The state transition is the forward shift and the output reads
-the zeroth term. Transposition handles the single-input case.
+Cayley–Hamilton. Conversely, with exactly one output, each input gives a scalar
+response sequence that serves as an initial state in the solution space of the
+recurrence. The state transition shifts the sequence forward and the output reads
+its zeroth term. With no outputs, the response matrices have no rows, so the
+zero matrices give a realization of any prescribed dimension. Transposition
+handles the cases of one input or no inputs.
 
 Thus the least recurrence order equals the least state dimension if either
 channel set is subsingleton. This includes the zero-state realization, and
@@ -36,8 +38,9 @@ namespace TauCeti
 
 variable {R m p : Type*} {M : ℕ → Matrix p m R} {d : ℕ} {a : Fin d → R}
 
-/-- **Realization from scalar recurrences with at most one output.** Use the response
-to each input as an initial state in the common solution space. -/
+/-- If there is at most one output, a common recurrence of order `d` gives a realization
+of dimension `d`. With exactly one output, the initial state for each input is its scalar
+response sequence. With no outputs, take all three matrices to be zero. -/
 theorem exists_mul_pow_mul_of_recurrence_of_subsingleton_output [CommSemiring R]
     [Subsingleton p] (h : ∀ k, M (k + d) = ∑ j, a j • M (k + j)) :
     ∃ (A : Matrix (Fin d) (Fin d) R) (B : Matrix (Fin d) m R) (C : Matrix p (Fin d) R),
