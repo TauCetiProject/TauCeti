@@ -130,9 +130,11 @@ theorem existsUnique_pairHom_of_forall_spaComap_mem_rationalSubset :
       existsUnique_continuous_ringHom_of_forall_comap_mem_rationalSubset P UA.plus T s S hden
         UB.plus UB.isRingOfIntegralElements f.continuous_toRingHom.continuousAt hfac
     have hs := Pair.Hom.isUnit_of_forall_spaComap_mem_rationalSubset hf
-    have hg₀_plus := lift_mem_plus P UA hP T s S hden f hs
-      (fun _ ht ↦ Pair.Hom.mul_inv_mem_plus_of_forall_spaComap_mem_rationalSubset hs hf ht)
-      g₀ hg₀c hg₀
+    have hg₀_plus : ∀ x ∈ (rationalLocalizationPair P UA hP T s S hden).plus, g₀ x ∈ UB.plus := by
+      rw [rationalLocalizationPair_plus]
+      exact lift_mem_plus P UA T s S hden f hs
+        (fun _ ht ↦ Pair.Hom.mul_inv_mem_plus_of_forall_spaComap_mem_rationalSubset hs hf ht)
+        g₀ hg₀c hg₀
     refine ⟨⟨g₀, hg₀c, hg₀_plus⟩, Pair.Hom.ext ?_, fun k hk ↦ Pair.Hom.ext ?_⟩
     · simpa only [Pair.Hom.toRingHom_comp, toRingHom_toCompletionLocHom] using hg₀
     · refine hg₀_uniq k.toRingHom ⟨k.continuous_toRingHom, ?_⟩
