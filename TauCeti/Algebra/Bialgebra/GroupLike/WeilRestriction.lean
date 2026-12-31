@@ -165,7 +165,10 @@ noncomputable def groupLikeEquiv
   map_mul' x y := by
     simp only [Pi.mul_apply, map_mul, smul_mul', Finset.prod_mul_distrib]
 
-/-- The character of `Res_{B/K} G` attached to a family of characters of `G`. -/
+/-- The character of `Res_{B/K} G` attached to a family of characters of `G`.
+
+This is not a simp lemma, because it would rewrite `groupLikeEquiv hs x` before
+`MulEquiv.symm_apply_apply` applies. -/
 theorem groupLikeEquiv_apply
     (hs : Function.Bijective fun i ↦ s i • IsScalarTower.toAlgHom K B Ω)
     (x : ι → GroupLike Ω (Ω ⊗[B] H)) :
@@ -173,7 +176,8 @@ theorem groupLikeEquiv_apply
 
 /-- The `i`-th member of the family of a character `y` of `Res_{B/K} G` is the restriction of
 `(s i)⁻¹ • y` to the factor of the structure map. -/
-@[simp]
+-- low priority, so that `MulEquiv.symm_apply_apply` applies first
+@[simp low]
 theorem groupLikeEquiv_symm_apply
     (hs : Function.Bijective fun i ↦ s i • IsScalarTower.toAlgHom K B Ω)
     (y : GroupLike Ω (Ω ⊗[K] WeilRestriction K B H)) (i : ι) :

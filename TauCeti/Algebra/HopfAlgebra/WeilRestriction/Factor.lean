@@ -222,13 +222,13 @@ noncomputable def factorProjection : Ω ⊗[B] H →ₐc[Ω] Ω ⊗[K] WeilRestr
 
 /-- The projection to the factor of the structure map sends a function `h` on `G` to the image of
 its value at the universal point. -/
-@[simp]
 theorem factorProjection_one_tmul (h : H) :
     factorProjection K B H Ω (1 ⊗ₜ h) = Algebra.TensorProduct.map (IsScalarTower.toAlgHom K B Ω)
       (AlgHom.id K _) (universalPoint K B H h) := by
   simp [factorProjection]
 
 /-- The projection to the factor of the structure map on pure tensors. -/
+@[simp]
 theorem factorProjection_tmul (a : Ω) (h : H) :
     factorProjection K B H Ω (a ⊗ₜ h) = a • Algebra.TensorProduct.map (IsScalarTower.toAlgHom K B Ω)
       (AlgHom.id K _) (universalPoint K B H h) := by
