@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Coaugmented.Grading
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Primitives
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Splice
-import TauCeti.LinearAlgebra.LinearMap.Comp
 
 /-!
 # Prepending a letter to a possibly empty tensor word
@@ -241,18 +240,13 @@ block. -/
 theorem _root_.LinearMap.VanishesOnBlock.comp_cons_pow {a : M} {k : ℕ}
     {f : TensorWords R M →ₗ[R] N} (hf : f.VanishesOnBlock a k) (b : M) (j : ℕ) :
     (f ∘ₗ cons R M b ^ j).VanishesOnBlock a k := by
-  let S : Set (TensorWords R M →ₗ[R] N) := {g | g.VanishesOnBlock a k}
-  have hS : Set.MapsTo (LinearMap.lcomp R N (cons R M b)) S S := by
-    intro g hg
-    simp only [S, Set.mem_ofPred_eq] at hg ⊢
-    rw [LinearMap.lcomp_apply']
-    exact hg.comp_cons b
-  have hmem : f ∈ S := hf
-  have hiter : Nat.iterate (LinearMap.lcomp R N (cons R M b)) j f ∈ S :=
-    hS.iterate j hmem
-  simp only [S, Set.mem_ofPred_eq, ← pow_apply_eq_iterate, LinearMap.lcomp_pow,
-    LinearMap.lcomp_apply'] at hiter
-  exact hiter
+  induction j with
+  | zero =>
+    rw [pow_zero, Module.End.one_eq_id, LinearMap.comp_id]
+    exact hf
+  | succ j ih =>
+    rw [Module.End.iterate_succ, ← LinearMap.comp_assoc]
+    exact ih.comp_cons b
 
 /-! ### Projections, maps, and recursion -/
 

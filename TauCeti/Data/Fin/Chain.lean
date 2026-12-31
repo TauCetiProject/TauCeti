@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Fin.Tuple.Basic
+public import Mathlib.Data.Fin.Tuple.Basic
 import TauCeti.Data.Fin.Crossing
 
 /-!
@@ -21,8 +21,9 @@ from its levels.
 * `Fin.exists_chain_of_endpoints`: segments joined at their ends, the first starting at `x₀` and
   the last ending at `x₁`, form a chain `x₀ = γ 0, …, γ m = x₁`.
 * `Fin.exists_eq_tail_eq_init_of_tail_eq_init` reconstructs a tuple from its overlapping
-  initial segment and tail. `Fin.exists_eq_rev_castSucc_eq_rev_succ_of_chain` enumerates the
-  same chain in reverse order.
+  initial segment and tail.
+* `Fin.exists_eq_rev_castSucc_eq_rev_succ_of_chain` realizes pairs `(s i, t i)` with
+  `t j.succ = s j.castSucc` as consecutive entries of a tuple, listed from the end.
 * `Fin.apply_castSucc_eq_apply_zero_and_apply_succ_eq_apply_last`: if all steps of a chain but one
   are constant, this step goes from the first point to the last.
 -/
@@ -59,11 +60,14 @@ variable {α : Sort*} {n : ℕ}
 /-- If the tail of `t` agrees with the initial segment of `s`, there is a tuple with tail `s`
 and initial segment `t`. -/
 theorem exists_eq_tail_eq_init_of_tail_eq_init {s t : Fin (n + 1) → α}
-    (hst : tail t = init s) : ∃ x : Fin (n + 2) → α, s = tail x ∧ t = init x :=
-  ⟨cons (t 0) s, by simp, by rw [init_cons, ← hst, cons_self_tail]⟩
+    (hst : tail t = init s) : ∃ x : Fin (n + 2) → α, s = tail x ∧ t = init x := by
+  refine ⟨cons (t 0) s, by simp, ?_⟩
+  have he := cons_snoc_eq_snoc_cons (t 0) (init s) (s (last n))
+  rw [snoc_init_self, ← hst, cons_self_tail] at he
+  rw [he, init_snoc]
 
-/-- Reversing the reconstructed tuple presents each pair in source-to-target order,
-with the pairs themselves indexed from the end of the chain. -/
+/-- If `t j.succ = s j.castSucc` for every `j`, there is a tuple `X` whose consecutive pairs,
+listed from the end, are `(s i, t i)`. Thus `s i = X i.rev.castSucc` and `t i = X i.rev.succ`. -/
 theorem exists_eq_rev_castSucc_eq_rev_succ_of_chain (s t : Fin (n + 1) → α)
     (hst : ∀ j : Fin n, t j.succ = s j.castSucc) :
     ∃ X : Fin (n + 2) → α, s = (fun i ↦ X i.rev.castSucc) ∧ t = fun i ↦ X i.rev.succ := by

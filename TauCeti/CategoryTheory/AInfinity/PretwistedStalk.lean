@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.AInfinity.Algebra.MaurerCartan.ArityTwist
-public import TauCeti.CategoryTheory.AInfinity.Additive
+public import TauCeti.CategoryTheory.AInfinity.MultiplicityFiltration
 public import TauCeti.CategoryTheory.Graded.PretwistedStalk
 
 /-!
