@@ -23,13 +23,15 @@ all measures, but the results below on densities, absolute continuity, scaling a
 and `1` are for σ-finite measures.
 
 For general measures, let `μ' = (μ univ)⁻¹ • μ` and `ν' = (ν univ)⁻¹ • ν` be the normalizations of
-`μ` and `ν`. The exponent `TauCeti.renyiMeasureExponent a μ ν` is defined by two formulas:
+`μ` and `ν`. The exponent `TauCeti.renyiMeasureExponent a μ ν` is a real number, defined by two
+formulas in which an infinite divergence or logarithm is replaced by `0`:
 
-* at an order `a ≠ 0` it is `(1 - a) D_a(μ' ‖ ν')`;
-* at the order `0` it is `-log ν' {dμ/dν > 0}`. If `μ` and `ν` are finite and nonzero, this is the
-  divergence `D_0(μ' ‖ ν')` of van Erven and Harremoës. If `μ` has infinite mass, then `μ' = 0` and
-  the exponent is not a function of `μ'` and `ν'`. The order is separate because the value of
-  `TauCeti.renyiDiv` at the order `0` is a different convention.
+* at an order `a ≠ 0` it is `(1 - a) D_a(μ' ‖ ν')`, and `0` if `D_a(μ' ‖ ν') = ∞`;
+* at the order `0` it is `-log ν' {dμ/dν > 0}`, and `0` if `ν' {dμ/dν > 0} = 0`. If `μ` and `ν` are
+  finite and nonzero, `-log ν' {dμ/dν > 0}` is the divergence `D_0(μ' ‖ ν')` of van Erven and
+  Harremoës, so the exponent is this divergence if it is finite, and `0` otherwise. If `μ` has
+  infinite mass, then `μ' = 0` and the exponent is not a function of `μ'` and `ν'`. The order is
+  separate because the value of `TauCeti.renyiDiv` at the order `0` is a different convention.
 
 The exponent of σ-finite measures does not change when they are multiplied by constants in `(0, ∞)`.
 Hence multiplying `μ` by `c` and `ν` by `d` multiplies the Rényi measure by `c^a d^(1-a)`
@@ -48,22 +50,24 @@ relative entropies over all laws `ξ`; see `TauCeti.mul_renyiDiv_eq_iInf_klDiv` 
 ## Main results
 
 * `TauCeti.renyiMeasureExponent_of_ne_zero`, `TauCeti.renyiMeasureExponent_zero`: the exponent
-  through `TauCeti.renyiDiv` at the orders `a ≠ 0`, and through `ν' {dμ/dν > 0}` at the order `0`.
+  through `TauCeti.renyiDiv` at the orders `a ≠ 0`, and through `ν' {dμ/dν > 0}` at the order `0`,
+  with infinite values replaced by `0`.
 * `TauCeti.renyiMeasureExponent_self`: the exponent of a σ-finite measure and itself is `0`.
-* `TauCeti.renyiMeasure_eq_withDensity`: the density may be computed relative to any σ-finite
-  measure dominating both `μ` and `ν`.
+* `TauCeti.renyiMeasure_eq_withDensity`: for σ-finite `μ` and `ν`, the density may be computed
+  relative to any σ-finite measure dominating both.
 * `TauCeti.renyiMeasure_eq_withDensity_right`, `TauCeti.renyiMeasure_eq_withDensity_left`: the
   densities `(dμ/dν)^a exp (renyiMeasureExponent a μ ν)` relative to `ν`, for `a < 1` or `μ ≪ ν`,
-  and `(dν/dμ)^(1-a) exp (renyiMeasureExponent a μ ν)` relative to `μ`, for `a > 0` or `ν ≪ μ`.
-* `TauCeti.renyiMeasure_smul_smul`: scaling `μ` by `c` and `ν` by `d`, with `c, d ∈ (0, ∞)`, scales
-  it by `c^a d^(1-a)`.
+  and `(dν/dμ)^(1-a) exp (renyiMeasureExponent a μ ν)` relative to `μ`, for `a > 0` or `ν ≪ μ`, for
+  σ-finite `μ` and `ν`.
+* `TauCeti.renyiMeasure_smul_smul`: scaling σ-finite `μ` by `c` and `ν` by `d`, with
+  `c, d ∈ (0, ∞)`, scales it by `c^a d^(1-a)`.
 * `TauCeti.isProbabilityMeasure_renyiMeasure`: for probability measures, `a > 0` and
   `D_a(μ ‖ ν) ≠ ∞`, it is a probability measure.
 * `TauCeti.renyiMeasure_eq_inv_hellingerIntegral_smul_withDensity`: under the same hypotheses and
   `a ≠ 1`, it is `(H_a(μ, ν))⁻¹ • ν.withDensity ((dμ/dν)^a)`, with `H_a` the Hellinger integral.
 * `TauCeti.renyiMeasure_absolutelyContinuous_left`,
-  `TauCeti.renyiMeasure_absolutelyContinuous_right`: it is absolutely continuous with respect to `μ`
-  if `a > 0` and with respect to `ν` if `a < 1`.
+  `TauCeti.renyiMeasure_absolutelyContinuous_right`: for σ-finite `μ` and `ν`, it is absolutely
+  continuous with respect to `μ` if `a > 0` and with respect to `ν` if `a < 1`.
 * `TauCeti.absolutelyContinuous_renyiMeasure`: for σ-finite `μ` and `ν`, a measure absolutely
   continuous with respect to both is absolutely continuous with respect to it.
 * `TauCeti.renyiMeasure_one`: the Rényi measure of order `1` of σ-finite measures is `μ`.
@@ -97,22 +101,23 @@ variable {X : Type*} [MeasurableSpace X] {μ ν ξ ζ : Measure X} {a : ℝ}
 
 /-- The exponent in the normalizing constant of the Rényi measure. Let `μ' = (μ univ)⁻¹ • μ` and
 `ν' = (ν univ)⁻¹ • ν` be the normalized measures. At an order `a ≠ 0` the exponent is
-`(1 - a) D_a(μ' ‖ ν')`, which is `0` for `a = 1`. At the order `0` it is `-log ν' {dμ/dν > 0}`. For
-finite nonzero `μ` and `ν` this is the divergence `D_0(μ' ‖ ν')` of van Erven and Harremoës;
-`renyiDiv 0` has a different value by convention, so this order is separate. In both formulas an
-infinite divergence or logarithm is replaced by `0`. -/
+`(1 - a) D_a(μ' ‖ ν')`, which is `0` for `a = 1`. At the order `0` it is `-log ν' {dμ/dν > 0}`. In
+both formulas an infinite divergence or logarithm is replaced by `0`. For finite nonzero `μ` and
+`ν`, `-log ν' {dμ/dν > 0}` is the divergence `D_0(μ' ‖ ν')` of van Erven and Harremoës;
+`renyiDiv 0` has a different value by convention, so this order is separate. -/
 noncomputable def renyiMeasureExponent (a : ℝ) (μ ν : Measure X) : ℝ :=
   if a = 0 then (-ENNReal.log (((ν univ)⁻¹ • ν) {x | 0 < μ.rnDeriv ν x})).toENNReal.toReal
   else (1 - a) * (renyiDiv a ((μ univ)⁻¹ • μ) ((ν univ)⁻¹ • ν)).toReal
 
 /-- At an order `a ≠ 0`, the exponent is `(1 - a) D_a(μ' ‖ ν')`, with `μ'` and `ν'` the
-normalizations of `μ` and `ν`. -/
+normalizations of `μ` and `ν`, and with an infinite divergence replaced by `0`. -/
 theorem renyiMeasureExponent_of_ne_zero (ha : a ≠ 0) (μ ν : Measure X) :
     renyiMeasureExponent a μ ν =
       (1 - a) * (renyiDiv a ((μ univ)⁻¹ • μ) ((ν univ)⁻¹ • ν)).toReal :=
   ite_eq_right ha
 
-/-- At the order `0`, the exponent is `-log ν' {dμ/dν > 0}`, with `ν'` the normalization of `ν`. -/
+/-- At the order `0`, the exponent is `-log ν' {dμ/dν > 0}`, with `ν'` the normalization of `ν`, and
+with an infinite logarithm, which occurs if `ν' {dμ/dν > 0} = 0`, replaced by `0`. -/
 theorem renyiMeasureExponent_zero (μ ν : Measure X) :
     renyiMeasureExponent 0 μ ν =
       (-ENNReal.log (((ν univ)⁻¹ • ν) {x | 0 < μ.rnDeriv ν x})).toENNReal.toReal :=
@@ -123,7 +128,8 @@ theorem renyiMeasureExponent_zero (μ ν : Measure X) :
 theorem renyiMeasureExponent_one (μ ν : Measure X) : renyiMeasureExponent 1 μ ν = 0 := by
   simp [renyiMeasureExponent_of_ne_zero one_ne_zero]
 
-/-- For probability measures and an order `a ≠ 0`, the exponent is `(1 - a) D_a(μ ‖ ν)`. -/
+/-- For probability measures `μ` and `ν` and an order `a ≠ 0`, the exponent is `(1 - a) D_a(μ ‖ ν)`,
+with an infinite divergence replaced by `0`. -/
 theorem renyiMeasureExponent_eq_mul_toReal_renyiDiv [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] (ha : a ≠ 0) :
     renyiMeasureExponent a μ ν = (1 - a) * (renyiDiv a μ ν).toReal := by

@@ -35,7 +35,8 @@ attained. If they are mutually singular, every term is `∞`.
 * `TauCeti.mul_llr_add_mul_llr_ae_eq`: the compensation identity for log-likelihood ratios, which
   holds `ξ`-almost everywhere for σ-finite `μ`, `ν` and `ξ` with `ξ ≪ μ` and `ξ ≪ ν`, and
   `0 ≤ a ≤ 1`.
-* `TauCeti.mul_klDiv_add_mul_klDiv`: the compensation identity.
+* `TauCeti.mul_klDiv_add_mul_klDiv`: the compensation identity. In this result and the next three
+  items, `μ` and `ν` are probability measures and `0 < a < 1`.
 * `TauCeti.mul_renyiDiv_eq_iInf_klDiv`: the variational formula.
 * `TauCeti.mul_klDiv_renyiMeasure_add_mul_klDiv_renyiMeasure`: if `D_a(μ ‖ ν) ≠ ∞`, the infimum is
   attained at the Rényi measure. Under the same hypothesis,
@@ -44,7 +45,7 @@ attained. If they are mutually singular, every term is `∞`.
 * `TauCeti.mul_klDiv_add_mul_klDiv_eq_mul_renyiDiv_iff`: if `D_a(μ ‖ ν) ≠ ∞`, it is attained
   nowhere else.
 * `TauCeti.measure_true_mul_renyiDiv_eq_iInf_klDiv`: the variational formula for the joint law of a
-  random hypothesis with prior `π` on `Bool` and an observation.
+  random hypothesis with prior `π` on `Bool`, `π{false} ≠ 0`, and an observation.
 
 ## References
 
@@ -145,8 +146,8 @@ theorem mul_klDiv_add_mul_klDiv [IsProbabilityMeasure ξ] (ha₀ : 0 < a) (ha₁
     ← ENNReal.ofReal_add (by positivity) (by positivity),
     ← ENNReal.ofReal_add h₃ (by positivity), hint]
 
-/-- The infimum in the variational formula `mul_renyiDiv_eq_iInf_klDiv` is attained at the Rényi
-measure, if the divergence is finite. -/
+/-- For `0 < a < 1` and probability measures `μ` and `ν` with `D_a(μ ‖ ν) ≠ ∞`, the infimum in the
+variational formula `mul_renyiDiv_eq_iInf_klDiv` is attained at the Rényi measure. -/
 theorem mul_klDiv_renyiMeasure_add_mul_klDiv_renyiMeasure (ha₀ : 0 < a) (ha₁ : a < 1)
     (h : renyiDiv a μ ν ≠ ∞) :
     ENNReal.ofReal a * klDiv (renyiMeasure a μ ν) μ +
@@ -174,8 +175,8 @@ theorem klDiv_renyiMeasure_right_ne_top (ha₀ : 0 < a) (ha₁ : a < 1) (h : ren
   intro htop
   simp [htop, ENNReal.mul_top (ENNReal.ofReal_ne_zero_iff.mpr (sub_pos.mpr ha₁))] at hfin
 
-/-- For `0 < a < 1` and every probability measure `ξ`, the weighted sum of the relative entropies of
-`ξ` with respect to `μ` and `ν` is at least `(1 - a) D_a(μ ‖ ν)`. -/
+/-- For `0 < a < 1` and probability measures `μ`, `ν` and `ξ`, the sum of the relative entropies of
+`ξ` with respect to `μ` and `ν`, with weights `a` and `1 - a`, is at least `(1 - a) D_a(μ ‖ ν)`. -/
 theorem mul_renyiDiv_le_mul_klDiv_add_mul_klDiv [IsProbabilityMeasure ξ] (ha₀ : 0 < a)
     (ha₁ : a < 1) :
     ENNReal.ofReal (1 - a) * renyiDiv a μ ν ≤
