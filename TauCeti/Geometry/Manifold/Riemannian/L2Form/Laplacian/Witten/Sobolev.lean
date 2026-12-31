@@ -78,8 +78,8 @@ theorem exists_norm_ofContMDiffSection_le_mul_sum_norm_toL2Form {κ : Type*} [Fi
   obtain ⟨C₀, hC₀⟩ := P.exists_norm_ofContMDiffSection_zero_le_mul_norm_toL2Form
   refine ⟨C * |C₀|, by positivity, fun t θ ↦ ?_⟩
   have h := hCu t (SmoothBundleForm.toContMDiffSection θ)
-  simp only [← hQ, wittenLaplacianSection_pow_toContMDiffSection] at h
-  refine (by simpa using h : _ ≤ _).trans ?_
+  simp only [← hQ, wittenLaplacianSection_pow_toContMDiffSection, Nat.cast_ofNat] at h
+  refine h.trans ?_
   rw [mul_right_comm C |C₀|, mul_assoc _ |C₀|]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   rw [Finset.mul_sum]

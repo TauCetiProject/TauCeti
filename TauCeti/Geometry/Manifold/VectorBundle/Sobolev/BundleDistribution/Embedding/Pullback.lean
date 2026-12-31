@@ -70,8 +70,8 @@ theorem exists_integral_norm_mpullback_apply_le {s : ℝ} (hs : finrank ℝ E < 
   let A (c : W) : P.sobolevSpace s →L[ℝ] ℝ :=
     { toFun w := (P.continuousSection hs w (u c) : E [⋀^Fin k]→L[ℝ] ℝ)
         fun i ↦ mfderiv 𝓘(ℝ, W) 𝓘(ℝ, E) u c (b i)
-      map_add' w w' := by rw [map_add]; rfl
-      map_smul' a w := by rw [map_smul]; rfl
+      map_add' w w' := by rw [map_add, Pi.add_apply, add_apply]
+      map_smul' a w := by rw [map_smul, Pi.smul_apply, smul_apply, RingHom.id_apply]
       cont := (ContinuousAlternatingMap.apply ℝ E ℝ _).continuous.comp
         (P.continuous_continuousSection_apply hs (u c)) }
   have hA (w : P.sobolevSpace s) (c : W) :

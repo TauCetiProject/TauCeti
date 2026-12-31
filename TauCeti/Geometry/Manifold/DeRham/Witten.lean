@@ -78,6 +78,8 @@ state of the harmonic oscillator obtained from the Witten Laplacian at a nondege
   preserve compact support.
 * `TauCeti.expSMulEquiv_mpullback`, `TauCeti.wittenExtDerivₗ_mpullback`: pullback along a smooth
   map `φ` carries multiplication by `e^{t f}` and `d_t` for `f` to those for `f ∘ φ`.
+* `TauCeti.mpullback_expSMulEquiv_apply`: the value of the pullback of `e^{t f} α` is
+  `e^{t f(φ x)}` times that of the pullback of `α`.
 
 ## References
 
@@ -485,6 +487,14 @@ theorem expSMulEquiv_mpullback [IsManifold I 1 M] [IsManifold I' 1 M'] {φ : M �
   funext x
   ext v
   simp [coe_expSMulEquiv, hcomp]
+
+/-- The value of the pullback of `e^{t f} α` along any map `φ`:
+`(φ^* (e^{t f} α))_x(v) = e^{t f(φ x)} (φ^* α)_x(v)`. -/
+theorem mpullback_expSMulEquiv_apply [IsManifold I' 1 M'] (φ : M → M') (f : C^∞⟮I', M'; ℝ⟯)
+    (t : ℝ) (α : SmoothForm I' M' ℝ k) (x : M) (v : Fin k → TangentSpace I x) :
+    mpullback I I' φ (expSMulEquiv k f t α).val x v =
+      Real.exp (t * f (φ x)) * mpullback I I' φ α.val x v := by
+  rw [coe_expSMulEquiv, mpullback_fun_smul, smul_apply, smul_eq_mul]
 
 /-- Pullback along a smooth map `φ` carries the Witten differential `d_t` of `f` to that of
 `f ∘ φ`: `d_t^{f ∘ φ} φ^* α = φ^* d_t^f α`. -/

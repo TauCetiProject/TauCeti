@@ -109,16 +109,13 @@ omit [FiniteDimensional ℝ E] [CompactSpace M] [T2Space M] [NeZero (finrank ℝ
 /-- The value of the pullback of `e^{t f} e^{s g} ρ β`. -/
 private theorem mpullback_expSMulEquiv_funSMulₗ_apply {W : Type*} [NormedAddCommGroup W]
     [NormedSpace ℝ W] (u : W → M) (g ρ : C^∞⟮𝓘(ℝ, E), M; ℝ⟯) (β : SmoothForm 𝓘(ℝ, E) M ℝ k)
-    (t s : ℝ) (c : W) (v : Fin k → W) :
+    (t s : ℝ) (c : W) (v : Fin k → TangentSpace 𝓘(ℝ, W) c) :
     mpullback 𝓘(ℝ, W) 𝓘(ℝ, E) u
       (expSMulEquiv k f t (expSMulEquiv k g s (SmoothForm.funSMulₗ ρ β))).val c v =
         Real.exp (t * f (u c)) * Real.exp (s * g (u c)) *
           (ρ (u c) * mpullback 𝓘(ℝ, W) 𝓘(ℝ, E) u β.val c v) := by
-  have hsmul (r r' r'' : ℝ) (A : W [⋀^Fin k]→L[ℝ] ℝ) :
-      (r • r' • r'' • A) v = r * r' * (r'' * A v) := by
-    simp only [smul_apply, smul_eq_mul, mul_assoc]
-  simp only [coe_expSMulEquiv, SmoothForm.coe_funSMulₗ, mpullback_fun_smul]
-  exact hsmul _ _ _ _
+  rw [mpullback_expSMulEquiv_apply u f t _ c v, mpullback_expSMulEquiv_apply u g s _ c v,
+    SmoothForm.coe_funSMulₗ, mpullback_fun_smul, smul_apply, smul_eq_mul, mul_assoc]
 
 omit [NeZero (finrank ℝ E)] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)] in
@@ -165,7 +162,7 @@ private theorem exists_pos_forall_mul_exp_neg_le_abs_unstableIntegral {x : M}
       congr 1
       simp only [e]
       ring
-    rw [mpullback_expSMulEquiv_funSMulₗ_apply, hexp, mul_assoc, hFβ]
+    rw [mpullback_expSMulEquiv_funSMulₗ_apply u g ρ β t (-t) c b, hexp, mul_assoc, hFβ]
   set J := ∫ c, Real.exp (-(t * e c)) * (ρ (u c) * F c) ∂b.addHaar
   -- The integral of `e^{t f} ψ_t`, up to sign, normalized by the critical value.
   have hI : |hX.unstableIntegral o hk
