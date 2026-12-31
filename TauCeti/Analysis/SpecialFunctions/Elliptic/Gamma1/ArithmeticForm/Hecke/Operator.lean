@@ -63,7 +63,7 @@ into `ℂ`, where the values are known, and the Hecke sums commute with homomorp
 
 ## Main results
 
-* `TauCeti.arithmeticHecke_extendScalars`: `T_n` commutes with extension of the base field.
+* `TauCeti.arithmeticForms.extendScalars_arithmeticHecke`: `T_n` commutes with extension of the base field.
 * `TauCeti.arithmeticFormsEquivModularForm_arithmeticHecke`,
   `TauCeti.analyticAvatar_arithmeticHecke`, `TauCeti.analyticAvatar_arithmeticHecke_cuspForm`: over
   `ℂ`, the operator `T_n` is the classical one.
@@ -225,14 +225,14 @@ private theorem arithmeticHecke_extendScalars_rat (n : ℕ) (f : arithmeticForms
 
 /-- **The Hecke operators commute with extension of the base field.** -/
 @[simp]
-theorem arithmeticHecke_extendScalars (K' : Type) [Field K'] [CharZero K'] [Algebra K K']
-    (n : ℕ) (f : arithmeticForms K N k) :
-    arithmeticHecke K' N k n (arithmeticForms.extendScalars K' k f) =
-      arithmeticForms.extendScalars K' k (arithmeticHecke K N k n f) := by
+theorem arithmeticForms.extendScalars_arithmeticHecke (K' : Type) [Field K'] [CharZero K']
+    [Algebra K K'] (n : ℕ) (f : arithmeticForms K N k) :
+    extendScalars K' k (arithmeticHecke K N k n f) =
+      arithmeticHecke K' N k n (extendScalars K' k f) := by
   induction f using arithmeticForms.extendScalars_induction (K' := K) (N := N) ℚ with
   | extendScalars f =>
-    rw [arithmeticForms.extendScalars_extendScalars, arithmeticHecke_extendScalars_rat,
-      arithmeticHecke_extendScalars_rat, arithmeticForms.extendScalars_extendScalars]
+    rw [arithmeticHecke_extendScalars_rat, extendScalars_extendScalars,
+      extendScalars_extendScalars, arithmeticHecke_extendScalars_rat]
   | add f g hf hg => simp only [map_add, hf, hg]
   | smul a f hf => simp only [LinearMap.map_smulₛₗ, RingHom.id_apply, hf]
 
@@ -346,14 +346,15 @@ theorem arithmeticHecke_mem_arithmeticCuspForms (n : ℕ) {f : arithmeticForms K
   | add f g hf hg => simpa only [map_add, Submodule.coe_add] using add_mem hf hg
   | smul a f hf => simpa only [map_smul, Submodule.coe_smul] using Submodule.smul_mem _ a hf
   | extendScalars f =>
-    rw [arithmeticCuspForms.inclusion_extendScalars, arithmeticHecke_extendScalars]
+    rw [arithmeticCuspForms.inclusion_extendScalars,
+      ← arithmeticForms.extendScalars_arithmeticHecke]
     -- the condition at the cusps may be checked over `ℚ`, and then over `ℂ`
     have hg := (mem_arithmeticForms.mp (arithmeticHecke ℚ N k n (Submodule.inclusion
       arithmeticCuspForms_le_arithmeticForms f)).property).toIsWeakArithmeticForm
     rw [arithmeticForms.coe_extendScalars, mem_arithmeticCuspForms,
       hg.isArithmeticCuspForm_extendScalarsRule_iff,
       ← hg.isArithmeticCuspForm_extendScalarsRule_iff (K' := ℂ), ← mem_arithmeticCuspForms,
-      ← arithmeticForms.coe_extendScalars, ← arithmeticHecke_extendScalars]
+      ← arithmeticForms.coe_extendScalars, arithmeticForms.extendScalars_arithmeticHecke]
     refine arithmeticHecke_complex_mem_arithmeticCuspForms n ?_
     rw [arithmeticForms.coe_extendScalars, mem_arithmeticCuspForms]
     exact (mem_arithmeticCuspForms.mp f.property).extendScalars ℂ
@@ -400,7 +401,7 @@ private theorem arithmeticHecke_rat_apply_ofPoint (hp : p.Prime) (f : arithmetic
     (arithmeticFormsEquivModularForm_arithmeticHecke_prime hp (arithmeticForms.extendScalars ℂ k f))
     (hξ.pullback (Spec.map (CommRingCat.ofHom (j : E →+* ℂ))))
     (mapExactOrder (j : E →+* ℂ) (d • X₀))
-  simpa only [arithmeticHecke_extendScalars, arithmeticForms.coe_extendScalars,
+  simpa only [← arithmeticForms.extendScalars_arithmeticHecke, arithmeticForms.coe_extendScalars,
     hf.extendScalarsRule_of, hg.extendScalarsRule_of] using h
 
 /-- The Hecke sums over an algebraically closed field `L`. -/
@@ -416,7 +417,7 @@ private theorem arithmeticHecke_apply_ofPoint_of_isAlgClosed (hp : p.Prime)
   | extendScalars f =>
     have hf := (mem_arithmeticForms.mp f.property).toIsWeakArithmeticForm
     have hg := (mem_arithmeticForms.mp (arithmeticHecke ℚ N k p f).property).toIsWeakArithmeticForm
-    simp only [arithmeticHecke_extendScalars, arithmeticForms.coe_extendScalars,
+    simp only [← arithmeticForms.extendScalars_arithmeticHecke, arithmeticForms.coe_extendScalars,
       hf.extendScalarsRule_of, hg.extendScalarsRule_of]
     exact arithmeticHecke_rat_apply_ofPoint hp f hζ X
   | add f g hf hg =>

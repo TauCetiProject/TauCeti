@@ -181,6 +181,7 @@ private theorem qExpansion_coeff_zero_heckeRingHomCharSpace_heckeTCompositeGamma
       iha (by omega), ihb (by omega), ← mul_assoc]
     simp only [hab.sum_divisors_mul_eq_sum_sum, Finset.sum_mul_sum, Nat.cast_mul, map_mul,
       mul_zpow, mul_mul_mul_comm]
+
 /-- **The divisor-sum formula for the composite Hecke action on `M_k(N, χ)`.** If `n` is
 nonzero, then for every `m`
 

@@ -44,8 +44,8 @@ in general: `heckeTNat k n` is the operator of one double coset, and `T_n` is a 
 * `HeckeRing.GL2.qExpansion_coeff_heckeRingHomModularForm_heckeTCompositeGamma0`,
   `HeckeRing.GL2.qExpansion_coeff_heckeRingHomCuspForm_heckeTCompositeGamma0`: the coefficients of
   `T_n f`.
-* `HeckeRing.GL2.heckeRingHomModularForm_heckeTCompositeGamma0_mul`,
-  `HeckeRing.GL2.heckeRingHomCuspForm_heckeTCompositeGamma0_mul`: the product `T_m T_n`.
+* `HeckeRing.GL2.heckeRingHomModularForm_heckeTCompositeGamma0_mul_eq_sum_divisors_gcd`,
+  `HeckeRing.GL2.heckeRingHomCuspForm_heckeTCompositeGamma0_mul_eq_sum_divisors_gcd`: the product `T_m T_n`.
 
 ## References
 
@@ -140,7 +140,8 @@ theorem heckeRingHomModularForm_heckeTCompositeGamma0_prime {p : ℕ} (hp : p.Pr
 
 /-- **The product of `T_m` and `T_n` on `M_k(Γ₁(N))`**:
 `T_m T_n = ∑ d ∣ gcd(m,n), d^{k−1} ⟨d⟩ T_{mn/d²}`. -/
-theorem heckeRingHomModularForm_heckeTCompositeGamma0_mul {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) :
+theorem heckeRingHomModularForm_heckeTCompositeGamma0_mul_eq_sum_divisors_gcd {m n : ℕ}
+    (hm : m ≠ 0) (hn : n ≠ 0) :
     heckeRingHomModularForm k (heckeTCompositeGamma0 N m) *
         heckeRingHomModularForm k (heckeTCompositeGamma0 N n) =
       ∑ d ∈ (m.gcd n).divisors, (d : ℂ) ^ (k - 1) •
@@ -265,7 +266,8 @@ theorem heckeRingHomCuspForm_heckeTCompositeGamma0_prime {p : ℕ} (hp : p.Prime
 
 /-- **The product of `T_m` and `T_n` on `S_k(Γ₁(N))`**:
 `T_m T_n = ∑ d ∣ gcd(m,n), d^{k−1} ⟨d⟩ T_{mn/d²}`. -/
-theorem heckeRingHomCuspForm_heckeTCompositeGamma0_mul {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) :
+theorem heckeRingHomCuspForm_heckeTCompositeGamma0_mul_eq_sum_divisors_gcd {m n : ℕ}
+    (hm : m ≠ 0) (hn : n ≠ 0) :
     heckeRingHomCuspForm k (heckeTCompositeGamma0 N m) *
         heckeRingHomCuspForm k (heckeTCompositeGamma0 N n) =
       ∑ d ∈ (m.gcd n).divisors, (d : ℂ) ^ (k - 1) •
@@ -275,7 +277,7 @@ theorem heckeRingHomCuspForm_heckeTCompositeGamma0_mul {m n : ℕ} (hm : m ≠ 0
     simpa only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul, mul_apply_eq_comp,
       CuspForm.toModularFormₗ_eq_coe, heckeRingHomModularForm_coe_cuspForm,
       diamondOpNat_coe_cuspForm] using LinearMap.congr_fun
-        (heckeRingHomModularForm_heckeTCompositeGamma0_mul k hm hn)
+        (heckeRingHomModularForm_heckeTCompositeGamma0_mul_eq_sum_divisors_gcd k hm hn)
           (f : ModularForm ((Gamma1 N).map (mapGL ℝ)) k)
 
 variable {k} in
