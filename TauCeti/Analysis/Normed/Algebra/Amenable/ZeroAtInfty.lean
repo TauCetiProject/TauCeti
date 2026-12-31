@@ -13,7 +13,7 @@ import TauCeti.Analysis.Normed.Module.RademacherSum.Signs
 # Amenability of `c₀(S)`
 
 Let `S` be an arbitrary index set, given the discrete topology, and let `𝕜` be `ℝ` or `ℂ` (more
-generally, a complete nontrivially normed field on which the integers act isometrically,
+generally, a proper nontrivially normed field on which the integers act isometrically,
 `‖n • x‖ = |n| * ‖x‖`). The Banach algebra `c₀(S) = C₀(S, 𝕜)` of families tending to zero along
 the cofinite filter, with the supremum norm and the pointwise product, is amenable: it has an
 approximate diagonal bounded by `1`.
@@ -39,7 +39,7 @@ Hence the tensors `m_F`, along the directed set of finite subsets of `S`, form a
 diagonal bounded by `1`, and Johnson's criterion makes `c₀(S)` amenable. No countability of `S` is
 needed. The first two points hold over any complete nontrivially normed field, so the approximate
 diagonal is stated in that generality; only the norm bound uses that the integers act
-isometrically on `𝕜`.
+isometrically on `𝕜`, and only Johnson's criterion uses that `𝕜` is proper.
 
 ## Main results
 
