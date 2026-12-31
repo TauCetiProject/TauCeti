@@ -84,7 +84,7 @@ theorem not_integrable_collisionKernel_mul_scatter_indicator :
   obtain ⟨ω, hω⟩ := h.prod_left_ae.exists
   have hω₁ : ‖(ω : EuclideanSpace ℝ (Fin 2))‖ = 1 := norm_eq_of_mem_sphere ω
   refine (measure_mono ?_).trans_lt (hω.measure_norm_ge_lt_top one_pos) |>.ne
-    (addHaar_setOf_le_inner_and_le_norm_sub_eq_top volume (by simp) hω₁ 1 1)
+    (Measure.addHaar_setOf_le_inner_and_le_norm_sub_eq_top volume (by simp) hω₁ 1 1)
   rintro w ⟨h₁, h₂⟩
   have hw : scatter (ω : EuclideanSpace ℝ (Fin 2)) (0, w) =
       (⟪w, (ω : EuclideanSpace ℝ (Fin 2))⟫_ℝ • (ω : EuclideanSpace ℝ (Fin 2)),

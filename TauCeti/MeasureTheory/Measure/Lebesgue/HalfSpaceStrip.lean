@@ -18,8 +18,8 @@ import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 For a unit vector `e` of a finite-dimensional real inner product space of dimension at least two,
 the set of all `w` with `a ≤ ⟪w, e⟫` and `b ≤ ‖w - ⟪w, e⟫ e‖`, that is the points of a half-space
 at distance at least `b` from the line `ℝ e`, has infinite Haar measure
-(`TauCeti.addHaar_setOf_le_inner_and_le_norm_sub_eq_top`). In the plane this is the part of a
-half-plane outside a strip.
+(`MeasureTheory.Measure.addHaar_setOf_le_inner_and_le_norm_sub_eq_top`). In the plane this is
+the part of a half-plane outside a strip.
 
 For `a, b ≥ 0` the set contains its double, so a finite measure would be `0`; but it has interior
 points.
@@ -74,8 +74,9 @@ private theorem addHaar_eq_top_of_nonneg (μ : Measure E) [μ.IsAddHaarMeasure]
 
 /-- For a unit vector `e` in dimension at least two, the points `w` of the half-space `a ≤ ⟪w, e⟫`
 at distance at least `b` from the line `ℝ e` form a set of infinite Haar measure. -/
-theorem addHaar_setOf_le_inner_and_le_norm_sub_eq_top (μ : Measure E) [μ.IsAddHaarMeasure]
-    (hE : 1 < Module.finrank ℝ E) {e : E} (he : ‖e‖ = 1) (a b : ℝ) :
+theorem _root_.MeasureTheory.Measure.addHaar_setOf_le_inner_and_le_norm_sub_eq_top
+    (μ : Measure E) [μ.IsAddHaarMeasure] (hE : 1 < Module.finrank ℝ E) {e : E} (he : ‖e‖ = 1)
+    (a b : ℝ) :
     μ {w | a ≤ ⟪w, e⟫ ∧ b ≤ ‖w - ⟪w, e⟫ • e‖} = ⊤ :=
   measure_mono_top (fun _ ↦ And.imp (le_max_left a 0).trans (le_max_left b 0).trans)
     (addHaar_eq_top_of_nonneg μ hE he (le_max_right a 0) (le_max_right b 0))
