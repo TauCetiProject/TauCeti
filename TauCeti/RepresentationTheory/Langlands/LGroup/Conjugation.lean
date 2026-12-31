@@ -180,7 +180,7 @@ theorem mem_normalizer_map_inl_iff [IsAlgClosed k] (I : HopfIdeal k H)
     HopfIdeal.le_of_quotientPointsSubgroup_le (K := k)
       ((mem_normalizer_map_inl_iff_quotientPointsSubgroup_eq I y).mp hy).ge
   refine ⟨fun hx ↦ le_antisymm (key hx) ?_, mem_normalizer_map_inl_of_smul_eq⟩
-  rw [← HopfIdeal.aut_smul_le_aut_smul_iff (conjAut σ x)⁻¹, inv_smul_smul, ← map_inv]
+  rw [← TauCeti.smul_le_smul_iff (conjAut σ x)⁻¹, inv_smul_smul, ← map_inv]
   exact key (inv_mem hx)
 
 end Normalizer

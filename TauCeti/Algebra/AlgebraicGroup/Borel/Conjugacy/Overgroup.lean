@@ -177,7 +177,7 @@ theorem IsBorelOverAlgClosed.exists_conjugate_aut_smul_eq_iff {e : CategoryTheor
     (he : e • B = B) (hQB : Q ≤ B) :
     (∃ g : WithConv (H →ₐ[k] k), (e • Q).conjugate g = Q) ↔ e • Q = Q := by
   refine ⟨fun ⟨g, hg⟩ ↦ ((hB.conjugate_eq_iff hN ?_ hQB).mp hg).1, fun h ↦ ⟨1, by simp [h]⟩⟩
-  exact ((aut_smul_le_aut_smul_iff e).mpr hQB).trans_eq he
+  exact ((TauCeti.smul_le_smul_iff e).mpr hQB).trans_eq he
 
 /-- **Self-normalization passes to every Borel subgroup.** If the Borel subgroup `B` is its own
 normalizer on rational points, then so is every Borel subgroup `C`: a rational point `g` with

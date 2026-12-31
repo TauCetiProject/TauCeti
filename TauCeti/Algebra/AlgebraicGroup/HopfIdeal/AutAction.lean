@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Stable
+public import TauCeti.Algebra.Order.Group.Action
 
 /-!
 # The action of automorphisms on closed subgroups
@@ -86,16 +87,13 @@ theorem aut_inv_smul_eq_comapOfSurjective (e : Aut H) (I : HopfIdeal R H) :
   ext x
   rw [mem_aut_smul_iff, Aut.inv_asIso, Iso.symm_inv, mem_comapOfSurjective]
 
-/-- Automorphisms preserve and reflect containment of Hopf ideals. -/
-@[simp]
-theorem aut_smul_le_aut_smul_iff (e : Aut H) {I J : HopfIdeal R H} : e • I ≤ e • J ↔ I ≤ J := by
-  rw [aut_smul_eq_comapOfSurjective, aut_smul_eq_comapOfSurjective,
-    comapOfSurjective_le_comapOfSurjective_iff]
-
-/-- Automorphisms act on Hopf ideals by monotone maps. In particular they fix the zero ideal, which
-cuts out the whole group, by `smul_bot`. -/
+/-- Automorphisms act on Hopf ideals by monotone maps. Hence they preserve and reflect containment,
+by `TauCeti.smul_le_smul_iff`, and they fix the zero ideal, which cuts out the whole group, by
+`smul_bot`. -/
 instance instCovariantClassAut : CovariantClass (Aut H) (HopfIdeal R H) HSMul.hSMul LE.le where
-  elim e _ _ h := (aut_smul_le_aut_smul_iff e).mpr h
+  elim e I J h := by
+    rwa [aut_smul_eq_comapOfSurjective, aut_smul_eq_comapOfSurjective,
+      comapOfSurjective_le_comapOfSurjective_iff]
 
 /-- **The action on points.** Let `Θ` act on `G = Spec H` through `ρ`. If `I` cuts out the closed
 subgroup `K`, then `ρ θ • I` cuts out `θ K`: the point `θ x` lies in the closed subgroup cut out by
