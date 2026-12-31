@@ -205,8 +205,9 @@ theorem measureReal_iwasawaCell_fin {n : ℕ} [MeasurableSpace (GL (Fin n) F)]
 variable {E : Type*} [NormedAddCommGroup E] {f : UpperUnitriangularQuotient m F → E}
   {c : (m → ℤ) → E}
 
-/-- A function on `N \ GL_m(F)` that is constant on the cells, with value `c a` on that of `a`, is
-integrable exactly when the sum of `‖c a‖`, weighted by the measures of the cells, converges. -/
+/-- For a measure that is finite on compact sets, a function on `N \ GL_m(F)` that is constant on the
+cells, with value `c a` on that of `a`, is integrable exactly when the sum of `‖c a‖`, weighted by
+the measures of the cells, converges. -/
 theorem integrable_iff_summable_iwasawaCell {π : Fˣ} (hπ : IsUniformizer F π)
     (ρ : Measure (UpperUnitriangularQuotient m F)) [IsFiniteMeasureOnCompacts ρ]
     (hf : ∀ a, ∀ q ∈ iwasawaCell π a, f q = c a) :

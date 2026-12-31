@@ -27,8 +27,8 @@ invariant under the invertible matrices over `𝒪`, and their values on the tor
 Shintani's formula. The Whittaker functions of spherical vectors are of this kind, with the Satake
 parameters as `zᵢ` (`TauCeti.isUnramifiedWhittakerFunction_whittakerMap`).
 
-If `|zᵢ z'ⱼ q ^ (-s)| < 1` for all `i` and `j`, then the local Rankin–Selberg integral converges
-absolutely and equals
+If `|zᵢ z'ⱼ q ^ (-s)| < 1` for all `i` and `j`, then the local Rankin–Selberg integral, for an
+invariant measure on `N \ GLₘ(F)` that is finite on compact sets, converges absolutely and equals
 
 `∏_{i, j} (1 - zᵢ z'ⱼ q ^ (-s))⁻¹`,
 
@@ -205,8 +205,9 @@ private theorem integrable_and_equalRankIntegral_eq [MeasurableSpace (GL (Fin (n
 variable [MeasurableSpace (GL (Fin (n + 1)) F)] [BorelSpace (GL (Fin (n + 1)) F)]
 
 /-- **Convergence of the unramified integral for `m = n`.** For unramified Whittaker functions `W`
-and `W'` with parameters `z` and `z'`, and the characteristic function of `𝒪ⁿ⁺¹`, the integral
-converges absolutely if `|zᵢ z'ⱼ q ^ (-s)| < 1` for all `i` and `j`. -/
+and `W'` with parameters `z` and `z'`, the characteristic function of `𝒪ⁿ⁺¹` and an invariant
+measure that is finite on compact sets, the integral converges absolutely if
+`|zᵢ z'ⱼ q ^ (-s)| < 1` for all `i` and `j`. -/
 theorem integrable_equalRankIntegrand_of_isUnramifiedWhittakerFunction (hπ : IsUniformizer F π)
     (ρ : Measure (UpperUnitriangularQuotient (Fin (n + 1)) F)) [IsFiniteMeasureOnCompacts ρ]
     [SMulInvariantMeasure (GL (Fin (n + 1)) F)ᵐᵒᵖ (UpperUnitriangularQuotient (Fin (n + 1)) F) ρ]
@@ -218,8 +219,8 @@ theorem integrable_equalRankIntegrand_of_isUnramifiedWhittakerFunction (hπ : Is
 
 /-- **The unramified Rankin–Selberg integral for `m = n`.** For unramified Whittaker functions `W`
 and `W'` with parameters `z` and `z'`, and the characteristic function of `𝒪ⁿ⁺¹`, the integral is
-`∏_{i, j} (1 - zᵢ z'ⱼ q ^ (-s))⁻¹`, the `L`-factor, times `W(1) W'(1)` and the measure of `N K` for
-`K = GLₙ₊₁(𝒪)`, if `|zᵢ z'ⱼ q ^ (-s)| < 1` for all `i` and `j`. For an invariant measure that is not
+`∏_{i, j} (1 - zᵢ z'ⱼ q ^ (-s))⁻¹`, the unramified `L`-factor for the parameters `z` and `z'`, times
+`W(1) W'(1)` and the measure of `N K` for `K = GLₙ₊₁(𝒪)`, if `|zᵢ z'ⱼ q ^ (-s)| < 1` for all `i` and `j`. For an invariant measure that is not
 finite on compact sets both sides are zero. -/
 theorem equalRankIntegral_eq_mul_prod_of_isUnramifiedWhittakerFunction (hπ : IsUniformizer F π)
     (ρ : Measure (UpperUnitriangularQuotient (Fin (n + 1)) F))
@@ -344,7 +345,8 @@ private theorem integrable_and_integral_unequalRankIntegrand_eq
 variable [MeasurableSpace (GL (Fin (m + 1)) F)] [BorelSpace (GL (Fin (m + 1)) F)]
 
 /-- **Convergence of the unramified integral for `m < n` and `j = 0`.** The matrix variable `x` of
-the integrand has no rows, so it is `0`. The integral converges absolutely if
+the integrand has no rows, so it is `0`. For an invariant measure that is finite on compact sets, the
+integral converges absolutely if
 `|zᵢ z'ⱼ q ^ (-s)| < 1` for all `i` and `j`. -/
 theorem integrable_unequalRankIntegrand_of_isUnramifiedWhittakerFunction
     (hπ : IsUniformizer F π) (h : m + 1 + 0 < n + 1)
@@ -358,8 +360,8 @@ theorem integrable_unequalRankIntegrand_of_isUnramifiedWhittakerFunction
 
 /-- **The unramified Rankin–Selberg integral for `m < n` and `j = 0`.** For unramified Whittaker
 functions `W` on `GLₙ₊₁` and `W'` on `GLₘ₊₁` with parameters `z` and `z'`, the integral is
-`∏_{i, j} (1 - zᵢ z'ⱼ q ^ (-s))⁻¹`, the `L`-factor, times `W(1) W'(1)`, the measure of `N K` for
-`K = GLₘ₊₁(𝒪)` and the mass of the space of `0 × (m + 1)` matrices, which is a point, if
+`∏_{i, j} (1 - zᵢ z'ⱼ q ^ (-s))⁻¹`, the unramified `L`-factor for the parameters `z` and `z'`, times
+`W(1) W'(1)`, the measure of `N K` for `K = GLₘ₊₁(𝒪)` and the mass of the space of `0 × (m + 1)` matrices, which is a point, if
 `|zᵢ z'ⱼ q ^ (-s)| < 1` for all `i` and `j`. If the measure on `N \ GLₘ₊₁(F)` is not finite on
 compact sets, then both sides are zero. -/
 theorem unequalRankIntegral_eq_mul_prod_of_isUnramifiedWhittakerFunction

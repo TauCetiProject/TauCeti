@@ -61,11 +61,12 @@ invariance of a measure `ρ` on `H \ G` is
 * `Subgroup.isMulRightInvariant_orbitUnfold`: conversely, a right invariant measure on `H \ G`
   unfolds to a right invariant measure on `G`, for any group with a measurable multiplication.
 * `Subgroup.exists_smulInvariantMeasure`: existence of a nonzero right invariant measure on `H \ G`.
-* `Subgroup.map_normalizerOrbitRelQuotientEquiv`: for unimodular `G`, left translation by an element
-  of the normalizer of `H` scales a right invariant measure on `H \ G`.
-* `Subgroup.measure_image_smul_eq_mulEquivHaarChar_inv_mul`: for unimodular `G` and `t` in the
-  normalizer of `H`, the image of `t S` in `H \ G` has measure `δ(t)⁻¹` times that of the image of
-  `S`, where `δ(t)` is the factor by which conjugation by `t` scales the Haar measures of `H`.
+* `Subgroup.map_normalizerOrbitRelQuotientEquiv_eq_mulEquivHaarChar_smul`: for unimodular `G` and
+  `t` in the normalizer of `H`, left translation by `t` multiplies a right invariant measure on
+  `H \ G` that is finite on compact sets by `δ(t)`, the factor by which conjugation by `t` scales the
+  Haar measures of `H`.
+* `Subgroup.measure_image_smul_eq_mulEquivHaarChar_inv_mul`: for such a measure, the image of `t S`
+  in `H \ G` has measure `δ(t)⁻¹` times that of the image of `S`.
 * `Subgroup.modularCharacter_coe_eq_of_smulInvariantMeasure`,
   `Subgroup.exists_eq_smul_quotientMeasure`, `Subgroup.exists_eq_smul_of_smulInvariantMeasure`: the
   condition on the modular characters is necessary, and the invariant measure is unique up to
@@ -309,10 +310,12 @@ theorem exists_eq_smul_of_smulInvariantMeasure
   exact ⟨c * c'⁻¹, by rw [hc', smul_smul, inv_mul_cancel_right₀ h0, hc]⟩
 
 omit [IsClosed (H : Set G)] in
-/-- **Left translation by the normalizer** scales a right invariant measure on `H \ G`: for
-unimodular `G` and `t` in the normalizer of `H`, the image of the measure under `H x ↦ H (t x)` is
-its multiple by the factor by which `h ↦ t h t⁻¹` scales the Haar measures of `H`. -/
-theorem map_normalizerOrbitRelQuotientEquiv (hG : ∀ g : G, modularCharacter g = 1)
+/-- **Left translation by the normalizer** scales a right invariant measure on `H \ G` that is finite
+on compact sets: for unimodular `G` and `t` in the normalizer of `H`, the image of the measure under
+`H x ↦ H (t x)` is its multiple by the factor by which `h ↦ t h t⁻¹` scales the Haar measures of
+`H`. -/
+theorem map_normalizerOrbitRelQuotientEquiv_eq_mulEquivHaarChar_smul
+    (hG : ∀ g : G, modularCharacter g = 1)
     [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] (t : normalizer (H : Set G)) :
     ρ.map (TauCeti.MulAction.normalizerOrbitRelQuotientEquiv H t) =
       (mulEquivHaarChar (H.normalizerConj t) : ℝ≥0∞) • ρ := by
@@ -376,7 +379,7 @@ theorem measure_image_smul_eq_mulEquivHaarChar_inv_mul (hG : ∀ g : G, modularC
     exact Set.image_congr fun g _ ↦
       (TauCeti.MulAction.normalizerOrbitRelQuotientEquiv_apply H t g).symm
   have h : ρ.map e = (mulEquivHaarChar (H.normalizerConj t) : ℝ≥0∞) • ρ :=
-    H.map_normalizerOrbitRelQuotientEquiv hG t
+    H.map_normalizerOrbitRelQuotientEquiv_eq_mulEquivHaarChar_smul hG t
   have h' := congrArg (fun m : Measure _ ↦ m (e '' (Quotient.mk (orbitRel H G) '' S))) h
   rw [e.map_apply, e.injective.preimage_image, smul_apply, smul_eq_mul] at h'
   rw [himage, h', ENNReal.inv_mul_cancel_left
