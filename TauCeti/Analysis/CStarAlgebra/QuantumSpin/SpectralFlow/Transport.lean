@@ -698,16 +698,14 @@ theorem hasDerivAt_twoLevelH (s : ℝ) : HasDerivAt twoLevelH TauCeti.Clifford�
   · simpa [twoLevelH, TauCeti.Clifford₂.e₁_def] using (hasDerivAt_id s).ofReal_comp
   · simpa [twoLevelH, TauCeti.Clifford₂.e₁_def] using hasDerivAt_const s (1 : ℂ)
 
-/-- General two-level diagonal generator formula for `diag(0, g)` and `0 < γ ≤ g`. -/
-theorem generator_diagonal_twoLevel {γ g : ℝ} (hγ : 0 < γ) (hg : γ ≤ g) :
+/-- General two-level diagonal generator formula for `diag(0, g)` and `0 < γ ≤ |g|`. -/
+theorem generator_diagonal_twoLevel {γ g : ℝ} (hγ : 0 < γ) (hg : γ ≤ |g|) :
     generator γ (diagonal (Complex.ofReal ∘ ![0, g])) TauCeti.Clifford₂.e₁ =
       !![0, (g : ℂ)⁻¹; -(g : ℂ)⁻¹, 0] := by
-  have hg_pos : 0 < g := lt_of_lt_of_le hγ hg
   have hpos : TauCeti.physFourier (filter γ) g = -(g : ℂ)⁻¹ :=
-    physFourier_filter hγ (by rwa [abs_of_pos hg_pos])
+    physFourier_filter hγ hg
   have hneg : TauCeti.physFourier (filter γ) (-g) = (g : ℂ)⁻¹ := by
-    have h := physFourier_filter hγ (ω := -g) (by rwa [abs_neg, abs_of_pos hg_pos])
-    simpa using h
+    simpa using physFourier_filter hγ (ω := -g) (by rwa [abs_neg])
   ext i j
   rw [generator_diagonal_apply γ ![0, g] TauCeti.Clifford₂.e₁ i j]
   fin_cases i <;> fin_cases j <;> simp [TauCeti.Clifford₂.e₁_def, hpos, hneg]

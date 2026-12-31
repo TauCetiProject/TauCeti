@@ -82,9 +82,9 @@ functional has null kernel, yielding the half-space formula
 * `MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg` — `∫ x, g x = ∫ x in Ioi 0, (g x +
   g (-x))` for integrable `g : ℝ → E`.
 * `MeasureTheory.integrable_iff_integrableOn_Ioi_of_ae_neg_eq_smul` — for a negation-invariant
-  measure `μ` on `ℝ` with `μ {0} ≠ ⊤`, a function `f : ℝ → E` satisfying `f (-t) = s • f t`
-  almost everywhere on `(0, ∞)` is integrable with respect to `μ` if and only if it is integrable on
-  `(0, ∞)`.
+  measure `μ` on a linearly ordered additive commutative group `G` with `μ {0} ≠ ⊤`, a
+  function `f : G → E` satisfying `f (-t) = s • f t` almost everywhere on `Set.Ioi 0` is
+  integrable with respect to `μ` if and only if it is integrable on `Set.Ioi 0`.
 * `MeasureTheory.Integrable.comp_neg_snd`, `MeasureTheory.integral_add_comp_neg_snd` — for
   integrable `g` on a product whose second factor is invariant under negation, `z ↦ g (z.1, -z.2)`
   is integrable and `∫ z, (g z + g (z.1, -z.2)) ∂μ.prod ν = (2 : ℝ) • ∫ z, g z ∂μ.prod ν`.
@@ -275,13 +275,16 @@ theorem integral_eq_setIntegral_Ioi_add_comp_neg {E : Type*} [NormedAddCommGroup
   rw [Set.neg_Ioi, neg_zero]
   exact Set.disjoint_left.2 fun _ h h' ↦ lt_asymm (Set.mem_Ioi.1 h) (Set.mem_Iio.1 h')
 
-/-- For a negation-invariant measure `μ` on `ℝ` with `μ {0} ≠ ⊤`, a function `f : ℝ → E`
-satisfying the a.e. reflection relation `f (-t) = s • f t` on `(0, ∞)` is integrable with respect
-to `μ` if and only if it is integrable on `(0, ∞)`. -/
-theorem integrable_iff_integrableOn_Ioi_of_ae_neg_eq_smul {R E : Type*} [NormedAddCommGroup R]
-    [NormedAddCommGroup E] [SMulZeroClass R E] [IsBoundedSMul R E]
-    {μ : Measure ℝ} [μ.IsNegInvariant]
-    {f : ℝ → E} {s : R} (hs : ∀ᵐ t ∂μ.restrict (Set.Ioi (0 : ℝ)), f (-t) = s • f t)
+/-- For a negation-invariant measure `μ` on a linearly ordered additive commutative group `G`
+with `μ {0} ≠ ⊤`, a function `f : G → E` satisfying the a.e. reflection relation
+`f (-t) = s • f t` on `Set.Ioi 0` is integrable with respect to `μ` if and only if it is
+integrable on `Set.Ioi 0`. -/
+theorem integrable_iff_integrableOn_Ioi_of_ae_neg_eq_smul {G R E : Type*}
+    [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
+    [MeasurableSpace G] [MeasurableSingletonClass G] [MeasurableNeg G]
+    [NormedAddCommGroup R] [NormedAddCommGroup E] [SMulZeroClass R E] [IsBoundedSMul R E]
+    {μ : Measure G} [μ.IsNegInvariant]
+    {f : G → E} {s : R} (hs : ∀ᵐ t ∂μ.restrict (Set.Ioi (0 : G)), f (-t) = s • f t)
     (h₀ : μ {0} ≠ ⊤ := by finiteness) :
     Integrable f μ ↔ IntegrableOn f (Set.Ioi 0) μ := by
   refine ⟨Integrable.integrableOn, fun hfIoi ↦ ?_⟩

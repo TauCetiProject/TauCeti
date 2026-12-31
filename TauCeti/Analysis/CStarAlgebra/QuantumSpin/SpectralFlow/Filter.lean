@@ -401,7 +401,8 @@ theorem measurable_unitFilter : Measurable unitFilter := by
 theorem measurable_filter (γ : ℝ) : Measurable (filter γ) :=
   measurable_unitFilter.comp (measurable_const.mul measurable_id)
 
-theorem aestronglyMeasurable_filter (γ : ℝ) : AEStronglyMeasurable (filter γ) volume :=
+theorem aestronglyMeasurable_filter (γ : ℝ) {μ : Measure ℝ} :
+    AEStronglyMeasurable (filter γ) μ :=
   (measurable_filter γ).aestronglyMeasurable
 
 private theorem norm_unitFilter (t : ℝ) :
