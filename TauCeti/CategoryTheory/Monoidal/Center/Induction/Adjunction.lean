@@ -42,6 +42,8 @@ pivotal structure.
   `CategoryTheory.Center.forgetInductionAdjunction_unit_app_f_comp_endπ`,
   `CategoryTheory.Center.forgetInductionAdjunction_unit_app_f_comp_π`, and
   `CategoryTheory.Center.forgetInductionAdjunction_counit_app`;
+* `CategoryTheory.Center.f_comp_inductionEndπ`: the components of a morphism of the centre into an
+  induced object, from its composite with the counit;
 * `CategoryTheory.Center.induction_hom_ext`: morphisms of the centre into an induced object are
   determined by their projection onto the summand of the class of the unit.
 
@@ -442,6 +444,30 @@ theorem forgetInductionAdjunction_unit_app_f_comp_π (Z : Center C) (S : SimpleC
       (ρ_ Z.1).inv ≫ Z.1 ◁ η_ S.repr S.reprᘁ ≫ (α_ Z.1 S.repr S.reprᘁ).inv ≫
         (Z.2.β S.repr).hom ▷ S.reprᘁ ≫ (α_ S.repr Z.1 S.reprᘁ).hom := by
   rw [← inductionEndπ_repr k Z.1 S, forgetInductionAdjunction_unit_app_f_comp_endπ]
+
+variable {C} in
+/-- **Morphisms into an induced object, through the end projections**: a morphism `a` of the centre
+from `Z` to the object induced from `V` is determined by its composite `φ : Z.1 ⟶ V` with the counit
+of the adjunction. Its component at `Y` opens `Y ⊗ Yᘁ`, moves `Z` past `Y`, and applies `φ`. -/
+theorem f_comp_inductionEndπ {Z : Center C} {V : C} (a : Z ⟶ (induction k C).obj V) {φ : Z.1 ⟶ V}
+    (hφ : a.f ≫ (forgetInductionAdjunction k C).counit.app V = φ) (Y : C) :
+    a.f ≫ inductionEndπ V Y =
+      (ρ_ Z.1).inv ≫ Z.1 ◁ η_ Y Yᘁ ≫ (α_ Z.1 Y Yᘁ).inv ≫ (Z.2.β Y).hom ▷ Yᘁ ≫
+        (α_ Y Z.1 Yᘁ).hom ≫ Y ◁ φ ▷ Yᘁ := by
+  have ha : a.f = ((forgetInductionAdjunction k C).unit.app Z).f ≫ inductionMap φ := by
+    have h := ((forgetInductionAdjunction k C).homEquiv Z V).apply_symm_apply a
+    rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_counit] at h
+    rw [← hφ]
+    exact (congrArg Hom.f h).symm
+  calc a.f ≫ inductionEndπ V Y =
+      ((forgetInductionAdjunction k C).unit.app Z).f ≫ inductionMap φ ≫ inductionEndπ V Y := by
+        rw [ha]; exact Category.assoc _ _ _
+    _ = (((forgetInductionAdjunction k C).unit.app Z).f ≫ inductionEndπ Z.1 Y) ≫ Y ◁ φ ▷ Yᘁ := by
+        exact (congrArg (((forgetInductionAdjunction k C).unit.app Z).f ≫ ·)
+          (inductionMap_comp_inductionEndπ φ Y)).trans (Category.assoc _ _ _).symm
+    _ = _ := by
+        exact (congrArg (· ≫ Y ◁ φ ▷ Yᘁ)
+          (forgetInductionAdjunction_unit_app_f_comp_endπ k C Z Y)).trans (by simp)
 
 /-- Explicit formula for the counit of `forgetInductionAdjunction` at `X`. -/
 @[reassoc, simp]

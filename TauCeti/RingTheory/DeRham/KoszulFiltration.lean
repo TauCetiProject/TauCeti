@@ -62,8 +62,16 @@ construct the Gauss–Manin connection.
 * `TauCeti.DeRham.koszulQuotientD_koszulGradedMap`: the differential of the graded pieces is
   `(-1)ʳ (id ⊗ d_(S/A))`, using that `Ω•_(S/R) → Ω•_(S/A)` commutes with `d`
   (`TauCeti.DeRham.exteriorPower_map_map_d`).
+* `TauCeti.DeRham.exists_koszulGradedMap_eq_mk_iff` characterizes membership in `Kʳ` by the
+  existence of a tensor representative.
+* `TauCeti.DeRham.d_mem_koszulFiltration_iff_lTensor_eq_zero` tests a representative for
+  relative closedness. `TauCeti.DeRham.mem_koszulFiltration_and_d_mem_iff` detects cycles
+  using a single closed representative when the comparison in the next degree is injective.
 * `TauCeti.DeRham.koszulGradedMap_sub_boundary` identifies the signed relative boundary
   that makes the Katz–Oda boundary class independent of the chosen lift.
+
+* `TauCeti.DeRham.koszulGradedMap_leibniz`: scaling a lift adds a term involving the
+  differential of the scalar and the relative class of the lift.
 
 ## References
 
@@ -233,6 +241,31 @@ theorem koszulGradedMap_tmul_map {r j : ℕ} (α : Forms R A r) (η : Forms R S 
     LinearMap.rTensor_tmul, Function.Exact.exteriorPowerGradedMap_tmul_map]
   rw [exteriorPowerWedge_baseChangeEquiv_one_tmul]
 
+/-- If `t` represents the differential of an absolute lift `ω` modulo the second Koszul step,
+then `a t + da ⊗ ωrel` represents the differential of the scaled lift. Here `ωrel` is the
+image of `ω` in `Forms A S n`.
+The local function δ writes the output degree as 1 + n for the comparison map. -/
+theorem koszulGradedMap_leibniz {n : ℕ} (a : A) (ω : Forms R S n)
+    (t : Forms R A 1 ⊗[A] Forms A S n) :
+    let δ := fun ξ : Forms R S n ↦
+      (⟨(d R S n ξ).val, by rw [Nat.add_comm 1 n]; exact (d R S n ξ).property⟩ :
+        Forms R S (1 + n))
+    koszulGradedMap R A S 1 n t = Submodule.Quotient.mk (δ ω) →
+      koszulGradedMap R A S 1 n
+        (a • t + (exteriorPower.oneEquiv A Ω[A⁄R]).symm (D R A a) ⊗ₜ
+          exteriorPower.map n (map R A S S) ω) =
+        Submodule.Quotient.mk (δ (algebraMap A S a • ω)) := by
+  intro δ ht
+  rw [map_add, _root_.map_smul, ht, koszulGradedMap_tmul_map,
+    ← Submodule.Quotient.mk_smul, ← Submodule.Quotient.mk_add]
+  apply congrArg Submodule.Quotient.mk
+  apply Subtype.ext
+  simp only [δ, Submodule.coe_add, Submodule.coe_smul_of_tower, exteriorPower.coe_wedge,
+    d_smul, TauCeti.ExteriorAlgebra.coe_wedgeLeft_apply]
+  rw [algebraMap_smul]
+  rw [← exteriorPower.ι_oneEquiv, oneEquiv_pullback, LinearEquiv.apply_symm_apply,
+    mapSemilinear_D, IsScalarTower.coe_toAlgHom', add_comm]
+
 /-- The range of the comparison map is the image of `Kʳ Ωʳ⁺ʲ_(S/R)` in `Ωʳ⁺ʲ_(S/R) ⧸ Kʳ⁺¹`. -/
 theorem range_koszulGradedMap (r j : ℕ) :
     LinearMap.range (koszulGradedMap R A S r j) =
@@ -242,6 +275,14 @@ theorem range_koszulGradedMap (r j : ℕ) :
     LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr
       (LinearMap.rTensor_surjective _ (LinearEquiv.surjective _))),
     Function.Exact.range_exteriorPowerGradedMap]
+
+/-- A form belongs to `Kʳ` exactly when its class modulo `Kʳ⁺¹` has a tensor representative. -/
+theorem exists_koszulGradedMap_eq_mk_iff {r j : ℕ} (ω : Forms R S (r + j)) :
+    (∃ t, koszulGradedMap R A S r j t = Submodule.Quotient.mk ω) ↔
+      ω ∈ koszulFiltration R A S (r + j) r := by
+  rw [← LinearMap.mem_range, range_koszulGradedMap, Submodule.restrictScalars_mem]
+  exact Submodule.Quotient.mk_mem_map_mkQ_iff
+    (exteriorPowerFiltration_antitone _ _ r.le_succ) ω
 
 /-- The relative image of an absolute form is closed exactly when its absolute
 differential modulo K² is represented by a tensor with one base differential.
@@ -261,9 +302,7 @@ theorem relative_closed_iff_exists_koszulGradedMap {n : ℕ} (ω : Forms R S n) 
     TauCeti.exteriorPower.ker_map_of_surjective (map_surjective R A S),
     (exact_mapBaseChange_map R A S).linearMap_ker_eq]
   rw [shift (Nat.add_comm n 1) δ (by simp only [δ]),
-    ← LinearMap.mem_range, range_koszulGradedMap]
-  rw [Submodule.restrictScalars_mem, Submodule.Quotient.mk_mem_map_mkQ_iff
-    (Submodule.exteriorPowerFiltration_antitone _ _ (Nat.le_succ 1))]
+    ← exists_koszulGradedMap_eq_mk_iff R A S (r := 1) (j := n) δ]
 
 /-- If `S ⊗[A] Ω[A⁄R] → Ω[S⁄R]` is injective and `Ω[S⁄A]` is projective, as for `S` smooth
 over `A`, the comparison map
@@ -313,6 +352,35 @@ theorem koszulQuotientD_koszulGradedMap {r j : ℕ} (t : Forms R A r ⊗[A] Form
       Submodule.Quotient.eq]
     exact d_wedge_pullback_sub_mem R A S α η
 
+/-- If `t` represents the class of `ω` modulo `Kʳ⁺¹`, its relative differential vanishes
+exactly when `dω` lies in `Kʳ⁺¹`, provided the comparison map in the next degree is injective. -/
+theorem d_mem_koszulFiltration_iff_lTensor_eq_zero {r j : ℕ} (ω : Forms R S (r + j))
+    {t : Forms R A r ⊗[A] Forms A S j}
+    (hi : Function.Injective (koszulGradedMap R A S r (j + 1)))
+    (ht : koszulGradedMap R A S r j t = Submodule.Quotient.mk ω) :
+    d R S (r + j) ω ∈ koszulFiltration R A S (r + j + 1) (r + 1) ↔
+      (d A S j).lTensor (Forms R A r) t = 0 := by
+  rw [← Submodule.Quotient.mk_eq_zero, ← koszulQuotientD_mk, ← ht,
+    koszulQuotientD_koszulGradedMap]
+  have hu : IsUnit ((-1 : ℤ) ^ r) := isUnit_one.neg.pow r
+  rw [hu.smul_eq_zero, map_eq_zero_iff _ hi]
+
+/-- A form represents a cycle in the graded piece exactly when its class admits a tensor
+representative with vanishing relative differential. Only the next comparison must be injective. -/
+theorem mem_koszulFiltration_and_d_mem_iff {r j : ℕ} (ω : Forms R S (r + j))
+    (hi : Function.Injective (koszulGradedMap R A S r (j + 1))) :
+    ω ∈ koszulFiltration R A S (r + j) r ∧
+        d R S (r + j) ω ∈ koszulFiltration R A S (r + j + 1) (r + 1) ↔
+      ∃ t, koszulGradedMap R A S r j t = Submodule.Quotient.mk ω ∧
+        (d A S j).lTensor (Forms R A r) t = 0 := by
+  constructor
+  · rintro ⟨hω, hd⟩
+    obtain ⟨t, ht⟩ := (exists_koszulGradedMap_eq_mk_iff R A S (r := r) (j := j) ω).2 hω
+    exact ⟨t, ht, (d_mem_koszulFiltration_iff_lTensor_eq_zero R A S ω hi ht).1 hd⟩
+  · rintro ⟨t, ht, hdt⟩
+    exact ⟨(exists_koszulGradedMap_eq_mk_iff R A S (r := r) (j := j) ω).1 ⟨t, ht⟩,
+      (d_mem_koszulFiltration_iff_lTensor_eq_zero R A S ω hi ht).2 hdt⟩
+
 /-- Suppose `ω` and `η` agree modulo Kʳ and `t` and `u` represent their respective
 differentials modulo Kʳ⁺¹. If the graded comparison is injective in bidegree `(r, j + 1)`,
 then `t - u` is the signed relative differential of a representative of `ω - η`.
@@ -325,10 +393,8 @@ theorem koszulGradedMap_sub_boundary {r j : ℕ} {ω η : Forms R S (r + j)}
     (hu : koszulGradedMap R A S r (j + 1) u = Submodule.Quotient.mk (d R S (r + j) η)) :
     ∃ v, koszulGradedMap R A S r j v = Submodule.Quotient.mk (ω - η) ∧
       t - u = (-1 : ℤ) ^ r • (d A S j).lTensor (Forms R A r) v := by
-  obtain ⟨v, hv⟩ : Submodule.Quotient.mk (ω - η) ∈
-      LinearMap.range (koszulGradedMap R A S r j) := by
-    rw [range_koszulGradedMap]
-    exact ⟨ω - η, h, Submodule.mkQ_apply _ _⟩
+  obtain ⟨v, hv⟩ :=
+    (exists_koszulGradedMap_eq_mk_iff R A S (r := r) (j := j) (ω - η)).2 h
   refine ⟨v, hv, hi ?_⟩
   rw [map_sub, ht, hu, ← Submodule.Quotient.mk_sub, ← map_sub]
   rw [map_zsmul, ← koszulQuotientD_koszulGradedMap, hv, koszulQuotientD_mk]

@@ -24,6 +24,8 @@ intermediate field as adjoining it over `ℚ`.
   `(adjoin K S).restrictScalars F = adjoin F S` when `algebraMap F K` is surjective.
 * `TauCeti.IntermediateField.restrictScalars_adjoin_le_of_le`: adjoining `S` is monotone in the
   base intermediate field.
+* `IntermediateField.FG.restrictScalars_adjoin`: adjoining a finite set to a finitely generated
+  intermediate field gives a finitely generated intermediate field.
 -/
 
 public section
@@ -49,5 +51,13 @@ theorem restrictScalars_adjoin_le_of_le {K L : Type*} [Field K] [Field L] [Algeb
     (adjoin k S).restrictScalars K ≤ (adjoin F S).restrictScalars K := by
   rw [restrictScalars_adjoin, restrictScalars_adjoin]
   exact adjoin.mono K _ _ (Set.union_subset_union_left S fun _ hw ↦ h hw)
+
+/-- If `k` is a finitely generated intermediate field of `L / K` and `S` is a finite subset of `L`,
+then `k(S)` is finitely generated over `K`. -/
+theorem _root_.IntermediateField.FG.restrictScalars_adjoin {K L : Type*} [Field K] [Field L]
+    [Algebra K L] {k : IntermediateField K L} (hk : k.FG) {S : Set L} (hS : S.Finite) :
+    ((adjoin k S).restrictScalars K).FG := by
+  rw [restrictScalars_adjoin_eq_sup]
+  exact fg_sup hk (fg_adjoin_of_finite hS)
 
 end TauCeti.IntermediateField

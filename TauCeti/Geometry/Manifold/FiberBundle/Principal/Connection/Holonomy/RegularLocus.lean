@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.RepresentationSpace.Stabilizer
 public import TauCeti.Geometry.Lie.RepresentationSpace.SurfaceGroup
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Homeomorph
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Residual
@@ -12,7 +13,7 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Paral
 import TauCeti.Geometry.Manifold.Instances.Comap.Basic
 
 /-!
-# The regular locus of the framed moduli space of flat connections over a surface
+# The regular loci of the moduli spaces of flat connections
 
 Let `P → B` be a smooth principal `G`-bundle over a compact connected manifold without boundary, let
 `𝔤` be the Lie algebra of `G`, with centre `𝔷`, and let `y₀` be a point of `P` over `b₀`. The framed
@@ -21,15 +22,22 @@ moduli space `ℱ` of flat connections on `P` modulo the gauge transformations f
 subset of `Hom(π₁(B, b₀), G)`. The **regular locus** of `ℱ`
 (`TauCeti.PrincipalBundle.framedFlatRegularLocus`) is the set of the classes whose holonomy `ρ` is
 in the regular locus of `Hom(π₁(B, b₀), G)`: every vector of `𝔤` fixed by `Ad ∘ ρ` is central. For
+every `G` it is open in `ℱ` (`TauCeti.PrincipalBundle.isOpen_framedFlatRegularLocus`). For
 compact `G` it is the locus on which `H⁰_A([𝔤, 𝔤]) = 0`, that is, on which the zero section is the
 only parallel section of the adjoint bundle with values in the derived algebra
 (`TauCeti.PrincipalBundle.mk_mem_framedFlatRegularLocus_iff`).
 
+The regular locus of `ℱ` is invariant under the residual action of the gauge group. Its image in the
+moduli space of flat connections modulo the full gauge group is the **regular locus** of that space
+(`TauCeti.PrincipalBundle.flatRegularLocus`), the set of the classes whose holonomy is the conjugacy
+class of a representation in the regular locus. The same statements hold for it: it is open for
+every `G` (`TauCeti.PrincipalBundle.isOpen_flatRegularLocus`) and given by `H⁰_A([𝔤, 𝔤]) = 0`
+for compact `G` (`TauCeti.PrincipalBundle.mk_mem_flatRegularLocus_iff`).
+
 Let the fundamental group of `B` be that of the closed orientable surface of genus `g`, given by an
 isomorphism `TauCeti.SurfaceGroup.Orientable g 0 ≃* π₁(B, b₀)`. Let `G` be connected, and let `𝔤`
 have a nondegenerate `Ad`-invariant bilinear form, as it does if `G` is compact. Then the regular
-locus is open in `ℱ` (`TauCeti.PrincipalBundle.isOpen_framedFlatRegularLocus`) and is a smooth
-manifold of dimension
+locus of `ℱ` is a smooth manifold of dimension
 
 `(2g - 1) dim 𝔤 + dim 𝔷`
 
@@ -46,7 +54,8 @@ The topology of `ℱ` is the quotient of the weak Whitney topology on flat conne
 
 ## Main definitions
 
-* `TauCeti.PrincipalBundle.framedFlatRegularLocus`: the regular locus.
+* `TauCeti.PrincipalBundle.framedFlatRegularLocus`: the regular locus of the framed moduli space.
+* `TauCeti.PrincipalBundle.flatRegularLocus`: the regular locus of the moduli space.
 * `TauCeti.PrincipalBundle.framedFlatRegularLocusHolonomy`: the holonomy map to the regular locus of
   the representations.
 * `TauCeti.PrincipalBundle.framedFlatRegularLocusChartedSpace`: the smooth atlas.
@@ -59,6 +68,10 @@ The topology of `ℱ` is the quotient of the weak Whitney topology on flat conne
   under the residual action of the gauge group.
 * `TauCeti.PrincipalBundle.mk_mem_framedFlatRegularLocus_iff`: the regular locus in terms of
   parallel sections, for compact `G`.
+* `TauCeti.PrincipalBundle.framedFlatModuliQuotientEquiv_mk_mem_flatRegularLocus_iff`: the regular
+  locus of the moduli space is the image of that of the framed moduli space.
+* `TauCeti.PrincipalBundle.isOpen_framedFlatRegularLocus`,
+  `TauCeti.PrincipalBundle.isOpen_flatRegularLocus`: the regular loci are open.
 * `TauCeti.PrincipalBundle.isManifold_framedFlatRegularLocus`: the regular locus is a smooth
   manifold.
 * `TauCeti.PrincipalBundle.isLocalDiffeomorph_framedFlatRegularLocusHolonomy`: the holonomy map is a
@@ -102,7 +115,7 @@ variable {B G : Type*}
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {y₀ : ManifoldTotalSpace G P} (hy₀ : ManifoldTotalSpace.proj G P y₀ = b₀)
 
-/-! ### The regular locus -/
+/-! ### The regular locus of the framed moduli space -/
 
 variable (IB IG y₀) in
 /-- The **regular locus** of the framed moduli space of flat connections: the classes whose holonomy
@@ -126,7 +139,7 @@ theorem smul_mem_framedFlatRegularLocus_iff (q : gaugeGroup G P IB IG ⧸ basedG
     q • c ∈ framedFlatRegularLocus IB IG hβ y₀ hy₀ ↔
       c ∈ framedFlatRegularLocus IB IG hβ y₀ hy₀ := by
   rw [mem_framedFlatRegularLocus_iff, mem_framedFlatRegularLocus_iff,
-    framedFlatModuliHolonomy_smul, Lie.conjAct_smul_mem_homRegularLocus_iff]
+    framedFlatModuliHolonomy_smul, SubMulAction.smul_mem_iff']
 
 variable (IB IG y₀) in
 /-- The holonomy map from the regular locus of the framed moduli space of flat connections to the
@@ -174,6 +187,69 @@ theorem mk_mem_framedFlatRegularLocus_iff [PathConnectedSpace B] [CompactSpace G
       congrArg Subtype.val (hinj (h₀.trans (map_zero _).symm))⟩)
     rw [hξ, map_zero]
 
+/-! ### The regular locus of the moduli space -/
+
+variable (IB IG y₀) in
+/-- The **regular locus** of the moduli space of flat connections: the classes whose holonomy at
+`y₀` is the conjugacy class of a representation in the regular locus `TauCeti.Lie.homRegularLocus`.
+For compact `G` and path-connected `B` it does not depend on `y₀`, by
+`TauCeti.PrincipalBundle.mk_mem_flatRegularLocus_iff`. -/
+def flatRegularLocus : Set (flatModuli G P IB IG hβ) :=
+  flatModuliHolonomy IB IG hβ y₀ hy₀ ⁻¹'
+    range (Lie.homRegularLocus IG G (FundamentalGroup B b₀)).toConjugacyClass
+
+/-- A class is in the regular locus exactly when its holonomy at `y₀` is the conjugacy class of a
+representation in the regular locus `TauCeti.Lie.homRegularLocus`. Not `@[simp]`: simp would unfold
+the right-hand side to an existential statement by `Set.mem_range`. -/
+theorem mem_flatRegularLocus_iff {c : flatModuli G P IB IG hβ} :
+    c ∈ flatRegularLocus IB IG hβ y₀ hy₀ ↔
+      flatModuliHolonomy IB IG hβ y₀ hy₀ c ∈
+        range (Lie.homRegularLocus IG G (FundamentalGroup B b₀)).toConjugacyClass :=
+  Iff.rfl
+
+/-- The class of a flat connection `A` is in the regular locus exactly when the holonomy
+representation of `A` at `y₀` is in the regular locus `TauCeti.Lie.homRegularLocus`. -/
+@[simp]
+theorem mk_mem_flatRegularLocus_iff_flatHolonomy_mem (A : flatConnectionForms G P IB IG hβ) :
+    (Quotient.mk'' A : flatModuli G P IB IG hβ) ∈ flatRegularLocus IB IG hβ y₀ hy₀ ↔
+      flatHolonomy hβ y₀ hy₀ A ∈ Lie.homRegularLocus IG G (FundamentalGroup B b₀) := by
+  rw [mem_flatRegularLocus_iff, flatModuliHolonomy_mk,
+    SubMulAction.conjugacyClass_mem_range_toConjugacyClass_iff]
+
+/-- **The regular loci correspond under the quotient map** from the framed moduli space at `y₀` to
+the moduli space: the image of a framed class `c` is in the regular locus exactly when `c` is. -/
+@[simp]
+theorem framedFlatModuliQuotientEquiv_mk_mem_flatRegularLocus_iff
+    {c : framedFlatModuli IB IG hβ y₀} :
+    framedFlatModuliQuotientEquiv IB IG hβ y₀ (Quotient.mk'' c) ∈
+        flatRegularLocus IB IG hβ y₀ hy₀ ↔
+      c ∈ framedFlatRegularLocus IB IG hβ y₀ hy₀ := by
+  rw [mem_flatRegularLocus_iff, flatModuliHolonomy_framedFlatModuliQuotientEquiv,
+    SubMulAction.conjugacyClass_mem_range_toConjugacyClass_iff,
+    mem_framedFlatRegularLocus_iff]
+
+/-- **For a compact group the regular locus is given by `H⁰_A([𝔤, 𝔤]) = 0`**: the class of a flat
+connection `A` is in the regular locus exactly when zero is the only parallel section of the adjoint
+bundle with values in the derived algebra. -/
+theorem mk_mem_flatRegularLocus_iff [PathConnectedSpace B] [CompactSpace G]
+    (A : flatConnectionForms G P IB IG hβ) :
+    (Quotient.mk'' A : flatModuli G P IB IG hβ) ∈ flatRegularLocus IB IG hβ y₀ hy₀ ↔
+      adDerivedCohomologyZero hβ ((mem_flatConnectionForms_iff hβ).1 A.property).1 = ⊥ := by
+  rw [mk_mem_flatRegularLocus_iff_flatHolonomy_mem, ← mk_mem_framedFlatRegularLocus_iff hβ hy₀,
+    mem_framedFlatRegularLocus_iff, framedFlatModuliHolonomy_mk]
+
+/-! ### Openness -/
+
+/-- **The regular locus is open in the framed moduli space.** -/
+theorem isOpen_framedFlatRegularLocus : IsOpen (framedFlatRegularLocus IB IG hβ y₀ hy₀) :=
+  (Lie.isOpen_homRegularLocus IG G _).preimage
+    (continuous_framedFlatModuliHolonomy_weakWhitney hβ hy₀)
+
+/-- **The regular locus is open in the moduli space of flat connections.** -/
+theorem isOpen_flatRegularLocus : IsOpen (flatRegularLocus IB IG hβ y₀ hy₀) :=
+  Lie.isOpenEmbedding_toConjugacyClass_homRegularLocus.isOpen_range.preimage
+    (continuous_flatModuliHolonomy_weakWhitney hβ hy₀)
+
 variable [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B] [PathConnectedSpace B]
   [T2Space B] [CompactSpace B]
 
@@ -188,12 +264,6 @@ theorem isOpenEmbedding_framedFlatRegularLocusHolonomy :
 variable [PreconnectedSpace G] {g : ℕ} {Φ : LinearMap.BilinForm ℝ (GroupLieAlgebra IG G)}
   (hΦ : Representation.IsInvariantForm (Lie.adjointRepresentation ℝ IG G) Φ)
   (hΦ' : Φ.Nondegenerate) (e : SurfaceGroup.Orientable g 0 ≃* FundamentalGroup B b₀)
-
-include hΦ hΦ' e in
-/-- **The regular locus is open in the framed moduli space** over a closed surface. -/
-theorem isOpen_framedFlatRegularLocus : IsOpen (framedFlatRegularLocus IB IG hβ y₀ hy₀) :=
-  (Lie.isOpen_homRegularLocus e hΦ hΦ').preimage
-    (isOpenEmbedding_framedFlatModuliHolonomy hβ hy₀).continuous
 
 variable (IB IG y₀) in
 /-- **The smooth atlas of the regular locus of the framed moduli space of flat connections** over a

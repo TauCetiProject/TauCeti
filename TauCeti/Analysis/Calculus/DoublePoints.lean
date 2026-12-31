@@ -11,6 +11,8 @@ import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Analysis.Calculus.ContDiff.LocalInjectivity
 import TauCeti.Analysis.Calculus.ContDiff.Prod
@@ -19,8 +21,8 @@ import TauCeti.Analysis.Calculus.FDeriv.ParametricSum
 import TauCeti.Analysis.Calculus.FDeriv.Perturbation
 import TauCeti.Analysis.Calculus.FDeriv.Prod.Difference
 import TauCeti.Analysis.Calculus.Sard.EqualDimension
+import TauCeti.Geometry.Manifold.MFDeriv.DoublePoints
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod.Bijective
-import TauCeti.Topology.Compactness.Injectivity
 
 /-!
 # Perturbing an immersion to have transverse double points
@@ -74,7 +76,7 @@ double points appear.
 public section
 
 open Filter Function Metric Module Set Topology
-open scoped ContDiff
+open scoped ContDiff Manifold
 
 namespace TauCeti
 
@@ -87,14 +89,11 @@ variable [FiniteDimensional ℝ E]
 theorem _root_.IsCompact.isCompact_doublePoints (hK : IsCompact K)
     (hu : ∀ z ∈ K, ContDiffAt ℝ 1 u z) (himm : ∀ z ∈ K, Injective (fderiv ℝ u z)) :
     IsCompact {q ∈ K.offDiag | u q.1 = u q.2} := by
-  convert hK.isCompact_setOf_apply_eq_and_ne
-    (fun z hz ↦ (hu z hz).continuousAt.continuousWithinAt) fun z hz ↦ ?_ using 1
-  · ext q
-    simp only [mem_offDiag, mem_ofPred_eq]
-    tauto
-  · obtain ⟨t, ht, hinj⟩ := (hu z hz).contDiffWithinAt.exists_nhdsWithin_injOn one_ne_zero
-      convex_univ (mem_univ z) uniqueDiffWithinAt_univ (by simpa using himm z hz)
-    exact ⟨t, mem_nhdsWithin_of_mem_nhds (by simpa using ht), hinj⟩
+  refine hK.isCompact_doublePoints_of_injective_mfderiv (I := 𝓘(ℝ, E)) (J := 𝓘(ℝ, F))
+    (fun z hz ↦ (hu z hz).contMDiffAt) fun z hz ↦ ?_
+  -- The tangent spaces of `E` and `F` are `E` and `F` by definition.
+  rw [mfderiv_eq_fderiv]
+  exact himm z hz
 
 /-- **Transverse double points in a compact set are finitely many.** Let `u` be `C¹` at the points
 of the compact set `K` and immersive there. If at every double point `(z, w)` of `u` in `K` the map
@@ -105,20 +104,13 @@ theorem _root_.IsCompact.finite_doublePoints_of_injective_coprod_fderiv (hK : Is
     (h : ∀ q ∈ K.offDiag, u q.1 = u q.2 →
       Injective ((fderiv ℝ u q.1).coprod (fderiv ℝ u q.2))) :
     {q ∈ K.offDiag | u q.1 = u q.2}.Finite := by
-  have hd {z : E} (hz : z ∈ K) := (hu z hz).hasStrictFDerivAt_fderiv one_ne_zero
-  set D : Set (E × E) := {q ∈ K.offDiag | u q.1 = u q.2}
-  have hc : IsCompact D := hK.isCompact_doublePoints hu himm
-  have hS : D ∩ (fun p : E × E ↦ u p.1 - u p.2) ⁻¹' {0} = D :=
-    inter_eq_left.2 fun q (hq : q ∈ D) ↦ sub_eq_zero.2 hq.2
-  rw [← hS] at hc ⊢
-  refine hc.finite_inter_preimage_of_hasFDerivAt
-    (f' := fun q ↦ (fderiv ℝ u q.1).coprod (-fderiv ℝ u q.2))
-    (fun q (hq : q ∈ D ∩ _) ↦
-      ((hd hq.1.1.1).comp_fst_sub_comp_snd (hd hq.1.1.2.1)).hasFDerivAt)
-    fun q (hq : q ∈ D ∩ _) ↦ ?_
-  obtain ⟨C, -, hC⟩ := (LinearMap.injective_iff_antilipschitz _).1
-    ((ContinuousLinearMap.injective_coprod_neg_iff _ _).2 (h q hq.1.1 hq.1.2))
-  exact ⟨C, hC⟩
+  refine hK.finite_doublePoints_of_injective_coprod_mfderiv (I := 𝓘(ℝ, E)) (J := 𝓘(ℝ, F))
+    (fun z hz ↦ (hu z hz).contMDiffAt) (fun z hz ↦ ?_) fun q hq hq' ↦ ?_
+  -- The tangent spaces of `E` and `F` are `E` and `F` by definition.
+  · rw [mfderiv_eq_fderiv]
+    exact himm z hz
+  · rw [mfderiv_eq_fderiv, mfderiv_eq_fderiv]
+    exact h q hq hq'
 
 /-! ### Double points of a small perturbation -/
 

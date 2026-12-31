@@ -22,6 +22,8 @@ seminorms.
 * `TauCeti.map_tsum_le`: a group seminorm of the sum of a series is at most the sum of the
   seminorms of its terms, when it is lower semicontinuous at the sum and the series of seminorms
   converges; the analogue of `norm_tsum_le_tsum_norm`.
+* `TauCeti.abs_map_add_sq_sub_map_sub_sq_le`: the squares of the seminorms of `a + b` and `a - b`
+  differ by at most `4 * (p a * p b)`.
 -/
 
 public section
@@ -36,6 +38,21 @@ theorem map_add_eq_left_of_map_eq_zero {F α β : Type*} [AddGroup α] [AddCommM
   le_antisymm
     (by simpa [hy] using map_add_le_add p x y)
     (by simpa [hy] using map_add_le_add p (x + y) (-y))
+
+/-- The squares of the seminorms of `a + b` and `a - b` differ by at most `4 * (p a * p b)`. The
+seminorm may take values in any linearly ordered commutative ring. Equality holds for the absolute
+value on such a ring. -/
+theorem abs_map_add_sq_sub_map_sub_sq_le {F α β : Type*} [AddGroup α] [CommRing β] [LinearOrder β]
+    [IsStrictOrderedRing β] [FunLike F α β] [AddGroupSeminormClass F α β] (p : F) (a b : α) :
+    |p (a + b) ^ 2 - p (a - b) ^ 2| ≤ 4 * (p a * p b) := by
+  have h1 := pow_le_pow_left₀ (apply_nonneg p _) (map_add_le_add p a b) 2
+  have h2 := pow_le_pow_left₀ (apply_nonneg p _) (map_sub_le_add p a b) 2
+  have h3 := pow_le_pow_left₀ (abs_nonneg _) (abs_sub_map_le_sub p a b) 2
+  have h4 := pow_le_pow_left₀ (abs_nonneg _) (abs_sub_map_le_sub p a (-b)) 2
+  rw [sq_abs] at h3 h4
+  rw [map_neg_eq_map, sub_neg_eq_add] at h4
+  rw [abs_le]
+  constructor <;> linarith
 
 /-- A group seminorm of the sum of a series is at most the sum of the seminorms of its terms,
 provided that the series of seminorms converges and the seminorm is lower semicontinuous at the

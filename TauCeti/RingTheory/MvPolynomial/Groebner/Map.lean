@@ -60,7 +60,9 @@ monic) Gröbner basis of `I` as soon as its image is one of the extended ideal.
 * `MonomialOrder.IsGroebnerBasis.quotientMap_basisQuotient`: the induced map of quotients sends
   the standard-monomial basis to the standard-monomial basis.
 * `MonomialOrder.IsReducedGroebnerBasis.map`: the image of a reduced monic Gröbner basis is a
-  reduced monic Gröbner basis of the extended ideal.
+  reduced monic Gröbner basis of the extended ideal. By uniqueness, if the ideals of two reduced
+  bases have the same extension, their members with the same leading exponent have the same image
+  (`MonomialOrder.IsReducedGroebnerBasis.map_eq_map_of_degree_eq`).
 * `MonomialOrder.IsRemainder.map`: for injective `φ`, if `r` is a remainder of `f` on division by
   `B`, then `map φ r` is a remainder of `map φ f` on division by `map φ '' B`.
 * `MonomialOrder.isGroebnerBasis_map_iff` and `MonomialOrder.isReducedGroebnerBasis_map_iff`: for
@@ -324,6 +326,25 @@ theorem IsReducedGroebnerBasis.image_degree_eq_of_map [Nontrivial S] (φ : R →
   rw [h'.eq (h.map φ), Set.image_image]
   exact Set.image_congr fun g hg ↦
     m.degree_map_of_isUnit_leadingCoeff φ (h.monic g hg).isUnit_leadingCoeff
+
+/-- Let `G` and `H` be reduced monic Gröbner bases of ideals `I` over `R` and `J` over `R'`, and
+let coefficient maps `φ : R →+* T` and `ψ : R' →+* T` extend `I` and `J` to the same ideal. Then
+members of `G` and `H` with the same leading exponent have the same image over `T`. This is how
+reduced bases over two charts of a parameter space are compared on their overlap. -/
+theorem IsReducedGroebnerBasis.map_eq_map_of_degree_eq {R' T : Type*} [CommRing R'] [CommRing T]
+    {φ : R →+* T} {ψ : R' →+* T} {H : Set (MvPolynomial σ R')}
+    {J : Ideal (MvPolynomial σ R')} (hG : m.IsReducedGroebnerBasis G I)
+    (hH : m.IsReducedGroebnerBasis H J)
+    (hIJ : I.map (MvPolynomial.map φ) = J.map (MvPolynomial.map ψ)) {g : MvPolynomial σ R}
+    {h : MvPolynomial σ R'} (hg : g ∈ G) (hh : h ∈ H) (hdeg : m.degree g = m.degree h) :
+    MvPolynomial.map φ g = MvPolynomial.map ψ h := by
+  rcases subsingleton_or_nontrivial T with hT | hT
+  · exact Subsingleton.elim _ _
+  have hH' := hH.map ψ
+  rw [← hIJ] at hH'
+  refine (hG.map φ).eq_of_degree_eq hH' ⟨g, hg, rfl⟩ ⟨h, hh, rfl⟩ ?_
+  rw [m.degree_map_of_isUnit_leadingCoeff φ (hG.monic g hg).isUnit_leadingCoeff,
+    m.degree_map_of_isUnit_leadingCoeff ψ (hH.monic h hh).isUnit_leadingCoeff, hdeg]
 
 end BaseChange
 

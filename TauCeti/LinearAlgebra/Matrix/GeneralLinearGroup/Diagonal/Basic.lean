@@ -103,6 +103,8 @@ element (`TauCeti.diagGL_const`).
 * `TauCeti.diagGL_const_mul`: scaling all diagonal entries by `a` multiplies by the scalar `a`.
 * `TauCeti.scalar_mul_inv_diagGL`: the scalar `a` times the inverse of the diagonal element of `t`
   is the diagonal element with entries `a * (t i)⁻¹`.
+* `TauCeti.diagGL_fin_two_mul_swap`: `diag(a, b) diag(b, a) = (a b) I₂` over a commutative
+  semiring.
 * `Matrix.GeneralLinearGroup.conj_diagonal_mul_diagGL`: scaling the columns of `V` by
   coordinatewise units leaves `V * Matrix.diagonal a * V⁻¹` unchanged.
 
@@ -369,6 +371,16 @@ theorem diagGL_inv_mul_mul_apply_self (t : ι → kˣ) (g : GL ι k) (i : ι) :
         ι k) i i =
       ((g : GL ι k) : Matrix ι ι k) i i := by
   rw [diagGL_inv_mul_mul_apply, mul_right_comm, Units.inv_mul, one_mul]
+
+/-- **Swapping the entries of a `2 × 2` diagonal matrix inverts it up to a scalar:**
+`diag(a, b) diag(b, a) = (a b) I₂`. For a prime `p`, `diag(1, p) = p diag(p, 1)⁻¹`. -/
+theorem diagGL_fin_two_mul_swap (a b : kˣ) :
+    GeneralLinearGroup.diagonal ![a, b] * GeneralLinearGroup.diagonal ![b, a] =
+      Matrix.GeneralLinearGroup.scalar (Fin 2) (a * b) := by
+  rw [← map_mul, ← diagGL_const]
+  congr 1
+  funext i
+  fin_cases i <;> simp [mul_comm]
 
 /-- The diagonal torus is commutative. -/
 instance instIsMulCommutativeDiagonalTorus : IsMulCommutative (diagonalTorus k n) :=

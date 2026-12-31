@@ -58,4 +58,24 @@ public theorem not_isIntegrable_connection [Nontrivial k] :
     ¬ (connection k).IsIntegrable (KaehlerDeRham.isExtDeriv_extDeriv k (A k)) :=
   fun h ↦ not_isFlat_connection k h.isFlat
 
+/-- The curvature of `∇(1) = y dx` at `1` is `1 ⊗ (dy ∧ dx)`. -/
+public theorem curvature_connection_one :
+    (connection k).curvature (KaehlerDeRham.isExtDeriv_extDeriv k (A k)) 1 =
+      (1 : A k) ⊗ₜ[A k]
+        (ExteriorAlgebra.ι (A k) (D k (A k) (X (1 : Fin 2))) *
+          ExteriorAlgebra.ι (A k) (D k (A k) (X (0 : Fin 2)))) := by
+  simp [connection, ModuleConnection.curvature_rankOneConnection, KaehlerDeRham.extDeriv_smul,
+    KaehlerDeRham.extDeriv_ι_D]
+
+/-- Over a nontrivial ring, the curvature of this connection at `1` is nonzero. -/
+public theorem curvature_connection_one_ne_zero [Nontrivial k] :
+    (connection k).curvature (KaehlerDeRham.isExtDeriv_extDeriv k (A k)) 1 ≠ 0 := by
+  intro h
+  apply not_isIntegrable_connection k
+  apply (ModuleConnection.isIntegrable_iff _ _).2
+  have hzero : (connection k).curvature
+      (KaehlerDeRham.isExtDeriv_extDeriv k (A k)) = 0 := LinearMap.ext_ring h
+  intro m
+  simpa only [LinearMap.zero_apply] using LinearMap.congr_fun hzero m
+
 end TauCeti.Examples.NonintegrableConnection

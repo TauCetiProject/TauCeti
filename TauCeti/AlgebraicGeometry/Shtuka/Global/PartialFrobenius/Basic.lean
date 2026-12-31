@@ -47,7 +47,9 @@ described have this property
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.partialFrobeniusCastSuccIso`,
   `TauCeti.AlgebraicGeometry.GlobalShtuka.partialFrobeniusLastIso`: the bundles of the result;
 * `TauCeti.AlgebraicGeometry.GlobalShtuka.isoPartialFrobeniusObjMk`: isomorphisms to the partial
-  Frobenius of a shtuka.
+  Frobenius of a shtuka;
+* `TauCeti.AlgebraicGeometry.GlobalShtuka.isoPartialFrobeniusOfEqTop`: on shtukas without legs the
+  partial Frobenius is isomorphic to the identity.
 
 ## References
 
@@ -84,6 +86,14 @@ structure IsPartialFrobeniusAdmissible (ha : Nat.card k = p ^ a) (c : I → Fin 
   last_le : legsCompl c' x' (Fin.last m) ≤
     Scheme.partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha ⁻¹ᵁ legsCompl c x 0
 
+/-- If all the modifications of shtukas with legs `x` are defined everywhere, in particular if there
+are no legs, the partial Frobenius is defined for any legs of the result. -/
+theorem IsPartialFrobeniusAdmissible.of_eq_top {c : I → Fin (m + 1)} {x : I → (S ⟶ Over.mk f)}
+    (hU : ∀ j, legsCompl c x j = ⊤) (c' : I' → Fin (m + 1)) (x' : I' → (S ⟶ Over.mk f)) :
+    IsPartialFrobeniusAdmissible ha c x c' x' where
+  castSucc_le j := le_top.trans_eq (hU _).symm
+  last_le := le_top.trans_eq (by rw [hU, Scheme.Hom.preimage_top])
+
 /-- The effect of the partial Frobenius on the legs. The input is a pair of a partition `c` of the
 legs into `m + 1` blocks and the legs `x`. The blocks are rotated, so that the first one becomes the
 last one, and each leg `x_i` in the first block is replaced by `Frob_S ≫ x_i`. -/
@@ -114,20 +124,42 @@ theorem legsCompl_qPowerFrobeniusOver_comp (c : I → Fin m) (x : I → (S ⟶ O
   rw [SetLike.mem_coe, SetLike.mem_coe, Hom.mem_preimage]
   simp only [mem_legsCompl_iff_notMem_support, h]
 
+section RotateLegs
+
+variable (l : (I → Fin (m + 1)) × (I → (S ⟶ Over.mk f)))
+
+/-- For `j < m`, the complement of the `j`-th block of the legs `rotateLegs` is the complement of
+the `(j + 1)`-st block of the given legs. -/
+@[simp]
+theorem legsCompl_rotateLegs_castSucc (j : Fin m) :
+    legsCompl (rotateLegs ha l).1 (rotateLegs ha l).2 j.castSucc = legsCompl l.1 l.2 j.succ := by
+  ext z
+  simp only [SetLike.mem_coe, mem_legsCompl_iff_notMem_support, rotateLegs_fst, rotateLegs_snd,
+    sub_eq_iff_eq_add, Fin.coeSucc_eq_succ]
+  refine forall₂_congr fun i hi ↦ ?_
+  simp [hi]
+
+/-- The complement of the last block of the legs `rotateLegs` is the preimage under the partial
+Frobenius `Frob_S × id_X` of the complement of the first block of the given legs. -/
+@[simp]
+theorem legsCompl_rotateLegs_last :
+    legsCompl (rotateLegs ha l).1 (rotateLegs ha l).2 (Fin.last m) =
+      Scheme.partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha ⁻¹ᵁ
+        legsCompl l.1 l.2 0 := by
+  rw [← legsCompl_qPowerFrobeniusOver_comp]
+  ext z
+  simp only [SetLike.mem_coe, mem_legsCompl_iff_notMem_support, rotateLegs_fst, rotateLegs_snd,
+    sub_eq_iff_eq_add, Fin.last_add_one]
+  refine forall₂_congr fun i hi ↦ ?_
+  simp [hi]
+
 /-- The partial Frobenius sends shtukas with given legs to shtukas with the legs `rotateLegs`. -/
-theorem isPartialFrobeniusAdmissible_rotateLegs (l : (I → Fin (m + 1)) × (I → (S ⟶ Over.mk f))) :
+theorem isPartialFrobeniusAdmissible_rotateLegs :
     IsPartialFrobeniusAdmissible ha l.1 l.2 (rotateLegs ha l).1 (rotateLegs ha l).2 where
-  castSucc_le j z hz := by
-    rw [mem_legsCompl_iff_notMem_support] at hz ⊢
-    intro i hi
-    have hi' : l.1 i ≠ 0 := by simp [hi]
-    simpa [hi'] using hz i (by simp [hi, sub_eq_iff_eq_add, Fin.coeSucc_eq_succ])
-  last_le := by
-    rw [← legsCompl_qPowerFrobeniusOver_comp]
-    intro z hz
-    rw [mem_legsCompl_iff_notMem_support] at hz ⊢
-    intro i hi
-    simpa [hi] using hz i (by rw [rotateLegs_fst, hi, sub_eq_iff_eq_add, Fin.last_add_one])
+  castSucc_le j := (legsCompl_rotateLegs_castSucc l j).le
+  last_le := (legsCompl_rotateLegs_last l).le
+
+end RotateLegs
 
 variable {c : I → Fin (m + 1)} {x : I → (S ⟶ Over.mk f)}
   {c' : I' → Fin (m + 1)} {x' : I' → (S ⟶ Over.mk f)}
@@ -383,6 +415,70 @@ theorem comp_isoPartialFrobeniusObjMk_hom {E' : GlobalShtuka ha c n x}
       (Eq.trans ?_ (congrArg (· ≫ _) (isoPartialFrobeniusObjMk_hom_app_castSucc ..)).symm)
     exact ((CommSq.mk (h₁ j)).vert_comp
       (CommSq.mk (partialFrobenius_map_hom_hom_app_castSucc h φ j)).vert_inv).w
+
+section OfEqTop
+
+variable (hU : ∀ j, legsCompl c x j = ⊤)
+
+/-- The object part of `isoPartialFrobeniusOfEqTop`. -/
+private def isoPartialFrobeniusObjOfEqTop (E : GlobalShtuka ha c n x) :
+    E ≅ (partialFrobenius (.of_eq_top hU c x)).obj E :=
+  isoPartialFrobeniusObjMk (fun j ↦ E.chain.globalModification j (hU j))
+    (E.frobeniusIso.symm ≪≫
+      (frobeniusTwist f S ha).mapIso (E.chain.globalModification 0 (hU 0)))
+    (fun j ↦ by
+      rw [ModificationChain.pullback_map_globalModification_hom,
+        ← ModificationChain.pullback_map_globalModification_hom E.chain j.succ (hU j.succ),
+        FiniteLocallyFreeSheaf.restrictOpenHom_map])
+    (by
+      rw [ModificationChain.pullback_map_globalModification_hom, closingIso_hom,
+        ← ModificationChain.pullback_map_globalModification_hom E.chain 0 (hU 0)]
+      -- The indices `Fin.castSucc 0` and `Fin.succ 0` of the bundles of the first modification
+      -- agree with `0` and `1` only by unfolding, so `rw` does not find the pullback.
+      exact congrArg (_ ≫ ·) ((Functor.map_comp _ _ _).trans
+        (congrArg (_ ≫ ·) (Scheme.Hom.pullbackOpenHom_map _ _ _).symm)))
+    (Iso.hom_inv_id_assoc E.frobeniusIso _)
+
+/-- **The partial Frobenius of shtukas without legs is isomorphic to the identity.** If all the
+modifications of the shtukas `E₀ ⤳ E₁ ⤳ ⋯ ⤳ E_{m + 1} ≅ E₀^τ` with the given legs are defined
+everywhere, in particular if there are no legs, then the modifications `E_j ≅ E_{j + 1}` are an
+isomorphism from the shtuka to its partial Frobenius `E₁ ⤳ ⋯ ⤳ E_{m + 1} ⤳ E₁^τ`. -/
+def isoPartialFrobeniusOfEqTop : 𝟭 (GlobalShtuka ha c n x) ≅ partialFrobenius (.of_eq_top hU c x) :=
+  NatIso.ofComponents (isoPartialFrobeniusObjOfEqTop hU) fun φ ↦
+    comp_isoPartialFrobeniusObjMk_hom _ _ _ _ _ _ _ _ _ _ fun j ↦
+      (ModificationChain.globalModification_hom_naturality j (hU j) φ.hom.hom).symm
+
+@[simp]
+theorem isoPartialFrobeniusOfEqTop_hom_app_hom_hom_app_castSucc (E : GlobalShtuka ha c n x)
+    (j : Fin (m + 1)) : ((isoPartialFrobeniusOfEqTop hU).hom.app E).hom.hom.app j.castSucc =
+      (E.chain.globalModification j (hU j)).hom ≫
+        (partialFrobeniusCastSuccIso (.of_eq_top hU c x) E j).inv :=
+  isoPartialFrobeniusObjMk_hom_app_castSucc ..
+
+@[simp]
+theorem isoPartialFrobeniusOfEqTop_hom_app_hom_hom_app_last (E : GlobalShtuka ha c n x) :
+    ((isoPartialFrobeniusOfEqTop hU).hom.app E).hom.hom.app (Fin.last (m + 1)) =
+      (E.frobeniusIso.inv ≫
+        (frobeniusTwist f S ha).map (E.chain.globalModification 0 (hU 0)).hom) ≫
+          (partialFrobeniusLastIso (.of_eq_top hU c x) E).inv :=
+  isoPartialFrobeniusObjMk_hom_app_last ..
+
+@[simp]
+theorem isoPartialFrobeniusOfEqTop_inv_app_hom_hom_app_castSucc (E : GlobalShtuka ha c n x)
+    (j : Fin (m + 1)) : ((isoPartialFrobeniusOfEqTop hU).inv.app E).hom.hom.app j.castSucc =
+      (partialFrobeniusCastSuccIso (.of_eq_top hU c x) E j).hom ≫
+        (E.chain.globalModification j (hU j)).inv :=
+  isoPartialFrobeniusObjMk_inv_app_castSucc ..
+
+@[simp]
+theorem isoPartialFrobeniusOfEqTop_inv_app_hom_hom_app_last (E : GlobalShtuka ha c n x) :
+    ((isoPartialFrobeniusOfEqTop hU).inv.app E).hom.hom.app (Fin.last (m + 1)) =
+      (partialFrobeniusLastIso (.of_eq_top hU c x) E).hom ≫
+        (frobeniusTwist f S ha).map (E.chain.globalModification 0 (hU 0)).inv ≫
+          E.frobeniusIso.hom :=
+  isoPartialFrobeniusObjMk_inv_app_last ..
+
+end OfEqTop
 
 end
 end TauCeti.AlgebraicGeometry.GlobalShtuka

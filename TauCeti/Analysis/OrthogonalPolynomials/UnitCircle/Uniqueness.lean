@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.UnitCircle.Support
+import TauCeti.Algebra.Polynomial.FieldDivision
 import TauCeti.Analysis.Bochner.Herglotz
+import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Complex.Polynomial.Circle
 import TauCeti.MeasureTheory.Measure.Real
 
 /-!
@@ -22,6 +25,12 @@ to order `n`. If the inner product of `L²(μ)` is definite on the polynomials o
 `n + 1`. Otherwise a nonzero polynomial `p` of degree `d ≤ n` vanishes almost everywhere, and
 `∫ zⁿ⁺¹⁻ᵈ p dμ = 0` gives it.
 
+The moments of a finite measure up to order `n` are also determined by the inner products of one
+polynomial `P` of degree `n` with the polynomials of degree at most `n`, if `P` is coprime to its
+reversed polynomial `P*`; this holds if all zeros of `P` lie in the open unit disc. Bézout's
+identity then writes every polynomial of degree at most `2 n` as `a P* - P b` with `a` and `b` of
+degree at most `n`.
+
 ## Main statements
 
 * `TauCeti.circleMoment_eq_of_verblunsky_eq`: if two measures have the same total mass (as a real
@@ -31,11 +40,15 @@ to order `n`. If the inner product of `L²(μ)` is definite on the polynomials o
   mass and its Verblunsky coefficients up to the first one outside the open unit disc.
 * `TauCeti.eq_of_verblunsky_eq`: a finite measure is determined by its total mass and its
   Verblunsky coefficients.
+* `TauCeti.circleMoment_eq_of_forall_polyInner_eq`: if `P` is a polynomial of degree `n` that is
+  coprime to its reversed polynomial, then the inner products `⟨q, P⟩` for `q` of degree at most
+  `n` determine the moments of order `|k| ≤ n` of a finite measure.
 
 ## References
 
 * B. Simon, *OPUC on one foot*, Bull. Amer. Math. Soc. 42 (2005), §2 of the preprint
-  arXiv:math/0502485v1, Theorem 2.3.
+  arXiv:math/0502485v1: uniqueness is proved on p. 6, just before Theorem 2.3, which is the
+  existence part of Verblunsky's theorem.
 * L. Golinskii, *Orthogonal polynomials on the unit circle*, Chapter 9 of M. E. H. Ismail (ed.),
   with assistance by W. Van Assche, *Encyclopedia of Special Functions: The Askey-Bateman Project*,
   Vol. 1, Cambridge University Press, 2020, pp. 199-241; Theorem 9.2.1, p. 203.
@@ -43,7 +56,7 @@ to order `n`. If the inner product of `L²(μ)` is definite on the polynomials o
 
 public section
 
-open MeasureTheory Polynomial
+open MeasureTheory Polynomial ComplexConjugate
 
 namespace TauCeti
 
@@ -137,5 +150,44 @@ same Verblunsky coefficients are equal. The measures need not be nontrivial. -/
 theorem eq_of_verblunsky_eq [IsFiniteMeasure μ] (hmass : μ Set.univ = ν Set.univ)
     (h : verblunsky μ = verblunsky ν) : μ = ν :=
   eq_of_forall_norm_lt_one_imp_verblunsky_eq hmass fun n _ ↦ congrFun h n
+
+/-- Let `P` be a polynomial of degree `n` that is coprime to its reversed polynomial
+`reversedPoly n P`, for instance one with all zeros in the open unit disc
+(`TauCeti.isCoprime_reversedPoly_natDegree`). If two finite measures on the circle give the same
+inner products `⟨q, P⟩` for all `q` of degree at most `n`, then their moments of order `|k| ≤ n`
+agree. -/
+theorem circleMoment_eq_of_forall_polyInner_eq {P : ℂ[X]} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (hP : IsCoprime P (reversedPoly P.natDegree P))
+    (h : ∀ q : ℂ[X], q.natDegree ≤ P.natDegree → polyInner μ q P = polyInner ν q P) {k : ℤ}
+    (hk : |k| ≤ P.natDegree) : μ.circleMoment k = ν.circleMoment k := by
+  set n := P.natDegree with hn
+  set P' := reversedPoly n P
+  have hP'n : P'.natDegree ≤ n := natDegree_reversedPoly_le le_rfl
+  have hmax : max P.natDegree P'.natDegree = n := max_eq_left hP'n
+  -- Write `zⁿ⁺ᵏ = a P* - P b` with `a` and `b` of degree at most `n`.
+  have hkn : ((n + k).toNat : ℤ) = n + k := Int.toNat_of_nonneg (by linarith [neg_abs_le k])
+  obtain ⟨a, b, ha, hb, hab⟩ := exists_mul_sub_mul_eq_of_isCoprime
+    (N := X ^ (n + k).toNat) hP (by
+      rw [natDegree_X_pow, hmax]
+      zify
+      rw [hkn]
+      linarith [le_abs_self k])
+  rw [hmax] at ha hb
+  -- For each finite measure `∫ zᵏ` is determined by the inner products with `P`.
+  have key (ρ : Measure Circle) [IsFiniteMeasure ρ] : ρ.circleMoment k =
+      conj (polyInner ρ a P) - polyInner ρ (reversedPoly n b) P := by
+    have h₁ : polyInner ρ (X ^ n) (a * P') = polyInner ρ P a := by
+      simp only [polyInner_def, P', eval_mul, eval_pow, eval_X, eval_reversedPoly hn.ge]
+      congr 1 with z
+      rw [mul_left_comm (a.eval _), ← mul_assoc, ← Complex.normSq_eq_conj_mul_self]
+      simp [mul_comm]
+    have h₂ : polyInner ρ (X ^ n) (P * b) = polyInner ρ (reversedPoly n b) P := by
+      simp only [polyInner_def, eval_mul, eval_pow, eval_X, eval_reversedPoly hb]
+      congr 1 with z
+      simp only [map_mul, Complex.conj_conj]
+      ring
+    rw [polyInner_conj_symm, ← h₁, ← h₂, ← polyInner_sub_right, hab, polyInner_X_pow_X_pow, hkn,
+      add_sub_cancel_left]
+  rw [key μ, key ν, h a ha, h _ (natDegree_reversedPoly_le hb)]
 
 end TauCeti
