@@ -401,18 +401,22 @@ def ofLeftSlicesFunctor : (C ⥤+ ModCat.{w} D) ⥤ Bimod.{w} D C where
   map {Φ Ψ} α := ObjectProperty.homMk (NatTrans.removeRightOp {
     app P := ((α.hom.app P.snd.unop).hom.app (op P.fst)).op
     naturality P Q t := by
-      -- The generators `h ⊗ 𝟙` and `𝟙 ⊗ g` test naturality of the components and of `α`.
+      -- Taking `rightOp` recovers the lifts defining `ofLeftSlices`, so we can compute
+      -- their actions on the generators `h ⊗ 𝟙` and `𝟙 ⊗ g`.
       refine LinearTensor.naturality_of_tmul
-        (G := (ofLeftSlices Ψ.obj).obj.rightOp) (G' := (ofLeftSlices Φ.obj).obj.rightOp)
+        (G := LinearTensor.lift ℤ (ofLeftSlicesBifunctor Ψ.obj))
+        (G' := LinearTensor.lift ℤ (ofLeftSlicesBifunctor Φ.obj))
         (fun P ↦ ((α.hom.app P.snd.unop).hom.app (op P.fst)).op) ?_ ?_ t
-      · rintro d d' h ⟨c⟩
-        apply Quiver.Hom.unop_inj
-        simp only [unop_comp, Functor.rightOp_map_unop, ofLeftSlices_obj_map_tmul_id_op]
-        exact ((α.hom.app c).hom.naturality h.op).symm
+      · intro d d' h c
+        rw [LinearTensor.lift_map_tmul, LinearTensor.lift_map_tmul]
+        simp only [ofLeftSlicesBifunctor, CategoryTheory.Functor.map_id, Category.comp_id]
+        exact Quiver.Hom.unop_inj ((α.hom.app c.unop).hom.naturality h.op).symm
       · intro d c c' g
-        apply Quiver.Hom.unop_inj
-        simp only [unop_comp, Functor.rightOp_map_unop, ofLeftSlices_obj_map_id_tmul_op]
-        exact (congrArg (fun f ↦ f.hom.app (op d)) (α.hom.naturality g.unop)).symm })
+        rw [LinearTensor.lift_map_tmul, LinearTensor.lift_map_tmul]
+        simp only [ofLeftSlicesBifunctor, CategoryTheory.Functor.map_id, NatTrans.id_app,
+          Category.id_comp]
+        exact Quiver.Hom.unop_inj
+          (congrArg (fun f ↦ f.hom.app (op d)) (α.hom.naturality g.unop)).symm })
   map_id Φ := (rfl)
   map_comp α β := (rfl)
 
