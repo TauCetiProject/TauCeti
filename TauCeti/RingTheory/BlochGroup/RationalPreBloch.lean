@@ -54,6 +54,8 @@ finite field, the relation holds in `B₂(F) ⊗ U(F)` over every field.
 
 * `TauCeti.one_tmul_preBlochSymbol_inv`: `[x⁻¹]₂ = -[x]₂` when `F` has at least four elements.
 * `TauCeti.one_tmul_preBlochSymbol_inv_tmul`: `[x⁻¹]₂ ⊗ c = -[x]₂ ⊗ c` over every field.
+* `TauCeti.preBloch.tensor_hom_ext`: linear maps out of `R ⊗ P(A)` are determined by their values
+  on the symbols `1 ⊗ [x]`.
 * `TauCeti.preBloch.rationalDifferential_one_tmul_of_isUnit`: `δ[x]₂ = (1 − x) ∧ x` for an
   exceptional unit `x`, and `TauCeti.preBloch.rationalDifferential_one_tmul`:
   `δ[x]₂ = u(1 − x) ∧ u(x)` for every element `x` of a field.
@@ -109,6 +111,17 @@ namespace preBloch
 section CommRing
 
 variable {A B : Type*} [CommRing A] [CommRing B]
+
+/-- Two `R`-linear maps out of `R ⊗ P(A)` agree as soon as they agree on the symbols `1 ⊗ [x]` of
+the exceptional units `x`, since these generate `P(A)`. -/
+theorem tensor_hom_ext {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+    {f g : R ⊗[ℤ] preBloch A →ₗ[R] M}
+    (h : ∀ x ∈ exceptionalUnits A, f (1 ⊗ₜ preBlochSymbol x) = g (1 ⊗ₜ preBlochSymbol x)) :
+    f = g := by
+  -- An `R`-module over a ring is an additive group, as `TauCeti.preBloch.hom_ext` requires.
+  let := Module.addCommMonoidToAddCommGroup R (M := M)
+  exact AlgebraTensorModule.curry_injective <| LinearMap.ext_ring <|
+    LinearMap.toAddMonoidHom_injective <| hom_ext fun x hx ↦ h x hx
 
 variable (A) in
 /-- The **differential of the rational pre-Bloch group**
