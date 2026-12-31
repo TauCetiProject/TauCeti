@@ -92,7 +92,7 @@ variable {D O lam}
 include hq in
 /-- The divided powers of `fᵢ` on the highest vector of `V(λ)` are nonzero precisely through
 degree `⟨λ, hᵢ⟩`. -/
-theorem quantumDividedPower_normalizedF_smul_highestVector_ne_zero_iff
+@[simp] theorem quantumDividedPower_normalizedF_smul_highestVector_ne_zero_iff
     (hlam : D.IsDominant lam) (i : ι) (n : ℕ) :
     quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n •
       highestVector D q lam ≠ 0 ↔ (n : ℤ) ≤ D.coweight lam i := by
@@ -231,7 +231,7 @@ theorem span_crystalClasses :
 theorem mk_highestVector_mem_crystalClasses (hlam : D.IsDominant lam) :
     Submodule.Quotient.mk ⟨_, highestVector_mem_crystalLattice hq⟩ ∈ crystalClasses D hq O lam := by
   rw [crystalClasses_def]
-  exact mk_self_mem_wordResidueClasses (F := 𝐟) (α := fun i => -D.root i)
+  exact iSupIndep.mk_self_mem_wordResidueClasses (F := 𝐟) (α := fun i => -D.root i)
     (iSupIndep_weightSpace hq) D.linearIndependent_root.neg
     (fun _ => isHomogeneous_kashiwaraF _ _)
     highestVector_mem_weightSpace (highestVector_ne_zero hq.ne_zero hlam) (crystalLattice_def ..)

@@ -293,18 +293,14 @@ theorem list_prod_E_mem_or_exists (h : IsCrystalBasis F E P L B) {u : V} (hu : u
       ∃ b ∈ B, (w.map E).prod u - b ∈ maximalIdeal O • L :=
   h.symm.list_prod_F_mem_or_exists hu w
 
-/-- `𝔪 L` is the sum of its intersections with the `P_μ`. -/
-theorem smul_le_iSup (h : IsCrystalBasis F E P L B) :
-    maximalIdeal O • L ≤ ⨆ μ, maximalIdeal O • L ⊓ (P μ).restrictScalars O :=
-  Ideal.smul_le_iSup_inf_of_le_iSup_inf _ h.le_iSup
-
 /-- If the subspaces `P_μ` are independent, then members of `P_μ` and `P_ν` that agree modulo `𝔪 L`
 and are not in `𝔪 L` have `μ = ν`. -/
 theorem index_eq_of_sub_mem (h : IsCrystalBasis F E P L B) (hP : iSupIndep P) {μ ν : X} {x y : V}
     (hx : x ∈ P μ) (hy : y ∈ P ν) (hxy : x - y ∈ maximalIdeal O • L)
     (hxL : x ∉ maximalIdeal O • L) : μ = ν :=
   ((Submodule.iSupIndep_restrictScalars_iff O).mpr hP).index_eq_of_sub_mem_smul
-    h.le_iSup hx hy hxy hxL
+    h.le_iSup ((Submodule.restrictScalars_mem O _ _).mpr hx)
+    ((Submodule.restrictScalars_mem O _ _).mpr hy) hxy hxL
 
 /-! ### Change of representatives -/
 

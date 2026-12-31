@@ -40,7 +40,7 @@ basis that contains `v`, then these classes are the classes of its members.
 * `TauCeti.mk_apply_mem_wordResidueClasses`: the operators `Fₖ` map the set to itself, up to zero,
   if `L` is stable under them and `K`-linear endomorphisms of `V` respect the scalars in `O`.
 * `TauCeti.span_wordResidueClasses`: the classes span `L / 𝔪 L` for `L = wordLattice O F v`.
-* `TauCeti.mk_self_mem_wordResidueClasses`: for `L = wordLattice O F v`, the class of `v` is one of
+* `iSupIndep.mk_self_mem_wordResidueClasses`: if `L = wordLattice O F v`, the class of `v` is one of
   them, if `O → K → V` is a scalar tower, `v ≠ 0` lies in a member of an independent family of
   submodules indexed by a cancellative commutative additive monoid of weights, and the operators are
   homogeneous for this family, with degrees linearly independent over a semiring of characteristic
@@ -138,7 +138,8 @@ theorem _root_.iSupIndep.mk_mem_wordResidueClasses_iff_of_mem {X : Type*} [AddCo
     exact Submodule.subset_span ⟨w, rfl, rfl⟩
   exact (((Submodule.iSupIndep_restrictScalars_iff O).2 hP).index_eq_of_sub_mem_smul
     (wordLattice_le_iSup_inf (F := F) hv fun k ν =>
-      ⟨ν + α k, fun _ hy => (hF k).map_mem hy⟩) hxμ hwμ.2 (by simpa using neg_mem hw) hx0).symm
+      ⟨ν + α k, fun _ hy => (hF k).map_mem hy⟩)
+    ((Submodule.restrictScalars_mem O _ _).mpr hxμ) hwμ.2 (by simpa using neg_mem hw) hx0).symm
 
 /-- If only one word has weight `μ`, the corresponding weight piece of the word classes
 consists of its class if the word acts nontrivially, and is empty otherwise. This applies
@@ -220,7 +221,7 @@ additive monoid. Let the `P μ` be independent, let `v ∈ P μ₀` be nonzero, 
 into `P (μ + αₖ)` for all `k` and `μ`, where the `αₖ` are linearly independent over a semiring of
 characteristic zero. Then the class of `v` is one of the `wordResidueClasses` of
 `L = wordLattice O F v`. -/
-theorem mk_self_mem_wordResidueClasses
+theorem _root_.iSupIndep.mk_self_mem_wordResidueClasses
     (hv0 : v ≠ 0) (hL : L = wordLattice O F v) :
     (Submodule.Quotient.mk ⟨v, hL.ge mem_wordLattice_self⟩ :
       L ⧸ (maximalIdeal O • ⊤ : Submodule O L)) ∈ wordResidueClasses F v L :=

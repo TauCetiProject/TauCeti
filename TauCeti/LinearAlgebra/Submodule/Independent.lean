@@ -123,7 +123,7 @@ theorem iSupIndep.map_of_ker_inf_iSup_le {R R₂ ι M N : Type*} [Ring R] [Ring 
   exact LinearMap.mem_ker.mp (hc j).1
 
 /-- Multiplication by an ideal preserves decomposition into homogeneous pieces. -/
-theorem Ideal.smul_le_iSup_inf_of_le_iSup_inf {R M ι : Type*} [CommSemiring R]
+theorem Ideal.smul_le_iSup_inf_of_le_iSup_inf {R M ι : Type*} [Semiring R]
     [AddCommMonoid M] [Module R M] (I : Ideal R) {L : Submodule R M} {Q : ι → Submodule R M}
     (hL : L ≤ ⨆ i, L ⊓ Q i) : I • L ≤ ⨆ i, I • L ⊓ Q i := by
   refine (Submodule.smul_mono le_rfl hL).trans ?_
@@ -132,7 +132,7 @@ theorem Ideal.smul_le_iSup_inf_of_le_iSup_inf {R M ι : Type*} [CommSemiring R]
     (Submodule.smul_le_right.trans inf_le_right)
 
 /-- If `L` is homogeneous, a nonzero class modulo `I • L` has at most one homogeneous degree. -/
-theorem iSupIndep.index_eq_of_sub_mem_smul {R M ι : Type*} [CommRing R] [AddCommGroup M]
+theorem iSupIndep.index_eq_of_sub_mem_smul {R M ι : Type*} [Ring R] [AddCommGroup M]
     [Module R M] {Q : ι → Submodule R M} (hQ : iSupIndep Q) {L : Submodule R M} {I : Ideal R}
     (hL : L ≤ ⨆ i, L ⊓ Q i) {i j : ι} {x y : M} (hx : x ∈ Q i) (hy : y ∈ Q j)
     (hxy : x - y ∈ I • L) (hxL : x ∉ I • L) : i = j := by
@@ -140,6 +140,8 @@ theorem iSupIndep.index_eq_of_sub_mem_smul {R M ι : Type*} [CommRing R] [AddCom
   have hind := hQ.map_of_ker_inf_iSup_le (I • L).mkQ (by
     rw [Submodule.ker_mkQ]
     exact inf_le_left.trans (Ideal.smul_le_iSup_inf_of_le_iSup_inf I hL))
-  exact hxL ((Submodule.Quotient.mk_eq_zero _).mp (Submodule.disjoint_def.mp
-    (hind.pairwiseDisjoint hne) ((I • L).mkQ x) ⟨x, hx, rfl⟩
-    ⟨y, hy, ((Submodule.Quotient.eq _).mpr hxy).symm⟩))
+  have hmk : (I • L).mkQ x = (I • L).mkQ y := by
+    simpa only [Submodule.mkQ_apply] using (Submodule.Quotient.eq _).mpr hxy
+  have h0 := Submodule.disjoint_def.mp (hind.pairwiseDisjoint hne) _
+    (Submodule.mem_map_of_mem hx) (hmk ▸ Submodule.mem_map_of_mem hy)
+  exact hxL (by simpa only [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] using h0)

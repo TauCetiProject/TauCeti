@@ -222,7 +222,7 @@ theorem mk_one_mem_halfCrystalClasses :
     Submodule.Quotient.mk ⟨1, one_mem_halfCrystalLattice ht hgen⟩ ∈
       halfCrystalClasses χ hχ ht hgen O := by
   rw [halfCrystalClasses_def]
-  exact mk_self_mem_wordResidueClasses (F := 𝐟)
+  exact iSupIndep.mk_self_mem_wordResidueClasses (F := 𝐟)
     (DirectSum.Decomposition.isInternal (halfGradedPiece χ hχ)).submodule_iSupIndep
     (Finsupp.linearIndependent_single_one ℕ I)
     (fun i => isHomogeneous_halfKashiwaraF (ht i) (hgen i))
