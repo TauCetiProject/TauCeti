@@ -36,9 +36,7 @@ For `φ` right `K`-invariant, supported on finitely many cosets `g K` and left `
   of invertible pro-order and `K' ∩ K` open in `K` this reads `e_K ∘ ρ(φ) = ρ(φ^♭)` on `W^K`,
   with `e_K` the averaging projector (`Representation.smoothAverage_heckeOperator_apply`); and
   `ρ(φ^♭) v = ρ(φ) v` when `[K : K']` is invertible and `ρ(φ) v` is `K`-invariant
-  (`Representation.heckeOperator_leftMean_apply_of_mem`). For the double coset operators this
-  becomes `[K g K] v = [K : K ∩ g K g⁻¹] • e_K (g v)`
-  (`Representation.doubleCosetOperator_apply_eq_relIndex_smul_smoothAverage`).
+  (`Representation.heckeOperator_leftMean_apply_of_mem`).
 
 For a compact open `U` of invertible pro-order and the Hecke algebra written as `End_G(A[G ⧸ U])`,
 `TauCeti.HeckeAlgebraLevel.coe_rightAction_averageCoeff` writes the same average `e_U (ρ(x) v)` as
@@ -306,20 +304,6 @@ theorem smoothAverage_heckeOperator_apply (hK : TauCeti.HasUnitProOrder A K)
       simpa using mem_weightSpace.1 hw ⟨k, Subgroup.mem_subgroupOf.1 hk⟩
   rw [smoothAverage_apply_of_le _ hK hH hfix, heckeOperator_leftMean_apply hr hfin hv]
   simp [Subgroup.relIndex]
-
-open Pointwise in
-/-- **A double coset operator is a multiple of an averaged translate**:
-`[K g K] v = [K : K ∩ g K g⁻¹] • e_K (g v)` for a `K`-invariant vector `v`, where `e_K` is the
-averaging projector of the compact subgroup `K`, of invertible pro-order. Both sides are `0` if the
-index is infinite. -/
-theorem doubleCosetOperator_apply_eq_relIndex_smul_smoothAverage
-    (hK : TauCeti.HasUnitProOrder A K) (g : G) (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
-    ρ.doubleCosetOperator K g v =
-      (ConjAct.toConjAct g • K).relIndex K • smoothAverage (ρ.comp K.subtype) hK (ρ g v) := by
-  have h := map_doubleCosetOperator_apply (smoothAverage (ρ.comp K.subtype) hK).toAddMonoidHom
-    (fun k hk ↦ smoothAverage_apply_apply (ρ.comp K.subtype) hK ⟨k, hk⟩ (ρ g v)) hv
-  rwa [LinearMap.toAddMonoidHom_coe, smoothAverage_apply_of_mem_invariants _ hK
-    (weightSpace_one (ρ.comp K.subtype) ▸ ρ.doubleCosetOperator_apply_mem_weightSpace g hv)] at h
 
 end Smooth
 

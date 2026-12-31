@@ -9,9 +9,8 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical.Character
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import TauCeti.GroupTheory.Index.IsUnit
-import TauCeti.RepresentationTheory.HeckeOperator.LeftMean
-import TauCeti.RepresentationTheory.Irreducible.PairwiseCommute
-import TauCeti.RepresentationTheory.Smooth.Schur
+import TauCeti.RepresentationTheory.Irreducible.CommutingFamily
+import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
@@ -22,8 +21,9 @@ coefficient ring `k` (automatic for a field `k` of characteristic zero), and `π
 `G` on `V` which is irreducible jointly with a family of operators commuting with `G`: no proper
 nonzero subspace is stable under `G` and under the family. If a central element of the Hecke algebra
 of `(G, K)` has an eigenvector among the `K`-fixed vectors, then it acts on all of them by the
-eigenvalue. So if the Hecke algebra is commutative, and each of its elements has an eigenvector,
-then it acts on the `K`-fixed vectors through a character.
+eigenvalue. So if `V` is torsion-free over a commutative ring `k` without zero divisors, for
+instance a vector space, and the Hecke algebra is commutative and each of its elements has an
+eigenvector among the `K`-fixed vectors, then it acts on these vectors through a character.
 
 For the empty family this is Schur's lemma for the spherical line of an irreducible representation
 (`TauCeti.RepresentationTheory.Smooth.Hecke.Spherical.Basic`). The family allows `G` to be one of
@@ -36,8 +36,9 @@ infinite dimension, but the Hecke algebra of `(G, K)` still acts on them through
 
 * `Representation.heckeOp_apply_eq_smul_of_mem_center`: a central Hecke operator acts by its
   eigenvalue.
-* `Representation.existsUnique_hasSphericalCharacter_of_forall_exists_eigenvector`: a commutative
-  Hecke algebra each of whose elements has an eigenvector acts through a unique character.
+* `Representation.existsUnique_hasSphericalCharacter_of_forall_exists_eigenvector`: on a
+  torsion-free module over a commutative ring without zero divisors, a commutative Hecke algebra
+  each of whose elements has an eigenvector acts through a unique character.
 -/
 
 public section
@@ -81,8 +82,8 @@ theorem heckeOp_apply_eq_smul_of_mem_center (hKo : IsOpen (K : Set G)) (hK : Has
   have := Module.nontrivial k V
   have he (g : G) {y : V} (hy : y ∈ N) : e (π g y) ∈ N := by
     obtain ⟨hyK, hTy⟩ := mem_N.1 hy
-    have hu : IsUnit ((ConjAct.toConjAct g • K).relIndex K : k) :=
-      hK.isUnit_index (Subgroup.isOpen_conjAct_smul_subgroupOf K hKo g)
+    have hgo := Subgroup.isOpen_conjAct_smul_subgroupOf K hKo g
+    have hu : IsUnit ((ConjAct.toConjAct g • K).relIndex K : k) := hK.isUnit_index hgo
     have := Subgroup.isFiniteRelIndex_of_isUnit_relIndex hu
     have hg : π.heckeOp K (indicatorDoubleCoset K k g) y ∈ N := by
       refine mem_N.2 ⟨?_, ?_⟩
@@ -92,15 +93,14 @@ theorem heckeOp_apply_eq_smul_of_mem_center (hKo : IsOpen (K : Set G)) (hK : Has
           (mem_weightSpace_comp_subgroup_subtype_one_iff.1 hyK), hTy,
           heckeOp_smul_right _ (isHeckeFunction _).finite_support]
     rwa [heckeOp_indicatorDoubleCoset,
-      doubleCosetOperator_apply_eq_relIndex_smul_smoothAverage hK g hyK,
+      doubleCosetOperator_apply_eq_relIndex_smul_uOperator π K hK hgo
+        (weightSpace_one (π.comp K.subtype) ▸ hyK), uOperator_apply,
       ← Nat.cast_smul_eq_nsmul k, N.smul_mem_iff_of_isUnit hu] at hg
   have hfN (i : ι) {y : V} (hy : y ∈ N) : f i y ∈ N := by
     obtain ⟨hyK, hTy⟩ := mem_N.1 hy
     let F : IntertwiningMap π π := ⟨f i, fun g ↦ (hf i g).eq⟩
-    refine mem_N.2 ⟨mem_weightSpace_comp_subgroup_subtype_one_iff.2 fun a ha ↦ ?_, ?_⟩
-    · exact (F.isIntertwining π π a y).symm.trans
-        (congrArg F (mem_weightSpace_comp_subgroup_subtype_one_iff.1 hyK a ha))
-    · exact ((F.apply_heckeOp T y).symm.trans (congrArg F hTy)).trans (map_smul F c y)
+    exact mem_N.2 ⟨map_mem_weightSpace_of_commute hyK fun a ↦ (hf i a).symm,
+      ((F.apply_heckeOp T y).symm.trans (congrArg F hTy)).trans (map_smul F c y)⟩
   have hW : ⨆ g, N.map (π g) = ⊤ := iSup_map_eq_top_of_commute hf hV (fun i _ hy ↦ hfN i hy)
     ((Submodule.ne_bot_iff _).2 ⟨v, mem_N.2 ⟨hv, hTv⟩, hv0⟩)
   have hle : ⨆ g, N.map (π g) ≤ N.comap e := iSup_le fun g ↦ by
@@ -112,16 +112,17 @@ theorem heckeOp_apply_eq_smul_of_mem_center (hKo : IsOpen (K : Set G)) (hK : Has
 
 end CommRing
 
-section Field
+section TorsionFree
 
-variable [Field k] [AddCommGroup V] [Module k V] {π : Representation k G V}
+variable [CommRing k] [IsCancelMulZero k] [AddCommGroup V] [Module k V] [Module.IsTorsionFree k V]
+  {π : Representation k G V}
 
 /-- **A commutative Hecke algebra acts through a character.** Let `K` be a compact open subgroup of
-invertible pro-order whose Hecke algebra is commutative, and let `V` have no proper nonzero
-subspace which is stable under `G` and under all operators `f i`, where the `f i` commute with `G`.
-If `V` has a nonzero `K`-fixed vector, and every element of the Hecke algebra has an eigenvector
-among the `K`-fixed vectors, then the Hecke algebra acts on the `K`-fixed vectors through a unique
-character. -/
+invertible pro-order whose Hecke algebra is commutative. Let `V` be torsion-free over a commutative
+ring without zero divisors, for instance a vector space, and have no proper nonzero submodule which
+is stable under `G` and under all operators `f i`, where the `f i` commute with `G`. If every
+element of the Hecke algebra has an eigenvector among the `K`-fixed vectors, then the Hecke algebra
+acts on the `K`-fixed vectors through a unique character. -/
 theorem existsUnique_hasSphericalCharacter_of_forall_exists_eigenvector
     [IsMulCommutative (K.HeckeFunctionAlgebra k)]
     (hKo : IsOpen (K : Set G)) (hK : HasUnitProOrder k K)
@@ -138,6 +139,6 @@ theorem existsUnique_hasSphericalCharacter_of_forall_exists_eigenvector
     exact ⟨c, fun x hx ↦ heckeOp_apply_eq_smul_of_mem_center hKo hK hf hV
       (Subalgebra.mem_center_iff.2 fun T' ↦ mul_comm' T' T) hv hv0 hTv hx⟩
 
-end Field
+end TorsionFree
 
 end Representation

@@ -114,14 +114,14 @@ private theorem apply_heckeOp_eq_self {g : G} {l₀ : L} (hl₀ : l₀ ∈ U)
 
 /-- **Hecke operators have eigenvectors.** Let `k` be algebraically closed, let `G` have a compact
 open subgroup, and let `M` be admissible for the joint action of `𝔤`, `K` and `G`. Let `φ : L →* G`
-and `p : G →* L`, with `p` continuous, be such that `g * (φ (p g))⁻¹` commutes with the image of `φ`
-for every `g`, as for the inclusion of a direct factor and the projection to it. If an open subgroup
-`U` of `L` fixes a nonzero vector of `M`, then every element of the Hecke algebra of `(L, U)` has an
-eigenvector among the vectors fixed by `U`. No irreducibility is assumed. -/
+and `p : G →* L` be such that `g * (φ (p g))⁻¹` commutes with the image of `φ` for every `g`, as for
+the inclusion of a direct factor and the projection to it. Let `U` be a subgroup of `L` with open
+preimage under `p`. If `U` fixes a nonzero vector of `M`, then every element of the Hecke algebra of
+`(L, U)` has an eigenvector among the vectors fixed by `U`. No irreducibility is assumed. -/
 theorem IsAdmissible.exists_heckeOp_apply_eq_smul [IsAlgClosed k] [TopologicalSpace G]
-    [SeparatelyContinuousMul G] [TopologicalSpace L] (hadm : A.IsAdmissible)
-    (hG : ∃ J : OpenSubgroup G, IsCompact (J : Set G)) {p : G →* L} (hp : Continuous p)
-    (hφp : ∀ g l, Commute (g * (φ (p g))⁻¹) (φ l)) (hU : IsOpen (U : Set L))
+    [SeparatelyContinuousMul G] (hadm : A.IsAdmissible)
+    (hG : ∃ J : OpenSubgroup G, IsCompact (J : Set G)) {p : G →* L}
+    (hp : IsOpen (U.comap p : Set G)) (hφp : ∀ g l, Commute (g * (φ (p g))⁻¹) (φ l))
     (hn : Nontrivial (weightSpace ((A.comp φ).ρ.comp U.subtype) 1))
     (T : U.HeckeFunctionAlgebra k) :
     ∃ (c : k) (v : V), v ∈ weightSpace ((A.comp φ).ρ.comp U.subtype) 1 ∧ v ≠ 0 ∧
@@ -130,7 +130,7 @@ theorem IsAdmissible.exists_heckeOp_apply_eq_smul [IsAlgClosed k] [TopologicalSp
   obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).1 (Submodule.nontrivial_iff_ne_bot.1 hn)
   obtain ⟨J₀, hJ₀⟩ := hG
   obtain ⟨J, ⟨hJ, -⟩, hJx⟩ := OpenSubgroup.isCoinitial_isCompact_and_le hJ₀
-    (⟨A.ρ.stabilizer x, IsSmooth.isOpen_stabilizer x⟩ ⊓ ⟨U.comap p, hU.preimage hp⟩)
+    (⟨A.ρ.stabilizer x, IsSmooth.isOpen_stabilizer x⟩ ⊓ ⟨U.comap p, hp⟩)
   -- `N` is the space of vectors fixed by `J` and by `U`. It is admissible and nonzero.
   let N : GKSubmodule M := A.invariants J.toSubgroup ⊓ (A.comp φ).invariants U
   have mem_N {y : V} : y ∈ N ↔ (∀ g ∈ J, A.ρ g y = y) ∧
@@ -163,18 +163,18 @@ theorem IsAdmissible.exists_heckeOp_apply_eq_smul [IsAlgClosed k] [TopologicalSp
 
 /-- **The Hecke algebra of a factor of `G` acts through a unique character.** Let `k` be
 algebraically closed, let `G` have a compact open subgroup, and let `M` be irreducible and
-admissible for the joint action of `𝔤`, `K` and `G`. Let `φ : L →* G` and `p : G →* L`, with `p`
-continuous, be such that `g * (φ (p g))⁻¹` commutes with the image of `φ` for every `g`, as for the
-inclusion of a direct factor and the projection to it. Let `U` be a compact open subgroup of `L`, of
-invertible pro-order in `k` (automatic in characteristic zero), with commutative Hecke algebra. If
-`U` fixes a nonzero vector of `M`, then the Hecke algebra of `(L, U)` acts on all `U`-fixed vectors
-of `M` through a unique character. -/
+admissible for the joint action of `𝔤`, `K` and `G`. Let `φ : L →* G` and `p : G →* L` be such that
+`g * (φ (p g))⁻¹` commutes with the image of `φ` for every `g`, as for the inclusion of a direct
+factor and the projection to it. Let `U` be a compact open subgroup of `L`, of invertible pro-order
+in `k` (automatic in characteristic zero), with commutative Hecke algebra and with open preimage
+under `p` (automatic for continuous `p`). If `U` fixes a nonzero vector of `M`, then the Hecke
+algebra of `(L, U)` acts on all `U`-fixed vectors of `M` through a unique character. -/
 theorem IsIrreducible.existsUnique_hasSphericalCharacter [IsAlgClosed k] [TopologicalSpace G]
     [SeparatelyContinuousMul G] [TopologicalSpace L] [SeparatelyContinuousMul L]
     (hA : A.IsIrreducible) (hadm : A.IsAdmissible)
-    (hG : ∃ J : OpenSubgroup G, IsCompact (J : Set G)) {p : G →* L} (hp : Continuous p)
-    (hφp : ∀ g l, Commute (g * (φ (p g))⁻¹) (φ l)) [CompactSpace U]
-    (hU : IsOpen (U : Set L)) (hU' : HasUnitProOrder k U)
+    (hG : ∃ J : OpenSubgroup G, IsCompact (J : Set G)) {p : G →* L}
+    (hp : IsOpen (U.comap p : Set G)) (hφp : ∀ g l, Commute (g * (φ (p g))⁻¹) (φ l))
+    [CompactSpace U] (hU : IsOpen (U : Set L)) (hU' : HasUnitProOrder k U)
     [IsMulCommutative (U.HeckeFunctionAlgebra k)]
     (hn : Nontrivial (weightSpace ((A.comp φ).ρ.comp U.subtype) 1)) :
     ∃! χ : U.HeckeFunctionAlgebra k →ₐ[k] k, (A.comp φ).ρ.HasSphericalCharacter U χ := by
@@ -182,7 +182,7 @@ theorem IsIrreducible.existsUnique_hasSphericalCharacter [IsAlgClosed k] [Topolo
     A.operator ∘ Sum.map id (Sum.map id Subtype.val)
   refine existsUnique_hasSphericalCharacter_of_forall_exists_eigenvector (f := f) hU hU'
     (fun i l ↦ ?_) (fun W hW hfW hW0 ↦ (isIrreducible_iff_operator.1 hA).2 W (fun i v hv ↦ ?_) hW0)
-    (hadm.exists_heckeOp_apply_eq_smul hG hp hφp hU hn)
+    (hadm.exists_heckeOp_apply_eq_smul hG hp hφp hn)
   · obtain x | a | y := i
     · exact LinearMap.ext fun v ↦ by simp [f, A.map_lie]
     · exact LinearMap.ext fun v ↦ by simp [f, A.map_ρ]
@@ -219,7 +219,8 @@ theorem IsIrreducible.existsUnique_hasSphericalCharacter_mulSingle (hA : A.IsIrr
         (RestrictedProduct.mulSingleMonoidHom U i))).ρ.HasSphericalCharacter (U i) χ := by
   refine hA.existsUnique_hasSphericalCharacter hadm hG
     (p := (RestrictedProduct.evalMonoidHom L i).comp (e : G →* Πʳ i, [L i, U i]))
-    ((RestrictedProduct.continuous_eval i).comp e.continuous) (fun g l ↦ ?_) hUo hU hn
+    (hUo.preimage ((RestrictedProduct.continuous_eval i).comp e.continuous)) (fun g l ↦ ?_)
+    hUo hU hn
   have h : Commute (e g * (RestrictedProduct.mulSingle U i (e g i))⁻¹)
       (RestrictedProduct.mulSingle U i l) :=
     RestrictedProduct.commute_mulSingle_of_apply_eq_one (by simp) l

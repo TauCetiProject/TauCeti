@@ -26,13 +26,8 @@ The result cannot sit next to `Representation.lineSubrepresentation` in
 `TauCeti.RepresentationTheory.Subrepresentation.Eigenvector`, because
 `TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists` imports that file transitively.
 
-The file also treats a representation which is irreducible together with a family of operators
-commuting with it: the translates of a nonzero subspace stable under the family span everything.
-
 ## Main results
 
-* `Representation.iSup_map_eq_top_of_commute`: the translates of a nonzero subspace stable under a
-  commuting family span a representation which is irreducible together with the family.
 * `Representation.IsIrreducible.finrank_eq_one_of_pairwise_commute`: a finite-dimensional
   irreducible representation whose operators commute and have all their eigenvalues in `k` is a
   line.
@@ -47,26 +42,6 @@ public section
 open Module
 
 namespace Representation
-
-/-- **Translates of a stable subspace span a representation irreducible with a commuting family.**
-If `V` has no proper nonzero submodule stable under `G` and under operators `f i` commuting with
-`G`, then the translates of a nonzero submodule stable under the `f i` span `V`. For the empty
-family over a field this is `Representation.IsIrreducible.iSup_map_eq_top`. -/
-theorem iSup_map_eq_top_of_commute {k G V ι : Type*} [Semiring k] [Monoid G] [AddCommMonoid V]
-    [Module k V] {ρ : Representation k G V} {f : ι → Module.End k V}
-    (hf : ∀ i g, Commute (f i) (ρ g))
-    (hV : ∀ W : Submodule k V, (∀ g, ∀ v ∈ W, ρ g v ∈ W) → (∀ i, ∀ v ∈ W, f i v ∈ W) →
-      W ≠ ⊥ → W = ⊤)
-    {N : Submodule k V} (hN : ∀ i, ∀ v ∈ N, f i v ∈ N) (hN0 : N ≠ ⊥) :
-    ⨆ g, N.map (ρ g) = ⊤ := by
-  refine hV _ (fun g ↦ ?_) (fun i ↦ ?_) fun h ↦ hN0 (eq_bot_iff.2 fun v hv ↦ ?_)
-  · refine (iSup_le fun h ↦ ?_ : _ ≤ (⨆ g, N.map (ρ g)).comap (ρ g))
-    rintro _ ⟨y, hy, rfl⟩
-    exact Submodule.mem_iSup_of_mem (g * h) ⟨y, hy, by rw [map_mul, mul_apply_eq_comp]⟩
-  · refine (iSup_le fun h ↦ ?_ : _ ≤ (⨆ g, N.map (ρ g)).comap (f i))
-    rintro _ ⟨y, hy, rfl⟩
-    exact Submodule.mem_iSup_of_mem h ⟨f i y, hN i y hy, LinearMap.congr_fun (hf i h).eq.symm y⟩
-  · exact h ▸ Submodule.mem_iSup_of_mem 1 ⟨v, hv, by simp⟩
 
 variable {k G V : Type*} [Field k] [Monoid G] [AddCommGroup V] [Module k V]
   [FiniteDimensional k V] {ρ : Representation k G V}

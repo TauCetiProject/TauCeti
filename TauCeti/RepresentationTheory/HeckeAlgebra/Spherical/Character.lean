@@ -23,8 +23,9 @@ right as the scalar `χ f` for every Hecke function `f`
 (`Representation.hasSphericalCharacter_iff_rightAction`). The character passes to every
 subrepresentation with nonzero fixed vectors (`Representation.HasSphericalCharacter.of_injective`).
 
-Over a field, the algebra acts through a unique character exactly when the fixed space is nonzero
-and every element acts on it by a scalar (`Representation.existsUnique_hasSphericalCharacter_iff`).
+On a torsion-free module over a commutative ring without zero divisors, for instance a vector space,
+the algebra acts through a unique character exactly when the fixed space is nonzero and every
+element acts on it by a scalar (`Representation.existsUnique_hasSphericalCharacter_iff`).
 -/
 
 public section
@@ -158,16 +159,19 @@ end Representation
 
 end Semiring
 
-section Field
+section TorsionFree
 
-variable {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
+variable {k V : Type*} [CommRing k] [IsCancelMulZero k] [AddCommGroup V] [Module k V]
+  [Module.IsTorsionFree k V]
 
 namespace Representation
 
 variable {π : Representation k G V}
 
-/-- The Hecke algebra acts on the `K`-fixed vectors through a unique character exactly when there is
-a nonzero `K`-fixed vector and every element of the Hecke algebra acts on them by a scalar. -/
+/-- Let `V` be a torsion-free module over a commutative ring without zero divisors, for instance a
+vector space. The Hecke algebra acts on the `K`-fixed vectors of `V` through a unique character
+exactly when there is a nonzero `K`-fixed vector and every element of the Hecke algebra acts on them
+by a scalar. -/
 theorem existsUnique_hasSphericalCharacter_iff :
     (∃! χ, π.HasSphericalCharacter K χ) ↔ Nontrivial (weightSpace (π.comp K.subtype) 1) ∧
       ∀ T : K.HeckeFunctionAlgebra k, ∃ c : k, ∀ v ∈ weightSpace (π.comp K.subtype) 1,
@@ -176,6 +180,8 @@ theorem existsUnique_hasSphericalCharacter_iff :
     ⟨χ T, ((π.hasSphericalCharacter_iff K χ).1 hχ).2 T⟩⟩, fun ⟨_, h⟩ ↦ ?_⟩
   choose c hc using h
   obtain ⟨v, hv⟩ := exists_ne (0 : weightSpace (π.comp K.subtype) 1)
+  have : FaithfulSMul k (weightSpace (π.comp K.subtype) 1) :=
+    ⟨fun h ↦ smul_left_injective k hv (h v)⟩
   refine existsUnique_of_exists_of_unique
     ⟨(π.heckeAction K).eigenvalueHomOfJointEigenvector c v hv fun T ↦
       Module.End.mem_eigenspace_iff.2 (Subtype.ext (by simpa using hc T v v.property)), ?_⟩
@@ -184,7 +190,7 @@ theorem existsUnique_hasSphericalCharacter_iff :
 
 end Representation
 
-end Field
+end TorsionFree
 
 namespace Representation
 
