@@ -163,7 +163,6 @@ theorem isRiemannForm_lineBundleForm_of_isAmple (h : IsUniformization e)
     (hN : (LineBundleClass.mk N).IsAmple) :
     (ComplexTorus.almostComplexStructure L).IsRiemannForm (h.lineBundleForm hL N.obj) := by
   have : IsCommMonObj A := isCommMonObj_of_isProper_of_geometricallyIntegral A
-  have : IsIso ι[A].left := (Over.forget _).map_isIso ι[A]
   -- `P = N ⊗ [-1]^* N` is ample and symmetric.
   let P : InvertibleSheaf A.left :=
     InvertibleSheaf.tensorProduct N ((InvertibleSheaf.pullback ι[A].left).obj N)
