@@ -30,7 +30,7 @@ invisible to the adic spectrum. It is the input for computing the adic spectrum 
 henselization along a rational subset, `Spa G_A(U) ≃ₜ U`.
 
 Pullback along `ι` is inducing because `ι` has dense range
-(`TauCeti.Huber.PairOfDefinition.Henselization.isDenseInducing_algebraMap`). It is surjective
+(`TauCeti.Huber.Pair.denseRange_henselizationHom`). It is surjective
 because the completion map of `(A, A⁺)` factors through `ι`: the completion `(Â, Â⁺)` is complete,
 hence henselian, so the universal property of `(A, A⁺)ʰ` provides a morphism
 `(A, A⁺)ʰ → (Â, Â⁺)` through which the completion map factors, and pullback along the completion
@@ -69,11 +69,6 @@ universe u
 
 variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
   (S : Pair A) (P : PairOfDefinition A)
-
-/-- The canonical morphism `(A, A⁺) → (A, A⁺)ʰ` has dense range. -/
-private theorem denseRange_henselizationHom : DenseRange (S.henselizationHom P).toRingHom := by
-  rw [Hom.toRingHom_henselizationHom]
-  exact (PairOfDefinition.Henselization.isDenseInducing_algebraMap P).dense
 
 /-- **Pullback along `(A, A⁺) → (A, A⁺)ʰ` is an embedding of adic spectra**, since the canonical
 map `A → Aʰ` has dense range. -/
@@ -143,8 +138,9 @@ theorem spaHenselizationHomeomorph_preimage_mem_spaRationalFamily_iff {U : Set (
     S.spaHenselizationHomeomorph P ⁻¹' U ∈ spaRationalFamily (S.henselization P).plus ↔
       U ∈ spaRationalFamily S.plus := by
   refine ⟨fun h ↦ ?_, S.spaHenselizationHomeomorph_preimage_mem_spaRationalFamily P⟩
-  have hU := S.spaHenselizationHomeomorph_image_mem_spaRationalFamily P h
-  rwa [Set.image_preimage_eq _ (S.spaHenselizationHomeomorph P).surjective] at hU
+  exact (S.henselizationHom P).mem_spaRationalFamily_of_preimage_of_denseRange
+    (S.denseRange_henselizationHom P) (S.spaComap_henselizationHom_surjective P)
+    (by rwa [← coe_spaHenselizationHomeomorph])
 
 end TauCeti.Huber.Pair
 

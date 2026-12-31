@@ -385,17 +385,6 @@ end Iso
 
 section Spa
 
-/-- Pullback along the structure morphism `(A, A⁺) → (A(T/s), A(T/s)⁺)` is `spaComap` of the
-structure map `A → Aₛ`. -/
-theorem spaComap_toLocHom :
-    withLoc P T s S hden in
-    (toLocHom P U T s S hden).spaComap =
-      spaComap (algebraMap A S) (continuous_algebraMap_locTopology P T s S hden) U.plus
-        (locPair P U T s S hden).plus
-        fun a ha ↦ by simpa using (toLocHom P U T s S hden).map_mem_plus a ha :=
-  withLoc P T s S hden in
-  funext fun _ ↦ Subtype.ext (by rw [Pair.Hom.spaComap_val, spaComap_val, toRingHom_toLocHom])
-
 /-- **`Spa(h)` is an embedding**: pullback along `h : (A, A⁺) → G_A(R(T/s))` is the composite of
 the embeddings of adic spectra induced by the henselization and by the localisation `A → Aₛ`. -/
 theorem isEmbedding_spaComap_toRationalHenselizationHom :
