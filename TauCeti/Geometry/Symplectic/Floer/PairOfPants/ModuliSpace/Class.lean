@@ -190,10 +190,7 @@ class of a Floer pair of pants by `B_∞ - B_0 - B_1`. -/
 theorem IsFloerPairOfPants.productClass_vadd
     (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u)
     (κ : ∀ q, OrbitCapClass a c (x q)) (B : Puncture → SphericalPeriodGroup a c) :
-    hu.productClass (fun q ↦ B q +ᵥ κ q) = hu.productClass κ - B .zero - B .one + B .inf := by
-  rw [productClass_eq_productClass, productClass_eq_productClass, Floer.productClass_vadd_out,
-    Floer.productClass_vadd_fst (OrbitCapClass.pantsGlue_vadd_left _ _ _),
-    Floer.productClass_vadd_snd (OrbitCapClass.pantsGlue_vadd_right _ _ _)]
-  abel
+    hu.productClass (fun q ↦ B q +ᵥ κ q) = hu.productClass κ - B .zero - B .one + B .inf :=
+  pairOfPantsClass_vadd ..
 
 end TauCeti.SmoothTwoForm
