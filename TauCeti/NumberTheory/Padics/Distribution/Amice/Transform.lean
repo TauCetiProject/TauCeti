@@ -138,6 +138,16 @@ theorem eval_mahlerTerm (e : E) (n : ℕ) :
   rw [mahlerTerm_def, eval_ofStage, eval_amiceTerm,
     Nat.div_eq_of_lt (Nat.lt_pow_self hp.out.one_lt), factorial_zero, one_smul]
 
+open Filter Topology in
+/-- Mahler terms tend uniformly to zero when their coefficients tend to zero, independently
+of their degrees. -/
+theorem tendsto_eval_mahlerTerm {ι : Type*} {l : Filter ι} {a : ι → E}
+    (ha : Tendsto a l (𝓝 0)) (k : ι → ℕ) :
+    Tendsto (fun i ↦ eval S (mahlerTerm p S (a i) (k i))) l (𝓝 0) := by
+  rw [tendsto_zero_iff_norm_tendsto_zero]
+  simpa only [eval_mahlerTerm, PadicInt.norm_mahlerTerm] using
+    tendsto_zero_iff_norm_tendsto_zero.mp ha
+
 /-- The Mahler term is additive in its coefficient. -/
 theorem mahlerTerm_add (e f : E) (n : ℕ) :
     mahlerTerm p S (e + f) n = mahlerTerm p S e n + mahlerTerm p S f n := by

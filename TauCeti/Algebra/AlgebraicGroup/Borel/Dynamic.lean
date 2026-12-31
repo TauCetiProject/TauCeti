@@ -8,17 +8,14 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.UnipotentRadical
-import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.Borel.Radical
 import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Radical
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Smooth.LieAlgebra
 import TauCeti.Algebra.AlgebraicGroup.Reductive.OppositeRoot
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Extension
-import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Solvable
 
 /-!
@@ -32,8 +29,9 @@ a Borel subgroup of `G` that contains `U(λ)`.
 The rest of this file treats Borel subgroups as dynamic subgroups of regular cocharacters. Let `G`
 be a reductive group over an algebraically closed field of characteristic zero, with a split maximal
 torus `T`. A cocharacter `ψ` of `T` is *regular* when `⟨α, ψ⟩ ≠ 0` for every root `α`.
-We prove that the Borel subgroups of `G` containing `T` are exactly the dynamic parabolic
-subgroups `P(ψ)` of the regular cocharacters `ψ` of `T`.
+We prove that the dynamic parabolic subgroup `P(ψ)` of a regular cocharacter `ψ` of `T` is a Borel
+subgroup. Conversely, every Borel subgroup containing `T` is of this form
+(`TauCeti.HopfIdeal.IsBorelOverAlgClosed.exists_eq_parabolicDefiningHopfIdeal_cocharacter`).
 
 Over any field of characteristic zero, the zero weight space of a regular `ψ` on `𝔤` is the Lie
 algebra of `T`, so the connected group `Z(ψ)` is `T`
@@ -47,11 +45,8 @@ suitable root vectors, which is a nonzero vector of `Lie T`
 (`TauCeti.SplitMaximalTorus.IsPositiveRoot.not_neg`). Thus `B` and `P(ψ)`
 have the same Lie algebra, and they are equal.
 
-Conversely a regular cocharacter exists, and the normalizer of `T` permutes transitively the Borel
-subgroups containing `T`, so all of them are of this form.
-
-Coordinate rings reverse arrows: `B ≤ T.definingIdeal` says that the subgroup cut out by `B`
-contains `T`.
+Coordinate rings reverse arrows: `B ≤ I` says that the subgroup cut out by `B` contains the one cut
+out by `I`.
 
 ## Main declarations
 
@@ -62,8 +57,6 @@ contains `T`.
   positive roots of `P(ψ)` are the roots `α` with `⟨α, ψ⟩ ≥ 0`.
 * `TauCeti.SplitMaximalTorus.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter`: `P(ψ)`
   is a Borel subgroup for regular `ψ`.
-* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.exists_eq_parabolicDefiningHopfIdeal_cocharacter`: every
-  Borel subgroup containing `T` is `P(ψ)` for some regular `ψ`.
 
 ## References
 
@@ -215,34 +208,5 @@ theorem isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter [IsAlgClosed
 end Regular
 
 end SplitMaximalTorus
-
-/-- **Every Borel subgroup containing a maximal torus is dynamic.** In a reductive group over an
-algebraically closed field of characteristic zero, a Borel subgroup `B` containing the split maximal
-torus `T` is `P(ψ)` for a cocharacter `ψ` of `T` with `⟨α, ψ⟩ ≠ 0` for every root `α`. -/
-theorem HopfIdeal.IsBorelOverAlgClosed.exists_eq_parabolicDefiningHopfIdeal_cocharacter
-    {k : Type u} [Field k] [CharZero k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
-    {B : HopfIdeal k H}
-    (hB : HopfIdeal.IsBorelOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) B)
-    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
-    (T : SplitMaximalTorus k H r) (hBT : B ≤ T.definingIdeal) :
-    ∃ ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ,
-      (∀ α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom,
-        DiagonalizableGroup.pairing α ψ ≠ 0) ∧
-      B = parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ) := by
-  have : IsAlgClosed k := ((isBorelOverAlgClosed_iff ..).mp hB).1
-  obtain ⟨φ, hφ⟩ := T.coordinateMap.hom.exists_forall_nontrivialAdjointWeights_pairing_ne_zero
-  -- The normalizer of `T` carries `P(φ)` to `B`, and the regular `φ` to another regular one.
-  obtain ⟨n, hn, rfl⟩ := T.isMaximalTorus_definingIdeal.exists_mem_stabilizer_conjugate_eq
-    (H := FiniteTypeCommHopfAlgCat.of k H)
-    (T.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter hH hφ) hB
-    ((parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal _).trans
-      (T.leviDefiningHopfIdeal_cocharacter_le_definingIdeal φ)) hBT
-  let g : BialgHom.normalizerPoints T.coordinateMap.hom T.surjective :=
-    ⟨n, (BialgHom.mem_normalizerPoints _ T.surjective n).mpr
-      (T.definingIdeal_eq_kerOfSurjective ▸ MulAction.mem_stabilizer_iff.mp hn)⟩
-  refine ⟨φ.comp (BialgHom.normalizerCharacterHom _ T.surjective g⁻¹).toMonoidHom, ?_,
-    BialgHom.conjugate_parabolicDefiningHopfIdeal_cocharacter _ T.surjective g φ⟩
-  exact BialgHom.pairing_comp_ne_zero_of_mem_weylGroup _ T.surjective
-    ((BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq ..).mpr ⟨g⁻¹, rfl⟩) hφ
 
 end TauCeti
