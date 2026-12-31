@@ -141,7 +141,8 @@ theorem exists_forall_reduce_eq {j n : ℕ} (h : j ≤ n)
     ∃ f' : Z1 G (ZModTwist χ n),
       ∀ x, ZModTwist.reduce χ h ((f' : G → ZModTwist χ n) x) = (f : G → ZModTwist χ j) x := by
   obtain ⟨y, hy⟩ := hχ.surjective_explicitCoeff1_reduce h (f : H1 G (ZModTwist χ j))
-  obtain ⟨f', -, hf'⟩ := exists_mk_eq_of_explicitCoeff1_eq (ZModTwist.reduce_surjective χ h) hy
+  obtain ⟨f', -, hf'⟩ :=
+    exists_mk_eq_and_forall_apply_eq_of_explicitCoeff1_eq (ZModTwist.reduce_surjective χ h) hy
   exact ⟨f', hf'⟩
 
 /-- Under the prescription property every connecting map

@@ -224,7 +224,7 @@ theorem H1.exists_mem_cocyclesOf_comp_eq_iff_mem_map_explicitCoeff1 (q : X →+[
   refine ⟨fun ⟨z, hzZ, hzw⟩ ↦ hzw ▸ H1.exists_comp_mem_Z1_mem_map_explicitCoeff1 q hqc hzZ, ?_⟩
   simp only [AddSubgroup.mem_map, Submodule.mem_toAddSubgroup]
   rintro ⟨hw, y, hyL, hy⟩
-  obtain ⟨z, rfl, hz⟩ := exists_mk_eq_of_explicitCoeff1_eq hq hy
+  obtain ⟨z, rfl, hz⟩ := exists_mk_eq_and_forall_apply_eq_of_explicitCoeff1_eq hq hy
   exact ⟨z, (H1.coe_mem_cocyclesOf_iff z).2 hyL, funext hz⟩
 
 end Lifting

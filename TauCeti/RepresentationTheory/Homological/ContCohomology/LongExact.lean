@@ -73,31 +73,6 @@ namespace TauCeti.ContCohomology
 
 universe u vA vB vC
 
-/-! ### Coefficient maps on chosen representatives
-
-The chases below in degree one hand a cocycle to a coefficient map and have to recognize the result
-as the class of a cocycle already in hand. This lemma does that recognition once; it is the
-`explicitCoeff1` counterpart of `explicitDelta0_apply`. -/
-
-section Representatives
-
-variable (G : Type u) [Group G] [TopologicalSpace G]
-  {M : Type*} [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
-    [DistribMulAction G M] [ContinuousSMul G M]
-  {N : Type*} [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N]
-    [DistribMulAction G N] [ContinuousSMul G N]
-
-/-- A coefficient map sends the class of `c` to the class of any cocycle lying under `c`. -/
-private theorem explicitCoeff1_eq_of_apply (f : M →+[G] N) (hf : Continuous f)
-    (c : Z1 G M) (d : Z1 G N) (h : ∀ g : G, (d : G → N) g = f ((c : G → M) g)) :
-    explicitCoeff1 G M f hf (c : H1 G M) = (d : H1 G N) := by
-  rw [explicitCoeff1_mk]
-  refine congrArg (fun z : Z1 G N => (z : H1 G N)) (Subtype.ext (funext fun g => ?_))
-  exact (cocyclesMap1_apply G M G N (ContinuousMonoidHom.id G) (f : M →+ N) hf
-    (fun g m => f.map_smul g m) c g).trans (h g).symm
-
-end Representatives
-
 namespace DiscreteShortExact
 
 section
@@ -294,9 +269,9 @@ private theorem ker_coeff1_le_range_coeff1 :
     (explicitCoeff1 G B S.projDistribMulActionHom continuous_of_discreteTopology).ker ≤
       (explicitCoeff1 G A S.inclDistribMulActionHom continuous_of_discreteTopology).range := by
   intro x hx
-  obtain ⟨e, rfl, he⟩ := exists_mk_eq_of_explicitCoeff1_eq
+  obtain ⟨e, rfl, he⟩ := exists_mk_eq_and_forall_apply_eq_of_explicitCoeff1_eq
     (fun c ↦ (S.proj_surjective c).imp fun b hb ↦ by rw [projDistribMulActionHom_apply, hb])
-    (c := 0) (AddMonoidHom.mem_ker.1 hx)
+    ((AddMonoidHom.mem_ker.1 hx).trans (QuotientAddGroup.mk_zero _).symm)
   obtain ⟨a, -, haincl⟩ := S.exists_continuous_incl_comp_eq (mem_Z1_iff.1 e.property).1
     fun g ↦ by rw [← projDistribMulActionHom_apply, he, ZeroMemClass.coe_zero, Pi.zero_apply]
   have ha : a ∈ Z1 G A :=

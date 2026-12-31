@@ -50,9 +50,11 @@ to additive equivalences on explicit `H¹` and `H²`, and `explicitCoeff1_biject
 `explicitCoeff2_bijective` record that a bijective equivariant homomorphism of discrete coefficient
 modules induces bijections, and `explicitCoeff1_explicitCoeff1_eq_zero` that coefficient maps
 with zero composite compose to zero on `H¹`. The lemma `explicitCoeff1_eq_zero_iff` tests
-whether the image of a cocycle is a coboundary, `exists_mk_eq_of_explicitCoeff1_eq` lifts a cocycle
-along a surjective coefficient map when its class lifts, and `explicitCoeff1_rightInverse` shows
-that a coefficient-map right inverse induces a right inverse on `H¹`.
+whether the image of a cocycle is a coboundary, `explicitCoeff1_eq_of_apply` computes the image of
+a class from any cocycle lying under a representative,
+`exists_mk_eq_and_forall_apply_eq_of_explicitCoeff1_eq` lifts a cocycle along a surjective
+coefficient map when its class lifts, and `explicitCoeff1_rightInverse` shows that a coefficient-map
+right inverse induces a right inverse on `H¹`.
 The lemmas `explicitCoeff1_eq_nsmul` and
 `explicitCoeff2_eq_nsmul` identify coefficient maps given by multiplication by a natural number,
 `explicitCoeff1_eq_zero` and `explicitCoeff2_eq_zero` those that vanish on the coefficients, with
@@ -922,6 +924,20 @@ theorem explicitCoeff1_mk {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
         (fun g m => f.map_smul g m) c : H1 G N) :=
   explicitMap1_mk G M G N _ _ _ _ c
 
+variable {M} in
+/-- A coefficient map sends the class of `c` to the class of any cocycle lying under `c`. -/
+theorem explicitCoeff1_eq_of_apply {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
+    [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N]
+    (f : M →+[G] N) (hf : Continuous f) (c : Z1 G M) (d : Z1 G N)
+    (h : ∀ g : G, (d : G → N) g = f ((c : G → M) g)) :
+    explicitCoeff1 G M f hf (c : H1 G M) = (d : H1 G N) := by
+  rw [explicitCoeff1_mk]
+  -- `rw` cannot be used here: the equivariance proof inside `cocyclesMap1` is stated for `g • m`,
+  -- not for `ContinuousMonoidHom.id G g • m`
+  exact congrArg _ <| Subtype.ext <|
+    (coe_cocyclesMap1_id_eq_comp G M N f hf (fun g m ↦ map_smul f g m) c).trans
+      (funext fun g ↦ (h g).symm)
+
 /-- A class dies under a coefficient map exactly when its image cochain is a coboundary. -/
 theorem explicitCoeff1_eq_zero_iff {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
     [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N]
@@ -942,7 +958,8 @@ variable {G M} in
 /-- **Cocycles lift along a surjective coefficient map once their classes do**: if `f : M → N` is
 surjective and the class of a cocycle `c` with values in `N` is the image of `x ∈ H¹(G, M)`, then
 `x` is represented by a cocycle `d` with `f ∘ d = c`. -/
-theorem exists_mk_eq_of_explicitCoeff1_eq {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
+theorem exists_mk_eq_and_forall_apply_eq_of_explicitCoeff1_eq {N : Type uN}
+    [AddCommGroup N] [TopologicalSpace N]
     [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N]
     {f : M →+[G] N} {hf : Continuous f} (hsurj : Function.Surjective f) {x : H1 G M}
     {c : Z1 G N} (h : explicitCoeff1 G M f hf x = c) :
@@ -955,8 +972,11 @@ theorem exists_mk_eq_of_explicitCoeff1_eq {N : Type uN} [AddCommGroup N] [Topolo
     refine ⟨d - ⟨d0 G M m, B1_le_Z1 _ _ (d0_mem_B1 m)⟩, ?_, fun g ↦ ?_⟩
     · rw [H1pi_eq_iff]
       simpa using neg_mem (d0_mem_B1 (G := G) m)
-    · have hg : g • f m - f m = f ((d : G → M) g) - (c : G → N) g :=
-        (hn g).trans (congrArg (· - (c : G → N) g) (cocyclesMap1_apply ..))
+    · have hg : g • f m - f m = f ((d : G → M) g) - (c : G → N) g := by
+        rw [hn, Pi.sub_apply]
+        -- a term, for the same reason as in `explicitCoeff1_eq_of_apply`
+        exact congrArg (· - _) <| congrFun
+          (coe_cocyclesMap1_id_eq_comp G M N f hf (fun g m ↦ map_smul f g m) d) g
       simp only [AddSubgroupClass.coe_sub, Pi.sub_apply, d0_apply, map_sub, map_smul, hg,
         sub_sub_cancel]
 

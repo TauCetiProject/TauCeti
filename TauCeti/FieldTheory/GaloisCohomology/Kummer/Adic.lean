@@ -167,6 +167,11 @@ theorem tateTwistProj_surjective [NeZero ℓ] (r : ℕ) :
     ((PadicTateTwist.levelAddEquivRootsOfUnity r).symm ζ)
   exact ⟨x, by rw [tateTwistProj_apply, PadicTateTwist.proj_def, hx, AddEquiv.apply_symm_apply]⟩
 
+/-- The projections `ℤ_ℓ(1) → μ_{ℓʳ}` separate the points of `ℤ_ℓ(1)`. -/
+private theorem eq_zero_of_forall_tateTwistProj_eq_zero
+    {x : PadicTateTwist ℓ (SeparableClosure K)} (h : ∀ r, tateTwistProj ℓ K r x = 0) : x = 0 :=
+  PadicTateTwist.ext fun r ↦ by rw [← tateTwistProj_apply, h, map_zero]
+
 /-- **The first cohomology of `ℤ_ℓ(1)` is detected at finite level**: a class in `H¹(G_K, ℤ_ℓ(1))`
 is determined by its images in the groups `H¹(G_K, μ_{ℓʳ})`. -/
 theorem H1_padicTateTwist_ext {x y : H1 (AbsoluteGaloisGroup K)
@@ -178,7 +183,7 @@ theorem H1_padicTateTwist_ext {x y : H1 (AbsoluteGaloisGroup K)
   have : NeZero ℓ := ⟨hℓ⟩
   refine sub_eq_zero.1 <| H1.eq_zero_of_forall_explicitCoeff1_eq_zero (tateTwistProj ℓ K)
     continuous_tateTwistProj tateTwistProj_surjective ?_
-    (fun _ h0 ↦ PadicTateTwist.ext fun r ↦ (h0 r).trans (map_zero _).symm)
+    (fun _ ↦ eq_zero_of_forall_tateTwistProj_eq_zero)
     fun r ↦ by rw [map_sub, h, sub_self]
   exact Antitone.directed_ge fun r s hrs z hz ↦ by
     rw [AddMonoidHom.mem_ker, DistribMulActionHom.coe_fn_coe, tateTwistProj_apply] at hz ⊢
@@ -205,7 +210,7 @@ theorem exists_forall_explicitCoeff1_tateTwistProj_eq
     (fun r y ↦ by
       simpa only [tateTwistProj_apply] using kummerCoeffPow_padicTateTwistProj r.le_succ y)
     (fun _ ↦ continuous_of_discreteTopology)
-    (fun _ h0 ↦ PadicTateTwist.ext fun r ↦ (h0 r).trans (map_zero _).symm) x hx
+    (fun _ ↦ eq_zero_of_forall_tateTwistProj_eq_zero) x hx
 
 /-- **The adic Kummer class reduces to the Kummer class** of every level `ℓʳ`. -/
 theorem explicitCoeff1_tateTwistProj_padicTateTwistKummerMap (hℓ : IsUnit (ℓ : K)) (r : ℕ)

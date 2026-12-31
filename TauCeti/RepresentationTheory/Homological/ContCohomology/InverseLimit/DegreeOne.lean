@@ -125,7 +125,7 @@ theorem H1.exists_forall_explicitCoeff1_eq (hq : ∀ n, Continuous (q n))
     simpa only [Function.comp_def, hqp] using hsurj n
   -- choose representing cocycles that are compatible with the transition maps
   choose next hnext hnextq using fun (n : ℕ) (c : {c : Z1 G (N n) // (c : H1 G (N n)) = x n}) ↦
-    exists_mk_eq_of_explicitCoeff1_eq (hqsurj n) ((hx n).trans c.property.symm)
+    exists_mk_eq_and_forall_apply_eq_of_explicitCoeff1_eq (hqsurj n) ((hx n).trans c.property.symm)
   obtain ⟨c₀, hc₀⟩ := QuotientAddGroup.mk_surjective (x 0)
   let c (n : ℕ) : {c : Z1 G (N n) // (c : H1 G (N n)) = x n} :=
     Nat.rec ⟨c₀, hc₀⟩ (fun n c ↦ ⟨next n c, hnext n c⟩) n
@@ -152,8 +152,8 @@ theorem H1.exists_forall_explicitCoeff1_eq (hq : ∀ n, Continuous (q n))
     fun g h ↦ hinj <| funext fun n ↦ by
       simpa only [map_add, map_smul, hf] using (mem_Z1_iff.1 (c n).val.property).2 g h⟩
   refine ⟨((⟨f, hfZ⟩ : Z1 G M) : H1 G M), fun n ↦ ?_⟩
-  rw [explicitCoeff1_mk, ← (c n).property]
-  exact congrArg _ <| Subtype.ext <| funext fun g ↦ (cocyclesMap1_apply ..).trans (hf g n)
+  rw [← (c n).property]
+  exact explicitCoeff1_eq_of_apply G (p n) (hp n) ⟨f, hfZ⟩ (c n).val fun g ↦ (hf g n).symm
 
 end Tower
 

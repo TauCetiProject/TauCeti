@@ -38,7 +38,7 @@ unit `u` with residue `ū`.
 * `ValuationSubring.SepPlace.explicitCoeff1_tateTwistProj_adicResidueH2`: the reduction of `∂` to
   level `ℓʳ` is the residue map `ValuationSubring.SepPlace.residueH2`, and
   `ValuationSubring.SepPlace.adicResidueH2_eq_iff`: this determines `∂`.
-* `ValuationSubring.SepPlace.adicResidueH2_adicKummerCup_coe_of_irreducible`,
+* `ValuationSubring.SepPlace.adicResidueH2_adicKummerCup_coe_right_of_irreducible`,
   `ValuationSubring.SepPlace.adicResidueH2_adicKummerCup_coe_left_of_irreducible`,
   `ValuationSubring.SepPlace.adicResidueH2_adicKummerCup_coe_coe` and
   `ValuationSubring.SepPlace.adicResidueH2_adicKummerCup_self_of_irreducible`: the residues of
@@ -136,7 +136,7 @@ theorem adicResidueH2_eq_iff
 
 /-- **The adic residue of `(π) ⌣ (u)`** is the adic Kummer class of the residue of `u`, for a
 uniformizer `π` and a unit `u` of `O`. -/
-theorem adicResidueH2_adicKummerCup_coe_of_irreducible {ϖ : O} (hϖ : Irreducible ϖ) {a : Kˣ}
+theorem adicResidueH2_adicKummerCup_coe_right_of_irreducible {ϖ : O} (hϖ : Irreducible ϖ) {a : Kˣ}
     (ha : (a : K) = ϖ) (u : O.unitGroup) :
     w.adicResidueH2 hℓ (adicKummerCup ℓ K hℓ.natCast_of_algebra a u) =
       (padicTateTwistKummerMap ℓ (ResidueField O) hℓ.natCast_of_algebra
