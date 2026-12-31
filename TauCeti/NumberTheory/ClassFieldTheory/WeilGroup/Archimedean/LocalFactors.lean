@@ -55,6 +55,8 @@ the duplication formula `Complex.Gammaℝ_mul_Gammaℝ_add_one`, and `ε(1 + e) 
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.eval₂_character_fst_eq_sum`: on a genuine
   representation, the character at a unit `u` on the circle is the sum of the `u ^ k` over the
   doubled weights `k`.
+* `TauCeti.ClassFieldTheory.RealWeilRepRing.isNegOneScalar_add_iff`: `-1` acts by a scalar on a
+  sum of genuine representations exactly when it does so on both, with weights of one parity.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.det_eq_one_or_eq_sign`: every determinant is `1` or
   `e`.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.det_eq_one_iff`: the determinant is trivial exactly
@@ -204,13 +206,15 @@ theorem eval₂_character_fst_eq_sum {R : Type*} [CommRing R] {x : RealWeilRepRi
     (hx : x ∈ effectiveCone) (u : Rˣ) :
     eval₂ (Int.castRingHom R) u (character x).1 =
       ((doubledWeights x).map fun k ↦ ((u ^ k : Rˣ) : R)).sum := by
-  rw [← algebraMap_int_eq, eval₂_eq_smeval, smeval_eq_sum, doubledWeights,
-    Finsupp.toMultiset_apply, ← Multiset.coe_mapAddMonoidHom, ← Multiset.coe_sumAddMonoidHom,
-    ← AddMonoidHom.comp_apply, map_finsuppSum, Finsupp.sum_mapRange_index (by simp)]
-  refine Finsupp.sum_congr fun k _ ↦ ?_
-  rw [map_nsmul, AddMonoidHom.comp_apply, Multiset.coe_mapAddMonoidHom,
-    Multiset.coe_sumAddMonoidHom, Multiset.map_singleton, Multiset.sum_singleton,
-    ← natCast_zsmul, Int.toNat_of_nonneg (coeff_character_fst_nonneg hx k)]
+  -- Every exponent of the character is a doubled weight, with multiplicity its coefficient.
+  have hsupp : (character x).1.coeff.support ⊆ (doubledWeights x).toFinset := fun k hk ↦
+    Multiset.mem_toFinset.2 <| mem_doubledWeights.2 <|
+      (coeff_character_fst_nonneg hx k).lt_of_ne' (Finsupp.mem_support_iff.1 hk)
+  rw [← algebraMap_int_eq, eval₂_eq_smeval, smeval_eq_sum, Finset.sum_multiset_map_count,
+    Finsupp.sum_of_support_subset _ hsupp (fun k n ↦ n • ((u ^ k : Rˣ) : R))
+      fun _ _ ↦ zero_smul _ _]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [← count_doubledWeights_of_mem_effectiveCone hx, natCast_zsmul]
 
 /-- The number of doubled weights of a genuine representation, counted with multiplicity, is its
 dimension: the case `u = 1` of `eval₂_character_fst_eq_sum`. -/
@@ -230,6 +234,23 @@ def IsNegOneScalar (x : RealWeilRepRing) : Prop :=
 theorem isNegOneScalar_iff {x : RealWeilRepRing} :
     x.IsNegOneScalar ↔ ∀ k ∈ doubledWeights x, ∀ l ∈ doubledWeights x, k ≡ l [ZMOD 2] :=
   Iff.rfl
+
+/-- `-1` acts by a scalar on the zero class, which has no doubled weights. -/
+@[simp]
+theorem isNegOneScalar_zero : (0 : RealWeilRepRing).IsNegOneScalar := by
+  simp [isNegOneScalar_iff]
+
+/-- `-1` acts by a scalar on a sum of genuine representations exactly when it does so on both and
+their doubled weights have the same parity. -/
+theorem isNegOneScalar_add_iff {x y : RealWeilRepRing} (hx : x ∈ effectiveCone)
+    (hy : y ∈ effectiveCone) :
+    (x + y).IsNegOneScalar ↔ x.IsNegOneScalar ∧ y.IsNegOneScalar ∧
+      ∀ k ∈ doubledWeights x, ∀ l ∈ doubledWeights y, k ≡ l [ZMOD 2] := by
+  simp only [isNegOneScalar_iff, doubledWeights_add hx hy, Multiset.mem_add]
+  refine ⟨fun h ↦ ⟨fun k hk l hl ↦ h k (.inl hk) l (.inl hl),
+    fun k hk l hl ↦ h k (.inr hk) l (.inr hl), fun k hk l hl ↦ h k (.inl hk) l (.inr hl)⟩, ?_⟩
+  rintro ⟨hxx, hyy, hxy⟩ k (hk | hk) l (hl | hl)
+  exacts [hxx k hk l hl, hxy k hk l hl, (hxy l hl k hk).symm, hyy k hk l hl]
 
 /-- `-1` acts trivially on the trivial character. -/
 @[simp]
@@ -441,7 +462,8 @@ theorem eq_of_doubledWeights_eq {x y : RealWeilRepRing} (hx : x ∈ effectiveCon
     omega
   · -- All weights are even, so `-1` acts trivially and both traces of `j` vanish.
     have hev : ∀ k ∈ doubledWeights x, Even k := fun k hk ↦
-      Int.even_iff.2 (isNegOneScalar_iff.1 hs k hk 0 (Multiset.count_pos.1 (by omega)))
+      even_iff_two_dvd.2 <| Int.modEq_zero_iff_dvd.1 <|
+        isNegOneScalar_iff.1 hs k hk 0 (Multiset.count_pos.1 (by omega))
     have htr := eval₂_neg_one_eq_dim hx hev
     have hm := card_doubledWeights hx
     rw [det_eq_one_iff, hf, hdim] at hdx

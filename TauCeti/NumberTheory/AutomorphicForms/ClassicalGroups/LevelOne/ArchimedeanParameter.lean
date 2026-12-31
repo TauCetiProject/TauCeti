@@ -89,10 +89,7 @@ theorem isNegOneScalar_of_doubledWeights_eq {x : RealWeilRepRing} {m : ℕ}
     {w : ClassicalWeightVector m} (h : doubledWeights x = w.doubledWeights) :
     x.IsNegOneScalar := by
   rw [isNegOneScalar_iff, h]
-  intro k hk l hl
-  obtain ⟨i, rfl⟩ := ClassicalWeightVector.mem_doubledWeights.1 hk
-  obtain ⟨j, rfl⟩ := ClassicalWeightVector.mem_doubledWeights.1 hl
-  exact w.modEq_two i j
+  exact w.modEq_two_of_mem_doubledWeights
 
 /-! ### Reconstruction from the weights -/
 
@@ -135,5 +132,14 @@ example : doubledWeights (1 + sign + ind 2) = {2, 0, 0, -2} ∧ det (1 + sign + 
     simp only [doubledWeights_one, doubledWeights_sign, doubledWeights_ind]
     decide
   · rw [AddChar.map_add_eq_mul, det_one_add_sign, det_ind_of_even even_two, sign_mul_self]
+
+-- `-1` acts on it by a scalar, so it has a `weightVector`.
+example : (1 + sign + ind 2).IsNegOneScalar := by
+  rw [isNegOneScalar_add_iff (add_mem one_mem_effectiveCone sign_mem_effectiveCone)
+    (ind_mem_effectiveCone 2), isNegOneScalar_add_iff one_mem_effectiveCone sign_mem_effectiveCone,
+    doubledWeights_add one_mem_effectiveCone sign_mem_effectiveCone]
+  simp only [isNegOneScalar_one, isNegOneScalar_sign, isNegOneScalar_ind, doubledWeights_one,
+    doubledWeights_sign, doubledWeights_ind]
+  decide
 
 end TauCeti.ClassFieldTheory.RealWeilRepRing
