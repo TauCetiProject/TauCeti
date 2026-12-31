@@ -18,8 +18,9 @@ import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 Let `D` be a finite-dimensional division algebra over a nonarchimedean local field `K`, with its
 `K`-module topology. The algebra need not be central. The group `Dˣ` is compact modulo the powers of
-a uniformizer of `K`, hence modulo its centre, and so its irreducible smooth representations are
-finite-dimensional, over any field.
+some central element, hence modulo its centre, and so its irreducible smooth representations are
+finite-dimensional, over any field. For the powers of a given topologically nilpotent scalar, such
+as a uniformizer of `K`, compactness is `IsModuleTopology.compactSpace_units_quotient_zpowers`.
 
 ## Main results
 
@@ -48,7 +49,8 @@ namespace TauCeti
 include K
 
 /-- The unit group of a finite-dimensional division algebra over a nonarchimedean local field is
-compact modulo the powers of a central element, for instance of a uniformizer of the field. -/
+compact modulo the powers of some central element. For the powers of a given topologically nilpotent
+scalar, use `IsModuleTopology.compactSpace_units_quotient_zpowers`. -/
 theorem exists_mem_center_compactSpace_units_quotient_zpowers :
     ∃ z ∈ Subgroup.center Dˣ, CompactSpace (Dˣ ⧸ Subgroup.zpowers z) := by
   obtain ⟨y, hy0, hy1⟩ := Valuation.IsNontrivial.exists_lt_one (v := ValuativeRel.valuation K)

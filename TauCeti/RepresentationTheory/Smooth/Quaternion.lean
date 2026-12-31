@@ -88,7 +88,8 @@ theorem nonempty_equiv_iff_forall_character_eq
   simp only [Set.mem_ofPred_eq, and_imp]
 
 /-- A unit `z` acts by the scalar `d` on an absolutely irreducible smooth representation of
-the unit group of a central quaternion division algebra exactly when `tr ρ (z * u) = d * tr ρ u` at the regular elliptic units `u`. -/
+the unit group of a central quaternion division algebra exactly when
+`tr ρ (z * u) = d * tr ρ u` at the regular elliptic units `u`. -/
 theorem apply_eq_smul_one_iff_forall_character_mul
     (hρ : ρ.IsAbsolutelyIrreducible) {z : ℍ[K,a,b,c]ˣ} {d : k} :
     ρ z = d • (1 : Module.End k V) ↔
