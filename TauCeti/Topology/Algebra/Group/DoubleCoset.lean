@@ -10,11 +10,16 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 public import Mathlib.Topology.Homeomorph.Quotient
 public import Mathlib.Topology.Maps.OpenQuotient
 public import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
 # Topology of double cosets
 
-A double coset is open if its right-hand set is open.
+A double coset is open if its right-hand set is open. If `H` is an open subgroup, then a compact set
+meets only finitely many double cosets of `H` and `K`
+(`DoubleCoset.finite_image_mk_mul_of_isCompact`), and it is covered by finitely many cosets `H x`
+with `x` in the set (`IsCompact.exists_finite_subset_subgroup_mul`).
 
 For a compact open subgroup `K` of a topological group `G` and `g ∈ G`, the double coset `K g K`
 is compact and `G ⧸ K` is discrete, so `K g K` is a union of finitely many left cosets of `K`. In
@@ -40,6 +45,7 @@ PBC), `src/Lib/Adelic/Hecke/Basic.lean` (`New.isHeckeFunction_doubleCoset`).
 public section
 
 open Function Set Topology
+open scoped Pointwise
 
 /-- The double coset `s a t` is open whenever `t` is open. -/
 theorem IsOpen.doubleCoset {G : Type*} [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
@@ -68,6 +74,30 @@ end QuotientGroup
 namespace DoubleCoset
 
 variable {G : Type*} [Group G] [TopologicalSpace G]
+
+/-- If `H` is open and `C` is compact, then `C * K` meets only finitely many double cosets of
+`H` and `K`. -/
+theorem finite_image_mk_mul_of_isCompact [SeparatelyContinuousMul G] {H : Subgroup G}
+    (hH : IsOpen (H : Set G)) (K : Subgroup G) {C : Set G} (hC : IsCompact C) :
+    (mk H K '' (C * (K : Set G))).Finite := by
+  have hloc : IsLocallyConstant (mk H K) :=
+    OpenSubgroup.isLocallyConstant_of_forall_mul_eq ⟨H, hH⟩ fun h hh g ↦ mk_mem_mul ⟨h, hh⟩ g
+  refine (hloc.finite_image_of_isCompact hC).subset ?_
+  rintro _ ⟨_, ⟨c, hc, k, hk, rfl⟩, rfl⟩
+  exact ⟨c, hc, (mk_mul_mem ⟨k, hk⟩ c).symm⟩
+
+/-- If `H` is an open subgroup, then a compact set `C` is covered by finitely many cosets `H x` with
+`x ∈ C`. -/
+theorem _root_.IsCompact.exists_finite_subset_subgroup_mul [SeparatelyContinuousMul G]
+    {C : Set G} (hC : IsCompact C) {H : Subgroup G} (hH : IsOpen (H : Set G)) :
+    ∃ F ⊆ C, F.Finite ∧ C ⊆ (H : Set G) * F := by
+  obtain ⟨F, hFC, hF⟩ := Set.exists_subset_bijOn C (mk H (⊥ : Subgroup G))
+  refine ⟨F, hFC, hF.finite_iff_finite.2 ?_, fun c hc ↦ ?_⟩
+  · simpa using finite_image_mk_mul_of_isCompact hH ⊥ hC
+  · obtain ⟨x, hx, hxc⟩ := hF.surjOn (Set.mem_image_of_mem _ hc)
+    obtain ⟨h, hh, y, hy, rfl⟩ := DoubleCoset.eq.1 hxc
+    rw [Subgroup.mem_bot.1 hy, mul_one]
+    exact Set.mul_mem_mul hh hx
 
 /-- The space of double cosets `H \ G / K` has the quotient topology of `G`. -/
 instance instTopologicalSpaceQuotient (H K : Set G) : TopologicalSpace (Quotient H K) :=

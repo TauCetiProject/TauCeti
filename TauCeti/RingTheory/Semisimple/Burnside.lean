@@ -22,8 +22,14 @@ isotypic projections of `∏ j, T_j`, which are actions of elements of `A`
 nothing of `k`: over any field, `A` maps onto `∏ j, End_k(T_j)` as soon as it maps onto each
 factor (`IsSemisimpleModule.exists_forall_lsmul_eq_of_surjective`).
 
+For infinite-dimensional `T_j` there is still a statement about finitely many vectors, over any ring
+`A`: a family of endomorphisms `f_j` of the `T_j`, each linear over `End_A(T_j)`, agrees on given
+finite sets with the action of one element of `A` (`IsSemisimpleModule.exists_forall_mem_smul_eq`).
+
 ## Main results
 
+* `IsSemisimpleModule.exists_forall_mem_smul_eq`: Jacobson density for finitely many pairwise
+  non-isomorphic simple modules over any ring.
 * `IsSemisimpleModule.exists_forall_lsmul_eq_of_surjective`: over any field, if `A` maps onto
   each `End_k(T_j)` for pairwise non-isomorphic finite-dimensional simple modules `T_j`, then it
   maps onto `∏ j, End_k(T_j)`.
@@ -47,6 +53,44 @@ public section
 open Module TauCeti
 
 namespace IsSemisimpleModule
+
+section Density
+
+variable {R ι : Type*} [Ring R] [Finite ι] {T : ι → Type*} [∀ i, AddCommGroup (T i)]
+  [∀ i, Module R (T i)] [∀ i, IsSimpleModule R (T i)]
+
+/-- **Jacobson density for several simple modules.** Let `T_i` be finitely many pairwise
+non-isomorphic simple modules over a ring `R`. For each `i` let `f_i` be an additive endomorphism of
+`T_i` that commutes with `End_R(T_i)`, and let `s_i` be a finite subset of `T_i`. Then one element
+of `R` acts on every `s_i` as `f_i`. -/
+theorem exists_forall_mem_smul_eq (hT : Pairwise fun i j => IsEmpty (T i ≃ₗ[R] T j))
+    (f : ∀ i, Module.End (Module.End R (T i)) (T i)) (s : ∀ i, Finset (T i)) :
+    ∃ r : R, ∀ i, ∀ x ∈ s i, r • x = f i x := by
+  classical
+  cases nonempty_fintype ι
+  -- An endomorphism of `∏ i, T i` is diagonal, since there are no nonzero maps `T j → T i`.
+  have hdiag (φ : Module.End R (∀ i, T i)) (x : ∀ i, T i) (i : ι) :
+      φ x i = (LinearMap.proj i ∘ₗ φ ∘ₗ LinearMap.single R T i) (x i) := by
+    conv_lhs => rw [← Finset.univ_sum_single x, map_sum, Finset.sum_apply]
+    refine Finset.sum_eq_single_of_mem i (Finset.mem_univ i) fun j _ hji => ?_
+    refine LinearMap.congr_fun (((LinearMap.proj i ∘ₗ φ ∘ₗ LinearMap.single R T j)
+      |>.bijective_or_eq_zero).resolve_left fun h => ?_) (x j)
+    exact (hT hji).false (LinearEquiv.ofBijective _ h)
+  -- So the product of the `f i` commutes with all endomorphisms.
+  let F : Module.End (Module.End R (∀ i, T i)) (∀ i, T i) :=
+    { toFun x i := f i (x i)
+      map_add' x y := funext fun i => map_add (f i) _ _
+      map_smul' φ x := funext fun i => by
+        simp only [Module.End.smul_def, RingHom.id_apply]
+        rw [hdiag φ x, hdiag φ fun i => f i (x i)]
+        exact map_smul (f i) (LinearMap.proj i ∘ₗ φ ∘ₗ LinearMap.single R T i) (x i) }
+  obtain ⟨r, hr⟩ := jacobson_density F (Finset.univ.biUnion fun i => (s i).image (Pi.single i))
+  refine ⟨r, fun i x hx => ?_⟩
+  have := congrFun (hr (Pi.single i x) (Finset.mem_biUnion.mpr
+    ⟨i, Finset.mem_univ i, Finset.mem_image_of_mem _ hx⟩)) i
+  simpa [F] using this.symm
+
+end Density
 
 variable {k A : Type*} [Field k] [Ring A] [Algebra k A]
 

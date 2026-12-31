@@ -42,6 +42,9 @@ scalars from `k'` to any field.
   `Hom_G(ρ, σ)` is finite-dimensional for `ρ` irreducible and `σ` admissible; in particular
   the endomorphism algebra of an irreducible admissible representation is finite-dimensional
   (take `σ = ρ`).
+* `IsIrreducible.algebraMap_intertwiningMap_bijective_of_finiteDimensional_invariants`, in the
+  namespace `Representation`: Schur's lemma over an algebraically closed field, for irreducible
+  representations with nonzero finite-dimensional invariants under some group.
 * `Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAdmissible`: over an
   algebraically closed field, the endomorphisms of an irreducible admissible representation are the
   scalars.
@@ -141,6 +144,32 @@ theorem IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAdmissible [IsAl
     Function.Bijective (algebraMap k (IntertwiningMap ρ ρ)) :=
   have := finiteDimensional_intertwiningMap_of_isAdmissible (ρ := ρ) (σ := ρ) hG
   algebraMap_intertwiningMap_bijective_of_finiteDimensional_intertwiningMap
+
+/-- **Schur's lemma for irreducible representations with finite-dimensional invariants.** Over an
+algebraically closed field, let `ρ` be an irreducible representation whose invariants under the
+image of some homomorphism `φ : H →* G` are nonzero and finite-dimensional. Then every intertwining
+endomorphism of `ρ` is multiplication by a unique scalar. No topology is needed, and `ρ` may be
+infinite-dimensional. -/
+theorem IsIrreducible.algebraMap_intertwiningMap_bijective_of_finiteDimensional_invariants
+    {k G H V : Type*} [Field k] [IsAlgClosed k] [Group G] [Group H] [AddCommGroup V] [Module k V]
+    {ρ : Representation k G V} [ρ.IsIrreducible] (φ : H →* G) [Nontrivial (invariants (ρ.comp φ))]
+    [FiniteDimensional k (invariants (ρ.comp φ))] :
+    Function.Bijective (algebraMap k (IntertwiningMap ρ ρ)) := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : invariants (ρ.comp φ))
+  -- An endomorphism is determined by its value at `v`, which is again invariant.
+  let ev : IntertwiningMap ρ ρ →ₗ[k] invariants (ρ.comp φ) :=
+    { toFun f := ⟨f v, (mem_invariants _ _).2 fun h ↦ by
+        have hv' : ρ (φ h) v = v := (mem_invariants _ _).1 v.property h
+        simp [← f.isIntertwining, hv']⟩
+      map_add' f f' := by ext; simp
+      map_smul' c f := by ext; simp }
+  have : FiniteDimensional k (IntertwiningMap ρ ρ) := by
+    refine .of_injective ev fun f f' h ↦ IntertwiningMap.toLinearMap_injective _ _ ?_
+    refine LinearMap.ext_on_range
+      (IsIrreducible.span_range_apply_eq_top (ρ := ρ) (Subtype.coe_ne_coe.2 hv)) fun g ↦ ?_
+    have hv' : f v = f' v := congrArg Subtype.val h
+    simp [f.isIntertwining, f'.isIntertwining, hv']
+  exact algebraMap_intertwiningMap_bijective_of_finiteDimensional_intertwiningMap
 
 /-- Over a finite field, for a group with a compact open subgroup, there are only finitely many
 intertwining maps from an irreducible representation to an admissible one. -/

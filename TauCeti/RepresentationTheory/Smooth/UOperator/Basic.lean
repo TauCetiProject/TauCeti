@@ -53,6 +53,9 @@ Iwahori factorisation of `I₁` into upper and lower triangular factors gives su
 * `Representation.uOperator_mul_mul_apply_of_mem`, `Representation.uOperator_apply_of_forall_mem`,
   `Representation.uOperator_smoothAverage_apply`: on `V^C`, `U_t` depends only on `C t C`,
   `U_t v = ρ(t) v` when `t⁻¹ C t ⊆ C`, and `U_t (e_C v) = U_t v` when `t C t⁻¹ ⊆ C`.
+* `Representation.uOperator_mul_left_apply_of_mem_normalizer`,
+  `Representation.invariantsUOperator_mul_mul_eq_zero_iff`: elements normalising `C` factor out of
+  `U_t`, so they do not affect whether it vanishes on `V^C`.
 * `Representation.commute_uOperator`: an endomorphism commuting with the action commutes with
   every `U_t`.
 * `Representation.uOperator_apply_eq_inverse_relIndex_smul_finsum`: for `C ∩ t C t⁻¹` open in
@@ -133,6 +136,18 @@ theorem uOperator_mul_right_apply_of_mem {c : G} (hc : c ∈ C) (t : G) {v : V}
   congr 2
   simpa using (mem_invariants _ v).1 hv ⟨c, hc⟩
 
+/-- Right translation of the index: `U_{t g} v = U_t (ρ(g) v)`. -/
+theorem uOperator_mul_right_apply (t g : G) (v : V) :
+    ρ.uOperator C hC (t * g) v = ρ.uOperator C hC t (ρ g v) := by
+  rw [uOperator_apply, uOperator_apply, map_mul, mul_apply_eq_comp]
+
+/-- An element `g` that normalises `C` factors out on the left: `U_{g t} v = ρ(g) (U_t v)`. -/
+theorem uOperator_mul_left_apply_of_mem_normalizer {g : G}
+    (hg : g ∈ Subgroup.normalizer (C : Set G)) (t : G) (v : V) :
+    ρ.uOperator C hC (g * t) v = ρ g (ρ.uOperator C hC t v) := by
+  rw [uOperator_apply, uOperator_apply, map_mul, mul_apply_eq_comp,
+    smoothAverage_apply_comm_of_mem_normalizer ρ C hC hg]
+
 /-- On `V^C`, `U_t` depends only on the double coset `C t C`. -/
 theorem uOperator_mul_mul_apply_of_mem {c c' : G} (hc : c ∈ C) (hc' : c' ∈ C) (t : G) {v : V}
     (hv : v ∈ invariants (ρ.comp C.subtype)) :
@@ -202,6 +217,20 @@ noncomputable def invariantsUOperator (t : G) : Module.End A (invariants (ρ.com
 theorem coe_invariantsUOperator_apply (t : G) (v : invariants (ρ.comp C.subtype)) :
     (ρ.invariantsUOperator C hC t v : V) = ρ.uOperator C hC t v :=
   (rfl)
+
+/-- Whether `U_t` vanishes on `V^C` does not change when `t` is multiplied on both sides by elements
+that normalise `C`. -/
+theorem invariantsUOperator_mul_mul_eq_zero_iff {g g' : G}
+    (hg : g ∈ Subgroup.normalizer (C : Set G)) (hg' : g' ∈ Subgroup.normalizer (C : Set G))
+    (t : G) :
+    ρ.invariantsUOperator C hC (g * t * g') = 0 ↔ ρ.invariantsUOperator C hC t = 0 := by
+  have key (v : V) : ρ.uOperator C hC (g * t * g') v = 0 ↔ ρ.uOperator C hC t (ρ g' v) = 0 := by
+    rw [uOperator_mul_right_apply, uOperator_mul_left_apply_of_mem_normalizer ρ C hC hg,
+      map_eq_zero_iff _ (ρ.apply_bijective g).1]
+  simp only [LinearMap.ext_iff, Subtype.ext_iff, coe_invariantsUOperator_apply,
+    LinearMap.zero_apply, ZeroMemClass.coe_zero, key, Subtype.forall]
+  refine ⟨fun H v hv ↦ ?_, fun H v hv ↦ H _ (apply_mem_invariants_of_mem_normalizer hg' hv)⟩
+  simpa using H _ (apply_mem_invariants_of_mem_normalizer (inv_mem hg') hv)
 
 /-- On `V^C`, `U_1` is the identity. -/
 @[simp]
