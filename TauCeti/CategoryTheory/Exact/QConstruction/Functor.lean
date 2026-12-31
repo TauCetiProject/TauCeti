@@ -391,6 +391,15 @@ theorem map_comp {K : Type u''} [Category.{v''} K] [Preadditive K] [HasZeroObjec
   Functor.ext_of_iso (mkNatIso (fun X => Iso.refl (mk E'' (G.obj (F.obj X)))) (by simp) (by simp))
     (fun _ => rfl) fun _ => rfl
 
+/-- If `F ⋙ G = H`, then the functor induced by `H` is the composite of those induced by `F` and
+`G`. This form of `map_comp` applies when `H` is not literally a composite. -/
+theorem map_eq_map_comp_map {K : Type u''} [Category.{v''} K] [Preadditive K] [HasZeroObject K]
+    [HasBinaryBiproducts K] {E'' : ExactStructure K} {G : D ⥤ K} [G.Additive] {H : C ⥤ K}
+    [H.Additive] (h : F ⋙ G = H) (hG : E'.IsConflationExact E'' G)
+    (hH : E.IsConflationExact E'' H) : map hH = map hF ⋙ map hG := by
+  subst h
+  exact map_comp hF hG
+
 /-- A faithful conflation-exact functor induces a faithful functor on Q-constructions. -/
 instance faithful_map [F.Faithful] : (map hF).Faithful where
   map_injective {X Y f g} h := by

@@ -5,17 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Curves.Node.DualGraph.Basic
+public import TauCeti.AlgebraicGeometry.Curves.Node.DualGraph.Iso
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Basic
 import TauCeti.AlgebraicGeometry.Curves.Node.Cotangent
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.IsoLocus
-import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.IntersectionNumber.Blowup
 import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
 
 /-!
-# Degrees of ideals of points on the components of the normalization of a prestable curve
+# Degrees on the components of the normalization of a prestable curve
 
 Let `X` be a prestable curve over a separably closed field `K` and `ν : X^ν ⟶ X` the blowup of its
 singular subscheme `Σ`, the normalization of `X`. The irreducible components `X^ν_v` of `X^ν` are
@@ -33,6 +32,10 @@ With `deg Ω_{X^ν_v} = 2 g(v) - 2` this is the reason why a line bundle on `X` 
 `X^ν` is `Ω_{X^ν}` twisted by the branch points has degree `2 g(v) - 2 + val(v)` on `X^ν_v`, the
 log-canonical degree `TauCeti.DualGraph.logCanonicalDegree` without markings.
 
+An isomorphism `e : X ≅ Y` of prestable curves over any field `K` preserves degrees on components:
+a line bundle on `Y` has the same degree on the image of `X^ν_v` in `Y^ν` as its pullback to `X` has
+on `X^ν_v`.
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.intersectionNumber_blowupComponent_ker_fromSpecResidueField` and
@@ -43,12 +46,16 @@ log-canonical degree `TauCeti.DualGraph.logCanonicalDegree` without markings.
 * `AlgebraicGeometry.Scheme.neg_one_le_intersectionNumber_blowupComponent_ker_fromSpecResidueField`:
   over an algebraically closed field, an invertible ideal of a point has degree at least `-1` on
   every component.
+* `CategoryTheory.Iso.intersectionNumber_blowupComponent_eq_of_iso`: degrees on the components are
+  invariant under isomorphisms of prestable curves over any field.
 * `AlgebraicGeometry.Scheme.intersectionNumber_blowupComponent_comap_singularLocus`: over a
   separably closed field, the ideal of the branch points has degree `- val(v)` on the component
   `v`.
 * `AlgebraicGeometry.Scheme.intersectionNumber_blowupComponent_blowupExceptionalClass`: over a
   separably closed field, the divisor of the branch points has degree their number on the
   component `v`.
+* `AlgebraicGeometry.Scheme.intersectionNumber_blowupComponent_dualGraphIsoOfIso`: the invariance
+  for the components matched by the isomorphism of dual graphs, over a separably closed field.
 
 ## References
 
@@ -161,6 +168,37 @@ theorem neg_one_le_intersectionNumber_blowupComponent_ker_fromSpecResidueField [
   · rw [X.intersectionNumber_blowupComponent_ker_fromSpecResidueField_eq_zero v hv hI]
     exact neg_nonpos.mpr zero_le_one
 
+/-! ### Invariance of the degrees under isomorphism -/
+
+variable {X} in
+/-- **Degrees on the components are invariant under isomorphism.** Let `e : X ≅ Y` be an isomorphism
+over a field `K` of prestable curves over `K`. If the isomorphism of the normalizations induced by
+`e` maps the component `v` for `X` onto the component `v'` for `Y`, then the degree of a line-bundle
+class `a` on `Y` on the component `v'` is the degree of `e^* a` on `v`. -/
+theorem _root_.CategoryTheory.Iso.intersectionNumber_blowupComponent_eq_of_iso {Y : Scheme.{u}}
+    [Y.Over (Spec (.of K))] [PrestableFamily (Y ↘ Spec (.of K))] (e : X ≅ Y)
+    (he : e.hom ≫ Y ↘ Spec (.of K) = X ↘ Spec (.of K))
+    {v : irreducibleComponents (X.singularLocus K).blowup}
+    {v' : irreducibleComponents (Y.singularLocus K).blowup}
+    (hv : (v' : Set (Y.singularLocus K).blowup) = (singularLocusBlowupIso e he).hom '' v)
+    (a : LineBundleClass Y) :
+    LineBundleClass.intersectionNumber K
+        ((Y.blowupComponent v').ι ≫ (Y.singularLocus K).blowupToBase) a =
+      LineBundleClass.intersectionNumber K
+        ((X.blowupComponent v).ι ≫ (X.singularLocus K).blowupToBase)
+        (LineBundleClass.pullback e.hom a) := by
+  -- The isomorphism of the normalizations restricts to an isomorphism `ε` of the components.
+  let ε := IsOpenImmersion.isoOfRangeEq
+    ((X.blowupComponent v).ι ≫ (singularLocusBlowupIso e he).hom) (Y.blowupComponent v').ι
+    (by simp [Set.range_comp, hv])
+  have hε : ε.hom ≫ (Y.blowupComponent v').ι ≫ (Y.singularLocus K).blowupToBase =
+      ((X.blowupComponent v).ι ≫ (X.singularLocus K).blowupToBase) ≫ e.hom := by
+    simp [ε]
+  rw [LineBundleClass.intersectionNumber_pullback, ← hε]
+  refine (LineBundleClass.intersectionNumber_comp_of_isIso ε.hom ?_ a).symm
+  rw [X.blowupComponent_over, Y.blowupComponent_over]
+  simpa only [Category.assoc, he] using congr($hε ≫ Y ↘ Spec (.of K))
+
 /-! ### The degree of the ideal of the branch points -/
 
 variable [IsSepClosed K] {ι : Type v} (p : ι → (X ↘ Spec (.of K)).smoothLocus)
@@ -181,17 +219,11 @@ theorem intersectionNumber_blowupComponent_comap_singularLocus
   let J := (X.singularLocus K).comap (X.singularLocus K).blowupToBase
   have hJ : J.IsEffectiveCartier := (X.singularLocus K).isEffectiveCartier_comap_blowupToBase
   have hJ' : (J.comap (X.blowupComponent v).ι).IsEffectiveCartier := hJ.comap _
-  -- The divisor of `J` on the component is an open subscheme of the scheme of branch points.
-  have hpb := J.isPullback_comap_subschemeι (X.blowupComponent v).ι
-  have : IsOpenImmersion (IdealSheafData.subschemeMap (J.comap (X.blowupComponent v).ι) J
-      (X.blowupComponent v).ι (J.le_map_comap _)) :=
-    MorphismProperty.of_isPullback hpb inferInstance
   have : Etale ((J.comap (X.blowupComponent v).ι).subschemeι ≫
       (X.blowupComponent v).toScheme ↘ Spec (.of K)) := by
-    have := X.etale_comap_blowupToBase_singularLocus_subschemeι_comp hnodal
-    rw [blowupComponent_over, hpb.w_assoc]
-    infer_instance
-  -- So its degree is the number of its points, the points of `v` over the nodes.
+    rw [blowupComponent_over]
+    exact X.etale_comap_ι_comap_blowupToBase_subschemeι_comp hnodal _
+  -- So the degree is the number of points of the divisor, the points of `v` over the nodes.
   have himage : (X.blowupComponent v).ι '' ((X.blowupComponent v).ι ⁻¹' (J.support : Set _)) =
       (v : Set (X.singularLocus K).blowup) ∩
         (X.singularLocus K).blowupToBase ⁻¹' ((X ↘ Spec (.of K)).smoothLocus : Set X)ᶜ := by
@@ -216,5 +248,28 @@ theorem intersectionNumber_blowupComponent_blowupExceptionalClass
     LineBundleClass.intersectionNumber_inv_of_isIntegral,
     X.intersectionNumber_blowupComponent_comap_singularLocus (fun i : PEmpty.{1} ↦ i.elim) v,
     neg_neg, X.natCard_inter_preimage_compl_smoothLocus_eq_valence]
+
+/-! ### Degrees and the isomorphism of dual graphs -/
+
+/-- **Degrees on the components are invariant under isomorphism of pointed curves.** Let `e : X ≅ Y`
+be an isomorphism over a separably closed field `K` of prestable curves over `K` that carries the
+marked points `p` in the smooth locus of `X`, finitely many or not, to marked points `q` in that of
+`Y`. The degree of a line-bundle class `a` on `Y` on the component of the normalization of `Y`
+corresponding to a component `w` for `X` is the degree of `e^* a` on `w`. -/
+@[simp]
+theorem intersectionNumber_blowupComponent_dualGraphIsoOfIso {Y : Scheme.{u}}
+    [Y.Over (Spec (.of K))] [PrestableFamily (Y ↘ Spec (.of K))] (e : X ≅ Y)
+    (he : e.hom ≫ Y ↘ Spec (.of K) = X ↘ Spec (.of K))
+    (q : ι → (Y ↘ Spec (.of K)).smoothLocus) (hpq : ∀ i, e.hom (p i : X) = q i)
+    (w : (X.dualGraph p).Vertex) (a : LineBundleClass Y) :
+    LineBundleClass.intersectionNumber K
+        ((Y.blowupComponent (Y.dualGraphVertexEquiv q
+          ((dualGraphIsoOfIso e he p q hpq).vertexEquiv w))).ι ≫
+            (Y.singularLocus K).blowupToBase) a =
+      LineBundleClass.intersectionNumber K
+        ((X.blowupComponent (X.dualGraphVertexEquiv p w)).ι ≫ (X.singularLocus K).blowupToBase)
+        (LineBundleClass.pullback e.hom a) :=
+  e.intersectionNumber_blowupComponent_eq_of_iso he
+    (coe_dualGraphVertexEquiv_dualGraphIsoOfIso_vertexEquiv e he p q hpq w) a
 
 end AlgebraicGeometry.Scheme

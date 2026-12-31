@@ -8,6 +8,9 @@ module
 public import Mathlib.Data.Fintype.Perm
 public import TauCeti.Combinatorics.Enumerative.Rook.Basic
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
+import TauCeti.Data.Finite.Equiv
+import TauCeti.Data.Finset.Card
+import TauCeti.Data.Finset.Powerset
 
 /-!
 # Hit numbers of boards
@@ -36,6 +39,8 @@ is Touchard's formula.
 * `Finset.sum_hitNumber_mul_add_one_pow`, `Finset.hitPolynomial_eq_sum_rookNumber_mul_factorial`:
   the hit polynomial in terms of the rook numbers (Stanley, Theorem 2.3.1, (2.22)).
 * `Finset.hitNumber_zero_eq_sum`: the number of permutations avoiding `B` (Stanley, (2.23)).
+* `Finset.hitNumber_eq_of_rookNumber_eq`: the rook numbers of a board determine its hit numbers. In
+  particular the hit numbers do not change when rows and columns are relabelled or exchanged.
 
 ## References
 
@@ -52,65 +57,21 @@ open Equiv
 
 namespace Finset
 
-variable {α : Type*} [Fintype α] [DecidableEq α]
+variable {α α' : Type*} [Fintype α] [DecidableEq α] [Fintype α'] [DecidableEq α']
 
 /-- A nonattacking set `C` of cells of `α × α` lies on the graph of exactly `(n - #C)!`
 permutations of `α`, where `n` is the number of elements of `α`. -/
 theorem IsNonattacking.card_filter_forall_apply_eq {C : Finset (α × α)} (hC : C.IsNonattacking) :
     #{w : Perm α | ∀ c ∈ C, w c.1 = c.2} = (Fintype.card α - #C).factorial := by
-  induction C using Finset.induction_on with
-  | empty => simp [Fintype.card_perm]
-  | insert c C hc ih =>
-    obtain ⟨hC, hcC⟩ := (isNonattacking_insert hc).1 hC
-    -- The columns already used by `C`; the value of a permutation through `C` at `c.1` avoids
-    -- them, and the permutations through `C` with a given value `b` at `c.1` correspond to the
-    -- permutations through `insert c C` by composing with the transposition of `b` and `c.2`.
-    set t := C.image Prod.snd with ht_def
-    have ht : #t = #C := card_image_of_injOn hC.injOn_snd
-    have hct : c.2 ∉ t := by
-      simp only [ht_def, mem_image, not_exists, not_and]
-      exact fun d hd h ↦ (hcC d hd).2 h
-    have hfiber (b : α) (hb : b ∈ tᶜ) :
-        #{w : Perm α | (∀ d ∈ C, w d.1 = d.2) ∧ w c.1 = b} =
-          #{w : Perm α | ∀ d ∈ insert c C, w d.1 = d.2} := by
-      have hb' (d : α × α) (hd : d ∈ C) : swap b c.2 d.2 = d.2 :=
-        swap_apply_of_ne_of_ne (fun h ↦ mem_compl.1 hb (h ▸ mem_image_of_mem _ hd))
-          (hcC d hd).2
-      refine card_nbij' (swap b c.2 * ·) (swap b c.2 * ·) (fun w hw ↦ ?_) (fun w hw ↦ ?_)
-        (fun w _ ↦ swap_mul_self_mul ..) (fun w _ ↦ swap_mul_self_mul ..)
-      · simp only [mem_coe, mem_filter, mem_univ, true_and, forall_mem_insert,
-          Perm.mul_apply] at hw ⊢
-        exact ⟨by rw [hw.2, swap_apply_left], fun d hd ↦ by rw [hw.1 d hd, hb' d hd]⟩
-      · simp only [mem_coe, mem_filter, mem_univ, true_and, forall_mem_insert,
-          Perm.mul_apply] at hw ⊢
-        exact ⟨fun d hd ↦ by rw [hw.2 d hd, hb' d hd], by rw [hw.1, swap_apply_right]⟩
-    have hsplit : #{w : Perm α | ∀ d ∈ C, w d.1 = d.2} =
-        #tᶜ * #{w : Perm α | ∀ d ∈ insert c C, w d.1 = d.2} := by
-      rw [card_eq_sum_card_fiberwise (f := fun w : Perm α ↦ w c.1) (t := tᶜ) ?_,
-        sum_const_nat fun b hb ↦ by rw [filter_filter, hfiber b hb]]
-      intro w hw
-      simp only [mem_coe, mem_filter, mem_univ, true_and] at hw
-      simp only [coe_compl, Set.mem_compl_iff, mem_coe, ht_def, mem_image, not_exists, not_and]
-      intro d hd h
-      exact (hcC d hd).1 (w.injective (by rw [hw d hd, h]))
-    have hle := card_le_univ (insert c.2 t)
-    rw [card_insert_of_notMem hct, ht] at hle
-    obtain ⟨m, hm⟩ : ∃ m, Fintype.card α - #C = m + 1 := ⟨Fintype.card α - #C - 1, by omega⟩
-    rw [ih hC, card_compl, ht, hm, Nat.factorial_succ] at hsplit
-    rw [card_insert_of_notMem hc, show Fintype.card α - (#C + 1) = m by omega]
-    exact (Nat.eq_of_mul_eq_mul_left m.succ_pos hsplit).symm
+  rw [← Fintype.card_subtype]
+  simpa using Nat.card_subtype_equiv_forall_apply_eq rfl
+    (Set.injOn_iff_injective.1 hC.injOn_fst) (Set.injOn_iff_injective.1 hC.injOn_snd)
 
 omit [Fintype α] in
 /-- The hits of a permutation on a board are nonattacking. -/
 theorem isNonattacking_filter_apply_eq (B : Finset (α × α)) (w : Perm α) :
     {c ∈ B | w c.1 = c.2}.IsNonattacking :=
   isNonattacking_of_forall_apply_eq w.injective fun _ hc ↦ (mem_filter.1 hc).2
-
-/-- A permutation of a type with `n` elements has at most `n` hits on any board. -/
-theorem card_filter_apply_eq_le (B : Finset (α × α)) (w : Perm α) :
-    #{c ∈ B | w c.1 = c.2} ≤ Fintype.card α := by
-  rw [← card_image_of_injOn (isNonattacking_filter_apply_eq B w).injOn_fst]
-  exact card_le_univ _
 
 /-! ### Hit numbers -/
 
@@ -133,6 +94,22 @@ theorem hitNumber_eq_zero_of_card_lt (B : Finset (α × α)) {j : ℕ} (hj : Fin
     B.hitNumber j = 0 := by
   rw [hitNumber_def, card_eq_zero, filter_eq_empty_iff]
   exact fun w _ h ↦ (card_filter_apply_eq_le B w).not_gt (h ▸ hj)
+
+/-- No permutation has a hit on the empty board, so `N_0 = n!` and the other hit numbers vanish. -/
+@[simp]
+theorem hitNumber_empty (j : ℕ) :
+    (∅ : Finset (α × α)).hitNumber j = if j = 0 then (Fintype.card α).factorial else 0 := by
+  split_ifs with hj <;> simp [hitNumber_def, hj, Ne.symm, Fintype.card_perm]
+
+/-- On the board of all cells of a type with `n` elements every permutation has `n` hits. -/
+@[simp]
+theorem hitNumber_univ (j : ℕ) :
+    (univ : Finset (α × α)).hitNumber j =
+      if j = Fintype.card α then (Fintype.card α).factorial else 0 := by
+  have h (w : Perm α) : #{c : α × α | w c.1 = c.2} = Fintype.card α := by
+    simp only [card_filter, ← univ_product_univ, sum_product]
+    simp
+  split_ifs with hj <;> simp [hitNumber_def, h, hj, Ne.symm, Fintype.card_perm]
 
 /-- Summing a function of the number of hits over all permutations, grouped by the number of
 hits. -/
@@ -158,9 +135,9 @@ theorem sum_choose_mul_hitNumber (B : Finset (α × α)) (k : ℕ) :
     (t := B.powersetCard k) (r := fun w C ↦ ∀ c ∈ C, w c.1 = c.2)
   have habove (w : Perm α) : (B.powersetCard k).bipartiteAbove (fun w C ↦ ∀ c ∈ C, w c.1 = c.2) w =
       {c ∈ B | w c.1 = c.2}.powersetCard k := by
-    ext C
-    simp only [bipartiteAbove, mem_filter, mem_powersetCard, subset_iff]
-    grind
+    -- The two sides decide `∀ c ∈ C, w c.1 = c.2` by different instances.
+    rw [bipartiteAbove, powersetCard_filter]
+    congr!
   simp only [habove] at hdc
   rw [hdc, rookNumber_eq_card_filter, card_eq_sum_ones, sum_filter, sum_mul]
   refine sum_congr rfl fun C hC ↦ ?_
@@ -254,6 +231,11 @@ theorem hitPolynomial_eq_sum_perm (B : Finset (α × α)) :
   rw [hitPolynomial_def, ← sum_hitNumber_smul]
   simp_rw [nsmul_eq_mul]
 
+@[simp]
+theorem hitPolynomial_empty :
+    (∅ : Finset (α × α)).hitPolynomial R = ((Fintype.card α).factorial : R[X]) := by
+  simp [hitPolynomial_eq_sum_perm, Fintype.card_perm]
+
 /-- Hit polynomials over different semirings correspond under change of coefficients. -/
 @[simp]
 theorem map_hitPolynomial {S : Type*} [Semiring S] (f : R →+* S) (B : Finset (α × α)) :
@@ -272,5 +254,41 @@ theorem hitPolynomial_eq_sum_rookNumber_mul_factorial (R : Type*) [Ring R]
   sum_hitNumber_mul_pow B X
 
 end Polynomial
+
+/-! ### Dependence on the rook numbers -/
+
+/-- The hit numbers of a board are determined by its rook numbers and by the number of rows. -/
+theorem hitNumber_eq_of_rookNumber_eq {B : Finset (α × α)} {B' : Finset (α' × α')}
+    (hcard : Fintype.card α = Fintype.card α') (h : ∀ k, B.rookNumber k = B'.rookNumber k)
+    (j : ℕ) : B.hitNumber j = B'.hitNumber j := by
+  have hpoly : B.hitPolynomial ℤ = B'.hitPolynomial ℤ := by
+    simp only [hitPolynomial_eq_sum_rookNumber_mul_factorial, h, hcard]
+  simpa using congrArg (fun p : Polynomial ℤ ↦ p.coeff j) hpoly
+
+/-- Relabelling the rows and the columns does not change the hit numbers. -/
+@[simp]
+theorem hitNumber_map_prodMap (e f : α ≃ α') (B : Finset (α × α)) (j : ℕ) :
+    (B.map (e.toEmbedding.prodMap f.toEmbedding)).hitNumber j = B.hitNumber j :=
+  hitNumber_eq_of_rookNumber_eq (Fintype.card_congr e).symm (by simp) j
+
+/-- Exchanging rows and columns does not change the hit numbers. -/
+@[simp]
+theorem hitNumber_map_prodComm (B : Finset (α × α)) (j : ℕ) :
+    (B.map (Equiv.prodComm α α).toEmbedding).hitNumber j = B.hitNumber j :=
+  hitNumber_eq_of_rookNumber_eq rfl (by simp) j
+
+/-- Relabelling the rows and the columns does not change the hit polynomial. -/
+@[simp]
+theorem hitPolynomial_map_prodMap (R : Type*) [Semiring R] (e f : α ≃ α') (B : Finset (α × α)) :
+    (B.map (e.toEmbedding.prodMap f.toEmbedding)).hitPolynomial R = B.hitPolynomial R := by
+  ext j
+  simp
+
+/-- Exchanging rows and columns does not change the hit polynomial. -/
+@[simp]
+theorem hitPolynomial_map_prodComm (R : Type*) [Semiring R] (B : Finset (α × α)) :
+    (B.map (Equiv.prodComm α α).toEmbedding).hitPolynomial R = B.hitPolynomial R := by
+  ext j
+  simp
 
 end Finset

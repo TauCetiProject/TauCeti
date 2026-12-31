@@ -61,7 +61,8 @@ their basic API.
   `I` of indices lies in the row `I.min'` of the `(m, p, 1)`-set.
 * `TauCeti.mem_mpcSet_fin_two`: a `(2, p, c)`-set consists of the numbers `c * x 0 + l * x 1` with
   `|l| ≤ p` and of `c * x 1`. For `c = 1` it is an arithmetic progression with `2 p + 1` terms
-  together with its common difference.
+  together with its common difference; `TauCeti.mpcSet_one_one_fin_two` lists the four elements of
+  a `(2, 1, 1)`-set.
 
 ## References
 
@@ -326,17 +327,28 @@ theorem mem_mpcSet_fin_two {x : Fin 2 → ℤ} {z : ℤ} :
     z ∈ mpcSet p c x ↔ (∃ l : ℤ, |l| ≤ p ∧ z = c * x 0 + l * x 1) ∨ z = c * x 1 := by
   rw [mem_mpcSet, Fin.exists_fin_two, mem_mpcRow_fin_two_zero, mem_mpcRow_fin_two_one]
 
-/-- Check: the generators `3, 1` give the `(2, 1, 1)`-set `{2, 3, 4, 1}`. -/
-theorem mpcSet_one_one_three_one : mpcSet 1 1 ![3, 1] = {2, 3, 4, 1} := by
+/-- A `(2, 1, 1)`-set consists of the four numbers `x 0 - x 1`, `x 0`, `x 0 + x 1` and `x 1`. -/
+theorem mpcSet_one_one_fin_two (x : Fin 2 → ℤ) :
+    mpcSet 1 1 x = {x 0 - x 1, x 0, x 0 + x 1, x 1} := by
   ext z
   simp only [mem_mpcSet_fin_two, abs_le, Set.mem_insert_iff, Set.mem_singleton_iff, Nat.cast_one,
-    Matrix.cons_val_zero, Matrix.cons_val_one, one_mul, mul_one]
+    one_mul]
   constructor
-  · rintro (⟨l, hl, rfl⟩ | rfl) <;> omega
+  · rintro (⟨l, ⟨hl₁, hl₂⟩, rfl⟩ | rfl)
+    · obtain rfl | rfl | rfl : l = -1 ∨ l = 0 ∨ l = 1 := by omega
+      · exact .inl (by omega)
+      · exact .inr (.inl (by omega))
+      · exact .inr (.inr (.inl (by omega)))
+    · exact .inr (.inr (.inr rfl))
   · rintro (rfl | rfl | rfl | rfl)
-    · exact .inl ⟨-1, by omega, rfl⟩
-    · exact .inl ⟨0, by omega, rfl⟩
-    · exact .inl ⟨1, by omega, rfl⟩
+    · exact .inl ⟨-1, by omega, by omega⟩
+    · exact .inl ⟨0, by omega, by omega⟩
+    · exact .inl ⟨1, by omega, by omega⟩
     · exact .inr rfl
+
+/-- Check: the generators `3, 1` give the `(2, 1, 1)`-set `{2, 3, 4, 1}`. -/
+theorem mpcSet_one_one_three_one : mpcSet 1 1 ![3, 1] = {2, 3, 4, 1} := by
+  rw [mpcSet_one_one_fin_two]
+  norm_num
 
 end TauCeti

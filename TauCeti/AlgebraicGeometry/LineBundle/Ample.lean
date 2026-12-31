@@ -131,6 +131,8 @@ the base.
   line-bundle class is separated.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.isQuasiAffine_nonvanishingLocus`: the
   nonvanishing locus of a global section of a positive power of an ample class is quasi-affine.
+* `LineBundleClass.isAmple_of_isBasis_nonvanishingLocus`: on a quasi-compact scheme, a line bundle
+  is ample if the nonvanishing loci of its own global sections form a basis of the topology.
 * `LineBundleClass.isAmple_iff_forall_exists_isQuasiAffine_nonvanishingLocus`: on a
   quasi-compact scheme, quasi-affine nonvanishing loci suffice for ampleness.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.isAmple_pullback_iff_of_isOpenImmersion`: ampleness
@@ -579,6 +581,18 @@ theorem IsAmple.exists_isAffineOpen_nonvanishingLocus_le {a : LineBundleClass X}
     exists_isAffineOpen_nonvanishingLocus_of_isQuasiAffine L s hx hxU
   refine ⟨n * m, Nat.mul_pos hn hm, L.objTensorPow m, ?_, u, hxu, huU, hu⟩
   rw [mk_objTensorPow, hL, pow_mul]
+
+/-- **Ampleness from a basis of nonvanishing loci.** On a quasi-compact scheme, a line bundle is
+ample if the nonvanishing loci of its own global sections form a basis of the topology. -/
+theorem isAmple_of_isBasis_nonvanishingLocus [CompactSpace X] {L : InvertibleSheaf X}
+    (h : Opens.IsBasis (Set.range fun s : Γ(L.obj, ⊤) ↦ L.obj.nonvanishingLocus s)) :
+    (mk L).IsAmple := by
+  refine ⟨inferInstance, fun x ↦ ?_⟩
+  obtain ⟨U, hU, hxU, -⟩ := Opens.isBasis_iff_nbhd.mp X.isBasis_affineOpens (Opens.mem_top x)
+  obtain ⟨_, ⟨s, rfl⟩, hxs, hsU⟩ := Opens.isBasis_iff_nbhd.mp h hxU
+  refine ⟨1, one_pos, L, (pow_one _).symm, s, hxs, ?_⟩
+  rw [← show U ⊓ L.obj.nonvanishingLocus s = _ from inf_eq_right.mpr hsU]
+  exact hU.inf_nonvanishingLocus le_top s
 
 /-- **Ampleness from quasi-affine nonvanishing loci.** On a quasi-compact scheme, a line-bundle
 class `a` is ample exactly when every point lies in the nonvanishing locus `X_s` of a global

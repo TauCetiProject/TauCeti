@@ -33,6 +33,8 @@ extension of every `Bool`-valued partial `X`-computable function.
 ## Main results
 
 * `TauCeti.SecondOrderArithmetic.isDNC2_iff`: unfolding characterization of `IsDNC2`.
+* `TauCeti.SecondOrderArithmetic.isDNC2_iff_forall_evaln_ne`: bounded-evaluation characterization
+  of `IsDNC2` against `Code.setAnswers X`.
 * `TauCeti.SecondOrderArithmetic.exists_disjoint_isSigma_one_isDNC2_iff_separates`: diagonal-fiber
   separation characterization of `IsDNC2`.
 * `TauCeti.SecondOrderArithmetic.exists_isDNC2_of_forall_exists_separating`: separating every
@@ -78,6 +80,26 @@ theorem isDNC2_iff {X : Set ℕ} {f : ℕ → Bool} :
     IsDNC2 X f ↔
       ∀ c : Code, Code.eval X.oracle c c.encodeCode ≠ Part.some (f c.encodeCode).toNat :=
   Iff.rfl
+
+/-- `f : ℕ → Bool` is `DNC₂(X)` iff no bounded diagonal evaluation against `Code.setAnswers X`
+halts with output `(f e).toNat`. -/
+theorem isDNC2_iff_forall_evaln_ne {X : Set ℕ} {f : ℕ → Bool} :
+    IsDNC2 X f ↔ ∀ k e : ℕ,
+      (Code.evaln (Code.setAnswers X) k (Code.ofNatCode e) e).map Code.Halt.output ≠
+        some (f e).toNat := by
+  have hσ : ∀ z y, Code.setAnswers X z = some y ↔ y ∈ X.oracle z := fun _ _ => by
+    simp [Code.setAnswers_apply, Set.oracle_apply, eq_comm]
+  rw [isDNC2_iff]
+  constructor
+  · intro hf k e hsome
+    obtain ⟨d, hd, hout⟩ := Option.map_eq_some_iff.1 hsome
+    have hmem : (f e).toNat ∈ Code.eval X.oracle (Code.ofNatCode e) e :=
+      (Code.mem_eval_iff_exists_evaln hσ).2 ⟨k, d, hd, hout⟩
+    exact hf (Code.ofNatCode e) (by rw [Code.encodeCode_ofNatCode]; exact Part.eq_some_iff.2 hmem)
+  · intro hne c hc
+    obtain ⟨k, d, hd, hout⟩ := (Code.mem_eval_iff_exists_evaln hσ).1 (Part.eq_some_iff.1 hc)
+    refine hne k c.encodeCode ?_
+    rw [Code.ofNatCode_encodeCode, hd, Option.map_some, hout]
 
 /-- Every oracle `X` admits a disjoint pair of `Σ⁰₁(X)` sets whose separating sets are precisely
 the coded sets `pathSet f` of `DNC₂(X)` functions `f : ℕ → Bool`. Extracted from

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.Algebra.Homology.TotalComplex.AcyclicAssembly
 public import TauCeti.CategoryTheory.GradedObject.Monoidal
+import TauCeti.Algebra.Homology.TotalComplex.Basic
 
 /-!
 # Short exact sequences of total complexes under exact coproducts
@@ -110,13 +111,11 @@ private lemma totalShortComplexSection_d (n₀ n₁ : ℤ) (h : n₀ + 1 = n₁)
     simp only [ComplexShape.up_Rel]; lia
   have h₁'' : ComplexShape.π (ComplexShape.up ℤ) (ComplexShape.up ℤ) (ComplexShape.up ℤ)
       (c + 1, n₀ + -c) = n₀ + 1 := by simp only [ComplexShape.π_def]; lia
-  have h₂' : ComplexShape.π (ComplexShape.up ℤ) (ComplexShape.up ℤ) (ComplexShape.up ℤ)
-      (c, n₀ + 1 + -c) = n₀ + 1 := by simp only [ComplexShape.π_def]; lia
   simp only [totalShortComplexSection, totalShortComplexConnectingHom, Preadditive.comp_add,
     Category.assoc, hom_inv_id_f_assoc, Hom.comm_assoc, comp_f]
   have hc := (inv (S.g.f c)).comm (n₀ + -c) (n₀ + 1 + -c)
   rw [Hom.inv_f_apply, Hom.inv_f_apply] at hc
-  simp [total_d, d₁_eq S.X₂ _ h₁' (n₀ + -c) (n₀ + 1) h₁'', d₂_eq S.X₂ _ c h₂ (n₀ + 1) h₂',
+  simp [S.X₂.ιTotal_total_d_of_rel _ h₁' h₂ _ h₁'',
     CochainComplex.shiftFunctorAdd'_hom_app_f',
     ← XIsoOfEq_hom_naturality_assoc, reassoc_of% hc, add_comm]
 

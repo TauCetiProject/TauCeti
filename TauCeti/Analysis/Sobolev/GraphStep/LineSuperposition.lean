@@ -14,6 +14,7 @@ import TauCeti.Analysis.Sobolev.GraphStep.ContDiff
 import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import TauCeti.MeasureTheory.Function.Lp.Curry
+import TauCeti.MeasureTheory.Function.Lp.Operator.BoundedContinuousMultiplication
 import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
@@ -356,23 +357,22 @@ theorem coeFn_lineMultiplication (hp : p ≠ ∞) {c : ℝ × F → G →L[ℝ] 
     (η : Lp G p (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))) :
     lineMultiplication hp c ξ η =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ c (s, toZeroAtInfty hp ξ s) (η s) := by
-  rw [lineMultiplication, compLp_top_eq hp h hO hc hξ]
-  filter_upwards [Lp.operatorMultiplication_ae
-      (BoundedContinuousFunction.toLpTop μ₀ ℝ ((graphBCF hp a b ξ).compLeft c)) η,
-    BoundedContinuousFunction.coeFn_toLpTop μ₀ (𝕜 := ℝ) ((graphBCF hp a b ξ).compLeft c)]
-    with s h₁ h₂
-  rw [h₁, h₂, compLeft_graphBCF_apply hp h hO hc hξ]
+  rw [lineMultiplication, compLp_top_eq hp h hO hc hξ,
+    ← BoundedContinuousFunction.operatorMulLpL_apply]
+  filter_upwards [BoundedContinuousFunction.coeFn_operatorMulLpL μ₀ p
+    ((graphBCF hp a b ξ).compLeft c) η] with s hs
+  rw [hs, compLeft_graphBCF_apply hp h hO hc hξ]
 
 private theorem contDiffAt_lineMultiplication (hp : p ≠ ∞) {c : ℝ × F → G →L[ℝ] Z} {n : ℕ}
     (h : IsStationaryAtEnds a b O c) (hO : IsOpen O) (hc : ContDiffOn ℝ n c O)
     {ξ₀ : SobolevPath p F} (hξ₀ : ∀ s, (s, toZeroAtInfty hp ξ₀ s) ∈ O) :
     ContDiffAt ℝ n (lineMultiplication (p := p) hp c) ξ₀ := by
-  refine (((Lp.operatorMultiplication (𝕜 := ℝ) (E := G) (F := Z) (μ := μ₀) p).comp
-    (BoundedContinuousFunction.toLpTop μ₀ ℝ)).contDiff.contDiffAt.comp ξ₀
+  refine ((BoundedContinuousFunction.operatorMulLpL (𝕜 := ℝ) (E := G) (E' := Z) μ₀
+    p).contDiff.contDiffAt.comp ξ₀
       (contDiffAt_compLeft_graphBCF hp h hO hc hξ₀)).congr_of_eventuallyEq ?_
   filter_upwards [(isOpen_setOf_forall_mk_mem hp h hO).mem_nhds hξ₀] with ξ hξ
   rw [lineMultiplication, compLp_top_eq hp h hO hc.continuousOn hξ, Function.comp_apply,
-    ContinuousLinearMap.comp_apply]
+    BoundedContinuousFunction.operatorMulLpL_apply]
 
 /-- **Regularity of multiplication along Sobolev paths.** If `c` is `C^n` on the open set `O` and
 stationary at the ends, then the operator of multiplication by `s ↦ c (s, ξ s)` on `Lᵖ` is a `C^n`
@@ -538,13 +538,12 @@ private def timeFDeriv (ψ : ℝ × F → G) (z : ℝ × F) : ℝ →L[ℝ] G :=
 `[a, b]`, plus the partial derivative in space applied to the weak derivative of the path. -/
 private def derivLp (hp : p ≠ ∞) (a b : ℝ) (ψ : ℝ × F → G) (ξ : SobolevPath p F) :
     Lp (ℝ →L[ℝ] G) p μ₀ :=
-  (ContinuousLinearMap.lsmul ℝ ℝ).flip.holderL μ₀ ∞ p p
-      (BoundedContinuousFunction.toLpTop μ₀ ℝ ((graphBCF hp a b ξ).compLeft (timeFDeriv ψ)))
+  (ContinuousLinearMap.lsmul ℝ ℝ).flip.boundedContinuousHolderL μ₀ p
+      ((graphBCF hp a b ξ).compLeft (timeFDeriv ψ))
       (indicatorConstLp p (measurableSet_Icc (a := a) (b := b))
         ((Measure.restrict_apply_le _ _).trans_lt measure_Icc_lt_top).ne (1 : ℝ)) +
-    (ContinuousLinearMap.compL ℝ ℝ F G).holderL μ₀ ∞ p p
-      (BoundedContinuousFunction.toLpTop μ₀ ℝ
-        ((graphBCF hp a b ξ).compLeft fun z ↦ spatialFDeriv (𝕜 := ℝ) ψ z.2 z.1))
+    (ContinuousLinearMap.compL ℝ ℝ F G).boundedContinuousHolderL μ₀ p
+      ((graphBCF hp a b ξ).compLeft fun z ↦ spatialFDeriv (𝕜 := ℝ) ψ z.2 z.1)
       (weakFDeriv _ ξ)
 
 omit [ProperSpace F] in
@@ -567,22 +566,15 @@ private theorem coeFn_derivLp (hp : p ≠ ∞) (h : IsStationaryAtEnds a b O ψ)
   set S := (graphBCF hp a b ξ).compLeft (fun z ↦ spatialFDeriv (𝕜 := ℝ) ψ z.2 z.1) with hS
   set χ : Lp ℝ p μ₀ := indicatorConstLp p (measurableSet_Icc (a := a) (b := b))
     ((Measure.restrict_apply_le _ _).trans_lt measure_Icc_lt_top).ne (1 : ℝ) with hχ
-  rw [derivLp, ← hT, ← hS, ← hχ, ContinuousLinearMap.holderL_apply_apply,
-    ContinuousLinearMap.holderL_apply_apply]
-  filter_upwards [Lp.coeFn_add ((ContinuousLinearMap.lsmul ℝ ℝ).flip.holder p
-      (BoundedContinuousFunction.toLpTop μ₀ ℝ T) χ) ((ContinuousLinearMap.compL ℝ ℝ F G).holder p
-      (BoundedContinuousFunction.toLpTop μ₀ ℝ S) (weakFDeriv _ ξ)),
-    (ContinuousLinearMap.lsmul ℝ ℝ).flip.coeFn_holder (r := p)
-      (BoundedContinuousFunction.toLpTop μ₀ ℝ T) χ,
-    (ContinuousLinearMap.compL ℝ ℝ F G).coeFn_holder (r := p)
-      (BoundedContinuousFunction.toLpTop μ₀ ℝ S) (weakFDeriv _ ξ),
-    BoundedContinuousFunction.coeFn_toLpTop μ₀ (𝕜 := ℝ) T,
-    BoundedContinuousFunction.coeFn_toLpTop μ₀ (𝕜 := ℝ) S,
+  rw [derivLp, ← hT, ← hS, ← hχ]
+  refine (Lp.coeFn_add _ _).trans ?_
+  filter_upwards [(ContinuousLinearMap.lsmul ℝ ℝ).flip.coeFn_boundedContinuousHolderL μ₀ p T χ,
+    (ContinuousLinearMap.compL ℝ ℝ F G).coeFn_boundedContinuousHolderL μ₀ p S (weakFDeriv _ ξ),
     indicatorConstLp_coeFn (p := p) (μ := μ₀) (c := (1 : ℝ))
       (hs := (measurableSet_Icc (a := a) (b := b)))
       (hμs := ((Measure.restrict_apply_le _ _).trans_lt measure_Icc_lt_top).ne)]
-    with s h₁ h₂ h₃ h₄ h₅ h₆
-  rw [h₁, Pi.add_apply, h₂, h₃, h₄, h₅, hχ, h₆, hT, hS,
+    with s h₁ h₂ h₃
+  rw [Pi.add_apply, h₁, h₂, hχ, h₃, hT, hS,
     compLeft_graphBCF_apply hp (isStationaryAtEnds_timeFDeriv h hO hdiff) hO
       (contDiffOn_timeFDeriv hO hψ').continuousOn hξ,
     compLeft_graphBCF_apply hp (h.spatialFDeriv hO hdiff) hO
@@ -593,7 +585,9 @@ private theorem coeFn_derivLp (hp : p ≠ ∞) (h : IsStationaryAtEnds a b O ψ)
     by_cases hs : s ∈ Icc a b
     · rw [indicator_of_mem hs, one_smul]
     · rw [indicator_of_notMem hs, zero_smul]
-      have hs' : s ≤ a ∨ b ≤ s := by rw [mem_Icc] at hs; grind
+      have hs' : s ≤ a ∨ b ≤ s := by
+        by_contra! hc
+        exact hs ⟨hc.1.le, hc.2.le⟩
       ext
       simpa [timeFDeriv] using (h.fderiv_apply_one_zero hs' (hξ s)).symm
   rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply, htime]
@@ -609,11 +603,10 @@ private theorem contDiffAt_derivLp (hp : p ≠ ∞) (h : IsStationaryAtEnds a b 
   have hS := contDiffAt_compLeft_graphBCF hp (h.spatialFDeriv hO hdiff) hO
     (hψ.spatialFDeriv_of_isOpen hO (m := n) le_rfl) hξ₀
   refine ContDiffAt.add (𝕜 := ℝ) (F := Lp (ℝ →L[ℝ] G) p μ₀) ?_ ?_
-  · exact ((((ContinuousLinearMap.lsmul ℝ ℝ).flip.holderL μ₀ ∞ p p).comp
-      (BoundedContinuousFunction.toLpTop μ₀ ℝ)).contDiff.contDiffAt.comp ξ₀ hT).clm_apply
-        contDiffAt_const
-  · refine ((((ContinuousLinearMap.compL ℝ ℝ F G).holderL μ₀ ∞ p p).comp
-      (BoundedContinuousFunction.toLpTop μ₀ ℝ)).contDiff.contDiffAt.comp ξ₀ hS).clm_apply ?_
+  · exact (((ContinuousLinearMap.lsmul ℝ ℝ).flip.boundedContinuousHolderL μ₀
+      p).contDiff.contDiffAt.comp ξ₀ hT).clm_apply contDiffAt_const
+  · refine (((ContinuousLinearMap.compL ℝ ℝ F G).boundedContinuousHolderL μ₀
+      p).contDiff.contDiffAt.comp ξ₀ hS).clm_apply ?_
     exact (contDiffAt_iff_prev_weakFDeriv.1 (contDiffAt_id (𝕜 := ℝ) (E := SobolevPath p F))).2
 
 /-! ### The superposition operator -/

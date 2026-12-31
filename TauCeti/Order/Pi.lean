@@ -112,6 +112,11 @@ def piCongrLeft' {ι κ : Type*} (α : ι → Type*) [∀ i, LE (α i)] (e : ι 
     (piCongrLeft' α e).symm x = (Equiv.piCongrLeft' α e).symm x :=
   (rfl)
 
+/-- The inverse of a non-dependent reindexing is the reindexing along the inverse equivalence. -/
+@[simp] theorem piCongrLeft'_symm {ι κ : Type*} (α : Type*) [LE α] (e : ι ≃ κ) :
+    (piCongrLeft' (fun _ ↦ α) e).symm = piCongrLeft' (fun _ ↦ α) e.symm :=
+  RelIso.toEquiv_injective (Equiv.piCongrLeft'_symm α e)
+
 /-- The underlying equivalence of reindexing is `Equiv.piCongrLeft'`. -/
 @[simp] theorem toEquiv_piCongrLeft' {ι κ : Type*} (α : ι → Type*)
     [∀ i, LE (α i)] (e : ι ≃ κ) :

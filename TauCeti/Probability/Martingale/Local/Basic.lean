@@ -184,6 +184,14 @@ theorem IsLocalMartingale.const_smul [CompleteSpace E] (hX : IsLocalMartingale X
     IsLocalMartingale (c • X) 𝓕 P :=
   hX.continuousLinearMap_comp (c • ContinuousLinearMap.id ℝ E)
 
+/-- A nonnegative multiple of a local submartingale with values in an ordered Banach space is a
+local submartingale. -/
+theorem IsLocalSubmartingale.const_smul [PartialOrder E] [IsOrderedAddMonoid E] [CompleteSpace E]
+    [IsOrderedModule ℝ E] (hX : IsLocalSubmartingale X 𝓕 P) {c : ℝ} (hc : 0 ≤ c) :
+    IsLocalSubmartingale (c • X) 𝓕 P :=
+  isLocalSubmartingale_iff.2 <| Locally.map (isLocalSubmartingale_iff.1 hX) (c • ·) (smul_zero c)
+    fun _ h ↦ ⟨h.1.smul_nonneg hc, fun ω ↦ (h.2 ω).continuous_comp (continuous_const_smul c)⟩
+
 /-- The negation of a Banach-valued local martingale is a local martingale. -/
 theorem IsLocalMartingale.neg [CompleteSpace E] (hX : IsLocalMartingale X 𝓕 P) :
     IsLocalMartingale (-X) 𝓕 P := by
