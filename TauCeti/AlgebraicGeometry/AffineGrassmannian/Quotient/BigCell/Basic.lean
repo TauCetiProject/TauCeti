@@ -213,21 +213,10 @@ theorem conjNegativeLoopSubfunctor_one :
   rw [map_one, inv_one, one_mul, mul_one]
   exact mem_negativeLoopSubfunctor_iff.symm
 
-/-- The translation `z ↦ x⁻¹ • z` of `Gr_G` by the inverse of a loop `x` over `k`. -/
-private def translateInv : (loopGrassmannian k H).obj ⟶ (loopGrassmannian k H).obj where
-  app A := TypeCat.ofHom fun z : LoopGrassmannianPoints k H A.unop.unop ↦
-    (extendLoop A.unop.unop x)⁻¹ • z
-  naturality A B f := by
-    ext z
-    have h := loopGrassmannianMapValue_smul f.unop.unop.hom (extendLoop A.unop.unop x)⁻¹ z
-    rw [map_inv, mapValue_extendLoop, loopGrassmannianMapValue_def,
-      loopGrassmannianMapValue_def] at h
-    exact h.symm
-
 /-- The translate `x • C` of the big cell `C` by a loop `x` over `k`: the points `z` over `A` such
 that `x⁻¹ • z` lies in the big cell. -/
 def loopGrassmannianBigCellAt : Subfunctor (loopGrassmannian k H).obj :=
-  (loopGrassmannianBigCell k H).preimage (translateInv x)
+  (loopGrassmannianBigCell k H).preimage (loopGrassmannianTranslation x⁻¹)
 
 /-- The orbit map `g ↦ g • [x] = [g x]` from `x L⁻⁻G x⁻¹` to the loop Grassmannian. -/
 def loopGrassmannianBigCellMapAt :
@@ -263,8 +252,9 @@ theorem mem_loopGrassmannianBigCellAt_iff_smul {A : ((CommAlgCat.{u} k)ᵒᵖ)�
     {z : (loopGrassmannian k H).obj.obj A} :
     z ∈ (loopGrassmannianBigCellAt x).obj A ↔
       HSMul.hSMul (β := LoopGrassmannianPoints k H A.unop.unop) (extendLoop A.unop.unop x)⁻¹ z ∈
-        (loopGrassmannianBigCell k H).obj A :=
-  Iff.rfl
+        (loopGrassmannianBigCell k H).obj A := by
+  rw [← map_inv, ← loopGrassmannianTranslation_app, loopGrassmannianBigCellAt,
+    Subfunctor.preimage_obj, Set.mem_preimage]
 
 variable (k H) in
 /-- The translate of the big cell by the trivial loop is the big cell. -/

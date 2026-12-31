@@ -25,6 +25,7 @@ coefficients as algebra homomorphisms `R → S`.
   loops `H → R⸨t⸩`.
 * `TauCeti.HopfAlgebra.loopGrassmannianMapValue f`: the map `Gr_G(R) → Gr_G(S)` of a homomorphism
   `f : R →ₐ[k] S`.
+* `TauCeti.HopfAlgebra.loopGrassmannianTranslation x`: translation of `Gr_G` by a loop `x` over `k`.
 
 ## Main results
 
@@ -215,6 +216,46 @@ theorem loopGrassmannianMapValue_mem {Z : Subfunctor (loopGrassmannian k H).obj}
   loopGrassmannianMapValue_def f z ▸ Z.map _ hz
 
 end MapValue
+
+/-! ### Translation by a loop over the base ring -/
+
+/-- Translation by a loop `x` over `k`, as an endomorphism of `Gr_G`. -/
+def loopGrassmannianTranslation (x : WithConv (H →ₐ[k] k⸨X⸩)) :
+    (loopGrassmannian k H).obj ⟶ (loopGrassmannian k H).obj where
+  app A := TypeCat.ofHom fun z : LoopGrassmannianPoints k H A.unop.unop ↦
+    extendLoop A.unop.unop x • z
+  naturality A B f := by
+    ext z
+    have h := loopGrassmannianMapValue_smul f.unop.unop.hom (extendLoop A.unop.unop x) z
+    rw [mapValue_extendLoop, loopGrassmannianMapValue_def, loopGrassmannianMapValue_def] at h
+    exact h.symm
+
+/-- Translation by `x` acts on the points over `A` through the extension of `x` to `A`. -/
+@[simp]
+theorem loopGrassmannianTranslation_app (x : WithConv (H →ₐ[k] k⸨X⸩))
+    (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ) (z : LoopGrassmannianPoints k H A.unop.unop) :
+    dsimp% (loopGrassmannianTranslation x).app A z = extendLoop A.unop.unop x • z :=
+  (rfl)
+
+variable (k H) in
+/-- Translation by the trivial loop is the identity. -/
+@[simp]
+theorem loopGrassmannianTranslation_one :
+    loopGrassmannianTranslation (1 : WithConv (H →ₐ[k] k⸨X⸩)) = 𝟙 _ := by
+  ext A : 2
+  refine ConcreteCategory.hom_ext _ _ fun z ↦ (loopGrassmannianTranslation_app 1 A z).trans ?_
+  rw [map_one, one_smul, NatTrans.id_app, ConcreteCategory.id_apply]
+
+/-- Translation by `x * y` is translation by `y` followed by translation by `x`. -/
+theorem loopGrassmannianTranslation_mul (x y : WithConv (H →ₐ[k] k⸨X⸩)) :
+    loopGrassmannianTranslation (x * y) =
+      loopGrassmannianTranslation y ≫ loopGrassmannianTranslation x := by
+  ext A : 2
+  refine ConcreteCategory.hom_ext _ _ fun z ↦
+    (loopGrassmannianTranslation_app (x * y) A z).trans ?_
+  rw [map_mul, mul_smul, NatTrans.comp_app_apply]
+  exact ((loopGrassmannianTranslation_app x A _).trans
+    (congrArg _ (loopGrassmannianTranslation_app y A z))).symm
 
 end
 
