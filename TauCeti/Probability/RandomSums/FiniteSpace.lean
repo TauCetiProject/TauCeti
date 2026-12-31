@@ -164,7 +164,8 @@ theorem coe_finiteCoefficientContinuousLinearEquiv_symm :
 
 /-- For a sign-symmetric law with finite moment, the finite coefficient space
 of a Banach space is complete in its random-sum norm. -/
-theorem completeSpace_finiteCoefficientSpace [CompleteSpace X] (hν : MemLp id p ν) :
+theorem _root_.MeasureTheory.MemLp.completeSpace_finiteCoefficientSpace [CompleteSpace X]
+    (hν : MemLp id p ν) :
     CompleteSpace (finiteCoefficientSpace hν ι X) := by
   by_cases h0 : eLpNorm id p ν = 0
   · have hbot : finiteCoefficientSpace hν ι X = ⊥ := by

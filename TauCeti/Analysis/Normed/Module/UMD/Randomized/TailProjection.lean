@@ -19,7 +19,8 @@ import TauCeti.Probability.RandomSums.Bochner
 
 Give each coordinate of a finite Rademacher sum a time `τ i`. The tail projection at time
 `j` keeps exactly the coordinates with `j ≤ τ i`. Using these projections on the jumps of
-a martingale and the identity on its initial value stops each coordinate at its own time.
+a martingale and the identity on its initial value stops coordinate `i` at its assigned time
+clamped to the test window `[a,b]`, namely `max a (min (τ i) b)`.
 The terminal estimate is Stein's inequality for arbitrarily ordered times, with the upper randomized
 bound of the fibre and no loss in the constant.
 

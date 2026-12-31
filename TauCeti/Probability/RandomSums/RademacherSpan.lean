@@ -111,6 +111,6 @@ variable [CompleteSpace E]
 
 /-- The finite Rademacher span of a Banach space is complete in its random-sum norm. -/
 instance : CompleteSpace (rademacherSpan q ι E) :=
-  completeSpace_finiteCoefficientSpace _
+  (isUnitLaw_rademacherMeasure.memLp_id q).completeSpace_finiteCoefficientSpace
 
 end TauCeti
