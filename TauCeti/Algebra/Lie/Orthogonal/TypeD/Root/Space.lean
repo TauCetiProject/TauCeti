@@ -368,15 +368,14 @@ theorem toEnd_typeDDiagonalCartan_matrix_eq_toLin_diagonal (A : typeDDiagonalCar
       Matrix.toLin (Matrix.stdBasis K (ι ⊕ ι) (ι ⊕ ι))
         (Matrix.stdBasis K (ι ⊕ ι) (ι ⊕ ι))
         (Matrix.diagonal fun p : (ι ⊕ ι) × (ι ⊕ ι) => typeDMatrixWeight p.1 p.2 A) := by
-  refine (Matrix.stdBasis K (ι ⊕ ι) (ι ⊕ ι)).ext fun p => ?_
-  rw [LieModule.toEnd_apply_apply, Matrix.toLin_self,
-    Finset.sum_eq_single p (fun q _ hq => by rw [Matrix.diagonal_apply_ne _ hq, zero_smul])
-      (by simp),
-    Matrix.diagonal_apply_eq, Matrix.stdBasis_eq_single]
-  ext a b
-  rw [typeDMatrixWeight_apply]
-  simp only [LieSubalgebra.coe_bracket_of_module]
-  rw [lie_single_of_isDiag (mem_typeDDiagonalCartan_iff_isDiag.mp A.property)]
+  let D : diagonalCartan K (ι ⊕ ι) :=
+    ⟨A, mem_diagonalCartan_iff_isDiag.mpr (mem_typeDDiagonalCartan_iff_isDiag.mp A.property)⟩
+  -- Both restrictions act by the same ambient commutator; identify the acting endomorphism.
+  have h : LieModule.toEnd K (typeDDiagonalCartan K ι) (Matrix (ι ⊕ ι) (ι ⊕ ι) K) A =
+      LieModule.toEnd K (diagonalCartan K (ι ⊕ ι)) (Matrix (ι ⊕ ι) (ι ⊕ ι) K) D := by
+    ext X a b
+    simp only [LieModule.toEnd_apply_apply, LieSubalgebra.coe_bracket_of_module, D]
+  simp only [h, toEnd_diagonalCartan_eq_toLin_diagonal, typeDMatrixWeight_apply, D]
 
 /-- Over a reduced ring, the root spaces for the split diagonal Cartan are honest simultaneous
 eigenspaces rather than merely generalized eigenspaces. -/

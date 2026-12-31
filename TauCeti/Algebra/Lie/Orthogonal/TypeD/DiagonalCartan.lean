@@ -152,6 +152,32 @@ private theorem exists_isRegular_typeDDiagonalValue_sub (h2 : IsRegular (2 : K))
 
 end Ring
 
+section Commutator
+
+variable [NonUnitalNonAssocCommRing K] [DecidableEq ι] [Fintype ι]
+
+/-- Commutation with the matrix `diag(d, -d)` scales each matrix entry by the difference of its two
+coordinate weights. -/
+@[simp]
+theorem typeDDiagonalMatrix_lie_apply (d : ι → K) (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K)
+    (a b : ι ⊕ ι) :
+    ⁅typeDDiagonalMatrix d, X⁆ a b =
+      (typeDDiagonalValue d a - typeDDiagonalValue d b) * X a b := by
+  simpa only [typeDDiagonalMatrix, diagonal_apply_eq] using
+    lie_apply_of_isDiag (isDiag_diagonal (typeDDiagonalValue d)) X a b
+
+/-- Bracketing in the reverse order with the matrix `diag(d, -d)` scales each matrix entry by the
+reverse weight difference. -/
+@[simp]
+theorem lie_typeDDiagonalMatrix_apply (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) (d : ι → K)
+    (a b : ι ⊕ ι) :
+    ⁅X, typeDDiagonalMatrix d⁆ a b =
+      (typeDDiagonalValue d b - typeDDiagonalValue d a) * X a b := by
+  simpa only [typeDDiagonalMatrix, diagonal_apply_eq] using
+    lie_apply_of_isDiag_right (isDiag_diagonal (typeDDiagonalValue d)) X a b
+
+end Commutator
+
 variable [CommRing K] [DecidableEq ι] [Fintype ι]
 
 /-- Every `diag(d, -d)` is skew-adjoint for the split type-`D` form. -/
@@ -231,16 +257,6 @@ instance : IsLieAbelian (typeDDiagonalCartan K ι) where
 
 section
 
-/-- The adjoint action of the matrix `diag(d, -d)` scales each matrix entry by the difference of
-its two coordinate weights. -/
-@[simp]
-theorem typeDDiagonalMatrix_lie_apply (d : ι → K) (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K)
-    (a b : ι ⊕ ι) :
-    ⁅typeDDiagonalMatrix d, X⁆ a b =
-      (typeDDiagonalValue d a - typeDDiagonalValue d b) * X a b := by
-  simpa only [typeDDiagonalMatrix, diagonal_apply_eq] using
-    lie_apply_of_isDiag (isDiag_diagonal (typeDDiagonalValue d)) X a b
-
 /-- The adjoint action of the bundled Cartan element `diag(d, -d)` has the same entrywise normal
 form. -/
 theorem typeDDiagonalEquiv_lie_apply (d : ι → K) (X : LieAlgebra.Orthogonal.typeD ι K)
@@ -251,19 +267,6 @@ theorem typeDDiagonalEquiv_lie_apply (d : ι → K) (X : LieAlgebra.Orthogonal.t
         (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) a b := by
   simpa only [LieSubalgebra.coe_bracket_of_module, coe_typeDDiagonalEquiv_apply,
     LieSubalgebra.coe_bracket] using typeDDiagonalMatrix_lie_apply d X a b
-
-/-- Bracketing in the reverse order with the matrix `diag(d, -d)` scales each matrix entry by the
-reverse weight difference. -/
-@[simp]
-theorem lie_typeDDiagonalMatrix_apply (X : Matrix (ι ⊕ ι) (ι ⊕ ι) K) (d : ι → K)
-    (a b : ι ⊕ ι) :
-    ⁅X, typeDDiagonalMatrix d⁆ a b =
-      (typeDDiagonalValue d b - typeDDiagonalValue d a) * X a b := by
-  have hskew :
-      ⁅X, typeDDiagonalMatrix d⁆ = -⁅typeDDiagonalMatrix d, X⁆ :=
-    (lie_skew _ _).symm
-  rw [hskew, Matrix.neg_apply, typeDDiagonalMatrix_lie_apply]
-  ring
 
 /-- Bracketing in the reverse order with the bundled Cartan element `diag(d, -d)` has the same
 entrywise normal form. -/

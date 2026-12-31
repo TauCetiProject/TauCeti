@@ -309,7 +309,7 @@ theorem typeBDiagonalMatrix_lie_sumRootGenerator (d : ι → K) (i j : ι) :
     ⁅(⟨typeBDiagonalMatrix d, typeBDiagonalMatrix_mem_typeB d⟩ :
         LieAlgebra.Orthogonal.typeB ι K), typeBSumRootGenerator (K := K) i j⁆ =
       (d i + d j) • typeBSumRootGenerator i j := by
-  have hd := mem_diagonalCartan_iff_isDiag.mp (typeBDiagonalMatrix_mem_diagonalCartan (K := K) d)
+  have hd := isDiag_typeBDiagonalMatrix d
   apply Subtype.ext
   rw [LieSubalgebra.coe_bracket, SetLike.val_smul, coe_typeBSumRootGenerator,
     typeBSumRootMatrix_def, lie_sub, lie_single_of_isDiag hd,
@@ -322,7 +322,7 @@ theorem typeBDiagonalMatrix_lie_sumNegativeRootGenerator (d : ι → K) (i j : �
     ⁅(⟨typeBDiagonalMatrix d, typeBDiagonalMatrix_mem_typeB d⟩ :
         LieAlgebra.Orthogonal.typeB ι K), typeBSumNegativeRootGenerator (K := K) i j⁆ =
       -(d i + d j) • typeBSumNegativeRootGenerator i j := by
-  have hd := mem_diagonalCartan_iff_isDiag.mp (typeBDiagonalMatrix_mem_diagonalCartan (K := K) d)
+  have hd := isDiag_typeBDiagonalMatrix d
   apply Subtype.ext
   rw [LieSubalgebra.coe_bracket, SetLike.val_smul, coe_typeBSumNegativeRootGenerator,
     typeBSumNegativeRootMatrix_def, lie_sub, lie_single_of_isDiag hd,

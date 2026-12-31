@@ -103,6 +103,10 @@ theorem typeBDiagonalMatrix_apply (d : ι → K) (i j : Unit ⊕ ι ⊕ ι) :
     typeBDiagonalMatrix d i j = if i = j then typeBDiagonalValue d i else 0 :=
   (rfl)
 
+/-- Every `diag(0, d, -d)` is a diagonal matrix. -/
+theorem isDiag_typeBDiagonalMatrix (d : ι → K) : (typeBDiagonalMatrix d).IsDiag :=
+  isDiag_diagonal _
+
 end ZeroNeg
 
 section NegZeroClass
@@ -120,11 +124,6 @@ end Elementary
 
 variable {K : Type u} [CommRing K]
 variable {ι : Type*} [DecidableEq ι] [Fintype ι]
-
-/-- Every `diag(0, d, -d)` lies in the ambient diagonal Cartan subalgebra of matrices. -/
-theorem typeBDiagonalMatrix_mem_diagonalCartan (d : ι → K) :
-    typeBDiagonalMatrix d ∈ diagonalCartan K (Unit ⊕ ι ⊕ ι) :=
-  diagonal_mem_diagonalCartan (typeBDiagonalValue d)
 
 /-- Every `diag(0, d, -d)` is skew-adjoint for the split type-`B` form. -/
 theorem typeBDiagonalMatrix_mem_typeB (d : ι → K) :
@@ -327,19 +326,9 @@ theorem lie_typeBDiagonalEquiv_apply (X : LieAlgebra.Orthogonal.typeB ι K) (d :
         LieAlgebra.Orthogonal.typeB ι K) : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b =
       (typeBDiagonalValue d b - typeBDiagonalValue d a) *
         (X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b := by
-  have h := lie_apply_of_isDiag
-    (isDiag_diagonal (typeBDiagonalValue d))
-    (X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b
-  -- Identify the public type-`B` diagonal with the ambient diagonal used by the generic theorem.
-  change (⁅typeBDiagonalMatrix d,
-    (X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K)⁆ :
-      Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b = _ at h
-  -- Coerce the type-`B` bracket to matrices and reverse its order.
-  change (⁅(X : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K),
-    typeBDiagonalMatrix d⁆ : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) a b = _
-  rw [(lie_skew _ _).symm, Matrix.neg_apply, h]
-  simp only [diagonal_apply_eq]
-  ring
+  rw [LieSubalgebra.coe_bracket, coe_typeBDiagonalEquiv_apply,
+    lie_apply_of_isDiag_right (isDiag_typeBDiagonalMatrix d)]
+  simp only [typeBDiagonalMatrix_apply, ite_true]
 
 /-- When multiplication by `2` is injective, membership in the type-`B` diagonal Cartan is
 equivalent to being diagonal as an ambient matrix. Skew-adjointness then forces the middle entry

@@ -149,7 +149,7 @@ theorem toEnd_typeBDiagonalCartan_matrix_eq_toLin_diagonal (A : typeBDiagonalCar
           typeBMatrixWeight p.1 p.2 A) := by
   obtain ⟨d, hd⟩ := mem_typeBDiagonalCartan_iff.mp A.property
   let D : diagonalCartan K (Unit ⊕ ι ⊕ ι) :=
-    ⟨typeBDiagonalMatrix d, typeBDiagonalMatrix_mem_diagonalCartan d⟩
+    ⟨typeBDiagonalMatrix d, mem_diagonalCartan_iff_isDiag.mpr (isDiag_typeBDiagonalMatrix d)⟩
   -- Both restrictions act by the same ambient commutator; identify the acting endomorphism.
   have h : LieModule.toEnd K (typeBDiagonalCartan K ι)
       (Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K) A =
@@ -200,8 +200,7 @@ theorem typeBDiagonalCartan_lie_apply (A : typeBDiagonalCartan K ι)
         X⁆ a b = typeBMatrixWeight a b A * X a b := by
   have hA : (A : Matrix (Unit ⊕ ι ⊕ ι) (Unit ⊕ ι ⊕ ι) K).IsDiag := by
     obtain ⟨d, hd⟩ := mem_typeBDiagonalCartan_iff.mp A.property
-    rw [hd]
-    exact mem_diagonalCartan_iff_isDiag.mp (typeBDiagonalMatrix_mem_diagonalCartan d)
+    exact hd ▸ isDiag_typeBDiagonalMatrix d
   rw [lie_apply_of_isDiag hA, typeBMatrixWeight_apply]
 
 /-- An entry of a generalized root vector vanishes when its weight difference from the root is

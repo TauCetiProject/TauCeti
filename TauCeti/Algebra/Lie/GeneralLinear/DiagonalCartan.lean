@@ -50,7 +50,8 @@ here, and the Cartan subalgebra has to be produced by hand.
 * `TauCeti.diagonalCartan_normalizer_eq_self`: the diagonal Cartan is self-normalizing.
 * `TauCeti.lie_eq_zero_of_isDiag`: two diagonal matrices have vanishing commutator.
 * `TauCeti.lie_apply_of_isDiag`: commutation with a diagonal matrix `A` is entrywise scaling, by
-  `A a a - A b b` in the `(a, b)` entry.
+  `A a a - A b b` in the `(a, b)` entry; `TauCeti.lie_apply_of_isDiag_right` is the version for
+  `⁅B, A⁆`.
 * `TauCeti.lie_single_of_isDiag`: for diagonal `A`, every multiple of the matrix unit `Eᵢⱼ`
   satisfies the eigenvector equation of `ad A` with scalar the difference `A i i - A j j`.
 * `TauCeti.lie_lie_single_eq_smul_of_isDiag`: bracketing a vector satisfying `⁅A, v⁆ = c • v` for a
@@ -114,6 +115,13 @@ theorem lie_apply_of_isDiag {A : Matrix n n R} (hA : A.IsDiag) (B : Matrix n n R
   rw [← hA.diagonal_diag, Ring.lie_def]
   simp only [Matrix.sub_apply, diagonal_mul, mul_diagonal, diagonal_apply_eq, sub_mul,
     mul_comm (B a b)]
+
+/-- Commutation with a diagonal matrix `A` in the second argument is entrywise scaling by the
+reversed difference: `⁅B, A⁆` has `(a, b)` entry `(A b b - A a a) * B a b`. -/
+theorem lie_apply_of_isDiag_right {A : Matrix n n R} (hA : A.IsDiag) (B : Matrix n n R) (a b : n) :
+    ⁅B, A⁆ a b = (A b b - A a a) * B a b := by
+  rw [← neg_sub (A a a), neg_mul, ← lie_apply_of_isDiag hA, Ring.lie_def, Ring.lie_def,
+    ← neg_sub (A * B), Matrix.neg_apply]
 
 /-- For a diagonal matrix `A`, the matrix `c Eᵢⱼ` satisfies the eigenvector equation for
 commutation with `A`, with scalar the difference `A i i - A j j` of diagonal entries. This is the

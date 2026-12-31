@@ -489,7 +489,7 @@ theorem typeBDiagonalMatrix_lie_differenceRootGenerator (d : ι → K) (i j : ι
     ⁅(⟨typeBDiagonalMatrix d, typeBDiagonalMatrix_mem_typeB d⟩ :
         LieAlgebra.Orthogonal.typeB ι K), typeBDifferenceRootGenerator (K := K) i j hij⁆ =
       (d i - d j) • typeBDifferenceRootGenerator i j hij := by
-  have hd := mem_diagonalCartan_iff_isDiag.mp (typeBDiagonalMatrix_mem_diagonalCartan (K := K) d)
+  have hd := isDiag_typeBDiagonalMatrix d
   apply Subtype.ext
   rw [LieSubalgebra.coe_bracket, SetLike.val_smul, coe_typeBDifferenceRootGenerator,
     typeBDifferenceRootMatrix_def, lie_sub, lie_single_of_isDiag hd,
@@ -502,7 +502,7 @@ theorem typeBDiagonalMatrix_lie_shortRootGenerator (d : ι → K) (i : ι) :
     ⁅(⟨typeBDiagonalMatrix d, typeBDiagonalMatrix_mem_typeB d⟩ :
         LieAlgebra.Orthogonal.typeB ι K), typeBShortRootGenerator (K := K) i⁆ =
       d i • typeBShortRootGenerator i := by
-  have hd := mem_diagonalCartan_iff_isDiag.mp (typeBDiagonalMatrix_mem_diagonalCartan (K := K) d)
+  have hd := isDiag_typeBDiagonalMatrix d
   apply Subtype.ext
   rw [LieSubalgebra.coe_bracket, SetLike.val_smul, coe_typeBShortRootGenerator,
     typeBShortRootMatrix_def, lie_sub, lie_single_of_isDiag hd,
@@ -515,7 +515,7 @@ theorem typeBDiagonalMatrix_lie_shortNegativeRootGenerator (d : ι → K) (i : �
     ⁅(⟨typeBDiagonalMatrix d, typeBDiagonalMatrix_mem_typeB d⟩ :
         LieAlgebra.Orthogonal.typeB ι K), typeBShortNegativeRootGenerator (K := K) i⁆ =
       -(d i) • typeBShortNegativeRootGenerator i := by
-  have hd := mem_diagonalCartan_iff_isDiag.mp (typeBDiagonalMatrix_mem_diagonalCartan (K := K) d)
+  have hd := isDiag_typeBDiagonalMatrix d
   apply Subtype.ext
   rw [LieSubalgebra.coe_bracket, SetLike.val_smul, coe_typeBShortNegativeRootGenerator,
     typeBShortNegativeRootMatrix_def, lie_sub, lie_single_of_isDiag hd,

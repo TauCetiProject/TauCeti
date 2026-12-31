@@ -64,11 +64,12 @@ larger than the centre. No invertibility of the size of the matrices is needed, 
 statement is proved uniformly in the index type, the case of at most one index being the abelian
 one, where the radical and the centre are both everything.
 
-Only the results about ideals are stated over a field, because the generation argument divides by an
-arbitrary nonzero matrix entry. The matrix-unit bracket identities need only a ring, and
-perfectness of `sl n R` — which divides by `2` alone — is stated over a commutative ring in which
-`2` is a unit, non-solvability adding only `Nontrivial R`; the radical computation specialises these
-to a field.
+The results about ideals are stated over a field, because the generation argument divides by an
+arbitrary nonzero matrix entry; only its first step, `TauCeti.single_mem_of_diagonal_mem`, is stated
+over a commutative ring, for two diagonal entries that differ by a unit. The matrix-unit bracket
+identities need only a ring, and perfectness of `sl n R` — which divides by `2` alone — is stated
+over a commutative ring in which `2` is a unit, non-solvability adding only `Nontrivial R`; the
+radical computation specialises these to a field.
 
 The bracket against a diagonal matrix comes from `TauCeti.lie_single_of_isDiag`.
 The matrix-unit bracket identities are supplied by
@@ -93,33 +94,35 @@ variable {R : Type*} {n : Type*} [DecidableEq n] [Fintype n]
 
 /-! ### Matrix units inside a Lie ideal -/
 
-section Ideals
-
-variable {K : Type*} [Field K] (I : LieIdeal K (Matrix n n K))
-
-/-- **A diagonal element of a Lie ideal separating two indices contributes their matrix unit.** -/
-theorem single_mem_of_diagonal_mem {d : n → K} (hd : diagonal d ∈ I) {p q : n}
-    (hpq : d p ≠ d q) (c : K) : single p q c ∈ I := by
-  have hmem := lie_mem_left K (Matrix n n K) I _ (single p q ((d p - d q)⁻¹ * c)) hd
-  rwa [lie_single_of_isDiag (isDiag_diagonal d), diagonal_apply_eq,
-    diagonal_apply_eq, smul_single, smul_eq_mul, ← mul_assoc,
-    mul_inv_cancel₀ (sub_ne_zero.mpr hpq), one_mul] at hmem
+/-- **A diagonal element of a Lie ideal separating two indices contributes their matrix unit.** Over
+a commutative ring the two diagonal entries have to differ by a unit; over a field this only says
+that they are different. -/
+theorem single_mem_of_diagonal_mem [CommRing R] (I : LieIdeal R (Matrix n n R)) {d : n → R}
+    (hd : diagonal d ∈ I) {p q : n} (hpq : IsUnit (d p - d q)) (c : R) : single p q c ∈ I := by
+  obtain ⟨t, ht⟩ := hpq.exists_right_inv
+  have hmem := lie_mem_left R (Matrix n n R) I _ (single p q (t * c)) hd
+  rwa [lie_single_of_isDiag (isDiag_diagonal d), diagonal_apply_eq, diagonal_apply_eq, smul_single,
+    smul_eq_mul, ← mul_assoc, ht, one_mul] at hmem
 
 /-- **A Lie ideal containing a difference of diagonal matrix units contains the matrix unit between
-any two indices that the difference separates**, the separation being read off from the diagonal
-entries of `Eₐₐ - E_bb`.
+any two indices that the difference separates by a unit**, the separation being read off from the
+diagonal entries of `Eₐₐ - E_bb`.
 
 This is the shape in which the generation argument below applies
 `TauCeti.single_mem_of_diagonal_mem`, so it stays private. -/
-private theorem single_mem_of_single_self_sub_single_self_mem {a b : n}
-    (hmem : single a a (1 : K) - single b b (1 : K) ∈ I) {p q : n}
-    (hpq : (single a a (1 : K) - single b b (1 : K)) p p
-        ≠ (single a a (1 : K) - single b b (1 : K)) q q) (c : K) :
+private theorem single_mem_of_single_self_sub_single_self_mem [CommRing R]
+    (I : LieIdeal R (Matrix n n R)) {a b : n} (hmem : single a a (1 : R) - single b b (1 : R) ∈ I)
+    {p q : n} (hpq : IsUnit ((single a a (1 : R) - single b b (1 : R)) p p
+      - (single a a (1 : R) - single b b (1 : R)) q q)) (c : R) :
     single p q c ∈ I := by
-  rw [← Matrix.diagonal_single a (1 : K), ← Matrix.diagonal_single b (1 : K),
+  rw [← Matrix.diagonal_single a (1 : R), ← Matrix.diagonal_single b (1 : R),
     Matrix.diagonal_sub] at hmem hpq
   rw [diagonal_apply_eq, diagonal_apply_eq] at hpq
   exact single_mem_of_diagonal_mem I hmem hpq c
+
+section Ideals
+
+variable {K : Type*} [Field K] (I : LieIdeal K (Matrix n n K))
 
 /-- **An element of a Lie ideal with a nonzero off-diagonal entry contributes the transposed matrix
 unit there.** -/
@@ -160,8 +163,8 @@ theorem slIdeal_le_of_single_mem (htwo : (2 : K) ≠ 0) {a b : n} (hab : a ≠ b
           simp [hpb.symm, hpa.symm]
         rw [hrhs]
         exact one_ne_zero
-    exact ⟨single_mem_of_single_self_sub_single_self_mem I hsub hsep c,
-      single_mem_of_single_self_sub_single_self_mem I hsub hsep.symm c⟩
+    exact ⟨single_mem_of_single_self_sub_single_self_mem I hsub (sub_ne_zero.mpr hsep).isUnit c,
+      single_mem_of_single_self_sub_single_self_mem I hsub (sub_ne_zero.mpr hsep.symm).isUnit c⟩
   -- Hence every difference of diagonal units.
   have hdiff : ∀ (p q : n) (c : K), single p p c - single q q c ∈ I := by
     have key : ∀ (p : n) (c : K), single p p c - single b b c ∈ I := by
@@ -186,7 +189,8 @@ theorem slIdeal_le_of_single_mem (htwo : (2 : K) ≠ 0) {a b : n} (hab : a ≠ b
     have hsep : (single p p (1 : K) - single b b (1 : K)) p p
         ≠ (single p p (1 : K) - single b b (1 : K)) q q := by
       simp [hpb.symm, hqb.symm, hpq]
-    exact single_mem_of_single_self_sub_single_self_mem I (hdiff p b 1) hsep c
+    exact single_mem_of_single_self_sub_single_self_mem I (hdiff p b 1)
+      (sub_ne_zero.mpr hsep).isUnit c
   intro A hA
   rw [← LieSubmodule.mem_toSubmodule]
   exact mem_of_trace_eq_zero_of_single_mem (fun hpq c => hoff hpq c) (fun p q c => hdiff p q c)
@@ -212,7 +216,7 @@ theorem slIdeal_le_of_notMem_center (htwo : (2 : K) ≠ 0) {x : Matrix n n K} (h
         rw [Matrix.smul_one_eq_diagonal]
         exact hx'.trans (congrArg diagonal (funext fun i ↦ hall i k))
     exact slIdeal_le_of_single_mem I htwo (fun h => hpq (by rw [h]))
-      (single_mem_of_diagonal_mem I hxd hpq 1)
+      (single_mem_of_diagonal_mem I hxd (sub_ne_zero.mpr hpq).isUnit 1)
   · obtain ⟨i, j, hij, hxij⟩ : ∃ i j : n, i ≠ j ∧ x i j ≠ 0 := by simpa using hoff
     exact slIdeal_le_of_single_mem I htwo hij.symm
       (single_mem_of_apply_ne_zero I htwo hxI hij hxij 1)

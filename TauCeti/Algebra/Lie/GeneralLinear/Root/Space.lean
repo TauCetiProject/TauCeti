@@ -47,8 +47,9 @@ so triangularizability holds over an arbitrary commutative ring with no algebrai
   basis, for `A` in the diagonal Cartan subalgebra.
 * `TauCeti.rootSpace_diagonalCartan_eq_weightSpace`: over a reduced ring, the generalized weight
   spaces are honest simultaneous eigenspaces.
-* `TauCeti.mem_rootSpace_diagonalCartan_iff`: over a domain, a matrix lies in the root space of `χ`
-  exactly when its `(a, b)` entry vanishes for every pair with `εₐ - ε_b ≠ χ`.
+* `TauCeti.mem_rootSpace_diagonalCartan_iff`: over a commutative ring without zero divisors, a
+  matrix lies in the root space of `χ` exactly when its `(a, b)` entry vanishes
+  for every pair with `εₐ - ε_b ≠ χ`.
 * `TauCeti.iSup_rootSpace_glWeightSub_eq_top`: over any commutative ring, `gl n R` is spanned by
   the root spaces of the weights `εₐ - ε_b`; `TauCeti.iSup_rootSpace_eq_top` is the same statement
   indexed by the weights themselves, where each root space occurs once and the supremum is the root
@@ -71,8 +72,9 @@ The spanning statements `TauCeti.iSup_rootSpace_glWeightSub_eq_top` and
 commutative ring. Collapsing a generalized eigenspace of a diagonal operator to the eigenspace
 needs `[IsReduced R]`, and no more: that is the hypothesis of
 `TauCeti.rootSpace_diagonalCartan_eq_weightSpace`. Everything that then *computes* a root space,
-rather than merely placing an element in one, assumes `[IsDomain R]`, which is what cancels a
-nonzero difference of weights.
+rather than merely placing an element in one, must cancel a nonzero difference of weights: the
+entrywise criterion `TauCeti.mem_rootSpace_diagonalCartan_iff` assumes `[NoZeroDivisors R]`, and
+its consequences assume `[IsDomain R]`.
 
 The hypothesis `(2 : R) ≠ 0` in `TauCeti.rootSpace_glWeightSub_eq_span` is not an artefact. In
 characteristic two `εᵢ - εⱼ = εⱼ - εᵢ`, so `Eᵢⱼ` and `Eⱼᵢ` share a root space and that root space
@@ -170,16 +172,17 @@ theorem mem_rootSpace_diagonalCartan_of_forall {χ : Module.Dual R (diagonalCart
   · rw [← glWeightSub_apply a b A, hab]
   · rw [h a b hab, mul_zero, mul_zero]
 
-/-- **The weight spaces of `gl n R`, over a domain**: for `[IsDomain R]`, a matrix lies in the root
-space of a functional `χ` on the diagonal Cartan subalgebra exactly when its `(a, b)` entry vanishes
-for every pair with `εₐ - ε_b ≠ χ`. The domain hypothesis is used only for the forward implication,
-where it cancels the nonzero factor `εₐ - ε_b - χ`; the passage to honest weight spaces that
-implication also invokes, `TauCeti.rootSpace_diagonalCartan_eq_weightSpace`, needs only
-`[IsReduced R]`. The converse is `TauCeti.mem_rootSpace_diagonalCartan_of_forall`, which holds over
-any commutative ring. No hypothesis on the characteristic is needed, since the statement does not
-separate `εᵢ - εⱼ` from `εⱼ - εᵢ`. -/
+/-- **The weight spaces of `gl n R`, without zero divisors**: for `[NoZeroDivisors R]`, a matrix
+lies in the root space of a functional `χ` on the diagonal Cartan subalgebra exactly when its
+`(a, b)` entry vanishes for every pair with `εₐ - ε_b ≠ χ`. The hypothesis on zero divisors is used
+only for the forward implication, where it cancels the nonzero factor `εₐ - ε_b - χ`; the passage to
+honest weight spaces that implication also invokes,
+`TauCeti.rootSpace_diagonalCartan_eq_weightSpace`, needs only `[IsReduced R]`. The converse is
+`TauCeti.mem_rootSpace_diagonalCartan_of_forall`, which holds over any commutative ring. No
+hypothesis on the characteristic is needed, since the statement does not separate `εᵢ - εⱼ` from
+`εⱼ - εᵢ`. -/
 @[simp]
-theorem mem_rootSpace_diagonalCartan_iff [IsDomain R] (χ : Module.Dual R (diagonalCartan R n))
+theorem mem_rootSpace_diagonalCartan_iff [NoZeroDivisors R] (χ : Module.Dual R (diagonalCartan R n))
     (B : Matrix n n R) :
     B ∈ LieAlgebra.rootSpace (diagonalCartan R n) χ ↔
       ∀ a b, glWeightSub R n a b ≠ χ → B a b = 0 := by
