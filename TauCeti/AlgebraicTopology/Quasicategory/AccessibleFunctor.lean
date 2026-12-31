@@ -80,15 +80,6 @@ lemma PreservesCardinalFilteredColimits.isAccessibleFunctor (f : C ⟶ D) (κ : 
 
 namespace IsAccessibleFunctor
 
-/-- An accessible map preserves `κ`-filtered colimits for some regular cardinal `κ` above any given
-cardinal `μ`. -/
-theorem exists_isRegular_gt (f : C ⟶ D) [IsAccessibleFunctor.{w} f] (μ : Cardinal.{w}) :
-    ∃ κ : Cardinal.{w}, μ < κ ∧ κ.IsRegular ∧ PreservesCardinalFilteredColimits f κ := by
-  obtain ⟨κ, hκ, _⟩ := exists_cardinal.{w} f
-  exact ⟨Order.succ (μ ⊔ κ), Order.lt_succ_of_le le_sup_left,
-    isRegular_succ (hκ.aleph0_le.trans le_sup_right),
-    .of_le f (le_sup_right.trans (Order.le_succ (μ ⊔ κ)))⟩
-
 /-- For a `w`-small family of accessible maps of simplicial sets and a cardinal `μ` in universe
 `w`, there is a regular cardinal `κ > μ` such that every map in the family preserves
 `κ`-filtered colimits. -/
@@ -107,6 +98,13 @@ theorem exists_isRegular_gt_forall {ι : Type*} [Small.{w} ι] {X Y : ι → SSe
     _ ≤ μ ⊔ b := le_sup_right
     _ ≤ μ ⊔ b ⊔ ℵ₀ := le_sup_left
     _ ≤ Order.succ (μ ⊔ b ⊔ ℵ₀) := Order.le_succ _
+
+/-- An accessible map preserves `κ`-filtered colimits for some regular cardinal `κ` above any given
+cardinal `μ`. -/
+theorem exists_isRegular_gt (f : C ⟶ D) [IsAccessibleFunctor.{w} f] (μ : Cardinal.{w}) :
+    ∃ κ : Cardinal.{w}, μ < κ ∧ κ.IsRegular ∧ PreservesCardinalFilteredColimits f κ := by
+  obtain ⟨κ, hμ, hκ, h⟩ := exists_isRegular_gt_forall (fun _ : PUnit ↦ f) μ
+  exact ⟨κ, hμ, hκ, h ⟨⟩⟩
 
 /-- Isomorphisms are accessible. -/
 instance of_isIso (f : C ⟶ D) [IsIso f] : IsAccessibleFunctor.{w} f :=
