@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Basic
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Gluing
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Reparam
@@ -35,6 +38,10 @@ interval, of any kind; on a compact interval this is absolute continuity
   continuous curve in finite dimension is differentiable almost everywhere on an open set.
 * `TauCeti.LocallyAbsolutelyContinuousOn.comp_monotoneOn`: composition with an increasing locally
   absolutely continuous function.
+* `TauCeti.LocallyAbsolutelyContinuousOn.add`, `TauCeti.LocallyAbsolutelyContinuousOn.smul`,
+  `TauCeti.LocallyAbsolutelyContinuousOn.const_smul`: sums and products.
+* `ContDiffOn.locallyAbsolutelyContinuousOn_iteratedDeriv`: if `f` is `C^n` on an open set and its
+  derivative of order `n` is locally absolutely continuous, then so are those of lower order.
 -/
 
 public section
@@ -204,6 +211,51 @@ theorem ae_differentiableAt_of_mem {E : Type*} [NormedAddCommGroup E] [NormedSpa
     exact huv.boundedVariationOn.mono (inter_subset_right.trans Icc_subset_uIcc)
   exact (ae_restrict_iff' measurableSet_Ioo).mpr (hbv.ae_differentiableAt_of_mem isOpen_Ioo)
 
+section Algebra
+
+variable {F : Type*} [SeminormedAddCommGroup F] {u v : ℝ → F}
+
+/-- The sum of two locally absolutely continuous functions is locally absolutely continuous. -/
+theorem add (hu : LocallyAbsolutelyContinuousOn u s) (hv : LocallyAbsolutelyContinuousOn v s) :
+    LocallyAbsolutelyContinuousOn (u + v) s := fun _ _ hab ↦ (hu hab).add (hv hab)
+
+variable {M : Type*} [SeminormedRing M] [Module M F] [NormSMulClass M F]
+
+/-- The product of a locally absolutely continuous scalar function and a locally absolutely
+continuous function is locally absolutely continuous. -/
+theorem smul {w : ℝ → M} (hw : LocallyAbsolutelyContinuousOn w s)
+    (hu : LocallyAbsolutelyContinuousOn u s) : LocallyAbsolutelyContinuousOn (w • u) s :=
+  fun _ _ hab ↦ (hw hab).smul (hu hab)
+
+/-- A constant multiple of a locally absolutely continuous function is locally absolutely
+continuous. -/
+theorem const_smul (c : M) (hu : LocallyAbsolutelyContinuousOn u s) :
+    LocallyAbsolutelyContinuousOn (c • u) s := fun _ _ hab ↦ (hu hab).const_smul c
+
+end Algebra
+
 end LocallyAbsolutelyContinuousOn
+
+section ContDiffOn
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {s : Set ℝ}
+
+/-- A `C¹` function on a set is locally absolutely continuous on it. -/
+theorem _root_.ContDiffOn.locallyAbsolutelyContinuousOn (hf : ContDiffOn ℝ 1 f s) :
+    LocallyAbsolutelyContinuousOn f s :=
+  fun _ _ hab ↦ (hf.mono hab).absolutelyContinuousOnInterval
+
+/-- If `f` is `C^n` on an open set and its derivative of order `n` is locally absolutely continuous
+there, then so are its derivatives of lower order. -/
+theorem _root_.ContDiffOn.locallyAbsolutelyContinuousOn_iteratedDeriv {n k : ℕ}
+    (hf : ContDiffOn ℝ n f s) (hs : IsOpen s)
+    (hac : LocallyAbsolutelyContinuousOn (iteratedDeriv n f) s) (hk : k ≤ n) :
+    LocallyAbsolutelyContinuousOn (iteratedDeriv k f) s := by
+  obtain rfl | hk := hk.eq_or_lt
+  · exact hac
+  · have hk' : ((1 + k : ℕ) : WithTop ℕ∞) ≤ n := by exact_mod_cast (by omega : 1 + k ≤ n)
+    exact ((hf.of_le hk').iteratedDeriv_of_isOpen (m := 1) hs).locallyAbsolutelyContinuousOn
+
+end ContDiffOn
 
 end TauCeti

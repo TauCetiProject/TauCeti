@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Prod
 
 /-!
@@ -26,6 +28,8 @@ length `h > 0` by `h⁻¹ * ∫⁻ r in Ioc t (t + h), f r` into a bound of its 
 
 * `TauCeti.lintegral_setLIntegral_Ioc_add`:
   `∫⁻ t, ∫⁻ r in Ioc t (t + h), f r = ENNReal.ofReal h * ∫⁻ r, f r`.
+* `MeasureTheory.Integrable.intervalIntegral_add`: for an integrable `f`, the window integral
+  `t ↦ ∫ r in t..t + h, f r` is integrable.
 * `TauCeti.setLIntegral_setLIntegral_Ioc_add_le`: the windows starting in `Ioc a (b - h)` give at
   most `ENNReal.ofReal h * ∫⁻ r in Ioc a b, f r`.
 * `TauCeti.intervalIntegral_add_right_le_of_forall_le`: moving the window `[a, b]` to the right does
@@ -60,6 +64,26 @@ theorem lintegral_setLIntegral_Ioc_add {f : ℝ → ℝ≥0∞} (hf : AEMeasurab
   rw [lintegral_lintegral_swap hmeas]
   simp_rw [hswap, lintegral_indicator_const measurableSet_Ico, Real.volume_Ico, sub_sub_cancel]
   rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top, mul_comm]
+
+/-- The integral of an integrable function over the sliding window from `t` to `t + h` is an
+integrable function of `t`. -/
+theorem _root_.MeasureTheory.Integrable.intervalIntegral_add {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : ℝ → E} (hf : Integrable f) (h : ℝ) :
+    Integrable fun t ↦ ∫ r in t..t + h, f r := by
+  wlog hh : 0 ≤ h generalizing h
+  · -- A window of negative length is a translate of one of positive length, traversed backwards.
+    have hi : Integrable fun t ↦ ∫ r in t..t + -h, f r := this (-h) (by linarith)
+    refine (hi.comp_add_right h).neg.congr (.of_forall fun t ↦ ?_)
+    rw [Pi.neg_apply, add_neg_cancel_right, ← intervalIntegral.integral_symm]
+  refine ⟨?_, (lintegral_mono fun t ↦ ?_).trans_lt
+    ((lintegral_setLIntegral_Ioc_add hf.1.eNorm h).trans_lt
+      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.2))⟩
+  · have hc := intervalIntegral.continuous_primitive (fun _ _ ↦ hf.intervalIntegrable) 0
+    refine ((hc.comp (continuous_add_const h)).sub hc).aestronglyMeasurable.congr
+      (.of_forall fun t ↦ ?_)
+    exact intervalIntegral.integral_interval_sub_left hf.intervalIntegrable hf.intervalIntegrable
+  · simp only [intervalIntegral.integral_of_le (le_add_of_nonneg_right hh)]
+    exact eNorm_integral_le_lintegral_eNorm _
 
 /-- Integrating the integrals of `f` over the sliding windows `Ioc t (t + h)` that lie in
 `Ioc a b`, that is over the starting points `t ∈ Ioc a (b - h)`, gives at most `ENNReal.ofReal h`
