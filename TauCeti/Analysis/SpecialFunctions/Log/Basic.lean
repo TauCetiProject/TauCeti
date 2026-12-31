@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Topology.MetricSpace.Pseudo.Real
 
 /-!
 # Basic facts about the real logarithm
@@ -191,6 +192,32 @@ theorem one_le_mul_abs_log_div_of_le_abs_sub {x y d : ℝ} (hx : 0 < x) (hy : 0 
 end TauCeti
 
 namespace Real
+
+/-- The increment of the logarithm, multiplied by the product of the endpoints, lies
+between the two endpoint multiples of the interval length. This includes a zero
+endpoint, since the product then vanishes. -/
+theorem mul_mul_log_sub_log_mem_Icc {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
+    x * y * (log y - log x) ∈ Set.Icc (x * (y - x)) (y * (y - x)) := by
+  rcases hx.eq_or_lt with rfl | hx
+  · simp [mul_self_nonneg]
+  rcases hy.eq_or_lt with rfl | hy
+  · simp [mul_self_nonneg]
+  constructor
+  · linarith only [mul_le_mul_of_nonneg_left
+      ((le_div_iff₀ hy).mp (log_sub_log_le_sub_div hy hx)) hx.le]
+  · linarith only [mul_le_mul_of_nonneg_left
+      ((le_div_iff₀ hx).mp (log_sub_log_le_sub_div hx hy)) hy.le]
+
+/-- Replacing the endpoint multiplier by any point in the interval incurs an error
+at most the square of its length. -/
+theorem abs_mul_mul_log_sub_log_sub_le_sq {x y t : ℝ} (hx : 0 ≤ x) (ht : t ∈ Set.Icc x y) :
+    |x * y * (log y - log x) - t * (y - x)| ≤ (y - x) ^ 2 := by
+  have h := sub_nonneg.mpr (ht.1.trans ht.2)
+  have h' := dist_le_of_mem_Icc (mul_mul_log_sub_log_mem_Icc hx ((hx.trans ht.1).trans ht.2))
+    (show t * (y - x) ∈ Set.Icc (x * (y - x)) (y * (y - x)) from
+      ⟨mul_le_mul_of_nonneg_right ht.1 h, mul_le_mul_of_nonneg_right ht.2 h⟩)
+  rw [Real.dist_eq] at h'
+  exact h'.trans_eq (by ring)
 
 /-- The distance from `log n` to the logarithm of any other positive integer is at least
 `1 / (n + 1)`, independent of the other index. -/
