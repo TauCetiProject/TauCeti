@@ -195,12 +195,12 @@ private theorem exists_forall_snd_evalFirstOrder_eq_zero :
 
 /-- The linear term of `f(q + ε u)` is zero in the direction `u = 0`. -/
 @[simp]
-theorem snd_evalFirstOrder_zero (h0 : ∃ N, IsPoleBound (0 : ι → R⸨X⸩) N)
+theorem snd_evalFirstOrder_zero_direction (h0 : ∃ N, IsPoleBound (0 : ι → R⸨X⸩) N)
     (f : LaurentCoordinateAlgebra ι k) : (evalFirstOrder q 0 hq h0 f).snd = 0 :=
   snd_evalFirstOrder_eq hq h0 0 (by simp) ⟨0, by simp⟩ (by simp) f
 
 /-- The linear term of `f(q + ε u)` is additive in the direction `u`. -/
-theorem snd_evalFirstOrder_add {u' : ι → R⸨X⸩} (hu' : ∃ N, IsPoleBound u' N)
+theorem snd_evalFirstOrder_add_direction {u' : ι → R⸨X⸩} (hu' : ∃ N, IsPoleBound u' N)
     (huu' : ∃ N, IsPoleBound (u + u') N) (f : LaurentCoordinateAlgebra ι k) :
     (evalFirstOrder q (u + u') hq huu' f).snd =
       (evalFirstOrder q u hq hu f).snd + (evalFirstOrder q u' hq hu' f).snd := by
@@ -215,7 +215,7 @@ theorem snd_evalFirstOrder_add {u' : ι → R⸨X⸩} (hu' : ∃ N, IsPoleBound 
       hN f (proj_eq_zero_of_le (le_max_right M N) hf)]
 
 /-- The linear term of `f(q + ε u)` is homogeneous in the direction `u`. -/
-theorem snd_evalFirstOrder_smul (c : R) (hcu : ∃ N, IsPoleBound (c • u) N)
+theorem snd_evalFirstOrder_smul_direction (c : R) (hcu : ∃ N, IsPoleBound (c • u) N)
     (f : LaurentCoordinateAlgebra ι k) :
     (evalFirstOrder q (c • u) hq hcu f).snd = c * (evalFirstOrder q u hq hu f).snd := by
   obtain ⟨N, hN⟩ := exists_forall_snd_evalFirstOrder_eq_zero (k := k) hq hu

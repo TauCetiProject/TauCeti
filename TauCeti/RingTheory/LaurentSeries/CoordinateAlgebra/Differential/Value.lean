@@ -251,14 +251,14 @@ theorem valueDeriv_add_direction {u' : ι → R⸨X⸩} (hu' : ∃ N, IsPoleBoun
     (huu' : ∃ N, IsPoleBound (u + u') N) (ξ : CompletedDifferential ι k) :
     valueDeriv q hq (u + u') huu' ξ = valueDeriv q hq u hu ξ + valueDeriv q hq u' hu' ξ := by
   ext i n
-  simp [snd_evalFirstOrder_add hq hu hu']
+  simp [snd_evalFirstOrder_add_direction hq hu hu']
 
 /-- The derivative of the value is homogeneous in the direction. -/
 theorem valueDeriv_smul_direction (c : R) (hcu : ∃ N, IsPoleBound (c • u) N)
     (ξ : CompletedDifferential ι k) :
     valueDeriv q hq (c • u) hcu ξ = c • valueDeriv q hq u hu ξ := by
   ext i n
-  simp [snd_evalFirstOrder_smul hq hu]
+  simp [snd_evalFirstOrder_smul_direction hq hu]
 
 /-- The derivative of the value is natural in the coefficients. -/
 theorem valueDeriv_map {S : Type*} [CommRing S] [Algebra k S] (φ : R →ₐ[k] S)
