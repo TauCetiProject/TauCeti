@@ -52,6 +52,8 @@ every closed subgroup containing the torus.
   reparametrization of the other.
 * `TauCeti.SplitMaximalTorus.comapOfIso_refl` and `comapOfIso_comapOfIso`: transport of tori is
   contravariantly functorial.
+* `TauCeti.SplitMaximalTorus.comapOfIso_trans_eq_reindex` and `comapOfIso_symm_eq_reindex`:
+  isomorphisms which match tori up to reparametrization compose and have inverses.
 * `TauCeti.SplitMaximalTorus.reindex_refl`, `reindex_reindex` and `comapOfIso_reindex`:
   reparametrization is trivial along the identity, composes, and commutes with transport along
   isomorphisms.
@@ -341,7 +343,27 @@ theorem comapOfIso_reindex {L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R L]
     (T.reindex φ).comapOfIso e = (T.comapOfIso e).reindex φ :=
   ext (by simp only [comapOfIso_coordinateMap, reindex_coordinateMap, Category.assoc])
 
+/-- If `σ` transports `T` to the reparametrization of `U` by `φ`, and `τ` transports `U` to that of
+`V` by `ψ`, then the composite `τ ≪≫ σ` transports `T` to the reparametrization of `V` by
+`ψ.trans φ`. -/
+theorem comapOfIso_trans_eq_reindex {K L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R K]
+    [Algebra.FiniteType R L] {T : SplitMaximalTorus R L r} {U : SplitMaximalTorus R H r}
+    {V : SplitMaximalTorus R K r} {φ ψ} {σ : H ≅ L} {τ : K ≅ H}
+    (hσ : T.comapOfIso σ = U.reindex φ) (hτ : U.comapOfIso τ = V.reindex ψ) :
+    T.comapOfIso (τ ≪≫ σ) = V.reindex (ψ.trans φ) := by
+  rw [← comapOfIso_comapOfIso, hσ, comapOfIso_reindex, hτ, reindex_reindex]
+
+/-- If `σ` transports `T` to the reparametrization of `U` by `φ`, then its inverse transports `U` to
+the reparametrization of `T` by `φ.symm`. -/
+theorem comapOfIso_symm_eq_reindex {L : CommHopfAlgCat.{u} R} [Algebra.FiniteType R L]
+    {T : SplitMaximalTorus R L r} {U : SplitMaximalTorus R H r} {φ} {σ : H ≅ L}
+    (hσ : T.comapOfIso σ = U.reindex φ) : U.comapOfIso σ.symm = T.reindex φ.symm := by
+  have h := congrArg (fun V : SplitMaximalTorus R H r ↦ (V.comapOfIso σ.symm).reindex φ.symm) hσ
+  simpa only [comapOfIso_comapOfIso, comapOfIso_reindex, reindex_reindex, Iso.symm_self_id,
+    comapOfIso_refl, AddEquiv.self_trans_symm, reindex_refl] using h.symm
+
 end Reindex
+
 section PointConjugation
 
 variable (T : SplitMaximalTorus R H r)
