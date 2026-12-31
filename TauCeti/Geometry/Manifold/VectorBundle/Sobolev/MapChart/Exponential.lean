@@ -315,7 +315,7 @@ theorem exists_contMDiff_homotopic_mem_expChart_target [IsManifold 𝓘(ℝ, E) 
         ∀ A : FiniteBundleAtlas E M E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)),
           ⇑f ∈ (expChart (A := A) hu (.of_finrank_lt hp) hU hr).target := by
   obtain ⟨u, hu, U, hU, r, hr, hfu, huU, h⟩ :=
-    Manifold.exists_contMDiff_homotopic_mem_riemannianExpGraphTube_target 𝓘(ℝ, E) J f
+    f.exists_contMDiff_homotopic_mem_riemannianExpGraphTube_target 𝓘(ℝ, E) J
   refine ⟨u, hu, U, hU, r, hr, hfu, huU, fun A ↦ ?_⟩
   have : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)) 𝓘(ℝ, E) :=
     Bundle.Pullback.contMDiffVectorBundle hu

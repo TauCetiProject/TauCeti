@@ -51,8 +51,8 @@ bundle.
 * `TauCeti.exists_equiv_pullback_tangentSpace`: a fibrewise chart around the graph of a smooth map
   `u` gives an isomorphism of smooth vector bundles from `V` to `u^* TN`.
 * `TauCeti.mem_fiberwiseChartMaps_pullback_self`,
-  `TauCeti.exists_contMDiff_homotopic_mem_fiberwiseChartMaps_pullback`: a smooth map `u` lies in the
-  set of `u^* TN`, and every continuous map lies in the set of `u^* TN` for some smooth `u`.
+  `ContinuousMap.exists_contMDiff_homotopic_mem_fiberwiseChartMaps_pullback`: a smooth map `u` lies
+  in the set of `u^* TN`, and every continuous map lies in the set of `u^* TN` for some smooth `u`.
 * `TauCeti.mem_fiberwiseChartMaps_iff_exists_equiv`: a smooth map `u` lies in the set of `V`
   exactly when `V` is isomorphic to `u^* TN`.
 * `TauCeti.fiberwiseChartMaps_eq_of_mem`: two bundles whose sets have a common element have the same
@@ -217,7 +217,8 @@ variable (I J) in
 /-- **The bundles `u^* TN` cover all maps.** Every continuous map `f` from a compact manifold to a
 manifold without boundary is homotopic to a smooth map `u` such that `f` has a fibrewise chart
 defined on `u^* TN`. -/
-theorem exists_contMDiff_homotopic_mem_fiberwiseChartMaps_pullback (f : C(M, N)) :
+theorem _root_.ContinuousMap.exists_contMDiff_homotopic_mem_fiberwiseChartMaps_pullback
+    (f : C(M, N)) :
     ∃ u : C(M, N), ContMDiff I J ∞ u ∧ f.Homotopic u ∧
       f ∈ fiberwiseChartMaps I E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)) J N := by
   obtain ⟨m⟩ := nonempty_contMDiffRiemannianMetric (IB := J) (n := ⊤) (F := E')
@@ -226,7 +227,7 @@ theorem exists_contMDiff_homotopic_mem_fiberwiseChartMaps_pullback (f : C(M, N))
   have : IsContMDiffRiemannianBundle J ∞ E' (fun y : N ↦ TangentSpace J y) :=
     Bundle.instIsContMDiffRiemannianBundle m
   obtain ⟨u, hu, U, hU, r, hr, hfu, -, h⟩ :=
-    Manifold.exists_contMDiff_homotopic_mem_riemannianExpGraphTube_target I J f
+    f.exists_contMDiff_homotopic_mem_riemannianExpGraphTube_target I J
   exact ⟨u, hu, hfu, _, fun z _ ↦ by rw [Manifold.riemannianExpGraphTube_apply], h⟩
 
 omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] in
@@ -265,7 +266,7 @@ theorem mem_fiberwiseChartMaps_iff_exists_equiv {u : C(M, N)} (hu : ContMDiff I 
 topology of uniform convergence on maps from a compact manifold to a manifold without boundary. -/
 theorem isClopen_fiberwiseChartMaps : IsClopen (fiberwiseChartMaps I F V J N) := by
   refine ⟨isOpen_compl_iff.1 (isOpen_iff_mem_nhds.2 fun f hf ↦ ?_), isOpen_fiberwiseChartMaps⟩
-  obtain ⟨u, hu, -, hfu⟩ := exists_contMDiff_homotopic_mem_fiberwiseChartMaps_pullback I J f
+  obtain ⟨u, hu, -, hfu⟩ := f.exists_contMDiff_homotopic_mem_fiberwiseChartMaps_pullback I J
   have : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)) I :=
     Bundle.Pullback.contMDiffVectorBundle hu
   filter_upwards [isOpen_fiberwiseChartMaps.mem_nhds hfu] with g hgu hgV

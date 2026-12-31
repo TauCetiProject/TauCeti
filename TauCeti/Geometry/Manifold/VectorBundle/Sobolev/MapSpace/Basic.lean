@@ -532,7 +532,7 @@ theorem coe_diffeomorphOfEq
 /-- The inverse of the diffeomorphism between the spaces for two bundles is the diffeomorphism in
 the other direction. -/
 @[simp]
-theorem symm_diffeomorphOfEq
+theorem diffeomorphOfEq_symm
     (hVW : fiberwiseChartMaps 𝓘(ℝ, E) F V J N = fiberwiseChartMaps 𝓘(ℝ, E) G W J N) :
     (diffeomorphOfEq J N h h' hVW).symm = diffeomorphOfEq J N h' h hVW.symm :=
   Diffeomorph.ext fun f ↦ DFunLike.coe_injective <| by

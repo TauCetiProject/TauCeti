@@ -49,7 +49,7 @@ logarithm `TauCeti.Manifold.riemannianLog`. When `M` is compact such radii exist
   the inverse of its differential, for any connection on `u^* TN`.
 * `TauCeti.Manifold.contMDiffAt_uncurry_riemannianExp_smul`: for a section `s` of `u^* TN`, the map
   `(t, y) ↦ exp_{u y} (t s y)` is as smooth as `s`.
-* `TauCeti.Manifold.exists_contMDiff_homotopic_mem_riemannianExpGraphTube_target`: every continuous
+* `ContinuousMap.exists_contMDiff_homotopic_mem_riemannianExpGraphTube_target`: every continuous
   map from a compact manifold has graph in the target of this diffeomorphism for some smooth map `u`
   homotopic to it.
 
@@ -242,7 +242,8 @@ variable (I J) in
 Riemannian manifold without boundary. There are a smooth map `u` homotopic to `f` and a radius `r`
 such that the tangent balls of radius `r` at the points of a neighbourhood `U` of `u(M)` are normal
 domains, and `f x` lies in the image of the ball of radius `r` under `exp_{u x}` for all `x`. -/
-theorem exists_contMDiff_homotopic_mem_riemannianExpGraphTube_target (f : C(M, N)) :
+theorem _root_.ContinuousMap.exists_contMDiff_homotopic_mem_riemannianExpGraphTube_target
+    (f : C(M, N)) :
     ∃ (u : C(M, N)) (hu : ContMDiff I J ∞ u) (U : Set N) (hU : IsOpen U) (r : ℝ)
       (hr : ∀ q ∈ U, IsNormalDomain J N q (Metric.ball 0 r)),
       f.Homotopic u ∧ (∀ x, u x ∈ U) ∧

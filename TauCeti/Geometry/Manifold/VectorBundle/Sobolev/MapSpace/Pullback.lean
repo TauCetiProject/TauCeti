@@ -121,7 +121,7 @@ theorem SobolevMapSpace.exists_contMDiff_homotopic_forall_exists_coe_eq [T2Space
         ∃ g : SobolevMapSpace J N (HasContinuousRepresentatives.of_finrank_lt (A := A) hp),
           ⇑g = f := by
   obtain ⟨u, hu, hfu, h⟩ :=
-    exists_contMDiff_homotopic_mem_fiberwiseChartMaps_pullback 𝓘(ℝ, E) J f
+    f.exists_contMDiff_homotopic_mem_fiberwiseChartMaps_pullback 𝓘(ℝ, E) J
   have : ContMDiffVectorBundle ∞ E' ((u : M → N) *ᵖ (TangentSpace J : N → Type _)) 𝓘(ℝ, E) :=
     Bundle.Pullback.contMDiffVectorBundle hu
   exact ⟨u, hu, hfu, fun A ↦ exists_coe_eq_iff.2 ⟨hf, h⟩⟩
