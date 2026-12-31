@@ -6,15 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
+public import Mathlib.Combinatorics.SimpleGraph.Operations
 
 /-!
-# Erasing edges
+# Adding and erasing edges
 
 This file supplements `Mathlib.Combinatorics.SimpleGraph.DeleteEdges` with the effect of
 `SimpleGraph.deleteIncidenceSet`, which erases the edges at a vertex `v`, on the isolated vertices
 of a graph: it makes `v` isolated, it isolates exactly the vertices whose only neighbour is `v`,
 and it changes nothing when `v` is already isolated. Deleting a single edge does not change the
-subgraph induced on a set that misses one of its endpoints.
+subgraph induced on a set that misses one of its endpoints. An edge added between distinct vertices
+joins them, and deleting an added edge restores the graph.
 
 ## Main results
 
@@ -24,7 +26,10 @@ subgraph induced on a set that misses one of its endpoints.
 * `SimpleGraph.isIsolated_deleteIncidenceSet_iff`: a vertex `w ≠ v` is isolated after erasing the
   edges at `v` exactly when it was isolated or its only neighbour was `v`;
 * `SimpleGraph.induce_deleteEdges_singleton`: deleting the edge `ab` does not change the subgraph
-  induced on a set that does not contain both `a` and `b`.
+  induced on a set that does not contain both `a` and `b`;
+* `SimpleGraph.sup_edge_adj`: distinct vertices `a` and `b` are adjacent after adding the edge `ab`;
+* `SimpleGraph.deleteEdges_sup_edge`: adding the edge `ab` between nonadjacent vertices and then
+  deleting it changes nothing.
 -/
 
 public section
@@ -69,5 +74,15 @@ theorem induce_deleteEdges_singleton (G : SimpleGraph V) {a b : V} {s : Set V}
   simp only [induce_adj, deleteEdges_adj, and_iff_left_iff_imp, Set.mem_singleton_iff, Sym2.eq_iff]
   rintro - (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
   exacts [h ⟨hx, hy⟩, h ⟨hy, hx⟩]
+
+/-- Distinct vertices are adjacent after adding the edge between them. -/
+theorem sup_edge_adj (G : SimpleGraph V) {a b : V} (h : a ≠ b) : (G ⊔ edge a b).Adj a b := by
+  simp [edge_adj, h]
+
+/-- Adding an edge between nonadjacent vertices and then deleting it gives back the graph. -/
+theorem deleteEdges_sup_edge {G : SimpleGraph V} {a b : V} (h : ¬G.Adj a b) :
+    (G ⊔ edge a b).deleteEdges {s(a, b)} = G := by
+  rw [deleteEdges_sup, deleteEdges_edge (Set.mem_singleton _), sup_bot_eq, deleteEdges_eq_self]
+  simpa using h
 
 end SimpleGraph

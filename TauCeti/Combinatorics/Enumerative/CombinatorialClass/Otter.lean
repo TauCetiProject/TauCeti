@@ -9,9 +9,11 @@ public import Mathlib.Basic.Finite.Sum
 public import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Sym2
 public import TauCeti.Combinatorics.Enumerative.CombinatorialClass.Tree
 public import TauCeti.Combinatorics.SimpleGraph.Acyclic.Sum
-public import TauCeti.Combinatorics.SimpleGraph.EdgeSum
+public import TauCeti.Combinatorics.SimpleGraph.DeleteEdges
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Combinatorics.SimpleGraph.EdgeSum
 import TauCeti.Combinatorics.SimpleGraph.Maps
+import TauCeti.Logic.Function.Fiber
 
 /-!
 # Otter's formula for unlabelled trees
@@ -65,13 +67,13 @@ variable {V V' W W' : Type*} [Finite V] [Finite V'] [Finite W] [Finite W'] {G : 
 private noncomputable def arcJoin (hG : G.IsTree) (v : V) (hH : H.IsTree) (w : W) :
     arcRootedTrees.Carrier :=
   mkArcRootedTree ((G ⊕g H) ⊔ edge (.inl v) (.inr w)) (hG.sum_sup_edge hH) (.inl v) (.inr w)
-    (sum_sup_edge_adj_inl_inr G H v w)
+    (sup_edge_adj _ Sum.inl_ne_inr)
 
 /-- The edge-rooted tree given by the trees `G` and `H` joined by an edge between `v` and `w`. -/
 private noncomputable def edgeJoin (hG : G.IsTree) (v : V) (hH : H.IsTree) (w : W) :
     edgeRootedTrees.Carrier :=
   mkEdgeRootedTree ((G ⊕g H) ⊔ edge (.inl v) (.inr w)) (hG.sum_sup_edge hH) s(.inl v, .inr w)
-    ((mem_edgeSet _).2 (sum_sup_edge_adj_inl_inr G H v w))
+    ((mem_edgeSet _).2 (sup_edge_adj _ Sum.inl_ne_inr))
 
 private theorem arcJoin_eq_iff {hG : G.IsTree} {v : V} {hH : H.IsTree} {w : W} {hG' : G'.IsTree}
     {v' : V'} {hH' : H'.IsTree} {w' : W'} :
@@ -97,56 +99,103 @@ private theorem edgeJoin_eq_iff {hG : G.IsTree} {v : V} {hH : H.IsTree} {w : W} 
       s(mkRootedTree G hG v, mkRootedTree H hH w) =
         s(mkRootedTree G' hG' v', mkRootedTree H' hH' w') := by
   rw [Sym2.eq_iff, ← arcJoin_eq_iff, ← arcJoin_eq_iff,
-    ← mkArcRootedTree_symm_eq_arcJoin (sum_sup_edge_adj_inl_inr G' H' v' w').symm]
+    ← mkArcRootedTree_symm_eq_arcJoin (sup_edge_adj (G' ⊕g H') Sum.inl_ne_inr).symm]
   simp only [edgeJoin, arcJoin]
   exact mkEdgeRootedTree_eq_iff_mkArcRootedTree_eq _ _
 
 /-! ### Pairs of rooted trees -/
 
-private theorem exists_arcJoin (p : (rootedTrees.prod rootedTrees).Carrier) :
-    ∃ (u : arcRootedTrees.Carrier) (n m : ℕ) (G : SimpleGraph (Fin n)) (H : SimpleGraph (Fin m))
-      (hG : G.IsTree) (hH : H.IsTree) (v : Fin n) (w : Fin m),
-        p = (mkRootedTree G hG v, mkRootedTree H hH w) ∧ u = arcJoin hG v hH w := by
-  obtain ⟨n, G, hG, v, h⟩ := exists_mkRootedTree_eq p.1
-  obtain ⟨m, H, hH, w, h'⟩ := exists_mkRootedTree_eq p.2
-  exact ⟨_, n, m, G, H, hG, hH, v, w, Prod.ext h.symm h'.symm, rfl⟩
+/-- A tree on some `Fin n` with a root, before passing to isomorphism classes. -/
+private structure RootedTreeRep where
+  /-- The number of vertices. -/
+  n : ℕ
+  /-- The tree. -/
+  graph : SimpleGraph (Fin n)
+  isTree : graph.IsTree
+  /-- The root. -/
+  root : Fin n
 
-private theorem exists_edgeJoin (z : rootedTrees.sym2.Carrier) :
-    ∃ (u : edgeRootedTrees.Carrier) (n m : ℕ) (G : SimpleGraph (Fin n)) (H : SimpleGraph (Fin m))
-      (hG : G.IsTree) (hH : H.IsTree) (v : Fin n) (w : Fin m),
-        z = s(mkRootedTree G hG v, mkRootedTree H hH w) ∧ u = edgeJoin hG v hH w := by
-  obtain ⟨p, rfl⟩ := Sym2.mk_surjective z
-  obtain ⟨-, n, m, G, H, hG, hH, v, w, rfl, -⟩ := exists_arcJoin p
-  exact ⟨_, n, m, G, H, hG, hH, v, w, rfl, rfl⟩
+/-- The isomorphism class of a representative. -/
+private noncomputable def RootedTreeRep.toRootedTree (r : RootedTreeRep) : rootedTrees.Carrier :=
+  mkRootedTree r.graph r.isTree r.root
 
-private theorem choose_exists_arcJoin (hG : G.IsTree) (v : V) (hH : H.IsTree) (w : W) :
-    (exists_arcJoin (mkRootedTree G hG v, mkRootedTree H hH w)).choose = arcJoin hG v hH w := by
-  obtain ⟨_, _, _, _, _, _, _, _, hp, hu⟩ :=
-    (exists_arcJoin (mkRootedTree G hG v, mkRootedTree H hH w)).choose_spec
-  rw [hu, arcJoin_eq_iff.2 (Prod.ext_iff.1 hp)]
+private theorem RootedTreeRep.toRootedTree_surjective :
+    Function.Surjective RootedTreeRep.toRootedTree := fun t ↦ by
+  obtain ⟨n, G, hG, v, rfl⟩ := exists_mkRootedTree_eq t
+  exact ⟨⟨n, G, hG, v⟩, by rw [toRootedTree]⟩
 
-private theorem choose_exists_edgeJoin (hG : G.IsTree) (v : V) (hH : H.IsTree) (w : W) :
-    (exists_edgeJoin s(mkRootedTree G hG v, mkRootedTree H hH w)).choose = edgeJoin hG v hH w := by
-  obtain ⟨_, _, _, _, _, _, _, _, hp, hu⟩ :=
-    (exists_edgeJoin s(mkRootedTree G hG v, mkRootedTree H hH w)).choose_spec
-  rw [hu, edgeJoin_eq_iff.2 hp]
+/-- The ordered pair of the classes of two representatives. -/
+private noncomputable def repPair (r : RootedTreeRep × RootedTreeRep) :
+    (rootedTrees.prod rootedTrees).Carrier :=
+  (r.1.toRootedTree, r.2.toRootedTree)
+
+private theorem repPair_surjective : Function.Surjective repPair :=
+  -- `repPair` is by definition the product map of `toRootedTree` with itself
+  RootedTreeRep.toRootedTree_surjective.prodMap RootedTreeRep.toRootedTree_surjective
+
+/-- The unordered pair of the classes of two representatives. -/
+private noncomputable def repSym2 (r : RootedTreeRep × RootedTreeRep) : rootedTrees.sym2.Carrier :=
+  s(r.1.toRootedTree, r.2.toRootedTree)
+
+private theorem repSym2_surjective : Function.Surjective repSym2 :=
+  -- `repSym2 r` is by definition the unordered pair of the components of `repPair r`
+  Sym2.mk_surjective.comp repPair_surjective
+
+/-- Two representatives joined by an edge, oriented from the first root to the second. -/
+private noncomputable def repArcJoin (r : RootedTreeRep × RootedTreeRep) : arcRootedTrees.Carrier :=
+  arcJoin r.1.isTree r.1.root r.2.isTree r.2.root
+
+/-- Two representatives joined by an edge between their roots. -/
+private noncomputable def repEdgeJoin (r : RootedTreeRep × RootedTreeRep) :
+    edgeRootedTrees.Carrier :=
+  edgeJoin r.1.isTree r.1.root r.2.isTree r.2.root
+
+private theorem repArcJoin_eq_arcJoin_iff {r : RootedTreeRep × RootedTreeRep} {hG : G.IsTree}
+    {v : V} {hH : H.IsTree} {w : W} :
+    repArcJoin r = arcJoin hG v hH w ↔ repPair r = (mkRootedTree G hG v, mkRootedTree H hH w) := by
+  rw [repArcJoin, repPair, RootedTreeRep.toRootedTree, RootedTreeRep.toRootedTree]
+  exact arcJoin_eq_iff.trans Prod.mk_inj.symm
+
+private theorem repEdgeJoin_eq_edgeJoin_iff {r : RootedTreeRep × RootedTreeRep} {hG : G.IsTree}
+    {v : V} {hH : H.IsTree} {w : W} :
+    repEdgeJoin r = edgeJoin hG v hH w ↔
+      repSym2 r = s(mkRootedTree G hG v, mkRootedTree H hH w) := by
+  rw [repEdgeJoin, repSym2, RootedTreeRep.toRootedTree, RootedTreeRep.toRootedTree]
+  exact edgeJoin_eq_iff
+
+private theorem repArcJoin_surjective : Function.Surjective repArcJoin := fun t ↦ by
+  obtain ⟨n, G, hG, a, b, hab, rfl⟩ := exists_mkArcRootedTree_eq t
+  obtain ⟨S, ha, hb, hS, hS', φ, hφ⟩ := hG.exists_iso_sum_sup_edge hab
+  obtain ⟨r, hr⟩ := repPair_surjective (mkRootedTree _ hS ⟨a, ha⟩, mkRootedTree _ hS' ⟨b, hb⟩)
+  refine ⟨r, (repArcJoin_eq_arcJoin_iff.2 hr).trans ?_⟩
+  rw [arcJoin, mkArcRootedTree_eq_iff]
+  exact ⟨φ, by simp [hφ], by simp [hφ]⟩
+
+private theorem repEdgeJoin_surjective : Function.Surjective repEdgeJoin := fun t ↦ by
+  obtain ⟨n, G, hG, x, hx, rfl⟩ := exists_mkEdgeRootedTree_eq t
+  induction x with | _ a b
+  obtain ⟨r, hr⟩ := repArcJoin_surjective (mkArcRootedTree G hG a b (G.mem_edgeSet.1 hx))
+  rw [repArcJoin, arcJoin] at hr
+  refine ⟨r, ?_⟩
+  rw [repEdgeJoin, edgeJoin]
+  exact (mkEdgeRootedTree_eq_iff_mkArcRootedTree_eq _ _).2 (.inl hr)
+
+private theorem repArcJoin_eq_iff (r s : RootedTreeRep × RootedTreeRep) :
+    repArcJoin r = repArcJoin s ↔ repPair r = repPair s :=
+  -- `repArcJoin s` and `repPair s` are given by the components of `s` by definition
+  repArcJoin_eq_arcJoin_iff
+
+private theorem repEdgeJoin_eq_iff (r s : RootedTreeRep × RootedTreeRep) :
+    repEdgeJoin r = repEdgeJoin s ↔ repSym2 r = repSym2 s :=
+  -- `repEdgeJoin s` and `repSym2 s` are given by the components of `s` by definition
+  repEdgeJoin_eq_edgeJoin_iff
 
 /-- **Ordered pairs of rooted trees are arc-rooted trees**: join the two trees by an edge, oriented
 from the first root to the second. -/
 noncomputable def prodRootedTreesEquiv :
     (rootedTrees.prod rootedTrees).Carrier ≃ arcRootedTrees.Carrier :=
-  .ofBijective (fun p ↦ (exists_arcJoin p).choose) <| by
-    refine ⟨fun p q h ↦ ?_, fun t ↦ ?_⟩
-    · obtain ⟨-, _, _, _, _, _, _, _, _, rfl, -⟩ := exists_arcJoin p
-      obtain ⟨-, _, _, _, _, _, _, _, _, rfl, -⟩ := exists_arcJoin q
-      simp only [choose_exists_arcJoin, arcJoin_eq_iff] at h
-      exact Prod.ext h.1 h.2
-    · obtain ⟨n, G, hG, a, b, hab, rfl⟩ := exists_mkArcRootedTree_eq t
-      obtain ⟨S, ha, hb, hS, hS', φ, hφ⟩ := hG.exists_iso_sum_sup_edge hab
-      refine ⟨(mkRootedTree _ hS ⟨a, ha⟩, mkRootedTree _ hS' ⟨b, hb⟩),
-        (choose_exists_arcJoin ..).trans ?_⟩
-      rw [arcJoin, mkArcRootedTree_eq_iff]
-      exact ⟨φ, by simp [hφ], by simp [hφ]⟩
+  .ofBijective _ <| repPair_surjective.bijective_extend_of_same_fibers repArcJoin_surjective
+    repArcJoin_eq_iff (repArcJoin ∘ Function.surjInv repPair_surjective)
 
 /-- `prodRootedTreesEquiv` joins two trees `G` and `H` by an edge from the root of `G` to the root
 of `H`. -/
@@ -154,49 +203,43 @@ of `H`. -/
 theorem prodRootedTreesEquiv_mk (hG : G.IsTree) (v : V) (hH : H.IsTree) (w : W) :
     prodRootedTreesEquiv (mkRootedTree G hG v, mkRootedTree H hH w) =
       mkArcRootedTree ((G ⊕g H) ⊔ edge (.inl v) (.inr w)) (hG.sum_sup_edge hH) (.inl v) (.inr w)
-        (sum_sup_edge_adj_inl_inr G H v w) := by
-  -- `Equiv.ofBijective` applies the given function by definition
-  exact (choose_exists_arcJoin hG v hH w).trans (by rw [arcJoin])
+        (sup_edge_adj _ Sum.inl_ne_inr) := by
+  obtain ⟨r, hr⟩ := repPair_surjective (mkRootedTree G hG v, mkRootedTree H hH w)
+  have hf : Function.FactorsThrough repArcJoin repPair := fun {r s} ↦ (repArcJoin_eq_iff r s).2
+  rw [← hr, prodRootedTreesEquiv, Equiv.ofBijective_apply, hf.extend_apply,
+    repArcJoin_eq_arcJoin_iff.2 hr, arcJoin]
 
 /-- `prodRootedTreesEquiv` preserves the size. -/
 @[simp]
 theorem size_prodRootedTreesEquiv (p : (rootedTrees.prod rootedTrees).Carrier) :
     arcRootedTrees.size (prodRootedTreesEquiv p) = (rootedTrees.prod rootedTrees).size p := by
-  obtain ⟨-, _, _, _, _, _, _, _, _, rfl, -⟩ := exists_arcJoin p
-  simp
+  obtain ⟨r, rfl⟩ := repPair_surjective p
+  simp [repPair, RootedTreeRep.toRootedTree]
 
 /-- **Unordered pairs of rooted trees are edge-rooted trees**: join the two trees by an edge between
 their roots. -/
 noncomputable def sym2RootedTreesEquiv : rootedTrees.sym2.Carrier ≃ edgeRootedTrees.Carrier :=
-  .ofBijective (fun z ↦ (exists_edgeJoin z).choose) <| by
-    refine ⟨fun p q h ↦ ?_, fun t ↦ ?_⟩
-    · obtain ⟨-, _, _, _, _, _, _, _, _, rfl, -⟩ := exists_edgeJoin p
-      obtain ⟨-, _, _, _, _, _, _, _, _, rfl, -⟩ := exists_edgeJoin q
-      simp only [choose_exists_edgeJoin] at h
-      exact edgeJoin_eq_iff.1 h
-    · obtain ⟨n, G, hG, x, hx, rfl⟩ := exists_mkEdgeRootedTree_eq t
-      induction x with | _ a b
-      obtain ⟨S, ha, hb, hS, hS', φ, hφ⟩ := hG.exists_iso_sum_sup_edge (G.mem_edgeSet.1 hx)
-      refine ⟨s(mkRootedTree _ hS ⟨a, ha⟩, mkRootedTree _ hS' ⟨b, hb⟩),
-        (choose_exists_edgeJoin ..).trans ?_⟩
-      rw [edgeJoin, mkEdgeRootedTree_eq_iff]
-      exact ⟨φ, by simp [hφ]⟩
+  .ofBijective _ <| repSym2_surjective.bijective_extend_of_same_fibers repEdgeJoin_surjective
+    repEdgeJoin_eq_iff (repEdgeJoin ∘ Function.surjInv repSym2_surjective)
 
 /-- `sym2RootedTreesEquiv` joins two trees `G` and `H` by an edge between their roots. -/
 @[simp]
 theorem sym2RootedTreesEquiv_mk (hG : G.IsTree) (v : V) (hH : H.IsTree) (w : W) :
     sym2RootedTreesEquiv s(mkRootedTree G hG v, mkRootedTree H hH w) =
       mkEdgeRootedTree ((G ⊕g H) ⊔ edge (.inl v) (.inr w)) (hG.sum_sup_edge hH)
-        s(.inl v, .inr w) ((mem_edgeSet _).2 (sum_sup_edge_adj_inl_inr G H v w)) := by
-  -- `Equiv.ofBijective` applies the given function by definition
-  exact (choose_exists_edgeJoin hG v hH w).trans (by rw [edgeJoin])
+        s(.inl v, .inr w) ((mem_edgeSet _).2 (sup_edge_adj _ Sum.inl_ne_inr)) := by
+  obtain ⟨r, hr⟩ := repSym2_surjective s(mkRootedTree G hG v, mkRootedTree H hH w)
+  have hf : Function.FactorsThrough repEdgeJoin repSym2 := fun {r s} ↦ (repEdgeJoin_eq_iff r s).2
+  rw [← hr, sym2RootedTreesEquiv, Equiv.ofBijective_apply, hf.extend_apply,
+    repEdgeJoin_eq_edgeJoin_iff.2 hr, edgeJoin]
 
 /-- `sym2RootedTreesEquiv` preserves the size. -/
 @[simp]
 theorem size_sym2RootedTreesEquiv (z : rootedTrees.sym2.Carrier) :
     edgeRootedTrees.size (sym2RootedTreesEquiv z) = rootedTrees.sym2.size z := by
-  obtain ⟨-, _, _, _, _, _, _, _, _, rfl, -⟩ := exists_edgeJoin z
-  rw [sym2RootedTreesEquiv_mk, size_sym2_mk]
+  obtain ⟨r, rfl⟩ := repSym2_surjective z
+  rw [repSym2, RootedTreeRep.toRootedTree, RootedTreeRep.toRootedTree, sym2RootedTreesEquiv_mk,
+    size_sym2_mk]
   simp
 
 /-! ### The generating functions -/

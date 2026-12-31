@@ -9,7 +9,6 @@ public import Mathlib.Data.Set.Card
 public import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 
 import TauCeti.Combinatorics.SimpleGraph.Chordal.Simplicial
-import TauCeti.Logic.Equiv.Sum
 
 /-!
 # Clique tags
@@ -228,10 +227,11 @@ theorem exists_iso_of_iso_cliqueTag {H' : SimpleGraph V'} {κ' : V' → ℕ}
   have hR : ∀ w, (ψ w).isRight ↔ w.isRight := fun w ↦ by
     simp only [isRight_iff_isInnerTag (H := H), isRight_iff_isInnerTag (H := H'),
       ψ.surjective.exists, ψ.isInnerTag_iff, ψ.map_adj_iff]
-  have hL : ∀ w, (ψ w).isLeft = w.isLeft := fun w ↦ Bool.eq_iff_iff.2 <| by
+  have hL : ∀ w, (ψ w).isLeft ↔ w.isLeft := fun w ↦ by
     simpa only [Sum.not_isRight] using (hR w).not
-  obtain ⟨f, g, hfg⟩ := ψ.toEquiv.exists_eq_sumCongr hL
-  have hf : ∀ v, Sum.inl (f v) = ψ (.inl v) := fun v ↦ by simpa using congr($hfg (.inl v)).symm
+  let f : V ≃ V' := Equiv.sumIsLeft.symm.trans
+    ((ψ.toEquiv.subtypeEquiv fun w ↦ (hL w).symm).trans Equiv.sumIsLeft)
+  have hf : ∀ v, Sum.inl (f v) = ψ (.inl v) := fun v ↦ by simp [f]
   refine ⟨⟨f, fun {u v} ↦ ?_⟩, fun v ↦ ?_, fun v ↦ (hf v).symm⟩
   · rw [← cliqueTag_adj_inl_inl (κ := κ'), hf, hf, ψ.map_adj_iff, cliqueTag_adj_inl_inl]
   · have h0 : ψ (.inr ⟨v, 0⟩) = .inr ⟨f v, 0⟩ := by

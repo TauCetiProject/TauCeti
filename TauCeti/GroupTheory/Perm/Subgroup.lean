@@ -11,7 +11,6 @@ public import Mathlib.Order.Sum.Order
 import Mathlib.Data.Finite.Perm
 import Mathlib.GroupTheory.Perm.Finite
 import TauCeti.Data.Fintype.Sort
-import TauCeti.Logic.Equiv.Sum
 
 /-!
 # Subgroups of permutation groups
@@ -86,18 +85,20 @@ theorem isComplement_range_swap_inl_sumCongrHom_range (ι κ : Type*) [Unique ι
     [DecidableEq κ] :
     Subgroup.IsComplement (Set.range fun x : ι ⊕ κ => swap (.inl default) x)
       (sumCongrHom ι κ).range := by
-  -- A permutation fixing `inl default` preserves both summands, and so lies in the range.
+  -- A permutation fixing `inl default` preserves the right summand, and so lies in the range.
   have hmem (τ : Perm (ι ⊕ κ)) (hτ : τ (.inl default) = .inl default) :
       τ ∈ (sumCongrHom ι κ).range := by
-    have h (x : ι ⊕ κ) : (τ x).isLeft = x.isLeft := by
+    have h (x : ι ⊕ κ) : (τ x).isRight ↔ x.isRight := by
       rcases x with a | b
       · simp [Unique.eq_default a, hτ]
       · rcases hb : τ (.inr b) with a | _
         · rw [Unique.eq_default a, ← hτ] at hb
           simpa using τ.injective hb
         · simp
-    obtain ⟨σ₁, σ₂, rfl⟩ := τ.exists_eq_sumCongr h
-    exact ⟨(σ₁, σ₂), by simp⟩
+    refine ⟨(1, sumIsRight.permCongr (τ.subtypePerm h)), ?_⟩
+    ext (a | b)
+    · simp [Unique.eq_default a, hτ]
+    · simp [permCongr_apply, subtypePerm_apply]
   rw [Subgroup.isComplement_iff_existsUnique_inv_mul_mem]
   intro g
   refine ⟨⟨swap (.inl default) (g (.inl default)), Set.mem_range_self _⟩, hmem _ (by simp), ?_⟩

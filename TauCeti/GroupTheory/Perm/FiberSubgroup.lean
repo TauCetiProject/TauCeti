@@ -18,7 +18,6 @@ import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.BigOperators
 import TauCeti.GroupTheory.Perm.AdjacentSwap.Sort
 import TauCeti.GroupTheory.Perm.PermCongr
-import TauCeti.Logic.Equiv.Sum
 
 /-!
 # Permutations preserving the fibers of a map
@@ -239,8 +238,16 @@ theorem fiberSubgroup_isLeft (α β : Type*) :
   ext σ
   constructor
   · intro h
-    obtain ⟨σ₁, σ₂, rfl⟩ := σ.exists_eq_sumCongr h
-    exact ⟨(σ₁, σ₂), by simp⟩
+    have hl (x : α ⊕ β) : (σ x).isLeft ↔ x.isLeft := by rw [h x]
+    have hr (x : α ⊕ β) : (σ x).isRight ↔ x.isRight := by
+      rw [← Sum.not_isLeft, ← Sum.not_isLeft, h x]
+    refine ⟨(Equiv.sumIsLeft.permCongr (σ.subtypePerm hl),
+      Equiv.sumIsRight.permCongr (σ.subtypePerm hr)), Equiv.ext ?_⟩
+    rintro (a | b)
+    · obtain ⟨a', ha'⟩ := Sum.isLeft_iff.mp ((hl (.inl a)).mpr rfl)
+      simp [ha']
+    · obtain ⟨b', hb'⟩ := Sum.isRight_iff.mp ((hr (.inr b)).mpr rfl)
+      simp [hb']
   · rintro ⟨⟨σ₁, σ₂⟩, rfl⟩ (a | b) <;> simp
 
 /-- Preserving the fibers of two maps at once is preserving the fibers of the paired map. -/

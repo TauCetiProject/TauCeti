@@ -264,6 +264,7 @@ private theorem mk_eq_mkRootedTree_iff {n : ℕ} {K : SimpleGraph (Fin n)} (hK :
     (⟨n, Quot.mk _ ⟨(K, k), hK⟩⟩ : rootedTrees.Carrier) = mkRootedTree G hG v ↔
       ∃ φ : K ≃g G, φ k = v := by
   let e := Iso.map (Finite.equivFin V) G
+  -- the right-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkRootedTree`
   refine (sigmaMk_quotMk_eq_iff equivalence_rootedTreeRel).trans ⟨?_, fun ⟨φ, h⟩ ↦ ?_⟩
   · rintro ⟨rfl, φ, h⟩
     exact ⟨φ.trans e.symm, by simp [e, h]⟩
@@ -281,10 +282,9 @@ root. -/
 theorem mkRootedTree_eq_iff {hG : G.IsTree} {hH : H.IsTree} {v : V} {w : W} :
     mkRootedTree G hG v = mkRootedTree H hH w ↔ ∃ φ : G ≃g H, φ v = w := by
   let e := Iso.map (Finite.equivFin V) G
-  refine (mk_eq_mkRootedTree_iff _ _ hH w).trans
-    ⟨fun ⟨φ, h⟩ ↦ ⟨e.trans φ, ?_⟩, fun ⟨φ, h⟩ ↦ ⟨e.symm.trans φ, ?_⟩⟩
-  · simpa [e] using h
-  · simpa [e] using h
+  -- the left-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkRootedTree`
+  exact (mk_eq_mkRootedTree_iff _ _ hH w).trans
+    ((RelIso.relIsoCongr e.symm (.refl _)).exists_congr fun φ ↦ by simp [e])
 
 /-- The edge-rooted tree given by a tree `G` on any finite type and an edge `x` of `G`: the
 isomorphism class of a copy of `G` on `Fin n`, for `n` the number of vertices. -/
@@ -305,6 +305,7 @@ private theorem mk_eq_mkEdgeRootedTree_iff {n : ℕ} {K : SimpleGraph (Fin n)} (
     (⟨n, Quot.mk _ ⟨(K, k), hK, hk⟩⟩ : edgeRootedTrees.Carrier) = mkEdgeRootedTree G hG x hx ↔
       ∃ φ : K ≃g G, k.map φ = x := by
   let e := Iso.map (Finite.equivFin V) G
+  -- the right-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkEdgeRootedTree`
   refine (sigmaMk_quotMk_eq_iff equivalence_edgeRootedTreeRel).trans ⟨?_, fun ⟨φ, h⟩ ↦ ?_⟩
   · rintro ⟨rfl, φ, h⟩
     exact ⟨φ.trans e.symm, by
@@ -326,11 +327,10 @@ theorem mkEdgeRootedTree_eq_iff {hG : G.IsTree} {hH : H.IsTree} {x : Sym2 V} {y 
     {hx : x ∈ G.edgeSet} {hy : y ∈ H.edgeSet} :
     mkEdgeRootedTree G hG x hx = mkEdgeRootedTree H hH y hy ↔ ∃ φ : G ≃g H, x.map φ = y := by
   let e := Iso.map (Finite.equivFin V) G
-  refine (mk_eq_mkEdgeRootedTree_iff (e.isTree_iff.1 hG)
-    (e.map_mem_edgeSet_iff.2 hx) hH hy).trans ⟨fun ⟨φ, h⟩ ↦ ⟨e.trans φ, ?_⟩,
-    fun ⟨φ, h⟩ ↦ ⟨e.symm.trans φ, ?_⟩⟩
-  · simpa [e, Sym2.map_map, Function.comp_def] using h
-  · simpa [e, Sym2.map_map, Function.comp_def] using h
+  -- the left-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkEdgeRootedTree`
+  exact (mk_eq_mkEdgeRootedTree_iff (e.isTree_iff.1 hG) (e.map_mem_edgeSet_iff.2 hx) hH hy).trans
+    ((RelIso.relIsoCongr e.symm (.refl _)).exists_congr fun φ ↦ by
+      simp [e, Sym2.map_map, Function.comp_def])
 
 /-- The arc-rooted tree given by a tree `G` on any finite type and an edge of `G`, oriented from `a`
 to `b`: the isomorphism class of a copy of `G` on `Fin n`, for `n` the number of vertices. -/
@@ -352,6 +352,7 @@ private theorem mk_eq_mkArcRootedTree_iff {n : ℕ} {K : SimpleGraph (Fin n)} (h
     (⟨n, Quot.mk _ ⟨(K, k, l), hK, hkl⟩⟩ : arcRootedTrees.Carrier) =
       mkArcRootedTree G hG a b hab ↔ ∃ φ : K ≃g G, φ k = a ∧ φ l = b := by
   let e := Iso.map (Finite.equivFin V) G
+  -- the right-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkArcRootedTree`
   refine (sigmaMk_quotMk_eq_iff equivalence_arcRootedTreeRel).trans ⟨?_, fun ⟨φ, h, h'⟩ ↦ ?_⟩
   · rintro ⟨rfl, φ, h, h'⟩
     exact ⟨φ.trans e.symm, by simp [e, h], by simp [e, h']⟩
@@ -373,11 +374,9 @@ theorem mkArcRootedTree_eq_iff {hG : G.IsTree} {hH : H.IsTree} {a b : V} {c d : 
     mkArcRootedTree G hG a b hab = mkArcRootedTree H hH c d hcd ↔
       ∃ φ : G ≃g H, φ a = c ∧ φ b = d := by
   let e := Iso.map (Finite.equivFin V) G
-  refine (mk_eq_mkArcRootedTree_iff (e.isTree_iff.1 hG)
-    (e.map_adj_iff.2 hab) hH hcd).trans ⟨fun ⟨φ, h⟩ ↦ ⟨e.trans φ, ?_⟩,
-    fun ⟨φ, h⟩ ↦ ⟨e.symm.trans φ, ?_⟩⟩
-  · simpa [e] using h
-  · simpa [e] using h
+  -- the left-hand side is `⟨Nat.card V, Quot.mk _ _⟩` by the definition of `mkArcRootedTree`
+  exact (mk_eq_mkArcRootedTree_iff (e.isTree_iff.1 hG) (e.map_adj_iff.2 hab) hH hcd).trans
+    ((RelIso.relIsoCongr e.symm (.refl _)).exists_congr fun φ ↦ by simp [e])
 
 /-- Two trees with distinguished edges `ab` and `cd` give the same edge-rooted tree exactly when the
 arc-rooted tree with the edge oriented from `a` to `b` is that with the edge oriented from `c` to

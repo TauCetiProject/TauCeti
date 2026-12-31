@@ -36,18 +36,6 @@ namespace SimpleGraph
 variable {V V' W W' : Type*} {G : SimpleGraph V} {G' : SimpleGraph V'} {H : SimpleGraph W}
   {H' : SimpleGraph W'} {v : V} {v' : V'} {w : W} {w' : W'}
 
-/-- The edge added between the two summands of a disjoint sum joins its endpoints. -/
-theorem sum_sup_edge_adj_inl_inr (G : SimpleGraph V) (H : SimpleGraph W) (v : V) (w : W) :
-    ((G ⊕g H) ⊔ edge (.inl v) (.inr w)).Adj (.inl v) (.inr w) := by
-  simp [edge_adj]
-
-/-- Deleting the edge that joins the two summands of `(G ⊕g H) ⊔ edge (.inl v) (.inr w)` leaves the
-disjoint sum. -/
-theorem deleteEdges_sum_sup_edge (G : SimpleGraph V) (H : SimpleGraph W) (v : V) (w : W) :
-    ((G ⊕g H) ⊔ edge (.inl v) (.inr w)).deleteEdges {s(.inl v, .inr w)} = G ⊕g H := by
-  rw [deleteEdges_sup, deleteEdges_edge (Set.mem_singleton _), sup_bot_eq, deleteEdges_eq_self]
-  simp
-
 /-- **Isomorphisms of joined graphs.** Let `G` and `G'` be preconnected graphs. Join `G` to `H` by
 an edge from `v` to `w`, and `G'` to `H'` by an edge from `v'` to `w'`. The joined graphs are
 isomorphic by a map taking `v` to `v'` and `w` to `w'` if and only if there are isomorphisms from
@@ -61,8 +49,9 @@ theorem exists_iso_sum_sup_edge_iff (hG : G.Preconnected) (hG' : G'.Preconnected
     -- the isomorphism restricts to the graphs with the joining edge deleted
     have h : ∃ ψ : _ ≃g _, ∀ x, ψ x = φ x :=
       ⟨φ.deleteEdges {s(.inl v, .inr w)}, φ.deleteEdges_apply _⟩
-    rw [Set.image_singleton, Sym2.map_mk, hv, hw, deleteEdges_sum_sup_edge,
-      deleteEdges_sum_sup_edge] at h
+    rw [Set.image_singleton, Sym2.map_mk, hv, hw,
+      deleteEdges_sup_edge (not_adj_sum_inl_inr v w),
+      deleteEdges_sup_edge (not_adj_sum_inl_inr v' w')] at h
     obtain ⟨ψ, hψ⟩ := h
     obtain ⟨α, β, rfl⟩ := ψ.exists_eq_sumCongr fun x ↦ by
       rw [Bool.eq_iff_iff, ← hG'.reachable_sum_inl_iff (H := H') (v := v'), ← hv, ← hψ,
@@ -86,6 +75,7 @@ theorem IsBridge.exists_iso_sum_sup_edge {a b : V} (h : G.IsBridge s(a, b))
   -- the two sides are the components of `a` and of `b` after the edge is deleted
   let D := G.deleteEdges {s(a, b)}
   let S := (D.connectedComponentMk a).supp
+  -- `D` is by definition the difference of `G` and `edge a b`
   have hDG : D ⊔ edge a b = G := sdiff_sup_cancel (G.edge_le_iff.2 (.inr hab))
   have hcompl : Sᶜ = (D.connectedComponentMk b).supp := h.compl_supp_connectedComponentMk hG
   have ha : a ∈ S := ConnectedComponent.connectedComponentMk_mem
