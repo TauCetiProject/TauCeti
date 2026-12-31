@@ -223,7 +223,7 @@ theorem exists_isAddFreimanIso_zmod {G : Type*} [AddCommGroup G] [IsAddTorsionFr
     by_contra h0
     exact hf ⟨x, mem_erase.2 ⟨h0, hx⟩⟩ (by rw [Module.Dual.eval_apply, hfx, Pi.zero_apply])
   have hfiso : IsAddFreimanIso k (A₀ : Set H) (f '' A₀) f := by
-    rw [← LinearMap.toAddMonoidHom_coe, AddMonoidHom.isAddFreimanIso_image_iff _ hk]
+    rw [AddMonoidHomClass.isAddFreimanIso_image_iff _ hk]
     exact fun x hx hfx ↦ hf' x (by rw [← mem_coe]; push_cast; exact hx) hfx
   have hcard : #(k • A₀.image f - k • A₀.image f) ≤ q := by
     rw [← image_nsmul_sub_nsmul f]
@@ -239,7 +239,7 @@ theorem exists_isAddFreimanIso_zmod {G : Type*} [AddCommGroup G] [IsAddTorsionFr
     obtain ⟨x, hx, rfl⟩ := mem_image.1 (hBA hy)
     exact ⟨x, mem_filter.2 ⟨hx, hy⟩, rfl⟩
   have hsub : IsAddFreimanIso k (A₁ : Set H) (A₁.image H.subtype : Finset G) H.subtype := by
-    rw [coe_image, H.subtype.isAddFreimanIso_image_iff hk]
+    rw [coe_image, AddMonoidHomClass.isAddFreimanIso_image_iff _ hk]
     exact fun x _ hx ↦ H.subtype_injective (hx.trans (map_zero _).symm)
   have hiso := (hφ.comp hf₁).comp hsub.invFunOn
   refine ⟨A₁.image H.subtype, (image_subset_image (filter_subset _ _)).trans_eq hA₀, _, ?_,
@@ -268,7 +268,7 @@ theorem exists_isAddFreimanIso_mkQ (K : Type*) {V : Type*} [DivisionRing K] [Fin
     · simp [nsmul_empty hk]
     · obtain ⟨x, hx⟩ := hA.nsmul (n := k)
       rw [card_erase_of_mem (mem_sub.2 ⟨x, hx, x, hx, sub_self x⟩)]
-  · rw [← LinearMap.toAddMonoidHom_coe, AddMonoidHom.isAddFreimanIso_image_iff _ hk]
+  · rw [AddMonoidHomClass.isAddFreimanIso_image_iff _ hk]
     refine fun x hx hxW ↦ hW x ?_ (by simpa using hxW)
     rw [← mem_coe]
     push_cast
