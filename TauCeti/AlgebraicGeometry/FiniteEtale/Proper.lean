@@ -118,12 +118,13 @@ theorem essSurj_pullback_of_henselianLocalRing {k : Type u} [Field k] [Algebra k
       (H.lift_snd ..) H
     rw [hsq, ht]
     exact IsPullback.of_horiz_isIso ⟨by simp⟩
-  -- Restriction along `s` is fully faithful, and `Y` and `q^* s^* Y` have the same restriction.
+  -- Restriction along `s` is fully faithful, and `q^*` followed by it is the identity.
   let F := fullyFaithfulPullbackOfIsProperOfFlat Hs hrange
-  refine ⟨fun Y ↦ ?_⟩
-  let Z := (pullback s).obj Y
-  exact ⟨Z, ⟨F.preimageIso ((pullbackComp s q).symm.app Z ≪≫
-    eqToIso (congrArg (fun h ↦ (pullback h).obj Z) hsq) ≪≫ pullbackId.app Z)⟩⟩
+  have := F.full
+  have := F.faithful
+  have : (pullback q ⋙ pullback s).EssSurj :=
+    Functor.essSurj_of_iso (pullbackId.symm ≪≫ eqToIso (by rw [hsq]) ≪≫ pullbackComp s q)
+  exact Functor.essSurj_of_comp_fully_faithful _ (pullback s)
 
 end Henselian
 
@@ -157,12 +158,11 @@ private theorem essSurj_pullback_of_isProper_of_isAlgClosed {k K : Type u} [Fiel
   -- Over `X ×_k R` the cover comes from `X`.
   have := essSurj_pullback_of_henselianLocalRing σ
     (IsPullback.of_hasPullback p (Spec.algebraMap k R))
-  let Z := (pullback (pullback.fst p (Spec.algebraMap k R))).objPreimage ((pullback b).obj Y₀)
-  let eZ : (pullback (pullback.fst p (Spec.algebraMap k R))).obj Z ≅ (pullback b).obj Y₀ :=
-    (pullback _).objObjPreimageIso _
+  have hY : (pullback a).essImage Y :=
+    ⟨(pullback b).obj Y₀, ⟨(pullbackComp a b).symm.app Y₀ ≪≫ eqToIso (by rw [hab]) ≪≫ e⟩⟩
   have hag : a ≫ pullback.fst _ _ = g := pullback.lift_fst ..
-  exact ⟨Z, ⟨eqToIso (by rw [hag]) ≪≫ (pullbackComp a (pullback.fst _ _)).app Z ≪≫
-    (pullback a).mapIso eZ ≪≫ (pullbackComp a b).symm.app Y₀ ≪≫ eqToIso (by rw [hab]) ≪≫ e⟩⟩
+  exact .ofNatIso ((pullbackComp a (pullback.fst _ _)).symm ≪≫ eqToIso (by rw [hag]))
+    (Functor.essImage_comp_apply_of_essSurj.mpr hY)
 
 /-- **Finite étale covers of a proper scheme descend to a separably closed base field.** Let `K / k`
 be an extension of separably closed fields, for instance of algebraically closed ones, `X` a proper
@@ -194,15 +194,13 @@ theorem essSurj_pullback_of_isProper {k K : Type u} [Field k] [IsSepClosed k] [F
   have := essSurj_pullback_of_isProper_of_isAlgClosed Hm
   have : (pullback q).EssSurj := essSurj_pullback_of_isPurelyInseparable
     (IsPullback.of_hasPullback p (Spec.algebraMap k k')).flip
-  -- Base change along `r` is fully faithful.
+  -- Base change along `r` is fully faithful, and `r^* g^*` is isomorphic to `m^* q^*`.
   let F := fullyFaithfulPullbackOfIsSepClosed
     (IsPullback.of_hasPullback p' (Spec.algebraMap K K'))
-  refine ⟨fun Y ↦ ?_⟩
-  let Z := (pullback m).objPreimage ((pullback r).obj Y)
-  let Z₀ := (pullback q).objPreimage Z
-  exact ⟨Z₀, ⟨F.preimageIso ((pullbackComp r g).symm.app Z₀ ≪≫
-    eqToIso (congrArg (fun h ↦ (pullback h).obj Z₀) hmq.symm) ≪≫ (pullbackComp m q).app Z₀ ≪≫
-    (pullback m).mapIso ((pullback q).objObjPreimageIso Z) ≪≫
-    (pullback m).objObjPreimageIso _)⟩⟩
+  have := F.full
+  have := F.faithful
+  have : (pullback g ⋙ pullback r).EssSurj := Functor.essSurj_of_iso
+    ((pullbackComp m q).symm ≪≫ eqToIso (by rw [hmq]) ≪≫ pullbackComp r g)
+  exact Functor.essSurj_of_comp_fully_faithful _ (pullback r)
 
 end TauCeti.FiniteEtaleScheme
