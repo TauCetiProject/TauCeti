@@ -38,6 +38,7 @@ variable {G : Type*} [Group G] [TopologicalSpace G]
 
 /-- The map `G' ⧸ H' → G ⧸ H` of coset spaces induced by a continuous homomorphism `f : G' → G` with
 `f H' ≤ H` is continuous. -/
+@[continuity, fun_prop]
 theorem continuous_quotientMapₑ {G' : Type*} [Group G'] [TopologicalSpace G'] {H' : Subgroup G'}
     {H : Subgroup G} {f : G' →* G} (hf : Continuous f) (h : H' ≤ H.comap f) :
     Continuous (H.quotientMapₑ f h) :=
@@ -47,9 +48,11 @@ theorem continuous_quotientMapₑ {G' : Type*} [Group G'] [TopologicalSpace G'] 
 /-- The map `H ⧸ K.subgroupOf H → G ⧸ K` is continuous. -/
 @[continuity, fun_prop]
 theorem continuous_quotientSubgroupOfToQuotient (K H : Subgroup G) :
-    Continuous (quotientSubgroupOfToQuotient K H) := by
-  rw [(QuotientGroup.isQuotientMap_mk _).continuous_iff, quotientSubgroupOfToQuotient_comp_mk]
-  exact QuotientGroup.continuous_mk.comp continuous_subtypeVal
+    Continuous (quotientSubgroupOfToQuotient K H) :=
+  -- it is the map induced by the inclusion of `H`
+  (continuous_quotientMapₑ (f := H.subtype) continuous_subtypeVal le_rfl).congr fun q ↦
+    QuotientGroup.induction_on q fun h ↦
+      (quotientMapₑ_mk _ _ h).trans (quotientSubgroupOfToQuotient_apply_mk K H h).symm
 
 /-- If `K ≤ H` and `H` is closed in `G`, then `H ⧸ K.subgroupOf H → G ⧸ K` is a closed
 embedding. -/

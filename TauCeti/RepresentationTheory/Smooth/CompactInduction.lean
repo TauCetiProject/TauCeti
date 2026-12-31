@@ -56,6 +56,7 @@ Compact induction of an injective intertwining map is injective
 public section
 
 open Set Function Topology
+open scoped Pointwise
 
 namespace Representation
 
@@ -261,6 +262,17 @@ theorem exists_mem_compactInduction_le_stabilizer_val_eq {K : OpenSubgroup G}
     QuotientGroup.isOpenQuotientMap_mk_inv.continuous).of_isClosed_subset
       (isClosed_coindSupport_of_mem_smoothVectors hf) hfs⟩, hfK, hfg, hfs⟩
 
+/-- If `F` is `f` on the preimage of `U` and zero elsewhere, then its support is the part of the
+support of `f` in `U`. -/
+private theorem coindSupport_eq_inter {F f : σ.coindV H.subtype} {U : Set (G ⧸ H)}
+    (hF : ∀ x, F.val x = (H.invCosetPreimage U).indicator f.val x) :
+    coindSupport F = coindSupport f ∩ U := by
+  ext q
+  obtain ⟨x, rfl⟩ := QuotientGroup.isOpenQuotientMap_mk_inv.surjective q
+  rw [mem_inter_iff, coindSupport_mk_inv_mem_iff, coindSupport_mk_inv_mem_iff, and_comm,
+    ← Subgroup.mem_invCosetPreimage, hF]
+  exact indicator_apply_ne_zero
+
 /-- A vector of compact induction may be cut off along a clopen subset of the coset space. -/
 theorem exists_mem_compactInduction_indicator {f : σ.coindV H.subtype}
     (hf : f ∈ σ.compactInduction) {U : Set (G ⧸ H)} (hU : IsClopen U) :
@@ -279,14 +291,7 @@ theorem exists_mem_compactInduction_indicator {f : σ.coindV H.subtype}
   have hF : IsLocallyConstant F.val :=
     ((⟨f.val, hfl⟩ : LocallyConstant G V).indicator hU').isLocallyConstant
   refine ⟨F, mem_compactInduction_iff_isLocallyConstant.2 ⟨hF, ?_⟩, fun _ ↦ rfl⟩
-  -- The support of the new function is the intersection of `U` with the support of `f`.
-  have hsupp : coindSupport F = coindSupport f ∩ U := by
-    ext q
-    obtain ⟨x, rfl⟩ := QuotientGroup.isOpenQuotientMap_mk_inv.surjective q
-    rw [mem_inter_iff, coindSupport_mk_inv_mem_iff, coindSupport_mk_inv_mem_iff, and_comm,
-      ← Subgroup.mem_invCosetPreimage]
-    exact indicator_apply_ne_zero
-  exact hsupp ▸ hfc.inter_right hU.isClosed
+  exact coindSupport_eq_inter (F := F) (fun _ ↦ rfl) ▸ hfc.inter_right hU.isClosed
 
 variable (σ) in
 /-- **Cutting off** the vectors of compact induction along a clopen subset `U` of the coset space,
@@ -329,6 +334,13 @@ theorem compactInductionIndicator_apply_of_notMem {U : Set (G ⧸ H)} (hU : IsCl
   (compactInductionIndicator_apply hU f x).trans
     (indicator_of_notMem (mt Subgroup.mem_invCosetPreimage.1 hx) _)
 
+/-- The support of the cut-off of `f` along `U` is the part of the support of `f` in `U`. -/
+@[simp]
+theorem coindSupport_compactInductionIndicator {U : Set (G ⧸ H)} (hU : IsClopen U)
+    (f : σ.compactInduction.toSubmodule) :
+    coindSupport (σ.compactInductionIndicator hU f).val = coindSupport f.val ∩ U :=
+  coindSupport_eq_inter (compactInductionIndicator_apply hU f)
+
 /-- Cutting off along a set containing the support does nothing. -/
 theorem compactInductionIndicator_eq_self {U : Set (G ⧸ H)} (hU : IsClopen U)
     {f : σ.compactInduction.toSubmodule} (hf : coindSupport f.val ⊆ U) :
@@ -353,6 +365,7 @@ theorem compactInductionIndicator_univ (f : σ.compactInduction.toSubmodule) :
   compactInductionIndicator_eq_self _ (subset_univ _)
 
 /-- Cutting off along `U'` and then along `U` is cutting off along `U ∩ U'`. -/
+@[simp]
 theorem compactInductionIndicator_compactInductionIndicator {U U' : Set (G ⧸ H)} (hU : IsClopen U)
     (hU' : IsClopen U') (f : σ.compactInduction.toSubmodule) :
     σ.compactInductionIndicator hU (σ.compactInductionIndicator hU' f) =
@@ -372,6 +385,20 @@ theorem compactInductionIndicator_union_add_inter {U U' : Set (G ⧸ H)} (hU : I
     simp only [Submodule.coe_add, Pi.add_apply, compactInductionIndicator_apply, indicator_apply,
       Subgroup.mem_invCosetPreimage, mem_union, mem_inter_iff]
     by_cases hx : ((x⁻¹ : G) : G ⧸ H) ∈ U <;> simp [hx, add_comm]
+
+/-- **Equivariance of the cut-offs**: cutting off the translate of `f` by `g` along `g U` gives the
+translate by `g` of the cut-off of `f` along `U`. -/
+theorem compactInductionIndicator_smul_apply {U : Set (G ⧸ H)} (hU : IsClopen U) (g : G)
+    (f : σ.compactInduction.toSubmodule) :
+    σ.compactInductionIndicator (U := g • U) ⟨hU.1.smul g, hU.2.smul g⟩
+        (σ.compactInduction.toRepresentation g f) =
+      σ.compactInduction.toRepresentation g (σ.compactInductionIndicator hU f) :=
+  Subtype.ext <| Subtype.ext <| funext fun x ↦ by
+    classical
+    refine (compactInductionIndicator_apply _ _ x).trans ?_
+    simp only [Subrepresentation.coe_toRepresentation_apply, coe_coind_apply,
+      compactInductionIndicator_apply, indicator_apply, Subgroup.mem_invCosetPreimage,
+      mem_smul_set_iff_inv_smul_mem, MulAction.Quotient.smul_coe, smul_eq_mul, mul_inv_rev]
 
 /-- A function in the compact induction that vanishes at `g` has a zero cut-off along a clopen
 neighbourhood of `g⁻¹ H`. -/
