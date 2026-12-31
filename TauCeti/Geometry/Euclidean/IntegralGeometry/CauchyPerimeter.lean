@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Convex.MeanWidth
 public import TauCeti.Geometry.Euclidean.Volume.Measure
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Convex.Hyperplane
+import TauCeti.Analysis.Convex.MeanWidth.Complex
 import TauCeti.Analysis.Convex.Radial.Planar
 import TauCeti.Analysis.InnerProductSpace.Lipschitz
 import TauCeti.MeasureTheory.Function.MetricDerivative.Variation
@@ -23,6 +24,9 @@ Let `K` be a bounded convex set in a two-dimensional real inner product space. I
 interior, the length of its boundary is `π` times its mean width:
 
 `μHE[1] (frontier K) = π * meanWidth K` (`Convex.euclideanHausdorffMeasure_frontier`).
+
+In the complex plane this is `μHE[1] (frontier K) = ∫₀^{2π} h_K(exp (θ i)) dθ`, the integral of the
+support function over the angles (`Convex.euclideanHausdorffMeasure_frontier_eq_integral_exp`).
 
 The interior cannot be dropped: a segment of length `ℓ` is its own frontier, while `π` times its
 mean width is `2 ℓ`. If the width of `K` is the same number `w` in every direction, then the
@@ -41,6 +45,8 @@ this variation is the integral of `|⟪γ' t, u⟫|`, whose average over the uni
 * `Convex.eVariationOn_inner_eq_ofReal_two_mul_widthFunction`: the projection of the boundary
   curve to the direction `u` has variation `2 * widthFunction K u`.
 * `Convex.euclideanHausdorffMeasure_frontier`: Cauchy's perimeter formula.
+* `Convex.euclideanHausdorffMeasure_frontier_eq_integral_exp`: Cauchy's perimeter formula in `ℂ`,
+  as an integral of the support function over the angles.
 * `Convex.euclideanHausdorffMeasure_frontier_of_widthFunction_eq`: Barbier's theorem.
 
 ## References
@@ -154,6 +160,15 @@ theorem Convex.euclideanHausdorffMeasure_frontier (hK : Convex ℝ K) (hE : finr
         rw [havg, ← ENNReal.ofReal_mul (by positivity)]
         congr 1
         ring
+
+/-- **Cauchy's perimeter formula in the complex plane.** The length of the boundary of a bounded
+convex set `K ⊆ ℂ` with nonempty interior is `∫₀^{2π} h_K(exp (θ i)) dθ`. -/
+theorem Convex.euclideanHausdorffMeasure_frontier_eq_integral_exp {K : Set ℂ} (hK : Convex ℝ K)
+    (hb : IsBounded K) (hint : (interior K).Nonempty) :
+    μHE[1] (frontier K) = ENNReal.ofReal
+      (∫ θ in 0..2 * Real.pi, realSupportFunction K (Complex.exp (θ * Complex.I))) := by
+  rw [hK.euclideanHausdorffMeasure_frontier Complex.finrank_real_complex hb hint,
+    meanWidth_eq_integral_exp hb, ← mul_assoc, mul_inv_cancel₀ Real.pi_ne_zero, one_mul]
 
 /-- **Barbier's theorem.** In a two-dimensional real inner product space, a bounded convex set of
 constant width `w` has boundary length `π w`. The set may be empty or a point, with `w = 0`. -/
