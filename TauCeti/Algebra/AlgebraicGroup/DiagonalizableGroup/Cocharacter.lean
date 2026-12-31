@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
+import TauCeti.Algebra.Module.Submodule.Union
 
 /-!
 # Cocharacters through a diagonalizable subgroup
@@ -30,6 +31,8 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
 * `BialgHom.cocharacter_id_comp`: composition with a diagonalizable-group cocharacter.
 * `BialgHom.cocharacter_injective`: distinct cocharacters of a closed subgroup `D(X)` give distinct
   cocharacters of `G`.
+* `BialgHom.eq_of_forall_cocharacter_id_apply_eq`: the cocharacters of `D(X)` together separate the
+  functions on it, if they separate the elements of `X`.
 * `BialgHom.cocharacter_comp`: composition of a cocharacter through `D(X)` with a homomorphism of
   groups.
 * `BialgHom.ker_le_ker_cocharacter`: the cocharacter kills the functions vanishing on `D(X)`.
@@ -241,6 +244,33 @@ theorem cocharacter_injective [Nontrivial R] {π : H →ₐc[R] MonoidAlgebra R 
     rw [← cocharacter_id_comp, comp_apply, hx, cocharacter_id_single]
   exact Multiplicative.toAdd.injective (AddMonoidAlgebra.single_left_injective one_ne_zero
     ((hsingle ψ).symm.trans ((DFunLike.congr_fun h x).trans (hsingle ψ'))))
+
+/-- **The cocharacters of a diagonalizable group separate the functions on it.** Suppose that `1` is
+the only character of `D(X)` on which all cocharacters are trivial, as for a torus. Then two
+functions on `D(X)` are equal if they have the same pullback to `𝔾ₘ` along every cocharacter. -/
+theorem eq_of_forall_cocharacter_id_apply_eq
+    (hX : ∀ x : X, (∀ ψ : X →* Multiplicative ℤ, ψ x = 1) → x = 1) {a b : MonoidAlgebra R X}
+    (h : ∀ ψ : X →* Multiplicative ℤ, (BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ a =
+      (BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ b) : a = b := by
+  classical
+  -- Some cocharacter `ψ` takes distinct values at the finitely many characters in `a` and `b`.
+  let s := a.coeff.support ∪ b.coeff.support
+  let f (p : (s ×ˢ s).filter fun p ↦ p.1 ≠ p.2) : Additive (X →* Multiplicative ℤ) →+ ℤ :=
+    (MonoidHom.eval (p.val.1 / p.val.2)).toAdditiveLeft
+  obtain ⟨ψ, hψ⟩ := AddMonoidHom.exists_forall_apply_ne_zero f fun p hp ↦
+    (Finset.mem_filter.mp p.property).2 <| div_eq_one.mp <| hX _ fun ψ ↦
+      Multiplicative.toAdd.injective (DFunLike.congr_fun hp (.ofMul ψ))
+  have hs : Set.InjOn ψ.toMul (s : Set X) := fun x hx y hy hxy ↦ by
+    by_contra hne
+    refine hψ ⟨(x, y), by simpa [hne] using And.intro hx hy⟩ ?_
+    -- By definition, `f (x, y) ψ` is the exponent of `ψ (x / y)`.
+    change (ψ.toMul (x / y)).toAdd = 0
+    rw [map_div, hxy, div_self', toAdd_one]
+  have hψ' : MonoidAlgebra.mapDomain ψ.toMul a = MonoidAlgebra.mapDomain ψ.toMul b :=
+    (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).symm.injective (h ψ.toMul)
+  exact MonoidAlgebra.coeff_injective <| Finsupp.mapDomain_injOn _ hs
+    (Finset.coe_subset.mpr Finset.subset_union_left)
+    (Finset.coe_subset.mpr Finset.subset_union_right) (congrArg MonoidAlgebra.coeff hψ')
 
 /-- A vector of weight `χ` for `D(X)` has weight `⟨χ, ψ⟩` for the cocharacter of `ψ`. -/
 theorem weightSpace_le_cocharacterWeightSpace_cocharacter (V : Type*) [AddCommMonoid V]
