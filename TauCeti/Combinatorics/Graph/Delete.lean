@@ -14,9 +14,9 @@ public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 
 This file computes edge deletion `Graph.deleteEdges` in two families of multigraphs: graphs
 `Graph.ofSimpleGraph H` built from simple graphs, where deletion corresponds to
-`SimpleGraph.deleteEdges`, and the graphs `Graph.banana u w F` on two vertices, where deletion
-removes edges from `F`. These identities let deletion-based connectivity predicates be compared
-with their simple-graph versions and evaluated on explicit examples. It also records that
+`SimpleGraph.deleteEdges`, and the graphs `Graph.banana u w F` with vertex set `{u, w}`, where
+deletion removes edges from `F`. These identities let deletion-based connectivity predicates be
+compared with their simple-graph versions and evaluated on explicit examples. It also records that
 deletion is antitone in the deleted set, `Graph.deleteEdges_anti_right`, complementing Mathlib's
 `Graph.deleteEdges_mono_left`, and that it gives a spanning subgraph,
 `Graph.deleteEdges_isSpanningSubgraph`. Vertex deletion commutes with simplification up to the
@@ -59,7 +59,8 @@ theorem ofSimpleGraph_deleteEdges (H : SimpleGraph α) (F : Set (Sym2 α)) :
     (Graph.ofSimpleGraph H).deleteEdges F = Graph.ofSimpleGraph (H.deleteEdges F) :=
   Graph.ext (by simp) fun e x y ↦ by simp [and_assoc]
 
-/-- Deleting edges from a graph on two vertices removes them from its edge set. -/
+/-- Deleting edges from `Graph.banana u w F`, the graph with vertex set `{u, w}` in which every edge
+of `F` joins `u` to `w`, removes them from `F`. If `u = w`, the edges are loops at one vertex. -/
 @[simp]
 theorem banana_deleteEdges (u w : α) (F D : Set β) :
     (banana u w F).deleteEdges D = banana u w (F \ D) :=

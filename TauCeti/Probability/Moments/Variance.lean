@@ -103,6 +103,11 @@ deviation `√Var[X]`.
   `μ s (1 - μ s)` under a probability measure.
 * `TauCeti.measureReal_mul_integral_sq_le_variance`: a random variable `X` vanishing on a measurable
   set `B` has variance at least `μ B · ∫ X² dμ` under a probability measure `μ`.
+* `MeasureTheory.Measure.variance_const`: the constant `c` has variance `c² m (1 - m)²` under a
+  measure of total mass `m`.
+* `TauCeti.variance_ne_zero_iff_exists_ne`: on a finite probability space with measurable
+  singletons, a function has nonzero variance exactly when it takes different values at two states
+  of nonzero mass.
 * `TauCeti.exists_variance_ne_zero_of_forall_measureReal_singleton_lt_one`: on a finite
   probability space with measurable singletons and no atom of full mass, some real function has
   nonzero variance.
@@ -513,6 +518,35 @@ theorem measureReal_mul_integral_sq_le_variance {Ω : Type*} [MeasurableSpace Ω
   · -- Otherwise the second moment is the junk value `0`.
     rw [integral_undef (mt (memLp_two_iff_integrable_sq hX).2 hX2), mul_zero]
     exact variance_nonneg X μ
+
+/-- The variance of the constant `c` under a measure of total mass `m` is `c² m (1 - m)²`. It is `0`
+under a probability measure. Under a measure of infinite mass both sides are `0`. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.variance_const {Ω : Type*} [MeasurableSpace Ω]
+    (μ : Measure Ω) (c : ℝ) :
+    variance (fun _ : Ω => c) μ = c ^ 2 * (μ.real Set.univ * (1 - μ.real Set.univ) ^ 2) := by
+  rw [variance_eq_integral aemeasurable_const]
+  simp only [integral_const, smul_eq_mul]
+  ring
+
+/-- On a finite space with measurable singletons, a real function has nonzero variance under a
+probability measure, or the zero measure, exactly when it takes different values at two states of
+nonzero mass. -/
+theorem variance_ne_zero_iff_exists_ne {Ω : Type*} [Finite Ω] [MeasurableSpace Ω]
+    [MeasurableSingletonClass Ω] {μ : Measure Ω} [IsZeroOrProbabilityMeasure μ] {X : Ω → ℝ} :
+    variance X μ ≠ 0 ↔ ∃ x y, μ {x} ≠ 0 ∧ μ {y} ≠ 0 ∧ X x ≠ X y := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | hμ
+  · simp
+  rw [← not_iff_not, not_not]
+  push Not
+  refine ⟨fun h x y hx hy => ?_, fun h => ?_⟩
+  · have hX := ae_iff_of_countable.1 (ae_eq_integral_of_variance_eq_zero .of_discrete h)
+    exact (hX x hx).trans (hX y hy).symm
+  · obtain ⟨x, hx⟩ : ∃ x, μ {x} ≠ 0 := by
+      by_contra! h0
+      exact IsProbabilityMeasure.ne_zero μ (Measure.ext_of_singleton fun x => by simp [h0 x])
+    rw [variance_congr (ae_iff_of_countable.2 fun y hy => h y x hy hx)]
+    simp
 
 /-- On a finite probability space with measurable singletons and no atom of full mass, some real
 function has nonzero variance: the indicator of a state of mass `p ∈ (0, 1)` has variance

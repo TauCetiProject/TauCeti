@@ -107,7 +107,9 @@ theorem IsGosperSummable.congr_eventually (ht : IsGosperSummable t)
   obtain ⟨z, hz, rfl⟩ := ht
   exact isGosperSummable_iff_eventually.2 ⟨z, hz, hst.mono fun k hk ↦ by simp [hk, fwdDiff]⟩
 
-/-- An eventually zero sequence is Gosper-summable, with the antidifference `z = 0`. -/
+/-- An eventually zero sequence `t` is Gosper-summable: `z = 0` satisfies `z(k + 1) - z(k) = t(k)`
+for all large `k`, which is enough by `TauCeti.isGosperSummable_iff_eventually`. At every `k` the
+sequence `z = 0` satisfies it only if `t = 0`. -/
 theorem isGosperSummable_of_eventually_eq_zero (ht : ∀ᶠ k : ℕ in atTop, t k = 0) :
     IsGosperSummable t :=
   isGosperSummable_iff_eventually.2 ⟨0, isHypergeometricTerm_of_eventually_eq_zero

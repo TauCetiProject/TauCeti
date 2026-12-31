@@ -28,6 +28,8 @@ for the base change to `K` of the coordinate ring over a commutative ring `R`.
   cointegral over `K`.
 * `TauCeti.GeneralLinear.exists_isLeftCointegral_apply_one_eq_one_baseChange_coordinateHopfAlgebra`:
   the cointegral on the base change of the coordinate ring over `R`.
+* `TauCeti.GeneralLinear.exists_isLeftCointegral_apply_one_eq_one_tensorProduct_rat`: the case
+  `K = R ⊗ ℚ`, for an arbitrary commutative ring `R`.
 
 ## References
 
@@ -62,5 +64,14 @@ theorem exists_isLeftCointegral_apply_one_eq_one_baseChange_coordinateHopfAlgebr
   let e := coordinateHopfAlgebraBaseChangeBialgEquiv R K n
   exists_isLeftCointegral_apply_one_eq_one_of_coalgEquiv e.toCoalgEquiv (map_one e)
     (exists_isLeftCointegral_apply_one_eq_one_coordinateHopfAlgebra K n)
+
+/-- Over a commutative ring `R`, the coordinate ring of `GL_n` has a left cointegral with value `1`
+at the unit after base change to `R ⊗ ℚ`, the localization of `R` at the nonzero integers. -/
+theorem exists_isLeftCointegral_apply_one_eq_one_tensorProduct_rat (R : Type*) [CommRing R]
+    (n : ℕ) :
+    ∃ l : Module.Dual (R ⊗[ℤ] ℚ) ((R ⊗[ℤ] ℚ) ⊗[R] coordinateHopfAlgebra R n),
+      IsLeftCointegral l ∧ l 1 = 1 :=
+  letI : Algebra ℚ (R ⊗[ℤ] ℚ) := Algebra.TensorProduct.rightAlgebra
+  exists_isLeftCointegral_apply_one_eq_one_baseChange_coordinateHopfAlgebra _ n R
 
 end TauCeti.GeneralLinear

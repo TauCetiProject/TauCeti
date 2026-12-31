@@ -74,6 +74,16 @@ theorem coe_ideleClassNorm_pos (c : IdeleClassGroup (𝓞 K) K) :
 theorem continuous_ideleClassNorm : Continuous (ideleClassNorm (K := K)) :=
   (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr (continuous_ideleNorm (K := K))
 
+/-- The idele class norm, read as a real number, is continuous. -/
+theorem continuous_coe_ideleClassNorm :
+    Continuous fun c : IdeleClassGroup (𝓞 K) K ↦ ((ideleClassNorm c : ℝ≥0) : ℝ) :=
+  NNReal.continuous_coe.comp (Units.continuous_val.comp continuous_ideleClassNorm)
+
+/-- The logarithm of the idele class norm is continuous. -/
+theorem continuous_log_ideleClassNorm :
+    Continuous fun c : IdeleClassGroup (𝓞 K) K ↦ Real.log ((ideleClassNorm c : ℝ≥0) : ℝ) :=
+  continuous_coe_ideleClassNorm.log fun c ↦ (coe_ideleClassNorm_pos c).ne'
+
 /-- The idele class norm is surjective. -/
 theorem ideleClassNorm_surjective : Function.Surjective (ideleClassNorm (K := K)) :=
   QuotientGroup.lift_surjective_of_surjective _ _ ideleNorm_surjective _

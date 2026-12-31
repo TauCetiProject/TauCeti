@@ -304,24 +304,9 @@ theorem uniformModerateGrowth_le_of_hasModerateGrowth (hH : ∀ x, 1 ≤ H x)
     (h : HasModerateGrowth H' H) :
     uniformModerateGrowth I H Γ ≤ uniformModerateGrowth I H' Γ := fun f hf ↦ by
   obtain ⟨hΓ, N, hN⟩ := (mem_uniformModerateGrowth hH).1 hf
-  obtain ⟨n, hn, C, hC, h⟩ := hasModerateGrowth_iff.1 h
-  -- An even integer exponent for `H'` does not see the sign of `H'`.
-  obtain ⟨j, k, hNj, hj, hk⟩ : ∃ (j : ℝ) (k : ℕ), N ≤ j ∧ 0 ≤ j ∧ n * j = (2 * k : ℕ) := by
-    rcases hn.eq_or_lt with rfl | hn
-    · exact ⟨max N 0, 0, le_max_left _ _, le_max_right _ _, by simp⟩
-    · obtain ⟨k, hk⟩ := exists_nat_ge (N * n)
-      refine ⟨2 * k / n, k, (le_div_iff₀ hn).2 ?_, by positivity, ?_⟩
-      · linarith [k.cast_nonneg (α := ℝ)]
-      push_cast
-      field_simp
-  have hO : H =O[⊤] fun x ↦ |H' x| ^ n := isBigO_of_le' ⊤ (c := C) fun x ↦ (h x).trans <|
-    mul_le_mul_of_nonneg_left (((le_abs_self _).trans (Real.abs_rpow_le_abs_rpow _ _)).trans
-      (Real.le_norm_self _)) hC
-  refine mem_uniformModerateGrowth_iff_mem_iSup.2 ⟨hΓ, Submodule.mem_iSup_of_mem
-    ((2 * k : ℕ) : ℝ) <| uniformGrowth_le ?_ (uniformGrowth_monotone hH hNj hN)⟩
-  have := (isBigO_refl (fun x ↦ H x ^ j) ⊤).comp_rpow (φ := id) hj tendsto_top hO
-    (.of_forall fun x ↦ abs_nonneg _)
-  simpa only [Function.comp_id, hk, Real.rpow_natCast, (even_two_mul k).pow_abs] using this
+  obtain ⟨k, hk⟩ := h.exists_rpow_isBigO_pow hH N
+  exact mem_uniformModerateGrowth_iff_mem_iSup.2
+    ⟨hΓ, Submodule.mem_iSup_of_mem (k : ℝ) <| uniformGrowth_le (by simpa using hk) hN⟩
 
 /-- **Polynomially equivalent heights define the same functions of uniform moderate growth.** -/
 theorem uniformModerateGrowth_congr (hH : ∀ x, 1 ≤ H x) (hH' : ∀ x, 1 ≤ H' x)
