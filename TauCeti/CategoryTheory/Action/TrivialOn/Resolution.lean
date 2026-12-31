@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Action.TrivialOn.Extension
+public import Mathlib.CategoryTheory.Triangulated.Pretriangulated
+public import TauCeti.CategoryTheory.Action.TrivialOn.Basic
 import TauCeti.CategoryTheory.Endomorphism.Power.Basic
 import TauCeti.CategoryTheory.Preadditive.Endomorphism
 import TauCeti.RingTheory.Nilpotent.GeomSum

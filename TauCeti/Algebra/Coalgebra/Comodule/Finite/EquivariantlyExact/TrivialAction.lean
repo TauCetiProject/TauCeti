@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.EquivariantlyExact.Basic
 public import TauCeti.CategoryTheory.Action.TrivialOn.Basic
-public import TauCeti.CategoryTheory.ObjectProperty.Map
 import TauCeti.CategoryTheory.Action.TrivialOn.Extension
+import TauCeti.CategoryTheory.ObjectProperty.Map
 
 /-!
 # Trivial actions on the values of an equivariantly exact functor
@@ -17,7 +17,8 @@ Let `F` be an equivariantly exact functor from the finite projective comodules o
 the objects of a triangulated category with an action of a monoid `G`. Let `S` be a subset of `G`
 whose elements act on the values of `F` with finite orders which are invertible in the
 endomorphisms. The comodules `V` such that `S` acts trivially on `F V` form a thick class: the class
-is closed under extensions, kernels and cokernels, and not only under direct summands.
+is closed under direct summands, and it contains all three terms of a linearly split exact sequence
+as soon as it contains two of them.
 
 ## Main results
 

@@ -47,9 +47,11 @@ of `ℤ_ℓ` is invertible in `ℚ_ℓ`, and `ℤ_ℓ` acts continuously on `ℚ
 * `Action.trivialOnSet_of_distTriang_left` and `Action.trivialOnSet_of_distTriang_right`: the same
   for the first and the third object of a distinguished triangle, if the connecting morphism and
   the other morphism at this object are equivariant.
-* `Action.trivialOnSet_range_of_distTriang`: the same for the image of a group of invertible
-  pro-order which acts continuously on the middle, over a noetherian `I`-adic ring with `I` in the
-  Jacobson radical.
+* `Action.exists_isUnit_ρ_pow_eq_one`: a group of invertible pro-order which acts continuously, over
+  a noetherian `I`-adic ring with `I` in the Jacobson radical, acts with such finite orders.
+* `Action.trivialOnSet_range_of_distTriang`: triviality on the middle of a distinguished triangle
+  for the image of a group of invertible pro-order which acts continuously on the middle, over a
+  noetherian `I`-adic ring with `I` in the Jacobson radical.
 * `Action.trivialOnSet_of_telescope`: a compact homotopy colimit of objects with trivial action has
   trivial action.
 * `Action.trivialOnSet_range_of_filtration`: a compact homotopy colimit has trivial action if the
@@ -105,6 +107,19 @@ theorem trivialOnSet_of_exact (f : M' ⟶ M) (q : M ⟶ M'')
     obtain ⟨n, hn, hpow⟩ := hfin g hg
     exact IsNilpotent.eq_one_of_pow_eq_one ⟨2, ρ_sub_one_sq_eq_zero f q hex
       (trivialOnSet_iff.mp h' g hg) (trivialOnSet_iff.mp h'' g hg)⟩ hn hpow
+
+/-- **Continuous actions have invertible finite orders.** Let `R` be a noetherian `I`-adic ring with
+`I` in the Jacobson radical, and let `P` be a group whose pro-order is invertible in `R`, which acts
+continuously on an object `M` of an `R`-linear category through `φ : P →* G`. Then each element of
+`P` acts on `M` with a finite order dividing an integer which is invertible in the endomorphisms. -/
+theorem exists_isUnit_ρ_pow_eq_one {R : Type*} [CommRing R] [TopologicalSpace R]
+    [IsNoetherianRing R] [Linear R C] {I : Ideal R} {P : Type*} [Group P] [TopologicalSpace P]
+    {φ : P →* G} (hI : IsAdic I) (hIj : I ≤ Ring.jacobson R) (hP : HasUnitProOrder R P)
+    (hφ : FGContinuous R fun x ↦ M.ρ (φ x)) (x : P) :
+    ∃ n : ℕ, IsUnit (n : End M.V) ∧ M.ρ (φ x) ^ n = 1 := by
+  obtain ⟨n, hn, hpow⟩ :=
+    (M.ρ.comp φ).exists_isUnit_pow_eq_one_of_fgContinuous hI hIj hP hφ x
+  exact ⟨n, hn.natCast_of_algebra, hpow⟩
 
 end Preadditive
 
@@ -188,9 +203,7 @@ theorem trivialOnSet_range_of_distTriang (hI : IsAdic I) (hIj : I ≤ Ring.jacob
     trivialOnSet C (Set.range φ) M := by
   refine trivialOnSet_of_distTriang f q hT ?_ h' h''
   rintro _ ⟨x, rfl⟩
-  obtain ⟨n, hn, hpow⟩ :=
-    (M.ρ.comp φ).exists_isUnit_pow_eq_one_of_fgContinuous hI hIj hP hφ x
-  exact ⟨n, hn.natCast_of_algebra, hpow⟩
+  exact exists_isUnit_ρ_pow_eq_one hI hIj hP hφ x
 
 /-- Let `R` be a noetherian `I`-adic ring with `I` in the Jacobson radical, and let `P` be a group
 whose pro-order is invertible in `R`. Let `D` be a sequential diagram of objects on which `P` acts

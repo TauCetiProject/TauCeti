@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Factor
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.TrivialOn.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.TrivialAction
-import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.EquivariantlyExact.TrivialAction
 
 /-!
@@ -27,14 +25,11 @@ of `P^I` on `T_V(A)` to a representation `U` of `G` with one leg, if `V` is a di
 sum of tensor powers of the representations `U_i` of the factors of `G^I`. Representations need not
 be completely reducible, and then there are too few such `V`. By exactness, the same holds for all
 `V` in the thick tensor hull. For one leg it holds for all `V` with a left resolution by such
-representations, if for a t-structure the values of `T` on the finite projective subrepresentations
-of the terms are uniformly bounded above and `T_V(A)` has no nonzero morphisms to sufficiently
-negative objects.
+representations, if for a t-structure the values of `T` on the syzygies are uniformly bounded above
+and `T_V(A)` has no nonzero morphisms to sufficiently negative objects.
 
 ## Main results
 
-* `TauCeti.PowerRepAction.isTrivialOn_repFactorProjective_iff`: for a representation of a factor of
-  `G^I`, only the leg of this factor matters.
 * `TauCeti.PowerRepAction.isLinearlySplitThick_isTrivialOn_mrange`: the representations `V` of `G^I`
   such that `P^I` acts trivially on `T_V(A)` form a thick class.
 * `TauCeti.PowerRepAction.tensorThickHull_le_isTrivialOn_mrange`: the reduction to one leg for the
@@ -62,44 +57,32 @@ variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} {Γ : Type v} [Mon
   {C : Type w} [Category.{x} C] [Preadditive C] [Linear R C]
   {T : PowerRepAction R H Γ (C ⥤ C)} {P : Submonoid Γ} {I : Type} [Finite I] {A : C}
 
-/-- Let `V` be a representation of `G`. Then `P^I` acts trivially on the value at the representation
-`V` of the factor `i` of `G^I` exactly when `P` acts trivially on `T_V(A)`, for one leg. -/
-theorem isTrivialOn_repFactorProjective_iff
-    {V : (FGComoduleCat.isProjective.{u, u, u} R H).FullSubcategory} (i : I) :
-    T.isTrivialOn P I A ((repFactorProjective R H i).obj V) ↔
-      T.isTrivialOn P Unit A ((repFactorProjective R H ()).obj V) := by
-  rw [← isTrivialOn_repPullbackProjective_iff (f := fun _ : Unit ↦ i)
-    (Function.injective_of_subsingleton _)]
-  exact ((T.isTrivialOn P I A).prop_iff_of_iso
-    ((repFactorProjectivePullbackIso R H (fun _ : Unit ↦ i) ()).app V)).symm
-
 section Continuous
 
 variable [TopologicalSpace R] [IsNoetherianRing R] {𝔞 : Ideal R} {K : Type*} [Group K]
   [TopologicalSpace K] {φ : K →* Γ}
 
-/-- Let `K` act continuously on `T_V(A)` through each leg, let `R` be a noetherian `𝔞`-adic ring
-with `𝔞` in the Jacobson radical, and let the pro-order of `K` be invertible in `R`. Then each
-element of `K` acts on `T_V(A)` through each leg with a finite order dividing an integer which is
-invertible in the endomorphisms. -/
-theorem exists_isUnit_ρ_pow_eq_one [DecidableEq I] (h𝔞 : IsAdic 𝔞) (h𝔞j : 𝔞 ≤ Ring.jacobson R)
-    (hK : HasUnitProOrder R K) {V : PowerRep R H I}
-    (hφ : ∀ i, FGContinuous R fun x ↦ ((T.actionAt I A).obj V).ρ (Pi.mulSingle i (φ x))) :
+omit [Finite I] in
+/-- Let `K` act continuously on `M` through each leg. Then the elements of `K`, for all legs, act on
+`M` with finite orders which are invertible in the endomorphisms. -/
+private theorem exists_isUnit_ρ_mulSingle_pow_eq_one [DecidableEq I] (h𝔞 : IsAdic 𝔞)
+    (h𝔞j : 𝔞 ≤ Ring.jacobson R) (hK : HasUnitProOrder R K) {M : Action C (I → Γ)}
+    (hφ : ∀ i, FGContinuous R fun x ↦ M.ρ (Pi.mulSingle i (φ x))) :
     ∀ g ∈ Set.range fun p : I × K ↦ (Pi.mulSingle p.1 (φ p.2) : I → Γ),
-      ∃ n : ℕ, IsUnit (n : End ((T.actionAt I A).obj V).V) ∧
-        ((T.actionAt I A).obj V).ρ g ^ n = 1 := by
+      ∃ n : ℕ, IsUnit (n : End M.V) ∧ M.ρ g ^ n = 1 := by
   rintro _ ⟨⟨i, x⟩, rfl⟩
-  obtain ⟨n, hn, hpow⟩ := (((T.actionAt I A).obj V).ρ.comp
-    ((MonoidHom.mulSingle (fun _ : I ↦ Γ) i).comp φ)).exists_isUnit_pow_eq_one_of_fgContinuous
-      h𝔞 h𝔞j hK (hφ i) x
-  exact ⟨n, hn.natCast_of_algebra, hpow⟩
+  exact Action.exists_isUnit_ρ_pow_eq_one
+    (φ := (MonoidHom.mulSingle (fun _ : I ↦ Γ) i).comp φ) h𝔞 h𝔞j hK (hφ i) x
 
 variable [HasZeroObject C] [HasShift C ℤ] [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
 
-/-- **The representations with trivial action form a thick class.** Suppose that `V ↦ T_V(A)` is
-equivariantly exact on the representations of `G^I`, and that `K` acts continuously on all `T_V(A)`
-through each leg. Let `P` be the image of `K`. The representations `V` of `G^I` such that `P^I` acts
-trivially on `T_V(A)` are closed under extensions, kernels, cokernels and retracts. -/
+/-- **The representations with trivial action form a thick class.** Let `R` be a noetherian
+`𝔞`-adic ring with `𝔞` in the Jacobson radical, and let `K` be a group whose pro-order is invertible
+in `R`. Suppose that `V ↦ T_V(A)` is equivariantly exact on the representations of `G^I`, and that
+`K` acts continuously on all `T_V(A)` through each leg. Let `P` be the image of `K`. The class of
+the representations `V` of `G^I` such that `P^I` acts trivially on `T_V(A)` is closed under
+retracts, and contains all three terms of a linearly split exact sequence as soon as it contains two
+of them. -/
 theorem isLinearlySplitThick_isTrivialOn_mrange [DecidableEq I] (h𝔞 : IsAdic 𝔞)
     (h𝔞j : 𝔞 ≤ Ring.jacobson R) (hK : HasUnitProOrder R K)
     (hT : IsEquivariantlyExact (T.actionAt I A))
@@ -107,7 +90,8 @@ theorem isLinearlySplitThick_isTrivialOn_mrange [DecidableEq I] (h𝔞 : IsAdic 
     ((T.isTrivialOn (MonoidHom.mrange φ) I A).map
       (FGComoduleCat.isProjective R _).ι).IsLinearlySplitThick := by
   rw [isTrivialOn_mrange_eq]
-  exact hT.isLinearlySplitThick_trivialOnSet fun V ↦ exists_isUnit_ρ_pow_eq_one h𝔞 h𝔞j hK (hφ V)
+  exact hT.isLinearlySplitThick_trivialOnSet fun V ↦
+    exists_isUnit_ρ_mulSingle_pow_eq_one h𝔞 h𝔞j hK (hφ V)
 
 /-- **Reduction to one leg, for the thick tensor hull.** Under the hypotheses of
 `isLinearlySplitThick_isTrivialOn_mrange`, let `U` be a representation of `G`, with one leg, such
@@ -124,14 +108,17 @@ theorem tensorThickHull_le_isTrivialOn_mrange [DecidableEq I] (h𝔞 : IsAdic �
   tensorThickHull_le_iff.mpr <| ObjectProperty.prop_map_obj _ (FGComoduleCat.isProjective R _).ι <|
     tensorPowRetractHull_le_isTrivialOn hU _ (tensorPowRetractHull_self _)
 
-/-- **Reduction to a tensor generator.** Suppose that `V ↦ T_V(A)` is equivariantly exact on the
-representations with one leg, and that `K` acts continuously on all these `T_V(A)`. Let `P` be the
-image of `K`, and let `U` be a representation of `G` such that `P` acts trivially on `T_U(A)`. Let
-`V` be a representation of `G` with a left resolution `X` whose terms are in the thick tensor hull
-of `U`. Suppose that, for a t-structure on `C`,
+/-- **Reduction to a tensor generator.** Let `R` be a noetherian `𝔞`-adic ring with `𝔞` in the
+Jacobson radical, and let `K` be a group whose pro-order is invertible in `R`. Suppose that
+`V ↦ T_V(A)` is equivariantly exact on the representations with one leg, and that `K` acts
+continuously on all these `T_V(A)`. Let `P` be the image of `K`, and let `U` be a representation of
+`G` such that `P` acts trivially on `T_U(A)`. Let `V` be a representation of `G` with a left
+resolution `X` whose terms are in the thick tensor hull of `U`. Suppose that, for a t-structure on
+`C`,
 
-* the objects `T_Z(A)` are in degrees at most `a`, for all finite projective subrepresentations `Z`
-  of the terms of `X`, and
+* the objects `T_Z(A)` are in degrees at most `a`, for all syzygies `Z` of `X`, that is, for the
+  factorizations of `X_{n + 1} ⟶ X_n` as a surjection onto a finite projective representation `Z`
+  followed by an injection, and
 * there are no nonzero morphisms from `T_V(A)` to objects in degrees at most `b`.
 
 Then `P` acts trivially on `T_V(A)`. More generally, `P^I` acts trivially on the value at the
@@ -147,8 +134,9 @@ theorem isTrivialOn_mrange_repFactorProjective_of_isLeftResolution (h𝔞 : IsAd
     (hε : IsLeftResolution ε) (hX : ∀ n, tensorThickHull U.obj (X.X n))
     (t : Triangulated.TStructure C) (a b : ℤ)
     (ha : ∀ (n : ℕ) (Z : (FGComoduleCat.isProjective.{u, u, u} R H).FullSubcategory)
-      (i : Z.obj ⟶ X.X n), Function.Injective i →
-        t.IsLE ((T.actionAt Unit A).obj ((repFactorProjective R H ()).obj Z)).V a)
+      (p : X.X (n + 1) ⟶ Z.obj) (i : Z.obj ⟶ X.X n), Function.Surjective p →
+        Function.Injective i → p ≫ i = X.d (n + 1) n →
+          t.IsLE ((T.actionAt Unit A).obj ((repFactorProjective R H ()).obj Z)).V a)
     (hb : ∀ Y, t.IsLE Y b →
       ∀ f : ((T.actionAt Unit A).obj ((repFactorProjective R H ()).obj V)).V ⟶ Y, f = 0) (i : I) :
     T.isTrivialOn (MonoidHom.mrange φ) I A ((repFactorProjective R H i).obj V) := by
@@ -156,7 +144,7 @@ theorem isTrivialOn_mrange_repFactorProjective_of_isLeftResolution (h𝔞 : IsAd
   have hF : IsEquivariantlyExact (repFactorProjective R H () ⋙ T.actionAt Unit A) :=
     hT.corestrict _
   have hfin (V : (FGComoduleCat.isProjective.{u, u, u} R H).FullSubcategory) :=
-    exists_isUnit_ρ_pow_eq_one h𝔞 h𝔞j hK fun _ ↦ hφ ((repFactorProjective R H ()).obj V)
+    exists_isUnit_ρ_mulSingle_pow_eq_one h𝔞 h𝔞j hK fun _ ↦ hφ ((repFactorProjective R H ()).obj V)
   let Q := (T.isTrivialOn (MonoidHom.mrange φ) Unit A).inverseImage (repFactorProjective R H ())
   have hQ : Q = (Action.trivialOnSet C (Set.range fun p : Unit × K ↦
       Pi.mulSingle p.1 (φ p.2))).inverseImage (repFactorProjective R H () ⋙ T.actionAt Unit A) := by

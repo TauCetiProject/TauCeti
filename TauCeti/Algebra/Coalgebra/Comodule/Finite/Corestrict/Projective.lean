@@ -33,12 +33,16 @@ projective modules in the definition of excursion data.
   corestriction.
 * `TauCeti.FGComoduleCat.corestrictProjectiveBialgHomId`, `BialgHom.corestrictProjectiveCompIso`:
   the same comparisons for homomorphisms of bialgebras.
+* `BialgHom.corestrictProjectiveCompIsoOfEq`: if `g.comp f = k`, then successive corestriction along
+  `f` and `g` is corestriction along `k`.
 
 ## Main results
 
 * `TauCeti.FGComoduleCat.isMonoidal_corestrictProjectiveCongr_hom`,
   `TauCeti.FGComoduleCat.isMonoidal_corestrictProjectiveBialgHomId_hom`,
-  `BialgHom.isMonoidal_corestrictProjectiveCompIso_hom`: the comparison isomorphisms are monoidal.
+  `BialgHom.isMonoidal_corestrictProjectiveCompIso_hom`,
+  `BialgHom.isMonoidal_corestrictProjectiveCompIsoOfEq_hom`: the comparison isomorphisms are
+  monoidal.
 * `CoalgHom.corestrictProjectiveCompIso_associativity`,
   `CoalgHom.corestrictProjectiveCompIso_id_left`,
   `CoalgHom.corestrictProjectiveCompIso_id_right`: associativity and unit coherence.
@@ -282,6 +286,51 @@ instance isMonoidal_corestrictProjectiveCompIso_hom (f : C →ₐc[R] D) (g : D 
       (h.tensor X.obj Y.obj).trans <|
         congrArg (_ ≫ ·) (congrArg₂ (· ≫ ·) (g.corestrictProjective_μ_hom _ _)
           (congrArg (corestrict g.toCoalgHom).map (f.corestrictProjective_μ_hom X Y))).symm
+
+/-- If `g.comp f = k`, then corestriction of finite projective comodules along `f`, followed by
+corestriction along `g`, is corestriction along `k`. -/
+def corestrictProjectiveCompIsoOfEq (f : C →ₐc[R] D) (g : D →ₐc[R] E) {k : C →ₐc[R] E}
+    (h : g.comp f = k) :
+    corestrictProjective.{u, v, w, u} f.toCoalgHom ⋙ corestrictProjective g.toCoalgHom ≅
+      corestrictProjective k.toCoalgHom :=
+  (f.corestrictProjectiveCompIso g).symm ≪≫
+    corestrictProjectiveCongr (congrArg BialgHom.toCoalgHom h)
+
+/-- The comparison `corestrictProjectiveCompIsoOfEq` acts by the identity on the underlying
+modules. -/
+@[simp]
+theorem corestrictProjectiveCompIsoOfEq_hom_app_toLinearMap (f : C →ₐc[R] D) (g : D →ₐc[R] E)
+    {k : C →ₐc[R] E} (h : g.comp f = k) (V : (isProjective.{u, v, u} R C).FullSubcategory) :
+    ((f.corestrictProjectiveCompIsoOfEq g h).hom.app V).hom.hom.toLinearMap = LinearMap.id := by
+  have h₁ := (congrArg (·.hom.toLinearMap) (f.corestrictProjectiveCompIso_inv_app_hom g V)).trans
+    (f.corestrictCompIso_inv_app_toLinearMap g V.obj)
+  have h₂ := (congrArg (·.hom.toLinearMap) (corestrictProjectiveCongr_hom_app_hom
+    (congrArg BialgHom.toCoalgHom h) V)).trans (corestrictCongr_hom_app_toLinearMap _ V.obj)
+  -- `toLinearMap_comp` applies by unfolding `Iso.trans`.
+  exact (toLinearMap_comp _ _).trans
+    ((congrArg₂ LinearMap.comp h₂ h₁).trans (LinearMap.id_comp _))
+
+/-- The inverse of `corestrictProjectiveCompIsoOfEq` acts by the identity on the underlying
+modules. -/
+@[simp]
+theorem corestrictProjectiveCompIsoOfEq_inv_app_toLinearMap (f : C →ₐc[R] D) (g : D →ₐc[R] E)
+    {k : C →ₐc[R] E} (h : g.comp f = k) (V : (isProjective.{u, v, u} R C).FullSubcategory) :
+    ((f.corestrictProjectiveCompIsoOfEq g h).inv.app V).hom.hom.toLinearMap = LinearMap.id := by
+  have h₁ := (congrArg (·.hom.toLinearMap) (f.corestrictProjectiveCompIso_hom_app_hom g V)).trans
+    (f.corestrictCompIso_hom_app_toLinearMap g V.obj)
+  have h₂ := (congrArg (·.hom.toLinearMap) (corestrictProjectiveCongr_inv_app_hom
+    (congrArg BialgHom.toCoalgHom h) V)).trans (corestrictCongr_inv_app_toLinearMap _ V.obj)
+  -- `toLinearMap_comp` applies by unfolding `Iso.trans`.
+  exact (toLinearMap_comp _ _).trans
+    ((congrArg₂ LinearMap.comp h₁ h₂).trans (LinearMap.id_comp _))
+
+/-- The comparison `corestrictProjectiveCompIsoOfEq` is monoidal. -/
+instance isMonoidal_corestrictProjectiveCompIsoOfEq_hom (f : C →ₐc[R] D) (g : D →ₐc[R] E)
+    {k : C →ₐc[R] E} (h : g.comp f = k) :
+    NatTrans.IsMonoidal (f.corestrictProjectiveCompIsoOfEq g h).hom :=
+  have := isMonoidal_corestrictProjectiveCongr_hom h
+  inferInstanceAs (NatTrans.IsMonoidal ((f.corestrictProjectiveCompIso g).inv ≫
+    (corestrictProjectiveCongr (congrArg BialgHom.toCoalgHom h)).hom))
 
 end BialgHom
 

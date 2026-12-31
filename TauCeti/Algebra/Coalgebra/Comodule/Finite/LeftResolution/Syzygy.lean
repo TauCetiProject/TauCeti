@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.LeftResolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ThickClosure.Basic
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.Kernel
 
 /-!
 # Syzygies of left resolutions of comodules
@@ -32,29 +31,6 @@ universe u v w
 
 variable {R : Type u} [CommRing R] {C : Type v} [AddCommMonoid C] [Module R C] [Coalgebra R C]
 
-/-- A finite projective comodule `obj` through which the morphism `d` factors as a surjection `π`
-followed by an injection `ι`. -/
-private structure ImageData {X Y : FGComoduleCat.{u, v, w} R C} (d : X ⟶ Y) where
-  obj : FGComoduleCat.{u, v, w} R C
-  ι : obj ⟶ Y
-  π : X ⟶ obj
-  isProjective : isProjective R C obj
-  injective : Function.Injective ι
-  surjective : Function.Surjective π
-  fac : π ≫ ι = d
-
-/-- If the image of `d` is the kernel of a surjection `q` between finite projective comodules, then
-`d` factors through this kernel. -/
-private theorem exists_imageData {X Y W : FGComoduleCat.{u, v, w} R C} (hY : isProjective R C Y)
-    (hW : isProjective R C W) {d : X ⟶ Y} {q : Y ⟶ W} (hq : Function.Surjective q)
-    (hd : Function.Exact d q) : ∃ t : ImageData d, IsLinearlySplitExact t.ι q := by
-  have := (isProjective_iff _).mp hY
-  have := (isProjective_iff _).mp hW
-  obtain ⟨N, i, hN, hi, hiq⟩ := exists_isProjective_exact_of_surjective q hq
-  have hs := IsLinearlySplitExact.of_isProjective hW hi hiq hq
-  obtain ⟨p, hp, hpi⟩ := exists_surjective_comp_eq_of_exact (hs.injective_rTensor C) hiq hd
-  exact ⟨⟨N, i, p, hN, hi, hp, hpi⟩, hs⟩
-
 /-- **Syzygies.** A left resolution of a finite projective comodule `V` by finite projective
 comodules `K.X n` splits into linearly split exact sequences `Z 0 → K.X 0 → V` and
 `Z (n + 1) → K.X (n + 1) → Z n`, where the `Z n` are finite projective comodules. -/
@@ -65,14 +41,15 @@ theorem IsLeftResolution.exists_syzygies {K : ChainComplex (FGComoduleCat.{u, v,
       (∀ n, isProjective R C (Z n)) ∧ (∀ n, p n ≫ i n = K.d (n + 1) n) ∧
         IsLinearlySplitExact (i 0) ε ∧ ∀ n, IsLinearlySplitExact (i (n + 1)) (p n) := by
   obtain ⟨hε, h₀, h₁⟩ := isLeftResolution_iff.mp h
-  obtain ⟨t₀, ht₀⟩ := exists_imageData (hK 0) hV hε h₀
-  have step (n : ℕ) (t : ImageData (K.d (n + 1) n)) :
-      ∃ t' : ImageData (K.d (n + 2) (n + 1)), IsLinearlySplitExact t'.ι t.π :=
-    exists_imageData (hK _) t.isProjective t.surjective <|
-      (exact_comp_iff_of_injective t.injective).mp (by simpa only [t.fac] using h₁ n)
-  choose next hnext using step
-  let t (n : ℕ) : ImageData (K.d (n + 1) n) := Nat.rec t₀ next n
-  exact ⟨fun n ↦ (t n).obj, fun n ↦ (t n).ι, fun n ↦ (t n).π, fun n ↦ (t n).isProjective,
-    fun n ↦ (t n).fac, ht₀, fun n ↦ hnext n (t n)⟩
+  -- The augmented resolution `⋯ → K₁ → K₀ → V`, as a family which is constant in the first index.
+  let X : ℕ → FGComoduleCat.{u, v, w} R C := fun | 0 => V | n + 1 => K.X n
+  let d : ∀ n, X (n + 1) ⟶ X n := fun | 0 => ε | n + 1 => K.d (n + 1) n
+  have hX : ∀ n, isProjective R C (X n) := fun | 0 => hV | n + 1 => hK n
+  have hd : ∀ n, Function.Exact (d (n + 1)) (d n) := fun | 0 => h₀ | n + 1 => h₁ n
+  choose Z i hZ hi hex hiC using fun n ↦ exists_kernel_of_exact_diagonals (K := fun _ ↦ X)
+    (fun _ ↦ hX) (fun _ ↦ d) (fun _ ↦ hε) (fun _ ↦ hd) n 0
+  choose p hpi hp using fun n ↦ exists_comp_eq_and_isLinearlySplitExact (hZ n) (hiC n) (hex n)
+    (hd n) (hi (n + 1)) (hex (n + 1))
+  exact ⟨Z, i, p, hZ, hpi, .of_isProjective hV (hi 0) (hex 0) hε, hp⟩
 
 end TauCeti.FGComoduleCat

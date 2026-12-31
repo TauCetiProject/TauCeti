@@ -33,8 +33,9 @@ strong monoidal (`CategoryTheory.Equivalence.congrFullSubcategoryFunctorMonoidal
 ## Main declarations
 
 * `CategoryTheory.ObjectProperty.isMonoidal_map` and
-  `CategoryTheory.ObjectProperty.isMonoidal_inverseImage`: essential images and inverse images of
-  monoidal properties under a monoidal functor are monoidal;
+  `CategoryTheory.ObjectProperty.isMonoidal_inverseImage`: the essential image of a monoidal
+  property under a monoidal functor is monoidal, and so is the inverse image of a monoidal property
+  which is closed under isomorphisms;
 * `CategoryTheory.Functor.isMonoidal_essImage`: the essential image of a monoidal functor is a
   monoidal property;
 * `CategoryTheory.ObjectProperty.monFullSubcategoryEquivalence`: monoid objects in the full

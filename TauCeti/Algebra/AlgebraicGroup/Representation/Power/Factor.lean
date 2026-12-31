@@ -131,50 +131,30 @@ private theorem hom_reindex_comp_includeFactor (f : I → J) (i : I) :
 of `G^I` to the representations of the factor `f i` of `G^J`. -/
 noncomputable def repFactorProjectivePullbackIso (f : I → J) (i : I) :
     repFactorProjective R H i ⋙ repPullbackProjective R H f ≅ repFactorProjective R H (f i) :=
-  (BialgHom.corestrictProjectiveCompIso (includeFactor R (fun _ : I ↦ H) i).hom
-      (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom).symm ≪≫
-    corestrictProjectiveCongr
-      (congrArg BialgHom.toCoalgHom (hom_reindex_comp_includeFactor R H f i))
+  BialgHom.corestrictProjectiveCompIsoOfEq (includeFactor R (fun _ : I ↦ H) i).hom
+    (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom (hom_reindex_comp_includeFactor R H f i)
 
 /-- The comparison `repFactorProjectivePullbackIso` acts by the identity on the underlying
 modules. -/
 @[simp]
 theorem repFactorProjectivePullbackIso_hom_app_toLinearMap (f : I → J) (i : I)
     (V : (isProjective.{u, u, u} R H).FullSubcategory) :
-    ((repFactorProjectivePullbackIso R H f i).hom.app V).hom.hom.toLinearMap = LinearMap.id := by
-  have h₁ := (congrArg (·.hom.toLinearMap) (BialgHom.corestrictProjectiveCompIso_inv_app_hom
-    (includeFactor R (fun _ : I ↦ H) i).hom
-    (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom V)).trans
-      (BialgHom.corestrictCompIso_inv_app_toLinearMap _ _ V.obj)
-  have h₂ := (congrArg (·.hom.toLinearMap) (corestrictProjectiveCongr_hom_app_hom
-    (congrArg BialgHom.toCoalgHom (hom_reindex_comp_includeFactor R H f i)) V)).trans
-      (corestrictCongr_hom_app_toLinearMap _ V.obj)
-  -- `toLinearMap_comp` applies by unfolding `Iso.trans`.
-  exact (toLinearMap_comp _ _).trans
-    ((congrArg₂ LinearMap.comp h₂ h₁).trans (LinearMap.id_comp _))
+    ((repFactorProjectivePullbackIso R H f i).hom.app V).hom.hom.toLinearMap = LinearMap.id :=
+  BialgHom.corestrictProjectiveCompIsoOfEq_hom_app_toLinearMap _ _ _ V
 
 /-- The inverse of `repFactorProjectivePullbackIso` acts by the identity on the underlying
 modules. -/
 @[simp]
 theorem repFactorProjectivePullbackIso_inv_app_toLinearMap (f : I → J) (i : I)
     (V : (isProjective.{u, u, u} R H).FullSubcategory) :
-    ((repFactorProjectivePullbackIso R H f i).inv.app V).hom.hom.toLinearMap = LinearMap.id := by
-  let e := (repFactorProjectivePullbackIso R H f i).app V
-  have h : e.inv.hom.hom.toLinearMap ∘ₗ e.hom.hom.hom.toLinearMap = LinearMap.id :=
-    (toLinearMap_comp e.hom.hom e.inv.hom).symm.trans <|
-      congrArg (·.hom.hom.toLinearMap) e.hom_inv_id
-  rw [Iso.app_hom, repFactorProjectivePullbackIso_hom_app_toLinearMap] at h
-  exact (LinearMap.comp_id _).symm.trans h
+    ((repFactorProjectivePullbackIso R H f i).inv.app V).hom.hom.toLinearMap = LinearMap.id :=
+  BialgHom.corestrictProjectiveCompIsoOfEq_inv_app_toLinearMap _ _ _ V
 
 /-- The comparison `repFactorProjectivePullbackIso` is monoidal. -/
 instance isMonoidal_repFactorProjectivePullbackIso_hom (f : I → J) (i : I) :
     NatTrans.IsMonoidal (repFactorProjectivePullbackIso R H f i).hom :=
-  have := isMonoidal_corestrictProjectiveCongr_hom (hom_reindex_comp_includeFactor R H f i)
-  inferInstanceAs (NatTrans.IsMonoidal
-    ((BialgHom.corestrictProjectiveCompIso (includeFactor R (fun _ : I ↦ H) i).hom
-        (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom).inv ≫
-      (corestrictProjectiveCongr
-        (congrArg BialgHom.toCoalgHom (hom_reindex_comp_includeFactor R H f i))).hom))
+  BialgHom.isMonoidal_corestrictProjectiveCompIsoOfEq_hom _ _
+    (hom_reindex_comp_includeFactor R H f i)
 
 /-- **The representations of `G` are the representations of the first power of `G`.** A
 quasi-inverse is the restriction along the identity of `G`. -/
@@ -187,11 +167,8 @@ instance isEquivalence_repFactorProjective_unit : (repFactorProjective R H ()).I
     rw [← hom_comp, diagonalHom_def, iteratedTensorProductDesc_id_comp_includeFactor,
       TauCeti.CommHopfAlgCat.hom_id_eq_bialgHom_id]
   .mk' (repRestrictProjective (𝟙 H))
-    ((corestrictProjectiveBialgHomId R H).symm ≪≫
-      corestrictProjectiveCongr (congrArg BialgHom.toCoalgHom h₁.symm) ≪≫
-        BialgHom.corestrictProjectiveCompIso _ _)
-    ((BialgHom.corestrictProjectiveCompIso _ _).symm ≪≫
-      corestrictProjectiveCongr (congrArg BialgHom.toCoalgHom h₂) ≪≫
-        corestrictProjectiveBialgHomId R (tensorPower R H Unit))
+    (BialgHom.corestrictProjectiveCompIsoOfEq _ _ h₁ ≪≫ corestrictProjectiveBialgHomId R H).symm
+    (BialgHom.corestrictProjectiveCompIsoOfEq _ _ h₂ ≪≫
+      corestrictProjectiveBialgHomId R (tensorPower R H Unit))
 
 end CommHopfAlgCat

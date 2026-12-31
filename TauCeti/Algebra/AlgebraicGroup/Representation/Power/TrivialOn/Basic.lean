@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Action
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Factor
 public import TauCeti.Algebra.Group.Subgroup.Pi
 public import TauCeti.CategoryTheory.Action.TrivialOn.Extension
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.RetractHull
@@ -61,6 +62,8 @@ it does not construct them from an extension or from a resolution of `V`. For eq
   `P^I`.
 * `TauCeti.PowerRepAction.isTrivialOn_repPullbackProjective_iff`: the pullback of representations
   along an injective map of legs preserves and reflects the triviality.
+* `TauCeti.PowerRepAction.isTrivialOn_repFactorProjective_iff`: for a representation of a factor of
+  `G^I`, only the leg of this factor matters.
 * `TauCeti.PowerRepAction.isTrivialOn_mrange_of_distTriang`: under these hypotheses on `R` and `P`,
   if `V' ⟶ V ⟶ V''` gives a distinguished triangle on the values at `A`, the action on `T_V(A)` is
   continuous, and `P^I` acts trivially on `T_{V'}(A)` and `T_{V''}(A)`, then it acts trivially on
@@ -227,6 +230,17 @@ theorem isTrivialOn_repPullbackProjective_iff {f : I → J} (hf : Function.Injec
   · exact Function.extend_mem (S := fun _ ↦ (P : Set Γ)) f (fun i ↦ hγ i trivial)
       (fun _ ↦ P.one_mem) j
   · rw [funLeftMonoidHom_apply, Function.extend_comp hf]
+
+/-- Let `V` be a representation of `G`. Then `P^I` acts trivially on the value at the representation
+`V` of the factor `i` of `G^I` exactly when `P` acts trivially on `T_V(A)`, for one leg. -/
+theorem isTrivialOn_repFactorProjective_iff
+    {V : (FGComoduleCat.isProjective.{u, u, u} R H).FullSubcategory} (i : I) :
+    T.isTrivialOn P I A ((repFactorProjective R H i).obj V) ↔
+      T.isTrivialOn P Unit A ((repFactorProjective R H ()).obj V) := by
+  rw [← isTrivialOn_repPullbackProjective_iff (f := fun _ : Unit ↦ i)
+    (Function.injective_of_subsingleton _)]
+  exact ((T.isTrivialOn P I A).prop_iff_of_iso
+    ((repFactorProjectivePullbackIso R H (fun _ : Unit ↦ i) ()).app V)).symm
 
 /-! ### Tensor products -/
 

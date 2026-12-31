@@ -377,9 +377,8 @@ noncomputable def repPullbackProjectiveId : repPullbackProjective R H (id : ι �
 along `g` is the pullback along `g ∘ f`. -/
 noncomputable def repPullbackProjectiveComp (f : ι → κ) (g : κ → μ) :
     repPullbackProjective R H f ⋙ repPullbackProjective R H g ≅ repPullbackProjective R H (g ∘ f) :=
-  (BialgHom.corestrictProjectiveCompIso (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom
-      (iteratedTensorProductReindex R (fun _ : μ ↦ H) g).hom).symm ≪≫
-    corestrictProjectiveCongr (congrArg BialgHom.toCoalgHom (hom_reindex_comp R H f g))
+  BialgHom.corestrictProjectiveCompIsoOfEq (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom
+    (iteratedTensorProductReindex R (fun _ : μ ↦ H) g).hom (hom_reindex_comp R H f g)
 
 /-- On underlying representations, `repPullbackProjectiveId` is `repPullbackId`. -/
 @[simp]
@@ -406,9 +405,9 @@ theorem repPullbackProjectiveComp_hom_app_hom (f : ι → κ) (g : κ → μ)
     (V : (isProjective.{u, u, u} R (tensorPower R H ι)).FullSubcategory) :
     ((repPullbackProjectiveComp R H f g).hom.app V).hom =
       (repPullbackComp R H f g).hom.app V.obj :=
-  congrArg₂ (· ≫ ·) (BialgHom.corestrictProjectiveCompIso_inv_app_hom _ _ V)
-    (corestrictProjectiveCongr_hom_app_hom
-      (congrArg BialgHom.toCoalgHom (hom_reindex_comp R H f g)) _)
+  hom_ext_toLinearMap <|
+    (BialgHom.corestrictProjectiveCompIsoOfEq_hom_app_toLinearMap _ _
+      (hom_reindex_comp R H f g) V).trans (repPullbackComp_hom_app_toLinearMap R H f g V.obj).symm
 
 /-- On underlying representations, the inverse of `repPullbackProjectiveComp` is the inverse of
 `repPullbackComp`. -/
@@ -417,9 +416,9 @@ theorem repPullbackProjectiveComp_inv_app_hom (f : ι → κ) (g : κ → μ)
     (V : (isProjective.{u, u, u} R (tensorPower R H ι)).FullSubcategory) :
     ((repPullbackProjectiveComp R H f g).inv.app V).hom =
       (repPullbackComp R H f g).inv.app V.obj :=
-  congrArg₂ (· ≫ ·) (corestrictProjectiveCongr_inv_app_hom
-      (congrArg BialgHom.toCoalgHom (hom_reindex_comp R H f g)) _)
-    (BialgHom.corestrictProjectiveCompIso_hom_app_hom _ _ V)
+  hom_ext_toLinearMap <|
+    (BialgHom.corestrictProjectiveCompIsoOfEq_inv_app_toLinearMap _ _
+      (hom_reindex_comp R H f g) V).trans (repPullbackComp_inv_app_toLinearMap R H f g V.obj).symm
 
 variable (ι) in
 /-- The comparison `repPullbackProjectiveId` is monoidal. -/
@@ -433,13 +432,7 @@ instance isMonoidal_repPullbackProjectiveId_hom :
 /-- The comparison `repPullbackProjectiveComp` is monoidal. -/
 instance isMonoidal_repPullbackProjectiveComp_hom (f : ι → κ) (g : κ → μ) :
     NatTrans.IsMonoidal (repPullbackProjectiveComp R H f g).hom :=
-  have := isMonoidal_corestrictProjectiveCongr_hom (hom_reindex_comp R H f g)
-  inferInstanceAs (NatTrans.IsMonoidal
-    ((BialgHom.corestrictProjectiveCompIso
-        (iteratedTensorProductReindex R (fun _ : κ ↦ H) f).hom
-        (iteratedTensorProductReindex R (fun _ : μ ↦ H) g).hom).inv ≫
-      (corestrictProjectiveCongr
-        (congrArg BialgHom.toCoalgHom (hom_reindex_comp R H f g))).hom))
+  BialgHom.isMonoidal_corestrictProjectiveCompIsoOfEq_hom _ _ (hom_reindex_comp R H f g)
 
 /-- The two ways to compose the pullbacks along three maps agree. -/
 theorem repPullbackProjectiveComp_assoc (f : ι → κ) (g : κ → μ) (h : μ → ν) :

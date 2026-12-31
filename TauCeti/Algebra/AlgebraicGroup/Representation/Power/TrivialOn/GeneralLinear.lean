@@ -104,7 +104,7 @@ theorem exists_forall_isTrivialOn_repFactorProjective :
     exists_finset_forall_weightSpace_eq_bot_of_dual_twistedPolynomialComodule B n π N k
   obtain ⟨a, ha⟩ := ha S
   refine PowerRepAction.isTrivialOn_mrange_repFactorProjective_of_isLeftResolution h𝔟 h𝔟j hK hT hφ
-    hTU hε hX t a b (fun j Z f hf ↦ ha Z fun g hg ↦ ?_) hb i
+    hTU hε hX t a b (fun j Z _ f _ hf _ ↦ ha Z fun g hg ↦ ?_) hb i
   rw [DiagonalizableGroup.weightSpace_eq_comap_of_injective π f.hom hf, hS X hXd j g hg,
     Submodule.comap_bot]
   exact LinearMap.ker_eq_bot.mpr hf
