@@ -360,6 +360,18 @@ theorem weightedDegree_toLineBundleClass (w : CodimensionOnePoint X → ℤ)
     AddEquiv.coe_toAddMonoidHom, AddEquiv.symm_apply_apply, ClassGroup.lift_divisorClass]
   exact congrArg _ (toWeilDivisorHom_apply D)
 
+/-- The weighted degree of the dual of the invertible ideal sheaf of an effective Cartier
+divisor is the weighted degree of its associated Weil divisor. -/
+@[simp]
+theorem weightedDegree_mk_dual_toInvertibleSheaf (w : CodimensionOnePoint X → ℤ)
+    (hw : (WeilDivisor.OrderSystem.ofScheme X).IsWeightedDegreeZero w)
+    {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) :
+    weightedDegree w hw
+        (Additive.ofMul (LineBundleClass.mk (InvertibleSheaf.dual hI.toInvertibleSheaf))) =
+      WeilDivisor.weightedDegree w (Scheme.CartierDivisor.ofEffectiveCartier hI).toWeilDivisor := by
+  rw [← weightedDegree_toLineBundleClass w hw,
+    Scheme.CartierDivisor.toLineBundleClass_ofEffectiveCartier, LineBundleClass.inv_mk]
+
 variable [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
 
 /-- Weighted degree on the Picard group evaluates the degree of the associated divisor class. -/

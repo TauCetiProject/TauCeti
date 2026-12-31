@@ -66,6 +66,13 @@ theorem picardDegree_eq_zero_of_isZero {E : FiniteLocallyFreeSheaf X} (hE : IsZe
     picardDegree δ E = 0 := by
   rw [picardDegree_def, mk_det_eq_one_of_isZero hE, ofMul_one, map_zero]
 
+open scoped ZeroObject in
+/-- The zero bundle has degree zero. -/
+@[simp]
+theorem picardDegree_zero : picardDegree δ (0 : FiniteLocallyFreeSheaf X) = 0 :=
+  picardDegree_eq_zero_of_isZero δ
+    ((Scheme.Modules.isFiniteLocallyFree X).ι.map_isZero (isZero_zero _))
+
 /-- Picard degree is additive in short exact sequences of the underlying modules. -/
 theorem picardDegree_add_of_shortExact {E F G : FiniteLocallyFreeSheaf X}
     {f : E.obj ⟶ F.obj} {g : F.obj ⟶ G.obj} {hz : f ≫ g = 0}
