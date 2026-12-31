@@ -88,6 +88,7 @@ theorem toFactor_def : toFactor ρ s K =
   (rfl)
 
 /-- The projection to one factor is continuous. -/
+@[fun_prop]
 theorem continuous_toFactor [TopologicalSpace K] [TopologicalSpace U] :
     Continuous (toFactor ρ s K) :=
   continuous_map _ _ _ K continuous_id

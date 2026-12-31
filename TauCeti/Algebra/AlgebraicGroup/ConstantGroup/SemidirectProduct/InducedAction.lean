@@ -84,6 +84,30 @@ theorem factorProjection_def : factorProjection ρ s =
         includeBaseFactor_inducedAction_coe.{u, u}] :=
   (rfl)
 
+/-- The projection to one factor restricts to `CommHopfAlgCat.includeBaseFactor` on
+`G ^ (Γ ⧸ U)`. -/
+@[reassoc (attr := simp)]
+theorem factorProjection_comp_coordinateInl :
+    factorProjection ρ s ≫
+        (action ((inducedAction.{u, u} ρ s).comp U.subtype)).coordinateInl =
+      (action ρ).coordinateInl ≫ includeBaseFactor.{u, u} ρ s := by
+  rw [factorProjection, mapNormal_comp_coordinateInl]
+
+/-- The projection to one factor is the identity on `U`. -/
+@[reassoc (attr := simp)]
+theorem factorProjection_comp_coordinateInr :
+    factorProjection ρ s ≫
+        (action ((inducedAction.{u, u} ρ s).comp U.subtype)).coordinateInr =
+      (action ρ).coordinateInr := by
+  rw [factorProjection, mapNormal_comp_coordinateInr]
+
+/-- The projection to one factor commutes with the projections to `U`. -/
+@[reassoc (attr := simp)]
+theorem coordinateRightHom_comp_factorProjection :
+    (action ρ).coordinateRightHom ≫ factorProjection ρ s =
+      (action ((inducedAction.{u, u} ρ s).comp U.subtype)).coordinateRightHom := by
+  rw [factorProjection, coordinateRightHom_comp_mapNormal]
+
 /-- Let `r` be the representative of the coset `t`. Conjugation by `r⁻¹` on `G ^ (Γ ⧸ U)`, followed
 by the projection to the factor of the coset of `1`, is the projection to the factor `t`. -/
 @[reassoc (attr := simp)]
