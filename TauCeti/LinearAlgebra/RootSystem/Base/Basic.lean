@@ -21,6 +21,8 @@ automorphisms of root pairings.
 
 * `RootPairing.Base.supportPerm` is the permutation of `b.support` induced by an automorphism
   stabilizing `b.support`.
+* `RootPairing.Hom.supportEquiv` is the bijection of simple roots induced by a homomorphism of root
+  pairings which matches the simple roots of two bases.
 
 ## Main results
 
@@ -178,6 +180,31 @@ the same cycle of `σ`. -/
     rw [← Subtype.coe_inj, supportPerm, Equiv.Perm.subtypePerm_zpow, Equiv.Perm.subtypePerm_apply]
 
 end Base
+
+namespace Hom
+
+variable {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
+  {P : RootPairing ι R M N} {P₂ : RootPairing ι₂ R M₂ N₂} (f : P.Hom P₂) {b : P.Base} {b₂ : P₂.Base}
+  (hf : ∀ i, f.indexEquiv i ∈ b₂.support ↔ i ∈ b.support)
+
+/-- The bijection of simple roots given by a homomorphism of root pairings which matches the simple
+roots of two bases. -/
+def supportEquiv : b.support ≃ b₂.support :=
+  f.indexEquiv.subtypeEquiv fun i ↦ (hf i).symm
+
+/-- The bijection of simple roots acts on indices as the index bijection. -/
+@[simp]
+theorem coe_supportEquiv_apply (i : b.support) : (f.supportEquiv hf i : ι₂) = f.indexEquiv i := by
+  simp [supportEquiv]
+
+/-- The inverse of the bijection of simple roots acts on indices as the inverse of the index
+bijection. -/
+@[simp]
+theorem coe_supportEquiv_symm_apply (j : b₂.support) :
+    ((f.supportEquiv hf).symm j : ι) = f.indexEquiv.symm j := by
+  simp [supportEquiv]
+
+end Hom
 
 /-- **Characters of the root lattice are prescribed freely on the simple roots.** Let `P` be a
 root pairing with a base over a ring of characteristic zero. If the roots span the lattice `M` over

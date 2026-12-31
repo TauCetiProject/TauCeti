@@ -17,6 +17,9 @@ Each coweight gives an algebraic cocharacter over the original base ring.
 The torus embedding is compatible with transport of the root model along an
 isomorphism of based root data (`SplitMaximalTorus.RootModel.map_torusPoints`).
 
+A homomorphism of the weight lattices of two root models gives a homomorphism of their tori
+(`TauCeti.SplitMaximalTorus.RootModel.torusHom`).
+
 ## References
 
 * K. Buzzard and T. Gee, *The conjectural connections between automorphic representations
@@ -26,6 +29,8 @@ isomorphism of based root data (`SplitMaximalTorus.RootModel.map_torusPoints`).
 public section
 
 noncomputable section
+
+open CategoryTheory
 
 namespace TauCeti
 
@@ -180,6 +185,84 @@ theorem pointsHom_cocharacter {A : Type*} [CommRing A] [Algebra k A] (y : Y) (u 
   rw [RootPairing.cocharacterHom_apply] at h
   -- The tags `ofAdd` and `toAdd` cancel on the split character and its lattice coordinate.
   exact h.symm
+
+section TorusHom
+
+variable {ι' X' Y' ι'' X'' Y'' : Type*} [AddCommGroup X'] [AddCommGroup Y'] [AddCommGroup X'']
+  [AddCommGroup Y''] {P' : RootDatum ι' X' Y'} {P'' : RootDatum ι'' X'' Y''} {b' : P'.Base}
+  {b'' : P''.Base} {H' H'' : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H']
+  [Algebra.FiniteType k H''] [Module.Projective k (Bialgebra.CotangentSpace k H')]
+  [Module.Projective k (Bialgebra.CotangentSpace k H'')] {r' r'' : ℕ}
+  {T' : SplitMaximalTorus k H' r'} {T'' : SplitMaximalTorus k H'' r''} {B' : HopfIdeal k H'}
+  {B'' : HopfIdeal k H''} (M' : T'.RootModel B' b') (M'' : T''.RootModel B'' b'')
+
+/-- **The homomorphism of tori given by a homomorphism of weight lattices.** For root models `M` and
+`M'` on tori `T` and `T'`, a homomorphism `p : X → X'` of the weight lattices gives a homomorphism
+`T' → T`. This is its map of coordinate rings, which sends the character of a weight `x` to the
+character of `p x`. -/
+def torusHom (p : X →ₗ[ℤ] X') :
+    (DiagonalizableGroup.coordinateRing k (SplitTorus.characterGroup (ULift.{u} (Fin r)))).obj ⟶
+      (DiagonalizableGroup.coordinateRing k (SplitTorus.characterGroup (ULift.{u} (Fin r')))).obj :=
+  _root_.CommHopfAlgCat.ofHom <| MonoidAlgebra.mapDomainBialgHom k (M'.characterEquiv.toLinearMap ∘ₗ
+    p ∘ₗ M.characterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative
+
+/-- The homomorphism of tori given by `p` is the map of group algebras given by the homomorphism of
+character lattices. -/
+-- Not a `simp` lemma: it would rewrite the left side of `hom_torusHom_single`.
+theorem hom_torusHom (p : X →ₗ[ℤ] X') : (M.torusHom M' p).hom =
+    MonoidAlgebra.mapDomainBialgHom k (M'.characterEquiv.toLinearMap ∘ₗ
+      p ∘ₗ M.characterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative :=
+  (rfl)
+
+/-- The homomorphism of tori given by `p` sends the character of a weight to the character of its
+image under `p`. -/
+@[simp]
+theorem hom_torusHom_single (p : X →ₗ[ℤ] X') (x : ULift.{u} (Fin r) →₀ ℤ) (a : k) :
+    (M.torusHom M' p).hom (MonoidAlgebra.single (.ofAdd x) a) =
+      MonoidAlgebra.single (.ofAdd (M'.characterEquiv (p (M.characterEquiv.symm x)))) a := by
+  rw [hom_torusHom]
+  exact MonoidAlgebra.mapDomainBialgHom_single ..
+
+/-- The identity of the weight lattice gives the identity of the torus. -/
+@[simp]
+theorem torusHom_id : M.torusHom M .id = 𝟙 _ := by
+  have h : (M.characterEquiv.toLinearMap ∘ₗ .id ∘ₗ
+      M.characterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative = .id _ := by
+    ext
+    simp
+  refine _root_.CommHopfAlgCat.hom_ext ?_
+  rw [hom_torusHom, h]
+  -- The identity morphism is `BialgHom.id` by definition: `CommHopfAlgCat.hom_id` is stated only
+  -- for its coercion to an algebra homomorphism.
+  exact MonoidAlgebra.mapDomainBialgHom_id
+
+/-- The homomorphisms of tori compose. -/
+@[reassoc (attr := simp)]
+theorem torusHom_comp_torusHom (p : X →ₗ[ℤ] X') (p' : X' →ₗ[ℤ] X'') :
+    M.torusHom M' p ≫ M'.torusHom M'' p' = M.torusHom M'' (p' ∘ₗ p) := by
+  refine _root_.CommHopfAlgCat.hom_ext ?_
+  rw [_root_.CommHopfAlgCat.hom_comp, hom_torusHom, hom_torusHom, hom_torusHom,
+    ← MonoidAlgebra.mapDomainBialgHom_comp]
+  congr 1
+  ext
+  simp
+
+/-- An isomorphism of weight lattices gives the isomorphism of tori with the corresponding map of
+characters. -/
+theorem torusHom_linearEquiv (e : X ≃ₗ[ℤ] X') : M.torusHom M' e.toLinearMap =
+    (SplitTorus.characterCoordinateRingIso k
+      ((M.characterEquiv.symm.trans e).trans M'.characterEquiv).toAddEquiv).hom := by
+  have h : (M'.characterEquiv.toLinearMap ∘ₗ e.toLinearMap ∘ₗ
+      M.characterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative =
+        (AddEquiv.toMultiplicative
+          ((M.characterEquiv.symm.trans e).trans M'.characterEquiv).toAddEquiv).toMonoidHom := by
+    ext
+    simp
+  refine _root_.CommHopfAlgCat.hom_ext ?_
+  rw [hom_torusHom, h, SplitTorus.hom_characterCoordinateRingIso_hom,
+    MonoidAlgebra.domCongrBialgEquiv_toBialgHom]
+
+end TorusHom
 
 end SplitMaximalTorus.RootModel
 

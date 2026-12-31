@@ -85,42 +85,16 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {k : Type u} [Field 
   {P : RootDatum ι X Y} {b : P.Base} {p : Pinning k H r} {q : Pinning k L r}
   (M : p.torus.RootModel p.borel b) (N : q.torus.RootModel q.borel b)
 
-/-- The homomorphism which matches the pinnings of two groups with the same based root datum. -/
-private theorem exists_hom :
-    ∃ φ : H ⟶ L, φ ≫ q.torus.coordinateMap = p.torus.coordinateMap ≫
-        (SplitTorus.characterCoordinateRingIso k
-          (M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv).hom ∧
-      ∀ i, Derivation.dualCotangentMap φ.hom (N.simpleRootVector i) = M.simpleRootVector i := by
-  obtain ⟨φ, ⟨hφ, hφ'⟩, -⟩ := M.existsUnique_hom N .id id (by simp) (by simp)
-  refine ⟨φ, _root_.CommHopfAlgCat.hom_ext ?_, hφ'⟩
-  rw [_root_.CommHopfAlgCat.hom_comp, hφ, _root_.CommHopfAlgCat.hom_comp,
-    SplitTorus.hom_characterCoordinateRingIso_hom, MonoidAlgebra.domCongrBialgEquiv_toBialgHom]
-  -- Both homomorphisms of character lattices are `x ↦ N.characterEquiv (M.characterEquiv.symm x)`.
-  have h : (N.characterEquiv.toLinearMap ∘ₗ LinearMap.id ∘ₗ
-      M.characterEquiv.symm.toLinearMap).toAddMonoidHom.toMultiplicative =
-        (AddEquiv.toMultiplicative
-          (M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv).toMonoidHom := by
-    ext
-    simp
-  rw [h]
-
 /-- Homomorphisms which match the pinnings in opposite directions are inverse to each other. -/
 private theorem comp_eq_id {φ : H ⟶ L} {ψ : L ⟶ H}
-    (hφ : φ ≫ q.torus.coordinateMap = p.torus.coordinateMap ≫
-      (SplitTorus.characterCoordinateRingIso k
-        (M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv).hom)
+    (hφ : φ ≫ q.torus.coordinateMap = p.torus.coordinateMap ≫ M.torusHom N .id)
     (hφ' : ∀ i, Derivation.dualCotangentMap φ.hom (N.simpleRootVector i) = M.simpleRootVector i)
-    (hψ : ψ ≫ p.torus.coordinateMap = q.torus.coordinateMap ≫
-      (SplitTorus.characterCoordinateRingIso k
-        (N.characterEquiv.symm.trans M.characterEquiv).toAddEquiv).hom)
+    (hψ : ψ ≫ p.torus.coordinateMap = q.torus.coordinateMap ≫ N.torusHom M .id)
     (hψ' : ∀ i, Derivation.dualCotangentMap ψ.hom (M.simpleRootVector i) = N.simpleRootVector i) :
     φ ≫ ψ = 𝟙 H := by
   refine p.hom_ext ?_ fun ⟨α, hα⟩ ↦ ?_
-  · have h : (N.characterEquiv.symm.trans M.characterEquiv).toAddEquiv =
-        (M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv.symm := by ext; simp
-    rw [Category.assoc, hψ, ← Category.assoc, hφ, Category.assoc, h,
-      ← SplitTorus.characterCoordinateRingIso_symm, Iso.symm_hom, Iso.hom_inv_id,
-      Category.comp_id, Category.id_comp]
+  · rw [Category.assoc, hψ, ← Category.assoc, hφ, Category.assoc, torusHom_comp_torusHom,
+      LinearMap.id_comp, torusHom_id, Category.comp_id, Category.id_comp]
   · obtain ⟨i, hi, rfl⟩ := (M.isSimpleRoot_iff α).mp hα
     rw [← M.simpleRootVector_eq_rootVector ⟨i, hi⟩, _root_.CommHopfAlgCat.hom_comp,
       Derivation.dualCotangentMap_comp, LinearMap.comp_apply, hψ', hφ']
@@ -134,9 +108,10 @@ private theorem exists_iso :
           (M.characterEquiv.symm.trans N.characterEquiv).toAddEquiv).hom ∧
       ∀ i, Derivation.dualCotangentMap e.hom.hom (N.simpleRootVector i) =
         M.simpleRootVector i := by
-  obtain ⟨φ, hφ, hφ'⟩ := M.exists_hom N
-  obtain ⟨ψ, hψ, hψ'⟩ := N.exists_hom M
-  exact ⟨⟨φ, ψ, M.comp_eq_id N hφ hφ' hψ hψ', N.comp_eq_id M hψ hψ' hφ hφ'⟩, hφ, hφ'⟩
+  obtain ⟨φ, ⟨hφ, hφ'⟩, -⟩ := M.existsUnique_hom N .id id (by simp) (by simp)
+  obtain ⟨ψ, ⟨hψ, hψ'⟩, -⟩ := N.existsUnique_hom M .id id (by simp) (by simp)
+  refine ⟨⟨φ, ψ, M.comp_eq_id N hφ hφ' hψ hψ', N.comp_eq_id M hψ hψ' hφ hφ'⟩, ?_, hφ'⟩
+  rw [hφ, ← LinearEquiv.refl_toLinearMap, torusHom_linearEquiv, LinearEquiv.trans_refl]
 
 /-- The existence part of the isomorphism theorem, for two models of the same based root datum. -/
 private theorem exists_pinning_comapOfIso_eq_reindex :
