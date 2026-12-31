@@ -243,8 +243,9 @@ theorem isLinearTopology_of_norm_le_one {R M : Type*} [SeminormedRing R]
 instance _root_.Subring.isLinearTopology_unitClosedBall {R : Type*} [SeminormedRing R]
     [IsUltrametricDist R] [NormOneClass R] :
     IsLinearTopology (Subring.unitClosedBall R) (Subring.unitClosedBall R) :=
-  isLinearTopology_of_norm_le_one fun x ↦
-    (Subring.mem_unitClosedBall (x := (x : R))).1 x.property
+  isLinearTopology_of_norm_le_one fun x ↦ by
+    rw [AddSubgroupClass.coe_norm]
+    exact Subring.mem_unitClosedBall.1 x.property
 
 section Neumann
 

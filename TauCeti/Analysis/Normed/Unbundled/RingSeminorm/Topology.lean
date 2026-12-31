@@ -113,10 +113,13 @@ theorem IsNonarchimedean.isLinearTopology_of_forall_mem_apply_le_one {A S F Γ :
     {f : F} (hna : IsNonarchimedean f)
     (hf : (𝓝 (0 : A)).HasBasis (fun ε : Γ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) {A' : S}
     (hA' : ∀ a ∈ A', f a ≤ 1) : IsLinearTopology A' A' :=
-  IsNonarchimedean.isLinearTopology (f := fun a : A' ↦ f a) (fun a b ↦ hna a b)
+  IsNonarchimedean.isLinearTopology (f := fun a : A' ↦ f a)
+    (fun a b ↦ by simpa only [AddMemClass.coe_add] using hna a b)
     (by rw [nhds_subtype_eq_comap]; exact hf.comap Subtype.val)
-    fun a b ↦ (map_mul_le_mul f _ _).trans
-      (mul_le_of_le_one_left (apply_nonneg f _) (hA' a a.property))
+    fun a b ↦ by
+      rw [smul_eq_mul, MulMemClass.coe_mul]
+      exact (map_mul_le_mul f _ _).trans
+        (mul_le_of_le_one_left (apply_nonneg f _) (hA' a a.property))
 
 /-- Let the topology near zero of a commutative ring be that of a power-multiplicative ring seminorm
 `f`. Then the topology of every subring of `{f ≤ 1}` is linear. The seminorm is nonarchimedean,

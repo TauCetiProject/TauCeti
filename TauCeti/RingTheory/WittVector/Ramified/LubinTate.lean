@@ -102,7 +102,7 @@ def teichmullerLift
       rw [coe_ghostComponentZeroContinuousAlgHom]
       exact exists_ker_ghostComponent_zero_pow_subset hI hU)
     hf.isOpenMap hf.surjective
-    (hg.bijective_act_uniformizer hπ hπA hA)
+    (hg.bijective_act_uniformizer hπ hπA hA.injective.injOn fun x _ ↦ hA.surjective x)
 
 /-- The Lubin–Tate lift is the unique linear section of the zeroth coordinate. -/
 theorem eq_teichmullerLift
@@ -202,7 +202,8 @@ theorem val_teichmullerLift_eq_twistedTeichmuller {Q : Polynomial O}
   let _ := (hQ.formalModule hπ).topNilpotentPointModule (W A)
   have hX := hQ.map_formalModule_act_uniformizer hπ hπA
   obtain ⟨y, rfl⟩ := ((hQ.formalModule hπ).universalCoverProj_zero_bijective
-    (hQ.bijective_act_uniformizer hπ hπA hA)).surjective x
+    (hQ.bijective_act_uniformizer hπ hπA hA.injective.injOn
+      fun x _ ↦ hA.surjective x)).surjective x
   let c (n : ℕ) : (hQ.formalGroup hπ).TopNilpotentPoint (W A) :=
     ⟨twistedTeichmuller Q ((y : ℕ → (hQ.formalGroup hπ).TopNilpotentPoint A) n).val,
       (isTopologicallyNilpotent_iff_coeff_zero hI hϖ hπA).2 (by

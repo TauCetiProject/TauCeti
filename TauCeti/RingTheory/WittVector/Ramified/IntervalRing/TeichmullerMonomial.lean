@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Data.Int.Interval
@@ -446,7 +447,8 @@ theorem _root_.IsPowMul.norm_teichmullerLift_add_sub_le (a b : A') :
     ‖hpow.teichmullerLift hπ hc hr hs hA' (a + b) -
       (hpow.teichmullerLift hπ hc hr hs hA' a + hpow.teichmullerLift hπ hc hr hs hA' b)‖ ≤ c := by
   simp only [IsPowMul.teichmullerLift_apply, ← map_add, ← map_sub]
-  exact hpow.norm_toIntervalRing_le_of_coeff_zero_eq_zero hπ hc hr hs hA' (by
+  simpa only [pow_one] using hpow.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero hπ hc hr hs hA'
+    (n := 1) (by
     simp [add_coeff_zero, sub_coeff_zero])
 
 /-- The Teichmüller lift is compatible with the scalars up to an error of norm at most `c`. -/
@@ -454,23 +456,22 @@ theorem _root_.IsPowMul.norm_teichmullerLift_algebraMap_sub_le (a : O) :
     ‖hpow.teichmullerLift hπ hc hr hs hA' (algebraMap O A' a) - algebraMap O B a‖ ≤ c := by
   rw [IsPowMul.teichmullerLift_apply, ← AlgHom.commutes (toIntervalRing hpow hπ hc hr hs hA'),
     ← map_sub]
-  exact hpow.norm_toIntervalRing_le_of_coeff_zero_eq_zero hπ hc hr hs hA' (by
+  simpa only [pow_one] using hpow.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero hπ hc hr hs hA'
+    (n := 1) (by
     simp [sub_coeff_zero, algebraMap_coeff_zero])
 
 open Filter Topology in
-/-- If `f` tends to zero at zero, then the Teichmüller lift maps a neighbourhood of zero into the
-ball of radius `c`. -/
-theorem _root_.IsPowMul.eventually_norm_teichmullerLift_le [TopologicalSpace A]
+/-- If `f` tends to zero at zero, then so does the Teichmüller lift. -/
+theorem _root_.IsPowMul.tendsto_teichmullerLift_nhds_zero [TopologicalSpace A]
     (hf : Tendsto f (𝓝 0) (𝓝 0)) :
-    ∀ᶠ a in 𝓝 (0 : A'), ‖hpow.teichmullerLift hπ hc hr hs hA' a‖ ≤ c := by
-  have hc₀ := hc.1
-  have h : ∀ᶠ a in 𝓝 (0 : A), f a < min (c ^ r⁻¹) (c ^ s⁻¹) :=
-    hf.eventually_lt_const (lt_min (by positivity) (by positivity))
-  filter_upwards [(continuous_subtypeVal (p := (· ∈ A'))).tendsto 0 h] with a ha
-  rw [IsPowMul.teichmullerLift_eq_teichmullerMonomial, norm_teichmullerMonomial, zpow_zero, one_mul]
-  have ha' : f (a : A) < c ^ r⁻¹ ∧ f (a : A) < c ^ s⁻¹ := lt_min_iff.1 ha
-  exact max_le ((Real.le_rpow_inv_iff_of_pos (apply_nonneg f _) hc₀.le hr).1 ha'.1.le)
-    ((Real.le_rpow_inv_iff_of_pos (apply_nonneg f _) hc₀.le hs).1 ha'.2.le)
+    Tendsto (hpow.teichmullerLift hπ hc hr hs hA') (𝓝 0) (𝓝 0) := by
+  have hf' : Tendsto (fun a : A' ↦ f (a : A)) (𝓝 0) (𝓝 0) :=
+    hf.comp (continuous_subtypeVal.tendsto' _ _ (ZeroMemClass.coe_zero A'))
+  have h {ρ : ℝ} (hρ : 0 < ρ) : Tendsto (fun a : A' ↦ f (a : A) ^ ρ) (𝓝 0) (𝓝 0) := by
+    simpa only [Real.zero_rpow hρ.ne'] using hf'.rpow_const (.inr hρ.le)
+  rw [tendsto_zero_iff_norm_tendsto_zero]
+  simpa only [IsPowMul.teichmullerLift_eq_teichmullerMonomial, norm_teichmullerMonomial, zpow_zero,
+    one_mul, max_self] using (h hr).max (h hs)
 
 end Lift
 

@@ -185,7 +185,8 @@ private theorem norm_teichmullerSeries_sub_le [IsTopologicalRing A'] [IsLinearTo
   have halg := hpow.norm_teichmullerLift_algebraMap_sub_le hπ hc hr hs hA'
   have hf₀ : Tendsto f (𝓝 0) (𝓝 0) := tendsto_order.2
     ⟨fun ε hε ↦ .of_forall fun a ↦ hε.trans_le (apply_nonneg f a), fun ε hε ↦ hf.mem_of_mem hε⟩
-  have hcont := hpow.eventually_norm_teichmullerLift_le hπ hc hr hs hA' hf₀
+  have hcont := (hpow.tendsto_teichmullerLift_nhds_zero hπ hc hr hs hA' hf₀).norm.eventually_le_const
+    (norm_zero.trans_lt hc.1)
   have hΘ (z : F.TopNilpotentPoint A') := hpow.norm_teichmullerSeries_sub_ramifiedHondaLog_le
     hπ hc hr hs (z.val : A)
   have hmax {b₁ b₂ : B} (h₁ : ‖b₁‖ ≤ c) (h₂ : ‖b₂‖ ≤ c) : ‖b₁ + b₂‖ ≤ c :=

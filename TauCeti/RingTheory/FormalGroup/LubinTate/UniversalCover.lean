@@ -88,17 +88,19 @@ variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {π :
   {g : PowerSeries O}
   (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g) (hπ : Irreducible π)
 
-/-- The uniformizer acts bijectively on points over a perfect algebra killed by the uniformizer. -/
+/-- The uniformizer acts bijectively on the points over an algebra in which it vanishes and every
+topologically nilpotent element has exactly one topologically nilpotent `q`-th root, where `q` is
+the cardinality of the residue field. -/
 theorem bijective_act_uniformizer
     {A : Type*} [CommRing A] [Algebra O A] [UniformSpace A] [IsUniformAddGroup A]
     [CompleteSpace A] [T2Space A] [IsTopologicalRing A] [IsLinearTopology A A]
     (hπA : algebraMap O A π = 0)
-    (hA : Function.Bijective fun x : A ↦ x ^ Nat.card (ResidueField O)) :
+    (hinj : Set.InjOn (fun x : A ↦ x ^ Nat.card (ResidueField O)) {x | IsTopologicallyNilpotent x})
+    (hroot : ∀ x : A, IsTopologicallyNilpotent x → ∃ y, y ^ Nat.card (ResidueField O) = x) :
     Function.Bijective (((hg.formalModule hπ).act π).toTopNilpotentPointHom A) :=
   ((hg.formalModule_act_uniformizer hπ).symm ▸ hg : IsLubinTateSeries π _
     ((hg.formalModule hπ).act π).toPowerSeries).bijective_toTopNilpotentPointHom
-      (maximalIdeal_le_ker_algebraMap hπ.maximalIdeal_eq.le hπA) hA.injective.injOn
-      fun x _ ↦ hA.surjective x
+      (maximalIdeal_le_ker_algebraMap hπ.maximalIdeal_eq.le hπA) hinj hroot
 
 variable {S T : Type*} [CommRing S] [Algebra O S] [UniformSpace S] [IsUniformAddGroup S]
   [CompleteSpace S] [T2Space S] [IsTopologicalRing S] [IsLinearTopology S S]

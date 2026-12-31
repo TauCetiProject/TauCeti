@@ -462,10 +462,12 @@ def reductionAlgHom : S →ₐ[O] Subring.unitClosedBall R ⧸ Ideal.span {ϖ.to
         ϖ.quotientMk_eq_quotientMk_iff]
       simpa only [Subring.coe_add, MonoidHom.codRestrict_apply] using hadd a b
   commutes' a := by
-    rw [← Ideal.Quotient.mk_algebraMap]
-    refine ϖ.quotientMk_eq_quotientMk_iff.2 ?_
+    -- `RingHom.mk'` has no coercion lemma, so its value is unfolded by definition.
+    change Ideal.Quotient.mk (Ideal.span {ϖ.toUnitClosedBall})
+      ⟨τ (algebraMap O S a), Subring.mem_unitClosedBall.2 (hτ _)⟩ = _
+    rw [← Ideal.Quotient.mk_algebraMap, ϖ.quotientMk_eq_quotientMk_iff]
     simpa only [IsScalarTower.algebraMap_apply O (Subring.unitClosedBall R) R,
-      Algebra.algebraMap_ofSubsemiring_apply, MonoidHom.codRestrict_apply] using halg a
+      Algebra.algebraMap_ofSubsemiring_apply] using halg a
 
 /-- The homomorphism `reductionAlgHom` sends `a` to the class of `τ a`. -/
 @[simp]
