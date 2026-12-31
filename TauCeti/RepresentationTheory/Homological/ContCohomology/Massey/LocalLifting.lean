@@ -182,8 +182,7 @@ theorem refinedLocalLifting_real (p : ℕ) [Fact p.Prime] {n r s : ℕ} (hrs : r
         (nsmul_twoBoundaryQuotientModule_eq_zero hrs' ρ
           (ZModModule.char_nsmul_eq_zero 2))).2
   · obtain ⟨k, hk⟩ := isPGroup_iff_exists_pow_pow_eq_one.mp
-      ((isPGroup_upperUnitriangularGroup (m := Fin (n + 1)) (R := ZMod p) (p := p)
-        (by simp)).to_quotient
+      ((isPGroup_upperUnitriangularGroup (m := Fin (n + 1)) (R := ZMod p) (p := p)).to_quotient
         (Subgroup.center (upperUnitriangularGroup (Fin (n + 1)) (ZMod p))))
     have hcop : Nat.Coprime (p ^ k) 2 :=
       ((Nat.coprime_primes Fact.out Nat.prime_two).2 hp2).pow_left k

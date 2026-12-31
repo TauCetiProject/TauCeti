@@ -339,7 +339,7 @@ theorem exists_normal_isPGroup_quotient_notMem {w : FreeGroup X} (hw : w ≠ 1) 
   let D := totalWeight p s
   let ρ := rep (p := p) (letters p s) D
   refine ⟨ρ.ker, inferInstance, inferInstance,
-    (isPGroup_upperUnitriangularGroup (by simp)).of_injective _ (QuotientGroup.kerLift_injective ρ),
+    isPGroup_upperUnitriangularGroup.of_injective _ (QuotientGroup.kerLift_injective ρ),
     fun hmem ↦ ?_⟩
   have hD : 0 < D := by
     obtain ⟨a, s', rfl⟩ := List.exists_cons_of_ne_nil hs₀

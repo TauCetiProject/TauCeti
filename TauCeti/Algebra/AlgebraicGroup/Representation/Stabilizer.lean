@@ -40,7 +40,8 @@ The last statement is the infinitesimal input to the comparison of `G`-stable an
 
 * `Submodule.stabilizerHopfIdeal`: the Hopf ideal of the stabilizer of `W`.
 * `Submodule.stabilizerHopfIdeal_le_ker_iff`: its points are the points carrying `A ⊗ W` onto
-  itself.
+  itself, and `Submodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff_map_endOfPoint` is the
+  same statement for membership in its group of points.
 * `Submodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff`: its rational points are the
   rational points carrying `W` onto itself.
 * `Submodule.stabilizerHopfIdeal_le_iff`: its universal property among Hopf ideals.
@@ -299,6 +300,16 @@ theorem stabilizerHopfIdeal_le_ker_iff (W : Submodule k M) {A : Type*} [CommRing
     · rw [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, ← hinv]
       exact (mapsTo_endOfPoint_baseChange_iff W (g⁻¹).ofConv).mp hginv ψ w w.property
 
+/-- The `A`-valued points of the stabilizer of `W` are the points whose action carries the scalar
+extension of `W` onto itself. -/
+theorem mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff_map_endOfPoint (W : Submodule k M)
+    {A : CommAlgCat k} (g : WithConv (H →ₐ[k] A)) :
+    g ∈ CommHopfAlgCat.quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H)
+        (W.stabilizerHopfIdeal H) A ↔
+      (W.baseChange A).map (Comodule.endOfPoint M g.ofConv) = W.baseChange A := by
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, AlgHom.toRingHom_eq_coe,
+    stabilizerHopfIdeal_le_ker_iff]
+
 /-- A rational point lies in the stabilizer of `W` exactly when its action carries `W` onto
 itself. -/
 theorem mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff (W : Submodule k M)
@@ -319,11 +330,8 @@ theorem mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff (W : Submodule k M)
     LinearMap.ext fun m ↦ (LinearEquiv.eq_symm_apply _).mpr <| by
       rw [LinearMap.comp_apply, Comodule.lid_endOfPoint, LinearEquiv.coe_toLinearMap,
         LinearEquiv.apply_symm_apply]
-  have hker : (∀ h ∈ W.stabilizerHopfIdeal H, g.ofConv h = 0) ↔
-      (W.stabilizerHopfIdeal H).toIdeal ≤ RingHom.ker (g.ofConv : H →+* k) :=
-    ⟨fun h _ hx ↦ h _ hx, fun h _ hx ↦ h hx⟩
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff, hker,
-    W.stabilizerHopfIdeal_le_ker_iff g, hbc, ← map_comp, hcomp, map_comp]
+  rw [mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff_map_endOfPoint, hbc, ← map_comp, hcomp,
+    map_comp]
   exact (map_injective_of_injective (TensorProduct.lid k M).symm.injective).eq_iff
 
 section Map

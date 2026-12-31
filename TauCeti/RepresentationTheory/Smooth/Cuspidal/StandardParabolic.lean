@@ -11,6 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Dynamic.Weight.Unipotent.Rad
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Borel
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Rational
+import TauCeti.RepresentationTheory.Coinvariants.Restriction
 
 /-!
 # Quasi-cuspidal representations of `GLₙ` and standard parabolic subgroups
@@ -95,13 +96,6 @@ theorem isQuasiCuspidal_comp_pointsMulEquiv_iff [IsTopologicalRing F]
         (σ.comp (pointsMulEquiv (R := F) (A := F) (n + 1)).toMonoidHom) ↔
       IsSmooth σ ∧ ∀ i : Fin (n + 1), i ≠ 0 → Coinvariants.ker
         (σ.comp (unitriangularSubgroup (fun a ↦ decide (i ≤ a)) F).subtype) = ⊤ := by
-  have hker (N : Subgroup (WithConv (coordinateHopfAlgebra F (n + 1) →ₐ[F] F))) :
-      Coinvariants.ker ((σ.comp (pointsMulEquiv (R := F) (A := F) (n + 1)).toMonoidHom).comp
-        N.subtype) =
-      Coinvariants.ker (σ.comp
-        (N.map (pointsMulEquiv (R := F) (A := F) (n + 1)).toMonoidHom).subtype) := by
-    rw [MonoidHom.comp_assoc, ← coinvariantsKer_comp_subtype_range, MonoidHom.range_comp,
-      Subgroup.range_subtype]
   rw [isQuasiCuspidal_iff_forall_standardWeight_compl_singleton]
   refine and_congr ?_ ?_
   · rw [← isSmooth_comp_continuousMulEquiv_iff (pointsContinuousMulEquiv (k := F) (R := F) (n + 1)),
@@ -110,9 +104,10 @@ theorem isQuasiCuspidal_comp_pointsMulEquiv_iff [IsTopologicalRing F]
     refine ⟨fun h i hi ↦ ?_, fun h j ↦ ?_⟩
     · obtain ⟨j, rfl⟩ := Fin.exists_succ_eq.mpr hi
       rw [← unitriangularSubgroup_standardWeight_compl_singleton F,
-        ← map_unipotentRadicalPoints_weightParabolicDefiningHopfIdeal, ← hker]
+        ← map_unipotentRadicalPoints_weightParabolicDefiningHopfIdeal,
+        ← coinvariantsKer_comp_comp_subtype]
       exact h j
-    · refine (hker _).trans ?_
+    · refine (coinvariantsKer_comp_comp_subtype _ _ _).trans ?_
       rw [map_unipotentRadicalPoints_weightParabolicDefiningHopfIdeal,
         unitriangularSubgroup_standardWeight_compl_singleton]
       exact h _ j.succ_ne_zero

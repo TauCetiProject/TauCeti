@@ -46,6 +46,8 @@ restriction of `ρ` by a theorem.
   powers of the image of `g`, the coinvariant kernel is the range of `ρ' g - 1`.
 * `Representation.IntertwiningMap.coinvariantsMap_comp_toCoinvariantsOfEq`: the map `V_S → W_S`
   induced by an intertwining map commutes with the action of `G`.
+* `Representation.coinvariantsKer_comp_comp_subtype`: the coinvariant kernel of a subgroup `N` for
+  the restriction of `ρ` along `ψ` is that of the image of `N` for `ρ`.
 * `Representation.coinvariantsKer_comp_subtype_subgroupOf`: for `N ≤ P`, the coinvariant kernel of
   `N` is the same for `ρ` and for the restriction of `ρ` to `P`.
 * `Representation.map_coinvariantsKer_comp_subtype`: the operator of `g` carries the coinvariant
@@ -200,14 +202,22 @@ theorem IntertwiningMap.coinvariantsMap_comp_toCoinvariantsOfEq {W : Type*} [Add
 
 end Normal
 
+/-- For the restriction of `ρ` along a group homomorphism `ψ`, the coinvariant kernel under a
+subgroup `N` is the coinvariant kernel of `ρ` under the image of `N`. -/
+theorem coinvariantsKer_comp_comp_subtype {k G G' V : Type*} [CommRing k] [Group G] [Group G']
+    [AddCommGroup V] [Module k V] (ρ : Representation k G V) (ψ : G' →* G) (N : Subgroup G') :
+    Coinvariants.ker ((ρ.comp ψ).comp N.subtype) =
+      Coinvariants.ker (ρ.comp (N.map ψ).subtype) := by
+  rw [MonoidHom.comp_assoc, ← coinvariantsKer_comp_subtype_range, MonoidHom.range_comp,
+    Subgroup.range_subtype]
+
 /-- For subgroups `N ≤ P`, the coinvariant kernel of the restriction `ρ|_P` under `N`, viewed as the
 subgroup `N.subgroupOf P` of `P`, is the coinvariant kernel of `ρ|_N`. -/
 theorem coinvariantsKer_comp_subtype_subgroupOf {k G V : Type*} [CommRing k] [Group G]
     [AddCommGroup V] [Module k V] (ρ : Representation k G V) {N P : Subgroup G} (h : N ≤ P) :
     Coinvariants.ker ((ρ.comp P.subtype).comp (N.subgroupOf P).subtype) =
       Coinvariants.ker (ρ.comp N.subtype) := by
-  rw [MonoidHom.comp_assoc, ← coinvariantsKer_comp_subtype_range, MonoidHom.range_comp,
-    Subgroup.range_subtype, Subgroup.map_subgroupOf_eq_of_le h]
+  rw [coinvariantsKer_comp_comp_subtype, Subgroup.map_subgroupOf_eq_of_le h]
 
 open scoped Pointwise in
 /-- **Coinvariants of a conjugate subgroup.** The operator `ρ g` carries the augmentation submodule
