@@ -26,8 +26,9 @@ sizes `n`, `m`, `p` with this property. Such a realization lets the multiplicati
 group-theoretic approach to the exponent of matrix multiplication.
 
 This file develops the basic laws of realizations: they are invariant under permuting `n, m, p`,
-multiply under direct products and under extensions by a normal subgroup, and are bounded by the
-order of the group, with `(n m p)² < |G|³` when `n m p > 1` and `n m p ≤ |G|` for abelian `G`.
+multiply under direct products and under extensions by a normal subgroup, and, for a finite group
+`G` with `|G| = Nat.card G`, are bounded by its order, with `(n m p)² < |G|³` when `n m p > 1`
+and `n m p ≤ |G|` for abelian `G`.
 
 ## Main definitions
 
@@ -42,8 +43,9 @@ order of the group, with `(n m p)² < |G|³` when `n m p > 1` and `n m p ≤ |G|
 * `Subgroup.isTPP_coe_iff`: for subgroups, the property says that `a b c = 1` forces
   `a = b = c = 1`.
 * `TauCeti.Realizes.prod`: `G × H` realizes the product of a realization of `G` and one of `H`.
-* `TauCeti.Realizes.sq_lt_natCard_pow_three`: if `n m p > 1`, then `(n m p)² < |G|³`.
-* `TauCeti.Realizes.le_natCard`: for an abelian group, `n m p ≤ |G|`.
+* `TauCeti.Realizes.sq_lt_natCard_pow_three`: for a finite group, if `n m p > 1`, then
+  `(n m p)² < |G|³`, where `|G|` is `Nat.card G`.
+* `TauCeti.Realizes.le_natCard`: for a finite abelian group, `n m p ≤ |G|`.
 * `TauCeti.realizes_of_normal`: if a normal subgroup `N` realizes `⟨n, m, p⟩` and `G ⧸ N`
   realizes `⟨n', m', p'⟩`, then `G` realizes `⟨n n', m m', p p'⟩`.
 
@@ -85,28 +87,28 @@ theorem IsTPP.mono (h : S.IsTPP T U) (hS : S' ⊆ S) (hT : T' ⊆ T) (hU : U' �
   fun s hs s' hs' t ht t' ht' u hu u' hu' =>
     h s (hS hs) s' (hS hs') t (hT ht) t' (hT ht') u (hU hu) u' (hU hu')
 
-/-- The triple product property is invariant under rotating the three sets: conjugating
-`t' t⁻¹ · u' u⁻¹ · s' s⁻¹ = 1` by `s' s⁻¹` gives the equation for `(S, T, U)`. -/
+/-- If `(S, T, U)` has the triple product property, so does `(T, U, S)`. -/
 theorem IsTPP.rotate (h : S.IsTPP T U) : T.IsTPP U S := by
   intro t ht t' ht' u hu u' hu' s hs s' hs' he
+  -- Conjugating the equation by `s' s⁻¹` gives the one for `(S, T, U)`.
   have := h s hs s' hs' t ht t' ht' u hu u' hu' <| by
     rw [mul_assoc]; exact mul_eq_one_comm.1 he
   exact ⟨this.2.1, this.2.2, this.1⟩
 
-/-- The triple product property is invariant under reversing the order of the three sets:
-inverting `u' u⁻¹ · t' t⁻¹ · s' s⁻¹ = 1` gives the equation for `(S, T, U)` with the primed and
-unprimed elements exchanged. -/
+/-- If `(S, T, U)` has the triple product property, so does `(U, T, S)`. -/
 theorem IsTPP.reverse (h : S.IsTPP T U) : U.IsTPP T S := by
   intro u hu u' hu' t ht t' ht' s hs s' hs' he
+  -- Inverting the equation gives the one for `(S, T, U)`, with primed and unprimed swapped.
   have := h s' hs' s hs t' ht' t ht u' hu' u hu <| by
     rw [← inv_inj, inv_one, ← he]; group
   exact ⟨this.2.2.symm, this.2.1.symm, this.1.symm⟩
 
 /-- The triple product property of three products of sets in `G × H` follows from the property of
-the factors in `G` and in `H`: an equation in `G × H` is a pair of equations. -/
+the factors in `G` and in `H`. -/
 theorem IsTPP.prod {S' T' U' : Set H} (h : S.IsTPP T U) (h' : S'.IsTPP T' U') :
     (S ×ˢ S').IsTPP (T ×ˢ T') (U ×ˢ U') := by
   intro s hs s₁ hs₁ t ht t₁ ht₁ u hu u₁ hu₁ he
+  -- An equation in `G × H` is a pair of equations.
   obtain ⟨e₁, e₂, e₃⟩ := h s.1 hs.1 s₁.1 hs₁.1 t.1 ht.1 t₁.1 ht₁.1 u.1 hu.1 u₁.1 hu₁.1
     congr(($he).1)
   obtain ⟨e₁', e₂', e₃'⟩ := h' s.2 hs.2 s₁.2 hs₁.2 t.2 ht.2 t₁.2 ht₁.2 u.2 hu.2 u₁.2 hu₁.2
@@ -166,17 +168,17 @@ namespace Set.IsTPP
 variable {G : Type*} [Group G] [Finite G] {S T U : Finset G}
 
 /-- If finite subsets `S`, `T`, `U` of a finite group have the triple product property and `U` is
-nonempty, then `|S| |T| ≤ |G|`, through the injective map `(s, t) ↦ s⁻¹ t`. -/
+nonempty, then `|S| |T| ≤ |G|`. -/
 theorem card_mul_card_le (h : (S : Set G).IsTPP T U) (hU : U.Nonempty) :
     #S * #T ≤ Nat.card G := by
   have := Fintype.ofFinite G
+  -- The map `(s, t) ↦ s⁻¹ t` is injective on `S × T`.
   rw [← Finset.card_product, Nat.card_eq_fintype_card, ← Finset.card_univ]
   exact Finset.card_le_card_of_injOn _ (fun _ _ => Finset.mem_coe.2 (Finset.mem_univ _))
     (by simpa [Finset.coe_product] using h.injOn_inv_mul (by simpa using hU))
 
 /-- If finite subsets `S`, `T`, `U` of a finite group have the triple product property and `U` has
-at least two elements, then `|S| |T| < |G|`: besides the `|S| |T|` elements `s⁻¹ t`, the group
-contains a translate `s₁⁻¹ (u' u⁻¹) t₁` by a nontrivial quotient of `U`, which is none of them. -/
+at least two elements, then `|S| |T| < |G|`. -/
 theorem card_mul_card_lt (h : (S : Set G).IsTPP T U) (hU : 1 < #U) :
     #S * #T < Nat.card G := by
   have := Fintype.ofFinite G
@@ -187,20 +189,22 @@ theorem card_mul_card_lt (h : (S : Set G).IsTPP T U) (hU : 1 < #U) :
   rcases T.eq_empty_or_nonempty with rfl | ⟨t₁, ht₁⟩
   · simpa using Fintype.card_pos
   obtain ⟨u', hu', u, hu, hne⟩ := Finset.one_lt_card.1 hU
-  have hx : s₁⁻¹ * (u' * u⁻¹) * t₁ ∈ (Finset.univ : Finset G) := Finset.mem_univ _
-  rw [← Finset.card_product, ← Finset.card_univ, ← Finset.card_erase_add_one hx,
-    Nat.lt_add_one_iff]
-  refine Finset.card_le_card_of_injOn (fun x => x.1⁻¹ * x.2) (fun x hx' => ?_)
-    (by simpa [Finset.coe_product] using h.injOn_inv_mul ⟨u, Finset.mem_coe.2 hu⟩)
-  obtain ⟨hs, ht⟩ := Finset.mem_product.1 hx'
-  exact Finset.mem_erase.2
-    ⟨(h.inv_mul_mul_ne_inv_mul hu hu' hne hs hs₁ ht ht₁).symm, Finset.mem_univ _⟩
+  -- For nonempty `S` and `T`, the `|S| |T|` distinct elements `s⁻¹ t` miss the translate
+  -- `s₁⁻¹ (u' u⁻¹) t₁` by a nontrivial quotient of `U`.
+  rw [← Finset.card_product, ← Finset.card_image_of_injOn (f := fun x : G × G => x.1⁻¹ * x.2)
+    (by simpa [Finset.coe_product] using h.injOn_inv_mul ⟨u, Finset.mem_coe.2 hu⟩)]
+  refine Finset.card_lt_univ_of_notMem (x := s₁⁻¹ * (u' * u⁻¹) * t₁) ?_
+  intro hx
+  obtain ⟨⟨s, t⟩, hst, he⟩ := Finset.mem_image.1 hx
+  obtain ⟨hs, ht⟩ := Finset.mem_product.1 hst
+  exact h.inv_mul_mul_ne_inv_mul hu hu' hne hs hs₁ ht ht₁ he.symm
 
 /-- If finite subsets `S`, `T`, `U` of a finite abelian group have the triple product property,
-then `|S| |T| |U| ≤ |G|`, through the injective map `(s, t, u) ↦ s t u`. -/
+then `|S| |T| |U| ≤ |G|`. -/
 theorem card_mul_card_mul_card_le {G : Type*} [CommGroup G] [Finite G] {S T U : Finset G}
     (h : (S : Set G).IsTPP T U) : #S * #T * #U ≤ Nat.card G := by
   have := Fintype.ofFinite G
+  -- The map `(s, t, u) ↦ s t u` is injective on `S × T × U`.
   rw [mul_assoc, ← Finset.card_product, ← Finset.card_product, Nat.card_eq_fintype_card,
     ← Finset.card_univ]
   exact Finset.card_le_card_of_injOn _ (fun _ _ => Finset.mem_coe.2 (Finset.mem_univ _))
@@ -270,12 +274,12 @@ theorem prod (h : Realizes G n m p) (h' : Realizes H n' m' p') :
     by rw [card_product, hT, hT'], by rw [card_product, hU, hU'],
     by simpa [coe_product] using h.prod h'⟩
 
-/-- If a finite group `G` realizes `⟨n, m, p⟩` with `n m p > 1`, then `(n m p)² < |G|³`. Each
-of `n m`, `m p` and `p n` is at most `|G|`, and strictly less when the third size is at least
-`2`, which happens for one of them. -/
+/-- If a finite group `G` realizes `⟨n, m, p⟩` with `n m p > 1`, then `(n m p)² < |G|³`. -/
 theorem sq_lt_natCard_pow_three [Finite G] (h : Realizes G n m p) (hnmp : 1 < n * m * p) :
     (n * m * p) ^ 2 < Nat.card G ^ 3 := by
   obtain ⟨S, T, U, rfl, rfl, rfl, h⟩ := h
+  -- Each of `n m`, `m p` and `p n` is at most `|G|`, and strictly less when the third size is
+  -- at least `2`, which happens for one of them.
   have hS : S.Nonempty := card_pos.1 <| Nat.pos_of_ne_zero fun h0 => by simp [h0] at hnmp
   have hT : T.Nonempty := card_pos.1 <| Nat.pos_of_ne_zero fun h0 => by simp [h0] at hnmp
   have hU : U.Nonempty := card_pos.1 <| Nat.pos_of_ne_zero fun h0 => by simp [h0] at hnmp
@@ -313,11 +317,6 @@ section Normal
 
 variable (N : Subgroup G) [N.Normal]
 
-/-- An element `a x.out` with `a ∈ N` maps to `x` in `G ⧸ N`. -/
-private theorem mk_coe_mul_out (a : N) (x : G ⧸ N) :
-    (((a : G) * x.out : G) : G ⧸ N) = x := by
-  rw [QuotientGroup.mk_mul, QuotientGroup.mk_coe_eq_one, one_mul, QuotientGroup.out_eq']
-
 /-- The products `a x.out` with `a ∈ S` and `x ∈ T`: a subset of `G` of size `|S| |T|`, as an
 element of `G` determines its class modulo `N` and then its factor in `N`. -/
 private noncomputable def liftSet (S : Finset N) (T : Finset (G ⧸ N)) : Finset G := by
@@ -334,19 +333,21 @@ private theorem card_liftSet (S : Finset N) (T : Finset (G ⧸ N)) :
   classical
   rw [liftSet, card_image_of_injOn, card_product]
   rintro ⟨a, x⟩ - ⟨b, y⟩ - (he : (a : G) * x.out = b * y.out)
-  have hxy : x = y := by rw [← mk_coe_mul_out N a x, he, mk_coe_mul_out]
+  have hxy : x = y := by
+    simpa only [QuotientGroup.mk_mul, QuotientGroup.mk_coe_eq_one, one_mul,
+      QuotientGroup.out_eq'] using congrArg (QuotientGroup.mk : G → G ⧸ N) he
   subst hxy
   exact Prod.ext (Subtype.ext (mul_right_cancel he)) rfl
 
 end Normal
 
 /-- Cohn and Umans' extension lemma: if a normal subgroup `N` of `G` realizes `⟨n, m, p⟩` and the
-quotient `G ⧸ N` realizes `⟨n', m', p'⟩`, then `G` realizes `⟨n n', m m', p p'⟩`. The sets are the
-products of the sets of `N` with representatives of the sets of `G ⧸ N`. -/
+quotient `G ⧸ N` realizes `⟨n', m', p'⟩`, then `G` realizes `⟨n n', m m', p p'⟩`. -/
 theorem realizes_of_normal (N : Subgroup G) [N.Normal] (h : Realizes N n m p)
     (h' : Realizes (G ⧸ N) n' m' p') : Realizes G (n * n') (m * m') (p * p') := by
   obtain ⟨S₁, S₂, S₃, rfl, rfl, rfl, h⟩ := h
   obtain ⟨T₁, T₂, T₃, rfl, rfl, rfl, h'⟩ := h'
+  -- The sets are the products of the sets of `N` with representatives of the sets of `G ⧸ N`.
   refine ⟨liftSet N S₁ T₁, liftSet N S₂ T₂, liftSet N S₃ T₃, card_liftSet N _ _,
     card_liftSet N _ _, card_liftSet N _ _, ?_⟩
   intro g₁ hg₁ g₁' hg₁' g₂ hg₂ g₂' hg₂' g₃ hg₃ g₃' hg₃' he
