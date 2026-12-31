@@ -6,17 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Independence.Basic
+public import TauCeti.Probability.Process.AccumulatedEnergy
 public import TauCeti.Probability.Process.Predictable.Basic
 public import TauCeti.Probability.Process.TimeMeasure
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 import TauCeti.Probability.Independence.Basic
-import TauCeti.Probability.Process.AccumulatedEnergy
 
 /-!
 # Predictable random fields and their energy
@@ -32,12 +35,15 @@ horizon `T`, so the field may be switched off as soon as its energy exceeds a le
 looking into the future. The field so obtained has energy at most `c`, and up to `T` it is the
 original field on the event where the energy up to `T` is at most `c`.
 For processes without a space variable, `TauCeti.Probability.Process.AccumulatedEnergy` has the
-corresponding energy, and a cutoff once it is infinite.
+corresponding energy, and a cutoff once it is infinite. The two are related by the process of the
+`L²(ν)` norms of the sections `g(s, ·)`: its accumulated energy is the energy of `g` wherever the
+latter is finite.
 
 ## Main definitions
 
 * `TauCeti.IsPredictableField ℱ g`: the field `g` is predictable.
 * `MeasureTheory.Measure.fieldEnergy ν g T ω`: the energy of `g` on `(0, T] × E`.
+* `MeasureTheory.Measure.fieldSectionNorm ν g`: the process `s ↦ ‖g(s, ·)‖` of `L²(ν)` norms.
 * `MeasureTheory.Measure.fieldEnergyCutoff ν c g`: the field `g`, switched off when its energy
   exceeds `c`.
 * `TauCeti.TendstoInFieldEnergy P ν T f l g`: the fields `f i` converge to `g` in energy, in
@@ -64,6 +70,12 @@ corresponding energy, and a cutoff once it is infinite.
 * `TauCeti.IsPredictableField.exists_ae_eq_const_of_indep`: a random factor independent of the past
   of `T` turns a nonzero deterministic field on `(0, T] × E` into a predictable one only if it is
   almost surely constant.
+* `MeasureTheory.Measure.continuous_fieldEnergy`: an energy that is finite at every horizon is
+  continuous in the horizon.
+* `MeasureTheory.Measure.accumulatedEnergy_fieldSectionNorm`: at a horizon at which the energy of
+  the field is finite, it is the accumulated energy of the norms of the sections.
+* `TauCeti.IsPredictableField.isStronglyPredictable_fieldSectionNorm`: the norms of the sections of
+  a predictable field form a predictable process.
 * `TauCeti.IsPredictableField.fieldEnergyCutoff`: the cutoff field is predictable.
 * `MeasureTheory.Measure.fieldEnergy_fieldEnergyCutoff_le`: its energy is at most `c`.
 * `TauCeti.tendstoInFieldEnergy_of_tendsto_lintegral` and
@@ -255,6 +267,12 @@ theorem fieldEnergy_def (ν : Measure E) (g : ℝ≥0 → E → Ω → ℝ) (T :
     ν.fieldEnergy g T ω = ∫⁻ z, ‖g z.1 z.2 ω‖ₑ ^ 2 ∂(Probability.timeMeasure T).prod ν :=
   (rfl)
 
+/-- For a measure on `E` that is not s-finite, the product measure and hence all energies are
+`0`. -/
+theorem fieldEnergy_of_not_sfinite (hν : ¬ SFinite ν) (g : ℝ≥0 → E → Ω → ℝ) (T : ℝ≥0) (ω : Ω) :
+    ν.fieldEnergy g T ω = 0 := by
+  rw [fieldEnergy_def, Measure.prod_eq_zero_of_not_sfinite hν, lintegral_zero_measure]
+
 /-- Fields that agree almost everywhere in time and space at a sample point have the same energy
 there. -/
 theorem fieldEnergy_congr {T : ℝ≥0} {ω : Ω}
@@ -415,11 +433,158 @@ theorem fieldEnergy_fieldEnergyCutoff_le {T : ℝ≥0} {ω : Ω}
         exact iSup₂_le fun t ht ↦ (fieldEnergy_eq_setLIntegral (hg.mono_measure
           (Measure.prod_mono (Probability.timeMeasure_mono ht.2) le_rfl))).symm.trans_le ht.1
 
+omit [SFinite ν] in
+/-- An energy that is finite at every horizon is a continuous function of the horizon. No
+measurability is needed. -/
+theorem continuous_fieldEnergy {ω : Ω} (hfin : ∀ T, ν.fieldEnergy g T ω ≠ ∞) :
+    Continuous fun T ↦ ν.fieldEnergy g T ω := by
+  by_cases hν : SFinite ν
+  swap
+  · simp only [fieldEnergy_of_not_sfinite hν, continuous_const]
+  -- replace the squared field by a measurable function with the same integrals over all sets
+  obtain ⟨f, hf, -, hfg⟩ := exists_measurable_le_forall_setLIntegral_eq (nnvolume.prod ν)
+    fun z ↦ ‖g z.1 z.2 ω‖ₑ ^ 2
+  have h (T : ℝ≥0) : ν.fieldEnergy g T ω = ∫⁻ s in Ioc 0 T, ∫⁻ y, f (s, y) ∂ν ∂nnvolume := by
+    rw [← fieldEnergy_add_setLIntegral_prod g (zero_le (a := T)), fieldEnergy_zero_horizon,
+      zero_add, hfg, ← Measure.restrict_prod_eq_prod_univ, lintegral_prod _ hf.aemeasurable]
+  simp only [h] at hfin ⊢
+  simpa [lt_top_iff_ne_top, hfin] using
+    nnvolume.continuous_setLIntegral_indicator_cumulative_lt_top (fun s ↦ ∫⁻ y, f (s, y) ∂ν) 0
+
+/-! ### The norms of the sections -/
+
+/-- The process `s ↦ ‖g(s, ·)‖` of the `L²(ν)` norms of the sections of a random field at fixed
+times. It is `0` at the times at which the section is not square integrable. -/
+noncomputable def fieldSectionNorm (ν : Measure E) (g : ℝ≥0 → E → Ω → ℝ) (s : ℝ≥0) (ω : Ω) : ℝ :=
+  lpNorm (fun y ↦ g s y ω) 2 ν
+
+/-- The defining formula of the norm of a section. -/
+theorem fieldSectionNorm_def (ν : Measure E) (g : ℝ≥0 → E → Ω → ℝ) (s : ℝ≥0) (ω : Ω) :
+    ν.fieldSectionNorm g s ω = lpNorm (fun y ↦ g s y ω) 2 ν :=
+  (rfl)
+
+/-- The norm of a section is nonnegative. -/
+@[simp]
+theorem fieldSectionNorm_nonneg (ν : Measure E) (g : ℝ≥0 → E → Ω → ℝ) (s : ℝ≥0) (ω : Ω) :
+    0 ≤ ν.fieldSectionNorm g s ω :=
+  lpNorm_nonneg
+
+/-- The sections of the zero field have norm zero. -/
+@[simp]
+theorem fieldSectionNorm_zero (ν : Measure E) :
+    ν.fieldSectionNorm (0 : ℝ≥0 → E → Ω → ℝ) = 0 := by
+  ext s ω
+  simp [fieldSectionNorm_def]
+
+omit [SFinite ν] in
+/-- Sections that agree almost everywhere have the same norm. -/
+theorem fieldSectionNorm_congr {s : ℝ≥0} {ω : Ω} (hgh : ∀ᵐ y ∂ν, g s y ω = h s y ω) :
+    ν.fieldSectionNorm g s ω = ν.fieldSectionNorm h s ω :=
+  lpNorm_congr_ae hgh
+
+/-- The sections of a field and of its negative have the same norms. -/
+@[simp]
+theorem fieldSectionNorm_neg (ν : Measure E) (g : ℝ≥0 → E → Ω → ℝ) :
+    ν.fieldSectionNorm (-g) = ν.fieldSectionNorm g := by
+  ext s ω
+  simp [fieldSectionNorm_def]
+
+/-- A constant factor `c` multiplies the norms of the sections by `|c|`. -/
+theorem fieldSectionNorm_const_smul (ν : Measure E) (g : ℝ≥0 → E → Ω → ℝ) (c : ℝ) (s : ℝ≥0)
+    (ω : Ω) : ν.fieldSectionNorm (c • g) s ω = ‖c‖ * ν.fieldSectionNorm g s ω := by
+  rw [fieldSectionNorm_def, fieldSectionNorm_def, ← coe_nnNorm]
+  exact lpNorm_const_smul c (fun y ↦ g s y ω) ν
+
+omit [SFinite ν] in
+/-- The norm of a section that is not square integrable is zero. -/
+@[simp]
+theorem fieldSectionNorm_of_not_memLp {s : ℝ≥0} {ω : Ω} (hg : ¬ MemLp (fun y ↦ g s y ω) 2 ν) :
+    ν.fieldSectionNorm g s ω = 0 :=
+  lpNorm_of_not_memLp hg
+
+omit [SFinite ν] in
+/-- The squared norm of a square integrable section is the integral of its square. -/
+theorem eNorm_fieldSectionNorm_sq {s : ℝ≥0} {ω : Ω} (hg : MemLp (fun y ↦ g s y ω) 2 ν) :
+    ‖ν.fieldSectionNorm g s ω‖ₑ ^ 2 = ∫⁻ y, ‖g s y ω‖ₑ ^ 2 ∂ν := by
+  rw [fieldSectionNorm_def, Real.eNorm_of_nonneg lpNorm_nonneg, ofReal_lpNorm hg,
+    eLpNorm_two_sq_eq_lintegral hg.aestronglyMeasurable]
+
+omit [SFinite ν] in
+/-- The squared norm of a section is at most the integral of its square, which may be infinite. No
+measurability is needed. -/
+theorem eNorm_fieldSectionNorm_sq_le (ν : Measure E) (g : ℝ≥0 → E → Ω → ℝ) (s : ℝ≥0) (ω : Ω) :
+    ‖ν.fieldSectionNorm g s ω‖ₑ ^ 2 ≤ ∫⁻ y, ‖g s y ω‖ₑ ^ 2 ∂ν := by
+  by_cases hg : MemLp (fun y ↦ g s y ω) 2 ν
+  · exact (eNorm_fieldSectionNorm_sq hg).le
+  · simp [hg]
+
+/-- The accumulated energy of the norms of the sections is at most the energy of the field. -/
+theorem accumulatedEnergy_fieldSectionNorm_le {T : ℝ≥0} {ω : Ω}
+    (hg : AEMeasurable (fun z : ℝ≥0 × E ↦ g z.1 z.2 ω) ((Probability.timeMeasure T).prod ν)) :
+    nnvolume.accumulatedEnergy (ν.fieldSectionNorm g) T ω ≤ ν.fieldEnergy g T ω := by
+  rw [accumulatedEnergy_eq_setLIntegral_Ioc, fieldEnergy_eq_setLIntegral hg]
+  exact lintegral_mono fun s ↦ eNorm_fieldSectionNorm_sq_le ν g s ω
+
+/-- At a horizon at which the energy of the field is finite, it is the accumulated energy of the
+norms of the sections. -/
+theorem accumulatedEnergy_fieldSectionNorm {T : ℝ≥0} {ω : Ω}
+    (hg : AEMeasurable (fun z : ℝ≥0 × E ↦ g z.1 z.2 ω) ((Probability.timeMeasure T).prod ν))
+    (hfin : ν.fieldEnergy g T ω ≠ ∞) :
+    nnvolume.accumulatedEnergy (ν.fieldSectionNorm g) T ω = ν.fieldEnergy g T ω := by
+  rw [fieldEnergy_eq_setLIntegral hg] at hfin
+  rw [accumulatedEnergy_eq_setLIntegral_Ioc, fieldEnergy_eq_setLIntegral hg]
+  rw [Probability.timeMeasure_eq_nnvolume_restrict] at hg
+  refine lintegral_congr_ae ?_
+  filter_upwards [hg.aestronglyMeasurable.prodMk_left,
+    ae_lt_top' (hg.eNorm.pow_const 2).lintegral_prod_right' hfin] with s hs hs'
+  exact eNorm_fieldSectionNorm_sq (hs.memLp_two_iff_lintegral_enorm_sq_lt_top.2 hs')
+
+/-- At a horizon at which the energy of the field is finite, cutting the norms of the sections off
+at infinite energy does not change their accumulated energy. -/
+theorem accumulatedEnergy_finiteEnergyCutoff_fieldSectionNorm {T : ℝ≥0} {ω : Ω}
+    (hg : AEMeasurable (fun z : ℝ≥0 × E ↦ g z.1 z.2 ω) ((Probability.timeMeasure T).prod ν))
+    (hfin : ν.fieldEnergy g T ω ≠ ∞) :
+    nnvolume.accumulatedEnergy (nnvolume.finiteEnergyCutoff (ν.fieldSectionNorm g)) T ω =
+      ν.fieldEnergy g T ω := by
+  have h := accumulatedEnergy_fieldSectionNorm hg hfin
+  rw [accumulatedEnergy_finiteEnergyCutoff_of_lt_top _ (h ▸ hfin.lt_top), h]
+
 end MeasureTheory.Measure
 
 namespace TauCeti
 
 variable [SFinite ν]
+
+omit [SFinite ν] in
+/-- If the energy is almost surely finite at each horizon, then almost surely it is finite at all
+horizons. -/
+theorem ae_forall_fieldEnergy_lt_top {P : Measure Ω}
+    (hfin : ∀ T, ∀ᵐ ω ∂P, ν.fieldEnergy g T ω < ∞) :
+    ∀ᵐ ω ∂P, ∀ T, ν.fieldEnergy g T ω < ∞ := by
+  by_cases hν : SFinite ν
+  swap
+  · simp [Measure.fieldEnergy_of_not_sfinite hν]
+  filter_upwards [ae_all_iff.2 fun n : ℕ ↦ hfin n] with ω hω T
+  obtain ⟨n, hn⟩ := exists_nat_ge T
+  exact (ν.monotone_fieldEnergy g ω hn).trans_lt (hω n)
+
+omit [SFinite ν] in
+/-- The energy of an almost everywhere jointly measurable field is an almost everywhere measurable
+function of the sample point. -/
+theorem aemeasurable_fieldEnergy {P : Measure Ω} [SFinite P] {T : ℝ≥0}
+    (hg : AEMeasurable (fun z : (ℝ≥0 × Ω) × E ↦ g z.1.1 z.2 z.1.2)
+      (((Probability.timeMeasure T).prod P).prod ν)) : AEMeasurable (ν.fieldEnergy g T) P := by
+  by_cases hν : SFinite ν
+  swap
+  · exact aemeasurable_const.congr
+      (.of_forall fun ω ↦ (Measure.fieldEnergy_of_not_sfinite hν g T ω).symm)
+  -- exchange the sample point and the point of `E`
+  have he := measurePreserving_prodRightComm (Probability.timeMeasure T) ν P
+  have hm : AEMeasurable (fun z : (ℝ≥0 × E) × Ω ↦ ‖g z.1.1 z.1.2 z.2‖ₑ ^ 2)
+      (((Probability.timeMeasure T).prod ν).prod P) :=
+    (hg.comp_quasiMeasurePreserving he.quasiMeasurePreserving).eNorm.pow_const 2
+  refine AEMeasurable.congr ?_ (.of_forall fun ω ↦ (Measure.fieldEnergy_def ν g T ω).symm)
+  exact hm.lintegral_prod_left'
 
 /-- The mean energy of an almost everywhere jointly measurable field is its squared `L²` norm in
 time, sample point and space. -/
@@ -468,6 +633,20 @@ theorem IsPredictableField.measurable_uncurry_fieldEnergy (hg : IsPredictableFie
   convert h using 2 with p
   rw [Measure.fieldEnergy_eq_setLIntegral (hg.measurable_section _).aemeasurable]
   exact setLIntegral_congr ((Ioc_ae_eq_Icc (μ := nnvolume)).trans (by rw [← bot_eq_zero, Icc_bot]))
+
+/-- The norms of the sections of a predictable field form a predictable process. -/
+theorem IsPredictableField.isStronglyPredictable_fieldSectionNorm (hg : IsPredictableField ℱ g) :
+    IsStronglyPredictable ℱ (ν.fieldSectionNorm g) := by
+  have hg' := isPredictableField_iff.1 hg
+  have h (p : ℝ≥0 × Ω) : ν.fieldSectionNorm g p.1 p.2 =
+      (eLpNorm (fun y ↦ ‖g p.1 y p.2‖ₑ) 2 ν).toReal := by
+    have hm : Measurable fun y ↦ g p.1 y p.2 := hg.measurable.comp measurable_prodMk_left
+    rw [eLpNorm_eNorm _ hm.aestronglyMeasurable, toReal_eLpNorm, Measure.fieldSectionNorm_def]
+  -- take norms over `E` with the predictable σ-algebra on `ℝ≥0 × Ω`
+  let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
+  rw [IsStronglyPredictable, Function.uncurry_def]
+  simp only [h]
+  exact (hg'.eNorm.eLpNorm_prod_right (p := 2) (ν := ν)).ennreal_toReal.stronglyMeasurable
 
 /-- The energy up to the time `T` is known at the time `T`. -/
 theorem IsPredictableField.measurable_fieldEnergy (hg : IsPredictableField ℱ g) (T : ℝ≥0) :
