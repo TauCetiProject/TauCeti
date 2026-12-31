@@ -42,7 +42,7 @@ the maps that come with it:
 
 public section
 
-open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace TauCeti.SheafOfModules
+open CategoryTheory CategoryTheory.Limits Opposite TopologicalSpace
 
 namespace AlgebraicGeometry.SheafedSpace
 
@@ -157,11 +157,11 @@ to the coefficients over `V ⊆ q⁻¹ U`, for the sheaf `𝒪_X`. -/
 theorem pushforwardSheafRestrict_coefficientHom {L : Type*} [Semiring L]
     (c : L →+* (pushforwardSheaf q).obj.obj (op ⊤)) {U : Opens Z} {V : Opens X}
     (hVU : V ≤ (Opens.map q.hom.base).obj U) (a : L) :
-    pushforwardSheafRestrict q hVU (coefficientHom isTerminalTop c (op U) a) =
-      coefficientHom (B := ⟨X.presheaf, X.IsSheaf⟩) isTerminalTop c (op V) a := by
+    pushforwardSheafRestrict q hVU ((pushforwardSheaf q).coefficientHom isTerminalTop c (op U) a) =
+      Sheaf.coefficientHom ⟨X.presheaf, X.IsSheaf⟩ isTerminalTop c (op V) a := by
   refine Eq.trans ?_
-    (coefficientHom_apply (B := ⟨X.presheaf, X.IsSheaf⟩) isTerminalTop c (op V) a).symm
-  rw [pushforwardSheafRestrict_apply, coefficientHom_apply, pushforwardSheaf_obj_map]
+    (Sheaf.coefficientHom_apply (B := ⟨X.presheaf, X.IsSheaf⟩) isTerminalTop c (op V) a).symm
+  rw [pushforwardSheafRestrict_apply, Sheaf.coefficientHom_apply, pushforwardSheaf_obj_map]
   exact congr($(X.presheaf.map_comp_map_eq _ _ _) (c a))
 
 end Ring

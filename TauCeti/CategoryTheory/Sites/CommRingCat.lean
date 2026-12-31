@@ -19,7 +19,7 @@ to preserve the limits that the sheaf condition involves.
 
 A ring homomorphism `c` from a semiring `L` to the global sections of a sheaf of commutative rings,
 its sections over a terminal object, makes `L` act on the sections over every object, through
-`TauCeti.SheafOfModules.coefficientHom`.
+`CategoryTheory.Sheaf.coefficientHom`.
 -/
 
 public section
@@ -49,23 +49,24 @@ instance CategoryTheory.GrothendieckTopology.hasSheafCompose_forget₂_commRingC
 
 /-! ### Coefficients -/
 
-namespace TauCeti.SheafOfModules
+namespace CategoryTheory.Sheaf
 
 variable {C : Type*} [Category* C] {J : GrothendieckTopology C} {B : Sheaf J CommRingCat.{u}}
   {L : Type w} [Semiring L] {T : C} (hT : IsTerminal T) (c : L →+* B.obj.obj (op T))
 
+variable (B) in
 /-- The ring homomorphism from `L` to the sections of `B` over `U` given by a ring homomorphism `c`
 from `L` to the global sections of `B`. -/
 def coefficientHom (U : Cᵒᵖ) : L →+* B.obj.obj U :=
   (B.obj.map (hT.from U.unop).op).hom.comp c
 
 theorem coefficientHom_apply (U : Cᵒᵖ) (a : L) :
-    coefficientHom hT c U a = B.obj.map (hT.from U.unop).op (c a) :=
+    B.coefficientHom hT c U a = B.obj.map (hT.from U.unop).op (c a) :=
   (rfl)
 
 /-- Over the terminal object, the coefficients are given by `c`. -/
 @[simp]
-theorem coefficientHom_self : coefficientHom hT c (op T) = c := by
+theorem coefficientHom_self : B.coefficientHom hT c (op T) = c := by
   ext a
   rw [coefficientHom_apply, hT.hom_ext (hT.from _) (𝟙 T), op_id, B.obj.map_id,
     CommRingCat.id_apply]
@@ -73,7 +74,7 @@ theorem coefficientHom_self : coefficientHom hT c (op T) = c := by
 /-- The coefficients are compatible with restriction. -/
 @[simp]
 theorem map_coefficientHom {U V : Cᵒᵖ} (f : U ⟶ V) (a : L) :
-    B.obj.map f (coefficientHom hT c U a) = coefficientHom hT c V a := by
+    B.obj.map f (B.coefficientHom hT c U a) = B.coefficientHom hT c V a := by
   rw [coefficientHom_apply, coefficientHom_apply, ← CommRingCat.comp_apply, ← Functor.map_comp,
     show (hT.from U.unop).op ≫ f = (hT.from V.unop).op from Quiver.Hom.unop_inj (hT.hom_ext _ _)]
 
@@ -82,7 +83,7 @@ variable {c} in
 does so on the sections over every object. -/
 theorem app_coefficientHom {φ : B ⟶ B} {σ : L → L}
     (hc : ∀ a, φ.hom.app (op T) (c a) = c (σ a)) (U : Cᵒᵖ) (a : L) :
-    φ.hom.app U (coefficientHom hT c U a) = coefficientHom hT c U (σ a) := by
+    φ.hom.app U (B.coefficientHom hT c U a) = B.coefficientHom hT c U (σ a) := by
   rw [coefficientHom_apply, coefficientHom_apply, NatTrans.naturality_apply, hc]
 
-end TauCeti.SheafOfModules
+end CategoryTheory.Sheaf

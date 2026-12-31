@@ -149,8 +149,8 @@ theorem app_mul (hφ : ι ≫ φ = ι) (r : A.obj.obj U) (hs : IsEigensection ι
 theorem map (hs : IsEigensection ι φ hT a s) {V : Cᵒᵖ} (f : U ⟶ V) :
     IsEigensection ι φ hT a (B.obj.map f s) := by
   have ha : A.obj.map f (A.obj.map (hT.from U.unop).op a) = A.obj.map (hT.from V.unop).op a := by
-    simpa only [coefficientHom_apply, RingHom.id_apply] using
-      map_coefficientHom hT (RingHom.id _) f a
+    simpa only [Sheaf.coefficientHom_apply, RingHom.id_apply] using
+      Sheaf.map_coefficientHom hT (RingHom.id _) f a
   rw [isEigensection_iff] at hs ⊢
   rw [NatTrans.naturality_apply, hs, map_mul, ← NatTrans.naturality_apply, ha]
 
@@ -166,8 +166,8 @@ theorem of_locally [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})] {S : 
     (unit (ringCatSheaf B)).isSheaf.isSeparated _ _ hS x y hxy
   refine hsep fun V f hf ↦ ?_
   have ha : A.obj.map f.op (A.obj.map (hT.from U.unop).op a) = A.obj.map (hT.from V).op a := by
-    simpa only [coefficientHom_apply, RingHom.id_apply] using
-      map_coefficientHom hT (RingHom.id _) f.op a
+    simpa only [Sheaf.coefficientHom_apply, RingHom.id_apply] using
+      Sheaf.map_coefficientHom hT (RingHom.id _) f.op a
   have h := isEigensection_iff.mp (h f hf)
   rwa [NatTrans.naturality_apply, ← ha, NatTrans.naturality_apply, ← map_mul] at h
 

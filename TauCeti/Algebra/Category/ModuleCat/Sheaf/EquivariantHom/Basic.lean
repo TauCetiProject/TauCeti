@@ -112,13 +112,13 @@ variable {hT c ι φ hφ F} {U : Cᵒᵖ}
 namespace equivariantHomSheaf
 
 /-- The section of the sheaf of equivariant maps given by an equivariant map. -/
-def mk (g : M →ₛₗ[coefficientHom hT c U] B.obj.obj U) (hg : ∀ m, φ.hom.app U (g m) = g (F m)) :
+def mk (g : M →ₛₗ[B.coefficientHom hT c U] B.obj.obj U) (hg : ∀ m, φ.hom.app U (g m) = g (F m)) :
     (equivariantHomSheaf hT c ι φ hφ F).val.obj U :=
   ⟨(semilinearMapSheafSectionsEquiv hT c M U).symm g, fun m ↦ by simpa using hg m⟩
 
 /-- The equivariant map underlying a section of the sheaf of equivariant maps. -/
 def coe (g : (equivariantHomSheaf hT c ι φ hφ F).val.obj U) :
-    M →ₛₗ[coefficientHom hT c U] B.obj.obj U :=
+    M →ₛₗ[B.coefficientHom hT c U] B.obj.obj U :=
   semilinearMapSheafSectionsEquiv hT c M U g.val
 
 /-- The map underlying a section is equivariant. -/
@@ -132,7 +132,7 @@ theorem ext {g g' : (equivariantHomSheaf hT c ι φ hφ F).val.obj U} (h : coe g
   Subtype.ext ((semilinearMapSheafSectionsEquiv hT c M U).injective h)
 
 @[simp]
-theorem coe_mk (g : M →ₛₗ[coefficientHom hT c U] B.obj.obj U)
+theorem coe_mk (g : M →ₛₗ[B.coefficientHom hT c U] B.obj.obj U)
     (hg : ∀ m, φ.hom.app U (g m) = g (F m)) : coe (mk (hφ := hφ) g hg) = g :=
   (semilinearMapSheafSectionsEquiv hT c M U).apply_symm_apply g
 
@@ -282,7 +282,7 @@ theorem equivariantHomSheaf.isEigensection_coe_apply {a : A.obj.obj (op T)} {a' 
     (g : (equivariantHomSheaf hT c ι φ hφ F).val.obj U) :
     IsEigensection ι φ hT a (equivariantHomSheaf.coe g m) := by
   rw [isEigensection_iff, equivariantHomSheaf.app_coe_apply, hF, map_smulₛₗ,
-    NatTrans.naturality_apply, ha, coefficientHom_apply, smul_eq_mul]
+    NatTrans.naturality_apply, ha, Sheaf.coefficientHom_apply, smul_eq_mul]
 
 section RankOne
 
@@ -303,15 +303,15 @@ def equivariantHomSheafIsoEigensheaf (hc : ∀ x, φ.hom.app (op T) (c x) = c (�
       map_add' _ _ := eigensheaf.ext (by simp)
       map_smul' _ _ := eigensheaf.ext (by simp)
       invFun s := equivariantHomSheaf.mk
-        (eigensheaf.coe s • (coefficientHom hT c U).toSemilinearMap.comp (b.coord default))
+        (eigensheaf.coe s • (B.coefficientHom hT c U).toSemilinearMap.comp (b.coord default))
         fun m ↦ by
         have hs := isEigensection_iff.mp (eigensheaf.isEigensection_coe s)
-        rw [NatTrans.naturality_apply, ha, ← coefficientHom_apply] at hs
+        rw [NatTrans.naturality_apply, ha, ← Sheaf.coefficientHom_apply] at hs
         have hm : F m = (σ (b.repr m default) * a') • b default := by
           conv_lhs => rw [← b.sum_repr m]
           simp [hF, mul_smul]
         simp only [hm, LinearMap.smul_apply, LinearMap.comp_apply, RingHom.coe_toSemilinearMap,
-          b.coord_apply, smul_eq_mul, map_mul, hs, app_coefficientHom hT hc, map_smul,
+          b.coord_apply, smul_eq_mul, map_mul, hs, Sheaf.app_coefficientHom hT hc, map_smul,
           _root_.smul_apply, b.repr_self, Finsupp.single_eq_same, mul_one]
         ring
       left_inv g := equivariantHomSheaf.ext <| b.ext fun i ↦ by simp [Subsingleton.elim i default]
@@ -343,7 +343,7 @@ theorem coe_equivariantHomSheafIsoEigensheaf_inv_app_apply
     (s : (eigensheaf ι φ hφ hT a).val.obj U) (m : M) :
     equivariantHomSheaf.coe
         ((equivariantHomSheafIsoEigensheaf hT hφ b hc ha hF).inv.val.app U s) m =
-      coefficientHom hT c U (b.repr m default) * eigensheaf.coe s := by
+      B.coefficientHom hT c U (b.repr m default) * eigensheaf.coe s := by
   let α := equivariantHomSheafIsoEigensheaf hT hφ b hc ha hF
   have hs : α.hom.val.app U (α.inv.val.app U s) = s := by
     rw [← ModuleCat.comp_apply, ← PresheafOfModules.comp_app, ← SheafOfModules.comp_val,

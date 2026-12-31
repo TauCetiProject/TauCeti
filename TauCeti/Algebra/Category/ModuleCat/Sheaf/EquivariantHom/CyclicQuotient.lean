@@ -110,7 +110,7 @@ semilinear over the pullback of functions `𝒪_Z(U) → 𝒪_X(V)`. -/
 def equivariantHomSheafRestrict (hVU : V ≤ (Opens.map q.hom.base).obj U) :
     (quotientEquivariantHomSheaf w c F).val.obj (op U)
       →ₛₗ[(q.hom.appLE U V hVU).hom]
-        M →ₛₗ[coefficientHom (B := ⟨X.presheaf, X.IsSheaf⟩) isTerminalTop c (op V)]
+        M →ₛₗ[Sheaf.coefficientHom ⟨X.presheaf, X.IsSheaf⟩ isTerminalTop c (op V)]
           X.presheaf.obj (op V) where
   toFun g :=
     { toFun m := pushforwardSheafRestrict q hVU (equivariantHomSheaf.coe.{v} g m)
@@ -203,10 +203,10 @@ theorem bijective_equivariantHomSheafRestrict {σ : L ≃+* L} {F : M →ₛₗ[
   have hsmul := (existsUnique_pushforwardSheafEnd_eq_and_restrict_eq w he hV hVU hU
       (σ.toEquiv.prodCongr F') fun p ↦ g (p.1 • p.2)).unique
     (y₁ := fun p ↦ s (p.1 • p.2))
-    (y₂ := fun p ↦ coefficientHom isTerminalTop c (op U) p.1 * s p.2)
+    (y₂ := fun p ↦ (pushforwardSheaf q).coefficientHom isTerminalTop c (op U) p.1 * s p.2)
     ⟨fun p ↦ (hs _).trans (congrArg s (map_smulₛₗ F _ _)), fun p ↦ hsg _⟩
     ⟨fun p ↦ (map_mul _ _ _).trans
-      congr($(app_coefficientHom isTerminalTop hc (op U) p.1) * $(hs _)), fun p ↦ by
+      congr($(Sheaf.app_coefficientHom isTerminalTop hc (op U) p.1) * $(hs _)), fun p ↦ by
       rw [map_mul, hsg, pushforwardSheafRestrict_coefficientHom, map_smulₛₗ, smul_eq_mul]⟩
   exact ⟨equivariantHomSheaf.mk.{v}
     { toFun := s
@@ -264,7 +264,8 @@ private theorem exists_restrict_coe_eq (he : ⇑φ.hom.base = e) (hV : IsWanderi
     (hU : ((Opens.map q.hom.base).obj U : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V)
     {M' : Type*} [AddCommMonoid M'] [Module L M'] {F' : M' →ₛₗ[σ] M'} (ρ : ℤ → M →ₗ[L] M')
     (hρ : ∀ k m, ρ (k + 1) (F m) = F' (ρ k m))
-    (g : M' →ₛₗ[coefficientHom isTerminalTop c (op U)] (pushforwardSheaf q).obj.obj (op U))
+    (g : M' →ₛₗ[(pushforwardSheaf q).coefficientHom isTerminalTop c (op U)]
+      (pushforwardSheaf q).obj.obj (op U))
     (hg : ∀ m, (pushforwardSheafEnd w).hom.app (op U) (g m) = g (F' m)) :
     ∃ s : (quotientEquivariantHomSheaf w c F).val.obj (op U), ∀ (m : M) (k : ℤ) ⦃V' : Opens X⦄
       (hV' : V' ≤ (Opens.map q.hom.base).obj U), (V' : Set X) ⊆ ⇑(e ^ k) ⁻¹' V →
@@ -272,7 +273,8 @@ private theorem exists_restrict_coe_eq (he : ⇑φ.hom.base = e) (hV : IsWanderi
           pushforwardSheafRestrict q hV' (g (ρ k m)) := by
   have hglue := existsUnique_pushforwardSheafRestrict_eq (q := q) hV hU
   choose s hs using fun m ↦ (hglue fun k ↦ g (ρ k m)).exists
-  let S : M →ₛₗ[coefficientHom isTerminalTop c (op U)] (pushforwardSheaf q).obj.obj (op U) :=
+  let S : M →ₛₗ[(pushforwardSheaf q).coefficientHom isTerminalTop c (op U)]
+      (pushforwardSheaf q).obj.obj (op U) :=
     { toFun := s
       map_add' m m' := (hglue _).unique (hs _) fun k V' hV' hk ↦ by
         simp only [map_add, hs m k hV' hk, hs m' k hV' hk]
@@ -307,7 +309,8 @@ private theorem bijective_linearCombination_of_restrict_eq (he : ⇑φ.hom.base 
     (ht : ∀ i m (k : ℤ) ⦃V' : Opens X⦄ (hV' : V' ≤ (Opens.map q.hom.base).obj U),
       (V' : Set X) ⊆ ⇑(e ^ k) ⁻¹' V →
         pushforwardSheafRestrict q hV' (equivariantHomSheaf.coe.{v} (t i) m) =
-          pushforwardSheafRestrict q hV' (coefficientHom isTerminalTop c (op U) ((B k).repr m i))) :
+          pushforwardSheafRestrict q hV'
+            ((pushforwardSheaf q).coefficientHom isTerminalTop c (op U) ((B k).repr m i))) :
     Function.Bijective (Fintype.linearCombination (Z.sheaf.obj.obj (op U))
       (M := (quotientEquivariantHomSheaf w c F).val.obj (op U)) t) := by
   classical
@@ -319,7 +322,7 @@ private theorem bijective_linearCombination_of_restrict_eq (he : ⇑φ.hom.base 
       pushforwardSheafRestrict q hV' (equivariantHomSheaf.coe.{v} (∑ i, a i • t i) m) =
         ∑ i, pushforwardSheafRestrict q hV' ((sheafMap q).hom.app (op U) (a i)) *
           pushforwardSheafRestrict q hV'
-            (coefficientHom isTerminalTop c (op U) ((B k).repr m i)) := by
+            ((pushforwardSheaf q).coefficientHom isTerminalTop c (op U) ((B k).repr m i)) := by
     rw [← equivariantHomSheafRestrict_apply_apply, map_sum, LinearMap.sum_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [map_smulₛₗ, LinearMap.smul_apply, equivariantHomSheafRestrict_apply_apply,
@@ -357,7 +360,7 @@ theorem exists_isLocalBasis_quotientEquivariantHomSheaf
     ∃ s : I → (quotientEquivariantHomSheaf w c F).val.obj (op U),
       IsLocalBasis (C := Opens Z) (R := Z.sheaf) _ s ∧ ∀ i m,
         equivariantHomSheafRestrict w c F (Set.image_subset_iff.mp hVU.le) (s i) m =
-          coefficientHom (B := ⟨X.presheaf, X.IsSheaf⟩) isTerminalTop c (op V) (b.repr m i) := by
+          Sheaf.coefficientHom ⟨X.presheaf, X.IsSheaf⟩ isTerminalTop c (op V) (b.repr m i) := by
   have hpre {V : Opens X} {U : Opens Z} (h : q.hom.base '' V = U) :
       ((Opens.map q.hom.base).obj U : Set X) = ⋃ k : ℤ, ⇑(e ^ k) ⁻¹' V :=
     TopCat.preimage_eq_iUnion_preimage_zpow_of_isColimit_cyclicQuotient
@@ -376,8 +379,8 @@ theorem exists_isLocalBasis_quotientEquivariantHomSheaf
   -- the sections that are the coordinate functions of `Fᵏ ∘ b` on `φ⁻ᵏ V`
   choose s hs using fun i ↦ exists_restrict_coe_eq (w := w) (F' := (σ : L →+* L).toSemilinearMap)
     he hV (hpre hVU) (fun k ↦ (B k).coord i) (hBr i)
-    (coefficientHom isTerminalTop c (op U)).toSemilinearMap
-    (app_coefficientHom isTerminalTop hc (op U))
+    ((pushforwardSheaf q).coefficientHom isTerminalTop c (op U)).toSemilinearMap
+    (Sheaf.app_coefficientHom isTerminalTop hc (op U))
   refine ⟨s, (isLocalBasis_iff (C := Opens Z) (R := Z.sheaf)).mpr fun W f ↦ ?_, fun i m ↦ ?_⟩
   · -- over `W ≤ U`, the image of `V ∩ q⁻¹ W`
     let V' : Opens X := V ⊓ (Opens.map q.hom.base).obj W
@@ -393,7 +396,7 @@ theorem exists_isLocalBasis_quotientEquivariantHomSheaf
       hs i m k hV''U (hk.trans (Set.preimage_mono Set.inter_subset_left)),
       RingHom.coe_toSemilinearMap, pushforwardSheafRestrict_coefficientHom,
       pushforwardSheafRestrict_coefficientHom]
-    exact map_coefficientHom (B := ⟨X.presheaf, X.IsSheaf⟩) isTerminalTop c _ _
+    exact Sheaf.map_coefficientHom (B := ⟨X.presheaf, X.IsSheaf⟩) isTerminalTop c _ _
   · exact (hs i m 0 _ (by simp)).trans (pushforwardSheafRestrict_coefficientHom c _ _)
 
 /-- **The sheaf of equivariant maps is finite locally free** if `φ` is a homeomorphism on points for

@@ -193,7 +193,7 @@ theorem coe_ramifiedStandardBundleOneIso_inv_app_apply
     (ℓ : Module.Dual L (FiniteIsocrystal.standardBlock σ hϖ (-n) 1)) :
     equivariantHomSheaf.coe.{v}
         ((ramifiedStandardBundleOneIso P hI hπ hR h hϖ hc hcϖ n).inv.val.app U s) ℓ =
-      coefficientHom isTerminalTop c U (ℓ (Pi.single 0 1)) * eigensheaf.coe.{v} s := by
+      Sheaf.coefficientHom _ isTerminalTop c U (ℓ (Pi.single 0 1)) * eigensheaf.coe.{v} s := by
   refine (coe_equivariantHomSheafIsoEigensheaf_inv_app_apply.{v} _ hc _ _ s ℓ).trans ?_
   simp
 
