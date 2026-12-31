@@ -171,8 +171,8 @@ private theorem slIdeal_le_of_single_mem_of_ne [CommRing R] (I : LieIdeal R (Mat
   exact mem_of_trace_eq_zero_of_single_mem (fun hpq c => hoff hpq c) (fun p q c => hdiff p q c)
     (mem_slIdeal_iff.mp hA)
 
-/-- **One matrix unit generates `sl n R`** when `2` is invertible: a Lie ideal of `gl n R` containing
-any `Eₐb`, on or off the diagonal, contains every trace-zero matrix. -/
+/-- **One matrix unit generates `sl n R`** when `2` is invertible: a Lie ideal of `gl n R`
+containing any `Eₐb`, on or off the diagonal, contains every trace-zero matrix. -/
 theorem slIdeal_le_of_single_mem [CommRing R] (I : LieIdeal R (Matrix n n R))
     (htwo : IsUnit (2 : R)) {a b : n} (hmem : single a b (1 : R) ∈ I) : slIdeal R n ≤ I := by
   -- A diagonal unit `Eₐₐ` contributes `Eₚₐ = ⁅Eₚₐ, Eₐₐ⁆` for any other index `p`.
