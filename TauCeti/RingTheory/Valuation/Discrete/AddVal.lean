@@ -472,9 +472,7 @@ theorem forall_eq_one_or_exists_surjective_isEquiv (v : Valuation F ℤᵐ⁰) :
   refine or_iff_not_imp_left.2 fun h ↦ ?_
   push Not at h
   obtain ⟨x, hx, hx1⟩ := h
-  have : Nontrivial v.valueGroup :=
-    ⟨⟨⟨Units.mk0 (v x) (v.ne_zero_iff.2 hx), mem_valueGroup _ ⟨x, rfl⟩⟩, 1, fun h ↦
-      hx1 (congrArg (fun u : v.valueGroup ↦ (u.val : ℤᵐ⁰)) h)⟩⟩
+  have : v.IsNontrivial := ⟨x, v.ne_zero_iff.2 hx, hx1⟩
   exact ⟨v.discreteNormalization, v.discreteNormalization_surjective,
     v.isEquiv_discreteNormalization.symm⟩
 

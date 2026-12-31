@@ -133,7 +133,7 @@ private theorem isGalois_and_finrank_eq_of_dvd_sub_one {E L : IntermediateField 
   obtain ⟨ζ, hζ⟩ := exists_isPrimitiveRoot_of_dvd_char_sub_one p E hm
   have : NeZero ℓ := ⟨hℓ.ne_zero⟩
   have hd' : d ^ ℓ = algebraMap E L ⟨_, hd⟩ := Subtype.ext (hEL ⟨_, hd⟩).symm
-  have htop := TauCeti.IntermediateField.adjoin_simple_eq_top_of_eq_sup hEL d hL
+  have htop := TauCeti.IntermediateField.adjoin_eq_top_of_eq_sup hEL {d} (by simpa using hL)
   refine ⟨isGalois_of_pow_eq_of_adjoin_eq_top hζ hd' htop,
     finrank_eq_of_prime_of_pow_eq hζ hℓ hd' htop ?_⟩
   rintro ⟨x, rfl⟩
@@ -281,7 +281,8 @@ private theorem valuation_apply_le_of_eq_sup {R : Type*} [CommRing R] [Algebra R
       (.of_dvd_sub_one (Fact.out : p.Prime).one_le hm) (by simp)
   exact fun x hx ↦ Derivation.valuation_apply_algebraMap_le_of_pow_eq (E := E) (L := L) hℓ1
     (α := ⟨d, hdL⟩) (a := ⟨_, hd⟩) (Subtype.ext rfl)
-    (TauCeti.IntermediateField.adjoin_simple_eq_top_of_eq_sup (fun _ ↦ rfl) _ hL)
+    (TauCeti.IntermediateField.adjoin_eq_top_of_eq_sup (fun _ ↦ rfl) {⟨d, hdL⟩}
+      (by simpa using hL))
     (fun x ↦ h _ x.property) ⟨x, hx⟩
 
 /-- **Logarithmic derivations along radical towers of exponent `p - 1`.** Let `W` be an extension of
