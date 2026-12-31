@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Operator
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
 import TauCeti.Data.ENNReal.InterpolatedExponent
-import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
 
 /-!
 # Real interpolation of finite projections and coefficient estimates

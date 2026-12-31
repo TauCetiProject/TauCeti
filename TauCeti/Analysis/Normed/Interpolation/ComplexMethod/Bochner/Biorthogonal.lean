@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 public import TauCeti.Probability.RandomSums.FirstChaos.Truncation
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Bochner.Map
 import TauCeti.Data.ENNReal.InterpolatedExponent
-import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Dual
 import TauCeti.Probability.RandomSums.FirstChaos.Product.Truncation
 
 /-!
