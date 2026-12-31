@@ -13,8 +13,8 @@ import TauCeti.RingTheory.Polynomial.Primitive
 /-!
 # Hilbert irreducibility in several parameters
 
-Let `K` be a Hilbertian field of characteristic zero and let `σ` be a finite set of parameters. For
-every finite family of polynomials `f ∈ K[T_σ][Y]` irreducible over the field `K(T_σ)` there are
+Let `K` be a Hilbertian field of characteristic zero and let `σ` be any set of parameters. For every
+finite family of polynomials `f ∈ K[T_σ][Y]` irreducible over the field `K(T_σ)` there are
 points `t ∈ K^σ` at which every `f(t, Y) ∈ K[Y]` is irreducible of the same degree as `f`, and these
 points are Zariski dense: a nonzero polynomial guard `g(t) ≠ 0` can be imposed.
 
@@ -27,11 +27,12 @@ specialization with local conditions.
 
 ## Proof
 
-The parameters are specialized one at a time. For the first one, `T₀`, a polynomial irreducible over
-the fraction field of `K[T₀][T₁, …, T_r]` stays irreducible over that of `K[T₁, …, T_r]` as soon as
-finitely many irreducible polynomials in `K[T₀][X]` stay irreducible and a nonzero polynomial in
-`T₀` does not vanish (`Polynomial.exists_forall_irreducible_map_map_algebraMap`, a consequence of
-the Kronecker substitution). This is a condition of Hilbert type in one parameter.
+Only finitely many parameters occur in the given polynomials, so `σ` can be taken finite. The
+parameters are then specialized one at a time. For the first one, `T₀`, a polynomial irreducible
+over the fraction field of `K[T₀][T₁, …, T_r]` stays irreducible over that of `K[T₁, …, T_r]` as
+soon as finitely many irreducible polynomials in `K[T₀][X]` stay irreducible and a nonzero
+polynomial in `T₀` does not vanish (`Polynomial.exists_forall_irreducible_map_map_algebraMap`, a
+consequence of the Kronecker substitution). This is a condition of Hilbert type in one parameter.
 
 ## Main results
 
@@ -161,13 +162,68 @@ private theorem exists_forall_mem_eval_ne_zero_forall_irreducible_map_eval_aux {
     · rw [← hψ, ← Polynomial.map_map]
       exact hst _ (Finset.mem_image_of_mem _ hf)
 
+/-- `exists_forall_mem_eval_ne_zero_forall_irreducible_map_eval_aux` for any set of parameters: only
+finitely many of them occur in the given polynomials. -/
+private theorem exists_forall_mem_eval_ne_zero_forall_irreducible_map_eval_aux' {σ : Type*}
+    {D : σ → Set K}
+    (hD : ∀ i, ∀ s : Finset (RatFunc K)[X], (∀ p ∈ s, Irreducible p) →
+      (hilbertSet (s : Set (RatFunc K)[X]) ∩ D i).Nonempty)
+    {s : Finset (MvPolynomial σ K)[X]}
+    (hs : ∀ f ∈ s, Irreducible (f.map (algebraMap _ (FractionRing (MvPolynomial σ K)))))
+    {g : MvPolynomial σ K} (hg : g ≠ 0) :
+    ∃ t : σ → K, (∀ i, t i ∈ D i) ∧ MvPolynomial.eval t g ≠ 0 ∧
+      ∀ f ∈ s, Irreducible (f.map (MvPolynomial.eval t)) := by
+  classical
+  let V : Finset σ := g.vars ∪ s.biUnion fun f ↦ f.support.biUnion fun n ↦ (f.coeff n).vars
+  -- `ρ` includes the polynomials in the parameters in `V`, and `κ` is a left inverse of `ρ`.
+  let ρ : MvPolynomial V K →+* MvPolynomial σ K := (MvPolynomial.rename ((↑) : V → σ) : _ →ₐ[K] _)
+  let κ : MvPolynomial σ K →+* MvPolynomial V K :=
+    (MvPolynomial.killCompl (R := K) (Subtype.val_injective (p := (· ∈ V))) : _ →ₐ[K] _)
+  have hρ : Function.Injective ρ := MvPolynomial.rename_injective _ Subtype.val_injective
+  have hκ {p : MvPolynomial σ K} (hp : p.vars ⊆ V) : ρ (κ p) = p := by
+    obtain ⟨q, rfl⟩ := MvPolynomial.exists_rename_eq_of_vars_subset_range p ((↑) : V → σ)
+      Subtype.val_injective (by simpa using hp)
+    simp [ρ, κ, MvPolynomial.killCompl_rename_app]
+  have hκs {f : (MvPolynomial σ K)[X]} (hf : f ∈ s) : (f.map κ).map ρ = f := by
+    ext n : 2
+    rw [coeff_map, coeff_map]
+    by_cases hn : n ∈ f.support
+    · exact hκ fun i hi ↦ Finset.mem_union_right _ <|
+        Finset.mem_biUnion.mpr ⟨f, hf, Finset.mem_biUnion.mpr ⟨n, hn, hi⟩⟩
+    · rw [notMem_support_iff.mp hn, map_zero, map_zero]
+  -- A homomorphism of fields reflects irreducibility of polynomials.
+  let j : FractionRing (MvPolynomial V K) →+* FractionRing (MvPolynomial σ K) :=
+    IsFractionRing.map hρ
+  have hj : j.comp (algebraMap _ _) = (algebraMap _ _).comp ρ := IsLocalization.map_comp _
+  have : IsLocalHom (mapRingHom j) := ⟨fun p hp ↦ (isUnit_map j).mp hp⟩
+  obtain ⟨t, htD, hgt, hst⟩ := exists_forall_mem_eval_ne_zero_forall_irreducible_map_eval_aux
+    (D := fun i : V ↦ D i) (fun i ↦ hD i) (s := s.image (Polynomial.map κ)) (by
+      simp only [Finset.mem_image, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
+      refine fun f hf ↦ Irreducible.of_map (f := mapRingHom j) ?_
+      rw [coe_mapRingHom, Polynomial.map_map, hj, ← Polynomial.map_map, hκs hf]
+      exact hs f hf)
+    (g := κ g) fun h ↦ hg (by rw [← hκ (p := g) Finset.subset_union_left, h, map_zero])
+  choose u hu using fun i ↦ (hD i ∅ (by simp)).imp fun _ ↦ And.right
+  let v : σ → K := fun i ↦ if h : i ∈ V then t ⟨i, h⟩ else u i
+  have hv : (MvPolynomial.eval v).comp ρ = MvPolynomial.eval t := by
+    ext i
+    · simp [ρ]
+    · simp [ρ, v]
+  refine ⟨v, fun i ↦ ?_, ?_, fun f hf ↦ ?_⟩
+  · by_cases h : i ∈ V
+    · simpa [v, h] using htD ⟨i, h⟩
+    · simpa [v, h] using hu i
+  · rwa [← hκ (p := g) Finset.subset_union_left, ← RingHom.comp_apply, hv]
+  · rw [← hκs hf, Polynomial.map_map, hv]
+    exact hst _ (Finset.mem_image_of_mem _ hf)
+
 /-- **Hilbert irreducibility in several parameters, with coordinates in prescribed sets.** Let `σ`
-be a finite set of parameters and suppose that for every `i ∈ σ` the set `D i ⊆ K` meets the Hilbert
+be any set of parameters and suppose that for every `i ∈ σ` the set `D i ⊆ K` meets the Hilbert
 set of every finite family of irreducible polynomials in `K(T)[Y]`. Then for every finite family `s`
 of polynomials in `K[T_σ][Y]` irreducible over the field `K(T_σ)` and every nonzero `g ∈ K[T_σ]`
 there is a point `t` with `t i ∈ D i` for all `i` and `g(t) ≠ 0` such that every specialization
 `f(t, Y)`, for `f ∈ s`, is irreducible of the same degree as `f`. -/
-theorem exists_forall_mem_eval_ne_zero_forall_irreducible_map_eval {σ : Type*} [Finite σ]
+theorem exists_forall_mem_eval_ne_zero_forall_irreducible_map_eval {σ : Type*}
     {D : σ → Set K}
     (hD : ∀ i, ∀ s : Finset (RatFunc K)[X], (∀ p ∈ s, Irreducible p) →
       (hilbertSet (s : Set (RatFunc K)[X]) ∩ D i).Nonempty)
@@ -180,18 +236,18 @@ theorem exists_forall_mem_eval_ne_zero_forall_irreducible_map_eval {σ : Type*} 
   have hlc : ∏ f ∈ s, f.leadingCoeff ≠ 0 := Finset.prod_ne_zero_iff.mpr fun f hf ↦
     leadingCoeff_ne_zero.mpr fun h ↦ (hs f hf).ne_zero (by rw [h, Polynomial.map_zero])
   obtain ⟨t, htD, hgt, hst⟩ :=
-    exists_forall_mem_eval_ne_zero_forall_irreducible_map_eval_aux hD hs (mul_ne_zero hg hlc)
+    exists_forall_mem_eval_ne_zero_forall_irreducible_map_eval_aux' hD hs (mul_ne_zero hg hlc)
   rw [map_mul, map_prod, mul_ne_zero_iff, Finset.prod_ne_zero_iff] at hgt
   exact ⟨t, htD, hgt.1, fun f hf ↦
     ⟨natDegree_map_of_leadingCoeff_ne_zero _ (hgt.2 f hf), hst f hf⟩⟩
 
 /-- **Hilbert irreducibility in several parameters.** Let `K` be a Hilbertian field of
-characteristic zero and `σ` a finite set of parameters. For every finite family `s` of polynomials
+characteristic zero and `σ` any set of parameters. For every finite family `s` of polynomials
 in `K[T_σ][Y]` irreducible over the field `K(T_σ)`, the points `t ∈ K^σ` at which every `f(t, Y)`,
 for `f ∈ s`, is irreducible of the same degree as `f` are Zariski dense: there is one with
 `g(t) ≠ 0` for every nonzero `g ∈ K[T_σ]`. -/
 theorem IsHilbertian.exists_eval_ne_zero_forall_irreducible_map_eval [CharZero K]
-    (hK : IsHilbertian K) {σ : Type*} [Finite σ] {s : Finset (MvPolynomial σ K)[X]}
+    (hK : IsHilbertian K) {σ : Type*} {s : Finset (MvPolynomial σ K)[X]}
     (hs : ∀ f ∈ s, Irreducible (f.map (algebraMap _ (FractionRing (MvPolynomial σ K)))))
     {g : MvPolynomial σ K} (hg : g ≠ 0) :
     ∃ t : σ → K, MvPolynomial.eval t g ≠ 0 ∧

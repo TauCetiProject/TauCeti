@@ -43,6 +43,9 @@ positive characteristic an irreducible member can be inseparable, with zero disc
 * `Finset.exists_isIrreducibleBasis`: every finite family has an irreducible basis. It rests on
   `Polynomial.exists_eq_C_mul_prod_irreducible`: every polynomial is a constant times a
   product of irreducible polynomials of positive degree.
+* `Polynomial.exists_C_mul_eq_C_mul_prod_irreducible_map`: over any domain, a nonzero constant
+  multiple of a polynomial is a constant times a product of polynomials over the domain that are
+  irreducible over its fraction field.
 * `Finset.IsIrreducibleBasis.isPrimitive`: the members of the basis are primitive.
 * `Finset.IsIrreducibleBasis.isSquarefreeBasis`: an irreducible basis is a squarefree basis.
   Content reconstruction, root recovery, the squarefreeness of products, and the nonvanishing of
@@ -272,6 +275,45 @@ theorem exists_eq_C_mul_prod_irreducible (f : D[X]) :
         _ = C (f.content * cg * ch) * (sg + sh).prod := by
           rw [heq, hgfact, hhfact, Multiset.prod_add, C_mul, C_mul]
           ring
+
+omit [IsGCDMonoid D] in
+/-- **Factorization over the fraction field, without denominators.** Over any domain `D` with
+fraction field `K`, every polynomial has a multiple by a nonzero constant that is a constant times a
+product of polynomials over `D` irreducible over `K`. The zero polynomial is included by taking the
+second constant zero. -/
+theorem exists_C_mul_eq_C_mul_prod_irreducible_map (K : Type*) [Field K] [Algebra D K]
+    [IsFractionRing D K] (f : D[X]) :
+    ∃ (b c : D) (s : Multiset D[X]), b ≠ 0 ∧ (∀ q ∈ s, Irreducible (q.map (algebraMap D K))) ∧
+      C b * f = C c * s.prod := by
+  classical
+  have hinj : Function.Injective (algebraMap D K) := IsFractionRing.injective D K
+  have : IsDomain D := hinj.isDomain
+  have key (N : Multiset K[X]) (hN : ∀ p ∈ N, Irreducible p) : ∃ (b : D) (s : Multiset D[X]),
+      b ≠ 0 ∧ (∀ q ∈ s, Irreducible (q.map (algebraMap D K))) ∧
+        s.prod.map (algebraMap D K) = C (algebraMap D K b) * N.prod := by
+    induction N using Multiset.induction_on with
+    | empty => exact ⟨1, 0, one_ne_zero, by simp, by simp⟩
+    | cons p N ih =>
+      rw [Multiset.forall_mem_cons] at hN
+      obtain ⟨b, s, hb, hs, h⟩ := ih hN.2
+      obtain ⟨d, hd, hdp⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors D) p
+      have hd0 : d ≠ 0 := nonZeroDivisors.ne_zero hd
+      rw [algebra_compatible_smul K, smul_eq_C_mul] at hdp
+      refine ⟨d * b, IsLocalization.integerNormalization (nonZeroDivisors D) p ::ₘ s,
+        mul_ne_zero hd0 hb, Multiset.forall_mem_cons.mpr ⟨?_, hs⟩, ?_⟩
+      · rw [hdp]
+        exact (irreducible_isUnit_mul (isUnit_C.mpr ((map_ne_zero_iff _ hinj).mpr hd0).isUnit)).mpr
+          hN.1
+      · rw [Multiset.prod_cons, Multiset.prod_cons, Polynomial.map_mul, hdp, h, map_mul, C_mul,
+          mul_mul_mul_comm]
+  by_cases hf : f = 0
+  · exact ⟨1, 0, 0, one_ne_zero, by simp, by simp [hf]⟩
+  obtain ⟨b, s, hb, hs, h⟩ := key
+    (UniqueFactorizationMonoid.normalizedFactors (f.map (algebraMap D K)))
+    fun p hp ↦ UniqueFactorizationMonoid.irreducible_of_normalized_factor p hp
+  refine ⟨b, f.leadingCoeff, s, hb, hs, Polynomial.map_injective _ hinj ?_⟩
+  rw [Polynomial.map_mul, Polynomial.map_mul, map_C, map_C, h, mul_left_comm,
+    ← leadingCoeff_map_of_injective hinj, leadingCoeff_mul_prod_normalizedFactors]
 
 end Polynomial
 

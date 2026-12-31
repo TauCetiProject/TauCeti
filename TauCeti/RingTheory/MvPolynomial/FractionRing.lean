@@ -5,17 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.RingTheory.Localization.FractionRing
 public import Mathlib.RingTheory.Localization.Integer
+import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
+import Mathlib.RingTheory.Localization.Ideal
+import Mathlib.RingTheory.MvPolynomial.Localization
 
 /-!
-# Clearing denominators of multivariate polynomials
+# Multivariate polynomials over a domain and over its fraction field
 
 Let `R` be a domain with fraction field `E`. A nonzero polynomial over `E` in any family of
 variables becomes, after multiplication by a common denominator of its coefficients, a nonzero
 polynomial over `R` with the same zero locus on `R`-points
 (`MvPolynomial.exists_ne_zero_eval_algebraMap_eq_zero_iff_eval_eq_zero`).
+
+Conversely, a nonconstant prime polynomial over `R` stays prime over `E`, and over every
+localization of `R` at a set of nonzero elements (`MvPolynomial.prime_map_algebraMap`). Over a
+unique factorization domain this is Gauss's lemma for irreducible polynomials that are not constant.
 -/
 
 public section
@@ -53,5 +60,24 @@ theorem exists_ne_zero_eval_algebraMap_eq_zero_iff_eval_eq_zero (P : MvPolynomia
       rw [eval, coe_eval₂Hom, eval₂_comp_left, RingHom.comp_id]
     rw [eval_map, h2, eval_mul, eval_C] at this
     rw [← mul_eq_zero_iff_left hb0, ← this, FaithfulSMul.algebraMap_eq_zero_iff]
+
+attribute [local instance] algebraMvPolynomial in
+/-- **Gauss's lemma for prime polynomials in several variables.** Let `S` be the localization of a
+domain `A` at a set `M` of nonzero elements, for example the fraction field of `A`. A prime
+polynomial over `A` that is not constant stays prime over `S`. -/
+theorem prime_map_algebraMap {A S : Type*} [CommRing A] [IsDomain A] [CommRing S] [Algebra A S]
+    {M : Submonoid A} [IsLocalization M S] (hM : M ≤ nonZeroDivisors A) {F : MvPolynomial ι A}
+    (hF : Prime F) (hF0 : F.totalDegree ≠ 0) : Prime (map (algebraMap A S) F) := by
+  have hinj : Function.Injective (algebraMap A S) := IsLocalization.injective S hM
+  rw [← Ideal.span_singleton_prime ((map_ne_zero_iff _ (map_injective _ hinj)).mpr hF.ne_zero),
+    ← algebraMap_def, ← Set.image_singleton, ← Ideal.map_span]
+  refine IsLocalization.isPrime_of_isPrime_disjoint (M.map C) _ _
+    ((Ideal.span_singleton_prime hF.ne_zero).mpr hF) (Set.disjoint_left.mpr ?_)
+  rintro _ ⟨m, hm, rfl⟩ hFm
+  -- A divisor of a nonzero constant is constant.
+  have hm0 : (C m : MvPolynomial ι A) ≠ 0 := C_ne_zero.mpr (nonZeroDivisors.ne_zero (hM hm))
+  have := totalDegree_le_of_dvd_of_isDomain (Ideal.mem_span_singleton.mp hFm) hm0
+  rw [totalDegree_C] at this
+  exact hF0 (Nat.le_zero.mp this)
 
 end MvPolynomial

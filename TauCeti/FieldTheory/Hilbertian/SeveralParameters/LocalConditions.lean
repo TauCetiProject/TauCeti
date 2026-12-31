@@ -11,7 +11,7 @@ public import TauCeti.FieldTheory.Hilbertian.SeveralParameters.Basic
 /-!
 # Hilbert irreducibility in several parameters over number fields, with local conditions
 
-Let `K` be a number field and `σ` a finite set of parameters. For a finite family of polynomials
+Let `K` be a number field and `σ` any set of parameters. For a finite family of polynomials
 `f ∈ K[T_σ][Y]` irreducible over the field `K(T_σ)`, the points `t ∈ K^σ` at which every `f(t, Y)`
 is irreducible of the same degree as `f` are Zariski dense, and they are dense in `∏_{w ∈ S} K_w^σ`
 for every finite set `S` of places of `K`, where `K_w` is the completion of `K` at `w`. The two
@@ -48,9 +48,9 @@ namespace TauCeti
 
 open RationalSpecialization
 
-variable {K : Type*} [Field K] [NumberField K] {σ : Type*} [Finite σ]
+variable {K : Type*} [Field K] [NumberField K] {σ : Type*}
 
-/-- **Hilbert's irreducibility theorem** over a number field `K`, for a finite set `σ` of
+/-- **Hilbert's irreducibility theorem** over a number field `K`, for any set `σ` of
 parameters. For every finite family `s` of polynomials in `K[T_σ][Y]` irreducible over the field
 `K(T_σ)` and every nonzero `g ∈ K[T_σ]` there is a point `t ∈ K^σ` with `g(t) ≠ 0` at which every
 `f(t, Y)`, for `f ∈ s`, is irreducible of the same degree as `f`. -/
@@ -83,8 +83,13 @@ theorem exists_eval_ne_zero_forall_irreducible_map_eval_forall_algebraMap_mem
       w ∈ S → (∀ i, IsOpen (U i) ∧ (U i).Nonempty) ∧ Set.univ.pi U ⊆ W w := by
     by_cases hw : w ∈ S
     · obtain ⟨x, hx⟩ := hWne w hw
-      obtain ⟨U, hU, hUW⟩ := isOpen_pi_iff'.mp (hW w hw) x hx
-      exact ⟨U, fun _ ↦ ⟨fun i ↦ ⟨(hU i).1, x i, (hU i).2⟩, hUW⟩⟩
+      obtain ⟨I, U, hU, hUW⟩ := isOpen_pi_iff.mp (hW w hw) x hx
+      -- Only the coordinates in the finite set `I` are constrained.
+      refine ⟨fun i ↦ {y | i ∈ I → y ∈ U i}, fun _ ↦
+        ⟨fun i ↦ ⟨?_, x i, fun hi ↦ (hU i hi).2⟩, fun y hy ↦ hUW fun i hi ↦ hy i trivial hi⟩⟩
+      by_cases hi : i ∈ I
+      · simpa [hi] using (hU i hi).1
+      · simp [hi]
     · exact ⟨fun _ ↦ Set.univ, fun h ↦ (hw h).elim⟩
   choose U hU using hbox
   obtain ⟨t, htD, hgt, hst⟩ := exists_forall_mem_eval_ne_zero_forall_irreducible_map_eval
