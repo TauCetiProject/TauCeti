@@ -29,7 +29,9 @@ these morphisms.
   between the fibres, and identities to identities at nonzero covectors.
 * **Isomorphisms.** On a σ-compact manifold, a full symbol of order `m` is an isomorphism with
   inverse of order `-m` exactly when its principal symbol is bijective at every nonzero covector
-  (`TauCeti.PseudodifferentialCat.exists_iso_iff_bijective_fullSymbolPrincipalSymbol`), and every
+  (`TauCeti.PseudodifferentialCat.exists_iso_iff_bijective_fullSymbolPrincipalSymbol`; the
+  principal symbol of such an isomorphism is bijective on any manifold,
+  `TauCeti.PseudodifferentialCat.bijective_fullSymbolPrincipalSymbol_of_iso`), and every
   smooth homogeneous symbol with this property is the principal symbol of such an isomorphism. The
   condition on the order of the inverse cannot be dropped: for an operator `D` of order `1` on `X`,
   the operator `[[1, D], [0, 1]]` of order `1` on `X ⊕ X` has the inverse `[[1, -D], [0, 1]]`, but
@@ -63,18 +65,6 @@ variable {n : ℕ} {M : Type u} [TopologicalSpace M] [ChartedSpace (CoordinateSp
 
 /-! ### The principal symbol of a full symbol -/
 
-/-- The full symbol map `Ψ^m(X, Y) → S^m(X, Y)`. -/
-private def fullSymbolOfOrder (m : ℝ) (X Y : PseudodifferentialCat.{u, v, w} n M) :
-    homOfOrder m X Y →ₗ[ℂ] fullSymbolsOfOrder m X Y :=
-  ((fullSymbol n M).mapLinearMap ℂ).restrict
-    fun _ hf ↦ fullSymbol_map_mem_fullSymbolsOfOrder_iff.2 hf
-
-private theorem fullSymbolOfOrder_surjective :
-    Function.Surjective (fullSymbolOfOrder m X Y) := by
-  rintro ⟨_, ha⟩
-  obtain ⟨f, hf, rfl⟩ := mem_fullSymbolsOfOrder_iff.1 ha
-  exact ⟨⟨f, hf⟩, rfl⟩
-
 /-- The principal symbol map `Ψ^m(X, Y) → S^m_hom(T*M \ 0; Hom(X, Y))` on morphisms. -/
 private def homPrincipalSymbol (m : ℝ) (X Y : PseudodifferentialCat.{u, v, w} n M) :
     homOfOrder m X Y →ₗ[ℂ]
@@ -97,8 +87,9 @@ private theorem homPrincipalSymbol_eq_zero_iff {f : homOfOrder m X Y} :
     ker_sectionClassicalPrincipalSymbolLinearMap, Submodule.mem_comap, Submodule.subtype_apply]
   exact mem_homOfOrder_iff.symm
 
-private theorem ker_fullSymbolOfOrder_le :
-    LinearMap.ker (fullSymbolOfOrder m X Y) ≤ LinearMap.ker (homPrincipalSymbol m X Y) := by
+private theorem ker_submoduleMap_fullSymbol_le :
+    LinearMap.ker (((fullSymbol n M).mapLinearMap ℂ).submoduleMap (homOfOrder m X Y)) ≤
+      LinearMap.ker (homPrincipalSymbol m X Y) := by
   intro f hf
   have hf' : (fullSymbol n M).map f.val = 0 := congrArg Subtype.val (LinearMap.mem_ker.1 hf)
   rw [LinearMap.mem_ker, homPrincipalSymbol_eq_zero_iff]
@@ -111,8 +102,9 @@ order `m` between two bundles. -/
 def fullSymbolPrincipalSymbol (m : ℝ) (X Y : PseudodifferentialCat.{u, v, w} n M) :
     fullSymbolsOfOrder m X Y →ₗ[ℂ]
       sectionHomogeneousCotangentSymbols n X.ModelFiber X.Fiber Y.ModelFiber Y.Fiber m :=
-  (fullSymbolOfOrder m X Y).liftOfSurjective fullSymbolOfOrder_surjective
-    ⟨homPrincipalSymbol m X Y, ker_fullSymbolOfOrder_le⟩
+  (((fullSymbol n M).mapLinearMap ℂ).submoduleMap (homOfOrder m X Y)).liftOfSurjective
+    (LinearMap.submoduleMap_surjective _ _)
+    ⟨homPrincipalSymbol m X Y, ker_submoduleMap_fullSymbol_le⟩
 
 /-- The principal symbol of the full symbol of an operator `f` is the principal symbol of `f`. -/
 @[simp]
@@ -121,7 +113,8 @@ theorem fullSymbolPrincipalSymbol_map {f : X ⟶ Y}
     fullSymbolPrincipalSymbol m X Y ⟨(fullSymbol n M).map f, hf⟩ =
       sectionClassicalPrincipalSymbolLinearMap n X.ModelFiber X.Fiber Y.ModelFiber Y.Fiber m
         ⟨f.toLinearMap, mem_homOfOrder_iff.1 (fullSymbol_map_mem_fullSymbolsOfOrder_iff.1 hf)⟩ :=
-  (LinearMap.equivOfSurjective_apply fullSymbolOfOrder_surjective ker_fullSymbolOfOrder_le
+  (LinearMap.equivOfSurjective_apply (LinearMap.submoduleMap_surjective _ _)
+    ker_submoduleMap_fullSymbol_le
     (m := ⟨f, fullSymbol_map_mem_fullSymbolsOfOrder_iff.1 hf⟩)).trans homPrincipalSymbol_apply
 
 /-- The principal symbol of a full symbol vanishes at the zero covector. -/
@@ -225,6 +218,22 @@ theorem isSectionClassicalElliptic_iff_bijective_fullSymbolPrincipalSymbol {f : 
           ((fullSymbolPrincipalSymbol m X Y ⟨(fullSymbol n M).map f, hf⟩).val x ξ) := by
   simp only [fullSymbolPrincipalSymbol_map, coe_sectionClassicalPrincipalSymbolLinearMap_apply,
     isSectionClassicalElliptic_iff, isSectionClassicalEllipticAt_iff]
+
+/-- **The principal symbol of an isomorphism is bijective.** If a full symbol `a` of order `m`
+between two bundles is an isomorphism whose inverse has order `-m`, then its principal symbol is
+bijective at every nonzero covector. -/
+theorem bijective_fullSymbolPrincipalSymbol_of_iso (a : fullSymbolsOfOrder m X Y)
+    (e : (fullSymbol n M).obj X ≅ (fullSymbol n M).obj Y) (he : e.hom = a.val)
+    (he' : e.inv ∈ fullSymbolsOfOrder (-m) Y X) :
+    ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
+      Function.Bijective ((fullSymbolPrincipalSymbol m X Y a).val x ξ) := by
+  obtain ⟨_, ha⟩ := a
+  subst he
+  intro x ξ hξ
+  have h₁ := fullSymbolPrincipalSymbol_inv_comp_hom e ha (add_neg_cancel m) he' x hξ
+  have h₂ := fullSymbolPrincipalSymbol_inv_comp_hom e.symm he' (neg_add_cancel m) ha x hξ
+  exact Function.bijective_iff_has_inverse.2
+    ⟨_, LinearMap.congr_fun h₁, LinearMap.congr_fun h₂⟩
 
 /-- **Isomorphisms are detected by the principal symbol.** On a σ-compact manifold, a full symbol
 `a` of order `m` between two bundles is an isomorphism whose inverse has order `-m` exactly when its
