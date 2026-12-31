@@ -131,6 +131,8 @@ dyadic series.
 * `TauCeti.two_rpow_mul_norm_sum_Ico_le`: the weighted window-sum estimate
   `2^{ks} ‖∑_{k - L ≤ j < k + L} gⱼ‖ ≤ max C 0 2^{|s| L} ∑_{k - L ≤ j < k + L} 2^{js} ‖xⱼ‖` when
   `‖gⱼ‖ ≤ C ‖xⱼ‖`.
+  Over `ℤ`, with the window written as the shifts `j + i` of its centre, this is
+  `TauCeti.two_rpow_mul_norm_sum_Ico_add_le`.
 * `TauCeti.two_rpow_mul_mul_sum_Icc_le`: moving the weight `2^{βj}` of a product
   `xⱼ ∑_{|k - j| ≤ N} yₖ` onto the indices `k` costs a factor `2^{|β| (N + 1)}`.
 * `TauCeti.norm_sum_Ico_le_of_norm_le_mul_rpow`: the window-sum estimate
@@ -692,6 +694,31 @@ theorem two_rpow_mul_norm_sum_Ico_le {G H : Type*} [SeminormedAddCommGroup G]
         gcongr
         · exact Real.rpow_mul_natCast_le_of_mem_Ico' one_le_two s hj
         · exact (hg j).trans (by gcongr; exact le_max_left C 0)
+    _ = _ := by ring
+
+/-- **Weighted window sums over `ℤ`.** If `‖gⱼ‖ ≤ C ‖xⱼ‖` for every `j : ℤ`, then
+`2^{js} ‖∑_{-L ≤ i < L} g_{j + i}‖ ≤ max C 0 2^{|s| L} ∑_{-L ≤ i < L} 2^{(j + i)s} ‖x_{j + i}‖`.
+This is the `ℤ`-indexed form of `TauCeti.two_rpow_mul_norm_sum_Ico_le`, with the window written as
+the shifts `j + i` of its centre. -/
+theorem two_rpow_mul_norm_sum_Ico_add_le {G H : Type*} [SeminormedAddCommGroup G]
+    [SeminormedAddCommGroup H] (s : ℝ) {C : ℝ} {g : ℤ → G} {x : ℤ → H}
+    (hg : ∀ j, ‖g j‖ ≤ C * ‖x j‖) (j : ℤ) (L : ℕ) :
+    (2 : ℝ) ^ (s * j) * ‖∑ i ∈ Finset.Ico (-(L : ℤ)) L, g (j + i)‖ ≤
+      max C 0 * 2 ^ (|s| * L) *
+        ∑ i ∈ Finset.Ico (-(L : ℤ)) L, 2 ^ (s * (j + i : ℤ)) * ‖x (j + i)‖ := by
+  refine (mul_le_mul_of_nonneg_left (norm_sum_le _ _) (by positivity)).trans ?_
+  rw [Finset.mul_sum, Finset.mul_sum]
+  refine Finset.sum_le_sum fun i hi ↦ ?_
+  rw [Finset.mem_Ico] at hi
+  have hji : |(j : ℝ) - ((j + i : ℤ) : ℝ)| ≤ L := by
+    push_cast
+    rw [sub_add_cancel_left, abs_neg]
+    exact abs_le.2 ⟨by exact_mod_cast hi.1, by exact_mod_cast hi.2.le⟩
+  calc 2 ^ (s * j) * ‖g (j + i)‖
+      ≤ 2 ^ (|s| * L) * 2 ^ (s * (j + i : ℤ)) * (max C 0 * ‖x (j + i)‖) := by
+        gcongr
+        · exact Real.rpow_mul_le_rpow_abs_mul_mul_rpow_mul one_le_two s hji
+        · exact (hg (j + i)).trans (by gcongr; exact le_max_left C 0)
     _ = _ := by ring
 
 /-- **Moving a dyadic weight onto a window.** If `xⱼ ≥ 0` and `yₖ ≥ 0` for
