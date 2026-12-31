@@ -20,7 +20,7 @@ generic matrix and on points.
 
 * `TauCeti.GeneralLinear.weightLeviDiagonalCoordinateMap`: restriction of functions from a weight
   Levi to the diagonal torus. By
-  `TauCeti.GeneralLinear.weightLeviCoordinateMap_comp_weightLeviDiagonalCoordinateMap` it is
+  `TauCeti.GeneralLinear.mkQuotient_comp_weightLeviDiagonalCoordinateMap` it is
   compatible with restriction from `GL_N`.
 * `TauCeti.GeneralLinear.weightLeviDiagonalCoordinateMap_surjective`: the diagonal torus is a closed
   subgroup of every weight Levi.
@@ -67,7 +67,7 @@ noncomputable def weightLeviDiagonalCoordinateMap (w : Fin N → ℤ) :
 /-- Restricting functions from `GL_N` to the weight Levi of `w` and then to the diagonal torus is
 restricting them from `GL_N` to the diagonal torus. -/
 @[simp]
-theorem weightLeviCoordinateMap_comp_weightLeviDiagonalCoordinateMap
+theorem mkQuotient_comp_weightLeviDiagonalCoordinateMap
     (w : Fin N → ℤ) :
     CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
         (weightLeviDefiningHopfIdeal R w) ≫
@@ -83,7 +83,7 @@ theorem weightLeviDiagonalCoordinateMap_hom_comp_mkQuotient :
         (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
           (weightLeviDefiningHopfIdeal R w)).hom =
       (diagonalTorusCoordinateMap (R := R) (N := N)).hom := by
-  rw [← CommHopfAlgCat.hom_comp, weightLeviCoordinateMap_comp_weightLeviDiagonalCoordinateMap]
+  rw [← CommHopfAlgCat.hom_comp, mkQuotient_comp_weightLeviDiagonalCoordinateMap]
 
 /-- Restricting a function from `GL_N` to the weight Levi and then to the diagonal torus is
 restricting it to the diagonal torus. -/

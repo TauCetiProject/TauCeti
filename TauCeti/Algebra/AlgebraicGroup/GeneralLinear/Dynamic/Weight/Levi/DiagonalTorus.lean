@@ -63,7 +63,7 @@ private theorem mapPointsFunctor_weightLeviDiagonalCoordinateMap_app
       ((CommHopfAlgCat.Hom.mapPointsFunctor
         (weightLeviDiagonalCoordinateMap R w)).app A f) = _
   rw [← CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply,
-    weightLeviCoordinateMap_comp_weightLeviDiagonalCoordinateMap]
+    mkQuotient_comp_weightLeviDiagonalCoordinateMap]
   exact mapPointsFunctor_diagonalTorusCoordinateMap_app A f
 
 private theorem bijective_mapPointsFunctor_weightLeviDiagonalCoordinateMap_app
@@ -148,7 +148,7 @@ theorem weightLeviCoordinateMap_comp_weightLeviDiagonalCoordinateIso_hom
   change CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra R N)
       (weightLeviDefiningHopfIdeal R w) ≫
     weightLeviDiagonalCoordinateMap R w = _
-  exact weightLeviCoordinateMap_comp_weightLeviDiagonalCoordinateMap R w
+  exact mkQuotient_comp_weightLeviDiagonalCoordinateMap R w
 
 end
 

@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Polynomial.BigOperators
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Relabel
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Laurent
-import TauCeti.Algebra.MonoidAlgebra.RingInverse
+import TauCeti.Algebra.MonoidAlgebra.Units
 import TauCeti.RingTheory.MvPolynomial.PermInvariant.FiberSubgroup.Generators
 import TauCeti.RingTheory.Polynomial.Vieta
 

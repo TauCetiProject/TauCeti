@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Disc
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Discriminant
+import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
 /-!
 # Class functions at the generic point
@@ -54,8 +54,8 @@ theorem eq_zero_of_mem_classFunctions_of_discr_ne_zero {M : Matrix ι ι H} (hM 
   have := FaithfulSMul.trans H (FractionRing H) L
   have hinj : Function.Injective (algebraMap H L) := FaithfulSMul.algebraMap_injective H L
   obtain ⟨g, y, hconj, hy⟩ := h (toConv (IsScalarTower.toAlgHom R H L)) <| by
-    rw [ofConv_toConv, IsScalarTower.coe_toAlgHom']
-    exact (Matrix.separable_charpoly_map_iff hinj).2 hM
+    rw [ofConv_toConv, IsScalarTower.coe_toAlgHom', Matrix.charpoly_map]
+    exact (M.charpoly_monic.discr_ne_zero_iff_separable_map L).1 hM
   refine hinj ?_
   rw [map_zero, ← hy, ← apply_mul_mul_inv_of_mem_classFunctions hf g y, ← hconj, ofConv_toConv,
     IsScalarTower.toAlgHom_apply]

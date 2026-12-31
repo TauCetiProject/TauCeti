@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Weight
-import TauCeti.Algebra.MonoidAlgebra.RingInverse
+import TauCeti.Algebra.MonoidAlgebra.Units
 
 /-!
 # The restriction of the determinant to the diagonal torus of `GLₙ`

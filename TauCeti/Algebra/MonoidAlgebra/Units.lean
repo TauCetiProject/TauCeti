@@ -23,7 +23,8 @@ additive submonoid `S` of a lattice, the permitted exponents are precisely those
 unit group and the unit group of the monoid. `AddMonoidAlgebra.unitsEquiv` gives the additive
 version, with the additive unit group written multiplicatively.
 For an additive commutative group `Y`, `TauCeti.groupAlgebraUnit R y` is the monomial unit
-with exponent `y` and coefficient one.
+with exponent `y` and coefficient one. In the algebra of a group, `Ring.inverse` sends the basis
+element at `g` to the one at `g⁻¹` (`MonoidAlgebra.ringInverse_single_one`).
 
 The support argument uses Mathlib's `TwoUniqueProds` and
 `MonoidAlgebra.coeff_mul_mul_of_uniqueMul`: a product with singleton support cannot have
@@ -79,6 +80,16 @@ theorem isUnit_single {a : M} {r : R} (ha : IsUnit a) (hr : IsUnit r) :
   obtain ⟨v, rfl⟩ := hr
   exact isUnit_iff_exists.mpr ⟨single ((u⁻¹ : Mˣ) : M) ((v⁻¹ : Rˣ) : R),
     by simp [single_mul_single, one_def], by simp [single_mul_single, one_def]⟩
+
+/-- The inverse of the basis element at `g` in a group algebra is the basis element at `g⁻¹`. -/
+@[to_additive (dont_translate := R) (attr := simp)
+/-- The inverse of the basis element at `a` in the algebra of an additive group is the basis element
+at `-a`. -/]
+theorem ringInverse_single_one {R G : Type*} [Semiring R] [Group G] (g : G) :
+    Ring.inverse (single g (1 : R)) = single g⁻¹ 1 := by
+  have h (x : G) : single x (1 : R) * single x⁻¹ 1 = 1 := by
+    rw [single_mul_single, mul_inv_cancel, one_mul, one_def]
+  exact Ring.inverse_unit ⟨single g 1, single g⁻¹ 1, h g, by simpa using h g⁻¹⟩
 
 /-- A monomial is a unit exactly when its exponent and coefficient are units. This does not
 require a domain or a unique-products hypothesis. -/

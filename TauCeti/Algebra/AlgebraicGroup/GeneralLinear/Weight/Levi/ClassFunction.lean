@@ -52,7 +52,7 @@ on `T` therefore vanishes at the generic point of `M`, hence is zero.
 * `TauCeti.GeneralLinear.classFunctionsRestrict_weightLeviDiagonalCoordinateMap_surjective`,
   `TauCeti.GeneralLinear.classFunctionsRestrict_weightLeviDiagonalCoordinateMap_injective`: the
   Chevalley restriction map of `M` is surjective, and over a domain injective.
-* `TauCeti.GeneralLinear.classFunctionsEquivWeylInvariantsWeightLevi`: the isomorphism over a
+* `TauCeti.GeneralLinear.weightLeviClassFunctionsEquivWeylInvariants`: the isomorphism over a
   domain.
 
 ## References
@@ -234,7 +234,7 @@ variable (R) in
 /-- **Integral Chevalley restriction for the weight Levis of `GL_N`**, as an isomorphism. Over a
 domain, in particular over `ℤ`, restriction to the diagonal torus `T` identifies the class functions
 of the Levi `M` with the functions on `T` invariant under the Weyl group of `T` in `M`. -/
-noncomputable def classFunctionsEquivWeylInvariantsWeightLevi :
+noncomputable def weightLeviClassFunctionsEquivWeylInvariants :
     HopfAlgebra.classFunctions R (weightLeviCoordinateHopfAlgebra R w) ≃ₐ[R]
       BialgHom.weylInvariants (weightLeviDiagonalCoordinateMap R w).hom
         (weightLeviDiagonalCoordinateMap_surjective w) :=
@@ -242,15 +242,15 @@ noncomputable def classFunctionsEquivWeylInvariantsWeightLevi :
       (weightLeviDiagonalCoordinateMap_surjective w))
     (classFunctionsRestrict_weightLeviDiagonalCoordinateMap_bijective w)
 
-/-- The isomorphism `classFunctionsEquivWeylInvariantsWeightLevi` restricts a class function to the
+/-- The isomorphism `weightLeviClassFunctionsEquivWeylInvariants` restricts a class function to the
 diagonal torus. -/
 @[simp]
-theorem coe_classFunctionsEquivWeylInvariantsWeightLevi_apply
+theorem coe_weightLeviClassFunctionsEquivWeylInvariants_apply
     (f : HopfAlgebra.classFunctions R (weightLeviCoordinateHopfAlgebra R w)) :
-    (classFunctionsEquivWeylInvariantsWeightLevi R w f :
+    (weightLeviClassFunctionsEquivWeylInvariants R w f :
         MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ))) =
       (weightLeviDiagonalCoordinateMap R w).hom f := by
-  rw [classFunctionsEquivWeylInvariantsWeightLevi, AlgEquiv.ofBijective_apply,
+  rw [weightLeviClassFunctionsEquivWeylInvariants, AlgEquiv.ofBijective_apply,
     BialgHom.coe_classFunctionsRestrict]
 
 end Domain
