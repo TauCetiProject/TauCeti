@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import TauCeti.Analysis.Convex.Segment.Basic
 import TauCeti.Basic.ENNReal.Real
 
 /-!
@@ -27,6 +29,8 @@ probability measures to be stated without rebuilding the probability-measure str
   real weights `1 - ε` and `ε`, `0 ≤ ε ≤ 1`, of the contamination `(1 - ε) μ + ε ν` of `μ` by `ν`.
 * `TauCeti.MeasureTheory.exists_mem_eq_smul_sum`: a set of probability measures closed under
   binary mixtures contains the uniform mixture of any finitely many of its members.
+* `TauCeti.MeasureTheory.infinite_of_convex_of_nontrivial`: a convex set of probability measures
+  with two distinct members is infinite.
 * `MeasureTheory.ProbabilityMeasure.toMeasure_convexComb` identifies the underlying measure.
 * `MeasureTheory.ProbabilityMeasure.convexComb_apply` evaluates the combination on any set.
 * `MeasureTheory.ProbabilityMeasure.convexComb_zero_left`,
@@ -111,6 +115,28 @@ theorem exists_mem_eq_smul_sum {C : Set (ProbabilityMeasure α)}
       ring
     rw [hR'eq, hReq, Finset.card_cons, Nat.cast_succ, Finset.sum_cons, ← ENNReal.smul_def,
       ← ENNReal.smul_def, smul_smul, hcoef, smul_add]
+
+/-- A convex set of probability measures (viewed as a subset of `Measure α` over `ℝ≥0∞`) with
+at least two distinct members is infinite. -/
+theorem infinite_of_convex_of_nontrivial {S : Set (ProbabilityMeasure α)}
+    (hconv : Convex ℝ≥0∞ (((↑) : ProbabilityMeasure α → Measure α) '' S))
+    (hS : S.Nontrivial) : S.Infinite := by
+  obtain ⟨μ, hμ, ν, hν, hne⟩ := hS
+  obtain ⟨s, hs⟩ := DFunLike.exists_ne hne
+  have hμν : (μ : Measure α).real s ≠ (ν : Measure α).real s := by
+    simpa only [Measure.real, ProbabilityMeasure.coeFn_def, ENNReal.coe_toNNReal_eq_toReal] using
+      NNReal.coe_injective.ne hs
+  refine Set.Infinite.of_image (fun ρ : ProbabilityMeasure α ↦ (ρ : Measure α).real s) ?_
+  refine ((convex_segment ((μ : Measure α).real s)
+    ((ν : Measure α).real s)).infinite_of_nontrivial
+    ⟨_, left_mem_segment ℝ _ _, _, right_mem_segment ℝ _ _, hμν⟩).mono ?_
+  rw [segment_eq_image]
+  rintro _ ⟨t, ⟨ht0, ht1⟩, rfl⟩
+  obtain ⟨ρ, hρ, hρeq⟩ := hconv (Set.mem_image_of_mem _ hμ) (Set.mem_image_of_mem _ hν)
+    bot_le bot_le (by rw [TauCeti.ofReal_sub_add_ofReal ht0 ht1, ENNReal.ofReal_one])
+  refine ⟨ρ, hρ, ?_⟩
+  simpa [smul_eq_mul, hρeq] using
+    measureReal_ofReal_smul_add_ofReal_smul_apply ht0 ht1 (μ : Measure α) (ν : Measure α) s
 
 end MeasureTheory
 

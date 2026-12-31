@@ -9,8 +9,6 @@ public import Mathlib.Dynamics.Ergodic.EmpiricalMeasure
 public import Mathlib.MeasureTheory.Measure.Prokhorov
 public import Mathlib.Analysis.Convex.Basic
 import Mathlib.MeasureTheory.Measure.DiracProba
-import TauCeti.Analysis.Convex.Segment.Basic
-import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 
 /-!
@@ -132,25 +130,12 @@ theorem convex_setOf_measurePreserving :
 invariant probability measures. -/
 theorem infinite_invariantProbabilities_of_nontrivial
     (h : (invariantProbabilities T).Nontrivial) : (invariantProbabilities T).Infinite := by
-  obtain ⟨μ, hμ, ν, hν, hne⟩ := h
-  obtain ⟨s, hs⟩ := DFunLike.exists_ne hne
-  have hμν : (μ : Measure X).real s ≠ (ν : Measure X).real s := by
-    simpa only [Measure.real, ProbabilityMeasure.coeFn_def, ENNReal.coe_toNNReal_eq_toReal] using
-      NNReal.coe_injective.ne hs
-  refine Set.Infinite.of_image (fun ρ : ProbabilityMeasure X ↦ (ρ : Measure X).real s) ?_
-  refine ((convex_segment ((μ : Measure X).real s) ((ν : Measure X).real s)).infinite_of_nontrivial
-    ⟨_, left_mem_segment ℝ _ _, _, right_mem_segment ℝ _ _, hμν⟩).mono ?_
-  rw [segment_eq_image]
-  rintro _ ⟨t, ⟨ht0, ht1⟩, rfl⟩
+  refine TauCeti.MeasureTheory.infinite_of_convex_of_nontrivial ?_ h
+  rintro _ ⟨μ, hμ, rfl⟩ _ ⟨ν, hν, rfl⟩ a b ha hb hab
   have hconv := convex_setOf_measurePreserving (T := T)
     ⟨mem_invariantProbabilities.1 hμ, inferInstance⟩
-    ⟨mem_invariantProbabilities.1 hν, inferInstance⟩
-    (a := ENNReal.ofReal (1 - t)) (b := ENNReal.ofReal t) bot_le bot_le
-    (by rw [TauCeti.ofReal_sub_add_ofReal ht0 ht1, ENNReal.ofReal_one])
-  refine ⟨⟨_, hconv.2⟩, mem_invariantProbabilities.2 hconv.1, ?_⟩
-  simpa [smul_eq_mul] using
-    TauCeti.MeasureTheory.measureReal_ofReal_smul_add_ofReal_smul_apply ht0 ht1 (μ : Measure X)
-      (ν : Measure X) s
+    ⟨mem_invariantProbabilities.1 hν, inferInstance⟩ ha hb hab
+  exact ⟨⟨_, hconv.2⟩, mem_invariantProbabilities.2 hconv.1, rfl⟩
 
 /-- A measurable map with two distinct fixed points on a space whose measurable sets separate
 points has infinitely many invariant probability measures. -/
