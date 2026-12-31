@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CHTGroup
 import TauCeti.LinearAlgebra.BilinearForm.Classification
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
-import TauCeti.LinearAlgebra.Matrix.BilinearForm.Inverse
 
 /-!
 # Elements of `𝒢_n` off the identity component: conjugacy and the norm test
@@ -23,14 +23,17 @@ properties of them enter polarized deformation theory. This file proves both.
 **Conjugacy.** Conjugation by `(g, a)` replaces the `GL_n`-component `A` by `a⁻¹ g A gᵀ`, and
 conjugation by `j` replaces it by `m (A⁻¹)ᵀ`; both preserve whether the bilinear form
 `(x, y) ↦ xᵀ A y` is alternating, over every commutative ring
-(`TauCeti.CHTGroup.isAlt_toBilin'_left_conj_iff`). Over a field in which every element is a square,
-for instance a perfect field of characteristic two, this is the only invariant: for symmetric `A`
-and `A'`, the elements `(A, m) j` and `(A', m) j` are conjugate under `GL_n(K)`, and equivalently
-under all of `𝒢_n(K)`, exactly when `A` and `A'` are both alternating or both not
+(`TauCeti.CHTGroup.isAlt_toBilin'_left_conj_iff`). Over a field in which every element is a
+square, for instance a perfect field of characteristic two, this is the only invariant: for
+symmetric `A` and `A'`, the elements `(A, m) j` and `(A', m) j` are conjugate under `GL_n(K)`, and
+equivalently under all of `𝒢_n(K)`, exactly when `A` and `A'` are both alternating or both not
 (`TauCeti.CHTGroup.exists_inl_conj_eq_iff`, `TauCeti.CHTGroup.isConj_inl_mul_j_iff`). This is the
 classification of nondegenerate symmetric bilinear forms over such fields
 (`LinearMap.BilinForm.IsSymm.equivalent_of_finrank_eq_of_isAlt_iff`) read through the congruence
-action. In particular `(A, m) j` is conjugate to `(1, m) j` exactly when `A` is not alternating
+action: over every commutative ring, `(A, m) j` and `(A', m) j` are conjugate under `GL_n(R)`
+exactly when the forms of `A` and `A'` are isometric
+(`TauCeti.CHTGroup.exists_inl_conj_eq_iff_equivalent`). In particular, for `n` nonempty, `(A, m) j`
+is conjugate to `(1, m) j` exactly when `A` is not alternating
 (`TauCeti.CHTGroup.exists_inl_conj_eq_one_mul_j_iff`). Since a nonzero symmetric alternating form
 exists only in characteristic two, this dichotomy is a phenomenon of `p = 2`: over a perfect field
 of characteristic two and for `n` nonempty, the image of a complex conjugation is conjugate either
@@ -45,26 +48,29 @@ when `B` is alternating, for symmetric `B` over every commutative ring
 `X + ad(c) X = 1` says that `B = Z - Zᵀ` with `Z = X B`. In characteristic two the scalars are
 invariant, and this decides whether the class of `1` vanishes in the Tate cohomology of `{1, c}`
 in degree zero with coefficients `Mₙ(R)`.
-Over a field in which every element is a square it therefore detects the class of `c`: `1` lies
-outside the image of `1 + ad(c)` exactly when `c` is `GL_n(K)`-conjugate to `(1, b) j`
-(`TauCeti.CHTGroup.one_notMem_range_one_add_adjoint_iff`). This is the local computation at a real
-place behind the surjectivity of restriction from the Galois cohomology of `F⁺` to the
-conjugate-invariant cohomology of `F` with adjoint coefficients.
+Over a field in which every element is a square, for `n` nonempty and `B` symmetric, it therefore
+detects the class of `c`: `1` lies outside the image of `1 + ad(c)` exactly when `c` is
+`GL_n(K)`-conjugate to `(1, b) j` (`TauCeti.CHTGroup.one_notMem_range_one_add_adjoint_iff`). This
+is the local computation at a real place behind the surjectivity of restriction from the Galois
+cohomology of `F⁺` to the conjugate-invariant cohomology of `F` with adjoint coefficients.
 
 ## Main results
 
 * `TauCeti.CHTGroup.isAlt_toBilin'_left_conj_iff`: alternation of the `GL_n`-component is invariant
   under conjugation, for elements off the identity component.
+* `TauCeti.CHTGroup.exists_inl_conj_eq_iff_equivalent`: over every commutative ring, `(A, m) j` and
+  `(A', m) j` are conjugate under `GL_n(R)` exactly when the forms of `A` and `A'` are isometric.
 * `TauCeti.CHTGroup.exists_inl_conj_eq_iff` and `TauCeti.CHTGroup.isConj_inl_mul_j_iff`: over a
   field in which every element is a square, `(A, m) j` and `(A', m) j` with `A`, `A'` symmetric are
   conjugate under `GL_n(K)`, or under `𝒢_n(K)`, exactly when `A` and `A'` have the same alternation
   type.
-* `TauCeti.CHTGroup.exists_inl_conj_eq_one_mul_j_iff`: `(A, m) j` is conjugate to `(1, m) j`
-  exactly when `A` is not alternating.
-* `TauCeti.CHTGroup.one_mem_range_one_add_adjoint_iff`: the image of `1 + ad((B, b) j)` contains
-  `1` exactly when `B` is alternating.
+* `TauCeti.CHTGroup.exists_inl_conj_eq_one_mul_j_iff`: over such a field, for `n` nonempty and `A`
+  symmetric, `(A, m) j` is conjugate to `(1, m) j` exactly when `A` is not alternating.
+* `TauCeti.CHTGroup.one_mem_range_one_add_adjoint_iff`: for `B` symmetric over any commutative
+  ring, the image of `1 + ad((B, b) j)` contains `1` exactly when `B` is alternating.
 * `TauCeti.CHTGroup.one_notMem_range_one_add_adjoint_iff`: over a field in which every element is a
-  square, `1` lies outside that image exactly when `(B, b) j` is conjugate to `(1, b) j`.
+  square, for `n` nonempty and `B` symmetric, `1` lies outside that image exactly when `(B, b) j` is
+  conjugate to `(1, b) j`.
 
 ## References
 
@@ -108,26 +114,12 @@ component. -/
 private theorem isAlt_toBilin'_left_conj {x : CHTGroup n R} (hx : x.right ≠ 1)
     (hA : (toBilin' (x.left.1 : Matrix n n R)).IsAlt) (z : CHTGroup n R) :
     (toBilin' ((z * x * z⁻¹).left.1 : Matrix n n R)).IsAlt := by
+  obtain ⟨w, hw⟩ := exists_conj_eq_inl_conj hx z
   obtain ⟨⟨A, m⟩, rfl⟩ : ∃ w, x = inl w * j n R :=
     ⟨x.left, (eq_inl_or_eq_inl_mul_j x).resolve_left fun h ↦ hx (by rw [h, right_inl])⟩
   simp only [mul_left, left_inl, right_inl, map_one, left_j, mul_one] at hA
-  rcases eq_inl_or_eq_inl_mul_j z with hz | hz
-  · rw [hz]
-    exact isAlt_toBilin'_left_inl_conj hA _ _
-  · -- Conjugating by `j` first replaces `A` by the unit multiple `m (A⁻¹)ᵀ` of its dual form.
-    have hdual : (toBilin' ((m • inverseTranspose A : GL n R) : Matrix n n R)).IsAlt := by
-      rw [Units.val_smul, isAlt_toBilin'_units_smul_iff, coe_inverseTranspose, coe_units_inv]
-      exact isAlt_toBilin'_inv_transpose hA
-    have hconj : z * (inl (A, m) * j n R) * z⁻¹ =
-        inl z.left * (inl (m • inverseTranspose A, m) * j n R) * (inl z.left)⁻¹ := by
-      have hj := j_mul_inl (n := n) (A, m)
-      calc z * (inl (A, m) * j n R) * z⁻¹
-          = inl z.left * (j n R * inl (A, m)) * (j n R * (j n R)⁻¹) * (inl z.left)⁻¹ := by
-            conv_lhs => rw [hz]
-            group
-        _ = _ := by rw [hj, mul_inv_cancel, mul_one]
-    rw [hconj]
-    exact isAlt_toBilin'_left_inl_conj hdual _ _
+  rw [hw]
+  exact isAlt_toBilin'_left_inl_conj hA _ _
 
 /-- **Alternation is a conjugacy invariant off the identity component.** For `x = (A, m) j` and
 any `z` in `𝒢_n(R)`, the `GL_n`-component of `z x z⁻¹` defines an alternating bilinear form
@@ -149,6 +141,8 @@ theorem one_mem_range_one_add_adjoint_iff {B : GL n R} (hB : (B : Matrix n n R).
       (toBilin' (B : Matrix n n R)).IsAlt := by
   have hBinv : ((B⁻¹ : GL n R) : Matrix n n R)ᵀ = ((B⁻¹ : GL n R) : Matrix n n R) := by
     rw [coe_units_inv, transpose_nonsing_inv, hB.eq]
+  have hBB : (B : Matrix n n R) * ((B⁻¹ : GL n R) : Matrix n n R) = 1 := Units.mul_inv B
+  have hBB' : ((B⁻¹ : GL n R) : Matrix n n R) * (B : Matrix n n R) = 1 := Units.inv_mul B
   have happly (X : Matrix n n R) : (1 + adjoint n R (inl (B, b) * j n R)) X =
       X - (B : Matrix n n R) * Xᵀ * ((B⁻¹ : GL n R) : Matrix n n R) := by
     simp [sub_eq_add_neg]
@@ -162,8 +156,8 @@ theorem one_mem_range_one_add_adjoint_iff {B : GL n R} (hB : (B : Matrix n n R).
           = (X - (B : Matrix n n R) * Xᵀ * ((B⁻¹ : GL n R) : Matrix n n R)) * B := by
             rw [hX, Matrix.one_mul]
         _ = X * B - (B : Matrix n n R) * Xᵀ := by
-            rw [Matrix.sub_mul, Matrix.mul_assoc _ ((B⁻¹ : GL n R) : Matrix n n R), ← coe_mul,
-              inv_mul_cancel, coe_one, Matrix.mul_one]
+            rw [Matrix.sub_mul, Matrix.mul_assoc _ ((B⁻¹ : GL n R) : Matrix n n R), hBB',
+              Matrix.mul_one]
     rw [hZ, isAlt_toBilin'_iff]
     exact ⟨by rw [transpose_sub, transpose_transpose, neg_sub], fun i ↦ by
       rw [Matrix.sub_apply, transpose_apply, sub_self]⟩
@@ -172,9 +166,20 @@ theorem one_mem_range_one_add_adjoint_iff {B : GL n R} (hB : (B : Matrix n n R).
       (Pi.basisFun R n) hA
     rw [LinearMap.BilinForm.toMatrix_basisFun, LinearMap.BilinForm.toMatrix'_toBilin'] at hZ
     refine ⟨Z * ((B⁻¹ : GL n R) : Matrix n n R), ?_⟩
-    rw [transpose_mul, hBinv, ← Matrix.mul_assoc, ← coe_mul, mul_inv_cancel, coe_one,
-      Matrix.one_mul, ← Matrix.sub_mul, ← hZ, ← coe_mul, mul_inv_cancel,
-      coe_one]
+    rw [transpose_mul, hBinv, ← Matrix.mul_assoc, hBB, Matrix.one_mul, ← Matrix.sub_mul, ← hZ,
+      hBB]
+
+/-- **Conjugacy under `GL_n(R)` is isometry of forms.** Over every commutative ring, the elements
+`(A, m) j` and `(A', m) j` of `𝒢_n(R)` are conjugate by an element `(g, 1)` exactly when the
+bilinear forms `(x, y) ↦ xᵀ A y` and `(x, y) ↦ xᵀ A' y` are isometric, since conjugation by
+`(g, 1)` replaces `A` by `g A gᵀ`. -/
+theorem exists_inl_conj_eq_iff_equivalent (A A' : GL n R) (m : Rˣ) :
+    (∃ g : GL n R, inl (g, 1) * (inl (A, m) * j n R) * (inl (g, 1))⁻¹ = inl (A', m) * j n R) ↔
+      (toBilin' (A : Matrix n n R)).Equivalent (toBilin' (A' : Matrix n n R)) := by
+  rw [equivalent_toBilin'_iff_exists_mul_mul_transpose_eq]
+  refine exists_congr fun g ↦ ?_
+  rw [inl_mul_inl_mul_j_mul_inv, inv_one, one_smul, mul_left_inj, inl_inj, Prod.mk.injEq,
+    and_iff_left rfl, Units.ext_iff, coe_mul, coe_mul, coe_inverseTranspose, inv_inv]
 
 end CommRing
 
@@ -201,14 +206,9 @@ theorem exists_inl_conj_eq_iff {A A' : GL n K} (hA : (A : Matrix n n K).IsSymm)
     have hnd (M : GL n K) : (toBilin' (M : Matrix n n K)).Nondegenerate :=
       LinearMap.BilinForm.nondegenerate_toBilin'_of_det_ne_zero' _
         (M.isUnit.map detMonoidHom).ne_zero
-    obtain ⟨g, hg⟩ := equivalent_toBilin'_iff_exists_mul_mul_transpose_eq.mp <|
+    exact (exists_inl_conj_eq_iff_equivalent A A' m).mpr <|
       (isSymm_toBilin'_iff_isSymm.mpr hA).equivalent_of_finrank_eq_of_isAlt_iff
         (isSymm_toBilin'_iff_isSymm.mpr hA') hsq (hnd A) (hnd A') rfl halt
-    refine ⟨g, ?_⟩
-    rw [inl_mul_inl_mul_j_mul_inv, inv_one, one_smul]
-    congr 3
-    ext : 1
-    rw [coe_mul, coe_mul, coe_inverseTranspose, inv_inv, hg]
 
 /-- **Conjugacy of `(A, m) j` in `𝒢_n(K)`.** Over a field in which every element is a square,
 and for symmetric `A` and `A'`, the elements `(A, m) j` and `(A', m) j` are conjugate in `𝒢_n(K)`

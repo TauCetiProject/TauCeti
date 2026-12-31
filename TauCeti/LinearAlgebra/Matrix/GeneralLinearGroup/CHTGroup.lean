@@ -83,6 +83,8 @@ element of `F`.
 * `TauCeti.CHTGroup.isPGroup_ker_map`: the kernel of `𝒢_n(R) → 𝒢_n(S)` is a `p`-group when `p` is
   nilpotent in `R` and the kernel of `R → S` consists of nilpotent elements.
 * `TauCeti.CHTGroup.sq_eq_inl`: `γ² = (h_γ, ν(γ)²)`.
+* `TauCeti.CHTGroup.exists_conj_eq_inl_conj`: outside the identity component, every conjugate is a
+  conjugate by an element of the identity component.
 * `TauCeti.CHTGroup.exists_squareGL_conj_eq`: for `γ` outside the identity component, conjugating
   `γ` conjugates `h_γ` by an element of `GL_n(R)`.
 * `TauCeti.CHTGroup.mem_invariants_adjoint_iff`: the invariants of `Mₙ(R)` are the scalars `a · 1`
@@ -321,30 +323,32 @@ theorem squareGL_pow (x : CHTGroup n R) (k : ℕ) : squareGL (x ^ k) = squareGL 
 theorem squareGL_pow_orderOf (x : CHTGroup n R) : squareGL x ^ orderOf x = 1 := by
   rw [← squareGL_pow, pow_orderOf_eq_one, squareGL_one]
 
-/-- For `γ` outside the identity component, a conjugate of `γ` in `𝒢_n(R)` has square with
-`GL_n(R)`-component conjugate to that of `γ²` in `GL_n(R)`. This fails in the identity component,
-where conjugation by `j` replaces `g²` by a multiple of its inverse transpose. -/
-theorem exists_squareGL_conj_eq {x : CHTGroup n R} (hx : x.right ≠ 1) (z : CHTGroup n R) :
-    ∃ g : GL n R, squareGL (z * x * z⁻¹) = g * squareGL x * g⁻¹ := by
-  have key (w : GL n R × Rˣ) :
-      squareGL (inl w * x * (inl w)⁻¹) = w.1 * squareGL x * w.1⁻¹ := by
-    rw [squareGL, conj_pow, sq_eq_inl, ← map_inv, ← map_mul, ← map_mul, left_inl]
-    simp
+/-- Off the identity component every conjugate is a conjugate by an element of the identity
+component: for `x` outside it, `z x z⁻¹ = w x w⁻¹` for some `w = (g, a)`. If `z` also lies outside
+it, then `z = w x` with `w` inside, and `x` commutes with itself. -/
+theorem exists_conj_eq_inl_conj {x : CHTGroup n R} (hx : x.right ≠ 1) (z : CHTGroup n R) :
+    ∃ w : GL n R × Rˣ, z * x * z⁻¹ = inl w * x * (inl w)⁻¹ := by
   rcases eq_inl_or_eq_inl_mul_j z with hz | hz
-  · exact ⟨z.left.1, by rw [← key, ← hz]⟩
-  · -- `z` and `x` both lie outside the identity component, so `z = w x` with `w` inside it, and
-    -- `x` commutes with itself.
-    have hr : (z * x⁻¹).right = 1 := by
+  · exact ⟨z.left, by rw [← hz]⟩
+  · have hr : (z * x⁻¹).right = 1 := by
       have hzr : z.right = .ofAdd 1 := by rw [hz]; simp
       have hxr := (Multiplicative.eq_one_or_eq_ofAdd_one x.right).resolve_left hx
       rw [mul_right, inv_right, hzr, hxr, mul_inv_cancel]
     have hw : z = inl (z * x⁻¹).left * x := by
       rw [inl_left_of_right_eq_one hr, inv_mul_cancel_right]
-    refine ⟨(z * x⁻¹).left.1, ?_⟩
-    rw [← key]
-    congr 1
+    refine ⟨(z * x⁻¹).left, ?_⟩
     conv_lhs => rw [hw]
     group
+
+/-- For `γ` outside the identity component, a conjugate of `γ` in `𝒢_n(R)` has square with
+`GL_n(R)`-component conjugate to that of `γ²` in `GL_n(R)`. This fails in the identity component,
+where conjugation by `j` replaces `g²` by a multiple of its inverse transpose. -/
+theorem exists_squareGL_conj_eq {x : CHTGroup n R} (hx : x.right ≠ 1) (z : CHTGroup n R) :
+    ∃ g : GL n R, squareGL (z * x * z⁻¹) = g * squareGL x * g⁻¹ := by
+  obtain ⟨w, hw⟩ := exists_conj_eq_inl_conj hx z
+  refine ⟨w.1, ?_⟩
+  rw [hw, squareGL, conj_pow, sq_eq_inl, ← map_inv, ← map_mul, ← map_mul, left_inl]
+  simp
 
 end squareGL
 
