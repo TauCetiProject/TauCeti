@@ -166,6 +166,10 @@ def levelSet (m n : ℕ) : Set ↥(vertices n) :=
 theorem mem_levelSet {m n : ℕ} {y : ↥(vertices n)} :
     y ∈ levelSet m n ↔ (y : Plane) ∈ vertices m := .rfl
 
+/-- The set `levelSet m n` consists of the vertices of level `n` that lie in `V_m`. -/
+theorem levelSet_def (m n : ℕ) : levelSet m n = {y : ↥(vertices n) | (y : Plane) ∈ vertices m} :=
+  (rfl)
+
 /-- The sets `V_m`, read among the vertices of level `n`, increase with `m`. -/
 theorem monotone_levelSet (n : ℕ) : Monotone fun m ↦ levelSet m n :=
   fun _ _ h _ hy ↦ monotone_vertices h hy

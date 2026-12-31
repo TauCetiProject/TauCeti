@@ -49,6 +49,9 @@ disjoint hits of the vertices of the coarser one.
 * `MeasureTheory.Adapted.isStoppingTime_disjointHits`: for an adapted process, the successive
   disjoint hits of a measurable set are stopping times.
 
+* `TauCeti.Probability.disjointHits_ne_top`: a path that visits each point of a set `A` with at
+  least two points infinitely often has only finite disjoint hits of `A`.
+
 ## References
 
 * M. T. Barlow, *Diffusions on fractals*, in *Lectures on probability theory and statistics*
@@ -282,6 +285,30 @@ theorem disjointHits_eq_natCast (hA : ∀ k, ω k ∈ A) (hω : ∀ k, ω (k + 1
     exact hittingAfter_eq_start ⟨hA (k + 1), hω k⟩
 
 /-! ### Stopping times and measurability -/
+
+/-! ### Finiteness -/
+
+/-- If a set `A` has at least two points and a path visits each point of `A` infinitely often,
+then every disjoint hit of `A` occurs in finite time. -/
+theorem disjointHits_ne_top (hA : A.Nontrivial) (hω : ∀ y ∈ A, {t | ω t = y}.Infinite) (k : ℕ) :
+    disjointHits A ω k ≠ ⊤ := by
+  induction k with
+  | zero =>
+    obtain ⟨y, hy, -⟩ := hA
+    obtain ⟨s, hs⟩ := (hω y hy).nonempty
+    have hle : disjointHits A ω 0 ≤ s := by
+      rw [disjointHits_zero]
+      exact hittingAfter_le_of_mem (Nat.zero_le s) (hs ▸ hy)
+    exact ne_top_of_le_ne_top WithTop.coe_ne_top hle
+  | succ k ih =>
+    obtain ⟨t, ht⟩ := WithTop.exists_eq_natCast ih
+    obtain ⟨z, hzA, hz⟩ := hA.exists_ne (ω t)
+    obtain ⟨s, hs⟩ := (hω z hzA).exists_gt t
+    have hsA : ω s ∈ A \ {ω t} := ⟨hs.1 ▸ hzA, hs.1 ▸ hz⟩
+    have hle : disjointHits A ω (k + 1) ≤ s := by
+      rw [disjointHits_succ_of_eq ht]
+      exact hittingAfter_le_of_mem (Nat.succ_le_of_lt hs.2) hsA
+    exact ne_top_of_le_ne_top WithTop.coe_ne_top hle
 
 section Measurability
 
