@@ -15,17 +15,19 @@ import TauCeti.Probability.Process.HittingTime.InverseClock
 /-!
 # Substitution of the inverse clock in Stieltjes integrals
 
-Let `f` be a Stieltjes function on a time axis with a least element `⊥`, for instance on `ℝ≥0`, and
-let `T s = inf {t | s < f t}` be the first time at which `f` exceeds the level `s`. The levels that
-the clock `f` passes are the `s ≥ f ⊥` with `T s ≠ ⊤`. The image of Lebesgue measure on these levels
-under `T` is the Stieltjes measure of `f`, so integrals against `f` are Lebesgue integrals:
-`∫ g df = ∫ g (T s) ds`. The clock `f` may have jumps and intervals on which it is constant, and the
-time axis may have gaps. The Stieltjes measure is `StieltjesFunction.toMeasure`; on a densely
-ordered time axis it is Mathlib's `StieltjesFunction.measure`, by
-`StieltjesFunction.toMeasure_eq_measure`.
+Let `f` be a Stieltjes function on a conditionally complete time axis with a least element `⊥`, for
+instance on `ℝ≥0`, and let `T s = inf {t | s < f t}` be the first time at which `f` exceeds the
+level `s`. The levels that the clock `f` passes are the `s ≥ f ⊥` with `T s ≠ ⊤`. The image of
+Lebesgue measure on these levels under `T` is the Stieltjes measure of `f`, so integrals against `f`
+are Lebesgue integrals: `∫ g df = ∫ g (T s) ds`. The clock `f` may have jumps and intervals on which
+it is constant, and the time axis may have gaps. The Stieltjes measure is
+`StieltjesFunction.toMeasure`; on a densely ordered time axis it is Mathlib's
+`StieltjesFunction.measure`, by `StieltjesFunction.toMeasure_eq_measure`.
 
 ## Main results
 
+* `StieltjesFunction.preimage_hittingAfter_Ioi_Ioc_ae_eq`: the preimage of `(a, b]` under the
+  inverse clock is `(f a, f b]`, up to a null set.
 * `StieltjesFunction.map_hittingAfter_Ioi`: the image of Lebesgue measure under the inverse clock.
 * `StieltjesFunction.lintegral_toMeasure_eq_lintegral_hittingAfter_Ioi`,
   `StieltjesFunction.integral_toMeasure_eq_integral_hittingAfter_Ioi`: the substitution formulas.
@@ -53,9 +55,10 @@ namespace StieltjesFunction
 variable {R : Type*} [ConditionallyCompleteLinearOrder R] [OrderBot R] [TopologicalSpace R]
   [OrderTopology R]
 
-/-- The levels `s ≥ f ⊥` with a finite inverse clock in `(a, b]` form the interval from `f a` to
-`f b`, up to its endpoints. -/
-private theorem preimage_hittingAfter_Ioi_Ioc_ae_eq (f : StieltjesFunction R) (a b : R) :
+/-- **The preimage of an interval under the inverse clock.** The levels `s ≥ f ⊥` that `f` exceeds
+at some time, and whose inverse `inf {t | s < f t}` is in `(a, b]`, form the interval `(f a, f b]`,
+up to a Lebesgue null set. -/
+theorem preimage_hittingAfter_Ioi_Ioc_ae_eq (f : StieltjesFunction R) (a b : R) :
     ((fun s ↦ (hittingAfter f (Ioi s) ⊥).untopA) ⁻¹' Ioc a b ∩
       {s | f ⊥ ≤ s ∧ hittingAfter f (Ioi s) ⊥ ≠ ⊤} : Set ℝ) =ᵐ[volume] Ioc (f a) (f b) := by
   have hc := isRightContinuous_iff_continuousWithinAt_Ici.2 f.right_continuous

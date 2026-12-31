@@ -31,8 +31,9 @@ of an extended nonnegative function over shrinking balls by its value there.
 On a linear order, let `h` be integrable on an interval `(a, t]` of finite measure, with `a < t`.
 If `{t}` has positive mass, then the averages of `h` over the intervals `(s, t]` converge to its
 average over `{t}` as `s` increases to `t`. For values in a complete space this average is `h t`.
-For a σ-finite measure and almost every `t`, if `t` has an immediate predecessor `p`, then
-`(p, t] = {t}` and the average of `h` over `(p, t]` is `h t`, with no integrability assumption.
+If the order topology is second countable, then for a σ-finite measure and almost every `t`, if `t`
+has an immediate predecessor `p`, then `(p, t] = {t}` and the average of `h` over `(p, t]` is `h t`,
+with no integrability assumption.
 
 ## Main results
 
@@ -53,8 +54,9 @@ For a σ-finite measure and almost every `t`, if `t` has an immediate predecesso
 * `MeasureTheory.IntegrableOn.tendsto_setAverage_Ioc_nhdsLT`: convergence of the averages over
   `(s, t]` to the average over `{t}`, for a function integrable on some `(a, t]` of finite measure
   and `{t}` of positive mass.
-* `MeasureTheory.ae_setAverage_Ioc_eq_of_covBy`: for a σ-finite measure, the average over `(p, t]`
-  is the value at `t`, for almost every `t` with an immediate predecessor `p`.
+* `MeasureTheory.ae_setAverage_Ioc_eq_of_covBy`: for a σ-finite measure on a linear order with a
+  second-countable order topology, the average over `(p, t]` is the value at `t`, for almost every
+  `t` with an immediate predecessor `p`.
 -/
 
 public section
@@ -171,9 +173,10 @@ theorem IntegrableOn.tendsto_setAverage_Ioc_nhdsLT [OpensMeasurableSpace R]
     filter_upwards [Ioo_mem_nhdsLT hat] with s hs
     rw [sub_eq_iff_eq_add', setIntegral_Ioc_add_setIntegral_Ioc hs.1.le hs.2.le hh]
 
-/-- **Averages over the gaps of a linear order.** Let `μ` be σ-finite. For almost every point `t`,
-if `t` has an immediate predecessor `p`, then the average of `h` over `(p, t] = {t}` is `h t`. Only
-the singletons need to be measurable. -/
+/-- **Averages over the gaps of a linear order.** Let `μ` be a σ-finite measure on a linear order
+with a second-countable order topology, and let `h` have values in a complete space. For almost
+every point `t`, if `t` has an immediate predecessor `p`, then the average of `h` over
+`(p, t] = {t}` is `h t`. Only the singletons need to be measurable. -/
 theorem ae_setAverage_Ioc_eq_of_covBy [SecondCountableTopology R] [MeasurableSingletonClass R]
     [SigmaFinite μ] [CompleteSpace E] (h : R → E) :
     ∀ᵐ t ∂μ, ∀ p, p ⋖ t → ⨍ u in Ioc p t, h u ∂μ = h t := by

@@ -17,11 +17,12 @@ import TauCeti.Probability.Process.HittingTime.InverseClock
 /-!
 # Differentiation from the left for Stieltjes measures
 
-Let `f` be a Stieltjes function on a time axis with a least element, and let `h` be locally
-integrable for the Stieltjes measure `df`. For `df`-almost every time `t`, the averages of `h` over
-the intervals `(s, t]` converge to `h t` as `s` increases to `t`. The intervals lie on one side of
-`t` and `df` need not be doubling, so this is not an instance of the differentiation theorem for a
-Vitali family given by balls.
+Let `f` be a Stieltjes function on a time axis which is a conditionally complete linear order with a
+least element and a second-countable order topology, and let `h` be locally integrable for the
+Stieltjes measure `df`. For `df`-almost every time `t`, the averages of `h` over the intervals
+`(s, t]` converge to `h t` as `s` increases to `t`. The intervals lie on one side of `t` and `df`
+need not be doubling, so this is not an instance of the differentiation theorem for a Vitali family
+given by balls.
 
 The time axis may have gaps. If `p` is the immediate predecessor of `t` then no times increase
 strictly to `t`, and the statement is replaced by its discrete form, which holds for every σ-finite

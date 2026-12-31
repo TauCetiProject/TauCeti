@@ -11,6 +11,7 @@ public import TauCeti.Probability.Process.FiniteVariation
 
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.MeasureTheory.Measure.Stieltjes.Density
+import TauCeti.MeasureTheory.Measure.Stieltjes.Variation
 import TauCeti.Probability.Process.Predictable.Variation
 import TauCeti.Probability.Process.Stieltjes.Variation
 import TauCeti.Topology.Order.LeftStep.Basic
@@ -18,12 +19,13 @@ import TauCeti.Topology.Order.LeftStep.Basic
 /-!
 # Predictable densities of processes of finite variation
 
-Let `A` be a predictable process of finite variation, with values in a Banach space with the
-Radon–Nikodým property, and let `V` be its variation process. Along each path, `dA` has a density
-for `dV`. This file shows that the densities of all the paths can be chosen as one predictable
-process: there is a predictable `g` with `‖g‖ ≤ 1` and `A t - A s = ∫ u in (s, t], g u dV` for all
-`s ≤ t`. More generally `V` can be replaced by every predictable nondecreasing right-continuous
-process whose increments dominate those of `A`.
+Let `A` be a predictable process of finite variation, on a time axis which is a conditionally
+complete linear order with a least element and a second-countable order topology. Let the values of
+`A` be in a Banach space with the Radon–Nikodým property, and let `V` be the variation process of
+`A`. Along each path, `dA` has a density for `dV`. This file shows that the densities of all the
+paths can be chosen as one predictable process: there is a predictable `g` with `‖g‖ ≤ 1` and
+`A t - A s = ∫ u in (s, t], g u dV` for all `s ≤ t`. More generally `V` can be replaced by every
+predictable nondecreasing right-continuous process whose increments dominate those of `A`.
 
 For a real process `X` the density is a sign. There is a predictable process `K` with values in
 `{1, -1}` such that `dX = K dV` and `dV = K dX`, and a predictable set which carries the positive
@@ -109,7 +111,7 @@ theorem exists_setIntegral_Ioc_eq_sub_of_norm_sub_le (hF : HasRNP F)
     exact StronglyMeasurable.limUnder hq
   refine ⟨_, hg.ite_norm_le 1, fun t ω ↦ ?_, fun ω s t hst ↦ ?_⟩
   · split_ifs with h <;> simp [h]
-  · refine hF.setIntegral_Ioc_eq_sub_of_tendsto_leftStep (hW_rc ω) (hAW ω) hS hS'
+  · refine hF.setIntegral_Ioc_eq_sub_of_tendsto_inv_smul_sub (hW_rc ω) (hAW ω) hS hS'
       (fun u c hc hu ↦ ?_) hst
     have h : limUnder atTop (q · u ω) = c := hu.limUnder_eq
     rw [h, ite_eq_left hc]
@@ -135,8 +137,11 @@ theorem exists_setIntegral_Ioc_variationProcess_eq_sub (hF : HasRNP F)
   obtain ⟨g, hg, hg1, hint⟩ := hA.exists_setIntegral_Ioc_eq_sub_of_norm_sub_le hF
     (hA.variationProcess hc) (fun ω ↦ (hfv ω).isRightContinuous_variationProcess (hc ω) ⊥)
     hle
-  exact ⟨g, hg, hg1, fun ω ↦ (hfv ω).ae_norm_eq_one_of_setIntegral_Ioc_variationProcess (hc ω)
-    hg.stronglyMeasurable_path.aestronglyMeasurable (.of_forall (hg1 · ω)) (hint ω), hint⟩
+  refine ⟨g, hg, hg1, fun ω ↦ ?_, hint⟩
+  have h := hint ω
+  simp only [variationProcess_apply] at h ⊢
+  exact (hfv ω).ae_norm_eq_one_of_setIntegral_Ioc_variationOnFromTo (hc ω)
+    hg.stronglyMeasurable_path.aestronglyMeasurable (.of_forall (hg1 · ω)) h
 
 variable {X : ι → Ω → ℝ}
 

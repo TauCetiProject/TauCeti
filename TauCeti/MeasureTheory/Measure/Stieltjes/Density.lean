@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
-public import TauCeti.Order.LeftStep
 
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.MeasureTheory.VectorMeasure.AddContent
@@ -19,27 +18,28 @@ import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.BoundedDensity
 /-!
 # Densities with respect to a Stieltjes measure
 
-Let `v` be a nondecreasing right-continuous real function on a time axis with a least element, and
-let `f` be a function with values in a Banach space `F` whose increments are dominated by those of
-`v`: `‖f t - f s‖ ≤ v t - v s` for `s ≤ t`. The main example is a right-continuous function `f` of
-locally bounded variation and its accumulated variation `v`. If `F` has the Radon–Nikodým property,
-then `f` has a density `h` for the Stieltjes measure `dv`, bounded by one:
-`f t - f s = ∫ u in (s, t], h u dv`.
+Let `v` be a nondecreasing right-continuous real function on a time axis with a least element and
+compact closed intervals, and let `f` be a function with values in a Banach space `F` whose
+increments are dominated by those of `v`: `‖f t - f s‖ ≤ v t - v s` for `s ≤ t`. The main example is
+a right-continuous function `f` of locally bounded variation and its accumulated variation `v`. If
+`F` has the Radon–Nikodým property, then `f` has a density `h` for the Stieltjes measure `dv`,
+bounded by one: `f t - f s = ∫ u in (s, t], h u dv`. The time axis is a linear order with a
+second-countable order topology, and it may have gaps.
 
-The density is a derivative, by the results of
+If moreover the order is conditionally complete, the density is a derivative, by the results of
 `TauCeti/MeasureTheory/Measure/Stieltjes/Differentiation.lean`. For `dv`-almost every `t`, the
 difference quotients `(v t - v s)⁻¹ • (f t - f s)` converge to `h t` as `s` increases to `t`, and
 the quotient at the immediate predecessor of `t`, if there is one, equals `h t`. So `h` can be
-computed along the left steps of finite sets of times which fill the time axis. This form is the one
-used for processes: the quotients of two strongly predictable processes along a fixed sequence of
-finite sets are strongly predictable, so that the densities of all the paths can be chosen as one
-strongly predictable process.
+computed along times which approximate `t` from the left, for instance the left steps of finite sets
+of times which fill the time axis. This last form is the one used for processes: the quotients of
+two strongly predictable processes along a fixed sequence of finite sets are strongly predictable,
+so that the densities of all the paths can be chosen as one strongly predictable process.
 
 ## Main results
 
 * `TauCeti.HasRNP.exists_setIntegral_Ioc_stieltjesMeasureOfMono_eq_sub`: existence of the density.
-* `TauCeti.HasRNP.setIntegral_Ioc_eq_sub_of_tendsto_leftStep`: every limit of difference quotients
-  along left steps is a density.
+* `TauCeti.HasRNP.setIntegral_Ioc_eq_sub_of_tendsto_inv_smul_sub`: every limit of difference
+  quotients from the left is a density.
 
 ## References
 
@@ -102,10 +102,11 @@ private theorem exists_setIntegral_Ioc_eq_sub_min (hF : HasRNP F) (hv_rc : IsRig
   rw [← this, setIntegral_indicator measurableSet_Ioc,
     Measure.restrict_restrict measurableSet_Ioc]
 
-/-- **Density with respect to a Stieltjes measure.** Let `v` be right-continuous, and let `f` take
-values in a space with the Radon–Nikodým property, with `‖f t - f s‖ ≤ v t - v s` for `s ≤ t`, so
-that `v` is nondecreasing. Then there is a strongly measurable function `h`, bounded by
-one, with `f t - f s = ∫ u in (s, t], h u dv` for all `s ≤ t`. The function `v` can be unbounded. -/
+/-- **Density with respect to a Stieltjes measure.** On a linear order with a least element, compact
+closed intervals and a second-countable order topology, let `v` be right-continuous, and let `f`
+take values in a space with the Radon–Nikodým property, with `‖f t - f s‖ ≤ v t - v s` for `s ≤ t`,
+so that `v` is nondecreasing. Then there is a strongly measurable function `h`, bounded by one, with
+`f t - f s = ∫ u in (s, t], h u dv` for all `s ≤ t`. The function `v` can be unbounded. -/
 theorem exists_setIntegral_Ioc_stieltjesMeasureOfMono_eq_sub (hF : HasRNP F)
     (hv_rc : IsRightContinuous v) (hfv : ∀ s t, s ≤ t → ‖f t - f s‖ ≤ v t - v s) :
     ∃ h : ι → F, StronglyMeasurable h ∧ (∀ t, ‖h t‖ ≤ 1) ∧
@@ -143,28 +144,31 @@ theorem exists_setIntegral_Ioc_stieltjesMeasureOfMono_eq_sub (hF : HasRNP F)
 
 end Existence
 
-section LeftStep
+section Limit
 
 variable {ι F α : Type*} [ConditionallyCompleteLinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
   [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ι → F} {v : ι → ℝ} {l : Filter α}
 
-/-- **The density as a limit along left steps.** Let `v` be right-continuous, and let `f` take
-values in a space with the Radon–Nikodým property, with `‖f t - f s‖ ≤ v t - v s` for `s ≤ t`, so
-that `v` is nondecreasing. Let `p n t` be the left step of `t` along a family of finite sets `S n`,
-indexed by a filter. Assume that `p n t` is eventually the immediate predecessor of `t` if there is
-one, and that it converges to `t` strictly from the left if `t ≠ ⊥` has no predecessor. At the
-initial time `p n ⊥ = ⊥`, and nothing is assumed.
+/-- **The density as a limit of difference quotients.** On a conditionally complete linear order
+with a least element and a second-countable order topology, let `v` be right-continuous, and let `f`
+take values in a space with the Radon–Nikodým property, with `‖f t - f s‖ ≤ v t - v s` for `s ≤ t`,
+so that `v` is nondecreasing. Let `p n t` be times approximating `t` along a filter. Assume that
+`p n t` is eventually the immediate predecessor of `t` if there is one, and that it converges to `t`
+strictly from the left if `t ≠ ⊥` has no predecessor. Nothing is assumed at the initial time.
+Examples are the left steps of `t` along finite sets of times which fill the time axis, and on
+`ℝ≥0` the backward shifts `t - ε n`, with `ε n > 0` converging to `0`.
 
 If `g t` is the limit of `(v t - v (p n t))⁻¹ • (f t - f (p n t))` whenever this limit exists and
 has norm at most one, then `f t - f s = ∫ u in (s, t], g u dv` for all `s ≤ t`. The value of `g` at
 the other times is not constrained: they form a null set for `dv`. -/
-theorem setIntegral_Ioc_eq_sub_of_tendsto_leftStep (hF : HasRNP F)
+theorem setIntegral_Ioc_eq_sub_of_tendsto_inv_smul_sub (hF : HasRNP F)
     (hv_rc : IsRightContinuous v) (hfv : ∀ s t, s ≤ t → ‖f t - f s‖ ≤ v t - v s)
-    {S : α → Finset ι} (hS : ∀ p t, p ⋖ t → ∀ᶠ n in l, (S n).leftStep t = p)
-    (hS' : ∀ t, t ≠ ⊥ → (∀ p, ¬ p ⋖ t) → Tendsto (fun n ↦ (S n).leftStep t) l (𝓝[<] t))
-    {g : ι → F} (hg : ∀ t c, ‖c‖ ≤ 1 → Tendsto (fun n ↦ (v t - v ((S n).leftStep t))⁻¹ •
-      (f t - f ((S n).leftStep t))) l (𝓝 c) → g t = c) {s t : ι} (hst : s ≤ t) :
+    {p : α → ι → ι} (hp : ∀ q t, q ⋖ t → ∀ᶠ n in l, p n t = q)
+    (hp' : ∀ t, t ≠ ⊥ → (∀ q, ¬ q ⋖ t) → Tendsto (p · t) l (𝓝[<] t))
+    {g : ι → F} (hg : ∀ t c, ‖c‖ ≤ 1 →
+      Tendsto (fun n ↦ (v t - v (p n t))⁻¹ • (f t - f (p n t))) l (𝓝 c) → g t = c)
+    {s t : ι} (hst : s ≤ t) :
     ∫ u in Ioc s t, g u ∂stieltjesMeasureOfMono v = f t - f s := by
   have := hF.completeSpace
   have hv := monotone_of_norm_sub_le hfv
@@ -174,15 +178,15 @@ theorem setIntegral_Ioc_eq_sub_of_tendsto_leftStep (hF : HasRNP F)
   rw [← hint s t hst]
   refine setIntegral_congr_ae measurableSet_Ioc ?_
   filter_upwards [hv.ae_tendsto_inv_smul_sub_nhdsLT hv_rc hloc hint,
-    hv.ae_inv_smul_sub_eq_of_covBy hv_rc fun p t hp ↦ hint p t hp.le] with u hu hup hus
+    hv.ae_inv_smul_sub_eq_of_covBy hv_rc fun q t hq ↦ hint q t hq.le] with u hu hup hus
   refine hg u _ (h1 u) ?_
-  by_cases hcov : ∃ p, p ⋖ u
-  · obtain ⟨p, hp⟩ := hcov
-    refine tendsto_const_nhds.congr' ((hS p u hp).mono fun n hn ↦ ?_)
-    simp only [hn, hup p hp]
-  · exact hu.comp (hS' u hus.1.ne_bot (not_exists.1 hcov))
+  by_cases hcov : ∃ q, q ⋖ u
+  · obtain ⟨q, hq⟩ := hcov
+    refine tendsto_const_nhds.congr' ((hp q u hq).mono fun n hn ↦ ?_)
+    simp only [hn, hup q hq]
+  · exact hu.comp (hp' u hus.1.ne_bot (not_exists.1 hcov))
 
-end LeftStep
+end Limit
 
 end HasRNP
 

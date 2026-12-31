@@ -5,20 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.EMetricSpace.VariationOnFromTo
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
+import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
+import TauCeti.Topology.EMetricSpace.BoundedVariation.Domination
 import TauCeti.Topology.EMetricSpace.BoundedVariation.RightContinuous
 import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 
 /-!
 # The Stieltjes measure of the cumulative variation
 
-Let `f` be a right-continuous function of locally bounded variation on a linear order, which may
-have gaps, with values in a pseudo-extended-metric space. Its cumulative variation
-`|f| = variationOnFromTo f univ x₀` from a base point `x₀` is monotone and right-continuous, so it
-has a Stieltjes measure `d|f| = stieltjesMeasureOfMono |f|`. This file computes the mass of
-`(a, b]` for this measure, and shows that for `a ≤ b` it is at least the distance between `f a`
-and `f b`.
+Let `f` be a right-continuous function of locally bounded variation on a linear order with compact
+closed intervals and a second-countable order topology, which may have gaps, with values in a
+pseudo-extended-metric space. Its cumulative variation `|f| = variationOnFromTo f univ x₀` from a
+base point `x₀` is monotone and right-continuous, so it has a Stieltjes measure
+`d|f| = stieltjesMeasureOfMono |f|`. This file computes the mass of `(a, b]` for this measure, and
+shows that for `a ≤ b` it is at least the distance between `f a` and `f b`.
+
+Suppose moreover that `f` has values in a normed space and has a density `g` for `d|f|`, that is
+`f t - f s = ∫ u in (s, t], g u d|f|` for all `s ≤ t`. If `‖g‖ ≤ 1` almost everywhere for `d|f|`,
+then `‖g‖ = 1` almost everywhere.
 
 ## Main statements
 
@@ -26,11 +33,14 @@ and `f b`.
   is `ENNReal.ofReal (|f| b - |f| a)`, that is `|f| b - |f| a` if `a ≤ b` and `0` otherwise.
 * `LocallyBoundedVariationOn.edist_le_stieltjesMeasureOfMono_variationOnFromTo`: for `a ≤ b`,
   the distance between `f a` and `f b` is at most the mass of `(a, b]`.
+* `LocallyBoundedVariationOn.ae_norm_eq_one_of_setIntegral_Ioc_variationOnFromTo`: a density of `f`
+  for `d|f|` bounded by one has norm one almost everywhere.
 -/
 
 public section
 
 open MeasureTheory Set TauCeti
+open scoped ENNReal
 
 namespace LocallyBoundedVariationOn
 
@@ -57,5 +67,48 @@ theorem edist_le_stieltjesMeasureOfMono_variationOnFromTo
     edist (f a) (f b) ≤ stieltjesMeasureOfMono (variationOnFromTo f univ x₀) (Ioc a b) := by
   rw [hf.stieltjesMeasureOfMono_variationOnFromTo_Ioc hf_rc]
   exact hf.edist_le_ofReal_variationOnFromTo_sub (mem_univ _) (mem_univ _) (mem_univ _) hab
+
+/-- **The density of a function for its variation has norm one.** Let `g` be a density of a
+right-continuous function `f` of locally bounded variation for its cumulative variation from a base
+point `a`, with `‖g‖ ≤ 1` almost everywhere. Then `‖g‖ = 1` almost everywhere. The order need not
+have a least element. -/
+theorem ae_norm_eq_one_of_setIntegral_Ioc_variationOnFromTo {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f g : R → F} {a : R} (hf : LocallyBoundedVariationOn f univ)
+    (hf_rc : IsRightContinuous f)
+    (hgm : AEStronglyMeasurable g (stieltjesMeasureOfMono (variationOnFromTo f univ a)))
+    (hg : ∀ᵐ t ∂stieltjesMeasureOfMono (variationOnFromTo f univ a), ‖g t‖ ≤ 1)
+    (hint : ∀ s t, s ≤ t →
+      ∫ u in Ioc s t, g u ∂stieltjesMeasureOfMono (variationOnFromTo f univ a) = f t - f s) :
+    ∀ᵐ t ∂stieltjesMeasureOfMono (variationOnFromTo f univ a), ‖g t‖ = 1 := by
+  set V := variationOnFromTo f univ a
+  set μ := stieltjesMeasureOfMono V
+  have hV : Monotone V := monotoneOn_univ.1 (variationOnFromTo.monotoneOn hf (mem_univ _))
+  have hV_rc : IsRightContinuous V := hf.isRightContinuous_variationOnFromTo hf_rc a
+  have key (s b : R) : ∀ᵐ t ∂μ, t ∈ Ioc s b → ‖g t‖ = 1 := by
+    rcases le_total b s with hbs | hsb
+    · simp [Ioc_eq_empty_of_le hbs]
+    have hfin : μ (Ioc s b) ≠ ∞ := stieltjesMeasureOfMono_Ioc_ne_top _ _ _
+    have hgi : IntegrableOn g (Ioc s b) μ :=
+      .of_bound hfin.lt_top hgm.restrict 1 (ae_restrict_of_ae hg)
+    -- The variation of `f` on `[s, b]` is at most the integral of `‖g‖`.
+    have hle : V b - V s ≤ ∫ t in Ioc s b, ‖g t‖ ∂μ := by
+      refine (ENNReal.ofReal_le_ofReal_iff (integral_nonneg fun _ ↦ norm_nonneg _)).1 ?_
+      rw [hf.ofReal_variationOnFromTo_sub (mem_univ _) (mem_univ _) (mem_univ _), univ_inter]
+      refine (eVariationOn.le_of_edist_le fun x hx y hy _ ↦ ?_).trans
+        ((eVariationOn.mono _ Icc_subset_Iic_self).trans hgi.eVariationOn_integral_Ioc_le)
+      rw [hint _ _ hx.1, hint _ _ hy.1, edist_sub_right]
+    have hone : ∫ t in Ioc s b, ‖g t‖ ∂μ = ∫ _ in Ioc s b, (1 : ℝ) ∂μ := by
+      refine le_antisymm (integral_mono_ae hgi.norm (integrableOn_const hfin)
+        (ae_restrict_of_ae hg)) ?_
+      rwa [setIntegral_const, hV.measureReal_stieltjesMeasureOfMono_Ioc hV_rc hsb, smul_eq_mul,
+        mul_one]
+    exact (ae_restrict_iff' measurableSet_Ioc).1 <| (integral_eq_iff_of_ae_le hgi.norm
+      (integrableOn_const hfin) (ae_restrict_of_ae hg)).1 hone
+  have : Nonempty R := ⟨a⟩
+  obtain ⟨x, y, -, hxy⟩ := exists_monotone_Ioc_iUnion_eq_compl_botSet (R := R)
+  filter_upwards [ae_all_iff.2 fun n ↦ key (x n) (y n),
+    measure_eq_zero_iff_ae_notMem.1 (stieltjesMeasureOfMono_botSet V)] with t ht hbot
+  obtain ⟨n, hn⟩ := mem_iUnion.1 (hxy.ge hbot)
+  exact ht n hn
 
 end LocallyBoundedVariationOn
