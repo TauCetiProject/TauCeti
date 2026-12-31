@@ -262,8 +262,10 @@ theorem symmetricAlgebraHilbertIdeal_le_ker_iff {R M B : Type*} [CommRing R] [Ad
     simp [RingHom.mem_ker, h p hp, hp₀]⟩
   have h₀ := h (sub_algebraMap_algebraMapInv_mem_symmetricAlgebraHilbertIdeal hp)
   rw [RingHom.mem_ker, RingHom.coe_coe] at h₀
-  rw [← f.commutes, ← sub_add_cancel p (algebraMap R _ (SymmetricAlgebra.algebraMapInv p)), map_add,
-    h₀, zero_add, sub_add_cancel]
+  -- `B` is only a semiring, so `f` is applied to a sum and not to a difference.
+  calc f p = f (p - algebraMap R _ (SymmetricAlgebra.algebraMapInv p)) +
+        f (algebraMap R _ (SymmetricAlgebra.algebraMapInv p)) := by rw [← map_add, sub_add_cancel]
+    _ = algebraMap R B (SymmetricAlgebra.algebraMapInv p) := by rw [h₀, zero_add, f.commutes]
 
 /-- **Testing on geometric points.** Let `B` be a reduced algebra. A point `f` of `Spec (Sym M)`
 with values in `B` lies on the zero fibre exactly when its image under every homomorphism from `B`

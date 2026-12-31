@@ -270,6 +270,17 @@ theorem cotangentDualBaseChangeHom_toLinearMap :
       (cotangentDualBaseChangeEquiv R S H).toLinearMap :=
   (rfl)
 
+/-- The values of `cotangentDualBaseChangeHom` are those of `cotangentDualBaseChangeEquiv`. -/
+@[simp]
+theorem cotangentDualBaseChangeHom_apply
+    (x : S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    letI := adjointComodule (R := R) (H := H)
+    letI := adjointComodule (R := S) (H := S ⊗[R] H)
+    letI := Comodule.baseChange (R := R) (H := H)
+      (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
+    cotangentDualBaseChangeHom R S H x = cotangentDualBaseChangeEquiv R S H x :=
+  (rfl)
+
 /-- The comodule morphism `cotangentDualBaseChangeHom` is bijective. -/
 theorem cotangentDualBaseChangeHom_bijective :
     letI := adjointComodule (R := R) (H := H)
@@ -277,11 +288,7 @@ theorem cotangentDualBaseChangeHom_bijective :
     letI := Comodule.baseChange (R := R) (H := H)
       (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
     Function.Bijective (cotangentDualBaseChangeHom R S H) := by
-  let := adjointComodule (R := R) (H := H)
-  let := adjointComodule (R := S) (H := S ⊗[R] H)
-  let := Comodule.baseChange (R := R) (H := H)
-    (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
-  rw [← Comodule.Hom.coe_toLinearMap, cotangentDualBaseChangeHom_toLinearMap]
+  rw [funext cotangentDualBaseChangeHom_apply]
   exact (cotangentDualBaseChangeEquiv R S H).bijective
 
 end Adjoint

@@ -79,9 +79,7 @@ namespace Derivation
 
 open TauCeti
 
-universe u v
-
-variable {R S : Type u} {H : Type v} [CommRing R] [CommRing S] [Algebra R S] [CommRing H]
+variable {R S H : Type*} [CommRing R] [CommRing S] [Algebra R S] [CommRing H]
   [HopfAlgebra R H]
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]

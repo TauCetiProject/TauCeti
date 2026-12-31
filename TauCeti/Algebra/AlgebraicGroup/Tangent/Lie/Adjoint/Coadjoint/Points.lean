@@ -49,8 +49,8 @@ group in which the lifts of L-parameters take their values.
   ring.
 * `TauCeti.liftBaseChange_mem_coadjointNilpotentConePoints_iff_forall_isAlgClosed`: over a reduced
   algebra, it suffices to test the geometric points.
-* `TauCeti.liftBaseChange_comp_mem_coadjointNilpotentConePoints_of_isNilpotent`: a covector with
-  nilpotent values has trivial geometric points.
+* `TauCeti.liftBaseChange_comp_mem_coadjointNilpotentConePoints_of_isNilpotent`: the image in every
+  reduced algebra of a covector with nilpotent values lies on the cone.
 * `TauCeti.mem_coadjointNilpotentConePoints_of_comp_endOfPoint_eq_smul` and
   `TauCeti.mem_coadjointNilpotentConePoints_of_adjoin_eq`: linear forms `ψ` with
   `ψ ∘ Ad(g) = c • ψ` for a point `g` of `G`.
@@ -203,7 +203,7 @@ theorem liftBaseChange_mem_coadjointNilpotentConePoints_iff_forall_isAlgClosed {
   rw [liftBaseChange_mem_coadjointNilpotentConePoints_iff, coadjointNilpotentConeIdeal_def]
   exact Subalgebra.symmetricAlgebraHilbertIdeal_le_ker_iff_forall_isAlgClosed
 
-/-- **Nilpotent covectors have trivial geometric points.** If every value of the covector `ψ` is
+/-- **The geometric points of a nilpotent covector lie on the cone.** If every value of the covector `ψ` is
 nilpotent, then the image of `ψ` in every reduced algebra lies on the coadjoint nilpotent cone,
 because it is `0`. But `ψ` itself need not lie on the cone: if `G` is commutative, then `0` is the
 only point of the cone by `TauCeti.coadjointNilpotentConePoints_eq_singleton_zero_of_isCocomm`. -/
