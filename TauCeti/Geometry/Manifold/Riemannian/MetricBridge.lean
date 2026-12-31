@@ -85,6 +85,8 @@ corresponding constructions in Mathlib's `Geometry/Manifold/Riemannian/Basic.lea
   corners allowed, is Lipschitz near each point, and globally when the source is compact and
   preconnected. Read in charts, it is a `C¹` map on the convex range of the model, which is
   Lipschitz there, and the charts compare the Riemannian distances with the model distances.
+* `ContMDiffOn.locallyLipschitzOn_of_isOpen`: a map that is `C¹` on an open set is locally Lipschitz
+  there.
 
 ## References
 
@@ -780,6 +782,13 @@ theorem _root_.ContMDiffAt.exists_lipschitzOnWith {x : M} (hf : ContMDiffAt I J 
 distances. -/
 theorem _root_.ContMDiff.locallyLipschitz (hf : ContMDiff I J 1 f) : LocallyLipschitz f :=
   fun x ↦ (hf x).exists_lipschitzOnWith
+
+/-- A map between Riemannian manifolds that is `C¹` on an open set is locally Lipschitz there, for
+the Riemannian distances. -/
+theorem _root_.ContMDiffOn.locallyLipschitzOn_of_isOpen {O : Set M} (hf : ContMDiffOn I J 1 f O)
+    (hO : IsOpen O) : LocallyLipschitzOn O f := fun x hx ↦ by
+  obtain ⟨K, t, ht, hK⟩ := (hf.contMDiffAt (hO.mem_nhds hx)).exists_lipschitzOnWith
+  exact ⟨K, t, mem_nhdsWithin_of_mem_nhds ht, hK⟩
 
 /-- A `C¹` map from a compact preconnected Riemannian manifold to a Riemannian manifold is
 Lipschitz for the Riemannian distances. -/
