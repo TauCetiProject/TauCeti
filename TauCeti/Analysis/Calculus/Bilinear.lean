@@ -36,6 +36,9 @@ pairing `s ↦ B (u s) (v s)` which is constant has vanishing derivative `B u' v
   differentiable at `y`, with derivative the polarization of `B` evaluated at `y`.
 * `ContinuousLinearMap.hasFDerivAt_apply_self`, and its `fderiv` form
   `ContinuousLinearMap.fderiv_apply_self`.
+* `HasFDerivAt.isLittleO_fderiv_apply_self_sub`: near a zero `x₀` of a map `f` with derivative `L`,
+  the derivative of `x ↦ B (x - x₀) (x - x₀)` in the direction `f x` is that in the direction
+  `L (x - x₀)` up to `o(‖x - x₀‖ ^ 2)`.
 * `ContinuousLinearMap.inv_two_smul_apply_self_add_of_symm`,
   `ContinuousLinearMap.inv_two_smul_apply_self_smul` and
   `ContinuousLinearMap.exists_norm_inv_two_smul_apply_self_le`: the quadratic map
@@ -85,6 +88,7 @@ pairing `s ↦ B (u s) (v s)` which is constant has vanishing derivative `B u' v
 
 public section
 
+open Asymptotics
 open scoped Topology
 
 namespace TauCeti
@@ -156,6 +160,27 @@ theorem _root_.ContinuousLinearMap.hasFDerivAt_apply_self (B : E →L[𝕜] E �
 theorem _root_.ContinuousLinearMap.fderiv_apply_self (B : E →L[𝕜] E →L[𝕜] F) (y : E) :
     fderiv 𝕜 (fun z ↦ B z z) y = B.flip y + B y :=
   (ContinuousLinearMap.hasFDerivAt_apply_self B y).fderiv
+
+/-- **The derivative of a quadratic map along a map.** Let `f x₀ = 0` and let `L` be the derivative
+of `f` at `x₀`. As `x → x₀`, the derivative at `x` of `x ↦ B (x - x₀) (x - x₀)` in the direction
+`f x` differs from its derivative `B (x - x₀) (L (x - x₀)) + B (L (x - x₀)) (x - x₀)` in the
+direction `L (x - x₀)` by `o(‖x - x₀‖ ^ 2)`. -/
+theorem _root_.HasFDerivAt.isLittleO_fderiv_apply_self_sub {B : E →L[𝕜] E →L[𝕜] F}
+    {f : E → E} {L : E →L[𝕜] E} {x₀ : E} (hf : HasFDerivAt f L x₀) (hf₀ : f x₀ = 0) :
+    (fun x ↦ fderiv 𝕜 (fun x ↦ B (x - x₀) (x - x₀)) x (f x) -
+      (B (x - x₀) (L (x - x₀)) + B (L (x - x₀)) (x - x₀))) =o[𝓝 x₀] fun x ↦ ‖x - x₀‖ ^ 2 := by
+  have hg : (fun x ↦ ‖f x - L (x - x₀)‖) =o[𝓝 x₀] fun x ↦ ‖x - x₀‖ := by
+    simpa only [hf₀, sub_zero] using hf.isLittleO.norm_norm
+  have h₁ := (B.isBoundedBilinearMap.isBigO_comp (l := 𝓝 x₀) (g := fun x ↦ x - x₀)
+    (h := fun x ↦ f x - L (x - x₀))).trans_isLittleO ((isBigO_refl _ _).mul_isLittleO hg)
+  have h₂ := (B.isBoundedBilinearMap.isBigO_comp (l := 𝓝 x₀) (g := fun x ↦ f x - L (x - x₀))
+    (h := fun x ↦ x - x₀)).trans_isLittleO (hg.mul_isBigO (isBigO_refl _ _))
+  refine (h₁.add h₂).congr (fun x ↦ ?_) fun x ↦ (sq _).symm
+  have hd : HasFDerivAt (fun x ↦ B (x - x₀) (x - x₀)) (B.flip (x - x₀) + B (x - x₀)) x :=
+    (hasFDerivAt_comp_sub (f := fun z ↦ B z z) x₀).2 (B.hasFDerivAt_apply_self (x - x₀))
+  rw [hd.fderiv, _root_.add_apply, ContinuousLinearMap.flip_apply]
+  simp only [map_sub, _root_.sub_apply]
+  abel
 
 /-- For a symmetric continuous bilinear map `B` over a field in which `2 ≠ 0`, the quadratic map
 `z ↦ 2⁻¹ • B z z` is polarized by `B`: `2⁻¹ B (y + z) (y + z) = 2⁻¹ B y y + 2⁻¹ B z z + B y z`. -/

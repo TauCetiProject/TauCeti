@@ -29,7 +29,8 @@ meets (`TauCeti.IsComponentFamily.subset_of_isPreconnected`), and is closed when
 (`TauCeti.IsComponentFamily.isClosed`).
 
 A locally finite, pairwise disjoint family of closed connected sets is the family of connected
-components of its union (`LocallyFinite.isComponentFamily_iUnion`).
+components of its union (`LocallyFinite.isComponentFamily_iUnion`), and so is a pairwise disjoint
+family of open connected sets (`TauCeti.isComponentFamily_iUnion_of_isOpen`).
 -/
 
 public section
@@ -140,6 +141,19 @@ theorem _root_.LocallyFinite.isComponentFamily_iUnion {U : ι → Set X} (hf : L
       with z hz hzU
     obtain ⟨b, hb⟩ := mem_iUnion.1 hzU
     exact hdisj.eq (not_disjoint_iff.2 ⟨y, hy.2, hz hb⟩) ▸ hb
+  injective a b hab := hdisj.eq fun h ↦ by
+    rw [onFun, hab, disjoint_self] at h
+    exact (hc b).nonempty.ne_empty h
+  subset_iUnion := Subset.rfl
+
+/-- A pairwise disjoint family of open connected sets is the family of connected components of its
+union. -/
+theorem isComponentFamily_iUnion_of_isOpen {U : ι → Set X} (hU : ∀ a, IsOpen (U a))
+    (hc : ∀ a, IsConnected (U a)) (hdisj : Pairwise (Disjoint on U)) :
+    IsComponentFamily (⋃ a, U a) U where
+  nonempty a := (hc a).nonempty
+  eq_connectedComponentIn a _ hx :=
+    ((hc a).isPreconnected.connectedComponentIn_iUnion_eq hU hdisj hx).symm
   injective a b hab := hdisj.eq fun h ↦ by
     rw [onFun, hab, disjoint_self] at h
     exact (hc b).nonempty.ne_empty h

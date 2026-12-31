@@ -30,7 +30,7 @@ The mixing-time bounds use `⌈·⌉₊` and the convention `x / 0 = 0`, so they
 `Φ⋆ = 0`: when some set `A` with `0 < π(A) ≤ 1/2` has `Q(A, Aᶜ) = 0`, and when no such set exists.
 
 The bound on the mass that the chain started from `π` restricted to `A` carries outside `A`,
-`Kernel.Invariant.pow_comp_restrict_apply_compl_le`, is in
+`Kernel.pow_comp_restrict_apply_compl_le`, is in
 `TauCeti.Probability.Kernel.Composition.Power`, and the balance `Q(A, Aᶜ) = Q(Aᶜ, A)` of the
 edge measure for an invariant finite `π`, `Kernel.Invariant.compProd_prod_compl_comm`, is in
 `TauCeti.Probability.Kernel.Invariance`.
@@ -198,7 +198,7 @@ theorem one_sub_mul_bottleneckRatioOf_sub_measureReal_le_tvToStationary (hπ : �
   -- After `t` steps, the chain started from `π` conditioned on `A` is outside `A` with
   -- probability at most `t Φ(A)`.
   have hflow : ((κ ^ t) ∘ₘ π[|A]).real Aᶜ ≤ t * κ.bottleneckRatioOf π A := by
-    have h := hπ.pow_comp_restrict_apply_compl_le hAm t
+    have h := pow_comp_restrict_apply_compl_le hπ.def.le hAm (ae_of_all _ fun _ ↦ prob_le_one) t
     rw [← Measure.compProd_apply_prod hAm hAm.compl] at h
     calc ((κ ^ t) ∘ₘ π[|A]).real Aᶜ = (π.real A)⁻¹ * ((κ ^ t) ∘ₘ π.restrict A).real Aᶜ := by
           simp [cond, measureReal_def]
