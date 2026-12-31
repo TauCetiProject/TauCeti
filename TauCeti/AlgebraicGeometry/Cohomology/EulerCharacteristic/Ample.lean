@@ -59,8 +59,7 @@ theorem eventually_twistedEulerChar_eq_finrank (M : X.Modules) [M.IsFinitePresen
   have := finite_cohomology_of_isProper k (M ⊗ TauCeti.tensorPow L.obj n) 0
   refine ⟨Module.Finite.equiv (cohomologyZeroBaseLinearEquiv k X _), ?_⟩
   rw [← LineBundleClass.mk_objTensorPow, twistedEulerChar_mk,
-    lengthEulerChar_eq_eulerCharBelow k _ (n := 1) fun i hi ↦ hn i hi, eulerCharBelow_succ,
-    eulerCharBelow_zero, zero_add, pow_zero, one_mul]
-  rw [finrank_cohomology_zero_eq_finrank_globalSections]
+    lengthEulerChar_eq_finrank_cohomology_zero k _ fun i hi ↦ hn i hi,
+    finrank_cohomology_zero_eq_finrank_globalSections]
 
 end AlgebraicGeometry.Scheme.Modules

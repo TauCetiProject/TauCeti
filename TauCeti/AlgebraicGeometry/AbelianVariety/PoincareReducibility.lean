@@ -140,16 +140,16 @@ theorem mem_orthogonalPoints_of_pointValue_mem_closure
 
 variable [IsAlgClosed K]
 
-variable {c} in
-/-- For an ample class `c`, every rational point of `A` is the sum of a point of `B` and a point
-orthogonal to `B`. -/
-theorem exists_mul_inv_mem_orthogonalPoints [IsAffineHom (Hom.toSchemeHom i)]
-    (hc : c.IsAmple) (a : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) :
+/-- If the restriction of `c` to `B` is invariant under only finitely many translations by rational
+points of `B`, for instance if it is ample, then every rational point of `A` is the sum of a point
+of `B` and a point orthogonal to `B`. -/
+theorem exists_mul_inv_mem_orthogonalPoints
+    [Finite (pairingKernel (LineBundleClass.pullback (Hom.toOverHom i).left c)
+      (𝟙_ (Over (Spec (.of K)))))] (a : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) :
     ∃ b : 𝟙_ (Over (Spec (.of K))) ⟶ B.toOver,
       a * (b ≫ Hom.toOverHom i)⁻¹ ∈ orthogonalPoints i c := by
-  have : IsAffineHom (Hom.toOverHom i).left := ‹_›
   obtain ⟨b, hb⟩ := GroupScheme.exists_pairing_eq_of_mem_ker_mumfordClass
-    (hc.pullback (Hom.toOverHom i).left)
+    (LineBundleClass.pullback (Hom.toOverHom i).left c)
     (GroupScheme.pullback_mem_ker_mumfordClass (Hom.toOverHom i)
       (GroupScheme.pairing_toUnit_comp_id_mem_ker_mumfordClass c a))
   refine ⟨b, ?_⟩
@@ -239,12 +239,13 @@ private theorem exists_isClosedImmersion_isIsogeny_prod_of_isAlgClosed [IsAlgClo
   have hj : IsClosedImmersion (Hom.toSchemeHom j) := inferInstance
   have : Mono (Hom.toOverHom j) :=
     Over.mono_of_mono_left (hk := inferInstanceAs (Mono (Hom.toSchemeHom j))) _
+  -- The group `K(i^* c)` is finite, as `i^* c` is ample.
+  have : IsFinite (Hom.toOverHom i).left := hi
+  have : Finite (pairingKernel (LineBundleClass.pullback (Hom.toOverHom i).left c) (𝟙_ _)) :=
+    GroupScheme.finite_pairingKernel_of_isRelativelyAmple B.toOver
+      ((hc.pullback (Hom.toOverHom i).left).isRelativelyAmple _) (𝟙 _)
   refine ⟨_, j, hj, (isIsogeny_iff _).mpr ⟨?_, ?_⟩⟩
   · -- The points of `B` which `i` maps to `C(K) ⊆ Z` lie in the finite group `K(i^* c)`.
-    have : IsFinite (Hom.toOverHom i).left := hi
-    have : Finite (pairingKernel (LineBundleClass.pullback (Hom.toOverHom i).left c) (𝟙_ _)) :=
-      GroupScheme.finite_pairingKernel_of_isRelativelyAmple B.toOver
-        ((hc.pullback (Hom.toOverHom i).left).isRelativelyAmple _) (𝟙 _)
     refine isFinite_toSchemeHom_fst_comp_mul_snd_comp i j ((Set.toFinite (pairingKernel
       (LineBundleClass.pullback (Hom.toOverHom i).left c) (𝟙_ _) : Set _)).subset ?_)
     rintro b ⟨q, hq⟩
@@ -255,7 +256,7 @@ private theorem exists_isClosedImmersion_isIsogeny_prod_of_isAlgClosed [IsAlgClo
     obtain ⟨n, hn, hpow⟩ :=
       A.exists_pos_forall_exists_comp_toOverHom_pointSubgroupClosureIdentityComponentι_eq_pow Z
     refine surjective_toSchemeHom_fst_comp_mul_snd_comp i j hn.ne' fun a ↦ ?_
-    obtain ⟨b, hb⟩ := exists_mul_inv_mem_orthogonalPoints i hc a
+    obtain ⟨b, hb⟩ := exists_mul_inv_mem_orthogonalPoints i c a
     obtain ⟨r, hr⟩ := hpow _ hb
     exact ⟨b ^ n, r, by rw [hr, MonObj.pow_comp, ← mul_pow, mul_comm a, mul_inv_cancel_left]⟩
 

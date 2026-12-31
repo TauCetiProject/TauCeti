@@ -91,6 +91,8 @@ ample over the algebraic closure of `k`.
   carrying a compatible descent datum, is effective.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.of_isPullback_of_faithfullyFlat`: ampleness
   descends along faithfully flat base change.
+* `CategoryTheory.IsPullback.isAmple_pullback_iff_of_faithfullyFlat`: a line-bundle class is ample
+  exactly when its pullback along a faithfully flat base change is.
 * `TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_invertibleSheaf_of_isRelativelyAmple`:
   **polarised descent**. Along an fpqc cover, over an arbitrary base, a single relatively ample
   invertible sheaf with compatible descent datum makes the scheme descent datum effective.
@@ -292,5 +294,15 @@ theorem IsAmple.of_isPullback_of_faithfullyFlat [Module.FaithfullyFlat R S]
     hs ▸ h.isQuasiAffine_nonvanishingLocus hn hgL (g.pullbackSections L.obj ⊤ s)
   exact Scheme.IsQuasiAffine.of_isPullback_of_surjective_of_flat
     ((isPullback_morphismRestrict g (L.obj.nonvanishingLocus s)).paste_vert H)
+
+/-- **Ampleness can be checked after a faithfully flat base change.** Let `R → S` be a faithfully
+flat ring map, for instance a field extension, `X` a scheme over `R` and `g : Y = X ×_R S ⟶ X` the
+base change. The pullback to `Y` of a line-bundle class `a` on `X` is ample exactly when `a` is. -/
+theorem _root_.CategoryTheory.IsPullback.isAmple_pullback_iff_of_faithfullyFlat
+    [Module.FaithfullyFlat R S]
+    (H : IsPullback g fY fX (Spec.map (CommRingCat.ofHom (algebraMap R S))))
+    {a : LineBundleClass X} : (LineBundleClass.pullback g a).IsAmple ↔ a.IsAmple :=
+  have : IsAffineHom g := MorphismProperty.of_isPullback H.flip inferInstance
+  ⟨.of_isPullback_of_faithfullyFlat H, fun h ↦ h.pullback g⟩
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
