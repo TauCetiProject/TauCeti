@@ -14,10 +14,10 @@ import TauCeti.Topology.Instances.ENNReal
 /-!
 # The stochastic integral against a process of finite variation
 
-Let `X` be a strongly adapted process of finite variation, and let `B` be a continuous bilinear map
-with values in a Banach space `G`. Two integrals `∫ B(V, dX)` of a predictable process `V` are
-available: the stochastic integral `ContinuousLinearMap.stochIntegral`, an almost sure limit of
-elementary integrals of simple processes, and the Stieltjes integral process
+Let `X` be a strongly adapted process of finite variation with values in a Banach space `F`, and let
+`B` be a continuous bilinear map with values in a Banach space `G`. Two integrals `∫ B(V, dX)` of a
+predictable process `V` are available: the stochastic integral `ContinuousLinearMap.stochIntegral`,
+an almost sure limit of elementary integrals of simple processes, and the Stieltjes integral process
 `ContinuousLinearMap.stieltjesIntegralProcess`, defined path by path. This file proves that, for a
 finite measure, they are indistinguishable whenever both exist, that is, when `V` is `X`-integrable
 and Stieltjes integrable against `X`. The completeness of `G` is needed: otherwise the Stieltjes
@@ -138,8 +138,9 @@ private theorem HasFiniteVariation.tendsto_integral_apply [CompleteSpace G]
 
 /-- **The stochastic integral against a process of finite variation is the Stieltjes integral.** For
 a finite measure, let `X` be strongly adapted with finite variation, and let `V` be `X`-integrable
-and Stieltjes integrable against `X`. If `G` is complete, then the stochastic integral of `V`
-against `X` is indistinguishable from the integral defined path by path. -/
+and Stieltjes integrable against `X`. If the space `F` of values of `X` and the space `G` of values
+of the integral are complete, then the stochastic integral of `V` against `X` is indistinguishable
+from the integral defined path by path. -/
 theorem HasFiniteVariation.stochIntegral_indist_stieltjesIntegralProcess [CompleteSpace G]
     [IsFiniteMeasure P] (hX : HasFiniteVariation X) (hX_adapted : StronglyAdapted 𝓕 X)
     (hV : B.IsStochIntegrable V X 𝓕 P) (hVX : StieltjesIntegrable V X) :
@@ -169,9 +170,10 @@ theorem HasFiniteVariation.stochIntegral_indist_stieltjesIntegralProcess [Comple
       (eventually_lt_controlTime (hA₀.monotone ω) (hV₀.lintegral_ne_top ω) t)).exists
     exact ⟨k, lt_min hk hk'⟩
   · -- the simple processes approximate `V` for the control process `A₀`
-    refine hA₀.tendsto_controlNormSq_min_controlTime_sub hV₀ hU
+    refine hA₀.tendsto_controlNormSq_min_controlTime_sub hV₀
+      (fun n ↦ ((hU n).sub hV₀.isStronglyPredictable).measurable_eNorm)
       (fun n t ω ↦ by obtain h | h := hUV n t ω <;> simp [h]) hU_lim
-      (fun n ↦ (W n).isStronglyPredictable) (hρ k).measurable' ?_ k
+      (fun n ↦ ((W n).isStronglyPredictable.sub (hU n)).measurable_eNorm) (hρ k).measurable' ?_ k
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (ENNReal.tendsto_atTop_zero_of_tsum_ne_top (hW k)) (fun _ ↦ zero_le) fun n ↦
         Measure.controlNormSq_le_of_le
@@ -187,9 +189,10 @@ theorem HasFiniteVariation.stochIntegral_indist_stieltjesIntegralProcess [Comple
       (hU_lim · ω) (fun s ↦ le_add_of_nonneg_left (hA₀.nonneg s ω))
       (h_dA ω ▸ Measure.le_add_left le_rfl) hk (hω k)
 
-/-- For a finite measure, let `X` be strongly adapted with finite variation, and let `V` be
-predictable with `∫_{(⊥, t]} ‖V‖² d|X| < ∞` for all `t`, on every path. Then the stochastic integral
-of `V` against `X` is indistinguishable from the Stieltjes integral. -/
+/-- For a finite measure and complete spaces `F` and `G`, let the `F`-valued process `X` be strongly
+adapted with finite variation, and let `V` be predictable with `∫_{(⊥, t]} ‖V‖² d|X| < ∞` for all
+`t`, on every path. Then the `G`-valued stochastic integral of `V` against `X` is indistinguishable
+from the Stieltjes integral. -/
 theorem HasFiniteVariation.stochIntegral_indist_of_isControlIntegrable [CompleteSpace G]
     [IsFiniteMeasure P] (hX : HasFiniteVariation X) (hX_adapted : StronglyAdapted 𝓕 X)
     (hV : IsControlIntegrable 𝓕 (TauCeti.variationProcess X ⊥) V) :
@@ -197,9 +200,9 @@ theorem HasFiniteVariation.stochIntegral_indist_of_isControlIntegrable [Complete
   hX.stochIntegral_indist_stieltjesIntegralProcess hX_adapted
     (hX.isStochIntegrable hX_adapted hV B P) (hX.stieltjesIntegrable_of_isControlIntegrable hV)
 
-/-- For a finite measure, the stochastic integral of a predictable process with paths bounded on
-each interval `[⊥, t]`, against a strongly adapted process of finite variation, is indistinguishable
-from the Stieltjes integral. -/
+/-- For a finite measure and complete spaces `F` and `G`, the `G`-valued stochastic integral of a
+predictable process with paths bounded on each interval `[⊥, t]`, against a strongly adapted
+`F`-valued process of finite variation, is indistinguishable from the Stieltjes integral. -/
 theorem HasFiniteVariation.stochIntegral_indist_of_bddAbove [CompleteSpace G] [IsFiniteMeasure P]
     (hX : HasFiniteVariation X) (hX_adapted : StronglyAdapted 𝓕 X) (hV : IsStronglyPredictable 𝓕 V)
     (h : ∀ ω t, BddAbove ((fun s ↦ ‖V s ω‖) '' Iic t)) :
@@ -210,8 +213,8 @@ end TauCeti
 
 /-- **The stochastic integral in discrete time.** On `ℕ`, for a finite measure and a complete space
 `G`, the stochastic integral of any predictable process `V` against any strongly adapted process `X`
-is indistinguishable from the discrete transform: almost surely, its value at every time `n` is
-`∑ k ∈ (0, n], B(V k, X k - X (k - 1))`. -/
+with values in a Banach space `F` is indistinguishable from the discrete transform: almost surely,
+its value at every time `n` is `∑ k ∈ (0, n], B(V k, X k - X (k - 1))`. -/
 theorem MeasureTheory.StronglyAdapted.stochIntegral_nat_indist [NormedSpace ℝ E] [NormedSpace ℝ F]
     [NormedSpace ℝ G] [CompleteSpace G] [IsFiniteMeasure P] {𝓕 : Filtration ℕ mΩ} {X : ℕ → Ω → F}
     {V : ℕ → Ω → E} {B : E →L[ℝ] F →L[ℝ] G} (hX : StronglyAdapted 𝓕 X)

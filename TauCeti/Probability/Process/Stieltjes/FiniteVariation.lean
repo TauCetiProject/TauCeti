@@ -33,8 +33,12 @@ variation of a semimartingale is integrated in this way.
 
 ## Main statements
 
-* `MeasureTheory.IsStronglyProgressive.stieltjesIntegrable_of_bddAbove`: a progressive process with
-  paths bounded on every `[⊥, t]` is Stieltjes integrable against every process.
+* `TauCeti.HasFiniteVariation.variation_stieltjesMeasureIic_eq`: the variation of the Stieltjes
+  measure of a path up to `t` is the Stieltjes measure of the path of the variation process,
+  restricted to `[⊥, t]`. `LocallyBoundedVariationOn.variation_stieltjesMeasureIic_eq` is the
+  statement for one path.
+* `MeasureTheory.IsStronglyProgressive.stieltjesIntegrable_of_bddAbove`: a strongly progressive
+  process with paths bounded on every `[⊥, t]` is Stieltjes integrable against every process.
 * `ContinuousLinearMap.stieltjesIntegralProcess_add_left`,
   `ContinuousLinearMap.stieltjesIntegralProcess_add_cbm`,
   `ContinuousLinearMap.stieltjesIntegralProcess_add_right` and the similar statements: linearity in
@@ -42,8 +46,9 @@ variation of a semimartingale is integrated in this way.
   Stieltjes integrable processes and integrators with paths of locally bounded variation.
 * `TauCeti.StieltjesIntegrable.hasFiniteVariation_stieltjesIntegralProcess`: the integral process of
   a Stieltjes integrable process against a process of finite variation has finite variation.
-* `MeasureTheory.StronglyAdapted.stieltjesIntegralProcess`: the integral process of a progressive
-  Stieltjes integrable process against an adapted process of finite variation is adapted.
+* `MeasureTheory.StronglyAdapted.stieltjesIntegralProcess`: the integral process of a strongly
+  progressive Stieltjes integrable process against a strongly adapted process of finite variation is
+  strongly adapted.
 * `ContinuousLinearMap.stoppedProcess_stieltjesIntegralProcess`,
   `ContinuousLinearMap.stopIndicator_stieltjesIntegralProcess`: stopping the integral process
   amounts to stopping the integrator. By
@@ -78,7 +83,30 @@ variable {ι Ω E F G : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopo
   [NormedAddCommGroup E] [NormedAddCommGroup F] [CompleteSpace F] [NormedAddCommGroup G]
   {V W : ι → Ω → E} {A A' : ι → Ω → F}
 
+/-! ### The variation of the Stieltjes measures of the paths -/
+
+/-- For a right-continuous path of locally bounded variation, the variation of its Stieltjes measure
+up to `t` is the restriction to `Iic t` of the Stieltjes measure of the path of the variation
+process, computed from any starting time `a`. -/
+theorem LocallyBoundedVariationOn.variation_stieltjesMeasureIic_eq [OrderBot ι] {ω : Ω}
+    (hA : LocallyBoundedVariationOn (A · ω) univ) (hA_rc : IsRightContinuous (A · ω)) (a t : ι) :
+    (stieltjesMeasureIic (A · ω) t).variation =
+      (stieltjesMeasureOfMono (TauCeti.variationProcess A a · ω)).restrict (Iic t) := by
+  rw [Measure.restrict_congr_set (Iic_ae_eq_Ioc_bot_stieltjesMeasureOfMono _ t),
+    ← hA.restrict_Ioc_bot_stieltjesMeasureIic hA_rc,
+    VectorMeasure.variation_restrict measurableSet_Ioc, hA.stieltjesMeasureIic_eq]
+  exact hA.restrict_Ioc_variation_stieltjesMeasure hA_rc _ ⊥ a
+
 namespace TauCeti
+
+/-- For a process of finite variation, the variation of the Stieltjes measure of a path up to `t` is
+the restriction to `Iic t` of the Stieltjes measure of the path of the variation process, computed
+from any starting time `a`. -/
+theorem HasFiniteVariation.variation_stieltjesMeasureIic_eq [OrderBot ι]
+    (hA : HasFiniteVariation A) (ω : Ω) (a t : ι) :
+    (stieltjesMeasureIic (A · ω) t).variation =
+      (stieltjesMeasureOfMono (TauCeti.variationProcess A a · ω)).restrict (Iic t) :=
+  (hA.locallyBoundedVariationOn ω).variation_stieltjesMeasureIic_eq (hA.isRightContinuous ω) a t
 
 /-! ### Integrable processes -/
 

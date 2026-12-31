@@ -102,20 +102,15 @@ theorem isControlProcess_one_add (hX : HasFiniteVariation X) (hX_adapted : Stron
     (hX.isControlProcess hX_adapted B P).add_const (norm_nonneg B)
 
 omit [NormedSpace ℝ E] [NormedSpace ℝ F] in
-/-- If `V` is predictable and `∫_{(⊥, t]} ‖V‖² d|X| < ∞` for all `t`, on every path, then `V` is
-Stieltjes integrable against `X`. -/
+/-- If `X` has values in a complete space, `V` is predictable and `∫_{(⊥, t]} ‖V‖² d|X| < ∞` for all
+`t`, on every path, then `V` is Stieltjes integrable against `X`. -/
 theorem stieltjesIntegrable_of_isControlIntegrable [CompleteSpace F] {V : ι → Ω → E}
     (hX : HasFiniteVariation X) (hV : IsControlIntegrable 𝓕 (TauCeti.variationProcess X ⊥) V) :
     StieltjesIntegrable V X := by
   refine stieltjesIntegrable_iff.2 fun ω t ↦ ?_
-  have hX_bv := hX.locallyBoundedVariationOn ω
-  have h_var : (stieltjesMeasureIic (X · ω) t).variation =
-      (stieltjesMeasureOfMono (TauCeti.variationProcess X ⊥ · ω)).restrict (Ioc ⊥ t) := by
-    rw [← hX_bv.restrict_Ioc_bot_stieltjesMeasureIic (hX.isRightContinuous ω),
-      VectorMeasure.variation_restrict measurableSet_Ioc, hX_bv.stieltjesMeasureIic_eq]
-    exact hX_bv.restrict_Ioc_variation_stieltjesMeasure (hX.isRightContinuous ω) _ ⊥ ⊥
   have h_mem := hV.memLp ω t
-  rw [← h_var] at h_mem
+  rw [← Measure.restrict_congr_set (Iic_ae_eq_Ioc_bot_stieltjesMeasureOfMono _ t),
+    ← hX.variation_stieltjesMeasureIic_eq ω ⊥ t] at h_mem
   exact h_mem.integrable one_le_two
 
 end HasFiniteVariation
