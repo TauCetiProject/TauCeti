@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AddCircle
+public import TauCeti.Algebra.GroupAction.Trivial
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Basic
 import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Pow.Extension
@@ -39,12 +40,8 @@ instance : AddCommGroup DiscreteRatCircle :=
   (WithTopology.equiv (AddCircle (1 : ℚ)) ⊥).addCommGroup
 
 /-- The trivial action of the profinite integers on the discrete rational circle. -/
-instance : DistribMulAction zHat.{u} DiscreteRatCircle where
-  smul _ x := x
-  one_smul _ := rfl
-  mul_smul _ _ _ := rfl
-  smul_zero _ := rfl
-  smul_add _ _ _ := rfl
+instance : DistribMulAction zHat.{u} DiscreteRatCircle :=
+  trivialDistribMulAction _ _
 
 instance : ContinuousSMul zHat.{u} DiscreteRatCircle := ⟨continuous_snd⟩
 
