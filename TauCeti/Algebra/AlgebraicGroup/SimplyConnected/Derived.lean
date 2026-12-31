@@ -103,8 +103,8 @@ theorem derivedSimplyConnectedCommHopfAlgProperty_iff_of_semisimple [CharZero k]
     derivedSimplyConnectedCommHopfAlgProperty k H.obj ↔
       simplyConnectedSemisimpleCommHopfAlgProperty k H := by
   rw [derivedSimplyConnectedCommHopfAlgProperty_iff_of_reductive H.property.reductive]
-  refine simplyConnectedSemisimpleCommHopfAlgProperty_iff_of_iso (eqToIso ?_ ≪≫ FiniteTypeCommHopfAlgCat.quotientBotIso H.obj)
-    _ _
+  refine simplyConnectedSemisimpleCommHopfAlgProperty_iff_of_iso
+    (eqToIso ?_ ≪≫ FiniteTypeCommHopfAlgCat.quotientBotIso H.obj) _ _
   rw [H.property.derivedDefiningIdeal_eq_bot]
 
 /-- A commutative group, for example a torus, has simply connected derived subgroup, because its

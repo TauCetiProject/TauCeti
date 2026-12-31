@@ -44,8 +44,8 @@ fixed points are the rational points `G(k)`.
 
 * `TauCeti.GaloisPoints.mapValue_toAlgHom_mapValue_restrictNormalHom`: extension of scalars
   `G(L) → G(M)` is equivariant along the restriction `Gal(M/K) → Gal(L/K)`.
-* `TauCeti.GaloisPoints.isOpen_stabilizer_of_map_eq_ofRational`: a point above a rational point,
-  under a homomorphism of finite type, has open stabilizer.
+* `TauCeti.GaloisPoints.isOpen_stabilizer_of_map`: a point has open stabilizer if its image under a
+  homomorphism of finite type has one, for instance if the image is rational.
 * `TauCeti.GaloisPoints.mem_range_mapValue_iff`: Galois descent for points of `G(M)` along an
   embedding `L → M`.
 * `TauCeti.GaloisPoints.exists_eq_inv_mul_mapValue_of_tower`: a `1`-cocycle in `G(L)` is a
@@ -385,31 +385,32 @@ instance [Algebra.FiniteType k A] [Algebra.IsIntegral k L] :
   exact Set.ext fun _ ↦ smul_eq_self_iff
 
 /-- Let `G → G'` be a homomorphism of finite type of affine groups and `L/k` an algebraic extension.
-A point of `G(L)` above a rational point of `G'` has open stabilizer: its coordinates are generated
-over those of the rational point by finitely many elements of `L`. The group `G` itself need not be
-of finite type. -/
-theorem isOpen_stabilizer_of_map_eq_ofRational {A B : Type*} [CommRing A] [_root_.HopfAlgebra k A]
+A point of `G(L)` has open stabilizer if its image in `G'(L)` has one, for instance if the image is
+rational: its coordinates are generated over those of the image by finitely many elements of `L`.
+The groups themselves need not be of finite type. -/
+theorem isOpen_stabilizer_of_map {A B : Type*} [CommRing A] [_root_.HopfAlgebra k A]
     [CommRing B] [_root_.HopfAlgebra k B] [Algebra.IsIntegral k L] {φ : A →ₐc[k] B}
-    (hφ : (φ : A →ₐ[k] B).FiniteType) {g : GaloisPoints k B L} {x : WithConv (A →ₐ[k] k)}
-    (hg : map L φ g = ofRational k A L x) :
+    (hφ : (φ : A →ₐ[k] B).FiniteType) {g : GaloisPoints k B L}
+    (hg : IsOpen (MulAction.stabilizer (L ≃ₐ[k] L) (map L φ g) : Set (L ≃ₐ[k] L))) :
     IsOpen (MulAction.stabilizer (L ≃ₐ[k] L) g : Set (L ≃ₐ[k] L)) := by
   let _ := (φ : A →ₐ[k] B).toAlgebra
   obtain ⟨s, hs⟩ := (show Algebra.FiniteType A B from hφ).out
   let y := ((equiv k B L).symm g).ofConv
-  have hy (a : A) : y (φ a) = algebraMap k L (x.ofConv a) := by
-    rw [← equiv_symm_map_apply, hg, equiv_symm_ofRational_apply]
-  refine Subgroup.isOpen_mono (H₁ := ⨅ b : s, MulAction.stabilizer (L ≃ₐ[k] L) (y b))
-    (fun σ hσ ↦ ?_) ?_
+  refine Subgroup.isOpen_mono (H₁ := MulAction.stabilizer (L ≃ₐ[k] L) (map L φ g) ⊓
+    ⨅ b : s, MulAction.stabilizer (L ≃ₐ[k] L) (y b)) (fun σ ⟨hσg, hσ⟩ ↦ ?_) ?_
   · refine MulAction.mem_stabilizer_iff.2 (ext fun b ↦ (equiv_symm_smul_apply σ g b).trans ?_)
     have hb : b ∈ Algebra.adjoin A (s : Set B) := hs ▸ Algebra.mem_top
     change σ (y b) = y b
     induction hb using Algebra.adjoin_induction with
     | mem b hb => exact MulAction.mem_stabilizer_iff.1 (Subgroup.mem_iInf.1 hσ ⟨b, hb⟩)
-    | algebraMap a => exact (congrArg σ (hy a)).trans ((σ.commutes _).trans (hy a).symm)
+    | algebraMap a =>
+      have ha := equiv_symm_smul_apply σ (map L φ g) a
+      rw [MulAction.mem_stabilizer_iff.1 hσg, equiv_symm_map_apply] at ha
+      exact ha.symm
     | add b c _ _ hb hc => rw [map_add, map_add, hb, hc]
     | mul b c _ _ hb hc => rw [map_mul, map_mul, hb, hc]
-  · rw [Subgroup.coe_iInf]
-    exact isOpen_iInter_of_finite fun b ↦ stabilizer_isOpen_of_isIntegral (y b)
+  · rw [Subgroup.coe_inf, Subgroup.coe_iInf]
+    exact hg.inter (isOpen_iInter_of_finite fun b ↦ stabilizer_isOpen_of_isIntegral (y b))
 
 /-- **Galois descent for points.** Let `τ : L → M` be an embedding of extensions of `k` such that
 only the elements of the image of `L` are fixed by all automorphisms of `M` over this image, for

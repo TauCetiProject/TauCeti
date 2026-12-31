@@ -159,10 +159,14 @@ theorem mapDomain_surjective_of_subsingleton_galoisH1 [Subsingleton (GaloisH1 k 
   have hE := h.isGroupExtension_galoisPoints (SeparableClosure k)
   obtain ⟨g, hg⟩ := hE.surjective (GaloisPoints.ofRational k Q _ x)
   have hsmooth := h.smooth_iff_algebraSmooth.2 inferInstance
-  have hopen := GaloisPoints.isOpen_stabilizer_of_map_eq_ofRational
-    (have := hsmooth.finitePresentation; .of_finitePresentation this) hg
-  obtain ⟨a, ha, hag⟩ := hE.exists_mem_fixedPoints_apply_eq
-    (fun σ ↦ by rw [hg, GaloisPoints.smul_ofRational])
+  have hfix (σ : AbsoluteGaloisGroup k) : σ • GaloisPoints.map _ p.hom g =
+      GaloisPoints.map _ p.hom g := by rw [hg, GaloisPoints.smul_ofRational]
+  have hstab : MulAction.stabilizer (AbsoluteGaloisGroup k) (GaloisPoints.map _ p.hom g) = ⊤ :=
+    eq_top_iff.2 fun σ _ ↦ MulAction.mem_stabilizer_iff.2 (hfix σ)
+  have hopen := GaloisPoints.isOpen_stabilizer_of_map
+    (have := hsmooth.finitePresentation; .of_finitePresentation this)
+    (by rw [hstab]; exact isOpen_univ)
+  obtain ⟨a, ha, hag⟩ := hE.exists_mem_fixedPoints_apply_eq hfix
     (isLocallyConstant_smul_of_isOpen_stabilizer hopen).continuous
   refine ⟨(GaloisPoints.fixedPointsEquiv k G _).symm ⟨a, ha⟩,
     GaloisPoints.ofRational_injective k Q (SeparableClosure k) ?_⟩

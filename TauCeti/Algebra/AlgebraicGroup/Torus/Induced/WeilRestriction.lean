@@ -122,7 +122,8 @@ theorem IsInduced.exists_eq_inv_mul_mapValue (h : T.IsInduced) {F : Type v} {L :
   rw [hb, map_mul, map_inv, hφ, φ.apply_symm_apply]
 
 /-- **The first Galois cohomology of an induced torus is trivial**: `H¹(Gal(M/F), T(M))` is trivial
-for every field `F` over `K` and every Galois extension `M/F`. The group over `F` is the base change of `T`. -/
+for every field `F` over `K` and every Galois extension `M/F`. The group over `F` is the base change
+of `T`. -/
 theorem IsInduced.subsingleton_nonabelianH1_baseChange (h : T.IsInduced) (F : Type v) [Field F]
     [Algebra K F] (M : Type w) [Field M] [Algebra F M] [IsGalois F M] :
     Subsingleton (NonabelianH1 Gal(M/F) (GaloisPoints F (F ⊗[K] T.obj.obj) M)) := by
