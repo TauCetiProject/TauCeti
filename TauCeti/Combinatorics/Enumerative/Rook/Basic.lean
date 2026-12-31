@@ -135,14 +135,27 @@ theorem isNonattacking_map_prodComm {C : Finset (α × β)} :
   simp only [isNonattacking_iff, forall_mem_map, Equiv.coe_toEmbedding, Equiv.prodComm_apply,
     Prod.fst_swap, Prod.snd_swap, Prod.swap_injective.ne_iff, and_comm]
 
-/-- A set of cells on the graph of an injective function is nonattacking. -/
-theorem isNonattacking_of_forall_apply_eq {f : α → β} (hf : Function.Injective f)
-    {C : Finset (α × β)} (hC : ∀ c ∈ C, f c.1 = c.2) : C.IsNonattacking := by
-  rw [isNonattacking_iff]
-  intro c hc d hd hcd
-  refine ⟨fun h ↦ hcd (Prod.ext h ?_), fun h ↦ hcd (Prod.ext ?_ h)⟩
-  · rw [← hC c hc, ← hC d hd, h]
-  · exact hf (by rw [hC c hc, hC d hd, h])
+/-- If the row and column labels agree at every cell of `C` and each labelling is injective
+on the rows or columns occupied by `C`, then `C` is nonattacking. -/
+theorem isNonattacking_of_forall_apply_eq {γ : Type*} {C : Finset (α × β)}
+    {f : α → γ} {g : β → γ}
+    (hf : Set.InjOn f (Prod.fst '' (C : Set (α × β))))
+    (hg : Set.InjOn g (Prod.snd '' (C : Set (α × β))))
+    (hC : ∀ c ∈ C, f c.1 = g c.2) : C.IsNonattacking := by
+  constructor <;> intro c hc d hd h
+  · refine Prod.ext h (hg ⟨c, hc, rfl⟩ ⟨d, hd, rfl⟩ ?_)
+    rw [← hC c hc, ← hC d hd, h]
+  · refine Prod.ext (hf ⟨c, hc, rfl⟩ ⟨d, hd, rfl⟩ ?_) h
+    rw [hC c hc, hC d hd, h]
+
+/-- The cells of `B` with matching row and column labels are nonattacking if the row labels
+are distinct on the rows of those cells and the column labels are distinct on their columns. -/
+theorem isNonattacking_filter_apply_eq {γ : Type*} (B : Finset (α × β))
+    {f : α → γ} {g : β → γ} [DecidablePred fun c : α × β ↦ f c.1 = g c.2]
+    (hf : Set.InjOn f (Prod.fst '' (↑{c ∈ B | f c.1 = g c.2} : Set (α × β))))
+    (hg : Set.InjOn g (Prod.snd '' (↑{c ∈ B | f c.1 = g c.2} : Set (α × β)))) :
+    {c ∈ B | f c.1 = g c.2}.IsNonattacking :=
+  isNonattacking_of_forall_apply_eq hf hg fun _ hc ↦ (mem_filter.1 hc).2
 
 /-! ### Rook numbers -/
 

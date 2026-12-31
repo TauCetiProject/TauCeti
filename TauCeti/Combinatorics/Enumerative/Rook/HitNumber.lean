@@ -67,12 +67,6 @@ theorem IsNonattacking.card_filter_forall_apply_eq {C : Finset (α × α)} (hC :
   simpa using Nat.card_subtype_equiv_forall_apply_eq rfl
     (Set.injOn_iff_injective.1 hC.injOn_fst) (Set.injOn_iff_injective.1 hC.injOn_snd)
 
-omit [Fintype α] in
-/-- The hits of a permutation on a board are nonattacking. -/
-theorem isNonattacking_filter_apply_eq (B : Finset (α × α)) (w : Perm α) :
-    {c ∈ B | w c.1 = c.2}.IsNonattacking :=
-  isNonattacking_of_forall_apply_eq w.injective fun _ hc ↦ (mem_filter.1 hc).2
-
 /-! ### Hit numbers -/
 
 /-- The hit number `N_j(B)`: the number of permutations of `α` whose graph meets the board `B` in
@@ -145,7 +139,7 @@ theorem sum_choose_mul_hitNumber (B : Finset (α × α)) (k : ℕ) :
   split_ifs with hna
   · rw [one_mul, bipartiteBelow, hna.card_filter_forall_apply_eq]
   · rw [zero_mul, card_eq_zero, bipartiteBelow, filter_eq_empty_iff]
-    exact fun w _ h ↦ hna (isNonattacking_of_forall_apply_eq w.injective h)
+    exact fun w _ h ↦ hna (isNonattacking_of_forall_apply_eq w.injective.injOn (Set.injOn_id _) h)
 
 /-- The hit numbers add up to the number `n!` of permutations. -/
 @[simp]
