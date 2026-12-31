@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Exposed.Hull
+import TauCeti.LinearAlgebra.AffineSpace.Codimension
 
 /-!
 # Lower faces of sets in `K → ℝ`
@@ -41,6 +42,8 @@ dimension is less than the number of coordinates (`TauCeti.finrank_vectorSpan_lo
 * `TauCeti.lowerFace_convexHull`: the lower face of a convex hull.
 * `TauCeti.finrank_vectorSpan_lowerFace_lt`: for `ν ≠ 0`, a lower face has dimension less than
   the number of coordinates.
+* `TauCeti.ker_negWeight_eq_vectorSpan`: a set of codimension one in a level set of the weight for
+  `ν ≠ 0` has the kernel of `TauCeti.negWeight ν` as its direction.
 
 ## References
 
@@ -82,6 +85,13 @@ noncomputable def negWeight (ν : K → ℤ) : StrongDual ℝ (K → ℝ) :=
 theorem negWeight_apply (ν : K → ℤ) (y : K → ℝ) :
     negWeight ν y = -∑ i, (ν i : ℝ) * y i := by
   simp [negWeight]
+
+/-- The weight functional of `ν` vanishes only for `ν = 0`. -/
+@[simp]
+theorem negWeight_eq_zero_iff {ν : K → ℤ} : negWeight ν = 0 ↔ ν = 0 := by
+  classical
+  refine ⟨fun h ↦ funext fun i ↦ ?_, fun h ↦ by ext; simp [h]⟩
+  simpa [Pi.single_apply] using DFunLike.congr_fun h (Pi.single i 1)
 
 /-- The lower face for `ν` is the exposed subset cut out by the negated weight functional
 `TauCeti.negWeight ν`, so the `ContinuousLinearMap.toExposed` API applies to lower faces. -/
@@ -139,19 +149,28 @@ theorem lowerFace_convexHull (ν : K → ℤ) (S : Set (K → ℝ)) :
 number of variables. -/
 theorem finrank_vectorSpan_lowerFace_lt (hν : ν ≠ 0) (S : Set (K → ℝ)) :
     finrank ℝ (vectorSpan ℝ (lowerFace ν S)) < Fintype.card K := by
-  classical
   have hle := (negWeight ν).direction_affineSpan_le_ker_of_eq_toExposed
     (lowerFace_eq_toExposed ν S)
   rw [direction_affineSpan] at hle
-  have hne : LinearMap.ker (negWeight ν).toLinearMap ≠ ⊤ := by
-    obtain ⟨i, hi⟩ := Function.ne_iff.1 hν
-    intro h
-    have hmem : (Pi.single i 1 : K → ℝ) ∈ LinearMap.ker (negWeight ν).toLinearMap :=
-      h ▸ Submodule.mem_top
-    exact hi (by simpa [negWeight_apply, Pi.single_apply] using hmem)
+  have hne : LinearMap.ker (negWeight ν).toLinearMap ≠ ⊤ := fun h ↦
+    hν (negWeight_eq_zero_iff.1 (ContinuousLinearMap.coe_injective (LinearMap.ker_eq_top.1 h)))
   calc finrank ℝ (vectorSpan ℝ (lowerFace ν S))
       ≤ finrank ℝ (LinearMap.ker (negWeight ν).toLinearMap) := Submodule.finrank_mono hle
     _ < finrank ℝ (K → ℝ) := Submodule.finrank_lt hne
     _ = Fintype.card K := Module.finrank_fintype_fun_eq_card ℝ
+
+/-- If the weight for a nonzero vector `ν` is constant on a set `F` of codimension one, then the
+direction of `F` is the kernel of the weight. -/
+theorem ker_negWeight_eq_vectorSpan (hν : ν ≠ 0) {F : Set (K → ℝ)}
+    (hF : finrank ℝ (vectorSpan ℝ F) + 1 = Fintype.card K) {c : ℝ}
+    (hc : ∀ y ∈ F, ∑ i, (ν i : ℝ) * y i = c) :
+    LinearMap.ker (negWeight ν).toLinearMap = vectorSpan ℝ F := by
+  have hne : (negWeight ν).toLinearMap ≠ 0 := fun h ↦
+    hν (negWeight_eq_zero_iff.1 (ContinuousLinearMap.coe_injective h))
+  have h := ((negWeight ν).toLinearMap.toAffineMap +
+    AffineMap.const ℝ (K → ℝ) c).direction_affineSpan_eq_ker_linear (P := F) (by simpa using hne)
+    (fun y hy ↦ by simp [hc y hy])
+    (by rw [direction_affineSpan, hF, finrank_fintype_fun_eq_card])
+  simpa [direction_affineSpan] using h.symm
 
 end TauCeti

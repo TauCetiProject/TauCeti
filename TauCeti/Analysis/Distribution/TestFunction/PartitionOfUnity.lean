@@ -32,10 +32,10 @@ near its support whose own support still has `W` as a neighbourhood
 orders have a common cutoff of any order equal to one near the union of their supports
 (`TestFunction.exists_eventually_eq_one_nhdsSet_tsupport_union`). A family of tests on different
 open sets admits a family of cutoffs equal to one on the respective supports
-(`TestFunction.exists_forall_eq_one_of_mem_tsupport`). Iterating, it admits nested families of
-cutoffs, each equal to one near the support of the previous one
-(`TestFunction.exists_nested_cutoffs`). These results hold in infinite dimension because every
-test function is then zero (`TestFunction.eq_zero_of_not_finiteDimensional`).
+(`TestFunction.exists_forall_eq_one_of_mem_tsupport`). Iterating, it admits three nested families of
+cutoffs, the first two equal to one near the support of the previous function and the last equal to
+one on it (`TestFunction.exists_nested_cutoffs`). These results hold in infinite dimension because
+every test function is then zero (`TestFunction.eq_zero_of_not_finiteDimensional`).
 
 In finite dimension, let `K ⊆ Ω` be compact and `W` any neighbourhood of `K`. The following
 constructions give tests on `Ω` supported in `W`, even when `W` extends outside `Ω`.

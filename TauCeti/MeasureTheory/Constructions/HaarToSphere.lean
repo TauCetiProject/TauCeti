@@ -94,7 +94,8 @@ Public formalization references:
 * `TauCeti.integrableOn_fun_norm_sub_addHaar`: a function of the distance to a point `c` is
   integrable on a ball about `c` if and only if its radial integrand is integrable.
 * `TauCeti.setIntegral_ball_fun_norm_addHaar`: the integral of a radial function over a ball about
-  the origin in polar coordinates.
+  the origin in polar coordinates; `TauCeti.integral_fun_norm_addHaar_of_forall_lt_eq_zero` is the
+  integral over the whole space of a radial function that vanishes outside such a ball.
 * `MeasureTheory.LocallyIntegrable.locallyIntegrableOn_Ioi_of_comp_norm`: the profile of a
   locally integrable radial function is locally integrable on `(0, ∞)`.
 * `TauCeti.integrable_iff_integrableOn_Ioi_of_radial`,
@@ -534,6 +535,24 @@ theorem setIntegral_ball_fun_norm_addHaar (f : ℝ → F) (R : ℝ) :
   rw [← integral_indicator measurableSet_ball, hind, integral_fun_norm_addHaar μ]
   simp_rw [← indicator_smul_apply (Iio R) (fun r : ℝ ↦ r ^ (Module.finrank ℝ E - 1)) f]
   rw [setIntegral_indicator measurableSet_Iio, Ioi_inter_Iio]
+
+/-- **A radial function vanishing outside a ball in polar coordinates.** If `f r = 0` for `r > R`,
+the integral of `x ↦ f ‖x‖` is `d μ(ball 0 1) ∫_0^R r ^ (d - 1) f r dr`. No integrability is
+assumed. -/
+theorem integral_fun_norm_addHaar_of_forall_lt_eq_zero {f : ℝ → F} {R : ℝ}
+    (hf : ∀ r, R < r → f r = 0) :
+    ∫ x, f ‖x‖ ∂μ = Module.finrank ℝ E • μ.real (ball (0 : E) 1) •
+      ∫ r in 0..R, r ^ (Module.finrank ℝ E - 1) • f r := by
+  rw [integral_fun_norm_addHaar μ]
+  congr 2
+  rcases le_total 0 R with hR | hR
+  · rw [intervalIntegral.integral_of_le hR,
+      setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi Ioc_subset_Ioi_self]
+    intro r hr
+    rw [hf r (by simpa [hr.1.out] using hr.2), smul_zero]
+  · rw [intervalIntegral.integral_symm, intervalIntegral.integral_of_le hR,
+      setIntegral_eq_zero_of_forall_eq_zero fun r hr ↦ by rw [hf r (hR.trans_lt hr), smul_zero],
+      setIntegral_eq_zero_of_forall_eq_zero fun r hr ↦ by rw [hf r hr.1, smul_zero], neg_zero]
 
 /-- The profile of a locally integrable radial function is locally integrable on `(0, ∞)`. -/
 theorem _root_.MeasureTheory.LocallyIntegrable.locallyIntegrableOn_Ioi_of_comp_norm {V : ℝ → F}
