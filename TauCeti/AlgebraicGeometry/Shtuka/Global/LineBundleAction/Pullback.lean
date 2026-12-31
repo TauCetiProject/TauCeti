@@ -82,7 +82,7 @@ private theorem pullbackActionChainIso_hom_app_app (L : InvertibleSheaf X)
     ModificationChain.pullbackActionIso_hom_app_app, Functor.isoWhiskerLeft_hom,
     Functor.whiskerLeft_app, Functor.mapIso_hom, curriedAction_map_app,
     ModificationChain.actionHomLeft_app, Iso.trans_hom, Iso.app_hom, Iso.app_hom, Iso.symm_hom]
-  -- The two sides differ in `(Φ^* C).bundle j`, which is the pullback of `C.bundle j` by definition.
+  -- The two sides differ in `(Φ^* C).bundle j`, which is `Φ^*` of `C.bundle j` by definition.
   rfl
 
 /-! The lemmas below are checked on the bundles, where they are lemmas on finite locally free
@@ -197,7 +197,7 @@ theorem pullbackRigidifiedActionIso_hom_hom_hom_app (E : GlobalShtuka ha c n x) 
   have h₁ : (pullbackRigidifiedActionIso hΦ h sq P E).hom =
       (pullbackActionIso hΦ h sq P.lineBundle E).hom ≫
         P.rigidificationIso.hom ⊵ₗ (GlobalShtuka.pullback Φ hΦ h).obj E ≫ (λₗ _).hom := rfl
-  rw [h₁, ← P.pullbackTensorIsoOfCommSq_hom_comp]
+  rw [h₁, ← P.pullbackTensorIsoOfCommSq_hom_comp_eq_pullbackTensorIso_hom]
   simp only [comp_hom_hom_app, pullbackActionIso_hom_hom_hom_app, actionHomLeft_hom_hom,
     ModificationChain.actionHomLeft_app, actionUnitIso_hom_hom_hom_app]
   -- The two sides differ in `(Φ^* E).chain.bundle j`, which is the pullback of `E.chain.bundle j`.

@@ -332,6 +332,15 @@ theorem pullbackCompIsoOfEq_comp {f : W ⟶ X} {g : X ⟶ Y} {h : Y ⟶ Z} {k : 
     ← cancel_epi ((pullbackComp f (g ≫ h)).inv.app L), pullbackComp_assoc_assoc,
     ← Functor.map_comp_assoc]
 
+/-- The form of `pullbackCompIsoOfEq_comp` for morphisms. -/
+@[reassoc]
+theorem pullbackCompIsoOfEq_comp_hom_app {f : W ⟶ X} {g : X ⟶ Y} {h : Y ⟶ Z} {k : X ⟶ Z} {l : W ⟶ Z}
+    (w : g ≫ h = k) (w' : f ≫ k = l) (L : InvertibleSheaf Z) :
+    (pullback f).map ((pullbackCompIsoOfEq w).hom.app L) ≫ (pullbackCompIsoOfEq w').hom.app L =
+      (pullbackComp f g).hom.app ((pullback h).obj L) ≫
+        (pullbackCompIsoOfEq (by rw [Category.assoc, w, w'] : (f ≫ g) ≫ h = l)).hom.app L :=
+  congrArg Iso.hom (pullbackCompIsoOfEq_comp w w' L)
+
 /-- **Pullback commutes with tensor products of line bundles**: `f^*(L ⊗ K) ≅ f^*L ⊗ f^*K`. On
 underlying sheaves it is the oplax tensor comparison `δ` of module pullback, which is invertible
 for arbitrary module sheaves (`Scheme.Modules.isIso_pullback_δ`), preceded by the transport along
@@ -848,11 +857,11 @@ theorem pullback_map_pullbackToFiniteLocallyFreeCompIsoOfEq_hom_app_comp {g' : R
           ((pullbackToFiniteLocallyFree q).obj L) ≫
         (pullbackToFiniteLocallyFreeCompIsoOfEq w'').hom.app L := by
   subst hg
-  have hc := congr((toFiniteLocallyFree R).map $(congr(($(pullbackCompIsoOfEq_comp w w' L)).hom)))
+  have hc := congr((toFiniteLocallyFree R).map $(pullbackCompIsoOfEq_comp_hom_app w w' L))
   have hF := pullbackCompIsoOfEq_hom_app_comp_pullbackToFiniteLocallyFreeIso_hom
     (rfl : g' ≫ g = _) ((pullback q).obj L)
   have hn := pullbackToFiniteLocallyFreeIso_naturality g' ((pullbackCompIsoOfEq w).hom.app L)
-  simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, Functor.map_comp] at hc
+  rw [Functor.map_comp, Functor.map_comp] at hc
   simp only [pullbackToFiniteLocallyFreeCompIsoOfEq_hom_app, Functor.map_comp, Category.assoc]
   rw [pullbackCompIsoOfEq_rfl g' g] at hF
   rw [reassoc_of% hn, hc]
@@ -871,9 +880,9 @@ theorem pullbackToFiniteLocallyFreeCompIsoOfEq_hom_app_comp_map {g : P ⟶ Q} {q
           ((toFiniteLocallyFree Q).map ((pullbackCompIsoOfEq hq).hom.app L)) ≫
         (pullbackToFiniteLocallyFreeCompIsoOfEq w').hom.app L := by
   subst w
-  have hc := congr((toFiniteLocallyFree P).map $(congr(($(pullbackCompIsoOfEq_comp hq w' L)).hom)))
+  have hc := congr((toFiniteLocallyFree P).map $(pullbackCompIsoOfEq_comp_hom_app hq w' L))
   have hn := pullbackToFiniteLocallyFreeIso_naturality g ((pullbackCompIsoOfEq hq).hom.app L)
-  simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, Functor.map_comp] at hc
+  rw [Functor.map_comp, Functor.map_comp] at hc
   simp only [pullbackToFiniteLocallyFreeCompIsoOfEq_hom_app, Category.assoc]
   rw [reassoc_of% hn, hc, pullbackCompIsoOfEq_rfl]
 
@@ -1010,8 +1019,8 @@ theorem pullbackToFiniteLocallyFreeCompIsoOfCommSq_horiz_comp_hom_app {g' : R �
         (pullbackToFiniteLocallyFreeCompIsoOfCommSq sq'').hom.app L := by
   have hw : g' ≫ q' ≫ v = r ≫ vv := by rw [sq'.w_assoc, hv]
   have hc := congr((toFiniteLocallyFree R).map
-    $(congr(($(pullbackCompIsoOfEq_comp hv (rfl : r ≫ vv = _) L)).hom)))
-  simp only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, Functor.map_comp] at hc
+    $(pullbackCompIsoOfEq_comp_hom_app hv (rfl : r ≫ vv = _) L))
+  rw [Functor.map_comp, Functor.map_comp] at hc
   rw [← cancel_mono ((toFiniteLocallyFree R).map
     ((pullbackCompIsoOfEq (rfl : r ≫ vv = r ≫ vv)).hom.app L))]
   simp only [Category.assoc, pullbackToFiniteLocallyFreeCompIsoOfCommSq_hom_app_comp_map,

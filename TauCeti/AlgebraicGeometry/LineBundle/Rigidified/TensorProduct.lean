@@ -125,9 +125,8 @@ lemma restrictRigidification_tensorProduct_hom {T' : Scheme.{u}} {s' : T' ⟶ Y}
   have hn := (Scheme.Modules.pullbackComp g s).inv.naturality
     (InvertibleSheaf.tensorProductObjIso P.lineBundle Q.lineBundle).hom
   rw [Functor.comp_map] at hn
-  simp only [restrictRigidification_hom, Scheme.Modules.pullbackCongr_refl, Iso.refl_hom,
-    NatTrans.id_app, Category.id_comp, Iso.trans_hom, Functor.mapIso_hom, asIso_hom,
-    tensorIso_hom, Functor.map_comp, Category.assoc]
+  simp only [restrictRigidification_hom, Scheme.Modules.pullbackCompIsoOfEq_rfl, Iso.trans_hom,
+    Functor.mapIso_hom, asIso_hom, tensorIso_hom, Functor.map_comp, Category.assoc]
   -- Move the tensor comparisons of `s^*` and `g^*` past `(g ≫ s)^* ≅ g^* s^*`, which then cancels,
   -- and past the unit of `g^*`.
   rw [Scheme.Modules.pullback_comp_δ g s, ← reassoc_of% hn]
@@ -137,6 +136,7 @@ lemma restrictRigidification_tensorProduct_hom {T' : Scheme.{u}} {s' : T' ⟶ Y}
 
 /-- Restricting the rigidification of a tensor product is the tensor product of the restricted
 rigidified line bundles. -/
+@[simp]
 lemma restrict_tensorProduct {T' : Scheme.{u}} {s' : T' ⟶ Y} (P Q : RigidifiedLineBundle s)
     (g : T' ⟶ T) (hs : g ≫ s = s') :
     (tensorProduct P Q).restrict g hs = tensorProduct (P.restrict g hs) (Q.restrict g hs) :=

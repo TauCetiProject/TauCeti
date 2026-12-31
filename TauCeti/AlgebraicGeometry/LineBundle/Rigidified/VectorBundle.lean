@@ -189,7 +189,7 @@ theorem pullbackTensorIso_inv (L : RigidifiedLineBundle v) (A : FiniteLocallyFre
 
 /-- The isomorphism `pullbackTensorIso` is the isomorphism `g^* (L_Q ⊗ A) ≅ (v^* L)_P ⊗ g^* A`
 followed by the rigidification of `L`. -/
-theorem pullbackTensorIsoOfCommSq_hom_comp (L : RigidifiedLineBundle v)
+theorem pullbackTensorIsoOfCommSq_hom_comp_eq_pullbackTensorIso_hom (L : RigidifiedLineBundle v)
     (A : FiniteLocallyFreeSheaf Q) :
     (pullbackTensorIsoOfCommSq sq L.lineBundle A).hom ≫
         (pullbackToFiniteLocallyFree q').map L.rigidificationIso.hom ▷ _ ≫

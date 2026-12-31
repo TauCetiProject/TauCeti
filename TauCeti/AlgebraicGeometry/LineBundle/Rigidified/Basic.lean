@@ -209,17 +209,16 @@ trivialization `α : s^* L ≅ 𝒪_T` by pullback along `g : T' ⟶ T`. -/
 def restrictRigidification (g : T' ⟶ T) (hs : g ≫ s = s') (L : Y.Modules)
     (α : (Scheme.Modules.pullback s).obj L ≅ 𝟙_ T.Modules) :
     (Scheme.Modules.pullback s').obj L ≅ 𝟙_ T'.Modules :=
-  (Scheme.Modules.pullbackCongr hs.symm).app L ≪≫ ((Scheme.Modules.pullbackComp g s).app L).symm ≪≫
-    (Scheme.Modules.pullback g).mapIso α ≪≫ Scheme.Modules.pullbackObjUnitIso g
+  ((Scheme.Modules.pullbackCompIsoOfEq hs).app L).symm ≪≫ (Scheme.Modules.pullback g).mapIso α ≪≫
+    Scheme.Modules.pullbackObjUnitIso g
 
-/-- The restricted trivialization, as a composite of the composition isomorphism of pullback with
+/-- The restricted trivialization, as a composite of the isomorphism `(g ≫ s)^* L ≅ g^* s^* L` with
 the pullback of `α` along `g`. -/
 lemma restrictRigidification_hom (g : T' ⟶ T) (hs : g ≫ s = s') (L : Y.Modules)
     (α : (Scheme.Modules.pullback s).obj L ≅ 𝟙_ T.Modules) :
     (restrictRigidification g hs L α).hom =
-      (Scheme.Modules.pullbackCongr hs.symm).hom.app L ≫
-        (Scheme.Modules.pullbackComp g s).inv.app L ≫ (Scheme.Modules.pullback g).map α.hom ≫
-          (Scheme.Modules.pullbackObjUnitIso g).hom :=
+      (Scheme.Modules.pullbackCompIsoOfEq hs).inv.app L ≫ (Scheme.Modules.pullback g).map α.hom ≫
+        (Scheme.Modules.pullbackObjUnitIso g).hom :=
   (rfl)
 
 /-- Restricted trivializations are natural in the line bundle. -/
@@ -230,7 +229,7 @@ lemma restrictRigidification_naturality (g : T' ⟶ T) (hs : g ≫ s = s') {L M 
     (Scheme.Modules.pullback s').map e ≫ (restrictRigidification g hs M β).hom =
       (restrictRigidification g hs L α).hom := by
   rw [restrictRigidification_hom, restrictRigidification_hom, ← he, Functor.map_comp,
-    NatTrans.naturality_assoc, NatTrans.naturality_assoc, Functor.comp_map, Category.assoc]
+    NatTrans.naturality_assoc, Functor.comp_map, Category.assoc]
 
 /-- Restricting a trivialization along the identity does not change it. -/
 @[simp]
@@ -240,8 +239,9 @@ lemma restrictRigidification_id (hs : 𝟙 T ≫ s = s) (L : Y.Modules)
   ext1
   rw [restrictRigidification_hom, Scheme.Modules.pullbackObjUnitIso_id,
     (Scheme.Modules.pullbackId T).hom.naturality α.hom, Functor.id_map,
-    Scheme.Modules.pseudofunctor_right_unitality_app_assoc]
-  simp [Scheme.Modules.pullbackCongr]
+    Scheme.Modules.pullbackCompIsoOfEq_inv_app, Category.assoc,
+    Scheme.Modules.pullbackCongr_inv_app_comp_pullbackComp_inv_app_id_assoc,
+    Iso.inv_hom_id_app_assoc]
 
 /-- Restricting a trivialization twice is restricting it along the composite. -/
 @[simp]
@@ -250,14 +250,12 @@ lemma restrictRigidification_restrictRigidification (g : T' ⟶ T) (hs : g ≫ s
     (α : (Scheme.Modules.pullback s).obj L ≅ 𝟙_ T.Modules) :
     restrictRigidification g' hs' L (restrictRigidification g hs L α) =
       restrictRigidification (g' ≫ g) (by rw [Category.assoc, hs, hs']) L α := by
-  subst hs hs'
   ext1
-  simp only [restrictRigidification_hom, Functor.map_comp, Category.assoc,
-    Scheme.Modules.pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app, Category.id_comp]
-  rw [← Scheme.Modules.pullbackObjUnitIso_comp g' g, ← Functor.comp_map,
-    NatTrans.naturality_assoc,
-    Scheme.Modules.pullbackComp_inv_app_comp_pullback_map_pullbackComp_inv_app_assoc]
-  simp [Scheme.Modules.pullbackCongr]
+  simp only [restrictRigidification_hom, Scheme.Modules.pullbackCompIsoOfEq_inv_app]
+  rw [Scheme.Modules.pullbackCongr_inv_app_comp_pullbackComp_inv_app_comp hs' hs,
+    ← Scheme.Modules.pullbackObjUnitIso_comp g' g]
+  simp only [Functor.map_comp, Category.assoc, ← Functor.comp_map, NatTrans.naturality_assoc,
+    Iso.hom_inv_id_app_assoc]
 
 /-- The canonical trivialization `s^* 𝒪_Y ≅ 𝒪_T` restricts to the canonical trivialization. -/
 @[simp]
@@ -265,8 +263,9 @@ lemma restrictRigidification_pullbackObjUnitIso (g : T' ⟶ T) (hs : g ≫ s = s
     restrictRigidification g hs (𝟙_ Y.Modules) (Scheme.Modules.pullbackObjUnitIso s) =
       Scheme.Modules.pullbackObjUnitIso s' := by
   ext1
-  rw [restrictRigidification_hom, Scheme.Modules.pullbackObjUnitIso_comp,
-    Scheme.Modules.pullbackObjUnitIso_congr]
+  rw [restrictRigidification_hom, Scheme.Modules.pullbackCompIsoOfEq_inv_app, Category.assoc,
+    Scheme.Modules.pullbackObjUnitIso_comp, ← Scheme.Modules.pullbackObjUnitIso_congr hs,
+    Iso.inv_hom_id_app_assoc]
 
 end RestrictRigidification
 
@@ -298,6 +297,7 @@ lemma pullbackRigidification_hom (w : s' ≫ h = g ≫ s) (L : Y.Modules)
         (Scheme.Modules.pullbackComp g s).inv.app L ≫ (Scheme.Modules.pullback g).map α.hom ≫
           (Scheme.Modules.pullbackObjUnitIso g).hom := by
   rw [pullbackRigidification_hom_eq_restrictRigidification, restrictRigidification_hom]
+  simp [Scheme.Modules.pullbackCongr]
 
 /-- The trivializations obtained by pullback are natural in the line bundle: a morphism `e`
 carrying `α` to `β` pulls back to a morphism carrying the pulled-back trivializations to each
@@ -541,10 +541,10 @@ lemma rigidificationIso_restrict_hom (P : RigidifiedLineBundle s) (g : T' ⟶ T)
   subst hs
   apply ObjectProperty.hom_ext
   simp only [rigidificationIso_hom_hom, restrictRigidification_hom,
-    InvertibleSheaf.pullbackCompIsoOfEq_rfl,
+    InvertibleSheaf.pullbackCompIsoOfEq_rfl, Scheme.Modules.pullbackCompIsoOfEq_rfl,
     ObjectProperty.FullSubcategory.comp_hom, InvertibleSheaf.pullbackComp_inv_app_hom,
     InvertibleSheaf.pullback_map, InvertibleSheaf.pullback_η_hom, eqToHom_refl, Category.id_comp,
-    Category.comp_id, Scheme.Modules.pullbackCongr, eqToIso_refl, Iso.refl_hom, NatTrans.id_app]
+    Category.comp_id]
 
 end LineBundleIso
 
