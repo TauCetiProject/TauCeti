@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Coinvariants.CharTwist
-public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
 /-!
 # Whittaker coinvariants
@@ -21,8 +20,9 @@ is the largest quotient of `V` on which `U` acts through `ψ`. Its linear forms 
 `ψ⁻¹`, so they are right exact in `V`.
 
 The name comes from the case of a unipotent radical `U` of a Borel subgroup of a reductive group and
-a nondegenerate character `ψ`. That case, and smooth representations, are treated in
-`TauCeti.RepresentationTheory.Whittaker.Coinvariants`.
+a nondegenerate character `ψ`. That case is treated for `GLₙ` in
+`TauCeti.RepresentationTheory.Whittaker.Coinvariants`, and smooth representations in
+`TauCeti.RepresentationTheory.Smooth.Coinvariants.Whittaker`.
 
 ## Main definitions
 

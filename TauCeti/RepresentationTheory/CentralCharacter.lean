@@ -8,7 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.RepresentationTheory.Character.Twist
 import TauCeti.RepresentationTheory.Intertwining
-import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Irreducible.PairwiseCommute
 import TauCeti.RepresentationTheory.ScalarAction
 import TauCeti.RepresentationTheory.Stabilizer
 
@@ -208,13 +208,9 @@ theorem IntertwiningMap.centralCharacterOfBijectiveAlgebraMap_eq_of_ne_zero
 scalars. -/
 theorem IsIrreducible.finrank_eq_one_of_isMulCommutative_of_algebraMap_intertwiningMap_bijective
     (h : Function.Bijective (algebraMap k (IntertwiningMap ρ ρ))) [IsMulCommutative G]
-    [hρ : ρ.IsIrreducible] : finrank k V = 1 := by
-  have := hρ.nontrivial
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  refine hρ.finrank_eq_one_of_forall_exists_apply_eq_smul hv fun g ↦ ?_
-  have hg : g ∈ Subgroup.center G := Subgroup.mem_center_iff.2 fun x ↦ mul_comm' x g
-  exact ⟨ρ.centralCharacterOfBijectiveAlgebraMap h ⟨g, hg⟩,
-    apply_eq_centralCharacterOfBijectiveAlgebraMap_smul h ⟨g, hg⟩ v⟩
+    [hρ : ρ.IsIrreducible] : finrank k V = 1 :=
+  hρ.finrank_eq_one_of_pairwise_commute_of_algebraMap_intertwiningMap_surjective h.surjective
+    fun g g' _ ↦ ((commute_iff_eq g g').2 (mul_comm' g g')).map ρ
 
 end Field
 

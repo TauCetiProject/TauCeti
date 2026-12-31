@@ -22,6 +22,9 @@ commutative monoid over an algebraically closed field this is Mathlib's
 `Representation.IsIrreducible.finrank_eq_one_of_isMulCommutative`; here the field is arbitrary and
 only the operators are required to commute.
 
+In infinite dimension the operators may have no eigenvalues. There the conclusion of Schur's lemma
+serves instead: if every intertwining endomorphism is a scalar, then so is every `ρ g`.
+
 The result cannot sit next to `Representation.lineSubrepresentation` in
 `TauCeti.RepresentationTheory.Subrepresentation.Eigenvector`, because
 `TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists` imports that file transitively.
@@ -31,6 +34,9 @@ The result cannot sit next to `Representation.lineSubrepresentation` in
 * `Representation.IsIrreducible.finrank_eq_one_of_pairwise_commute`: a finite-dimensional
   irreducible representation whose operators commute and have all their eigenvalues in `k` is a
   line.
+* `IsIrreducible.finrank_eq_one_of_pairwise_commute_of_algebraMap_intertwiningMap_surjective`: an
+  irreducible representation whose operators commute and whose intertwining endomorphisms are
+  scalars is a line, whatever its dimension.
 * `Representation.IsIrreducible.exists_nonempty_equiv_ofLinearCharacter_of_pow_eq_one`: an
   irreducible representation of a group by commuting operators `ρ g` with `ρ g ^ n = 1` is a linear
   character when `k` contains a primitive `n`-th root of unity. It need not be assumed
@@ -57,6 +63,22 @@ theorem IsIrreducible.finrank_eq_one_of_pairwise_commute (h : ρ.IsIrreducible)
     TauCeti.exists_jointEigenvector_of_pairwise_commute (fun g ↦ ρ g) hc htri
   exact h.finrank_eq_one_of_forall_exists_apply_eq_smul hv fun g ↦
     ⟨χ g, Module.End.mem_eigenspace_iff.1 (hχ g)⟩
+
+omit [FiniteDimensional k V] in
+/-- **An irreducible representation by commuting operators with scalar endomorphisms is a line.**
+No finiteness is assumed. The hypothesis `h` is the conclusion of Schur's lemma. -/
+theorem IsIrreducible.finrank_eq_one_of_pairwise_commute_of_algebraMap_intertwiningMap_surjective
+    (hρ : ρ.IsIrreducible) (h : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ)))
+    (hc : Pairwise fun g g' : G ↦ Commute (ρ g) (ρ g')) : finrank k V = 1 := by
+  have := hρ.nontrivial
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  refine hρ.finrank_eq_one_of_forall_exists_apply_eq_smul hv fun g ↦ ?_
+  -- As the operators commute, `ρ g` is an intertwining map.
+  obtain ⟨c, hgc⟩ := h ((ρ g).intertwiningMap_of_isIntertwiningMap ρ ρ fun g' w ↦ by
+    rcases eq_or_ne g g' with rfl | hg
+    · rfl
+    · exact LinearMap.congr_fun (hc hg) w)
+  exact ⟨c, by simpa [IntertwiningMap.algebraMap_apply] using (DFunLike.congr_fun hgc v).symm⟩
 
 omit [FiniteDimensional k V] in
 /-- **An irreducible representation by commuting operators of exponent `n` is a linear character**,

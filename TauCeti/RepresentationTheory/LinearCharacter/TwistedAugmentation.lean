@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.RingTheory.Ideal.Span
-import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.RepresentationTheory.Equiv
 import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.RepresentationTheory.OfMulAction.CharEigenspace
