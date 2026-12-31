@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.CrossProduct.Assoc
+public import TauCeti.Topology.ContinuousMap.Mul
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import Mathlib.LinearAlgebra.BilinearMap
 
@@ -29,7 +30,6 @@ for the cross product.
 
 ## Main definitions
 
-* `TauCeti.mulMap G`: the multiplication of a topological monoid as a continuous map `G × G → G`.
 * `TauCeti.NormalizedCubicalChain.mul G R p q`: the product `C^□_p(G; R) ⊗ C^□_q(G; R) →
   C^□_{p + q}(G; R)`.
 * `TauCeti.NormalizedCubicalChain.one G R`: the unit, the `0`-cube at `1`.
@@ -63,13 +63,6 @@ namespace TauCeti
 section Mul
 
 variable (G : Type*) [Mul G] [TopologicalSpace G] [ContinuousMul G]
-
-/-- The multiplication of a topological magma as a continuous map `G × G → G`. -/
-def mulMap : C(G × G, G) := ⟨fun x ↦ x.1 * x.2, continuous_mul⟩
-
-@[simp]
-theorem mulMap_apply (x : G × G) : mulMap G x = x.1 * x.2 :=
-  (rfl)
 
 namespace NormalizedCubicalChain
 

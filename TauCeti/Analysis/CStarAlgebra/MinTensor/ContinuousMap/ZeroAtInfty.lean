@@ -305,6 +305,12 @@ def zeroAtInftyProdCoeffEquiv : MinTensorProduct C₀(X, ℂ) C₀(Y, B) ≃⋆�
 
 variable {X Y B}
 
+/-- Evaluating the product-coordinate equivalence is iterated evaluation after the
+tensor-to-function equivalence. -/
+theorem zeroAtInftyProdCoeffEquiv_apply (u : MinTensorProduct C₀(X, ℂ) C₀(Y, B)) (p : X × Y) :
+    zeroAtInftyProdCoeffEquiv X Y B u p = zeroAtInftyEquiv X C₀(Y, B) u p.1 p.2 := by
+  simp [zeroAtInftyProdCoeffEquiv]
+
 /-- On the algebraic tensor product, `TauCeti.MinTensorProduct.zeroAtInftyProdCoeffEquiv` is
 `TauCeti.zeroAtInftySMulTensorHom` followed by uncurrying. -/
 @[simp]
