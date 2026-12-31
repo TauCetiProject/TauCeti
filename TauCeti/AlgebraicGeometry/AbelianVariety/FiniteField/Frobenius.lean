@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Central.TensorProduct
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 public import TauCeti.AlgebraicGeometry.Frobenius.GroupScheme
 public import TauCeti.FieldTheory.Finite.Card
@@ -165,7 +166,7 @@ Frobenius has degree `q ^ g`. -/
 theorem deg_frobenius {g : ℕ} (hg : A.dim = g) :
     deg A.frobenius.toHom = Nat.card K ^ g := by
   have : SmoothOfRelativeDimension g A.toOver.hom :=
-    smoothOfRelativeDimension_of_topologicalKrullDim_eq A.toOver.hom hg
+    A.smoothOfRelativeDimension_of_dim_eq hg
   have hK := FiniteField.natCard_eq_ringChar_pow_log K
   let e := A.toOver.hom.qPowerFrobeniusTwistIso (ringChar K) _ hK
   -- Evaluate the constant rank at a point in the image of the twist isomorphism.

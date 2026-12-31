@@ -292,6 +292,23 @@ theorem baseChangeMonObj_mul_left_comp_pullbackSymmetry_hom :
   simp only [e, Over.isoMk_inv_left, hsymm] at h
   exact h
 
+/-- The base-first comparison respects the monoid structures on a pullback. -/
+theorem isMonHom_baseChangePullbackSymmetry :
+    IsMonHom (Over.baseChangePullbackSymmetry g (G := G)).hom := by
+  let e := Over.baseChangePullbackSymmetry g (G := G)
+  have hleft : e.inv.left = (pullbackSymmetry g G.hom).hom :=
+    Over.baseChangePullbackSymmetry_inv_left g
+  have hInv : IsMonHom e.inv := by
+    constructor
+    · apply Over.OverMorphism.ext
+      simpa only [Over.comp_left, hleft] using
+        baseChangeMonObj_one_left_comp_pullbackSymmetry_hom (G := G) g
+    · apply Over.OverMorphism.ext
+      simpa only [Over.comp_left, Over.tensorHom_left, hleft] using
+        baseChangeMonObj_mul_left_comp_pullbackSymmetry_hom (G := G) g
+  let : IsMonHom e.symm.hom := by simpa only [Iso.symm_hom] using hInv
+  simpa only [Iso.symm_inv] using (inferInstance : IsMonHom e.symm.inv)
+
 end PullbackFunctor
 
 end

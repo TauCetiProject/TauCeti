@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Component
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Rigidified
+import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf
 import TauCeti.CategoryTheory.Yoneda
 
 /-!
@@ -15,17 +16,31 @@ import TauCeti.CategoryTheory.Yoneda
 When the relative degree-zero comparison is an isomorphism, every degree-zero fppf class
 is represented by a rigidified line bundle of fibrewise degree zero. This hypothesis on
 the relative comparison does not depend on the choice of section.
+For a smooth proper geometrically connected curve over a field, a rational point gives this
+isomorphism by `isIso_relativePicardDegreeZeroToFppfSheaf_of_pointedCurve`.
 -/
 
 public section
 
 open AlgebraicGeometry CategoryTheory CategoryTheory.Limits Opposite
+open scoped CategoryTheory.MonObj
 
 namespace TauCeti.AlgebraicGeometry
 
 universe u
 
 noncomputable section
+
+/-- The degree-zero Picard comparison with its fppf sheafification is an isomorphism for a
+pointed smooth proper geometrically connected curve family over a locally Noetherian base. -/
+theorem isIso_relativePicardDegreeZeroToFppfSheaf_of_pointedCurve
+    {S X : Scheme.{u}} [IsLocallyNoetherian S] (f : X ⟶ S)
+    [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
+    (x₀ : S ⟶ X) (hx₀ : x₀ ≫ f = 𝟙 S) :
+    IsIso (relativePicardDegreeZeroToFppfSheaf f) := by
+  have := SmoothOfRelativeDimension.smooth 1 f
+  have := isIso_relativePicardToFppfSheaf_of_section hx₀
+  infer_instance
 
 variable {S X : Scheme.{u}} (f : X ⟶ S) (x₀ : S ⟶ X) (hx₀ : x₀ ≫ f = 𝟙 S)
   [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
@@ -277,6 +292,30 @@ theorem _root_.CategoryTheory.Functor.RepresentableBy.toRigidifiedPicardDegreeZe
       (rigidifiedPicardDegreeZeroFppfIsoOfMul f x₀ hx₀).inv.app (op T) (hJ.homEquiv a) := by
   rw [Functor.RepresentableBy.toRigidifiedPicardDegreeZero,
     Functor.RepresentableBy.ofIso_homEquiv_apply, Iso.symm_hom]
+
+/-- Rigidification turns an additive representing law into tensor multiplication. -/
+theorem _root_.CategoryTheory.Functor.RepresentableBy.toRigidifiedPicardDegreeZero_homEquiv_mul
+    [MonObj J] {T : Over S} (a b : T ⟶ J)
+    (hmul : hJ.homEquiv (a * b) = hJ.homEquiv a + hJ.homEquiv b) :
+    (hJ.toRigidifiedPicardDegreeZero x₀ hx₀).homEquiv (a * b) =
+      (hJ.toRigidifiedPicardDegreeZero x₀ hx₀).homEquiv a *
+        (hJ.toRigidifiedPicardDegreeZero x₀ hx₀).homEquiv b := by
+  let eval := (rigidifiedPicardDegreeZeroFppfIsoOfMul f x₀ hx₀).inv.app (op T)
+  let e := (rigidifiedPicardDegreeZeroFppfIso f x₀ hx₀).inv.app (op T)
+  let a' := hJ.homEquiv a
+  let b' := hJ.homEquiv b
+  have h := rigidifiedPicardDegreeZeroFppfIsoOfMul_inv_app_apply f x₀ hx₀ (T := op T)
+  let toMul (c : Additive ((rigidifiedPicardDegreeZeroFunctor f x₀ hx₀).obj (op T))) :
+      (rigidifiedPicardDegreeZeroFunctor f x₀ hx₀).obj (op T) := Additive.toMul c
+  calc
+    _ = eval (hJ.homEquiv (a * b)) := hJ.toRigidifiedPicardDegreeZero_homEquiv_apply x₀ hx₀ _
+    _ = eval (a' + b') := congrArg eval hmul
+    _ = toMul (e (a' + b')) := h (a' + b')
+    _ = toMul (e a') * toMul (e b') := congrArg toMul (map_add e.hom a' b')
+    _ = eval a' * eval b' := congrArg₂ (· * ·) (h a').symm (h b').symm
+    _ = _ := congrArg₂ (· * ·)
+      (hJ.toRigidifiedPicardDegreeZero_homEquiv_apply x₀ hx₀ a).symm
+      (hJ.toRigidifiedPicardDegreeZero_homEquiv_apply x₀ hx₀ b).symm
 
 end
 
