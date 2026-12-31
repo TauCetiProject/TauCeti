@@ -72,6 +72,25 @@ theorem inverseGainFactor_mul_mem_integers_iff (ι : PrimePadicIso) (S : Finset 
     simp only [zpow_neg, ← one_div, le_div_iff₀ (zpow_pos hp _), mul_comm]
   · simp
 
+/-- Rounding the net gain down does not lose integrality: the norm of the inverse gain factor times
+the prime raised to the unrounded net loss `loss - gain` is at most one. Outside the product it is
+enough that the net gain is nonnegative. -/
+theorem norm_iso_inverseGainFactor_mul_rpow_le_one (ι : PrimePadicIso)
+    (S : Finset Nat.Primes) (gain loss : Nat.Primes → ℝ)
+    (hS : ι.primeIndex ∉ S → loss ι.primeIndex ≤ gain ι.primeIndex) :
+    ‖ι.iso (S.inverseGainFactor gain loss : ℚ)‖ *
+      (ι.prime : ℝ) ^ (loss ι.primeIndex - gain ι.primeIndex) ≤ 1 := by
+  have hp : (1 : ℝ) ≤ ι.prime := by exact_mod_cast ι.fact_prime.out.one_lt.le
+  have hidx : (⟨ι.prime, ι.fact_prime.out⟩ : Nat.Primes) = ι.primeIndex :=
+    Subtype.ext ι.coe_primeIndex.symm
+  rw [map_ratCast, PadicAlgCl.norm_ratCast_inverseGainFactor, hidx]
+  split_ifs with h
+  · rw [← Real.rpow_intCast, ← Real.rpow_add (zero_lt_one.trans_le hp)]
+    exact Real.rpow_le_one_of_one_le_of_nonpos hp
+      (by linarith only [Int.floor_le (gain ι.primeIndex - loss ι.primeIndex)])
+  · rw [one_mul]
+    exact Real.rpow_le_one_of_one_le_of_nonpos hp (sub_nonpos.mpr (hS h))
+
 /-- A bound by the unrounded net gain makes the normalized coefficient integral. Outside the
 product it is enough that the net gain is nonnegative; in applications both gain and loss
 vanish there. -/
@@ -81,15 +100,11 @@ theorem inverseGainFactor_mul_mem_integers_of_norm_le (ι : PrimePadicIso)
     (hz : let p : Nat.Primes := ⟨ι.prime, ι.fact_prime.out⟩;
       ‖ι.iso z‖ ≤ (ι.prime : ℝ) ^ (loss p - gain p)) :
     ((S.inverseGainFactor gain loss : ℚ) : ℂ) * z ∈ ι.integers := by
-  have hp : (1 : ℝ) ≤ ι.prime := by exact_mod_cast ι.fact_prime.out.one_lt.le
-  apply (ι.inverseGainFactor_mul_mem_integers_iff S gain loss).mpr
-  dsimp only at hS hz ⊢
-  set p : Nat.Primes := ⟨ι.prime, ι.fact_prime.out⟩
-  split_ifs with h
-  · rw [← Real.rpow_intCast, Int.cast_neg]
-    have hfloor : loss p - gain p ≤ -(⌊gain p - loss p⌋ : ℝ) := by
-      linarith only [Int.floor_le (gain p - loss p)]
-    exact hz.trans (Real.rpow_le_rpow_of_exponent_le hp hfloor)
-  · exact hz.trans (Real.rpow_le_one_of_one_le_of_nonpos hp (sub_nonpos.mpr (hS h)))
+  have hidx : (⟨ι.prime, ι.fact_prime.out⟩ : Nat.Primes) = ι.primeIndex :=
+    Subtype.ext ι.coe_primeIndex.symm
+  simp only [hidx] at hS hz
+  rw [mem_integers, map_mul, norm_mul]
+  exact (mul_le_mul_of_nonneg_left hz (norm_nonneg _)).trans
+    (ι.norm_iso_inverseGainFactor_mul_rpow_le_one S gain loss hS)
 
 end TauCeti.PrimePadicIso

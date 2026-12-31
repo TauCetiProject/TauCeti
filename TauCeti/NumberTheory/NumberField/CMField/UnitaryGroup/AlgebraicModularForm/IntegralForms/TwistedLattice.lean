@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.WeylTwistedLattice
+import TauCeti.NumberTheory.Height.FamilyOverPairs.IntegralScalars
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.IntegralForms.Pairing
 
 /-!
@@ -100,15 +101,11 @@ def twistedLatticeOfIntegralForms (lift : ∀ t, U →ₗ[ℂ] Forms[t])
     fun t ↦ (X).levelClassInnerProductSpace ρ (K t) (χ t)
   { (X).weylTwistedLatticeOfLevelForms (fun _ ↦ n) μ ρ K χ lift allowed with
     integral t ι _ :=
-      { carrier := {φ | φ ∈ Φ.integralFormsOfLevel μ e ι.prime ι.iso.toRingHom (K t) (χ t)}
-        zero_mem' := zero_mem _
-        add_mem' := add_mem
-        smul_mem' a _ hφ := Submodule.smul_mem _ (⟨a, RingHom.mem_integralScalarSubring.2
-          (PrimePadicIso.mem_integers.1 a.property)⟩ :
-            RingHom.integralScalarSubring ι.iso.toRingHom) hφ }
+      ι.restrictIntegers (Φ.integralFormsOfLevel μ e ι.prime ι.iso.toRingHom (K t) (χ t))
     norm_iso_inner_le_one t ι _ φ φ' hφ hφ' := by
       -- `ι.conj` keeps the prime and composes the embedding with complex conjugation.
-      rw [PrimePadicIso.conj_def] at hφ
+      rw [PrimePadicIso.mem_restrictIntegers, PrimePadicIso.conj_def] at hφ
+      rw [PrimePadicIso.mem_restrictIntegers] at hφ'
       have hφ := (Φ.mem_integralFormsOfLevel μ e _ _).1 hφ
       have hφ' := (Φ.mem_integralFormsOfLevel μ e _ _).1 hφ'
       exact Φ.norm_map_levelClassInnerProductSpace_inner_le_one ι.prime ι.iso.toRingHom (d := 1)
@@ -171,7 +168,7 @@ integral forms of that level and character. -/
     let L := Φ.twistedLatticeOfIntegralForms μ e K χ lift allowed
     ∀ (ht : L.allowed t ι.primeIndex) {φ : Forms[t]}, φ ∈ L.integral t ι ht ↔
       φ ∈ Φ.integralFormsOfLevel μ e ι.prime ι.iso.toRingHom (K t) (χ t) :=
-  fun _ _ ↦ Iff.rfl
+  fun _ _ ↦ PrimePadicIso.mem_restrictIntegers
 
 /-- A source vector is integral at `ι` in the twisted lattice of integral forms exactly when its
 lift is an integral form at every level allowed at the prime of `ι`. -/

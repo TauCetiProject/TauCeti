@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamifiedSourceForms
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.IntegralSourceForms
-public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
+public import TauCeti.NumberTheory.Height.FamilyOverPairs.IntegralScalars
 public import TauCeti.Algebra.Module.Lattice.ValuationRing
 public import TauCeti.Analysis.Normed.Ring.IntegralScalars
 
@@ -37,6 +37,8 @@ gives a complex basis via `Module.Basis.extendOfIsFullLattice`.
   ramified source forms that are integral at every pair.
 * `TauCeti.OneSidedBound.AdmissibleData.ramifiedSourceLattice`: the `𝒪`-submodule of the ramified
   source forms that are integral at one embedding `j`.
+* `TauCeti.OneSidedBound.AdmissibleData.ramifiedSourceLatticeAt`: the ramified source lattice at the
+  embedding of a pair `ι`, as a submodule over `ι.integers`.
 
 ## Main results
 
@@ -49,6 +51,8 @@ gives a complex basis via `Module.Basis.extendOfIsFullLattice`.
   they are contained in the ramified source forms.
 * `TauCeti.OneSidedBound.AdmissibleData.mem_ramifiedSourceLattice_iff`: a ramified source form is in
   the ramified source lattice exactly when it is integral at `j`.
+* `TauCeti.OneSidedBound.AdmissibleData.mem_ramifiedSourceLatticeAt_iff`: the same at the embedding
+  of a pair.
 * `TauCeti.OneSidedBound.AdmissibleData.finrank_ramifiedSourceLattice`: the rank of the ramified
   source lattice is the complex dimension of the ramified source forms.
 
@@ -146,5 +150,19 @@ theorem finrank_ramifiedSourceLattice :
   Submodule.IsFullLattice.finrank_eq (V := D.ramifiedSourceForms) ℂ _
 
 end FixedEmbedding
+
+/-- The ramified source lattice at the embedding of a pair `ι`, as a submodule over the local
+integers `ι.integers`. -/
+noncomputable def ramifiedSourceLatticeAt (ι : PrimePadicIso) :
+    Submodule ι.integers D.ramifiedSourceForms :=
+  ι.restrictIntegers (D.ramifiedSourceLattice ι.prime ι.iso.toRingHom)
+
+/-- A ramified source form belongs to `D.ramifiedSourceLatticeAt ι` exactly when it is integral at
+the prime-adic embedding of `ι`. -/
+@[simp]
+theorem mem_ramifiedSourceLatticeAt_iff (ι : PrimePadicIso) {φ : D.ramifiedSourceForms} :
+    φ ∈ D.ramifiedSourceLatticeAt ι ↔
+      (φ : D.sourceForms) ∈ D.integralSourceForms ι.prime ι.iso.toRingHom :=
+  PrimePadicIso.mem_restrictIntegers.trans (D.mem_ramifiedSourceLattice_iff ι.prime _)
 
 end TauCeti.OneSidedBound.AdmissibleData

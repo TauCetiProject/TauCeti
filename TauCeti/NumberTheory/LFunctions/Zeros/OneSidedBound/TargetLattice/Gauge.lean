@@ -35,8 +35,6 @@ translates.
 
 * `TauCeti.OneSidedBound.AdmissibleData.chainGaugeTargetLattice`: the gauge-based twisted lattice
   of a family of lifts into forms of levels `D.chainLevel` and characters `D.chainLevelChar`.
-* `TauCeti.OneSidedBound.AdmissibleData.ramifiedSourceLatticeAt`: the `ι.integers`-submodule of
-  ramified source forms integral at a prime-adic pair `ι`.
 
 ## Main results
 
@@ -169,32 +167,22 @@ theorem inverseGainFactor_smul_mem_integralFormsOfLevel (ι : PrimePadicIso)
       (Φ).integralFormsOfLevel μ e ι.prime ι.iso.toRingHom K χ := by
   rw [CMType.mem_integralFormsOfLevel]
   have hsmul := hφ.smul ((D.inverseGainFactor loss : ℚ) : ℂ)
-  have hle : ‖ι.iso.toRingHom ((D.inverseGainFactor loss : ℚ) : ℂ)‖ *
-      (ι.prime : ℝ) ^ (loss ι.primeIndex - D.primeGain ι.primeIndex) ≤ 1 := by
-    have hp : (1 : ℝ) ≤ ι.prime := by exact_mod_cast ι.fact_prime.out.one_le
-    have hp_pos : (0 : ℝ) < ι.prime := by positivity
-    have hidx : (⟨ι.prime, ι.fact_prime.out⟩ : Nat.Primes) = ι.primeIndex :=
-      Subtype.ext ι.coe_primeIndex.symm
-    rw [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, map_ratCast, D.inverseGainFactor_def,
-      PadicAlgCl.norm_ratCast_inverseGainFactor, hidx]
-    split_ifs with hmem
-    · rw [← Real.rpow_intCast, ← Real.rpow_add hp_pos]
-      have hfl := Int.floor_le (D.primeGain ι.primeIndex - loss ι.primeIndex)
-      exact Real.rpow_le_one_of_one_le_of_nonpos hp (by linarith)
-    · have hnot' : ι.primeIndex ∉ D.normalizationPrimes := by
-        rw [D.mem_normalizationPrimes]
-        rintro (hN | hs)
-        · exact hmem (Finset.mem_insert.mpr (Or.inl (Subtype.ext hN)))
-        · exact hmem (Finset.mem_insert.mpr (Or.inr hs))
-      have hnot : ι.primeIndex ∉ smallNonsplitPrimes P.d D.x₁ :=
-        fun hs ↦ hnot' (D.mem_normalizationPrimes.mpr (Or.inr hs))
-      rw [one_mul, D.primeGain_eq_zero_of_notMem_smallNonsplitPrimes hnot, sub_zero]
-      exact Real.rpow_le_one_of_one_le_of_nonpos hp (hloss hnot')
+  have hle := ι.norm_iso_inverseGainFactor_mul_rpow_le_one D.normalizationPrimes D.primeGain loss
+    fun hp ↦ by
+      rw [D.primeGain_eq_zero_of_notMem_smallNonsplitPrimes
+        fun hs ↦ hp (D.mem_normalizationPrimes.mpr (Or.inr hs))]
+      exact hloss hp
+  have hdef : D.normalizationPrimes.inverseGainFactor D.primeGain loss =
+      D.inverseGainFactor loss := by
+    rw [D.normalizationPrimes_def]
+    exact (D.inverseGainFactor_def loss).symm
+  rw [hdef] at hle
   intro g
   simpa only [mul_one, Submodule.coe_smul] using (CMType.gaugeLe_iff.mp (hsmul.mono hle)) g
 
 /-- If every allowed lift of `u` has Weyl gauge at most `p ^ (loss p - gain p)` at `ι`, then
-`D.inverseGainFactor loss • u` is an integral vector of `D.chainGaugeTargetLattice` at `ι`. -/
+`D.inverseGainFactor loss • u` is an integral vector of `D.chainGaugeTargetLattice` at `ι`, provided
+`loss p ≤ 0` when `p` is outside `D.normalizationPrimes`. -/
 theorem inverseGainFactor_smul_mem_integralVectors_chainGaugeTargetLattice (ι : PrimePadicIso)
     (loss : Nat.Primes → ℝ)
     (hloss : ι.primeIndex ∉ D.normalizationPrimes → loss ι.primeIndex ≤ 0)
@@ -223,24 +211,6 @@ variable [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
   [∀ τ : InfinitePlace (P.hostField (22 * D.e)),
     DecidableEq (BoundedSSYT ((3 : ℕ) ^ D.e' + 1 - 2 ^ D.e) (D.sourceWeightDiagram τ))]
 
-/-- The `ι.integers`-submodule of ramified source forms integral at a prime-adic pair `ι`. -/
-def ramifiedSourceLatticeAt (ι : PrimePadicIso) :
-    Submodule ι.integers D.ramifiedSourceForms where
-  carrier := {φ | (φ : D.sourceForms) ∈ D.integralSourceForms ι.prime ι.iso.toRingHom}
-  zero_mem' := zero_mem _
-  add_mem' := add_mem
-  smul_mem' a _ hφ := Submodule.smul_mem _ (⟨a, RingHom.mem_integralScalarSubring.2
-    (PrimePadicIso.mem_integers.1 a.property)⟩ :
-      RingHom.integralScalarSubring ι.iso.toRingHom) hφ
-
-/-- A ramified source form belongs to `D.ramifiedSourceLatticeAt ι` exactly when it is integral at
-the prime-adic embedding of `ι`. -/
-@[simp]
-theorem mem_ramifiedSourceLatticeAt_iff (ι : PrimePadicIso) {φ : D.ramifiedSourceForms} :
-    φ ∈ D.ramifiedSourceLatticeAt ι ↔
-      (φ : D.sourceForms) ∈ D.integralSourceForms ι.prime ι.iso.toRingHom :=
-  Iff.rfl
-
 variable [IsCMField (P.hostField (22 * D.e))]
   {n : ℕ} (μ : InfinitePlace (P.hostField (22 * D.e)) → YoungDiagram)
   (e : InfinitePlace (P.hostField (22 * D.e)) → ℤ)
@@ -267,9 +237,10 @@ local notation "Forms[" ξ "]" =>
 
 /-- **Index bound for finitely many gain-normalized translates.** Suppose `err : ℕ → ℝ≥0` vanishes
 outside `D.normalizationPrimes` and has prime-log sums bounded by `D.errorUnit`. If for each
-translate `k ∈ t` and each prime-adic pair `ι`, a submodule `S` of `D.ramifiedSourceForms` of
-colength dividing `ι.prime ^ j` with `j ≤ err ι.prime · dim 𝒮` satisfies the net-gain Weyl gauge
-bound on all allowed lifts of `f k`, then any finite family drawn from the gain-normalized images
+translate `k ∈ t` and each prime-adic pair `ι` there is an `ι.integers`-submodule `S` of
+`D.ramifiedSourceForms` whose colength relative to `D.ramifiedSourceLatticeAt ι` divides
+`ι.prime ^ j` with `j ≤ err ι.prime · dim 𝒮`, such that all allowed lifts of `f k φ` for `φ ∈ S`
+satisfy the net-gain Weyl gauge bound, then any finite family drawn from the gain-normalized images
 `c_B • f k '' 𝒮_int` (`k ∈ t`) has logarithmic index at most `#t · dim 𝒮_ram · (2 · D.errorUnit)`
 in `D.chainGaugeTargetLattice`. -/
 theorem indexLe_of_mem_biUnion_image_inverseGainFactor_chainGaugeTargetLattice
@@ -320,7 +291,8 @@ theorem indexLe_of_mem_biUnion_image_inverseGainFactor_chainGaugeTargetLattice
     (fun k hk ι ↦ by
       obtain ⟨j, S, hj, hcol, hgauge⟩ := hlocal k hk ι
       refine ⟨D.ramifiedSourceLatticeAt ι, fun φ hφ ↦
-        D.mem_integralSourceForms_of_mem_integralRamifiedSourceForms hφ ι, j,
+        (D.mem_ramifiedSourceLatticeAt_iff ι).mpr
+          (D.mem_integralSourceForms_of_mem_integralRamifiedSourceForms hφ ι), j,
         by simpa using hj, hcol.mono le_rfl fun φ hφ ↦ ?_⟩
       rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, LinearMap.smul_apply]
       refine D.inverseGainFactor_smul_mem_integralVectors_chainGaugeTargetLattice μ e blocks Θ ι
