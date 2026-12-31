@@ -150,7 +150,8 @@ theorem mem_range_of_isNormal_diagonalizableKernel [Nontrivial R]
         Ideal.map_le_iff_le_comap]
       intro y hy
       simpa using (CommHopfAlgCat.mem_quotientPointsSubgroup_iff G _ A _).mp hz y hy
-    rw [diagonalizableKernel_def, HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top hs
+    rw [diagonalizableKernel_def,
+      HopfIdeal.map_eq_augmentation_of_groupLikeSetSpan_quotient_eq_top hs
         (groupLikeSetSpan_quotient_kerOfSurjective_eq_top _ _)] at ha
     rw [CommHopfAlgCat.eq_one_of_mem_quotientPointsSubgroup_augmentation _ A ha, map_one]
     exact one_mem _
