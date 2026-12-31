@@ -27,8 +27,8 @@ divisors, with complements `H₁`, `H₂`, `H₃`.
 * Complements for distinct primes have coprime indices, so a complement `K` for `p ≠ p₁` meets
   `H₁` in a `p`-complement of `H₁`. Hence each `Hᵢ` inherits the hypothesis, and is solvable by
   induction.
-* `H₁` is nontrivial, as `p₂` divides its order, so it has a minimal normal subgroup `N`; this is
-  an elementary abelian `r`-group for a prime `r`. Choose `p ∈ {p₂, p₃}` different from `r`, and a
+* `H₁` is nontrivial, as `p₂` divides its order, so, being solvable, it has a nontrivial normal
+  `r`-subgroup `N` for a prime `r`. Choose `p ∈ {p₂, p₃}` different from `r`, and a
   `p`-complement `K`. Every conjugate of `K` is a `p`-complement, which meets `H₁` in a Hall
   subgroup of `H₁` for the primes other than `p`; such a Hall subgroup contains the normal
   subgroup `N` of `H₁`, whose order is prime to `p`.
@@ -102,27 +102,27 @@ private theorem exists_normal_isSolvable_ne_bot
     rw [← H.card_mul_index] at hp₂G
     exact (hp₂.dvd_mul.mp hp₂G).resolve_right fun hd ↦
       h₁₂ (not_not.mp (hH.notMem_of_dvd_index p₂ hp₂ hd)).symm
-  have : Nontrivial H := Finite.one_lt_card_iff_nontrivial.mp
-    (hp₂.one_lt.trans_le (Nat.le_of_dvd Nat.card_pos hp₂H))
-  -- A minimal normal subgroup `N` of `H` is an elementary abelian `r`-group.
-  obtain ⟨N, hN, -⟩ := exists_isMinimalNormal_le (M := (⊤ : Subgroup H)) top_ne_bot
-  have := hN.normal
-  have hNr : IsPiGroup {Monoid.exponent N} N :=
-    (isPiGroup_singleton_iff hN.prime_exponent).mpr
-      (IsPGroup.of_exponent_dvd_pow (n := 1) (by rw [pow_one]))
+  have hHbot : H ≠ ⊥ := by
+    rintro rfl
+    exact hp₂.not_dvd_one (card_bot (G := G) ▸ hp₂H)
+  -- As `H` is solvable, it normalizes a nontrivial `r`-subgroup `N` of itself.
+  obtain ⟨r, hr, N, hNr, hN, hNH, hHN⟩ := exists_isPGroup_le_le_normalizer hHbot
+  have := normal_subgroupOf_of_le_normalizer hHN
+  have hNr' : IsPiGroup {r} (N.subgroupOf H) :=
+    (isPiGroup_singleton_iff hr).mpr hNr.comap_subtype
   obtain ⟨p, hp, hpG, hp₁p, hrp⟩ :
-      ∃ p, p.Prime ∧ p ∣ Nat.card G ∧ p₁ ≠ p ∧ Monoid.exponent N ≠ p := by
-    by_cases hr : Monoid.exponent N = p₂
-    · exact ⟨p₃, hp₃, hp₃G, h₁₃, hr ▸ h₂₃⟩
-    · exact ⟨p₂, hp₂, hp₂G, h₁₂, hr⟩
+      ∃ p, p.Prime ∧ p ∣ Nat.card G ∧ p₁ ≠ p ∧ r ≠ p := by
+    by_cases hr₂ : r = p₂
+    · exact ⟨p₃, hp₃, hp₃G, h₁₃, hr₂ ▸ h₂₃⟩
+    · exact ⟨p₂, hp₂, hp₂G, h₁₂, hr₂⟩
   -- The normal core of a `p`-complement `K` contains `N`.
   obtain ⟨K, hK⟩ := h p hp hpG
   have := hsolv p hp hpG K hK
-  have hNK : N.map H.subtype ≤ K.normalCore :=
-    map_subtype_le_normalCore hH hK hp₁p (hNr.mono (Set.singleton_subset_iff.mpr hrp))
-  refine ⟨K.normalCore, inferInstance, fun hbot ↦ hN.ne_bot ?_,
+  have hNK : N ≤ K.normalCore := by
+    rw [← map_subgroupOf_eq_of_le hNH]
+    exact map_subtype_le_normalCore hH hK hp₁p (hNr'.mono (Set.singleton_subset_iff.mpr hrp))
+  exact ⟨K.normalCore, inferInstance, ne_bot_of_le_ne_bot hN hNK,
     Group.isSolvable_of_isSolvable_injective (inclusion_injective K.normalCore_le)⟩
-  exact (map_eq_bot_iff_of_injective N H.subtype_injective).mp (le_bot_iff.mp (hbot ▸ hNK))
 
 /-- An infinite group has no `2`-complement, although `2` divides its order `0`. -/
 private theorem finite_of_forall_exists_isHallFor_compl
@@ -159,8 +159,7 @@ theorem isSolvable_of_forall_exists_isHallFor_compl
     (fun p hp hpd ↦ by
       obtain ⟨L, hL⟩ := h p hp (hpd.trans M.card_quotient_dvd_card)
       exact ⟨_, hL.map (QuotientGroup.mk'_surjective M)⟩) rfl
-  exact Group.isSolvable_of_ker_le_range M.subtype (QuotientGroup.mk' M)
-    (by rw [QuotientGroup.ker_mk', range_subtype])
+  exact Group.isSolvable_of_subgroup_quotient M
 
 /-- **Hall's characterisation of solvability.** A finite group is solvable iff it has a
 `p`-complement, that is a Hall `{q | q ≠ p}`-subgroup, for every prime `p`. -/

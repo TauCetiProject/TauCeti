@@ -233,29 +233,22 @@ theorem isSolvable_of_card_eq_prime_pow_mul_prime_pow {G : Type u} [Group G] {p 
 most two distinct prime factors is solvable. -/
 theorem isSolvable_of_card_primeFactors_le_two {G : Type u} [Group G] [Finite G]
     (h : (Nat.card G).primeFactors.card ≤ 2) : Group.IsSolvable G := by
-  have hn : Nat.card G ≠ 0 := Nat.card_pos.ne'
-  obtain ⟨p, q, hp, hq, hpq⟩ :
-      ∃ p q, p.Prime ∧ q.Prime ∧ (Nat.card G).primeFactors ⊆ {p, q} := by
-    rcases (by omega : (Nat.card G).primeFactors.card = 0 ∨
-      (Nat.card G).primeFactors.card = 1 ∨ (Nat.card G).primeFactors.card = 2) with hc | hc | hc
-    · exact ⟨2, 2, Nat.prime_two, Nat.prime_two, by simp [Finset.card_eq_zero.mp hc]⟩
-    · obtain ⟨p, hp⟩ := Finset.card_eq_one.mp hc
-      have hp' := Nat.prime_of_mem_primeFactors (by simp [hp] : p ∈ (Nat.card G).primeFactors)
-      exact ⟨p, p, hp', hp', by simp [hp]⟩
-    · obtain ⟨p, q, -, hpq⟩ := Finset.card_eq_two.mp hc
-      have hmem : ∀ r ∈ ({p, q} : Finset ℕ), r.Prime := fun r hr ↦
-        Nat.prime_of_mem_primeFactors (hpq ▸ hr)
-      exact ⟨p, q, hmem p (by simp), hmem q (by simp), hpq.le⟩
-  -- The part of the order prime to `p` has no prime factor other than `q`.
-  refine isSolvable_of_card_eq_prime_pow_mul_prime_pow hp hq
-    (a := (Nat.card G).factorization p) (b := (ordCompl[p] (Nat.card G)).primeFactorsList.length) ?_
-  conv_lhs => rw [← Nat.ordProj_mul_ordCompl_eq_self (Nat.card G) p]
-  congr 1
-  refine Nat.eq_prime_pow_of_unique_prime_dvd (Nat.ordCompl_pos p hn).ne' fun {r} hr hrd ↦ ?_
-  rcases Finset.mem_insert.mp
-      (hpq (Nat.mem_primeFactors.mpr ⟨hr, hrd.trans (Nat.ordCompl_dvd _ _), hn⟩)) with rfl | hr'
-  · exact absurd hrd (Nat.not_dvd_ordCompl hr hn)
-  · exact Finset.mem_singleton.mp hr'
+  -- The order is the product of its prime powers, of which there are at most two.
+  have key := Nat.prod_primeFactors_pow_factorization (Nat.card_pos (α := G)).ne'
+  have hprime : ∀ r ∈ (Nat.card G).primeFactors, r.Prime := fun _ ↦ Nat.prime_of_mem_primeFactors
+  rcases (by omega : (Nat.card G).primeFactors.card = 0 ∨
+    (Nat.card G).primeFactors.card = 1 ∨ (Nat.card G).primeFactors.card = 2) with hc | hc | hc
+  · rw [Finset.card_eq_zero.mp hc, Finset.prod_empty] at key
+    exact isSolvable_of_card_eq_prime_pow_mul_prime_pow Nat.prime_two Nat.prime_two
+      (a := 0) (b := 0) (by simpa using key)
+  · obtain ⟨p, hp⟩ := Finset.card_eq_one.mp hc
+    rw [hp, Finset.prod_singleton] at key
+    exact isSolvable_of_card_eq_prime_pow_mul_prime_pow (hprime p (by simp [hp])) Nat.prime_two
+      (a := (Nat.card G).factorization p) (b := 0) (by rwa [pow_zero, mul_one])
+  · obtain ⟨p, q, hne, hpq⟩ := Finset.card_eq_two.mp hc
+    rw [hpq, Finset.prod_pair hne] at key
+    exact isSolvable_of_card_eq_prime_pow_mul_prime_pow (hprime p (by simp [hpq]))
+      (hprime q (by simp [hpq])) key
 
 end Burnside
 
