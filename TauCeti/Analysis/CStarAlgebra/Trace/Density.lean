@@ -37,6 +37,7 @@ supported sequences and equal to `∞` elsewhere is densely defined but not semi
 * `TauCeti.IsTrace.isDenselyDefined_iff_dense_domain`,
   `TauCeti.IsTrace.isDenselyDefined_iff_dense_sqIntegrable`: the three density conditions agree;
   `TauCeti.IsTrace.isDenselyDefined_of_dense_sqIntegrable` is the nontrivial implication.
+* `TauCeti.IsTrace.isDenselyDefined_add`: the sum of densely defined traces is densely defined.
 * `TauCeti.IsTrace.isSemifinite_of_isDenselyDefined`: a densely defined lower semicontinuous trace
   is semifinite.
 
@@ -115,6 +116,20 @@ theorem isDenselyDefined_iff_dense_domain (hτ : IsTrace τ) :
     IsDenselyDefined τ ↔ Dense (domain τ : Set B) :=
   ⟨IsDenselyDefined.dense_domain, fun hd ↦
     hτ.isDenselyDefined_of_dense_sqIntegrable (hd.mono hτ.domain_subset_sqIntegrable)⟩
+
+/-- **Sums of densely defined traces.** If the traces `τ` and `σ` are densely defined, so is
+`τ + σ`: below a minorant `a ≤ x` in `𝔪_τ⁺` lie minorants `b ≤ a` in `𝔪_σ⁺`, and `τ(b) ≤ τ(a)`. -/
+theorem isDenselyDefined_add {σ : B → ℝ≥0∞} (hτ : IsTrace τ) (hσ : IsTrace σ)
+    (hdτ : IsDenselyDefined τ) (hdσ : IsDenselyDefined σ) : IsDenselyDefined (τ + σ) := by
+  refine isDenselyDefined_iff.2 fun x hx ↦ closure_minimal ?_ isClosed_closure
+    (hτ.mem_closure_finitePart_inter_Iic (hτ.dense_sqIntegrable_of_isDenselyDefined hdτ) hx)
+  rintro a ⟨ha, -⟩
+  refine closure_mono ?_ (hσ.mem_closure_finitePart_inter_Iic
+    (hσ.dense_sqIntegrable_of_isDenselyDefined hdσ) (mem_finitePart.1 ha).1)
+  rintro b ⟨hb, hba⟩
+  exact mem_finitePart.2 ⟨(mem_finitePart.1 hb).1, ENNReal.add_lt_top.2
+    ⟨(hτ.mono (mem_finitePart.1 hb).1 hba).trans_lt (mem_finitePart.1 ha).2,
+      (mem_finitePart.1 hb).2⟩⟩
 
 /-- **Density gives semifiniteness** for lower semicontinuous traces (Dixmier 1963, Remarque 3,
 pp. 227–228): `τ(x) = sup{τ(y) : y ∈ B₊, y ≤ x, τ(y) < ∞}` for every `x ∈ B₊`. -/

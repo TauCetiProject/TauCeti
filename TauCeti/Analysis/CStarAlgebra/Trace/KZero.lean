@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Trace.Bounded
+public import TauCeti.Analysis.CStarAlgebra.Trace.Density
 public import TauCeti.Analysis.CStarAlgebra.Trace.Matrix.Projection
 public import TauCeti.Analysis.CStarAlgebra.TracePairing.Basic
 
@@ -17,12 +18,12 @@ Let `τ : B → [0,∞]` be a trace on a C⋆-algebra `B` (`TauCeti.IsTrace`). F
 positive elements, so additivity of `τ` on `B₊` and the trace identity give
 `Σᵢ τ((vᴴ v)ᵢᵢ) = Σᵢ,ₖ τ(vₖᵢ⋆vₖᵢ) = Σₖ τ((v vᴴ)ₖₖ)`. Hence the amplified trace
 `τ_n(p) = Σᵢ τ(pᵢᵢ) ∈ [0,∞]` takes the same value on Murray–von Neumann equivalent matrix
-projections of any sizes, and it is additive under block sum: it is an additive map
-`V(B) →+ [0,∞]` on the projection monoid (`TauCeti.IsTrace.projectionMonoidHom`). No linearity,
-finiteness or continuity of `τ` enters.
+projections of any sizes (`TauCeti.IsTrace.sum_map_eq_of_isMurrayVonNeumannEquivalent`), and it is
+additive under block sum: it is an additive map `V(B) →+ [0,∞]` on the projection monoid
+(`TauCeti.IsTrace.projectionMonoidHom`). No linearity, finiteness or continuity of `τ` enters.
 
 If `τ` is densely defined, every projection of `M_n(B)` has finite amplified trace (Thomsen [WTK],
-Lemma 4.11, `TauCeti.IsTrace.matrixTrace_lt_top_of_isStarProjection`), so the real parts form an
+Lemma 4.11, `TauCeti.IsTrace.sum_map_lt_top_of_isStarProjection`), so the real parts form an
 additive map `V(B) →+ ℝ` and extend to the **trace homomorphism**
 `τ_* : K₀(B) →+ ℝ` on the projection `K₀`-group (`TauCeti.IsTrace.kZeroPairing`), with
 `τ_*([e] - [f]) = τ_n(e) - τ_m(f)` (Thomsen [WTK], formula (4.1)). For unital `B` the projection
@@ -33,6 +34,11 @@ finite on `B₊` has the pairing of its positive tracial functional. It is natur
 `(τ ∘ φ)_* = τ_* ∘ φ_*` for a star homomorphism `φ` along which `τ ∘ φ` is densely defined, and
 additive and positively homogeneous in `τ`.
 
+The construction follows that of the trace pairing `TauCeti.ProjectionKZero.tracePairing` of a
+tracial additive map: both are the diagonal sum `TauCeti.ProjectionMonoid.diagSumHom` on `V(B)`,
+extended to the Grothendieck group. Here `τ` is `[0,∞]`-valued and not additive on `B`, so the
+finiteness of Lemma 4.11 is what makes the real parts additive.
+
 ## Main definitions
 
 * `TauCeti.IsTrace.projectionMonoidHom`: the additive map `V(B) →+ [0,∞]`, `[p] ↦ τ_n(p)`.
@@ -41,9 +47,7 @@ additive and positively homogeneous in `τ`.
 
 ## Main statements
 
-* `TauCeti.IsTrace.sum_map_eq_of_isMurrayVonNeumannEquivalent`: `τ_n(p) = τ_m(q)` for equivalent
-  matrix projections `p` and `q`.
-* `TauCeti.IsTrace.kZeroPairing_of_mk`: `τ_* [p] = τ_n(p)`.
+* `TauCeti.IsTrace.kZeroPairing_of`, `TauCeti.IsTrace.kZeroPairing_of_mk`: `τ_* [p] = τ_n(p)`.
 * `TauCeti.IsTrace.kZeroPairing_of_mk_pos`: `0 < τ_* [p]` for a faithful `τ` and `p ≠ 0`.
 * `TauCeti.IsTrace.kZeroPairing_eq_kZeroPairing_toPositiveTracialFunctional`: a bounded trace has
   the pairing of its positive tracial functional.
@@ -68,62 +72,22 @@ namespace TauCeti
 
 variable {A B : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-  {τ σ : B → ℝ≥0∞} {m n : Type*} [Fintype m] [Fintype n]
+  {τ σ : B → ℝ≥0∞} {m : Type*} [Fintype m]
 
 namespace IsTrace
 
 /-! ### The amplified trace on the projection monoid -/
 
-/-- **The trace identity for rectangular matrices**: for a trace `τ` and a matrix `v` over `B`,
-`Σᵢ τ((vᴴ v)ᵢᵢ) = Σₖ τ((v vᴴ)ₖₖ)`. -/
-theorem sum_map_conjTranspose_mul_self (hτ : IsTrace τ) (v : Matrix n m B) :
-    ∑ i, τ ((vᴴ * v) i i) = ∑ k, τ ((v * vᴴ) k k) := by
-  simp only [Matrix.mul_apply, conjTranspose_apply]
-  rw [Finset.sum_congr rfl fun i _ ↦ hτ.map_sum_of_nonneg _ fun k _ ↦ star_mul_self_nonneg (v k i),
-    Finset.sum_comm]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [hτ.map_sum_of_nonneg _ fun i _ ↦ mul_star_self_nonneg (v k i)]
-  exact Finset.sum_congr rfl fun i _ ↦ hτ.map_star_mul_self _
-
-/-- A trace has the same amplified trace `τ_n(p) = Σᵢ τ(pᵢᵢ)` on Murray–von Neumann equivalent
-matrix projections of any sizes. -/
-theorem sum_map_eq_of_isMurrayVonNeumannEquivalent (hτ : IsTrace τ) {p : Matrix m m B}
-    {q : Matrix n n B} (h : IsMurrayVonNeumannEquivalent p q) :
-    ∑ i, τ (p i i) = ∑ k, τ (q k k) := by
-  obtain ⟨-, -, v, rfl, rfl⟩ := h
-  exact hτ.sum_map_conjTranspose_mul_self v
-
 /-- The amplified trace `[p] ↦ τ_n(p) = Σᵢ τ(pᵢᵢ)` of a trace, as an additive map on the projection
 monoid `V(B)`. -/
-noncomputable def projectionMonoidHom (hτ : IsTrace τ) : ProjectionMonoid B →+ ℝ≥0∞ where
-  toFun := ProjectionMonoid.lift (fun p _ ↦ ∑ i, τ (p i i))
-    fun _ _ h ↦ hτ.sum_map_eq_of_isMurrayVonNeumannEquivalent h
-  map_zero' := by
-    rw [← ProjectionMonoid.mk_zero (m := Fin 0), ProjectionMonoid.lift_mk]
-    simp
-  map_add' x y := by
-    induction x using ProjectionMonoid.ind with | mk k p hp => ?_
-    induction y using ProjectionMonoid.ind with | mk l q hq => ?_
-    rw [← ProjectionMonoid.mk_fromBlocks, ProjectionMonoid.lift_mk, ProjectionMonoid.lift_mk,
-      ProjectionMonoid.lift_mk_of_equiv _ _ _ finSumFinEquiv]
-    rw [← hτ.sum_map_eq_of_isMurrayVonNeumannEquivalent
-      ((hp.fromBlocks_zero₁₂_zero₂₁ hq).isMurrayVonNeumannEquivalent_reindex finSumFinEquiv)]
-    simp [Fintype.sum_sum_type]
+noncomputable def projectionMonoidHom (hτ : IsTrace τ) : ProjectionMonoid B →+ ℝ≥0∞ :=
+  ProjectionMonoid.diagSumHom τ fun h ↦ hτ.sum_map_eq_of_isMurrayVonNeumannEquivalent h
 
 /-- The amplified trace sends the class of a matrix projection `p` to `τ_n(p) = Σᵢ τ(pᵢᵢ)`. -/
+@[simp]
 theorem projectionMonoidHom_mk (hτ : IsTrace τ) {p : Matrix m m B} (hp : IsStarProjection p) :
-    hτ.projectionMonoidHom (ProjectionMonoid.mk p hp) = ∑ i, τ (p i i) := by
-  rw [projectionMonoidHom, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
-    ProjectionMonoid.lift_mk_of_equiv _ _ hp (Fintype.equivFin m)]
-  exact (hτ.sum_map_eq_of_isMurrayVonNeumannEquivalent
-    (hp.isMurrayVonNeumannEquivalent_reindex _)).symm
-
-/-- For a densely defined trace, every matrix projection `p` over `B` has finite amplified trace
-`τ_n(p) = Σᵢ τ(pᵢᵢ)` (Thomsen [WTK], Lemma 4.11). -/
-theorem sum_map_lt_top_of_isStarProjection (hτ : IsTrace τ) (hd : IsDenselyDefined τ)
-    {p : Matrix m m B} (hp : IsStarProjection p) : ∑ i, τ (p i i) < ∞ := by
-  simpa [matrixTrace_apply, CStarMatrix.ofMatrix_apply] using
-    hτ.matrixTrace_lt_top_of_isStarProjection hd (CStarMatrix.isStarProjection_ofMatrix_iff.2 hp)
+    hτ.projectionMonoidHom (ProjectionMonoid.mk p hp) = ∑ i, τ (p i i) :=
+  ProjectionMonoid.diagSumHom_mk _ _ hp
 
 /-- For a densely defined trace, the amplified trace of every class in `V(B)` is finite. -/
 theorem projectionMonoidHom_lt_top (hτ : IsTrace τ) (hd : IsDenselyDefined τ)
@@ -153,14 +117,19 @@ noncomputable def kZeroPairing (hτ : IsTrace τ) (hd : IsDenselyDefined τ) :
 
 -- Not `@[simp]`: the simp normal form of `Algebra.GrothendieckAddGroup.of x` is
 -- `AddLocalization.addMonoidOf ⊤ x`, as for `TauCeti.ProjectionKZero.map_of_mk`.
+/-- The trace homomorphism restricts on `V(B)` to the real part of the amplified trace. -/
+theorem kZeroPairing_of (hτ : IsTrace τ) (hd : IsDenselyDefined τ) (x : ProjectionMonoid B) :
+    hτ.kZeroPairing hd (GrothendieckAddGroup.of x) = (hτ.projectionMonoidHom x).toReal :=
+  GrothendieckAddGroup.lift_of _ _
+
+-- Not `@[simp]`, for the same reason as `TauCeti.IsTrace.kZeroPairing_of`.
 /-- The trace homomorphism sends the class of a matrix projection `p` to the amplified trace
 `τ_n(p) = Σᵢ τ(pᵢᵢ)`, which is finite. -/
 theorem kZeroPairing_of_mk (hτ : IsTrace τ) (hd : IsDenselyDefined τ) {p : Matrix m m B}
     (hp : IsStarProjection p) :
     hτ.kZeroPairing hd (GrothendieckAddGroup.of (ProjectionMonoid.mk p hp)) =
       (∑ i, τ (p i i)).toReal := by
-  rw [kZeroPairing, GrothendieckAddGroup.lift_of]
-  exact congrArg ENNReal.toReal (hτ.projectionMonoidHom_mk hp)
+  rw [kZeroPairing_of, projectionMonoidHom_mk]
 
 /-- **Positivity.** The trace homomorphism is nonnegative on classes of projections. -/
 theorem kZeroPairing_of_mk_nonneg (hτ : IsTrace τ) (hd : IsDenselyDefined τ) {p : Matrix m m B}
@@ -177,15 +146,18 @@ theorem kZeroPairing_of_mk_pos (hτ : IsTrace τ) (hd : IsDenselyDefined τ) (hf
   rw [kZeroPairing_of_mk]
   refine ENNReal.toReal_pos (fun h ↦ hp₀ ?_) (hτ.sum_map_lt_top_of_isStarProjection hd hp).ne
   -- `τ_n` is faithful on `M_n(B) = CStarMatrix n n B`, where the projection `p` is positive.
-  exact CStarMatrix.ofMatrix.injective <|
-    hf.matrixTrace.eq_zero (CStarMatrix.isStarProjection_ofMatrix_iff.2 hp).nonneg <| by
-      simpa [matrixTrace_apply, CStarMatrix.ofMatrix_apply] using h
+  apply CStarMatrix.ofMatrix.injective
+  rw [CStarMatrix.of_zero]
+  exact hf.matrixTrace.eq_zero (CStarMatrix.isStarProjection_ofMatrix_iff.2 hp).nonneg <| by
+    simpa [matrixTrace_apply, CStarMatrix.ofMatrix_apply] using h
 
-/-- Over a unital C⋆-algebra, the identity matrix of size `k` pairs to `k τ(1)`. -/
+/-- Over a unital C⋆-algebra, the identity matrix indexed by a finite type `m` pairs to
+`|m| τ(1)`. -/
 theorem kZeroPairing_of_mk_one {B : Type*} [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-    {τ : B → ℝ≥0∞} (hτ : IsTrace τ) (hd : IsDenselyDefined τ) (k : ℕ) :
+    {τ : B → ℝ≥0∞} (hτ : IsTrace τ) (hd : IsDenselyDefined τ) (m : Type*) [Fintype m]
+    [DecidableEq m] :
     hτ.kZeroPairing hd (GrothendieckAddGroup.of
-      (ProjectionMonoid.mk (1 : Matrix (Fin k) (Fin k) B) (.one _))) = k * (τ 1).toReal := by
+      (ProjectionMonoid.mk (1 : Matrix m m B) (.one _))) = Fintype.card m * (τ 1).toReal := by
   rw [kZeroPairing_of_mk]
   simp
 
@@ -221,17 +193,18 @@ theorem kZeroPairing_comp {F : Type*} [FunLike F A B] [NonUnitalAlgHomClass F �
       kZeroPairing_of_mk]
     simp only [Function.comp_apply, Matrix.map_apply, NonUnitalStarRingHom.coe_ofClass]
 
-/-- **Additivity in the trace.** If `τ + σ` is densely defined, then so are `τ` and `σ`, and
-`(τ + σ)_* = τ_* + σ_*`. -/
-theorem kZeroPairing_add (hτ : IsTrace τ) (hσ : IsTrace σ) (hd : IsDenselyDefined (τ + σ)) :
-    (hτ.add hσ).kZeroPairing hd =
-      hτ.kZeroPairing hd.of_add_left + hσ.kZeroPairing hd.of_add_right := by
+/-- **Additivity in the trace.** For densely defined traces `τ` and `σ`, the trace `τ + σ` is
+densely defined and `(τ + σ)_* = τ_* + σ_*`. -/
+theorem kZeroPairing_add (hτ : IsTrace τ) (hσ : IsTrace σ) (hdτ : IsDenselyDefined τ)
+    (hdσ : IsDenselyDefined σ) :
+    (hτ.add hσ).kZeroPairing (hτ.isDenselyDefined_add hσ hdτ hdσ) =
+      hτ.kZeroPairing hdτ + hσ.kZeroPairing hdσ := by
   refine GrothendieckAddGroup.addHom_ext fun x ↦ ?_
   induction x using ProjectionMonoid.ind with
   | mk k p hp =>
     rw [add_apply, kZeroPairing_of_mk, kZeroPairing_of_mk, kZeroPairing_of_mk,
-      ← ENNReal.toReal_add (hτ.sum_map_lt_top_of_isStarProjection hd.of_add_left hp).ne
-        (hσ.sum_map_lt_top_of_isStarProjection hd.of_add_right hp).ne]
+      ← ENNReal.toReal_add (hτ.sum_map_lt_top_of_isStarProjection hdτ hp).ne
+        (hσ.sum_map_lt_top_of_isStarProjection hdσ hp).ne]
     simp only [Pi.add_apply, Finset.sum_add_distrib]
 
 /-- **Homogeneity in the trace.** For a densely defined trace `τ` and `c ∈ [0, ∞)`, the trace

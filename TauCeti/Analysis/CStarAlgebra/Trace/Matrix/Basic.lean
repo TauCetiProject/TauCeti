@@ -46,6 +46,8 @@ of `τ_n` gives `τ_n(u x u⋆) = τ_n(RR⋆) = τ_n(R⋆R)`.
 ## Main results
 
 * `TauCeti.IsTrace.isTrace_matrixTrace`: `τ_n` is a trace.
+* `TauCeti.IsTrace.sum_map_conjTranspose_mul_self`: `Σᵢ τ((vᴴ v)ᵢᵢ) = Σₖ τ((v vᴴ)ₖₖ)` for a
+  rectangular matrix `v` over `B`.
 * `TauCeti.IsTrace.mem_sqIntegrable_matrixTrace_iff`: `𝔫_{τ_n} = M_n(𝔫_τ)`.
 * `TauCeti.IsTrace.matrixTrace_compress_self`: `τ_n(u x u⋆) = τ_n(x)` for unitary scalar `u`.
 * `TauCeti.IsFaithful.matrixTrace`: `τ_n` is faithful when `τ` is.
@@ -94,6 +96,18 @@ theorem matrixTrace_mul_star_self (hτ : IsTrace τ) (x : CStarMatrix n n B) :
   simp only [matrixTrace_apply, CStarMatrix.mul_apply, CStarMatrix.star_apply]
   exact Finset.sum_congr rfl fun i _ ↦
     hτ.map_sum_of_nonneg _ fun k _ ↦ mul_star_self_nonneg _
+
+open _root_.Matrix in
+/-- **The trace identity for rectangular matrices**: for a trace `τ` and a matrix `v` over `B`,
+`Σᵢ τ((vᴴ v)ᵢᵢ) = Σₖ τ((v vᴴ)ₖₖ)`. -/
+theorem sum_map_conjTranspose_mul_self (hτ : IsTrace τ) (v : Matrix n m B) :
+    ∑ i, τ ((vᴴ * v) i i) = ∑ k, τ ((v * vᴴ) k k) := by
+  simp only [Matrix.mul_apply, conjTranspose_apply]
+  rw [Finset.sum_congr rfl fun i _ ↦ hτ.map_sum_of_nonneg _ fun k _ ↦ star_mul_self_nonneg (v k i),
+    Finset.sum_comm]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [hτ.map_sum_of_nonneg _ fun i _ ↦ mul_star_self_nonneg (v k i)]
+  exact Finset.sum_congr rfl fun i _ ↦ hτ.map_star_mul_self _
 
 /-- **The matrix amplification of a trace is a trace** (Thomsen [WTK], Lemma 3.1). -/
 theorem isTrace_matrixTrace (hτ : IsTrace τ) : IsTrace (matrixTrace τ n) where
