@@ -92,10 +92,9 @@ tuple `n ∘ s` on the target. -/
 theorem partialFrobeniusPi_naturality {κ : Type*} {Y : κ → Over (Spec (.of k))} {d : Fan Y}
     (hd : IsLimit d) {v : c.pt ⟶ d.pt} (s : κ → ι) (u : ∀ j, X (s j) ⟶ Y j)
     (hv : ∀ j, v ≫ d.proj j = c.proj (s j) ≫ u j) (n : ι → Multiplicative ℕ) :
-    (partialFrobeniusPi ha hc n).asHom ≫ v = v ≫ (partialFrobeniusPi ha hd (n ∘ s)).asHom :=
-  Fan.IsLimit.hom_ext hd _ _ fun j ↦ by
-    rw [Category.assoc, Category.assoc, hv, partialFrobeniusPi_proj, partialFrobeniusPi_proj_assoc,
-      reassoc_of% hv, comp_qPowerFrobeniusOver_pow, Function.comp_apply]
+    (partialFrobeniusPi ha hc n).asHom ≫ v = v ≫ (partialFrobeniusPi ha hd (n ∘ s)).asHom := by
+  simp only [partialFrobeniusPi, MonoidHom.comp_apply]
+  exact Fan.IsLimit.piEnd_naturality hc hd s hv fun j ↦ by simp [comp_qPowerFrobeniusOver_pow]
 
 /-- The action of tuples on a product is compatible with the projection to the product of a family
 of factors `X (s j)`: a tuple `n` acts there by `n ∘ s`. -/

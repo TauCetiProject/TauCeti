@@ -130,15 +130,11 @@ with partial Frobenius maps. -/
 def isoMk {T T' : FrobeniusCover ha hc} (e : T.cover ≅ T'.cover)
     (h : ∀ n, (T.act n).asHom ≫ e.hom.hom.left = e.hom.hom.left ≫ (T'.act n).asHom) : T ≅ T' where
   hom := ⟨e.hom, h⟩
-  inv := ⟨e.inv, fun n ↦ by
-    have h₁ : e.hom.hom.left ≫ e.inv.hom.left = 𝟙 _ := by
-      rw [← Over.comp_left, ← ObjectProperty.FullSubcategory.comp_hom, e.hom_inv_id]
-      simp
-    have h₂ : e.inv.hom.left ≫ e.hom.hom.left = 𝟙 _ := by
-      rw [← Over.comp_left, ← ObjectProperty.FullSubcategory.comp_hom, e.inv_hom_id]
-      simp
-    rw [← Category.id_comp (T'.act n).asHom, ← h₂, Category.assoc, Category.assoc,
-      reassoc_of% (h n).symm, h₁, Category.comp_id]⟩
+  inv := ⟨e.inv, fun n ↦
+    -- By definition, the functor `F` sends `e.hom` to `e.hom.hom.left` and `e.inv` to
+    -- `e.inv.hom.left`.
+    let F := (finiteEtaleSchemeProperty c.pt.left).ι ⋙ Over.forget _
+    (CommSq.vert_inv (g := F.mapIso e) (h := F.mapIso e) ⟨h n⟩).w⟩
   hom_inv_id := hom_ext e.hom_inv_id
   inv_hom_id := hom_ext e.inv_hom_id
 

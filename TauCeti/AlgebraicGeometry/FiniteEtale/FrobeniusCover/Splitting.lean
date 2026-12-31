@@ -10,10 +10,12 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
 public import TauCeti.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.CategoryTheory.Galois.GaloisObjects
 import Mathlib.Algebra.Group.Pi.Lemmas
+import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Connected
 import TauCeti.AlgebraicGeometry.FiniteEtale.NormalProduct
 import TauCeti.AlgebraicGeometry.Frobenius.Partial.Invariant
 import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Irreducible
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Normal
 import TauCeti.CategoryTheory.Limits.MorphismProperty
@@ -175,11 +177,7 @@ private theorem partialFrobenius_flip_comp : Scheme.partialFrobenius hS.flip ha 
   · -- After the partial Frobenius in the other factors, both sides are the `q`-power Frobenius.
     have h₁ : Function.update (fun _ ↦ .ofAdd 1 : ι → Multiplicative ℕ) i₀ 1 *
         Pi.mulSingle i₀ (.ofAdd 1) = fun _ ↦ .ofAdd 1 := by
-      ext i : 1
-      by_cases hi : i = i₀
-      · subst hi
-        simp
-      · simp [hi]
+      rw [Function.update_mul_mulSingle_eq_update_mul, one_mul, Function.update_eq_self]
     -- By definition, the endomorphism of `toEquivariantSplitAt` is the action of this tuple.
     change (_ ≫ β) ≫ (T.act _).asHom = (β ≫ _) ≫ (T.act _).asHom
     rw [Category.assoc, ← hβ, Scheme.partialFrobenius_comp_partialFrobenius_flip_assoc hS.flip,
@@ -211,7 +209,7 @@ morphism from the external product of the other covers `U i` to `T'`. Then the m
 the external product of all `U i` given by `β'` commutes with partial Frobenius maps. -/
 private theorem act_mulSingle_comp_eq {θ : (externalProductPi ha hc U).cover.obj.left ⟶ S}
     (hθ₁ : θ ≫ pr₁ = externalProductPiProj ha hc U i₀)
-    (hθ₂ : θ ≫ pr₂ = externalProductPiSplitAt ha hc U i₀ hc' ≫ β'.hom.hom.left) (i : ι) :
+    (hθ₂ : θ ≫ pr₂ = externalProductPiProjCompl ha hc U i₀ hc' ≫ β'.hom.hom.left) (i : ι) :
     ((externalProductPi ha hc U).act (Pi.mulSingle i (.ofAdd 1))).asHom ≫ θ ≫ β =
       (θ ≫ β) ≫ (T.act (Pi.mulSingle i (.ofAdd 1))).asHom := by
   obtain rfl | hi := eq_or_ne i i₀
@@ -224,7 +222,7 @@ private theorem act_mulSingle_comp_eq {θ : (externalProductPi ha hc U).cover.ob
       · rw [Category.assoc, Category.assoc, hγ₁, hθ₁,
           externalProductPi_act_mulSingle_proj_of_ne ha hc U hi.symm]
       · rw [Category.assoc, Category.assoc, hγ₂, hθ₂, reassoc_of% hθ₂, ← β'.comm]
-        exact externalProductPi_act_mulSingle_comp_splitAt_assoc ha hc U i₀ hc' ⟨i, hi⟩ _ _
+        exact externalProductPi_act_mulSingle_comp_projCompl_assoc ha hc U i₀ hc' ⟨i, hi⟩ _ _
     have h₂ : Function.ExtendByOne.hom _ Subtype.val
         (Pi.mulSingle (⟨i, hi⟩ : {i // i ≠ i₀}) (.ofAdd 1)) =
           (Pi.mulSingle i (.ofAdd 1) : ι → Multiplicative ℕ) :=
@@ -244,22 +242,22 @@ private theorem exists_mem_range_of_splitAt
     ∃ α : externalProductPi ha hc U ⟶ T, β s ∈ Set.range α.hom.hom.left := by
   -- The external product `E` of all `U i` is the product of `U i₀` and of the external product `E'`
   -- of the other covers over `k`, and hence the product of `S` and `E'` over `T'`.
-  have hE := isPullback_externalProductPiSplitAt ha hc U i₀ hc'
+  have hE := isPullback_externalProductPiProj_projCompl ha hc U i₀ hc'
   have hb : β'.hom.hom.left ≫ T'.cover.obj.hom = _ := Over.w β'.hom.hom
   let θ : (externalProductPi ha hc U).cover.obj.left ⟶ S :=
     hS.lift (externalProductPiProj ha hc U i₀)
-      (externalProductPiSplitAt ha hc U i₀ hc' ≫ β'.hom.hom.left)
+      (externalProductPiProjCompl ha hc U i₀ hc' ≫ β'.hom.hom.left)
       (by rw [Category.assoc, reassoc_of% hb, hE.w])
   have hθ₁ : θ ≫ pr₁ = _ := hS.lift_fst ..
   have hθ₂ : θ ≫ pr₂ = _ := hS.lift_snd ..
-  have hθ : IsPullback (externalProductPiSplitAt ha hc U i₀ hc') θ β'.hom.hom.left pr₂ := by
+  have hθ : IsPullback (externalProductPiProjCompl ha hc U i₀ hc') θ β'.hom.hom.left pr₂ := by
     refine .of_bot (v₂₁ := pr₁) (v₂₂ := T'.cover.obj.hom ≫ c'.pt.hom) ?_ hθ₂.symm hS.flip
     rw [hθ₁, reassoc_of% hb]
     exact hE.flip
   have hα : (θ ≫ β) ≫ T.cover.obj.hom = (externalProductPi ha hc U).cover.obj.hom := by
     apply (Over.isPullback_proj_lift_left hc i₀ hc').hom_ext
     · rw [Category.assoc, Category.assoc, hβ₁, reassoc_of% hθ₁, externalProductPiProj_hom]
-    · rw [Category.assoc, Category.assoc, hβ₂, reassoc_of% hθ₂, hb, externalProductPiSplitAt_hom]
+    · rw [Category.assoc, Category.assoc, hβ₂, reassoc_of% hθ₂, hb, externalProductPiProjCompl_hom]
   obtain ⟨e', he'⟩ := hs
   obtain ⟨e, -, rfl⟩ := Scheme.exists_preimage_of_isPullback hθ e' s he'
   refine ⟨homMk (ObjectProperty.homMk (Over.homMk (θ ≫ β) hα))
@@ -327,9 +325,11 @@ theorem exists_isGalois_forall_exists_mem_range [Finite ι] [∀ i, Smooth (X i)
     have h := Over.isPullback_proj_lift_left hc i₀ hc'
     -- The product of the other factors is integral and normal, so that the case of two factors
     -- applies to the factor `X i₀` and this product.
-    have : MorphismProperty.IsMultiplicative @Smooth.{u} := { id_mem _ := inferInstance }
+    have : MorphismProperty.ContainsIdentities @Smooth.{u} :=
+      MorphismProperty.IsMultiplicative.toContainsIdentities
     have : Smooth c'.pt.hom :=
-      MorphismProperty.pt_hom_mem_of_isLimit_fan @Smooth hc' fun _ ↦ inferInstance
+      MorphismProperty.pt_hom_mem_of_isLimit_fan @Smooth.{u} (fun _ _ _ _ ↦ inferInstance) hc'
+        fun _ ↦ inferInstance
     have : GeometricallyConnected c'.pt.hom := .of_isLimit_fan hc'
     have : IsNormalScheme c'.pt.left := .of_smooth c'.pt.hom
     have : IsIntegral c'.pt.left := Smooth.isIntegral_of_connectedSpace c'.pt.hom

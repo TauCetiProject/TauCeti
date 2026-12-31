@@ -78,13 +78,14 @@ instance Over.isClosedUnderFiniteProducts [HasFiniteWidePullbacks T] [P.IsMultip
     [P.IsStableUnderBaseChange] : (P.overObj (X := X)).IsClosedUnderFiniteProducts :=
   Over.isClosedUnderFiniteProducts_of_comp P fun f g ↦ P.comp_mem f g
 
-/-- Let `P` be stable under base change and composition and contain the identities. If the structure
-morphisms of finitely many objects of `Over X` have `P`, so has that of their product, given by a
-limit fan. -/
-theorem MorphismProperty.pt_hom_mem_of_isLimit_fan [HasFiniteWidePullbacks T] [P.IsMultiplicative]
-    [P.IsStableUnderBaseChange] {ι : Type*} [Finite ι] {Y : ι → Over X} {c : Fan Y}
-    (hc : IsLimit c) (hY : ∀ i, P (Y i).hom) : P c.pt.hom :=
-  have := Over.ConstructProducts.over_finiteProducts_of_finiteWidePullbacks (B := X)
+/-- Let `P` contain the identities and be stable under base change and under composition with
+morphisms into `X`. If the structure morphisms of finitely many objects of `Over X` have `P`, so has
+that of their product, given by a limit fan. -/
+theorem MorphismProperty.pt_hom_mem_of_isLimit_fan [HasFiniteProducts (Over X)]
+    [P.ContainsIdentities] [P.IsStableUnderBaseChange]
+    (hcomp : ∀ {A B : T} (f : A ⟶ B) (g : B ⟶ X), P f → P g → P (f ≫ g)) {ι : Type*} [Finite ι]
+    {Y : ι → Over X} {c : Fan Y} (hc : IsLimit c) (hY : ∀ i, P (Y i).hom) : P c.pt.hom :=
+  have := Over.isClosedUnderFiniteProducts_of_comp P hcomp
   (P.overObj_iff _).mp <| (P.overObj (X := X)).prop_of_isLimit_fan hc fun i ↦
     (P.overObj_iff _).mpr (hY i)
 

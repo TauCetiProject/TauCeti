@@ -347,12 +347,12 @@ theorem GeometricallyConnected.of_isLimit_fan {S : Scheme.{u}} {ι : Type*} [Fin
   -- Geometric connectedness is stable under composition for universally open morphisms.
   let P : MorphismProperty Scheme.{u} := @UniversallyOpen ⊓ @GeometricallyConnected
   have : P.IsStableUnderBaseChange := .inf
-  have : P.IsMultiplicative :=
-    { id_mem Y := ⟨inferInstance, ⟨fun K _ y Z fst snd h ↦ by
-        have := h.isIso_snd_of_isIso
-        exact snd.homeomorph.connectedSpace_iff.mpr inferInstance⟩⟩
-      comp_mem f g := fun ⟨_, _⟩ ⟨_, _⟩ ↦ ⟨inferInstance, .comp f g⟩ }
-  exact (P.pt_hom_mem_of_isLimit_fan hc fun i ↦ ⟨inferInstance, inferInstance⟩).2
+  have : P.ContainsIdentities := ⟨fun Y ↦ ⟨inferInstance,
+    ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun _ _ y ↦
+      TauCeti.connectedSpace_pullback_of_isIso (𝟙 Y) y⟩⟩⟩
+  have := Over.ConstructProducts.over_finiteProducts_of_finiteWidePullbacks (B := S)
+  exact (P.pt_hom_mem_of_isLimit_fan (fun f g ⟨_, _⟩ ⟨_, _⟩ ↦ ⟨inferInstance, .comp f g⟩) hc
+    fun i ↦ ⟨inferInstance, inferInstance⟩).2
 
 /-- A morphism `f : X ⟶ S` is geometrically connected if, for every algebraically closed field `K`
 and every point `y : Spec K ⟶ S`, the base change `X ×_S Spec K ⟶ Spec K` is an isomorphism on
