@@ -18,6 +18,7 @@ import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Rigidity
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 import TauCeti.LinearAlgebra.End.MonodromyFiltration.Sl2
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Translation
 
 /-!
 # The nilpotent element of an Arthur homomorphism
@@ -53,8 +54,7 @@ comes from an Arthur homomorphism that restricts to `φ`.
 * `TauCeti.Langlands.ArthurHom.isNilpotent_comoduleDifferential_nilpotent`: `N_ψ` acts
   nilpotently on finitely generated representations.
 * `TauCeti.Langlands.ArthurHom.exists_iterate_leftInvariantDerivation_nilpotent_eq_zero`: the
-  left-invariant derivation of `N_ψ` is locally nilpotent if the coordinate ring of `G` is
-  projective over `k`, for instance over a field.
+  left-invariant derivation of `N_ψ` is locally nilpotent, over any commutative ring.
 * `TauCeti.Langlands.ArthurHom.cocharacter_eq_of_neutral_eq`: over a field of characteristic zero,
   the neutral element determines the cocharacter.
 * `TauCeti.Langlands.ArthurHom.nilpotent_eq_zero_iff`: `N_ψ = 0` exactly when `ψ` is trivial on
@@ -330,30 +330,32 @@ theorem derivationComp_cocharacter (ψ : ArthurHom W H)
     SpecialLinear.derivationComp_simpleCorootCocharacter, _root_.map_smul, ← differential_apply,
     Fin.castSucc_zero, Fin.succ_zero_eq_one, ← neutral_def]
 
+/-- The nilpotent element is the image of the unit tangent vector of `𝔾ₐ` under `𝔾ₐ → SL₂ → G`, where
+the first map is the subgroup of upper unitriangular matrices. -/
+private theorem derivationComp_rootSubgroup_eq_nilpotent (ψ : ArthurHom W H) :
+    derivationComp (B := k) ((SpecialLinear.rootSubgroupCoordinateMap (R := k) (N := 2)
+      zero_ne_one).hom.comp ψ.sl2.hom)
+        ((AdditiveGroup.gaTangentLinearEquiv (R := k) (B := k)).symm 1) = ψ.nilpotent := by
+  rw [derivationComp_comp, LinearMap.comp_apply, SpecialLinear.derivationComp_rootSubgroup,
+    LinearEquiv.apply_symm_apply, nilpotent_def, differential_apply]
+
 /-- The nilpotent element acts nilpotently on every representation on a finitely generated module,
 over any commutative ring. -/
 theorem isNilpotent_comoduleDifferential_nilpotent (ψ : ArthurHom W H) (V : Type*) [AddCommGroup V]
     [Module k V] [Comodule k H V] [Module.Finite k V] :
     IsNilpotent (Comodule.differential (R := k) (H := H) (M := V) ψ.nilpotent) := by
-  -- `N_ψ` is the image of a tangent vector `d` of `𝔾ₐ` under `𝔾ₐ → SL₂ → G`, where the first map is
-  -- the subgroup of upper unitriangular matrices.
-  let x := SpecialLinear.rootSubgroupCoordinateMap (R := k) (N := 2) zero_ne_one
-  let d := (AdditiveGroup.gaTangentLinearEquiv (R := k) (B := k)).symm 1
-  have hd : derivationComp (B := k) (x.hom.comp ψ.sl2.hom) d = ψ.nilpotent := by
-    rw [derivationComp_comp, LinearMap.comp_apply, SpecialLinear.derivationComp_rootSubgroup,
-      LinearEquiv.apply_symm_apply, nilpotent_def, differential_apply]
-  rw [← hd]
-  exact AdditiveGroup.isNilpotent_comoduleDifferential_derivationComp _ d V
+  rw [← ψ.derivationComp_rootSubgroup_eq_nilpotent]
+  exact AdditiveGroup.isNilpotent_comoduleDifferential_derivationComp _ _ V
 
-/-- If the coordinate ring is projective over the base ring, for instance over a field, then the
-left-invariant derivation of the nilpotent element is locally nilpotent. -/
-theorem exists_iterate_leftInvariantDerivation_nilpotent_eq_zero [Module.Projective k H]
-    (ψ : ArthurHom W H) (x : H) :
+/-- The left-invariant derivation of the nilpotent element is locally nilpotent, over any commutative
+ring. -/
+theorem exists_iterate_leftInvariantDerivation_nilpotent_eq_zero (ψ : ArthurHom W H) (x : H) :
     ∃ n, (Bialgebra.leftInvariantDerivation ψ.nilpotent)^[n] x = 0 := by
-  refine Bialgebra.exists_iterate_leftInvariantDerivation_eq_zero_of_forall_isNilpotent
-    (fun N hN ↦ ?_) x
-  have : Module.Finite k N := hN
-  exact ψ.isNilpotent_comoduleDifferential_nilpotent N
+  rw [← ψ.derivationComp_rootSubgroup_eq_nilpotent]
+  refine BialgHom.exists_iterate_leftInvariantDerivation_derivationComp_eq_zero _ _ (fun p ↦ ?_) x
+  -- On `𝔾ₐ` the left-invariant derivation is a derivative of polynomials.
+  rw [AdditiveGroup.leftInvariantDerivation_eq_pderiv]
+  exact SymmetricAlgebra.exists_iterate_pderiv_eq_zero _ p
 
 /-- Over a domain of characteristic zero, the weight-`i` space of the cocharacter of `ψ` on a
 torsion-free representation is the `i`-eigenspace of the neutral element. -/
