@@ -66,13 +66,7 @@ theorem HasStrictFDerivAt.eventually_norm_sub_le_of_apply_eq {f g : E × N → G
     ∀ᶠ p : (E × N) × (E × N) in 𝓝 ((x, 0), (x, 0)), f p.1 = g p.2 →
       ‖p.2 - p.1‖ ≤ ε * ‖p.1.2‖ := by
   -- `‖q - p‖` is at most a multiple of `‖g q - g p‖ = ‖f p - g p‖`, which is `o(‖ξ‖)`.
-  have hK' : (fun p : (E × N) × (E × N) ↦ p.1 - p.2) =O[𝓝 ((x, 0), (x, 0))]
-      fun p ↦ g' (p.1 - p.2) :=
-    .of_bound K (.of_forall fun p ↦ by simpa using hK.le_mul_dist (p.1 - p.2) 0)
-  have hrev : (fun p : (E × N) × (E × N) ↦ p.1 - p.2) =O[𝓝 ((x, 0), (x, 0))]
-      fun p ↦ g p.1 - g p.2 :=
-    (hK'.trans (hg.isLittleO.trans_isBigO hK').right_isBigO_add).congr_right fun p ↦ by simp
-  obtain ⟨C, hC, hCb⟩ := hrev.exists_pos
+  obtain ⟨C, hC, hCb⟩ := (hg.isTheta_sub (hK.isInducing g'.continuous)).isBigO_symm.exists_pos
   have hswap : Tendsto (fun p : (E × N) × (E × N) ↦ (p.2, p.1)) (𝓝 ((x, 0), (x, 0)))
       (𝓝 ((x, 0), (x, 0))) := (continuous_swap.tendsto ((x, (0 : N)), (x, (0 : N))))
   have hfst : Tendsto (fun p : (E × N) × (E × N) ↦ p.1) (𝓝 ((x, 0), (x, 0))) (𝓝 (x, 0)) :=
