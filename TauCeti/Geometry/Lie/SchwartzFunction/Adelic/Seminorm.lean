@@ -43,6 +43,8 @@ those of the height `g ↦ K (g, 1)` on `G`
   Schwartz functions, by smoothness, support, level and decay.
 * `TauCeti.AdelicSchwartzFunction.exists_coe_eq_iff_height_prod`: the same with the decay measured
   by a height on `G × Gf`.
+* `TauCeti.AdelicSchwartzFunction.exists_forall_pow_mul_norm_le`: an adelic Schwartz function decays
+  faster than every power of a height on `G × Gf`.
 
 ## References
 
@@ -103,29 +105,19 @@ theorem seminormFamily_apply (i : ℕ × List (GroupLieAlgebra I G) × List (Gro
 
 variable [TopologicalSpace Gf] [IsTopologicalGroup Gf]
 
-/-- The functions in the stage of a compact support and an open level take their nonzero values on
-one finite set. -/
-theorem exists_finset_forall_apply_eq (hC : IsCompact C) (hJ : IsOpen (J : Set Gf)) :
-    ∃ t : Finset Gf, ∀ φ ∈ adelicSchwartzStage I H C J, ∀ h, φ h = 0 ∨ ∃ s ∈ t, φ h = φ s := by
-  obtain ⟨t, -, ht⟩ := hC.elim_nhds_subcover (fun s ↦ (s⁻¹ * ·) ⁻¹' (J : Set Gf)) fun s _ ↦
-    (hJ.preimage (continuous_const_mul s⁻¹)).mem_nhds (by simp)
-  refine ⟨t, fun φ hφ h ↦ or_iff_not_imp_left.2 fun h0 ↦ ?_⟩
-  obtain ⟨h₁, h₂⟩ := mem_adelicSchwartzStage.1 hφ
-  obtain ⟨s, hs, hsh⟩ := mem_iUnion₂.1 (ht (not_imp_comm.1 (h₁ h) h0))
-  exact ⟨s, hs, by simpa using (h₂ _ hsh s).2⟩
-
 /-- On the stage of a compact support and an open level, the seminorms of all slices are bounded by
 those of finitely many slices, which do not depend on the exponent and the words. -/
 private theorem exists_finset_forall_sliceSeminorm_le (hC : IsCompact C)
     (hJ : IsOpen (J : Set Gf)) :
     ∃ t : Finset Gf, ∀ (r : ℕ) (w v : List (GroupLieAlgebra I G)) (h : Gf),
       sliceSeminorm (H := H) (C := C) (J := J) r w v h ≤ t.sup (sliceSeminorm r w v) := by
-  obtain ⟨t, ht⟩ := exists_finset_forall_apply_eq (I := I) (H := H) hC hJ
+  obtain ⟨t, ht⟩ :=
+    biInvariantSupportedIn.exists_finset_forall_apply_eq ℂ (LieSchwartzFunction I H) hC hJ
   refine ⟨t, fun r w v h ↦ Seminorm.le_def.2 fun φ ↦ ?_⟩
-  obtain h0 | ⟨s, hs, hsh⟩ := ht φ.val φ.property h
-  · rw [sliceSeminorm_apply, h0, map_zero]
+  obtain h0 | ⟨s, hs, hsh⟩ := ht h
+  · rw [sliceSeminorm_apply, h0 φ.val φ.property, map_zero]
     exact apply_nonneg _ _
-  · rw [sliceSeminorm_apply, hsh, ← sliceSeminorm_apply]
+  · rw [sliceSeminorm_apply, hsh φ.val φ.property, ← sliceSeminorm_apply]
     exact Seminorm.le_finset_sup_apply hs
 
 private theorem bddAbove_range_sliceSeminorm (hC : IsCompact C) (hJ : IsOpen (J : Set Gf)) (r : ℕ)
@@ -238,7 +230,7 @@ theorem adelicSchwartzStage.exists_forall_height_prod [IsTopologicalGroup Gf]
   obtain ⟨c, hc, h⟩ := exists_forall_height_prod_le (I := I) K hC
   refine ⟨c, hc, fun r w v φ ↦ ?_⟩
   have hφ (y : Gf) (hy : y ∉ C) : ⇑(φ.val y) = 0 := by
-    rw [(mem_adelicSchwartzStage.1 φ.property).1 y hy, FunLike.coe_zero]
+    rw [(mem_biInvariantSupportedIn.1 φ.property).1 y hy, FunLike.coe_zero]
   exact ⟨(h r w v (fun y ↦ φ.val y) hφ _).1 (le_seminorm hC hJ r w v φ), fun B hB ↦
     (seminorm_le_iff hC hJ r w v φ).2 ((h r w v (fun y ↦ φ.val y) hφ B).2 hB)⟩
 
@@ -313,6 +305,17 @@ theorem exists_coe_eq_iff_height_prod (K : GroupHeight (G × Gf)) {Φ : G × Gf 
     obtain ⟨c, -, h⟩ := exists_forall_height_prod_le (I := I) K C.isCompact
     obtain ⟨B, hB⟩ := hb r w v
     exact ⟨c ^ r * B, (h r w v (fun y x ↦ Φ (x, y)) (fun y hy ↦ funext fun x ↦ hC x y hy) B).2 hB⟩
+
+/-- **Decay on the product.** An adelic Schwartz function decays faster than every power of the
+height `K` on `G × Gf`, not only of its restriction to `G`. -/
+theorem exists_forall_pow_mul_norm_le {K : GroupHeight (G × Gf)}
+    (Φ : AdelicSchwartzFunction I K.restrictFst Gf) (r : ℕ) :
+    ∃ B : ℝ, 0 ≤ B ∧ ∀ p, K p ^ r * ‖Φ p‖ ≤ B := by
+  obtain ⟨-, -, -, h⟩ := (exists_coe_eq_iff_height_prod K).1 ⟨Φ, rfl⟩
+  obtain ⟨B, hB⟩ := h r [] []
+  simp only [invariantDeriv_nil_nil] at hB
+  exact ⟨B, (mul_nonneg (pow_nonneg (K.nonneg _) r) (norm_nonneg _)).trans (hB 1 1),
+    fun p ↦ hB p.1 p.2⟩
 
 end AdelicSchwartzFunction
 

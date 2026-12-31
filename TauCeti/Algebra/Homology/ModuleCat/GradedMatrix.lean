@@ -33,7 +33,9 @@ of each degree `a` form a complex for the shape `ComplexShape.up A`
 (`TauCeti.gradedMatrixComplexBasis`), on which the differential is given by the rows of `D`
 (`TauCeti.gradedMatrixComplex_d_basis`). Conversely, a complex whose terms have bases indexed by
 the generators of each degree, on which the differential is given by the rows of `D`, is
-isomorphic to `gradedMatrixComplex e D` (`TauCeti.isoGradedMatrixComplexOfBasis`). For generators
+isomorphic to `gradedMatrixComplex e D` (`TauCeti.isoGradedMatrixComplexOfBasis`). In particular a
+bijection of the generators preserving the degrees and the entries of the matrices identifies the
+two complexes (`TauCeti.gradedMatrixComplexIsoOfEquiv`). For generators
 of integer degrees `emb (ind i)`, for an embedding `emb` of the chain complexes indexed by `ℕ` into
 the cochain complexes indexed by `ℤ` such as `n ↦ -n` or `n ↦ p - n`, a chain complex `C` indexed by
 `ℕ` whose term of degree `n` has a basis indexed by the generators of index `n`, on which the
@@ -86,7 +88,11 @@ value on the degrees of all the generators (`TauCeti.gradedMatrix_eq_zero_of_map
 instance a differential on generators whose degrees all have one parity. The complex of the zero
 matrix has zero differentials (`TauCeti.gradedMatrixComplex_d_eq_zero`), so its homology is free on
 the generators of each degree (`TauCeti.finrank_homology_gradedMatrixComplex_of_eq_zero`,
-`TauCeti.sum_finrank_homology_gradedMatrixComplex_of_eq_zero`).
+`TauCeti.sum_finrank_homology_gradedMatrixComplex_of_eq_zero`). More generally, the homology in
+degree `a` is free on the generators of degree `a` when no nonzero entry of `D` involves them (the
+lacunary principle, `TauCeti.finrank_homology_gradedMatrixComplex_of_forall_ne`), and its rank is
+always at most their number (`TauCeti.finrank_homology_gradedMatrixComplex_le`,
+`TauCeti.sum_finrank_homology_gradedMatrixComplex_le`).
 
 Over a field, the total dimension of the homology of a complex homotopy equivalent to
 `gradedMatrixComplex e D`, summed over any finite set of degrees, is at most the number of
@@ -423,13 +429,46 @@ theorem gradedMatrixComplex_d_eq_zero (hD0 : D = 0) (a b : A) :
   subst hD0
   exact blockMap_eq_zero e e a b fun _ _ h ↦ (h rfl).elim
 
+/-- Over a nontrivial ring, the homology of `gradedMatrixComplex e D` in degree `a` has rank at
+most the number of generators of degree `a`. In particular it vanishes in a degree without
+generators. -/
+theorem finrank_homology_gradedMatrixComplex_le [Nontrivial R] (a : A) :
+    finrank R ((gradedMatrixComplex e D hD hDD).homology a) ≤ Fintype.card {i // e i = a} := by
+  rw [← finrank_gradedMatrixComplex_X (D := D) (hD := hD) (hDD := hDD)]
+  exact HomologicalComplex.finrank_homology_le_finrank_X _ a
+
+/-- Over a nontrivial ring, summed over a finite set `S` of degrees, the homology of
+`gradedMatrixComplex e D` has total rank at most the number of generators with degree in `S`. -/
+theorem sum_finrank_homology_gradedMatrixComplex_le [Nontrivial R] (S : Finset A) :
+    ∑ a ∈ S, finrank R ((gradedMatrixComplex e D hD hDD).homology a) ≤
+      (Finset.univ.filter fun i ↦ e i ∈ S).card := by
+  calc ∑ a ∈ S, finrank R ((gradedMatrixComplex e D hD hDD).homology a)
+      ≤ ∑ a ∈ S, Fintype.card {i // e i = a} :=
+        Finset.sum_le_sum fun a _ ↦ finrank_homology_gradedMatrixComplex_le a
+    _ = (Finset.univ.filter fun i ↦ e i ∈ S).card := by
+        simp_rw [Fintype.card_subtype]
+        exact Finset.sum_card_fiberwise_eq_card_filter _ _ _
+
+/-- **The lacunary principle.** If no nonzero entry of `D` joins a generator of degree `a` to
+another generator, the homology of `gradedMatrixComplex e D` in degree `a` is free of rank the
+number of generators of degree `a`. This holds for instance if no two generators of consecutive
+degrees have one of them in degree `a`. -/
+theorem finrank_homology_gradedMatrixComplex_of_forall_ne [Nontrivial R] (a : A)
+    (h : ∀ i k, D i k ≠ 0 → e i ≠ a ∧ e k ≠ a) :
+    finrank R ((gradedMatrixComplex e D hD hDD).homology a) = Fintype.card {i // e i = a} := by
+  have hd (b c : A) (hbc : b = a ∨ c = a) : (gradedMatrixComplex e D hD hDD).d b c = 0 :=
+    blockMap_eq_zero e e b c fun i k hik hi ↦ by
+      rcases hbc with rfl | rfl
+      · exact ((h i k hik).1 hi).elim
+      · exact (h i k hik).2
+  rw [HomologicalComplex.finrank_homology_eq_finrank_X_of_d_eq_zero _ a (hd _ _ (.inr rfl))
+    (hd _ _ (.inl rfl)), finrank_gradedMatrixComplex_X]
+
 /-- **The homology of the complex of the zero matrix.** Over a nontrivial ring, the homology of
 `gradedMatrixComplex e 0` in degree `a` is free of rank the number of generators of degree `a`. -/
 theorem finrank_homology_gradedMatrixComplex_of_eq_zero [Nontrivial R] (hD0 : D = 0) (a : A) :
-    finrank R ((gradedMatrixComplex e D hD hDD).homology a) = Fintype.card {i // e i = a} := by
-  rw [HomologicalComplex.finrank_homology_eq_finrank_X_of_d_eq_zero _ a
-    (gradedMatrixComplex_d_eq_zero hD0 _ _) (gradedMatrixComplex_d_eq_zero hD0 _ _),
-    finrank_gradedMatrixComplex_X]
+    finrank R ((gradedMatrixComplex e D hD hDD).homology a) = Fintype.card {i // e i = a} :=
+  finrank_homology_gradedMatrixComplex_of_forall_ne a fun i k hik ↦ (hik (by simp [hD0])).elim
 
 /-- Summed over a finite set `S` of degrees, the homology of the complex of the zero matrix has
 total rank the number of generators with degree in `S`. -/
@@ -546,6 +585,57 @@ theorem isoGradedMatrixComplexOfBasis_inv_f_basis (a : A) (i : {i // e i = a}) :
   simp [isoGradedMatrixComplexOfBasis, Basis.equiv_symm, Basis.equiv_apply]
 
 end OfBasis
+
+section OfEquiv
+
+omit [Fintype ν]
+
+variable (σ : ι ≃ κ) (he : ∀ i, e' (σ i) = e i) (hσD : D'.submatrix σ σ = D)
+
+/-- **Relabelling the generators.** A bijection `σ` of the generators which preserves the degrees
+and the entries of the matrices, `e' (σ i) = e i` and `D' (σ i) (σ k) = D i k`, gives an
+isomorphism of the complexes of the graded matrices, sending each generator `i` to `σ i`
+(`TauCeti.gradedMatrixComplexIsoOfEquiv_hom_f_basis`), with inverse sending `k` to `σ.symm k`
+(`TauCeti.gradedMatrixComplexIsoOfEquiv_inv_f_basis`). -/
+def gradedMatrixComplexIsoOfEquiv :
+    gradedMatrixComplex e D hD hDD ≅ gradedMatrixComplex e' D' hD' hDD' :=
+  let σ' (a : A) : {i // e i = a} ≃ {k // e' k = a} := σ.subtypeEquiv fun i ↦ by rw [he]
+  (isoGradedMatrixComplexOfBasis e D hD hDD
+    (fun a ↦ (gradedMatrixComplexBasis e' D' hD' hDD' a).reindex (σ' a).symm)
+    fun a a' i ↦ by
+      simp only [Basis.reindex_apply, Equiv.symm_symm, gradedMatrixComplex_d_basis]
+      refine (Fintype.sum_equiv (σ' a') _ _ fun k ↦ ?_).symm
+      rw [← hσD, submatrix_apply, Equiv.subtypeEquiv_apply, Equiv.subtypeEquiv_apply]).symm
+
+/-- The isomorphism `TauCeti.gradedMatrixComplexIsoOfEquiv` sends each generator `i` to `σ i`. -/
+@[simp]
+theorem gradedMatrixComplexIsoOfEquiv_hom_f_basis (a : A) (i : {i // e i = a}) :
+    ((gradedMatrixComplexIsoOfEquiv (hD := hD) (hDD := hDD) (hD' := hD') (hDD' := hDD') σ he
+        hσD).hom.f a).hom (gradedMatrixComplexBasis e D hD hDD a i) =
+      gradedMatrixComplexBasis e' D' hD' hDD' a ⟨σ i, (he i).trans i.property⟩ := by
+  rw [gradedMatrixComplexIsoOfEquiv, Iso.symm_hom, isoGradedMatrixComplexOfBasis_inv_f_basis,
+    Basis.reindex_apply, Equiv.symm_symm, Equiv.subtypeEquiv_apply]
+
+/-- The inverse of `TauCeti.gradedMatrixComplexIsoOfEquiv` sends each generator `k` to
+`σ.symm k`. -/
+@[simp]
+theorem gradedMatrixComplexIsoOfEquiv_inv_f_basis (a : A) (k : {k // e' k = a}) :
+    ((gradedMatrixComplexIsoOfEquiv (hD := hD) (hDD := hDD) (hD' := hD') (hDD' := hDD') σ he
+        hσD).inv.f a).hom (gradedMatrixComplexBasis e' D' hD' hDD' a k) =
+      gradedMatrixComplexBasis e D hD hDD a
+        ⟨σ.symm k, (he _).symm.trans ((congrArg e' (σ.apply_symm_apply k)).trans k.property)⟩ := by
+  have hk : gradedMatrixComplexBasis e' D' hD' hDD' a k =
+      ((gradedMatrixComplexIsoOfEquiv (hD := hD) (hDD := hDD) (hD' := hD') (hDD' := hDD') σ he
+        hσD).hom.f a).hom (gradedMatrixComplexBasis e D hD hDD a
+          ⟨σ.symm k,
+            (he _).symm.trans ((congrArg e' (σ.apply_symm_apply k)).trans k.property)⟩) := by
+    rw [gradedMatrixComplexIsoOfEquiv_hom_f_basis]
+    exact congrArg _ (Subtype.ext (σ.apply_symm_apply k).symm)
+  rw [hk, ← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← HomologicalComplex.comp_f,
+    Iso.hom_inv_id, HomologicalComplex.id_f]
+  exact ModuleCat.id_apply _ _
+
+end OfEquiv
 
 end Complex
 
@@ -799,11 +889,7 @@ theorem sum_finrank_homology_le_card_of_homotopyEquiv
   calc ∑ a ∈ S, finrank k (C.homology a)
       = ∑ a ∈ S, finrank k ((gradedMatrixComplex e D hD hDD).homology a) :=
         Finset.sum_congr rfl fun a _ ↦ (E.toHomologyIso a).toLinearEquiv.finrank_eq.symm
-    _ ≤ ∑ a ∈ S, finrank k ((gradedMatrixComplex e D hD hDD).X a) :=
-        Finset.sum_le_sum fun a _ ↦ HomologicalComplex.finrank_homology_le_finrank_X _ a
-    _ = (Finset.univ.filter fun i ↦ e i ∈ S).card := by
-        simp_rw [finrank_gradedMatrixComplex_X, Fintype.card_subtype]
-        exact Finset.sum_card_fiberwise_eq_card_filter _ _ _
+    _ ≤ (Finset.univ.filter fun i ↦ e i ∈ S).card := sum_finrank_homology_gradedMatrixComplex_le S
     _ ≤ Fintype.card ι := Finset.card_le_univ _
 
 /-- **Homology of a graded matrix complex under a field extension.** For a homomorphism of fields

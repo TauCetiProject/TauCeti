@@ -234,23 +234,8 @@ theorem exists_mul_inv_mem_and_mul_inv_mem_of_forall_map_eq_conj [Fact p.Prime]
   · -- `G` contains `Γ(0)`, which is trivial
     rw [normalClosure_T_pow_eq_Gamma_of_le_two zero_le_two] at hG
     exact ⟨1, by simpa using hG a.property, by simpa using hG b.property⟩
-  -- `p` does not divide `N`: otherwise `c` would map `(1, 0; N, 1)` to `(1, 0; N / p, 1) ∉ Γ(N)`
-  have hp : p.Prime := Fact.out
-  have hpN : p.Coprime N := by
-    refine hp.coprime_iff_not_dvd.2 fun hpN ↦ ?_
-    let u : SL(2, ℤ) := ⟨!![1, 0; N, 1], by simp⟩
-    have hu : u ∈ Gamma N ⊓ Gamma0 p :=
-      ⟨Gamma_mem.2 (by simp [u]), mem_Gamma0_iff_dvd.2 (by simpa [u] using mod_cast hpN)⟩
-    have h : ((c ⟨u, hu⟩ : SL(2, ℤ)) 1 0 : ℚ) = N * (p : ℚ)⁻¹ := by
-      simpa [u] using congr_fun₂ (hc ⟨u, hu⟩) 1 0
-    obtain ⟨-, -, ⟨k, hk⟩, -⟩ := mem_Gamma_iff_dvd.1 (c ⟨u, hu⟩).property
-    have hk1 : (p : ℤ) * k = 1 := by
-      have hp0 : (p : ℚ) ≠ 0 := mod_cast hp.ne_zero
-      rw [hk] at h
-      push_cast at h
-      field_simp at h
-      exact_mod_cast (mul_comm _ _).trans h
-    exact hp.not_isUnit (Int.ofNat_isUnit.1 (.of_mul_eq_one _ hk1))
+  have hpN := coprime_of_forall_map_eq_conj hN le_rfl
+    ((Gamma_le_Gamma1 N).trans (Gamma1_le_Gamma0 N)) c hc
   obtain ⟨g, h₁, h₂⟩ := exists_gammaAwayEdgeHom_mul_inv_mem_and_mul_inv_mem hpN hG a b
   rw [(gammaAwayEdgeHom_true_eq_iff_map_eq_conj hpN).2 (hc g)] at h₂
   exact ⟨g, by simpa using h₁, h₂⟩
