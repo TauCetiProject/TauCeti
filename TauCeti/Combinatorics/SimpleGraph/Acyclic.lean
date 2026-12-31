@@ -79,6 +79,8 @@ its finite subgraphs are.
   tree is at its distance from a root.
 * `SimpleGraph.IsAcyclic.two_mul_dist_le`: in a forest, the distance to a fixed vertex is convex
   along the paths.
+* `SimpleGraph.IsAcyclic.dist_eq_add_of_adj`: a geodesic of a forest which leaves `v` away from `s`
+  goes on moving away from `s`.
 * `SimpleGraph.IsAcyclic.two_mul_sum_dist_lt`: the sum of the distances to all vertices is strictly
   convex along the paths of a finite forest.
 * `SimpleGraph.IsAcyclic.eq_of_adj_of_sum_dist_le`: a vertex of a finite forest has at most one
@@ -533,6 +535,36 @@ theorem IsAcyclic.two_mul_dist_le {V : Type*} {G : SimpleGraph V} (hG : G.IsAcyc
       simp at hlt
     exact hbc ((hG.existsUnique_adj_dist_lt hua hau).unique ⟨hab, by omega⟩ ⟨hac, by omega⟩)
   · simp [dist_eq_zero_of_not_reachable hua]
+
+/-- In a forest, let `p` be a neighbour of `v` further from `s` than `v` is, and closer to `w`. Then
+the geodesic from `s` to `w` passes through `v`. -/
+theorem IsAcyclic.dist_eq_add_of_adj {V : Type*} {G : SimpleGraph V} (hG : G.IsAcyclic)
+    {s v p w : V} (hvp : G.Adj v p) (hs : G.dist s p = G.dist s v + 1)
+    (hw : G.dist v w = G.dist p w + 1) : G.dist s w = G.dist s v + G.dist v w := by
+  have hpw : G.Reachable p w := hvp.reachable.symm.trans (by
+    by_contra h
+    rw [dist_eq_zero_of_not_reachable h] at hw
+    omega)
+  induction hn : G.dist p w generalizing v p with
+  | zero =>
+    obtain rfl := hpw.dist_eq_zero_iff.1 hn
+    omega
+  | succ n ih =>
+    have hne : p ≠ w := by
+      rintro rfl
+      simp at hn
+    obtain ⟨q, ⟨hpq, hq⟩, -⟩ := hG.existsUnique_adj_dist_lt hpw.symm hne
+    rw [dist_comm, dist_comm (u := w)] at hq
+    have hqp := hG.dist_eq_dist_add_one_of_adj_of_reachable w hpq hpw.symm
+    rw [dist_comm, dist_comm (u := w) (v := q)] at hqp
+    have hvq : v ≠ q := by
+      rintro rfl
+      omega
+    -- The distance to `s` is convex along `v, p, q`, and changes by at most one at each step.
+    have hconv := hG.two_mul_dist_le hvp.symm hpq hvq s
+    have hstep := hpq.diff_dist_adj (u := s)
+    have := ih hpq (by omega) (by omega) (hpq.reachable.symm.trans hpw) (by omega)
+    omega
 
 open Finset in
 /-- The sum of the distances to all vertices is strictly convex along the paths of a finite forest:

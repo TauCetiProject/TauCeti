@@ -19,8 +19,11 @@ import TauCeti.Topology.LocallyConstant.Lindelof
 Let `G` act on a graph `X` through `ρ : G →* (X ≃g X)`, and let `v`, `w` be adjacent vertices. The
 **Euler–Poincaré function** of the action at `(v, w)` is
 `ζ(g) = ½ (1[g fixes v and w] - 1[g swaps v and w]) - N⁻¹ 1[g fixes v]`,
-with `N` the number of neighbours of `v`. It is the function of Kottwitz for the group
-`PGL₂` over a local field acting on its tree.
+with `N` the number of neighbours of `v`. For `PGL₂` over a local field acting on its tree,
+Kottwitz's Euler–Poincaré function `f_EP` weights the stabilizer of a vertex by its inverse volume
+and that of an edge by minus its inverse volume, with an additional sign at the elements inverting
+the edge. There `ζ = -vol(S) f_EP`, where `S` is the stabilizer of the oriented edge `(v, w)`: the
+normalization is different and the sign is opposite.
 
 Suppose that `G` is transitive on the oriented edges of `X`. The orbital integral of `ζ` at `γ`
 counts, with the volumes of their orbits, the edges and the vertices which `γ` stabilizes, so it is
@@ -33,7 +36,8 @@ the fixed vertices in `O` remain.
 When `X` is a tree and `γ` preserves a finite set of vertices, it fixes a vertex, which serves as
 the root, or it inverts exactly one edge. In both cases the orbital integral, for a
 subgroup `H` acting trivially on `X`, is minus the volume of the set of `x ∈ H \ G` that fix `v` and
-`w`.
+`w`, if `v` has finitely many neighbours and the orbital measures of the sets of elements which fix
+`v` and which swap `v` and `w` are finite.
 
 ## Main definitions
 
@@ -66,7 +70,8 @@ variable {V G : Type*} {X : SimpleGraph V} [Group G] {ρ : G →* (X ≃g X)} {v
 /-- The **Euler–Poincaré function** of an action `ρ` of `G` on a graph `X` at the vertices `v` and
 `w`: half the difference of the indicator functions of the elements fixing `v` and `w` and of those
 swapping them, minus the indicator function of the stabilizer of `v` divided by the number of
-neighbours of `v`. -/
+neighbours of `v`. For `PGL₂` over a local field acting on its tree this is `-vol(S)` times the
+Euler–Poincaré function of Kottwitz, with `S` the stabilizer of the oriented edge `(v, w)`. -/
 noncomputable def eulerPoincareFunction (ρ : G →* (X ≃g X)) (v w : V) (g : G) : ℝ :=
   2⁻¹ * ({g | ρ g v = v ∧ ρ g w = w}.indicator 1 g - {g | ρ g v = w ∧ ρ g w = v}.indicator 1 g) -
     (Nat.card (X.neighborSet v) : ℝ)⁻¹ * {g | ρ g v = v}.indicator 1 g
@@ -105,8 +110,8 @@ theorem isLocallyConstant_eulerPoincareFunction (hρ : ∀ x, IsLocallyConstant 
 
 variable [MeasurableSpace G] [OpensMeasurableSpace G]
 
-/-- The integral of the Euler–Poincaré function against a measure for which the elements moving `v`
-to `v` or to `w` have finite volume. -/
+/-- The integral of the Euler–Poincaré function against a measure for which the stabilizer of `v`
+and the set of elements swapping `v` and `w` have finite volume. -/
 theorem integral_eulerPoincareFunction (hρ : ∀ x, IsLocallyConstant fun g ↦ ρ g x) (κ : Measure G)
     (hv : κ {g | ρ g v = v} ≠ ⊤) (hw : κ {g | ρ g v = w ∧ ρ g w = v} ≠ ⊤) :
     ∫ g, eulerPoincareFunction ρ v w g ∂κ =
@@ -166,8 +171,9 @@ theorem cutoffMeasure_setOf_apply_apply (hρ : ∀ x, IsLocallyConstant fun g �
       simpa [Subgroup.smul_def] using hQ h h.property _ _
   simpa using h.measure_mem_eq (s := {True}) (measurableSet_singleton _)
 
-/-- **Counting along the neighbours of `v`.** Let `G` act transitively on oriented edges, and let
-`Q` be an invariant relation which associates to each vertex at most one of its neighbours. The set
+/-- **Counting along the neighbours of `v`.** Suppose that the stabilizer of `v` carries `w` to
+every neighbour of `v`, and let `Q` be a relation, invariant under `H`, which associates to each
+vertex at most one of its neighbours. The set
 of the `x` for which `x v` has a partner has volume `N` times that of the set of the `x` for which
 the partner of `x v` is `x w`, with `N` the number of neighbours of `v`, possibly infinite. -/
 theorem cutoffMeasure_setOf_exists (hρ : ∀ x, IsLocallyConstant fun g ↦ ρ g x)
@@ -324,8 +330,9 @@ theorem integral_orbitalMeasure_eulerPoincareFunction_eq_zero
   simpa using integral_orbitalMeasure_eulerPoincareFunction_of_parent (O := ∅) hH hρ hvw htrans
     hPX hP (by simp) (fun a _ ↦ hP' a) hPγ hPH hfin
 
-/-- When `H` acts trivially on a connected graph, the sets of the `x` which carry `(v, w)` to a
-given oriented edge all have the same volume. -/
+/-- Let `G` act on a connected graph, transitively on oriented edges, and let the subgroup `H` act
+trivially. If `v` has finitely many neighbours, the sets of the `x` which carry `(v, w)` to a given
+oriented edge all have the same volume in `H \ G`. -/
 theorem cutoffMeasure_setOf_apply_eq_apply_eq (hX : X.Connected)
     (hρ : ∀ x, IsLocallyConstant fun g ↦ ρ g x) [Finite (X.neighborSet v)] (hvw : X.Adj v w)
     (htrans : ∀ a b, X.Adj a b → ∃ g, ρ g v = a ∧ ρ g w = b) (hH1 : ∀ h ∈ H, ρ h = 1) {a b : V}
@@ -440,9 +447,11 @@ private theorem integral_orbitalMeasure_eulerPoincareFunction_of_adj_swap (hX : 
   simp
 
 /-- **The orbital integral of the Euler–Poincaré function at an elliptic element.** Let `G` act on a
-tree `X`, transitively on oriented edges, and let the subgroup `H` act trivially on `X`. If
-`γ` preserves a nonempty finite set of vertices, the orbital integral at `γ` is minus the volume in
-`H \ G` of the set of the `x` which fix `v` and `w`. -/
+tree `X`, transitively on oriented edges, and let the subgroup `H` act trivially on `X`. Suppose
+that `v` has finitely many neighbours, and that the stabilizer of `v` and the set of elements
+swapping `v` and `w` have finite orbital measure. If `γ` preserves a nonempty finite set of
+vertices, the orbital integral at `γ` is minus the volume in `H \ G` of the set of the `x` which fix
+`v` and `w`. -/
 theorem integral_orbitalMeasure_eulerPoincareFunction_of_finite (hX : X.IsTree)
     (hρ : ∀ x, IsLocallyConstant fun g ↦ ρ g x) [Finite (X.neighborSet v)] (hvw : X.Adj v w)
     (htrans : ∀ a b, X.Adj a b → ∃ g, ρ g v = a ∧ ρ g w = b)

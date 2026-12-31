@@ -22,8 +22,6 @@ this is smallest is either fixed or moved to a neighbour: otherwise the first ve
 
 ## Main results
 
-* `SimpleGraph.IsAcyclic.dist_eq_add_of_adj`: a geodesic of a forest which leaves `v` away from `s`
-  goes on moving away from `s`.
 * `SimpleGraph.IsTree.exists_apply_eq_or_exists_adj_swap`: an automorphism preserving a nonempty
   finite set of vertices fixes a vertex or inverts an edge.
 * `SimpleGraph.IsTree.apply_ne_self_of_adj_apply`: an automorphism that moves a vertex to a
@@ -40,36 +38,6 @@ public section
 namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
-
-/-- In a forest, let `p` be a neighbour of `v` further from `s` than `v` is, and closer to `w`. Then
-the geodesic from `s` to `w` passes through `v`. -/
-theorem IsAcyclic.dist_eq_add_of_adj (hG : G.IsAcyclic) {s v p w : V} (hvp : G.Adj v p)
-    (hs : G.dist s p = G.dist s v + 1)
-    (hw : G.dist v w = G.dist p w + 1) : G.dist s w = G.dist s v + G.dist v w := by
-  have hpw : G.Reachable p w := hvp.reachable.symm.trans (by
-    by_contra h
-    rw [dist_eq_zero_of_not_reachable h] at hw
-    omega)
-  induction hn : G.dist p w generalizing v p with
-  | zero =>
-    obtain rfl := hpw.dist_eq_zero_iff.1 hn
-    omega
-  | succ n ih =>
-    have hne : p ≠ w := by
-      rintro rfl
-      simp at hn
-    obtain ⟨q, ⟨hpq, hq⟩, -⟩ := hG.existsUnique_adj_dist_lt hpw.symm hne
-    rw [dist_comm, dist_comm (u := w)] at hq
-    have hqp := hG.dist_eq_dist_add_one_of_adj_of_reachable w hpq hpw.symm
-    rw [dist_comm, dist_comm (u := w) (v := q)] at hqp
-    have hvq : v ≠ q := by
-      rintro rfl
-      omega
-    -- The distance to `s` is convex along `v, p, q`, and changes by at most one at each step.
-    have hconv := hG.two_mul_dist_le hvp.symm hpq hvq s
-    have hstep := hpq.diff_dist_adj (u := s)
-    have := ih hpq (by omega) (by omega) (hpq.reachable.symm.trans hpw) (by omega)
-    omega
 
 /-- **An automorphism of a tree which preserves a nonempty finite set of vertices fixes a vertex or
 inverts an edge.** -/
