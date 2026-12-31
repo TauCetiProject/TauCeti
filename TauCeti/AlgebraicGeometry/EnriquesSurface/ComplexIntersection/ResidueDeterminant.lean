@@ -17,14 +17,15 @@ public import Mathlib.LinearAlgebra.Projectivization.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.Analysis.MvPolynomial.Jacobian
 public import TauCeti.LinearAlgebra.Pi.SignChange
+public import TauCeti.RingTheory.MvPolynomial.DiagonalForm
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Alternating.Conormal.Basic
 import TauCeti.LinearAlgebra.Alternating.Contraction
 import TauCeti.LinearAlgebra.Alternating.Curry
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.LinearAlgebra.ExtendByZero
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
 import TauCeti.LinearAlgebra.LinearMap.Ker
-import TauCeti.LinearAlgebra.Pi
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.LinearAlgebra.Unimodular.Basis
 
@@ -351,48 +352,30 @@ theorem residue_eq_coordinateMatrix_det (t : Fin 2 → p.Tangent) (x y : p.kerne
   funext k
   fin_cases k <;> rfl
 
-/-- Inserting an ordered pivot vector into the last three slots of a chart's row order. -/
-def pivotInclusion (rows : Equiv.Perm (Fin 6)) : (Fin 3 → ℂ) →ₗ[ℂ] (Fin 6 → ℂ) :=
-  (LinearEquiv.funCongrLeft ℂ ℂ rows.symm).toLinearMap ∘ₗ
-    (LinearEquiv.piFinAppend ℂ ℂ 3 3).symm.toLinearMap ∘ₗ
-      LinearMap.inr ℂ (Fin 3 → ℂ) (Fin 3 → ℂ)
-
-private theorem pivotInclusion_apply (rows : Equiv.Perm (Fin 6)) (z : Fin 3 → ℂ) :
-    pivotInclusion rows z = Fin.append 0 z ∘ rows.symm := by
-  change LinearEquiv.funCongrLeft ℂ ℂ rows.symm ((LinearEquiv.piFinAppend ℂ ℂ 3 3).symm (0, z)) = _
-  rw [LinearEquiv.piFinAppend_symm_apply, LinearEquiv.funCongrLeft_apply]
-  rfl
-
-@[simp]
-theorem pivotInclusion_left (rows : Equiv.Perm (Fin 6)) (z : Fin 3 → ℂ) (j : Fin 3) :
-    pivotInclusion rows z (rows (Fin.castAdd 3 j)) = 0 := by
-  rw [pivotInclusion_apply, Function.comp_apply, Equiv.symm_apply_apply, Fin.append_left,
-    Pi.zero_apply]
-
-@[simp]
-theorem pivotInclusion_right (rows : Equiv.Perm (Fin 6)) (z : Fin 3 → ℂ) (j : Fin 3) :
-    pivotInclusion rows z (rows (j.addNat 3)) = z j := by
-  rw [pivotInclusion_apply, Function.comp_apply, Equiv.symm_apply_apply, ← Fin.natAdd_eq_addNat,
-    Fin.append_right]
+/-- The pivot slots `3, 4, 5` of a chart's row order, read through the row permutation, are
+distinct coordinates; extension by zero along them inserts an ordered pivot vector. -/
+private theorem pivot_injective (rows : Equiv.Perm (Fin 6)) :
+    Function.Injective fun j : Fin 3 ↦ rows (j.addNat 3) :=
+  fun _ _ h ↦ (Fin.addNat_inj 3).1 (rows.injective h)
 
 /-- The actual derivative's ordered three-column pivot minor. -/
 noncomputable def pivotMatrix (rows : Equiv.Perm (Fin 6)) : Matrix (Fin 3) (Fin 3) ℂ :=
-  ((Q.derivative p.vector).toLinearMap.comp (pivotInclusion rows)).toMatrix'
+  ((Q.derivative p.vector).toLinearMap.comp
+    (Function.ExtendByZero.linearMap ℂ ℂ fun j : Fin 3 ↦ rows (j.addNat 3))).toMatrix'
 
 theorem pivotMatrix_apply (rows : Equiv.Perm (Fin 6)) (i j : Fin 3) :
     p.pivotMatrix rows i j = Q.derivative p.vector (Pi.single (rows (j.addNat 3)) 1) i := by
-  have hs : Pi.single (j.addNat 3) (1 : ℂ) ∘ rows.symm = Pi.single (rows (j.addNat 3)) 1 := by
-    funext k
-    simp only [Function.comp_apply, Pi.single_apply, Equiv.symm_apply_eq]
-  rw [pivotMatrix, LinearMap.toMatrix'_apply, LinearMap.comp_apply, pivotInclusion_apply,
-    Fin.append_zero_single, Fin.natAdd_eq_addNat, hs]
+  rw [pivotMatrix, LinearMap.toMatrix'_apply, LinearMap.comp_apply,
+    Function.ExtendByZero.linearMap_single ℂ (pivot_injective rows)]
   rfl
 
 private noncomputable def pivotNormalFrame (rows : Equiv.Perm (Fin 6))
     (h : (p.pivotMatrix rows).det ≠ 0) : p.NormalFrame where
-  vector j := pivotInclusion rows ((p.pivotMatrix rows)⁻¹ *ᵥ normalBasis j)
+  vector j := Function.ExtendByZero.linearMap ℂ ℂ (fun j : Fin 3 ↦ rows (j.addNat 3))
+    ((p.pivotMatrix rows)⁻¹ *ᵥ normalBasis j)
   derivative_vector j := by
-    change ((Q.derivative p.vector).toLinearMap.comp (pivotInclusion rows)) _ = _
+    change ((Q.derivative p.vector).toLinearMap.comp
+      (Function.ExtendByZero.linearMap ℂ ℂ fun j : Fin 3 ↦ rows (j.addNat 3))) _ = _
     rw [← LinearMap.toMatrix'_mulVec, Matrix.mulVec_mulVec]
     change (p.pivotMatrix rows * (p.pivotMatrix rows)⁻¹) *ᵥ normalBasis j = normalBasis j
     rw [(p.pivotMatrix rows).mul_nonsing_inv (isUnit_iff_ne_zero.mpr h), Matrix.one_mulVec]
@@ -440,17 +423,21 @@ theorem residue_eq_signed_pivot_minor
     · change M (rows (Fin.castAdd 3 i)) (Fin.natAdd 3 j) = 0
       dsimp only [M]
       rw [Fin.natAdd_eq_addNat, coordinateMatrix_right]
-      exact pivotInclusion_left _ _ _
+      refine Function.ExtendByZero.linearMap_apply_of_notMem_range ℂ _ ?_
+      rintro ⟨k, hk⟩
+      have := congrArg Fin.val (rows.injective hk)
+      simp only [Fin.val_addNat, Fin.val_castAdd] at this
+      omega
     · change M (rows (Fin.natAdd 3 i)) (Fin.castAdd 3 j) = L i j
       exact coordinateMatrix_left _ _ _ _ _ _
     · change M (rows (Fin.natAdd 3 i)) (Fin.natAdd 3 j) = (p.pivotMatrix rows)⁻¹ i j
       dsimp only [M]
       rw [Fin.natAdd_eq_addNat (i := j), coordinateMatrix_right]
-      change pivotInclusion rows ((p.pivotMatrix rows)⁻¹ *ᵥ normalBasis j)
-        (rows (Fin.natAdd 3 i)) = _
-      rw [Fin.natAdd_eq_addNat]
-      simp only [pivotInclusion_right, normalBasis, Pi.basisFun_apply, Matrix.mulVec_single_one,
-        Matrix.col_apply]
+      change Function.ExtendByZero.linearMap ℂ ℂ (fun j : Fin 3 ↦ rows (j.addNat 3))
+        ((p.pivotMatrix rows)⁻¹ *ᵥ normalBasis j) (rows (Fin.natAdd 3 i)) = _
+      rw [Fin.natAdd_eq_addNat,
+        Function.ExtendByZero.linearMap_apply_of_injective ℂ (pivot_injective rows)]
+      simp only [normalBasis, Pi.basisFun_apply, Matrix.mulVec_single_one, Matrix.col_apply]
   have hB :
       B.det = (x : Fin 6 → ℂ) (rows 1) * (y : Fin 6 → ℂ) (rows 2) -
         (x : Fin 6 → ℂ) (rows 2) * (y : Fin 6 → ℂ) (rows 1) := by
@@ -724,19 +711,19 @@ namespace QuadricSystem
 
 /-- Diagonal quadrics, ordered by their equation index. -/
 noncomputable def diagonal (a : Fin 3 → Fin 6 → ℂ) : QuadricSystem where
-  equation j := ∑ k, MvPolynomial.C (a j k) * MvPolynomial.X k ^ 2
-  homogeneous j := MvPolynomial.IsHomogeneous.sum Finset.univ _ 2
-    (fun k _ ↦ MvPolynomial.isHomogeneous_C_mul_X_pow (a j k) k 2)
+  equation j := diagonalForm 2 (a j)
+  homogeneous j := isHomogeneous_diagonalForm 2 (a j)
 
 @[simp]
 theorem diagonal_eval (a : Fin 3 → Fin 6 → ℂ) (z : Fin 6 → ℂ) (j : Fin 3) :
-    (diagonal a).eval z j = ∑ k, a j k * z k ^ 2 := by
-  simp [eval, diagonal]
+    (diagonal a).eval z j = ∑ k, a j k * z k ^ 2 :=
+  eval_diagonalForm (a j) z
 
 theorem diagonal_derivative_apply (a : Fin 3 → Fin 6 → ℂ) (z w : Fin 6 → ℂ) (j : Fin 3) :
     (diagonal a).derivative z w j = ∑ k, a j k * (2 * z k * w k) := by
   rw [derivative_apply]
-  simp [diagonal, Matrix.mulVec, dotProduct, MvPolynomial.pderiv_X, Pi.single_apply,
+  simp [diagonal, diagonalForm_def, Matrix.mulVec, dotProduct, MvPolynomial.pderiv_X,
+    Pi.single_apply,
     mul_comm, mul_left_comm]
 
 end QuadricSystem
