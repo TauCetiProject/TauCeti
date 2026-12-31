@@ -34,8 +34,8 @@ discrete-series kernel.
 
 ## Main results
 
-* `TauCeti.DiscreteSeries.norm_flenstedJensen_sq_mul_det_compactPart_pow_le_one_of_shifted_gap`,
-  `TauCeti.DiscreteSeries.norm_flenstedJensen_sq_mul_det_compactPart_pow_le_one_of_hasGap`:
+* `TauCeti.DiscreteSeries.norm_flenstedJensen_sq_mul_norm_det_compactPart_pow_le_one_of_shifted_gap`
+  and `TauCeti.DiscreteSeries.norm_flenstedJensen_sq_mul_norm_det_compactPart_pow_le_one_of_hasGap`:
   determinant decay, for a separated shifted parameter and for a doubled parameter with a gap.
 * `TauCeti.DiscreteSeries.norm_flenstedJensen_le_one`: the function is bounded by `1` for distinct
   entries of one parity.
@@ -75,7 +75,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} {l : ι 
 parity, and let `g` preserve the Hermitian form with signs `ε`. If the entries of `paramAddRho l`
 at indices of different signs are at least `h` apart, then `‖c_λ(g)‖ ^ 2 * ‖a_g.det‖ ^ h ≤ 1`,
 where `a_g` is the compact part of `g`. -/
-theorem norm_flenstedJensen_sq_mul_det_compactPart_pow_le_one_of_shifted_gap {h : ℕ}
+theorem norm_flenstedJensen_sq_mul_norm_det_compactPart_pow_le_one_of_shifted_gap {h : ℕ}
     (hl : l.Injective) (hpar : ∀ i j, Even (l i - l j))
     (hgap : ∀ i j, ε i ≠ ε j → (h : ℤ) ≤ |paramAddRho l i - paramAddRho l j|)
     (g : TauCeti.Fock.unitaryGroup ε) :
@@ -115,10 +115,10 @@ theorem norm_flenstedJensen_sq_mul_det_compactPart_pow_le_one_of_shifted_gap {h 
 
 /-- For a doubled parameter `l = 2λ` of gap `h`, a natural number `c ≤ h` and `g ∈ U(ε)`,
 `‖c_λ(g)‖ ^ 2 * ‖a_g.det‖ ^ c ≤ 1`, where `a_g` is the compact part of `g`. -/
-theorem norm_flenstedJensen_sq_mul_det_compactPart_pow_le_one_of_hasGap {h c : ℕ}
+theorem norm_flenstedJensen_sq_mul_norm_det_compactPart_pow_le_one_of_hasGap {h c : ℕ}
     (hl : HasGap h ε l) (hc : c ≤ h) (g : TauCeti.Fock.unitaryGroup ε) :
     ‖flenstedJensen ε l g.val.val‖ ^ 2 * ‖(compactPart ε g.val.val).det‖ ^ c ≤ 1 :=
-  norm_flenstedJensen_sq_mul_det_compactPart_pow_le_one_of_shifted_gap hl.injective
+  norm_flenstedJensen_sq_mul_norm_det_compactPart_pow_le_one_of_shifted_gap hl.injective
     (fun i j ↦ by simpa using (hl.parity i).sub (hl.parity j))
     (fun _ _ hij ↦ (hl.mono hc).le_abs_paramAddRho_sub hij) g
 
@@ -126,8 +126,8 @@ theorem norm_flenstedJensen_sq_mul_det_compactPart_pow_le_one_of_hasGap {h c : �
 `g ∈ U(ε)`. -/
 theorem norm_flenstedJensen_le_one (hl : l.Injective) (hpar : ∀ i j, Even (l i - l j))
     (g : TauCeti.Fock.unitaryGroup ε) : ‖flenstedJensen ε l g.val.val‖ ≤ 1 := by
-  have h := norm_flenstedJensen_sq_mul_det_compactPart_pow_le_one_of_shifted_gap (h := 0) hl hpar
-    (fun _ _ _ ↦ abs_nonneg _) g
+  have h := norm_flenstedJensen_sq_mul_norm_det_compactPart_pow_le_one_of_shifted_gap
+    (h := 0) hl hpar (fun _ _ _ ↦ abs_nonneg _) g
   rwa [pow_zero, mul_one, sq_le_one_iff₀ (norm_nonneg _)] at h
 
 /-! ### Decay in the noncompact part -/
@@ -153,7 +153,7 @@ theorem norm_flenstedJensen_pow_four_le_of_shifted_gap {h : ℕ} (hl : l.Injecti
   have hD : 0 < D := norm_pos_iff.2 (det_compactPart_ne_zero hform)
   have hdecay : ‖flenstedJensen ε l g.val.val‖ ^ 2 ≤ (D ^ h)⁻¹ := by
     rw [← one_div, le_div_iff₀ (pow_pos hD h)]
-    exact norm_flenstedJensen_sq_mul_det_compactPart_pow_le_one_of_shifted_gap hl hpar hgap g
+    exact norm_flenstedJensen_sq_mul_norm_det_compactPart_pow_le_one_of_shifted_gap hl hpar hgap g
   calc
     _ = (‖flenstedJensen ε l g.val.val‖ ^ 2) ^ 2 := by rw [← pow_mul]
     _ ≤ ((D ^ h)⁻¹) ^ 2 := pow_le_pow_left₀ (sq_nonneg _) hdecay 2
@@ -200,7 +200,7 @@ theorem norm_flenstedJensen_mul_norm_pow_le_of_shifted_gap {c : ℕ} (hl : l.Inj
           gcongr
           exact sq_le_norm_det_compactPart ε hform
       _ ≤ 1 :=
-          norm_flenstedJensen_sq_mul_det_compactPart_pow_le_one_of_shifted_gap hl hpar hgap g
+          norm_flenstedJensen_sq_mul_norm_det_compactPart_pow_le_one_of_shifted_gap hl hpar hgap g
   have hle := (sq_le_one_iff₀ (by positivity)).1 hsq
   rwa [div_pow, ← mul_div_assoc, div_le_one₀ (by positivity)] at hle
 
