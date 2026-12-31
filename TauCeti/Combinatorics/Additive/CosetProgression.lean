@@ -287,6 +287,13 @@ theorem ncard_carrier_smul_le (P : CosetProgression G) {k : ℕ} (hk : 1 ≤ k) 
 
 /-! ### Images under homomorphisms -/
 
+/-- If the elements of a subgroup `K` are the images of the elements of a subgroup `H` under a map
+that is injective on `H`, then `K` and `H` have the same size. The map need not be a homomorphism on
+the whole group. -/
+private theorem card_eq_of_coe_eq_image {H : AddSubgroup G} {K : AddSubgroup G'} {g : G → G'}
+    (hK : (K : Set G') = g '' H) (hg : Set.InjOn g H) : Nat.card K = Nat.card H := by
+  rw [← SetLike.coe_sort_coe K, hK, Nat.card_image_of_injOn hg, SetLike.coe_sort_coe]
+
 /-- The image of a coset progression under an additive homomorphism. -/
 @[expose, simps H rank len]
 def map (P : CosetProgression G) (f : G →+ G') : CosetProgression G' where
@@ -329,9 +336,8 @@ theorem map_smul (k : ℕ) (P : CosetProgression G) (f : G →+ G') :
 proper if and only if the progression is. -/
 theorem isProper_map_iff {P : CosetProgression G} {f : G →+ G'} (hf : Set.InjOn f P.carrier) :
     (P.map f).IsProper ↔ P.IsProper := by
-  have hH : Nat.card (P.H.map f) = Nat.card P.H := by
-    rw [← SetLike.coe_sort_coe, Nat.card_coe_set_eq, AddSubgroup.coe_map,
-      (hf.mono P.coe_H_subset_carrier).ncard_image, ← Nat.card_coe_set_eq, SetLike.coe_sort_coe]
+  have hH : Nat.card (P.H.map f) = Nat.card P.H :=
+    card_eq_of_coe_eq_image (AddSubgroup.coe_map f P.H) (hf.mono P.coe_H_subset_carrier)
   rw [← ncard_carrier_eq_iff, ← ncard_carrier_eq_iff, carrier_map, hf.ncard_image, map_H, hH]
   -- The two products agree because `P.map f` has the rank and lengths of `P` by definition.
   rfl
@@ -413,8 +419,9 @@ and the lengths of the original progression. -/
 @[expose, simps rank len]
 def freimanMap (hf : IsAddFreimanHom 2 P.carrier B f) : CosetProgression G' where
   H := (AddMonoidHom.mk' (fun h : P.H ↦ f h - f 0) fun x y ↦ by
+    rw [AddSubgroup.coe_add]
     exact map_add_sub hf (P.coe_H_subset_carrier x.property) (P.coe_H_subset_carrier y.property)
-      (P.coe_H_subset_carrier (x + y).property)).range
+      (P.coe_H_subset_carrier (P.H.add_mem x.property y.property))).range
   finite_H := Set.finite_range _
   rank := P.rank
   gen i := f (P.gen i) - f 0
@@ -466,10 +473,8 @@ theorem vadd_carrier_freimanMap (hf : IsAddFreimanHom 2 P.carrier B f) :
 if and only if the progression is. -/
 theorem isProper_freimanMap_iff (hf : IsAddFreimanHom 2 P.carrier B f)
     (hinj : Set.InjOn f P.carrier) : (P.freimanMap hf).IsProper ↔ P.IsProper := by
-  have hH : Nat.card (P.freimanMap hf).H = Nat.card P.H := by
-    rw [← SetLike.coe_sort_coe, Nat.card_coe_set_eq, coe_freimanMap_H, Set.InjOn.ncard_image,
-      ← Nat.card_coe_set_eq, SetLike.coe_sort_coe]
-    exact fun x hx y hy hxy ↦
+  have hH : Nat.card (P.freimanMap hf).H = Nat.card P.H :=
+    card_eq_of_coe_eq_image (coe_freimanMap_H hf) fun x hx y hy hxy ↦
       hinj (P.coe_H_subset_carrier hx) (P.coe_H_subset_carrier hy) (sub_left_injective hxy)
   have hcard : (P.freimanMap hf).carrier.ncard = P.carrier.ncard := by
     rw [← Set.InjOn.ncard_image hinj, ← vadd_carrier_freimanMap hf, Set.ncard_vadd_set]
