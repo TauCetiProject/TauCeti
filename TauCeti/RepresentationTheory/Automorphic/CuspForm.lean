@@ -24,8 +24,9 @@ Let `N i` be a family of such subgroups. A *cusp form* for the family is an auto
 constant term along every `N i` vanishes. The cusp forms are the space `cuspForms I Γ K N h`; for
 the unipotent radicals of the proper rational parabolic subgroups of a connected reductive group
 they are the cusp forms in the usual sense. The family enters only through the space
-`cuspidalFunctions I Γ N` (`cuspForms_mono`), so the comparisons of families proved for cuspidal
-functions, by conjugation under `Γ` and by passage to the smallest members, apply to cusp forms.
+`cuspidalFunctions I Γ N` (`cuspForms_le_of_cuspidalFunctions_le`), so the comparisons of families
+proved for cuspidal functions, by conjugation under `Γ` and by passage to the smallest members,
+apply to cusp forms.
 
 If the right translates of the height have moderate growth in the height, right translation by
 `y : G × D` carries the cusp forms for `K` onto those for `y.1 K y.1⁻¹`
@@ -158,9 +159,9 @@ theorem cuspForms_eq_automorphicForms [IsEmpty ι] :
   ext f
   simp
 
-/-- The space of cusp forms depends on the family `N` only through the cuspidal functions, and
-monotonically. -/
-theorem cuspForms_mono {κ : Type*} {N' : κ → Subgroup (G × D)}
+/-- The space of cusp forms depends on the family `N` only through the space of cuspidal functions,
+and is monotone in that space. -/
+theorem cuspForms_le_of_cuspidalFunctions_le {κ : Type*} {N' : κ → Subgroup (G × D)}
     [∀ i, LocallyCompactSpace (N' i)] [∀ i, SecondCountableTopology (N' i)] [∀ i, T2Space (N' i)]
     [∀ i, DiscreteTopology (Γ.subgroupOf (N' i))] [∀ i, CompactSpace (N' i ⧸ Γ.subgroupOf (N' i))]
     (hN : cuspidalFunctions I Γ N ≤ cuspidalFunctions I Γ N') :

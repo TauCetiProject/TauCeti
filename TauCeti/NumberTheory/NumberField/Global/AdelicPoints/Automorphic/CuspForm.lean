@@ -50,8 +50,9 @@ constant term along `G°` is `f` itself, and the space is zero.
   `AutomorphicData.mem_cuspForms_iff_forall_isMaximalParabolic_constantTerm_eq_zero`: cusp forms in
   terms of the constant terms on `G(𝔸_K)`.
 * `TauCeti.AdelicPoints.AutomorphicData.map_rightTranslate_cuspForms`,
-  `TauCeti.AdelicPoints.AutomorphicData.cuspForms_eq`: conjugating the maximal compact subgroups
-  translates the space, and the matrix embedding and the integral model do not matter.
+  `TauCeti.AdelicPoints.AutomorphicData.cuspForms_eq_of_compactSubgroup_eq`: conjugating the maximal
+  compact subgroups translates the space, and the matrix embedding and the integral model do not
+  matter.
 
 ## References
 
@@ -204,7 +205,7 @@ theorem map_rightTranslate_cuspForms
 variable (d d') in
 /-- **Independence of the choices.** The space of cusp forms depends only on the maximal compact
 subgroups at infinity, not on the matrix embedding defining the height or on the integral model. -/
-theorem cuspForms_eq (h : d.compactSubgroup = d'.compactSubgroup) :
+theorem cuspForms_eq_of_compactSubgroup_eq (h : d.compactSubgroup = d'.compactSubgroup) :
     d.cuspForms = d'.cuspForms := by
   have h1 := map_rightTranslate_cuspForms (d := d) (d' := d') 1 fun w ↦ by
     rw [Prod.fst_one, Pi.one_apply, map_one, one_smul, h]
