@@ -37,7 +37,9 @@ bases are positive, so Mathlib's improper-integral criterion for real powers app
   `TauCeti.Probability.integral_paretoMeasure_eq` transfer integrability and integration to the
   real density.
 * `TauCeti.Probability.integrable_rpow_paretoMeasure_iff` and
-  `TauCeti.Probability.integral_rpow_paretoMeasure` give the sharp moment criterion and value.
+  `TauCeti.Probability.integral_rpow_paretoMeasure` give the sharp moment criterion and value;
+  `TauCeti.Probability.lintegral_ofReal_rpow_paretoMeasure_lt_top_iff` is the criterion for the
+  moments as integrals in `ℝ≥0∞`.
 * `TauCeti.Probability.integrable_pow_paretoMeasure_iff` and
   `TauCeti.Probability.integral_pow_paretoMeasure` specialize the criterion and value to natural
   powers.
@@ -163,6 +165,16 @@ theorem integrable_rpow_paretoMeasure_iff (ht : 0 < t) (hr : 0 < r) (q : ℝ) :
         (fun x : ℝ => x ^ (q - r - 1)))
   rw [hconst, integrableOn_Ioi_rpow_iff ht]
   constructor <;> intro h <;> linarith
+
+/-- A real-power moment of a nondegenerate Pareto law, as an integral in `ℝ≥0∞`, is finite exactly
+below the shape parameter. -/
+theorem lintegral_ofReal_rpow_paretoMeasure_lt_top_iff (ht : 0 < t) (hr : 0 < r) (q : ℝ) :
+    ∫⁻ x, ENNReal.ofReal x ^ q ∂paretoMeasure t r < ∞ ↔ q < r := by
+  have hpos : ∀ᵐ x ∂paretoMeasure t r, 0 < x :=
+    (ae_paretoMeasure_mem_Ici t r).mono fun x hx ↦ ht.trans_le hx
+  rw [← integrable_rpow_paretoMeasure_iff ht hr q, ← lintegral_ofReal_ne_top_iff_integrable
+    (by fun_prop) (hpos.mono fun x hx ↦ Real.rpow_nonneg hx.le q), lt_top_iff_ne_top,
+    lintegral_congr_ae (hpos.mono fun x hx ↦ ENNReal.ofReal_rpow_of_pos hx)]
 
 /-- The `q`-th real-power moment of a Pareto law is `r * t ^ q / (r - q)` below the
 shape parameter. -/

@@ -36,15 +36,6 @@ namespace TauCeti
 
 variable {d : ℕ} {r s : ℝ}
 
-/-- The moment of order `q ≥ 0` of a Pareto law of threshold `1`, as an integral in `ℝ≥0∞`. -/
-private theorem lintegral_ofReal_rpow_paretoMeasure_lt_top_iff (hr : 0 < r) {q : ℝ} (hq : 0 ≤ q) :
-    ∫⁻ ρ, ENNReal.ofReal ρ ^ q ∂paretoMeasure 1 r < ∞ ↔ q < r := by
-  have hnonneg : ∀ᵐ ρ ∂paretoMeasure 1 r, 0 ≤ ρ :=
-    (ae_paretoMeasure_mem_Ici 1 r).mono fun ρ hρ ↦ zero_le_one.trans hρ
-  rw [← integrable_rpow_paretoMeasure_iff one_pos hr q, ← lintegral_ofReal_ne_top_iff_integrable
-    (by fun_prop) (hnonneg.mono fun ρ hρ ↦ Real.rpow_nonneg hρ q), lt_top_iff_ne_top]
-  rw [lintegral_congr_ae (hnonneg.mono fun ρ hρ ↦ ENNReal.ofReal_rpow_of_nonneg hρ hq)]
-
 /-- With Pareto radii of threshold `1` and shape `r`, some positive intensity is annulus-subcritical
 on `ℝ^d` if and only if `d < r`. -/
 theorem annulusSubcriticalSet_paretoMeasure_nonempty_iff (hr : 0 < r) :
@@ -52,11 +43,12 @@ theorem annulusSubcriticalSet_paretoMeasure_nonempty_iff (hr : 0 < r) :
     (annulusSubcriticalSet d (paretoMeasure 1 r)).Nonempty ↔ (d : ℝ) < r := by
   have := isProbabilityMeasure_paretoMeasure one_pos hr
   rw [annulusSubcriticalSet_nonempty_iff,
-    ← lintegral_ofReal_rpow_paretoMeasure_lt_top_iff hr d.cast_nonneg]
+    ← lintegral_ofReal_rpow_paretoMeasure_lt_top_iff one_pos hr d]
   simp
 
-/-- With Pareto radii of threshold `1` and shape `r`, the diameter of the cluster of the origin has
-a finite moment of order `s > 0` at all small intensities if and only if `d + s < r`. -/
+/-- In dimension `d ≥ 1`, with Pareto radii of threshold `1` and shape `r`, the diameter of the
+cluster of the origin has a finite moment of order `s > 0` at all small intensities if and only if
+`d + s < r`. -/
 theorem eventually_lintegral_clusterDiam_rpow_paretoMeasure_lt_top_iff (hd : d ≠ 0) (hs : 0 < s)
     (hr : 0 < r) :
     haveI := isProbabilityMeasure_paretoMeasure one_pos hr
@@ -64,7 +56,7 @@ theorem eventually_lintegral_clusterDiam_rpow_paretoMeasure_lt_top_iff (hd : d �
       d + s < r := by
   have := isProbabilityMeasure_paretoMeasure one_pos hr
   rw [eventually_lintegral_clusterDiam_rpow_lt_top_iff hd hs,
-    lintegral_ofReal_rpow_paretoMeasure_lt_top_iff hr (by positivity)]
+    lintegral_ofReal_rpow_paretoMeasure_lt_top_iff one_pos hr]
 
 /-- On the line, with the density `3 * ρ ^ (-4)` on `[1, ∞)` for the radius, the diameter has a
 finite moment of order `s > 0` at all small intensities if and only if `s < 2`. -/

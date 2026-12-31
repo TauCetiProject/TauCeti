@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Percolation.BallUnion.BooleanLaw
-public import TauCeti.Probability.Percolation.BallUnion.RadiusTail
 public import TauCeti.Probability.Percolation.BallUnion.Subcritical
 import TauCeti.Probability.Percolation.BallUnion.Covering
 import TauCeti.Probability.Percolation.BallUnion.Renormalisation.AnnulusCrossing
@@ -20,9 +18,9 @@ Consider the Poisson Boolean model on `ℝ^d` with radius law `ν`, and let `Λ�
 component of the union of the balls meets both spheres of radii `r` and `2 r` tends to `0` as
 `r → ∞`. This file proves that the set `Λ̂(ν)` is open when `ν` is finite on `(0, ∞)`, and that
 percolation has probability `0` at each of its points. So at an annulus-subcritical intensity such a
-model is strictly below the critical intensity. When `ν` is finite, `Λ̂(ν)` contains every intensity
-`γ > 0` for which `γ * ∫ (max ρ 0) ^ d ν(dρ)` is below an explicit constant, and it is nonempty
-exactly when this moment is finite.
+model is strictly below the critical intensity. For such `ν`, the set `Λ̂(ν)` contains every
+intensity `γ > 0` for which `γ * ∫ (max ρ 0) ^ d ν(dρ)` is at most an explicit constant. When `ν` is
+finite, `Λ̂(ν)` is nonempty exactly when this moment is finite.
 
 Write `π_γ(α)` for the renormalisation probability and `ε(α)` for the tail moment `ν.radiusTail d α`
 of the radius law. In positive dimension, for `r ≥ 0`, a single ball of radius `ρ ≥ 4 r` centred at
@@ -40,7 +38,7 @@ annulus-subcritical exactly when `π_γ(α) → 0`, and by
   annulus-subcritical intensity;
   `TauCeti.coe_lt_booleanCriticalIntensity_of_mem_annulusSubcriticalSet`: such an intensity is
   smaller than the critical one.
-* `TauCeti.mem_annulusSubcriticalSet_of_mul_lt`: small intensities are annulus-subcritical, with the
+* `TauCeti.mem_annulusSubcriticalSet_of_mul_le`: small intensities are annulus-subcritical, with the
   explicit constant `TauCeti.booleanSubcriticalConstant d`.
 * `TauCeti.annulusSubcriticalSet_nonempty_iff`: for finite `ν`, the set `Λ̂(ν)` is nonempty if and
   only if `∫ (max ρ 0) ^ d ν(dρ)` is finite.
@@ -147,17 +145,19 @@ theorem lintegral_ofReal_pow_lt_top_of_mem_annulusSubcriticalSet [IsFiniteMeasur
   rw [← booleanLaw_setOf_percolates_eq_zero_of_mem_annulusSubcriticalSet hγ,
     booleanLaw_setOf_percolates_eq_one (mem_annulusSubcriticalSet_iff.1 hγ).1.ne' hν]
 
-/-- **Small intensities are annulus-subcritical**: for a finite radius law `ν`, every intensity
-`γ ≠ 0` such that `γ * ∫ (max ρ 0) ^ d ν(dρ)` is less than the explicit constant
-`booleanSubcriticalConstant d` is annulus-subcritical. -/
-theorem mem_annulusSubcriticalSet_of_mul_lt [IsFiniteMeasure ν] (hγ : γ ≠ 0)
-    (h : (γ : ℝ≥0∞) * ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν < booleanSubcriticalConstant d) :
+/-- **Small intensities are annulus-subcritical**: for a radius law `ν` that is finite on
+`(0, ∞)`, every intensity `γ ≠ 0` such that `γ * ∫ (max ρ 0) ^ d ν(dρ)` is at most the explicit
+constant `booleanSubcriticalConstant d` is annulus-subcritical. -/
+theorem mem_annulusSubcriticalSet_of_mul_le [SigmaFinite ν] [IsFiniteMeasure (ν.restrict (Ioi 0))]
+    (hγ : γ ≠ 0)
+    (h : (γ : ℝ≥0∞) * ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν ≤ booleanSubcriticalConstant d) :
     γ ∈ annulusSubcriticalSet d ν := by
   have hν : ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν ≠ ∞ :=
-    (ENNReal.lt_top_of_mul_ne_top_right h.ne_top (ENNReal.coe_ne_zero.2 hγ)).ne
+    (ENNReal.lt_top_of_mul_ne_top_right
+      (ne_top_of_le_ne_top (booleanSubcriticalConstant_ne_top d) h) (ENNReal.coe_ne_zero.2 hγ)).ne
   exact (mem_annulusSubcriticalSet_iff_tendsto_renormProb (tendsto_radiusTail_atTop hν)).2
     ⟨pos_iff_ne_zero.2 hγ, tendsto_renormProb_atTop_of_volume
-      (by simpa using lt_booleanSubcriticalConstant_iff.1 h)⟩
+      (by simpa using le_booleanSubcriticalConstant_iff.1 h)⟩
 
 variable (d ν) in
 /-- **Existence of an annulus-subcritical phase.** For a finite radius law `ν`, some positive
@@ -167,7 +167,7 @@ theorem annulusSubcriticalSet_nonempty_iff [IsFiniteMeasure ν] :
     (annulusSubcriticalSet d ν).Nonempty ↔ ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν < ∞ := by
   refine ⟨fun ⟨_, hγ⟩ ↦ lintegral_ofReal_pow_lt_top_of_mem_annulusSubcriticalSet hγ, fun hν ↦ ?_⟩
   obtain ⟨γ, hγ0, hγ⟩ := (eventually_mul_lt_booleanSubcriticalConstant hν.ne).exists_gt
-  exact ⟨γ, mem_annulusSubcriticalSet_of_mul_lt hγ0.ne' hγ⟩
+  exact ⟨γ, mem_annulusSubcriticalSet_of_mul_le hγ0.ne' hγ.le⟩
 
 /-- For a radius law that is finite on `(0, ∞)`, some intensity above a given annulus-subcritical
 intensity is again annulus-subcritical. -/

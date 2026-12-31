@@ -16,8 +16,8 @@ Let `D`, `|C|` and `#C` be the diameter, the volume and the number of balls of t
 origin in the Poisson Boolean model on `ℝ^d` with intensity `γ` and finite radius law `ν`. Write
 `m_q = ∫ (max ρ 0) ^ q ν(dρ)` for the moments of the radius. This file proves that, for `s ≥ 0`, the
 moments `E D ^ s`, `E |C| ^ (s / d)` and `E #C ^ (s / d)` are finite when `m_{d + s} < ∞` and
-`γ * m_d` is below the explicit constant `TauCeti.booleanSubcriticalConstant d`, which does not
-depend on `s`.
+`γ * m_d` is at most the explicit constant `TauCeti.booleanSubcriticalConstant d`, which does not
+depend on `s`. For the first two moments it is enough that `ν` is σ-finite and finite on `(0, ∞)`.
 
 As the moments are infinite at every positive intensity when `d ≥ 1`, `s > 0` and `m_{d + s} = ∞`,
 this gives a criterion: each of the three moments is finite at all small intensities if and only if
@@ -27,10 +27,10 @@ while its diameter has an infinite moment of order `s`.
 
 ## Main results
 
-* `TauCeti.lintegral_clusterDiam_rpow_lt_top_of_mul_lt`,
-  `TauCeti.lintegral_clusterVolume_rpow_lt_top_of_mul_lt`,
-  `TauCeti.lintegral_clusterBallCount_rpow_lt_top_of_mul_lt`: the three moments are finite below the
-  explicit constant.
+* `TauCeti.lintegral_clusterDiam_rpow_lt_top_of_mul_le`,
+  `TauCeti.lintegral_clusterVolume_rpow_lt_top_of_mul_le`,
+  `TauCeti.lintegral_clusterBallCount_rpow_lt_top_of_mul_le`: the three moments are finite when
+  `γ * m_d` is at most the explicit constant.
 * `TauCeti.eventually_lintegral_clusterDiam_rpow_lt_top_iff`,
   `TauCeti.eventually_lintegral_clusterVolume_rpow_lt_top_iff`,
   `TauCeti.eventually_lintegral_clusterBallCount_rpow_lt_top_iff`: each moment is finite at all
@@ -53,44 +53,52 @@ open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
-variable {d : ℕ} {γ : ℝ≥0} {ν : Measure ℝ} [IsFiniteMeasure ν] {s : ℝ}
+variable {d : ℕ} {γ : ℝ≥0} {ν : Measure ℝ} {s : ℝ}
 
-/-! ### Finite moments below the explicit constant -/
+/-! ### Finite moments up to the explicit constant -/
+
+section FiniteOnPositiveRadii
+
+variable [SigmaFinite ν] [IsFiniteMeasure (ν.restrict (Ioi 0))]
 
 /-- **Moments of the diameter at small intensity.** For `s ≥ 0`, the diameter of the cluster of the
 origin has a finite moment of order `s` when the radius law has a finite moment of order `d + s` and
-`γ * ∫ (max ρ 0) ^ d ν(dρ)` is less than `booleanSubcriticalConstant d`. -/
-theorem lintegral_clusterDiam_rpow_lt_top_of_mul_lt
-    (h : (γ : ℝ≥0∞) * ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν < booleanSubcriticalConstant d) (hs : 0 ≤ s)
+`γ * ∫ (max ρ 0) ^ d ν(dρ)` is at most `booleanSubcriticalConstant d`. -/
+theorem lintegral_clusterDiam_rpow_lt_top_of_mul_le
+    (h : (γ : ℝ≥0∞) * ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν ≤ booleanSubcriticalConstant d) (hs : 0 ≤ s)
     (hν : ∫⁻ ρ, ENNReal.ofReal ρ ^ ((d : ℝ) + s) ∂ν ≠ ∞) :
     ∫⁻ μ, μ.clusterDiam ^ s ∂booleanLaw d γ ν < ∞ := by
   rcases hs.eq_or_lt with rfl | hs
   · simp
   exact (isPoissonRandomMeasure_booleanLaw d γ ν).lintegral_clusterDiam_rpow_lt_top hs
-    (tendsto_renormProb_atTop_of_volume (by simpa using lt_booleanSubcriticalConstant_iff.1 h))
+    (tendsto_renormProb_atTop_of_volume (by simpa using le_booleanSubcriticalConstant_iff.1 h))
     (by simpa using hν)
 
 /-- **Moments of the volume at small intensity.** For `s ≥ 0`, the volume of the cluster of the
 origin has a finite moment of order `s / d` when the radius law has a finite moment of order `d + s`
-and `γ * ∫ (max ρ 0) ^ d ν(dρ)` is less than `booleanSubcriticalConstant d`. -/
-theorem lintegral_clusterVolume_rpow_lt_top_of_mul_lt
-    (h : (γ : ℝ≥0∞) * ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν < booleanSubcriticalConstant d) (hs : 0 ≤ s)
+and `γ * ∫ (max ρ 0) ^ d ν(dρ)` is at most `booleanSubcriticalConstant d`. -/
+theorem lintegral_clusterVolume_rpow_lt_top_of_mul_le
+    (h : (γ : ℝ≥0∞) * ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν ≤ booleanSubcriticalConstant d) (hs : 0 ≤ s)
     (hν : ∫⁻ ρ, ENNReal.ofReal ρ ^ ((d : ℝ) + s) ∂ν ≠ ∞) :
     ∫⁻ μ, μ.clusterVolume ^ (s / d) ∂booleanLaw d γ ν < ∞ := by
-  have hD := lintegral_clusterDiam_rpow_lt_top_of_mul_lt h hs hν
+  have hD := lintegral_clusterDiam_rpow_lt_top_of_mul_le h hs hν
   rcases hs.eq_or_lt with rfl | hs
   · simp
   simpa using lintegral_clusterVolume_rpow_lt_top (N := id) hs hD.ne
 
+end FiniteOnPositiveRadii
+
+variable [IsFiniteMeasure ν]
+
 /-- **Moments of the number of balls at small intensity.** For `s ≥ 0`, the number of balls centred
 in the cluster of the origin has a finite moment of order `s / d` when the radius law has a finite
-moment of order `d + s` and `γ * ∫ (max ρ 0) ^ d ν(dρ)` is less than
+moment of order `d + s` and `γ * ∫ (max ρ 0) ^ d ν(dρ)` is at most
 `booleanSubcriticalConstant d`. -/
-theorem lintegral_clusterBallCount_rpow_lt_top_of_mul_lt
-    (h : (γ : ℝ≥0∞) * ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν < booleanSubcriticalConstant d) (hs : 0 ≤ s)
+theorem lintegral_clusterBallCount_rpow_lt_top_of_mul_le
+    (h : (γ : ℝ≥0∞) * ∫⁻ ρ, ENNReal.ofReal ρ ^ d ∂ν ≤ booleanSubcriticalConstant d) (hs : 0 ≤ s)
     (hν : ∫⁻ ρ, ENNReal.ofReal ρ ^ ((d : ℝ) + s) ∂ν ≠ ∞) :
     ∫⁻ μ, μ.clusterBallCount ^ (s / d) ∂booleanLaw d γ ν < ∞ := by
-  have hD := lintegral_clusterDiam_rpow_lt_top_of_mul_lt h hs hν
+  have hD := lintegral_clusterDiam_rpow_lt_top_of_mul_le h hs hν
   rcases hs.eq_or_lt with rfl | hs
   · simp
   simpa using (isPoissonRandomMeasure_booleanLaw d γ ν).lintegral_clusterBallCount_rpow_lt_top hs
@@ -123,7 +131,7 @@ theorem eventually_lintegral_clusterDiam_rpow_lt_top_iff (hd : d ≠ 0) (hs : 0 
   · obtain ⟨γ, hγ, hlt⟩ := h.exists_gt
     exact hlt.ne (lintegral_clusterDiam_rpow_booleanLaw_eq_top hd hγ.ne' hs hν)
   · filter_upwards [eventually_mul_lt_of_lintegral_rpow_ne_top hs.le hν.ne] with γ hγ
-    exact lintegral_clusterDiam_rpow_lt_top_of_mul_lt hγ hs.le hν.ne
+    exact lintegral_clusterDiam_rpow_lt_top_of_mul_le hγ.le hs.le hν.ne
 
 /-- **The moment criterion for the volume.** In dimension `d ≥ 1` and for `s > 0`, the volume of the
 cluster of the origin has a finite moment of order `s / d` at all small intensities if and only if
@@ -135,7 +143,7 @@ theorem eventually_lintegral_clusterVolume_rpow_lt_top_iff (hd : d ≠ 0) (hs : 
   · obtain ⟨γ, hγ, hlt⟩ := h.exists_gt
     exact hlt.ne (lintegral_clusterVolume_rpow_booleanLaw_eq_top hd hγ.ne' hs hν)
   · filter_upwards [eventually_mul_lt_of_lintegral_rpow_ne_top hs.le hν.ne] with γ hγ
-    exact lintegral_clusterVolume_rpow_lt_top_of_mul_lt hγ hs.le hν.ne
+    exact lintegral_clusterVolume_rpow_lt_top_of_mul_le hγ.le hs.le hν.ne
 
 /-- **The moment criterion for the number of balls.** In dimension `d ≥ 1` and for `s > 0`, the
 number of balls centred in the cluster of the origin has a finite moment of order `s / d` at all
@@ -147,6 +155,6 @@ theorem eventually_lintegral_clusterBallCount_rpow_lt_top_iff (hd : d ≠ 0) (hs
   · obtain ⟨γ, hγ, hlt⟩ := h.exists_gt
     exact hlt.ne (lintegral_clusterBallCount_rpow_booleanLaw_eq_top hd hγ.ne' hs hν)
   · filter_upwards [eventually_mul_lt_of_lintegral_rpow_ne_top hs.le hν.ne] with γ hγ
-    exact lintegral_clusterBallCount_rpow_lt_top_of_mul_lt hγ hs.le hν.ne
+    exact lintegral_clusterBallCount_rpow_lt_top_of_mul_le hγ.le hs.le hν.ne
 
 end TauCeti
