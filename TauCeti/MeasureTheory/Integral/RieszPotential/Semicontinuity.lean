@@ -10,7 +10,6 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.MeasureTheory.Integral.DistRpow
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
-import Mathlib.MeasureTheory.Measure.Prod
 
 /-!
 # Lower semicontinuity of Riesz potentials and the punctured lower limit
