@@ -57,6 +57,8 @@ is needed for these statements.
   for the adjoint actions of the `A`-valued points.
 * `Derivation.map_coact_cotangentDualBaseChangeEquiv`: **the identification is colinear for the
   adjoint coactions.**
+* `Derivation.cotangentDualBaseChangeHom`: the identification as a morphism of comodules,
+  bijective by `Derivation.cotangentDualBaseChangeHom_bijective`.
 
 ## References
 
@@ -148,9 +150,9 @@ theorem adDerivation_pointsBaseChange (g : WithConv (H →ₐ[R] R))
 
 section Adjoint
 
-universe u v
+universe u v w
 
-variable {R S : Type u} {H : Type v} [CommRing R] [CommRing S] [Algebra R S] [CommRing H]
+variable {R : Type u} {S : Type w} {H : Type v} [CommRing R] [CommRing S] [Algebra R S] [CommRing H]
   [HopfAlgebra R H]
   [Module.Finite R (Bialgebra.CotangentSpace R H)]
   [Module.Projective R (Bialgebra.CotangentSpace R H)]
@@ -159,7 +161,7 @@ variable {R S : Type u} {H : Type v} [CommRing R] [CommRing S] [Algebra R S] [Co
 `H` is the point action of `f` on the adjoint comodule of `H`, transported through the
 base-change comparison. -/
 theorem endOfPoint_liftEquiv_cotangentDualTowerEquiv
-    {A : Type (max u v)} [CommRing A] [Algebra S A] [Algebra R A] [IsScalarTower R S A]
+    {A : Type*} [CommRing A] [Algebra S A] [Algebra R A] [IsScalarTower R S A]
     (f : H →ₐ[R] A) (z : A ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
     (letI := adjointComodule (R := S) (H := S ⊗[R] H)
      Comodule.endOfPoint (Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H)))
@@ -189,10 +191,7 @@ theorem endOfPoint_liftEquiv_cotangentDualTowerEquiv
 
 /-- **The adjoint representation commutes with base change.** The identification
 `S ⊗[R] 𝔤 ≃ₗ[S] 𝔤_S` intertwines the base change of the adjoint coaction of `H` with the adjoint
-coaction of `S ⊗[R] H`.
-
-The base ring and its extension share a universe, so that the value algebras of the two point
-actions can be compared in one category. -/
+coaction of `S ⊗[R] H`. -/
 theorem map_coact_cotangentDualBaseChangeEquiv :
     letI := adjointComodule (R := R) (H := H)
     TensorProduct.map (cotangentDualBaseChangeEquiv R S H).toLinearMap LinearMap.id ∘ₗ
@@ -218,6 +217,56 @@ theorem map_coact_cotangentDualBaseChangeEquiv :
     LinearEquiv.coe_toLinearMap, (LinearEquiv.eq_symm_apply _).mpr h]
   simpa only [cotangentDualTowerEquiv_apply] using
     (endOfPoint_liftEquiv_cotangentDualTowerEquiv (S := S) f z).symm
+
+variable (R S H) in
+/-- The identification `S ⊗[R] 𝔤 ≃ₗ[S] 𝔤_S` as a morphism of comodules, from the base change of the
+adjoint comodule of `H` to the adjoint comodule of `S ⊗[R] H`. It is bijective, so its inverse is
+the morphism `TauCeti.Comodule.Hom.inverse`. -/
+noncomputable def cotangentDualBaseChangeHom :
+    letI := adjointComodule (R := R) (H := H)
+    letI := adjointComodule (R := S) (H := S ⊗[R] H)
+    letI := Comodule.baseChange (R := R) (H := H)
+      (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
+    Comodule.Hom S (S ⊗[R] H) (S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H))
+      (Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H))) :=
+  letI := adjointComodule (R := R) (H := H)
+  letI := adjointComodule (R := S) (H := S ⊗[R] H)
+  letI := Comodule.baseChange (R := R) (H := H)
+    (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
+  { toLinearMap := (cotangentDualBaseChangeEquiv R S H).toLinearMap
+    map_coact := map_coact_cotangentDualBaseChangeEquiv }
+
+/-- The linear map of `cotangentDualBaseChangeHom` is `cotangentDualBaseChangeEquiv`. -/
+@[simp]
+theorem cotangentDualBaseChangeHom_toLinearMap :
+    letI := adjointComodule (R := R) (H := H)
+    letI := adjointComodule (R := S) (H := S ⊗[R] H)
+    letI := Comodule.baseChange (R := R) (H := H)
+      (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
+    (cotangentDualBaseChangeHom R S H).toLinearMap =
+      (cotangentDualBaseChangeEquiv R S H).toLinearMap :=
+  (rfl)
+
+/-- The values of `cotangentDualBaseChangeHom` are those of `cotangentDualBaseChangeEquiv`. -/
+@[simp]
+theorem cotangentDualBaseChangeHom_apply
+    (x : S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
+    letI := adjointComodule (R := R) (H := H)
+    letI := adjointComodule (R := S) (H := S ⊗[R] H)
+    letI := Comodule.baseChange (R := R) (H := H)
+      (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
+    cotangentDualBaseChangeHom R S H x = cotangentDualBaseChangeEquiv R S H x :=
+  (rfl)
+
+/-- The comodule morphism `cotangentDualBaseChangeHom` is bijective. -/
+theorem cotangentDualBaseChangeHom_bijective :
+    letI := adjointComodule (R := R) (H := H)
+    letI := adjointComodule (R := S) (H := S ⊗[R] H)
+    letI := Comodule.baseChange (R := R) (H := H)
+      (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
+    Function.Bijective (cotangentDualBaseChangeHom R S H) := by
+  rw [funext cotangentDualBaseChangeHom_apply]
+  exact (cotangentDualBaseChangeEquiv R S H).bijective
 
 end Adjoint
 
