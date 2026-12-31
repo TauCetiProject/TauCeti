@@ -41,6 +41,7 @@ permutations of products and powers of automorphisms is recorded.
 
 ## Main results
 
+* `RootPairing.Equiv.weightEquiv_symm_root`: the inverse of the weight-space equivalence on roots.
 * `RootPairing.Equiv.self_comp_symm` and `RootPairing.Equiv.symm_comp_self`: an equivalence
   composes with its inverse to the identity, in both orders.
 * `RootPairing.Equiv.symm_symm`: inverting an equivalence twice gives it back.
@@ -61,14 +62,15 @@ permutations of products and powers of automorphisms is recorded.
   conjugation in the automorphism group.
 * `RootPairing.Equiv.autCongr_id`, `RootPairing.Equiv.autCongr_symm` and
   `RootPairing.Equiv.autCongr_comp`: conjugation is functorial and respects inversion.
-* `RootPairing.Hom.indexEquiv_pow`, `RootPairing.Hom.weightMap_pow`,
-  `RootPairing.Hom.coweightMap_pow`, `RootPairing.Equiv.toHom_pow`,
-  `RootPairing.Equiv.indexEquiv_zpow`, `RootPairing.Equiv.weightEquiv_pow`,
-  `RootPairing.Equiv.weightEquiv_zpow`, `RootPairing.Equiv.weightMap_zpow`,
-  `RootPairing.Equiv.coweightEquiv_pow`, `RootPairing.Equiv.coweightEquiv_zpow` and
-  `RootPairing.Equiv.coweightMap_zpow`: the index permutation, weight map and coweight map of a
-  power of an endomorphism or automorphism are the powers of those of the endomorphism or
-  automorphism.
+* `RootPairing.Hom.indexEquiv_pow`, `RootPairing.Hom.weightMap_pow` and
+  `RootPairing.Hom.coweightMap_pow`: the index permutation, the weight map and the coweight map of a
+  power of an endomorphism are the powers of those of the endomorphism.
+* `RootPairing.Equiv.toHom_mul` and `RootPairing.Equiv.toHom_pow`: taking the underlying
+  endomorphism of an automorphism respects products and powers.
+* `RootPairing.Equiv.indexEquiv_zpow`, `RootPairing.Equiv.weightEquiv_zpow`,
+  `RootPairing.Equiv.weightMap_zpow`, `RootPairing.Equiv.coweightEquiv_zpow` and
+  `RootPairing.Equiv.coweightMap_zpow`: the same for integer powers of an automorphism, with
+  `RootPairing.Equiv.weightEquiv_pow` and `RootPairing.Equiv.coweightEquiv_pow` for natural powers.
 * `RootPairing.Hom.weightMap_comp_of_indexEquiv` and
   `RootPairing.Hom.indexEquiv_apply_of_weightMap_comp`: intertwining of weight-space
   endomorphisms and root-index permutations.
@@ -95,6 +97,13 @@ variable {ι ι₂ ι₃ R M N M₂ N₂ M₃ N₃ : Type*} [CommRing R]
   [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
   [AddCommGroup M₃] [Module R M₃] [AddCommGroup N₃] [Module R N₃]
   {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} {S : RootPairing ι₃ R M₃ N₃}
+
+/-- The inverse of the weight-space equivalence sends the root with the image index to the original
+root. -/
+@[simp]
+theorem weightEquiv_symm_root (e : P.Equiv Q) (i : ι) :
+    e.weightEquiv.symm (Q.root (e.indexEquiv i)) = P.root i := by
+  rw [← Hom.root_weightMap_apply P Q i e.toHom, weightEquiv_symm_weightMap]
 
 /-- An equivalence of root pairings composed with its inverse is the identity of the target. -/
 @[simp]
@@ -127,15 +136,17 @@ theorem coweightEquiv_comp (e : P.Equiv Q) (f : Q.Equiv S) :
 /-- The weight-space equivalence of an inverse is the inverse of the weight-space equivalence. -/
 @[simp]
 theorem weightEquiv_symm (e : P.Equiv Q) :
-    (RootPairing.Equiv.symm P Q e).weightEquiv = e.weightEquiv.symm :=
-  LinearEquiv.ext fun _ ↦ by simp
+    (RootPairing.Equiv.symm P Q e).weightEquiv = e.weightEquiv.symm := by
+  ext x
+  simp
 
 /-- The coweight-space equivalence of an inverse is the inverse of the coweight-space
 equivalence. -/
 @[simp]
 theorem coweightEquiv_symm (e : P.Equiv Q) :
-    (RootPairing.Equiv.symm P Q e).coweightEquiv = e.coweightEquiv.symm :=
-  LinearEquiv.ext fun _ ↦ by simp
+    (RootPairing.Equiv.symm P Q e).coweightEquiv = e.coweightEquiv.symm := by
+  ext x
+  simp
 
 /-- Inverting an equivalence of root pairings twice gives it back. -/
 @[simp]
@@ -173,6 +184,10 @@ def autCongr (e : P.Equiv Q) : Aut P ≃* Aut Q where
 /-- Applying `e.autCongr` to `g` yields the composite `e ∘ g ∘ e⁻¹`. -/
 theorem autCongr_apply (e : P.Equiv Q) (g : Aut P) :
     e.autCongr g = .comp e (.comp g (.symm P Q e)) :=
+  (rfl)
+
+/-- The unit of the automorphism group is the identity equivalence. -/
+theorem one_eq_id : (1 : Aut P) = RootPairing.Equiv.id P :=
   (rfl)
 
 /-- The inverse in the automorphism group is the inverse equivalence. -/
@@ -252,12 +267,7 @@ theorem autCongr_smul_index (e : P.Equiv Q) (g : Aut P) (i : ι) :
 theorem autCongr_id :
     (RootPairing.Equiv.id P).autCongr = MulEquiv.refl (Aut P) :=
   MulEquiv.ext fun g ↦ by
-    -- `RootPairing.Equiv.symm P P` and `RootPairing.Equiv.id P` are the inversion and the unit of
-    -- the group `RootPairing.Equiv P P`, so the inverse of the identity is `inv_one`.
-    have h : RootPairing.Equiv.symm P P (RootPairing.Equiv.id P) = RootPairing.Equiv.id P :=
-      inv_one
-    rw [RootPairing.Equiv.autCongr_apply, h,
-      RootPairing.Equiv.id_comp, RootPairing.Equiv.comp_id, MulEquiv.refl_apply]
+    rw [← one_eq_id, autCongr_eq_mul_mul_inv, inv_one, mul_one, one_mul, MulEquiv.refl_apply]
 
 /-- Conjugation by a composite is the composite of the conjugations. -/
 @[simp]
@@ -326,6 +336,13 @@ theorem _root_.RootPairing.Hom.coweightMap_pow (σ : End P) (n : ℕ) :
     (σ ^ n).coweightMap = σ.coweightMap ^ n := by
   simpa [Hom.coweightHom, MulOpposite.op_pow] using
     congrArg MulOpposite.unop (map_pow (Hom.coweightHom P) σ n)
+
+/-- The endomorphism underlying a product of automorphisms is the product of the underlying
+endomorphisms.
+
+Not a `simp` lemma: `RootPairing.Equiv.mul_eq_comp` rewrites its left-hand side. -/
+theorem toHom_mul (σ τ : Aut P) : (σ * τ).toHom = σ.toHom * τ.toHom := by
+  rw [← toEndUnit_val, map_mul, Units.val_mul, toEndUnit_val, toEndUnit_val]
 
 /-- Taking the underlying endomorphism commutes with natural powers. -/
 @[simp]

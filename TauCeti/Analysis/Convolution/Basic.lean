@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Algebra.Notation.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
@@ -140,6 +141,11 @@ into `(ρ_ε ⋆ f) x = ∫ ρ z • f (x + ε • z) dz`.
   `MeasureTheory.tendsto_max_convolution_lsmul_of_upperSemicontinuousAt`: the minimum (maximum) of
   the mollification and the function converges to the value at a point of lower (upper)
   semicontinuity.
+* `MeasureTheory.convolution_indicator` and `MeasureTheory.convolutionExistsAt_indicator_iff`
+  express convolution of two zero extensions and its existence at `x` by integration and
+  integrability on the null-measurable set of `y ∈ s` with `x - y ∈ t`.
+* `MeasureTheory.convolution_restrict_indicator` gives the same integral for a restricted
+  measure and a single zero extension, even when the restricting set is arbitrary.
 * `MeasureTheory.convolution_indicator_eq_of_forall_sub_mem`: replacing `g` by its indicator on a
   set containing `x - support f` does not change `(f ⋆ g) x`.
 * `HasCompactSupport.exists_convolution_eventuallyEq_indicator_cthickening`: if `g` is locally
@@ -201,6 +207,55 @@ open MeasureTheory
 open scoped Convolution ENNReal
 
 namespace MeasureTheory
+
+section Indicator
+
+variable {𝕜 G E E' F : Type*} [NontriviallyNormedField 𝕜] [Sub G]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {L : E →L[𝕜] E' →L[𝕜] F}
+  {s t : Set G} {f : G → E} {g : G → E'}
+
+private theorem convolution_indicator_integrand (x y : G) :
+    L (s.indicator f y) (t.indicator g (x - y)) =
+      (s ∩ (fun z ↦ x - z) ⁻¹' t).indicator (fun z ↦ L (f z) (g (x - z))) y := by
+  rw [← Set.indicator_comp_right (fun z ↦ x - z),
+    Set.inter_indicator_map₂ (op := fun a b ↦ L a b) (by simp) (by simp)]
+  rfl
+
+variable [MeasurableSpace G] {μ : Measure G} {x : G}
+
+/-- Convolution of two zero extensions exists at `x` exactly when the bilinear integrand
+is integrable on the null-measurable domain where both inputs lie in their respective sets. -/
+theorem convolutionExistsAt_indicator_iff
+    (hm : NullMeasurableSet (s ∩ (fun y ↦ x - y) ⁻¹' t) μ) :
+    ConvolutionExistsAt (s.indicator f) (t.indicator g) x L μ ↔
+      IntegrableOn (fun y ↦ L (f y) (g (x - y))) (s ∩ (fun y ↦ x - y) ⁻¹' t) μ := by
+  rw [ConvolutionExistsAt, ← integrable_indicator_iff₀ hm]
+  simp_rw [convolution_indicator_integrand]
+
+/-- For any measure, convolution of two zero extensions integrates the bilinear integrand
+over the null-measurable set of `y ∈ s` with `x - y ∈ t`. -/
+theorem convolution_indicator [NormedSpace ℝ F]
+    (hm : NullMeasurableSet (s ∩ (fun y ↦ x - y) ⁻¹' t) μ) :
+    (s.indicator f ⋆[L, μ] t.indicator g) x =
+      ∫ y in s ∩ (fun y ↦ x - y) ⁻¹' t, L (f y) (g (x - y)) ∂μ := by
+  rw [convolution_def, ← integral_indicator₀ hm]
+  exact integral_congr_ae (.of_forall (convolution_indicator_integrand x))
+
+/-- Restricting the convolution measure to an arbitrary set `s` and extending the second
+factor by zero outside `t` restricts integration to the points of `s` with `x - y ∈ t`.
+Only the reflected translate of `t` needs to be null-measurable on `s`. -/
+theorem convolution_restrict_indicator [NormedSpace ℝ F]
+    (ht : NullMeasurableSet ((fun y ↦ x - y) ⁻¹' t) (μ.restrict s)) :
+    (f ⋆[L, μ.restrict s] t.indicator g) x =
+      ∫ y in s ∩ (fun y ↦ x - y) ⁻¹' t, L (f y) (g (x - y)) ∂μ := by
+  rw [convolution_def, Set.inter_comm, ← Measure.restrict_restrict₀ ht, ← integral_indicator₀ ht]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  dsimp only
+  rw [← Set.indicator_comp_right (fun z ↦ x - z), map_indicator]
+  rfl
+
+end Indicator
 
 variable {G E E' F : Type*} {f : G → E} {g : G → E'} {M : ℝ}
 

@@ -214,24 +214,17 @@ theorem exists_isPullback_of_isLimit (E : EllipticCurveGeom c.pt) (hc : IsLimit 
     hc.exists_isPullback_of_finitePresentation i₀ E.structureMap
   have : CompactSpace (D.obj i) := QuasiCompact.compactSpace_of_compactSpace (D.map ti)
   have : QuasiSeparatedSpace (D.obj i) := quasiSeparatedSpace_of_quasiSeparated (D.map ti)
-  -- The morphism `E.zero ≫ g : S ⟶ Y` over `Dᵢ` factors through a stage `Dⱼ` (Stacks 01ZC); after
-  -- base change to `Dⱼ`, it is a section of the model.
-  obtain ⟨j, tj, s, hs, hsp⟩ := hc.exists_π_app_comp_eq_of_locallyOfFinitePresentation p
-    (E.zero ≫ g) (by rw [Category.assoc, H.w, E.zero_comp_assoc])
+  -- The zero section of `E` descends to a section `σ₁` of the base change of the model to a stage
+  -- `Dⱼ` (Stacks 01ZC).
+  obtain ⟨j, tj, g₁, σ₁, H₁, -, hσ₁', hσ₁⟩ :=
+    hc.exists_section_pullback_snd_of_isPullback H E.zero_comp
   have : CompactSpace (D.obj j) := QuasiCompact.compactSpace_of_compactSpace (D.map tj)
   have : QuasiSeparatedSpace (D.obj j) := quasiSeparatedSpace_of_quasiSeparated (D.map tj)
-  obtain ⟨g₁, H₁, hg₁⟩ := c.exists_isPullback_pullback_snd tj H
-  let σ₁ : D.obj j ⟶ pullback p (D.map tj) := pullback.lift s (𝟙 _) (by rw [hsp, Category.id_comp])
-  have hσ₁ : E.zero ≫ g₁ = c.π.app j ≫ σ₁ := by
-    refine pullback.hom_ext ?_ ?_
-    · rw [Category.assoc, hg₁, Category.assoc, pullback.lift_fst, hs]
-    · rw [Category.assoc, H₁.w, E.zero_comp_assoc, Category.assoc, pullback.lift_snd,
-        Category.comp_id]
   -- The model is an elliptic curve at a later stage `Dₖ`, with the base change of `σ₁` as origin.
   obtain ⟨k, tk, hk⟩ := E.exists_nonempty_pointedWeierstrassAtlas_of_isLimit hc
     (pullback.snd p (D.map tj)) H₁
   let σ₂ : D.obj k ⟶ pullback (pullback.snd p (D.map tj)) (D.map tk) :=
-    pullback.lift (D.map tk ≫ σ₁) (𝟙 _) (by simp [σ₁])
+    pullback.lift (D.map tk ≫ σ₁) (𝟙 _) (by simp [hσ₁'])
   have hσ₂ : σ₂ ≫ pullback.snd _ _ = 𝟙 _ := pullback.lift_snd _ _ _
   obtain ⟨g₂, H₂, hg₂⟩ := c.exists_isPullback_pullback_snd tk H₁
   refine ⟨k, tk ≫ tj ≫ ti, ⟨_, _, σ₂, hk σ₂ hσ₂⟩, g₂, H₂, ?_⟩
