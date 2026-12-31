@@ -29,8 +29,9 @@ and so has at most `α` vertices. A proper colouring with `k` colours is a homom
 complete graph on `k` vertices, so homomorphism monotonicity and the vertex-count bound give
 `χ_f ≤ k`.
 
-Conversely, the greedy set-cover rule gives `χ ≤ H_n χ_f`, where `H_n` is the `n`-th harmonic
-number. An optimal fractional colouring of a graph is a fractional cover of its family of cocliques.
+Conversely, the greedy set-cover rule gives `χ ≤ H_α χ_f`, where `H_α` is the `α`-th harmonic
+number and every coclique has at most `α` vertices. An optimal fractional colouring of a graph
+is a fractional cover of its family of cocliques.
 A complete greedy list covers every vertex, because each singleton is a coclique, and colouring
 each vertex by the first coclique of the list that contains it is a proper colouring.
 
@@ -44,8 +45,8 @@ each vertex by the first coclique of the list that contains it is a proper colou
 * `SimpleGraph.card_div_indepNum_le_fractionalChromaticNumber`: `n / α ≤ χ_f ≤ χ`.
 * `SimpleGraph.IsVertexTransitive.fractionalChromaticNumber_eq`: `χ_f = n / α` for
   vertex-transitive graphs, by weighting the automorphic translates of a maximum coclique.
-* `SimpleGraph.chromaticNumber_toNat_le_harmonic_mul`: `χ(G) ≤ H_n χ_f(G)` for a graph on
-  `n` vertices.
+* `SimpleGraph.chromaticNumber_toNat_le_harmonic_mul`: `χ(G) ≤ H_α χ_f(G)`, where `α` is the
+  independence number.
 
 ## References
 
@@ -193,13 +194,13 @@ private theorem colorable_length_of_gain_eq_zero
   exact C.property hvmem hwmem hadj.ne hadj
 
 variable (G) in
-/-- **The greedy chromatic bound.** For a finite graph `G` with `n` vertices,
-`χ(G) ≤ H_n χ_f(G)`, where `H_n = 1 + 1/2 + ⋯ + 1/n`. Applied to the complement, this bounds the
-clique cover number by `H_n` times the fractional clique cover number. On the empty vertex type
-both sides are `0`. -/
+/-- **The greedy chromatic bound** (Johnson–Lovász). For a finite graph `G` with independence
+number `α`, `χ(G) ≤ H_α χ_f(G)`, where `H_α = 1 + 1/2 + ⋯ + 1/α`. Applied to the complement, this
+bounds the clique cover number by `H_ω` times the fractional clique cover number, where `ω` is the
+clique number. On the empty vertex type both sides are `0`. -/
 theorem chromaticNumber_toNat_le_harmonic_mul :
     (G.chromaticNumber.toNat : ℝ) ≤
-      harmonic (Fintype.card V) * G.fractionalChromaticNumber := by
+      harmonic G.indepNum * G.fractionalChromaticNumber := by
   classical
   let S := fun s : {s : Finset V // G.IsIndepSet (s : Set V)} ↦ (s : Finset V)
   obtain ⟨w, hw, -, hsum⟩ := G.exists_isFractionalColoring_sum_eq
@@ -211,8 +212,8 @@ theorem chromaticNumber_toNat_le_harmonic_mul :
     chromaticNumber_le_iff_colorable.2 (colorable_length_of_gain_eq_zero hgain)
   have hweight : ∑ s : {s : Finset V // G.IsIndepSet (s : Set V)}, w s = ∑ s, w s := by
     simpa using hw.sum_isIndepSet_filter (fun _ ↦ True)
-  have hlen : (L.length : ℝ) ≤ harmonic (Fintype.card V) * ∑ C, w C := by
-    have hcard : ∀ C, #(S C) ≤ Fintype.card V := fun C ↦ card_le_univ _
+  have hlen : (L.length : ℝ) ≤ harmonic G.indepNum * ∑ C, w C := by
+    have hcard : ∀ C, #(S C) ≤ G.indepNum := fun C ↦ C.property.card_le_indepNum
     simpa [hweight] using hgreedy.sum_cost_le_harmonic_mul (fun _ ↦ zero_le_one) hcard
       hw.isFractionalCover_isIndepSet
   have htoNat : G.chromaticNumber.toNat ≤ L.length :=

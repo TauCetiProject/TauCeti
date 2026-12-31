@@ -61,7 +61,12 @@ private theorem abstractRank_cohomLE_npowRec_le_harmonic_mul (G : FinGraph) (n :
       harmonic (Fintype.card G.V ^ n) * G.Gᶜ.fractionalChromaticNumber ^ n := by
   have hcard : Fintype.card (npowRec n G).V = Fintype.card G.V ^ n := by
     rw [Fintype.card_congr (G.npowRecIso n).toEquiv, Fintype.card_fun, Fintype.card_fin]
-  have hχ := chromaticNumber_toNat_le_harmonic_mul (npowRec n G).Gᶜ
+  have hα : (npowRec n G).Gᶜ.indepNum ≤ Fintype.card (npowRec n G).V := by
+    obtain ⟨T, hT⟩ := (npowRec n G).Gᶜ.exists_isNIndepSet_indepNum
+    exact hT.card_eq ▸ Finset.card_le_univ T
+  have hχ := (chromaticNumber_toNat_le_harmonic_mul (npowRec n G).Gᶜ).trans
+    (mul_le_mul_of_nonneg_right (Rat.cast_le.2 (harmonic_monotone hα))
+      (fractionalChromaticNumber_nonneg _))
   have hrank : (abstractRank cohomLE (npowRec n G) : ℕ∞) =
       (npowRec n G).Gᶜ.chromaticNumber :=
     abstractRank_cohomLE _
