@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Spinor
 public import TauCeti.Topology.VectorBundle.SpinStructure.Twist.Basic
+import TauCeti.Analysis.InnerProductSpace.UnitVector
 
 /-!
 # The section of the twisting line given by two vector fields
@@ -147,22 +148,18 @@ private theorem norm_toVector_spinorAt {x : X} (f : (planeFieldFrameLift s o hR 
     (l : Q x) : ‖(spinorAt s o hR hR₁ hF φ f l).toVector‖ = ‖vectorField φ x‖ := by
   rw [toVector_spinorAt, LinearIsometryEquiv.norm_map]
 
-/-- The inner product with a unit vector is the length exactly for its nonnegative multiples. -/
-private theorem inner_eq_norm_iff_sameRay {G : Type*} [NormedAddCommGroup G]
-    [InnerProductSpace ℝ G] {u w : G} (hu : ‖u‖ = 1) : inner ℝ u w = ‖w‖ ↔ SameRay ℝ u w := by
-  rw [sameRay_iff_norm_smul_eq, eq_comm (b := ‖w‖ • u), ← inner_eq_norm_mul_iff_real, hu, one_mul]
-
 private theorem fst_spinorAt_eq_zero_iff {x : X}
     (f : (planeFieldFrameLift s o hR hR₁ hF).P x) (l : Q x) :
     (spinorAt s o hR hR₁ hF φ f l).fst = 0 ↔ SameRay ℝ (R x) (-vectorField φ x) := by
   rw [ThreeSpinor.fst_eq_zero_iff, toVector_spinorAt_zero, norm_toVector_spinorAt,
-    ← inner_eq_norm_iff_sameRay (hR₁ x), inner_neg_right, norm_neg, neg_eq_iff_eq_neg]
+    ← real_inner_eq_norm_iff_sameRay_of_norm_eq_one (hR₁ x), inner_neg_right, norm_neg,
+    neg_eq_iff_eq_neg]
 
 private theorem snd_spinorAt_eq_zero_iff {x : X}
     (f : (planeFieldFrameLift s o hR hR₁ hF).P x) (l : Q x) :
     (spinorAt s o hR hR₁ hF φ f l).snd = 0 ↔ SameRay ℝ (R x) (vectorField φ x) := by
   rw [ThreeSpinor.snd_eq_zero_iff, toVector_spinorAt_zero, norm_toVector_spinorAt,
-    inner_eq_norm_iff_sameRay (hR₁ x)]
+    real_inner_eq_norm_iff_sameRay_of_norm_eq_one (hR₁ x)]
 
 /-- The points of `Q` chosen in the definition of the sections of the line. -/
 private def basePoint (Q : X → Type) [TopologicalSpace (TotalSpace Circle Q)]

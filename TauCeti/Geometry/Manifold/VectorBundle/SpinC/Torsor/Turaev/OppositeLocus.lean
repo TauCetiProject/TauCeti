@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.IntCoh
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Torsor.Turaev
 public import TauCeti.Geometry.Symplectic.Manifold.KroneckerCharge.FirstChernClass
 public import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.TwistSection
+import TauCeti.Analysis.Normed.Module.Ray
 import TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Orientation
 
 /-!
@@ -78,13 +79,6 @@ namespace TauCeti
 /-- The Euclidean space `ℝ³`. -/
 local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 
-/-- The direction of a vector lies on the same rays as the vector. -/
-private theorem sameRay_normalize_left_iff {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    {v w : G} : SameRay ℝ (NormedSpace.normalize v) w ↔ SameRay ℝ v w := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.nonneg_smul_left (inv_nonneg.2 (norm_nonneg v))⟩
-  have := h.nonneg_smul_left (norm_nonneg v)
-  rwa [NormedSpace.norm_smul_normalize] at this
-
 /-! ### Zeros of the section of the twisting line on discs -/
 
 namespace SpinCStructure
@@ -151,9 +145,9 @@ private theorem exists_section_of_vectorField_eq {V W : ∀ x, E x}
   refine ⟨planeFieldTwistSection s o hV hV₁ hF φ,
     continuous_planeFieldTwistSection s o hV hV₁ hF hφ, fun x ↦ ?_,
     fun δ b c hb hbV hbo hVW hc ↦ ?_⟩
-  · rw [planeFieldTwistSection_eq_zero_iff, sameRay_normalize_left_iff]
+  · rw [planeFieldTwistSection_eq_zero_iff, NormedSpace.sameRay_normalize_left_iff]
   · exact sectionZeroCharge_planeFieldTwistSection s o hV hV₁ hF hφ hb hbV hbo
-      (fun z h ↦ hVW z (sameRay_normalize_left_iff.1 h)) hc
+      (fun z h ↦ hVW z (NormedSpace.sameRay_normalize_left_iff.1 h)) hc
 
 end SpinCStructure
 

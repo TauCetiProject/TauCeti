@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Analysis.Convex.Segment
+public import Mathlib.Analysis.Normed.Module.Normalize
 public import Mathlib.Analysis.Normed.Module.Ray
 public import TauCeti.LinearAlgebra.Ray
 import TauCeti.Analysis.Convex.Segment.Basic
@@ -30,6 +31,8 @@ of its ends, since the norm is additive along a ray (`SameRay.norm_add`).
 
 Near its endpoint `c`, a segment `[c, a]` coincides with the ray from `c` through `a`.
 
+A nonzero vector and its normalization span the same ray, so either may be used in `SameRay`.
+
 If vectors and nonnegative multiples of them converge to nonzero limits, then the limits lie on the
 same ray and the factors converge.
 
@@ -45,6 +48,8 @@ same ray and the factors converge.
   different directions.
 * `SameRay.le_norm_smul_add_smul`: a convex combination of two points of a ray of norm at least
   `r` has norm at least `r`.
+* `NormedSpace.sameRay_normalize_left_iff` and `NormedSpace.sameRay_normalize_right_iff`: a vector
+  may be replaced by its normalization in `SameRay`.
 * `Filter.Tendsto.exists_pos_tendsto_and_eq_smul`: if `u i → u₀ ≠ 0` and `c i • u i → w₀ ≠ 0` with
   `c i ≥ 0`, then the factors `c i` converge to some `t > 0`, and `w₀ = t • u₀`.
 -/
@@ -151,6 +156,23 @@ theorem le_norm_smul_add_smul (h : SameRay ℝ x y) (ha : 0 ≤ a) (hb : 0 ≤ b
   linarith
 
 end SameRay
+
+namespace NormedSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {x y : E}
+
+/-- The normalization of `x` lies on the same ray as `y` exactly when `x` does. -/
+@[simp]
+theorem sameRay_normalize_left_iff : SameRay ℝ (normalize x) y ↔ SameRay ℝ x y := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.nonneg_smul_left (inv_nonneg.2 (norm_nonneg x))⟩
+  simpa only [norm_smul_normalize] using h.nonneg_smul_left (norm_nonneg x)
+
+/-- The normalization of `y` lies on the same ray as `x` exactly when `y` does. -/
+@[simp]
+theorem sameRay_normalize_right_iff : SameRay ℝ x (normalize y) ↔ SameRay ℝ x y := by
+  rw [SameRay.sameRay_comm, sameRay_normalize_left_iff, SameRay.sameRay_comm]
+
+end NormedSpace
 
 open Filter Topology in
 /-- **The ray through a limit is the limit of the rays.** If `u` and its nonnegative multiples
