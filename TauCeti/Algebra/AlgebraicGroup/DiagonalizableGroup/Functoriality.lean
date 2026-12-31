@@ -43,6 +43,8 @@ on-points half of the anti-equivalence `M ↦ D(M)`.
   point is precomposition of the character by `φ`.
 * `TauCeti.DiagonalizableGroup.pointsMulEquiv_pointsMap`: the points homomorphism is
   intertwined by `pointsMulEquiv` with precomposition of characters by `φ`.
+* `TauCeti.DiagonalizableGroup.mem_range_pointsMap_iff`: for surjective `φ`, a point of `D(G)` comes
+  from `D(G')` exactly when its character is trivial on the kernel of `φ`.
 * `TauCeti.DiagonalizableGroup.groupLikePoint`: the point of `D(G)` with values in `B[G']` given by
   a homomorphism `G → G'`.
 * `TauCeti.DiagonalizableGroup.mapValue_groupLikePoint`: every point of `D(G')` with values in a
@@ -160,6 +162,21 @@ theorem pointsMap_pointsMulEquiv_symm_apply (φ : G →* G') (χ : G' →* Aˣ) 
   rw [pointsMulEquiv_pointsMap]
   rw [(pointsMulEquiv (R := R) (A := A) (G := G')).apply_symm_apply χ]
   exact ((pointsMulEquiv (R := R) (A := A) (G := G)).apply_symm_apply (χ.comp φ)).symm
+
+/-- **The image of `D(G')` in `D(G)`.** If `φ : G →* G'` is surjective, so that `D(G')` is a closed
+subgroup of `D(G)`, then a point of `D(G)` comes from `D(G')` exactly when its character is trivial
+on the kernel of `φ`. -/
+theorem mem_range_pointsMap_iff {φ : G →* G'} (hφ : Function.Surjective φ)
+    {f : WithConv (MonoidAlgebra R G →ₐ[R] A)} :
+    f ∈ (pointsMap φ).range ↔ φ.ker ≤ (charOfPoint f.ofConv).ker := by
+  constructor
+  · rintro ⟨s, rfl⟩ x hx
+    rw [MonoidHom.mem_ker, ← pointsMulEquiv_apply, pointsMulEquiv_pointsMap, MonoidHom.comp_apply,
+      MonoidHom.mem_ker.mp hx, map_one]
+  · intro h
+    refine ⟨pointsMulEquiv.symm (φ.liftOfSurjective hφ ⟨charOfPoint f.ofConv, h⟩), ?_⟩
+    rw [pointsMap_pointsMulEquiv_symm_apply, MonoidHom.liftOfRightInverse_comp,
+      MulEquiv.symm_apply_eq, pointsMulEquiv_apply]
 
 /-- **Powers of homomorphisms of characters are powers of points.** Let `ν : D(G) → Spec A` be a
 homomorphism to an affine group, given by its coordinate map `A → R[G]`. For `φ : G → H`, the

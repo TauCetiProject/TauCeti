@@ -23,7 +23,8 @@ import Mathlib.Logic.Equiv.Fin.Basic
 of those sets. The vertex set determines the base point and the order of the steps.
 The facets on the last-coordinate hyperplane of a positive-scale subdivision are the cells
 of the lower-dimensional subdivision with a zero appended. For `N > 0` the corner `N • e_n` of the
-simplex lies in a single cell (`single_last_mem_kuhnCellVertices_iff`).
+simplex lies in a single cell (`single_last_mem_kuhnCellVertices_iff`), which is also the only cell
+with that base point (`single_last_mem_kuhnCells_iff`).
 -/
 
 -- Cell and boundary-facet formalization adapted from TauCetiProject/TauCeti#58337.
@@ -217,6 +218,14 @@ theorem single_last_revPerm_mem_kuhnCells {n N : ℕ} (hN : 0 < N) :
   rw [kuhnVertex_revPerm]
   exact add_nonneg (sub_nonneg.2 (Pi.single_le_single.2 (by omega)))
     (Pi.single_nonneg.2 zero_le_one)
+
+/-- For `N > 0`, the only cell with base point `(0, …, 0, N)` is the one whose steps are taken in
+decreasing order, from the last step `e_(n-1) - e_n` down to `e_0 - e_1`. -/
+theorem single_last_mem_kuhnCells_iff {n N : ℕ} (hN : 0 < N) {σ : Equiv.Perm (Fin n)} :
+    (Pi.single (Fin.last n) (N : ℤ), σ) ∈ kuhnCells n N ↔ σ = Fin.revPerm := by
+  refine ⟨fun h => ?_, fun h => h ▸ single_last_revPerm_mem_kuhnCells hN⟩
+  exact (Prod.ext_iff.1 ((single_last_mem_kuhnCellVertices_iff h).1
+    (mem_kuhnCellVertices.2 ⟨0, kuhnVertex_zero _ _⟩))).2
 
 -- Only the first step can make every vertex after the base lie on the last-coordinate hyperplane.
 private theorem forall_kuhnVertex_apply_last_eq_zero_except_iff {n : ℕ} {v : Fin (n + 2) → ℤ}
