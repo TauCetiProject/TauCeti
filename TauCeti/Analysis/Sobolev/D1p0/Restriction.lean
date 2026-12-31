@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.D1p0.Extension
 public import TauCeti.Analysis.Sobolev.W1p.Restriction
 public import TauCeti.MeasureTheory.Function.Lp.Restriction
-import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
@@ -145,26 +144,6 @@ theorem restrictL_restrictW1pL (hVU : V ≤ U) (hU : U ≤ Ω) [IsFiniteMeasure 
     ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hVU)
       (value_restrictW1pL_ae hq hexp hU u))
     (value_restrictW1pL_ae hq hexp (hVU.trans hU) u).symm
-
-include hq in
-/-- The Sobolev representative of a zero extension is the zero extension of the representative. -/
-@[simp]
-theorem sobolevEmbeddingL_extendByZeroₗᵢ (h : Ω ≤ Ω') (u : D1p0 μ Ω p) :
-    letI := Fact.mk (one_le_of_inv_add_eq_inv hexp)
-    sobolevEmbeddingL hexp (extendByZeroₗᵢ h u) =
-      extendByZeroLpₗᵢ ℝ μ Ω.isOpen.nullMeasurableSet (SetLike.coe_subset_coe.mpr h)
-        (sobolevEmbeddingL hexp u) := by
-  let _ := Fact.mk (one_le_of_inv_add_eq_inv hexp)
-  refine (denseRange_ofTestFunctionₗ (mu := μ) (Omega := Ω) (p := p)).induction_on u
-    (isClosed_eq ((sobolevEmbeddingL hexp).continuous.comp (extendByZeroₗᵢ h).continuous)
-      (LinearIsometry.continuous _ |>.comp (sobolevEmbeddingL hexp).continuous)) ?_
-  intro φ
-  rw [extendByZeroₗᵢ_ofTestFunctionₗ, sobolevEmbeddingL_ofTestFunctionₗ hq,
-    sobolevEmbeddingL_ofTestFunctionₗ hq]
-  refine (extendByZeroLpₗᵢ_eq_of_ae_eq ℝ _ _ (ae_of_all _ fun _ hx ↦ φ.zero_on_compl hx)
-    (testFunctionLp_apply_ae q φ) ?_).symm
-  simpa only [TestFunction.coe_monoCLM_of_le le_rfl h] using
-    testFunctionLp_apply_ae (mu := μ) (Omega := Ω') q (TestFunction.monoCLM ℝ φ)
 
 /-- On an open subset of the original domain, extension by zero leaves restriction unchanged. -/
 @[simp]
