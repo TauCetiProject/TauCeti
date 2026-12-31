@@ -15,26 +15,30 @@ Let `X` and `T` be integrable random variables on a probability space such that
 
 `E[X f(X)] = E[f′(X) T]`
 
-for every bounded `C¹` function `f` with bounded derivative. For `X` normal of variance `v` the
-constant `T = v` works: this is Stein's identity. In general `T` plays the role of a *random
-variance* of `X`, and the law of `X` is close to `N(0, v)` when `T` is close to `v` in `L¹`.
-Indeed, the Stein operator of `N(0, v)` integrated against the law of `X` is
-`E[v f′(X) - X f(X)] = E[f′(X) (v - T)]`, at most `B E|v - T|` when `|f′| ≤ B`, and the Stein
-classes of the total variation, Kolmogorov and Wasserstein distances bound `f′` by `2 / v`, `1 / v`
-and `√(2/π)`. This gives
+for every bounded `C¹` function `f` with bounded derivative. Taking `f = 1` shows that this forces
+`E X = 0`. For `X` centred normal of variance `v` the constant `T = v` works: this is Stein's
+identity. In general `T` plays the role of a *random variance* of `X`, and the law of `X` is close
+to `N(0, v)` when `T` is close to `v` in `L¹`. Indeed, the Stein operator of `N(0, v)` integrated
+against the law of `X` is `E[v f′(X) - X f(X)] = E[f′(X) (v - T)]`, at most `B E|v - T|` when
+`|f′| ≤ B`, and the Stein classes of the total variation, Kolmogorov and Wasserstein distances
+bound `f′` by `2 / v`, `1 / v` and `√(2/π)`. This gives
 
 * `tvDist (X, N(0, v)) ≤ (4 / v) E|v - T|` for every `v > 0`;
 * `|P(X ≤ z) - P(N(0, v) ≤ z)| ≤ (1 / v) E|v - T|` at every `z`, for every `v > 0`;
 * `W₁ (X, N(0, 1)) ≤ √(2/π) E|1 - T|`.
 
-No relation between `v` and the variance of `X` is assumed, and the law of `X` needs no density.
-This is the form in which Stein's method is combined with the Malliavin calculus, where
-`T = ⟪DX, u⟫` for a divergence `X = δ(u)`, or `T = ⟪DX, -DL⁻¹X⟫` for a centred `X`.
+The total variation distance `tvDist` takes values in `[0, 2]` and is twice the one of the
+references, which explains the constant `4 / v` rather than `2 / v`. No relation between `v` and
+the variance of `X` is assumed, and the law of `X` needs no density. This is the form in which
+Stein's method is combined with the Malliavin calculus, where `T = ⟪DX, u⟫` for a divergence
+`X = δ(u)`, or `T = ⟪DX, -DL⁻¹X⟫` for a centred `X`. For `X = g(Z)` with `Z` a standard Gaussian
+vector, `T` is the Stein factor of `g`.
 
 ## Main results
 
 * `TauCeti.Probability.abs_integral_stein_map_le_of_integral_mul_comp_eq`: the Stein operator
-  against the law of `X` is at most `B E|v - T|` for a bounded `C¹` test function with `|f′| ≤ B`.
+  against the law of `X` is at most `B E|v - T|` for a `C¹` test function `f` with `|f′| ≤ B` that
+  satisfies the identity.
 * `TauCeti.Probability.tvDist_map_le_of_integral_mul_comp_eq`: the total variation bound.
 * `TauCeti.Probability.abs_cdf_map_sub_le_of_integral_mul_comp_eq`: the Kolmogorov bound, at a
   point.
@@ -58,41 +62,49 @@ namespace TauCeti.Probability
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabilityMeasure P]
   {X T : Ω → ℝ}
 
-/-- **The Stein operator through a random variance.** Let `X` and `T` be integrable with
-`E[X f(X)] = E[f′(X) T]` for every bounded `C¹` function `f` with bounded derivative. Then for
-any `v` and every `C¹` function `f` with `|f| ≤ A` and `|f′| ≤ B`,
-`|E[v f′(X) - X f(X)]| ≤ B E|v - T|`. -/
-theorem abs_integral_stein_map_le_of_integral_mul_comp_eq (hX : Integrable X P)
-    (hT : Integrable T P)
-    (hXT : ∀ f : ℝ → ℝ, ContDiff ℝ 1 f → (∃ C, ∀ x, |f x| ≤ C) → (∃ C, ∀ x, |deriv f x| ≤ C) →
-      ∫ ω, X ω * f (X ω) ∂P = ∫ ω, deriv f (X ω) * T ω ∂P)
-    (v : ℝ) {f : ℝ → ℝ} (hf : ContDiff ℝ 1 f) {A : ℝ} (hA : ∀ x, |f x| ≤ A) {B : ℝ}
+/-- **The Stein operator through a random variance.** Let `T` be integrable and `f` a `C¹`
+function with `|f′| ≤ B` such that `X f(X)` is integrable and `E[X f(X)] = E[f′(X) T]`. Then for
+any `v`, `|E[v f′(X) - X f(X)]| ≤ B E|v - T|`. -/
+theorem abs_integral_stein_map_le_of_integral_mul_comp_eq (hX : AEMeasurable X P)
+    (hT : Integrable T P) {f : ℝ → ℝ} (hf : ContDiff ℝ 1 f)
+    (hXf : Integrable (fun ω ↦ X ω * f (X ω)) P)
+    (h : ∫ ω, X ω * f (X ω) ∂P = ∫ ω, deriv f (X ω) * T ω ∂P) (v : ℝ) {B : ℝ}
     (hB : ∀ x, |deriv f x| ≤ B) :
     |∫ x, (v * deriv f x - x * f x) ∂P.map X| ≤ B * ∫ ω, |v - T ω| ∂P := by
   have hf'c : Continuous (deriv f) := hf.continuous_deriv le_rfl
   have hd : AEStronglyMeasurable (fun ω ↦ deriv f (X ω)) P :=
     hf'c.comp_aestronglyMeasurable hX.aestronglyMeasurable
   have hB' : ∀ᵐ ω ∂P, ‖deriv f (X ω)‖ ≤ B := .of_forall fun ω ↦ hB (X ω)
-  -- integrability of the three terms
-  have hXf : Integrable (fun ω ↦ X ω * f (X ω)) P :=
-    hX.mul_bdd (hf.continuous.comp_aestronglyMeasurable hX.aestronglyMeasurable)
-      (.of_forall fun ω ↦ (Real.norm_eq_abs _).trans_le (hA (X ω)))
+  -- integrability of the two remaining terms
   have hvf : Integrable (fun ω ↦ v * deriv f (X ω)) P :=
     ((integrable_const v).bdd_mul hd hB').congr (.of_forall fun _ ↦ mul_comm _ _)
   have hfT : Integrable (fun ω ↦ deriv f (X ω) * T ω) P := hT.bdd_mul hd hB'
   -- the identity turns the Stein operator into `E[f′(X) (v - T)]`
   have heq : ∫ ω, (v * deriv f (X ω) - X ω * f (X ω)) ∂P =
       ∫ ω, deriv f (X ω) * (v - T ω) ∂P := by
-    rw [integral_sub hvf hXf, hXT f hf ⟨A, hA⟩ ⟨B, hB⟩, ← integral_sub hvf hfT]
+    rw [integral_sub hvf hXf, h, ← integral_sub hvf hfT]
     exact integral_congr_ae (.of_forall fun ω ↦ by ring)
   have hfc := hf.continuous
-  rw [integral_map hX.aemeasurable
+  rw [integral_map hX
     (by fun_prop : Continuous fun y ↦ v * deriv f y - y * f y).aestronglyMeasurable,
     heq, ← integral_const_mul, ← Real.norm_eq_abs]
   refine norm_integral_le_of_norm_le (((integrable_const v).sub hT).abs.const_mul B)
     (hB'.mono fun ω hω ↦ ?_)
   rw [norm_mul, Real.norm_eq_abs (v - _)]
   exact mul_le_mul_of_nonneg_right hω (abs_nonneg _)
+
+/-- The Stein operator bound for a bounded test function, when the identity holds for every
+bounded `C¹` function with bounded derivative. -/
+private theorem abs_integral_stein_map_le_of_forall (hX : Integrable X P) (hT : Integrable T P)
+    (hXT : ∀ f : ℝ → ℝ, ContDiff ℝ 1 f → (∃ C, ∀ x, |f x| ≤ C) → (∃ C, ∀ x, |deriv f x| ≤ C) →
+      ∫ ω, X ω * f (X ω) ∂P = ∫ ω, deriv f (X ω) * T ω ∂P)
+    (v : ℝ) {f : ℝ → ℝ} (hf : ContDiff ℝ 1 f) {A : ℝ} (hA : ∀ x, |f x| ≤ A) {B : ℝ}
+    (hB : ∀ x, |deriv f x| ≤ B) :
+    |∫ x, (v * deriv f x - x * f x) ∂P.map X| ≤ B * ∫ ω, |v - T ω| ∂P :=
+  abs_integral_stein_map_le_of_integral_mul_comp_eq hX.aemeasurable hT hf
+    (hX.mul_bdd (hf.continuous.comp_aestronglyMeasurable hX.aestronglyMeasurable)
+      (.of_forall fun ω ↦ (Real.norm_eq_abs _).trans_le (hA (X ω))))
+    (hXT f hf ⟨A, hA⟩ ⟨B, hB⟩) v hB
 
 /-- **Total variation to a normal law through a random variance.** Let `X` and `T` be integrable
 with `E[X f(X)] = E[f′(X) T]` for every bounded `C¹` function `f` with bounded derivative. Then for
@@ -107,7 +119,7 @@ theorem tvDist_map_le_of_integral_mul_comp_eq (hX : Integrable X P) (hT : Integr
       ENNReal.ofReal |∫ x, ((v : ℝ) * deriv f x - x * f x) ∂P.map X| ≤
         ENNReal.ofReal (2 / v * ∫ ω, |(v : ℝ) - T ω| ∂P) :=
     iSup₂_le fun f hf ↦ ENNReal.ofReal_le_ofReal
-      (abs_integral_stein_map_le_of_integral_mul_comp_eq hX hT hXT v (mem_tvSteinClass.1 hf).1
+      (abs_integral_stein_map_le_of_forall hX hT hXT v (mem_tvSteinClass.1 hf).1
         (mem_tvSteinClass.1 hf).2.1 (mem_tvSteinClass.1 hf).2.2)
   refine (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 ((tvDist_le_iSup_tvSteinClass _ hv).trans
     ((mul_le_mul_right hsup 2).trans_eq ?_))
@@ -127,7 +139,7 @@ theorem abs_cdf_map_sub_le_of_integral_mul_comp_eq (hX : Integrable X P) (hT : I
       ENNReal.ofReal |∫ x, ((v : ℝ) * deriv f x - x * f x) ∂P.map X| ≤
         ENNReal.ofReal (1 / v * ∫ ω, |(v : ℝ) - T ω| ∂P) :=
     iSup₂_le fun f hf ↦ ENNReal.ofReal_le_ofReal
-      (abs_integral_stein_map_le_of_integral_mul_comp_eq hX hT hXT v (mem_kolSteinClass.1 hf).1
+      (abs_integral_stein_map_le_of_forall hX hT hXT v (mem_kolSteinClass.1 hf).1
         (mem_kolSteinClass.1 hf).2.1 (mem_kolSteinClass.1 hf).2.2)
   exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1
     ((abs_cdf_sub_le_iSup_kolSteinClass _ hv z).trans hsup)
@@ -145,7 +157,7 @@ theorem wassersteinEDist_map_le_of_integral_mul_comp_eq (hX : Integrable X P)
   refine (wassersteinEDist_le_iSup_steinClass _).trans (iSup₂_le fun f hf ↦ ?_)
   obtain ⟨hfd, hf1, hf', hlip⟩ := mem_steinClass.1 hf
   -- a function in the Stein class has a Lipschitz, hence continuous, derivative
-  have h := abs_integral_stein_map_le_of_integral_mul_comp_eq hX hT hXT 1
+  have h := abs_integral_stein_map_le_of_forall hX hT hXT 1
     (contDiff_one_iff_deriv.2 ⟨hfd, hlip.continuous⟩) hf1 hf'
   simp only [one_mul] at h
   rw [Real.eNorm_eq_ofReal_abs]
