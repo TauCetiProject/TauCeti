@@ -41,6 +41,11 @@ arrow from `x` to `g • x` (Stacks, Section 39.15 (0234), there for group schem
 * `TauCeti.CategoryTheory.GroupoidObject C`: groupoid objects in presheaves of sets on `C`.
 * `TauCeti.CategoryTheory.GroupoidObject.e_unique`, `TauCeti.CategoryTheory.GroupoidObject.i_i`: the
   identities are determined by the other data, and the inverse is an involution.
+* `TauCeti.CategoryTheory.GroupoidObject.c_i_c`, `TauCeti.CategoryTheory.GroupoidObject.i_c_c`,
+  `TauCeti.CategoryTheory.GroupoidObject.c_i_c_right`,
+  `TauCeti.CategoryTheory.GroupoidObject.c_c_i_right`: the cancellation laws of composition with an
+  inverse.
+* `TauCeti.CategoryTheory.GroupoidObject.isIso_i`: the inverse is an automorphism of `R`.
 * `TauCeti.CategoryTheory.GroupoidObject.isSeparated_X`: `X` is separated if `R` is.
 * `TauCeti.CategoryTheory.GroupoidObject.Fiber G U`: the groupoid of sections of `G` over `U`,
   with `Fiber.Hom.arr` the underlying section of `R` of a morphism.
@@ -274,6 +279,78 @@ lemma i_i (G : GroupoidObject.{w} C) {U : Cᵒᵖ} (f : G.R.obj U) :
   let φ : (⟨G.s.app U f⟩ : Fiber.{w} G U) ⟶ ⟨G.t.app U f⟩ := ⟨f, rfl, rfl⟩
   have h := congrArg Fiber.Hom.arr (IsIso.inv_inv (f := φ))
   rwa [Fiber.inv_arr, Fiber.inv_arr] at h
+
+section Laws
+
+variable (G)
+
+/-- An arrow `f` followed by the composite of its inverse and `g` is `g`. -/
+@[simp]
+lemma c_i_c {U : Cᵒᵖ} (f g : G.R.obj U) (h : G.t.app U (G.i.app U f) = G.s.app U g)
+    (h' : G.t.app U f = G.s.app U (G.c (G.i.app U f) g h)) :
+    G.c f (G.c (G.i.app U f) g h) h' = g := by
+  rw [← G.c_assoc _ _ _ (G.s_i f).symm h]
+  exact (G.c_congr (G.c_i f) rfl _).trans (G.e_c' _ _ _)
+
+/-- The inverse of an arrow `f` followed by the composite of `f` and `g` is `g`. -/
+@[simp]
+lemma i_c_c {U : Cᵒᵖ} (f g : G.R.obj U) (h : G.t.app U f = G.s.app U g)
+    (h' : G.t.app U (G.i.app U f) = G.s.app U (G.c f g h)) :
+    G.c (G.i.app U f) (G.c f g h) h' = g := by
+  rw [← G.c_assoc _ _ _ (G.t_i f) h]
+  exact (G.c_congr (G.i_c f) rfl _).trans (G.e_c' _ _ _)
+
+/-- The composite of `f` and the inverse of `g`, followed by `g`, is `f`. -/
+@[simp]
+lemma c_i_c_right {U : Cᵒᵖ} (f g : G.R.obj U) (h : G.t.app U f = G.s.app U (G.i.app U g))
+    (h' : G.t.app U (G.c f (G.i.app U g) h) = G.s.app U g) :
+    G.c (G.c f (G.i.app U g) h) g h' = f := by
+  rw [G.c_assoc _ _ _ h (G.t_i g)]
+  exact (G.c_congr rfl (G.i_c g) _).trans (G.c_e' _ _ _)
+
+/-- The composite of `f` and `g`, followed by the inverse of `g`, is `f`. -/
+@[simp]
+lemma c_c_i_right {U : Cᵒᵖ} (f g : G.R.obj U) (h : G.t.app U f = G.s.app U g)
+    (h' : G.t.app U (G.c f g h) = G.s.app U (G.i.app U g)) :
+    G.c (G.c f g h) (G.i.app U g) h' = f := by
+  rw [G.c_assoc _ _ _ h (G.s_i g).symm]
+  exact (G.c_congr rfl (G.c_i g) _).trans (G.c_e' _ _ _)
+
+/-- The source of the identity of an object is the object. -/
+@[reassoc (attr := simp)]
+lemma e_comp_s : G.e ≫ G.s = 𝟙 G.X := by
+  ext U x
+  exact G.s_e x
+
+/-- The target of the identity of an object is the object. -/
+@[reassoc (attr := simp)]
+lemma e_comp_t : G.e ≫ G.t = 𝟙 G.X := by
+  ext U x
+  exact G.t_e x
+
+/-- The source of the inverse of an arrow is its target. -/
+@[reassoc (attr := simp)]
+lemma i_comp_s : G.i ≫ G.s = G.t := by
+  ext U a
+  exact G.s_i _
+
+/-- The target of the inverse of an arrow is its source. -/
+@[reassoc (attr := simp)]
+lemma i_comp_t : G.i ≫ G.t = G.s := by
+  ext U a
+  exact G.t_i _
+
+/-- Taking inverses twice is the identity. -/
+@[reassoc (attr := simp)]
+lemma i_comp_i : G.i ≫ G.i = 𝟙 G.R := by
+  ext U a
+  exact G.i_i a
+
+/-- Taking inverses is an automorphism of the presheaf of arrows. -/
+instance isIso_i : IsIso G.i :=
+  ⟨G.i, G.i_comp_i, G.i_comp_i⟩
+
+end Laws
 
 section Hom
 

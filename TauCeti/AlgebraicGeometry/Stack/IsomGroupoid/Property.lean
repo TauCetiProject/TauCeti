@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Stack.IsomGroupoid
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Diagonal
 import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.RightEquiv
-import TauCeti.CategoryTheory.Sites.GroupoidObject.Translate
 
 /-!
 # The groupoid of isomorphisms of a morphism with a representable property
@@ -107,29 +106,14 @@ theorem prop_of_comp_eq_isomGroupoid
     (h₁ : α ≫ yoneda.map prod.fst = (isomGroupoid a).s)
     (h₂ : α ≫ yoneda.map prod.snd = (isomGroupoid a).t) : P α := by
   obtain ⟨b, φ, -, _, hs, ht⟩ := exists_presentation a
-  let p : (ofScheme (U ⨯ U)).toSchPseudofunctor ⟶ (ofScheme U).toSchPseudofunctor :=
-    ofSheafMap (Scheme.fppfTopology.yoneda.map prod.fst)
-  let q : (ofScheme (U ⨯ U)).toSchPseudofunctor ⟶ (ofScheme U).toSchPseudofunctor :=
-    ofSheafMap (Scheme.fppfTopology.yoneda.map prod.snd)
   -- `κ` is the comparison of the base change of the diagonal along `(b, b)` with `U ×_X U`.
-  let c := Stack.pi.lift.{u, u + 1, u} fun i : ULift.{u} (Fin 2) ↦ ![p ≫ b, q ≫ b] i.down
-  let κ : twoFiberProduct.{u + 1, u} c (diagonal X) ⟶ twoFiberProduct.{u + 1, u} b b :=
-    twoFiberProduct.ofPiDiagonal.{u + 1, u} b b p q
-  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (κ.app S).toFunctor.IsEquivalence :=
-    twoFiberProduct.isEquivalence_ofPiDiagonal_app.{u + 1, u}
-      (hpq := isEquivalence_prod'_ofSheafMap_yoneda_map_app U U S)
+  let κ := ofProdMapDiagonal b b
   let E := κ.equivalenceOfIsEquivalence
   have := E.isEquivalence_inv_app
-  let f := twoFiberProduct.fst.{u + 1, u} c (diagonal X)
+  let f := twoFiberProduct.fst.{u + 1, u} (prodMap b b) (diagonal X)
   obtain ⟨β, hβ⟩ := exists_ofSheafMap_eq (F := arrows a)
     (G := Scheme.fppfTopology.yoneda.obj (U ⨯ U))
     ((φ ≫ E.inv) ≫ f)
-  have hκp : κ ≫ twoFiberProduct.fst.{u + 1, u} b b ≅ f ≫ p :=
-    twoFiberProduct.liftCompFst.{u + 1, u} b b _ _
-      (twoFiberProduct.ofPiDiagonalIso.{u + 1, u} b b p q)
-  have hκq : κ ≫ twoFiberProduct.snd.{u + 1, u} b b ≅ f ≫ q :=
-    twoFiberProduct.liftCompSnd.{u + 1, u} b b _ _
-      (twoFiberProduct.ofPiDiagonalIso.{u + 1, u} b b p q)
   have key {r : twoFiberProduct.{u + 1, u} b b ⟶ (ofScheme U).toSchPseudofunctor}
       {m : U ⨯ U ⟶ U} {γ : arrows a ⟶ Scheme.fppfTopology.yoneda.obj U}
       (hr : κ ≫ r ≅ f ≫ ofSheafMap (Scheme.fppfTopology.yoneda.map m))
@@ -139,14 +123,14 @@ theorem prop_of_comp_eq_isomGroupoid
       α_ _ _ _ ≪≫ whiskerLeftIso φ (whiskerLeftIso E.inv hr.symm ≪≫ (α_ _ _ _).symm ≪≫
         whiskerRightIso E.counit r ≪≫ λ_ r) ≪≫ eqToIso hγ
   have hα : β.hom = α := by
-    have h₁' := (Sheaf.hom_ext_iff.1 (key hκp hs)).trans h₁.symm
-    have h₂' := (Sheaf.hom_ext_iff.1 (key hκq ht)).trans h₂.symm
+    have h₁' := (Sheaf.hom_ext_iff.1 (key (ofProdMapDiagonalCompFst b b) hs)).trans h₁.symm
+    have h₂' := (Sheaf.hom_ext_iff.1 (key (ofProdMapDiagonalCompSnd b b) ht)).trans h₂.symm
     ext T x
     exact prod.hom_ext congr($(h₁').app T x) congr($(h₂').app T x)
   rw [← hα]
   have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : ((φ ≫ E.inv).app S).toFunctor.IsEquivalence :=
     StrongTrans.isEquivalence_comp_app φ E.inv S
-  exact ((representableProperty_iff P _).1 hX).2 c (φ ≫ E.inv) β this hβ
+  exact ((representableProperty_iff P _).1 hX).2 (prodMap b b) (φ ≫ E.inv) β this hβ
 
 /-- The base change of `W ⟶ U ⟶ X` along `U ⟶ X` is presented by `W ×_U (U ×_X U)`, by the pasting
 law. -/

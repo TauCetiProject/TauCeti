@@ -261,8 +261,7 @@ private theorem exists_etale_slice_surjective_snd {R U V : Scheme.{u}} (t : R �
   let O : W.Opens := ⟨Set.range (j ≫ pullback.snd s i),
     (j ≫ pullback.snd s i).isOpenMap.isOpen_range⟩
   have hO : Set.range (j ≫ pullback.snd s i) ⊆ Set.range O.ι := by
-    rw [Scheme.Opens.range_ι]
-    rfl
+    rw [Scheme.Opens.range_ι, Opens.coe_mk]
   let p : L ⟶ O := IsOpenImmersion.lift O.ι (j ≫ pullback.snd s i) hO
   have hp : p ≫ O.ι = j ≫ pullback.snd s i := IsOpenImmersion.lift_fac _ _ _
   let j' : L ⟶ pullback s (O.ι ≫ i) :=
@@ -278,8 +277,8 @@ private theorem exists_etale_slice_surjective_snd {R U V : Scheme.{u}} (t : R �
     .of_comp j' (pullback.map s (O.ι ≫ i) s i (𝟙 _) O.ι (𝟙 _) _ _), ?_, by rwa [hfst], l,
     by rw [hfst, hl]⟩
   rw [pullback.lift_snd]
-  refine ⟨fun ⟨x, y, hy⟩ ↦ ⟨y, Subtype.ext ?_⟩⟩
-  exact congr($hp y).trans hy
+  refine ⟨Scheme.Opens.forall_toScheme.2 fun x ⟨y, hy⟩ ↦ ⟨y, O.ι.injective ?_⟩⟩
+  rw [← Scheme.Hom.comp_apply, hp, hy, Scheme.Opens.ι_apply]
 
 /-- **Étale slices through all points.** Let `t : R ⟶ U` and `s : R ⟶ V` be morphisms of schemes
 such that `t` is smooth, `s` is universally open and `(t, s) : R ⟶ U × V` is unramified. There are a

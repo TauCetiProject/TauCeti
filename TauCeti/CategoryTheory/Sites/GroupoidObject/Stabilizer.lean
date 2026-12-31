@@ -263,9 +263,9 @@ private def homOne : A ⟶ G.stabilizer :=
 /-- The product of two morphisms over `X` to the stabilizer. -/
 private def homMul (a b : A ⟶ G.stabilizer) : A ⟶ G.stabilizer :=
   (G.stabilizerHomEquiv A.hom).symm
-    ⟨G.comp (b.left ≫ G.stabilizerι) (a.left ≫ G.stabilizerι)
+    ⟨G.compArrows (b.left ≫ G.stabilizerι) (a.left ≫ G.stabilizerι)
         ((left_comp_t b).trans (left_comp_s a).symm),
-      (G.comp_s _ _ _).trans (left_comp_s b), (G.comp_t _ _ _).trans (left_comp_t a)⟩
+      (G.compArrows_s _ _ _).trans (left_comp_s b), (G.compArrows_t _ _ _).trans (left_comp_t a)⟩
 
 /-- The inverse of a morphism over `X` to the stabilizer. -/
 private def homInv (a : A ⟶ G.stabilizer) : A ⟶ G.stabilizer :=
@@ -284,7 +284,7 @@ private lemma coe_homMul_app (a b : A ⟶ G.stabilizer) (y : A.left.obj U) :
     Subtype.val ((homMul a b).left.app U y) =
       G.c (Subtype.val (b.left.app U y)) (Subtype.val (a.left.app U y))
         ((t_left_app b y).trans (s_left_app a y).symm) :=
-  G.comp_app_apply _ _ _ y
+  G.compArrows_app_apply _ _ _ y
 
 private lemma coe_homInv_app (a : A ⟶ G.stabilizer) (y : A.left.obj U) :
     Subtype.val ((homInv a).left.app U y) = G.i.app U (Subtype.val (a.left.app U y)) :=

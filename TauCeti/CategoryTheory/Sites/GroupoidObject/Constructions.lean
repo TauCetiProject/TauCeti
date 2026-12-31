@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.EquivalenceRelation
 public import TauCeti.CategoryTheory.Limits.FunctorCategory.Shapes.Pullbacks
 public import TauCeti.CategoryTheory.Sites.GroupoidObject
-import TauCeti.CategoryTheory.Sites.GroupoidObject.Comp
 
 /-!
 # Constructions of groupoid objects
