@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Algebra.MvPolynomial.Division
-public import Mathlib.RingTheory.Derivation.Lie
 import TauCeti.RingTheory.Derivation.Ideal
 public import TauCeti.RingTheory.Derivation.Localization
 public import TauCeti.RingTheory.Kaehler.MvPolynomial
@@ -58,8 +57,8 @@ characteristic `p` the derivation `d/dx` of `k[x]` preserves `(x ^ p)` but not `
 * `Derivation.logarithmic_inf_logarithmic_le_logarithmic_mul`,
   `Derivation.logarithmic_le_logarithmic_pow`, `Derivation.iInf_logarithmic_le_logarithmic_prod`:
   stability under products and powers.
-* `Derivation.iterate_mem_of_mem_logarithmic`, `Derivation.iInf_logarithmic_le_logarithmic_iInf`,
-  `Derivation.bracket_mem_logarithmic`: stability under iterates, intersections, and Lie brackets.
+* `Derivation.iInf_logarithmic_le_logarithmic_iInf`,
+  `Derivation.bracket_mem_logarithmic`: stability under intersections and Lie brackets.
 * `Derivation.mem_logarithmic_span_singleton_prod_iff`,
   `Derivation.logarithmic_span_singleton_prod`: the normal crossings criterion.
 * `Derivation.extendOfIsLocalization_mem_logarithmic`,
@@ -207,19 +206,9 @@ theorem mem_logarithmic_span_singleton_prod_of_dvd {ι : Type*} {s : Finset ι} 
   simp only [Submodule.mem_iInf]
   exact fun i hi ↦ mem_logarithmic_span_singleton_iff.mpr (h i hi)
 
-/-- Every iterate of a logarithmic derivation along `I` preserves `I`. -/
-theorem iterate_mem_of_mem_logarithmic {I : Ideal A} {D : Derivation R A A}
-    (hD : D ∈ logarithmic R I) (n : ℕ) {a : A} (ha : a ∈ I) :
-    D^[n] a ∈ I := by
-  induction n with
-  | zero => exact ha
-  | succ n ih =>
-    rw [Function.iterate_succ_apply']
-    exact hD _ ih
-
 /-- A derivation logarithmic along every ideal in a family is logarithmic along their
 intersection. -/
-theorem iInf_logarithmic_le_logarithmic_iInf {ι : Type*} (I : ι → Ideal A) :
+theorem iInf_logarithmic_le_logarithmic_iInf {ι : Sort*} (I : ι → Ideal A) :
     ⨅ i, logarithmic R (I i) ≤ logarithmic R (⨅ i, I i) := by
   intro D hD a ha
   rw [Submodule.mem_iInf] at hD
