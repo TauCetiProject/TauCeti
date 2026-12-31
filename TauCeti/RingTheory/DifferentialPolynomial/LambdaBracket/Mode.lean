@@ -247,17 +247,17 @@ variable {ρ : PoissonBracket k (LaurentCoordinateAlgebra ι k)}
 most one matrix `H`. -/
 theorem matrix_unique [HasUniqueDiv k] {H' : Matrix ι ι (deriv k ι).OperatorRing}
     (h : IsModeBracket H ρ) (h' : IsModeBracket H' ρ) : H = H' :=
-  Matrix.ext fun i j ↦ universalOperator_ext fun m _ ↦ CompletedLaurentSeries.ext fun n ↦
-    (h.coord_coord i j m n).symm.trans (h'.coord_coord i j m n)
+  Matrix.ext fun i j ↦ universalOperator_ext fun m _ ↦
+    (h.coord_coord i j m 0).symm.trans (h'.coord_coord i j m 0)
 
 /-- **From brackets of modes to λ-brackets.** Let `φ` be a homomorphism of differential algebras
 between differential polynomials and `Φ` the corresponding homomorphism between the algebras of
 functions. The rings of constants `k` and `K` may differ; the abelian group `K` has to be
 torsion-free, and `Φ` only has to be additive. If `Φ` maps the brackets of the modes of `a` and `b`
 to those of the modes of `a'` and `b'`, then `φ` maps the λ-bracket of `a` and `b` to that of `a'`
-and `b'`. For the modes of `a` it suffices to consider the powers of `λ` which occur in the
-difference of the two λ-brackets. Neither `Φ` nor `φ` has to preserve the brackets of other
-elements. Usually `a'` is `φ a` and `b'` is `φ b`. -/
+and `b'`. It suffices to consider the mode of `b` of degree `-1`, and the modes of `a` whose degrees
+are the powers of `λ` which occur in the difference of the two λ-brackets. Neither `Φ` nor `φ` has
+to preserve the brackets of other elements. Usually `a'` is `φ a` and `b'` is `φ b`. -/
 theorem map_lambdaBracket {K κ F : Type*} [CommRing K] [HasUniqueDiv K]
     {G : Matrix κ κ (deriv K κ).OperatorRing}
     {σ : PoissonBracket K (LaurentCoordinateAlgebra κ K)} (h : IsModeBracket H ρ)
@@ -268,12 +268,12 @@ theorem map_lambdaBracket {K κ F : Type*} [CommRing K] [HasUniqueDiv K]
     (hΦ : ∀ m P, Φ (mode m P) = mode m (φ P)) {a b : DifferentialPolynomial k ι}
     {a' b' : DifferentialPolynomial K κ}
     (hab : ∀ m ∈ (map φ hφ (lambdaBracket H a b) - lambdaBracket G a' b').toFinsupp.support,
-      ∀ n, Φ (ρ (mode m a) (mode n b)) = σ (mode m a') (mode n b')) :
+      Φ (ρ (mode m a) (mode (-1) b)) = σ (mode m a') (mode (-1) b')) :
     map φ hφ (lambdaBracket H a b) = lambdaBracket G a' b' :=
-  universalOperator_ext fun m hm ↦ CompletedLaurentSeries.ext fun n ↦ by
+  universalOperator_ext fun m hm ↦ by
     rw [← map_coeff_universalOperator_smul_single hφ hΦ,
       h.coeff_universalOperator_lambdaBracket_smul_single,
-      h'.coeff_universalOperator_lambdaBracket_smul_single, hab m hm]
+      h'.coeff_universalOperator_lambdaBracket_smul_single, sub_zero, hab m hm]
 
 end IsModeBracket
 
@@ -371,10 +371,9 @@ theorem coeff_lambdaBracket_jacobi [HasUniqueDiv k] (m n : ℕ)
     ((lambdaBracket H a c).toFinsupp.sum fun r g ↦ (lambdaBracket H b g).toFinsupp.sum fun s p ↦
         .single (r, s) p)) (W :=
     (lambdaBracket H a b).toFinsupp.sum fun i g ↦ (lambdaBracket H g c).toFinsupp.sum fun j p ↦
-        ∑ q ∈ antidiagonal j, .single (i + q.1, q.2) (j.choose q.1 • p)) fun m _ n _ ↦ by
+        ∑ q ∈ antidiagonal j, .single (i + q.1, q.2) (j.choose q.1 • p)) fun _ _ ↦ by
     rw [map_sub, h.universalBidifferential_nested, h.universalBidifferential_nested',
       h.universalBidifferential_comp]
-    refine CompletedLaurentSeries.ext fun l ↦ ?_
     simp [ρ.map_apply, Derivation.commutator_apply]
   replace key := DFunLike.congr_fun key (m, n)
   -- The conditions on the pairs of exponents are written as membership in finite sets, in the order

@@ -51,19 +51,20 @@ coefficients of its values at the monomials `tᵐ` are combinations of modes of 
   `(PQ)[m] = ∑ⱼ P[j] Q[m - 1 - j]`.
 * `TauCeti.DifferentialPolynomial.map_mode`: homomorphisms of differential algebras and of
   coordinate algebras which correspond on the indeterminates correspond on all modes.
-* `TauCeti.DifferentialPolynomial.universalValue_injective`,
-  `TauCeti.DifferentialPolynomial.mode_ext`: a differential polynomial is determined by its value at
-  the universal tuple, and by its modes, if `k` is torsion-free as an abelian group.
+* `TauCeti.DifferentialPolynomial.mode_neg_one_injective`,
+  `TauCeti.DifferentialPolynomial.universalValue_injective`: a differential polynomial is determined
+  by its mode of degree `-1`, and so by its value at the universal tuple, if `k` is torsion-free as
+  an abelian group.
 * `TauCeti.DifferentialPolynomial.lift_ofPowerSeries`: the value of a differential polynomial at a
   tuple of power series is a power series.
 * `TauCeti.DifferentialPolynomial.mode_mem_regularIdeal`: the modes `P[m]` with `m ≥ 0` vanish at
   tuples of power series.
 * `TauCeti.DifferentialPolynomial.coeff_universalOperator_smul_single`: the values of a differential
   operator at the monomials, in terms of modes.
-* `TauCeti.DifferentialPolynomial.universalOperator_ext`: a differential operator is determined by
-  these values, if `k` is torsion-free as an abelian group.
-* `TauCeti.DifferentialPolynomial.universalBidifferential_ext`: the same for bidifferential
-  operators and pairs of monomials.
+* `TauCeti.DifferentialPolynomial.universalBidifferential_ext`,
+  `TauCeti.DifferentialPolynomial.universalOperator_ext`: a bidifferential operator is determined by
+  the constant coefficients of its values at finitely many pairs of monomials, and a differential
+  operator by those at finitely many monomials, if `k` is torsion-free as an abelian group.
 
 ## References
 
@@ -81,7 +82,8 @@ open scoped LaurentSeries
 namespace TauCeti.DifferentialPolynomial
 
 open LaurentCoordinateAlgebra
-open CompletedLaurentSeries (coeff derivative ofLaurentSeries universalTuple)
+open CompletedLaurentSeries (coeff derivative iterate_derivative_ofLaurentSeries_single
+  ofLaurentSeries universalTuple)
 
 variable {k ι : Type*} [CommRing k]
 
@@ -228,21 +230,12 @@ theorem lift_ofPowerSeries (q : ι → PowerSeries R) (P : DifferentialPolynomia
     (map_lift (D := PowerSeries.derivative.restrictScalars k) q (HahnSeries.ofPowerSeriesAlg ℤ k)
       (fun f ↦ (relativeLaurentSeriesDerivation_ofPowerSeriesAlg k _ f).symm) P).symm
 
-/-- A differential polynomial whose value at the universal tuple vanishes has the value zero at
-every tuple of power series. -/
-private theorem lift_derivative_eq_zero (q : ι → PowerSeries R) {P : DifferentialPolynomial k ι}
-    (hP : universalValue k ι P = 0) :
-    lift (PowerSeries.derivative.restrictScalars k) q P = 0 := by
-  have hq : ∃ N, IsPoleBound (fun i ↦ (q i : R⸨X⸩)) N :=
-    ⟨0, isPoleBound_zero_iff.2 fun i ↦ ⟨q i, rfl⟩⟩
-  refine HahnSeries.ofPowerSeries_injective (Γ := ℤ) ?_
-  rw [← lift_ofPowerSeries, map_zero, ← mapCoeff_eval_universalValue _ hq, hP, map_zero]
-
 variable (k ι) in
-/-- **A differential polynomial is determined by its value at the universal tuple.** The abelian
-group `k` has to be torsion-free: in characteristic `p` the `p`-th derivative of an indeterminate
-has the value zero. -/
-theorem universalValue_injective [HasUniqueDiv k] : Function.Injective (universalValue k ι) := by
+/-- **A differential polynomial is determined by its mode of degree `-1`**, the constant coefficient
+of its value at the universal tuple. The abelian group `k` has to be torsion-free: in characteristic
+`p` the `p`-th derivative of an indeterminate has the value zero. -/
+theorem mode_neg_one_injective [HasUniqueDiv k] :
+    Function.Injective (mode (k := k) (ι := ι) (-1)) := by
   refine (injective_iff_map_eq_zero _).2 fun P hP ↦ ?_
   -- At the tuple `qᵢ = ∑ₙ y_(i,n) tⁿ`, the constant term of the `n`-th derivative is `n! y_(i,n)`.
   let q (i : ι) : PowerSeries (MvPolynomial (ι × ℕ) k) := .mk fun n ↦ X (i, n)
@@ -253,8 +246,17 @@ theorem universalValue_injective [HasUniqueDiv k] : Function.Injective (universa
     · simp [MvPolynomial.algHom_C, IsScalarTower.algebraMap_apply k (MvPolynomial (ι × ℕ) k)
         (PowerSeries (MvPolynomial (ι × ℕ) k))]
     · simp [q, Derivation.coe_restrictScalars, PowerSeries.constantCoeff_iterate_derivative]
+  -- This constant term is the value of the mode of degree `-1`, so it vanishes for `P`.
+  have h0 :
+      PowerSeries.constantCoeff (lift (PowerSeries.derivative.restrictScalars k) q P) = 0 := by
+    have h := eval_mode (k := k) (fun i ↦ (q i : (MvPolynomial (ι × ℕ) k)⸨X⸩))
+      ⟨0, isPoleBound_zero_iff.2 fun i ↦ ⟨q i, rfl⟩⟩ (-1) P
+    rw [hP, map_zero, lift_ofPowerSeries, sub_self] at h
+    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply,
+      ← HahnSeries.ofPowerSeries_apply_coeff (Γ := ℤ)]
+    exact_mod_cast h.symm
   have h : rescale (fun p : ι × ℕ ↦ (p.2.factorial : k)) P = 0 := by
-    simpa [lift_derivative_eq_zero q hP] using congr($hq P).symm
+    simpa [h0] using congr($hq P).symm
   -- So every coefficient of `P` vanishes after multiplication by a product of factorials.
   ext m
   replace h := congrArg (·.coeff m) h
@@ -264,12 +266,12 @@ theorem universalValue_injective [HasUniqueDiv k] : Function.Injective (universa
   exact (nsmul_eq_zero_iff_right <| Finset.prod_ne_zero_iff.2 fun _ _ ↦
     pow_ne_zero _ (Nat.factorial_ne_zero _)).1 h
 
-/-- **A differential polynomial is determined by its modes**, if the abelian group `k` is
-torsion-free. -/
-theorem mode_ext [HasUniqueDiv k] {P Q : DifferentialPolynomial k ι}
-    (h : ∀ m, mode m P = mode m Q) : P = Q :=
-  universalValue_injective k ι <| CompletedLaurentSeries.ext fun j ↦ by
-    rw [coeff_universalValue, coeff_universalValue, h]
+variable (k ι) in
+/-- **A differential polynomial is determined by its value at the universal tuple**, if the abelian
+group `k` is torsion-free. By `TauCeti.DifferentialPolynomial.mode_neg_one_injective` the constant
+coefficient of the value suffices. -/
+theorem universalValue_injective [HasUniqueDiv k] : Function.Injective (universalValue k ι) :=
+  fun P Q h ↦ mode_neg_one_injective k ι (by rw [mode_apply, mode_apply, h])
 
 /-- **The modes of nonnegative degree vanish at tuples of power series.** -/
 theorem mode_mem_regularIdeal {m : ℤ} (hm : 0 ≤ m) (P : DifferentialPolynomial k ι) :
@@ -351,26 +353,6 @@ theorem universalOperator_smul_eq_sum (P : (deriv k ι).OperatorRing)
   simp only [universalOperator_monomial, monomial_smul, Derivation.coe_restrictScalars, Finsupp.sum,
     OreExtension.coeff_def]
 
-/-- **A differential operator is determined by its values at the monomials** at the universal tuple:
-two operators are equal if they have the same value at `tᵐ` for the orders `m` of the terms of their
-difference. As in `TauCeti.DifferentialPolynomial.universalValue_injective`, the abelian group `k`
-has to be torsion-free. -/
-theorem universalOperator_ext [HasUniqueDiv k] {P Q : (deriv k ι).OperatorRing}
-    (h : ∀ m ∈ (P - Q).toFinsupp.support,
-      universalOperator k ι P • ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1) =
-        universalOperator k ι Q • ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1)) : P = Q := by
-  rw [← sub_eq_zero]
-  refine OreExtension.ext fun r ↦ universalValue_injective k ι ?_
-  rw [OreExtension.coeff_zero, map_zero]
-  by_cases hr : r ∈ (P - Q).toFinsupp.support
-  · refine CompletedLaurentSeries.eq_zero_of_forall_sum_mul_iterate_derivative_single
-      (x := fun r ↦ universalValue k ι (OreExtension.coeff (P - Q) r)) (fun m hm ↦ ?_) hr
-    have h' := universalOperator_smul_eq_sum (P - Q)
-      (ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1))
-    rw [map_sub, sub_smul, h m hm, sub_self] at h'
-    simpa only [Finsupp.sum, OreExtension.coeff_def] using h'.symm
-  · rw [OreExtension.coeff_def, Finsupp.notMem_support_iff.1 hr, map_zero]
-
 /-- **The values of a differential operator at the monomials are natural.** If a homomorphism `Φ`
 sends the modes of every `P` to those of `φ P`, then it sends the coefficients of the values of an
 operator to those of its image under `φ`. The rings of constants may differ, and `Φ` only has to be
@@ -418,39 +400,67 @@ theorem universalBidifferential_single (x y : CompletedLaurentSeries ι k) (p : 
   simp [universalBidifferential_apply]
 
 /-- **A bidifferential operator is determined by its values at the pairs of monomials** `tᵐ` and
-`tⁿ` at the universal tuple: it suffices that `m` runs over the orders in `x`, and `n` over the
-orders in `y`, of the terms of the difference. As in
-`TauCeti.DifferentialPolynomial.universalOperator_ext`, the abelian group `k` has to be
+`tⁿ` at the universal tuple. It suffices to compare the constant coefficients of the values, for the
+pairs `(m, n)` of orders in `x` and `y` of the terms of the difference. As in
+`TauCeti.DifferentialPolynomial.mode_neg_one_injective`, the abelian group `k` has to be
 torsion-free. -/
 theorem universalBidifferential_ext [HasUniqueDiv k]
     {Z W : ℕ × ℕ →₀ DifferentialPolynomial k ι}
-    (h : ∀ m ∈ (Z - W).support.image Prod.fst, ∀ n ∈ (Z - W).support.image Prod.snd,
-      universalBidifferential (ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1))
-          (ofLaurentSeries ι k (HahnSeries.single (n : ℤ) 1)) Z =
-        universalBidifferential (ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1))
-          (ofLaurentSeries ι k (HahnSeries.single (n : ℤ) 1)) W) : Z = W := by
-  classical
+    (h : ∀ p ∈ (Z - W).support,
+      coeff 0 (universalBidifferential (ofLaurentSeries ι k (HahnSeries.single (p.1 : ℤ) 1))
+          (ofLaurentSeries ι k (HahnSeries.single (p.2 : ℤ) 1)) Z) =
+        coeff 0 (universalBidifferential (ofLaurentSeries ι k (HahnSeries.single (p.1 : ℤ) 1))
+          (ofLaurentSeries ι k (HahnSeries.single (p.2 : ℤ) 1)) W)) : Z = W := by
   rw [← sub_eq_zero]
-  set Y := Z - W with hY
-  have h' (m : ℕ) (hm : m ∈ Y.support.image Prod.fst) (n : ℕ) (hn : n ∈ Y.support.image Prod.snd) :
-      ∑ s ∈ Y.support.image Prod.snd, (∑ r ∈ Y.support.image Prod.fst,
-      universalValue k ι (Y (r, s)) *
-        (derivative ι k)^[r] (ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1))) *
-          (derivative ι k)^[s] (ofLaurentSeries ι k (HahnSeries.single (n : ℤ) 1)) = 0 := by
-    rw [← sub_eq_zero.2 (h m hm n hn), ← map_sub, ← hY, universalBidifferential_apply,
-      Finsupp.sum_of_support_subset Y (s := Y.support.image Prod.fst ×ˢ Y.support.image Prod.snd)
-        Finset.subset_product _ (by simp), Finset.sum_product_right]
-    simp [Finset.sum_mul, mul_assoc]
-  ext1 ⟨r, s⟩
   by_contra hne
-  have hmem : (r, s) ∈ Y.support := Finsupp.mem_support_iff.2 hne
-  refine hne (universalValue_injective k ι ?_)
-  rw [zero_apply, map_zero]
-  -- The differential operators in `y`, and then those in `x`, are determined by these values.
-  exact CompletedLaurentSeries.eq_zero_of_forall_sum_mul_iterate_derivative_single
-    (x := fun r ↦ universalValue k ι (Y (r, s))) (fun m hm ↦
-      CompletedLaurentSeries.eq_zero_of_forall_sum_mul_iterate_derivative_single (h' m hm)
-        (Finset.mem_image_of_mem _ hmem))
-    (Finset.mem_image_of_mem _ hmem)
+  -- For a minimal pair `p` of orders, only the term of order `p` contributes at `p`: the
+  -- derivatives of a monomial `tᵐ` of order greater than `m` vanish.
+  obtain ⟨p, hp⟩ := (Z - W).support.exists_minimal (Finsupp.support_nonempty_iff.2 hne)
+  have hD (r : ℕ) : (derivative ι k)^[r] (ofLaurentSeries ι k (HahnSeries.single (r : ℤ) 1)) =
+      r.factorial • 1 := by
+    simp [iterate_derivative_ofLaurentSeries_single, descPochhammer_eval_eq_descFactorial,
+      Nat.descFactorial_self]
+  have hD' {m r : ℕ} (hmr : m < r) :
+      (derivative ι k)^[r] (ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1)) = 0 := by
+    simp [iterate_derivative_ofLaurentSeries_single, descPochhammer_eval_eq_descFactorial,
+      Nat.descFactorial_eq_zero_iff_lt.2 hmr]
+  have h0 := sub_eq_zero.2 (h p hp.1)
+  rw [← map_sub, ← map_sub, universalBidifferential_apply, Finsupp.sum,
+    Finset.sum_eq_single_of_mem p hp.1 fun q hq hqp ↦ ?_] at h0
+  · have hn : (p.1.factorial * p.2.factorial) • (Z - W) p = 0 := mode_neg_one_injective k ι <| by
+      rw [map_zero, ← h0, mode_apply, hD, hD, sub_self, map_nsmul, smul_mul_smul_comm, one_mul,
+        mul_smul_comm, mul_one]
+    have : HasUniqueDiv (DifferentialPolynomial k ι) := .of_isTorsionFree ℕ _
+    exact Finsupp.mem_support_iff.1 hp.1 <| (nsmul_eq_zero_iff_right <|
+      mul_ne_zero (Nat.factorial_ne_zero _) (Nat.factorial_ne_zero _)).1 hn
+  · rcases not_and_or.1 fun hle : q.1 ≤ p.1 ∧ q.2 ≤ p.2 ↦ hqp (hp.eq_of_le hq hle) with hlt | hlt
+    · rw [hD' (not_le.1 hlt), zero_mul, mul_zero]
+    · rw [hD' (not_le.1 hlt), mul_zero, mul_zero]
+
+/-- **A differential operator is determined by its values at the monomials** at the universal tuple:
+two operators are equal if their values at `tᵐ` have the same constant coefficient for the orders
+`m` of the terms of their difference. As in
+`TauCeti.DifferentialPolynomial.mode_neg_one_injective`, the abelian group `k` has to be
+torsion-free. -/
+theorem universalOperator_ext [HasUniqueDiv k] {P Q : (deriv k ι).OperatorRing}
+    (h : ∀ m ∈ (P - Q).toFinsupp.support,
+      coeff 0 (universalOperator k ι P • ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1)) =
+        coeff 0 (universalOperator k ι Q • ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1))) :
+    P = Q := by
+  -- A differential operator is a bidifferential operator of order zero in the second variable.
+  let j : ℕ ↪ ℕ × ℕ := .sectL ℕ 0
+  have hj (R : (deriv k ι).OperatorRing) (m : ℕ) :
+      universalBidifferential (ofLaurentSeries ι k (HahnSeries.single ((j m).1 : ℤ) 1))
+          (ofLaurentSeries ι k (HahnSeries.single ((j m).2 : ℤ) 1)) (R.toFinsupp.embDomain j) =
+        universalOperator k ι R • ofLaurentSeries ι k (HahnSeries.single (m : ℤ) 1) := by
+    simp [universalBidifferential_apply, universalOperator_smul_eq_sum, Finsupp.sum_embDomain, j]
+  refine OreExtension.toFinsupp_injective <| Finsupp.embDomain_injective j <|
+    universalBidifferential_ext fun p hp ↦ ?_
+  have hsub :
+      P.toFinsupp.embDomain j - Q.toFinsupp.embDomain j = (P - Q).toFinsupp.embDomain j := by
+    rw [sub_eq_iff_eq_add, ← Finsupp.embDomain_add, ← OreExtension.toFinsupp_add, sub_add_cancel]
+  rw [hsub, Finsupp.support_embDomain, Finset.mem_map] at hp
+  obtain ⟨m, hm, rfl⟩ := hp
+  rw [hj, hj, h m hm]
 
 end TauCeti.DifferentialPolynomial

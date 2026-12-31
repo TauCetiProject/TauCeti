@@ -60,7 +60,8 @@ decomposition `𝔤 = [f, 𝔤] ⊕ ker (ad e)`, bracketing with `f` takes the p
 * `IsSl2Triple.normalFormGauge`: the element `x` whose exponential carries a connection to its
   normal form.
 * `IsSl2Triple.normalForm`: the normal form of a connection.
-* `TauCeti.sliceConnection`: the connection `f + ∑ j, q j ⊗ p j` with coefficients `q`.
+* `TauCeti.sliceConnection`: the connection `f + ∑ j, q j ⊗ p j` with coefficients `q`, for vectors
+  `f` and `p j` of any module.
 * `IsSl2Triple.normalFormCoordinates`: the coefficients of the normal form of a connection in a
   basis of `ker (ad e)`.
 
@@ -135,18 +136,24 @@ namespace TauCeti
 
 section SliceConnection
 
-variable {K 𝔤 ν : Type*} [CommRing K] [LieRing 𝔤] [LieAlgebra K 𝔤] [Fintype ν]
-  {B B' : Type*} [CommRing B] [Algebra K B] [CommRing B'] [Algebra K B']
+variable {K V ν B : Type*} [CommSemiring K] [AddCommMonoid V] [Module K V] [Fintype ν]
+  [Semiring B] [Algebra K B]
 
-/-- The element `f + ∑ j, q j ⊗ p j` of `B ⊗ 𝔤`, for a finite family `p` in `𝔤` and coefficients
-`q j ∈ B`. When `p` is a basis of `ker (ad e)` for an `sl₂` triple `(h, e, f)`, the connections
-`δ + f + ∑ j, q j ⊗ p j` are the Drinfeld–Sokolov normal forms. -/
-noncomputable def sliceConnection (f : 𝔤) (p : ν → 𝔤) (q : ν → B) : B ⊗[K] 𝔤 :=
+/-- The element `f + ∑ j, q j ⊗ p j` of `B ⊗ V`, for a finite family `p` in a module `V` and
+coefficients `q j ∈ B`. When `V` is a Lie algebra and `p` is a basis of `ker (ad e)` for an `sl₂`
+triple `(h, e, f)`, the connections `δ + f + ∑ j, q j ⊗ p j` are the Drinfeld–Sokolov normal
+forms. -/
+noncomputable def sliceConnection (f : V) (p : ν → V) (q : ν → B) : B ⊗[K] V :=
   1 ⊗ₜ f + ∑ j, q j ⊗ₜ p j
 
-theorem sliceConnection_def (f : 𝔤) (p : ν → 𝔤) (q : ν → B) :
+theorem sliceConnection_def (f : V) (p : ν → V) (q : ν → B) :
     sliceConnection f p q = 1 ⊗ₜ[K] f + ∑ j, q j ⊗ₜ p j :=
   (rfl)
+
+section Lie
+
+variable {K 𝔤 ν : Type*} [CommRing K] [LieRing 𝔤] [LieAlgebra K 𝔤] [Fintype ν]
+  {B B' : Type*} [CommRing B] [Algebra K B] [CommRing B'] [Algebra K B']
 
 /-- The connections in the slice are natural in the coefficient algebra. -/
 @[simp]
@@ -155,19 +162,24 @@ theorem map_sliceConnection (g : B →ₐ[K] B') (f : 𝔤) (p : ν → 𝔤) (q
       (sliceConnection f p fun j ↦ g (q j) : B' ⊗[K] 𝔤) := by
   simp [sliceConnection]
 
+end Lie
+
+variable {K V ν B : Type*} [CommRing K] [AddCommGroup V] [Module K V] [Fintype ν]
+  [Ring B] [Algebra K B]
+
 /-- For a family `p` in a submodule `P`, the difference of `f + ∑ j, q j ⊗ p j` and `f` lies in the
 scalar extension of `P`. -/
-theorem sliceConnection_sub_mem_baseChange {P : Submodule K 𝔤} (f : 𝔤) {p : ν → 𝔤}
+theorem sliceConnection_sub_mem_baseChange {P : Submodule K V} (f : V) {p : ν → V}
     (hp : ∀ j, p j ∈ P) (q : ν → B) : sliceConnection f p q - 1 ⊗ₜ[K] f ∈ P.baseChange B := by
   rw [sliceConnection_def, add_sub_cancel_left]
   exact sum_mem fun j _ ↦ Submodule.tmul_mem_baseChange_of_mem _ (hp j)
 
 /-- If `B` is flat over `K` and `p` is a basis of a submodule, the coefficients `q j ∈ B` are
 determined by the element `f + ∑ j, q j ⊗ p j`. -/
-theorem sliceConnection_injective [Module.Flat K B] {P : Submodule K 𝔤} (f : 𝔤)
+theorem sliceConnection_injective [Module.Flat K B] {P : Submodule K V} (f : V)
     (p : Module.Basis ν K P) : Function.Injective
-      fun q : ν → B ↦ (sliceConnection f (fun j ↦ (p j : 𝔤)) q : B ⊗[K] 𝔤) := fun q q' h ↦ by
-  have h : ∑ j, q j ⊗ₜ[K] (p j : 𝔤) = ∑ j, q' j ⊗ₜ[K] (p j : 𝔤) := by
+      fun q : ν → B ↦ (sliceConnection f (fun j ↦ (p j : V)) q : B ⊗[K] V) := fun q q' h ↦ by
+  have h : ∑ j, q j ⊗ₜ[K] (p j : V) = ∑ j, q' j ⊗ₜ[K] (p j : V) := by
     simpa [sliceConnection_def] using h
   exact (Submodule.existsUnique_eq_sum_tmul_of_mem_baseChange p
     (sum_mem fun j _ ↦ Submodule.tmul_mem_baseChange_of_mem _ (p j).property)).unique rfl h
