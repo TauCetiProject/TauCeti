@@ -9,9 +9,9 @@ public import Mathlib.CategoryTheory.Generator.Basic
 public import Mathlib.CategoryTheory.RepresentedBy
 public import TauCeti.CategoryTheory.HalfExact.Basic
 import Mathlib.CategoryTheory.Functor.OfSequence
-import Mathlib.CategoryTheory.Limits.EssentiallySmall
-import Mathlib.Logic.Equiv.Nat
+import TauCeti.CategoryTheory.HalfExact.WeakColimits
 import TauCeti.CategoryTheory.Limits.Types.Products
+import TauCeti.CategoryTheory.Limits.WeakLimits.WeakCoequalizers
 
 /-!
 # Brown representability for half-exact functors
@@ -41,11 +41,12 @@ weak colimit of the sequence. A morphism between pairs universal on `G` is an is
 the construction to `(Y ⨿ X, (v, u))` to see that `v` is a pullback of `u`, and to a weak
 coequalizer of `f, g : Y ⟶ X` with `F(f)(u) = F(g)(u)` to see that `f = g`.
 
-## Main results
+The two steps on weak coequalizers and on weak sequential colimits are in
+`TauCeti.CategoryTheory.HalfExact.WeakColimits`.
+
+## Main result
 
 * `CategoryTheory.Functor.IsHalfExact.exists_isRepresentedBy`: the representability theorem.
-* `CategoryTheory.Functor.IsHalfExact.exists_map_ι_eq`: a half-exact functor is surjective onto the
-  compatible families of a weak sequential colimit.
 
 ## References
 
@@ -66,117 +67,24 @@ open CategoryTheory Limits Opposite TauCeti
 
 namespace CategoryTheory.Functor
 
-section WeakCoequalizer
-
-variable {C : Type*} [Category* C] {J : Type*} [HasCoproductsOfShape (J × Bool) C] {A : J → C}
-  {B : C}
-
-/-- The morphism from two copies of each `A j` to `B` given by a family of parallel pairs
-`f j, g j : A j ⟶ B`. -/
-private noncomputable abbrev pairsDesc (f g : ∀ j, A j ⟶ B) : (∐ fun p : J × Bool ↦ A p.1) ⟶ B :=
-  Sigma.desc fun p ↦ cond p.2 (f p.1) (g p.1)
-
-variable [HasCoproductsOfShape J C]
-
-/-- Commutative squares on `pairsDesc f g` and the codiagonal of `∐ A`, in terms of `f` and `g`. -/
-private lemma pairsDesc_comp_eq_iff (f g : ∀ j, A j ⟶ B) {Z : C} (h : B ⟶ Z) (h' : ∐ A ⟶ Z) :
-    pairsDesc f g ≫ h = pairsDesc (Sigma.ι A) (Sigma.ι A) ≫ h' ↔
-      ∀ j, f j ≫ h = Sigma.ι A j ≫ h' ∧ g j ≫ h = Sigma.ι A j ≫ h' := by
-  refine ⟨fun w j ↦ ⟨?_, ?_⟩, fun w ↦ Sigma.hom_ext _ _ fun
-    | (j, true) => by simpa using (w j).1
-    | (j, false) => by simpa using (w j).2⟩
-  · simpa using Sigma.ι (fun p : J × Bool ↦ A p.1) (j, true) ≫= w
-  · simpa using Sigma.ι (fun p : J × Bool ↦ A p.1) (j, false) ≫= w
-
-/-- Every family of parallel pairs `f j, g j : A j ⟶ B` has a joint weak coequalizer: the weak
-pushout of the morphism from two copies of the `A j` to `B` along the codiagonal of `∐ A`. -/
-private lemma exists_weakCoequalizer [HasWeakPullbacks Cᵒᵖ] (f g : ∀ j, A j ⟶ B) :
-    ∃ (Q : C) (q : B ⟶ Q), (∀ j, f j ≫ q = g j ≫ q) ∧
-      ∀ ⦃Z : C⦄ (h : B ⟶ Z), (∀ j, f j ≫ h = g j ≫ h) → ∃ d : Q ⟶ Z, q ≫ d = h := by
-  obtain ⟨Q, q, r, hQ⟩ := exists_isWeakPushout (pairsDesc f g) (pairsDesc (Sigma.ι A) (Sigma.ι A))
-  have hq := (pairsDesc_comp_eq_iff f g q r).1 hQ.w
-  refine ⟨Q, q, fun j ↦ (hq j).1.trans (hq j).2.symm, fun Z h hh ↦ ?_⟩
-  obtain ⟨d, hd, -⟩ := hQ.exists_desc h (Sigma.desc fun j ↦ f j ≫ h)
-    ((pairsDesc_comp_eq_iff f g _ _).2 (by simp [hh]))
-  exact ⟨d, hd⟩
-
-/-- Let `F` be a half-exact functor taking coproducts to products, and `q : B ⟶ Q` a joint weak
-coequalizer of a family of parallel pairs `f j, g j : A j ⟶ B`. Every element over `B` equalized by
-all pairs comes from an element over `Q`. -/
-private lemma IsHalfExact.exists_map_eq_of_weakCoequalizer {F : Cᵒᵖ ⥤ Type w}
-    (hF : F.IsHalfExact) [PreservesLimitsOfShape (Discrete (J × Bool)) F]
-    [PreservesLimitsOfShape (Discrete J) F] {Q : C} {f g : ∀ j, A j ⟶ B} {q : B ⟶ Q}
-    (hq : ∀ j, f j ≫ q = g j ≫ q)
-    (hd : ∀ ⦃Z : C⦄ (h : B ⟶ Z), (∀ j, f j ≫ h = g j ≫ h) → ∃ d : Q ⟶ Z, q ≫ d = h)
-    (b : F.obj (op B)) (hb : ∀ j, F.map (f j).op b = F.map (g j).op b) :
-    ∃ x : F.obj (op Q), F.map q.op x = b := by
-  -- `Q` is also the corner of a weak pushout along the codiagonal of `∐ A`.
-  have hQ : IsWeakPushout (pairsDesc f g) (pairsDesc (Sigma.ι A) (Sigma.ι A)) q
-      (Sigma.desc fun j ↦ f j ≫ q) := by
-    refine isWeakPushout_iff.2 ⟨(pairsDesc_comp_eq_iff f g _ _).2 (by simp [hq]), fun Z h h' w ↦ ?_⟩
-    have hh := (pairsDesc_comp_eq_iff f g h h').1 w
-    obtain ⟨d, rfl⟩ := hd h fun j ↦ (hh j).1.trans (hh j).2.symm
-    exact ⟨d, rfl, Sigma.hom_ext _ _ fun j ↦ by simpa using (hh j).1⟩
-  obtain ⟨y, hy⟩ := (F.bijective_map_op_sigma_ι A).2 fun j ↦ F.map (f j).op b
-  replace hy (j : J) : F.map (Sigma.ι A j).op y = F.map (f j).op b := congrFun hy j
-  obtain ⟨x, hx, -⟩ := hF.exists_map_eq hQ b y
-    ((F.bijective_map_op_sigma_ι fun p : J × Bool ↦ A p.1).1 (funext (by
-      simp [← map_comp_apply, ← op_comp, hb, hy])))
-  exact ⟨x, hx⟩
-
-end WeakCoequalizer
-
-/-- **A half-exact functor is surjective onto the compatible families of a weak sequential
-colimit.** Let `F` be a half-exact contravariant functor to types taking coproducts indexed by
-`ℕ` to products. If `c` is a weak colimit of `D : ℕ ⥤ C`, every family of elements of the `F(D n)`
-compatible with the restrictions comes from an element of `F(c.pt)`. -/
-theorem IsHalfExact.exists_map_ι_eq {C : Type*} [Category* C] {F : Cᵒᵖ ⥤ Type w}
-    (hF : F.IsHalfExact) [HasCoproductsOfShape ℕ C] [PreservesLimitsOfShape (Discrete ℕ) F]
-    {D : ℕ ⥤ C} (c : Cocone D)
-    (hc : ∀ s : Cocone D, ∃ d : c.pt ⟶ s.pt, ∀ n, c.ι.app n ≫ d = s.ι.app n)
-    (x : ∀ n, F.obj (op (D.obj n)))
-    (hx : ∀ n, F.map (D.map (homOfLE n.le_succ)).op (x (n + 1)) = x n) :
-    ∃ y : F.obj (op c.pt), ∀ n, F.map (c.ι.app n).op y = x n := by
-  let e : ℕ ≃ ℕ × Bool := Equiv.boolProdNatEquivNat.symm.trans (Equiv.prodComm _ _)
-  have : HasCoproductsOfShape (ℕ × Bool) C :=
-    hasColimitsOfShape_of_equivalence (Discrete.equivalence e)
-  have : PreservesLimitsOfShape (Discrete (ℕ × Bool)) F :=
-    preservesLimitsOfShape_of_equiv (Discrete.equivalence e) F
-  obtain ⟨b, hb⟩ := (F.bijective_map_op_sigma_ι D.obj).2 x
-  replace hb (n : ℕ) : F.map (Sigma.ι D.obj n).op b = x n := congrFun hb n
-  -- `∐ D ⟶ c.pt` is a joint weak coequalizer of `D n ⟶ ∐ D` and `D n ⟶ D (n + 1) ⟶ ∐ D`.
-  obtain ⟨y, hy⟩ := hF.exists_map_eq_of_weakCoequalizer (f := Sigma.ι D.obj)
-    (g := fun n ↦ D.map (homOfLE n.le_succ) ≫ Sigma.ι D.obj (n + 1)) (q := Sigma.desc c.ι.app)
-    (fun n ↦ by simp) (fun Z h hh ↦ by
-      obtain ⟨d, hd⟩ := hc ⟨Z, NatTrans.ofSequence (fun n ↦ Sigma.ι D.obj n ≫ h)
-        fun n ↦ by simpa using (hh n).symm⟩
-      exact ⟨d, Sigma.hom_ext _ _ fun n ↦ by simpa using hd n⟩)
-    b fun n ↦ by rw [op_comp, map_comp_apply, hb, hb, hx]
-  exact ⟨y, fun n ↦ by rw [← hb n, ← hy, ← map_comp_apply, ← op_comp, Sigma.ι_comp_desc]⟩
-
 section Construction
 
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{v} C] {F : Cᵒᵖ ⥤ Type w}
   [∀ J : Type v, PreservesLimitsOfShape (Discrete J) F] {ι : Type v} (G : ι → C)
 
-/-- Two elements over `X` and `Y` are pullbacks of one element, over a coproduct of `X` and `Y`. -/
-private lemma exists_binary {X Y : C} (x : F.obj (op X)) (y : F.obj (op Y)) :
-    ∃ (W : C) (a : X ⟶ W) (b : Y ⟶ W) (w : F.obj (op W)), F.map a.op w = x ∧ F.map b.op w = y := by
-  let A : ULift.{v} Bool → C := fun j ↦ cond j.down X Y
-  obtain ⟨w, hw⟩ := (F.bijective_map_op_sigma_ι A).2 fun
-    | ⟨true⟩ => x
-    | ⟨false⟩ => y
-  exact ⟨∐ A, Sigma.ι A ⟨true⟩, Sigma.ι A ⟨false⟩, w, congrFun hw ⟨true⟩, congrFun hw ⟨false⟩⟩
-
 /-- The first stage of the construction: an element `u` over some `X` which pulls back to `v` and of
 which every element over every `G i` is a pullback. -/
-private lemma exists_surjective [∀ i, Small.{v} (F.obj (op (G i)))] {Y : C} (v : F.obj (op Y)) :
+private lemma exists_surjective [HasBinaryCoproducts C]
+    [PreservesLimitsOfShape (Discrete WalkingPair) F] [∀ i, Small.{v} (F.obj (op (G i)))] {Y : C}
+    (v : F.obj (op Y)) :
     ∃ (X : C) (u : F.obj (op X)) (h : Y ⟶ X), F.map h.op u = v ∧
       ∀ i, Function.Surjective fun g : G i ⟶ X ↦ F.map g.op u := by
   let A : (Σ i, Shrink.{v} (F.obj (op (G i)))) → C := fun p ↦ G p.1
   obtain ⟨x, hx⟩ := (F.bijective_map_op_sigma_ι A).2 fun p ↦ (equivShrink _).symm p.2
-  obtain ⟨X, h, k, u, hv, hu⟩ := exists_binary v x
-  refine ⟨X, u, h, hv, fun i y ↦ ⟨Sigma.ι A ⟨i, equivShrink _ y⟩ ≫ k, ?_⟩⟩
+  obtain ⟨u, hu⟩ := (F.bijective_map_op_coprod_inl_coprod_inr Y (∐ A)).2 (v, x)
+  obtain ⟨hv, hu⟩ := Prod.ext_iff.1 hu
+  dsimp only at hv hu
+  refine ⟨Y ⨿ ∐ A, u, coprod.inl, hv, fun i y ↦ ⟨Sigma.ι A ⟨i, equivShrink _ y⟩ ≫ coprod.inr, ?_⟩⟩
   simpa [hu] using (congrFun hx ⟨i, equivShrink _ y⟩).trans (Equiv.symm_apply_apply _ y)
 
 variable [HasWeakPullbacks Cᵒᵖ]
@@ -214,7 +122,8 @@ private lemma IsHalfExact.exists_sequence (hF : F.IsHalfExact) {X : C} (u : F.ob
 
 /-- Every element `v` over `Y` is the pullback of an element `u` over some `X` for which
 `g ↦ F(g)(u)` is a bijection `(G i ⟶ X) → F(G i)` for every `i`. -/
-private lemma IsHalfExact.exists_hom_bijective (hF : F.IsHalfExact)
+private lemma IsHalfExact.exists_hom_bijective [HasBinaryCoproducts C]
+    [PreservesLimitsOfShape (Discrete WalkingPair) F] (hF : F.IsHalfExact)
     (hseq : ∀ D : ℕ ⥤ C, ∃ c : Cocone D,
       (∀ s : Cocone D, ∃ d : c.pt ⟶ s.pt, ∀ n, c.ι.app n ≫ d = s.ι.app n) ∧
       ∀ i (g : G i ⟶ c.pt), ∃ (n : ℕ) (g' : G i ⟶ D.obj n), g' ≫ c.ι.app n = g)
@@ -262,6 +171,9 @@ theorem IsHalfExact.exists_isRepresentedBy (hF : F.IsHalfExact)
       (∀ s : Cocone D, ∃ d : c.pt ⟶ s.pt, ∀ n, c.ι.app n ≫ d = s.ι.app n) ∧
       ∀ i (g : G i ⟶ c.pt), ∃ (n : ℕ) (g' : G i ⟶ D.obj n), g' ≫ c.ι.app n = g) :
     ∃ (X : C) (u : F.obj (op X)), F.IsRepresentedBy u := by
+  have := hasFiniteCoproducts_of_hasCoproducts.{v} C
+  have : PreservesLimitsOfShape (Discrete WalkingPair) F :=
+    preservesLimitsOfShape_of_equiv (Discrete.equivalence Equiv.ulift.{v}) F
   -- A morphism between two pairs which are universal on `G` is an isomorphism.
   have key {X X' : C} {u : F.obj (op X)} {u' : F.obj (op X')} (k : X ⟶ X')
       (hk : F.map k.op u' = u) (hu : ∀ i, Function.Bijective fun g : G i ⟶ X ↦ F.map g.op u)
@@ -277,11 +189,13 @@ theorem IsHalfExact.exists_isRepresentedBy (hF : F.IsHalfExact)
     obtain ⟨X', u', h, hh, hu'⟩ := hF.exists_hom_bijective G hseq x
     have := key (q ≫ h) (by simp [hh, hx]) hu hu'
     exact (cancel_mono (q ≫ h)).1 (by rw [reassoc_of% hq ⟨⟩])
-  · obtain ⟨W, a, b, w, hv, hw⟩ := exists_binary v u
+  · obtain ⟨w, hw⟩ := (F.bijective_map_op_coprod_inl_coprod_inr Y X).2 (v, u)
+    obtain ⟨hv, hw⟩ := Prod.ext_iff.1 hw
+    dsimp only at hv hw
     obtain ⟨X', u', h, hh, hu'⟩ := hF.exists_hom_bijective G hseq w
-    obtain ⟨l, -, hl⟩ := (key (b ≫ h) (by simp [hh, hw]) hu hu').out
+    obtain ⟨l, -, hl⟩ := (key (coprod.inr ≫ h) (by simp [hh, hw]) hu hu').out
     have hl' : F.map l.op u = u' := by
       simp [← hw, ← hh, ← map_comp_apply, ← op_comp, hl]
-    exact ⟨a ≫ h ≫ l, by simp [hl', hh, hv]⟩
+    exact ⟨coprod.inl ≫ h ≫ l, by simp [hl', hh, hv]⟩
 
 end CategoryTheory.Functor

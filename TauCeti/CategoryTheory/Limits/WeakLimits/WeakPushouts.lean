@@ -87,19 +87,23 @@ protected theorem flip (h : IsWeakPushout f g i j) : IsWeakPushout g f j i :=
   isWeakPushout_iff.2 ⟨h.w.symm, fun _ b b' hb ↦
     (h.exists_desc b' b hb.symm).imp fun _ hd ↦ hd.symm⟩
 
-/-- A square isomorphic to a weak pushout along isomorphisms of its two middle objects and of its
-source is a weak pushout, with the same corner. -/
-theorem of_iso (h : IsWeakPushout f g i j) {A₁ B₁ B₁' : C} (e : A₁ ≅ A) (e₁ : B₁ ≅ B)
-    (e₂ : B₁' ≅ B') {f₁ : A₁ ⟶ B₁} {g₁ : A₁ ⟶ B₁'} (hf : f₁ ≫ e₁.hom = e.hom ≫ f)
-    (hg : g₁ ≫ e₂.hom = e.hom ≫ g) : IsWeakPushout f₁ g₁ (e₁.hom ≫ i) (e₂.hom ≫ j) := by
-  refine isWeakPushout_iff.2 ⟨by rw [reassoc_of% hf, reassoc_of% hg, h.w], fun Z b b' hb ↦ ?_⟩
+/-- A square isomorphic to a weak pushout square is a weak pushout. -/
+theorem of_iso (h : IsWeakPushout f g i j) {A₁ B₁ B₁' P₁ : C} (e : A₁ ≅ A) (e₁ : B₁ ≅ B)
+    (e₂ : B₁' ≅ B') (e₃ : P₁ ≅ P) {f₁ : A₁ ⟶ B₁} {g₁ : A₁ ⟶ B₁'} {i₁ : B₁ ⟶ P₁} {j₁ : B₁' ⟶ P₁}
+    (hf : f₁ ≫ e₁.hom = e.hom ≫ f) (hg : g₁ ≫ e₂.hom = e.hom ≫ g)
+    (hi : i₁ ≫ e₃.hom = e₁.hom ≫ i) (hj : j₁ ≫ e₃.hom = e₂.hom ≫ j) :
+    IsWeakPushout f₁ g₁ i₁ j₁ := by
+  obtain rfl : i₁ = e₁.hom ≫ i ≫ e₃.inv := by rw [← Category.assoc, ← hi]; simp
+  obtain rfl : j₁ = e₂.hom ≫ j ≫ e₃.inv := by rw [← Category.assoc, ← hj]; simp
+  refine isWeakPushout_iff.2 ⟨by rw [reassoc_of% hf, reassoc_of% hg, reassoc_of% h.w],
+    fun Z b b' hb ↦ ?_⟩
   have hf' : f ≫ e₁.inv = e.inv ≫ f₁ := by rw [Iso.comp_inv_eq, Category.assoc, hf,
     Iso.inv_hom_id_assoc]
   have hg' : g ≫ e₂.inv = e.inv ≫ g₁ := by rw [Iso.comp_inv_eq, Category.assoc, hg,
     Iso.inv_hom_id_assoc]
   obtain ⟨d, hd, hd'⟩ := h.exists_desc (e₁.inv ≫ b) (e₂.inv ≫ b')
     (by rw [reassoc_of% hf', reassoc_of% hg', hb])
-  exact ⟨d, by simp [hd], by simp [hd']⟩
+  exact ⟨e₃.hom ≫ d, by simp [hd], by simp [hd']⟩
 
 end IsWeakPushout
 
