@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.PositiveLimit
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.CanonicalLine
 import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.ExponentialDecay
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Kato
 
 /-!
 # Exponential decay of large-parameter solutions away from the zeros
@@ -186,44 +187,6 @@ private theorem le_and_le_of_sq_add_sq_le {r K K' a b : ℝ} (hr : 1 ≤ r) (hK 
   constructor <;> refine le_of_sq_le_sq (?_ : _ ≤ (K' + 1 + K) ^ 2) hN <;>
     nlinarith [sq_nonneg a, sq_nonneg b, mul_nonneg hK' hK]
 
-omit [FiniteDimensional ℂ W]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ F V] [IsContMDiffRiemannianBundle I ∞ F' L] in
-/-- For `ν α = P χ`, the Hilbert–Schmidt norm of `∇ᵃα` is that of `∇ᴾ(P χ)`. -/
-private theorem innerCovariantDerivative_eq_projected {κ : Π x : M, V x ≃ₗᵢ[ℝ] W}
-    (hν : IsCanonicalLineInclusion o ρ cov covL J P JL κ ν)
-    (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) x (P x)))
-    (θ : SmoothForm I M ℝ 1) {χ : Π y : M, V y} (hχ : CMDiff ∞ (T% χ)) {α : Π y : M, L y}
-    (hα : CMDiff ∞ (T% α)) (hαχ : ∀ y, ν y (α y) = P y (χ y)) (x : M) :
-    (covL.addOneForm (smulRightOneForm θ JL)).innerCovariantDerivative α α x =
-      ((cov.addOneForm (smulRightOneForm θ J)).projected P).innerCovariantDerivative
-        (fun y ↦ P y (χ y)) (fun y ↦ P y (χ y)) x := by
-  have : ContMDiffVectorBundle 1 F V I := .of_le (n := ∞) (by simp)
-  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  rw [innerCovariantDerivative_eq_sum _ _ _ x b, innerCovariantDerivative_eq_sum _ _ _ x b]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h : ν x (covL.addOneForm (smulRightOneForm θ JL) α x (b i)) =
-      (cov.addOneForm (smulRightOneForm θ J)).projected P (fun y ↦ P y (χ y)) x (b i) := by
-    rw [hν.apply_covariantDerivative θ (hα.mdifferentiableAt (by simp)) (b i),
-      projected_apply_of_apply_eq_self _ (fun y ↦ by rw [← hαχ, hν.proj_apply])
-        (hP.mdifferentiableAt (by simp))
-        ((hP.mdifferentiableAt (by simp)).clm_bundle_apply (hχ.mdifferentiableAt (by simp)))]
-    simp only [hαχ]
-  rw [← h, hν.inner_apply_apply]
-
-omit [IsContMDiffRiemannianBundle I ∞ F' L] in
-/-- For a metric connection, `⟪∇*∇α, α⟫ = -Δ|α|² / 2 + |∇α|²`. -/
-private theorem inner_roughLaplacian_self {cov : _root_.CovariantDerivative I F' L}
-    [IsContMDiffRiemannianBundle I ∞ F' L] [ContMDiffCovariantDerivative cov ∞]
-    (hcov : cov.IsMetricCompatible) {α : Π y : M, L y} (hα : CMDiff ∞ (T% α)) (x : M) :
-    ⟪cov.roughLaplacian (leviCivitaConnection I M) α x, α x⟫_ℝ =
-      -laplaceBeltrami I (fun y ↦ ‖α y‖ ^ 2) x / 2 + cov.innerCovariantDerivative α α x := by
-  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  rw [hcov.laplaceBeltrami_norm_sq hα x b, cov.innerCovariantDerivative_eq_sum α α x b]
-  simp only [real_inner_self_eq_norm_sq]
-  ring
-
 /-! ### The estimates of a solution -/
 
 variable [CompactSpace M] [I.Boundaryless] [IsRiemannianManifold I M]
@@ -279,23 +242,13 @@ theorem exists_forall_isCoarselyBounded_lineCurvatureForm [MeasurableSpace M] [B
           ENNReal.ofReal K := by
   obtain ⟨K, hK, r₀, hr₀, hsol⟩ := exists_forall_isCoarselyBounded_of_isLargeParameterSolution o
     hQ hρ h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hΛ
-  -- The fixed part of the curvature.
-  let Φ₀ : SmoothForm I M ℝ 2 := ⟨_, hL.isSmoothForm_lineCurvatureForm.mem_smoothBundleForms⟩
-  have hΦ₀ : (-Φ₀).IsClosed := by
-    rw [SmoothForm.isClosed_iff_mextDerivₗ_eq_zero, map_neg, neg_eq_zero]
-    exact Subtype.ext ((mextDerivₗ_apply _ _ _).trans hL.mextDeriv_lineCurvatureForm)
-  obtain ⟨B, hB, hadd⟩ := exists_forall_isCoarselyBounded_add (G := ℝ) (G' := ℝ) hjo hΦ₀
+  obtain ⟨B, hB, htw⟩ := exists_forall_isCoarselyBounded_neg_lineCurvatureForm_addOneForm hL hjo
   refine ⟨K + B, by positivity, r₀, hr₀, fun r hr θ η χ h α hαχ ↦ ?_⟩
-  have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
-    (inferInstance : ContMDiffCovariantDerivative covL ∞) θ hL.contMDiff
   have hαn (x : M) : ‖α x‖ = ‖P x (χ x)‖ := by rw [← hαχ, hν.norm_apply]
   obtain ⟨hcb, -, hdef⟩ := hsol r hr h
   simp only [← hαn] at hcb hdef
-  refine ⟨-mextDerivₗ I 1 θ + -Φ₀, fun y ↦ ?_, hadd (by linarith) hcb,
-    hdef.trans (ENNReal.ofReal_le_ofReal (by linarith))⟩
-  rw [hL.lineCurvatureForm_addOneForm_smulRightOneForm θ, Pi.add_apply, neg_add, add_comm,
-    Submodule.coe_add, Submodule.coe_neg, Submodule.coe_neg, mextDerivₗ_apply]
-  simp only [Φ₀, Pi.add_apply, Pi.neg_apply]
+  obtain ⟨Φ, hΦ, hcbΦ⟩ := htw (by linarith) hcb
+  exact ⟨Φ, hΦ, hcbΦ, hdef.trans (ENNReal.ofReal_le_ofReal (by linarith))⟩
 
 /-- The section `α` of the Hermitian line satisfies the hypotheses of the decay theorems of
 `TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Defect.ExponentialDecay`, with one constant for all
@@ -345,17 +298,18 @@ private theorem exists_forall_decay_hypotheses [MeasurableSpace M] [BorelSpace M
     have hr' : 1 / r ≤ 1 := (div_le_one hr0).2 hr1
     have h₁ := (hdbar y).trans (by nlinarith : _ ≤ 2 * K₂)
     nlinarith [sq_nonneg (‖(covL.addOneForm (smulRightOneForm θ JL)).covariantDBar JL j α y‖ - 1)]
-  · obtain ⟨ha, hb⟩ := le_and_le_of_sq_add_sq_le hr1 hK₁ hK₃ (hcb.norm_sq_add_norm_sq_le y)
-    have hWy := hW y
-    simp only [← hαχ, hν.norm_apply] at hWy
-    simp only [norm_norm] at ha hb ⊢
-    simp only [← hαχ] at hb
-    rw [inner_roughLaplacian_self (hL.addOneForm_smulRightOneForm θ).isMetricCompatible hα y,
-      innerCovariantDerivative_eq_projected o hν hP θ h.contMDiff hα hαχ y]
-    simp only [← hαχ]
-    simp only [← hαχ] at ht
-    refine le_trans ?_ (weitzenbock_le hN (norm_nonneg _) ((ht y).trans (by linarith)) ha hb
-      ((neg_le_neg ?_).trans hWy)) <;> gcongr <;> linarith
+  · -- Read everything in terms of `P χ = ν α`, which has the norm of `α`.
+    have hαn (x : M) : ‖α x‖ = ‖P x (χ x)‖ := by rw [← hαχ, hν.norm_apply]
+    obtain ⟨ha, hb⟩ := le_and_le_of_sq_add_sq_le hr1 hK₁ hK₃ (hcb.norm_sq_add_norm_sq_le y)
+    rw [(hL.addOneForm_smulRightOneForm θ).isMetricCompatible.inner_roughLaplacian_self hα y,
+      hν.innerCovariantDerivative_eq θ hαχ (hP.mdifferentiableAt (by simp))
+        (h.contMDiff.mdifferentiableAt (by simp)) (hα.mdifferentiableAt (by simp))]
+    simp only [hαn, norm_norm] at ha hb ⊢
+    -- The constants of the Weitzenböck inequality and of the goal are compared with `N`.
+    have hK₃N : K₃ ≤ N := by linarith
+    have hNK : 3 * N ^ 2 ≤ K₁ + (1 + 2 * K₂) + 3 * N ^ 2 := by linarith
+    exact le_trans (by gcongr) (weitzenbock_le hN (norm_nonneg _) ((ht y).trans hK₃N) ha
+      hb ((neg_le_neg (by gcongr)).trans (hW y)))
 
 omit hL hν in
 /-- The bounds for the component `χ - P χ` and its derivative by the vacuum defect. -/

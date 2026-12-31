@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Solution.Decay
 public import TauCeti.Topology.Sets.KuratowskiLimit
+import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.Limit
 import TauCeti.Analysis.Real.Sqrt
-import TauCeti.Geometry.Manifold.Current.Mass.FormCurrent
+import TauCeti.Analysis.SpecialFunctions.Exp.StretchedDecay
+import TauCeti.Geometry.Manifold.Current.Positive.ConeDefect
 import TauCeti.Geometry.Manifold.Current.Mass.SequentialCompactness
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.BishopGromov.Complete
@@ -31,7 +33,7 @@ limit of the solutions in two further ways.
 
 * On compact sets disjoint from `Z₀` the solutions converge to the vacuum at the rate `C / r n`, in
   the sense of `TauCeti.SeibergWitten.IsNearVacuumAt`. In particular the sets `{|α n|² ≤ σ}` with
-  `σ < 1` have the same limit `Z₀` as the zero sets.
+  `0 ≤ σ < 1` have the same limit `Z₀` as the zero sets.
 * Every weak limit of the curvature currents `ζ ↦ ∫ (i F_a / 2π) ∧ ζ` has distributional support
   exactly `Z₀`.
 
@@ -84,18 +86,6 @@ open scoped ContDiff ENNReal InnerProductSpace Manifold NNReal Real RealInnerPro
 
 namespace TauCeti.SeibergWitten
 
-/-! ### Arithmetic -/
-
-/-- `exp (-(a √r)) ≤ 1 / r` for large `r`, when `a > 0`. -/
-private theorem eventually_exp_neg_mul_sqrt_le {a : ℝ} (ha : 0 < a) :
-    ∀ᶠ r in atTop, Real.exp (-(a * √r)) ≤ 1 / r := by
-  filter_upwards [((Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero 2).comp
-    (Real.tendsto_sqrt_atTop.const_mul_atTop ha)).eventually_le_const (sq_pos_of_pos ha),
-    eventually_gt_atTop 0] with r h hr
-  have h₁ : a ^ 2 * (r * Real.exp (-(a * √r))) ≤ a ^ 2 * 1 := by
-    simpa [mul_pow, Real.sq_sqrt hr.le, mul_assoc] using h
-  exact (le_div_iff₀' hr).2 (le_of_mul_le_mul_left h₁ (by positivity))
-
 /-! ### The pairing of the curvature with cutoffs of the symplectic form -/
 
 section Pairing
@@ -111,48 +101,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
-/-- The current of a two-form `F` on the test form `f ω`, for the symplectic form `ω`, is
-`∫ f ⟪ω, F⟫`. -/
-private theorem formCurrent_smulLeftCLM_kahlerTwoForm (F : SmoothForm I M ℝ 2)
-    (f : C^∞⟮I, M; ℝ⟯) :
-    oM.formCurrent (j := 2) (l := 2) F.val (BundleTest.smulLeftCLM f
-      (TestForm.ofSmoothForm (j.kahlerTwoForm hjo.inner_apply_apply)
-        (isClosed_tsupport _).isCompact)) =
-      ∫ x, f x * alternatingFormInner (TangentSpace I x) 2
-        ((j.kahlerTwoForm hjo.inner_apply_apply).val x) (F.val x) ∂riemannianVolume I M := by
-  rw [Manifold.Orientation.formCurrent_apply_eq_integral_inner oM
-    (F.isSmoothForm.of_le (by simp))]
-  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  have : Fact (finrank ℝ (TangentSpace I x) = 4) := oM.fact_finrank_tangentSpace x
-  have hω := congrArg (fun G : SmoothForm I M ℝ 2 ↦ G.val x) hjo.hodgeStar_kahlerTwoForm
-  have hη := congrArg (alternatingFormEquiv (TangentSpace I x) 2).symm hω
-  rw [SmoothForm.coe_hodgeStar, RoughForm.hodgeStar_apply,
-    Orientation.alternatingFormEquiv_symm_formHodgeStar] at hη
-  have hf := TestForm.formEquiv_smulLeftCLM f (TestForm.ofSmoothForm
-    (j.kahlerTwoForm hjo.inner_apply_apply) (isClosed_tsupport _).isCompact)
-  have hfx := congrArg (fun s ↦ s x) hf
-  simp only [BundleTest.smulLeftCLM_apply, TestForm.coe_formEquiv_ofSmoothForm] at hfx
-  simp only [hfx, RoughForm.hodgeStar_apply]
-  rw [Orientation.alternatingFormEquiv_symm_formHodgeStar, map_smul, real_inner_smul_left,
-    alternatingFormInner_apply]
-  exact congrArg (f x * ·)
-    (Orientation.inner_hodgeStar_right_of_hodgeStar_eq_self _ even_two _ hη _)
-
-omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M]
-  [BorelSpace M] in
-/-- The current of a continuous form `F` vanishes on the test forms on whose support `F` does. -/
-private theorem formCurrent_apply_eq_zero {F : RoughForm I M ℝ 2} (hF : IsSmoothForm I 0 F)
-    {s : TestForm I M 2} (h : ∀ x ∈ closure {x | s x ≠ 0}, F x = 0) :
-    oM.formCurrent (j := 2) (l := 2) F s = 0 := by
-  have hw : F.wedge ⇑(TestForm.formEquiv s) = 0 := by
-    ext1 x
-    refine ContinuousAlternatingMap.ext fun v ↦ (RoughForm.wedge_apply _ _ x v).trans ?_
-    by_cases hx : x ∈ closure {x | s x ≠ 0}
-    · simp [h x hx]
-    · simp [TestForm.formEquiv_eq_zero_of_notMem_tsupport hx]
-  rw [oM.formCurrent_apply ((isSmoothForm_def 0 _).1 hF).continuous, hw, integralTopForm_zero]
-
 /-- **The pairing with a cutoff of the symplectic form dominates the defect energy.** -/
 private theorem toReal_le_formCurrent_add {F : SmoothForm I M ℝ 2} {δ : M → ℝ} {κ A K : ℝ}
     (h : IsCurvatureDensity hjo.inner_apply_apply F δ κ A K) (hK : 0 ≤ K) {f : C^∞⟮I, M; ℝ⟯}
@@ -162,7 +110,7 @@ private theorem toReal_le_formCurrent_add {F : SmoothForm I M ℝ 2} {δ : M →
       oM.formCurrent (j := 2) (l := 2) F.val (BundleTest.smulLeftCLM f
         (TestForm.ofSmoothForm (j.kahlerTwoForm hjo.inner_apply_apply)
           (isClosed_tsupport _).isCompact)) + K * (riemannianVolume I M).real S' := by
-  rw [formCurrent_smulLeftCLM_kahlerTwoForm hjo]
+  rw [oM.formCurrent_smulLeftCLM_kahlerTwoForm hjo (F.isSmoothForm.of_le (by simp))]
   have hfc : Continuous f := f.contMDiff.continuous
   have hin : Continuous fun x ↦ alternatingFormInner (TangentSpace I x) 2
       ((j.kahlerTwoForm hjo.inner_apply_apply).val x) (F.val x) :=
@@ -334,23 +282,25 @@ theorem isKuratowskiLimit_setOf_norm_sq_le_of_isLargeParameterSolution {Λ σ : 
     {α : ι → Π y : M, L y} (hα : ∀ n, CMDiff ∞ (T% (α n)))
     (hαχ : ∀ n y, ν y (α n y) = P y (χ n y)) {Z₀ : Set M}
     (hZ : IsKuratowskiLimit l (fun n ↦ {x | α n x = 0}) Z₀) :
-    IsKuratowskiLimit l (fun n ↦ {x | ‖α n x‖ ^ 2 ≤ σ}) Z₀ where
-  eventually_inter_nonempty x hx S hS := (hZ.eventually_inter_nonempty x hx S hS).mono fun n hn ↦
-    hn.mono (inter_subset_inter_left S fun y hy ↦ by
-      have hy : α n y = 0 := hy
-      simpa [hy] using hσ₀)
-  exists_mem_nhds_eventually_disjoint x hx := by
-    rcases l.eq_or_neBot with rfl | _
-    · exact ⟨univ, univ_mem, by simp⟩
-    obtain ⟨K, hKx, hKZ, hK⟩ := local_compact_nhds (hZ.isClosed.isOpen_compl.mem_nhds hx)
-    have hlim := tendstoUniformlyOn_norm_sq_of_isLargeParameterSolution o hQ hρ
-      h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ hr h hα hαχ hZ
-      hK (subset_compl_iff_disjoint_right.1 hKZ)
-    refine ⟨K, hKx, (Metric.tendstoUniformlyOn_iff.1 hlim (1 - σ) (by linarith)).mono
-      fun n hn ↦ Set.disjoint_right.2 fun y hy (hyσ : ‖α n y‖ ^ 2 ≤ σ) ↦ ?_⟩
-    have := hn y hy
-    rw [Real.dist_eq] at this
-    linarith [le_abs_self (1 - ‖α n y‖ ^ 2)]
+    IsKuratowskiLimit l (fun n ↦ {x | ‖α n x‖ ^ 2 ≤ σ}) Z₀ := by
+  obtain ⟨C, hC, c', hc', r₀, -, hdec⟩ := exists_forall_isNearVacuumAt_of_forall_le_dist o hQ hρ
+    h₂ hcov hcomp hcd hJs hJp hτo hκc hκJ hP hPadj hPP hPJ hjo hω hΩω hPκ hL hν hΛ
+  have := fun n ↦ contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+    (inferInstance : ContMDiffCovariantDerivative covL ∞) (θ n) hL.contMDiff
+  -- The decay away from the zeros is the off-zero bound at the length scales `h n = 1 / √(r n)`.
+  have hsq : Tendsto (fun n ↦ √(r n)) l atTop := Real.tendsto_sqrt_atTop.comp hr
+  refine isKuratowskiLimit_setOf_le (s := fun n x ↦ ‖α n x‖ ^ 2) (h := fun n ↦ (√(r n))⁻¹) C c' 0
+    hc' hσ hr (tendsto_inv_atTop_zero.comp hsq) hZ
+    ((hsq.eventually_gt_atTop 0).mono fun n hn ↦ inv_pos.2 hn)
+    (Eventually.of_forall fun n z (hz : α n z = 0) ↦ by simpa [hz] using hσ₀) ?_
+  filter_upwards [hr.eventually_ge_atTop r₀, hr.eventually_gt_atTop 0] with n hrn hr0 x _ R _ hR
+  have hv := (hdec (r n) hrn (h n) (hα n) (hαχ n) x R hR).abs_one_sub_norm_sq_le
+  rw [mul_add, mul_one_div] at hv
+  have hR' : c' * R / (√(r n))⁻¹ = c' * √(r n) * R := by rw [div_inv_eq_mul, mul_right_comm]
+  have hw : max (1 - ‖α n x‖ ^ 2) 0 ≤ |1 - ‖α n x‖ ^ 2| := max_le (le_abs_self _) (abs_nonneg _)
+  have hw₀ : 0 ≤ C / r n * max (1 - ‖α n x‖ ^ 2) 0 := by positivity
+  simp only [hR']
+  linarith
 
 /-! ### The support of the limit current -/
 
@@ -395,8 +345,7 @@ private theorem dsupport_subset_of_mapClusterPt {Λ : ℝ}
         ((covL.addOneForm (smulRightOneForm (θ n) JL)).cutoffCurrent JL ψ (α n))) s = 0 := by
       filter_upwards [Metric.tendstoUniformlyOn_iff.1 hlim (1 / 2) (by norm_num)] with n hn
       have hLθ := hL.addOneForm_smulRightOneForm (θ n)
-      have hsm := (hLθ.isSmoothForm_cutoffCurrent (hα n) hψ hψ₀).of_le (m := 0) (by simp)
-      rw [_root_.smul_apply, formCurrent_apply_eq_zero hsm fun x hx ↦ ?_, smul_zero]
+      rw [_root_.smul_apply, oM.formCurrent_apply_eq_zero fun x hx ↦ ?_, smul_zero]
       have hxn := hn x hx
       rw [Real.dist_eq] at hxn
       have hx' : 1 / 2 < ‖α n x‖ ^ 2 := by linarith [le_abs_self (1 - ‖α n x‖ ^ 2)]
