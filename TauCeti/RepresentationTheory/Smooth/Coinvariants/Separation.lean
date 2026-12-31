@@ -90,18 +90,17 @@ theorem exists_isSmoothCharacter_notMem_coinvariantsKer (hK : Directed (· ≤ �
     ∃ χ : N →* kˣ, IsSmoothCharacter χ ∧ v ∉ Coinvariants.ker (charTwist χ⁻¹ ρ) := by
   have htop : Function.Surjective (⊤ : Subgroup N).subtype :=
     fun n ↦ ⟨⟨n, Subgroup.mem_top n⟩, rfl⟩
+  cases isEmpty_or_nonempty ι
+  · -- The group is trivial.
+    refine ⟨1, isSmoothCharacter_one, fun h ↦ hv ?_⟩
+    rw [← coinvariantsKer_comp_of_surjective _ _ htop] at h
+    simpa [coinvariantsKer_comp_subtype_eq_iSup _ hN.symm] using h
   have hpow (n : N) : ∃ j : ℕ, (j : k) ≠ 0 ∧ (ρ n ^ j) v = v := by
-    cases isEmpty_or_nonempty ι with
-    | inl _ =>
-      have hn : n ∈ (⊤ : Subgroup N) := Subgroup.mem_top n
-      rw [← hN, iSup_of_empty, Subgroup.mem_bot] at hn
-      exact ⟨1, by simp, by simp [hn]⟩
-    | inr _ =>
-      obtain ⟨i, hi⟩ := (Subgroup.mem_iSup_of_directed hK).1 (hN ▸ Subgroup.mem_top n)
-      let T := stabilizer (ρ.comp (K i).subtype) v
-      refine ⟨T.index, ((hk i).isUnit_index_openNormalSubgroup
-        ⟨⟨T, IsSmooth.isOpen_stabilizer v⟩, inferInstance⟩).ne_zero, ?_⟩
-      simpa using mem_stabilizer.1 (T.pow_index_mem (⟨n, hi⟩ : K i))
+    obtain ⟨i, hi⟩ := (Subgroup.mem_iSup_of_directed hK).1 (hN ▸ Subgroup.mem_top n)
+    let T := stabilizer (ρ.comp (K i).subtype) v
+    refine ⟨T.index, ((hk i).isUnit_index_openNormalSubgroup
+      ⟨⟨T, IsSmooth.isOpen_stabilizer v⟩, inferInstance⟩).ne_zero, ?_⟩
+    simpa using mem_stabilizer.1 (T.pow_index_mem (⟨n, hi⟩ : K i))
   obtain ⟨χ, hχ⟩ := ρ.exists_character_lift_eq_zero_of_asAlgebraHom_apply_eq_zero hv hpow
   -- The character is trivial on the open stabilizer of `v`.
   have hs : IsSmoothCharacter χ := by
@@ -111,11 +110,8 @@ theorem exists_isSmoothCharacter_notMem_coinvariantsKer (hK : Directed (· ≤ �
     exact Units.ext (by simpa [sub_eq_zero] using h)
   refine ⟨χ, hs, fun h ↦ ?_⟩
   rw [← coinvariantsKer_comp_of_surjective _ _ htop] at h
-  cases isEmpty_or_nonempty ι with
-  | inl _ => exact hv (by simpa [coinvariantsKer_comp_subtype_eq_iSup _ hN.symm] using h)
-  | inr _ =>
-    obtain ⟨i, hi⟩ := (mem_coinvariantsKer_comp_subtype_iff_of_directed _ hK hN.symm).1 h
-    exact ρ.notMem_coinvariantsKer_comp_subtype hs hχ (hk i) hi
+  obtain ⟨i, hi⟩ := (mem_coinvariantsKer_comp_subtype_iff_of_directed _ hK hN.symm).1 h
+  exact ρ.notMem_coinvariantsKer_comp_subtype hs hχ (hk i) hi
 
 /-- Let `N` be a commutative group that is the union of a directed family of subgroups whose
 pro-orders are invertible in the separably closed field `k`. For a smooth representation of `N`, the

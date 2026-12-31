@@ -123,8 +123,10 @@ theorem isWhittakerGeneric_iff_exists_det_eq_one_and_apply_ne_one (hψ : Continu
     rw [hρ u (det_coe ⟨u, hu⟩), one_apply_eq_self]
   · -- `AddSubgroup.toSubgroup` keeps the underlying set, and `Multiplicative F` has the topology
     -- of `F`, so the compactness of the balls in `F` is by definition the statement below.
-    have hc (γ) : CompactSpace (AddSubgroup.toSubgroup ((valuation F).leAddSubgroup γ)) :=
-      isCompact_iff_compactSpace.1 (isCompact_leAddSubgroup F γ)
+    have hc (γ) : IsCompact (AddSubgroup.toSubgroup ((valuation F).leAddSubgroup γ) :
+        Set (Multiplicative F)) := isCompact_leAddSubgroup F γ
+    have hcs (γ) : CompactSpace (AddSubgroup.toSubgroup ((valuation F).leAddSubgroup γ)) :=
+      isCompact_iff_compactSpace.1 (hc γ)
     have hF : ⨆ γ, AddSubgroup.toSubgroup ((valuation F).leAddSubgroup γ) = ⊤ :=
       (Subgroup.eq_top_iff' _).2 fun x ↦ Subgroup.mem_iSup_of_mem (valuation F x.toAdd) (by simp)
     rw [← MonoidHom.mem_ker, ← elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum] at hg
@@ -134,7 +136,7 @@ theorem isWhittakerGeneric_iff_exists_det_eq_one_and_apply_ne_one (hψ : Continu
       (fun _ ↦ hasUnitProOrder_of_algebra ℂ) hg hρ
     obtain ⟨φ', hφ', he⟩ := hφ.exists_continuous_toUnits_comp_eq fun x ↦
       ⟨AddSubgroup.toSubgroup ((valuation F).leAddSubgroup (valuation F x.toAdd)),
-        isCompact_iff_compactSpace.2 (hc _), by simp⟩
+        hc _, by simp⟩
     let ψ' : AddChar F Circle := AddChar.toMonoidHomEquiv.symm φ'
     have hψ' : Continuous ψ' := by
       simpa only [ψ', AddChar.coe_toMonoidHomEquiv_symm] using hφ'.comp continuous_ofAdd
