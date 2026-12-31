@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Finset.Sort
 public import TauCeti.ModelTheory.Syntax
 import TauCeti.Order.Hom.Basic
+import TauCeti.Data.Fin.SuccAbove
 
 /-!
 # Substitution in first-order terms
@@ -49,6 +50,7 @@ Substitution fixes constants and acts argument by argument on unary and binary a
   composing and commuting substitutions on a sum of variables.
 * `FirstOrder.Language.Term.liftSubst`, `FirstOrder.Language.Term.liftSubst_castSucc`,
   `FirstOrder.Language.Term.liftSubst_last`, `FirstOrder.Language.Term.liftSubst_var`,
+  `FirstOrder.Language.Term.liftSubst_var_succAbove`,
   `FirstOrder.Language.Term.subst_liftSubst_liftSubst`,
   `FirstOrder.Language.Term.subst_liftSubst_sumElim_relabel_inl`:
   lifting a bound-variable substitution past a binder, composing lifted substitutions, and
@@ -59,6 +61,7 @@ Substitution fixes constants and acts argument by argument on unary and binary a
   `FirstOrder.Language.Term.exists_liftAt_func_iff`,
   `FirstOrder.Language.Term.relabel_liftAt`,
   `FirstOrder.Language.Term.relabel_sumInr_finSumFinEquiv_liftAt_one`,
+  `FirstOrder.Language.Term.relabel_sumInr_finSumFinEquiv_subst_succAbove`,
   `FirstOrder.Language.Term.subst_liftAt`,
   `FirstOrder.Language.Term.subst_liftAt_one_self_liftSubst`:
   expressing `Term.liftAt` at the boundary as relabelling, composing lifts, characterizing its
@@ -467,6 +470,17 @@ theorem liftSubst_var {m : ℕ} :
   simpa [liftSubst, Fin.init_def] using
     Fin.snoc_init_self (fun i : Fin (m + 1) => (var (Sum.inr i) : L.Term (α ⊕ Fin (m + 1))))
 
+/-- Lifting the bound-variable insertion `r.succAbove` past a binder inserts at
+`r.castSucc`. -/
+@[simp]
+theorem liftSubst_var_succAbove {m : ℕ} (r : Fin (m + 1)) :
+    liftSubst (fun i : Fin m => (var (Sum.inr (r.succAbove i)) : L.Term (α ⊕ Fin (m + 1)))) =
+      fun i => var (Sum.inr (r.castSucc.succAbove i)) := by
+  funext i
+  induction i using Fin.lastCases with
+  | last => simp [Fin.succAbove_castSucc_of_le r (Fin.last m) (Fin.le_last r)]
+  | cast j => simp [Fin.castSucc_succAbove_castSucc]
+
 /-- Lifting a term over `α ⊕ Fin n` by `k` at position `n` is relabelling its bound positions
 along `Fin.castAdd k`. -/
 theorem liftAt_self {n : ℕ} (k : ℕ) (t : L.Term (α ⊕ Fin n)) :
@@ -539,6 +553,20 @@ theorem relabel_sumInr_finSumFinEquiv_liftAt_one {p n : ℕ} (t : L.Term (Fin p 
   cases x with
   | inl i => exact congrArg Sum.inr (Fin.ext (by simp [finSumFinEquiv_apply_left]))
   | inr j => exact congrArg Sum.inr (Fin.ext (by simp [finSumFinEquiv_apply_right]))
+
+/-- Inserting a bound-variable slot at `r` via `Fin.succAbove` commutes with moving all
+variables into bound slots via `Sum.inr ∘ finSumFinEquiv`. -/
+theorem relabel_sumInr_finSumFinEquiv_subst_succAbove {p k : ℕ} (r : Fin (k + 1))
+    (t : L.Term (Fin p ⊕ Fin k)) :
+    (t.subst (Sum.elim (var ∘ Sum.inl) fun i => var (Sum.inr (r.succAbove i)))).relabel
+        (Sum.inr ∘ finSumFinEquiv : Fin p ⊕ Fin (k + 1) → β ⊕ Fin (p + (k + 1))) =
+      (t.relabel (Sum.inr ∘ finSumFinEquiv : Fin p ⊕ Fin k → β ⊕ Fin (p + k))).subst
+        (Sum.elim (var ∘ Sum.inl) fun i => var (Sum.inr ((Fin.natAdd p r).succAbove i))) := by
+  rw [relabel_subst, subst_relabel]
+  congr 1
+  funext x
+  rcases x with j | i <;> simp [finSumFinEquiv_apply_left, finSumFinEquiv_apply_right,
+    Fin.natAdd_succAbove_castAdd, Fin.natAdd_succAbove_natAdd]
 
 /-- Substituting terms over `β` for the free variables and keeping the bound positions commutes
 with `Term.liftAt`. -/
