@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Hom.Ring
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Algebra.Order.AsymptoticSpectrum.StrassenPreorder
 import TauCeti.Algebra.Order.Ring.QuasiAdditive
@@ -24,11 +25,23 @@ monotone multiplicative function `φ` with `φ (Nat.unaryCast n) = n` and
 (`TauCeti.IsStrassenPreorder.mem_asymptoticSpectrum_of_map_add_le_mul_max`). Such a `φ` descends to
 the ordered semiring of classes, where `TauCeti.map_add_of_map_add_le_mul_max` applies.
 
+On a non-associative semiring the asymptotic spectrum of the order consists exactly of the order
+ring homomorphisms to `ℝ`. Combined with the fact that the order of an Archimedean ordered
+commutative semiring of characteristic zero with nonnegative elements is a Strassen preorder,
+this identifies the spectrum of such a semiring.
+
 ## Main results
 
 * `TauCeti.isClosed_asymptoticSpectrum`: the asymptotic spectrum is closed.
 * `TauCeti.IsStrassenPreorder.mem_asymptoticSpectrum_of_map_add_le_mul_max`: for a Strassen
   preorder, additivity up to a constant factor suffices for a spectral point.
+* `TauCeti.asymptoticSpectrum_le_eq_range_orderRingHom`: the asymptotic spectrum of the order of
+  a non-associative semiring is the set of order ring homomorphisms to `ℝ`.
+* `OrderRingHom.mem_asymptoticSpectrum_le`: an order ring homomorphism to `ℝ` is a spectral
+  point of the order.
+* `TauCeti.isStrassenPreorder_le_and_asymptoticSpectrum_eq`: the order of an Archimedean ordered
+  commutative semiring of characteristic zero with nonnegative elements is a Strassen preorder
+  whose spectrum is that set.
 
 ## References
 
@@ -176,5 +189,67 @@ theorem mem_asymptoticSpectrum_of_map_add_le_mul_max (hP : IsStrassenPreorder le
   · rw [← hf, hP.toClasses_one, map_one]
 
 end IsStrassenPreorder
+
+end TauCeti
+
+namespace OrderRingHom
+
+variable {S : Type*} [NonAssocSemiring S] [Preorder S]
+
+/-- The coercion of an order ring homomorphism `S →+*o ℝ` is a point of the asymptotic spectrum
+of the order of `S`. -/
+theorem mem_asymptoticSpectrum_le (f : S →+*o ℝ) :
+    (f : S → ℝ) ∈ TauCeti.asymptoticSpectrum (fun a b : S => a ≤ b) :=
+  TauCeti.mem_asymptoticSpectrum_iff.2
+    ⟨map_add f, map_mul f, map_one f, fun _ _ h => OrderHomClass.monotone f h⟩
+
+end OrderRingHom
+
+namespace TauCeti
+
+/-! ### The spectrum of an ordered semiring -/
+
+section OrderedSemiring
+
+variable {S : Type*} [NonAssocSemiring S] [Preorder S]
+
+/-- A point of the asymptotic spectrum of the order of a non-associative semiring is an order ring
+homomorphism to `ℝ`. -/
+theorem exists_orderRingHom_of_mem_asymptoticSpectrum_le {φ : S → ℝ}
+    (hφ : φ ∈ asymptoticSpectrum (fun a b : S => a ≤ b)) :
+    ∃ f : S →+*o ℝ, (f : S → ℝ) = φ :=
+  ⟨{ toFun := φ
+     map_one' := AsymptoticSpectrum.map_one hφ
+     map_mul' := AsymptoticSpectrum.map_mul hφ
+     map_zero' := AsymptoticSpectrum.map_zero hφ
+       ⟨(zero_add (0 : S)).le, (zero_add (0 : S)).ge⟩
+     map_add' := AsymptoticSpectrum.map_add hφ
+     monotone' := fun _ _ h => AsymptoticSpectrum.mono hφ h }, rfl⟩
+
+/-- **The asymptotic spectrum of an ordered semiring.** For a non-associative semiring
+`S` with a preorder, the asymptotic spectrum of `≤` is the set of order ring homomorphisms
+`S →+*o ℝ`. -/
+theorem asymptoticSpectrum_le_eq_range_orderRingHom :
+    asymptoticSpectrum (fun a b : S => a ≤ b) =
+      Set.range (fun f : S →+*o ℝ => (f : S → ℝ)) := by
+  ext φ
+  constructor
+  · intro hφ
+    obtain ⟨f, hf⟩ := exists_orderRingHom_of_mem_asymptoticSpectrum_le hφ
+    exact ⟨f, hf⟩
+  · rintro ⟨f, rfl⟩
+    exact f.mem_asymptoticSpectrum_le
+
+end OrderedSemiring
+
+/-- The order of an Archimedean ordered commutative semiring of characteristic zero in which every
+element is nonnegative is a Strassen preorder, and its asymptotic spectrum is the set of order
+ring homomorphisms to `ℝ`. -/
+theorem isStrassenPreorder_le_and_asymptoticSpectrum_eq {S : Type*} [CommSemiring S]
+    [PartialOrder S] [IsOrderedRing S] [CharZero S] [Archimedean S] (h0 : ∀ a : S, 0 ≤ a) :
+    IsStrassenPreorder (fun a b : S => a ≤ b) ∧
+      asymptoticSpectrum (fun a b : S => a ≤ b) =
+        Set.range (fun f : S →+*o ℝ => (f : S → ℝ)) :=
+  ⟨isStrassenPreorder_le h0, asymptoticSpectrum_le_eq_range_orderRingHom⟩
 
 end TauCeti
