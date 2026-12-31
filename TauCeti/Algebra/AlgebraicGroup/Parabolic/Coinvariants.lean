@@ -16,20 +16,21 @@ import TauCeti.LinearAlgebra.TensorProduct.Range
 /-!
 # Functions invariant under a parabolic subgroup
 
-Let `N` be a closed subgroup of a connected affine group `G`, cut out by the Hopf ideal `I`, and
-write `O(G)^N` for the algebra of functions on `G` invariant under right translation by `N`. If `N`
-contains a Borel subgroup, then every `N`-invariant function on `G` is constant, whether or not
-`G/N` is affine. Over an algebraically closed field `k`, `G/N` is an orbit in a projective space, it
-is proper and maps onto `Spec O(G)^N`, so `O(G)^N` is integral over `k`, and it is a domain. For a
-parabolic subgroup over an arbitrary field, the statement descends from the algebraic closure.
+Let `G` be a reduced connected affine group of finite type over an algebraically closed field `k`,
+let `N` be a closed subgroup, cut out by the Hopf ideal `I`, and write `O(G)^N` for the algebra of
+functions on `G` invariant under right translation by `N`. If `N` contains a Borel subgroup, then
+every `N`-invariant function on `G` is constant, whether or not `G/N` is affine. Indeed `G/N` is an
+orbit in a projective space, it is proper and maps onto `Spec O(G)^N`, so `O(G)^N` is integral over
+`k`, and it is a domain. For a parabolic subgroup of a smooth geometrically connected affine group
+over an arbitrary field, the statement descends from the algebraic closure.
 
 As everywhere for closed subgroups in Hopf coordinates, the order is reversed: `I ≤ B` says that
 the subgroup cut out by `I` contains the subgroup cut out by `B`.
 
 ## Main declarations
 
-* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.coinvariants_eq_bot_of_le`: when `G` is connected and `N`
-  contains a Borel subgroup, the invariants are the constants.
+* `TauCeti.HopfIdeal.IsBorelOverAlgClosed.coinvariants_eq_bot_of_le`: when `G` is reduced and
+  connected and `N` contains a Borel subgroup, the invariants are the constants.
 * `TauCeti.HopfIdeal.IsParabolic.coinvariants_eq_bot`: the functions on a smooth geometrically
   connected group invariant under a parabolic subgroup are the constants.
 

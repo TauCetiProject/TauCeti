@@ -28,8 +28,8 @@ moves, the total weight is at most `(1 + n x) ^ n` for `n = |α|` and `x ≥ 0`
 A product over all maps `α → α` whose factors are `1` at the maps that are not bijective is the
 product over the permutations of `α` (`Fintype.prod_eq_prod_perm`).
 
-Over a cancellative torsion-free commutative monoid, a vector with only two values is determined up
-to a permutation of its coordinates by the product of the coordinates
+Over a cancellative torsion-free commutative monoid, a vector with values in a fixed pair `{c, d}`
+is determined up to a permutation of its coordinates by the product of the coordinates
 (`TauCeti.exists_perm_eq_comp_of_prod_eq`).
 
 ## Main results

@@ -65,7 +65,8 @@ For affine groups of finite type, over a nontrivial commutative ring:
   rank.
 * `TauCeti.splitRank_le_of_surjective`: the split rank of a closed subgroup is at most the split
   rank of the group.
-* `TauCeti.splitRank_le_splitRank_baseChange`: the split rank does not decrease under base change.
+* `TauCeti.splitRank_le_splitRank_baseChange`: the split rank does not decrease under base change to
+  a nontrivial algebra.
 * `TauCeti.Comodule.IsFaithful.splitRank_baseChange_le`: a faithful representation over one
   faithfully flat extension bounds the split rank over every extension.
 * `TauCeti.splitRank_generalLinear`: the split rank of `GL_n` is `n`.

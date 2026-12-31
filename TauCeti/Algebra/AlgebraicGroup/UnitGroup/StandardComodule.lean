@@ -189,11 +189,12 @@ theorem isFaithful_standardComodule : Comodule.IsFaithful (k := R) (H := 𝒪) (
   · exact Algebra.mem_sup_right (Subalgebra.mem_map.mpr ⟨_, h i, rfl⟩)
 
 variable (R) in
-/-- Left multiplication by any element `a` of `A` is the action of a tangent vector of the unit
-group of `A` on the standard representation, namely of the dual-number point `1 + ε a`. -/
+/-- Left multiplication by any element `a` of `A` is the action of some tangent vector of the unit
+group of `A` on the standard representation. -/
 theorem exists_differential_eq_mulLeft (a : A) :
     ∃ d : Derivation R 𝒪 (Bialgebra.CounitAlgebra R 𝒪 R),
       ∀ x : A, Comodule.differential (R := R) (H := 𝒪) d x = a * x := by
+  -- The tangent vector is the dual-number point `1 + ε a`.
   -- The coefficients of the dual numbers are `R`, regarded as an `𝒪`-algebra through the counit.
   have hu := IsNilpotent.isUnit_one_add
     (r := a ⊗ₜ[R] (DualNumber.eps : DualNumber (Bialgebra.CounitAlgebra R 𝒪 R)))
@@ -210,8 +211,8 @@ theorem exists_differential_eq_mulLeft (a : A) :
     endOfPoint_standardComodule, toConv_ofConv, MulEquiv.apply_symm_apply, IsUnit.unit_spec]
   simp [add_mul, Algebra.TensorProduct.one_def, -Bialgebra.CounitAlgebra.algEquivSelf_apply]
 
-/-- **Subrepresentations of the standard representation are left ideals.** They are stable under the
-Lie algebra of the unit group, which acts by the left multiplications. -/
+/-- **Subrepresentations of the standard representation are left ideals**: they are stable under
+left multiplication by every element of `A`. -/
 theorem mul_mem_subcomodule (W : Subcomodule R 𝒪 A) (a : A) {w : A} (hw : w ∈ W) : a * w ∈ W := by
   obtain ⟨d, hd⟩ := exists_differential_eq_mulLeft R a
   exact hd w ▸ W.differential_mem d hw

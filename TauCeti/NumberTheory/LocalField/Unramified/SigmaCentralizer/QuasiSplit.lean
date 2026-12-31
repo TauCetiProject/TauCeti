@@ -70,16 +70,17 @@ variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] [CharZero E] {π : 𝒪[E]} {n : ℕ}
   {b : WithConv (GeneralLinear.coordinateHopfAlgebra E n →ₐ[E] Breve E)}
 
-/-- **A Borel subgroup of `J_b` forces integral slopes**, for `b ∈ GL_n(Breve E)`. For a block slope
-`q` of `b`, the group `J_b` involves the units of the division algebra `End D_q` of dimension
-`q.den ^ 2` over its center `E`. If `J_b` has a Borel subgroup over `E`, this division algebra is
-commutative, so `q` is an integer. -/
+/-- **A Borel subgroup of `J_b` forces integral slopes.** Let `b ∈ GL_n(Breve E)`, and let `S` be
+the multiset of the block slopes of `b`. If `J_b` has a Borel subgroup over `E`, then every `q ∈ S`
+is an integer, that is, `q.den = 1`. -/
 theorem den_eq_one_of_isBorel_sigmaCentralizer (hπ : Irreducible π) {S : Multiset ℚ}
     {I : HopfIdeal E (sigmaCentralizer b)} (hI : HopfIdeal.IsBorel E (sigmaCentralizer b) I)
     (hS : ((GeneralLinear.pointToGeneralLinear n b :
       Matrix (Fin n) (Fin n) (Breve E)).mulVecSemilinear
         (frobenius E : Breve E →+* Breve E)).HasBlockSlopes (algebraMap E (Breve E) π) S)
     {q : ℚ} (hq : q ∈ S) : q.den = 1 := by
+  -- The isocrystal `D` of `b` is a direct sum of simple standard blocks, one for each element
+  -- of `S`.
   let D := FiniteIsocrystal.ofMatrix (frobenius E) (GeneralLinear.pointToGeneralLinear n b)
   obtain ⟨e⟩ := (FiniteIsocrystal.nonempty_iso_standardBlockSum_iff
     (hπ := hπ.algebraMap_breve_ne_zero) (D := D)).2 hS
@@ -89,6 +90,7 @@ theorem den_eq_one_of_isBorel_sigmaCentralizer (hπ : Irreducible π) {S : Multi
     rw [GeneralLinear.pointsMulEquiv_apply]
     exact FiniteIsocrystal.frobeniusMatrix_ofMatrix_basisFun _ _
   classical
+  -- `J_b` is the unit group of `End D`, which therefore has a Borel subgroup.
   let g := sigmaCentralizerIsoUnitGroup (Pi.basisFun (Breve E) (Fin n)) hDE
     (AlgEquiv.refl : C ≃ₐ[E] CategoryTheory.End D)
   have hI' := hI.comapOfIso (H := .of E (UnitGroup.coordinateHopfAlgebra E C))
@@ -97,22 +99,10 @@ theorem den_eq_one_of_isBorel_sigmaCentralizer (hπ : Irreducible π) {S : Multi
     (q : ℚ).num (q : ℚ).den
   have : ∀ q, NeZero (q : ℚ).den := fun q ↦ ⟨q.den_nz⟩
   have (q : S) : Simple (B q) := (simple_standardBlock_iff hπ).2 (q : ℚ).reduced
+  -- So the endomorphisms of each summand commute, and the summand of slope `q` has rank `q.den`.
   have h := UnitGroup.comp_comm_of_isBorel hI' (FiniteIsocrystal.isBilimitBicone B).isLimit
     (e.conjAlgEquiv E).toRingEquiv ⟨q, ⟨0, Multiset.count_pos.2 hq⟩⟩
-  have hslope : (FiniteIsocrystal.standardBlock (frobenius E) hπ.algebraMap_breve_ne_zero
-      q.num q.den).frobenius.HasBlockSlopes (algebraMap E (Breve E) π) {q} := by
-    simpa only [Rat.num_div_den] using
-      FiniteIsocrystal.hasBlockSlopes_standardBlock q.den_pos q.reduced
-  have hfin := finrank_end_of_hasBlockSlopes hslope
-  have hsimple := this ⟨q, ⟨0, Multiset.count_pos.2 hq⟩⟩
-  have hcentral := isCentral_end (D := FiniteIsocrystal.standardBlock (frobenius E)
-    hπ.algebraMap_breve_ne_zero q.num q.den)
-  have hbot : (⊥ : Subalgebra E (CategoryTheory.End (FiniteIsocrystal.standardBlock (frobenius E)
-      hπ.algebraMap_breve_ne_zero q.num q.den))) = ⊤ :=
-    top_le_iff.1 (le_trans (fun x _ ↦ Subalgebra.mem_center_iff.2 fun y ↦
-      End.ext (by rw [End.mul_asHom, End.mul_asHom]; exact h x.asHom y.asHom)) hcentral.out)
-  rw [Subalgebra.bot_eq_top_iff_finrank_eq_one, hfin] at hbot
-  exact (Nat.pow_eq_one.1 hbot).resolve_right two_ne_zero
+  exact (le_one_of_comp_comm_standardBlock h).antisymm q.den_pos
 
 /-- **`J_b` is quasi-split if and only if `b` has defect zero**, for `G = GL_n` over a local field
 of characteristic zero. -/
@@ -126,11 +116,14 @@ theorem exists_isBorel_sigmaCentralizer_iff_defect_eq_zero :
       (Matrix.mulVec_injective_of_isUnit (GeneralLinear.pointToGeneralLinear n b).isUnit)
   obtain ⟨S, hS⟩ := (existsUnique_hasBlockSlopes hπ hinj).exists
   refine ⟨fun ⟨I, hI⟩ ↦ ?_, fun h ↦ ?_⟩
-  · have hn := hS.finrank_eq
+  · -- All slopes are integers, so there are `n` blocks, and the defect is `n` minus their number.
+    have hn := hS.finrank_eq
     rw [Multiset.map_congr rfl fun q hq ↦ den_eq_one_of_isBorel_sigmaCentralizer hπ hI hS hq,
       Multiset.map_const', Multiset.sum_replicate, finrank_fin_fun, smul_eq_mul, mul_one] at hn
     rw [KottwitzSet.defect_mk_generalLinear hπ hS, hn, sub_self]
   · rw [KottwitzSet.defect_mk, splitRank_generalLinear, sub_eq_zero, Nat.cast_inj] at h
+    -- The split rank of `J_b` is `n`, and over every extension of `E` it is at most `n`. So `J_b`
+    -- has a split maximal torus, and it has a Borel subgroup because it is reductive.
     let _ := GeneralLinear.standardComodule E n
     have hT := CommHopfAlgCat.splitRank_baseChange_twistedCentralizer_le
       (σ := (frobenius E : Breve E →ₐ[E] Breve E)) (fun _ ↦ frobenius_eq_self_iff.1) b
@@ -157,10 +150,10 @@ theorem exists_isBorel_sigmaCentralizer_iff_den_eq_one (hπ : Irreducible π) {�
   exists_isBorel_sigmaCentralizer_iff_defect_eq_zero.trans
     (KottwitzSet.defect_mk_generalLinear_eq_zero_iff hπ hs)
 
-/-- **A quasi-split centralizer selects the ordinary class in the minuscule case.** Let
-`μ : Fin n → ℤ` take only the values `m` and `m + 1`, and let the class of `b ∈ GL_n(Breve E)` lie
-in `B(GL_n, {μ})`. Then `J_b` has a Borel subgroup over `E` if and only if `b` is `σ`-conjugate to
-`diag(π ^ μ₁, …, π ^ μₙ)`.
+/-- **A quasi-split centralizer selects the ordinary class in the minuscule case.** Let `π` be a
+uniformizer of `E`, let `μ : Fin n → ℤ` take only the values `m` and `m + 1`, and let the class of
+`b ∈ GL_n(Breve E)` lie in `B(GL_n, {μ})`. Then `J_b` has a Borel subgroup over `E` if and only if
+`b` is `σ`-conjugate to `diag(π ^ μ₁, …, π ^ μₙ)`.
 
 For a cocharacter `μ` with other values this fails: for `μ = (1, -1)`, the group `J_b` of the basic
 class of `b = 1` is `GL₂`. -/
@@ -198,8 +191,9 @@ theorem exists_isBorel_sigmaCentralizer_iff_mk_eq_mk_diagonal
 
 /-- **Exactly one class of `B(GL_n, {μ})` has a quasi-split centralizer in the minuscule case**: if
 `μ : Fin n → ℤ` takes only the values `m` and `m + 1`, it is the class of
-`diag(π ^ μ₁, …, π ^ μₙ)`. For `m = -1` and `μ = (-1, …, -1, 0, …, 0)`, this is the ordinary class
-`diag(π⁻¹, …, π⁻¹, 1, …, 1)` of `B(GL_n, {μ})`. -/
+`diag(π ^ μ₁, …, π ^ μₙ)` for a uniformizer `π` of `E`. For `m = -1` and
+`μ = (-1, …, -1, 0, …, 0)`, this is the ordinary class `diag(π⁻¹, …, π⁻¹, 1, …, 1)` of
+`B(GL_n, {μ})`. -/
 theorem setOf_mem_acceptableClasses_exists_isBorel_eq
     (hπ : Irreducible π) {ϖ : (Breve E)ˣ} (hϖ : (ϖ : Breve E) = algebraMap E (Breve E) π)
     {μ : Fin n → ℤ} {m : ℤ} (hμ : ∀ i, μ i = m ∨ μ i = m + 1) :
