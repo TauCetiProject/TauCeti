@@ -51,12 +51,12 @@ variable {R H A N : Type*} [CommRing R] [Semiring H] [Bialgebra R H]
 stays injective after the tensor product with `H ⊗ H`. -/
 theorem submodule (P : Submodule A N) (hP : ∀ n ∈ P, coact (R := R) (C := H) n ∈
       LinearMap.range ((P.restrictScalars R).subtype.rTensor H))
-    (hinj : Function.Injective ((P.restrictScalars R).subtype.rTensor (H ⊗[R] H))) :
+    (hinj : Function.Injective ((P.subtype.restrictScalars R).rTensor (H ⊗[R] H))) :
     letI := P.toComoduleOfTower hP hinj
     IsRelativeHopfModule R H A P :=
   letI := P.toComoduleOfTower hP hinj
-  .of_injective P.subtype ((P.injective_rTensor_subtype_restrictScalars_iff H).mp
-      (Coalgebra.injective_rTensor_of_injective_rTensor_tensorProduct hinj))
+  .of_injective_rTensor P.subtype
+    (Coalgebra.injective_rTensor_of_injective_rTensor_tensorProduct hinj)
     ((P.comoduleSubtypeOfTower hP hinj).coact_apply_of_toLinearMap_eq
       (P.comoduleSubtypeOfTower_toLinearMap hP hinj))
 

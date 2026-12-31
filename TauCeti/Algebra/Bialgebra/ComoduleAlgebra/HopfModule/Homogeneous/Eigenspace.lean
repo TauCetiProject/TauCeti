@@ -163,7 +163,7 @@ restricts to a bijection from the invariants of `N` that `e` fixes to the invari
 stabilizer in `V`. Unlike in
 `TauCeti.IsRelativeHopfModule.bijOn_fixedSubcomodule_of_isFiberProjection`, `N` need not live on the
 orbit. -/
-theorem bijOn_setOf_smul_eq :
+theorem bijOn_fixedSubcomodule_and_smul_eq_of_isFiberProjection :
     Set.BijOn π {n | n ∈ fixedSubcomodule k H N ∧ e • n = n} (fixedSubcomodule k B V) := by
   have he := (orbitAlgHom H q).mem_coinvariants_of_ker_eq_span (coact_orbitAlgHom q) hidem hI
   -- The part `P = e N` of `N` over the orbit is a relative Hopf module with the same fibre at `q`.
@@ -172,18 +172,15 @@ theorem bijOn_setOf_smul_eq :
   have hstab : ∀ n ∈ P, coact (R := k) (C := H) n ∈
       LinearMap.range ((P.restrictScalars k).subtype.rTensor H) := by
     rw [show P = Ideal.span {e} • ⊤ from (Submodule.ideal_span_singleton_smul e ⊤).symm]
-    refine fun n hn ↦ coact_mem_range_rTensor_subtype_smul_top (fun a ha ↦ ?_) hn
-    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp ha
-    rw [ComoduleAlgebra.coact_mul, ComoduleAlgebra.mem_coinvariants.mp he]
-    exact Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem _ (Ideal.mem_span_singleton_self e))
-  have hinj : Function.Injective ((P.restrictScalars k).subtype.rTensor (H ⊗[k] H)) := by
+    exact fun n hn ↦ coact_mem_range_rTensor_subtype_smul_top (fun _ ha ↦
+      ComoduleAlgebra.coact_mem_map_includeLeft_span (Set.singleton_subset_iff.mpr he) ha) hn
+  have hinj : Function.Injective ((P.subtype.restrictScalars k).rTensor (H ⊗[k] H)) := by
     -- Multiplication by `e` is a projection of `N` onto `P`.
     have hr : (smulTopRetraction e : N →ₗ[A] P).restrictScalars k ∘ₗ P.subtype.restrictScalars k =
         .id := by
       rw [← LinearMap.restrictScalars_comp, hidem.smulTopRetraction_comp_subtype,
         LinearMap.restrictScalars_id]
-    exact (P.injective_rTensor_subtype_restrictScalars_iff (H ⊗[k] H)).mpr
-      ((LinearMap.isPure_of_comp_eq_id hr).rTensor_injective _)
+    exact (LinearMap.isPure_of_comp_eq_id hr).rTensor_injective _
   let := P.toComoduleOfTower hstab hinj
   have := submodule P hstab hinj
   let i : Comodule.Hom k H P N := P.comoduleSubtypeOfTower hstab hinj
@@ -203,8 +200,7 @@ theorem bijOn_setOf_smul_eq :
     rw [← P.comoduleSubtypeOfTower_apply hstab hinj]
     refine i.mem_fixedSubcomodule_iff_of_injective_rTensor ?_ p
     rw [Submodule.comoduleSubtypeOfTower_toLinearMap]
-    exact (P.injective_rTensor_subtype_restrictScalars_iff H).mp
-      (Coalgebra.injective_rTensor_of_injective_rTensor_tensorProduct hinj)
+    exact Coalgebra.injective_rTensor_of_injective_rTensor_tensorProduct hinj
   refine ⟨fun n ⟨hn, hen⟩ ↦ hπP ⟨n, hP.mpr hen⟩ ▸ h.mapsTo ((hi ⟨n, hP.mpr hen⟩).mp hn),
     fun n ⟨hn, hen⟩ n' ⟨hn', hen'⟩ hnn' ↦ ?_, fun v hv ↦ ?_⟩
   · exact congrArg Subtype.val (h.injOn (x₁ := ⟨n, hP.mpr hen⟩) (x₂ := ⟨n', hP.mpr hen'⟩)
@@ -222,7 +218,7 @@ noncomputable def maxGenCharSpaceFiberEquiv :
     (fixedAction k H A N).maxGenCharSpace (fun a ↦ q a) ≃ₗ[k] fixedSubcomodule k B V :=
   letI := Comodule.Corestrict (M := N) f.toCoalgHom
   haveI he := (orbitAlgHom H q).mem_coinvariants_of_ker_eq_span (coact_orbitAlgHom q) hidem hI
-  haveI h := bijOn_setOf_smul_eq hidem hI hfs hf π hπ
+  haveI h := bijOn_fixedSubcomodule_and_smul_eq_of_isFiberProjection hidem hI hfs hf π hπ
   haveI hmem (n : (fixedAction k H A N).maxGenCharSpace (fun a ↦ q a)) :=
     And.intro n.val.property ((mem_maxGenCharSpace_iff he hidem hI).mp n.property)
   .ofBijective ((π.toLinearMap ∘ₗ (fixedSubcomodule k H N).toSubmodule.subtype ∘ₗ

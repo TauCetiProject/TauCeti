@@ -32,11 +32,6 @@ kernels of split surjections, see
   coaction `m ⊗ c`.
 * `Submodule.toComoduleOfTower`, `Submodule.comoduleSubtypeOfTower`: the same for a stable
   submodule over an `R`-algebra `A` that acts on the comodule.
-
-## Main results
-
-* `Submodule.injective_rTensor_subtype_restrictScalars_iff`: the inclusion of an `A`-submodule `P`
-  stays injective after a tensor product over `R` if and only if that of `P.restrictScalars R` does.
 -/
 
 public section
@@ -118,19 +113,6 @@ theorem inducedCoact_of_le_span_singleton {m : M} {c : C} (hN : N ≤ R ∙ m)
 
 section Tower
 
-/-- For an `A`-submodule `P` and an `R`-algebra `A`, the inclusions of `P.restrictScalars R` and of
-`P`, as `R`-linear maps, stay injective after the tensor product with the same modules `Q`. -/
-theorem injective_rTensor_subtype_restrictScalars_iff {R A N : Type*} [CommSemiring R] [Semiring A]
-    [Algebra R A] [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N]
-    (P : Submodule A N) (Q : Type*) [AddCommMonoid Q] [Module R Q] :
-    Function.Injective ((P.restrictScalars R).subtype.rTensor Q) ↔
-      Function.Injective ((P.subtype.restrictScalars R).rTensor Q) := by
-  let e : P.restrictScalars R ≃ₗ[R] P := (P.restrictScalarsEquiv R A N).restrictScalars R
-  -- By definition `P.restrictScalars R` has the same elements as `P`, and `e` is the identity.
-  have he : (P.restrictScalars R).subtype = P.subtype.restrictScalars R ∘ₗ e.toLinearMap := rfl
-  rw [he, LinearMap.rTensor_comp, LinearMap.coe_comp]
-  exact Function.Injective.of_comp_iff' _ (e.rTensor Q).bijective
-
 variable {R H A N : Type*} [CommSemiring R] [AddCommMonoid H] [Module R H] [Coalgebra R H]
   [Semiring A] [Algebra R A]
   [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N] [Comodule R H N]
@@ -144,22 +126,25 @@ or if `P` is a direct summand. It is not an instance, since the stability `hP` i
 -/
 @[implicit_reducible]
 noncomputable def toComoduleOfTower
-    (hinj : Function.Injective ((P.restrictScalars R).subtype.rTensor (H ⊗[R] H))) :
+    (hinj : Function.Injective ((P.subtype.restrictScalars R).rTensor (H ⊗[R] H))) :
     Comodule R H P :=
+  -- By definition `P.restrictScalars R` has the same elements and the same `R`-module structure as
+  -- `P`, so `hinj` is the injectivity for its inclusion.
   (P.restrictScalars R).toComodule hinj hP
 
 /-- The inclusion of a stable submodule `P` into `N`, as a morphism of comodules. -/
 noncomputable def comoduleSubtypeOfTower
-    (hinj : Function.Injective ((P.restrictScalars R).subtype.rTensor (H ⊗[R] H))) :
+    (hinj : Function.Injective ((P.subtype.restrictScalars R).rTensor (H ⊗[R] H))) :
     letI := P.toComoduleOfTower hP hinj
     Comodule.Hom R H P N :=
-  -- By definition `P.toComoduleOfTower hP hinj` is `Submodule.toComodule`.
+  -- By definition `P.toComoduleOfTower hP hinj` is `Submodule.toComodule`, for the `R`-submodule
+  -- `P.restrictScalars R` with the same elements.
   (P.restrictScalars R).comoduleSubtype hinj hP
 
 /-- The linear map of `comoduleSubtypeOfTower` is the inclusion. -/
 @[simp]
 theorem comoduleSubtypeOfTower_toLinearMap
-    (hinj : Function.Injective ((P.restrictScalars R).subtype.rTensor (H ⊗[R] H))) :
+    (hinj : Function.Injective ((P.subtype.restrictScalars R).rTensor (H ⊗[R] H))) :
     letI := P.toComoduleOfTower hP hinj
     (P.comoduleSubtypeOfTower hP hinj).toLinearMap = P.subtype.restrictScalars R :=
   -- By definition `P.restrictScalars R` has the same elements and the same `R`-module structure as
@@ -169,7 +154,7 @@ theorem comoduleSubtypeOfTower_toLinearMap
 /-- The values of `comoduleSubtypeOfTower` are those of the inclusion. -/
 @[simp]
 theorem comoduleSubtypeOfTower_apply
-    (hinj : Function.Injective ((P.restrictScalars R).subtype.rTensor (H ⊗[R] H))) (x : P) :
+    (hinj : Function.Injective ((P.subtype.restrictScalars R).rTensor (H ⊗[R] H))) (x : P) :
     letI := P.toComoduleOfTower hP hinj
     P.comoduleSubtypeOfTower hP hinj x = (x : N) :=
   LinearMap.congr_fun (P.comoduleSubtypeOfTower_toLinearMap hP hinj) x

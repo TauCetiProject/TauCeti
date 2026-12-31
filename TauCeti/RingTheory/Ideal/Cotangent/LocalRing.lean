@@ -13,7 +13,6 @@ public import TauCeti.RingTheory.LocalRing.RingHom.AlgHom
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.Derivation.TrivSqZeroExt
-import TauCeti.RingTheory.Ideal.Cotangent.Basic
 import TauCeti.RingTheory.Ideal.Cotangent.LinearIndependent
 import TauCeti.RingTheory.LocalRing.Retraction
 import TauCeti.RingTheory.Ideal.Cotangent.Span

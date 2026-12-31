@@ -6,14 +6,18 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 import Mathlib.AlgebraicGeometry.Morphisms.SmoothFiber
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Descent
+import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # Smoothness along flat surjections on the source
@@ -30,6 +34,8 @@ finitely presented or quasi-compact.
 
 * `AlgebraicGeometry.Smooth.of_comp_surjective`: smoothness descends along a flat surjection
   on the source when the resulting morphism is locally of finite presentation.
+* `Algebra.Smooth.of_smooth_of_faithfullyFlat`: a finitely presented algebra is smooth if a
+  faithfully flat algebra over it is smooth over the base.
 * `AlgebraicGeometry.SmoothOfRelativeDimension.of_comp_locallyQuasiFinite_flat_surjective`:
   smoothness of prescribed relative dimension descends along a locally quasi-finite flat
   surjection when the resulting morphism is locally of finite presentation.
@@ -95,6 +101,25 @@ theorem Smooth.of_comp_surjective {X' X S : Scheme.{u}} (u : X' ⟶ X) (f : X �
   have := smooth_pullback_snd_comp u f g
   exact Smooth.of_comp_surjective_of_field (K := S.residueField s)
     (pullback.snd u (pullback.fst f g)) (pullback.snd f g)
+
+/-- **Smoothness descends along a faithfully flat extension of the algebra.** Let `A` be a finitely
+presented `R`-algebra and `B` a faithfully flat `A`-algebra. If `B` is smooth over `R`, then so is
+`A`. Neither smoothness nor finite presentation of `B` over `A` is needed. -/
+theorem _root_.Algebra.Smooth.of_smooth_of_faithfullyFlat (R A B : Type u) [CommRing R] [CommRing A]
+    [CommRing B] [Algebra R A] [Algebra A B] [Algebra R B] [IsScalarTower R A B]
+    [Algebra.FinitePresentation R A] [Algebra.Smooth R B] [Module.FaithfullyFlat A B] :
+    Algebra.Smooth R A := by
+  have : LocallyOfFinitePresentation (Spec.algebraMap R A) :=
+    HasRingHomProperty.Spec_iff.mpr (RingHom.finitePresentation_algebraMap.mpr inferInstance)
+  have hsm : Smooth (Spec.algebraMap R B) :=
+    TauCeti.smooth_Spec_algebraMap_iff.mpr inferInstance
+  have hf := (flat_and_surjective_SpecMap_iff (CommRingCat.ofHom (algebraMap A B))).mpr
+    (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)
+  have : Flat (Spec.algebraMap A B) := hf.1
+  have : Surjective (Spec.algebraMap A B) := hf.2
+  rw [← Spec.algebraMap_comp_algebraMap R A B] at hsm
+  exact TauCeti.smooth_Spec_algebraMap_iff.mp <|
+    Smooth.of_comp_surjective (Spec.algebraMap A B) (Spec.algebraMap R A)
 
 /-- A locally finitely presented morphism is smooth of relative dimension `d` if its composite
 with a flat surjective locally quasi-finite morphism is smooth of relative dimension `d`. -/

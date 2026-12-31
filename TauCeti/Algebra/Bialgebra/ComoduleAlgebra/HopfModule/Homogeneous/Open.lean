@@ -87,8 +87,8 @@ theorem isIdempotentElem_ker_orbitAlgHom [Module.Flat k H]
       LinearMap.range ((I.restrictScalars k).subtype.rTensor H) := fun a ha ↦ by
     rw [← Ideal.mem_leftTensorIdeal_iff, Ideal.leftTensorIdeal_def]
     exact hI a ha
-  have hinj : Function.Injective ((I.restrictScalars k).subtype.rTensor (H ⊗[k] H)) :=
-    Module.Flat.rTensor_preserves_injective_linearMap _ (Submodule.subtype_injective _)
+  have hinj : Function.Injective ((I.subtype.restrictScalars k).rTensor (H ⊗[k] H)) :=
+    Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective
   let := Submodule.toComoduleOfTower I hstab hinj
   have := IsRelativeHopfModule.submodule I hstab hinj
   have hP (x : I) :=
