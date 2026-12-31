@@ -8,10 +8,10 @@ module
 public import Mathlib.Algebra.Group.Defs
 public import Mathlib.Algebra.Notation.Pi.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.Data.Set.Image
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Algebra.NeZero
-import Mathlib.Data.Set.Image
 import Mathlib.Data.Set.Insert
 import Mathlib.Order.Interval.Set.Fin
 import TauCeti.Data.Fin.SuccAbove
@@ -145,6 +145,9 @@ set of the earlier ones.
 * `Fin.exists_tuple_forall_image_Iio`: finite dependent choice, building a tuple each of whose
   entries is chosen relative to the set of the earlier entries.
 * `Fin.range_fin_two`: the range of a pair `u : Fin 2 → α` is `{u 0, u 1}`.
+* `Fin.image_val_preimage_imageFactorization_tail`: the fibre of `s.imageFactorization Fin.tail`
+  over `y`, viewed in the ambient tuple space, is the image of `{t | Fin.cons t y.val ∈ s}` under
+  `Fin.cons · y.val`.
 -/
 
 public section
@@ -1088,5 +1091,20 @@ theorem existsUnique_last_eq_and_forall_castSucc_eq {m : ℕ} {α : Fin (m + 1) 
   induction j using reverseInduction with
   | last => rw [hu, reverseInduction_last]
   | cast i ih => rw [hu', ih, reverseInduction_castSucc]
+
+/-- The fibre of `s.imageFactorization Fin.tail` over `y`, viewed in the ambient tuple space, is the
+image of `{t | Fin.cons t y.val ∈ s}` under `Fin.cons · y.val`. -/
+theorem image_val_preimage_imageFactorization_tail {n : ℕ} {α : Fin (n + 1) → Type*}
+    (s : Set (∀ i, α i)) (y : tail '' s) :
+    Subtype.val '' (s.imageFactorization tail ⁻¹' {y}) =
+      (fun t : α 0 => cons t y.val) '' {t : α 0 | cons t y.val ∈ s} := by
+  ext x
+  constructor
+  · rintro ⟨⟨x, hxs⟩, hx, rfl⟩
+    have hxt : tail x = y.val := congrArg Subtype.val hx
+    exact ⟨x 0, by rw [Set.mem_ofPred_eq, ← hxt, cons_self_tail]; exact hxs,
+      by dsimp only; rw [← hxt, cons_self_tail]⟩
+  · rintro ⟨t, hts, rfl⟩
+    exact ⟨⟨cons t y.val, hts⟩, Subtype.ext (by simp [Set.imageFactorization]), rfl⟩
 
 end Fin

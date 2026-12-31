@@ -13,12 +13,13 @@ import TauCeti.ModelTheory.Definability.Basic
 /-!
 # Definability transfer from the language of rings
 
-Let `R` be a non-associative ring with its usual structure in the language of rings
-`Language.ring`. In any first-order structure on `R` in which `+` and `*` are definable with
-parameters from `A`, every function symbol of `Language.ring` (`+`, `*`, `-`, `0`, `1`) is
-interpreted by a definable function (`Set.Definable.definableFun_ring_funMap`), so every subset of
-`σ → R` definable in `Language.ring` with parameters from `A` is definable in the target structure
-with parameters from `A` (`Set.Definable.of_definable_add_mul`).
+Let `R` be an additive group with a unital multiplication (`[AddGroup R] [MulOneClass R]`) and its
+usual structure in the language of rings `Language.ring`. In any first-order structure on `R` in
+which `+` and `*` are definable with parameters from `A`, every function symbol of `Language.ring`
+(`+`, `*`, `-`, `0`, `1`) is interpreted by a definable function
+(`Set.Definable.definableFun_ring_funMap`), so every subset of `σ → R` definable in `Language.ring`
+with parameters from `A` is definable in the target structure with parameters from `A`
+(`Set.Definable.of_definable_add_mul`).
 
 ## Main results
 
@@ -34,10 +35,10 @@ open FirstOrder FirstOrder.Language
 
 namespace Set
 
-/-- If `+` and `*` are definable with parameters in `A` in an `L`-structure on a non-associative
-ring `R`, then every function symbol of `Language.ring` is interpreted by an `L`-definable function
-with parameters in `A`. -/
-theorem Definable.definableFun_ring_funMap {R : Type*} [NonAssocRing R]
+/-- If `+` and `*` are definable with parameters in `A` in an `L`-structure on an additive group
+with a unital multiplication `R`, then every function symbol of `Language.ring` is interpreted by an
+`L`-definable function with parameters in `A`. -/
+theorem Definable.definableFun_ring_funMap {R : Type*} [AddGroup R] [MulOneClass R]
     [FirstOrder.Ring.CompatibleRing R] {L : FirstOrder.Language} [L.Structure R] {A : Set R}
     (hadd : A.Definable L {x : Fin 3 → R | x 0 + x 1 = x 2})
     (hmul : A.Definable L {x : Fin 3 → R | x 0 * x 1 = x 2})
@@ -65,10 +66,10 @@ theorem Definable.definableFun_ring_funMap {R : Type*} [NonAssocRing R]
     ext x
     exact FirstOrder.Ring.CompatibleRing.funMap_one x
 
-/-- If `+` and `*` are definable with parameters in `A` in an `L`-structure on a non-associative
-ring `R`, then every subset of `σ → R` definable with parameters in `A` in the language of rings
-`Language.ring` is definable in `L` with parameters in `A`. -/
-theorem Definable.of_definable_add_mul {R : Type*} [NonAssocRing R]
+/-- If `+` and `*` are definable with parameters in `A` in an `L`-structure on an additive group
+with a unital multiplication `R`, then every subset of `σ → R` definable with parameters in `A` in
+the language of rings `Language.ring` is definable in `L` with parameters in `A`. -/
+theorem Definable.of_definable_add_mul {R : Type*} [AddGroup R] [MulOneClass R]
     [FirstOrder.Ring.CompatibleRing R] {L : FirstOrder.Language} [L.Structure R] {A : Set R}
     {σ : Type*} {s : Set (σ → R)}
     (hs : A.Definable Language.ring s)

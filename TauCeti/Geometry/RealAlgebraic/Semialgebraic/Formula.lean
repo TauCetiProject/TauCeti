@@ -17,10 +17,11 @@ import TauCeti.ModelTheory.Order
 
 Let `R` be a commutative ring with a linear order, regarded as a structure in the first-order
 language of ordered rings `Language.ring.sum Language.order`, with the ring symbols and `≤`
-interpreted as usual. This file identifies the semialgebraic subsets of `σ → R`, defined
-intrinsically as finite Boolean combinations of polynomial zero sets and positivity sets
-(`TauCeti.IsSemialgebraic`), with the sets defined by quantifier-free formulas with parameters
-from `R`.
+interpreted as usual. Every semialgebraic subset of `σ → R`, defined intrinsically as a finite
+Boolean combination of polynomial zero sets and positivity sets (`TauCeti.IsSemialgebraic`), is
+defined by a quantifier-free formula with parameters from `R`. When the order is compatible with
+addition (`[IsOrderedAddMonoid R]`), the converse holds as well, identifying the semialgebraic
+subsets of `σ → R` with the sets defined by quantifier-free formulas with parameters from `R`.
 
 * `FirstOrder.Language.BoundedFormula.IsQF.isSemialgebraic_setOf_realize` and
   `FirstOrder.Language.BoundedFormula.IsQF.isSemialgebraic_setOf_formula_realize`: assuming

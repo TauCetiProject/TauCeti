@@ -42,7 +42,8 @@ intervals.
   interpreted in the parameter set (or in `M`, when all parameters are allowed) does not change
   definability.
 * `Set.definableFun_term_realize`, `Set.definable_setOf_realize`: substituting definable functions
-  into terms and formulas of another language yields definable functions and sets.
+  into terms and formulas of another language whose function (and, for formulas, relation) symbols
+  are interpreted by definable functions and sets yields definable functions and sets.
 * `Set.Definable.of_definable_symbols`: definability transfers from any language whose function
   and relation symbols are interpreted by definable functions and sets.
 * `Set.DefinableFun.ofPred_lt`: comparison of two definable functions in a definable order.

@@ -13,11 +13,12 @@ import TauCeti.ModelTheory.Definability.Basic
 /-!
 # Definability transfer from the language of ordered rings
 
-Let `R` be a partially ordered non-associative ring with its usual structure in the language of
-ordered rings `Language.ring.sum Language.order`. In any first-order structure on `R` in which `<`,
-`+`, and `*` are definable with parameters from `A`, the remaining symbols `0`, `1`, `-`, and `≤`
-are also definable with parameters from `A`, so every subset of `σ → R` definable in the language of
-ordered rings with parameters from `A` is definable in the target structure with parameters from `A`
+Let `R` be a partially ordered additive group with a unital multiplication (`[AddGroup R]
+[MulOneClass R] [PartialOrder R]`) and its usual structure in the language of ordered rings
+`Language.ring.sum Language.order`. In any first-order structure on `R` in which `<`, `+`, and `*`
+are definable with parameters from `A`, the remaining symbols `0`, `1`, `-`, and `≤` are also
+definable with parameters from `A`, so every subset of `σ → R` definable in the language of ordered
+rings with parameters from `A` is definable in the target structure with parameters from `A`
 (`Set.Definable.of_definable_lt_add_mul`).
 
 ## Main results
@@ -33,10 +34,10 @@ open FirstOrder FirstOrder.Language
 namespace Set
 
 /-- If `<`, `+`, and `*` are definable with parameters in `A` in an `L`-structure on a partially
-ordered non-associative ring `R`, then every subset of `σ → R` definable with parameters in `A` in
-the language of ordered rings `Language.ring.sum Language.order` is definable in `L` with parameters
-in `A`. -/
-theorem Definable.of_definable_lt_add_mul {R : Type*} [NonAssocRing R]
+ordered additive group with a unital multiplication `R`, then every subset of `σ → R` definable with
+parameters in `A` in the language of ordered rings `Language.ring.sum Language.order` is definable
+in `L` with parameters in `A`. -/
+theorem Definable.of_definable_lt_add_mul {R : Type*} [AddGroup R] [MulOneClass R]
     [FirstOrder.Ring.CompatibleRing R] [PartialOrder R] [Language.order.Structure R]
     [(Language.ring.sum Language.order).OrderedStructure R]
     {L : FirstOrder.Language} [L.Structure R] {A : Set R} {σ : Type*} {s : Set (σ → R)}

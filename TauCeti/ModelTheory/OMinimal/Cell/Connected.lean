@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Order.Basic
 public import TauCeti.ModelTheory.OMinimal.Cell.Basic
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.ModelTheory.OMinimal.OneVariable
 import TauCeti.Topology.Connected.Basic
 
@@ -150,19 +151,6 @@ end TauCeti.OMinimalStructure
 
 namespace TauCeti.OMinimalStructure
 
-private theorem image_val_preimage_imageFactorization_tail {α : Type*} {n : ℕ}
-    (C : Set (Fin (n + 1) → α)) (y : Fin.tail '' C) :
-    Subtype.val '' (C.imageFactorization Fin.tail ⁻¹' {y}) =
-      (fun t : α => Fin.cons t y.val) '' {t : α | Fin.cons t y.val ∈ C} := by
-  ext x
-  constructor
-  · rintro ⟨⟨x, hxC⟩, hx, rfl⟩
-    have hxt : Fin.tail x = y.val := congrArg Subtype.val hx
-    exact ⟨x 0, by rw [mem_ofPred_eq, ← hxt, Fin.cons_self_tail]; exact hxC,
-      by dsimp only; rw [← hxt, Fin.cons_self_tail]⟩
-  · rintro ⟨t, htC, rfl⟩
-    exact ⟨⟨Fin.cons t y.val, htC⟩, Subtype.ext (by simp [Set.imageFactorization]), rfl⟩
-
 /-- Every cell of an o-minimal structure on a conditionally complete densely ordered linear order
 without endpoints is connected. -/
 theorem IsCell.isConnected {R : Type*} [ConditionallyCompleteLinearOrder R] [DenselyOrdered R]
@@ -181,7 +169,7 @@ theorem IsCell.isConnected {R : Type*} [ConditionallyCompleteLinearOrder R] [Den
         IsPreconnected (C.imageFactorization Fin.tail ⁻¹' {y}) := by
       intro y _
       rw [← Topology.IsInducing.subtypeVal.isPreconnected_image,
-        image_val_preimage_imageFactorization_tail]
+        Fin.image_val_preimage_imageFactorization_tail]
       exact (h.ordConnected_setOf_cons_mem y.val).isPreconnected.image _ (by fun_prop)
     have hpre : IsPreconnected (univ : Set C) := by
       simpa only [preimage_univ] using
