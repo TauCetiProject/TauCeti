@@ -21,8 +21,9 @@ Bayes' formula for a measure given by a nonnegative density. The multiplication 
 not require the density to be strictly positive. The quotient form holds almost everywhere
 for the new measure when its restriction to the conditioning sigma-algebra is sigma-finite.
 Observables may have infinite expectation.
-A function which is almost everywhere equal to an `m`-measurable function is almost everywhere equal
-to its conditional expectation (`TauCeti.MeasureTheory.condLExp_ae_eq_self`).
+If the measure is sigma-finite on `m`, a function which is almost everywhere equal to an
+`m`-measurable function is almost everywhere equal to its conditional expectation given `m`
+(`TauCeti.MeasureTheory.condLExp_ae_eq_self`).
 On a sigma-finite sub-sigma-algebra, an `m`-measurable function is dominated by another in set
 integrals over the `m`-measurable sets exactly when it lies almost everywhere below the
 conditional expectation of the other

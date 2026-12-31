@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
-public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.Probability.Process.Filtration
 public import Mathlib.Topology.Semicontinuity.Defs
 import TauCeti.Dynamics.Ergodic.MeasurePreserving
@@ -20,14 +19,14 @@ import TauCeti.Probability.Martingale.Convergence.CondLExp
 /-!
 # Integrals of convex functions of a density
 
-Let `μ ≪ ν` with `μ` s-finite, and let `φ : ℝ≥0∞ → ℝ≥0∞` be convex and lower semicontinuous on a
-closed set which contains the values of the density `dμ/dν`. This file studies the integral
+Let `μ ≪ ν`, and let `φ : ℝ≥0∞ → ℝ≥0∞` be convex and lower semicontinuous on a closed set which
+contains the density `dμ/dν`, `ν`-almost everywhere. This file studies the integral
 `∫⁻ φ (dμ/dν) dν` when the two measures are observed through a measurable map or restricted to a
 sub-σ-algebra.
 
 * *Data processing*: the integral does not increase, if the image or the restriction of `ν` is
-  σ-finite. The new density is the conditional expectation of `dμ/dν`, so this is the conditional
-  Jensen inequality.
+  σ-finite. The new density is the conditional expectation of `dμ/dν`, by
+  `TauCeti.MeasureTheory.rnDeriv_map_ae_eq_condLExp`, so this is the conditional Jensen inequality.
 * *Approximation*, for `μ` finite: along a filtration on whose levels `ν` is σ-finite, the integrals
   for the restrictions converge to the integral for the restrictions to the supremum of the
   filtration. Similarly, for maps whose σ-algebras increase to a σ-algebra for which `dμ/dν` is
@@ -47,9 +46,6 @@ For a real-valued convex function `f` with `f (dμ/dν)` integrable, data proces
 
 ## Main results
 
-* `TauCeti.MeasureTheory.lintegral_comp_rnDeriv_map_eq`,
-  `TauCeti.MeasureTheory.lintegral_comp_rnDeriv_trim_eq`: the integrals for the images and the
-  restrictions, in terms of a conditional expectation of `dμ/dν`, for any measurable `φ`.
 * `ConvexOn.lintegral_comp_rnDeriv_map_le`, `ConvexOn.lintegral_comp_rnDeriv_trim_le`: data
   processing.
 * `ConvexOn.tendsto_lintegral_comp_rnDeriv_trim`, `ConvexOn.tendsto_lintegral_comp_rnDeriv_map`:
@@ -64,11 +60,11 @@ For a real-valued convex function `f` with `f (dμ/dν)` integrable, data proces
 The results are adapted from Statlib (https://github.com/stat-lib/statlib), commit
 `8c95743db43600d829d675bf3f8675be65e1ef10`, Apache 2.0, where they are proved for `f`-divergences:
 file `Statlib/Divergence/FDiv/Trim.lean`, Copyright (c) 2024 Rémy Degenne, by Rémy Degenne,
-declarations `fDiv_map_eq_lintegral_mixtureFun_condLExp`, `fDiv_map_le`, `fDiv_trim_le`, and file
-`Statlib/Divergence/FDiv/TrimApprox.lean`, Copyright (c) 2026 Rémy Degenne, by Rémy Degenne,
-declarations `tendsto_fDiv_trim_iSup`, `exists_tendsto_fDiv_trim`, `fDiv_eq_iSup_fDiv_trim`. The
-first of these files is adapted from testing-lower-bounds
-(https://github.com/RemyDegenne/testing-lower-bounds).
+declarations `fDiv_map_le`, `fDiv_trim_le`, and file `Statlib/Divergence/FDiv/TrimApprox.lean`,
+Copyright (c) 2026 Rémy Degenne, by Rémy Degenne, declarations `tendsto_fDiv_trim_iSup`,
+`exists_tendsto_fDiv_trim`, `fDiv_eq_iSup_fDiv_trim`. The first of these files is adapted from
+testing-lower-bounds
+(https://github.com/RemyDegenne/testing-lower-bounds), by Rémy Degenne and Lorenzo Luccioli.
 -/
 
 public section
@@ -78,38 +74,6 @@ open scoped ENNReal NNReal ProbabilityTheory Topology
 
 variable {X Y : Type*} {m mX : MeasurableSpace X} {mY : MeasurableSpace Y} {μ ν : Measure X}
   {s : Set ℝ≥0∞} {φ : ℝ≥0∞ → ℝ≥0∞}
-
-namespace TauCeti.MeasureTheory
-
-/-- Let `μ ≪ ν` with `μ` s-finite, and let `g` be a measurable map for which the image of `ν` is
-σ-finite. The integral of a function `φ` of the density of the images of `μ` and `ν` by `g` is the
-integral of `φ` of the conditional expectation of `dμ/dν` given `g`. The function `φ` only has to be
-almost everywhere measurable for the image of `ν` by this conditional expectation. -/
-theorem lintegral_comp_rnDeriv_map_eq [SFinite μ] (hμν : μ ≪ ν) {g : X → Y} (hg : Measurable g)
-    [SigmaFinite (ν.map g)] (hφ : AEMeasurable φ (ν.map (ν⁻[μ.rnDeriv ν | mY.comap g]))) :
-    ∫⁻ y, φ ((μ.map g).rnDeriv (ν.map g) y) ∂ν.map g =
-      ∫⁻ x, φ (ν⁻[μ.rnDeriv ν | mY.comap g] x) ∂ν := by
-  have hmeas := Measure.measurable_rnDeriv (μ.map g) (ν.map g)
-  have hae : (μ.map g).rnDeriv (ν.map g) ∘ g =ᵐ[ν] ν⁻[μ.rnDeriv ν | mY.comap g] :=
-    rnDeriv_map_ae_eq_condLExp hμν hg
-  rw [← Measure.map_congr hae, ← Measure.map_map hmeas hg] at hφ
-  exact (lintegral_map' (hφ.comp_aemeasurable hmeas.aemeasurable) hg.aemeasurable).trans
-    (lintegral_congr_ae (hae.fun_comp φ))
-
-/-- Let `μ ≪ ν` with `μ` s-finite, and let `m` be a sub-σ-algebra on which `ν` is σ-finite. The
-integral of a function `φ` of the density of the restrictions of `μ` and `ν` to `m` is the integral
-of `φ` of the conditional expectation of `dμ/dν` given `m`. The function `φ` only has to be almost
-everywhere measurable for the image of `ν` by this conditional expectation. -/
-theorem lintegral_comp_rnDeriv_trim_eq [SFinite μ] (hμν : μ ≪ ν) (hm : m ≤ mX)
-    [hσ : SigmaFinite (ν.trim hm)] (hφ : AEMeasurable φ (ν.map (ν⁻[μ.rnDeriv ν | m]))) :
-    ∫⁻ x, φ ((μ.trim hm).rnDeriv (ν.trim hm) x) ∂ν.trim hm =
-      ∫⁻ x, φ (ν⁻[μ.rnDeriv ν | m] x) ∂ν := by
-  rw [trim_eq_map] at hσ
-  simp_rw [trim_eq_map]
-  rw [lintegral_comp_rnDeriv_map_eq hμν (measurable_id'' hm) (by rwa [MeasurableSpace.comap_id]),
-    MeasurableSpace.comap_id]
-
-end TauCeti.MeasureTheory
 
 open TauCeti.MeasureTheory
 
@@ -123,11 +87,11 @@ private lemma aemeasurable_map_condLExp_rnDeriv (hφ : ConvexOn ℝ≥0 s φ)
   hlsc.aemeasurable_map hs.measurableSet (measurable_condLExp' _ _ _).aemeasurable
     (hφ.1.condLExp_mem hs hm hd)
 
-/-- **Data processing for a measurable map.** Let `μ ≪ ν` with `μ` s-finite, and let `g` be a
-measurable map for which the image of `ν` is σ-finite. Let `φ` be convex and lower semicontinuous on
-a closed set containing the values of `dμ/dν`. The integral of `φ` of the density of `μ` with
-respect to `ν` does not increase when both measures are replaced by their images by `g`. -/
-theorem lintegral_comp_rnDeriv_map_le [SFinite μ] (hφ : ConvexOn ℝ≥0 s φ)
+/-- **Data processing for a measurable map.** Let `μ ≪ ν`, and let `g` be a measurable map for
+which the image of `ν` is σ-finite. Let `φ` be convex and lower semicontinuous on a closed set
+containing `dμ/dν`, `ν`-almost everywhere. The integral of `φ` of the density of `μ` with respect to
+`ν` does not increase when both measures are replaced by their images by `g`. -/
+theorem lintegral_comp_rnDeriv_map_le (hφ : ConvexOn ℝ≥0 s φ)
     (hlsc : LowerSemicontinuousOn φ s) (hs : IsClosed s) (hμν : μ ≪ ν) {g : X → Y}
     (hg : Measurable g) [SigmaFinite (ν.map g)] (hd : ∀ᵐ x ∂ν, μ.rnDeriv ν x ∈ s) :
     ∫⁻ y, φ ((μ.map g).rnDeriv (ν.map g) y) ∂ν.map g ≤ ∫⁻ x, φ (μ.rnDeriv ν x) ∂ν := by
@@ -138,22 +102,23 @@ theorem lintegral_comp_rnDeriv_map_le [SFinite μ] (hφ : ConvexOn ℝ≥0 s φ)
   exact hφ.lintegral_comp_condLExp_le hlsc hs hg.comap_le
     (hlsc.comp_aemeasurable (Measure.measurable_rnDeriv μ ν).aemeasurable hd) hd
 
-/-- **Data processing for a sub-σ-algebra.** Let `μ ≪ ν` with `μ` s-finite, and let `m` be a
-sub-σ-algebra on which `ν` is σ-finite. Let `φ` be convex and lower semicontinuous on a closed set
-containing the values of `dμ/dν`. The integral of `φ` of the density of `μ` with respect to `ν` does
+/-- **Data processing for a sub-σ-algebra.** Let `μ ≪ ν`, and let `m` be a sub-σ-algebra on
+which `ν` is σ-finite. Let `φ` be convex and lower semicontinuous on a closed set containing
+`dμ/dν`, `ν`-almost everywhere. The integral of `φ` of the density of `μ` with respect to `ν` does
 not increase when both measures are restricted to `m`. -/
-theorem lintegral_comp_rnDeriv_trim_le [SFinite μ] (hφ : ConvexOn ℝ≥0 s φ)
+theorem lintegral_comp_rnDeriv_trim_le (hφ : ConvexOn ℝ≥0 s φ)
     (hlsc : LowerSemicontinuousOn φ s) (hs : IsClosed s) (hμν : μ ≪ ν) (hm : m ≤ mX)
-    [SigmaFinite (ν.trim hm)] (hd : ∀ᵐ x ∂ν, μ.rnDeriv ν x ∈ s) :
+    [hσ : SigmaFinite (ν.trim hm)] (hd : ∀ᵐ x ∂ν, μ.rnDeriv ν x ∈ s) :
     ∫⁻ x, φ ((μ.trim hm).rnDeriv (ν.trim hm) x) ∂ν.trim hm ≤ ∫⁻ x, φ (μ.rnDeriv ν x) ∂ν := by
-  rw [lintegral_comp_rnDeriv_trim_eq hμν hm (hφ.aemeasurable_map_condLExp_rnDeriv hlsc hs hm hd)]
-  exact hφ.lintegral_comp_condLExp_le hlsc hs hm
-    (hlsc.comp_aemeasurable (Measure.measurable_rnDeriv μ ν).aemeasurable hd) hd
+  rw [trim_eq_map] at hσ
+  simp_rw [trim_eq_map]
+  exact hφ.lintegral_comp_rnDeriv_map_le hlsc hs hμν (measurable_id'' hm) hd
 
 /-- **Approximation along a filtration.** Let `μ ≪ ν` with `μ` finite and `ν` σ-finite on the
-σ-algebras of a filtration `ℱ`. The integrals of a convex function of the densities of the
-restrictions of `μ` and `ν` to these σ-algebras converge to the integral for their restrictions to
-`⨆ n, ℱ n`, finite or not. -/
+σ-algebras of a filtration `ℱ`. Let `φ` be convex and lower semicontinuous on a closed set
+containing `dμ/dν`, `ν`-almost everywhere. The integrals of `φ` of the densities of the restrictions
+of `μ` and `ν` to these σ-algebras converge to the integral for their restrictions to `⨆ n, ℱ n`,
+finite or not. -/
 theorem tendsto_lintegral_comp_rnDeriv_trim [IsFiniteMeasure μ] (hφ : ConvexOn ℝ≥0 s φ)
     (hlsc : LowerSemicontinuousOn φ s) (hs : IsClosed s) (hμν : μ ≪ ν)
     (hd : ∀ᵐ x ∂ν, μ.rnDeriv ν x ∈ s) (ℱ : Filtration ℕ mX) [SigmaFiniteFiltration ν ℱ] :
@@ -168,10 +133,11 @@ theorem tendsto_lintegral_comp_rnDeriv_trim [IsFiniteMeasure μ] (hφ : ConvexOn
   exact hφ.tendsto_lintegral_comp_condLExp hlsc hs (Measure.lintegral_rnDeriv_lt_top μ ν).ne hd ℱ
 
 /-- **Approximation along maps.** Let `μ ≪ ν` with `μ` finite, and let `g n` be measurable maps for
-which the images of `ν` are σ-finite. If the σ-algebras generated by the `g n` increase and `dμ/dν`
-is `ν`-almost everywhere equal to a function which is measurable for their supremum, the integrals
-of a convex function of the densities of the images of `μ` and `ν` by `g n` converge to the integral
-for `μ` and `ν`, finite or not. The condition on `dμ/dν` holds in particular if the supremum is the
+which the images of `ν` are σ-finite. Let `φ` be convex and lower semicontinuous on a closed set
+containing `dμ/dν`, `ν`-almost everywhere. If the σ-algebras generated by the `g n` increase and
+`dμ/dν` is `ν`-almost everywhere equal to a function which is measurable for their supremum, the
+integrals of `φ` of the densities of the images of `μ` and `ν` by `g n` converge to the integral for
+`μ` and `ν`, finite or not. The condition on `dμ/dν` holds in particular if the supremum is the
 whole σ-algebra. -/
 theorem tendsto_lintegral_comp_rnDeriv_map [IsFiniteMeasure μ] (hφ : ConvexOn ℝ≥0 s φ)
     (hlsc : LowerSemicontinuousOn φ s) (hs : IsClosed s) (hμν : μ ≪ ν)
@@ -200,7 +166,7 @@ end ConvexOn
 /-- **One sequence of finite σ-algebras for all convex functions.** For finite measures `μ ≪ ν`,
 there is a filtration of finite σ-algebras along which the integrals of `φ` of the densities of the
 restrictions converge to `∫⁻ φ (dμ/dν) dν`, for every `φ` which is convex and lower semicontinuous
-on a closed set containing the values of `dμ/dν`. -/
+on a closed set containing `dμ/dν`, `ν`-almost everywhere. -/
 theorem TauCeti.MeasureTheory.exists_filtration_finite_tendsto_lintegral_comp_rnDeriv_trim
     [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμν : μ ≪ ν) :
     ∃ ℱ : Filtration ℕ mX, (∀ n, {A | MeasurableSet[ℱ n] A}.Finite) ∧
@@ -217,7 +183,8 @@ theorem TauCeti.MeasureTheory.exists_filtration_finite_tendsto_lintegral_comp_rn
   exact hℱ s φ hφ hlsc hs hd
 
 /-- **The integral of a convex function of a density is a supremum over finite σ-algebras.** For
-finite measures `μ ≪ ν`, `∫⁻ φ (dμ/dν) dν` is the supremum of the integrals for the restrictions of
+finite measures `μ ≪ ν` and `φ` convex and lower semicontinuous on a closed set containing `dμ/dν`,
+`ν`-almost everywhere, `∫⁻ φ (dμ/dν) dν` is the supremum of the integrals for the restrictions of
 `μ` and `ν` to the finite sub-σ-algebras. -/
 theorem ConvexOn.lintegral_comp_rnDeriv_eq_iSup_trim [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     (hφ : ConvexOn ℝ≥0 s φ) (hlsc : LowerSemicontinuousOn φ s) (hs : IsClosed s) (hμν : μ ≪ ν)

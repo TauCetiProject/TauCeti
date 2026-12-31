@@ -46,11 +46,12 @@ divergences by finite observations.
 
 ## Provenance
 
-The proofs of the last two results are adapted from Statlib
-(https://github.com/stat-lib/statlib), commit `8c95743db43600d829d675bf3f8675be65e1ef10`,
-Apache 2.0, Copyright (c) 2026 Rémy Degenne: file `Statlib/Divergence/FDiv/TrimApprox.lean` by
-Rémy Degenne, declarations `tendsto_fDiv_trim_iSup` and `exists_tendsto_fDiv_trim`. They are stated
-there for `f`-divergences and here for conditional expectations.
+The proofs are adapted from Statlib (https://github.com/stat-lib/statlib), commit
+`8c95743db43600d829d675bf3f8675be65e1ef10`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`Statlib/Divergence/FDiv/TrimApprox.lean` by Rémy Degenne. The case of an almost everywhere
+measurable function in `tendsto_ae_condLExp`, and `ConvexOn.tendsto_lintegral_comp_condLExp`, come
+from the proof of `tendsto_fDiv_trim_iSup`. The third result comes from `exists_tendsto_fDiv_trim`.
+The results are stated there for `f`-divergences and here for conditional expectations.
 -/
 
 public section

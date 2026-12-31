@@ -25,10 +25,11 @@ the extension of `φ` by `∞` outside `s` is determined by the inequalities
 they do not distinguish from a point outside `s`. To recover `s`, one applies the result to the
 function `0` on `s`, as in the proof of `Convex.condLExp_mem`.
 
-Such an inequality compares two nonnegative affine expressions, because there is no subtraction on
-`[0, ∞]`. At a finite `x` it says that the affine function `x ↦ (p - r) x + (q - u)`, with real
-values, is at most `φ x`. This is not so at `x = ∞`: if `r > 0`, the right side is `∞` and the
-inequality gives no information there, even if `p > r`. In this form the inequality can be
+Such an inequality compares two nonnegative affine expressions, because the subtraction of `ℝ≥0∞` is
+truncated at `0`: it cannot represent negative coefficients, and `a + b - b = a` fails for `b = ∞`
+and `a ≠ 0`. At a finite `x` the inequality says that the affine function `x ↦ (p - r) x + (q - u)`,
+with real values, is at most `φ x`. This is not so at `x = ∞`: if `r > 0`, the right side is `∞` and
+the inequality gives no information there, even if `p > r`. In this form the inequality can be
 integrated, or conditioned, without any integrability hypothesis, which is how Jensen's inequality
 for functions with values in `[0, ∞]` is proved.
 
