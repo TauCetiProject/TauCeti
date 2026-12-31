@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Basic
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.RepresentationBound.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.IndScheme.Basic
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.ClosedImmersion
 import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Fpqc
 import TauCeti.CategoryTheory.Sites.EpiMono
@@ -58,13 +59,6 @@ variable (k : Type u) [CommRing k] (n : ℕ)
 
 attribute [local instance] GeneralLinear.determinantComodule
 
-/-- The map of loop Grassmannians induced by `SLₙ → GLₙ` is a monomorphism. -/
-instance mono_loopGrassmannianMap_coordinateMap :
-    Mono (coordinateMap k n).loopGrassmannianMap :=
-  (coordinateMap k n).mono_loopGrassmannianMap_of_formallyUnramified
-    (.of_surjective _ (CommHopfAlgCat.mkQuotient_surjective _ _))
-    (.of_surjective (CommHopfAlgCat.mkQuotient_surjective _ _))
-
 /-- **The loop Grassmannian of `SLₙ` inside that of `GLₙ`.** The map induced by `SLₙ → GLₙ`
 identifies `Gr_{SLₙ}` with the subfunctor of `Gr_{GLₙ}` of the points satisfying the bounds `0` and
 `0` on the determinant representation. For the class of a loop `g` over `R` this means that `det g`
@@ -111,8 +105,10 @@ theorem range_loopGrassmannianMap_coordinateMap :
     have hdet' {f : R⸨X⸩} (hf : f ∈ LaurentSeries.lattice k R 0) :
         f ∈ Set.range ((HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) : R⟦X⟧ →+* R⸨X⸩) :=
       LaurentSeries.mem_range_ofPowerSeries_iff.2 (LaurentSeries.mem_lattice_iff.1 hf)
-    obtain ⟨M, hM⟩ := Matrix.GeneralLinearGroup.exists_det_mul_map_eq_one
-      HahnSeries.ofPowerSeries_injective (hdet' hg.1) (hdet' hg.2)
+    obtain ⟨M, hM⟩ := Matrix.GeneralLinearGroup.exists_det_mul_map_eq_one <|
+      exists_units_map_eq_of_mem_range
+        (f := ((HahnSeries.ofPowerSeriesAlg ℤ k : R⟦X⟧ →ₐ[k] R⸨X⸩) : R⟦X⟧ →+* R⸨X⸩))
+        HahnSeries.ofPowerSeries_injective (hdet' hg.1) (by simpa using hdet' hg.2)
     let p := AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k)
       (GeneralLinear.generalLinearToPoint (R := k) n M)
     obtain ⟨g', hg'⟩ := (hdet (g * p)).2 (by

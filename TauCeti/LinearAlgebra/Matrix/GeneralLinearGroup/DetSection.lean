@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.GroupTheory.GroupExtension.Splitting
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
-import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # `GL_n(R)` as a semidirect product of `SL_n(R)` and `Rˣ`
@@ -37,9 +36,9 @@ determinant is `t ^ n` (`Matrix.GeneralLinearGroup.det_scalar`).
   determinant and for the components of its inverse.
 * `Matrix.GeneralLinearGroup.conjAct_detSection_one_fin_two`: for `n = 2` the action is
   `Matrix.SpecialLinearGroup.conjDiagonal`.
-* `Matrix.GeneralLinearGroup.exists_det_mul_map_eq_one`: along an injective ring homomorphism
-  `f : R → S`, a matrix in `GL_n(S)` whose determinant and its inverse come from `R` is the product
-  of a matrix of determinant `1` and one from `GL_n(R)`.
+* `Matrix.GeneralLinearGroup.exists_det_mul_map_eq_one`: along a ring homomorphism `f : R → S`, a
+  matrix in `GL_n(S)` whose determinant comes from a unit of `R` is the product of a matrix of
+  determinant `1` and one from `GL_n(R)`.
 
 ## References
 
@@ -52,16 +51,15 @@ namespace Matrix
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {R : Type*} [CommRing R]
 
-/-- **Correcting a determinant over a subring.** Let `f : R →+* S` be injective, and let `g` be an
-invertible matrix over `S` such that `det g` and `det g⁻¹` lie in the range of `f`. Then `g` can be
-multiplied by the image of an invertible matrix over `R` so that its determinant becomes `1`. -/
+/-- **Correcting a determinant along a ring homomorphism.** Let `f : R →+* S` be a ring homomorphism
+and `g` an invertible matrix over `S` whose determinant is the image of a unit of `R`. Then `g` can
+be multiplied by the image of an invertible matrix over `R` so that its determinant becomes `1`. -/
 theorem GeneralLinearGroup.exists_det_mul_map_eq_one {S : Type*} [CommRing S] {f : R →+* S}
-    (hf : Function.Injective f) {g : GL ι S} (hg : g.val.det ∈ Set.range f)
-    (hg' : (g⁻¹).val.det ∈ Set.range f) : ∃ M : GL ι R, (g * M.map f).det = 1 := by
+    {g : GL ι S} (hg : g.det ∈ (Units.map (f : R →* S)).range) :
+    ∃ M : GL ι R, (g * M.map f).det = 1 := by
   cases isEmpty_or_nonempty ι
   · exact ⟨1, Units.ext Matrix.det_isEmpty⟩
-  obtain ⟨w, hw⟩ := TauCeti.exists_units_map_eq_of_mem_range (u := g.det) hf hg
-    (by simpa using hg')
+  obtain ⟨w, hw⟩ := hg
   obtain ⟨M, hM⟩ := GeneralLinearGroup.det_surjective (n := ι) w⁻¹
   exact ⟨M, by rw [map_mul, GeneralLinearGroup.map_det, hM, map_inv, hw, mul_inv_cancel]⟩
 

@@ -95,20 +95,10 @@ theorem mono_loopGrassmannianMap_conjugationMap {k : Type u} [CommRing k] (hn : 
   obtain rfl | h := eq_or_ne n 0
   · have : Subsingleton k := subsingleton_of_zero_eq_one (by simpa using hn)
     have := Module.subsingleton k (coordinateHopfAlgebra k 0)
-    have h := Function.surjective_to_subsingleton (conjugationMap 0 k).hom
-    exact (conjugationMap 0 k).mono_loopGrassmannianMap_of_formallyUnramified
-      (.of_surjective _ h) (.of_surjective h)
+    exact (conjugationMap 0 k).mono_loopGrassmannianMap_of_surjective
+      (Function.surjective_to_subsingleton _)
   · have : NeZero n := ⟨h⟩
     exact (mono_loopGrassmannianMap_conjugationMap_iff n).2 hn
-
-/-- The embedding of `PGLₙ` into a general linear group induces a monomorphism of loop
-Grassmannians. -/
-private theorem mono_loopGrassmannianMap_mkQuotient (k : Type u) [CommRing k] :
-    Mono (CommHopfAlgCat.mkQuotient _
-      (ProjectiveGeneralLinear.definingHopfIdeal n k)).loopGrassmannianMap :=
-  CommHopfAlgCat.Hom.mono_loopGrassmannianMap_of_formallyUnramified _
-    (.of_surjective _ (CommHopfAlgCat.mkQuotient_surjective _ _))
-    (.of_surjective (CommHopfAlgCat.mkQuotient_surjective _ _))
 
 section Comparison
 
@@ -124,7 +114,6 @@ theorem isClosedImmersion_comp_loopGrassmannianMap_conjugationMap
       (loopGrassmannian k (coordinateHopfAlgebra k n)).obj) [Mono p] :
     FunctorOfPoints.IsClosedImmersion (p ≫ (conjugationMap n k).loopGrassmannianMap.hom) :=
   have := mono_loopGrassmannianMap_conjugationMap n hn
-  have := mono_loopGrassmannianMap_mkQuotient n k
   (conjugationMap n k).isClosedImmersion_comp_loopGrassmannianMap_of_mono
     (CommHopfAlgCat.mkQuotient _ (ProjectiveGeneralLinear.definingHopfIdeal n k)) p
 
@@ -136,7 +125,6 @@ theorem isClosedSubfunctor_image_loopGrassmannianMap_conjugationMap
     FunctorOfPoints.IsClosedSubfunctor
       (Z.image (conjugationMap n k).loopGrassmannianMap.hom) :=
   have := mono_loopGrassmannianMap_conjugationMap n hn
-  have := mono_loopGrassmannianMap_mkQuotient n k
   (conjugationMap n k).isClosedSubfunctor_image_loopGrassmannianMap_of_mono
     (CommHopfAlgCat.mkQuotient _ (ProjectiveGeneralLinear.definingHopfIdeal n k)) e
 

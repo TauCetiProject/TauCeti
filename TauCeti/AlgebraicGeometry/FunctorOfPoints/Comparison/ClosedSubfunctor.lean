@@ -120,7 +120,9 @@ theorem isClosedImmersion_pointsFunctor_map (f : Y ⟶ X) [IsClosedImmersion f.l
   have : Mono f := Over.mono_of_mono_left f
   refine ⟨fun A ↦ (mono_iff_injective _).1 inferInstance, (isClosedSubfunctor_iff _).2 fun A x ↦ ?_⟩
   obtain ⟨I, -, hI⟩ := Scheme.Hom.exists_ideal_le_ker_iff_factors f.left (pointHom x)
-  exact ⟨I, fun B φ ↦ (mem_range_pointsFunctor_map_iff f _).trans (hI φ.hom.toRingHom).symm⟩
+  refine ⟨I, fun B φ ↦ ?_⟩
+  rw [mem_range_pointsFunctor_map_iff, pointHom_map, ← hI]
+  simp only [IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
 
 /-! ### The closed subscheme of a closed subfunctor -/
 
@@ -134,14 +136,14 @@ private def CutsOutOn (G : Subfunctor ((pointsFunctor R).obj X)) {U : X.left.Ope
     (hU : IsAffineOpen U) (I : Ideal Γ(X.left, U)) : Prop :=
   ∀ ⦃A : CommAlgCat.{u} R⦄ (y : ((pointsFunctor R).obj X).obj (op (op A)))
     (ψ : Γ(X.left, U) ⟶ .of A), Spec.map ψ ≫ hU.fromSpec = pointHom y →
-      (y ∈ G.obj _ ↔ ∀ a ∈ I, ψ.hom a = 0)
+      (y ∈ G.obj _ ↔ I ≤ RingHom.ker ψ.hom)
 
 private theorem exists_cutsOutOn (hG : IsClosedSubfunctor G) {U : X.left.Opens}
     (hU : IsAffineOpen U) : ∃ I, CutsOutOn G hU I := by
   obtain ⟨I, hI⟩ := (isClosedSubfunctor_iff G).1 hG _ (pointOfHom hU.fromSpec)
   refine ⟨I, fun A y ψ hψ ↦ ?_⟩
   obtain ⟨φ, hφ, rfl⟩ := exists_map_pointOfHom_eq _ y ψ hψ
-  simp only [← hφ]
+  simp only [IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, ← hφ]
   exact hI A φ
 
 /-- Two ideals cutting out the same subfunctor on an affine open agree. -/
@@ -154,9 +156,8 @@ private theorem CutsOutOn.le {U : X.left.Opens} {hU : IsAffineOpen U} {I J : Ide
   let y : ((pointsFunctor R).obj X).obj (op (op (CommAlgCat.of R (Γ(X.left, U) ⧸ J)))) :=
     pointOfHom g
   have hy : pointHom y = g := pointHom_pointOfHom g
-  intro a ha
-  exact Ideal.Quotient.eq_zero_iff_mem.1 <| (hI y π hy.symm).1
-    ((hJ y π hy.symm).2 fun b hb ↦ Ideal.Quotient.eq_zero_iff_mem.2 hb) a ha
+  have hπ : RingHom.ker π.hom = J := by rw [CommRingCat.hom_ofHom, Ideal.mk_ker]
+  exact ((hI y π hy.symm).1 ((hJ y π hy.symm).2 hπ.ge)).trans hπ.le
 
 /-- The ideal cutting out a subfunctor on an affine open `U` restricts to the ideal cutting it out
 on a basic open of `U`. -/
@@ -166,8 +167,8 @@ private theorem CutsOutOn.map_basicOpen {U : X.left.Opens} {hU : IsAffineOpen U}
       (I.map (X.left.presheaf.map (homOfLE <| X.left.basicOpen_le f).op).hom) := by
   intro A y ψ hψ
   rw [h y (X.left.presheaf.map (homOfLE <| X.left.basicOpen_le f).op ≫ ψ)
-    (by rw [Spec.map_comp, Category.assoc, hU.map_fromSpec (hU.basicOpen f), hψ])]
-  exact (Ideal.map_le_iff_le_comap (K := RingHom.ker ψ.hom)).symm
+    (by rw [Spec.map_comp, Category.assoc, hU.map_fromSpec (hU.basicOpen f), hψ]),
+    Ideal.map_le_iff_le_comap, RingHom.comap_ker, CommRingCat.hom_comp]
 
 /-- **The ideal sheaf of a closed subfunctor.** For a closed subfunctor `G` of the points functor of
 `X`, its component at an affine open `U` is the ideal of `Γ(X, U)` which cuts out `G` on the points
@@ -206,13 +207,13 @@ private theorem cutsOutOn_range_pointsFunctor_map (hG : IsClosedSubfunctor G)
       (hG.idealSheafData.ideal U) := by
   intro A x ψ hψ
   -- A morphism to `X` factors through the closed subscheme iff its kernel contains the ideal sheaf.
+  -- The morphism of schemes underlying `closedSubschemeι` is `subschemeι` by definition.
   rw [mem_range_pointsFunctor_map_iff, ← hψ]
   refine Iff.trans ⟨fun ⟨g, hg⟩ ↦ ⟨g, hg, fun g' hg' ↦ ?_⟩, ExistsUnique.exists⟩
     ((hG.idealSheafData.existsUnique_lift_iff_le_ker (Spec.map ψ ≫ U.property.fromSpec)).trans ?_)
   · rw [Scheme.Hom.ker_comp, Scheme.IdealSheafData.le_map_iff_comap_le,
       Scheme.IdealSheafData.comap_fromSpec_eq_ofIdealTop _ U.property,
       Ideal.ofIdealTop_le_ker_Spec_map_iff]
-    simp only [IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker]
   · exact (cancel_mono hG.idealSheafData.subschemeι).1 (Eq.trans hg' hg.symm)
 
 /-- A subfunctor cut out on every affine open of `X` by the same ideals as a closed subfunctor `G'`

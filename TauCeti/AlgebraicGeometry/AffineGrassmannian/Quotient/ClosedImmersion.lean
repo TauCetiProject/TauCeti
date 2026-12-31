@@ -121,7 +121,7 @@ theorem isClosedImmersion_loopGrassmannian_of_mono_of_surjective [IsProper X.hom
     (p : (CommAlgCat.pointsFunctor k).obj X ⋙ uliftFunctor.{u + 1} ⟶
       (loopGrassmannian k H).obj) [Mono p] :
     FunctorOfPoints.IsClosedImmersion p :=
-  have := ψ.mono_loopGrassmannianMap_of_formallyUnramified (.of_surjective _ hψ) (.of_surjective hψ)
+  have := ψ.mono_loopGrassmannianMap_of_surjective hψ
   isClosedImmersion_loopGrassmannian_of_mono_loopGrassmannianMap ψ p
 
 variable (H) in
@@ -132,8 +132,7 @@ theorem exists_mono_loopGrassmannianMap_coordinateHopfAlgebra [IsDedekindDomain 
     ∃ (n : ℕ) (ψ : GeneralLinear.coordinateHopfAlgebra k n ⟶ H), Mono ψ.loopGrassmannianMap := by
   obtain ⟨n, ψ, hψ⟩ := Comodule.exists_bialgHom_coordinateHopfAlgebra_surjective (k := k) (H := H)
   exact ⟨n, CommHopfAlgCat.ofHom ψ,
-    CommHopfAlgCat.Hom.mono_loopGrassmannianMap_of_formallyUnramified _
-      (.of_surjective _ hψ) (.of_surjective hψ)⟩
+    (CommHopfAlgCat.ofHom ψ).mono_loopGrassmannianMap_of_surjective hψ⟩
 
 /-- **Proper schemes in a loop Grassmannian are closed.** Let `G` be a flat affine group scheme of
 finite type over a Dedekind domain `k`, for instance over a field, and `X` a proper scheme over `k`.

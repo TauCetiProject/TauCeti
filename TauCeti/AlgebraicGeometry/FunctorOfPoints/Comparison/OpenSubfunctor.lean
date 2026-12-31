@@ -140,8 +140,11 @@ theorem exists_map_pointOfHom_eq {B : CommRingCat.{u}} (g : Spec B ⟶ X.left)
       CommRingCat.ofHom (algebraMap R A) := Spec.map_injective <| by
     rw [Spec.map_comp, halg, reassoc_of% hψ]
     exact Over.w y
-  exact ⟨ofHom { ψ.hom with commutes' := fun r ↦ congr($(hR).hom r) }, fun _ ↦ rfl,
-    Over.OverMorphism.ext hψ⟩
+  let φ : homAlg g ⟶ A := ofHom { ψ.hom with commutes' := fun r ↦ congr($(hR).hom r) }
+  have hφ (b : B) : φ.hom b = ψ.hom b := by simp [φ]
+  have hφψ : CommRingCat.ofHom φ.hom.toRingHom = ψ := CommRingCat.hom_ext (RingHom.ext hφ)
+  exact ⟨φ, hφ, Over.OverMorphism.ext <| (pointHom_map _ φ).trans <| by
+    rw [hφψ, pointHom_pointOfHom, hψ]⟩
 
 /-! ### Residue-field points -/
 
