@@ -199,14 +199,6 @@ abbrev toCellSystem : FreeLoopDGMorseCellSystem hr S.sqrt_two_mul_cutoff_lt γ�
   cellChains n := (S.datum n).latourCellChains
 
 open scoped Classical in
-/-- The maps from the finite approximations to the homology of a DG Morse system are the maps to
-the direct limit of its direct system. -/
-private theorem toHomology_eq_toDirectSystemLimit (n : ℕ) (p : ℤ) :
-    S.toHomology.{uM} n p = DGMorseRegionDatum.toDirectSystemLimit S.directMapDatum (-p) n :=
-  NatTrans.ext <| funext fun 𝓕 ↦
-    (S.toHomology_app n p 𝓕).trans (DGMorseRegionDatum.toDirectSystemLimit_app _ _ n 𝓕).symm
-
-open scoped Classical in
 /-- **Direct limits along counts of continuation trajectories**: over a ring whose only unit is `1`,
 the DG Morse homology of a DG Morse system, whose direct maps count continuation trajectories, is
 that of its cell system, naturally in the DG local system. This is
@@ -224,9 +216,8 @@ approximations. -/
 @[reassoc (attr := simp)]
 theorem toHomology_comp_homologyFunctorIsoCellSystem_hom (n : ℕ) (p : ℤ) :
     S.toHomology n p ≫ (S.homologyFunctorIsoCellSystem.{uM} p).hom =
-      S.toCellSystem.toHomology n p := by
-  rw [toHomology_eq_toDirectSystemLimit]
-  exact toDirectSystemLimit_comp_directSystemLimitIso_hom ..
+      S.toCellSystem.toHomology n p :=
+  toDirectSystemLimit_comp_directSystemLimitIso_hom ..
 
 open scoped Classical in
 /-- The inverse of the comparison of the two DG Morse homologies is compatible with the maps from
@@ -234,9 +225,8 @@ the finite approximations. -/
 @[reassoc (attr := simp)]
 theorem toHomology_comp_homologyFunctorIsoCellSystem_inv (n : ℕ) (p : ℤ) :
     S.toCellSystem.toHomology n p ≫ (S.homologyFunctorIsoCellSystem.{uM} p).inv =
-      S.toHomology n p := by
-  rw [toHomology_eq_toDirectSystemLimit]
-  exact toDirectLimitHomology_comp_directSystemLimitIso_inv ..
+      S.toHomology n p :=
+  toDirectLimitHomology_comp_directSystemLimitIso_inv ..
 
 /-- **The DG Morse homology of a DG Morse system depends only on its cut-off**, over a ring whose
 only unit is `1`: two DG Morse systems with the same cut-off, and with arbitrary DG Morse data and

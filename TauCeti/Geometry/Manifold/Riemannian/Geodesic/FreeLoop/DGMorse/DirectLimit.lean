@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.DirectLimit.Coefficients
+public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.CellChains.DirectLimit
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap
 import TauCeti.Geometry.Manifold.Morse.DG.Sublevel.Region.Datum.DirectMap.Independence
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.Basic
@@ -217,18 +218,13 @@ theorem homologyFunctor_def (p : ℤ) :
 
 open scoped Classical in
 /-- **The map from a finite approximation**: the natural map from the homology of the DG Morse
-complex of the region with `n + 1` vertices to the DG Morse homology of the free loop space. -/
-def toHomology (n : ℕ) (p : ℤ) :
+complex of the region with `n + 1` vertices to the DG Morse homology of the free loop space. It is
+`TauCeti.DGMorseRegionDatum.toDirectSystemLimit` for the direct map data of `S`, and its body is
+exposed so that the lemmas on that map apply to it. -/
+@[expose] def toHomology (n : ℕ) (p : ℤ) :
     (S.datum n).complexFunctor.{uM} ⋙ HomologicalComplex.homologyFunctor _ _ (-p) ⟶
-      S.homologyFunctor p where
-  app 𝓕 := colimit.ι (S.directSystem.homologyFunctor 𝓕.isDGRightModule (-p)) n
-  naturality 𝓕 𝓖 f := by
-    have h := S.directSystem.ι_directLimitFunctor_map (-p) f n
-    rw [ContinuationSystem.homologyFunctorMap_app] at h
-    -- `h` is the naturality square, with the DG Morse complexes of `S.datum n` written as the
-    -- twisted complexes of the cocycle `S.directSystem.m n` and the DG Morse homology functor
-    -- unfolded to `directLimitFunctor`; both agree by definition.
-    exact h.symm
+      S.homologyFunctor p :=
+  DGMorseRegionDatum.toDirectSystemLimit S.directMapDatum (-p) n
 
 open scoped Classical in
 /-- The map from a finite approximation at a DG local system is the inclusion of the homology of
@@ -236,7 +232,7 @@ the approximation into the direct limit. -/
 theorem toHomology_app (n : ℕ) (p : ℤ) (𝓕 : DGLocalSystem.{uM} (MooreFreeLoopSpace M) γ₀ k) :
     (S.toHomology n p).app 𝓕 =
       colimit.ι (S.directSystem.homologyFunctor 𝓕.isDGRightModule (-p)) n :=
-  (rfl)
+  DGMorseRegionDatum.toDirectSystemLimit_app S.directMapDatum (-p) n 𝓕
 
 open scoped Classical in
 /-- The maps from the finite approximations are compatible with the transition maps of the direct
@@ -307,20 +303,22 @@ theorem toHomology_desc {N : ModuleCat.{uM} k}
 /-- **Maps out of the DG Morse homology of the free loop space are determined by the finite
 approximations**: two maps agree if they agree after every map `toHomology n p`. -/
 theorem hom_ext {N : ModuleCat.{uM} k} {g h : (S.homologyFunctor p).obj 𝓕 ⟶ N}
-    (H : ∀ n, (S.toHomology n p).app 𝓕 ≫ g = (S.toHomology n p).app 𝓕 ≫ h) : g = h :=
-  -- By `toHomology_app`, `H` is the hypothesis of `colimit.hom_ext`, up to unfolding
-  -- `homologyFunctor` to the direct limit.
-  colimit.hom_ext H
+    (H : ∀ n, (S.toHomology n p).app 𝓕 ≫ g = (S.toHomology n p).app 𝓕 ≫ h) : g = h := by
+  simp_rw [toHomology_app] at H
+  -- `H` is the hypothesis of `colimit.hom_ext`, up to unfolding `homologyFunctor` to the direct
+  -- limit.
+  exact colimit.hom_ext H
 
 open scoped Classical in
 /-- **A class of a finite approximation vanishes in the DG Morse homology of the free loop space**
 exactly when it vanishes in a later approximation, under the transition map of the direct system. -/
 theorem toHomology_app_eq_zero_iff {n : ℕ} (y : ((S.datum n).complexFunctor.obj 𝓕).homology (-p)) :
     (S.toHomology n p).app 𝓕 y = 0 ↔ ∃ m, ∃ h : n ≤ m,
-      (S.directSystem.homologyFunctor 𝓕.isDGRightModule (-p)).map (homOfLE h) y = 0 :=
-  -- By `toHomology_app`, the map from the approximation is the inclusion into the colimit, and the
-  -- homology of the DG Morse complex of `S.datum n` is the object of the direct system at `n`.
-  TauCeti.ModuleCat.isColimit_eq_zero_iff
+      (S.directSystem.homologyFunctor 𝓕.isDGRightModule (-p)).map (homOfLE h) y = 0 := by
+  rw [toHomology_app]
+  -- The homology of the DG Morse complex of `S.datum n` is the object of the direct system at `n`
+  -- by definition.
+  exact TauCeti.ModuleCat.isColimit_eq_zero_iff
     (colimit.isColimit (S.directSystem.homologyFunctor 𝓕.isDGRightModule (-p))) y
 
 end DirectLimit
