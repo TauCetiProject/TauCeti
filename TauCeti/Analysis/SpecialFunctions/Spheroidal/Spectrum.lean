@@ -24,14 +24,12 @@ The spheroidal eigenvalues are the real `λ` for which this equation has a nonze
 structural facts about entire solutions that do not need the spectral theory of a self-adjoint
 operator.
 
-* *Solutions regular at an endpoint.* A solution analytic on a preconnected set containing `1` (or
-  `-1`) that vanishes there vanishes identically, because a solution analytic at `1` is `g(1)`
-  times the solution `TauCeti.factorRegular` normalized at `1`. Hence two such solutions are
-  proportional: the solutions regular at `1` form a line.
-* *Simplicity and parity.* Every entire solution is regular at `1`, so the entire solutions at a
-  given `(λ, γ²)` form a space of dimension at most one. Since `z ↦ g(-z)` is again a solution,
-  every entire solution is even or odd, and so it is a multiple of the power series solution
-  `TauCeti.factorSeries m λ γ² j` of the matching parity, which is then entire.
+* *Simplicity and parity.* Every entire solution is regular at `1`, and the solutions regular at
+  `1` are proportional (`AnalyticOnNhd.exists_eqOn_const_mul_of_spheroidal_factor_equation`), so
+  the entire solutions at a given `(λ, γ²)` form a space of dimension at most one. Since
+  `z ↦ g(-z)` is again a solution, every entire solution is even or odd, and so it is a multiple of
+  the power series solution `TauCeti.factorSeries m λ γ² j` of the matching parity, which is then
+  entire.
 * *The spectrum.* Consequently `λ` lies in the spectrum if and only if one of the two power series
   solutions is entire, if and only if one of the eigenvalue functions `F_0(λ, γ²)`, `F_1(λ, γ²)`
   vanishes. The two series are never entire at the same time, and at a point of the spectrum every
@@ -44,15 +42,14 @@ operator.
 
 ## Main results
 
-* `AnalyticOnNhd.eqOn_zero_of_spheroidal_factor_equation_of_apply_one`,
-  `AnalyticOnNhd.eqOn_zero_of_spheroidal_factor_equation_of_apply_neg_one`: a solution analytic
-  on a preconnected set containing `1` (resp. `-1`) and vanishing there is zero.
-* `AnalyticOnNhd.exists_eqOn_const_mul_of_spheroidal_factor_equation`: of two solutions analytic
-  on a preconnected set containing `1`, the second is a multiple of the first unless the first
-  vanishes identically.
 * `Differentiable.even_or_odd_of_spheroidal_factor_equation`: an entire solution is even or odd.
-* `Differentiable.eq_factorSeries_of_spheroidal_factor_equation`: an entire solution `g` is
-  `g(0) g_0 + g'(0) g_1`, in terms of the power series solutions `g_0`, `g_1`.
+* `DifferentiableOn.eqOn_mul_factorSeries_add_mul_factorSeries_of_spheroidal_factor_equation`,
+  `Differentiable.eq_mul_factorSeries_add_mul_factorSeries_of_spheroidal_factor_equation`: a
+  solution `g` on the unit disc, or an entire one, is `g(0) g_0 + g'(0) g_1`, in terms of the power
+  series solutions `g_0`, `g_1`.
+* `TauCeti.exists_differentiable_spheroidal_factor_equation_iff_differentiable_factorSeries`: for
+  complex `λ` and `γ²`, a nonzero entire solution exists if and only if one of the two power series
+  solutions is entire.
 * `TauCeti.mem_spheroidalSpectrum_iff_differentiable_factorSeries`,
   `TauCeti.mem_spheroidalSpectrum_iff_factorEigenvalueFunction_eq_zero`: the spectrum in terms of
   the power series solutions and of the eigenvalue functions.
@@ -74,47 +71,6 @@ open scoped Topology
 namespace TauCeti
 
 variable {m : ℕ} {lam c2 : ℂ}
-
-/-! ### Solutions regular at an endpoint -/
-
-/-- **Values at the endpoint `1`.** A solution of the factor equation that is analytic on a
-preconnected set `U` containing `1` and vanishes at `1` vanishes on `U`. -/
-theorem _root_.AnalyticOnNhd.eqOn_zero_of_spheroidal_factor_equation_of_apply_one {g : ℂ → ℂ}
-    {U : Set ℂ} (hg : AnalyticOnNhd ℂ g U) (hU : IsPreconnected U) (h1 : 1 ∈ U)
-    (hode : ∀ᶠ z in 𝓝[≠] 1, (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
-      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) (hg1 : g 1 = 0) : EqOn g 0 U :=
-  hg.eqOn_zero_of_preconnected_of_eventuallyEq_zero hU h1
-    (((hg 1 h1).eventuallyEq_mul_factorRegular hode).trans (.of_forall fun z ↦ by simp [hg1]))
-
-/-- **Values at the endpoint `-1`.** A solution of the factor equation that is analytic on a
-preconnected set `U` containing `-1` and vanishes at `-1` vanishes on `U`. -/
-theorem _root_.AnalyticOnNhd.eqOn_zero_of_spheroidal_factor_equation_of_apply_neg_one
-    {g : ℂ → ℂ} {U : Set ℂ} (hg : AnalyticOnNhd ℂ g U) (hU : IsPreconnected U) (h1 : -1 ∈ U)
-    (hode : ∀ᶠ z in 𝓝[≠] (-1), (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
-      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) (hg1 : g (-1) = 0) : EqOn g 0 U :=
-  hg.eqOn_zero_of_preconnected_of_eventuallyEq_zero hU h1
-    (((hg _ h1).eventuallyEq_mul_factorRegular_neg hode).trans (.of_forall fun z ↦ by simp [hg1]))
-
-/-- **The solutions regular at `1` form a line.** If `g₁` and `g₂` are analytic on a preconnected
-set `U` containing `1`, solve the factor equation near `1`, and `g₁` does not vanish identically
-on `U`, then `g₂` is a constant multiple of `g₁` on `U`. -/
-theorem _root_.AnalyticOnNhd.exists_eqOn_const_mul_of_spheroidal_factor_equation
-    {g₁ g₂ : ℂ → ℂ} {U : Set ℂ} (hg₁ : AnalyticOnNhd ℂ g₁ U) (hg₂ : AnalyticOnNhd ℂ g₂ U)
-    (hU : IsPreconnected U) (h1 : 1 ∈ U)
-    (hode₁ : ∀ᶠ z in 𝓝[≠] 1, (1 - z ^ 2) * deriv (deriv g₁) z - 2 * (m + 1) * z * deriv g₁ z +
-      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g₁ z = 0)
-    (hode₂ : ∀ᶠ z in 𝓝[≠] 1, (1 - z ^ 2) * deriv (deriv g₂) z - 2 * (m + 1) * z * deriv g₂ z +
-      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g₂ z = 0)
-    (hne : ∃ z ∈ U, g₁ z ≠ 0) : ∃ a, EqOn g₂ (fun z ↦ a * g₁ z) U := by
-  have h0 : g₁ 1 ≠ 0 := by
-    obtain ⟨z, hz, hgz⟩ := hne
-    exact fun h ↦ hgz (hg₁.eqOn_zero_of_spheroidal_factor_equation_of_apply_one hU h1 hode₁ h hz)
-  refine ⟨g₂ 1 / g₁ 1,
-    hg₂.eqOn_of_preconnected_of_eventuallyEq (analyticOnNhd_const.mul hg₁) hU h1 ?_⟩
-  filter_upwards [(hg₁ 1 h1).eventuallyEq_mul_factorRegular hode₁,
-    (hg₂ 1 h1).eventuallyEq_mul_factorRegular hode₂] with z hz₁ hz₂
-  rw [hz₂, hz₁]
-  field_simp
 
 /-! ### Parity -/
 
@@ -148,21 +104,36 @@ theorem _root_.Differentiable.even_or_odd_of_spheroidal_factor_equation {g : ℂ
 
 variable {j : ℕ}
 
-/-- A solution on the unit disc with the initial data of `a` times the power series solution of
-parity `j` is that multiple on the unit disc. -/
-private theorem eqOn_const_mul_factorSeries {g : ℂ → ℂ} {a : ℂ} (hg : Differentiable ℂ g)
-    (hode : ∀ z, (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
-      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0)
-    (h0 : g 0 = a * factorSeries m lam c2 j 0)
-    (h1 : deriv g 0 = a * deriv (factorSeries m lam c2 j) 0) :
-    EqOn g (fun z ↦ a * factorSeries m lam c2 j z) (ball 0 1) := by
+/-- **Solutions on the unit disc.** A solution `g` of the factor equation that is holomorphic on the
+unit disc is `g(0) g_0 + g'(0) g_1` there, where `g_0` and `g_1` are the even and odd power series
+solutions. It suffices to check the equation near `0`. -/
+theorem
+    _root_.DifferentiableOn.eqOn_mul_factorSeries_add_mul_factorSeries_of_spheroidal_factor_equation
+    {g : ℂ → ℂ} (hg : DifferentiableOn ℂ g (ball 0 1))
+    (hode : ∀ᶠ z in 𝓝 0, (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
+      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) :
+    EqOn g (fun z ↦ g 0 * factorSeries m lam c2 0 z + deriv g 0 * factorSeries m lam c2 1 z)
+      (ball 0 1) := by
+  have hf := differentiableOn_factorSeries_ball m lam c2
+  -- the derivative of the combination on the unit disc
+  have hd : ∀ z ∈ ball (0 : ℂ) 1,
+      deriv (fun z ↦ g 0 * factorSeries m lam c2 0 z + deriv g 0 * factorSeries m lam c2 1 z) z =
+        g 0 * deriv (factorSeries m lam c2 0) z +
+          deriv g 0 * deriv (factorSeries m lam c2 1) z := by
+    intro z hz
+    have h (j : ℕ) := (hf j).differentiableAt (isOpen_ball.mem_nhds hz)
+    rw [deriv_fun_add ((h 0).const_mul _) ((h 1).const_mul _), deriv_const_mul_field,
+      deriv_const_mul_field]
   refine isOpen_ball.eqOn_of_spheroidal_factor_equation (convex_ball 0 1).isPreconnected
-    (mem_ball_self one_pos) hg.differentiableOn
-    ((differentiableOn_factorSeries_ball m lam c2 j).const_mul a) (.of_forall hode) ?_ h0
-    (by simpa using h1)
-  filter_upwards [eventually_factorSeries_ode m lam c2 j] with z hz
-  simp only [deriv_const_mul_field']
-  linear_combination a * hz
+    (mem_ball_self one_pos) hg (((hf 0).const_mul _).add ((hf 1).const_mul _)) hode ?_ (by simp)
+    (by simp [hd 0 (mem_ball_self one_pos)])
+  filter_upwards [eventually_factorSeries_ode m lam c2 0, eventually_factorSeries_ode m lam c2 1,
+    isOpen_ball.mem_nhds (mem_ball_self one_pos)] with z h0 h1 hz
+  have h (j : ℕ) := ((hf j).deriv isOpen_ball).differentiableAt (isOpen_ball.mem_nhds hz)
+  rw [((show EqOn _ _ _ from hd).eventuallyEq_of_mem (isOpen_ball.mem_nhds hz)).deriv_eq, hd z hz,
+    deriv_fun_add ((h 0).const_mul _) ((h 1).const_mul _), deriv_const_mul_field,
+    deriv_const_mul_field]
+  linear_combination g 0 * h0 + deriv g 0 * h1
 
 /-- If an entire solution agrees on the unit disc with a nonzero multiple of the power series
 solution of parity `j`, then that power series solution is entire. -/
@@ -181,16 +152,14 @@ private theorem differentiable_factorSeries_of_eqOn {g : ℂ → ℂ} {a : ℂ} 
   dsimp only
   rw [mul_assoc, ← h1, h2, inv_mul_cancel_left₀ ha]
 
-/-- An entire solution with the initial data of `a` times the power series solution of parity `j`
-is that multiple everywhere, and the power series solution is entire if `a ≠ 0`. -/
+/-- An entire solution that agrees on the unit disc with `a` times the power series solution of
+parity `j` is that multiple everywhere, and the power series solution is entire if `a ≠ 0`. -/
 private theorem eq_const_mul_factorSeries {g : ℂ → ℂ} {a : ℂ} (hg : Differentiable ℂ g)
     (hode : ∀ z, (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
       (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0)
-    (h0 : g 0 = a * factorSeries m lam c2 j 0)
-    (h1 : deriv g 0 = a * deriv (factorSeries m lam c2 j) 0) :
+    (h : EqOn g (fun z ↦ a * factorSeries m lam c2 j z) (ball 0 1)) :
     g = (fun z ↦ a * factorSeries m lam c2 j z) ∧
       (a ≠ 0 → Differentiable ℂ (factorSeries m lam c2 j)) := by
-  have h := eqOn_const_mul_factorSeries hg hode h0 h1
   have hd : a ≠ 0 → Differentiable ℂ (factorSeries m lam c2 j) := fun ha ↦
     differentiable_factorSeries_of_eqOn hg hode ha h
   refine ⟨AnalyticOnNhd.eq_of_eventuallyEq (fun z _ ↦ hg.analyticAt z) (fun z _ ↦ ?_)
@@ -199,8 +168,9 @@ private theorem eq_const_mul_factorSeries {g : ℂ → ℂ} {a : ℂ} (hg : Diff
   · simpa using analyticAt_const
   · exact ((hd ha).const_mul a).analyticAt z
 
-/-- An even entire solution is `g(0)` times the even power series solution, and an odd one is
-`g'(0)` times the odd power series solution. -/
+/-- For every entire solution `g`, either `g'(0) = 0` and `g = g(0) g_0`, or `g(0) = 0` and
+`g = g'(0) g_1`, where `g_0` and `g_1` are the even and odd power series solutions. In each case
+the power series solution is entire if its coefficient is nonzero. -/
 private theorem eq_const_mul_factorSeries_of_even_or_odd {g : ℂ → ℂ} (hg : Differentiable ℂ g)
     (hode : ∀ z, (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
       (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) :
@@ -208,18 +178,18 @@ private theorem eq_const_mul_factorSeries_of_even_or_odd {g : ℂ → ℂ} (hg :
         (g 0 ≠ 0 → Differentiable ℂ (factorSeries m lam c2 0))) ∨
       (g 0 = 0 ∧ g = (fun z ↦ deriv g 0 * factorSeries m lam c2 1 z) ∧
         (deriv g 0 ≠ 0 → Differentiable ℂ (factorSeries m lam c2 1))) := by
+  have h := hg.differentiableOn
+    |>.eqOn_mul_factorSeries_add_mul_factorSeries_of_spheroidal_factor_equation (.of_forall hode)
   rcases hg.even_or_odd_of_spheroidal_factor_equation hode with he | ho
   · have hd : deriv g 0 = 0 := he.deriv_zero
-    exact .inl ⟨hd, eq_const_mul_factorSeries hg hode (by simp) (by simp [hd])⟩
+    exact .inl ⟨hd, eq_const_mul_factorSeries hg hode (by simpa [hd] using h)⟩
   · have h0 : g 0 = 0 := ho.map_zero
-    exact .inr ⟨h0, eq_const_mul_factorSeries hg hode (by simp [h0]) (by simp)⟩
+    exact .inr ⟨h0, eq_const_mul_factorSeries hg hode (by simpa [h0] using h)⟩
 
 /-- **Entire solutions.** An entire solution `g` of the factor equation is
-`g(0) g_0 + g'(0) g_1`, where `g_0` and `g_1` are the even and odd power series solutions. One of
-the two coefficients vanishes by parity, and the series whose coefficient does not vanish is
-entire. -/
-theorem _root_.Differentiable.eq_factorSeries_of_spheroidal_factor_equation {g : ℂ → ℂ}
-    (hg : Differentiable ℂ g)
+`g(0) g_0 + g'(0) g_1`, where `g_0` and `g_1` are the even and odd power series solutions. -/
+theorem _root_.Differentiable.eq_mul_factorSeries_add_mul_factorSeries_of_spheroidal_factor_equation
+    {g : ℂ → ℂ} (hg : Differentiable ℂ g)
     (hode : ∀ z, (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
       (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) :
     g = fun z ↦ g 0 * factorSeries m lam c2 0 z + deriv g 0 * factorSeries m lam c2 1 z := by
@@ -249,6 +219,16 @@ theorem _root_.Differentiable.differentiable_factorSeries_one_of_spheroidal_fact
   · exact absurd hd h1
   · exact ho h1
 
+/-- If the power series solution of parity `j` is entire, it solves the factor equation
+everywhere. -/
+private theorem factorSeries_ode_of_differentiable (hf : Differentiable ℂ (factorSeries m lam c2 j))
+    (z : ℂ) :
+    (1 - z ^ 2) * deriv (deriv (factorSeries m lam c2 j)) z -
+        2 * (m + 1) * z * deriv (factorSeries m lam c2 j) z +
+      (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * factorSeries m lam c2 j z = 0 :=
+  AnalyticOnNhd.spheroidal_factor_equation_of_eventually (fun z _ ↦ hf.analyticAt z)
+    isPreconnected_univ (mem_univ 0) (eventually_factorSeries_ode m lam c2 j) (mem_univ z)
+
 variable (m lam c2) in
 /-- **The two power series solutions are never both entire.** -/
 theorem not_differentiable_factorSeries_zero_and_one :
@@ -263,31 +243,38 @@ theorem exists_eq_const_mul_factorSeries_of_spheroidal_factor_equation (hj : j <
     (hode : ∀ z, (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
       (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) :
     ∃ a, g = fun z ↦ a * factorSeries m lam c2 j z := by
-  have hnd := not_differentiable_factorSeries_zero_and_one m lam c2
-  rcases eq_const_mul_factorSeries_of_even_or_odd hg hode with ⟨-, he, -⟩ | ⟨-, ho, -⟩
-  · obtain rfl | rfl : j = 0 ∨ j = 1 := by lia
-    · exact ⟨_, he⟩
-    · -- an even entire solution is zero when the odd series is entire
-      refine ⟨0, ?_⟩
-      by_cases h0 : g 0 = 0
-      · simpa [h0] using he
-      · exact absurd ⟨hg.differentiable_factorSeries_zero_of_spheroidal_factor_equation hode h0,
-          hf⟩ hnd
-  · obtain rfl | rfl : j = 0 ∨ j = 1 := by lia
-    · -- an odd entire solution is zero when the even series is entire
-      refine ⟨0, ?_⟩
-      by_cases h1 : deriv g 0 = 0
-      · simpa [h1] using ho
-      · exact absurd ⟨hf,
-          hg.differentiable_factorSeries_one_of_spheroidal_factor_equation hode h1⟩ hnd
-    · exact ⟨_, ho⟩
+  obtain ⟨a, ha⟩ := AnalyticOnNhd.exists_eqOn_const_mul_of_spheroidal_factor_equation
+    (fun z _ ↦ hf.analyticAt z) (fun z _ ↦ hg.analyticAt z) isPreconnected_univ (mem_univ 1)
+    (.of_forall (factorSeries_ode_of_differentiable hf)) (.of_forall hode)
+    (by simpa using Function.ne_iff.1 (factorSeries_ne_zero m lam c2 hj))
+  exact ⟨a, funext fun z ↦ ha (mem_univ z)⟩
+
+/-- **Existence of entire solutions.** The factor equation has a nonzero entire solution if and only
+if the even or the odd power series solution is entire. -/
+theorem exists_differentiable_spheroidal_factor_equation_iff_differentiable_factorSeries :
+    (∃ g : ℂ → ℂ, Differentiable ℂ g ∧ g ≠ 0 ∧
+      ∀ z, (1 - z ^ 2) * deriv (deriv g) z - 2 * (m + 1) * z * deriv g z +
+        (lam - m * (m + 1) + c2 * (1 - z ^ 2)) * g z = 0) ↔
+      Differentiable ℂ (factorSeries m lam c2 0) ∨ Differentiable ℂ (factorSeries m lam c2 1) := by
+  constructor
+  · rintro ⟨g, hg, hne, hode⟩
+    by_cases h0 : g 0 = 0
+    · refine .inr (hg.differentiable_factorSeries_one_of_spheroidal_factor_equation hode
+        fun h1 ↦ hne ?_)
+      rw [hg.eq_mul_factorSeries_add_mul_factorSeries_of_spheroidal_factor_equation hode, h0, h1]
+      simp [funext_iff]
+    · exact .inl (hg.differentiable_factorSeries_zero_of_spheroidal_factor_equation hode h0)
+  · rintro (h | h)
+    all_goals
+      exact ⟨_, h, factorSeries_ne_zero m lam c2 (by norm_num),
+        factorSeries_ode_of_differentiable h⟩
 
 /-! ### The spectrum -/
 
 /-- The **spheroidal spectrum** of order `m` at `γ² = c2`: the set of real `λ` for which the
 factor equation `(1 - z²) g'' - 2 (m + 1) z g' + (λ - m (m + 1) + γ² (1 - z²)) g = 0` has a
 nonzero entire solution. These are the `λ` for which the spheroidal wave equation of order `m`
-has a solution `(1 - x²) ^ (m / 2) g(x)` with `g` entire (DLMF §30.3(i)). -/
+has a nonzero solution `(1 - x²) ^ (m / 2) g(x)` with `g` entire (DLMF §30.3(i)). -/
 noncomputable def spheroidalSpectrum (m : ℕ) (c2 : ℝ) : Set ℝ :=
   {lam | ∃ g : ℂ → ℂ, Differentiable ℂ g ∧ g ≠ 0 ∧ ∀ z, (1 - z ^ 2) * deriv (deriv g) z -
     2 * (m + 1) * z * deriv g z + ((lam : ℂ) - m * (m + 1) + (c2 : ℂ) * (1 - z ^ 2)) * g z = 0}
@@ -304,31 +291,8 @@ the even or the odd power series solution of the factor equation is entire. -/
 theorem mem_spheroidalSpectrum_iff_differentiable_factorSeries {m : ℕ} {lam c2 : ℝ} :
     lam ∈ spheroidalSpectrum m c2 ↔ Differentiable ℂ (factorSeries m lam c2 0) ∨
       Differentiable ℂ (factorSeries m lam c2 1) := by
-  rw [mem_spheroidalSpectrum_iff]
-  constructor
-  · rintro ⟨g, hg, hne, hode⟩
-    by_cases h0 : g 0 = 0
-    · by_cases h1 : deriv g 0 = 0
-      · refine absurd ?_ hne
-        rw [hg.eq_factorSeries_of_spheroidal_factor_equation hode, h0, h1]
-        simp only [zero_mul, add_zero]
-        rfl
-      · exact .inr (hg.differentiable_factorSeries_one_of_spheroidal_factor_equation hode h1)
-    · exact .inl (hg.differentiable_factorSeries_zero_of_spheroidal_factor_equation hode h0)
-  · intro h
-    obtain ⟨j, hj, hf⟩ : ∃ j, j < 2 ∧ Differentiable ℂ (factorSeries m lam c2 j) := by
-      rcases h with h | h
-      exacts [⟨0, by norm_num, h⟩, ⟨1, by norm_num, h⟩]
-    refine ⟨_, hf, fun h0 ↦ ?_, fun z ↦ AnalyticOnNhd.spheroidal_factor_equation_of_eventually
-      (fun z _ ↦ hf.analyticAt z) isPreconnected_univ (mem_univ 0)
-      (eventually_factorSeries_ode m lam c2 j) (mem_univ z)⟩
-    -- the initial data `(1, 0)` or `(0, 1)` of the power series is not zero
-    have h1 := factorSeries_zero (m := m) (lam := lam) (c2 := c2) (j := j)
-    have h2 := deriv_factorSeries_zero (m := m) (lam := lam) (c2 := c2) (j := j)
-    rw [h0] at h1 h2
-    obtain rfl | rfl : j = 0 ∨ j = 1 := by lia
-    · simp at h1
-    · simp at h2
+  rw [mem_spheroidalSpectrum_iff,
+    exists_differentiable_spheroidal_factor_equation_iff_differentiable_factorSeries]
 
 /-- **The spectrum through the eigenvalue functions.** `λ` lies in the spheroidal spectrum if and
 only if `F_0(λ, γ²) = 0` or `F_1(λ, γ²) = 0`. -/

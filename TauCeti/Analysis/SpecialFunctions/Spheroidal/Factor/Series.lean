@@ -242,6 +242,17 @@ theorem deriv_factorSeries_zero :
   rw [(hasFPowerSeriesOnBall_factorSeries m lam c2 j).hasFPowerSeriesAt.deriv]
   simp
 
+variable {j} in
+/-- The even and the odd power series solutions are not the zero function. -/
+theorem factorSeries_ne_zero (hj : j < 2) : factorSeries m lam c2 j ≠ 0 := by
+  intro h
+  have h0 := factorSeries_zero m lam c2 j
+  have h1 := deriv_factorSeries_zero m lam c2 j
+  rw [h] at h0 h1
+  obtain rfl | rfl : j = 0 ∨ j = 1 := by lia
+  · simp at h0
+  · simp at h1
+
 /-- **Parity.** The solution is even for `j = 0` and odd for `j = 1`. -/
 theorem factorSeries_neg (z : ℂ) :
     factorSeries m lam c2 j (-z) = (-1) ^ j * factorSeries m lam c2 j z := by
