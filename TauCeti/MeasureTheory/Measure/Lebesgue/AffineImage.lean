@@ -25,8 +25,9 @@ sends the conditioned measure `μ[|s]` to `ν[|f '' s]` (`AffineEquiv.map_cond_a
 `0 < μ s < ∞` these are the uniform probability measures on `s` and on `f '' s`.
 
 If `f` preserves the measure of a single set of positive finite measure, then the constant is `1`,
-so `f` is measure preserving (`AffineEquiv.measurePreserving_addHaar_of_image_eq`); for `G = F` and
-`ν = μ` its linear part has determinant `±1` (`AffineEquiv.abs_det_linear_eq_one_of_image_eq`).
+so `f` is measure preserving (`AffineEquiv.measurePreserving_of_addHaar_image_eq`); for `G = F` and
+`ν = μ` its linear part has determinant `±1`
+(`AffineEquiv.abs_det_linear_eq_one_of_addHaar_image_eq`).
 None of these statements needs `s` to be measurable.
 -/
 
@@ -55,7 +56,7 @@ theorem exists_map_addHaar_eq_smul_addHaar (f : F ≃ᵃ[ℝ] G) (μ : Measure F
   refine ⟨(μ.map L).addHaarScalarFactor ν, ?_, ENNReal.coe_ne_top, ?_⟩
   · exact ENNReal.coe_ne_zero.2 (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure _ _).ne'
   · rw [hf, ← Measure.map_map (measurable_add_const _) L.continuous.measurable,
-      map_add_right_eq_self]
+      map_add_right_eq_self, Measure.coe_nnreal_smul]
     exact Measure.isAddLeftInvariant_eq_smul _ _
 
 /-- An affine bijection sends an additive Haar measure conditioned on a set to any additive Haar
@@ -68,7 +69,7 @@ theorem map_cond_addHaar (f : F ≃ᵃ[ℝ] G) (μ : Measure F) [μ.IsAddHaarMea
 
 /-- An affine bijection which preserves the measure of one set of positive finite measure, for
 additive Haar measures on the source and the target, is measure preserving. -/
-theorem measurePreserving_addHaar_of_image_eq (f : F ≃ᵃ[ℝ] G) {μ : Measure F}
+theorem measurePreserving_of_addHaar_image_eq (f : F ≃ᵃ[ℝ] G) {μ : Measure F}
     [μ.IsAddHaarMeasure] {ν : Measure G} [ν.IsAddHaarMeasure] {s : Set F} (h0 : μ s ≠ 0)
     (htop : μ s ≠ ∞) (hs : ν (f '' s) = μ s) : MeasurePreserving f μ ν := by
   have hf := f.measurableEmbedding_of_finiteDimensional
@@ -80,8 +81,8 @@ theorem measurePreserving_addHaar_of_image_eq (f : F ≃ᵃ[ℝ] G) {μ : Measur
 
 /-- An affine bijection of a space to itself which preserves the additive Haar measure of one set
 of positive finite measure has a linear part of determinant `±1`. -/
-theorem abs_det_linear_eq_one_of_image_eq (f : F ≃ᵃ[ℝ] F) {μ : Measure F} [μ.IsAddHaarMeasure]
-    {s : Set F} (h0 : μ s ≠ 0) (htop : μ s ≠ ∞) (hs : μ (f '' s) = μ s) :
+theorem abs_det_linear_eq_one_of_addHaar_image_eq (f : F ≃ᵃ[ℝ] F) {μ : Measure F}
+    [μ.IsAddHaarMeasure] {s : Set F} (h0 : μ s ≠ 0) (htop : μ s ≠ ∞) (hs : μ (f '' s) = μ s) :
     |LinearMap.det (f.linear : F →ₗ[ℝ] F)| = 1 := by
   rwa [Measure.addHaar_image_affineEquiv, ENNReal.mul_eq_right h0 htop, ENNReal.ofReal_eq_one] at hs
 

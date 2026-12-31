@@ -54,6 +54,8 @@ the affine map.
   mean is centred, with covariance operator its centered covariance operator.
 * `TauCeti.exists_affineEquiv_isCenteredWithCovariance_id_iff`: an affine bijection `T` with
   `T ∘ X` isotropic exists exactly when every nonzero coordinate of `X` has positive variance.
+* `TauCeti.IsCenteredWithCovariance.comp_linearIsometryEquiv`: a linear isometry preserves a
+  covariance operator `c • id`.
 * `TauCeti.IsCenteredWithCovariance.comp_affineEquiv_id_iff`: an affine bijection keeps an
   isotropic random vector isotropic exactly when it is a linear isometry.
 * `TauCeti.IsCenteredWithCovariance.exists_linearIsometryEquiv_comp_eq`: two affine bijections
@@ -162,6 +164,19 @@ theorem exists_affineEquiv_isCenteredWithCovariance_id_iff [IsProbabilityMeasure
 
 namespace IsCenteredWithCovariance
 
+/-- A linear isometry preserves scalar covariance: if `X` is centred with covariance operator
+`c • id`, then so is `U X` for every linear isometry equivalence `U`. -/
+theorem comp_linearIsometryEquiv {c : ℝ} (hX : IsCenteredWithCovariance X (c • LinearMap.id) P)
+    (U : F ≃ₗᵢ[ℝ] G) : IsCenteredWithCovariance (fun ω ↦ U (X ω)) (c • LinearMap.id) P := by
+  have : FiniteDimensional ℝ G := U.toLinearEquiv.finiteDimensional
+  have hUU : (U.toLinearEquiv : F →ₗ[ℝ] G) ∘ₗ (U.toLinearEquiv : F →ₗ[ℝ] G).adjoint =
+      LinearMap.id := by
+    rw [U.adjoint_toLinearMap_eq_symm]
+    ext x
+    simp
+  simpa [LinearMap.smul_comp, LinearMap.comp_smul, hUU] using
+    hX.comp (U.toLinearEquiv : F →ₗ[ℝ] G)
+
 /-- **Uniqueness of isotropic position.** Under a probability measure, an affine bijection `T`
 sends an isotropic random vector `X` (centred, with the identity as covariance operator) to an
 isotropic random vector if and only if `T` is a linear isometry. -/
@@ -191,14 +206,8 @@ theorem comp_affineEquiv_id_iff [IsProbabilityMeasure P]
       rw [← LinearMap.adjoint_inner_right, hy]
     exact ⟨T.linear.isometryOfInner hinner, funext fun x ↦ by simp [hdec x, h0, L]⟩
   · rintro ⟨U, hU⟩
-    have hUU : (U.toLinearEquiv : F →ₗ[ℝ] G) ∘ₗ LinearMap.id ∘ₗ
-        (U.toLinearEquiv : F →ₗ[ℝ] G).adjoint = LinearMap.id := by
-      rw [LinearMap.id_comp, U.adjoint_toLinearMap_eq_symm]
-      ext x
-      simp
-    have h := hX.comp (U.toLinearEquiv : F →ₗ[ℝ] G)
-    rw [hUU] at h
-    simpa [hU] using h
+    have h1 : IsCenteredWithCovariance X ((1 : ℝ) • LinearMap.id) P := by rwa [one_smul]
+    simpa [hU] using h1.comp_linearIsometryEquiv U
 
 /-- **Isotropic position is unique up to a linear isometry.** Under a probability measure, if two
 affine bijections `T₁` and `T₂` both put the random vector `X` in isotropic position, then

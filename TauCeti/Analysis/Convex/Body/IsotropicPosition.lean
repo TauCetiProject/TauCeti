@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Body
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Probability.Moments.SecondOrder
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry.OfFinrankEq
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -167,7 +168,7 @@ theorem exists_affineEquiv_isInIsotropicPosition_image (h0 : volume K ≠ 0)
       addHaar_inv_measureReal_rpow_smul_eq_one finrank_pos.ne' hv⟩
   let T : E ≃ᵃ[ℝ] E := T₀.trans (LinearEquiv.smulOfNeZero ℝ E c hc0).toAffineEquiv
   have hT : ⇑T = c • ⇑T₀ := by ext x; simp [T]
-  have hTK : T '' K = c • (T₀ '' K) := by rw [hT, ← image_smul, image_image]; rfl
+  have hTK : T '' K = c • (T₀ '' K) := by rw [hT, Pi.smul_def, ← image_smul, image_image]
   exact ⟨T, T.isInIsotropicPosition_image_iff.2
     ⟨hTK ▸ hc, c, hT ▸ hT₀.const_smul c⟩⟩
 
@@ -209,7 +210,7 @@ theorem exists_pos_isCenteredWithCovariance (hK : K.IsInIsotropicPosition) :
 Lebesgue measure. -/
 theorem measurePreserving_affineEquiv (hK : K.IsInIsotropicPosition) {T : E ≃ᵃ[ℝ] F}
     (hT : volume (T '' K) = 1) : MeasurePreserving T :=
-  T.measurePreserving_addHaar_of_image_eq (by simp [hK.volume_eq_one]) (by simp [hK.volume_eq_one])
+  T.measurePreserving_of_addHaar_image_eq (by simp [hK.volume_eq_one]) (by simp [hK.volume_eq_one])
     (hT.trans hK.volume_eq_one.symm)
 
 /-- **Isotropic position minimizes the second moment** (Milman–Pajor). If `K` is in isotropic
@@ -222,7 +223,7 @@ theorem setIntegral_norm_sq_le_image (hK : K.IsInIsotropicPosition) {T : E ≃�
   rw [(hK.measurePreserving_affineEquiv hT).setIntegral_image_emb
     T.measurableEmbedding_of_finiteDimensional]
   exact hL.integral_norm_sq_le_integral_norm_sq_comp_affineMap (T := T.toAffineMap)
-    (T.abs_det_linear_eq_one_of_image_eq (by simp [hK.volume_eq_one])
+    (T.abs_det_linear_eq_one_of_addHaar_image_eq (by simp [hK.volume_eq_one])
       (by simp [hK.volume_eq_one]) (hT.trans hK.volume_eq_one.symm)).ge
 
 /-- **Equality in the minimality of isotropic position.** If `K` is in isotropic position and the
@@ -236,7 +237,7 @@ theorem setIntegral_norm_sq_image_eq_iff (hK : K.IsInIsotropicPosition) {T : E �
   rw [(hK.measurePreserving_affineEquiv hT).setIntegral_image_emb
     T.measurableEmbedding_of_finiteDimensional]
   exact hL.integral_norm_sq_comp_affineMap_eq_iff hL0.ne' (T := T.toAffineMap)
-    (T.abs_det_linear_eq_one_of_image_eq (by simp [hK.volume_eq_one])
+    (T.abs_det_linear_eq_one_of_addHaar_image_eq (by simp [hK.volume_eq_one])
       (by simp [hK.volume_eq_one]) (hT.trans hK.volume_eq_one.symm)).ge
 
 /-- The image of a set in isotropic position under a linear isometry is in isotropic position. -/
@@ -247,13 +248,7 @@ theorem image_linearIsometryEquiv (hK : K.IsInIsotropicPosition) (U : E ≃ₗ�
   refine ⟨?_, L, ?_⟩
   · simpa [hK.volume_eq_one] using (hU.measure_preimage nullMeasurableSet_univ).symm
   · rw [← hU.map_eq, isCenteredWithCovariance_id_map_iff hU.aemeasurable]
-    have hUU : (U.toLinearEquiv : E →ₗ[ℝ] F) ∘ₗ (U.toLinearEquiv : E →ₗ[ℝ] F).adjoint =
-        LinearMap.id := by
-      rw [U.adjoint_toLinearMap_eq_symm]
-      ext x
-      simp
-    have h := hL.comp (U.toLinearEquiv : E →ₗ[ℝ] F)
-    rwa [LinearMap.smul_comp, LinearMap.comp_smul, LinearMap.id_comp, hUU] at h
+    exact hL.comp_linearIsometryEquiv U
 
 /-- **Uniqueness of isotropic position.** An affine bijection `T` sends a set in isotropic position
 to a set in isotropic position if and only if `T` is a linear isometry. -/
@@ -261,13 +256,12 @@ theorem image_affineEquiv_iff (hK : K.IsInIsotropicPosition) (T : E ≃ᵃ[ℝ] 
     (T '' K).IsInIsotropicPosition ↔ ∃ U : E ≃ₗᵢ[ℝ] F, ⇑T = U := by
   refine ⟨fun h ↦ ?_, fun ⟨U, hU⟩ ↦ hU ▸ hK.image_linearIsometryEquiv U⟩
   -- A linear isometry `V` from `F` to `E` reduces to an affine bijection `S` of `E`.
-  let V : F ≃ₗᵢ[ℝ] E := (stdOrthonormalBasis ℝ F).equiv (stdOrthonormalBasis ℝ E)
-    (finCongr T.linear.finrank_eq.symm)
+  let V : F ≃ₗᵢ[ℝ] E := .ofFinrankEq T.linear.finrank_eq.symm
   let S : E ≃ᵃ[ℝ] E := T.trans V.toLinearEquiv.toAffineEquiv
   have hS : S '' K = V '' (T '' K) := by simp [S, image_image]
   have hSK : (S '' K).IsInIsotropicPosition := hS ▸ h.image_linearIsometryEquiv V
   -- Both `K` and `S K` minimize the second moment, so the two second moments are equal.
-  have hsymm : S.symm '' (S '' K) = K := S.toEquiv.symm_image_image K
+  have hsymm : S.symm '' (S '' K) = K := by simp [image_image]
   have hle := hSK.setIntegral_norm_sq_le_image (T := S.symm) (by rw [hsymm, hK.volume_eq_one])
   rw [hsymm] at hle
   obtain ⟨U, hU⟩ := (hK.setIntegral_norm_sq_image_eq_iff hSK.volume_eq_one).1
@@ -310,7 +304,7 @@ theorem isInIsotropicPosition_iff_forall_setIntegral_norm_sq_le (h1 : volume K =
   refine ⟨fun hK T hT ↦ hK.setIntegral_norm_sq_le_image hT, fun hmin ↦ ?_⟩
   obtain ⟨T, hT⟩ := exists_affineEquiv_isInIsotropicPosition_image (by simp [h1]) h2
   -- `K` is an image of the isotropic set `T K` with the same second moment.
-  have hsymm : T.symm '' (T '' K) = K := T.toEquiv.symm_image_image K
+  have hsymm : T.symm '' (T '' K) = K := by simp [image_image]
   have hvol : volume (T.symm '' (T '' K)) = 1 := by rw [hsymm, h1]
   have hle := hT.setIntegral_norm_sq_le_image hvol
   have heq := (hT.setIntegral_norm_sq_image_eq_iff hvol).1
