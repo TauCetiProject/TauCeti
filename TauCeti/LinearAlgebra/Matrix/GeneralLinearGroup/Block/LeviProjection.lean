@@ -88,7 +88,7 @@ variable (R b) in
 /-- **The Levi subgroup is the product of its diagonal blocks**: a block diagonal matrix corresponds
 to the family of its diagonal blocks. The labels are not ordered, and there may be infinitely many;
 all but finitely many blocks are then empty. -/
-noncomputable def leviSubgroupMulEquiv : leviSubgroup b R ≃* ∀ a, GL {i // b i = a} R where
+def leviSubgroupMulEquiv : leviSubgroup b R ≃* ∀ a, GL {i // b i = a} R where
   toFun g := BlockTriangularGroup.leviDiagBlock g.property
   invFun g := ⟨.mkOfMulEqOne
       (reindex (Equiv.sigmaFiberEquiv b) (Equiv.sigmaFiberEquiv b)

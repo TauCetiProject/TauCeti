@@ -92,30 +92,26 @@ namespace BlockTriangularGroup
 
 variable (b) in
 /-- The diagonal block `a` of an invertible block triangular matrix, as an invertible matrix:
-a homomorphism `P →* GL {i // b i = a} R`. -/
-def diagBlock (a : α) : blockTriangularGroup R b →* GL {i // b i = a} R where
-  toFun g :=
-    { val := ((g : GL m R) : Matrix m m R).toSquareBlock b a
-      inv := (((g : GL m R)⁻¹ : GL m R) : Matrix m m R).toSquareBlock b a
-      val_inv := by
-        rw [← BlockTriangular.toSquareBlock_mul (mem_blockTriangularGroup_iff.mp g.property)
-          (mem_blockTriangularGroup_iff.mp (inv_mem g.property)), ← Units.val_mul,
-          mul_inv_cancel, Units.val_one, toSquareBlock_one]
-      inv_val := by
-        rw [← BlockTriangular.toSquareBlock_mul
-          (mem_blockTriangularGroup_iff.mp (inv_mem g.property))
-          (mem_blockTriangularGroup_iff.mp g.property), ← Units.val_mul,
-          inv_mul_cancel, Units.val_one, toSquareBlock_one] }
-  map_one' := Units.ext (toSquareBlock_one b a)
-  map_mul' g h := Units.ext <| BlockTriangular.toSquareBlock_mul
-    (mem_blockTriangularGroup_iff.mp g.property) (mem_blockTriangularGroup_iff.mp h.property) a
+a homomorphism `P →* GL {i // b i = a} R`. It is the diagonal block `a` of the Levi projection. -/
+def diagBlock (a : α) : blockTriangularGroup R b →* GL {i // b i = a} R :=
+  ((Pi.evalMonoidHom _ a).comp (leviSubgroupMulEquiv R b).toMonoidHom).comp (leviProjection b R)
+
+/-- The diagonal blocks of the Levi projection of a block triangular matrix are its diagonal
+blocks. -/
+@[simp]
+theorem leviDiagBlock_leviProjection (p : blockTriangularGroup R b) (a : α) :
+    leviDiagBlock (leviProjection b R p).property a = diagBlock b a p := by
+  simp [diagBlock]
 
 /-- The matrix of `diagBlock b a g` is the diagonal block `a` of `g`. -/
 @[simp]
 theorem coe_diagBlock (a : α) (g : blockTriangularGroup R b) :
     (diagBlock b a g : Matrix {i // b i = a} {i // b i = a} R) =
       ((g : GL m R) : Matrix m m R).toSquareBlock b a := by
-  simp [diagBlock]
+  ext i j
+  rw [← leviDiagBlock_leviProjection, leviDiagBlock_val_apply, coe_leviProjection,
+    blockDiagonalPart_apply, ite_eq_left (i.property.trans j.property.symm), toSquareBlock_def,
+    toBlock_apply]
 
 /-- For a monotone ranking, the diagonal block `a` of an invertible upper triangular matrix has as
 determinant the product of the diagonal entries with label `a`. -/
@@ -146,8 +142,8 @@ blocks. -/
 @[simp]
 theorem diagBlock_inclusion_leviSubgroup (g : leviSubgroup b R) (a : α) :
     diagBlock b a (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup g) =
-      leviDiagBlock g.property a :=
-  Units.ext <| by rw [coe_diagBlock, coe_leviDiagBlock, Subgroup.coe_inclusion]
+      leviDiagBlock g.property a := by
+  simp only [← leviDiagBlock_leviProjection, leviProjection_inclusion]
 
 /-- The diagonal block `a` of an invertible block triangular matrix, with its indices numbered
 by `e`. -/
@@ -192,14 +188,6 @@ theorem diagBlocks_apply (g : blockTriangularGroup R b) (a : α) :
     diagBlocks R b g a = diagBlock b a g := by
   simp [diagBlocks]
 
-/-- The diagonal blocks of the Levi projection of a block triangular matrix are its diagonal
-blocks. -/
-@[simp]
-theorem leviDiagBlock_leviProjection (p : blockTriangularGroup R b) (a : α) :
-    leviDiagBlock (leviProjection b R p).property a = diagBlock b a p := by
-  ext i j
-  simp [i.property, j.property]
-
 /-- The product of the diagonal blocks is the Levi projection, followed by the isomorphism from the
 Levi subgroup to the product of its blocks. -/
 @[simp]
@@ -237,10 +225,8 @@ theorem coe_blockDiagonalHom (g : (a : α) → GL {i // b i = a} R) :
 @[simp]
 theorem diagBlocks_blockDiagonalHom (g : (a : α) → GL {i // b i = a} R) :
     diagBlocks R b (blockDiagonalHom R b g) = g := by
-  funext a
-  ext : 1
-  rw [diagBlocks_apply, coe_diagBlock, coe_blockDiagonalHom]
-  exact toSquareBlock_reindex_blockDiagonal' (fun a => (g a).val) a
+  rw [← leviSubgroupMulEquiv_leviProjection, blockDiagonalHom_def, MonoidHom.comp_apply,
+    leviProjection_inclusion, MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply]
 
 /-- The diagonal blocks of the invertible block triangular matrices are arbitrary. -/
 theorem diagBlocks_surjective : Function.Surjective (diagBlocks R b) :=
@@ -251,18 +237,9 @@ radical, exactly when its diagonal blocks are identity matrices. -/
 theorem mem_ker_diagBlocks_iff {g : blockTriangularGroup R b} :
     g ∈ (diagBlocks R b).ker ↔
       ∀ i j, b i = b j → ((g : GL m R) : Matrix m m R) i j = (1 : Matrix m m R) i j := by
-  rw [MonoidHom.mem_ker]
-  constructor
-  · intro hg i j hij
-    refine apply_eq_of_toSquareBlock_eq (fun a => ?_) hij
-    rw [← coe_diagBlock, ← diagBlocks_apply, hg]
-    simp
-  · intro hg
-    funext a
-    ext : 1
-    rw [diagBlocks_apply, coe_diagBlock, Pi.one_apply, Units.val_one, ← toSquareBlock_one b a]
-    ext ⟨i, hi⟩ ⟨j, hj⟩
-    exact hg i j (hi.trans hj.symm)
+  rw [MonoidHom.mem_ker, ← leviSubgroupMulEquiv_leviProjection, EmbeddingLike.map_eq_one_iff,
+    leviProjection_eq_one_iff, mem_unitriangularSubgroup, blockUnitriangular_iff]
+  exact and_iff_right (mem_blockTriangularGroup_iff.mp g.property)
 
 section Reindex
 
