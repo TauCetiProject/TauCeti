@@ -9,12 +9,16 @@ public import Mathlib.CategoryTheory.Bicategory.Adjunction.Mate
 public import Mathlib.CategoryTheory.Adjunction.Basic
 
 /-!
-# Precomposition adjunctions on hom-categories
+# Precomposition adjunctions and equivalences on hom-categories
 
 Precomposition with a right adjoint is left adjoint to precomposition with its
 left adjoint. The hom-set equivalence is the inverse of Mathlib's
 `Bicategory.Adjunction.homEquiv₁`. Its unit inserts the original unit before a
 1-cell, and its counit removes the original counit before a 1-cell.
+
+Precomposition with the 1-cell of an equivalence `e : a ≌ b` is an equivalence of categories
+`(b ⟶ c) ≌ (a ⟶ c)`, with inverse precomposition with `e.inv`
+(`Bicategory.Equivalence.precompEquivalence`).
 -/
 
 public section
@@ -72,3 +76,25 @@ theorem precomp_counit_app (adj : f ⊣ g) (c : B) (q : b ⟶ c) :
   simp only [homEquiv₁_apply, whiskerLeft_id, Category.id_comp]
 
 end CategoryTheory.Bicategory.Adjunction
+
+namespace CategoryTheory.Bicategory.Equivalence
+
+variable {B : Type u} [Bicategory.{w, v} B] {a b : B}
+
+/-- Precomposition with an equivalence `e : a ≌ b` of a bicategory, as an equivalence of categories
+`(b ⟶ c) ≌ (a ⟶ c)`. -/
+@[expose, simps! functor inverse]
+def precompEquivalence (e : Bicategory.Equivalence a b) (c : B) : (b ⟶ c) ≌ (a ⟶ c) :=
+  CategoryTheory.Equivalence.mk (precomp c e.hom) (precomp c e.inv)
+    ((leftUnitorNatIso b c).symm ≪≫ (precomposing b b c).mapIso e.counit.symm ≪≫
+      associatorNatIsoRight e.inv e.hom c)
+    ((associatorNatIsoRight e.hom e.inv c).symm ≪≫ (precomposing a a c).mapIso e.unit.symm ≪≫
+      leftUnitorNatIso a c)
+
+/-- Precomposition with the 1-cell of an equivalence of a bicategory is an equivalence of
+categories. -/
+theorem isEquivalence_precomp (e : Bicategory.Equivalence a b) (c : B) :
+    (precomp c e.hom).IsEquivalence :=
+  (e.precompEquivalence c).isEquivalence_functor
+
+end CategoryTheory.Bicategory.Equivalence
