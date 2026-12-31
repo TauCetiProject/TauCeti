@@ -119,6 +119,8 @@ common value; the local factor `φ'` of the coordinate expressions gives the fac
 * `TauCeti.exists_cauchyRiemann_extChartAt_of_isPseudoholomorphic_of_apply_eq`: two
   pseudoholomorphic curves with a common value, read in the charts at that value, solve the
   Cauchy–Riemann equation for the same structure read in the chart.
+* `TauCeti.IsPseudoholomorphic.fderiv_extChartAt_comp_extChartAt_symm_I`: the Cauchy–Riemann
+  equation for a curve read in a chart of the surface and any chart of the target.
 * `TauCeti.eq_of_isPseudoholomorphic_of_eventually_eq`: unique continuation on a connected
   Riemann surface.
 * `TauCeti.frequently_apply_ne_of_isPseudoholomorphic`: a nonconstant curve on a connected surface
@@ -188,14 +190,17 @@ variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(
 /-! ### The coordinate expression of a pseudoholomorphic curve -/
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- In the preferred charts at `x` and at `u x`, a pseudoholomorphic curve on a Riemann surface
-solves the Cauchy–Riemann equation `∂ₜw = J_ψ(w) ∂ₛw` for the structure read in the target chart. -/
-private theorem fderiv_writtenInExtChartAt_I (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
-    (hu : Continuous u) {x : S} {z : ℂ} (hz : z ∈ (extChartAt 𝓘(ℝ, ℂ) x).target)
-    (hzu : u ((extChartAt 𝓘(ℝ, ℂ) x).symm z) ∈ (extChartAt I (u x)).source) :
-    fderiv ℝ (writtenInExtChartAt 𝓘(ℝ, ℂ) I x u) z Complex.I =
-      J.inChart (u x) (writtenInExtChartAt 𝓘(ℝ, ℂ) I x u z)
-        (fderiv ℝ (writtenInExtChartAt 𝓘(ℝ, ℂ) I x u) z 1) := by
+/-- **The Cauchy–Riemann equation in charts.** Read in the charts at a point `x` of a Riemann
+surface and at a point `y` of the target, a pseudoholomorphic curve solves the equation
+`∂ₜw = J_ψ(w) ∂ₛw` for the structure `J_ψ` read in the target chart, wherever this coordinate
+expression `w` is defined. -/
+theorem IsPseudoholomorphic.fderiv_extChartAt_comp_extChartAt_symm_I
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) {x : S} {y : N} {z : ℂ}
+    (hz : z ∈ (extChartAt 𝓘(ℝ, ℂ) x).target)
+    (hzu : u ((extChartAt 𝓘(ℝ, ℂ) x).symm z) ∈ (extChartAt I y).source) :
+    fderiv ℝ (extChartAt I y ∘ u ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) z Complex.I =
+      J.inChart y (extChartAt I y (u ((extChartAt 𝓘(ℝ, ℂ) x).symm z)))
+        (fderiv ℝ (extChartAt I y ∘ u ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) z 1) := by
   -- The inverse chart is holomorphic, hence pseudoholomorphic, and so is its composite with `u`.
   -- The extended charts of `S` for the complex and the real model agree.
   have hφeq : extChartAt 𝓘(ℝ, ℂ) x = extChartAt 𝓘(ℂ) x := by
@@ -208,8 +213,8 @@ private theorem fderiv_writtenInExtChartAt_I (hJu : IsPseudoholomorphic (ofCompl
     (hJu.isPseudoholomorphicAt _).comp (isPseudoholomorphicAt_ofComplexManifold_iff.2 hφ)
   have h := hg.mfderiv_apply_commute (1 : ℂ)
   rw [ofComplexManifold_apply, smul_eq_mul, mul_one] at h
-  exact J.fderiv_extChartAt_comp_apply_eq_inChart (u x)
-    (hu.continuousAt.comp (continuousAt_extChartAt_symm'' hz)) hzu h
+  exact J.fderiv_extChartAt_comp_apply_eq_inChart y
+    (hJu.continuous.continuousAt.comp (continuousAt_extChartAt_symm'' hz)) hzu h
 
 omit [FiniteDimensional ℝ E] in
 /-- **A pseudoholomorphic curve in charts.** Let `φ` and `ψ` be the preferred charts at `x` and at
@@ -232,13 +237,12 @@ theorem IsPseudoholomorphic.exists_isOpen_contDiffOn_cauchyRiemann_writtenInExtC
           (fderiv ℝ (writtenInExtChartAt 𝓘(ℝ, ℂ) I x u) z 1) := by
   obtain ⟨hΩ, hxΩ, hcd, hmaps⟩ := isOpen_mem_contDiffOn_mapsTo_writtenInExtChartAt hu x
   obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hΩ _ hxΩ
-  have hc : Continuous u := hu.continuous
   refine ⟨Metric.ball _ ε, Metric.isOpen_ball, (convex_ball _ _).isPreconnected,
     Metric.mem_ball_self hε, fun z hz ↦ (hball hz).1, fun z hz ↦ (hball hz).2,
     hcd.mono hball, fun z hz ↦ ⟨((J.contDiffOn_inChart (u x)).contDiffAt
       ((isOpen_extChartAt_target (u x)).mem_nhds (hmaps (hball hz)))).of_le (by simp),
       J.inChart_comp_inChart (u x) (hmaps (hball hz))⟩,
-    fun z hz ↦ fderiv_writtenInExtChartAt_I hJu hc (hball hz).1 (hball hz).2⟩
+    fun z hz ↦ hJu.fderiv_extChartAt_comp_extChartAt_symm_I (hball hz).1 (hball hz).2⟩
 
 /-! ### Unique continuation -/
 
