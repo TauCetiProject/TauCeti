@@ -132,9 +132,7 @@ theorem isOfType_holInterior {p q : ℕ} {η : SmoothForm 𝓘(ℝ, E) E F (k + 
 private theorem contMDiff_constField_opens (U : Opens E) (w : E) :
     ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E)).tangent ∞
       (fun z : U ↦ (⟨z, w⟩ : TangentBundle 𝓘(ℝ, E) U)) :=
-  fun z ↦ Manifold.contMDiffAt_tangentBundle_opens_iff.2
-    ((contMDiff_tangentBundleModelSpaceHomeomorph_symm_prodMk_const
-      𝓘(ℝ, E) w ∞).contMDiffAt.comp z contMDiff_subtypeVal.contMDiffAt)
+  Manifold.contMDiff_tangentBundle_opens_mk.comp (contMDiff_const.prodMk contMDiff_id)
 
 /-- The holomorphic contraction `ι_v - I • ι_{I • v}`, with `I` acting on the output
 and no factor of `1/2`, as a complex-bilinear map on an open model domain. -/

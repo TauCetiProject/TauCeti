@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.RCLike.Basic
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Preadditive
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Basic
 import TauCeti.CategoryTheory.Limits.Types.Pushouts
 import TauCeti.Logic.Function.Extend
@@ -339,6 +340,22 @@ noncomputable def clutchingEquivalence [NormalSpace A] [ParacompactSpace A]
     (clutchingEquivalence 𝕜 sq hm).functor =
       CategoricalPullback.patchingFunctor
         (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq) := (rfl)
+
+/-- The clutching equivalence is additive, and hence so is its inverse: clutching sends direct sums
+of clutching data to direct sums of bundles. -/
+instance additive_clutchingEquivalence_functor [NormalSpace A] [ParacompactSpace A] [RegularSpace B]
+    (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
+    (clutchingEquivalence 𝕜 sq hm).functor.Additive := by
+  rw [clutchingEquivalence_functor]
+  -- The patching functor followed by a projection is by definition the pullback functor along `i`
+  -- or `j`.
+  have : (CategoricalPullback.patchingFunctor (pullbackFunctorCompIsoOfCommSq 𝕜
+      sq.toCommSq.hom_comp_eq) ⋙ CategoricalPullback.π₁ _ _).Additive :=
+    inferInstanceAs (pullbackFunctor 𝕜 i.hom).Additive
+  have : (CategoricalPullback.patchingFunctor (pullbackFunctorCompIsoOfCommSq 𝕜
+      sq.toCommSq.hom_comp_eq) ⋙ CategoricalPullback.π₂ _ _).Additive :=
+    inferInstanceAs (pullbackFunctor 𝕜 j.hom).Additive
+  exact Functor.additive_of_comp_π₁_of_comp_π₂ _
 
 variable (𝕜) in
 /-- The pullback to `A` of the bundle clutched from `(E, F, φ)` is `E`, naturally in the datum. -/

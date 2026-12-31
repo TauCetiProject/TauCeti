@@ -104,7 +104,7 @@ omit [IsClosedImmersion i] in
 private theorem tensorSheafιNatTrans_app_pushforward_tensor_eq_zero (E : X.Modules) :
     i.ker.tensorSheafιNatTrans.app ((pushforward i).obj E ⊗ i.ker.sheaf) = 0 :=
   (i.ker.tensorSheafιNatTrans_app _).trans
-    (IdealSheafData.tensorSheafι_tensor_eq_zero_left (i.tensorSheafι_pushforward_eq_zero E) _)
+    (i.ker.tensorSheafι_tensor_eq_zero_left (i.tensorSheafι_pushforward_eq_zero E) _)
 
 /-- Pushforward `Ext¹(E, E ⊗ i^* J) ⟶ Ext¹(i_* E, i_* E ⊗ J)`. -/
 private def pushExt (E : X.Modules) :

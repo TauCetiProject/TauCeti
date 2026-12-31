@@ -62,6 +62,7 @@ group (`continuous_adelicTheta`).
   normalized measure.
 * `TauCeti.GlobalNumberFields.tsum_comp_mul_algebraMap_eq_inv_ideleNorm_mul_tsum`: the same in
   the self-dual normalization.
+* `TauCeti.GlobalNumberFields.norm_adelicTheta_le`: `‖θ_f‖ ≤ θ_{|f|}`.
 * `TauCeti.GlobalNumberFields.adelicTheta_riemannRoch`: the adelic Riemann–Roch theorem for the
   normalized measure.
 * `TauCeti.GlobalNumberFields.adelicTheta_riemannRoch_selfDual`: the same in the self-dual
@@ -177,6 +178,18 @@ theorem adelicTheta_const_mul (r : ℂ) (f : 𝔸[K] → ℂ) (c : IdeleClassGro
     adelicTheta K (fun x ↦ r * f x) c = r * adelicTheta K f c := by
   induction c using QuotientGroup.induction_on with
   | H a => simp only [adelicTheta_mk, tsum_mul_left]
+
+/-- The norm of the theta function of `f` is at most the theta function of the norm of `f`. If the
+series do not converge absolutely, both sides are `0`. -/
+theorem norm_adelicTheta_le (f : 𝔸[K] → ℂ) (c : IdeleClassGroup (𝓞 K) K) :
+    ‖adelicTheta K f c‖ ≤ (adelicTheta K (fun x ↦ (‖f x‖ : ℂ)) c).re := by
+  induction c using QuotientGroup.induction_on with
+  | H a =>
+    rw [adelicTheta_mk, adelicTheta_mk, ← Complex.ofReal_tsum, Complex.ofReal_re]
+    by_cases h : Summable fun ξ : Kˣ ↦ ‖f ((a : 𝔸[K]) * algebraMap K 𝔸[K] ξ)‖
+    · exact norm_tsum_le_tsum_norm h
+    · rw [tsum_eq_zero_of_not_summable h, tsum_eq_zero_of_not_summable (summable_norm_iff.not.1 h),
+        norm_zero]
 
 /-- For `f ∈ S(𝔸_K)` and an idele `a`, `∑_{ξ ∈ K} f (a ξ) = f (0) + θ_f (a)`. -/
 theorem tsum_comp_mul_algebraMap_eq_add_adelicTheta (a : IdeleGroup (𝓞 K) K) {f : 𝔸[K] → ℂ}

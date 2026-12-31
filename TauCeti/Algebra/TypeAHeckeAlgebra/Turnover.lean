@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.ReducedWord
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Star.Basic
 public import TauCeti.GroupTheory.Perm.LongestElement
 
 /-!

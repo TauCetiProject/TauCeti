@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.LocallyConstant.Basic
+public import TauCeti.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Stabilizer
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.TorsionBy
@@ -61,6 +62,10 @@ case.
 * `Representation.toSubmodule_smoothVectors_eq_biSup_invariants`,
   `Representation.biSup_invariants_eq_top_iff_isSmooth`: for any basis of neighbourhoods of `1`
   made of subgroups, `V^∞` is the supremum of their invariants.
+* `Representation.IntertwiningMap.injective_of_forall_invariantsMap`,
+  `Representation.IntertwiningMap.surjective_of_forall_invariantsMap`: an intertwining map out of
+  (into) a smooth representation is injective (surjective) if it is so on the invariants of every
+  member of such a basis.
 * `Representation.le_smoothVectors_iff`: `V^∞` is the largest smooth subrepresentation.
 * `Representation.mem_smoothVectors_comp_iff`: for a continuous open homomorphism `φ : H →* G`, a
   vector is smooth for `G` exactly when it is smooth for `H`.
@@ -85,6 +90,8 @@ case.
 * `Representation.IsSmooth.comp`, `Representation.isSmooth_ofQuotient_iff`: smoothness passes
   to the restriction along a continuous homomorphism (in particular to subgroups), and descends
   iff it holds on `G ⧸ S` for a trivially acting normal subgroup `S`.
+* `Representation.instIsSmoothCompEquivMapOfInjectiveSymm`: a smooth representation of a subgroup of
+  `H` is smooth as a representation of the corresponding subgroup of `G`.
 * `Representation.instIsSmoothProd`, `Representation.instIsSmoothPi`,
   `Representation.instIsSmoothDirectSum`: binary products, finite products and direct sums of
   smooth representations are smooth.
@@ -199,9 +206,35 @@ theorem IsSmooth.comp [IsSmooth ρ] {H : Type*} [Group H] [TopologicalSpace H] {
     (hφ : Continuous φ) : IsSmooth (ρ.comp φ) :=
   ⟨fun v ↦ (IsSmooth.isOpen_stabilizer (ρ := ρ) v).preimage hφ⟩
 
+/-- Smoothness descends through a homomorphism giving the target its coinduced topology.
+This applies in particular to quotient maps. -/
+theorem IsSmooth.of_comp_isCoinducing {H : Type*} [Group H] [TopologicalSpace H]
+    {φ : H →* G} (hφ : IsCoinducing φ) [IsSmooth (ρ.comp φ)] : IsSmooth ρ := by
+  refine ⟨fun v ↦ hφ.isOpen_preimage.mp ?_⟩
+  rw [← Subgroup.coe_comap, ← stabilizer_comp]
+  exact IsSmooth.isOpen_stabilizer _
+
+/-- A change of acting group by a topological isomorphism preserves and reflects smoothness. -/
+@[simp]
+theorem isSmooth_comp_continuousMulEquiv_iff {H : Type*} [Group H] [TopologicalSpace H]
+    (e : H ≃ₜ* G) : IsSmooth (ρ.comp ((e : H ≃* G) : H →* G)) ↔ IsSmooth ρ :=
+  ⟨fun _ ↦ IsSmooth.of_comp_isCoinducing (φ := ((e : H ≃* G) : H →* G))
+    e.toHomeomorph.isQuotientMap.isCoinducing, fun _ ↦ IsSmooth.comp e.continuous⟩
+
 /-- The restriction of a smooth representation to a subgroup is smooth. -/
 instance [IsSmooth ρ] (H : Subgroup G) : IsSmooth (ρ.comp H.subtype) :=
   IsSmooth.comp continuous_subtypeVal
+
+/-- A smooth representation of a subgroup `K` of `H` is smooth as a representation of the image of
+`K` in `G`. -/
+instance instIsSmoothCompEquivMapOfInjectiveSymm {H : Subgroup G} {K : Subgroup H}
+    (τ : Representation A K V) [IsSmooth τ] :
+    IsSmooth (τ.comp (K.equivMapOfInjective H.subtype H.subtype_injective).symm.toMonoidHom) := by
+  refine IsSmooth.comp (Topology.IsInducing.subtypeVal.continuous_iff.2
+    (Topology.IsInducing.subtypeVal.continuous_iff.2 (continuous_subtypeVal.congr fun k ↦ ?_)))
+  -- The element of `K` corresponding to `k` has image `k` in `G`.
+  exact ((K.coe_equivMapOfInjective_apply H.subtype H.subtype_injective _).symm.trans
+    (congrArg Subtype.val (MulEquiv.apply_symm_apply _ k))).symm
 
 /-- For a smooth representation of a compact group, the stabilizer of every vector has finite
 index, since it is open. -/
@@ -241,12 +274,13 @@ theorem IsSmooth.exists_isOpen_forall_le_stabilizer [IsSmooth ρ] [Module.Finite
 topology) if and only if it is smooth on `G`. -/
 theorem isSmooth_ofQuotient_iff (S : Subgroup G) [S.Normal] [IsTrivial (ρ.comp S.subtype)] :
     IsSmooth (ρ.ofQuotient S) ↔ IsSmooth ρ := by
-  refine ⟨fun _ ↦ ?_, fun _ ↦ ⟨fun v ↦ ?_⟩⟩
+  refine ⟨fun _ ↦ ?_, fun h ↦ ?_⟩
   · rw [← ρ.ofQuotient_comp_mk' S]
     exact IsSmooth.comp QuotientGroup.continuous_mk
-  · rw [← (QuotientGroup.isQuotientMap_mk S).isOpen_preimage, ← QuotientGroup.coe_mk',
-      ← Subgroup.coe_comap, comap_mk'_stabilizer_ofQuotient]
-    exact IsSmooth.isOpen_stabilizer v
+  · have : IsSmooth ((ρ.ofQuotient S).comp (QuotientGroup.mk' S)) := by
+      rwa [ρ.ofQuotient_comp_mk' S]
+    exact IsSmooth.of_comp_isCoinducing (φ := QuotientGroup.mk' S)
+      (QuotientGroup.isQuotientMap_mk S).isCoinducing
 
 /-- Descending a smooth representation to `G ⧸ S` along a normal subgroup `S` acting trivially
 yields a smooth representation of `G ⧸ S` in the quotient topology. -/
@@ -631,6 +665,36 @@ theorem biSup_invariants_eq_top_iff_isSmooth {ι : Type*} {p : ι → Prop} {U :
   rw [← toSubmodule_smoothVectors_eq_biSup_invariants hU, ← smoothVectors_eq_top_iff,
     ← Subrepresentation.toSubmodule_injective.eq_iff, Subrepresentation.toSubmodule_top]
 
+omit [SeparatelyContinuousMul G] in
+/-- An intertwining map out of a smooth representation is injective if it is injective on the
+invariants of every member of a family of subgroups forming a basis of neighbourhoods of `1`. -/
+theorem IntertwiningMap.injective_of_forall_invariantsMap {W : Type*} [AddCommGroup W] [Module A W]
+    {σ : Representation A G W} [IsSmooth ρ] {ι : Type*} {p : ι → Prop} {U : ι → Subgroup G}
+    (hU : (𝓝 (1 : G)).HasBasis p fun i ↦ (U i : Set G)) (f : IntertwiningMap ρ σ)
+    (h : ∀ i, p i → Function.Injective (f.res (U i).subtype).invariantsMap) :
+    Function.Injective f := by
+  refine (injective_iff_map_eq_zero f.toLinearMap).2 fun v hv ↦ ?_
+  obtain ⟨i, hi, hsub⟩ := hU.mem_iff.1
+    ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).mem_nhds (ρ.stabilizer v).one_mem)
+  let w : invariants (ρ.comp (U i).subtype) := ⟨v, mem_invariants_comp_subtype_iff.2 hsub⟩
+  have hw : (f.res (U i).subtype).invariantsMap w = 0 := Subtype.ext (by simpa [w] using hv)
+  exact congrArg Subtype.val (h i hi (hw.trans (map_zero _).symm))
+
+omit [SeparatelyContinuousMul G] in
+/-- An intertwining map into a smooth representation is surjective if it is surjective on the
+invariants of every member of a family of subgroups forming a basis of neighbourhoods of `1`. -/
+theorem IntertwiningMap.surjective_of_forall_invariantsMap {W : Type*} [AddCommGroup W]
+    [Module A W] {σ : Representation A G W} [IsSmooth σ] {ι : Type*} {p : ι → Prop}
+    {U : ι → Subgroup G} (hU : (𝓝 (1 : G)).HasBasis p fun i ↦ (U i : Set G))
+    (f : IntertwiningMap ρ σ)
+    (h : ∀ i, p i → Function.Surjective (f.res (U i).subtype).invariantsMap) :
+    Function.Surjective f := by
+  intro w
+  obtain ⟨i, hi, hsub⟩ := hU.mem_iff.1
+    ((IsSmooth.isOpen_stabilizer (ρ := σ) w).mem_nhds (σ.stabilizer w).one_mem)
+  obtain ⟨v, hv⟩ := h i hi ⟨w, mem_invariants_comp_subtype_iff.2 hsub⟩
+  exact ⟨v.val, by simpa using congrArg Subtype.val hv⟩
+
 end Basis
 
 /-! ### Invariants of open and compact open subgroups
@@ -874,12 +938,7 @@ stabilizer of the coset `g U` is the open subgroup `g U g⁻¹`. Unlike the inst
 `G`-sets with a continuous action, this needs only separately continuous multiplication. -/
 instance isSmooth_ofMulAction_quotient [SeparatelyContinuousMul G] (U : OpenSubgroup G) :
     IsSmooth (ofMulAction A G (G ⧸ (U : Subgroup G))) :=
-  isSmooth_ofMulAction fun x ↦ by
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-    have hg : ((g : G ⧸ (U : Subgroup G))) = g • ((1 : G) : G ⧸ (U : Subgroup G)) := by simp
-    rw [hg, MulAction.stabilizer_smul_eq_stabilizer_map_conj, MulAction.stabilizer_quotient,
-      MulEquiv.toMonoidHom_eq_coe, Subgroup.isOpen_map_conj_iff]
-    exact U.isOpen
+  isSmooth_ofMulAction U.isOpen_stabilizer_quotient
 
 /-- Over a nontrivial semiring, the left regular representation on `A[G]` is smooth exactly when
 `G` is discrete. -/

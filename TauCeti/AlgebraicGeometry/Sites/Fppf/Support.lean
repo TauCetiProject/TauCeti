@@ -10,8 +10,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Fppf.Cohomology
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Relative.Sections
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.Relative
 
-import TauCeti.AlgebraicGeometry.Sites.Fpqc
-import TauCeti.AlgebraicGeometry.Sites.Zariski.Pair
+import TauCeti.AlgebraicGeometry.Sites.Fppf.Excision
 import TauCeti.Topology.Sets.Closeds
 
 /-!
@@ -97,6 +96,15 @@ to the complement of `Z` vanishes: `H⁰_Z(T, F) = ker(F(T) ⟶ F(T ∖ Z))`. -/
 def zeroEquiv :
     fppfCohomologyWithSupport F T Z 0 ≃+ (F.obj.map (overOpensι T Z.compl).op).hom.ker :=
   (uliftFreeYonedaSheafSections.{u + 1} (fppfTopology.over S)).relativeExtZeroEquiv F _
+
+/-- If sections of `F` over `T` are determined by their restriction to the complement of `Z`, there
+is no degree-zero cohomology with supports in `Z`. -/
+theorem subsingleton_zero_of_injective
+    (h : Function.Injective (F.obj.map (overOpensι T Z.compl).op)) :
+    Subsingleton (fppfCohomologyWithSupport F T Z 0) :=
+  have : Subsingleton (F.obj.map (overOpensι T Z.compl).op).hom.ker :=
+    ⟨fun x y ↦ Subtype.ext (h (x.property.trans y.property.symm))⟩
+  (zeroEquiv F T Z).toEquiv.subsingleton
 
 /-! ### The long exact sequence of supports -/
 
@@ -298,6 +306,14 @@ lemma topAddEquiv_apply {n : ℕ} (x : fppfCohomologyWithSupport F T ⊤ n) :
     topAddEquiv F T n x = toFppfCohomology F T ⊤ n x :=
   RelativeExt.toExtAddEquiv_apply _ _ _ _ x
 
+/-- If the support `Z` is all of `T`, forgetting the supports is bijective. -/
+theorem toFppfCohomology_bijective_of_eq_top (hZ : Z = ⊤) (n : ℕ) :
+    Function.Bijective (toFppfCohomology F T Z n) := by
+  subst hZ
+  convert (topAddEquiv F T n).bijective using 1
+  ext x
+  exact (topAddEquiv_apply x).symm
+
 /-! ### Excision -/
 
 section Excision
@@ -312,25 +328,13 @@ private lemma isIso_relativeCokernelMap_overOpensι (hV : (Z : Set T.left) ⊆ V
       (overOpensι (overOpens T V) (Z.preimage V.ι.continuous).compl) (overOpensι T Z.compl)
       (overComplMap (overOpensι T V) (preimage_overOpensι_subset Z V)) (overOpensι T V)
       (overComplMap_comp_overOpensι (overOpensι T V) (preimage_overOpensι_subset Z V)).symm) := by
-  refine ((uliftFreeYonedaSheafSections.{u + 1}
-    (fppfTopology.over S)).isIso_relativeCokernelMap_iff _ _ _ _ _).2 fun G s hs ↦ ?_
-  have hW : Z.compl ⊔ V = ⊤ := by
-    refine eq_top_iff.2 fun x _ ↦ Opens.mem_sup.2 ?_
-    by_cases hx : x ∈ Z
-    · exact Or.inr (hV hx)
-    · exact Or.inl (Closeds.mem_compl.2 hx)
-  have hG : Presieve.IsSheaf (fppfTopology.over S) (G.obj ⋙ CategoryTheory.forget _) :=
-    (isSheaf_iff_isSheaf_of_type _ _).1
-      ((Presheaf.isSheaf_iff_isSheaf_forget _ G.obj _).1 G.property)
-  obtain ⟨t, ht, huniq⟩ := existsUnique_map_eq_of_sup_eq_top zariskiTopology_le_fppfTopology hG hW
-    (0 : G.obj.obj _) s fun Y g₁ g₂ hg ↦ by
-      obtain ⟨c, rfl⟩ := exists_comp_overOpensι_eq V g₁ g₂ hg
-      simp only [Functor.comp_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, map_zero, op_comp,
-        Functor.map_comp, AddCommGrpCat.hom_comp, AddMonoidHom.coe_comp, Function.comp_apply,
-        (AddMonoidHom.mem_ker).1 hs]
-  simp only [Functor.comp_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk] at ht huniq
-  exact ⟨t, ⟨(AddMonoidHom.mem_ker).2 ht.1, ht.2⟩,
-    fun t' ht' ↦ huniq t' ⟨(AddMonoidHom.mem_ker).1 ht'.1, ht'.2⟩⟩
+  refine isIso_relativeCokernelMap_of_opensRange_sup_eq_top _ ?_ fun _ g₁ g₂ hg ↦
+    exists_comp_overOpensι_eq V g₁ g₂ hg
+  simp only [Over.homMk_left, Scheme.Opens.opensRange_ι]
+  refine eq_top_iff.2 fun x _ ↦ Opens.mem_sup.2 ?_
+  by_cases hx : x ∈ Z
+  · exact Or.inr (hV hx)
+  · exact Or.inl (Closeds.mem_compl.2 hx)
 
 variable (F) in
 /-- **Excision** for an open `V ⊆ T` containing `Z`: `Hⁿ_Z(T, F) ≃ Hⁿ_{Z ∩ V}(V, F)` through

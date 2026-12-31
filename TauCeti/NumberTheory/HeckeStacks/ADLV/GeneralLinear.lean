@@ -66,8 +66,9 @@ local notation "K₀" => integralGL 𝒪[Breve E] (Breve E) ι
 theorem nonempty_affineDeligneLusztigPoints_integralGL_one_iff {b : GL ι (Breve E)} :
     (affineDeligneLusztigPoints Φ K₀ b 1).Nonempty ↔
       TwistedConjClasses.mk Φ b = TwistedConjClasses.mk Φ 1 :=
-  nonempty_affineDeligneLusztigPoints_one_iff
-    (surjOn_inv_mul_map_frobenius_range_map_algebraMap E ι)
+  affineDeligneLusztigPoints_nonempty_iff_mk_eq_mk fun _ ↦
+    exists_twistedConjugate_eq_one_of_surjOn
+      (surjOn_inv_mul_map_frobenius_range_map_algebraMap E ι)
 
 /-- The locus for `b`, `w = 1` and the level `GL_n(𝒪[Breve E])` is empty when the determinant of `b`
 is not a unit of `𝒪[Breve E]`. -/
@@ -89,8 +90,9 @@ theorem affineDeligneLusztigPoints_integralGL_one_eq_empty {b : GL ι (Breve E)}
 theorem isPretransitive_affineDeligneLusztigSubMulAction_integralGL_one (b : GL ι (Breve E)) :
     MulAction.IsPretransitive (@MulAction.stabilizer _ _ _ (MonoidHom.twistedConjAction Φ) b)
       (affineDeligneLusztigSubMulAction Φ K₀ b 1) :=
-  isPretransitive_affineDeligneLusztigSubMulAction_one
-    (surjOn_inv_mul_map_frobenius_range_map_algebraMap E ι) b
+  isPretransitive_affineDeligneLusztigSubMulAction (fun _ ↦
+    exists_twistedConjugate_eq_one_of_surjOn
+      (surjOn_inv_mul_map_frobenius_range_map_algebraMap E ι)) b
 
 variable (E ι) in
 /-- **The locus for `b = w = 1`** and the level `GL_n(𝒪[Breve E])` is `GL_n(E) ⧸ GL_n(𝒪[E])`: a

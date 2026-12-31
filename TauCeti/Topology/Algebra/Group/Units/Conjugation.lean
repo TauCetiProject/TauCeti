@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Group.Units.Conjugation
 public import TauCeti.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Algebra.Ring.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.Group.ConjAct
 
 /-!
 # Continuity and closed kernels of conjugation actions
@@ -74,9 +75,7 @@ open scoped Pointwise
 theorem Submodule.isClosed_conjStabilizer {R E : Type*} [CommSemiring R] [Semiring E]
     [Algebra R E] [TopologicalSpace E] [ContinuousMul E] (D : Submodule R E)
     (hD : IsClosed (D : Set E)) : IsClosed (D.conjStabilizer : Set Eˣ) := by
-  -- Transport the topology and continuous inversion through the conjugation type synonym.
-  let : TopologicalSpace (ConjAct Eˣ) := inferInstanceAs (TopologicalSpace Eˣ)
-  let : ContinuousInv (ConjAct Eˣ) := inferInstanceAs (ContinuousInv Eˣ)
+  -- The topology of `ConjAct Eˣ` is by definition that of `Eˣ`.
   have ht : Continuous (ConjAct.toConjAct : Eˣ → ConjAct Eˣ) := continuous_id
   have ho : Continuous (ConjAct.ofConjAct : ConjAct Eˣ → Eˣ) := continuous_id
   have hc (y : E) (_ : y ∈ (D : Set E)) :

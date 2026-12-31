@@ -19,7 +19,8 @@ import Mathlib.RingTheory.Flat.Equalizer
 
 Scalar extension retains the full cocharacter lattice of the integral Chevalley algebra.
 Its derived algebra is spanned by all root vectors and the coroot Cartan vectors when two
-is invertible. Over every coefficient ring its center is the common kernel of the roots in the
+is invertible; over `ℤ` it is contained in their span. It is a finitely generated module over every
+coefficient ring. Over every coefficient ring its center is the common kernel of the roots in the
 toral module. Over a `ℚ`-algebra the center and the derived ideal are complementary.
 No splitting of the integral cocharacter lattice is required.
 
@@ -109,7 +110,29 @@ theorem lie_mem_span_cartan_coroot_root (x y : ChevalleyLieAlgebra c) :
         simpa only [root_lie_root] using hb i j)
   exact (Submodule.Quotient.mk_eq_zero S).mp (congr($h x y))
 
+/-- The derived ideal over `ℤ` is contained in the span of the coroot Cartan vectors and the root
+vectors. -/
+theorem derivedSeries_one_le_span :
+    (LieAlgebra.derivedSeries ℤ (ChevalleyLieAlgebra c) 1).toSubmodule ≤
+      Submodule.span ℤ (range (fun i ↦ cartan c (P.coroot i)) ∪ range (root c)) := by
+  rw [← LieIdeal.toLieSubalgebra_toSubmodule, LieAlgebra.coe_derivedSeries_one_eq]
+  exact Submodule.span_le.mpr fun _ ⟨x, y, hxy⟩ ↦ hxy ▸ lie_mem_span_cartan_coroot_root c x y
+
 variable (A : Type*) [CommRing A]
+
+/-- Over every coefficient ring the derived ideal is a finitely generated module, also when the
+cocharacter lattice is not finitely generated. -/
+theorem finite_derivedSeries_one :
+    Module.Finite A (LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1) := by
+  have : IsNoetherian ℤ
+      (Submodule.span ℤ (range (fun i ↦ cartan c (P.coroot i)) ∪ range (root c))) :=
+    isNoetherian_span_of_finite ℤ ((finite_range _).union (finite_range _))
+  have := isNoetherian_of_le (derivedSeries_one_le_span c)
+  -- The underlying submodule of an ideal has the same carrier and module structure by definition.
+  -- Exposing it allows rewriting with the base change, which is described as a submodule.
+  change Module.Finite A (LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1).toSubmodule
+  rw [LieAlgebra.derivedSeries_baseChange, LieSubmodule.coe_baseChange]
+  exact .of_surjective _ (Submodule.toBaseChange_surjective A _)
 
 /-- Every coroot Cartan vector belongs to the derived algebra after any scalar extension. -/
 theorem tmul_cartan_coroot_mem_derivedSeries_one (i : ι) :
@@ -147,13 +170,8 @@ theorem derivedSeries_one_eq_span [Invertible (2 : A)] :
       Submodule.span A (range (fun i ↦ (1 : A) ⊗ₜ[ℤ] cartan c (P.coroot i)) ∪
         range (fun i ↦ (1 : A) ⊗ₜ[ℤ] root c i)) := by
   apply le_antisymm
-  · have h : (LieAlgebra.derivedSeries ℤ (ChevalleyLieAlgebra c) 1).toSubmodule ≤
-        Submodule.span ℤ (range (fun i ↦ cartan c (P.coroot i)) ∪ range (root c)) := by
-      rw [← LieIdeal.toLieSubalgebra_toSubmodule, LieAlgebra.coe_derivedSeries_one_eq]
-      exact Submodule.span_le.mpr fun _ ⟨x, y, hxy⟩ ↦ hxy ▸
-        lie_mem_span_cartan_coroot_root c x y
-    rw [LieAlgebra.derivedSeries_baseChange, LieSubmodule.coe_baseChange]
-    refine (Submodule.baseChange_mono A h).trans ?_
+  · rw [LieAlgebra.derivedSeries_baseChange, LieSubmodule.coe_baseChange]
+    refine (Submodule.baseChange_mono A (derivedSeries_one_le_span c)).trans ?_
     simp only [Submodule.baseChange_span, image_union, ← range_comp, Function.comp_def]
     exact le_rfl
   · refine Submodule.span_le.mpr ?_

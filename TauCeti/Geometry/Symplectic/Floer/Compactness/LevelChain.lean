@@ -13,11 +13,12 @@ import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 /-!
 # Limits of Floer solutions and chains of levels
 
-Gromov–Floer compactness describes the limit of a sequence of Floer solutions of bounded energy as
-a configuration of pieces: on each domain, a Floer solution off finitely many bubbling points, and
-along each cylindrical end or neck, a chain of Floer cylinders breaking off at heights drifting
-apart. This file names the two kinds of pieces, in a manifold `M` whose points are measured through
-a map `e : M → F` into a uniform space, such as a Whitney embedding into a normed space.
+Gromov–Floer compactness describes the limit of a sequence of Floer solutions of bounded energy as a
+configuration of pieces: on each domain, a Floer solution, and along each cylindrical end or neck, a
+chain of Floer cylinders breaking off at heights drifting apart. The solutions converge to them off
+finitely many bubbling points. This file names the two kinds of pieces, in a manifold `M` whose
+points are measured through a map `e : M → F` into a uniform space, such as a Whitney embedding into
+a normed space.
 
 * **A limit on an open set** (`TauCeti.SmoothTwoForm.IsFloerLimitOn`). The maps `wₙ` converge on
   `U` to a `C¹` solution `v` of the Floer equation of the datum `K = K_s ds + K_t dt` and the
@@ -88,13 +89,13 @@ the parameter `κ` bounding the number of exceptional points by `#(Z i) * κ ≤
 
 * the heights drift apart, `σ j n - σ i n → ∞` for `i < j`, and escape, `σ i n → ∞`;
 * every window `(σ i n, σ i n + ℓ) × [0, 1]` carries energy at least `δ` for the datum `H(t) dt`;
-* there are finite sets `Z i` of the strip `ℝ × [0, 1)`, with `#(Z i) * κ ≤ E₀`, and levels
-  `v i` of period one in `t`, such that, writing `G i` for the complement of the translates
-  `Z i + (0, n)`, the level `v i` is `C¹` on `G i` and solves there the Floer equation of
-  `H(t) dt` and `J_t`, the readings `z ↦ wₙ(z + (σ i n, 0))` at the heights converge to `v i` on
-  `G i`, locally uniformly after applying `e`, the energy density of `v i` is integrable over the
-  strip with energy at most `E₀`, and the loops `t ↦ v i (s, t)` converge to `γ i` as `s → -∞`
-  and to `γ (i + 1)` as `s → ∞`, pointwise in `M` and uniformly after applying `e`.
+* there are finite sets `Z i` of the strip `ℝ × [0, 1)`, with `#(Z i) * κ ≤ E₀`, and levels `v i` of
+  period one in `t`, such that, writing `G i` for the complement of the translates `Z i + (0, n)`,
+  the level `v i` is `C³` and solves the Floer equation of `H(t) dt` and `J_t` on the whole plane,
+  the readings `z ↦ wₙ(z + (σ i n, 0))` at the heights converge to `v i` on `G i`, locally uniformly
+  after applying `e`, the energy density of `v i` is integrable over the strip with energy at most
+  `E₀`, and the loops `t ↦ v i (s, t)` converge to `γ i` as `s → -∞` and to `γ (i + 1)` as `s → ∞`,
+  pointwise in `M` and uniformly after applying `e`.
 
 A level may be stationary: nothing here requires a level to be a nonconstant cylinder. -/
 structure IsLevelChain (ω : SmoothTwoForm I M) (H : ℝ → M → ℝ)
@@ -110,12 +111,10 @@ structure IsLevelChain (ω : SmoothTwoForm I M) (H : ℝ → M → ℝ)
   /-- The readings at the heights converge to levels joined at the loops `γ`. -/
   exists_levels : ∃ (Z : Fin m → Finset (ℝ × ℝ)) (v : Fin m → ℝ × ℝ → M), ∀ i,
     (Z i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧ (Z i).card * κ ≤ E₀ ∧
-    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-    (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) I 3 (v i) ∧ (∀ s t, v i (s, t + 1) = v i (s, t)) ∧
     TendstoLocallyUniformlyOn (fun n ↦ e ∘ fun z ↦ w n (z + (σ i n, 0))) (e ∘ v i) atTop
       {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i} ∧
-    (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z i},
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jt y.2 (v i y))
+    (∀ y, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jt y.2 (v i y))
         (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun p ↦ H p.2) (v i) y).toLinearMap) ∧
     IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun p ↦ H p.2) (v i)) (univ ×ˢ Ico 0 1) ∧
     ∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun p ↦ H p.2) (v i) y ≤ E₀ ∧

@@ -27,7 +27,8 @@ that is additive on short exact sequences in a class `P` containing zero and clo
 and cokernels satisfies the short-complex rank--nullity identity
 `v S.X₂ = v S.homology + v (Abelian.image S.f) + v (Abelian.image S.g)`
 (`CategoryTheory.ShortComplex.additive_X₂_eq_homology_add_image_add_image`). If `S` is exact, the
-homology term vanishes (`CategoryTheory.ShortComplex.Exact.additive_X₂_eq_image_add_image`).
+homology term vanishes, and it suffices that `P` contains `S.X₂` and the two images
+(`CategoryTheory.ShortComplex.Exact.additive_X₂_eq_image_add_image`).
 -/
 
 public section
@@ -103,15 +104,16 @@ theorem additive_X₂_eq_homology_add_image_add_image (S : ShortComplex C) (P : 
     hv.eq_of_iso S.cokernelAbelianImageToKernelIsoHomology hCok]
   abel
 
-/-- For an exact short complex `X₁ ⟶ X₂ ⟶ X₃` whose terms lie in a class `P` containing zero and
-closed under kernels and cokernels, any function `v` additive on short exact sequences in `P`
-satisfies `v X₂ = v (im f) + v (im g)`. -/
+/-- For an exact short complex `X₁ ⟶ X₂ ⟶ X₃` such that `X₂` and the images of the two maps lie in a
+class `P`, any function `v` additive on short exact sequences in `P` satisfies
+`v X₂ = v (im f) + v (im g)`. -/
 theorem Exact.additive_X₂_eq_image_add_image {S : ShortComplex C} (hS : S.Exact)
-    {P : ObjectProperty C} [P.ContainsZero] [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels]
-    {G : Type*} [AddCommGroup G] {v : C → G} (hv : P.IsAdditiveOn v)
-    (h₁ : P S.X₁) (h₂ : P S.X₂) (h₃ : P S.X₃) :
-    v S.X₂ = v (Abelian.image S.f) + v (Abelian.image S.g) := by
-  rw [S.additive_X₂_eq_homology_add_image_add_image P v hv h₁ h₂ h₃,
-    hv.eq_zero_of_isZero (S.exact_iff_isZero_homology.mp hS), zero_add]
+    {P : ObjectProperty C} {G : Type*} [AddCommGroup G] {v : C → G} (hv : P.IsAdditiveOn v)
+    (hf : P (image S.f)) (h₂ : P S.X₂) (hg : P (image S.g)) :
+    v S.X₂ = v (image S.f) + v (image S.g) :=
+  hv.map_shortExact (S := .mk (image.ι S.f) (factorThruImage S.g) _)
+    (exact_of_f_is_kernel (.mk _ _ (image_ι_comp_eq_zero S.zero))
+      hS.isLimitImage').shortExact_factorThruImage
+    hf h₂ hg
 
 end CategoryTheory.ShortComplex
