@@ -170,31 +170,6 @@ theorem hasAsymptoticExpansion_pow_mul (hw : Tendsto w l (𝓝 0)) {P Q : 𝕜�
     PowerSeries.isBigO_mul_sub_eval_trunc_mul hw
       (hf.isBigO_sub_eval_trunc N) (hg.isBigO_sub_eval_trunc N)
 
-/-- Multiplication by the small variable inserts a zero before the first coefficient. -/
-theorem HasAsymptoticExpansion.pow_X_mul {f : α → 𝕜} {c : ℕ → 𝕜}
-    (hf : HasAsymptoticExpansion l (fun n x => w x ^ n) c f) (hw : Tendsto w l (𝓝 0)) :
-    HasAsymptoticExpansion l (fun n x => w x ^ n) (fun n => if n = 0 then 0 else c (n - 1))
-      fun x => w x * f x := by
-  have h := hasAsymptoticExpansion_pow_mul hw (Q := PowerSeries.mk c)
-    (hasAsymptoticExpansion_pow_eval hw Polynomial.X)
-    (hf.congr_coeff fun n => (coeff_mk n c).symm)
-  simp only [Polynomial.coe_X, Polynomial.eval_X] at h
-  refine h.congr_coeff fun n => ?_
-  cases n <;> simp [coeff_zero_X_mul, coeff_succ_X_mul]
-
-/-- If the leading coefficient vanishes, division by the variable shifts the coefficients down. -/
-theorem HasAsymptoticExpansion.pow_X_inv_mul {f : α → 𝕜} {c : ℕ → 𝕜}
-    (hf : HasAsymptoticExpansion l (fun n x => w x ^ n) c f)
-    (hw : ∀ᶠ x in l, w x ≠ 0) (hc : c 0 = 0) :
-    HasAsymptoticExpansion l (fun n x => w x ^ n) (fun n => c (n + 1))
-      fun x => (w x)⁻¹ * f x := by
-  refine .of_isBigO fun N => ?_
-  refine ((isBigO_refl (fun x => (w x)⁻¹) l).mul (hf.isBigO (N + 1))).congr'
-    (hw.mono fun x hx => ?_) (hw.mono fun x hx => ?_)
-  · simp only [sum_range_succ', smul_eq_mul, hc, mul_zero, add_zero, mul_sub, mul_sum, pow_succ',
-      mul_assoc, inv_mul_cancel_left₀ hx]
-  · simp only [pow_succ', inv_mul_cancel_left₀ hx]
-
 /-- Natural powers of an asymptotic power series in a small variable `w` (DLMF §2.1(iii)). -/
 theorem hasAsymptoticExpansion_pow_pow (hw : Tendsto w l (𝓝 0)) {P : 𝕜⟦X⟧} {f : α → 𝕜}
     (hf : HasAsymptoticExpansion l (fun n x => w x ^ n) (fun n => coeff n P) f) (k : ℕ) :

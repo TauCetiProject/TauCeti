@@ -252,6 +252,31 @@ theorem const_smul {R : Type*} [SeminormedRing R] [Module R E] [IsBoundedSMul R 
     simp only [Pi.smul_apply, smul_sub, smul_sum]
     exact congrArg _ (sum_congr rfl fun n _ => (smul_comm (φ n x) c (a n)).symm)
 
+/-- Multiplication by a bounded variable inserts a zero before the first coefficient. -/
+theorem pow_X_mul {w : α → 𝕜}
+    (hf : HasAsymptoticExpansion l (fun n x => w x ^ n) a f) (hw : w =O[l] fun _ => (1 : 𝕜)) :
+    HasAsymptoticExpansion l (fun n x => w x ^ n) (fun n => if n = 0 then 0 else a (n - 1))
+      fun x => w x • f x := by
+  refine .of_isBigO fun N => ?_
+  cases N with
+  | zero => simpa using hw.smul (hf.isBigO 0)
+  | succ k =>
+    simpa [sum_range_succ', pow_succ', mul_smul, smul_sub, smul_sum] using
+      (isBigO_refl w l).smul (hf.isBigO k)
+
+/-- If the leading coefficient vanishes, division by the variable shifts the coefficients down. -/
+theorem pow_X_inv_mul {w : α → 𝕜}
+    (hf : HasAsymptoticExpansion l (fun n x => w x ^ n) a f)
+    (hw : ∀ᶠ x in l, w x ≠ 0) (ha : a 0 = 0) :
+    HasAsymptoticExpansion l (fun n x => w x ^ n) (fun n => a (n + 1))
+      fun x => (w x)⁻¹ • f x := by
+  refine .of_isBigO fun N => ?_
+  refine ((isBigO_refl (fun x => (w x)⁻¹) l).smul (hf.isBigO (N + 1))).congr'
+    (hw.mono fun x hx => ?_) (hw.mono fun x hx => ?_)
+  · simp only [sum_range_succ', ha, smul_zero, add_zero, smul_sub, smul_sum, pow_succ',
+      mul_smul, inv_smul_smul₀ hx]
+  · simp only [smul_eq_mul, pow_succ', inv_mul_cancel_left₀ hx]
+
 /-- `-f` has the coefficients `-a`. -/
 theorem neg (hf : HasAsymptoticExpansion l φ a f) :
     HasAsymptoticExpansion l φ (-a) (-f) := by

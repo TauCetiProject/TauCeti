@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.Analytic.Binomial
-import TauCeti.Analysis.Asymptotics.Expansion.PowerSeries
 import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.LaplaceTransform.Watson.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Relations
@@ -202,7 +201,7 @@ private theorem hasAsymptoticExpansion_kummerLargeFun (a b : ℂ) {δ : ℝ} (h�
       have h₁ := ih (b + 1) (by rw [add_re, one_re]; push_cast at hn; linarith)
       have h₂ := ih (b + 1 + 1) (by simp only [add_re, one_re]; push_cast at hn; linarith)
       have h := (h₁.const_smul b).sub (h₂.const_smul (b + 1 - a))
-      refine ((h₁.add (h.pow_X_mul hw)).congr_coeff fun s => ?_).congr'
+      refine ((h₁.add (h.pow_X_mul (hw.isBigO_one ℂ))).congr_coeff fun s => ?_).congr'
           (hz.mono fun z hz => ?_)
       · cases s with
         | zero => simp [kummerLargeCoeff_zero]
