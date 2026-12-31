@@ -114,12 +114,13 @@ theorem tensorThickHull_le_isTrivialOn_mrange [DecidableEq I] (h𝔞 : IsAdic �
   tensorThickHull_le_iff.mpr <| ObjectProperty.prop_map_obj _ (FGComoduleCat.isProjective R _).ι <|
     tensorPowRetractHull_le_isTrivialOn hU _ (tensorPowRetractHull_self _)
 
-/-- **The representations with trivial action are closed under resolutions.** Let `R` be a noetherian
-`𝔞`-adic ring with `𝔞` in the Jacobson radical, and let `K` be a group whose pro-order is invertible
-in `R`. Suppose that `V ↦ T_V(A)` is equivariantly exact on the representations of `G^I`. Let `P` be
-the image of `K`, and let `V` be a representation of `G^I` such that `K` acts FG-continuously on
-`T_V(A)` through each leg. Let `X` be a left resolution of `V` by finite projective representations,
-such that `P^I` acts trivially on the values of `T` at its terms. Suppose that, for a t-structure on
+/-- **The representations with trivial action are closed under resolutions.** Let `R` be a
+noetherian `𝔞`-adic ring with `𝔞` in the Jacobson radical, and let `K` be a group whose pro-order is
+invertible in `R`. Suppose that `V ↦ T_V(A)` is equivariantly exact on the representations of `G^I`.
+Let `P` be the image of `K`, and let `V` be a representation of `G^I` such that `K` acts
+FG-continuously on `T_V(A)` through each leg. Let `X` be a left resolution of `V` by finite
+projective representations, such that `P^I` acts trivially on the values of `T` at its terms.
+Suppose that, for a t-structure on
 `C`,
 
 * the objects `T_Z(A)` are in degrees at most `a`, for all syzygies `Z` of `X`, that is, for the
