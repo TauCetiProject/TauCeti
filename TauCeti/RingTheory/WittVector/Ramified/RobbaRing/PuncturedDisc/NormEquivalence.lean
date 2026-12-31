@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Map
 public import Mathlib.Analysis.Matrix.Normed
 
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Matrix.Ultra.Mul
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
@@ -89,9 +90,8 @@ private theorem forall_of_forall_div {Q R t : ℝ} (hQ : 1 < Q) (ht : 0 < t) (ht
       rw [pow_succ, ← div_div]
       exact down _ (div_pos ht (hn n)) ((div_le_self ht.le (one_le_pow₀ hQ.le)).trans htR) ih
   have hsmall (u : ℝ) (hu : 0 < u) (hut : u ≤ t) : P u := by
-    obtain ⟨n, h⟩ := pow_unbounded_of_one_lt (t / u) hQ
-    refine between _ _ _ (div_pos ht (hn n)) ?_ hut htR (hpow n) hPt
-    exact (div_le_iff₀ (hn n)).2 ((div_lt_iff₀' hu).1 h).le
+    obtain ⟨n, h⟩ := exists_div_pow_lt t hQ hu
+    exact between _ _ _ (div_pos ht (hn n)) h.le hut htR (hpow n) hPt
   -- A larger exponent `u` is reached from `u / Q ^ n ≤ t`.
   have hlarge (n : ℕ) : ∀ u, 0 < u → u ≤ R → u / Q ^ n ≤ t → P u := by
     induction n with
@@ -100,8 +100,8 @@ private theorem forall_of_forall_div {Q R t : ℝ} (hQ : 1 < Q) (ht : 0 < t) (ht
       refine fun u hu huR hut ↦ up u hu huR (ih _ (div_pos hu hQ₀) ?_ ?_)
       · exact (div_le_self hu.le hQ.le).trans huR
       · rwa [div_div, ← pow_succ']
-  obtain ⟨n, h⟩ := pow_unbounded_of_one_lt (u / t) hQ
-  exact hlarge n u hu huR ((div_le_iff₀ (hn n)).2 ((div_lt_iff₀' ht).1 h).le)
+  obtain ⟨n, h⟩ := exists_div_pow_lt u hQ ht
+  exact hlarge n u hu huR h.le
 
 variable {κ : Type*} [Fintype κ]
 
@@ -230,7 +230,10 @@ theorem isClosedEmbedding_puncturedDiscToInterval_comp {G : Type*} [AddCommGroup
   have : IsTopologicalAddGroup G := hg.isInducing.isTopologicalAddGroup g
   let ρ : G →+ (κ → IntervalRing hpow hπ hc hs (hs.trans_le hst)) :=
     ((puncturedDiscToInterval hs hst htr).toLinearMap.toAddMonoidHom.compLeft κ).comp g
-  have hρ : Continuous ρ := continuous_pi fun k ↦
+  have hρg : ⇑ρ = fun x ↦ puncturedDiscToInterval hs hst htr ∘ g x := by
+    ext
+    simp [ρ]
+  have hρ : Continuous ρ := hρg ▸ continuous_pi fun k ↦
     (continuous_puncturedDiscToInterval hs hst htr).comp ((continuous_apply k).comp hg.continuous)
   have hind : IsInducing ρ := by
     refine IsTopologicalAddGroup.isInducing_iff_nhds_zero.2 (le_antisymm ?_ ?_)
@@ -244,14 +247,15 @@ theorem isClosedEmbedding_puncturedDiscToInterval_comp {G : Type*} [AddCommGroup
       have h0 : Tendsto (fun x ↦ C * ‖ρ x‖) (comap ρ (𝓝 0)) (𝓝 0) := by
         simpa using (tendsto_comap (f := ρ) (x := 𝓝 0)).norm.const_mul C
       filter_upwards [h0.eventually_lt_const hε] with x hx
+      rw [hρg] at hx
       exact (norm_le_pi_norm (puncturedDiscToInterval hu hur le_rfl ∘ g x) k).trans_lt
         ((hC _ (hM x) (hN x)).trans_lt hx)
   have hinj : Function.Injective ρ := fun x y hxy ↦ hg.injective <| funext fun k ↦
-    puncturedDiscToInterval_injective hs hst htr (congrFun hxy k)
+    puncturedDiscToInterval_injective hs hst htr (congrFun (by simpa only [hρg] using hxy) k)
   let _ : UniformSpace G := IsTopologicalAddGroup.rightUniformSpace G
   have : IsUniformAddGroup G := isUniformAddGroup_of_addCommGroup
   have : CompleteSpace G := (completeSpace_iff_isComplete_range
     (AddMonoidHom.isUniformInducing_of_isInducing hg.isInducing)).2 hg.isClosed_range.isComplete
-  exact (AddMonoidHom.isUniformEmbedding_of_isEmbedding ⟨hind, hinj⟩).isClosedEmbedding
+  exact hρg ▸ (AddMonoidHom.isUniformEmbedding_of_isEmbedding ⟨hind, hinj⟩).isClosedEmbedding
 
 end TauCeti.RamifiedWittVector

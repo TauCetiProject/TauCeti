@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Colimit.DirectLimit
 public import TauCeti.RingTheory.WittVector.Ramified.RobbaRing.PuncturedDisc.Map
+import TauCeti.Algebra.Order.Archimedean.Basic
 
 /-!
 # The relative Robba ring
@@ -350,11 +351,9 @@ theorem exists_of_comp_eq_of_frobeniusEquiv_comp_eq_mulVec {κ : Type*} [Fintype
       · rw [pow_succ', mul_div_mul_left _ _ hq₀.ne']
         exact div_le_self hr.le (one_le_pow₀ hq.le)
   obtain ⟨s, hs, y, hy⟩ := exists_lift v
-  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (q * r / s) hq
-  have hsn : q * r / q ^ n ≤ s :=
-    (div_le_iff₀ (pow_pos hq₀ n)).2 ((div_lt_iff₀' hs).1 hn).le
+  obtain ⟨n, hn⟩ := exists_div_pow_lt (q * r) hq hs
   obtain ⟨_, z, hz⟩ := iter n ⟨div_pos (mul_pos hq₀ hr) (pow_pos hq₀ n),
-    puncturedDiscRestrict hpow hπ hc hsn ∘ y, funext fun k ↦ by simp [hy]⟩
+    puncturedDiscRestrict hpow hπ hc hn.le ∘ y, funext fun k ↦ by simp [hy]⟩
   exact ⟨z, hz⟩
 
 /-! ### Functoriality in the coefficient algebra -/
