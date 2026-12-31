@@ -38,6 +38,8 @@ complex. In particular `ℚ` has no CM type.
   `a ↦ (φ(a))_{φ ∈ Φ}`, at the embeddings of `Φ`.
 * `TauCeti.CMType.evaluationLattice Φ Λ`: the image in `Φ → ℂ` of a submodule `Λ` of `E` under
   this evaluation, as a `ℤ`-submodule.
+* `TauCeti.CMType.evaluationLatticeEquiv Φ Λ h`: the `ℤ`-linear equivalence of `Λ` with this image,
+  when the evaluation is injective.
 * `TauCeti.CMType.ofPair φ`: the CM type `{φ}` when the embeddings are exactly `φ` and its
   distinct conjugate, as for an imaginary quadratic field.
 * `TauCeti.CMType.induced Φ₀ f`: the CM type induced along `f : E₀ →+* E` by a CM type `Φ₀` on
@@ -256,6 +258,21 @@ theorem mem_evaluationLattice {R : Type*} [Ring R] [Module R E] {Φ : CMType E}
     v ∈ Φ.evaluationLattice Λ ↔ ∃ a ∈ Λ, Φ.evaluation a = v := by
   simp only [evaluationLattice_def, Submodule.mem_map, Submodule.restrictScalars_mem,
     AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_ofClass]
+
+/-- The evaluation at the embeddings of `Φ`, as a `ℤ`-linear equivalence of `Λ` with its image
+`Φ.evaluationLattice Λ`. It needs the evaluation to be injective, which holds for every field `E`
+with a complex embedding. -/
+noncomputable def evaluationLatticeEquiv {R : Type*} [Ring R] [Module R E] (Φ : CMType E)
+    (Λ : Submodule R E) (h : Function.Injective Φ.evaluation) : Λ ≃ₗ[ℤ] Φ.evaluationLattice Λ :=
+  ((Λ.restrictScalarsEquiv ℤ R E).symm.toAddEquiv.trans
+    (Submodule.equivMapOfInjective (Φ.evaluation : E →+ (Φ → ℂ)).toIntLinearMap h
+      (Λ.restrictScalars ℤ)).toAddEquiv).toIntLinearEquiv
+
+@[simp]
+theorem coe_evaluationLatticeEquiv_apply {R : Type*} [Ring R] [Module R E] (Φ : CMType E)
+    (Λ : Submodule R E) (h : Function.Injective Φ.evaluation) (a : Λ) :
+    (Φ.evaluationLatticeEquiv Λ h a : Φ → ℂ) = Φ.evaluation (a : E) :=
+  Submodule.coe_equivMapOfInjective_apply (Φ.evaluation : E →+ (Φ → ℂ)).toIntLinearMap h _ _
 
 /-! ### The complementary type -/
 

@@ -106,11 +106,11 @@ private theorem fibreIntegrand_zero (s : ℂ) (y : logSpace K) :
       (∑ σ : Φ, (s - μ σ.val))
   rw [fibreIntegrand, this, mul_zero, zero_mul]
 
-/-- **Units move the point of the torus.** Translating the logarithmic coordinates by a unit `u`
-with `u^μ = 1` replaces the lattice vector `k` by `u k`. -/
-private theorem fibreIntegrand_smul (hμ : ∀ σ ∈ Φ, μ σ ≤ μ (star σ)) (s : ℂ) {u : (𝓞 K)ˣ}
-    (hu : μ.embeddingCharacter (Units.map (algebraMap (𝓞 K) K).toMonoidHom u) = 1) (x : Kˣ)
-    (y : logSpace K) :
+/-- **Units move the point of the torus.** If `μ` is trivial on `Γ`, translating the logarithmic
+coordinates by a unit `u ∈ Γ` replaces the lattice vector `k` by `u k`. -/
+private theorem fibreIntegrand_smul {Γ : Subgroup (𝓞 K)ˣ}
+    (hμΓ : Γ ≤ (μ.embeddingCharacter.comp (Units.map (algebraMap (𝓞 K) K).toMonoidHom)).ker)
+    (hμ : ∀ σ ∈ Φ, μ σ ≤ μ (star σ)) (s : ℂ) {u : (𝓞 K)ˣ} (hu : u ∈ Γ) (x : Kˣ) (y : logSpace K) :
     fibreIntegrand Φ μ s ((u • x : Kˣ) : K) y =
       fibreIntegrand Φ μ s (x : K) (logEmbedding K (.ofMul u) + y) := by
   set c : Φ → ℂ := fun σ ↦ σ.val (u : K)
@@ -123,8 +123,8 @@ private theorem fibreIntegrand_smul (hμ : ∀ σ ∈ Φ, μ σ ≤ μ (star σ)
   -- The factors `conj(u)^ν` and `|u|^(-2 a)` cancel, because their product is `u^μ |N(u)|^(-s)`.
   have hone : (∏ σ, conj (c σ) ^ μ.numeratorIndex Φ σ) *
       ∏ σ, ((‖c σ‖ ^ 2 : ℝ) : ℂ) ^ (-(s - μ σ.val)) = 1 := by
-    have h₁ := unitOrbitTerm_smul μ s u 1
-    rw [hu, Units.val_one, one_mul, unitOrbitTerm_eq_prod_mul_prod hμ] at h₁
+    have h₁ := unitOrbitTerm_smul_of_le_ker hμΓ s hu 1
+    rw [unitOrbitTerm_eq_prod_mul_prod hμ] at h₁
     simpa [c, unitOrbitTerm_def, Units.smul_def, Algebra.smul_def] using h₁
   have hpow (σ : Φ) : ((‖c σ‖ ^ 2 * Φ.productOnePoint y σ : ℝ) : ℂ) ^ (s - μ σ.val) =
       (((‖c σ‖ ^ 2 : ℝ) : ℂ) ^ (-(s - μ σ.val)))⁻¹ *
@@ -222,15 +222,10 @@ theorem kroneckerSeries_evaluationLattice_eq_tsum [Fintype Φ] [DecidableEq Φ]
     kroneckerSeries h (Φ.evaluationLattice Λ) ν z 0 s =
       ∑' l : Λ, kroneckerTerm h ν 0 0 s (z + Φ.evaluation (l : K)) := by
   have : Nonempty Φ := (Set.ne_empty_iff_nonempty.1 Φ.coe_ne_empty).to_subtype
-  have hinj : Function.Injective (Φ.evaluation : K →+ (Φ → ℂ)).toIntLinearMap :=
-    Φ.evaluation.injective
-  let e := (Λ.restrictScalarsEquiv ℤ R K).symm.toEquiv.trans
-    (Submodule.equivMapOfInjective _ hinj (Λ.restrictScalars ℤ)).toEquiv
-  have he (l : Λ) : (e l : Φ → ℂ) = Φ.evaluation (l : K) :=
-    (Submodule.coe_equivMapOfInjective_apply _ hinj _ _).trans
-      (congrFun (AddMonoidHom.coe_toIntLinearMap _) _)
-  rw [kroneckerSeries_eq_tsum, Φ.evaluationLattice_def, ← e.tsum_eq]
-  simp only [he, kroneckerTerm_zero_right h ν z]
+  rw [kroneckerSeries_eq_tsum,
+    ← (Φ.evaluationLatticeEquiv Λ Φ.evaluation.injective).toEquiv.tsum_eq]
+  simp only [LinearEquiv.coe_toEquiv, CMType.coe_evaluationLatticeEquiv_apply,
+    kroneckerTerm_zero_right h ν z]
 
 end Unfolding
 
@@ -288,9 +283,8 @@ private theorem summable_and_hasSum_setIntegral_fibreIntegrand [Γ.FiniteIndex]
     rw [Subgroup.smul_def]
     by_cases hx : x ∈ unitOrbitSupport Γ Λ t
     · rw [hf_mem hx, hf_mem ((smul_mem_unitOrbitSupport_iff γ.property).2 hx), hℓ]
-      exact fibreIntegrand_smul hμ s (hμΓ γ.property) x y
-    · rw [hf_notMem hx, hf_notMem ((smul_mem_unitOrbitSupport_iff γ.property).not.2 hx),
-        Pi.zero_apply, Pi.zero_apply]
+      exact fibreIntegrand_smul hμΓ hμ s γ.property x y
+    · simp [hf_notMem hx, hf_notMem ((smul_mem_unitOrbitSupport_iff γ.property).not.2 hx)]
   have hint (x : Kˣ) : Integrable (f x) := by
     by_cases hx : x ∈ unitOrbitSupport Γ Λ t
     · exact hf_mem hx ▸ (integrable_fibreIntegrand_and_integral_eq hμ hs' x).1
@@ -309,10 +303,11 @@ private theorem summable_and_hasSum_setIntegral_fibreIntegrand [Γ.FiniteIndex]
     · simp [hf_notMem hq, Set.indicator_of_notMem hq]
   have : IsCancelSMul Γ Kˣ :=
     .of_smul_eq Γ.subtype Subtype.val_injective (Subgroup.smul_def _ _).symm
-  have h := hF.hasSum_setIntegral_of_smul hf (fun q ↦ hint q.out) hsum
+  have h := hF.hasSum_setIntegral_of_smul (fun γ x ↦ .of_forall (hf γ x)) (fun q ↦ hint q.out) hsum
   simp only [hval, tsum_mul_left, ← unitOrbitSeries_def, hker, nsmul_eq_mul] at h
   rw [mul_left_comm] at h
-  refine ⟨(hF.summable_setIntegral_norm_of_smul hf (fun q ↦ hint q.out) hsum).congr fun x ↦ ?_,
+  refine ⟨(hF.summable_setIntegral_norm_of_smul (fun γ x ↦ .of_forall fun y ↦
+      congrArg norm (hf γ x y)) (fun q ↦ hint q.out) hsum).congr fun x ↦ ?_,
     h.congr_fun fun x ↦ (integral_indicator₂ _ _ _ _ x).symm⟩
   simp only [f, norm_indicator_eq_indicator_norm]
   exact integral_indicator₂ _ _ _ _ x
