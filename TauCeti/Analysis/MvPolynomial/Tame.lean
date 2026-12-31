@@ -6,24 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Funext
-public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Analysis.MvPolynomial.Gradient
-import Mathlib.Algebra.Module.LinearMap.DivisionRing
-import Mathlib.Analysis.Convex.Contractible
-import TauCeti.Algebra.MvPolynomial.Additive
-import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Tame polynomials
 
 Tameness controls the gradient at infinity, where information about the critical points
-alone does not suffice to study the topology of the fibres. We use the Euclidean norm of
-the evaluated formal partial derivatives over the real or complex numbers.
+alone does not suffice to study the topology of the fibres. We use the ℓ² norm of the evaluated
+formal partial derivatives over a normed commutative ring. The growth criterion applies over
+the real or complex numbers.
 
 * `MvPolynomial.isTame_iff_exists_isCompact` gives the compact neighbourhood formulation
-  of tameness, including the condition on the critical locus. For pointwise equal
-  polynomial functions, rewrite by `MvPolynomial.funext` to transport tameness.
+  of tameness. For pointwise equal polynomial functions over an infinite
+  integral domain, rewrite by `MvPolynomial.funext` to transport tameness.
 * `MvPolynomial.exists_pos_mul_pow_le_norm_evalGradient` gives a quantitative bound at
   infinity when the leading form defines a smooth projective hypersurface.
 * `MvPolynomial.isTame_of_smooth_homogeneousComponent` deduces tameness in this case.
@@ -39,9 +35,11 @@ open Filter Topology Bornology
 
 namespace MvPolynomial
 
-variable {ι 𝕜 : Type*} [RCLike 𝕜] {f : MvPolynomial ι 𝕜}
+variable {ι 𝕜 : Type*} [Fintype ι]
 
-variable [Fintype ι]
+section
+
+variable [NormedCommRing 𝕜] {f : MvPolynomial ι 𝕜}
 
 /-- A polynomial is **tame** if its gradient is bounded away from zero at infinity. -/
 def IsTame (f : MvPolynomial ι 𝕜) : Prop :=
@@ -57,16 +55,19 @@ theorem isTame_iff_exists_isCompact (f : MvPolynomial ι 𝕜) :
     f.IsTame ↔ ∃ K : Set (ι → 𝕜), IsCompact K ∧
       (∀ z, (∀ i, eval z (pderiv i f) = 0) → z ∈ interior K) ∧
       ∃ ε > 0, ∀ z ∉ K, ε ≤ Real.sqrt (∑ i, ‖eval z (pderiv i f)‖ ^ 2) := by
-  simp only [← evalGradient_apply, ← EuclideanSpace.norm_eq]
+  simp only [← evalGradient_apply, ← PiLp.norm_eq_of_L2]
   constructor
   · rintro ⟨ε, hε, h⟩
-    obtain ⟨L, hL, hbound⟩ := mem_cocompact.mp h
-    obtain ⟨K, hK, hLK⟩ := exists_compact_superset hL
-    refine ⟨K, hK, fun z hz ↦ hLK ?_, ε, hε, fun z hz ↦
-      hbound (fun hzl ↦ hz (interior_subset (hLK hzl)))⟩
-    by_contra hzl
-    have hpos : 0 < ‖f.evalGradient z‖ := hε.trans_le (hbound hzl)
-    exact (norm_pos_iff.mp hpos) (PiLp.ext hz)
+    obtain ⟨K, hK, hbound⟩ := mem_cocompact.mp h
+    have hsub : {z | ‖f.evalGradient z‖ < ε} ⊆ K := by
+      intro z hz
+      by_contra hzk
+      have hle : ε ≤ ‖f.evalGradient z‖ := hbound hzk
+      exact hle.not_gt hz
+    refine ⟨K, hK, fun z hz ↦ ?_, ε, hε, fun _ hz ↦ hbound hz⟩
+    apply interior_maximal hsub (isOpen_lt f.continuous_evalGradient.norm continuous_const)
+    have hz0 : f.evalGradient z = 0 := PiLp.ext hz
+    simpa [hz0] using hε
   · rintro ⟨K, hK, -, ε, hε, h⟩
     exact ⟨ε, hε, by filter_upwards [hK.compl_mem_cocompact] with z hz using h z hz⟩
 
@@ -83,6 +84,16 @@ theorem IsTame.isCompact_criticalLocus (hf : f.IsTame) :
 theorem isTame_sub_C_iff (f : MvPolynomial ι 𝕜) (a : 𝕜) :
     (f - C a).IsTame ↔ f.IsTame := by
   simp [isTame_iff]
+
+/-- Every nonconstant affine polynomial is tame. -/
+theorem isTame_of_totalDegree_eq_one (hf : f.totalDegree = 1) : f.IsTame := by
+  have hn := evalGradient_ne_zero_of_totalDegree_eq_one hf 0
+  exact ⟨_, norm_pos_iff.mpr hn, Eventually.of_forall fun z ↦
+    (congrArg norm (evalGradient_eq_of_totalDegree_le_one hf.le 0 z)).le⟩
+
+end
+
+variable [RCLike 𝕜] {f : MvPolynomial ι 𝕜}
 
 /-- Uniform growth in all directions when the degree-`d + 1` part has no projective
 singularities. Smoothness is stated by the Jacobian criterion on nonzero zeros of the form.
@@ -110,7 +121,8 @@ theorem exists_pos_mul_pow_le_norm_evalGradient {d : ℕ} (hd : f.totalDegree �
   have hev : ∀ᶠ r in cobounded 𝕜, ∀ u ∈ Metric.sphere (0 : EuclideanSpace 𝕜 ι) 1,
       a / 2 < ‖(r ^ d)⁻¹ • f.evalGradient (r • u.ofLp)‖ := by
     refine hK.eventually_forall_of_forall_eventually_prod fun u hu ↦ ?_
-    have ht := tendsto_evalGradient_smul hd (tendsto_fst (f := cobounded 𝕜) (g := 𝓝 u))
+    have ht := tendsto_pow_inv_smul_evalGradient_smul hd
+      (tendsto_fst (f := cobounded 𝕜) (g := 𝓝 u))
       (((PiLp.continuous_ofLp 2 _).tendsto u).comp tendsto_snd)
     exact ht.norm.eventually_const_lt ((half_lt_self ha).trans_le (hmin u hu))
   obtain ⟨R, -, hR⟩ := hasBasis_cobounded_norm.eventually_iff.mp hev
@@ -137,43 +149,6 @@ theorem isTame_of_smooth_homogeneousComponent {d : ℕ} (hd : f.totalDegree ≤ 
   filter_upwards [ht.eventually_ge_atTop (max 1 R)] with z hz
   obtain ⟨h₁, h₂⟩ := max_le_iff.mp hz
   exact (le_mul_of_one_le_right hc.le (one_le_pow₀ h₁)).trans (hR _ h₂)
-
-/-! ## Affine linear polynomials and sums of powers -/
-
-/-- Every nonconstant affine polynomial is tame. -/
-theorem isTame_of_totalDegree_eq_one (hf : f.totalDegree = 1) : f.IsTame := by
-  have hn := evalGradient_ne_zero_of_totalDegree_eq_one hf 0
-  exact ⟨_, norm_pos_iff.mpr hn, Eventually.of_forall fun z ↦
-    (congrArg norm (evalGradient_eq_of_totalDegree_le_one hf.le 0 z)).le⟩
-
-omit [Fintype ι] in
-/-- All fibres of a degree-one polynomial are contractible. -/
-theorem contractibleSpace_fiber_of_totalDegree_eq_one (hf : f.totalDegree = 1)
-    (a : 𝕜) : ContractibleSpace {z // eval z f = a} := by
-  let g := f - C (constantCoeff f)
-  have hg : g.IsHomogeneous 1 := isHomogeneous_sub_C_of_totalDegree_le_one hf.le
-  let ℓ : (ι → 𝕜) →ₗ[𝕜] 𝕜 :=
-    { toFun := fun z ↦ eval z g
-      map_add' := fun x y ↦ by
-        simpa only [aeval_eq_eval] using ((isAdditive_iff_isHomogeneous_one g).mpr hg).aeval_add x y
-      map_smul' := fun c z ↦ by simpa using hg.eval_smul c z }
-  have hℓ (z : ι → 𝕜) : ℓ z = eval z f - constantCoeff f := by
-    change eval z g = _
-    simp [g]
-  have hn : ℓ ≠ 0 := by
-    intro h
-    have hc : f = C (constantCoeff f) := by
-      apply MvPolynomial.funext
-      intro z
-      rw [eval_C, ← sub_eq_zero, ← hℓ, h, LinearMap.zero_apply]
-    rw [hc, totalDegree_C] at hf
-    contradiction
-  have hlevel : (fun z ↦ eval z f = a) = (fun z ↦ ℓ z = a - constantCoeff f) :=
-    _root_.funext fun z ↦ by simp [hℓ]
-  rw [hlevel]
-  have hc : Convex ℝ {z | ℓ z = a - constantCoeff f} :=
-    (convex_singleton (a - constantCoeff f)).linear_preimage (ℓ.restrictScalars ℝ)
-  exact hc.contractibleSpace (LinearMap.surjective_iff_ne_zero.mpr hn _)
 
 /-- Sums of positive powers in separate variables are tame, even with different exponents.
 In particular this applies to the polynomials defining Fermat fibres. -/

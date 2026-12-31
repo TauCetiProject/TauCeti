@@ -238,7 +238,7 @@ private theorem IsHyperbolic.eval_add_smul_ne_zero_of_mem_gardingCone (hp : IsHy
   -- The zeros `τ` are bounded uniformly in `s ∈ [0, 1]`.
   obtain ⟨R, hR⟩ := exists_forall_eval_add_smul_ne_zero_of_isCompact isCompact_Icc
     (w := fun s : ℝ ↦ s • ofReal ∘ x + (α * I) • ofReal ∘ a) (u := fun _ ↦ ofReal ∘ b)
-    (by fun_prop) continuous_const fun _ _ ↦ by
+    (by fun_prop) continuous_const.continuousOn fun _ _ ↦ by
       rw [eval_homogeneousComponent_totalDegree_map_ofReal hp.isHomogeneous hp.ne_zero]
       exact_mod_cast hpb.ne'
   -- A real zero `τ` would make `α i` a nonreal root of `t ↦ p(s • x + τ • b + t • a)`.
@@ -449,7 +449,7 @@ private theorem eval_sub_I_mul_ne_zero_of_forall_mem_segment {τ₀ τ₁ : ℝ}
   obtain ⟨s₀, hs₀, hmin⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.2 zero_le_one)
     (continuous_norm.comp ((continuous_eval Pm).comp hu)).continuousOn
   obtain ⟨R, hR⟩ := exists_forall_eval_add_smul_ne_zero_of_isCompact isCompact_Icc
-    (continuous_const (y := w)) hu hne
+    (continuous_const (y := w)).continuousOn hu.continuousOn hne
   have hF : Continuous fun q : ℝ × ℂ ↦ eval (w + q.2 • u q.1) P :=
     (continuous_eval P).comp (by fun_prop)
   -- A real `τ` gives the point `(ξ - τ • v s) - iτ₁θ`.

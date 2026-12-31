@@ -24,8 +24,8 @@ Euclidean norm on gradients. The coordinate equations work over any commutative 
 
 * `MvPolynomial.IsHomogeneous.eval_eq_zero_of_evalGradient_eq_zero` applies Euler's
   identity at a critical point.
-* `MvPolynomial.tendsto_evalGradient_smul` computes the asymptotic gradient under
-  dilation from the leading homogeneous component.
+* `MvPolynomial.tendsto_pow_inv_smul_evalGradient_smul` computes the rescaled gradient limit
+  from the degree-`d + 1` component for polynomials of degree at most `d + 1`.
 -/
 
 public section
@@ -94,8 +94,8 @@ theorem evalGradient_ne_zero_of_totalDegree_eq_one (hf : f.totalDegree = 1) (z :
   apply mem_support_iff.mp hm
   simpa [eval_zero, constantCoeff_eq, coeff_pderiv] using h i
 
-/-- For a homogeneous polynomial of positive degree, every critical point lies on the
-zero fibre. -/
+/-- Over an additively torsion-free ring (`HasUniqueDiv R`), every critical point of a
+homogeneous polynomial of positive degree lies on its zero fibre. -/
 theorem IsHomogeneous.eval_eq_zero_of_evalGradient_eq_zero [HasUniqueDiv R] {d : ℕ}
     (hf : f.IsHomogeneous d) (hd : 0 < d) {z : ι → R} (hz : f.evalGradient z = 0) :
     eval z f = 0 := by
@@ -108,9 +108,9 @@ end
 
 variable {𝕜 : Type*} [NormedField 𝕜] {f : MvPolynomial ι 𝕜}
 
-/-- Under dilation the rescaled gradient tends to the gradient of the leading form,
-also when the direction varies. -/
-theorem tendsto_evalGradient_smul {d : ℕ} (hd : f.totalDegree ≤ d + 1)
+/-- Under dilation with varying direction, the rescaled gradient tends to the gradient of
+the degree-`d + 1` component at the limiting direction. This limit is zero for lower degrees. -/
+theorem tendsto_pow_inv_smul_evalGradient_smul {d : ℕ} (hd : f.totalDegree ≤ d + 1)
     {α : Type*} {l : Filter α} {r : α → 𝕜} {u : α → ι → 𝕜} {b : ι → 𝕜}
     (hr : Tendsto r l (cobounded 𝕜)) (hu : Tendsto u l (𝓝 b)) :
     Tendsto (fun x ↦ (r x ^ d)⁻¹ • f.evalGradient (r x • u x)) l
