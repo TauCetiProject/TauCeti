@@ -164,6 +164,7 @@ def dualPointwiseTopology [TopologicalSpace k] : TopologicalSpace (WithConv (Mod
 
 section Pointwise
 variable [TopologicalSpace k] [DiscreteTopology k]
+/-- Use the pointwise topology for the local comparison with finite kernels. -/
 local instance : TopologicalSpace (WithConv (Module.Dual k C)) := dualPointwiseTopology
 local instance : ((WithConv.linearEquiv k (Module.Dual k C)).toLinearMap).IsWeak := ⟨rfl⟩
 
@@ -196,6 +197,7 @@ end Pointwise
 
 section FiniteEvaluation
 variable [TopologicalSpace k] [DiscreteTopology k]
+/-- Use the finite topology for the local evaluation continuity proof. -/
 local instance : TopologicalSpace (WithConv (Module.Dual k C)) := dualFiniteTopology
 local instance : IsTopologicalRing (WithConv (Module.Dual k C)) :=
   dualFiniteTopology_isTopologicalRing
@@ -399,7 +401,6 @@ def ofFiniteRestriction (D : Subcoalgebra k C) [Module.Finite k D.toSubmodule]
   Corestrict D.subtypeCoalgHom
 
 /-- Every ambient contraction of the reconstructed coaction is the restricted dual action. -/
-@[simp]
 theorem tensorComponent_ofFiniteRestriction (D : Subcoalgebra k C)
     [Module.Finite k D.toSubmodule]
     (σ : WithConv (Module.Dual k D.toSubmodule) →ₐ[k] Module.End k M)
@@ -493,7 +494,6 @@ def ofContinuousAction [Module.Finite k M]
   exact ofFiniteRestriction D (finiteRestrictionAction D ρ (Classical.choose_spec h).2)
 
 /-- Reconstruction recovers every contraction, independently of its internal finite choice. -/
-@[simp]
 theorem tensorComponent_ofContinuousAction [Module.Finite k M]
     (ρ : WithConv (Module.Dual k C) →ₐ[k] Module.End k M)
     (hρ : IsContinuousConvolutionAction ρ) (f : WithConv (Module.Dual k C)) (m : M) :
@@ -502,7 +502,6 @@ theorem tensorComponent_ofContinuousAction [Module.Finite k M]
   rw [tensorComponent_ofFiniteRestriction, finiteRestrictionAction_restrict]
 
 /-- The action round trip is equality of the full algebra action. -/
-@[simp]
 theorem convolutionAction_ofContinuousAction [Module.Finite k M]
     (ρ : WithConv (Module.Dual k C) →ₐ[k] Module.End k M)
     (hρ : IsContinuousConvolutionAction ρ) :
@@ -625,7 +624,6 @@ theorem ofContinuousModuleCat_tensorComponent (N : ContinuousModuleCat.{u, v, w}
   exact Comodule.tensorComponent_ofContinuousAction _ N.property.2 (toConv φ) m
 
 /-- Reconstruction preserves ordinary morphism values. -/
-@[simp]
 theorem ofContinuousModuleCat_map_apply {N P : ContinuousModuleCat.{u, v, w} k C}
     (f : N ⟶ P) (m : (ofContinuousModuleCat k C).obj N) :
     ((ofContinuousModuleCat k C).map f).hom m = f.hom.hom m := rfl
@@ -673,13 +671,11 @@ def continuousCounitIso (N : ContinuousModuleCat.{u, v, w} k C) :
   (isContinuousFinite k C).isoMk (continuousCounitLinearEquiv k C N).toModuleIso
 
 /-- The unit comparison keeps every vector unchanged. -/
-@[simp]
 theorem continuousUnitIso_hom_apply (M : FGComoduleCat.{u, v, w} k C) (m : M) :
     (continuousUnitIso k C M).hom.hom m = m := by
   with_unfolding_all rfl
 
 /-- The inverse unit comparison keeps every vector unchanged. -/
-@[simp]
 theorem continuousUnitIso_inv_apply (M : FGComoduleCat.{u, v, w} k C)
     (m : (ofContinuousModuleCat k C).obj ((toContinuousModuleCat k C).obj M)) :
     (continuousUnitIso k C M).inv.hom m = m := by
@@ -744,7 +740,6 @@ def ofContinuousModuleCatCompForget₂Iso :
     with_unfolding_all rfl
 
 /-- The underlying vector-space comparison is the identity on each vector. -/
-@[simp]
 theorem ofContinuousModuleCatCompForget₂Iso_hom_apply (N : ContinuousModuleCat.{u, v, w} k C)
     (m : (ofContinuousModuleCat k C).obj N) :
     ((ofContinuousModuleCatCompForget₂Iso k C).hom.app N).hom m = m := by
