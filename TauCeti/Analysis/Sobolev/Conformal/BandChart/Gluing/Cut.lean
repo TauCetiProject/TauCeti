@@ -29,9 +29,10 @@ The setting is that of `TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing`. Th
 on the conformal jets of a weight `ρ`, the operator `D_N` of the cylinder through an essentially
 bounded coefficient field `N`, and their ends match along `φ`. Sections of the cylinder are moved
 to `U` by a far-end transfer `Tr`, which on `L²` jets is the transfer along `φ` with a cutoff `β`
-whose jet coefficient is bounded and, beyond some height `a`, is that of the cutoff `1`; beyond
-`a` the conformal scale `r` of the chart and the weight also satisfy `r √ρ ≥ 1`. The pieces are
-stabilized by bounded linear maps `ι₁ : S₁ → L²(U)` and `ι₂ : S₂ → L²`, the sections `ι₁ σ₁`
+whose jet coefficient is essentially bounded and, beyond some height `a`, is that of the cutoff
+`1`; beyond `a` the conformal scale `r` of the chart and the weight also satisfy `r √ρ ≥ 1`. The
+pieces are stabilized by bounded linear maps `ι₁ : S₁ → L²(U)` and `ι₂ : S₂ → L²`, the sections
+`ι₁ σ₁`
 vanishing beyond the height `T` and the sections `ι₂ σ₂` for `s < -T`, with kernels `E₁` and `E₂`
 of the stabilized operators `A₁ (ξ, σ) = D ξ + ι₁ σ` and `A₂ (ξ, σ) = D_N ξ + ι₂ σ`. A first-order
 operator `D'` on `U` whose coefficient field is close to `M` below the height `R` and to the
@@ -412,12 +413,12 @@ private theorem eq_zero_of_endCut
     (hTr : ∀ x, (Tr x : Lp (V × V × V) 2 (volume.restrict U)) =
       Φ.transfer ρ β (x : Lp (V × V × V) 2 stripMeasure))
     (hβN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
+    (hτ : ∀ᵐ ζ ∂stripMeasure, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
     (hβ1 : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
       Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
     (hρ : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
     (hχ : ∀ s, c < s → χ =ᶠ[𝓝 s] fun _ ↦ 1)
-    (hχN : MemLp (Φ.restrictCoeff (V := V) ρ χ) ∞ stripMeasure) {K : ℝ} (hK0 : 0 ≤ K)
+    (hχN : MemLp (Φ.restrictCoeff (V := V) ρ χ) ∞ stripMeasure) {K : ℝ}
     (hχK : ∀ ζ, ‖Φ.restrictCoeff (V := V) ρ χ ζ‖ ≤ K)
     (hy₀ : ∀ x, (y₀ x : Lp (V × V × V) 2 stripMeasure) =
       Φ.restrict ρ χ (x : Lp (V × V × V) 2 (volume.restrict U)))
@@ -425,7 +426,6 @@ private theorem eq_zero_of_endCut
     {R δ ε d B B' T : ℝ} (hR : 0 < R) (hRa : 2 * a ≤ R) (hRc : 2 * c < R)
     (hTR : 2 * T ≤ R) (hβ : ∀ s, |deriv (slowCutoff R) s| ≤ 1)
     (hd : ∀ s, |deriv (slowCutoff R) s| ≤ d) (hδ : 0 ≤ δ) (hε : 0 ≤ ε)
-    (hB0 : 0 ≤ B) (hB'0 : 0 ≤ B')
     {M M' N : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ (volume.restrict U))
     (hM' : MemLp M' ∞ (volume.restrict U)) (hN : MemLp N ∞ stripMeasure)
     (hMB : ∀ᵐ z ∂(volume.restrict U), ‖M z‖ ≤ B) (hNB : ∀ᵐ ζ ∂stripMeasure, ‖N ζ‖ ≤ B')
@@ -453,6 +453,9 @@ private theorem eq_zero_of_endCut
         (translate 2 (CylinderSobolev.testSection V) (2 * R) (cutoffL 2 (contDiff_slowCutoff R)
           (abs_slowCutoff_le_one R) hβ (y₀ v.1)), v.2.2))) :
     v = 0 := by
+  have hK0 : 0 ≤ K := (norm_nonneg _).trans (hχK 0)
+  have hB0 : 0 ≤ B := nonneg_of_ae_norm_le_stripMeasure (Φ.quasiMeasurePreserving_chart.ae hMB)
+  have hB'0 : 0 ≤ B' := nonneg_of_ae_norm_le_stripMeasure hNB
   have hv' : (((jetOperator 2 (volume.restrict U) M').comp
       (ConformalSobolev.H1 V U ρ).subtypeL).coprod (Φ.endGluedStabilizer ι₁ ι₂ R)) (v.1, v.2) =
         0 := hv
@@ -465,11 +468,11 @@ private theorem eq_zero_of_endCut
   set p₂ : CylinderSobolev.H1 V × S₂ :=
     (translate 2 (CylinderSobolev.testSection V) (2 * R) y, v.2.2)
   have hd0 : 0 ≤ d := (abs_nonneg _).trans (hd 0)
-  have hτ0 : 0 ≤ τ := (norm_nonneg _).trans (hτ 0)
+  have hτ0 : 0 ≤ τ := nonneg_of_ae_norm_le_stripMeasure hτ
   -- The piece on `U` plus the transfer of the cylinder piece is `ξ`.
   have hTry : ‖Tr y‖ ≤ τ * ‖y‖ := by
     rw [← Submodule.norm_coe (Tr y), hTr, ← Submodule.norm_coe y]
-    exact Φ.norm_transfer_apply_le hβN hτ _
+    exact Φ.norm_transfer_apply_le hτ _
   have hξ : ‖v.1‖ ≤ ‖p₁.1‖ + τ * ‖p₂.1‖ :=
     calc ‖v.1‖ = ‖p₁.1 + Tr y‖ := by rw [sub_add_cancel]
       _ ≤ ‖p₁.1‖ + τ * ‖y‖ := (norm_add_le _ _).trans (add_le_add_right hTry _)
@@ -505,12 +508,12 @@ private theorem finiteDimensional_and_finrank_ker_endGluing_le_of_small
     (hTr : ∀ x, (Tr x : Lp (V × V × V) 2 (volume.restrict U)) =
       Φ.transfer ρ β (x : Lp (V × V × V) 2 stripMeasure))
     (hβN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
+    (hτ : ∀ᵐ ζ ∂stripMeasure, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
     (hβ1 : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
       Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
     (hρ : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
     (hχ : ∀ s, c < s → χ =ᶠ[𝓝 s] fun _ ↦ 1)
-    (hχN : MemLp (Φ.restrictCoeff (V := V) ρ χ) ∞ stripMeasure) {K : ℝ} (hK0 : 0 ≤ K)
+    (hχN : MemLp (Φ.restrictCoeff (V := V) ρ χ) ∞ stripMeasure) {K : ℝ}
     (hχK : ∀ ζ, ‖Φ.restrictCoeff (V := V) ρ χ ζ‖ ≤ K)
     (hy₀ : ∀ x, (y₀ x : Lp (V × V × V) 2 stripMeasure) =
       Φ.restrict ρ χ (x : Lp (V × V × V) 2 (volume.restrict U)))
@@ -518,7 +521,6 @@ private theorem finiteDimensional_and_finrank_ker_endGluing_le_of_small
     {R δ ε d B B' T : ℝ} (hR : 0 < R) (hRa : 2 * a ≤ R) (hRc : 2 * c < R)
     (hTR : 2 * T ≤ R) (hβ : ∀ s, |deriv (slowCutoff R) s| ≤ 1)
     (hd : ∀ s, |deriv (slowCutoff R) s| ≤ d) (hδ : 0 ≤ δ) (hε : 0 ≤ ε)
-    (hB0 : 0 ≤ B) (hB'0 : 0 ≤ B')
     {M M' N : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ (volume.restrict U))
     (hM' : MemLp M' ∞ (volume.restrict U)) (hN : MemLp N ∞ stripMeasure)
     (hMB : ∀ᵐ z ∂(volume.restrict U), ‖M z‖ ≤ B) (hNB : ∀ᵐ ζ ∂stripMeasure, ‖N ζ‖ ≤ B')
@@ -547,8 +549,8 @@ private theorem finiteDimensional_and_finrank_ker_endGluing_le_of_small
         (ConformalSobolev.H1 V U ρ).subtypeL).coprod ι₁).ker +
         finrank ℝ (((jetOperator 2 stripMeasure N).comp
           (CylinderSobolev.H1 V).subtypeL).coprod ι₂).ker := by
-  have hzero (v) := Φ.eq_zero_of_endCut hTr hβN hτ hβ1 hρ hχ hχN hK0 hχK hy₀ hy₀K hR hRa hRc hTR
-    hβ hd hδ hε hB0 hB'0 hM hM' hN hMB hNB hι₁ hι₂ hcore hGN hsmall (v := v)
+  have hzero (v) := Φ.eq_zero_of_endCut hTr hβN hτ hβ1 hρ hχ hχN hχK hy₀ hy₀K hR hRa hRc hTR
+    hβ hd hδ hε hM hM' hN hMB hNB hι₁ hι₂ hcore hGN hsmall (v := v)
   -- The cut pieces.
   set y : ConformalSobolev.H1 V U ρ × (S₁ × S₂) →L[ℝ] CylinderSobolev.H1 V :=
     (cutoffL 2 (contDiff_slowCutoff R) (abs_slowCutoff_le_one R) hβ).comp
@@ -630,14 +632,8 @@ private theorem exists_restrictH1_cutoff (hρm : Measurable ρ) (hφ : ContDiff 
   obtain ⟨hχs, hχ1, hχB, hχB'⟩ := slowCutoff_two_mul_props hc0 hL
   have hrc : ∀ ζ : ℝ × ℝ, ζ.1 ∈ tsupport (slowCutoff (2 * c)) →
       1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)) := fun ζ hζ ↦ hρ ζ (hac.trans (hχs hζ))
-  have hend : ∀ K ⊆ U, IsCompact K → ∃ N, ∀ ζ : ℝ × ℝ, N ≤ |ζ.1| →
-      slowCutoff (2 * c) ζ.1 = 0 ∨ Φ.chart ζ ∉ K := by
-    intro K hKU hK
-    obtain ⟨N₀, hN₀⟩ := hφK K hKU hK
-    refine ⟨max N₀ 0, fun ζ hζ ↦ ?_⟩
-    rcases le_or_gt 0 ζ.1 with h0 | h0
-    · exact Or.inr (hN₀ ζ (by rw [abs_of_nonneg h0] at hζ; exact (le_max_left _ _).trans hζ))
-    · exact Or.inl (slowCutoff_eq_zero (by linarith) (by linarith))
+  have hend := Φ.exists_forall_eq_zero_or_chart_notMem (χ := slowCutoff (2 * c))
+    (fun s hs ↦ slowCutoff_eq_zero (by linarith) (by linarith)) hφK
   exact ⟨2 * c, slowCutoff (2 * c), by linarith, by linarith, hχ1,
     Φ.memLp_restrictCoeff hρm ((contDiff_slowCutoff _).of_le one_le_two) one_pos hrc hχB hχB',
     max 1 (L / c) * (1⁻¹ + 2), by positivity, Φ.norm_restrictCoeff_le one_pos hrc hχB hχB',
@@ -649,8 +645,9 @@ private theorem exists_restrictH1_cutoff (hρm : Measurable ρ) (hφ : ContDiff 
 at most as large as the kernels of the pieces.** Let `Φ` be a conformal band chart of a domain `U`
 of the plane, whose chart `φ` is `C²` and leaves every compact subset of `U` as `s → +∞`, and let
 `ρ` be a measurable weight on `U`. Let `Tr` be a far-end transfer of sections of the cylinder to
-`U`: on `L²` jets the transfer along `φ` with a cutoff `β`, whose jet coefficient is bounded by `τ`
-and, beyond the height `a`, is that of the cutoff `1`; beyond `a` let also `r √ρ ≥ 1` for the
+`U`: on `L²` jets the transfer along `φ` with a cutoff `β`, whose jet coefficient is
+essentially bounded and, beyond the height `a`, is that of the cutoff `1`; beyond `a` let also
+`r √ρ ≥ 1` for the
 conformal scale `r` of the chart. Let `D` be a first-order operator on `U`, realized from
 `W^{1,2}_0(U, V)` to `L²(U, W)` through an essentially bounded coefficient field `M` on the
 conformal jets of `ρ`, and let `D_N` be a first-order operator on the cylinder `ℝ × S¹` with an
@@ -671,11 +668,10 @@ the glued stabilizer `j_R (σ₁, σ₂) = ι₁ σ₁ + (ι₂ σ₂)(· - 2R, 
 theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le (hρm : Measurable ρ)
     (hφ : ContDiff ℝ 2 Φ.chart)
     (hφK : ∀ K ⊆ U, IsCompact K → ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → Φ.chart ζ ∉ K)
-    {β : ℝ × ℝ → ℝ} {Tr : CylinderSobolev.H1 V →L[ℝ] ConformalSobolev.H1 V U ρ} {τ a : ℝ}
+    {β : ℝ × ℝ → ℝ} {Tr : CylinderSobolev.H1 V →L[ℝ] ConformalSobolev.H1 V U ρ} {a : ℝ}
     (hTr : ∀ x, (Tr x : Lp (V × V × V) 2 (volume.restrict U)) =
       Φ.transfer ρ β (x : Lp (V × V × V) 2 stripMeasure))
     (hβN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
     (hβ1 : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
       Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
     (hρ : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 → 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)))
@@ -713,7 +709,9 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le (hρm : 
           finrank ℝ (((jetOperator 2 stripMeasure N).comp
             (CylinderSobolev.H1 V).subtypeL).coprod ι₂).ker := by
   obtain ⟨L, hL⟩ := Real.smoothTransition.exists_forall_norm_deriv_le
-  have hτ0 : 0 ≤ τ := (norm_nonneg _).trans (hτ 0)
+  obtain ⟨τ, hτ, hτ0⟩ : ∃ τ : ℝ,
+      (∀ᵐ ζ ∂stripMeasure, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ) ∧ 0 ≤ τ :=
+    ⟨_, ae_le_lpNorm_exponent_top hβN, lpNorm_nonneg⟩
   obtain ⟨c, χ, hc0, hac, hχ1, hχN, K, hK0, hχK, y₀, hy₀, hy₀K⟩ :=
     Φ.exists_restrictH1_cutoff (V := V) hρm hφ hφK hρ
   -- Opaque names for the constants keep the arithmetic away from the operator norms.
@@ -723,8 +721,6 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le (hρm : 
   obtain ⟨B', hB'⟩ : ∃ B, B = lpNorm N ∞ stripMeasure := ⟨_, rfl⟩
   have hK₁0 : 0 ≤ K₁ := hK₁ ▸ Q₁.opNorm_nonneg
   have hK₂0 : 0 ≤ K₂ := hK₂ ▸ by have := Q₂.opNorm_nonneg; positivity
-  have hB0 : 0 ≤ B := hB ▸ lpNorm_nonneg
-  have hB'0 : 0 ≤ B' := hB' ▸ lpNorm_nonneg
   have hMB : ∀ᵐ z ∂(volume.restrict U), ‖M z‖ ≤ B := hB ▸ ae_le_lpNorm_exponent_top hM
   have hNB : ∀ᵐ ζ ∂stripMeasure, ‖N ζ‖ ≤ B' := hB' ▸ ae_le_lpNorm_exponent_top hN
   obtain ⟨δ, hδ⟩ : ∃ δ : ℝ, δ = 1 / (4 * (K₁ + K₂ * (τ + 1) + 1)) := ⟨_, rfl⟩
@@ -741,9 +737,9 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le (hρm : 
   have hβ := abs_deriv_slowCutoff_le_one hR0 hL hRL
   have hGN := Φ.ae_norm_comp_sub_le Φ.quasiMeasurePreserving_chart hβ1 hτ (M := M) hR0
     (by linarith) hRT₁ hRT₂ hδ0.le hT₁ hT₂ hcore hend'
-  refine Φ.finiteDimensional_and_finrank_ker_endGluing_le_of_small hTr hβN hτ hβ1 hρ hχ1 hχN hK0
+  refine Φ.finiteDimensional_and_finrank_ker_endGluing_le_of_small hTr hβN hτ hβ1 hρ hχ1 hχN
     hχK hy₀ hy₀K hR0 (by linarith) (by linarith) hRT hβ (abs_deriv_slowCutoff_le hR0 hL) hδ0.le
-    (by positivity) hB0 hB'0 hM hM' hN hMB hNB hι₁ hι₂ hcore hGN hQ₁ hQ₂ ?_
+    (by positivity) hM hM' hN hMB hNB hι₁ hι₂ hcore hGN hQ₁ hQ₂ ?_
   rw [← hK₁, ← hK₂]
   exact cut_arith hK₁0 hK₂0 hτ0 hR0 hδ hε₀ hRB
 

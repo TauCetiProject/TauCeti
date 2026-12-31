@@ -186,11 +186,9 @@ the scalar spectral measure of `A` at the initial residual `b − A x₀`. -/
 theorem eq_inv_mulVec_iff (hA : A.PosDef) (hx : IsCGIterate A b x₀ k x) :
     x = A⁻¹ *ᵥ b ↔ (hA.isHermitian.vectorSpectralMeasure (b - A *ᵥ x₀)).support.ncard ≤ k := by
   refine ⟨fun h ↦ ?_, fun h ↦ hx.eq_of_finrank_le hA (by rwa [hA.isHermitian.finrank_krylov_card])⟩
-  obtain ⟨p, hpk, hp0, hpx⟩ := exists_sub_mulVec_eq_aeval_mulVec hx.sub_mem_krylov
-  -- the residual of the solution vanishes, so `p(A) r₀ = 0`
-  rw [h, mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det A).1 hA.isUnit), sub_self] at hpx
-  exact (hA.isHermitian.ncard_support_vectorSpectralMeasure_le_natDegree _
-    (fun h0 ↦ by simp [h0] at hp0) hpx.symm).trans hpk
+  refine hA.isHermitian.ncard_support_vectorSpectralMeasure_le_of_sub_mem_krylov
+    hx.sub_mem_krylov ?_
+  rw [h, mulVec_nonsing_inv_mulVec ((isUnit_iff_isUnit_det A).1 hA.isUnit)]
 
 /-- **Strict decrease of the error.** For positive definite `A`, the energy norm of the error of
 the `(k + 1)`-th conjugate gradient iterate is strictly smaller than that of the `k`-th if and

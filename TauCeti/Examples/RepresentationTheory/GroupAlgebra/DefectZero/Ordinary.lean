@@ -11,7 +11,7 @@ public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.DefectGroup.Pri
 public import TauCeti.NumberTheory.Padics.RingHoms
 public import TauCeti.RepresentationTheory.GroupAlgebra.DefectGroup.DefectZero.Ordinary
 public import TauCeti.RepresentationTheory.Symmetric.Standard
-import TauCeti.RepresentationTheory.Symmetric.Three.Endomorphism
+import TauCeti.RepresentationTheory.Symmetric.Standard.Endomorphism
 
 /-!
 # The ordinary character of the defect-zero block of `S₃` at `p = 2`
@@ -40,7 +40,7 @@ theorem isAbsolutelyIrreducible_standardRepresentation_fin_three :
     (standardRepresentation ℚ_[2] (Fin 3)).IsAbsolutelyIrreducible :=
   (isIrreducible_standardRepresentation_fin_three
     (by norm_num)).isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective
-      bijective_algebraMap_intertwiningMap_standardRepresentation_fin_three.2
+      (algebraMap_intertwiningMap_standardRepresentation_bijective (α := Fin 3)).2
 
 /-- `3` is invertible in `ℤ₂`, so that the idempotents `b₀` and `b₁` of `ℤ₂[S₃]` are defined. -/
 noncomputable instance instInvertibleThreePadicIntTwo : Invertible (3 : ℤ_[2]) :=

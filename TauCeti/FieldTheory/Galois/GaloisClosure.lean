@@ -7,7 +7,9 @@ module
 
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import TauCeti.FieldTheory.Galois.Restriction
+import Mathlib.Algebra.AlgebraicCard
 import Mathlib.FieldTheory.PurelyInseparable.Basic
+import Mathlib.Order.PartialSups
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Normal.Closure
 
@@ -36,6 +38,8 @@ subextension.
 * `FiniteGaloisIntermediateField.exists_pow_ringExpChar_pow_mem`: in a normal extension, every
   element has a power `x ^ q ^ n`, `q` the exponential characteristic, in a finite Galois
   intermediate field.
+* `FiniteGaloisIntermediateField.exists_orderHom_iSup_eq_top`: a Galois extension of a countable
+  field is the union of an increasing sequence of finite Galois subextensions.
 * `IntermediateField.exists_finiteGaloisIntermediateField_le_mem`: in any extension, every element
   of a Galois subextension `L` lies in a finite Galois subextension contained in `L`.
 * `IntermediateField.fixingSubgroup_normalClosure`: in a normal extension, the subgroup fixing
@@ -101,6 +105,20 @@ theorem exists_pow_ringExpChar_pow_mem (x : K) :
   exact le_normalClosure k _ (mem_adjoin_simple_self k (y : K))
 
 end Elements
+
+/-- **A Galois extension of a countable field is the union of an increasing sequence of finite
+Galois subextensions.** -/
+theorem exists_orderHom_iSup_eq_top (k Ω : Type*) [Field k] [Field Ω] [Algebra k Ω] [Countable k]
+    [IsGalois k Ω] : ∃ K : ℕ →o FiniteGaloisIntermediateField k Ω,
+      ⨆ n, (K n : IntermediateField k Ω) = ⊤ := by
+  have : Countable Ω := Set.countable_univ_iff.mp <|
+    (Algebraic.countable k Ω).mono fun x _ ↦ Algebra.IsAlgebraic.isAlgebraic x
+  obtain ⟨e, he⟩ := exists_surjective_nat Ω
+  let f (n : ℕ) : FiniteGaloisIntermediateField k Ω := adjoin k {e n}
+  refine ⟨partialSups f, eq_top_iff.mpr fun x _ ↦ ?_⟩
+  obtain ⟨n, rfl⟩ := he x
+  exact le_iSup (fun n ↦ (partialSups f n : IntermediateField k Ω)) n
+    (adjoin_simple_le_iff.mp (le_partialSups f n))
 
 end FiniteGaloisIntermediateField
 

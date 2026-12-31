@@ -34,6 +34,8 @@ concatenation `f 0 ++ ⋯ ++ f (n - 1)` of lists.
 * `List.map_range_getD_mul_append`: if `c` is positive and the length of `l₁` is a multiple of `c`,
   then the entries of `l₁ ++ l₂` at the multiples of `c` are those of `l₁` followed by those of
   `l₂`.
+* `List.getElem?_map_range_eq_of_le`: mapping a function along `List.range s₁` and `List.range s₂`
+  with `s₁ ≤ s₂` gives the same entry at every index `z < s₁`.
 -/
 
 public section
@@ -100,5 +102,12 @@ of `[0, …, n - 1]`. -/
 theorem Nodup.perm_range {l : List ℕ} {n : ℕ} (hnd : l.Nodup) (hlt : ∀ x ∈ l, x < n)
     (hlen : n ≤ l.length) : l ~ range n :=
   (hnd.subperm fun x hx => mem_range.mpr (hlt x hx)).perm_of_length_le (by simpa using hlen)
+
+/-- For `s₁ ≤ s₂` and `z < s₁`, mapping `f` over `List.range s₁` and `List.range s₂` gives the
+same entry at index `z`. -/
+theorem getElem?_map_range_eq_of_le {α : Type*} (f : ℕ → α) {s₁ s₂ z : ℕ}
+    (hs : s₁ ≤ s₂) (hz : z < s₁) :
+    ((range s₁).map f)[z]? = ((range s₂).map f)[z]? := by
+  simp [getElem?_map, getElem?_range hz, getElem?_range (hz.trans_le hs)]
 
 end List

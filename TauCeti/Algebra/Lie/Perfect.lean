@@ -23,6 +23,8 @@ derived ideal: central elements contribute nothing to brackets.
 
 ## Main results
 
+* `TauCeti.derivedSeries_one_eq_top_iff_span_eq_top`: a Lie algebra is perfect if and only if
+  it is spanned over `R` by its brackets.
 * `LieHom.apply_eq_of_comp_eq_of_ker_le_center_of_mem_derivedSeries`: morphisms into a central
   extension with equal projections agree on the derived ideal.
 * `LieHom.eq_of_comp_eq_of_ker_le_center`: morphisms from a perfect Lie algebra into a central
@@ -44,6 +46,13 @@ namespace TauCeti
 open LieAlgebra
 
 variable {R L : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+
+/-- **A Lie algebra is perfect iff it is spanned by its brackets**: `⁅L, L⁆ = L` if and only if
+`{⁅y, z⁆ | y, z ∈ L}` spans `L` over `R`. -/
+theorem derivedSeries_one_eq_top_iff_span_eq_top :
+    derivedSeries R L 1 = ⊤ ↔ Submodule.span R {⁅y, z⁆ | (y : L) (z : L)} = ⊤ := by
+  rw [← LieSubmodule.toSubmodule_eq_top, ← LieIdeal.toLieSubalgebra_toSubmodule,
+    coe_derivedSeries_one_eq]
 
 /-- Every element of a Lie algebra spanned by its centre and its derived ideal is a central element
 plus an element of the derived ideal. -/

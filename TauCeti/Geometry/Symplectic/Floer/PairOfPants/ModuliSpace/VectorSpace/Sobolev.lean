@@ -101,8 +101,8 @@ private theorem exists_continuous_ae_eq_orthonormalJet_sub
   choose u hfu hu huy using fun f : ω.floerPairOfPantsSpace K J H B y ↦
     mem_floerPairOfPantsSpace.1 f.property
   choose E₂ hu using hu
-  have hj (f) := memLp_orthonormalJet_sub_of_mem_floerPairsOfPants hKH hH hB hJt hJeq hL hnd hKs hKt
-    hJ hpt (hu f) hw (huy f) hwy
+  have hj (f) := memLp_orthonormalJet_sub_of_mem_floerPairsOfPants hKH hKH hH hB hJt hJeq hL hnd hKs
+    hKt hKs hKt hJ hpt (hu f) hw (huy f) hwy
   refine ⟨fun f ↦ ⟨(hj f).toLp _, toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt
     ((hsm (hu f)).sub (hsm hw)) (hj f)⟩, ?_, fun f v hfv ↦ (hj f).coeFn_toLp.trans
       (orthonormalJet_ae_eq_of_eqOn hS fun z hz ↦ ?_)⟩
