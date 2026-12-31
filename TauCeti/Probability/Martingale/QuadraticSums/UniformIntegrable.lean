@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Function.UniformIntegrable
 public import Mathlib.Probability.Martingale.Basic
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
+import TauCeti.Data.ENNReal.Pow
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.PosPart
 import TauCeti.MeasureTheory.Function.UniformIntegrable
@@ -56,15 +57,6 @@ namespace MeasureTheory.Martingale
 variable {ι κ Ω H : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   [IsFiniteMeasure P] {ℱ : Filtration ι mΩ} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   [CompleteSpace H] {τ : κ → ℕ → ι} {n : κ → ℕ} {r t : ι}
-
-/-- Every `ε ≠ 0` in `[0, ∞]` is at least `2 * δ ^ 2` for some `δ ≠ 0`. -/
-private theorem exists_two_mul_sq_le {ε : ℝ≥0∞} (hε : ε ≠ 0) :
-    ∃ δ : ℝ≥0∞, δ ≠ 0 ∧ 2 * δ ^ 2 ≤ ε := by
-  refine ⟨min ε 1 / 2, by simp [hε], ?_⟩
-  have h1 : min ε 1 / 2 ≤ 1 := ENNReal.half_le_self.trans (min_le_right _ _)
-  calc 2 * (min ε 1 / 2) ^ 2 ≤ 2 * (min ε 1 / 2) := by
-        gcongr; exact pow_le_of_le_one zero_le h1 two_ne_zero
-    _ ≤ ε := ENNReal.mul_div_le.trans (min_le_left _ _)
 
 /-- The quadratic sums of the martingale `E[g | ℱ s]`, for a bounded `g`, are bounded in `L²`, hence
 uniformly integrable. -/
@@ -129,7 +121,8 @@ theorem uniformIntegrable_sum_norm_sub_sq {M : ι → Ω → H} (hM : Martingale
       1 P := by
   refine uniformIntegrable_of_forall_exists_eLpNorm_sub_le le_rfl fun ε hε ↦ ?_
   -- A bounded approximation `g` of the increment, with an error small in `L²`.
-  obtain ⟨δ, hδ, hδε⟩ := exists_two_mul_sq_le hε.ne'
+  obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_ne_zero_mul_pow_le (c := 2) ENNReal.ofNat_ne_top
+    two_ne_zero hε.ne'
   obtain ⟨g, hg, hg₂⟩ := h₂.exists_simpleFunc_eLpNorm_sub_lt (by norm_num) hδ
   obtain ⟨C, hC⟩ := g.exists_forall_norm_le
   let S (k : κ) (ω : Ω) : ℝ := ∑ i ∈ range (n k), ‖M (τ k (i + 1)) ω - M (τ k i) ω‖ ^ 2
