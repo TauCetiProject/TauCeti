@@ -208,6 +208,29 @@ theorem conjugateMapRingEquiv_algebraMap (σ : Ω ≃ₐ[K] Ω) (τ : B →ₐ[K
 
 end Conjugate
 
+section UniversalPoint
+
+variable {K B Ω C : Type*} [CommRing K] [CommRing B] [Algebra K B] [Module.Finite K B]
+  [Module.Projective K B] [CommRing Ω] [Algebra K Ω] [CommRing C] [Algebra B C]
+  {T : Type*} [CommRing T] [Algebra K T] [Algebra Ω T] [IsScalarTower K Ω T]
+
+/-- The component at `φ : B →ₐ[K] Ω` of the map `C → B ⊗[K] T` attached to a point `f` of the Weil
+restriction over an `Ω`-algebra `T` is the value of `f`, extended to `Ω`, at the image of the
+universal point under `φ`. -/
+theorem productMap_homEquiv_apply (φ : B →ₐ[K] Ω) (f : WeilRestriction K B C →ₐ[K] T) (c : C) :
+    productMap ((IsScalarTower.toAlgHom K Ω T).comp φ) (AlgHom.id K T) (homEquiv K B C T f c) =
+      AlgHom.liftEquiv K Ω _ T f
+        (Algebra.TensorProduct.map φ (AlgHom.id K _) (universalPoint K B C c)) := by
+  have h : (productMap ((IsScalarTower.toAlgHom K Ω T).comp φ) (AlgHom.id K T)).comp
+        (lTensor B f) =
+      ((AlgHom.liftEquiv K Ω _ T f).restrictScalars K).comp
+        (Algebra.TensorProduct.map φ (AlgHom.id K _)) :=
+    Algebra.TensorProduct.ext' fun b w ↦ by simp [Algebra.smul_def]
+  rw [homEquiv_apply, AlgHom.comp_apply]
+  exact DFunLike.congr_fun h _
+
+end UniversalPoint
+
 section Ext
 
 variable {K B Ω C : Type*} [CommRing K] [CommRing B] [Algebra K B] [Module.Finite K B]
@@ -224,20 +247,12 @@ theorem algHom_ext_of_map_universalPoint {f g : Ω ⊗[K] WeilRestriction K B C 
         g (Algebra.TensorProduct.map φ (AlgHom.id K _) (universalPoint K B C c))) : f = g := by
   let _ : Algebra K T := Algebra.compHom T (algebraMap K Ω)
   have : IsScalarTower K Ω T := .of_algebraMap_eq' rfl
-  -- the component at `φ` of the point of `f` is the value of `f` at the image under `φ`
-  have key (f : Ω ⊗[K] WeilRestriction K B C →ₐ[Ω] T) (φ : B →ₐ[K] Ω)
-      (y : B ⊗[K] WeilRestriction K B C) :
-      productMap ((IsScalarTower.toAlgHom K Ω T).comp φ) (AlgHom.id K T)
-        (lTensor (S := B) B ((f.restrictScalars K).comp includeRight) y) =
-          f (Algebra.TensorProduct.map φ (AlgHom.id K _) y) := by
-    induction y with
-    | add y z hy hz => simp only [map_add, hy, hz]
-    | tmul b w => simp [← Algebra.smul_def, ← map_smul, TensorProduct.smul_tmul']
-  refine (liftEquivRight K Ω _ T).symm.injective <| (homEquiv K B C T).injective <|
+  refine (AlgHom.liftEquiv K Ω _ T).symm.injective <| (homEquiv K B C T).injective <|
     (algHomTensorProductEquivPi K Ω B C T).injective <| funext fun φ ↦ Subtype.ext <|
       RingHom.ext fun c ↦ ?_
-  simp only [liftEquivRight_symm_apply, algHomTensorProductEquivPi_apply, homEquiv_apply,
-    AlgHom.comp_apply, key, h]
+  rw [algHomTensorProductEquivPi_apply, algHomTensorProductEquivPi_apply,
+    productMap_homEquiv_apply, productMap_homEquiv_apply, Equiv.apply_symm_apply,
+    Equiv.apply_symm_apply, h]
 
 end Ext
 

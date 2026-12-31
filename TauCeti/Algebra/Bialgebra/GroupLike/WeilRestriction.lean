@@ -70,16 +70,15 @@ theorem prod_smul_factorProjection_factorInclusion
   -- evaluation at a group-like element is multiplicative for the convolution product
   let e : WithConv (Ω ⊗[K] WeilRestriction K B H →ₐ[Ω] Ω ⊗[K] WeilRestriction K B H) →*
       Ω ⊗[K] WeilRestriction K B H :=
-    { toFun f := f.ofConv x
-      map_one' := by rw [AlgHom.convOne_apply, hx.counit_eq_one, map_one]
-      map_mul' f g := by
-        rw [AlgHom.convMul_apply, hx.comul_eq_tmul_self]
-        simp }
+    (hx.evalConv (C := Ω ⊗[K] WeilRestriction K B H)).toMonoidHom.comp
+      { toFun f := toConv f.ofConv.toLinearMap
+        map_one' := AlgHom.toLinearMap_convOne
+        map_mul' := AlgHom.toLinearMap_convMul }
+  have he (g) : e g = g.ofConv x := hx.evalConv_apply _
   have h := congrArg e (prod_scalarConj_factorProjection_comp_factorInclusion (H := H) hs)
   rw [map_list_prod e, List.map_map, Finset.prod_map_toList] at h
-  refine (Finset.prod_congr rfl fun i _ ↦ ?_).trans h
-  exact ((AlgHom.scalarConj_apply _ (s i) x).trans
-    (by rw [BialgHom.coe_toAlgHom, BialgHom.comp_apply])).symm
+  simpa only [Function.comp_apply, he, ofConv_toConv, AlgHom.scalarConj_apply, AlgHom.id_apply,
+    BialgHom.coe_toAlgHom, BialgHom.comp_apply] using h
 
 /-- **The characters of `Res_{B/K} G` span its coordinate ring over `Ω` if the characters of `G`
 do.** Here `Ω` splits `B` over `K`, and every map `B →ₐ[K] Ω` is the composite of the structure map

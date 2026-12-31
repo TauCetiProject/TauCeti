@@ -238,6 +238,30 @@ variable {Δ : Type*} [Group Δ] {β : W →* MulAut N} {δ : Δ →* MulAut M} 
   (s : U.LeftTransversal)
   (he : ∀ w n t, e (β w n) t = δ (f ((U.monomialHom s w).left t)) (e n (w⁻¹ • t)))
 
+include he in
+/-- The isomorphism of `D(N)` with `D(M) ^ (W ⧸ U)` is equivariant if the character group `N` is the
+module induced from `M`. -/
+private theorem diagonalizableAction_hom_comp_piMonoidAlgebraIso_inv [DecidableEq (W ⧸ U)] (w : W) :
+    (β.diagonalizableAction R w).asIso.hom ≫
+        (DiagonalizableGroup.piMonoidAlgebraIso R e.symm).inv =
+      (DiagonalizableGroup.piMonoidAlgebraIso R e.symm).inv ≫
+        (inducedAction.{u, u} ((δ.diagonalizableAction R).comp f) s w).asIso.hom := by
+  rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
+  refine iteratedTensorProduct_hom_ext R _ fun t ↦ ?_
+  rw [includeFactor_inducedAction_assoc,
+    DiagonalizableGroup.includeFactor_piMonoidAlgebraIso_hom,
+    DiagonalizableGroup.includeFactor_piMonoidAlgebraIso_hom_assoc]
+  have h (m : M) : β w (e.symm (Pi.mulSingle t m)) =
+      e.symm (Pi.mulSingle (w • t) (δ (f ((U.monomialHom s w).left (w • t))) m)) := by
+    refine e.injective (funext fun t' ↦ ?_)
+    rw [he, MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply]
+    obtain rfl | ht := eq_or_ne t' (w • t)
+    · simp
+    · rw [Pi.mulSingle_eq_of_ne ht, Pi.mulSingle_eq_of_ne (by simpa [inv_smul_eq_iff] using ht),
+        map_one]
+  ext m : 3
+  simp [h]
+
 /-- **The L-group of a diagonalizable group with induced character group.** Let `W` act on the
 group `N` through `β`, and let `U` act on `M` through `δ ∘ f`. If `e` identifies `N` with the
 families of elements of `M` indexed by `W ⧸ U`, such that `W` acts by the formula for the induced
@@ -245,29 +269,15 @@ module, the L-group of `D(N)` is the L-group of the induced action on `D(M) ^ (W
 def diagonalizableMulEquivInducedAction : LGroup (β.diagonalizableAction R) A ≃*
     LGroup (inducedAction.{u, u} ((δ.diagonalizableAction R).comp f) s) A :=
   letI := Classical.decEq (W ⧸ U)
-  SemidirectProduct.congr
-      (ofIso (DiagonalizableGroup.piMonoidAlgebraIso R e.symm)).mapDomainMulEquiv
-      (.refl W) fun w ↦ by
-    refine MulEquiv.ext fun p ↦ (iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A)
-      (fun _ : W ⧸ U ↦ .of R (MonoidAlgebra R M))).injective (funext fun t ↦ ?_)
-    refine (DiagonalizableGroup.pointsMulEquiv (R := R)).injective (MonoidHom.ext fun m ↦ ?_)
-    simp only [MulEquiv.trans_apply, MulEquiv.refl_apply]
-    rw [← MonoidHom.diagonalizableAction_comp,
-      DiagonalizableGroup.pointsMulEquiv_mapDomainMulEquiv_piMonoidAlgebraIso R e.symm,
-      iteratedTensorProductPointsMulEquiv_pointsAction_inducedAction,
-      β.pointsMulEquiv_pointsAction_diagonalizableAction,
-      (δ.comp f).pointsMulEquiv_pointsAction_diagonalizableAction]
-    simp only [MonoidHom.dualAction_apply]
-    rw [DiagonalizableGroup.pointsMulEquiv_mapDomainMulEquiv_piMonoidAlgebraIso R e.symm]
-    refine congrArg _ ((MulEquiv.symm_apply_eq _).2 (e.injective (funext fun t' ↦ ?_)))
-    rw [he, MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply]
-    obtain rfl | h := eq_or_ne t' t
-    · simp
-    · rw [Pi.mulSingle_eq_of_ne h, Pi.mulSingle_eq_of_ne (by simpa using h), map_one]
+  congr (DiagonalizableGroup.piMonoidAlgebraIso R e.symm).symm (.refl W)
+    (fun w ↦ by
+      rw [Iso.symm_hom, MulEquiv.refl_apply]
+      exact diagonalizableAction_hom_comp_piMonoidAlgebraIso_inv e s he w) A
 
 @[simp]
 theorem diagonalizableMulEquivInducedAction_right (x : LGroup (β.diagonalizableAction R) A) :
-    (diagonalizableMulEquivInducedAction e A s he x).right = x.right := (rfl)
+    (diagonalizableMulEquivInducedAction e A s he x).right = x.right := by
+  rw [diagonalizableMulEquivInducedAction, congr_right, MulEquiv.refl_apply]
 
 /-- The component at `t` of the point of `D(M) ^ (W ⧸ U)` attached to a point `p` of `D(N)` sends
 `m` to the value of `p` at the family that is `m` at `t` and trivial elsewhere. -/
@@ -281,13 +291,15 @@ theorem pointsMulEquiv_diagonalizableMulEquivInducedAction_left [hd : DecidableE
   -- the isomorphism is defined with the classical instance
   let _ := Classical.decEq (W ⧸ U)
   rw [Subsingleton.elim hd (Classical.decEq _),
-    diagonalizableMulEquivInducedAction, SemidirectProduct.congr_apply_left,
-    DiagonalizableGroup.pointsMulEquiv_mapDomainMulEquiv_piMonoidAlgebraIso R e.symm]
+    diagonalizableMulEquivInducedAction, congr_left, Iso.symm_inv,
+    DiagonalizableGroup.pointsMulEquiv_mapDomain_piMonoidAlgebraIso_hom R e.symm]
 
 @[simp]
 theorem diagonalizableMulEquivInducedAction_symm_right
     (y : LGroup (inducedAction.{u, u} ((δ.diagonalizableAction R).comp f) s) A) :
-    ((diagonalizableMulEquivInducedAction e A s he).symm y).right = y.right := (rfl)
+    ((diagonalizableMulEquivInducedAction e A s he).symm y).right = y.right := by
+  rw [diagonalizableMulEquivInducedAction, congr_symm, congr_right, MulEquiv.refl_symm,
+    MulEquiv.refl_apply]
 
 /-- The value at `n` of the point of `D(N)` attached to a point of `D(M) ^ (W ⧸ U)` is the product
 of the values of its components at the members of the family of `n`. -/
@@ -300,8 +312,8 @@ theorem pointsMulEquiv_diagonalizableMulEquivInducedAction_symm_left [Fintype (W
         (CommAlgCat.of R A) (fun _ : W ⧸ U ↦ .of R (MonoidAlgebra R M)) y.left t) (e n t) := by
   -- the isomorphism is defined with the classical instance
   let _ := Classical.decEq (W ⧸ U)
-  rw [diagonalizableMulEquivInducedAction, SemidirectProduct.congr_symm_apply_left,
-    DiagonalizableGroup.pointsMulEquiv_mapDomainMulEquiv_piMonoidAlgebraIso_symm R e.symm,
+  rw [diagonalizableMulEquivInducedAction, congr_symm, congr_left, Iso.symm_symm_eq,
+    DiagonalizableGroup.pointsMulEquiv_mapDomain_piMonoidAlgebraIso_inv R e.symm,
     MulEquiv.symm_symm]
 
 section Topology
@@ -311,20 +323,15 @@ variable [TopologicalSpace W] [TopologicalSpace A]
 /-- The isomorphism `diagonalizableMulEquivInducedAction` is continuous. -/
 @[fun_prop]
 theorem continuous_diagonalizableMulEquivInducedAction :
-    Continuous (diagonalizableMulEquivInducedAction (R := R) e A s he) := by
-  refine SemidirectProduct.continuous_iff.2 ⟨?_, by simpa using continuous_right⟩
-  simp only [diagonalizableMulEquivInducedAction, SemidirectProduct.congr_apply_left,
-    BialgEquiv.mapDomainMulEquiv_apply]
-  exact (BialgHom.continuous_mapDomain (R := A) _).comp continuous_left
+    Continuous (diagonalizableMulEquivInducedAction (R := R) e A s he) :=
+  continuous_congr _ _ _ A continuous_id
 
 /-- The inverse of `diagonalizableMulEquivInducedAction` is continuous. -/
 @[fun_prop]
 theorem continuous_diagonalizableMulEquivInducedAction_symm :
     Continuous (diagonalizableMulEquivInducedAction (R := R) e A s he).symm := by
-  refine SemidirectProduct.continuous_iff.2 ⟨?_, by simpa using continuous_right⟩
-  simp only [diagonalizableMulEquivInducedAction, SemidirectProduct.congr_symm_apply_left,
-    BialgEquiv.mapDomainMulEquiv_symm_apply]
-  exact (BialgHom.continuous_mapDomain (R := A) _).comp continuous_left
+  rw [diagonalizableMulEquivInducedAction, congr_symm]
+  exact continuous_congr _ _ _ A continuous_id
 
 end Topology
 

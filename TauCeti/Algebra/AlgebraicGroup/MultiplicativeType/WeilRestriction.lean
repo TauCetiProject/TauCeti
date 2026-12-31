@@ -36,16 +36,15 @@ pairings of `T`.
 
 * `TauCeti.MultiplicativeTypeCommHopfAlgCat.weilRestriction`: the Weil restriction of a group of
   multiplicative type.
-* `TauCeti.MultiplicativeTypeCommHopfAlgCat.weilRestrictionCharacterEquiv`,
-  `TauCeti.MultiplicativeTypeCommHopfAlgCat.weilRestrictionCocharacterEquiv`: the characters and the
-  cocharacters of `Res_{L/K} T` as families.
+* `TauCeti.MultiplicativeTypeCommHopfAlgCat.weilRestrictionCocharacterEquiv`: the cocharacters of
+  `Res_{L/K} T` as families.
 
 ## Main results
 
 * `TauCeti.multiplicativeTypeCommHopfAlgProperty.weilRestriction`: the Weil restriction of a group
   of multiplicative type is of multiplicative type.
-* `TauCeti.MultiplicativeTypeCommHopfAlgCat.characterCocharacterPairing_weilRestriction`: the
-  pairing.
+* `characterCocharacterPairing_weilRestrictionCocharacterEquiv`, in the namespace
+  `TauCeti.MultiplicativeTypeCommHopfAlgCat`: the pairing with the characters.
 * `weilRestrictionCocharacterEquiv_symm_cocharacterGaloisRepresentation`, in the namespace
   `TauCeti.MultiplicativeTypeCommHopfAlgCat`: the Galois action on the cocharacters.
 
@@ -114,46 +113,10 @@ variable {K L : Type u} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L
   {U : Subgroup (Field.absoluteGaloisGroup K)} (hU : (absoluteGaloisGroupExtend K L σ).range = U)
   (T : MultiplicativeTypeCommHopfAlgCat L) (s : U.LeftTransversal)
 
-/-- **The character group of the Weil restriction of a group of multiplicative type.** This is
-`TauCeti.CommHopfAlgCat.weilRestrictionCharacterEquiv` with values in the characters of the object
-`T.weilRestriction K`, which has the pairing with the cocharacters. -/
-noncomputable def weilRestrictionCharacterEquiv :
-    (Field.absoluteGaloisGroup K ⧸ U → CommHopfAlgCat.additiveCharacterGroup T.obj.obj) ≃ₗ[ℤ]
-      CommHopfAlgCat.additiveCharacterGroup (T.weilRestriction K).obj.obj :=
-  CommHopfAlgCat.weilRestrictionCharacterEquiv σ hU T.obj.obj s
-
-/-- On families of characters `weilRestrictionCharacterEquiv` is the isomorphism for affine group
-schemes. So `TauCeti.CommHopfAlgCat.val_weilRestrictionCharacterEquiv` gives the character of a
-family. -/
-@[simp]
-theorem weilRestrictionCharacterEquiv_apply
-    (x : Field.absoluteGaloisGroup K ⧸ U → CommHopfAlgCat.additiveCharacterGroup T.obj.obj) :
-    weilRestrictionCharacterEquiv σ hU T s x =
-      CommHopfAlgCat.weilRestrictionCharacterEquiv σ hU T.obj.obj s x := (rfl)
-
-/-- On characters of `Res_{L/K} T` the inverse of `weilRestrictionCharacterEquiv` is the inverse of
-the isomorphism for affine group schemes. So
-`TauCeti.CommHopfAlgCat.val_weilRestrictionCharacterEquiv_symm` gives the family of a character. -/
-@[simp]
-theorem weilRestrictionCharacterEquiv_symm_apply
-    (χ : CommHopfAlgCat.additiveCharacterGroup (T.weilRestriction K).obj.obj) :
-    (weilRestrictionCharacterEquiv σ hU T s).symm χ =
-      (CommHopfAlgCat.weilRestrictionCharacterEquiv σ hU T.obj.obj s).symm χ := (rfl)
-
-/-- The character group of `Res_{L/K} T` is the Galois module induced from that of `T`, see
-`TauCeti.CommHopfAlgCat.weilRestrictionCharacterEquiv_symm_smul`. -/
-theorem weilRestrictionCharacterEquiv_symm_smul (γ : Field.absoluteGaloisGroup K)
-    (χ : CommHopfAlgCat.additiveCharacterGroup (T.weilRestriction K).obj.obj)
-    (t : Field.absoluteGaloisGroup K ⧸ U) :
-    (weilRestrictionCharacterEquiv σ hU T s).symm (γ • χ) t =
-      (absoluteGaloisGroupExtendEquiv K L σ hU).symm ((U.monomialHom s γ).left t) •
-        (weilRestrictionCharacterEquiv σ hU T s).symm χ (γ⁻¹ • t) :=
-  CommHopfAlgCat.weilRestrictionCharacterEquiv_symm_smul σ hU T.obj.obj s γ χ t
-
 /-- **The cocharacter lattice of the Weil restriction of a group of multiplicative type.** The
 cocharacters of `Res_{L/K} T` are the families of cocharacters of `T` indexed by the cosets of `U`.
-The isomorphism is dual to `weilRestrictionCharacterEquiv`, see
-`characterCocharacterPairing_weilRestriction`. -/
+The isomorphism is dual to `TauCeti.CommHopfAlgCat.weilRestrictionCharacterEquiv`, see
+`characterCocharacterPairing_weilRestrictionCocharacterEquiv`. -/
 noncomputable def weilRestrictionCocharacterEquiv :
     (Field.absoluteGaloisGroup K ⧸ U → cocharacterLattice T) ≃ₗ[ℤ]
       cocharacterLattice (T.weilRestriction K) :=
@@ -162,21 +125,23 @@ noncomputable def weilRestrictionCocharacterEquiv :
   letI := Classical.decEq (Field.absoluteGaloisGroup K ⧸ U)
   (LinearEquiv.piCongrRight fun _ ↦ cocharacterLatticeLinearEquivDual T) ≪≫ₗ
     LinearMap.lsum ℤ (fun _ ↦ CommHopfAlgCat.additiveCharacterGroup T.obj.obj) ℤ ≪≫ₗ
-      (weilRestrictionCharacterEquiv σ hU T s).symm.dualMap ≪≫ₗ
+      (CommHopfAlgCat.weilRestrictionCharacterEquiv σ hU T.obj.obj s).symm.dualMap ≪≫ₗ
         (cocharacterLatticeLinearEquivDual (T.weilRestriction K)).symm
 
 /-- **The pairing of characters and cocharacters of `Res_{L/K} T`** is the sum over the cosets of
 `U` of the pairings of the members of the families. -/
 @[simp↓]
-theorem characterCocharacterPairing_weilRestriction [Fintype (Field.absoluteGaloisGroup K ⧸ U)]
-    (x : Field.absoluteGaloisGroup K ⧸ U → CommHopfAlgCat.additiveCharacterGroup T.obj.obj)
+theorem characterCocharacterPairing_weilRestrictionCocharacterEquiv
+    [Fintype (Field.absoluteGaloisGroup K ⧸ U)]
+    (χ : CommHopfAlgCat.additiveCharacterGroup (T.weilRestriction K).obj.obj)
     (y : Field.absoluteGaloisGroup K ⧸ U → cocharacterLattice T) :
-    characterCocharacterPairing (T.weilRestriction K) (weilRestrictionCharacterEquiv σ hU T s x)
+    characterCocharacterPairing (T.weilRestriction K) χ
         (weilRestrictionCocharacterEquiv σ hU T s y) =
-      ∑ t, characterCocharacterPairing T (x t) (y t) := by
+      ∑ t, characterCocharacterPairing T
+        ((CommHopfAlgCat.weilRestrictionCharacterEquiv σ hU T.obj.obj s).symm χ t) (y t) := by
   rw [characterCocharacterPairing_apply, weilRestrictionCocharacterEquiv]
   simp only [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply, LinearEquiv.dualMap_apply,
-    LinearEquiv.symm_apply_apply, characterCocharacterPairing_apply]
+    characterCocharacterPairing_apply]
   simp only [LinearMap.lsum_apply, LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.proj_apply,
     LinearEquiv.piCongrRight_apply]
   -- the two sums differ only in the `Fintype` instance
@@ -200,19 +165,15 @@ theorem weilRestrictionCocharacterEquiv_symm_cocharacterGaloisRepresentation
   revert t
   rw [← funext_iff, LinearEquiv.symm_apply_eq]
   refine cocharacterLattice_ext fun χ ↦ ?_
-  have key (χ : CommHopfAlgCat.additiveCharacterGroup (T.weilRestriction K).obj.obj)
-      (y : Field.absoluteGaloisGroup K ⧸ U → cocharacterLattice T) :
-      cocharacterLatticeLinearEquivDual _ (weilRestrictionCocharacterEquiv σ hU T s y) χ =
-        ∑ t, characterCocharacterPairing T ((weilRestrictionCharacterEquiv σ hU T s).symm χ t)
-          (y t) := by
-    rw [← characterCocharacterPairing_weilRestriction σ hU T s, LinearEquiv.apply_symm_apply,
-      characterCocharacterPairing_apply]
-  rw [cocharacterGaloisRepresentation_apply_apply, key, key,
+  rw [cocharacterGaloisRepresentation_apply_apply, ← characterCocharacterPairing_apply,
+    ← characterCocharacterPairing_apply,
+    characterCocharacterPairing_weilRestrictionCocharacterEquiv,
+    characterCocharacterPairing_weilRestrictionCocharacterEquiv,
     ← Equiv.sum_comp (MulAction.toPerm γ⁻¹)]
   refine Finset.sum_congr rfl fun t _ ↦ ?_
   rw [← characterCocharacterPairing_galois_invariant T
     ((absoluteGaloisGroupExtendEquiv K L σ hU).symm ((U.monomialHom s γ).left t)),
-    MulAction.toPerm_apply, ← weilRestrictionCharacterEquiv_symm_smul, smul_inv_smul]
+    MulAction.toPerm_apply, ← CommHopfAlgCat.weilRestrictionCharacterEquiv_symm_smul, smul_inv_smul]
 
 end MultiplicativeTypeCommHopfAlgCat
 

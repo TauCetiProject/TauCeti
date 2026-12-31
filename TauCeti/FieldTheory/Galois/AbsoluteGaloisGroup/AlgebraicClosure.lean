@@ -9,7 +9,6 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgEquiv
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Embeddings
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension
 public import TauCeti.GroupTheory.TransversalWord
-import TauCeti.GroupTheory.GroupAction.Transitive
 
 /-!
 # Identifying algebraic closures compatibly with the Galois embedding
@@ -120,12 +119,9 @@ theorem _root_.AlgHom.bijective_leftTransversalRep_smul [FiniteDimensional K L]
     {U : Subgroup (Field.absoluteGaloisGroup K)} (hU : (absoluteGaloisGroupExtend K L σ).range = U)
     (s : U.LeftTransversal) :
     Function.Bijective fun t : Field.absoluteGaloisGroup K ⧸ U ↦ U.leftTransversalRep s t •
-      (IsScalarTower.toAlgHom K (SeparableClosure K) (AlgebraicClosure K)).comp σ := by
-  convert ((Subgroup.quotientEquivOfEq (hU.symm.trans
-    (range_absoluteGaloisGroupExtend_eq_stabilizer K L σ))).trans
-      (quotientStabilizerEquiv (Field.absoluteGaloisGroup K) _)).bijective using 2 with t
-  conv_rhs => rw [← U.leftTransversalRep_mk s t]
-  rw [Equiv.trans_apply, Subgroup.quotientEquivOfEq_mk, quotientStabilizerEquiv_mk]
+      (IsScalarTower.toAlgHom K (SeparableClosure K) (AlgebraicClosure K)).comp σ :=
+  Subgroup.bijective_leftTransversalRep_smul U
+    ((range_absoluteGaloisGroupExtend_eq_stabilizer K L σ).symm.trans hU) s
 
 variable {K L} in
 /-- **Representatives of the cosets of `G_L` in `G_K` move the structure map of the algebraic

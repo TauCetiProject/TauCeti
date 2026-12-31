@@ -9,9 +9,9 @@ public import TauCeti.Algebra.Bialgebra.BaseChange
 public import TauCeti.Algebra.HopfAlgebra.WeilRestriction
 public import TauCeti.RingTheory.TotallySplit
 import TauCeti.Algebra.Coalgebra.Convolution
-import TauCeti.Algebra.TensorProduct.MapLinear
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.TensorProduct.LiftEquiv
+import TauCeti.RingTheory.TensorProduct.MapMul
 import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.RingTheory.WeilRestriction.BaseChangeSplitting
 
@@ -183,26 +183,23 @@ private theorem component_comp_of_algebraMap {Ω' T' : Type*} [CommRing Ω'] [Al
   rw [← component_comp]
   exact congrArg (component · (q.comp f) h) (AlgHom.ext fun b ↦ (hφ b).symm)
 
+/-- The component of a point, read from the universal point. -/
+private theorem component_eq_liftEquiv (φ : B →ₐ[K] Ω) (f : WeilRestriction K B H →ₐ[K] T)
+    (h : H) :
+    component ((IsScalarTower.toAlgHom K Ω T).comp φ) f h = AlgHom.liftEquiv K Ω _ T f
+      (Algebra.TensorProduct.map φ (AlgHom.id K _) (universalPoint K B H h)) := by
+  rw [component_apply, productMap_homEquiv_apply]
+
 /-- The component at `φ` of the universal point of the Weil restriction is the conjugate by `φ` of
 the universal point `H → B ⊗[K] WeilRestriction K B H`. -/
 private theorem component_includeRight (φ : B →ₐ[K] Ω) (h : H) :
     component ((IsScalarTower.toAlgHom K Ω _).comp φ) (Algebra.TensorProduct.includeRight :
       WeilRestriction K B H →ₐ[K] Ω ⊗[K] WeilRestriction K B H) h =
       Algebra.TensorProduct.map φ (AlgHom.id K _) (universalPoint K B H h) := by
-  rw [component_apply, homEquiv_apply, AlgHom.comp_apply]
-  generalize universalPoint K B H h = y
-  induction y with
-  | add y z hy hz => simp only [map_add, hy, hz]
-  | tmul b w => simp [Algebra.TensorProduct.algebraMap_apply]
-
-/-- The component of a point, read from the universal point. -/
-private theorem component_eq_liftEquiv (φ : B →ₐ[K] Ω) (f : WeilRestriction K B H →ₐ[K] T)
-    (h : H) :
-    component ((IsScalarTower.toAlgHom K Ω T).comp φ) f h = AlgHom.liftEquiv K Ω _ T f
-      (Algebra.TensorProduct.map φ (AlgHom.id K _) (universalPoint K B H h)) := by
-  rw [← component_includeRight, ← AlgHom.restrictScalars_apply K,
-    ← component_comp_of_algebraMap _ fun b ↦ (AlgHom.liftEquiv K Ω _ T f).commutes (φ b),
-    AlgHom.liftEquiv_comp_includeRight]
+  have hid : AlgHom.liftEquiv K Ω _ _ (Algebra.TensorProduct.includeRight :
+      WeilRestriction K B H →ₐ[K] Ω ⊗[K] WeilRestriction K B H) = AlgHom.id Ω _ :=
+    Algebra.TensorProduct.ext' fun a w ↦ by simp [TensorProduct.smul_tmul']
+  rw [component_eq_liftEquiv, hid, AlgHom.id_apply]
 
 end Tower
 
@@ -249,11 +246,8 @@ theorem factorProjection_map {Ω' : Type*} [CommRing Ω'] [Algebra K Ω'] [Algeb
     have hg : (g.restrictScalars K).comp (IsScalarTower.toAlgHom K B Ω) =
         IsScalarTower.toAlgHom K B Ω' := AlgHom.ext g.commutes
     rw [Algebra.TensorProduct.map_tmul, factorProjection_tmul, factorProjection_tmul,
-      AlgHom.id_apply, ← hg, ← AlgHom.id_comp (AlgHom.id K (WeilRestriction K B H)),
-      Algebra.TensorProduct.map_comp, AlgHom.comp_apply, AlgHom.id_comp,
-      Algebra.TensorProduct.map_apply_eq_map (g.restrictScalars K),
-      Algebra.TensorProduct.map_apply_eq_map (g.restrictScalars K), AlgHom.tensorProduct_map_smul,
-      AlgHom.restrictScalars_apply]
+      AlgHom.id_apply, Algebra.TensorProduct.map_apply_smul, ← AlgHom.comp_apply,
+      ← Algebra.TensorProduct.rTensor_comp, hg, AlgHom.restrictScalars_apply]
 
 /-- The conjugate by `σ` of the projection to the factor of the structure map is the projection to
 the factor of `σ ∘ (B → Ω)`. -/
@@ -261,7 +255,7 @@ theorem smul_factorProjection_tmul (σ : Ω ≃ₐ[K] Ω) (a : Ω) (h : H) :
     σ • factorProjection K B H Ω (a ⊗ₜ h) = σ a • Algebra.TensorProduct.map
       (σ • IsScalarTower.toAlgHom K B Ω) (AlgHom.id K _) (universalPoint K B H h) := by
   rw [factorProjection_tmul, ScalarAut.smul_smulₛₗ, ← ScalarAut.algebraTensorProductMap_eq_smul,
-    ← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.comp_id, AlgEquiv.smul_algHom_def]
+    ← AlgHom.comp_apply, ← Algebra.TensorProduct.rTensor_comp, AlgEquiv.smul_algHom_def]
 
 /-- The projection to the factor of the structure map commutes with the automorphisms over `B`. -/
 theorem smul_factorProjection (σ : Ω ≃ₐ[B] Ω) (x : Ω ⊗[B] H) :
@@ -501,8 +495,7 @@ theorem factorInclusion_map {Ω' : Type*} [Field Ω'] [Algebra K Ω']
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a w =>
     rw [Algebra.TensorProduct.map_tmul, factorInclusion_tmul, factorInclusion_tmul,
-      ← map_comp_inclusionPoint g, Algebra.TensorProduct.map_apply_eq_map,
-      AlgHom.tensorProduct_map_smul, ← Algebra.TensorProduct.map_apply_eq_map]
+      ← map_comp_inclusionPoint g, Algebra.TensorProduct.map_apply_smul]
     simp only [AlgHom.id_apply, AlgHom.comp_apply, AlgHom.restrictScalars_apply]
 
 /-- The inclusion of the factor commutes with the automorphisms over `B`. -/
