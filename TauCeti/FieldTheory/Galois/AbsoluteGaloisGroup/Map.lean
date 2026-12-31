@@ -88,9 +88,16 @@ which statements about absolute Galois groups transport between isomorphic field
   fixing-subgroup model `AlgEquiv.restrictScalarsAutCongr` along the inverse of that isomorphism.
 * `TauCeti.range_absoluteGaloisGroup_mapOfAlgebra_eq_fixingSubgroup`: for a `K`-embedding
   `j : L → Kᵃˡᵍ` compatible with the embedding `Kᵃˡᵍ → Lᵃˡᵍ`, the image of the map is the subgroup
-  fixing `j(L)`; this needs no separability.
+  fixing `j(L)`; this needs no separability. `TauCeti.range_absoluteGaloisGroup_mapOfAlgebra` is
+  this statement for `L/K` algebraic and the embedding given by `algebraicClosureAlgEquiv K L`.
 * `TauCeti.mem_range_absoluteGaloisGroup_mapOfAlgebra_iff`: an element of `G_K` is in the image of
   the map exactly when its conjugate by that embedding fixes `L`.
+* `TauCeti.index_range_absoluteGaloisGroup_mapOfAlgebra`,
+  `TauCeti.isOpen_range_absoluteGaloisGroup_mapOfAlgebra_iff`: for `L/K` algebraic, the index of
+  the image of the map is the separable degree of `L/K`, and the image is open exactly when that
+  degree is finite.
+* `TauCeti.mem_range_absoluteGaloisGroup_mapOfAlgebra_iff_of_adjoin_eq_top`: for `L/K` algebraic,
+  membership in the image of the map is tested on a set of generators of `L/K`.
 * `TauCeti.bijective_absoluteGaloisGroup_mapOfAlgebra`: the map is bijective along a purely
   inseparable extension, and `TauCeti.bijective_absoluteGaloisGroup_map` along an isomorphism of
   fields.
@@ -439,11 +446,22 @@ theorem range_absoluteGaloisGroup_mapOfAlgebra_eq_fixingSubgroup (j : L →ₐ[K
   · exact (coe_restrictScalarsAutCongr_algebraicClosureAlgEquiv_symm K L _).symm.trans
       (congrArg Subtype.val ((ι.restrictScalarsAutCongr L).apply_symm_apply ⟨h, hh⟩))
 
+/-- **The image of `G_L` in `G_K` for `L/K` algebraic** is the subgroup fixing the image of `L` in
+`Kᵃˡᵍ` under the inverse of `algebraicClosureAlgEquiv K L`. This is
+`range_absoluteGaloisGroup_mapOfAlgebra_eq_fixingSubgroup` for that embedding. -/
+theorem range_absoluteGaloisGroup_mapOfAlgebra [Algebra.IsAlgebraic K L] :
+    (Field.absoluteGaloisGroup.mapOfAlgebra K L : Field.absoluteGaloisGroup L →*
+      Field.absoluteGaloisGroup K).range =
+      (((algebraicClosureAlgEquiv K L).symm : AlgebraicClosure L →ₐ[K] AlgebraicClosure K).comp
+        (IsScalarTower.toAlgHom K L (AlgebraicClosure L))).fieldRange.fixingSubgroup :=
+  range_absoluteGaloisGroup_mapOfAlgebra_eq_fixingSubgroup _ fun _ ↦
+    (algebraicClosureAlgEquiv_apply K L _).symm.trans
+      ((algebraicClosureAlgEquiv K L).apply_symm_apply _)
+
 /-- **The image of `G_L` in `G_K` is the set of elements whose conjugate fixes `L`**: for `L/K`
 algebraic and `φ : Kᵃˡᵍ → Lᵃˡᵍ` the embedding, `h ∈ G_K` is in the image of
 `Field.absoluteGaloisGroup.mapOfAlgebra K L` exactly when `φ (h y) = φ y` whenever `φ y` lies in
-the image of `L`. This is `range_absoluteGaloisGroup_mapOfAlgebra_eq_fixingSubgroup` for the
-restriction of `(algebraicClosureAlgEquiv K L)⁻¹` to `L`. -/
+the image of `L`. This is `range_absoluteGaloisGroup_mapOfAlgebra` on elements. -/
 theorem mem_range_absoluteGaloisGroup_mapOfAlgebra_iff [Algebra.IsAlgebraic K L]
     {h : Field.absoluteGaloisGroup K} :
     h ∈ (Field.absoluteGaloisGroup.mapOfAlgebra K L : Field.absoluteGaloisGroup L →*
@@ -459,15 +477,66 @@ theorem mem_range_absoluteGaloisGroup_mapOfAlgebra_iff [Algebra.IsAlgebraic K L]
   have hE (x : L) : algebraMap (AlgebraicClosure K) (AlgebraicClosure L)
       (E.symm (algebraMap L (AlgebraicClosure L) x)) = algebraMap L (AlgebraicClosure L) x := by
     rw [← algebraicClosureAlgEquiv_apply, AlgEquiv.apply_symm_apply]
-  rw [range_absoluteGaloisGroup_mapOfAlgebra_eq_fixingSubgroup
-    ((E.symm : AlgebraicClosure L →ₐ[K] AlgebraicClosure K).comp
-      (IsScalarTower.toAlgHom K L (AlgebraicClosure L))) hE]
+  rw [range_absoluteGaloisGroup_mapOfAlgebra K L]
   refine ⟨fun hh x y hy ↦ ?_, fun hh ↦ (mem_fixingSubgroup_iff _ h).2 fun _ ⟨x, hx⟩ ↦ ?_⟩
   · obtain rfl : y = E.symm (algebraMap L (AlgebraicClosure L) x) := by
       rw [← hy, algebraicClosureAlgEquiv_symm_algebraMap]
     exact (congrArg _ ((mem_fixingSubgroup_iff _ h).1 hh _ ⟨x, rfl⟩)).trans hy
   · subst hx
     exact (algebraMap_algebraicClosure_bijective K L).1 ((hh x _ (hE x)).trans (hE x).symm)
+
+/-- **The image of `G_L` in `G_K` is tested on generators of `L`**: if the set `S` generates the
+algebraic extension `L/K`, then `h ∈ G_K` is in the image of
+`Field.absoluteGaloisGroup.mapOfAlgebra K L` exactly when it fixes the image of `S` in `Kᵃˡᵍ` under
+the inverse of `algebraicClosureAlgEquiv K L`. -/
+theorem mem_range_absoluteGaloisGroup_mapOfAlgebra_iff_of_adjoin_eq_top [Algebra.IsAlgebraic K L]
+    {S : Set L} (hS : adjoin K S = ⊤) {h : Field.absoluteGaloisGroup K} :
+    h ∈ (Field.absoluteGaloisGroup.mapOfAlgebra K L : Field.absoluteGaloisGroup L →*
+      Field.absoluteGaloisGroup K).range ↔
+      ∀ y ∈ S, DFunLike.coe (F := Gal(AlgebraicClosure K/K)) h
+          ((algebraicClosureAlgEquiv K L).symm (algebraMap L (AlgebraicClosure L) y)) =
+        (algebraicClosureAlgEquiv K L).symm (algebraMap L (AlgebraicClosure L) y) := by
+  let h' : Gal(AlgebraicClosure K/K) := h
+  let j : L →ₐ[K] AlgebraicClosure K :=
+    ((algebraicClosureAlgEquiv K L).symm : AlgebraicClosure L →ₐ[K] AlgebraicClosure K).comp
+      (IsScalarTower.toAlgHom K L (AlgebraicClosure L))
+  have hj : j.fieldRange = adjoin K (j '' S) := by
+    rw [AlgHom.fieldRange_eq_map, ← hS, adjoin_map]
+  have hfix : h' ∈ j.fieldRange.fixingSubgroup ↔ ∀ z ∈ j '' S, h' • z = z := by
+    rw [hj, IntermediateField.mem_fixingSubgroup_iff]
+    exact forall_mem_adjoin_smul_eq_self_iff K (S := j '' S) h'
+  rw [range_absoluteGaloisGroup_mapOfAlgebra K L]
+  exact hfix.trans Set.forall_mem_image
+
+/-- **The index of the image of `G_L` in `G_K` is the separable degree of `L/K`**, for `L/K`
+algebraic; both are `0` when infinite. The cosets of the image are the `K`-embeddings of `L` into
+`Kᵃˡᵍ`. -/
+theorem index_range_absoluteGaloisGroup_mapOfAlgebra [Algebra.IsAlgebraic K L] :
+    (Field.absoluteGaloisGroup.mapOfAlgebra K L : Field.absoluteGaloisGroup L →*
+      Field.absoluteGaloisGroup K).range.index = Field.finSepDegree K L := by
+  rw [range_absoluteGaloisGroup_mapOfAlgebra K L,
+    Field.finSepDegree_eq_of_isAlgClosed K L (AlgebraicClosure K)]
+  exact Nat.card_congr (FieldTheory.fixingSubgroupQuotientEquivAlgHom _)
+
+/-- **The image of `G_L` in `G_K` is open exactly when the separable degree of `L/K` is finite**,
+for `L/K` algebraic: `Field.finSepDegree K L` is `0` when the separable degree is infinite. This
+applies to a finite extension, separable or not, and to a finite extension of the perfection of a
+finite extension of `K`. -/
+theorem isOpen_range_absoluteGaloisGroup_mapOfAlgebra_iff [Algebra.IsAlgebraic K L] :
+    IsOpen (Set.range (Field.absoluteGaloisGroup.mapOfAlgebra K L)) ↔
+      Field.finSepDegree K L ≠ 0 := by
+  let R := (Field.absoluteGaloisGroup.mapOfAlgebra K L : Field.absoluteGaloisGroup L →*
+    Field.absoluteGaloisGroup K).range
+  have hR : (R : Set (Field.absoluteGaloisGroup K)) =
+      Set.range (Field.absoluteGaloisGroup.mapOfAlgebra K L) := MonoidHom.coe_range _
+  rw [← index_range_absoluteGaloisGroup_mapOfAlgebra K L, ← hR]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have := R.quotient_finite_of_isOpen h
+    exact R.index_ne_zero_of_finite
+  · have : R.FiniteIndex := ⟨h⟩
+    refine R.isOpen_of_isClosed_of_finiteIndex ?_
+    rw [hR]
+    exact (isCompact_range (Field.absoluteGaloisGroup.mapOfAlgebra K L).continuous).isClosed
 
 /-- **Along a purely inseparable extension the map of absolute Galois groups is bijective**: for
 `L/K` purely inseparable, `Field.absoluteGaloisGroup.mapOfAlgebra K L : G_L → G_K` is a bijection,
