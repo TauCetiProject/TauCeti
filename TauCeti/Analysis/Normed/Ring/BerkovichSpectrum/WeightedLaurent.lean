@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Group.Units.Hom
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.ResidueField
 public import TauCeti.Analysis.Normed.Ring.WeightedLaurent
 
+import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.Analytic
 import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.SpectralFormula
 
 /-!
@@ -24,7 +25,9 @@ Every point `y` of `M(A((T))_r)` takes the value `y(Tⁿ) = rⁿ` on the powers 
 normalization `‖1‖ = 1` is needed. Consequently, when `r ≠ 1`, the completed residue field `ℋ(y)` of
 every point contains an element of norm different from `0` and `1`, so its norm is not the trivial
 one (`TauCeti.WeightedLaurentCompletion.exists_one_lt_norm_residueField`). For `r = 1/2` this is
-the statement that all completed residue fields of Scholze's ring `A((T))_{1/2}` are nondiscrete.
+the statement that all completed residue fields of Scholze's ring `A((T))_{1/2}` are nondiscrete,
+which by `TauCeti.isAnalyticRing_iff_forall_exists_one_lt_norm_residueField` is the analyticity of
+`A((T))_r` (`TauCeti.WeightedLaurentCompletion.isAnalyticRing`).
 
 The restriction map `M(A((T))_r) → M(A)` along the structure map `A → A((T))_r` is surjective
 (`TauCeti.WeightedLaurentCompletion.comap_C_surjective`). A point `x ∈ M(A)` is the norm of its
@@ -85,13 +88,8 @@ of norm greater than `1`: the image of `T⁻¹` if `r < 1`, and of `T` if `r > 1
 the trivial norm, and it is a nontrivially normed field. -/
 theorem exists_one_lt_norm_residueField (hr : r ≠ 1)
     (y : Spectrum (WeightedLaurentCompletion A r)) :
-    ∃ z : y.toMulRingSeminorm.ResidueField, 1 < ‖z‖ := by
-  have hr0 : 0 < r := Fact.out
-  rcases hr.lt_or_gt with hr1 | hr1
-  · refine ⟨y.toMulRingSeminorm.residueMap ((T A r)⁻¹ : (WeightedLaurentCompletion A r)ˣ), ?_⟩
-    simpa using (one_lt_inv₀ hr0).2 hr1
-  · refine ⟨y.toMulRingSeminorm.residueMap (T A r : WeightedLaurentCompletion A r), ?_⟩
-    simpa using hr1
+    ∃ z : y.toMulRingSeminorm.ResidueField, 1 < ‖z‖ :=
+  isAnalyticRing_iff_forall_exists_one_lt_norm_residueField.1 (isAnalyticRing A hr) y
 
 /-- **`A → A((T))_r` is surjective on Berkovich spectra.** Every point of `M(A)` is the
 restriction of a point of `M(A((T))_r)` along the structure map `A → A((T))_r`. -/
