@@ -53,7 +53,7 @@ theorem levelParabolicSet_rowGarnirComposition_index_subset {μ : YoungDiagram} 
   have hci := hc' ▸ hne mc
   -- The reading index of `(r, j)` is the start of row `r` plus `j`.
   have hread (r : ℕ) : μ.readingIndex (r, j) = (μ.rowLens.take r).sum + j := by
-    rw [readingIndex_def, sum_take_rowLens_eq_card_filter_fst, sum_range_rowLen_eq_card_filter_fst]
+    rw [readingIndex_def, sum_take_rowLens]
   have h₁ := μ.sum_take_succ_rowLens i
   rw [mem_rowGarnirMergedParabolicSet, TauCeti.mem_rowGarnirParabolicSet,
     TauCeti.mem_youngParabolicSet_iff_forall_ne, TauCeti.shapePartition_parts_sort, hread, hread]
