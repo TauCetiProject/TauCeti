@@ -43,7 +43,7 @@ every star-subalgebra, and each `E_C` is then the orthogonal projection of `L²(
   `E_{A₁}` commutes with `E_{B₀}` while `A₁ ⊓ B₀ = A₀`.
 * `Subalgebra.isCommutingSquare_comm`: the commuting condition is symmetric in `A₁` and `B₀`.
 * `Subalgebra.isCommutingSquare_iff_forall_traceExpectation_mem`: the square commutes exactly when
-  `E_{B₀}` maps `A₁` into `A₀`.
+  `E_{A₁}` maps `B₀` into `A₀`.
 * `Subalgebra.isCommutingSquare_map_iff`: commuting squares are carried to commuting squares by
   trace-preserving algebra isomorphisms.
 
@@ -157,14 +157,12 @@ theorem isCommutingSquare_iff_commute_and_inf_eq (hτ : ∀ a b, τ (a * b) = τ
       rw [apply_traceExpectation_mul h₁ _ hy₁, apply_traceExpectation_mul hB _ hy₂]
 
 include h₀ h₁ hB in
-/-- For a tracial functional, a square commutes exactly when the expectation onto `B₀` maps `A₁`
-into the corner `A₀`. -/
-theorem isCommutingSquare_iff_forall_traceExpectation_mem (hτ : ∀ a b, τ (a * b) = τ (b * a))
-    (hA : A₀ ≤ A₁) (hAB : A₀ ≤ B₀) :
-    IsCommutingSquare A₀ A₁ B₀ τ ↔ ∀ a ∈ A₁, B₀.traceExpectation τ a ∈ A₀ := by
-  rw [isCommutingSquare_comm h₀ h₁ hB hτ hA hAB, isCommutingSquare_iff_forall_mem h₀ h₁ hA]
-  refine forall₂_congr fun a _ ↦ ⟨fun h ↦ h ▸ traceExpectation_mem a, fun h ↦ ?_⟩
-  rw [← traceExpectation_traceExpectation_of_le h₀ hB hAB, traceExpectation_of_mem h₀ h]
+/-- A square commutes exactly when the expectation onto `A₁` maps `B₀` into the corner `A₀`. -/
+theorem isCommutingSquare_iff_forall_traceExpectation_mem (hA : A₀ ≤ A₁) (hAB : A₀ ≤ B₀) :
+    IsCommutingSquare A₀ A₁ B₀ τ ↔ ∀ b ∈ B₀, A₁.traceExpectation τ b ∈ A₀ := by
+  rw [isCommutingSquare_iff_forall_mem h₀ hB hAB]
+  refine forall₂_congr fun b _ ↦ ⟨fun h ↦ h ▸ traceExpectation_mem b, fun h ↦ ?_⟩
+  rw [← traceExpectation_traceExpectation_of_le h₀ h₁ hA, traceExpectation_of_mem h₀ h]
 
 include h₀ h₁ hB in
 /-- **Commuting squares.** For a tracial functional and a square `A₀ ≤ A₁`, `A₀ ≤ B₀` of
