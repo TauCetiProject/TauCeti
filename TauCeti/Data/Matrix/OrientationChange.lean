@@ -76,17 +76,6 @@ theorem orientationChange_orientationChange (D : Matrix ι ι α) (ε : ι → �
 
 end AddGroup
 
-/-- Reversing orientations is the conjugation by the diagonal matrix of the signs. -/
-theorem orientationChange_eq_diagonal_mul_mul_diagonal [Ring α] [Fintype ι] [DecidableEq ι]
-    (D : Matrix ι ι α) (ε : ι → ℤˣ) :
-    D.orientationChange ε =
-      diagonal (fun i ↦ ((ε i : ℤ) : α)) * D * diagonal fun k ↦ ((ε k : ℤ) : α) := by
-  ext i k
-  simp only [orientationChange_apply, diagonal_mul, mul_diagonal, Units.val_mul, Int.cast_mul,
-    zsmul_eq_mul, mul_assoc]
-  -- The integer sign `ε k` commutes with `D i k`.
-  rw [(Int.cast_commute _ (D i k)).eq]
-
 /-- **Negating the entries where two sign functions differ.** For signs `σ` of the rows and `τ` of
 the columns of `M`, the matrix `M'` obtained by negating the entries `(i, k)` with `σ i ≠ τ k` is
 `diagonal σ * M * diagonal τ`. -/
@@ -98,6 +87,15 @@ theorem eq_diagonal_mul_mul_diagonal_of_apply_eq_ite {m n : Type*} [NonAssocRing
   rw [mul_diagonal, diagonal_mul, h]
   rcases Int.units_eq_one_or (σ i) with hσ | hσ <;>
     rcases Int.units_eq_one_or (τ k) with hτ | hτ <;> simp [hσ, hτ]
+
+/-- Reversing orientations is the conjugation by the diagonal matrix of the signs. -/
+theorem orientationChange_eq_diagonal_mul_mul_diagonal [NonAssocRing α] [Fintype ι] [DecidableEq ι]
+    (D : Matrix ι ι α) (ε : ι → ℤˣ) :
+    D.orientationChange ε =
+      diagonal (fun i ↦ ((ε i : ℤ) : α)) * D * diagonal fun k ↦ ((ε k : ℤ) : α) :=
+  eq_diagonal_mul_mul_diagonal_of_apply_eq_ite ε ε fun i k ↦ by
+    rcases Int.units_eq_one_or (ε i) with hi | hi <;>
+      rcases Int.units_eq_one_or (ε k) with hk | hk <;> simp [hi, hk]
 
 /-- Reversing orientations keeps the square of `D` zero. -/
 theorem orientationChange_mul_self_eq_zero [NonUnitalNonAssocRing α] [Fintype ι]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.AsymptoticMap.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
@@ -35,7 +36,10 @@ determines its two ends (`TauCeti.SymplecticForm.eq_and_eq_of_mem_connectingCyli
 bounded image (`TauCeti.SymplecticForm.isBounded_range_of_mem_connectingCylinderSet`). A loop `x`
 that is an orbit of every `H_{(s, ·)}` gives the stationary cylinder `(s, t) ↦ x(t)` from `x` to `x`
 for the data `(J, 0, H_{(s, t)})`
-(`TauCeti.SymplecticForm.comp_snd_mem_connectingCylinderSet`).
+(`TauCeti.SymplecticForm.comp_snd_mem_connectingCylinderSet`). For smooth data that are cylindrical
+near the ends, with `J` tamed by `ω` on the compact set `B`, the cylinders between orbits of the
+Hamiltonians of the ends are asymptotic maps in the sense of `TauCeti.SymplecticForm.AsymptoticMap`
+(`TauCeti.SymplecticForm.exists_asymptoticMap_of_mem_connectingCylinderSet`).
 
 Let now `K_s = 0` and `K_t = H_{(s, t)}`, a homotopy that is `H₋` for `s ≤ -R` and `H₊` for `s ≥ R`,
 let `B` be compact with `J` tamed by `ω` on `B`, and let `x₋` and `x₊` be orbits of `H₋` and `H₊`.
@@ -201,6 +205,38 @@ theorem comp_snd_mem_connectingCylinderSet {J : ℝ × ℝ → V → AlmostCompl
   all_goals exact TendstoUniformly.const_left
 
 end Defs
+
+section Asymptotic
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V}
+
+/-- **Continuation cylinders are asymptotic maps.** Let the Floer data be smooth and cylindrical
+near the ends, with `K_s` and `K_t` of period one in `t` and `J` tamed by `ω` on the compact set
+`B`. Then a Floer cylinder in `B` from an orbit of `H₋` to an orbit of `H₊` is an asymptotic map:
+its slice defects tend to zero at both ends. -/
+theorem exists_asymptoticMap_of_mem_connectingCylinderSet
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R : ℝ} {u₀ : ℝ × ℝ → V}
+    {B : Set V} (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
+    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry Ks)) (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
+    (hJ : ContDiff ℝ (⊤ : ℕ∞)
+      fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
+    (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x)) {xm xp : ℝ → V}
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t)
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t) {u : ℝ × ℝ → V}
+    (hu : u ∈ ω.connectingCylinderSet J Ks Kt B xm xp) :
+    ∃ w : AsymptoticMap ω Hm Hp xm xp, ⇑w = u := by
+  obtain ⟨⟨E, hE⟩, hum, hup⟩ := mem_connectingCylinderSet.1 hu
+  exact ⟨⟨u, contDiff_of_mem_floerCylinderSet (n := 2) hE, periodic_of_mem_floerCylinderSet hE,
+    hum, hup,
+    tendstoUniformlyOn_sliceDefect_atBot_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper hB
+      hJt hE hxm hum,
+    tendstoUniformlyOn_sliceDefect_atTop_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper hB
+      hJt hE hxp hup⟩, rfl⟩
+
+end Asymptotic
 
 section Homotopy
 

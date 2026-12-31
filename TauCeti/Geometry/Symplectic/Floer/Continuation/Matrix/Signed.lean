@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.AsymptoticMap.Cylinde
 import TauCeti.Algebra.BigOperators.Ring.Int
 import TauCeti.Data.Matrix.OrientationChange
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
-import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Ends
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Rigid.Index
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.UnitaryFrame
 
@@ -175,32 +174,6 @@ theorem coe_eq_coe_of_signedContinuationMatrix_comp_snd_ne_zero
 
 end Defs
 
-/-- **Continuation cylinders are asymptotic maps.** Let the Floer data be smooth and cylindrical
-near the ends, with `K_s` and `K_t` of period one in `t` and `J` tamed by `ω` on the compact set
-`B`. Then a Floer cylinder in `B` from an orbit of `H₋` to an orbit of `H₊` is an asymptotic map:
-its slice defects tend to zero at both ends. -/
-theorem exists_asymptoticMap_of_mem_connectingCylinderSet {V : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {ω : SymplecticForm V}
-    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
-    {Jm Jp : ℝ → V → AlmostComplexStructure V} {Hm Hp : ℝ → V → ℝ} {R : ℝ} {u₀ : ℝ × ℝ → V}
-    {B : Set V} (hcyl : IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u₀)
-    (hKs : ContDiff ℝ (⊤ : ℕ∞) (uncurry Ks)) (hKt : ContDiff ℝ (⊤ : ℕ∞) (uncurry Kt))
-    (hJ : ContDiff ℝ (⊤ : ℕ∞)
-      fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hKsper : ∀ s t, Ks (s, t + 1) = Ks (s, t)) (hKtper : ∀ s t, Kt (s, t + 1) = Kt (s, t))
-    (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x)) {xm xp : ℝ → V}
-    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hm t) (xm t)) t)
-    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t) {u : ℝ × ℝ → V}
-    (hu : u ∈ ω.connectingCylinderSet J Ks Kt B xm xp) :
-    ∃ w : AsymptoticMap ω Hm Hp xm xp, ⇑w = u := by
-  obtain ⟨⟨E, hE⟩, hum, hup⟩ := mem_connectingCylinderSet.1 hu
-  exact ⟨⟨u, contDiff_of_mem_floerCylinderSet (n := 2) hE, periodic_of_mem_floerCylinderSet hE,
-    hum, hup,
-    tendstoUniformlyOn_sliceDefect_atBot_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper hB
-      hJt hE hxm hum,
-    tendstoUniformlyOn_sliceDefect_atTop_of_mem_floerCylinderSet hcyl hKs hKt hJ hKsper hKtper hB
-      hJt hE hxp hup⟩, rfl⟩
-
 section Regular
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
@@ -253,6 +226,36 @@ variable (hω : ∀ v w, ω v w = (inner ℂ v w).im)
   (hJper : ∀ s t, J (s, t + 1) = J (s, t)) (hB : IsCompact B)
   (hJc : ∀ z x, ω.Compatible (J z x))
 
+include hω hcyl hKs hKt hJ hKsper hKtper hJper hB hJc in
+/-- **The opposite orientation gives a continuation cylinder the opposite sign.** Let
+`ω = Im ⟪·, ·⟫`. Let the Floer data be smooth, of period one in `t` and cylindrical near the ends,
+with `J` compatible with `ω`, and let the suspended vector fields of `H₋` and `H₊` be globally
+Lipschitz. Let `u` be a Floer cylinder in the compact set `B` between nondegenerate orbits `x` of
+`H₋` and `y` of `H₊` of the same Conley–Zehnder index, whose linearized operator on `W^{1,2}` is
+surjective. Then reversing the orientation reverses the sign of `u`. -/
+theorem cylinderSign_neg_of_mem_connectingCylinderSet
+    {hHm : ContDiff ℝ 2 (uncurry Hm)} {hHp : ContDiff ℝ 2 (uncurry Hp)}
+    (hLm : LipschitzWith Lm (ω.timeDependentHamiltonianSuspension Hm))
+    (hLp : LipschitzWith Lp (ω.timeDependentHamiltonianSuspension Hp))
+    {x : ω.periodicOrbitsIn Hm B} {y : ω.periodicOrbitsIn Hp B}
+    (hx : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hm hLm 0 1) (x.val 0))
+    (hy : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow Hp hLp 0 1) (y.val 0))
+    (hp : 2 ≤ p) (hpt : p ≠ ∞)
+    (h : ω.orbitConleyZehnderIndex hHm (periodicOrbitsIn.continuous x) =
+      ω.orbitConleyZehnderIndex hHp (periodicOrbitsIn.continuous y))
+    (o : CylinderOrientation ω J Ks Kt Hm Hp x y p) {u : ℝ × ℝ → F}
+    (hu : u ∈ ω.connectingCylinderSet J Ks Kt B x y)
+    (hs : Surjective (ω.floerSobolevOperator 2
+      (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u)) :
+    cylinderSign (-o) u = -cylinderSign o u := by
+  obtain ⟨w, rfl⟩ := exists_asymptoticMap_of_mem_connectingCylinderSet hcyl hKs hKt hJ hKsper hKtper
+    hB (fun z x _ ↦ (hJc z x).tames) (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.hasDerivAt y)
+    hu
+  obtain ⟨⟨E, hE⟩, hum, hup⟩ := mem_connectingCylinderSet.1 hu
+  exact cylinderSign_neg o (bijective_floerSobolevOperator_of_mem_floerCylinderSet_of_two_le hω hcyl
+    hKs hKt hJ hKsper hKtper hJper hHm hHp hB hJc hLm hLp (periodicOrbitsIn.hasDerivAt x)
+    (periodicOrbitsIn.hasDerivAt y) hx hy hE hum hup hs h hp hpt)
+
 variable (hLm : LipschitzWith Lm (ω.timeDependentHamiltonianSuspension Hm))
   (hLp : LipschitzWith Lp (ω.timeDependentHamiltonianSuspension Hp))
   (hndm : ∀ y : ℝ → F, Periodic y 1 →
@@ -268,32 +271,6 @@ variable (hLm : LipschitzWith Lm (ω.timeDependentHamiltonianSuspension Hm))
 
 include hω hcyl hKs hKt hJ hKsper hKtper hJper hB hJc hndm hndp hreg hp hpt
 
-/-- **The opposite orientation gives a continuation cylinder the opposite sign.** Let
-`ω = Im ⟪·, ·⟫`. Let the Floer data be smooth, of period one in `t` and cylindrical near the ends,
-with `J` compatible with `ω`, let the suspended vector fields of `H₋` and `H₊` be globally
-Lipschitz, and let their one-periodic orbits in the compact set `B` be nondegenerate. Suppose that
-the linearized operator on `W^{1,2}` of every finite-energy Floer cylinder in `B` is surjective.
-Then reversing the orientation reverses the sign of every Floer cylinder in `B` between orbits of
-the same Conley–Zehnder index. -/
-theorem cylinderSign_neg_of_mem_connectingCylinderSet
-    {x : ω.periodicOrbitsIn Hm B} {y : ω.periodicOrbitsIn Hp B}
-    (h : ω.orbitConleyZehnderIndex hHm (periodicOrbitsIn.continuous x) =
-      ω.orbitConleyZehnderIndex hHp (periodicOrbitsIn.continuous y))
-    (o : CylinderOrientation ω J Ks Kt Hm Hp x y p) {u : ℝ × ℝ → F}
-    (hu : u ∈ ω.connectingCylinderSet J Ks Kt B x y) :
-    cylinderSign (-o) u = -cylinderSign o u := by
-  obtain ⟨w, rfl⟩ := exists_asymptoticMap_of_mem_connectingCylinderSet hcyl hKs hKt hJ hKsper hKtper
-    hB (fun z x _ ↦ (hJc z x).tames) (periodicOrbitsIn.hasDerivAt x) (periodicOrbitsIn.hasDerivAt y)
-    hu
-  obtain ⟨⟨E, hE⟩, hum, hup⟩ := mem_connectingCylinderSet.1 hu
-  exact cylinderSign_neg o (bijective_floerSobolevOperator_of_mem_floerCylinderSet_of_two_le hω hcyl
-    hKs hKt hJ hKsper hKtper hJper hHm hHp hB hJc hLm hLp (periodicOrbitsIn.hasDerivAt x)
-    (periodicOrbitsIn.hasDerivAt y)
-    (hndm _ (periodicOrbitsIn.periodic x) (periodicOrbitsIn.hasDerivAt x)
-      (periodicOrbitsIn.apply_mem x))
-    (hndp _ (periodicOrbitsIn.periodic y) (periodicOrbitsIn.hasDerivAt y)
-      (periodicOrbitsIn.apply_mem y)) hE hum hup (hreg E _ hE) h hp hpt)
-
 /-- For regular data, replacing the orientation for the ends `x`, `y` by its opposite negates the
 entry of the integral continuation matrix at `(x, y)`. -/
 theorem signedContinuationMatrix_apply_of_eq_neg
@@ -306,8 +283,12 @@ theorem signedContinuationMatrix_apply_of_eq_neg
   · rw [signedContinuationMatrix_apply_of_eq h, signedContinuationMatrix_apply_of_eq h, ho,
       ← finsum_neg_distrib]
     refine finsum_congr fun u ↦ ?_
+    obtain ⟨E, hE⟩ := (mem_connectingCylinderSet.1 u.property).1
     rw [cylinderSign_neg_of_mem_connectingCylinderSet hω hcyl hKs hKt hJ hKsper hKtper hJper hB hJc
-      hLm hLp hndm hndp hreg hp hpt h (o x y) u.property, Units.val_neg]
+      hLm hLp (hndm _ (periodicOrbitsIn.periodic x) (periodicOrbitsIn.hasDerivAt x)
+        (periodicOrbitsIn.apply_mem x))
+      (hndp _ (periodicOrbitsIn.periodic y) (periodicOrbitsIn.hasDerivAt y)
+        (periodicOrbitsIn.apply_mem y)) hp hpt h (o x y) u.property (hreg E _ hE), Units.val_neg]
   · rw [signedContinuationMatrix_apply_of_ne h, signedContinuationMatrix_apply_of_ne h, neg_zero]
 
 /-- **The entries do not depend on the orientations, up to sign.** For regular data, the entries at
