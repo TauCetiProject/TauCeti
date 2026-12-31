@@ -356,11 +356,10 @@ theorem compactOpensSheafFunctorIsoCompletePart_hom_app (M : ModuleCat.{u} (Loca
   -- Intended defeq: both sides act on the family `x` coordinatewise, the left by extension by zero
   -- followed by `F_M(X) ≅ M^c`, so the coordinates are those of
   -- `extendByZero_compactOpensSheaf_restrictLocallyConstantSections_apply`.
-  refine (compactOpensSheafFunctor_map_hom_app_apply X R _ U
-      (((compactOpensSheafFunctor X R).obj M).isoCompactOpensSheaf.hom.hom.app U x)).trans
-    (Eq.trans ?_ (compactOpensSheafFunctor_map_hom_app_apply X R _ U x).symm)
-  refine compactOpensSections.ext fun W ↦ (compactOpensSections.map_apply _ _ W).trans
-    (Eq.trans (completePart.ext fun V ↦ ?_) (compactOpensSections.map_apply _ x W).symm)
+  refine compactOpensSections.ext fun W ↦
+    (compactOpensSheafFunctor_map_hom_app_apply_coe X R _ U _ W).trans
+    (Eq.trans (completePart.ext fun V ↦ ?_) (compactOpensSheafFunctor_map_hom_app_apply_coe X R
+      (ModuleCat.ofHom (toCompletePart X R M)) U x W).symm)
   refine (globalSectionsCompactOpensSheafIso_hom_apply_coe X R M _ V).trans
     (Eq.trans ?_ (toCompletePart_apply_coe (x.val W) V).symm)
   exact (congrArg (fun y : compactOpensSections X R
@@ -384,8 +383,22 @@ theorem compactOpensSheafFunctorIsoCompletePart_inv_app (M : ModuleCat.{u} (Loca
     Functor.whiskerLeft_app, globalSectionsCompCompactOpensSheafFunctorIso_hom_app,
     Functor.associator_hom_app, Functor.isoWhiskerRight_inv, Functor.whiskerRight_app,
     compactOpensSheafFunctorCompGlobalSectionsIso_inv_app, Category.comp_id]
-  -- Intended defeq: as for `compactOpensSheafFunctorIsoCompletePart_hom_app`.
+  -- Intended defeq: the two sides now differ only in the implicit objects of the first map,
+  -- written through the composite functors on the left but as `M^c` and as the global sections
+  -- of `F_M` on the right, as in `compactOpensSheafFunctorIsoCompletePart_hom_app_eq_comp`.
   rfl
+
+/-- The isomorphism `F_M ≅ F_{M^c}` applies `M → M^c` to each coordinate. -/
+private theorem compactOpensSheafFunctorIsoCompletePart_hom_app_hom_app_apply_coe
+    (M : ModuleCat.{u} (LocallyConstant X R)) (U : (Opens X)ᵒᵖ)
+    (x : compactOpensSections X R M U.unop) (W : {W : CompactOpens X // (W : Set X) ⊆ U.unop}) :
+    ((((compactOpensSheafFunctorIsoCompletePart X R).hom.app M).hom.app U x :
+        compactOpensSections X R (completePart X R M) U.unop).val W) =
+      toCompletePart X R M (x.val W) :=
+  (congrArg (fun φ : compactOpensSheaf X R M ⟶ compactOpensSheaf X R (completePart X R M) ↦
+      (φ.hom.app U x : compactOpensSections X R (completePart X R M) U.unop).val W)
+    (compactOpensSheafFunctorIsoCompletePart_hom_app X R M)).trans
+    (compactOpensSheafFunctor_map_hom_app_apply_coe X R _ U x W)
 
 /-- For a complete module `M`, the global sections of `F_M` are `M`: `F_M(X) ≅ M^c ≅ M`,
 naturally in `M`. -/
@@ -576,15 +589,8 @@ theorem toCompletePart_sheafSmoothModulesEquivalence_counitIso_hom_app
   -- Both sides are the image of `x V` in `M^c`: `F_M → F_{M^c}` applies `M → M^c` coordinatewise.
   refine (globalSectionsCompactOpensSheafIso_hom_apply_coe X R (completePart X R M.obj) _
     V).trans ?_
-  refine (congrArg (fun φ : compactOpensSheaf X R M.obj ⟶
-      compactOpensSheaf X R (completePart X R M.obj) ↦
-      ((φ.hom.app (op ⊤) x.val : compactOpensSections X R (completePart X R M.obj) ⊤).val
-        ⟨V, Set.subset_univ _⟩ : completePart X R M.obj))
-    (compactOpensSheafFunctorIsoCompletePart_hom_app X R M.obj)).trans ?_
-  refine (congrArg (fun y : compactOpensSections X R (completePart X R M.obj) ⊤ ↦
-      (y.val ⟨V, Set.subset_univ _⟩ : completePart X R M.obj))
-    (compactOpensSheafFunctor_map_hom_app_apply X R _ (op ⊤) x.val)).trans ?_
-  exact (compactOpensSections.map_apply _ _ _).trans
+  exact (compactOpensSheafFunctorIsoCompletePart_hom_app_hom_app_apply_coe X R M.obj (op ⊤) x.val
+      ⟨V, Set.subset_univ _⟩).trans
     (congrArg (toCompletePart X R M.obj)
       (globalSectionsCompactOpensSheafIso_hom_apply_coe X R M.obj x.val V).symm)
 
@@ -617,18 +623,11 @@ theorem sheafSmoothModulesEquivalence_unitIso_hom_app_hom_app_apply_coe_coe
       (F.restrictLocallyConstantSections (homOfLE (CompactOpens.toOpens_le_iff.2 W.property)) s)) :=
     -- `y W ↦ 1_V • y W` is the coordinate at `W` of the image of `y` in `F_{(F(X)^s)^c}`, which
     -- is `v`, whose coordinate at `W` is the image of the extension by zero of `s|_W`.
-    (compactOpensSections.map_apply _ y W).symm.trans <|
-    (congrArg (fun z : compactOpensSections X R (completePart X R P) U.unop ↦ z.val W)
-      (compactOpensSheafFunctor_map_hom_app_apply X R
-        (ModuleCat.ofHom (toCompletePart X R P)) U y).symm).trans <|
-    (congrArg (fun φ : compactOpensSheaf X R P ⟶ compactOpensSheaf X R (completePart X R P) ↦
-      (φ.hom.app U y : compactOpensSections X R (completePart X R P) U.unop).val W)
-      (compactOpensSheafFunctorIsoCompletePart_hom_app X R (ModuleCat.of _ P)).symm).trans <|
+    (compactOpensSheafFunctorIsoCompletePart_hom_app_hom_app_apply_coe X R (ModuleCat.of _ P) U y
+      W).symm.trans <|
     (congrArg (fun z : compactOpensSections X R (completePart X R P) U.unop ↦ z.val W)
       hy).trans <|
-    (congrArg (fun z : compactOpensSections X R (completePart X R P) U.unop ↦ z.val W)
-      (compactOpensSheafFunctor_map_hom_app_apply X R g.hom U _)).trans <|
-    (compactOpensSections.map_apply g.hom.hom (F.isoCompactOpensSheaf.hom.hom.app U s) W).trans
+    (compactOpensSheafFunctor_map_hom_app_apply_coe X R g.hom U _ W).trans
       (congrArg g.hom.hom
       ((congrArg (fun z : compactOpensSections X R (F.sectionsLocallyConstantModule ⊤) U.unop ↦
         z.val W) (F.isoCompactOpensSheaf_hom_hom_app_apply U s)).trans

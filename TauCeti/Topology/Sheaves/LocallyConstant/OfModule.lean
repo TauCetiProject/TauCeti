@@ -536,6 +536,14 @@ theorem compactOpensSheafFunctor_map_hom_app_apply {M N : ModuleCat.{u} (Locally
     ((compactOpensSheafFunctor X Λ).map f).hom.app U x = compactOpensSections.map U.unop f.hom x :=
   (rfl)
 
+/-- The sheaf map `F_M → F_N` induced by `f : M ⟶ N` applies `f` to each coordinate. -/
+theorem compactOpensSheafFunctor_map_hom_app_apply_coe {M N : ModuleCat.{u} (LocallyConstant X Λ)}
+    (f : M ⟶ N) (U : (Opens X)ᵒᵖ) (x : compactOpensSections X Λ M U.unop)
+    (W : {W : CompactOpens X // (W : Set X) ⊆ U.unop}) :
+    (((compactOpensSheafFunctor X Λ).map f).hom.app U x : compactOpensSections X Λ N U.unop).val W =
+      f.hom (x.val W) :=
+  (rfl)
+
 /-- The identification `F_M(X) ≅ M^c` of `globalSectionsCompactOpensSheafIso` is natural in `M`:
 the global sections of `M ↦ F_M`, with their action of `C(X, Λ)`, are the complete part functor. -/
 def compactOpensSheafFunctorCompGlobalSectionsIso :
