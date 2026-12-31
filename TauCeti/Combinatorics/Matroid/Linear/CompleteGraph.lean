@@ -109,6 +109,19 @@ theorem range_completeGraphEdge {α : Type*} [LinearOrder α] :
     Sym2.eq_iff]
   grind
 
+/-- The pairs `i < j` of adjacent vertices of a graph `G` give all the edges of `G`. -/
+@[simp]
+theorem range_completeGraphEdge_adj {α : Type*} [LinearOrder α] (G : SimpleGraph α) :
+    range (fun p : {p : {p : α × α // p.1 < p.2} // G.Adj p.val.1 p.val.2} ↦
+      completeGraphEdge p.val) = G.edgeSet := by
+  ext e
+  refine ⟨?_, fun he ↦ ?_⟩
+  · rintro ⟨p, rfl⟩
+    simp only [completeGraphEdge_def, mem_edgeSet]
+    exact p.property
+  · obtain ⟨p, hp⟩ := range_completeGraphEdge.symm.subset (edgeSet_mono le_top he)
+    exact ⟨⟨p, by rwa [← hp, completeGraphEdge_def] at he⟩, hp⟩
+
 end TauCeti
 
 open TauCeti
