@@ -8,6 +8,7 @@ module
 public import TauCeti.InformationTheory.RenyiDivergence.Basic
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.Probability.ConditionalProbability
 
 /-!
 # The Rényi measure: the normalized geometric mean of two measures
@@ -43,7 +44,8 @@ relative entropies over all laws `ξ`; see `TauCeti.mul_renyiDiv_eq_iInf_klDiv` 
 * `TauCeti.renyiMeasure_eq_withDensity_right`, `TauCeti.renyiMeasure_eq_withDensity_left`: the
   densities `(dμ/dν)^a exp ((1 - a) D_a(μ' ‖ ν'))` relative to `ν`, for `a < 1` or `μ ≪ ν`, and
   `(dν/dμ)^(1-a) exp ((1 - a) D_a(μ' ‖ ν'))` relative to `μ`, for `a > 0` or `ν ≪ μ`.
-* `TauCeti.renyiMeasure_smul_smul`: scaling `μ` by `c` and `ν` by `d` scales it by `c^a d^(1-a)`.
+* `TauCeti.renyiMeasure_smul_smul`: scaling `μ` by `c` and `ν` by `d`, with `c, d ∈ (0, ∞)`, scales
+  it by `c^a d^(1-a)`.
 * `TauCeti.isProbabilityMeasure_renyiMeasure`: for probability measures, `a > 0` and
   `D_a(μ ‖ ν) ≠ ∞`, it is a probability measure.
 * `TauCeti.renyiMeasure_eq_inv_hellingerIntegral_smul_withDensity`: under the same hypotheses and
@@ -54,7 +56,8 @@ relative entropies over all laws `ξ`; see `TauCeti.mul_renyiDiv_eq_iInf_klDiv` 
 * `TauCeti.absolutelyContinuous_renyiMeasure`: a measure absolutely continuous with respect to both
   `μ` and `ν` is absolutely continuous with respect to it.
 * `TauCeti.renyiMeasure_one`: the Rényi measure of order `1` is `μ`.
-* `TauCeti.renyiMeasure_one_sub`: exchanging the measures replaces the order `a` by `1 - a`.
+* `TauCeti.renyiMeasure_one_sub`: for `0 < a < 1`, exchanging the measures replaces the order `a` by
+  `1 - a`.
 
 ## References
 
@@ -221,8 +224,8 @@ theorem renyiMeasure_smul_smul (a : ℝ) (μ ν : Measure X) [SigmaFinite μ] [S
     renyiMeasure a (c • μ) (d • ν) = (c ^ a * d ^ (1 - a)) • renyiMeasure a μ ν := by
   have hnorm (ξ : Measure X) {e : ℝ≥0∞} (he₀ : e ≠ 0) (he : e ≠ ∞) :
       ((e • ξ) univ)⁻¹ • e • ξ = (ξ univ)⁻¹ • ξ := by
-    rw [smul_apply, smul_eq_mul, smul_smul, ENNReal.mul_inv (.inl he₀) (.inl he),
-      mul_right_comm, ENNReal.inv_mul_cancel he₀ he, one_mul]
+    simpa only [ProbabilityTheory.cond, Measure.restrict_univ] using
+      ProbabilityTheory.cond_smul he₀ he ξ univ
   have hμ := (Measure.absolutelyContinuous_self_add μ ν).smul_left c
   have hν := (Measure.absolutelyContinuous_add_self μ ν).smul_left d
   lift c to ℝ≥0 using hc
