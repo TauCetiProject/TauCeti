@@ -63,8 +63,14 @@ variable {K : Type*} [TopologicalSpace K]
 the norm of `e` is at most some `M < ‖e‖`. -/
 private theorem exists_pos_sublevel_bound [CompactSpace K] [Nonempty K] {F : Type*}
     [NormedAddCommGroup F] [InnerProductSpace ℝ F] {e w : C(K, F)}
-    (he : 0 < ‖e‖) (hw : ∀ x, ‖e x‖ = ‖e‖ → 0 < inner ℝ (e x) (w x)) :
+    (hw : ∀ x, ‖e x‖ = ‖e‖ → 0 < inner ℝ (e x) (w x)) :
     ∃ c > 0, ∃ M < ‖e‖, ∀ x, inner ℝ (e x) (w x) ≤ c / 2 → ‖e x‖ ≤ M := by
+  have he : 0 < ‖e‖ := by
+    obtain ⟨x, hx⟩ := e.exists_norm_coe_eq_norm
+    have hpos := hw x hx
+    have hne : e x ≠ 0 := fun h ↦ by simp [h] at hpos
+    rw [← hx]
+    exact norm_pos_iff.mpr hne
   have habs (x : K) : ‖e x‖ ≤ ‖e‖ := e.norm_coe_le_norm x
   have hS : IsClosed {x | ‖e x‖ = ‖e‖} := isClosed_eq (by fun_prop) continuous_const
   obtain ⟨x, hx⟩ := e.exists_norm_coe_eq_norm
@@ -96,7 +102,7 @@ theorem exists_pos_norm_sub_smul_lt_norm_of_inner_pos [CompactSpace K] {F : Type
     by_contra hK
     exact he (ContinuousMap.ext fun x ↦ (hK ⟨x⟩).elim)
   have he' : 0 < ‖e‖ := norm_pos_iff.2 he
-  obtain ⟨c, hc, M, hM, hMb⟩ := exists_pos_sublevel_bound he' hw
+  obtain ⟨c, hc, M, hM, hMb⟩ := exists_pos_sublevel_bound hw
   set Q : ℝ := ‖w‖ + 1
   have hQ : 1 ≤ Q := by simp [Q]
   have hwQ (x : K) : ‖w x‖ ≤ Q := by linarith [w.norm_coe_le_norm x]
