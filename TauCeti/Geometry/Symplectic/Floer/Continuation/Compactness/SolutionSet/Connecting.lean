@@ -25,11 +25,15 @@ on the cylinder. For two loops `x₋` and `x₊` and a set `B`, this file introd
 equation, of period one in `t` and with values in `B`, whose loops converge uniformly to `x₋` as
 `s → -∞` and to `x₊` as `s → ∞`. For data `(J_t, 0, H_t)` that do not depend on `s` these are the
 connecting trajectories of `(H, J)`
-(`TauCeti.SymplecticForm.mem_connectingCylinderSet_comp_snd_iff`). A Floer cylinder determines its
-two ends (`TauCeti.SymplecticForm.eq_and_eq_of_mem_connectingCylinderSet`) and has bounded image
-(`TauCeti.SymplecticForm.isBounded_range_of_mem_connectingCylinderSet`). A loop `x` that is an
-orbit of every `H_{(s, ·)}` gives the stationary cylinder `(s, t) ↦ x(t)` from `x` to `x` for the
-data `(J, 0, H_{(s, t)})` (`TauCeti.SymplecticForm.comp_snd_mem_connectingCylinderSet`).
+(`TauCeti.SymplecticForm.mem_connectingCylinderSet_comp_snd_iff`). Both depend on the Hamiltonians
+only through their Hamiltonian vector fields
+(`TauCeti.SymplecticForm.connectingCylinderSet_eq_of_hamiltonianVectorField_eq`,
+`TauCeti.SymplecticForm.isConnectingTrajectory_iff_of_hamiltonianVectorField_eq`). A Floer cylinder
+determines its two ends (`TauCeti.SymplecticForm.eq_and_eq_of_mem_connectingCylinderSet`) and has
+bounded image (`TauCeti.SymplecticForm.isBounded_range_of_mem_connectingCylinderSet`). A loop `x`
+that is an orbit of every `H_{(s, ·)}` gives the stationary cylinder `(s, t) ↦ x(t)` from `x` to `x`
+for the data `(J, 0, H_{(s, t)})`
+(`TauCeti.SymplecticForm.comp_snd_mem_connectingCylinderSet`).
 
 Let now `K_s = 0` and `K_t = H_{(s, t)}`, a homotopy that is `H₋` for `s ≤ -R` and `H₊` for `s ≥ R`,
 let `B` be compact with `J` tamed by `ω` on `B`, and let `x₋` and `x₊` be orbits of `H₋` and `H₊`.
@@ -144,6 +148,15 @@ theorem mem_connectingCylinderSet_comp_snd_iff {J : ℝ → V → AlmostComplexS
     exact ⟨⟨_, mem_floerCylinderSet.2 ⟨h.contDiff, fun s t ↦ h.periodic s t, h.mem,
       h.isComplexLinearMap, (ENNReal.ofReal_toReal h.lintegral_floerEnergyDensity_ne_top).ge⟩⟩,
       h.tendstoUniformly_atBot, h.tendstoUniformly_atTop⟩
+
+/-- The connecting trajectories depend only on the Hamiltonian vector fields. In particular those of
+`H` and `H + c(t)` are the same. -/
+theorem isConnectingTrajectory_iff_of_hamiltonianVectorField_eq
+    {J : ℝ → V → AlmostComplexStructure V} {H H' : ℝ → V → ℝ}
+    (h : ∀ t, ω.hamiltonianVectorField (H t) = ω.hamiltonianVectorField (H' t)) :
+    ω.IsConnectingTrajectory H J B xm xp u ↔ ω.IsConnectingTrajectory H' J B xm xp u := by
+  rw [← mem_connectingCylinderSet_comp_snd_iff, ← mem_connectingCylinderSet_comp_snd_iff,
+    connectingCylinderSet_eq_of_hamiltonianVectorField_eq (fun _ ↦ rfl) fun z ↦ h z.2]
 
 /-- **The stationary cylinder over a common orbit.** If `x` is a one-periodic orbit in `B` of every
 Hamiltonian `H_{(s, ·)}` of a smooth family, the map `(s, t) ↦ x(t)` is a Floer cylinder from `x`

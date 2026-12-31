@@ -34,8 +34,10 @@ index, and zero otherwise. A row vector `f` of coefficients of the orbits of `H�
 row vector `f ᵥ* M`. This is the continuation map on the generators of the mod-two Floer complexes.
 
 For every choice of data, a nonzero entry joins orbits of the same Conley–Zehnder index
-(`TauCeti.SymplecticForm.orbitConleyZehnderIndex_eq_of_continuationMatrix_ne_zero`). The other
-results are about data `(J, 0, H_{(s, t)})` that are smooth, of period one in `t`, and equal to
+(`TauCeti.SymplecticForm.orbitConleyZehnderIndex_eq_of_continuationMatrix_ne_zero`). If the data
+are `(J_t, 0, H_t)`, independent of `s`, it joins orbits with the same loop
+(`TauCeti.SymplecticForm.coe_eq_coe_of_continuationMatrix_comp_snd_ne_zero`). The other results are
+about data `(J, 0, H_{(s, t)})` that are smooth, of period one in `t`, and equal to
 `(J₋, H₋)` and `(J₊, H₊)` near the ends, and about a compact set `B`.
 
 * **Action.** Let `J` be tamed by `ω` on `B`. If `-∂_s H_{(s, t)} ≤ b(s, t)` on `B`, where `b` is
@@ -214,6 +216,31 @@ theorem continuationMatrix_apply_eq_of_hamiltonianVectorField_eq
       connectingCylinderSet_eq_of_hamiltonianVectorField_eq hs ht, hx, hy]
   · rw [continuationMatrix_apply_of_ne h, continuationMatrix_apply_of_ne (by rwa [hix, hiy])]
 
+/-- **The continuation map of data that do not depend on `s` keeps every loop.** A nonzero entry of
+the continuation matrix of the data `(J_t, 0, H_t)` joins two orbits with the same loop. No
+regularity of the data is needed: between different loops the translations in `s` act freely on the
+cylinders, so there are none or infinitely many, and `Nat.card` is zero in both cases. -/
+theorem coe_eq_coe_of_continuationMatrix_comp_snd_ne_zero {J : ℝ → V → AlmostComplexStructure V}
+    {H : ℝ → V → ℝ} {x : ω.periodicOrbitsIn Hm B} {y : ω.periodicOrbitsIn Hp B}
+    (h : ω.continuationMatrix (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) hHm hHp B x y ≠ 0) :
+    (x : ℝ → V) = y := by
+  by_contra hne
+  obtain ⟨u, hu⟩ := nonempty_connectingCylinderSet_of_continuationMatrix_ne_zero h
+  rw [mem_connectingCylinderSet_comp_snd_iff] at hu
+  have hinj : Injective fun a : ℝ ↦ (⟨fun z ↦ u (z + (a, 0)),
+      mem_connectingCylinderSet_comp_snd_iff.2 (hu.comp_add_right a)⟩ :
+        ω.connectingCylinderSet (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) B x y) := by
+    intro a b hab
+    refine (sub_eq_zero.1 (hu.eq_zero_of_comp_add_eq hne fun z ↦ ?_)).symm
+    have hz : u (z + (-a, 0) + (a, 0)) = u (z + (-a, 0) + (b, 0)) :=
+      congrFun (congrArg Subtype.val hab) (z + (-a, 0))
+    rwa [show z + (-a, 0) + (a, 0) = z by ext <;> simp,
+      show z + (-a, 0) + (b, 0) = z + (b - a, 0) by ext <;> simp [sub_eq_neg_add, add_assoc]] at hz
+  have := Infinite.of_injective _ hinj
+  rw [continuationMatrix_apply_of_eq (orbitConleyZehnderIndex_eq_of_continuationMatrix_ne_zero h),
+    Nat.card_eq_zero_of_infinite, Nat.cast_zero] at h
+  exact h rfl
+
 end Defs
 
 section Action
@@ -275,7 +302,7 @@ variable {J : ℝ × ℝ → V → AlmostComplexStructure V} {K : ℝ × ℝ →
   (hβ₀ : ∀ s ≤ -R, β s = 0) (hβ₁ : ∀ s, R ≤ s → β s = 1)
   (hJ : ContDiff ℝ (⊤ : ℕ∞)
     fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
-  (hKper : ∀ θ t, K (θ, t + 1) = K (θ, t))
+  (hKper : ∀ θ ∈ Icc (0 : ℝ) 1, ∀ t, K (θ, t + 1) = K (θ, t))
   (hB : IsCompact B) (hJt : ∀ z, ∀ x ∈ B, ω.Tames (J z x))
 include hcyl hK hβ hβm hβ₀ hβ₁ hJ hKper hB hJt
 
@@ -307,8 +334,8 @@ theorem hamiltonianAction_le_add_integral_of_continuationMatrix_reparam_ne_zero 
   rw [← hint]
   refine hamiltonianAction_le_add_integral_of_continuationMatrix_ne_zero hcyl
     (hK.comp (((hβ.comp (contDiff_fst.comp contDiff_fst)).prodMk
-      (contDiff_snd.comp contDiff_fst)).prodMk contDiff_snd)) hJ (fun s t ↦ hKper (β s) t) hB hJt
-    ?_ (fun z hz x hx ↦ ?_) h
+      (contDiff_snd.comp contDiff_fst)).prodMk contDiff_snd)) hJ
+    (fun s t ↦ hKper (β s) (hrange s) t) hB hJt ?_ (fun z hz x hx ↦ ?_) h
   · rw [IntegrableOn, hvol, ← Measure.prod_restrict]
     exact hβi.integrableOn.mul_prod hki
   · -- The chain rule: `∂_s H = β'(s) ∂_ϑ K(β(s), t)`.
@@ -370,7 +397,7 @@ theorem hamiltonianAction_le_add_integral_of_continuationMatrix_continuationHomo
     (contDiff_uncurry_linearHomotopy contDiff_id hHms hHps) smoothTransition.contDiff
     smoothTransition.monotone (fun s hs ↦ smoothTransition.zero_of_nonpos (by linarith))
     (fun s hs ↦ smoothTransition.one_of_one_le hs) (contDiff_continuationAlmostComplex h₀ hJm hJp)
-    (fun θ t ↦ funext fun x ↦ by simp [linearHomotopy_def, hHmper t, hHpper t]) hB
+    (fun θ _ t ↦ funext fun x ↦ by simp [linearHomotopy_def, hHmper t, hHpper t]) hB
     (fun z x _ ↦ tames_continuationAlmostComplex h₀ z x) hhi (fun θ _ t ht x hx ↦ ?_) hne
   simpa [linearHomotopy_def] using hh t ht x hx
 
@@ -571,13 +598,10 @@ theorem continuationMatrix_comp_snd_eq_one {hH₀ hH₁ : ContDiff ℝ 2 (uncurr
       exact tendsto_const_nhds.congr fun s ↦ (hstat rfl hu s t).symm
     rw [Matrix.one_apply_eq, continuationMatrix_apply_of_eq rfl, hset]
     simp
-  · -- Between different orbits there is no stationary cylinder.
+  · -- A nonzero entry keeps the loop.
     rw [Matrix.one_apply_ne hxy]
     by_contra hne
-    obtain ⟨u, hu⟩ := nonempty_connectingCylinderSet_of_continuationMatrix_ne_zero hne
-    rw [mem_connectingCylinderSet_comp_snd_iff] at hu
-    obtain ⟨s, t, hst⟩ := hu.exists_apply_ne_apply_zero fun h ↦ hxy (Subtype.ext h)
-    exact hst (hstat (orbitConleyZehnderIndex_eq_of_continuationMatrix_ne_zero hne) hu s t)
+    exact hxy (Subtype.ext (coe_eq_coe_of_continuationMatrix_comp_snd_ne_zero hne))
 
 /-- **The continuation map of the homotopy from `(J, H)` to itself is the identity.** Under the
 hypotheses of `TauCeti.SymplecticForm.continuationMatrix_comp_snd_eq_one`, the matrix of the

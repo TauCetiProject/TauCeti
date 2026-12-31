@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.Action.Orbit
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Complex
 
 /-!
@@ -40,42 +41,15 @@ public section
 
 noncomputable section
 
-open CategoryTheory Function Matrix MeasureTheory Set
+open CategoryTheory Function
 
 namespace TauCeti.SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-! ### The actions of the orbits -/
-
-variable {ω : SymplecticForm V} {H : ℝ → V → ℝ} {K : Set V} {c : ℝ → ℝ}
-
-/-- **Adding `c(t)` to the Hamiltonian lowers the action `𝒜_H = -A` of every orbit by exactly
-`∫₀¹ c`.** -/
-theorem hamiltonianAction_addConst (hH : Continuous (uncurry H))
-    (hc : IntervalIntegrable c volume 0 1) (x : ω.periodicOrbitsIn H K) :
-    ω.hamiltonianAction (fun t x ↦ H t x + c t) (periodicOrbitsIn.addConst c x) =
-      ω.hamiltonianAction H x + ∫ t in (0 : ℝ)..1, c t := by
-  rw [periodicOrbitsIn.coe_addConst]
-  exact ω.hamiltonianAction_add_const (Continuous.intervalIntegrable
-    (hH.comp (continuous_id.prodMk (periodicOrbitsIn.continuous x)) :
-      Continuous fun t ↦ H t (x.val t)) 0 1) hc
-
-/-! ### The Floer complex -/
-
-section Complex
-
-variable {J : ℝ → V → AlmostComplexStructure V} {hH : ContDiff ℝ 2 (uncurry H)}
+  {ω : SymplecticForm V} {H : ℝ → V → ℝ} {K : Set V} {c : ℝ → ℝ}
+  {J : ℝ → V → AlmostComplexStructure V} {hH : ContDiff ℝ 2 (uncurry H)}
   {hHc : ContDiff ℝ 2 (uncurry fun t x ↦ H t x + c t)}
   [Fintype (ω.periodicOrbitsIn H K)] [Fintype (ω.periodicOrbitsIn (fun t x ↦ H t x + c t) K)]
-
-/-- The Floer matrix of `H + c(t)` squares to zero if and only if that of `H` does. -/
-theorem floerMatrix_add_const_mul_self_eq_zero_iff :
-    ω.floerMatrix J K hHc * ω.floerMatrix J K hHc = 0 ↔
-      ω.floerMatrix J K hH * ω.floerMatrix J K hH = 0 := by
-  rw [← floerMatrix_submatrix_addConst hH hHc, submatrix_mul_equiv]
-  exact ((submatrix_injective (periodicOrbitsIn.addConst c).surjective
-    (periodicOrbitsIn.addConst c).surjective).eq_iff' (by simp)).symm
 
 variable (hD : ω.floerMatrix J K hH * ω.floerMatrix J K hH = 0)
   (hDc : ω.floerMatrix J K hHc * ω.floerMatrix J K hHc = 0)
@@ -86,6 +60,16 @@ def floerComplexAddConstIso : floerComplex hD ≅ floerComplex hDc :=
   floerComplexIsoOfEquiv hD hDc (periodicOrbitsIn.addConst c)
     (floerDegree_addConst hH hHc)
     (floerMatrix_submatrix_addConst hH hHc)
+
+/-- The isomorphism from the Floer complex of `H` to that of `H + c(t)` is the one that
+`TauCeti.SymplecticForm.floerComplexIsoOfEquiv` attaches to the bijection
+`TauCeti.SymplecticForm.periodicOrbitsIn.addConst` of the orbits. So the results on
+`TauCeti.SymplecticForm.floerComplexIsoOfEquiv` apply to it, for instance the formula for the
+coefficients of the image of a chain. -/
+theorem floerComplexAddConstIso_def :
+    floerComplexAddConstIso hD hDc = floerComplexIsoOfEquiv hD hDc (periodicOrbitsIn.addConst c)
+      (floerDegree_addConst hH hHc) (floerMatrix_submatrix_addConst hH hHc) :=
+  (rfl)
 
 /-- The isomorphism from the Floer complex of `H` to that of `H + c(t)` keeps every loop. -/
 @[simp]
@@ -108,23 +92,20 @@ theorem floerComplexAddConstIso_inv_f_floerComplexBasis (n : ℤ)
 /-- **Adding `c(t)` to the Hamiltonian shifts the action filtration of Floer homology by exactly
 `-∫₀¹ c`**: the isomorphism that keeps every loop carries the level `b` for `H` onto the level
 `b - ∫₀¹ c` for `H + c(t)`. -/
-theorem map_floerHomologyFiltration_floerComplexAddConstIso (hc : IntervalIntegrable c volume 0 1)
-    (n : ℤ) (b : ℝ) :
+theorem map_floerHomologyFiltration_floerComplexAddConstIso (n : ℤ) (b : ℝ) :
     (floerHomologyFiltration hD n b).map
         (HomologicalComplex.homologyMap (floerComplexAddConstIso hD hDc).hom n).hom =
       floerHomologyFiltration hDc n (b - ∫ t in (0 : ℝ)..1, c t) :=
   map_floerHomologyFiltration_floerComplexIsoOfEquiv hD hDc _ _ _
-    (hamiltonianAction_addConst hH.continuous hc) n b
+    (hamiltonianAction_addConst_of_continuous hH.continuous hHc.continuous) n b
 
 /-- **Adding `c(t)` to the Hamiltonian lowers every spectral invariant by exactly `∫₀¹ c`.** -/
 theorem spectralInvariant_homologyMap_floerComplexAddConstIso
-    (hc : IntervalIntegrable c volume 0 1) {n : ℤ} (σ : (floerComplex hD).homology n) :
+    {n : ℤ} (σ : (floerComplex hD).homology n) :
     spectralInvariant (floerHomologyFiltration hDc n)
         (HomologicalComplex.homologyMap (floerComplexAddConstIso hD hDc).hom n σ) =
       spectralInvariant (floerHomologyFiltration hD n) σ - (∫ t in (0 : ℝ)..1, c t : ℝ) :=
   spectralInvariant_homologyMap_floerComplexIsoOfEquiv hD hDc _ _ _
-    (hamiltonianAction_addConst hH.continuous hc) σ
-
-end Complex
+    (hamiltonianAction_addConst_of_continuous hH.continuous hHc.continuous) σ
 
 end TauCeti.SymplecticForm

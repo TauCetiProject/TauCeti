@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.Matrix
-public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Complex.AddConst
+public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Differential
+import TauCeti.Geometry.Symplectic.Floer.Action.Orbit
 
 /-!
 # The continuation matrix from `H` to `H + c(t)`
@@ -24,12 +25,14 @@ index are the stationary ones, as for a constant homotopy
   vectors of coefficients of the orbits it relabels the orbits by the bijection
   `TauCeti.SymplecticForm.periodicOrbitsIn.addConst`, which keeps every loop
   (`TauCeti.SymplecticForm.vecMul_continuationMatrix_add_const`). This is the bijection that
-  defines the isomorphism `TauCeti.SymplecticForm.floerComplexAddConstIso` of the Floer complexes.
+  defines the isomorphism `TauCeti.SymplecticForm.floerComplexAddConstIso` of the Floer complexes,
+  in `TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Complex.AddConst`.
 * **The action shift is attained.** The action `𝒜 = -A` changes along the continuation map by
   exactly `-∫₀¹ c`
   (`hamiltonianAction_eq_add_integral_of_continuationMatrix_add_const_ne_zero`, in the namespace
-  `TauCeti.SymplecticForm`). For `H₋ = H` and `H₊ = H + c(t)` one has `H₋ - H₊ = -c`, so this is the
-  general bound `∫₀¹ max (H₋ - H₊) dt` for the shift of the action by a continuation map
+  `TauCeti.SymplecticForm`). This needs no regularity of the data. For `H₋ = H` and
+  `H₊ = H + c(t)` one has `H₋ - H₊ = -c`, so this is the general bound `∫₀¹ max (H₋ - H₊) dt` for
+  the shift of the action by a continuation map
   (`hamiltonianAction_le_add_integral_of_continuationMatrix_continuationHomotopy_ne_zero`, in the
   namespace `TauCeti.SymplecticForm`). The bound is attained for `c` of either sign: `c = δ > 0`
   lowers every action by exactly `δ`, and `c = -δ` raises every action by exactly `δ`. In the second
@@ -56,6 +59,33 @@ open Function Matrix MeasureTheory Set
 open scoped NNReal Manifold
 
 namespace TauCeti.SymplecticForm
+
+section Action
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V} {B : Set V}
+
+/-- **The action shift of the continuation map from `H` to `H + c(t)` is exactly `-∫₀¹ c`.** If the
+entry at `(x, y)` of the continuation matrix of the data `(J_t, 0, H_t + e(s, t))` is not zero, the
+action `𝒜 = -A` of `y` is that of `x` minus `∫₀¹ c`. The data need not be regular: a nonzero entry
+joins orbits with the same loop
+(`TauCeti.SymplecticForm.coe_eq_coe_of_continuationMatrix_comp_snd_ne_zero`). -/
+theorem hamiltonianAction_eq_add_integral_of_continuationMatrix_add_const_ne_zero
+    {J : ℝ → V → AlmostComplexStructure V} {H : ℝ → V → ℝ} {c : ℝ → ℝ} {e : ℝ × ℝ → ℝ}
+    {hH : ContDiff ℝ 2 (uncurry H)} {hHc : ContDiff ℝ 2 (uncurry fun t x ↦ H t x + c t)} {x y}
+    (h : ω.continuationMatrix (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z x ↦ H z.2 x + e z) hH hHc B
+      x y ≠ 0) :
+    ω.hamiltonianAction (fun t x ↦ H t x + c t) y =
+      ω.hamiltonianAction H x + ∫ t in (0 : ℝ)..1, c t := by
+  rw [continuationMatrix_apply_eq_of_hamiltonianVectorField_eq hH hHc (fun _ ↦ rfl)
+    (fun z ↦ ω.hamiltonianVectorField_add_const (H z.2) (e z)) (fun _ ↦ rfl) (fun _ ↦ rfl) rfl
+    rfl] at h
+  obtain rfl : periodicOrbitsIn.addConst c x = y :=
+    Subtype.ext ((periodicOrbitsIn.coe_addConst c x).trans
+      (coe_eq_coe_of_continuationMatrix_comp_snd_ne_zero h))
+  exact hamiltonianAction_addConst_of_continuous hH.continuous hHc.continuous x
+
+end Action
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   {ω : SymplecticForm F} {B : Set F}
@@ -107,22 +137,6 @@ theorem continuationMatrix_add_const_eq_submatrix_one [DecidableEq (ω.periodicO
   exact continuationMatrix_apply_eq_of_hamiltonianVectorField_eq hH₂ hH₂ (fun _ ↦ rfl)
     (fun z ↦ ω.hamiltonianVectorField_add_const (H z.2) (e z)) (fun _ ↦ rfl)
     (fun t ↦ ω.hamiltonianVectorField_add_const (H t) (c t)) rfl (periodicOrbitsIn.coe_addConst ..)
-
-/-- **The action shift of the continuation map from `H` to `H + c(t)` is exactly `-∫₀¹ c`.** If the
-entry at `(x, y)` of the continuation matrix of the data `(J_t, 0, H_t + e(s, t))` is not zero, the
-action `𝒜 = -A` of `y` is that of `x` minus `∫₀¹ c`. -/
-theorem hamiltonianAction_eq_add_integral_of_continuationMatrix_add_const_ne_zero
-    (hc : IntervalIntegrable c volume 0 1) {x y}
-    (h : ω.continuationMatrix (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z x ↦ H z.2 x + e z) hH₂ hHc B
-      x y ≠ 0) :
-    ω.hamiltonianAction (fun t x ↦ H t x + c t) y =
-      ω.hamiltonianAction H x + ∫ t in (0 : ℝ)..1, c t := by
-  classical
-  rw [continuationMatrix_add_const_eq_submatrix_one e hω hH hHper hJ hJper hJc hL hnd hreg,
-    submatrix_apply] at h
-  obtain rfl : periodicOrbitsIn.addConst c x = y :=
-    (Equiv.eq_symm_apply _).1 (of_not_not fun hne ↦ h (one_apply_ne hne))
-  exact hamiltonianAction_addConst hH.continuous hc x
 
 /-- **The continuation map from `H` to `H + c(t)` keeps every loop.** On vectors of coefficients of
 the orbits, the continuation map `f ↦ f ᵥ* M` of the data `(J_t, 0, H_t + e(s, t))` from `H` to

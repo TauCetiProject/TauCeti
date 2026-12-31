@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.OrbitDegree
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.ModuliSpace
+import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.SolutionSet.Connecting
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 
 /-!
@@ -45,7 +46,9 @@ trajectories in `K` between orbits in `K` lie in a compact set `K₀` of which `
   the degree), so the entry is a true count. The entries depend only on the Hamiltonian
   vector fields, the almost complex structures on `K` and the loops of the orbits
   (`TauCeti.SymplecticForm.floerMatrix_congr`). So the matrix of `H + c(t)`, for a function `c` of
-  time, is that of `H` (`TauCeti.SymplecticForm.floerMatrix_submatrix_addConst`).
+  time, is that of `H` (`TauCeti.SymplecticForm.floerMatrix_submatrix_addConst`), and it squares to
+  zero exactly when that of `H` does
+  (`TauCeti.SymplecticForm.floerMatrix_add_const_mul_self_eq_zero_iff`).
 * **Degree and action.** A nonzero entry raises the degree by one
   (`TauCeti.SymplecticForm.floerDegree_eq_add_one_of_floerMatrix_ne_zero`) and strictly raises the
   symplectic action (`TauCeti.SymplecticForm.hamiltonianAction_lt_of_floerMatrix_ne_zero`). So the
@@ -174,6 +177,16 @@ theorem floerMatrix_submatrix_addConst {c : ℝ → ℝ} (hH : ContDiff ℝ 2 (u
   Matrix.ext fun x y ↦ floerMatrix_congr hH
     (fun t ↦ ω.hamiltonianVectorField_add_const (H t) (c t)) (fun _ ↦ eqOn_refl _ _)
     (periodicOrbitsIn.coe_addConst c x) (periodicOrbitsIn.coe_addConst c y)
+
+/-- The Floer matrix of `H + c(t)` squares to zero if and only if that of `H` does. -/
+theorem floerMatrix_add_const_mul_self_eq_zero_iff {c : ℝ → ℝ} {hH : ContDiff ℝ 2 (uncurry H)}
+    {hHc : ContDiff ℝ 2 (uncurry fun t x ↦ H t x + c t)} [Fintype (ω.periodicOrbitsIn H K)]
+    [Fintype (ω.periodicOrbitsIn (fun t x ↦ H t x + c t) K)] :
+    ω.floerMatrix J K hHc * ω.floerMatrix J K hHc = 0 ↔
+      ω.floerMatrix J K hH * ω.floerMatrix J K hH = 0 := by
+  rw [← floerMatrix_submatrix_addConst hH hHc, submatrix_mul_equiv]
+  exact ((submatrix_injective (periodicOrbitsIn.addConst c).surjective
+    (periodicOrbitsIn.addConst c).surjective).eq_iff' (by simp)).symm
 
 /-- Once-broken trajectories in a closed set `K` between orbits in `K`, sorted by their intermediate
 orbit, which is a one-periodic orbit in `K`. -/
