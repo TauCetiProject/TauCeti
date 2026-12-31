@@ -45,12 +45,14 @@ the identity of `M` has projective trace `e` and Mathlib trace `0`
   `LinearMap.trace`.
 * `LinearMap.projectiveTrace_baseChange`: the trace commutes with extension of scalars.
 * `LinearMap.projectiveTrace_prodMap`: the trace is additive on products.
+* `LinearMap.projectiveTrace_eq_add_of_exact`: over a commutative ring, the trace is additive along
+  short exact sequences of finite projective modules.
 * `LinearMap.algebraMap_projectiveTrace_id`: over a commutative ring, the trace of the identity is
   the locally constant rank `Module.rankAtStalk M`.
 * `LinearMap.isNilpotent_projectiveTrace_of_isNilpotent`: over a commutative ring, nilpotent
   endomorphisms have nilpotent trace.
 
-All statements except the last two hold over commutative semirings: the proofs reduce to pure
+All statements except the last three hold over commutative semirings: the proofs reduce to pure
 tensors `φ ⊗ m`, whose endomorphism `φ.smulRight m` has trace `φ m`
 (`LinearMap.induction_on_smulRight`).
 -/
@@ -193,6 +195,35 @@ theorem projectiveTrace_eq_trace :
   | add f g hf hg => simp [hf, hg]
 
 end Free
+
+section CommRing
+
+variable {R M N Q : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  [AddCommGroup Q] [Module R Q] [Module.Finite R M] [Module.Projective R M] [Module.Finite R N]
+  [Module.Projective R N] [Module.Finite R Q] [Module.Projective R Q]
+
+/-- **The trace is additive along a short exact sequence** `0 → N → M → Q → 0` of finite projective
+modules: if the endomorphisms `fN`, `f`, `fQ` commute with the maps of the sequence, then
+`tr f = tr fN + tr fQ`. For free `N` and `Q` and Mathlib's trace this is
+`LinearMap.trace_eq_add_of_exact`. -/
+theorem projectiveTrace_eq_add_of_exact {i : N →ₗ[R] M} {p : M →ₗ[R] Q}
+    (hi : Function.Injective i) (hp : Function.Surjective p) (hex : Function.Exact i p)
+    {f : M →ₗ[R] M} {fN : N →ₗ[R] N} {fQ : Q →ₗ[R] Q} (hN : f ∘ₗ i = i ∘ₗ fN)
+    (hQ : p ∘ₗ f = fQ ∘ₗ p) :
+    projectiveTrace R M f = projectiveTrace R N fN + projectiveTrace R Q fQ := by
+  -- With a retraction `r` of `i` and a section `s` of `p`, `f = f i r + f s p = i fN r + f s p`.
+  obtain ⟨s, hs⟩ := p.exists_rightInverse_of_surjective (range_eq_top.2 hp)
+  obtain ⟨e, rfl, rfl⟩ := hex.splitSurjectiveEquiv hi ⟨s, hs⟩
+  have hf : f = (e.symm.toLinearMap ∘ₗ inl R N Q) ∘ₗ (fN ∘ₗ fst R N Q ∘ₗ e) +
+      (f ∘ₗ e.symm.toLinearMap ∘ₗ inr R N Q) ∘ₗ (snd R N Q ∘ₗ e.toLinearMap) := by
+    rw [← comp_assoc, ← hN]
+    ext x
+    simp [← map_add]
+  rw [hf, map_add, projectiveTrace_cyclic, projectiveTrace_cyclic (snd R N Q ∘ₗ e.toLinearMap),
+    ← comp_assoc (e.symm.toLinearMap ∘ₗ inr R N Q) f, hQ]
+  congr 2 <;> ext <;> simp
+
+end CommRing
 
 section CommRingAddCommMonoid
 

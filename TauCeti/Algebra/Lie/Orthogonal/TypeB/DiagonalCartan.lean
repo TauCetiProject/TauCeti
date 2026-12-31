@@ -348,7 +348,7 @@ theorem mem_typeBDiagonalCartan_iff_isDiag (h2 : IsRegular (2 : K))
     by_cases hab : a = b
     · subst b
       rcases a with a | (a | a)
-      · simpa [typeBDiagonalMatrix] using (LieAlgebra.Orthogonal.typeB.apply_inl_inl A h2 a)
+      · simpa [typeBDiagonalMatrix] using (LieAlgebra.Orthogonal.typeB.apply_inl_inl A h2 a a)
       · simp [typeBDiagonalMatrix]
       · simp [typeBDiagonalMatrix]
     · simpa [typeBDiagonalMatrix_apply, hab] using hdiag hab

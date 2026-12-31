@@ -124,7 +124,7 @@ example : ¬Function.Surjective (finiteIota ℤ 3) ∧ ¬Function.Surjective (io
     intro h
     obtain ⟨y, hy⟩ := h (Ideal.Quotient.mk _ (Pi.single 2 1))
     obtain ⟨g, rfl⟩ := AdjoinRoot.mk_surjective y
-    rw [finiteIota_mk, mk_eq_mk_iff_coeff_eq] at hy
+    rw [finiteIota_mk, PowerSeries.quotientMk_weightIdeal_eq_iff_coeff_eq] at hy
     -- The constant coefficient in order `m` is the class of `g` modulo `Φ_m`.
     have hc (m : ℕ+) (hm : (m : ℕ) < 3) : AdjoinRoot.mk (cyclotomic m ℤ) g =
         PowerSeries.coeff 0 ((Pi.single 2 1 : TaylorProduct ℤ) m) := by
