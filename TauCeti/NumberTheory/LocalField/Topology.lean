@@ -9,9 +9,6 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
 public import Mathlib.Topology.Algebra.Module.Cardinality
 public import TauCeti.NumberTheory.LocalField.NormedField
 public import TauCeti.Topology.Algebra.ValuativeRel.Nonarchimedean
-public import Mathlib.LinearAlgebra.QuadraticForm.Basic
-public import Mathlib.Topology.Algebra.Module.ModuleTopology
-import TauCeti.Analysis.Normed.Module.QuadraticMap
 
 /-!
 # Point-set topology of a nonarchimedean local field
@@ -43,8 +40,6 @@ in particular `K` is uncountable.
 * `TauCeti.continuum_le_cardinal_of_isNonarchimedeanLocalField`,
   `TauCeti.instUncountableOfIsNonarchimedeanLocalField`: a nonarchimedean local field has at least
   the cardinality of the continuum, and is uncountable.
-* `QuadraticMap.Anisotropic.isCompact_setOf_normalizedAbsoluteValue_apply_le`: the sublevel sets
-  of an anisotropic quadratic form over a nonarchimedean local field are compact.
 -/
 
 public section
@@ -94,19 +89,5 @@ instance instUncountableOfIsNonarchimedeanLocalField : Uncountable K :=
 `TauCeti.instNonarchimedeanRingOfIsValuativeTopology`, Mathlib's
 `NonarchimedeanAddGroup.instTotallySeparated` and `IsValuativeTopology.instT2Space`. -/
 example : TotallyDisconnectedSpace K := inferInstance
-
-/-- The sublevel sets `{x | |Q x| ≤ r}` of an anisotropic quadratic form on a finite-dimensional
-space over a nonarchimedean local field are compact, for the normalized absolute value. -/
-theorem _root_.QuadraticMap.Anisotropic.isCompact_setOf_normalizedAbsoluteValue_apply_le
-    {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V] [TopologicalSpace V]
-    [IsModuleTopology K V] {Q : QuadraticForm K V} (hQ : Q.Anisotropic) (r : ℝ) :
-    IsCompact {x | (normalizedAbsoluteValue K (Q x) : ℝ) ≤ r} := by
-  let _ := normalizedNontriviallyNormedField K
-  have : @WeaklyLocallyCompactSpace K (normalizedNormedFieldTopology K) := by
-    rw [normalizedNormedField_topology_eq]
-    infer_instance
-  have : @IsModuleTopology K (normalizedNormedFieldTopology K) V _ _ _ := by
-    rwa [normalizedNormedField_topology_eq]
-  exact hQ.isCompact_setOf_norm_apply_le r
 
 end TauCeti

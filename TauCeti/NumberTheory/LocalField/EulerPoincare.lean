@@ -12,16 +12,14 @@ import TauCeti.GroupTheory.BruhatTits.LatticeClass.Degree
 import TauCeti.GroupTheory.BruhatTits.LatticeClass.LocalField
 import TauCeti.GroupTheory.BruhatTits.LatticeClass.Tree
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
-import TauCeti.LinearAlgebra.Matrix.Commute
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Centralizer
 import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
 import TauCeti.MeasureTheory.Group.OrbitCutoff.ClosedOrbit
+import TauCeti.MeasureTheory.Group.QuotientMeasure.Proper
+import TauCeti.NumberTheory.LocalField.EllipticCentralizer
 import TauCeti.NumberTheory.LocalField.GeneralLinear
 import TauCeti.NumberTheory.LocalField.Topology
-import TauCeti.NumberTheory.LocalField.Units.Decomposition
-import TauCeti.NumberTheory.LocalField.Units.Shell
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ClosedConjugacy
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ContinuousDet
 
 /-!
 # The Euler–Poincaré function of `GL₂` over a local field at elliptic elements
@@ -38,15 +36,15 @@ constant the orbital integral is minus the inverse of the volume of `T` modulo t
 is that of the character of the Steinberg representation at elliptic elements.
 
 The input from the geometry of the tree is that `γ` preserves a finite set of vertices, an orbit of
-its centralizer. This follows from the compactness of `T` modulo the centre: the determinant is an
-anisotropic quadratic form on the plane `F + F γ`, so its sublevel sets there are compact. The
+its centralizer. This follows from the compactness of `T` modulo the centre
+(`TauCeti.isCompact_setOf_mem_centralizer_and_normalizedValuation_det_eq`). The
 conjugacy class of `γ` is closed, so its orbital measure is finite on compact sets.
 
 ## Main results
 
-* `TauCeti.isCompact_setOf_mem_centralizer_and_normalizedValuation_det_eq` and
-  `TauCeti.isFiniteMeasure_cutoffMeasure_centralizer`: the centralizer of an elliptic element is
-  compact modulo the centre, with finite volume.
+* `TauCeti.cutoffMeasure_setOf_glToGraphIso_apply_eq_pos`,
+  `TauCeti.cutoffMeasure_setOf_glToGraphIso_apply_eq_lt_top`: the volume of the stabilizer of an
+  oriented edge modulo the powers of a scalar uniformizer is positive and finite.
 * `TauCeti.integral_orbitalMeasure_eulerPoincareFunction_of_irreducible`: the orbital integral of
   the Euler–Poincaré function at an elliptic element.
 * `TauCeti.integral_orbitalMeasure_eulerPoincareFunction_neg_of_irreducible`: it is negative.
@@ -114,83 +112,27 @@ theorem cutoffMeasure_setOf_glToGraphIso_apply_eq_pos [μ.IsHaarMeasure] {ϖ : F
   · rintro ⟨_, k, rfl⟩ x
     simp [Subgroup.smul_def]
 
+/-- The elements fixing two lattice classes have finite volume in the quotient of `GL_n(F)` by the
+powers of the scalar matrix `ϖ`. -/
+theorem cutoffMeasure_setOf_glToGraphIso_apply_eq_lt_top [μ.IsHaarMeasure] {ϖ : Fˣ}
+    (hϖ : IsUniformizer F ϖ) :
+    (Subgroup.zpowers (scalar ι ϖ)).cutoffMeasure μ
+      {x | glToGraphIso 𝒪[F] F ι x v = v ∧ glToGraphIso 𝒪[F] F ι x w = w} < ⊤ := by
+  have := discreteTopology_zpowers_scalar ι hϖ
+  have : HasOrbitCutoff (count : Measure (Subgroup.zpowers (scalar ι ϖ))) (GL ι F) :=
+    hasOrbitCutoff_of_properSMul
+  obtain ⟨C, -, hC, hvC⟩ := exists_isCompact_subset_zpowers_scalar_mul hϖ
+    (S := {g | glToGraphIso 𝒪[F] F ι g v = v}) (by rintro _ ⟨k, rfl⟩ g hg; simpa using hg)
+    (isCompact_setOf_glToGraphIso_apply_eq v v)
+  refine cutoffMeasure_lt_top_of_forall_exists_smul_mem hC fun x hx ↦ ?_
+  obtain ⟨a, ha, c, hc, rfl⟩ := hvC hx.1
+  exact ⟨⟨a, ha⟩⁻¹, by simpa [Subgroup.smul_def] using hc⟩
+
 end Orbital
 
 section Elliptic
 
 variable {γ : GL (Fin 2) F}
-
-/-- **The centralizer of an elliptic element of `GL₂(F)` is compact modulo the centre.** If the
-characteristic polynomial of `γ` is irreducible, the elements of the centralizer of `γ` whose
-determinant has a given valuation form a compact set. -/
-theorem isCompact_setOf_mem_centralizer_and_normalizedValuation_det_eq
-    (hγ : Irreducible γ.val.charpoly) (n : ℤ) :
-    IsCompact {h : GL (Fin 2) F | h ∈ Subgroup.centralizer {γ} ∧
-      normalizedValuation F (det h) = .ofAdd n} := by
-  -- The determinant of `x + y γ` is an anisotropic quadratic form in `(x, y)`.
-  let p (i : Fin 2) : (Fin 2 → F) →ₗ[F] F := LinearMap.proj i
-  let Q : QuadraticForm F (Fin 2 → F) :=
-    .linMulLin (p 0 + γ.val.trace • p 1) (p 0) + γ.val.det • .linMulLin (p 1) (p 1)
-  have hQ_apply (z : Fin 2 → F) :
-      Q z = (z 0 + γ.val.trace * z 1) * z 0 + γ.val.det * (z 1 * z 1) := by
-    simp [Q, p, add_mul]
-  have hQ : Q.Anisotropic := by
-    intro z hz
-    rw [hQ_apply] at hz
-    have h1 : z 1 = 0 := by
-      by_contra h1
-      refine hγ.not_isRoot_of_natDegree_ne_one (by simp [charpoly_natDegree_eq_dim])
-        (x := -(z 0 / z 1)) ?_
-      simp only [charpoly_fin_two, IsRoot.def, eval_add, eval_sub, eval_pow, eval_X, eval_mul,
-        eval_C]
-      field_simp
-      linear_combination hz
-    have h0 : z 0 = 0 := by simpa [h1] using hz
-    ext i
-    fin_cases i <;> simp [h0, h1]
-  have hdet (z : Fin 2 → F) : (Matrix.scalar (Fin 2) (z 0) + z 1 • γ.val).det = Q z := by
-    rw [hQ_apply]
-    simp [det_fin_two, trace_fin_two]
-    ring
-  have hA := hQ.isCompact_setOf_normalizedAbsoluteValue_apply_le ((Nat.card 𝓀[F] : ℝ) ^ (-n))
-  refine (GeneralLinearGroup.isCompact_setOf_val_mem_and_det_mem
-    (hA.image (f := fun z ↦ Matrix.scalar (Fin 2) (z 0) + z 1 • γ.val) ?_)
-    (isCompact_valuationShell (K := F) n)).of_isClosed_subset ?_ ?_
-  · simp only [Matrix.scalar_apply]
-    fun_prop
-  · exact (Set.isClosed_centralizer _).inter (isClosed_singleton.preimage
-      ((TauCeti.continuous_normalizedValuation F).comp GeneralLinearGroup.continuous_det))
-  · rintro h ⟨hh, hn⟩
-    obtain ⟨x, y, hxy⟩ := (commute_fin_two_iff
-      (notMem_range_scalar_of_irreducible_charpoly hγ)).1
-      (mem_centralizer_singleton_iff_commute_val.1 hh)
-    have hshell : det h ∈ valuationShell F n := by rw [mem_valuationShell, hn, toAdd_ofAdd]
-    refine ⟨⟨![x, y], ?_, by simp [hxy]⟩, hshell⟩
-    rw [mem_ofPred_eq, ← hdet, ← normalizedAbsoluteValue_of_mem_valuationShell hshell,
-      GeneralLinearGroup.val_det_apply, hxy]
-    simp
-
-/-- Up to a power of the scalar matrix `ϖ`, the determinant has valuation `0` or `1`. -/
-private theorem exists_normalizedValuation_det_scalar_zpow_mul {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ)
-    (g : GL (Fin 2) F) : ∃ k : ℤ,
-      normalizedValuation F (det ((scalar (Fin 2) ϖ ^ k)⁻¹ * g)) = .ofAdd 0 ∨
-      normalizedValuation F (det ((scalar (Fin 2) ϖ ^ k)⁻¹ * g)) = .ofAdd 1 := by
-  refine ⟨(normalizedValuation F (det g)).toAdd / 2, ?_⟩
-  simp only [map_mul, map_inv, normalizedValuation_det_scalar_zpow hϖ,
-    Fintype.card_fin, ← Multiplicative.toAdd.injective.eq_iff, toAdd_mul, toAdd_inv, toAdd_ofAdd]
-  lia
-
-/-- A subgroup of `GL₂(F)` is contained in the product of the powers of the scalar matrix `ϖ` and of
-its elements with determinant of valuation `0` or `1`, if it contains the scalar matrix `ϖ`. -/
-private theorem subset_zpowers_scalar_mul {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ)
-    {T : Subgroup (GL (Fin 2) F)} (hT : scalar (Fin 2) ϖ ∈ T) :
-    (T : Set (GL (Fin 2) F)) ⊆ (Subgroup.zpowers (scalar (Fin 2) ϖ) : Set (GL (Fin 2) F)) *
-      ({h | h ∈ T ∧ normalizedValuation F (det h) = .ofAdd 0} ∪
-        {h | h ∈ T ∧ normalizedValuation F (det h) = .ofAdd 1}) := by
-  intro h hh
-  obtain ⟨k, hk⟩ := exists_normalizedValuation_det_scalar_zpow_mul hϖ h
-  have hmem : (scalar (Fin 2) ϖ ^ k)⁻¹ * h ∈ T := mul_mem (inv_mem (zpow_mem hT k)) hh
-  exact ⟨_, ⟨k, rfl⟩, _, hk.imp (⟨hmem, ·⟩) (⟨hmem, ·⟩), mul_inv_cancel_left _ _⟩
 
 /-- The orbit of a lattice class under the centralizer of an elliptic element is finite. -/
 theorem finite_image_glToGraphIso_centralizer (hγ : Irreducible γ.val.charpoly)
@@ -198,54 +140,16 @@ theorem finite_image_glToGraphIso_centralizer (hγ : Irreducible γ.val.charpoly
     ((glToGraphIso 𝒪[F] F (Fin 2) · x) ''
       (Subgroup.centralizer {γ} : Set (GL (Fin 2) F))).Finite := by
   obtain ⟨ϖ, hϖ⟩ := exists_isUniformizer F
-  have hC := (isCompact_setOf_mem_centralizer_and_normalizedValuation_det_eq hγ 0).union
-    (isCompact_setOf_mem_centralizer_and_normalizedValuation_det_eq hγ 1)
+  obtain ⟨C, -, hC, hTC⟩ := exists_isCompact_centralizer_subset_zpowers_scalar_mul hγ hϖ
   have := isCompact_iff_compactSpace.1 hC
   refine ((isLocallyConstant_glToGraphIso_apply x).comp_continuous
-    (continuous_subtypeVal (p := (· ∈ {h | h ∈ Subgroup.centralizer {γ} ∧
-      normalizedValuation F (det h) = .ofAdd 0} ∪ {h | h ∈ Subgroup.centralizer {γ} ∧
-      normalizedValuation F (det h) = .ofAdd 1})))).range_finite.subset ?_
+    (continuous_subtypeVal (p := (· ∈ C)))).range_finite.subset ?_
   rintro _ ⟨h, hh, rfl⟩
-  obtain ⟨_, ⟨k, rfl⟩, c, hc, rfl⟩ := subset_zpowers_scalar_mul hϖ
-    (zpowers_scalar_le_centralizer ϖ _ (Subgroup.mem_zpowers _)) hh
+  obtain ⟨_, ⟨k, rfl⟩, c, hc, rfl⟩ := hTC hh
   exact ⟨⟨c, hc⟩, by simp⟩
 
 variable [MeasurableSpace (GL (Fin 2) F)] [BorelSpace (GL (Fin 2) F)] (μ : Measure (GL (Fin 2) F))
   [μ.IsHaarMeasure] {v w : LatticeClass 𝒪[F] F (Fin 2 → F)}
-
-/-- The stabilizer of an oriented edge has finite volume in the quotient of `GL₂(F)` by the powers
-of the scalar matrix `ϖ`. -/
-theorem cutoffMeasure_setOf_glToGraphIso_apply_eq_lt_top {ϖ : Fˣ} (hϖ : IsUniformizer F ϖ) :
-    (Subgroup.zpowers (scalar (Fin 2) ϖ)).cutoffMeasure μ
-      {x | glToGraphIso 𝒪[F] F (Fin 2) x v = v ∧ glToGraphIso 𝒪[F] F (Fin 2) x w = w} < ⊤ := by
-  have := discreteTopology_zpowers_scalar (Fin 2) hϖ
-  have : IsClosed (Subgroup.zpowers (scalar (Fin 2) ϖ) : Set (GL (Fin 2) F)) :=
-    Subgroup.isClosed_of_discreteTopology
-  refine Subgroup.cutoffMeasure_lt_top_of_subset_mul μ count
-    ((isCompact_setOf_glToGraphIso_apply_eq v v 0).union
-      (isCompact_setOf_glToGraphIso_apply_eq v v 1)) fun x hx ↦ ?_
-  obtain ⟨k, hk⟩ := exists_normalizedValuation_det_scalar_zpow_mul hϖ x
-  have hv : glToGraphIso 𝒪[F] F (Fin 2) ((scalar (Fin 2) ϖ ^ k)⁻¹ * x) v = v := by simp [hx.1]
-  exact ⟨_, ⟨k, rfl⟩, _, hk.imp (⟨hv, ·⟩) (⟨hv, ·⟩), mul_inv_cancel_left _ _⟩
-
-/-- **The centralizer of an elliptic element has finite volume modulo the centre.** -/
-theorem isFiniteMeasure_cutoffMeasure_centralizer (hγ : Irreducible γ.val.charpoly) {ϖ : Fˣ}
-    (hϖ : IsUniformizer F ϖ) (ν : Measure (Subgroup.centralizer {γ})) [ν.IsHaarMeasure] :
-    IsFiniteMeasure (((Subgroup.zpowers (scalar (Fin 2) ϖ)).subgroupOf
-      (Subgroup.centralizer {γ})).cutoffMeasure ν) := by
-  have := discreteTopology_zpowers_scalar (Fin 2) hϖ
-  have hcl : IsClosed (Subgroup.centralizer {γ} : Set (GL (Fin 2) F)) := isClosed_centralizer _
-  have := hcl.locallyCompactSpace
-  have := Subgroup.discreteTopology_subgroupOf (Subgroup.zpowers (scalar (Fin 2) ϖ))
-    (Subgroup.centralizer {γ})
-  have hC := (isCompact_setOf_mem_centralizer_and_normalizedValuation_det_eq hγ 0).union
-    (isCompact_setOf_mem_centralizer_and_normalizedValuation_det_eq hγ 1)
-  refine Subgroup.isFiniteMeasure_cutoffMeasure_of_isCompact _
-    (hcl.isClosedEmbedding_subtypeVal.isCompact_preimage hC) (eq_univ_iff_forall.2 fun h ↦ ?_)
-  obtain ⟨g, hg, c, hc, hgc⟩ := subset_zpowers_scalar_mul hϖ
-    (zpowers_scalar_le_centralizer ϖ _ (Subgroup.mem_zpowers _)) h.property
-  exact ⟨⟨g, zpowers_scalar_le_centralizer ϖ _ hg⟩, hg, ⟨c, hc.elim And.left And.left⟩, hc,
-    Subtype.ext hgc⟩
 
 /-- The orbital integral of the Euler–Poincaré function at an elliptic element, over the quotient by
 the powers of a scalar matrix instead of the full centralizer. -/
@@ -265,11 +169,9 @@ private theorem integral_orbitalMeasure_count_eulerPoincareFunction_of_irreducib
     hasOrbitCutoff_of_properSMul
   have := (Subgroup.zpowers (scalar (Fin 2) ϖ)).countable_of_discreteTopology
   have hΓT := zpowers_scalar_le_centralizer ϖ {γ}
+  obtain ⟨C, -, hC, hTC⟩ := exists_isCompact_centralizer_subset_zpowers_scalar_mul hγ hϖ
   have := isFiniteMeasureOnCompacts_orbitalMeasure μ count hΓT
-    (GeneralLinearGroup.isClosed_conjugatesOf_of_squarefree_charpoly hγ.squarefree)
-    ((isCompact_setOf_mem_centralizer_and_normalizedValuation_det_eq hγ 0).union
-      (isCompact_setOf_mem_centralizer_and_normalizedValuation_det_eq hγ 1))
-    (subset_zpowers_scalar_mul hϖ (hΓT (Subgroup.mem_zpowers _)))
+    (GeneralLinearGroup.isClosed_conjugatesOf_of_squarefree_charpoly hγ.squarefree) hC hTC
   refine integral_orbitalMeasure_eulerPoincareFunction_of_finite hΓT
     (graph_isTree (by simp)) isLocallyConstant_glToGraphIso_apply hvw
     (fun x y hxy ↦ exists_glToGraphIso_apply_eq_of_adj hvw hxy) ?_

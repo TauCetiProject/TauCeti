@@ -145,6 +145,7 @@ theorem fullLattices.val_linearEquiv_smul_eq_map (g : V ≃ₗ[K] V) (L : fullLa
   Submodule.ext fun _ => Iff.rfl
 
 /-- Scalar automorphisms act on full lattices by homotheties. -/
+@[simp]
 theorem fullLattices.smulOfUnit_smul (a : Kˣ) (L : fullLattices O K V) :
     (LinearEquiv.smulOfUnit a : V ≃ₗ[K] V) • L = a • L :=
   -- `LinearEquiv.smulOfUnit a` is defined as the action of `a` on `V`, so both translates of `L`

@@ -31,10 +31,11 @@ an Euler characteristic of the fixed points of `γ`. The count is organized by a
 `P a b` read as "`b` is the parent of `a`", for which every edge joins a vertex to its parent. If
 every vertex has exactly one parent and `P` is invariant under `γ`, the edges and vertices
 stabilized by `γ` match, and the orbital integral vanishes. If a set `O` of vertices has no parent,
-the fixed vertices in `O` remain.
+the fixed vertices in `O` remain. Both statements assume that the stabilizer of `v` has finite
+orbital measure.
 
-When `X` is a tree and `γ` preserves a finite set of vertices, it fixes a vertex, which serves as
-the root, or it inverts exactly one edge. In both cases the orbital integral, for a
+When `X` is a tree and `γ` preserves a nonempty finite set of vertices, it fixes a vertex, which
+serves as the root, or it inverts exactly one edge. In both cases the orbital integral, for a
 subgroup `H` acting trivially on `X`, is minus the volume of the set of `x ∈ H \ G` that fix `v` and
 `w`, if `v` has finitely many neighbours and the orbital measures of the sets of elements which fix
 `v` and which swap `v` and `w` are finite.
@@ -122,7 +123,7 @@ theorem integral_eulerPoincareFunction (hρ : ∀ x, IsLocallyConstant fun g ↦
   have h2 : MeasurableSet {g | ρ g v = w ∧ ρ g w = v} :=
     (isOpen_setOf_apply_apply hρ v w fun a b ↦ a = w ∧ b = v).measurableSet
   have h3 : MeasurableSet {g | ρ g v = v} :=
-    (isOpen_setOf_apply_apply hρ v w fun a _ ↦ a = v).measurableSet
+    ((hρ v).isOpen_fiber v).measurableSet
   have i1 : Integrable ({g | ρ g v = v ∧ ρ g w = w}.indicator (1 : G → ℝ)) κ :=
     (integrable_indicator_iff h1).2 <| integrableOn_const
       (ne_top_of_le_ne_top hv (measure_mono fun g hg ↦ hg.1)) (C := (1 : ℝ))
@@ -138,6 +139,11 @@ theorem integral_eulerPoincareFunction (hρ : ∀ x, IsLocallyConstant fun g ↦
 end Topology
 
 section Orbital
+
+/-- The cardinality of a finite type as an extended nonnegative real. -/
+private theorem toENNReal_card_eq_natCard (α : Type*) [Finite α] :
+    (ENat.card α : ENNReal) = Nat.card α := by
+  rw [ENat.card_eq_coe_natCard, ENat.toENNReal_coe]
 
 variable [TopologicalSpace G] [IsTopologicalGroup G] [SecondCountableTopology G]
   [MeasurableSpace G] [BorelSpace G] {H : Subgroup G} {γ : G} {μ : Measure G} {ν : Measure H}
@@ -155,6 +161,12 @@ theorem orbitalMeasure_setOf_apply_apply (hH : H ≤ Subgroup.centralizer {γ})
     rw [← (ρ x).injective.eq_iff, ← RelIso.mul_apply, ← map_mul, ← RelIso.mul_apply, ← map_mul]
     simp [mul_assoc]
   simp only [mem_preimage, mem_ofPred_eq, h]
+
+/-- The orbital mass of a set of elements described by the image of `v`. -/
+theorem orbitalMeasure_setOf_apply_eq (hH : H ≤ Subgroup.centralizer {γ})
+    (hρ : ∀ x, IsLocallyConstant fun g ↦ ρ g x) (v a : V) :
+    μ.orbitalMeasure ν hH {g | ρ g v = a} = ν.cutoffMeasure μ {x | ρ γ (ρ x v) = ρ x a} := by
+  simpa only [and_self] using orbitalMeasure_setOf_apply_apply (μ := μ) (ν := ν) hH hρ v v a a
 
 variable [SFinite μ] [SMulInvariantMeasure H G μ] [μ.IsMulRightInvariant] [SFinite ν]
   [ν.IsInvInvariant] [HasOrbitCutoff ν G]
@@ -233,9 +245,7 @@ private theorem integral_orbitalMeasure_eulerPoincareFunction_of_count
     (hB' : {x | ρ γ (ρ x v) = ρ x w ∧ ρ γ (ρ x w) = ρ x v} = ∅) :
     ∫ g, eulerPoincareFunction ρ v w g ∂μ.orbitalMeasure ν hH =
       -((Nat.card (X.neighborSet v) : ℝ)⁻¹ * o.toReal) := by
-  have hA' : μ.orbitalMeasure ν hH {g | ρ g v = v} =
-      ν.cutoffMeasure μ {x | ρ γ (ρ x v) = ρ x v} := by
-    simpa using orbitalMeasure_setOf_apply_apply hH hρ v v v v
+  have hA' := orbitalMeasure_setOf_apply_eq (μ := μ) (ν := ν) hH hρ v v
   rw [hA', hA, ENNReal.add_ne_top] at hfin
   rw [integral_eulerPoincareFunction hρ _ (by rw [hA', hA]; exact ENNReal.add_ne_top.2 hfin)
     (by rw [orbitalMeasure_setOf_apply_apply hH hρ, hB', measure_empty]; simp)]
@@ -244,8 +254,8 @@ private theorem integral_orbitalMeasure_eulerPoincareFunction_of_count
   have hN0 : Nonempty (X.neighborSet v) := ⟨⟨w, hvw⟩⟩
   rcases finite_or_infinite (X.neighborSet v) with hN | hN
   · have hN' : (Nat.card (X.neighborSet v) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
-    simp only [ENNReal.toReal_mul, ENat.card_eq_coe_natCard, ENat.toENNReal_coe,
-      ENNReal.toReal_natCast, ENNReal.toReal_ofNat, measure_empty, ENNReal.toReal_zero]
+    simp only [ENNReal.toReal_mul, toENNReal_card_eq_natCard, ENNReal.toReal_natCast,
+      ENNReal.toReal_ofNat, measure_empty, ENNReal.toReal_zero]
     field_simp
     ring
   · -- If `v` has infinitely many neighbours, `c` vanishes since `N c` is finite.
@@ -259,9 +269,9 @@ variable {P : V → V → Prop} {O : Set V}
 /-- **The orbital integral of the Euler–Poincaré function in the presence of parents.** Let `G` act
 on `X`, transitively on oriented edges. Let `P` be a relation, read "`b` is the parent of
 `a`", such that every edge joins a vertex to its parent in exactly one way, the vertices of `O` have
-no parent and all others have exactly one. If `P` is invariant under `γ` and `H`, the orbital
-integral at `γ` is minus the volume of the set of `x` for which `x v` is fixed by `γ` and lies in
-`O`, divided by the number of neighbours of `v`. -/
+no parent and all others have exactly one. If `P` is invariant under `γ` and `H`, and the stabilizer
+of `v` has finite orbital measure, the orbital integral at `γ` is minus the volume of the set of `x`
+for which `x v` is fixed by `γ` and lies in `O`, divided by the number of neighbours of `v`. -/
 theorem integral_orbitalMeasure_eulerPoincareFunction_of_parent
     (hρ : ∀ x, IsLocallyConstant fun g ↦ ρ g x) (hvw : X.Adj v w)
     (htrans : ∀ a b, X.Adj a b → ∃ g, ρ g v = a ∧ ρ g w = b)
@@ -292,7 +302,7 @@ theorem integral_orbitalMeasure_eulerPoincareFunction_of_parent
     rw [← cutoffMeasure_setOf_exists hρ (fun b hb ↦ htrans v b hb) hQ
       (fun a b h ↦ (hPX a b).2 (.inl h.2)) (fun a b c hb hc ↦ hPu hb.2 hc.2),
       ← measure_union' hdisj
-        (isOpen_setOf_apply_apply hρ v v fun a _ ↦ ρ γ a = a ∧ a ∈ O).measurableSet]
+        (hρ v {a | ρ γ a = a ∧ a ∈ O}).measurableSet]
     congr 1
     ext x
     simp only [Q, mem_union, mem_ofPred_eq, exists_and_left, ← and_or_left]
@@ -316,8 +326,9 @@ theorem integral_orbitalMeasure_eulerPoincareFunction_of_parent
   exact integral_orbitalMeasure_eulerPoincareFunction_of_count hH hρ hvw hfin hA hB hB'
 
 /-- **Vanishing of the orbital integral of the Euler–Poincaré function.** If every vertex has
-exactly one parent, for a parent relation invariant under `γ` and `H`, the orbital integral at `γ`
-is zero. On a tree the vertices pointing towards an end fixed by `γ` and `H` give such a
+exactly one parent, for a parent relation invariant under `γ` and `H`, and the stabilizer of `v` has
+finite orbital measure, the orbital integral at `γ` is zero. On a tree, if `γ` and `H` fix an end,
+taking the parent of a vertex to be its neighbour in the direction of that end gives such a
 relation. -/
 theorem integral_orbitalMeasure_eulerPoincareFunction_eq_zero
     (hρ : ∀ x, IsLocallyConstant fun g ↦ ρ g x) (hvw : X.Adj v w)
@@ -353,7 +364,7 @@ theorem cutoffMeasure_setOf_apply_eq_apply_eq (hX : X.Connected)
         (fun c d d' hd hd' ↦ hd.2.trans hd'.2.symm)
     have hN : Nat.card (X.neighborSet v) ≠ 0 := Nat.card_ne_zero.2 ⟨⟨w, hvw⟩, inferInstance⟩
     have h := (hE hb).symm.trans (hE hb')
-    rw [ENat.card_eq_coe_natCard, ENat.toENNReal_coe] at h
+    rw [toENNReal_card_eq_natCard] at h
     exact (ENNReal.mul_right_inj (Nat.cast_ne_zero.2 hN) (ENNReal.natCast_ne_top _)).1 h
   have key {a : V} (ha : Relation.ReflTransGen X.Adj v a) : ∀ b, X.Adj a b → E a b = E v w := by
     induction ha with
@@ -401,9 +412,9 @@ private theorem integral_orbitalMeasure_eulerPoincareFunction_of_apply_eq (hX : 
     exact ⟨And.right, fun h ↦ ⟨by rw [h, ho], h⟩⟩
   have hN : (Nat.card (X.neighborSet v) : ℝ) ≠ 0 :=
     Nat.cast_ne_zero.2 (Nat.card_ne_zero.2 ⟨⟨w, hvw⟩, inferInstance⟩)
-  rw [hparent, hset, measureReal_def, hcount, hedge, ENNReal.toReal_mul,
-    ENat.card_eq_coe_natCard, ENat.toENNReal_coe, ENNReal.toReal_natCast,
-    inv_mul_cancel_left₀ hN, measureReal_def]
+  rw [hparent, hset, measureReal_def, hcount, hedge, toENNReal_card_eq_natCard]
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, measureReal_def]
+  field_simp
 
 /-- The case of `integral_orbitalMeasure_eulerPoincareFunction_of_finite` where `γ` inverts an
 edge. -/
@@ -424,8 +435,6 @@ private theorem integral_orbitalMeasure_eulerPoincareFunction_of_adj_swap (hX : 
     hX.apply_ne_self_of_adj_apply (ρ γ) (ha.symm ▸ hab) _
   have hA : {x | ρ γ (ρ x v) = ρ x v ∧ ρ γ (ρ x w) = ρ x w} = ∅ :=
     eq_empty_iff_forall_notMem.2 fun x hx ↦ hfix x v hx.1
-  have hA' : {x | ρ γ (ρ x v) = ρ x v ∧ ρ γ (ρ x v) = ρ x v} = ∅ :=
-    eq_empty_iff_forall_notMem.2 fun x hx ↦ hfix x v hx.1
   have hdisj : Disjoint {x | ρ x v = a ∧ ρ x w = b} {x | ρ x v = b ∧ ρ x w = a} :=
     disjoint_left.2 fun x hx hx' ↦ hab.ne (hx.1.symm.trans hx'.1)
   have hB : {x | ρ γ (ρ x v) = ρ x w ∧ ρ γ (ρ x w) = ρ x v} =
@@ -435,9 +444,7 @@ private theorem integral_orbitalMeasure_eulerPoincareFunction_of_adj_swap (hX : 
       hx.1 hx.2, ?_⟩
     rintro (⟨h, h'⟩ | ⟨h, h'⟩) <;> simp [h, h', ha, hb]
   have hAv : μ.orbitalMeasure ν hH {g | ρ g v = v} = 0 := by
-    have h := orbitalMeasure_setOf_apply_apply (μ := μ) (ν := ν) hH hρ v v v v
-    rw [hA', measure_empty] at h
-    simpa only [and_self] using h
+    simp [orbitalMeasure_setOf_apply_eq hH hρ, hfix]
   have hB' := orbitalMeasure_setOf_apply_apply (μ := μ) (ν := ν) hH hρ v w w v
   rw [hB, measure_union hdisj (isOpen_setOf_apply_apply hρ v w
     fun c d ↦ c = b ∧ d = a).measurableSet, hedge hab, hedge hab.symm, ← two_mul] at hB'
