@@ -9,9 +9,10 @@ public import Mathlib.Analysis.Normed.Ring.InfiniteSum
 public import Mathlib.Algebra.BigOperators.Fin
 
 import Mathlib.Analysis.Normed.Group.InfiniteSum
+import Mathlib.Topology.Algebra.InfiniteSum.Real
 
 /-!
-# Finite products of absolutely convergent series
+# Products of absolutely convergent series
 
 Let `R` be a normed commutative ring and `f i : β → R`, for `i` in a finite type `ι`, a finite
 family of absolutely summable series. The products `∏ i, f i (x i)` over all tuples `x : ι → β`
@@ -26,12 +27,17 @@ on the number of factors. It computes a series over a lattice `ℤⁿ` whose ter
 coordinates, such as the theta series of the lattice spanned by an orthonormal basis, or a
 product of geometric series.
 
+The file also treats a series `∑ i, g i * (∑ b, u i b) * (∑ d, v i d)` whose terms contain products
+of two series. When it converges absolutely as a triple series, it may be summed over `i` first.
+
 ## Main statements
 
 * `TauCeti.summable_norm_prod_of_summable_norm`: the products `∏ i, f i (x i)` are absolutely
   summable over `x : ι → β`.
 * `TauCeti.hasSum_prod_of_summable_norm`: the products sum to the product of the sums.
 * `TauCeti.prod_tsum_of_summable_norm`: the same statement for `tsum` in a complete ring.
+* `TauCeti.hasSum_mul_mul_tsum_of_summable_norm`: summation over `i` first in the triple series
+  `∑ i, ∑ b, ∑ d, g i * u i b * v i d`.
 -/
 
 public section
@@ -107,5 +113,32 @@ theorem prod_tsum_of_summable_norm [CompleteSpace R] {ι : Type*} [Fintype ι] {
     (hf : ∀ i, Summable fun b ↦ ‖f i b‖) :
     ∏ i, ∑' b, f i b = ∑' x : ι → β, ∏ i, f i (x i) :=
   (hasSum_prod_of_summable_norm (fun i ↦ (hf i).of_norm.hasSum) hf).tsum_eq.symm
+
+/-- **Interchange of summation in a series of products of two series**: let `u i` and `v i` be
+absolutely summable with sums `f i` and `h i`, and let `∑ i, ‖g i‖ (∑ b, ‖u i b‖) (∑ d, ‖v i d‖)`
+converge. If `c (b, d) = ∑ i, g i * u i b * v i d` for all `b` and `d`, then
+`∑ i, g i * f i * h i = ∑ (b, d), c (b, d)`. -/
+theorem hasSum_mul_mul_tsum_of_summable_norm {A : Type*} [NormedRing A] [CompleteSpace A]
+    {ι κ κ' : Type*} {g f h : ι → A} {u : ι → κ → A} {v : ι → κ' → A} {c : κ × κ' → A}
+    (hu : ∀ i, HasSum (u i) (f i)) (hv : ∀ i, HasSum (v i) (h i))
+    (hun : ∀ i, Summable fun b ↦ ‖u i b‖) (hvn : ∀ i, Summable fun d ↦ ‖v i d‖)
+    (hs : Summable fun i ↦ ‖g i‖ * (∑' b, ‖u i b‖) * ∑' d, ‖v i d‖)
+    (hc : ∀ p, HasSum (fun i ↦ g i * u i p.1 * v i p.2) (c p)) :
+    HasSum (fun i ↦ g i * f i * h i) (∑' p, c p) := by
+  have hG : Summable fun q : ι × (κ × κ') ↦ ‖g q.1‖ * (‖u q.1 q.2.1‖ * ‖v q.1 q.2.2‖) := by
+    have huv (i : ι) := (hun i).mul_of_nonneg (hvn i) (fun _ ↦ norm_nonneg _) fun _ ↦ norm_nonneg _
+    refine (summable_prod_of_nonneg fun q ↦ by positivity).2
+      ⟨fun i ↦ (huv i).mul_left ‖g i‖, hs.congr fun i ↦ ?_⟩
+    rw [mul_assoc, (hun i).tsum_mul_tsum (hvn i) (huv i)]
+    exact (tsum_mul_left (a := ‖g i‖)).symm
+  have hF : Summable fun q : ι × (κ × κ') ↦ g q.1 * u q.1 q.2.1 * v q.1 q.2.2 :=
+    .of_norm_bounded hG fun q ↦ by
+      rw [mul_assoc]
+      exact (norm_mul_le _ _).trans (by gcongr; exact norm_mul_le _ _)
+  have h₁ := ((Equiv.prodComm _ _).hasSum_iff.2 hF.hasSum).prod_fiberwise hc
+  rw [h₁.tsum_eq]
+  refine hF.hasSum.prod_fiberwise fun i ↦ ?_
+  simpa only [mul_assoc] using
+    ((hu i).mul (hv i) (summable_mul_of_summable_norm (hun i) (hvn i))).mul_left (g i)
 
 end TauCeti

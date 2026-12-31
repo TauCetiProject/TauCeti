@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
+import TauCeti.RingTheory.Polynomial.Pochhammer
 import Mathlib.Analysis.Normed.Group.Tannery
-import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Topology.Bornology.BoundedOperation
 
 /-!
@@ -45,6 +47,8 @@ B. Braams, `lean-DLMF`, `DLMF/Struve/Asymptotics/BinomialAndAnger.lean` and
   `O(μ⁻²)` away from the poles.
 * `Complex.tendsto_Gamma_mul_Gamma_mul_regularizedHGFun_pair`: convergence to one along
   functions tending to infinity away from the poles.
+* `Complex.exists_norm_ascPochhammer_mul_tsum_norm_coeff_le`: for `|z| < ρ < 1` the majorant
+  series of `(a)ₖ 𝐅(a + k, b + k; c + k; z)` grows at most like `(ρ - |z|)⁻ᵏ`.
 
 ## References
 
@@ -266,5 +270,50 @@ theorem tendsto_Gamma_mul_Gamma_mul_regularizedHGFun_pair {α : Type*} {L : Filt
   have h := ((isBigO_Gamma_mul_Gamma_mul_regularizedHGFun_pair_sub_one a hδ x).comp_tendsto
     (tendsto_inf.2 ⟨hf, tendsto_principal.2 hS⟩)).trans_tendsto (h0.comp hf)
   exact tendsto_sub_nhds_zero_iff.1 h
+
+/-- **Geometric growth of the Gauss series along a diagonal shift of the parameters**: for
+`|z| < ρ < 1`, the sums `|(a)ₖ| ∑ₘ |cₘ zᵐ|`, where `cₘ` are the coefficients of
+`𝐅(a + k, b + k; c + k; ·)`, are at most `C (ρ - |z|)⁻ᵏ` with `C` independent of `k`. -/
+theorem exists_norm_ascPochhammer_mul_tsum_norm_coeff_le (a b c : ℂ) {z : ℂ} {ρ : ℝ}
+    (hz : ‖z‖ < ρ) (hρ : ρ < 1) :
+    ∃ C, ∀ k : ℕ, ‖(ascPochhammer ℂ k).eval a‖ *
+      ∑' m, ‖(regularizedGaussHGFunSeries (a + k) (b + k) (c + k)).coeff m‖ * ‖z‖ ^ m ≤
+        C * (ρ - ‖z‖)⁻¹ ^ k := by
+  have hρ0 : 0 < ρ := (norm_nonneg z).trans_lt hz
+  have hq : |‖z‖ / ρ| < 1 := by rwa [abs_of_nonneg (by positivity), div_lt_one hρ0]
+  -- the numbers `(a)ₙ / Γ(c + n)` are the coefficients of `𝐅(a, 1; c; ·)`
+  have hS := summable_norm_regularizedGaussHGFun a 1 c (z := ρ)
+    (by rwa [norm_real, Real.norm_of_nonneg hρ0.le])
+  set A := ∑' n, ‖(regularizedGaussHGFunSeries a 1 c).coeff n * (ρ : ℂ) ^ n‖
+  have hA (n : ℕ) : ‖(ascPochhammer ℂ n).eval a / Gamma (c + n)‖ ≤ A * (ρ ^ n)⁻¹ := by
+    rw [← div_eq_mul_inv, le_div_iff₀ (by positivity)]
+    refine le_of_eq_of_le ?_ (hS.le_tsum n fun _ _ ↦ norm_nonneg _)
+    rw [coeff_regularizedGaussHGFunSeries, ascPochhammer_eval_one, norm_mul, norm_pow, norm_real,
+      Real.norm_of_nonneg hρ0.le, mul_comm (n ! : ℂ), mul_div_mul_right _ _
+        (Nat.cast_ne_zero.2 n.factorial_ne_zero)]
+  refine ⟨A * (1 - ‖z‖ / ρ) ^ (-‖b‖), fun k ↦ ?_⟩
+  have hterm (m : ℕ) : ‖(ascPochhammer ℂ k).eval a‖ *
+      (‖(regularizedGaussHGFunSeries (a + k) (b + k) (c + k)).coeff m‖ * ‖z‖ ^ m) ≤
+        A * (ρ ^ k)⁻¹ * (Ring.multichoose (‖b‖ + k) m * (‖z‖ / ρ) ^ m) := by
+    have hb := TauCeti.norm_eval_ascPochhammer_div_factorial_le (w := b + k) (r := ‖b‖ + k)
+      ((norm_add_le _ _).trans (by simp)) m
+    calc _ = ‖(ascPochhammer ℂ (k + m)).eval a / Gamma (c + (k + m : ℕ))‖ *
+          ‖(ascPochhammer ℂ m).eval (b + k) / (m ! : ℂ)‖ * ‖z‖ ^ m := by
+          rw [← mul_assoc, ← norm_mul, ← norm_mul, coeff_regularizedGaussHGFunSeries,
+            TauCeti.ascPochhammer_add_eval, Nat.cast_add, add_assoc]
+          ring_nf
+      _ ≤ A * (ρ ^ (k + m))⁻¹ * Ring.multichoose (‖b‖ + k) m * ‖z‖ ^ m := by
+          gcongr
+          exact hA _
+      _ = _ := by rw [pow_add, div_pow]; ring
+  have hsum := (TauCeti.hasSum_multichoose_mul_geometric_of_abs_lt_one (r := ‖b‖ + k) hq).mul_left
+    (A * (ρ ^ k)⁻¹)
+  have hq' : 0 < 1 - ‖z‖ / ρ := sub_pos.2 (abs_lt.1 hq).2
+  rw [← tsum_mul_left]
+  refine (Summable.tsum_le_tsum hterm (.of_nonneg_of_le (fun m ↦ by positivity) hterm hsum.summable)
+    hsum.summable).trans_eq ?_
+  rw [hsum.tsum_eq, Real.rpow_add_natCast hq'.ne', Real.rpow_neg hq'.le,
+    show ρ - ‖z‖ = ρ * (1 - ‖z‖ / ρ) by field_simp, mul_inv, mul_pow, inv_pow, inv_pow]
+  ring
 
 end Complex
