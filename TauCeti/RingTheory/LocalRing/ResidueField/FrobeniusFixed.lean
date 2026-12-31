@@ -11,8 +11,12 @@ public import Mathlib.Topology.Algebra.IsUniformGroup.Defs
 public import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
 public import TauCeti.FieldTheory.Finite.Frobenius
 
+import Mathlib.Analysis.Normed.Group.Ultra
+import TauCeti.Algebra.GroupWithZero.Units.Finite
+import TauCeti.Analysis.Normed.Ring.CompatibleNorm
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
+import TauCeti.Topology.MetricSpace.Contracting
 import TauCeti.Topology.Separation.Basic
 
 /-!
@@ -20,18 +24,21 @@ import TauCeti.Topology.Separation.Basic
 
 Let `O` be a local ring whose residue field `κ` is finite with `q` elements, and let `A` be an
 `O`-algebra in which the maximal ideal of `O` vanishes, that is, a `κ`-algebra. The `q`-th power map
-of `A` is a map of `O`-algebras, and its fixed points form a subalgebra. Geometrically these are the
-locally constant functions with values in `κ`: if the spectrum of `A` is connected, then the
-subalgebra is the image of `O`. For a given `κ`-algebra structure on `A` this is
+of `A` is a map of `O`-algebras, the Frobenius, and its fixed points form a subalgebra.
+Geometrically these are the locally constant functions with values in `κ`: if the spectrum of `A` is
+connected, then the subalgebra is the image of `O`. For a given `κ`-algebra structure on `A` the
+Frobenius is `FiniteField.frobeniusAlgHom κ A`, and the subalgebra is
 `TauCeti.FiniteField.frobeniusFixedSubalgebra κ A 1`; here `A` is only an `O`-algebra, and the
 fixed points are an `O`-subalgebra.
 
-Suppose that `A` is complete for a power-multiplicative ring seminorm `f`. Then the fixed points are
-discrete in a strong sense: if `f(a ^ q - a) < 1`, then there is a solution of `e ^ q = e` at
-distance at most `f(a ^ q - a)` from `a`, namely the limit of the powers `a ^ (q ^ n)`.
+Suppose that `A` is complete for a power-multiplicative ring seminorm `f`. Then every `a` has a
+solution of `e ^ q = e` at distance at most `f(a ^ q - a)`. If `f(a ^ q - a) < 1`, this is the fixed
+point of the `q`-th power map, which is a contraction of the ball of radius `f(a ^ q - a)` around
+`a`. Otherwise one can take `e = 0`.
 
 ## Main definitions
 
+* `IsLocalRing.frobeniusAlgHom`: the `q`-th power map as a map of `O`-algebras.
 * `IsLocalRing.frobeniusFixedSubalgebra`: the subalgebra of solutions of `a ^ q = a`.
 * `IsLocalRing.frobeniusFixedSubalgebraMap`: its functoriality in `A`.
 
@@ -47,50 +54,68 @@ distance at most `f(a ^ q - a)` from `a`, namely the limit of the powers `a ^ (q
   solutions.
 -/
 
-public section
+public noncomputable section
 
-open Filter IsLocalRing Topology
+open IsLocalRing Topology
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {A : Type*}
-  [CommRing A] [Algebra O A]
 
 local notation "q" => Nat.card (ResidueField O)
 
 namespace IsLocalRing
 
+section CommSemiring
+
+variable [CommSemiring A] [Algebra O A]
+
+omit [Finite (ResidueField O)] in
+/-- If a generator of the maximal ideal of `O` vanishes in `A`, then so does the maximal ideal. This
+is the hypothesis of `IsLocalRing.frobeniusAlgHom` and `IsLocalRing.frobeniusFixedSubalgebra`. -/
+theorem maximalIdeal_le_ker_algebraMap {π : O} (h : maximalIdeal O ≤ Ideal.span {π})
+    (hπ : algebraMap O A π = 0) : maximalIdeal O ≤ RingHom.ker (algebraMap O A) :=
+  h.trans ((Ideal.span_singleton_le_iff_mem _).2 hπ)
+
+/-- **The Frobenius `a ↦ a ^ q`** of an algebra `A` over a local ring `O`, whose residue field is
+finite with `q` elements and whose maximal ideal vanishes in `A`, as a map of `O`-algebras. -/
+def frobeniusAlgHom (h : maximalIdeal O ≤ RingHom.ker (algebraMap O A)) : A →ₐ[O] A where
+  __ := powMonoidHom q
+  map_zero' := zero_pow Nat.card_pos.ne'
+  map_add' a b := by simpa using add_pow_natCard_residueField_pow h a b 1
+  commutes' x := by
+    have hx := congrArg (TauCeti.residueFieldLift (algebraMap O A) h)
+      (TauCeti.pow_natCard (residue O x))
+    rw [map_pow, TauCeti.residueFieldLift_residue] at hx
+    simpa using hx
+
+@[simp]
+theorem frobeniusAlgHom_apply (h : maximalIdeal O ≤ RingHom.ker (algebraMap O A)) (a : A) :
+    frobeniusAlgHom h a = a ^ q :=
+  (rfl)
+
+/-- The `n`-th iterate of the Frobenius is `a ↦ a ^ (q ^ n)`. -/
+@[simp]
+theorem frobeniusAlgHom_pow_apply (h : maximalIdeal O ≤ RingHom.ker (algebraMap O A)) (n : ℕ)
+    (a : A) : (frobeniusAlgHom h ^ n) a = a ^ q ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ', AlgHom.mul_apply, ih, frobeniusAlgHom_apply, ← pow_mul, pow_succ]
+
 /-- **The solutions of `a ^ q = a`** in an algebra `A` over a local ring `O`, whose residue field is
-finite with `q` elements and whose maximal ideal vanishes in `A`, as an `O`-subalgebra. -/
+finite with `q` elements and whose maximal ideal vanishes in `A`, as an `O`-subalgebra: the
+equalizer of the Frobenius with the identity. -/
 def frobeniusFixedSubalgebra (h : maximalIdeal O ≤ RingHom.ker (algebraMap O A)) :
-    Subalgebra O A where
-  carrier := {a | a ^ q = a}
-  mul_mem' {a b} ha hb := by
-    rw [Set.mem_ofPred_eq] at ha hb ⊢
-    rw [mul_pow, ha, hb]
-  add_mem' {a b} ha hb := by
-    rw [Set.mem_ofPred_eq] at ha hb ⊢
-    simpa [ha, hb] using add_pow_natCard_residueField_pow h a b 1
-  algebraMap_mem' x := by
-    rw [Set.mem_ofPred_eq, ← map_pow, ← sub_eq_zero, ← map_sub]
-    exact h (pow_natCard_residueField_sub_self_mem_maximalIdeal x)
+    Subalgebra O A :=
+  AlgHom.equalizer (frobeniusAlgHom h) (AlgHom.id O A)
 
 variable {h : maximalIdeal O ≤ RingHom.ker (algebraMap O A)}
 
 @[simp]
-theorem mem_frobeniusFixedSubalgebra {a : A} : a ∈ frobeniusFixedSubalgebra h ↔ a ^ q = a :=
-  Iff.rfl
-
-/-- If `A` is an algebra over the residue field `κ`, then the solutions of `a ^ q = a` are the
-elements fixed by the Frobenius of `A` over `κ`. -/
-theorem restrictScalars_frobeniusFixedSubalgebra [Fintype (ResidueField O)]
-    [Algebra (ResidueField O) A] [IsScalarTower O (ResidueField O) A] :
-    (TauCeti.FiniteField.frobeniusFixedSubalgebra (ResidueField O) A 1).restrictScalars O =
-      frobeniusFixedSubalgebra h := by
-  ext a
-  simp
+theorem mem_frobeniusFixedSubalgebra {a : A} : a ∈ frobeniusFixedSubalgebra h ↔ a ^ q = a := by
+  rw [frobeniusFixedSubalgebra, AlgHom.mem_equalizer, frobeniusAlgHom_apply, AlgHom.id_apply]
 
 section Map
 
-variable {A' : Type*} [CommRing A'] [Algebra O A']
+variable {A' : Type*} [CommSemiring A'] [Algebra O A']
   {h' : maximalIdeal O ≤ RingHom.ker (algebraMap O A')}
 
 /-- Maps of `O`-algebras preserve the solutions of `a ^ q = a`. -/
@@ -117,15 +142,33 @@ theorem frobeniusFixedSubalgebraMap_id :
     frobeniusFixedSubalgebraMap (h := h) (h' := h) (AlgHom.id O A) = AlgHom.id O _ :=
   AlgHom.ext fun a ↦ Subtype.ext (by simp)
 
-/-- The induced maps between the subalgebras of solutions of `a ^ q = a` preserve composition. -/
+/-- The induced maps between the subalgebras of solutions of `a ^ q = a` preserve composition. The
+maximal ideal of `O` vanishes in the algebra `A'` in the middle because it vanishes in `A`. -/
 @[simp]
-theorem frobeniusFixedSubalgebraMap_comp {A'' : Type*} [CommRing A''] [Algebra O A'']
+theorem frobeniusFixedSubalgebraMap_comp {A'' : Type*} [CommSemiring A''] [Algebra O A'']
     {h'' : maximalIdeal O ≤ RingHom.ker (algebraMap O A'')} (g : A →ₐ[O] A') (g' : A' →ₐ[O] A'') :
     frobeniusFixedSubalgebraMap (h := h) (h' := h'') (g'.comp g) =
-      (frobeniusFixedSubalgebraMap (h := h') g').comp (frobeniusFixedSubalgebraMap g) :=
+      (frobeniusFixedSubalgebraMap
+        (h := fun x hx ↦ by rw [RingHom.mem_ker, ← g.commutes, h hx, map_zero]) g').comp
+          (frobeniusFixedSubalgebraMap g) :=
   AlgHom.ext fun a ↦ Subtype.ext (by simp)
 
 end Map
+
+end CommSemiring
+
+section CommRing
+
+variable [CommRing A] [Algebra O A] {h : maximalIdeal O ≤ RingHom.ker (algebraMap O A)}
+
+/-- If `A` is an algebra over the residue field `κ`, then the solutions of `a ^ q = a` are the
+elements fixed by the Frobenius of `A` over `κ`. -/
+theorem restrictScalars_frobeniusFixedSubalgebra [Fintype (ResidueField O)]
+    [Algebra (ResidueField O) A] [IsScalarTower O (ResidueField O) A] :
+    (TauCeti.FiniteField.frobeniusFixedSubalgebra (ResidueField O) A 1).restrictScalars O =
+      frobeniusFixedSubalgebra h := by
+  ext a
+  simp
 
 /-- If the spectrum of `A` is connected, then the solutions of `a ^ q = a` are the images of the
 elements of `O`. -/
@@ -139,61 +182,69 @@ theorem frobeniusFixedSubalgebra_eq_bot [PreconnectedSpace (PrimeSpectrum A)] :
   rw [RingHom.algebraMap_toAlgebra, TauCeti.residueFieldLift_residue]
   exact algebraMap_mem _ y
 
+end CommRing
+
 end IsLocalRing
 
-/-- A power-multiplicative real function is at most `1` on the solutions of `a ^ q = a`. -/
-theorem IsPowMul.apply_le_one_of_mem_frobeniusFixedSubalgebra {f : A → ℝ} (hpow : IsPowMul f)
-    {h : maximalIdeal O ≤ RingHom.ker (algebraMap O A)} {a : A}
+/-- A power-multiplicative function is at most `1` on the solutions of `a ^ q = a`. -/
+theorem IsPowMul.apply_le_one_of_mem_frobeniusFixedSubalgebra [CommSemiring A] [Algebra O A]
+    {Γ : Type*} [MonoidWithZero Γ] [LinearOrder Γ] [ZeroLEOneClass Γ] [PosMulStrictMono Γ]
+    {f : A → Γ} (hpow : IsPowMul f) {h : maximalIdeal O ≤ RingHom.ker (algebraMap O A)} {a : A}
     (ha : a ∈ frobeniusFixedSubalgebra h) : f a ≤ 1 :=
   hpow.apply_le_one_of_pow_eq_self Finite.one_lt_card (mem_frobeniusFixedSubalgebra.1 ha)
 
 /-- **Approximate solutions of `a ^ q = a` are close to solutions.** Let `A` be complete and
-separated for a power-multiplicative ring seminorm `f`. If `f(a ^ q - a) < 1`, then there is a
-solution of `e ^ q = e` with `f(a - e) ≤ f(a ^ q - a)`. -/
-theorem IsPowMul.exists_mem_frobeniusFixedSubalgebra_apply_sub_le {F : Type*}
-    [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} (hpow : IsPowMul f)
+separated for a power-multiplicative ring seminorm `f`. Then for every `a` there is a solution of
+`e ^ q = e` with `f(a - e) ≤ f(a ^ q - a)`. -/
+theorem IsPowMul.exists_mem_frobeniusFixedSubalgebra_apply_sub_le [CommRing A] [Algebra O A]
+    {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} (hpow : IsPowMul f)
     (h : maximalIdeal O ≤ RingHom.ker (algebraMap O A))
     [UniformSpace A] [IsUniformAddGroup A] [CompleteSpace A] [T0Space A]
-    (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) {a : A}
-    (ha : f (a ^ q - a) < 1) :
+    (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε}) (a : A) :
     ∃ e ∈ frobeniusFixedSubalgebra h, f (a - e) ≤ f (a ^ q - a) := by
   have hq : 1 < q := Finite.one_lt_card
   have hna : IsNonarchimedean f := hpow.isNonarchimedean_of_forall_natCast_le_one fun n ↦ by
     simpa using hpow.apply_le_one_of_mem_frobeniusFixedSubalgebra
       (algebraMap_mem (frobeniusFixedSubalgebra h) (n : O))
-  set δ := f (a ^ q - a)
-  have hδ : 0 ≤ δ := apply_nonneg f _
-  have hsub (x y z : A) : f (x - z) ≤ max (f (x - y)) (f (y - z)) := by
-    simpa using hna (x - y) (y - z)
-  -- The differences of the sequence `a ^ (q ^ n)` are powers of `a ^ q - a`.
-  have hstep (n : ℕ) : f (a ^ q ^ n - a ^ q ^ (n + 1)) = δ ^ q ^ n := by
-    rw [map_sub_rev, pow_succ', pow_mul, ← sub_pow_natCard_residueField_pow h,
-      hpow _ (one_le_pow₀ hq.le)]
-  have hdist {N m : ℕ} (hm : N ≤ m) : f (a ^ q ^ N - a ^ q ^ m) ≤ δ ^ q ^ N := by
-    induction m, hm using Nat.le_induction with
-    | base => simpa using pow_nonneg hδ _
-    | succ m hm ih =>
-      exact (hsub _ (a ^ q ^ m) _).trans (max_le ih ((hstep m).trans_le
-        (pow_le_pow_of_le_one hδ ha.le (Nat.pow_le_pow_right hq.le hm))))
-  have hcau : CauchySeq fun n ↦ a ^ q ^ n := by
-    refine hf.uniformity_of_nhds_zero.cauchySeq_iff'.2 fun ε hε ↦ ?_
-    obtain ⟨N, hN⟩ := exists_pow_lt_of_lt_one hε ha
-    exact ⟨N, fun n hn ↦ (hdist hn).trans_lt
-      ((pow_le_pow_of_le_one hδ ha.le (Nat.lt_pow_self hq).le).trans_lt hN)⟩
-  obtain ⟨e, he⟩ := cauchySeq_tendsto_of_complete hcau
-  have hlim {ε : ℝ} (hε : 0 < ε) : ∀ᶠ n in atTop, f (a ^ q ^ n - e) < ε :=
-    (tendsto_sub_nhds_zero_iff.2 he).eventually (hf.mem_of_mem hε)
-  refine ⟨e, mem_frobeniusFixedSubalgebra.2 ?_, le_of_forall_gt_imp_ge_of_dense fun ε hε ↦ ?_⟩
-  · have h0 : f (e ^ q - e) = 0 := by
-      refine le_antisymm (le_of_forall_gt_imp_ge_of_dense fun ε hε ↦ ?_) (apply_nonneg f _)
-      obtain ⟨n, hn, hn1, hn'⟩ := ((hlim hε).and ((hlim one_pos).and
-        ((tendsto_add_atTop_nat 1).eventually (hlim hε)))).exists
-      refine (hsub _ (a ^ q ^ (n + 1)) _).trans (max_le ?_ hn'.le)
-      have hpow1 := sub_pow_natCard_residueField_pow h e (a ^ q ^ n) 1
-      rw [pow_one, ← pow_mul, ← pow_succ] at hpow1
-      rw [← hpow1, hpow _ hq.le, map_sub_rev]
-      exact (pow_le_of_le_one (apply_nonneg f _) hn1.le hq.ne_bot).trans hn.le
-    exact sub_eq_zero.1 (hf.eq_of_apply_eq_zero h0)
-  · obtain ⟨n, hn⟩ := (hlim (hδ.trans_lt hε)).exists
-    refine (hsub _ (a ^ q ^ n) _).trans (max_le ?_ hn.le)
-    simpa using (hdist (Nat.zero_le n)).trans (by simpa using hε.le)
+  -- If `f(a ^ q - a) ≥ 1`, then `f(a) ≤ f(a ^ q - a)`, so that one can take `e = 0`.
+  by_cases! ha : 1 ≤ f (a ^ q - a)
+  · refine ⟨0, zero_mem _, ?_⟩
+    rw [sub_zero]
+    by_contra! h1
+    have h2 := hna (a ^ q - a) a
+    rw [sub_add_cancel, hpow a hq.le, max_eq_right h1.le] at h2
+    exact h2.not_gt (lt_self_pow₀ (ha.trans_lt h1) hq)
+  let N : RingNorm A := { RingSeminorm.ofClass f with
+    eq_zero_of_map_eq_zero' := fun _ ↦ hf.eq_of_apply_eq_zero }
+  let : NormedCommRing A :=
+    N.toNormedCommRingOfUniformity (N.uniformity_eq_of_hasBasis_nhds_zero hf)
+  have hnorm (x : A) : ‖x‖ = f x := N.norm_toNormedCommRingOfUniformity _ x
+  have : IsUltrametricDist A := IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm
+    fun x y ↦ by simpa only [hnorm] using hna x y
+  rw [← hnorm] at ha
+  set δ := ‖a ^ q - a‖
+  have hsub (x y : A) : ‖x ^ q - y ^ q‖ = ‖x - y‖ ^ q := by
+    have hxy := sub_pow_natCard_residueField_pow h x y 1
+    rw [pow_one] at hxy
+    rw [← hxy, hnorm, hnorm, hpow _ hq.le]
+  -- The `q`-th power map is a contraction of the closed ball of radius `δ` around `a`.
+  have hball {x y : A} (hx : x ∈ Metric.closedBall a δ) (hy : y ∈ Metric.closedBall a δ) :
+      ‖x - y‖ ≤ δ := by
+    rw [← dist_eq_norm]
+    exact (dist_triangle_max x a y).trans (max_le hx (Metric.mem_closedBall'.1 hy))
+  have hlip : LipschitzOnWith (‖a ^ q - a‖₊ ^ (q - 1)) (· ^ q) (Metric.closedBall a δ) :=
+    .of_dist_le_mul fun x hx y hy ↦ by
+      rw [dist_eq_norm, dist_eq_norm, hsub, ← pow_sub_one_mul (Nat.ne_zero_of_lt hq)]
+      push_cast
+      gcongr
+      exact hball hx hy
+  have hmaps : Set.MapsTo (· ^ q) (Metric.closedBall a δ) (Metric.closedBall a δ) := fun x hx ↦ by
+    refine (dist_triangle_max _ (a ^ q) _).trans (max_le ?_ (dist_eq_norm _ _).le)
+    rw [dist_eq_norm, hsub, ← dist_eq_norm]
+    exact (pow_le_pow_left₀ dist_nonneg hx q).trans
+      (pow_le_of_le_one (norm_nonneg _) ha.le (Nat.ne_zero_of_lt hq))
+  obtain ⟨e, he, hfix, -⟩ := hlip.exists_unique_isFixedPt_of_mapsTo
+    (pow_lt_one₀ (M₀ := NNReal) zero_le ha (Nat.sub_pos_of_lt hq).ne') hmaps subset_rfl
+    Metric.isClosed_closedBall.isComplete (Metric.nonempty_closedBall.2 (norm_nonneg _))
+  refine ⟨e, mem_frobeniusFixedSubalgebra.2 hfix, ?_⟩
+  simpa only [← hnorm, dist_eq_norm] using Metric.mem_closedBall'.1 he

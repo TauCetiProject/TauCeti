@@ -79,6 +79,8 @@ uniform and its power-bounded elements form the unit ball.
   and `B_[r,s]` is uniform.
 * `TauCeti.RamifiedWittVector.norm_toIntervalRing_le_one`: the image of `W(A⁺)` lies in the unit
   ball.
+* `TauCeti.RamifiedWittVector.toIntervalRing_injective`: `W(A⁺)` embeds into `B_[r,s]` if `f`
+  vanishes only at `0` on `A⁺`.
 * `TauCeti.RamifiedWittVector.min_gaussTerm_mul_norm_le_intervalRing`: a lower bound for `‖ξ x‖` for
   a bounded vector `ξ` such that `f` is multiplicative at one of its coordinates.
 
@@ -505,6 +507,17 @@ theorem norm_toIntervalRing_verschiebung_pow_le (n : ℕ) (x : W A') :
 elements by `coe_powerBoundedSubring_intervalRing`. -/
 theorem norm_toIntervalRing_le_one (x : W A') : ‖toIntervalRing hpow hπ hc hr hs hA' x‖ ≤ 1 := by
   simpa using norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hA' 0 x
+
+/-- If `f` vanishes only at `0` on `A⁺`, then `W(A⁺)` embeds into `B_[r,s]`. -/
+theorem toIntervalRing_injective (hdef : ∀ a ∈ A', f a = 0 → a = 0) :
+    Function.Injective (toIntervalRing hpow hπ hc hr hs hA') := by
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ ?_
+  rw [← norm_eq_zero, toIntervalRing_apply, norm_algebraMap_intervalRing] at hx
+  have h0 := (gaussNorm_eq_zero_iff_forall hc.1 hr (hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ
+    (mapBounded _ _ hπ hA' x).property hc.1.le hc.2.le hr.le)).1
+      (((le_max_left _ _).trans hx.le).antisymm (gaussNorm_nonneg (apply_nonneg f) _))
+  ext n
+  simpa using hdef _ (x.coeff n).property (by simpa using h0 n)
 
 /-- **Denominators.** Suppose that `A⁺` contains `{f < 1}`, and let `f(ϖ) < 1`. Every element of the
 ring of bounded vectors with `π` inverted becomes a bounded vector after multiplication by a power

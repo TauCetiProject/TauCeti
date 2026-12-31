@@ -42,7 +42,9 @@ larger of the two monomials by the factor `c`, the value of `π`, and there is a
   `TauCeti.RamifiedWittVector.norm_sum_teichmullerMonomial`: it is the largest of these norms;
   `TauCeti.RamifiedWittVector.norm_tsum_teichmullerMonomial`: the norm of a convergent series of
   monomials is the supremum of the norms of its terms.
-* `TauCeti.RamifiedWittVector.exists_norm_sub_sum_teichmullerMonomial_lt`: if the `q`-th power
+* `TauCeti.RamifiedWittVector.exists_norm_sub_sum_boundedVerschiebung_pow_lt`: the finite sums of
+  the terms `π⁻ᴺ V ^ k [a]` are dense;
+  `TauCeti.RamifiedWittVector.exists_norm_sub_sum_teichmullerMonomial_lt`: if the `q`-th power
   map of `A` is surjective, the finite sums of monomials are dense.
 * `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_sub_teichmullerMonomial_sub_le`,
   `TauCeti.RamifiedWittVector.norm_teichmullerMonomial_add_sub_sub_le_of_forall`: the two estimates
@@ -169,6 +171,12 @@ theorem teichmullerMonomial_natCast (n : ℕ) (a : A) :
     simp
   rw [h, map_mul, map_pow, ← IsScalarTower.algebraMap_apply, ← teichmullerMonomial_zero_left,
     algebraMap_self_pow_mul_teichmullerMonomial, zero_add]
+
+/-- The bounded vector `V ^ k [a ^ (qᵏ)]` is `πᵏ [a]`, so that its product with `πⁱ` is a
+monomial. -/
+theorem intervalRingUniformizer_zpow_mul_boundedVerschiebung_pow (i : ℤ) (k : ℕ) (a : A) :
+    ((u ^ i : Bˣ) : B) * algebraMap Wᵇ B ((V ^ k) (τ (a ^ q ^ k))) = t (i + k) a := by
+  rw [← teichmullerMonomial_natCast, intervalRingUniformizer_zpow_mul_teichmullerMonomial]
 
 /-- **The norm of a monomial** is `‖πⁱ [a]‖ = cⁱ max (f(a) ^ r, f(a) ^ s)`. -/
 theorem norm_teichmullerMonomial (i : ℤ) (a : A) :
@@ -300,6 +308,16 @@ theorem norm_teichmullerMonomial_le_norm_sum {S : Finset ℤ} (d : ℤ → A) {i
   rw [hterm, hscaled]
   exact max_le_max (key hr) (key hs)
 
+/-- The norm of a finite sum of monomials with different exponents of `π` is at least the norm of
+each term, for a sum over any finite set. -/
+theorem norm_teichmullerMonomial_le_norm_sum_embedding {ι : Type*} {T : Finset ι} (φ : ι ↪ ℤ)
+    (a : ι → A) {k : ι} (hk : k ∈ T) :
+    ‖t (φ k) (a k)‖ ≤ ‖∑ j ∈ T, t (φ j) (a j)‖ := by
+  classical
+  simpa [φ.injective.extend_apply] using norm_teichmullerMonomial_le_norm_sum
+    (hpow := hpow) (hπ := hπ) (hc := hc) (hr := hr) (hs := hs) (Function.extend φ a 0)
+    (Finset.mem_map_of_mem φ hk)
+
 /-- The norm of a finite sum of monomials with different exponents of `π` is the largest norm of
 its terms. -/
 theorem norm_sum_teichmullerMonomial {S : Finset ℤ} (hS : S.Nonempty) (d : ℤ → A) :
@@ -319,12 +337,11 @@ theorem norm_tsum_teichmullerMonomial {d : ℤ → A} (h : Summable fun i ↦ t 
     ‖∑' i, t i (d i)‖ = ⨆ i, ‖t i (d i)‖ :=
   (IsUltrametricDist.norm_tsum_le _).antisymm (ciSup_le (norm_teichmullerMonomial_le_norm_tsum h))
 
-/-- **Finite sums of monomials are dense** in `B_[r,s]` if the `q`-th power map of `A` is
-surjective, for instance if `A` is perfect. The coefficients are chosen to be zero outside the set
-`S` of summation. -/
-theorem exists_norm_sub_sum_teichmullerMonomial_lt (hA : Function.Surjective fun a : A ↦ a ^ q)
-    (b : B) {ε : ℝ} (hε : 0 < ε) :
-    ∃ (S : Finset ℤ) (d : ℤ → A), (∀ i ∉ S, d i = 0) ∧ ‖b - ∑ i ∈ S, t i (d i)‖ < ε := by
+/-- **Finite sums of the terms `π⁻ᴺ V ^ k [a]` are dense** in `B_[r,s]`, for every `A`. If `a` is
+the `qᵏ`-th power of an element `b`, then this term is the monomial `πᵏ⁻ᴺ [b]`. -/
+theorem exists_norm_sub_sum_boundedVerschiebung_pow_lt (b : B) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (N n : ℕ) (a : ℕ → A), ‖b - ∑ k ∈ Finset.range n,
+      ((u ^ (-N : ℤ) : Bˣ) : B) * algebraMap Wᵇ B ((V ^ k) (τ (a k)))‖ < ε := by
   obtain ⟨y, hy⟩ := Completion.denseRange_coe.exists_dist_lt b hε
   obtain ⟨x, N, hxy⟩ := exists_algebraMap_self_pow_mul_coe_eq y
   rw [dist_eq_norm] at hy
@@ -333,28 +350,49 @@ theorem exists_norm_sub_sum_teichmullerMonomial_lt (hA : Function.Surjective fun
   obtain ⟨n, hn⟩ := exists_mul_pow_lt
     (max (gaussNorm f 1 r (x : W A)) (gaussNorm f 1 s (x : W A))) hc.2 (mul_pos hcN hε)
   obtain ⟨z, hxz, hz⟩ := exists_sum_boundedVerschiebung_pow_add_eq _ _ hπ x n
-  choose w hw using fun k : ℕ ↦ hA.iterate k ((x : W A).coeff k)
-  let e (j : ℤ) : A := w (j + N).toNat
-  have he (k : ℕ) : e (k - N) ^ q ^ k = (x : W A).coeff k := by
-    simpa only [e, sub_add_cancel, Int.toNat_natCast, pow_iterate] using hw k
-  let S := Finset.Ico (-N : ℤ) (n - N)
-  refine ⟨S, (S : Set ℤ).indicator e, fun i hi ↦
-    Set.indicator_of_notMem (mt Finset.mem_coe.1 hi) e, ?_⟩
-  have hsum := algebraMap_self_pow_mul_sum_teichmullerMonomial (hpow := hpow) (hπ := hπ) (hc := hc)
-    (hr := hr) (hs := hs) e N n
-  simp only [he] at hsum
-  rw [Finset.sum_indicator_subset_of_eq_zero e t Finset.Subset.rfl teichmullerMonomial_zero_right,
-    ← sub_add_sub_cancel b _ (∑ j ∈ S, t j (e j))]
+  refine ⟨N, n, (x : W A).coeff, ?_⟩
+  rw [← Finset.mul_sum, ← map_sum, ← sub_add_sub_cancel b (y : B)]
   refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hy ?_)
-  refine lt_of_mul_lt_mul_left ?_ hcN.le
-  have hdiff : algebraMap O B π ^ N * ((y : B) - ∑ j ∈ S, t j (e j)) = algebraMap Wᵇ B z := by
-    rw [mul_sub, hxy, hsum, ← map_sub, sub_eq_of_eq_add' hxz.symm]
-  rw [← norm_algebraMap_self_pow_mul_intervalRing, hdiff, norm_algebraMap_intervalRing]
+  have hdiff : (y : B) - ((u ^ (-N : ℤ) : Bˣ) : B) * algebraMap Wᵇ B
+      (∑ k ∈ Finset.range n, (V ^ k) (τ ((x : W A).coeff k))) =
+        ((u ^ (-N : ℤ) : Bˣ) : B) * algebraMap Wᵇ B z := by
+    rw [← sub_eq_of_eq_add' hxz.symm, map_sub, mul_sub, ← hxy, zpow_neg, zpow_natCast,
+      ← coe_intervalRingUniformizer, ← Units.val_pow_eq_pow_val, Units.inv_mul_cancel_left]
+  rw [hdiff, norm_intervalRingUniformizer_zpow_mul, norm_algebraMap_intervalRing, zpow_neg,
+    zpow_natCast, inv_mul_lt_iff₀ hcN]
   calc max (gaussNorm f c r (z : W A)) (gaussNorm f c s (z : W A))
       ≤ c ^ n * max (gaussNorm f 1 r (x : W A)) (gaussNorm f 1 s (x : W A)) := by
         rw [mul_max_of_nonneg _ _ (pow_nonneg hc.1.le n)]
         exact max_le_max (hz hc.1.le hc.2.le hr) (hz hc.1.le hc.2.le hs)
     _ < c ^ N * ε := by rwa [mul_comm]
+
+/-- A finite sum of monomials with different exponents of `π`, indexed by a finite set `T`, as a sum
+over a set of exponents. The coefficients are zero outside this set. -/
+theorem exists_sum_teichmullerMonomial_eq {ι : Type*} (T : Finset ι) (φ : ι ↪ ℤ) (a : ι → A) :
+    ∃ d : ℤ → A, (∀ i ∉ T.map φ, d i = 0) ∧
+      ∑ i ∈ T.map φ, t i (d i) = ∑ k ∈ T, t (φ k) (a k) := by
+  classical
+  refine ⟨((T.map φ : Finset ℤ) : Set ℤ).indicator (Function.extend φ a 0), fun i hi ↦
+    Set.indicator_of_notMem (mt Finset.mem_coe.1 hi) _, ?_⟩
+  rw [Finset.sum_indicator_subset_of_eq_zero _ t Finset.Subset.rfl teichmullerMonomial_zero_right,
+    Finset.sum_map]
+  simp only [φ.injective.extend_apply]
+
+/-- **Finite sums of monomials are dense** in `B_[r,s]` if the `q`-th power map of `A` is
+surjective, for instance if `A` is perfect. The coefficients are chosen to be zero outside the set
+`S` of summation. -/
+theorem exists_norm_sub_sum_teichmullerMonomial_lt (hA : Function.Surjective fun a : A ↦ a ^ q)
+    (b : B) {ε : ℝ} (hε : 0 < ε) :
+    ∃ (S : Finset ℤ) (d : ℤ → A), (∀ i ∉ S, d i = 0) ∧ ‖b - ∑ i ∈ S, t i (d i)‖ < ε := by
+  obtain ⟨N, n, a, hb⟩ := exists_norm_sub_sum_boundedVerschiebung_pow_lt b hε
+  choose w hw using fun k : ℕ ↦ hA.iterate k (a k)
+  obtain ⟨d, hd, hsum⟩ := exists_sum_teichmullerMonomial_eq (hpow := hpow) (hπ := hπ) (hc := hc)
+    (hr := hr) (hs := hs) (Finset.range n) (Nat.castEmbedding.trans (addLeftEmbedding (-N : ℤ))) w
+  refine ⟨_, d, hd, ?_⟩
+  simp only [pow_iterate] at hw
+  rw [hsum]
+  simpa only [← hw, intervalRingUniformizer_zpow_mul_boundedVerschiebung_pow,
+    Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply] using hb
 
 /-! ### The defect of additivity -/
 

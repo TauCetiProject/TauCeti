@@ -211,8 +211,7 @@ theorem frobenius_eq_id_iff :
     have hu : IsUnit (1 - π ^ (q - 1)) := isUnit_one_sub_self_of_mem_nonunits _
       ((mem_maximalIdeal _).1 (Ideal.pow_mem_of_mem _ hπ _ (Nat.sub_pos_of_lt hq)))
     refine (hu.map (algebraMap O A)).mul_left_eq_zero.1 ?_
-    rw [map_sub, map_one, map_pow, mul_sub, mul_one, mul_pow_sub_one (Nat.ne_zero_of_lt hq), h,
-      sub_self]
+    simp [mul_sub, mul_pow_sub_one (Nat.ne_zero_of_lt hq), h]
 
 /-- If `π` maps to `0` in `A` and `A` is perfect, the Frobenius of `W_π(A)` is bijective. -/
 theorem frobenius_bijective [PerfectRing A q] (hπ : algebraMap O A π = 0) :
