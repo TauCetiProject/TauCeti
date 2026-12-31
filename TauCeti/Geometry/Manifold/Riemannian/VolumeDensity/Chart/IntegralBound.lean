@@ -20,12 +20,14 @@ the chart. This is the form for Bochner integrals of
 
 * `TauCeti.exists_setIntegral_inter_preimage_le_mul_setIntegral_comp_extChartAt_symm`: the bound,
   in coordinates given by any linear identification of the model space.
+* `TauCeti.exists_mem_nhds_setIntegral_le_mul_setIntegral_ball_comp_extChartAt_symm`: near every
+  point of a manifold without boundary, the bound by the integral over a coordinate ball.
 -/
 
 public section
 
-open Bundle MeasureTheory Set
-open scoped Manifold
+open Bundle MeasureTheory Metric Set
+open scoped Manifold Topology
 
 namespace TauCeti
 
@@ -65,5 +67,44 @@ theorem exists_setIntegral_inter_preimage_le_mul_setIntegral_comp_extChartAt_sym
       (hle fun x ↦ ENNReal.ofReal (g x))
   · rw [integral_non_aestronglyMeasurable hgm]
     exact mul_nonneg ENNReal.toReal_nonneg (integral_nonneg fun _ ↦ hg _)
+
+/-- **Riemannian integrals near a point are bounded by integrals over a coordinate ball.** Let `L`
+identify the model space with `F`, let `α` be a point of a manifold without boundary, and let `k` be
+a real number. There are a radius `r > 0` such that `L⁻¹` maps the closed ball of radius `k * r`
+about the coordinates of `α` into the chart target at `α`, and a neighbourhood `V` of `α` covered by
+the coordinate ball of radius `r`, such that `∫_V g` is at most a constant multiple, independent of
+`g`, of the integral over that ball of `g` read in the chart, for every continuous `g ≥ 0`. -/
+theorem exists_mem_nhds_setIntegral_le_mul_setIntegral_ball_comp_extChartAt_symm [I.Boundaryless]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasureSpace F] [BorelSpace F]
+    [(volume : Measure F).IsAddHaarMeasure] (L : E ≃L[ℝ] F) (α : M) (k : ℝ) :
+    ∃ r : ℝ, 0 < r ∧
+      MapsTo L.symm (closedBall (L (extChartAt I α α)) (k * r)) (extChartAt I α).target ∧
+      ∃ V ∈ 𝓝 α,
+        (∀ x ∈ V, ∃ y ∈ ball (L (extChartAt I α α)) r, (extChartAt I α).symm (L.symm y) = x) ∧
+        ∃ C : ℝ, 0 ≤ C ∧ ∀ g : M → ℝ, Continuous g → 0 ≤ g →
+          ∫ x in V, g x ∂riemannianVolume I M ≤
+            C * ∫ y in ball (L (extChartAt I α α)) r, g ((extChartAt I α).symm (L.symm y)) := by
+  have : FiniteDimensional ℝ F := L.toLinearEquiv.finiteDimensional
+  have : ProperSpace F := FiniteDimensional.proper_real F
+  set y₀ := L (extChartAt I α α)
+  obtain ⟨ε, hε, hεt⟩ := nhds_basis_closedBall.mem_iff.1
+    (((isOpen_extChartAt_target (I := I) α).preimage L.symm.continuous).mem_nhds
+      (show y₀ ∈ L.symm ⁻¹' (extChartAt I α).target by simp [y₀]))
+  obtain ⟨r, hr, rfl⟩ : ∃ r : ℝ, 0 < r ∧ max k 1 * r = ε :=
+    ⟨ε / max k 1, by positivity, mul_div_cancel₀ _ (by positivity)⟩
+  have hball : ball y₀ r ⊆ closedBall y₀ (max k 1 * r) := ball_subset_closedBall.trans
+    (closedBall_subset_closedBall (le_mul_of_one_le_left hr.le (le_max_right k 1)))
+  have hK := isCompact_closedBall y₀ (max k 1 * r)
+  obtain ⟨C, hC, hle⟩ := exists_setIntegral_inter_preimage_le_mul_setIntegral_comp_extChartAt_symm
+    (I := I) L α isOpen_ball hK hball hεt
+  refine ⟨r, hr, fun y hy ↦ hεt (closedBall_subset_closedBall
+      (mul_le_mul_of_nonneg_right (le_max_left k 1) hr.le) hy), _,
+    (isOpen_extChartAt_preimage' α (L.symm.toHomeomorph.isOpenMap _ isOpen_ball)).mem_nhds
+      ⟨mem_extChartAt_source α, y₀, mem_ball_self hr, L.symm_apply_apply _⟩,
+    fun x ⟨hxs, y, hy, hyx⟩ ↦ ⟨y, hy, ?_⟩, C, hC, fun g hg hg₀ ↦ hle g hg₀ ?_⟩
+  · rw [← (extChartAt I α).left_inv hxs]
+    exact congrArg _ hyx
+  · exact ((hg.comp_continuousOn ((continuousOn_extChartAt_symm α).comp
+      L.symm.continuous.continuousOn hεt)).integrableOn_compact hK).mono_set hball
 
 end TauCeti

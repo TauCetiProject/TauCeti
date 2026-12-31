@@ -126,34 +126,17 @@ private theorem exists_mem_nhds_setIntegral_le_mul_add_of_laplaceBeltrami_le [Li
     ∃ V ∈ 𝓝 z, ∃ C : ℝ, 0 ≤ C ∧ ∀ {u : M → ℝ} {A : ℝ}, ContMDiff I 𝓘(ℝ) 2 u → (∀ x, 0 ≤ u x) →
       0 ≤ A → (∀ x, laplaceBeltrami I u x ≤ A) →
       ∀ x ∈ V, ∫ y in V, u y ∂riemannianVolume I M ≤ C * (u x + A) := by
-  let e := (finBasis ℝ E).euclideanEquivL
-  set z₀ := e (extChartAt I z z)
-  obtain ⟨ε, hε, hεt⟩ := nhds_basis_closedBall.mem_iff.1
-    (((isOpen_extChartAt_target (I := I) z).preimage e.symm.continuous).mem_nhds
-      (show z₀ ∈ e.symm ⁻¹' (extChartAt I z).target by simp [z₀]))
-  obtain ⟨R, hR, rfl⟩ : ∃ R : ℝ, 0 < R ∧ 2 * R = ε := ⟨ε / 2, by positivity, by ring⟩
-  have hBs : ball z₀ R ⊆ closedBall z₀ (2 * R) :=
-    (ball_subset_ball (by linarith)).trans ball_subset_closedBall
-  have hK := isCompact_closedBall z₀ (2 * R)
-  obtain ⟨D, hD, hD'⟩ := exists_setIntegral_inter_preimage_le_mul_setIntegral_comp_extChartAt_symm
-    (I := I) e z isOpen_ball hK hBs hεt
+  obtain ⟨R, hR, hRt, V, hV, hVR, D, hD, hD'⟩ :=
+    exists_mem_nhds_setIntegral_le_mul_setIntegral_ball_comp_extChartAt_symm (I := I)
+      (finBasis ℝ E).euclideanEquivL z 2
   obtain ⟨C, hC, h⟩ :=
-    exists_setIntegral_comp_chartInvMap_le_mul_add_of_laplaceBeltrami_le (I := I) z hR hεt
-  refine ⟨_, (isOpen_extChartAt_preimage' z (e.symm.toHomeomorph.isOpenMap _ isOpen_ball)).mem_nhds
-    ⟨mem_extChartAt_source z, z₀, mem_ball_self hR, e.symm_apply_apply _⟩, D * C, by positivity,
-    fun {u A} hu hu₀ hA hle x ⟨hxs, y, hy, hyx⟩ ↦ ?_⟩
+    exists_setIntegral_comp_chartInvMap_le_mul_add_of_laplaceBeltrami_le (I := I) z hR hRt
+  refine ⟨V, hV, D * C, by positivity, fun {u A} hu hu₀ hA hle x hx ↦ ?_⟩
+  obtain ⟨y, hy, rfl⟩ := hVR x hx
   have key := h hu hu₀ hA hle y hy
-  have hyx' : chartInvMap (I := I) z y = x := by
-    rw [chartInvMap_apply, ← (extChartAt I z).left_inv hxs]
-    exact congrArg _ hyx
-  rw [hyx'] at key
   simp only [chartInvMap_apply] at key
   rw [mul_assoc]
-  have hint : IntegrableOn (fun y ↦ u (chartInvMap (I := I) z y)) (ball z₀ R) :=
-    ((hu.continuous.comp_continuousOn (continuousOn_chartInvMap z hεt)).integrableOn_compact
-      hK).mono_set hBs
-  simp only [chartInvMap_apply] at hint
-  exact (hD' u hu₀ hint).trans (mul_le_mul_of_nonneg_left key hD)
+  exact (hD' u hu.continuous hu₀).trans (mul_le_mul_of_nonneg_left key hD)
 
 /-- **The weak Harnack inequality for the Laplace-Beltrami operator on a compact connected
 manifold.** For a `C¹` Riemannian metric on a compact connected manifold `M` without boundary there

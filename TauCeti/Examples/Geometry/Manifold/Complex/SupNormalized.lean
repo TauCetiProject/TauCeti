@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.EigenvalueFunction.Standard
 public import TauCeti.Geometry.Manifold.Complex.SupNormalized
-import Mathlib.Analysis.InnerProductSpace.Laplacian
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Complex
 import TauCeti.Geometry.Manifold.Complex.FormPowIntegral.Volume
 
 /-!
@@ -67,26 +67,19 @@ section Plane
 theorem complexLaplacian_quadratic (a b c : ℝ) (z : ℂ) :
     complexLaplacian ℂ (standardHermitianMetric ℂ)
       (fun w ↦ a * w.re ^ 2 + b * (w.re ^ 2 + w.im ^ 2) + c) z = a + 2 * b := by
-  have h1 (w : ℂ) : HasFDerivAt (fun w : ℂ ↦ a * w.re ^ 2 + b * (w.re ^ 2 + w.im ^ 2) + c)
-      ((2 * (a + b) * w.re) • reCLM + (2 * b * w.im) • imCLM) w := by
-    have hre : HasFDerivAt (fun w : ℂ ↦ w.re) reCLM w := reCLM.hasFDerivAt
-    have him : HasFDerivAt (fun w : ℂ ↦ w.im) imCLM w := imCLM.hasFDerivAt
-    refine ((((hre.pow 2).const_mul a).add (((hre.pow 2).add (him.pow 2)).const_mul b)).add_const
-      c).congr_fderiv ?_
-    ext v
-    simp
+  have hre : ContDiff ℝ 2 fun w : ℂ ↦ w.re := reCLM.contDiff
+  have him : ContDiff ℝ 2 fun w : ℂ ↦ w.im := imCLM.contDiff
+  have hf : ContDiff ℝ 2 fun w : ℂ ↦ (a + b) * w.re ^ 2 := by fun_prop
+  have hg : ContDiff ℝ 2 fun w : ℂ ↦ b * w.im ^ 2 + c := by fun_prop
+  have hfg : (fun w : ℂ ↦ a * w.re ^ 2 + b * (w.re ^ 2 + w.im ^ 2) + c) =
+      (fun w ↦ (a + b) * w.re ^ 2) + fun w ↦ b * w.im ^ 2 + c := by
+    ext w
+    simp only [Pi.add_apply]
     ring
-  have h2 : HasFDerivAt (fun w : ℂ ↦ (2 * (a + b) * w.re) • reCLM + (2 * b * w.im) • imCLM)
-      (((2 * (a + b)) • reCLM).smulRight reCLM + ((2 * b) • imCLM).smulRight imCLM) z :=
-    ((reCLM.hasFDerivAt.const_mul _).smul_const reCLM).add
-      ((imCLM.hasFDerivAt.const_mul _).smul_const imCLM)
-  have hf : ContDiff ℝ 2 fun w : ℂ ↦ a * w.re ^ 2 + b * (w.re ^ 2 + w.im ^ 2) + c := by
-    have hre : ContDiff ℝ 2 fun w : ℂ ↦ w.re := reCLM.contDiff
-    have him : ContDiff ℝ 2 fun w : ℂ ↦ w.im := imCLM.contDiff
-    fun_prop
-  rw [complexLaplacian_standardHermitianMetric hf.contDiffAt,
-    InnerProductSpace.laplacian_eq_iteratedFDeriv_complexPlane]
-  simp only [iteratedFDeriv_two_apply, funext fun w ↦ (h1 w).fderiv, h2.fderiv]
+  have hφ : ContDiff ℝ 2 fun w : ℂ ↦ a * w.re ^ 2 + b * (w.re ^ 2 + w.im ^ 2) + c := by fun_prop
+  rw [complexLaplacian_standardHermitianMetric hφ.contDiffAt, hfg,
+    hf.contDiffAt.laplacian_add hg.contDiffAt, laplacian_comp_re (fun t ↦ (a + b) * t ^ 2),
+    laplacian_comp_im (fun t ↦ b * t ^ 2 + c)]
   simp
   ring
 

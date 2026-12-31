@@ -131,45 +131,6 @@ variable [MeasurableSpace X] [BorelSpace X] [LindelofSpace X]
   [RiemannianBundle (fun x : X ↦ TangentSpace 𝓘(ℝ, E) x)]
   [IsContinuousRiemannianBundle E (fun x : X ↦ TangentSpace 𝓘(ℝ, E) x)]
 
-/-- Around the point with chart coordinates `L w₀` there is a neighbourhood, covered by the ball of
-radius `r` about `w₀` in the coordinates `L` of the chart, on which Riemannian integrals are bounded
-by Euclidean ones. The chart is defined on the closed ball of radius `3r`. -/
-private theorem exists_mem_nhds_setIntegral_le_mul_setIntegral_ball {F : Type*}
-    [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
-    [MeasurableSpace F] [BorelSpace F] (L : F ≃L[ℂ] E) (z : X) :
-    ∃ (w₀ : F) (r : ℝ), 0 < r ∧ closedBall w₀ (3 * r) ⊆ L ⁻¹' (chartAt E z).target ∧
-      ∃ V ∈ 𝓝 z, (∀ x ∈ V, ∃ w ∈ ball w₀ r, (chartAt E z).symm (L w) = x) ∧
-        ∃ D : ℝ, 0 ≤ D ∧ ∀ u : X → ℝ, Continuous u → (∀ x, 0 ≤ u x) →
-          ∫ y in V, u y ∂riemannianVolume 𝓘(ℝ, E) X ≤
-            D * ∫ w in ball w₀ r, u ((chartAt E z).symm (L w)) := by
-  have : FiniteDimensional ℝ F := FiniteDimensional.complexToReal F
-  set c := chartAt E z
-  let e : E ≃L[ℝ] F := (L.symm.toLinearEquiv.restrictScalars ℝ).toContinuousLinearEquiv
-  have he (w : F) : e.symm w = L w := e.symm_apply_eq.2 (L.symm_apply_apply w).symm
-  have hO : IsOpen (L ⁻¹' c.target) := c.open_target.preimage L.continuous
-  obtain ⟨ε, hε, hεt⟩ := nhds_basis_closedBall.mem_iff.1
-    (hO.mem_nhds (show L.symm (c z) ∈ L ⁻¹' c.target by simp [c]))
-  obtain ⟨r, hr, rfl⟩ : ∃ r : ℝ, 0 < r ∧ 3 * r = ε := ⟨ε / 3, by positivity, by ring⟩
-  set w₀ := L.symm (c z)
-  have hK := isCompact_closedBall w₀ (3 * r)
-  have hball : ball w₀ r ⊆ closedBall w₀ (3 * r) :=
-    (ball_subset_ball (by linarith)).trans ball_subset_closedBall
-  obtain ⟨D, hD, hle⟩ :=
-    exists_setIntegral_inter_preimage_le_mul_setIntegral_comp_extChartAt_symm
-      (I := 𝓘(ℝ, E)) (M := X) e z (V := ball w₀ r) isOpen_ball hK hball
-      (fun w hw ↦ by simpa [he] using hεt hw)
-  refine ⟨w₀, r, hr, hεt, (extChartAt 𝓘(ℝ, E) z).source ∩
-      extChartAt 𝓘(ℝ, E) z ⁻¹' (e.symm '' ball w₀ r), (isOpen_extChartAt_preimage' z
-    (e.symm.toHomeomorph.isOpenMap _ isOpen_ball)).mem_nhds
-      ⟨mem_extChartAt_source z, w₀, mem_ball_self hr, by simp [he, w₀, c]⟩,
-    fun x ⟨hxs, w, hw, hwx⟩ ↦ ⟨w, hw, ?_⟩, D, hD, fun u hu hu₀ ↦ ?_⟩
-  · have hwx' : L w = c x := by simpa [he] using hwx
-    rw [hwx', c.left_inv (by simpa using hxs)]
-  have hui : IntegrableOn (fun w ↦ u (c.symm (L w))) (ball w₀ r) :=
-    ((hu.comp_continuousOn (c.continuousOn_symm.comp L.continuous.continuousOn hεt))
-      |>.integrableOn_compact hK).mono_set hball
-  simpa [he] using hle u hu₀ (by simpa [he] using hui)
-
 /-- The integral of a nonpositive quasi-plurisubharmonic function over a small neighbourhood of a
 point is controlled by its values there. The unitary space `F` provides Euclidean coordinates. -/
 private theorem exists_mem_nhds_setIntegral_neg_le_mul_of_ddbarHermitianForm_nonneg {F : Type*}
@@ -186,9 +147,15 @@ private theorem exists_mem_nhds_setIntegral_neg_le_mul_of_ddbarHermitianForm_non
   let L : F ≃L[ℂ] E := (b.toBasis.equiv (finBasis ℂ E) (Equiv.refl _)).toContinuousLinearEquiv
   have hL (i : Fin (finrank ℂ E)) : L (b i) = finBasis ℂ E i := by
     simpa [L] using b.toBasis.equiv_apply (b' := finBasis ℂ E) i (Equiv.refl _)
-  obtain ⟨w₀, r, hr, hrt, V, hV, hVr, D, hD, hle⟩ :=
-    exists_mem_nhds_setIntegral_le_mul_setIntegral_ball L z
+  let e : E ≃L[ℝ] F := (L.symm.toLinearEquiv.restrictScalars ℝ).toContinuousLinearEquiv
+  have he (w : F) : e.symm w = L w := e.symm_apply_eq.2 (L.symm_apply_apply w).symm
+  obtain ⟨r, hr, hrt, V, hV, hVr, D, hD, hle⟩ :=
+    exists_mem_nhds_setIntegral_le_mul_setIntegral_ball_comp_extChartAt_symm
+      (I := 𝓘(ℝ, E)) (M := X) e z 3
+  set w₀ := e (extChartAt 𝓘(ℝ, E) z z)
   set c := chartAt E z
+  replace hrt : closedBall w₀ (3 * r) ⊆ L ⁻¹' c.target := fun w hw ↦ by simpa [he] using hrt hw
+  simp only [he, mfld_simps] at hVr hle
   -- The diagonal coefficients of `α` are bounded on the ball of radius `3r`.
   obtain ⟨M, hM⟩ := (isCompact_closedBall w₀ (3 * r)).exists_bound_of_continuousOn
     (f := fun w i ↦ chartFormMatrix z (twoFormHermitianForm E α) (c.symm (L w)) i i)

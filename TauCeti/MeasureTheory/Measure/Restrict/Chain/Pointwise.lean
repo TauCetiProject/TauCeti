@@ -38,27 +38,29 @@ private theorem exists_ae_integral_le_mul_add_of_locally {u : ι → X → ℝ} 
       ∀ i, ∀ x ∈ V, ∫ y in V, u i y ∂μ ≤ C * (u i x + N i)) :
     ∃ C : ℝ, 0 < C ∧ ∀ i, Integrable (u i) μ →
       ∀ᵐ x ∂μ, ∫ y, u i y ∂μ ≤ C * (u i x + N i) := by
-  -- The functions `u i + N i` satisfy homogeneous bounds, which chain.
-  obtain ⟨C₀, hC₀, h₀⟩ := isPreconnected_univ.exists_ae_setIntegral_le_mul_of_locally (μ := μ)
-    (g := fun (i : {i // Integrable (u i) μ}) x ↦ u i x + N i) isCompact_univ Subset.rfl
-    fun z _ ↦ by
-      obtain ⟨V, hV, C, hC, h⟩ := hloc z
-      refine ⟨interior V, interior_mem_nhds.2 hV, C + μ.real (interior V),
-        add_nonneg hC measureReal_nonneg, fun i ↦
-          ⟨(i.property.add (integrable_const _)).integrableOn,
-            .of_forall fun x ↦ add_nonneg (hu₀ i x) (hN i), ?_⟩⟩
-      filter_upwards [ae_restrict_mem isOpen_interior.measurableSet] with x hx
-      rw [integral_add i.property.integrableOn (integrable_const _), setIntegral_const,
-        smul_eq_mul, add_mul]
-      refine add_le_add ((setIntegral_mono_set i.property.integrableOn (.of_forall (hu₀ i))
-        interior_subset.eventuallySubset).trans (h i x (interior_subset hx))) ?_
-      exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (hu₀ i x)) measureReal_nonneg
-  refine ⟨C₀, hC₀, fun i hi ↦ ?_⟩
+  obtain ⟨C₀, hC₀, h₀⟩ :=
+    isPreconnected_univ.exists_ae_setAverage_rpow_rpow_inv_le_mul_add_of_locally (μ := μ)
+      (v := fun i : {i // Integrable (u i) μ} ↦ u i) (N := fun i ↦ N i) one_pos isCompact_univ
+      Subset.rfl (fun i ↦ hN i) fun z _ ↦ by
+        obtain ⟨V, hV, C, hC, h⟩ := hloc z
+        refine ⟨interior V, interior_mem_nhds.2 hV, measure_ne_top μ _,
+          (μ.real (interior V))⁻¹ * C, by positivity, fun i ↦ ⟨.of_forall (hu₀ i),
+            by simpa using i.property.integrableOn, ?_⟩⟩
+        filter_upwards [ae_restrict_mem isOpen_interior.measurableSet] with x hx
+        simp only [Real.rpow_one, inv_one, setAverage_eq, smul_eq_mul, mul_assoc]
+        gcongr
+        exact (setIntegral_mono_set i.property.integrableOn (.of_forall (hu₀ i))
+          interior_subset.eventuallySubset).trans (h i x (interior_subset hx))
+  refine ⟨μ.real univ * C₀ + 1, by positivity, fun i hi ↦ ?_⟩
   have h := (h₀ ⟨i, hi⟩).2
-  simp only [Measure.restrict_univ] at h
-  filter_upwards [h] with y hy
-  exact (integral_mono hi (hi.add (integrable_const _)) fun y ↦ le_add_of_nonneg_right (hN i)).trans
-    hy
+  simp only [Real.rpow_one, inv_one, Measure.restrict_univ, average_eq, smul_eq_mul] at h
+  filter_upwards [h] with x hx
+  have : Nonempty X := ⟨x⟩
+  have hμ : 0 < μ.real univ :=
+    ENNReal.toReal_pos (isOpen_univ.measure_pos μ univ_nonempty).ne' (measure_ne_top μ _)
+  rw [inv_mul_le_iff₀ hμ, ← mul_assoc] at hx
+  exact hx.trans (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one)
+    (add_nonneg (hu₀ i x) (hN i)))
 
 /-- **Average-to-infimum bounds near every point of a compact connected space give a global one.**
 Let `μ` be locally finite and positive on nonempty open sets. Let `u i ≥ 0` be a family of
