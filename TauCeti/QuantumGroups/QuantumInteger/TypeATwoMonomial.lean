@@ -222,10 +222,17 @@ theorem typeATwoMonomial_sub_mem_span (hba : b * a = u • (a * b) + t)
         quantumDividedPower u b p.2.2) '' {p | p.2.1 < y}) :=
   typeATwoMonomial_sub_mem_span_of_mem_rangeS ⟨u, rfl⟩ hba hta hbt hxy hyz
 
+end Ring
+
+section Span
+
+variable [Semiring A] [Algebra K A] {u : K} {a b t : A}
+
 /-- **The equality of the two spans.** Let `R` be a commutative ring whose image in `K` contains
 `u`; it need not contain `u⁻¹`. If `b a = u a b + t`, `t a = u⁻¹ a t` and `b t = u⁻¹ t b`, and no
 quantum factorial at `u` is zero, then the `R`-span of the products at the triples `(x, y, z)` is
-equal to the `R`-span of the `a^(x) t^(y) b^(z)`. The two families themselves are different. -/
+equal to the `R`-span of the `a^(x) t^(y) b^(z)`. The two families need not
+coincide. -/
 theorem span_range_typeATwoMonomial_eq_span_range {R : Type*} [CommRing R] [Algebra R K]
     [Module R A] [IsScalarTower R K A] (h0 : u ∈ (algebraMap R K).range)
     (hba : b * a = u • (a * b) + t) (hta : t * a = u⁻¹ • (a * t)) (hbt : b * t = u⁻¹ • (t * b))
@@ -233,6 +240,8 @@ theorem span_range_typeATwoMonomial_eq_span_range {R : Type*} [CommRing R] [Alge
     span R (Set.range (typeATwoMonomial u a b)) =
       span R (Set.range fun p : ℕ × ℕ × ℕ => quantumDividedPower u a p.1 *
         quantumDividedPower u t p.2.1 * quantumDividedPower u b p.2.2) := by
+  -- An algebra over a field is a ring, and the lemmas used below are stated for rings.
+  let _ : Ring A := Algebra.semiringToRing K
   -- The products are unitriangular in the `a^(x) t^(y) b^(z)`, ranked by the exponent of `t`.
   simpa only [Set.image_univ] using
     TauCeti.Submodule.span_image_eq_span_image_of_sub_mem_span_image_apply_lt (R := R)
@@ -249,6 +258,8 @@ theorem span_range_typeATwoMonomial_eq_adjoin (hba : b * a = u • (a * b) + t)
     (hu : ∀ n, quantumFactorial u n ≠ 0) :
     span K (Set.range (typeATwoMonomial u a b)) =
       Subalgebra.toSubmodule (Algebra.adjoin K {a, b}) := by
+  -- An algebra over a field is a ring, and the lemmas used below are stated for rings.
+  let _ : Ring A := Algebra.semiringToRing K
   rw [span_range_typeATwoMonomial_eq_span_range (u := u) ⟨u, rfl⟩ hba hta hbt hu,
     ← span_range_pow_mul_pow_mul_pow_eq_adjoin hba hta hbt]
   -- Each `a^(x) t^(y) b^(z)` is a nonzero multiple of `a^x t^y b^z`.
@@ -271,6 +282,8 @@ theorem quantumDividedPower_mem_of_mul_eq_smul_mul_add {S : Subalgebra R A}
     (h0 : -u ∈ (algebraMap R K).rangeS) (hba : b * a = u • (a * b) + t)
     (hbt : b * t = u⁻¹ • (t * b)) (n : ℕ) (ha : quantumDividedPower u a n ∈ S)
     (hb : ∀ k ≤ n, quantumDividedPower u b k ∈ S) : quantumDividedPower u t n ∈ S := by
+  -- An algebra over a field is a ring, and the lemmas used below are stated for rings.
+  let _ : Ring A := Algebra.semiringToRing K
   by_cases hn : quantumFactorial u n = 0
   · simp [quantumDividedPower_eq_zero_of_quantumFactorial_eq_zero hn]
   obtain ⟨c, hc⟩ := h0
@@ -416,6 +429,6 @@ theorem span_range_typeATwoMonomial_eq_adjoin_quantumDividedPower
 
 end Subalgebra
 
-end Ring
+end Span
 
 end TauCeti
