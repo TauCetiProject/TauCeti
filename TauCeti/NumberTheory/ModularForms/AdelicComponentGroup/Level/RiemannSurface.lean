@@ -693,8 +693,8 @@ end Structure
 
 section Maps
 
-/-- **Change of level is holomorphic on the adelic double quotients**: for `U'` open, `U` compact and
-`U' ≤ U`, the map `GL₂(ℚ)\GL₂(𝔸)/K_∞U' → GL₂(ℚ)\GL₂(𝔸)/K_∞U`, `[x] ↦ [x]`, is holomorphic. -/
+/-- **Change of level is holomorphic on the adelic double quotients**: for `U'` open, `U` compact
+and `U' ≤ U`, the map `GL₂(ℚ)\GL₂(𝔸)/K_∞U' → GL₂(ℚ)\GL₂(𝔸)/K_∞U`, `[x] ↦ [x]`, is holomorphic. -/
 theorem mdifferentiable_quotientMapOfLERight_adelicLevel
     (hU : IsCompact (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (hU' : IsOpen (U' : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) (h : U' ≤ U) :
