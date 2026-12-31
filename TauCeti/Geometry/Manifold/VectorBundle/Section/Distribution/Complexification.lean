@@ -580,51 +580,6 @@ theorem oneTmulCLM_apply (s : BundleTest I F V) (x : M) :
     oneTmulCLM s x = 1 ⊗ₜ[ℝ] s x :=
   (mapCLM_apply _ _ s x).trans (TauCeti.oneTmulCLM_apply _)
 
-/-- Conjugation of bundle tests is an involution. -/
-@[simp]
-theorem conjCLM_conjCLM (s : BundleTest I (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x) :
-    conjCLM (conjCLM s) = s := by
-  ext x
-  simp [conjCLM_apply]
-
-/-- The real part of `1 ⊗ s` is `s`. -/
-@[simp]
-theorem realPartCLM_oneTmulCLM (s : BundleTest I F V) : realPartCLM (oneTmulCLM s) = s := by
-  ext x
-  simp [realPartCLM_apply, oneTmulCLM_apply]
-
-/-- The imaginary part of `1 ⊗ s` vanishes. -/
-@[simp]
-theorem imaginaryPartCLM_oneTmulCLM (s : BundleTest I F V) :
-    imaginaryPartCLM (oneTmulCLM s) = 0 := by
-  ext x
-  simp [imaginaryPartCLM_apply, oneTmulCLM_apply]
-
-/-- A bundle test of `V` is determined by its inclusion into those of `ℂ ⊗ V`. -/
-theorem oneTmulCLM_injective :
-    Function.Injective (oneTmulCLM (I := I) (F := F) (V := V)) :=
-  Function.LeftInverse.injective realPartCLM_oneTmulCLM
-
-/-- The bundle tests `1 ⊗ s` are fixed by conjugation. -/
-@[simp]
-theorem conjCLM_oneTmulCLM (s : BundleTest I F V) : conjCLM (oneTmulCLM s) = oneTmulCLM s := by
-  ext x
-  simp [conjCLM_apply, oneTmulCLM_apply]
-
-/-- Conjugation does not change the real part. -/
-@[simp]
-theorem realPartCLM_conjCLM (s : BundleTest I (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x) :
-    realPartCLM (conjCLM s) = realPartCLM s := by
-  ext x
-  simp [realPartCLM_apply, conjCLM_apply]
-
-/-- Conjugation changes the sign of the imaginary part. -/
-@[simp]
-theorem imaginaryPartCLM_conjCLM (s : BundleTest I (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x) :
-    imaginaryPartCLM (conjCLM s) = -imaginaryPartCLM s := by
-  ext x
-  simp [imaginaryPartCLM_apply, conjCLM_apply]
-
 /-- The section underlying the conjugate of a bundle test is the conjugate section. -/
 @[simp]
 theorem coe_ofCompactlySupported_symm_conjCLM
@@ -663,6 +618,51 @@ theorem coe_ofCompactlySupported_symm_oneTmulCLM (s : BundleTest I F V) :
       ContMDiffSection.oneTmulLinearMap I F ∞ V ((ofCompactlySupported I F V).symm s).val :=
   ContMDiffSection.ext fun x ↦
     (oneTmulCLM_apply s x).trans (ContMDiffSection.oneTmulLinearMap_apply _ x).symm
+
+/-- Conjugation of bundle tests is an involution. -/
+@[simp]
+theorem conjCLM_conjCLM (s : BundleTest I (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x) :
+    conjCLM (conjCLM s) = s := by
+  ext x
+  simp
+
+/-- The real part of `1 ⊗ s` is `s`. -/
+@[simp]
+theorem realPartCLM_oneTmulCLM (s : BundleTest I F V) : realPartCLM (oneTmulCLM s) = s := by
+  ext x
+  simp
+
+/-- The imaginary part of `1 ⊗ s` vanishes. -/
+@[simp]
+theorem imaginaryPartCLM_oneTmulCLM (s : BundleTest I F V) :
+    imaginaryPartCLM (oneTmulCLM s) = 0 := by
+  ext x
+  simp
+
+/-- A bundle test of `V` is determined by its inclusion into those of `ℂ ⊗ V`. -/
+theorem oneTmulCLM_injective :
+    Function.Injective (oneTmulCLM (I := I) (F := F) (V := V)) :=
+  Function.LeftInverse.injective realPartCLM_oneTmulCLM
+
+/-- The bundle tests `1 ⊗ s` are fixed by conjugation. -/
+@[simp]
+theorem conjCLM_oneTmulCLM (s : BundleTest I F V) : conjCLM (oneTmulCLM s) = oneTmulCLM s := by
+  ext x
+  simp
+
+/-- Conjugation does not change the real part. -/
+@[simp]
+theorem realPartCLM_conjCLM (s : BundleTest I (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x) :
+    realPartCLM (conjCLM s) = realPartCLM s := by
+  ext x
+  simp
+
+/-- Conjugation changes the sign of the imaginary part. -/
+@[simp]
+theorem imaginaryPartCLM_conjCLM (s : BundleTest I (Complexification F) fun x ↦ ℂ ⊗[ℝ] V x) :
+    imaginaryPartCLM (conjCLM s) = -imaginaryPartCLM s := by
+  ext x
+  simp
 
 /-- Conjugation of bundle tests has a density transpose. -/
 theorem isDensityTranspose_conjCLM : (conjCLM (I := I) (F := F) (V := V)).IsDensityTranspose
