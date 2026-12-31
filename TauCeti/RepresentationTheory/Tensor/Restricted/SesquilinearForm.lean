@@ -159,13 +159,15 @@ theorem IsInvariantSesqForm.apply_tprod_mul_finprod
           (hf.setOf_piecewise_ne T f') j x) (tprodUpdate k (T.piecewise g' g)
           (hg.setOf_piecewise_ne T g') j y) = c * C j x y := by
         simpa using LinearMap.congr_fun₂ hc x y
-      have h₁ := hval (f j) (g j)
+      -- The entries at `j` before and after the replacement.
+      have h₁ := hval (T.piecewise f' f j) (T.piecewise g' g j)
+      rw [tprodUpdate_self, tprodUpdate_self, T.piecewise_eq_of_notMem f' f hj,
+        T.piecewise_eq_of_notMem g' g hj] at h₁
       have h₂ := hval (f' j) (g' j)
-      rw [← T.piecewise_eq_of_notMem f' f hj, ← T.piecewise_eq_of_notMem g' g hj, tprodUpdate_self,
-        tprodUpdate_self, T.piecewise_eq_of_notMem f' f hj, T.piecewise_eq_of_notMem g' g hj] at h₁
       simp only [tprodUpdate_apply, ← Finset.piecewise_insert] at h₂
-      rw [Finset.prod_insert hj, Finset.prod_insert hj, h₂, mul_left_comm, ih, h₁]
-      ring
+      rw [Finset.prod_insert hj, Finset.prod_insert hj]
+      linear_combination C j (f' j) (g' j) * ih +
+        (∏ i ∈ T, C i (f i) (g i)) * (C j (f' j) (g' j) * h₁ - C j (f j) (g j) * h₂)
   -- Outside a finite set `S` all entries are the references, at which `C` has the value `1`.
   let S : Finset ι := ((hf.union hg).union ((hf'.union hg').union
     (eventually_cofinite.1 hC1))).toFinset
