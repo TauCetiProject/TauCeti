@@ -14,7 +14,6 @@ public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Algebra.GroupAction.Prod
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic
-import TauCeti.MeasureTheory.Measure.Support
 
 /-!
 # Invariant measures of a scalar multiplication
@@ -201,21 +200,6 @@ theorem Measure.orbit_subset_support [SMul G X] [ContinuousConstSMul G X]
   refine (Measure.mem_support_iff_forall _).2 fun s hs ↦ ?_
   have h := (Measure.mem_support_iff_forall x).1 hx _ ((continuous_const_smul g).continuousAt hs)
   exact h.trans_le (measure_preimage_smul_le μ g s)
-
-/-- A nonzero invariant measure on a Lindelöf space with a transitive action
-by continuous maps is positive on every nonempty open set. -/
-@[to_additive isOpenPosMeasure_of_isAddPretransitive
-  /-- A nonzero invariant measure on a Lindelöf space with a transitive additive
-  action by continuous maps is positive on every nonempty open set. -/]
-theorem Measure.isOpenPosMeasure_of_isPretransitive (μ : Measure X) (G : Type*)
-    [SMul G X] [IsPretransitive G X] [ContinuousConstSMul G X]
-    [SMulInvariantMeasure G X μ] [LindelofSpace X] (hμ : μ ≠ 0) :
-    μ.IsOpenPosMeasure := by
-  have : NeZero μ := ⟨hμ⟩
-  obtain ⟨⟨x, hx⟩⟩ : Nonempty μ.support := inferInstance
-  refine ⟨fun U hU ⟨y, hy⟩ ↦ ?_⟩
-  have hy' : y ∈ μ.support := Measure.orbit_subset_support (G := G) hx (exists_smul_eq G x y)
-  exact ((Measure.mem_support_iff_forall y).mp hy' U (hU.mem_nhds hy)).ne'
 
 variable [Group G] [MulAction G X] {U L : Subgroup G} [ContinuousConstSMul L X]
   [SMulInvariantMeasure L X μ] {x : X}

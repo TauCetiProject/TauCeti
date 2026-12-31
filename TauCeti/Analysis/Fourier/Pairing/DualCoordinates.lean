@@ -28,11 +28,11 @@ open scoped InnerProductSpace
 /-- In coordinates on a finite-dimensional real inner product space, a unitary character
 of the half-pairing becomes the negative exponential Fourier kernel. -/
 theorem LinearMap.exists_dual_coordinates
-    {X Y E : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
+    {X Y E : Type*} [AddCommGroup X] [Module ℝ X]
     [AddCommGroup Y] [Module ℝ Y] [TopologicalSpace Y] [IsTopologicalAddGroup Y]
     [ContinuousSMul ℝ Y] [T2Space Y]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-    (B : X →ₗ[ℝ] Y →ₗ[ℝ] ℝ) (ψ : AddChar ℝ ℂ) (d : X ≃L[ℝ] E)
+    (B : X →ₗ[ℝ] Y →ₗ[ℝ] ℝ) (ψ : AddChar ℝ ℂ) (d : X ≃ₗ[ℝ] E)
     (hB : Function.Bijective B.flip)
     (hψ : Continuous ψ) (hunit : ∀ t, ‖ψ t‖ = 1) (hne : ψ ≠ 1) :
     ∃ r : Y ≃L[ℝ] E, ∀ x y,
@@ -43,7 +43,7 @@ theorem LinearMap.exists_dual_coordinates
     intro h
     exact hne (DFunLike.ext _ _ fun t ↦ by simp [hℓ, hl t, h])
   let R := LinearEquiv.ofBijective (innerₗ E) bijective_innerₗ
-  let A := ((LinearEquiv.ofBijective B.flip hB).trans d.symm.toLinearEquiv.dualMap).trans R.symm
+  let A := ((LinearEquiv.ofBijective B.flip hB).trans d.symm.dualMap).trans R.symm
   have : FiniteDimensional ℝ Y := A.symm.finiteDimensional
   let c : ℝˣ := Units.mk0 (-(ℓ 1 / 2)) (by simp [ha])
   refine ⟨(c • A).toContinuousLinearEquiv, fun x y ↦ ?_⟩

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Measure
-import TauCeti.MeasureTheory.Group.Action
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.Analysis.Complex.Basic
@@ -368,15 +367,6 @@ theorem isLocallyFiniteMeasure [ContinuousConstVAdd W W] [VAddInvariantMeasure W
   isLocallyFiniteMeasure_of_vaddInvariant W (isOpen_lt continuous_const he.continuous.norm)
     (⟨0, by norm_num [he.apply_zero]⟩ : {x | 2⁻¹ < ‖e x‖}.Nonempty)
     (he.integrable.measure_norm_gt_lt_top (by norm_num)).ne
-
-/-- A translation invariant measure carrying a vacuum is positive on nonempty open sets.
-The vacuum normalization gives a point in the support, which can be translated into any
-such set. -/
-theorem isOpenPosMeasure [ContinuousConstVAdd W W] [LindelofSpace W]
-    (he : β.IsVacuum μ e) [VAddInvariantMeasure W W μ] : μ.IsOpenPosMeasure :=
-  μ.isOpenPosMeasure_of_isAddPretransitive W (by
-    rintro rfl
-    simpa using he.integral_norm_sq_eq_one)
 
 /-- A translation invariant measure that carries a vacuum is invariant under negation: it is
 finite on the open neighbourhood `{‖e‖ > 1/2}` of `0`, hence locally finite, and an s-finite

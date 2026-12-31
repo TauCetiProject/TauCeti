@@ -26,10 +26,10 @@ open scoped InnerProductSpace
 namespace LinearMap
 
 variable {X Y : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
-  [AddCommGroup Y] [Module ℝ Y] [TopologicalSpace Y]
+  [AddCommGroup Y] [Module ℝ Y]
   {ι : Type*} [Fintype ι]
   (B : X →ₗ[ℝ] Y →ₗ[ℝ] ℝ) (ψ : AddChar ℝ ℂ)
-  (d : X ≃L[ℝ] EuclideanSpace ℝ ι) (r : Y ≃L[ℝ] EuclideanSpace ℝ ι)
+  (d : X ≃L[ℝ] EuclideanSpace ℝ ι) (r : Y → EuclideanSpace ℝ ι)
 
 variable (hr : ∀ x y, ψ (B x y / 2) = exp (-(I * (⟪d x, r y⟫_ℝ : ℂ))))
 
