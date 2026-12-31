@@ -157,6 +157,18 @@ theorem prodMulEquiv_apply (x : LGroup L.coordinate K × Kˣ) :
         (N.restrictToRootsOfUnityGroup_cocharacter_twoWeylVector_sub θ) K x.2 := by
   rw [prodMulEquiv_def, Langlands.CGroup.prodMulEquiv_apply]
 
+/-- The component in `((G' × 𝔾ₘ) / μ₂)(K)` of the image of `(x, u)` under the isomorphism given by a
+twisting element. -/
+-- Not `@[simp]`: `prodMulEquiv_apply` already simplifies the left-hand side.
+theorem prodMulEquiv_left (x : LGroup L.coordinate K × Kˣ) :
+    (prodMulEquiv L K hθ x).left =
+      (Langlands.CGroup.ofCocharacter N.isCentralPoint_restrictTwoWeylVector_of_pinning L.coordinate
+        L.restrictTwoWeylVector_comp_coordinate
+        (N.restrictToRootsOfUnityGroup_cocharacter_twoWeylVector_sub θ) K x.2).left *
+        BialgHom.mapDomain (DiagonalizableGroup.CentralPushout.inl _
+          (RootsOfUnityGroup.toMultiplicativeZMod_surjective 2)) x.1.left := by
+  rw [prodMulEquiv_def, Langlands.CGroup.prodMulEquiv_left]
+
 /-- The second component of the inverse isomorphism is `d`. -/
 @[simp]
 theorem prodMulEquiv_symm_snd (x : L.CGroup K) :

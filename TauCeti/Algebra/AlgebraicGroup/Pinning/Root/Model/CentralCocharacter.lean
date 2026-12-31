@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.RootsOfUnity
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Center
+import TauCeti.LinearAlgebra.FreeModule.ModN
+import TauCeti.LinearAlgebra.PerfectPairing.ModN
 
 /-!
 # Central cocharacters and their restrictions to the roots of unity
@@ -73,11 +75,15 @@ theorem restrictToRootsOfUnityGroup_cocharacter_eq_iff {n : ℕ} {y y' : Y} :
       M.torusPoints_injective.eq_iff, MonoidHom.ext_iff, zpow_eq_zpow_iff_modEq, Int.modEq_iff_dvd]
   rw [h]
   refine ⟨fun h ↦ ?_, fun ⟨z, hz⟩ x ↦ ⟨P.toLinearMap x z, by simp [hz]⟩⟩
-  -- Divide the values on the standard basis of the character lattice.
-  choose c hc using fun i ↦ h (M.characterEquiv.symm (Finsupp.single i 1))
-  refine ⟨M.cocharacterEquiv.symm (Finsupp.linearCombination ℤ c), M.cocharacterEquiv.injective ?_⟩
-  ext i
-  simp [← hc]
+  -- The reduction modulo `n` of the perfect pairing of the root datum is injective on `Y / n Y`.
+  have h₀ : ModN.pairing n P.toLinearMap.flip (ModN.mkQ n (y - y')) = 0 :=
+    AddMonoidHom.ext fun x ↦ by
+      rw [ModN.pairing_mkQ_apply, LinearMap.flip_apply, zero_apply,
+        ZMod.intCast_zmod_eq_zero_iff_dvd]
+      exact h x
+  obtain ⟨z, hz⟩ := ModN.mkQ_eq_zero_iff.mp <| (map_eq_zero_iff _ <|
+    ModN.injective_pairing (LinearMap.IsPerfPair.bijective_right P.toLinearMap)).mp h₀
+  exact ⟨z, hz.symm⟩
 
 /-- The restriction to `μ_n` of the cocharacter of `y` is trivial exactly when `y` is divisible by
 `n`. -/

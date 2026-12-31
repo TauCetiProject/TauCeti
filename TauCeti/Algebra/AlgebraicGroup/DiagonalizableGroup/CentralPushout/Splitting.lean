@@ -39,8 +39,8 @@ For `D(X) = μ₂` and `D(Y) = 𝔾ₘ` with `j` the multiplication by `2` on `�
 
 * `TauCeti.DiagonalizableGroup.CentralPushout.splitting_comp_toDiagonalizable`: it is a section of
   the homomorphism to `D(Z)`.
-* `TauCeti.DiagonalizableGroup.CentralPushout.mapDomain_splitting_comp`: its value at the image of
-  `t ∈ D(Y)` is the class of `(f t, t)`.
+* `TauCeti.DiagonalizableGroup.CentralPushout.mapDomain_splitting_pointsMulEquiv_symm_comp`: its
+  value at the image of `t ∈ D(Y)` is the class of `(f t, t)`.
 * `TauCeti.DiagonalizableGroup.CentralPushout.splitting_comp_map`: it is natural in `G`.
 * `TauCeti.DiagonalizableGroup.CentralPushout.isCentralPoint_splitting`: it is central if `f` is.
 
@@ -74,8 +74,9 @@ private theorem graph_tmul (h : H) (a : MonoidAlgebra R Y) : graph f (h ⊗ₜ a
 
 private theorem mapDomainBialgHom_comp_graph :
     (MonoidAlgebra.mapDomainBialgHom R p⁻¹).comp (graph f) =
-      antidiagonal ((MonoidAlgebra.mapDomainBialgHom R p⁻¹).comp f) p :=
-  BialgHom.coe_toAlgHom_injective <| Algebra.TensorProduct.ext' fun h a ↦ by simp
+      antidiagonal ((MonoidAlgebra.mapDomainBialgHom R p⁻¹).comp f) p := by
+  have h : p⁻¹.comp (MonoidHom.id Y)⁻¹ = p := MonoidHom.ext fun y ↦ by simp
+  rw [mapDomainBialgHom_comp_antidiagonal, h]
 
 end Graph
 
@@ -133,7 +134,7 @@ variable {A : Type*} [CommRing A] [Algebra R A]
 
 /-- The splitting sends the image `χ ∘ j` in `D(Z)` of a point `χ` of `D(Y)` to the class of
 `(f χ, χ)`. -/
-theorem mapDomain_splitting_comp (χ : Y →* Aˣ) :
+theorem mapDomain_splitting_pointsMulEquiv_symm_comp (χ : Y →* Aˣ) :
     BialgHom.mapDomain (splitting hε hp hj hjp f hf) (pointsMulEquiv.symm (χ.comp j)) =
       mk hε hp (BialgHom.mapDomain f (pointsMulEquiv.symm χ), χ) := by
   rw [← pointsMap_pointsMulEquiv_symm_apply, pointsMap, ← MonoidHom.comp_apply,

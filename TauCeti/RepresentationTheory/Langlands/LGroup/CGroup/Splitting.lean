@@ -154,7 +154,7 @@ theorem mapDomain_splittingCoordinate_sq (z : Kˣ) :
   have h : zpowersMulHom Kˣ (z ^ 2) = (zpowersMulHom Kˣ z).comp (powMonoidHom 2) :=
     MonoidHom.ext_mint (by simp)
   have hz : zpowersMulHom Kˣ z = zpowersHom Kˣ z := MonoidHom.ext_mint (by simp)
-  rw [h, splittingCoordinate, CentralPushout.mapDomain_splitting_comp, hz,
+  rw [h, splittingCoordinate, CentralPushout.mapDomain_splitting_pointsMulEquiv_symm_comp, hz,
     BialgHom.mapDomain_toMultiplicativeBialgEquiv_comp_pointsMulEquiv_symm]
 
 /-- **The homomorphism `Kˣ → ^CG` given by a cocharacter `f` of `G` that extends `μ₂ → G`.** It
@@ -275,6 +275,17 @@ theorem prodMulEquiv_apply (x : LGroup σ K × Kˣ) :
       ofLGroup hε σ hσ K x.1 * ofCocharacter hε σ hσ hf K x.2 := by
   simp [prodMulEquiv, MonoidHom.ofInjective_apply]
 
+/-- The component in `((G × 𝔾ₘ) / μ₂)(K)` of the image of `(x, u)`: the product of the components of
+the value of the section at `u` and of `x`. -/
+-- Not `@[simp]`: `prodMulEquiv_apply` already simplifies the left-hand side.
+theorem prodMulEquiv_left (x : LGroup σ K × Kˣ) :
+    (prodMulEquiv hε σ hσ hf K hf₁ hf₂ x).left =
+      (ofCocharacter hε σ hσ hf K x.2).left *
+        BialgHom.mapDomain (CentralPushout.inl hε (toMultiplicativeZMod_surjective 2))
+          x.1.left := by
+  rw [prodMulEquiv_apply, (commute_ofCocharacter hε σ hσ hf K hf₁ hf₂ _ _).eq, mul_left,
+    ofCocharacter_right, map_one, MulAut.one_apply, ofLGroup_left]
+
 /-- The second component of the inverse isomorphism is `d`. -/
 @[simp]
 theorem prodMulEquiv_symm_snd (x : CGroup hε σ hσ K) :
@@ -311,15 +322,6 @@ theorem mapValue_prodMulEquiv {K' : Type*} [CommRing K'] [Algebra k K'] (φ : K 
 section Topology
 
 variable [TopologicalSpace K] [IsTopologicalSemiring K] [TopologicalSpace W]
-
-omit [TopologicalSpace K] [IsTopologicalSemiring K] [TopologicalSpace W] in
-private theorem prodMulEquiv_left (x : LGroup σ K × Kˣ) :
-    (prodMulEquiv hε σ hσ hf K hf₁ hf₂ x).left =
-      (ofCocharacter hε σ hσ hf K x.2).left *
-        BialgHom.mapDomain (CentralPushout.inl hε (toMultiplicativeZMod_surjective 2))
-          x.1.left := by
-  rw [prodMulEquiv_apply, (commute_ofCocharacter hε σ hσ hf K hf₁ hf₂ _ _).eq, mul_left,
-    ofCocharacter_right, map_one, MulAut.one_apply, ofLGroup_left]
 
 /-- The isomorphism from the product of the L-group and `Kˣ` to the C-group is continuous. -/
 theorem continuous_prodMulEquiv : Continuous (prodMulEquiv hε σ hσ hf K hf₁ hf₂) := by
