@@ -59,8 +59,8 @@ used.
   an irreducible action has finite multiplicity in an action with finite fixed types, if it has a
   nonzero vector of compact open level whose `K`-orbit is killed by an ideal of finite codimension.
 * `TauCeti.GKModule.CommutingAction.HasFiniteFixedTypes.multiplicity_lt_top`: an irreducible
-  admissible action has finite multiplicity in an action with finite fixed types, under the same
-  assumptions on `K` and `G`.
+  admissible action has finite multiplicity in an action with finite fixed types, when `K` commutes
+  with `Z` on it and `G` is nonarchimedean and locally compact.
 * `TauCeti.GKModule.CommutingAction.HasFiniteFixedTypes.multiplicity_lt_top_of_forall_isCenterFinite`:
   the same for a smooth ambient action all of whose vectors are finite under `Z`, with `G` as before
   but without admissibility of the irreducible action or commutation of `K` with `Z`.

@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.GKModule.Hom
 public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
 import Mathlib.Algebra.Lie.IdealOperations
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # Commuting actions on a `(𝔤, K)`-module
@@ -673,12 +674,9 @@ def submoduleAdjoinOrderIso (A : CommutingAction M G) :
     A.isStable_gkSubmoduleOfOperatorMem _ _⟩
   invFun U :=
     { U.val.toLieSubmodule.toSubmodule with
-      smul_mem' := fun ⟨r, hr⟩ v hv ↦ by
-        induction hr using Algebra.adjoin_induction generalizing v with
-        | mem _ h => obtain ⟨i, rfl⟩ := h; exact U.property.operator_mem i hv
-        | algebraMap c => exact U.val.toLieSubmodule.smul_mem c hv
-        | add _ _ _ _ h h' => exact U.val.toLieSubmodule.add_mem (h v hv) (h' v hv)
-        | mul _ _ _ _ h h' => exact h _ (h' v hv) }
+      smul_mem' := fun r _ hv ↦
+        U.val.toLieSubmodule.toSubmodule.smul_mem_of_mem_adjoin
+          (Set.forall_mem_range.2 fun i _ hu ↦ U.property.operator_mem i hu) r.property hv }
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl

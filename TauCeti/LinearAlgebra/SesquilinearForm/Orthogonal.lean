@@ -199,8 +199,8 @@ theorem orthogonalBilin_comap_eq_map_orthogonalBilin (h : ∀ x z, C (π x) z = 
 /-- Let `T'` be adjoint to `T` for the form `B`, and let the submodule `X` be complemented by its
 orthogonal for `B`. If `T` and `T'` preserve `X`, the orthogonal projection to `X` commutes with
 `T`. -/
-theorem commute_projection_orthogonalBilin {R R₁ M P : Type*} [CommRing R] [CommRing R₁]
-    [AddCommGroup M] [Module R₁ M] [AddCommGroup P] [Module R P] {I₁ I₂ : R₁ →+* R}
+theorem commute_projection_orthogonalBilin {R R₁ M P : Type*} [CommSemiring R] [CommRing R₁]
+    [AddCommGroup M] [Module R₁ M] [AddCommMonoid P] [Module R P] {I₁ I₂ : R₁ →+* R}
     {B : M →ₛₗ[I₁] M →ₛₗ[I₂] P} {X : Submodule R₁ M} (hX : IsCompl X (X.orthogonalBilin B))
     {T T' : Module.End R₁ M} (h : ∀ v w, B (T' v) w = B v (T w)) (hT : ∀ x ∈ X, T x ∈ X)
     (hT' : ∀ x ∈ X, T' x ∈ X) : Commute (X.projection _ hX) T := by

@@ -96,8 +96,8 @@ of these characters on the trace-form Casimir of `gl n` are computed in
   `TauCeti.UniversalEnvelopingAlgebra.hasInfinitesimalCharacter_of_isTrivial`: modules on which
   `L` acts through a character.
 * `TauCeti.UniversalEnvelopingAlgebra.map_centralAction_of_map_lie`: a linear map intertwining the
-  Lie actions along an automorphism of `L` intertwines the actions of the centre along the induced
-  automorphism of the centre.
+  Lie actions along an isomorphism of Lie algebras intertwines the actions of the centres along the
+  induced isomorphism of the centres.
 * `TauCeti.UniversalEnvelopingAlgebra.centralAction_eq_zero_of_lieSpan_eq_top`: a central element
   that kills a generating set of a Lie module acts by zero.
 * `TauCeti.UniversalEnvelopingAlgebra.centerEigenspace_le_generalizedCharacter`: an infinitesimal
@@ -158,13 +158,16 @@ theorem map_centralAction (f : M →ₗ⁅R,L⁆ N) (z : Subalgebra.center R U) 
     f (centralAction R L M z m) = centralAction R L N z (f m) :=
   map_representation R L M N f (z : U) m
 
-/-- A linear map intertwining the Lie actions along an automorphism `e` of the Lie algebra
-intertwines the actions of the centre along the automorphism of the centre induced by `e`. -/
-theorem map_centralAction_of_map_lie (e : L ≃ₗ⁅R⁆ L) (f : M →ₗ[R] N)
+/-- A linear map intertwining the Lie actions along an isomorphism `e` of Lie algebras intertwines
+the actions of the centres along the isomorphism of the centres induced by `e`. -/
+theorem map_centralAction_of_map_lie {L' N : Type*} [LieRing L'] [LieAlgebra R L']
+    [AddCommGroup N] [Module R N] [LieRingModule L' N] [LieModule R L' N] (e : L ≃ₗ⁅R⁆ L')
+    (f : M →ₗ[R] N)
     (hf : ∀ x v, f ⁅x, v⁆ = ⁅e x, f v⁆) (z : Subalgebra.center R U) (m : M) :
     f (centralAction R L M z m) =
-      centralAction R L N (Subalgebra.centerCongr (mapEquiv R e) z) (f m) := by
-  have h : (Subalgebra.centerCongr (mapEquiv R e) z : U) = mapEquiv R e z :=
+      centralAction R L' N (Subalgebra.centerCongr (mapEquiv R e) z) (f m) := by
+  have h : (Subalgebra.centerCongr (mapEquiv R e) z : _root_.UniversalEnvelopingAlgebra R L') =
+      mapEquiv R e z :=
     Subalgebra.centerCongr_apply_coe _ z
   rw [centralAction_apply, centralAction_apply, h,
     _root_.UniversalEnvelopingAlgebra.map_representation_of_map_lie e.toLieHom f hf,
