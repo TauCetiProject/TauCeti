@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.Topology.Algebra.Nonarchimedean.OpenSubgroupBasis
 public import TauCeti.Algebra.Algebra.NatCast
+public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 public import TauCeti.Topology.Algebra.Group.Profinite.Order
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 import Mathlib.Topology.Separation.Connected
@@ -68,7 +69,7 @@ non-discrete totally disconnected topological group admitting a compact open pro
   (in particular to every closed subgroup), a case of
   `TauCeti.HasUnitProOrder.subgroup_of_forall_mem_nhds_one`.
 * `TauCeti.HasUnitProOrder.of_isEmbedding`: inheritance along an embedding of topological groups
-  into a profinite group.
+  into a compact nonarchimedean group, for instance a profinite one.
 * `TauCeti.HasUnitProOrder.comap`, `TauCeti.HasUnitProOrder.comap_subtype`: the preimage of a
   compact open subgroup under an embedding of topological groups, and its trace on a subgroup.
 * `TauCeti.IsProP.hasUnitProOrder`, `TauCeti.IsProP.hasUnitProOrder_iff`: invertible pro-order for
@@ -485,13 +486,13 @@ theorem HasUnitProOrder.subgroup [IsTopologicalGroup U] [CompactSpace U]
       (mem_interior_iff_mem_nhds.2 hs)
     ⟨N.toOpenSubgroup, hN.trans interior_subset⟩) H
 
-/-- If a topological group `V` embeds into a profinite group of invertible pro-order, then `V` has
-invertible pro-order. -/
+/-- If a topological group `V` embeds into a compact nonarchimedean group of invertible pro-order,
+for instance a profinite one, then `V` has invertible pro-order. -/
 theorem HasUnitProOrder.of_isEmbedding {A U V : Type*} [Semiring A] [Group U] [TopologicalSpace U]
-    [IsTopologicalGroup U] [CompactSpace U] [TotallyDisconnectedSpace U] [Group V]
-    [TopologicalSpace V] (hU : HasUnitProOrder A U) {f : V →* U} (hf : Topology.IsEmbedding f) :
+    [NonarchimedeanGroup U] [CompactSpace U] [Group V] [TopologicalSpace V]
+    (hU : HasUnitProOrder A U) {f : V →* U} (hf : Topology.IsEmbedding f) :
     HasUnitProOrder A V :=
-  (hU.subgroup f.range).of_equiv
+  (hU.subgroup_of_forall_mem_nhds_one NonarchimedeanGroup.is_nonarchimedean f.range).of_equiv
     (ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨f, hf.continuous⟩ hf).symm
 
 /-- The preimage of a compact open subgroup of invertible pro-order under an embedding of

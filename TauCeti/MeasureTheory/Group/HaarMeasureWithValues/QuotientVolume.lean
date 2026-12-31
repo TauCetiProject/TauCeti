@@ -8,6 +8,8 @@ module
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.AutModulus
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactOpenSubgroup
 import Mathlib.Tactic.Ring
+import TauCeti.GroupTheory.Index.SetMul
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Volumes in `(H ∩ N) \ N` with values in a ring of coefficients
@@ -154,8 +156,8 @@ theorem quotientVolume_mul_relIndex {U U' : CompactOpenSubgroup N} (h : U ≤ U'
   rw [mul_assoc, ← hν, mul_assoc, quotientVolume_mul_normalized_infTrace,
     quotientVolume_mul_normalized_infTrace, hμ]
 
-/-- **Change of the compact open subgroup**, solved for the smaller volume: for `U ≤ U'`, the volumes
-of `(H ∩ N) \ (H ∩ N) U` and `(H ∩ N) \ (H ∩ N) U'` satisfy
+/-- **Change of the compact open subgroup**, solved for the smaller volume: for `U ≤ U'`, the
+volumes of `(H ∩ N) \ (H ∩ N) U` and `(H ∩ N) \ (H ∩ N) U'` satisfy
 `vol U = vol U' * ([U' : U]⁻¹ * [H ∩ U' : H ∩ U])`. -/
 theorem quotientVolume_eq_mul_inverse_relIndex {U U' : CompactOpenSubgroup N} (h : U ≤ U')
     (hU : HasUnitProOrder A U.toSubgroup) (hU' : HasUnitProOrder A U'.toSubgroup) :
@@ -182,8 +184,13 @@ theorem quotientVolume_congr {U U' U₁ : CompactOpenSubgroup N}
       IsUnit ((T W).relIndex (T V) : A) :=
     (hV.infTrace hH).isUnit_relIndex_openSubgroup (V.infTrace hH).isCompact
       (W.infTrace hH).toOpenSubgroup
+  have h₁ : U.toSubgroup.relIndex (H.subgroupOf N ⊓ U₁.toSubgroup) ≠ 0 := by
+    rw [← CompactOpenSubgroup.relIndex_infTrace U U₁ hH]
+    exact Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact (U.infTrace hH).isOpen
+      (U₁.infTrace hH).isCompact
   have key := congrArg (Nat.cast (R := A))
-    (CompactOpenSubgroup.relIndex_mul_relIndex_infTrace hH hWU hWU' h h' hUU')
+    (Subgroup.relIndex_mul_relIndex_inf_of_mul_eq_mul hWU hWU' h h' h₁ hUU')
+  rw [← W.relIndex_infTrace U hH, ← W.relIndex_infTrace U' hH] at key
   push_cast at key
   have hq := quotientVolume_mul_relIndex hH h₀ hWU hW hU
   have hq' := quotientVolume_mul_relIndex hH h₀ hWU' hW hU'

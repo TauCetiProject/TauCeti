@@ -10,9 +10,10 @@ public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Basic
 public import TauCeti.RepresentationTheory.Smooth.Twist
 public import TauCeti.Topology.Algebra.Nonarchimedean.Basic
-import TauCeti.GroupTheory.GroupAction.Quotient.Hom
+import Mathlib.GroupTheory.GroupAction.Pointwise
 import TauCeti.RepresentationTheory.Coinduced.Reciprocity
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
+import TauCeti.Topology.Algebra.Group.Quotient.EquivariantMap
 
 /-!
 # The Jacquet module of a compactly induced representation
@@ -122,9 +123,7 @@ private abbrev cosetMap : G ⧸ H →ₑ[(φ : G →* L)] L ⧸ H.comap (ι : L 
 
 omit [IsTopologicalGroup G] in
 private theorem continuous_cosetMap : Continuous (cosetMap hHι) :=
-  (QuotientGroup.isQuotientMap_mk H).continuous_iff.2 <|
-    (QuotientGroup.continuous_mk.comp φ.continuous).congr fun g ↦
-      (Subgroup.quotientMapₑ_mk (φ : G →* L) _ g).symm
+  Subgroup.continuous_quotientMapₑ (f := (φ : G →* L)) φ.continuous _
 
 omit [IsTopologicalGroup G] in
 include hN in
@@ -211,11 +210,9 @@ private theorem indicator_mem_ker {O : Set (L ⧸ H.comap (ι : L →* G))} (hO 
   refine coinvariantsKer_map_le ((cInd.{u, v, w} X).ρ.comp N.subtype)
     (ρ' := (cInd.{u, v, w} X).ρ.comp N.subtype) id T (fun n f ↦ ?_) ⟨f, hf, rfl⟩
   -- `N` acts trivially on `L ⧸ ι⁻¹(H)`, so the set is stable under `n`
-  have h1 : φ (n : G) = 1 := by simpa [hN] using n.property
+  have h1 : (φ : G →* L) n = 1 := by simpa [hN] using n.property
   have e : (n : G) • (cosetMap hHι ⁻¹' O) = cosetMap hHι ⁻¹' O := by
-    ext y
-    rw [mem_smul_set_iff_inv_smul_mem, mem_preimage, mem_preimage, map_smulₛₗ]
-    simp [h1]
+    rw [← Group.preimage_smul_setₛₗ (φ : G →* L) (cosetMap hHι), h1, one_smul]
   have key := compactInductionIndicator_smul_apply (σ := X.obj.ρ)
     (hO.preimage (continuous_cosetMap hHι)) n f
   simp only [e] at key
@@ -339,6 +336,21 @@ private def integralIntertwining : IntertwiningMap
   isIntertwining' s :=
     LinearMap.ext fun f ↦ integral_apply_section hι hN hHι hex hH h₀ X Y p hp hpY f s
 
+include hι hN in
+/-- The support of the transform of `f` is contained in the image of the support of `f`. -/
+private theorem coindSupport_coindLift_integral_subset (f : cInd.{u, v, w} X) :
+    coindSupport ((integralIntertwining hι hN hHι hex hH h₀ X Y p hp hpY).coindLift f) ⊆
+      cosetMap hHι '' coindSupport f.val := by
+  intro y hy
+  obtain ⟨l, rfl⟩ := QuotientGroup.isOpenQuotientMap_mk_inv.surjective y
+  rw [coindSupport_mk_inv_mem_iff, IntertwiningMap.coindLift_apply_apply] at hy
+  by_contra hc
+  refine hy (integral_eq_zero hι hN hHι hex hH h₀ X Y p hp fun n hn ↦ ?_)
+  by_contra h0
+  refine hc ⟨((n * ι l)⁻¹ : G), coindSupport_mk_inv_mem_iff.2 fun h ↦ h0 ?_, ?_⟩
+  · exact (compactInduction_apply_apply (σ := X.obj.ρ) f (ι l) n).trans h
+  · rw [cosetMap_mk_mul_inv hN hHι hn, hι]
+
 /-- **The transform of a compactly induced vector**: `l ↦ ∫ p (f (n ι(l))) dn`. -/
 private def transform :
     IntertwiningMap ((cInd.{u, v, w} X).ρ.comp (ι : L →* G)) (cInd.{u, v, w} Y).ρ :=
@@ -349,19 +361,9 @@ private def transform :
     have hF := IntertwiningMap.apply_mem_smoothVectors
       (integralIntertwining hι hN hHι hex hH h₀ X Y p hp hpY).coindLift
       (IsSmooth.mem_smoothVectors f)
-    refine mem_compactInduction_iff.2 ⟨hF, ?_⟩
-    refine ((mem_compactInduction_iff.1 f.property).2.image
-      (continuous_cosetMap hHι)).of_isClosed_subset
-        (isClosed_coindSupport_of_mem_smoothVectors hF) ?_
-    intro y hy
-    obtain ⟨l, rfl⟩ := QuotientGroup.isOpenQuotientMap_mk_inv.surjective y
-    rw [coindSupport_mk_inv_mem_iff, IntertwiningMap.coindLift_apply_apply] at hy
-    by_contra hc
-    refine hy (integral_eq_zero hι hN hHι hex hH h₀ X Y p hp fun n hn ↦ ?_)
-    by_contra h0
-    refine hc ⟨((n * ι l)⁻¹ : G), coindSupport_mk_inv_mem_iff.2 fun h ↦ h0 ?_, ?_⟩
-    · exact (compactInduction_apply_apply (σ := X.obj.ρ) f (ι l) n).trans h
-    · rw [cosetMap_mk_mul_inv hN hHι hn, hι]
+    exact mem_compactInduction_iff.2 ⟨hF, ((mem_compactInduction_iff.1 f.property).2.image
+      (continuous_cosetMap hHι)).of_isClosed_subset (isClosed_coindSupport_of_mem_smoothVectors hF)
+        (coindSupport_coindLift_integral_subset hι hN hHι hex hH h₀ X Y p hp hpY f)⟩
 
 /-- The value of the transform of `f` at `l` is the integral of `ι(l) f`. -/
 private theorem transform_apply (f : cInd.{u, v, w} X) (l : L) :

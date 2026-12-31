@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 import TauCeti.Topology.Algebra.Nonarchimedean.Basic
 
@@ -49,12 +48,8 @@ theorem HasUnitProOrder.infTrace {N H : Subgroup G} [NonarchimedeanGroup N]
     {U : CompactOpenSubgroup N} (h : HasUnitProOrder A U.toSubgroup) (hH : IsClosed (H : Set G)) :
     HasUnitProOrder A (U.infTrace hH).toSubgroup := by
   rw [CompactOpenSubgroup.toSubgroup_infTrace]
-  -- the trace embeds into `U`, whose open subgroups form a basis of neighbourhoods of `1`
-  let f := (Subgroup.inclusion (inf_le_right : H ⊓ N ≤ N)).subgroupComap U.toSubgroup
-  have hf : Topology.IsEmbedding f :=
-    ((Topology.IsEmbedding.inclusion inf_le_right).comp .subtypeVal).codRestrict _
-      fun x ↦ x.property
-  exact (h.subgroup_of_forall_mem_nhds_one NonarchimedeanGroup.is_nonarchimedean f.range).of_equiv
-    (ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨f, hf.continuous⟩ hf).symm
+  exact h.of_isEmbedding (f := (Subgroup.inclusion inf_le_right).subgroupComap U.toSubgroup)
+    (((Topology.IsEmbedding.inclusion inf_le_right).comp .subtypeVal).codRestrict _
+      fun x ↦ x.property)
 
 end TauCeti
