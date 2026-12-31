@@ -92,8 +92,20 @@ theorem nonempty_iso_of_finrank_eq_one [Finite (K ≃ₐ[F] K)] (V W : GerbRep S
     rw [← S.range_inl_eq_ker_rightHom]
     rintro _ ⟨t, rfl⟩
     rw [hd, hc]
-  obtain ⟨b, hb⟩ : ∃ b : Kˣ, d = b • c :=
-    d.exists_eq_smul_of_eqOn_ker (K := K) (f := S.rightHom) c hk
+  -- Transport Hilbert 90 from the induced action on units to the canonical Galois action.
+  let induced := @MulDistribMulAction.toMulAut (K ≃ₐ[F] K) Kˣ _ _
+    Units.mulDistribMulActionRight
+  have hact : induced = MulDistribMulAction.toMulAut (K ≃ₐ[F] K) Kˣ := by
+    refine MonoidHom.ext fun σ ↦ MulEquiv.ext fun u ↦ Units.ext ?_
+    refine (Units.coe_smul σ u).trans ?_
+    change σ • (u : K) = ((σ • u : Kˣ) : K)
+    rw [AlgEquiv.smul_units_def, Units.coe_map]
+    rfl
+  have compare := CrossedCocycle.exists_eq_smul_of_eqOn_ker (K := K) (f := S.rightHom)
+  change ∀ r s : CrossedCocycle (induced.comp S.rightHom),
+    (∀ a ∈ S.rightHom.ker, r a = s a) → ∃ b : Kˣ, r = b • s at compare
+  rw [hact] at compare
+  obtain ⟨b, hb⟩ : ∃ b : Kˣ, d = b • c := compare d c hk
   refine ⟨gradedIsoOfSymm (b • e) ?_ ?_⟩
   · intro a w
     obtain ⟨t, rfl⟩ := exists_smul_eq_of_finrank_eq_one hV hn w
