@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Quotient.Subquotient
 public import TauCeti.RingTheory.CompositionSeries.Additivity
 
 /-!
@@ -15,12 +16,12 @@ For modules `M` and `N` over a ring `R`, `TauCeti.QuotientsAvoidSubquotients R M
 quotient of a submodule of `N`, so the condition says: whenever a quotient `M ⧸ K` is the image of
 a surjective linear map out of a submodule of `N`, the quotient is zero, that is `K = ⊤`.
 
-This is the residual-image condition usually called *C3* in the theory of lifting Galois
-representations: there `R = 𝔽_p[Γ]` is the group algebra over the prime field of a Galois group
-`Γ` (a `MonoidAlgebra (ZMod p) Γ`-module being a representation of `Γ` over `𝔽_p`), `M` is the
-adjoint representation of a residual representation and `N` is its Tate-twisted dual. It makes no
-semisimplicity assumption, and over a larger coefficient field `k` it is imposed on the
-underlying prime-field representations.
+This is one of the residual-image clauses of Fakhruddin–Khare–Patrikis, Assumption 4.1, in the
+theory of lifting Galois representations: there `R = 𝔽_p[Γ]` is the group algebra over the prime
+field of a Galois group `Γ` (a `MonoidAlgebra (ZMod p) Γ`-module being a representation of `Γ`
+over `𝔽_p`), `M` is the adjoint representation of a residual representation and `N` is its
+Tate-twisted dual. It makes no semisimplicity assumption, and over a larger coefficient field `k`
+it is imposed on the underlying prime-field representations.
 
 ## Main definitions
 
@@ -39,6 +40,9 @@ underlying prime-field representations.
   `TauCeti.QuotientsAvoidSubquotients.of_surjective_right`: the condition passes to quotients of `M`
   and to submodules and quotients of `N`; hence it is invariant under linear equivalences
   (`TauCeti.quotientsAvoidSubquotients_congr`).
+* `TauCeti.QuotientsAvoidSubquotients.prod_left` and
+  `TauCeti.QuotientsAvoidSubquotients.prod_right`: the condition is closed under binary products
+  on either side.
 * `TauCeti.quotientsAvoidSubquotients_iff_forall_isCoatom` and
   `TauCeti.quotientsAvoidSubquotients_iff_forall_isCoatom_of_isNoetherian`: for a finitely
   generated `M`, or a Noetherian `N`, it suffices to test the *simple* quotients `M ⧸ K`, `K` a
@@ -52,8 +56,8 @@ underlying prime-field representations.
 * `TauCeti.quotientsAvoidSubquotients_of_smul_eq_zero_of_smul_eq_self` and
   `TauCeti.quotientsAvoidSubquotients_of_smul_eq_of_isUnit_sub`: an element of `R` acting by `0` on
   `M` and by `1` on `N`, or by scalars with invertible difference on `M` and on `N`, separates
-  them; for instance a group element acting trivially on `M` and through a nontrivial character
-  value on `N`.
+  them; for instance, for a group algebra over a field, a group element acting trivially on `M`
+  and through a nontrivial character value on `N`.
 
 ## References
 
@@ -110,10 +114,11 @@ theorem QuotientsAvoidSubquotients.subsingleton_of_surjective
 
 /-- **Every linear map from `M` to a subquotient of `N` vanishes**, and conversely this
 characterises `TauCeti.QuotientsAvoidSubquotients`.  The subquotient of `N` cut out by
-submodules `A` and `B` is `↥B ⧸ A`, written `↥B ⧸ Submodule.comap B.subtype A`. -/
+submodules `A` and `B` is `Submodule.Subquotient B A`, the quotient of `B` by its elements lying
+in `A`. -/
 theorem quotientsAvoidSubquotients_iff_forall_linearMap_eq_zero :
     QuotientsAvoidSubquotients R M N ↔
-      ∀ (A B : Submodule R N) (f : M →ₗ[R] ↥B ⧸ Submodule.comap B.subtype A), f = 0 := by
+      ∀ (A B : Submodule R N) (f : M →ₗ[R] B.Subquotient A), f = 0 := by
   constructor
   · intro h A B f
     -- The range of `f` is a quotient of `M`; it is also a quotient of the submodule of `N`
@@ -184,6 +189,51 @@ theorem quotientsAvoidSubquotients_congr (e : M ≃ₗ[R] M') (e' : N ≃ₗ[R] 
       e'.toLinearMap e'.surjective,
     fun h ↦ (h.of_surjective_left e.symm.toLinearMap e.symm.surjective).of_surjective_right
       e'.symm.toLinearMap e'.symm.surjective⟩
+
+/-- **The condition is closed under products of the quotient side**: if no nonzero quotient of `M`
+and none of `M'` is a subquotient of `N`, then no nonzero quotient of `M × M'` is. -/
+theorem QuotientsAvoidSubquotients.prod_left (h : QuotientsAvoidSubquotients R M N)
+    (h' : QuotientsAvoidSubquotients R M' N) : QuotientsAvoidSubquotients R (M × M') N := by
+  intro K B f hf
+  -- The image `I` of `M` in `(M × M') ⧸ K` has cokernel a common quotient of `M'` and of `B`.
+  let I := LinearMap.range (K.mkQ ∘ₗ LinearMap.inl R M M')
+  have hI : I = ⊤ := by
+    refine Submodule.Quotient.subsingleton_iff.mp (h'.subsingleton_of_surjective
+      (I.mkQ ∘ₗ K.mkQ ∘ₗ LinearMap.inr R M M') (fun z ↦ ?_) (I.mkQ ∘ₗ f)
+      ((Submodule.mkQ_surjective I).comp hf))
+    obtain ⟨⟨m, m'⟩, rfl⟩ := ((Submodule.mkQ_surjective I).comp K.mkQ_surjective) z
+    refine ⟨m', (Submodule.Quotient.eq I).mpr ⟨-m, ?_⟩⟩
+    simp [← Submodule.Quotient.mk_sub]
+  exact Submodule.Quotient.subsingleton_iff.mp
+    (h.subsingleton_of_surjective _ (LinearMap.range_eq_top.mp hI) f hf)
+
+/-- **The condition is closed under products of the subquotient side**: if no nonzero quotient of
+`M` is a subquotient of `N` or of `N'`, then none is a subquotient of `N × N'`. -/
+theorem QuotientsAvoidSubquotients.prod_right (h : QuotientsAvoidSubquotients R M N)
+    (h' : QuotientsAvoidSubquotients R M N') : QuotientsAvoidSubquotients R M (N × N') := by
+  intro K B f hf
+  -- `B₀`, the elements of `B` lying in `N × 0`, embeds in `N`, and `B ⧸ B₀` embeds in `N'`.
+  let φ : B →ₗ[R] N' := LinearMap.snd R N N' ∘ₗ B.subtype
+  let I := (LinearMap.ker φ).map f
+  have h'' : QuotientsAvoidSubquotients R M (B ⧸ LinearMap.ker φ) :=
+    h'.of_injective_right ((LinearMap.range φ).subtype ∘ₗ φ.quotKerEquivRange.toLinearMap)
+      ((LinearMap.range φ).injective_subtype.comp φ.quotKerEquivRange.injective)
+  -- The cokernel of `B₀ → M ⧸ K` is a common quotient of `M` and of `B ⧸ B₀`, hence zero.
+  have hI : I = ⊤ := by
+    refine Submodule.Quotient.subsingleton_iff.mp (h''.subsingleton_of_surjective
+      (I.mkQ ∘ₗ K.mkQ) ((Submodule.mkQ_surjective I).comp K.mkQ_surjective) (B := ⊤)
+      ((LinearMap.ker φ).mapQ I f (Submodule.le_comap_map _ _) ∘ₗ
+        Submodule.topEquiv.toLinearMap) (fun z ↦ ?_))
+    obtain ⟨b, rfl⟩ := ((Submodule.mkQ_surjective I).comp hf) z
+    exact ⟨⟨Submodule.Quotient.mk b, Submodule.mem_top⟩, rfl⟩
+  have h₀ : QuotientsAvoidSubquotients R M (LinearMap.ker φ) :=
+    h.of_injective_right (LinearMap.fst R N N' ∘ₗ B.subtype ∘ₗ (LinearMap.ker φ).subtype)
+      fun x y hxy ↦ Subtype.ext <| Subtype.ext <| Prod.ext hxy <|
+        (LinearMap.mem_ker.mp x.property).trans (LinearMap.mem_ker.mp y.property).symm
+  refine h₀.eq_top (B := ⊤) (f ∘ₗ (LinearMap.ker φ).subtype ∘ₗ Submodule.topEquiv.toLinearMap)
+    fun z ↦ ?_
+  obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.mp (hI ▸ Submodule.mem_top : z ∈ I)
+  exact ⟨⟨⟨x, hx⟩, Submodule.mem_top⟩, rfl⟩
 
 /-- A proper submodule `K` with finitely generated quotient `M ⧸ K` lies under a maximal
 submodule, so the test against simple quotients `M ⧸ K'` catches `M ⧸ K`. -/
@@ -265,8 +315,8 @@ theorem quotientsAvoidSubquotients_of_smul_eq_zero_of_smul_eq_self (r : R)
 
 /-- **Separating eigenvalues.**  If `z : R` acts on `M` by the scalar `μ` and on `N` by a scalar
 `ν` of a ring `k` with `ν - μ` a unit, then no nonzero quotient of `M` is a subquotient of `N`.
-Over a field this asks for `μ ≠ ν`; for a group algebra `R = k[Γ]` it applies to a group element
-acting trivially on `M` and through a character value `ν ≠ 1` on `N`. -/
+Over a field this asks for `μ ≠ ν`; for a group algebra `R = k[Γ]` over a field `k` it applies to
+a group element acting trivially on `M` and through a character value `ν ≠ 1` on `N`. -/
 theorem quotientsAvoidSubquotients_of_smul_eq_of_isUnit_sub {k : Type*} [Ring k] [SMul k R]
     [Module k M] [IsScalarTower k R M] [Module k N] [IsScalarTower k R N] {z : R} {μ ν : k}
     (hM : ∀ m : M, z • m = μ • m) (hN : ∀ n : N, z • n = ν • n) (hu : IsUnit (ν - μ)) :
