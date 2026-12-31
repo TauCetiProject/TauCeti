@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Injective
 
 import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.Topology.Algebra.LinearTopology
 import TauCeti.Topology.InverseSystem
 
 /-!
@@ -59,6 +60,10 @@ converge on a punctured disc: there is no variable here.
   restrictions define the topology.
 * `TauCeti.RamifiedWittVector.dense_setOf_pow_mul_eq_algebraMap_puncturedPeriodDiscRing`: bounded
   vectors are dense after inverting `π`.
+* `TauCeti.RamifiedWittVector.exists_pow_mul_eq_algebraMap_norm_puncturedDiscToInterval_sub_lt`,
+  `TauCeti.RamifiedWittVector.pow_mul_norm_puncturedDiscToInterval_eq_max`,
+  `TauCeti.RamifiedWittVector.pow_mul_norm_puncturedDiscToInterval_self`: approximation by
+  fractions `w / πⁿ` on an annulus, and the norms of such fractions on annuli and circles.
 * `TauCeti.RamifiedWittVector.puncturedPeriodDiscRing_ringHom_ext`: continuous ring homomorphisms
   from `B_(0,r]` to a semiring with a Hausdorff topology are determined by their values on bounded
   vectors.
@@ -204,6 +209,14 @@ theorem continuous_puncturedDiscToInterval (hs : 0 < s) (hst : s ≤ t) (htr : t
   rw [funext (puncturedDiscToInterval_apply hs hst htr)]
   exact (continuous_intervalRingRestrict ..).comp
     ((continuous_apply _).comp continuous_subtypeVal)
+
+/-- The norm of the restriction to an annulus increases with the annulus. -/
+theorem norm_puncturedDiscToInterval_le (hs : 0 < s) (htr : t ≤ r) (h₁ : s ≤ s') (h₁₂ : s' ≤ t')
+    (h₂ : t' ≤ t) (x : D r) :
+    ‖puncturedDiscToInterval (hs.trans_le h₁) h₁₂ (h₂.trans htr) x‖ ≤
+      ‖puncturedDiscToInterval hs (h₁.trans (h₁₂.trans h₂)) htr x‖ := by
+  rw [← intervalRingRestrict_puncturedDiscToInterval hs _ htr h₁ h₁₂ h₂]
+  exact norm_intervalRingRestrict_le ..
 
 /-- Functions on the punctured disc are equal if their restrictions to the annuli with exponents in
 `[s, r]` are. -/
@@ -361,6 +374,14 @@ instance : IsCountablyGenerated (𝓤 (D r)) := by
       fun s hs _ ↦ (hu.eventually_le_const hs).exists).comap_uniformity]
     infer_instance
 
+/-- The topology of `B_(0,r]` is linear over `O`: the open `O`-submodules are a basis of the
+neighbourhoods of zero. -/
+instance : IsLinearTopology O (D r) :=
+  -- The function underlying the linear map `f` is by definition the family of all restrictions.
+  Topology.IsInducing.isLinearTopology (f := LinearMap.pi fun s : Ioc (0 : ℝ) r ↦
+    ((puncturedDiscToInterval s.property.1 s.property.2 le_rfl).restrictScalars O).toLinearMap)
+    isUniformInducing_puncturedDiscToInterval_all.isInducing
+
 /-- The norms of the restrictions to `[s, r]` increase if `s` decreases. -/
 private theorem monotone_comap_puncturedDiscToInterval :
     Monotone fun s : Ioc (0 : ℝ) r ↦ comap
@@ -442,6 +463,37 @@ theorem dense_setOf_pow_mul_eq_algebraMap_puncturedPeriodDiscRing :
       ← ofLocalization_algebraMap, ← hw, map_mul, map_pow, mul_comm]
   · rwa [mem_ofPred_eq, mem_ofPred_eq, map_sub, puncturedDiscToInterval_ofLocalization,
       AlgEquiv.apply_symm_apply, norm_sub_rev, ← dist_eq_norm]
+
+/-- Every function on the punctured disc can be approximated on a given annulus by fractions
+`w / πᵐ` of bounded ramified Witt vectors `w`. -/
+theorem exists_pow_mul_eq_algebraMap_norm_puncturedDiscToInterval_sub_lt (hs : 0 < s) (hst : s ≤ t)
+    (htr : t ≤ r) {δ : ℝ} (hδ : 0 < δ) (y : D r) :
+    ∃ (z : D r) (m : ℕ) (w : Wᵇ), algebraMap O (D r) π ^ m * z = algebraMap Wᵇ (D r) w ∧
+      ‖puncturedDiscToInterval hs hst htr (y - z)‖ < δ := by
+  obtain ⟨z, ⟨m, w, hz⟩, h⟩ :=
+    (dense_setOf_pow_mul_eq_algebraMap_puncturedPeriodDiscRing (hpow := hpow) (hπ := hπ)
+      (hc := hc) (r := r)).exists_mem_open
+      (U := {z | ‖puncturedDiscToInterval hs hst htr (y - z)‖ < δ})
+      (isOpen_lt (by fun_prop) continuous_const) ⟨y, by simpa using hδ⟩
+  exact ⟨z, m, w, hz, h⟩
+
+/-- **The norm of a fraction `z = w / πᵐ` on an annulus** is given by the Gauss norms of `w` for the
+endpoints. For a circle see `pow_mul_norm_puncturedDiscToInterval_self`. -/
+theorem pow_mul_norm_puncturedDiscToInterval_eq_max (hs : 0 < s) (hst : s ≤ t) (htr : t ≤ r) {m : ℕ}
+    {w : Wᵇ} {z : D r} (hz : algebraMap O (D r) π ^ m * z = algebraMap Wᵇ (D r) w) :
+    c ^ m * ‖puncturedDiscToInterval hs hst htr z‖ =
+      max (gaussNorm f c s (w : RamifiedWittVector π A))
+        (gaussNorm f c t (w : RamifiedWittVector π A)) := by
+  have h := congr(puncturedDiscToInterval hs hst htr $hz)
+  rw [map_mul, map_pow, AlgHom.map_algebraMap, AlgHom.commutes] at h
+  rw [← norm_algebraMap_self_pow_mul_intervalRing, h, norm_algebraMap_intervalRing]
+
+/-- **The norm of a fraction `z = w / πᵐ` on a circle** is given by the Gauss norm of `w`. -/
+theorem pow_mul_norm_puncturedDiscToInterval_self (hs : 0 < s) (hsr : s ≤ r) {m : ℕ} {w : Wᵇ}
+    {z : D r} (hz : algebraMap O (D r) π ^ m * z = algebraMap Wᵇ (D r) w) :
+    c ^ m * ‖puncturedDiscToInterval hs le_rfl hsr z‖ =
+      gaussNorm f c s (w : RamifiedWittVector π A) := by
+  rw [pow_mul_norm_puncturedDiscToInterval_eq_max hs le_rfl hsr hz, max_self]
 
 /-- **`π` is a unit** in the ring of functions on the punctured disc. -/
 theorem isUnit_algebraMap_self_puncturedPeriodDiscRing : IsUnit (algebraMap O (D r) π) := by

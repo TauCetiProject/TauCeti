@@ -32,8 +32,9 @@ increasing union of its subrings `B_(0,r]` for `r → 0`: it consists of the ger
 the locus `π = 0`. The Frobenius of `ℛ` is bijective and carries `B_(0,q r]` onto `B_(0,r]`.
 
 This ring differs from the Robba ring `TauCeti.RobbaRing` of Laurent series in one variable: there
-is no variable here, and the Frobenius is an automorphism. This file constructs `ℛ` as a ring. It
-does not define a topology on `ℛ`; the Fréchet topologies are those of the rings `B_(0,r]`.
+is no variable here, and the Frobenius is an automorphism. This file constructs `ℛ` as a ring. The
+inductive limit topology is in
+`TauCeti.RingTheory.WittVector.Ramified.RobbaRing.Topology.Basic`.
 
 ## Main definitions
 
@@ -300,6 +301,12 @@ theorem _root_.Matrix.GeneralLinearGroup.exists_extendedRobbaRing_lift {κ : Typ
   -- The forgetful functors keep the carriers and the functions, so the leg of the colimit cocone at
   -- `i` is the inclusion `of`, and both sides apply it to the entries.
   exact ⟨_, (ofDual i).property, V, hV⟩
+
+/-- An element of `B_(0,r]` is the fraction `w / πᵐ` if and only if its image in `ℛ` is. -/
+theorem pow_mul_of_eq_algebraMap_iff (hr : 0 < r) {m : ℕ} {w : Wᵇ} {z : D r} :
+    algebraMap O R π ^ m * of hpow hπ hc hr z = algebraMap Wᵇ R w ↔
+      algebraMap O (D r) π ^ m * z = algebraMap Wᵇ (D r) w := by
+  rw [← (of_injective hr).eq_iff, map_mul, map_pow, AlgHom.map_algebraMap, AlgHom.commutes]
 
 /-- If `f` is a norm, then bounded ramified Witt vectors embed into `ℛ`. -/
 theorem algebraMap_injective (hdef : ∀ a, f a = 0 → a = 0) :
