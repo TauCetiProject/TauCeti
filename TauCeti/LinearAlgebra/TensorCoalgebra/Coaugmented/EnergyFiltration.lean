@@ -44,7 +44,9 @@ Every word has some energy when the filtration of `M` is exhaustive
   principle reducing a mapping statement to them.
 * `TauCeti.TensorWords.energyFiltration_antitone`, `TauCeti.TensorWords.one_mem_energyFiltration`
   and `TauCeti.TensorWords.exists_mem_energyFiltration`.
+* `TauCeti.TensorWords.of_component_mem_energyFiltration`: selecting a length preserves energy.
 * `TauCeti.TensorWords.cons_mem_energyFiltration`,
+  `TauCeti.TensorWords.exists_cons_mem_energyFiltration`,
   `TauCeti.TensorWords.insertions_mem_energyFiltration`,
   `TauCeti.TensorWords.twistedInsert_mem_energyFiltration` and
   `TauCeti.TensorWords.gradedCoderiv_mem_energyFiltration`: energy estimates for the operations
@@ -97,6 +99,20 @@ theorem apply_mem_of_mem_energyFiltration {N : Type*} [AddCommMonoid N] [Module 
   rintro _ ⟨n, x, e, hx, hc, rfl⟩
   exact h n x e hx hc
 
+/-- Selecting a single word length preserves every energy bound. -/
+theorem of_component_mem_energyFiltration (n : ℕ) {c : ℝ} {w : TensorWords R M}
+    (hw : w ∈ energyFiltration R F c) :
+    of R M n (component R M n w) ∈ energyFiltration R F c := by
+  refine apply_mem_of_mem_energyFiltration (f := of R M n ∘ₗ component R M n)
+    (fun k x e hx he ↦ ?_) hw
+  rw [LinearMap.comp_apply]
+  by_cases hk : k = n
+  · subst k
+    rw [component_of]
+    exact of_tprod_mem_energyFiltration hx he
+  rw [component_of_of_ne R M hk, map_zero]
+  exact zero_mem _
+
 /-- The energy filtration of the words is decreasing. -/
 theorem energyFiltration_antitone : Antitone (energyFiltration R F) := fun _ _ hcd ↦
   Submodule.span_mono fun _ ⟨n, x, e, hx, hc, hw⟩ ↦ ⟨n, x, e, hx, hcd.trans hc, hw⟩
@@ -137,6 +153,14 @@ theorem cons_mem_energyFiltration {x : M} {d c : ℝ} (hx : x ∈ F d) {w : Tens
     (fun i ↦ Fin.cases (by simpa using hx) (fun j ↦ by simpa using hy j) i) ?_
   rw [Fin.sum_cons]
   linarith
+
+/-- For a letter with an energy bound, each output cutoff for prepending it is ensured by
+a single input cutoff, uniformly in the length. -/
+theorem exists_cons_mem_energyFiltration {x : M} (hx : ∃ d, x ∈ F d) (c : ℝ) :
+    ∃ b, ∀ w ∈ energyFiltration R F b, cons R M x w ∈ energyFiltration R F c := by
+  obtain ⟨d, hd⟩ := hx
+  refine ⟨c - d, fun _ hw ↦ ?_⟩
+  simpa only [add_sub_cancel] using cons_mem_energyFiltration hd hw
 
 /-- Prepending `k` copies of a letter of energy `ε` raises energy by `k ε`. -/
 theorem cons_pow_mem_energyFiltration {a : M} {ε : ℝ} (ha : a ∈ F ε) (k : ℕ) {c : ℝ}

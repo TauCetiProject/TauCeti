@@ -28,17 +28,25 @@ The following constructions use the total energy bounds of
 `TauCeti.TensorWords.energyFiltration` and the finite insertion operators
 `TauCeti.TensorWords.insertions`.
 
-* `energyLift` extends a linear map with uniform cutoff control to a complete target.
-  `energyMap` extends word maps and preserves their individual cutoff estimates.
+* `LinearMap.energyLift` extends a semilinear map with uniform cutoff control to a complete
+  Hausdorff target. `LinearMap.energyMap` extends word maps and preserves cutoff estimates.
 * `hasSum_lengthProjection` and `finite_lengthProjection_notMem` describe the decomposition
-  of completed words by length.
+  of completed words by length. `lengthProjection_energyMap` computes projections after
+  extending a map that shifts word lengths by a fixed amount.
 * For an exhaustive letter filtration and `a` of energy at least `ε > 0`, `insertionSeries`
   inserts arbitrarily many copies of `a`. The tail from `T` insertions onwards raises energy
   by at least `T ε`. The resulting `insertionEquiv` has inverse given by insertion of `-a`,
-  as needed to conjugate bar differentials.
+  as needed to conjugate bar differentials. `lengthProjection_insertionSeries` computes
+  each output length by a finite sum.
 
 The energy convention and positive insertions follow K. Fukaya, Y.-G. Oh, H. Ohta and K. Ono,
 *Lagrangian intersection Floer theory: anomaly and obstruction, Part I*, Sections 3.2 and 3.6.
+
+The series construction adapts `TauCeti.CurvedAInfinityAlgebra.filteredTwistTaylor` and the
+convergence and truncation proofs in
+[FilteredTwist.lean][twist] to completed tensor words as both inputs and outputs.
+
+[twist]: https://github.com/TauCetiProject/TauCeti/blob/20ae8a5501ee5723520886dcce0052971b6901a7/TauCeti/Algebra/Homology/AInfinity/Curved/FilteredTwist.lean#L224-L274
 -/
 
 public section
@@ -89,13 +97,9 @@ theorem hasBasis_nhds_zero_energyUniformSpace :
 
 instance : @UniformContinuousConstSMul R (TensorWords R M) (energyUniformSpace R F) _ := by
   let _ := energyUniformSpace R F
-  have h := hasBasis_nhds_zero_energyUniformSpace R F
-  have : ContinuousConstSMul R (TensorWords R M) := by
-    refine ⟨fun r ↦ continuous_of_continuousAt_zero
-      (DistribSMul.toAddMonoidHom (TensorWords R M) r) ?_⟩
-    rw [ContinuousAt, map_zero]
-    exact (h.tendsto_iff h).2 fun c _ ↦ ⟨c, trivial, fun _ hx ↦
-      (energyFiltration R F c).smul_mem r hx⟩
+  let _ : TopologicalSpace R := ⊥
+  let _ : DiscreteTopology R := ⟨rfl⟩
+  have : ContinuousSMul R (TensorWords R M) := (energyBasis R F).toModuleFilterBasis.continuousSMul
   exact uniformContinuousConstSMul_of_continuousConstSMul R (TensorWords R M)
 
 /-- The separated energy completion of the direct sum of all tensor powers. -/
@@ -106,16 +110,25 @@ def toEnergyCompletion : TensorWords R M →ₗ[R] EnergyCompletion R F :=
   let _ := energyUniformSpace R F
   Completion.toComplL.toLinearMap
 
+/-- The canonical linear map acts by Mathlib's completion coercion for the energy uniformity. -/
+theorem toEnergyCompletion_apply (w : TensorWords R M) :
+    let _ := energyUniformSpace R F
+    toEnergyCompletion R F w = (w : Completion (TensorWords R M)) := by
+  let _ := energyUniformSpace R F
+  rw [toEnergyCompletion, ContinuousLinearMap.coe_coe, Completion.coe_toComplL]
+
 /-- The uniformity on finite words is induced by the canonical map to the completion. -/
 theorem isUniformInducing_toEnergyCompletion :
     let _ := energyUniformSpace R F
     IsUniformInducing (toEnergyCompletion R F) := by
   let _ := energyUniformSpace R F
+  rw [funext (toEnergyCompletion_apply R F)]
   exact Completion.isUniformInducing_coe _
 
 /-- Finite sums of words are dense in the energy completion. -/
 theorem denseRange_toEnergyCompletion : DenseRange (toEnergyCompletion R F) := by
   let _ := energyUniformSpace R F
+  rw [funext (toEnergyCompletion_apply R F)]
   exact Completion.denseRange_coe
 
 /-- The completed filtration at a real cutoff. -/
@@ -186,45 +199,55 @@ theorem isEnergyFiltration_completedFiltration (hF : ∀ x, ∃ c, x ∈ F c) :
       add_mem (completedFiltration_antitone (min_le_left 0 c) hw)
         (completedFiltration_antitone (min_le_right 0 c) h)
 
-section Lift
-
-/-- Continuous maps on the completion agree if they agree on all finite words. -/
-theorem energyCompletion_ext {N : Type*} [AddCommMonoid N] [Module R N]
+/-- Continuous semilinear maps from the completion to a Hausdorff target agree if they agree
+on all finite words. -/
+theorem energyCompletion_ext {S N : Type*} [Semiring S] {σ : R →+* S}
+    [AddCommMonoid N] [Module S N]
     [TopologicalSpace N] [T2Space N]
-    {f g : EnergyCompletion R F →L[R] N}
+    {f g : EnergyCompletion R F →SL[σ] N}
     (h : ∀ w, f (toEnergyCompletion R F w) = g (toEnergyCompletion R F w)) : f = g :=
   DFunLike.ext' ((denseRange_toEnergyCompletion R F).equalizer f.continuous g.continuous
     (funext h))
 
-variable {N : Type*} [AddCommGroup N] [Module R N]
-  [UniformSpace N] [IsUniformAddGroup N] [UniformContinuousConstSMul R N]
+end TauCeti.TensorWords
+
+namespace LinearMap
+
+open TauCeti TauCeti.TensorWords
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {F : ℝ → Submodule R M}
+
+section Lift
+
+variable {S : Type*} [Semiring S] {σ : R →+* S}
+variable {N : Type*} [AddCommGroup N] [Module S N]
+  [UniformSpace N] [IsUniformAddGroup N] [UniformContinuousConstSMul S N]
   [CompleteSpace N] [T0Space N]
-  (f : TensorWords R M →ₗ[R] N)
+  (f : TensorWords R M →ₛₗ[σ] N)
   (hf : ∀ U ∈ 𝓝 (0 : N), ∃ c, ∀ w ∈ energyFiltration R F c, f w ∈ U)
 
-/-- Extend a linear map with uniform cutoff control to a complete Hausdorff target. The input
+/-- Extend a semilinear map with uniform cutoff control to a complete Hausdorff target. The input
 cutoff for a given neighbourhood must work simultaneously for words of every length. -/
-def energyLift : EnergyCompletion R F →L[R] N :=
+def energyLift : EnergyCompletion R F →SL[σ] N :=
   let _ := energyUniformSpace R F
   ContinuousLinearMap.fromCompletion (⟨f, continuous_of_continuousAt_zero f <| by
     rw [ContinuousAt, map_zero]
     exact (hasBasis_nhds_zero_energyUniformSpace R F).tendsto_left_iff.2 fun U hU ↦ by
       obtain ⟨c, hc⟩ := hf U hU
-      exact ⟨c, trivial, hc⟩⟩ : TensorWords R M →L[R] N)
+      exact ⟨c, trivial, hc⟩⟩ : TensorWords R M →SL[σ] N)
 
 @[simp]
 theorem energyLift_toEnergyCompletion (w : TensorWords R M) :
     energyLift f hf (toEnergyCompletion R F w) = f w := by
   let _ := energyUniformSpace R F
-  rw [energyLift, toEnergyCompletion, ContinuousLinearMap.coe_coe, Completion.coe_toComplL,
-    ContinuousLinearMap.fromCompletion_apply_coe]
-  rfl
+  rw [energyLift, toEnergyCompletion_apply, ContinuousLinearMap.fromCompletion_apply_coe,
+    ContinuousLinearMap.coe_mk']
 
 /-- A bound into a closed set on finite words holds throughout the completed cutoff. -/
-theorem energyLift_mem {c : ℝ} {S : Set N} (hS : IsClosed S)
-    (h : ∀ w ∈ energyFiltration R F c, f w ∈ S)
+theorem energyLift_mem {c : ℝ} {s : Set N} (hS : IsClosed s)
+    (h : ∀ w ∈ energyFiltration R F c, f w ∈ s)
     {x : EnergyCompletion R F} (hx : x ∈ completedFiltration R F c) :
-    energyLift f hf x ∈ S := by
+    energyLift f hf x ∈ s := by
   rw [mem_completedFiltration_iff] at hx
   refine closure_minimal ?_ (hS.preimage (energyLift f hf).continuous) hx
   rintro _ ⟨w, hw, rfl⟩
@@ -235,32 +258,33 @@ end Lift
 
 section Map
 
-variable {N : Type*} [AddCommGroup N] [Module R N] {G : ℝ → Submodule R N}
-  (f : TensorWords R M →ₗ[R] TensorWords R N)
-  (hf : ∀ d, ∃ c, ∀ w ∈ energyFiltration R F c, f w ∈ energyFiltration R G d)
+variable {S : Type*} [CommRing S] {σ : R →+* S}
+  {N : Type*} [AddCommGroup N] [Module S N] {G : ℝ → Submodule S N}
+  (f : TensorWords R M →ₛₗ[σ] TensorWords S N)
+  (hf : ∀ d, ∃ c, ∀ w ∈ energyFiltration R F c, f w ∈ energyFiltration S G d)
 
 /-- Extend a uniformly energy-continuous map between algebraic tensor words. -/
-def energyMap : EnergyCompletion R F →L[R] EnergyCompletion R G :=
-  energyLift ((toEnergyCompletion R G).comp f) fun U hU ↦ by
-    obtain ⟨d, -, hd⟩ := (hasBasis_nhds_zero_completedFiltration R G).mem_iff.1 hU
+def energyMap : EnergyCompletion R F →SL[σ] EnergyCompletion S G :=
+  energyLift ((toEnergyCompletion S G).comp f) fun U hU ↦ by
+    obtain ⟨d, -, hd⟩ := (hasBasis_nhds_zero_completedFiltration S G).mem_iff.1 hU
     obtain ⟨c, hc⟩ := hf d
-    exact ⟨c, fun w hw ↦ hd ((toEnergyCompletion_mem_completedFiltration_iff R G).2 (hc w hw))⟩
+    exact ⟨c, fun w hw ↦ hd ((toEnergyCompletion_mem_completedFiltration_iff S G).2 (hc w hw))⟩
 
 @[simp]
 theorem energyMap_toEnergyCompletion (w : TensorWords R M) :
-    energyMap f hf (toEnergyCompletion R F w) = toEnergyCompletion R G (f w) := by
+    energyMap f hf (toEnergyCompletion R F w) = toEnergyCompletion S G (f w) := by
   simp [energyMap]
 
 /-- The extension preserves every input/output cutoff bound, including energy shifts. -/
 theorem energyMap_mem {c d : ℝ}
-    (h : ∀ w ∈ energyFiltration R F c, f w ∈ energyFiltration R G d)
+    (h : ∀ w ∈ energyFiltration R F c, f w ∈ energyFiltration S G d)
     {x : EnergyCompletion R F} (hx : x ∈ completedFiltration R F c) :
-    energyMap f hf x ∈ completedFiltration R G d := by
+    energyMap f hf x ∈ completedFiltration S G d := by
   rw [← SetLike.mem_coe, energyMap]
   refine energyLift_mem _ _ ?_ (fun w hw ↦ ?_) hx
   · rw [completedFiltration]
     exact Submodule.isClosed_topologicalClosure _
-  exact (toEnergyCompletion_mem_completedFiltration_iff R G).2 (h w hw)
+  exact (toEnergyCompletion_mem_completedFiltration_iff S G).2 (h w hw)
 
 /-- Extending the identity gives the identity on the completion. -/
 @[simp]
@@ -271,11 +295,12 @@ theorem energyMap_id :
   intro w
   simp
 
-variable {P : Type*} [AddCommGroup P] [Module R P] {H : ℝ → Submodule R P}
+variable {T P : Type*} [CommRing T] [AddCommGroup P] [Module T P] {H : ℝ → Submodule T P}
+  {τ : S →+* T} {ρ : R →+* T} [RingHomCompTriple σ τ ρ]
 
 /-- Completion commutes with composition, independently of the cutoff bounds used. -/
-theorem energyMap_comp (g : TensorWords R N →ₗ[R] TensorWords R P)
-    (hg : ∀ d, ∃ c, ∀ w ∈ energyFiltration R G c, g w ∈ energyFiltration R H d) :
+theorem energyMap_comp (g : TensorWords S N →ₛₗ[τ] TensorWords T P)
+    (hg : ∀ d, ∃ c, ∀ w ∈ energyFiltration S G c, g w ∈ energyFiltration T H d) :
     (energyMap g hg).comp (energyMap f hf) = energyMap (g.comp f) (fun d ↦ by
       obtain ⟨b, hb⟩ := hg d
       obtain ⟨c, hc⟩ := hf b
@@ -286,25 +311,21 @@ theorem energyMap_comp (g : TensorWords R N →ₗ[R] TensorWords R P)
 
 end Map
 
+end LinearMap
+
+namespace TauCeti.TensorWords
+
+open LinearMap (energyMap energyMap_mem)
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {F : ℝ → Submodule R M}
+
 section Length
 
 variable (R) (F : ℝ → Submodule R M)
 
-private theorem component_bound (n : ℕ) {c : ℝ} {w : TensorWords R M}
-    (hw : w ∈ energyFiltration R F c) :
-    (of R M n ∘ₗ component R M n) w ∈ energyFiltration R F c := by
-  refine apply_mem_of_mem_energyFiltration (fun k x e hx he ↦ ?_) hw
-  rw [LinearMap.comp_apply]
-  by_cases hk : k = n
-  · subst k
-    rw [component_of]
-    exact of_tprod_mem_energyFiltration hx he
-  rw [component_of_of_ne R M hk, map_zero]
-  exact zero_mem _
-
 /-- The continuous projection onto the completed length-`n` part, viewed in the completion. -/
 def lengthProjection (n : ℕ) : EnergyCompletion R F →L[R] EnergyCompletion R F :=
-  energyMap (of R M n ∘ₗ component R M n) fun c ↦ ⟨c, fun _ ↦ component_bound R F n⟩
+  energyMap (of R M n ∘ₗ component R M n) fun c ↦ ⟨c, fun _ ↦ of_component_mem_energyFiltration n⟩
 
 @[simp]
 theorem lengthProjection_toEnergyCompletion (n : ℕ) (w : TensorWords R M) :
@@ -321,6 +342,7 @@ theorem lengthProjection_lengthProjection (n : ℕ) (x : EnergyCompletion R F) :
   intro w
   simp
 
+@[simp]
 theorem lengthProjection_lengthProjection_of_ne {m n : ℕ} (h : m ≠ n)
     (x : EnergyCompletion R F) :
     lengthProjection R F n (lengthProjection R F m x) = 0 := by
@@ -334,7 +356,7 @@ theorem lengthProjection_lengthProjection_of_ne {m n : ℕ} (h : m ≠ n)
 theorem lengthProjection_mem (n : ℕ) {c : ℝ} {x : EnergyCompletion R F}
     (hx : x ∈ completedFiltration R F c) :
     lengthProjection R F n x ∈ completedFiltration R F c :=
-  energyMap_mem _ _ (fun _ ↦ component_bound R F n) hx
+  energyMap_mem _ _ (fun _ ↦ of_component_mem_energyFiltration n) hx
 
 /-- Every completed word is the unconditional sum of its length components. -/
 theorem hasSum_lengthProjection (x : EnergyCompletion R F) :
@@ -360,6 +382,35 @@ theorem finite_lengthProjection_notMem (x : EnergyCompletion R F) (c : ℝ) :
     ((hasBasis_nhds_zero_completedFiltration R F).mem_of_mem (i := c) trivial)
 
 end Length
+
+/-- If a map raises word lengths by `t`, only input length `n - t` can contribute to
+output length `n` on the completion. For `n < t` there is no contribution. -/
+theorem lengthProjection_energyMap {S N : Type*} [CommRing S] [AddCommGroup N] [Module S N]
+    {σ : R →+* S} {G : ℝ → Submodule S N} {f : TensorWords R M →ₛₗ[σ] TensorWords S N}
+    {hf : ∀ d, ∃ c, ∀ w ∈ energyFiltration R F c, f w ∈ energyFiltration S G d}
+    {t : ℕ} (h : ∀ {k w}, w ∈ LinearMap.range (of R M k) →
+      f w ∈ LinearMap.range (of S N (k + t))) (n : ℕ) (x : EnergyCompletion R F) :
+    lengthProjection S G n (f.energyMap hf x) =
+      if t ≤ n then f.energyMap hf (lengthProjection R F (n - t) x) else 0 := by
+  suffices (lengthProjection S G n).comp (f.energyMap hf) =
+      if t ≤ n then (f.energyMap hf).comp (lengthProjection R F (n - t)) else 0 by
+    split_ifs at this ⊢ <;> exact DFunLike.congr_fun this x
+  apply energyCompletion_ext
+  intro w
+  induction w using DirectSum.induction_on with
+  | zero => simp
+  | add u v hu hv => rw [map_add, map_add, map_add, hu, hv]
+  | of k z =>
+    rw [← DirectSum.lof_eq_of R, ← of_def]
+    obtain ⟨y, hy⟩ := h (k := k) (w := of R M k z) ⟨z, rfl⟩
+    by_cases hk : k + t = n
+    · subst n
+      simp [← hy]
+    rw [ContinuousLinearMap.comp_apply, LinearMap.energyMap_toEnergyCompletion,
+      lengthProjection_toEnergyCompletion, ← hy, component_of_of_ne S N hk, map_zero, map_zero]
+    split_ifs with ht
+    · simp [component_of_of_ne R M (show k ≠ n - t by omega)]
+    · simp
 
 section Insertions
 
@@ -405,6 +456,21 @@ theorem completedInsertions_mem (t : ℕ) {c : ℝ} {x : EnergyCompletion R F}
     completedInsertions ha t x ∈ completedFiltration R F (c + t * ε) :=
   energyMap_mem _ _ (fun _ ↦ insertions_mem_energyFiltration ha t) hx
 
+/-- At output length `n ≥ t`, inserting `t` letters only uses input length `n - t`. -/
+theorem lengthProjection_completedInsertions {n t : ℕ} (ht : t ≤ n) (x : EnergyCompletion R F) :
+    lengthProjection R F n (completedInsertions ha t x) =
+      completedInsertions ha t (lengthProjection R F (n - t) x) := by
+  rw [completedInsertions, lengthProjection_energyMap (insertions_mem_range_of a t),
+    ite_eq_left ht]
+
+/-- Inserting `t` letters cannot produce a word of length less than `t`. -/
+@[simp]
+theorem lengthProjection_completedInsertions_of_lt {n t : ℕ} (ht : n < t)
+    (x : EnergyCompletion R F) :
+    lengthProjection R F n (completedInsertions ha t x) = 0 := by
+  rw [completedInsertions, lengthProjection_energyMap (insertions_mem_range_of a t),
+    ite_eq_right ht.not_ge]
+
 variable (hε : 0 < ε)
 
 include hF hε in
@@ -435,24 +501,36 @@ private theorem insertion_sum_mem (h : 0 ≤ ε) {c : ℝ} {x : EnergyCompletion
 In particular, its value on the empty word includes every tensor power of the letter. -/
 def insertionSeries : EnergyCompletion R F →L[R] EnergyCompletion R F := by
   let f : EnergyCompletion R F →ₗ[R] EnergyCompletion R F :=
-    { toFun := fun x ↦ ∑' t, completedInsertions ha t x
-      map_add' := fun x y ↦ by
-        simp only [map_add]
-        exact (summable_completedInsertions hF ha hε x).tsum_add
-          (summable_completedInsertions hF ha hε y)
-      map_smul' := fun r x ↦ by
-        simp only [map_smul, RingHom.id_apply]
-        exact (summable_completedInsertions hF ha hε x).tsum_const_smul r }
+    linearMapOfTendsto (fun x ↦ ∑' t, completedInsertions ha t x)
+      (fun n ↦ ∑ t ∈ Finset.range n, (completedInsertions ha t).toLinearMap)
+      (l := atTop) <| tendsto_pi_nhds.mpr fun x ↦ by
+        simpa only [LinearMap.sum_apply, ContinuousLinearMap.coe_coe] using
+          (summable_completedInsertions hF ha hε x).hasSum.tendsto_sum_nat
   have h := isEnergyFiltration_completedFiltration hF
   refine ⟨f, h.continuous_of_forall_mem h f.toAddMonoidHom (fun c x hx ↦ ?_)⟩
   simpa only [add_zero, Nat.cast_zero, zero_mul, Submodule.mem_toAddSubgroup, f,
-    LinearMap.toAddMonoidHom_coe, LinearMap.coe_mk, AddHom.coe_mk] using
+    LinearMap.toAddMonoidHom_coe, linearMapOfTendsto_apply] using
     insertion_sum_mem ha hε.le (x := x) (c := c) hx 0
 
 /-- The sum defining the insertion operator, on an arbitrary completed input. -/
 theorem hasSum_insertionSeries (x : EnergyCompletion R F) :
-    HasSum (fun t ↦ completedInsertions ha t x) (insertionSeries hF ha hε x) :=
-  (summable_completedInsertions hF ha hε x).hasSum
+    HasSum (fun t ↦ completedInsertions ha t x) (insertionSeries hF ha hε x) := by
+  rw [← ContinuousLinearMap.coe_coe]
+  dsimp only [insertionSeries]
+  rw [linearMapOfTendsto_apply]
+  exact (summable_completedInsertions hF ha hε x).hasSum
+
+/-- At length `n`, the full insertion series is a finite sum with at most `n` insertions. -/
+theorem lengthProjection_insertionSeries (n : ℕ) (x : EnergyCompletion R F) :
+    lengthProjection R F n (insertionSeries hF ha hε x) =
+      ∑ t ∈ Finset.range (n + 1), completedInsertions ha t (lengthProjection R F (n - t) x) := by
+  rw [← ((hasSum_insertionSeries hF ha hε x).mapL (lengthProjection R F n)).tsum_eq,
+    tsum_eq_sum (s := Finset.range (n + 1))]
+  · refine Finset.sum_congr rfl fun t ht ↦ ?_
+    exact lengthProjection_completedInsertions ha (Nat.le_of_lt_succ (Finset.mem_range.mp ht)) x
+  intro t ht
+  rw [Finset.mem_range] at ht
+  exact lengthProjection_completedInsertions_of_lt ha (by omega) x
 
 /-- Omitting insertion counts at least `T` costs only terms of energy at least `c + T ε`. -/
 theorem insertionSeries_sub_sum_mem (T : ℕ) {c : ℝ} {x : EnergyCompletion R F}
@@ -492,16 +570,9 @@ section Inverse
 
 variable (hF : ∀ x, ∃ c, x ∈ F c)
 
-include hF in
-private theorem cons_bound (x : M) (c : ℝ) :
-    ∃ b, ∀ w ∈ energyFiltration R F b, cons R M x w ∈ energyFiltration R F c := by
-  obtain ⟨d, hd⟩ := hF x
-  refine ⟨c - d, fun _ hw ↦ ?_⟩
-  simpa only [add_sub_cancel] using cons_mem_energyFiltration hd hw
-
 /-- Prepend a letter in the energy completion, linearly in the letter. -/
 def completedCons : M →ₗ[R] EnergyCompletion R F →L[R] EnergyCompletion R F where
-  toFun x := energyMap (cons R M x) (cons_bound hF x)
+  toFun x := energyMap (cons R M x) (exists_cons_mem_energyFiltration (hF x))
   map_add' x y := by
     apply energyCompletion_ext
     intro w
@@ -521,7 +592,24 @@ theorem completedCons_toEnergyCompletion (x : M) (w : TensorWords R M) :
 theorem completedCons_mem {x : M} {d : ℝ} (hx : x ∈ F d) {c : ℝ}
     {w : EnergyCompletion R F} (hw : w ∈ completedFiltration R F c) :
     completedCons hF x w ∈ completedFiltration R F (d + c) :=
-  energyMap_mem _ (cons_bound hF x) (fun _ ↦ cons_mem_energyFiltration hx) hw
+  energyMap_mem _ (exists_cons_mem_energyFiltration (hF x))
+    (fun _ ↦ cons_mem_energyFiltration hx) hw
+
+/-- Prepending a letter has no empty-word component. -/
+@[simp]
+theorem lengthProjection_zero_completedCons (x : M) (w : EnergyCompletion R F) :
+    lengthProjection R F 0 (completedCons hF x w) = 0 := by
+  simp only [completedCons, LinearMap.coe_mk, AddHom.coe_mk]
+  rw [lengthProjection_energyMap (cons_mem_range_of x), ite_eq_right (by decide)]
+
+/-- Prepending a letter shifts each length component up by one. -/
+@[simp]
+theorem lengthProjection_succ_completedCons (n : ℕ) (x : M) (w : EnergyCompletion R F) :
+    lengthProjection R F (n + 1) (completedCons hF x w) =
+      completedCons hF x (lengthProjection R F n w) := by
+  simp only [completedCons, LinearMap.coe_mk, AddHom.coe_mk]
+  rw [lengthProjection_energyMap (cons_mem_range_of x), ite_eq_left (by omega),
+    Nat.add_sub_cancel]
 
 variable {a : M} {ε : ℝ} (ha : a ∈ F ε) (hε : 0 < ε)
 
