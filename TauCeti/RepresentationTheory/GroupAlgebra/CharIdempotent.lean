@@ -13,6 +13,7 @@ public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
 public import TauCeti.GroupTheory.FiniteAbelian.CharacterOrthogonality
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 public import TauCeti.RingTheory.Idempotents.Module
+public import TauCeti.RingTheory.Idempotents.SquareRootOne
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.GroupTheory.Exponent
@@ -72,6 +73,8 @@ algebraic closure, only a domain, because the characters here are one-dimensiona
 * `TauCeti.charIdempotent_mul`: `e_χ e_ψ = δ_{χψ} e_χ`.
 * `TauCeti.sum_charIdempotent_eq_one_of_sum_inv_apply_eq_ite`: when `#H` is a unit of `O`, a
   family of characters satisfying column orthogonality has character idempotents summing to `1`.
+* `TauCeti.sum_filter_charIdempotent_eq_halfOneAdd`: filtering such a sum by the value at an
+  involution gives the corresponding sign projector.
 * `TauCeti.sum_charIdempotent`: for a finite commutative group with enough roots of unity in
   which `#H` is a unit, the character idempotents sum to `1`.
 * `TauCeti.completeOrthogonalIdempotents_charIdempotent`: they form a complete orthogonal family.
@@ -271,6 +274,37 @@ theorem sum_charIdempotent_eq_one_of_sum_inv_apply_eq_ite [DecidableEq H] {ι : 
   rw [Finset.sum_comm]
   simp only [← Finset.sum_smul, hcol, ite_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ,
     ite_true, smul_smul, Ring.inverse_mul_cancel _ hH, one_smul, of_apply, one_def]
+
+/-- If the character idempotents sum to one, those with `χ(c) = ε` sum to `(1 + ε [c]) / 2`
+for any involution `c` and sign `ε`.
+
+The two signs generalize the statements of `BernoulliRegular.plusIdempotent_eq_sum_even` and
+`BernoulliRegular.minusIdempotent_eq_sum_odd` in AINTLIB (Chris Birkbeck, Apache-2.0,
+FltRegularBernoulli, `BernoulliRegular.Idempotents`, revision
+`c3bc9bfafaf32cf281da174a7ec287c1e56acc99`). The proof here uses left translation. -/
+theorem sum_filter_charIdempotent_eq_halfOneAdd [NoZeroDivisors O] [Invertible (2 : O)]
+    {ι : Type*} {s : Finset ι} {χ : ι → H →* Oˣ} {c : H} {ε : O}
+    [DecidablePred fun i ↦ (χ i c : O) = ε]
+    (hs : ∑ i ∈ s, charIdempotent (χ i) = 1) (hc : c ^ 2 = 1) (hε : ε ^ 2 = 1) :
+    ∑ i ∈ s.filter (fun i ↦ (χ i c : O) = ε), charIdempotent (χ i) =
+      halfOneAdd O (ε • single c (1 : O)) := by
+  let a := ε • single c (1 : O)
+  have hsum : halfOneAdd O a • (∑ i ∈ s, charIdempotent (χ i)) = halfOneAdd O a := by
+    rw [hs, smul_eq_mul, mul_one]
+  rw [← hsum, Finset.smul_sum, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have hact : a • charIdempotent (χ i) = (ε * (χ i c : O)) • charIdempotent (χ i) := by
+    rw [smul_eq_mul, smul_mul_assoc, single_mul_charIdempotent, smul_smul]
+  have hmul : ε * ε = 1 := pow_two ε ▸ hε
+  symm
+  split_ifs with hi
+  · apply (halfOneAdd_smul_eq_self_iff O).mpr
+    simp only [hact, hi, hmul, one_smul]
+  · have hsq : (χ i c : O) ^ 2 = 1 := by
+      rw [← Units.val_pow_eq_pow_val, ← map_pow, hc, map_one, Units.val_one]
+    have hneg := (sq_eq_sq_iff_eq_or_eq_neg.mp (hsq.trans hε.symm)).resolve_left hi
+    apply (halfOneAdd_smul_eq_zero_iff O).mpr
+    simp only [hact, hneg, mul_neg, hmul, neg_one_smul]
 
 /-- **The powers of a faithful character give a complete family of idempotents**: if
 `χ : H →* Oˣ` is injective, `O` is a domain and `#H` is a unit of `O`, then
