@@ -142,7 +142,8 @@ squares.
   for `j < #s`, and its coefficients `Lagrange.sum_coeff_basis_mul_pow`: the coefficients of the
   Lagrange basis invert the Vandermonde matrix of the nodes, on both sides
   (`Lagrange.sum_range_coeff_basis_mul_pow`).
-* `Lagrange.sum_prod_erase_prod_one_sub_div`: Good’s identity for nonzero nodes.
+* `Lagrange.sum_prod_erase_prod_one_sub_div`: Good’s identity for a nonempty family of
+  nonzero nodes.
 * `Lagrange.sum_prod_mul_sub_div_sub_eq_geom_sum`: for distinct nodes, the coefficients
   `∏_{k ≠ i} (t xᵢ - x_k) / (xᵢ - x_k)` of Macdonald's first difference operator sum to
   `∑_{n < #s} tⁿ`.
@@ -843,7 +844,8 @@ section MacdonaldCoefficients
 
 variable {ι κ K : Type*} [Field K] [DecidableEq ι] [DecidableEq κ]
 
-/-- **Good's identity**: for nonzero `z i`, the products `R j = ∏_{k ≠ j} (1 - z j / z k)` satisfy
+/-- **Good's identity** for a nonempty family of nonzero nodes `z i`.
+The products `R j = ∏_{k ≠ j} (1 - z j / z k)` satisfy
 `∑_j ∏_{i ≠ j} R i = ∏_i R i`. If the `z i` are distinct this is `∑_j (R j)⁻¹ = 1`, the Lagrange
 interpolation of the constant `1`, evaluated at `0`; if two of them are equal, both sides are
 `0`. -/

@@ -25,9 +25,9 @@ integral over the torus `x_j = exp (θ_j I)`, `θ ∈ [-π, π]ⁿ`. If all expo
 product is `∏_{j < k} |x_j - x_k| ^ (2 b)`, and the identity becomes Dyson's integral, the
 normalization of the circular ensembles.
 
-The proof is Good's. The products `R j = ∏_{k ≠ j} (1 - x_j / x_k)` satisfy
+The proof is Good's. For `n > 0`, the products `R j = ∏_{k ≠ j} (1 - x_j / x_k)` satisfy
 `∑_j ∏_{i ≠ j} R i = ∏_i R i`, by Lagrange interpolation
-(`Lagrange.sum_prod_erase_prod_one_sub_div`). Hence, if all exponents are positive,
+(`Lagrange.sum_prod_erase_prod_one_sub_div`). Hence, if `n > 0` and all exponents are positive,
 the integral for `a` is the sum over `j` of the integrals with `a_j` lowered by one, and multinomial
 coefficients satisfy the same recursion. If `a_k = 0`, then `x_k` occurs only in the denominators,
 and integration over `θ_k` removes it by the mean value property.
