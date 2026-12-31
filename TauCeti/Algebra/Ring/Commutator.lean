@@ -23,11 +23,12 @@ Integer translation needs only a nonassociative ring; the other results use asso
 
 Over a semiring the hypothesis is written as a relation, `x * y = y * x + z`, since there is no
 subtraction to form a commutator with: the power identities need only that `z` commutes with the
-element being powered, and the resulting nilpotency bounds also hold over any semiring once the
-relevant factorial acts injectively. In particular, over a semiring without additive torsion, if
-`x` is nilpotent and `y` commutes with `z`, then `z` is nilpotent. Over a ring the same `z` is
-the commutator `x * y - y * x`, and iterating the commutator map `a ↦ a * y - y * a` computes the
-factorial term directly.
+element being powered. The resulting nilpotency bounds need no subtraction either, only that the
+relevant factorial acts injectively; the bound that allows a second commutator, given by
+`z * y = y * z + s`, also uses that addition is cancellative. In particular, over a semiring
+without additive torsion, if `x` is nilpotent and `y` commutes with `z`, then `z` is nilpotent.
+Over a ring the same `z` is the commutator `x * y - y * x`, and iterating the commutator map
+`a ↦ a * y - y * a` computes the factorial term directly.
 
 For elements `a`, `d`, `b`, `c` of a non-unital ring, the double commutator of a product is
 `⁅⁅a * d, b⁆, c⁆ = a * ⁅⁅d, b⁆, c⁆ + ⁅a, c⁆ * ⁅d, b⁆ + ⁅a, b⁆ * ⁅d, c⁆ + ⁅⁅a, b⁆, c⁆ * d`.
@@ -78,7 +79,8 @@ Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
 * `TauCeti.Associative.pow_eq_zero_of_commutator_eq_smul`: the same bound for an element
   whose multiple by a regular scalar equals the commutator.
 * `TauCeti.Associative.isNilpotent_of_commutator_eq`: a commutator commuting with its second
-  argument is nilpotent if the first argument is nilpotent and the ring has no additive torsion.
+  argument is nilpotent if the first argument is nilpotent and the semiring has no additive
+  torsion.
 * `TauCeti.Associative.isNilpotent_of_commutator_eq_smul`: the same conclusion for an element
   whose multiple by a regular scalar equals the commutator.
 * `TauCeti.Associative.pow_eq_zero_of_commutator_eq_of_commutator_eq`: a nilpotency bound
@@ -201,11 +203,12 @@ theorem mul_pow_eq_pow_mul_add_nsmul_of_commutator_eq {x y z : A} (hxy : x * y =
     | zero => simpa using hxy
     | succ n =>
       simp only [Nat.add_sub_cancel] at ih ⊢
-      rw [pow_succ, ← mul_assoc, ih, add_mul, mul_assoc (y ^ (n + 1)) x y, hxy, mul_add,
-        ← mul_assoc (y ^ (n + 1)) y x, ← pow_succ, smul_mul_assoc, mul_assoc (y ^ n),
-        ← hyz.eq, ← mul_assoc (y ^ n), ← pow_succ, add_assoc, add_comm (y ^ (n + 1) * z),
-        ← succ_nsmul]
-
+      calc x * y ^ (n + 2)
+          = (y ^ (n + 1) * x + (n + 1) • (y ^ n * z)) * y := by rw [pow_succ, ← mul_assoc, ih]
+        _ = y ^ (n + 1) * (y * x + z) + (n + 1) • (y ^ n * (y * z)) := by
+          rw [add_mul, mul_assoc, hxy, smul_mul_assoc, mul_assoc, hyz.eq]
+        _ = y ^ (n + 2) * x + (n + 2) • (y ^ (n + 1) * z) := by
+          simp only [mul_add, ← mul_assoc, ← pow_succ, add_assoc, succ_nsmul' _ (n + 1)]
 
 /-- Moving an element across a power accumulates the additive shift, provided that shift
 commutes with the element being powered. -/
