@@ -35,7 +35,8 @@ public section
 
 namespace TauCeti.Langlands.ParameterChecks
 
-open CategoryTheory SemidirectProduct TauCeti.ClassFieldTheory Matrix.GeneralLinearGroup
+open CategoryTheory SemidirectProduct TauCeti.ClassFieldTheory TauCeti.CommHopfAlgCat
+open Matrix.GeneralLinearGroup
 open scoped LaurentPolynomial
 
 /-! ### Characters -/
@@ -48,7 +49,8 @@ noncomputable example {F : Type} [Field F] [ValuativeRel F] [TopologicalSpace F]
     haveI : IsTopologicalGroup (LGroup σ ℂ) := LGroup.isTopologicalGroup_one ℂ
     ParameterClass σ (SpecialLinear.coordinateHopfAlgebra ℂ 2) ≃ (Fˣ →ₜ* ℂˣ) :=
   haveI := LGroup.isTopologicalGroup_one (H := .of ℂ ℂ[T;T⁻¹]) (W := WeilGroup F) ℂ
-  ParameterClass.multiplicativeGroupEquivOfAbelianization (localWeilArtinEquiv F) rfl
+  ParameterClass.multiplicativeGroupEquivOfAbelianization (localWeilArtinEquiv F)
+    (pointsAction_one ℂ)
 
 /-- Over `ℝ`, the classes of Langlands parameters of `GL₁` are the continuous characters of `ℝˣ`,
 pulled back along the norm of the Weil group. -/
@@ -58,7 +60,7 @@ noncomputable example :
     ParameterClass σ (.of ℂ ℂ) ≃ (ℝˣ →ₜ* ℂˣ) :=
   haveI := LGroup.isTopologicalGroup_one (H := .of ℂ ℂ[T;T⁻¹]) (W := WeilGroupReal) ℂ
   ParameterClass.multiplicativeGroupEquivOfAbelianization
-    WeilGroupReal.topologicalAbelianizationEquiv.symm rfl
+    WeilGroupReal.topologicalAbelianizationEquiv.symm (pointsAction_one ℂ)
 
 /-! ### The principal parameter of `PGL₂` -/
 

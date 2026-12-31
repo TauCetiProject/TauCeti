@@ -30,14 +30,16 @@ two notions agree.
   `G` of finite type and a normed field `K` whose norm is homogeneous under integer multiplication,
   every Langlands parameter with auxiliary group `SL₂` is admissible.
 * `TauCeti.Langlands.ParameterClass.inertiaAdmissibleParameterEquiv`: the induced equivalence of the
-  classes up to conjugation by `G(K)`, under the same assumptions.
+  classes up to conjugation by `G(K)`, if moreover the multiplication of the L-group is separately
+  continuous. This is needed for conjugation of parameters to be defined.
 
 ## Main results
 
 * `TauCeti.Langlands.Parameter.coe_admissibleParameterEquiv_symm_smul` and
-  `TauCeti.Langlands.Parameter.inertiaAdmissibleParameterEquiv_smul`: these equivalences are
-  compatible with conjugation. The point `h` of `G` acts on admissible parameters as the element
-  `(h, 1)` of the kernel of the projection of the L-group to `W`.
+  `TauCeti.Langlands.Parameter.inertiaAdmissibleParameterEquiv_smul`: if the multiplication of the
+  L-group is separately continuous, then these equivalences are compatible with conjugation. The
+  point `h` of `G` acts on admissible parameters as the element `(h, 1)` of the kernel of the
+  projection of the L-group to `W`.
 -/
 
 public section
@@ -95,9 +97,9 @@ theorem coe_admissibleParameterEquiv_symm_apply (I : Subgroup W)
       ψ (x.1, SpecialLinear.pointsMulEquiv (R := K) (A := K) 2 x.2) :=
   sl2Equiv_symm_apply _ x
 
-/-- The equivalence with admissible parameters is compatible with conjugation: an element `(h, 1)`
-of the kernel of the projection of the L-group to `W` acts on the underlying Langlands parameter as
-the point `h` of `G`. -/
+/-- The equivalence with admissible parameters is compatible with conjugation if the multiplication
+of the L-group is separately continuous: an element `(h, 1)` of the kernel of the projection of the
+L-group to `W` acts on the underlying Langlands parameter as the point `h` of `G`. -/
 @[simp]
 theorem coe_admissibleParameterEquiv_symm_smul [SeparatelyContinuousMul (LGroup σ K)]
     (I : Subgroup W) (x : (rightHom : LGroup σ K →* W).ker) (ψ : AdmissibleParameter σ I) :
@@ -144,8 +146,9 @@ theorem inertiaAdmissibleParameterEquiv_symm_apply
       ψ (x.1, SpecialLinear.pointsMulEquiv (R := K) (A := K) 2 x.2) :=
   coe_admissibleParameterEquiv_symm_apply _ ψ x
 
-/-- The equivalence with admissible parameters takes conjugation by the point `h` of `G` to
-conjugation by the element `(h, 1)` of the L-group. -/
+/-- If the multiplication of the L-group is separately continuous, then the equivalence with
+admissible parameters takes conjugation by the point `h` of `G` to conjugation by the element
+`(h, 1)` of the L-group. -/
 @[simp]
 theorem inertiaAdmissibleParameterEquiv_smul [SeparatelyContinuousMul (LGroup σ K)]
     (h : WithConv (H →ₐ[K] K)) (φ : Parameter σ (SpecialLinear.coordinateHopfAlgebra K 2)) :
@@ -156,8 +159,9 @@ theorem inertiaAdmissibleParameterEquiv_smul [SeparatelyContinuousMul (LGroup σ
       inertiaAdmissibleParameterEquiv_apply, coe_mulEquivKerRightHom_apply]
     exact smul_apply h φ _
 
-/-- The inverse of `inertiaAdmissibleParameterEquiv` takes conjugation by an element `(h, 1)` of the
-kernel of the projection of the L-group to the Weil group to conjugation by the point `h` of `G`. -/
+/-- If the multiplication of the L-group is separately continuous, then the inverse of
+`inertiaAdmissibleParameterEquiv` takes conjugation by an element `(h, 1)` of the kernel of the
+projection of the L-group to the Weil group to conjugation by the point `h` of `G`. -/
 @[simp]
 theorem inertiaAdmissibleParameterEquiv_symm_smul [SeparatelyContinuousMul (LGroup σ K)]
     (x : (rightHom : LGroup σ K →* WeilGroup F).ker)
@@ -179,9 +183,11 @@ variable {F : Type*} [Field F] [ValuativeRel F] [TopologicalSpace F] [IsNonarchi
 
 /-- **Classes of Langlands parameters are classes of admissible parameters.** For a nonarchimedean
 local field, `G` of finite type and a normed field `K` whose norm is homogeneous under integer
-multiplication, for example `ℂ` or `ℝ`, the classes of Langlands parameters with auxiliary group
-`SL₂` up to conjugation by `G(K)` are the classes of admissible parameters relative to the inertia
-group up to conjugation by the kernel of the projection of the L-group to the Weil group. -/
+multiplication, for example `ℂ` or `ℝ`, let the multiplication of the L-group be separately
+continuous, so that conjugation of parameters is defined. Then the classes of Langlands parameters
+with auxiliary group `SL₂` up to conjugation by `G(K)` are the classes of admissible parameters
+relative to the inertia group up to conjugation by the kernel of the projection of the L-group to
+the Weil group. -/
 def inertiaAdmissibleParameterEquiv :
     ParameterClass σ (SpecialLinear.coordinateHopfAlgebra K 2) ≃
       AdmissibleParameterClass σ (inertiaToWeil F).range :=

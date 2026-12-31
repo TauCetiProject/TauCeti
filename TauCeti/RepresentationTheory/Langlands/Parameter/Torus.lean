@@ -26,16 +26,21 @@ in `K`, as it is in characteristic zero. Then the condition of semisimplicity is
 parameters are the continuous crossed cocycles `W → G(K)`. Without this assumption even the trivial
 cocycle can fail to give a parameter, by `TauCeti.Langlands.LGroup.isSemisimple_inr_iff`.
 
-If `W` acts trivially on `G`, then this order is one, and the parameters are the continuous
+If moreover `W` acts trivially on the group `G(K)`, then the parameters are the continuous
 homomorphisms `W → G(K)`. If the group `G(K)` is also commutative, then it acts trivially on them by
 conjugation, so the classes of parameters are the continuous homomorphisms `W → G(K)`. For `G = 𝔾ₘ`,
 which is the dual group of `GL₁`, they are the continuous characters `W → Kˣ`.
 
+Both assumptions on the action hold if `W` acts trivially on `G` itself, by
+`TauCeti.CommHopfAlgCat.pointsAction_one` and `MonoidHom.neZero_natCard_range_of_eq_one`. They also
+hold for some nontrivial actions: inversion on `𝔾ₘ` over the field with three elements has order two
+and fixes all `K`-points.
+
 ## Main definitions
 
 * `TauCeti.Langlands.Parameter.weilCocycleEquiv`: parameters as crossed cocycles of `W`.
-* `TauCeti.Langlands.Parameter.continuousMonoidHomEquiv`: parameters for a trivial action as
-  homomorphisms `W → G(K)`.
+* `TauCeti.Langlands.Parameter.continuousMonoidHomEquiv`: parameters as homomorphisms
+  `W → G(K)`, if `W` acts trivially on `G(K)`.
 * `TauCeti.Langlands.ParameterClass.continuousMonoidHomEquiv`: the same for classes of parameters.
 * `TauCeti.Langlands.ParameterClass.multiplicativeGroupEquiv`: classes of parameters with values in
   `𝔾ₘ` as continuous characters `W → Kˣ`.
@@ -45,8 +50,9 @@ which is the dual group of `GL₁`, they are the continuous characters `W → K�
 
 ## Main results
 
-* `TauCeti.Langlands.Parameter.coe_weilCocycleEquiv_smul`: conjugation of parameters is gauge of
-  crossed cocycles. So the classes of parameters are the classes of continuous crossed cocycles.
+* `TauCeti.Langlands.Parameter.coe_weilCocycleEquiv_smul`: if the multiplication of the L-group is
+  separately continuous, so that conjugation of parameters is defined, then it is gauge of crossed
+  cocycles. So the classes of parameters are the classes of continuous crossed cocycles.
 
 ## References
 
@@ -114,7 +120,8 @@ theorem weilCocycleEquiv_symm_apply (hs : ∀ g : WithConv (H →ₐ[K] K), IsSe
   rw [weilCocycleEquiv, Equiv.symm_trans_apply, weilEquiv_symm_apply]
   exact c.val.toSplitting_apply x.1
 
-/-- Conjugation of parameters is gauge of crossed cocycles of `W`. -/
+/-- Conjugation of parameters, which is defined if the multiplication of the L-group is separately
+continuous, is gauge of crossed cocycles of `W`. -/
 @[simp]
 theorem coe_weilCocycleEquiv_smul [SeparatelyContinuousMul (LGroup σ K)]
     (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) (h : WithConv (H →ₐ[K] K))
@@ -126,15 +133,16 @@ end Cocycle
 
 section TrivialAction
 
-variable (hσ : σ = 1) [Subsingleton (H ⟶ S)]
+variable [Subsingleton (H ⟶ S)] [NeZero (Nat.card σ.range : K)] (hσ : pointsAction σ K = 1)
 
-/-- **Parameters with values in a torus with trivial action are homomorphisms.** Let `W` act
-trivially on an affine group `G` all of whose `K`-points are semisimple, for example on a torus, and
-let every homomorphism `S → G` be trivial. The `G(K)`-coordinate on `W` identifies Langlands
-parameters with the continuous homomorphisms `W → G(K)`. -/
+/-- **Parameters with values in a torus with trivial action are homomorphisms.** Let `G` be an
+affine group all of whose `K`-points are semisimple, for example a torus, and let every homomorphism
+`S → G` be trivial. Let `W` act trivially on the group `G(K)`, and let the order of the group of
+automorphisms by which `W` acts on `G` be nonzero in `K`. Both hold if `W` acts trivially on `G`.
+The `G(K)`-coordinate on `W` identifies Langlands parameters with the continuous homomorphisms
+`W → G(K)`. -/
 def continuousMonoidHomEquiv (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) :
     Parameter σ S ≃ (W →ₜ* WithConv (H →ₐ[K] K)) :=
-  haveI := MonoidHom.neZero_natCard_range_of_eq_one hσ K
   ((weilCocycleEquiv hs).trans <|
     (CrossedCocycle.mapEquiv (.refl _) fun w x ↦ by simp [hσ]).subtypeEquiv fun _ ↦
       (CrossedCocycle.continuous_mapEquiv_iff _ (by exact continuous_id)
@@ -158,12 +166,15 @@ end Parameter
 
 namespace ParameterClass
 
-variable [SeparatelyContinuousMul (LGroup σ K)] [Subsingleton (H ⟶ S)] (hσ : σ = 1)
+variable [SeparatelyContinuousMul (LGroup σ K)] [Subsingleton (H ⟶ S)]
+  [NeZero (Nat.card σ.range : K)] (hσ : pointsAction σ K = 1)
 
-/-- **Classes of parameters with values in a torus with trivial action are homomorphisms.** If `W`
-acts trivially on an affine group `G` whose `K`-points are semisimple and commute with each other,
-and every homomorphism `S → G` is trivial, then the classes of Langlands parameters are the
-continuous homomorphisms `W → G(K)`. The group `G` itself need not be commutative. -/
+/-- **Classes of parameters with values in a torus with trivial action are homomorphisms.** Let `G`
+be an affine group whose `K`-points are semisimple and commute with each other, and let every
+homomorphism `S → G` be trivial. Let `W` act trivially on the group `G(K)`, and let the order of the
+group of automorphisms by which `W` acts on `G` be nonzero in `K`. Both hold if `W` acts trivially
+on `G`. Then the classes of Langlands parameters are the continuous homomorphisms `W → G(K)`. The
+group `G` itself need not be commutative. -/
 def continuousMonoidHomEquiv [IsMulCommutative (WithConv (H →ₐ[K] K))]
     (hs : ∀ g : WithConv (H →ₐ[K] K), IsSemisimplePoint g) :
     ParameterClass σ S ≃ (W →ₜ* WithConv (H →ₐ[K] K)) where
@@ -195,17 +206,19 @@ section MultiplicativeGroup
 
 variable [IsTopologicalSemiring K] [Subsingleton (_root_.CommHopfAlgCat.of K K[T;T⁻¹] ⟶ S)]
   {σ : W →* Aut (_root_.CommHopfAlgCat.of K K[T;T⁻¹])} [Finite σ.range]
-  [SeparatelyContinuousMul (LGroup σ K)]
+  [NeZero (Nat.card σ.range : K)] [SeparatelyContinuousMul (LGroup σ K)]
 
-/-- **Langlands parameters of `GL₁`.** If `W` acts trivially on `𝔾ₘ` and `S` has no nontrivial
-character, then the classes of Langlands parameters with values in `𝔾ₘ` are the continuous
+/-- **Langlands parameters of `GL₁`.** Let `W` act trivially on `𝔾ₘ(K)`, let the order of the group
+of automorphisms by which `W` acts on `𝔾ₘ` be nonzero in `K`, and let `S` have no nontrivial
+character. Then the classes of Langlands parameters with values in `𝔾ₘ` are the continuous
 characters `W → Kˣ`. -/
-def ParameterClass.multiplicativeGroupEquiv (hσ : σ = 1) : ParameterClass σ S ≃ (W →ₜ* Kˣ) :=
+def ParameterClass.multiplicativeGroupEquiv (hσ : pointsAction σ K = 1) :
+    ParameterClass σ S ≃ (W →ₜ* Kˣ) :=
   (ParameterClass.continuousMonoidHomEquiv hσ MultiplicativeGroup.isSemisimplePoint).trans
     (MultiplicativeGroup.pointsContinuousMulEquiv K K).continuousMonoidHomCongrRightEquiv
 
 @[simp]
-theorem ParameterClass.multiplicativeGroupEquiv_mk (hσ : σ = 1) (φ : Parameter σ S)
+theorem ParameterClass.multiplicativeGroupEquiv_mk (hσ : pointsAction σ K = 1) (φ : Parameter σ S)
     (w : W) : ParameterClass.multiplicativeGroupEquiv hσ (Quotient.mk _ φ) w =
       MultiplicativeGroup.pointsMulEquiv (φ (w, 1)).left := by
   rw [multiplicativeGroupEquiv, Equiv.trans_apply, continuousMonoidHomEquiv_mk,
@@ -215,7 +228,8 @@ theorem ParameterClass.multiplicativeGroupEquiv_mk (hσ : σ = 1) (φ : Paramete
 /-- The class of parameters attached to a character `χ : W → Kˣ` is that of
 `(w, g) ↦ (χ w, w)`. -/
 @[simp]
-theorem ParameterClass.multiplicativeGroupEquiv_symm_apply (hσ : σ = 1) (χ : W →ₜ* Kˣ) :
+theorem ParameterClass.multiplicativeGroupEquiv_symm_apply (hσ : pointsAction σ K = 1)
+    (χ : W →ₜ* Kˣ) :
     (ParameterClass.multiplicativeGroupEquiv (σ := σ) (S := S) hσ).symm χ =
       Quotient.mk _ ((Parameter.continuousMonoidHomEquiv hσ
         MultiplicativeGroup.isSemisimplePoint).symm
@@ -226,12 +240,13 @@ theorem ParameterClass.multiplicativeGroupEquiv_symm_apply (hσ : σ = 1) (χ : 
 
 /-- **Langlands parameters of `GL₁` by reciprocity.** Let the topological abelianization of `W` be
 identified with a group `A` by `e`. For the Weil group of a local field `F` of characteristic zero,
-`A` is `Fˣ` and `e` is the reciprocity isomorphism. If `W` acts trivially on `𝔾ₘ` and `S` has no
-nontrivial character, then the classes of Langlands parameters with values in `𝔾ₘ` are the
+`A` is `Fˣ` and `e` is the reciprocity isomorphism. Let `W` act trivially on `𝔾ₘ(K)`, let the order
+of the group of automorphisms by which `W` acts on `𝔾ₘ` be nonzero in `K`, and let `S` have no
+nontrivial character. Then the classes of Langlands parameters with values in `𝔾ₘ` are the
 continuous characters `A → Kˣ`. -/
 def ParameterClass.multiplicativeGroupEquivOfAbelianization [IsTopologicalGroup W] [T1Space Kˣ]
     {A : Type*} [Group A] [TopologicalSpace A] (e : A ≃ₜ* TopologicalAbelianization W)
-    (hσ : σ = 1) : ParameterClass σ S ≃ (A →ₜ* Kˣ) :=
+    (hσ : pointsAction σ K = 1) : ParameterClass σ S ≃ (A →ₜ* Kˣ) :=
   ((ParameterClass.multiplicativeGroupEquiv hσ).trans TopologicalAbelianization.lift).trans
     e.symm.continuousMonoidHomCongrLeftEquiv
 
@@ -239,7 +254,7 @@ def ParameterClass.multiplicativeGroupEquivOfAbelianization [IsTopologicalGroup 
 element of `Kˣ`, of the value of `φ` at any element of `W` whose class corresponds to `x`. -/
 theorem ParameterClass.multiplicativeGroupEquivOfAbelianization_mk [IsTopologicalGroup W]
     [T1Space Kˣ] {A : Type*} [Group A] [TopologicalSpace A] (e : A ≃ₜ* TopologicalAbelianization W)
-    (hσ : σ = 1) (φ : Parameter σ S) {x : A} {w : W}
+    (hσ : pointsAction σ K = 1) (φ : Parameter σ S) {x : A} {w : W}
     (h : e x = (w : TopologicalAbelianization W)) :
     ParameterClass.multiplicativeGroupEquivOfAbelianization e hσ (Quotient.mk _ φ) x =
       MultiplicativeGroup.pointsMulEquiv (φ (w, 1)).left := by
@@ -252,7 +267,7 @@ of `W` that `χ` induces by the projection of `W` to its abelianization `A`. -/
 @[simp]
 theorem ParameterClass.multiplicativeGroupEquivOfAbelianization_symm_apply [IsTopologicalGroup W]
     [T1Space Kˣ] {A : Type*} [Group A] [TopologicalSpace A] (e : A ≃ₜ* TopologicalAbelianization W)
-    (hσ : σ = 1) (χ : A →ₜ* Kˣ) :
+    (hσ : pointsAction σ K = 1) (χ : A →ₜ* Kˣ) :
     (ParameterClass.multiplicativeGroupEquivOfAbelianization (σ := σ) (S := S) e hσ).symm χ =
       (ParameterClass.multiplicativeGroupEquiv hσ).symm
         (TopologicalAbelianization.lift.symm (e.continuousMonoidHomCongrLeftEquiv χ)) := by
