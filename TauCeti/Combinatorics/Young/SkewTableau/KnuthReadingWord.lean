@@ -306,6 +306,7 @@ theorem isTableauRows_map_rowKnuthReadingWord {μ : YoungDiagram}
     simpa using T.col_strict hik (YoungDiagram.notMem_bot _) hmem
 
 /-- **Inserting the Knuth reading word of a tableau of straight shape gives back its rows.** -/
+@[simp]
 theorem robinsonSchensted_knuthReadingWord_fst {μ : YoungDiagram}
     (T : SkewSemistandardYoungTableau ⊥ μ) :
     (robinsonSchensted T.knuthReadingWord).1 = (range (μ.colLen 0)).map T.rowKnuthReadingWord := by
@@ -325,11 +326,11 @@ theorem wordShape_knuthReadingWord {μ : YoungDiagram} (T : SkewSemistandardYoun
 /-- **Tableaux of straight shape with Knuth equivalent reading words are equal**, their shapes
 included. -/
 @[simp]
-theorem knuthEquiv_knuthReadingWord_iff_eq {U V : Σ μ, SkewSemistandardYoungTableau ⊥ μ} :
-    KnuthEquiv U.2.knuthReadingWord V.2.knuthReadingWord ↔ U = V := by
-  refine ⟨fun h => ?_, fun h => h ▸ .refl _⟩
-  obtain ⟨μ, U⟩ := U
-  obtain ⟨ν, V⟩ := V
+theorem knuthEquiv_knuthReadingWord_iff_eq {μ ν : YoungDiagram}
+    {U : SkewSemistandardYoungTableau ⊥ μ} {V : SkewSemistandardYoungTableau ⊥ ν} :
+    KnuthEquiv U.knuthReadingWord V.knuthReadingWord ↔
+      (⟨μ, U⟩ : Σ μ, SkewSemistandardYoungTableau ⊥ μ) = ⟨ν, V⟩ := by
+  refine ⟨fun h => ?_, fun h => by cases h; exact .refl _⟩
   obtain rfl : μ = ν := by simpa using h.wordShape_eq
   have hrows := h.robinsonSchensted_fst_eq
   rw [robinsonSchensted_knuthReadingWord_fst, robinsonSchensted_knuthReadingWord_fst] at hrows
