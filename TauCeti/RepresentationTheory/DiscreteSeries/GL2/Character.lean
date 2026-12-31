@@ -80,9 +80,11 @@ theorem sin_mul_sum_discreteSeriesWeights {k : ℕ} (hk : 1 ≤ k) (θ : ℂ) (N
       have hcos : Complex.exp (((N + 1 : ℤ) : ℂ) * (θ * Complex.I)) +
           Complex.exp (((-(N + 1) : ℤ) : ℂ) * (θ * Complex.I)) =
           2 * Complex.cos (((N : ℂ) + 1) * θ) := by
-        rw [Complex.two_cos]
-        push_cast
-        ring_nf
+        have h6 : ((N + 1 : ℤ) : ℂ) * (θ * Complex.I) = (N + 1) * θ * Complex.I := by
+          push_cast; ring
+        have h7 : ((-(N + 1) : ℤ) : ℂ) * (θ * Complex.I) = -((N + 1) * θ) * Complex.I := by
+          push_cast; ring
+        rw [h6, h7, Complex.two_cos]
       rw [h1, h2, h4, h5, add_mul _ 1, sub_mul _ 1, one_mul, Complex.sin_add, Complex.sin_sub, hcos]
       ring
     · rw [ite_eq_right h, ite_eq_right (hs.not.2 h)]

@@ -124,15 +124,19 @@ theorem hamiltonSymPower_intCast (m : ℤ) :
   rw [hamiltonSymPower_apply_apply, h, MonoidHom.comp_apply, Representation.charTwist_apply_apply,
     pow_apply, Units.val_zpow_eq_zpow_val, det_unitsToGL]
 
+/-- The embedding of `ℍˣ` in `GL₂(ℂ)` restricts to the inclusion of `SU(2)`. -/
+@[simp]
+theorem _root_.Quaternion.unitsToGL_specialUnitaryGroupToUnits (g : SU2) :
+    unitsToGL (specialUnitaryGroupToUnits g) = SU2.toGL g :=
+  Units.ext <| by rw [coe_unitsToGL_specialUnitaryGroupToUnits, SU2.coe_toGL]
+
 /-- An element of `SU(2)` acts on `Symⁿ ⊗ Nrdˢ` as it does on `Symⁿ`. -/
 @[simp]
 theorem hamiltonSymPower_specialUnitaryGroupToUnits (g : SU2) :
     hamiltonSymPower n s (specialUnitaryGroupToUnits g) = SU2.symPower n g := by
-  have hg : unitsToGL (specialUnitaryGroupToUnits g) = SU2.toGL g :=
-    Units.ext <| by rw [coe_unitsToGL_specialUnitaryGroupToUnits, SU2.coe_toGL]
   refine LinearMap.ext fun v ↦ ?_
   rw [hamiltonSymPower_apply_apply, norm_specialUnitaryGroupToUnits, Complex.ofReal_one,
-    Complex.one_cpow, one_smul, hg, SU2.symPower_apply]
+    Complex.one_cpow, one_smul, unitsToGL_specialUnitaryGroupToUnits, SU2.symPower_apply]
 
 /-- **The restriction of `Symⁿ ⊗ Nrdˢ` to `SU(2)` is `Symⁿ`.** -/
 @[simp]

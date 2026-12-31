@@ -107,9 +107,13 @@ theorem hasSum_discreteSeriesGKModule_neg_integral_character_hamiltonSymPower (h
     filter_upwards [Real.ae_sin_ne 0] with θ hθ hab
     obtain ⟨hnorm, hre⟩ :=
       (QuaternionAlgebra.isMatching_smul_orthogonalRotation_iff hr).1 (hq θ hab)
-    rw [character_hamiltonSymPower_eq_sin_div_sin _ _ (hnorm ▸ hre) hθ, hnorm]
-    push_cast [Nat.cast_sub hk]
-    ring_nf
+    have hk' : ((k - 2 : ℕ) : ℝ) + 1 = k - 1 := by
+      push_cast [Nat.cast_sub hk]
+      ring
+    have hkc : ((k - 2 : ℕ) : ℂ) = k - 2 := by
+      rw [Nat.cast_sub hk, Nat.cast_ofNat]
+    rw [character_hamiltonSymPower_eq_sin_div_sin _ _ (hnorm ▸ hre) hθ, hnorm, hk', hkc]
+    ring
 
 /-- **The correspondence is well defined and injective on isomorphism classes**: the modules
 `D_{n + 2}(n + 2s)` attached to two representations `Symⁿ ⊗ Nrdˢ` of `ℍˣ` are isomorphic exactly
