@@ -163,16 +163,18 @@ theorem differential_linHom_apply (X : L) (T : W →ₗ[k] V) :
   have := hρ.finite
   have hρ' := hρ.dual fun _ ↦ comp_inv_mem_pointFunctions
   obtain ⟨t, rfl⟩ := (dualTensorHom_bijective (R := k) (M := W) (N := V)).surjective T
-  rw [← (hρ'.tprod hσ).map_differential (hρ.linHom hσ fun _ ↦ comp_inv_mem_pointFunctions) τ
-    ⟨fun g x ↦ LinearMap.congr_fun (dualTensorHom_comm ρ σ g) x⟩]
-  induction t with
-  | tmul φ v =>
-    ext w
-    rw [differential_tprod_tmul hρ' hσ τ]
-    simp [differential_dual_apply hρ τ, sub_eq_neg_add]
-  | add s t hs ht =>
-    simp only [map_add, hs, ht, LinearMap.comp_add, LinearMap.add_comp]
-    abel
+  have hdual : hρ'.differential τ X = (-hρ.differential τ X).dualMap :=
+    LinearMap.ext fun φ ↦ LinearMap.ext fun w ↦ by
+      rw [hρ.differential_dual_apply τ, LinearMap.dualMap_apply, LinearMap.neg_apply, map_neg]
+  have hl := LinearMap.congr_fun (dualTensorHom_comp_lTensor (M := W) (hσ.differential τ X)) t
+  have hr := LinearMap.congr_fun
+    (dualTensorHom_comp_rTensor_dualMap (P := V) (-hρ.differential τ X)) t
+  rw [LinearMap.comp_apply] at hl hr
+  refine ((hρ'.tprod hσ).map_differential (hρ.linHom hσ fun _ ↦ comp_inv_mem_pointFunctions) τ
+    ⟨(Representation.Equiv.dualTensorHom ρ σ).toIntertwiningMap.isIntertwining⟩ X t).symm.trans ?_
+  rw [differential_tprod hρ' hσ, hdual, LinearMap.add_apply, map_add, hl, hr]
+  ext w
+  simp [sub_eq_neg_add]
 
 end Differential
 

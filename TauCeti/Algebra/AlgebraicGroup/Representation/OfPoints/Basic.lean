@@ -107,19 +107,16 @@ theorem map_coact_iff_map_basePointsRepresentation (f : M →ₗ[k] N) :
         f (Comodule.basePointsRepresentation (H := H) M g m) =
           Comodule.basePointsRepresentation (H := H) N g (f m) := by
   refine ⟨fun h ↦ Comodule.Hom.map_basePointsRepresentation ⟨f, h⟩, fun h ↦ ?_⟩
-  refine LinearMap.ext fun m ↦ (TensorProduct.comm k N H).injective ?_
-  refine tensor_eq_of_forall_map_algHom_eq (K := k) fun p ↦ ?_
+  refine LinearMap.ext fun m ↦ sub_eq_zero.mp ?_
+  refine tensor_eq_zero_of_forall_tensorComponent_eq_zero
+    (fun p : H →ₐ[k] k ↦ p.toLinearMap)
+    (fun x hx ↦ eq_of_forall_algHom_apply_eq (k := k) (K := k) fun p ↦
+      (hx p).trans (map_zero p).symm) _ fun p ↦ ?_
   have hp := h (toConv p) m
-  simp only [Comodule.basePointsRepresentation_apply_eq_tensorComponent,
-    LinearMap.tensorComponent_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hp
-  have hf (t : M ⊗[k] H) : f (TensorProduct.rid k M (p.toLinearMap.lTensor M t)) =
-      TensorProduct.rid k N (p.toLinearMap.lTensor N (TensorProduct.map f LinearMap.id t)) := by
-    induction t with
-    | tmul m h => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
-  rw [hf] at hp
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, map_comm, map_comm,
-    ← LinearMap.lTensor_def, (TensorProduct.rid k N).injective hp]
+  simp only [Comodule.basePointsRepresentation_apply_eq_tensorComponent] at hp
+  rw [map_sub, sub_eq_zero, LinearMap.comp_apply, LinearMap.comp_apply, tensorComponent_map,
+    LinearMap.comp_id]
+  exact hp
 
 end LinearMap
 

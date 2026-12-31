@@ -10,7 +10,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Tangent.Basic
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.Functions
 public import TauCeti.RepresentationTheory.ClassicalGroups.Symplectic
+public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Symplectic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.PointFunctions
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.PointsDifferential
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Connected
 
 /-!
@@ -43,6 +45,8 @@ subrepresentations with Lie submodules and of intertwiners with Lie module morph
 
 * `TauCeti.Symplectic.pointFunctions_symplecticGroupMulEquivPoints`: the coordinate functions on
   `Sp₂ᵣ(k)` are the polynomials in the matrix entries.
+* `TauCeti.Symplectic.isRationalSpRep_comp_mulEquiv_iff`: over `ℂ`, this notion of rationality is
+  `TauCeti.IsRationalSpRep`, for which the weight-space decomposition is proved.
 * `TauCeti.Symplectic.hasCoefficientsIn_stdSymplecticRep`: the standard representation is rational.
 * `Representation.HasCoefficientsIn.spDifferential_stdSymplecticRep`: the standard representation
   differentiates to matrix multiplication.
@@ -117,6 +121,40 @@ theorem hasCoefficientsIn_stdSymplecticRep : (stdSymplecticRep k r).HasCoefficie
 
 end Points
 
+/-- **The two notions of rationality for the symplectic group agree.** Read on the group
+`TauCeti.GLSymplecticFin` of symplectic elements of `GL (r + r) ℂ`, a representation of the matrix
+group `Sp₂ᵣ(ℂ)` is rational in the sense of `TauCeti.IsRationalSpRep` exactly when its matrix
+coefficients are polynomials in the matrix entries. -/
+theorem isRationalSpRep_comp_mulEquiv_iff {r : ℕ} {W : Type*} [AddCommMonoid W] [Module ℂ W]
+    {ρ : Representation ℂ (Matrix.symplecticGroup (Fin r) ℂ) W} :
+    IsRationalSpRep (ρ.comp ((GLSymplecticFin.mulEquivGLSymplectic r ℂ).trans
+        (GLSymplectic.mulEquivSymplecticGroup (Fin r) ℂ)).toMonoidHom) ↔
+      ρ.HasCoefficientsIn (Matrix.symplecticGroup (Fin r) ℂ).polynomialFunctions := by
+  set e := (GLSymplecticFin.mulEquivGLSymplectic r ℂ).trans
+    (GLSymplectic.mulEquivSymplecticGroup (Fin r) ℂ)
+  have he (s : GLSymplecticFin r ℂ) (i j : Fin r ⊕ Fin r) :
+      (e s : Matrix (Fin r ⊕ Fin r) (Fin r ⊕ Fin r) ℂ) i j =
+        ((s : GL (Fin (r + r)) ℂ) : Matrix _ _ ℂ) (finSumFinEquiv i) (finSumFinEquiv j) := by
+    simp [e, GLSymplecticFin.coe_mulEquivGLSymplectic]
+  rw [isRationalSpRep_iff]
+  constructor
+  · rintro ⟨b, P, hP⟩
+    refine (Representation.hasCoefficientsIn_iff_toMatrix_mem b).mpr fun i j ↦
+      Submonoid.mem_polynomialFunctions.mpr
+        ⟨MvPolynomial.rename (Prod.map finSumFinEquiv.symm finSumFinEquiv.symm) (P i j), ?_⟩
+    refine e.surjective.forall.mpr fun s ↦ (hP s i j).trans ?_
+    simp [MvPolynomial.eval_rename, Function.comp_def, he]
+  · intro h
+    -- `Module.finBasis` needs an additive group, recovered here from the module structure.
+    let _ : AddCommGroup W := Module.addCommMonoidToAddCommGroup ℂ
+    have := h.finite
+    choose P hP using fun i j ↦ Submonoid.mem_polynomialFunctions.mp
+      ((Representation.hasCoefficientsIn_iff_toMatrix_mem (Module.finBasis ℂ W)).mp h i j)
+    refine ⟨Module.finBasis ℂ W, fun i j ↦
+      MvPolynomial.rename (Prod.map finSumFinEquiv finSumFinEquiv) (P i j), fun s i j ↦
+      (hP i j (e s)).trans ?_⟩
+    simp [MvPolynomial.eval_rename, Function.comp_def, he]
+
 end TauCeti.Symplectic
 
 namespace Representation.HasCoefficientsIn
@@ -162,21 +200,12 @@ theorem spDifferential_stdSymplecticRep (h : (stdSymplecticRep k r).HasCoefficie
     h.spDifferential X = Matrix.mulVecLin (X : Matrix (Fin r ⊕ Fin r) (Fin r ⊕ Fin r) k) := by
   have hX : X = tangentMatrix r ((tangentLieEquivSp (R := k) (B := k) r).symm X) := by
     rw [← tangentLieEquivSp_apply, LieEquiv.apply_symm_apply]
-  refine (Pi.basisFun k _).ext fun j ↦ funext fun i ↦ ?_
-  have hd := h.pointFunctions_symplecticGroup.apply_differential_apply_eq
-    (tangentLieEquivSp r).symm (LinearMap.proj i) (Pi.basisFun k _ j)
-    (x := (coordinateMap k r).hom
-      (GeneralLinear.genericMatrix k (r + r) (finSumFinEquiv i) (finSumFinEquiv j)))
-    (fun g ↦ by
-      rw [symplecticGroupMulEquivPoints_apply_genericMatrix]
-      simp) X
   rw [spDifferential_eq_differential]
-  refine hd.trans ?_
-  conv_rhs => rw [hX, tangentMatrix_apply_coe]
-  -- The two sides are now the same scalar, read in the coefficient algebras at the counits of
-  -- `O(Sp₂ᵣ)` and of `O(GL₂ᵣ)`.
-  simpa [GeneralLinear.tangentMatrix_apply, coordinateMap_def] using
-    (Bialgebra.CounitAlgebra.algEquivSelf_apply k _ k _).symm
+  refine (GeneralLinear.differential_eq_mulVecLin_tangentMatrix (definingHopfIdeal k r)
+    finSumFinEquiv (M := fun g : Matrix.symplecticGroup (Fin r) k ↦ g.val) (fun g i j ↦ ?_)
+    h.pointFunctions_symplecticGroup (fun g ↦ by ext; simp) (tangentLieEquivSp r).symm X).trans ?_
+  · simpa [coordinateMap_def] using symplecticGroupMulEquivPoints_apply_genericMatrix k g i j
+  · conv_rhs => rw [hX, tangentMatrix_apply_coe]
 
 variable [CharZero k]
   (hρ : ρ.HasCoefficientsIn (Matrix.symplecticGroup (Fin r) k).polynomialFunctions)

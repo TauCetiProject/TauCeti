@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.Tangent
 public import TauCeti.LinearAlgebra.Matrix.Polynomial.Functions
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.PointFunctions
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.PointsDifferential
 import TauCeti.Algebra.AlgebraicGroup.SpecialOrthogonal.Connected
 
 /-!
@@ -35,15 +36,13 @@ subrepresentations with Lie submodules and of intertwiners with Lie module morph
 
 ## Main definitions
 
-* `TauCeti.SpecialOrthogonal.specialOrthogonalGroupMulEquivPoints`: special orthogonal matrices are
-  the points of `SOₙ`.
 * `Representation.HasCoefficientsIn.soDifferential`: the differential of a rational representation
   of `SOₙ(k)`.
 
 ## Main results
 
-* `TauCeti.SpecialOrthogonal.pointFunctions_specialOrthogonalGroupMulEquivPoints`: the coordinate
-  functions on `SOₙ(k)` are the polynomials in the matrix entries.
+* `TauCeti.SpecialOrthogonal.pointFunctions_pointsMulEquiv_symm`: the coordinate functions on
+  `SOₙ(k)` are the polynomials in the matrix entries.
 * `TauCeti.SpecialOrthogonal.hasCoefficientsIn_of_apply_eq_mulVecLin`: matrix multiplication on
   column vectors is rational.
 * `Representation.HasCoefficientsIn.soDifferential_of_apply_eq_mulVecLin`: matrix multiplication
@@ -76,24 +75,16 @@ section Points
 
 variable (k : Type*) [Field k] (n : ℕ)
 
-/-- **Special orthogonal matrices are the points of `SOₙ`**: the group
-`Matrix.specialOrthogonalGroup (Fin n) k` is the group of `k`-valued points of the coordinate Hopf
-algebra of `SOₙ`. -/
-noncomputable def specialOrthogonalGroupMulEquivPoints :
-    Matrix.specialOrthogonalGroup (Fin n) k ≃* WithConv (coordinateHopfAlgebra k n →ₐ[k] k) :=
-  (pointsMulEquiv k n (A := k)).symm
-
 variable {n}
 
 /-- The point named by a special orthogonal matrix `g` takes the generic matrix to `g`. -/
-theorem specialOrthogonalGroupMulEquivPoints_apply_genericMatrix
+theorem ofConv_pointsMulEquiv_symm_genericMatrix
     (g : Matrix.specialOrthogonalGroup (Fin n) k) (i j : Fin n) :
-    (specialOrthogonalGroupMulEquivPoints k n g).ofConv
+    ((pointsMulEquiv k n (A := k)).symm g).ofConv
       ((coordinateMap k n).hom (GeneralLinear.genericMatrix k n i j)) =
         (g : Matrix (Fin n) (Fin n) k) i j := by
-  obtain ⟨p, rfl⟩ := (specialOrthogonalGroupMulEquivPoints k n).symm.surjective g
-  rw [MulEquiv.apply_symm_apply, specialOrthogonalGroupMulEquivPoints, MulEquiv.symm_symm,
-    ← pointsMulEquiv_coe k n p, GeneralLinear.pointsMulEquiv_apply,
+  obtain ⟨p, rfl⟩ := (pointsMulEquiv k n (A := k)).surjective g
+  rw [MulEquiv.symm_apply_apply, ← pointsMulEquiv_coe k n p, GeneralLinear.pointsMulEquiv_apply,
     GeneralLinear.pointToGeneralLinear_apply, coordinateMap_def, CommHopfAlgCat.mkQuotient_apply,
     GeneralLinear.genericMatrix_apply]
   exact (CommHopfAlgCat.quotientPointsHom_apply_apply (GeneralLinear.coordinateHopfAlgebra k n)
@@ -103,8 +94,8 @@ variable (n)
 
 /-- **The coordinate functions on the special orthogonal group are the polynomials in the matrix
 entries.** -/
-theorem pointFunctions_specialOrthogonalGroupMulEquivPoints :
-    HopfAlgebra.pointFunctions (specialOrthogonalGroupMulEquivPoints k n) =
+theorem pointFunctions_pointsMulEquiv_symm :
+    HopfAlgebra.pointFunctions (pointsMulEquiv k n (A := k)).symm =
       (Matrix.specialOrthogonalGroup (Fin n) k).polynomialFunctions := by
   ext a
   rw [Submonoid.mem_polynomialFunctions]
@@ -113,7 +104,7 @@ theorem pointFunctions_specialOrthogonalGroupMulEquivPoints :
     ((coordinateMap k n).hom :
       GeneralLinear.coordinateHopfAlgebra k n →ₐ[k] coordinateHopfAlgebra k n)
     ?_ (.refl _) (fun g ↦ (g : Matrix (Fin n) (Fin n) k))
-    (specialOrthogonalGroupMulEquivPoints_apply_genericMatrix k) fun g ↦ ?_
+    (ofConv_pointsMulEquiv_symm_genericMatrix k) fun g ↦ ?_
   · rw [coordinateMap_def]
     exact CommHopfAlgCat.mkQuotient_surjective _ _
   · exact (Matrix.mem_specialOrthogonalGroup_iff.mp g.property).2
@@ -144,8 +135,8 @@ functions of `SOₙ`. -/
 theorem pointFunctions_specialOrthogonalGroup
     (hρ : ρ.HasCoefficientsIn (Matrix.specialOrthogonalGroup (Fin n) k).polynomialFunctions) :
     ρ.HasCoefficientsIn
-      (HopfAlgebra.pointFunctions (specialOrthogonalGroupMulEquivPoints k n)) :=
-  pointFunctions_specialOrthogonalGroupMulEquivPoints k n ▸ hρ
+      (HopfAlgebra.pointFunctions (pointsMulEquiv k n (A := k)).symm) :=
+  pointFunctions_pointsMulEquiv_symm k n ▸ hρ
 
 variable [IsAlgClosed k] [Invertible (2 : k)]
 
@@ -175,20 +166,13 @@ theorem soDifferential_of_apply_eq_mulVecLin
     hρ.soDifferential X = Matrix.mulVecLin (X : Matrix (Fin n) (Fin n) k) := by
   have hX : X = tangentMatrix n ((tangentLieEquivSo (R := k) (B := k) n).symm X) := by
     rw [← tangentLieEquivSo_apply, LieEquiv.apply_symm_apply]
-  refine (Pi.basisFun k _).ext fun j ↦ funext fun i ↦ ?_
-  have hd := hρ.pointFunctions_specialOrthogonalGroup.apply_differential_apply_eq
-    (tangentLieEquivSo n).symm (LinearMap.proj i) (Pi.basisFun k _ j)
-    (x := (coordinateMap k n).hom (GeneralLinear.genericMatrix k n i j))
-    (fun g ↦ by
-      rw [specialOrthogonalGroupMulEquivPoints_apply_genericMatrix, h]
-      simp) X
   rw [soDifferential_eq_differential]
-  refine hd.trans ?_
-  conv_rhs => rw [hX, tangentMatrix_apply_coe]
-  -- The two sides are now the same scalar, read in the coefficient algebras at the counits of
-  -- `O(SOₙ)` and of `O(GLₙ)`.
-  simpa [GeneralLinear.tangentMatrix_apply, coordinateMap_def] using
-    (Bialgebra.CounitAlgebra.algEquivSelf_apply k _ k _).symm
+  refine (GeneralLinear.differential_eq_mulVecLin_tangentMatrix (definingHopfIdeal k n) (.refl _)
+    (fun g i j ↦ ?_) hρ.pointFunctions_specialOrthogonalGroup h (tangentLieEquivSo n).symm X).trans
+    ?_
+  · simpa [coordinateMap_def] using ofConv_pointsMulEquiv_symm_genericMatrix k g i j
+  · conv_rhs => rw [hX, tangentMatrix_apply_coe]
+    rfl
 
 variable [CharZero k]
   (hρ : ρ.HasCoefficientsIn (Matrix.specialOrthogonalGroup (Fin n) k).polynomialFunctions)

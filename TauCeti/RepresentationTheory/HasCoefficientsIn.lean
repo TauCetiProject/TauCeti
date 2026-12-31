@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.MatrixCoefficients
 public import TauCeti.RepresentationTheory.ExteriorPower
-import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.RepresentationTheory.Tensor.ExteriorPower
 
 /-!
 # Representations with matrix coefficients in a function algebra
@@ -78,19 +78,7 @@ theorem hasCoefficientsIn_iff_toMatrix_mem {ι : Type*} [Fintype ι] [DecidableE
     ρ.HasCoefficientsIn A ↔ ∀ i j, (fun g ↦ LinearMap.toMatrix b b (ρ g) i j) ∈ A := by
   refine ⟨fun h i j ↦ ?_, fun h ↦ ⟨.of_basis b, fun f w ↦ ?_⟩⟩
   · simpa only [toMatrix_apply_eq_matrixCoefficient] using h.matrixCoefficient_mem (b.coord i) (b j)
-  · have hsum : ρ.matrixCoefficient f w = ∑ j, ∑ i, (b.repr w j * f (b i)) •
-        fun g ↦ LinearMap.toMatrix b b (ρ g) i j := by
-      funext g
-      have hj (j : ι) : f (ρ g (b j)) = ∑ i, LinearMap.toMatrix b b (ρ g) i j * f (b i) := by
-        conv_lhs => rw [← b.sum_repr (ρ g (b j))]
-        simp only [map_sum, map_smul, smul_eq_mul, LinearMap.toMatrix_apply]
-      rw [matrixCoefficient_apply]
-      conv_lhs => rw [← b.sum_repr w]
-      simp only [map_sum, map_smul, smul_eq_mul, hj, Finset.sum_apply, Pi.smul_apply,
-        Finset.mul_sum]
-      exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ by ring
-    rw [hsum]
-    exact sum_mem fun j _ ↦ sum_mem fun i _ ↦ A.smul_mem (h i j) _
+  · exact ρ.matrixCoefficient_mem_of_toMatrix_mem A.toSubmodule b h f w
 
 namespace HasCoefficientsIn
 
@@ -190,10 +178,7 @@ theorem tensorPower (h : ρ.HasCoefficientsIn A) (d : ℕ) :
 theorem exteriorPower (h : ρ.HasCoefficientsIn A) (d : ℕ) :
     (ρ.exteriorPower d).HasCoefficientsIn A :=
   (h.tensorPower d).of_surjective
-    (LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (exteriorPower.fromTensorPower k W d)
-      fun g x ↦ by
-        simpa using (LinearMap.congr_fun (exteriorPower.map_comp_fromTensorPower d (ρ g)) x).symm)
-    (exteriorPower.fromTensorPower_surjective d)
+    (ρ.exteriorPowerFromTensorPower d) (ρ.exteriorPowerFromTensorPower_surjective d)
 
 end Monoid
 
@@ -221,8 +206,7 @@ theorem dual (h : ρ.HasCoefficientsIn A) (hA : ∀ a ∈ A, (fun g ↦ a g⁻¹
 theorem linHom (hρ : ρ.HasCoefficientsIn A) (hσ : σ.HasCoefficientsIn A)
     (hA : ∀ a ∈ A, (fun g ↦ a g⁻¹) ∈ A) : (ρ.linHom σ).HasCoefficientsIn A := by
   have := hρ.finite
-  exact ((hρ.dual hA).tprod hσ).of_surjective
-    ⟨dualTensorHom k W V, fun g ↦ dualTensorHom_comm ρ σ g⟩ dualTensorHom_bijective.surjective
+  exact (Representation.Equiv.dualTensorHom ρ σ).hasCoefficientsIn_iff.mp ((hρ.dual hA).tprod hσ)
 
 end Group
 

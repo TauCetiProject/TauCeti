@@ -13,6 +13,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.PolynomialFunction
 -- tensor products and tensor powers; this module also supplies `Basis.piTensorProduct`, the basis
 -- the tensor-power results below are stated against.
 public import TauCeti.RepresentationTheory.MatrixCoefficients
+-- `Representation.exteriorPowerFromTensorPower`, through which exterior powers inherit both
+-- properties from tensor powers.
+import TauCeti.RepresentationTheory.Tensor.ExteriorPower
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.ExteriorPower
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Basic
@@ -464,18 +467,6 @@ private theorem symmetricPowerIntertwiningMap_surjective (ρ : Representation �
     (d : ℕ) : Function.Surjective (symmetricPowerIntertwiningMap ρ d) :=
   LinearMap.range_eq_top.mp (SymmetricPower.range_mk ℂ (Fin d) W)
 
-/-- The canonical map onto the exterior power, as a surjective intertwining map out of the tensor
-power.  It is what makes the exterior power inherit polynomiality and rationality. -/
-private noncomputable def exteriorPowerIntertwiningMap (ρ : Representation ℂ (GL (Fin n) ℂ) W)
-    (d : ℕ) : Representation.IntertwiningMap (ρ.tensorPower d) (ρ.exteriorPower d) :=
-  LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (exteriorPower.fromTensorPower ℂ W d)
-    fun g x => by
-      simpa using (LinearMap.congr_fun (exteriorPower.map_comp_fromTensorPower d (ρ g)) x).symm
-
-private theorem exteriorPowerIntertwiningMap_surjective (ρ : Representation ℂ (GL (Fin n) ℂ) W)
-    (d : ℕ) : Function.Surjective (exteriorPowerIntertwiningMap ρ d) :=
-  exteriorPower.fromTensorPower_surjective d
-
 /-- **A symmetric power of a polynomial representation is polynomial.** -/
 theorem IsPolynomialRep.symmetricPower (h : IsPolynomialRep ρ) (d : ℕ) :
     IsPolynomialRep (ρ.symmetricPower d) :=
@@ -491,14 +482,14 @@ theorem IsRationalRep.symmetricPower (h : IsRationalRep ρ) (d : ℕ) :
 /-- **An exterior power of a polynomial representation is polynomial.** -/
 theorem IsPolynomialRep.exteriorPower (h : IsPolynomialRep ρ) (d : ℕ) :
     IsPolynomialRep (ρ.exteriorPower d) :=
-  (h.tensorPower d).of_surjective (exteriorPowerIntertwiningMap ρ d)
-    (exteriorPowerIntertwiningMap_surjective ρ d)
+  (h.tensorPower d).of_surjective (ρ.exteriorPowerFromTensorPower d)
+    (ρ.exteriorPowerFromTensorPower_surjective d)
 
 /-- **An exterior power of a rational representation is rational.** -/
 theorem IsRationalRep.exteriorPower (h : IsRationalRep ρ) (d : ℕ) :
     IsRationalRep (ρ.exteriorPower d) :=
-  (h.tensorPower d).of_surjective (exteriorPowerIntertwiningMap ρ d)
-    (exteriorPowerIntertwiningMap_surjective ρ d)
+  (h.tensorPower d).of_surjective (ρ.exteriorPowerFromTensorPower d)
+    (ρ.exteriorPowerFromTensorPower_surjective d)
 
 variable (n d : ℕ)
 

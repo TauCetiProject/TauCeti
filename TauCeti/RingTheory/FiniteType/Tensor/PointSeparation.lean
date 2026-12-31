@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.FiniteType.PointSeparation
 public import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.RingTheory.TensorProduct.Maps
+import TauCeti.RingTheory.TensorProduct.PointSeparation
 
 /-!
 # Point separation after tensoring
@@ -53,14 +55,12 @@ theorem tensor_eq_of_forall_lift_algHom_eq
     (h : ∀ (p : A →ₐ[k] k) (q : B →ₐ[k] k),
       Algebra.TensorProduct.lift p q (fun _ _ ↦ .all ..) x =
         Algebra.TensorProduct.lift p q (fun _ _ ↦ .all ..) y) : x = y := by
-  refine tensor_eq_of_forall_map_algHom_eq (K := k) fun p ↦ (TensorProduct.lid k B).injective ?_
-  refine eq_of_forall_algHom_apply_eq (k := k) (K := k) fun q ↦ ?_
-  have hlift (z : A ⊗[k] B) :
-      q (TensorProduct.lid k B (TensorProduct.map p.toLinearMap LinearMap.id z)) =
-        Algebra.TensorProduct.lift p q (fun _ _ ↦ .all ..) z := by
-    induction z with
-    | tmul a b => simp
-    | add z w hz hw => simp only [map_add, hz, hw]
-  rw [hlift, hlift, h p q]
+  refine sub_eq_zero.mp (tensor_eq_zero_of_forall_productMap_eq_zero
+    (fun p : A →ₐ[k] k ↦ p) (fun q : B →ₐ[k] k ↦ q)
+    (fun a ha ↦ eq_of_forall_algHom_apply_eq (k := k) (K := k) fun p ↦
+      (ha p).trans (map_zero p).symm)
+    (fun b hb ↦ eq_of_forall_algHom_apply_eq (k := k) (K := k) fun q ↦
+      (hb q).trans (map_zero q).symm) _ fun p q ↦ ?_)
+  rw [Algebra.TensorProduct.productMap_eq_lift, map_sub, h p q, sub_self]
 
 end TauCeti

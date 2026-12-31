@@ -49,11 +49,9 @@ theorem mem_pointFunctions_iff_exists_eval_eq {e : G ≃* WithConv (H →ₐ[k] 
   have heval (g) (P : MatrixMonoid.CoordinateRing k (Fin n)) :
       (e g).ofConv (q (coordinateHopfAlgebraAlgEquiv k n (coordinateRingMap k n P))) =
         eval (fun p ↦ M g (σ.symm p.1) (σ.symm p.2)) P := by
-    have halg : ((e g).ofConv.comp q).comp ((coordinateHopfAlgebraAlgEquiv k n).toAlgHom.comp
-        (coordinateRingMap k n)) = aeval fun p ↦ M g (σ.symm p.1) (σ.symm p.2) := by
-      refine algHom_ext fun p ↦ ?_
-      simpa [genericMatrix_apply] using hentry g p.1 p.2
-    simpa [aeval_eq_eval] using DFunLike.congr_fun halg P
+    simpa only [Matrix.map_apply, AlgHom.comp_apply, AlgHom.coe_comp, Function.comp_apply, hentry,
+      aeval_eq_eval, RingHom.coe_coe] using
+      (aeval_map_genericMatrix k n ((e g).ofConv.comp q) P).symm
   rw [HopfAlgebra.mem_pointFunctions]
   constructor
   · rintro ⟨x, hx⟩
