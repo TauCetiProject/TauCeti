@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
+public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import Mathlib.CategoryTheory.Yoneda
 public import TauCeti.CategoryTheory.Sites.Over.Basic
+import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
+import TauCeti.CategoryTheory.Sites.Over.Sigma.Basic
 
 /-!
 # Total presheaves of representable presheaves
@@ -15,7 +19,8 @@ Let `P` be a presheaf of types on the slice category `Over S`, and `sigmaPreshea
 presheaf `T ↦ Σ (h : T ⟶ S), P (T, h)` on the ambient category. If `P` is represented by an object
 `Y` over `S`, then `sigmaPresheaf P` is represented by the underlying object of `Y`
 (`CategoryTheory.Functor.RepresentableBy.sigmaPresheafIsoYoneda`), compatibly with morphisms of
-presheaves.
+presheaves. For every presheaf `P'` on `Over S`, the total presheaf of `P × P'` is the fibre product
+over `S` of those of `P` and `P'`, so its projection to that of `P'` is a base change of `Y ⟶ S`.
 
 ## Main declarations
 
@@ -24,13 +29,15 @@ presheaves.
 * `CategoryTheory.Functor.RepresentableBy.sigmaPresheafMap_comp_sigmaPresheafIsoYoneda_hom`:
   under these isomorphisms, the morphism of total presheaves induced by `φ : P ⟶ Q` is the morphism
   of representing objects corresponding to `φ`.
+* `CategoryTheory.Functor.RepresentableBy.presheaf_sigmaPresheafMap_prod_snd`: the projection from
+  the total presheaf of `P × P'` to that of `P'` has the properties of `Y ⟶ S`.
 -/
 
 public section
 
 universe v u
 
-open CategoryTheory Opposite
+open CategoryTheory Limits Opposite
 
 namespace CategoryTheory
 
@@ -102,6 +109,36 @@ lemma sigmaPresheafMap_comp_sigmaPresheafIsoYoneda_hom {Y Z : Over S} (e : P.Rep
       Equiv.apply_symm_apply]
   exact (congrArg (e'.sigmaPresheafIsoYoneda.hom.app T)
     (sigmaPresheafMap_app_apply φ T ⟨h, x⟩)).trans (congrArg CommaMorphism.left key)
+
+/-- **Projections from products with a representable presheaf.** Let `P` and `P'` be presheaves on
+`Over S`, with `P` represented by `Y`. If the structure morphism of `Y` has a property `R` which is
+stable under base change, then the morphism from the total presheaf of `P × P'` to that of `P'` is
+representable by morphisms with `R`. -/
+theorem presheaf_sigmaPresheafMap_prod_snd [HasPullbacks C] {R : MorphismProperty C}
+    [R.IsStableUnderBaseChange] {Y : Over S} (e : P.RepresentableBy Y) (hY : R Y.hom)
+    (P' : (Over S)ᵒᵖ ⥤ Type v) :
+    R.presheaf (sigmaPresheafMap (FunctorToTypes.prod.snd (F := P) (G := P'))) := by
+  -- The presheaf `T ↦ (T ⟶ S)` is terminal on `Over S`.
+  let t : IsTerminal (yoneda.obj (Over.mk (𝟙 S))) := mkIdTerminal.isTerminalObj yoneda _
+  have hsq : IsPullback (FunctorToTypes.prod.fst (F := P) (G := P')) FunctorToTypes.prod.snd
+      (t.from _) (t.from _) :=
+    .of_is_product (FunctorToTypes.binaryProductLimit P P') t
+  -- The structure morphism of `Y` is the only morphism over `S` from `Y` to `S`.
+  have h (f : Y ⟶ Over.mk (𝟙 S)) : R f.left := by
+    rwa [show f.left = Y.hom from (Category.comp_id _).symm.trans (Over.w f)]
+  have hP : R.presheaf (sigmaPresheafMap (t.from P) ≫
+      (Functor.representableByEquiv.symm (.refl _)).sigmaPresheafIsoYoneda.hom) := by
+    rw [e.sigmaPresheafMap_comp_sigmaPresheafIsoYoneda_hom]
+    exact (R.presheaf.cancel_left_of_respectsIso _ _).2 (MorphismProperty.relative_map (h _))
+  -- Taking total presheaves is an equivalence with the presheaves over `S`, so it preserves the
+  -- fibre product. By definition, `sigmaOverFunctor S` followed by `Over.forget` sends a morphism
+  -- `p` to `sigmaPresheafMap p`.
+  have hsq' : IsPullback (sigmaPresheafMap (FunctorToTypes.prod.fst (F := P) (G := P')))
+      (sigmaPresheafMap FunctorToTypes.prod.snd) (sigmaPresheafMap (t.from P))
+      (sigmaPresheafMap (t.from _)) :=
+    (hsq.map (sigmaOverFunctor S)).map (Over.forget _)
+  exact (MorphismProperty.relative_isStableUnderBaseChange _).of_isPullback hsq'
+    ((R.presheaf.cancel_right_of_respectsIso _ _).1 hP)
 
 end Functor.RepresentableBy
 

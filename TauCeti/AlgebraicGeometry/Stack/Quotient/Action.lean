@@ -11,11 +11,8 @@ public import TauCeti.AlgebraicGeometry.Stack.Quotient.Algebraic
 public import TauCeti.CategoryTheory.Sites.GroupoidObject.SigmaOver
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.GrpObj
 public import TauCeti.CategoryTheory.Sites.Over.Sigma.Representable
-import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
-import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
 import TauCeti.AlgebraicGeometry.Stack.Algebraic.OfSmoothAtlas
 import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
-import TauCeti.CategoryTheory.Sites.Over.Sigma.Basic
 
 /-!
 # Quotient stacks of group scheme actions
@@ -62,8 +59,6 @@ In the namespace `TauCeti.AlgebraicGeometry.StackInGroupoids`:
 
 In the namespace `TauCeti.AlgebraicGeometry`:
 
-* `presheaf_sigmaOver_actionGroupoid_s`: the source map of the action groupoid has the properties
-  of `G ⟶ S`.
 * `IsAlgebraicStack.sheafActionQuotient`, `IsAlgebraicStack.actionQuotient`: the quotient stacks by
   smooth affine group schemes are algebraic.
 
@@ -147,43 +142,6 @@ end Scheme
 
 end StackInGroupoids
 
-/-- If `G` is a group scheme over `S` whose structure morphism has a property `Q` which is stable
-under base change, then the source map `(g, x) ↦ x` of the action groupoid of any sheaf with an
-action of the points of `G` is representable by morphisms of schemes with `Q`. -/
-theorem presheaf_sigmaOver_actionGroupoid_s {Q : MorphismProperty Scheme.{u}}
-    [Q.IsStableUnderBaseChange] {G : Grp (Over S)} (hG : Q G.X.hom)
-    (𝒳 : Sheaf.MulActionSheaf ((Scheme.fppfTopology.over S).uliftYonedaGrp.{u}.obj G)) :
-    Q.presheaf 𝒳.actionGroupoid.sigmaOver.s := by
-  -- The arrows are the product of the points of `G` and `𝒳`, so their total presheaf is the fibre
-  -- product over `S`. The presheaf `T ↦ (T ⟶ S)` is terminal on schemes over `S`.
-  let 𝒢 : (Over S)ᵒᵖ ⥤ Type u :=
-    ((Scheme.fppfTopology.over S).uliftYonedaGrp.{u}.obj G).obj ⋙ forget GrpCat
-  let e : 𝒢.RepresentableBy G.X := GrothendieckTopology.uliftYonedaGrpObjRepresentableBy G
-  let t : IsTerminal (yoneda.obj (Over.mk (𝟙 S))) := Over.mkIdTerminal.isTerminalObj yoneda _
-  -- By definition, `𝒳.actionGroupoid.R` is `FunctorToTypes.prod 𝒢 𝒳.sheaf.obj`: its sections are
-  -- the pairs of a section of `𝒢` and one of `𝒳`. In the same way, `𝒳.actionGroupoid.s` is
-  -- `FunctorToTypes.prod.snd`.
-  have hsq : IsPullback (FunctorToTypes.prod.fst (F := 𝒢) (G := 𝒳.sheaf.obj)) 𝒳.actionGroupoid.s
-      (t.from _) (t.from _) :=
-    .of_is_product (FunctorToTypes.binaryProductLimit 𝒢 𝒳.sheaf.obj) t
-  -- The structure morphism of `G` is the only morphism over `S` from `G` to `S`.
-  have h (f : G.X ⟶ Over.mk (𝟙 S)) : Q f.left := by
-    rwa [show f.left = G.X.hom from (Category.comp_id _).symm.trans (Over.w f)]
-  have hG' : Q.presheaf (Over.sigmaPresheafMap (t.from 𝒢) ≫
-      (Functor.representableByEquiv.symm (.refl _)).sigmaPresheafIsoYoneda.hom) := by
-    rw [e.sigmaPresheafMap_comp_sigmaPresheafIsoYoneda_hom]
-    exact (Q.presheaf.cancel_left_of_respectsIso _ _).2 (MorphismProperty.relative_map (h _))
-  -- Taking total presheaves is an equivalence with the presheaves over `S`, so it preserves the
-  -- fibre product. By definition, `Over.sigmaOverFunctor S` followed by `Over.forget` sends a
-  -- morphism `p` to `Over.sigmaPresheafMap p`.
-  have hsq' : IsPullback
-      (Over.sigmaPresheafMap (FunctorToTypes.prod.fst (F := 𝒢) (G := 𝒳.sheaf.obj)))
-      (Over.sigmaPresheafMap 𝒳.actionGroupoid.s) (Over.sigmaPresheafMap (t.from 𝒢))
-      (Over.sigmaPresheafMap (t.from _)) :=
-    (hsq.map (Over.sigmaOverFunctor S)).map (Over.forget _)
-  exact (MorphismProperty.relative_isStableUnderBaseChange _).of_isPullback hsq'
-    ((Q.presheaf.cancel_right_of_respectsIso _ _).1 hG')
-
 namespace StackInGroupoids.sheafActionQuotient
 
 section Sheaf
@@ -218,7 +176,8 @@ theorem representableProperty_presheaf_π {Q : MorphismProperty Scheme.{u}}
     [Q.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)] (hQ : Q ≤ @IsAffineHom)
     (hG : Q G.X.hom) : RepresentableProperty Q.presheaf (π 𝒳) :=
   quotient.representableProperty_presheaf_π (isSheaf_sigmaOver_actionGroupoid_X 𝒳) hQ
-    (presheaf_sigmaOver_actionGroupoid_s hG 𝒳)
+    (GroupoidObject.presheaf_sigmaOver_actionGroupoid_s 𝒳
+      (GrothendieckTopology.uliftYonedaGrpObjRepresentableBy G) hG)
 
 /-- **Smooth atlases of quotient stacks by group schemes.** If `G` is smooth and affine over `S`,
 the composite of an étale atlas `U ⟶ 𝒳` with the projection `𝒳 ⟶ [𝒳/G]` is a smooth atlas. -/
@@ -229,7 +188,8 @@ theorem smoothAtlas_comp_π [Smooth G.X.hom] [IsAffineHom G.X.hom] {U : Scheme.{
         (ofScheme U).toSchPseudofunctor ⟶ _) ≫ π 𝒳) := by
   have : (@Smooth ⊓ @IsAffineHom : MorphismProperty Scheme.{u}).IsStableUnderBaseChange := .inf
   exact quotient.smoothAtlas_comp_π (isSheaf_sigmaOver_actionGroupoid_X 𝒳)
-    (presheaf_sigmaOver_actionGroupoid_s ⟨inferInstance, inferInstance⟩ 𝒳) ha
+    (GroupoidObject.presheaf_sigmaOver_actionGroupoid_s 𝒳
+      (GrothendieckTopology.uliftYonedaGrpObjRepresentableBy G) ⟨inferInstance, inferInstance⟩) ha
 
 end StackInGroupoids.sheafActionQuotient
 

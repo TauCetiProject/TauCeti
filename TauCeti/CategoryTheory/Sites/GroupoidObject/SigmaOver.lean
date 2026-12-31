@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.MorphismProperty.Representable
 public import TauCeti.CategoryTheory.Sites.GroupoidObject
 public import TauCeti.CategoryTheory.Sites.Over.Basic
+import TauCeti.CategoryTheory.Sites.Over.Sigma.Representable
 
 /-!
 # Extending a groupoid object from a slice to the whole category
@@ -31,6 +33,9 @@ points on all schemes.
   `TauCeti.CategoryTheory.GroupoidObject.isSheaf_sigmaOver_R`: its presheaves of objects and arrows
   are sheaves for `J` if those of the given groupoid object are sheaves for `J.over S` and `S`
   represents a sheaf.
+* `TauCeti.CategoryTheory.GroupoidObject.presheaf_sigmaOver_actionGroupoid_s`: for the action
+  groupoid of a sheaf of groups represented by `Y` over `S`, the source map of the extension has the
+  properties of `Y ⟶ S`.
 
 ## References
 
@@ -41,7 +46,7 @@ public section
 
 universe w v u
 
-open CategoryTheory Opposite Over
+open CategoryTheory Limits Opposite Over
 
 namespace TauCeti.CategoryTheory.GroupoidObject
 
@@ -204,5 +209,17 @@ presheaf of arrows of `G.sigmaOver` is a sheaf. -/
 lemma isSheaf_sigmaOver_R (hS : Presieve.IsSheaf J (yoneda.obj S))
     (hG : Presieve.IsSheaf (J.over S) G.R) : Presieve.IsSheaf J G.sigmaOver.R :=
   (isSheaf_over_iff_isSheaf_sigmaPresheaf J hS).1 hG
+
+/-- Let a sheaf of groups `𝒢` on `Over S`, whose underlying presheaf is represented by `Y`, act on a
+sheaf `𝒳`. If the structure morphism of `Y` has a property `Q` which is stable under base change,
+then the source map `(g, x) ↦ x` of the extension to `C` of the action groupoid is representable by
+morphisms with `Q`. -/
+theorem presheaf_sigmaOver_actionGroupoid_s [HasPullbacks C] {Q : MorphismProperty C}
+    [Q.IsStableUnderBaseChange] {𝒢 : Sheaf (J.over S) GrpCat.{v}} (𝒳 : Sheaf.MulActionSheaf 𝒢)
+    {Y : Over S} (e : (𝒢.obj ⋙ forget GrpCat).RepresentableBy Y) (hY : Q Y.hom) :
+    Q.presheaf 𝒳.actionGroupoid.sigmaOver.s :=
+  -- By definition, `𝒳.actionGroupoid.R` is the product of the presheaves of sets underlying `𝒢` and
+  -- `𝒳`, and `𝒳.actionGroupoid.s` is its second projection `FunctorToTypes.prod.snd`.
+  e.presheaf_sigmaPresheafMap_prod_snd hY 𝒳.sheaf.obj
 
 end TauCeti.CategoryTheory.GroupoidObject
