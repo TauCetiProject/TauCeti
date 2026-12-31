@@ -77,7 +77,8 @@ theorem comapOfSurjective_inverseTransposeCoordinateIso_eq_iff_star_mem :
     refine comapOfSurjective_inverseTransposeCoordinateIso_eq_iff_le.2
       (HopfIdeal.le_of_quotientPointsSubgroup_le (K := ℂ) fun q hq ↦ ?_)
     rw [← pointsMulEquiv_mem_hopfIdealPointsSubgroup_iff] at hq ⊢
-    exact mem_hopfIdealPointsSubgroup_comapOfSurjective_inverseTransposeCoordinateIso_iff.2 (hinv hq)
+    exact mem_hopfIdealPointsSubgroup_comapOfSurjective_inverseTransposeCoordinateIso_iff.2
+      (hinv hq)
 
 /-- The real points of a transpose-stable closed subgroup of `GLₙ` form a self-adjoint linear
 group. -/

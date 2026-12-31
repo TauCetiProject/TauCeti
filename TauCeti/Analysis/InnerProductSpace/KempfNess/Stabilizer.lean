@@ -20,9 +20,9 @@ which shows that the stabilizer of a minimal vector is stable under `star`. No t
 no completeness of `E` is needed.
 
 The function `g ↦ ‖T g v‖` is logarithmically convex in the positive element `star g * g`. The form
-used here is `Representation.norm_apply_le_of_star_mul_self_eq`: if `star s * s = star g * c * g` and
-`star g' * g' = star g * (c * c) * g` for a self-adjoint `c`, then `‖T s v‖` is at most any common
-bound of `‖T g v‖` and `‖T g' v‖`. For matrices and positive definite `c`, the element
+used here is `Representation.norm_apply_le_of_star_mul_self_eq`: if `star s * s = star g * c * g`
+and `star g' * g' = star g * (c * c) * g` for a self-adjoint `c`, then `‖T s v‖` is at most any
+common bound of `‖T g v‖` and `‖T g' v‖`. For matrices and positive definite `c`, the element
 `star g * c * g` is the midpoint of the other two in the space of positive definite matrices.
 
 ## Main results
@@ -57,8 +57,8 @@ theorem re_inner_apply_star_mul_self (hT : ∀ g x y, ⟪T (star g) x, y⟫_𝕜
   rw [map_mul, mul_apply_eq_comp, hT, inner_self_eq_norm_sq]
 
 /-- **The estimate at a midpoint.** Let `T (star g)` be adjoint to `T g` for all `g`, and let `c`
-be self-adjoint, with `star s * s = star g * c * g` and `star g' * g' = star g * (c * c) * g`. Then a
-common bound of `‖T g v‖` and `‖T g' v‖` is a bound of `‖T s v‖`. When `c` is a positive definite
+be self-adjoint, with `star s * s = star g * c * g` and `star g' * g' = star g * (c * c) * g`. Then
+a common bound of `‖T g v‖` and `‖T g' v‖` is a bound of `‖T s v‖`. When `c` is a positive definite
 matrix, `star g * c * g` is the midpoint of `star g * g` and `star g * (c * c) * g` in the space of
 positive definite matrices. -/
 theorem norm_apply_le_of_star_mul_self_eq

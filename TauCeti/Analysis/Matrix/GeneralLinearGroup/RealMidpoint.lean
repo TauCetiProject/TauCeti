@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.Algebra.Algebra.StrictPositivity
 import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.GeometricMean
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 
 /-!
@@ -18,7 +19,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 The matrices `star g * g`, for `g` in `GLₙ(𝕜)` with `𝕜 = ℝ` or `ℂ`, are the positive definite
 matrices, and each of them is the square of a unique positive definite matrix. In the
 symmetric space of positive definite Hermitian matrices, the point halfway from `star g * g` to
-`star g * (c * c) * g` is `star g * c * g`, for `c` positive definite.
+`star g * (c * c) * g` is `star g * c * g`, for `c` positive definite. It is their geometric mean
+`TauCeti.geometricMean`.
 
 For `g` in `GLₙ(ℂ)` let `g'` be the entrywise conjugate. The points `star g * g` and `star g' * g'`
 are exchanged by complex conjugation, so the point halfway between them is fixed by it: it is a real
@@ -43,30 +45,14 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 namespace GeneralLinearGroup
 
-/-- If the entrywise conjugate of `k` is `k⁻¹` and `c` is the positive definite square root of
-`star k * k`, then `star k * c' * k = c`, where `c'` is the entrywise conjugate of `c`. -/
-private theorem star_mul_map_mul_eq_self {k c : GL ι ℂ} (hk : map (starRingEnd ℂ) k = k⁻¹)
-    (hc : (c : Matrix ι ι ℂ).PosDef) (hck : c * c = star k * k) :
-    star k * map (starRingEnd ℂ) c * k = c := by
-  set c' : GL ι ℂ := map (starRingEnd ℂ) c with hc'
-  have hc'p : (c' : Matrix ι ι ℂ).PosDef := by
-    have h : (c' : Matrix ι ι ℂ) = (c : Matrix ι ι ℂ)ᵀ := by
-      ext i j
-      rw [hc', GeneralLinearGroup.map_apply, starRingEnd_apply, hc.isHermitian.apply,
-        transpose_apply]
-    exact h ▸ hc.transpose
-  have h1 : (k * star k)⁻¹ = c' * c' := by
-    rw [hc', ← map_mul, hck, map_mul, ← GeneralLinearGroup.star_map (fun _ ↦ by simp), hk,
-      star_inv, _root_.mul_inv_rev]
-  -- Both sides are positive definite, and their squares agree.
-  have hsq : star k * c' * k * (star k * c' * k) = c * c := by
-    calc _ = star k * c' * (k * star k) * c' * k := by group
-      _ = _ := by rw [← inv_inv (k * star k), h1, hck]; group
-  have hp : ((star k * c' * k : GL ι ℂ) : Matrix ι ι ℂ).PosDef := by
-    rw [Units.val_mul, Units.val_mul, Units.coe_star, star_eq_conjTranspose]
-    exact hc'p.conjTranspose_mul_mul_same (mulVec_injective_of_isUnit k.isUnit)
-  exact Units.ext ((CFC.mul_self_eq_mul_self_iff _ _ hp.isStrictlyPositive.nonneg
-    hc.isStrictlyPositive.nonneg).1 (by rw [← Units.val_mul, hsq, Units.val_mul]))
+/-- A positive definite solution `x` of `x * a⁻¹ * x = b` in `GLₙ(ℂ)` is the geometric mean of `a`
+and `b`. -/
+private theorem val_eq_geometricMean {a b x : GL ι ℂ} (h : x * a⁻¹ * x = b)
+    (ha : (a : Matrix ι ι ℂ).PosDef) (hx : (x : Matrix ι ι ℂ).PosDef) :
+    (x : Matrix ι ι ℂ) = TauCeti.geometricMean (a : Matrix ι ι ℂ) b :=
+  TauCeti.eq_geometricMean_of_mul_ringInverse_mul
+    (by rw [Ring.inverse_unit, ← Units.val_mul, ← Units.val_mul, h])
+    ha.isStrictlyPositive hx.isStrictlyPositive.nonneg
 
 /-- **The midpoint of `star g * g` and its complex conjugate is real.** For `g` in `GLₙ(ℂ)` with
 entrywise conjugate `g'` there is a positive definite `c` with `star g' * g' = star g * (c * c) * g`
@@ -75,28 +61,39 @@ theorem exists_real_star_mul_self_eq (g : GL ι ℂ) :
     ∃ (s : GL ι ℝ) (c : GL ι ℂ), (c : Matrix ι ι ℂ).PosDef ∧
       star (map (algebraMap ℝ ℂ) s) * map (algebraMap ℝ ℂ) s = star g * c * g ∧
       star (map (starRingEnd ℂ) g) * map (starRingEnd ℂ) g = star g * (c * c) * g := by
-  obtain ⟨k, hk⟩ : ∃ k, map (starRingEnd ℂ) g = k * g := ⟨map (starRingEnd ℂ) g * g⁻¹, by group⟩
-  -- The complex conjugate of `k` is `k⁻¹`.
-  have hσk : map (starRingEnd ℂ) k = k⁻¹ := by
-    have h := congrArg (GeneralLinearGroup.map (starRingEnd ℂ)) hk
-    rw [show map (starRingEnd ℂ) (map (starRingEnd ℂ) g) = g by ext; simp, map_mul, hk,
-      ← mul_assoc, right_eq_mul] at h
-    exact eq_inv_of_mul_eq_one_left h
-  obtain ⟨c, hc, hck⟩ := (Units.isStrictlyPositive_star_mul k).posDef.exists_posDef_mul_self_eq
-  replace hck : c * c = star k * k :=
-    Units.ext <| by rw [Units.val_mul, hck, Units.val_mul, Units.coe_star]
-  have hrσ : map (starRingEnd ℂ) (star g * c * g) = star g * c * g := by
-    rw [map_mul, map_mul, ← GeneralLinearGroup.star_map (fun _ ↦ by simp), hk, star_mul]
-    conv_rhs => rw [← star_mul_map_mul_eq_self hσk hc hck]
+  let σ : GL ι ℂ →* GL ι ℂ := map (starRingEnd ℂ)
+  have hσσ (x : GL ι ℂ) : σ (σ x) = x := by ext; simp [σ]
+  have hσ (x : GL ι ℂ) : star (σ x) = σ (star x) := GeneralLinearGroup.star_map (fun _ ↦ by simp) x
+  have hpos (x : GL ι ℂ) : ((star x * x : GL ι ℂ) : Matrix ι ι ℂ).PosDef := by
+    rw [Units.val_mul, Units.coe_star]
+    exact (Units.isStrictlyPositive_star_mul x).posDef
+  obtain ⟨c, hc, hck⟩ := (hpos (σ g * g⁻¹)).exists_posDef_mul_self_eq
+  replace hck : c * c = star (σ g * g⁻¹) * (σ g * g⁻¹) := Units.ext <| by rw [Units.val_mul, hck]
+  have hcg : star (σ g) * σ g = star g * (c * c) * g := by
+    rw [hck, star_mul, star_inv]
     group
-  have hpos : ((star g * c * g : GL ι ℂ) : Matrix ι ι ℂ).PosDef := by
+  -- `star g * c * g` is the geometric mean of `star g * g` and its conjugate, which is symmetric.
+  have hM : ((star g * c * g : GL ι ℂ) : Matrix ι ι ℂ).PosDef := by
     rw [Units.val_mul, Units.val_mul, Units.coe_star, star_eq_conjTranspose]
     exact hc.conjTranspose_mul_mul_same (mulVec_injective_of_isUnit g.isUnit)
-  obtain ⟨s, hs⟩ := hpos.exists_star_map_mul_map_eq
-    (by rw [← GeneralLinearGroup.val_map_apply, hrσ])
-  refine ⟨s, c, hc, Units.ext hs, ?_⟩
-  rw [hk, star_mul, hck]
-  group
+  have hσM : ((σ (star g * c * g) : GL ι ℂ) : Matrix ι ι ℂ).PosDef := by
+    have h : ((σ (star g * c * g) : GL ι ℂ) : Matrix ι ι ℂ) =
+        ((star g * c * g : GL ι ℂ) : Matrix ι ι ℂ)ᵀ := by
+      ext i j
+      rw [GeneralLinearGroup.map_apply, starRingEnd_apply, hM.isHermitian.apply, transpose_apply]
+    exact h ▸ hM.transpose
+  have hA : star (σ g) * σ g = σ (star g * g) := by rw [hσ, map_mul]
+  have hσA : ((σ (star g * g) : GL ι ℂ) : Matrix ι ι ℂ).PosDef := hA ▸ hpos (σ g)
+  have h1 : star g * c * g * (star g * g)⁻¹ * (star g * c * g) = σ (star g * g) := by
+    rw [← hA, hcg]
+    group
+  have h2 : σ (star g * c * g) * (σ (star g * g))⁻¹ * σ (star g * c * g) = star g * g := by
+    rw [← map_inv, ← map_mul, ← map_mul, h1, hσσ]
+  obtain ⟨s, hs⟩ := hM.exists_star_map_mul_map_eq <| by
+    rw [← GeneralLinearGroup.val_map_apply, val_eq_geometricMean h1 (hpos g) hM]
+    exact (val_eq_geometricMean h2 hσA hσM).trans
+      (TauCeti.geometricMean_comm hσA.isStrictlyPositive (hpos g).isStrictlyPositive)
+  exact ⟨s, c, hc, Units.ext hs, hcg⟩
 
 end GeneralLinearGroup
 

@@ -646,8 +646,8 @@ theorem PosDef.exists_posDef_mul_self_eq [DecidableEq ι] {A : Matrix ι ι 𝕜
 /-- For `g` in `GLₙ` the matrix `star g * g` is the square of a matrix of the same form. -/
 theorem GeneralLinearGroup.exists_star_mul_self_mul_self_eq [DecidableEq ι] (g : GL ι 𝕜) :
     ∃ h : GL ι 𝕜, star h * h * (star h * h) = star g * g := by
-  obtain ⟨c, hc, hcg⟩ :=
-    (isStrictlyPositive_iff_posDef.1 (Units.isStrictlyPositive_star_mul g)).exists_posDef_mul_self_eq
+  obtain ⟨c, hc, hcg⟩ := PosDef.exists_posDef_mul_self_eq
+    (isStrictlyPositive_iff_posDef.1 (Units.isStrictlyPositive_star_mul g))
   obtain ⟨h, hh, hhc⟩ := hc.exists_posDef_mul_self_eq
   have hs : star h * h = c := Units.ext <| by rw [Units.val_mul, Units.coe_star, ← hhc,
     star_eq_conjTranspose, hh.isHermitian.eq]
