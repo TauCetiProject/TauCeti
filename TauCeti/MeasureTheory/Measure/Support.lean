@@ -33,6 +33,8 @@ contains two distinct points.
 
 ## Main results
 
+* `MeasureTheory.Measure.support_eq_univ_iff` — the support is the whole space iff the measure is
+  positive on nonempty open sets.
 * `MeasureTheory.Measure.mem_support_iff_measure_singleton_pos` — at an isolated point, support
   membership is equivalent to positive singleton mass.
 * `MeasureTheory.Measure.support_eq_setOf_singleton_ne_zero` — on a discrete space, the support
@@ -77,6 +79,14 @@ open Set Topology
 open scoped ENNReal
 
 namespace MeasureTheory.Measure
+
+/-- The support of a measure is the whole space iff the measure is positive on nonempty open
+sets. -/
+theorem support_eq_univ_iff {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    {μ : Measure X} : μ.support = univ ↔ μ.IsOpenPosMeasure :=
+  ⟨fun h ↦ ⟨fun U hU ⟨x, hx⟩ ↦
+    ((mem_support_iff_forall x).1 (h ▸ mem_univ x) U (hU.mem_nhds hx)).ne'⟩,
+    fun _ ↦ support_eq_univ⟩
 
 /-- The support of a finite sum of measures is the union of their supports. -/
 theorem support_finset_sum {X I : Type*} [TopologicalSpace X] [MeasurableSpace X]
