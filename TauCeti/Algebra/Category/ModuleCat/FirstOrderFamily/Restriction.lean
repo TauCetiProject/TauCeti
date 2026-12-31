@@ -32,7 +32,7 @@ On the families with a prescribed central character, restriction is the equivale
 For the constant family over the dual numbers of `k`, the underlying `Λ`-module of the restriction
 is described in `TauCeti.Algebra.Category.ModuleCat.DerivationExtension.FirstOrder`. Constant
 families over other bases are treated in
-`TauCeti.Algebra.Category.ModuleCat.DerivationExtension.ConstantFamily`.
+`TauCeti.Algebra.Category.ModuleCat.DerivationExtension.ConstantFamily.Basic`.
 
 ## Main definitions
 

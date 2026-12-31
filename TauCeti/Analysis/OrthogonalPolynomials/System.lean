@@ -270,6 +270,12 @@ theorem pairing_eq (m n : ℕ) : pairing μ (p m) (p n) = if m = n then normSq �
   · rw [h, normSq_def]
   · exact hp.pairing_eq_zero m n h
 
+/-- The `L²` classes of an orthogonal polynomial system are pairwise orthogonal. -/
+theorem pairwise_inner_eq_zero {𝕜 : Type*} [RCLike 𝕜] {g : ℕ → Lp 𝕜 2 μ}
+    (hg : ∀ n, g n =ᵐ[μ] fun x ↦ algebraMap ℝ 𝕜 ((p n).eval x)) :
+    Pairwise fun m n ↦ inner 𝕜 (g m) (g n) = 0 := fun m n hmn ↦ by
+  simpa only [hp.pairing_eq_zero m n hmn, RCLike.ofReal_zero] using inner_eq_pairing (hg m) (hg n)
+
 omit hp in
 /-- **Orthogonality relation for weighted point masses** (DLMF 18.2.5_5). For the measure
 `∑_{x ∈ S} w x δ_x`, the weighted sums `∑_{x ∈ S} w x p_m(x) p_n(x)` vanish for `m ≠ n` and equal

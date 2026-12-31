@@ -108,9 +108,9 @@ private theorem exists_value_ae_eq_exp_inner_mul (hΩ : IsBounded (Omega : Set (
       (1 + ‖w‖) * Real.exp (‖w‖ * R) := fun x hx ↦ by
     rw [hgrad, norm_smul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
     nlinarith [hb x hx, Real.exp_pos (‖w‖ * R), norm_nonneg w, Real.exp_pos ⟪w, x⟫_ℝ]
-  refine ⟨W1p.contDiffSMul _ hρ hM hρM hgradM u, W1p.contDiffSMul_mem_w1p0Submodule _ hM hρM hgradM,
-    (W1p.value_contDiffSMul_ae _ hM hρM hgradM u).mono fun x hx ↦ by rw [hx, smul_eq_mul], ?_⟩
-  filter_upwards [W1p.gradient_contDiffSMul_ae hρ hM hρM hgradM u] with x hx
+  refine ⟨W1p.contDiffSMul _ hρ hρM hgradM u, W1p.contDiffSMul_mem_w1p0Submodule _ hρM hgradM,
+    (W1p.value_contDiffSMul_ae _ hρM hgradM u).mono fun x hx ↦ by rw [hx, smul_eq_mul], ?_⟩
+  filter_upwards [W1p.gradient_contDiffSMul_ae hρ hρM hgradM u] with x hx
   rw [hx, hgrad, smul_add, smul_comm (W1p.value u x)]
 
 /-- The weights `e^{-⟪w, x⟫}` and `e^{⟪w, x⟫}` are reciprocal. -/

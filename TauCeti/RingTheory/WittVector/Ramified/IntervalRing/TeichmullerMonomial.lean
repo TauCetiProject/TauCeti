@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Data.Int.Interval
 import TauCeti.Topology.MetricSpace.Ultra.Completion
@@ -30,6 +31,8 @@ larger of the two monomials by the factor `c`, the value of `π`, and there is a
 ## Main definitions
 
 * `TauCeti.RamifiedWittVector.teichmullerMonomial`: the element `πⁱ [a]` of `B_[r,s]`.
+* `IsPowMul.teichmullerLift`: the multiplicative map `a ↦ [a]` from an `O`-algebra `R` with a map
+  to `{f ≤ 1}` to `B_[r,s]`.
 
 ## Main results
 
@@ -397,5 +400,65 @@ theorem norm_teichmullerMonomial_sub_le_of_norm_sum_le {S : Finset ℤ} {d e : �
       (mul_le_mul_of_nonneg_left (max_le ?_ ?_) hc.1.le)
   · exact (norm_teichmullerMonomial_le_norm_sum d hi).trans hd
   · exact (norm_teichmullerMonomial_le_norm_sum e hi).trans he
+
+/-! ### The Teichmüller lift -/
+
+section Lift
+
+variable (hpow hπ hc hr hs) {R : Type*} [CommRing R] [Algebra O R] [Algebra R A]
+  [IsScalarTower O R A] (hR : ∀ a, f (algebraMap R A a) ≤ 1)
+
+/-- The **Teichmüller lift** `a ↦ [a]` as a multiplicative map to the interval ring, on an
+`O`-algebra `R` with `f ≤ 1` on its image in `A`. -/
+noncomputable def _root_.IsPowMul.teichmullerLift : R →* B :=
+  (toIntervalRing hpow hπ hc hr hs hR : W R →* B).comp teichmuller
+
+/-- The defining equation of the Teichmüller lift. -/
+@[simp]
+theorem _root_.IsPowMul.teichmullerLift_apply (a : R) :
+    hpow.teichmullerLift hπ hc hr hs hR a =
+      toIntervalRing hpow hπ hc hr hs hR (teichmuller a) := by
+  rw [IsPowMul.teichmullerLift, MonoidHom.comp_apply, MonoidHom.coe_ofClass]
+
+/-- The Teichmüller lift is the Teichmüller monomial `π⁰ [a]`. -/
+theorem _root_.IsPowMul.teichmullerLift_eq_teichmullerMonomial (a : R) :
+    hpow.teichmullerLift hπ hc hr hs hR a = t 0 (algebraMap R A a) := by
+  rw [IsPowMul.teichmullerLift_apply, toIntervalRing_teichmuller, teichmullerMonomial_zero_left]
+
+/-- The Teichmüller lift has values in the closed unit ball. -/
+theorem _root_.IsPowMul.norm_teichmullerLift_le_one (a : R) :
+    ‖hpow.teichmullerLift hπ hc hr hs hR a‖ ≤ 1 := by
+  rw [IsPowMul.teichmullerLift_apply]
+  exact norm_toIntervalRing_le_one hpow hπ hc hr hs hR _
+
+/-- The Teichmüller lift is additive up to an error of norm at most `c`. -/
+theorem _root_.IsPowMul.norm_teichmullerLift_add_sub_le (a b : R) :
+    ‖hpow.teichmullerLift hπ hc hr hs hR (a + b) -
+      (hpow.teichmullerLift hπ hc hr hs hR a + hpow.teichmullerLift hπ hc hr hs hR b)‖ ≤ c := by
+  simp only [IsPowMul.teichmullerLift_apply, ← map_add, ← map_sub]
+  simpa only [pow_one] using hpow.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero hπ hc hr hs hR
+    (n := 1) (by simp [add_coeff_zero, sub_coeff_zero])
+
+/-- The Teichmüller lift is compatible with the scalars up to an error of norm at most `c`. -/
+theorem _root_.IsPowMul.norm_teichmullerLift_algebraMap_sub_le (a : O) :
+    ‖hpow.teichmullerLift hπ hc hr hs hR (algebraMap O R a) - algebraMap O B a‖ ≤ c := by
+  rw [IsPowMul.teichmullerLift_apply, ← AlgHom.commutes (toIntervalRing hpow hπ hc hr hs hR),
+    ← map_sub]
+  simpa only [pow_one] using hpow.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero hπ hc hr hs hR
+    (n := 1) (by simp [sub_coeff_zero, algebraMap_coeff_zero])
+
+open Filter Topology in
+/-- If `f` tends to zero at zero along `R → A`, then so does the Teichmüller lift. -/
+theorem _root_.IsPowMul.tendsto_teichmullerLift_nhds_zero [TopologicalSpace R]
+    (hf : Tendsto (fun a : R ↦ f (algebraMap R A a)) (𝓝 0) (𝓝 0)) :
+    Tendsto (hpow.teichmullerLift hπ hc hr hs hR) (𝓝 0) (𝓝 0) := by
+  have h {ρ : ℝ} (hρ : 0 < ρ) :
+      Tendsto (fun a : R ↦ f (algebraMap R A a) ^ ρ) (𝓝 0) (𝓝 0) := by
+    simpa only [Real.zero_rpow hρ.ne'] using hf.rpow_const (.inr hρ.le)
+  rw [tendsto_zero_iff_norm_tendsto_zero]
+  simpa only [IsPowMul.teichmullerLift_eq_teichmullerMonomial, norm_teichmullerMonomial, zpow_zero,
+    one_mul, max_self] using (h hr).max (h hs)
+
+end Lift
 
 end TauCeti.RamifiedWittVector

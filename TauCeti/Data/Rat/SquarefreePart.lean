@@ -38,6 +38,8 @@ Dirichlet character attached to `u`, can therefore be defined through this integ
   squarefree part of `u` divides `num u * den u`, with an integral square as cofactor.
 * `Rat.squarefreePart_mul`: the squarefree part of `u * v` is that of the integer
   `squarefreePart u * squarefreePart v`.
+* `Dvd.dvd.squarefreePart_intCast_eq`: for integers `d ∣ n`, the squarefree part of `n` in terms of
+  those of `d` and `n / d`.
 * `Rat.squarefreePart_pos_iff`, `Rat.squarefreePart_neg_iff`: it has the sign of `u`.
 * `Rat.prime_dvd_squarefreePart_iff`: a prime `p` divides it exactly when `padicValRat p u` is odd.
 * `Rat.odd_padicValRat_intCast_iff_dvd_of_squarefree`: a prime `p` divides a squarefree integer `n`
@@ -196,6 +198,14 @@ theorem squarefreePart_mul (u v : ℚ) :
     push_cast
     linear_combination v * hcu + (u.squarefreePart * c ^ 2 : ℚ) * hcv
   rw [huv, squarefreePart_mul_sq _ (mul_ne_zero hc hc')]
+
+/-- For integers `d ∣ n`, the squarefree part of `n` is the squarefree part of the product of the
+squarefree parts of `d` and `n / d`. -/
+theorem _root_.Dvd.dvd.squarefreePart_intCast_eq {d n : ℤ} (h : d ∣ n) :
+    (n : ℚ).squarefreePart = (((d : ℚ).squarefreePart : ℚ) *
+      (((n / d : ℤ) : ℚ).squarefreePart : ℚ)).squarefreePart := by
+  conv_lhs => rw [← Int.mul_ediv_cancel' h, Int.cast_mul, squarefreePart_mul]
+  rw [Int.cast_mul]
 
 /-- Negating a rational number negates its squarefree part. -/
 @[simp]

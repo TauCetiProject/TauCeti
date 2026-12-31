@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Criteria
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.Degree
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Pullback
 
 /-!
 # Degrees of homomorphisms of abelian varieties
@@ -27,7 +28,10 @@ We extend the degree to all homomorphisms by assigning degree zero to non-isogen
 
 The resulting degree is multiplicative on isogenies, and more generally on composites
 `A ⟶ B ⟶ C` with `dim B ≤ dim A` (`TauCeti.AlgebraicGeometry.AbelianVariety.deg_comp`), since such
-a composite is an isogeny exactly when both factors are. It is invariant under field extension.
+a composite is an isogeny exactly when both factors are. The degree of a product `f × g` of
+homomorphisms is the product of the degrees
+(`TauCeti.AlgebraicGeometry.AbelianVariety.deg_tensorHom`). The degree is invariant under field
+extension.
 Isomorphisms are exactly the homomorphisms of degree one. Pointwise inversion preserves degree,
 and the degree of multiplication by `n` is multiplicative in `n`
 (`TauCeti.AlgebraicGeometry.AbelianVariety.deg_mulBy_mul`). Endomorphisms intertwined by an isogeny
@@ -158,6 +162,63 @@ theorem deg_eq_one_iff (f : A ⟶ B) : deg f = 1 ↔ IsIso f := by
   apply (isIso_iff_of_reflects_iso f.hom (CommGrp.forget₂Grp _)).mp
   apply GroupScheme.isogenyOfDegree_one_iff.mp
   exact h ▸ hf.isogenyOfDegree_deg
+
+/-! ### Products -/
+
+open MonoidalCategory
+
+/-- The product `f × B` of a homomorphism `f : A ⟶ A'` with an abelian variety `B` is the base
+change of `f` along the projection `A' × B ⟶ A'`. -/
+private theorem isPullback_toOverHom_lift_fst_comp_snd {A A' : AbelianVariety K} (f : A ⟶ A')
+    (B : AbelianVariety K) :
+    IsPullback (Hom.toOverHom (prod.fst A B)) (Hom.toOverHom (prod.lift (prod.fst A B ≫ f)
+      (prod.snd A B))) (Hom.toOverHom f) (Hom.toOverHom (prod.fst A' B)) :=
+  (TauCeti.isPullback_fst_whiskerRight (Hom.toOverHom f) B.toOver).of_iso
+    (eqToIso (prod_toOver A B).symm) (.refl _) (eqToIso (prod_toOver A' B).symm) (.refl _)
+    (by simp) (by
+      have h : Hom.toOverHom f ▷ B.toOver = CartesianMonoidalCategory.lift
+          (CartesianMonoidalCategory.fst _ _ ≫ Hom.toOverHom f)
+          (CartesianMonoidalCategory.snd _ _) :=
+        CartesianMonoidalCategory.hom_ext _ _ (by simp) (by simp)
+      simp only [h, eqToIso.hom, prod.toOverHom_lift, Hom.toOverHom_comp, prod.toOverHom_fst,
+        prod.toOverHom_snd, Category.assoc, ← CartesianMonoidalCategory.comp_lift,
+        eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]) (by simp) (by simp)
+
+/-- The product of an isogeny `f` with an abelian variety has the degree of `f`. -/
+private theorem deg_whiskerRight {A A' : AbelianVariety K} {f : A ⟶ A'} (hf : IsIsogeny f)
+    (B : AbelianVariety K) : deg (f ▷ B) = deg f := by
+  have hf' : IsIsogeny (f ▷ B) := by
+    rw [← MonoidalCategory.tensorHom_id]
+    exact hf.tensorHom (isIsogeny_id B)
+  rw [← MonoidalCategory.tensorHom_id, cartesianMonoidalCategory_tensorHom,
+    Category.comp_id] at hf' ⊢
+  have := hf.isFinite
+  have := hf.flat
+  have h : IsPullback (Hom.toSchemeHom (prod.fst A B)) (Hom.toSchemeHom (prod.lift
+      (prod.fst A B ≫ f) (prod.snd A B))) (Hom.toSchemeHom f) (Hom.toSchemeHom (prod.fst A' B)) :=
+    (isPullback_toOverHom_lift_fst_comp_snd f B).map (Over.forget _)
+  rw [deg_eq_finrank hf' (zeroPoint _), deg_eq_finrank hf]
+  exact Scheme.Hom.finrank_of_isPullback _ _ _ _ h _
+
+/-- **The degree of a product of homomorphisms is the product of the degrees.** Without a
+hypothesis on `f` and `g`, both sides are zero unless both are isogenies. -/
+@[simp]
+theorem deg_tensorHom {A B A' B' : AbelianVariety K} (f : A ⟶ A') (g : B ⟶ B') :
+    deg (f ⊗ₘ g) = deg f * deg g := by
+  by_cases h : IsIsogeny f ∧ IsIsogeny g
+  · have hfac : f ⊗ₘ g = f ▷ B ≫ (β_ A' B).hom ≫ g ▷ A' ≫ (β_ B' A').hom := by
+      simp [MonoidalCategory.tensorHom_def]
+    have hdim : B.dim = B'.dim := h.2.dim_eq
+    have hdim' : A.dim = A'.dim := h.1.dim_eq
+    rw [hfac, deg_comp _ _ (by simp [hdim']), deg_comp _ _ (by simp [add_comm]),
+      deg_comp _ _ (by simp [hdim]), deg_whiskerRight h.1, deg_whiskerRight h.2,
+      deg_eq_one_of_isIso (β_ A' B).hom, deg_eq_one_of_isIso (β_ B' A').hom, one_mul, mul_one]
+  · rw [(deg_eq_zero_iff (f ⊗ₘ g)).mpr fun h' ↦ h (isIsogeny_tensorHom_iff.mp h')]
+    rcases not_and_or.mp h with hf | hg
+    · rw [(deg_eq_zero_iff f).mpr hf, zero_mul]
+    · rw [(deg_eq_zero_iff g).mpr hg, mul_zero]
+
+/-! ### Endomorphisms and multiplication by integers -/
 
 /-- Every endomorphism of a zero-dimensional abelian variety has degree one. -/
 theorem deg_eq_one_of_dim_eq_zero (f : A ⟶ A) (h : A.dim = 0) : deg f = 1 := by

@@ -88,6 +88,8 @@ uniform and its power-bounded elements form the unit ball.
   ball.
 * `TauCeti.RamifiedWittVector.continuous_toIntervalRing`: the map `W_π(R) → B_[r,s]` is continuous
   for the `(π, [ϖ])`-adic topology if `f(ϖ) < 1`.
+* `IsPowMul.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero`: the image of a Witt vector whose
+  first `n` coordinates vanish has norm at most `c ^ n`.
 * `TauCeti.RamifiedWittVector.min_gaussTerm_mul_norm_le_intervalRing`: a lower bound for `‖ξ x‖` for
   a bounded vector `ξ` such that `f` is multiplicative at one of its coordinates.
 
@@ -536,6 +538,15 @@ theorem norm_toIntervalRing_verschiebung_pow_le (n : ℕ) (x : W R) :
         (by positivity) x
   rw [toIntervalRing_apply, norm_algebraMap_intervalRing, coe_mapBounded]
   exact max_le (h hr) (h hs)
+
+/-- The image in `B_[r,s]` of a Witt vector whose first `n` coordinates vanish has norm at most
+`c ^ n`. -/
+theorem _root_.IsPowMul.norm_toIntervalRing_le_pow_of_forall_coeff_eq_zero {n : ℕ} {x : W R}
+    (hx : ∀ i < n, x.coeff i = 0) :
+    ‖toIntervalRing hpow hπ hc hr hs hR x‖ ≤ c ^ n := by
+  obtain ⟨y, rfl⟩ := (truncate_eq_zero_iff_exists_verschiebung_pow n x).1
+    ((mem_ker_truncate x).2 hx)
+  exact norm_toIntervalRing_verschiebung_pow_le hpow hπ hc hr hs hR n y
 
 /-- The image of `W_π(R)` lies in the unit ball of `B_[r,s]`, which is the subring of power-bounded
 elements by `coe_powerBoundedSubring_intervalRing`. -/

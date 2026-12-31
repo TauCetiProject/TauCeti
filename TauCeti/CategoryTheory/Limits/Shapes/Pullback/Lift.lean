@@ -42,6 +42,9 @@ If `B ⟶ R ⟶ V` factors through a monomorphism `V₀ ⟶ V`, then for `V₀ �
 map `B ×_X E ⟶ R ×_V (V₀ ×_X E)` is the base change of `B ⟶ R`
 (`CategoryTheory.IsPullback.pullbackLift_fst_comp_of_mono`).
 
+A morphism `e : P ⟶ P'` over `S` induces a morphism `CategoryTheory.IsPullback.baseChangeMap` over
+`T` from any base change of `P` along `T ⟶ S` to any base change of `P'`.
+
 A commutative square is a pullback square if and only if every compatible pair `a : T ⟶ X`,
 `b : T ⟶ Y` lifts uniquely (`CategoryTheory.IsPullback.iff_existsUnique`).
 -/
@@ -172,6 +175,68 @@ theorem _root_.CategoryTheory.IsPullback.pullbackLift_fst_comp_of_mono {R V B V�
   have h₁ := (IsPullback.pullbackLift_fst_comp σ x e).comp_mono j
   rw [← h] at h₁
   exact h₁.flip.pullback_lift
+
+section BaseChangeMap
+
+variable {S T P P' Q Q' : C} {p : P ⟶ S} {p' : P' ⟶ S} {t : T ⟶ S} {q : Q ⟶ P} {r : Q ⟶ T}
+  {q' : Q' ⟶ P'} {r' : Q' ⟶ T}
+
+/-- **The base change of a morphism over `S`, for arbitrary pullback squares.** Let `Q` and `Q'` be
+base changes of `P` and `P'` along `t : T ⟶ S`. A morphism `e : P ⟶ P'` over `S` induces a morphism
+`Q ⟶ Q'` over `T`. For the chosen pullbacks this is a case of `CategoryTheory.Limits.pullback.map`.
+-/
+noncomputable def _root_.CategoryTheory.IsPullback.baseChangeMap (H : IsPullback q r p t)
+    (H' : IsPullback q' r' p' t) (e : P ⟶ P') (he : e ≫ p' = p) : Q ⟶ Q' :=
+  H'.lift (q ≫ e) r (by rw [Category.assoc, he, H.w])
+
+/-- The base change of `e : P ⟶ P'` is the lift to `Q'` of `q ≫ e` and `r`. -/
+theorem _root_.CategoryTheory.IsPullback.baseChangeMap_def (H : IsPullback q r p t)
+    (H' : IsPullback q' r' p' t) (e : P ⟶ P') (he : e ≫ p' = p) :
+    H.baseChangeMap H' e he = H'.lift (q ≫ e) r (by rw [Category.assoc, he, H.w]) :=
+  (rfl)
+
+@[reassoc (attr := simp)]
+theorem _root_.CategoryTheory.IsPullback.baseChangeMap_fst (H : IsPullback q r p t)
+    (H' : IsPullback q' r' p' t) (e : P ⟶ P') (he : e ≫ p' = p) :
+    H.baseChangeMap H' e he ≫ q' = q ≫ e :=
+  H'.lift_fst _ _ _
+
+@[reassoc (attr := simp)]
+theorem _root_.CategoryTheory.IsPullback.baseChangeMap_snd (H : IsPullback q r p t)
+    (H' : IsPullback q' r' p' t) (e : P ⟶ P') (he : e ≫ p' = p) :
+    H.baseChangeMap H' e he ≫ r' = r :=
+  H'.lift_snd _ _ _
+
+/-- To compute the composite of `z : Z ⟶ Q` with the base change of `e`, compare the two components
+of `z ≫ H.baseChangeMap H' e he` and of the expected value `z'`. -/
+theorem _root_.CategoryTheory.IsPullback.comp_baseChangeMap (H : IsPullback q r p t)
+    (H' : IsPullback q' r' p' t) {e : P ⟶ P'} (he : e ≫ p' = p) {Z : C} {z : Z ⟶ Q} {z' : Z ⟶ Q'}
+    (h₁ : z ≫ q ≫ e = z' ≫ q') (h₂ : z ≫ r = z' ≫ r') : z ≫ H.baseChangeMap H' e he = z' :=
+  H'.hom_ext (by simpa using h₁) (by simpa using h₂)
+
+/-- The base change of `e : P ⟶ P'` along `t : T ⟶ S` is also the base change of `e` along the
+projection `Q' ⟶ P'`. -/
+theorem _root_.CategoryTheory.IsPullback.isPullback_baseChangeMap (H : IsPullback q r p t)
+    (H' : IsPullback q' r' p' t) {e : P ⟶ P'} (he : e ≫ p' = p) :
+    IsPullback q (H.baseChangeMap H' e he) e q' :=
+  H.of_bot_of_comp_eq H' he (H.baseChangeMap_fst H' e he) (H.baseChangeMap_snd H' e he)
+
+@[simp]
+theorem _root_.CategoryTheory.IsPullback.baseChangeMap_id (H : IsPullback q r p t) :
+    H.baseChangeMap H (𝟙 P) (Category.id_comp p) = 𝟙 Q :=
+  H.hom_ext (by simp) (by simp)
+
+/-- Base change of morphisms over `S` is compatible with composition. -/
+@[reassoc (attr := simp)]
+theorem _root_.CategoryTheory.IsPullback.baseChangeMap_comp {P'' Q'' : C} {p'' : P'' ⟶ S}
+    {q'' : Q'' ⟶ P''} {r'' : Q'' ⟶ T} (H : IsPullback q r p t) (H' : IsPullback q' r' p' t)
+    (H'' : IsPullback q'' r'' p'' t) {e : P ⟶ P'} (he : e ≫ p' = p) {e' : P' ⟶ P''}
+    (he' : e' ≫ p'' = p') :
+    H.baseChangeMap H' e he ≫ H'.baseChangeMap H'' e' he' =
+      H.baseChangeMap H'' (e ≫ e') (by rw [Category.assoc, he', he]) :=
+  H''.hom_ext (by simp) (by simp)
+
+end BaseChangeMap
 
 /-- **Pullback squares by their points.** A commutative square is a pullback square if and only if
 every pair of morphisms `a : T ⟶ X` and `b : T ⟶ Y` with `a ≫ f = b ≫ g` lifts to a unique

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Perm.Coxeter
-public import TauCeti.GroupTheory.Coxeter.Bruhat.Basic
+public import TauCeti.GroupTheory.Coxeter.Bruhat.Path
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 
@@ -67,6 +67,30 @@ theorem length_symmetricThreeVertex (i : Fin 6) :
     (permCoxeterSystem 3).length (symmetricThreeVertex i) = ![0, 1, 1, 2, 2, 3] i := by
   rw [permCoxeterSystem_length_eq_card_inversion]
   fin_cases i <;> decide
+
+/-- In lexicographic order on the three transpositions, the increasing paths from
+the identity to the longest permutation are the direct reflection and the path
+using all three labels. -/
+theorem sublistBruhatPaths_one_revPerm_three :
+    (permCoxeterSystem 3).sublistBruhatPaths 1 Fin.revPerm
+        [Equiv.swap 0 1, Equiv.swap 0 2, Equiv.swap 1 2] =
+      {[Equiv.swap 0 2], [Equiv.swap 0 1, Equiv.swap 0 2, Equiv.swap 1 2]} := by
+  let cs := permCoxeterSystem 3
+  have hw : cs.wordProd [0, 1, 0] = Fin.revPerm := by
+    exact (wordProd_word 5).trans (by decide)
+  have hr : cs.IsReduced [0, 1, 0] := isReduced_word 5
+  have ht : cs.IsReflection (cs.wordProd [0, 1, 0]) := by
+    simpa [CoxeterSystem.wordProd_cons, mul_assoc] using
+      (cs.isReflection_simple 1).conj (cs.simple 0)
+  have hs : (cs.rightInvSeq [0, 1, 0]).reverse =
+      [Equiv.swap 0 1, Equiv.swap 0 2, Equiv.swap 1 2] := by
+    simp only [cs, CoxeterSystem.rightInvSeq, permCoxeterSystem_simple,
+      BraidGroup.transposition_eq_swap_castSucc_succ, permCoxeterSystem_wordProd_eq_prod_swap]
+    decide
+  have h := cs.sublistBruhatPaths_one_of_isReflection_of_length_eq_three hr ht rfl
+  rw [hs, hw] at h
+  have he : (Fin.revPerm : Equiv.Perm (Fin 3)) = Equiv.swap 0 2 := by decide
+  rw [h, he]
 
 private theorem exists_subword (i j : Fin 6)
     (h : (word i).length < (word j).length) :
