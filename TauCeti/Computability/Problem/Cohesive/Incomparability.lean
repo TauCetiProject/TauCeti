@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.Problem.Cohesive.JockuschStephan
+public import TauCeti.Computability.Problem.Iteration
 public import TauCeti.Computability.Problem.Preservation
 import TauCeti.Computability.Problem.WeakKonigLemma
 
@@ -15,7 +16,8 @@ import TauCeti.Computability.Problem.WeakKonigLemma
 This file establishes full `ω`-model and computable incomparability between `Problem.wkl` and
 `Problem.coh`:
 
-* `COH ≰_ω WKL` (and hence `COH ≰_c WKL`): `Problem.wkl` admits low solutions
+* `COH ≰_ω WKL` (and hence `COH` does not computably reduce to any finite number of adaptive
+  applications of `WKL`, in particular `COH ≰_c WKL`): `Problem.wkl` admits low solutions
   (`Problem.wkl_admitsLowSolutions`) while `Problem.coh` does not
   (`Problem.coh_not_admitsLowSolutions`), and `≤_ω` transfers low solutions downward
   (`OmegaModelReducible.admitsLowSolutions`).
@@ -30,7 +32,9 @@ This file establishes full `ω`-model and computable incomparability between `Pr
 ## Main results
 
 * `TauCeti.ReverseMathematics.not_coh_omegaModelReducible_wkl`,
-  `TauCeti.ReverseMathematics.not_coh_computableReducible_wkl`: `COH ≰_ω WKL` and `COH ≰_c WKL`.
+  `TauCeti.ReverseMathematics.not_coh_computableReducible_wkl`,
+  `TauCeti.ReverseMathematics.not_computableReducibleIter_coh_wkl`: `COH ≰_ω WKL`, `COH ≰_c WKL`,
+  and `COH` does not computably reduce to any finite number of adaptive applications of `WKL`.
 * `TauCeti.ReverseMathematics.not_wkl_omegaModelReducible_coh`,
   `TauCeti.ReverseMathematics.not_wkl_computableReducible_coh`: `WKL ≰_ω COH` and `WKL ≰_c COH`.
 
@@ -59,6 +63,12 @@ theorem not_coh_omegaModelReducible_wkl : ¬ Problem.coh ≤_ω Problem.wkl :=
 
 /-- Cohesiveness is not computably reducible to weak König's lemma. -/
 theorem not_coh_computableReducible_wkl : ¬ Problem.coh ≤_c Problem.wkl :=
+  fun h => not_coh_omegaModelReducible_wkl h.omegaModelReducible
+
+/-- Cohesiveness does not computably reduce to any finite number of adaptive applications of weak
+König's lemma (Dzhafarov–Mummert, Corollary 4.5.6). -/
+theorem not_computableReducibleIter_coh_wkl (m : ℕ) :
+    ¬ ComputableReducibleIter m Problem.coh Problem.wkl :=
   fun h => not_coh_omegaModelReducible_wkl h.omegaModelReducible
 
 /-! ### `WKL ≰_ω COH` -/
