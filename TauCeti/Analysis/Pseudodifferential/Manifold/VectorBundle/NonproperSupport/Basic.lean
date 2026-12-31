@@ -54,6 +54,8 @@ Pseudolocality also persists: `f A g` has order `-∞` when `f` and `g` have dis
 * `TauCeti.IsSectionProperlySupported.comp_toSection_mem_iff`,
   `TauCeti.IsSectionProperlySupported.comp_toSection_mem_smoothing_iff`: agreement with the
   properly supported classes.
+* `TauCeti.comp_toSection_mem_testSectionSmoothingPseudodifferentialOperators`: a properly supported
+  smoothing operator restricts to a locally smoothing one.
 * `TauCeti.smul_comp_cutoff_mem_sectionSmoothingPseudodifferentialOperators`: pseudolocality.
 
 ## References
@@ -287,6 +289,16 @@ theorem IsSectionProperlySupported.comp_toSection_mem_smoothing_iff
       P ∈ sectionSmoothingPseudodifferentialOperators := by
   simp only [mem_testSectionSmoothingPseudodifferentialOperators_iff,
     mem_sectionSmoothingPseudodifferentialOperators_iff, hP.comp_toSection_mem_iff]
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- The restriction of a properly supported smoothing operator to bundle tests is a locally
+smoothing operator. -/
+theorem comp_toSection_mem_testSectionSmoothingPseudodifferentialOperators
+    (hP : P ∈ sectionSmoothingPseudodifferentialOperators) :
+    P ∘ₗ BundleTest.toSection ℂ _ V E ∈ testSectionSmoothingPseudodifferentialOperators :=
+  mem_testSectionSmoothingPseudodifferentialOperators_iff.2 fun m ↦
+    comp_toSection_mem_testSectionClassicalPseudodifferentialOperators
+      (mem_sectionSmoothingPseudodifferentialOperators_iff.1 hP m)
 
 /-- **Pseudolocality without proper support.** If `f` and `g` have disjoint compact supports, the
 compression `s ↦ f A (g s)` of a classical pseudodifferential operator `A` on bundle tests has order

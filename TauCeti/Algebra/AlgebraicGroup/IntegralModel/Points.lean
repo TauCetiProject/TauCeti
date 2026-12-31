@@ -42,6 +42,8 @@ integers of a completion outside `S`, these are the local integral points of the
 * `TauCeti.IntegralModel.mem_mrange_pointsMap_iff`,
   `TauCeti.IntegralModel.mem_mrange_pointsMap_iff_of_adjoin_eq_top`: its image consists of the
   points with values in `B` on the image of `A`, equivalently on the image of generators of `A`.
+* `TauCeti.IntegralModel.integralPoints_eq_range_pointsMap_bot`: when `O → K` is injective, the
+  integral points are the points with values in the image of `O` in `K`.
 -/
 
 public section
@@ -156,5 +158,14 @@ theorem mem_mrange_pointsMap_iff (e : K ⊗[O] A ≃ₐc[K] H) (B : Subalgebra O
   simpa using mem_mrange_pointsMap_iff_of_adjoin_eq_top e B (Algebra.adjoin_univ O A)
 
 end ModelPoints
+
+/-- When `O → K` is injective, the integral points of `A` are its points with values in the image of
+`O` in `K`. -/
+theorem integralPoints_eq_range_pointsMap_bot {O K : Type*} [CommSemiring O] [CommSemiring K]
+    [Algebra O K] [FaithfulSMul O K] (A : Type*) [Semiring A] [_root_.HopfAlgebra O A] :
+    integralPoints O K A = (pointsMap (.refl K (K ⊗[O] A)) (⊥ : Subalgebra O K)).range := by
+  ext g
+  rw [mem_integralPoints_iff, MonoidHom.mem_range, ← MonoidHom.mem_mrange, mem_mrange_pointsMap_iff]
+  simp [Algebra.mem_bot]
 
 end TauCeti.IntegralModel
