@@ -46,6 +46,9 @@ forces `L` to have finite rank, then the connections over a commutative `k`-alge
 the characters of the coordinate algebra with values in `S` which are continuous for the discrete
 topology on `S`.
 
+The linear functions, their universal property, the evaluation at connections and the substitutions
+do not use the Lie bracket, and are defined for every `k`-module `L` with a basis.
+
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.modeBasis`: the basis `t^(-1-j) ⊗ b i` of the polynomial currents.
@@ -111,7 +114,7 @@ public section
 noncomputable section
 
 open Module MvPolynomial Topology TrivSqZeroExt
-open scoped TensorProduct LaurentSeries
+open scoped TensorProduct LaurentSeries LaurentPolynomial
 
 namespace TauCeti.CurrentAlgebra
 
@@ -126,12 +129,12 @@ variable {ι k L : Type*} [CommRing k]
 
 section Hamiltonian
 
-variable [LieRing L] [LieAlgebra k L] (b : Basis ι k L)
+variable [AddCommGroup L] [Module k L] (b : Basis ι k L)
 
 /-- The basis `t^(-1-j) ⊗ b i` of the polynomial currents, indexed by the coordinates `q_(i,j)` of
 Laurent tuples. The shift of the exponent is the one for which the residue pairing with
 `t^(-1-j) ⊗ b i` is a coefficient of order `j`. -/
-def modeBasis : Basis (ι × ℤ) k (LieAlgebra.loopAlgebra k ℤ L) :=
+def modeBasis : Basis (ι × ℤ) k (k[T;T⁻¹] ⊗[k] L) :=
   ((AddMonoidAlgebra.basis ℤ k).tensorProduct b).reindex
     ((Equiv.prodComm ℤ ι).trans ((Equiv.refl ι).prodCongr (Equiv.subLeft (-1))))
 
@@ -144,12 +147,13 @@ theorem modeBasis_apply (p : ι × ℤ) :
 
 /-- The coordinate of a polynomial current at `(i, j)` is the `i`-th coordinate of its coefficient
 of order `-1 - j`. -/
-theorem modeBasis_repr_apply (u : LieAlgebra.loopAlgebra k ℤ L) (p : ι × ℤ) :
-    (modeBasis b).repr u p = b.repr (coeff k L (-1 - p.2) (ofLoop k L u)) p.1 := by
+theorem modeBasis_repr_apply (u : k[T;T⁻¹] ⊗[k] L) (p : ι × ℤ) :
+    (modeBasis b).repr u p = b.repr (coeff k L (-1 - p.2)
+      ((IsScalarTower.toAlgHom k k[T;T⁻¹] k⸨X⸩).toLinearMap.rTensor L u)) p.1 := by
   classical
   have h : FunLike.evalLinearMap k (ι × ℤ →₀ k) p ∘ₗ (modeBasis b).repr.toLinearMap =
       FunLike.evalLinearMap k (ι →₀ k) p.1 ∘ₗ b.repr.toLinearMap ∘ₗ coeff k L (-1 - p.2) ∘ₗ
-        (ofLoop k L : LieAlgebra.loopAlgebra k ℤ L →ₗ[k] currentAlgebra k L) := by
+        (IsScalarTower.toAlgHom k k[T;T⁻¹] k⸨X⸩).toLinearMap.rTensor L := by
     refine (modeBasis b).ext fun q ↦ ?_
     obtain ⟨i, j⟩ := p
     obtain ⟨i', j'⟩ := q
@@ -164,8 +168,9 @@ theorem modeBasis_repr_apply (u : LieAlgebra.loopAlgebra k ℤ L) (p : ι × ℤ
 
 /-- The linear polynomial attached to a polynomial current of order at least `N` vanishes in the
 stage `N` of the coordinate algebra. -/
-private theorem proj_constr_eq_zero {N : ℕ} {u : LieAlgebra.loopAlgebra k ℤ L}
-    (hu : ofLoop k L u ∈ orderSubmodule k L N) :
+private theorem proj_constr_eq_zero {N : ℕ} {u : k[T;T⁻¹] ⊗[k] L}
+    (hu : (IsScalarTower.toAlgHom k k[T;T⁻¹] k⸨X⸩).toLinearMap.rTensor L u ∈
+      orderSubmodule k L N) :
     proj N (ofMvPolynomial ι k ((modeBasis b).constr k X u)) = 0 := by
   rw [Basis.constr_apply, Finsupp.sum, map_sum, map_sum]
   refine Finset.sum_eq_zero fun p _ ↦ ?_
@@ -187,8 +192,8 @@ def hamiltonian : currentAlgebra k L →ₗ[k] LaurentCoordinateAlgebra ι k :=
         (u := trunc k L (N + 1 : ℕ) x - trunc k L N x) (by
           rw [map_sub, ← sub_sub_sub_cancel_right _ _ x]
           exact sub_mem (orderSubmodule_antitone k L (by push_cast; omega)
-            (ofLoop_trunc_sub_mem_orderSubmodule k L (N + 1 : ℕ) x))
-            (ofLoop_trunc_sub_mem_orderSubmodule k L N x))
+            (rTensor_toLaurentSeries_trunc_sub_mem_orderSubmodule k L (N + 1 : ℕ) x))
+            (rTensor_toLaurentSeries_trunc_sub_mem_orderSubmodule k L N x))
       simpa [sub_eq_zero] using h
 
 /-- The image of `H_x` in the stage `N` depends only on the terms of `x` of order below `N`. -/
@@ -201,25 +206,20 @@ theorem proj_hamiltonian (N : ℕ) (x : currentAlgebra k L) :
 /-- The linear function of a current of order at least `N` vanishes in the stage `N`. -/
 theorem proj_hamiltonian_eq_zero {N : ℕ} {x : currentAlgebra k L}
     (hx : x ∈ orderSubmodule k L N) : proj N (hamiltonian b x) = 0 := by
-  rw [proj_hamiltonian, trunc_eq_zero_of_mem_orderSubmodule k L hx, map_zero, map_zero, map_zero]
-
-/-- On polynomial currents, `H` is the linear polynomial in the coordinates. This is not a simp
-lemma, because the brackets and values of linear functions are stated in terms of `H`. -/
-theorem hamiltonian_ofLoop (u : LieAlgebra.loopAlgebra k ℤ L) :
-    hamiltonian b (ofLoop k L u) = ofMvPolynomial ι k ((modeBasis b).constr k X u) := by
-  ext N : 1
-  have h := proj_constr_eq_zero b (N := N) (u := trunc k L N (ofLoop k L u) - u) (by
-    rw [map_sub]
-    exact ofLoop_trunc_sub_mem_orderSubmodule k L N _)
-  rwa [map_sub, map_sub, map_sub, sub_eq_zero, ← proj_hamiltonian] at h
+  rw [proj_hamiltonian]
+  exact proj_constr_eq_zero b (by
+    simpa using add_mem (rTensor_toLaurentSeries_trunc_sub_mem_orderSubmodule k L N x) hx)
 
 /-- The linear function of the mode `t^(-1-j) ⊗ b i` is the coordinate `q_(i,j)`. -/
 theorem hamiltonian_single_tmul (i : ι) (j : ℤ) :
     hamiltonian b (HahnSeries.single (-1 - j) 1 ⊗ₜ b i) = coord i j := by
-  have h := hamiltonian_ofLoop b (modeBasis b (i, j))
-  rw [Basis.constr_basis, ofMvPolynomial_X, modeBasis_apply, ofLoop_tmul,
-    LaurentPolynomial.toLaurentSeries_single] at h
-  exact h
+  ext N : 1
+  have h := proj_constr_eq_zero b (N := N)
+    (u := trunc k L N (HahnSeries.single (-1 - j) 1 ⊗ₜ b i) - modeBasis b (i, j)) (by
+      simpa [modeBasis_apply] using rTensor_toLaurentSeries_trunc_sub_mem_orderSubmodule k L N
+        (HahnSeries.single (-1 - j) 1 ⊗ₜ b i))
+  rwa [map_sub, map_sub, map_sub, sub_eq_zero, ← proj_hamiltonian, Basis.constr_basis,
+    ofMvPolynomial_X] at h
 
 /-- The linear function `H_x` depends continuously on `x`. -/
 theorem continuous_hamiltonian : Continuous (hamiltonian b) := by
@@ -267,8 +267,6 @@ section Lift
 variable {S : Type*} [CommRing S] [Algebra k S] [UniformSpace S] [IsUniformAddGroup S]
   [IsLinearTopology S S] [CompleteSpace S] [T2Space S]
 
-section Module
-
 variable [AddCommGroup L] [Module k L] (b : Basis ι k L) (ℓ : currentAlgebra k L →L[k] S)
 
 /-- **The universal property of the linear functions `H_x`.** Every continuous linear map `ℓ` from
@@ -295,12 +293,9 @@ theorem hamiltonianLift_coord (i : ι) (j : ℤ) :
   haveI := IsLinearTopology.isTopologicalRing (R := S)
   lift_coord _ i j
 
-end Module
-
 /-- The extension of `ℓ` takes the function `H_x` of a current `x` to `ℓ x`. -/
 @[simp]
-theorem hamiltonianLift_hamiltonian [LieRing L] [LieAlgebra k L] (b : Basis ι k L)
-    (ℓ : currentAlgebra k L →L[k] S) (x : currentAlgebra k L) :
+theorem hamiltonianLift_hamiltonian (x : currentAlgebra k L) :
     hamiltonianLift b ℓ (hamiltonian b x) = ℓ x :=
   apply_hamiltonian_eq_of_continuous b (φ := (hamiltonianLift b ℓ).toLinearMap)
     (continuous_hamiltonianLift b ℓ) ℓ.continuous (hamiltonianLift_coord b ℓ) x
@@ -312,6 +307,18 @@ end Lift
 section Bracket
 
 variable [LieRing L] [LieAlgebra k L] (b : Basis ι k L) (κ : LinearMap.BilinForm k L)
+
+/-- On polynomial currents, `H` is the linear polynomial in the coordinates. This is not a simp
+lemma, because the brackets and values of linear functions are stated in terms of `H`. -/
+theorem hamiltonian_ofLoop (u : LieAlgebra.loopAlgebra k ℤ L) :
+    hamiltonian b (ofLoop k L u) = ofMvPolynomial ι k ((modeBasis b).constr k X u) := by
+  have h : hamiltonian b ∘ₗ (ofLoop k L : LieAlgebra.loopAlgebra k ℤ L →ₗ[k] currentAlgebra k L) =
+      (ofMvPolynomial ι k).toLinearMap ∘ₗ (modeBasis b).constr k X :=
+    (modeBasis b).ext fun p ↦ by
+      have hp : hamiltonian b (ofLoop k L (modeBasis b p)) = coord p.1 p.2 := by
+        simp [modeBasis_apply, hamiltonian_single_tmul]
+      simpa using hp
+  exact LinearMap.congr_fun h u
 
 /-- The cocycle `(u, v) ↦ -Res κ(u dv)` on polynomial currents. -/
 private def affineCocycle : LinearMap.BilinForm k (LieAlgebra.loopAlgebra k ℤ L) :=
@@ -356,10 +363,10 @@ private theorem proj_polynomialAffinePoisson_X_X {N : ℕ} {p q : ι × ℤ}
   have hq := ofLoop_modeBasis_mem b q
   rw [← (modeBasis b).constr_basis k X p, ← (modeBasis b).constr_basis k X q,
     polynomialAffinePoisson_constr_constr,
-    residuePairing_eq_zero_of_mem_orderSubmodule k L κ hp hq (by omega), map_zero, sub_zero]
-  refine proj_constr_eq_zero b ?_
-  rw [LieHom.map_lie]
-  exact orderSubmodule_antitone k L (by omega) (lie_mem_orderSubmodule k L hp hq)
+    residuePairing_eq_zero_of_mem_orderSubmodule k L κ hp hq (by omega), map_zero, sub_zero,
+    ← hamiltonian_ofLoop, LieHom.map_lie]
+  exact proj_hamiltonian_eq_zero b
+    (orderSubmodule_antitone k L (by omega) (lie_mem_orderSubmodule k L hp hq))
 
 private theorem hasPolarDecay_polynomialAffinePoisson :
     HasPolarDecay (polynomialAffinePoisson b hκ hκs) where
@@ -636,6 +643,27 @@ theorem ext_of_forall_evalConnection_eq [IsDomain k] [Infinite k] (hκb : Functi
     obtain ⟨A, hA⟩ := (connectionCoordinates_bijective (S := k) b hκb).2 q
     rw [← evalConnection_eq_eval b κ hA hq, h A]
 
+/-- **The value of `H_x` at a connection** `d + A dt` over a commutative `k`-algebra `S` is the
+residue `Res κ(A, x) dt`, for the `S((t))`-bilinear extension of `κ`. -/
+@[simp]
+theorem evalConnection_hamiltonian_eq_relativeResidueProductPairing
+    (A : S⸨X⸩ ⊗[k] L) (x : currentAlgebra k L) :
+    evalConnection b κ A (hamiltonian b x) = relativeResidueProductPairing κ S A x := by
+  -- Both sides are continuous in `x`, and on the modes this is the definition of the coordinates.
+  let _ : TopologicalSpace S := ⊥
+  have : DiscreteTopology S := ⟨rfl⟩
+  exact apply_hamiltonian_eq_of_continuous b (φ := (evalConnection b κ A).toLinearMap)
+    (continuous_evalConnection b κ A)
+    (isLocallyConstant_relativeResidueProductPairing κ A).continuous
+    (fun i j ↦ by
+      simp [connectionCoordinates_apply, relativeResidueProductPairing_single_tmul_right]) x
+
+/-- **The value of a linear function at a connection** is the residue pairing:
+`H_x(A) = Res κ(A, x) dt`. -/
+theorem evalConnection_hamiltonian (A x : currentAlgebra k L) :
+    evalConnection b κ A (hamiltonian b x) = residueProductPairing k L κ A x := by
+  simp
+
 end Evaluation
 
 /-! ### The bracket at connections -/
@@ -702,27 +730,6 @@ theorem evalConnection_map_add_smul_map (F : DualNumber k →ₐ[k] T) (A B : cu
 
 end Map
 
-/-- **The value of `H_x` at a connection** `d + A dt` over a commutative `k`-algebra `S` is the
-residue `Res κ(A, x) dt`, for the `S((t))`-bilinear extension of `κ`. -/
-@[simp]
-theorem evalConnection_hamiltonian_eq_relativeResidueProductPairing {S : Type*} [CommRing S]
-    [Algebra k S] (A : S⸨X⸩ ⊗[k] L) (x : currentAlgebra k L) :
-    evalConnection b κ A (hamiltonian b x) = relativeResidueProductPairing κ S A x := by
-  -- Both sides are continuous in `x`, and on the modes this is the definition of the coordinates.
-  let _ : TopologicalSpace S := ⊥
-  have : DiscreteTopology S := ⟨rfl⟩
-  exact apply_hamiltonian_eq_of_continuous b (φ := (evalConnection b κ A).toLinearMap)
-    (continuous_evalConnection b κ A)
-    (isLocallyConstant_relativeResidueProductPairing κ A).continuous
-    (fun i j ↦ by
-      simp [connectionCoordinates_apply, relativeResidueProductPairing_single_tmul_right]) x
-
-/-- **The value of a linear function at a connection** is the residue pairing:
-`H_x(A) = Res κ(A, x) dt`. -/
-theorem evalConnection_hamiltonian (A x : currentAlgebra k L) :
-    evalConnection b κ A (hamiltonian b x) = residueProductPairing k L κ A x := by
-  simp
-
 variable {κ} (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
 
 /-- **The bracket at a connection** `d + A dt` over a commutative `k`-algebra `S` is
@@ -770,12 +777,12 @@ end Connection
 
 section Functoriality
 
-variable {ι' L' : Type*} [LieRing L'] [LieAlgebra k L']
+variable {ι' L' : Type*}
 
 section Module
 
-variable [AddCommGroup L] [Module k L] (b : Basis ι k L) (b' : Basis ι' k L') (q : L →ₗ[k] L')
-  (ℓ : Dual k L)
+variable [AddCommGroup L] [Module k L] [AddCommGroup L'] [Module k L'] (b : Basis ι k L)
+  (b' : Basis ι' k L') (q : L →ₗ[k] L') (ℓ : Dual k L)
 
 /-- **The substitution `H_x ↦ H_(q x) + ℓ(x₋₁)`.** For a linear map `q : L → L'` and a linear form
 `ℓ` on `L`, this is the continuous homomorphism from the functions on the connections for `L` to
@@ -807,6 +814,19 @@ theorem hamiltonianMap_coord (i : ι) (j : ℤ) :
   rw [hamiltonianMap, hamiltonianLift_coord, ContinuousLinearMap.coe_mk']
   simp [HahnSeries.coeff_single, hj, apply_ite ℓ]
 
+/-- **The substitution on linear functions**: `H_x ↦ H_(q x) + ℓ(x₋₁)`. -/
+@[simp]
+theorem hamiltonianMap_hamiltonian (x : currentAlgebra k L) :
+    hamiltonianMap b b' q ℓ (hamiltonian b x) =
+      hamiltonian b' (q.baseChange k⸨X⸩ x) + algebraMap k _ (ℓ (coeff k L (-1) x)) := by
+  rw [hamiltonianMap, hamiltonianLift_hamiltonian, ContinuousLinearMap.coe_mk']
+  simp
+
+/-- The substitution for the identity and the zero form is the identity. -/
+@[simp]
+theorem hamiltonianMap_id_zero : hamiltonianMap b b LinearMap.id 0 = AlgHom.id k _ :=
+  algHom_ext_of_forall_hamiltonian b (continuous_hamiltonianMap ..) continuous_id fun x ↦ by simp
+
 /-- **The substitution as a pullback of functions.** Let `u : L' → L` be adjoint to `q`, so that
 `κ(u y, x) = κ'(y, q x)`, and let `f ∈ L`. The value at `d + A dt` of the image of a function `g`
 under the substitution for `q` and `κ(f, ·)` is the value of `g` at `d + (f + u(A)) dt`. -/
@@ -837,21 +857,9 @@ end Module
 
 section Lie
 
-variable [LieRing L] [LieAlgebra k L] (b : Basis ι k L) (b' : Basis ι' k L') (q : L →ₗ[k] L')
-  (ℓ : Dual k L) {κ : LinearMap.BilinForm k L} {κ' : LinearMap.BilinForm k L'}
-
-/-- **The substitution on linear functions**: `H_x ↦ H_(q x) + ℓ(x₋₁)`. -/
-@[simp]
-theorem hamiltonianMap_hamiltonian (x : currentAlgebra k L) :
-    hamiltonianMap b b' q ℓ (hamiltonian b x) =
-      hamiltonian b' (q.baseChange k⸨X⸩ x) + algebraMap k _ (ℓ (coeff k L (-1) x)) := by
-  rw [hamiltonianMap, hamiltonianLift_hamiltonian, ContinuousLinearMap.coe_mk']
-  simp
-
-/-- The substitution for the identity and the zero form is the identity. -/
-@[simp]
-theorem hamiltonianMap_id_zero : hamiltonianMap b b LinearMap.id 0 = AlgHom.id k _ :=
-  algHom_ext_of_forall_hamiltonian b (continuous_hamiltonianMap ..) continuous_id fun x ↦ by simp
+variable [LieRing L] [LieAlgebra k L] [LieRing L'] [LieAlgebra k L'] (b : Basis ι k L)
+  (b' : Basis ι' k L') (q : L →ₗ[k] L') (ℓ : Dual k L) {κ : LinearMap.BilinForm k L}
+  {κ' : LinearMap.BilinForm k L'}
 
 /-- The substitution `H_x ↦ H_(q x) + ℓ(x₋₁)` preserves the bracket of the linear functions of the
 currents `s ⊗ x` and `s' ⊗ y`, if `q` is compatible with the Lie bracket and with the forms at `x`
@@ -887,8 +895,9 @@ theorem isPoissonHom_hamiltonianMap (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
 end Lie
 
 /-- **Composites of substitutions.** -/
-theorem hamiltonianMap_comp [AddCommGroup L] [Module k L] {ι'' L'' : Type*} [LieRing L'']
-    [LieAlgebra k L''] (b : Basis ι k L) (b' : Basis ι' k L') (b'' : Basis ι'' k L'')
+theorem hamiltonianMap_comp [AddCommGroup L] [Module k L] [AddCommGroup L'] [Module k L']
+    {ι'' L'' : Type*} [AddCommGroup L''] [Module k L''] (b : Basis ι k L)
+    (b' : Basis ι' k L') (b'' : Basis ι'' k L'')
     (q : L →ₗ[k] L') (ℓ : Dual k L) (q' : L' →ₗ[k] L'') (ℓ' : Dual k L') :
     (hamiltonianMap b' b'' q' ℓ').comp (hamiltonianMap b b' q ℓ) =
       hamiltonianMap b b'' (q' ∘ₗ q) (ℓ + ℓ' ∘ₗ q) :=

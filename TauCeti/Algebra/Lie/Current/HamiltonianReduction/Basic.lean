@@ -102,13 +102,14 @@ open LaurentCoordinateAlgebra
 -- The coefficientwise algebra structure matches the module used by the tensor product.
 attribute [local instance 1100] HahnSeries.instAlgebra
 
-variable {ι k L : Type*} [CommRing k] [LieRing L] [LieAlgebra k L]
+variable {ι k L : Type*} [CommRing k]
 
 /-! ### Constraint functions -/
 
 section Constraint
 
-variable (b : Basis ι k L) (κ : LinearMap.BilinForm k L) (A₀ : currentAlgebra k L)
+variable [AddCommGroup L] [Module k L] (b : Basis ι k L) (κ : LinearMap.BilinForm k L)
+  (A₀ : currentAlgebra k L)
 
 /-- **The constraint function** `Φ_x = H_x - H_x(A₀)` of a current `x` at the connection
 `d + A₀ dt`. Its value at `d + A dt` is `Res κ(A - A₀, x) dt`. -/
@@ -170,7 +171,14 @@ theorem constraintShift_hamiltonian (p : L →ₗ[k] L) (x : currentAlgebra k L)
   rw [constraintShift, hamiltonianLift_hamiltonian, ContinuousLinearMap.coe_mk']
   simp
 
-variable {κ} (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
+end Constraint
+
+variable [LieRing L] [LieAlgebra k L]
+
+section Bracket
+
+variable (b : Basis ι k L) {κ : LinearMap.BilinForm k L} (A₀ : currentAlgebra k L)
+  (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
 
 /-- The constraint function `Φ_x` has the same Hamiltonian vector field as `H_x`. -/
 @[simp]
@@ -194,7 +202,7 @@ theorem affinePoisson_constraint_constraint (x y : currentAlgebra k L) :
   rw [← evalConnection_affinePoisson_hamiltonian_hamiltonian b hκ hκs]
   simp [constraint_apply, affinePoisson_hamiltonian_hamiltonian]
 
-end Constraint
+end Bracket
 
 /-! ### The level set -/
 
