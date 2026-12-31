@@ -385,27 +385,6 @@ private theorem contMDiff_comp_val {a : ℝ → ℝ} (ha : ContDiff ℝ ∞ a) :
     ContMDiff (𝓡∂ 1) 𝓘(ℝ) ∞ fun t : unitInterval ↦ a t :=
   ha.contMDiff.comp contMDiff_subtypeVal_Icc
 
-/-- The smooth step of `TauCeti.SittingPath.ofPath`, as a real function. -/
-private def step (u : ℝ) : ℝ :=
-  collaredSmoothTransitionUnit u
-
-@[fun_prop]
-private theorem contDiff_step : ContDiff ℝ ∞ step :=
-  contDiff_coe_collaredSmoothTransitionUnit
-
-private theorem step_of_le {u : ℝ} (hu : u ≤ 1 / 4) : step u = 0 :=
-  congrArg Subtype.val (collaredSmoothTransitionUnit_eq_zero_of_le hu)
-
-private theorem step_of_ge {u : ℝ} (hu : 3 / 4 ≤ u) : step u = 1 :=
-  congrArg Subtype.val (collaredSmoothTransitionUnit_eq_one_of_ge hu)
-
-private theorem step_mem (u : ℝ) : step u ∈ Icc (0 : ℝ) 1 :=
-  (collaredSmoothTransitionUnit u).property
-
-private theorem extend_ofPath_eq (γ : SittingPath I x y) (u : ℝ) :
-    (SittingPath.ofPath γ.toPath γ.contMDiff).toPath.extend u = γ.toPath.extend (step u) :=
-  extend_ofPath _ _ u
-
 /-- Concatenation with a constant path on the left does not change the thin homotopy class. -/
 theorem refl_trans (γ : SittingPath I x y) : ThinHomotopic ((SittingPath.refl I x).trans γ) γ := by
   refine of_extend γ (contMDiff_comp_val (a := fun t ↦ 2 * t - 1) (by fun_prop))
@@ -432,21 +411,26 @@ theorem trans_symm (γ : SittingPath I x y) :
   -- After flattening `γ` by the smooth step, both paths run along `γ`, the second one with
   -- constant parameter `0`.
   refine ((ofPath γ).symm.hcomp (ofPath γ).symm.symm₂).trans ?_
-  have hφ := contMDiff_comp_val (a := fun t ↦ step (2 * t) * step (2 - 2 * t)) (by fun_prop)
+  have hs := contDiff_collaredSmoothTransition (n := ∞) le_rfl
+  have hφ := contMDiff_comp_val
+    (a := fun t ↦ collaredSmoothTransition (2 * t) * collaredSmoothTransition (2 - 2 * t))
+    (by fun_prop)
   obtain ⟨ε, hε, hx⟩ := γ.exists_extend_eq_source
-  have hrest {t₀ : unitInterval} (h : step (2 * t₀) * step (2 - 2 * t₀) = 0) :
-      ∀ᶠ t : unitInterval in 𝓝 t₀, ∀ u ∈ uIcc (step (2 * t) * step (2 - 2 * t)) 0,
-        γ.toPath.extend u = x := by
+  have hrest {t₀ : unitInterval}
+      (h : collaredSmoothTransition (2 * t₀) * collaredSmoothTransition (2 - 2 * t₀) = 0) :
+      ∀ᶠ t : unitInterval in 𝓝 t₀,
+        ∀ u ∈ uIcc (collaredSmoothTransition (2 * t) * collaredSmoothTransition (2 - 2 * t)) 0,
+          γ.toPath.extend u = x := by
     filter_upwards [hφ.continuous.continuousAt.eventually_lt_const (h.trans_lt hε)] with t ht u hu
     exact hx u (hu.2.trans_lt (max_lt ht hε))
   refine of_comp γ.contMDiff_extend hφ (contMDiff_const (c := (0 : ℝ))) (fun t ↦ ?_)
-    (fun t ↦ by simp) (hrest (t₀ := 0) (by norm_num [step_of_le]))
-    (hrest (t₀ := 1) (by norm_num [step_of_le]))
+    (fun t ↦ by simp) (hrest (t₀ := 0) (by norm_num [collaredSmoothTransition_eq_zero_of_le]))
+    (hrest (t₀ := 1) (by norm_num [collaredSmoothTransition_eq_zero_of_le]))
   rcases le_total (t : ℝ) (1 / 2) with ht | ht
-  · rw [toPath_trans_apply_of_le _ _ ht, extend_ofPath_eq,
-      step_of_ge (u := 2 - 2 * (t : ℝ)) (by linarith), mul_one]
-  · rw [toPath_trans_apply_of_ge _ _ ht, symm_toPath, Path.extend_symm_apply, extend_ofPath_eq,
-      step_of_ge (u := 2 * (t : ℝ)) (by linarith), one_mul]
+  · rw [toPath_trans_apply_of_le _ _ ht, extend_ofPath,
+      collaredSmoothTransition_eq_one_of_ge (t := 2 - 2 * (t : ℝ)) (by linarith), mul_one]
+  · rw [toPath_trans_apply_of_ge _ _ ht, symm_toPath, Path.extend_symm_apply, extend_ofPath,
+      collaredSmoothTransition_eq_one_of_ge (t := 2 * (t : ℝ)) (by linarith), one_mul]
     ring_nf
 
 /-- The reversal of a path followed by the path is thinly homotopic to the constant path. -/
@@ -461,27 +445,33 @@ theorem trans_assoc {w : M} (γ : SittingPath I x y) (η : SittingPath I y z)
   -- After flattening the three paths by the smooth step, the left-hand side runs along the
   -- right-hand side, whose three pieces have lengths `1 / 2`, `1 / 4` and `1 / 4`.
   refine (((ofPath γ).symm.hcomp (ofPath η).symm).hcomp (ofPath ζ).symm).trans ?_
+  have hs := contDiff_collaredSmoothTransition (n := ∞) le_rfl
   refine of_extend (γ.trans (η.trans ζ)) (contMDiff_comp_val
-      (a := fun t ↦ step (4 * t) / 2 + step (4 * t - 1) / 4 + step (2 * t - 1) / 4) (by fun_prop))
+      (a := fun t ↦ collaredSmoothTransition (4 * t) / 2 +
+        collaredSmoothTransition (4 * t - 1) / 4 + collaredSmoothTransition (2 * t - 1) / 4)
+      (by fun_prop))
     contMDiff_subtypeVal_Icc (fun t ↦ ?_) (fun t ↦ (Path.extend_extends' _ t).symm)
-    (by norm_num [step_of_le]) (by simp) (by norm_num [step_of_ge]) (by simp)
+    (by norm_num [collaredSmoothTransition_eq_zero_of_le]) (by simp)
+    (by norm_num [collaredSmoothTransition_eq_one_of_ge]) (by simp)
   rcases le_total (t : ℝ) (1 / 2) with ht | ht
   · rw [toPath_trans_apply_of_le _ _ ht, trans_toPath, trans_toPath, trans_toPath,
-      step_of_le (u := 2 * (t : ℝ) - 1) (by linarith)]
-    have h := step_mem (4 * (t : ℝ) - 1)
+      collaredSmoothTransition_eq_zero_of_le (t := 2 * (t : ℝ) - 1) (by linarith)]
+    have h := collaredSmoothTransition_mem (4 * (t : ℝ) - 1)
     rcases le_total (t : ℝ) (1 / 4) with ht' | ht'
-    · rw [Path.extend_trans_of_le_half _ _ (by linarith), extend_ofPath_eq,
-        step_of_le (u := 4 * (t : ℝ) - 1) (by linarith),
-        Path.extend_trans_of_le_half _ _ (by linarith [(step_mem (4 * (t : ℝ))).2])]
+    · rw [Path.extend_trans_of_le_half _ _ (by linarith), extend_ofPath,
+        collaredSmoothTransition_eq_zero_of_le (t := 4 * (t : ℝ) - 1) (by linarith),
+        Path.extend_trans_of_le_half _ _ (by
+          linarith [(collaredSmoothTransition_mem (4 * (t : ℝ))).2])]
       ring_nf
-    · rw [Path.extend_trans_of_half_le _ _ (by linarith), extend_ofPath_eq,
-        step_of_ge (u := 4 * (t : ℝ)) (by linarith),
+    · rw [Path.extend_trans_of_half_le _ _ (by linarith), extend_ofPath,
+        collaredSmoothTransition_eq_one_of_ge (t := 4 * (t : ℝ)) (by linarith),
         Path.extend_trans_of_half_le _ _ (by linarith [h.1]),
         Path.extend_trans_of_le_half _ _ (by linarith [h.2])]
       ring_nf
-  · have h := (step_mem (2 * (t : ℝ) - 1)).1
-    rw [toPath_trans_apply_of_ge _ _ ht, extend_ofPath_eq, trans_toPath, trans_toPath,
-      step_of_ge (u := 4 * (t : ℝ)) (by linarith), step_of_ge (u := 4 * (t : ℝ) - 1) (by linarith),
+  · have h := (collaredSmoothTransition_mem (2 * (t : ℝ) - 1)).1
+    rw [toPath_trans_apply_of_ge _ _ ht, extend_ofPath, trans_toPath, trans_toPath,
+      collaredSmoothTransition_eq_one_of_ge (t := 4 * (t : ℝ)) (by linarith),
+      collaredSmoothTransition_eq_one_of_ge (t := 4 * (t : ℝ) - 1) (by linarith),
       Path.extend_trans_of_half_le _ _ (by linarith),
       Path.extend_trans_of_half_le _ _ (by linarith)]
     ring_nf

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Instances.Icc
-public import TauCeti.Geometry.Manifold.Instances.Icc
+public import TauCeti.Geometry.Manifold.Instances.Icc.CollaredSmoothTransition
 import TauCeti.Geometry.Manifold.ThinPath.Map
 import TauCeti.Topology.UnitInterval.ProjIcc
 
@@ -203,10 +203,10 @@ def ofPath (γ : Path x y) (hγ : ContMDiff (𝓡∂ 1) I ∞ γ) : SittingPath 
     fun _ ht ↦ (congrArg γ ht).trans γ.target
 
 /-- The extension to the real line of the path obtained from a smooth path runs through that path
-along the smooth step. -/
+along the smooth step `TauCeti.collaredSmoothTransition`. -/
 theorem extend_ofPath (γ : Path x y) (hγ : ContMDiff (𝓡∂ 1) I ∞ γ) (u : ℝ) :
-    (ofPath γ hγ).toPath.extend u = γ.extend (collaredSmoothTransitionUnit u) := by
-  rw [Path.extend_extends']
+    (ofPath γ hγ).toPath.extend u = γ.extend (collaredSmoothTransition u) := by
+  rw [← coe_collaredSmoothTransitionUnit_eq, Path.extend_extends']
   rcases le_or_gt u 0 with h₀ | h₀
   · rw [Path.extend_of_le_zero _ h₀, collaredSmoothTransitionUnit_eq_zero_of_le (by linarith),
       γ.source]
