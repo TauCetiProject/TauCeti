@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.RieszColeman.FiniteSlope
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Diagonal
-import TauCeti.Algebra.Polynomial.Degree.Operations
+import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 import TauCeti.Analysis.Normed.Group.NullFamily
 import TauCeti.Analysis.Normed.Operator.Nonarchimedean.RieszColeman.UnitRoot
 import TauCeti.Analysis.Normed.Operator.RowCompact.Diagonal
@@ -368,7 +368,7 @@ private theorem isCoprime_prod_filter_ne (T : Finset ι) (hT0 : ∀ i ∈ T, d i
     {g : K[X]} (hg0 : g ≠ 0) (hg : ∀ s ∈ g.newtonSlopes v, s = σ) :
     IsCoprime g (∏ i ∈ T.filter (fun i ↦ ¬v (d i) = σ), (1 - C (d i) * X)) :=
   isCoprime_of_disjoint_newtonSlopes v hg0 (prod_one_sub_C_mul_X_ne_zero _ d)
-    (by simp [coeff_zero_prod_one_sub_C_mul_X]) (Multiset.disjoint_left.2 fun hs₁ hs₂ ↦
+    (by simp) (Multiset.disjoint_left.2 fun hs₁ hs₂ ↦
       forall_mem_newtonSlopes_prod_filter_ne v T hT0 σ _ hs₂ (hg _ hs₁))
 
 omit [DiscreteTopology ι] [IsUltrametricDist K] [CompleteSpace K] hb hv in

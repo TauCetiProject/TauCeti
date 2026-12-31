@@ -50,6 +50,9 @@ polynomial by at most `k`, provided `q` commutes with its own Hasse derivatives 
   `a ≠ 0`.
 * `Polynomial.one_sub_C_mul_X_ne_zero`: the linear factor `1 - C c * X`, with constant
   coefficient `1`, is nonzero.
+* `Polynomial.coeff_zero_prod_one_sub_C_mul_X`, `Polynomial.prod_one_sub_C_mul_X_ne_zero`: a finite
+  product of such factors over a commutative ring has constant coefficient `1`, and so is nonzero
+  if the ring is nontrivial.
 * `Polynomial.X_sub_C_mul_X_sub_C_eq_iff`: two products of monic linear factors over a
   noncommutative ring agree if and only if their sums and products of constant terms agree.
 * `Polynomial.aeval_X_sq_sub_C_mul_X_add_C_eq_zero_iff`: if `s` and `p` map to `x + z` and `x * z`
@@ -139,6 +142,17 @@ theorem natDegree_C_sub_X [Nontrivial R] (x : R) :
 /-- The linear polynomial `1 - C c * X` is nonzero, its constant coefficient being `1`. -/
 theorem one_sub_C_mul_X_ne_zero [Nontrivial R] (c : R) : (1 - C c * X : R[X]) ≠ 0 :=
   fun h => by simpa using congrArg (·.coeff 0) h
+
+/-- A finite product `∏ i ∈ s, (1 - a i X)` has constant term one. -/
+@[simp]
+theorem coeff_zero_prod_one_sub_C_mul_X {ι A : Type*} [CommRing A] (s : Finset ι) (a : ι → A) :
+    (∏ i ∈ s, (1 - C (a i) * X)).coeff 0 = 1 := by
+  simp [coeff_zero_prod]
+
+/-- Over a nontrivial ring, a finite product `∏ i ∈ s, (1 - a i X)` is nonzero. -/
+theorem prod_one_sub_C_mul_X_ne_zero {ι A : Type*} [CommRing A] [Nontrivial A] (s : Finset ι)
+    (a : ι → A) : ∏ i ∈ s, (1 - C (a i) * X) ≠ 0 := fun h ↦ by
+  simpa [h] using coeff_zero_prod_one_sub_C_mul_X s a
 
 /-- The lowest nonzero coefficient of `X - C a` is `-a` when `a ≠ 0`. -/
 theorem trailingCoeff_X_sub_C {a : R} (ha : a ≠ 0) : (X - C a).trailingCoeff = -a := by

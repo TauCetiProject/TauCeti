@@ -49,9 +49,7 @@ Over a reduced semiring, `Polynomial.natDegree_X_mul_mul_le` bounds the degree o
 `Polynomial.sub_C_ne_zero` records that a nonconstant polynomial differs from every constant
 polynomial, and `Polynomial.natDegree_one_sub_C_mul_le` bounds the degree of `1 - C a * p` by that
 of `p`; in particular `Polynomial.natDegree_one_sub_C_mul_X_le` shows that `1 - t X` has degree at
-most one, and `Polynomial.coeff_zero_prod_one_sub_C_mul_X` that a product of such factors has
-constant term one and so is nonzero over a nontrivial ring
-(`Polynomial.prod_one_sub_C_mul_X_ne_zero`).
+most one.
 `Polynomial.degree_sub_smul_lt` lowers the degree of `p` below `q.natDegree` by subtracting a
 scalar multiple of `q` matching the coefficient of `X ^ q.natDegree`;
 `Polynomial.Monic.degree_sub_C_coeff_mul_lt` and `Polynomial.natDegree_sub_smul_le` are its
@@ -349,17 +347,6 @@ theorem natDegree_multiset_prod_X_sub_C_le (s : Multiset R) :
   | cons a s ih =>
     rw [Multiset.map_cons, Multiset.prod_cons, Multiset.card_cons, add_comm]
     exact natDegree_mul_le.trans (add_le_add (natDegree_X_sub_C_le a) ih)
-
-/-- A finite product `∏ i ∈ s, (1 - a i X)` has constant term one. -/
-@[simp]
-theorem coeff_zero_prod_one_sub_C_mul_X {ι : Type*} (s : Finset ι) (a : ι → R) :
-    (∏ i ∈ s, (1 - C (a i) * X)).coeff 0 = 1 := by
-  simp [coeff_zero_eq_eval_zero, eval_prod]
-
-/-- Over a nontrivial ring, a finite product `∏ i ∈ s, (1 - a i X)` is nonzero. -/
-theorem prod_one_sub_C_mul_X_ne_zero {ι : Type*} [Nontrivial R] (s : Finset ι) (a : ι → R) :
-    ∏ i ∈ s, (1 - C (a i) * X) ≠ 0 := fun h ↦ by
-  simpa [h] using coeff_zero_prod_one_sub_C_mul_X s a
 
 /-- A linear change `(p, q) ↦ (a p + b q, c p + d q)` with `a d - b c ≠ 0` of a pair of polynomials
 over a domain preserves the larger of their two degrees. -/
