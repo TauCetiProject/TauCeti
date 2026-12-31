@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
+public import Mathlib.Analysis.RCLike.Basic
+public import Mathlib.RingTheory.Finiteness.Cofinite
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Normed.Algebra.Basic
@@ -35,6 +37,9 @@ derivative `0 = P t * Q` at every time, but it is not constant.
 * `Matrix.eq_mul_exp_smul_of_hasDerivWithinAt`: uniqueness for the forward equation `P' = P Q`.
 * `Matrix.eq_exp_smul_mulVec_of_hasDerivWithinAt`: uniqueness for the system `v' = Q v` of a vector
   function `v`.
+* `Submodule.CoFG.exists_forall_apply_eq_of_hasDerivWithinAt`: linear functionals `φ s` with
+  `φ' = φ ∘ u` that vanish on a subspace of finite codimension satisfy `φ t m = φ 0 z`, for a vector
+  `z` that does not depend on `φ`.
 
 ## Implementation notes
 
@@ -122,3 +127,30 @@ theorem eq_exp_smul_mulVec_of_hasDerivWithinAt {Q : Matrix S S 𝔸} {v : ℝ �
   exact funext fun i => congrFun (congrFun h i) i
 
 end Matrix
+
+/-- **Linear functionals that solve a linear differential equation.** Let `N` be a subspace of
+finite codimension in `M` and `u` an endomorphism of `M`. For `t ≥ 0` and `m : M` there is a vector
+`z` such that `φ t m = φ 0 z` for all families of linear functionals `φ s` on `M` that vanish on `N`
+and have derivative `φ s ∘ u` within `[0, ∞)`, at every time `s ≥ 0`. The same `z` serves for all
+`φ`; it plays the role of `exp (t u) m`. The subspace `N` need not be stable under `u`. -/
+theorem Submodule.CoFG.exists_forall_apply_eq_of_hasDerivWithinAt {𝕜 M : Type*} [RCLike 𝕜]
+    [AddCommGroup M] [Module 𝕜 M] {N : Submodule 𝕜 M} (hN : N.CoFG) (u : Module.End 𝕜 M) {t : ℝ}
+    (ht : 0 ≤ t) (m : M) :
+    ∃ z : M, ∀ φ : ℝ → M →ₗ[𝕜] 𝕜, (∀ s, 0 ≤ s → ∀ a ∈ N, φ s a = 0) →
+      (∀ s, 0 ≤ s → ∀ a, HasDerivWithinAt (fun s ↦ φ s a) (φ s (u a)) (Ici 0) s) →
+        φ t m = φ 0 z := by
+  -- The vectors `c i` represent a basis of `M ⧸ N`.
+  let b := Module.finBasis 𝕜 (M ⧸ N)
+  choose c hc using fun i ↦ N.mkQ_surjective (b i)
+  let Q : Matrix _ _ 𝕜 := .of fun i ↦ b.repr (N.mkQ (u (c i)))
+  refine ⟨∑ i, b.repr (N.mkQ m) i • ∑ k, exp (t • Q) i k • c k, fun φ hφ h ↦ ?_⟩
+  have hφc {s : ℝ} (hs : 0 ≤ s) (a : M) : φ s a = ∑ i, b.repr (N.mkQ a) i * φ s (c i) := by
+    have ha : a - ∑ i, b.repr (N.mkQ a) i • c i ∈ N := by
+      rw [← Submodule.Quotient.mk_eq_zero, ← N.mkQ_apply]
+      simp only [map_sub, map_sum, map_smul, hc, b.sum_repr, sub_self]
+    simpa [sub_eq_zero] using hφ s hs _ ha
+  -- The values at the vectors `c i` solve the linear system with matrix `Q`.
+  have hexp := Matrix.eq_exp_smul_mulVec_of_hasDerivWithinAt (Q := Q) (v := fun s i ↦ φ s (c i))
+    (fun s hs i ↦ (h s hs (c i)).congr_deriv (hφc hs _)) ht
+  rw [hφc ht]
+  simp [fun i ↦ congrFun hexp i, Matrix.mulVec, dotProduct]

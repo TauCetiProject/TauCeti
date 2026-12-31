@@ -38,9 +38,9 @@ Let `P` be the space in question.
    (`exists_lieTestFunction_forall_mem_integral_mul_eq`).
 2. There are `s₁, …, sₙ ∈ A` such that translation by any element of `A` is, on `P`, a linear
    combination of the translations by the `sᵢ`
-   (`isGFiniteOn_of_le_center_of_isPreconnected`). Let `T f` be the function with components
-   `x ↦ f (x sᵢ)`. Left translation by an element of `Γ A` changes the norm of `T f` by a factor
-   bounded independently of `f`.
+   (`isUniformlyGFiniteOn_of_le_center_of_isPreconnected`). Let `T f` be the function with
+   components `x ↦ f (x sᵢ)`. Left translation by an element of `Γ A` changes the norm of `T f` by
+   a factor bounded independently of `f`.
 3. Let `Ω` be a compact set whose interior meets every orbit of `Γ A`. By step 2, bounds for `T f`
    on `Ω` give bounds on every compact set. By step 1 and the continuity of left translation in
    `L¹(G)`, the functions `T f` bounded by `1` on `Ω` are equicontinuous.
@@ -51,8 +51,8 @@ The forms are not required to transform under `A` by a character, and `Γ` need 
 
 ## Main results
 
-* `TauCeti.adelicSmoothFunctions.finiteDimensional_of_isGFiniteOn_of_compactSpace`: finiteness for
-  a space of smooth functions uniformly finite under `K` and `A`.
+* `TauCeti.adelicSmoothFunctions.finiteDimensional_of_isUniformlyGFiniteOn_of_compactSpace`:
+  finiteness for a space of smooth functions uniformly finite under `K` and `A`.
 * `TauCeti.adelicSmoothFunctions.finiteDimensional_automorphicFormsOfType_of_compactSpace`:
   finiteness for automorphic forms of a fixed type.
 
@@ -226,13 +226,13 @@ finite under the maximal compact subgroup of `G`, and killed by an ideal of fini
 the centre of the enveloping algebra. Let `A` be a central subgroup of `G` under which `P` is
 uniformly finite, and suppose that the quotient of `G × D` by `Γ` and `A` is compact. Then `P` is
 finite-dimensional. -/
-theorem finiteDimensional_of_isGFiniteOn_of_compactSpace {Γ : Subgroup (G × D)}
+theorem finiteDimensional_of_isUniformlyGFiniteOn_of_compactSpace {Γ : Subgroup (G × D)}
     {J : OpenSubgroup D} {A : Subgroup G} (hA : A ≤ Subgroup.center G)
     [CompactSpace (MulAction.orbitRel.Quotient ↥(Γ ⊔ A.prod ⊥) (G × D))]
     {P : Submodule ℂ (adelicSmoothFunctions I G D)} (hP : P ≤ leftInvariantLevel I Γ J.toSubgroup)
-    (hPK : Representation.IsGFiniteOn ((rightTranslate I G D).comp
+    (hPK : Representation.IsUniformlyGFiniteOn ((rightTranslate I G D).comp
       ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)) P)
-    (hPA : Representation.IsGFiniteOn ((rightTranslate I G D).comp
+    (hPA : Representation.IsUniformlyGFiniteOn ((rightTranslate I G D).comp
       ((MonoidHom.inl G D).comp A.subtype)) P)
     {𝔞 : Ideal Z} (h𝔞 : Module.Finite ℂ (Z ⧸ 𝔞))
     (hP𝔞 : ∀ f ∈ P, ∀ z ∈ 𝔞, centralAction ℂ L _ z f = 0) : FiniteDimensional ℂ P := by
@@ -242,7 +242,7 @@ theorem finiteDimensional_of_isGFiniteOn_of_compactSpace {Γ : Subgroup (G × D)
   borelize G
   let μ : Measure G := Measure.haar
   obtain ⟨α, -, hα⟩ := exists_lieTestFunction_forall_mem_integral_mul_eq C μ hPK h𝔞 hP𝔞
-  obtain ⟨n, s, hs⟩ := Representation.isGFiniteOn_iff_exists_fin.1 hPA
+  obtain ⟨n, s, hs⟩ := Representation.isUniformlyGFiniteOn_iff_exists_fin.1 hPA
   replace hs (a : A) : ∃ c : Fin n → ℂ, ∀ f ∈ P, ∀ x : G × D,
       f.val (x.1 * a, x.2) = ∑ i, c i * f.val (x.1 * s i, x.2) :=
     (hs a).imp fun c hc f hf x ↦ by simpa using congr($(hc f hf).val x)
@@ -302,10 +302,10 @@ theorem finiteDimensional_automorphicFormsOfType_of_compactSpace {Γ : Subgroup 
   subst hK
   have hP := fun f (hf : f ∈ automorphicFormsOfType I Γ C.fixedSubgroup h J.toSubgroup 𝔞 σ) ↦
     mem_automorphicFormsOfType.1 hf
-  exact finiteDimensional_of_isGFiniteOn_of_compactSpace C hA
+  exact finiteDimensional_of_isUniformlyGFiniteOn_of_compactSpace C hA
     (fun f hf ↦ mem_leftInvariantLevel_iff.2 ⟨(hP f hf).1.left, (hP f hf).2.1⟩)
-    (Representation.isGFiniteOn_isotypicComponent.mono fun f hf ↦ (hP f hf).2.2.2)
-    (isGFiniteOn_of_le_center_of_isPreconnected h𝔞 hA hAc fun f hf ↦ (hP f hf).2.2.1) h𝔞
+    (Representation.isUniformlyGFiniteOn_isotypicComponent.mono fun f hf ↦ (hP f hf).2.2.2)
+    (isUniformlyGFiniteOn_of_le_center_of_isPreconnected h𝔞 hA hAc fun f hf ↦ (hP f hf).2.2.1) h𝔞
     fun f hf ↦ (hP f hf).2.2.1
 
 end TauCeti.adelicSmoothFunctions

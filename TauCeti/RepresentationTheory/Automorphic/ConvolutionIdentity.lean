@@ -243,7 +243,7 @@ These values make up a single function on `G × S`. -/
 private theorem exists_lieTestFunction_forall_integral_mul_eq_of_discrete
     [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [μ.IsHaarMeasure]
     {P : Submodule ℂ (adelicSmoothFunctions I G D)}
-    (hK : Representation.IsGFiniteOn ((rightTranslate I G D).comp
+    (hK : Representation.IsUniformlyGFiniteOn ((rightTranslate I G D).comp
       ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)) P)
     {𝔞 : Ideal (Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)))}
     (h𝔞 : Module.Finite ℂ (_ ⧸ 𝔞)) (hP : ∀ f ∈ P, ∀ z ∈ 𝔞, centralAction ℂ _ _ z f = 0)
@@ -254,7 +254,7 @@ private theorem exists_lieTestFunction_forall_integral_mul_eq_of_discrete
   obtain ⟨F, hF⟩ := exists_forall_slice_eq fun s ↦ slice I G (t s) (φ s).val
   have hFx x s : F.val (x, s) = (φ s).val.val (x, t s) := by
     rw [← slice_apply, hF, slice_apply]
-  obtain ⟨n, k, hk⟩ := Representation.isGFiniteOn_iff_exists_fin.1 hK
+  obtain ⟨n, k, hk⟩ := Representation.isUniformlyGFiniteOn_iff_exists_fin.1 hK
   have hFK : Representation.IsGFinite ((rightTranslate I G S).comp
       ((MonoidHom.inl G S).comp C.fixedSubgroup.subtype)) F := by
     have := FiniteDimensional.span_of_finite ℂ
@@ -279,7 +279,7 @@ satisfies `∫ α(y) f(x y, t) dμ(y) = f(x, t)` for all `f ∈ P`. -/
 theorem exists_lieTestFunction_forall_mem_integral_mul_eq
     [MeasurableSpace G] [BorelSpace G] (μ : Measure G) [μ.IsHaarMeasure]
     {P : Submodule ℂ (adelicSmoothFunctions I G D)}
-    (hK : Representation.IsGFiniteOn ((rightTranslate I G D).comp
+    (hK : Representation.IsUniformlyGFiniteOn ((rightTranslate I G D).comp
       ((MonoidHom.inl G D).comp C.fixedSubgroup.subtype)) P)
     {𝔞 : Ideal (Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)))}
     (h𝔞 : Module.Finite ℂ (_ ⧸ 𝔞)) (hP : ∀ f ∈ P, ∀ z ∈ 𝔞, centralAction ℂ _ _ z f = 0) :

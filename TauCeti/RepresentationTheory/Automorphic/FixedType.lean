@@ -65,6 +65,7 @@ def automorphicFormsOfType (h : ∀ x, 1 ≤ height x) (J : Subgroup D) (𝔞 : 
 variable {h : ∀ x, 1 ≤ height x} {J : Subgroup D} {σ : Representation ℂ K W}
   {f : adelicSmoothFunctions I G D}
 
+@[simp]
 theorem mem_automorphicFormsOfType {𝔞 : Ideal Z} :
     f ∈ automorphicFormsOfType I Γ K h J 𝔞 σ ↔
       IsAutomorphicForm Γ K height f ∧ f.val ∈ level I G J ∧
@@ -82,7 +83,7 @@ theorem automorphicFormsOfType_le_automorphicForms {𝔞 : Ideal Z} :
 
 /-- Shrinking the level or the ideal, or replacing the type by one of which it is a quotient,
 enlarges the space of forms. -/
-theorem automorphicFormsOfType_mono {J' : Subgroup D} {𝔞 𝔞' : Ideal Z} {W' : Type*}
+theorem automorphicFormsOfType_anti {J' : Subgroup D} {𝔞 𝔞' : Ideal Z} {W' : Type*}
     [AddCommGroup W'] [Module ℂ W'] {σ' : Representation ℂ K W'} (hJ : J' ≤ J) (h𝔞 : 𝔞' ≤ 𝔞)
     (π : Representation.IntertwiningMap σ' σ) (hπ : Function.Surjective π) :
     automorphicFormsOfType I Γ K h J 𝔞 σ ≤ automorphicFormsOfType I Γ K h J' 𝔞' σ' := by

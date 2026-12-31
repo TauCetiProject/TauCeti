@@ -71,6 +71,16 @@ def automorphicFormsOfType (J : Subgroup (FiniteAdelicPoints (𝓞 K) K H))
     (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H) d.compactSubgroupAtInfinity
     d.one_le_height J 𝔞 σ
 
+theorem automorphicFormsOfType_def {J : Subgroup (FiniteAdelicPoints (𝓞 K) K H)}
+    {𝔞 : Ideal (Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ]
+      GroupLieAlgebra (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w))))}
+    {σ : Representation ℂ d.compactSubgroupAtInfinity W} :
+    d.automorphicFormsOfType J 𝔞 σ =
+      adelicSmoothFunctions.automorphicFormsOfType (infinitePointsModel K H)
+        (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H) d.compactSubgroupAtInfinity
+        d.one_le_height J 𝔞 σ :=
+  (rfl)
+
 variable {d} {f : smoothFunctions K H} {σ : Representation ℂ d.compactSubgroupAtInfinity W}
 
 theorem mem_automorphicFormsOfType {J : Subgroup (FiniteAdelicPoints (𝓞 K) K H)}
@@ -84,8 +94,8 @@ theorem mem_automorphicFormsOfType {J : Subgroup (FiniteAdelicPoints (𝓞 K) K 
             (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w)
               (FiniteAdelicPoints (𝓞 K) K H)).comp
               ((MonoidHom.inl _ _).comp d.compactSubgroupAtInfinity.subtype)) σ := by
-  rw [mem_automorphicForms]
-  exact adelicSmoothFunctions.mem_automorphicFormsOfType
+  rw [automorphicFormsOfType_def, adelicSmoothFunctions.mem_automorphicFormsOfType,
+    mem_automorphicForms]
 
 /-- **Every automorphic form has a type**: it lies in the space of forms for some open level, some
 ideal of finite codimension and some finite-dimensional representation of `K_∞`. -/
@@ -94,8 +104,9 @@ theorem exists_mem_automorphicFormsOfType (hf : f ∈ d.automorphicForms) :
       (𝔞 : Ideal (Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ]
         GroupLieAlgebra (infinitePointsModel K H) (∀ w, InfiniteLocalPoints K H w))))) (n : ℕ)
       (σ : Representation ℂ d.compactSubgroupAtInfinity (Fin n → ℂ)),
-      Module.Finite ℂ (_ ⧸ 𝔞) ∧ f ∈ d.automorphicFormsOfType J.toSubgroup 𝔞 σ :=
-  (mem_automorphicForms.1 hf).exists_mem_automorphicFormsOfType
+      Module.Finite ℂ (_ ⧸ 𝔞) ∧ f ∈ d.automorphicFormsOfType J.toSubgroup 𝔞 σ := by
+  simpa only [automorphicFormsOfType_def] using
+    (mem_automorphicForms.1 hf).exists_mem_automorphicFormsOfType
 
 /-- **Finiteness of the space of automorphic forms of a fixed type, for a compact quotient.** Let
 `C` be a reductive Cartan datum on `∏_w G(K_w)` with maximal compact subgroup `K_∞`, and let `A` be
@@ -120,6 +131,7 @@ theorem finiteDimensional_automorphicFormsOfType_of_compactSpace [FiniteDimensio
   have : Algebra.FiniteType K H := d.integralModel.finiteType
   have (v : HeightOneSpectrum (𝓞 K)) : Finite (𝓞 K ⧸ v.asIdeal) :=
     Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
+  rw [automorphicFormsOfType_def]
   exact adelicSmoothFunctions.finiteDimensional_automorphicFormsOfType_of_compactSpace C hC hA hAc
     d.one_le_height J h𝔞 σ
 

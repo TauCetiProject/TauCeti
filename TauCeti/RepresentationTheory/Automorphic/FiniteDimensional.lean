@@ -7,11 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 public import TauCeti.RepresentationTheory.GFinite
-import Mathlib.LinearAlgebra.Basis.VectorSpace
 import TauCeti.Analysis.Matrix.Exponential.Kolmogorov
 import TauCeti.Geometry.Lie.Exponential.Generation
-import TauCeti.LinearAlgebra.Basis.Basic
-import TauCeti.LinearAlgebra.Basis.ToMatrix
 
 /-!
 # Finite-dimensional spaces of adelic functions
@@ -67,29 +64,22 @@ theorem rightTranslate_mulInvariantExp_mem [CompleteSpace E] {X : GroupLieAlgebr
     (hf : f ∈ S) :
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
     rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1) f ∈ S := by
-  classical
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  have : Module.Free ℂ S := Module.Free.of_divisionRing ℂ S
-  let b := Module.finBasis ℂ S
-  let T := (derivedAction I G D (1 ⊗ₜ[ℝ] X)).restrict hS
-  -- The matrix of right differentiation in the basis `b`, with the basis elements as rows.
-  let Q := (b.toMatrix fun i ↦ T (b i)).transpose
-  have hQ (i) : derivedAction I G D (1 ⊗ₜ[ℝ] X) (b i) = ∑ k, Q i k • (b k).val := by
-    simpa [Q, T] using (b.sum_toMatrix_smul_map S.subtype (fun i ↦ T (b i)) i).symm
-  have hexp (i) : rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1) (b i).val =
-      ∑ k, NormedSpace.exp Q i k • (b k).val := by
-    refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
-    -- The values along `x exp(s X)` solve the linear system with matrix `Q`.
-    have h := Matrix.eq_exp_smul_mulVec_of_hasDerivWithinAt (Q := Q)
-      (v := fun s i ↦ (b i).val.val (x * mulInvariantExp (I := I) (G := G) (s • X), t))
-      (fun s _ i ↦ ((hasDerivAt_apply_mul_mulInvariantExp_smul X (b i).val x t s).congr_deriv
-        (by simp [hQ, Matrix.mulVec, dotProduct])).hasDerivWithinAt) zero_le_one
-    simpa [Matrix.mulVec, dotProduct, mulInvariantExp_zero] using congrFun h i
-  suffices S ≤ S.comap (rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1)) from this hf
-  conv_lhs => rw [← b.span_range_coe]
-  refine Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦ ?_)
-  rw [SetLike.mem_coe, Submodule.mem_comap, hexp]
-  exact Submodule.sum_mem _ fun k _ ↦ S.smul_mem _ (b k).property
+  intro _
+  obtain ⟨z, hz⟩ := (Submodule.CoFG.of_finite (S := ⊥)).exists_forall_apply_eq_of_hasDerivWithinAt
+    ((derivedAction I G D (1 ⊗ₜ[ℝ] X)).restrict hS) zero_le_one ⟨f, hf⟩
+  suffices rightTranslate I G D (mulInvariantExp (I := I) (G := G) X, 1) f = z by
+    rw [this]
+    exact z.property
+  refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
+  -- The value of `g` at `x exp(s X)`, as a linear functional of `g ∈ S`.
+  let φ (s : ℝ) : S →ₗ[ℂ] ℂ :=
+    LinearMap.proj (x * mulInvariantExp (I := I) (G := G) (s • X), t) ∘ₗ
+      (adelicSmoothFunctions I G D).val.toLinearMap ∘ₗ S.subtype
+  have hφ (s : ℝ) (g : S) : φ s g = g.val.val
+      (x * mulInvariantExp (I := I) (G := G) (s • X), t) := by simp [φ]
+  have h := hz φ (by simp) fun s _ g ↦
+    (hasDerivAt_apply_mul_mulInvariantExp_smul X g.val x t s).hasDerivWithinAt
+  simpa [hφ, mulInvariantExp_zero] using h
 
 /-- **A finite-dimensional space of functions stable under `𝔤` and `K` is stable under `G`**, if
 `K` meets every connected component of `G`. -/
