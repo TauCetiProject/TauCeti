@@ -122,7 +122,7 @@ public theorem gibbsSet_nonempty (Φ : Potential I E) (ρ : Measure E) [IsFinite
     (hΦ : Φ.IsAbsSummable) :
     (gibbsSpecificationWith Γ (hΦ.isAdmissible (ρ := ρ) hmeas hbdd)).gibbsSet.Nonempty :=
   gibbsSet_nonempty_of_oscENNReal (hΦ.isAdmissible hmeas hbdd)
-    (fun Λ ↦ tsum_crossing_oscENNReal_ne_top Λ (hΦ.summable_supNorm Λ) fun B _ _ ↦ hbdd B)
+    (fun Λ ↦ Φ.tsum_crossing_oscENNReal_ne_top Λ (hΦ.summable_supNorm Λ) fun B _ _ ↦ hbdd B)
 
 /-- **Compactness of the Gibbs set** (Georgii, Theorem (4.23)(a)): for a standard Borel spin
 space, a finite nonzero a priori measure and an absolutely summable potential with bounded
