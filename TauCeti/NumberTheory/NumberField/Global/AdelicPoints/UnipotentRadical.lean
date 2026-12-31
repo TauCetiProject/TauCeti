@@ -7,12 +7,14 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Discrete
+public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.InfinitePlacesFinite
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HopfIdeal
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Unipotent
+import TauCeti.Topology.Algebra.Group.Cocompact
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 
 /-!
@@ -42,6 +44,8 @@ conjugating `P` by a rational point `γ ∈ G(K)` conjugates `N(𝔸_K)` by `γ`
   `TauCeti.AdelicPoints.comap_diagonal_unipotentRadicalPoints` and
   `TauCeti.AdelicPoints.unipotentRadicalPoints_inf_range_diagonal`.
 * `TauCeti.AdelicPoints.compactSpace_unipotentRadicalPoints_quotient`: `N(𝔸_K) / N(K)` is compact.
+* `TauCeti.AdelicPoints.unipotentRadicalPointsOfInfinitePlacesFinite`: `N(𝔸_K)` as a subgroup of
+  `∏_w G(K_w) × G(𝔸_{K,f})`.
 -/
 
 public section
@@ -146,6 +150,51 @@ instance compactSpace_unipotentRadicalPoints_quotient (P : HopfIdeal K G) :
       (diagonal (𝓞 K) K G).range.subgroupOf (unipotentRadicalPoints P)) := by
   rw [unipotentRadicalPoints_def]
   infer_instance
+
+/-! ### Coordinates over the infinite places and the finite adeles -/
+
+/-- The adelic points `N(𝔸_K)` of the unipotent radical of `P` as a subgroup of
+`∏_w G(K_w) × G(𝔸_{K,f})`. -/
+def unipotentRadicalPointsOfInfinitePlacesFinite (P : HopfIdeal K G) :
+    Subgroup ((∀ w, InfiniteLocalPoints K G w) × FiniteAdelicPoints (𝓞 K) K G) :=
+  (unipotentRadicalPoints P).map (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G : _ →* _)
+
+theorem unipotentRadicalPointsOfInfinitePlacesFinite_def (P : HopfIdeal K G) :
+    unipotentRadicalPointsOfInfinitePlacesFinite P = (unipotentRadicalPoints P).map
+      (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G : _ →* _) :=
+  (rfl)
+
+@[simp]
+theorem infinitePlacesFiniteContinuousMulEquiv_mem_unipotentRadicalPoints_iff (P : HopfIdeal K G)
+    (x : AdelicPoints (𝓞 K) K G) :
+    infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G x ∈
+      unipotentRadicalPointsOfInfinitePlacesFinite P ↔ x ∈ unipotentRadicalPoints P :=
+  Subgroup.mem_map_iff_mem (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G).injective
+
+theorem isClosed_unipotentRadicalPointsOfInfinitePlacesFinite (P : HopfIdeal K G) :
+    IsClosed (unipotentRadicalPointsOfInfinitePlacesFinite P : Set
+      ((∀ w, InfiniteLocalPoints K G w) × FiniteAdelicPoints (𝓞 K) K G)) := by
+  rw [unipotentRadicalPointsOfInfinitePlacesFinite_def, Subgroup.coe_map]
+  exact (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G).toHomeomorph.isClosedMap _
+    (isClosed_unipotentRadicalPoints P)
+
+instance (P : HopfIdeal K G) :
+    LocallyCompactSpace (unipotentRadicalPointsOfInfinitePlacesFinite P) :=
+  (isClosed_unipotentRadicalPointsOfInfinitePlacesFinite P).isClosedEmbedding_subtypeVal
+    |>.locallyCompactSpace
+
+instance (P : HopfIdeal K G) :
+    SecondCountableTopology (unipotentRadicalPointsOfInfinitePlacesFinite P) :=
+  TopologicalSpace.Subtype.secondCountableTopology _
+
+/-- The rational points form a cocompact subgroup of `N(𝔸_K)`, in the coordinates over the infinite
+places and the finite adeles. -/
+instance (P : HopfIdeal K G) : CompactSpace (unipotentRadicalPointsOfInfinitePlacesFinite P ⧸
+    (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K G).subgroupOf
+      (unipotentRadicalPointsOfInfinitePlacesFinite P)) := by
+  rw [rationalSubgroupOfInfinitePlacesFinite_def, unipotentRadicalPointsOfInfinitePlacesFinite_def]
+  exact Subgroup.compactSpace_map_quotient_subgroupOf
+    (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K G).continuous _ _
 
 end AdelicPoints
 
