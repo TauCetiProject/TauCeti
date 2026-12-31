@@ -52,8 +52,8 @@ first return map to the fibre over `0` is `φ`, with return time `R`.
   first return map to the fibre over `0` is `φ`, and the first return time is `R`.
 * `TauCeti.RoofProfile.suspensionFlow_birkhoffSum_mk_zero`: the later returns happen at the Birkhoff
   sums of `R`.
-* `TauCeti.RoofProfile.minimalPeriod_suspensionFlow_mk_zero`: if `x` has least period `n` under
-  `φ`, then the least period of `[0, x]` is the Birkhoff sum of `R` over the orbit of `x`.
+* `TauCeti.RoofProfile.minimalPeriod_suspensionFlow_mk`: if `x` has least period `n` under
+  `φ`, then the least period of `[t, x]` is the Birkhoff sum of `R` over the orbit of `x`.
 
 ## Implementation notes
 
@@ -119,13 +119,10 @@ theorem exists_base_eq {c : ℝ} (hc : 0 < c) (hcR : ∀ x, c ≤ R x) :
 the roof. -/
 theorem exists_base_lt [TopologicalSpace M] [CompactSpace M] (hR : Continuous R)
     (hpos : ∀ x, 0 < R x) : ∃ P : RoofProfile R, ∀ x, P.base < R x := by
-  obtain ⟨m, hm, hmR⟩ : ∃ m, 0 < m ∧ ∀ x, m ≤ R x := by
-    rcases isEmpty_or_nonempty M with _ | _
-    · exact ⟨1, one_pos, fun x ↦ isEmptyElim x⟩
-    · obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMinOn univ_nonempty hR.continuousOn
-      exact ⟨R x₀, hpos x₀, fun x ↦ hx₀ (mem_univ x)⟩
-  obtain ⟨P, hP⟩ := exists_base_eq (half_pos hm) fun x ↦ (half_le_self hm.le).trans (hmR x)
-  exact ⟨P, fun x ↦ hP ▸ (half_lt_self hm).trans_le (hmR x)⟩
+  obtain ⟨m, hm, hmR⟩ := isCompact_univ.exists_forall_le' hR.continuousOn fun x _ ↦ hpos x
+  obtain ⟨P, hP⟩ := exists_base_eq (half_pos hm) fun x ↦
+    (half_le_self hm.le).trans (hmR x (mem_univ x))
+  exact ⟨P, fun x ↦ hP ▸ (half_lt_self hm).trans_le (hmR x (mem_univ x))⟩
 
 /-- A roof with a profile is positive. -/
 theorem roof_pos (P : RoofProfile R) (x : M) : 0 < R x := P.base_pos.trans_le (P.base_le x)
@@ -137,7 +134,8 @@ theorem bump_eq_zero {s : ℝ} (hs : s ∉ Ioo (0 : ℝ) 1) : P.bump s = 0 :=
   image_eq_zero_of_notMem_tsupport fun h ↦ hs (P.tsupport_bump_subset h)
 
 /-- The periodic extension of `ρ` from `[0, 1)` vanishes near every integer. -/
-theorem eventually_bump_fract_eq_zero (k : ℤ) : ∀ᶠ s in 𝓝 (k : ℝ), P.bump (Int.fract s) = 0 := by
+private theorem eventually_bump_fract_eq_zero (k : ℤ) :
+    ∀ᶠ s in 𝓝 (k : ℝ), P.bump (Int.fract s) = 0 := by
   have hev {a : ℝ} (ha : a ∉ Ioo (0 : ℝ) 1) : ∀ᶠ s in 𝓝 a, P.bump s = 0 :=
     notMem_tsupport_iff_eventuallyEq.1 fun h ↦ ha (P.tsupport_bump_subset h)
   rw [← nhdsLT_sup_nhdsGE, eventually_sup]
@@ -195,6 +193,12 @@ def speed (y : SmoothMappingTorus φ) : ℝ := (P.slowness φ y)⁻¹
 /-- The speed is the inverse of the slowness. -/
 theorem speed_def (y : SmoothMappingTorus φ) : P.speed φ y = (P.slowness φ y)⁻¹ := (rfl)
 
+/-- The speed at `[s, x]`, for any real height `s`. -/
+@[simp]
+theorem speed_mk (s : ℝ) (x : M) : P.speed φ (SmoothMappingTorus.mk φ s x) =
+    (P.base + (R ((φ ^ ⌊s⌋) x) - P.base) * P.bump (Int.fract s))⁻¹ := by
+  rw [speed_def, slowness_mk]
+
 /-- The slowness is the inverse of the speed. -/
 @[simp]
 theorem inv_speed (y : SmoothMappingTorus φ) : (P.speed φ y)⁻¹ = P.slowness φ y := by
@@ -222,7 +226,7 @@ theorem speed_eventuallyEq (x : M) :
   have hfst : Tendsto (Prod.fst : ℝ × M → ℝ) (𝓝 (0, x)) (𝓝 ((0 : ℤ) : ℝ)) := by
     simpa using (continuous_fst (X := ℝ) (Y := M)).tendsto (0, x)
   filter_upwards [hfst.eventually (P.eventually_bump_fract_eq_zero 0)] with p hp
-  rw [uncurry_def, speed_def, slowness_mk, hp, mul_zero, add_zero]
+  rw [uncurry_def, speed_mk, hp, mul_zero, add_zero]
 
 /-- The slowness is `C^n` when the roof is. -/
 theorem contMDiff_slowness {n : ℕ∞} (hn : (n : ℕ∞ω) ≤ m) (hR : ContMDiff I 𝓘(ℝ) n R) :
@@ -354,6 +358,7 @@ theorem suspensionFlow_intervalIntegral (t : ℝ) (y : SmoothMappingTorus φ) :
 
 /-- **Return times.** The suspension flow with roof `R` carries `[0, x]` to `[0, φ^n x]` in the time
 `R x + R (φ x) + ⋯ + R (φ^(n - 1) x)`. -/
+@[simp]
 theorem suspensionFlow_birkhoffSum_mk_zero (n : ℕ) (x : M) :
     P.suspensionFlow φ hR (birkhoffSum φ R n x) (SmoothMappingTorus.mk φ 0 x) =
       SmoothMappingTorus.mk φ 0 (φ^[n] x) := by
@@ -363,6 +368,7 @@ theorem suspensionFlow_birkhoffSum_mk_zero (n : ℕ) (x : M) :
 
 /-- **The return map.** The suspension flow with roof `R` carries `[0, x]` to `[0, φ x]` in the time
 `R x`. That it does not return earlier is `TauCeti.RoofProfile.isLeast_return`. -/
+@[simp]
 theorem suspensionFlow_roof_mk_zero (x : M) :
     P.suspensionFlow φ hR (R x) (SmoothMappingTorus.mk φ 0 x) =
       SmoothMappingTorus.mk φ 0 (φ x) := by
@@ -419,10 +425,8 @@ private theorem minimalPeriod_pos_and_birkhoffSum_le {x : M} {τ : ℝ} (hτ : 0
   exact ⟨(key (hn.trans_le (nsmul_le_birkhoffSum P.base_le n x))).1,
     not_lt.1 fun hlt ↦ (key hlt).2.false⟩
 
-/-- **Periods of closed orbits.** If `x` has least period `n` under `φ`, then the least period of
-`[0, x]` under the suspension flow with roof `R` is the Birkhoff sum
-`R x + R (φ x) + ⋯ + R (φ^(n - 1) x)`. If `x` is not periodic, both sides are `0`. -/
-theorem minimalPeriod_suspensionFlow_mk_zero (x : M) :
+/-- The case of height `0` in `TauCeti.RoofProfile.minimalPeriod_suspensionFlow_mk`. -/
+private theorem minimalPeriod_suspensionFlow_mk_zero (x : M) :
     (P.suspensionFlow φ hR).minimalPeriod (SmoothMappingTorus.mk φ 0 x) =
       birkhoffSum φ R (minimalPeriod φ x) x := by
   set ψ := P.suspensionFlow φ hR with hψ
@@ -443,11 +447,23 @@ theorem minimalPeriod_suspensionFlow_mk_zero (x : M) :
   refine ψ.minimalPeriod_pos_iff.2 ⟨⟨R x / 2, fun h ↦ ?_⟩, _, hpos.ne', hret⟩
   linarith [P.roof_pos x, (P.isLeast_return φ hR x).2 ⟨half_pos (P.roof_pos x), x, h.symm⟩]
 
-/-- If `x` is a fixed point of `φ`, then the orbit of `[0, x]` under the suspension flow with roof
+/-- **Periods of closed orbits.** If `x` has least period `n` under `φ`, then the least period of
+`[t, x]` under the suspension flow with roof `R` is the Birkhoff sum
+`R x + R (φ x) + ⋯ + R (φ^(n - 1) x)`. If `x` is not periodic, both sides are `0`. -/
+@[simp]
+theorem minimalPeriod_suspensionFlow_mk (t : ℝ) (x : M) :
+    (P.suspensionFlow φ hR).minimalPeriod (SmoothMappingTorus.mk φ t x) =
+      birkhoffSum φ R (minimalPeriod φ x) x := by
+  -- The point `[t, x]` is on the orbit of `[0, x]`.
+  have h := P.suspensionFlow_intervalIntegral φ hR t (SmoothMappingTorus.mk φ 0 x)
+  rw [flow_mk, zero_add] at h
+  rw [← h, Flow.minimalPeriod_apply, minimalPeriod_suspensionFlow_mk_zero]
+
+/-- If `x` is a fixed point of `φ`, then the orbit of `[t, x]` under the suspension flow with roof
 `R` is closed, with least period `R x`. -/
-theorem minimalPeriod_suspensionFlow_mk_zero_of_isFixedPt {x : M} (hx : IsFixedPt φ x) :
-    (P.suspensionFlow φ hR).minimalPeriod (SmoothMappingTorus.mk φ 0 x) = R x := by
-  rw [minimalPeriod_suspensionFlow_mk_zero, minimalPeriod_eq_one_iff_isFixedPt.2 hx,
+theorem minimalPeriod_suspensionFlow_mk_of_isFixedPt {x : M} (hx : IsFixedPt φ x) (t : ℝ) :
+    (P.suspensionFlow φ hR).minimalPeriod (SmoothMappingTorus.mk φ t x) = R x := by
+  rw [minimalPeriod_suspensionFlow_mk, minimalPeriod_eq_one_iff_isFixedPt.2 hx,
     birkhoffSum_one]
 
 end Flow
