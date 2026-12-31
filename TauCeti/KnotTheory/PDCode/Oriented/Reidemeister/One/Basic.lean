@@ -253,9 +253,8 @@ section UnderStrand
 open PDCode
 variable (D : OrientedPDCode n) (h : Fin (4 * n)) (b : Bool)
 
-/-- Old incoming under-strand half-edges retain their inclusions. The over-strand slots and the
-crossing table come from the underlying unoriented move through `toPDCode_reidemeisterOne`; only
-the orientation is read off the oriented kink. -/
+/-- At an old crossing, the incoming under-strand half-edge of the code with a kink is the
+inclusion of the old one. -/
 @[simp] theorem underIn_reidemeisterOne_castSucc (i : Fin n) :
     (D.reidemeisterOne h b).underIn i.castSucc = halfEdgeSuccEquiv n (.inl (D.underIn i)) := by
   rw [underIn_eq_ite, underIn_eq_ite, toPDCode_reidemeisterOne,
@@ -263,7 +262,8 @@ the orientation is read off the oriented kink. -/
     crossing_reidemeisterOne_castSucc, orientation_reidemeisterOne_inl]
   split_ifs <;> rfl
 
-/-- Old outgoing under-strand half-edges retain their inclusions. -/
+/-- At an old crossing, the outgoing under-strand half-edge of the code with a kink is the
+inclusion of the old one. -/
 @[simp] theorem underOut_reidemeisterOne_castSucc (i : Fin n) :
     (D.reidemeisterOne h b).underOut i.castSucc = halfEdgeSuccEquiv n (.inl (D.underOut i)) := by
   rw [underOut_eq_ite, underOut_eq_ite, toPDCode_reidemeisterOne,

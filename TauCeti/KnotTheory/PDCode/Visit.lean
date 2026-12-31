@@ -15,8 +15,9 @@ over versus under, and outgoing versus incoming. These coordinates identify outg
 half-edges with pairs consisting of a crossing and an over/under choice. They are useful
 for reading a diagram by following its component traversal, independently of the arbitrary
 starting slot of each crossing. The incoming and outgoing under-strand accessors
-are the inverse coordinates `(i, false, false)` and `(i, false, true)`; their slot formulas
-are derived from this same equivalence.
+are the inverse coordinates `(i, false, false)` and `(i, false, true)`. The under-strand
+occupies the slots `overSlot i + 1` and `overSlot i + 3`, and the orientation of the half-edge
+at `overSlot i + 1` decides which of the two is incoming (`underIn_eq_ite`, `underOut_eq_ite`).
 
 ## References
 
