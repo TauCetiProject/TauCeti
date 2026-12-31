@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.BinaryQuadraticForm.Content
 public import TauCeti.NumberTheory.BinaryQuadraticForm.QuadraticMap
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 
 /-!
@@ -269,18 +270,16 @@ theorem normalizedOrbitRel_normalizedAction_normalizedAction_iff {σ : SL(2, R)}
     normalizedOrbitRel Γ (X.normalizedAction (σ : GL (Fin 2) R))
         (Y.normalizedAction (σ : GL (Fin 2) R)) ↔
       normalizedOrbitRel (ConjAct.toConjAct σ⁻¹ • Γ) X Y := by
-  have hmem {γ : SL(2, R)} : γ ∈ ConjAct.toConjAct σ⁻¹ • Γ ↔ σ * γ * σ⁻¹ ∈ Γ := by
-    simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def]
   have hconj (γ : SL(2, R)) : X.normalizedAction ((σ⁻¹ * γ * σ : SL(2, R)) : GL (Fin 2) R) =
       ((X.normalizedAction σ).normalizedAction γ).normalizedAction (σ : GL (Fin 2) R)⁻¹ := by
     rw [map_mul, map_mul, map_inv, normalizedAction_mul, normalizedAction_mul]
   rw [normalizedOrbitRel_iff, normalizedOrbitRel_iff]
   constructor
   · rintro ⟨γ, hγ, h⟩
-    refine ⟨σ⁻¹ * γ * σ, hmem.mpr (by simpa [mul_assoc] using hγ), ?_⟩
+    refine ⟨σ⁻¹ * γ * σ, Subgroup.mem_conjAct_smul_iff.mpr (by simpa [mul_assoc] using hγ), ?_⟩
     rw [hconj, h, normalizedAction_normalizedAction_inv]
   · rintro ⟨η, hη, rfl⟩
-    refine ⟨σ * η * σ⁻¹, hmem.mp hη, ?_⟩
+    refine ⟨σ * η * σ⁻¹, by simpa using Subgroup.mem_conjAct_smul_iff.mp hη, ?_⟩
     rw [← normalizedAction_mul, ← normalizedAction_mul, ← map_mul, ← map_mul]
     congr 2
     group

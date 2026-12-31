@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Index.Map
 public import TauCeti.NumberTheory.BinaryQuadraticForm.Neighbor.Basic
+import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
 /-!
@@ -95,11 +96,6 @@ end Matrices
 
 section Reverse
 
-/-- An element lies in `S⁻¹ Γ S` exactly when its conjugate by `S` lies in `Γ`. -/
-private theorem mem_toConjAct_S_inv_smul_iff {γ : SL(2, ℤ)} :
-    γ ∈ ConjAct.toConjAct S⁻¹ • Γ ↔ S * γ * S⁻¹ ∈ Γ := by
-  simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def]
-
 variable (p Γ) in
 /-- **The reverse neighbors of a binary quadratic form.** For `g' = diag(1, p)`, the multiset of
 `Γ`-classes of the integral forms `M'⁻¹ · P`, one for each left coset `M' Γ` of the reverse double
@@ -171,8 +167,9 @@ theorem mk_mem_reverseNeighbors_iff :
     induction x using Quotient.inductionOn with | h X => ?_
     obtain ⟨γ, hγ, δ, hδ, hX⟩ := mk_mem_neighbors_iff.mp hx
     obtain ⟨η, hη, hηQ⟩ := normalizedOrbitRel_iff.mp (Quotient.exact hxQ)
-    refine ⟨S * γ * S⁻¹, mem_toConjAct_S_inv_smul_iff.mp hγ, S * δ * S⁻¹ * η⁻¹,
-      Γ.mul_mem (mem_toConjAct_S_inv_smul_iff.mp hδ) (Γ.inv_mem hη), ?_⟩
+    refine ⟨S * γ * S⁻¹, by simpa using Subgroup.mem_conjAct_smul_iff.mp hγ,
+      S * δ * S⁻¹ * η⁻¹, Γ.mul_mem (by simpa using Subgroup.mem_conjAct_smul_iff.mp hδ)
+        (Γ.inv_mem hη), ?_⟩
     -- over `ℚ`, `Q = η S · X` and `X = (γ g δ)⁻¹ S⁻¹ · P`
     rw [← hηQ, map_intCast_normalizedAction_coe_specialLinearGroup,
       map_intCast_normalizedAction_coe_specialLinearGroup, hX,
@@ -184,9 +181,9 @@ theorem mk_mem_reverseNeighbors_iff :
   · rintro ⟨γ, hγ, δ, hδ, hQ⟩
     refine ⟨Quotient.mk _ (Q.normalizedAction ((S⁻¹ : SL(2, ℤ)) : GL (Fin 2) ℤ)),
       mk_mem_neighbors_iff.mpr ⟨S⁻¹ * γ * S, ?_, S⁻¹ * δ * S, ?_, ?_⟩, ?_⟩
-    · rw [mem_toConjAct_S_inv_smul_iff]
+    · rw [Subgroup.mem_conjAct_smul_iff]
       simpa [mul_assoc] using hγ
-    · rw [mem_toConjAct_S_inv_smul_iff]
+    · rw [Subgroup.mem_conjAct_smul_iff]
       simpa [mul_assoc] using hδ
     · -- over `ℚ`, `S⁻¹ · Q = (S⁻¹ γ S g S⁻¹ δ S)⁻¹ · (S⁻¹ · P)`
       rw [map_intCast_normalizedAction_coe_specialLinearGroup,
@@ -213,7 +210,7 @@ theorem reverseNeighbors_eq_of_normalizedOrbitRel {P' : BinaryQuadraticForm ℤ}
   rw [reverseNeighbors, reverseNeighbors, neighbors_eq_of_normalizedOrbitRel]
   -- `S⁻¹ · (δ · P) = (S⁻¹ δ S) · (S⁻¹ · P)`, with `S⁻¹ δ S ∈ S⁻¹ Γ S`
   refine normalizedOrbitRel_iff.mpr ⟨S⁻¹ * δ * S, ?_, ?_⟩
-  · rw [mem_toConjAct_S_inv_smul_iff]
+  · rw [Subgroup.mem_conjAct_smul_iff]
     simpa [mul_assoc] using hδ
   · rw [← normalizedAction_mul, ← normalizedAction_mul, ← map_mul, ← map_mul]
     congr 2

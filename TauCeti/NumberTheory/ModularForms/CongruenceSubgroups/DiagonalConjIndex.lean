@@ -16,10 +16,10 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.ConjGL
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.LevelSubgroup
 import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.GroupTheory.Index.Pointwise
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Conj.Act
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
 /-!
@@ -242,16 +242,8 @@ theorem relIndex_conj_diag_toConjAct_S_inv_smul {Γ : Subgroup SL(2, ℤ)} (hpN 
   -- the image of `S⁻¹ Γ S` is `s⁻¹ H s`
   have hH : (ConjAct.toConjAct ModularGroup.S⁻¹ • Γ).map (mapGL (ZMod N)) =
       ConjAct.toConjAct s⁻¹ • H := by
-    ext x
-    rw [← map_inv, mem_conj_map_mapGL_iff, Subgroup.mem_map]
-    constructor
-    · rintro ⟨z, hz, rfl⟩
-      refine ⟨ModularGroup.S * z * ModularGroup.S⁻¹, ?_, by group⟩
-      simpa using Subgroup.mem_conjAct_smul_iff.mp hz
-    · rintro ⟨z, hz, rfl⟩
-      refine ⟨ModularGroup.S⁻¹ * z * ModularGroup.S⁻¹⁻¹, ?_, rfl⟩
-      rw [Subgroup.mem_conjAct_smul_iff]
-      simpa [mul_assoc] using hz
+    rw [Subgroup.conjAct_smul_eq_map, Subgroup.map_map_conj, map_inv (mapGL (ZMod N)),
+      ← Subgroup.conjAct_smul_eq_map]
   -- `s g s⁻¹ = diag(1, p) = g⁻¹ (p I₂)`, and scalars are central
   have hg : ConjAct.toConjAct g • ConjAct.toConjAct s⁻¹ • H =
       ConjAct.toConjAct s⁻¹ • ConjAct.toConjAct g⁻¹ • H := by
