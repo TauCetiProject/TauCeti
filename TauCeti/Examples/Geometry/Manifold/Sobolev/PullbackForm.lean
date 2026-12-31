@@ -163,6 +163,9 @@ theorem orientedJacobianAlong_radialSqrt_ae_eq
   rw [Manifold.ae_modelWithCornersSelf volume]
   filter_upwards [ae_ne_zero_and_eq_fderiv h] with x ⟨hx0, hx⟩
   rw [Manifold.Orientation.euclideanSpace_eq_model, orientedJacobianAlong_model, hx]
+  unfold ContinuousLinearMap.det
+  -- `.trans` instead of `rw`: the determinant is taken with the module structure of the tangent
+  -- space at `x`, a type synonym of the plane.
   refine (det_fderiv_norm_rpow_smul_self _ hx0).trans ?_
   rw [finrank_euclideanSpace_fin, ← Real.rpow_mul_natCast (norm_nonneg x), ← Real.rpow_neg_one]
   norm_num

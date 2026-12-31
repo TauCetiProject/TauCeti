@@ -33,8 +33,9 @@ theorem riemannianVolumeForm_model_eq_volumeFormL (o : _root_.Orientation ℝ V 
   let := (Manifold.Orientation.model (I := 𝓘(ℝ, V)) o hn).fact_finrank_tangentSpace x
   have he : _root_.Orientation.map (Fin n) (fromTangentSpaceₗᵢ x).toLinearEquiv
       ((Manifold.Orientation.model (I := 𝓘(ℝ, V)) o hn).orientationAt x) = o := by
-    rw [fromTangentSpaceₗᵢ_toLinearEquiv, Manifold.Orientation.orientationAt_model]
-    exact Equiv.ext_iff.mp (_root_.Orientation.map_refl (R := ℝ) (M := V) (Fin n)) o
+    rw [fromTangentSpaceₗᵢ_toLinearEquiv]
+    -- `NormedSpace.fromTangentSpace x` is the identity of `V`, as the tangent space is `V`.
+    exact Manifold.Orientation.map_orientationAt_model o hn x
   ext v
   have h := ((Manifold.Orientation.model (I := 𝓘(ℝ, V)) o hn).orientationAt x).volumeForm_map
     (fromTangentSpaceₗᵢ x) (fromTangentSpaceₗᵢ x ∘ v)
