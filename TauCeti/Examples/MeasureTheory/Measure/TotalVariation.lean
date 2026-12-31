@@ -130,7 +130,7 @@ example {α : Type*} [MeasurableSpace α] (a : α) :
     etvDist (Measure.dirac a) ((2 : ℝ≥0∞) • Measure.dirac a) = 1 := by
   have h0 : (⨆ (A : Set α) (_ : MeasurableSet A),
       Measure.dirac a A - ((2 : ℝ≥0∞) • Measure.dirac a) A) = 0 := by
-    simp only [ENNReal.iSup_eq_zero, tsub_eq_zero_iff_le]
+    simp only [ENNReal.iSup_eq_zero, tsub_eq_zero_iff_le, smul_apply, smul_eq_mul]
     exact fun A _ ↦ le_mul_of_one_le_left' one_le_two
   have h := etvDist_add_measure_univ_eq_two_mul_iSup_sub_add (Measure.dirac a)
     ((2 : ℝ≥0∞) • Measure.dirac a)

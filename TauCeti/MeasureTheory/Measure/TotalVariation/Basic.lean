@@ -69,7 +69,7 @@ estimates into total-variation estimates.
 * `MeasureTheory.etvDist_add_two_mul_measure_univ_inf`: for any two measures, `etvDist μ ν` plus
   twice the shared mass is the sum of the masses;
   `MeasureTheory.tvDist_eq_measureReal_univ_add_sub_two_mul_measureReal_inf` is its real-valued form
-  for finite measures, with the shared mass subtracted;
+  for finite measures, with twice the shared mass subtracted;
 * `MeasureTheory.etvDist_add_measure_univ_eq_two_mul_iSup_sub_add`: for any two measures,
   `etvDist μ ν` plus the mass of `μ` is twice the largest excess of `μ` over `ν` plus the mass of
   `ν`; `MeasureTheory.tvDist_eq_two_mul_iSup_measureReal_sub_add` is its real-valued form for finite

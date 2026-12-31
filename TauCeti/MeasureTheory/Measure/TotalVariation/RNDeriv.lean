@@ -54,7 +54,7 @@ where `P_s` is the part of `P` singular to `Q`. For probability measures and `b 
   dominating measure `μ` with respect to which the finite measures `P` and `Q` have Lebesgue
   decompositions;
 * `MeasureTheory.iSup_measure_sub_eq_lintegral_rnDeriv_sub`: the largest excess of `P` over `Q` is
-  `∫⁻ (p - q) dμ`, with truncated subtraction;
+  `∫⁻ (p - q) dμ`, with truncated subtraction, when `μ` dominates `P`;
 * `MeasureTheory.iSup_measure_sub_mul_eq_lintegral_rnDeriv_sub_add` and
   `MeasureTheory.iSup_mul_measure_sub_eq_lintegral_sub_rnDeriv`: the largest excess of `P` over
   `b • Q`, and of `b • Q` over `P`, by the density of `P` with respect to `Q` and its singular part;
@@ -138,18 +138,17 @@ theorem tvDist_eq_integral_abs_rnDeriv_sub_rnDeriv [IsFiniteMeasure P] [IsFinite
   simp only [Pi.sub_apply, Real.norm_eq_abs, p, q]
 
 /-- The largest excess `P A - Q A` over measurable events is the integral `∫⁻ (dP/dμ - dQ/dμ) dμ`
-of the truncated difference of the densities, for every dominating measure `μ` with respect to
-which both have Lebesgue decompositions (automatic for σ-finite `μ` and `P`). The measure `P` need
-not be finite. -/
+of the truncated difference of the densities, for every measure `μ` that dominates `P` and with
+respect to which both have Lebesgue decompositions (automatic for σ-finite `μ` and `P`). The measure
+`P` need not be finite, and the part of `Q` singular to `μ` does not contribute. -/
 theorem iSup_measure_sub_eq_lintegral_rnDeriv_sub [IsFiniteMeasure Q]
-    [P.HaveLebesgueDecomposition μ] [Q.HaveLebesgueDecomposition μ] (hP : P ≪ μ) (hQ : Q ≪ μ) :
+    [P.HaveLebesgueDecomposition μ] [Q.HaveLebesgueDecomposition μ] (hP : P ≪ μ) :
     (⨆ (A : Set α) (_ : MeasurableSet A), P A - Q A) =
       ∫⁻ x, P.rnDeriv μ x - Q.rnDeriv μ x ∂μ := by
-  have h := iSup_withDensity_add_sub_withDensity (P.measurable_rnDeriv μ) (Q.measurable_rnDeriv μ)
+  have h := iSup_withDensity_sub_withDensity_add (Q.measurable_rnDeriv μ) (P.measurable_rnDeriv μ)
     (ne_top_of_le_ne_top (Measure.lintegral_rnDeriv_lt_top Q μ).ne (setLIntegral_le_lintegral _ _))
-    (Measure.MutuallySingular.zero_left (μ := μ))
-  simpa only [add_zero, Measure.withDensity_rnDeriv_eq _ _ hP,
-    Measure.withDensity_rnDeriv_eq _ _ hQ, FunLike.coe_zero, Pi.zero_apply] using h
+    (Q.mutuallySingular_singularPart μ)
+  simpa only [Q.rnDeriv_add_singularPart μ, Measure.withDensity_rnDeriv_eq _ _ hP] using h
 
 /-- **The hockey-stick divergence.** The largest value of `P A - b * Q A` over measurable events is
 `∫⁻ (dP/dQ - b) dQ`, with truncated subtraction, plus the mass of the part of `P` singular to `Q`.
