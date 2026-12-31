@@ -55,6 +55,8 @@ complex Stone–Weierstrass theorem their linear span is dense in `C(G, ℂ)`
   coefficients written as means over `G ⧸ H`.
 * `AddChar.hasSum_addChar_smul_continuousMap` and `AddChar.hasSum_addChar_mul`: uniform and
   pointwise Fourier inversion for continuous functions with summable Fourier coefficients.
+* `AddChar.hasSum_addChar_mul_quotientMean`: pointwise Fourier inversion for a continuous function
+  on a group `G` invariant under a normal subgroup `H` with compact quotient.
 
 ## Provenance
 
@@ -261,6 +263,33 @@ theorem eq_zero_of_forall_quotientMean_addChar_smul_eq_zero {G I E : Type*} [Add
       simp only [Function.comp_def, QuotientAddGroup.liftPeriodic_mk]
   funext x
   simpa using congrFun hzero (x : G ⧸ H)
+
+/-- **Fourier inversion for periodic functions.** Let `H` be a normal subgroup of a topological
+additive group `G` with compact quotient, and let `χ` be an injective homomorphism from an additive
+group `I` to the group of characters of `G ⧸ H`, whose values `χ i` are continuous and separate the
+points of `G ⧸ H`. A continuous function `F` on `G` invariant under `H` is the sum of its Fourier
+series, with coefficients the means over `G ⧸ H` of `x ↦ χ (-i) x * F x`, if these are summable. -/
+theorem hasSum_addChar_mul_quotientMean {G I : Type*} [AddGroup G]
+    [TopologicalSpace G] [IsTopologicalAddGroup G] {H : AddSubgroup G} [H.Normal]
+    [CompactSpace (G ⧸ H)] [AddGroup I]
+    (χ : AddChar I (AddChar (G ⧸ H) Circle)) (hcont : ∀ i, Continuous (χ i))
+    (hinj : Function.Injective χ)
+    (hsep : ∀ q, (∀ i, χ i q = 1) → q = 0) {F : G → ℂ} (hF : Continuous F)
+    (hper : ∀ x, ∀ h ∈ H, F (x + h) = F x)
+    (hs : Summable fun i ↦ H.quotientMean fun x ↦ (χ (-i) (x : G ⧸ H) : ℂ) * F x) (x : G) :
+    HasSum (fun i ↦ (χ i (x : G ⧸ H) : ℂ) *
+      H.quotientMean fun y ↦ (χ (-i) (y : G ⧸ H) : ℂ) * F y) (F x) := by
+  let : MeasurableSpace (G ⧸ H) := borel _
+  have : BorelSpace (G ⧸ H) := ⟨rfl⟩
+  have : (Measure.addHaarMeasure ⊤ : Measure (G ⧸ H)).IsAddRightInvariant :=
+    Measure.isAddRightInvariant_of_isAddHaarMeasure_of_isFiniteMeasure _
+  have : IsProbabilityMeasure (Measure.addHaarMeasure ⊤ : Measure (G ⧸ H)) :=
+    ⟨Measure.addHaarMeasure_self⟩
+  rw [← QuotientAddGroup.liftPeriodic_mk H F hper x]
+  refine χ.hasSum_addChar_mul (Measure.addHaarMeasure ⊤) hcont hinj hsep
+    (QuotientAddGroup.continuous_liftPeriodic hF hper) hs (fun i ↦ ?_) x
+  rw [← AddSubgroup.quotientMean_comp_mk H]
+  simp only [Function.comp_def, QuotientAddGroup.liftPeriodic_mk]
 
 end AddChar
 
