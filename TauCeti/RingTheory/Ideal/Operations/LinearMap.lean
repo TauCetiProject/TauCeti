@@ -18,6 +18,8 @@ This file states this for submodules and for the `O`-spans of families.
 ## Main results
 
 * `Submodule.map_mem_smul`: the statement for submodules.
+* `Submodule.pow_apply_mem_iff_of_sub_mem`: the powers of a `K`-linear endomorphism that preserves
+  an `O`-submodule respect congruences modulo it.
 * `Submodule.map_mem_smul_span_range`: the statement for the `O`-spans of two families.
 * `Submodule.map_mem_smul_span_range_of_eq_zero_or_mem_range`: the case of a map that sends each
   member of the first family to `0` or to a member of the second.
@@ -39,6 +41,16 @@ theorem map_mem_smul {L : Submodule O M} {L' : Submodule O N} {g : M →ₗ[K] N
     (hg : ∀ x ∈ L, g x ∈ L') {I : Ideal O} {x : M} (hx : x ∈ I • L) : g x ∈ I • L' := by
   have hle : L ≤ L'.comap (g.restrictScalars O) := fun y hy => by simpa using hg y hy
   simpa using smul_comap_le_comap_smul (g.restrictScalars O) L' I (smul_mono_right I hle hx)
+
+/-- Let a `K`-linear endomorphism `g` of `M` map an `O`-submodule `L` into itself. If `x ≡ y` modulo
+`L`, then `gⁿ x ∈ L` exactly when `gⁿ y ∈ L`. -/
+theorem pow_apply_mem_iff_of_sub_mem {O K M : Type*} [Ring O] [Semiring K] [AddCommGroup M]
+    [Module O M] [Module K M] {L : Submodule O M} {g : Module.End K M} (hg : ∀ x ∈ L, g x ∈ L)
+    {x y : M} (hxy : x - y ∈ L) (n : ℕ) : (g ^ n) x ∈ L ↔ (g ^ n) y ∈ L := by
+  have hn : (g ^ n) x - (g ^ n) y ∈ L := by
+    rw [← map_sub, FunLike.coe_pow_eq_iterate]
+    exact Set.MapsTo.iterate (s := (L : Set M)) hg n hxy
+  exact ⟨fun hx => by simpa using sub_mem hx hn, fun hy => by simpa using add_mem hn hy⟩
 
 /-- A `K`-linear map that sends the members of a family `v` into the `O`-span of a family `w` sends
 `I` times the `O`-span of `v` into `I` times the `O`-span of `w`, for every ideal `I` of `O`. -/

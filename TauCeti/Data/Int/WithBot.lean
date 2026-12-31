@@ -22,6 +22,8 @@ those of Kashiwara crystals, into string lengths. The file also has two rules fo
 ## Main results
 
 * `WithBot.coe_toNat_unbotD`: the natural number of a nonnegative element maps to that element.
+* `WithBot.eq_natCast_of_forall_lt_natCast_iff`: an element is `r` if it is less than the same
+  natural numbers as `r`.
 * `WithBot.lt_of_add_natCast_succ_le`: if `a + (m + 1) ≤ b` and `a ≠ ⊥`, then `a < b`.
 * `WithBot.add_natCast_succ_le_add_one_iff`: for `b ≠ ⊥`, `a + (m + 1) ≤ b + 1` exactly when
   `a < b + 1` and, if `m ≠ 0`, `a + m ≤ b`.
@@ -38,6 +40,18 @@ theorem coe_toNat_unbotD {a : WithBot ℤ} (ha : 0 ≤ a) :
   | bot => simp at ha
   | coe n =>
     rw [WithBot.unbotD_coe, Int.toNat_of_nonneg (by exact_mod_cast ha)]
+
+/-- An element of `WithBot ℤ` that is less than the same natural numbers as the natural number `r`
+is equal to `r`. -/
+theorem eq_natCast_of_forall_lt_natCast_iff {a : WithBot ℤ} {r : ℕ}
+    (h : ∀ n : ℕ, a < n ↔ r < n) : a = r := by
+  induction a using WithBot.recBotCoe with
+  | bot => exact absurd ((h 0).1 (bot_lt_iff_ne_bot.2 (WithBot.natCast_ne_bot 0))) r.not_lt_zero
+  | coe a =>
+    have h1 := h (r + 1)
+    have h2 := h r
+    norm_cast at h1 h2 ⊢
+    omega
 
 /-- If `a + (m + 1) ≤ b` and `a` is finite, then `a < b`. -/
 theorem lt_of_add_natCast_succ_le {a b : WithBot ℤ} {m : ℕ} (ha : a ≠ ⊥)

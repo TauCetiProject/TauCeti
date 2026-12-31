@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.End.OperatorString
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.Algebra.GroupWithZero.ZPow
 import TauCeti.Data.Finsupp.Pointwise
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.DividedPowerCommutation
@@ -51,6 +52,9 @@ integrable modules behind Lusztig's braid operators on them.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`:
   `Eᵢ^(r) Fᵢ^(j+r) m = [⟨λ, hᵢ⟩ - j choose r]_(qᵢ) Fᵢ^(j) m` for `m ∈ M_λ` with `Eᵢm = 0`, when
   `[j+r]_(qᵢ)! ≠ 0`.
+* `TauCeti.QuantizedEnvelopingAlgebra.e_smul_quantumDividedPower_f_succ_smul`,
+  `normalizedE_smul_quantumDividedPower_normalizedF_succ_smul`: the case `r = 1`, for `Eᵢ`, `Fᵢ` and
+  for Kashiwara's generators `eᵢ = Kᵢ⁻¹Eᵢ`, `fᵢ = FᵢKᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_sub_smul_quantumDividedPower_f_smul`:
   `Eᵢ^(p-n) Fᵢ^(p) m = Fᵢ^(n) m` for such a vector and `n ≤ p`, if `p = ⟨λ, hᵢ⟩` and `[p]! ≠ 0`.
 * `quantumDividedPower_f_smul_quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`:
@@ -177,6 +181,19 @@ theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul {u : Kˣ} (hu 
     mul_smul, hc]
   rw [D.simpleTorus_def, toralBinomial_nsmul_smul_of_mem_weightSpace hu hm _ _ _
     (quantumFactorial_ne_zero_of_le (Nat.le_add_left r j) hq), ← sub_eq_add_neg, smul_comm]
+
+/-- On a vector `m ∈ M_λ` with `Eᵢm = 0`, `Eᵢ Fᵢ^(j+1) m = [⟨λ, hᵢ⟩ - j]_(qᵢ) Fᵢ^(j) m` for the
+divided powers in `qᵢ = q^(dᵢ)`, when `[j+1]_(qᵢ)! ≠ 0`. -/
+theorem e_smul_quantumDividedPower_f_succ_smul (hm : m ∈ weightSpace D q M lam)
+    (he : e D q i • m = 0) {j : ℕ} (hj : quantumFactorial (q ^ D.symmetrizer i) (j + 1) ≠ 0) :
+    e D q i • quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (j + 1) • m =
+      quantumInteger (q ^ D.symmetrizer i) (D.pairing lam (D.coroot i) - j) •
+        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) j • m := by
+  rw [quantumFactorial_succ] at hj
+  rw [quantumDividedPower_def, quantumDividedPower_def, smul_assoc, smul_assoc,
+    smul_comm (e D q i), e_smul_f_pow_succ_smul_of_e_smul_eq_zero i hm he, smul_smul, smul_smul,
+    quantumFactorial_succ, mul_inv_rev, mul_mul_mul_comm, inv_mul_cancel₀ (right_ne_zero_of_mul hj),
+    one_mul, mul_comm]
 
 /-- If `m` has weight `λ`, `Eᵢ m = 0`, `p = ⟨λ, hᵢ⟩` and `[p]_(qᵢ)! ≠ 0`, then
 `Eᵢ^(p-n) Fᵢ^(p) m = Fᵢ^(n) m` for `n ≤ p`. In particular `Eᵢ^(p) Fᵢ^(p) m = m`. -/
@@ -915,6 +932,52 @@ theorem quantumDividedPower_normalizedF_smul {n : ℕ} {w : M} (hw : w ∈ weigh
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • w := by
   rw [quantumDividedPower_normalizedF, smul_assoc, mul_smul,
     pow_smul_eq_of_smul_eq (simpleK_smul_of_mem_weightSpace hw i) n, smul_comm _ (_ ^ n), smul_smul]
+
+/-- `fᵢ^(n)` maps `M_λ` into `M_(λ - nαᵢ)`. -/
+theorem quantumDividedPower_normalizedF_smul_mem_weightSpace {w : M}
+    (hw : w ∈ weightSpace D q M lam) (n : ℕ) :
+    quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n • w ∈
+      weightSpace D q M (lam - n • D.root i) := by
+  rw [quantumDividedPower_normalizedF_smul i hw]
+  exact Submodule.smul_mem _ _ (quantumDividedPower_f_smul_mem_weightSpace hw i n _)
+
+/-- `Kᵢ` acts on `fᵢ^(n) w`, for `w ∈ M_λ`, by `qᵢ^(⟨λ, hᵢ⟩ - 2n)`. -/
+theorem simpleK_smul_quantumDividedPower_normalizedF_smul {w : M}
+    (hw : w ∈ weightSpace D q M lam) (n : ℕ) :
+    simpleK D q i • quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n • w =
+      (q ^ D.symmetrizer i) ^ (D.pairing lam (D.coroot i) - 2 * n) •
+        quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n • w := by
+  rw [simpleK_smul_of_mem_weightSpace
+    (quantumDividedPower_normalizedF_smul_mem_weightSpace i hw n) i,
+    D.pairing_sub_nsmul_root_coroot_self]
+
+/-- `Kᵢ⁻¹` acts on `fᵢ^(n) w`, for `w ∈ M_λ`, by `qᵢ^(-(⟨λ, hᵢ⟩ - 2n))`. -/
+theorem simpleKInv_smul_quantumDividedPower_normalizedF_smul {w : M}
+    (hw : w ∈ weightSpace D q M lam) (n : ℕ) :
+    simpleKInv D q i • quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n • w =
+      (q ^ D.symmetrizer i) ^ (-(D.pairing lam (D.coroot i) - 2 * n)) •
+        quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n • w := by
+  rw [simpleKInv_smul_of_mem_weightSpace
+    (quantumDividedPower_normalizedF_smul_mem_weightSpace i hw n) i,
+    D.pairing_sub_nsmul_root_coroot_self]
+
+/-- On a vector `w ∈ M_λ` with `Eᵢw = 0`, `eᵢ fᵢ^(j+1) w = [⟨λ, hᵢ⟩ - j]_(qᵢ) fᵢ^(j) w` for
+Kashiwara's generators `eᵢ = Kᵢ⁻¹Eᵢ` and `fᵢ = FᵢKᵢ`, when `[j+1]_(qᵢ)! ≠ 0`. -/
+theorem normalizedE_smul_quantumDividedPower_normalizedF_succ_smul {w : M}
+    (hw : w ∈ weightSpace D q M lam) (he : e D q i • w = 0) {j : ℕ}
+    (hj : quantumFactorial (q ^ D.symmetrizer i) (j + 1) ≠ 0) :
+    normalizedE D q i • quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) (j + 1) • w =
+      quantumInteger (q ^ D.symmetrizer i) (D.pairing lam (D.coroot i) - j) •
+        quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) j • w := by
+  have hq := ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero j) hj
+  rw [quantumDividedPower_normalizedF_smul i hw, quantumDividedPower_normalizedF_smul i hw,
+    normalizedE_def, mul_smul, smul_comm (e D q i),
+    e_smul_quantumDividedPower_f_succ_smul i hw he hj, smul_comm (simpleKInv D q i),
+    smul_comm (simpleKInv D q i), simpleKInv_smul_of_mem_weightSpace
+      (quantumDividedPower_f_smul_mem_weightSpace hw i j _) i,
+    D.pairing_sub_nsmul_root_coroot_self, smul_smul, smul_smul, smul_smul, Nat.add_sub_cancel,
+    inv_pow_mul_zpow_pow_succ, zpow_neg, mul_right_comm,
+    mul_inv_cancel_right₀ (zpow_ne_zero _ hq), mul_comm]
 
 /-- On `M_μ` with `p = ⟨μ, hᵢ⟩ ≥ 0`, the divided powers `fᵢ^(p)` and `Fᵢ^(p)`, which map to the
 reflected weight space, differ by the factor `qᵢ^p`. For `p < 0` the exponent is replaced by `0`. -/
