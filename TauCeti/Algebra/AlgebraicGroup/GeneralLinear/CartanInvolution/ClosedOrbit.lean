@@ -19,7 +19,6 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.SelfAdjoint
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Topology
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
-import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.AdjointCompatible
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MatrixHom.Coordinate
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.RealOrbit
@@ -199,30 +198,6 @@ variable {n : ℕ} {V : Type*} [AddCommGroup V] [Module ℝ V]
   [Comodule ℝ (coordinateHopfAlgebra ℝ n) V] [TopologicalSpace (ℂ ⊗[ℝ] V)]
   [IsModuleTopology ℂ (ℂ ⊗[ℝ] V)] {v : V}
 
-/-- An orbit which is closed in `ℂ ⊗ V` is closed in the coordinates given by a basis of `V`. -/
-private theorem isClosed_range_matrixHom_coordinateBialgHom_mulVec {m : ℕ}
-    (b : Module.Basis (Fin m) ℝ V)
-    (hv : IsClosed (Set.range fun g : coordinateHopfAlgebra ℝ n →ₐ[ℝ] ℂ ↦
-      Comodule.endOfPoint V g (1 ⊗ₜ[ℝ] v))) :
-    IsClosed (Set.range fun g ↦
-      (matrixHom (Comodule.coordinateBialgHom (H := coordinateHopfAlgebra ℝ n) b) ℂ g).val *ᵥ
-        (Complex.ofReal ∘ b.equivFun v)) := by
-  let e := (b.baseChange ℂ).equivFun.toContinuousLinearEquivOfIsModuleTopology
-  have he (x : ℂ ⊗[ℝ] V) : e.toHomeomorph x = (b.baseChange ℂ).equivFun x := by
-    rw [ContinuousLinearEquiv.coe_toHomeomorph,
-      LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology]
-  have h := e.toHomeomorph.isClosedMap _ hv
-  rw [← Set.range_comp] at h
-  rw [← Complex.coe_algebraMap]
-  convert h using 1
-  refine Set.Subset.antisymm ?_ ?_
-  · rintro _ ⟨g, rfl⟩
-    exact ⟨((pointsMulEquiv n).symm g).ofConv,
-      (he _).trans (matrixHom_coordinateBialgHom_mulVec b g v).symm⟩
-  · rintro _ ⟨g, rfl⟩
-    refine ⟨pointsMulEquiv n (toConv g), (matrixHom_coordinateBialgHom_mulVec b _ v).trans ?_⟩
-    rw [MulEquiv.symm_apply_apply, Function.comp_apply, he]
-
 /-- **The stabilizer of a vector with closed orbit is conjugate to a transpose-stable group.** If
 the orbit of `v` under `GLₙ(ℂ)` is closed, then for some `a` in `GLₙ(ℝ)` the conjugate by `a` of the
 stabilizer of `v` is stable under inverse transpose, as a closed subgroup of `GLₙ` over `ℝ`. -/
@@ -247,7 +222,8 @@ theorem exists_comapOfSurjective_conjugate_stabilizerHopfIdeal_eq
   let φ := Comodule.coordinateBialgHom (H := coordinateHopfAlgebra ℝ n) b
   obtain ⟨a, ha⟩ := exists_forall_matrixHom_star_mulVec_eq φ
     (isClosed_range_matrixHom_mulVec_of_isClosed_range_complex φ
-      (isClosed_range_matrixHom_coordinateBialgHom_mulVec b hvN))
+      (by simpa only [Complex.coe_algebraMap] using
+        (isClosed_range_matrixHom_coordinateBialgHom_mulVec_iff b v).2 hvN))
   refine ⟨(pointsMulEquiv n).symm a, ?_⟩
   rw [Comodule.stabilizerHopfIdeal_coe,
     comapOfSurjective_inverseTransposeCoordinateIso_eq_iff_star_mem,

@@ -10,10 +10,12 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MatrixHom
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.VectorStabilizer
+public import Mathlib.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Algebra.AlgebraicGroup.Representation.Coordinate.Points
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # The matrices of a representation of `GLₙ` in a basis
@@ -22,7 +24,8 @@ Let `M` be a representation of `GLₙ` over a commutative ring `R` with a basis 
 `Fin m`. In this basis it is a homomorphism `GLₙ → GLₘ`, which on invertible matrices over a
 commutative `R`-algebra `A` is `TauCeti.GeneralLinear.matrixHom` of
 `TauCeti.Comodule.coordinateBialgHom b`. This file states that its values are the matrices of the
-action on `A ⊗ M`, and describes the stabilizer of a vector by these matrices.
+action on `A ⊗ M`, and describes the stabilizer of a vector, and when its orbit is closed, by these
+matrices.
 
 ## Main results
 
@@ -32,6 +35,8 @@ action on `A ⊗ M`, and describes the stabilizer of a vector by these matrices.
   acts on the coordinate vector of `v` as `g` acts on `1 ⊗ v`.
 * `TauCeti.GeneralLinear.matrixHom_coordinateBialgHom_mulVec_equivFun`: the same for `g` in
   `GLₙ(R)`, acting on `M`.
+* `TauCeti.GeneralLinear.isClosed_range_matrixHom_coordinateBialgHom_mulVec_iff`: over a topological
+  ring `A`, the orbit of `v` is closed in `A ⊗ M` exactly when it is closed in coordinates.
 * `TauCeti.GeneralLinear.mem_hopfIdealPointsSubgroup_stabilizerHopfIdeal_iff_matrixHom_mulVec`: over
   a field, `g` lies in the stabilizer of `v` exactly when its matrix fixes the coordinate vector
   of `v`.
@@ -90,6 +95,31 @@ theorem matrixHom_coordinateBialgHom_mulVec_equivFun (b : Module.Basis (Fin m) R
     MulEquiv.apply_symm_apply, LinearMap.coe_unitsMap_toMatrixAlgEquiv,
     MonoidHom.coe_toHomUnits, Module.Basis.equivFun_apply, Module.Basis.equivFun_apply,
     LinearMap.toMatrix_mulVec_repr]
+
+/-- **Closed orbits in coordinates.** Over a topological `R`-algebra `A` the orbit of the coordinate
+vector of `v` under the matrices of the action of `GLₙ(A)` in the basis `b` is closed exactly when
+the orbit of `v` is closed in `A ⊗ M`, for the module topology. -/
+theorem isClosed_range_matrixHom_coordinateBialgHom_mulVec_iff {A : Type*} [CommRing A]
+    [Algebra R A] [TopologicalSpace A] [IsTopologicalRing A] [TopologicalSpace (A ⊗[R] M)]
+    [IsModuleTopology A (A ⊗[R] M)] (b : Module.Basis (Fin m) R M) (v : M) :
+    IsClosed (Set.range fun g : GL (Fin n) A ↦
+      (matrixHom (Comodule.coordinateBialgHom (H := coordinateHopfAlgebra R n) b) A g).val *ᵥ
+        (algebraMap R A ∘ b.equivFun v)) ↔
+      IsClosed (Set.range fun g : coordinateHopfAlgebra R n →ₐ[R] A ↦
+        Comodule.endOfPoint M g (1 ⊗ₜ[R] v)) := by
+  let e := (b.baseChange A).equivFun.toContinuousLinearEquivOfIsModuleTopology
+  have he (x : A ⊗[R] M) : e.toHomeomorph x = (b.baseChange A).equivFun x := by
+    rw [ContinuousLinearEquiv.coe_toHomeomorph,
+      LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology]
+  rw [← e.toHomeomorph.isClosed_image, ← Set.range_comp]
+  congr! 1
+  refine Set.Subset.antisymm ?_ ?_
+  · rintro _ ⟨g, rfl⟩
+    exact ⟨((pointsMulEquiv n).symm g).ofConv,
+      (he _).trans (matrixHom_coordinateBialgHom_mulVec b g v).symm⟩
+  · rintro _ ⟨g, rfl⟩
+    refine ⟨pointsMulEquiv n (toConv g), (matrixHom_coordinateBialgHom_mulVec b _ v).trans ?_⟩
+    rw [MulEquiv.symm_apply_apply, Function.comp_apply, he]
 
 end CommRing
 
