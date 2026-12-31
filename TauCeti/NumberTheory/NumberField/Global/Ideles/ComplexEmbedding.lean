@@ -164,7 +164,7 @@ theorem complexIdeleClassMap_inj {τ τ' : K →+* ℂ} :
       norm_num [two] at h2
   refine (mk_eq_iff.1 hmk).elim id fun hc ↦ ?_
   by_cases hτ : ComplexEmbedding.IsReal τ
-  · exact hτ.symm.trans hc
+  · exact (ComplexEmbedding.isReal_iff.1 hτ).symm.trans hc
   -- If `τ'` were the conjugate of `τ`, complex conjugation would be trivial.
   let i : ℂˣ := Units.mk0 Complex.I Complex.I_ne_zero
   have hi : i = star i := complexIdeleClassMap_injective hτ <| by

@@ -63,8 +63,11 @@ private theorem extensionEmbeddingOf_norm_of_isComplex (hv : v.IsComplex) (z : �
   let := (extensionEmbeddingOf v σ).toAlgebra
   let e : v.Completion ≃+* ℂ := RingEquiv.ofBijective (extensionEmbeddingOf v σ)
     ⟨RingHom.injective _, surjective_extensionEmbeddingOf_of_isComplex σ hv⟩
-  exact (Algebra.norm_eq_of_ringEquiv e (RingHom.ext fun _ ↦ rfl) z).trans
-    (by rw [Algebra.norm_self, MonoidHom.id_apply])
+  have he (x : v.Completion) : e x = extensionEmbeddingOf v σ x := RingEquiv.ofBijective_apply ..
+  have hnorm := Algebra.norm_eq_of_ringEquiv e (RingHom.ext fun x ↦ by
+    rw [RingHom.comp_apply, RingHom.coe_coe, he, Algebra.algebraMap_self_apply,
+      RingHom.algebraMap_toAlgebra]) z
+  rwa [he, Algebra.norm_self, MonoidHom.id_apply] at hnorm
 
 private theorem extensionEmbeddingOf_norm_of_isReal (hv : v.IsReal) (z : ℂ) :
     letI := (extensionEmbeddingOf v σ).toAlgebra
@@ -72,7 +75,10 @@ private theorem extensionEmbeddingOf_norm_of_isReal (hv : v.IsReal) (z : ℂ) :
   let := (extensionEmbeddingOf v σ).toAlgebra
   rw [extensionEmbeddingOf_of_isReal σ hv, ← Algebra.norm_complex_apply,
     ← Algebra.norm_eq_of_ringEquiv (ringEquivRealOfIsReal hv)
-      (RingHom.ext fun x ↦ (extensionEmbeddingOf_of_isReal σ hv x).symm) z,
+      (RingHom.ext fun x ↦ by
+        rw [RingHom.comp_apply, RingHom.coe_coe, ringEquivRealOfIsReal_apply,
+          Complex.coe_algebraMap, RingHom.algebraMap_toAlgebra,
+          extensionEmbeddingOf_of_isReal σ hv]) z,
     ringEquivRealOfIsReal_apply]
 
 variable (v)
@@ -151,7 +157,9 @@ theorem normUnits_complexNorm (h : mk τ = w) (z : ℂˣ) :
   let := (extensionEmbeddingOf w τ).toAlgebra
   let := (extensionEmbeddingOf v (τ.comp (algebraMap K L))).toAlgebra
   have : IsScalarTower v.Completion w.Completion ℂ :=
-    .of_algebraMap_eq fun x ↦ (extensionEmbeddingOf_algebraMap_completion h x).symm
+    .of_algebraMap_eq fun x ↦ by
+      rw [RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra,
+        extensionEmbeddingOf_algebraMap_completion h]
   refine Units.ext ?_
   rw [TauCeti.Algebra.coe_normUnits, coe_complexNorm, coe_complexNorm]
   exact Algebra.norm_norm

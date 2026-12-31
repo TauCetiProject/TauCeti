@@ -150,8 +150,11 @@ adele `a` is the image of its component `a_w` under the isomorphism `K_w ≃ L_{
 theorem infiniteAdeleEquiv_apply_eq_congr (e : K ≃+* L) {w : InfinitePlace K}
     {w' : InfinitePlace L} (h : ∀ x, w' (e x) = w x) (a : InfiniteAdeleRing K) :
     infiniteAdeleEquiv K L e a w' = AbsoluteValue.Completion.congr e h (a w) := by
-  obtain rfl : w = w'.comap (e : K →+* L) := InfinitePlace.ext _ _ fun x ↦ (h x).symm
   let := e.toRingHom.toAlgebra
+  have he (x : K) : algebraMap K L x = e x := by
+    rw [RingHom.algebraMap_toAlgebra, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
+  obtain rfl : w = w'.comap (algebraMap K L) := InfinitePlace.ext _ _ fun x ↦ by
+    rw [InfinitePlace.comap_apply, he, h]
   -- The map of completions is continuous and extends `e`.
   refine (infiniteAdeleEquiv_apply K L e a w').trans <| congr_fun
     (AbsoluteValue.Completion.eq_congr_of_continuous h (f := AbsoluteValue.Completion.map
@@ -159,9 +162,8 @@ theorem infiniteAdeleEquiv_apply_eq_congr (e : K ≃+* L) {w : InfinitePlace K}
       fun x ↦ ?_) _
   have hx := (infiniteAdeleEquiv_apply K L e (algebraMap K _ x) w').symm.trans
     (congr_fun (infiniteAdeleEquiv_algebraMap K L e x) w')
-  simp only [InfiniteAdeleRing.algebraMap_apply,
-    ← InfinitePlace.Completion.algebraMap_apply_eq_coe] at hx
-  exact hx
+  simpa only [InfiniteAdeleRing.algebraMap_apply,
+    ← InfinitePlace.Completion.algebraMap_apply_eq_coe] using hx
 
 /-- Transport of infinite adeles along the identity field isomorphism is the identity. -/
 @[simp]

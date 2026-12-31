@@ -179,9 +179,12 @@ theorem InducesAction.index_map_nsmul_cohomologyClass_eq_zero (hS : S.InducesAct
     rwa [← MonoidHom.ker_eq_bot_iff, Subgroup.ker_subgroupMap, ← S.range_inl_eq_ker_rightHom,
       Subgroup.subgroupOf_eq_bot, disjoint_comm]
   let e := MulEquiv.ofBijective _ ⟨hinj, S.rightHom.subgroupMap_surjective H⟩
+  have he (g : H.map S.rightHom) : S.rightHom (e.symm g) = g :=
+    (S.rightHom.subgroupMap_apply_coe H (e.symm g)).symm.trans
+      (congrArg Subtype.val (MulEquiv.ofBijective_apply_symm_apply _ _))
   have h0 := (S.liftObstruction_eq_zero_iff (H.map S.rightHom).subtype
     (hS.pullback (H.map S.rightHom).subtype)).2 ⟨H.subtype.comp e.symm.toMonoidHom,
-      MonoidHom.ext fun g ↦ congrArg Subtype.val (e.apply_symm_apply g)⟩
+      MonoidHom.ext he⟩
   rw [S.liftObstruction_eq_map_cohomologyClass_factorSet _ hS _ σ hσ] at h0
   -- The class vanishes on the image of `H` for the morphism `resOfMulDistribMulActionHom` between
   -- the two forms of the restricted representation, which is the identity of `M`.

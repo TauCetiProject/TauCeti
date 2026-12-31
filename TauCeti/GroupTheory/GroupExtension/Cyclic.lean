@@ -106,22 +106,31 @@ theorem InducesAction.exists_eq_conj_of_pow_orderOf_eq (hS : S.InducesAction) {x
       (by rw [map_zpow, map_zpow, hxy])
     refine ⟨m, fun l hl ↦ ?_⟩
     obtain ⟨d, hd⟩ := orderOf_dvd_sub_iff_zpow_eq_zpow.2 (hl.trans hk.symm)
-    rw [← sub_add_cancel l k, add_comm, zpow_add, zpow_add, hm, hd, zpow_mul, zpow_mul,
-      zpow_natCast, zpow_natCast, hpow, mul_assoc]
+    have hlk : y ^ (l - k) = x ^ (l - k) := by simp only [hd, zpow_mul, zpow_natCast, hpow]
+    calc S.inl m * x ^ l = S.inl m * x ^ k * x ^ (l - k) := by group
+      _ = y ^ k * y ^ (l - k) := by rw [hm, hlk]
+      _ = y ^ l := by group
   choose u hu' using h
   obtain ⟨a, ha⟩ := hu u fun g h ↦ S.inl_injective <| by
     obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 g.property
     obtain ⟨l, hl⟩ := Subgroup.mem_zpowers_iff.1 h.property
-    refine mul_right_cancel ((hu' (g * h) (k + l) ?_).trans ?_)
-    · rw [zpow_add, hk, hl, Subgroup.coe_mul]
-    rw [zpow_add, zpow_add, ← hu' g k hk, ← hu' h l hl, mul_comm (g • u h), map_mul,
-      Subgroup.smul_def, ← hk, ← map_zpow, hS.inl_smul]
-    group
+    have hgh : S.rightHom x ^ (k + l) = (g * h : Subgroup.zpowers (S.rightHom x)) := by
+      rw [zpow_add, hk, hl, Subgroup.coe_mul]
+    have hsmul : S.inl (g • u h) = x ^ k * S.inl (u h) * (x ^ k)⁻¹ := by
+      rw [Subgroup.smul_def, ← hk, ← map_zpow, hS.inl_smul]
+    refine mul_right_cancel (b := x ^ (k + l)) ?_
+    calc S.inl (u (g * h)) * x ^ (k + l) = y ^ k * y ^ l := by rw [hu' _ _ hgh, zpow_add]
+      _ = S.inl (u g) * x ^ k * (S.inl (u h) * x ^ l) := by rw [hu' g k hk, hu' h l hl]
+      _ = S.inl (u g) * S.inl (g • u h) * x ^ (k + l) := by rw [hsmul]; group
+      _ = S.inl (g • u h * u g) * x ^ (k + l) := by rw [← map_mul, mul_comm (u g)]
+  -- At the generator the coboundary condition compares `x` with `y`.
+  have h1 : S.inl (S.rightHom x • a / a) * x = y := by
+    simpa only [zpow_one, ← ha, Subgroup.smul_def] using
+      hu' ⟨_, Subgroup.mem_zpowers _⟩ 1 (zpow_one _)
   refine ⟨a⁻¹, ?_⟩
-  have h1 := hu' ⟨_, Subgroup.mem_zpowers _⟩ 1 (zpow_one _)
-  rw [zpow_one, zpow_one, ← ha, Subgroup.smul_def, div_eq_inv_mul, map_mul, hS.inl_smul] at h1
-  rw [← h1, map_inv]
-  group
+  calc y = (S.inl a)⁻¹ * S.inl (S.rightHom x • a) * x := by
+        rw [← h1, div_eq_inv_mul, map_mul, map_inv]
+    _ = S.inl a⁻¹ * x * (S.inl a⁻¹)⁻¹ := by rw [hS.inl_smul, map_inv]; group
 
 end InducesAction
 

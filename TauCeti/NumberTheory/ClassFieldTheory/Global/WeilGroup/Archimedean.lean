@@ -117,13 +117,17 @@ private theorem exists_mul_smul_mul_eq_or [Algebra.IsQuadraticExtension K L] {τ
         | H g => exact QuotientGroup.eq.2 (Subgroup.mem_top _)⟩⟩, Fintype.prod_unique, one_smul,
       ← complexIdeleClassMap_ofReal hτ]
     exact congrArg _ (Units.ext (by simp))
+  have hneg : Completion.extensionEmbeddingOfIsReal (hw.liesOver_isReal_under (mk τ) v)
+      (Units.map (Completion.ofReal v).toMonoidHom (-1) : v.Completion) < 0 := by simp
+  have hartin :
+      infiniteLocalArtinAt K L v (Units.map (Completion.ofReal v).toMonoidHom (-1)) ≠ 1 := by
+    rw [infiniteLocalArtinAt_eq_complexConjugationAt v (mk τ) hw hneg, ne_eq,
+      Group.Abelianization.of_eq_one_iff,
+      (commutator_eq_bot_iff_center_eq_top _).2 Subgroup.center_eq_top]
+    simp
   have hb' : realIdeleClassMap v (-1) ∉ N.range := by
-    rw [← globalArtinMap_eq_zero_iff K L IsSepClosed.lift, realIdeleClassMap_apply,
-      IdeleClassGroup.ofCompletion_apply, globalArtinMap_infiniteLocal, ofMul_eq_zero,
-      infiniteLocalArtinAt_eq_complexConjugationAt v (mk τ) hw, Group.Abelianization.of_eq_one_iff]
-    · rw [(commutator_eq_bot_iff_center_eq_top _).2 Subgroup.center_eq_top]
-      simp
-    · simp
+    rwa [← globalArtinMap_eq_zero_iff K L IsSepClosed.lift, realIdeleClassMap_apply,
+      IdeleClassGroup.ofCompletion_apply, globalArtinMap_infiniteLocal, ofMul_eq_zero]
   by_cases ha' : a' ∈ N.range
   · obtain ⟨y, hy⟩ := inv_mem ha'
     exact ⟨y, .inl (by rw [← hN, hy, ← map_mul, inv_mul_cancel, map_one])⟩
@@ -339,7 +343,7 @@ theorem relativeRealWeilMap_injective (hτ' : ¬ComplexEmbedding.IsReal τ) :
   obtain ⟨z, rfl⟩ | ⟨z, rfl⟩ := exists_includeComplex_or_j_mul x
   · rw [relativeRealWeilMap_includeComplex] at hx
     rw [(injective_iff_map_eq_one _).1 (relativeComplexWeilMap_injective hτ') z hx, map_one]
-  · refine absurd (RingHom.ext fun y ↦ ?_) hτ'
+  · refine absurd (ComplexEmbedding.isReal_iff.2 (RingHom.ext fun y ↦ ?_)) hτ'
     have h := apply_rightHom_relativeRealWeilMap hτ (j * includeComplex z) y
     rw [hx] at h
     simpa using h.symm
@@ -355,7 +359,8 @@ theorem map_rightHom_range_relativeRealWeilMap :
   have hz (z : WeilGroupComplex) := rightHom_relativeRealWeilMap_includeComplex hτ z
   rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
   obtain ⟨z, rfl⟩ | ⟨z, rfl⟩ := exists_includeComplex_or_j_mul x
-  · exact hz z ▸ one_mem _
+  · rw [MonoidHom.coe_ofClass, hz]
+    exact one_mem _
   · rw [MonoidHom.coe_ofClass, map_mul, map_mul, hz, mul_one]
     exact Subgroup.mem_zpowers _
 
@@ -521,7 +526,7 @@ private theorem relativeGlobalWeilTransition_relativeRealWeilMap_j_of_isReal {τ
     refine MonoidHom.mem_ker.2 (AlgEquiv.ext fun y ↦ (algebraMap L M).injective (τ.injective ?_))
     rw [AlgEquiv.restrictNormalHom_apply_eq_restrictNormal, AlgEquiv.restrictNormal_commutes, hc.eq,
       AlgEquiv.one_apply]
-    simpa using RingHom.congr_fun hτL y
+    simpa using RingHom.congr_fun (ComplexEmbedding.isReal_iff.1 hτL) y
   let x : q.ker.comap S.rightHom := ⟨relativeRealWeilMap hτ j, hker⟩
   refine ((isTransferHom_relativeGlobalWeilTransition K L M).apply_eq_inl_iff
     (ideleClassExtension_injective L M) x _).2 ?_
