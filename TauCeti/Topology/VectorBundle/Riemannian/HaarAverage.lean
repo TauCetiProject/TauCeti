@@ -18,7 +18,7 @@ import TauCeti.Topology.VectorBundle.Bilinear
 import TauCeti.Topology.VectorBundle.Riemannian.Basic
 import TauCeti.Topology.VectorBundle.Riemannian.Existence
 import TauCeti.Topology.VectorBundle.Riemannian.FiniteDimensional
-import TauCeti.Topology.VectorBundle.Section
+import TauCeti.Topology.VectorBundle.Section.Basic
 
 /-!
 # Invariant Riemannian metrics by Haar averaging

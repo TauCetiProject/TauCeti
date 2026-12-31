@@ -140,10 +140,9 @@ theorem IsNondegenerate.mextDeriv_ne [CompactSpace M] [Nonempty M] [Nontrivial E
   set Z : (x : M) → TangentSpace I x := fun x ↦ h.interiorEquiv.symm α x
   have hZ : ContMDiff I I.tangent ∞ (T% Z) := (h.interiorEquiv.symm α).contMDiff
   have hZ1 : ContMDiff I I.tangent 1 (T% Z) := hZ.of_le (by simp)
-  have hZσ : IsLiouvilleVectorField σ.val Z := by
-    have := isLiouvilleVectorField_mextDeriv_of_interior_eq (α.isSmoothForm.of_le (by simp))
-      (hZ1.mdifferentiable one_ne_zero) (by rw [hα, h.interior_interiorEquiv_symm])
-    rwa [hα] at this
+  have hZσ : IsLiouvilleVectorField σ.val Z :=
+    isLiouvilleVectorField_of_interior_eq (α.isSmoothForm.of_le (by simp))
+      (hZ1.mdifferentiable one_ne_zero) hα (h.interior_interiorEquiv_symm α)
   -- The dimension is `2 n` with `n ≠ 0`, the tangent spaces being symplectic vector spaces.
   obtain ⟨n, hn⟩ : Even (finrank ℝ E) :=
     (h.symplecticFormAt (Classical.arbitrary M)).even_finrank

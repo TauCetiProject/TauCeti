@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Holder.OpenSet.Closure
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
+import TauCeti.Topology.LimUnder
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -15,8 +16,9 @@ import TauCeti.Topology.MetricSpace.Holder
 Precomposition by an affine map sending the source open set into the target open set is a
 bounded linear map on bounded `C^{k,α}` functions. If the linear part is invertible and the
 inverse affine map also sends the target domain into the source domain, this is a continuous
-linear equivalence. For a complete codomain, a convex target domain, and `C^{k+1,α}` functions,
-the extensions to the closures agree under the same change of variables.
+linear equivalence, and the extensions to the closures agree under the same change of variables.
+For a map that need not be invertible, they agree on the closure of the source domain if the
+codomain is complete, the target domain is convex and the functions are `C^{k+1,α}`.
 -/
 
 public noncomputable section
@@ -249,6 +251,26 @@ theorem compAffineCLE_symm_apply (e : E' ≃L[ℝ] E) (c : E)
   rw [← ContinuousLinearEquiv.coe_coe (compAffineCLE e c hmap hinv).symm,
     toContinuousLinearMap_compAffineCLE_symm, compAffineL_apply]
   simp only [ContinuousLinearEquiv.coe_coe]
+
+/-- The extensions to the closures transform by the same change of variables. This holds at every
+point and needs neither convexity nor completeness, because the affine equivalence carries the
+neighbourhoods of `x` within `Ω'` onto those of `c + e x` within `Ω`. -/
+@[simp]
+theorem closureExtend_compAffineCLE (e : E' ≃L[ℝ] E) (c : E)
+    (hmap : MapsTo (fun x ↦ c + e x) Ω' Ω)
+    (hinv : MapsTo (fun y ↦ -e.symm c + e.symm y) Ω Ω')
+    (f : CkHolderSpaceOn k α Ω F) (x : E') :
+    (compAffineCLE e c hmap hinv f).closureExtend x = f.closureExtend (c + e x) := by
+  have himage : (fun y ↦ c + e y) '' (Ω' : Set E') = Ω :=
+    hmap.image_subset.antisymm fun y hy ↦ ⟨_, hinv hy, by simp⟩
+  have hemb : Topology.IsEmbedding fun y ↦ c + e y :=
+    (Homeomorph.addLeft c).isEmbedding.comp e.toHomeomorph.isEmbedding
+  simp only [closureExtend_def, extendFrom]
+  rw [← himage, ← hemb.map_nhdsWithin_eq, ← limUnder_comp]
+  refine limUnder_congr ?_
+  filter_upwards [self_mem_nhdsWithin] with y hy
+  rw [(compAffineCLE e c hmap hinv f).extend_apply_of_mem hy, compAffineCLE_apply,
+    Function.comp_apply, f.extend_apply_of_mem (hmap hy)]
 
 variable [CompleteSpace F]
 

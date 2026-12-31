@@ -24,6 +24,9 @@ an element, with their multiplicities, to those of its image. Mathlib's
 
 ## Main results
 
+* `UniqueFactorizationMonoid.irreducible_of_mem_primeFactors`, `dvd_of_mem_primeFactors` and
+  `finiteMultiplicity_of_mem_primeFactors` in the same namespace: each `p ∈ primeFactors a` is
+  irreducible and divides `a`, with finite multiplicity.
 * `UniqueFactorizationMonoid.card_normalizedFactors_eq_one_iff`: `a` has exactly one normalized
   factor, counted with multiplicity, if and only if `a` is irreducible.
 * `UniqueFactorizationMonoid.isPrimePow_iff_card_primeFactors_eq_one`: a normalized
@@ -33,6 +36,8 @@ an element, with their multiplicities, to those of its image. Mathlib's
   irreducible.
 * `UniqueFactorizationMonoid.normalizedFactors_map_mulEquiv`: normalized factors are compatible
   with multiplicative equivalences that commute with the normalizations.
+* `UniqueFactorizationMonoid.normalizedFactors_gcd`: the normalized factors of the gcd of two
+  nonzero elements are the common ones, each with the smaller of its two multiplicities.
 -/
 
 public section
@@ -40,6 +45,19 @@ public section
 namespace UniqueFactorizationMonoid
 
 variable {α : Type*} [CommMonoidWithZero α] [NormalizationMonoid α] [UniqueFactorizationMonoid α]
+
+/-- Every element of `primeFactors a` is irreducible. -/
+theorem irreducible_of_mem_primeFactors {a p : α} (hp : p ∈ primeFactors a) : Irreducible p :=
+  irreducible_of_normalized_factor p (mem_primeFactors.mp hp)
+
+/-- Every element of `primeFactors a` divides `a`. -/
+theorem dvd_of_mem_primeFactors {a p : α} (hp : p ∈ primeFactors a) : p ∣ a :=
+  dvd_of_mem_normalizedFactors (mem_primeFactors.mp hp)
+
+/-- Every `p ∈ primeFactors a` has finite multiplicity in `a`. -/
+theorem finiteMultiplicity_of_mem_primeFactors {a p : α} (hp : p ∈ primeFactors a) :
+    FiniteMultiplicity p a :=
+  .of_prime_left (irreducible_of_mem_primeFactors hp).prime (by rintro rfl; simp at hp)
 
 /-- An element of a unique factorization monoid has exactly one normalized factor, counted with
 multiplicity, if and only if it is irreducible. -/
@@ -100,5 +118,29 @@ theorem normalizedFactors_map_mulEquiv {β F : Type*} [CommMonoidWithZero β]
   refine normalizedFactors_map_of_forall_mem f ha fun x hx ↦
     ⟨(MulEquiv.irreducible_iff f).mpr (irreducible_of_normalized_factor x hx), ?_⟩
   rw [hf, normalize_normalized_factor x hx]
+
+/-- The normalized factors of a gcd of two nonzero elements are the intersection of their
+multisets of normalized factors: each multiplicity is the minimum of the two. -/
+theorem normalizedFactors_gcd {α : Type*} [CommMonoidWithZero α] [NormalizationMonoid α]
+    [UniqueFactorizationMonoid α] [GCDMonoid α] [DecidableEq α] {a b : α} (ha : a ≠ 0)
+    (hb : b ≠ 0) : normalizedFactors (gcd a b) = normalizedFactors a ∩ normalizedFactors b := by
+  have hab : gcd a b ≠ 0 := gcd_ne_zero_of_left ha
+  refine le_antisymm (Multiset.le_inter
+    ((dvd_iff_normalizedFactors_le_normalizedFactors hab ha).mp (gcd_dvd_left a b))
+    ((dvd_iff_normalizedFactors_le_normalizedFactors hab hb).mp (gcd_dvd_right a b))) ?_
+  -- The product `c` of the common normalized factors is a common divisor.
+  set s := normalizedFactors a ∩ normalizedFactors b
+  have hmem {p : α} (hp : p ∈ s) : p ∈ normalizedFactors a := (Multiset.mem_inter.mp hp).1
+  have hs : normalizedFactors s.prod = s := by
+    rw [normalizedFactors_prod_eq _ fun p hp ↦ irreducible_of_normalized_factor p (hmem hp),
+      Multiset.map_congr rfl fun p hp ↦ normalize_normalized_factor p (hmem hp), Multiset.map_id']
+  have : Nontrivial α := nontrivial_of_ne a 0 ha
+  have hs0 : s.prod ≠ 0 := prod_ne_zero_of_subset_normalizedFactors fun _ ↦ hmem
+  rw [← hs, ← dvd_iff_normalizedFactors_le_normalizedFactors hs0 hab]
+  refine dvd_gcd ?_ ?_
+  · rw [dvd_iff_normalizedFactors_le_normalizedFactors hs0 ha, hs]
+    exact Multiset.inter_le_left
+  · rw [dvd_iff_normalizedFactors_le_normalizedFactors hs0 hb, hs]
+    exact Multiset.inter_le_right
 
 end UniqueFactorizationMonoid

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.HeisenbergModel.OrthogonalSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum.Haar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RealCoordinates
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The Banach space of data of a hermitian space
@@ -51,6 +52,8 @@ finite vacuum.
 * `TauCeti.WeilData.finHeisenbergOp_finHeisenbergOp_of_mem`: `ϱ_f(x) ϱ_f(y) = ϱ_f(x + y)` for
   `x, y ∈ Ôⁿ`, and `TauCeti.WeilData.innerSL_finHeisenbergOp`: the operators `ϱ_f(z)` are
   unitary.
+* `TauCeti.WeilData.finHeisenbergOp_finHeisenbergOp_of_star_dotProduct_mem`:
+  the operators at `x` and `y` compose to the operator at `x + y` when `y* x` is integral.
 * `TauCeti.WeilData.finHeisenbergOp_finHeisenbergOp_eq_smul_swap`:
   `ϱ_f(x) ϱ_f(y) = ψ₀(y* x) · ϱ_f(y) ϱ_f(x)`, for the self-dual character `ψ₀` of `𝔸_f`.
 * `TauCeti.WeilData.selfDualAddChar_eq_one_of_innerSL_ne_zero`: if `ϱ_f(y)` fixes `f` and `u` and
@@ -79,6 +82,7 @@ finite vacuum.
   `T (pr_∞ f) = ∫ e(y) T(ϱ(realVec y) f) dμ_∞(y)` for bounded `T`, and `pr_∞` is idempotent.
 * `TauCeti.WeilData.dataHeisenbergRep_realIntegrated`:
   `ϱ(x) (v ⊗ f) = ϱ(κ⁻¹ x_∞) v ⊗ ϱ(0, x_f) f`.
+* `TauCeti.WeilData.dataVacuum_apply_zero`: the vacuum vector takes the value `1` at `0`.
 
 ## Attribution
 
@@ -113,6 +117,8 @@ span of the translates of the vacuum by representatives are ported from
 `finitePart_le_span_dataHeisenbergRep_finVec` is adapted from
 `New.Parameters.finitePart_le_span_translates` in `src/New/Derivatives/Vacuum/IntegralVacuum.lean`
 of the community repository at `bc0e48a9c6`.
+`dataVacuum_apply_zero` is a step of the Gaussian datum in
+`src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of the community repository at `bc0e48a9c6`.
 
 ## References
 
@@ -252,6 +258,13 @@ theorem innerSL_dataVacuum (s : n → ℤˣ) (u : W.spaceOfData s) :
 /-- The **vacuum vector of the space of data is nonzero**: it takes the value `1` at `0`. -/
 theorem dataVacuum_ne_zero (s : n → ℤˣ) : W.dataVacuum s ≠ 0 :=
   ReproducingModel.vacuum_ne_zero
+
+-- High priority, so that it fires before `dataVacuum_apply` rewrites to `W.adelicVacuum n 0`.
+/-- The vacuum vector of the space of data takes the value `1` at `0`. -/
+@[simp high]
+theorem dataVacuum_apply_zero (s : n → ℤˣ) : W.dataVacuum s 0 = 1 := by
+  rw [dataVacuum_eq]
+  exact ReproducingModel.vacuum_apply_zero
 
 /-- The **Heisenberg representation** of the adelic Heisenberg datum on the space of data:
 `y ↦ ϱ(y)`. -/
@@ -403,19 +416,6 @@ theorem innerSL_finHeisenbergOp (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) (f f' :
     ReproducingModel.innerSL_heisenbergRep, ← mul_assoc, RingHom.id_apply,
     Circle.coe_mul_conj, one_mul]
 
-/-- **The finite Heisenberg operators represent `Ôⁿ`**: `ϱ_f(x) ϱ_f(y) = ϱ_f(x + y)` for integral
-vectors `x` and `y`. -/
-theorem finHeisenbergOp_finHeisenbergOp_of_mem (s : n → ℤˣ) {x y : n → 𝔸ᶠ[E]}
-    (hx : x ∈ piIntegralAdeles (𝓞 E) E n) (hy : y ∈ piIntegralAdeles (𝓞 E) E n)
-    (f : W.spaceOfData s) :
-    W.finHeisenbergOp s x (W.finHeisenbergOp s y f) = W.finHeisenbergOp s (x + y) f := by
-  rw [mem_piIntegralAdeles] at hx hy
-  -- the semicharacter is additive on `Ôⁿ`
-  simp only [finHeisenbergOp_apply, map_smul, dataHeisenbergRep_finVec_dataHeisenbergRep_finVec,
-    finiteDatum_apply, smul_smul,
-    W.semichar_add_of_forall_mem hx hy, Circle.coe_mul]
-  ring_nf
-
 /-- **The composition law of the finite Heisenberg operators**: `ϱ_f(x) ϱ_f(y)` is
 `ϱ_f(x + y)` times the scalar `semi(x) semi(y) β_f(x, y) / semi(x + y)`. -/
 theorem finHeisenbergOp_finHeisenbergOp (s : n → ℤˣ) (x y : n → 𝔸ᶠ[E]) (f : W.spaceOfData s) :
@@ -428,6 +428,32 @@ theorem finHeisenbergOp_finHeisenbergOp (s : n → ℤˣ) (x y : n → 𝔸ᶠ[E
   have h := Circle.coe_ne_zero (W.semichar (x + y))
   rw [Circle.coe_div, Circle.coe_mul]
   field_simp
+
+/-- If the finite Hermitian pairing `y* x` is integral, composing the finite Heisenberg
+operators at `x` and `y` gives the operator at `x + y`. -/
+theorem finHeisenbergOp_finHeisenbergOp_of_star_dotProduct_mem (s : n → ℤˣ)
+    {x y : n → 𝔸ᶠ[E]} (hxy : star y ⬝ᵥ x ∈ integralAdeles (𝓞 E) E)
+    (f : W.spaceOfData s) :
+    W.finHeisenbergOp s x (W.finHeisenbergOp s y f) = W.finHeisenbergOp s (x + y) f := by
+  have htrace : algebraMap E 𝔸ᶠ[E] (star W.traceOne) ∈ integralAdeles (𝓞 E) E := by
+    rw [algebraMap_star_comm, star_mem_integralAdeles_iff]
+    exact W.algebraMap_traceOne_mem_integralAdeles
+  have hchar := W.selfDualAddChar_eq_one_of_mem (mul_mem htrace hxy)
+  have h := W.semichar_mul_semichar_mul_finiteDatum_mul_semichar x y
+  rw [hchar, Circle.coe_one, mul_one, pow_two] at h
+  have hscalar := mul_right_cancel₀ (Circle.coe_ne_zero (W.semichar (x + y))) h
+  rw [finHeisenbergOp_finHeisenbergOp, Circle.coe_div, Circle.coe_mul, div_mul_eq_mul_div,
+    hscalar, div_self (Circle.coe_ne_zero _), one_smul]
+
+/-- The finite Heisenberg operators of two integral vectors compose to the operator of their
+sum. -/
+theorem finHeisenbergOp_finHeisenbergOp_of_mem (s : n → ℤˣ) {x y : n → 𝔸ᶠ[E]}
+    (hx : x ∈ piIntegralAdeles (𝓞 E) E n) (hy : y ∈ piIntegralAdeles (𝓞 E) E n)
+    (f : W.spaceOfData s) :
+    W.finHeisenbergOp s x (W.finHeisenbergOp s y f) = W.finHeisenbergOp s (x + y) f :=
+  W.finHeisenbergOp_finHeisenbergOp_of_star_dotProduct_mem s
+    (TauCeti.dotProduct_mem (forall_star_apply_mem_integralAdeles_iff.2 (mem_piIntegralAdeles.1 hy))
+      (mem_piIntegralAdeles.1 hx)) f
 
 /-- **Twisted commutation of the finite Heisenberg operators**:
 `ϱ_f(x) ϱ_f(y) = ψ₀(y* x) · ϱ_f(y) ϱ_f(x)`, where `y* x = Σ_i conj y_i x_i`. -/

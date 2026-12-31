@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.Embedding.Restriction
+public import Mathlib.Algebra.Homology.ShortComplex.Exact
 public import Mathlib.Algebra.Homology.Single
 
 /-!
@@ -18,7 +20,8 @@ results about a restricted complex to be compared with the corresponding restric
 mapped complex.
 
 It also restricts single complexes: an object placed in a degree `e.f i` of the image of the
-embedding restricts to the same object placed in degree `i`.
+embedding restricts to the same object placed in degree `i`. A degreewise splitting of a short
+complex of homological complexes restricts to one of the restricted short complex.
 
 ## Main results
 
@@ -27,6 +30,9 @@ embedding restricts to the same object placed in degree `i`.
 * `HomologicalComplex.restrictionSingleIso`: the restriction of the single complex `X[i']` along
   an embedding `e` with `e.f i = i'` is the single complex `X[i]`. This is the restriction
   counterpart of Mathlib's `HomologicalComplex.extendSingleIso`.
+* `ComplexShape.Embedding.splittingRestriction`: the restriction of a degreewise split short complex
+  is degreewise split. This is the restriction counterpart of Mathlib's
+  `ComplexShape.Embedding.splittingExtend`.
 -/
 
 public section
@@ -71,6 +77,33 @@ theorem mapRestrictionIso_inv_f
     (e.mapRestrictionIso F K).inv.f i = 𝟙 (F.obj (K.X (e.f i))) := by
   rw [mapRestrictionIso]
   rfl
+
+section Splitting
+
+variable {C ι ι' : Type*} [Category* C] [Preadditive C] {c : ComplexShape ι} {c' : ComplexShape ι'}
+  (e : c.Embedding c') [e.IsRelIff] {S : ShortComplex (HomologicalComplex C c')}
+  (σ : ∀ i', (S.map (HomologicalComplex.eval C c' i')).Splitting)
+
+/-- If a short complex `S` of homological complexes is split in every degree, then so is its
+restriction along an embedding `e` of complex shapes: the splitting in degree `i` is that of `S` in
+degree `e.f i`. -/
+def splittingRestriction (i : ι) :
+    ((S.map (e.restrictionFunctor C)).map (HomologicalComplex.eval C c i)).Splitting :=
+  -- The terms and maps of a restricted complex in degree `i` are, by definition of
+  -- `HomologicalComplex.restriction`, those of the complex in degree `e.f i`.
+  σ (e.f i)
+
+/-- The retraction of the restricted splitting in degree `i` is that of `σ` in degree `e.f i`. -/
+@[simp]
+theorem splittingRestriction_r (i : ι) : (e.splittingRestriction σ i).r = (σ (e.f i)).r :=
+  (rfl)
+
+/-- The section of the restricted splitting in degree `i` is that of `σ` in degree `e.f i`. -/
+@[simp]
+theorem splittingRestriction_s (i : ι) : (e.splittingRestriction σ i).s = (σ (e.f i)).s :=
+  (rfl)
+
+end Splitting
 
 end ComplexShape.Embedding
 

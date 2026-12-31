@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.Full
 public import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.One
 public import TauCeti.AlgebraicGeometry.ModularCurve.NaiveLevel
 public import TauCeti.AlgebraicGeometry.ModularCurve.YOne.Basic
+import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Rank
 import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
@@ -39,7 +40,7 @@ This file compares the integral Drinfeld moduli problems `[Γ₁(N)]` (`ModuliPr
    `[Γ(N)] ⟶ [Γ(N)]_naive` (`ModuliProblem.gammaToGammaNaive`) and the isomorphism
    `[Γ(N)] ≅ [Γ(N)]_naive` (`ModuliProblem.gammaIsoGammaNaive`). Over such a base, `[Γ(N)]`
    therefore inherits from `[Γ(N)]_naive` freeness of the `GL₂(ℤ/Nℤ)`-action over nonempty bases
-   (`ModuliProblem.eq_one_of_gammaAction_hom_app_eq_self`), rigidity for `N ≥ 3`
+   (`ModuliProblem.actsFreely_gammaAction`), rigidity for `N ≥ 3`
    (`ModuliProblem.isRigid_gamma`), and étaleness over `Ell/B`
    (`ModuliProblem.hasProperty_etale_gammaRelRepData`), making `[Γ(N)]` finite étale over
    `Ell/B` together with `ModuliProblem.hasProperty_isFinite_gammaRelRepData`.
@@ -48,6 +49,8 @@ This file compares the integral Drinfeld moduli problems `[Γ₁(N)]` (`ModuliPr
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneToGammaOneNaive B N hN`: the morphism from
   Drinfeld to naive `[Γ₁(N)]`-structures over a base `B` on which `N` is invertible.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveToGammaOne B N hN`: the morphism
+  `(P, Q) ↦ Q` from naive `[Γ(N)]`-structures to Drinfeld `[Γ₁(N)]`-structures over such a base.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveToGamma B N`: the morphism from naive to
   Drinfeld `[Γ(N)]`-structures over an arbitrary base `B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaToGammaNaive B N hN` and
@@ -60,6 +63,8 @@ This file compares the integral Drinfeld moduli problems `[Γ₁(N)]` (`ModuliPr
   naive structure of a point `P` of exact order `N` sends `a` to `aP`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isIso_gammaOneToGammaOneNaive`: the comparison is an
   isomorphism.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveAction_hom_comp_gammaNaiveToGammaOne`: on the
+  point `Q`, an upper triangular matrix acts by the diamond operator of its first diagonal entry.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneRepresentableBy`: `Y₁(N)` represents the
   Drinfeld problem for `N ≥ 4` invertible on the base.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_gammaOne`: where `N` is invertible on `B`,
@@ -72,10 +77,14 @@ This file compares the integral Drinfeld moduli problems `[Γ₁(N)]` (`ModuliPr
   is étale over its base.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_etale_gammaOneRelRepData`: where `N` is
   invertible on `B`, `[Γ₁(N)]` is étale over `Ell/B` (Katz–Mazur 3.7.1).
+* `TauCeti.AlgebraicGeometry.ModuliProblem.actsFreely_gammaOneDiamond`: where `N` is invertible on
+  `B`, the diamond operators act freely on `[Γ₁(N)]` over a nonempty base.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.finrank_gammaOne_rep_hom`: where `N` is invertible on
+  `B`, `[Γ₁(N)]` has rank `J₂(N) = N² ∏_{p ∣ N} (1 - p⁻²)` over `Ell/B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveAction_hom_comp_gammaNaiveToGamma` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.gammaAction_hom_comp_gammaToGammaNaive`: the comparison
   morphisms between `[Γ(N)]` and `[Γ(N)]_naive` are `GL₂(ℤ/Nℤ)`-equivariant.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.eq_one_of_gammaAction_hom_app_eq_self`: where `N` is
+* `TauCeti.AlgebraicGeometry.ModuliProblem.actsFreely_gammaAction`: where `N` is
   invertible on `B`, `GL₂(ℤ/Nℤ)` acts freely on `[Γ(N)]` over a nonempty base.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_gamma`: where `N` is invertible on `B`,
   `[Γ(N)]` is rigid for `N ≥ 3` (Katz–Mazur 2.7.2).
@@ -195,6 +204,42 @@ theorem gammaOneEquiv_inv_gammaOneToGammaOneNaive_app (X : EllObj B)
   simpa only [NatIso.isIso_inv_app,
     naiveLevelEquiv_gammaOneToGammaOneNaive_app_one] using hp
 
+variable (B N) in
+/-- **The point projection `[Γ(N)] ⟶ [Γ₁(N)]`** to Drinfeld structures, where `N` is invertible: it
+sends a basis `(P, Q)` of the `N`-torsion to the point `Q`, which has exact order `N`. -/
+noncomputable def gammaNaiveToGammaOne (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
+    gammaNaive B N ⟶ gammaOne B N :=
+  gammaNaiveToGammaOneNaive B N ≫ inv (gammaOneToGammaOneNaive B N hN)
+
+/-- The point projection to Drinfeld structures followed by the comparison with naive structures is
+the point projection to naive structures. -/
+@[reassoc (attr := simp)]
+theorem gammaNaiveToGammaOne_comp_gammaOneToGammaOneNaive :
+    gammaNaiveToGammaOne B N hN ≫ gammaOneToGammaOneNaive B N hN =
+      gammaNaiveToGammaOneNaive B N := by
+  simp [gammaNaiveToGammaOne]
+
+/-- The Drinfeld point of exact order `N` of a basis `(P, Q)` is `Q`. -/
+@[simp]
+theorem gammaOneEquiv_gammaNaiveToGammaOne_app (X : EllObj B) (α : (gammaNaive B N).obj (op X)) :
+    (gammaOneEquiv X ((gammaNaiveToGammaOne B N hN).app (op X) α)).val =
+      (naiveLevelEquiv X α).val (.ofAdd (0, 1)) := by
+  simp [gammaNaiveToGammaOne]
+
+/-- **An upper triangular matrix acts on `Q` by its first diagonal entry.** For
+`g = !![a, b; 0, d]`, the second vector of the basis `(P, Q)ᵀ · g` is `aQ`, so on `[Γ₁(N)]` the
+matrix `g` induces the diamond operator of `a`. -/
+@[reassoc (attr := simp)]
+theorem gammaNaiveAction_hom_comp_gammaNaiveToGammaOne (g : GL2Borel (ZMod N)) :
+    (gammaNaiveAction B N (.op g)).asIso.hom ≫ gammaNaiveToGammaOne B N hN =
+      gammaNaiveToGammaOne B N hN ≫ gammaOneDiamondHom (GL2Borel.diag g).1 := by
+  refine gammaOne_hom_ext fun X α ↦ ?_
+  have hg := GL2Borel.mem_iff.mp g.property
+  have h : (.ofAdd (0, g.val 0 0) : Multiplicative (ZMod N × ZMod N)) =
+      .ofAdd (0, 1) ^ ((g.val 0 0).cast : ℤ) := by
+    simp [← ofAdd_zsmul]
+  simp [Matrix.adjugate_fin_two, hg, h]
+
 /-- For `N ≥ 4` invertible on `B`, the existing fine curve `Y₁(N)` also represents the
 integral Drinfeld `[Γ₁(N)]` problem restricted to `B`. -/
 noncomputable def gammaOneRepresentableBy (h4 : 4 ≤ N) :
@@ -224,6 +269,21 @@ invertible, `[Γ₁(N)]` maps to the rigid naive problem `[Γ₁(N)]_naive`
 theorem isRigid_gammaOne (hN : ∀ b : B, (N : B.residueField b) ≠ 0) (hN4 : 4 ≤ N) :
     (gammaOne B N).IsRigid :=
   (isRigid_gammaOneNaive B N hN4).of_hom (gammaOneToGammaOneNaive B N hN)
+
+omit [NeZero N] in
+/-- **Where `N` is invertible, `(ℤ/Nℤ)ˣ` acts freely on `[Γ₁(N)]` by the diamond operators**: over a
+nonempty base, `aP = P` for a point `P` of exact order `N` only if `a = 1`. -/
+theorem actsFreely_gammaOneDiamond (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
+    ActsFreely (gammaOneDiamond B N) := by
+  refine actsFreely_iff.mpr fun X ⟨x⟩ a α h ↦ ?_
+  have : NeZero N := ⟨fun h ↦ hN (X.structureMap x) (by simp [h])⟩
+  refine Units.ext <| Multiplicative.ofAdd.injective <|
+    (naiveLevelEquiv X ((gammaOneToGammaOneNaive B N hN).app _ α)).property.injective ?_
+  replace h := congrArg (fun α ↦ (gammaOneEquiv X α).val) h
+  rw [gammaOneDiamond_asIso_hom, gammaOneEquiv_gammaOneDiamondHom_app, ZMod.cast_eq_val,
+    zpow_natCast] at h
+  exact (naiveLevelEquiv_gammaOneToGammaOneNaive_app_apply X α _).trans
+    (h.trans (naiveLevelEquiv_gammaOneToGammaOneNaive_app_one X α).symm)
 
 /-! ### `[Γ(N)]` and `[Γ(N)]_naive` -/
 
@@ -346,15 +406,10 @@ theorem gammaAction_hom_comp_gammaToGammaNaive (g : (GL (Fin 2) (ZMod N))ᵐᵒ�
   simp
 
 /-- **Where `N` is invertible, `GL₂(ℤ/Nℤ)` acts freely on `[Γ(N)]` over a nonempty base.** -/
-theorem eq_one_of_gammaAction_hom_app_eq_self {X : EllObj B} [Nonempty X.base]
-    (hN : ∀ b : B, (N : B.residueField b) ≠ 0) {g : (GL (Fin 2) (ZMod N))ᵐᵒᵖ}
-    {α : (gamma B N).obj (op X)} (h : (gammaAction B N g).asIso.hom.app (op X) α = α) :
-    g = 1 := by
-  apply eq_one_of_gammaNaiveAction_hom_app_eq_self (α := (gammaToGammaNaive B N hN).app (op X) α)
-  have h' := congrArg ((gammaToGammaNaive B N hN).app (op X)) h
-  have hcomp := congrArg (fun f : gamma B N ⟶ gammaNaive B N ↦ f.app (op X) α)
-    (gammaAction_hom_comp_gammaToGammaNaive (hN := hN) g)
-  exact hcomp.symm.trans h'
+theorem actsFreely_gammaAction (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
+    ActsFreely (gammaAction B N) :=
+  .of_hom (gammaToGammaNaive B N hN) gammaAction_hom_comp_gammaToGammaNaive
+    actsFreely_gammaNaiveAction
 
 variable (B N) in
 /-- **`[Γ(N)]` is rigid for `N ≥ 3` where `N` is invertible** (Katz–Mazur, 2.7.2). Over a base `B`
@@ -428,6 +483,22 @@ theorem hasProperty_etale_gammaOneRelRepData (N : ℕ) (hN : ∀ b : B, (N : B.r
     (gammaOneRelRepData B N).HasProperty @Etale :=
   (RelRepData.hasProperty_iff _).mpr fun X ↦ etale_gammaOneRelRepData_rep_hom X fun _ ↦
     X.structureMap.natCast_residueField_ne_zero_iff.mpr (hN _)
+
+/-- **The rank of `[Γ₁(N)]`.** Where `N` is invertible on `B`, every scheme representing `[Γ₁(N)]`
+over an object `(E/S)` of `Ell/B` has rank `J₂(N) = N² ∏_{p ∣ N} (1 - p⁻²)` over `S`, the number of
+points of exact order `N` in each geometric fibre. -/
+theorem finrank_gammaOne_rep_hom (hN : ∀ b : B, (N : B.residueField b) ≠ 0)
+    (D : (gammaOne B N).RelRepData) (X : EllObj B) (s : X.base) :
+    ((D.rep X).hom.finrank s : ℤ) = ArithmeticFunction.jordanTotient 2 N := by
+  have : NeZero N := ⟨fun h ↦ hN (X.structureMap s) (by simp [h])⟩
+  refine D.finrank_rep_hom_eq
+    ((D.hasProperty_congr _ _).mpr (hasProperty_isFinite_gammaOneRelRepData B N))
+    ((D.hasProperty_congr _ _).mpr (hasProperty_etale_gammaOneRelRepData B N hN))
+    (fun {K} _ _ b E ↦ ?_) X s
+  obtain ⟨p⟩ : Nonempty (Spec (.of K)) := inferInstance
+  rw [Nat.card_congr (gammaOneEquiv _)]
+  exact E.natCard_isOfExactOrder <| (Spec.natCast_residueField_ne_zero_iff p).mp
+    (b.natCast_residueField_ne_zero_iff.mpr (hN _))
 
 end ModuliProblem
 

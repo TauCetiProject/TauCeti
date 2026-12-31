@@ -17,7 +17,9 @@ Then the simultaneous problem `(𝒫, 𝒬)`, the product presheaf `𝒫 ⊗ �
 represented by the base change of `E_U` to the representing scheme `𝒫_U = 𝒫_{E_U/M}`
 (`ModuliProblem.RelRepData.tensorRepresentableBy`). The universal object carries the universal
 `𝒫`-structure of `𝒫_U` (`ModuliProblem.RelRepData.universal`) and the pull-back of the universal
-`𝒬`-structure of `U`.
+`𝒬`-structure of `U`. Conversely, if an object `W` represents the pairs of a `𝒫`-structure and an
+arrow to `X = (E/S)`, then the base of `W` represents the fibre `T ↦ 𝒫(E_T/T)` of `𝒫` over `X`
+(`ModuliProblem.fibreRepresentableBy`).
 
 These are the formal steps in Katz and Mazur's passage from relative representability to
 representability. For a rigidifying problem `δ` represented by an object over an affine base, the
@@ -27,10 +29,9 @@ monomorphism to `𝕄(𝒫, δ) ×_B 𝕄(𝒫, δ)` through its two projections
 (`ModuliProblem.IsRigid.mono_pullback_lift`). Thus `𝕄(𝒫, δ, δ)` is a relation on `𝕄(𝒫, δ)`, and
 Katz and Mazur represent `𝒫` by the quotient of `𝕄(𝒫, δ)` by this relation.
 
-The proof uses that every arrow `g : X ⟶ U` of `Ell/B` exhibits `X` as the base change of `U` along
-`g.base` (`EllObj.isoBaseChange`). Under this identification a `𝒫`-structure on `X` is a morphism
-`X.base ⟶ 𝒫_U` over `g.base`, and an arrow `X ⟶ U_{𝒫_U}` lifting `g` is the same datum, since the
-projection `U_{𝒫_U} ⟶ U` is cartesian.
+The proof applies the criterion `ModuliProblem.representableByBaseChange` to the projection
+`𝒫 ⊗ 𝒬 ⟶ 𝒬`: over a base change `U_T`, a pair whose `𝒬`-structure is the pull-back of the universal
+one is a `𝒫`-structure on `U_T`, that is, a morphism `T ⟶ 𝒫_U` over `M`.
 
 ## Main definitions
 
@@ -39,6 +40,8 @@ projection `U_{𝒫_U} ⟶ U` is cartesian.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.rigidification`: for a relatively
   representable `𝒬`, the arrow classifying a given `𝒫`-structure on `X` together with the universal
   `𝒬`-structure on `X`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.fibreRepresentableBy`: an object representing the pairs
+  of a `𝒫`-structure and an arrow to `X` represents the fibre of `𝒫` over `X`.
 
 ## Main results
 
@@ -81,92 +84,6 @@ variable (D : P.RelRepData)
 
 variable {U : EllObj B} (R : Q.RepresentableBy U)
 
-/-- The pair of level structures attached to an arrow `f : X ⟶ U_{𝒫_U}`: the pull-back of the
-universal `𝒫`-structure, and the `𝒬`-structure classifying the composite of `f` with the
-projection to `U`. -/
-private noncomputable def tensorMap {X : EllObj B} (f : X ⟶ U.baseChangeFunctor.obj (D.rep U)) :
-    (P ⊗ Q).obj (op X) :=
-  (P.map f.op (D.universal U), R.homEquiv (f ≫ U.baseChangeFunctorHom (D.rep U)))
-
-private theorem tensorMap_comp {X X' : EllObj B} (f : X ⟶ X')
-    (g : X' ⟶ U.baseChangeFunctor.obj (D.rep U)) :
-    D.tensorMap R (f ≫ g) = (P ⊗ Q).map f.op (D.tensorMap R g) := by
-  rw [Functor.Monoidal.tensorObj_map_apply, tensorMap, tensorMap, Category.assoc, R.homEquiv_comp,
-    op_comp, Functor.map_comp_apply]
-
-/-- The morphism of bases of an arrow `f : X ⟶ U_{𝒫_U}`, as a morphism to `𝒫_U` of schemes over
-`U.base`, where `X.base` lies over `U.base` through the composite `g` of `f` with the projection
-to `U`. -/
-private noncomputable def overHom {X : EllObj B} {g : X ⟶ U}
-    (f : X ⟶ U.baseChangeFunctor.obj (D.rep U)) (hf : f ≫ U.baseChangeFunctorHom (D.rep U) = g) :
-    Over.mk g.base ⟶ D.rep U :=
-  Over.homMk f.base (by
-    subst hf
-    simp only [EllObj.comp_base, EllObj.baseChangeFunctorHom_base, Over.mk_hom]
-    -- the two sides differ only in the source of `f.base`, which is `X.base` by definition
-    rfl)
-
-private theorem overHom_left {X : EllObj B} {g : X ⟶ U}
-    (f : X ⟶ U.baseChangeFunctor.obj (D.rep U)) (hf : f ≫ U.baseChangeFunctorHom (D.rep U) = g) :
-    (D.overHom f hf).left = f.base :=
-  (rfl)
-
-/-- An arrow `f : X ⟶ U_{𝒫_U}` lifting `g : X ⟶ U` is the identification `EllObj.isoBaseChange g`
-of `X` with the base change of `U` along `g.base`, followed by the base change of its morphism of
-bases. -/
-private theorem eq_isoBaseChange_hom_comp {X : EllObj B} {g : X ⟶ U}
-    (f : X ⟶ U.baseChangeFunctor.obj (D.rep U)) (hf : f ≫ U.baseChangeFunctorHom (D.rep U) = g) :
-    f = (EllObj.isoBaseChange g).hom ≫ U.baseChangeFunctor.map (D.overHom f hf) :=
-  EllObj.hom_ext_of_comp (U.baseChangeFunctorHom (D.rep U)) (by simp [hf])
-    (by
-      rw [EllObj.comp_base, EllObj.isoBaseChange_hom_base, EllObj.baseChangeFunctor_map_base,
-        overHom_left]
-      exact (Category.id_comp _).symm)
-
-/-- Along the identification `EllObj.isoBaseChange g`, the pull-back of the universal
-`𝒫`-structure along a lift `f` of `g` is the `𝒫`-structure classified by the morphism of bases
-of `f`. -/
-private theorem map_universal_eq {X : EllObj B} {g : X ⟶ U}
-    (f : X ⟶ U.baseChangeFunctor.obj (D.rep U)) (hf : f ≫ U.baseChangeFunctorHom (D.rep U) = g) :
-    P.map f.op (D.universal U) =
-      P.map (EllObj.isoBaseChange g).hom.op ((D.representableBy U).homEquiv (D.overHom f hf)) := by
-  conv_lhs => rw [D.eq_isoBaseChange_hom_comp f hf]
-  rw [op_comp, Functor.map_comp_apply]
-  rw [(D.representableBy U).homEquiv_eq, D.representableBy_homEquiv_id, ModuliProblem.fibre_map]
-  -- The two sides differ only by definitional unfolding: the right side still writes
-  -- `(D.overHom f hf).op.unop` for `D.overHom f hf`, and types its coercion to a function through
-  -- `(P.fibre U).obj`, which is `P.obj ∘ U.baseChangeFunctor.op` by definition of `fibre`.
-  rfl
-
-private theorem tensorMap_injective {X : EllObj B} :
-    Function.Injective (D.tensorMap R (X := X)) := by
-  intro f f' h
-  have h₁ : P.map f.op (D.universal U) = P.map f'.op (D.universal U) := congrArg Prod.fst h
-  have h₂ : f ≫ U.baseChangeFunctorHom (D.rep U) = f' ≫ U.baseChangeFunctorHom (D.rep U) :=
-    R.homEquiv.injective (congrArg Prod.snd h)
-  refine EllObj.hom_ext_of_comp (U.baseChangeFunctorHom (D.rep U)) h₂ ?_
-  rw [D.map_universal_eq f rfl, D.map_universal_eq f' h₂.symm] at h₁
-  exact congrArg CommaMorphism.left ((D.representableBy U).homEquiv.injective
-    ((P.mapIso (EllObj.isoBaseChange _).op).toEquiv.injective h₁))
-
-private theorem tensorMap_surjective {X : EllObj B} :
-    Function.Surjective (D.tensorMap R (X := X)) := by
-  rintro ⟨α, β⟩
-  obtain ⟨g, rfl⟩ := R.homEquiv.surjective β
-  obtain ⟨k, hk⟩ := (D.representableBy U).homEquiv.surjective
-    (P.map (EllObj.isoBaseChange g).inv.op α)
-  have hg : ((EllObj.isoBaseChange g).hom ≫ U.baseChangeFunctor.map k) ≫
-      U.baseChangeFunctorHom (D.rep U) = g := by
-    simp
-  have hk' : D.overHom _ hg = k := by
-    ext
-    rw [overHom_left, EllObj.comp_base, EllObj.isoBaseChange_hom_base,
-      EllObj.baseChangeFunctor_map_base]
-    exact Category.id_comp _
-  refine ⟨(EllObj.isoBaseChange g).hom ≫ U.baseChangeFunctor.map k, ?_⟩
-  rw [tensorMap, D.map_universal_eq _ hg, hk', hk, ← Functor.map_comp_apply, ← op_comp,
-    Iso.hom_inv_id, op_id, Functor.map_id_apply, hg]
-
 /-- **The simultaneous problem with a representable problem is representable.** If `𝒫` is
 relatively representable and `𝒬` is represented by an object `U = (E_U/M)` of `Ell/B`, then the
 simultaneous problem `(𝒫, 𝒬)`, the product presheaf `𝒫 ⊗ 𝒬`, is represented by the base change of
@@ -174,9 +91,17 @@ simultaneous problem `(𝒫, 𝒬)`, the product presheaf `𝒫 ⊗ 𝒬`, is re
 formed by the pull-back of the universal `𝒫`-structure along `f` and the `𝒬`-structure classifying
 the composite of `f` with the projection to `U` (`tensorRepresentableBy_homEquiv`). -/
 noncomputable def tensorRepresentableBy :
-    (P ⊗ Q).RepresentableBy (U.baseChangeFunctor.obj (D.rep U)) where
-  homEquiv := Equiv.ofBijective (D.tensorMap R) ⟨D.tensorMap_injective R, D.tensorMap_surjective R⟩
-  homEquiv_comp f g := D.tensorMap_comp R f g
+    (P ⊗ Q).RepresentableBy (U.baseChangeFunctor.obj (D.rep U)) :=
+  representableByBaseChange (snd P Q) R (D.universal U, R.homEquiv (U.baseChangeFunctorHom _))
+    (Functor.Monoidal.snd_app_apply _) fun T α hα ↦ by
+      obtain ⟨k, hk, huniq⟩ := (D.representableBy U).homEquiv.bijective.existsUnique α.1
+      rw [Functor.Monoidal.snd_app_apply] at hα
+      refine ⟨k, Prod.ext ?_ ?_, fun k' hk' ↦ huniq k' ?_⟩
+      · rw [Functor.Monoidal.tensorObj_map_apply_fst, D.map_baseChangeFunctor_map_universal, hk]
+      · rw [Functor.Monoidal.tensorObj_map_apply_snd, ← R.homEquiv_comp,
+          EllObj.baseChangeFunctor_map_baseChangeFunctorHom, hα]
+      · exact (D.map_baseChangeFunctor_map_universal k').symm.trans <|
+          (Functor.Monoidal.tensorObj_map_apply_fst _ _).symm.trans (congrArg Prod.fst hk')
 
 /-- The bijection of `tensorRepresentableBy` sends an arrow `f : X ⟶ U_{𝒫_U}` to the pull-back of
 the universal `𝒫`-structure along `f`, paired with the `𝒬`-structure classifying the composite of
@@ -184,8 +109,9 @@ the universal `𝒫`-structure along `f`, paired with the `𝒬`-structure class
 theorem tensorRepresentableBy_homEquiv {X : EllObj B}
     (f : X ⟶ U.baseChangeFunctor.obj (D.rep U)) :
     (D.tensorRepresentableBy R).homEquiv f =
-      (P.map f.op (D.universal U), R.homEquiv (f ≫ U.baseChangeFunctorHom (D.rep U))) :=
-  (rfl)
+      (P.map f.op (D.universal U), R.homEquiv (f ≫ U.baseChangeFunctorHom (D.rep U))) := by
+  rw [tensorRepresentableBy, representableByBaseChange_homEquiv,
+    Functor.Monoidal.tensorObj_map_apply, R.homEquiv_comp]
 
 /-- **The universal rigidification of a level structure.** Let `𝒬` be relatively representable, let
 `V` represent the simultaneous problem `(𝒫, 𝒬)`, and let `α` be a `𝒫`-structure on `X`. This is
@@ -206,6 +132,109 @@ theorem homEquiv_rigidification (D : Q.RelRepData) {V : EllObj B}
   R.homEquiv.apply_symm_apply _
 
 end RelRepData
+
+/-! ### Fibres from simultaneous problems -/
+
+section FibreRepresentableBy
+
+variable {X W : EllObj B} {g : W ⟶ X} {p : W.base ⟶ X.base} (hp : g.base = p)
+
+/-- The arrow `X_T ⟶ W` over `X` given by a morphism from `T` to the base of `W`. -/
+private noncomputable def fibreLift {T : Over X.base} (t : T ⟶ Over.mk p) :
+    X.baseChangeFunctor.obj T ⟶ W :=
+  EllObj.Hom.lift g (X.baseChangeFunctorHom T) t.left
+    ((congrArg (t.left ≫ ·) hp).trans ((Over.w t).trans (EllObj.baseChangeFunctorHom_base T).symm))
+
+private theorem fibreLift_base {T : Over X.base} (t : T ⟶ Over.mk p) :
+    (fibreLift hp t).base = t.left :=
+  EllObj.Hom.lift_base _ _ _ _
+
+private theorem fibreLift_comp {T : Over X.base} (t : T ⟶ Over.mk p) :
+    fibreLift hp t ≫ g = X.baseChangeFunctorHom T :=
+  EllObj.Hom.lift_comp _ _ _ _
+
+private theorem eq_fibreLift {T : Over X.base} {t : T ⟶ Over.mk p}
+    {f : X.baseChangeFunctor.obj T ⟶ W} (hf : f ≫ g = X.baseChangeFunctorHom T)
+    (ht : f.base = t.left) : f = fibreLift hp t :=
+  EllObj.Hom.eq_lift _ _ _ _ _ hf ht
+
+variable (R : (P ⊗ yoneda.obj X ⋙ uliftFunctor.{u + 1}).RepresentableBy W)
+  (hg : (R.homEquiv (𝟙 W)).2 = ⟨g⟩)
+
+include hg in
+private theorem homEquiv_snd {Y : EllObj B} (f : Y ⟶ W) : (R.homEquiv f).2 = ⟨f ≫ g⟩ := by
+  rw [R.homEquiv_eq, Functor.Monoidal.tensorObj_map_apply_snd, hg]
+  -- the presheaf `yoneda.obj X ⋙ uliftFunctor` acts on `⟨g⟩` by composition, by definition
+  rfl
+
+include hg in
+private theorem homEquiv_symm_comp {Y : EllObj B} (α : P.obj (op Y)) (a : Y ⟶ X) :
+    R.homEquiv.symm (α, ⟨a⟩) ≫ g = a := by
+  have h := homEquiv_snd R hg (R.homEquiv.symm (α, ⟨a⟩))
+  rw [Equiv.apply_symm_apply] at h
+  exact (ULift.up_injective h).symm
+
+/-- The morphism from `T` to the base of `W` given by a `𝒫`-structure on `X_T`. -/
+private noncomputable def fibrePoint {T : Over X.base}
+    (α : P.obj (op (X.baseChangeFunctor.obj T))) : T ⟶ Over.mk p :=
+  Over.homMk (R.homEquiv.symm (α, ⟨X.baseChangeFunctorHom T⟩)).base <|
+    (congrArg (_ ≫ ·) hp).symm.trans <|
+      (congrArg EllObj.Hom.base (homEquiv_symm_comp R hg α (X.baseChangeFunctorHom T))).trans
+        (EllObj.baseChangeFunctorHom_base T)
+
+private theorem fibrePoint_left {T : Over X.base} (α : P.obj (op (X.baseChangeFunctor.obj T))) :
+    (fibrePoint hp R hg α).left = (R.homEquiv.symm (α, ⟨X.baseChangeFunctorHom T⟩)).base :=
+  Over.homMk_left _ _
+
+private theorem fibreLift_fibrePoint {T : Over X.base}
+    (α : P.obj (op (X.baseChangeFunctor.obj T))) :
+    fibreLift hp (fibrePoint hp R hg α) = R.homEquiv.symm (α, ⟨X.baseChangeFunctorHom T⟩) :=
+  (eq_fibreLift hp (homEquiv_symm_comp R hg α _) (fibrePoint_left hp R hg α).symm).symm
+
+private theorem fibrePoint_homEquiv_fibreLift {T : Over X.base} (t : T ⟶ Over.mk p) :
+    fibrePoint hp R hg (R.homEquiv (fibreLift hp t)).1 = t := by
+  have h : R.homEquiv.symm ((R.homEquiv (fibreLift hp t)).1, ⟨X.baseChangeFunctorHom T⟩) =
+      fibreLift hp t := by
+    refine R.homEquiv.symm_apply_eq.mpr (Prod.ext rfl ?_)
+    rw [homEquiv_snd R hg, fibreLift_comp]
+  ext1
+  exact (fibrePoint_left hp R hg _).trans <|
+    (congrArg EllObj.Hom.base h).trans (fibreLift_base hp t)
+
+private theorem fibreLift_naturality {T T' : Over X.base} (k : T ⟶ T') (t : T' ⟶ Over.mk p) :
+    fibreLift hp (k ≫ t) = X.baseChangeFunctor.map k ≫ fibreLift hp t :=
+  (eq_fibreLift hp (by rw [Category.assoc, fibreLift_comp,
+    EllObj.baseChangeFunctor_map_baseChangeFunctorHom]) (by
+      rw [EllObj.comp_base, fibreLift_base, EllObj.baseChangeFunctor_map_base, Over.comp_left]
+      -- the composites are typed through `T'.left` and through the base of
+      -- `X.baseChangeFunctor.obj T'`, which is `T'.left` by definition
+      rfl)).symm
+
+/-- **Fibres from simultaneous problems.** Let `W` represent the pairs of a `𝒫`-structure and an
+arrow to `X = (E/S)`, with universal arrow `g : W ⟶ X`. Then the base of `W`, as a scheme over `S`
+through the morphism of bases `p` of `g`, represents the fibre `T ↦ 𝒫(E_T/T)` of `𝒫` over `X`. This
+is the converse of `RelRepData.tensorRepresentableBy`, applied to the problem represented by `X`. -/
+noncomputable def fibreRepresentableBy : (P.fibre X).RepresentableBy (Over.mk p) where
+  homEquiv :=
+    { toFun t := (R.homEquiv (fibreLift hp t)).1
+      invFun α := fibrePoint hp R hg α
+      left_inv t := fibrePoint_homEquiv_fibreLift hp R hg t
+      right_inv α := (congrArg (fun f ↦ (R.homEquiv f).1) (fibreLift_fibrePoint hp R hg α)).trans
+        (congrArg Prod.fst (R.homEquiv.apply_symm_apply _)) }
+  homEquiv_comp k t :=
+    -- the maps of `P.fibre X` are those of `P` along base changes, by definition of `fibre`
+    (congrArg Prod.fst ((congrArg R.homEquiv (fibreLift_naturality hp k t)).trans
+      (R.homEquiv_comp _ _))).trans (Functor.Monoidal.tensorObj_map_apply_fst _ _)
+
+/-- The `𝒫`-structure on `X_T` attached to a morphism `t` from `T` to the base of `W` is the one
+classified by the arrow `X_T ⟶ W` over `X` with morphism of bases `t`. -/
+theorem fibreRepresentableBy_homEquiv {T : Over X.base} (t : T ⟶ Over.mk p)
+    (f : X.baseChangeFunctor.obj T ⟶ W) (hf : f ≫ g = X.baseChangeFunctorHom T)
+    (ht : f.base = t.left) :
+    (fibreRepresentableBy hp R hg).homEquiv t = (R.homEquiv f).1 :=
+  congrArg (fun f ↦ (R.homEquiv f).1) (eq_fibreLift hp hf ht).symm
+
+end FibreRepresentableBy
 
 /-! ### Rigidity and the two projections -/
 
@@ -250,8 +279,7 @@ private theorem IsRigid.eq_of_comp_base_eq (hP : P.IsRigid)
   simp only [Functor.Monoidal.tensorObj_map_apply_fst, Functor.Monoidal.tensorObj_map_apply_snd,
     Functor.Monoidal.whiskerLeft_app_apply_fst, Functor.Monoidal.whiskerLeft_app_apply_snd,
     Functor.Monoidal.fst_app_apply, Functor.Monoidal.snd_app_apply] at hp₁ hq₁ hp₂ hq₂
-  -- `σ₁` and `σ₂` are isomorphisms over `T` with the same effect on the `𝒫`-structures
-  have : IsIso σ₂ := (EllObj.isIso_iff_isIso_base _ _).2 (by rw [hσ₂b]; exact IsIso.id T)
+  -- `σ₁` and `σ₂` are arrows over the identity of `T` with the same effect on the `𝒫`-structures
   rw [hP.eq_of_base_eq_of_map_eq σ₁ σ₂ (hσ₁b.trans hσ₂b.symm) _ (hp₁.trans hp₂.symm)] at hq₁
   -- the common isomorphism carries the arrow `ey` to `ex`
   have hcomp : σ₂ ≫ ey = ex := by

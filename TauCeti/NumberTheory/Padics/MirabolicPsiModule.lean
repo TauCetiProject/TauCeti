@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.Algebra.Module.LinearMap.InverseLimit
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Padic
 
 /-!
@@ -47,6 +48,8 @@ statements that use them.
 
 * `TauCeti.MirabolicPsiModule.boxtimesRep_apply_coe`: the coordinates of `g x`.
 * `TauCeti.MirabolicPsiModule.boxtimesRep_padicPhi_pow_apply_coe`: `diag(p^k, 1)` is the shift.
+* `TauCeti.MirabolicPsiModule.boxtimesRep_padicPhi_pow_inv_apply_coe_add`: `diag(p^{-k}, 1)`
+  shifts the coordinates of index at least `k` back.
 * `TauCeti.MirabolicPsiModule.boxtimesRep_padicPhi_inv_apply_coe_zero`: the zeroth coordinate
   of `diag(p⁻¹, 1) x` is `ψ (x_0)`.
 * `TauCeti.MirabolicPsiModule.boxtimesRep_map_apply_coe`: `h ∈ P(ℤ_p)` acts on `x_n` through
@@ -105,16 +108,19 @@ theorem ψ_pow_ρ_apply (n : ℕ) (b : ℤ_[p]) (a : ℤ_[p]ˣ) (z : M) :
       ← mul_apply_eq_comp (D.ψ ^ n) D.ψ, ← pow_succ]
 
 /-- The module `M ⊠ ℚ_p` of `ψ`-compatible sequences `(x_n)_{n ≥ 0}`, those with
-`ψ (x_{n + 1}) = x_n`. -/
-def boxtimesQp : Submodule R (ℕ → M) where
-  carrier := {x | ∀ n, D.ψ (x (n + 1)) = x n}
-  add_mem' hx hy n := by simp [hx n, hy n]
-  zero_mem' n := by simp
-  smul_mem' c x hx n := by simp [hx n]
+`ψ (x_{n + 1}) = x_n`. It is the inverse limit of `M` along `ψ`. -/
+def boxtimesQp : Submodule R (ℕ → M) :=
+  Module.End.inverseLimit D.ψ
+
+-- This holds by definition, so the lemmas on `Module.End.inverseLimit` apply below to elements of
+-- `D.boxtimesQp`.
+/-- `M ⊠ ℚ_p` is the inverse limit of `M` along `ψ`. -/
+theorem boxtimesQp_eq_inverseLimit : D.boxtimesQp = Module.End.inverseLimit D.ψ :=
+  (rfl)
 
 @[simp]
 theorem mem_boxtimesQp {x : ℕ → M} : x ∈ D.boxtimesQp ↔ ∀ n, D.ψ (x (n + 1)) = x n :=
-  Iff.rfl
+  Module.End.mem_inverseLimit
 
 variable {D}
 
@@ -122,14 +128,12 @@ variable {D}
 @[simp]
 theorem ψ_boxtimesQp_coe_succ (x : D.boxtimesQp) (n : ℕ) :
     D.ψ ((x : ℕ → M) (n + 1)) = (x : ℕ → M) n :=
-  x.property n
+  D.mem_boxtimesQp.1 x.property n
 
 /-- `ψ^k (x_{n + k}) = x_n` for `x ∈ M ⊠ ℚ_p`. -/
 theorem ψ_pow_boxtimesQp_coe_add (x : D.boxtimesQp) (n k : ℕ) :
-    (D.ψ ^ k) ((x : ℕ → M) (n + k)) = (x : ℕ → M) n := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [pow_succ, mul_apply_eq_comp, ← add_assoc, ψ_boxtimesQp_coe_succ, ih]
+    (D.ψ ^ k) ((x : ℕ → M) (n + k)) = (x : ℕ → M) n :=
+  Module.End.pow_apply_inverseLimit_coe_add (φ := D.ψ) x n k
 
 /-- `ψ^(m - n) (x_m) = x_n` for `n ≤ m`. -/
 theorem ψ_pow_sub_boxtimesQp_coe (x : D.boxtimesQp) {n m : ℕ} (hnm : n ≤ m) :
@@ -139,17 +143,14 @@ theorem ψ_pow_sub_boxtimesQp_coe (x : D.boxtimesQp) {n m : ℕ} (hnm : n ≤ m)
 
 /-- An element of `M ⊠ ℚ_p` is determined by its coordinates of large index. -/
 theorem boxtimesQp_ext {x y : D.boxtimesQp} (N : ℕ)
-    (h : ∀ n, N ≤ n → (x : ℕ → M) n = (y : ℕ → M) n) : x = y := by
-  refine Subtype.ext (funext fun n ↦ ?_)
-  rw [← ψ_pow_boxtimesQp_coe_add x n N, ← ψ_pow_boxtimesQp_coe_add y n N, h _ (by omega)]
+    (h : ∀ n, N ≤ n → (x : ℕ → M) n = (y : ℕ → M) n) : x = y :=
+  Module.End.inverseLimit_ext (φ := D.ψ) N h
 
 /-- If `ψ` is surjective, every element of `M` is the zeroth coordinate of an element of
 `M ⊠ ℚ_p`. -/
 theorem boxtimesQp_coe_zero_surjective (hψ : Function.Surjective D.ψ) :
-    Function.Surjective fun x : D.boxtimesQp ↦ (x : ℕ → M) 0 := by
-  intro z
-  refine ⟨⟨fun n ↦ (Function.surjInv hψ)^[n] z, fun n ↦ ?_⟩, rfl⟩
-  simp only [Function.iterate_succ_apply', Function.surjInv_eq hψ]
+    Function.Surjective fun x : D.boxtimesQp ↦ (x : ℕ → M) 0 :=
+  Module.End.inverseLimit_coe_zero_surjective hψ
 
 /-! ### The action of `P(ℚ_p)` -/
 
@@ -162,8 +163,10 @@ private def raise (h : AffineGroup ℤ_[p]) : AffineGroup ℤ_[p] :=
 private theorem map_raise (h : AffineGroup ℤ_[p]) :
     map PadicInt.Coe.ringHom (raise h) =
       padicPhi p * map PadicInt.Coe.ringHom h * (padicPhi p)⁻¹ := by
-  ext <;> simp [raise]
+  rw [raise, padicPhi_mul_map_mul_inv]
 
+/-- Raising the level `k` times is conjugation by `φ^k`: in `P(ℚ_p)`,
+`raise^[k] h = φ^k h φ^{-k}`. -/
 private theorem map_raise_iterate (h : AffineGroup ℤ_[p]) (k : ℕ) :
     map PadicInt.Coe.ringHom ((raise^[k]) h) =
       padicPhi p ^ k * map PadicInt.Coe.ringHom h * (padicPhi p ^ k)⁻¹ := by
@@ -254,7 +257,7 @@ private theorem actSeq_eq_of_eq (g : AffineGroup ℚ_[p]) (x : D.boxtimesQp) {n 
 
 private theorem actSeq_mem (g : AffineGroup ℚ_[p]) (x : D.boxtimesQp) :
     actSeq g x ∈ D.boxtimesQp := by
-  intro n
+  refine D.mem_boxtimesQp.2 fun n ↦ ?_
   obtain ⟨m, l, h, hnm, hh⟩ := exists_map_eq_padicPhi_pow_mul_mul_inv_pow g (n + 1)
   rw [actSeq_eq g x hnm hh, actSeq_eq g x (by omega : n ≤ m) hh, ← mul_apply_eq_comp,
     ← pow_succ', show m - (n + 1) + 1 = m - n by omega]
@@ -331,13 +334,20 @@ theorem boxtimesRep_padicPhi_apply_coe (x : D.boxtimesQp) (n : ℕ) :
     (D.boxtimesRep (padicPhi p) x : ℕ → M) n = (x : ℕ → M) (n + 1) := by
   simpa using boxtimesRep_padicPhi_pow_apply_coe 1 x n
 
+/-- `diag(p^{-k}, 1)` shifts the coordinates of index at least `k`: the `(n + k)`-th coordinate of
+`φ^{-k} x` is `x_n`. -/
+@[simp]
+theorem boxtimesRep_padicPhi_pow_inv_apply_coe_add (k : ℕ) (x : D.boxtimesQp) (n : ℕ) :
+    (D.boxtimesRep (padicPhi p ^ k)⁻¹ x : ℕ → M) (n + k) = (x : ℕ → M) n := by
+  rw [boxtimesRep_apply_coe_of_eq _ x (h := 1) (l := n) (by rw [pow_add]; group; simp), map_one,
+    one_apply_eq_self]
+
 /-- `diag(p⁻¹, 1)` shifts the coordinates of positive index: the `(n + 1)`-st coordinate of
 `φ⁻¹ x` is `x_n`. -/
 @[simp]
 theorem boxtimesRep_padicPhi_inv_apply_coe_succ (x : D.boxtimesQp) (n : ℕ) :
     (D.boxtimesRep (padicPhi p)⁻¹ x : ℕ → M) (n + 1) = (x : ℕ → M) n := by
-  rw [boxtimesRep_apply_coe_of_eq _ x (h := 1) (l := n) (by rw [pow_succ]; group; simp), map_one,
-    one_apply_eq_self]
+  simpa using boxtimesRep_padicPhi_pow_inv_apply_coe_add 1 x n
 
 /-- The zeroth coordinate of `diag(p⁻¹, 1) x` is `ψ (x_0)`. -/
 @[simp]
@@ -350,15 +360,8 @@ theorem boxtimesRep_padicPhi_inv_apply_coe_zero (x : D.boxtimesQp) :
 coordinate of `h x` is `(p^n b, a) x_n`. -/
 theorem boxtimesRep_map_apply_coe (b : ℤ_[p]) (a : ℤ_[p]ˣ) (x : D.boxtimesQp) (n : ℕ) :
     (D.boxtimesRep (map PadicInt.Coe.ringHom ⟨.ofAdd b, a⟩) x : ℕ → M) n =
-      D.ρ ⟨.ofAdd ((p : ℤ_[p]) ^ n * b), a⟩ ((x : ℕ → M) n) := by
-  have hraise : ((raise^[n]) ⟨.ofAdd b, a⟩ : AffineGroup ℤ_[p]) =
-      ⟨.ofAdd ((p : ℤ_[p]) ^ n * b), a⟩ := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Function.iterate_succ_apply', ih, raise]
-      simp [pow_succ', mul_assoc]
-  rw [boxtimesRep_apply_coe_of_eq _ x (map_raise_iterate _ n), hraise]
+      D.ρ ⟨.ofAdd ((p : ℤ_[p]) ^ n * b), a⟩ ((x : ℕ → M) n) :=
+  boxtimesRep_apply_coe_of_eq _ x (by rw [padicPhi_pow_mul_map_mul_inv_pow, toAdd_ofAdd])
 
 /-- The zeroth coordinate `M ⊠ ℚ_p → M` is `P(ℤ_p)`-equivariant. -/
 @[simp]

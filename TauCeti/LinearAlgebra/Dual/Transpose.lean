@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.Defs
+public import Mathlib.LinearAlgebra.Quotient.Defs
 import Mathlib.Algebra.Module.Equiv.Basic
+import Mathlib.LinearAlgebra.Quotient.Basic
 
 /-!
 # Transposition into a reflexive module
@@ -14,6 +16,14 @@ import Mathlib.Algebra.Module.Equiv.Basic
 If `N` is reflexive, every linear map from the dual of `N` to the dual of `M` is the transpose
 of a unique map from `M` to `N`. The equivalence `LinearMap.dualMapEquiv` recovers this map
 by evaluating the given functionals at each vector of `M`.
+
+If `M` is reflexive and the linear functionals on `N` separate points, then each retraction of the
+transpose of `f : M → N` is the transpose of a section of `f`
+(`LinearMap.exists_dualMap_eq_of_comp_dualMap_eq_id`).
+
+For arbitrary modules, transposition commutes with scalar multiplication
+(`LinearMap.dualMap_smul`), and the transpose of a map with a left inverse is surjective, so that
+its cokernel is trivial (`LinearMap.subsingleton_quotient_range_dualMap_of_comp_eq_id`).
 -/
 
 public section
@@ -23,7 +33,14 @@ open Module
 namespace LinearMap
 
 variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-  [AddCommMonoid N] [Module R N] [IsReflexive R N]
+  [AddCommMonoid N] [Module R N]
+
+/-- Transposition commutes with scalar multiplication. -/
+@[simp]
+theorem dualMap_smul (r : R) (f : M →ₗ[R] N) : (r • f).dualMap = r • f.dualMap :=
+  map_smul Dual.transpose r f
+
+variable [IsReflexive R N]
 
 /-- Transposition is a linear equivalence when the target is reflexive. -/
 noncomputable def dualMapEquiv : (M →ₗ[R] N) ≃ₗ[R] (Dual R N →ₗ[R] Dual R M) :=
@@ -56,5 +73,24 @@ theorem dualMapEquiv_symm_dualMap (f : M →ₗ[R] N) : dualMapEquiv.symm f.dual
 theorem dualMap_dualMapEquiv_symm (g : Dual R N →ₗ[R] Dual R M) :
     (dualMapEquiv.symm g).dualMap = g := by
   rw [← dualMapEquiv_apply, LinearEquiv.apply_symm_apply]
+
+omit [IsReflexive R N] in
+/-- A retraction `p` of the transpose of a linear map `f : M → N` is the transpose of a section `s`
+of `f`, if `M` is reflexive and the linear functionals on `N` separate points. -/
+theorem exists_dualMap_eq_of_comp_dualMap_eq_id [IsReflexive R M]
+    (hN : Function.Injective (Dual.eval R N)) (f : M →ₗ[R] N)
+    (p : Dual R M →ₗ[R] Dual R N) (hp : p ∘ₗ f.dualMap = id) :
+    ∃ s : N →ₗ[R] M, s.dualMap = p ∧ f ∘ₗ s = id := by
+  refine ⟨dualMapEquiv.symm p, dualMap_dualMapEquiv_symm p, ext fun n ↦ hN (ext fun g ↦ ?_)⟩
+  rw [Dual.eval_apply, Dual.eval_apply, comp_apply, ← dualMap_apply, apply_dualMapEquiv_symm_apply]
+  exact LinearMap.congr_fun (LinearMap.congr_fun hp g) n
+
+/-- If a linear map `d` has a left inverse, then the cokernel of its transpose is trivial. -/
+theorem subsingleton_quotient_range_dualMap_of_comp_eq_id {R M N : Type*} [CommRing R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] {d : M →ₗ[R] N} {r : N →ₗ[R] M}
+    (hr : r ∘ₗ d = id) : Subsingleton (Dual R M ⧸ range d.dualMap) :=
+  Submodule.Quotient.subsingleton_iff.mpr <| range_eq_top.mpr <|
+    surjective_of_comp_eq_id r.dualMap d.dualMap <| by
+      rw [dualMap_comp_dualMap, hr, dualMap_id]
 
 end LinearMap

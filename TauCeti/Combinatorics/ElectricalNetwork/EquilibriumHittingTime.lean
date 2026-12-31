@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Capacity
 public import TauCeti.Combinatorics.ElectricalNetwork.CommuteTime
+import TauCeti.Combinatorics.ElectricalNetwork.HittingTime
 
 /-!
 # Mean hitting times through capacities
@@ -29,9 +30,19 @@ exit times of metastable chains are estimated. When `B = {z}` as well, the norma
 (`TauCeti.ElectricalNetwork.hitBefore_singleton_div_capacity`) and the formula is the hitting time
 identity `TauCeti.ElectricalNetwork.meanHittingTime_walk_eq_sum`.
 
-The proof is Green's identity for the Laplacian `L` of the network. The mean hitting times
-`u y = E_y τ_B` vanish on `B` and satisfy `(L u) y = c y` outside `B`, while `h` vanishes on `B`, is
-harmonic outside `A ∪ B`, and has `(L h) x = c x * P_x(τ_B < τ_A⁺)` on `A`. Hence
+A second formula for a single starting vertex sums over the vertices that the walk visits:
+
+`E_x τ_B = ∑ y ∉ B, P_x(τ_y < τ_B) / P_y(τ_B < τ_y⁺)`,
+
+where `τ_y⁺` is the first time after time zero at which the walk is at `y`. It is the expression of
+the mean hitting times through the Green function
+(`TauCeti.ElectricalNetwork.toReal_meanHittingTime_walk_eq_sum_dirichletGreen`), with the Green
+function written through capacities.
+
+The proof of the first formula is Green's identity for the Laplacian `L` of the network. The mean
+hitting times `u y = E_y τ_B` vanish on `B` and satisfy `(L u) y = c y` outside `B`, while `h`
+vanishes on `B`, is harmonic outside `A ∪ B`, and has `(L h) x = c x * P_x(τ_B < τ_A⁺)` on `A`.
+Hence
 
 `∑ y, c y * h y = ⟪h, L u⟫ = ⟪u, L h⟫ = ∑ x ∈ A, c x * P_x(τ_B < τ_A⁺) * u x`,
 
@@ -50,9 +61,12 @@ the escape probabilities on that component vanish while the equilibrium potentia
   from the equilibrium measure.
 * `TauCeti.ElectricalNetwork.meanHittingTime_equilibriumMeasure_of_union_eq_univ`: if `A ∪ B` is
   every vertex, the mean hitting time is the weight of `A` over the capacity.
-* `TauCeti.ElectricalNetwork.capacity_mul_toReal_meanHittingTime` and
+* `TauCeti.ElectricalNetwork.capacity_mul_toReal_meanHittingTime`,
+  `TauCeti.ElectricalNetwork.ofReal_capacity_mul_meanHittingTime` and
   `TauCeti.ElectricalNetwork.meanHittingTime_walk_eq_sum_hitBefore_div_capacity`: the formula for a
   single starting vertex.
+* `TauCeti.ElectricalNetwork.meanHittingTime_walk_eq_sum_hitBefore_div`: the mean hitting time from
+  a vertex as a sum of quotients of hitting and escape probabilities.
 
 ## References
 
@@ -140,6 +154,14 @@ theorem capacity_mul_toReal_meanHittingTime (hB : ∀ v, ∃ b ∈ B, N.graph.Re
   · simpa [capacity_singleton_left] using
       sum_weight_mul_escapeProb_mul_toReal_meanHittingTime (disjoint_singleton_left.2 hx) hB
 
+/-- **The mean hitting time formula from a vertex, before division**, in `[0, ∞]`. If every vertex
+can reach `B`, then `cap({x}, B) * E_x τ_B = ∑ y, c y * P_y(τ_x < τ_B)` for every vertex `x`. -/
+theorem ofReal_capacity_mul_meanHittingTime (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b) (x : V) :
+    ENNReal.ofReal (N.capacity {x} B) * N.walk.meanHittingTime (Measure.dirac x) B =
+      ENNReal.ofReal (∑ y, N.weight y * N.hitBefore {x} B y) := by
+  rw [← capacity_mul_toReal_meanHittingTime hB x, ENNReal.ofReal_mul (capacity_nonneg _ _),
+    ENNReal.ofReal_toReal (N.meanHittingTime_walk_ne_top_of_forall_reachable hB x)]
+
 /-- **The mean hitting time formula from a vertex** (Bovier–Eckhoff–Gayrard–Klein, (3.26)). If every
 vertex can reach `B`, as on a connected network with `B` nonempty, the walk started at `x` hits `B`
 in mean time `(∑ y, c y * P_y(τ_x < τ_B)) / cap({x}, B)`. For `x ∈ B` both sides are `0`. -/
@@ -155,5 +177,23 @@ theorem meanHittingTime_walk_eq_sum_hitBefore_div_capacity
   have hcap := capacity_pos_of_reachable hxB (mem_singleton_self x) hb hxb
   rw [← equilibriumMeasure_singleton_left hcap.ne', meanHittingTime_equilibriumMeasure hxB hB,
     coe_singleton]
+
+/-- **The mean hitting time through escape probabilities.** If every vertex can reach `B`, then
+`E_x τ_B = ∑ y ∉ B, P_x(τ_y < τ_B) / P_y(τ_B < τ_y⁺)` for every vertex `x`. For `x ∈ B` both sides
+are `0`. -/
+theorem meanHittingTime_walk_eq_sum_hitBefore_div [DecidableEq V]
+    (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b) (x : V) :
+    N.walk.meanHittingTime (Measure.dirac x) B =
+      ENNReal.ofReal (∑ y ∈ Bᶜ, N.hitBefore {y} B x / N.escapeProb {y} B y) := by
+  by_cases hx : x ∈ B
+  · rw [Kernel.meanHittingTime_dirac_of_mem B.measurableSet (mem_coe.2 hx),
+      sum_eq_zero fun y _ => by rw [hitBefore_eq_zero_of_mem (mem_coe.2 hx), zero_div],
+      ENNReal.ofReal_zero]
+  rw [← ENNReal.ofReal_toReal (N.meanHittingTime_walk_ne_top_of_forall_reachable hB x)]
+  refine congrArg _ ((N.toReal_meanHittingTime_walk_eq_sum_dirichletGreen hB ⟨x, hx⟩).trans ?_)
+  rw [sum_subtype (Bᶜ : Finset V) (p := (· ∉ B)) (fun _ => mem_compl)
+    fun y => N.hitBefore {y} B x / N.escapeProb {y} B y]
+  refine sum_congr rfl fun y _ => ?_
+  exact dirichletGreen_mul_weight hB ⟨x, hx⟩ y
 
 end TauCeti.ElectricalNetwork

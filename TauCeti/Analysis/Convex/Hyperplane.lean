@@ -20,6 +20,10 @@ offsets `τ` of the hyperplanes hitting `K` form an interval with endpoints `-h_
 (`h_K` the support function `Set.realSupportFunction`), whose length is the width `w_K(u)`
 (`Set.widthFunction`).
 
+If a convex set `K` has nonempty interior, the hyperplanes with normal vector `u` whose offset lies
+strictly between two values of `⟪·, u⟫` on `K` even hit the interior of `K`. This holds with any
+continuous function in place of `⟪·, u⟫`, in any real topological vector space.
+
 ## Main definitions
 
 * `TauCeti.hyperplane`: the hyperplane `{x | ⟪x, u⟫ = τ}` with parameters `(u, τ)`.
@@ -33,6 +37,8 @@ offsets `τ` of the hyperplanes hitting `K` form an interval with endpoints `-h_
   vector `u` hitting a bounded convex `K` lie between the open and the closed interval with
   endpoints `-h_K(-u)` and `h_K(u)`.
 * `TauCeti.volume_setOf_hyperplane_inter_nonempty`: the set of these offsets has length `w_K(u)`.
+* `Convex.exists_mem_interior_eq`: a continuous function takes every value strictly between two of
+  its values on a convex set with nonempty interior at an interior point.
 -/
 
 public section
@@ -113,3 +119,20 @@ theorem volume_setOf_hyperplane_inter_nonempty (hK : IsBounded K) (hKc : Convex 
     exact measure_mono (Ioo_subset_setOf_hyperplane_inter_nonempty hK hKc u)
 
 end TauCeti
+
+/-- On a convex set `K` with nonempty interior in a real topological vector space, a continuous
+function `f` takes every value strictly between two of its values on `K` at an interior point of
+`K`. For a linear functional `f` this says which level hyperplanes `{x | f x = t}` hit the interior
+of `K`. -/
+theorem Convex.exists_mem_interior_eq {E α : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LinearOrder α]
+    [TopologicalSpace α] [OrderClosedTopology α] {K : Set E} (hK : Convex ℝ K)
+    (hint : (interior K).Nonempty) {f : E → α} (hf : Continuous f) {t : α}
+    (ht₁ : ∃ x ∈ K, f x < t) (ht₂ : ∃ x ∈ K, t < f x) : ∃ x ∈ interior K, f x = t := by
+  have hsub : K ⊆ closure (interior K) :=
+    (hK.closure_interior_eq_closure_of_nonempty_interior hint).symm ▸ subset_closure
+  obtain ⟨x, hxK, hx⟩ := ht₁
+  obtain ⟨y, hyK, hy⟩ := ht₂
+  obtain ⟨x', hx', hxi⟩ := mem_closure_iff.1 (hsub hxK) _ (isOpen_Iio.preimage hf) hx
+  obtain ⟨y', hy', hyi⟩ := mem_closure_iff.1 (hsub hyK) _ (isOpen_Ioi.preimage hf) hy
+  exact hK.interior.isPreconnected.intermediate_value hxi hyi hf.continuousOn ⟨hx'.le, hy'.le⟩

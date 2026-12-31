@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Subgroup
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Scheme
-public import TauCeti.Algebra.Group.FreeAbelianCharacter
+public import TauCeti.Algebra.Group.FreeAbelianCharacter.Basic
 
 /-!
 # The diagonal torus of the general linear group scheme
@@ -39,7 +39,11 @@ by the same equation required of a pinned Chevalley--Demazure group scheme.
 
 * `TauCeti.GeneralLinear.diagonalTorusPoints`: the diagonal embedding on algebra-valued points.
 * `TauCeti.GeneralLinear.diagonalTorusCoordinateMap`: its coordinate Hopf-algebra morphism.
+* `TauCeti.GeneralLinear.mapDomain_diagonalTorusCoordinateMap`: precomposition by this morphism is
+  the diagonal embedding on points.
 * `TauCeti.GeneralLinear.diagonalTorusCoordinateMap_X`: its value on each generic matrix entry.
+* `TauCeti.GeneralLinear.map_genericMatrix_diagonalTorusCoordinateMap`: the generic matrix
+  restricts to the diagonal matrix of coordinate characters.
 * `TauCeti.GeneralLinear.diagonalTorusCoordinateMap_baseChange`: compatibility with scalar
   extension and the canonical coordinate Hopf-algebra base-change isomorphisms.
 * `TauCeti.GeneralLinear.diagonalTorus`: the corresponding group-scheme morphism.
@@ -338,6 +342,16 @@ theorem mapPointsFunctor_diagonalTorusCoordinateMap_app
     exact h
   rw [← hfp, ← hnat, hp, mapValue_diagonalTorusPoints]
 
+/-- **Precomposition by the diagonal-torus coordinate morphism** is the diagonal embedding on
+points: it sends a point of the split torus to the point of `GL_N` given by the diagonal matrix of
+its coordinates. -/
+theorem mapDomain_diagonalTorusCoordinateMap {A : Type w} [CommRing A] [Algebra R A] :
+    BialgHom.mapDomain (diagonalTorusCoordinateMap (R := R) (N := N)).hom =
+      diagonalTorusPoints (A := A) :=
+  MonoidHom.ext fun f ↦ (BialgHom.mapDomain_apply _ f).trans <|
+    (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply diagonalTorusCoordinateMap (.of R A)
+      f).symm.trans (mapPointsFunctor_diagonalTorusCoordinateMap_app (.of R A) f)
+
 /-- The diagonal-torus coordinate morphism sends a generic matrix entry to the corresponding
 coordinate character on the diagonal, and to zero off the diagonal. -/
 @[simp]
@@ -367,6 +381,17 @@ theorem diagonalTorusCoordinateMap_X (i j : Fin N) :
   have h := heval.trans hdiag
   dsimp only [p, WithConv.toConv_ofConv, AlgHom.id_apply] at h
   exact h
+
+/-- The generic matrix restricts to the diagonal matrix of the coordinate characters. -/
+-- Match the mapped matrix before simplifying the coordinate morphism's coercion.
+@[simp↓]
+theorem map_genericMatrix_diagonalTorusCoordinateMap :
+    (genericMatrix R N).map (diagonalTorusCoordinateMap (R := R) (N := N)).hom =
+      Matrix.diagonal fun i ↦ MonoidAlgebra.single
+        (Multiplicative.ofAdd (Finsupp.single (ULift.up i) 1)) 1 := by
+  ext i j : 1
+  rw [Matrix.map_apply, genericMatrix_apply, Matrix.diagonal_apply]
+  exact diagonalTorusCoordinateMap_X (R := R) i j
 
 /-- **The diagonal-torus coordinate morphism commutes with base change.** After identifying the
 base changes of the general-linear and split-torus coordinate Hopf algebras with their direct

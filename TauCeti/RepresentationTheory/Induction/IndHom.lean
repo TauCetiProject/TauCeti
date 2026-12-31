@@ -72,13 +72,12 @@ noncomputable def indHomCoindLEquiv :
     map_add (τ h) (F (IndV.mk φ ρ h a)) (F' (IndV.mk φ ρ h a))
   map_smul' c F := Subtype.ext <| funext fun h ↦ LinearMap.ext fun a ↦
     map_smul (τ h) c (F (IndV.mk φ ρ h a))
-  invFun f := Coinvariants.lift _ (TensorProduct.lift <|
-      (Finsupp.lift _ k H fun h ↦ τ h⁻¹ ∘ₗ f.val h) ∘ₗ
-        (MonoidAlgebra.coeffLinearEquiv k).toLinearMap) fun g ↦ by
-    ext h a
-    simp [f.property g h, ← mul_apply_eq_comp, ← map_mul]
-  left_inv F := IndV.hom_ext φ ρ fun h ↦ LinearMap.ext fun a ↦ by simp
-  right_inv f := Subtype.ext <| funext fun h ↦ LinearMap.ext fun a ↦ by simp
+  invFun f := IndV.liftOfFamily φ (fun h ↦ τ h⁻¹ ∘ₗ f.val h) fun g h ↦ LinearMap.ext fun a ↦ by
+    simp [f.property g h]
+  left_inv F := IndV.hom_ext φ ρ fun h ↦ LinearMap.ext fun a ↦
+    (IndV.liftOfFamily_mk ..).trans (inv_self_apply τ h _)
+  right_inv f := Subtype.ext <| funext fun h ↦ LinearMap.ext fun a ↦
+    (congrArg (τ h) (IndV.liftOfFamily_mk ..)).trans (self_inv_apply τ h _)
 
 /-- The value of `MonoidHom.indHomCoindLEquiv` at a group element. -/
 @[simp]
@@ -89,8 +88,8 @@ theorem indHomCoindLEquiv_apply_coe (F : IndV φ ρ →ₗ[k] B) (h : H) (a : A)
 /-- The inverse of `MonoidHom.indHomCoindLEquiv` on generators. -/
 @[simp↓]
 theorem indHomCoindLEquiv_symm_apply_mk (f : coindV φ (linHom ρ (τ.comp φ))) (h : H) (a : A) :
-    (indHomCoindLEquiv φ ρ τ).symm f (IndV.mk φ ρ h a) = τ h⁻¹ (f.val h a) := by
-  simp [indHomCoindLEquiv]
+    (indHomCoindLEquiv φ ρ τ).symm f (IndV.mk φ ρ h a) = τ h⁻¹ (f.val h a) :=
+  IndV.liftOfFamily_mk ..
 
 /-- The equivalence of representations `Hom(Ind_φ A, B) ≃ Coind_φ (Hom(A, Res_φ B))`. -/
 noncomputable def indHomCoindEquiv :

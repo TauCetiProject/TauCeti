@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
-public import TauCeti.Algebra.Homology.DerivedCategory.HomologyEpiIsoAbove
+public import TauCeti.Algebra.Homology.DerivedCategory.Homology.EpiIsoAbove
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Lifting
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
 import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.DerivedCategory.Fractions
+import TauCeti.Algebra.Homology.Homotopy
 import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
 
 /-!
@@ -56,7 +57,6 @@ universe u v v'
 
 variable {X : Scheme.{u}} {P K M N : CochainComplex X.Modules ℤ}
 
-open HomComplex in
 /-- Kill the last possibly nonzero component of the map on a neighbourhood of `x`. -/
 private theorem exists_restrict_homotopy_step (f : P ⟶ K) (b : ℤ)
     (hf : ∀ i > b, f.f i = 0) (hP : isFiniteLocallyFree X (P.X b)) (hK : K.ExactAt b)
@@ -70,26 +70,10 @@ private theorem exists_restrict_homotopy_step (f : P ⟶ K) (b : ℤ)
   have hz : f.f b ≫ K.d b (b + 1) = 0 := by
     rw [f.comm, hf _ (by lia), comp_zero]
   obtain ⟨V, j, hj, hx, t, ht⟩ := exists_restrict_lift_of_exact hP hS (f.f b) hz x
-  let F := (restrictFunctor j).mapHomologicalComplex (.up ℤ)
-  let A : CochainComplex V.Modules ℤ := F.obj P
-  let B : CochainComplex V.Modules ℤ := F.obj K
-  let s : A.X b ⟶ B.X (b - 1) := t
-  have hs : s ≫ B.d (b - 1) b = (F.map f).f b := ht
-  let z := Cochain.single s (-1)
-  let h (i k : ℤ) (hik : (ComplexShape.up ℤ).Rel k i) := z.v i k (by simp at hik; lia)
-  refine ⟨V, j, hj, hx, F.map f - Homotopy.nullHomotopicMap' h, ?_,
-    ⟨Homotopy.equivSubZero.symm ((Homotopy.ofEq (sub_sub_cancel _ _)).trans
-      (Homotopy.nullHomotopy' h))⟩⟩
-  intro i hi
-  rw [sub_f_apply, Homotopy.nullHomotopicMap'_f (k₂ := i - 1) (k₀ := i + 1)
-    (by simp) (by simp)]
-  have hnext : h (i + 1) i (by simp) = 0 := Cochain.single_v_eq_zero _ _ _ _ _ (by lia)
-  rw [hnext, comp_zero, zero_add]
-  rcases hi.eq_or_lt with rfl | hlt
-  · have hprev : h b (b - 1) (by simp) = s := Cochain.single_v ..
-    rw [hprev, hs, sub_self]
-  · have hprev : h i (i - 1) (by simp) = 0 := Cochain.single_v_eq_zero _ _ _ _ _ (by lia)
-    simp [hprev, F, hf i hlt]
+  obtain ⟨g, hg, h⟩ := exists_homotopy_of_comp_d_eq
+    (((restrictFunctor j).mapHomologicalComplex (.up ℤ)).map f) b
+    (fun i hi ↦ by rw [Functor.mapHomologicalComplex_map_f, hf i hi, Functor.map_zero]) t ht
+  exact ⟨V, j, hj, hx, g, h, hg⟩
 
 /-- Descend through the finite range of degrees in which the map can be nonzero. -/
 private theorem exists_restrict_homotopy_zero_aux (a : ℤ) (n : ℕ) [P.IsStrictlyGE a]
@@ -280,22 +264,10 @@ theorem exists_restrict_derivedRestrict_lift (hb : bounded X.Modules P)
       ∀ [HasDerivedCategory.{v'} V.Modules], ∃ h : j.derivedRestrict.obj (Q.obj P) ⟶
         j.derivedRestrict.obj A, h ≫ j.derivedRestrict.map f = j.derivedRestrict.map g := by
   obtain ⟨C, v, w, hT⟩ := Pretriangulated.distinguished_cocone_triangle f
-  let H := DerivedCategory.homologyFunctor X.Modules 0
-  -- The cone of `f` has no cohomology in degrees `≥ a`, by the long exact sequence. The shifts of
-  -- `H = H⁰` are the functors `Hⁱ` by `DerivedCategory.shift_homologyFunctor`.
-  have hC (i : ℤ) (hi : a ≤ i) : IsZero ((DerivedCategory.homologyFunctor X.Modules i).obj C) := by
-    have h₁ : Epi ((H.shift i).map f) := by
-      rw [DerivedCategory.shift_homologyFunctor]
-      exact ((DerivedCategory.homologyEpiIsoAbove_iff f).1
-        (DerivedCategory.homologyEpiIsoAbove_monotone hi _ hf)).1
-    have h₂ : Mono ((H.shift (i + 1)).map f) := by
-      have := ((DerivedCategory.homologyEpiIsoAbove_iff f).1 hf).2 (i + 1) (by lia)
-      rw [DerivedCategory.shift_homologyFunctor]
-      infer_instance
-    rw [← DerivedCategory.shift_homologyFunctor]
-    exact (H.homologySequence_exact₃ _ hT i (i + 1) rfl).isZero_X₂
-      ((H.homologySequence_epi_shift_map_mor₁_iff _ hT i).1 h₁)
-      ((H.homologySequence_mono_shift_map_mor₁_iff _ hT i (i + 1) rfl).1 h₂)
+  -- The cone of `f` has no cohomology in degrees `≥ a`.
+  have : C.IsLE (a - 1) := (DerivedCategory.homologyEpiIsoAbove_mor₁_iff hT a).1 hf
+  have hC (i : ℤ) (hi : a ≤ i) : IsZero ((DerivedCategory.homologyFunctor X.Modules i).obj C) :=
+    C.isZero_of_isLE (a - 1) i (by lia)
   obtain ⟨V, j, _, hx, hz⟩ := exists_restrict_derivedRestrict_map_eq_zero hb hP a hC (g ≫ v) x
   refine ⟨V, j, inferInstance, hx, ?_⟩
   intro _

@@ -9,9 +9,12 @@ public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.LinearAlgebra.Dual.BaseChange
+public import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 public import TauCeti.RingTheory.Grassmannian.Basic
 
+import TauCeti.LinearAlgebra.Dual.CancelBaseChange
 import TauCeti.LinearAlgebra.Dual.Rank
+import TauCeti.RingTheory.Grassmannian.Isotropic
 import TauCeti.Algebra.Module.Projective.Complement
 
 /-!
@@ -59,13 +62,16 @@ functors underlying the isomorphism of Grassmannian schemes `G(k, M) ≅ G(l, M^
 ## Main results
 
 * `Module.Grassmannian.eq_orthogonal_iff`: for a perfect pairing, a point of `G(l, P'; A)` is the
-  orthogonal of `N` exactly when it is orthogonal to `N`.
+  orthogonal of `N` exactly when it is orthogonal to `N`, and then
+  (`Module.Grassmannian.toSubmodule_orthogonal_le_iff`) exactly when it contains the orthogonal.
 * `Module.Grassmannian.le_orthogonal_iff_eq`: for a perfect bilinear form on a module of rank
   `k + k`, an isotropic point of `G(k, P; A)` is its own orthogonal.
 * `Module.Grassmannian.mem_baseChangeDualEquiv_iff` and
   `Module.Grassmannian.mem_baseChangeDualEquiv_symm_iff`: `baseChangeDualEquiv` and its inverse on
   points.
 * `Module.Grassmannian.baseChangeDualEquiv_map`: naturality of `baseChangeDualEquiv`.
+* `Module.Grassmannian.orthogonal_map`: naturality of the orthogonal for the base changes of a
+  perfect bilinear form.
 
 ## References
 
@@ -177,6 +183,16 @@ theorem eq_orthogonal_iff (h : ∀ p, rankAtStalk (R := A) P p = k + l)
     exact (mem_toSubmodule_orthogonal h ω N).1 hy x hx
   · exact (mem_toSubmodule_orthogonal h ω N).2 fun x hx ↦ H x hx y hy
 
+/-- For a perfect pairing `ω : P × P' → A` with `P` of constant rank `k + l`, a point `N'` of
+`G(l, P'; A)` contains the orthogonal of a point `N` of `G(k, P; A)` exactly when it is orthogonal
+to `N`. -/
+theorem toSubmodule_orthogonal_le_iff (h : ∀ p, rankAtStalk (R := A) P p = k + l)
+    (ω : P →ₗ[A] P' →ₗ[A] A) [ω.IsPerfPair] (N : G(k, P; A)) (N' : G(l, P'; A)) :
+    (N.orthogonal h ω).toSubmodule ≤ N'.toSubmodule ↔
+      ∀ x ∈ N.toSubmodule, ∀ y ∈ N'.toSubmodule, ω x y = 0 := by
+  rw [← eq_orthogonal_iff h]
+  exact ⟨fun H ↦ (eq_of_le H).symm, fun H ↦ H ▸ le_rfl⟩
+
 /-- **Isotropic points of half the rank are Lagrangian.** For a perfect bilinear form `ω` on a
 module of constant rank `k + k`, a point of `G(k, P; A)` is contained in its orthogonal exactly
 when it is equal to it. -/
@@ -260,6 +276,61 @@ theorem baseChangeDualEquiv_symm_map (h : ∀ p, rankAtStalk (R := R) M p = k + 
     (f : A →ₐ[R] B) (K : G(l, A ⊗[R] Module.Dual R M; A)) :
     (baseChangeDualEquiv B h).symm (map f K) = map f ((baseChangeDualEquiv A h).symm K) := by
   rw [Equiv.symm_apply_eq, baseChangeDualEquiv_map, Equiv.apply_symm_apply]
+
+/-- **Naturality of the orthogonal.** Let `ω` be a perfect bilinear form on a finite projective
+module `M` of constant rank `k + l`. For `f : A →ₐ[R] B` and `N ∈ G(k, A ⊗[R] M; A)`, the
+orthogonal of the base change of `N` for the base change of `ω` to `B` is the base change of the
+orthogonal of `N` for the base change of `ω` to `A`. -/
+theorem orthogonal_map (ω : LinearMap.BilinForm R M) [ω.IsPerfPair]
+    (hA : ∀ p, rankAtStalk (R := A) (A ⊗[R] M) p = k + l)
+    (hB : ∀ p, rankAtStalk (R := B) (B ⊗[R] M) p = k + l) (f : A →ₐ[R] B)
+    (N : G(k, A ⊗[R] M; A)) :
+    (map f N).orthogonal hB (ω.baseChange B) = map f (N.orthogonal hA (ω.baseChange A)) := by
+  refine ((eq_orthogonal_iff hB _ _ _).2 ?_).symm
+  -- both points are orthogonal over `B` because their pairing locus is the image of `⊥`
+  rw [← pairingLocus_eq_bot_iff, pairingLocus_map, (pairingLocus_eq_bot_iff _ _ _).2
+    fun x hx y hy ↦ (mem_toSubmodule_orthogonal hA _ N).1 hy x hx, Ideal.map_bot]
+
+variable {k' l' : ℕ}
+
+/-- Annihilators reverse containment of two subbundles, also when their ranks differ. -/
+@[simp]
+theorem toSubmodule_baseChangeDualEquiv_le_iff (h : ∀ p, rankAtStalk (R := R) M p = k + l)
+    (h' : ∀ p, rankAtStalk (R := R) M p = k' + l')
+    (N : G(k, A ⊗[R] M; A)) (P : G(k', A ⊗[R] M; A)) :
+    (baseChangeDualEquiv A h' P).toSubmodule ≤ (baseChangeDualEquiv A h N).toSubmodule ↔
+      N.toSubmodule ≤ P.toSubmodule := by
+  constructor
+  · intro hle x hx
+    rw [← (baseChangeDualEquiv A h').symm_apply_apply P, mem_baseChangeDualEquiv_symm_iff]
+    intro ξ hξ
+    exact (mem_baseChangeDualEquiv_iff h N ξ).1 (hle hξ) x hx
+  · intro hle ξ hξ
+    rw [mem_baseChangeDualEquiv_iff]
+    intro x hx
+    exact (mem_baseChangeDualEquiv_iff h' P ξ).1 hξ x (hle hx)
+
+variable {S : Type*} [CommRing S] [Algebra R S] {V : Type*} [AddCommGroup V]
+  [Module S V] [Module R V] [IsScalarTower R S V] [Module.Finite S V] [Module.Projective S V]
+  [Algebra S A] [IsScalarTower R S A] {f : M →ₗ[R] V} (hf : IsBaseChange S f)
+
+/-- The bijection of Grassmannian points along a change of base ring commutes with the
+annihilator bijection, using the dual of the module base change. -/
+theorem _root_.IsBaseChange.grassmannianEquiv_baseChangeDualEquiv
+    (h : ∀ p, rankAtStalk (R := R) M p = k + l)
+    (N : G(k, A ⊗[S] V; A)) :
+    hf.dual_of_finite_projective.grassmannianEquiv A
+        (baseChangeDualEquiv A (fun p ↦ (Module.rankAtStalk_isBaseChange hf p).trans (h _)) N) =
+      baseChangeDualEquiv A h (hf.grassmannianEquiv A N) := by
+  refine eq_of_le ?_
+  rw [IsBaseChange.toSubmodule_grassmannianEquiv]
+  rintro _ ⟨ξ, hξ, rfl⟩
+  rw [mem_baseChangeDualEquiv_iff]
+  intro x hx
+  rw [IsBaseChange.toSubmodule_grassmannianEquiv] at hx
+  obtain ⟨y, hy, rfl⟩ := hx
+  exact (hf.baseChangeEvaluation_cancelBaseChange hf.dual_of_finite_projective ξ y).trans
+    ((mem_baseChangeDualEquiv_iff _ _ _).mp hξ y hy)
 
 end BaseChange
 

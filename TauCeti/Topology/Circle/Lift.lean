@@ -20,12 +20,12 @@ Every circle map `f : S¹ → S¹` lifts through the covering `Circle.exp : ℝ 
 simply connected.
 A full turn of the argument moves any such lift by `2π` times the degree of `f`
 (`Circle.lift_add_two_pi`). Lifts compose, so the degree is multiplicative under composition
-(`ContinuousMap.circleDegree_comp`), and a homeomorphism of the circle has degree `1` or `-1`
-(`Homeomorph.circleDegree_eq_one_or_eq_neg_one`); so the degree is a homomorphism
-`Circle.homeomorphDegree : (S¹ ≃ₜ S¹) →* ℤˣ`. A lift of a homeomorphism of degree `1` is
-strictly increasing (`Circle.strictMono_lift`, transported from
-`AddCircle.strictMono_or_strictAnti_of_lift`), and conversely a circle map with a continuous
-strictly increasing lift that moves by `2π` under a full turn is bijective
+(`ContinuousMap.circleDegree_comp`). A homotopy equivalence of the circle has degree `1` or `-1`
+(`ContinuousMap.HomotopyEquiv.circleDegree_eq_one_or_eq_neg_one`), so the degree of a homeomorphism
+defines the homomorphism `Circle.homeomorphDegree : (S¹ ≃ₜ S¹) →* ℤˣ`.
+A lift of a homeomorphism of degree `1` is strictly increasing (`Circle.strictMono_lift`,
+transported from `AddCircle.strictMono_or_strictAnti_of_lift`), and conversely a circle map
+with a continuous strictly increasing lift that moves by `2π` under a full turn is bijective
 (`Circle.bijective_of_strictMono_lift`, via `AddCircle.homeomorphOfLift`).
 
 ## Main results
@@ -35,6 +35,8 @@ strictly increasing lift that moves by `2π` under a full turn is bijective
   `2π · deg f` under a full turn, and by `2π` when `f` has degree `1`
   (`Circle.lift_add_two_pi_of_circleDegree_eq_one`).
 * `ContinuousMap.circleDegree_comp`: `deg (f ∘ g) = deg f · deg g`.
+* `ContinuousMap.HomotopyEquiv.circleDegree_eq_one_or_eq_neg_one` gives degree `±1` for a circle
+  homotopy equivalence.
 * `Homeomorph.circleDegree_eq_one_or_eq_neg_one`: homeomorphisms of the circle have degree `±1`.
 * `Circle.homeomorphDegree`: the degree as a homomorphism `(S¹ ≃ₜ S¹) →* ℤˣ`.
 * `Circle.strictMono_lift`: lifts of homeomorphisms of degree `1` are strictly increasing.
@@ -108,16 +110,19 @@ theorem circleDegree_comp (f g : C(Circle, Circle)) :
   exact_mod_cast mul_right_cancel₀ hπ (by push_cast; linear_combination -h₁ :
     ((f.comp g).circleDegree : ℝ) * (2 * π) = (f.circleDegree * g.circleDegree : ℤ) * (2 * π))
 
+/-- A homotopy equivalence of the circle has degree `1` or `-1`. -/
+theorem HomotopyEquiv.circleDegree_eq_one_or_eq_neg_one (d : Circle ≃ₕ Circle) :
+    d.toFun.circleDegree = 1 ∨ d.toFun.circleDegree = -1 := by
+  apply Int.eq_one_or_neg_one_of_mul_eq_one (v := d.invFun.circleDegree)
+  rw [mul_comm, ← circleDegree_comp, d.left_inv.circleDegree_eq, circleDegree_id]
+
 end ContinuousMap
 
-/-- **Homeomorphisms of the circle have degree `±1`**, as `deg f · deg f⁻¹ = deg id = 1`. -/
+/-- A homeomorphism of the circle has degree `1` or `-1`. -/
 theorem Homeomorph.circleDegree_eq_one_or_eq_neg_one (f : Circle ≃ₜ Circle) :
     f.toContinuousMap.circleDegree = 1 ∨ f.toContinuousMap.circleDegree = -1 := by
-  have h : f.toContinuousMap.comp f.symm.toContinuousMap = ContinuousMap.id Circle :=
-    ContinuousMap.ext fun z ↦ f.apply_symm_apply z
-  have := ContinuousMap.circleDegree_comp f.toContinuousMap f.symm.toContinuousMap
-  rw [h, ContinuousMap.circleDegree_id] at this
-  exact Int.eq_one_or_neg_one_of_mul_eq_one this.symm
+  simpa only [Homeomorph.toHomotopyEquiv] using
+    f.toHomotopyEquiv.circleDegree_eq_one_or_eq_neg_one
 
 namespace Circle
 

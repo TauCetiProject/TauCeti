@@ -69,11 +69,6 @@ local instance instFiniteDimensionalRealSobolevDbar : FiniteDimensional ℝ F :=
 local instance instVectorBundleRealSobolevDbar : VectorBundle ℝ F V :=
   VectorBundle.restrictScalars ℝ ℂ F V
 
-local instance instContMDiffVectorBundleRealSobolevDbar :
-    ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ) :=
-  ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ
-    (inferInstance : ContMDiffVectorBundle ∞ F V 𝓘(ℂ, ℂ))
-
 variable (A : FiniteBundleAtlas ℂ M F V) {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **The kernel of `∂bar` consists of holomorphic sections.** For `1 < p ≤ ∞`, the Sobolev

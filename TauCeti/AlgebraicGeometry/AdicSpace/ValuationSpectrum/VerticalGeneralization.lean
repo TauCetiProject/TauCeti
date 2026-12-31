@@ -24,7 +24,8 @@ of `x₀`. The trivial valuation of the support is always a vertical generizatio
 (`TauCeti.ValuationSpectrum.trivialSection_suppFun_specializes`), and a point of rank at most one
 has no nontrivial vertical generization other than itself
 (`TauCeti.ValuationSpectrum.eq_of_specializes_of_isRankLeOne`), by the archimedean property of
-its value group. So a point has at most one nontrivial vertical generization of rank at most one.
+its value group. So a point has at most one nontrivial vertical generization of rank at most one
+(`Specializes.eq_of_specializes_of_isRankLeOne_of_supp_eq`).
 These are the facts behind Gleason's olivine spectrum, whose points pair a point of an adic
 spectrum with a vertical generization of rank at most one.
 
@@ -64,6 +65,8 @@ archimedean.
   `W ⊆ O` of a field, the point of `O` is a generization of the point of `W`.
 * `TauCeti.ValuationSpectrum.ofValuation_valuation_specializes_iff`: conversely, over a field
   this is the only way one such point specializes to another.
+* `TauCeti.ValuationSpectrum.specializes_iff_valuationSubring_le`: over a field, `v ⤳ w` if and
+  only if the valuation subring of `w` is contained in that of `v`.
 * `TauCeti.ValuationSpectrum.comap_ofValuation_coarsenByUnits_eq`: a vertical generization of the
   pullback of `ofValuation w` is the pullback of a coarsening of `w`.
 * `TauCeti.ValuationSpectrum.exists_specializes_comap_eq`: vertical generizations lift along ring
@@ -122,6 +125,15 @@ theorem ofValuation_valuation_specializes_iff {K : Type*} [Field K] {O W : Valua
     (by simp)
   rwa [vle_ofValuation, map_one, O.valuation_le_one_iff] at hle
 
+/-- **Specialization over a field is reverse inclusion of valuation subrings.** A point `v` of
+`Spv K` specializes to `w`, that is, `w` lies in the closure of `v`, if and only if the valuation
+subring of `w` is contained in that of `v`. -/
+theorem specializes_iff_valuationSubring_le {K : Type*} [Field K] {v w : Spv K} :
+    v ⤳ w ↔ w.valuation.valuationSubring ≤ v.valuation.valuationSubring := by
+  have h := ofValuation_valuation_specializes_iff (O := v.valuation.valuationSubring)
+    (W := w.valuation.valuationSubring)
+  rwa [ofValuation_valuationSubring_valuation, ofValuation_valuationSubring_valuation] at h
+
 /-! ### The vertical generizations of a single point -/
 
 section Chain
@@ -140,6 +152,12 @@ theorem valuation_le_of_specializes_of_supp_eq (h : a ⤳ v) (hsupp : a.supp = v
     refine vle_of_specializes h hfg fun hg0 ↦ hg ?_
     rw [← mem_supp_iff_valuation_eq_zero, mem_supp_iff]
     exact hg0
+
+/-- **Strict inequalities pass to a vertical specialization.** If `a` is a vertical generization
+of `v`, that is `a ⤳ v` with the same support, then every inequality `a(f) < a(g)` holds at `v`. -/
+theorem valuation_lt_of_specializes_of_supp_eq (h : a ⤳ v) (hsupp : a.supp = v.supp) {f g : A}
+    (hfg : a.valuation f < a.valuation g) : v.valuation f < v.valuation g :=
+  lt_of_not_ge fun hgf ↦ hfg.not_ge (valuation_le_of_specializes_of_supp_eq h hsupp hgf)
 
 /-- **The vertical generizations of a point form a chain.** Two vertical generizations `a` and
 `a'` of the same point `v` are comparable for specialization. -/
@@ -224,6 +242,16 @@ theorem eq_of_specializes_of_isRankLeOne (h : a ⤳ v) (hsupp : a.supp = v.supp)
     rw [mul_comm _ (a.valuation x)]
     exact hle.trans (mul_le_mul_right (pow_le_pow_left₀ zero_le hfg n) _)
   exact hxy.not_ge (le_of_mul_le_mul_left hle' (pow_pos (pos_iff_ne_zero.mpr hg) n))
+
+/-- Two nontrivial vertical generizations of rank at most one of the same point coincide. -/
+theorem _root_.Specializes.eq_of_specializes_of_isRankLeOne_of_supp_eq (ha : a ⤳ v) (ha' : a' ⤳ v)
+    (hsupp : a.supp = v.supp) (hsupp' : a'.supp = v.supp)
+    (hr : @ValuativeRel.IsRankLeOne A _ a.toValuativeRel)
+    (hr' : @ValuativeRel.IsRankLeOne A _ a'.toValuativeRel)
+    (hnt : a ∉ Set.range trivialSection) (hnt' : a' ∉ Set.range trivialSection) : a = a' := by
+  rcases specializes_or_specializes_of_supp_eq ha ha' hsupp hsupp' with h | h
+  · exact eq_of_specializes_of_isRankLeOne h (hsupp.trans hsupp'.symm) hr' hnt
+  · exact (eq_of_specializes_of_isRankLeOne h (hsupp'.trans hsupp.symm) hr hnt').symm
 
 end Chain
 

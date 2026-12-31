@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Monoidal.Grp.Subobject
 public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 
 /-!
 # The closed-subgroup criterion
@@ -24,10 +25,12 @@ geometric points.
 `grpObjOfClosedImmersion` constructs the group law from these three conditions, and
 `exists_grpObj_isMonHom_iff_ker_le` proves the converse; `exists_grpObj_isMonHom_iff_le` states
 the criterion for the closed subscheme `V(D)` cut out by an ideal sheaf `D`, whose ideal is `D`
-itself. The compatible group structure is unique,
+itself, and `exists_grpObj_isMonHom_iff_ker_subschemeι` passes between a closed immersion and the
+closed subscheme cut out by its ideal sheaf. The compatible group structure is unique,
 and is commutative if the ambient group scheme is commutative. The resulting inclusion
 can be used with `ClosedSubgroupScheme.mk`. A subgroup scheme is stable under translation by its
-own points (`ker_comap_leftTranslation_le`).
+own points (`ker_comap_leftTranslation`, and `comap_leftTranslation_inv_of_le_ker` for the closed
+subscheme cut out by an ideal sheaf).
 
 The criterion applies to arbitrary closed subschemes, in particular to the finite locally
 free divisors used to define Drinfeld structures. No Cartier, flatness, finiteness, or
@@ -143,6 +146,16 @@ theorem exists_grpObj_isMonHom_iff_le (D : G.left.IdealSheafData) :
   simp only [i, Over.comp_left, Over.homMk_left, Over.tensorHom_left, Over.tensorObj_left,
     Over.mk_hom, Scheme.IdealSheafData.ker_subschemeι]
 
+/-- A closed immersion `i : K ⟶ M` into a monoid scheme carries a group law on `K` for which it is
+a homomorphism exactly when the closed subscheme `V(ker i)` of `M` it cuts out does: `K` and
+`V(ker i)` are isomorphic over `M`. -/
+theorem exists_grpObj_isMonHom_iff_ker_subschemeι {K M : Over S} [MonObj M] (i : K ⟶ M)
+    [IsClosedImmersion i.left] :
+    (∃ _ : GrpObj K, IsMonHom i) ↔
+      ∃ _ : GrpObj (Over.mk (i.left.ker.subschemeι ≫ M.hom)),
+        IsMonHom (Over.homMk i.left.ker.subschemeι : Over.mk (i.left.ker.subschemeι ≫ M.hom) ⟶ M) :=
+  Iso.exists_grpObj_isMonHom_iff (Over.isoMk (asIso i.left.toImage) (by simp)) (by ext; simp)
+
 /-- The compatible group structure supplied by the closed-subgroup criterion is unique. -/
 theorem eq_grpObjOfClosedImmersion (i : H ⟶ G) [IsClosedImmersion i.left]
     (he : i.left.ker ≤ η[G].left.ker)
@@ -168,13 +181,30 @@ theorem isCommMonObj_grpObjOfClosedImmersion [IsCommMonObj G]
 
 /-- **A subgroup scheme is stable under translation by its points.** Let `i : H ⟶ G` be a
 homomorphism of group schemes over `S` and `x` an `S`-point of `H`. Then left translation by
-`x ≫ i` on `G` carries the closed subscheme cut out by the ideal sheaf of `i` into itself: the
-inverse image of that ideal sheaf under the translation is contained in it. -/
-theorem ker_comap_leftTranslation_le [GrpObj H] (i : H ⟶ G) [IsMonHom i]
-    (x : 𝟙_ (Over S) ⟶ H) : i.left.ker.comap (leftTranslation (x ≫ i)).hom.left ≤ i.left.ker := by
-  rw [← Scheme.IdealSheafData.le_map_iff_comap_le, Scheme.IdealSheafData.map_ker,
-    ← Over.comp_left, ← leftTranslation_hom_comp, Over.comp_left]
-  exact Scheme.Hom.le_ker_comp _ _
+`x ≫ i` on `G` pulls the ideal sheaf of `i` back to itself. -/
+theorem ker_comap_leftTranslation [GrpObj H] (i : H ⟶ G) [IsMonHom i] (x : 𝟙_ (Over S) ⟶ H) :
+    i.left.ker.comap (leftTranslation (x ≫ i)).hom.left = i.left.ker := by
+  have h := Scheme.IdealSheafData.map_inv_eq_comap_hom i.left.ker
+    ((Over.forget S).mapIso (leftTranslation (x ≫ i)))
+  simp only [Functor.mapIso_hom, Functor.mapIso_inv, Over.forget_map] at h
+  rw [← h, Scheme.IdealSheafData.map_ker, ← Over.comp_left, leftTranslation_inv, ← GrpObj.inv_comp,
+    ← leftTranslation_hom_comp, Over.comp_left, Scheme.Hom.ker_comp_of_isIso]
+
+/-- **A closed subgroup scheme is stable under translation by its points**: if `Q` is an `S`-point
+of a closed subgroup scheme `V(I)` of `G`, then translation by the inverse of `Q` pulls `I` back to
+itself. -/
+theorem comap_leftTranslation_inv_of_le_ker {I : G.left.IdealSheafData}
+    (hI : ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ G.hom)),
+      IsMonHom (Over.homMk I.subschemeι : Over.mk (I.subschemeι ≫ G.hom) ⟶ G))
+    {Q : 𝟙_ (Over S) ⟶ G} (hQ : I ≤ Q.left.ker) :
+    I.comap (leftTranslation Q).inv.left = I := by
+  obtain ⟨_, _⟩ := hI
+  let i : Over.mk (I.subschemeι ≫ G.hom) ⟶ G := Over.homMk I.subschemeι
+  have : IsClosedImmersion i.left := inferInstanceAs (IsClosedImmersion I.subschemeι)
+  have hi : i.left.ker = I := Scheme.IdealSheafData.ker_subschemeι _
+  -- `Q` is a point of the subgroup scheme, through the lift `closedImmersionOverLift i Q _`
+  have h := ker_comap_leftTranslation i (closedImmersionOverLift i Q (hi.trans_le hQ))⁻¹
+  rwa [GrpObj.inv_comp, closedImmersionOverLift_comp, ← leftTranslation_inv, hi] at h
 
 end TauCeti.GroupScheme
 
@@ -192,5 +222,13 @@ theorem le_ker_mul {S : Scheme.{u}} {X Y Z : Over S} [MonObj X] [MonObj Y]
     simp [MonObj.mul_comp, x', y']
   rw [← he, Over.comp_left]
   exact Scheme.Hom.le_ker_comp (x' * y').left i.left
+
+/-- Points factoring through a closed immersion that is a monoid homomorphism remain in its
+closed subscheme after taking powers. -/
+theorem le_ker_pow {S : Scheme.{u}} {X Y Z : Over S} [MonObj X] [MonObj Y]
+    (i : X ⟶ Y) [IsClosedImmersion i.left] [IsMonHom i] (x : Z ⟶ Y)
+    (hx : i.left.ker ≤ x.left.ker) (n : ℕ) : i.left.ker ≤ (x ^ n).left.ker := by
+  rw [← TauCeti.closedImmersionOverLift_comp i x hx, ← MonObj.pow_comp, Over.comp_left]
+  exact Scheme.Hom.le_ker_comp _ i.left
 
 end CategoryTheory.Over.Hom

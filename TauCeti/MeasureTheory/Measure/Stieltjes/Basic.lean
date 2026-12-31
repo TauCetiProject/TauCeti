@@ -36,6 +36,13 @@ interval only evaluations within that interval need be measurable; this is usefu
 Stieltjes measures adapted to a filtration. These are the densely ordered cases of
 `StieltjesFunction.measurable_toMeasure` and `StieltjesFunction.measurable_restrict_toMeasure_Ioc`,
 stated for Mathlib's `StieltjesFunction.measure`.
+
+A monotone function agrees with its right-continuous version off the countable set of its
+discontinuities, hence almost everywhere for every measure that gives zero mass to singletons
+(`Monotone.stieltjesFunction_ae_eq`).
+
+A Stieltjes function is continuous exactly at the points its measure does not charge
+(`StieltjesFunction.continuousAt_iff_measure_singleton_eq_zero`).
 -/
 
 public section
@@ -44,6 +51,16 @@ noncomputable section
 
 open MeasureTheory Set Filter Topology
 open scoped ENNReal NNReal
+
+/-- The right-continuous version of a monotone function `f` agrees with `f` almost everywhere, for
+every measure that gives zero mass to singletons. -/
+theorem Monotone.stieltjesFunction_ae_eq {R : Type*} [LinearOrder R] [TopologicalSpace R]
+    [OrderTopology R] [MeasurableSpace R] {f : R → ℝ} (hf : Monotone f) (μ : Measure R)
+    [NullSingletonClass μ] :
+    hf.stieltjesFunction =ᵐ[μ] f := by
+  filter_upwards [hf.countable_not_continuousAt.ae_notMem μ] with x hx
+  rw [hf.stieltjesFunction_eq]
+  exact hf.continuousWithinAt_Ioi_iff_rightLim_eq.1 (not_not.1 hx).continuousWithinAt
 
 namespace StieltjesFunction
 
@@ -67,9 +84,8 @@ def cumulativeStieltjes : StieltjesFunction ℝ where
   toFun t := μ.real (Iic t)
   mono' _ _ hab := measureReal_mono (Iic_subset_Iic.mpr hab) (hμ _)
   right_continuous' t := by
-    have hlim := tendsto_measure_Iic_nhdsGT (μ := μ) ⟨t + 1, lt_add_one t, hμ _⟩
     rw [← continuousWithinAt_Ioi_iff_Ici]
-    exact (ENNReal.tendsto_toReal (hμ t)).comp hlim
+    exact tendsto_measureReal_Iic_nhdsGT ⟨t + 1, lt_add_one t, hμ _⟩
 
 @[simp]
 theorem cumulativeStieltjes_apply (t : ℝ) : μ.cumulativeStieltjes hμ t = μ.real (Iic t) :=
@@ -81,11 +97,9 @@ theorem measure_cumulativeStieltjes : (μ.cumulativeStieltjes hμ).measure = μ 
   refine (μ.cumulativeStieltjes hμ).measure.ext_of_Ioc' μ
     (fun _ _ _ ↦ by simp) ?_
   intro a b hab
-  have hdiff : μ.real (Ioc a b) = μ.real (Iic b) - μ.real (Iic a) := by
-    rw [← Iic_sdiff_Iic,
-      measureReal_sdiff (Iic_subset_Iic.mpr hab.le) measurableSet_Iic (hμ b)]
   rw [StieltjesFunction.measure_Ioc, cumulativeStieltjes_apply, cumulativeStieltjes_apply,
-    ← hdiff, ofReal_measureReal (measure_ne_top_of_subset Ioc_subset_Iic_self (hμ b))]
+    ← measureReal_Ioc_eq_sub hab.le (hμ b),
+    ofReal_measureReal (measure_ne_top_of_subset Ioc_subset_Iic_self (hμ b))]
 
 end MeasureTheory.Measure
 
@@ -126,14 +140,21 @@ variable {Ω R : Type*} {mΩ : MeasurableSpace Ω}
   [LinearOrder R] [TopologicalSpace R] [OrderTopology R] [CompactIccSpace R]
   [MeasurableSpace R] [BorelSpace R] [SecondCountableTopology R] [DenselyOrdered R]
 
+/-- A Stieltjes function is continuous at `x` if and only if its measure does not charge `x`. -/
+theorem continuousAt_iff_measure_singleton_eq_zero (f : StieltjesFunction R) (x : R) :
+    ContinuousAt f x ↔ f.measure {x} = 0 := by
+  rw [f.measure_singleton, ENNReal.ofReal_eq_zero, sub_nonpos,
+    f.mono.continuousAt_iff_leftLim_eq_rightLim, (f.right_continuous x).rightLim_eq]
+  exact ⟨fun h ↦ h.ge, (f.mono.leftLim_le le_rfl).antisymm⟩
+
 /-- A Stieltjes measure restricted to a set of continuity points vanishes on singletons. -/
 theorem nullSingletonClass_restrict_measure (f : StieltjesFunction R) {s : Set R}
     (hf : ∀ t ∈ s, ContinuousAt f t) : NullSingletonClass (f.measure.restrict s) :=
   ⟨fun t ↦ by
     rw [Measure.restrict_apply (measurableSet_singleton t)]
     by_cases ht : t ∈ s
-    · rw [singleton_inter_of_mem ht, f.measure_singleton,
-        (hf t ht).continuousWithinAt.leftLim_eq, sub_self, ENNReal.ofReal_zero]
+    · rw [singleton_inter_of_mem ht]
+      exact (f.continuousAt_iff_measure_singleton_eq_zero t).1 (hf t ht)
     · rw [singleton_inter_of_notMem ht, measure_empty]⟩
 
 /-- The Stieltjes measure of a continuous Stieltjes function vanishes on singletons. -/

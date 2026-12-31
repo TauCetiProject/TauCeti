@@ -101,36 +101,10 @@ morphism `f : X ⟶ Y` and a filtered essentially small diagram `K` of quasi-coh
 with colimit cocone `c`, the higher direct image `Rⁿ f_*` sends `c` to a colimit cocone:
 `Rⁿ f_* (colim_j K_j)` is the colimit of the `Rⁿ f_* K_j`. -/
 def isColimitMapCoconeHigherDirectImage (n : ℕ) :
-    IsColimit ((f.higherDirectImage n).mapCocone c) := by
-  let e := (equivSmallModel.{u} J).symm
-  have : IsFiltered (SmallModel.{u} J) := IsFiltered.of_equivalence e.symm
-  let D := f.higherDirectImage n
-  let K' := e.functor ⋙ K
-  have hK' : ∀ j, (K'.obj j).IsQuasicoherent := fun j ↦ hK (e.functor.obj j)
-  have hK'' : ∀ j, ((K' ⋙ D).obj j).IsQuasicoherent := fun j ↦
-    have := hK' j
-    inferInstanceAs ((D.obj (K'.obj j)).IsQuasicoherent)
-  refine IsColimit.ofWhiskerEquivalence e ?_
-  let hc' := colimit.isColimit (K' ⋙ D)
-  let t := (D.mapCocone c).whisker e.functor
-  suffices IsIso (hc'.desc t) from IsColimit.ofPointIso hc'
-  refine Hom.isIso_of_isBasis _ (B := fun V : Y.affineOpens ↦ V.val)
-    (by simpa using Y.isBasis_affineOpens) fun V ↦ ?_
-  let E := sectionsFunctor V.val ⋙ forget₂ (ModuleCat Γ(Y, V.val)) AddCommGrpCat
-  have h₁ : IsColimit (E.mapCocone (colimit.cocone (K' ⋙ D))) :=
-    isColimitOfPreserves (forget₂ (ModuleCat Γ(Y, V.val)) AddCommGrpCat)
-      (TauCeti.AlgebraicGeometry.isColimitMapCoconeSectionsFunctor hK'' hc' V.property)
-  have h₂ : IsColimit (E.mapCocone t) :=
-    IsColimit.whiskerEquivalence
-      (f.isColimitMapCoconeSectionsHigherDirectImage hK hc n V.property) e
-  have : IsIso (E.map (hc'.desc t)) := by
-    have : E.map (hc'.desc t) = (IsColimit.coconePointUniqueUpToIso h₁ h₂).hom :=
-      h₁.hom_ext fun j ↦ by
-        rw [IsColimit.comp_coconePointUniqueUpToIso_hom, Functor.mapCocone_ι_app,
-          Functor.mapCocone_ι_app, ← E.map_comp, hc'.fac]
-    rw [this]
-    infer_instance
-  rwa [Functor.comp_map, forget₂_map_sectionsFunctor_map] at this
+    IsColimit ((f.higherDirectImage n).mapCocone c) :=
+  TauCeti.AlgebraicGeometry.isColimitOfIsColimitMapCoconeSections
+    (fun j ↦ have := hK j; inferInstanceAs ((f.higherDirectImage n).obj (K.obj j)).IsQuasicoherent)
+    _ fun _ hV ↦ f.isColimitMapCoconeSectionsHigherDirectImage hK hc n hV
 
 end FilteredColimit
 

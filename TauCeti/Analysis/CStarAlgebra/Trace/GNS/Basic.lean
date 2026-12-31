@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.Completion
 public import TauCeti.Analysis.CStarAlgebra.Trace.Domain
-public import TauCeti.Analysis.InnerProductSpace.Isometry
 public import TauCeti.Analysis.Normed.Operator.Completion
 public import TauCeti.Analysis.RCLike.SesquilinearForm
 
@@ -59,6 +58,8 @@ and its von Neumann algebra `π_τ(B)''` are built.
 
 * `TauCeti.IsTrace.inner_toGNS`, `TauCeti.IsTrace.norm_toGNS_sq`: `⟪Λ_τ(x), Λ_τ(y)⟫ = τ(x⋆y)`
   and `‖Λ_τ(x)‖² = τ(x⋆x)`.
+* `TauCeti.IsTrace.tendsto_toGNS_iff`: `Λ_τ(xᵢ) → Λ_τ(x)` if and only if
+  `τ((x - xᵢ)⋆(x - xᵢ)) → 0`.
 * `TauCeti.IsTrace.toGNS_eq_zero_iff`, `TauCeti.IsTrace.denseRange_toGNS`: the kernel and the
   dense range of `Λ_τ`.
 * `TauCeti.IsTrace.gnsNonUnitalStarAlgHom_apply_toGNS`,
@@ -66,9 +67,8 @@ and its von Neumann algebra `π_τ(B)''` are built.
   `π_τᵒᵖ(bᵒᵖ) Λ_τ(x) = Λ_τ(x b)`.
 * `TauCeti.IsTrace.commute_gnsNonUnitalStarAlgHom_gnsRightNonUnitalStarAlgHom`: `π_τ(B)` and
   `π_τᵒᵖ(Bᵐᵒᵖ)` commute.
-* `TauCeti.IsTrace.gnsConj_apply_toGNS`, `TauCeti.IsTrace.gnsConj_gnsConj`,
-  `TauCeti.IsTrace.inner_gnsConj_gnsConj`: `J_τ Λ_τ(x) = Λ_τ(x⋆)`, `J_τ² = 1` and `J_τ` is
-  antiunitary.
+* `TauCeti.IsTrace.gnsConj_apply_toGNS`, `TauCeti.IsTrace.gnsConj_gnsConj`:
+  `J_τ Λ_τ(x) = Λ_τ(x⋆)` and `J_τ² = 1`.
 * `TauCeti.IsTrace.gnsConj_gnsNonUnitalStarAlgHom_gnsConj`:
   `J_τ π_τ(a) J_τ = π_τᵒᵖ((a⋆)ᵒᵖ)`.
 
@@ -87,7 +87,7 @@ and its von Neumann algebra `π_τ(B)''` are built.
 public section
 
 open scoped ENNReal NNReal InnerProductSpace
-open UniformSpace MulOpposite
+open Filter Topology UniformSpace MulOpposite
 
 namespace TauCeti
 
@@ -194,6 +194,23 @@ theorem inner_toGNS (hτ : IsTrace τ) (x y : hτ.sqIntegrableSubmodule) :
 theorem norm_toGNS_sq (hτ : IsTrace τ) (x : hτ.sqIntegrableSubmodule) :
     ‖hτ.toGNS x‖ ^ 2 = (τ (star (x : B) * x)).toReal := by
   rw [toGNS_apply, Completion.norm_coe, norm_toPreGNS_sq]
+
+/-- `‖Λ_τ(x)‖² = τ(x⋆x)`, in `[0,∞]`. -/
+theorem ofReal_norm_toGNS_sq (hτ : IsTrace τ) (x : hτ.sqIntegrableSubmodule) :
+    ENNReal.ofReal (‖hτ.toGNS x‖ ^ 2) = τ (star (x : B) * x) := by
+  rw [norm_toGNS_sq, ENNReal.ofReal_toReal (mem_sqIntegrable.1 (hτ.coe_mem_sqIntegrable x)).ne]
+
+/-- **Convergence of classes.** `Λ_τ(xᵢ) → Λ_τ(x)` in `H_τ` if and only if
+`τ((x - xᵢ)⋆(x - xᵢ)) → 0`. -/
+theorem tendsto_toGNS_iff (hτ : IsTrace τ) {ι : Type*} {l : Filter ι}
+    {f : ι → hτ.sqIntegrableSubmodule} {x : hτ.sqIntegrableSubmodule} :
+    Tendsto (fun i ↦ hτ.toGNS (f i)) l (𝓝 (hτ.toGNS x)) ↔
+      Tendsto (fun i ↦ τ (star ((x : B) - f i) * ((x : B) - f i))) l (𝓝 0) := by
+  simp_rw [← Submodule.coe_sub, ← ofReal_norm_toGNS_sq, map_sub]
+  rw [tendsto_iff_norm_sub_tendsto_zero, ← ENNReal.tendsto_toReal_zero_iff fun _ ↦
+    ENNReal.ofReal_ne_top]
+  simp_rw [ENNReal.toReal_ofReal (sq_nonneg _), norm_sub_rev (hτ.toGNS x)]
+  exact ⟨fun h ↦ by simpa using h.pow 2, fun h ↦ by simpa using h.sqrt⟩
 
 /-- The kernel of `Λ_τ` is `N_τ = {x ∈ 𝔫_τ : τ(x⋆x) = 0}`. -/
 theorem toGNS_eq_zero_iff (hτ : IsTrace τ) (x : hτ.sqIntegrableSubmodule) :
@@ -414,12 +431,6 @@ theorem gnsConj_symm (hτ : IsTrace τ) : hτ.gnsConj.symm = hτ.gnsConj := by
 @[simp]
 theorem gnsConj_gnsConj (hτ : IsTrace τ) (ξ : hτ.GNS) : hτ.gnsConj (hτ.gnsConj ξ) = ξ := by
   simpa only [gnsConj_symm] using hτ.gnsConj.apply_symm_apply ξ
-
-/-- The conjugation is antiunitary: `⟪J_τ ξ, J_τ η⟫ = ⟪η, ξ⟫`. -/
-@[simp]
-theorem inner_gnsConj_gnsConj (hτ : IsTrace τ) (ξ η : hτ.GNS) :
-    ⟪hτ.gnsConj ξ, hτ.gnsConj η⟫_ℂ = ⟪η, ξ⟫_ℂ :=
-  (hτ.gnsConj.toLinearIsometry.inner_map_map_eq_conj ξ η).trans (inner_conj_symm η ξ)
 
 /-- The conjugation exchanges the two representations: `J_τ π_τ(a) J_τ = π_τᵒᵖ((a⋆)ᵒᵖ)`. -/
 theorem gnsConj_gnsNonUnitalStarAlgHom_gnsConj (hτ : IsTrace τ) (a : B) (ξ : hτ.GNS) :

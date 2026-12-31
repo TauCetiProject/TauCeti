@@ -9,9 +9,13 @@ public import Mathlib.Analysis.Analytic.Order
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.Topology.Algebra.Module.Cardinality
 
 /-!
-# Level sets of the complex cosine
+# Level sets of the complex cosine and shifted sine
+
+`Complex.exists_sphere_sin_pi_mul_sub_ne_zero` gives arbitrarily small circles about any center
+avoiding the zeros of a shifted sine.
 
 The complex cosine is surjective, and it takes each value `c` at a point `θ` with
 `0 ≤ Re θ ≤ π` (`Complex.exists_cos_eq_re_mem_Icc`). Since `cos x = cos y` exactly when
@@ -46,6 +50,13 @@ open Set
 open scoped Real
 
 namespace Complex
+
+/-- The normalized sine `sin (π c) / π` vanishes exactly at the integers. -/
+theorem sin_pi_mul_div_pi_ne_zero_iff {c : ℂ} :
+    sin (π * c) / π ≠ 0 ↔ ∀ n : ℤ, c ≠ n := by
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
+  simp only [ne_eq, div_eq_zero_iff, hπ, or_false, sin_eq_zero_iff, not_exists]
+  exact forall_congr' fun n => not_congr (by rw [mul_comm, mul_left_inj' hπ])
 
 /-- Every complex number is the cosine of a number with real part in `[0, π]`. -/
 theorem exists_cos_eq_re_mem_Icc (c : ℂ) : ∃ θ : ℂ, cos θ = c ∧ θ.re ∈ Icc 0 π := by
@@ -142,5 +153,30 @@ theorem analyticOrderAt_cos_pi_mul_sub_eq_two_iff {c ν : ℂ} (hν : cos (π * 
     exact absurd h (by decide)
   · subst hn
     exact analyticOrderAt_cos_pi_mul_sub_intCast hν
+
+/-- Every center admits circles of arbitrarily small positive radius avoiding all integer
+translates of `d`. -/
+theorem exists_sphere_sin_pi_mul_sub_ne_zero (d c : ℂ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ r ∈ Set.Ioo 0 ε, ∀ c' ∈ Metric.sphere c r, sin (π * (c' - d)) ≠ 0 := by
+  obtain ⟨r, hr, hr₀, hrε⟩ := ((Set.countable_range fun n : ℤ => dist (d + n) c).dense_compl
+    ℝ).exists_between hε
+  refine ⟨r, ⟨hr₀, hrε⟩, fun c' hc' hs => hr ?_⟩
+  obtain ⟨n, hn⟩ := sin_eq_zero_iff.mp hs
+  refine ⟨n, ?_⟩
+  rw [← Metric.mem_sphere.mp hc']
+  simp only
+  congr 1
+  apply mul_left_cancel₀ (show (π : ℂ) ≠ 0 by simp)
+  linear_combination -hn
+
+/-- The only zero of sine in the open strip `|Re z| < π` is the origin. -/
+theorem sin_ne_zero_of_abs_re_lt {z : ℂ} (hz : |z.re| < π) (hz₀ : z ≠ 0) : sin z ≠ 0 := by
+  intro hs
+  obtain ⟨n, rfl⟩ := sin_eq_zero_iff.mp hs
+  have hn : n ≠ 0 := by rintro rfl; simp at hz₀
+  have h : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs hn
+  simp only [mul_re, intCast_re, ofReal_re, intCast_im, zero_mul, sub_zero, abs_mul,
+    abs_of_pos Real.pi_pos] at hz
+  exact hz.not_ge (le_mul_of_one_le_left Real.pi_pos.le h)
 
 end Complex

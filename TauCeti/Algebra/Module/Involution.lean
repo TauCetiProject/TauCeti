@@ -247,6 +247,15 @@ theorem diagonalAction_add_apply (r s : R) (m : M) :
   simp only [diagonalAction_apply, map_add, LinearMap.add_apply, smul_add, add_smul]
   abel
 
+/-- The operation `r ⊗ r` preserves symmetric elements. -/
+theorem apply_smul_secondAction_self {m : M} (hm : J m = m) (r : R) :
+    J (r • J.secondAction r m) = r • J.secondAction r m := by
+  rw [apply_smul_secondAction, hm]
+
+/-- A norm `m + J m` is symmetric. -/
+theorem apply_add_apply (m : M) : J (m + J m) = m + J m := by
+  rw [map_add, apply_apply, add_comm]
+
 /-- A module with involution over `R` is *invertible* if it is finitely generated projective and
 the second action is a bijection from `R` onto the `R`-linear endomorphisms of `M`. Composing
 with the involution, the second condition says that the map `R → Hom_R(M₁, M₂)` sending `1`

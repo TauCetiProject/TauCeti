@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.AffineDynkinType.Basic
 public import TauCeti.LinearAlgebra.RootSystem.DynkinType
+import TauCeti.LinearAlgebra.Matrix.Cartan.Chain
 
 /-!
 # Deleting the affine node of an affine simply-laced diagram
@@ -63,6 +64,8 @@ with the node it is deleted from. So the theorems below assume only
 * `TauCeti.AffineDynkinType.rank_finiteType_add_one` and
   `TauCeti.AffineDynkinType.Valid.finiteType`: the finite type has one node fewer, and is valid
   when the affine type is.
+* `TauCeti.DynkinType.exists_affineDynkinType_finiteType_eq`: conversely, every valid simply-laced
+  Dynkin type is the finite type of a valid affine diagram.
 * `TauCeti.DynkinType.exists_affineDynkinType_embedding`: every valid Dynkin diagram
   is an induced subgraph of the graph of a valid affine diagram other than `Ã₁`.
 
@@ -107,6 +110,22 @@ lemma Valid.finiteType {t : AffineDynkinType} (ht : t.Valid) : t.finiteType.Vali
   | E6 => exact DynkinType.valid_E6
   | E7 => exact DynkinType.valid_E7
   | E8 => exact DynkinType.valid_E8
+
+/-- **Every valid simply-laced Dynkin type is extended by a valid affine diagram**, the one of the
+same name: `Aₙ`, `Dₙ`, `E₆`, `E₇` or `E₈`. -/
+lemma _root_.TauCeti.DynkinType.exists_affineDynkinType_finiteType_eq {s : DynkinType}
+    (hs : s.Valid) (hsl : s.IsSimplyLaced) :
+    ∃ t : AffineDynkinType, t.Valid ∧ t.finiteType = s := by
+  cases s with
+  | A n => exact ⟨A n, valid_A.mpr (DynkinType.valid_A.mp hs), rfl⟩
+  | D n => exact ⟨D n, valid_D.mpr (DynkinType.valid_D.mp hs), rfl⟩
+  | E6 => exact ⟨E6, valid_E6, rfl⟩
+  | E7 => exact ⟨E7, valid_E7, rfl⟩
+  | E8 => exact ⟨E8, valid_E8, rfl⟩
+  | B n => exact absurd hsl (DynkinType.not_isSimplyLaced_B n)
+  | C n => exact absurd hsl (DynkinType.not_isSimplyLaced_C n)
+  | F4 => exact absurd hsl DynkinType.not_isSimplyLaced_F4
+  | G2 => exact absurd hsl DynkinType.not_isSimplyLaced_G2
 
 /-- The finite type extended by an affine simply-laced type is simply laced. -/
 lemma isSimplyLaced_finiteType (t : AffineDynkinType) : t.finiteType.IsSimplyLaced := by
@@ -317,17 +336,6 @@ private lemma cartanMatrix_a_eq (n : ℕ) (i j : Fin n) :
       if (i : ℕ) + 1 = (j : ℕ) ∨ (j : ℕ) + 1 = (i : ℕ) then -1 else 0 :=
   rfl
 
-/-- The standard Cartan matrix of type `Dₙ`, entry by entry. -/
-private lemma cartanMatrix_d_eq (n : ℕ) (i j : Fin n) :
-    CartanMatrix.D n i j =
-      if i = j then 2 else
-      if n ≤ 2 then 0 else
-      if (i : ℕ) = 2 ∧ (j : ℕ) < 2 then -1 else
-      if (j : ℕ) = 2 ∧ (i : ℕ) < 2 then -1 else
-      if (i : ℕ) + 1 = (j : ℕ) ∧ (i : ℕ) ≥ 2 then -1 else
-      if (j : ℕ) + 1 = (i : ℕ) ∧ (j : ℕ) ≥ 2 then -1 else 0 :=
-  rfl
-
 /-- The standard Cartan matrix of type `E6`, entry by entry, against the edge list of the affine
 diagram read along the relabelling: the two agree node pair by node pair. -/
 private lemma cartanMatrix_e6_eq (a b : Fin 6) :
@@ -415,11 +423,11 @@ private lemma cartanMatrix_submatrix_bourbakiNode_D {n : ℕ} (ht : (D n).Valid)
     exact CartanMatrix.D_diag n i
   · rw [graph_D_adj_bourbakiNode hn] at hA
     rw [finiteType_cartanMatrix_apply_D]
-    refine (cartanMatrix_d_eq n i j).trans ((ite_eq_right hne).trans ?_)
+    refine (cartanMatrix_D_apply i j).trans ((ite_eq_right hne).trans ?_)
     split_ifs <;> omega
   · rw [graph_D_adj_bourbakiNode hn] at hA
     rw [finiteType_cartanMatrix_apply_D]
-    refine (cartanMatrix_d_eq n i j).trans ((ite_eq_right hne).trans ?_)
+    refine (cartanMatrix_D_apply i j).trans ((ite_eq_right hne).trans ?_)
     split_ifs <;> omega
 
 /-- **Deleting the affine node from the generalized Cartan matrix gives the standard Cartan matrix

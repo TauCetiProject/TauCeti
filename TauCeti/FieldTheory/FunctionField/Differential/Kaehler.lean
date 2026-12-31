@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.Kaehler.FormallyEtale
 public import TauCeti.RingTheory.Kaehler.Separable
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Transcendental
 import TauCeti.FieldTheory.RatFunc.Kaehler
+import TauCeti.RingTheory.Unramified.Differentials
 
 /-!
 # One-dimensionality of the Kähler differentials of a function field
@@ -88,7 +89,7 @@ noncomputable section
 
 namespace TauCeti
 
-open Module Polynomial KaehlerDifferential
+open Module Polynomial _root_.KaehlerDifferential
 
 open scoped IntermediateField nonZeroDivisors
 
@@ -286,10 +287,8 @@ theorem finrank_kaehlerDifferential_eq_one_iff :
   obtain ⟨y, hy⟩ : ∃ y : F, D k F y ≠ 0 := by
     by_contra! H
     have := nontrivial_kaehlerDifferential (k := k) (F := F)
-    refine (top_ne_bot : (⊤ : Submodule F Ω[F⁄k]) ≠ ⊥) ?_
-    rw [← KaehlerDifferential.span_range_derivation k F, Submodule.span_eq_bot]
-    rintro _ ⟨z, rfl⟩
-    exact H z
+    exact not_subsingleton _
+      (Algebra.FormallyUnramified.iff_forall_D_eq_zero.mpr H).subsingleton_kaehlerDifferential
   exact ⟨y, transcendental_and_isSeparable_adjoin_of_D_ne_zero h hy⟩
 
 /-- **The Kähler differentials jump in dimension without a separating element**: an essentially

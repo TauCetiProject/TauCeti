@@ -26,6 +26,10 @@ sphere sequence underlying symmetric spectra.
 
 * `Pointed.smashPow X ι`: the smash power `X^∧ι`.
 * `Pointed.smashPow.mk f`: the class of a family `f : ι → X`.
+* `Pointed.smashPow.elim`: the function out of the smash power with given values at the basepoint
+  and at the families avoiding it.
+* `Pointed.smashPow.piNePointEquiv X ι`: the elements away from the basepoint are the families of
+  elements away from the basepoint.
 * `Pointed.smashPow.lift`: the pointed map induced by a function of families sending the fat
   wedge to the basepoint; `Pointed.smashPow.hom_ext` gives uniqueness.
 * `Pointed.smashPow.map`: the smash power of a pointed map, and `Pointed.smashPowFunctor ι`, the
@@ -107,30 +111,68 @@ lemma ind {motive : X.smashPow ι → Prop} (point : motive (X.smashPow ι).poin
   · exact point
   · simpa [mk_of_forall hf] using mk f
 
+/-- The function out of the smash power with value `b` at the basepoint and value `F f` at the class
+of a family `f` avoiding the basepoint in every coordinate. For a pointed map out of the smash power
+use `Pointed.smashPow.lift`. -/
+-- The code generator cannot see through the unexposed carrier of the smash power.
+noncomputable def elim {β : Sort*} (b : β) (F : (ι → X) → β) (a : X.smashPow ι) : β :=
+  (a : Option {f : ι → X // ∀ i, f i ≠ X.point}).elim b fun f ↦ F f
+
+@[simp]
+lemma elim_point {β : Sort*} (b : β) (F : (ι → X) → β) : elim b F (X.smashPow ι).point = b :=
+  (rfl)
+
+lemma elim_mk {β : Sort*} (b : β) (F : (ι → X) → β) {f : ι → X} (h : ∀ i, f i ≠ X.point) :
+    elim b F (mk f) = F f := by
+  rw [mk_of_forall h]
+  rfl
+
 /-- The pointed map out of the smash power induced by a function of families sending the fat
 wedge to the basepoint. The hypothesis is not needed to define the map in this model, only to
 compute it on every class (`lift_mk`). -/
--- The code generator cannot see through the unexposed carrier of the smash power.
 noncomputable def lift (F : (ι → X) → W) (_hF : ∀ f i, f i = X.point → F f = W.point) :
     X.smashPow ι ⟶ W where
-  toFun a := (a : Option {f : ι → X // ∀ i, f i ≠ X.point}).elim W.point fun f ↦ F f
-  map_point := rfl
+  toFun := elim W.point F
+  map_point := elim_point _ _
 
 @[simp]
 lemma lift_mk (F : (ι → X) → W) (hF : ∀ f i, f i = X.point → F f = W.point) (f : ι → X) :
     (lift F hF).toFun (mk f) = F f := by
   by_cases h : ∀ i, f i ≠ X.point
-  · rw [mk_of_forall h]
-    rfl
-  · rw [mk_of_not_forall h]
-    obtain ⟨i, hi⟩ : ∃ i, f i = X.point := by simpa using h
-    exact (hF f i hi).symm
+  · exact elim_mk _ _ h
+  · obtain ⟨i, hi⟩ : ∃ i, f i = X.point := by simpa using h
+    rw [mk_eq_point i hi, Hom.map_point, hF f i hi]
 
 /-- Pointed maps out of the smash power are determined by their values on classes of
 families. -/
 @[ext]
 lemma hom_ext {g h : X.smashPow ι ⟶ W} (H : ∀ f, g.toFun (mk f) = h.toFun (mk f)) : g = h :=
   Hom.ext (funext (ind (g.map_point.trans h.map_point.symm) H))
+
+variable (X ι) in
+/-- The elements of the smash power away from the basepoint are the families avoiding it. -/
+noncomputable def piNePointEquiv :
+    (ι → {x : X // x ≠ X.point}) ≃ {a : X.smashPow ι // a ≠ (X.smashPow ι).point} :=
+  .ofBijective (fun f ↦ ⟨mk fun i ↦ f i, by simpa using fun i ↦ (f i).property⟩) <| by
+    constructor
+    · intro f g h
+      rcases mk_eq_mk_iff.1 (congrArg Subtype.val h) with h | ⟨⟨i, hi⟩, -⟩
+      · exact funext fun i ↦ Subtype.ext (congrFun h i)
+      · exact absurd hi (f i).property
+    · rintro ⟨a, ha⟩
+      induction a using ind with
+      | point => exact absurd rfl ha
+      | mk f => exact ⟨fun i ↦ ⟨f i, fun hi ↦ ha (mk_eq_point i hi)⟩, rfl⟩
+
+variable (X ι) in
+@[simp]
+lemma coe_piNePointEquiv_apply (f : ι → {x : X // x ≠ X.point}) :
+    (piNePointEquiv X ι f : X.smashPow ι) = mk fun i ↦ (f i : X) := (rfl)
+
+@[simp]
+lemma piNePointEquiv_symm_mk (f : ι → X) (hf : mk f ≠ (X.smashPow ι).point) :
+    (piNePointEquiv X ι).symm ⟨mk f, hf⟩ = fun i ↦ ⟨f i, fun hi ↦ hf (mk_eq_point i hi)⟩ :=
+  (Equiv.symm_apply_eq _).2 (Subtype.ext (by simp))
 
 /-- The smash power of a pointed map, applied in every coordinate. -/
 noncomputable def map (ι : Type v) (g : X ⟶ Y) : X.smashPow ι ⟶ Y.smashPow ι :=

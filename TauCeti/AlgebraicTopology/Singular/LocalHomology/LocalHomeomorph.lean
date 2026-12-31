@@ -7,20 +7,23 @@ module
 
 public import TauCeti.AlgebraicTopology.FundamentalGroupoid.CoverGeneration
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenPartialHomeomorph
 public import Mathlib.Geometry.Manifold.HasGroupoid
 
 /-!
 # Local homology along local homeomorphisms
 
 A local homeomorphism `π : M → N`, such as a covering map, is an open embedding near each point,
-so by excision it identifies the local homology `Hₖ(M, M ∖ {x})` with `Hₖ(N, N ∖ {π x})`
-(`TauCeti.localHomologyIsoOfIsLocalHomeomorph`). The identification is read through any open
+so for `T₁` spaces `M` and `N` excision identifies the local homology `Hₖ(M, M ∖ {x})` with
+`Hₖ(N, N ∖ {π x})` (`TauCeti.localHomologyIsoOfIsLocalHomeomorph`). The identification is read
+through any open
 embedding `j : W → M` along which `π ∘ j` is again an open embedding: the isomorphism of `j`
 followed by that of `π` at `j w` is the isomorphism of `π ∘ j`
 (`TauCeti.localHomologyIsoOfIsOpenEmbedding_trans_localHomologyIsoOfIsLocalHomeomorph`). In
 particular it does not depend on the neighbourhood of `x` used to define it, and a continuous
 map `a : M → M'` over `N` into another local homeomorphism `π' : M' → N`, such as a deck
-transformation of a covering, commutes with these isomorphisms: the map induced by `a` from the
+transformation of a covering, commutes with these isomorphisms at each `x` which is the only point
+that `a` sends to `a x`: the map induced by `a` from the
 local homology at `x` to that at `a x`, followed by the isomorphism of `π'` at `a x`, is the
 isomorphism of `π` at `x` (`TauCeti.localHomologyMap_comp_localHomologyIsoOfIsLocalHomeomorph_hom`).
 
@@ -37,8 +40,8 @@ along a path, so the transport along a long path is not computed in a single cha
 
 ## Main definitions
 
-* `TauCeti.localHomologyIsoOfIsLocalHomeomorph`: for a local homeomorphism `π`, the isomorphism
-  `Hₖ(M, M ∖ {x}) ≅ Hₖ(N, N ∖ {π x})`.
+* `TauCeti.localHomologyIsoOfIsLocalHomeomorph`: for a local homeomorphism `π` between `T₁` spaces,
+  the isomorphism `Hₖ(M, M ∖ {x}) ≅ Hₖ(N, N ∖ {π x})`.
 * `TauCeti.localHomologySystemIsoOfIsLocalHomeomorph`: the local homology system of `M` is the
   pullback along `π` of the local homology system of `N`, as a natural isomorphism.
 
@@ -48,14 +51,19 @@ along a path, so the transport along a long path is not computed in a single cha
   isomorphism of `π` restricted along an open embedding.
 * `TauCeti.localHomologyIsoOfIsLocalHomeomorph_eq_symm_trans`: the isomorphism of `π` read on an
   open set on which `π` is an open embedding.
+* `TauCeti.localHomologyIsoOfIsLocalHomeomorph_eq_localHomologyIso`: it is the isomorphism of any
+  open partial homeomorphism which agrees with `π` near `x`.
 * `TauCeti.localHomologyIsoOfIsLocalHomeomorph_eq_localHomologyIsoOfIsOpenEmbedding`: for an open
   embedding it is the excision isomorphism.
-* `TauCeti.localHomologyIsoOfIsLocalHomeomorph_hom_comp_localHomologyMap`: continuous maps
-  intertwining two local homeomorphisms commute with their isomorphisms.
-* `TauCeti.localHomologyMap_comp_localHomologyIsoOfIsLocalHomeomorph_hom`: continuous maps over the
-  base commute with the isomorphisms of local homeomorphisms.
+* `TauCeti.localHomologyIsoOfIsLocalHomeomorph_hom_comp_localHomologyMap`: continuous maps `a` and
+  `F` intertwining two local homeomorphisms commute with their isomorphisms at `x`, when `x` is the
+  only point that `a` sends to `a x` and `π x` the only point that `F` sends to `F (π x)`.
+* `TauCeti.localHomologyMap_comp_localHomologyIsoOfIsLocalHomeomorph_hom`: a continuous map `a` over
+  the base commutes with the isomorphisms of local homeomorphisms at `x`, when `x` is the only point
+  that `a` sends to `a x`.
 * `TauCeti.localHomologyTransport_comp_localHomologyIsoOfIsLocalHomeomorph_hom`: local
-  homeomorphisms intertwine the transport of local homology.
+  homeomorphisms of Hausdorff spaces modelled on the same finite-dimensional real normed space
+  intertwine the transport of local homology.
 
 ## References
 
@@ -81,54 +89,25 @@ section LocalHomeomorph
 variable {M N W : Type w} [TopologicalSpace M] [TopologicalSpace N] [TopologicalSpace W]
   [T1Space M] [T1Space N] {π : M → N}
 
-/-- The isomorphism `Hₖ(M, M ∖ {x}) ≅ Hₖ(N, N ∖ {π x})` read through an open set `S ∋ x` on
-which `π` is an open embedding: excision into `S`, followed by the map induced by `π` on `S`. -/
-private def isoOfOpen {S : Set M} (hS : IsOpen S)
-    (hπS : IsOpenEmbedding (π ∘ (Subtype.val : S → M))) {x : M} (hx : x ∈ S) (k : ℕ) :
-    localHomology R {x} k ≅ localHomology R {π x} k :=
-  (localHomologyIsoOfIsOpenEmbedding R hS.isOpenEmbedding_subtypeVal ⟨x, hx⟩ k).symm ≪≫
-    localHomologyIsoOfIsOpenEmbedding R hπS ⟨x, hx⟩ k
-
-/-- Through the open set `j⁻¹(S)`, which `j` embeds into `S`, the isomorphism of local homology of
-an open embedding `ρ ∘ j` factors through the isomorphism of `ρ` on `S`. -/
-private theorem localHomologyIsoOfIsOpenEmbedding_eq_symm_trans_trans [T1Space W] {X : Type w}
-    [TopologicalSpace X] [T1Space X] {ρ : M → X} {S : Set M}
-    (hρS : IsOpenEmbedding (ρ ∘ (Subtype.val : S → M))) {j : W → M}
-    (hρj : IsOpenEmbedding (ρ ∘ j)) (hi : IsOpenEmbedding (Subtype.val : j ⁻¹' S → W))
-    (hj' : IsOpenEmbedding fun z : j ⁻¹' S ↦ (⟨j z, z.property⟩ : S)) {w : W} (hw : j w ∈ S)
-    (k : ℕ) :
-    localHomologyIsoOfIsOpenEmbedding R hρj w k =
-      (localHomologyIsoOfIsOpenEmbedding R hi ⟨w, hw⟩ k).symm ≪≫
-        localHomologyIsoOfIsOpenEmbedding R hj' ⟨w, hw⟩ k ≪≫
-          localHomologyIsoOfIsOpenEmbedding R hρS ⟨j w, hw⟩ k := by
-  -- Both sides are the isomorphism of `ρ ∘ j` restricted to `j⁻¹(S)`, as a map `j⁻¹(S) → X`.
-  ext : 1
-  rw [Iso.trans_hom, Iso.symm_hom, Iso.eq_inv_comp, ← Iso.trans_hom,
-    localHomologyIsoOfIsOpenEmbedding_trans, localHomologyIsoOfIsOpenEmbedding_trans]
-
-/-- Read through an open set `S` on which `π` is an open embedding, the isomorphism of local
-homology induced by `π` restricts along every open embedding `j` with `π ∘ j` an open embedding:
-the isomorphism of `j` followed by it is the isomorphism of `π ∘ j`. -/
-private theorem localHomologyIsoOfIsOpenEmbedding_trans_isoOfOpen {S : Set M} (hS : IsOpen S)
-    (hπS : IsOpenEmbedding (π ∘ (Subtype.val : S → M))) {j : W → M} (hj : IsOpenEmbedding j)
-    (hπj : IsOpenEmbedding (π ∘ j)) {w : W} (hw : j w ∈ S) (k : ℕ) :
-    localHomologyIsoOfIsOpenEmbedding R hj w k ≪≫ isoOfOpen R hS hπS hw k =
+/-- The isomorphism of a chart `Φ` of `π` restricts along every open embedding `j` with `π ∘ j` an
+open embedding: the isomorphism of `j` followed by it is the isomorphism of `π ∘ j`. -/
+private theorem localHomologyIsoOfIsOpenEmbedding_trans_localHomologyIso
+    (Φ : OpenPartialHomeomorph M N) (hΦ : π = Φ) {j : W → M} (hj : IsOpenEmbedding j)
+    (hπj : IsOpenEmbedding (π ∘ j)) {w : W} (hw : j w ∈ Φ.source) (k : ℕ) :
+    localHomologyIsoOfIsOpenEmbedding R hj w k ≪≫
+        Φ.localHomologyIso R hw (congrFun hΦ.symm (j w)) k =
       localHomologyIsoOfIsOpenEmbedding R hπj w k := by
   have := hj.isEmbedding.t1Space
-  -- Compare on the open set `j⁻¹(S)`, which `j` embeds into `S`.
-  have hi : IsOpenEmbedding (Subtype.val : j ⁻¹' S → W) :=
-    (hS.preimage hj.continuous).isOpenEmbedding_subtypeVal
-  have hj' : IsOpenEmbedding fun z : j ⁻¹' S ↦ (⟨j z, z.property⟩ : S) :=
-    (IsOpenEmbedding.of_comp_iff _ hS.isOpenEmbedding_subtypeVal).1 (hj.comp hi)
-  -- Through `j⁻¹(S)`, the isomorphisms of `j = id ∘ j` and of `π ∘ j` factor through `S`.
-  have e₁ : localHomologyIsoOfIsOpenEmbedding R hj w k =
-      (localHomologyIsoOfIsOpenEmbedding R hi ⟨w, hw⟩ k).symm ≪≫
-        localHomologyIsoOfIsOpenEmbedding R hj' ⟨w, hw⟩ k ≪≫
-          localHomologyIsoOfIsOpenEmbedding R hS.isOpenEmbedding_subtypeVal ⟨j w, hw⟩ k :=
-    localHomologyIsoOfIsOpenEmbedding_eq_symm_trans_trans R (ρ := id)
-      hS.isOpenEmbedding_subtypeVal hj hi hj' hw k
-  rw [e₁, localHomologyIsoOfIsOpenEmbedding_eq_symm_trans_trans R hπS hπj hi hj' hw k, isoOfOpen]
-  simp only [Iso.trans_assoc, Iso.self_symm_id_assoc]
+  -- Compare on the open set `j⁻¹(Φ.source)`, which `j` maps into the source of `Φ`.
+  have hi : IsOpenEmbedding (Subtype.val : j ⁻¹' Φ.source → W) :=
+    (Φ.open_source.preimage hj.continuous).isOpenEmbedding_subtypeVal
+  ext : 1
+  rw [← cancel_epi (localHomologyIsoOfIsOpenEmbedding R hi ⟨w, hw⟩ k).hom, Iso.trans_hom,
+    localHomologyIsoOfIsOpenEmbedding_hom, localHomologyIsoOfIsOpenEmbedding_hom,
+    localHomologyIsoOfIsOpenEmbedding_hom, localHomologyMap_comp, ← Category.assoc,
+    localHomologyMap_comp]
+  exact Φ.localHomologyMap_comp_localHomologyIso_hom R hw _ (fun z : j ⁻¹' Φ.source ↦ z.property)
+    (fun z ↦ (congrFun hΦ (j z)).symm) _ _ k
 
 /-- **The local homology isomorphism of a local homeomorphism.** A local homeomorphism
 `π : M → N` between `T₁` spaces identifies the local homology of `M` at `x` with that of `N` at
@@ -139,7 +118,7 @@ def localHomologyIsoOfIsLocalHomeomorph (hπ : IsLocalHomeomorph π) (x : M) (k 
     localHomology R {x} k ≅ localHomology R {π x} k :=
   let e : OpenPartialHomeomorph M N := Classical.choose (hπ x)
   have he : x ∈ e.source ∧ π = e := Classical.choose_spec (hπ x)
-  isoOfOpen R e.open_source (by rw [he.2]; exact e.isOpenEmbedding_restrict) he.1 k
+  e.localHomologyIso R he.1 (congrFun he.2.symm x) k
 
 /-- **The local homology isomorphism of a local homeomorphism, along an open embedding.** For an
 open embedding `j : W → M` such that `π ∘ j` is an open embedding, the isomorphism of local
@@ -153,7 +132,8 @@ theorem localHomologyIsoOfIsOpenEmbedding_trans_localHomologyIsoOfIsLocalHomeomo
         localHomologyIsoOfIsLocalHomeomorph R hπ (j w) k =
       localHomologyIsoOfIsOpenEmbedding R hπj w k := by
   rw [localHomologyIsoOfIsLocalHomeomorph]
-  exact localHomologyIsoOfIsOpenEmbedding_trans_isoOfOpen R _ _ hj hπj _ k
+  exact localHomologyIsoOfIsOpenEmbedding_trans_localHomologyIso R _
+    (Classical.choose_spec (hπ (j w))).2 hj hπj _ k
 
 /-- On an open set `S` on which `π` is an open embedding, the local homology isomorphism of `π`
 is excision into `S` followed by the map induced by `π` on `S`. -/
@@ -175,10 +155,24 @@ theorem localHomologyIsoOfIsLocalHomeomorph_eq_localHomologyIsoOfIsOpenEmbedding
   simpa using localHomologyIsoOfIsOpenEmbedding_trans_localHomologyIsoOfIsLocalHomeomorph R hπ
     IsOpenEmbedding.id hπ' x k
 
+/-- **The local homology isomorphism of a local homeomorphism, in a chart.** It is the isomorphism
+of every open partial homeomorphism `Φ` which agrees with `π` near `x`. -/
+theorem localHomologyIsoOfIsLocalHomeomorph_eq_localHomologyIso (hπ : IsLocalHomeomorph π)
+    (Φ : OpenPartialHomeomorph M N) {x : M} (hx : x ∈ Φ.source) (hΦ : ∀ᶠ y in 𝓝 x, Φ y = π y)
+    (k : ℕ) :
+    localHomologyIsoOfIsLocalHomeomorph R hπ x k =
+      Φ.localHomologyIso R hx hΦ.self_of_nhds k := by
+  have he := Classical.choose_spec (hπ x)
+  rw [localHomologyIsoOfIsLocalHomeomorph]
+  exact OpenPartialHomeomorph.localHomologyIso_congr R
+    (hΦ.mono fun y hy ↦ (congrFun he.2.symm y).trans hy.symm) he.1 hx _ k
+
 /-- **Naturality of the local homology isomorphisms of local homeomorphisms.** Let
 `π : M → N` and `π' : M' → N'` be local homeomorphisms, and let continuous maps `a : M → M'` and
 `F : N → N'` intertwine them, `π' ∘ a = F ∘ π`, such as an equivariant action on a space and on
-its quotient by a free action. The isomorphism of `π` at `x` followed by the map
+its quotient by a free action. Let `x` be the only point of `M` that `a` sends to `a x`, and `π x`
+the only point of `N` that `F` sends to `F (π x) = π' (a x)`, so that `a` and `F` map the
+complements of these points as needed. The isomorphism of `π` at `x` followed by the map
 `Hₖ(N, N ∖ {π x}) ⟶ Hₖ(N', N' ∖ {π' (a x)})` induced by `F` is the map
 `Hₖ(M, M ∖ {x}) ⟶ Hₖ(M', M' ∖ {a x})` induced by `a` followed by the isomorphism of `π'` at
 `a x`. -/
@@ -361,8 +355,8 @@ local homology system of `M` is the pullback along `π` of the local homology sy
 isomorphisms `Hₖ(M, M ∖ {x}) ≅ Hₖ(N, N ∖ {π x})` of `TauCeti.localHomologyIsoOfIsLocalHomeomorph`
 form a natural isomorphism of functors out of the fundamental groupoid of `M`. In top degree with
 integral coefficients this identifies the orientation local system of `M` with the pullback of
-that of `N`; for the inclusion of an open subset `V` of `N` it is the restriction
-`or_N|_V ≅ or_V`, whose components are the excision isomorphisms
+that of `N`; for the inclusion of an open subset `V` of `N` it is the isomorphism
+`or_V ≅ or_N|_V`, whose components are the excision isomorphisms
 `TauCeti.localHomologyIsoOfIsOpenEmbedding`
 (`TauCeti.localHomologyIsoOfIsLocalHomeomorph_eq_localHomologyIsoOfIsOpenEmbedding`). -/
 def localHomologySystemIsoOfIsLocalHomeomorph (hπ : IsLocalHomeomorph π) (k : ℕ) :

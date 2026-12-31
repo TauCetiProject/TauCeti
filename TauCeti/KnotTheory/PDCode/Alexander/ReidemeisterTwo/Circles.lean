@@ -102,14 +102,6 @@ private theorem alexanderWeight_twoCircleClasp_one_one_mul :
     simp only [alexanderWeight_twoCircleClasp, zero_add, Fin.reduceEq,
       Bool.false_eq_true, ↓reduceIte, Matrix.cons_val]
 
-/-- The same component is over at both crossings. -/
-private theorem alexanderWeight_twoCircleClasp_over :
-    ((twoCircleClasp o₁ o₂ b).alexanderWeight 0 0 = 1 ∧
-        (twoCircleClasp o₁ o₂ b).alexanderWeight 1 1 = 1) ∨
-      ((twoCircleClasp o₁ o₂ b).alexanderWeight 0 1 = 1 ∧
-        (twoCircleClasp o₁ o₂ b).alexanderWeight 1 0 = 1) := by
-  cases b <;> simp
-
 private theorem claspValue_crossing_add_two {M : Type*} [AddCommGroup M] [Module ℤ[T;T⁻¹] M]
     (x y : M) (i : Fin 2) (s : Fin 4) :
     claspValue ((twoCircleClasp o₁ o₂ b).alexanderWeight 0 0)
@@ -130,8 +122,7 @@ private theorem claspValue_crossing_add_two {M : Type*} [AddCommGroup M] [Module
   · apply h <;> simp
   · obtain ⟨h₀, h₁⟩ := claspValue_relations
       (alexanderWeight_twoCircleClasp_one_zero_mul o₁ o₂ b)
-      (alexanderWeight_twoCircleClasp_one_one_mul o₁ o₂ b)
-      (alexanderWeight_twoCircleClasp_over o₁ o₂ b) x y
+      (alexanderWeight_twoCircleClasp_one_one_mul o₁ o₂ b) x y
     exact h h₀ h₁ s
 
 variable {n : ℕ} (D : OrientedPDCode n)

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Dimension
 
 /-!
@@ -19,7 +20,10 @@ continuous linear map `L : W → E` with values orthogonal to `v` and a left inv
 that kills `v`.
 
 In dimension at least two, `(𝕜 ∙ v)ᗮ` contains a nonzero vector, and in rank at least two,
-possibly infinite, it contains a unit vector.
+possibly infinite, it contains a unit vector. Since `(𝕜 ∙ e)ᗮ` has dimension one less than `E`, an
+alternating map in `dim E` arguments vanishes on families of vectors in it, so on a family whose
+vectors but one are orthogonal to a unit vector `e` it only sees the component of the remaining
+vector along `e`.
 
 In a seminormed inner product space, the explicit formula `z - (⟪ν, z⟫ / ‖ν‖²) ν` is orthogonal to
 `ν` and does not increase norms, and neither does the explicit line-projection formula
@@ -36,6 +40,10 @@ unit vector `w` orthogonal to `v` and its negative `-w`.
 
 ## Main results
 
+* `Submodule.notMem_orthogonal_span_singleton_self`: a nonzero vector is not orthogonal to itself.
+* `AlternatingMap.map_update_eq_inner_smul_map_update`: an alternating map in at least `dim E`
+  arguments, on a family whose vectors but the `i`-th are orthogonal to a unit vector `e`, only
+  sees the component along `e` of the `i`-th vector.
 * `TauCeti.disjoint_orthogonal_span_singleton_of_inner_ne_zero`: the integer line through a
   vector pairing nontrivially with the normal is disjoint from the hyperplane.
 * `TauCeti.disjoint_inf_orthogonal_span_singleton_of_inner_ne_zero`: the same line is disjoint
@@ -62,6 +70,9 @@ unit vector `w` orthogonal to `v` and its negative `-w`.
   projections onto a line, multiplied by the squared norm of its spanning vector, equals the
   product of the two pairings with that vector.
 * `TauCeti.starProjection_singleton_self`: the projection onto the line `𝕜 ∙ x` fixes `x`.
+* `TauCeti.norm_sq_eq_norm_sq_orthogonalProjectionOnto_orthogonal_singleton_add`: Pythagoras for
+  the projections onto the hyperplane `(𝕜 ∙ w)ᗮ` and onto the line `𝕜 ∙ w`,
+  `‖v‖² = ‖P v‖² + ‖⟪w, v⟫‖² / ‖w‖²`.
 * `TauCeti.inner_starProjection_orthogonal_singleton_eq_zero`,
   `TauCeti.inner_starProjection_orthogonal_singleton_smul_eq_zero`: the projection onto
   `(𝕜 ∙ v)ᗮ`, or onto `(𝕜 ∙ c v)ᗮ` for `c ≠ 0`, is orthogonal to `v`.
@@ -71,6 +82,8 @@ unit vector `w` orthogonal to `v` and its negative `-w`.
   inner product `a` with `η` and squared norm `b² + a²`.
 * `TauCeti.inner_eq_and_norm_eq_sqrt_smul_add_smul`: for orthonormal `η` and `ζ`, every `x` has
   the inner product with `η` and the norm of `√(‖x‖² - ⟪η, x⟫²) ζ + ⟪η, x⟫ η`.
+* `TauCeti.sq_norm_sub_sq_inner_div_norm_le`: in dimension `n`, the component of `e` orthogonal to
+  `x ≠ 0` has squared norm at most `(n - 1) ‖e‖²`.
 * `TauCeti.orthogonal_span_singleton_inter_sphere_eq_pair`: in a real inner product space of
   dimension two, the unit vectors orthogonal to `v ≠ 0` are `w` and `-w`.
 -/
@@ -97,6 +110,39 @@ theorem LinearMap.range_eq_orthogonal_span_singleton_of_finrank_add_one {𝕜 V 
     have h := Submodule.finrank_add_finrank_orthogonal (𝕜 ∙ ν)
     rw [finrank_span_singleton hν] at h
     omega
+
+/-- A nonzero vector does not lie in the hyperplane orthogonal to it. -/
+theorem Submodule.notMem_orthogonal_span_singleton_self {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {v : E} (hv : v ≠ 0) : v ∉ (𝕜 ∙ v)ᗮ :=
+  fun h ↦ hv (inner_self_eq_zero.1 (Submodule.mem_orthogonal_singleton_iff_inner_right.1 h))
+
+/-- **Alternating maps on a family orthogonal to a unit vector.** Let `f` be an alternating map
+in at least `dim E` arguments and `e` a unit vector. If the vectors `v j`, `j ≠ i`, are orthogonal
+to `e`, then replacing `v i` by `w` gives `⟪e, w⟫` times the value obtained by replacing `v i` by
+`e`: only the component of `w` along `e` matters. -/
+theorem AlternatingMap.map_update_eq_inner_smul_map_update {𝕜 E N ι : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E] [AddCommGroup N]
+    [Module 𝕜 N] [Fintype ι] [DecidableEq ι] (f : E [⋀^ι]→ₗ[𝕜] N)
+    (hι : finrank 𝕜 E ≤ Fintype.card ι) {e : E} (he : ‖e‖ = 1) {v : ι → E} {i : ι}
+    (hv : ∀ j ≠ i, ⟪e, v j⟫_𝕜 = 0) (w : E) :
+    f (Function.update v i w) = ⟪e, w⟫_𝕜 • f (Function.update v i e) := by
+  -- The tangential part `w - ⟪e, w⟫ e` and the `v j`, `j ≠ i`, lie in the hyperplane `e^⊥`, of
+  -- dimension one less than the space, so these vectors are linearly dependent.
+  have hT : f (Function.update v i (w - ⟪e, w⟫_𝕜 • e)) = 0 := by
+    refine f.map_linearDependent _ fun hli ↦ ?_
+    have hmem (j : ι) : Function.update v i (w - ⟪e, w⟫_𝕜 • e) j ∈ (𝕜 ∙ e)ᗮ := by
+      rw [Submodule.mem_orthogonal_singleton_iff_inner_right]
+      rcases eq_or_ne j i with rfl | hj
+      · rw [Function.update_self, inner_sub_right, inner_smul_right,
+          inner_self_eq_one_of_norm_eq_one he, mul_one, sub_self]
+      · rw [Function.update_of_ne hj, hv j hj]
+    have hK := (LinearIndependent.of_comp (𝕜 ∙ e)ᗮ.subtype (v := fun j ↦
+      (⟨_, hmem j⟩ : (𝕜 ∙ e)ᗮ)) hli).fintype_card_le_finrank
+    have hsum := Submodule.finrank_add_finrank_orthogonal (𝕜 ∙ e)
+    rw [finrank_span_singleton (norm_ne_zero_iff.1 (he.trans_ne one_ne_zero))] at hsum
+    omega
+  conv_lhs => rw [show w = ⟪e, w⟫_𝕜 • e + (w - ⟪e, w⟫_𝕜 • e) by abel]
+  rw [f.map_update_add, f.map_update_smul, hT, add_zero]
 
 namespace TauCeti
 
@@ -254,6 +300,17 @@ multiple `r • x`. -/
 theorem starProjection_singleton_self (x : E) : (𝕜 ∙ x).starProjection x = x :=
   Submodule.starProjection_eq_self_iff.2 (Submodule.mem_span_singleton_self x)
 
+/-- **Pythagoras along a line.** The squared norm of `v` is the squared norm of its projection
+onto the hyperplane `(𝕜 ∙ w)ᗮ` plus `‖⟪w, v⟫‖² / ‖w‖²`, the squared norm of its projection onto
+the line `𝕜 ∙ w`. For `w = 0` both sides are `‖v‖²`. -/
+theorem norm_sq_eq_norm_sq_orthogonalProjectionOnto_orthogonal_singleton_add (w v : E) :
+    ‖v‖ ^ 2 = ‖(𝕜 ∙ w)ᗮ.orthogonalProjectionOnto v‖ ^ 2 + ‖⟪w, v⟫_𝕜‖ ^ 2 / ‖w‖ ^ 2 := by
+  have hline : ‖(𝕜 ∙ w).orthogonalProjectionOnto v‖ = ‖⟪w, v⟫_𝕜‖ / ‖w‖ := by
+    simpa only [Submodule.starProjection_apply, Submodule.norm_coe] using
+      Submodule.norm_starProjection_singleton (𝕜 := 𝕜) w v
+  rw [Submodule.norm_sq_eq_add_norm_sq_projection v (𝕜 ∙ w), hline, div_pow]
+  exact add_comm _ _
+
 variable (𝕜)
 
 /-- The orthogonal projection onto `(𝕜 ∙ v)ᗮ` is orthogonal to `v`. -/
@@ -307,6 +364,21 @@ theorem inner_eq_and_norm_eq_sqrt_smul_add_smul {η ζ : E} (hη : ‖η‖ = 1)
   refine ⟨hinner.symm, (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_⟩
   rw [hnorm, hb2]
   ring
+
+/-- In a real inner product space of dimension `n`, the squared norm `‖e‖² - (⟪e, x⟫ / ‖x‖)²` of the
+component of `e` orthogonal to `x ≠ 0` is at most `(n - 1) ‖e‖²`. In dimension one this says that
+the component vanishes; in higher dimension it follows from the bound `‖e‖²`. -/
+theorem sq_norm_sub_sq_inner_div_norm_le [Module.Finite ℝ E] {x : E} (hx : x ≠ 0) (e : E) :
+    ‖e‖ ^ 2 - (⟪e, x⟫_ℝ / ‖x‖) ^ 2 ≤ (finrank ℝ E - 1) * ‖e‖ ^ 2 := by
+  have : Nontrivial E := ⟨x, 0, hx⟩
+  rcases (Nat.succ_le_of_lt (finrank_pos (R := ℝ) (M := E))).eq_or_lt with h1 | h1
+  · obtain ⟨t, rfl⟩ := exists_smul_eq_of_finrank_eq_one h1.symm hx e
+    rw [real_inner_smul_left, real_inner_self_eq_norm_sq, norm_smul, mul_pow, Real.norm_eq_abs,
+      sq_abs, ← h1]
+    field_simp [norm_ne_zero_iff.2 hx]
+    simp
+  · have h2 : (2 : ℝ) ≤ finrank ℝ E := by exact_mod_cast h1
+    nlinarith [sq_nonneg (⟪e, x⟫_ℝ / ‖x‖), sq_nonneg ‖e‖]
 
 end Real
 

@@ -31,6 +31,8 @@ its slash action gives the weight-parity sign under translation.
   multiples of the width.
 * `TauCeti.Subgroup.quotient_T_pow_integerCuspWidth_injective`: the cosets of the first
   `integerCuspWidth 𝒢` powers of `T` are pairwise distinct.
+* `TauCeti.Subgroup.exists_pos_nat_eq_mul_strictWidthInfty`: every positive strict period
+  is a positive integer multiple of the strict width at `∞`.
 * `TauCeti.Subgroup.exists_pos_nat_integerCuspWidth_eq_mul_strictWidthInfty`: the integer cusp
   width is a positive integer multiple of the strict width at `∞`.
 * `TauCeti.Subgroup.strictWidthInfty_pos_of_finiteRelIndex`: the strict width at `∞` is
@@ -39,6 +41,8 @@ its slash action gives the weight-parity sign under translation.
   `Subgroup.strictWidthInfty_coe_eq_integerCuspWidth`: for a subgroup of `SL(2, ℤ)` the
   strict periods are the multiples of the integer cusp width, which is the strict width at `∞`.
 * `TauCeti.ModularForm.slash_T_zpow_apply`: slashing by a power of `T` is an integer shift.
+* `TauCeti.periodic_slash_of_conj_T_pow_mem`: slash invariance and membership of a conjugated
+  translation give periodicity at the corresponding cusp.
 * `Subgroup.neg_upperRightHom_widthInfty_mem_of_not_isRegularAtInfty`: the negative shift
   belonging to the group when it is irregular at `∞`.
 * `TauCeti.SlashInvariantForm.vadd_apply_of_neg_upperRightHom_mem`: a negative
@@ -92,6 +96,18 @@ lemma ModularForm.slash_T_zpow_apply (k j : ℤ) (g : ℍ → ℂ) (τ : ℍ) :
     (g ∣[k] (ModularGroup.T ^ j : SL(2, ℤ))) τ = g ((j : ℝ) +ᵥ τ) := by
   rw [_root_.ModularForm.SL_slash, Matrix.SpecialLinearGroup.coe_GL_eq_mapGL,
     ModularGroup.mapGL_T_zpow_eq_upperRightHom, ModularForm.slash_upperRightHom_apply]
+
+/-- If `f` is invariant under the weight-`k` slash action of `Γ` and `g Tᵖ g⁻¹ ∈ Γ`,
+then the translate `f ∣[k] g` is periodic with period `p`. -/
+theorem periodic_slash_of_conj_T_pow_mem {Γ : Subgroup SL(2, ℤ)} {k : ℤ} {f : ℍ → ℂ}
+    (hf : ∀ γ ∈ Γ, f ∣[k] γ = f)
+    {g : SL(2, ℤ)} {p : ℕ} (hΓ : g * ModularGroup.T ^ p * g⁻¹ ∈ Γ) :
+    Function.Periodic ((f ∣[k] g) ∘ ofComplex) p :=
+  UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
+    have hT := ModularForm.slash_T_zpow_apply k p (f ∣[k] g) τ
+    rw [zpow_natCast, Int.cast_natCast] at hT
+    rw [← hT, ← SlashAction.slash_mul, ← inv_mul_cancel_right (g * ModularGroup.T ^ p) g,
+      SlashAction.slash_mul, hf _ hΓ]
 
 /-- A negative translation in the group gives the weight-parity transformation
 law under translation by `h`. -/
@@ -229,19 +245,24 @@ lemma Subgroup.quotient_T_pow_integerCuspWidth_injective :
   exact Fin.ext (hinj (Set.mem_Iio.mpr j₁.isLt) (Set.mem_Iio.mpr j₂.isLt)
     (by simpa only [smul_iterate] using hj))
 
+/-- A positive strict period is a positive natural multiple of the strict width at `∞`. -/
+lemma Subgroup.exists_pos_nat_eq_mul_strictWidthInfty [DiscreteTopology 𝒢.strictPeriods]
+    {h : ℝ} (hh : 0 < h) (hmem : h ∈ 𝒢.strictPeriods) :
+    ∃ m : ℕ, 0 < m ∧ h = m * 𝒢.strictWidthInfty := by
+  obtain ⟨m, hm⟩ := AddSubgroup.mem_zmultiples_iff.mp <|
+    Subgroup.strictPeriods_eq_zmultiples_strictWidthInfty (𝒢 := 𝒢) ▸ hmem
+  rw [zsmul_eq_mul] at hm
+  have hm_pos : (0 : ℤ) < m := by
+    have : (0 : ℝ) < m := pos_of_mul_pos_left (hm ▸ hh) 𝒢.strictWidthInfty_nonneg
+    exact_mod_cast this
+  exact ⟨m.toNat, by lia, by rw [← hm, ← Int.cast_natCast, Int.toNat_of_nonneg hm_pos.le]⟩
+
 /-- The integer cusp width is a positive integer multiple of the strict width at `∞`. -/
 lemma Subgroup.exists_pos_nat_integerCuspWidth_eq_mul_strictWidthInfty
     [𝒢.IsFiniteRelIndex 𝒮ℒ] [DiscreteTopology 𝒢.strictPeriods] :
-    ∃ m : ℕ, 0 < m ∧ (Subgroup.integerCuspWidth 𝒢 : ℝ) = m * 𝒢.strictWidthInfty := by
-  obtain ⟨m, hm⟩ := AddSubgroup.mem_zmultiples_iff.mp <|
-    Subgroup.strictPeriods_eq_zmultiples_strictWidthInfty (𝒢 := 𝒢) ▸
-      Subgroup.integerCuspWidth_mem_strictPeriods
-  rw [zsmul_eq_mul] at hm
-  have hm_pos : (0 : ℤ) < m := by
-    have : (0 : ℝ) < m :=
-      pos_of_mul_pos_left (hm ▸ mod_cast Subgroup.integerCuspWidth_pos) 𝒢.strictWidthInfty_nonneg
-    exact_mod_cast this
-  exact ⟨m.toNat, by lia, by rw [← hm, ← Int.cast_natCast, Int.toNat_of_nonneg hm_pos.le]⟩
+    ∃ m : ℕ, 0 < m ∧ (Subgroup.integerCuspWidth 𝒢 : ℝ) = m * 𝒢.strictWidthInfty :=
+  Subgroup.exists_pos_nat_eq_mul_strictWidthInfty
+    (Nat.cast_pos.mpr Subgroup.integerCuspWidth_pos) Subgroup.integerCuspWidth_mem_strictPeriods
 
 /-- The strict width at `∞` of a subgroup of `GL(2, ℝ)` of finite relative index in `𝒮ℒ`
 with discrete strict periods is positive. -/

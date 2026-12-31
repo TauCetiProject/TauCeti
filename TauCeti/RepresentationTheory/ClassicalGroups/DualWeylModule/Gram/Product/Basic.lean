@@ -37,6 +37,7 @@ symmetry, positive definiteness over ordered star rings, transpose adjointness
 
 * `TauCeti.DualWeylModule.prodGramMatrix_def`,
   `TauCeti.DualWeylModule.prodGramMatrix_apply`,
+  `TauCeti.DualWeylModule.prodGramMatrix_bot`,
   `TauCeti.DualWeylModule.prodGramMatrix_map`,
   `TauCeti.DualWeylModule.prodGramMatrix_apply_mem`,
   `TauCeti.DualWeylModule.algebraMap_prodGramMatrix_mem`,
@@ -46,10 +47,11 @@ symmetry, positive definiteness over ordered star rings, transpose adjointness
   `TauCeti.DualWeylModule.transpose_prodGramMatrix`,
   `TauCeti.DualWeylModule.posDef_prodGramMatrix`,
   `TauCeti.DualWeylModule.posDef_prodGramMatrix_complex`, and
-  `TauCeti.DualWeylModule.posDef_map_prodGramMatrix`: entry formula, base change, integrality
-  of the entries, the case of a single place, factorization `G = ιᵀ * ι`, symmetry, and positive
-  definiteness over any commutative star ring with translation-invariant partial order satisfying
-  `0 < star x * x` for `x ≠ 0`, in particular over `ℂ` (also for the rational matrix mapped to `ℂ`).
+  `TauCeti.DualWeylModule.posDef_map_prodGramMatrix`: entry formula, the empty shape, base change,
+  integrality of the entries, the case of a single place, factorization `G = ιᵀ * ι`, symmetry,
+  and positive definiteness over any commutative star ring with translation-invariant partial
+  order satisfying `0 < star x * x` for `x ≠ 0`, in particular over `ℂ` (also for the rational
+  matrix mapped to `ℂ`).
 * `TauCeti.DualWeylModule.prodGramMatrix_eq_submatrix`: columns of full height do not change the
   Gram matrix.
 * `TauCeti.DualWeylModule.kroneckerPi_schurMatrix_unique`: over a single place, the Kronecker
@@ -110,6 +112,12 @@ theorem prodGramMatrix_apply (μ : Φ → YoungDiagram)
     (T U : ∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) :
     prodGramMatrix R N μ T U = ∏ τ : Φ, gramMatrix R (N τ) (μ τ) (T τ) (U τ) :=
   kroneckerPi_apply _ T U
+
+variable (R N) in
+/-- The multi-place Gram matrix of the empty shape at every place is the `1 × 1` identity matrix. -/
+@[simp]
+theorem prodGramMatrix_bot : prodGramMatrix R N (fun _ ↦ ⊥) = 1 := by
+  simp only [prodGramMatrix_def, gramMatrix_bot, kroneckerPi_one]
 
 /-- Base change of `prodGramMatrix` along any ring homomorphism `φ : R →+* S`. -/
 @[simp]

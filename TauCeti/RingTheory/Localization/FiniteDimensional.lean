@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.Algebraic.Integral
+import TauCeti.RingTheory.Localization.Defs
+import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
 # Finite-dimensionality of a fraction field over an intermediate field
@@ -23,6 +26,9 @@ the statement here is about abstract fraction fields and an arbitrary intermedia
 * `TauCeti.span_range_algebraMap_eq_top`: a fraction field `L` of `B` is spanned by `B` over any
   field `K` over which `L` is algebraic.
 * `TauCeti.IsFractionRing.finiteDimensional_of_finite`: `L` is finite-dimensional over `K`.
+* `TauCeti.IsFractionRing.finiteDimensional_of_isLocalization_of_isAddFG`: a fraction field of a
+  localization of a ring finitely generated as an additive group is finite-dimensional over each of
+  its subfields.
 
 ## Implementation notes
 
@@ -93,6 +99,23 @@ theorem IsFractionRing.finiteDimensional_of_finite (R S K L : Type*) [CommSemiri
       (Set.singleton_subset_iff.mpr hb) (IsIntegral.of_mem_of_fg A hfg _ hb).inv_mem_adjoin
   rw [htop, Algebra.top_toSubmodule] at hfg
   exact Module.finite_def.mpr hfg
+
+/-- Let `A` be a localization of a ring `R` that is finitely generated as an additive group. A
+fraction field `L` of `A` is finite-dimensional over every field `K` that it is an algebra over. -/
+theorem IsFractionRing.finiteDimensional_of_isLocalization_of_isAddFG {R : Type*} (A K L : Type*)
+    [CommRing R] [IsAddFG R] [CommRing A] [Algebra R A] (M : Submonoid R) [IsLocalization M A]
+    [Field K] [Field L] [Algebra A L] [IsFractionRing A L] [Algebra K L] :
+    FiniteDimensional K L := by
+  -- `L` is a fraction field of the image of `R`, which is finite over `ℤ`
+  let ρ : R →+* L := (algebraMap A L).comp (algebraMap R A)
+  have : IsAddFG ρ.range := .of_surjective ρ.rangeRestrict ρ.rangeRestrict_surjective
+  have hrange : Set.range (algebraMap ρ.range L) = Set.range ρ := by
+    rw [Algebra.algebraMap_ofSubring, Subring.coe_subtype, Subtype.range_coe, RingHom.coe_range]
+  have : IsFractionRing ρ.range L := by
+    refine (iff_injective_and_closure_range ρ.range L).2 ⟨FaithfulSMul.algebraMap_injective _ _, ?_⟩
+    rw [hrange, IsLocalization.subfieldClosure_range_comp M (algebraMap A L),
+      IsFractionRing.closure_range_algebraMap A L]
+  exact finiteDimensional_of_finite ℤ ρ.range K L
 
 end TauCeti
 

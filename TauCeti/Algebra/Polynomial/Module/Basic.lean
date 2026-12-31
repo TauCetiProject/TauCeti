@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Algebra.Polynomial.Module.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Algebra.Polynomial.Module.TensorProduct
+import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.Algebra.Module.LinearMap.CompHom
 
 /-!
 # Coefficients and evaluation of polynomial modules
@@ -20,6 +24,10 @@ This file records facts on the polynomial module `PolynomialModule R M` of an `R
   (`PolynomialModule.coe_lsingle`).
 * The coefficients of `PolynomialModule.map R' φ x` are the images under `φ` of those of `x`
   (`PolynomialModule.coeff_map`).
+* A map `f : M → M'` semilinear along a ring homomorphism `φ : R → R'` can be applied to the
+  coefficients of `x : PolynomialModule R M`, and the value of the result at `φ r` is the image
+  under `f` of the value of `x` at `r` (`PolynomialModule.eval_ofCoeff_mapRange`). It extends
+  Mathlib's `PolynomialModule.eval_map` to semilinear maps.
 * The action of `R[X]` has a top coefficient formula: if the coefficients of `f : R[X]` above `l`
   kill `x : PolynomialModule R M` and the coefficients of `x` above `d` vanish, the coefficient of
   `f • x` in degree `l + d` is `f.coeff l • x.coeff d`
@@ -30,18 +38,25 @@ This file records facts on the polynomial module `PolynomialModule R M` of an `R
   polynomial ring `R[X]` by `PolynomialModule.equivPolynomial`, and the identification is
   compatible with evaluation at a point `t : R` (`PolynomialModule.eval_equivPolynomial`), the
   `eval` form of Mathlib's `PolynomialModule.aeval_equivPolynomial`.
+* The inverse of Mathlib's `R[X]`-linear identification `PolynomialModule.equivPolynomialSelf`
+  preserves coefficients (`PolynomialModule.coeff_equivPolynomialSelf_symm`).
 * For a commutative ring `R`, an `R`-linear map `φ : M → M'` induces the `R[X]`-linear map
   `PolynomialModule.mapLinear φ : PolynomialModule R M → PolynomialModule R M'`, Mathlib's
   `PolynomialModule.map` bundled with its compatibility with the action of `R[X]`. It sends the
-  identity to the identity and composites to composites (`PolynomialModule.mapLinear_id`,
+  identity to the identity, zero to zero and composites to composites
+  (`PolynomialModule.mapLinear_id`, `PolynomialModule.mapLinear_zero`,
   `PolynomialModule.mapLinear_comp`), and surjective maps to surjective maps
   (`PolynomialModule.mapLinear_surjective`).
 * For a commutative ring `R`, the constant vectors of a generating set of `M` over `R` generate
   `PolynomialModule R M` over `R[X]` (`PolynomialModule.span_single_zero_image_eq_top`). For a
   finite generating family this is a surjective linear map from a finite free `R[X]`-module
   (`PolynomialModule.fintypeLinearCombination_single_zero_surjective`).
+* A polynomial vector with coefficients in a direct sum is the sum of finitely many of
+  its components (`PolynomialModule.exists_sum_map_lof_comp_component_eq`).
 * For a family of submodules `P` of `M`, every coefficient of a monomial `m tⁿ` with `m ∈ P n`
   lies in the corresponding member of the family (`PolynomialModule.coeff_single_mem`).
+* Over a field, a polynomial vector whose values at infinitely many points lie in a subspace takes
+  all its values in that subspace (`PolynomialModule.eval_mem_of_infinite`).
 -/
 
 public section
@@ -100,6 +115,13 @@ theorem eval_equivPolynomial (q : PolynomialModule R R) (t : R) :
   rw [← Polynomial.coe_aeval_eq_eval, aeval_equivPolynomial, Algebra.linearMap_self,
     eval_map', LinearMap.id_apply]
 
+/-- The element of `PolynomialModule R R` corresponding to a polynomial `f` under
+`equivPolynomialSelf` has the same coefficients as `f`. -/
+@[simp]
+theorem coeff_equivPolynomialSelf_symm (f : R[X]) (n : ℕ) :
+    (equivPolynomialSelf.symm f).coeff n = f.coeff n :=
+  rfl
+
 section Map
 
 variable {M M' M'' : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M']
@@ -135,6 +157,11 @@ theorem mapLinear_id : mapLinear (LinearMap.id : M →ₗ[R] M) = LinearMap.id :
   | add x y hx hy => rw [map_add, map_add, hx, hy]
   | single i m => simp
 
+/-- Mapping along the zero map is zero. -/
+@[simp]
+theorem mapLinear_zero : mapLinear (0 : M →ₗ[R] M') = 0 :=
+  LinearMap.ext fun x ↦ coeff_injective <| Finsupp.ext fun i ↦ by simp
+
 /-- Mapping along a composite is the composite of the maps. -/
 theorem mapLinear_comp (ψ : M' →ₗ[R] M'') (φ : M →ₗ[R] M') :
     mapLinear (ψ.comp φ) = (mapLinear ψ).comp (mapLinear φ) := by
@@ -152,6 +179,48 @@ theorem mapLinear_surjective {φ : M →ₗ[R] M'} (hφ : Function.Surjective φ
   exact ⟨ofCoeff R y, coeff_injective <| by rw [mapLinear_apply, coeff_map, coeff_ofCoeff, hy]⟩
 
 end Map
+
+section DirectSum
+
+open scoped DirectSum
+
+/-- A polynomial vector with coefficients in a direct sum is the sum of finitely many of its
+components, viewed as polynomial vectors with coefficients in the direct sum. -/
+theorem exists_sum_map_lof_comp_component_eq {κ : Type*} [DecidableEq κ] {M : κ → Type*}
+    [∀ k, AddCommGroup (M k)] [∀ k, Module R (M k)] (x : PolynomialModule R (⨁ k, M k)) :
+    ∃ s : Finset κ,
+      ∑ k ∈ s, map R (DirectSum.lof R κ M k ∘ₗ DirectSum.component R κ M k) x = x := by
+  classical
+  refine ⟨x.coeff.support.biUnion fun n ↦ DFinsupp.support (x.coeff n), coeff_injective ?_⟩
+  refine Finsupp.ext fun n ↦ ?_
+  simp only [coeff_sum, sum_apply, coeff_map, Finsupp.mapRange_apply, LinearMap.comp_apply,
+    ← DirectSum.apply_eq_component, DirectSum.lof_eq_of]
+  -- Enlarging the support of the coefficient `x.coeff n` adds only zero terms.
+  conv_rhs => rw [← DirectSum.sum_support_of (x.coeff n)]
+  refine (Finset.sum_subset (fun k hk ↦ Finset.mem_biUnion.2 ⟨n, ?_, hk⟩) fun k _ hk ↦ ?_).symm
+  · rw [Finsupp.mem_support_iff]
+    intro h
+    simp [h] at hk
+  · rw [DFinsupp.notMem_support_iff.1 hk, map_zero]
+
+end DirectSum
+
+/-- Let `f : M → M'` be semilinear along a ring homomorphism `φ : R → R'`, and apply `f` to the
+coefficients of a polynomial `x` with coefficients in `M`. The value of the result at `φ r` is the
+image under `f` of the value of `x` at `r`. -/
+@[simp]
+theorem eval_ofCoeff_mapRange {R' M M' : Type*} [CommRing R'] [AddCommGroup M] [Module R M]
+    [AddCommGroup M'] [Module R' M'] {φ : R →+* R'} (f : M →ₛₗ[φ] M') (x : PolynomialModule R M)
+    (r : R) :
+    eval (φ r) (ofCoeff R' (x.coeff.mapRange f (map_zero f))) = f (eval r x) := by
+  algebraize [φ]
+  let : Module R M' := Module.compHom M' φ
+  have : IsScalarTower R R' M' := .of_compHom R R' M'
+  -- `R` acts on `M'` through `φ` by definition, so `f` is linear over `R`.
+  let g : M →ₗ[R] M' := f.toLinearMapOfCompHom fun _ _ ↦ rfl
+  have hg : ofCoeff R' (x.coeff.mapRange f (map_zero f)) = map R' g x :=
+    coeff_injective <| by simp [g]
+  simpa [hg, g, RingHom.algebraMap_toAlgebra] using eval_map R' g x r
 
 section Span
 
@@ -179,5 +248,20 @@ theorem fintypeLinearCombination_single_zero_surjective {ι : Type*} [Fintype ι
     ← span_single_zero_image_eq_top hm, ← Set.range_comp']
 
 end Span
+
+/-- Over a field `K`, let `x` be a polynomial with coefficients in a vector space `V` and `W` a
+subspace of `V`. If the values of `x` at the points of an infinite subset of `K` lie in `W`, then
+all its values do. -/
+theorem eval_mem_of_infinite {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+    {x : PolynomialModule K V} {W : Submodule K V} {S : Set K} (hS : S.Infinite)
+    (h : ∀ t ∈ S, eval t x ∈ W) (t : K) : eval t x ∈ W := by
+  by_contra ht
+  -- A linear form vanishing on `W` but not at the value at `t` turns `x` into a polynomial.
+  obtain ⟨φ, hφt, hφ⟩ := Submodule.exists_le_ker_of_notMem ht
+  have he (r : K) : (equivPolynomial (map K φ x)).eval r = φ (eval r x) := by
+    simpa using eval_map K φ x r
+  have h0 : equivPolynomial (map K φ x) = 0 :=
+    Polynomial.eq_zero_of_infinite_isRoot _ <| hS.mono fun r hr ↦ (he r).trans (hφ (h r hr))
+  exact hφt (by rw [← he, h0, Polynomial.eval_zero])
 
 end PolynomialModule

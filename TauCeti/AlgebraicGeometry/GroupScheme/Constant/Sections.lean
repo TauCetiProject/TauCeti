@@ -11,9 +11,11 @@ public import Mathlib.CategoryTheory.Sites.Over
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Sections
 public import TauCeti.AlgebraicGeometry.GroupScheme.Constant.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Section
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.SectionAction
+import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # Sections of constant group schemes, and monoid schemes which are disjoint unions of sections
@@ -25,7 +27,11 @@ element of `G` (`TauCeti.GroupScheme.constantSection`). Every point of `G_S` ove
 locally on `T` one of these sections (`TauCeti.GroupScheme.exists_sieve_constantSection`), and the
 sections at two different elements agree only over the empty scheme
 (`TauCeti.GroupScheme.isEmpty_of_toUnit_comp_constantSection_eq`). In other words, a point of `G_S`
-over `T` is a decomposition of `T` into open and closed subschemes indexed by `G`.
+over `T` is a decomposition of `T` into open and closed subschemes indexed by `G`. Consequently a
+morphism out of `G_S` is determined by its values on the sections
+(`TauCeti.GroupScheme.constant_hom_ext`), and the homomorphism `φ_S : G_S ⟶ H_S` induced by
+`φ : G →* H` carries the section at `g` to the section at `φ g`
+(`TauCeti.GroupScheme.constantSection_comp_constantMap`).
 
 ## Monoid schemes which are disjoint unions of sections
 
@@ -46,7 +52,9 @@ sections of `H` indexed by `A` (`TauCeti.GroupScheme.IsSplitBy.desc`, `IsSplitBy
 `A →* H(S)` (`TauCeti.GroupScheme.IsSplitBy.isMonHom_iff`). If moreover `A` is a group and `H` is
 unramified, a homomorphism `G ⟶ H` is an open immersion when the resulting homomorphism
 `A →* H(S)` is injective on every fibre
-(`TauCeti.GroupScheme.IsSplitBy.isOpenImmersion_left_of_unramified`).
+(`TauCeti.GroupScheme.IsSplitBy.isOpenImmersion_left_of_unramified`). For every scheme `T` over `S`,
+morphisms out of `G ×_S T` are likewise the families of morphisms out of `T` indexed by `A`
+(`TauCeti.GroupScheme.IsSplitBy.sectionsCover`).
 
 The laws on sections are written multiplicatively, and `G(S)` is the monoid of morphisms
 `𝟙_ (Over S) ⟶ G`.
@@ -63,10 +71,14 @@ The laws on sections are written multiplicatively, and `G(S)` is the monoid of m
 
 * `TauCeti.GroupScheme.exists_sieve_constantSection`: every point of `G_S` is Zariski locally one
   of the sections at the elements of `G`.
+* `TauCeti.GroupScheme.constant_hom_ext`: morphisms out of `G_S` agreeing on the sections agree.
+* `TauCeti.GroupScheme.constantSection_comp_constantMap`: the sections are natural in `G`.
 * `TauCeti.GroupScheme.left_apply_injective_of_forall_eq_one`: if `A` is a group and `φ a` meets the
   identity section only for `a = 1`, the sections `φ a` are distinct at every point of `S`.
 * `TauCeti.GroupScheme.isSplitBy_of_unramified`: the criterion for unramified monoid schemes.
 * `TauCeti.GroupScheme.IsSplitBy.isMonHom_iff`: homomorphisms are detected on the sections `φ a`.
+* `TauCeti.GroupScheme.IsSplitBy.sectionsCover`: morphisms `G ×_S T ⟶ X` are families of morphisms
+  `T ⟶ X` indexed by `A`.
 * `TauCeti.GroupScheme.IsSplitBy.isOpenImmersion_left_of_unramified`: homomorphisms to unramified
   monoid schemes which are injective on the fibres of the sections are open immersions.
 
@@ -148,6 +160,50 @@ theorem constantPoint_toUnit_comp_constantSection (T : Over S) (g : G) :
   congr 1
   exact specULiftZIsTerminal.hom_ext _ _
 
+variable {H : Type u} [Group H] [Finite H] in
+/-- The morphism underlying the image of a point under `φ_S : G_S ⟶ H_S` is the morphism underlying
+the point followed by the spectrum of the coordinate map of `φ`. -/
+theorem constantPoint_comp_constantMap {T : Over S} (p : T ⟶ (constant S G).X) (φ : G →* H) :
+    constantPoint (p ≫ (constantMap S φ).hom.hom) =
+      constantPoint p ≫ Spec.map (CommRingCat.ofHom (coordinateMap _ G H φ).toRingHom) := by
+  -- `φ_S` is the base change of `φ_ℤ` (`constantMap_def`, `Functor.mapGrp_map_hom_hom`), so it
+  -- commutes with the first projections to `Spec (G → ℤ)` and `Spec (H → ℤ)`
+  have w : (constantMap S φ).hom.hom.left ≫ pullback.fst _ _ =
+      pullback.fst _ _ ≫ (groupSchemeMap (ULift.{u} ℤ) φ).hom.hom.left := by
+    rw [constantMap_def, Functor.mapGrp_map_hom_hom]
+    exact (Over.isPullback_pullback_map_left _ _).w
+  -- `key` is stated for any `c` between the fibre products `pullback _ _`: the source of
+  -- `(constantMap S φ).hom.hom.left` is `((Over.pullback _).obj _).left`, which is
+  -- `pullback _ _` only up to unfolding `Over.pullback`, so the composites with the projections
+  -- below do not elaborate when stated for `(constantMap S φ).hom.hom.left` directly; applying
+  -- `key` to it, as `key _ w`, is accepted by definitional unfolding
+  have key : ∀ c : pullback (groupScheme (ULift.{u} ℤ) G).X.hom (specULiftZIsTerminal.from S) ⟶
+      pullback (groupScheme (ULift.{u} ℤ) H).X.hom (specULiftZIsTerminal.from S),
+      c ≫ pullback.fst _ _ = pullback.fst _ _ ≫ (groupSchemeMap (ULift.{u} ℤ) φ).hom.hom.left →
+      c ≫ pullback.fst _ _ ≫ eqToHom (groupScheme_X_left _ H) = pullback.fst _ _ ≫
+        eqToHom (groupScheme_X_left _ G) ≫
+          Spec.map (CommRingCat.ofHom (coordinateMap _ G H φ).toRingHom) := by
+    intro c hc
+    rw [reassoc_of% hc, groupSchemeMap_hom_left]
+    simp
+  rw [constantPoint, constantPoint, Over.comp_left, Category.assoc]
+  exact (congrArg (Over.Hom.left p ≫ ·) (key _ w)).trans (Category.assoc _ _ _).symm
+
+variable {H : Type u} [Group H] [Finite H] in
+/-- **The sections of constant group schemes are natural**: `φ_S : G_S ⟶ H_S` carries the section
+at `g` to the section at `φ g`. -/
+@[reassoc (attr := simp)]
+theorem constantSection_comp_constantMap (φ : G →* H) (g : G) :
+    constantSection S G g ≫ (constantMap S φ).hom.hom = constantSection S H (φ g) := by
+  have key : toUnit (𝟙_ (Over S)) ≫ constantSection S G g ≫ (constantMap S φ).hom.hom =
+      toUnit (𝟙_ (Over S)) ≫ constantSection S H (φ g) := by
+    apply constantPoint_injective
+    rw [← Category.assoc, constantPoint_comp_constantMap, constantPoint_toUnit_comp_constantSection,
+      constantPoint_toUnit_comp_constantSection, Category.assoc, ← Spec.map_comp,
+      ← CommRingCat.ofHom_comp, ← eval_comp_coordinateMap]
+    simp only [AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom]
+  simpa using key
+
 /-- A point of `G_S` landing in the open of `g` is the section at `g`. -/
 theorem eq_toUnit_comp_constantSection {T : Over S} (p : T ⟶ (constant S G).X) {g : G}
     (h : constantPoint p ⁻¹ᵁ deltaOpen (ULift.{u} ℤ) G g = ⊤) :
@@ -185,6 +241,29 @@ theorem exists_sieve_constantSection {T : Over S} (p : T ⟶ (constant S G).X) :
   have : (𝒰.f g ≫ constantPoint p) ⁻¹ᵁ deltaOpen (ULift.{u} ℤ) G g = ⊤ :=
     (Scheme.Hom.comp_preimage _ _ _).trans (U g).ι_preimage_self
   rw [this, Scheme.Hom.preimage_top]
+
+/-- **Morphisms out of a constant group scheme are determined by the sections.** Two morphisms
+`G_S ⟶ Y` over `S` agree if they agree on the section of `G_S` at every element of `G`. -/
+theorem constant_hom_ext {Y : Over S} {f f' : (constant S G).X ⟶ Y}
+    (h : ∀ g, constantSection S G g ≫ f = constantSection S G g ≫ f') : f = f' := by
+  let X := (constant S G).X
+  -- the identity point of `G_S` is the section at `g` on the open `U g`
+  let U (g : G) : X.left.Opens := constantPoint (𝟙 X) ⁻¹ᵁ deltaOpen (ULift.{u} ℤ) G g
+  ext1
+  refine Scheme.hom_ext_of_forall _ _ fun x ↦ ?_
+  obtain ⟨g, hg⟩ : ∃ g, x ∈ U g := by
+    simpa [U] using (iSup_constantPoint_preimage (𝟙 X)).ge (Set.mem_univ x)
+  refine ⟨U g, hg, ?_⟩
+  let k : Over.mk ((U g).ι ≫ X.hom) ⟶ X := Over.homMk (U g).ι
+  have hk : k ≫ 𝟙 X = toUnit _ ≫ constantSection S G g := by
+    refine eq_toUnit_comp_constantSection _ ?_
+    rw [comp_constantPoint, Scheme.Hom.comp_preimage]
+    exact (U g).ι_preimage_self
+  rw [Category.comp_id] at hk
+  have := congrArg (·.left) (congrArg (toUnit (Over.mk ((U g).ι ≫ X.hom)) ≫ ·) (h g))
+  simp only [Over.comp_left, ← Category.assoc, ← hk] at this
+  -- `k` is `(U g).ι` on underlying schemes, by `Over.homMk_left`
+  exact this
 
 end TauCeti.GroupScheme
 
@@ -261,26 +340,35 @@ theorem hom_ext {f g : G ⟶ H} (hfg : ∀ a, φ a ≫ f = φ a ≫ g) : f = g :
   exact Sigma.hom_ext _ _ fun a ↦ by
     simpa only [Sigma.ι_comp_desc_assoc, Over.comp_left] using congrArg (·.left) (hfg a)
 
+/-- Every point of a monoid scheme split by `φ` lies on one of the sections `φ a`. -/
+theorem exists_left_apply_eq (z : G.left) : ∃ (a : A) (s : S), (φ a).left s = z := by
+  have := h.isIso
+  obtain ⟨y, rfl⟩ := (Sigma.desc fun a ↦ (φ a).left).surjective z
+  obtain ⟨a, s, rfl⟩ := AlgebraicGeometry.sigmaι_jointly_surjective _ y
+  exact ⟨a, s, by rw [← Scheme.Hom.comp_apply, Sigma.ι_comp_desc]⟩
+
+/-- **The sections of a split monoid scheme cover it as seen from every scheme `X`**: a morphism
+`G ×_S T ⟶ X` over `S` is the same as a family of morphisms `T ⟶ X` indexed by `A`. If `G` is a
+group scheme, its actions on `X` are therefore the homomorphisms `A →* Aut X`, by
+`TauCeti.ModObj.equivMonoidHomAut`. -/
+theorem sectionsCover (X : Over S) : ModObj.SectionsCover φ X := by
+  refine ModObj.sectionsCover_iff.mpr fun T ↦ ?_
+  have := h.isIso
+  -- `G ×_S T` is the disjoint union of the copies of `T` at the sections `φ a`.
+  obtain ⟨hc⟩ := nonempty_isColimit_cofanMk_of_isPullback (f := fun a ↦ (φ a).left) fun a ↦
+    (ModObj.isPullback_constLift (φ a) T).map (Over.forget S)
+  have hT : IsColimit (Cofan.mk (G ⊗ T) fun a ↦ ModObj.constLift (φ a) T) :=
+    isColimitOfReflects (Over.forget S) ((isColimitMapCoconeCofanMkEquiv _ _ _).symm hc)
+  exact ⟨fun _ _ hfg ↦ Cofan.IsColimit.hom_ext hT _ _ (congrFun hfg),
+    fun y ↦ ⟨Cofan.IsColimit.desc hT y, funext (Cofan.IsColimit.fac hT y)⟩⟩
+
 /-- Morphisms out of the square of a monoid scheme split by `φ` agree if they agree on the pairs of
 sections `(φ a, φ b)`. -/
 theorem tensor_hom_ext {f g : G ⊗ G ⟶ H}
     (hfg : ∀ a b, lift (φ a) (φ b) ≫ f = lift (φ a) (φ b) ≫ g) : f = g := by
-  have := h.isIso
-  -- the sections `φ a` form an open cover of `G`, so the pairs `(φ a, φ b)` cover `G ×_S G`
-  let 𝒰 : G.left.OpenCover := ((sigmaOpenCover fun _ : A ↦ (𝟙_ (Over S)).left).pushforwardIso
-    (Sigma.desc fun a ↦ (φ a).left)).copy A (fun _ ↦ (𝟙_ (Over S)).left) (fun a ↦ (φ a).left)
-      (Equiv.refl _) (fun _ ↦ Iso.refl _) fun a ↦
-        ((Category.id_comp _).trans (Sigma.ι_comp_desc (fun a ↦ (φ a).left) a)).symm
-  ext1
-  refine Scheme.Cover.hom_ext (Scheme.Pullback.openCoverOfLeftRight 𝒰 𝒰 G.hom G.hom) _ _
-    fun ⟨a, b⟩ ↦ ?_
-  have key (h : G ⊗ G ⟶ H) :
-      (Scheme.Pullback.openCoverOfLeftRight 𝒰 𝒰 G.hom G.hom).f (a, b) ≫ h.left =
-        pullback.fst _ _ ≫ (lift (φ a) (φ b) ≫ h).left := by
-    rw [Over.comp_left]
-    -- by definition of `𝒰`, the chart at `(a, b)` is the map of pullbacks given by `φ a` and `φ b`
-    exact Over.pullback_map_eq_fst_comp_lift_left_assoc (φ a) (φ b) h.left
-  rw [key, key, hfg a b]
+  refine (h.sectionsCover H).hom_ext fun a ↦ h.hom_ext fun b ↦ ?_
+  have hab : φ b ≫ ModObj.constLift (φ a) G = lift (φ a) (φ b) := by ext <;> simp
+  rw [← Category.assoc, ← Category.assoc, hab, hfg]
 
 /-- The morphism out of a monoid scheme split by `φ` which takes the value `y a` on the section
 `φ a`. -/
@@ -335,11 +423,11 @@ lies on some section `φ a`, then `G` is split by `φ`. -/
 theorem isSplitBy_of_unramified [AlgebraicGeometry.Unramified G.hom]
     (hφ : ∀ (a : A) (s : S), (φ a).left s = (1 : 𝟙_ (Over S) ⟶ G).left s → a = 1)
     (hs : ∀ z : G.left, ∃ (a : A) (s : S), (φ a).left s = z) : IsSplitBy φ := by
-  refine isSplitBy_iff.mpr <| (isIso_iff_isOpenImmersion_and_surjective _).2
-    ⟨isOpenImmersion_sigmaDesc_left hφ, ⟨fun z ↦ ?_⟩⟩
+  refine isSplitBy_iff.mpr <| (G.hom.isIso_sigmaDesc_iff_existsUnique_section
+    (fun a ↦ (φ a).left) (fun a ↦ Over.w (φ a))).mpr fun z ↦ ?_
   obtain ⟨a, s, rfl⟩ := hs z
-  exact ⟨Sigma.ι (fun _ : A ↦ (𝟙_ (Over S)).left) a s, by
-    rw [← Scheme.Hom.comp_apply, Sigma.ι_comp_desc]⟩
+  rw [TauCeti.AlgebraicGeometry.section_apply (Over.w (φ a)) s]
+  exact ⟨a, rfl, fun b hb ↦ left_apply_injective_of_forall_eq_one hφ s hb⟩
 
 /-- **Homomorphisms from a split monoid scheme to an unramified monoid scheme.** Let `G` be split
 by `φ : A →* G(S)`, where `A` is a group, and let the monoid scheme `H` be unramified over `S`. A

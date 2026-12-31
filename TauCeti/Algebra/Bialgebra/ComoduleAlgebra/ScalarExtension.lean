@@ -12,6 +12,7 @@ public import TauCeti.Algebra.TensorProduct.BaseChange
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.Algebra.Coalgebra.Comodule.Fixed.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Kernel
 import TauCeti.RingTheory.Flat.Extensions
 import TauCeti.RingTheory.TensorProduct.Maps
@@ -22,7 +23,8 @@ import TauCeti.RingTheory.TensorProduct.Maps
 Extending both a bialgebra `H` and a comodule algebra `A` from `R` to `S` gives an
 `S ⊗[R] H`-comodule algebra `S ⊗[R] A`. The underlying comodule is
 `TauCeti.Comodule.baseChange`, equipped with its algebra structure by
-`TauCeti.ComoduleAlgebra.scalarExtension`.
+`TauCeti.ComoduleAlgebra.scalarExtension`. The scalar extension of a homomorphism of comodule
+algebras intertwines the extended coactions (`TauCeti.ComoduleAlgebra.coact_scalarExtension_map`).
 
 For flat `S`, the canonical map on coinvariants is an algebra equivalence
 `S ⊗[R] coinvariants R H A ≃ₐ[S] coinvariants S (S ⊗[R] H) (S ⊗[R] A)`.
@@ -108,6 +110,24 @@ theorem coact_scalarExtension (z : S ⊗[R] A) :
   rw [Comodule.baseChange_coact]
   exact baseChangeCoact_eq (H := H) S z
 
+/-- The scalar extension of an algebra map that intertwines the coactions intertwines the extended
+coactions. -/
+theorem coact_scalarExtension_map {B : Type*} [Semiring B] [Algebra R B] [ComoduleAlgebra R H B]
+    (φ : A →ₐ[R] B)
+    (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
+    (z : S ⊗[R] A) :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    letI := scalarExtension (R := R) (H := H) (A := B) S
+    Comodule.coact (R := S) (C := S ⊗[R] H) (Algebra.TensorProduct.map (AlgHom.id S S) φ z) =
+      Algebra.TensorProduct.map (Algebra.TensorProduct.map (AlgHom.id S S) φ) (AlgHom.id S _)
+        (Comodule.coact (R := S) (C := S ⊗[R] H) z) := by
+  let := scalarExtension (R := R) (H := H) (A := A) S
+  let := scalarExtension (R := R) (H := H) (A := B) S
+  refine AlgHom.coact_apply_of_toLinearMap_eq _ (f := (φ.toComoduleHom hφ).baseChange S) ?_ z
+  rw [Comodule.Hom.baseChange_toLinearMap]
+  exact TensorProduct.AlgebraTensorModule.ext fun s a ↦ by simp
+
 variable (R H A) in
 /-- The canonical map from the scalar extension of the coinvariants to the coinvariants of the
 scalar extension, for an arbitrary commutative algebra of scalars. For commutative `H` and `A` and
@@ -167,13 +187,8 @@ theorem mem_coinvariants_scalarExtension_iff (z : S ⊗[R] A) :
     z ∈ coinvariants S (S ⊗[R] H) (S ⊗[R] A) ↔
       (coactSubTmulOne R H A).baseChange S z = 0 := by
   let := scalarExtension (R := R) (H := H) (A := A) S
-  have hi : (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] H).toLinearMap =
-      (TensorProduct.mk R A H).flip 1 := by
-    rw [Algebra.TensorProduct.toLinearMap_includeLeft, TensorProduct.AlgebraTensorModule.mk_eq]
-  rw [coinvariants_scalarExtension_eq_equalizer, AlgHom.mem_equalizer, coactSubTmulOne_def,
-    ← toLinearMap_coactAlgHom R H A, ← hi,
-    LinearMap.baseChange_sub, LinearMap.sub_apply, sub_eq_zero]
-  simp only [AlgHom.coe_tensorProduct_map_id]
+  rw [mem_coinvariants_iff_mem_fixedSubcomodule, ← LinearMap.mem_ker,
+    ← fixedSubcomodule_baseChange_eq_ker, Subcomodule.mem_toSubmodule]
 
 /-- **Surjectivity onto the invariants of a scalar extension.** If the cokernel of
 `a ↦ coact a - a ⊗ 1` is flat, then for every coefficient algebra `S` the invariants of `S ⊗ A` are

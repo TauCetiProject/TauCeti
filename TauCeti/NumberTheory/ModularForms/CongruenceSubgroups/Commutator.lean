@@ -92,16 +92,6 @@ private theorem abelChar_S : abelChar S = 9 := by
 private theorem abelChar_T : abelChar T = 1 := by
   simp [abelChar]
 
-/-- Every character of `SL(2, ℤ)` is the power of its value at `T` given by the abelianization
-character. -/
-private theorem apply_eq_apply_T_pow_val {G : Type*} [CommGroup G] (f : SL(2, ℤ) →* G)
-    (γ : SL(2, ℤ)) : f γ = f T ^ (abelChar γ).val := by
-  have h : Group.Abelianization.of γ = Group.Abelianization.of T ^ (abelChar γ).val := by
-    refine sl2zAbelianizationMulEquiv.injective ?_
-    rw [map_pow, sl2zAbelianizationMulEquiv_of_T, ← ofAdd_nsmul, nsmul_one,
-      ZMod.natCast_zmod_val, abelChar, ofAdd_toAdd]
-  rw [← Group.Abelianization.lift_apply_of f, h, map_pow, Group.Abelianization.lift_apply_of]
-
 /-- A function of the entries of a matrix modulo `m` which, for `m ∈ {3, 4}` and determinant
 one, computes the abelianization character modulo `m`: by the Bruhat decomposition when the
 lower-left entry is a unit, and after right multiplication by `S` otherwise. -/
@@ -182,8 +172,8 @@ variable {G : Type*} [CommGroup G]
 
 /-- **Every character of `SL(2, ℤ)` is trivial on `Γ(12)`.** -/
 theorem Gamma_twelve_le_ker (f : SL(2, ℤ) →* G) : Gamma 12 ≤ f.ker := fun γ hγ ↦ by
-  rw [mem_ker, apply_eq_apply_T_pow_val, abelChar_eq_zero_of_mem_Gamma_twelve hγ, ZMod.val_zero,
-    pow_zero]
+  rw [mem_ker, apply_eq_apply_T_pow_val, ← abelChar, abelChar_eq_zero_of_mem_Gamma_twelve hγ,
+    ZMod.val_zero, pow_zero]
 
 /-- **Characters of `SL(2, ℤ)` are congruence characters, with exact level the order of `f T`.**
 A homomorphism `f` from `SL(2, ℤ)` to a commutative group is trivial on `Γ(N)` if and only if

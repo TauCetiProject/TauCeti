@@ -66,8 +66,11 @@ determined by `F` as soon as `W ≠ M` (`TauCeti.IsLinearAtInfinity.unique`).
 * `TauCeti.IsLiouvilleCompletion.flowOf_notMem_of_one_lt_exp_mul`: the Liouville flow `ψ_t`
   keeps a point `x` of the cylindrical end outside the Liouville domain when `e^t r(x) > 1`.
 * `TauCeti.IsLiouvilleCompletion.continuous_liouvilleRadialCoordinate`,
-  `TauCeti.IsLiouvilleCompletion.isCompact_setOf_liouvilleRadialCoordinate_le`: `r` is continuous
-  with compact sublevel sets.
+  `TauCeti.IsLiouvilleCompletion.isCompact_setOf_liouvilleRadialCoordinate_le`,
+  `TauCeti.IsLiouvilleCompletion.tendsto_liouvilleRadialCoordinate`: `r` is continuous with compact
+  sublevel sets, and tends to `+∞` at infinity.
+* `TauCeti.IsLiouvilleCompletion.sigmaCompactSpace`: a completion of a Liouville domain is
+  σ-compact.
 * `TauCeti.IsLiouvilleCompletion.isLiouvilleDomain_setOf_liouvilleRadialCoordinate_le`: the
   truncations `{r ≤ c}`, `c ≥ 1`, of a completion are Liouville domains.
 * `TauCeti.IsLiouvilleCompletion.isLinearAtInfinity_iff`: linearity at infinity in terms of the
@@ -378,7 +381,7 @@ theorem isLiouvilleDomain_setOf_liouvilleRadialCoordinate_le (h : IsLiouvilleCom
     (hZ : RoughForm.interior Z ω.val = α.val) {c : ℝ} (hc : 1 ≤ c) :
     IsLiouvilleDomain ω α {x | liouvilleRadialCoordinate Z W x ≤ c} := by
   rw [h.setOf_liouvilleRadialCoordinate_le_eq hZ hc]
-  exact h.preimage_flowOf hZ (h.isCompleteVectorField hZ) _
+  exact (h.preimage_flowOf hZ _).toIsLiouvilleDomain
 
 /-- The sublevel sets `{r ≤ c}` of the radial coordinate of a completion are compact. -/
 theorem isCompact_setOf_liouvilleRadialCoordinate_le (h : IsLiouvilleCompletion ω α W)
@@ -389,6 +392,26 @@ theorem isCompact_setOf_liouvilleRadialCoordinate_le (h : IsLiouvilleCompletion 
       fun x hx ↦ (hc.trans_le (one_le_liouvilleRadialCoordinate Z W x)).not_ge hx
     exact this ▸ isCompact_empty
   · exact (h.isLiouvilleDomain_setOf_liouvilleRadialCoordinate_le hZ hc).isCompact
+
+omit [FiniteDimensional ℝ E] in
+/-- The radial coordinate of a completion tends to `+∞` at infinity. -/
+theorem tendsto_liouvilleRadialCoordinate (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) :
+    Tendsto (liouvilleRadialCoordinate Z W) (cocompact M) atTop := by
+  rcases isEmpty_or_nonempty M with _ | ⟨⟨x₀⟩⟩
+  · simp [cocompact_eq_bot]
+  have := h.finiteDimensional x₀
+  refine tendsto_atTop.2 fun c ↦ ?_
+  filter_upwards [(h.isCompact_setOf_liouvilleRadialCoordinate_le hZ c).compl_mem_cocompact]
+    with x hx using (not_le.1 hx).le
+
+/-- A completion of a Liouville domain is σ-compact: it is the union of the compact sublevel sets
+`{r ≤ n}` of its radial coordinate. -/
+theorem sigmaCompactSpace (h : IsLiouvilleCompletion ω α W) : SigmaCompactSpace M := by
+  obtain ⟨Z, hZ, -⟩ := h.exists_isCompleteVectorField
+  exact ⟨⟨fun n : ℕ ↦ {x | liouvilleRadialCoordinate Z W x ≤ n},
+    fun n ↦ h.isCompact_setOf_liouvilleRadialCoordinate_le hZ n,
+    iUnion_eq_univ_iff.2 fun x ↦ exists_nat_ge (liouvilleRadialCoordinate Z W x)⟩⟩
 
 /-- For `c > 1`, a Liouville domain lies in the interior of the truncation `{r ≤ c}` of its
 completion. -/

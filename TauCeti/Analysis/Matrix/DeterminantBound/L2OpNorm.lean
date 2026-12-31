@@ -10,6 +10,8 @@ public import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Analysis.Normed.Module.Alternating.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.Matrix.ConditionNumber
+import TauCeti.Analysis.Matrix.EckartYoung
+import TauCeti.Analysis.Matrix.SingularValues
 
 /-!
 # The determinant and the `ℓ²` operator norm
@@ -17,7 +19,9 @@ import TauCeti.Analysis.Matrix.ConditionNumber
 The determinant of a square matrix over `𝕜` has norm at most the `|n|`-th power of its `ℓ²`
 operator norm: by Hadamard's inequality it is at most the product of the Euclidean norms of the
 rows, and each row has Euclidean norm at most the operator norm. In positive dimension, one
-operator-norm factor can be replaced by the least singular value. Hadamard's inequality also
+operator-norm factor can be replaced by the least singular value. If `A` lies within `ε` of a
+matrix of rank at most `k`, then `|n| - k` factors can be replaced by `ε`: the singular values
+from index `k` on are at most `ε` by the Eckart–Young theorem. Hadamard's inequality also
 bounds the variation of the determinant and its squared norm. A positive lower bound on the
 determinant norm also gives an upper bound on the inverse operator norm, through its expression
 as the reciprocal of the least singular value (`Matrix.l2_opNorm_inv_eq_inv_minimalStretch`).
@@ -25,6 +29,10 @@ as the reciprocal of the least singular value (`Matrix.l2_opNorm_inv_eq_inv_mini
 ## Main results
 
 * `Matrix.norm_det_le_l2_opNorm_pow`: `‖det A‖ ≤ ‖A‖ ^ |n|` for the scoped `ℓ²` operator norm.
+* `Matrix.norm_det_le_l2_opNorm_pow_mul_l2_opNorm_sub_pow`:
+  `‖det A‖ ≤ ‖A‖ ^ k * ‖A - Z‖ ^ (|n| - k)` when `Z` has rank at most `k ≤ |n|`. So a matrix with
+  `‖det A‖ ≥ 1`, such as an integral matrix with nonzero determinant, cannot lie close to a matrix
+  of low rank unless `‖A‖` is large.
 * `Matrix.l2_opNorm_inv_le_of_le_norm_det`: an inverse norm bound in terms of the determinant
   norm.
 * `Matrix.norm_det_sub_le_l2_opNorm` and `Matrix.abs_norm_det_sq_sub_le_l2_opNorm`: perturbation
@@ -178,5 +186,27 @@ theorem norm_det_sub_one_le {M : Matrix n n 𝕜} {η : ℝ} (hM : ‖M - 1‖ �
   have h := norm_det_sub_le_l2_opNorm M 1
   rw [det_one] at h
   exact h.trans (by gcongr)
+
+/-- **The determinant near a matrix of low rank.** If `Z` has rank at most `k ≤ |n|`, then
+`‖det A‖ ≤ ‖A‖ ^ k * ‖A - Z‖ ^ (|n| - k)` in the `ℓ²` operator norm. For `k = |n|` this is
+`Matrix.norm_det_le_l2_opNorm_pow`. -/
+theorem norm_det_le_l2_opNorm_pow_mul_l2_opNorm_sub_pow (A Z : Matrix n n 𝕜) {k : ℕ}
+    (hZ : Z.rank ≤ k) (hk : k ≤ Fintype.card n) :
+    ‖A.det‖ ≤ ‖A‖ ^ k * ‖A - Z‖ ^ (Fintype.card n - k) := by
+  set σ := (toEuclideanLin A).singularValues
+  have hσ (i : ℕ) : 0 ≤ σ i := LinearMap.singularValues_nonneg _ i
+  rw [norm_det_eq_prod_singularValues, Fin.prod_univ_eq_prod_range σ,
+    ← Finset.prod_range_mul_prod_Ico σ hk]
+  have hhead : ∏ i ∈ Finset.range k, σ i ≤ ‖A‖ ^ k := by
+    rw [l2_opNorm_eq_singularValues_zero]
+    exact (toEuclideanLin A).prod_range_singularValues_le_pow k
+  have htail : ∏ i ∈ Finset.Ico k (Fintype.card n), σ i ≤ ‖A - Z‖ ^ (Fintype.card n - k) := calc
+    _ ≤ ∏ _i ∈ Finset.Ico k (Fintype.card n), ‖A - Z‖ :=
+      Finset.prod_le_prod₀ (fun i _ ↦ hσ i) fun i hi ↦
+        ((toEuclideanLin A).singularValues_antitone (Finset.mem_Ico.mp hi).1).trans
+          ((isLeast_rankApproximation_l2 A k).2 ⟨Z, hZ, rfl⟩)
+    _ = _ := by rw [Finset.prod_const, Nat.card_Ico]
+  exact mul_le_mul hhead htail (Finset.prod_nonneg fun i _ ↦ hσ i)
+    (pow_nonneg (norm_nonneg A) k)
 
 end Matrix

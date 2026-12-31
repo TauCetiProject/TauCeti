@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.Pi
@@ -64,6 +65,10 @@ equivalence and is compatible with identities, composition and inverses.
   (`TensorProduct.piScalarRightHom_sum_tmul_compLeft_coord`).
 * `TensorProduct.piScalarRightHom_bijective_of_finitePresentation`: the same for `N` finitely
   presented over a commutative ring.
+* `TensorProduct.piScalarRightHom_injective`: for `N` projective, `N ⊗[R] (ι → R) → (ι → N)` is
+  injective for every index type `ι`;
+  `LinearMap.liftBaseChange_compLeft_algebraLinearMap_injective` is the form for the `A`-linear
+  extension of the coordinatewise map `(ι → R) → (ι → A)`.
 * `LinearEquiv.extendScalarsPi_apply_algebraMap_comp`: the scalar extension of `e` carries
   `algebraMap R A ∘ v` to `algebraMap R A ∘ e v`.
 * `LinearEquiv.extendScalarsPi_refl`, `LinearEquiv.extendScalarsPi_trans`,
@@ -73,6 +78,8 @@ equivalence and is compatible with identities, composition and inverses.
 * `TensorProduct.piScalarRight_symm_algebraMap_comp`: conversely, `algebraMap R N ∘ v`
   corresponds to the pure tensor `1 ⊗ v`.
 * `TensorProduct.piScalarRight_rTensor`: `piScalarRight` is natural in the module.
+* `TensorProduct.piScalarRight_baseChange_mulLeft`: on `ι → A`, the base change of the diagonal
+  endomorphism of `ι → R` with entries `c` is multiplication by `algebraMap R A ∘ c`.
 * `TensorProduct.one_tmul_single_ne_zero`: the basis vector `1 ⊗ eᵢ` of `A ⊗[R] (ι → R)` is
   nonzero over a nontrivial `A`.
 * `TensorProduct.piRight_comp_baseChange_ofBlocks`: under `TensorProduct.piRight`, the base change
@@ -233,6 +240,26 @@ theorem piRightHom_injective (S : Type*) [CommSemiring S] [Algebra R S] [Module 
   rw [← LinearMap.coe_comp, ← piRightHom_comp_rTensor s, LinearMap.coe_comp]
   exact hfree.comp hs_inj
 
+/-- As a function, `TensorProduct.piScalarRightHom` is `TensorProduct.piRightHom` for the constant
+family `R`, followed by `N ⊗[R] R ≃ N` in each coordinate. -/
+theorem coe_piScalarRightHom_eq_comp (S : Type*) [CommSemiring S] [Algebra R S] [Module S N]
+    [IsScalarTower R S N] :
+    ⇑(piScalarRightHom R S N ι) =
+      ⇑(LinearEquiv.piCongrRight fun _ : ι ↦ TensorProduct.rid R N) ∘
+        ⇑(piRightHom R R N fun _ : ι ↦ R) := by
+  funext t
+  induction t using TensorProduct.inductionOn with
+  | tmul n f => ext; simp
+  | add x y hx hy => simp only [Function.comp_apply, map_add] at hx hy ⊢; rw [hx, hy]
+
+/-- For an arbitrary index type `ι` and a projective `R`-module `N`, the comparison map
+`TensorProduct.piScalarRightHom R S N ι : N ⊗[R] (ι → R) →ₗ[S] (ι → N)` is injective. -/
+theorem piScalarRightHom_injective (S : Type*) [CommSemiring S] [Algebra R S] [Module S N]
+    [IsScalarTower R S N] [Module.Projective R N] :
+    Function.Injective (piScalarRightHom R S N ι) := by
+  rw [coe_piScalarRightHom_eq_comp]
+  exact (LinearEquiv.injective _).comp (piRightHom_injective R)
+
 /-- Tensoring a map into a product and then comparing with the product of tensor products
 tensors each of its coordinate maps. -/
 @[simp]
@@ -312,6 +339,16 @@ theorem piScalarRight_rTensor (S : Type*) {S' N N' : Type*} [CommSemiring S] [Al
   induction x using TensorProduct.inductionOn with
   | tmul a f => ext i; simp
   | add x y hx hy => ext i; simp only [map_add, hx, hy, Pi.add_apply, Function.comp_apply]
+
+/-- **Base change of a diagonal endomorphism.** Read on `ι → A`, the base change of the
+multiplication by a vector `c : ι → R` is the multiplication by `c` with coordinates mapped into
+`A`. -/
+theorem piScalarRight_baseChange_mulLeft (c : ι → R) (x : A ⊗[R] (ι → R)) :
+    piScalarRight R A A ι ((LinearMap.mulLeft R c).baseChange A x) =
+      (algebraMap R A ∘ c) * piScalarRight R A A ι x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a v => ext i; simp [_root_.Algebra.smul_def, mul_assoc]
+  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, mul_add]
 
 omit [Fintype ι] in
 /-- The basis vector `1 ⊗ eᵢ` of `A ⊗[R] (ι → R)` is nonzero over a nontrivial `A`. -/
@@ -443,17 +480,32 @@ theorem piScalarRightHom_bijective_of_finitePresentation (R S N ι : Type*) [Com
     [CommSemiring S] [Algebra R S] [AddCommGroup N] [Module R N] [Module S N] [IsScalarTower R S N]
     [Module.FinitePresentation R N] :
     Function.Bijective (piScalarRightHom R S N ι) := by
-  have h : ⇑(piScalarRightHom R S N ι) =
-      ⇑(LinearEquiv.piCongrRight fun _ : ι ↦ TensorProduct.rid R N) ∘
-        ⇑(piRightHom R R N fun _ : ι ↦ R) := by
-    funext t
-    induction t using TensorProduct.inductionOn with
-    | tmul n f => ext; simp
-    | add x y hx hy => simp only [Function.comp_apply, map_add] at hx hy ⊢; rw [hx, hy]
-  rw [h]
+  rw [coe_piScalarRightHom_eq_comp]
   exact (LinearEquiv.bijective _).comp (piRightHom_bijective_of_finitePresentation R)
 
 end TensorProduct
+
+namespace LinearMap
+
+/-- The `A`-linear extension of the coordinatewise map `(ι → R) → (ι → A)` is
+`TensorProduct.piScalarRightHom`. -/
+theorem liftBaseChange_compLeft_algebraLinearMap (R A ι : Type*) [CommSemiring R] [CommSemiring A]
+    [Algebra R A] :
+    ((Algebra.linearMap R A).compLeft ι).liftBaseChange A =
+      TensorProduct.piScalarRightHom R A A ι := by
+  ext v i
+  simp [Algebra.algebraMap_eq_smul_one]
+
+/-- For an arbitrary index type `ι` and an `R`-algebra `A` which is projective as an `R`-module, the
+`A`-linear extension `A ⊗[R] (ι → R) → (ι → A)` of the coordinatewise map `(ι → R) → (ι → A)` is
+injective. -/
+theorem liftBaseChange_compLeft_algebraLinearMap_injective (R A ι : Type*) [CommSemiring R]
+    [CommSemiring A] [Algebra R A] [Module.Projective R A] :
+    Function.Injective (((Algebra.linearMap R A).compLeft ι).liftBaseChange A) := by
+  rw [liftBaseChange_compLeft_algebraLinearMap]
+  exact TensorProduct.piScalarRightHom_injective A
+
+end LinearMap
 
 namespace LinearEquiv
 

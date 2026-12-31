@@ -46,13 +46,9 @@ variable {n : ℕ} {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 local notation "B" => ModelWithCorners.boundary (I := 𝓡∂ (n + 1)) (closedBall (0 : E) 1)
 local notation "D" => normalIioOpens 1
 
-/-- The normal coordinate `t ∈ [0, 1)` of a point of `normalIioOpens 1`. -/
-private theorem normal_mem_Ico (t : D) : (t : EuclideanHalfSpace 1).val 0 ∈ Ico (0 : ℝ) 1 :=
-  ⟨(t : EuclideanHalfSpace 1).property, mem_normalIioOpens.1 t.property⟩
-
 /-- The radial factor `1 - t` of a point of `normalIioOpens 1` is positive. -/
 private theorem one_sub_normal_pos (t : D) : 0 < 1 - (t : EuclideanHalfSpace 1).val 0 :=
-  sub_pos.2 (normal_mem_Ico t).2
+  sub_pos.2 (val_zero_mem_Ico_of_mem_normalIioOpens t.property).2
 
 /-- The point `(1 - t) x` has norm `1 - t`. -/
 private theorem norm_sub_smul_boundary (x : B) (t : D) :
@@ -65,7 +61,7 @@ private theorem polar_mem_closedBall (x : B) (t : D) :
     (1 - (t : EuclideanHalfSpace 1).val 0) • ((x : closedBall (0 : E) 1) : E) ∈
       closedBall (0 : E) 1 := by
   rw [mem_closedBall_zero_iff, norm_sub_smul_boundary]
-  linarith [(normal_mem_Ico t).1]
+  linarith [(val_zero_mem_Ico_of_mem_normalIioOpens t.property).1]
 
 /-- The underlying map of the polar collar of the closed unit ball: `(x, t) ↦ (1 - t) x`. -/
 private def closedBallCollarFun (p : B × D) : closedBall (0 : E) 1 :=

@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Quotient.Basic
 import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
 
 /-!
 # Ranges of linear maps
@@ -19,7 +21,8 @@ if `e₁` is surjective then `e₂` carries the range of `f` onto the range of `
 endomorphisms `e` of `M` and `e''` of `P` identifies `range e ⧸ (ker g ∩ range e)` with `range e''`
 (`LinearMap.quotEquivOfComp`). For a square of linear maps in which `e₁` is
 surjective and `e₂` is an isomorphism, the ranges have the same dimension
-(`LinearMap.finrank_range_eq_of_comp_eq`); in particular an endomorphism conjugate to `f ∘ g ∘ h`,
+(`LinearMap.finrank_range_eq_of_comp_eq`, and `LinearMap.rank_range_eq_of_comp_eq` for the
+cardinal rank); in particular an endomorphism conjugate to `f ∘ g ∘ h`,
 with `f` injective and `h` surjective, has image of the dimension of that of `g`
 (`LinearMap.finrank_range_eq_of_conj`). Without surjectivity, the right side still sends the
 range of the upper side into the range of the lower side
@@ -32,9 +35,15 @@ prescribed range with surjections onto that submodule.
 A linear map is bijective exactly when its kernel and its cokernel are trivial
 (`LinearMap.bijective_iff_subsingleton_ker_and_subsingleton_quotient_range`), so bijectivity is
 invariant under isomorphisms of kernels and cokernels (`LinearMap.bijective_iff_of_kerCokerEquiv`).
+
+An invertible change of coordinates does not change a sum of ranges: if `a * d - b * c` is a unit,
+then the ranges of `a • f + b • g` and `c • f + d • g` together span the same submodule as the
+ranges of `f` and `g` (`LinearMap.range_smul_add_smul_sup_range_smul_add_smul`).
 -/
 
 public section
+
+universe v
 
 namespace LinearMap
 
@@ -89,6 +98,17 @@ theorem finrank_range_eq_of_comp_eq
     (he₁ : Function.Surjective e₁) (h : g ∘ₗ e₁ = e₂.toLinearMap ∘ₗ f) :
     Module.finrank R (range g) = Module.finrank R (range f) := by
   rw [← map_range_eq_range_of_comp_eq f he₁ h, LinearEquiv.finrank_map_eq]
+
+/-- In a commuting square `g ∘ e₁ = e₂ ∘ f` of linear maps with `e₁` surjective and `e₂` an
+isomorphism, the ranges of `f` and `g` have the same rank, as a cardinal. -/
+theorem rank_range_eq_of_comp_eq
+    {R M M' : Type*} {N N' : Type v} [Semiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    [AddCommMonoid M'] [Module R M'] [AddCommMonoid N'] [Module R N']
+    (f : M →ₗ[R] N) {g : M' →ₗ[R] N'} {e₁ : M →ₗ[R] M'} (e₂ : N ≃ₗ[R] N')
+    (he₁ : Function.Surjective e₁) (h : g ∘ₗ e₁ = e₂.toLinearMap ∘ₗ f) :
+    Module.rank R (range g) = Module.rank R (range f) := by
+  rw [← map_range_eq_range_of_comp_eq f he₁ h, LinearEquiv.rank_map_eq]
 
 /-- The image of an endomorphism `d` has the dimension of the image of `g` when `d` is conjugate,
 by a linear equivalence `e`, to `f ∘ g ∘ h` with `f` injective and `h` surjective. -/
@@ -157,6 +177,26 @@ theorem bijective_iff_of_kerCokerEquiv {M' N' : Type*} [AddCommGroup M'] [Module
     eK.toEquiv.subsingleton_congr, eC.toEquiv.subsingleton_congr]
 
 end Bijective
+
+/-- **Sums of ranges are invariant under an invertible change of coordinates**: if
+`a * d - b * c` is a unit, then the ranges of `a • f + b • g` and `c • f + d • g` span the same
+submodule as the ranges of `f` and `g`. -/
+theorem range_smul_add_smul_sup_range_smul_add_smul {R M N : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [AddCommGroup N] [Module R N] (f g : M →ₗ[R] N) {a b c d : R}
+    (h : IsUnit (a * d - b * c)) :
+    range (a • f + b • g) ⊔ range (c • f + d • g) = range f ⊔ range g := by
+  -- The range of a combination `x • f' + y • g'` lies in `range f' ⊔ range g'`.
+  have hle (f' g' : M →ₗ[R] N) (x y : R) : range (x • f' + y • g') ≤ range f' ⊔ range g' :=
+    (range_add_le _ _).trans (sup_le_sup (range_smul_le_range _ _) (range_smul_le_range _ _))
+  refine le_antisymm (sup_le (hle f g a b) (hle f g c d)) (sup_le ?_ ?_)
+  -- With `u = (a * d - b * c)⁻¹`, the inverse change of coordinates expresses `f` and `g` through
+  -- the two new maps.
+  · have hf : f = (↑h.unit⁻¹ * d) • (a • f + b • g) + (-(↑h.unit⁻¹ * b)) • (c • f + d • g) := by
+      linear_combination (norm := module) -(h.val_inv_mul • f)
+    exact (congrArg range hf).trans_le (hle _ _ _ _)
+  · have hg : g = (-(↑h.unit⁻¹ * c)) • (a • f + b • g) + (↑h.unit⁻¹ * a) • (c • f + d • g) := by
+      linear_combination (norm := module) -(h.val_inv_mul • g)
+    exact (congrArg range hg).trans_le (hle _ _ _ _)
 
 end LinearMap
 

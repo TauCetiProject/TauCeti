@@ -8,6 +8,8 @@ module
 public import TauCeti.Combinatorics.CombinatorialMap.Basic
 public import TauCeti.Combinatorics.PermutationTriple.EulerCharacteristic
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.GroupTheory.GroupAction.Orbit.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Closure
 import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.GroupTheory.Perm.PermCongr
 
@@ -46,8 +48,13 @@ a ribbon graph to the cartographic group of a map.
 * `TauCeti.CombinatorialMap.eulerChar`, `TauCeti.CombinatorialMap.genus`: the Euler
   characteristic and the genus of a map on finitely many darts.
 * `TauCeti.CombinatorialMap.IsPlanar`: connected with Euler characteristic `2`.
+* `TauCeti.CombinatorialMap.totalGenus`: the genus counting all connected components.
 
 ## Main statements
+
+* `TauCeti.CombinatorialMap.two_mul_totalGenus`: twice the total genus is `2 c − χ`.
+* `TauCeti.CombinatorialMap.IsConnected.totalGenus_eq_genus`: on a connected map this is
+  the usual genus.
 
 * `TauCeti.CombinatorialMap.isConnected_toPermutationTriple_iff`,
   `TauCeti.CombinatorialMap.eulerChar_toPermutationTriple`,
@@ -58,6 +65,8 @@ a ribbon graph to the cartographic group of a map.
   formula**, `V − E + F = 2 − 2 g` for a connected map, together with
   `TauCeti.CombinatorialMap.IsConnected.eulerChar_le_two` and
   `TauCeti.CombinatorialMap.eulerChar_le_two_mul_card_connectedComponent`.
+* `TauCeti.CombinatorialMap.isConnected_iff_forall_invariant`: connectedness in terms of the
+  properties of the darts that are invariant under the rotation and the edge involution.
 * `TauCeti.CombinatorialMap.isConnected_of_faceCount_eq_one`: a map with one face is connected.
 * `TauCeti.CombinatorialMap.IsConnected.vertexCount_le_edgeCount_add_one`: a connected map on
   finitely many darts has `V ≤ E + 1`.
@@ -115,6 +124,18 @@ theorem facePerm_mem_cartographicGroup : M.facePerm ∈ M.cartographicGroup := b
   rw [facePerm_def]
   exact mul_mem M.σ_mem_cartographicGroup M.α_mem_cartographicGroup
 
+/-- Two darts at the same vertex lie in one orbit of the cartographic group. -/
+theorem mem_orbit_cartographicGroup_of_vertexOf_eq {d d' : D} (h : M.vertexOf d = M.vertexOf d') :
+    d' ∈ MulAction.orbit M.cartographicGroup d :=
+  MulAction.orbit_subgroup_mono (Subgroup.zpowers_le.2 M.σ_mem_cartographicGroup) d
+    (M.σ.sameCycle_iff_mem_orbit_zpowers.1 (M.vertexOf_eq_vertexOf_iff.1 h))
+
+/-- Two darts in the same face lie in one orbit of the cartographic group. -/
+theorem mem_orbit_cartographicGroup_of_faceOf_eq {d d' : D} (h : M.faceOf d = M.faceOf d') :
+    d' ∈ MulAction.orbit M.cartographicGroup d :=
+  MulAction.orbit_subgroup_mono (Subgroup.zpowers_le.2 M.facePerm_mem_cartographicGroup) d
+    (M.facePerm.sameCycle_iff_mem_orbit_zpowers.1 (M.faceOf_eq_faceOf_iff.1 h))
+
 /-- A connected component of a map: an orbit of its cartographic group on the darts. -/
 abbrev ConnectedComponent : Type _ :=
   MulAction.orbitRel.Quotient M.cartographicGroup D
@@ -144,6 +165,15 @@ theorem isConnected_of_faceCount_eq_one (h : M.faceCount = 1) : M.IsConnected :=
     MulAction.card_orbitRelQuotient_eq_one_iff] at h
   have := h.2
   exact ⟨h.1, .of_le (Subgroup.zpowers_le.2 M.facePerm_mem_cartographicGroup)⟩
+
+/-- A map is connected iff it has a dart and every property of the darts that is invariant under the
+rotation and the edge involution holds for all darts as soon as it holds for one. -/
+theorem isConnected_iff_forall_invariant :
+    M.IsConnected ↔ Nonempty D ∧ ∀ p : D → Prop, (∀ d, p (M.σ d) ↔ p d) →
+      (∀ d, p (M.α d) ↔ p d) → ∀ d d', p d → p d' := by
+  rw [isConnected_iff, ← closure_pair_eq_cartographicGroup,
+    MulAction.isPretransitive_closure_iff_forall_invariant]
+  simp
 
 /-- A map is connected exactly when it has one connected component. -/
 theorem isConnected_iff_card_connectedComponent_eq_one :
@@ -317,6 +347,35 @@ theorem IsPlanar.genus_eq_zero (hM : M.IsPlanar) : M.genus = 0 :=
 theorem IsPlanar.vertexCount_sub_edgeCount_add_faceCount (hM : M.IsPlanar) :
     (M.vertexCount : ℤ) - M.edgeCount + M.faceCount = 2 := by
   rw [← eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount, hM.eulerChar_eq_two]
+
+variable (M)
+
+/-- The total genus of a finite map with `c` components and Euler characteristic `χ`
+is `c - χ / 2`. -/
+noncomputable def totalGenus : ℕ :=
+  ((Nat.card M.ConnectedComponent : ℤ) - M.eulerChar / 2).toNat
+
+/-- Total genus in terms of the component count and Euler characteristic. -/
+theorem totalGenus_def :
+    M.totalGenus = ((Nat.card M.ConnectedComponent : ℤ) - M.eulerChar / 2).toNat := by
+  unfold totalGenus
+  rfl
+
+/-- Euler's formula for a possibly disconnected map. -/
+theorem two_mul_totalGenus :
+    2 * (M.totalGenus : ℤ) = 2 * Nat.card M.ConnectedComponent - M.eulerChar := by
+  obtain ⟨k, hk⟩ := M.even_eulerChar
+  have := M.eulerChar_le_two_mul_card_connectedComponent
+  rw [totalGenus_def]
+  omega
+
+/-- On a connected map the total genus agrees with the genus. -/
+theorem IsConnected.totalGenus_eq_genus {M : CombinatorialMap D} (hM : M.IsConnected) :
+    M.totalGenus = M.genus := by
+  have h := M.two_mul_totalGenus
+  rw [M.isConnected_iff_card_connectedComponent_eq_one.mp hM] at h
+  have := hM.two_sub_two_mul_genus
+  omega
 
 end Finite
 

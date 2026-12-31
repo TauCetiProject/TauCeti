@@ -8,21 +8,33 @@ module
 public import TauCeti.MeasureTheory.Integral.PrekopaLeindler.Basic
 public import TauCeti.MeasureTheory.Measure.Prod.WithDensity
 public import TauCeti.MeasureTheory.Measure.WithDensity
+public import TauCeti.Probability.Moments.IsotropicPosition
+import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Probability.Moments.IntegrableExpMul
 import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import TauCeti.Analysis.Convex.Measure
+import TauCeti.Analysis.Convex.SupportingChord
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
+import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Probability.Moments.IntegrableExpMul
+import TauCeti.Topology.Order.OpenInterval
 
 /-!
-# Measures with log-concave densities: stability, decay and moments
+# Measures with log-concave densities: stability, decay, moments and isotropic position
 
 `MeasureTheory.Measure.HasLogConcaveDensity` records the existence of a measurable,
 pointwise log-concave density relative to a reference measure. For Haar reference measures
 this property survives products, convolutions and surjective affine images, including
 lower-dimensional marginals. Probability normalization is independent of these density
 statements. In particular they apply to unnormalized densities as well.
+
+A nonzero measure on `ℝ` with a log-concave density `f`, carried by a bounded interval, is carried
+by the open interval which is the interior of the support of `f`
+(`TauCeti.LogConcave.exists_Ioo_eq_interior_support`). If the measure is finite, then `f` is finite
+there (`TauCeti.LogConcave.exists_Ioo_forall_ne_zero_and_ne_top`). Otherwise the measure is a
+multiple of Lebesgue measure on that interval by `∞`, and all its Bochner integrals are `0`
+(`TauCeti.LogConcave.integral_withDensity_eq_zero_of_not_isFiniteMeasure`).
 
 The marginal theorem of Prékopa is the key input for both convolution and projection.
 
@@ -39,6 +51,12 @@ density integrates `exp (c * ‖x‖)` for some `c > 0`
 every order (`MeasureTheory.Measure.HasLogConcaveDensity.memLp_id`). These moments are what
 make the barycenter and the covariance of a log-concave probability measure defined.
 
+Since such a measure is absolutely continuous and hyperplanes are Haar-null, its covariance is
+positive definite (`MeasureTheory.Measure.HasLogConcaveDensity.covarianceBilin_self_pos`). A
+probability measure with a log-concave Haar density therefore has an affine image in isotropic
+position, centred with the identity as covariance operator, which again has a log-concave density
+(`MeasureTheory.Measure.HasLogConcaveDensity.exists_affineEquiv_isCenteredWithCovariance_id`).
+
 ## Main results
 
 * `MeasureTheory.Measure.HasLogConcaveDensity.conv`,
@@ -48,10 +66,20 @@ make the barycenter and the covariance of a log-concave probability measure defi
   products, marginals and surjective affine maps.
 * `TauCeti.LogConcave.exists_le_mul_exp_neg_mul_norm`: an integrable log-concave function with
   nonzero integral is bounded by `A * exp (-(b * ‖x‖))` everywhere.
+* `TauCeti.LogConcave.iSup_ne_top`: such a function is bounded.
+* `TauCeti.LogConcave.aemeasurable`: a log-concave function is almost everywhere measurable for
+  every additive Haar measure.
+* `MeasureTheory.Measure.HasLogConcaveDensity.of_withDensity_addHaar`: every log-concave weight,
+  measurable or not, gives a measure with a log-concave Haar density.
 * `MeasureTheory.Measure.HasLogConcaveDensity.exists_integrable_exp_mul_norm`: a finite measure
   with a log-concave Haar density has an exponential moment.
 * `MeasureTheory.Measure.HasLogConcaveDensity.memLp_id`: such a measure has moments of every
   finite order.
+* `MeasureTheory.Measure.HasLogConcaveDensity.covarianceBilin_self_pos`: the covariance of a
+  nonzero finite measure with a log-concave Haar density is positive definite.
+* `MeasureTheory.Measure.HasLogConcaveDensity.exists_affineEquiv_isCenteredWithCovariance_id`: a
+  probability measure with a log-concave Haar density has an isotropic affine image with a
+  log-concave density.
 
 ## References
 
@@ -62,7 +90,7 @@ make the barycenter and the covariance of a log-concave probability measure defi
 
 public section
 
-open MeasureTheory
+open MeasureTheory Set
 open scoped ENNReal
 
 namespace TauCeti
@@ -89,6 +117,84 @@ theorem LogConcave.lconvolution {E : Type*} [AddCommGroup E] [Module ℝ E]
       Measurable fun y ↦ g (-y + x))).symm
   rw [heq]
   exact h'
+
+/-! ### Densities on a bounded interval -/
+
+/-- A nonzero measure with a log-concave density `f`, carried by `[a, b]`, is carried by the
+interior of the support of `f`, which is an open interval inside `[a, b]`. -/
+theorem LogConcave.exists_Ioo_eq_interior_support {f : ℝ → ℝ≥0∞} (hf : LogConcave f)
+    (h0 : volume.withDensity f ≠ 0) {a b : ℝ} (hsupp : ∀ᵐ t ∂volume.withDensity f, t ∈ Icc a b) :
+    ∃ α β, a ≤ α ∧ α < β ∧ β ≤ b ∧ interior (Function.support f) = Ioo α β ∧
+      (volume.withDensity f).restrict (Ioo α β) = volume.withDensity f := by
+  set I := interior (Function.support f)
+  have hconv : Convex ℝ I := hf.convex_support.interior
+  have hnull : ∀ᵐ t ∂volume.withDensity f, t ∈ I := by
+    rw [ae_withDensity_iff hf.measurable]
+    exact hf.convex_support.ae_mem_interior
+  have hne : I.Nonempty := by
+    by_contra hemp
+    rw [not_nonempty_iff_eq_empty] at hemp
+    exact h0 (ae_eq_bot.1 (by simpa [hemp] using hnull))
+  have hsub : I ⊆ Icc a b :=
+    (isOpen_interior.subset_closure_of_ae_le (μ := volume)
+      (((ae_withDensity_iff hf.measurable).1 hsupp).mono fun _ ht h ↦
+        ht (interior_subset h))).trans_eq isClosed_Icc.closure_eq
+  have hIoo : I = Ioo (sInf I) (sSup I) :=
+    hconv.isPreconnected.eq_Ioo_csInf_csSup_of_isOpen isOpen_interior hne
+      (bddBelow_Icc.mono hsub) (bddAbove_Icc.mono hsub)
+  have hlt : sInf I < sSup I := by
+    rw [hIoo] at hne
+    exact nonempty_Ioo.1 hne
+  refine ⟨sInf I, sSup I, le_csInf hne fun t ht ↦ (hsub ht).1, hlt,
+    csSup_le hne fun t ht ↦ (hsub ht).2, hIoo, ?_⟩
+  rw [← hIoo]
+  exact Measure.restrict_eq_self_of_ae_mem hnull
+
+/-- An infinite measure with a log-concave density, carried by `[a, b]`, is `∞` times Lebesgue
+measure on an interval, so that the integral of every function has the default value `0`. -/
+theorem LogConcave.integral_withDensity_eq_zero_of_not_isFiniteMeasure {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℝ → ℝ≥0∞} (hf : LogConcave f)
+    {a b : ℝ} (hsupp : ∀ᵐ t ∂volume.withDensity f, t ∈ Icc a b)
+    (hinf : ¬IsFiniteMeasure (volume.withDensity f)) (w : ℝ → F) :
+    ∫ t, w t ∂volume.withDensity f = 0 := by
+  have h0 : volume.withDensity f ≠ 0 := fun h ↦ hinf (h ▸ inferInstance)
+  obtain ⟨α, β, -, -, -, hI, hres⟩ := hf.exists_Ioo_eq_interior_support h0 hsupp
+  rw [restrict_withDensity measurableSet_Ioo] at hres
+  by_cases htop : ∃ x, f x = ∞
+  · obtain ⟨x, hx⟩ := htop
+    have hconst : (volume.restrict (Ioo α β)).withDensity f =
+        (volume.restrict (Ioo α β)).withDensity fun _ ↦ ∞ :=
+      withDensity_congr_ae <| (ae_restrict_iff' measurableSet_Ioo).2 <| .of_forall fun t ht ↦
+        hf.eq_top_of_mem_interior_support hx (hI ▸ ht)
+    rw [← hres, hconst, withDensity_const, integral_smul_measure, ENNReal.toReal_top, zero_smul]
+  · push Not at htop
+    have hpos (t : ℝ) (ht : t ∈ Ioo α β) : f t ≠ 0 := interior_subset (hI ▸ ht)
+    obtain ⟨C, hC⟩ := (hf.concaveOn_log_toReal (convex_Ioo α β) hpos
+      fun t _ ↦ htop t).bddAbove_image bddBelow_Ioo bddAbove_Ioo
+    refine absurd (hres ▸ isFiniteMeasure_withDensity (ne_top_of_le_ne_top ?_
+      (setLIntegral_mono measurable_const fun t ht ↦
+        show f t ≤ ENNReal.ofReal (Real.exp C) from ?_))) hinf
+    · rw [setLIntegral_const]
+      exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_Ioo_lt_top.ne
+    · rw [← ENNReal.ofReal_toReal (htop t)]
+      refine ENNReal.ofReal_le_ofReal ?_
+      rw [← Real.log_le_iff_le_exp (ENNReal.toReal_pos (hpos t ht) (htop t))]
+      exact hC (mem_image_of_mem _ ht)
+
+/-- A nonzero finite measure with a log-concave density `f`, carried by `[a, b]`, is carried by
+an open interval inside `[a, b]` on which `f` is positive and finite. -/
+theorem LogConcave.exists_Ioo_forall_ne_zero_and_ne_top {f : ℝ → ℝ≥0∞} (hf : LogConcave f)
+    [IsFiniteMeasure (volume.withDensity f)] (h0 : volume.withDensity f ≠ 0) {a b : ℝ}
+    (hsupp : ∀ᵐ t ∂volume.withDensity f, t ∈ Icc a b) :
+    ∃ α β, a ≤ α ∧ α < β ∧ β ≤ b ∧ (∀ t ∈ Ioo α β, f t ≠ 0 ∧ f t ≠ ∞) ∧
+      (volume.withDensity f).restrict (Ioo α β) = volume.withDensity f := by
+  obtain ⟨α, β, haα, hαβ, hβb, hI, hres⟩ := hf.exists_Ioo_eq_interior_support h0 hsupp
+  refine ⟨α, β, haα, hαβ, hβb, fun t ht ↦ ⟨interior_subset (hI ▸ ht), fun htop ↦ ?_⟩, hres⟩
+  have : volume.withDensity f (Ioo α β) = ∞ := by
+    rw [withDensity_apply _ measurableSet_Ioo, setLIntegral_congr_fun measurableSet_Ioo
+        fun y hy ↦ hf.eq_top_of_mem_interior_support htop (hI ▸ hy), setLIntegral_const,
+      ENNReal.top_mul (isOpen_Ioo.measure_pos volume (nonempty_Ioo.2 hαβ)).ne']
+  exact measure_ne_top _ _ this
 
 section Decay
 
@@ -265,6 +371,24 @@ theorem exists_le_mul_exp_neg_mul_norm (hf : LogConcave f) (h0 : ∫⁻ x, f x �
     · linarith
     · nlinarith
 
+/-- A log-concave function on a finite-dimensional real normed space is almost everywhere
+measurable for every additive Haar measure. -/
+theorem aemeasurable (hf : LogConcave f) : AEMeasurable f μ :=
+  -- The strict superlevel sets are convex, hence null-measurable.
+  (nullMeasurable_of_Ioi fun r ↦ (hf.convex_gt r).nullMeasurableSet μ).aemeasurable
+
+/-- **Integrable log-concave functions are bounded.** A log-concave function on a
+finite-dimensional real normed space whose integral against an additive Haar measure is finite and
+nonzero has a finite supremum. Both integral hypotheses are needed: `t ↦ e ^ t` on `ℝ` has
+infinite integral and is unbounded, and the function equal to `∞` at one point of `ℝ` and `0`
+elsewhere has integral `0` and supremum `∞`. -/
+theorem iSup_ne_top (hf : LogConcave f) (h0 : ∫⁻ x, f x ∂μ ≠ 0) (htop : ∫⁻ x, f x ∂μ ≠ ∞) :
+    ⨆ x, f x ≠ ∞ := by
+  obtain ⟨A, b, hA, hb, hfb⟩ := hf.exists_le_mul_exp_neg_mul_norm h0 htop
+  refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := A))
+    (iSup_le fun x ↦ (hfb x).trans (ENNReal.ofReal_le_ofReal ?_))
+  exact mul_le_of_le_one_right hA.le (Real.exp_le_one_iff.2 (neg_nonpos.2 (by positivity)))
+
 end LogConcave
 
 end Decay
@@ -325,6 +449,15 @@ theorem HasLogConcaveDensity.fst [SFinite σ] {η : Measure (E × F)}
   exact ⟨_, hf.lintegral_prod_right', hfc.lintegral_prod_right hσ hf,
     fst_withDensity_prod hf.aemeasurable⟩
 
+/-- A measure with a log-concave density relative to `ρ` has the Prékopa–Leindler property at
+each weight in `[0, 1]` at which `ρ` has it. For a Haar measure `ρ` this is every such weight, by
+`hasPrekopaLeindler_of_isAddHaarMeasure`, so the consequences of Prékopa–Leindler, such as Borell's
+lemma, are available for log-concave measures. -/
+theorem HasLogConcaveDensity.hasPrekopaLeindler (hμ : μ.HasLogConcaveDensity ρ) {θ : ℝ}
+    (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) (hρ : ρ.HasPrekopaLeindler θ) : μ.HasPrekopaLeindler θ := by
+  obtain ⟨f, hf, hfc, rfl⟩ := hμ
+  exact hρ.withDensity hθ₀ hθ₁ hf hfc
+
 /-- Translation preserves the existence of a log-concave density over a
 translation-invariant reference measure. -/
 theorem HasLogConcaveDensity.map_add_right [MeasurableAdd E]
@@ -340,6 +473,41 @@ end Module
 variable [NormedAddCommGroup E] [NormedSpace ℝ E] [BorelSpace E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [BorelSpace F]
   {μ ν ρ : Measure E} [ρ.IsAddHaarMeasure]
+
+/-- A log-concave weight, measurable or not, gives a measure with a log-concave density relative to
+an additive Haar measure. Unlike `HasLogConcaveDensity.of_withDensity`, this needs no measurability
+hypothesis; the density obtained need not be `f` itself. -/
+theorem HasLogConcaveDensity.of_withDensity_addHaar {f : E → ℝ≥0∞} (hfc : LogConcave f) :
+    (ρ.withDensity f).HasLogConcaveDensity ρ := by
+  classical
+  -- The density is the restriction of `f` to the interior `D` of its support. It is measurable
+  -- because `f` is continuous on the open set `D`: either `f = ∞` on all of `D`, or `f` is finite
+  -- there.
+  set D := interior (Function.support f)
+  have hD : Convex ℝ D := hfc.convex_support.interior
+  have hcont : ContinuousOn f D := by
+    by_cases hinf : ∃ x ∈ D, f x = ∞
+    · obtain ⟨x₀, -, hx₀⟩ := hinf
+      exact (continuousOn_const (c := ∞)).congr fun z hz ↦ hfc.eq_top_of_mem_interior_support hx₀ hz
+    · push Not at hinf
+      -- `log f` is concave, hence continuous, on `D`, so `f = ofReal (exp (log f))` is too.
+      have hlog := (hfc.concaveOn_log_toReal hD (fun _ hx ↦ interior_subset hx)
+        hinf).continuousOn isOpen_interior
+      refine (ENNReal.continuous_ofReal.comp_continuousOn
+        (Real.continuous_exp.comp_continuousOn hlog)).congr fun x hx ↦ ?_
+      simp [Real.exp_log (ENNReal.toReal_pos (interior_subset hx) (hinf x hx)),
+        ENNReal.ofReal_toReal (hinf x hx)]
+  refine ⟨D.indicator f, ?_, ?_, withDensity_congr_ae ?_⟩
+  · rw [← piecewise_eq_indicator]
+    exact hcont.measurable_piecewise continuousOn_const isOpen_interior.measurableSet
+  · convert (hD.logConcave_indicator 1).mul hfc using 1
+    ext x
+    by_cases hx : x ∈ D <;> simp [hx]
+  · filter_upwards [hfc.convex_support.ae_mem_interior (μ := ρ)] with x hx
+    by_cases h : f x = 0
+    · rw [h, eq_comm, indicator_apply_eq_zero]
+      exact fun _ ↦ h
+    · exact (indicator_of_mem (hx h) f).symm
 
 /-- Convolution preserves the existence of a log-concave Haar density. -/
 theorem HasLogConcaveDensity.conv (hμ : μ.HasLogConcaveDensity ρ)
@@ -435,5 +603,46 @@ theorem HasLogConcaveDensity.memLp_id [IsFiniteMeasure μ] (hμ : μ.HasLogConca
   lift p to NNReal using hp
   exact (memLp_norm_iff aestronglyMeasurable_id).1
     (ProbabilityTheory.memLp_of_mem_interior_integrableExpSet h0 p)
+
+end MeasureTheory.Measure
+
+/-! ### Isotropic position -/
+
+namespace MeasureTheory.Measure
+
+open ProbabilityTheory TauCeti
+open scoped RealInnerProductSpace
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V] {μ ρ : Measure V} [ρ.IsAddHaarMeasure]
+
+/-- **The covariance of a log-concave measure is positive definite.** A nonzero finite measure
+with a log-concave Haar density has `0 < covarianceBilin μ u u` for every `u ≠ 0`. -/
+theorem HasLogConcaveDensity.covarianceBilin_self_pos [IsFiniteMeasure μ]
+    (hμ : μ.HasLogConcaveDensity ρ) (hμ0 : μ ≠ 0) {u : V} (hu : u ≠ 0) :
+    0 < covarianceBilin μ u u := by
+  have h2 := hμ.memLp_id 2 (by norm_num)
+  obtain ⟨f, -, -, rfl⟩ := hμ
+  rw [covarianceBilin_self h2]
+  exact variance_inner_pos_of_absolutelyContinuous (ρ := ρ) hμ0 aemeasurable_id
+    (by rw [Measure.map_id]; exact withDensity_absolutelyContinuous ρ f) hu (h2.const_inner u)
+
+/-- **Isotropic position of a log-concave probability measure.** A probability measure with a
+log-concave Haar density has an affine image that is isotropic, that is, centred with the identity
+as covariance operator, and that still has a log-concave Haar density. Such an image is unique up
+to a linear isometry
+(`TauCeti.IsCenteredWithCovariance.exists_linearIsometryEquiv_comp_eq_of_map`). -/
+theorem HasLogConcaveDensity.exists_affineEquiv_isCenteredWithCovariance_id
+    [IsProbabilityMeasure μ] (hμ : μ.HasLogConcaveDensity ρ) :
+    ∃ T : V ≃ᵃ[ℝ] V, IsCenteredWithCovariance id LinearMap.id (μ.map T) ∧
+      (μ.map T).HasLogConcaveDensity ρ := by
+  have h2 := hμ.memLp_id 2 (by norm_num)
+  obtain ⟨T, hT⟩ := (exists_affineEquiv_isCenteredWithCovariance_id_iff h2).2 fun u hu ↦ by
+    have h := hμ.covarianceBilin_self_pos (IsProbabilityMeasure.ne_zero μ) hu
+    rw [covarianceBilin_self h2] at h
+    exact h
+  have hTc : Continuous T := T.toAffineMap.continuous_of_finiteDimensional
+  exact ⟨T, (isCenteredWithCovariance_id_map_iff hTc.aemeasurable).2 hT,
+    hμ.map_affineMap T.toAffineMap T.surjective ρ⟩
 
 end MeasureTheory.Measure

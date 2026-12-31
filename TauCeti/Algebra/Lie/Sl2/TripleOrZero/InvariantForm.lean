@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.InvariantForm.Basic
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Multiplicity
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Spectrum
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
@@ -68,7 +69,8 @@ By the same two orthogonality relations, `B` pairs a primitive vector of weight 
 * `TauCeti.IsSl2TripleOrZero.nondegenerate_primitiveForm`: `γ_n` is nondegenerate.
 * `LinearMap.BilinForm.isAlt_primitiveForm_of_isSymm` and
   `LinearMap.BilinForm.isAlt_primitiveForm_of_isAlt`, with their symmetric counterparts: the
-  symmetry type of `γ_n`.
+  symmetry type of `γ_n`; `LinearMap.BilinForm.isSymm_primitiveForm_iff_even` and
+  `LinearMap.BilinForm.isSymm_primitiveForm_iff_odd` are the converses for nonzero `γ_n`.
 * `TauCeti.IsSl2TripleOrZero.even_isotypicMultiplicity_of_isSymm` and
   `TauCeti.IsSl2TripleOrZero.even_isotypicMultiplicity_of_isAlt`: the parity conditions.
 
@@ -154,6 +156,43 @@ theorem isAlt_primitiveForm_of_isAlt (hB : B.lieInvariant L) (ha : B.IsAlt) (hn 
   rw [ha.self_eq_zero, mul_zero] at hk
   rw [pow_add, mul_apply_eq_comp, ← ha.neg_eq, hk, neg_zero]
 
+variable [NoZeroDivisors R]
+
+/-- For a symmetric or alternating invariant form `B` over a ring without zero divisors, each form
+`γ_n` is symmetric or alternating. -/
+theorem isSymm_or_isAlt_primitiveForm (hB : B.lieInvariant L) (hsa : B.IsSymm ∨ B.IsAlt) (n : ℕ) :
+    (B.primitiveForm h e f n).IsSymm ∨ (B.primitiveForm h e f n).IsAlt := by
+  rcases hsa with hs | ha <;> rcases n.even_or_odd with hn | hn
+  · exact .inl (isSymm_primitiveForm_of_isSymm hB hs hn)
+  · rcases eq_or_ne (2 : R) 0 with h2 | h2
+    · -- In characteristic two, `(-1)ⁿ = 1`.
+      have h1 : (-1 : R) = 1 := by linear_combination -h2
+      exact .inl ⟨fun u v ↦ by simp [primitiveForm_swap_of_isSymm hB hs u v, h1]⟩
+    · have : NeZero (2 : R) := ⟨h2⟩
+      exact .inr (isAlt_primitiveForm_of_isSymm hB hs hn)
+  · exact .inr (isAlt_primitiveForm_of_isAlt hB ha hn)
+  · exact .inl (isSymm_primitiveForm_of_isAlt hB ha hn)
+
+variable [NeZero (2 : R)]
+
+/-- For a symmetric invariant form `B` over a ring without zero divisors in which `2 ≠ 0`, a nonzero
+form `γ_n` is symmetric exactly when `n` is even. -/
+theorem isSymm_primitiveForm_iff_even (hB : B.lieInvariant L) (hs : B.IsSymm)
+    (h0 : B.primitiveForm h e f n ≠ 0) : (B.primitiveForm h e f n).IsSymm ↔ Even n :=
+  ⟨fun h' ↦ by_contra fun hn ↦ h0 (TauCeti.BilinForm.eq_zero_of_isSymm_of_isAlt
+    (IsRegular.of_ne_zero' two_ne_zero).left h'
+    (isAlt_primitiveForm_of_isSymm hB hs (Nat.not_even_iff_odd.mp hn))),
+    isSymm_primitiveForm_of_isSymm hB hs⟩
+
+/-- For an alternating invariant form `B` over a ring without zero divisors in which `2 ≠ 0`, a
+nonzero form `γ_n` is symmetric exactly when `n` is odd. -/
+theorem isSymm_primitiveForm_iff_odd (hB : B.lieInvariant L) (ha : B.IsAlt)
+    (h0 : B.primitiveForm h e f n ≠ 0) : (B.primitiveForm h e f n).IsSymm ↔ Odd n :=
+  ⟨fun h' ↦ by_contra fun hn ↦ h0 (TauCeti.BilinForm.eq_zero_of_isSymm_of_isAlt
+    (IsRegular.of_ne_zero' two_ne_zero).left h'
+    (isAlt_primitiveForm_of_isAlt hB ha (Nat.not_odd_iff_even.mp hn))),
+    isSymm_primitiveForm_of_isAlt hB ha⟩
+
 end CommRing
 
 end LinearMap.BilinForm
@@ -187,7 +226,7 @@ theorem apply_toEnd_f_pow_apply_eq_zero (t : IsSl2TripleOrZero h e f) (hB : B.li
     rw [← LinearMap.flip_apply B, apply_toEnd_pow_apply_of_lieInvariant (lieInvariant_flip hB),
       LinearMap.flip_apply, hfu, map_zero, LinearMap.zero_apply, mul_zero]
   · -- Otherwise the weights `m` and `n - 2j` do not add up to zero.
-    refine (hB.isSkewAdjoint_toEnd h).apply_eq_zero_of_mem_genEigenspace (Ne.isUnit ?_)
+    refine (hB.isSkewAdjoint_toEnd h).apply_eq_zero_of_mem_genEigenspace (.of_ne_zero ?_)
       (Submodule.mem_inf.mp hu).2 (t.toEnd_f_pow_apply_mem_eigenspace hv j)
     rw [← add_sub_assoc, sub_ne_zero]
     exact_mod_cast (by omega : m + n ≠ 2 * j)
@@ -220,7 +259,7 @@ theorem separatingLeft_primitiveForm (t : IsSl2TripleOrZero h e f) (hB : B.lieIn
       exact (mul_eq_zero.mp this).resolve_left (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
     · -- `B` pairs `M_n` with `M_j` trivially.
       exact (hB.isSkewAdjoint_toEnd h).apply_eq_zero_of_mem_genEigenspace
-        (Ne.isUnit (by exact_mod_cast hj)) hun hz
+        (.of_ne_zero (by exact_mod_cast hj)) hun hz
   -- These eigenspaces span `M`, so `B u = 0` and `u = 0`.
   have htop := iSup_le key
   rw [t.iSup_eigenspace_toEnd_intCast_eq_top] at htop

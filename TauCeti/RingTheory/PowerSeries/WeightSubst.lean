@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.RingTheory.PowerSeries.Inverse
+import TauCeti.Algebra.Polynomial.Laurent.Basic
 import TauCeti.RingTheory.PowerSeries.CoeffProd
 import TauCeti.RingTheory.PowerSeries.Trunc
 
@@ -27,9 +29,10 @@ This is how a determinant of `G × ℤ` whose characteristic polynomials factor 
 separated into one factor for each weight (Scholze, *On torsion in the cohomology of locally
 symmetric varieties*, Ann. of Math. 182 (2015), Lemma 5.3.10).
 
-For uniqueness, division reduces to a product `∏_{m ∈ M} U_m(T ^ m X) = 1` with `U_m(0) = 1`.
-If all `U_m` agree with `1` below degree `r ≥ 1`, the coefficient of `X ^ r` of the product is
-`∑_m U_{m,r} T ^ (r m)`; the exponents `r m` are distinct, so every `U_{m,r}` vanishes.
+For uniqueness, division reduces to a product `∏_{m ∈ M} U_m(T ^ m X) ≡ 1` modulo `X ^ N`, with
+`U_m(0) = 1`. If all `U_m` agree with `1` below degree `r`, where `1 ≤ r < N`, the coefficient of
+`X ^ r` of the product is `∑_m U_{m,r} T ^ (r m)`; the exponents `r m` are distinct, so every
+`U_{m,r}` vanishes.
 
 For polynomiality, shifting the weights by the least weight `m₀` makes it `0`. In the product
 `G = ∏_{m > m₀} Q_m(T ^ (m - m₀) X)` of the remaining factors, the coefficient of `X ^ a T ^ e`
@@ -55,11 +58,17 @@ weights must be distinct: a repeated weight merges two factors.
 * `PowerSeries.coeff_weightSubst`: the coefficient of `X ^ n` of `F(T ^ m X)` is `F_n T ^ (n m)`.
 * `PowerSeries.weightSubst_add`, `PowerSeries.prod_weightSubst_add`: substituting `T ^ k X` into
   `F(T ^ m X)` gives `F(T ^ (m + k) X)`, also for finite products.
+* `PowerSeries.weightSubst_coe`: on a polynomial `p`, the substitution is the polynomial
+  `p(T ^ m X)`. `PowerSeries.weightSubst_coe_map_comp` is the case of a polynomial `p(z X ^ a)`,
+  read off from `p(T ^ (a m) X)`.
 * `PowerSeries.map_weightSubst`: the substitution is natural in the coefficient ring.
 * `PowerSeries.coeff_coeff_prod_weightSubst_eq_zero_of_lt_mul`: in a product of substitutions of
   weights at least `c`, the coefficient of `X ^ a T ^ e` vanishes for `e < a c`.
-* `PowerSeries.eq_one_of_prod_weightSubst_eq_one`, `PowerSeries.eq_of_prod_weightSubst_eq`:
-  uniqueness of finite-weight factorisations.
+* `PowerSeries.X_pow_dvd_sub_of_X_pow_dvd_prod_weightSubst_sub`,
+  `PowerSeries.eq_of_prod_weightSubst_eq`: uniqueness of finite-weight factorisations, modulo
+  `X ^ N` and exactly.
+* `PowerSeries.exists_eq_prod_weightSubst_of_forall_X_pow_dvd`: a series which has a finite-weight
+  factorisation to every finite order has one.
 * `PowerSeries.exists_coe_eq_of_coe_eq_prod_weightSubst`: polynomiality of the factors of a
   finite-weight factorisation of a polynomial.
 -/
@@ -141,6 +150,32 @@ theorem map_weightSubst {S' : Type*} [CommSemiring S'] (f : S →+* S') (m : ℤ
   simp only [coeff_map, coeff_weightSubst, ← single_eq_C_mul_T,
     AddMonoidAlgebra.mapRingHom_single]
 
+/-- The substitution of weight `m` sends a polynomial `p` to the polynomial `p(T ^ m X)`. -/
+theorem weightSubst_coe (m : ℤ) (p : Polynomial S) :
+    weightSubst m (p : S⟦X⟧) =
+      ((p.map LaurentPolynomial.C).comp (Polynomial.C (T m) * Polynomial.X) :
+        Polynomial (LaurentPolynomial S)) := by
+  ext n
+  simp [T_pow]
+
+open scoped AlgebraMonoidAlgebra in
+/-- The substitution of weight `m` into `p(z X ^ a)`, where `z` lies in an algebra `S` over the
+coefficient ring of `p`, is the value of the polynomial `p(T ^ (a m) X)` at `z X ^ a`. -/
+theorem weightSubst_coe_map_comp {R : Type*} [CommSemiring R] [Algebra R S] (m : ℤ)
+    (p : Polynomial R) (z : S) (a : ℕ) :
+    weightSubst m (((p.map (algebraMap R S)).comp (Polynomial.C z * Polynomial.X ^ a) :
+        Polynomial S) : S⟦X⟧) =
+      (Polynomial.aeval (Polynomial.C (LaurentPolynomial.C z) * Polynomial.X ^ a)
+        ((p.map LaurentPolynomial.C).comp (Polynomial.C (T (a * m)) * Polynomial.X)) :
+          Polynomial (LaurentPolynomial S)) := by
+  rw [weightSubst_coe]
+  congr 1
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => simp only [Polynomial.map_add, Polynomial.add_comp, map_add, hp, hq]
+  | monomial n r =>
+    simp [← Polynomial.C_mul_X_pow_eq_monomial, ← T_pow, AddMonoidAlgebra.algebraMap_def, mul_pow,
+      mul_left_comm]
+
 /-- **Slope bound.** In a finite product of substitutions `Q_i(T ^ (w i) X)` of weights at least
 `c`, the coefficient of `X ^ a T ^ e` vanishes for `e < a c`. -/
 theorem coeff_coeff_prod_weightSubst_eq_zero_of_lt_mul {ι : Type*} (s : Finset ι) {w : ι → ℤ}
@@ -180,17 +215,18 @@ section CommRing
 
 variable {S : Type*} [CommRing S]
 
-/-- **Uniqueness of finite-weight factorisations, normalised form.** If a finite product of
-substitutions `U_m(T ^ m X)` of distinct weights, with `U_m(0) = 1`, equals `1`, then every
-`U_m` equals `1`. -/
-theorem eq_one_of_prod_weightSubst_eq_one {M : Finset ℤ} {U : ℤ → S⟦X⟧}
-    (hU : ∀ m ∈ M, constantCoeff (U m) = 1) (h : ∏ m ∈ M, weightSubst m (U m) = 1) :
-    ∀ m ∈ M, U m = 1 := by
-  suffices key : ∀ r, ∀ m ∈ M, coeff r (U m) = coeff r 1 from
-    fun m hm ↦ ext fun r ↦ key r m hm
+/-- **Uniqueness of finite-weight factorisations to finite order, normalised form.** If a finite
+product of substitutions `U_m(T ^ m X)` of distinct weights, with `U_m(0) = 1`, is congruent to
+`1` modulo `X ^ N`, then so is every `U_m`. -/
+theorem X_pow_dvd_sub_one_of_X_pow_dvd_prod_weightSubst_sub_one {M : Finset ℤ} {U : ℤ → S⟦X⟧}
+    {N : ℕ} (hU : ∀ m ∈ M, constantCoeff (U m) = 1)
+    (h : X ^ N ∣ ∏ m ∈ M, weightSubst m (U m) - 1) : ∀ m ∈ M, X ^ N ∣ U m - 1 := by
+  suffices key : ∀ r < N, ∀ m ∈ M, coeff r (U m) = coeff r 1 from
+    fun m hm ↦ X_pow_dvd_iff.2 fun r hr ↦ by rw [map_sub, key r hr m hm, sub_self]
   intro r
   induction r using Nat.strong_induction_on with
   | _ r ih =>
+  intro hrN
   rcases eq_or_ne r 0 with rfl | hr
   · intro m hm
     simp [hU m hm]
@@ -198,10 +234,12 @@ theorem eq_one_of_prod_weightSubst_eq_one {M : Finset ℤ} {U : ℤ → S⟦X⟧
   -- which is `0`, is `∑_m U_{m,r} T ^ (r m)`.
   have hdvd : ∀ m ∈ M, X ^ r ∣ weightSubst m (U m) - 1 := fun m hm ↦ by
     refine X_pow_dvd_iff.2 fun k hk ↦ ?_
-    rw [← map_one (weightSubst m), ← map_sub, coeff_weightSubst, map_sub, ih k hk m hm, sub_self,
-      map_zero, zero_mul]
+    rw [← map_one (weightSubst m), ← map_sub, coeff_weightSubst, map_sub,
+      ih k hk (hk.trans hrN) m hm, sub_self, map_zero, zero_mul]
   have hsum := coeff_prod_of_X_pow_dvd_sub_one hr hdvd
-  simp only [h, coeff_one, hr, ↓reduceIte] at hsum
+  have hzero := X_pow_dvd_iff.1 h r hrN
+  rw [map_sub, sub_eq_zero] at hzero
+  simp only [hzero, coeff_one, hr, ↓reduceIte] at hsum
   -- The exponents `r m` are distinct, so the coefficient of `T ^ (r m)` is `U_{m,r}`.
   intro m hm
   have hr' : (r : ℤ) ≠ 0 := Int.natCast_ne_zero.2 hr
@@ -212,23 +250,69 @@ theorem eq_one_of_prod_weightSubst_eq_one {M : Finset ℤ} {U : ℤ → S⟦X⟧
     ↓reduceIte] at hm'
   simp [← hm', coeff_one, hr]
 
+/-- **Uniqueness of finite-weight factorisations to finite order.** Over any commutative ring, the
+factors `Q_m`, with constant term `1`, of a finite product `∏_{m ∈ M} Q_m(T ^ m X)` of
+substitutions of distinct weights are determined modulo `X ^ N` by the product modulo `X ^ N`. -/
+theorem X_pow_dvd_sub_of_X_pow_dvd_prod_weightSubst_sub {M : Finset ℤ} {Q Q' : ℤ → S⟦X⟧} {N : ℕ}
+    (hQ : ∀ m ∈ M, constantCoeff (Q m) = 1) (hQ' : ∀ m ∈ M, constantCoeff (Q' m) = 1)
+    (h : X ^ N ∣ ∏ m ∈ M, weightSubst m (Q m) - ∏ m ∈ M, weightSubst m (Q' m)) :
+    ∀ m ∈ M, X ^ N ∣ Q m - Q' m := by
+  have hinv (m : ℤ) (hm : m ∈ M) : Q' m * invOfUnit (Q' m) 1 = 1 :=
+    mul_invOfUnit _ _ (by simp [hQ' m hm])
+  have hprod : ∏ m ∈ M, weightSubst m (Q m * invOfUnit (Q' m) 1) - 1 =
+      (∏ m ∈ M, weightSubst m (Q m) - ∏ m ∈ M, weightSubst m (Q' m)) *
+        ∏ m ∈ M, weightSubst m (invOfUnit (Q' m) 1) := by
+    rw [sub_mul, ← prod_mul_distrib, ← prod_mul_distrib,
+      prod_eq_one (s := M) (f := fun m ↦ weightSubst m (Q' m) * _) fun m hm ↦ by
+        rw [← map_mul, hinv m hm, map_one]]
+    simp_rw [map_mul]
+  have h1 := X_pow_dvd_sub_one_of_X_pow_dvd_prod_weightSubst_sub_one
+    (fun m hm ↦ by simp [hQ m hm]) (hprod ▸ h.mul_right _)
+  intro m hm
+  have : Q m - Q' m = (Q m * invOfUnit (Q' m) 1 - 1) * Q' m := by
+    linear_combination -Q m * hinv m hm
+  exact this ▸ (h1 m hm).mul_right _
+
 /-- **Uniqueness of finite-weight factorisations** (Scholze, Lemma 5.3.10). Over any commutative
 ring, the factors `Q_m`, with constant term `1`, of a finite product `∏_{m ∈ M} Q_m(T ^ m X)` of
 substitutions of distinct weights are determined by the product. -/
 theorem eq_of_prod_weightSubst_eq {M : Finset ℤ} {Q Q' : ℤ → S⟦X⟧}
     (hQ : ∀ m ∈ M, constantCoeff (Q m) = 1) (hQ' : ∀ m ∈ M, constantCoeff (Q' m) = 1)
     (h : ∏ m ∈ M, weightSubst m (Q m) = ∏ m ∈ M, weightSubst m (Q' m)) :
-    ∀ m ∈ M, Q m = Q' m := by
-  have hinv (m : ℤ) (hm : m ∈ M) : constantCoeff (Q' m) = ((1 : Sˣ) : S) := by
-    simp [hQ' m hm]
-  have hU : ∏ m ∈ M, weightSubst m (Q m * invOfUnit (Q' m) 1) = 1 := by
-    simp_rw [map_mul, prod_mul_distrib, h, ← prod_mul_distrib, ← map_mul]
-    exact prod_eq_one fun m hm ↦ by rw [mul_invOfUnit _ _ (hinv m hm), map_one]
-  have h1 := eq_one_of_prod_weightSubst_eq_one (fun m hm ↦ by simp [hQ m hm]) hU
-  intro m hm
-  calc Q m = Q m * invOfUnit (Q' m) 1 * Q' m := by
-        rw [mul_assoc, invOfUnit_mul _ _ (hinv m hm), mul_one]
-    _ = Q' m := by rw [h1 m hm, one_mul]
+    ∀ m ∈ M, Q m = Q' m := fun m hm ↦ eq_of_forall_X_pow_dvd_sub fun _ ↦
+  X_pow_dvd_sub_of_X_pow_dvd_prod_weightSubst_sub hQ hQ' (by simp [h]) m hm
+
+/-- **Finite-weight factorisations are closed in the `X`-adic topology.** If a series with Laurent
+coefficients agrees to every finite order with a product `∏_{m ∈ M} Q_m(T ^ m X)` of substitutions
+of distinct weights whose factors have constant term `1`, then it is such a product. -/
+theorem exists_eq_prod_weightSubst_of_forall_X_pow_dvd {M : Finset ℤ}
+    {H : (LaurentPolynomial S)⟦X⟧}
+    (h : ∀ r, ∃ Q : ℤ → S⟦X⟧, (∀ m ∈ M, constantCoeff (Q m) = 1) ∧
+      X ^ r ∣ H - ∏ m ∈ M, weightSubst m (Q m)) :
+    ∃ Q : ℤ → S⟦X⟧, (∀ m ∈ M, constantCoeff (Q m) = 1) ∧
+      H = ∏ m ∈ M, weightSubst m (Q m) := by
+  choose Q hQ hH using h
+  -- The coefficient of `X ^ r` of the limit is that of the factorisation to order `r + 1`.
+  let L (m : ℤ) : S⟦X⟧ := mk fun r ↦ coeff r (Q (r + 1) m)
+  have hL (r : ℕ) (m : ℤ) (hm : m ∈ M) : X ^ r ∣ Q r m - L m := by
+    refine X_pow_dvd_iff.2 fun k hk ↦ ?_
+    have hle : X ^ (k + 1) ∣
+        ∏ m ∈ M, weightSubst m (Q r m) - ∏ m ∈ M, weightSubst m (Q (k + 1) m) := by
+      rw [← sub_sub_sub_cancel_left _ _ H]
+      exact (hH (k + 1)).sub ((pow_dvd_pow X hk).trans (hH r))
+    simpa [L] using X_pow_dvd_iff.1
+      (X_pow_dvd_sub_of_X_pow_dvd_prod_weightSubst_sub (hQ r) (hQ (k + 1)) hle m hm) k
+        k.lt_succ_self
+  refine ⟨L, fun m hm ↦ ?_, eq_of_forall_X_pow_dvd_sub fun r ↦ ?_⟩
+  · simpa [L] using hQ 1 m hm
+  have hprod : X ^ (r + 1) ∣
+      ∏ m ∈ M, weightSubst m (Q (r + 1) m) - ∏ m ∈ M, weightSubst m (L m) := by
+    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.mk_eq_mk_iff_sub_mem, map_prod, map_prod]
+    refine prod_congr rfl fun m hm ↦ ?_
+    rw [Ideal.Quotient.mk_eq_mk_iff_sub_mem, Ideal.mem_span_singleton, ← map_sub]
+    refine X_pow_dvd_iff.2 fun k hk ↦ ?_
+    rw [coeff_weightSubst, X_pow_dvd_iff.1 (hL (r + 1) m hm) k hk, map_zero, zero_mul]
+  simpa only [sub_add_sub_cancel] using (hH (r + 1)).add hprod
 
 /-- The step of polynomiality at the least weight, shifted to `0`: if `Q₀(X) · G` is a polynomial
 in `X`, where `G = ∏_i Q_i(T ^ (w i) X)` has positive weights and all constant terms are units,

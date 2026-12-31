@@ -7,6 +7,8 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.ChevalleyTwist
 import TauCeti.Algebra.Field.Basic
+import TauCeti.LinearAlgebra.Span.GroupAction
+import TauCeti.LinearAlgebra.Span.Semilinear
 import TauCeti.QuantumGroups.QuantumInteger.Semilinear
 
 /-!
@@ -47,6 +49,10 @@ condition, nor integrability, nor condition (d) is part of the definition here.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.map_quantumDividedPower_e_smul`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.map_quantumDividedPower_f_smul`: `ψ` commutes with
   the divided powers, with no condition on `σ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.map_normalizedF_smul`: `ψ (fᵢ m)` in terms of
+  `fᵢ (ψ m)`, for Kashiwara's `fᵢ = Fᵢ Kᵢ` and a weight vector `m`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.normalizedF_smul_notMem_range`: `fᵢ (b j)` is not
+  in the basis `b`, if `qᵢ` is generic, `b j ∈ M_λ` and `⟨λ, hᵢ⟩ ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.tower_top`: change of the semiring `A`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.directSum`: direct sums.
 * `TauCeti.QuantizedEnvelopingAlgebra.isBarBasis_chevalleyTwist_iff`: a basis with a semilinear map
@@ -105,11 +111,6 @@ protected theorem unique (h : IsBarBasis D q A ψ b) {ψ' : M →ₛₗ[σ] M}
     (h' : IsBarBasis D q A ψ' b) : ψ = ψ' :=
   b.ext fun j => (h.map_basis j).trans (h'.map_basis j).symm
 
-/-- The span over `A` of a set is stable under an element of `U` that maps the set into it. -/
-private theorem smul_mem_span {S T : Set M} {u : QuantizedEnvelopingAlgebra D q}
-    (h : ∀ x ∈ S, u • x ∈ span A T) {x : M} (hx : x ∈ span A S) : u • x ∈ span A T :=
-  span_le (p := (span A T).comap ((Algebra.lsmul K K M u).restrictScalars A)).mpr h hx
-
 /-- **Criterion.** It is enough to check the conditions on the vectors of the basis. For `σ q = q⁻¹`
 the condition on the torus is automatic, see `of_basis`. The condition for `K_0 = 1` says that `ψ`
 fixes the basis. -/
@@ -122,11 +123,12 @@ theorem of_basis_of_map_k_smul (hw : ∀ j, ∃ μ, b j ∈ weightSpace D q M μ
     (hψf : ∀ i j, ψ (f D q i • b j) = f D q i • b j)
     (hψk : ∀ y j, ψ (k D q y • b j) = k D q (-y) • b j) : IsBarBasis D q A ψ b :=
   have hψ (j : I) : ψ (b j) = b j := by simpa using hψk 0 j
+  have _ : IsScalarTower A (QuantizedEnvelopingAlgebra D q) M := .to₁₃₄ _ K _ _
   { exists_mem_weightSpace := hw
     quantumDividedPower_e_smul_mem i n _ hx :=
-      smul_mem_span (by rintro _ ⟨j, rfl⟩; exact he i n j) hx
+      smul_mem_span_of_forall_smul_mem (by rintro _ ⟨j, rfl⟩; exact he i n j) hx
     quantumDividedPower_f_smul_mem i n _ hx :=
-      smul_mem_span (by rintro _ ⟨j, rfl⟩; exact hf i n j) hx
+      smul_mem_span_of_forall_smul_mem (by rintro _ ⟨j, rfl⟩; exact hf i n j) hx
     map_e_smul i := LinearMap.congr_fun (b.ext (f₁ := ψ.comp (Algebra.lsmul K K M (e D q i)))
       (f₂ := (Algebra.lsmul K K M (e D q i)).comp ψ) fun j => by simp [hψ, hψe])
     map_f_smul i := LinearMap.congr_fun (b.ext (f₁ := ψ.comp (Algebra.lsmul K K M (f D q i)))
@@ -167,21 +169,12 @@ theorem involutive (h : IsBarBasis D q A ψ b) (hσ : Function.Involutive σ) :
   simp [map_sum, h.map_basis, hσ']
 
 /-- If `σ` maps the image of `A` in `K` into itself, then `ψ` preserves the `A`-span of the basis.
-For `σ : v ↦ v⁻¹` this applies to `A = ℤ[v, v⁻¹]` and `A = ℚ[v, v⁻¹]`. -/
+For `K = ℚ(v)` and `σ : v ↦ v⁻¹` this applies to `A = ℤ[v, v⁻¹]` and `A = ℚ[v, v⁻¹]`. -/
 theorem map_mem_span (h : IsBarBasis D q A ψ b)
     (hσ : ∀ a : A, ∃ a' : A, algebraMap A K a' = σ (algebraMap A K a)) {x : M}
-    (hx : x ∈ span A (Set.range b)) : ψ x ∈ span A (Set.range b) := by
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨j, rfl⟩ := hx
-    rw [h.map_basis]
-    exact subset_span ⟨j, rfl⟩
-  | zero => rw [map_zero]; exact zero_mem _
-  | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
-  | smul a x _ hx =>
-    obtain ⟨a', ha'⟩ := hσ a
-    rw [← algebraMap_smul K a x, map_smulₛₗ, ← ha', algebraMap_smul]
-    exact Submodule.smul_mem _ _ hx
+    (hx : x ∈ span A (Set.range b)) : ψ x ∈ span A (Set.range b) :=
+  ψ.map_mem_of_mem_span hσ
+    (by rintro _ ⟨j, rfl⟩; rw [h.map_basis]; exact subset_span ⟨j, rfl⟩) hx
 
 /-! ### Divided powers -/
 
@@ -295,19 +288,59 @@ theorem map_quantumDividedPower_f_smul (h : IsBarBasis D q A ψ b) (i : ι) (n :
     (mem_weightSpace_of_repr_ne_zero h.exists_mem_weightSpace (f_smul_mem_weightSpace hμ i) hl)
     (by rwa [sub_add_cancel])
 
+/-! ### Kashiwara's normalization -/
+
+/-- For the bar map `ψ` of a bar-invariant integral basis and `m ∈ M_λ`,
+`ψ (fᵢ m) = qᵢ^(-2⟨λ, hᵢ⟩) fᵢ (ψ m)` for Kashiwara's `fᵢ = Fᵢ Kᵢ`. -/
+theorem map_normalizedF_smul (h : IsBarBasis D q A ψ b) {lam : X} {m : M}
+    (hm : m ∈ weightSpace D q M lam) (i : ι) :
+    ψ (normalizedF D q i • m) =
+      (q ^ D.symmetrizer i) ^ (-2 * D.pairing lam (D.coroot i)) • normalizedF D q i • ψ m := by
+  have h1 : ψ (simpleK D q i • m) = simpleKInv D q i • ψ m := by
+    rw [simpleK_def, h.map_k_smul, simpleKInv_def]
+  have hψm := h.map_mem_weightSpace hm
+  rw [normalizedF_def, mul_smul, mul_smul, h.map_f_smul, h1, simpleK_smul_of_mem_weightSpace hψm,
+    simpleKInv_smul_of_mem_weightSpace hψm, smul_comm (f D q i) (_ : K),
+    smul_comm (f D q i) (_ : K), smul_smul]
+  congr 1
+  rcases eq_or_ne (q ^ D.symmetrizer i) 0 with h0 | h0
+  · rcases eq_or_ne (D.pairing lam (D.coroot i)) 0 with hp | hp <;> simp [h0, hp, zero_zpow]
+  · rw [← zpow_add₀ h0]
+    congr 1
+    ring
+
+/-- **Kashiwara's `fᵢ` does not give bar-invariant integral bases.** For generic `qᵢ`, if the vector
+`b j` of a bar-invariant integral basis has weight `λ` with `⟨λ, hᵢ⟩ ≠ 0`, then `fᵢ (b j)` is not in
+the basis, where `fᵢ = Fᵢ Kᵢ`. For the highest vector `u` of the vector representation of `U_q(sl₂)`
+this shows that `u, f u` is not such a basis, and so does not give a based module. -/
+theorem normalizedF_smul_notMem_range (h : IsBarBasis D q A ψ b) {lam : X} {i : ι}
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {j : I}
+    (hj : b j ∈ weightSpace D q M lam) (hp : D.pairing lam (D.coroot i) ≠ 0) :
+    normalizedF D q i • b j ∉ Set.range b := by
+  rintro ⟨l, hl⟩
+  have h1 := h.map_normalizedF_smul hj i
+  rw [h.map_basis j, ← hl, h.map_basis] at h1
+  have h2 : (q ^ D.symmetrizer i) ^ (-2 * D.pairing lam (D.coroot i)) = 1 :=
+    smul_left_injective K (b.ne_zero l) (by simpa using h1.symm)
+  have h3 : -2 * D.pairing lam (D.coroot i) = 0 := hgen.zpow_injective (by simpa using h2)
+  omega
+
+/-! ### Change of scalars and direct sums -/
+
 /-- **Change of scalars.** A bar-invariant integral basis over `A` is one over every `A`-algebra
 `A'` between `A` and `K`. For example, `ℤ[v, v⁻¹]` can be replaced by `ℚ[v, v⁻¹]`. -/
 theorem tower_top (h : IsBarBasis D q A ψ b) (A' : Type*) [CommSemiring A'] [Algebra A A']
     [Algebra A' K] [IsScalarTower A A' K] [Module A' M] [IsScalarTower A' K M] :
     IsBarBasis D q A' ψ b := by
   have : IsScalarTower A A' M := .to₁₂₄ A A' K M
+  have _ : IsScalarTower A' (QuantizedEnvelopingAlgebra D q) M := .to₁₃₄ _ K _ _
   have hle : span A (Set.range b) ≤ (span A' (Set.range b)).restrictScalars A :=
     span_le_restrictScalars A A' _
   exact { h with
-    quantumDividedPower_e_smul_mem := fun i n _ hx => smul_mem_span (by
+    quantumDividedPower_e_smul_mem := fun i n _ hx => smul_mem_span_of_forall_smul_mem (by
       rintro _ ⟨j, rfl⟩
       exact hle (h.quantumDividedPower_e_smul_mem i n _ (subset_span ⟨j, rfl⟩))) hx
-    quantumDividedPower_f_smul_mem := fun i n _ hx => smul_mem_span (by
+    quantumDividedPower_f_smul_mem := fun i n _ hx => smul_mem_span_of_forall_smul_mem (by
       rintro _ ⟨j, rfl⟩
       exact hle (h.quantumDividedPower_f_smul_mem i n _ (subset_span ⟨j, rfl⟩))) hx }
 

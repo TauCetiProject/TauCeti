@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import TauCeti.AlgebraicGeometry.Descent.Proper
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum.KernelPair
 
 /-!
@@ -35,12 +36,19 @@ glue (`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_iSup_eq_top`). A gene
 this case by `TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_forall_isAffine`, and the
 properties of `X ⟶ S'` descend.
 
+The conjunction of the three properties of `X ⟶ S'` satisfies fppf descent
+(`descendsAlong_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated`, in the namespace
+`TauCeti.AlgebraicGeometry`).
+
 ## Main results
 
 * `TauCeti.DescentDatum.exists_isQuasiAffine_baseChange_hom_isIso_restrict`: over affine schemes,
   the restriction of the descent datum to a quasi-compact stable open is effective.
 * `TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_locallyQuasiFinite`: **effective descent
   for separated locally quasi-finite morphisms**.
+* `descendsAlong_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated`, in the namespace
+  `TauCeti.AlgebraicGeometry`: being locally of finite type, locally quasi-finite and separated
+  satisfies fppf descent.
 
 ## References
 
@@ -120,3 +128,26 @@ theorem exists_baseChange_hom_isIso_of_locallyQuasiFinite [Flat p] [Surjective p
     .of_isPullback_of_surjective f.isPullback_hom, f, hf⟩
 
 end TauCeti.DescentDatum
+
+namespace TauCeti.AlgebraicGeometry
+
+universe u
+
+/-- Being locally of finite type, locally quasi-finite and separated satisfies fppf descent. -/
+instance descendsAlong_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated :
+    MorphismProperty.DescendsAlong
+      (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite ⊓ @IsSeparated)
+      (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation) := by
+  have : MorphismProperty.DescendsAlong @LocallyQuasiFinite.{u}
+      (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
+    .of_le (Q := @Surjective) (inf_le_left.trans inf_le_left)
+  have : MorphismProperty.DescendsAlong (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite)
+      (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
+    .inf (P := @LocallyOfFiniteType) (W := @LocallyQuasiFinite)
+  have : MorphismProperty.DescendsAlong
+      (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite ⊓ @IsSeparated)
+      (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
+    .inf (P := @LocallyOfFiniteType ⊓ @LocallyQuasiFinite) (W := @IsSeparated)
+  exact MorphismProperty.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation _
+
+end TauCeti.AlgebraicGeometry

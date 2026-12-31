@@ -37,14 +37,18 @@ specializations of the negative-binomial ones.
   sequence in `ℝ≥0∞`.
 * `integral_id_map_cast_geometricMeasure` and `variance_id_map_cast_geometricMeasure` compute the
   mean and variance of the real cast of a geometric law.
+  `integral_natCast_geometricMeasure` and `variance_natCast_geometricMeasure` are the mean and
+  variance on the native carrier.
+* `memLp_natCast_geometricMeasure` gives finite moments of every order on the native carrier.
 * `integrableExpSet_id_map_cast_geometricMeasure` and `mgf_id_map_cast_geometricMeasure` give its
   exact moment-generating domain and moment-generating function.
 * `integrable_pow_geometricMeasure_iff` and `pgf_geometricMeasure` give the exact
   probability-generating domain and probability-generating function on the native carrier.
+  `lintegral_pow_geometricMeasure` is the generating function in `ℝ≥0∞`, at every point.
 * `charFun_map_cast_geometricMeasure` computes its characteristic function.
 * `geometricMeasure_real_Iic`, `geometricMeasure_real_Iio` and `geometricMeasure_memoryless` give
   the cumulative masses up to and strictly below a count, and the division-free memoryless
-  identity, on the native carrier.
+  identity, on the native carrier. `geometricMeasure_Ici` is the upper tail in `ℝ≥0∞`.
 * `geometricMeasure_half_singleton` gives the masses `2^(-k-1)` of the law with parameter `½`.
 
 ## References
@@ -112,16 +116,33 @@ theorem mgf_id_map_cast_geometricMeasure (hp : p ≠ 0)
       (unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp)) p.property.2 ht]
   exact Real.rpow_one _
 
-/-- The cumulant-generating function of the real cast of a nonzero-parameter geometric law. -/
-theorem cgf_id_map_cast_geometricMeasure (hp : p ≠ 0)
-    (ht : (1 - (p : ℝ)) * exp t < 1) :
-    cgf id ((geometricMeasure p).map (Nat.cast : ℕ → ℝ)) t =
-      log ((p : ℝ) / (1 - (1 - (p : ℝ)) * exp t)) := by
-  rw [cgf, mgf_id_map_cast_geometricMeasure hp ht]
-
 /-- At success probability zero, Mathlib's totalized geometric law is Dirac at zero. -/
 theorem geometricMeasure_zero : geometricMeasure (0 : unitInterval) = Measure.dirac 0 := by
   simp [geometricMeasure]
+
+/-- The moment-generating function at the zero parameter is identically one. -/
+@[simp] theorem mgf_id_map_cast_geometricMeasure_zero (t : ℝ) :
+    mgf id ((geometricMeasure (0 : unitInterval)).map (Nat.cast : ℕ → ℝ)) t = 1 := by
+  rw [geometricMeasure_zero, Measure.map_dirac' (by fun_prop)]
+  norm_num
+  rw [mgf_dirac']
+  simp
+
+/-- The cumulant-generating function at the zero parameter is identically zero. -/
+@[simp] theorem cgf_id_map_cast_geometricMeasure_zero (t : ℝ) :
+    cgf id ((geometricMeasure (0 : unitInterval)).map (Nat.cast : ℕ → ℝ)) t = 0 := by
+  rw [cgf, mgf_id_map_cast_geometricMeasure_zero]
+  simp
+
+/-- The cumulant-generating function of the real cast of a geometric law, for
+`(1 - p) * exp t < 1`. For `p ≠ 0` this is the exact moment-generating domain; at `p = 0` both sides
+are zero, and `cgf_id_map_cast_geometricMeasure_zero` covers every `t`. -/
+theorem cgf_id_map_cast_geometricMeasure (ht : (1 - (p : ℝ)) * exp t < 1) :
+    cgf id ((geometricMeasure p).map (Nat.cast : ℕ → ℝ)) t =
+      log ((p : ℝ) / (1 - (1 - (p : ℝ)) * exp t)) := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp [cgf_id_map_cast_geometricMeasure_zero]
+  rw [cgf, mgf_id_map_cast_geometricMeasure hp ht]
 
 /-- At success probability one, the geometric law is concentrated at zero. -/
 @[simp]
@@ -131,21 +152,23 @@ theorem geometricMeasure_one : geometricMeasure (1 : unitInterval) = Measure.dir
   rw [geometricMeasure_singleton (by norm_num), Measure.dirac_apply]
   cases n <;> simp
 
+/-- The inclusion of `ℕ` in the reals has finite moments of every order under a geometric law,
+including at the totalized zero parameter. -/
+theorem memLp_natCast_geometricMeasure (q : ℝ≥0) :
+    MemLp (Nat.cast : ℕ → ℝ) q (geometricMeasure p) := by
+  refine (memLp_map_measure_iff aestronglyMeasurable_id (by fun_prop)).1 ?_
+  by_cases hp : p = 0
+  · subst p
+    rw [geometricMeasure_zero, Measure.map_dirac' (by fun_prop)]
+    exact memLp_dirac (by simp)
+  · rw [geometricMeasure_eq_negativeBinomialMeasure_one p hp]
+    exact memLp_id_map_cast_negativeBinomialMeasure q
+
 /-- The real cast of a geometric random variable is integrable, including at the totalized
 zero parameter. -/
 theorem integrable_cast_geometricMeasure :
-    Integrable (Nat.cast : ℕ → ℝ) (geometricMeasure p) := by
-  by_cases hp : p = 0
-  · subst p
-    rw [geometricMeasure_zero]
-    exact integrable_dirac (by simp)
-  · have hgeom : Integrable id ((geometricMeasure p).map (Nat.cast : ℕ → ℝ)) := by
-      rw [geometricMeasure_eq_negativeBinomialMeasure_one p hp]
-      have hp0 := unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp)
-      let := isProbabilityMeasure_negativeBinomialMeasure zero_le_one hp0 p.property.2
-      exact (memLp_id_map_cast_negativeBinomialMeasure 1).integrable le_rfl
-    exact (integrable_map_measure aestronglyMeasurable_id
-      (Measurable.of_discrete (f := (Nat.cast : ℕ → ℝ))).aemeasurable).mp hgeom
+    Integrable (Nat.cast : ℕ → ℝ) (geometricMeasure p) :=
+  memLp_one_iff_integrable.1 (mod_cast memLp_natCast_geometricMeasure 1)
 
 /-- The mean of the real cast of a geometric law. -/
 theorem integral_id_map_cast_geometricMeasure :
@@ -158,12 +181,17 @@ theorem integral_id_map_cast_geometricMeasure :
       integral_id_map_cast_negativeBinomialMeasure zero_le_one
         (unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp)) p.property.2, one_mul]
 
+/-- The mean of the inclusion of `ℕ` in the reals under a geometric law. At the parameter `0`, at
+which the law is the point mass at `0`, both sides are `0`. -/
+theorem integral_natCast_geometricMeasure :
+    ∫ k, (k : ℝ) ∂geometricMeasure p = (1 - (p : ℝ)) / p := by
+  rw [← integral_id_map_cast_geometricMeasure,
+    integral_map (φ := (Nat.cast : ℕ → ℝ)) (f := fun x ↦ x) (by fun_prop) (by fun_prop)]
+
 /-- The nonnegative extended integral of a geometric failure count equals its mean. -/
 theorem lintegral_cast_geometricMeasure (p : unitInterval) :
     ∫⁻ n, (n : ℝ≥0∞) ∂geometricMeasure p = ENNReal.ofReal ((1 - (p : ℝ)) / p) := by
-  rw [← integral_id_map_cast_geometricMeasure (p := p),
-    integral_map (φ := (Nat.cast : ℕ → ℝ)) (f := fun x : ℝ ↦ x)
-      (measurable_of_countable _).aemeasurable (by fun_prop),
+  rw [← integral_natCast_geometricMeasure,
     ofReal_integral_eq_lintegral_ofReal integrable_cast_geometricMeasure
       (.of_forall fun n ↦ Nat.cast_nonneg n)]
   simp
@@ -175,6 +203,26 @@ theorem geometricMeasure_singleton_eq_ofReal_mul_pow (hp : p ≠ 0) (k : ℕ) :
   have hq : 0 ≤ 1 - (p : ℝ) := sub_nonneg.2 p.property.2
   rw [geometricMeasure_singleton hp, ENNReal.ofReal_mul (pow_nonneg hq k), ENNReal.ofReal_pow hq,
     mul_comm]
+
+/-- The generating function of a geometric failure count in `ℝ≥0∞`, at every `r`. It is infinite
+exactly when `r * (1 - p) ≥ 1`, where the difference below is truncated to `0`. -/
+theorem lintegral_pow_geometricMeasure (hp : p ≠ 0) (r : ℝ≥0∞) :
+    ∫⁻ n, r ^ n ∂geometricMeasure p =
+      ENNReal.ofReal p * (1 - r * ENNReal.ofReal (1 - (p : ℝ)))⁻¹ := by
+  rw [lintegral_countable']
+  simp_rw [geometricMeasure_singleton_eq_ofReal_mul_pow hp, mul_left_comm _ (ENNReal.ofReal p),
+    ← mul_pow]
+  rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
+
+/-- At a parameter other than `0` and `1`, no number has full mass under the geometric law. At the
+parameters `0` and `1` the law is the Dirac mass at `0`. -/
+theorem geometricMeasure_singleton_ne_one (hp : p ≠ 0) (hp1 : p ≠ 1) (k : ℕ) :
+    geometricMeasure p {k} ≠ 1 := by
+  rw [geometricMeasure_singleton_eq_ofReal_mul_pow hp]
+  have hlt : ENNReal.ofReal p < 1 := ENNReal.ofReal_lt_one.2 (unitInterval.lt_one_iff_ne_one.2 hp1)
+  have hle : ENNReal.ofReal (1 - (p : ℝ)) ≤ 1 :=
+    ENNReal.ofReal_le_one.2 (sub_le_self 1 p.property.1)
+  exact ((mul_le_of_le_one_right' (pow_le_one hle k)).trans_lt hlt).ne
 
 /-- At a nonzero parameter, each successive singleton mass is the preceding mass
 multiplied by the failure probability. -/
@@ -225,6 +273,13 @@ theorem variance_id_map_cast_geometricMeasure :
       variance_id_map_cast_negativeBinomialMeasure zero_le_one
         (unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp)) p.property.2, one_mul]
 
+/-- The variance of the inclusion of `ℕ` in the reals under a geometric law. At the parameter `0`,
+at which the law is the point mass at `0`, both sides are `0`. -/
+theorem variance_natCast_geometricMeasure :
+    Var[fun k : ℕ ↦ (k : ℝ); geometricMeasure p] = (1 - (p : ℝ)) / (p : ℝ) ^ 2 := by
+  rw [← variance_id_map_cast_geometricMeasure, variance_map aemeasurable_id .of_discrete,
+    Function.id_comp]
+
 /-- The characteristic function of the real cast of a nonzero-parameter geometric law. -/
 theorem charFun_map_cast_geometricMeasure (hp : p ≠ 0) (t : ℝ) :
     charFun ((geometricMeasure p).map (Nat.cast : ℕ → ℝ)) t =
@@ -260,6 +315,13 @@ theorem geometricMeasure_real_Ici (hp : p ≠ 0) (n : ℕ) :
   rw [hcompl, probReal_compl_eq_one_sub .of_discrete, geometricMeasure_real_Iio hp]
   ring
 
+/-- The upper-tail mass in `ℝ≥0∞` of a nonzero-parameter geometric law on its native carrier. -/
+theorem geometricMeasure_Ici (hp : p ≠ 0) (n : ℕ) :
+    geometricMeasure p {k | n ≤ k} = (1 - ENNReal.ofReal p) ^ n := by
+  rw [← ofReal_measureReal, geometricMeasure_real_Ici hp,
+    ENNReal.ofReal_pow (sub_nonneg.mpr p.property.2),
+    ENNReal.ofReal_sub 1 p.property.1, ENNReal.ofReal_one]
+
 /-- For nonzero success probability, the number of trials up to and including the first
 success exceeds `k` exactly when the first `k` trials fail. -/
 theorem geometricMeasure_map_cast_succ_Ioi (hp : p ≠ 0) (k : ℕ) :
@@ -268,10 +330,7 @@ theorem geometricMeasure_map_cast_succ_Ioi (hp : p ≠ 0) (k : ℕ) :
   have hpre : (fun n : ℕ => ((n + 1 : ℕ) : ℕ∞)) ⁻¹' Ioi (k : ℕ∞) = {n | k ≤ n} := by
     ext
     simp only [mem_preimage, mem_Ioi, Nat.cast_lt, Nat.lt_succ_iff, mem_ofPred_eq]
-  rw [Measure.map_apply (measurable_of_countable _) .of_discrete, hpre,
-    ← ofReal_measureReal, geometricMeasure_real_Ici hp,
-    ENNReal.ofReal_pow (sub_nonneg.mpr p.property.2),
-    ENNReal.ofReal_sub 1 p.property.1, ENNReal.ofReal_one]
+  rw [Measure.map_apply (measurable_of_countable _) .of_discrete, hpre, geometricMeasure_Ici hp]
 
 /-- The geometric law is memoryless for every parameter: the mass of the tail beyond `n + m`
 is the product of the masses of the tails beyond `n` and beyond `m`. -/
@@ -326,20 +385,6 @@ theorem pgf_geometricMeasure_zero (t : ℝ) : pgf id (geometricMeasure 0) t = 1 
   ext t
   simp only [integrableExpSet, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
   exact integrable_dirac (by simp)
-
-/-- The moment-generating function at the zero parameter is identically one. -/
-@[simp] theorem mgf_id_map_cast_geometricMeasure_zero (t : ℝ) :
-    mgf id ((geometricMeasure (0 : unitInterval)).map (Nat.cast : ℕ → ℝ)) t = 1 := by
-  rw [geometricMeasure_zero, Measure.map_dirac' (by fun_prop)]
-  norm_num
-  rw [mgf_dirac']
-  simp
-
-/-- The cumulant-generating function at the zero parameter is identically zero. -/
-@[simp] theorem cgf_id_map_cast_geometricMeasure_zero (t : ℝ) :
-    cgf id ((geometricMeasure (0 : unitInterval)).map (Nat.cast : ℕ → ℝ)) t = 0 := by
-  rw [cgf, mgf_id_map_cast_geometricMeasure_zero]
-  simp
 
 /-- The zero-parameter geometric law has mean zero after casting to the reals. -/
 @[simp] theorem integral_id_map_cast_geometricMeasure_zero :

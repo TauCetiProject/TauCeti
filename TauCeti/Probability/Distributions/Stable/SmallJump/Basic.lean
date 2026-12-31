@@ -14,7 +14,8 @@ import TauCeti.MeasureTheory.Integral.NormRpow
 On a neighbourhood of zero, the absolute `q`th jump moment of a non-Gaussian stable Lévy
 measure is finite exactly when `α < q`. Its value is independent of skewness and is a
 constant times `r ^ (q - α)`. In particular, the small-jump second moment tends to zero,
-whereas the first absolute moment is finite exactly below shape one.
+whereas the first absolute moment is finite exactly below shape one. Equivalently, the measure
+integrates `min 1 |x|` exactly below shape one.
 
 These estimates supply variance control for centered small-jump sums and first-moment
 control for identifying the support endpoints of one-sided stable laws.
@@ -32,7 +33,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Real Set Filter
-open scoped Topology
+open scoped ENNReal Topology
 
 namespace TauCeti.Probability
 
@@ -180,6 +181,31 @@ theorem integrableOn_id_stableLevyMeasure_iff (hα : α ∈ Ioo 0 2) (hβ : |β|
   rw [IntegrableOn, ← integrable_norm_iff (by fun_prop)]
   simpa only [IntegrableOn, Real.norm_eq_abs, rpow_one] using
     (integrableOn_abs_rpow_stableLevyMeasure_iff (q := 1) hα hβ hr)
+
+/-- The stable Lévy measure integrates `min 1 |x|` exactly below shape one. The jumps away from
+zero have finite mass, so only the small jumps matter. -/
+theorem lintegral_min_one_abs_stableLevyMeasure_lt_top_iff (hα : α ∈ Ioo 0 2) (hβ : |β| ≤ 1) :
+    ∫⁻ x, ENNReal.ofReal (min 1 |x|) ∂stableLevyMeasure α β < ∞ ↔ α < 1 := by
+  have hcompl : (Metric.ball (0 : ℝ) 1)ᶜ ⊆ {x | (1 : ℝ) / 2 < |x|} := fun x hx ↦ by
+    have hx : 1 ≤ |x| := by simpa using hx
+    exact mem_ofPred.2 (by linarith)
+  have hfin : IntegrableOn (fun x ↦ min 1 |x|) (Metric.ball 0 1)ᶜ (stableLevyMeasure α β) :=
+    Measure.integrableOn_of_bounded (M := 1)
+      (measure_ne_top_of_subset hcompl (stableLevyMeasure_abs_gt_ne_top one_half_pos))
+      (by fun_prop) (ae_of_all _ fun x ↦ by
+        rw [norm_of_nonneg (by positivity)]
+        exact min_le_left _ _)
+  -- On the ball, `min 1 |x|` is the first absolute power.
+  have hball : EqOn (fun x : ℝ ↦ min 1 |x|) (fun x ↦ |x| ^ (1 : ℝ)) (Metric.ball 0 1) := by
+    intro x hx
+    have hx : |x| < 1 := by simpa using hx
+    simp [hx.le]
+  have hsplit : Integrable (fun x ↦ min 1 |x|) (stableLevyMeasure α β) ↔
+      IntegrableOn (fun x ↦ min 1 |x|) (Metric.ball 0 1) (stableLevyMeasure α β) :=
+    ⟨Integrable.integrableOn, fun h ↦ by simpa using h.union hfin⟩
+  rw [lt_top_iff_ne_top, lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
+    (ae_of_all _ fun x ↦ by positivity), hsplit, integrableOn_congr_fun hball measurableSet_ball]
+  exact integrableOn_abs_rpow_stableLevyMeasure_iff hα hβ one_pos
 
 /-- The small jumps of a stable Lévy measure have a finite second moment on every ball.
 The assertion includes the zero measures at invalid parameters. -/

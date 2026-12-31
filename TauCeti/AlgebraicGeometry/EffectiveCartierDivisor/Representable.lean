@@ -39,6 +39,8 @@ two cases `d = 0` and `d = 1`, where `Sym⁰ X = S` and `Sym¹ X = X`.
   `Div¹_{X/S}`;
 * `TauCeti.AlgebraicGeometry.graphDivisorDegreeOne`: the graph divisor as a natural
   transformation `Hom_S(-, X) ⟶ Div¹_{X/S}`, which is an isomorphism;
+* `TauCeti.AlgebraicGeometry.curveDegreeOneRepresentableBy`: the curve represents `Div¹_{X/S}`,
+  through the graph divisor of degree one;
 * `TauCeti.AlgebraicGeometry.graphDivisorDegreeOne_app_basePoint`: under it, the base point
   given by a section `x₀` corresponds to the degree-one divisor `x₀_T` on every base change;
 * the instance `(relativeEffectiveCartierDegreeSubfunctor f 1).toFunctor.IsRepresentable`.
@@ -164,6 +166,19 @@ instance : IsIso (graphDivisorDegreeOne f) := by
 /-- **`X` represents `Div¹_{X/S}`**, through the graph divisor of degree one. -/
 instance : (relativeEffectiveCartierDegreeSubfunctor f 1).toFunctor.IsRepresentable :=
   .mk' (asIso (graphDivisorDegreeOne f))
+
+/-- The curve `X` represents the relative effective Cartier divisors of degree one: a point of `X`
+corresponds to its graph. -/
+def curveDegreeOneRepresentableBy :
+    (relativeEffectiveCartierDegreeSubfunctor f 1).toFunctor.RepresentableBy (Over.mk f) :=
+  (Functor.RepresentableBy.yoneda (Over.mk f)).ofIso (asIso (graphDivisorDegreeOne f))
+
+/-- A point of the curve represents its graph divisor of degree one. -/
+@[simp↓]
+theorem curveDegreeOneRepresentableBy_homEquiv {T : Over S} (x : T ⟶ Over.mk f) :
+    (curveDegreeOneRepresentableBy f).homEquiv x = (graphDivisorDegreeOne f).app (op T) x := by
+  simp only [curveDegreeOneRepresentableBy, Functor.RepresentableBy.ofIso_homEquiv_apply,
+    Functor.RepresentableBy.coyoneda_homEquiv, Equiv.refl_apply, asIso_hom]
 
 /-- Under the isomorphism `Hom_S(-, X) ≅ Div¹_{X/S}`, the base point `T ⟶ S ⟶ X` given by a
 section `x₀` of `f` corresponds to the degree-one divisor of the base-changed section

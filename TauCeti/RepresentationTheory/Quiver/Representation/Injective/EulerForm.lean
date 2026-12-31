@@ -80,7 +80,7 @@ theorem eulerForm_dimVector_indecInjRep (i : Q) [∀ a : Q, Finite (Quiver.Path 
   have hcount : (fun v ↦ (dimVector (indecInjRep k Q i) v : ℤ))
       = fun v ↦ (Nat.card (Quiver.Path v i) : ℤ) := by
     funext v
-    rw [dimVector_indecInjRep]
+    rw [dimVector_apply, Paths.of_obj, finrank_indecInjRep_obj]
   rw [hcount, eulerForm_card_path_right]
 
 /-- **The homological reading of the Euler form at an injective.** For every representation `M`,
@@ -101,7 +101,7 @@ theorem eulerForm_dimVector_indecInjRep_indecInjRep (i j : Q)
     eulerForm Q (fun v ↦ (dimVector (indecInjRep k Q i) v : ℤ))
         (fun v ↦ (dimVector (indecInjRep k Q j) v : ℤ))
       = (Nat.card (Quiver.Path j i) : ℤ) := by
-  rw [eulerForm_dimVector_indecInjRep, dimVector_indecInjRep]
+  rw [eulerForm_dimVector_indecInjRep, dimVector_apply, Paths.of_obj, finrank_indecInjRep_obj]
 
 /-- **The mixed pairing of a projective against an injective.** `⟨dim Pᵢ, dim Iⱼ⟩` counts the paths
 `i → j`; reading it instead as `dim Hom(Pᵢ, Iⱼ)` is
@@ -113,7 +113,7 @@ theorem eulerForm_dimVector_indecProjRep_indecInjRep (i j : Q)
     eulerForm Q (fun v ↦ (dimVector (indecProjRep k Q i) v : ℤ))
         (fun v ↦ (dimVector (indecInjRep k Q j) v : ℤ))
       = (Nat.card (Quiver.Path i j) : ℤ) := by
-  rw [eulerForm_dimVector_indecInjRep, dimVector_indecProjRep]
+  rw [eulerForm_dimVector_indecInjRep, dimVector_apply, Paths.of_obj, finrank_indecProjRep_obj]
 
 /-- **The Euler pairing of a vertex simple against an injective.** `⟨αⱼ, dim Iᵢ⟩ = δᵢⱼ`, the
 dimension of `Hom(Sⱼ, Iᵢ)`: the injectives and the simples are dual bases for the Euler form, as
@@ -129,6 +129,6 @@ for `Pᵢ`. -/
 theorem titsForm_dimVector_indecInjRep (i : Q) [∀ a : Q, Finite (Quiver.Path a i)] :
     titsForm Q (fun v ↦ (dimVector (indecInjRep k Q i) v : ℤ))
       = (Nat.card (Quiver.Path i i) : ℤ) := by
-  rw [titsForm_def, eulerForm_dimVector_indecInjRep, dimVector_indecInjRep]
+  rw [titsForm_def, eulerForm_dimVector_indecInjRep_indecInjRep]
 
 end TauCeti

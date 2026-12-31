@@ -55,6 +55,7 @@ this file provides:
   `TauCeti.MilnorK.degreeMap_algebraMap_injective_of_algHom`: a ring homomorphism with a left
   inverse is injective on `K_nᴹ`; in particular restriction along the structure map of
   an algebra with a retraction is injective.
+* `TauCeti.MilnorK.degreeMap_one_injective`: an injective ring homomorphism is injective on `K₁ᴹ`.
 
 ## References
 
@@ -195,8 +196,8 @@ theorem degreeMap_algebraMap_degreeMap_algebraMap (S : Type v) {T : Type w} [Com
 /-- If a ring homomorphism `f` has a left inverse `g`, then `f` is injective on `K_nᴹ`. -/
 theorem degreeMap_injective_of_comp_eq_id {S : Type w} [CommRing S] {f : R →+* S} {g : S →+* R}
     (h : g.comp f = RingHom.id R) (n : ℕ) : Function.Injective (degreeMap f n) :=
-  Function.LeftInverse.injective (g := degreeMap g n) fun x ↦ Subtype.ext (by
-    rw [coe_degreeMap, coe_degreeMap, map_map, h, map_id, RingHom.id_apply])
+  fun x y hxy ↦ Subtype.ext (map_injective_of_comp_eq_id h (by
+    simpa only [coe_degreeMap] using congrArg Subtype.val hxy))
 
 /-- If the structure map of an `R`-algebra `A` has an `R`-algebra retraction `A → R`, then it
 induces an injection `K_nᴹ(R) → K_nᴹ(A)`. -/
@@ -223,6 +224,13 @@ theorem degreeMap_degreeMap {S : Type v} {T : Type w} [CommRing S] [CommRing T]
     degreeMap g n (degreeMap f n x) = degreeMap (g.comp f) n x := by
   rw [degreeMap_comp, LinearMap.comp_apply]
 
+/-- If `g` is a left inverse of the ring homomorphism `f`, then `MilnorK.degreeMap g` is a left
+inverse of `MilnorK.degreeMap f`. -/
+theorem degreeMap_degreeMap_of_comp_eq_id {S : Type v} [CommRing S] {g : S →+* R} {f : R →+* S}
+    (h : g.comp f = RingHom.id R) {n : ℕ} (x : degree R n) :
+    degreeMap g n (degreeMap f n x) = x := by
+  rw [degreeMap_degreeMap, h, degreeMap_id, LinearMap.id_apply]
+
 /-- In degree one, `MilnorK.degreeMap f` sends the symbol `{u}` to `{f u}`. -/
 @[simp]
 theorem degreeMap_degreeOneEquiv {S : Type w} [CommRing S] (f : R →+* S) (u : Rˣ) :
@@ -230,6 +238,16 @@ theorem degreeMap_degreeOneEquiv {S : Type w} [CommRing S] (f : R →+* S) (u : 
       degreeOneEquiv (Additive.ofMul (Units.map (f : R →* S) u)) :=
   Subtype.ext (by rw [coe_degreeMap, coe_degreeOneEquiv, coe_degreeOneEquiv, toMul_ofMul,
     toMul_ofMul, map_ofUnit])
+
+/-- **An injective homomorphism of rings is injective on `K₁ᴹ`**, the group of units. In higher
+degrees this fails, even for extensions of fields. -/
+theorem degreeMap_one_injective {S : Type w} [CommRing S] {f : R →+* S}
+    (hf : Function.Injective f) : Function.Injective (degreeMap f 1) := fun x y hxy ↦ by
+  obtain ⟨a, rfl⟩ := (Additive.ofMul.trans degreeOneEquiv.toEquiv).surjective x
+  obtain ⟨b, rfl⟩ := (Additive.ofMul.trans degreeOneEquiv.toEquiv).surjective y
+  simp only [Equiv.trans_apply, LinearEquiv.coe_toEquiv, degreeMap_degreeOneEquiv,
+    EmbeddingLike.apply_eq_iff_eq] at hxy
+  rw [Units.map_injective hf hxy]
 
 /-! ### Frobenius -/
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.ResidueField
+public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.AffinePoints
 import TauCeti.AlgebraicGeometry.Scheme.Opens
@@ -50,6 +51,8 @@ the value is the image of the germ of `s` under Mathlib's
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_app_ΓSpecIso_inv`: for a morphism `g : X ⟶ Spec A`,
   the value at `x` of the pull-back along `g` of the function of `c : A` is the image of `c` under
   the ring homomorphism of `x ≫ g`.
+* `AlgebraicGeometry.Scheme.Hom.sectionValue_baseRingToGlobalSections`: on a scheme over `Spec k`,
+  the function of a constant `c : k` takes the value `c` at every section of the structure morphism.
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_specMap_comp`: for a ring homomorphism `φ : R ⟶ S`,
   the value at the image point `Spec.map φ ≫ x` is the image under `φ` of the value at `x`, when
   `x` factors through the open.
@@ -70,8 +73,6 @@ the value is the image of the germ of `s` under Mathlib's
   affine open is determined by the values of the regular functions on it.
 * `AlgebraicGeometry.Scheme.Hom.preimage_basicOpen_eq_top_of_isUnit_sectionValue`: a point at
   which the value of a regular function `s` is a unit factors through the basic open of `s`.
-* `AlgebraicGeometry.Scheme.Hom.isUnit_appLE_of_le_preimage_basicOpen`: conversely, a regular
-  function `a` pulls back to a unit on every open that a morphism maps into the basic open of `a`.
 * `AlgebraicGeometry.IsAffineOpen.exists_specMap_comp_eq_of_mem_basicOpen`: a point with values
   in a local ring whose closed point lies in a basic open `D(f)` of an affine open `W` factors
   through `Spec Γ(X, W)[1/f]`.
@@ -221,6 +222,16 @@ theorem sectionValue_app_ΓSpecIso_inv {A : CommRingCat.{u}} (g : X ⟶ Spec A) 
   obtain ⟨φ, hφ⟩ := Spec.map_surjective (x ≫ g)
   rw [← sectionValue_comp, ← hφ, sectionValue_specMap, Iso.inv_hom_id_apply, Spec.preimage_map]
 
+/-- On a scheme over `Spec k`, the function of a constant `c : k` takes the value `c` at every
+`k`-valued point over `Spec k`. -/
+theorem sectionValue_baseRingToGlobalSections {k : Type u} [CommRing k] [X.Over (Spec (.of k))]
+    {x : Spec (.of k) ⟶ X} (hx : x ≫ X ↘ Spec (.of k) = 𝟙 _) (c : k) :
+    x.sectionValue (Scheme.Modules.baseRingToGlobalSections k X c) = c := by
+  rw [Scheme.Modules.baseRingToGlobalSections_apply]
+  refine (sectionValue_app_ΓSpecIso_inv x (X ↘ Spec (.of k)) c).trans ?_
+  rw [hx, Spec.preimage_id]
+  simp
+
 /-- **Change of ring.** For a ring homomorphism `φ : R ⟶ S` and a point `x` with values in `R`
 that factors through `U`, the value of a regular function on `U` at the point `Spec.map φ ≫ x`
 with values in `S` is the image under `φ` of its value at `x`. -/
@@ -303,14 +314,6 @@ theorem preimage_basicOpen_eq_top_of_isUnit_sectionValue {s : Γ(X, U)}
     have := (subsingleton_or_nontrivial R).resolve_right fun _ ↦ not_isUnit_zero h
     have : IsEmpty (Spec R) := inferInstanceAs (IsEmpty (PrimeSpectrum R))
     exact SetLike.ext fun p ↦ isEmptyElim p
-
-/-- A regular function `a` on `V` pulls back along `g : T ⟶ X` to a unit on every open `W` that `g`
-maps into the basic open of `a`. -/
-theorem isUnit_appLE_of_le_preimage_basicOpen {T : Scheme.{u}} (g : T ⟶ X) {V : X.Opens}
-    (a : Γ(X, V)) {W : T.Opens} (hWV : W ≤ g ⁻¹ᵁ V) (hW : W ≤ g ⁻¹ᵁ X.basicOpen a) :
-    IsUnit (g.appLE V W hWV a) := by
-  rw [← g.map_appLE hW (homOfLE (X.basicOpen_le a)).op, CommRingCat.comp_apply]
-  exact (RingedSpace.isUnit_res_basicOpen _ a).map (g.appLE (X.basicOpen a) W hW).hom
 
 /-! ### Points of an affine open -/
 
@@ -417,8 +420,9 @@ theorem _root_.AlgebraicGeometry.IsAffineOpen.exists_algebra_residueField_primeI
     rw [Scheme.Hom.mem_preimage, Scheme.fromSpecResidueField_apply] at hz
     exact (hs' hz).elim
   have h₁ : p.asIdeal.primeCompl ≤ (IsUnit.submonoid _).comap φ.hom := fun a ha ↦
-    isUnit_appLE_of_le_preimage_basicOpen g a hle (Scheme.fromSpecResidueField_preimage_eq_top s
-      ((hV.mem_basicOpen_iff_notMem_primeIdealOf ⟨s, hs⟩ a).mpr ha)).ge
+    (g.isUnit_appLE_iff_le_preimage_basicOpen hle a).mpr
+      (Scheme.fromSpecResidueField_preimage_eq_top s
+        ((hV.mem_basicOpen_iff_notMem_primeIdealOf ⟨s, hs⟩ a).mpr ha)).ge
   let := φ.hom.toAlgebra
   let := (Ideal.ResidueField.lift p.asIdeal φ.hom h₀ h₁).toAlgebra
   exact ⟨this, .of_algebraMap_eq fun r ↦ (Ideal.ResidueField.lift_algebraMap _ _ h₀ h₁ r).symm⟩

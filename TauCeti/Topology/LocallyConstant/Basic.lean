@@ -8,13 +8,17 @@ module
 public import Mathlib.Topology.LocallyConstant.Basic
 
 /-!
-# Locally constant functions with discrete codomain
+# Basic facts on locally constant functions
 
+On an empty space there is only one locally constant function (`LocallyConstant.subsingleton`).
 For a discrete codomain, locally constant functions are exactly continuous maps:
 `LocallyConstant.equivContinuousMap`. More generally a continuous map to a `T₁` space whose range
 is finite is locally constant (`IsLocallyConstant.of_continuous_of_finite_range`), since its range
 is then a finite, hence discrete, subspace. A function on a subset that near each of its points
 agrees with its value there is locally constant (`IsLocallyConstant.of_eventually_subtype`).
+Two locally constant functions that agree on a dense set are equal (`IsLocallyConstant.ext_on`).
+Along a quotient map `f`, a function `g` is locally constant exactly when `g ∘ f` is
+(`Topology.IsQuotientMap.isLocallyConstant_comp_iff`).
 Extension by one (or by zero) along an open embedding with closed range preserves local constancy
 (`IsLocallyConstant.extend_one`, `IsLocallyConstant.extend_zero`).
 -/
@@ -22,6 +26,11 @@ Extension by one (or by zero) along an open embedding with closed range preserve
 public section
 
 namespace LocallyConstant
+
+/-- On an empty space there is only one locally constant function. -/
+instance subsingleton {X Y : Type*} [TopologicalSpace X] [IsEmpty X] :
+    Subsingleton (LocallyConstant X Y) :=
+  DFunLike.subsingleton_dom
 
 /-- For a discrete codomain, locally constant functions are the same as continuous maps. -/
 @[expose, simps apply]
@@ -56,6 +65,13 @@ theorem toContinuousMap_equivContinuousMap_symm {X Y : Type*} [TopologicalSpace 
 
 end LocallyConstant
 
+/-- Local constancy descends along quotient maps: for a quotient map `f`, the function `g` is
+locally constant exactly when `g ∘ f` is. -/
+theorem Topology.IsQuotientMap.isLocallyConstant_comp_iff {X Y Z : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {f : X → Y} (hf : Topology.IsQuotientMap f) {g : Y → Z} :
+    IsLocallyConstant (g ∘ f) ↔ IsLocallyConstant g := by
+  simp only [IsLocallyConstant, Set.preimage_comp, hf.isOpen_preimage]
+
 namespace IsLocallyConstant
 
 /-- If precomposition with an open map makes a function locally constant, then the function
@@ -75,6 +91,14 @@ theorem of_factorsThrough {X Y Z : Type*} [TopologicalSpace X] {f : X → Y} {g 
   refine (iff_eventually_eq _).2 fun x ↦ ?_
   filter_upwards [hf.eventually_eq x] with y hy
   exact h hy
+
+/-- Two locally constant functions that agree on a dense set are equal. -/
+theorem ext_on {X Y : Type*} [TopologicalSpace X] {f g : X → Y}
+    (hf : IsLocallyConstant f) (hg : IsLocallyConstant g) {s : Set X} (hs : Dense s)
+    (h : Set.EqOn f g s) : f = g :=
+  let _ : TopologicalSpace Y := ⊥
+  have : DiscreteTopology Y := ⟨rfl⟩
+  Continuous.ext_on hs hf.continuous hg.continuous h
 
 /-- A continuous map to a `T₁` space with finite range is locally constant. -/
 theorem of_continuous_of_finite_range {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]

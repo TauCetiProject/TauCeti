@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.Polynomial.Basis
+import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.Algebra.Ring.Regular
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
@@ -44,11 +45,15 @@ coefficients `map f` acts on the constant coefficient.
   most one solution `D`.
 * `PowerSeries.constantCoeffAlgHom_comp_toAlgHom`: evaluation at `X = 0` is a retraction of the
   inclusion of constants.
+* `PowerSeries.map_map_intCastRingHom`: mapping an integral power series to `R` and then along
+  `R →+* S` is mapping it to `S`.
 * `PowerSeries.constantCoeff_map`: a change of coefficients `map f` acts on the constant
   coefficient by `f`, as `MvPowerSeries.constantCoeff_map` does for multivariate power series.
 * `PowerSeries.map_symm_map` and `PowerSeries.map_map_symm` cancel inverse coefficient changes.
 * `PowerSeries.mapAlgHom_id`, `PowerSeries.mapAlgHom_comp`: the change of coefficients along
   algebra homomorphisms respects identities and composition.
+* `PowerSeries.map_map_algebraMap`: extending the coefficients to an `A`-algebra `S` and then
+  mapping along `S →ₐ[A] T` is extending them to `T`.
 * `PowerSeries.mk_mul_one_sub_X_eq`: if `b d + a (d + 1) = a d + c (d + 1)` for all integers `d`
   and `a`, `b` vanish at `d₀ - 1`, then the series of `a`, `b`, `c` from degree `d₀` satisfy
   `(1 - X) H_a = H_c - X H_b`.
@@ -71,6 +76,8 @@ coefficients `map f` acts on the constant coefficient.
   is preserved by natural powers.
 * `PowerSeries.mk_add`, `PowerSeries.C_mul_mk`: `PowerSeries.mk` is additive and commutes with
   multiplication by constants.
+* `PowerSeries.coeff_apply_pow_mul`: the coefficients of `c (r ^ m * x)` for a multiplicative map
+  `c` to power series that sends `r` to a constant.
 * `PowerSeries.exists_degree_lt_coe_eq`: a power series whose coefficients vanish from `d₀` on is a
   polynomial of degree less than `d₀`.
 * `PowerSeries.apply_coeff_X_pow_mul_mul_pow` gives the weighted coefficient of `X ^ k * f`
@@ -85,15 +92,21 @@ coefficients `map f` acts on the constant coefficient.
   `PowerSeries.C_smul_C`: for an `A`-algebra `S`, the values of `algebraMap A⟦X⟧ S⟦X⟧` on the
   variable and on constants, the action of the variable of `A⟦X⟧` on `S⟦X⟧`, and the action of the
   constants of `A⟦X⟧` on those of `S⟦X⟧`.
+* `LinearMap.map_coeff_C_mul_map_algebraMap`: an `A`-linear map `φ` acts on the coefficients of
+  `x g`, for a constant `x` and a series `g` over `A`, by sending them to those of `φ(x) g`.
 * `PowerSeries.algHom_X`: homomorphisms of `A⟦X⟧`-algebras between power series rings fix `X`.
 * `Polynomial.coeff_coe_eq_zero_of_degree_lt`: a polynomial of degree less than `s`, viewed as a
   power series, has zero coefficients from `s` on.
 * `Polynomial.coe_sum`, `Polynomial.smul_eq_coe_mul`: viewing polynomials as power series
   commutes with finite sums, and a polynomial acts on power series by multiplication.
+* `Polynomial.coe_one_sub_X_pow`: the polynomial `(1 - X) ^ N`, viewed as a power series, is
+  `(1 - X) ^ N`, over every ring.
 * `Polynomial.coe_comp`: the image of `f.comp g` in `A⟦X⟧` is `f`, with coefficients mapped by
   `PowerSeries.C`, evaluated at the image of `g`.
 * `Polynomial.isRegular_coe_of_ne_zero`: over a ring without zero divisors, a nonzero polynomial
   is a nonzerodivisor in the power series ring.
+* `Polynomial.eval_zero_eq_constantCoeff_of_eval₂_eq`: a polynomial in `X⁻¹` which is a power series
+  in `X` has the same constant coefficient as that power series.
 -/
 
 public section
@@ -236,6 +249,13 @@ theorem map_eq_mvPowerSeries_map (f : R →+* S) :
   exact (PowerSeries.coeff_map f n φ).trans
     (MvPowerSeries.coeff_map f (Finsupp.single () n) φ).symm
 
+/-- An integral power series mapped to `R` and then along `f : R →+* S` is the same series mapped
+directly to `S`. -/
+@[simp]
+theorem map_map_intCastRingHom {R S : Type*} [Ring R] [Ring S] (f : R →+* S) (φ : ℤ⟦X⟧) :
+    map f (map (Int.castRingHom R) φ) = map (Int.castRingHom S) φ := by
+  rw [← RingHom.comp_apply, ← map_comp, RingHom.ext_int (f.comp (Int.castRingHom R))]
+
 /-- A change of coefficients `map f` acts on the constant coefficient by `f`. -/
 @[simp]
 theorem constantCoeff_map (f : R →+* S) (φ : R⟦X⟧) :
@@ -292,6 +312,13 @@ theorem mapAlgHom_comp (g : S →ₐ[A] T) (f : R →ₐ[A] S) :
   AlgHom.ext fun p => by
     simp only [mapAlgHom_apply, AlgHom.comp_apply, AlgHom.comp_toRingHom, map_comp,
       RingHom.comp_apply]
+
+/-- A series over `A` with coefficients extended to an `A`-algebra `S` and then mapped along an
+`A`-algebra homomorphism `S →ₐ[A] T` is the same series with coefficients extended to `T`. -/
+@[simp]
+theorem map_map_algebraMap (f : S →ₐ[A] T) (φ : A⟦X⟧) :
+    map (f : S →+* T) (map (algebraMap A S) φ) = map (algebraMap A T) φ := by
+  rw [← RingHom.comp_apply, ← map_comp, f.comp_algebraMap]
 
 end AlgHom
 
@@ -451,6 +478,13 @@ theorem C_mul_mk (c : R) (f : ℕ → R) : C c * mk f = mk fun n ↦ c * f n := 
   ext n
   simp
 
+/-- If a multiplicative map `c` to a power series ring sends `r` to a constant `a`, the coefficients
+of `c (r ^ m * x)` are `a ^ m` times those of `c x`. -/
+theorem coeff_apply_pow_mul {M G : Type*} [Monoid M] [FunLike G M R⟦X⟧]
+    [MonoidHomClass G M R⟦X⟧] {c : G} {r : M} {a : R} (hr : c r = C a) (m k : ℕ) (x : M) :
+    coeff k (c (r ^ m * x)) = a ^ m * coeff k (c x) := by
+  rw [map_mul, map_pow, hr, ← map_pow, coeff_C_mul]
+
 /-- For any monoid-valued function `v`, multiplication by `X ^ k` moves the coefficient
 of degree `n` to degree `n + k` and multiplies its weighted value on the right by `c ^ k`. -/
 theorem apply_coeff_X_pow_mul_mul_pow {S : Type*} [Semiring S]
@@ -509,6 +543,14 @@ theorem C_smul_C (a : A) (s : S) : (C a : A⟦X⟧) • (C s : S⟦X⟧) = C (a 
 theorem algHom_X (f : S⟦X⟧ →ₐ[A⟦X⟧] T⟦X⟧) : f X = X := by
   simpa using f.commutes X
 
+/-- An `A`-linear map acts on the coefficients of `x g`, for a constant `x` and a power series `g`
+over `A`, through its value at `x`. -/
+theorem _root_.LinearMap.map_coeff_C_mul_map_algebraMap {A S T : Type*} [CommSemiring A]
+    [Semiring S] [Semiring T] [Algebra A S] [Algebra A T] (φ : S →ₗ[A] T) (x : S) (g : A⟦X⟧)
+    (n : ℕ) :
+    φ (coeff n (C x * map (algebraMap A S) g)) = coeff n (C (φ x) * map (algebraMap A T) g) := by
+  simp only [coeff_C_mul, coeff_map, LinearMap.map_mul_algebraMap]
+
 end AlgebraMap
 
 /-- Over a nontrivial commutative ring `R`, the power series `R⟦X⟧` are not finite as an
@@ -540,6 +582,12 @@ theorem coe_sum {ι : Type*} (s : Finset ι) (f : ι → R[X]) :
     ((∑ i ∈ s, f i : R[X]) : R⟦X⟧) = ∑ i ∈ s, (f i : R⟦X⟧) :=
   map_sum coeToPowerSeries.ringHom f s
 
+/-- The power series of the polynomial `(1 - X) ^ N` is `(1 - X) ^ N`. -/
+theorem coe_one_sub_X_pow {R : Type*} [Ring R] (N : ℕ) :
+    (((1 - X : R[X]) ^ N : R[X]) : R⟦X⟧) = (1 - PowerSeries.X) ^ N := by
+  rw [← coeToPowerSeries.ringHom_apply, map_pow, map_sub]
+  simp
+
 /-- A polynomial acts on a power series by multiplication with the polynomial viewed as a power
 series. -/
 @[simp]
@@ -566,6 +614,26 @@ theorem isRegular_coe_of_ne_zero {R : Type*} [Ring R] [NoZeroDivisors R] {p : R[
 theorem coe_mul_sub_mul_coe_mul {S : Type*} [CommRing S] (c a b : S[X]) (f : S⟦X⟧) :
     ((c * a : S[X]) : S⟦X⟧) - f * ((c * b : S[X]) : S⟦X⟧) = c * ((a : S⟦X⟧) - f * b) := by
   rw [coe_mul, coe_mul, mul_left_comm f, mul_sub]
+
+/-- Let `φ` be an injective ring map out of `R⟦X⟧` for which `φ X` has an inverse `t`. If a
+polynomial `P`, evaluated at `t`, is the image of a power series `B`, then `P` and `B` have the same
+constant coefficient. In geometric terms, a regular function on the projective line takes the same
+value at `0` and at `∞`. -/
+theorem eval_zero_eq_constantCoeff_of_eval₂_eq {R E : Type*} [CommRing R] [CommRing E]
+    {φ : R⟦X⟧ →+* E} (hφ : Function.Injective φ) {t : E} (ht : t * φ PowerSeries.X = 1)
+    {P : R[X]} {B : R⟦X⟧} (h : P.eval₂ (φ.comp PowerSeries.C) t = φ B) :
+    P.eval 0 = PowerSeries.constantCoeff B := by
+  let _ : Invertible t := .mk (φ PowerSeries.X) (mul_comm t _ ▸ ht) ht
+  -- The reversed polynomial is `X ^ n * B`, where `n` is the degree of `P`.
+  have key : (P.reverse : R⟦X⟧) = PowerSeries.X ^ P.natDegree * B := by
+    have hrev := eval₂_reverse_mul_pow (φ.comp PowerSeries.C) t P
+    rw [show ⅟t = φ PowerSeries.X from invOf_eq_right_inv ht] at hrev
+    refine hφ ?_
+    rw [← eval₂_C_X_eq_coe, hom_eval₂, map_mul, ← h, ← hrev, map_pow, mul_left_comm, ← mul_pow,
+      mul_comm _ t, ht, one_pow, mul_one]
+  have := congrArg (PowerSeries.coeff P.natDegree) key
+  rw [PowerSeries.coeff_X_pow_mul'] at this
+  simpa [coeff_reverse, coeff_zero_eq_eval_zero] using this
 
 end Polynomial
 

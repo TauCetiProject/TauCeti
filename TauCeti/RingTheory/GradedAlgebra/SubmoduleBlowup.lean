@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
-public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Basic
-public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
+public import TauCeti.Algebra.Ring.Subring.Span
+public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Away
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.GradedMap
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Tactic.LinearCombination
@@ -39,7 +39,8 @@ rational localizations `B(F/f')`.
 
 The construction of the isomorphism follows the ideal case `reesAlgebra.awayEquivAffineBlowup` in
 `TauCeti/RingTheory/ReesAlgebra/AffineBlowup.lean`, which is `C = B` with `J` an ideal and
-`#S = 1`: it is the lift of evaluation at `T = 1` through `HomogeneousLocalization.Away.lift`. The
+`#S = 1`. Here the map to `B_t` is `TauCeti.coeffSubalgebra.awayLift`, induced by evaluation at
+`T = 1`; the ideal case builds the corresponding map with `HomogeneousLocalization.Away.lift`. The
 description `mem_fractionSubalgebra_iff` of the elements of `C[F/S]` parallels
 `Ideal.mem_affineBlowup_iff` in `TauCeti/RingTheory/Ideal/AffineBlowup/Basic.lean`.
 
@@ -70,6 +71,15 @@ description `mem_fractionSubalgebra_iff` of the elements of `C[F/S]` parallels
   in `J`.
 * `TauCeti.AlgebraicGeometry.submoduleBlowup.mem_fractionSubalgebra_iff`: the elements of
   `C[F/S]` are the fractions `y/tⁿ` with `y ∈ J^{n #S}`.
+* `TauCeti.AlgebraicGeometry.submoduleBlowup.fractionSubalgebra_pow_singleton`: if `g ∈ F` is a
+  unit of `L` and `n ≠ 0`, then `C[F/g]` is also the chart ring of `F ^ n` at `g ^ n`.
+* `TauCeti.AlgebraicGeometry.submoduleBlowup.fractionSubalgebra_span`: if the elements of `S` are
+  units of `L`, then `C[F/S]` depends only on `span C F`.
+* `TauCeti.AlgebraicGeometry.submoduleBlowup.finiteType_fractionSubalgebra`: if moreover `span C F`
+  is finitely generated, then `C[F/S]` is of finite type over `C`, and over any ring over which `C`
+  is of finite type.
+* `Subring.fractionSubalgebra_le_iff_span_eq`: in a field, a subring `S ⊇ A` contains the chart
+  `A[M/g]`, for `g ∈ M` nonzero, exactly when `g` generates `S·M`.
 * `TauCeti.AlgebraicGeometry.submoduleBlowup.awayEquivFractionSubalgebra_symm_apply_of_mul_eq`:
   the generator `f/f'` of `C[F/S]` corresponds to the homogeneous fraction `(f T)/(f' T)`.
 
@@ -276,6 +286,151 @@ theorem fractionSubalgebra_le_iff {A : Subalgebra C L} :
   exact ⟨fun h f hf f' hf' z hz ↦ h ⟨f, hf, f', hf', hz⟩,
     fun h z ⟨f, hf, f', hf', hz⟩ ↦ h f hf f' hf' z hz⟩
 
+/-- The base ring `A`, a subring of `L`, lies in the chart ring `A[F/S]`. -/
+theorem _root_.Subring.le_toSubring_fractionSubalgebra {A : Subring L} :
+    A ≤ (fractionSubalgebra A F S L).toSubring :=
+  fun a ha ↦ (fractionSubalgebra A F S L).algebraMap_mem ⟨a, ha⟩
+
+section Tower
+
+variable [Algebra C B] [IsScalarTower C B L]
+
+variable (C F S L) in
+/-- The `C`-submodule of the elements `y` of `B` that are `a` times an element of `C[F/S]`. -/
+private def mulFractionSubmodule (a : L) : Submodule C B where
+  carrier := {y | ∃ z ∈ fractionSubalgebra C F S L, a * z = algebraMap B L y}
+  add_mem' := fun ⟨z, hz, hzx⟩ ⟨z', hz', hzy⟩ ↦
+    ⟨z + z', add_mem hz hz', by rw [mul_add, hzx, hzy, map_add]⟩
+  zero_mem' := ⟨0, zero_mem _, by simp⟩
+  smul_mem' c x := fun ⟨z, hz, hzx⟩ ↦
+    ⟨algebraMap C L c * z, mul_mem (Subalgebra.algebraMap_mem _ c) hz, by
+      rw [Algebra.smul_def, map_mul, ← hzx, IsScalarTower.algebraMap_apply C B L]
+      ring⟩
+
+/-- A finite product of the submodules `mulFractionSubmodule (a i)` lies in
+`mulFractionSubmodule (∏ i, a i)`. -/
+private theorem prod_le_mulFractionSubmodule {ι : Type*} (s : Finset ι) (a : ι → L) :
+    ∏ i ∈ s, mulFractionSubmodule C F S L (a i) ≤
+      mulFractionSubmodule C F S L (∏ i ∈ s, a i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact Submodule.one_le.mpr ⟨1, one_mem _, by simp⟩
+  | insert i s hi ih =>
+    rw [prod_insert hi, prod_insert hi]
+    refine (mul_le_mul' le_rfl ih).trans (Submodule.mul_le.mpr ?_)
+    rintro _ ⟨z, hz, hzx⟩ _ ⟨z', hz', hzy⟩
+    exact ⟨z * z', mul_mem hz hz', by rw [map_mul, ← hzx, ← hzy]; ring⟩
+
+/-- If the elements of `S` are units of `L`, then every element `j` of `J = span C F` is `g` times
+an element of `C[F/S]`, for `g ∈ S`. -/
+private theorem span_le_mulFractionSubmodule (hS : ∀ f' ∈ S, IsUnit (algebraMap B L f')) {g : B}
+    (hg : g ∈ S) :
+    Submodule.span C F ≤ mulFractionSubmodule C F S L (algebraMap B L g) := by
+  refine Submodule.span_le.mpr fun f hf ↦ ?_
+  obtain ⟨u, hu⟩ := hS g hg
+  have : algebraMap B L g * (↑u⁻¹ * algebraMap B L f) = algebraMap B L f := by
+    rw [← hu, Units.mul_inv_cancel_left]
+  exact ⟨_, mem_fractionSubalgebra_of_mul_eq hf hg this, this⟩
+
+/-- If the elements of `S` are units of `L`, then every element `y` of `Jⁿᵏ`, with `k = #S`, is `tⁿ`
+times an element of `C[F/S]`. -/
+private theorem exists_mem_prod_pow_mul_eq (hS : ∀ f' ∈ S, IsUnit (algebraMap B L f')) {n : ℕ}
+    {y : B} (hy : y ∈ Submodule.span C F ^ (n * #S)) :
+    ∃ z ∈ fractionSubalgebra C F S L, algebraMap B L (∏ g ∈ S, g) ^ n * z = algebraMap B L y := by
+  -- `Jⁿᵏ` is the product of the copies of `J` indexed by `range n ×ˢ S`.
+  have h : Submodule.span C F ^ (n * #S) ≤
+      mulFractionSubmodule C F S L (algebraMap B L (∏ g ∈ S, g) ^ n) :=
+    calc Submodule.span C F ^ (n * #S) = ∏ _ ∈ range n ×ˢ S, Submodule.span C F := by
+          rw [prod_const, card_product, card_range]
+      _ ≤ ∏ x ∈ range n ×ˢ S, mulFractionSubmodule C F S L (algebraMap B L x.2) :=
+          prod_le_prod fun x hx ↦ span_le_mulFractionSubmodule hS (mem_product.mp hx).2
+      _ ≤ _ := prod_le_mulFractionSubmodule _ _
+      _ = _ := by simp only [prod_product, prod_const, card_range, map_prod]
+  exact h hy
+
+/-- If the elements of `S` are units of `L`, then the chart ring `C[F/S]` depends only on the
+`C`-submodule spanned by `F`. -/
+@[simp]
+theorem fractionSubalgebra_span (hS : ∀ f' ∈ S, IsUnit (algebraMap B L f')) :
+    fractionSubalgebra C (Submodule.span C F : Set B) S L = fractionSubalgebra C F S L := by
+  refine le_antisymm (fractionSubalgebra_le_iff.2 fun f hf f' hf' z hz ↦ ?_)
+    (fractionSubalgebra_le_iff.2 fun f hf f' hf' z hz ↦
+      mem_fractionSubalgebra_of_mul_eq (Submodule.subset_span hf) hf' hz)
+  obtain ⟨z', hz', h⟩ := span_le_mulFractionSubmodule hS hf' hf
+  exact (hS f' hf').mul_left_cancel (hz.trans h.symm) ▸ hz'
+
+/-- If `C` is a `k`-algebra of finite type, `F` spans a finitely generated `C`-submodule of `B` and
+the elements of `S` are units of `L`, then the chart ring `C[F/S]` is of finite type over `k`. -/
+theorem finiteType_fractionSubalgebra (k : Type*) [CommRing k] [Algebra k C] [Algebra k L]
+    [IsScalarTower k C L] [Algebra.FiniteType k C] (hF : (Submodule.span C F).FG)
+    (hS : ∀ f' ∈ S, IsUnit (algebraMap B L f')) :
+    Algebra.FiniteType k (fractionSubalgebra C F S L) := by
+  obtain ⟨s, hs⟩ := hF
+  rw [← fractionSubalgebra_span hS, ← hs, fractionSubalgebra_span hS, fractionSubalgebra_def]
+  have hfin : {z | ∃ f ∈ (s : Set B), ∃ f' ∈ S,
+      algebraMap B L f' * z = algebraMap B L f}.Finite := by
+    refine (s.finite_toSet.image2 (fun f f' ↦ Ring.inverse (algebraMap B L f') * algebraMap B L f)
+      S.finite_toSet).subset ?_
+    rintro z ⟨f, hf, f', hf', hz⟩
+    exact ⟨f, hf, f', hf', by simp only [← hz, Ring.inverse_mul_cancel_left _ _ (hS f' hf')]⟩
+  have := Algebra.FiniteType.adjoin_of_finite (R := C) hfin
+  exact .trans (S := C) inferInstance this
+
+end Tower
+
+open scoped Pointwise in
+/-- If `g ∈ F` is a unit of `L`, then `g` and its power `g ^ n`, for `n ≠ 0`, give the same chart of
+the blowups of `F` and of `F ^ n`. -/
+@[simp]
+theorem fractionSubalgebra_pow_singleton {g : B} (hgF : g ∈ F) (hg : IsUnit (algebraMap B L g))
+    {n : ℕ} (hn : n ≠ 0) :
+    fractionSubalgebra C (F ^ n) {g ^ n} L = fractionSubalgebra C F {g} L := by
+  refine le_antisymm (fractionSubalgebra_le_iff.2 ?_) (fractionSubalgebra_le_iff.2 ?_)
+  · simp only [Finset.mem_singleton, forall_eq]
+    intro x hx z hz
+    -- `B` need not be a `C`-algebra, so work in the subring `ℤ[F/g]` of `C[F/g]`.
+    have hle : fractionSubalgebra ℤ F {g} L ≤ (fractionSubalgebra C F {g} L).restrictScalars ℤ :=
+      fractionSubalgebra_le_iff.2 fun f hf f' hf' z hz ↦ mem_fractionSubalgebra_of_mul_eq hf hf' hz
+    obtain ⟨z', hz', h⟩ := exists_mem_prod_pow_mul_eq (C := ℤ) (S := {g}) (L := L) (n := n)
+      (by simpa using hg) (by simpa [Submodule.span_pow] using Submodule.subset_span hx)
+    rw [Finset.prod_singleton, ← map_pow, ← hz, map_pow] at h
+    exact (hg.pow n).mul_left_cancel h ▸ hle hz'
+  · simp only [Finset.mem_singleton, forall_eq]
+    intro x hx z hz
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+    refine mem_fractionSubalgebra_of_mul_eq (f := g ^ n * x) ?_ (Finset.mem_singleton_self _) ?_
+    · exact pow_succ F n ▸ Set.mul_mem_mul (Set.pow_mem_pow hgF) hx
+    · rw [Nat.succ_eq_add_one, pow_succ, map_mul, map_mul, mul_assoc, hz]
+
+section Field
+
+variable {K : Type*} [Field K] {g : K}
+
+/-- In a field `K`, the chart ring `C[F/g]` of a nonzero element `g` is generated over `C` by the
+quotients `f / g` with `f ∈ F`. -/
+theorem fractionSubalgebra_singleton [Algebra C K] {F : Set K} (hg : g ≠ 0) :
+    fractionSubalgebra C F {g} K = Algebra.adjoin C ((· / g) '' F) := by
+  rw [fractionSubalgebra_def]
+  congr 1
+  ext z
+  simp [eq_div_iff hg, mul_comm, eq_comm]
+
+/-- **Universal property of the chart `A[M/g]`**, for `g ∈ M` nonzero: a subring `S ⊇ A` contains
+`A[M/g]` exactly when `g` generates the `S`-submodule `S·M`. -/
+theorem _root_.Subring.fractionSubalgebra_le_iff_span_eq {A S : Subring K} {M : Set K} (hA : A ≤ S)
+    (hgM : g ∈ M) (hg : g ≠ 0) :
+    (fractionSubalgebra A M {g} K).toSubring ≤ S ↔
+      Submodule.span S M = Submodule.span S {g} := by
+  have hrange : Set.range (algebraMap A K) ⊆ S := by
+    rintro _ ⟨a, rfl⟩
+    exact hA a.property
+  rw [Subring.span_eq_span_singleton_iff hgM hg, fractionSubalgebra_singleton hg,
+    Algebra.adjoin_eq_ring_closure, Subring.closure_le, Set.union_subset_iff,
+    and_iff_right hrange, Set.image_subset_iff]
+  exact Iff.rfl
+
+end Field
+
 end FractionSubalgebra
 
 variable [Algebra C B]
@@ -320,116 +475,42 @@ theorem monomialDegreeOne_mul_monomialProd_erase_mem_gradedRing [DecidableEq B]
 
 variable [IsLocalization.Away (∏ g ∈ S, g) L]
 
-/-- Evaluation at `T = 1` followed by the localization map inverts `t T^{#S}`. -/
-private theorem isUnit_evalOne_monomialProd (hS : (S : Set B) ⊆ F) :
-    IsUnit ((algebraMap B L).comp (coeffSubalgebra.evalOne _).toRingHom (monomialProd C hS)) := by
+/-- The coefficient `t` of `t T^{#S}` becomes a unit in the localization `L`. -/
+private theorem isUnit_coeff_monomialProd (hS : (S : Set B) ⊆ F) :
+    IsUnit (algebraMap B L ((monomialProd C hS : Polynomial B).coeff #S)) := by
   simpa using IsLocalization.Away.algebraMap_isUnit (S := L) (∏ g ∈ S, g)
 
 end MonomialProd
 
 variable [Algebra C L] [IsScalarTower C B L]
 
-/-- The `C`-submodule of the elements `y` of `B` that are `a` times an element of `C[F/S]`. -/
-private def mulFractionSubmodule (a : L) : Submodule C B where
-  carrier := {y | ∃ z ∈ fractionSubalgebra C F S L, a * z = algebraMap B L y}
-  add_mem' := fun ⟨z, hz, hzx⟩ ⟨z', hz', hzy⟩ ↦
-    ⟨z + z', add_mem hz hz', by rw [mul_add, hzx, hzy, map_add]⟩
-  zero_mem' := ⟨0, zero_mem _, by simp⟩
-  smul_mem' c x := fun ⟨z, hz, hzx⟩ ↦
-    ⟨algebraMap C L c * z, mul_mem (Subalgebra.algebraMap_mem _ c) hz, by
-      rw [Algebra.smul_def, map_mul, ← hzx, IsScalarTower.algebraMap_apply C B L]
-      ring⟩
-
-variable {C F S L}
-
-/-- A finite product of the submodules `mulFractionSubmodule (a i)` lies in
-`mulFractionSubmodule (∏ i, a i)`. -/
-private theorem prod_le_mulFractionSubmodule {ι : Type*} (s : Finset ι) (a : ι → L) :
-    ∏ i ∈ s, mulFractionSubmodule C F S L (a i) ≤
-      mulFractionSubmodule C F S L (∏ i ∈ s, a i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact Submodule.one_le.mpr ⟨1, one_mem _, by simp⟩
-  | insert i s hi ih =>
-    rw [prod_insert hi, prod_insert hi]
-    refine (mul_le_mul' le_rfl ih).trans (Submodule.mul_le.mpr ?_)
-    rintro _ ⟨z, hz, hzx⟩ _ ⟨z', hz', hzy⟩
-    exact ⟨z * z', mul_mem hz hz', by rw [map_mul, ← hzx, ← hzy]; ring⟩
-
-variable [IsLocalization.Away (∏ g ∈ S, g) L]
-
-/-- Every element `j` of `J = span C F` is `g` times an element of `C[F/S]`, for `g ∈ S`. -/
-private theorem span_le_mulFractionSubmodule {g : B} (hg : g ∈ S) :
-    Submodule.span C F ≤ mulFractionSubmodule C F S L (algebraMap B L g) := by
-  refine Submodule.span_le.mpr fun f hf ↦ ?_
-  obtain ⟨u, hu⟩ := IsLocalization.Away.isUnit_of_dvd (S := L) _ (dvd_prod_of_mem (fun g ↦ g) hg)
-  have : algebraMap B L g * (↑u⁻¹ * algebraMap B L f) = algebraMap B L f := by
-    rw [← hu, Units.mul_inv_cancel_left]
-  exact ⟨_, mem_fractionSubalgebra_of_mul_eq hf hg this, this⟩
-
-/-- Every element `y` of `Jⁿᵏ`, with `k = #S`, is `tⁿ` times an element of `C[F/S]`. -/
-private theorem exists_mem_prod_pow_mul_eq {n : ℕ} {y : B}
-    (hy : y ∈ Submodule.span C F ^ (n * #S)) :
-    ∃ z ∈ fractionSubalgebra C F S L, algebraMap B L (∏ g ∈ S, g) ^ n * z = algebraMap B L y := by
-  -- `Jⁿᵏ` is the product of the copies of `J` indexed by `range n ×ˢ S`.
-  have h : Submodule.span C F ^ (n * #S) ≤
-      mulFractionSubmodule C F S L (algebraMap B L (∏ g ∈ S, g) ^ n) :=
-    calc Submodule.span C F ^ (n * #S) = ∏ _ ∈ range n ×ˢ S, Submodule.span C F := by
-          rw [prod_const, card_product, card_range]
-      _ ≤ ∏ x ∈ range n ×ˢ S, mulFractionSubmodule C F S L (algebraMap B L x.2) :=
-          prod_le_prod fun x hx ↦ span_le_mulFractionSubmodule (mem_product.mp hx).2
-      _ ≤ _ := prod_le_mulFractionSubmodule _ _
-      _ = _ := by simp only [prod_product, prod_const, card_range, map_prod]
-  exact h hy
+variable {C F S L} [IsLocalization.Away (∏ g ∈ S, g) L]
 
 variable (C L) in
 /-- The `C`-algebra map `R(J)_(t T^{#S}) → L` sending `x/(t T^{#S})ⁿ` to `x(1)/tⁿ`. -/
-private noncomputable def awayToLocalization (hS : (S : Set B) ⊆ F) :
-    Away (gradedRing C F) (monomialProd C hS) →ₐ[C] L where
-  __ := Away.lift (gradedRing C F) ((algebraMap B L).comp (coeffSubalgebra.evalOne _).toRingHom)
-    (isUnit_evalOne_monomialProd C hS)
-  commutes' c := by
-    simp [HomogeneousLocalization.algebraMap_eq_comp, ← HomogeneousLocalization.algebraMap_eq,
-      ← IsScalarTower.algebraMap_apply]
-
-private theorem pow_mul_awayToLocalization_mk (hS : (S : Set B) ⊆ F) {n : ℕ}
-    {x : coeffSubalgebra fun n ↦ Submodule.span C F ^ n} (hx : x ∈ gradedRing C F (n • #S)) :
-    algebraMap B L (∏ g ∈ S, g) ^ n *
-        awayToLocalization C L hS (Away.mk _ (monomialProd_mem_gradedRing C hS) n x hx) =
-      algebraMap B L ((x : Polynomial B).coeff (n • #S)) := by
-  have hu := isUnit_evalOne_monomialProd C (L := L) hS
-  have ht : algebraMap B L (∏ g ∈ S, g) ^ n = ↑(hu.unit ^ n) := by
-    rw [Units.val_pow_eq_pow_val, IsUnit.unit_spec]
-    simp
-  simp only [awayToLocalization, AlgHom.coe_mk, Away.lift_mk]
-  rw [ht, mul_left_comm, Units.mul_inv, mul_one]
-  simp [coeffSubalgebra.evalOne_apply, coeffSubalgebra.eval_one_of_mem_grade hx]
+private noncomputable abbrev awayToLocalization (hS : (S : Set B) ⊆ F) :
+    Away (gradedRing C F) (monomialProd C hS) →ₐ[C] L :=
+  coeffSubalgebra.awayLift (monomialProd_mem_gradedRing C hS) (isUnit_coeff_monomialProd C hS)
 
 private theorem awayToLocalization_injective (hS : (S : Set B) ⊆ F) :
-    Function.Injective (awayToLocalization (F := F) C L hS) := by
-  refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
-  obtain ⟨n, x, hx, rfl⟩ := Away.mk_surjective _ (monomialProd_mem_gradedRing C hS) z
-  have h := pow_mul_awayToLocalization_mk (L := L) hS hx
-  rw [hz, mul_zero, eq_comm, IsLocalization.map_eq_zero_iff (Submonoid.powers (∏ g ∈ S, g))] at h
-  obtain ⟨⟨_, k, rfl⟩, hk⟩ := h
-  -- The numerator `x` is killed by `(t T^{#S})ᵏ` in `R(J)`.
-  have hxk : monomialProd C hS ^ k * x = 0 := by
-    refine Subtype.ext ?_
-    push_cast [coe_monomialProd]
-    rw [← coeffSubalgebra.mem_grade_iff_monomial_coeff.mp hx, monomial_pow, monomial_mul_monomial,
-      hk, map_zero]
-  ext1
-  rw [Away.val_mk, val_zero, Localization.mk_eq_mk', IsLocalization.mk'_eq_zero_iff]
-  exact ⟨⟨_, k, rfl⟩, hxk⟩
+    Function.Injective (awayToLocalization (F := F) C L hS) :=
+  have : IsLocalization.Away ((monomialProd C hS : Polynomial B).coeff #S) L := by simpa
+  coeffSubalgebra.awayLift_injective _ _
 
 private theorem awayToLocalization_mk_eq_iff (hS : (S : Set B) ⊆ F) {n : ℕ}
     {x : coeffSubalgebra fun n ↦ Submodule.span C F ^ n} (hx : x ∈ gradedRing C F (n • #S))
     {z : L} :
     awayToLocalization C L hS (Away.mk _ (monomialProd_mem_gradedRing C hS) n x hx) = z ↔
-      algebraMap B L (∏ g ∈ S, g) ^ n * z = algebraMap B L ((x : Polynomial B).coeff (n • #S)) := by
-  rw [← pow_mul_awayToLocalization_mk hS hx]
-  exact ⟨fun h ↦ h ▸ rfl,
-    fun h ↦ (((IsLocalization.Away.algebraMap_isUnit _).pow n).mul_left_cancel h).symm⟩
+      algebraMap B L (∏ g ∈ S, g) ^ n * z =
+        algebraMap B L ((x : Polynomial B).coeff (n • #S)) := by
+  rw [coeffSubalgebra.awayLift_mk_eq_iff, coe_monomialProd, coeff_monomial_same, mul_comm z]
+
+private theorem pow_mul_awayToLocalization_mk (hS : (S : Set B) ⊆ F) {n : ℕ}
+    {x : coeffSubalgebra fun n ↦ Submodule.span C F ^ n} (hx : x ∈ gradedRing C F (n • #S)) :
+    algebraMap B L (∏ g ∈ S, g) ^ n *
+        awayToLocalization C L hS (Away.mk _ (monomialProd_mem_gradedRing C hS) n x hx) =
+      algebraMap B L ((x : Polynomial B).coeff (n • #S)) :=
+  (awayToLocalization_mk_eq_iff hS hx).mp rfl
 
 /-- The homogeneous fraction `((f T) ∏_{g ∈ S, g ≠ f'} g T)/(t T^{#S})` maps to the fraction `z`
 with `f' z = f`, since `t = f' ∏_{g ∈ S, g ≠ f'} g`. -/
@@ -450,11 +531,12 @@ private theorem range_awayToLocalization (hS : (S : Set B) ⊆ F) :
   classical
   refine le_antisymm ?_ (fractionSubalgebra_le_iff.mpr fun f hf f' hf' z hz ↦ ?_)
   · intro y hy
-    obtain ⟨w, rfl⟩ := (AlgHom.mem_range _).mp hy
-    obtain ⟨n, x, hx, rfl⟩ := Away.mk_surjective _ (monomialProd_mem_gradedRing C hS) w
-    obtain ⟨z, hz, hzx⟩ := exists_mem_prod_pow_mul_eq (L := L)
-      (by simpa using mem_coeffSubalgebra_iff.mp x.property (n • #S))
-    rwa [(awayToLocalization_mk_eq_iff hS hx).mpr (by rwa [smul_eq_mul])]
+    obtain ⟨n, b, hb, hyb⟩ := (coeffSubalgebra.mem_range_awayLift_iff _ _).mp hy
+    obtain ⟨z, hz, hzb⟩ := exists_mem_prod_pow_mul_eq (L := L)
+      (fun f' hf' ↦ IsLocalization.Away.isUnit_of_dvd _ (dvd_prod_of_mem (fun g ↦ g) hf'))
+      (by rwa [smul_eq_mul] at hb)
+    rw [coe_monomialProd, coeff_monomial_same, ← hzb, mul_comm y] at hyb
+    rwa [((IsLocalization.Away.algebraMap_isUnit (∏ g ∈ S, g)).pow n).mul_left_cancel hyb]
   · exact ⟨_, awayToLocalization_mk_monomialDegreeOne_mul hS hf hf' hz⟩
 
 variable (C L) in
@@ -491,17 +573,8 @@ a localization `L` of `B` away from `t` lies in `C[F/S]` exactly when `tⁿ z �
 theorem mem_fractionSubalgebra_iff (hS : (S : Set B) ⊆ F) {z : L} :
     z ∈ fractionSubalgebra C F S L ↔ ∃ n : ℕ, ∃ y ∈ Submodule.span C F ^ (n * #S),
       algebraMap B L (∏ g ∈ S, g) ^ n * z = algebraMap B L y := by
-  rw [← range_awayToLocalization hS, AlgHom.mem_range]
-  constructor
-  · rintro ⟨w, rfl⟩
-    obtain ⟨n, x, hx, rfl⟩ := Away.mk_surjective _ (monomialProd_mem_gradedRing C hS) w
-    exact ⟨n, _, smul_eq_mul n #S ▸ mem_coeffSubalgebra_iff.mp x.property (n • #S),
-      pow_mul_awayToLocalization_mk hS hx⟩
-  · rintro ⟨n, y, hy, hz⟩
-    have hx : coeffSubalgebra.monomial _ (n • #S) y (by rwa [smul_eq_mul]) ∈
-        gradedRing C F (n • #S) :=
-      coeffSubalgebra.monomial_mem_grade _ _ _
-    exact ⟨_, (awayToLocalization_mk_eq_iff hS hx).mpr (by simpa using hz)⟩
+  rw [← range_awayToLocalization hS, coeffSubalgebra.mem_range_awayLift_iff]
+  simp only [coe_monomialProd, coeff_monomial_same, smul_eq_mul, mul_comm z]
 
 /-- **The generators of the chart.** For `f ∈ F` and `f' ∈ S`, the generator `f/f'` of `C[F/S]`
 corresponds to the homogeneous fraction `(f T)/(f' T)`, written over the denominator

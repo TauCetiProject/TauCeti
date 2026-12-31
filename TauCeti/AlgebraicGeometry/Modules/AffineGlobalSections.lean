@@ -46,13 +46,16 @@ the affine exactness step used in Serre's affine acyclicity theorem; see Hartsho
 Geometry*, Chapter III, Theorem 3.5.
 
 Global sections also detect isomorphisms: on an affine scheme, a morphism of quasicoherent
-modules that is bijective on global sections is an isomorphism, a quasicoherent submodule
-containing every global section is the whole module, and a quasicoherent module with vanishing
-global sections is zero. Global sections are those on the affine chart `Spec Γ(X, ⊤) ⟶ X`, an
-isomorphism, and on a spectrum they are the inverse of the tilde equivalence (Stacks, Lemma
-26.7.5, Tag 01I7). Hence on `Spec R` an epimorphism between isomorphic quasicoherent
+modules that is bijective on global sections is an isomorphism, a quasicoherent submodule of a
+quasicoherent module containing every global section is the whole module, and a quasicoherent module
+with vanishing global sections is zero. Global sections are those on the affine chart
+`Spec Γ(X, ⊤) ⟶ X`, an isomorphism, and on a spectrum they are the inverse of the tilde equivalence
+(Stacks, Lemma 26.7.5, Tag 01IB). Hence on `Spec R` an epimorphism between isomorphic quasicoherent
 modules with finitely generated global sections is an isomorphism, by the Orzech property of
 commutative rings (`Scheme.Modules.isIso_of_epi_of_iso`).
+
+A quasicoherent module on an affine scheme with free global sections of rank one is
+isomorphic to the structure sheaf (`Scheme.Modules.nonempty_iso_unit_of_finrank_eq_one`).
 
 The file also identifies the global sections of a free module on `Spec R` with a direct sum of
 copies of `R`, and records the base-ring action on affine global sections, the additive
@@ -234,6 +237,17 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.appₗ_surjective_of_epi_of_
   rw [Scheme.Modules.Hom.coe_appₗ]
   exact f.app_surjective_of_epi_of_isAffineOpen U hU
 
+/-- If the source and image are quasicoherent, the image inclusion on sections over an affine
+open has the same range as the original morphism. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.range_image_ι_app {M N : X.Modules}
+    [M.IsQuasicoherent] (f : M ⟶ N) [(image f).IsQuasicoherent]
+    {V : X.Opens} (hV : IsAffineOpen V) :
+    Set.range ((image.ι f).app V) = Set.range (f.app V) := by
+  have hs := (factorThruImage f).app_surjective_of_epi_of_isAffineOpen V hV
+  have hfac (s : Γ(M, V)) : (image.ι f).app V ((factorThruImage f).app V s) = f.app V s := by
+    rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app, image.fac]
+  exact (hs.range_comp ((image.ι f).app V)).symm.trans (congrArg Set.range (funext hfac))
+
 noncomputable section
 
 variable (R : Type u) [CommRing R] (A : CommRingCat.{u}) [Algebra R A]
@@ -257,6 +271,17 @@ lemma Scheme.baseRingToStructurePresheaf_Spec_app_apply
     Scheme.Modules.baseRingToGlobalSections_Spec_apply]
   -- Restricting the image of `A` in the global sections gives its image in the sections over `U`.
   rfl
+
+/-- On `Spec A` over `Spec R`, the section over an open `U` of an element of an `A`-module `M`
+on which `R` acts through `A` is `R`-linear in it, with `R` acting on the sections through the
+functions on `U`. -/
+lemma tilde.toOpen_smul (M : ModuleCat.{u} A) [Module R M] [IsScalarTower R A M]
+    (U : (Spec A).Opens) (r : R) (x : M) :
+    tilde.toOpen M U (r • x) =
+      (Scheme.baseRingToStructurePresheaf R (Spec A)).app (op U) r •
+        show Γ(tilde M, U) from tilde.toOpen M U x := by
+  rw [← algebraMap_smul A r x, Scheme.baseRingToStructurePresheaf_Spec_app_apply]
+  exact (tilde.toOpen M U).hom.map_smul _ x
 
 /-- The base ring `R` acts on the global sections of a sheaf of modules on `Spec A` through `A`. -/
 instance (M : (Spec A).Modules) : IsScalarTower R A Γ(M, ⊤) :=
@@ -543,14 +568,9 @@ global section of `N` is all of `N`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.isIso_of_mono_of_surjective_sectionsFunctor_map_top
     {X : Scheme.{u}} [IsAffine X] {M N : X.Modules} [M.IsQuasicoherent] [N.IsQuasicoherent]
     (i : M ⟶ N) [Mono i]
-    (hi : Function.Surjective ((Scheme.Modules.sectionsFunctor ⊤).map i).hom) : IsIso i := by
-  -- Evaluation of sheaves of modules preserves limits, hence monomorphisms. Its instances are
-  -- stated for `SheafOfModules X.ringCatSheaf`, which instance search does not unfold
-  -- `X.Modules` to.
-  have : Mono (C := SheafOfModules X.ringCatSheaf) i := inferInstanceAs (Mono (C := X.Modules) i)
-  have := (SheafOfModules.evaluation X.ringCatSheaf (Opposite.op ⊤)).map_mono i
-  exact Scheme.Modules.isIso_of_bijective_sectionsFunctor_map_top i
-    ⟨(ModuleCat.mono_iff_injective _).mp this, hi⟩
+    (hi : Function.Surjective ((Scheme.Modules.sectionsFunctor ⊤).map i).hom) : IsIso i :=
+  Scheme.Modules.isIso_of_bijective_sectionsFunctor_map_top i
+    ⟨Scheme.Modules.Hom.app_injective_of_mono i ⊤, hi⟩
 
 /-- **An epimorphism between isomorphic quasicoherent modules of finite type on an affine
 spectrum is an isomorphism.** On global sections it is a surjection between isomorphic finitely
@@ -583,6 +603,24 @@ noncomputable section
 open TauCeti.AlgebraicGeometry
 
 variable {X : Scheme.{u}}
+
+open MonoidalCategory in
+/-- A quasicoherent module on an affine scheme is isomorphic to the structure sheaf
+if its global sections are free of rank one. -/
+theorem nonempty_iso_unit_of_finrank_eq_one (M : X.Modules) [IsAffine X] [M.IsQuasicoherent]
+    [Module.Free Γ(X, ⊤) Γ(M, ⊤)] (h : Module.finrank Γ(X, ⊤) Γ(M, ⊤) = 1) :
+    Nonempty (M ≅ 𝟙_ X.Modules) := by
+  obtain ⟨e⟩ : Nonempty (Γ(X, ⊤) ≃ₗ[Γ(X, ⊤)] Γ(M, ⊤)) := by
+    cases subsingleton_or_nontrivial Γ(X, ⊤)
+    · have := Module.subsingleton Γ(X, ⊤) Γ(M, ⊤)
+      exact ⟨LinearEquiv.ofSubsingleton _ _⟩
+    · exact Module.nonempty_linearEquiv_of_finrank_eq_one h
+  -- Sections of the tensor unit carry the regular module structure by definition.
+  obtain ⟨φ, hφ⟩ := (sectionsFunctor_map_top_bijective (𝟙_ X.Modules) M).surjective
+    e.toModuleIso.hom
+  have : IsIso φ := isIso_of_bijective_sectionsFunctor_map_top φ
+    (hφ ▸ ConcreteCategory.bijective_of_isIso e.toModuleIso.hom)
+  exact ⟨(asIso φ).symm⟩
 
 /-- On an affine scheme, a quasicoherent module whose global sections vanish is a zero object. -/
 theorem isZero_of_subsingleton_sections_top (M : X.Modules) [IsAffine X] [M.IsQuasicoherent]

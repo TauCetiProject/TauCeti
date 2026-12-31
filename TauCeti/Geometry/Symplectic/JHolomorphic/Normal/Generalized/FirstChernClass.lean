@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.JHolomorphic.ChernNumber
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.GeneralizedTangent.ComplexStructure
 import TauCeti.Geometry.Symplectic.JHolomorphic.GeneralizedTangent.Projection
@@ -87,8 +88,13 @@ the generalized tangent bundle `T_u` in place of the tangent bundle of the embed
 
 ## Main results
 
+* `TauCeti.mfderiv_apply_add_generalizedTangentProdNormalEquiv_eq_zero_iff`: at a regular point,
+  the image of a tangent vector and the orthogonal representative of a normal class add up to zero
+  only when both vanish.
 * `TauCeti.generalizedTangentProdNormalEquiv_apply_commute`: the splitting is complex
   linear for a metric for which `J` is orthogonal.
+* `TauCeti.contMDiff_generalizedTangentProdNormalEquiv_zero`: the orthogonal representative `v^⊥`
+  depends smoothly on the class `[v]`, for a smooth metric.
 * `TauCeti.continuous_generalizedTangentProdNormalEquiv`: the splitting is continuous on total
   spaces.
 * `TauCeti.firstChernClass_prod_generalizedNormal_eq_singularCohomologyMap`:
@@ -98,6 +104,9 @@ the generalized tangent bundle `T_u` in place of the tangent bundle of the embed
 * `TauCeti.evalFundamentalClass_firstChernClass_eq_eulerChar_add_totalCriticalPointOrder_add_`
   `generalizedNormal`:
   `⟨c₁(TN, J), u_*[S]⟩ = χ(S) + Z(du) + ⟨c₁(N_u, J_N), [S]⟩`.
+* `TauCeti.evalFundamentalClass_firstChernClass_generalizedNormal_eq_curveChernNumber_sub_`
+  `eulerChar`:
+  `⟨c₁(N_u, J_N), [S]⟩ = c₁(u) - χ(S)` for an immersed curve `u`.
 
 ## References
 
@@ -177,6 +186,34 @@ theorem generalizedTangentProdNormalEquiv_apply_mk (x : S)
   Submodule.prodQuotientEquivOfOrthogonal_apply_mk
     (generalizedTangentSpace I u x : Submodule ℝ (TangentSpace I (u x))) a v
 
+/-- **Tangent and normal vectors are independent at a regular point**: the sum of the image of a
+tangent vector `a` under the differential of the curve and of the orthogonal representative of a
+normal class `ν` vanishes only for `a = 0` and `ν = 0`. -/
+theorem mfderiv_apply_add_generalizedTangentProdNormalEquiv_eq_zero_iff {x : S}
+    (hx : Function.Injective (mfderiv 𝓘(ℝ, ℂ) I u x)) {a : TangentSpace 𝓘(ℝ, ℂ) x}
+    {ν : ((u : S → N) *ᵖ (TangentSpace I)) x ⧸ generalizedTangentSpace I u x} :
+    (mfderiv 𝓘(ℝ, ℂ) I u x a + generalizedTangentProdNormalEquiv hJu hne x (0, ν) :
+      TangentSpace I (u x)) = 0 ↔ a = 0 ∧ ν = 0 := by
+  let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+  let := (generalizedNormalPrebundle hJu hne).toFiberBundle
+  constructor
+  swap
+  · rintro ⟨rfl, rfl⟩
+    rw [Prod.mk_zero_zero, map_zero, map_zero, add_zero]
+  intro h
+  have hx0 : mfderiv 𝓘(ℝ, ℂ) I u x ≠ 0 := fun h0 ↦ one_ne_zero (α := ℂ)
+    (hx ((congr($h0 (1 : ℂ))).trans (congr($h0 (0 : ℂ))).symm))
+  -- `du a` lies in `T_u(x)`, so the sum is the image of `(du a, ν)` by the splitting.
+  let b : generalizedTangentSubbundle I u x := ⟨mfderiv 𝓘(ℝ, ℂ) I u x a,
+    (generalizedTangentSpace_eq_range_mfderiv ((u.contMDiff x).of_le (by simp)) hx0).ge ⟨a, rfl⟩⟩
+  have hb := generalizedTangentProdNormalEquiv_apply_mk hJu hne x b 0
+  rw [Submodule.Quotient.mk_zero, map_zero, add_zero] at hb
+  have hs := map_add (generalizedTangentProdNormalEquiv hJu hne x) (b, 0) (0, ν)
+  rw [Prod.mk_add_mk, add_zero, zero_add, hb] at hs
+  obtain ⟨hb0, hν⟩ := Prod.mk.inj
+    ((map_eq_zero_iff _ (generalizedTangentProdNormalEquiv hJu hne x).injective).1 (hs.trans h))
+  exact ⟨(map_eq_zero_iff _ hx).1 (congrArg Subtype.val hb0), hν⟩
+
 /-- **The splitting is complex linear** when `J` is orthogonal: it intertwines the complex
 structures of `T_u` and `N_u` with `J (u x)`. -/
 theorem generalizedTangentProdNormalEquiv_apply_commute (x : S)
@@ -222,24 +259,22 @@ theorem generalizedTangentProdNormalEquiv_apply_commute (x : S)
   rw [map_add]
   exact congrArg₂ (· + ·) (coe_generalizedTangentComplexStructure_apply hJu hne x a) hP
 
-section Continuity
-
-variable [IsContMDiffRiemannianBundle I 0 E (fun y : N ↦ TangentSpace I y)]
-
 include hJu hne in
-/-- The orthogonal representatives of the classes of the generalized normal bundle depend
-continuously on the class: `[v] ↦ v^⊥` is continuous from the total space of `N_u` to `TN`, over
-`u`. -/
-private theorem continuous_generalizedTangentProdNormalEquiv_zero :
+/-- **The orthogonal representatives of normal classes are smooth.** For a `C^n` metric on `TN`,
+the orthogonal representatives of the classes of the generalized normal bundle depend `C^n` on the
+class: `[v] ↦ v^⊥` is `C^n` from the total space of `N_u` to `TN`, over `u`. -/
+theorem contMDiff_generalizedTangentProdNormalEquiv_zero {n : ℕ∞ω}
+    [IsContMDiffRiemannianBundle I n E (fun y : N ↦ TangentSpace I y)] (hn : n ≤ ∞) :
     letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
     letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
-    Continuous fun q : TotalSpace (Fin (finrank ℝ E - 2) → ℝ)
+    ContMDiff (𝓘(ℝ, ℂ).prod 𝓘(ℝ, Fin (finrank ℝ E - 2) → ℝ)) (I.prod 𝓘(ℝ, E)) n
+      fun q : TotalSpace (Fin (finrank ℝ E - 2) → ℝ)
         (fun x ↦ ((u : S → N) *ᵖ (TangentSpace I)) x ⧸ generalizedTangentSpace I u x) ↦
       TotalSpace.mk' E (u q.proj)
         (generalizedTangentProdNormalEquiv hJu hne q.proj (0, q.snd)) := by
   let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
   let := (generalizedNormalPrebundle hJu hne).toFiberBundle
-  refine continuous_iff_continuousAt.2 fun q₀ ↦ ?_
+  intro q₀
   -- Near `q₀`, every class is the class of a lift `σ q`, smooth in `q`.
   obtain ⟨σ, hσ, hσq⟩ := (contMDiffAt_totalSpace_generalizedNormalPrebundle_iff_exists_mk_eq
     hJu hne (f := id) (q := q₀)).1 contMDiffAt_id
@@ -247,20 +282,23 @@ private theorem continuous_generalizedTangentProdNormalEquiv_zero :
   -- `Pullback.lift u` reads a vector of the pullback fibre over `q` as a vector over `u q`.
   have hσu' : ContMDiffAt (𝓘(ℝ, ℂ).prod 𝓘(ℝ, Fin (finrank ℝ E - 2) → ℝ)) (I.prod 𝓘(ℝ, E)) ∞
       (fun q ↦ TotalSpace.mk' E (u q.proj) (σ q)) q₀ := hσu
-  have hP := (contMDiffAt_starProjection_orthogonal_generalizedTangentSpace (n := 0) hJu hne
-    (by simp) q₀.proj).comp
-    q₀ (hproj.of_le (by simp))
+  have hP := (contMDiffAt_starProjection_orthogonal_generalizedTangentSpace (n := n) hJu hne
+    hn q₀.proj).comp q₀ (hproj.of_le hn)
   -- The representative of the class of `σ q` is the orthogonal projection of `σ q`.
-  refine (hP.clm_bundle_apply (hσu'.of_le (by simp))).continuousAt.congr ?_
+  refine (hP.clm_bundle_apply (hσu'.of_le hn)).congr_of_eventuallyEq ?_
   filter_upwards [hσq] with q hq
   apply congrArg (TotalSpace.mk' E (u q.proj))
   set K : Submodule ℝ (TangentSpace I (u q.proj)) := generalizedTangentSpace I u q.proj
-  calc Kᗮ.starProjection (σ q)
-      _ = K.subtype 0 + Kᗮ.starProjection (σ q) := by rw [map_zero, zero_add]
+  calc generalizedTangentProdNormalEquiv hJu hne q.proj (0, q.snd)
       _ = generalizedTangentProdNormalEquiv hJu hne q.proj (0, Submodule.Quotient.mk (σ q)) :=
-          (generalizedTangentProdNormalEquiv_apply_mk hJu hne q.proj 0 (σ q)).symm
-      _ = generalizedTangentProdNormalEquiv hJu hne q.proj (0, q.snd) :=
-          congrArg (fun ν ↦ generalizedTangentProdNormalEquiv hJu hne q.proj (0, ν)) hq
+          congrArg (fun ν ↦ generalizedTangentProdNormalEquiv hJu hne q.proj (0, ν)) hq.symm
+      _ = K.subtype 0 + Kᗮ.starProjection (σ q) :=
+          generalizedTangentProdNormalEquiv_apply_mk hJu hne q.proj 0 (σ q)
+      _ = Kᗮ.starProjection (σ q) := by rw [map_zero, zero_add]
+
+section Continuity
+
+variable [IsContMDiffRiemannianBundle I 0 E (fun y : N ↦ TangentSpace I y)]
 
 include hJu hne in
 /-- **The splitting `T_u ⊕ N_u ≃ u*TN` is continuous on total spaces**, over `u`, for a continuous
@@ -295,8 +333,8 @@ theorem continuous_generalizedTangentProdNormalEquiv :
     (Pullback.continuous_lift E (TangentSpace I) u).comp
       ((isEmbedding_totalSpace_subbundle E (Fin 2 → ℝ) (generalizedTangentSubbundle I u)
         ).continuous.comp (continuous_fst.comp hd))
-  have h₂ := (continuous_generalizedTangentProdNormalEquiv_zero hJu hne).comp
-    (continuous_snd.comp hd)
+  have h₂ := (contMDiff_generalizedTangentProdNormalEquiv_zero (n := 0) hJu hne
+    (by simp)).continuous.comp (continuous_snd.comp hd)
   refine (h₁.add_totalSpace ℝ h₂).congr fun p ↦ ?_
   apply congrArg (TotalSpace.mk' E (u p.proj))
   -- `e (a, ν) = e (a, 0) + e (0, ν)` and `e (a, 0) = a`.
@@ -426,6 +464,24 @@ evalFundamentalClass_firstChernClass_eq_eulerChar_add_totalCriticalPointOrder_ad
     ← firstChernClass_add_firstChernClass_generalizedNormal_eq_singularCohomologyMap hJu hne ℂ G G',
     map_add, ULift.add_down,
     evalFundamentalClass_firstChernClass_generalizedTangentComplexStructure hJu hne ℂ]
+
+/-- **The normal degree of an immersed curve.** For a nonconstant immersed closed pseudoholomorphic
+curve `u : S → N` in a Hausdorff `σ`-compact manifold, the first Chern number of the generalized
+normal bundle is `c₁(N_u)[S] = c₁(u) - χ(S)`. -/
+theorem evalFundamentalClass_firstChernClass_generalizedNormal_eq_curveChernNumber_sub_eulerChar
+    (himm : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, ℂ) I u x)) :
+    letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
+    letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
+    letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
+    ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S)
+        (firstChernClass G (generalizedNormalComplexStructure hJu hne).Fiber)).down =
+      curveChernNumber G' J u - eulerChar S := by
+  rw [curveChernNumber_def,
+evalFundamentalClass_firstChernClass_eq_eulerChar_add_totalCriticalPointOrder_add_generalizedNormal
+      hJu hne G G',
+    (totalCriticalPointOrder_eq_zero_iff u.contMDiff hJu hne).2 himm, Nat.cast_zero, add_zero,
+    add_sub_cancel_left]
 
 end FirstChernClass
 

@@ -114,7 +114,7 @@ rigidified line-bundle class classified by that morphism. -/
 @[simp↓]
 theorem mk_pullback_poincareLineBundle {T : Over S} (φ : T ⟶ picardScheme f) :
     RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map f x₀ hx₀ φ) (poincareLineBundle f x₀ hx₀ hRigid)) =
+      (baseChangeSection_comp_baseChangeMap f x₀ hx₀ φ) (poincareLineBundle f x₀ hx₀ hRigid)) =
       (rigidifiedPicardSchemeIso f x₀ hx₀ hRigid).hom.app (op T) ⟨φ⟩ :=
   let R := rigidifiedPicardSchemeRepresentableBy f x₀ hx₀ hRigid
   (R.mk_pullback_universalRigidifiedLineBundle (𝟙 _) φ).trans
@@ -123,7 +123,7 @@ theorem mk_pullback_poincareLineBundle {T : Over S} (φ : T ⟶ picardScheme f) 
 /-- Pullback of the class of the Poincaré bundle gives the class classified by the morphism. -/
 @[simp↓]
 theorem pullback_mk_poincareLineBundle {T : Over S} (φ : T ⟶ picardScheme f) :
-    RigidifiedLineBundleClass.pullback (baseChangeSection_comp_pullback_map f x₀ hx₀ φ)
+    RigidifiedLineBundleClass.pullback (baseChangeSection_comp_baseChangeMap f x₀ hx₀ φ)
       (RigidifiedLineBundleClass.mk (poincareLineBundle f x₀ hx₀ hRigid)) =
       (rigidifiedPicardSchemeIso f x₀ hx₀ hRigid).hom.app (op T) ⟨φ⟩ := by
   rw [RigidifiedLineBundleClass.pullback_mk, mk_pullback_poincareLineBundle]
@@ -133,7 +133,7 @@ The pullback of the Poincaré bundle along this morphism has the prescribed rigi
 theorem existsUnique_mk_pullback_poincareLineBundle_eq_mk {T : Over S}
     (L : RigidifiedLineBundle (baseChangeSection f x₀ hx₀ T)) :
     ∃! φ : T ⟶ picardScheme f, RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map f x₀ hx₀ φ) (poincareLineBundle f x₀ hx₀ hRigid)) =
+      (baseChangeSection_comp_baseChangeMap f x₀ hx₀ φ) (poincareLineBundle f x₀ hx₀ hRigid)) =
       RigidifiedLineBundleClass.mk L :=
   let R := rigidifiedPicardSchemeRepresentableBy f x₀ hx₀ hRigid
   R.existsUnique_mk_pullback_universalRigidifiedLineBundle_eq (𝟙 _)

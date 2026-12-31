@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Setoid.Partition
 public import TauCeti.Geometry.Manifold.Flow.Ordered
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.Topology.DiscreteQuotient
 import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Homogeneity
@@ -32,14 +33,14 @@ vanishes is an orbit (`TauCeti.LieAlgebroid.orbit_eq_singleton_of_anchor_apply_e
 flow fixes it, and since an integral curve through a zero of a vector field is constant, no other
 point flows to it.
 
-On a Hausdorff manifold without boundary, the flow laws of `TauCeti.flowOf` apply
+On a Hausdorff manifold, the flow laws of `TauCeti.flowOf` apply
 (`TauCeti.neg_mem_flowDomain_flowOf`, `TauCeti.flowOf_neg_flowOf`). A step along the flow of `ρ(a)`
 for a time `t` of the flow domain is then undone by the flow for time `-t`, which is again in the
 flow domain, so the orbit of `x` consists of the points reached from `x` by finitely many
 successive flows (`TauCeti.LieAlgebroid.mem_orbit_iff_reflTransGen`). Each trajectory is continuous
 on the times of the flow domain, so the trajectory segments joining these points show that orbits
-are connected (`TauCeti.LieAlgebroid.isConnected_orbit`). If moreover the anchors of finitely many
-sections span the tangent space at `x`, the orbit of `x` is a neighbourhood of `x`
+are connected (`TauCeti.LieAlgebroid.isConnected_orbit`). If the manifold is boundaryless and the
+anchors of finitely many sections span the tangent space at `x`, the orbit is a neighbourhood of `x`
 (`TauCeti.LieAlgebroid.orbit_mem_nhds_of_span_eq_top`). Multiplied by a bump function at `x`, the
 sections keep their anchors at `x` and have complete anchors, whose composite flow
 `t ↦ φ^ρ(a 0)_(t 0) ∘ ⋯ ∘ φ^ρ(a (k-1))_(t (k-1)) x` is a submersion at `t = 0`.
@@ -48,7 +49,9 @@ For a smooth Lie algebroid of finite rank over a finite-dimensional Hausdorff ma
 boundary, the orbit theorem shows that each orbit is an immersed submanifold whose tangent spaces
 are the anchor distribution `ρ(A)`. In that setting the anchor distribution is invariant under the
 flows (`TauCeti.LieAlgebroid.map_mfderiv_flowOf_anchorField`, in
-`TauCeti.Geometry.Manifold.LieAlgebroid.AnchorDistribution`). The orbit charts are not built here.
+`TauCeti.Geometry.Manifold.LieAlgebroid.AnchorDistribution`). Orbit charts, composite flows of
+anchors that are immersions tangent to the anchor distribution, are built in
+`TauCeti.Geometry.Manifold.LieAlgebroid.Orbit.Chart`.
 The two extreme cases of the theorem are proved directly:
 
 * if the anchor vanishes, every point is an orbit
@@ -79,10 +82,9 @@ The two extreme cases of the theorem are proved directly:
   vanishes is an orbit.
 * `TauCeti.LieAlgebroid.orbit_eq_singleton_of_anchor_eq_zero`: for zero anchor the orbits are
   points.
-* `TauCeti.LieAlgebroid.mem_orbit_iff_reflTransGen`: on a Hausdorff manifold without boundary, the
-  orbit of `x` consists of the points reached from `x` by piecewise flows.
-* `TauCeti.LieAlgebroid.isConnected_orbit`: on a Hausdorff manifold without boundary, orbits are
-  connected.
+* `TauCeti.LieAlgebroid.mem_orbit_iff_reflTransGen`: on a Hausdorff manifold, the orbit of `x`
+  consists of the points reached from `x` by piecewise flows.
+* `TauCeti.LieAlgebroid.isConnected_orbit`: on a Hausdorff manifold, orbits are connected.
 * `TauCeti.LieAlgebroid.orbit_mem_nhds_of_span_eq_top`: on a Hausdorff manifold without boundary,
   an orbit is a neighbourhood of each of its points at which the anchors of finitely many sections
   span the tangent space.
@@ -281,7 +283,7 @@ theorem orbit_eq_singleton_of_anchor_eq_zero {A : LieAlgebroid I F V} (hA : A.an
 
 section Flow
 
-variable [T2Space M] [BoundarylessManifold I M]
+variable [T2Space M]
 
 /-- A step of the orbit relation can be undone: running the flow of `ρ(a)` for time `-t` undoes
 running it for a time `t` of the flow domain. -/
@@ -290,7 +292,7 @@ theorem OrbitStep.symm {A : LieAlgebroid I F V} {x y : M} (h : A.OrbitStep x y) 
   have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
   obtain ⟨a, t, ht, rfl⟩ := A.orbitStep_iff.1 h
   have hv := (A.anchorField a).contMDiff.of_le (m := 1) (by simp)
-  exact A.orbitStep_iff.2 ⟨a, -t, neg_mem_flowDomain_flowOf hv ht, flowOf_neg_flowOf hv ht⟩
+  exact A.orbitStep_iff.2 ⟨a, -t, neg_mem_flowDomain_flowOf ht, flowOf_neg_flowOf hv ht⟩
 
 /-- **Orbits consist of the points reached by piecewise flows.** A point `y` lies in the orbit of
 `x` exactly when it is reached from `x` by finitely many successive flows of anchors of sections,
@@ -328,6 +330,16 @@ theorem isPreconnected_orbit (x : M) : IsPreconnected (A.orbit x) := by
 theorem isConnected_orbit (x : M) : IsConnected (A.orbit x) :=
   ⟨⟨x, A.mem_orbit_self x⟩, A.isPreconnected_orbit x⟩
 
+variable [BoundarylessManifold I M]
+
+/-- The anchor of a section with compact closed support is a complete vector field. -/
+theorem isCompleteVectorField_anchorField [CompleteSpace E] {a : Cₛ^∞⟮I; F, V⟯}
+    (ha : IsCompact a.tsupport) : IsCompleteVectorField (A.anchorField a) := by
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
+  exact isCompleteVectorField_of_isCompact_of_eq_zero_off
+    ((A.anchorField a).contMDiff.of_le (by simp)) ha fun z hz ↦ by
+      rw [anchorField_apply, a.eq_zero_of_notMem_tsupport hz, map_zero]
+
 /-- **An orbit is a neighbourhood of each point at which the anchors span.** Let the anchors of
 finitely many sections `a i` span the tangent space at `y`, so that the model space is
 finite-dimensional. Multiplying the sections by a smooth bump function at `y` keeps their anchors
@@ -352,9 +364,9 @@ theorem orbit_mem_nhds_of_span_eq_top {k : ℕ} {a : Fin k → Cₛ^∞⟮I; F, 
     simp only [b, anchorField_apply, ContMDiffSection.smul_apply]
     simp [g]
   have hc (i : Fin k) : IsCompleteVectorField (A.anchorField (b i)) :=
-    isCompleteVectorField_of_isCompact_of_eq_zero_off
-      ((A.anchorField (b i)).contMDiff.of_le (by simp)) χ.hasCompactSupport fun z hz ↦ by
-        rw [hb, image_eq_zero_of_notMem_tsupport hz, zero_smul]
+    A.isCompleteVectorField_anchorField (ContMDiffSection.mem_compactlySupported.1
+      (ContMDiffSection.smul_function_mem_compactlySupported_of_hasCompactSupport g
+        χ.hasCompactSupport (a i)))
   obtain ⟨U, hU, hyU, σ, -, -, hσ⟩ := (eventually_isSubmersionAt_orderedFlowOf_comp
     (J := 𝓘(ℝ, ℝ)) le_top (fun i ↦ (A.anchorField (b i)).contMDiff) hc
     (contMDiff_const (c := y)) (z := (0 : ℝ))

@@ -30,7 +30,12 @@ these prescriptions with splitting at 2 and any further finite set of primes.
 
 For the second twist in Skinner's argument, a splitting condition on the twisting
 discriminant suffices to preserve the original local classes. We identify this condition
-on the fundamental-discriminant character with squareness in the local field.
+on the fundamental-discriminant character with squareness in the local field. Consequently
+(`Int.IsFundamentalDiscr.mul_neg_mod_eight_eq_one_isSquare_div`), if a positive fundamental
+discriminant `δ`, coprime to `D₀`, splits at `2` and at the primes carrying the prescriptions, the
+product `D₀ δ` is again a negative fundamental discriminant `≡ 1 (mod 8)` with the local square
+classes and the split primes of `D₀`. Coprimality follows when every prime dividing `D₀` splits in
+`δ`.
 
 ## References
 
@@ -123,6 +128,11 @@ theorem infinite_isFundamentalDiscr_isSquare_div (S : Finset Nat.Primes)
   have : q ≤ D.natAbs := Nat.le_of_dvd (Int.natAbs_pos.mpr hD.ne_zero) (Int.natCast_dvd.mp hdvd)
   omega
 
+/-- There are infinitely many fundamental discriminants. -/
+theorem infinite_setOf_isFundamentalDiscr : {D : ℤ | D.IsFundamentalDiscr}.Infinite := by
+  refine Set.Infinite.mono ?_ (infinite_isFundamentalDiscr_isSquare_div ∅ (fun _ ↦ 1) 1)
+  exact fun _ h ↦ h.1
+
 /-- At any rational prime, the splitting condition on the discriminant character is
 equivalent to the discriminant being a square in the local field. -/
 theorem fundamentalDiscriminantChar_eq_one_iff_isSquare {D : ℤ} (hD : D.IsFundamentalDiscr)
@@ -191,5 +201,39 @@ theorem infinite_isFundamentalDiscr_neg_mod_eight_eq_one_isSquare_div (S T : Fin
     simpa [two] using hsplit two (Finset.mem_insert_self _ _)
   · intro p hp
     simpa [b, hp] using hloc p (Finset.mem_union_left _ hp)
+
+/-- **The second discriminant of a locally prescribed quadratic twist.** Let `D₀` be a negative
+fundamental discriminant with `D₀ ≡ 1 (mod 8)`, square class `a p` at every prime `p ∈ S`, and
+every prime of `T` split, as provided by
+`infinite_isFundamentalDiscr_neg_mod_eight_eq_one_isSquare_div`. Let `δ` be a positive
+fundamental discriminant coprime to `D₀`, in which `2` and every prime of `S` and of `T` split.
+Then `D₀ δ` satisfies the same conditions: it is a negative fundamental discriminant with
+`D₀ δ ≡ 1 (mod 8)`, square class `a p` at every prime `p ∈ S`, and every prime of `T` split.
+Coprimality holds as soon as every prime dividing `D₀` splits in `δ`
+(`Int.IsFundamentalDiscr.isCoprime_of_forall_prime_dvd_fundamentalDiscriminantChar_ne_zero`). -/
+theorem _root_.Int.IsFundamentalDiscr.mul_neg_mod_eight_eq_one_isSquare_div
+    {S T : Finset Nat.Primes} {a : ∀ p : Nat.Primes, ℚ_[p]ˣ} {D₀ δ : ℤ}
+    (hD₀ : D₀.IsFundamentalDiscr) (hneg : D₀ < 0)
+    (h8 : D₀ % 8 = 1) (hD₀S : ∀ p ∈ S, IsSquare ((D₀ : ℚ_[p]) / (a p : ℚ_[p])))
+    (hD₀T : ∀ p ∈ T, fundamentalDiscriminantChar D₀ hD₀ (p : ℕ) = 1)
+    (hδ : δ.IsFundamentalDiscr) (hpos : 0 < δ) (hcop : IsCoprime D₀ δ)
+    (hδ₂ : fundamentalDiscriminantChar δ hδ 2 = 1)
+    (hδS : ∀ p ∈ S, fundamentalDiscriminantChar δ hδ (p : ℕ) = 1)
+    (hδT : ∀ p ∈ T, fundamentalDiscriminantChar δ hδ (p : ℕ) = 1) :
+    D₀ * δ < 0 ∧ D₀ * δ % 8 = 1 ∧
+      (∀ p ∈ S, IsSquare (((D₀ * δ : ℤ) : ℚ_[p]) / (a p : ℚ_[p]))) ∧
+      ∃ hD : (D₀ * δ).IsFundamentalDiscr,
+        ∀ p ∈ T, fundamentalDiscriminantChar (D₀ * δ) hD (p : ℕ) = 1 := by
+  refine ⟨mul_neg_of_neg_of_pos hneg hpos, ?_, fun p hp ↦ ?_, hD₀.mul hδ hcop, fun p hp ↦ ?_⟩
+  · rw [Int.mul_emod, h8, (fundamentalDiscriminantChar_two_eq_one_iff hδ).mp hδ₂]
+    rfl
+  · -- `δ` is a nonzero square in `ℚ_p`, since `p` splits in `δ`
+    rw [Int.cast_mul, mul_div_right_comm,
+      (Int.cast_ne_zero.mpr hδ.ne_zero).isUnit.isSquare_mul_iff_right
+        ((fundamentalDiscriminantChar_eq_one_iff_isSquare hδ).mp (hδS p hp))]
+    exact hD₀S p hp
+  · have h := fundamentalDiscriminantChar_mul hD₀ hδ hcop (p : ℕ)
+    simp only [Int.cast_natCast] at h
+    rw [h, hD₀T p hp, hδT p hp, mul_one]
 
 end TauCeti.Multiquadratic

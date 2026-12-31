@@ -15,6 +15,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Tactic.Module
+import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 
 /-!
 # Weights and highest vectors for U_q(sl₂)
@@ -81,14 +82,14 @@ theorem weight_ne_zero {μ : ℂ} {v : V} (hv : v ∈ weightSpace q V μ) (hv0 :
 /-- On a vector of weight `μ`, the generator `K⁻¹` acts by `μ⁻¹`. -/
 theorem kInv_smul_of_mem_weightSpace {μ : ℂ} {v : V} (hv : v ∈ weightSpace q V μ) :
     kInv q • v = μ⁻¹ • v := by
-  have hv' : v = μ • kInv q • v := by
-    rw [← smul_comm, ← mem_weightSpace_iff.mp hv, smul_smul, kInv_mul_k, one_smul]
-  rcases eq_or_ne μ 0 with rfl | hμ
-  · rw [zero_smul] at hv'
-    simp [hv']
-  · calc
-      kInv q • v = μ⁻¹ • μ • kInv q • v := by rw [smul_smul, inv_mul_cancel₀ hμ, one_smul]
-      _ = μ⁻¹ • v := by rw [← hv']
+  let g : LinearMap.GeneralLinearGroup ℂ V :=
+    Units.map (Algebra.lsmul ℂ ℂ V : UqSl2 q →ₐ[ℂ] _).toMonoidHom (kUnit q)
+  have hinv : (Algebra.lsmul ℂ ℂ V (kInv q)).eigenspace μ⁻¹ = weightSpace q V μ := by
+    simpa only [g, Units.coe_map_inv, Units.coe_map,
+      val_inv_kUnit, val_kUnit, weightSpace_def, Module.End.eigenspace] using!
+      LinearMap.GeneralLinearGroup.genEigenspace_inv g μ 1
+  rw [← hinv] at hv
+  exact Module.End.mem_eigenspace_iff.mp hv
 
 /-- An element `a` with `K a = c (a K)` maps the `μ`-weight space into the `c μ`-weight space. -/
 theorem smul_mem_weightSpace_of_k_mul {a : UqSl2 q} {c μ : ℂ} (ha : k q * a = c • (a * k q))

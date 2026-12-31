@@ -52,6 +52,9 @@ conjugate of `P`, since by the Mackey formula the other summands of `Tr_P^G(a)` 
 * `TauCeti.IsPrimitiveIdempotent.exists_isDefectGroup`: so does every primitive idempotent of
   `R[G]^G`.
 * `TauCeti.IsBlockIdempotent.exists_isDefectGroup`: so does every block idempotent of `R[G]`.
+* `TauCeti.isDefectGroup_iff_sylow_of_forall_brauerProjection_ne_zero`: if `Br_S(e) ≠ 0` at every
+  Sylow `p`-subgroup `S`, the defect groups of `e` are the Sylow `p`-subgroups;
+  `TauCeti.isDefectGroup_one_iff`: this holds for `e = 1`.
 * `TauCeti.exists_minimal_mem_relTraceIdeal`: every `x ∈ R[G]^G` has a subgroup `P` minimal
   with `x ∈ Tr_P^G(R[G]^P)`.
 * `TauCeti.isPGroup_of_minimal_mem_relTraceIdeal`: in characteristic `p`, a subgroup `P` minimal
@@ -66,6 +69,10 @@ conjugate of `P`, since by the Mackey formula the other summands of `Tr_P^G(a)` 
   conjugates of a minimal trace subgroup, are exactly the minimal trace subgroups, and are
   conjugate; `TauCeti.IsBlockIdempotent.isDefectGroup_iff_minimal` and
   `TauCeti.IsBlockIdempotent.isDefectGroup_conj` state the last two for block idempotents.
+* `TauCeti.brauerProjection_ne_zero_iff_exists_le_conj`,
+  `TauCeti.IsBlockIdempotent.brauerProjection_ne_zero_iff_exists_le_conj`: for a defect group `D`
+  of such an idempotent `e`, a `p`-subgroup `Q` has `Br_Q(e) ≠ 0` exactly when it lies in a
+  conjugate of `D`.
 
 ## References
 
@@ -173,6 +180,26 @@ theorem IsBlockIdempotent.exists_isDefectGroup (p : ℕ)
     {b : Subalgebra.center R (MonoidAlgebra R G)} (hb : IsBlockIdempotent b) :
     ∃ D, IsDefectGroup R p (b : MonoidAlgebra R G) D :=
   TauCeti.exists_isDefectGroup p fun h => hb.ne_zero (Subtype.ext h)
+
+/-- **Sylow subgroups as defect groups.** If `Br_S(e) ≠ 0` at every Sylow `p`-subgroup `S` of `G`,
+then the defect groups of `e` are exactly the Sylow `p`-subgroups. -/
+theorem isDefectGroup_iff_sylow_of_forall_brauerProjection_ne_zero {p : ℕ} {e : MonoidAlgebra R G}
+    (he : ∀ S : Sylow p G, brauerProjection (S : Subgroup G) e ≠ 0) {D : Subgroup G} :
+    IsDefectGroup R p e D ↔ ∃ S : Sylow p G, D = S := by
+  refine ⟨fun hD => ?_, ?_⟩
+  · obtain ⟨S, hS⟩ := hD.isPGroup.exists_le_sylow
+    exact ⟨S, ((isDefectGroup_iff.1 hD).2.2 S S.isPGroup (he S) hS).symm⟩
+  · rintro ⟨S, rfl⟩
+    exact isDefectGroup_iff.2 ⟨S.isPGroup, he S, fun Q hQ _ hSQ =>
+      (S.maximal_isPGroup.eq_of_le hQ hSQ).symm⟩
+
+/-- The defect groups of `1 ∈ R[G]` at `p` are the Sylow `p`-subgroups of `G`, since `Br_P(1) = 1`
+for every `P`. The characteristic of `R` plays no role. -/
+theorem isDefectGroup_one_iff [Nontrivial R] {p : ℕ} {D : Subgroup G} :
+    IsDefectGroup R p (1 : MonoidAlgebra R G) D ↔ ∃ S : Sylow p G, D = S :=
+  isDefectGroup_iff_sylow_of_forall_brauerProjection_ne_zero fun _ => by
+    rw [brauerProjection_one]
+    exact one_ne_zero
 
 end DefectGroup
 
@@ -360,6 +387,17 @@ theorem isDefectGroup_conj (he : IsPrimitiveIdempotent e) {D D' : Subgroup G}
     ∃ g : G, D' = MulAut.conj g • D :=
   (isDefectGroup_iff_exists_eq_conj he ((isDefectGroup_iff_minimal he).1 hD)).1 hD'
 
+/-- **The `p`-subgroups detecting an idempotent.** Let `D` be a defect group of a primitive
+idempotent `e` of `R[G]^G = Z(R[G])`, with `R` an Artinian ring of characteristic `p`. A
+`p`-subgroup `Q` has `Br_Q(e) ≠ 0` exactly when it lies in a conjugate of `D`. -/
+theorem brauerProjection_ne_zero_iff_exists_le_conj (he : IsPrimitiveIdempotent e)
+    {D Q : Subgroup G} (hD : IsDefectGroup R p (e : MonoidAlgebra R G) D) (hQ : IsPGroup p Q) :
+    brauerProjection Q (e : MonoidAlgebra R G) ≠ 0 ↔ ∃ g : G, Q ≤ MulAut.conj g • D := by
+  refine ⟨exists_le_conj_of_mem_relTraceIdeal ((isDefectGroup_iff_minimal he).1 hD).prop hQ,
+    fun ⟨g, hg⟩ ↦ brauerProjection_ne_zero_of_le hg ?_⟩
+  exact (hD.conj (mem_conjInvariants_iff.1 e.property g
+    (Subgroup.mem_top g))).brauerProjection_ne_zero
+
 namespace IsBlockIdempotent
 
 variable {b : Subalgebra.center R (MonoidAlgebra R G)}
@@ -383,6 +421,15 @@ theorem isDefectGroup_conj (hb : IsBlockIdempotent b) {D D' : Subgroup G}
     (hD' : IsDefectGroup R p (b : MonoidAlgebra R G) D') :
     ∃ g : G, D' = MulAut.conj g • D :=
   TauCeti.isDefectGroup_conj hb.isPrimitiveIdempotent_conjInvariants hD hD'
+
+/-- **The `p`-subgroups detecting a block.** Let `D` be a defect group of a block idempotent `e_B`
+of `R[G]`, with `R` an Artinian ring of characteristic `p`. A `p`-subgroup `Q` has `Br_Q(e_B) ≠ 0`
+exactly when it lies in a conjugate of `D`. -/
+theorem brauerProjection_ne_zero_iff_exists_le_conj (hb : IsBlockIdempotent b) {D Q : Subgroup G}
+    (hD : IsDefectGroup R p (b : MonoidAlgebra R G) D) (hQ : IsPGroup p Q) :
+    brauerProjection Q (b : MonoidAlgebra R G) ≠ 0 ↔ ∃ g : G, Q ≤ MulAut.conj g • D :=
+  TauCeti.brauerProjection_ne_zero_iff_exists_le_conj hb.isPrimitiveIdempotent_conjInvariants
+    hD hQ
 
 end IsBlockIdempotent
 

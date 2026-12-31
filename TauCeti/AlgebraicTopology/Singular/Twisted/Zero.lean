@@ -454,17 +454,17 @@ lemma range_simplexMap_subset_range_of_ne_zero_simplex₁ {x y : X} (q : Path x 
   -- `simplexMap` evaluates the singular simplex at the unlifted point.
   exact ⟨_, (congr($(toSSetObjEquiv_simplex₁ _) p.down)).symm⟩
 
-/-- A chain supported on the singular vertex at a point of a path only has nonzero coefficients on
-simplices whose image lies in the image of the path. -/
-lemma range_simplexMap_subset_range_of_ne_zero_vertex {x y : X} (q : Path x y)
+/-- A chain supported on the singular vertex at a point `x` only has nonzero coefficients on
+simplices whose image is `{x}`. In particular, if `x` lies on a path, the image of such a simplex
+lies in the image of the path. -/
+lemma range_simplexMap_eq_singleton_of_ne_zero_vertex {x : X}
     {σ : (TopCat.toSSet.obj X) _⦋0⦌}
     {a : L.obj (initialVertex (TopCat.toSSetObj₀Equiv.symm x))}
     (hσ : (twistedChainComplexCoeff L σ).hom
       ((ιTwistedChainComplex L 0 (TopCat.toSSetObj₀Equiv.symm x)).hom a) ≠ 0) :
-    Set.range (simplexMap σ) ⊆ Set.range q := by
+    Set.range (simplexMap σ) = {x} := by
   obtain rfl := eq_of_twistedChainComplexCoeff_ιTwistedChainComplex_ne_zero L hσ
-  rintro _ ⟨_, rfl⟩
-  exact ⟨0, q.source⟩
+  exact Set.range_eq_singleton_iff.2 fun _ ↦ TopCat.simplexMap_toSSetObj₀Equiv_symm_apply _ _
 
 section Constant
 

@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ScalarUnitIso
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.BaseChange
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison
+public import TauCeti.Algebra.Category.ModuleCat.Basic
+import TauCeti.Algebra.Category.ModuleCat.ModuleCoeff
 
 /-!
 # Base-change transport for `Ext` comparison maps
@@ -60,7 +62,7 @@ theorem extComparisonLinearMap_comp_extBaseChange
   refine TensorProduct.ext' fun m x ↦ (ExtWithAction.toExt _).injective ?_
   simp only [LinearMap.comp_apply, LinearMap.lTensor_tmul, extComparisonLinearMap_apply,
     extBaseChange_tmul]
-  exact extComparison_comp_mk₀ φ (whiskerLeft_tensorLeftMk_comp_moduleCoeffMap m β) α
+  exact extComparison_comp_mk₀ φ (whiskerLeft_tensorLeftMk_comp_whiskerModuleCoeff m β) α
     (ExtWithAction.toExt _ x)
 
 /-- If the `Ext` comparison map for `β` is bijective and `extBaseChange M` is bijective on source
@@ -73,9 +75,7 @@ theorem IsExtComparisonBijective.tensorLeft
     (hN : ∀ n, Function.Bijective (extBaseChange.{t} M N Φ n))
     (hN' : ∀ n, Function.Bijective (extBaseChange.{t'} M N' Φ' n)) :
     IsExtComparisonBijective.{t, t'} φ
-      (moduleCoeffMap
-        ((Functor.associator φ Φ (MonoidalCategory.tensorLeft (ModuleCat.of S M))).inv ≫
-          whiskerRight β (MonoidalCategory.tensorLeft (ModuleCat.of S M)))) α := by
+      (whiskerModuleCoeff (MonoidalCategory.tensorLeft (ModuleCat.of S M)) β) α := by
   rw [isExtComparisonBijective_moduleCoeffMap_iff] at hβ ⊢
   intro n
   have hten : Function.Bijective (LinearMap.lTensor M (extComparisonLinearMap.{t, t'} β α n)) :=
@@ -106,15 +106,13 @@ theorem IsExtComparisonBijective.tensorLeft_of_comp_eq_smul_id
             (B ⋙ Q ⋙ MonoidalCategory.tensorLeft (ModuleCat.of S K))).inv ≫
           whiskerRight β (B ⋙ Q ⋙ MonoidalCategory.tensorLeft (ModuleCat.of S K))))
       α := by
-  let U := ModuleCat.tensorLeftIsoOfCompEqSmul hτ Q u v huv hvu
-  refine (isExtComparisonBijective_iff_of_coeff_iso
-    (isoWhiskerRight (ψ.isoWhiskerLeft U) (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}))
-    (isoWhiskerRight (ψ'.isoWhiskerLeft U) (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}))
-    ?_).mp (hβ.tensorLeft K hN hN')
-  ext A x
-  simp only [NatTrans.comp_app, whiskerLeft_app, isoWhiskerRight_hom, Functor.isoWhiskerLeft_hom,
-    whiskerRight_app, Functor.associator_inv_app, Category.id_comp, ← Functor.map_comp]
-  exact congrArg (fun f ↦ (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w}).map f x)
-    (U.hom.naturality (β.app A))
+  have h := hβ.tensorLeft K hN hN'
+  rw [whiskerModuleCoeff_associator_inv_comp_whiskerRight,
+    moduleCoeffMap_associator_inv_comp_whiskerRight] at h
+  rw [moduleCoeffMap_associator_inv_comp_whiskerRight]
+  exact (isExtComparisonBijective_whiskerRight_iff_of_iso
+    (isoWhiskerRight (Functor.associator P Q _ ≪≫
+      ModuleCat.tensorLeftIsoOfCompEqSmul hτ Q u v huv hvu)
+        (forget₂ (ModuleCat.{w} S) AddCommGrpCat.{w})) β α).mp h
 
 end CategoryTheory.Functor

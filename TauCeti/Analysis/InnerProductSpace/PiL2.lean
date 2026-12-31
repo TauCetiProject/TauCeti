@@ -106,6 +106,8 @@ Borel measurable structure on the scalar field.
   `𝕜 × 𝕜ⁿ`.
 * `EuclideanSpace.inner_consEquivL_zero`: the inner product with a vector `(0, ν)` of
   `𝕜 × 𝕜ⁿ` only sees the last `n` coordinates.
+* `EuclideanSpace.matrix_ext_consEquivL`: two matrices with `n + 1` columns agree when they agree
+  on the coordinates of all vectors `(t, x)` of `𝕜 × 𝕜ⁿ`.
 * `EuclideanSpace.consPiEquivL`: the same splitting onto `𝕜 × (Fin n → 𝕜)`, linear over any ring of
   scalars acting on `𝕜`.
 * `TauCeti.euclideanPlaneEquivProdL`: the coordinates of the real Euclidean plane as a
@@ -146,14 +148,13 @@ Borel measurable structure on the scalar field.
   extracts the `i`-th coordinate inner product.
 * `PiLp.norm_sq_eq_sum_inner`: the squared norm of an element of a finite Hilbert sum is the sum
   of the inner products of its components with themselves.
+* `PiLp.norm_sum_inner_le`: the Cauchy-Schwarz inequality for two finite families of vectors.
 * `PiLp.adjoint_singleCLM`, `PiLp.adjoint_proj`: the coordinate inclusion into a Hilbert sum and
   the coordinate projection are adjoint to each other.
 * `LinearIsometry.adjoint_piLpExtendByZero_apply`: the adjoint of the zero extension along an
   embedding `f : ι ↪ κ` reads off the coordinates in the range of `f`.
 * `EuclideanSpace.basisFun_toBasis_constrL_apply`:
   `(EuclideanSpace.basisFun ι 𝕜).toBasis.constrL y g` expands as `∑ i, g i • y i`.
-* `EuclideanSpace.truncVec` and `EuclideanSpace.tailVec`: coordinatewise truncation to `[-t, t]`
-  and its complementary tail on `EuclideanSpace ℝ ι`.
 * `LinearIsometryEquiv.submodulePiLp_orthogonalProjectionOnto`,
   `LinearIsometryEquiv.map_starProjection_apply`, and
   `LinearIsometryEquiv.mem_orthogonal_iff_forall_mem_orthogonal`: coordinatewise orthogonal
@@ -621,6 +622,21 @@ theorem consEquivL_symm_single_succ {n : ℕ} (j : Fin n) (a : 𝕜) :
 theorem inner_consEquivL {n : ℕ} (z w : 𝕜 × EuclideanSpace 𝕜 (Fin n)) :
     inner 𝕜 (consEquivL 𝕜 n z) (consEquivL 𝕜 n w) = inner 𝕜 z.1 w.1 + inner 𝕜 z.2 w.2 := by
   simp [PiLp.inner_apply, Fin.sum_univ_succ]
+
+/-- The dot product of the coordinates of two vectors of `𝕜ⁿ⁺¹ = 𝕜 × 𝕜ⁿ` is the sum of the
+product of the first coordinates and the dot product of the others. -/
+theorem consEquivL_dotProduct {n : ℕ} (z w : 𝕜 × EuclideanSpace 𝕜 (Fin n)) :
+    WithLp.ofLp (consEquivL 𝕜 n z) ⬝ᵥ WithLp.ofLp (consEquivL 𝕜 n w) =
+      z.1 * w.1 + WithLp.ofLp z.2 ⬝ᵥ WithLp.ofLp w.2 := by
+  simp [dotProduct, Fin.sum_univ_succ]
+
+/-- Two matrices with `n + 1` columns agree when they agree on the coordinates of all vectors
+`(t, x)` of `𝕜 × 𝕜ⁿ`. -/
+theorem matrix_ext_consEquivL {m : Type*} {n : ℕ} {A B : Matrix m (Fin (n + 1)) 𝕜}
+    (h : ∀ z, A.mulVec (WithLp.ofLp (consEquivL 𝕜 n z)) =
+      B.mulVec (WithLp.ofLp (consEquivL 𝕜 n z))) : A = B := by
+  refine Matrix.mulVec_injective (funext fun x ↦ ?_)
+  simpa using h ((consEquivL 𝕜 n).symm (WithLp.toLp 2 x))
 
 /-- The inner product of `y ∈ 𝕜ⁿ⁺¹ = 𝕜 × 𝕜ⁿ` with a vector `(0, ν)` only sees the last `n`
 coordinates of `y`. -/
@@ -1230,6 +1246,15 @@ components with themselves: `‖x‖² = ∑ᵢ ⟪xᵢ, xᵢ⟫`. -/
 theorem norm_sq_eq_sum_inner (x : PiLp 2 F) : (‖x‖ : 𝕜) ^ 2 = ∑ i, ⟪x i, x i⟫_𝕜 :=
   (inner_self_eq_norm_sq_to_K x).symm.trans (PiLp.inner_apply x x)
 
+omit [DecidableEq ι] in
+/-- The Cauchy-Schwarz inequality for finite families of vectors:
+`‖∑ᵢ ⟪uᵢ, vᵢ⟫‖ ≤ (∑ᵢ ‖uᵢ‖²)^(1/2) (∑ᵢ ‖vᵢ‖²)^(1/2)`, where the right side is written with the norms
+of `u` and `v` in the finite Hilbert sum. -/
+theorem norm_sum_inner_le (u v : ∀ i, F i) :
+    ‖∑ i, ⟪u i, v i⟫_𝕜‖ ≤ ‖WithLp.toLp 2 u‖ * ‖WithLp.toLp 2 v‖ := by
+  simpa only [PiLp.inner_apply] using
+    norm_inner_le_norm (𝕜 := 𝕜) (WithLp.toLp 2 u) (WithLp.toLp 2 v)
+
 section Adjoint
 
 /-! These are stated for a constant family `fun _ ↦ H`: for a dependent family `F`, the coordinate
@@ -1285,61 +1310,6 @@ theorem adjoint_piLpExtendByZero_castLEEmb_apply (hm : m ≤ n) (x : EuclideanSp
       take hm x := by
   ext i
   simp [take_apply]
-
-end EuclideanSpace
-
-namespace EuclideanSpace
-
-section Truncation
-
-variable {ι : Type*}
-
-/-- Coordinatewise truncation of a real Euclidean vector to `[-t, t]`. -/
-def truncVec (t : ℝ) (g : EuclideanSpace ℝ ι) : EuclideanSpace ℝ ι :=
-  PiLp.coordIndicator {r : ℝ | |r| ≤ t} g
-
-/-- Defining formula for `EuclideanSpace.truncVec`. -/
-theorem truncVec_def (t : ℝ) (g : EuclideanSpace ℝ ι) :
-    truncVec t g = PiLp.coordIndicator {r : ℝ | |r| ≤ t} g :=
-  (rfl)
-
-/-- Coordinatewise tail of a real Euclidean vector outside `[-t, t]`. -/
-def tailVec (t : ℝ) (g : EuclideanSpace ℝ ι) : EuclideanSpace ℝ ι :=
-  PiLp.coordIndicator {r : ℝ | t < |r|} g
-
-/-- Defining formula for `EuclideanSpace.tailVec`. -/
-theorem tailVec_def (t : ℝ) (g : EuclideanSpace ℝ ι) :
-    tailVec t g = PiLp.coordIndicator {r : ℝ | t < |r|} g :=
-  (rfl)
-
-@[simp]
-theorem truncVec_apply (t : ℝ) (g : EuclideanSpace ℝ ι) (i : ι) :
-    truncVec t g i = if |g i| ≤ t then g i else 0 := by
-  simp [truncVec, Set.indicator_apply]
-
-@[simp]
-theorem tailVec_apply (t : ℝ) (g : EuclideanSpace ℝ ι) (i : ι) :
-    tailVec t g i = if t < |g i| then g i else 0 := by
-  simp [tailVec, Set.indicator_apply]
-
-/-- Splitting a real Euclidean vector into its coordinatewise truncation and tail. -/
-theorem truncVec_add_tailVec (t : ℝ) (g : EuclideanSpace ℝ ι) :
-    truncVec t g + tailVec t g = g := by
-  have hcompl : {r : ℝ | |r| ≤ t}ᶜ = {r : ℝ | t < |r|} := by
-    ext r
-    simp [not_le]
-  simpa only [truncVec, tailVec, hcompl] using
-    PiLp.coordIndicator_add_compl {r : ℝ | |r| ≤ t} g
-
-/-- Each coordinate of `EuclideanSpace.truncVec t g` has absolute value at most `t` when `0 ≤ t`. -/
-theorem abs_truncVec_apply_le {t : ℝ} (ht : 0 ≤ t) (g : EuclideanSpace ℝ ι) (i : ι) :
-    |truncVec t g i| ≤ t := by
-  simp only [truncVec_apply]
-  split_ifs with h
-  · exact h
-  · simpa using ht
-
-end Truncation
 
 end EuclideanSpace
 

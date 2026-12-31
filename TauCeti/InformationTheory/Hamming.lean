@@ -42,9 +42,13 @@ Two words that agree on a finite set `s` of coordinates are at distance at most
 
 The file also records that Hamming weight and distance on a function whose domain is a disjoint
 union split as sums over the two coordinate types, and that on `Fin (n + 1)` they split off the
-first coordinate (`TauCeti.hammingNorm_cons`, `TauCeti.hammingDist_cons`). Weight also splits
-over a retained coordinate set and its complement. These identities let constructions assembled
-from independent coordinate blocks reduce their Hamming data to the data of the blocks.
+first coordinate (`TauCeti.hammingNorm_cons`, `TauCeti.hammingDist_cons`). Weight is additive on
+concatenated words (`TauCeti.hammingNorm_append`), and also splits over a retained coordinate set
+and its complement. These identities let constructions assembled from independent coordinate blocks
+reduce their Hamming data to the data of the blocks.
+On a product of finite types, the weight is the sum of the row weights
+(`Function.hammingNorm_eq_sum_curry`). A lower bound on each nonzero row thus gives a
+lower bound on the total weight (`Function.card_filter_mul_le_hammingNorm_of_forall_curry`).
 
 It also proves that Hamming distance and Hamming weight are invariant under relabelling a finite
 coordinate type along an equivalence, and evaluates a product with one factor for agreements
@@ -128,6 +132,16 @@ theorem hammingDist_indicator_one [DecidableEq ι] (s t : Finset ι) :
       NeZero.ne' (1 : A)]
 
 end Finset
+
+/-- The Hamming weight of the indicator of the range of an injective family of coordinates is the
+number of members of the family. -/
+@[simp]
+theorem Function.Injective.hammingNorm_indicator_range_one {κ ι A : Type*} [Fintype κ] [Fintype ι]
+    [Zero A] [One A] [NeZero (1 : A)] [DecidableEq A] {v : κ → ι} (hv : Function.Injective v) :
+    hammingNorm ((Set.range v).indicator (1 : ι → A)) = Fintype.card κ := by
+  classical
+  rw [← Set.image_univ, ← Finset.coe_univ, ← Finset.coe_image, Finset.hammingNorm_indicator_one,
+    Finset.card_image_of_injective _ hv, Finset.card_univ]
 
 namespace TauCeti
 
@@ -361,6 +375,27 @@ theorem hammingNorm_sumElim {A : Type*} [Fintype ι] [Fintype κ] [DecidableEq A
     hammingNorm (Sum.elim x y) = hammingNorm x + hammingNorm y :=
   hammingNorm_sumRec (β := fun _ ↦ A) x y
 
+/-- The Hamming weight of an array is the sum of the Hamming weights of its rows. -/
+theorem _root_.Function.hammingNorm_eq_sum_curry {F U P : Type*} [Zero F] [Fintype U]
+    [Fintype P] (x : U × P → F) [DecidableEq F] :
+    hammingNorm x = ∑ u, hammingNorm (Function.curry x u) := by
+  simp only [hammingNorm, Finset.card_filter]
+  simp only [Function.curry_apply]
+  exact Fintype.sum_prod_type fun p ↦ if x p ≠ 0 then 1 else 0
+
+open Finset in
+/-- If every nonzero row has weight at least `d`, the weight of the array is at least
+the number of nonzero rows times `d`. -/
+theorem _root_.Function.card_filter_mul_le_hammingNorm_of_forall_curry
+    {F U P A : Type*} [Zero F] [Fintype U] [Fintype P] [NonAssocSemiring A] [Preorder A]
+    [AddLeftMono A] {d : A} (x : U × P → F) [DecidableEq F]
+    (h : ∀ u, Function.curry x u ≠ 0 → d ≤ hammingNorm (Function.curry x u)) :
+    (#{u | Function.curry x u ≠ 0} : A) * d ≤ hammingNorm x := by
+  rw [← nsmul_eq_mul, x.hammingNorm_eq_sum_curry,
+    ← sum_filter_of_ne (p := fun u ↦ Function.curry x u ≠ 0)
+      (fun _ _ hn ↦ hammingNorm_ne_zero_iff.mp hn), Nat.cast_sum]
+  exact card_nsmul_le_sum _ _ _ fun u hu ↦ h u (mem_filter.mp hu).2
+
 /-- The Hamming distance between two words on `Fin (n + 1)` is the distance between their tails,
 plus one if their first letters differ. -/
 theorem hammingDist_cons {n : ℕ} {X : Fin (n + 1) → Type*} [∀ i, DecidableEq (X i)]
@@ -385,6 +420,12 @@ theorem hammingNorm_cons {n : ℕ} {X : Fin (n + 1) → Type*} [∀ i, Zero (X i
     hammingNorm (Fin.cons a x : ∀ i, X i) = hammingNorm x + if a = 0 then 0 else 1 := by
   simp only [hammingNorm, Finset.card_filter, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
   by_cases h : a = 0 <;> simp [h, add_comm]
+
+/-- The Hamming weight of a concatenation of two words is the sum of their weights. -/
+@[simp]
+theorem hammingNorm_append {A : Type*} [Zero A] [DecidableEq A] {m n : ℕ} (x : Fin m → A)
+    (y : Fin n → A) : hammingNorm (Fin.append x y) = hammingNorm x + hammingNorm y := by
+  simp [hammingNorm, Finset.card_filter, Fin.sum_univ_add]
 
 /-- Hamming weight splits over a retained coordinate set and its complement. -/
 theorem hammingNorm_eq_domRestrict_add_domRestrict_compl {A : ι → Type*} [Fintype ι]

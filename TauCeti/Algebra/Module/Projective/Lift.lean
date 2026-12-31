@@ -9,15 +9,25 @@ public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
+public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Ideal.Span
 public import TauCeti.Algebra.Module.LinearMap.EndQuotient
-import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+import Mathlib.LinearAlgebra.Contraction
 import Mathlib.LinearAlgebra.Projection
+import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.RingTheory.Finiteness.Projective
+import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.Algebra.Module.Projective.LinearMap
+import TauCeti.LinearAlgebra.End.Idempotent
+import TauCeti.LinearAlgebra.Projection.LeftInverse
+import TauCeti.LinearAlgebra.TensorProduct.Hom
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Idempotent
 import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Jacobson.TNilpotent
 import TauCeti.RingTheory.QuotSMulTop
 
 /-!
@@ -58,15 +68,17 @@ is, because the lift of `M ⧸ r M` maps isomorphically onto `M`.
 * `TauCeti.exists_isIdempotentElem_endMapQ_eq`: idempotent endomorphisms of `N ⧸ r • N` lift to
   idempotent endomorphisms of `N`.
 * `TauCeti.exists_projective_quotient_smul_top_linearEquiv`: every direct summand of
-  `N ⧸ r • N` is the reduction of a projective submodule of `N`.
-* `TauCeti.exists_isIdempotentElem_endMapQ_eq_of_finite_free`: idempotents lift on reductions
-  of finite free modules over an adically complete commutative ring.
-* `TauCeti.exists_projective_lift_of_finite_free`: direct summands lift on reductions of finite
-  free modules over an adically complete commutative ring.
+  `N ⧸ r • N` is the reduction of a projective direct summand of `N`.
+* `Ideal.exists_isIdempotentElem_endMapQ_eq_of_finite_projective`: idempotents lift on
+  reductions of finite projective modules over an adically complete commutative ring.
+* `Ideal.exists_projective_lift_of_finite_projective`: direct summands lift on reductions
+  of finite projective modules over an adically complete commutative ring.
 * `TauCeti.exists_finite_projective_lift`: finite projective modules over `R ⧸ I` lift over an
   `I`-adically complete commutative ring.
 * `Module.finite_and_projective_of_quotient_smul_top`: over an `(r)`-adically complete ring, a
   separated module without `r`-torsion is finite projective when its reduction is.
+* `LinearMap.bijective_of_baseChange_bijective`: a map to a flat module is bijective if its
+  base change along a surjective ring map with nilpotent kernel is bijective.
 
 ## References
 
@@ -76,6 +88,8 @@ is, because the lift of `M ⧸ r M` maps isomorphically onto `M`.
 -/
 
 public section
+
+open scoped TensorProduct
 
 namespace TauCeti
 
@@ -101,108 +115,96 @@ theorem exists_isIdempotentElem_endMapQ_eq
     Submodule.mem_smul_pointwise_iff_exists]
   simp only [Submodule.mem_top, true_and]
 
-/-- The range of a lifted idempotent reduces onto the original split summand, with the
-expected kernel. This argument does not require the ambient module to be projective. -/
-private theorem exists_surjective_range_endMapQ {B N : Type*} [Ring B] [AddCommGroup N]
+/-- The range of a lifted idempotent reduces to the original split summand, compatibly with the
+inclusions. This is `LinearMap.IsIdempotentElem.quotSMulTopEquiv`, with the range of `i ∘ q`
+identified with `Y`; the ambient module need not be projective. -/
+private theorem exists_quotient_range_linearEquiv {B N : Type*} [Ring B] [AddCommGroup N]
     [Module B N] (J : Ideal B) {Y : Type*} [AddCommGroup Y] [Module B Y]
     {e : Module.End B N} (he : IsIdempotentElem e)
     (i : Y →ₗ[B] N ⧸ J • (⊤ : Submodule B N))
     (q : (N ⧸ J • (⊤ : Submodule B N)) →ₗ[B] Y)
     (hqi : q ∘ₗ i = LinearMap.id) (hee : Ideal.endMapQ J N e = i ∘ₗ q) :
-    ∃ f : LinearMap.range e →ₗ[B] Y,
-      Function.Surjective f ∧ LinearMap.ker f = J • ⊤ := by
-  have hqi' (y : Y) : q (i y) = y := LinearMap.congr_fun hqi y
-  have hred (x : N) : i (q (Submodule.Quotient.mk x)) = Submodule.Quotient.mk (e x) := by
-    rw [← Ideal.endMapQ_mk, hee, LinearMap.comp_apply]
-  have hfix (x : LinearMap.range e) : e x = x :=
-    (LinearMap.IsIdempotentElem.mem_range_iff he).mp x.property
-  let f : LinearMap.range e →ₗ[B] Y :=
-    q ∘ₗ (J • (⊤ : Submodule B N)).mkQ ∘ₗ (LinearMap.range e).subtype
-  have hle : J • (⊤ : Submodule B (LinearMap.range e)) ≤ LinearMap.ker f :=
-    Submodule.smul_le.mpr fun a ha x _ ↦ by
-      rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.comp_apply, Submodule.subtype_apply,
-        Submodule.coe_smul, Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).mpr
-          (Submodule.smul_mem_smul ha Submodule.mem_top), map_zero]
-  have hker : LinearMap.ker f ≤ J • ⊤ := by
-    intro x hx
-    have hx' : q (Submodule.Quotient.mk (x : N)) = 0 := by simpa [f] using hx
-    have hx0 : (x : N) ∈ J • (⊤ : Submodule B N) := by
-      rw [← Submodule.Quotient.mk_eq_zero, ← hfix x, ← hred, hx', map_zero]
-    have := Submodule.smul_top_le_comap_smul_top J e.rangeRestrict hx0
-    have he' : e.rangeRestrict (x : N) = x := Subtype.ext (hfix x)
-    simpa only [Submodule.mem_comap, he'] using this
-  refine ⟨f, ?_, le_antisymm hker hle⟩
-  intro y
-  obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _ (i y)
-  refine ⟨⟨e n, LinearMap.mem_range_self e n⟩, ?_⟩
-  simp [f, ← hred, hn, hqi']
+    ∃ g : (LinearMap.range e ⧸ J • (⊤ : Submodule B (LinearMap.range e))) ≃ₗ[B] Y,
+      ∀ x : LinearMap.range e, i (g (Submodule.Quotient.mk x)) = Submodule.Quotient.mk (x : N) := by
+  have hi : Function.Injective i := LinearMap.injective_of_comp_eq_id _ _ hqi
+  have h : (i ∘ₗ q) ∘ₗ (J • (⊤ : Submodule B N)).mkQ = (J • (⊤ : Submodule B N)).mkQ ∘ₗ e :=
+    LinearMap.ext fun x ↦ by rw [← hee]; exact Ideal.endMapQ_mk ..
+  let c := (LinearEquiv.ofInjective i hi).trans
+    (LinearEquiv.ofEq _ _ (LinearMap.range_comp_of_comp_eq_id hqi).symm)
+  have hc (y : Y) : (c y : N ⧸ J • (⊤ : Submodule B N)) = i y := by simp [c]
+  refine ⟨(LinearMap.IsIdempotentElem.quotSMulTopEquiv he h).trans c.symm, fun x ↦ ?_⟩
+  rw [← LinearMap.IsIdempotentElem.coe_quotSMulTopEquiv_mk he h x, LinearEquiv.trans_apply,
+    ← hc, c.apply_symm_apply]
 
 /-- **Direct summands lift from the reduction modulo `r`.** Let `N` be a projective `A`-module
 whose endomorphism ring is `(r)`-adically complete, and let `Y` be a direct summand of
 `N ⧸ r • N`, given by maps `i : Y → N ⧸ r • N` and `q : N ⧸ r • N → Y` with `q ∘ i = id`. Then
-`Y ≃ X ⧸ r • X` for a projective submodule `X` of `N`, namely the range of an idempotent lifting
-`i ∘ q`.
+`Y ≃ X ⧸ r • X` for a projective direct summand `X` of `N`, namely the range of an idempotent
+lifting `i ∘ q`, and `i` becomes the map `X ⧸ r • X → N ⧸ r • N` induced by the inclusion.
 
-In particular, when `A` is finite over `R`, a finitely generated projective module over `A ⧸ r A`,
-which is a direct summand of the reduction of a finitely generated free `A`-module, is the reduction
-of a projective `A`-module, finitely generated when `R` is Noetherian. -/
+In particular, when `A` is finite over `R` and `R` is Noetherian and `(r)`-adically complete, so
+that the completeness hypothesis holds for a finitely generated free `A`-module `N`, a finitely
+generated projective module over `A ⧸ r A`, which is a direct summand of the reduction of such an
+`N`, is the reduction of a finitely generated projective `A`-module: `X` is a direct summand of
+`N`. -/
 theorem exists_projective_quotient_smul_top_linearEquiv {Y : Type*}
     [AddCommGroup Y] [Module A Y]
     (i : Y →ₗ[A] N ⧸ Ideal.span {algebraMap R A r} • (⊤ : Submodule A N))
     (q : (N ⧸ Ideal.span {algebraMap R A r} • (⊤ : Submodule A N)) →ₗ[A] Y)
     (hqi : q ∘ₗ i = LinearMap.id) :
-    ∃ X : Submodule A N, Module.Projective A X ∧
-      Nonempty ((X ⧸ Ideal.span {algebraMap R A r} • (⊤ : Submodule A X)) ≃ₗ[A] Y) := by
+    ∃ X : Submodule A N, IsComplemented X ∧ Module.Projective A X ∧
+      ∃ g : (X ⧸ Ideal.span {algebraMap R A r} • (⊤ : Submodule A X)) ≃ₗ[A] Y,
+        ∀ x : X, i (g (Submodule.Quotient.mk x)) = Submodule.Quotient.mk (x : N) := by
   obtain ⟨e, he, hee⟩ := exists_isIdempotentElem_endMapQ_eq r (e := i ∘ₗ q)
-    (LinearMap.ext fun x ↦ congrArg i (LinearMap.congr_fun hqi (q x)))
-  obtain ⟨f, hf, hker⟩ := exists_surjective_range_endMapQ _ he i q hqi hee
-  have hfix (x : LinearMap.range e) : e x = x :=
-    (LinearMap.IsIdempotentElem.mem_range_iff he).mp x.property
-  refine ⟨LinearMap.range e,
-    .of_split (LinearMap.range e).subtype e.rangeRestrict
-      (LinearMap.ext fun x ↦ Subtype.ext (hfix x)),
-    ⟨.ofBijective ((Ideal.span {algebraMap R A r} • ⊤ : Submodule A (LinearMap.range e)).liftQ f
-      hker.ge) ⟨LinearMap.ker_eq_bot.mp ?_, ?_⟩⟩⟩
-  · exact Submodule.ker_liftQ_eq_bot _ _ _ hker.le
-  · rw [← LinearMap.range_eq_top, Submodule.range_liftQ]
-    exact LinearMap.range_eq_top.mpr hf
+    (LinearMap.isIdempotentElem_comp_of_comp_eq_id hqi)
+  exact ⟨LinearMap.range e, ⟨_, LinearMap.IsIdempotentElem.isCompl he⟩,
+    LinearMap.IsIdempotentElem.projective_range he,
+    exists_quotient_range_linearEquiv _ he i q hqi hee⟩
 
 section ArbitraryIdeal
 
 variable {S : Type*} [CommRing S] (I : Ideal S) {M : Type*}
-  [AddCommGroup M] [Module S M] [Module.Free S M] [Module.Finite S M] [IsAdicComplete I S]
+  [AddCommGroup M] [Module S M] [Module.Projective S M] [Module.Finite S M]
+  [IsAdicComplete I S]
 
-/-- Idempotent endomorphisms of the reduction of a finite free module over an adically complete
-commutative ring lift to idempotent endomorphisms of the module. -/
-theorem exists_isIdempotentElem_endMapQ_eq_of_finite_free
+/-- Idempotent endomorphisms of the reduction of a finite projective module over an adically
+complete commutative ring lift to idempotent endomorphisms of the module. -/
+theorem _root_.Ideal.exists_isIdempotentElem_endMapQ_eq_of_finite_projective
     {e : Module.End S (M ⧸ I • (⊤ : Submodule S M))} (he : IsIdempotentElem e) :
     ∃ f : Module.End S M, IsIdempotentElem f ∧ Ideal.endMapQ I M f = e := by
-  let b := Module.Free.chooseBasis S M
+  have : Module.Projective S (Module.End S M) := .of_equiv (dualTensorHomEquiv S M M)
   have : IsAdicComplete I (Module.End S M) := IsAdicComplete.of_finite_projective I _
   refine IsAdicComplete.exists_isIdempotentElem_eq I _ (fun f ↦ ?_)
     (Ideal.endMapQ_surjective I M e) he
-  rw [← RingHom.mem_ker, Ideal.mem_ker_endMapQ_iff, b.mem_smul_top_linearMap_iff]
-  exact ⟨fun h i ↦ h (LinearMap.mem_range_self f (b i)), fun h x hx ↦ by
-    obtain ⟨y, rfl⟩ := hx
-    exact LinearMap.apply_mem_smul_top_of_mem_smul_top
-      (b.mem_smul_top_linearMap_iff.mpr h) y⟩
+  -- `f ↦ f.baseChange (S ⧸ I)` exhibits the scalar extension of `End_S(M)`.
+  have h := LinearMap.isBaseChange_baseChangeHom S (S ⧸ I) M M
+  have he : (h.equiv.restrictScalars S).toLinearMap ∘ₗ
+      TensorProduct.mk S (S ⧸ I) (Module.End S M) 1 = LinearMap.baseChangeHom S (S ⧸ I) M M := by
+    ext g x
+    simp [h.equiv_tmul]
+  -- So its kernel is that of `g ↦ 1 ⊗ g`, which is `I • ⊤`.
+  rw [← RingHom.mem_ker, Ideal.mem_ker_endMapQ_iff, ← LinearMap.baseChange_quotient_eq_zero_iff,
+    ← LinearMap.baseChangeHom_apply S (S ⧸ I), ← LinearMap.mem_ker, ← he, LinearEquiv.ker_comp,
+    LinearMap.ker_tensorProductMk]
 
-/-- A direct summand of the reduction of a finite free module over an adically complete
-commutative ring lifts to a finite projective submodule. The lift map is surjective with kernel
-`I • X`. -/
-theorem exists_projective_lift_of_finite_free {Y : Type*} [AddCommGroup Y] [Module S Y]
+/-- A direct summand of the reduction of a finite projective module over an adically complete
+commutative ring lifts to a finite projective direct summand `X`. The lift map is surjective with
+kernel `I • X`, and is compatible with the inclusions of the two summands. -/
+theorem _root_.Ideal.exists_projective_lift_of_finite_projective {Y : Type*}
+    [AddCommGroup Y] [Module S Y]
     (i : Y →ₗ[S] M ⧸ I • (⊤ : Submodule S M))
     (q : (M ⧸ I • (⊤ : Submodule S M)) →ₗ[S] Y) (hqi : q ∘ₗ i = LinearMap.id) :
-    ∃ X : Submodule S M, Module.Finite S X ∧ Module.Projective S X ∧
-      ∃ f : X →ₗ[S] Y, Function.Surjective f ∧ LinearMap.ker f = I • ⊤ := by
-  obtain ⟨e, he, hee⟩ := exists_isIdempotentElem_endMapQ_eq_of_finite_free I (e := i ∘ₗ q)
-    (LinearMap.ext fun x ↦ congrArg i (LinearMap.congr_fun hqi (q x)))
-  have hfix (x : LinearMap.range e) : e x = x :=
-    (LinearMap.IsIdempotentElem.mem_range_iff he).mp x.property
-  exact ⟨LinearMap.range e, inferInstance,
-    .of_split (LinearMap.range e).subtype e.rangeRestrict
-      (LinearMap.ext fun x ↦ Subtype.ext (hfix x)),
-    exists_surjective_range_endMapQ I he i q hqi hee⟩
+    ∃ X : Submodule S M, IsComplemented X ∧ Module.Finite S X ∧
+      Module.Projective S X ∧ ∃ f : X →ₗ[S] Y, Function.Surjective f ∧ LinearMap.ker f = I • ⊤ ∧
+        ∀ x, i (f x) = Submodule.Quotient.mk (x : M) := by
+  obtain ⟨e, he, hee⟩ :=
+    Ideal.exists_isIdempotentElem_endMapQ_eq_of_finite_projective I (e := i ∘ₗ q)
+    (LinearMap.isIdempotentElem_comp_of_comp_eq_id hqi)
+  obtain ⟨g, hg⟩ := exists_quotient_range_linearEquiv I he i q hqi hee
+  exact ⟨LinearMap.range e, ⟨_, LinearMap.IsIdempotentElem.isCompl he⟩, inferInstance,
+    LinearMap.IsIdempotentElem.projective_range he, g.toLinearMap ∘ₗ (I • ⊤ : Submodule S _).mkQ,
+    g.surjective.comp (Submodule.mkQ_surjective _), by
+      rw [LinearEquiv.ker_comp, Submodule.ker_mkQ], hg⟩
 
 end ArbitraryIdeal
 
@@ -235,7 +237,7 @@ theorem exists_finite_projective_lift {S : Type u} [CommRing S] (I : Ideal S)
   let d : ((Fin n → S) ⧸ I • (⊤ : Submodule S (Fin n → S))) ≃ₗ[S]
       (Fin n → S ⧸ I) :=
     (Submodule.quotEquivOfEq _ _ hker.symm).trans (p.quotKerEquivOfSurjective hp)
-  obtain ⟨X, hfin, hproj, f, hf, hkerf⟩ := exists_projective_lift_of_finite_free I
+  obtain ⟨X, -, hfin, hproj, f, hf, hkerf, -⟩ := Ideal.exists_projective_lift_of_finite_projective I
     (d.symm.toLinearMap.comp (i.restrictScalars S))
     ((q.restrictScalars S).comp d.toLinearMap) (by
       ext y
@@ -270,3 +272,29 @@ theorem Module.finite_and_projective_of_quotient_smul_top {R : Type*} [CommRing 
     rwa [← hker, LinearMap.mem_ker, ← hg, LinearMap.comp_apply, Submodule.mkQ_apply,
       Submodule.Quotient.mk_eq_zero]
   exact ⟨.of_surjective g hsurj, .of_equiv (LinearEquiv.ofBijective g ⟨hinj, hsurj⟩)⟩
+
+open TensorProduct in
+/-- **Isomorphisms are detected along a nilpotent reduction.** Let `R → S` be a surjective map of
+commutative rings with nilpotent kernel. A linear map to a flat `R`-module is bijective if its base
+change to `S` is. For projective targets over a noncommutative ring see
+`Ideal.bijective_of_mapQ_bijective`. -/
+theorem LinearMap.bijective_of_baseChange_bijective {R S M N : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    [Module.Flat R N] (hS : Function.Surjective (algebraMap R S))
+    (hker : IsNilpotent (RingHom.ker (algebraMap R S))) (f : M →ₗ[R] N)
+    (hf : Function.Bijective (f.baseChange S)) : Function.Bijective f := by
+  -- Surjectivity is Nakayama's lemma for the nilpotent kernel of `R → S`.
+  have hsurj : Function.Surjective f := by
+    have hsup : TauCeti.IsSuperfluous (LinearMap.ker (TensorProduct.mk R S N 1)) :=
+      TensorProduct.ker_mk_one_of_surjective (M := N) hS ▸
+        TauCeti.isSuperfluous_smul_top_of_isNilpotent hker
+    refine hsup.surjective_of_surjective_comp ?_
+    rw [← LinearMap.lTensor_comp_mk, LinearMap.coe_comp, ← LinearMap.baseChange_eq_lTensor]
+    exact hf.surjective.comp (TensorProduct.mk_surjective R M S hS)
+  -- Since `N` is flat, base change preserves the kernel of `f`, so Nakayama's lemma applies to it.
+  refine ⟨LinearMap.ker_eq_bot.mp <| Submodule.subsingleton_iff_eq_bot.mp <|
+    (TauCeti.IsLeftTNilpotent.of_isNilpotent hker).subsingleton_of_smul_top_eq_top <|
+      eq_top_iff.mpr fun x _ ↦ ?_, hsurj⟩
+  rw [← TensorProduct.ker_mk_one_of_surjective hS, LinearMap.mem_ker]
+  have := LinearMap.subsingleton_tensorProduct_ker hsurj hf.injective
+  exact Subsingleton.elim _ _

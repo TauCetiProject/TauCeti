@@ -70,6 +70,27 @@ theorem unipotent_apply (a : Multiplicative k) :
     unipotent k a = Matrix.toLin' !![1, a.toAdd; 0, 1] :=
   (rfl)
 
+/-- The unipotent matrix `(1 a; 0 1)` moves every vector by a multiple of the first basis
+vector. -/
+theorem unipotent_apply_sub_mem (a : Multiplicative k) (x : Fin 2 → k) :
+    unipotent k a x - x ∈ k ∙ Pi.single 0 1 := by
+  refine Submodule.mem_span_singleton.mpr ⟨a.toAdd * x 1, ?_⟩
+  ext i
+  fin_cases i <;> simp [dotProduct, Fin.sum_univ_two]
+
+/-- The unipotent matrix `(1 a; 0 1)` fixes the first basis vector. -/
+theorem unipotent_apply_single_zero (a : Multiplicative k) :
+    unipotent k a (Pi.single 0 1) = Pi.single 0 1 := by
+  ext i
+  fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+
+/-- Over a nontrivial ring the unipotent matrix `(1 1; 0 1)` is not the identity. -/
+theorem unipotent_ofAdd_one_ne_one [Nontrivial k] :
+    unipotent k (Multiplicative.ofAdd 1) ≠ 1 := by
+  intro h
+  have := congrFun (LinearMap.congr_fun h (Pi.single 1 1)) 0
+  simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two] at this
+
 /-- Every element acts by a unipotent matrix: the characteristic polynomial is `(X - 1) ^ 2`. -/
 theorem charpoly_unipotent_apply (a : Multiplicative k) :
     (unipotent k a).charpoly = (X - 1) ^ 2 := by
@@ -88,12 +109,10 @@ theorem charpoly_unipotent_eq_trivial (a : Multiplicative k) :
 /-- Over a nontrivial ring the unipotent representation is not equivalent to the trivial one. -/
 theorem isEmpty_equiv_unipotent_trivial [Nontrivial k] :
     IsEmpty ((unipotent k).Equiv (trivial k (Multiplicative k) (Fin 2 → k))) := by
-  refine ⟨fun φ => ?_⟩
-  have h := IntertwiningMap.isIntertwining _ _ φ.toIntertwiningMap (Multiplicative.ofAdd 1)
-    (Pi.single 1 1)
-  rw [trivial_apply, Equiv.coe_toIntertwiningMap] at h
-  have := congrArg (· 0) (φ.toLinearEquiv.injective h)
-  simp [unipotent_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two] at this
+  refine ⟨fun φ => unipotent_ofAdd_one_ne_one k
+    (LinearMap.ext fun x => φ.toLinearEquiv.injective ?_)⟩
+  have h := IntertwiningMap.isIntertwining _ _ φ.toIntertwiningMap (Multiplicative.ofAdd 1) x
+  rwa [trivial_apply, Equiv.coe_toIntertwiningMap] at h
 
 /-- **Semisimplicity is needed in Brauer–Nesbitt.** Over `𝔽₂ = ℤ/2`, the trivial action of `ℤ/2`
 on `𝔽₂²` and the action through `(1 1; 0 1)` have the same characteristic polynomials at every

@@ -21,6 +21,13 @@ the invariant algebra, using Mathlib's `MvPolynomial.aeval`.
 basic invariants is positive over a nontrivial coefficient semiring.
 `Representation.isBasicInvariants_iff` characterizes a system over a ring in terms of homogeneity,
 algebraic independence and generation by `Algebra.adjoin`.
+Conversely to `aevalEquiv`, `AlgEquiv.isBasicInvariants` reads a system of basic
+invariants off a polynomial presentation with homogeneous generators.
+`Representation.isBasicInvariants_equivOfEq_comp_iff` says that the systems of basic invariants
+depend only on the invariant algebra. If `G` acts trivially, every element of `Sym M` is invariant,
+and by `Representation.isBasicInvariants_of_coe_eq_ι_basis` the vectors of a basis of `M` are a
+system of basic invariants, of degree `1`. `Representation.isBasicInvariants_of_subsingleton` is the
+case of the zero module, on which the invariants are the scalars and the empty family is a system.
 
 For a group representation on `V`, the contragredient gives formal invariants in `Sym(V*)`.
 Pointwise evaluation on `V` can identify distinct formal invariants, for instance over
@@ -95,6 +102,55 @@ theorem IsBasicInvariants.degree_pos [Nontrivial R] (h : ρ.IsBasicInvariants f 
     ρ.ne_zero_of_injective_aeval_symmetricAlgebraInvariants h.homogeneous
       h.bijective_aeval.injective i
   exact Nat.pos_of_ne_zero hi
+
+/-- A polynomial presentation `e` of the invariant algebra sending the variables to homogeneous
+invariants gives a system of basic invariants, the images of the variables. -/
+theorem _root_.AlgEquiv.isBasicInvariants (e : MvPolynomial ι R ≃ₐ[R] ρ.symmetricAlgebraInvariants)
+    (he : ∀ i, (e (X i) : SymmetricAlgebra R M) ∈ homogeneousSubmodule R M (d i)) :
+    ρ.IsBasicInvariants (fun i ↦ e (X i)) d :=
+  ⟨he, (bijective_aeval_algEquiv_comp_iff e).2 <| by
+    simpa [aeval_X_left] using Function.bijective_id⟩
+
+/-- **Basic invariants depend only on the invariant algebra**: two representations on `M`, possibly
+of different monoids, with the same invariant subalgebra of `Sym M` have the same systems of basic
+invariants, with the same degrees. -/
+@[simp]
+theorem isBasicInvariants_equivOfEq_comp_iff {G' : Type*} [Monoid G'] {ρ' : Representation R G' M}
+    (h : ρ.symmetricAlgebraInvariants = ρ'.symmetricAlgebraInvariants) :
+    ρ'.IsBasicInvariants (Subalgebra.equivOfEq _ _ h ∘ f) d ↔ ρ.IsBasicInvariants f d := by
+  have hhom (i : ι) : ((Subalgebra.equivOfEq _ _ h ∘ f) i : SymmetricAlgebra R M) = f i := by
+    simp
+  exact ⟨fun hf ↦ ⟨fun i ↦ hhom i ▸ hf.homogeneous i,
+      (bijective_aeval_algEquiv_comp_iff _).1 hf.bijective_aeval⟩,
+    fun hf ↦ ⟨fun i ↦ (hhom i).symm ▸ hf.homogeneous i,
+      (bijective_aeval_algEquiv_comp_iff _).2 hf.bijective_aeval⟩⟩
+
+/-- **Trivial actions.** If the vectors `b i` of a basis of `M` are invariant, that is, if `G` acts
+trivially on `M`, they are a system of basic invariants of `Sym M`, all of degree `1`. -/
+theorem isBasicInvariants_of_coe_eq_ι_basis {b : Module.Basis ι R M}
+    (hf : ∀ i, (f i : SymmetricAlgebra R M) = SymmetricAlgebra.ι R M (b i)) :
+    ρ.IsBasicInvariants f fun _ ↦ 1 := by
+  -- Read in `Sym M`, evaluation at `f` is the polynomial presentation of `Sym M` given by `b`.
+  have h : ρ.symmetricAlgebraInvariants.val.comp (aeval f) =
+      (SymmetricAlgebra.equivMvPolynomial b).symm.toAlgHom := algHom_ext fun i ↦ by simp [hf]
+  refine ⟨fun i ↦ hf i ▸ ι_mem_homogeneousSubmodule R M (b i),
+    .of_comp_left (f := ρ.symmetricAlgebraInvariants.val) ?_ Subtype.val_injective⟩
+  rw [← AlgHom.coe_comp, h, AlgEquiv.coe_toAlgHom]
+  exact (SymmetricAlgebra.equivMvPolynomial b).symm.bijective
+
+section RankZero
+
+variable [Subsingleton M] (ρ)
+
+/-- **Rank zero.** The invariant algebra of an action on the zero module consists of the scalars, so
+the empty family is a system of basic invariants. -/
+@[simp]
+theorem isBasicInvariants_of_subsingleton [IsEmpty ι] (f : ι → ρ.symmetricAlgebraInvariants)
+    (d : ι → ℕ) : ρ.IsBasicInvariants f d := by
+  rw [Subsingleton.elim d fun _ ↦ 1]
+  exact isBasicInvariants_of_coe_eq_ι_basis (b := .empty M) isEmptyElim
+
+end RankZero
 
 end CommSemiring
 

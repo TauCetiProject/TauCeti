@@ -60,6 +60,9 @@ of `ℂ` restricted to its unit circle, and a homeomorphism `τ` of the circle
   `Homeomorph.exists_homeomorph_sphere_eq`: the Schoenflies theorem with a prescribed
   homeomorphism `sphere (0 : ℂ) 1 ≃ₜ C` on the boundary circle (and optionally a prescribed image
   of `0`).
+* `Homeomorph.exists_homeomorph_jordanCurve_eq` extends a homeomorphism between two Jordan curves
+  to the plane. `Homeomorph.exists_homeomorph_filledHull_of_boundary` restricts it to their filled
+  hulls.
 * `TauCeti.IsJordanCurve.exists_homeomorph_image_inner_eq_zero`: the Schoenflies theorem on the
   2-sphere.
 * `TauCeti.exists_homeomorph_comp_eq_of_continuous_injective`: an embedded circle in the 2-sphere
@@ -72,6 +75,9 @@ of `ℂ` restricted to its unit circle, and a homeomorphism `τ` of the circle
   Carathéodory's theorem, from which the Schoenflies theorem follows.
 * E. E. Moise, *Geometric Topology in Dimensions 2 and 3*, Springer GTM 47 (1977), for the
   Schoenflies theorem in the plane.
+* The PaperLib contributors give the prescribed-boundary extension between filled hulls as
+  `TauCeti.exists_homeomorph_filledHull_of_boundary` in
+  [PlanarSchoenflies.lean](https://github.com/google-deepmind/formal-papers/blob/e40841e338ca701766205118b02a9f4339ceef94/PaperLib/Topology/SurfaceMappingClass/PlanarSchoenflies.lean).
 -/
 
 public section
@@ -170,6 +176,35 @@ theorem _root_.Homeomorph.exists_homeomorph_sphere_eq (φ : sphere (0 : ℂ) 1 �
   obtain ⟨p, hp⟩ := hC.nonempty_filledHull_sdiff
   obtain ⟨e, -, he⟩ := exists_homeomorph_sphere_eq_of_mem hp φ
   exact ⟨e, he⟩
+
+/-- A homeomorphism between two planar Jordan curves extends to a homeomorphism of the plane
+carrying the source curve, its inside, and its filled hull onto their target counterparts. -/
+theorem _root_.Homeomorph.exists_homeomorph_jordanCurve_eq {C₁ C₂ : Set ℂ} (φ : C₁ ≃ₜ C₂)
+    (hC₁ : IsJordanCurve C₁) :
+    ∃ e : ℂ ≃ₜ ℂ, (∀ u : C₁, e u = φ u) ∧ e '' C₁ = C₂ ∧
+      e '' (filledHull C₁ \ C₁) = filledHull C₂ \ C₂ ∧ e '' filledHull C₁ = filledHull C₂ := by
+  obtain ⟨g, hgS, hgB, hgD⟩ := hC₁.exists_homeomorph_image_sphere
+  let gS : sphere (0 : ℂ) 1 ≃ₜ C₁ := g.sets (by rw [← hgS, g.preimage_image])
+  obtain ⟨f, hf, hfS, hfB, hfD⟩ := (gS.trans φ).exists_homeomorph_sphere_eq
+  have hcomp : ⇑(g.symm.trans f) = f ∘ g.symm :=
+    funext fun z ↦ Homeomorph.trans_apply _ _ z
+  refine ⟨g.symm.trans f, ?_, ?_, ?_, ?_⟩
+  · intro u
+    obtain ⟨w, rfl⟩ := gS.surjective u
+    simpa only [Homeomorph.trans_apply, gS, Homeomorph.subtype_apply_coe, g.symm_apply_apply]
+      using hf w
+  · rw [hcomp, image_comp, g.image_symm, ← hgS, g.preimage_image, hfS]
+  · rw [hcomp, image_comp, g.image_symm, ← hgB, g.preimage_image, hfB]
+  · rw [hcomp, image_comp, g.image_symm, ← hgD, g.preimage_image, hfD]
+
+/-- A homeomorphism between two planar Jordan curves extends to their filled hulls. -/
+theorem _root_.Homeomorph.exists_homeomorph_filledHull_of_boundary {C₁ C₂ : Set ℂ}
+    (φ : C₁ ≃ₜ C₂) (hC₁ : IsJordanCurve C₁) :
+    ∃ e : filledHull C₁ ≃ₜ filledHull C₂,
+      ∀ u : C₁, (e (inclusion subset_filledHull u) : ℂ) = φ u := by
+  obtain ⟨e, he, -, -, heD⟩ := φ.exists_homeomorph_jordanCurve_eq hC₁
+  refine ⟨e.sets (by rw [← heD, e.preimage_image]), fun u ↦ ?_⟩
+  simpa only [Homeomorph.subtype_apply_coe, coe_inclusion] using he u
 
 /-! ### The Schoenflies theorem on the 2-sphere -/
 

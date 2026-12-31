@@ -9,6 +9,7 @@ public import Mathlib.Analysis.LocallyConvex.Polar
 public import Mathlib.Analysis.LocallyConvex.WeakDual
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Mathlib.Topology.Algebra.Module.UniformConvergence
+public import TauCeti.Topology.Algebra.Module.IsWeak
 
 /-!
 # Polar topologies
@@ -31,15 +32,18 @@ weakly compact subsets of `F`.
 
 * `LinearMap.isTopologicalAddGroup_polarTopology`: a polar topology is a group topology.
 * `LinearMap.continuousSMul_polarTopology_iff`: it is a vector topology if and only if every
-  member of `𝔖` is weakly bounded, that is, every `x ↦ ‖B x y‖` is bounded on it.
+  member of `𝔖` is weakly bounded, that is, for each `x` the function `y ↦ ‖B x y‖` is bounded on
+  it.
 * `LinearMap.withSeminorms_polarSeminormFamily`: in that case it is the topology of the seminorms
   `x ↦ ⨆ y ∈ S, ‖B x y‖`, so it is locally convex (`LinearMap.polynormableSpace_polarTopology`).
 * `LinearMap.hasBasis_nhds_zero_polarTopology`: the polars of scalar multiples of finite unions of
   members of `𝔖` form a basis of neighbourhoods of zero.
 * `LinearMap.t2Space_polarTopology_iff`: a polar topology is Hausdorff if and only if the members
   of `𝔖` separate the points of `E`.
+* `LinearMap.le_polarTopology_iff`: comparison by testing the polars of individual members.
 * `LinearMap.polarTopology_antitone`: a larger family gives a finer topology.
-* `LinearMap.polarTopology_setOf_finite`: the finite subsets of `F` give the weak topology.
+* `LinearMap.polarTopology_setOf_finite`: the finite subsets of `F` give the weak topology
+  `LinearMap.weakTopology B`.
 * `LinearMap.polarTopology_topDualPairing`: on the dual of a topological vector space, the polar
   topology of a family `𝔖` of subsets of `E` is the topology of `E →Lᵤ[𝕜, 𝔖] 𝕜`, and for the
   bounded sets it is the topology of `StrongDual 𝕜 E`
@@ -93,13 +97,25 @@ theorem polarTopology_antitone : Antitone (polarTopology B) := fun 𝔖 𝔗 h �
   rw [polarTopology_eq_iInf_singleton B 𝔖, polarTopology_eq_iInf_singleton B 𝔗]
   exact iInf_le_iInf_of_subset h
 
-/-- The polar topology of the finite subsets of `F` is the weak topology `σ(E, F)`, the topology
-induced by `x ↦ (y ↦ B x y)` from the product topology on `F → 𝕜`. -/
+/-- The polar topology of the finite subsets of `F` is the weak topology `σ(E, F)`. -/
 theorem polarTopology_setOf_finite :
-    polarTopology B {S | S.Finite} = .induced (fun x y ↦ B x y) Pi.topologicalSpace := by
-  rw [polarTopology_eq_induced, (UniformOnFun.isEmbedding_toFun_finite F 𝕜).eq_induced,
-    induced_compose, Function.comp_def]
+    polarTopology B {S | S.Finite} = weakTopology B := by
+  rw [polarTopology_eq_induced, weakTopology_eq_induced,
+    (UniformOnFun.isEmbedding_toFun_finite F 𝕜).eq_induced, induced_compose, Function.comp_def]
   simp only [UniformOnFun.toFun_ofFun]
+
+/-- If multiplication by each fixed scalar is uniformly continuous on `𝕜`, it is continuous
+for the polar topology, even when the members of the family are unbounded. -/
+theorem continuousConstSMul_polarTopology [UniformContinuousConstSMul 𝕜 𝕜] :
+    @ContinuousConstSMul 𝕜 E (polarTopology B 𝔖) _ := by
+  let _ := polarTopology B 𝔖
+  have h : IsInducing (fun x ↦ UniformOnFun.ofFun 𝔖 fun y ↦ B x y) :=
+    ⟨polarTopology_eq_induced B 𝔖⟩
+  refine h.continuousConstSMul (fun c : 𝕜 ↦ c) fun {c x} ↦ ?_
+  rw [← UniformOnFun.ofFun_smul]
+  congr 1
+  ext y
+  simp
 
 end CommSemiring
 
@@ -286,7 +302,7 @@ variable [AddCommGroup E] [Module 𝕜 E] [AddCommMonoid F] [Module 𝕜 F] (B :
   (𝔖 : Set (Set F))
 
 /-- A polar topology makes `E` a topological vector space if and only if every member of `𝔖` is
-weakly bounded: each `x ↦ ‖B x y‖` is bounded on it. -/
+weakly bounded: for each `x : E`, the function `y ↦ ‖B x y‖` is bounded on it. -/
 theorem continuousSMul_polarTopology_iff :
     @ContinuousSMul 𝕜 E _ _ (polarTopology B 𝔖) ↔
       ∀ S ∈ 𝔖, ∀ x, BddAbove ((fun y ↦ ‖B x y‖) '' S) := by
@@ -347,7 +363,42 @@ theorem hasBasis_nhds_zero_polarTopology :
     calc ‖c‖ * ‖B x y‖ ≤ ‖c‖ * (‖c‖ + 1)⁻¹ := by gcongr; exact mem_iInter₂.1 hx S hS y hy
       _ ≤ 1 := by rw [← div_eq_mul_inv, div_le_one (by positivity)]; linarith
 
+variable {B 𝔖} in
+/-- The polar of any scalar multiple of a family member is a neighbourhood of zero
+for the polar topology, even for unbounded families. -/
+theorem flip_polar_smul_mem_nhds_zero_polarTopology {S : Set F} (hS : S ∈ 𝔖) (c : 𝕜) :
+    B.flip.polar (c • S) ∈ @nhds E (B.polarTopology 𝔖) 0 := by
+  simpa only [sUnion_singleton] using (B.hasBasis_nhds_zero_polarTopology 𝔖).mem_of_mem
+    (i := ({S}, c)) ⟨finite_singleton _, singleton_subset_iff.mpr hS⟩
+
 end AddCommMonoid
+
+variable [AddCommGroup E] [Module 𝕜 E] [AddCommMonoid F] [Module 𝕜 F]
+  (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) (𝔖 : Set (Set F))
+
+/-- An additive group topology with continuous scalar multiplications is finer than the
+polar topology exactly when the polar of each member is a neighbourhood of zero. -/
+theorem le_polarTopology_iff [t : TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousConstSMul 𝕜 E] :
+    t ≤ polarTopology B 𝔖 ↔ ∀ S ∈ 𝔖, B.flip.polar S ∈ 𝓝 (0 : E) := by
+  constructor
+  · intro h S hS
+    simpa only [one_smul] using
+      nhds_mono h (flip_polar_smul_mem_nhds_zero_polarTopology (B := B) hS 1)
+  intro h
+  have hzero : 𝓝 (0 : E) ≤ @nhds E (polarTopology B 𝔖) 0 := by
+    refine (B.hasBasis_nhds_zero_polarTopology 𝔖).ge_iff.2 ?_
+    rintro ⟨T, c⟩ ⟨hT, hsub⟩
+    have hU : B.flip.polar (⋃₀ T) ∈ 𝓝 (0 : E) := by
+      simp only [sUnion_eq_biUnion, polar_iUnion, biInter_mem hT]
+      exact fun S hS ↦ h S (hsub hS)
+    filter_upwards [((continuous_const_smul c).tendsto' (0 : E) 0 (smul_zero c)).eventually_mem
+      hU] with x hx
+    exact B.flip.smul_mem_polar_iff.mp hx
+  have := B.isTopologicalAddGroup_polarTopology 𝔖
+  exact continuous_id_iff_le.mp
+    (@continuous_of_tendsto_nhds_zero E t _ _ E (E →+ E) _ (B.polarTopology 𝔖) _ _ _
+      (AddMonoidHom.id E) (tendsto_id'.2 hzero))
 
 end NontriviallyNormedField
 

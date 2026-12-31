@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.RingTheory.FiniteType.EqualizerIdeal
+import Mathlib.RingTheory.Ideal.Quotient.PowTransition
+import TauCeti.RingTheory.Ideal.SquareZero
 import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
@@ -18,18 +21,21 @@ all displacements `θ • a - a`. When `A` is an `R`-algebra, `A ⧸ coinvariant
 endomorphisms and `A` is finite type (resp. finitely presented) over `R`, `coinvariantIdeal Θ A` is
 finitely generated (`coinvariantIdeal_fg`) and `A ⧸ coinvariantIdeal Θ A` is finitely presented.
 
-When `Θ` is a finite group with `IsUnit (Nat.card Θ : R)`, Reynolds averaging modulo
-`coinvariantIdeal Θ A ^ 2` defines a `Θ`-invariant `R`-algebra map `reynoldsInfinitesimalLift` and
-splits the first-order thickening `A ⧸ coinvariantIdeal Θ A ^ 2 →ₐ[R] A ⧸ coinvariantIdeal Θ A`
-(`reynoldsInfinitesimalSection`), proving Edixhoven's formal smoothness and smoothness theorems
+For a finite monoid acting by `R`-algebra endomorphisms with `IsUnit (Nat.card Θ : R)`, averaging
+modulo `coinvariantIdeal Θ A ^ 2` defines an `R`-algebra map `reynoldsInfinitesimalLift`.
+For a finite group the lift is `Θ`-invariant over a commutative semiring `R`.
+The induced section splits the first-order thickening
+`A ⧸ coinvariantIdeal Θ A ^ 2 →ₐ[R] A ⧸ coinvariantIdeal Θ A`
+(`reynoldsInfinitesimalSection`). Over a commutative ring `R`, this gives Edixhoven's theorems
 (`formallySmooth_quotient_coinvariantIdeal`, `smooth_quotient_coinvariantIdeal`).
 
 ## Main definitions
 
 * `TauCeti.coinvariantIdeal Θ A` and `TauCeti.coinvariantAlgHomEquiv`: displacement ideal and
   universal property of `A ⧸ coinvariantIdeal Θ A`.
-* `TauCeti.reynoldsInfinitesimalLift` and `TauCeti.reynoldsInfinitesimalSection`: Reynolds
-  `R`-algebra retraction `A ⧸ coinvariantIdeal Θ A →ₐ[R] A ⧸ coinvariantIdeal Θ A ^ 2`.
+* `TauCeti.reynoldsInfinitesimalLift`: the average `A →ₐ[R] A ⧸ coinvariantIdeal Θ A ^ 2` over `Θ`.
+* `TauCeti.reynoldsInfinitesimalSection`: the induced section
+  `A ⧸ coinvariantIdeal Θ A →ₐ[R] A ⧸ coinvariantIdeal Θ A ^ 2` of `factorₐ`.
 
 ## Main results
 
@@ -103,6 +109,13 @@ theorem coinvariantIdeal_le_ker_iff {B : Type*} [Ring B] (f : A →+* B) :
     coinvariantIdeal Θ A ≤ RingHom.ker f ↔ ∀ (θ : Θ) (a : A), f (θ • a) = f a := by
   rw [coinvariantIdeal_le_iff]
   exact forall₂_congr fun _ _ ↦ by rw [RingHom.mem_ker, map_sub, sub_eq_zero]
+
+/-- The coinvariant ideal of an action on a local ring is contained in the maximal ideal if and only
+if the action is trivial on the residue field. -/
+theorem coinvariantIdeal_le_maximalIdeal_iff [IsLocalRing A] :
+    coinvariantIdeal Θ A ≤ IsLocalRing.maximalIdeal A ↔
+      ∀ (θ : Θ) (a : A), IsLocalRing.residue A (θ • a) = IsLocalRing.residue A a := by
+  rw [← IsLocalRing.ker_residue, coinvariantIdeal_le_ker_iff]
 
 /-- In `A ⧸ coinvariantIdeal Θ A`, every `θ • a` equals `a`. -/
 @[simp]
@@ -316,120 +329,92 @@ theorem coinvariantIdeal_inf_sq_le (hG : IsUnit (Nat.card G : A)) {J : Ideal A}
 
 end GroupAction
 
-section TameGroupAction
+section TameMonoidAction
 
-private theorem mk_sub_mul_mk_sub_eq_zero {R Θ A : Type*} [CommRing R] [CommRing A] [Algebra R A]
-    [SMul Θ A] (θ φ : Θ) (a b : A) :
-    Ideal.Quotient.mkₐ R (coinvariantIdeal Θ A ^ 2) (θ • a - a) *
-        Ideal.Quotient.mkₐ R (coinvariantIdeal Θ A ^ 2) (φ • b - b) = 0 := by
-  rw [← map_mul, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem, pow_two]
-  exact Ideal.mul_mem_mul (sub_mem_coinvariantIdeal θ a) (sub_mem_coinvariantIdeal φ b)
+private theorem exists_reynoldsInfinitesimalLift {R Θ A : Type*} [CommSemiring R] [CommRing A]
+    [Algebra R A] [Monoid Θ] [Finite Θ] [MulSemiringAction Θ A] [SMulCommClass Θ R A]
+    (hΘ : IsUnit (Nat.card Θ : R)) :
+    let _ : Fintype Θ := Fintype.ofFinite Θ
+    ∃ p : A →ₐ[R] A ⧸ (coinvariantIdeal Θ A ^ 2), ∀ a,
+      p a = (↑hΘ.unit⁻¹ : R) • ∑ θ : Θ, Ideal.Quotient.mkₐ R (coinvariantIdeal Θ A ^ 2) (θ • a) ∧
+      p a - Ideal.Quotient.mkₐ R (coinvariantIdeal Θ A ^ 2) a ∈
+        (coinvariantIdeal Θ A).cotangentIdeal := by
+  let _ : Fintype Θ := Fintype.ofFinite Θ
+  let q := Ideal.Quotient.mkₐ R (coinvariantIdeal Θ A ^ 2)
+  have hinv : (↑hΘ.unit⁻¹ : R) * (Fintype.card Θ : R) = 1 := by
+    rw [← Nat.card_eq_fintype_card, hΘ.val_inv_mul]
+  have hmem (θ : Θ) (x : A) :
+      (q.comp (MulSemiringAction.toAlgHom R A θ)) x - q x ∈
+        (coinvariantIdeal Θ A).cotangentIdeal := by
+    dsimp only [q]
+    rw [AlgHom.comp_apply, MulSemiringAction.toAlgHom_apply, ← map_sub,
+      Ideal.Quotient.mkₐ_eq_mk]
+    exact Ideal.mk_mem_cotangentIdeal.mpr (sub_mem_coinvariantIdeal θ x)
+  obtain ⟨p, hp⟩ := TauCeti.exists_algHom_apply_eq_smul_sum
+    (coinvariantIdeal Θ A).cotangentIdeal_square hinv
+    (fun θ : Θ ↦ q.comp (MulSemiringAction.toAlgHom R A θ)) q hmem
+  refine ⟨p, fun a ↦ ?_⟩
+  simpa only [q, AlgHom.comp_apply, MulSemiringAction.toAlgHom_apply] using hp a
 
-private noncomputable def reynoldsDisplacement (Θ : Type*) {R A : Type*} [CommRing R] [CommRing A]
-    [Algebra R A] [SMul Θ A] [Fintype Θ] (u : Rˣ) (a : A) : A ⧸ (coinvariantIdeal Θ A ^ 2) :=
-  (↑u⁻¹ : R) • ∑ θ : Θ, Ideal.Quotient.mkₐ R (coinvariantIdeal Θ A ^ 2) (θ • a - a)
+variable {R Θ A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+  [Monoid Θ] [Finite Θ] [MulSemiringAction Θ A] [SMulCommClass Θ R A]
 
-private theorem mkₐ_add_reynoldsDisplacement {R Θ A : Type*} [CommRing R] [CommRing A]
-    [Algebra R A] [SMul Θ A] [Fintype Θ] (u : Rˣ) (hu : (u : R) = (Fintype.card Θ : R)) (a : A) :
-    Ideal.Quotient.mkₐ R (coinvariantIdeal Θ A ^ 2) a + reynoldsDisplacement Θ u a =
-      (↑u⁻¹ : R) • ∑ θ : Θ, Ideal.Quotient.mkₐ R (coinvariantIdeal Θ A ^ 2) (θ • a) := by
-  have hinv : (↑u⁻¹ : R) * (Fintype.card Θ : R) = 1 := by rw [← hu, Units.inv_mul]
-  rw [reynoldsDisplacement]
-  simp only [map_sub, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-    ← Nat.cast_smul_eq_nsmul R, smul_sub, smul_smul, hinv, one_smul]
-  abel
-
-private theorem reynoldsDisplacement_mul_reynoldsDisplacement {R Θ A : Type*} [CommRing R]
-    [CommRing A] [Algebra R A] [SMul Θ A] [Fintype Θ] (u : Rˣ) (a b : A) :
-    reynoldsDisplacement Θ u a * reynoldsDisplacement Θ u b = 0 := by
-  rw [reynoldsDisplacement, reynoldsDisplacement, smul_mul_smul_comm, Finset.sum_mul_sum]
-  simp only [mk_sub_mul_mk_sub_eq_zero, Finset.sum_const_zero, smul_zero]
-
-private theorem reynoldsDisplacement_mul_apply {R Θ A : Type*} [CommRing R] [CommRing A]
-    [Algebra R A] [Monoid Θ] [MulSemiringAction Θ A] [Fintype Θ] (u : Rˣ) (a b : A) :
-    reynoldsDisplacement Θ u (a * b) =
-      Ideal.Quotient.mkₐ R (coinvariantIdeal Θ A ^ 2) a * reynoldsDisplacement Θ u b +
-        reynoldsDisplacement Θ u a * Ideal.Quotient.mkₐ R (coinvariantIdeal Θ A ^ 2) b := by
-  rw [reynoldsDisplacement, reynoldsDisplacement, reynoldsDisplacement]
-  set q := Ideal.Quotient.mkₐ R (coinvariantIdeal Θ A ^ 2)
-  have hterm (θ : Θ) : q (θ • (a * b) - a * b) = q a * q (θ • b - b) + q (θ • a - a) * q b := by
-    have hring : θ • (a * b) - a * b =
-        a * (θ • b - b) + (θ • a - a) * b + (θ • a - a) * (θ • b - b) := by rw [smul_mul']; ring
-    rw [hring, map_add, map_add, map_mul, map_mul, map_mul, mk_sub_mul_mk_sub_eq_zero, add_zero]
-  simp only [hterm, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul, smul_add,
-    mul_smul_comm, smul_mul_assoc]
-
-variable {R Θ A : Type*} [CommRing R] [CommRing A] [Algebra R A]
-  [Group Θ] [Finite Θ] [MulSemiringAction Θ A] [SMulCommClass Θ R A]
-
-/-- The **Reynolds infinitesimal lift** `A →ₐ[R] A ⧸ (coinvariantIdeal Θ A ^ 2)` when `|Θ| ∈ Rˣ`. -/
+/-- The **Reynolds infinitesimal lift** for a finite monoid `Θ` acting on `A` by `R`-algebra
+endomorphisms, with `|Θ|` a unit in `R`. It sends `a` to the average of the elements `θ • a` modulo
+the square of `coinvariantIdeal Θ A`. -/
 noncomputable def reynoldsInfinitesimalLift (hΘ : IsUnit (Nat.card Θ : R)) :
-    A →ₐ[R] A ⧸ (coinvariantIdeal Θ A ^ 2) where
-  toFun a :=
-    let _ : Fintype Θ := Fintype.ofFinite Θ
-    (↑hΘ.unit⁻¹ : R) • ∑ θ : Θ, Ideal.Quotient.mkₐ R (coinvariantIdeal Θ A ^ 2) (θ • a)
-  map_one' := by
-    let _ : Fintype Θ := Fintype.ofFinite Θ
-    have hinv : (↑hΘ.unit⁻¹ : R) * (Fintype.card Θ : R) = 1 := by
-      rw [← Nat.card_eq_fintype_card, hΘ.val_inv_mul]
-    simp only [smul_one, map_one, Finset.sum_const, Finset.card_univ,
-      ← Nat.cast_smul_eq_nsmul R, smul_smul, hinv, one_smul]
-  map_mul' a b := by
-    let _ : Fintype Θ := Fintype.ofFinite Θ
-    have hu : (hΘ.unit : R) = (Fintype.card Θ : R) := by
-      rw [hΘ.unit_spec, Nat.card_eq_fintype_card]
-    dsimp only
-    rw [← mkₐ_add_reynoldsDisplacement hΘ.unit hu, ← mkₐ_add_reynoldsDisplacement hΘ.unit hu,
-      ← mkₐ_add_reynoldsDisplacement hΘ.unit hu, map_mul, reynoldsDisplacement_mul_apply]
-    linear_combination -reynoldsDisplacement_mul_reynoldsDisplacement (Θ := Θ) hΘ.unit a b
-  map_zero' := by let _ := Fintype.ofFinite Θ; simp
-  map_add' _ _ := by
-    let _ := Fintype.ofFinite Θ; simp only [smul_add, map_add, Finset.sum_add_distrib]
-  commutes' r := by
-    let _ : Fintype Θ := Fintype.ofFinite Θ
-    have hinv : (↑hΘ.unit⁻¹ : R) * (Fintype.card Θ : R) = 1 := by
-      rw [← Nat.card_eq_fintype_card, hΘ.val_inv_mul]
-    have hsmul (θ : Θ) : θ • algebraMap R A r = algebraMap R A r := by
-      rw [Algebra.algebraMap_eq_smul_one, smul_comm, smul_one]
-    simp only [hsmul, AlgHom.commutes, Finset.sum_const, Finset.card_univ,
-      ← Nat.cast_smul_eq_nsmul R, smul_smul, hinv, one_smul]
+    A →ₐ[R] A ⧸ (coinvariantIdeal Θ A ^ 2) :=
+  (exists_reynoldsInfinitesimalLift hΘ).choose
 
 /-- Explicit summation formula for `reynoldsInfinitesimalLift` when `[Fintype Θ]`. -/
-theorem reynoldsInfinitesimalLift_apply {Θ : Type*} [Group Θ] [Fintype Θ]
+theorem reynoldsInfinitesimalLift_apply {Θ : Type*} [Monoid Θ] [Fintype Θ]
     [MulSemiringAction Θ A] [SMulCommClass Θ R A] (hΘ : IsUnit (Nat.card Θ : R)) (a : A) :
     reynoldsInfinitesimalLift hΘ a =
       (↑hΘ.unit⁻¹ : R) • ∑ θ : Θ, Ideal.Quotient.mkₐ R (coinvariantIdeal Θ A ^ 2) (θ • a) := by
   have hft : Fintype.ofFinite Θ = ‹Fintype Θ› := Subsingleton.elim _ _
-  rw [reynoldsInfinitesimalLift]
-  dsimp only [AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]; rw [hft]
-
-/-- `reynoldsInfinitesimalLift` is `Θ`-invariant. -/
-@[simp]
-theorem reynoldsInfinitesimalLift_smul (hΘ : IsUnit (Nat.card Θ : R)) (φ : Θ) (a : A) :
-    reynoldsInfinitesimalLift hΘ (φ • a) = reynoldsInfinitesimalLift hΘ a := by
-  let _ : Fintype Θ := Fintype.ofFinite Θ
-  simp only [reynoldsInfinitesimalLift_apply, ← mul_smul]
-  exact congrArg _ (Fintype.sum_equiv (Equiv.mulRight φ) _ _ fun _ ↦ rfl)
+  rw [← hft, reynoldsInfinitesimalLift]
+  exact ((exists_reynoldsInfinitesimalLift hΘ).choose_spec a).1
 
 /-- Modulo `coinvariantIdeal Θ A`, `reynoldsInfinitesimalLift` reduces to `mkₐ`. -/
 theorem factorₐ_reynoldsInfinitesimalLift_apply (hΘ : IsUnit (Nat.card Θ : R)) (a : A) :
     Ideal.Quotient.factorₐ R (Ideal.pow_le_self two_ne_zero) (reynoldsInfinitesimalLift hΘ a) =
       Ideal.Quotient.mkₐ R (coinvariantIdeal Θ A) a := by
-  let _ : Fintype Θ := Fintype.ofFinite Θ
-  have hinv : (↑hΘ.unit⁻¹ : R) * (Fintype.card Θ : R) = 1 := by
-    rw [← Nat.card_eq_fintype_card, hΘ.val_inv_mul]
-  simp only [reynoldsInfinitesimalLift_apply, map_smul, map_sum, Ideal.Quotient.mkₐ_eq_mk,
-    Ideal.Quotient.factorₐ_apply, Ideal.Quotient.factor_mk, mk_smul_coinvariantIdeal,
-    Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul R, smul_smul, hinv, one_smul]
+  rw [Ideal.Quotient.factorₐ_apply, Ideal.Quotient.mkₐ_eq_mk,
+    ← Ideal.Quotient.factor_mk (Ideal.pow_le_self two_ne_zero)]
+  rw [← RingHom.sub_mem_ker_iff, Ideal.Quotient.factor_ker, Ideal.map_eq_submodule_map]
+  rw [reynoldsInfinitesimalLift, ← Ideal.Quotient.mkₐ_eq_mk R]
+  -- `Ideal.cotangentIdeal` is by definition this `Submodule.map`.
+  exact ((exists_reynoldsInfinitesimalLift hΘ).choose_spec a).2
 
 /-- Ring-hom quotient form of `factorₐ_reynoldsInfinitesimalLift_apply`. -/
 @[simp]
 theorem factor_reynoldsInfinitesimalLift_apply (hΘ : IsUnit (Nat.card Θ : R)) (a : A) :
     Ideal.Quotient.factor (Ideal.pow_le_self two_ne_zero) (reynoldsInfinitesimalLift hΘ a) =
-      Ideal.Quotient.mk (coinvariantIdeal Θ A) a :=
-  factorₐ_reynoldsInfinitesimalLift_apply hΘ a
+      Ideal.Quotient.mk (coinvariantIdeal Θ A) a := by
+  simpa only [Ideal.Quotient.factorₐ_apply, Ideal.Quotient.mkₐ_eq_mk] using
+    factorₐ_reynoldsInfinitesimalLift_apply hΘ a
 
-/-- The **Reynolds infinitesimal section** `A ⧸ coinvariantIdeal Θ A →ₐ[R] A ⧸ I ^ 2`. -/
+end TameMonoidAction
+
+section TameGroupAction
+
+/-- For a finite group action, `reynoldsInfinitesimalLift` is `Θ`-invariant. -/
+@[simp]
+theorem reynoldsInfinitesimalLift_smul {R Θ A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+    [Group Θ] [Finite Θ] [MulSemiringAction Θ A] [SMulCommClass Θ R A]
+    (hΘ : IsUnit (Nat.card Θ : R)) (φ : Θ) (a : A) :
+    reynoldsInfinitesimalLift hΘ (φ • a) = reynoldsInfinitesimalLift hΘ a := by
+  let _ : Fintype Θ := Fintype.ofFinite Θ
+  simp only [reynoldsInfinitesimalLift_apply, ← mul_smul]
+  congr 1
+  simpa only [Equiv.coe_mulRight] using Equiv.sum_comp (Equiv.mulRight φ)
+    (fun θ ↦ Ideal.Quotient.mkₐ R (coinvariantIdeal Θ A ^ 2) (θ • a))
+
+variable {R Θ A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+  [Group Θ] [Finite Θ] [MulSemiringAction Θ A] [SMulCommClass Θ R A]
+
+/-- The **Reynolds infinitesimal section** `A ⧸ I →ₐ[R] A ⧸ I ^ 2`, where `I` is
+`coinvariantIdeal Θ A`. -/
 noncomputable def reynoldsInfinitesimalSection (hΘ : IsUnit (Nat.card Θ : R)) :
     A ⧸ coinvariantIdeal Θ A →ₐ[R] A ⧸ (coinvariantIdeal Θ A ^ 2) :=
   (coinvariantAlgHomEquiv R Θ A (A ⧸ (coinvariantIdeal Θ A ^ 2))).symm
@@ -439,12 +424,14 @@ noncomputable def reynoldsInfinitesimalSection (hΘ : IsUnit (Nat.card Θ : R)) 
 @[simp]
 theorem reynoldsInfinitesimalSection_mk (hΘ : IsUnit (Nat.card Θ : R)) (a : A) :
     reynoldsInfinitesimalSection hΘ (Ideal.Quotient.mk (coinvariantIdeal Θ A) a) =
-      reynoldsInfinitesimalLift hΘ a := by rfl
+      reynoldsInfinitesimalLift hΘ a := by
+  rw [reynoldsInfinitesimalSection, coinvariantAlgHomEquiv_symm_mk]
 
 /-- Algebra-map quotient form of `reynoldsInfinitesimalSection_mk`. -/
 theorem reynoldsInfinitesimalSection_mkₐ (hΘ : IsUnit (Nat.card Θ : R)) (a : A) :
     reynoldsInfinitesimalSection hΘ (Ideal.Quotient.mkₐ R (coinvariantIdeal Θ A) a) =
-      reynoldsInfinitesimalLift hΘ a := by rfl
+      reynoldsInfinitesimalLift hΘ a := by
+  rw [reynoldsInfinitesimalSection, coinvariantAlgHomEquiv_symm_mkₐ]
 
 /-- `reynoldsInfinitesimalSection` splits `factorₐ : A ⧸ I ^ 2 →ₐ[R] A ⧸ I`. -/
 @[simp]
@@ -452,7 +439,15 @@ theorem factorₐ_comp_reynoldsInfinitesimalSection (hΘ : IsUnit (Nat.card Θ :
     (Ideal.Quotient.factorₐ R (Ideal.pow_le_self two_ne_zero)).comp
         (reynoldsInfinitesimalSection hΘ) = AlgHom.id R (A ⧸ coinvariantIdeal Θ A) := by
   ext x; obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-  exact factorₐ_reynoldsInfinitesimalLift_apply hΘ a
+  rw [AlgHom.comp_apply, reynoldsInfinitesimalSection_mk, factorₐ_reynoldsInfinitesimalLift_apply,
+    AlgHom.id_apply, Ideal.Quotient.mkₐ_eq_mk]
+
+end TameGroupAction
+
+section Smoothness
+
+variable {R Θ A : Type*} [CommRing R] [CommRing A] [Algebra R A]
+  [Group Θ] [Finite Θ] [MulSemiringAction Θ A] [SMulCommClass Θ R A]
 
 /-- **Edixhoven's formal smoothness theorem** (Edixhoven, Proposition 3.4). -/
 theorem formallySmooth_quotient_coinvariantIdeal [Algebra.FormallySmooth R A]
@@ -473,7 +468,7 @@ theorem smooth_quotient_coinvariantIdeal [Algebra.Smooth R A] (hΘ : IsUnit (Nat
     Algebra.Smooth R (A ⧸ coinvariantIdeal Θ A) :=
   let _ := formallySmooth_quotient_coinvariantIdeal (R := R) (A := A) hΘ; { }
 
-end TameGroupAction
+end Smoothness
 
 section AlgEquivAction
 

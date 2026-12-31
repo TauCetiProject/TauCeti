@@ -17,11 +17,13 @@ import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Topology.ContinuousMap.Polynomial
 import TauCeti.Analysis.Analytic.ContinuousMap
+import TauCeti.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Calculus.FDeriv.Submodule
 import TauCeti.Analysis.Complex.PowerSeries.Approximation
 import TauCeti.Logic.Function.Extend
 import TauCeti.MeasureTheory.Integral.Circle.ContinuousMap
 import TauCeti.Topology.ContinuousOn.Extension
+import TauCeti.Topology.MetricSpace.Pseudo.Defs
 
 /-!
 # The disc algebra
@@ -59,6 +61,8 @@ With the supremum norm inherited from `C(closedBall c R, ℂ)`, `discAlgebra c R
 * `TauCeti.DiscAlgebra.norm_eq_sSup_extend`, `TauCeti.DiscAlgebra.norm_aeval_coord_eq_sSup`,
   `TauCeti.DiscAlgebra.denseRange_aeval_coord`: the supremum-norm identity and density of complex
   polynomials in `discAlgebra c R`.
+* `TauCeti.DiscAlgebra.exists_norm_le_mul_aeval_coord_eq`: bounded rational functions lie in the
+  algebra.
 
 ## References
 
@@ -546,9 +550,7 @@ theorem analyticAt_extend_of_analyticAt {E : Type*} [NormedAddCommGroup E] [Norm
     (hz₀ : z₀ ∈ ball c R) (hW : AnalyticAt ℂ W a) :
     AnalyticAt ℂ (fun q : E × ℂ => extend (W q.1) q.2) (a, z₀) := by
   have hR : 0 < R := dist_nonneg.trans_lt (mem_ball.1 hz₀)
-  have hsphere_sub : sphere c |R| ⊆ closedBall c R := by
-    rw [abs_of_pos hR]
-    exact sphere_subset_closedBall
+  have hsphere_sub : sphere c |R| ⊆ closedBall c R := sphere_abs_subset_closedBall hR.le
   let res : discAlgebra c R →L[ℂ] C(sphere c |R|, ℂ) :=
     (ContinuousMap.compCLM ℂ ℂ (ContinuousMap.inclusion hsphere_sub)).comp
       (discAlgebra c R).valA.toContinuousLinearMap
@@ -649,6 +651,46 @@ theorem algHom_ext {A : Type*} [Semiring A] [Algebra ℂ A] [TopologicalSpace A]
     (h : φ (coord c R) = ψ (coord c R)) : φ = ψ := by
   refine AlgHom.coe_fn_injective ((denseRange_aeval_coord c R).equalizer hφ hψ ?_)
   rw [← AlgHom.coe_comp, ← AlgHom.coe_comp, ← Polynomial.aeval_algHom, ← Polynomial.aeval_algHom, h]
+
+/-- A bounded rational function belongs to the disc algebra: if `0 < R`, `q ≠ 0` and
+`‖p.eval z / q.eval z‖ ≤ C` on `ball c R`, then `f * q = p` on the closed disc for some
+`f : discAlgebra c R` with `‖f‖ ≤ C`. At a zero of `q` the bound says nothing. -/
+theorem exists_norm_le_mul_aeval_coord_eq (hR : 0 < R) {p q : ℂ[X]} (hq : q ≠ 0) {C : ℝ}
+    (hC : ∀ z ∈ ball c R, ‖p.eval z / q.eval z‖ ≤ C) :
+    ∃ f : discAlgebra c R, ‖f‖ ≤ C ∧
+      f * Polynomial.aeval (coord c R) q = Polynomial.aeval (coord c R) p := by
+  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC c (mem_ball_self hR))
+  classical
+  let := EuclideanDomain.gcdMonoid ℂ[X]
+  obtain ⟨p₁, q₁, hp₁, hq₁, hu⟩ := extract_gcd p q
+  generalize gcd p q = g at hp₁ hq₁
+  subst hp₁ hq₁
+  -- The bound holds off the finitely many zeros of the denominator, hence on the closed disc.
+  have hle : ∀ z ∈ closedBall c R, ‖p₁.eval z‖ ≤ C * ‖q₁.eval z‖ := fun z hz => by
+    have hdense := dense_univ.sdiff_finite (Polynomial.finite_setOfPred_isRoot hq)
+    rw [← closure_ball c hR.ne'] at hz
+    refine le_on_closure (f := fun z => ‖p₁.eval z‖) (g := fun z => C * ‖q₁.eval z‖) ?_
+      (by fun_prop) (by fun_prop)
+      (closure_minimal (hdense.open_subset_closure_inter isOpen_ball) isClosed_closure hz)
+    rintro w ⟨hw, -, hroot⟩
+    simp only [mem_ofPred_eq, Polynomial.IsRoot.def, Polynomial.eval_mul, mul_eq_zero,
+      not_or] at hroot
+    simpa only [Polynomial.eval_mul, mul_div_mul_left _ _ hroot.1, norm_div,
+      div_le_iff₀ (norm_pos_iff.2 hroot.2)] using hC w hw
+  have hne : ∀ z ∈ closedBall c R, q₁.eval z ≠ 0 := fun z hz h0 => by
+    have hp0 : p₁.eval z = 0 := by simpa [h0] using hle z hz
+    simpa [h0, hp0] using Polynomial.aeval_ne_zero_of_isCoprime ((gcd_isUnit_iff p₁ q₁).1 hu) z
+  refine ⟨of c R (fun z => p₁.eval z / q₁.eval z)
+    (Polynomial.differentiableOn_eval_div_eval hne).continuousOn
+    ((Polynomial.differentiableOn_eval_div_eval hne).mono ball_subset_closedBall), ?_,
+    DiscAlgebra.ext fun z hz => ?_⟩
+  · rw [AddSubgroupClass.coe_norm, ContinuousMap.norm_le _ hC0]
+    intro z
+    simpa only [of_apply, norm_div, div_le_iff₀ (norm_pos_iff.2 (hne z z.property))] using
+      hle z z.property
+  · simp only [extend_mul, Pi.mul_apply, extend_of _ _ _ hz, extend_aeval_coord _ hz,
+      Polynomial.eval_mul]
+    field_simp [hne z hz]
 
 end Polynomial
 

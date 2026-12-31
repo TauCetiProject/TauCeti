@@ -12,8 +12,11 @@ public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.Topology.VectorBundle.FiniteDimensional
+import TauCeti.Analysis.Calculus.Bilinear
+import TauCeti.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
+import TauCeti.Topology.VectorBundle.Coordinates.Apply
 import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
 /-!
@@ -40,6 +43,10 @@ construction of the Levi-Civita connection for an indefinite metric.
   form of class `C^k`.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.toContMDiffSection_apply`: evaluation of the
   underlying smooth section agrees with evaluation of the metric.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.apply_congr`: the pairing at two equal points of
+  vectors which are equal in the model space.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.hasDerivAt_apply_add_smul_self`: the derivative
+  at `0` of the squared length along an affine line of a tangent space.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.ofLE`: the same metric read at a lower
   regularity, with `ofLE_refl` and `ofLE_ofLE`.
 * `TauCeti.Manifold.tangentBilinFormInCoordinates`: a tangent bilinear form read in a
@@ -178,6 +185,30 @@ theorem apply_comm (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
     (x : M) (v w : TangentSpace I x) : g x v w = g x w v :=
   (g.symm x).eq v w
 
+/-- The pairings of a metric at two equal points agree on vectors which are equal in the model
+space. -/
+theorem apply_congr (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) {x y : M} (h : x = y)
+    {v w : TangentSpace I x} {v' w' : TangentSpace I y} (hv : (v : E) = v') (hw : (w : E) = w') :
+    g x v w = g y v' w' := by
+  subst h hv hw
+  rfl
+
+/-- The derivative at `0` of the squared length along an affine line of a tangent space. -/
+theorem hasDerivAt_apply_add_smul_self
+    (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) {p : M} (v w : TangentSpace I p) :
+    HasDerivAt (fun u : ℝ ↦ g p (v + u • w) (v + u • w)) (2 * g p v w) 0 := by
+  -- The tangent space carries no norm, so differentiate in the model space `E`, which it is by
+  -- definition.
+  let B : E →L[ℝ] E →L[ℝ] ℝ := g p
+  let a : E := v
+  let b : E := w
+  have hB : HasDerivAt (fun u : ℝ ↦ B (a + u • b) (a + u • b)) (B b a + B a b) 0 := by
+    simpa only [add_apply, ContinuousLinearMap.flip_apply] using
+      (B.hasFDerivAt_apply_self a).hasDerivAt_add_smul_zero b
+  rw [two_mul]
+  nth_rw 1 [g.apply_comm p v w]
+  exact hB
+
 /-- Nondegenerate metrics of the same class are equal when all their fibrewise pairings agree. -/
 @[ext]
 theorem ext {g h : ContMDiffNondegenerateMetric (I := I) (M := M) k}
@@ -249,12 +280,7 @@ theorem tangentBilinFormInCoordinates_apply (a : M) {x : M}
     tangentBilinFormInCoordinates a x ϕ v w =
       ϕ ((trivializationAt E (fun y : M ↦ TangentSpace I y) a).symm x v)
         ((trivializationAt E (fun y : M ↦ TangentSpace I y) a).symm x w) := by
-  simpa only [tangentBilinFormInCoordinates, Trivial.fiberBundle_trivializationAt',
-    Trivial.linearMapAt_trivialization, LinearMap.id_coe, id_eq] using
-    (inCoordinates_apply_eq₂ (F₁ := E) (F₂ := E) (F₃ := ℝ)
-      (E₁ := fun y : M ↦ TangentSpace I y) (E₂ := fun y : M ↦ TangentSpace I y)
-      (E₃ := Bundle.Trivial M ℝ) (x₀ := a) (x := x)
-      (ϕ := ϕ) hx hx (by simp) (v := v) (w := w))
+  rw [tangentBilinFormInCoordinates, ContinuousLinearMap.inCoordinates_apply_apply hx hx]
 
 /-- On the base set of the trivialization at `a`, a tangent bilinear form read in that
 trivialization is the congruence of the form by the trivialization's linear equivalence. -/
@@ -647,11 +673,18 @@ def toNondegenerateMetric
       exact (g.pos x v hv0).ne' (hv v)
 
 /-- Viewing a Riemannian metric as a nondegenerate metric preserves its pointwise pairing. -/
-@[simp]
 theorem toNondegenerateMetric_apply
     (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
     (x : M) (v w : TangentSpace I x) :
     g.toNondegenerateMetric x v w = g.inner x v w :=
+  (rfl)
+
+/-- Viewing a Riemannian metric as a nondegenerate metric preserves the bilinear form on each
+tangent space. -/
+@[simp]
+theorem toNondegenerateMetric_eq_inner
+    (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x)) (x : M) :
+    g.toNondegenerateMetric x = g.inner x :=
   (rfl)
 
 /-- The chart metric of a Riemannian metric is nonnegative on the diagonal in the chart target. -/

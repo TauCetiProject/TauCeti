@@ -57,6 +57,8 @@ derivatives, this gives the decomposition by
   `U⁺` are copies of `f`.
 * `TauCeti.QuantizedEnvelopingAlgebra.triangular_induction`, `linearMap_ext_triangular`: induction
   along the products `x(F) K_w z(E)`, and equality of linear maps that agree on them.
+* `TauCeti.QuantizedEnvelopingAlgebra.oppositeTriangular_induction`: induction along the products
+  `x(E) K_w z(F)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_k`, `torusAlgHom_injective`: the toral
   generators are linearly independent.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_eq_zero_iff`, `f_eq_zero_iff`: `Eᵢ = 0`, and `Fᵢ = 0`,
@@ -488,14 +490,7 @@ theorem linearMap_ext_triangular {N : Type*} [AddCommMonoid N] [Module K N]
       g (negativeHalf D q x * (k D q w * positiveHalf D q z))) : f = g := by
   refine LinearMap.ext fun u => ?_
   rcases eq_or_ne q 0 with rfl | hq
-  · have htop : (torusAlgHom D (0 : K)).range = ⊤ := by
-      rw [eq_top_iff, ← adjoin_range_generator, Algebra.adjoin_le_iff]
-      rintro _ ⟨a, rfl⟩
-      cases a with
-      | e i => exact ⟨0, by simp⟩
-      | f i => exact ⟨0, by simp⟩
-      | k y => exact ⟨AddMonoidAlgebra.single y 1, by simp⟩
-    obtain ⟨a, rfl⟩ := (AlgHom.range_eq_top _).mp htop u
+  · obtain ⟨a, rfl⟩ := torusAlgHom_zero_surjective K D u
     induction a using AddMonoidAlgebra.induction_linear with
     | zero => simp
     | add a b ha hb => simp only [map_add, ha, hb]
@@ -505,6 +500,30 @@ theorem linearMap_ext_triangular {N : Type*} [AddCommMonoid N] [Module K N]
     | add a b ha hb => rw [map_add, map_add, ha, hb]
     | smul c a ha => rw [map_smul, map_smul, ha]
     | mon x w z => exact h x w z
+
+/-- Induction along the opposite triangular decomposition: a property of elements of `U` that is
+stable under sums and holds for every `x(E) K_w z(F)` holds for all of `U`. This is the counterpart
+of `triangular_induction`, from which it is deduced for `q ≠ 0` by the Chevalley involution. It
+holds for every `q`: at `q = 0` the `Eᵢ` and `Fᵢ` vanish and the `K_w` span `U`. -/
+@[elab_as_elim]
+theorem oppositeTriangular_induction {P : U → Prop} (add : ∀ a b, P a → P b → P (a + b))
+    (mon : ∀ (x : H) (w : Y) (z : H),
+      P (positiveHalf D q x * (k D q w * negativeHalf D q z)))
+    (u : QuantizedEnvelopingAlgebra D q) : P u := by
+  have zero : P 0 := by simpa using mon 0 0 0
+  rcases eq_or_ne q 0 with rfl | hq
+  · obtain ⟨a, rfl⟩ := torusAlgHom_zero_surjective K D u
+    induction a using AddMonoidAlgebra.induction_linear with
+    | zero => simpa using zero
+    | add a b ha hb => rw [map_add]; exact add _ _ ha hb
+    | single w c => simpa using mon (c • 1) w 1
+  · have key (v : U) : ∀ c : K, P (c • chevalleyInvolution D q v) := by
+      induction v using triangular_induction hq with
+      | zero => exact fun c => by simpa using zero
+      | add a b ha hb => exact fun c => by rw [map_add, smul_add]; exact add _ _ (ha c) (hb c)
+      | smul d a ha => exact fun c => by rw [map_smul, smul_smul]; exact ha _
+      | mon x w z => exact fun c => by simpa using mon (c • x) (-w) z
+    simpa using key (chevalleyInvolution D q u) 1
 
 variable (D q) in
 /-- The multiplication map `f ⊗ f → U`, `x ⊗ z ↦ x(F) z(E)`. -/

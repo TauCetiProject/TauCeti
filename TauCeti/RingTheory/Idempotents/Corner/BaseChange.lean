@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
+import TauCeti.LinearAlgebra.Projection.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.MulLeftRight
 
 /-!
 # Scalar extension of idempotent corners
@@ -19,6 +21,8 @@ survives tensoring.
 
 The main declaration is `IsIdempotentElem.baseChangeCornerAlgEquiv`. This allows coefficient
 changes for algebras defined as idempotent blocks to be inherited from an ambient algebra.
+For two possibly different idempotents, `AlgEquiv.baseChangeCornerSubmoduleEquiv` gives the
+linear comparison for `eAf` along any chosen scalar-extension equivalence of ambient algebras.
 -/
 
 public section
@@ -27,82 +31,106 @@ noncomputable section
 
 open scoped TensorProduct
 
+open TauCeti
+
+variable {R S A : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+  [Semiring A] [Algebra R A]
+
+namespace AlgEquiv
+
+variable {B : Type*} [Semiring B] [Algebra S B]
+
+private theorem isProj_baseChange_mulLeftRight {e f : A} (he : IsIdempotentElem e)
+    (hf : IsIdempotentElem f) :
+    LinearMap.IsProj (cornerSubmodule S ((1 : S) ⊗ₜ[R] e) ((1 : S) ⊗ₜ[R] f))
+      ((LinearMap.mulLeftRight R (e, f)).baseChange S) := by
+  rw [LinearMap.baseChange_mulLeftRight]
+  simpa only [Algebra.TensorProduct.includeRight_apply] using
+    isProj_mulLeftRight_cornerSubmodule S
+      (he.map (Algebra.TensorProduct.includeRight (R := R) (A := S)))
+      (hf.map (Algebra.TensorProduct.includeRight (R := R) (A := S)))
+
+/-- Along an ambient scalar-extension equivalence, extending the two-sided corner `eAf`
+gives the corner between the images of the two idempotents. -/
+def baseChangeCornerSubmoduleEquiv (E : S ⊗[R] A ≃ₐ[S] B) {e f : A}
+    (he : IsIdempotentElem e) (hf : IsIdempotentElem f) :
+    S ⊗[R] cornerSubmodule R e f ≃ₗ[S]
+      cornerSubmodule S (E (1 ⊗ₜ[R] e)) (E (1 ⊗ₜ[R] f)) :=
+  (isProj_mulLeftRight_cornerSubmodule R he hf).baseChangeEquiv
+      (isProj_baseChange_mulLeftRight (S := S) he hf) ≪≫ₗ
+    E.toLinearEquiv.ofSubmodules _ _ (E.map_cornerSubmodule _ _)
+
+/-- The corner comparison is induced by tensoring the inclusion into the ambient algebra. -/
+theorem coe_baseChangeCornerSubmoduleEquiv_apply (E : S ⊗[R] A ≃ₐ[S] B) {e f : A}
+    (he : IsIdempotentElem e) (hf : IsIdempotentElem f) (x : S ⊗[R] cornerSubmodule R e f) :
+    (E.baseChangeCornerSubmoduleEquiv he hf x : B) =
+      E ((cornerSubmodule R e f).subtype.baseChange S x) := by
+  rw [baseChangeCornerSubmoduleEquiv, LinearEquiv.trans_apply, LinearEquiv.ofSubmodules_apply,
+    AlgEquiv.toLinearEquiv_apply, LinearMap.IsProj.coe_baseChangeEquiv_apply]
+
+/-- On pure tensors, the comparison applies the ambient equivalence after including the corner. -/
+@[simp]
+theorem coe_baseChangeCornerSubmoduleEquiv_tmul (E : S ⊗[R] A ≃ₐ[S] B) {e f : A}
+    (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
+    (s : S) (a : cornerSubmodule R e f) :
+    (E.baseChangeCornerSubmoduleEquiv he hf (s ⊗ₜ[R] a) : B) = E (s ⊗ₜ[R] (a : A)) := by
+  rw [coe_baseChangeCornerSubmoduleEquiv_apply, LinearMap.baseChange_tmul, Submodule.subtype_apply]
+
+/-- Including the inverse corner comparison into the ambient tensor gives the ambient inverse. -/
+@[simp]
+theorem subtype_baseChange_baseChangeCornerSubmoduleEquiv_symm_apply
+    (E : S ⊗[R] A ≃ₐ[S] B) {e f : A} (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
+    (y : cornerSubmodule S (E (1 ⊗ₜ[R] e)) (E (1 ⊗ₜ[R] f))) :
+    (cornerSubmodule R e f).subtype.baseChange S ((E.baseChangeCornerSubmoduleEquiv he hf).symm y) =
+      E.symm (y : B) := by
+  apply E.injective
+  rw [← coe_baseChangeCornerSubmoduleEquiv_apply E he hf, LinearEquiv.apply_symm_apply,
+    AlgEquiv.apply_symm_apply]
+
+end AlgEquiv
+
 namespace IsIdempotentElem
 
 variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
   {e : A} (he : IsIdempotentElem e) (S : Type*) [CommSemiring S] [Algebra R S]
 
-private def tensorCornerVal : S ⊗[R] he.Corner →ₗ[S] S ⊗[R] A :=
-  he.cornerValLinearMap (R := R).baseChange S
-
-private theorem tensorCornerVal_tmul (s : S) (a : he.Corner) :
-    he.tensorCornerVal S (s ⊗ₜ[R] a) = s ⊗ₜ[R] a.val := by
-  simp only [tensorCornerVal, LinearMap.baseChange_tmul, cornerValLinearMap_apply]
-
-private theorem tensorCornerVal_mem (x : S ⊗[R] he.Corner) :
-    he.tensorCornerVal S x ∈
-      NonUnitalSubsemiring.corner ((Algebra.TensorProduct.includeRight (R := R) (A := S)) e) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul s a =>
-    rw [tensorCornerVal_tmul]
-    exact ⟨s ⊗ₜ[R] a.val, by
-      simp [Algebra.TensorProduct.tmul_mul_tmul, he.mul_corner_val, he.corner_val_mul]⟩
-  | add x y hx hy => simpa only [map_add] using add_mem hx hy
-
-private def tensorCornerLinearMap : S ⊗[R] he.Corner →ₗ[S]
+private def tensorCornerLinearEquiv : S ⊗[R] he.Corner ≃ₗ[S]
     (he.map (Algebra.TensorProduct.includeRight (R := R) (A := S))).Corner :=
-  (cornerLinearEquivCornerSubmodule (R := S)
-      (he.map (Algebra.TensorProduct.includeRight (R := R) (A := S)))).symm.toLinearMap.comp
-    ((he.tensorCornerVal S).codRestrict _ fun x ↦ by
-      exact (Set.ext_iff.mp (coe_corner_eq_cornerSubmodule (R := S) _) _).mp
-        (he.tensorCornerVal_mem S x))
+  (he.cornerLinearEquivCornerSubmodule (R := R)).baseChange R S _ _ ≪≫ₗ
+    (AlgEquiv.refl : S ⊗[R] A ≃ₐ[S] S ⊗[R] A).baseChangeCornerSubmoduleEquiv he he ≪≫ₗ
+    LinearEquiv.ofEq _ _ (by
+      rw [AlgEquiv.coe_refl, id_eq, Algebra.TensorProduct.includeRight_apply]) ≪≫ₗ
+    (cornerLinearEquivCornerSubmodule (R := S)
+      (he.map (Algebra.TensorProduct.includeRight (R := R) (A := S)))).symm
 
-private theorem tensorCornerLinearMap_val (x : S ⊗[R] he.Corner) :
-    (he.tensorCornerLinearMap S x).val = he.tensorCornerVal S x := by
-  simp only [tensorCornerLinearMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    val_cornerLinearEquivCornerSubmodule_symm_apply, LinearMap.codRestrict_apply]
-
-private def tensorCornerInverse :
-    (he.map (Algebra.TensorProduct.includeRight (R := R) (A := S))).Corner →ₗ[S]
-      S ⊗[R] he.Corner :=
-  (he.compressLinearMap (R := R).baseChange S).comp
-    ((he.map (Algebra.TensorProduct.includeRight (R := R) (A := S))).cornerValLinearMap (R := S))
-
-private theorem tensorCornerInverse_apply
-    (x : (he.map (Algebra.TensorProduct.includeRight (R := R) (A := S))).Corner) :
-    he.tensorCornerInverse S x = (he.compressLinearMap (R := R)).baseChange S x.val := by
-  rw [tensorCornerInverse, LinearMap.comp_apply, cornerValLinearMap_apply]
-
-private theorem tensorCornerInverse_left :
-    he.tensorCornerInverse S ∘ₗ he.tensorCornerLinearMap (R := R) S = LinearMap.id := by
-  calc
-    _ = (he.compressLinearMap (R := R)).baseChange S ∘ₗ
-        (he.cornerValLinearMap (R := R)).baseChange S := LinearMap.ext fun x ↦ by
-      rw [LinearMap.comp_apply, tensorCornerInverse_apply, tensorCornerLinearMap_val,
-        tensorCornerVal, LinearMap.comp_apply]
-    _ = _ := by
-      rw [← LinearMap.baseChange_comp, compressLinearMap_comp_cornerValLinearMap,
-        LinearMap.baseChange_id]
+private theorem tensorCornerLinearEquiv_val (x : S ⊗[R] he.Corner) :
+    (he.tensorCornerLinearEquiv S x).val = (he.cornerValLinearMap (R := R)).baseChange S x := by
+  rw [tensorCornerLinearEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearEquiv.trans_apply, val_cornerLinearEquivCornerSubmodule_symm_apply,
+    LinearEquiv.coe_ofEq_apply, AlgEquiv.coe_baseChangeCornerSubmoduleEquiv_apply,
+    AlgEquiv.coe_refl, id_eq]
+  rw [← LinearEquiv.coe_toLinearMap
+    ((he.cornerLinearEquivCornerSubmodule (R := R)).baseChange R S _ _),
+    LinearEquiv.coe_baseChange]
+  have h : (TauCeti.cornerSubmodule R e e).subtype ∘ₗ
+      (he.cornerLinearEquivCornerSubmodule (R := R)).toLinearMap = he.cornerValLinearMap := by
+    apply LinearMap.ext
+    intro a
+    rw [LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap,
+      coe_cornerLinearEquivCornerSubmodule_apply, cornerValLinearMap_apply]
+  rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, h]
 
 private theorem tensorCornerVal_compress (x : S ⊗[R] A) :
-    he.tensorCornerVal S (he.compressLinearMap (R := R).baseChange S x) =
+    (he.cornerValLinearMap (R := R)).baseChange S ((he.compressLinearMap (R := R)).baseChange S x) =
       (1 ⊗ₜ[R] e) * x * (1 ⊗ₜ[R] e) := by
-  have h : he.tensorCornerVal S ∘ₗ he.compressLinearMap (R := R).baseChange S =
-      LinearMap.mulLeftRight S ((1 : S) ⊗ₜ[R] e, (1 : S) ⊗ₜ[R] e) :=
-    TensorProduct.AlgebraTensorModule.ext fun s a ↦ by
-      simp only [LinearMap.comp_apply, LinearMap.baseChange_tmul, tensorCornerVal_tmul,
-        compressLinearMap_apply, val_compress, LinearMap.mulLeftRight_apply,
-        Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
-  exact LinearMap.congr_fun h x
-
-private theorem tensorCornerInverse_right :
-    he.tensorCornerLinearMap S ∘ₗ he.tensorCornerInverse (R := R) S = LinearMap.id :=
-  LinearMap.ext fun x ↦ Subtype.ext <| by
-    rw [LinearMap.comp_apply, tensorCornerLinearMap_val, tensorCornerInverse_apply,
-      tensorCornerVal_compress, ← Algebra.TensorProduct.includeRight_apply,
-      (he.map (Algebra.TensorProduct.includeRight (R := R) (A := S))).mul_corner_val,
-      (he.map (Algebra.TensorProduct.includeRight (R := R) (A := S))).corner_val_mul,
-      LinearMap.id_apply]
+  have h : (he.cornerValLinearMap (R := R)) ∘ₗ (he.compressLinearMap (R := R)) =
+      LinearMap.mulLeftRight R (e, e) := by
+    apply LinearMap.ext
+    intro a
+    rw [LinearMap.comp_apply, cornerValLinearMap_apply, compressLinearMap_apply, val_compress,
+      LinearMap.mulLeftRight_apply]
+  rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, h,
+    LinearMap.baseChange_mulLeftRight, LinearMap.mulLeftRight_apply]
 
 /-- Scalar extension commutes with idempotent corners, without centrality or flatness
 hypotheses. The forward map is induced by the inclusion of the corner in the ambient algebra. -/
@@ -110,27 +138,27 @@ def baseChangeCornerAlgEquiv : S ⊗[R] he.Corner ≃ₐ[S]
     (he.map (Algebra.TensorProduct.includeRight (R := R) (A := S))).Corner :=
   Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct
     (C := (he.map (Algebra.TensorProduct.includeRight (R := R) (A := S))).Corner)
-    (LinearEquiv.ofLinearMap (he.tensorCornerLinearMap S) (he.tensorCornerInverse S)
-      (he.tensorCornerInverse_right S) (he.tensorCornerInverse_left S))
+    (he.tensorCornerLinearEquiv S)
     (by
       intro s t a b
-      simp only [LinearEquiv.coe_ofLinearMap]
       apply Subtype.ext
-      rw [Corner.val_mul, tensorCornerLinearMap_val, tensorCornerLinearMap_val,
-        tensorCornerLinearMap_val, tensorCornerVal_tmul, tensorCornerVal_tmul,
-        tensorCornerVal_tmul, Corner.val_mul, Algebra.TensorProduct.tmul_mul_tmul])
+      simp only [Corner.val_mul, tensorCornerLinearEquiv_val, LinearMap.baseChange_tmul,
+        cornerValLinearMap_apply, Algebra.TensorProduct.tmul_mul_tmul])
     (by
-      rw [LinearEquiv.coe_ofLinearMap]
       apply Subtype.ext
-      rw [tensorCornerLinearMap_val, tensorCornerVal_tmul, Corner.val_one, Corner.val_one,
-        Algebra.TensorProduct.includeRight_apply])
+      rw [tensorCornerLinearEquiv_val, LinearMap.baseChange_tmul, cornerValLinearMap_apply,
+        Corner.val_one, Corner.val_one, Algebra.TensorProduct.includeRight_apply])
 
 /-- In the ambient algebra, the corner comparison is the scalar extension of the inclusion. -/
 @[simp]
 theorem val_baseChangeCornerAlgEquiv_apply (x : S ⊗[R] he.Corner) :
     (he.baseChangeCornerAlgEquiv S x).val = (he.cornerValLinearMap (R := R)).baseChange S x := by
-  rw [baseChangeCornerAlgEquiv, Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct_apply,
-    LinearEquiv.coe_ofLinearMap, tensorCornerLinearMap_val, tensorCornerVal]
+  unfold baseChangeCornerAlgEquiv
+  refine (congrArg Subtype.val
+    (Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct_apply
+      (C := (he.map (Algebra.TensorProduct.includeRight (R := R) (A := S))).Corner)
+      (he.tensorCornerLinearEquiv S) _ _ x)).trans ?_
+  exact he.tensorCornerLinearEquiv_val S x
 
 /-- On pure tensors the corner comparison is the inclusion on the right factor. -/
 theorem val_baseChangeCornerAlgEquiv_tmul (s : S) (a : he.Corner) :
@@ -144,10 +172,12 @@ theorem baseChangeCornerAlgEquiv_symm_apply
     (x : (he.map (Algebra.TensorProduct.includeRight (R := R) (A := S))).Corner) :
     (he.baseChangeCornerAlgEquiv S).symm x =
       (he.compressLinearMap (R := R)).baseChange S x.val := by
-  rw [AlgEquiv.symm_apply_eq, baseChangeCornerAlgEquiv,
-    Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct_apply,
-    LinearEquiv.coe_ofLinearMap, ← tensorCornerInverse_apply]
-  exact (LinearMap.congr_fun (he.tensorCornerInverse_right S) x).symm
+  rw [AlgEquiv.symm_apply_eq]
+  apply Subtype.ext
+  rw [val_baseChangeCornerAlgEquiv_apply, tensorCornerVal_compress,
+    ← Algebra.TensorProduct.includeRight_apply,
+    (he.map (Algebra.TensorProduct.includeRight (R := R) (A := S))).mul_corner_val,
+    (he.map (Algebra.TensorProduct.includeRight (R := R) (A := S))).corner_val_mul]
 
 /-- The corner comparison sends the tensor of a compression to the compression of the
 tensor. -/
@@ -170,8 +200,8 @@ theorem baseChangeCornerAlgEquiv_symm_compress (x : S ⊗[R] A) :
       (he.compressLinearMap (R := R)).baseChange S x := by
   rw [AlgEquiv.symm_apply_eq]
   apply Subtype.ext
-  rw [val_baseChangeCornerAlgEquiv_apply, ← tensorCornerVal, tensorCornerVal_compress,
-    val_compress, Algebra.TensorProduct.includeRight_apply]
+  rw [val_baseChangeCornerAlgEquiv_apply, tensorCornerVal_compress, val_compress,
+    Algebra.TensorProduct.includeRight_apply]
 
 /-- The inverse corner comparison sends a compressed pure tensor to the tensor of its
 compression. -/

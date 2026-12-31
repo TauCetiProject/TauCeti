@@ -11,6 +11,7 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Data.Matrix.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Congruence
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # The presentation of the coordinate algebra of a free orthogonal quantum group
@@ -59,7 +60,8 @@ For every pair the vector `E(1) = ∑ᵢⱼ F_ji eᵢ ⊗ eⱼ` is invariant und
 
 * `TauCeti.FreeOrthogonalAlgebra.isGeneratorPair`: `u` and `ū` satisfy the defining relations.
 * `TauCeti.FreeOrthogonalAlgebra.hom_ext`: algebra maps out of `FreeOrthogonalAlgebra F` agreeing
-  on `u` and `ū` are equal.
+  on `u` and `ū` are equal; `TauCeti.FreeOrthogonalAlgebra.hom_ext_map` is the same statement for
+  the matrices `u` and `ū` as a whole.
 * `TauCeti.FreeOrthogonalAlgebra.IsGeneratorPair.eq_invOf_mul_mul`: for invertible `F`,
   `w = F⁻¹ v F`.
 * `TauCeti.FreeOrthogonalAlgebra.IsGeneratorPair.mul_transpose_mul_transpose`: the invariance
@@ -411,6 +413,13 @@ theorem hom_ext {f g : FreeOrthogonalAlgebra F →ₐ[ℂ] A}
   | entry i j => exact h i j
   | conjEntry i j => exact h' i j
 
+/-- Two algebra maps out of `FreeOrthogonalAlgebra F` that send the matrices `u` and `ū` to the
+same matrices are equal: the matrix form of `TauCeti.FreeOrthogonalAlgebra.hom_ext`. -/
+theorem hom_ext_map {f g : FreeOrthogonalAlgebra F →ₐ[ℂ] A}
+    (h : (fundamentalMatrix F).map f = (fundamentalMatrix F).map g)
+    (h' : (conjFundamentalMatrix F).map f = (conjFundamentalMatrix F).map g) : f = g :=
+  hom_ext (fun i j ↦ congrFun (congrFun h i) j) fun i j ↦ congrFun (congrFun h' i) j
+
 /-- Algebra maps out of `FreeOrthogonalAlgebra F` are equivalent to pairs of matrices satisfying
 the defining relations, through the images of `u` and `ū`. -/
 def liftEquiv :
@@ -445,6 +454,24 @@ theorem adjoin_range_generator : Algebra.adjoin ℂ (Set.range (generator F)) = 
   have h : FreeAlgebra.lift ℂ (generator F) = mkAlgHom F := FreeAlgebra.lift_comp_ι (mkAlgHom F)
   rw [h, AlgHom.range_eq_top]
   exact mkAlgHom_surjective F
+
+variable [Invertible F] in
+/-- The fundamental entries generate the core as a complex algebra. -/
+theorem adjoin_range_fundamentalMatrix :
+    Algebra.adjoin ℂ (Set.range fun ij : n × n ↦ fundamentalMatrix F ij.1 ij.2) = ⊤ := by
+  set s := Set.range fun ij : n × n ↦ fundamentalMatrix F ij.1 ij.2
+  have hu (i j : n) : fundamentalMatrix F i j ∈ Algebra.adjoin ℂ s :=
+    Algebra.subset_adjoin ⟨(i, j), rfl⟩
+  rw [eq_top_iff, ← adjoin_range_generator F, Algebra.adjoin_le_iff]
+  rintro _ ⟨g, rfl⟩
+  cases g with
+  | entry i j =>
+    rw [generator_entry]
+    exact SetLike.mem_coe.mpr (hu i j)
+  | conjEntry i j =>
+    rw [generator_conjEntry, (isGeneratorPair F).eq_invOf_mul_mul]
+    exact Matrix.mul_apply_mem (Matrix.mul_apply_mem (fun _ _ ↦ Subalgebra.algebraMap_mem _ _) hu)
+      (fun _ _ ↦ Subalgebra.algebraMap_mem _ _) i j
 
 variable {F} in
 /-- An induction principle for `FreeOrthogonalAlgebra F`: a property of its elements that holds

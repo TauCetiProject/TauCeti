@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Height
 public import TauCeti.RingTheory.Length.MinimalPrimes
+import Mathlib.Data.ENat.BigOperators
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import TauCeti.Algebra.Module.Torsion.Snake
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.Intersection.Basic
+import TauCeti.RingTheory.KrullDimension.Quotient
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Localization
-import TauCeti.RingTheory.OrderOfVanishing.Basic
 import TauCeti.RingTheory.QuotSMulTop
 
 /-!
@@ -40,6 +42,8 @@ intersection of two effective Cartier divisors without common components at that
 * `TauCeti.length_quotient_span_singleton_sup_span_singleton`: the length of `R ⧸ (a, b)`.
 * `TauCeti.finsum_length_mul_ord_comm`: the intersection of the divisors of `a` and `b` is
   commutative.
+* `TauCeti.finsum_toNat_ord_localization_mul_toNat_ord_quotient_comm`: in a ring of dimension at
+  most two, the same as an identity of natural numbers between sums over the primes of height one.
 
 ## References
 
@@ -97,34 +101,16 @@ theorem length_quotient_span_singleton_sup_span_singleton [IsNoetherianRing R] {
           Ring.ord (R ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal b) := by
   let π := Ideal.Quotient.mk (span {a})
   have hπ : Function.Surjective π := Ideal.Quotient.mk_surjective
-  have hmin (q : Ideal (R ⧸ span {a})) :
-      q ∈ minimalPrimes (R ⧸ span {a}) ↔ q.comap π ∈ (span {a}).minimalPrimes := by
-    rw [Ideal.minimalPrimes_eq_comap]
-    exact (Ideal.comap_injective_of_surjective π hπ).mem_set_image.symm
   have h := length_quotSMulTop_eq_length_torsionBy_add_finsum (a := π b)
-    (fun q hq hbq ↦ hab _ ((hmin q).1 hq) hbq) (R ⧸ span {a})
+    (fun q hq hbq ↦ hab _ (Ideal.minimalPrimes_eq_comap.superset ⟨q, hq, rfl⟩) hbq) (R ⧸ span {a})
   have hl : Module.length (R ⧸ span {a}) (QuotSMulTop (π b) (R ⧸ span {a})) =
       Module.length R (R ⧸ span {a} ⊔ span {b}) := by
     rw [← Ideal.span_insert, ← ord_eq_length_quotient_span_pair, Ring.ord]
     exact (QuotSMulTop.equivQuotSpanSingleton (π b)).length_eq
   rw [← hl, h, ← length_torsionBy_algebraMap_of_surjective (S := R ⧸ span {a}) hπ,
     Ideal.Quotient.algebraMap_eq]
-  congr 1
-  -- reindex the sum along the primes of `R ⧸ aR`
-  refine finsum_mem_eq_of_bijOn (M := ℕ∞) (s := {q | q.asIdeal ∈ minimalPrimes (R ⧸ span {a})})
-    (t := {q | q.asIdeal ∈ (span {a}).minimalPrimes}) (PrimeSpectrum.comap π)
-    ⟨fun q hq ↦ (hmin _).1 hq, fun q _ q' _ h ↦ PrimeSpectrum.ext <|
-      Ideal.comap_injective_of_surjective π hπ (congrArg PrimeSpectrum.asIdeal h), fun q hq ↦ ?_⟩
-    fun q _ ↦ ?_
-  · obtain ⟨q', hq', h⟩ := Ideal.minimalPrimes_eq_comap (I := span {a}) ▸ hq
-    exact ⟨⟨q', hq'.1.1⟩, hq', PrimeSpectrum.ext h⟩
-  · congr 1
-    · exact (Ideal.length_localizedModule_self _).trans
-        (Ideal.length_localization_quotient _ q.asIdeal)
-    · let σ : R ⧸ q.asIdeal.comap π ≃+* (R ⧸ span {a}) ⧸ q.asIdeal :=
-        RingEquiv.ofBijective (Ideal.quotientMap q.asIdeal π le_rfl)
-          ⟨Ideal.quotientMap_injective, Ideal.quotientMap_surjective hπ⟩
-      exact TauCeti.Ring.ord_ringEquiv σ (Ideal.Quotient.mk _ b)
+  simp_rw [Ideal.length_localizedModule_self]
+  rw [Ideal.finsum_minimalPrimes_quotient_length_mul_ord]
 
 /-- **Commutativity of the intersection of two principal divisors without common components.** Let
 `R` be a Noetherian ring and `a`, `b` non-zero-divisors such that `R ⧸ aR` and `R ⧸ bR` have
@@ -160,5 +146,79 @@ theorem finsum_length_mul_ord_comm [IsNoetherianRing R] {a b : R} (ha : a ∈ R�
       hab (q.comap (Ideal.Quotient.mk (span {a}))) ?_ hbq
     exact Ideal.minimalPrimes_eq_comap (I := span {a}) ▸ Set.mem_image_of_mem _ hq
   exact ENat.add_right_injective_of_ne_top hfin h.symm
+
+/-- In a ring of dimension at most two, the intersection number of the divisors of `a` and `b` is
+finite, and it may be computed in `ℕ` as a sum over all primes of height one: those that do not
+contain `a` contribute zero. -/
+private lemma toNat_finsum_length_mul_ord [IsNoetherianRing R] [Ring.KrullDimLE 2 R] {a b : R}
+    (ha : a ∈ R⁰) (hab : ∀ q : Ideal R, q.IsPrime → q.height = 1 → a ∈ q → b ∉ q) :
+    (∑ᶠ (p : PrimeSpectrum R) (_ : p.asIdeal ∈ (span {a}).minimalPrimes),
+        Module.length (Localization.AtPrime p.asIdeal) (Localization.AtPrime p.asIdeal ⧸
+          (span {a}).map (algebraMap R (Localization.AtPrime p.asIdeal))) *
+        Ring.ord (R ⧸ p.asIdeal) (Ideal.Quotient.mk p.asIdeal b)).toNat =
+      ∑ᶠ (q : PrimeSpectrum R) (_ : q.asIdeal.height = 1),
+        (Ring.ord (Localization.AtPrime q.asIdeal) (algebraMap R _ a)).toNat *
+          (Ring.ord (R ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal b)).toNat := by
+  have hmin := forall_mem_minimalPrimes_notMem_of_mem_nonZeroDivisors ha
+  have hfin := finite_setOf_height_eq_one_and_mem hmin
+  have hset : {p : PrimeSpectrum R | p.asIdeal ∈ (span {a}).minimalPrimes} =
+      {q | q.asIdeal.height = 1 ∧ a ∈ q.asIdeal} := Set.ext fun q ↦
+    ⟨fun h ↦ ⟨height_eq_one_of_mem_minimalPrimes_span_singleton hmin h,
+      h.le (Ideal.mem_span_singleton_self a)⟩,
+      fun h ↦ mem_minimalPrimes_span_singleton_of_height_eq_one hmin h.2 h.1⟩
+  have hord (p : PrimeSpectrum R) : Module.length (Localization.AtPrime p.asIdeal)
+      (Localization.AtPrime p.asIdeal ⧸
+        (span {a}).map (algebraMap R (Localization.AtPrime p.asIdeal))) =
+      Ring.ord (Localization.AtPrime p.asIdeal) (algebraMap R _ a) := by
+    rw [Ideal.map_span, Set.image_singleton, Ring.ord]
+  simp_rw [hord]
+  refine (congrArg ENat.toNat ((finsum_mem_congr hset fun _ _ ↦ rfl).trans
+    (finsum_mem_eq_finite_toFinset_sum _ hfin))).trans ?_
+  rw [ENat.toNat_sum]
+  · simp_rw [ENat.toNat_mul]
+    rw [← finsum_mem_eq_finite_toFinset_sum _ hfin]
+    refine finsum_congr fun q ↦ ?_
+    by_cases haq : a ∈ q.asIdeal
+    · simp [haq]
+    · simp [haq, Ring.ord_of_isUnit
+        (IsLocalization.map_units (M := q.asIdeal.primeCompl) (Localization.AtPrime q.asIdeal)
+          ⟨a, haq⟩)]
+  intro q hq
+  obtain ⟨h1, haq⟩ := hfin.mem_toFinset.mp hq
+  have : Ring.KrullDimLE 1 (Localization.AtPrime q.asIdeal) := by
+    rw [Ring.krullDimLE_iff, IsLocalization.AtPrime.ringKrullDim_eq_height q.asIdeal, h1]
+    norm_cast
+  have : Ring.KrullDimLE 1 (R ⧸ q.asIdeal) := krullDimLE_quotient_of_one_le_height h1.ge
+  refine WithTop.mul_ne_top (Ring.ord_ne_top ?_) (Ring.ord_ne_top ?_)
+  · exact IsLocalization.map_nonZeroDivisors_le q.asIdeal.primeCompl _
+      (Submonoid.mem_map_of_mem _ ha)
+  · exact mem_nonZeroDivisors_of_ne_zero
+      (Ideal.Quotient.eq_zero_iff_mem.not.mpr (hab _ q.isPrime h1 haq))
+
+/-- **Commutativity of the intersection of two principal divisors, over the primes of height one.**
+Let `R` be a Noetherian ring of dimension at most two, and `a` and `b` non-zero-divisors of `R` that
+no prime of height one contains simultaneously. Then
+`Σ_q ord_{R_q}(a) · ord_{R/q}(b) = Σ_q ord_{R_q}(b) · ord_{R/q}(a)`,
+the sums running over the primes `q` of height one. This is `TauCeti.finsum_length_mul_ord_comm` in
+`ℕ`: all orders at the primes that contribute are finite. -/
+theorem finsum_toNat_ord_localization_mul_toNat_ord_quotient_comm [IsNoetherianRing R]
+    [Ring.KrullDimLE 2 R] {a b : R} (ha : a ∈ R⁰) (hb : b ∈ R⁰)
+    (hab : ∀ q : Ideal R, q.IsPrime → q.height = 1 → a ∈ q → b ∉ q) :
+    ∑ᶠ (q : PrimeSpectrum R) (_ : q.asIdeal.height = 1),
+        (Ring.ord (Localization.AtPrime q.asIdeal) (algebraMap R _ a)).toNat *
+          (Ring.ord (R ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal b)).toNat =
+      ∑ᶠ (q : PrimeSpectrum R) (_ : q.asIdeal.height = 1),
+        (Ring.ord (Localization.AtPrime q.asIdeal) (algebraMap R _ b)).toNat *
+          (Ring.ord (R ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal a)).toNat := by
+  have hdim {c : R} (hc : c ∈ R⁰) : Ring.KrullDimLE 1 (R ⧸ span {c}) :=
+    krullDimLE_quotient_of_one_le_height (one_le_height_span_singleton_of_mem_nonZeroDivisors hc)
+  have := hdim ha
+  have := hdim hb
+  rw [← toNat_finsum_length_mul_ord ha hab,
+    ← toNat_finsum_length_mul_ord hb fun q hq h1 hbq haq ↦ hab q hq h1 haq hbq,
+    finsum_length_mul_ord_comm ha hb fun p hp ↦ hab p hp.isPrime
+      (height_eq_one_of_mem_minimalPrimes_span_singleton
+        (forall_mem_minimalPrimes_notMem_of_mem_nonZeroDivisors ha) hp)
+      (hp.le (Ideal.mem_span_singleton_self a))]
 
 end TauCeti

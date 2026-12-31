@@ -153,14 +153,14 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 /-! ### Slices of a locally free level -/
 
 /-- **Countably many slices sweep out a locally free level.** Let `c` be a regular value of the
-equivariant moment map `μ` on a Hausdorff second countable manifold, give the coadjoint
+equivariant moment map `μ` on a second countable manifold, give the coadjoint
 stabilizer `G_c` the Lie group structure `d`, and suppose every point of the level `μ⁻¹(c)` has a
 discrete stabilizer in `G`. For any model space `F'` with `dim F' + dim G_c = dim μ⁻¹(c)` there
 are a countable set `S` of points of the level, open sets `U z ⊆ F'` for `z ∈ S` and a map `s` from
 the disjoint union `Σ z : S, U z` to the level such that the slice map `(g, x) ↦ g • s x` is a
 smooth local diffeomorphism `G_c × (Σ z : S, U z) → μ⁻¹(c)` and every point of the level is
 `g • s x` for some `g ∈ G_c` and `x`. -/
-theorem exists_isLocalDiffeomorph_smul_sigma_of_discreteTopology_stabilizer [T2Space M]
+theorem exists_isLocalDiffeomorph_smul_sigma_of_discreteTopology_stabilizer
     [SecondCountableTopology M]
     (hfree : ∀ z : h.levelSubMulAction c, DiscreteTopology (MulAction.stabilizer G (z : M)))
     {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']

@@ -5,17 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 
 /-!
-# The reciprocal away from the origin is in `L^q` for `q > 1`
+# The reciprocal away from the origin
 
 For `ε > 0`, the function `t ↦ t⁻¹` cut off to `{t : ℝ | ε < |t|}` is bounded by `ε⁻¹`, and at
 infinity it is dominated by a constant multiple of `(1 + |t|)⁻¹`, whose `q`-th power is integrable
 for `q > 1`. So it lies in `L^q` for every `1 < q ≤ ∞`
 (`TauCeti.memLp_indicator_inv_of_one_lt`). This is the truncated Hilbert kernel.
+
+In particular it is integrable on every bounded interval
+(`TauCeti.intervalIntegrable_indicator_inv`), and its integral from `0` to `u` is `log (|u| / ε)`
+once `ε ≤ |u|` (`TauCeti.integral_indicator_inv`).
 -/
 
 public section
@@ -58,5 +62,40 @@ theorem memLp_indicator_inv_of_one_lt {ε : ℝ} (hε : 0 < ε) {q : ℝ≥0∞}
     gcongr
   · rw [indicator_of_notMem ht, norm_zero, Real.zero_rpow (by positivity)]
     positivity
+
+/-- The reciprocal cut off to `{t | ε < |t|}`, `ε > 0`, is integrable on every bounded interval. -/
+theorem intervalIntegrable_indicator_inv {ε : ℝ} (hε : 0 < ε) (a b : ℝ) :
+    IntervalIntegrable ({t : ℝ | ε < |t|}.indicator (·⁻¹)) volume a b :=
+  (((memLp_indicator_inv_of_one_lt hε ENNReal.one_lt_two).locallyIntegrable
+    one_le_two).integrableOn_isCompact isCompact_uIcc).intervalIntegrable
+
+/-- The integral from `0` to `u` of the reciprocal cut off to `{t | ε < |t|}` is `log (|u| / ε)`,
+for `0 < ε ≤ |u|`. -/
+theorem integral_indicator_inv {ε u : ℝ} (hε : 0 < ε) (hu : ε ≤ |u|) :
+    ∫ t in (0 : ℝ)..u, {t : ℝ | ε < |t|}.indicator (·⁻¹) t = Real.log (|u| / ε) := by
+  -- The integrand is odd, so its primitive from `0` is even.
+  wlog hu₀ : 0 ≤ u generalizing u
+  · have h := this (u := -u) (by rwa [abs_neg]) (by linarith)
+    have hodd (t : ℝ) : {t : ℝ | ε < |t|}.indicator (·⁻¹) (-t) =
+        -{t : ℝ | ε < |t|}.indicator (·⁻¹) t := by
+      by_cases ht : ε < |t| <;> simp [ht]
+    have hneg := intervalIntegral.integral_comp_neg (a := 0) (b := u)
+      ({t : ℝ | ε < |t|}.indicator (·⁻¹))
+    simp only [hodd, intervalIntegral.integral_neg, neg_zero] at hneg
+    rw [intervalIntegral.integral_symm 0 (-u), neg_inj, h, abs_neg] at hneg
+    exact hneg
+  rw [abs_of_nonneg hu₀] at hu ⊢
+  rw [← intervalIntegral.integral_add_adjacent_intervals
+    (intervalIntegrable_indicator_inv hε 0 ε) (intervalIntegrable_indicator_inv hε ε u),
+    ← integral_inv_of_pos hε (hε.trans_le hu)]
+  have h₁ : ∫ t in (0 : ℝ)..ε, {t : ℝ | ε < |t|}.indicator (·⁻¹) t = 0 := by
+    refine intervalIntegral.integral_zero_ae (.of_forall fun t ht ↦ indicator_of_notMem ?_ _)
+    rw [uIoc_of_le hε.le] at ht
+    simpa [abs_of_pos ht.1] using ht.2
+  have h₂ : ∫ t in ε..u, {t : ℝ | ε < |t|}.indicator (·⁻¹) t = ∫ t in ε..u, t⁻¹ := by
+    refine intervalIntegral.integral_congr_ae (.of_forall fun t ht ↦ indicator_of_mem ?_ _)
+    rw [uIoc_of_le hu] at ht
+    exact ht.1.trans_le (le_abs_self t)
+  rw [h₁, h₂, zero_add]
 
 end TauCeti

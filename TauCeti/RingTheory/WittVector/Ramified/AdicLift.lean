@@ -10,12 +10,12 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.WittVector.Ramified.Teichmuller
 
 import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.LinearAlgebra.SModEq.Pow
 import TauCeti.RingTheory.AdicCompletion.Principal
 import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.FontaineTheta
+import TauCeti.RingTheory.WittVector.Ramified.Complete
 
 /-!
 # Algebra maps out of the ramified Witt vectors of a perfect algebra
@@ -53,6 +53,9 @@ For `O = ℤ_p` and `π = p` this is the statement for `p`-typical Witt vectors 
 ## Main results
 
 * `TauCeti.RamifiedWittVector.algHom_ext_of_mk_eq`: maps out of `W_π(A)` are determined modulo `π`.
+* `TauCeti.RamifiedWittVector.ringHom_ext_coeff_zero`: ring maps `W_π(B) → W_π'(A)` are
+  determined by the image of `π` and by the zeroth Witt coordinate, if that of the image of `π` is
+  zero.
 * `TauCeti.RamifiedWittVector.eq_adicLift`: uniqueness of the lift.
 * `TauCeti.RamifiedWittVector.pow_dvd_adicLift_sub_sum`: the lift in Teichmüller expansions.
 * `TauCeti.RamifiedWittVector.pow_dvd_adicLift_iff`: the lift is strict for the filtrations.
@@ -71,7 +74,7 @@ public section
 
 namespace TauCeti.RamifiedWittVector
 
-open IsLocalRing
+open _root_.IsLocalRing
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π : O}
   [Fact (maximalIdeal O = Ideal.span {π})] [Fact (π ∈ nonZeroDivisors O)]
@@ -92,6 +95,30 @@ theorem algHom_ext_of_mk_eq [IsHausdorff (Ideal.span {algebraMap O R π}) R]
       algebraMap_dvd_natCard_residueField (Fact.out : maximalIdeal O = _).le)
     (exists_eq_pow_add_algebraMap_mul hπ hA)
     (by simp) (by simp) (RingHom.ext H)
+
+/-- **Ring maps `W_π(B) → W_π'(A)` are determined by the zeroth coordinate.** Let `π` vanish in `B`
+and `π'` in `A`, and let every element of `B` be a `q`-th power, for instance let `B` be perfect.
+Two ring maps `W_π(B) → W_π'(A)` that send `π` to the same element, whose zeroth Witt coordinate is
+zero, and that have the same zeroth Witt coordinate are equal. There need not be a map `O → O'`. -/
+theorem ringHom_ext_coeff_zero {O' : Type*} [CommRing O'] [IsLocalRing O']
+    [Finite (ResidueField O')] {π' : O'} [Fact (maximalIdeal O' = Ideal.span {π'})]
+    [Fact (π' ∈ nonZeroDivisors O')]
+    {B A : Type*} [CommRing B] [Algebra O B] [CommRing A] [Algebra O' A]
+    (hπ : algebraMap O B π = 0) (hB : Function.Surjective fun b : B ↦ b ^ q)
+    (hπ' : algebraMap O' A π' = 0) {g h : W B →+* RamifiedWittVector π' A}
+    (hg : (g (algebraMap O (W B) π)).coeff 0 = 0)
+    (hgh : g (algebraMap O (W B) π) = h (algebraMap O (W B) π))
+    (H : ∀ x, (g x).coeff 0 = (h x).coeff 0) : g = h := by
+  have := isAdicComplete_verschiebungIdeal hπ'
+  have hmem : g (algebraMap O (W B) π) ∈ verschiebungIdeal π' A := mem_verschiebungIdeal_iff.2 hg
+  refine IsHausdorff.ringHom_ext_of_forall_exists_pow_add_mul (J := verschiebungIdeal π' A)
+    (Ideal.mem_of_dvd _ ?_ hmem) (exists_eq_pow_add_algebraMap_mul hπ hB) hmem hgh
+      (RingHom.ext fun x ↦ ?_)
+  · -- As `π` divides `q` in `W_π(B)`, the image of `π` divides `q` in `W_π'(A)`.
+    simpa using map_dvd g
+      (algebraMap_dvd_natCard_residueField (A := W B) (Fact.out : maximalIdeal O = _).le)
+  · rw [RingHom.comp_apply, RingHom.comp_apply, Ideal.Quotient.eq, mem_verschiebungIdeal_iff,
+      sub_coeff_zero, H, sub_self]
 
 section Existence
 
@@ -220,13 +247,10 @@ theorem adicLift_teichmuller (hπ : algebraMap O A π = 0) (φ : A →ₐ[O] R �
     adicLift hπ φ (teichmuller a) = s a := by
   have hq : (q : R) ∈ 𝔭 := Ideal.mem_span_singleton.2 <|
     algebraMap_dvd_natCard_residueField (Fact.out : maximalIdeal O = _).le
-  refine IsHausdorff.eq_iff_smodEq (I := 𝔭) |>.2 fun n ↦ ?_
-  -- Both sides are the `q ^ n`-th powers of elements which agree modulo `π`.
-  obtain ⟨b, rfl⟩ := (powMulEquiv A (q ^ n)).surjective a
-  have h : adicLift hπ φ (teichmuller b) ≡ s b [SMOD 𝔭] :=
-    SModEq.idealQuotientMk.2 (by rw [mk_adicLift, coeff_zero_teichmuller, hs])
-  rw [powMulEquiv_apply, map_pow, map_pow, map_pow, smul_eq_mul, Ideal.mul_top]
-  exact (SModEq.pow_pow_add_one hq h n).mono (Ideal.pow_le_pow_right n.le_succ)
+  exact DFunLike.congr_fun (IsHausdorff.monoidHom_ext_of_surjective_pow hq
+    PerfectRing.bijective_frobenius.surjective
+    (f := ((adicLift hπ φ : W A →ₐ[O] R) : W A →* R).comp teichmuller)
+    fun a ↦ by simp [hs]) a
 
 /-- If `φ` is injective and `π` is a nonzerodivisor of `R`, the lift of `φ` maps `x` into `π ^ n R`
 exactly when the first `n` coordinates of `x` vanish. -/

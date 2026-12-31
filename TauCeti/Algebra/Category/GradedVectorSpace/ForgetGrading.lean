@@ -30,6 +30,10 @@ spaces with isomorphic total spaces have the same class at `q = 1`. Thus, at `q 
 specialized graded class of `V` is identified with the ordinary class of its underlying vector
 space.
 
+Before specializing, the forgetful map on Grothendieck groups is surjective but not injective: it
+sends every basis vector `[k{n}]` of the graded group to `[k]`. Its kernel consists exactly of the
+differences `[x{1}] - [x]`, which are the relations imposed by setting `q = 1`.
+
 The ungraded category is `FGModuleCat k` rather than all of `ModuleCat k`, so that it has a
 Grothendieck group; it is the essentially small category of finite-dimensional vector spaces in
 which the total spaces of finite graded vector spaces lie.
@@ -47,6 +51,9 @@ which the total spaces of finite graded vector spaces lie.
 * `TauCeti.GradedVectorSpace.isConflationExact_finiteTotal`: forgetting the grading is exact.
 * `TauCeti.GradedVectorSpace.finrank_forgetGrading`: the dimension of the forgotten class is the
   graded dimension at `q = 1`.
+* `TauCeti.GradedVectorSpace.not_injective_map_finiteTotal` and
+  `TauCeti.GradedVectorSpace.ker_map_finiteTotal`: before specializing at `q = 1`, the forgetful
+  map is not injective, and its kernel consists of the differences `[x{1}] - [x]`.
 * `TauCeti.GradedVectorSpace.exists_lift_conflation_finiteTotal` and
   `TauCeti.GradedVectorSpace.mk_one_of_eq_of_finiteTotal_iso`: the comparison hypotheses of
   `TauCeti.LaurentK0.forgetGradingEquiv` for forgetting the grading.
@@ -194,6 +201,10 @@ private theorem exists_finiteTotal_obj_iso (Y : FGModuleCat.{u} k) :
   ⟨⟨_, finite_single k 0 Y.obj⟩, ⟨(ModuleCat.isFG k).fullyFaithfulι.preimageIso
     ((finiteTotalCompιIso k).app _ ≪≫ gradedObjectTotalSingleIso _ 0 Y.obj)⟩⟩
 
+/-- Every finite-dimensional vector space is the total space of a finite graded vector space. -/
+instance : (finiteTotal k).EssSurj :=
+  ⟨exists_finiteTotal_obj_iso k⟩
+
 /-- **Short exact sequences of vector spaces lift along forgetting the grading**: every short exact
 sequence `Y₁ ↪ Y₂ ↠ Y₃` of finite-dimensional vector spaces is, term by term, the underlying
 sequence of a short exact sequence of finite graded vector spaces. Since `Y₁ ↪ Y₂ ↠ Y₃` splits, it
@@ -273,6 +284,36 @@ theorem forgetGradingK0Equiv_symm_apply
   rw [laurentSpecializationBasis_one_repr, ← forgetGradingK0Equiv_apply,
     LinearEquiv.apply_symm_apply]
   simp
+
+/-! ### Forgetting the grading before specializing -/
+
+/-- Forgetting the grading sends every basis vector `[k{n}]` of the graded Grothendieck group to
+the class of the vector space `k`. -/
+@[simp]
+theorem map_finiteTotal_exactK0Basis (n : ℤ) :
+    ExactK0.map.{u, u} (finiteTotal k) (isConflationExact_finiteTotal k) (exactK0Basis k n) =
+      ExactK0.of (FGModuleCat.of k k) := by
+  rw [exactK0Basis_apply, ExactK0.map_of]
+  exact ExactK0.of_congr ((ModuleCat.isFG k).fullyFaithfulι.preimageIso
+    ((finiteTotalCompιIso k).app _ ≪≫ gradedObjectTotalSingleIso _ n (ModuleCat.of k k)))
+
+/-- **Forgetting the grading is not injective on Grothendieck groups**: it sends the distinct
+classes `[k{1}]` and `[k]` to the same class. So invariance under the shift does not make the
+forgetful map an isomorphism. -/
+theorem not_injective_map_finiteTotal :
+    ¬ Function.Injective
+      (ExactK0.map.{u, u} (finiteTotal k) (isConflationExact_finiteTotal k)) := fun h ↦
+  one_ne_zero ((exactK0Basis k).injective (h (by simp only [map_finiteTotal_exactK0Basis])))
+
+/-- **The kernel of forgetting the grading** on Grothendieck groups consists of the differences
+`[x{1}] - [x]`. -/
+theorem ker_map_finiteTotal :
+    (ExactK0.map.{u, u} (finiteTotal k) (isConflationExact_finiteTotal k)).ker =
+      ((GradedExactStructure.shiftEquiv.{u} (finiteExactStructure k)).toAddMonoidHom -
+        AddMonoidHom.id _).range := by
+  refine (LaurentK0.forgetGrading_injective_iff.{u, u} _ (finiteTotalCommShift k)).1 ?_
+  rw [← forgetGradingK0Equiv_toLinearMap]
+  exact (forgetGradingK0Equiv k).injective
 
 end GradedVectorSpace
 

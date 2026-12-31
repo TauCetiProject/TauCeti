@@ -5,9 +5,31 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Noetherian
+public import Mathlib.GroupTheory.Torsion
+public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import Mathlib.RingTheory.RegularLocalRing.Defs
+public import TauCeti.AlgebraicGeometry.Fibers.GenericPoint
 public import TauCeti.AlgebraicGeometry.MarkedModel.DVR
+public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
+public import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.GeometricallyConnected
+import TauCeti.AlgebraicGeometry.Geometrically.Descent
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Generalizing.Dimension
+import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Fiber
+import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Scheme.ClosedPoint
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
+import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
+import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Principal
+import TauCeti.RingTheory.Spectrum.Prime.Topology
+import TauCeti.Topology.KrullDimension.Basic
 
 /-!
 # Regular proper models with a marked generic fibre
@@ -21,11 +43,11 @@ arithmetic surfaces on which the integral part of `K₂` of `C` is defined. The 
 the closed points of `Spec O` may be singular, reducible and non-reduced; regularity is a
 condition on the total space.
 
-A morphism of regular proper models (`TauCeti.RegularProperModel.Hom`) is a morphism of total
-spaces over `Spec O` restricting to the identity of `C` along the inclusions of the generic fibres
+A morphism of regular proper models (`TauCeti.RegularProperModel.Hom`) is a morphism of total spaces
+over `Spec O` compatible with the canonical morphisms from the generic fibre `C`
 (`TauCeti.RegularProperModel.genericFibreInclusion`). The marking is data: composing it with a
-nontrivial automorphism of `C` gives another model on the same total space, and the identity of
-the total space is not a morphism between the two. A model is **minimal**
+nontrivial automorphism of `C` gives another model on the same total space, and the identity of the
+total space is not a morphism between the two. A model is **minimal**
 (`TauCeti.RegularProperModel.IsMinimal`) if every morphism out of it is an isomorphism of total
 spaces.
 
@@ -53,11 +75,34 @@ regular total space, that is, every morphism out of it to such a marked model is
   regular total space to another such marked model is an isomorphism.
 * `TauCeti.RegularProperModel.regularProperModelEquivalence`: over a noetherian domain with
   fraction field `F`, regular proper models are the proper marked models with regular total space.
+* `TauCeti.RegularProperModel.functionFieldEquiv`: over a domain with fraction field `F`, the
+  function field of an integral scheme `C` is that of the total space of a model.
 
 ## Main results
 
 * `TauCeti.RegularProperModel.subsingleton_hom`: over a domain with fraction field `F`, there is
   at most one morphism between two regular proper models.
+* `TauCeti.RegularProperModel.isIntegral_X` and
+  `TauCeti.RegularProperModel.isIso_stalkMap_genericFibreInclusion`: over a domain with fraction
+  field `F`, a model of an integral scheme is integral, and the generic fibre has the local rings of
+  the total space.
+* `TauCeti.RegularProperModel.finite_setOf_not_smooth_and_irreducibleSpace_fiber`: over a Dedekind
+  domain with fraction field `F`, a model of a smooth geometrically connected scheme has smooth
+  irreducible fibre over all but finitely many maximal ideals.
+* `TauCeti.RegularProperModel.relativeDimensionLE_toBase` and
+  `TauCeti.RegularProperModel.topologicalKrullDim_X_le`: the fibres of a model have at most the
+  dimension of the generic fibre, and the total space at most that plus the dimension of the base.
+* `TauCeti.RegularProperModel.isMulTorsion_units_residueField`: if the residue fields of a Dedekind
+  base have torsion unit groups, so have those of a model of a curve at its points of codimension
+  two.
+* `TauCeti.RegularProperModel.finite_setOf_exists_ord_ne_zero`: a rational function has zeros or
+  poles along the fibres over finitely many nonzero prime ideals of the base.
+* `TauCeti.RegularProperModel.exists_genericFibreInclusion_eq_or_exists_asIdeal_eq`: a
+  codimension-one point of a model is a codimension-one point of the generic fibre or lies over a
+  nonzero prime ideal of the base.
+* `TauCeti.RegularProperModel.coheight_eq_one_iff_isFiberGenericPoint`: over a Dedekind domain, the
+  codimension-one points over the maximal ideals are the generic points of the components of the
+  closed fibres.
 * `TauCeti.RegularProperModel.isMinimal_iff_forall_isIso`: a model is minimal exactly when every
   morphism out of it is an isomorphism of models; `TauCeti.RegularProperModel.IsMinimal.of_iso`:
   minimality is invariant under isomorphism of models.
@@ -73,7 +118,8 @@ regular total space, that is, every morphism out of it to such a marked model is
 ## References
 
 * B. Conrad, *Minimal models for elliptic curves*, Definitions 3.1 and 3.8.
-* Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford University Press, 2002, §§9.3, 10.1.
+* Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford University Press, 2002, §§8.3, 9.3,
+  10.1.
 * A. J. Scholl, *Integral elements in K-theory and products of modular curves*, 1.1.
 -/
 
@@ -82,7 +128,7 @@ public section
 noncomputable section
 
 open CategoryTheory Limits
-open AlgebraicGeometry
+open AlgebraicGeometry IsDedekindDomain TauCeti.AlgebraicGeometry
 
 namespace TauCeti
 
@@ -118,8 +164,9 @@ attribute [reassoc (attr := simp)] genericIso_over
 variable {O F : Type u} [CommRing O] [Field F] [Algebra O F]
   {C : Scheme.{u}} {toField : C ⟶ Spec (.of F)}
 
-/-- The inclusion `C ⟶ X` of the marked generic fibre of a regular proper model into its total
-space. -/
+/-- The canonical morphism `C ⟶ X` from the marked generic fibre of a regular proper model to its
+total space. It is the projection of the base change along `Spec F ⟶ Spec O`, so it is a
+monomorphism when `Spec F ⟶ Spec O` is one, but not in general. -/
 def genericFibreInclusion (M : RegularProperModel O F C toField) : C ⟶ M.X :=
   M.genericIso.inv ≫ pullback.fst _ _
 
@@ -134,14 +181,14 @@ lemma genericIso_inv_snd (M : RegularProperModel O F C toField) :
   rw [Iso.inv_comp_eq, genericIso_over]
 
 /-- The marked scheme `C` is the generic fibre of a regular proper model: the square formed by the
-inclusion of `C`, the structure morphisms and `Spec F ⟶ Spec O` is a pullback. -/
+canonical morphism from `C`, the structure morphisms and `Spec F ⟶ Spec O` is a pullback. -/
 theorem isPullback_genericFibreInclusion (M : RegularProperModel O F C toField) :
     IsPullback M.genericFibreInclusion toField M.toBase
       (Spec.map (CommRingCat.ofHom (algebraMap O F))) :=
   (IsPullback.of_hasPullback _ _).of_iso M.genericIso (Iso.refl _) (Iso.refl _) (Iso.refl _)
     (by simp [genericFibreInclusion_def]) (by simp) (by simp) (by simp)
 
-/-- The inclusion of the marked generic fibre lies over `Spec F ⟶ Spec O`. -/
+/-- The canonical morphism from the marked generic fibre lies over `Spec F ⟶ Spec O`. -/
 @[reassoc (attr := simp)]
 lemma genericFibreInclusion_toBase (M : RegularProperModel O F C toField) :
     M.genericFibreInclusion ≫ M.toBase =
@@ -156,7 +203,7 @@ variable {X : Scheme.{u}} (toBase : X ⟶ Spec (.of O)) [IsProper toBase] [Flat 
 
 /-- The regular proper model given by a proper flat morphism `toBase : X ⟶ Spec O` with regular
 total space and a morphism `ι : C ⟶ X` exhibiting `C` as its generic fibre. Its total space is `X`,
-and its generic-fibre inclusion is `ι`
+and its canonical morphism from the generic fibre is `ι`
 (`TauCeti.RegularProperModel.genericFibreInclusion_ofIsPullback`). -/
 -- The body is exposed so that the total space is `X` by definition.
 @[expose] def ofIsPullback : RegularProperModel O F C toField where
@@ -344,6 +391,274 @@ instance subsingleton_hom {M N : RegularProperModel O F C toField} : Subsingleto
   allEq f g :=
     hom_ext (ext_of_isSchemeTheoreticallyDominant M.genericFibreInclusion N.toBase (by simp)
       (by simp))
+
+/-- The inclusion of the marked generic fibre is a preimmersion: it is a base change of
+`Spec F ⟶ Spec O`. -/
+instance isPreimmersion_genericFibreInclusion (M : RegularProperModel O F C toField) :
+    IsPreimmersion M.genericFibreInclusion :=
+  have : IsPreimmersion (Spec.map (CommRingCat.ofHom (algebraMap O F))) :=
+    .of_isLocalization (nonZeroDivisors O)
+  MorphismProperty.of_isPullback M.isPullback_genericFibreInclusion.flip this
+
+/-- The inclusion of the marked generic fibre is flat: it is a base change of
+`Spec F ⟶ Spec O`. -/
+instance flat_genericFibreInclusion (M : RegularProperModel O F C toField) :
+    Flat M.genericFibreInclusion :=
+  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap O F))) := by
+    rw [Flat.SpecMap_iff, CommRingCat.hom_ofHom, RingHom.flat_algebraMap_iff]
+    exact IsLocalization.flat F (nonZeroDivisors O)
+  MorphismProperty.of_isPullback M.isPullback_genericFibreInclusion.flip this
+
+/-- The marked generic fibre has the local rings of the total space. -/
+instance isIso_stalkMap_genericFibreInclusion (M : RegularProperModel O F C toField) (x : C) :
+    IsIso (M.genericFibreInclusion.stalkMap x) :=
+  M.genericFibreInclusion.isIso_stalkMap_of_flat_of_surjectiveOnStalks x
+
+/-- A scheme over `F` with a regular proper model over `O` is regular: its local rings are local
+rings of the total space. -/
+theorem isRegularLocalRing_stalk (M : RegularProperModel O F C toField) (x : C) :
+    IsRegularLocalRing (C.presheaf.stalk x) :=
+  .of_ringEquiv (asIso (M.genericFibreInclusion.stalkMap x)).commRingCatIsoToRingEquiv
+
+/-- A point of the marked generic fibre has the same codimension in the total space. -/
+@[simp]
+theorem coheight_genericFibreInclusion (M : RegularProperModel O F C toField) (x : C) :
+    Order.coheight (M.genericFibreInclusion x) = Order.coheight x :=
+  M.genericFibreInclusion.isEmbedding.isInducing.coheight_apply_eq_coheight
+    (Flat.generalizingMap M.genericFibreInclusion) x
+
+/-- A point of a regular proper model lies on the marked generic fibre exactly when it lies over the
+zero ideal of the base. -/
+theorem mem_range_genericFibreInclusion_iff (M : RegularProperModel O F C toField) {y : M.X} :
+    y ∈ Set.range M.genericFibreInclusion ↔ (M.toBase y).asIdeal = ⊥ := by
+  have : IsDomain O := (IsFractionRing.injective O F).isDomain
+  have hι : Set.range M.genericFibreInclusion = M.toBase ⁻¹' {genericPoint (Spec (.of O))} := by
+    rw [genericFibreInclusion_def, Scheme.Hom.comp_base, TopCat.coe_comp,
+      M.genericIso.inv.surjective.range_comp, range_genericFiberι O F M.toBase]
+  rw [hι, Set.mem_preimage, Set.mem_singleton_iff, genericPoint_eq_bot_of_affine]
+  exact PrimeSpectrum.ext_iff.trans (by rw [PrimeSpectrum.asIdeal_bot])
+
+/-- The marked generic fibre of a regular proper model is dense in its total space. -/
+instance isDominant_genericFibreInclusion (M : RegularProperModel O F C toField) :
+    IsDominant M.genericFibreInclusion :=
+  have : QuasiCompact M.genericFibreInclusion :=
+    MorphismProperty.of_isPullback M.isPullback_genericFibreInclusion.flip inferInstance
+  inferInstance
+
+/-- A regular proper model of an integral scheme has integral total space. -/
+instance isIntegral_X [IsIntegral C] (M : RegularProperModel O F C toField) : IsIntegral M.X :=
+  M.genericFibreInclusion.isIntegral_of_isSchemeTheoreticallyDominant
+
+/-- A regular proper model over a noetherian ring has noetherian total space. -/
+instance isNoetherian_X [IsNoetherianRing O] (M : RegularProperModel O F C toField) :
+    IsNoetherian M.X :=
+  isNoetherian_of_finiteType M.toBase
+
+/-- **All but finitely many closed fibres are smooth and irreducible.** Let `O` be a Dedekind domain
+with fraction field `F`. A regular proper model over `O` of a smooth geometrically connected scheme
+over `F` has smooth irreducible fibre over all but finitely many maximal ideals of `O`. -/
+theorem finite_setOf_not_smooth_and_irreducibleSpace_fiber [IsDedekindDomain O] [Smooth toField]
+    [GeometricallyConnected toField] (M : RegularProperModel O F C toField) :
+    {p : HeightOneSpectrum O |
+      ¬ (Smooth (M.toBase.fiberToSpecResidueField ⟨p.asIdeal, p.isPrime⟩) ∧
+        IrreducibleSpace (M.toBase.fiber ⟨p.asIdeal, p.isPrime⟩))}.Finite := by
+  have hsmooth : Smooth (M.toBase.fiberToSpecResidueField (genericPoint (Spec (.of O)))) := by
+    refine M.toBase.smooth_fiberToSpecResidueField_of_smooth_pullback_fromSpecStalk ?_
+    rw [← M.isPullback_genericFibreInclusion_fromSpecStalk.isoPullback_inv_snd]
+    infer_instance
+  have hconn :
+      GeometricallyConnected (M.toBase.fiberToSpecResidueField (genericPoint (Spec (.of O)))) := by
+    have : IsDominant (Spec.map (CommRingCat.ofHom (algebraMap O F))) :=
+      ⟨RingHom.denseRange_comap_of_injective _ (IsFractionRing.injective O F)⟩
+    rw [← (Spec.map (CommRingCat.ofHom (algebraMap O F))).genericPoint_eq_of_isDominant]
+    exact (fiberToSpecResidueField_iff_of_isPullback @GeometricallyConnected
+      M.isPullback_genericFibreInclusion _).1 inferInstance
+  have hdim : topologicalKrullDim (Spec (.of O)) ≤ 1 :=
+    (topologicalKrullDim_Spec _).trans_le (Ring.krullDimLE_iff.1 inferInstance)
+  let x (p : HeightOneSpectrum O) : Spec (.of O) := ⟨p.asIdeal, p.isPrime⟩
+  have hx : Function.Injective x := fun p q h ↦
+    HeightOneSpectrum.ext (congrArg PrimeSpectrum.asIdeal h)
+  refine ((M.toBase.finite_setOf_not_smooth_and_geometricallyConnected_fiberToSpecResidueField hdim
+    hsmooth hconn).preimage hx.injOn).subset fun p hp ⟨hsm, _⟩ ↦ hp ⟨hsm, ?_⟩
+  exact GeometricallyIrreducible.irreducibleSpace_of_subsingleton
+    (M.toBase.fiberToSpecResidueField (x p))
+
+omit [IsFractionRing O F] in
+/-- **The vertical codimension-one points are the generic points of the components of the closed
+fibres.** A point of a regular proper model over a maximal ideal of a Dedekind domain has
+codimension one exactly when it is the generic point of an irreducible component of its fibre. -/
+theorem coheight_eq_one_iff_isFiberGenericPoint [IsDedekindDomain O]
+    (M : RegularProperModel O F C toField) {y : M.X} {p : HeightOneSpectrum O}
+    (h : (M.toBase y).asIdeal = p.asIdeal) :
+    Order.coheight y = 1 ↔ M.toBase.IsFiberGenericPoint y := by
+  have hgen : M.toBase y ≠ genericPoint (Spec (.of O)) := fun h' ↦ p.ne_bot <| by
+    rw [← h, h', genericPoint_eq_bot_of_affine, PrimeSpectrum.asIdeal_bot]
+  have hdim : topologicalKrullDim (Spec (.of O)) ≤ 1 :=
+    (topologicalKrullDim_Spec _).trans_le (Ring.krullDimLE_iff.1 inferInstance)
+  have hp := (Scheme.coheight_eq_one_iff_ne_genericPoint hdim).2 hgen
+  rw [← hp]
+  exact M.toBase.coheight_eq_coheight_apply_iff_isFiberGenericPoint
+    (Flat.generalizingMap M.toBase)
+
+/-- **Codimension-one points of a model.** A codimension-one point of a regular proper model is
+either a codimension-one point of the marked generic fibre, or lies over a nonzero prime ideal of
+the base, that is, over a maximal ideal if the base is a Dedekind domain. -/
+theorem exists_genericFibreInclusion_eq_or_exists_asIdeal_eq (M : RegularProperModel O F C toField)
+    (y : CodimensionOnePoint M.X) :
+    (∃ x : CodimensionOnePoint C, M.genericFibreInclusion (x : C) = y) ∨
+      ∃ p : HeightOneSpectrum O, (M.toBase y).asIdeal = p.asIdeal := by
+  by_cases hy : (M.toBase y).asIdeal = ⊥
+  · obtain ⟨x, hx⟩ := M.mem_range_genericFibreInclusion_iff.2 hy
+    exact .inl ⟨⟨x, by rw [← M.coheight_genericFibreInclusion, hx, y.property]⟩, hx⟩
+  · exact .inr ⟨⟨_, (M.toBase y).isPrime, hy⟩, rfl⟩
+
+/-- **The fibres of a model are no larger than the generic fibre.** If `C` has dimension at most
+`d`, then so has every fibre of a regular proper model of `C`. -/
+theorem relativeDimensionLE_toBase (M : RegularProperModel O F C toField) {d : ℕ}
+    (hC : topologicalKrullDim C ≤ d) : RelativeDimensionLE d M.toBase := by
+  have : IsDomain O := (IsFractionRing.injective O F).isDomain
+  rw [relativeDimensionLE_iff_topologicalKrullDim_fiber_genericPoint_le]
+  have h := topologicalKrullDim_fiber_of_isPullback M.isPullback_genericFibreInclusion
+    (genericPoint (Spec (.of F)))
+  have : IsDominant (Spec.map (CommRingCat.ofHom (algebraMap O F))) :=
+    ⟨RingHom.denseRange_comap_of_injective _ (IsFractionRing.injective O F)⟩
+  rw [topologicalKrullDim_fiber_of_subsingleton, Scheme.Hom.genericPoint_eq_of_isDominant] at h
+  exact h ▸ hC
+
+/-- The dimension of the total space of a regular proper model of `C` over a noetherian ring `O` is
+at most the sum of the dimensions of `C` and of `O`. -/
+theorem topologicalKrullDim_X_le [IsNoetherianRing O] (M : RegularProperModel O F C toField) :
+    topologicalKrullDim M.X ≤ topologicalKrullDim C + ringKrullDim O := by
+  have : IsDomain O := (IsFractionRing.injective O F).isDomain
+  induction h : topologicalKrullDim C with
+  | bot =>
+    have := topologicalKrullDim_eq_bot_iff.1 h
+    have : IsEmpty M.X := by
+      rw [← Set.univ_eq_empty_iff, ← M.genericFibreInclusion.denseRange.closure_range,
+        Set.range_eq_empty, closure_empty]
+    simp [topologicalKrullDim_eq_bot_iff.2 this]
+  | coe d =>
+    induction d with
+    | top =>
+      obtain ⟨n, hn⟩ := WithBot.ne_bot_iff_exists.1
+        (ringKrullDim_eq_bot_iff_subsingleton.not.2 (not_subsingleton O))
+      rw [← hn, ← WithBot.coe_add, top_add]
+      exact le_top
+    | coe d =>
+      have := M.relativeDimensionLE_toBase (d := d) h.le
+      exact (topologicalKrullDim_le_add_of_relativeDimensionLE (d := d) M.toBase).trans_eq
+        ((add_comm _ _).trans (congrArg _ (topologicalKrullDim_Spec _)))
+
+/-- A regular proper model of a curve over a Dedekind domain has dimension at most two. -/
+theorem topologicalKrullDim_X_le_two [IsDedekindDomain O]
+    (M : RegularProperModel O F C toField) (hC : topologicalKrullDim C ≤ 1) :
+    topologicalKrullDim M.X ≤ 2 :=
+  M.topologicalKrullDim_X_le.trans
+    ((add_le_add hC (Ring.krullDimLE_iff.1 inferInstance)).trans_eq one_add_one_eq_two)
+
+/-- If the residue fields of the Dedekind domain `O` have torsion unit groups, then so have those of
+a regular proper model of a curve at the points of codimension two, which are closed points of the
+closed fibres. -/
+theorem isMulTorsion_units_residueField [IsDedekindDomain O]
+    (M : RegularProperModel O F C toField)
+    (hO : ∀ p : HeightOneSpectrum O, IsMulTorsion (O ⧸ p.asIdeal)ˣ)
+    (hC : topologicalKrullDim C ≤ 1) {x : M.X} (hx : Order.coheight x = 2) :
+    IsMulTorsion (M.X.residueField x)ˣ := by
+  have hp0 : (M.toBase x).asIdeal ≠ ⊥ := fun h ↦ by
+    obtain ⟨z, rfl⟩ := M.mem_range_genericFibreInclusion_iff.2 h
+    rw [coheight_genericFibreInclusion] at hx
+    have h2 := (coheight_le_topologicalKrullDim z).trans hC
+    rw [hx] at h2
+    exact absurd h2 (by decide)
+  let p : HeightOneSpectrum O := ⟨(M.toBase x).asIdeal, (M.toBase x).isPrime, hp0⟩
+  have hmax : (M.toBase x).asIdeal.IsMaximal := p.isMaximal
+  have hxc : IsClosed {x} := isClosed_singleton_of_topologicalKrullDim_le_of_le_coheight (n := 2)
+    (M.topologicalKrullDim_X_le_two hC) hx.ge
+  let e := (RingEquiv.ofBijective _
+    (Ideal.bijective_algebraMap_quotient_residueField (M.toBase x).asIdeal)).trans
+      (Scheme.Spec.residueFieldIso (.of O) (M.toBase x)).commRingCatIsoToRingEquiv.symm
+  exact M.toBase.isMulTorsion_units_residueField_of_isClosed hxc
+    ((hO p).of_surjective (f := (Units.mapEquiv e.toMulEquiv).toMonoidHom)
+      (Units.mapEquiv e.toMulEquiv).surjective)
+
+section Integral
+
+variable [IsIntegral C] (M : RegularProperModel O F C toField)
+
+/-! ### The function field of a model -/
+
+/-- The function field of the total space of a regular proper model of an integral scheme `C` is
+the function field of `C`, by restriction to the marked generic fibre. This is the isomorphism from
+the function field of `C`. -/
+def functionFieldEquiv : C.functionField ≃+* M.X.functionField :=
+  M.genericFibreInclusion.functionFieldEquiv.symm
+
+/-- Restricting to the generic fibre the rational function on the model given by `f` returns
+`f`. -/
+@[simp]
+theorem functionFieldMap_functionFieldEquiv (f : C.functionField) :
+    M.genericFibreInclusion.functionFieldMap (M.functionFieldEquiv f) = f := by
+  rw [functionFieldEquiv, ← Scheme.Hom.functionFieldEquiv_apply, RingEquiv.apply_symm_apply]
+
+/-- The rational function on the model given by the restriction of `g` to the generic fibre is
+`g`. -/
+@[simp]
+theorem functionFieldEquiv_functionFieldMap (g : M.X.functionField) :
+    M.functionFieldEquiv (M.genericFibreInclusion.functionFieldMap g) = g := by
+  rw [functionFieldEquiv, ← Scheme.Hom.functionFieldEquiv_apply, RingEquiv.symm_apply_apply]
+
+/-- The inverse of `M.functionFieldEquiv` is the restriction of rational functions to the generic
+fibre. -/
+@[simp]
+theorem functionFieldEquiv_symm_apply (g : M.X.functionField) :
+    M.functionFieldEquiv.symm g = M.genericFibreInclusion.functionFieldMap g := by
+  rw [RingEquiv.symm_apply_eq, functionFieldEquiv_functionFieldMap]
+
+/-- The generic point of the total space is the image of the generic point of `C`, seen on
+`Spec M.X.functionField` through `functionFieldEquiv`. -/
+@[reassoc (attr := simp)]
+theorem SpecMap_functionFieldEquiv_fromSpecFunctionField_genericFibreInclusion :
+    Spec.map (CommRingCat.ofHom (M.functionFieldEquiv : C.functionField →+* M.X.functionField)) ≫
+      Scheme.fromSpecFunctionField C ≫ M.genericFibreInclusion =
+        Scheme.fromSpecFunctionField M.X := by
+  rw [functionFieldEquiv, Scheme.Hom.functionFieldEquiv_symm_toRingHom, CommRingCat.ofHom_hom,
+    ← Category.assoc, ← Scheme.Hom.fromBaseFunctionField_def, Scheme.Hom.fromBaseFunctionField_comp]
+
+/-- **Orders on the generic fibre.** The order at a point `x` of the marked generic fibre of a
+rational function on the model is its order on `C`. -/
+@[simp]
+theorem ord_functionFieldEquiv_genericFibreInclusion [IsNoetherianRing O] [IsLocallyNoetherian C]
+    (f : C.functionField) (x : C) :
+    M.X.ord (M.functionFieldEquiv f) (M.genericFibreInclusion x) = C.ord f x := by
+  rw [← M.genericFibreInclusion.ord_functionFieldMap_of_isIso_stalkMap,
+    functionFieldMap_functionFieldEquiv]
+
+/-- **A rational function has zeros and poles along the fibres over finitely many nonzero prime
+ideals.** For a rational function `f` on the generic fibre of a regular proper model, there are
+finitely many nonzero prime ideals `p` of the base (maximal ideals, if the base is a Dedekind
+domain) such that `f` has nonzero order at some codimension-one point over `p`. -/
+theorem finite_setOf_exists_ord_ne_zero [IsNoetherianRing O] (f : C.functionField) :
+    {p : HeightOneSpectrum O | ∃ y : CodimensionOnePoint M.X,
+      (M.toBase y).asIdeal = p.asIdeal ∧ M.X.ord (M.functionFieldEquiv f) y ≠ 0}.Finite := by
+  have h := (SchemeWeilDivisor.finite_setOf_ord_ne_zero (M.functionFieldEquiv f)).image
+    fun y : CodimensionOnePoint M.X ↦ (M.toBase y).asIdeal
+  refine (h.preimage HeightOneSpectrum.asIdeal_injective.injOn).subset ?_
+  rintro p ⟨y, hp, hy⟩
+  exact ⟨y, hy, hp⟩
+
+/-- **Units of the base have order zero on a model**, at every point of the total space. -/
+theorem ord_functionFieldEquiv_algebraMap_units [IsNoetherianRing O] [C.Over (Spec (.of F))]
+    {M : RegularProperModel O F C (C ↘ Spec (.of F))} (y : M.X) (c : Oˣ) :
+    M.X.ord (M.functionFieldEquiv (algebraMap F C.functionField (algebraMap O F c))) y = 0 := by
+  let _ : M.X.Over (Spec (.of O)) := ⟨M.toBase⟩
+  have h := M.genericFibreInclusion.functionFieldMap_algebraMap_of_comp_eq
+    (φ := algebraMap O F) M.genericFibreInclusion_toBase c
+  rw [← h, functionFieldEquiv_functionFieldMap,
+    Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
+    Scheme.baseRingToFunctionField_apply]
+  exact Scheme.ord_of_isUnit (c.isUnit.map _) trivial
+
+end Integral
 
 end Domain
 

@@ -77,9 +77,9 @@ theorem isPreBrownianReal_of_ae_eq_wienerIntegral (hB : IsPreBrownianReal B P)
     ext i
     simp [g, Finset.le_sup i.property, hω i]
   · rw [integral_congr_ae (hX t), integral_wienerIntegral]
-  · rw [TauCeti.covariance_congr_ae (hext s (le_max_left (a s) (a t)))
-      (hext t (le_max_right (a s) (a t))), covariance_wienerIntegral,
-      inner_timeMeasureExtendLp _ _ (hf s) (hf t)]
+  · rw [TauCeti.covariance_congr_ae (hX s) (hX t),
+      hB.covariance_wienerIntegral_of_ae_eq (hf s) (hf t)]
+    simp only [← sq]
     rcases le_total (a s) (a t) with hle | hle
     · rw [min_eq_left hle, hk]
     -- If `a t ≤ a s`, then `t ≤ s` by monotonicity of `c ↦ ∫₀^c k²`, so `s = t`.
@@ -114,10 +114,7 @@ theorem isBrownianReal_of_ae_eq_mul_sub_integral (hb : IsBrownianReal b P) {a : 
   refine ⟨hb'.isPreBrownianReal_of_ae_eq_wienerIntegral
     (f := fun t ↦ (hk.memLp_timeMeasure 2 (a t)).toLp _) (fun t ↦ MemLp.coeFn_toLp _)
     (fun t ↦ ?_) (fun t ↦ ?_), hXc⟩
-  · rw [integral_timeMeasure, ← hnorm t]
-    refine intervalIntegral.integral_congr fun r hr ↦ ?_
-    rw [uIcc_of_le (a t).coe_nonneg] at hr
-    simp only [Real.coe_toNNReal r hr.1]
+  · rw [integral_coe_timeMeasure (a t) fun r ↦ h r ^ 2, hnorm t]
   · exact (hX t).trans (hb'.wienerIntegral_ae_eq_mul_sub_integral (hh.mono Icc_subset_Ici_self)
       (fun x hx ↦ hderiv x hx.1) (hint t) (MemLp.coeFn_toLp _)
       (hb.aestronglyMeasurable_uncurry_toNNReal _)).symm

@@ -37,6 +37,8 @@ bundle sending local sections onto local bases is an isomorphism
 * `CommMon.relativeProjTwistingSheafMap_app_pullbackSections_relativeProjToTwistingSheaf`: the
   glued morphism sends the pullback of the section `b / 1` attached to `b ∈ Γ(Bⱼ, U)` to the
   section `φ b / 1`.
+* `CommMon.relativeProjTwistingSheafMap_app_pullbackSectionsLE_relativeProjToTwistingSheaf`: the
+  same over an arbitrary open of `X`.
 * `CategoryTheory.CommMon.π_app_relativeProjTwistingSheafMap_app_chartGenerator`: the glued
   morphism sends the pullback of the standard generator `bⁿ` to the standard generator `(φ b)ⁿ`.
 * `CategoryTheory.CommMon.isInvertible_pullback_relativeProjTwistingSheaf`: the covering
@@ -334,6 +336,45 @@ theorem relativeProjTwistingSheafMap_app_pullbackSections_relativeProjToTwisting
   refine (Proj.res_toTwistingSheaf _ _ _).trans (Eq.trans ?_ (Proj.res_toTwistingSheaf _ _ _).symm)
   exact congrArg _ (Subtype.ext ((CommMon.gradedSectionsGradedHom_apply φ U.toOpens _).trans
     (CommMon.gradedSectionsMap_of φ U.toOpens j b)))
+
+/-- **The comparison of twisting sheaves sends `b / 1` to `φ b / 1`, over any open.** For a
+morphism of graded algebras `φ : B ⟶ A`, an open `V` of `X` and `b ∈ Γ(Bⱼ, V)`, the comparison
+`f^* 𝒪_B(n) ⟶ 𝒪_A(n)` along the induced morphism `f : Proj_X(A) ⟶ Proj_X(B)` sends the pullback
+of the section of `𝒪_B(n)` attached to `b`, restricted to the preimage of `V` in `Proj_X(A)`, to
+the section of `𝒪_A(n)` attached to `φ b`. Over affine opens this is
+`CommMon.relativeProjTwistingSheafMap_app_pullbackSections_relativeProjToTwistingSheaf`. -/
+theorem relativeProjTwistingSheafMap_app_pullbackSectionsLE_relativeProjToTwistingSheaf
+    {j : ℕ} (h : (j : ℤ) = n) (V : X.Opens) (b : Γ(B.X j, V)) :
+    (CommMon.relativeProjTwistingSheafMap φ hφ n).app (A.relativeProjToBase ⁻¹ᵁ V)
+        ((CommMon.relativeProjMap φ hφ).pullbackSectionsLE (B.relativeProjTwistingSheaf n)
+          (B.relativeProjToBase ⁻¹ᵁ V) (A.relativeProjToBase ⁻¹ᵁ V)
+          (CommMon.relativeProjMap_preimage_relativeProjToBase_preimage φ hφ V).ge
+          ((B.relativeProjToTwistingSheaf h).app V b)) =
+      (A.relativeProjToTwistingSheaf h).app V ((φ.hom.hom j).app V b) := by
+  -- compare both sides over affine opens `V' ≤ V`, where restriction commutes with every factor
+  refine Scheme.Modules.sections_ext_of_isAffineOpen
+    (M := (Scheme.Modules.pushforward A.relativeProjToBase).obj (A.relativeProjTwistingSheaf n))
+    (V := V) fun V' hV' hV'V ↦ ?_
+  -- restrict the pulled-back section `b / 1` from `V` to `V'`
+  refine (Scheme.Modules.Hom.naturality_apply _ _ _).symm.trans ?_
+  refine (congrArg _ (Scheme.Hom.presheaf_map_pullbackSectionsLE _ _ _ _ _ _ _)).trans ?_
+  refine (congrArg _ (Scheme.Hom.pullbackSectionsLE_map _ _ _ _ _
+    (homOfLE (B.relativeProjToBase.preimage_mono hV'V))
+    (CommMon.relativeProjMap_preimage_relativeProjToBase_preimage φ hφ V').ge _).symm).trans ?_
+  refine (congrArg _ (congrArg _ (Scheme.Modules.Hom.naturality_apply
+    (B.relativeProjToTwistingSheaf h) (homOfLE hV'V) b).symm)).trans ?_
+  -- over the affine `V'`, the comparison of twisting sheaves sends `b / 1` to `φ b / 1`
+  refine (congrArg _ (Scheme.Hom.pullbackSectionsLE_apply _ _ _ _ _ _)).trans ?_
+  refine (Scheme.Modules.Hom.naturality_apply _ _ _).trans ?_
+  refine (congrArg _ (relativeProjTwistingSheafMap_app_pullbackSections_relativeProjToTwistingSheaf
+    φ hφ n h ⟨V', hV'⟩ _)).trans ?_
+  -- the two restrictions compose to the identity of the preimage of `V'`
+  refine ((ConcreteCategory.congr_hom (Functor.map_comp
+    (A.relativeProjTwistingSheaf n).presheaf _ _) _).symm.trans
+      (ConcreteCategory.congr_hom (CategoryTheory.Functor.map_id _ _) _)).trans ?_
+  -- and `φ b / 1` restricts to `φ (b|V') / 1`
+  refine (congrArg _ (Scheme.Modules.Hom.naturality_apply _ (homOfLE hV'V) b)).trans ?_
+  exact Scheme.Modules.Hom.naturality_apply _ (homOfLE hV'V) _
 
 end CategoryTheory.CommMon
 

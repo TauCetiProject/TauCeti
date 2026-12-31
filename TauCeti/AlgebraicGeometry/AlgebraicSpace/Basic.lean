@@ -38,6 +38,8 @@ an algebraic space, with no separatedness hypothesis.
 
 * `TauCeti.AlgebraicGeometry.Spaces.representableDiagonal_iff`: the diagonal of `F` is
   representable if and only if every morphism from a scheme to `F` is.
+* `TauCeti.AlgebraicGeometry.Spaces.RepresentableDiagonal.pullback_diagonal`: if `F` has
+  representable diagonal, so has every morphism `F ⟶ G`.
 * `TauCeti.AlgebraicGeometry.Spaces.RepresentableDiagonal.of_mono`: a presheaf with a monomorphism
   to a presheaf with representable diagonal has representable diagonal.
 * `TauCeti.AlgebraicGeometry.Spaces.RepresentableDiagonal.monomorphisms_diag`: a representable
@@ -52,6 +54,8 @@ an algebraic space, with no separatedness hypothesis.
   an étale surjective morphism of schemes gives an étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.exists_commSq`: over étale atlases of its source
   and target, a morphism of presheaves is covered by a morphism of schemes.
+* `TauCeti.AlgebraicGeometry.Spaces.exists_mono_etale_comp_eq_snd`: the projection from the
+  self-pullback of an étale chart of a monomorphism is a monomorphism followed by an étale morphism.
 * `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.yoneda_obj` and
   `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.of_isRepresentable`: every scheme, and every
   representable presheaf, is an algebraic space.
@@ -104,6 +108,13 @@ theorem RepresentableDiagonal.relativelyRepresentable {F : SchemePresheaf.{u}}
     (hF : RepresentableDiagonal F) {U : Scheme.{u}} (g : yoneda.obj U ⟶ F) :
     yoneda.relativelyRepresentable g :=
   representableDiagonal_iff.1 hF g
+
+/-- If `F` has representable diagonal, then so has every morphism `f : F ⟶ G`: the relative diagonal
+`F ⟶ F ×_G F` is representable by schemes. -/
+theorem RepresentableDiagonal.pullback_diagonal {F G : SchemePresheaf.{u}}
+    (hF : RepresentableDiagonal F) (f : F ⟶ G) :
+    yoneda.relativelyRepresentable (pullback.diagonal f) :=
+  (representableDiagonal_iff_diag.1 hF).pullback_diagonal f
 
 /-- The functor of points of a scheme has representable diagonal. No separatedness hypothesis
 is needed: the base changes of the diagonal are fibre products of schemes. -/
@@ -159,6 +170,12 @@ theorem etale_snd (ha : EtaleAtlas a) {T : Scheme.{u}} (g : yoneda.obj T ⟶ F) 
 theorem surjective_snd (ha : EtaleAtlas a) {T : Scheme.{u}} (g : yoneda.obj T ⟶ F) :
     Surjective (ha.relativelyRepresentable.snd g) :=
   ha.surjective.property_snd g
+
+/-- An étale atlas is representable by étale surjections. -/
+theorem presheaf_surjective_inf_etale (ha : EtaleAtlas a) :
+    MorphismProperty.presheaf (@Surjective ⊓ @Etale) a :=
+  ⟨ha.relativelyRepresentable, fun _ _ g fst snd sq ↦
+    ⟨ha.surjective.property g fst snd sq, ha.etale.property g fst snd sq⟩⟩
 
 /-- A morphism from a scheme that is representable by schemes, with étale and surjective base
 changes along every morphism from a scheme, is an étale atlas. -/
@@ -267,6 +284,26 @@ theorem EtaleAtlas.exists_commSq {F G : SchemePresheaf.{u}} {U₀ V : Scheme.{u}
   have := hb.surjective_snd (a ≫ f)
   ⟨_, hr.snd (a ≫ f), hr.fst' (a ≫ f), ha.yoneda_map_comp _, by
     simpa using (hr.isPullback' (a ≫ f)).w.symm⟩
+
+/-- Let `a ≫ f = h ≫ b` be a square with `f` a monomorphism, `a` an étale morphism from a
+scheme `U` and `h : U ⟶ V` a morphism of schemes. Then the projection `U ×_V U ⟶ U` factors as a
+monomorphism to some scheme followed by an étale morphism. -/
+theorem exists_mono_etale_comp_eq_snd {F G : SchemePresheaf.{u}} {f : F ⟶ G} [Mono f]
+    {U V : Scheme.{u}} {a : yoneda.obj U ⟶ F} {b : yoneda.obj V ⟶ G} {h : U ⟶ V}
+    (ha : MorphismProperty.presheaf @Etale a) (w : a ≫ f = yoneda.map h ≫ b) :
+    ∃ (R : Scheme.{u}) (k : pullback h h ⟶ R) (e : R ⟶ U),
+      Mono k ∧ Etale e ∧ k ≫ e = pullback.snd h h := by
+  have hr := ha.rep
+  have hpq : yoneda.map (pullback.fst h h) ≫ a = yoneda.map (pullback.snd h h) ≫ a := by
+    rw [← cancel_mono f, Category.assoc, Category.assoc, w, ← Functor.map_comp_assoc,
+      pullback.condition, Functor.map_comp_assoc]
+  -- The scheme is `U ×_F U`, and the comparison `k : U ×_V U ⟶ U ×_F U` is compatible with both
+  -- projections to `U`.
+  have hk₁ := hr.lift'_fst (pullback.fst h h) (pullback.snd h h) hpq
+  have hk₂ := hr.lift'_snd (pullback.fst h h) (pullback.snd h h) hpq
+  exact ⟨_, hr.lift' (pullback.fst h h) (pullback.snd h h) hpq, hr.snd a, ⟨fun x y hxy ↦
+    pullback.hom_ext (by rw [← hk₁, reassoc_of% hxy]) (by rw [← hk₂, reassoc_of% hxy])⟩,
+    ha.property_snd a, hk₂⟩
 
 /-- A presheaf on schemes is an *algebraic space* if it is a sheaf for the fppf topology, its
 diagonal is representable by schemes, and it admits an étale atlas (Stacks, Definition 65.6.1

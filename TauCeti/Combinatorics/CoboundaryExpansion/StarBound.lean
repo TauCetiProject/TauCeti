@@ -33,7 +33,8 @@ Because each star gauge has cost at least `α.gaugeDist ℓ`, it follows that:
   with equality if and only if every star gauge is optimal (Beasley, Corollary 2);
 * `(Fintype.card V : ℝ) / 3 ≤ h1 (complete V) ℓ` (`TauCeti.card_div_three_le_h1`) and
   `(Fintype.card V : ℝ) / (Fintype.card V - 2) ≤ h1Norm (complete V) ℓ` whenever a cochain at
-  positive gauge distance exists;
+  positive gauge distance exists
+  (`GroupNorm.card_div_card_sub_two_le_h1Norm`);
 * when `3 ≤ Fintype.card V` and `G` is any nontrivial group, a single-edge cochain around a filled
   triangle witnesses positive gauge distance under conjugation invariance, discharging that
   hypothesis unconditionally and giving `(Fintype.card V : ℝ) / 3 ≤ h1Sym (complete V)`
@@ -175,11 +176,22 @@ theorem card_div_three_le_h1 (ℓ : GroupNorm G) (hℓ : ℓ.toGroupSeminorm.IsC
     (Fintype.card V : ℝ) / 3 ≤ h1 (complete V) ℓ :=
   le_h1_of_forall hne fun _ hα => Cochain.card_div_three_le_defect_div_gaugeDist hℓ hα
 
-/-- Normalized form of the star bound on `complete V` for `3 ≤ Fintype.card V`. -/
-theorem card_div_card_sub_two_le_h1Norm (hV : 3 ≤ Fintype.card V) (ℓ : GroupNorm G)
+/-- Normalized form of the star bound on `complete V`. A cochain of positive gauge distance has a
+triangle of nontrivial holonomy, so `hne` implies `3 ≤ Fintype.card V`. -/
+theorem _root_.GroupNorm.card_div_card_sub_two_le_h1Norm (ℓ : GroupNorm G)
     (hℓ : ℓ.toGroupSeminorm.IsConjInvariant)
     (hne : ∃ α : Cochain (complete V) G, 0 < α.gaugeDist ℓ) :
     (Fintype.card V : ℝ) / (Fintype.card V - 2) ≤ h1Norm (complete V) ℓ := by
+  have hV : 3 ≤ Fintype.card V := by
+    obtain ⟨α, hα⟩ := hne
+    have hcard : 0 < Fintype.card V := Fintype.card_pos_iff.2 <| not_isEmpty_iff.1 fun _ ↦
+      hα.ne' (by rw [show α = 1 from by ext u; exact isEmptyElim u, Cochain.gaugeDist_one])
+    have hd : 0 < α.defect ℓ := by
+      have := mul_pos (Nat.cast_pos.2 hcard) hα
+      linarith [card_mul_gaugeDist_le ℓ hℓ α]
+    rw [α.defect_eq_sum_triangles hℓ] at hd
+    obtain ⟨t, ht, -⟩ := exists_ne_zero_of_sum_ne_zero hd.ne'
+    exact ((mem_triangles_complete t).1 ht).symm.trans_le (card_le_univ t)
   rw [h1Norm_complete hV ℓ]
   have hk3 : (3 : ℝ) ≤ Fintype.card V := Nat.ofNat_le_cast.mpr hV
   have hpos : 0 < 3 / ((Fintype.card V : ℝ) - 2) := div_pos (by norm_num) (by linarith)
@@ -230,7 +242,7 @@ theorem card_div_card_sub_two_le_h1Norm_of_nontrivial {V G : Type*} [Fintype V] 
     [Group G] [Nontrivial G] (hV : 3 ≤ Fintype.card V) (ℓ : GroupNorm G)
     (hℓ : ℓ.toGroupSeminorm.IsConjInvariant) :
     (Fintype.card V : ℝ) / (Fintype.card V - 2) ≤ h1Norm (complete V) ℓ :=
-  card_div_card_sub_two_le_h1Norm hV ℓ hℓ (exists_gaugeDist_pos_complete_of_isConjInvariant hV hℓ)
+  ℓ.card_div_card_sub_two_le_h1Norm hℓ (exists_gaugeDist_pos_complete_of_isConjInvariant hV hℓ)
 
 /-- For `3 ≤ Fintype.card V`, every permutation degree `n + 2 ≥ 2` has a nontrivial symmetric group,
 so the star bound yields `card V / 3 ≤ h1Sym (complete V)`. -/

@@ -10,7 +10,7 @@ public import TauCeti.Topology.Algebra.Group.CartanLift
 public import TauCeti.Topology.Instances.Matrix.LocallyConvex
 public import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Topology.Algebra.Group.Covering
-import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Algebra.Group.Subgroup.MaximalCompact
 
 /-!
 # The Cartan decomposition of a covering group of a closed matrix group

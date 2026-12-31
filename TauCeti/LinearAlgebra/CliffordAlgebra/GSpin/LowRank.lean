@@ -9,6 +9,8 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.Scalar
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.Torus
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Zero
 public import TauCeti.LinearAlgebra.CliffordAlgebra.VectorNormalizer.Zero
+import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.LowRank.One
 import TauCeti.LinearAlgebra.CliffordAlgebra.LowRank.Two
@@ -26,6 +28,9 @@ This file computes the points of the general spin group `GSpin(Q)`
   rank;
 * in rank `1`, over a field `K`, `GSpin(Q)` is again the group of central scalars `Kˣ` and
   `Spin(Q)` is `μ₂(K)`;
+* more generally, for a cyclic module over a commutative ring `R` such that the scalars `R → C(Q)`
+  are injective, for example a projective one, `GSpin(Q)` is the group of central scalars and
+  `Spin(Q)` is the group of scalars whose square is `1`;
 * in rank `2`, over a field `K`, for a hyperbolic pair `(e, f)` spanning the space, the torus
   `(c, t) ↦ c u(t)`, `u(t) = t e f + f e`, is an isomorphism `Kˣ × Kˣ ≃* GSpin(Q)`: the even
   Clifford algebra is spanned by `e f` and `f e`.
@@ -38,6 +43,9 @@ This file computes the points of the general spin group `GSpin(Q)`
 * `CliffordAlgebra.specialCliffordGroupEquivUnitsOfFinrankEqOne`: `GSpin(Q) ≃* Kˣ` in rank `1`.
 * `CliffordAlgebra.normOneSpinGroup_eq_map_rootsOfUnity_of_finrank_eq_one`: `Spin(Q)` is `μ₂(K)`
   in rank `1`.
+* `CliffordAlgebra.scalarSpecialCliffordGroup_bijective_of_isPrincipal`,
+  `CliffordAlgebra.normOneSpinGroup_eq_map_rootsOfUnity_of_isPrincipal`: the case of a cyclic
+  module over a commutative ring whose scalars embed in the Clifford algebra.
 * `CliffordAlgebra.hyperbolicPlaneTorus`, `CliffordAlgebra.hyperbolicPlaneTorus_bijective`,
   `CliffordAlgebra.hyperbolicPlaneSpecialCliffordGroupEquiv`: `Kˣ × Kˣ ≃* GSpin(Q)` for a
   hyperbolic plane.
@@ -76,7 +84,7 @@ theorem specialCliffordGroup_eq_top_of_subsingleton : specialCliffordGroup Q = �
 /-- In rank `0` the central scalars map bijectively onto the general spin group. -/
 theorem scalarSpecialCliffordGroup_bijective_of_subsingleton :
     Function.Bijective (scalarSpecialCliffordGroup Q) := by
-  refine ⟨scalarSpecialCliffordGroup_injective (algebraMap_injective_of_free Q), fun x => ?_⟩
+  refine ⟨scalarSpecialCliffordGroup_injective (algebraMap_injective_of_projective Q), fun x => ?_⟩
   refine ⟨unitsEquivOfSubsingleton Q x, Subtype.ext (Units.ext ?_)⟩
   rw [coe_scalarSpecialCliffordGroup, coe_unitsEquivOfSubsingleton_apply,
     ← equivOfSubsingleton_symm_apply, AlgEquiv.symm_apply_apply]
@@ -105,7 +113,7 @@ Mathlib's `spinGroup` is trivial in this rank. -/
 theorem normOneSpinGroup_eq_map_rootsOfUnity_of_subsingleton :
     normOneSpinGroup Q =
       (rootsOfUnity 2 R).map (Units.map (algebraMap R (CliffordAlgebra Q) : R →* _)) :=
-  normOneSpinGroup_eq_map_rootsOfUnity (algebraMap_injective_of_free Q)
+  normOneSpinGroup_eq_map_rootsOfUnity (algebraMap_injective_of_projective Q)
     (scalarSpecialCliffordGroup_bijective_of_subsingleton Q).2
 
 end Zero
@@ -114,16 +122,46 @@ end Zero
 
 section One
 
+section Principal
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+  [Module.IsPrincipal R M] {Q : QuadraticForm R M}
+
+/-- **For a cyclic module whose scalars embed in the Clifford algebra, the central scalars map
+bijectively onto the general spin group**, over any commutative ring. By
+`CliffordAlgebra.algebraMap_injective_of_projective` this covers the cyclic projective modules, in
+particular the free modules of rank zero and one, with every quadratic form. -/
+theorem scalarSpecialCliffordGroup_bijective_of_isPrincipal
+    (hinj : Function.Injective (algebraMap R (CliffordAlgebra Q))) :
+    Function.Bijective (scalarSpecialCliffordGroup Q) := by
+  refine ⟨scalarSpecialCliffordGroup_injective hinj, fun x ↦ ?_⟩
+  obtain ⟨r, hr⟩ := exists_eq_algebraMap_of_mem_even_of_isPrincipal Q _
+    (mem_specialCliffordGroup_iff.mp x.property).2
+  obtain ⟨s, hs⟩ := exists_eq_algebraMap_of_mem_even_of_isPrincipal Q _
+    (mem_specialCliffordGroup_iff.mp (inv_mem x.property)).2
+  obtain ⟨c, hc⟩ := TauCeti.exists_units_map_eq_of_mem_range hinj ⟨r, hr.symm⟩ ⟨s, hs.symm⟩
+  refine ⟨c, Subtype.ext (Units.ext ?_)⟩
+  rw [coe_scalarSpecialCliffordGroup, ← hc, Units.coe_map, MonoidHom.coe_ofClass]
+
+/-- **`Spin(Q) = μ₂` for a cyclic module whose scalars embed in the Clifford algebra**, over any
+commutative ring: `Spin(Q)` consists of the scalars whose square is `1`. -/
+theorem normOneSpinGroup_eq_map_rootsOfUnity_of_isPrincipal
+    (hinj : Function.Injective (algebraMap R (CliffordAlgebra Q))) :
+    normOneSpinGroup Q =
+      (rootsOfUnity 2 R).map (Units.map (algebraMap R (CliffordAlgebra Q) : R →* _)) :=
+  normOneSpinGroup_eq_map_rootsOfUnity hinj
+    (scalarSpecialCliffordGroup_bijective_of_isPrincipal hinj).2
+
+end Principal
+
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] (Q : QuadraticForm K V)
 
 /-- In rank `1` the central scalars map bijectively onto the general spin group. -/
 theorem scalarSpecialCliffordGroup_bijective_of_finrank_eq_one (hV : Module.finrank K V = 1) :
     Function.Bijective (scalarSpecialCliffordGroup Q) := by
-  refine ⟨scalarSpecialCliffordGroup_injective (algebraMap_injective_of_free Q), fun x => ?_⟩
-  obtain ⟨a, ha⟩ := exists_eq_unitsMap_algebraMap_of_mem_even_of_finrank_eq_one Q hV x
-    (mem_specialCliffordGroup_iff.mp x.property).2
-  refine ⟨a, Subtype.ext (Units.ext ?_)⟩
-  rw [coe_scalarSpecialCliffordGroup, ha, Units.coe_map, MonoidHom.coe_ofClass]
+  have := Module.finite_of_finrank_eq_succ hV
+  have := Module.finrank_le_one_iff_top_isPrincipal.mp hV.le
+  exact scalarSpecialCliffordGroup_bijective_of_isPrincipal (algebraMap_injective_of_projective Q)
 
 /-- **`GSpin₁ = 𝔾_m`**: in rank `1`, over a field, the general spin group is the group of central
 scalars. -/
@@ -152,7 +190,7 @@ is `1`. -/
 theorem normOneSpinGroup_eq_map_rootsOfUnity_of_finrank_eq_one (hV : Module.finrank K V = 1) :
     normOneSpinGroup Q =
       (rootsOfUnity 2 K).map (Units.map (algebraMap K (CliffordAlgebra Q) : K →* _)) :=
-  normOneSpinGroup_eq_map_rootsOfUnity (algebraMap_injective_of_free Q)
+  normOneSpinGroup_eq_map_rootsOfUnity (algebraMap_injective_of_projective Q)
     (scalarSpecialCliffordGroup_bijective_of_finrank_eq_one Q hV).2
 
 end One
@@ -232,7 +270,7 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {Q : QuadraticFor
 theorem hyperbolicPlaneTorus_injective (he : Q e = 0) (hf : Q f = 0) (hef : polar Q e f = 1) :
     Function.Injective (hyperbolicPlaneTorus Q he hf hef) := by
   intro x y hxy
-  have : Nontrivial (CliffordAlgebra Q) := (algebraMap_injective_of_free Q).nontrivial
+  have : Nontrivial (CliffordAlgebra Q) := (algebraMap_injective_of_projective Q).nontrivial
   have h := congrArg (fun g : specialCliffordGroup Q =>
     ((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) hxy
   simp only [coe_hyperbolicPlaneTorus_eq_smul_add_smul] at h
@@ -253,7 +291,7 @@ theorem hyperbolicPlaneTorus_surjective (hV : Module.finrank K V = 2) (he : Q e 
     (hf : Q f = 0) (hef : polar Q e f = 1) :
     Function.Surjective (hyperbolicPlaneTorus Q he hf hef) := by
   intro g
-  have : Nontrivial (CliffordAlgebra Q) := (algebraMap_injective_of_free Q).nontrivial
+  have : Nontrivial (CliffordAlgebra Q) := (algebraMap_injective_of_projective Q).nontrivial
   obtain ⟨a, b, hab⟩ := exists_eq_smul_add_smul_of_mem_even_of_polar_eq_one
     (QuadraticForm.span_pair_eq_top_of_polar_eq_one hV he hf hef) he hf hef
     (mem_specialCliffordGroup_iff.mp g.property).2

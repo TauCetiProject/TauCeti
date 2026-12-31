@@ -56,6 +56,8 @@ therefore a section of the projection, and compressing along this retraction giv
   the inclusion of invariants.
 * `Representation.coe_ofMulActionQuotientMapEquiv_comp_cosetTransfer`: the transfer induces the
   trace.
+* `Representation.cosetTransfer_single_one_eq_relNorm`: the transfer of the coset `U` is the
+  relative norm of the coset `U'`.
 * `Representation.coeff_cosetTransfer`: for `U' ≤ U`, the transfer is the pullback of functions
   along `G ⧸ U' → G ⧸ U`; so it is injective (`Representation.cosetTransfer_injective`). The
   projection is summation along the fibres (`Representation.coeff_cosetProjection`).
@@ -148,9 +150,13 @@ index in `U`. -/
 def cosetTransfer : IntertwiningMap (ofMulAction A G (G ⧸ U)) (ofMulAction A G (G ⧸ U')) :=
   (ofMulAction A G (G ⧸ U')).cosetLift U _ le_stabilizer_cosetSum
 
-private theorem cosetTransfer_single_one_eq_cosetSum :
-    cosetTransfer A U' (U := U) (MonoidAlgebra.single ((1 : G) : G ⧸ U) 1) = cosetSum A U' U := by
-  simp [cosetTransfer]
+/-- The transfer sends the coset `U` to the relative norm of the coset `U'`, for the action of `U`
+on `A[G ⧸ U']`. For an explicit sum, see `Representation.cosetTransfer_single`. -/
+theorem cosetTransfer_single_one_eq_relNorm :
+    cosetTransfer A U' (U := U) (MonoidAlgebra.single ((1 : G) : G ⧸ U) 1) =
+      relNorm ((ofMulAction A G (G ⧸ U')).comp U.subtype) (U'.subgroupOf U)
+        (MonoidAlgebra.single ((1 : G) : G ⧸ U') 1) := by
+  simp [cosetTransfer, cosetSum]
 
 /-- The transfer sends the coset `g U` to the sum of the cosets `g u U'`, `u ∈ U ⧸ U'`. -/
 @[simp]
@@ -227,7 +233,7 @@ theorem cosetProjection_comp_cosetTransfer (hU : U' ≤ U) :
     (cosetProjection A hU).comp (cosetTransfer A U') =
       U'.relIndex U • IntertwiningMap.id (ofMulAction A G (G ⧸ U)) := by
   ext1
-  simp only [IntertwiningMap.comp_apply, cosetTransfer_single_one_eq_cosetSum, cosetSum,
+  simp only [IntertwiningMap.comp_apply, cosetTransfer_single_one_eq_relNorm,
     IntertwiningMap.map_relNorm_comp, cosetProjection_single]
   rw [relNorm_apply_of_forall_apply_eq ((ofMulAction A G (G ⧸ U)).comp U.subtype) fun u ↦
       mem_stabilizer.1 (le_stabilizer_ofMulAction_single_one A U u.property)]
@@ -270,7 +276,7 @@ theorem coe_ofMulActionQuotientMapEquiv_comp_cosetTransfer (v : invariants (ρ.c
         (((ρ.ofMulActionQuotientMapEquiv U').symm v).comp (cosetTransfer A U')) : V) =
       relNorm (ρ.comp U.subtype) (U'.subgroupOf U) v := by
   rw [coe_ofMulActionQuotientMapEquiv_apply, IntertwiningMap.comp_apply,
-    cosetTransfer_single_one_eq_cosetSum, cosetSum, IntertwiningMap.map_relNorm_comp]
+    cosetTransfer_single_one_eq_relNorm, IntertwiningMap.map_relNorm_comp]
   simp
 
 end CommRing

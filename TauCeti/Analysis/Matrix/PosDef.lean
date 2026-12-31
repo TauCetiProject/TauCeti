@@ -63,7 +63,8 @@ bound. These inverse-segment arguments are adapted from the
   `c (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (of p *ᵥ ξ)` form a closed set, compact once the entries are bounded
   (`TauCeti.isCompact_setOf_le_dotProduct_inter_closedBall`);
 * `Matrix.isOpen_setOfPred_posDef_selfAdjoint` — the positive-definite cone is open in the
-  Hermitian subspace over `ℝ` or `ℂ`;
+  Hermitian subspace over `ℝ` or `ℂ`, stated for the real submodule in
+  `Matrix.isOpen_setOfPred_posDef_selfAdjoint_submodule`;
 * `Matrix.convex_setOf_posDef_add_smul` — the parameters `t` at which `X + t • V` is positive
   definite form a convex set;
 * `Matrix.isOpen_setOf_posDef_add_smul` — over `ℝ` or `ℂ`, for Hermitian `V` and a finite index
@@ -260,6 +261,13 @@ theorem isOpen_setOfPred_posDef_selfAdjoint {n 𝕜 : Type*} [Finite n]
     have hAH := isHermitian_iff_isSelfAdjoint.mpr A.prop
     exact PosDef.of_dotProduct_mulVec_pos hAH fun x hx ↦
       RCLike.pos_iff.mpr ⟨hA x hx, hAH.im_star_dotProduct_mulVec_self x⟩
+
+/-- Positive definiteness is open in the real submodule of self-adjoint matrices. -/
+theorem isOpen_setOfPred_posDef_selfAdjoint_submodule {n 𝕜 : Type*} [Finite n] [RCLike 𝕜] :
+    IsOpen {A : selfAdjoint.submodule ℝ (Matrix n n 𝕜) | (A : Matrix n n 𝕜).PosDef} :=
+  -- The self-adjoint subgroup and its real submodule have definitionally equal carriers and
+  -- induced topologies, so the openness theorem for the subgroup applies.
+  isOpen_setOfPred_posDef_selfAdjoint
 
 /-- Along a line `t ↦ X + t V` with `V` Hermitian, the set of real parameters at which the matrix is
 positive definite is open, for a finite index type. -/

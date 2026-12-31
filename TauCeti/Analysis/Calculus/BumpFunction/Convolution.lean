@@ -13,7 +13,6 @@ import TauCeti.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Calculus.BumpFunction.Rescale
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Convolution.Measure
-import TauCeti.Analysis.Convolution.Holder
 import TauCeti.Analysis.Normed.Group.Pointwise
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
@@ -37,8 +36,10 @@ Normalized-bump convolution also preserves an almost-everywhere bound on a funct
 (`ContDiffBump.norm_normed_convolution_le`), and the increments of the mollification of a bounded
 function are controlled by the `L¹` modulus of continuity of the bump
 (`ContDiffBump.norm_normed_convolution_add_sub_le`). It also preserves almost-everywhere
-membership in a closed convex set (`ContDiffBump.normed_convolution_mem_of_convex`), the
-Lipschitz constant of a function, since it averages the differences of translates
+membership in a closed convex set (`ContDiffBump.normed_convolution_mem_of_convex`; at a single
+point, membership on the ball of radius `ρ.rOut` around it suffices,
+`ContDiffBump.normed_convolution_mem_of_convex_of_forall_mem_ball`), the Lipschitz constant of a
+function, since it averages the differences of translates
 (`ContDiffBump.dist_normed_convolution_le_of_dist_sub_le`), and upper bounds on second
 differences (`ContDiffBump.normed_convolution_sub_two_mul_add_le`).
 For `K`-Lipschitz data, the pointwise approximation error is at most `K * ρ.rOut`
@@ -311,11 +312,9 @@ variable [μ.IsAddHaarMeasure]
 /-- Convolution with a nonnegative normalized bump preserves an almost-everywhere bound on the
 norm. -/
 theorem norm_normed_convolution_le (ρ : ContDiffBump (0 : G)) {M : ℝ} (hM : ∀ᵐ x ∂μ, ‖g x‖ ≤ M)
-    (x : G) : ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) x‖ ≤ M := by
-  simpa only [convolution_def, lsmul_apply, Real.norm_of_nonneg (ρ.nonneg_normed _),
-    ρ.integral_normed, one_mul] using
-    TauCeti.norm_integral_kernel_smul_sub_le (μ := μ) ρ.integrable_normed
-      ((μ.measurePreserving_sub_left x).quasiMeasurePreserving.ae hM)
+    (x : G) : ‖(ρ.normed μ ⋆[lsmul ℝ ℝ, μ] g) x‖ ≤ M :=
+  (norm_convolution_lsmul_le_integral_norm_mul_of_ae_norm_le ρ.integrable_normed hM x).trans_eq
+    (by simp only [Real.norm_of_nonneg (ρ.nonneg_normed _), ρ.integral_normed, one_mul])
 
 /-- Translating a normalized bump with Lipschitz constant `L` by `h` changes it in `L¹` by at most
 `L ‖h‖ μ(B(0, rOut + ‖h‖))`. -/
@@ -531,6 +530,30 @@ theorem normed_convolution_mem_of_convex (φ : ContDiffBump (0 : G)) {s : Set F}
   rw [heq]
   refine hs.integral_mem hsc hae ?_
   simpa only [φ.integrable_normedMeasure_iff, ConvolutionExistsAt, lsmul_apply] using hexists
+
+/-- Mollifying a locally integrable function whose values on the bump ball of `x` lie almost
+everywhere in a closed convex set gives a value in that set at `x`. -/
+theorem normed_convolution_mem_of_convex_of_forall_mem_ball (φ : ContDiffBump (0 : G)) {s : Set F}
+    (hs : Convex ℝ s) (hsc : IsClosed s) (hg : LocallyIntegrable g μ) {x : G}
+    (hgs : ∀ᵐ y ∂μ, y ∈ ball x φ.rOut → g y ∈ s) :
+    (φ.normed μ ⋆[lsmul ℝ ℝ, μ] g) x ∈ s := by
+  classical
+  obtain ⟨p, hp⟩ : s.Nonempty := by
+    have : NeZero (μ.restrict (ball x φ.rOut)) := ⟨by
+      simpa only [ne_eq, Measure.restrict_eq_zero] using (measure_ball_pos μ x φ.rOut_pos).ne'⟩
+    obtain ⟨y, hy⟩ := ((ae_restrict_iff' measurableSet_ball).2 hgs).exists
+    exact ⟨g y, hy⟩
+  -- Off the ball, replace `g` by a constant in `s`.
+  rw [φ.normed_convolution_eq_of_eqOn (g₂ := (ball x φ.rOut).piecewise g fun _ => p)
+    (fun z hz => (Set.piecewise_eq_of_mem _ _ _ hz).symm)]
+  refine φ.normed_convolution_mem_of_convex hs hsc ?_ (hgs.mono fun y hy => ?_) x
+  · rw [← Set.indicator_add_compl_eq_piecewise]
+    exact (hg.indicator measurableSet_ball).add
+      ((locallyIntegrable_const _).indicator measurableSet_ball.compl)
+  · by_cases h : y ∈ ball x φ.rOut
+    · rw [Set.piecewise_eq_of_mem _ _ _ h]
+      exact hy h
+    · rwa [Set.piecewise_eq_of_notMem _ _ _ h]
 
 /-- Mollifying a locally integrable function with values almost everywhere in `[a, b]` by a
 normalized bump keeps its values in `[a, b]`. -/

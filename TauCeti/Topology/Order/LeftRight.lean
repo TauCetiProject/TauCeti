@@ -34,15 +34,32 @@ order has a countable such `D`.
 
 The file also describes the one-sided neighbourhoods `𝓝[s ∩ Iio a] a` and `𝓝[s ∩ Ioi a] a` along a
 set `s`: they are nontrivial when `s` is dense and `a` is not isolated on that side, and countably
-generated when `s` is countable, even if the space is not first countable.
+generated when `s` is countable, even if the space is not first countable. If `s` is moreover dense,
+then all the one-sided neighbourhoods `𝓝[<] a` and `𝓝[>] a` are countably generated.
+
+The file also records that the initial segments `Iic u` converge pointwise to `Iic t` as `u`
+decreases to `t`, and to `Iio t` as `u` increases to `t`.
 
 ## Main declarations
 
+* `TauCeti.eventually_nhdsGT_mem_Iic_iff`, `TauCeti.eventually_nhdsLT_mem_Iic_iff`: each `s` is
+  eventually in `Iic u` exactly when it is in `Iic t`, along `𝓝[>] t`, or in `Iio t`, along
+  `𝓝[<] t`.
+* `Set.Finite.eventually_nhdsGT_inter_Iic_eq`: if `A` has finitely many points up to some time after
+  `t`, then `A ∩ Iic u` is eventually equal to `A ∩ Iic t` along `𝓝[>] t`.
+* `Set.Finite.eventually_nhdsLT_inter_Iic_eq`: if `A` has finitely many points strictly before `t`,
+  then `A ∩ Iic u` is eventually equal to `A ∩ Iio t` along `𝓝[<] t`.
 * `Dense.nhdsWithin_inter_Iio_neBot` and `Dense.nhdsWithin_inter_Ioi_neBot`: a dense set accumulates
   at `a` from each side on which `a` is not isolated.
+* `Set.Countable.isCountablyGenerated_nhdsWithin_of_subset_Iio` and
+  `Set.Countable.isCountablyGenerated_nhdsWithin_of_subset_Ioi`: at a point at which a countable set
+  accumulates from one side, the neighbourhoods within any set on that side are countably generated.
 * `Set.Countable.isCountablyGenerated_nhdsWithin_inter_Iio` and
   `Set.Countable.isCountablyGenerated_nhdsWithin_inter_Ioi`: the one-sided neighbourhoods along a
   countable set are countably generated.
+* `Set.Countable.isCountablyGenerated_nhdsLT` and `Set.Countable.isCountablyGenerated_nhdsGT`: the
+  one-sided neighbourhoods are countably generated at a point at which a countable set, for example
+  a countable dense set, accumulates from that side.
 * `TauCeti.exists_seq_strictAnti_tendsto_of_le_nhdsGT`: a strictly decreasing sequence tending to
   `a` along a countably generated filter finer than `𝓝[>] a`.
 * `Filter.Tendsto.nhdsWithin_inter_Iio_of_forall_isClosed` and
@@ -73,11 +90,19 @@ generated when `s` is countable, even if the space is not first countable.
 * `Dense.exists_mem_Icc_apply_mem_iff_of_isOpen`: if `D` contains the points isolated on the right
   and `a ≤ t`, visiting an open set `U` on `[a, t]` is equivalent to visiting `U` at `t` or at a
   point of `D ∩ [a, t]`.
+* `Dense.monotoneOn_of_continuousWithinAt_inter_Ioi`: a function right-continuous within an
+  order-connected set `S` and monotone on `D ∩ S` is monotone on `S`, if the dense set `D` contains
+  the points of `S` isolated on the right in `S`.
 * `Dense.monotone_of_isRightContinuous`: a right-continuous function which is monotone on a dense
   set containing the points isolated on the right is monotone.
+* `Dense.monotoneOn_Icc_of_continuousWithinAt_Ioi`: the version on an interval `[a, b]`, where the
+  dense set is only used in `[a, b]` and has to be completed by `b`.
 * `TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem`: every second countable linear
   order with the order topology has a countable dense set containing the points isolated on the
   right.
+* `TopologicalSpace.exists_countable_forall_isOpen_biSup_inter_eq`: in a second countable linear
+  order, one countable set `S` is such that the supremum over any open set `U` of any function
+  into a complete linear order that is right-continuous on `U` equals its supremum over `S ∩ U`.
 * `TauCeti.le_of_forall_rat_add_le`: a function right-continuous at `t + h` that does not
   increase along rational increments from `t` does not increase along the real increment `h`.
 -/
@@ -85,6 +110,53 @@ generated when `s` is countable, even if the space is not first countable.
 public section
 
 open Set
+
+section InitialSegments
+
+open Filter
+open scoped Topology
+
+variable {ι : Type*} [LinearOrder ι] [TopologicalSpace ι]
+
+/-- As `u` decreases to `t`, each point `s` is eventually in `Iic u` exactly when it is in
+`Iic t`. -/
+theorem TauCeti.eventually_nhdsGT_mem_Iic_iff [ClosedIciTopology ι] (t s : ι) :
+    ∀ᶠ u in 𝓝[>] t, s ∈ Iic u ↔ s ∈ Iic t := by
+  rcases le_or_gt s t with hst | hts
+  · filter_upwards [self_mem_nhdsWithin] with u hu
+    simp [hst, hst.trans (le_of_lt hu)]
+  · filter_upwards [mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hts)] with u hu
+    simp [not_le.2 hts, not_le.2 hu]
+
+/-- As `u` increases to `t`, each point `s` is eventually in `Iic u` exactly when it is in
+`Iio t`. -/
+theorem TauCeti.eventually_nhdsLT_mem_Iic_iff [ClosedIicTopology ι] (t s : ι) :
+    ∀ᶠ u in 𝓝[<] t, s ∈ Iic u ↔ s ∈ Iio t := by
+  rcases lt_or_ge s t with hst | hts
+  · filter_upwards [mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hst)] with u hu
+    simp [hst, le_of_lt hu]
+  · filter_upwards [self_mem_nhdsWithin] with u hu
+    simp [not_lt.2 hts, not_le.2 (lt_of_lt_of_le hu hts)]
+
+/-- If `A` has finitely many points up to some time `T > t`, then `A ∩ Iic u = A ∩ Iic t` for all
+`u > t` close to `t`. -/
+theorem Set.Finite.eventually_nhdsGT_inter_Iic_eq [ClosedIciTopology ι] {A : Set ι} {t T : ι}
+    (hA : (A ∩ Iic T).Finite) (htT : t < T) : ∀ᶠ u in 𝓝[>] t, A ∩ Iic u = A ∩ Iic t := by
+  filter_upwards [hA.eventually_all.2 fun s _ ↦ TauCeti.eventually_nhdsGT_mem_Iic_iff t s,
+    mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds htT), self_mem_nhdsWithin] with u hu huT htu
+  refine Subset.antisymm (fun s hs ↦ ?_) (inter_subset_inter_right A (Iic_subset_Iic.2 htu.le))
+  exact ⟨hs.1, (hu s ⟨hs.1, hs.2.trans huT.le⟩).1 hs.2⟩
+
+/-- If `A` has finitely many points strictly before `t`, then `A ∩ Iic u = A ∩ Iio t` for all
+`u < t` close to `t`. -/
+theorem Set.Finite.eventually_nhdsLT_inter_Iic_eq [ClosedIicTopology ι] {A : Set ι} {t : ι}
+    (hA : (A ∩ Iio t).Finite) : ∀ᶠ u in 𝓝[<] t, A ∩ Iic u = A ∩ Iio t := by
+  filter_upwards [hA.eventually_all.2 fun s _ ↦ TauCeti.eventually_nhdsLT_mem_Iic_iff t s,
+    self_mem_nhdsWithin] with u hu hut
+  refine (inter_subset_inter_right A (Iic_subset_Iio.2 hut)).antisymm fun s hs ↦ ?_
+  exact ⟨hs.1, (hu s hs).2 hs.2⟩
+
+end InitialSegments
 
 section OneSidedNeighbourhoods
 
@@ -101,6 +173,23 @@ theorem Dense.nhdsWithin_inter_Iio_neBot {X : Type*} [Preorder X] [TopologicalSp
   rw [inter_comm, nhdsWithin_inter', ← frequently_mem_iff_neBot]
   exact hs.frequently_mem_nhdsWithin (isOpen_Iio' a)
 
+/-- If a countable set accumulates at `a` from the left, then the neighbourhoods of `a` within any
+set of points before `a` are countably generated. -/
+@[to_dual /-- If a countable set accumulates at `a` from the right, then the neighbourhoods of `a`
+within any set of points after `a` are countably generated. -/]
+theorem Set.Countable.isCountablyGenerated_nhdsWithin_of_subset_Iio {X : Type*}
+    [LinearOrder X] [TopologicalSpace X] [OrderTopology X] {s u : Set X} (hs : s.Countable) {a : X}
+    (h : (𝓝[s ∩ Iio a] a).NeBot) (hu : u ⊆ Iio a) : (𝓝[u] a).IsCountablyGenerated := by
+  obtain ⟨b, -, hb⟩ := h.nonempty_of_mem self_mem_nhdsWithin
+  have hbasis := nhdsLT_basis_of_exists_lt ⟨b, hb⟩
+  rw [inter_comm, nhdsWithin_inter', hbasis.inf_principal_neBot_iff] at h
+  -- The intervals `(v, a)`, for `v ∈ s` with `v < a`, already form a basis.
+  have hbasis' := (hbasis.restrict (q := (· ∈ s)) fun c hc ↦
+    let ⟨v, hv, hvs⟩ := h hc
+    ⟨v, hv.2, hvs, Ioo_subset_Ioo_left hv.1.le⟩).inf_principal u
+  rw [← nhdsWithin_inter', inter_eq_right.2 hu] at hbasis'
+  exact HasCountableBasis.isCountablyGenerated ⟨hbasis', hs.mono fun _ hv ↦ hv.2⟩
+
 /-- The neighbourhoods of a point from the left along a countable set are countably generated. The
 space need not be first countable. -/
 @[to_dual /-- The neighbourhoods of a point from the right along a countable set are countably
@@ -111,18 +200,19 @@ theorem Set.Countable.isCountablyGenerated_nhdsWithin_inter_Iio {X : Type*} [Lin
   rcases eq_or_neBot (𝓝[s ∩ Iio a] a) with h | h
   · rw [h]
     exact isCountablyGenerated_bot
-  -- The sets `s ∩ (v, a)`, for `v ∈ s` with `v < a`, form a basis.
-  refine HasCountableBasis.isCountablyGenerated (p := (· ∈ s ∩ Iio a))
-    (s := fun v ↦ s ∩ Iio a ∩ Ioi v) ⟨⟨fun U ↦ ⟨fun hU ↦ ?_, ?_⟩⟩, hs.mono inter_subset_left⟩
-  · obtain ⟨W, hW, hWU⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 hU
-    obtain ⟨b, hb⟩ := h.nonempty_of_mem self_mem_nhdsWithin
-    obtain ⟨u, hua, huW⟩ := exists_Ioc_subset_of_mem_nhds hW ⟨b, hb.2⟩
-    obtain ⟨v, hv, huv⟩ := h.nonempty_of_mem
-      (inter_mem self_mem_nhdsWithin (mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hua)))
-    exact ⟨v, hv, fun x hx ↦ hWU ⟨huW ⟨lt_trans huv hx.2, le_of_lt hx.1.2⟩, hx.1⟩⟩
-  · rintro ⟨v, hv, hvU⟩
-    exact mem_of_superset
-      (inter_mem self_mem_nhdsWithin (mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hv.2))) hvU
+  · exact hs.isCountablyGenerated_nhdsWithin_of_subset_Iio h inter_subset_right
+
+/-- If a countable set accumulates at `a` from the left, unless `a` is isolated on the left, then
+the neighbourhoods of `a` from the left are countably generated. -/
+@[to_dual /-- If a countable set accumulates at `a` from the right, unless `a` is isolated on the
+right, then the neighbourhoods of `a` from the right are countably generated. -/]
+theorem Set.Countable.isCountablyGenerated_nhdsLT {X : Type*} [LinearOrder X]
+    [TopologicalSpace X] [OrderTopology X] {s : Set X} (hs : s.Countable) {a : X}
+    (ha : (𝓝[<] a).NeBot → (𝓝[s ∩ Iio a] a).NeBot) : (𝓝[<] a).IsCountablyGenerated := by
+  rcases eq_or_neBot (𝓝[<] a) with h | h
+  · rw [h]
+    exact isCountablyGenerated_bot
+  · exact hs.isCountablyGenerated_nhdsWithin_of_subset_Iio (ha h) subset_rfl
 
 /-- Along a nontrivial countably generated filter finer than the right neighbourhoods of `a`, there
 is a strictly decreasing sequence, which can be chosen with any property that holds eventually. -/
@@ -370,6 +460,36 @@ theorem Dense.exists_mem_Icc_apply_mem_iff_of_isOpen {ι α : Type*} [LinearOrde
     · exact ⟨t, ⟨hat, le_rfl⟩, ht⟩
     · exact ⟨x, hx, hfx⟩
 
+/-- Let `S` be an order-connected set, such as an interval, and let `D` be a dense set containing
+the points of `S` isolated on the right in `S`. A function into a preorder with closed rays which is
+right-continuous within `S` at every point of `S` is monotone on `S` if it is monotone on `D ∩ S`.
+The condition on `D` cannot be dropped: right-continuity gives no information at a point isolated on
+the right, such as a greatest element of `S`. -/
+theorem Dense.monotoneOn_of_continuousWithinAt_inter_Ioi {ι β : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [ClosedIicTopology ι] [ClosedIciTopology ι] [Preorder β]
+    [TopologicalSpace β] [ClosedIicTopology β] [ClosedIciTopology β] {D S : Set ι} (hD : Dense D)
+    (hS : S.OrdConnected) (hiso : ∀ t ∈ S, 𝓝[S ∩ Ioi t] t = ⊥ → t ∈ D) {f : ι → β}
+    (hf : ∀ t ∈ S, ContinuousWithinAt f (S ∩ Ioi t) t) (hm : MonotoneOn f (D ∩ S)) :
+    MonotoneOn f S := by
+  have happrox {u v : ι} (hu : u ∈ S) (hv : v ∈ S) (huv : u < v) {U : Set β} (hU : U ∈ 𝓝 (f u)) :
+      ∃ x ∈ D ∩ S, x ∈ Ico u v ∧ f x ∈ U := by
+    have hSu : 𝓝[S ∩ Ioi u] u = 𝓝[>] u := nhdsWithin_inter_of_mem <|
+      Filter.mem_of_superset (Ioo_mem_nhdsGT huv) fun x hx ↦ hS.out hu hv (Ioo_subset_Icc_self hx)
+    obtain ⟨x, hxD, hx, hfx⟩ := hD.exists_mem_Ico_apply_mem (hSu ▸ hiso u hu) huv
+      ((hf u hu).mono_left hSu.ge) hU
+    exact ⟨x, ⟨hxD, hS.out hu hv (Ico_subset_Icc_self hx)⟩, hx, hfx⟩
+  have hleD {s d : ι} (hs : s ∈ S) (hd : d ∈ D ∩ S) (hsd : s < d) : f s ≤ f d := by
+    by_contra h
+    obtain ⟨e, heD, he, hed⟩ := happrox hs hd.2 hsd (isClosed_Iic.isOpen_compl.mem_nhds h)
+    exact hed (hm heD hd he.2.le)
+  refine monotoneOn_iff_forall_lt.2 fun s hs t ht hst ↦ ?_
+  obtain htS | htS := Filter.eq_or_neBot (𝓝[S ∩ Ioi t] t)
+  · exact hleD hs ⟨hiso t ht htS, ht⟩ hst
+  obtain ⟨v, hvS, htv⟩ := htS.nonempty_of_mem self_mem_nhdsWithin
+  by_contra h
+  obtain ⟨d, hdD, hd, hsd⟩ := happrox ht hvS htv (isClosed_Ici.isOpen_compl.mem_nhds h)
+  exact hsd (hleD hs hdD (hst.trans_le hd.1))
+
 /-- A right-continuous function into a preorder with closed rays is monotone if it is monotone on a
 dense set `D` containing the points isolated on the right. The condition on `D` cannot be dropped:
 right-continuity gives no information at a point isolated on the right, such as a greatest
@@ -378,17 +498,30 @@ theorem Dense.monotone_of_isRightContinuous {ι β : Type*} [LinearOrder ι] [To
     [ClosedIicTopology ι] [ClosedIciTopology ι] [Preorder β] [TopologicalSpace β]
     [ClosedIicTopology β] [ClosedIciTopology β] {D : Set ι} (hD : Dense D)
     (hiso : ∀ t, 𝓝[>] t = ⊥ → t ∈ D) {f : ι → β} (hf : IsRightContinuous f)
-    (hm : MonotoneOn f D) : Monotone f := by
-  have hleD {s d : ι} (hd : d ∈ D) (hsd : s < d) : f s ≤ f d := by
-    by_contra h
-    obtain ⟨e, heD, he, hed⟩ :=
-      hD.exists_mem_Ico_apply_mem (hiso s) hsd (hf s) (isClosed_Iic.isOpen_compl.mem_nhds h)
-    exact hed (hm heD hd he.2.le)
-  refine monotone_iff_forall_lt.2 fun s t hst ↦ ?_
-  by_contra h
-  obtain ⟨d, hdD, htd, hd⟩ :=
-    hD.exists_mem_Ici_apply_mem (hiso t) (hf t) (isClosed_Ici.isOpen_compl.mem_nhds h)
-  exact hd (hleD hdD (hst.trans_le htd))
+    (hm : MonotoneOn f D) : Monotone f :=
+  monotoneOn_univ.1 <| hD.monotoneOn_of_continuousWithinAt_inter_Ioi ordConnected_univ
+    (by simpa using hiso) (fun t _ ↦ (hf t).mono inter_subset_right) (hm.mono inter_subset_left)
+
+/-- Let `D` be a dense set containing the points of `[a, b)` isolated on the right. A function into
+a preorder with closed rays which is right-continuous at every point of `[a, b)` is monotone on
+`[a, b]` if it is monotone on `D ∩ [a, b]` completed by `b`. The endpoint `b` has to be added
+because nothing is assumed on the right of `b`. -/
+theorem Dense.monotoneOn_Icc_of_continuousWithinAt_Ioi {ι β : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [ClosedIicTopology ι] [ClosedIciTopology ι] [Preorder β]
+    [TopologicalSpace β] [ClosedIicTopology β] [ClosedIciTopology β] {D : Set ι} (hD : Dense D)
+    {a b : ι} (hiso : ∀ t ∈ Ico a b, 𝓝[>] t = ⊥ → t ∈ D) {f : ι → β}
+    (hf : ∀ t ∈ Ico a b, ContinuousWithinAt f (Ioi t) t)
+    (hm : MonotoneOn f (insert b (D ∩ Icc a b))) : MonotoneOn f (Icc a b) := by
+  refine (hD.mono (subset_insert b D)).monotoneOn_of_continuousWithinAt_inter_Ioi ordConnected_Icc
+    (fun t ht htS ↦ ?_) (fun t ht ↦ ?_)
+    (hm.mono fun t ht ↦ ht.1.imp_right fun htD ↦ ⟨htD, ht.2⟩)
+  · refine ht.2.eq_or_lt.imp_right fun htb ↦ hiso t ⟨ht.1, htb⟩ ?_
+    rwa [nhdsWithin_inter_of_mem (Filter.mem_of_superset (Ioo_mem_nhdsGT htb)
+      (Ioo_subset_Icc_self.trans (Icc_subset_Icc_left ht.1)))] at htS
+  · obtain rfl | htb := ht.2.eq_or_lt
+    · have h : Icc a t ∩ Ioi t = ∅ := by grind
+      simp [h, ContinuousWithinAt]
+    · exact (hf t ⟨ht.1, htb⟩).mono inter_subset_right
 
 /-- A second countable linear order with the order topology has a countable dense set containing
 every point isolated on the right, in particular the greatest element if there is one. -/
@@ -398,6 +531,23 @@ theorem TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem (ι : T
   let ⟨D, hDc, hD⟩ := exists_countable_dense ι
   ⟨D ∪ {t | 𝓝[>] t = ⊥}, hDc.union countable_setOfPred_isolated_right,
     hD.mono subset_union_left, fun _ ht ↦ Or.inr ht⟩
+
+/-- In a second countable linear order with the order topology, there is a countable set `S` such
+that for every open set `U` and every function `g` into a complete linear order with closed lower
+rays that is right-continuous at every point of `U`, the supremum of `g` over `U` equals its
+supremum over `S ∩ U`. -/
+theorem TopologicalSpace.exists_countable_forall_isOpen_biSup_inter_eq {ι α : Type*}
+    [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+    [CompleteLinearOrder α] [TopologicalSpace α] [ClosedIicTopology α] :
+    ∃ S : Set ι, S.Countable ∧ ∀ ⦃U : Set ι⦄, IsOpen U → ∀ ⦃g : ι → α⦄,
+      (∀ t ∈ U, ContinuousWithinAt g (Ioi t) t) → ⨆ s ∈ S ∩ U, g s = ⨆ t ∈ U, g t := by
+  obtain ⟨S, hSc, hS, hiso⟩ := exists_countable_dense_forall_nhdsGT_eq_bot_mem ι
+  refine ⟨S, hSc, fun U hU g hg ↦ le_antisymm (biSup_mono fun _ hs ↦ hs.2) ?_⟩
+  refine iSup₂_le fun t ht ↦ le_of_forall_lt fun a ha ↦ ?_
+  -- right-continuity of `x ↦ (g x, x)` at `t` gives a point of `S` in `U` where `g` exceeds `a`
+  obtain ⟨s, hsS, -, has, hsU⟩ := hS.exists_mem_Ici_apply_mem (hiso t)
+    ((hg t ht).prodMk continuousWithinAt_id) (prod_mem_nhds (Ioi_mem_nhds ha) (hU.mem_nhds ht))
+  exact has.trans_le (le_biSup g ⟨hsS, hsU⟩)
 
 end OpenTarget
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.LocalRing
 public import TauCeti.Analysis.Meromorphic.LaurentSeries
 import TauCeti.RingTheory.AdicCompletion.MvPowerSeries
-public import TauCeti.RingTheory.PowerSeries.Jet
+public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 
 /-!
 # Taylor and Laurent expansions of holomorphic functions at a point

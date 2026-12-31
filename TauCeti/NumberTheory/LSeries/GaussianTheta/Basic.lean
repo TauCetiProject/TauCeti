@@ -85,10 +85,7 @@ theorem gaussianMonomial_def (j : Fin 2) (x : ℝ) :
 theorem hasDerivAt_gaussianMonomial_zero (x : ℝ) :
     HasDerivAt (gaussianMonomial 0) ((-2 * π * x) * exp (-π * x ^ 2)) x := by
   rw [funext gaussianMonomial_zero]
-  convert (((hasDerivAt_id x).pow 2).const_mul (-π)).exp using 1
-  · simp [Pi.pow_apply]
-  · simp [Pi.pow_apply]
-    ring
+  exact hasDerivAt_exp_neg_mul_sq π x
 
 /-- The derivative of the odd Gaussian weight is `(1 - 2πx²) exp(-πx²)`. -/
 theorem hasDerivAt_gaussianMonomial_one (x : ℝ) :

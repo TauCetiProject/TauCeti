@@ -27,6 +27,8 @@ so results about `fontaineTheta` transport to `θ`.
 
 ## Main results
 
+* `TauCeti.Huber.Pair.coe_tiltTheta_eq_uniformTilt_theta`: `θ` agrees in `B` with
+  `TauCeti.Perfectoid.uniformTilt.theta` for an equal plus ring on equal coordinates.
 * `TauCeti.Huber.Pair.coe_tiltTheta_teichmuller`: `θ [x] = x♯`.
 * `TauCeti.Huber.Pair.tiltTheta_unique`: `θ` is the only ring homomorphism with this property.
 * `TauCeti.Huber.Pair.tiltTheta_eq_fontaineTheta_comp`: `θ` is Mathlib's `fontaineTheta` after
@@ -71,8 +73,23 @@ theorem tiltTheta_def : P.tiltTheta p = (uniformTilt.theta p P.isRingOfIntegralE
     (WittVector.map (RingEquiv.subringCongr P.tilt_plus).toRingHom) :=
   (rfl)
 
-omit [Fact p.Prime] [IsUniformAddGroup B] [CompleteSpace B] [IsTateRing (uniformTilt p B)] in
-/-- `p` is not a unit of the plus ring of a Huber pair on a nonzero Hausdorff uniform ring in which
+/-- If the ring of integral elements `S` equals `P.plus` and the Witt vectors `x` and `y` have
+the same coordinates in `B♭`, the two Fontaine maps agree in `B`. -/
+theorem coe_tiltTheta_eq_uniformTilt_theta {S : Subring B}
+    (hS : IsRingOfIntegralElements S) (e : P.plus = S)
+    (x : WittVector p (P.tilt (p := p)).plus) (y : WittVector p (uniformTilt.plusSubring p hS))
+    (hxy : ∀ n, (x.coeff n : uniformTilt p B) = y.coeff n) :
+    (P.tiltTheta p x : B) = uniformTilt.theta p hS y := by
+  subst e
+  have h : WittVector.map (RingEquiv.subringCongr P.tilt_plus).toRingHom x = y :=
+    WittVector.ext fun n ↦ Subtype.ext <| by
+      rw [WittVector.map_coeff, RingEquiv.coe_toRingHom, RingEquiv.coe_subringCongr_apply]
+      exact hxy n
+  rw [tiltTheta_def, RingHom.comp_apply, h]
+
+omit [Fact p.Prime] [IsUniformAddGroup B] [CompleteSpace B] [IsUniform B]
+  [IsTateRing (uniformTilt p B)] in
+/-- `p` is not a unit of the plus ring of a Huber pair on a nonzero Hausdorff Tate ring in which
 `p` is topologically nilpotent; this is the instance argument of Mathlib's `PreTilt` in
 `tiltPlusEquivPreTilt` and `tiltTheta_eq_fontaineTheta_comp`. -/
 instance fact_not_isUnit_natCast : Fact ¬IsUnit (p : P.plus) :=

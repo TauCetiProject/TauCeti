@@ -9,9 +9,10 @@ public import TauCeti.AlgebraicGeometry.Curves.Node.DualGraph.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Conductor.Cohomology
 public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Clopen
+import TauCeti.AlgebraicGeometry.Cohomology.Genus.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Curves.Node.DeltaInvariant
-import TauCeti.AlgebraicGeometry.Curves.Node.Reduced
-import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
+import TauCeti.AlgebraicGeometry.Curves.Node.Genus
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 
 /-!
 # The arithmetic genus of a prestable curve and its dual graph
@@ -26,7 +27,7 @@ dimension `δ = dim_K Γ(X, Q)` of its global sections is the total `δ`-invaria
 
 This file proves:
 
-* `AlgebraicGeometry.Scheme.genus_add_card_vertex_dualGraph`: over an algebraically closed
+* `AlgebraicGeometry.Scheme.genus_add_card_vertex_dualGraph`: over a separably closed
   field, the **genus formula with `δ`-invariant**
 
   `pₐ(X) + #V = Σ_v g_v + 1 + δ`,
@@ -43,7 +44,7 @@ This file proves:
 
 ## References
 
-* [The Stacks Project, Lemma 53.19.3](https://stacks.math.columbia.edu/tag/0CE4) and
+* [The Stacks Project, Lemma 53.18.4](https://stacks.math.columbia.edu/tag/0CE4) and
   [Lemma 33.41.1](https://stacks.math.columbia.edu/tag/0C45).
 * R. Hartshorne, *Algebraic Geometry*, Exercise IV.1.8.
 * J.-P. Serre, *Algebraic Groups and Class Fields*, Chapter IV, §1, Proposition 1.
@@ -65,9 +66,9 @@ variable {K : Type u} [Field K] (X : Scheme.{u}) [X.Over (Spec (.of K))]
 
 variable {ι : Type v} (p : ι → (X ↘ Spec (.of K)).smoothLocus)
 
-/-- Over an algebraically closed field, the Euler characteristic of the structure sheaf of the
+/-- Over a separably closed field, the Euler characteristic of the structure sheaf of the
 blowup is the sum of `1 - g_v` over the vertices of the dual graph. -/
-private theorem eulerCharBelow_blowup [IsAlgClosed K] :
+private theorem eulerCharBelow_blowup [IsSepClosed K] :
     let := X.singularLocusBlowupOver K
     Modules.eulerCharBelow K (X.singularLocus K).blowup
         (InvertibleSheaf.trivial (X.singularLocus K).blowup).obj 2 =
@@ -84,37 +85,23 @@ private theorem eulerCharBelow_blowup [IsAlgClosed K] :
   refine Finset.sum_congr rfl fun v _ ↦ ?_
   refine (Modules.eulerCharBelow_congr K (InvertibleSheaf.restrictTrivialObjIso
       (X.blowupComponent (e v)).ι) 2).trans ?_
-  -- the global functions on a component are integral over `K`, hence constants
   rw [dualGraph_genus]
-  exact eulerCharBelow_trivial_eq_one_sub_genus_of_surjective K
-    (IsAlgClosed.ringHom_bijective_of_isIntegral _
-      (Modules.isIntegral_baseRingToGlobalSections _ K)).2
+  exact eulerCharBelow_trivial_eq_one_sub_genus_of_geometricallyIntegral K
 
-/-- **The genus formula with `δ`-invariant.** For a prestable curve `X` over an algebraically
+/-- **The genus formula with `δ`-invariant.** For a prestable curve `X` over a separably
 closed field `K`, with dual graph of vertex set `V` and vertex genera `g_v`, let `ν : X^ν ⟶ X` be
 the blowup of the singular subscheme and `δ = dim_K Γ(X, Q)` for the cokernel `Q` of
 `𝒪_X ⟶ ν_* 𝒪_{X^ν}`. Then `pₐ(X) + #V = Σ_v g_v + 1 + δ`. -/
-theorem genus_add_card_vertex_dualGraph [IsAlgClosed K] :
+theorem genus_add_card_vertex_dualGraph [IsSepClosed K] :
     X.genus K + Fintype.card (X.dualGraph p).Vertex =
       ∑ v, (X.dualGraph p).genus v + 1 +
         Module.finrank K Γ((cokernel (SheafOfModules.unitToPushforwardObjUnit
           (X.singularLocus K).blowupToBase.toRingCatSheafHom) : X.Modules), ⊤) := by
-  let := X.singularLocusBlowupOver K
   have hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K)) :=
     PrestableFamily.atWorstNodalOfRelativeDimensionOne
-  have : IsReduced X := hnodal.isReduced
-  have : Surjective (X.singularLocus K).blowupToBase :=
-    X.surjective_blowupToBase_singularLocus hnodal
-  have : IsFinite (X.singularLocus K).blowupToBase := X.isFinite_blowupToBase_singularLocus hnodal
-  have : IsModification (X.singularLocus K).blowupToBase :=
-    X.isModification_blowupToBase_singularLocus hnodal
-  have : IsSchemeTheoreticallyDominant (X.singularLocus K).blowupToBase := .of_isDominant _
-  have := X.isOver_blowupToBase_singularLocus (K := K)
-  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of K))
-  have := X.isProper_blowup_singularLocus hnodal
   have : Nonempty X := (X ↘ Spec (.of K)).surjective.nonempty
-  have hχ := Modules.eulerCharBelow_trivial_eq_add_of_isModification K
-    (X.topologicalKrullDim_le_one_of_atWorstNodal hnodal) (X.singularLocus K).blowupToBase
+  have hχ := X.eulerCharBelow_blowup_eq_add_finrank_singularLocus hnodal default
+  rw [← X.finrank_globalSections_cokernel_blowupToBase_singularLocus hnodal default] at hχ
   -- the global functions on `X` are the constants, as `X` is geometrically reduced and
   -- geometrically connected
   rw [X.eulerCharBelow_blowup p, eulerCharBelow_trivial_eq_one_sub_genus_of_surjective K
@@ -125,11 +112,11 @@ theorem genus_add_card_vertex_dualGraph [IsAlgClosed K] :
   zify
   linarith
 
-/-- **The genus formula.** For a prestable curve `X` over an algebraically closed field `K`, the
+/-- **The genus formula.** For a prestable curve `X` over a separably closed field `K`, the
 arithmetic genus `pₐ(X) = dim_K H¹(X, 𝒪_X)` is the arithmetic genus `Σ_v g_v + b₁` of its dual
 graph, where `g_v` is the genus of the component of the normalization at the vertex `v` and `b₁`
 is the first Betti number of the graph. -/
-theorem genus_eq_arithmeticGenus_dualGraph [IsAlgClosed K] :
+theorem genus_eq_arithmeticGenus_dualGraph [IsSepClosed K] :
     X.genus K = (X.dualGraph p).arithmeticGenus := by
   have hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K)) :=
     PrestableFamily.atWorstNodalOfRelativeDimensionOne

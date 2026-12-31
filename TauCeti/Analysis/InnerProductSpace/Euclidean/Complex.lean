@@ -31,6 +31,9 @@ from `EuclideanSpace ℂ ι` to `EuclideanSpace ℝ ι × EuclideanSpace ℝ ι`
 When `ι` is finite, its inverse `(x, y) ↦ x + i y` carries the sum of the real inner products to
 `Re ⟪·, ·⟫_ℂ` (`TauCeti.real_inner_complexEuclideanEquivRealProd_symm`), and in particular
 `‖x‖² + ‖y‖²` to `‖x + i y‖²` (`TauCeti.norm_complexEuclideanEquivRealProd_symm_sq`).
+The complex coordinates `x i + y i * I` are the continuous real-linear maps
+`TauCeti.complexCoordCLM i`, which together determine the topology of the product
+(`TauCeti.isInducing_complexCoordCLM`).
 
 In dimension two, `TauCeti.euclideanULiftComplexEquiv` reads the Euclidean plane
 `EuclideanSpace ℝ (ULift (Fin 2))` as `ℂ` through `x ↦ x₀ + x₁ i`, sending the standard basis to
@@ -228,6 +231,19 @@ theorem complexCoordCLM_apply (i : ι) (x : EuclideanSpace ℝ ι × EuclideanSp
     complexCoordCLM i x = (complexEuclideanEquivRealProd ι).symm x i := by
   simp [complexCoordCLM]
 
+/-- The complex coordinates determine the topology of the doubled real Euclidean space. -/
+theorem isInducing_complexCoordCLM :
+    Topology.IsInducing
+      fun (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (j : ι) ↦ complexCoordCLM j x := by
+  have h : (fun (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (j : ι) ↦ complexCoordCLM j x) =
+      PiLp.homeomorph 2 (fun _ : ι ↦ ℂ) ∘ (complexEuclideanEquivRealProd ι).symm.toHomeomorph := by
+    funext x j
+    rw [complexCoordCLM_apply, Function.comp_apply, ContinuousLinearEquiv.coe_toHomeomorph,
+      ← Homeomorph.coe_toEquiv, PiLp.toEquiv_homeomorph, WithLp.equiv_apply]
+  rw [h]
+  exact (PiLp.homeomorph 2 _).isInducing.comp
+    (complexEuclideanEquivRealProd ι).symm.toHomeomorph.isInducing
+
 section Fintype
 
 variable [Fintype ι]
@@ -255,6 +271,14 @@ end RealProd
 /-! ### The Euclidean plane as `ℂ` -/
 
 section Plane
+
+/-- The Euclidean norm of a real pair is the modulus of the complex number with these
+coordinates. -/
+theorem norm_toLp_two_fin_two (b : Fin 2 → ℝ) :
+    ‖WithLp.toLp 2 b‖ = ‖(b 0 : ℂ) + b 1 * Complex.I‖ := by
+  rw [← Complex.orthonormalBasisOneI.repr.symm.norm_map]
+  simp
+
 
 universe w
 

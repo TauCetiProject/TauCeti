@@ -10,9 +10,10 @@ public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.RelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
-import TauCeti.AlgebraicGeometry.Fibers.SchematicDensity
-import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.Image
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus
+import TauCeti.AlgebraicGeometry.Morphisms.Modification.Lift
+import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 
 /-!
 # Modifications of models
@@ -135,17 +136,10 @@ lemma flat_comp_toBase_of_range_genericι_subset_isoLocus : Flat (g ≫ M.toBase
   have := M.isOpenImmersion_genericι
   have : Flat (g.liftOfRangeSubsetIsoLocus M.genericι hg ≫ g ≫ M.toBase) := by
     rw [Scheme.Hom.liftOfRangeSubsetIsoLocus_comp_assoc]; infer_instance
-  -- The lifted generic fibre is the preimage of the generic fibre of `M`, which is dense, as `g`
-  -- is a modification; so it is schematically dense in the reduced scheme `Z`.
-  have : IsDominant (g.liftOfRangeSubsetIsoLocus M.genericι hg) := by
-    refine ⟨((IsModification.dense_preimage (f := g) inferInstance
-      (V := M.genericι.opensRange) M.genericι.denseRange).mono ?_)⟩
-    intro z hz
-    obtain ⟨c, hc⟩ := Scheme.Hom.mem_opensRange.mp (g.mem_preimage.mp hz)
-    exact ⟨c, g.liftOfRangeSubsetIsoLocus_apply_eq hg hc.symm⟩
+  -- The lifted generic fibre is dense, so schematically dense in the reduced scheme `Z`.
   have : IsSchemeTheoreticallyDominant (g.liftOfRangeSubsetIsoLocus M.genericι hg) :=
     .of_isDominant _
-  exact Scheme.Hom.flat_of_isSchemeTheoreticallyDominant_of_flat_comp
+  exact Scheme.Hom.flat_of_isSchemeTheoreticallyDominant_of_flat_comp (fun _ ↦ inferInstance)
     (g.liftOfRangeSubsetIsoLocus M.genericι hg) _
 
 /-- **A modification of a model which is an isomorphism over the generic fibre is a model.** For

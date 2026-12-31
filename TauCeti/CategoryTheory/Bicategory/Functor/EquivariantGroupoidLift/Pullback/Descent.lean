@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.EquivariantTransport
+public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Linear
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.Comp
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.Hom
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Pullback.NatIso
@@ -47,12 +49,18 @@ categories with loop group action over it descends to one over the groupoid of l
 
 * `TauCeti.EquivariantGroupoidLift.pullbackInverseFunctorHom`: the morphism of lifts from the
   pullback of the descent to the original lift;
+* `TauCeti.EquivariantGroupoidLift.pullbackInverseFiberEquivalence`: the equivariant equivalence of
+  the fiber of the descent at `l` with `actions p`, for `e.functor.obj p ≅ l`, and
+  `TauCeti.EquivariantGroupoidLift.pullbackInverseFiberEquivalenceTransportIso`, its compatibility
+  with transport;
 * `TauCeti.EquivariantGroupoidLift.pullbackFunctorInverseHom`: the morphism of lifts from a lift
   along `Λ` to its pullback along `e.functor` and then along `e.inverse`;
 * `TauCeti.EquivariantGroupoidLift.pullbackInverseHomOfHom`: the morphism of lifts to the descent
   of `L` from a lift whose pullback is `L`;
 * `TauCeti.EquivariantGroupoidLift.nonempty_equivalence_pullback_inverse`: a lift whose pullback
-  is `L` is equivalent to the descent of `L`.
+  is `L` is equivalent to the descent of `L`;
+* `TauCeti.EquivariantGroupoidLift.exists_isLinear_iff_of_equivalence`: existence of a scalar-linear
+  lift along `Γ`, in terms of scalar-linear lifts along `Λ`.
 
 ## References
 
@@ -134,6 +142,47 @@ lemma pullbackInverseFunctorHom_fiberFunctorIso_inv_app (p : Γ)
     ((L.fiberEquivalence p).functor.mapIso ((L.jointMap (e.unitInv.app p)).mapIso
       ((L.fiberEquivalence (e.inverse.obj (e.functor.obj p))).unitIso.app Y)))).mpr
         (L.pullbackInverseFunctorHom_fiberFunctorIso_hom_app e p Y)
+
+/-! ### The fibers of the descent -/
+
+/-- **Fibers of the descent.** An isomorphism `f : e.functor.obj p ≅ l` identifies the prescribed
+action `actions (e.inverse l)` of the descent at `l` with the action `actions p`, by an equivariant
+equivalence: the transport of `L` along the isomorphism `e.inverse l ≅ p` corresponding to `f`. -/
+noncomputable def pullbackInverseFiberEquivalence {p : Γ} {l : Λ} (f : e.functor.obj p ≅ l) :
+    Bicategory.Equivalence (actions (e.inverse.obj l)) (actions p) :=
+  L.normalizedTransport.equivariantTransportEquivalence
+    (e.inverse.mapIso f.symm ≪≫ (e.unitIso.app p).symm)
+
+@[simp]
+lemma pullbackInverseFiberEquivalence_hom {p : Γ} {l : Λ} (f : e.functor.obj p ≅ l) :
+    (L.pullbackInverseFiberEquivalence e f).hom =
+      L.normalizedTransport.transportStrongTrans (e.inverse.map f.inv ≫ e.unitInv.app p) :=
+  (rfl)
+
+@[simp]
+lemma pullbackInverseFiberEquivalence_inv {p : Γ} {l : Λ} (f : e.functor.obj p ≅ l) :
+    (L.pullbackInverseFiberEquivalence e f).inv =
+      L.normalizedTransport.transportStrongTrans (e.unit.app p ≫ e.inverse.map f.hom) :=
+  (rfl)
+
+/-- The identifications of the fibers of the descent commute with transport. Let `h : p ⟶ p'` and
+`g : l ⟶ l'` correspond to each other under `f : e.functor.obj p ≅ l` and
+`f' : e.functor.obj p' ≅ l'`. Then the transport of the descent along `g`, which is that of `L`
+along `e.inverse.map g`, corresponds to the transport of `L` along `h`, by an invertible
+modification. -/
+noncomputable def pullbackInverseFiberEquivalenceTransportIso {p p' : Γ} {l l' : Λ}
+    (f : e.functor.obj p ≅ l) (f' : e.functor.obj p' ≅ l') (h : p ⟶ p') (g : l ⟶ l')
+    (w : f.hom ≫ g = e.functor.map h ≫ f'.hom) :
+    L.normalizedTransport.transportStrongTrans (e.inverse.map g) ≫
+        (L.pullbackInverseFiberEquivalence e f').hom ≅
+      (L.pullbackInverseFiberEquivalence e f).hom ≫
+        L.normalizedTransport.transportStrongTrans h :=
+  (L.normalizedTransport.transportStrongTransComp (e.inverse.map g)
+      (e.inverse.map f'.inv ≫ e.unitInv.app p') _ rfl).symm ≪≫
+    L.normalizedTransport.transportStrongTransComp
+      (e.inverse.map f.inv ≫ e.unitInv.app p) h _ (by
+        obtain rfl : g = f.inv ≫ e.functor.map h ≫ f'.hom := by rw [← w, Iso.inv_hom_id_assoc]
+        simp)
 
 /-! ### Uniqueness -/
 
@@ -275,5 +324,39 @@ theorem nonempty_equivalence_pullback_inverse
   ⟨(L.pullbackInverseHomOfHom e M χ hχ f).equivalence⟩
 
 end Unique
+
+/-! ### Scalar-linear lifts -/
+
+section Linear
+
+variable (actions) (R : Type*) [Semiring R]
+  [∀ p, Preadditive (fiber actions p)] [∀ p, CategoryTheory.Linear R (fiber actions p)]
+
+/-- **Scalar-linear lifts along equivalent categories.** For an equivalence `e : Γ ≌ Λ`, the actions
+`actions` have a scalar-linear lift along `Γ` exactly when there is a scalar-linear lift `M` along
+`Λ` of the actions at the objects `e.inverse l`, together with scalar-linear equivariant
+equivalences from the action of `M` at the image of `p` to `actions p`, for every `p`. No
+compatibility between the equivalences at different `p` is asked for. -/
+theorem exists_isLinear_iff_of_equivalence :
+    (∃ L : EquivariantGroupoidLift Γ actions, L.IsLinear R) ↔
+      ∃ (M : EquivariantGroupoidLift Λ fun l ↦ actions (e.inverse.obj l))
+        (φ : ∀ p, actions (e.inverse.obj (e.functor.obj p)) ⟶ actions p),
+        M.IsLinear R ∧ ∀ p, ((φ p).app ⟨SingleObj.star H⟩).toFunctor.IsEquivalence ∧
+          -- The explicit fiber types keep instance search on the prescribed scalar structures.
+          Functor.Linear R (show fiber actions (e.inverse.obj (e.functor.obj p)) ⥤ fiber actions p
+            from ((φ p).app ⟨SingleObj.star H⟩).toFunctor) := by
+  constructor
+  · rintro ⟨L, hL⟩
+    exact ⟨L.pullback e.inverse,
+      fun p ↦ L.normalizedTransport.transportStrongTrans (e.unitInv.app p),
+      isLinear_pullback R L e.inverse, fun p ↦ ⟨inferInstance, by
+        rw [NormalizedTransport.transportStrongTrans_app, Functor.toCatHom_toFunctor]
+        exact hL.linear_transport _⟩⟩
+  · rintro ⟨M, φ, hM, hφ⟩
+    have (p : Γ) := (hφ p).2
+    exact ⟨(M.pullback e.functor).mapActions φ fun p ↦ (hφ p).1,
+      ((M.pullback e.functor).isLinear_mapActions_iff R φ _).2 (isLinear_pullback R M e.functor)⟩
+
+end Linear
 
 end TauCeti.EquivariantGroupoidLift

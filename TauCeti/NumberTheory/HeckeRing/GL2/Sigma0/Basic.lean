@@ -55,9 +55,10 @@ positive-determinant part of `Σ₀(N)`.
   the special cases `HeckeRing.GL2.one_upperTriangular_mem_Sigma0`,
   `HeckeRing.GL2.diagonal_mem_Sigma0_iff` and `HeckeRing.GL2.iota_mem_Sigma0` for the matrices of
   the Hecke operators and of the involution.
-* `HeckeRing.GL2.Sigma0.coe_toGL`, `HeckeRing.GL2.Sigma0.toGL_injective`,
-  `HeckeRing.GL2.Sigma0.toGL_gamma0ToSigma0`: the map to `GL₂(ℚ)` is the entrywise cast, is
-  injective, and restricts to `mapGL ℚ` on `Γ₀(N)`.
+* `HeckeRing.GL2.Sigma0.coe_toGL`, `HeckeRing.GL2.Sigma0.det_toGL`,
+  `HeckeRing.GL2.Sigma0.toGL_injective`, `HeckeRing.GL2.Sigma0.toGL_gamma0ToSigma0`: the map to
+  `GL₂(ℚ)` is the entrywise cast, preserves determinants, is injective, and restricts to `mapGL ℚ`
+  on `Γ₀(N)`.
 * `HeckeRing.GL2.Sigma0.toGL_upperTri`, `HeckeRing.GL2.Sigma0.toGL_scale`: the images of the
   elements `!![1, b; 0, p]` and `!![p, 0; 0, 1]` of `Σ₀(N)` are the representatives
   `upperTriRep p b` and `scaleRep p` of the right cosets of the Hecke double cosets.
@@ -197,6 +198,17 @@ theorem toGL_apply (A : Sigma0 N) : toGL N A = ofIntMatrix 2 A :=
 theorem coe_toGL (A : Sigma0 N) :
     (toGL N A : Matrix (Fin 2) (Fin 2) ℚ) = (A : Matrix (Fin 2) (Fin 2) ℤ).map (Int.cast : ℤ → ℚ) :=
   coe_ofIntMatrix (det_ne_zero_of_mem_Sigma0 A.property)
+
+/-- The determinant of `Sigma0.toGL N A` is the determinant of `A`. -/
+theorem det_toGL (A : Sigma0 N) :
+    (toGL N A : Matrix (Fin 2) (Fin 2) ℚ).det = (A : Matrix (Fin 2) (Fin 2) ℤ).det :=
+  det_ofIntMatrix (det_ne_zero_of_mem_Sigma0 A.property)
+
+/-- `Sigma0.toGL N A` has positive determinant when `A` does. -/
+theorem det_toGL_pos {A : Sigma0 N} (hA : 0 < (A : Matrix (Fin 2) (Fin 2) ℤ).det) :
+    0 < (toGL N A : Matrix (Fin 2) (Fin 2) ℚ).det := by
+  rw [det_toGL]
+  exact_mod_cast hA
 
 /-- The map `Σ₀(N) →* GL₂(ℚ)` is injective. -/
 theorem toGL_injective : Function.Injective (toGL N) := fun A B h ↦
@@ -402,12 +414,13 @@ theorem intMatrix_toGL (A : Sigma0 N) :
     intMatrix 2 ⟨toGL N A, toGL_mem_intEntries A⟩ = A :=
   intMatrix_ofIntMatrix (det_ne_zero_of_mem_Sigma0 A.property)
 
-/-- The image of `A ∈ Σ₀(N)` lies in `Δ₀(N)` exactly when `det A > 0`. -/
+/-- The image of `A ∈ Σ₀(N)` lies in `Δ₀(N)` exactly when `det A > 0`. The `high` priority
+makes `simp` use this test before the existential `HeckeRing.GL2.mem_Delta0_iff`. -/
+@[simp high]
 theorem toGL_mem_Delta0_iff (A : Sigma0 N) :
     toGL N A ∈ Delta0 N ↔ 0 < (A : Matrix (Fin 2) (Fin 2) ℤ).det := by
-  obtain ⟨-, hAN, hAu⟩ := A.property
-  rw [mem_Delta0_iff, coe_toGL, ← Int.cast_det, Int.cast_pos]
-  refine ⟨fun ⟨_, _, h, _⟩ ↦ h, fun h ↦ ⟨A, rfl, h, hAN, hAu⟩⟩
+  obtain ⟨-, hAN, hAu⟩ := mem_Sigma0_iff.mp A.property
+  simp [mem_Delta0_iff_of_coe_eq N (coe_toGL A), hAN, hAu]
 
 end Sigma0
 

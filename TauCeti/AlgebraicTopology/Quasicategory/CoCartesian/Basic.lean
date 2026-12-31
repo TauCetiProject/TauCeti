@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
-import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Edge
+import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Component
 import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.OfEdge
 
 /-!
@@ -313,11 +313,9 @@ lemma exists_isCoCartesian {p : X ⟶ S} {s t : S _⦋0⦌} {e : Edge s t}
   have h₁ : (T.functor ≫ (fiber p t).ι).app _ x = (T.functor.app _ x).val := by
     rw [NatTrans.comp_app_apply, Subfunctor.ι_app, TypeCat.ofHom_apply]
   let g : Edge x.val (T.functor.app _ x).val :=
-    (Edge.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy x).ofEq h₀ h₁
+    (H.component x).ofEq h₀ h₁
   have hg : g.edge = yonedaEquiv (lift (const x) (𝟙 Δ[1]) ≫ T.homotopy) :=
-    (Edge.ofEq_edge _ h₀ h₁).trans (by
-      rw [H.ofSimplicialObjectHomotopy_edge_eq, ← yonedaEquiv_lift_const_id, ← yonedaEquiv_comp,
-        Homotopy.mk'_h])
+    (Edge.ofEq_edge _ h₀ h₁).trans (by rw [H.component_edge, Homotopy.mk'_h])
   refine ⟨g, (T.isCoCartesian x).of_edge_eq hg.symm, ?_, hg⟩
   rw [Edge.map_edge, hg, ← yonedaEquiv_comp, Category.assoc, T.homotopy_comp,
     lift_snd_assoc, Category.id_comp, Equiv.apply_symm_apply]

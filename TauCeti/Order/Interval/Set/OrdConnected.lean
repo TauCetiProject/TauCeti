@@ -27,10 +27,12 @@ entirely below the other. These facts are what make intersection graphs of order
 (interval graphs) chordal, with comparability graphs as complements.
 
 An order embedding whose range is order-connected, such as the inclusion of `ℝ` in `EReal`, maps
-order-connected sets to order-connected sets. So does a function `f` nondecreasing on the set that
-maps each closed interval `[c, d]` with ends in the set onto `[f c, f d]`. If `f` maps each such
-`[c, d]` bijectively onto `[f c, f d]`, then it is strictly increasing on the set, and the image of
-the set is order-connected iff the set is. From any point of an order-connected set, one can move
+order-connected sets to order-connected sets, and it maps each closed interval `[a, b]` bijectively
+onto the interval between the images of `a` and `b`, so the two have equally many elements. A
+function `f` nondecreasing on an order-connected set that maps each closed interval `[c, d]` with
+ends in the set onto `[f c, f d]` also has order-connected image. If `f` maps each such `[c, d]`
+bijectively onto `[f c, f d]`, then it is strictly increasing on the set, and the image of the set
+is order-connected iff the set is. From any point of an order-connected set, one can move
 up to its least upper bound or down to its greatest lower bound while remaining in the set, though
 the bound itself need not belong to the set. In a complete linear order this gives every point
 strictly between its infimum and its supremum. Mathlib's
@@ -49,9 +51,13 @@ a persistence module counts the bars crossing a rectangle.
   that meet, and of a finite sequence of them each meeting the next, is order-connected.
 * `Set.OrdConnected.forall_lt_or_forall_gt_of_disjoint`: of two disjoint order-connected sets, one
   lies entirely below the other.
+* `Set.OrdConnected.subset_Icc_of_notMem`: an order-connected set which contains a point of `[a, b]`
+  but neither endpoint lies in `[a, b]`.
 * `OrderEmbedding.ordConnected_image`: images under an order embedding with order-connected range.
 * `Set.OrdConnected.coe_covBy_coe`: elements of an order-connected set cover each other in the
   set exactly when they do in the ambient order.
+* `OrderEmbedding.ncard_Icc_apply`: an order embedding with order-connected range preserves
+  the cardinality of closed intervals.
 * `MonotoneOn.ordConnected_image_of_forall_surjOn_Icc`: images of order-connected sets under
   nondecreasing functions that map closed intervals onto closed intervals.
 * `Set.strictMonoOn_of_forall_bijOn_Icc` and `Set.ordConnected_image_iff_of_forall_bijOn_Icc`: a
@@ -134,6 +140,13 @@ theorem OrdConnected.forall_lt_or_forall_gt_of_disjoint (hs : s.OrdConnected)
   rcases le_or_gt b x with hbx | hxb
   · exact disjoint_left.1 hst hx (ht.out hb hy ⟨hbx, hxy⟩)
   · exact disjoint_left.1 hst (hs.out hx ha ⟨hxb.le, hba⟩) hb
+
+/-- In a linear order, an order-connected set which contains a point of `[a, b]` but neither `a` nor
+`b` lies in `[a, b]`. -/
+theorem OrdConnected.subset_Icc_of_notMem (hs : s.OrdConnected) {a b x : α} (ha : a ∉ s)
+    (hb : b ∉ s) (hx : x ∈ s) (hxab : x ∈ Icc a b) : s ⊆ Icc a b := fun _ hy ↦
+  ⟨le_of_not_gt fun h ↦ ha (hs.out hy hx ⟨h.le, hxab.1⟩),
+    le_of_not_gt fun h ↦ hb (hs.out hx hy ⟨hxab.2, h.le⟩)⟩
 
 /-- An order-connected set contains the interval from any member up to, but excluding,
 its least upper bound. -/
@@ -250,6 +263,13 @@ theorem ordConnected_image {α β : Type*} [Preorder α] [Preorder β] (e : α �
   rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ z hz
   obtain ⟨w, rfl⟩ := he.out ⟨x, rfl⟩ ⟨y, rfl⟩ hz
   exact ⟨w, hs.out hx hy ⟨e.le_iff_le.1 hz.1, e.le_iff_le.1 hz.2⟩, rfl⟩
+
+/-- If an order embedding `f` has order-connected range, then the interval `[f a, f b]` has as many
+elements as `[a, b]`. -/
+theorem ncard_Icc_apply {α β : Type*} [Preorder α] [Preorder β] (f : α ↪o β)
+    (hf : (Set.range f).OrdConnected) (a b : α) :
+    (Set.Icc (f a) (f b)).ncard = (Set.Icc a b).ncard := by
+  rw [← f.image_Icc hf, Set.ncard_image_of_injective _ f.injective]
 
 end OrderEmbedding
 

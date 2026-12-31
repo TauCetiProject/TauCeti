@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Derivation.Basic
 public import Mathlib.Algebra.Lie.Extension
 public import Mathlib.Algebra.Lie.Prod
 public import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Extensions built from 2-cocycles
@@ -24,7 +25,9 @@ and comparisons with extensions whose kernels are themselves abelian Lie algebra
 * `LieAlgebra.ofProdLinearEquiv`: the identification `LieAlgebra.ofProd` with `L × M` as a linear
   equivalence, so that finiteness transfers to `LieAlgebra.ofTwoCocycle c`;
 * `LieAlgebra.ofTwoCocycle.proj`: the projection onto `L` as a surjective Lie algebra
-  homomorphism, whose kernel `0 × M` is an abelian ideal;
+  homomorphism, whose kernel `0 × M` is an abelian ideal, central for trivial coefficients
+  (`LieAlgebra.ofTwoCocycle.ker_proj_le_center`), so that `(x, m)` is ad-nilpotent exactly when
+  `x` is (`LieAlgebra.ofTwoCocycle.isNilpotent_ad_ofProd_iff`);
 * `LieAlgebra.ofTwoCocycle.map` and `LieAlgebra.ofTwoCocycle.mapEquiv`: for trivial coefficients,
   the morphisms and isomorphisms of central extensions `(x, m) ↦ (φ x, e m)` induced by a map `φ`
   of the quotients and a linear map `e` of the kernels carrying one cocycle to the other;
@@ -41,6 +44,9 @@ and comparisons with extensions whose kernels are themselves abelian Lie algebra
   element `K = (0, 1)`, which is nonzero over a nontrivial ring, and in terms of which every
   element is an element of `L` plus a multiple of `K`
   (`LieAlgebra.ofTwoCocycle.ofProd_eq_add_smul_centralElement`);
+* `LieAlgebra.ofTwoCocycle.extendLinearMap`: for the same coefficients, the linear map on the
+  extension with given restriction to `L` and given value at `K`, which is unique
+  (`LieAlgebra.ofTwoCocycle.linearMap_ext`);
 * `LieAlgebra.Extension.ofTwoCocycleEquiv`: the comparison of an extension with abelian kernel
   and a linear section with the model of Mathlib's native `Extension.twoCocycleOf`.
 
@@ -112,6 +118,21 @@ instance : IsLieAbelian (proj c).ker where
     have hb := (mem_ker_proj c).1 b.property
     refine Subtype.ext ((ofProd c).symm.injective ?_)
     simp [bracket_ofTwoCocycle, ha, hb]
+
+/-- For trivial coefficients the kernel `0 × M` of the projection is central. -/
+lemma ker_proj_le_center [LieModule.IsTrivial L M] : (proj c).ker ≤ center R (ofTwoCocycle c) :=
+  fun x hx ↦ (LieModule.mem_maxTrivSubmodule R _ _ _).2 fun y ↦ by
+    simp only [bracket_ofTwoCocycle, (mem_ker_proj c).1 hx, lie_zero, trivial_lie_zero, map_zero,
+      sub_zero, add_zero]
+    exact of_zero c
+
+/-- For trivial coefficients, an element `(x, m)` of the extension is ad-nilpotent if and only if
+its projection `x` is. -/
+@[simp]
+lemma isNilpotent_ad_ofProd_iff [LieModule.IsTrivial L M] {x : L} {m : M} :
+    IsNilpotent (ad R (ofTwoCocycle c) (ofProd c (x, m))) ↔ IsNilpotent (ad R L x) :=
+  ⟨fun h ↦ by simpa using (proj c).isNilpotent_ad_of_surjective (proj_surjective c) h,
+    fun h ↦ (proj c).isNilpotent_ad_of_ker_le_center (ker_proj_le_center c) (by simpa using h)⟩
 
 /-- The zero-coefficient Lie section over a subalgebra on which the cocycle vanishes.
 No triviality assumption on the coefficient action is needed. -/
@@ -546,10 +567,7 @@ theorem ofProd_symm_centralElement :
 
 /-- The element `K` is central. -/
 theorem centralElement_mem_center : centralElement c ∈ center R (ofTwoCocycle c) :=
-  (LieModule.mem_maxTrivSubmodule R _ _ _).2 fun v ↦ by
-    simp only [centralElement, bracket_ofTwoCocycle, Equiv.symm_apply_apply, lie_zero,
-      trivial_lie_zero, map_zero, sub_zero, add_zero]
-    exact of_zero c
+  ker_proj_le_center c ((mem_ker_proj c).2 (by rw [ofProd_symm_centralElement]))
 
 /-- The element `K` is nonzero over a nontrivial ring. -/
 theorem centralElement_ne_zero [Nontrivial R] : centralElement c ≠ 0 := by
@@ -565,5 +583,62 @@ theorem ofProd_eq_add_smul_centralElement (u : L) (z : TrivialLieModule R L R) :
     smul_zero, Prod.mk_add_mk, add_zero, zero_add, Prod.mk.injEq, true_and]
   apply (TrivialLieModule.equiv R L R).injective
   simp
+
+variable {N : Type*} [AddCommMonoid N] [Module R N]
+
+/-- The linear map `x + a K ↦ f x + a • n` on the central extension of `L` by `R`, for a linear map
+`f` on `L` and a value `n` at the central element `K`. -/
+def extendLinearMap (f : L →ₗ[R] N) (n : N) : ofTwoCocycle c →ₗ[R] N :=
+  f.coprod (LinearMap.toSpanSingleton R N n ∘ₗ (TrivialLieModule.equiv R L R).toLinearMap) ∘ₗ
+    (ofProdLinearEquiv c).symm.toLinearMap
+
+/-- The linear map with restriction `f` and value `n` at `K`, in terms of the two coordinates of the
+extension. -/
+theorem extendLinearMap_apply (f : L →ₗ[R] N) (n : N) (v : ofTwoCocycle c) :
+    extendLinearMap c f n v =
+      f (proj c v) + TrivialLieModule.equiv R L R ((ofProd c).symm v).2 • n := by
+  simp [extendLinearMap]
+
+/-- The value at `x + a K` is `f x + a • n`. -/
+@[simp]
+theorem extendLinearMap_ofProd (f : L →ₗ[R] N) (n : N) (x : L) (a : TrivialLieModule R L R) :
+    extendLinearMap c f n (ofProd c (x, a)) = f x + TrivialLieModule.equiv R L R a • n := by
+  simp [extendLinearMap_apply]
+
+/-- The value at the central element `K` is `n`. -/
+@[simp]
+theorem extendLinearMap_centralElement (f : L →ₗ[R] N) (n : N) :
+    extendLinearMap c f n (centralElement c) = n := by
+  simp [extendLinearMap_apply]
+
+/-- The restriction to `L`, along the linear section `x ↦ (x, 0)`, is `f`. -/
+@[simp]
+theorem extendLinearMap_comp_inl (f : L →ₗ[R] N) (n : N) :
+    extendLinearMap c f n ∘ₗ (ofProdLinearEquiv c).toLinearMap ∘ₗ LinearMap.inl R L _ = f :=
+  LinearMap.ext fun x ↦ by simp
+
+/-- The map `extendLinearMap` is additive in the restriction and the value at `K`. -/
+theorem extendLinearMap_add (f f' : L →ₗ[R] N) (n n' : N) :
+    extendLinearMap c (f + f') (n + n') = extendLinearMap c f n + extendLinearMap c f' n' :=
+  LinearMap.ext fun v ↦ by simp [extendLinearMap_apply, add_add_add_comm]
+
+/-- The map `extendLinearMap` commutes with scalars in the restriction and the value at `K`. -/
+theorem extendLinearMap_smul {S : Type*} [DistribSMul S N] [SMulCommClass R S N]
+    (s : S) (f : L →ₗ[R] N) (n : N) :
+    extendLinearMap c (s • f) (s • n) = s • extendLinearMap c f n :=
+  LinearMap.ext fun v ↦ by simp [extendLinearMap_apply, smul_add, smul_comm _ s n]
+
+variable {c} in
+/-- Linear maps on the central extension of `L` by `R` are equal if they have the same restriction
+to `L`, along the linear section `x ↦ (x, 0)`, and the same value at the central element `K`. -/
+@[ext]
+theorem linearMap_ext {g g' : ofTwoCocycle c →ₗ[R] N}
+    (h : g ∘ₗ (ofProdLinearEquiv c).toLinearMap ∘ₗ LinearMap.inl R L _ =
+      g' ∘ₗ (ofProdLinearEquiv c).toLinearMap ∘ₗ LinearMap.inl R L _)
+    (hK : g (centralElement c) = g' (centralElement c)) : g = g' := by
+  refine LinearMap.ext fun v ↦ ?_
+  obtain ⟨⟨x, a⟩, rfl⟩ := (ofProd c).surjective v
+  have hx : g (ofProd c (x, 0)) = g' (ofProd c (x, 0)) := by simpa using LinearMap.congr_fun h x
+  simp [ofProd_eq_add_smul_centralElement c x a, hx, hK]
 
 end LieAlgebra.ofTwoCocycle

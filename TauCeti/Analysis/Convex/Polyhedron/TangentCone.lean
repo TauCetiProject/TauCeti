@@ -40,19 +40,40 @@ variable {𝕜 E ι : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRin
   [Finite ι]
   {f : ι → Module.Dual 𝕜 E} {c : ι → 𝕜} {x : E}
 
+omit [IsStrictOrderedRing 𝕜] in
+/-- Near a point of a finite polyhedron, the inequalities which are not active at the point remain
+strict. -/
+theorem eventually_lt_of_notMem_activeSet (hf : ∀ j, Continuous (f j))
+    (hx : x ∈ polyhedron f c) :
+    ∀ᶠ y in 𝓝 x, ∀ j ∉ activeSet f c x, c j < f j y := by
+  rw [eventually_all]
+  intro j
+  by_cases hj : j ∈ activeSet f c x
+  · exact Eventually.of_forall fun _ h ↦ (h hj).elim
+  · exact ((hf j).continuousAt.eventually
+      (Ioi_mem_nhds (lt_of_mem_polyhedron_of_notMem_activeSet hx hj))).mono fun _ h _ ↦ h
+
+omit [IsStrictOrderedRing 𝕜] in
+/-- Near any point, no inequality of a finite family is active which is not active at the point. -/
+theorem eventually_activeSet_subset (hf : ∀ j, Continuous (f j)) :
+    ∀ᶠ y in 𝓝 x, activeSet f c y ⊆ activeSet f c x := by
+  have hne : ∀ᶠ y in 𝓝 x, ∀ j ∉ activeSet f c x, f j y ≠ c j := by
+    rw [eventually_all]
+    intro j
+    by_cases hj : j ∈ activeSet f c x
+    · exact Eventually.of_forall fun _ h ↦ (h hj).elim
+    · exact ((hf j).continuousAt.eventually_ne fun h ↦ hj (mem_activeSet.2 h)).mono
+        fun _ h _ ↦ h
+  filter_upwards [hne] with y hy j hj
+  by_contra hjx
+  exact hy j hjx (mem_activeSet.1 hj)
+
 /-- Near a point of a finite polyhedron, only its active inequalities constrain membership. -/
 theorem eventually_mem_polyhedron_iff (hf : ∀ j, Continuous (f j))
     (hx : x ∈ polyhedron f c) :
     ∀ᶠ y in 𝓝 x, y ∈ polyhedron f c ↔
       ∀ j ∈ activeSet f c x, 0 ≤ f j (y - x) := by
-  have hslack : ∀ᶠ y in 𝓝 x, ∀ j, j ∉ activeSet f c x → c j < f j y := by
-    rw [eventually_all]
-    intro j
-    by_cases hj : j ∈ activeSet f c x
-    · exact Eventually.of_forall fun _ h ↦ (h hj).elim
-    · exact ((hf j).continuousAt.eventually
-        (Ioi_mem_nhds (lt_of_mem_polyhedron_of_notMem_activeSet hx hj))).mono fun _ h _ ↦ h
-  filter_upwards [hslack] with y hy
+  filter_upwards [eventually_lt_of_notMem_activeSet hf hx] with y hy
   constructor
   · intro hyP j hj
     rw [map_sub, mem_activeSet.1 hj]

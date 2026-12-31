@@ -38,7 +38,7 @@ every `G`-invariant map `f` on `M`, such as `μ₊`:
   image under `μ₊` of small neighbourhoods of `x` (its local cone at `μ₊ x`) is that of the
   restriction of `μ₊` to `Y_p` near `z`.
 * **Convexity charts come from the cross-section.** If the restriction of `f` to `Y_p` has a
-  convexity chart around every point `z` of `Y_p` with `μ(z) = B p`, then `x` lies in a
+  convexity chart around every translate `z` of `x` in `Y_p` with `μ(z) = B p`, then `x` lies in a
   convexity chart of `f` (`exists_isConvexChart_of_forall_isConvexChart_coe_crossSection`, in the
   namespace `TauCeti.IsRootPlaneDecomposition`).
 * **Minimal degeneracy is read on the cross-section.** For `f` real-valued and `C²` at `x`, `f` is
@@ -160,8 +160,8 @@ include hD hT hB hsep hF ht hX hσ in
 /-- **Convexity charts of an invariant map come from the cross-section at the chamber value.** Let
 `f` be a `G`-invariant map from `M` to a real normed space and `x ∈ M`. If the restriction of `f`
 to the symplectic cross-section `Y_{μ₊ x}` along the image of `ad (μ₊ x)` has a convexity chart
-around every point `z` of `Y_{μ₊ x}` with `μ(z) = B (μ₊ x)`, then `x` lies in a convexity chart of
-`f`. -/
+around every translate `z = g • x` in `Y_{μ₊ x}` with `μ(z) = B (μ₊ x)`, then `x` lies in a
+convexity chart of `f`. -/
 theorem exists_isConvexChart_of_forall_isConvexChart_coe_crossSection
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {f : M → V}
     (hf : ∀ (g : G) y, f (g • y) = f y) (x : M)
@@ -170,12 +170,12 @@ theorem exists_isConvexChart_of_forall_isConvexChart_coe_crossSection
           (hD.chamberMap hT hB hsep hF ht hX μ x : t))) ∧
         μ y ∈ (LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G)
           (hD.chamberMap hT hB hsep hF ht hX μ x : t))).dualAnnihilator},
-      μ z = B (hD.chamberMap hT hB hsep hF ht hX μ x : t) →
+      (∃ g : G, (z : M) = g • x) → μ z = B (hD.chamberMap hT hB hsep hF ht hX μ x : t) →
         ∃ W, z ∈ W ∧ IsConvexChart (f ∘ Subtype.val) W) :
     ∃ U, x ∈ U ∧ IsConvexChart f U := by
   obtain ⟨g, hg, hmem⟩ :=
     hD.exists_smul_mem_crossSection_range_ad_chamberMap hT hB hsep hF ht hX h x
-  obtain ⟨W, hzW, hW⟩ := hloc ⟨g • x, hmem⟩ hg
+  obtain ⟨W, hzW, hW⟩ := hloc ⟨g • x, hmem⟩ ⟨g, rfl⟩ hg
   exact ⟨_, mem_univ_smul_iff.mpr ⟨g, mem_image_of_mem Subtype.val hzW⟩,
     h.isConvexChart_univ_smul_image_coe_crossSection_range_ad hσ hB hsep _ hf hW⟩
 

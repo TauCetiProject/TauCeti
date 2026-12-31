@@ -206,14 +206,14 @@ theorem homogeneousComponent_log_levelPathProduct_eq_homogeneousComponent_sub_wa
 hyperplane if every other active wall has a pure logarithm of strictly lower order. -/
 theorem exists_levelSupport_eq_levelSet_of_homogeneousComponent_ne_zero
     (initial : Set ι)
-    (hfull : ∀ j ∈ initial, ∃ b, (D.wall j).support = {v | h.realCharacter (D.wall j).normal v = b})
+    (hfull : ∀ j ∈ initial, (D.wall j).IsFullHyperplane)
     (hpure : ∀ j : D.active k, j.val ∉ initial →
       ∃ m : Γ, d.degree m < k ∧ ∃ a ∈ ℒ m, (D.wall j).label = d.expToCompletion ℒℚ a)
     {n : Γ} (hn : d.degree n = k) {j : D.active k}
     (hj : homogeneousComponent Gₖ n (levelLog (θ j)) ≠ 0) :
     ∃ b, D.levelSupport k j = {v | (D.levelNormal k) j v = b} := by
   by_cases hi : j.val ∈ initial
-  · exact hfull j hi
+  · exact (D.wall j).isFullHyperplane_iff.mp (hfull j hi)
   · obtain ⟨m, hm, a, ha, he⟩ := hpure j hi
     have hmn : m ≠ n := by
       rintro rfl

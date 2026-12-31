@@ -43,9 +43,16 @@ split place `w`.
 
 ## Main results
 
+* `TauCeti.star_conjScalar_mul_self`: `Y* Y = N_{K₀/ℚ}(y) • 1` for `Y = conj(y)·1`.
 * `TauCeti.conjScalar_mem_unitarySimilitudes`, `TauCeti.centralScalar_mem_unitarySimilitudes`:
   `conj(y)·1 ∈ GU` and `c_w ∈ GU`.
 * `TauCeti.commute_centralScalar`: `c_w` is central.
+* `TauCeti.centralScalar_mul`: `c_w` is multiplicative in `π`.
+* `TauCeti.centralScalar_mem_similitudePrincipalLevel`: for a unit `π` of `𝒪_w`, `c_w` lies in
+  the principal level `K(𝔑)` when `𝔑` lies in no place above the conjugate of the place of `K₀`
+  below `w`.
+* `TauCeti.map_proj_centralScalar_of_under_ne`: the component of `c_w` at a finite place `u` is `1`
+  unless `conj u` and `w` lie over the same place of `K₀`.
 * `TauCeti.map_proj_centralScalar_self`: `c_w` is trivial at `w` when the place of `K₀` below `w`
   is split.
 * `TauCeti.star_finiteAdeleExtension_normUnitsOfAdicCompletion_mem_integralAdeles`: the entries
@@ -94,6 +101,19 @@ theorem coe_conjScalar (y : (𝔸ᶠ[K₀])ˣ) :
 theorem commute_conjScalar (y : (𝔸ᶠ[K₀])ˣ) (g : GL n 𝔸ᶠ[E]) : Commute (conjScalar E K₀ n y) g :=
   Matrix.GeneralLinearGroup.scalar_commute _ g
 
+/-- For an imaginary quadratic field `K₀ ⊆ E` and a finite idele `y` of `K₀`, the scalar matrix
+`Y = conj(y)·1` satisfies `Y* Y = N_{K₀/ℚ}(y) • 1`. -/
+theorem star_conjScalar_mul_self [IsCMField K₀] [Algebra.IsQuadraticExtension ℚ K₀]
+    (y : (𝔸ᶠ[K₀])ˣ) :
+    star (conjScalar E K₀ n y : Matrix n n 𝔸ᶠ[E]) * conjScalar E K₀ n y =
+      finiteAdeleExtension (𝓞 ℚ) ℚ (𝓞 E) E (finiteAdeleNorm ℚ K₀ y) • 1 := by
+  rw [← finiteAdeleExtension_mul_star, coe_conjScalar, Matrix.scalar_apply,
+    Matrix.star_eq_conjTranspose, Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
+  ext i j
+  rcases eq_or_ne i j with rfl | hij
+  · simp [mul_comm]
+  · simp [hij]
+
 /-- **Scalars from an imaginary quadratic subfield are unitary similitudes.** For an imaginary
 quadratic field `K₀ ⊆ E` and a finite idele `y` of `K₀`, the scalar matrix `conj(y)·1` lies in
 `GU`: its multiplier `y · conj y = N_{K₀/ℚ}(y)` is a finite idele of `ℚ`. -/
@@ -102,13 +122,7 @@ theorem conjScalar_mem_unitarySimilitudes [IsCMField K₀] [Algebra.IsQuadraticE
   obtain ⟨c, hc, ε, h⟩ := exists_pos_algebraMap_mul_finiteAdeleExtension_eq E
     (Units.map (finiteAdeleNorm ℚ K₀) y)
   refine mem_unitarySimilitudes_iff.2 ⟨c, hc, ε, ?_⟩
-  rw [Units.coe_map, ← finiteAdeleExtension_mul_star] at h
-  rw [coe_conjScalar, ← h, Matrix.scalar_apply, Matrix.star_eq_conjTranspose,
-    Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
-  ext i j
-  rcases eq_or_ne i j with rfl | hij
-  · simp [mul_comm]
-  · simp [hij]
+  rw [star_conjScalar_mul_self, smul_smul, ← h, Units.coe_map]
 
 /-! ### The central scalar at a finite place -/
 
@@ -161,33 +175,81 @@ theorem commute_centralScalar (w : HeightOneSpectrum (𝓞 E)) (π : (w.adicComp
     (g : GL n 𝔸ᶠ[E]) : Commute (centralScalar E K₀ n w π) g :=
   commute_conjScalar _ g
 
-/-- **`c_w` is trivial at `w`** when the place `u` of `K₀` below `w` is split: the component of
-`c_w` at `w` is the conjugate of the component of `N_{E/K₀}(x_w)` at `conj w`, which lies over
-`conj u ≠ u`, where `N_{E/K₀}(x_w)` is `1`. -/
-theorem map_proj_centralScalar_self [IsCMField K₀] {w : HeightOneSpectrum (𝓞 E)}
-    (hu : (w.under (𝓞 K₀)).conjPlace ≠ w.under (𝓞 K₀)) (π : (w.adicCompletion E)ˣ) :
-    Matrix.GeneralLinearGroup.map (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E)
+/-- `c_w` is multiplicative in `π`. -/
+theorem centralScalar_mul (w : HeightOneSpectrum (𝓞 E)) (π π' : (w.adicCompletion E)ˣ) :
+    centralScalar E K₀ n w (π * π') = centralScalar E K₀ n w π * centralScalar E K₀ n w π' := by
+  simp only [centralScalar_def, normUnitsOfAdicCompletion_mul, map_mul]
+
+/-- The central scalar of `π⁻¹` is `c_w⁻¹`. -/
+theorem centralScalar_inv (w : HeightOneSpectrum (𝓞 E)) (π : (w.adicCompletion E)ˣ) :
+    centralScalar E K₀ n w π⁻¹ = (centralScalar E K₀ n w π)⁻¹ := by
+  simpa only [MonoidHom.mk'_apply] using
+    map_inv (MonoidHom.mk' (centralScalar E K₀ n w) (centralScalar_mul w)) π
+
+/-- The component of `c_w` at a finite place `u` is `1` when the place of `K₀` below `conj u` is not
+the one below `w`. -/
+theorem map_proj_centralScalar_of_under_ne {w u : HeightOneSpectrum (𝓞 E)}
+    (hu : u.conjPlace.under (𝓞 K₀) ≠ w.under (𝓞 K₀)) (π : (w.adicCompletion E)ˣ) :
+    Matrix.GeneralLinearGroup.map (FiniteAdeleRing.proj E u : 𝔸ᶠ[E] →+* u.adicCompletion E)
       (centralScalar E K₀ n w π) = 1 := by
-  have hw (x : E) : w.valuation E ((complexConj E).toRingEquiv x) =
-      w.conjPlace.valuation E x :=
-    HeightOneSpectrum.valuation_complexConj w x
-  -- the place of `K₀` below `conj w` is `conj u`
-  have hu' : w.conjPlace.under (𝓞 K₀) ≠ w.under (𝓞 K₀) := by
-    rwa [(HeightOneSpectrum.under_eq_iff_liesOver (v := (w.under (𝓞 K₀)).conjPlace)).2
-      inferInstance]
+  have hv (x : E) : u.valuation E ((complexConj E).toRingEquiv x) = u.conjPlace.valuation E x :=
+    HeightOneSpectrum.valuation_complexConj u x
   have h₁ : (star (finiteAdeleExtension (𝓞 K₀) K₀ (𝓞 E) E
-      (normUnitsOfAdicCompletion K₀ w π))) w = 1 := by
-    rw [star_apply_eq_adicCompletionCongr hw, finiteAdeleExtension_apply,
-      normUnitsOfAdicCompletion_apply_of_ne hu', map_one, map_one]
+      (normUnitsOfAdicCompletion K₀ w π))) u = 1 := by
+    rw [star_apply_eq_adicCompletionCongr hv, finiteAdeleExtension_apply,
+      normUnitsOfAdicCompletion_apply_of_ne hu, map_one, map_one]
   refine Units.ext ?_
   rw [Matrix.GeneralLinearGroup.val_map_apply, coe_centralScalar, Units.val_one,
     Matrix.scalar_apply, Matrix.diagonal_map (map_zero _), ← Matrix.diagonal_one]
   simp only [RingHom.coe_coe, FiniteAdeleRing.proj_apply, h₁]
+
+/-- **`c_w` is trivial at `w`** when the place `u` of `K₀` below `w` is split: the place of `K₀`
+below `conj w` is then `conj u ≠ u`. -/
+theorem map_proj_centralScalar_self [IsCMField K₀] {w : HeightOneSpectrum (𝓞 E)}
+    (hu : (w.under (𝓞 K₀)).conjPlace ≠ w.under (𝓞 K₀)) (π : (w.adicCompletion E)ˣ) :
+    Matrix.GeneralLinearGroup.map (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E)
+      (centralScalar E K₀ n w π) = 1 :=
+  map_proj_centralScalar_of_under_ne
+    (by rwa [HeightOneSpectrum.under_conjPlace_eq_conjPlace_under]) π
 
 /-- **`c_w` is a unitary similitude** for an imaginary quadratic field `K₀ ⊆ E`. -/
 theorem centralScalar_mem_unitarySimilitudes [IsCMField K₀]
     [Algebra.IsQuadraticExtension ℚ K₀] (w : HeightOneSpectrum (𝓞 E))
     (π : (w.adicCompletion E)ˣ) : centralScalar E K₀ n w π ∈ unitarySimilitudes E n :=
   conjScalar_mem_unitarySimilitudes _
+
+/-- **The central scalar of a unit of `𝒪_w` lies in `K(𝔑)`** when `𝔑` lies in no place of `E` above
+the conjugate of the place of `K₀` below `w`, for an imaginary quadratic field `K₀ ⊆ E`: these are
+the only places at which `c_w` is not trivial. -/
+theorem centralScalar_mem_similitudePrincipalLevel [IsCMField K₀]
+    [Algebra.IsQuadraticExtension ℚ K₀] {w : HeightOneSpectrum (𝓞 E)} {𝔑 : Ideal (𝓞 E)}
+    (h𝔑 : ∀ v : HeightOneSpectrum (𝓞 E),
+      v.under (𝓞 K₀) = (w.under (𝓞 K₀)).conjPlace → ¬ 𝔑 ≤ v.asIdeal)
+    {π : (w.adicCompletion E)ˣ} (hπ : (π : w.adicCompletion E) ∈ w.adicCompletionIntegers E)
+    (hπ' : (↑π⁻¹ : w.adicCompletion E) ∈ w.adicCompletionIntegers E) :
+    centralScalar E K₀ n w π ∈ similitudePrincipalLevel E n 𝔑 := by
+  have hint {π : (w.adicCompletion E)ˣ}
+      (hπ : (π : w.adicCompletion E) ∈ w.adicCompletionIntegers E) (i j : n) :
+      (centralScalar E K₀ n w π : Matrix n n 𝔸ᶠ[E]) i j ∈ integralAdeles (𝓞 E) E := by
+    rw [coe_centralScalar, Matrix.scalar_apply, Matrix.diagonal_apply]
+    split_ifs
+    · exact star_finiteAdeleExtension_normUnitsOfAdicCompletion_mem_integralAdeles hπ
+    · exact zero_mem _
+  refine mem_similitudePrincipalLevel_iff_forall.2 ⟨centralScalar_mem_unitarySimilitudes w π,
+    hint hπ, fun i j ↦ ?_, fun i j ↦ mem_completedIdeal_iff_forall_valued_le.2
+      fun v k hk hle ↦ ?_⟩
+  · rw [← centralScalar_inv]
+    exact hint hπ' i j
+  · -- `𝔑 ⊆ v`, so `v` does not lie above the conjugate of the place below `w`
+    have hv : v.conjPlace.under (𝓞 K₀) ≠ w.under (𝓞 K₀) := fun h ↦
+      h𝔑 v (by rw [← h, HeightOneSpectrum.under_conjPlace_eq_conjPlace_under,
+        HeightOneSpectrum.conjPlace_conjPlace]) (hle.trans (Ideal.pow_le_self hk.ne'))
+    have h₁ := congrArg (fun g : GL n (v.adicCompletion E) ↦
+      (g : Matrix n n (v.adicCompletion E)) i j)
+      (map_proj_centralScalar_of_under_ne (K₀ := K₀) (n := n) hv π)
+    have h₂ : (centralScalar E K₀ n w π : Matrix n n 𝔸ᶠ[E]) i j v =
+        (1 : Matrix n n (v.adicCompletion E)) i j := by simpa using h₁
+    simp only [Subalgebra.coe_sub, FiniteAdeleRing.sub_apply, h₂, Matrix.one_apply]
+    split <;> simp
 
 end TauCeti

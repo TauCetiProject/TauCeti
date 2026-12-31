@@ -8,9 +8,11 @@ module
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.RingTheory.OrderOfVanishing.Basic
 public import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
+public import TauCeti.Algebra.Module.Lattice.LengthIndex
 public import TauCeti.LinearAlgebra.SesquilinearForm.IntegralHermitianLattice.Dual
-import TauCeti.Algebra.Module.Lattice.LengthIndex
+import TauCeti.Data.Multiset.Count.LE
 import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Index
+import TauCeti.LinearAlgebra.SesquilinearForm.Dual.LengthIndex
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
@@ -48,6 +50,11 @@ and local densities of Kudla–Rapoport theory.
 
 ## Main statements
 
+* `TauCeti.IntegralHermitianLattice.valuation_sub_valuation_eq_two_mul_lengthIndex`:
+  the signed index determines valuation differences for a nondegenerate form.
+* `TauCeti.IntegralHermitianLattice.IsVertex.odd_type_iff`: a vertex has odd type exactly
+  when any given integral lattice in the same nondegenerate space has odd valuation.
+
 * `TauCeti.IntegralHermitianLattice.fundamentalInvariants_eq_of_linearEquiv`: uniqueness, every
   decomposition `L^∨ / L ≃ ∏ i, R ⧸ 𝔪 ^ aᵢ` into `n` factors computes the fundamental invariants.
 * `TauCeti.IntegralHermitianLattice.exists_monotone_linearEquiv_pi`: existence, with the exponents
@@ -55,14 +62,16 @@ and local densities of Kudla–Rapoport theory.
 * `TauCeti.IntegralHermitianLattice.fundamentalInvariants_map`, `valuation_map`, `type_map` and
   `isVertex_map` (same namespace): the invariants are preserved by isometries.
 * `TauCeti.IntegralHermitianLattice.card_fundamentalInvariants`: there are exactly `n` of them.
-* `TauCeti.IntegralHermitianLattice.length_discriminantModule`: `length (L^∨ / L) = val(L)`.
+* `TauCeti.IntegralHermitianLattice.length_discriminantModule`: `length (L^∨ / L) = val(L)`, that
+  is, `val(L)` is the index of `L` in `L^∨` (`valuation_eq_lengthIndex`).
 * `TauCeti.IntegralHermitianLattice.valuation_eq_log_ordFrac_det`: `val(L)` is the valuation of
   the Gram determinant `det (H (bᵢ) (bⱼ))` of any basis `b` of `L`.
 * `TauCeti.IntegralHermitianLattice.natCard_discriminantModule`: `#(L^∨ / L) = Q ^ val(L)`.
 * `TauCeti.IntegralHermitianLattice.type_eq_spanFinrank`: `t(L)` is the minimal number of
   generators of `L^∨ / L`.
-* `TauCeti.IntegralHermitianLattice.isSelfDual_iff_valuation_eq_zero`: `L` is self-dual exactly
-  when `val(L) = 0`.
+* `TauCeti.IntegralHermitianLattice.isSelfDual_iff_valuation_eq_zero`,
+  `TauCeti.IntegralHermitianLattice.isSelfDual_iff_type_eq_zero`: `L` is self-dual exactly when
+  `val(L) = 0`, and exactly when `t(L) = 0`.
 * `TauCeti.IntegralHermitianLattice.isVertex_iff_smul_mem`: `L` is a vertex lattice exactly when
   `π L^∨ ⊆ L`.
 * `TauCeti.IntegralHermitianLattice.fundamentalInvariants_eq_singleton`: a lattice `R e` of rank
@@ -133,6 +142,12 @@ theorem type_def (L : IntegralHermitianLattice R H) :
 theorem isVertex_iff (L : IntegralHermitianLattice R H) :
     L.IsVertex ↔ ∀ a ∈ L.fundamentalInvariants, a ≤ 1 :=
   Iff.rfl
+
+/-- On vertex lattices the type equals the valuation, since each positive invariant is one. -/
+theorem IsVertex.type_eq_valuation {L : IntegralHermitianLattice R H} (hL : L.IsVertex) :
+    L.type = L.valuation := by
+  rw [type_def, valuation_def, Multiset.sum_eq_sum_range_countP_lt (L.isVertex_iff.mp hL)]
+  simp
 
 /-- The valuation is the sum of the elementary divisors of `L^∨ / L`. -/
 theorem valuation_eq_sum_elementaryDivisors (L : IntegralHermitianLattice R H) :
@@ -288,7 +303,46 @@ example (h : L.fundamentalInvariants = {0, 1, 1}) :
   rw [valuation_def, type_def, isVertex_iff, h]
   decide
 
+/-- **The valuation as an index.** `val(L)` is the index `idx(L^∨, L)` of `L` in its dual, the
+length of `L^∨ / L`. When `L^∨ / L` does not have finite length, as for a degenerate form, both
+sides are `0`. -/
+theorem valuation_eq_lengthIndex : (L.valuation : ℤ) = Submodule.lengthIndex L.dual L.carrier := by
+  rw [Submodule.lengthIndex_of_le L.carrier_le_dual, ← Submodule.submoduleOf,
+    valuation_eq_sum_elementaryDivisors]
+  by_cases h : IsFiniteLength R L.DiscriminantModule
+  · rw [length_eq_sum_elementaryDivisors h, ENat.toNat_natCast]
+  · have htop : length R L.DiscriminantModule = ⊤ :=
+      by_contra fun hne ↦ h (Module.length_ne_top_iff.1 hne)
+    rw [elementaryDivisors_eq_zero_of_not_isFiniteLength h, htop, ENat.toNat_top,
+      Multiset.sum_zero]
+
 variable [IsFractionRing R K] {L}
+
+/-- The signed index measures the valuation difference even for incomparable lattices.
+In particular, valuation parity depends only on the ambient nondegenerate space. -/
+theorem valuation_sub_valuation_eq_two_mul_lengthIndex (hH : H.SeparatingLeft)
+    (L L' : IntegralHermitianLattice R H) :
+    (L.valuation : ℤ) - L'.valuation = 2 * Submodule.lengthIndex L'.carrier L.carrier := by
+  have := L.isFullLattice_dual hH
+  have := L'.isFullLattice_dual hH
+  have hdual :
+      Submodule.lengthIndex L.dual L'.dual = Submodule.lengthIndex L'.carrier L.carrier := by
+    rw [dual_def, dual_def]
+    exact LinearMap.lengthIndex_dualSubmodule (ε := 1) (fun v w ↦ by rw [one_smul, L.isSymm.eq]) hH
+      L.carrier L'.carrier
+  have hsum := Submodule.lengthIndex_add_lengthIndex K L.dual L'.dual L.carrier
+  have hsum' := Submodule.lengthIndex_add_lengthIndex K L'.dual L'.carrier L.carrier
+  have hL := L.valuation_eq_lengthIndex
+  have hL' := L'.valuation_eq_lengthIndex
+  omega
+
+/-- A vertex lattice has odd type exactly when any given integral lattice in the same space
+has odd valuation. No containment between the two lattices is needed. -/
+theorem IsVertex.odd_type_iff (hL : L.IsVertex) (hH : H.SeparatingLeft)
+    (M : IntegralHermitianLattice R H) : Odd L.type ↔ Odd M.valuation := by
+  have := valuation_sub_valuation_eq_two_mul_lengthIndex hH L M
+  rw [hL.type_eq_valuation, Nat.odd_iff, Nat.odd_iff]
+  omega
 
 /-- **Existence of the fundamental invariants.** For a nondegenerate form, `L^∨ / L` is a product
 `∏ i, R ⧸ 𝔪 ^ aᵢ` of `n = dim V` cyclic modules with `a₁ ≤ ⋯ ≤ aₙ`, and the `aᵢ` are the
@@ -351,6 +405,11 @@ theorem isSelfDual_iff_elementaryDivisors_eq_zero (hH : H.SeparatingLeft) :
     L.IsSelfDual ↔ elementaryDivisors R L.DiscriminantModule = 0 := by
   rw [isSelfDual_iff_subsingleton,
     elementaryDivisors_eq_zero_iff (L.isFiniteLength_discriminantModule hH)]
+
+/-- **Self-duality and the type.** `L` is self-dual exactly when `t(L) = 0`. -/
+theorem isSelfDual_iff_type_eq_zero (hH : H.SeparatingLeft) : L.IsSelfDual ↔ L.type = 0 := by
+  rw [isSelfDual_iff_elementaryDivisors_eq_zero hH, type_eq_card_elementaryDivisors,
+    Multiset.card_eq_zero]
 
 /-- **Self-duality and the valuation.** `L` is self-dual exactly when `val(L) = 0`. -/
 theorem isSelfDual_iff_valuation_eq_zero (hH : H.SeparatingLeft) :

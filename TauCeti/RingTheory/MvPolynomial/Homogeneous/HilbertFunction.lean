@@ -11,18 +11,26 @@ public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Polynomial.HilbertPoly
 public import TauCeti.RingTheory.GradedAlgebra.Quotient
+public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Dimension.DivisionRing
+import Mathlib.LinearAlgebra.Dimension.RankNullity
 import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Module.GradedModule.Coarsen
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Module.GradedModule.HilbertSerre
+import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Dimension.RankNullity
+import TauCeti.RingTheory.GradedAlgebra.HilbertSeries.SupSpanSingleton
+import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Ideal
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
 import TauCeti.RingTheory.Polynomial.HilbertPoly
 
 /-!
@@ -67,14 +75,33 @@ vanishing at a basis of `V`; hence `dim Vⁿ` agrees with a polynomial in `n` of
   results about weighted gradings apply to ideals which are homogeneous in the usual sense.
 * `Ideal.hilbertFunction_bot`, `Ideal.hilbertFunction_top`: the Hilbert function of `⊥` counts
   the monomials of degree `s`, and that of `⊤` vanishes.
+* `Ideal.hilbertFunction_map_map_algebraMap`: extending coefficients to another field preserves
+  the Hilbert function of any ideal.
+* `Ideal.hilbertFunction_zero_eq_one_iff`: `H(I; 0) = 1` exactly when `I` is proper.
 * `Ideal.hilbertFunction_antitone`: in finitely many variables the Hilbert function is antitone
   in the ideal.
+* `Ideal.hilbertFunction_le_multichoose`: `H(I; s)` is at most the number of monomials of
+  degree `s`.
+* `Ideal.mem_of_le_of_hilbertFunction_eq_of_isHomogeneous`: equal Hilbert functions at one
+  degree for nested ideals imply agreement on all forms of that degree.
 * `Ideal.hilbertFunction_eq_zero_iff`: in finitely many variables, `H(I; s) = 0` exactly when
-  every form of degree `s` lies in `I`.
+  every form of degree `s` lies in `I`; `Ideal.hilbertFunction_eq_zero_of_le`: it then vanishes in
+  every larger degree.
 * `Ideal.hilbertFunction_eq_zero_iff_pow_idealOfVars_le`: equivalently, the ideal contains
   the `s`th power of the ideal of the variables.
 * `Ideal.hilbertPolynomial_eq_zero_iff`: in finitely many variables the Hilbert polynomial
   vanishes exactly when the ideal contains some power of the ideal of the variables.
+* `Ideal.IsHomogeneous.finrank_quotient_eq_eval_one`: if the Hilbert function of a homogeneous
+  ideal is the coefficient sequence of a polynomial `q`, the quotient has dimension `q(1)`.
+* `Ideal.IsHomogeneous.hilbertFunction_sup_span_singleton_add`: for `I` homogeneous and `f` a form
+  of degree `d`, `H(I + (f); d + s) + H((I : f); s) = H(I; d + s)`.
+* `MvPolynomial.IsHomogeneous.hilbertFunction_span_singleton_add`: for `f` a nonzero form of degree
+  `e`, `H((f); e + s)` is the difference between the numbers of monomials of degrees `e + s` and
+  `s`.
+* `MvPolynomial.IsHomogeneous.hilbertFunction_span_pair_add`: for relatively prime forms `f`, `g`
+  of degrees `m`, `n` in finitely many variables, inclusion–exclusion gives
+  `H((f, g); m + n + s) = M(m + n + s) − M(n + s) − M(m + s) + M(s)`,
+  where `M` counts monomials of a given degree.
 * `Ideal.hilbertPolynomial_eq_of_eventually_eq`: uniqueness of the Hilbert polynomial.
 * `Ideal.hilbertPolynomial_bot`: the Hilbert polynomial of `⊥` is `Polynomial.hilbertPoly 1 n`.
 * `Ideal.IsHomogeneous.exists_hilbertPolynomial`: existence of the Hilbert polynomial of a
@@ -124,6 +151,64 @@ theorem hilbertFunction_def (I : Ideal (MvPolynomial σ k)) (s : ℕ) :
       Module.finrank k (TauCeti.GradedAlgebra.quotientPiece (homogeneousSubmodule σ k) I s) :=
   (rfl)
 
+open scoped TensorProduct in
+/-- Extending coefficients to another field preserves the Hilbert function, since it extends
+the span of the monomial classes in each degree. -/
+@[simp]
+theorem hilbertFunction_map_map_algebraMap {σ k K : Type*} [Field k] [Field K] [Algebra k K]
+    (I : Ideal (MvPolynomial σ k)) (s : ℕ) :
+    (I.map (MvPolynomial.map (algebraMap k K))).hilbertFunction s = I.hilbertFunction s := by
+  classical
+  let J := I.map (MvPolynomial.map (algebraMap k K))
+  let U := TauCeti.GradedAlgebra.quotientPiece (homogeneousSubmodule σ k) I s
+  let q := I.tensorQuotientMvPolynomialEquiv (B := K)
+  let e : (K ⊗[k] (MvPolynomial σ k ⧸ I)) ≃ₗ[K] (MvPolynomial σ K ⧸ J) :=
+    AlgEquiv.toLinearEquiv (R := K) (A₁ := K ⊗[k] (MvPolynomial σ k ⧸ I))
+      (A₂ := MvPolynomial σ K ⧸ J) q
+  have hmap : (U.baseChange K).map e.toLinearMap =
+      TauCeti.GradedAlgebra.quotientPiece (homogeneousSubmodule σ K) J s := by
+    dsimp only [U]
+    rw [TauCeti.GradedAlgebra.quotientPiece_eq_span_image _ _ (by
+          rw [homogeneousSubmodule_eq_finsupp_supported, ← restrictSupport,
+            restrictSupport_eq_span]),
+      TauCeti.GradedAlgebra.quotientPiece_eq_span_image _ _ (by
+          rw [homogeneousSubmodule_eq_finsupp_supported, ← restrictSupport,
+            restrictSupport_eq_span]),
+      Submodule.baseChange_span, Submodule.map_span]
+    simp only [Set.image_image, TensorProduct.mk_apply]
+    refine congrArg (Submodule.span K) (Set.image_congr fun u _ ↦ ?_)
+    dsimp only [e]
+    rw [LinearEquiv.coe_toLinearMap, AlgEquiv.toLinearEquiv_apply,
+      I.tensorQuotientMvPolynomialEquiv_tmul, one_smul, MvPolynomial.map_monomial, map_one]
+  rw [hilbertFunction_def, hilbertFunction_def, ← hmap,
+    ← (e.submoduleMap (U.baseChange K)).finrank_eq,
+    ← (Submodule.toBaseChange.toLinearEquiv K U).finrank_eq, Module.finrank_baseChange]
+
+/-- The Hilbert function is unchanged under an invertible linear change of variables. -/
+@[simp]
+theorem hilbertFunction_comap_linearSubst [Fintype σ] [DecidableEq σ]
+    (I : Ideal (MvPolynomial σ k)) (M : Matrix.GeneralLinearGroup σ k) (s : ℕ) :
+    (I.comap (linearSubst M.val : MvPolynomial σ k →+* MvPolynomial σ k)).hilbertFunction s =
+      I.hilbertFunction s := by
+  let J := I.comap (linearSubst M.val : MvPolynomial σ k →+* MvPolynomial σ k)
+  let q := I.quotientComapLinearSubstEquiv M
+  let V := homogeneousSubmodule σ k
+  open TauCeti.GradedAlgebra in
+  have hq : (quotientPiece V J s).map q.toLinearMap = quotientPiece V I s := by
+    ext x
+    rw [Submodule.mem_map, mem_quotientPiece_iff]
+    constructor
+    · rintro ⟨z, hz, rfl⟩
+      obtain ⟨p, hp, rfl⟩ := (mem_quotientPiece_iff V J).1 hz
+      exact ⟨linearSubst M.val p, IsHomogeneous.linearSubst hp _,
+        (quotientComapLinearSubstEquiv_mk I M p).symm⟩
+    · rintro ⟨p, hp, rfl⟩
+      refine ⟨q.symm (Quotient.mk I p), ?_, q.apply_symm_apply _⟩
+      rw [quotientComapLinearSubstEquiv_symm_mk]
+      exact mk_mem_quotientPiece V J (IsHomogeneous.linearSubst hp _)
+  rw [hilbertFunction_def, hilbertFunction_def, ← hq]
+  exact (q.toLinearEquiv.finrank_map_eq _).symm
+
 /-- The Hilbert function of the polynomial ring in finitely many variables counts the monomials of
 degree `s`: there are `(card σ).multichoose s` of them. -/
 @[simp]
@@ -140,16 +225,58 @@ theorem hilbertFunction_top (s : ℕ) : (⊤ : Ideal (MvPolynomial σ k)).hilber
   rw [hilbertFunction_def, Subsingleton.elim (TauCeti.GradedAlgebra.quotientPiece _ _ s) ⊥,
     finrank_bot]
 
+open TauCeti.GradedAlgebra in
+/-- The Hilbert function has the value `1` in degree zero exactly when the ideal is proper: the
+constants of the quotient are spanned by the class of `1`. The number of variables is arbitrary
+and the ideal need not be homogeneous. -/
+theorem hilbertFunction_zero_eq_one_iff {I : Ideal (MvPolynomial σ k)} :
+    I.hilbertFunction 0 = 1 ↔ I ≠ ⊤ := by
+  refine ⟨?_, fun hI ↦ ?_⟩
+  · rintro h rfl
+    simp at h
+  · have h1 : Ideal.Quotient.mk I 1 ≠ 0 := by
+      rwa [Ne, Ideal.Quotient.eq_zero_iff_mem, ← Ideal.eq_top_iff_one]
+    rw [hilbertFunction_def, quotientPiece_eq_span_image (homogeneousSubmodule σ k) I
+      ((homogeneousSubmodule_zero σ).trans Submodule.one_eq_span), Set.image_singleton,
+      finrank_span_singleton h1]
+
+open TauCeti.GradedAlgebra in
 /-- In finitely many variables the Hilbert function is antitone in the ideal: a larger ideal has a
 smaller quotient in each degree. -/
 theorem hilbertFunction_antitone [Finite σ] (s : ℕ) :
     Antitone fun I : Ideal (MvPolynomial σ k) ↦ I.hilbertFunction s := by
   intro I J hIJ
   dsimp only
-  rw [hilbertFunction_def, hilbertFunction_def, TauCeti.GradedAlgebra.quotientPiece_def,
-    TauCeti.GradedAlgebra.quotientPiece_def, ← Ideal.Quotient.factorₐ_comp_mk k hIJ,
-    AlgHom.comp_toLinearMap, Submodule.map_comp]
+  rw [hilbertFunction_def, hilbertFunction_def,
+    ← map_quotientPiece_factorₐ (homogeneousSubmodule σ k) I hIJ s]
   exact Submodule.finrank_map_le _ _
+
+/-- The Hilbert function in degree `s` is at most the number of monomials of degree `s`. -/
+theorem hilbertFunction_le_multichoose [Fintype σ] (I : Ideal (MvPolynomial σ k)) (s : ℕ) :
+    I.hilbertFunction s ≤ (Fintype.card σ).multichoose s :=
+  (hilbertFunction_antitone s bot_le).trans_eq (hilbertFunction_bot s)
+
+open TauCeti.GradedAlgebra in
+/-- If `I ≤ J` and their Hilbert functions agree at `d`, every form of degree `d` in `J`
+already lies in `I`. Neither ideal needs to be homogeneous. -/
+theorem mem_of_le_of_hilbertFunction_eq_of_isHomogeneous [Finite σ]
+    {I J : Ideal (MvPolynomial σ k)} (hIJ : I ≤ J) {d : ℕ}
+    (hd : I.hilbertFunction d = J.hilbertFunction d) {p : MvPolynomial σ k}
+    (hp : p.IsHomogeneous d) (hJp : p ∈ J) : p ∈ I := by
+  let V := homogeneousSubmodule σ k
+  let q := (Quotient.factorₐ k hIJ).toLinearMap
+  have : Module.Finite k (V d) := TauCeti.homogeneousSubmodule_moduleFinite d
+  have hdim : Module.finrank k (quotientPiece V I d) ≤
+      Module.finrank k ((quotientPiece V I d).map q) := by
+    rw [map_quotientPiece_factorₐ V I hIJ d]
+    rw [hilbertFunction_def, hilbertFunction_def] at hd
+    exact hd.le
+  have hker : Quotient.mk I p ∈ LinearMap.ker q := by
+    rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply, Quotient.factorₐ_apply_mk]
+    exact Quotient.eq_zero_iff_mem.2 hJp
+  exact Quotient.eq_zero_iff_mem.1 ((Submodule.disjoint_def.1
+    (Submodule.disjoint_ker_of_finrank_le q hdim)) (Quotient.mk I p)
+      (mk_mem_quotientPiece V I hp) hker)
 
 /-- In finitely many variables the Hilbert function vanishes in degree `s` exactly when every form
 of degree `s` lies in the ideal. -/
@@ -172,6 +299,100 @@ theorem hilbertFunction_eq_zero_iff_pow_idealOfVars_le [Finite σ] {I : Ideal (M
     apply h
     rw [mem_pow_idealOfVars_iff']
     exact fun _ hd ↦ ((mem_homogeneousSubmodule _ _).mp hp).coeff_eq_zero hd.ne
+
+/-- If the Hilbert function of a homogeneous ideal `I` in finitely many variables is the
+coefficient sequence of a polynomial `q`, the dimension of the quotient by `I` is `q(1)`, the sum
+of the coefficients. -/
+theorem IsHomogeneous.finrank_quotient_eq_eval_one [Finite σ] {S : Type*} [Semiring S]
+    [CharZero S] {I : Ideal (MvPolynomial σ k)} (hI : I.IsHomogeneous (homogeneousSubmodule σ k))
+    {q : Polynomial S} (hq : ∀ s, (I.hilbertFunction s : S) = q.coeff s) :
+    (Module.finrank k (MvPolynomial σ k ⧸ I) : S) = q.eval 1 := by
+  classical
+  let V := TauCeti.GradedAlgebra.quotientPiece (homogeneousSubmodule σ k) I
+  have hV (s : ℕ) : (Module.finrank k (V s) : S) = q.coeff s := by
+    rw [← hq s, hilbertFunction_def]
+  have hsupp : (Function.support fun s ↦ Module.finrank k (V s)) ⊆ q.support := fun s hs ↦
+    Polynomial.mem_support_iff.mpr (hV s ▸ Nat.cast_ne_zero.mpr hs)
+  rw [← TauCeti.finsum_finrank_eq_finrank_of_isInternal
+      (TauCeti.GradedAlgebra.isInternal_quotientPiece (homogeneousSubmodule σ k) I hI),
+    finsum_eq_sum_of_support_subset _ hsupp, Polynomial.eval_eq_sum, Polynomial.sum_def]
+  push_cast
+  exact Finset.sum_congr rfl fun s _ ↦ by rw [hV s, one_pow, mul_one]
+
+/-- In finitely many variables, once the Hilbert function vanishes in some degree it vanishes in
+every larger degree. -/
+theorem hilbertFunction_eq_zero_of_le [Finite σ] {I : Ideal (MvPolynomial σ k)} {s t : ℕ}
+    (hs : I.hilbertFunction s = 0) (hst : s ≤ t) : I.hilbertFunction t = 0 := by
+  rw [hilbertFunction_eq_zero_iff_pow_idealOfVars_le] at hs ⊢
+  exact (pow_le_pow_right hst).trans hs
+
+/-- **Adding one form to a homogeneous ideal.** For a homogeneous ideal `I` in finitely many
+variables and a form `f` of degree `d`, multiplication by `f` embeds `k[X] ⧸ (I : f)` in
+`k[X] ⧸ I` with cokernel `k[X] ⧸ (I + (f))`, whence
+`H(I + (f); d + s) + H((I : f); s) = H(I; d + s)`. No regularity of `f` is assumed. -/
+theorem IsHomogeneous.hilbertFunction_sup_span_singleton_add [Finite σ]
+    {I : Ideal (MvPolynomial σ k)} (hI : I.IsHomogeneous (homogeneousSubmodule σ k))
+    {f : MvPolynomial σ k} {d : ℕ} (hf : f.IsHomogeneous d) (s : ℕ) :
+    (I ⊔ span {f}).hilbertFunction (d + s) + (I.colon {f}).hilbertFunction s =
+      I.hilbertFunction (d + s) := by
+  simp only [hilbertFunction_def]
+  exact TauCeti.GradedAlgebra.finrank_quotientPiece_sup_span_singleton_add _ hI
+    ((mem_homogeneousSubmodule _ _).2 hf) s
+
+/-- For a nonzero form `f` of degree `e` in finitely many variables, the Hilbert function of the
+ideal `(f)` in degree `e + s` is the difference between the numbers of monomials of degrees `e + s`
+and `s`. -/
+theorem _root_.MvPolynomial.IsHomogeneous.hilbertFunction_span_singleton_add [Fintype σ]
+    {f : MvPolynomial σ k} {e : ℕ} (hf : f.IsHomogeneous e) (hf0 : f ≠ 0) (s : ℕ) :
+    (span {f}).hilbertFunction (e + s) + (Fintype.card σ).multichoose s =
+      (Fintype.card σ).multichoose (e + s) := by
+  have hcolon : (⊥ : Ideal (MvPolynomial σ k)).colon {f} = ⊥ := by
+    ext g
+    simp [Submodule.mem_colon_singleton, hf0]
+  simpa only [bot_sup_eq, hcolon, hilbertFunction_bot] using
+    (IsHomogeneous.bot (homogeneousSubmodule σ k)).hilbertFunction_sup_span_singleton_add hf s
+
+/-- **The Hilbert function of two relatively prime forms.** For relatively prime forms `f` and `g`
+of degrees `m` and `n` in finitely many variables, the Hilbert function of the ideal `(f, g)` in
+degree `m + n + s` is `M(m + n + s) − M(n + s) − M(m + s) + M(s)`, where `M` counts monomials
+of a given degree. If one form is zero, the other is a unit. -/
+theorem _root_.MvPolynomial.IsHomogeneous.hilbertFunction_span_pair_add [Fintype σ]
+    {f g : MvPolynomial σ k} {m n : ℕ} (hf : f.IsHomogeneous m) (hg : g.IsHomogeneous n)
+    (hfg : IsRelPrime f g) (s : ℕ) :
+    (span {f, g}).hilbertFunction (m + n + s) + (Fintype.card σ).multichoose (n + s) +
+        (Fintype.card σ).multichoose (m + s) =
+      (Fintype.card σ).multichoose (m + n + s) + (Fintype.card σ).multichoose s := by
+  rcases eq_or_ne f 0 with rfl | hf0
+  · have hu : IsUnit g := isRelPrime_zero_left.mp hfg
+    have hn : n = 0 := by
+      rw [← hg.totalDegree hu.ne_zero, (isUnit_iff_totalDegree_of_isReduced.mp hu).2]
+    rw [span_pair_comm, span_insert, span_singleton_eq_top.mpr hu, top_sup_eq, hilbertFunction_top,
+      hn]
+    simp [add_comm]
+  -- `g` is regular modulo `f`, since `f` divides `h` as soon as it divides `h * g`.
+  have hcolon : (span {f}).colon {g} = span {f} := by
+    ext h
+    simp only [Submodule.mem_colon_singleton, smul_eq_mul, mem_span_singleton]
+    exact ⟨hfg.dvd_of_dvd_mul_right, fun hh ↦ hh.mul_right g⟩
+  have hI : (span {f}).IsHomogeneous (homogeneousSubmodule σ k) :=
+    isHomogeneous_span_singleton _ ⟨m, hf⟩
+  have h1 := hI.hilbertFunction_sup_span_singleton_add hg (m + s)
+  have h2 := hf.hilbertFunction_span_singleton_add hf0 s
+  have h3 := hf.hilbertFunction_span_singleton_add hf0 (n + s)
+  rw [hcolon, ← span_insert] at h1
+  rw [show m + n + s = n + (m + s) by omega]
+  rw [show m + (n + s) = n + (m + s) by omega] at h3
+  omega
+
+/-- Adding a form of degree `d` to a homogeneous ideal does not change the Hilbert function in
+degrees less than `d`. -/
+theorem IsHomogeneous.hilbertFunction_sup_span_singleton_of_lt {I : Ideal (MvPolynomial σ k)}
+    (hI : I.IsHomogeneous (homogeneousSubmodule σ k)) {f : MvPolynomial σ k} {d s : ℕ}
+    (hf : f.IsHomogeneous d) (hs : s < d) :
+    (I ⊔ span {f}).hilbertFunction s = I.hilbertFunction s := by
+  simp only [hilbertFunction_def]
+  exact TauCeti.GradedAlgebra.finrank_quotientPiece_sup_span_singleton_of_lt _ hI
+    ((mem_homogeneousSubmodule _ _).2 hf) hs
 
 /-- **Uniqueness of the Hilbert polynomial**: two polynomials whose values agree with the Hilbert
 function of `I` in all large degrees are equal. This holds for every ideal. -/

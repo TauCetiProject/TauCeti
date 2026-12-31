@@ -9,8 +9,10 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Basic
 public import TauCeti.GroupTheory.Divisible.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Divisibility
+import TauCeti.AlgebraicGeometry.RationalPoint.Image
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 import TauCeti.GroupTheory.Divisible.Torsion
 import TauCeti.GroupTheory.OrderOfElement.Basic
 
@@ -32,6 +34,8 @@ positive integer is nonzero in `K`, so `A.primeToCharTorsion` is then the whole 
 
 * `AbelianVariety.exists_pow_eq_of_natCast_ne_zero`: over a separably closed field, every
   rational point is an `n`-th power of a rational point when `n` is nonzero in `K`.
+* `AbelianVariety.exists_pow_eq_of_ne_zero`: over an algebraically closed field this holds for
+  every `n ≠ 0`.
 * `AbelianVariety.primeToCharTorsion_le_torsion`, `AbelianVariety.primeToCharTorsion_eq_torsion`
   and `AbelianVariety.primaryComponent_le_primeToCharTorsion`: `A.primeToCharTorsion` consists of
   torsion points, is all of the torsion in characteristic zero, and contains the `ℓ`-primary
@@ -60,13 +64,25 @@ theorem exists_pow_eq_of_natCast_ne_zero [IsSepClosed K] {n : ℕ} (hn : (n : K)
     (x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) : ∃ y, y ^ n = x := by
   -- `[n]` is a surjective étale isogeny, so geometric points are `n`-divisible.
   have hn' : ((n : ℤ) : K) ≠ 0 := by rwa [Int.cast_natCast]
-  have := (isIsogeny_mulBy_of_ne_zero A hn').surjective
   have := etale_mulBy_of_intCast_ne_zero A hn'
-  -- The unit of `Over (Spec K)` is `Spec K` over itself, viewed as a `K`-algebra over `K`.
+  -- The unit of `Over (Spec K)` is `Spec K` over itself, whose structure morphism is
+  -- `Spec.map (CommRingCat.ofHom (algebraMap K K))` by definition. The type of `e` is written in
+  -- this form, that of the points of `A`, because unification is slow with `Spec.algebraMap K K`.
   let e : 𝟙_ (Over (Spec (.of K))) ≅ Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K K))) :=
-    Over.isoMk (Iso.refl _) (by simp)
+    eqToIso (Scheme.Spec_asOver_self_eq_tensorUnit K).symm
   obtain ⟨z, hz⟩ := exists_zpow_eq_of_isSepClosed A n (e.inv ≫ x)
   exact ⟨e.hom ≫ z, by rw [← MonObj.comp_pow, ← zpow_natCast, hz, Iso.hom_inv_id_assoc]⟩
+
+/-- Over an algebraically closed field, every rational point of an abelian variety is an `n`-th
+power of a rational point for every `n ≠ 0`, also when `n` is zero in the field. -/
+theorem exists_pow_eq_of_ne_zero [IsAlgClosed K] {n : ℕ} (hn : n ≠ 0)
+    (x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver) : ∃ y, y ^ n = x := by
+  have : Surjective (Hom.toOverHom (mulBy A n)).left :=
+    (isIsogeny_mulBy A (Int.natCast_ne_zero.mpr hn)).surjective
+  have : LocallyOfFiniteType (Hom.toOverHom (mulBy A n)).left :=
+    (isProper_toSchemeHom (mulBy A n)).toLocallyOfFiniteType
+  obtain ⟨y, hy⟩ := (Hom.toOverHom (mulBy A n)).exists_point_comp_eq_of_surjective x
+  exact ⟨y, by rw [← zpow_natCast, ← comp_toOverHom_mulBy, hy]⟩
 
 /-- The subgroup of rational points of `A` killed by some natural number `n` that is nonzero in
 `K`, that is, the torsion points of order prime to the characteristic of `K`. In characteristic

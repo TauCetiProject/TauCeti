@@ -109,8 +109,7 @@ theorem value_surgerySlope_framedBoundaryTorus :
 is `∞`. -/
 theorem surgerySlope_eq_meridian_iff :
     h.surgerySlope h₁ h₂ r i = (h.neighborhood i).framedBoundaryTorus.meridian ↔ r i = ∞ := by
-  rw [surgerySlope_eq_iff, FramedBoundaryTorus.value_shiftLongitude,
-    FramedBoundaryTorus.value_meridian, OnePoint.map_infty, eq_comm]
+  rw [surgerySlope_eq_iff, FramedBoundaryTorus.value_shiftLongitude_meridian, eq_comm]
 
 /-- **`∞`-surgery on a link is the ambient space.** The ambient space is the Dehn filling of the
 link exterior along the surgery slopes of coefficient `∞` on every component: gluing the solid

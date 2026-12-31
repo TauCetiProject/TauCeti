@@ -15,7 +15,6 @@ import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.FiniteExtrema
 import TauCeti.Order.MinCoord
-import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Gaussian.Gordon
 import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
 import TauCeti.Probability.RandomMatrices.Ginibre.OperatorNorm
@@ -171,7 +170,7 @@ theorem integral_sup'_inner_sub_integral_sup'_inner_le_integral_inf'_norm_toEucl
     simp [U, V, W, hu, hv, add_comm]
   · intro i l _ j k
     have h := Matrix.gram_hadamard_gram_increment_le_gram_add_gram_increment
-      (u := U) (v := V) (fun p ↦ hu p.1) (fun p ↦ hv p.2) (i, j) (l, k)
+      (u := U) (v := V) (fun p ↦ (hu p.1).le) (fun p ↦ hv p.2) (i, j) (l, k)
     simp only [Matrix.add_apply, Matrix.gram_apply, Matrix.hadamard_apply, W] at h ⊢
     linarith
 
@@ -197,10 +196,7 @@ theorem integral_norm_sub_gaussianWidth_le_integral_iInf [DecidableEq n]
     have : Nonempty S := (NormedSpace.sphere_nonempty.mpr zero_le_one).to_subtype
     have hv (a : S) : ‖a.val‖ = 1 := mem_sphere_zero_iff_norm.mp a.property
     have hV := (denseRange_denseSeq S).tendsto_integral_sup'_inner_gaussianWidth isBounded_sphere
-    have hS : S.gaussianWidth = ∫ h, ‖h‖ ∂stdGaussian (EuclideanSpace ℝ m) := by
-      simpa [S, integral_norm_stdGaussian] using
-        (⊤ : Submodule ℝ (EuclideanSpace ℝ m)).gaussianWidth_inter_sphere
-    rw [hS] at hV
+    rw [Set.gaussianWidth_sphere] at hV
     have hG := (denseRange_denseSeq K).tendsto_integral_inf'_ciInf
       (f := fun x a ↦ ‖(toMatrix x).toEuclideanLin a.val‖)
       (fun a ↦ (continuous_toEuclideanLin_toMatrix a.val).norm.aestronglyMeasurable)

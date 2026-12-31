@@ -23,6 +23,10 @@ families in the scalar parameter, without assumptions on Cartan subalgebras or r
 Over any commutative ring, the matrix of a nilpotent `ad y` is nilpotent
 (`Module.Basis.isNilpotent_toMatrixAlgEquiv_ad`), and the invertible matrix `Module.Basis.toGL` of
 the inner automorphism `exp (ad y)` is the exponential of that matrix (`Module.Basis.toGL_expAd`).
+Conjugating the matrix of `ad x` by the matrix of a Lie automorphism `e` gives the matrix of
+`ad (e x)` (`Module.Basis.toGL_mul_toMatrixAlgEquiv_ad_mul_inv`), and the matrix of an endomorphism
+commutes with the matrix of `ad y` exactly when the endomorphism commutes with bracketing by `y`
+(`Module.Basis.commute_toMatrix_ad_iff`).
 -/
 
 public section
@@ -42,6 +46,28 @@ variable {R : Type*} [CommRing R] [LieAlgebra R L] {ι : Type*} [Fintype ι] [De
 theorem isNilpotent_toMatrixAlgEquiv_ad {x : L} (hx : IsNilpotent (ad R L x)) :
     IsNilpotent (LinearMap.toMatrixAlgEquiv b (ad R L x)) :=
   hx.map (LinearMap.toMatrixAlgEquiv b)
+
+/-- The matrix of an endomorphism `f` commutes with the matrix of `ad y` exactly when `f`
+commutes with bracketing by `y`. -/
+theorem commute_toMatrix_ad_iff {f : Module.End R L} {y : L} :
+    Commute (LinearMap.toMatrix b b f) (LinearMap.toMatrix b b (ad R L y)) ↔
+      ∀ x, f ⁅y, x⁆ = ⁅y, f x⁆ := by
+  rw [commute_iff_eq, ← LinearMap.toMatrix_mul, ← LinearMap.toMatrix_mul,
+    (LinearMap.toMatrix b b).injective.eq_iff, LinearMap.ext_iff]
+  simp
+
+/-- Conjugating the matrix of `ad x` by the invertible matrix of a Lie automorphism `e` gives the
+matrix of `ad (e x)`. -/
+theorem toGL_mul_toMatrixAlgEquiv_ad_mul_inv (e : L ≃ₗ⁅R⁆ L) (x : L) :
+    (b.toGL e.toLinearEquiv : Matrix ι ι R) * LinearMap.toMatrixAlgEquiv b (ad R L x) *
+        ((b.toGL e.toLinearEquiv)⁻¹ : GL ι R) =
+      LinearMap.toMatrixAlgEquiv b (ad R L (e x)) := by
+  rw [LinearMap.toMatrixAlgEquiv_eq_toMatrix, LinearMap.toMatrixAlgEquiv_eq_toMatrix,
+    Units.mul_inv_eq_iff_eq_mul, ← LinearEquiv.toMatrixGL_eq_toGL]
+  -- `e` intertwines `ad x` with `ad (e x)`; pointwise this is `e.map_lie`, since `e` and
+  -- `e.toLinearEquiv` have the same coercion to a function.
+  exact e.toLinearEquiv.toMatrixGL_mul_toMatrix_of_comp_eq b b
+    (LinearMap.ext fun y ↦ e.map_lie x y)
 
 /-- The invertible matrix in the basis `b` of the inner automorphism `exp (ad y)` is the
 exponential of the matrix of `ad y`. -/

@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.Free
+public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import Mathlib.RingTheory.IsTensorProduct
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import Mathlib.LinearAlgebra.Matrix.Nonsingular
 import Mathlib.RingTheory.TensorProduct.Finite
+import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 import TauCeti.LinearAlgebra.Basis.Submodule
 import TauCeti.LinearAlgebra.TensorProduct.Range
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
@@ -30,8 +32,18 @@ Mathlib proves the corresponding facts for the concrete tensor product (`Module.
 and the `Module.Finite` instance on `S ⊗[R] M`); transporting them along
 `IsBaseChange.equiv : S ⊗[R] M ≃ₗ[S] N` is all that is needed.
 
+For commutative `R`-algebras `A` and `B` with `A` free over `R`, the tensor product `A ⊗[R] B` is
+free over `B` acting on the right factor, of the same rank as `A` over `R`
+(`Algebra.TensorProduct.free_right`, `Algebra.TensorProduct.finrank_right`).
+
+The theorem `LinearEquiv.finrank_eq_of_baseChange` compares the original ranks of two free
+modules with linearly equivalent scalar extensions.
+
 We also record `Submodule.finrank_span_image_comp`: extending scalars of a subspace of `ι → K`
 entrywise along any ring homomorphism `φ : K →+* L` into an integral domain preserves `finrank`.
+
+For a summand `ℳ i` of an internal direct sum `M`, the submodule of `S ⊗[R] M` spanned by `ℳ i` has
+the same `finrank` as `S ⊗[R] ℳ i` (`DirectSum.IsInternal.finrank_baseChange`).
 -/
 
 public section
@@ -74,6 +86,46 @@ theorem finrank_span_image (hf : IsBaseChange S f) [Nontrivial S] (P : Submodule
 
 end IsBaseChange
 
+namespace Algebra.TensorProduct
+
+open scoped _root_.TensorProduct
+
+variable {R A B : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [CommSemiring B]
+  [Algebra R B] [Module.Free R A]
+
+attribute [local instance] rightAlgebra in
+/-- If `A` is free over `R`, then `A ⊗[R] B` is free over `B` acting on the right factor. Unlike
+`IsBaseChange.free`, this applies directly when `A` and `B` are the same algebra, where instance
+search finds the action on the left factor. -/
+theorem free_right : Module.Free B (A ⊗[R] B) :=
+  (TensorProduct.isPushout' (R := R) (S := A) (T := B)).out.free
+
+attribute [local instance] rightAlgebra in
+/-- If `A` is free over `R`, then the rank of `A ⊗[R] B` over `B` acting on the right factor is the
+rank of `A` over `R`. As for `free_right`, the algebras `A` and `B` may be the same. -/
+theorem finrank_right [Nontrivial B] :
+    Module.finrank B (A ⊗[R] B) = Module.finrank R A :=
+  (TensorProduct.isPushout' (R := R) (S := A) (T := B)).out.finrank_eq_of_free
+
+end Algebra.TensorProduct
+
+namespace LinearEquiv
+
+open scoped TensorProduct
+
+variable {R S M N : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+  [StrongRankCondition S] [AddCommMonoid M] [Module R M] [Module.Free R M]
+  [AddCommMonoid N] [Module R N] [Module.Free R N]
+
+/-- Free modules whose scalar extensions to an algebra satisfying the strong rank condition are
+linearly equivalent have the same natural-number rank over the original semiring. -/
+theorem finrank_eq_of_baseChange (e : S ⊗[R] M ≃ₗ[S] S ⊗[R] N) :
+    Module.finrank R M = Module.finrank R N := by
+  have := (algebraMap R S).domain_nontrivial
+  simpa only [Module.finrank_baseChange] using e.finrank_eq
+
+end LinearEquiv
+
 namespace Submodule
 
 /-- Extending scalars of a subspace `W` of `ι → K` entrywise along a ring homomorphism
@@ -94,3 +146,13 @@ theorem finrank_span_image_comp {K L ι : Type*} [Field K] [CommRing L] [IsDomai
   rw [himg, b.span_image (Pi.algebraMap ι K L), finrank_span_eq_card hli, Fintype.card_fin]
 
 end Submodule
+
+open scoped TensorProduct in
+/-- For a summand `ℳ i` of an internal direct sum `M`, the image of `S ⊗[R] ℳ i` in `S ⊗[R] M` has
+the same `Module.finrank` as `S ⊗[R] ℳ i`, including when the ranks are infinite and `finrank` is
+zero. No flatness is needed. -/
+theorem DirectSum.IsInternal.finrank_baseChange {R M ι S : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [DecidableEq ι] {ℳ : ι → Submodule R M} [CommSemiring S]
+    [Algebra R S] (hℳ : DirectSum.IsInternal ℳ) (i : ι) :
+    Module.finrank S ((ℳ i).baseChange S) = Module.finrank S (S ⊗[R] ℳ i) :=
+  (LinearEquiv.ofBijective ((ℳ i).toBaseChange S) (hℳ.toBaseChange_bijective ℳ i)).finrank_eq.symm

@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 public import TauCeti.RingTheory.WittVector.Units
 
 import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Primitive and distinguished Witt vectors
@@ -122,11 +123,8 @@ theorem isDistinguished_sum_teichmuller_pow_of_pow_eq_one
     (∑ j ∈ Finset.range p, teichmuller p a ^ j : WittVector p S).IsDistinguished := by
   let : Nontrivial S := CharP.nontrivial_of_char_ne_one (R := S) (Fact.out : p.Prime).ne_one
   let I : Ideal S := Ideal.span {a - 1}
-  have hI : IsNilpotent I := by
-    refine ⟨p, ?_⟩
-    dsimp only [I]
-    rw [Ideal.zero_eq_bot, Ideal.span_singleton_pow, Ideal.span_singleton_eq_bot,
-      sub_pow_char, ha, one_pow, sub_self]
+  have hI : IsNilpotent I :=
+    Ideal.isNilpotent_span_singleton.mpr ⟨p, by rw [sub_pow_char, ha, one_pow, sub_self]⟩
   have haI : Ideal.Quotient.mk I a = 1 := by
     rw [← map_one (Ideal.Quotient.mk I), Ideal.Quotient.eq]
     exact Ideal.mem_span_singleton_self _

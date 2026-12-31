@@ -360,6 +360,19 @@ namespace BraidedSubstitution
 
 open FreeBraided
 
+/-- Two braided substitutions are equal if they replace each generating object by the same tensor
+word and each coupon by the same raw braided expression. The replacing expressions are compared
+heterogeneously, coupon by coupon, since their types depend on the replacing object words;
+this is a pointwise form of `BraidedSubstitution.ext`. -/
+theorem hext {σ σ' : BraidedSubstitution S T} (hobj : σ.obj = σ'.obj)
+    (hcoupon : ∀ g, σ.coupon g ≍ σ'.coupon g) : σ = σ' := by
+  obtain ⟨obj, coupon⟩ := σ
+  obtain ⟨obj', coupon'⟩ := σ'
+  subst hobj
+  congr
+  funext g
+  exact eq_of_heq (hcoupon g)
+
 private theorem projectObj_comp {D : Type u''} [Category.{v''} D] [MonoidalCategory D]
     (f : S.Obj → T.FreeBraided) (g : T.Obj → D) (X : FreeMonoidalCategory S.Obj) :
     projectObj (fun a ↦ projectObj g (f a).as) X = projectObj g (projectObj f X).as := by
@@ -580,39 +593,48 @@ theorem comp_toFunctor (σ : BraidedSubstitution S T) (τ : BraidedSubstitution 
 
 /-- Precomposing with the identity braided substitution leaves a substitution unchanged. -/
 @[simp]
-theorem id_comp (σ : BraidedSubstitution S T) : (id S).comp σ = σ := by
-  refine BraidedSubstitution.ext (funext fun a ↦ by simp)
-    (Function.hfunext rfl fun g _ hg ↦ ?_)
-  cases eq_of_heq hg
-  refine (comp_coupon_heq (id S) σ g).trans ?_
-  exact (FreeBraided.Hom.subst_congr_heq σ
-    (congrArg FreeBraided.as (FreeBraided.projectObj_of (S.src g)))
-    (congrArg FreeBraided.as (FreeBraided.projectObj_of (S.tgt g))) (id_coupon_heq g)).trans
-    (heq_of_eq (FreeBraided.Hom.subst_coupon σ g))
+theorem id_comp (σ : BraidedSubstitution S T) : (id S).comp σ = σ :=
+  hext (funext fun a ↦ by simp) fun g ↦
+    (comp_coupon_heq (id S) σ g).trans
+      ((FreeBraided.Hom.subst_congr_heq σ
+        (congrArg FreeBraided.as (FreeBraided.projectObj_of (S.src g)))
+        (congrArg FreeBraided.as (FreeBraided.projectObj_of (S.tgt g))) (id_coupon_heq g)).trans
+        (heq_of_eq (FreeBraided.Hom.subst_coupon σ g)))
 
 /-- Postcomposing with the identity braided substitution leaves a substitution unchanged. -/
 @[simp]
-theorem comp_id (σ : BraidedSubstitution S T) : σ.comp (id T) = σ := by
-  refine BraidedSubstitution.ext (funext fun a ↦ by simp)
-    (Function.hfunext rfl fun g _ hg ↦ ?_)
-  cases eq_of_heq hg
-  exact (comp_coupon_heq σ (id T) g).trans (id_subst_heq (σ.coupon g))
+theorem comp_id (σ : BraidedSubstitution S T) : σ.comp (id T) = σ :=
+  hext (funext fun a ↦ by simp) fun g ↦
+    (comp_coupon_heq σ (id T) g).trans (id_subst_heq (σ.coupon g))
 
 /-- Composition of braided substitutions is associative. -/
 @[simp]
 theorem comp_assoc (σ : BraidedSubstitution S T) (τ : BraidedSubstitution T U)
     (υ : BraidedSubstitution U V) :
-    (σ.comp τ).comp υ = σ.comp (τ.comp υ) := by
-  refine BraidedSubstitution.ext (funext fun a ↦ by simp)
-    (Function.hfunext rfl fun g _ hg ↦ ?_)
-  cases eq_of_heq hg
-  refine (comp_coupon_heq (σ.comp τ) υ g).trans ?_
-  refine (FreeBraided.Hom.subst_congr_heq υ
-    (congrArg FreeBraided.as (projectObj_comp σ.obj τ.obj (S.src g)))
-    (congrArg FreeBraided.as (projectObj_comp σ.obj τ.obj (S.tgt g)))
-    (comp_coupon_heq σ τ g)).trans ?_
-  exact (comp_subst_heq τ υ (σ.coupon g)).symm.trans (comp_coupon_heq σ (τ.comp υ) g).symm
+    (σ.comp τ).comp υ = σ.comp (τ.comp υ) :=
+  hext (funext fun a ↦ by simp) fun g ↦
+    (comp_coupon_heq (σ.comp τ) υ g).trans <|
+      (FreeBraided.Hom.subst_congr_heq υ
+        (congrArg FreeBraided.as (projectObj_comp σ.obj τ.obj (S.src g)))
+        (congrArg FreeBraided.as (projectObj_comp σ.obj τ.obj (S.tgt g)))
+        (comp_coupon_heq σ τ g)).trans <|
+        (comp_subst_heq τ υ (σ.coupon g)).symm.trans (comp_coupon_heq σ (τ.comp υ) g).symm
 
 end BraidedSubstitution
+
+namespace FreeBraided
+
+/-- Equal composite braided substitutions act the same on raw braided expressions, up to
+heterogeneous equality. -/
+theorem Hom.subst_subst_heq_of_comm (σ : BraidedSubstitution S T)
+    (τ : BraidedSubstitution U V) (m : BraidedSubstitution S U) (n : BraidedSubstitution T V)
+    (h : σ.comp n = m.comp τ)
+    {X Y : FreeMonoidalCategory S.Obj} (f : Hom X Y) :
+    (f.subst σ).subst n ≍ (f.subst m).subst τ := by
+  refine (BraidedSubstitution.comp_subst_heq σ n f).symm.trans ?_
+  rw [h]
+  exact BraidedSubstitution.comp_subst_heq m τ f
+
+end FreeBraided
 
 end TauCeti.TensorSignature

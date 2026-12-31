@@ -51,6 +51,11 @@ diagonal of Fargues and Fontaine.
   `x_0 ^ q + π x_1`.
 * `TauCeti.RamifiedWittVector.coeff_frobenius_of_algebraMap_eq_zero`: if `π` maps to `0` in `A`,
   then `F` raises each coordinate to the `q`-th power.
+* `TauCeti.RamifiedWittVector.frobenius_bijective`: if moreover `A` is perfect, `F` is bijective.
+* `TauCeti.RamifiedWittVector.coeff_frobenius_pow_of_algebraMap_eq_zero`: the same for the
+  iterates, `F^m` raises each coordinate to the `q ^ m`-th power.
+* `TauCeti.RamifiedWittVector.frobenius_surjective`: if `π` maps to `0` in `A` and every element
+  of `A` is a `q`-th power, then `F` is surjective.
 * `TauCeti.RamifiedWittVector.dvd_frobenius_sub_pow`: `π ∣ F x - x ^ q` in `W_π(A)`.
 * `TauCeti.RamifiedWittVector.exists_eq_pow_add_algebraMap_mul`: if `π` maps to `0` in `A` and
   every element of `A` is a `q`-th power, every element of `W_π(A)` is a `q`-th power modulo `π`.
@@ -173,7 +178,7 @@ theorem map_frobenius_pow (f : A →ₐ[O] B) (n : ℕ) (x : W A) :
 @[simp]
 theorem coeff_zero_frobenius (x : W A) :
     (frobenius x).coeff 0 = x.coeff 0 ^ q + algebraMap O A π * x.coeff 1 := by
-  rw [← ghostComponent_zero, ghostComponent_frobenius, ghostComponent_apply, ramifiedGhost_one]
+  rw [← ghostComponent_zero, ghostComponent_frobenius, ghostComponent_one]
 
 /-- If `π` maps to `0` in `A`, for instance for a perfect `𝔽_q`-algebra, the Frobenius raises
 every coordinate to its `q`-th power. -/
@@ -182,6 +187,39 @@ theorem coeff_frobenius_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0) (x :
   obtain ⟨g, hg⟩ := C_dvd_frobeniusPoly_sub_pow (π := π) n
   rw [coeff_frobenius_eq_aeval, sub_eq_iff_eq_add'.1 hg]
   simp [hπ]
+
+/-- If `π` maps to `0` in `A` and `A` is perfect, the Frobenius of `W_π(A)` is bijective. -/
+theorem frobenius_bijective [PerfectRing A q] (hπ : algebraMap O A π = 0) :
+    Function.Bijective (frobenius : W A → W A) := by
+  have hq : Function.Bijective fun a : A ↦ a ^ q := PerfectRing.bijective_frobenius
+  refine ⟨fun x y h ↦ ?_, fun y ↦ ?_⟩
+  · ext n
+    exact hq.injective <| by
+      simpa [coeff_frobenius_of_algebraMap_eq_zero hπ] using congrArg (fun z : W A ↦ z.coeff n) h
+  · choose b hb using fun n ↦ hq.surjective (y.coeff n)
+    refine ⟨mk b, ?_⟩
+    ext n
+    simpa [coeff_frobenius_of_algebraMap_eq_zero hπ] using hb n
+
+/-- On residue algebras each power of Frobenius acts coordinatewise. -/
+theorem coeff_frobenius_pow_of_algebraMap_eq_zero (hπ : algebraMap O A π = 0)
+    (n : ℕ) (x : W A) (i : ℕ) : ((frobenius ^ n) x).coeff i = x.coeff i ^ q ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ', AlgHom.mul_apply, coeff_frobenius_of_algebraMap_eq_zero hπ, ih, pow_succ,
+      pow_mul]
+
+/-- If `π` maps to `0` in `A` and every element of `A` is a `q`-th power, then the Frobenius of
+`W_π(A)` is surjective. -/
+theorem frobenius_surjective (hπ : algebraMap O A π = 0)
+    (hA : Function.Surjective fun a : A ↦ a ^ q) :
+    Function.Surjective (frobenius : W A → W A) := fun x ↦ by
+  choose r hr using hA
+  refine ⟨mk fun n ↦ r (x.coeff n), ?_⟩
+  ext n
+  rw [coeff_frobenius_of_algebraMap_eq_zero hπ, coeff_mk]
+  exact hr _
 
 /-- Over the universal algebra, `F X - X ^ q` is divisible by `π`. The ghost components of the
 quotient are `(w_{n+1}(X) - w_n(X) ^ q) / π`, which satisfy Dwork's congruences. -/
@@ -234,13 +272,9 @@ vector over `A` is a `q`-th power modulo `π`. -/
 theorem exists_eq_pow_add_algebraMap_mul (hπ : algebraMap O A π = 0)
     (hA : Function.Surjective fun a : A ↦ a ^ q) (x : W A) :
     ∃ y z : W A, x = y ^ q + algebraMap O (W A) π * z := by
-  choose r hr using hA
-  have hF : frobenius (mk fun n ↦ r (x.coeff n) : W A) = x := by
-    ext n
-    rw [coeff_frobenius_of_algebraMap_eq_zero hπ, coeff_mk]
-    exact hr _
-  obtain ⟨z, hz⟩ := dvd_frobenius_sub_pow (mk fun n ↦ r (x.coeff n) : W A)
-  exact ⟨_, z, by rw [← hz, hF, add_sub_cancel]⟩
+  obtain ⟨y, hy⟩ := frobenius_surjective hπ hA x
+  obtain ⟨z, hz⟩ := dvd_frobenius_sub_pow y
+  exact ⟨y, z, by rw [← hz, hy, add_sub_cancel]⟩
 
 end RamifiedWittVector
 

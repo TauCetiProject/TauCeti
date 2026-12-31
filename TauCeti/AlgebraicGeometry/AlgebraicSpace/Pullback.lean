@@ -46,8 +46,11 @@ The three conditions of `Spaces.IsAlgebraicSpace` are checked separately.
   product of two étale atlases over the base is an étale atlas of the fibre product.
 * `TauCeti.AlgebraicGeometry.Spaces.isAlgebraicSpace_pullback`: fibre products of algebraic spaces
   are algebraic spaces; the base only needs to be an fppf sheaf with representable diagonal.
+* `TauCeti.AlgebraicGeometry.Spaces.isAlgebraicSpace_of_isPullback`: the same for any presheaf given
+  by a pullback square, with the same conditions on the base.
 * `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.prod`: binary products of algebraic spaces
-  are algebraic spaces.
+  are algebraic spaces, and `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.tensorObj`: the same
+  for the product `F ⊗ G` of the cartesian monoidal structure on presheaves.
 * The instance `ObjectProperty.IsClosedUnderFiniteLimits IsAlgebraicSpace`, which gives
   `Spaces.AlgSpace` finite limits preserved by `AlgSpace.toPresheaf`, and the instance
   `CreatesFiniteLimits AlgSpace.toPresheaf`.
@@ -95,7 +98,7 @@ theorem RepresentableDiagonal.pullback (hF : RepresentableDiagonal F)
     hasOfPostcompProperty_iff_le_diagonal.2 le_rfl
   have hfst : (yoneda.relativelyRepresentable (C := Scheme.{u})).diagonal (pullback.fst f g) :=
     MorphismProperty.pullback_fst f g
-      ((representableDiagonal_iff_diag.1 hG).pullback_diagonal g)
+      (hG.pullback_diagonal g)
   exact representableDiagonal_iff.2 fun _ x ↦
     HasOfPostcompProperty.of_postcomp x (pullback.fst f g) hfst
       (hF.relativelyRepresentable (x ≫ pullback.fst f g))
@@ -128,6 +131,17 @@ theorem EtaleAtlas.pullback_lift {U V W : Scheme.{u}} {a : yoneda.obj U ⟶ F}
   rw [hc]
   exact ⟨key _ ha.etale hb.etale, key _ ha.surjective hb.surjective⟩
 
+/-- A fibre product `F ×_H G` of presheaves with étale atlases has an étale atlas if `H` has
+representable diagonal. -/
+theorem RepresentableDiagonal.exists_etaleAtlas_pullback (hH : RepresentableDiagonal H)
+    (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a)
+    (hG : ∃ (V : Scheme.{u}) (b : yoneda.obj V ⟶ G), EtaleAtlas b) (f : F ⟶ H) (g : G ⟶ H) :
+    ∃ (W : Scheme.{u}) (c : yoneda.obj W ⟶ Limits.pullback f g), EtaleAtlas c := by
+  obtain ⟨U, a, ha⟩ := hF
+  obtain ⟨V, b, hb⟩ := hG
+  obtain ⟨W, q, p, h⟩ := hH.relativelyRepresentable (a ≫ f) (b ≫ g)
+  exact ⟨W, _, ha.pullback_lift hb h⟩
+
 /-- **Fibre products of algebraic spaces are algebraic spaces** (Stacks, Lemma 65.7.3 (02X2)): for
 morphisms `f : F ⟶ H` and `g : G ⟶ H` from algebraic spaces to an fppf sheaf `H` with
 representable diagonal, for instance an algebraic space, the fibre product `F ×_H G` in
@@ -139,11 +153,16 @@ theorem isAlgebraicSpace_pullback (hF : IsAlgebraicSpace F) (hG : IsAlgebraicSpa
   isSheaf := ObjectProperty.prop_limit (Presheaf.IsSheaf Scheme.fppfTopology (A := Type u))
     (cospan f g) (by rintro (_ | _ | _); exacts [hH, hF.isSheaf, hG.isSheaf])
   representableDiagonal := hF.representableDiagonal.pullback hG.representableDiagonal f g
-  exists_etaleAtlas := by
-    obtain ⟨U, a, ha⟩ := hF.exists_etaleAtlas
-    obtain ⟨V, b, hb⟩ := hG.exists_etaleAtlas
-    obtain ⟨W, q, p, h⟩ := hH'.relativelyRepresentable (a ≫ f) (b ≫ g)
-    exact ⟨W, _, ha.pullback_lift hb h⟩
+  exists_etaleAtlas :=
+    hH'.exists_etaleAtlas_pullback hF.exists_etaleAtlas hG.exists_etaleAtlas f g
+
+/-- A presheaf on schemes which is a fibre product of algebraic spaces, given by a pullback square
+over an fppf sheaf `H` with representable diagonal, is an algebraic space. -/
+theorem isAlgebraicSpace_of_isPullback {P : SchemePresheaf.{u}} {p : P ⟶ F} {q : P ⟶ G}
+    {f : F ⟶ H} {g : G ⟶ H} (h : IsPullback p q f g) (hF : IsAlgebraicSpace F)
+    (hG : IsAlgebraicSpace G) (hH : Presheaf.IsSheaf Scheme.fppfTopology H)
+    (hH' : RepresentableDiagonal H) : IsAlgebraicSpace P :=
+  (isAlgebraicSpace_pullback hF hG hH hH' f g).of_iso h.isoPullback.symm
 
 /-- Algebraic spaces are closed under fibre products of presheaves on schemes. Through Mathlib's
 instances for full subcategories, `Spaces.AlgSpace` has pullbacks, created by the inclusion
@@ -180,6 +199,14 @@ instance : ObjectProperty.IsClosedUnderFiniteLimits
 theorem IsAlgebraicSpace.prod (hF : IsAlgebraicSpace F) (hG : IsAlgebraicSpace G) :
     IsAlgebraicSpace (F ⨯ G) :=
   ObjectProperty.prop_prod (IsAlgebraicSpace : ObjectProperty SchemePresheaf.{u}) F G hF hG
+
+open MonoidalCategory CartesianMonoidalCategory in
+/-- The product `F ⊗ G` of two algebraic spaces, for the cartesian monoidal structure on presheaves
+on schemes, is an algebraic space. -/
+theorem IsAlgebraicSpace.tensorObj (hF : IsAlgebraicSpace F) (hG : IsAlgebraicSpace G) :
+    IsAlgebraicSpace (F ⊗ G) :=
+  ObjectProperty.prop_of_isLimit_binaryFan (IsAlgebraicSpace : ObjectProperty SchemePresheaf.{u})
+    (tensorProductIsBinaryProduct F G) hF hG
 
 namespace AlgSpace
 

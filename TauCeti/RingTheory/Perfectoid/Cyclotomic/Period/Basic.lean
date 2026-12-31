@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Perfectoid.ShiftedFontaineTheta
 public import TauCeti.RingTheory.Perfectoid.Pair
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.RingTheory.Huber.Normed
+public import TauCeti.RingTheory.WittVector.Ideal.Basic
 public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import Mathlib.Topology.Algebra.Valued.ValuedField
 
@@ -35,6 +36,8 @@ map sends `τ` to `ζ - 1`, where `ζ` is the sharp of `ε^(1/p)`; this is nonze
 * `TauCeti.Perfectoid.frobeniusEquiv_symm_mu_eq` and
   `TauCeti.Perfectoid.frobeniusEquiv_symm_mu_dvd_xi_sub_natCast`: `φ^(-1)(μ) = [ε^(1/p)] - 1`
   and `φ^(-1)(μ) ∣ ξ - p`.
+* `TauCeti.Perfectoid.frobeniusEquiv_symm_mu_mem_ideal_iff`: for a radical ideal `I`,
+  `φ^(-1)(μ) ∈ W(I)` if and only if `ε - 1 ∈ I`.
 * `TauCeti.Perfectoid.iterate_frobeniusEquiv_mu`: `φ^j(μ(ε)) = μ(ε ^ p ^ j)`.
 * `TauCeti.Perfectoid.iterate_frobeniusEquiv_xiTilde`: `φ^j(xiTilde(ε)) = xiTilde(ε ^ p ^ j)`.
 * `TauCeti.Perfectoid.frobenius_xi_mem_span`: the Witt vector Frobenius carries `ξ` into `(p, ξ)`.
@@ -136,6 +139,18 @@ theorem frobeniusEquiv_symm_mu_eq (ε : S) :
     (frobeniusEquiv p S).symm (mu p ε) =
       teichmuller p ((_root_.frobeniusEquiv S p).symm ε) - 1 := by
   rw [mu_eq, map_sub, frobeniusEquiv_symm_teichmuller, map_one]
+
+/-- For a radical ideal `I`, `φ⁻¹(μ) = [ε^(1/p)] - 1` lies in `W(I)` if and only if
+`ε - 1 ∈ I`. -/
+theorem frobeniusEquiv_symm_mu_mem_ideal_iff {I : Ideal S} (hI : I.IsRadical) {ε : S} :
+    (frobeniusEquiv p S).symm (mu p ε) ∈ ideal p I ↔ ε - 1 ∈ I := by
+  rw [← frobenius_mem_ideal_iff_of_isRadical hI, ← WittVector.frobeniusEquiv_apply,
+    RingEquiv.apply_symm_apply, mu_eq, ← map_one (teichmuller p), sub_mem_ideal_iff]
+  refine ⟨fun h ↦ by simpa using h 0, fun h n ↦ ?_⟩
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simpa using h
+  · rw [teichmuller_coeff_pos p _ n hn, teichmuller_coeff_pos p _ n hn, sub_self]
+    exact I.zero_mem
 
 /-- In `W(S)` for a perfect `𝔽_p`-algebra `S`, `φ⁻¹(μ) = [ε^(1/p)] - 1` divides `ξ - p`. -/
 theorem frobeniusEquiv_symm_mu_dvd_xi_sub_natCast (ε : S) :
@@ -304,6 +319,12 @@ theorem untilt_frobeniusEquiv_symm_ne_one_of_ker {ε : PreTilt A p} (hp : (p : A
     (hker : RingHom.ker (fontaineTheta A p) = Ideal.span {xi p ε}) :
     PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε) ≠ 1 :=
   untilt_frobeniusEquiv_symm_ne_one hp (fontaineTheta_xi_eq_zero_of_ker hker)
+
+/-- If Fontaine's map `θ : W(A♭) → A` kills `ξ = xi p ε`, then `ε♯ = 1`. -/
+theorem untilt_eq_one_of_fontaineTheta_xi_eq_zero {ε : PreTilt A p}
+    (hξ : fontaineTheta A p (xi p ε) = 0) :
+    ε.untilt = 1 :=
+  untilt_eq_one_of_geom_sum_eq_zero ((fontaineTheta_xi ε).symm.trans hξ)
 
 /-- If the sharp of `ε ^ (1 / p)` is a primitive `p`-th root of unity, then `ε♯ = 1`. -/
 theorem untilt_eq_one_of_isPrimitiveRoot (ε : PreTilt A p)

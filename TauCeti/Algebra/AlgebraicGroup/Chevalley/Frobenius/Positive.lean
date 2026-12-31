@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.FixedPoints
-public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Coordinates
+public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Basic
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Presentation.Positive
 
 /-!
 # Frobenius-fixed points of the positive unipotent subgroup of a Chevalley datum
@@ -20,9 +21,9 @@ For `p` prime, `k ≠ 0`, `A` an algebraic closure of `ZMod p` and `B` the field
 elements this is the equality `U^F = U(𝔽_q)` for the Frobenius `F`: the unipotent subgroup of the
 finite group of fixed points is that of the Chevalley datum over `𝔽_q`.
 
-The statement rests on uniqueness of coordinates. An element of `U(A)` has unique positive root
-coordinates, and these are natural in the value ring, so the Frobenius raises each coordinate to
-its `p ^ k`-th power.
+The Frobenius raises each matrix entry to its `p ^ k`-th power, so the entries of a fixed point come
+from `B`, and a point of `U(A)` whose entries come from `B` comes from `U(B)`
+(`TauCeti.DynkinType.ChevalleyDatum.mem_map_positivePoints_of_forall_apply_mem`).
 
 ## Main results
 
@@ -53,31 +54,11 @@ theorem map_positivePoints_eq_inf_fixedSubgroup_frobenius
     (hf : f.range = frobeniusFixedSubring A p k) :
     (D.positivePoints B).map ((D.pointsPresentation B).map (D.pointsPresentation A) f) =
       D.positivePoints A ⊓ fixedSubgroup (D.frobenius p k A) := by
-  classical
   refine le_antisymm (le_inf (D.map_positivePoints_le f) ?_) ?_
   · rintro _ ⟨g, -, rfl⟩
     exact D.map_mem_fixedSubgroup_frobenius hf.le g
   · rintro x ⟨hx, hfix⟩
-    -- Coordinates on `U` along a list of all positive roots; they are natural in the value ring.
-    let l := (Finset.univ : Finset {γ // γ ∈ posRoots (t.rationalRootSystem ht)
-      (t.rationalBase ht)}).toList
-    have hl : l.Nodup := Finset.nodup_toList _
-    have hall : ∀ γ, γ ∈ l := fun γ => Finset.mem_toList.mpr (Finset.mem_univ γ)
-    -- The Frobenius acts on `U(A)` by the change of value ring along `x ↦ x ^ p ^ k`.
-    have hmap : D.mapPositivePoints (iterateFrobenius A p k) ⟨x, hx⟩ = ⟨x, hx⟩ := by
-      refine Subtype.ext ?_
-      rw [coe_mapPositivePoints_apply, ← frobenius_def]
-      exact mem_fixedSubgroup.mp hfix
-    -- So it raises each coordinate to its `p ^ k`-th power, and each coordinate is fixed.
-    have hc := congrArg (D.positiveRootEquiv l hl hall A).symm hmap
-    rw [positiveRootEquiv_symm_map] at hc
-    have hb : ∀ γ, ∃ b : B, f b = (D.positiveRootEquiv l hl hall A).symm ⟨x, hx⟩ γ := fun γ =>
-      hf.ge (mem_frobeniusFixedSubring.mpr
-        ((iterateFrobenius_def p k _).symm.trans (congrFun hc γ)))
-    choose b hb using hb
-    -- The point over `B` with the lifted coordinates maps to `x`.
-    refine ⟨D.positiveRootEquiv l hl hall B b, SetLike.coe_mem _, ?_⟩
-    rw [← coe_mapPositivePoints_apply, map_positiveRootEquiv, (funext hb : f ∘ b = _),
-      Equiv.apply_symm_apply]
+    exact D.mem_map_positivePoints_of_forall_apply_mem hx fun i j ↦ hf.ge <|
+      mem_frobeniusFixedSubring.mpr ((D.mem_fixedSubgroup_frobenius_iff p k A).mp hfix i j)
 
 end TauCeti.DynkinType.ChevalleyDatum

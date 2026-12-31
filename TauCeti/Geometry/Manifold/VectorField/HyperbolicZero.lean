@@ -169,12 +169,9 @@ private theorem coordinateField_data {n : ℕ} {A : E →L[ℝ] E}
     have h := (hV.contMDiffWithinAt (s := univ)).contDiffWithinAt_mpullbackWithin_extChartAt_symm
     rw [I.range_eq_univ, mpullbackWithin_univ, preimage_univ, inter_univ] at h
     exact h.contDiffAt univ_mem
-  refine ⟨hcd, ?_, ?_⟩
-  · rw [mpullback_extChartAt_symm_apply_eq_mfderiv V (mem_extChartAt_source x)
-      (by simp only [I.range_eq_univ, univ_mem]), hx, map_zero]
-  · have hd := (hcd.differentiableAt (by exact_mod_cast Nat.one_le_iff_ne_zero.1 hn)).hasFDerivAt
-    rwa [show A = fderiv ℝ (mpullback 𝓘(ℝ, E) I (extChartAt I x).symm V) (extChartAt I x x) from
-      ContinuousLinearMap.coe_injective (hA.trans (vectorFieldChartDerivative_def V x))]
+  refine ⟨hcd, mpullback_extChartAt_symm_apply_eq_zero (mem_extChartAt_source x) hx,
+    hasFDerivAt_mpullback_extChartAt_symm_of_coe_eq (hV.mdifferentiableAt ?_) hA⟩
+  exact_mod_cast Nat.one_le_iff_ne_zero.1 hn
 
 end Chart
 
@@ -344,8 +341,7 @@ private theorem exists_mem_nhds_coordinateField_tendsto (hV : ContMDiffAt I I.ta
     (continuousAt_extChartAt x).tendsto.comp hxs, ?_, hVs'.mono inter_subset_left⟩
   -- At a zero `xs i` in the chart domain, the coordinate field vanishes at `φ (xs i)`.
   filter_upwards [hVsx, hxs.eventually (extChartAt_source_mem_nhds (I := I) x)] with i hi hsrc
-  rw [mpullback_extChartAt_symm_apply_eq_mfderiv (Vs i) hsrc
-    (by simp only [I.range_eq_univ, univ_mem]), hi, map_zero]
+  exact mpullback_extChartAt_symm_apply_eq_zero hsrc hi
 
 end TauCeti
 
@@ -540,9 +536,8 @@ private theorem exists_zero_data_of_mpullback {xE : Λ → E} {δ R r : ℝ}
     have h := hinv.self_apply_inverse (V c (φ.symm (xE c)))
     rwa [← mpullback_apply, hx0, map_zero, eq_comm] at h
   · -- A zero `y` of the field near `x₀` is read as a zero of the coordinate field.
-    have h0 : mpullback 𝓘(ℝ, E) I φ.symm (V c) (φ y) = 0 := by
-      rw [mpullback_extChartAt_symm_apply_eq_mfderiv (V c) hy
-        (by simp only [I.range_eq_univ, Filter.univ_mem]), hVy, map_zero]
+    have h0 : mpullback 𝓘(ℝ, E) I φ.symm (V c) (φ y) = 0 :=
+      mpullback_extChartAt_symm_apply_eq_zero hy hVy
     rw [← huniq (φ y) (ball_subset_ball (min_le_left _ _) hyδ) h0, φ.left_inv hy]
   · rw [hφx]
     exact (closedBall_subset_closedBall' (by linarith [mem_ball.1 (hnear hc')])).trans hRt
@@ -594,7 +589,8 @@ around `c₀`:
   whose forward integral curve of `V c` stays in `φ.symm '' closedBall (φ (x c)) r`, truncated by
   `‖P (φ p - φ (x c))‖ ≤ ρ`, are exactly the points `φ.symm (φ (x c) + (z + g c z))` with
   `z ∈ range P` and `‖z‖ ≤ ρ`, for a map `g c` with values in `ker P`, vanishing at `0` and
-  Lipschitz with a constant independent of `c`; this parametrization is injective;
+  Lipschitz with a constant independent of `c`; for these `z`, `‖z + g c z‖ ≤ r`, and this
+  parametrization is injective;
 * every forward integral curve of `V c` staying in `φ.symm '' closedBall (φ (x c)) r` tends to
   `x c`.
 
@@ -611,6 +607,7 @@ theorem exists_localStableGraph_contDiffAt_prod_of_contMDiffAt :
           V c y = 0 → y = x c) ∧
         LipschitzWith C (g c) ∧ g c 0 = 0 ∧ (∀ z, P (g c z) = 0) ∧ (∀ z, g c (P z) = g c z) ∧
         closedBall (extChartAt I x₀ (x c)) r ⊆ (extChartAt I x₀).target ∧
+        (∀ z ∈ range P ∩ closedBall 0 ρ, ‖z + g c z‖ ≤ r) ∧
         {p : M | (∃ γ : ℝ → M, IsMIntegralCurveOn γ (V c) (Ici 0) ∧ γ 0 = p ∧
             MapsTo γ (Ici 0) ((extChartAt I x₀).symm '' closedBall (extChartAt I x₀ (x c)) r)) ∧
             ‖P (extChartAt I x₀ p - extChartAt I x₀ (x c))‖ ≤ ρ} =
@@ -636,7 +633,8 @@ theorem exists_localStableGraph_contDiffAt_prod_of_contMDiffAt :
     ρ, hρ, g, C, hg₀, fun c hc' ↦ ?_, fun c hc' ↦ hgn c (ball_subset_ball hδ'δ hc')⟩
   obtain ⟨hsrc, hφx, hxn, hVx, huniq, hrt⟩ := hzero c hc'
   obtain ⟨-, -, -, hgL, hg0, hPg, hgP, hset, htend⟩ := hc c (ball_subset_ball hδ'δ hc')
-  refine ⟨hsrc, hxn, hVx, huniq, hgL, hg0, hPg, hgP, hrt, ?_, ?_, fun γ hγ hγB ↦ ?_⟩
+  refine ⟨hsrc, hxn, hVx, huniq, hgL, hg0, hPg, hgP, hrt, fun z hz ↦
+    TauCeti.norm_add_le_of_setOf_eq_image self_mem_Ici hset hz, ?_, ?_, fun γ hγ hγB ↦ ?_⟩
   · rw [TauCeti.setOf_exists_isMIntegralCurveOn_mapsTo_eq_image hrt self_mem_Ici
       fun z ↦ ‖P z‖ ≤ ρ, hφx, hset, image_image]
   · -- The graph points stay in the confinement ball, so the inverse chart is injective on them.
@@ -658,10 +656,10 @@ around `φ (x c)` lies in the chart target, and the points `p` whose backward in
 `V c` stays in `φ.symm '' closedBall (φ (x c)) r`, truncated by `‖(1 - P) (φ p - φ (x c))‖ ≤ ρ`,
 are exactly the points `φ.symm (φ (x c) + (z + g c z))` with `z ∈ range (1 - P)` and `‖z‖ ≤ ρ`,
 for a map `g c` with values in `range P`, vanishing at `0` and Lipschitz with a constant
-independent of `c`; this parametrization is injective, and these backward integral curves tend
-to `x c` as time tends to `-∞`. The map `(z, c) ↦ g c z` is jointly `C^n` at every point with
-`‖z‖ ≤ ρ` and `c` in the ball of radius `δ`, and at `c₀` the graph is tangent to
-`range (1 - P)`. -/
+independent of `c`; for these `z`, `‖z + g c z‖ ≤ r`. This parametrization is injective, and these
+backward integral curves tend to `x c` as time tends to `-∞`. The map `(z, c) ↦ g c z` is jointly
+`C^n` at every point with `‖z‖ ≤ ρ` and `c` in the ball of radius `δ`, and at `c₀` the graph is
+tangent to `range (1 - P)`. -/
 theorem exists_localUnstableGraph_contDiffAt_prod_of_contMDiffAt :
     ∃ x : Λ → M, x c₀ = x₀ ∧ ∃ δ > 0, ∃ r > 0, ∃ ρ > 0, ∃ g : Λ → E → E, ∃ C : ℝ≥0,
       HasFDerivAt (g c₀) (0 : E →L[ℝ] E) 0 ∧
@@ -673,6 +671,7 @@ theorem exists_localUnstableGraph_contDiffAt_prod_of_contMDiffAt :
         (∀ z, (ContinuousLinearMap.id ℝ E - P) (g c z) = 0) ∧
         (∀ z, g c ((ContinuousLinearMap.id ℝ E - P) z) = g c z) ∧
         closedBall (extChartAt I x₀ (x c)) r ⊆ (extChartAt I x₀).target ∧
+        (∀ z ∈ range (ContinuousLinearMap.id ℝ E - P) ∩ closedBall 0 ρ, ‖z + g c z‖ ≤ r) ∧
         {p : M | (∃ γ : ℝ → M, IsMIntegralCurveOn γ (V c) (Iic 0) ∧ γ 0 = p ∧
             MapsTo γ (Iic 0) ((extChartAt I x₀).symm '' closedBall (extChartAt I x₀ (x c)) r)) ∧
             ‖(ContinuousLinearMap.id ℝ E - P) (extChartAt I x₀ p - extChartAt I x₀ (x c))‖ ≤ ρ} =
@@ -700,7 +699,8 @@ theorem exists_localUnstableGraph_contDiffAt_prod_of_contMDiffAt :
   -- `‖z - P z‖` is the norm of `(1 - P) z`, the truncation of the normed theorem.
   have hsub (z : E) : ‖(ContinuousLinearMap.id ℝ E - P) z‖ = ‖z - P z‖ := by
     rw [sub_apply, id_apply]
-  refine ⟨hsrc, hxn, hVx, huniq, hgL, hg0, hPg, hgP, hrt, ?_, ?_, fun γ hγ hγB ↦ ?_⟩
+  refine ⟨hsrc, hxn, hVx, huniq, hgL, hg0, hPg, hgP, hrt, fun z hz ↦
+    TauCeti.norm_add_le_of_setOf_eq_image self_mem_Iic hset hz, ?_, ?_, fun γ hγ hγB ↦ ?_⟩
   · rw [TauCeti.setOf_exists_isMIntegralCurveOn_mapsTo_eq_image hrt self_mem_Iic
       fun z ↦ ‖(ContinuousLinearMap.id ℝ E - P) z‖ ≤ ρ, hφx]
     simp only [hsub]

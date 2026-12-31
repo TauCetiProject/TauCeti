@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
+public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
+public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.PolynomialResolution.Square
-public import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.RestrictScalars
-public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
+public import TauCeti.Algebra.Homology.ModuleCat.KFlat.ExtendScalars.Comp
 public import TauCeti.RingTheory.CotangentComplex.Model
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Homology.DerivedCategory.SingleHomology
@@ -37,6 +38,10 @@ retains all the negative cohomology of `L_(B/A)`; no truncation is applied.
 
 ## Main results
 
+* `Algebra.CotangentComplex.isLE_zero`: `L_(B/A)` is connective, that is `≤ 0` for the canonical
+  t-structure.
+* `Algebra.CotangentComplex.isLE_neg_one`: if `B` is formally unramified over `A`, for instance a
+  quotient of `A`, then `L_(B/A)` lies in degrees `≤ -1`.
 * `Algebra.CotangentComplex.isIso_toKaehler_iff_quasiIso`: `toKaehler` is an isomorphism exactly
   when the differential model is a resolution of `Ω_(B/A)`.
 * `Algebra.CotangentComplex.homologyπ_comp_homologyZeroIso_hom` and
@@ -48,7 +53,11 @@ retains all the negative cohomology of `L_(B/A)`; no truncation is applied.
 * `Algebra.CotangentComplex.modelMap_D`: on the model, the morphism induced by a square sends
   `1 ⊗ dx` to `1 ⊗ d(a_P x)`, where `a_P` is the induced map of standard resolutions.
 * `Algebra.CotangentComplex.map_id`, `Algebra.CotangentComplex.map_comp`: identity squares induce
-  identities, and composite squares induce composites.
+  identities, and composite squares induce composites, up to the comparisons of derived
+  restrictions of scalars.
+* `Algebra.CotangentComplex.baseChangeMap_id`, `Algebra.CotangentComplex.baseChangeMap_comp`: the
+  identity and composition laws for `baseChangeMap`, through the identifications `M ⊗^L_B B ≅ M`
+  and `M ⊗^L_B B'' ≅ (M ⊗^L_B B') ⊗^L_(B') B''`.
 * `Algebra.CotangentComplex.baseChangeMap_eq`: since the model is K-flat, `L_(B/A) ⊗^L_B B'` is
   computed by the ordinary extension of scalars of the model, on which `baseChangeMap` is the map
   of complexes adjoint to the semilinear map of models.
@@ -56,10 +65,11 @@ retains all the negative cohomology of `L_(B/A)`; no truncation is applied.
 ## Implementation notes
 
 The two sides of the morphism induced by a square live over different rings. The identity and
-composition laws are stated for `map`, whose target is a restriction of scalars, because restriction
-of scalars is exact and its functoriality in the ring is available on derived categories. The
-morphism `baseChangeMap` is determined by `map` through the derived adjunction between extension
-and restriction of scalars (`Algebra.CotangentComplex.homEquiv_baseChangeMap`).
+composition laws are proved first for `map`, whose target is a restriction of scalars, because
+restriction of scalars is exact and is computed degreewise on complexes. The morphism
+`baseChangeMap` is determined by `map` through the derived adjunction between extension and
+restriction of scalars (`Algebra.CotangentComplex.homEquiv_baseChangeMap`), and its laws follow
+from those of `map`.
 
 ## References
 
@@ -328,6 +338,10 @@ lemma isZero_homology_of_pos {n : ℤ} (hn : 0 < n) :
   (((model A B).exactAt_of_isLE 0 n hn).isZero_homology).of_iso
     ((DerivedCategory.homologyFunctorFactors _ n).app (model A B))
 
+/-- The cotangent complex is connective: it lies in degrees `≤ 0` for the canonical t-structure. -/
+instance isLE_zero : (CotangentComplex A B).IsLE 0 :=
+  inferInstanceAs ((DerivedCategory.Q.obj (model A B)).IsLE 0)
+
 /-! ### Degree zero -/
 
 /-- The morphism from the cotangent complex `L_(B/A)` to `Ω_(B/A)` in degree zero. On the
@@ -392,6 +406,15 @@ lemma isZero_homology_zero_of_surjective (h : Function.Surjective (algebraMap A 
   have : Subsingleton Ω[B⁄A] := KaehlerDifferential.subsingleton_of_surjective A B h
   exact (ModuleCat.isZero_of_subsingleton _).of_iso (homologyZeroIso A B)
 
+/-- If `B` is formally unramified over `A`, for instance a quotient of `A`, then the cotangent
+complex `L_(B/A)` lies in degrees `≤ -1`: it is connective and its cohomology in degree zero is
+`Ω_(B/A) = 0`. -/
+instance isLE_neg_one [FormallyUnramified A B] : (CotangentComplex A B).IsLE (-1) := by
+  refine (DerivedCategory.isLE_iff _ _).2 fun n hn ↦ ?_
+  obtain hn | rfl := (Int.add_one_le_iff.2 hn).lt_or_eq
+  · exact isZero_homology_of_pos A B hn
+  · exact (ModuleCat.isZero_of_subsingleton (ModuleCat.of B Ω[B⁄A])).of_iso (homologyZeroIso A B)
+
 /-! ### Functoriality -/
 
 section map
@@ -414,31 +437,33 @@ def map : CotangentComplex A B ⟶
 lemma map_def : map a b h = DerivedCategory.Q.map (modelMap a b h) ≫
     (ModuleCat.restrictScalars.{u} b).mapDerivedCategoryFactors.inv.app (model A' B') := (rfl)
 
-/-- The identity square induces the identity of the cotangent complex. -/
-lemma map_id (h : (RingHom.id B).comp (algebraMap A B) =
-      (algebraMap A B).comp (RingHom.id A)) :
-    map (RingHom.id A) (RingHom.id B) h ≫
-      (TauCeti.restrictScalarsIdMapDerivedCategoryIso B).hom.app _ = 𝟙 (CotangentComplex A B) := by
-  simpa only [map_def, TauCeti.restrictScalarsIdMapDerivedCategoryIso_def,
-    NatIso.mapDerivedCategoryToId_hom, NatTrans.comp_app, CotangentComplex] using
+/-- The identity square induces the identity of the cotangent complex, up to the comparison of
+restriction of scalars along the identity with the identity. -/
+@[simp]
+lemma map_id :
+    map (RingHom.id A) (RingHom.id B) (by rw [RingHom.id_comp, RingHom.comp_id]) =
+      (restrictScalarsIdMapDerivedCategoryIso B).inv.app (CotangentComplex A B) := by
+  rw [← cancel_mono ((restrictScalarsIdMapDerivedCategoryIso B).hom.app (CotangentComplex A B)),
+    Iso.inv_hom_id_app]
+  simpa only [map_def, restrictScalarsIdMapDerivedCategoryIso_def,
+    NatIso.mapDerivedCategoryToId_hom, NatTrans.comp_app, Functor.id_obj, CotangentComplex] using
     Functor.Q_map_comp_mapDerivedCategoryIdIso_hom_app (ModuleCat.restrictScalarsId B).hom _
-      (modelMap_id h)
+      (modelMap_id _)
 
 /-- A composite of commutative squares induces the composite of the morphisms of cotangent
 complexes. -/
-lemma map_comp (h'' : (b'.comp b).comp (algebraMap A B) =
-      (algebraMap A'' B'').comp (a'.comp a)) :
-    map (a'.comp a) (b'.comp b) h'' =
+lemma map_comp :
+    map (a'.comp a) (b'.comp b)
+        (by rw [RingHom.comp_assoc, h, ← RingHom.comp_assoc, h', RingHom.comp_assoc]) =
       map a b h ≫ (ModuleCat.restrictScalars.{u} b).mapDerivedCategory.map (map a' b' h') ≫
-        (Functor.mapDerivedCategoryCompIso (ModuleCat.restrictScalars.{u} b')
-          (ModuleCat.restrictScalars.{u} b)).hom.app _ ≫
-        (NatTrans.mapDerivedCategory (ModuleCat.restrictScalarsComp.{u} b b').inv).app _ :=
-  Functor.Q_map_comp_mapDerivedCategoryFactors_inv_app_eq (ModuleCat.restrictScalarsComp.{u} b b')
-    _ _ _ (modelMap_comp a b h a' b' h' h'')
+        (b.restrictScalarsCompMapDerivedCategoryIso b').inv.app _ := by
+  rw [RingHom.restrictScalarsCompMapDerivedCategoryIso_inv, NatTrans.comp_app]
+  exact Functor.Q_map_comp_mapDerivedCategoryFactors_inv_app_eq
+    (ModuleCat.restrictScalarsComp.{u} b b') _ _ _ (modelMap_comp a b h a' b' h' _)
 
 /-- **The base change morphism of a square.** A commutative square of rings from `A → B` to
-`A' → B'` induces a morphism `L_(B/A) ⊗^L_B B' ⟶ L_(B'/A')`. It is adjoint to `map`; the identity
-and composition laws are stated for `map` (`map_id`, `map_comp`). -/
+`A' → B'` induces a morphism `L_(B/A) ⊗^L_B B' ⟶ L_(B'/A')`. It is adjoint to `map`; its identity
+and composition laws are `baseChangeMap_id` and `baseChangeMap_comp`. -/
 def baseChangeMap :
     (derivedExtendScalars b).obj (CotangentComplex A B) ⟶ CotangentComplex A' B' :=
   ((derivedExtendScalarsAdj b).homEquiv _ _).symm (map a b h)
@@ -446,6 +471,29 @@ def baseChangeMap :
 lemma homEquiv_baseChangeMap :
     (derivedExtendScalarsAdj b).homEquiv _ _ (baseChangeMap a b h) = map a b h :=
   Equiv.apply_symm_apply _ _
+
+/-- **The identity law for the base change morphism.** The identity square induces the
+identification `L_(B/A) ⊗^L_B B ≅ L_(B/A)`. -/
+@[simp]
+lemma baseChangeMap_id :
+    baseChangeMap (RingHom.id A) (RingHom.id B) (by rw [RingHom.id_comp, RingHom.comp_id]) =
+      (derivedExtendScalarsId B).hom.app (CotangentComplex A B) := by
+  apply ((derivedExtendScalarsAdj (RingHom.id B)).homEquiv _ _).injective
+  exact (homEquiv_baseChangeMap ..).trans
+    (map_id.trans (homEquiv_derivedExtendScalarsId_hom_app ..).symm)
+
+/-- **The composition law for the base change morphism.** Through the identification of
+`L_(B/A) ⊗^L_B B''` with `(L_(B/A) ⊗^L_B B') ⊗^L_(B') B''`, the morphism induced by a composite
+square is the base change of the morphism induced by the first square, followed by the morphism
+induced by the second. -/
+lemma baseChangeMap_comp :
+    baseChangeMap (a'.comp a) (b'.comp b)
+        (by rw [RingHom.comp_assoc, h, ← RingHom.comp_assoc, h', RingHom.comp_assoc]) =
+      (derivedExtendScalarsComp b b').hom.app (CotangentComplex A B) ≫
+        (derivedExtendScalars b').map (baseChangeMap a b h) ≫ baseChangeMap a' b' h' := by
+  apply ((derivedExtendScalarsAdj (b'.comp b)).homEquiv _ _).injective
+  rw [homEquiv_derivedExtendScalarsComp_hom_app_comp]
+  simp only [homEquiv_baseChangeMap, map_comp a b h a' b' h']
 
 /-- The `B'`-linear map of complexes adjoint to `modelMap`, in degree `-n` the map
 `B' ⊗_B (B ⊗_(P_n) Ω_(P_n/A)) ⟶ B' ⊗_(P'_n) Ω_(P'_n/A')`. -/

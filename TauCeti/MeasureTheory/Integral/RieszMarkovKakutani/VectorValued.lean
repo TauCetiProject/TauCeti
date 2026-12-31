@@ -155,7 +155,7 @@ private lemma apply_eq_integral_testCLM (f : C_c(Ω, F)) :
     L f = ∫ x, polarDensity (testCLM hL) x (f x) ∂massMeasure (testCLM hL) := by
   have hT := hasLocallyFiniteMass_testCLM hL
   have hτ : ∀ᵐ x ∂massMeasure (testCLM hL), ‖polarDensity (testCLM hL) x‖ ≤ 1 :=
-    (ae_norm_polarDensity_eq_one hT).mono fun _ hx => hx.le
+    ae_norm_polarDensity_eq_one.mono fun _ hx => hx.le
   have hτm := (measurable_polarDensity (T := testCLM hL)).aestronglyMeasurable
     (μ := massMeasure (testCLM hL))
   -- A compact `K ⊆ Ω` containing the supports of `f` and of test fields approximating it.
@@ -226,7 +226,7 @@ private lemma massMeasure_testCLM_eq_iSup {U : Set Ω} (hU : IsOpen U) :
     rwa [CompactlySupportedContinuousMap.coe_neg, tsupport_neg]
   · rw [apply_eq_integral_testCLM hL f]
     exact (Real.ofReal_le_eNorm _).trans (enorm_integral_apply_le_measure
-      ((ae_norm_polarDensity_eq_one hT).mono fun _ hx => hx.le) hU.measurableSet
+      (ae_norm_polarDensity_eq_one.mono fun _ hx => hx.le) hU.measurableSet
       ((subset_tsupport f).trans hfU) hf)
 
 /-- **The Riesz representation theorem for vector fields.** A linear functional `L` on the
@@ -243,7 +243,7 @@ theorem exists_apply_eq_integral_dual :
       ∀ U : Set Ω, IsOpen U → μ U =
         ⨆ (f : C_c(Ω, F)) (_ : tsupport f ⊆ U) (_ : ∀ x, ‖f x‖ ≤ 1), ENNReal.ofReal (L f) :=
   ⟨massMeasure (testCLM hL), polarDensity (testCLM hL), inferInstance, measurable_polarDensity,
-    ae_norm_polarDensity_eq_one (hasLocallyFiniteMass_testCLM hL), apply_eq_integral_testCLM hL,
+    ae_norm_polarDensity_eq_one, apply_eq_integral_testCLM hL,
     fun _ hU => massMeasure_testCLM_eq_iSup hL hU⟩
 
 end Representation

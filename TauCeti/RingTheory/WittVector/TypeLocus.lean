@@ -11,8 +11,10 @@ public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 public import TauCeti.RingTheory.FittingIdeal.Basic
 import Mathlib.RingTheory.WittVector.Complete
+import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.RingTheory.FittingIdeal.Length
 import TauCeti.RingTheory.FittingIdeal.QuotientSMulTop
+import TauCeti.RingTheory.Length.SMulTop
 
 /-!
 # The locus of Witt modules of type at most `μ`
@@ -54,9 +56,14 @@ No hypothesis on `R` is needed: the points only have to be taken with perfect re
 
 * `TauCeti.wittTypeLeIdeal_baseChange`: for a ring map `f : R → R'`, the ideal of
   `W(R') ⊗[W(R)] Q` is the image under `f` of the ideal of `Q`.
+* `TauCeti.wittTypeLeIdeal_le_ker_iff_le_length`: a ring map `φ : R → K` to a perfect field kills
+  `wittTypeLeIdeal p R Q μ` exactly when `W(K) ⊗ Q ⧸ p ^ k` has length at least
+  `∑ j, min k (μ j)` for all `k`.
 * `TauCeti.wittTypeLeIdeal_le_ker_iff`: for a ring map `φ : R → K` to a perfect field with
   `W(K) ⊗ Q ≃ ∏ l, W(K) ⧸ p ^ ν l`, `φ` kills `wittTypeLeIdeal p R Q μ` exactly when
   `∑ j, min k (μ j) ≤ ∑ l, min k (ν l)` for all `k`.
+* `TauCeti.wittTypeLeIdeal_unit_le_ker_iff`: for the one-element family `N`, the ideal cuts out the
+  points where `Q` has length at least `N`.
 * `TauCeti.mem_zeroLocus_wittTypeLeIdeal_iff_dominates`: among the points where `Q` has total
   length `∑ j, μ j`, those of type at most `μ` in the dominance order form the closed set
   `V(wittTypeLeIdeal p R Q μ)`.
@@ -141,6 +148,43 @@ theorem wittTypeLeIdeal_baseChange {R' : Type*} [CommRing R'] (f : R →+* R')
 variable {K : Type*} [Field K] [CharP K p] [PerfectRing K p]
   [Algebra (WittVector p R) (WittVector p K)]
 
+/-- **A perfect point kills `wittTypeLeIdeal p R Q μ` exactly when the truncations of `Q` there are
+long.** Let `φ : R → K` be a ring map to a perfect field of characteristic `p`, with `W(φ)` the
+algebra map `W(R) → W(K)`. Then `φ` kills `wittTypeLeIdeal p R Q μ` exactly when
+`W(K) ⊗ Q ⧸ p ^ k` has length at least `∑ j, min k (μ j)` for every `k`. -/
+theorem wittTypeLeIdeal_le_ker_iff_le_length (φ : R →+* K)
+    (hφ : algebraMap (𝕎 R) (𝕎 K) = map φ) :
+    wittTypeLeIdeal p R Q μ ≤ RingHom.ker φ ↔ ∀ k, (∑ j, min k (μ j) : ℕ) ≤
+      Module.length (𝕎 K) ((𝕎 K ⊗[𝕎 R] Q) ⧸
+        (maximalIdeal (𝕎 K) ^ k • ⊤ : Submodule (𝕎 K) (𝕎 K ⊗[𝕎 R] Q))) := by
+  have hpK : Irreducible (p : 𝕎 K) := WittVector.irreducible p
+  have hmax : maximalIdeal (𝕎 K) = Ideal.span {(p : 𝕎 K)} :=
+    (IsDiscreteValuationRing.irreducible_iff_uniformizer _).1 hpK
+  have hI : (Ideal.span {(p : 𝕎 R)}).map (algebraMap (𝕎 R) (𝕎 K)) = maximalIdeal (𝕎 K) := by
+    rw [Ideal.map_span, Set.image_singleton, map_natCast, hmax]
+  rw [wittTypeLeIdeal_le_iff]
+  refine forall_congr' fun k ↦ ?_
+  -- The quotient by `p ^ k` has finite length `n`.
+  have hfin : IsFiniteLength (𝕎 K) ((𝕎 K ⊗[𝕎 R] Q) ⧸
+      (maximalIdeal (𝕎 K) ^ k • ⊤ : Submodule (𝕎 K) (𝕎 K ⊗[𝕎 R] Q))) := by
+    refine isFiniteLength_of_nonZeroDivisor_mem_annihilator (x := (p ^ k : 𝕎 K))
+      (Module.mem_annihilator.mpr fun x ↦ ?_)
+      (mem_nonZeroDivisors_of_ne_zero (pow_ne_zero k hpK.ne_zero))
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+    exact (Submodule.Quotient.mk_eq_zero _).mpr (Submodule.smul_mem_smul
+      (Ideal.pow_mem_pow (hmax ▸ Ideal.mem_span_singleton_self _) k) Submodule.mem_top)
+  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (length_ne_top_iff.mpr hfin)
+  -- The image in `W(K)` of `Fitt₀(Q ⧸ p ^ k Q)` is `p ^ n W(K)`.
+  have hfit : (fittingIdeal (𝕎 R)
+      (Q ⧸ (Ideal.span {(p : 𝕎 R)} ^ k • ⊤ : Submodule (𝕎 R) Q)) 0).map (map φ) =
+        Ideal.span {(p ^ n : 𝕎 K)} := by
+    rw [← hφ, ← fittingIdeal_baseChange_quotient_smul_top, Ideal.map_pow, hI,
+      fittingIdeal_zero_eq_maximalIdeal_pow_of_length_eq hn.symm, hmax, Ideal.span_singleton_pow]
+  rw [← hn, Nat.cast_le, ← pow_dvd_pow_iff hpK.ne_zero hpK.not_isUnit,
+    ← Ideal.span_singleton_le_span_singleton, ← hfit, Ideal.map_le_iff_le_comap]
+  refine forall₂_congr fun a _ ↦ ?_
+  simp [mem_span_p_pow_iff_le_coeff_eq_zero, map_coeff]
+
 /-- **A perfect point kills `wittTypeLeIdeal p R Q μ` exactly when
 `∑ j, min k (μ j) ≤ ∑ l, min k (ν l)` for all `k`, where `ν` is the type of `Q` there.** Let
 `φ : R → K` be a ring map to a perfect field of characteristic `p`, with `W(φ)` the algebra map
@@ -152,23 +196,24 @@ theorem wittTypeLeIdeal_le_ker_iff (φ : R →+* K) (hφ : algebraMap (𝕎 R) (
     {κ : Type*} [Fintype κ] {ν : κ → ℕ}
     (f : 𝕎 K ⊗[𝕎 R] Q ≃ₗ[𝕎 K] ∀ l, 𝕎 K ⧸ maximalIdeal (𝕎 K) ^ ν l) :
     wittTypeLeIdeal p R Q μ ≤ RingHom.ker φ ↔ ∀ k, ∑ j, min k (μ j) ≤ ∑ l, min k (ν l) := by
-  have hpK : Irreducible (p : 𝕎 K) := WittVector.irreducible p
-  have hmax : maximalIdeal (𝕎 K) = Ideal.span {(p : 𝕎 K)} :=
-    (IsDiscreteValuationRing.irreducible_iff_uniformizer _).1 hpK
-  have hI : (Ideal.span {(p : 𝕎 R)}).map (algebraMap (𝕎 R) (𝕎 K)) = maximalIdeal (𝕎 K) := by
-    rw [Ideal.map_span, Set.image_singleton, map_natCast, hmax]
-  -- The image in `W(K)` of `Fitt₀(Q ⧸ p ^ k Q)` is `p ^ (∑ l, min k (ν l)) W(K)`.
-  have hfit (k : ℕ) : (fittingIdeal (𝕎 R)
-      (Q ⧸ (Ideal.span {(p : 𝕎 R)} ^ k • ⊤ : Submodule (𝕎 R) Q)) 0).map (map φ) =
-        Ideal.span {(p ^ ∑ l, min k (ν l) : 𝕎 K)} := by
-    rw [← hφ, ← fittingIdeal_baseChange_quotient_smul_top, Ideal.map_pow, hI,
-      fittingIdeal_zero_quotient_pow_maximalIdeal_smul_top f k, hmax, Ideal.span_singleton_pow]
-  rw [wittTypeLeIdeal_le_iff]
-  refine forall_congr' fun k ↦ ?_
-  rw [← pow_dvd_pow_iff hpK.ne_zero hpK.not_isUnit,
-    ← Ideal.span_singleton_le_span_singleton, ← hfit k, Ideal.map_le_iff_le_comap]
-  refine forall₂_congr fun a _ ↦ ?_
-  simp [mem_span_p_pow_iff_le_coeff_eq_zero, map_coeff]
+  simp_rw [wittTypeLeIdeal_le_ker_iff_le_length φ hφ,
+    IsDiscreteValuationRing.length_quotient_pow_maximalIdeal_smul_top f, Nat.cast_le]
+
+/-- **The locus where a Witt module has length at least `N` is closed.** Let `φ : R → K` be a ring
+map to a perfect field of characteristic `p`, with `W(φ)` the algebra map `W(R) → W(K)`. Then `φ`
+kills `wittTypeLeIdeal p R Q (fun _ : Unit ↦ N)` exactly when `W(K) ⊗ Q` has length at least `N`,
+possibly infinite. -/
+theorem wittTypeLeIdeal_unit_le_ker_iff (φ : R →+* K) (hφ : algebraMap (𝕎 R) (𝕎 K) = map φ)
+    (N : ℕ) :
+    wittTypeLeIdeal p R Q (fun _ : Unit ↦ N) ≤ RingHom.ker φ ↔
+      N ≤ Module.length (𝕎 K) (𝕎 K ⊗[𝕎 R] Q) := by
+  simp_rw [wittTypeLeIdeal_le_ker_iff_le_length φ hφ, Fintype.sum_unique]
+  refine ⟨fun h ↦ ?_, fun h k ↦ ?_⟩
+  · simpa using (h N).trans (length_le_of_surjective _ (Submodule.mkQ_surjective _))
+  · refine le_trans ?_ (Ideal.min_length_le_length_quotient_pow_smul_top
+      (IsNoetherian.noetherian _) (ringJacobson_eq_maximalIdeal _).ge k)
+    rw [Nat.mono_cast.map_min]
+    exact min_le_min_left _ h
 
 /-- **The locus of type at most `μ` is closed in the locus of total length `∑ j, μ j`.** Let `x`
 be a point of `Spec R` and `φ : R → K` a ring map to a perfect field of characteristic `p` with

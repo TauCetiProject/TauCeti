@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Endomorphism
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Basic
 
@@ -41,6 +42,8 @@ first projection relates `y` to its translates by points of `X`.
 * `TauCeti.MonObj.mulLeft x`: left multiplication by `x` on a monoid object, as a morphism
   `G ⟶ G`.
 * `TauCeti.leftTranslation x`: left translation by `x`, as an isomorphism `G ≅ G`.
+* `TauCeti.leftTranslationHom`: left translation, as a group homomorphism from the global points
+  of `G` to `Aut G`; it is injective (`TauCeti.leftTranslationHom_injective`).
 * `TauCeti.leftTranslationProd φ`: left translation by a point `φ : Y ⟶ G`, as an isomorphism
   `G ⊗ Y ≅ G ⊗ Y`.
 * `TauCeti.rightTranslationProd φ`: right translation by a point `φ : Y ⟶ G`, as an isomorphism
@@ -60,6 +63,8 @@ first projection relates `y` to its translates by points of `X`.
   by `x` sends `1` to `x`, so it is the identity morphism if and only if `x = 1`.
 * `TauCeti.leftTranslation_hom_comp`: a homomorphism `i` intertwines translation by `x` with
   translation by `x ≫ i`.
+* `TauCeti.exists_comp_leftTranslation_hom_left_eq_iff`: over a base `S`, a point `p` factors
+  through the translate of a morphism `f` by `x` if and only if `x⁻¹ * p` factors through `f`.
 * `TauCeti.lift_comp_leftTranslationProd_hom`: translation by `φ` sends a point `(a, b)` of
   `G ⊗ Y` to `((b ≫ φ) * a, b)`.
 * `TauCeti.leftTranslationProd_hom_comp_whiskerRight`: a homomorphism `i` intertwines translation
@@ -68,11 +73,15 @@ first projection relates `y` to its translates by points of `X`.
   right translation.
 * `TauCeti.GrpObj.lift_comp_universalShift`: the universal shift on points with values in an
   object.
+* `TauCeti.GrpObj.isPullback_universalShift`: for a group object, the universal shift of `c` is the
+  base change of `c` along `(y, z) ↦ y⁻¹ * z`.
 * `TauCeti.GrpObj.map_universalShift_comp_prodComparison`: compatibility with monoidal functors.
 * `TauCeti.comp_rightTranslationAlong` and `TauCeti.lift_comp_rightTranslationAlong`: right
   translation along `c` on points with values in an object; it sends `(y, x)` to `y * c x`.
 * `TauCeti.rightTranslationAlong_comp_of_comp_eq_one`: a homomorphism that kills `c` is constant
   along translations by `c`.
+* `CategoryTheory.Functor.map_rightTranslationAlong`: compatibility of translation along `c` with
+  monoidal functors.
 
 ## References
 
@@ -202,11 +211,42 @@ theorem leftTranslation_hom_pow (x : 𝟙_ C ⟶ G) (n : ℕ) :
     apply End.ext
     rw [pow_succ, ih, End.mul_asHom, leftTranslation_hom_comp_leftTranslation_hom, pow_succ]
 
+/-- **Left translation as a group homomorphism** from the global points of `G` to the automorphisms
+of `G`: translation by `x * y` is translation by `y` followed by translation by `x`. -/
+noncomputable def leftTranslationHom : (𝟙_ C ⟶ G) →* Aut G where
+  toFun x := .of (leftTranslation x)
+  map_one' := Aut.ext (Iso.ext leftTranslation_one_hom)
+  map_mul' x y := Aut.ext (Iso.ext (leftTranslation_hom_comp_leftTranslation_hom y x).symm)
+
+/-- The automorphism `leftTranslationHom x` is the translation by `x`. -/
+@[simp]
+theorem leftTranslationHom_apply_asIso (x : 𝟙_ C ⟶ G) :
+    (leftTranslationHom x).asIso = leftTranslation x := by
+  unfold leftTranslationHom
+  rfl
+
+/-- Distinct global points give distinct translations: translation by `x` sends the unit point to
+`x`. -/
+theorem leftTranslationHom_injective : Function.Injective (leftTranslationHom (G := G)) :=
+  fun x y h ↦ by simpa using congrArg (fun a : Aut G ↦ (1 : 𝟙_ C ⟶ G) ≫ a.asIso.hom) h
+
 /-- A homomorphism of group objects `i : H ⟶ G` intertwines translation by a point `x` of `H` with
 translation by its image `x ≫ i`. -/
 theorem leftTranslation_hom_comp {H : C} [GrpObj H] (i : H ⟶ G) [IsMonHom i] (x : 𝟙_ C ⟶ H) :
     (leftTranslation x).hom ≫ i = i ≫ (leftTranslation (x ≫ i)).hom :=
   MonObj.mulLeft_comp i x
+
+/-- **Factorization through a translate**: let `G` be a group object over `S`, and `f : X ⟶ G` a
+morphism of the underlying objects. A `T`-point `p` of `G` factors through the translate of `f` by a
+global point `x` exactly when `x⁻¹ * p` factors through `f`. -/
+theorem exists_comp_leftTranslation_hom_left_eq_iff {C : Type*} [Category* C] {S : C}
+    [CartesianMonoidalCategory (Over S)] {G T : Over S} [GrpObj G] {X : C}
+    (f : X ⟶ G.left) (x : 𝟙_ (Over S) ⟶ G) (p : T ⟶ G) :
+    (∃ q : T.left ⟶ X, q ≫ f ≫ (leftTranslation x).hom.left = p.left) ↔
+      ∃ q : T.left ⟶ X, q ≫ f = ((toUnit T ≫ x)⁻¹ * p).left := by
+  have h : ((toUnit T ≫ x)⁻¹ * p).left ≫ (leftTranslation x).hom.left = p.left := by
+    rw [← Over.comp_left, comp_leftTranslation_hom, mul_inv_cancel_left]
+  simp only [← h, ← Category.assoc, cancel_mono]
 
 /-! ### Translation by a point with values in an object -/
 
@@ -399,6 +439,17 @@ theorem lift_comp_universalShift {T : C} (y : T ⟶ G) (x : T ⟶ X) (c : X ⟶ 
     lift y x ≫ universalShift c = lift y (y * x ≫ c) := by
   ext <;> simp
 
+/-- For a group object `G`, the universal shift `(y, x) ↦ (y, y * c x)` is the base change of `c`
+along `(y, z) ↦ y⁻¹ * z`. So it has every property of `c` that is stable under base change. -/
+theorem isPullback_universalShift {G : C} [GrpObj G] (c : X ⟶ G) :
+    IsPullback (universalShift c) (snd G X) ((fst G G)⁻¹ * snd G G) c := by
+  refine IsPullback.mk' ?_ (fun T f g h₁ h₂ ↦ ?_) fun T a b hab ↦ ⟨lift (a ≫ fst G G) b, ?_, ?_⟩
+  · simp [MonObj.comp_mul, GrpObj.comp_inv, rightTranslationAlong_def]
+  · exact CartesianMonoidalCategory.hom_ext _ _ (by simpa using h₁ =≫ fst G G) h₂
+  · rw [lift_comp_universalShift, ← hab]
+    ext <;> simp [MonObj.comp_mul, GrpObj.comp_inv]
+  · exact lift_snd _ _
+
 /-- The universal shift of the trivial morphism is the diagonal shift `(y, x) ↦ (y, y)`. -/
 @[simp]
 theorem universalShift_one : universalShift (1 : X ⟶ G) = lift (fst G X) (fst G X) := by
@@ -416,3 +467,19 @@ theorem map_universalShift_comp_prodComparison {D : Type u'} [Category.{v'} D]
   ext <;> simp [Functor.map_mul]
 
 end TauCeti.GrpObj
+
+namespace CategoryTheory.Functor
+
+open TauCeti
+
+open scoped Obj in
+/-- A monoidal functor carries right translation along `c` to right translation along `F.map c`,
+through the product comparison map, where `F.obj G` carries the image monoid structure. -/
+@[reassoc]
+theorem map_rightTranslationAlong {C D : Type*} [Category C] [CartesianMonoidalCategory C]
+    [Category D] [CartesianMonoidalCategory D] (F : C ⥤ D) [F.Monoidal] {X G : C} [MonObj G]
+    (c : X ⟶ G) :
+    F.map (rightTranslationAlong c) = prodComparison F G X ≫ rightTranslationAlong (F.map c) := by
+  simp [rightTranslationAlong_def, Functor.map_mul, MonObj.comp_mul]
+
+end CategoryTheory.Functor

@@ -14,6 +14,8 @@ public import Mathlib.RingTheory.Ideal.Maximal
 public import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.Data.Fintype.Order
 import TauCeti.Algebra.Module.LinearMap.Defs
+import TauCeti.LinearAlgebra.Alternating.Conormal.Basic
+import TauCeti.LinearAlgebra.Alternating.Curry
 import TauCeti.LinearAlgebra.LinearIndependent.Cons
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
 import TauCeti.LinearAlgebra.Span.Basic
@@ -55,8 +57,10 @@ by vectors of that submodule does not change the product.
 * `exteriorPower.mem_span_ιMulti`: every element of `⋀[R]^n M` is in the span of the
   decomposable vectors.
 * `exteriorPower.coe_ιMulti_two`: in the exterior algebra, `m ∧ a` is the product `ι m * ι a`.
+* `TauCeti.exteriorPower.subsingleton_of_le`: if `⋀ᵏ M = 0`, then `⋀ⁱ M = 0` for `i ≥ k`.
 * `exteriorPower.eq_zero_of_finrank_lt` states that every element of `⋀[R]^d M` is zero when
-  `Module.finrank R M < d`.
+  `Module.finrank R M < d`; over a nontrivial ring this characterises the vanishing exterior
+  powers (`exteriorPower.subsingleton_iff_finrank_lt`).
 * `exteriorPower.instProjective`: exterior powers of projective modules are projective.
 * `exteriorPower.fromTensorPower_comp_toTensorPower`: antisymmetrizing and projecting back is
   multiplication by `n!`, whence `exteriorPower.toTensorPower_injective`.
@@ -105,6 +109,14 @@ by vectors of that submodule does not change the product.
 * `Submodule.ιMulti_eq_of_sub_mem`: in a torsion-free exterior power over a domain, an exterior
   product with at least `rank P` factors in a finitely generated submodule `P` is unchanged when
   its other factors are moved by vectors of `P`.
+* `LinearMap.ιMulti_comp_mul_ι_eq_zero` and `LinearMap.ιMulti_comp_mul_ιMulti_eq_zero`: if
+  `⋀ⁿ⁺¹ f = 0`, a wedge of `n` vectors in the image of `f` followed by other factors, one of which
+  lies in the image of `f`, vanishes.
+* `LinearMap.ιMulti_append_eq_of_sub_mem_range`: if `⋀ⁿ⁺¹ f = 0`, wedges with `n` factors from the
+  image of `f` followed by other factors depend on the other factors only modulo the image of `f`.
+  The same holds for products in the exterior algebra with the factors from the image of `f` last
+  (`LinearMap.ιMulti_mul_ιMulti_comp_eq_of_sub_mem_range`), also after negating them and moving
+  them across further factors (`LinearMap.ιMulti_mul_ιMulti_neg_comp_mul_eq_of_sub_mem_range`).
 * `exteriorPower.toTensorPower_comp_map` and `exteriorPower.map_comp_fromTensorPower`: the
   antisymmetrization and the canonical surjection are natural in the module.
 * `TauCeti.ExteriorAlgebra.ιMulti_comp_cast`: an exterior product in the exterior algebra is
@@ -121,10 +133,13 @@ by vectors of that submodule does not change the product.
   `j` vectors commute up to the scalar sign `(-1) ^ (j * i)`, and so do all elements of `⋀ⁱ M`
   and `⋀ʲ M` (`TauCeti.ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem`), also in front of a
   further factor (`ExteriorAlgebra.ιMulti_mul_ιMulti_mul_eq_neg_one_pow_smul`); elements of
-  even degree are central (`TauCeti.ExteriorAlgebra.mem_center_of_mem_of_even`).
+  even degree are central (`TauCeti.ExteriorAlgebra.mem_center_of_mem_of_even`); negating `n`
+  vectors multiplies their exterior product by `(-1) ^ n` (`TauCeti.ExteriorAlgebra.ιMulti_neg`).
 * `TauCeti.ExteriorAlgebra.exteriorPower_map_map`: the image of `⋀ⁿ M` in the exterior algebra
   under the map induced by `f` is the `n`th power of the degree-one image of `f`; in particular
   that map preserves the exterior degree (`LinearMap.exteriorAlgebra_map_mem_exteriorPower`).
+* `exteriorPower.map_subtype_range_map`: inside the exterior algebra, the image of the map `⋀ⁿ f` is
+  the `n`th power of the degree-one image of `f`.
 * `TauCeti.ExteriorAlgebra.ι_mem_exteriorPower_one` and
   `TauCeti.ExteriorAlgebra.ι_ιInv_of_mem_exteriorPower_one`: the first exterior power consists of
   the vectors, and `ExteriorAlgebra.ιInv` recovers the vector from its image.
@@ -133,6 +148,8 @@ by vectors of that submodule does not change the product.
   `v ↦ m ∧ v` with values in degree `n + 1`; it squares to zero
   (`TauCeti.ExteriorAlgebra.wedgeLeft_comp_wedgeLeft`), and
   `TauCeti.ExteriorAlgebra.wedgeLeftₗ` is exterior multiplication as a bilinear map.
+* `TauCeti.ExteriorAlgebra.ι_mul_coe_map_eq_zero`: if `⋀ⁿ⁺¹ M` vanishes, then left multiplication
+  by `f m` kills the image of `⋀ⁿ M` under a linear map `f`.
 * `TauCeti.ExteriorAlgebra.exists_ne_zero_wedgeLeft_eq_zero`: over a field, exterior
   multiplication by a nonzero vector kills a nonzero `(k + 1)`-vector when `k < dim V`.
 * `TauCeti.ExteriorAlgebra.ι_mul_ι_mem_exteriorPower_two`: a product of two vectors lies in
@@ -218,6 +235,14 @@ theorem eq_zero_of_finrank_lt (d : ℕ) (h : Module.finrank R M < d) (x : ⋀[R]
     · exact exteriorPower.subsingleton_of_span_eq_top_of_card_lt (Module.finBasis R M)
         (Module.finBasis R M).span_eq d (by simpa using h)
   exact Subsingleton.elim x 0
+
+/-- Over a nontrivial ring, an exterior power of a finite free module vanishes exactly above the
+rank of the module. -/
+theorem subsingleton_iff_finrank_lt [Nontrivial R] {d : ℕ} :
+    Subsingleton (⋀[R]^d M) ↔ Module.finrank R M < d := by
+  refine ⟨fun _ ↦ ?_, fun h ↦ ⟨fun x y ↦ by rw [eq_zero_of_finrank_lt d h x,
+    eq_zero_of_finrank_lt d h y]⟩⟩
+  rw [← Nat.choose_eq_zero_iff, ← exteriorPower.finrank_eq, Module.finrank_zero_of_subsingleton]
 
 end Vanishing
 
@@ -927,6 +952,14 @@ theorem _root_.ExteriorAlgebra.ιMulti_mul_ιMulti_mul_eq_neg_one_pow_smul {i j 
   rw [← mul_assoc, TauCeti.ExteriorAlgebra.ιMulti_mul_ιMulti_eq_neg_one_pow_smul, smul_mul_assoc,
     mul_assoc]
 
+/-- The exterior product of the negatives of `n` vectors is `(-1) ^ n` times their exterior
+product. -/
+theorem ιMulti_neg {n : ℕ} (v : Fin n → M) :
+    _root_.ExteriorAlgebra.ιMulti R n (-v) =
+      (-1 : R) ^ n • _root_.ExteriorAlgebra.ιMulti R n v := by
+  simpa only [Pi.neg_def, neg_one_smul, Finset.prod_const, Finset.card_univ, Fintype.card_fin] using
+    (_root_.ExteriorAlgebra.ιMulti R n).map_smul_univ (fun _ ↦ (-1 : R)) v
+
 /-- Prepending a vector `m` to a pure wedge `v₀ ∧ ⋯ ∧ vₙ₋₁` in `ExteriorAlgebra R M` yields the
 pure wedge of `Fin.cons m v`. -/
 theorem _root_.ExteriorAlgebra.ι_mul_ιMulti (m : M) {n : ℕ} (v : Fin n → M) :
@@ -941,6 +974,14 @@ theorem exteriorPower_map_map (n : ℕ) (f : M →ₗ[R] N) :
       ((LinearMap.range f).map (_root_.ExteriorAlgebra.ι R)) ^ n := by
   rw [_root_.ExteriorAlgebra.exteriorPower, Submodule.map_pow,
     _root_.ExteriorAlgebra.ι_range_map_map]
+
+/-- Inside the exterior algebra of `N`, the image of `⋀ⁿ f : ⋀ⁿ M → ⋀ⁿ N` for a linear map
+`f : M → N` is the `n`th power of the degree-one image of the range of `f`. -/
+theorem _root_.exteriorPower.map_subtype_range_map (n : ℕ) (f : M →ₗ[R] N) :
+    (LinearMap.range (exteriorPower.map n f)).map (⋀[R]^n N).subtype =
+      ((LinearMap.range f).map (_root_.ExteriorAlgebra.ι R)) ^ n := by
+  rw [← LinearMap.range_comp, exteriorPower.subtype_comp_map_eq, LinearMap.range_comp,
+    Submodule.range_subtype, exteriorPower_map_map]
 
 /-- The map of exterior algebras induced by a linear map preserves the exterior degree: it carries
 `⋀ⁿ M` into `⋀ⁿ N`. -/
@@ -1000,6 +1041,17 @@ theorem ι_mul_mem_exteriorPower (m : M) {n : ℕ} {x : _root_.ExteriorAlgebra R
     _root_.ExteriorAlgebra.ι R m * x ∈ ⋀[R]^(n + 1) M := by
   rw [_root_.ExteriorAlgebra.exteriorPower, pow_succ']
   exact Submodule.mul_mem_mul (LinearMap.mem_range_self _ m) hx
+
+/-- If `⋀ⁿ⁺¹ M` vanishes, then `ι (f m) * x = 0` for every `x` in the image of `⋀ⁿ M` under a
+linear map `f`. -/
+theorem ι_mul_coe_map_eq_zero {n : ℕ} [Subsingleton (⋀[R]^(n + 1) M)] (f : M →ₗ[R] N) (m : M)
+    (x : ⋀[R]^n M) :
+    _root_.ExteriorAlgebra.ι R (f m) * (exteriorPower.map n f x : _root_.ExteriorAlgebra R N) =
+      0 := by
+  have h0 : _root_.ExteriorAlgebra.ι R m * (x : _root_.ExteriorAlgebra R M) = 0 :=
+    congrArg Subtype.val
+      (Subsingleton.elim (⟨_, ι_mul_mem_exteriorPower m x.property⟩ : ⋀[R]^(n + 1) M) 0)
+  rw [exteriorPower.coe_map, ← _root_.ExteriorAlgebra.map_apply_ι, ← map_mul, h0, map_zero]
 
 /-- The product `ι m₁ ι m₂` of two vectors lies in the second exterior power. -/
 theorem ι_mul_ι_mem_exteriorPower_two (m₁ m₂ : M) :
@@ -1149,6 +1201,13 @@ theorem _root_.exteriorPower.not_finite_of_not_finite {R V : Type*} [CommRing R]
   have := Module.Finite.finite_basis (b.exteriorPower n)
   exact not_finite (Set.powersetCard I n)
 
+/-- If the `k`th exterior power of a module vanishes, so do the higher ones. -/
+theorem subsingleton_of_le [CommRing R] [AddCommGroup M] [Module R M] {k i : ℕ}
+    [h : Subsingleton (⋀[R]^k M)] (hi : k ≤ i) : Subsingleton (⋀[R]^i M) := by
+  rw [Submodule.subsingleton_iff_eq_bot, _root_.ExteriorAlgebra.exteriorPower,
+    ← Submodule.zero_eq_bot] at h ⊢
+  exact pow_eq_zero_of_le hi h
+
 end
 
 variable {K : Type*} [Field K] {V W : Type*} [AddCommGroup V] [Module K V]
@@ -1216,3 +1275,90 @@ theorem span_singleton_ιMulti_eq_top_iff [Module.Finite K V] {n : ℕ}
 end exteriorPower
 
 end TauCeti
+
+/-! ### Exterior products with factors in the image of a linear map -/
+
+namespace LinearMap
+
+variable [CommRing R] [AddCommGroup M] [Module R M] {N : Type*} [AddCommGroup N] [Module R N]
+  {n r : ℕ} (f : M →ₗ[R] N) (hf : exteriorPower.map (n + 1) f = 0) (v : Fin n → M)
+
+include hf
+
+/-- If `⋀ⁿ⁺¹ f = 0`, then `f v₁ ∧ ⋯ ∧ f vₙ ∧ f u = 0`, as the image of `v₁ ∧ ⋯ ∧ vₙ ∧ u`. -/
+theorem ιMulti_comp_mul_ι_eq_zero (u : M) :
+    ExteriorAlgebra.ιMulti R n (f ∘ v) * ExteriorAlgebra.ι R (f u) = 0 := by
+  have hmem : ExteriorAlgebra.ιMulti R n v * ExteriorAlgebra.ι R u ∈ ⋀[R]^(n + 1) M :=
+    SetLike.mul_mem_graded (ExteriorAlgebra.ιMulti_range R n (Set.mem_range_self v))
+      (TauCeti.ExteriorAlgebra.ι_mem_exteriorPower_one u)
+  simpa using congrArg Subtype.val (LinearMap.congr_fun hf ⟨_, hmem⟩)
+
+/-- If `⋀ⁿ⁺¹ f = 0`, a wedge `f v₁ ∧ ⋯ ∧ f vₙ ∧ z₁ ∧ ⋯ ∧ zᵣ` in which some `zⱼ` lies in the
+image of `f` vanishes. -/
+theorem ιMulti_comp_mul_ιMulti_eq_zero {z : Fin r → N} {j : Fin r}
+    (hj : z j ∈ LinearMap.range f) :
+    ExteriorAlgebra.ιMulti R n (f ∘ v) * ExteriorAlgebra.ιMulti R r z = 0 := by
+  obtain ⟨u, hu⟩ := hj
+  cases r with
+  | zero => exact j.elim0
+  | succ r =>
+    let g := (LinearMap.mulLeft R (ExteriorAlgebra.ιMulti R n (f ∘ v))).compAlternatingMap
+      (ExteriorAlgebra.ιMulti R (r + 1))
+    have hg : g.curryLeft (f u) = 0 := by
+      ext y
+      simp [g, ExteriorAlgebra.ιMulti_succ_apply, ← mul_assoc,
+        f.ιMulti_comp_mul_ι_eq_zero hf v u]
+    simpa only [g, LinearMap.compAlternatingMap_apply, LinearMap.mulLeft_apply] using
+      AlternatingMap.map_eq_zero_of_curryLeft_eq_zero hg hu.symm
+
+/-- If `⋀ⁿ⁺¹ f = 0`, for instance if `⋀ⁿ⁺¹ M = 0`, the wedge
+`f v₁ ∧ ⋯ ∧ f vₙ ∧ z₁ ∧ ⋯ ∧ zᵣ` depends on the `zⱼ` only modulo the image of `f`. -/
+theorem ιMulti_append_eq_of_sub_mem_range {z z' : Fin r → N}
+    (h : ∀ j, z' j - z j ∈ LinearMap.range f) :
+    exteriorPower.ιMulti R (n + r) (Fin.append (f ∘ v) z') =
+      exteriorPower.ιMulti R (n + r) (Fin.append (f ∘ v) z) := by
+  refine Subtype.ext ?_
+  simp only [exteriorPower.ιMulti_apply_coe, ← ExteriorAlgebra.ιMulti_mul_ιMulti]
+  have hg : (LinearMap.mulLeft R (ExteriorAlgebra.ιMulti R n (f ∘ v))).compAlternatingMap
+      (ExteriorAlgebra.ιMulti R r) ∈
+        (LinearMap.range f).conormalForms (Fin r) (ExteriorAlgebra R N) :=
+    Submodule.mem_conormalForms.2 fun y j hj ↦ by
+      simpa only [LinearMap.compAlternatingMap_apply, LinearMap.mulLeft_apply] using
+        f.ιMulti_comp_mul_ιMulti_eq_zero hf v hj
+  simpa only [LinearMap.compAlternatingMap_apply, LinearMap.mulLeft_apply] using
+    Submodule.conormalForms_apply_eq_of_sub_mem hg h
+
+/-- If `⋀ⁿ⁺¹ f = 0`, for instance if `⋀ⁿ⁺¹ M = 0`, the product
+`z₁ ∧ ⋯ ∧ zᵣ ∧ f v₁ ∧ ⋯ ∧ f vₙ` in the exterior algebra of `N` depends on the `zⱼ` only modulo the
+image of `f`. -/
+theorem ιMulti_mul_ιMulti_comp_eq_of_sub_mem_range {z z' : Fin r → N}
+    (h : ∀ j, z' j - z j ∈ LinearMap.range f) :
+    ExteriorAlgebra.ιMulti R r z' * ExteriorAlgebra.ιMulti R n (f ∘ v) =
+      ExteriorAlgebra.ιMulti R r z * ExteriorAlgebra.ιMulti R n (f ∘ v) := by
+  have h' : ExteriorAlgebra.ιMulti R n (f ∘ v) * ExteriorAlgebra.ιMulti R r z' =
+      ExteriorAlgebra.ιMulti R n (f ∘ v) * ExteriorAlgebra.ιMulti R r z := by
+    simpa only [exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_mul_ιMulti] using
+      congrArg Subtype.val (f.ιMulti_append_eq_of_sub_mem_range hf v h)
+  rw [TauCeti.ExteriorAlgebra.ιMulti_mul_ιMulti_eq_neg_one_pow_smul, h',
+    ← TauCeti.ExteriorAlgebra.ιMulti_mul_ιMulti_eq_neg_one_pow_smul]
+
+open ExteriorAlgebra TauCeti.ExteriorAlgebra in
+/-- If `⋀ⁿ⁺¹ f = 0`, for instance if `⋀ⁿ⁺¹ M = 0`, then for families `z`, `z'` of `r` vectors of `N`
+equal modulo the image of `f` and a family `t` of `k` vectors of `N`, the products in the exterior
+algebra of `N` satisfy `z' ∧ (-f v) ∧ t = (-1) ^ (n * (k + 1)) • (z ∧ t ∧ f v)`: negating the `n`
+vectors `f vᵢ` gives `(-1) ^ n`, and moving them across `t` gives `(-1) ^ (k * n)`. -/
+theorem ιMulti_mul_ιMulti_neg_comp_mul_eq_of_sub_mem_range {k : ℕ}
+    {z z' : Fin r → N} (h : ∀ j, z' j - z j ∈ LinearMap.range f) (t : Fin k → N) :
+    ιMulti R r z' * (ιMulti R n (-(f ∘ v)) * ιMulti R k t) =
+      (-1 : R) ^ (n * (k + 1)) • (ιMulti R r z * ιMulti R k t * ιMulti R n (f ∘ v)) := by
+  calc ιMulti R r z' * (ιMulti R n (-(f ∘ v)) * ιMulti R k t)
+    _ = (-1 : R) ^ n • (ιMulti R r z' * ιMulti R n (f ∘ v) * ιMulti R k t) := by
+      simp only [ιMulti_neg, smul_mul_assoc, mul_smul_comm, mul_assoc]
+    _ = (-1 : R) ^ n • (ιMulti R r z * ιMulti R n (f ∘ v) * ιMulti R k t) := by
+      rw [f.ιMulti_mul_ιMulti_comp_eq_of_sub_mem_range hf v h]
+    _ = _ := by
+      simp only [mul_assoc, ιMulti_mul_ιMulti_eq_neg_one_pow_smul (f ∘ v) t, mul_smul_comm,
+        smul_smul, ← pow_add]
+      rw [show n + k * n = n * (k + 1) by ring]
+
+end LinearMap

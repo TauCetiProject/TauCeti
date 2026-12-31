@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.NonUnitalHom
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
+public import Mathlib.RingTheory.Nilpotent.Defs
 import TauCeti.Algebra.BigOperators.Finset.SumComm
 
 /-!
@@ -19,11 +20,14 @@ homomorphism lemmas for matrix units `Matrix.single i j c`.
 
 ## Main results
 
-* `Matrix.single_eq_smul_single_one` and `Matrix.smul_vecMulVec_single_single`: scaling and
-  outer-product expressions for `Matrix.single i j c`.
+* `Matrix.single_eq_smul_single_one`, `Matrix.vecMulVec_single_single` and
+  `Matrix.smul_vecMulVec_single_single`: scaling and outer-product expressions for
+  `Matrix.single i j c`.
 * `Matrix.single_mul_apply`, `Matrix.mul_single_apply`, `Matrix.single_mul_single_eq_ite`,
   `Matrix.mul_single_mul_apply`, and `Matrix.one_add_single_mul_one_add_single_of_ne`: entrywise
   and algebraic multiplication formulas for matrix units and elementary matrices `1 + c Eᵢⱼ`.
+* `Matrix.single_sq_eq_zero_of_ne` and `Matrix.isNilpotent_single_of_ne`: multiples of off-diagonal
+  matrix units have square zero, hence are nilpotent.
 * `Matrix.not_forall_transpose_mul`: two off-diagonal matrix units witness that transposition does
   not preserve all products of square matrices of size at least two.
 * `Matrix.eq_sum_sum_scalar_mul_single`, `Matrix.piMatrix_eq_sum_single`, and
@@ -32,9 +36,10 @@ homomorphism lemmas for matrix units `Matrix.single i j c`.
   off-diagonal Hermitian block matrices along matrix units.
 * `Matrix.submodule_eq_top_of_single_one_mem`, `Matrix.mem_of_forall_single_mem`, and
   `LinearMap.apply_eq_sum_sum_smul_single`: generation and expansion criteria from matrix units.
-* `Matrix.singleNonUnitalAlgHom` and `Matrix.singleNonUnitalStarRingHom`: the diagonal corner
-  embedding `x ↦ Matrix.single r r x` as a nonunital algebra homomorphism and as a nonunital
-  `⋆`-ring homomorphism.
+* `Matrix.singleNonUnitalAlgHom`, `Matrix.singleNonUnitalStarRingHom` and
+  `Matrix.singleNonUnitalStarAlgHom`: the diagonal corner embedding `x ↦ Matrix.single r r x` as a
+  nonunital algebra homomorphism, as a nonunital `⋆`-ring homomorphism and as a nonunital
+  `⋆`-algebra homomorphism.
 * `Matrix.map_single_mul_map_single` and `Matrix.star_map_single`: products and adjoints of images
   of matrix units under multiplicative/zero-preserving and `⋆`-preserving maps.
 * `Matrix.sum_single_eq_mul_single_one`, `Matrix.mul_mul_single_one`,
@@ -58,6 +63,15 @@ namespace Matrix
 theorem single_eq_smul_single_one {m n R : Type*} [DecidableEq m] [DecidableEq n]
     [MulZeroOneClass R] (i : m) (j : n) (c : R) : single i j c = c • single i j (1 : R) := by
   rw [smul_single, smul_eq_mul, mul_one]
+
+/-- The outer product of two scaled coordinate vectors is a scaled matrix unit. -/
+@[simp]
+theorem vecMulVec_single_single {m n R : Type*} [MulZeroClass R] [DecidableEq m] [DecidableEq n]
+    (i : m) (j : n) (a b : R) :
+    vecMulVec (Pi.single i a) (Pi.single j b) = single i j (a * b) := by
+  ext k l
+  rcases eq_or_ne k i with rfl | hk <;> rcases eq_or_ne l j with rfl | hl <;>
+    simp [vecMulVec_apply, *, Ne.symm]
 
 /-- A scaled outer product of two coordinate vectors is a matrix unit. -/
 theorem smul_vecMulVec_single_single {m n R : Type*} [MulZeroOneClass R]
@@ -106,6 +120,16 @@ theorem one_add_single_mul_one_add_single_of_ne {n R : Type*}
     (1 + single i j c) * (1 + single k l d) = 1 + single i j c + single k l d := by
   rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one,
     Matrix.one_mul, single_mul_single_of_ne (c := c) i j k h d, add_zero, add_right_comm]
+
+/-- A multiple of an off-diagonal matrix unit has square zero. -/
+theorem single_sq_eq_zero_of_ne {n A : Type*} [Fintype n] [DecidableEq n] [Semiring A] {i j : n}
+    (hij : i ≠ j) (c : A) : single i j c ^ 2 = 0 := by
+  rw [pow_two, single_mul_single_of_ne _ _ _ _ hij.symm]
+
+/-- A multiple of an off-diagonal matrix unit is nilpotent. -/
+theorem isNilpotent_single_of_ne {n A : Type*} [Fintype n] [DecidableEq n] [Semiring A] {i j : n}
+    (hij : i ≠ j) (c : A) : IsNilpotent (single i j c) :=
+  ⟨2, single_sq_eq_zero_of_ne hij c⟩
 
 /-- Transposition does not preserve all products of square matrices over a nontrivial semiring
 when there are at least two indices. -/
@@ -231,6 +255,21 @@ def singleNonUnitalStarRingHom (r : n) : A →⋆ₙ+* Matrix n n A where
 @[simp] theorem singleNonUnitalStarRingHom_apply (r : n) (x : A) :
     singleNonUnitalStarRingHom A r x = single r r x := (rfl)
 end SingleStarCorner
+
+section SingleStarAlgCorner
+variable (R A : Type*) {n : Type*} [Monoid R] [NonUnitalNonAssocSemiring A] [StarAddMonoid A]
+  [DistribMulAction R A] [Fintype n] [DecidableEq n]
+
+/-- The diagonal corner embedding `x ↦ Matrix.single r r x` as a nonunital star algebra
+homomorphism. -/
+def singleNonUnitalStarAlgHom (r : n) : A →⋆ₙₐ[R] Matrix n n A where
+  __ := singleNonUnitalAlgHom R r
+  map_star' x := (conjTranspose_single r r x).symm
+
+/-- Evaluating `Matrix.singleNonUnitalStarAlgHom` places its input in the `(r, r)` entry. -/
+@[simp] theorem singleNonUnitalStarAlgHom_apply (r : n) (x : A) :
+    singleNonUnitalStarAlgHom R A r x = single r r x := (rfl)
+end SingleStarAlgCorner
 
 /-- The images of matrix units under a multiplicative zero-preserving map multiply like matrix
 units. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Distance
 public import TauCeti.Topology.MetricSpace.GromovHausdorff.MetricCoupling
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.Topology.EMetricSpace.Basic
 
 /-!
 # Gromov–Hausdorff–Prokhorov distance of spaces with a common parametrization
@@ -26,8 +27,11 @@ with weights, without assuming that distinct labels have distinct images.
 
 * `AEMeasurable.ghpCost_map_le`: the bound for the cost of one explicit metric coupling.
 * `AEMeasurable.ghpEDist_map_le`: the resulting bound on the distance.
-* `AEMeasurable.ghpEDist_map_le_of_denseRange`, `AEMeasurable.ghpDist_le_of_denseRange`: two
-  parametrizations with dense ranges of one measure.
+* `DenseRange.exists_ghpCost_map_map_le`: two parametrizations with dense ranges of one measure,
+  coupled so that the images of each point of `S` are at distance exactly `η`. The distances of the
+  two spaces may be infinite.
+* `AEMeasurable.ghpEDist_map_le_of_denseRange`, `AEMeasurable.ghpDist_le_of_denseRange`: the
+  resulting bounds on the extended and on the real distance.
 * `AEMeasurable.ghpEDist_le_of_approx`: approximate isometries.
 * `Measurable.ghpEDist_le_of_forall_edist_le`: two spaces whose points are, up to `r`, determined by
   labels in a common set.
@@ -68,6 +72,46 @@ private theorem _root_.AEMeasurable.map_apply_le_map_add {m m' : Measure S} {p :
     _ ≤ m'.map q {y | ∃ x ∈ A, f x y < δ} + ε := by
         gcongr
         exact Measure.le_map_apply hq _
+
+/-- **Two dense parametrizations, coupled along their source.** Let the a.e.-measurable maps `p` and
+`q` from one measured space have dense ranges, and let the distances they induce on the source
+differ by at most `2 * η`. Then some metric coupling of the two targets places `p s` at distance `η`
+from `q s` for every `s`, and has cost at most `2 * η` for the two images of the measure. -/
+theorem _root_.DenseRange.exists_ghpCost_map_map_le [PseudoEMetricSpace X] [PseudoEMetricSpace Y]
+    {p : S → X} {q : S → Y} (hpd : DenseRange p) (hqd : DenseRange q) {m : Measure S}
+    (hp : AEMeasurable p m) (hq : AEMeasurable q m) {η : ℝ≥0∞}
+    (hη : ∀ s t, edist (edist (p s) (p t)) (edist (q s) (q t)) ≤ 2 * η) :
+    ∃ (f : X → Y → ℝ≥0∞) (hf : IsMetricCoupling f),
+      (∀ s, f (p s) (q s) = η) ∧ ghpCost hf (m.map p) (m.map q) ≤ 2 * η := by
+  have hf := isMetricCoupling_biInf_of_edist_edist_le (C := range fun s ↦ (p s, q s))
+    (forall_mem_range.2 fun s ↦ forall_mem_range.2 (hη s))
+  have hval (s : S) : ⨅ (c : X × Y) (_ : c ∈ range fun s ↦ (p s, q s)),
+      edist (p s) c.1 + η + edist c.2 (q s) = η :=
+    η.biInf_edist_add_add_edist_eq_of_mem (mem_range_self (f := fun s ↦ (p s, q s)) s)
+  refine ⟨_, hf, hval, ?_⟩
+  let _ := hf.pseudoEMetricSpace
+  have hcross (s : S) : edist (Sum.inl (p s) : X ⊕ Y) (Sum.inr (q s)) ≤ η := by
+    rw [hf.pseudoEMetricSpace_edist_inl_inr, hval]
+  rw [ghpCost_def, two_mul,
+    ← hpd.hausdorffEDist_range_comp hqd hf.isometry_inl.continuous hf.isometry_inr.continuous,
+    measurable_inl.aemeasurable.map_map_of_aemeasurable hp,
+    measurable_inr.aemeasurable.map_map_of_aemeasurable hq]
+  refine add_le_add (hausdorffEDist_le_of_mem_edist
+    (forall_mem_range.2 fun s ↦ ⟨_, mem_range_self s, hcross s⟩)
+    (forall_mem_range.2 fun s ↦ ⟨_, mem_range_self s, (edist_comm _ _).trans_le (hcross s)⟩)) <|
+    m.levyProkhorovEDist_map_le_of_edist_le (measurable_inl.comp_aemeasurable hp)
+      (measurable_inr.comp_aemeasurable hq) (.of_forall hcross)
+
+/-- **Dense parametrizations by one measured space.** If `p` and `q` have dense ranges and induced
+distances differing by at most `2 * η`, the images of one measure under `p` and `q` are at distance
+at most `2 * η`. The distances of the two targets may be infinite. -/
+theorem _root_.AEMeasurable.ghpEDist_map_le_of_denseRange [PseudoEMetricSpace X]
+    [PseudoEMetricSpace Y] {m : Measure S} {p : S → X} {q : S → Y} (hp : AEMeasurable p m)
+    (hq : AEMeasurable q m) (hpd : DenseRange p) (hqd : DenseRange q) {η : ℝ≥0∞}
+    (hη : ∀ s t, edist (edist (p s) (p t)) (edist (q s) (q t)) ≤ 2 * η) :
+    ghpEDist (m.map p) (m.map q) ≤ 2 * η := by
+  obtain ⟨f, hf, -, hcost⟩ := hpd.exists_ghpCost_map_map_le hqd hp hq hη
+  exact (ghpEDist_le_ghpCost hf _ _).trans hcost
 
 variable [PseudoMetricSpace X] [PseudoMetricSpace Y]
 
@@ -111,18 +155,6 @@ theorem _root_.AEMeasurable.ghpEDist_map_le {m m' : Measure S} {p : S → X} {q 
   (ghpEDist_le_ghpCost _ _ _).trans
     (hp.ghpCost_map_le hq (distortion_range_prodMk_le_iff.2 hη) hpr hqr h h')
 
-/-- **Dense parametrizations by one measured space.** If `p` and `q` have dense ranges and induced
-distances differing by at most `2 * η`, the images of one measure under `p` and `q` are at distance
-at most `2 * η`. -/
-theorem _root_.AEMeasurable.ghpEDist_map_le_of_denseRange {m : Measure S} {p : S → X} {q : S → Y}
-    (hp : AEMeasurable p m) (hq : AEMeasurable q m) (hpd : DenseRange p) (hqd : DenseRange q)
-    {η : ℝ≥0∞} (hη : ∀ s t, ENNReal.ofReal |dist (p s) (p t) - dist (q s) (q t)| ≤ 2 * η) :
-    ghpEDist (m.map p) (m.map q) ≤ 2 * η := by
-  refine (hp.ghpEDist_map_le hq hη (r := 0) (ε := 0)
-    (fun x ↦ (mem_closure_iff_infEDist_zero.1 (hpd x)).le)
-    (fun y ↦ (mem_closure_iff_infEDist_zero.1 (hqd y)).le) (by simp) (by simp)).trans_eq ?_
-  rw [zero_add, max_eq_left zero_le, two_mul]
-
 /-- **Dense parametrizations by one measured space**, for the real distance. Compactness of the
 carriers and finiteness of the measure are not needed. -/
 theorem _root_.AEMeasurable.ghpDist_le_of_denseRange [Nonempty S] {m : Measure S} {p : S → X}
@@ -135,8 +167,9 @@ theorem _root_.AEMeasurable.ghpDist_le_of_denseRange [Nonempty S] {m : Measure S
     rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
   rw [ghpDist_def]
   refine ENNReal.toReal_le_of_le_ofReal h0 (h2 ▸ ?_)
-  exact hp.ghpEDist_map_le_of_denseRange hq hpd hqd fun s t ↦
-    h2 ▸ ENNReal.ofReal_le_ofReal (hη s t)
+  exact hp.ghpEDist_map_le_of_denseRange hq hpd hqd fun s t ↦ by
+    rw [← ofReal_abs_dist_sub_dist_eq_edist_edist, ← h2]
+    exact ENNReal.ofReal_le_ofReal (hη s t)
 
 /-- **Approximate isometries.** If `f : X → Y` changes distances by at most `2 * δ`, has an
 `r`-dense range, and pushes `μ` to within Lévy–Prokhorov edistance `ρ` of `ν`, then `μ` and `ν` are

@@ -7,12 +7,20 @@ module
 
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Finset.Image
+public import Mathlib.Data.Finset.Preimage
 public import Mathlib.Data.Fintype.Defs
 import Mathlib.Data.Finset.BooleanAlgebra
+import Mathlib.Data.Finset.Max
+import Mathlib.Data.Finset.Powerset
 
 /-!
-# Images of filtered finsets
+# Images of finsets
 
+* `Finset.exists_subset_disjoint_image`: a fixed-point-free injection on a finset admits a
+  subset of at least a third of its size disjoint from its image.
+
+* `Finset.preimage_image_eq`: the preimage of the image of a finset under an injective map is the
+  finset.
 * `Finset.image_filter_mem_subset`: the image under `f` of the elements of `s` that `f` maps into
   `t` lies in `t`.
 * `Finset.disjoint_of_disjoint_image_of_image_subset`: if `f` maps `s` away from `u` and `t` into
@@ -21,6 +29,8 @@ import Mathlib.Data.Finset.BooleanAlgebra
   set `t` mapping onto `u ∩ v`, map onto `u` when `u ⊆ f(s) ∪ v`.
 * `Finset.mem_map_subtype`: an element lies in the image of a finset of a subtype under the
   subtype embedding exactly when it satisfies the predicate and lies in the finset.
+* `Finset.subtype_map_subtype`: restricting the image of a finset of a subtype under the subtype
+  embedding to the subtype gives back the finset.
 * `Finset.image_univ_eq_univ_iff`: `Finset.univ.image f = Finset.univ` if and only if `f` is
   surjective.
 * `Finset.card_union_map_of_forall_notMem`, `Finset.union_map_injective_of_forall_notMem`: for an
@@ -50,6 +60,13 @@ theorem image_univ_update [Fintype α] [DecidableEq α] {f : α → β} (i : α)
     image_congr fun _ hj ↦ Function.update_of_ne (mem_erase.mp hj).1 ..
   conv_lhs => rw [← insert_erase (mem_univ i)]
   rw [image_insert, Function.update_self, hrest, image_erase hf]
+
+/-- The preimage of the image of a finset under an injective map is the finset. This is the version
+of `Finset.preimage_map` for `Finset.image`. -/
+@[simp]
+theorem preimage_image_eq {f : α → β} (s : Finset α) (hf : Function.Injective f) :
+    (s.image f).preimage f hf.injOn = s :=
+  coe_injective <| by simp only [coe_preimage, coe_image, Set.preimage_image_eq _ hf]
 
 /-- The image under `f` of the elements of `s` that `f` maps into `t` lies in `t`. -/
 theorem image_filter_mem_subset (f : α → β) (s : Finset α) (t : Finset β) :
@@ -114,6 +131,14 @@ theorem mem_map_subtype {p : α → Prop} {s : Finset {a // p a}} {a : α} :
   · rintro ⟨h, hs⟩
     exact mem_map_of_mem _ hs
 
+/-- A finset of a subtype, sent to the ambient type by the subtype embedding and restricted to the
+subtype again, is unchanged. The composite in the other order is `Finset.subtype_map`. -/
+@[simp]
+theorem subtype_map_subtype {p : α → Prop} [DecidablePred p] (s : Finset {a // p a}) :
+    (s.map (Function.Embedding.subtype p)).subtype p = s := by
+  ext a
+  simp [a.property]
+
 /-- The image of `Finset.univ` under `f` is `Finset.univ` exactly when `f` is surjective. -/
 @[simp]
 theorem image_univ_eq_univ_iff [Fintype α] [Fintype β] {f : α → β} :
@@ -159,5 +184,33 @@ theorem add_mem_union_image_add_iff (hs : ∀ j ∈ s, j ≤ k) (hi : 0 < i) :
   simp
 
 end NatShift
+
+/-- If `f` is injective on `s` and moves every element of `s`, some subset of `s` containing
+at least a third of its elements is disjoint from its image under `f`. -/
+theorem exists_subset_disjoint_image (s : Finset β) {f : β → β} (hf : Set.InjOn f s)
+    (hne : ∀ x ∈ s, f x ≠ x) :
+    ∃ t ⊆ s, Disjoint t (t.image f) ∧ #s ≤ 3 * #t := by
+  classical
+  let C := s.powerset.filter fun t ↦ Disjoint t (t.image f)
+  obtain ⟨t, ht, hmax⟩ := C.exists_max_image card ⟨∅, by simp [C]⟩
+  simp only [C, mem_filter, mem_powerset] at ht hmax
+  refine ⟨t, ht.1, ht.2, ?_⟩
+  let u := s.filter fun x ↦ f x ∈ t
+  have hu : #u ≤ #t := card_le_card_of_injOn f (fun _ hx ↦ (mem_filter.1 hx).2)
+    (hf.mono (filter_subset _ _))
+  have hcov : s ⊆ t ∪ t.image f ∪ u := by
+    intro x hx
+    by_contra h
+    simp only [u, mem_union, mem_filter, hx, true_and, not_or] at h
+    obtain ⟨⟨hxt, hxf⟩, hfx⟩ := h
+    have := hmax (insert x t) ⟨insert_subset hx ht.1, by
+      simp only [image_insert, disjoint_insert_left, disjoint_insert_right, mem_insert, not_or]
+      exact ⟨⟨hne x hx, hfx⟩, hxf, ht.2⟩⟩
+    rw [card_insert_of_notMem hxt] at this
+    omega
+  have := (card_le_card hcov).trans ((card_union_le _ _).trans
+    (Nat.add_le_add (card_union_le _ _) hu))
+  have := card_image_le (s := t) (f := f)
+  omega
 
 end Finset

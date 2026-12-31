@@ -54,6 +54,8 @@ how an automorphism permuting the places above a given place acts on their compl
 * `IsDedekindDomain.HeightOneSpectrum.adicCompletionCongr_pow`: for an automorphism `τ` of `K`
   preserving the `v`-adic valuation, the `i`-th power of the action of `τ` on `K_v` is the action
   of `τ ^ i`.
+* `IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegersCongr`: its restriction
+  `𝒪_v ≃+* 𝒪'_w` to the local integers, with the same identity, composition, and inverse laws.
 
 The ideal-level input this rests on — that `Ideal.map e` preserves divisibility and
 factorisation multiplicities, and that Mathlib's `equivOfRingEquiv` is `Ideal.map e` on
@@ -299,6 +301,67 @@ theorem adicCompletionCongr_pow {τ : K ≃+* K} (hτ : ∀ x, v.valuation K (τ
     simp only [h]
 
 end Completion
+
+section CompletionIntegers
+
+variable {R R' : Type*} [CommRing R] [IsDedekindDomain R] [CommRing R'] [IsDedekindDomain R']
+  {K K' : Type*} [Field K] [Field K'] [Algebra R K] [IsFractionRing R K] [Algebra R' K']
+  [IsFractionRing R' K'] (v : HeightOneSpectrum R) (w : HeightOneSpectrum R')
+
+/-- The isomorphism of local integers `𝒪_v ≃+* 𝒪'_w`: the restriction of
+`adicCompletionCongr`. -/
+noncomputable def adicCompletionIntegersCongr (σ : K ≃+* K')
+    (hσ : ∀ x, w.valuation K' (σ x) = v.valuation K x) :
+    v.adicCompletionIntegers K ≃+* w.adicCompletionIntegers K' :=
+  (adicCompletionCongr v w σ hσ).restrict (v.adicCompletionIntegers K)
+    (w.adicCompletionIntegers K') fun _ ↦
+      (adicCompletionCongr_mem_adicCompletionIntegers_iff hσ).symm
+
+variable {v w} in
+/-- `adicCompletionIntegersCongr` is `adicCompletionCongr` on the local integers. -/
+@[simp]
+theorem coe_adicCompletionIntegersCongr_apply {σ : K ≃+* K'}
+    (hσ : ∀ x, w.valuation K' (σ x) = v.valuation K x) (x : v.adicCompletionIntegers K) :
+    (adicCompletionIntegersCongr v w σ hσ x : w.adicCompletion K') =
+      adicCompletionCongr v w σ hσ x :=
+  RingEquiv.restrict_apply_coe _ _ _ _ x
+
+/-- `adicCompletionIntegersCongr` for the identity is the identity. -/
+@[simp]
+theorem adicCompletionIntegersCongr_one :
+    adicCompletionIntegersCongr v v (1 : K ≃+* K) (fun _ ↦ rfl) =
+      RingEquiv.refl (v.adicCompletionIntegers K) :=
+  RingEquiv.ext fun x ↦ Subtype.ext <|
+    (coe_adicCompletionIntegersCongr_apply _ x).trans (DFunLike.congr_fun adicCompletionCongr_one _)
+
+/-- Restricting transports along two field isomorphisms to the local integers is restricting the
+transport along their composite. -/
+@[simp]
+theorem adicCompletionIntegersCongr_trans {R'' K'' : Type*} [CommRing R''] [IsDedekindDomain R'']
+    [Field K''] [Algebra R'' K''] [IsFractionRing R'' K''] (u : HeightOneSpectrum R'')
+    {σ : K ≃+* K'} (hσ : ∀ x, w.valuation K' (σ x) = v.valuation K x) (τ : K' ≃+* K'')
+    (hτ : ∀ y, u.valuation K'' (τ y) = w.valuation K' y) :
+    (adicCompletionIntegersCongr v w σ hσ).trans (adicCompletionIntegersCongr w u τ hτ) =
+      adicCompletionIntegersCongr v u (σ.trans τ) (fun x ↦ by
+        rw [RingEquiv.trans_apply, hτ, hσ]) :=
+  RingEquiv.ext fun x ↦ Subtype.ext <| by
+    rw [RingEquiv.trans_apply, coe_adicCompletionIntegersCongr_apply,
+      coe_adicCompletionIntegersCongr_apply, coe_adicCompletionIntegersCongr_apply,
+      ← adicCompletionCongr_trans hσ u τ hτ, RingEquiv.trans_apply]
+
+/-- The inverse of `adicCompletionIntegersCongr` is the restriction for the inverse isomorphism. -/
+@[simp]
+theorem adicCompletionIntegersCongr_symm {σ : K ≃+* K'}
+    (hσ : ∀ x, w.valuation K' (σ x) = v.valuation K x) :
+    (adicCompletionIntegersCongr v w σ hσ).symm =
+      adicCompletionIntegersCongr w v σ.symm (fun y ↦ by simpa using (hσ (σ.symm y)).symm) :=
+  RingEquiv.ext fun x ↦ by
+    rw [RingEquiv.symm_apply_eq]
+    refine Subtype.ext ?_
+    rw [coe_adicCompletionIntegersCongr_apply, coe_adicCompletionIntegersCongr_apply,
+      ← adicCompletionCongr_symm hσ, RingEquiv.apply_symm_apply]
+
+end CompletionIntegers
 
 end IsDedekindDomain.HeightOneSpectrum
 

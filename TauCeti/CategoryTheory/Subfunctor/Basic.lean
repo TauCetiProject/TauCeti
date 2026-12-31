@@ -16,11 +16,14 @@ public import Mathlib.Tactic.DSimpPercent
 
 The subfunctors of a functor `F : C ⥤ Type w` form a distributive lattice, since their suprema
 and infima are computed objectwise as unions and intersections of sets. The inclusions of nested
-subfunctors compose (`CategoryTheory.Subfunctor.homOfLe_comp_homOfLe`).
+subfunctors compose (`CategoryTheory.Subfunctor.homOfLe_comp_homOfLe`). A map on which `F` is
+bijective, and which reflects membership in a subfunctor, is bijective on that subfunctor
+(`CategoryTheory.Subfunctor.toFunctor_map_bijective`).
 
 A subfunctor `U` of `F` restricts along a functor `φ : C' ⥤ C` to the subfunctor
 `CategoryTheory.Subfunctor.whiskerLeft φ U` of `φ ⋙ F`, with values `U(φ c')`. Restriction
-commutes with infima and suprema (`CategoryTheory.Subfunctor.whiskerLeft_inf`,
+preserves inclusions (`CategoryTheory.Subfunctor.whiskerLeft_mono`), and it commutes with infima and
+suprema (`CategoryTheory.Subfunctor.whiskerLeft_inf`,
 `CategoryTheory.Subfunctor.whiskerLeft_sup`, `CategoryTheory.Subfunctor.whiskerLeft_iSup`), with
 ranges (`CategoryTheory.Subfunctor.whiskerLeft_range`) and with preimages
 (`CategoryTheory.Subfunctor.whiskerLeft_preimage`).
@@ -52,6 +55,15 @@ instance instDistribLattice : DistribLattice (Subfunctor F) :=
 lemma homOfLe_comp_homOfLe {A B D : Subfunctor F} (h : A ≤ B) (h' : B ≤ D) :
     homOfLe h ≫ homOfLe h' = homOfLe (h.trans h') :=
   rfl
+
+/-- If `F.map f` is bijective and `F.map f x` lies in the subfunctor `U` only if `x` does, then `f`
+also acts bijectively on `U`. -/
+lemma toFunctor_map_bijective (U : Subfunctor F) {X Y : C} (f : X ⟶ Y)
+    (hf : Function.Bijective (F.map f)) (hU : ∀ x, F.map f x ∈ U.obj Y → x ∈ U.obj X) :
+    Function.Bijective (U.toFunctor.map f) :=
+  ⟨fun x y h ↦ Subtype.ext (hf.1 (congrArg Subtype.val h)), fun ⟨y, hy⟩ ↦ by
+    obtain ⟨x, rfl⟩ := hf.2 y
+    exact ⟨⟨x, hU x hy⟩, rfl⟩⟩
 
 /-- The restriction of a subfunctor `U` of `F` along `φ : C' ⥤ C`, as a subfunctor of `φ ⋙ F`. -/
 def whiskerLeft {C' : Type*} [Category* C'] (φ : C' ⥤ C) (U : Subfunctor F) :
@@ -93,6 +105,12 @@ lemma whiskerLeft_sup {C' : Type*} [Category* C'] (φ : C' ⥤ C) (U V : Subfunc
     (U ⊔ V).whiskerLeft φ = U.whiskerLeft φ ⊔ V.whiskerLeft φ := by
   ext A : 2
   simp only [whiskerLeft_obj, max_obj]
+
+/-- Restriction along a functor `φ` preserves inclusions of subfunctors. -/
+lemma whiskerLeft_mono {C' : Type*} [Category* C'] (φ : C' ⥤ C) {U V : Subfunctor F}
+    (h : U ≤ V) : U.whiskerLeft φ ≤ V.whiskerLeft φ :=
+  fun X _ hx ↦ (mem_whiskerLeft_obj_iff _ _ _).2
+    (h (φ.obj X) ((mem_whiskerLeft_obj_iff _ _ _).1 hx))
 
 /-- Restricting the range of `u` is the range of the restriction of `u`. -/
 lemma whiskerLeft_range {C' : Type*} [Category* C'] (φ : C' ⥤ C) {F' : C ⥤ Type _} (u : F' ⟶ F) :

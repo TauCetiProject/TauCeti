@@ -17,6 +17,7 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Finrank
 public import TauCeti.LinearAlgebra.Basis.Pi
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.Algebra.MvPolynomial.Rename
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import TauCeti.LinearAlgebra.Basis.Submodule
@@ -48,6 +49,9 @@ the monomials may be replaced by products `∏ᵢ Sₖᵢ(Xᵢ)` of the members 
   `⊥` for `j < 0` and `restrictTotalDegree σ R j` for `j : ℕ`. Multiplication by a variable
   raises the bound by one (`MvPolynomial.X_mul_mem_totalDegreeLE`), a partial derivative lowers
   it by one (`MvPolynomial.pderiv_mem_totalDegreeLE`).
+* `MvPolynomial.finite_and_ncard_setOf_totalDegree_le_coeff_mem_le`: in finitely many variables,
+  the polynomials of total degree at most `d` with coefficients in a finite set `Q` are finite in
+  number, at most `#Q` to the power of the number of exponents of degree at most `d`.
 * `MvPolynomial.monomial_mem_restrictTotalDegree`: a monomial of degree at most `m` has total
   degree at most `m`.
 * `MvPolynomial.isHomogeneous_of_mem_restrictTotalDegree`: a polynomial of total degree at most
@@ -88,6 +92,9 @@ the monomials may be replaced by products `∏ᵢ Sₖᵢ(Xᵢ)` of the members 
   one, such as affine linear forms, for the variables occurring in a polynomial of total degree at
   most `m` gives a polynomial of total degree at most `m`, also when the substituted polynomials
   have coefficients in an `R`-algebra.
+* `MvPolynomial.map_killCompl_restrictTotalDegree`: setting the variables outside the range of an
+  injective renaming to zero maps the polynomials of total degree at most `m` onto those of total
+  degree at most `m` in the remaining variables.
 * `Submodule.exists_surjective_linearMap_restrictTotalDegree`: over an infinite field,
   restricting the polynomials of total degree at most `m` to a subspace `W`, in coordinates on
   `W`, is onto the polynomials of total degree at most `m` in `dim W` variables, with kernel the
@@ -189,6 +196,32 @@ theorem coeff_eq_zero_of_mem_restrictTotalDegree {d : ℕ} {p : MvPolynomial σ 
   apply coeff_eq_zero_of_totalDegree_lt
   rw [← Finsupp.degree_apply]
   exact ((mem_restrictTotalDegree σ d p).mp hp).trans_lt ha
+
+/-- In finitely many variables, the polynomials of total degree at most `d` all of whose
+coefficients lie in a finite set `Q` form a finite set with at most `#Q ^ N` elements, where `N`
+is the number of exponents of degree at most `d`: such a polynomial is determined by its
+coefficients at these exponents. -/
+theorem finite_and_ncard_setOf_totalDegree_le_coeff_mem_le [Finite σ] (d : ℕ) {Q : Set R}
+    (hQ : Q.Finite) :
+    {p : MvPolynomial σ R | p.totalDegree ≤ d ∧ ∀ s, p.coeff s ∈ Q}.Finite ∧
+      {p : MvPolynomial σ R | p.totalDegree ≤ d ∧ ∀ s, p.coeff s ∈ Q}.ncard ≤
+        Q.ncard ^ Nat.card {s : σ →₀ ℕ // s.degree ≤ d} := by
+  set S := {p : MvPolynomial σ R | p.totalDegree ≤ d ∧ ∀ s, p.coeff s ∈ Q}
+  have : Finite Q := hQ.to_subtype
+  let f : S → ({s : σ →₀ ℕ // s.degree ≤ d} → Q) :=
+    fun p s ↦ ⟨p.val.coeff s.val, p.property.2 s.val⟩
+  have hf : Function.Injective f := by
+    intro p p' h
+    ext s
+    by_cases hs : s.degree ≤ d
+    · exact congrArg Subtype.val (congrFun h ⟨s, hs⟩)
+    · have hmem (q : S) : q.val ∈ restrictTotalDegree σ R d :=
+        (mem_restrictTotalDegree _ _ _).2 q.property.1
+      rw [coeff_eq_zero_of_mem_restrictTotalDegree (hmem p) (not_le.1 hs),
+        coeff_eq_zero_of_mem_restrictTotalDegree (hmem p') (not_le.1 hs)]
+  refine ⟨Set.finite_coe_iff.1 (Finite.of_injective f hf), ?_⟩
+  rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq Q, ← Nat.card_fun]
+  exact Nat.card_le_card_of_injective f hf
 
 /-- A polynomial of total degree at most `n` whose coefficients vanish at all exponents of
 degree below `n` is homogeneous of degree `n`. -/
@@ -569,6 +602,22 @@ theorem aeval_mem_restrictTotalDegree {τ S : Type*} [CommSemiring S] [Algebra R
     aeval f p ∈ restrictTotalDegree τ S m := by
   rw [mem_restrictTotalDegree] at hp ⊢
   exact (totalDegree_aeval_le p hf).trans ((mul_one _).trans_le hp)
+
+/-- Setting the variables outside the range of an injective renaming `f : σ → τ` to zero maps the
+polynomials of total degree at most `m` in the variables `τ` onto those in the variables `σ`. -/
+@[simp]
+theorem map_killCompl_restrictTotalDegree {τ : Type*} {f : σ → τ} (hf : Function.Injective f)
+    (m : ℕ) :
+    (restrictTotalDegree τ R m).map (killCompl hf).toLinearMap = restrictTotalDegree σ R m := by
+  refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun p hp ↦ ?_) fun p hp ↦ ?_
+  · rw [Submodule.mem_comap, AlgHom.toLinearMap_apply, aeval_unique (killCompl hf)]
+    refine aeval_mem_restrictTotalDegree p (fun i _ ↦ ?_) hp
+    by_cases hi : i ∈ Set.range f
+    · obtain ⟨j, rfl⟩ := hi
+      simp
+    · simp [killCompl_X_of_notMem_range hf hi]
+  · exact ⟨rename f p, (mem_restrictTotalDegree _ _ _).2 ((totalDegree_rename_le _ _).trans
+      ((mem_restrictTotalDegree _ _ _).1 hp)), killCompl_rename_app hf p⟩
 
 /-- Setting the variable `none` to `1` and keeping the variables `some j` does not raise the total
 degree. -/

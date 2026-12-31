@@ -102,7 +102,9 @@ In particular, the squared norm of a continuous compactly supported function is 
 is the product of a continuous function whose compact support lies in a set `U` with a
 function continuous on `U`, as are the coordinatewise pairing `∑ₖ gₖ fₖ` and the weighted squared
 length `h ∑ₖ fₖ²` of a continuous family of coordinate vectors `f` compactly supported in `U`, for
-`g` and `h` continuous on `U`.
+`g` and `h` continuous on `U`. For continuous `K` on `Y × X` and `u` on `X`, one of them compactly
+supported, the pairing integrand `x ↦ K(y, x) u(x)` is integrable
+(`Continuous.integrable_kernel_mul`).
 
 For a locally finite measure, the indicator of a constant on a set that is null-measurable for
 the restriction of the measure to `s` is locally integrable on `s`.
@@ -145,6 +147,8 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   relatively compact open subdomains.
 * `MeasureTheory.locallyIntegrableOn_of_forall_exists_mem_nhdsWithin`: local integrability on a
   set follows from local integrability on a neighbourhood within it of each of its points.
+* `MeasureTheory.LocallyIntegrableOn.of_sdiff_singleton_of_ae_norm_le`: local integrability extends
+  across a null point when the function is bounded almost everywhere near that point.
 * `MeasureTheory.locallyIntegrableOn_indicator_const`: the indicator of a constant on a
   null-measurable set is locally integrable.
 * `MeasureTheory.LocallyIntegrableOn.indicator_of_isClosed`: local integrability of relative
@@ -162,6 +166,9 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   counterparts for `x ↦ A x (f x)` and `x ↦ φ x • A x (f x)`.
 * `MeasureTheory.LocallyIntegrableOn.continuousOn_smul_of_isOpen`: a function locally integrable
   on an open set, times a function continuous on it, is locally integrable on it.
+* `MeasureTheory.LocallyIntegrableOn.of_continuousOn_smul`: if `g f` is locally integrable on `s`,
+  then `f` is locally integrable on every locally closed subset of `s` on which the weight `g` is
+  continuous and does not vanish.
 * `MeasureTheory.IntegrableOn.clm_apply_continuousOn_of_ae_mem`: a field of operators integrable
   on a set `s`, applied to a function continuous on a compact set of full measure for
   `μ.restrict s`, is integrable on `s`.
@@ -208,6 +215,8 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
 * `Continuous.integrable_inner_of_hasCompactSupport_left` and
   `Continuous.integrable_inner_of_hasCompactSupport_right`: the pairing of two continuous
   functions, one of them compactly supported, is integrable.
+* `MeasureTheory.LocallyIntegrableOn.integrable_inner_left_of_memLp_top`: the pairing of a locally
+  integrable field on `s` with an essentially bounded one compactly supported in `s` is integrable.
 * `Continuous.integrable_mul_of_continuousOn`: a continuous function compactly supported in
   a set `U`, times a function continuous on `U`, is integrable.
 * `Continuous.integrable_smul_of_continuousOn`: the same for a scalar multiple of a continuous
@@ -477,6 +486,28 @@ theorem locallyIntegrableOn_of_forall_exists_mem_nhdsWithin {ε : Type*} [Topolo
   intro x hx
   obtain ⟨t, ht, hf⟩ := h x hx
   exact (hf x (mem_of_mem_nhdsWithin hx ht)).filter_mono (nhdsWithin_le_of_mem ht)
+
+open Topology in
+/-- Local integrability on `s \ {p}` extends to `s` if `μ {p} = 0` and the function is
+bounded almost everywhere on the intersection of `s` with a finite-measure neighbourhood of
+`p`. -/
+theorem LocallyIntegrableOn.of_sdiff_singleton_of_ae_norm_le {F : Type*} [NormedAddCommGroup F]
+    [T1Space X] [SecondCountableTopology X]
+    {f : X → F} {s t : Set X} {p : X} {C : ℝ}
+    (hf : LocallyIntegrableOn f (s \ {p}) μ) (hp : μ {p} = 0) (ht : t ∈ 𝓝 p) (hμt : μ t < ⊤)
+    (hC : ∀ᵐ x ∂μ.restrict (s ∩ t), ‖f x‖ ≤ C) : LocallyIntegrableOn f s μ := by
+  intro x hx
+  by_cases hxp : x = p
+  · subst x
+    have hμ : μ.restrict (s \ {p}) = μ.restrict s :=
+      Measure.restrict_congr_set (sdiff_null_ae_eq_self hp)
+    have hm : AEStronglyMeasurable f (μ.restrict s) := hμ ▸ hf.aestronglyMeasurable
+    have hi : IntegrableOn f (s ∩ t) μ :=
+      IntegrableOn.of_bound ((measure_mono inter_subset_right).trans_lt hμt)
+        (hm.mono_measure (Measure.restrict_mono inter_subset_left le_rfl)) C hC
+    exact ⟨_, Filter.inter_mem self_mem_nhdsWithin (mem_nhdsWithin_of_mem_nhds ht), hi⟩
+  · rw [← Ne.nhdsWithin_sdiff_singleton hxp s]
+    exact hf x ⟨hx, fun h ↦ hxp (mem_singleton_iff.mp h)⟩
 
 section RelativelyCompactSubdomains
 
@@ -947,6 +978,16 @@ theorem Continuous.integrable_mul_of_continuousOn {R : Type*} [NormedRing R] {f 
     ((Function.support_mul_subset_left f g).trans (subset_tsupport f))]
   exact hK.integrableOn_compact' hcf.isCompact (isClosed_tsupport f).measurableSet
 
+/-- **Pairing a kernel with a function.** For continuous functions `K` on `Y × X` and `u` on `X`,
+one of which has compact support, the function `x ↦ K(y, x) u(x)` is integrable for every `y`, for
+any measure finite on compact sets. -/
+theorem Continuous.integrable_kernel_mul {Y R : Type*} [TopologicalSpace Y] [NormedRing R]
+    {K : Y × X → R} (hK : Continuous K) {u : X → R} (hu : Continuous u)
+    (h : HasCompactSupport K ∨ HasCompactSupport u) (y : Y) :
+    Integrable (fun x ↦ K (y, x) * u x) μ :=
+  ((hK.comp (continuous_const.prodMk continuous_id)).mul hu).integrable_of_hasCompactSupport
+    (h.elim (fun hK ↦ (hK.comp_prodMk_right y).mul_right) (·.mul_left))
+
 /-- The scalar multiple of a continuous compactly supported function `b`, whose support lies in a
 set `U`, by a function `a` continuous on `U` is integrable, for any measure finite on compact
 sets. The function `a` need not be continuous, or even bounded, off `U`, and `U` need not be
@@ -1181,6 +1222,22 @@ theorem integrable_inner_left_of_hasCompactSupport {f g : X → E}
       ((innerSL 𝕜).continuous.comp_continuousOn hg) h'g.isCompact
       (ae_restrict_mem (isClosed_tsupport g).measurableSet)
 
+omit [OpensMeasurableSpace X] in
+/-- If `f` is locally integrable on `s` and `g` is essentially bounded with compact support
+contained in `s`, then `⟪g, f⟫` is integrable. In contrast to
+`MeasureTheory.LocallyIntegrableOn.integrable_inner_left_of_hasCompactSupport`, the field `g` need
+not be continuous. -/
+theorem integrable_inner_left_of_memLp_top {f g : X → E} (hf : LocallyIntegrableOn f s μ)
+    (hg : MemLp g ⊤ μ) (h'g : HasCompactSupport g) (hgs : tsupport g ⊆ s) :
+    Integrable (fun x ↦ ⟪g x, f x⟫_𝕜) μ := by
+  refine IntegrableOn.integrable_of_forall_notMem_eq_zero (s := tsupport g) ?_
+    fun x hx ↦ by simp [image_eq_zero_of_notMem_tsupport hx]
+  have hfK := hf.integrableOn_compact_subset hgs h'g
+  have hgK := hg.restrict (tsupport g)
+  exact (hgK.norm.integrable_mul (memLp_one_iff_integrable.2 hfK.norm)).mono'
+    (hgK.aestronglyMeasurable.inner hfK.aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ norm_inner_le_norm (g x) (f x))
+
 end MeasureTheory.LocallyIntegrableOn
 
 namespace MeasureTheory.LocallyIntegrable
@@ -1302,6 +1359,19 @@ theorem continuousOn_smul_of_isOpen (hs : IsOpen s) (hf : LocallyIntegrableOn f 
   exact ((hft.mono_set (fun y hy => (hVsub hy).1.1)).bdd_smul (‖g x‖ + 1)
     ((hg.mono fun y hy => (hVsub hy).2).aestronglyMeasurable hV.measurableSet)
     (ae_restrict_of_forall_mem hV.measurableSet fun y hy => (hVsub hy).1.2))
+
+/-- **Dividing out a weight.** If `g • f` is locally integrable on `s`, then `f` is locally
+integrable on every locally closed subset `t` of `s` on which the weight `g` is continuous and does
+not vanish. -/
+theorem of_continuousOn_smul [LocallyCompactSpace X] [T2Space X] {𝕜 : Type*}
+    [NormedDivisionRing 𝕜] [SecondCountableTopologyEither X 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    {g : X → 𝕜} {t : Set X} (hf : LocallyIntegrableOn (fun x ↦ g x • f x) s μ) (hts : t ⊆ s)
+    (ht : IsLocallyClosed t) (hg : ContinuousOn g t) (hg0 : ∀ x ∈ t, g x ≠ 0) :
+    LocallyIntegrableOn f t μ := by
+  have h := (hf.mono_set hts).continuousOn_smul ht (hg.inv₀ hg0)
+  rw [locallyIntegrableOn_iff ht] at h ⊢
+  exact fun K hK hKc ↦ (h K hK hKc).congr_fun
+    (fun x hx ↦ inv_smul_smul₀ (hg0 x (hK hx)) (f x)) hKc.measurableSet
 
 end MeasureTheory.LocallyIntegrableOn
 

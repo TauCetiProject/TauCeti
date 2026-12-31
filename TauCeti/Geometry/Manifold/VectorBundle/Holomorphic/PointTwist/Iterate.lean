@@ -81,6 +81,14 @@ theorem iteratedPointTwistCore_succ (x : X) (n : ℕ) :
       pointTwistCore F (iteratedPointTwistCore F E x n).Fiber x :=
   (rfl)
 
+/-- Twisting `E((m + 1) x)` another `n + 1` times at `x` gives `E((m + n + 2) x)`. -/
+theorem iteratedPointTwistCore_iteratedPointTwistCore (x : X) (m n : ℕ) :
+    iteratedPointTwistCore F (iteratedPointTwistCore F E x m).Fiber x n =
+      iteratedPointTwistCore F E x (m + n + 1) := by
+  induction n with
+  | zero => rfl
+  | succ n ih => exact congrArg (fun Z : VectorBundleCore ℂ X F _ ↦ pointTwistCore F Z.Fiber x) ih
+
 /-- The chart of `E((n + 1) x)` at `x` lies over the part of the chart disc of `x` in the base set
 of the chart of `E` at `x`. -/
 theorem iteratedPointTwistCore_trivializationAt_baseSet (x : X) (n : ℕ) :

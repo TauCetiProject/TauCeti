@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.Filter.TendstoCofinite
 public import TauCeti.Data.Rat.SquarefreePart
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Basic
 import TauCeti.Algebra.Group.Even
@@ -56,6 +57,11 @@ law in `Quadratic/Ramification.lean`: a prime coprime to `2` divides it exactly 
   `p ∣ fundamentalDiscriminant d ↔ p ∣ d` (the ramified odd primes are the divisors of `d`).
 * `TauCeti.Multiquadratic.two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one`:
   `2 ∤ fundamentalDiscriminant d ↔ d ≡ 1 (mod 4)` (`2` is unramified exactly then).
+* `TauCeti.Multiquadratic.dvd_fundamentalDiscriminant`: `d ∣ fundamentalDiscriminant d`.
+* `TauCeti.Multiquadratic.not_dvd_of_isCoprime_fundamentalDiscriminant`,
+  `TauCeti.Multiquadratic.emod_four_eq_one_of_isCoprime_fundamentalDiscriminant`: if the
+  fundamental discriminants of `a` and `c` are coprime, then `a` and `c` have no common prime
+  factor, and `a ≡ 1 (mod 4)` when `c` is even.
 * `TauCeti.Multiquadratic.fundamentalDiscriminant_ne_zero`: it is nonzero for nonzero `d`.
 * `TauCeti.Multiquadratic.fundamentalDiscriminant_pos_iff`: it is positive exactly when `d` is.
 * `TauCeti.Multiquadratic.abs_le_abs_fundamentalDiscriminant`: `|d| ≤ |fundamentalDiscriminant d|`.
@@ -94,6 +100,10 @@ theorem fundamentalDiscriminant_injective : Function.Injective fundamentalDiscri
   intro d₁ d₂ h
   rw [fundamentalDiscriminant_def, fundamentalDiscriminant_def] at h
   split_ifs at h <;> omega
+
+/-- The preimage of a finite set under `fundamentalDiscriminant` is finite. -/
+instance : Filter.TendstoCofinite fundamentalDiscriminant :=
+  Filter.tendstoCofinite_of_injective fundamentalDiscriminant_injective
 
 /-- `fundamentalDiscriminant` is injective, stated as an equality equivalence for `simp`. -/
 @[simp] theorem fundamentalDiscriminant_inj {d₁ d₂ : ℤ} :
@@ -260,6 +270,28 @@ left-hand side is not a simp normal form (it is applied explicitly instead). -/
 theorem two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one (d : ℤ) :
     ¬ (2 : ℤ) ∣ fundamentalDiscriminant d ↔ d % 4 = 1 := by
   rw [fundamentalDiscriminant_def]; split_ifs with h <;> omega
+
+/-- An integer divides its fundamental discriminant, which is `d` or `4 * d`. -/
+theorem dvd_fundamentalDiscriminant (d : ℤ) : d ∣ fundamentalDiscriminant d := by
+  rcases fundamentalDiscriminant_eq_self_or_four_mul d with h | h <;> rw [h]
+  exact dvd_mul_left _ _
+
+/-- If the fundamental discriminants of `a` and `c` are coprime, a non-unit dividing `c`, for
+instance a prime factor of `c`, does not divide `a`. -/
+theorem not_dvd_of_isCoprime_fundamentalDiscriminant {a c p : ℤ}
+    (h : IsCoprime (fundamentalDiscriminant a) (fundamentalDiscriminant c)) (hp : ¬IsUnit p)
+    (hpc : p ∣ c) : ¬p ∣ a := fun hpa ↦
+  hp (h.isUnit_of_dvd' (hpa.trans (dvd_fundamentalDiscriminant a))
+    (hpc.trans (dvd_fundamentalDiscriminant c)))
+
+/-- If the fundamental discriminants of `a` and `c` are coprime and `c` is even, then
+`a ≡ 1 (mod 4)`. -/
+theorem emod_four_eq_one_of_isCoprime_fundamentalDiscriminant {a c : ℤ}
+    (h : IsCoprime (fundamentalDiscriminant a) (fundamentalDiscriminant c)) (h2c : 2 ∣ c) :
+    a % 4 = 1 :=
+  (two_not_dvd_fundamentalDiscriminant_iff_mod_four_eq_one a).mp fun h2a ↦
+    Int.prime_two.not_isUnit
+      (h.isUnit_of_dvd' h2a (h2c.trans (dvd_fundamentalDiscriminant c)))
 
 /-- **A prime discriminant is the fundamental discriminant of its own radicand.** For an odd prime
 discriminant this is the congruence `p* ≡ 1 (mod 4)`; for `-4`, `8`, `-8` it is the factor `4`

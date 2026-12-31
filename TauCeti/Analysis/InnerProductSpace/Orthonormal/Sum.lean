@@ -44,6 +44,9 @@ curvature:
   `⟪x, y⟫ = ⟪x, b₀⟫ ⟪y, b₀⟫ + ⟪x, b₁⟫ ⟪y, b₁⟫`.
 * `OrthonormalBasis.sum_erase_norm_repr_sq_eq`: Parseval with one coordinate removed,
   `∑ j ≠ i₀, ‖b.repr x j‖ ^ 2 = ‖x‖ ^ 2 - ‖b.repr x i₀‖ ^ 2`.
+* `OrthonormalBasis.sum_norm_sq_apply_eq_sum_norm_sq_starProjection`: for an operator `T` mapping a
+  subspace `W` to itself, with adjoint `S`, and an orthonormal basis `b` of `W`,
+  `∑ i, ‖T (b i)‖ ^ 2 = ∑ i, ‖P (S (b i))‖ ^ 2` for the orthogonal projection `P` onto `W`.
 * `OrthonormalBasis.apply_apply_eq_sum`: a bilinear map `B` with values in a module satisfies
   `B x y = ∑ i, ∑ j, (⟪u i, x⟫ * ⟪v j, y⟫) • B (u i) (v j)` in a pair of orthonormal bases.
 * `OrthonormalBasis.sum_sum_smul_apply_apply`: the same sum over orthonormal bases of two subspaces
@@ -160,6 +163,21 @@ theorem norm_le_sum_norm_inner (b : OrthonormalBasis ι 𝕜 E) (x : E) :
   refine (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
   rw [norm_smul, b.orthonormal.1 i, mul_one]
 
+/-- For an operator `T` mapping `W` to itself, with adjoint `S`, the Hilbert-Schmidt norm of `T` on
+`W` is that of the compression of `S` to `W`. -/
+theorem sum_norm_sq_apply_eq_sum_norm_sq_starProjection
+    {W : Submodule 𝕜 E} [W.HasOrthogonalProjection] (b : OrthonormalBasis ι 𝕜 W)
+    {T S : E →ₗ[𝕜] E} (hTS : ∀ x y, ⟪T x, y⟫_𝕜 = ⟪x, S y⟫_𝕜) (hT : ∀ x ∈ W, T x ∈ W) :
+    ∑ i, ‖T (b i)‖ ^ 2 = ∑ i, ‖W.starProjection (S (b i))‖ ^ 2 := by
+  have h1 (i) : ‖T (b i)‖ ^ 2 = ∑ j, ‖⟪T (b i), (b j : E)⟫_𝕜‖ ^ 2 :=
+    (b.sum_sq_norm_inner_left ⟨T (b i), hT _ (b i).property⟩).symm
+  have h2 (j) : ‖W.starProjection (S (b j))‖ ^ 2 = ∑ i, ‖⟪(b i : E), S (b j)⟫_𝕜‖ ^ 2 := by
+    refine (b.sum_sq_norm_inner_right (W.orthogonalProjectionOnto (S (b j)))).symm.trans ?_
+    exact Finset.sum_congr rfl fun i _ ↦ by
+      rw [Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left]
+  simp only [h1, h2, hTS]
+  exact Finset.sum_comm
+
 end SingleBasis
 
 /-- Contracting a family of skew-adjoint operators against a bilinear form uses
@@ -231,8 +249,7 @@ end Module
 theorem sum_apply_mul_inner_mul_inner (u : OrthonormalBasis ι 𝕜 E)
     (v : OrthonormalBasis κ 𝕜 F) (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) (x : E) (y : F) :
     ∑ i, ∑ j, B (u i) (v j) * ⟪u i, x⟫_𝕜 * ⟪v j, y⟫_𝕜 = B x y := by
-  simp_rw [mul_right_comm _ ⟪u _, x⟫_𝕜, ← Finset.sum_mul, v.sum_apply_mul_inner]
-  exact u.sum_apply_mul_inner (B.flip y) x
+  simp only [u.apply_apply_eq_sum v B x y, smul_eq_mul, mul_comm, mul_left_comm, mul_assoc]
 
 /-- **Splitting a bilinear map along `ν` and the subspace orthogonal to it.** For orthonormal bases
 `(uᵢ)` of `E` and `(vⱼ)` of `F`,

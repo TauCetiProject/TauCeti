@@ -8,7 +8,10 @@ module
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Basic
+public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import TauCeti.GroupTheory.GroupAction.ConjAct
+public import TauCeti.Topology.Algebra.Group.ConjAct
+import TauCeti.Topology.Algebra.ProperAction.Basic
 
 /-!
 # The topology of pointwise convergence on monoid homomorphisms
@@ -43,8 +46,8 @@ adapt `CommRingCat.HomTopology.isEmbedding_precomp_of_surjective` and
 homomorphisms to monoid homomorphisms.
 
 The conjugation action of `H` on `M →* H` is jointly continuous
-(`TauCeti.PointwiseTopology.continuous_conjAct_smul`), and automorphisms of `M` act by
-homeomorphisms.
+(`TauCeti.PointwiseTopology.continuous_conjAct_smul`), and proper when `H` is compact and Hausdorff
+(`TauCeti.PointwiseTopology.instProperSMulConjAct`). Automorphisms of `M` act by homeomorphisms.
 
 ## Main definitions
 
@@ -66,6 +69,10 @@ homeomorphisms.
 * `TauCeti.PointwiseTopology.isEmbedding_eval_generators` and
   `TauCeti.PointwiseTopology.isClosedEmbedding_eval_generators`: evaluation at a generating family.
 * `TauCeti.PointwiseTopology.continuous_conjAct_smul`: continuity of conjugation.
+* `TauCeti.PointwiseTopology.instProperSMulConjAct`: conjugation by a compact Hausdorff group is a
+  proper action.
+* `TauCeti.PointwiseTopology.instT2SpaceConjugacyClass`: for a compact Hausdorff group `H`, the
+  space `(M →* H) / H` of conjugacy classes of homomorphisms is Hausdorff.
 
 ## References
 
@@ -330,12 +337,36 @@ theorem continuous_conjAct_smul [IsTopologicalGroup H] :
       Function.comp_apply, MulAut.conj_apply, ConjAct.ofConjAct_toConjAct]
     exact (continuous_fst.mul ((continuous_eval x).comp continuous_snd)).mul continuous_fst.inv
 
+/-- The conjugation action of a topological group `H` on `M →* H` is jointly continuous. -/
+instance instContinuousSMulConjAct [IsTopologicalGroup H] :
+    ContinuousSMul (ConjAct H) (M →* H) :=
+  -- `ConjAct H` has the topology of `H`, and `ConjAct.toConjAct` is the identity.
+  ⟨continuous_conjAct_smul⟩
+
+/-- **Conjugation by a compact Hausdorff group is a proper action** on `M →* H`. -/
+instance instProperSMulConjAct [IsTopologicalGroup H] [CompactSpace H] [T2Space H] :
+    ProperSMul (ConjAct H) (M →* H) :=
+  properSMul_of_compactSpace _ _
+
 /-- Conjugation by a fixed element of `H` is continuous on `M →* H`. -/
 instance instContinuousConstSMulConjAct [ContinuousMul H] :
     ContinuousConstSMul (ConjAct H) (M →* H) where
   continuous_const_smul k :=
     MonoidHom.continuous_postcomp (MulAut.conj (ConjAct.ofConjAct k)).toMonoidHom
       ((continuous_mul_const _).comp (continuous_const_mul _))
+
+/-- The map sending a homomorphism to its conjugacy class is continuous. -/
+@[continuity, fun_prop]
+theorem continuous_conjugacyClass :
+    Continuous (MonoidHom.conjugacyClass : (M →* H) → MonoidHom.ConjugacyClass M H) :=
+  continuous_quotient_mk'.congr MonoidHom.quotient_mk_eq_conjugacyClass
+
+/-- **Conjugacy classes of homomorphisms into a compact group form a Hausdorff space**, since the
+conjugation action of a compact group is proper. -/
+instance instT2SpaceConjugacyClass [IsTopologicalGroup H] [CompactSpace H] [T2Space H] :
+    T2Space (MonoidHom.ConjugacyClass M H) :=
+  -- `MonoidHom.ConjugacyClass M H` is by definition the quotient by the `ConjAct H` orbits.
+  inferInstanceAs (T2Space (Quotient (MulAction.orbitRel (ConjAct H) (M →* H))))
 
 /-- The based action `φ • ρ = ρ ∘ φ⁻¹` of an automorphism of `M` is continuous on `M →* N`. -/
 instance instContinuousConstSMulMulAut {N : Type*} [Monoid N] [TopologicalSpace N] :

@@ -15,7 +15,8 @@ import TauCeti.Analysis.Distribution.SmulLeft
 
 Let `M` be a manifold without boundary modelled on a finite-dimensional real inner product space,
 and `Γ` a set of covectors of `M`. Multiplying a scalar distribution by a smooth function `g` does
-not enlarge its wave front set, so it acts on Hörmander's space `𝓓'_Γ(M)`
+not enlarge its wave front set, so it acts on Hörmander's space `𝓓'_Γ(M)` of the scalar
+distributions with values in a field `𝕜` between `ℝ` and `ℂ`
 (`TauCeti.BundleDistribution.ScalarWaveFrontSpace`); this action is continuous for the normal
 topology (`TauCeti.BundleDistribution.ScalarWaveFrontSpace.smulLeftCLM`). In a chart, the reading of
 `g T` is the reading of `T` multiplied by `g` read in the chart, which near any point of the chart
@@ -38,7 +39,7 @@ this is how hypocontinuity of locally described bilinear operations is proved.
 ## Main declarations
 
 * `TauCeti.BundleDistribution.ScalarWaveFrontSpace.smulLeftCLM`: multiplication by a smooth
-  function, a continuous linear map `𝓓'_Γ(M) → 𝓓'_Γ(M)`.
+  function, a continuous `𝕜`-linear map `𝓓'_Γ(M) → 𝓓'_Γ(M)`.
 * `TauCeti.BundleDistribution.ScalarWaveFrontSpace.continuous_of_forall_continuous_smulLeftCLM`:
   continuity into `𝓓'_Γ(M)` is local on `M`.
 * `TauCeti.BundleDistribution.ScalarWaveFrontSpace.isInducing_smulLeftCLM`: the normal topology is
@@ -68,6 +69,7 @@ namespace TauCeti.BundleDistribution.ScalarWaveFrontSpace
 variable {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
   {Γ : Set (CotangentBundle I M)}
 
 /-- Near each point `z` of the target of the preferred chart at `α`, the reading of a smooth
@@ -76,7 +78,7 @@ space, the same for every `T`. -/
 private theorem exists_restrictCLM_chartReading_smulLeftDualCLM (g : C^∞⟮I, M; ℝ⟯) (α : M)
     {z : E} (hz : z ∈ (scalarDensityChart I α).target) :
     ∃ (B : Opens E) (_ : z ∈ B) (_ : (B : Set E) ⊆ (scalarDensityChart I α).target)
-      (g' : E → ℝ) (_ : ContDiff ℝ ∞ g'), ∀ T : BundleDistribution I M ℝ (Trivial M ℝ),
+      (g' : E → ℝ) (_ : ContDiff ℝ ∞ g'), ∀ T : BundleDistribution I M ℝ (Trivial M ℝ) 𝕜,
         (Distribution.restrictCLM (chartReading (BundleTest.smulLeftDualCLM g T) α) :
           𝓓'(B, ℂ)) =
           Distribution.restrictCLM (Distribution.smulLeftCLM _ _ _ g' (T.chartReading α)) := by
@@ -97,26 +99,28 @@ private theorem exists_restrictCLM_chartReading_smulLeftDualCLM (g : C^∞⟮I, 
 
 /-- Multiplication by a smooth function on `𝓓'_Γ(M)`, as a linear map. -/
 private def smulLeftₗ (g : C^∞⟮I, M; ℝ⟯) :
-    ScalarWaveFrontSpace Γ →ₗ[ℝ] ScalarWaveFrontSpace Γ where
+    ScalarWaveFrontSpace 𝕜 Γ →ₗ[𝕜] ScalarWaveFrontSpace 𝕜 Γ where
   toFun u := BundleTest.ChartWaveFrontSpace.mk (BundleTest.smulLeftDualCLM g u.toFunctional)
     ((BundleTest.waveFrontSet_smulLeftDualCLM_subset g _).trans
       (inter_subset_left.trans u.waveFrontSet_toFunctional_subset))
   map_add' u v := BundleTest.ChartWaveFrontSpace.ext (by simp)
-  map_smul' a u := BundleTest.ChartWaveFrontSpace.ext (by simp)
+  map_smul' a u := BundleTest.ChartWaveFrontSpace.ext (DFunLike.ext _ _ fun _ ↦ by simp)
 
 /-- **Multiplication by a smooth function** `g` on Hörmander's space `𝓓'_Γ(M)`, a continuous linear
 map for the normal topology: `WF(g T) ⊆ WF(T)`, and in each chart the reading of `g T` is, near
-each point, the reading of `T` multiplied by a smooth function. -/
-def smulLeftCLM (g : C^∞⟮I, M; ℝ⟯) : ScalarWaveFrontSpace Γ →L[ℝ] ScalarWaveFrontSpace Γ :=
+each point, the reading of `T` multiplied by a smooth function. It is linear over the field of
+values `𝕜`. -/
+def smulLeftCLM (g : C^∞⟮I, M; ℝ⟯) : ScalarWaveFrontSpace 𝕜 Γ →L[𝕜] ScalarWaveFrontSpace 𝕜 Γ :=
   ⟨smulLeftₗ g, BundleTest.ChartWaveFrontSpace.continuous_of_forall_exists_restrictCLM
     fun α z hz ↦ by
     obtain ⟨B, hzB, hB, g', hg', hformula⟩ :=
-      exists_restrictCLM_chartReading_smulLeftDualCLM g α hz
+      exists_restrictCLM_chartReading_smulLeftDualCLM (𝕜 := 𝕜) g α hz
     refine ⟨B, hzB, hB, ?_⟩
     refine (((TauCeti.WaveFrontSpace.restrictCLM (Ω' := B)
         (Γ' := chartCone I Γ α ∩ (B : Set E) ×ˢ univ) subset_rfl ∘L
           TauCeti.WaveFrontSpace.smulLeftCLM hg' inter_subset_left).restrictScalars ℝ ∘L
-        BundleTest.ChartWaveFrontSpace.readingCLM α).continuous).congr
+        BundleTest.ChartWaveFrontSpace.readingCLM
+          (R := scalarChartReadings I 𝕜) α).continuous).congr
       fun u ↦ TauCeti.WaveFrontSpace.ext ?_
     simp only [smulLeftₗ, ContinuousLinearMap.coe_comp, ContinuousLinearMap.coe_restrictScalars',
       Function.comp_apply, TauCeti.WaveFrontSpace.toDistribution_restrictCLM,
@@ -125,7 +129,7 @@ def smulLeftCLM (g : C^∞⟮I, M; ℝ⟯) : ScalarWaveFrontSpace Γ →L[ℝ] S
     exact (hformula _).symm⟩
 
 @[simp]
-theorem toFunctional_smulLeftCLM (g : C^∞⟮I, M; ℝ⟯) (u : ScalarWaveFrontSpace Γ) :
+theorem toFunctional_smulLeftCLM (g : C^∞⟮I, M; ℝ⟯) (u : ScalarWaveFrontSpace 𝕜 Γ) :
     (smulLeftCLM g u).toFunctional = BundleTest.smulLeftDualCLM g u.toFunctional :=
   (rfl)
 
@@ -133,7 +137,7 @@ theorem toFunctional_smulLeftCLM (g : C^∞⟮I, M; ℝ⟯) (u : ScalarWaveFront
 every point of `M` has a smooth function `ρ`, equal to `1` near it, such that `a ↦ ρ f(a)` is
 continuous. -/
 theorem continuous_of_forall_continuous_smulLeftCLM {X : Type*} [tX : TopologicalSpace X]
-    {f : X → ScalarWaveFrontSpace Γ}
+    {f : X → ScalarWaveFrontSpace 𝕜 Γ}
     (h : ∀ x : M, ∃ ρ : C^∞⟮I, M; ℝ⟯, ρ =ᶠ[𝓝 x] 1 ∧ Continuous fun a ↦ smulLeftCLM ρ (f a)) :
     Continuous f := by
   refine BundleTest.ChartWaveFrontSpace.continuous_of_forall_exists_restrictCLM fun α z hz ↦ ?_
@@ -164,13 +168,13 @@ theorem continuous_of_forall_continuous_smulLeftCLM {X : Type*} [tX : Topologica
 near `x`, for every point `x` of `M`, then the normal topology of `𝓓'_Γ(M)` is the coarsest topology
 for which all the multiplications by the `ρ x` are continuous. -/
 theorem isInducing_smulLeftCLM {ρ : M → C^∞⟮I, M; ℝ⟯} (hρ : ∀ x, ρ x =ᶠ[𝓝 x] 1) :
-    IsInducing fun (u : ScalarWaveFrontSpace Γ) x ↦ smulLeftCLM (ρ x) u := by
+    IsInducing fun (u : ScalarWaveFrontSpace 𝕜 Γ) x ↦ smulLeftCLM (ρ x) u := by
   refine ⟨le_antisymm (continuous_iff_le_induced.1
     (continuous_pi fun x ↦ (smulLeftCLM (ρ x)).continuous)) ?_⟩
   -- The identity is continuous from the topology induced by the multiplications, by locality.
   -- The induced topology is passed by name, since the domain and the codomain of the identity
   -- are the same type with different topologies.
-  let Φ : ScalarWaveFrontSpace Γ → M → ScalarWaveFrontSpace Γ := fun u x ↦ smulLeftCLM (ρ x) u
+  let Φ : ScalarWaveFrontSpace 𝕜 Γ → M → ScalarWaveFrontSpace 𝕜 Γ := fun u x ↦ smulLeftCLM (ρ x) u
   exact continuous_id_iff_le.1 (continuous_of_forall_continuous_smulLeftCLM
     (tX := .induced Φ inferInstance) (f := id) fun x ↦ ⟨ρ x, hρ x,
       continuous_iff_le_induced.2 (induced_compose (f := Φ) (g := fun p ↦ p x) ▸
@@ -181,8 +185,8 @@ theorem isInducing_smulLeftCLM {ρ : M → C^∞⟮I, M; ℝ⟯} (hρ : ∀ x, �
 on bounded sets, as soon as every point of `M` has a smooth function `ρ`, equal to `1` near it, for
 which `a ↦ ρ Φ(a)` is continuous. -/
 theorem continuous_clm_of_forall_continuous_smulLeftCLM {D X : Type*} [AddCommGroup D]
-    [Module ℝ D] [TopologicalSpace D] [TopologicalSpace X]
-    {Φ : X → D →L[ℝ] ScalarWaveFrontSpace Γ}
+    [Module 𝕜 D] [TopologicalSpace D] [TopologicalSpace X]
+    {Φ : X → D →L[𝕜] ScalarWaveFrontSpace 𝕜 Γ}
     (h : ∀ x : M, ∃ ρ : C^∞⟮I, M; ℝ⟯, ρ =ᶠ[𝓝 x] 1 ∧
       Continuous fun a ↦ (smulLeftCLM ρ).comp (Φ a)) :
     Continuous Φ := by

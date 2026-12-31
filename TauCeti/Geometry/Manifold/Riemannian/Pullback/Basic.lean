@@ -178,7 +178,7 @@ theorem contMDiff_const_bilinearForm (c : E →L[ℝ] E →L[ℝ] ℝ) :
     ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
       (fun z : E ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
         (E := fun z : E ↦ TangentSpace 𝓘(ℝ, E) z →L[ℝ] TangentSpace 𝓘(ℝ, E) z →L[ℝ] ℝ) z c) :=
-  TauCeti.Manifold.contMDiff_section_model_space_iff.2 contDiff_const
+  TauCeti.Manifold.contMDiff_section_model_space_iff.2 contMDiff_const
 
 /-! ### Pullbacks of bilinear forms -/
 
@@ -488,6 +488,17 @@ theorem pullback_inner
     (v w : TangentSpace I x) :
     (g.pullback f hf hinj).inner x v w =
       g.inner (f x) (mfderiv I J f x v) (mfderiv I J f x w) :=
+  (rfl)
+
+/-- The pullback metric at `x`, as a continuous bilinear form, is the pullback of the target form at
+`f x` along the differential of `f`. -/
+theorem pullback_inner_eq
+    (g : ContMDiffRiemannianMetric J n F (fun y : N ↦ TangentSpace J y)) (f : M → N)
+    (hf : ContMDiff I J (n + 1) f)
+    (hinj : ∀ x, Function.Injective (mfderiv I J f x)) (x : M) :
+    (g.pullback f hf hinj).inner x =
+      (ContinuousLinearMap.precomp ℝ (mfderiv I J f x)).comp
+        ((g.inner (f x)).comp (mfderiv I J f x)) :=
   (rfl)
 
 /-- A family of tangent vectors at `x` is orthonormal for the pullback metric

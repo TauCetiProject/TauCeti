@@ -11,14 +11,17 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 public import TauCeti.RingTheory.Almost.Pure.Basic
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.Algebra.Exact.Split
+import TauCeti.Algebra.Module.FinitePresentation
 import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.LinearAlgebra.TensorProduct.Dual
 
 /-!
 # Almost pure maps and finitely presented modules
 
 Let `(V, m)` be a basic setup and let `M → N → Q → 0` be exact with `M → N` almost pure. We prove
 that for a finitely presented module `P` and `ε ∈ m`, the `ε`-multiple of every map `P → Q` lifts to
-`N`. In other words, the cokernel of `Hom(P, N) → Hom(P, Q)` is almost zero.
+`N`. In other words, the cokernel of `Hom(P, N) → Hom(P, Q)` is almost zero. For injective `M → N`,
+this lifting property characterises almost purity.
 
 If `Q` is finitely presented, the result for `P = Q` says that almost purity is equivalent to the
 existence, for every `ε ∈ m`, of a retraction of `M → N` up to `ε`. For injective `M → N` it is also
@@ -30,8 +33,13 @@ the extension in `Ext¹(Q, M)` is killed by `m`.
 
 * `TauCeti.Almost.BasicSetup.IsAlmostPure.exists_comp_eq_smul_of_comp_eq`: solution of linear
   equations in the source of an almost pure map, up to `ε ∈ m`.
+* `TauCeti.Almost.BasicSetup.IsAlmostPure.exists_rTensor_eq_zero_and_lTensor_eq_smul`: the
+  equational form of almost purity for the cokernel, with respect to any linear map `d : A → B`.
 * `TauCeti.Almost.BasicSetup.IsAlmostPure.exists_comp_eq_smul`: lifting of maps from a finitely
   presented module, up to `ε ∈ m`.
+* `TauCeti.Almost.BasicSetup.isAlmostPure_iff_forall_exists_comp_eq_smul`: the lifting criterion.
+  An injective map is almost pure iff maps from finitely presented modules to its cokernel lift up
+  to `ε`, for every `ε ∈ m`.
 * `TauCeti.Almost.BasicSetup.IsAlmostPure.isAlmostZero_quotient_range_compRight`: the map
   `Hom(P, N) → Hom(P, Q)` is almost surjective for finitely presented `P`.
 * `TauCeti.Almost.BasicSetup.isAlmostPure_iff_forall_exists_retraction`,
@@ -39,6 +47,15 @@ the extension in `Ext¹(Q, M)` is killed by `m`.
   cokernel, almost purity in terms of almost retractions and almost sections.
 * `TauCeti.Almost.BasicSetup.IsAlmostPure.smul_extClass_eq_zero`: `m` kills the class of an almost
   pure extension of a finitely presented module.
+
+## Implementation notes
+
+The converse of the lifting criterion goes through the equational form of purity: under
+`Vᵏ ⊗ X ≃ (Dual Vᵏ →ₗ X)` (`TauCeti.tensorEquivDualHom`), for a finite presentation
+`Vᵐ → Vⁿ → T → 0`, an element of `Vⁿ ⊗ X` vanishes in `T ⊗ X` exactly when the corresponding map
+`Dual Vⁿ → X` extends along the dual map `Dual Vⁿ → Dual Vᵐ`. Such extension problems with values
+in `M` that are solvable in `N` become solvable in `M`, up to `ε ∈ m`, once maps from the finitely
+presented cokernel of the dual map lift to `N` up to `ε`.
 
 ## References
 
@@ -90,6 +107,37 @@ theorem IsAlmostPure.exists_comp_eq_smul_of_comp_eq (hf : S.IsAlmostPure f) {F G
   rw [← map_smul, ← hξ]
   exact (LinearMap.congr_fun (dualTensorHom_comp_rTensor_dualMap D) ξ).symm
 
+/-- **The equational form of almost purity.** Let `M → N → Q → 0` be exact with `M → N` almost
+pure, and let `d : A → B` be any linear map. Then for every `ε ∈ m`, each element `z` of `A ⊗ Q`
+killed by `d ⊗ Q` is, after multiplication by `ε`, the image of an element of `A ⊗ N` killed by
+`d ⊗ N`. -/
+theorem IsAlmostPure.exists_rTensor_eq_zero_and_lTensor_eq_smul (hf : S.IsAlmostPure f)
+    (hfg : Function.Exact f g) (hg : Function.Surjective g) {A B : Type*} [AddCommGroup A]
+    [Module V A] [AddCommGroup B] [Module V B] (d : A →ₗ[V] B) {z : A ⊗[V] Q}
+    (hz : d.rTensor Q z = 0) (hε : ε ∈ S.ideal) :
+    ∃ y : A ⊗[V] N, d.rTensor N y = 0 ∧ g.lTensor A y = ε • z := by
+  -- Lift `z` to `y ∈ A ⊗ N`. The image of `y` in `B ⊗ N` dies in `B ⊗ Q`, so it is the image
+  -- of some `w ∈ B ⊗ M`.
+  obtain ⟨y, rfl⟩ := LinearMap.lTensor_surjective A hg z
+  obtain ⟨w, hw⟩ : d.rTensor N y ∈ LinearMap.range (f.lTensor B) := by
+    rw [← (lTensor_exact B hfg hg).linearMap_ker_eq, LinearMap.mem_ker,
+      LinearMap.lTensor_rTensor_comm, hz]
+  -- In `(B ⧸ d(A)) ⊗ M` the image of `w` is killed by `f`, so by `ε`; so `ε • w` comes from
+  -- some `v ∈ A ⊗ M`.
+  set C := LinearMap.range d
+  have hwC : C.mkQ.rTensor M w ∈ LinearMap.ker (f.lTensor (B ⧸ C)) := by
+    rw [LinearMap.mem_ker, LinearMap.lTensor_rTensor_comm, hw, ← LinearMap.rTensor_comp_apply,
+      LinearMap.range_mkQ_comp, LinearMap.rTensor_zero, LinearMap.zero_apply]
+  obtain ⟨v, hv⟩ : ε • w ∈ LinearMap.range (d.rTensor M) := by
+    rw [← (rTensor_exact M (LinearMap.exact_map_mkQ_range d) C.mkQ_surjective).linearMap_ker_eq,
+      LinearMap.mem_ker, map_smul]
+    exact congrArg Subtype.val ((hf.isAlmostZero_ker_lTensor (B ⧸ C)).smul_eq_zero hε ⟨_, hwC⟩)
+  -- Then `ε • y - f(v)` is killed by `d ⊗ N` and maps to `ε • z`.
+  refine ⟨ε • y - f.lTensor A v, ?_, ?_⟩
+  · rw [map_sub, map_smul, ← LinearMap.lTensor_rTensor_comm, hv, ← hw, map_smul, sub_self]
+  · rw [map_sub, map_smul, ← LinearMap.lTensor_comp_apply, hfg.linearMap_comp_eq_zero,
+      LinearMap.lTensor_zero, LinearMap.zero_apply, sub_zero]
+
 section Lift
 
 variable {P : Type*} [AddCommGroup P] [Module V P] [Module.FinitePresentation V P]
@@ -125,6 +173,53 @@ theorem IsAlmostPure.isAlmostZero_quotient_range_compRight (hf : S.IsAlmostPure 
     fun φ _ hε ↦ hf.exists_comp_eq_smul hfg hg φ hε
 
 end Lift
+
+/-- **The lifting criterion for almost purity.** Let `0 → M → N → Q → 0` be exact. Then `M → N` is
+almost pure if and only if for every `ε ∈ m` and every linear map `φ` from a finitely presented
+module to `Q`, the map `ε • φ` lifts to `N`. -/
+theorem isAlmostPure_iff_forall_exists_comp_eq_smul (hf : Function.Injective f)
+    (hfg : Function.Exact f g) (hg : Function.Surjective g) :
+    S.IsAlmostPure f ↔ ∀ ε ∈ S.ideal, ∀ (P : Type u) [AddCommGroup P] [Module V P]
+      [Module.FinitePresentation V P] (φ : P →ₗ[V] Q), ∃ ψ : P →ₗ[V] N, g ∘ₗ ψ = ε • φ := by
+  refine ⟨fun h ε hε P _ _ _ φ ↦ h.exists_comp_eq_smul hfg hg φ hε, fun H ↦ ?_⟩
+  refine isAlmostPure_iff_forall_finitePresentation.mpr fun T _ _ _ ↦
+    isAlmostZero_iff.mpr fun ε hε ⟨w, hw⟩ ↦ Subtype.ext ?_
+  obtain ⟨n, m, π, b, hπ, hbπ⟩ := Module.FinitePresentation.exists_fin' V T
+  obtain ⟨w, rfl⟩ := LinearMap.rTensor_surjective M hπ w
+  rw [LinearMap.mem_ker, LinearMap.lTensor_rTensor_comm] at hw
+  obtain ⟨v, hv⟩ := (rTensor_exact N hbπ hπ _).mp hw
+  -- Through `Vᵏ ⊗ X ≃ (Dual Vᵏ →ₗ X)`, `w` and `v` become maps `χ : Dual Vⁿ → M` and
+  -- `ψ : Dual Vᵐ → N` with `f ∘ χ = ψ ∘ a`, where `a` is the dual map of `b`.
+  set a := b.dualMap
+  set χ := tensorEquivDualHom V _ M w
+  set ψ := tensorEquivDualHom V _ N v
+  have h : f ∘ₗ χ = ψ ∘ₗ a := by
+    rw [← tensorEquivDualHom_lTensor, ← hv, tensorEquivDualHom_rTensor]
+  -- The map `g ∘ ψ` kills the range of `a`, so it descends to the finitely presented cokernel of
+  -- `a`, and `ε` times the descended map lifts to some `ψ'` with values in `N`.
+  have ha : LinearMap.range a ≤ LinearMap.ker (g ∘ₗ ψ) := by
+    rw [LinearMap.range_le_ker_iff, LinearMap.comp_assoc, ← h, ← LinearMap.comp_assoc,
+      hfg.linearMap_comp_eq_zero, LinearMap.zero_comp]
+  have : Module.FinitePresentation V (Module.Dual V (Fin m → V)) :=
+    Module.finitePresentation_of_projective V _
+  have : Module.FinitePresentation V (Module.Dual V (Fin m → V) ⧸ LinearMap.range a) :=
+    Module.FinitePresentation.quotient (Submodule.fg_range a)
+  obtain ⟨ψ', hψ'⟩ := H ε hε _ ((LinearMap.range a).liftQ _ ha)
+  -- Then `ε • ψ - ψ' ∘ mkQ` takes values in `M` and extends `ε • χ` along `a`.
+  have hr (x : Module.Dual V (Fin m → V)) :
+      (ε • ψ - ψ' ∘ₗ (LinearMap.range a).mkQ) x ∈ LinearMap.range f := (hfg _).mp <| by
+    simp [← LinearMap.comp_apply g ψ', hψ']
+  set θ := (ε • ψ - ψ' ∘ₗ (LinearMap.range a).mkQ).codRestrictOfInjective f hf hr
+  have hθ : θ ∘ₗ a = ε • χ := by
+    ext x
+    apply hf
+    simpa [θ, (Submodule.Quotient.mk_eq_zero _).mpr (LinearMap.mem_range_self a x)] using
+      congrArg (ε • ·) (LinearMap.congr_fun h x).symm
+  -- So `ε • w` comes from `Vᵐ ⊗ M`, and its image in `T ⊗ M` vanishes.
+  obtain ⟨u, hu⟩ := (tensorEquivDualHom V (Fin m → V) M).surjective θ
+  have hw' : b.rTensor M u = ε • w := (tensorEquivDualHom V _ M).injective <| by
+    rw [tensorEquivDualHom_rTensor, hu, hθ, map_smul]
+  simpa [hw'] using (rTensor_exact M hbπ hπ).apply_apply_eq_zero u
 
 section Splitting
 

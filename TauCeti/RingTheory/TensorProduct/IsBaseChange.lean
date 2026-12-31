@@ -81,6 +81,8 @@ from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
   characterizes base changes.
 * `IsBaseChange.bijective_iff_of_comp_eq`: a compatible `S`-linear map out of a base change is
   bijective if and only if its composite with the base-change map is also a base change.
+* `IsBaseChange.apply_equiv_eq_liftBaseChange_smul`: an `S`-linear map on a base change given by
+  `f m ↦ c m • t` is `x ↦ c.liftBaseChange S x • t` under `hf.equiv`.
 * `LinearMap.injective_iff_tensorProduct_mk_injective`: when `f.liftBaseChange S` is injective,
   `f` is injective if and only if the scalar-unit map `M → S ⊗[R] M` is injective.
 * `IsBaseChange.iff_compatibleSMul_of_bijective`: a bijective `R`-linear map to an `S`-module is a
@@ -114,6 +116,9 @@ from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
   is cancelling the composite base change.
 * `Algebra.IsPushout.map_range_lTensor`: under `N ⊗[R] A ≃ B ⊗[S] N`, the image of
   `N ⊗[R] range (algebraMap R A)` corresponds to the image of `n ↦ 1 ⊗ n`.
+* `IsBaseChange.of_restrictScalars`: if `m ↦ 1 ⊗ m` exhibits `S' ⊗[S] M` as the base change to `R'`
+  of the underlying `R`-module of `M`, an `S`-linear map from `M` that is a base change to `R'` is
+  also a base change to `S'`.
 * `IsBaseChange.restrictScalars_of_isPushout`: along a pushout `S' = S ⊗[R] R'`, a base change
   from `S` to `S'` is also a base change from `R` to `R'`.
 * `IsBaseChange.tensorEquivOfIsPushout`, `IsBaseChange.tensorEquivOfIsPushout_tmul`: along a
@@ -128,6 +133,9 @@ from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
 * `IsBaseChange.liftₛₗ`, `IsBaseChange.liftₛₗ_apply`, `IsBaseChange.eq_liftₛₗ_iff`: extending a
   `γ`-semilinear map along a base change `IsBaseChange R' h` to a `γ'`-semilinear map characterized
   by its values on the image of `h`.
+* `IsBaseChange.bijective_of_bijective`: a semilinear map between base changes that extends a
+  bijective semilinear map is bijective, if the scalars change along a bijection upstairs and a
+  surjection downstairs.
 * `IsBaseChange.finitePow_equiv_one_tmul_smul`: the identification `S ⊗[R] Aᶥ ≃ Bᶥ` is compatible
   with `φ : A → B`.
 * `IsBaseChange.exists_restrictScalars_eq_baseChange`: a map `Aᵏ → M` has a `B`-linear base
@@ -256,6 +264,18 @@ theorem IsBaseChange.bijective_iff_of_comp_eq {N' : Type*} [AddCommMonoid N'] [M
   have hcomp : φ.restrictScalars R ∘ₗ f = g := LinearMap.ext h
   rw [IsBaseChange.iff_liftBaseChange_bijective, ← hcomp, ← LinearMap.comp_liftBaseChange,
     LinearMap.coe_comp, Function.Bijective.of_comp_iff _ hf.liftBaseChange_bijective]
+
+/-- Let `f : M →ₗ[R] N` exhibit `N` as the base change of `M` along `R → S`. If an `S`-linear map
+`φ` on `N` satisfies `φ (f m) = c m • t` for an `R`-linear map `c : M →ₗ[R] S` and a fixed `t`, then
+under `hf.equiv : S ⊗[R] M ≃ₗ[S] N` it is `x ↦ c.liftBaseChange S x • t`. -/
+theorem IsBaseChange.apply_equiv_eq_liftBaseChange_smul {P : Type*} [AddCommMonoid P] [Module S P]
+    {f : M →ₗ[R] N} (hf : IsBaseChange S f) (φ : N →ₗ[S] P) (c : M →ₗ[R] S) (t : P)
+    (h : ∀ m, φ (f m) = c m • t) (x : S ⊗[R] M) :
+    φ (hf.equiv x) = c.liftBaseChange S x • t := by
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy, add_smul]
+  | tmul s m =>
+    rw [IsBaseChange.equiv_tmul, map_smul, h, LinearMap.liftBaseChange_tmul, smul_assoc]
 
 /-- If `f` exhibits `N` as the base change of `M` along `R → S`, then the induced `S`-linear map
 `f.liftBaseChange S : S ⊗[R] M →ₗ[S] N` is injective, since it is the equivalence `hf.equiv`. -/
@@ -537,6 +557,30 @@ theorem cancelBaseChange_trans_cancelBaseChange :
 
 end CancelBaseChangeTrans
 
+section OfRestrictScalars
+
+variable {R S R' S' M N : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring R']
+  [CommSemiring S'] [Algebra R S] [Algebra R R'] [Algebra R S'] [Algebra S S'] [Algebra R' S']
+  [IsScalarTower R S S'] [IsScalarTower R R' S']
+  [AddCommMonoid M] [Module R M] [Module S M] [IsScalarTower R S M]
+  [AddCommMonoid N] [Module R N] [Module S N] [Module R' N] [Module S' N]
+  [IsScalarTower S S' N] [IsScalarTower R' S' N] [IsScalarTower R S N] [IsScalarTower R R' N]
+  {f : M →ₗ[S] N}
+
+/-- **Extending the scalars of a base change.** Suppose that `m ↦ 1 ⊗ m` exhibits `S' ⊗[S] M` as the
+base change of `M`, viewed as an `R`-module, to `R'`; this holds if `S' = S ⊗[R] R'`
+(`IsBaseChange.restrictScalars_of_isPushout`). If the `S`-linear map `f : M → N` to an `S'`-module
+exhibits `N` as the base change of the `R`-module `M` to `R'`, then `f` exhibits `N` as the base
+change of the `S`-module `M` to `S'`. -/
+theorem of_restrictScalars
+    (h : IsBaseChange R' ((TensorProduct.mk S S' M 1).restrictScalars R))
+    (hf : IsBaseChange R' (f.restrictScalars R)) : IsBaseChange S' f := by
+  rw [IsBaseChange.iff_liftBaseChange_bijective]
+  exact (h.bijective_iff_of_comp_eq ((f.liftBaseChange S').restrictScalars R')
+    fun m ↦ by simp).2 hf
+
+end OfRestrictScalars
+
 section Pushout
 
 variable {R S R' S' : Type*} [CommSemiring R] [CommRing S] [CommSemiring R'] [CommRing S']
@@ -710,6 +754,45 @@ theorem eq_liftₛₗ_iff (f : M →ₛₗ[γ] N) (g : M' →ₛₗ[γ'] N) :
     g = hbc.liftₛₗ γ' f ↔ ∀ x : M, g (h x) = f x :=
   ⟨fun hg x ↦ by simp [hg], fun hg ↦
     LinearMap.ext_on_range hbc.span_range_eq_top fun x ↦ by simp [hg]⟩
+
+/-- Let `W` and `W'` be the base changes of `M` and `M'` along `R → F` and `R' → F'`, and let
+`Θ : W → W'` extend a bijective map `θ : M → M'`. If `θ` is semilinear along a surjective ring
+homomorphism `ρ` and `Θ` is semilinear along a compatible bijective ring homomorphism `τ`, then `Θ`
+is bijective. -/
+theorem bijective_of_bijective {R R' F F' M M' W W' : Type*} [CommSemiring R] [CommSemiring R']
+    [CommSemiring F] [CommSemiring F'] [Algebra R F] [Algebra R' F']
+    [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R' M']
+    [AddCommMonoid W] [Module R W] [Module F W] [IsScalarTower R F W]
+    [AddCommMonoid W'] [Module R' W'] [Module F' W'] [IsScalarTower R' F' W']
+    {f : M →ₗ[R] W} (hf : IsBaseChange F f) {f' : M' →ₗ[R'] W'} (hf' : IsBaseChange F' f')
+    {ρ : R →+* R'} (hρ : Function.Surjective ρ) {τ : F →+* F'} (hτb : Function.Bijective τ)
+    (hτ : ∀ r, τ (algebraMap R F r) = algebraMap R' F' (ρ r))
+    {θ : M →ₛₗ[ρ] M'} (hθ : Function.Bijective θ) {Θ : W →ₛₗ[τ] W'}
+    (hΘ : ∀ x, Θ (f x) = f' (θ x)) : Function.Bijective Θ := by
+  obtain ⟨τ, rfl⟩ : ∃ e : F ≃+* F', (e : F →+* F') = τ :=
+    ⟨.ofBijective τ hτb, RingHom.ext (RingEquiv.ofBijective_apply τ hτb)⟩
+  simp only [RingHom.coe_coe] at hτ
+  let := RingHomInvPair.of_ringEquiv τ
+  let := RingHomInvPair.of_ringEquiv_symm τ
+  let e : M ≃+ M' := .ofBijective θ hθ
+  have he (x : M) : e x = θ x := AddEquiv.ofBijective_apply ..
+  -- The inverse of `Θ` extends the inverse of `θ`.
+  let γ : R' →+* F := (τ.symm : F' →+* F).comp (algebraMap R' F')
+  have : RingHomCompTriple (algebraMap R' F') (τ.symm : F' →+* F) γ := ⟨rfl⟩
+  let G : M' →ₛₗ[γ] W :=
+    { toFun x := f (e.symm x)
+      map_add' x y := by rw [map_add, map_add]
+      map_smul' r x := by
+        obtain ⟨r, rfl⟩ := hρ r
+        have hγ : γ (ρ r) = algebraMap R F r := by simp [γ, RingEquiv.symm_apply_eq, hτ]
+        have hr : e.symm (ρ r • x) = r • e.symm x := e.symm_apply_eq.2 <| by
+          rw [he, map_smulₛₗ, ← he, e.apply_symm_apply]
+        rw [hγ, algebraMap_smul, hr, map_smul] }
+  let Ξ := hf'.liftₛₗ (τ.symm : F' →+* F) G
+  have hΞ (x : M') : Ξ (f' x) = f (e.symm x) := hf'.liftₛₗ_apply (τ.symm : F' →+* F) G x
+  have hl : Ξ ∘ₛₗ Θ = LinearMap.id := hf.algHom_ext _ _ fun x ↦ by simp [hΘ, hΞ, ← he]
+  have hr : Θ ∘ₛₗ Ξ = LinearMap.id := hf'.algHom_ext _ _ fun x ↦ by simp [hΘ, hΞ, ← he]
+  exact Function.bijective_iff_has_inverse.2 ⟨Ξ, LinearMap.congr_fun hl, LinearMap.congr_fun hr⟩
 
 end LiftSemilinear
 

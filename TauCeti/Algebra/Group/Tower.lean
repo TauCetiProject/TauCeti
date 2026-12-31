@@ -39,13 +39,18 @@ When the groups are abelian this orbit set is the cokernel of the shift map
 * `TauCeti.GroupTower.Twisted`: the product `∏ₙ Gₙ` with the twisted action of `∏ₙ Gₙ`.
 * `TauCeti.GroupTower.lim`: the subgroup of compatible families, with its coordinate projections
   `TauCeti.GroupTower.proj` and the universal property `TauCeti.GroupTower.lift`.
+* `TauCeti.GroupTower.transitionOfLE`: the composite transition maps `Gₙ →* Gₘ` for `m ≤ n`.
 * `TauCeti.GroupTower.limOne`: the orbit set of the twisted action, pointed by the orbit of `1`.
 * `TauCeti.GroupTower.Hom`: morphisms of towers, with the induced maps `Hom.limMap` and
   `Hom.limOneMap`.
 * `TauCeti.GroupTower.conj`: the tower conjugated by a family of elements.
+* `TauCeti.GroupTower.limEquivConj`: the limits of a tower and of a conjugated tower are
+  isomorphic when the conjugating family is in the orbit of the identity family.
 
 ## Main statements
 
+* `TauCeti.GroupTower.proj_surjective`: if every transition map is surjective, so are the
+  projections from the limit.
 * `TauCeti.GroupTower.stabilizer_one`: the stabilizer of the identity family is `lim G`.
 * `TauCeti.GroupTower.limOne_mk_eq_mk_iff`: two families have the same class in `lim¹ G` exactly
   when the action of some `g` carries one to the other.
@@ -54,6 +59,11 @@ When the groups are abelian this orbit set is the cokernel of the shift map
 * `TauCeti.GroupTower.subsingleton_limOne_of_surjective`: towers with surjective transition maps
   have trivial `lim¹`.
 * `TauCeti.GroupTower.limOneEquivConj`: change of the reference family.
+* `TauCeti.GroupTower.exists_mul_map_inv_eq`: if every transition map is surjective, every
+  family is in the orbit of the identity family, so that `limEquivConj` applies to it.
+* `TauCeti.GroupTower.Hom.mem_range_limMap_iff`: when the transition maps are surjective on the
+  kernels of a morphism of towers, a compatible family lies in the image of the induced map of
+  limits exactly when each of its coordinates is an image.
 
 ## References
 
@@ -158,6 +168,86 @@ lemma eq_lift (f : ∀ n, M →* G n) (hf : ∀ n x, r n (f (n + 1) x) = f n x) 
 
 end Lift
 
+/-! ### Composite transition maps -/
+
+/-- The composite transition map `Gₙ →* Gₘ` of a tower, for `m ≤ n`. -/
+def transitionOfLE {m n : ℕ} (h : m ≤ n) : G n →* G m :=
+  Nat.leRec (motive := fun n _ ↦ G n →* G m) (MonoidHom.id (G m)) (fun n _ φ ↦ φ.comp (r n)) h
+
+@[simp]
+lemma transitionOfLE_refl (n : ℕ) : r.transitionOfLE (le_refl n) = MonoidHom.id (G n) :=
+  Nat.leRec_self ..
+
+lemma transitionOfLE_succ_right {m n : ℕ} (h : m ≤ n) :
+    r.transitionOfLE (Nat.le_succ_of_le h) = (r.transitionOfLE h).comp (r n) :=
+  Nat.leRec_succ ..
+
+@[simp]
+lemma transitionOfLE_succ (n : ℕ) : r.transitionOfLE n.le_succ = r n := by
+  rw [r.transitionOfLE_succ_right le_rfl, transitionOfLE_refl, MonoidHom.id_comp]
+
+/-- The composite transition maps compose. -/
+@[simp]
+lemma transitionOfLE_transitionOfLE {l m n : ℕ} (h : l ≤ m) (h' : m ≤ n) (g : G n) :
+    r.transitionOfLE h (r.transitionOfLE h' g) = r.transitionOfLE (h.trans h') g := by
+  induction n, h' using Nat.le_induction with
+  | base => simp
+  | succ n h' ih =>
+    rw [r.transitionOfLE_succ_right h', r.transitionOfLE_succ_right (h.trans h'),
+      MonoidHom.comp_apply, ih, MonoidHom.comp_apply]
+
+@[simp]
+lemma transition_transitionOfLE {n k : ℕ} (h : n + 1 ≤ k) (g : G k) :
+    r n (r.transitionOfLE h g) = r.transitionOfLE (n.le_succ.trans h) g := by
+  rw [← r.transitionOfLE_transitionOfLE n.le_succ h, transitionOfLE_succ]
+
+@[simp]
+lemma transitionOfLE_transition {n k : ℕ} (h : n ≤ k) (g : G (k + 1)) :
+    r.transitionOfLE h (r k g) = r.transitionOfLE (h.trans k.le_succ) g := by
+  rw [← r.transitionOfLE_transitionOfLE h k.le_succ, transitionOfLE_succ]
+
+/-- The composite transition maps carry the coordinates of a compatible family to each other. -/
+@[simp]
+lemma transitionOfLE_coe {m n : ℕ} (h : m ≤ n) (g : r.lim) :
+    r.transitionOfLE h ((g : ∀ n, G n) n) = (g : ∀ n, G n) m := by
+  induction n, h using Nat.le_induction with
+  | base => simp
+  | succ n h ih => rw [r.transitionOfLE_succ_right h, MonoidHom.comp_apply, map_coe_succ, ih]
+
+/-- If the transition maps `Gₖ₊₁ →* Gₖ` for `m ≤ k` are surjective, then so are the composites
+`Gₙ →* Gₘ`. -/
+lemma transitionOfLE_surjective {m n : ℕ} (h : ∀ k, m ≤ k → Function.Surjective (r k))
+    (hmn : m ≤ n) : Function.Surjective (r.transitionOfLE hmn) := by
+  induction n, hmn using Nat.le_induction with
+  | base => simpa using Function.surjective_id
+  | succ n hmn ih =>
+    rw [r.transitionOfLE_succ_right hmn]
+    exact ih.comp (h n hmn)
+
+/-- **A compatible family is given by its coordinates from some level on.** Elements
+`zₖ : Gₙ₊ₖ` with `rₙ₊ₖ(zₖ₊₁) = zₖ` are the coordinates in degrees `≥ n` of an element of
+`lim G`. -/
+theorem exists_coe_add_eq (n : ℕ) (z : ∀ k, G (n + k)) (hz : ∀ k, r (n + k) (z (k + 1)) = z k) :
+    ∃ g : r.lim, ∀ k, (g : ∀ n, G n) (n + k) = z k := by
+  have hz' {j k : ℕ} (h : j ≤ k) : r.transitionOfLE (Nat.add_le_add_left h n) (z k) = z j := by
+    induction k, h using Nat.le_induction with
+    | base => simp
+    | succ k h ih =>
+      rw [← ih, ← hz k]
+      exact DFunLike.congr_fun (r.transitionOfLE_succ_right (Nat.add_le_add_left h n)) (z (k + 1))
+  refine ⟨⟨fun m ↦ r.transitionOfLE (Nat.le_add_left m n) (z m), r.mem_lim.mpr fun m ↦ ?_⟩,
+    fun k ↦ ?_⟩
+  · rw [← hz' m.le_succ, transitionOfLE_transitionOfLE, ← r.transitionOfLE_succ,
+      transitionOfLE_transitionOfLE]
+  · exact hz' (Nat.le_add_left k n)
+
+/-- If every transition map is surjective, then so are the projections from the limit. -/
+theorem proj_surjective (h : ∀ n, Function.Surjective (r n)) (n : ℕ) :
+    Function.Surjective (r.proj n) := fun y ↦ by
+  obtain ⟨g, hg⟩ := r.exists_coe_add_eq n
+    (Nat.rec y fun k ↦ Function.surjInv (h (n + k))) fun k ↦ Function.surjInv_eq (h (n + k)) _
+  exact ⟨g, (r.proj_apply n g).trans (hg 0)⟩
+
 /-- The nonabelian `lim¹` of a tower of groups: the orbit set of the twisted action of `∏ₙ Gₙ`
 on `∏ₙ Gₙ`. It is a pointed set, pointed by the orbit of the identity family. -/
 abbrev limOne : Type u :=
@@ -254,6 +344,38 @@ theorem stabilizer_eq_lim_conj (x : ∀ n, G n) :
 theorem stabilizer_one : MulAction.stabilizer (∀ n, G n) (⟨1⟩ : r.Twisted) = r.lim := by
   rw [stabilizer_eq_lim_conj, conj_one]
 
+/-- If the twisted action of `y` carries the identity family to `x`, that is
+`xₙ = yₙ rₙ(yₙ₊₁)⁻¹`, then conjugation by `y` is an isomorphism from the limit of `r` to the limit
+of the tower conjugated by `x`. -/
+def limEquivConj {x y : ∀ n, G n} (h : ∀ n, y n * (r n (y (n + 1)))⁻¹ = x n) :
+    r.lim ≃* (r.conj x).lim :=
+  (MulEquiv.subgroupCongr r.stabilizer_one.symm).trans <|
+    (MulAction.stabilizerEquivStabilizer (g := y) (a := (⟨1⟩ : r.Twisted)) (b := ⟨x⟩)
+      (by ext n; simp [h])).trans <|
+    MulEquiv.subgroupCongr (r.stabilizer_eq_lim_conj x)
+
+@[simp]
+lemma coe_limEquivConj_apply {x y : ∀ n, G n} (h : ∀ n, y n * (r n (y (n + 1)))⁻¹ = x n)
+    (g : r.lim) (n : ℕ) :
+    (r.limEquivConj h g : ∀ n, G n) n = y n * (g : ∀ n, G n) n * (y n)⁻¹ := by
+  simp [limEquivConj, MulAction.stabilizerEquivStabilizer_apply]
+
+@[simp]
+lemma coe_limEquivConj_symm_apply {x y : ∀ n, G n} (h : ∀ n, y n * (r n (y (n + 1)))⁻¹ = x n)
+    (g : (r.conj x).lim) (n : ℕ) :
+    ((r.limEquivConj h).symm g : ∀ n, G n) n = (y n)⁻¹ * (g : ∀ n, G n) n * y n := by
+  obtain ⟨g, rfl⟩ := (r.limEquivConj h).surjective g
+  simp [mul_assoc]
+
+/-- If every transition map is surjective, then every family `x` is of the form
+`xₙ = yₙ rₙ(yₙ₊₁)⁻¹`. So changing the transition maps by inner automorphisms does not change the
+limit up to isomorphism, by `TauCeti.GroupTower.limEquivConj`. -/
+theorem exists_mul_map_inv_eq (h : ∀ n, Function.Surjective (r n)) (x : ∀ n, G n) :
+    ∃ y : ∀ n, G n, ∀ n, y n * (r n (y (n + 1)))⁻¹ = x n := by
+  have := r.isPretransitive_of_surjective h
+  obtain ⟨y, hy⟩ := MulAction.exists_smul_eq (∀ n, G n) (⟨1⟩ : r.Twisted) ⟨x⟩
+  exact ⟨y, fun n ↦ by simpa using congrFun (congrArg Twisted.val hy) n⟩
+
 /-- Changing the reference family: right translation by `x⁻¹` identifies `lim¹` of `r` with
 `lim¹` of the conjugated tower `r.conj x`, carrying the class of `x` to the base point. -/
 def limOneEquivConj (x : ∀ n, G n) : r.limOne ≃ (r.conj x).limOne :=
@@ -290,6 +412,14 @@ structure Hom (r : GroupTower G) (s : GroupTower H) where
   comm (n : ℕ) (g : G (n + 1)) : s n (app (n + 1) g) = app n (r n g)
 
 attribute [simp] Hom.comm
+
+/-- A morphism of towers commutes with the composite transition maps. -/
+@[simp]
+lemma Hom.transitionOfLE_app {r : GroupTower G} {s : GroupTower H} (f : Hom r s) {m n : ℕ}
+    (h : m ≤ n) (g : G n) : s.transitionOfLE h (f.app n g) = f.app m (r.transitionOfLE h g) := by
+  induction n, h using Nat.le_induction with
+  | base => simp
+  | succ n h ih => rw [← transitionOfLE_transition _ h, f.comm, ih, transitionOfLE_transition]
 
 /-- The identity morphism of a tower. -/
 def Hom.id : Hom r r where
@@ -329,6 +459,47 @@ lemma Hom.limMap_id : (Hom.id r).limMap = MonoidHom.id r.lim :=
 lemma Hom.limMap_comp (f : Hom r s) (f' : Hom s t) :
     (f.comp f').limMap = f'.limMap.comp f.limMap :=
   (rfl)
+
+/-- An element of `lim G` lies in the kernel of `f.limMap` exactly when each of its coordinates lies
+in the kernel of `f.app n`. -/
+lemma Hom.mem_ker_limMap_iff (f : Hom r s) {g : r.lim} :
+    g ∈ f.limMap.ker ↔ ∀ n, r.proj n g ∈ (f.app n).ker := by
+  simp only [MonoidHom.mem_ker, Subtype.ext_iff, funext_iff, coe_limMap_apply, proj_apply,
+    OneMemClass.coe_one, Pi.one_apply]
+
+/-- **Lifting compatible families along a morphism of towers.** If each transition map `rₙ` carries
+the kernel of `f.app (n + 1)` onto the kernel of `f.app n`, then a compatible family of `lim H` is
+the image of a compatible family of `lim G` as soon as each of its coordinates is the image of some
+element of `Gₙ`. -/
+theorem Hom.mem_range_limMap_iff (f : Hom r s)
+    (hker : ∀ n, (f.app n).ker ≤ (f.app (n + 1)).ker.map (r n)) {x : s.lim} :
+    x ∈ f.limMap.range ↔ ∀ n, s.proj n x ∈ (f.app n).range := by
+  refine ⟨fun ⟨g, hg⟩ n ↦ ⟨r.proj n g, by rw [← hg, proj_apply, proj_apply, coe_limMap_apply]⟩,
+    fun hx ↦ ?_⟩
+  choose u hu using hx
+  -- The tower of kernels of `f`, along the restrictions of the `rₙ`; `hker` says its transition
+  -- maps are surjective.
+  let κ : GroupTower fun n ↦ (f.app n).ker := fun n ↦
+    ((r n).comp (f.app (n + 1)).ker.subtype).codRestrict _ fun k ↦ by
+      rw [MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.coe_subtype, ← f.comm,
+        (f.app (n + 1)).mem_ker.mp k.property, map_one]
+  have hκ_coe (n : ℕ) (k : (f.app (n + 1)).ker) : (κ n k : G n) = r n k := by
+    simp only [κ, MonoidHom.codRestrict_apply, MonoidHom.comp_apply, Subgroup.coe_subtype]
+  have hκ (n : ℕ) : Function.Surjective (κ n) := fun k ↦ by
+    obtain ⟨k', hk', hk'k⟩ := hker n k.property
+    exact ⟨⟨k', hk'⟩, Subtype.ext ((hκ_coe n _).trans hk'k)⟩
+  -- The defects `uₙ⁻¹ rₙ(uₙ₊₁)` of the preimages `u` lie in the kernels; the twisted action of the
+  -- kernel tower carries the identity family to them, and correcting `u` accordingly gives a
+  -- compatible family of preimages.
+  have hd (n : ℕ) : (u n)⁻¹ * r n (u (n + 1)) ∈ (f.app n).ker := by
+    rw [MonoidHom.mem_ker, map_mul, map_inv, ← f.comm, hu, hu, proj_apply, proj_apply,
+      map_coe_succ, inv_mul_cancel]
+  obtain ⟨c, hc⟩ := κ.exists_mul_map_inv_eq hκ fun n ↦ ⟨_, hd n⟩
+  refine ⟨⟨fun n ↦ u n * c n, fun n ↦ ?_⟩, s.lim_ext fun n ↦ ?_⟩
+  · have hcn := congrArg Subtype.val (hc n)
+    simp only [Subgroup.coe_mul, Subgroup.coe_inv, hκ_coe] at hcn
+    rw [map_mul, inv_mul_eq_iff_eq_mul.mp hcn.symm, mul_assoc, inv_mul_cancel_right]
+  · simp [hu, (f.app n).mem_ker.mp (c n).property]
 
 /-- The map `∏ₙ Gₙ → ∏ₙ Hₙ` of twisted products given levelwise by a morphism of towers. -/
 def Hom.twistedMap (f : Hom r s) (x : r.Twisted) : s.Twisted :=

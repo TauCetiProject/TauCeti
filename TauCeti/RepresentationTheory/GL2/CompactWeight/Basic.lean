@@ -11,8 +11,8 @@ public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.GL2Coefficient
 public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.Decomposition
 public import TauCeti.RepresentationTheory.GL2.CompactCayley
-import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Matrix.Exponential.Rotation
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
 
 /-!
@@ -94,29 +94,22 @@ theorem gl2Rotation_mul_gl2Cayley (θ : ℝ) :
     simp [compactCayley_def, mul_diagonal, ← neg_mul, -Circle.exp_neg, exp_mul_I] <;>
     grind [I_sq]
 
-/-- **The rotations are the exponentials of the generator `J`**: `r_θ = exp(θJ)`. Since
-`θJ = C diag(iθ, -iθ) C⁻¹`, this is `TauCeti.gl2Rotation_mul_gl2Cayley`. -/
+/-- **The rotations are the exponentials of the generator `J`**: `r_θ = exp(θJ)`. This is the image
+in the complex matrices of `Matrix.SpecialLinearGroup.exp_smul_eq_coe_rotation`. -/
 theorem coe_gl2Rotation_eq_exp (θ : ℝ) :
     (gl2Rotation θ : Matrix (Fin 2) (Fin 2) ℂ) =
       NormedSpace.exp ((θ : ℂ) • gl2RotationGenerator) := by
-  have hJC : (θ : ℂ) • gl2RotationGenerator * compactCayley =
-      compactCayley * diagonal ![θ * I, -(θ * I)] := by
-    rw [gl2RotationGenerator_def, compactCayley_def]
+  have h : ofRealHom.mapMatrix (SpecialLinearGroup.rotation θ : Matrix (Fin 2) (Fin 2) ℝ) =
+      NormedSpace.exp (ofRealHom.mapMatrix (θ • !![0, 1; -1, 0])) := by
+    rw [← SpecialLinearGroup.exp_smul_eq_coe_rotation]
+    open scoped Matrix.Norms.Operator in
+    exact NormedSpace.map_exp _ (continuous_id.matrix_map continuous_ofReal) _
+  have hJ : ofRealHom.mapMatrix (θ • !![0, 1; -1, 0]) = (θ : ℂ) • gl2RotationGenerator := by
     ext i j
-    fin_cases i <;> fin_cases j <;> simp [mul_diagonal] <;> grind [I_sq]
-  have hJ : (θ : ℂ) • gl2RotationGenerator =
-      compactCayley * diagonal ![θ * I, -(θ * I)] * compactCayley⁻¹ := by
-    rw [← hJC, mul_nonsing_inv_cancel_right _ _ isUnit_det_compactCayley]
-  have h := congrArg (fun g : GL (Fin 2) ℂ ↦ (g : Matrix (Fin 2) (Fin 2) ℂ) * compactCayley⁻¹)
-    (gl2Rotation_mul_gl2Cayley θ)
-  simp only [Units.val_mul, coe_gl2Cayley, mul_assoc, mul_nonsing_inv _ isUnit_det_compactCayley,
-    mul_one] at h
-  rw [h, hJ, exp_conj _ _ ((isUnit_iff_isUnit_det _).mpr isUnit_det_compactCayley), exp_diagonal,
-    mul_assoc]
-  congr 2
+    fin_cases i <;> fin_cases j <;> simp [gl2RotationGenerator_def]
+  rw [← hJ, ← h]
   ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Pi.exp_def, ← Complex.exp_eq_exp_ℂ, -Circle.exp_neg, ← neg_mul]
+  fin_cases i <;> fin_cases j <;> simp
 
 variable {W : Type*} [AddCommGroup W] [Module ℂ W]
 
@@ -207,11 +200,10 @@ theorem compactWeightSpace_gl2CoefficientRep_eq_map (hab : b ≤ a) (i : ℤ) :
     rw [hl']
 
 /-- **The compact weights of `V_(a,b)` have multiplicity one.** -/
-theorem finrank_compactWeightSpace_gl2CoefficientRep (hab : b ≤ a) {i : ℤ} (hi₀ : 0 ≤ i)
-    (hi : i ≤ a - b) :
+theorem finrank_compactWeightSpace_gl2CoefficientRep {i : ℤ} (hi₀ : 0 ≤ i) (hi : i ≤ a - b) :
     finrank ℂ (compactWeightSpace (W := GL2CoefficientSpace ℂ a b) (gl2CoefficientRep ℂ a b)
       (a - b - 2 * i)) = 1 := by
-  rw [compactWeightSpace_gl2CoefficientRep_eq_map hab, ← (Submodule.equivMapOfInjective _
+  rw [compactWeightSpace_gl2CoefficientRep_eq_map (by omega), ← (Submodule.equivMapOfInjective _
     ((gl2CoefficientRep ℂ a b).apply_bijective gl2Cayley).injective _).finrank_eq]
   exact finrank_weightSpace_gl2CoefficientRep weightChar_injective (by simp; omega)
 

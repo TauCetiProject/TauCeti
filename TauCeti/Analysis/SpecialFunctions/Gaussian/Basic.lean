@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Defs
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
@@ -14,6 +17,7 @@ import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Analysis.InnerProductSpace.SquaredDistance
 
 /-!
 # Elementary Gaussian bounds and derivatives
@@ -26,7 +30,7 @@ the linear growth `α r exp (-α r²) t ≤ exp (-α (r - t)²) - exp (-α r²)`
 `0 ≤ t ≤ r`, which makes a Gaussian a barrier with a positive inward slope at a sphere,
 the cocompact decay of `t ↦ exp (c - δ * t ^ 2)`, and modulus and vertical-shift bounds for
 `z ↦ exp (δ * (z - θ) ^ 2)`, the real derivatives of `e^{∓x²/2}`, together with the complex
-derivative of `w ↦ exp (a (w - b)²)`.
+derivatives of `w ↦ exp (a (w - b)²)` and `w ↦ exp (z w - w²/2)`.
 
 ## Main results
 
@@ -34,14 +38,18 @@ derivative of `w ↦ exp (a (w - b)²)`.
   `(1 + r) ^ m * exp (-a r²)`.
 * `TauCeti.abs_pow_mul_exp_neg_mul_sq_le`: the bound `√(n! / (2 a) ^ n)` for
   `|y| ^ n * exp (-a y²)`.
+* `TauCeti.isBigO_pow_mul_exp_neg_mul_sq`: `x ^ n * exp (-b x²) = O(exp (-a x²))` for `a < b`.
 * `TauCeti.abs_pow_mul_exp_neg_pi_mul_sq_le`: an exponential majorant for a monomial times the
   standard Gaussian.
+* `TauCeti.exp_mul_sq_mul_exp_neg_mul_sq`: the cancellation `exp (c y²) exp (-c y²) = 1`.
 * `TauCeti.exp_neg_mul_sq_sub_mul_le`: uniform completing-the-square bound for
   `exp (-b u² - c u)` when `0 < b`.
 * `TauCeti.mul_exp_neg_mul_sq_mul_le_exp_neg_mul_sub_sq_sub`: moving inward from radius `r`, the
   Gaussian `exp (-α s²)` grows at least linearly, at rate `α r exp (-α r²)`.
 * `TauCeti.norm_exp_ofReal_mul_sub_sq`, `TauCeti.exp_mul_sq_add_mul`: modulus and
   square-completion for complex Gaussians.
+* `TauCeti.norm_exp_ofReal_mul_I_sub_sq_mul_div_two`: the modulus `exp (-θ² B / 2)` of
+  `exp (i θ A - θ² B / 2)`.
 * `TauCeti.norm_exp_ofReal_mul_sq_add_ofReal_mul_le`: the bound `exp (δ + |ω|)` for
   `exp (δ z² + ω z)` on the closed strip `0 ≤ re z ≤ 1`.
 * `TauCeti.exp_neg_mul_intCast_sq_le`, `TauCeti.norm_exp_ofReal_mul_add_mul_I_sq_le`,
@@ -51,17 +59,23 @@ derivative of `w ↦ exp (a (w - b)²)`.
   `TauCeti.tendstoUniformly_exp_ofReal_mul_add_mul_I_sq_smul`: cocompact decay and uniform damping.
 * `TauCeti.hasDerivAt_exp_neg_sq_div_two`, `TauCeti.hasDerivAt_exp_sq_div_two`: the derivatives
   of the standard Gaussian weight `e^{-x²/2}` and of its reciprocal `e^{x²/2}`.
+* `TauCeti.hasDerivAt_exp_neg_mul_sq`, `TauCeti.iteratedDeriv_two_exp_neg_mul_sq`: the first two
+  derivatives of `e^{-bx²}`.
 * `TauCeti.hasDerivAt_mul_pow_mul_exp`: the derivative of the monomial-weighted Gaussian
   `c τ^d exp (-τ² r / 2)` at `τ ≠ 0`.
 * `Complex.hasDerivAt_cexp_mul_sub_sq`: the complex derivative of `w ↦ exp (a (w - b)²)`, for
   complex `a` and `b`; Gaussian kernels such as `z ↦ exp (-(c (t - z))²)` and
   `w ↦ exp (-(z + w)² / 2)` are the cases `a = -c²`, `b = t` and `a = -1/2`, `b = -z`.
+* `Complex.hasDerivAt_cexp_mul_sub_sq_div_two`: the complex derivative of `w ↦ exp (z w - w²/2)`,
+  the generating function of the probabilists' Hermite polynomials.
+* `Complex.hasFDerivAt_cexp_mul_inner_add_mul_norm_sub_sq`: the Fréchet derivative of the
+  modulated Gaussian factor `x ↦ exp (κ ⟪x, z⟫ + β ‖x - y‖²)` on a real inner product space.
 -/
 
 public section
 
-open Filter
-open scoped Nat Topology
+open Asymptotics Filter
+open scoped Nat Topology InnerProductSpace
 
 namespace TauCeti
 
@@ -126,6 +140,19 @@ theorem abs_pow_mul_exp_neg_mul_sq_le {a : ℝ} (ha : 0 < a) (n : ℕ) (y : ℝ)
     _ ≤ Real.exp (2 * a * y ^ 2) * n ! * Real.exp (-a * y ^ 2) ^ 2 := by gcongr
     _ = n ! := by linear_combination (n ! : ℝ) * he
 
+/-- A Gaussian absorbs a monomial at the cost of a smaller rate: for `a < b`,
+`x ^ n * exp (-b x²) = O(exp (-a x²))` along every filter on `ℝ`. -/
+theorem isBigO_pow_mul_exp_neg_mul_sq {a b : ℝ} (hab : a < b) (n : ℕ) (l : Filter ℝ) :
+    (fun x : ℝ => x ^ n * Real.exp (-b * x ^ 2)) =O[l] fun x => Real.exp (-a * x ^ 2) := by
+  refine .of_bound (√(n ! / (2 * (b - a)) ^ n)) (.of_forall fun x => ?_)
+  have hexp : Real.exp (-b * x ^ 2) = Real.exp (-(b - a) * x ^ 2) * Real.exp (-a * x ^ 2) := by
+    rw [← Real.exp_add]
+    ring_nf
+  rw [norm_mul, norm_pow, Real.norm_eq_abs, Real.norm_of_nonneg (Real.exp_nonneg _),
+    Real.norm_of_nonneg (Real.exp_nonneg _), hexp, ← mul_assoc]
+  gcongr
+  exact abs_pow_mul_exp_neg_mul_sq_le (sub_pos.2 hab) n x
+
 /-- The monomial of degree `j` times the standard Gaussian is bounded in absolute value by
 `j! exp(1 - |x|)`. -/
 theorem abs_pow_mul_exp_neg_pi_mul_sq_le (j : ℕ) (x : ℝ) :
@@ -143,6 +170,11 @@ theorem abs_pow_mul_exp_neg_pi_mul_sq_le (j : ℕ) (x : ℝ) :
       have hπ : 0 ≤ Real.pi - 1 := by linarith [Real.two_le_pi]
       nlinarith [sq_nonneg (|x| - 1), mul_nonneg hπ (sq_nonneg |x|)]
     _ = _ := by rw [Real.exp_add, mul_assoc]
+
+/-- The Gaussian weight `exp (c y²)` cancels `exp (-c y²)`. -/
+theorem exp_mul_sq_mul_exp_neg_mul_sq (c y : ℝ) :
+    Real.exp (c * y ^ 2) * Real.exp (-c * y ^ 2) = 1 := by
+  rw [← Real.exp_add]; simp
 
 /-- For `0 < b`, `exp (-b u² - c u) ≤ exp (c² / (2 b)) * exp (-(b / 2) u²)` uniformly in
 `c u : ℝ`. -/
@@ -196,6 +228,14 @@ theorem norm_exp_ofReal_mul_sq (δ : ℝ) (z : ℂ) :
 theorem norm_exp_ofReal_mul_add_mul_I_sq (δ a t : ℝ) :
     ‖Complex.exp (δ * ((a : ℂ) + t * Complex.I) ^ 2)‖ = Real.exp (δ * (a ^ 2 - t ^ 2)) := by
   simpa using norm_exp_ofReal_mul_sq δ (a + t * Complex.I)
+
+/-- Modulus of the Gaussian with a linear phase, `exp (i θ A - θ² B / 2)`. -/
+theorem norm_exp_ofReal_mul_I_sub_sq_mul_div_two (A B θ : ℝ) :
+    ‖Complex.exp (θ * A * Complex.I - θ ^ 2 * B / 2)‖ = Real.exp (-(θ ^ 2 * B / 2)) := by
+  rw [Complex.norm_exp, show (θ * A * Complex.I - θ ^ 2 * B / 2 : ℂ) =
+    ((-(θ ^ 2 * B / 2) : ℝ) : ℂ) + (θ * A : ℝ) * Complex.I by push_cast; ring]
+  simp only [Complex.add_re, Complex.ofReal_re, Complex.re_ofReal_mul, Complex.I_re, mul_zero,
+    add_zero]
 
 /-- Completing the square for the complex Gaussian (`δ ≠ 0`). -/
 theorem exp_mul_sq_add_mul {δ : ℂ} (hδ : δ ≠ 0) (ω z : ℂ) :
@@ -300,6 +340,23 @@ theorem hasDerivAt_exp_sq_div_two (x : ℝ) :
   convert ((hasDerivAt_pow 2 x).div_const 2).exp using 1
   ring
 
+/-- The derivative of the Gaussian weight `e^{-bx²}` is `-2bx e^{-bx²}`. -/
+theorem hasDerivAt_exp_neg_mul_sq (b x : ℝ) :
+    HasDerivAt (fun u : ℝ => Real.exp (-b * u ^ 2)) (-2 * b * x * Real.exp (-b * x ^ 2)) x := by
+  have h := (hasFDerivAt_exp_neg_mul_norm_sub_sq b (0 : ℝ) x).hasDerivAt
+  simp only [sub_zero, Real.norm_eq_abs, sq_abs] at h
+  exact h.congr_deriv (by simp; ring)
+
+/-- The second derivative of the Gaussian weight `e^{-bx²}` is `(4b²x² - 2b) e^{-bx²}`. -/
+theorem iteratedDeriv_two_exp_neg_mul_sq (b x : ℝ) :
+    iteratedDeriv 2 (fun u : ℝ => Real.exp (-b * u ^ 2)) x =
+      (4 * b ^ 2 * x ^ 2 - 2 * b) * Real.exp (-b * x ^ 2) := by
+  have h := fderiv_fderiv_exp_neg_mul_norm_sub_sq_apply b (0 : ℝ) x 1 1
+  simp only [sub_zero, Real.norm_eq_abs, sq_abs] at h
+  rw [iteratedDeriv_eq_iteratedFDeriv, iteratedFDeriv_two_apply, h]
+  simp
+  ring
+
 /-- The derivative at `τ ≠ 0` of the dilated Gaussian density `c τ^d exp (-τ² r / 2)`. -/
 theorem hasDerivAt_mul_pow_mul_exp (c r : ℝ) (d : ℕ) {τ : ℝ} (hτ : τ ≠ 0) :
     HasDerivAt (fun τ ↦ c * τ ^ d * Real.exp (-(τ ^ 2 * r) / 2))
@@ -328,5 +385,30 @@ theorem hasDerivAt_cexp_mul_sub_sq (a b w : ℂ) :
   have h := (((hasDerivAt_id' w).sub_const b).fun_pow 2).const_mul a |>.cexp
   convert h using 1
   ring
+
+/-- The complex derivative of `w ↦ exp (z w - w²/2)` is `exp (z w - w²/2) · (z - w)`. -/
+theorem hasDerivAt_cexp_mul_sub_sq_div_two (z w : ℂ) :
+    HasDerivAt (fun w : ℂ => cexp (z * w - w ^ 2 / 2)) (cexp (z * w - w ^ 2 / 2) * (z - w)) w :=
+  (((hasDerivAt_id' w).const_mul z).sub ((hasDerivAt_pow 2 w).div_const 2)).cexp.congr_deriv
+    (by norm_num)
+
+/-- The Fréchet derivative of the modulated Gaussian factor `x ↦ exp (κ ⟪x, z⟫ + β ‖x - y‖²)` on a
+real inner product space, for complex `κ` and `β`: in the direction `v` it multiplies the
+factor by `κ ⟪z, v⟫ + 2β ⟪x - y, v⟫`. -/
+theorem hasFDerivAt_cexp_mul_inner_add_mul_norm_sub_sq {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] (κ β : ℂ) (y z x : V) :
+    HasFDerivAt (fun w ↦ cexp (κ * ⟪w, z⟫_ℝ + β * ‖w - y‖ ^ 2))
+      (cexp (κ * ⟪x, z⟫_ℝ + β * ‖x - y‖ ^ 2) •
+        (κ • ofRealCLM.comp (innerSL ℝ z) +
+          (2 * β) • ofRealCLM.comp (innerSL ℝ (x - y)))) x := by
+  have h1 : HasFDerivAt (fun x : V ↦ ⟪x, z⟫_ℝ) (innerSL ℝ z) x := by
+    simpa [real_inner_comm] using (innerSL ℝ z).hasFDerivAt
+  have h2 := ofRealCLM.hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const y).norm_sq
+  convert (((ofRealCLM.hasFDerivAt.comp x h1).const_mul κ).add (h2.const_mul β)).cexp using 1
+  · ext w
+    simp
+  · ext v
+    simp [real_inner_comm]
+    ring
 
 end Complex

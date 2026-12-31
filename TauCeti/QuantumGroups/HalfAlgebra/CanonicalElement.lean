@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
 
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative.Separation
 
 /-!
 # The canonical element of Lusztig's form
@@ -21,10 +22,10 @@ component `f_ν`, which is finite-dimensional, so it has a canonical element
 `Θ_ν = ∑_b b* ⊗ b ∈ f_ν ⊗ f_ν`,
 
 where `b` runs over a basis of `f_ν` and `b*` over the dual basis: it is the Casimir
-`LinearMap.casimir` of the form on `f_ν`. Lusztig's quasi-`R`-matrix is built from these elements
-by placing the two factors in the two halves of the quantum group; its component of degree `ν`
-also carries a sign and a power of the parameter depending on `ν`, which are not part of `Θ_ν`.
-The quantum Casimir is also built from the `Θ_ν`.
+`LinearMap.casimir` of the form on `f_ν`. Lusztig's quasi-`R`-matrix is the image of these
+elements in the two halves of the quantum group, for the generator norms `-(qᵢ - qᵢ⁻¹)⁻¹`; for
+Lusztig's own norms `(1 - qᵢ⁻²)⁻¹` its component of degree `ν` also carries a sign and a power of
+the parameter. The quantum Casimir is also built from the `Θ_ν`.
 
 ## Main definitions
 
@@ -36,6 +37,8 @@ The quantum Casimir is also built from the `Θ_ν`.
   `f_ν`.
 * `TauCeti.halfCanonicalElement_mem_range`: `Θ_ν` lies in `f_ν ⊗ f_ν`.
 * `TauCeti.halfCanonicalElement_eq_sum`: `Θ_ν` is computed by every basis of `f_ν`.
+* `TauCeti.map_halfCanonicalElement_mem_range`: the image of `Θ_ν` under a pair of linear maps
+  lies in the tensor product of two submodules that contain the images of `f_ν`.
 * `TauCeti.lid_rTensor_halfCanonicalElement`: contracting the first factor with `x` gives the
   degree-`ν` component of `x`.
 * `TauCeti.comm_halfCanonicalElement`: `Θ_ν` is symmetric.
@@ -48,6 +51,12 @@ The quantum Casimir is also built from the `Θ_ν`.
   The versions ending in `_eq_zero` treat the degrees in which `αᵢ` does not occur.
 * `TauCeti.lTensor_halfRemove_halfCanonicalElement` and
   `TauCeti.lTensor_halfRemoveRight_halfCanonicalElement`: the same with the two factors exchanged.
+* `TauCeti.rTensor_halfScale_halfCanonicalElement` and
+  `TauCeti.lTensor_halfScale_halfCanonicalElement`: a diagonal scaling of one factor.
+* `TauCeti.rTensor_halfAugmentation_halfCanonicalElement_eq_zero` and
+  `TauCeti.lTensor_halfAugmentation_halfCanonicalElement_eq_zero`: the augmentation kills each
+  factor of `Θ_ν` for `ν ≠ 0`.
+* `TauCeti.halfCanonicalElement_single`: `Θ_(αᵢ) = cᵢ⁻¹ θᵢ ⊗ θᵢ`.
 
 ## References
 
@@ -75,13 +84,13 @@ local notation "π" => GradedAlgebra.proj (halfGradedPiece χ hχ)
 /-- The canonical element `Θ_ν = ∑_b b* ⊗ b` of the form with generator norms `c` on the
 multidegree component `ν`: the Casimir of the form on `f_ν`, in `f ⊗ f`. -/
 def halfCanonicalElement (ν : I →₀ ℕ) : Half χ hχ ⊗[K] Half χ hχ :=
-  haveI := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
+  haveI := isPerfPair_halfPairingWithNorms_restrict χ hχ hc ν
   TensorProduct.map (V ν).subtype (V ν).subtype ((B).restrict (V ν)).casimir
 
 /-- The canonical element `Θ_ν` is the image in `f ⊗ f` of the Casimir of the form on `f_ν`. -/
 theorem halfCanonicalElement_def (ν : I →₀ ℕ) :
     halfCanonicalElement χ hχ c hc ν =
-      haveI := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
+      haveI := isPerfPair_halfPairingWithNorms_restrict χ hχ hc ν
       TensorProduct.map (V ν).subtype (V ν).subtype ((B).restrict (V ν)).casimir :=
   (rfl)
 
@@ -110,7 +119,7 @@ degree-`ν` component of `x`. -/
 theorem lid_rTensor_halfCanonicalElement (ν : I →₀ ℕ) (x : Half χ hχ) :
     TensorProduct.lid K _ ((B x).rTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν)) =
       π ν x := by
-  have := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
+  have := isPerfPair_halfPairingWithNorms_restrict χ hχ hc ν
   have h : B x ∘ₗ (V ν).subtype = (B).restrict (V ν) (DirectSum.decompose (V) x ν) :=
     LinearMap.ext (apply_eq_restrict_decompose ν x)
   rw [halfCanonicalElement, ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply,
@@ -142,13 +151,24 @@ theorem halfCanonicalElement_eq_sum {ν : I →₀ ℕ} {κ : Type*} [Fintype κ
       ∑ i, (((B).restrict (V ν)).dualBasis
         (halfPairingWithNorms_restrict_nondegenerate χ hχ c hc ν) b i : Half χ hχ) ⊗ₜ[K]
           (b i : Half χ hχ) := by
-  have := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
+  have := isPerfPair_halfPairingWithNorms_restrict χ hχ hc ν
   have h := (((B).restrict (V ν)).sum_tmul_eq_casimir_iff b
     (((B).restrict (V ν)).dualBasis (halfPairingWithNorms_restrict_nondegenerate χ hχ c hc ν) b)
     b).mpr fun i j => LinearMap.BilinForm.apply_dualBasis_right _
       ((isSymm_halfPairingWithNorms χ hχ c).restrict (V ν)) b i j
   rw [halfCanonicalElement, ← h, map_sum]
   simp only [TensorProduct.map_tmul, Submodule.subtype_apply]
+
+/-- If the linear maps `a` and `b` map the elements of degree `ν` of the half algebra into `S` and
+`T`, then the image of the canonical element of degree `ν` under `a ⊗ b` lies in `S ⊗ T`. -/
+theorem map_halfCanonicalElement_mem_range {M N : Type*} [AddCommMonoid M] [Module K M]
+    [AddCommMonoid N] [Module K N] (a : Half χ hχ →ₗ[K] M) (b : Half χ hχ →ₗ[K] N) {ν : I →₀ ℕ}
+    {S : Submodule K M} {T : Submodule K N} (ha : ∀ z ∈ V ν, a z ∈ S) (hb : ∀ z ∈ V ν, b z ∈ T) :
+    TensorProduct.map a b (halfCanonicalElement χ hχ c hc ν) ∈
+      LinearMap.range (TensorProduct.map S.subtype T.subtype) := by
+  obtain ⟨t, ht⟩ := halfCanonicalElement_mem_range χ hχ c hc ν
+  refine ⟨TensorProduct.map (a.restrict ha) (b.restrict hb) t, ?_⟩
+  simp only [← ht, TensorProduct.map_map, LinearMap.subtype_comp_restrict, LinearMap.domRestrict]
 
 /-- In degree zero the canonical element is `1 ⊗ 1`. -/
 @[simp]
@@ -166,7 +186,7 @@ theorem halfCanonicalElement_zero : halfCanonicalElement χ hχ c hc 0 = 1 ⊗�
 theorem comm_halfCanonicalElement (ν : I →₀ ℕ) :
     TensorProduct.comm K _ _ (halfCanonicalElement χ hχ c hc ν) =
       halfCanonicalElement χ hχ c hc ν := by
-  have := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
+  have := isPerfPair_halfPairingWithNorms_restrict χ hχ hc ν
   have hflip : LinearMap.flip ((B).restrict (V ν)) = (B).restrict (V ν) :=
     LinearMap.ext₂ fun x y => ((isSymm_halfPairingWithNorms χ hχ c).restrict (V ν)).eq y x
   -- `rw [hflip]` fails under `casimir`, because its `IsPerfPair` instance depends on the form.
@@ -174,9 +194,9 @@ theorem comm_halfCanonicalElement (ν : I →₀ ℕ) :
       r.casimir = ((B).restrict (V ν)).casimir := by subst hr; rfl
   rw [halfCanonicalElement, ← TensorProduct.map_comm, ← LinearMap.casimir_flip, h _ hflip]
 
-/-- An endomorphism of the second factor of `Θ_ν` is the interchange of the same endomorphism of
-the first. -/
-theorem lTensor_halfCanonicalElement (g : Module.End K (Half χ hχ)) (ν : I →₀ ℕ) :
+/-- A linear map on the second factor of `Θ_ν` is the interchange of the same map on the first. -/
+theorem lTensor_halfCanonicalElement {M : Type*} [AddCommMonoid M] [Module K M]
+    (g : Half χ hχ →ₗ[K] M) (ν : I →₀ ℕ) :
     g.lTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν) =
       TensorProduct.comm K _ _ (g.rTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν)) := by
   conv_lhs => rw [← comm_halfCanonicalElement]
@@ -280,5 +300,61 @@ theorem lTensor_halfRemoveRight_halfCanonicalElement_eq_zero {ν : I →₀ ℕ}
     (halfRemoveRight χ hχ i).lTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν) = 0 := by
   rw [lTensor_halfCanonicalElement, rTensor_halfRemoveRight_halfCanonicalElement_eq_zero hc hν,
     map_zero]
+
+/-- **A diagonal scaling of the first factor** multiplies `Θ_ν` by `∏ᵢ dᵢ^(νᵢ)`. -/
+@[simp]
+theorem rTensor_halfScale_halfCanonicalElement (d : I → K) (ν : I →₀ ℕ) :
+    (halfScale χ hχ d).toLinearMap.rTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν) =
+      (ν.prod fun i n => d i ^ n) • halfCanonicalElement χ hχ c hc ν := by
+  classical
+  rw [halfCanonicalElement_eq_sum hc (Module.finBasis K (V ν)), map_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply,
+    halfScale_eq_smul_of_mem_halfGradedPiece χ hχ d (Subtype.property _), TensorProduct.smul_tmul']
+
+/-- A diagonal scaling of the second factor multiplies `Θ_ν` by `∏ᵢ dᵢ^(νᵢ)`. -/
+@[simp]
+theorem lTensor_halfScale_halfCanonicalElement (d : I → K) (ν : I →₀ ℕ) :
+    (halfScale χ hχ d).toLinearMap.lTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν) =
+      (ν.prod fun i n => d i ^ n) • halfCanonicalElement χ hχ c hc ν := by
+  rw [lTensor_halfCanonicalElement, rTensor_halfScale_halfCanonicalElement, map_smul,
+    comm_halfCanonicalElement]
+
+/-- The augmentation kills the first factor of `Θ_ν` for `ν ≠ 0`. -/
+@[simp]
+theorem rTensor_halfAugmentation_halfCanonicalElement_eq_zero {ν : I →₀ ℕ} (hν : ν ≠ 0) :
+    (halfAugmentation χ hχ).toLinearMap.rTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν) =
+      0 := by
+  classical
+  rw [halfCanonicalElement_eq_sum hc (Module.finBasis K (V ν)), map_sum]
+  exact Finset.sum_eq_zero fun j _ => by
+    simp [halfAugmentation_eq_zero_of_mem _ _ hν (Subtype.property _)]
+
+/-- The augmentation kills the second factor of `Θ_ν` for `ν ≠ 0`. -/
+@[simp]
+theorem lTensor_halfAugmentation_halfCanonicalElement_eq_zero {ν : I →₀ ℕ} (hν : ν ≠ 0) :
+    (halfAugmentation χ hχ).toLinearMap.lTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν) =
+      0 := by
+  rw [lTensor_halfCanonicalElement, rTensor_halfAugmentation_halfCanonicalElement_eq_zero hc hν,
+    map_zero]
+
+/-- In degree `αᵢ` the canonical element is `cᵢ⁻¹ θᵢ ⊗ θᵢ`. -/
+@[simp]
+theorem halfCanonicalElement_single (i : I) :
+    halfCanonicalElement χ hχ c hc (Finsupp.single i 1) =
+      (c i)⁻¹ • (halfGenerator χ hχ i ⊗ₜ[K] halfGenerator χ hχ i) := by
+  rw [← sub_eq_zero]
+  refine eq_zero_of_forall_rTensor_halfRemove_eq_zero (fun j => ?_) ?_
+  · rw [map_sub, sub_eq_zero]
+    by_cases hij : j = i
+    · subst hij
+      have h := rTensor_halfRemove_halfCanonicalElement (χ := χ) (hχ := hχ) hc 0 j
+      rw [zero_add, halfCanonicalElement_zero] at h
+      rw [(eq_inv_smul_iff₀ (hc j).ne_zero).2 h]
+      simp
+    · rw [rTensor_halfRemove_halfCanonicalElement_eq_zero hc (Finsupp.single_eq_of_ne hij)]
+      simp [hij]
+  · rw [map_sub, rTensor_halfAugmentation_halfCanonicalElement_eq_zero hc (by simp)]
+    simp
 
 end TauCeti

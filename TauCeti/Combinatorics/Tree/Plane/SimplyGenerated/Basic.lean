@@ -7,6 +7,10 @@ module
 
 public import TauCeti.Combinatorics.Tree.Plane.Weight
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+public import Mathlib.Probability.UniformOn
+import TauCeti.Combinatorics.Enumerative.Catalan.Basic
+import TauCeti.Combinatorics.Tree.Plane.Enumeration
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Simply generated plane trees
@@ -34,8 +38,9 @@ trees of each positive size. Every simply generated law is invariant under the m
   `TauCeti.PlaneTree.simplyGeneratedLaw_singleton`: evaluation on sets and at a tree.
 * `TauCeti.PlaneTree.ae_size_eq_simplyGeneratedLaw`: almost every tree has the prescribed size.
 * `TauCeti.PlaneTree.lintegral_simplyGeneratedLaw`: integrals as normalized weighted sums.
-* `TauCeti.PlaneTree.isProbabilityMeasure_simplyGeneratedLaw`: the law is a probability measure
-  when its normalizer is nonzero and finite.
+* `TauCeti.PlaneTree.isProbabilityMeasure_simplyGeneratedLaw`,
+  `TauCeti.PlaneTree.isProbabilityMeasure_simplyGeneratedLaw_iff`: the law is a probability measure
+  exactly when its normalizer is nonzero and finite.
 * `TauCeti.PlaneTree.simplyGeneratedLaw_eq_zero_iff`: the law is the zero measure exactly when
   its normalizer is zero or infinite.
 * `TauCeti.PlaneTree.isZeroOrProbabilityMeasure_simplyGeneratedLaw`: every simply generated law
@@ -44,6 +49,11 @@ trees of each positive size. Every simply generated law is invariant under the m
 * `TauCeti.PlaneTree.simplyGeneratedLaw_tilt`: invariance of the law under a tilt.
 * `TauCeti.PlaneTree.simplyGeneratedLaw_one_singleton`: uniform point masses for the constant
   weight one, using the Catalan normalizer from `Weight.lean`.
+* `TauCeti.PlaneTree.simplyGeneratedLaw_one_eq_uniformOn`: the law of the constant weight one is the
+  uniform law on the trees of the given size.
+* `TauCeti.PlaneTree.ae_size_eq_uniformOn`,
+  `TauCeti.PlaneTree.isProbabilityMeasure_uniformOn_size_eq`: this uniform law lives on the trees
+  of the given size, and it is a probability measure for each positive size.
 
 ## References
 
@@ -59,7 +69,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory
+open MeasureTheory ProbabilityTheory
 open scoped ENNReal
 
 namespace TauCeti.PlaneTree
@@ -146,6 +156,15 @@ theorem simplyGeneratedLaw_eq_zero_iff (w : ℕ → ℝ≥0∞) (n : ℕ) :
   simp only [Set.indicator_univ]
   rw [← partitionFunction_def, ENNReal.div_eq_zero_iff]
 
+/-- A simply generated law is a probability measure exactly when its normalizer is nonzero and
+finite. -/
+theorem isProbabilityMeasure_simplyGeneratedLaw_iff (w : ℕ → ℝ≥0∞) (n : ℕ) :
+    IsProbabilityMeasure (simplyGeneratedLaw w n) ↔
+      partitionFunction w n ≠ 0 ∧ partitionFunction w n ≠ ⊤ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ isProbabilityMeasure_simplyGeneratedLaw w n h.1 h.2⟩
+  rw [← not_or, ← simplyGeneratedLaw_eq_zero_iff]
+  exact h.ne_zero
+
 /-- Every simply generated law is either the zero measure or a probability measure. -/
 instance isZeroOrProbabilityMeasure_simplyGeneratedLaw (w : ℕ → ℝ≥0∞) (n : ℕ) :
     IsZeroOrProbabilityMeasure (simplyGeneratedLaw w n) := by
@@ -195,5 +214,33 @@ theorem simplyGeneratedLaw_one_singleton {n : ℕ} (t : PlaneTree Unit)
   have hn : 1 ≤ n := by rw [← ht]; exact t.size_pos
   rw [simplyGeneratedLaw_singleton, ite_eq_left ht, partitionFunction_one hn]
   rw [weight_one, one_div]
+
+/-- The simply generated law of the constant weight one is the uniform law on the plane trees with
+`n` vertices. For `n = 0` there is no such tree and both sides are the zero measure. -/
+theorem simplyGeneratedLaw_one_eq_uniformOn (n : ℕ) :
+    simplyGeneratedLaw (fun _ ↦ 1) n = uniformOn {t | t.size = n} := by
+  have hle : {t : PlaneTree Unit | t.size ≤ n}.Finite := Set.finite_coe_iff.1 (finite_size_le n)
+  have hfin : {t : PlaneTree Unit | t.size = n}.Finite := hle.subset fun _ ht ↦ Eq.le ht
+  refine Measure.ext_of_singleton fun t ↦ ?_
+  rw [← hfin.coe_toFinset, Finset.uniformOn_coe_finset_apply_singleton]
+  by_cases ht : t.size = n
+  · have hcard : hfin.toFinset.card = catalan (n - 1) := by
+      rw [← Set.ncard_eq_toFinset_card _ hfin, ← Nat.card_coe_set_eq]
+      exact card_planeTree_size (ht ▸ t.size_pos)
+    rw [simplyGeneratedLaw_one_singleton t ht, ite_eq_left (hfin.mem_toFinset.2 ht), hcard]
+  · rw [simplyGeneratedLaw_singleton, ite_eq_right ht, ite_eq_right (mt hfin.mem_toFinset.1 ht)]
+
+/-- Under the uniform law on the plane trees with `n` vertices, almost every tree has `n` vertices.
+For `n = 0` this law is the zero measure. -/
+theorem ae_size_eq_uniformOn (n : ℕ) :
+    ∀ᵐ t ∂uniformOn {t : PlaneTree Unit | t.size = n}, t.size = n :=
+  simplyGeneratedLaw_one_eq_uniformOn n ▸ ae_size_eq_simplyGeneratedLaw _ n
+
+/-- The uniform law on the plane trees with `n ≠ 0` vertices is a probability measure. -/
+instance isProbabilityMeasure_uniformOn_size_eq (n : ℕ) [NeZero n] :
+    IsProbabilityMeasure (uniformOn {t : PlaneTree Unit | t.size = n}) := by
+  rw [← simplyGeneratedLaw_one_eq_uniformOn]
+  refine isProbabilityMeasure_simplyGeneratedLaw _ _ ?_ ?_ <;>
+    simp [partitionFunction_one (NeZero.pos n), (Nat.catalan_pos (n - 1)).ne']
 
 end TauCeti.PlaneTree

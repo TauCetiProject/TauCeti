@@ -50,13 +50,17 @@ pullback of global sections in degree zero. For the base change `Y = X ×_R R'` 
 * `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_base_smul` and
   `AlgebraicGeometry.Scheme.Hom.cohomologyOnPullback_base_smul`: semilinearity over the base
   rings for a commuting square over `Spec R' ⟶ Spec R`, on the whole scheme and on opens.
+* `AlgebraicGeometry.Scheme.Hom.cohomologyPullbackBaseLinear`: the pullback as an `R`-linear map
+  for a morphism over `Spec R`.
 
 For an open subset `U` the analogous map is `Scheme.Hom.cohomologyOnPullback`, from
 `Hⁿ(U, M)` to `Hⁿ(g⁻¹ U, g^* M)`. It is semilinear over global functions, commutes with
 restriction and with the connecting maps for the covers `U ∪ V` and `g⁻¹ U ∪ g⁻¹ V`, and
 in degree zero is pullback of sections; as `U` varies these maps form a morphism of cohomology
-presheaves (`Scheme.Hom.cohomologyPresheafPullback`). These comparisons provide the commutative
-Mayer–Vietoris ladders used to transport cohomological statements across a morphism of
+presheaves (`Scheme.Hom.cohomologyPresheafPullback`). A class on `Y` that vanishes over the inverse
+images of the affine opens of a scheme `B` is killed by pullback to a fibre of `Y ⟶ B`
+(`Scheme.Hom.cohomologyOnPullback_eq_zero_of_comp_apply_eq`). These comparisons provide the
+commutative Mayer–Vietoris ladders used to transport cohomological statements across a morphism of
 schemes, without any affine-diagonal hypothesis.
 
 ## References
@@ -224,6 +228,25 @@ theorem cohomologyPullback_base_smul
   rw [base_smul_cohomology, base_smul_cohomology, g.cohomologyPullback_smul,
     appTop_baseRingToGlobalSections_of_comp_eq h]
 
+/-- For a morphism `g` over `Spec R`, pullback on cohomology as an `R`-linear map
+`Hⁿ(X, M) →ₗ[R] Hⁿ(Y, g^* M)`. -/
+def cohomologyPullbackBaseLinear (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
+    [Y.Over (Spec (.of R))] [g.IsOver (Spec (.of R))] (M : X.Modules) (n : ℕ) :
+    Cohomology M n →ₗ[R] Cohomology ((Scheme.Modules.pullback g).obj M) n where
+  toFun := g.cohomologyPullback M n
+  map_add' := map_add _
+  map_smul' r x := by
+    simpa only [RingHom.id_apply] using g.cohomologyPullback_base_smul (φ := RingHom.id R)
+      (by rw [CommRingCat.ofHom_id, Spec.map_id, Category.comp_id, HomIsOver.comp_over]) M n r x
+
+/-- The underlying map of `cohomologyPullbackBaseLinear` is the pullback on cohomology. -/
+@[simp]
+lemma cohomologyPullbackBaseLinear_apply (R : Type u) [CommRing R] [X.Over (Spec (.of R))]
+    [Y.Over (Spec (.of R))] [g.IsOver (Spec (.of R))] (M : X.Modules) (n : ℕ)
+    (x : Cohomology M n) :
+    g.cohomologyPullbackBaseLinear R M n x = g.cohomologyPullback M n x :=
+  (rfl)
+
 section Opens
 
 /-- Pullback `Hⁿ(U, M) ⟶ Hⁿ(g⁻¹ U, g^* M)` on the cohomology of an open subset. It is the
@@ -367,6 +390,28 @@ lemma cohomologyOnRes_comp_cohomologyOnPullback (M : X.Modules) (n : ℕ) {U V :
     Category.assoc, ← hn, ← Category.assoc,
     CategoryTheory.Sheaf.H'.pullback_comp_map]
   simp
+
+/-- A class of `Hⁿ(Y, N)` which vanishes over the inverse image under `f : Y ⟶ B` of every affine
+open of `B` is killed by pullback along every morphism `s : Z ⟶ Y` which `f` maps to one point. -/
+theorem cohomologyOnPullback_eq_zero_of_comp_apply_eq {B Z : Scheme.{u}} (f : Y ⟶ B)
+    (N : Y.Modules) (n : ℕ) {c : cohomologyOn N n ⊤}
+    (hc : ∀ V : B.Opens, IsAffineOpen V → cohomologyOnRes N n (le_top : f ⁻¹ᵁ V ≤ ⊤) c = 0)
+    (s : Z ⟶ Y) (b₀ : B) (hs : ∀ z, f (s z) = b₀) :
+    s.cohomologyOnPullback N n ⊤ c = 0 := by
+  obtain ⟨V₀, hV₀, hmem, -⟩ := exists_isAffineOpen_mem_and_subset (x := b₀) (U := ⊤) trivial
+  have htop : s ⁻¹ᵁ f ⁻¹ᵁ V₀ = ⊤ := by
+    refine top_le_iff.1 fun z _ ↦ ?_
+    rw [Scheme.Hom.mem_preimage, Scheme.Hom.mem_preimage, hs]
+    exact hmem
+  have e := ConcreteCategory.congr_hom
+    (cohomologyOnRes_comp_cohomologyOnPullback s N n (le_top : f ⁻¹ᵁ V₀ ≤ ⊤)) c
+  simp only [ConcreteCategory.comp_apply] at e
+  rw [hc V₀ hV₀, map_zero] at e
+  -- Both opens are all of `Z`, so the restriction between them is invertible.
+  have e₃ := congrArg (cohomologyOnRes ((Scheme.Modules.pullback s).obj N) n
+    (U := s ⁻¹ᵁ ⊤) (le_top.trans htop.ge)) e
+  rw [map_zero, ← ConcreteCategory.comp_apply, cohomologyOnRes_comp, cohomologyOnRes_refl] at e₃
+  exact e₃.symm
 
 /-- Pullback on the cohomology of the opens of `X`, as a morphism from the cohomology presheaf
 `U ↦ Hⁿ(U, M)` to the presheaf `U ↦ Hⁿ(g⁻¹ U, g^* M)`. -/

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Euclidean.Volume.Basic
 public import TauCeti.Geometry.Euclidean.Altitude
 public import TauCeti.NumericalAnalysis.FiniteElement.BoundaryFacet
+import Mathlib.Geometry.Euclidean.Volume.MeasureSimplex
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 
 /-!
@@ -40,7 +42,17 @@ Uniqueness of the partner comes from the disjointness of the open cells
 containing the facet would both lie on the side of its hyperplane opposite to `i`, so their open
 cells would meet near the facet (`Affine.Simplex.nonempty_interior_inter_of_inner_facetNormal_ne`).
 Conformity is what lets the neighbour be characterised by containment of the closed facet
-(`TauCeti.SimplicialMesh.neighbor_eq_some_iff_closedInterior_subset`).
+(`TauCeti.SimplicialMesh.neighbor_eq_some_iff_closedInterior_subset`), and two neighbouring cells
+meet exactly in their common facet
+(`TauCeti.SimplicialMesh.closedInterior_inter_eq_of_neighborFacet_eq_some`). Two cells share a facet
+in the sense of counting common vertices iff they are neighbours
+(`TauCeti.SimplicialMesh.sharesFacet_iff_exists_neighborFacet_eq_some`).
+
+The facet patch `TauCeti.SimplicialMesh.facetPatch` of a cell consists of the cell and its
+neighbours. It is the region on which local a posteriori error bounds are stated. Such bounds are
+summed over the mesh using that membership in a facet patch is symmetric
+(`TauCeti.SimplicialMesh.mem_facetPatch_comm`) and that a facet patch has at most `d + 2` cells
+(`TauCeti.SimplicialMesh.card_facetPatch_le`).
 
 ## References
 
@@ -114,6 +126,17 @@ theorem neighborFacet_eq_some_iff {i j : Fin M.numCells} {a b : Fin (d + 1)} :
     exact Prod.ext h₁ h₂
   · exact ⟨False.elim, fun hjb => (h ⟨(j, b), hjb⟩).elim⟩
 
+/-- A facet whose vertices belong to another facet is this facet or its partner. -/
+theorem eq_or_neighborFacet_eq_of_subset {i j : Fin M.numCells} {b c : Fin (d + 1)}
+    (h : range ((M.cell i).faceOpposite b).points ⊆ range ((M.cell j).faceOpposite c).points) :
+    (j, c) = (i, b) ∨ M.neighborFacet i b = some (j, c) := by
+  by_cases hj : j = i
+  · subst hj
+    exact Or.inl (congrArg (Prod.mk j) ((M.cell j).range_faceOpposite_points_injective
+      (((M.cell j).faceOpposite b).independent.injective.range_eq_range_iff_subset.2 h)).symm)
+  · exact Or.inr (M.neighborFacet_eq_some_iff.2 ⟨hj,
+      (((M.cell i).faceOpposite b).independent.injective.range_eq_range_iff_subset.2 h).symm⟩)
+
 /-- An oriented facet has no partner iff it is a boundary facet. -/
 @[simp]
 theorem neighborFacet_eq_none_iff {i : Fin M.numCells} {a : Fin (d + 1)} :
@@ -145,6 +168,13 @@ theorem closedInterior_faceOpposite_eq_of_neighborFacet_eq_some {i j : Fin M.num
   rw [← convexHull_eq_closedInterior, ← convexHull_eq_closedInterior,
     ((M.neighborFacet_eq_some_iff).1 h).2]
 
+/-- The two orientations of a shared facet give the same intrinsic volume. -/
+theorem volume_faceOpposite_eq_of_neighborFacet_eq_some {i j : Fin M.numCells}
+    {a b : Fin (d + 1)} (h : M.neighborFacet i a = some (j, b)) :
+    ((M.cell j).faceOpposite b).volume = ((M.cell i).faceOpposite a).volume := by
+  simp_rw [Affine.Simplex.volume_eq_euclideanHausdorffMeasure_real_closedInterior,
+    M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some h]
+
 /-- **Opposite normals across an interior facet.** The outward unit normals of the two cells
 sharing an interior facet are opposite. -/
 theorem facetNormal_eq_neg_of_neighborFacet_eq_some {i j : Fin M.numCells} {a b : Fin (d + 1)}
@@ -152,6 +182,27 @@ theorem facetNormal_eq_neg_of_neighborFacet_eq_some {i j : Fin M.numCells} {a b 
     (M.cell j).facetNormal b = -(M.cell i).facetNormal a := by
   rw [neighborFacet_eq_some_iff] at h
   exact M.facetNormal_eq_neg_of_range_eq h.1 h.2
+
+/-- Two cells sharing an interior facet meet exactly in it. -/
+theorem closedInterior_inter_eq_of_neighborFacet_eq_some {i j : Fin M.numCells}
+    {a b : Fin (d + 1)} (h : M.neighborFacet i a = some (j, b)) :
+    (M.cell i).closedInterior ∩ (M.cell j).closedInterior =
+      ((M.cell i).faceOpposite a).closedInterior := by
+  have hF : ((M.cell i).faceOpposite a).closedInterior ⊆
+      (M.cell i).closedInterior ∩ (M.cell j).closedInterior :=
+    subset_inter ((M.cell i).closedInterior_faceOpposite_subset_closedInterior a)
+      (M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some h ▸
+        (M.cell j).closedInterior_faceOpposite_subset_closedInterior b)
+  obtain ⟨a', ha'⟩ := M.exists_closedInterior_inter_subset_faceOpposite
+    (M.ne_of_neighborFacet_eq_some h).symm
+  -- The facet opposite `a` lies in the one opposite `a'`, so they agree.
+  obtain rfl : a = a' := by
+    by_contra hne
+    refine (M.cell i).points_notMem_affineSpan_faceOpposite a'
+      (closedInterior_subset_affineSpan (ha' (hF ?_)))
+    rw [← convexHull_eq_closedInterior, range_faceOpposite_points]
+    exact subset_convexHull ℝ _ (mem_image_of_mem _ (Ne.symm hne))
+  exact ha'.antisymm hF
 
 /-- **Each interior facet is seen from both of its cells.** For a quantity `f p q` attached to an
 oriented facet `p` and its partner `q`, summing over the oriented facets with a partner gives the
@@ -176,6 +227,79 @@ theorem sum_elim_neighborFacet_comm {A : Type*} [AddCommMonoid A]
   cases h : M.neighborFacet p.1 p.2 with
   | none => simp [τ, h]
   | some q => rw [Option.elim_some, hτ p q h, M.neighborFacet_eq_some_symm h, Option.elim_some]
+
+/-- Replacing the values on each interior facet by their mean across its two orientations
+preserves the sum over oriented facets. Boundary values stay unchanged. -/
+theorem sum_elim_neighborFacet_mean {K : Type*} [Field K] [NeZero (2 : K)]
+    (T : Fin M.numCells × Fin (d + 1) → K) :
+    ∑ p, (M.neighborFacet p.1 p.2).elim (T p) (fun q ↦ (T p + T q) / 2) = ∑ p, T p := by
+  have h := M.sum_elim_neighborFacet_comm fun _ q ↦ T q
+  rw [← sub_eq_zero, ← mul_right_inj' (NeZero.ne (2 : K)), mul_zero,
+    ← sub_eq_zero.mpr h, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  cases M.neighborFacet p.1 p.2 with
+  | none => simp only [Option.elim_none, sub_self, mul_zero]
+  | some q =>
+    simp only [Option.elim_some, mul_sub, mul_div_cancel₀ _ (NeZero.ne (2 : K))]
+    ring
+
+/-- For nonnegative data, taking half the mean on each interior facet and leaving boundary
+values unchanged can only decrease the sum over oriented facets. -/
+theorem sum_elim_neighborFacet_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    (T : Fin M.numCells × Fin (d + 1) → K) (hT : ∀ p, 0 ≤ T p) :
+    ∑ p, (M.neighborFacet p.1 p.2).elim (T p) (fun q ↦ (T p + T q) / 4) ≤ ∑ p, T p := by
+  refine le_trans ?_ (M.sum_elim_neighborFacet_mean T).le
+  refine Finset.sum_le_sum fun p _ ↦ ?_
+  cases M.neighborFacet p.1 p.2 with
+  | none => exact le_rfl
+  | some q =>
+    simp only [Option.elim_some]
+    exact div_le_div_of_nonneg_left (add_nonneg (hT p) (hT q)) (by norm_num) (by norm_num)
+
+section
+
+open MeasureTheory
+
+local notation "𝔼" => EuclideanSpace ℝ (Fin d)
+local notation "F" => Fin M.numCells → Fin (d + 1) → 𝔼 → ℝ
+local notation "face(" i ", " a ")" =>
+  Affine.Simplex.closedInterior (Affine.Simplex.faceOpposite (M.cell i) a)
+local notation "μF(" i ", " a ")" => Measure.restrict (μHE[d - 1] : Measure 𝔼) face(i, a)
+
+/-- To bound a sum of facet integrals by a sum of local contributions, it suffices
+to dominate the integrand by the local contribution on the boundary and by the
+mean of the two local contributions on the interior. -/
+theorem sum_setIntegral_le_of_neighborFacet {f g : F}
+    (hf : ∀ i a, Integrable (f i a) μF(i, a))
+    (hg : ∀ i a, Integrable (g i a) μF(i, a))
+    (hb : ∀ i a, M.IsBoundaryFacet i a → f i a ≤ᵐ[μF(i, a)] g i a)
+    (hi : ∀ i a j b, M.neighborFacet i a = some (j, b) →
+      ∀ᵐ x ∂μF(i, a), 2 * f i a x ≤ g i a x + g j b x) :
+    ∑ i, ∑ a, ∫ x in face(i, a), f i a x ∂μHE[d - 1] ≤
+      ∑ i, ∑ a, ∫ x in face(i, a), g i a x ∂μHE[d - 1] := by
+  -- Moving half the local contribution to the other side preserves the total.
+  let T := fun (p : Fin M.numCells × Fin (d + 1)) ↦
+    (∫ x in face(p.1, p.2), g p.1 p.2 x ∂μHE[d - 1]) / 2
+  have h := M.sum_elim_neighborFacet_comm fun p _ ↦ T p
+  rw [Fintype.sum_prod_type, Fintype.sum_prod_type] at h
+  rw [← sub_nonpos, ← sub_eq_zero.mpr h.symm]
+  simp only [← Finset.sum_sub_distrib]
+  refine Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum fun a _ ↦ ?_
+  cases hn : M.neighborFacet i a with
+  | none =>
+    simpa only [Option.elim_none, sub_zero, sub_nonpos] using
+      integral_mono_ae (hf i a) (hg i a) (hb i a (M.neighborFacet_eq_none_iff.mp hn))
+  | some q =>
+    obtain ⟨j, b⟩ := q
+    have he := M.closedInterior_faceOpposite_eq_of_neighborFacet_eq_some hn
+    have hj := hg j b
+    rw [he] at hj
+    have hle := integral_mono_ae ((hf i a).const_mul 2) ((hg i a).add hj) (hi i a j b hn)
+    rw [integral_const_mul, integral_add' (hg i a) hj] at hle
+    simp only [Option.elim_some, T, he]
+    linarith only [hle]
+
+end
 
 /-- The cell across the facet of the cell `i` opposite its vertex `a`, or `none` if that facet is
 a boundary facet. -/
@@ -220,6 +344,90 @@ theorem neighbor_eq_some_iff_closedInterior_subset {i j : Fin M.numCells} {a : F
       j ≠ i ∧ ((M.cell i).faceOpposite a).closedInterior ⊆ (M.cell j).closedInterior := by
   rw [neighbor_eq_some_iff, closedInterior_faceOpposite_subset_iff]
 
+open Classical in
+/-- The facet patch of a cell: the cell itself and its neighbours across facets. -/
+noncomputable def facetPatch (i : Fin M.numCells) : Finset (Fin M.numCells) :=
+  insert i (Finset.univ.filter fun j ↦ ∃ a, M.neighbor i a = some j)
+
+@[simp]
+theorem mem_facetPatch {i j : Fin M.numCells} :
+    j ∈ M.facetPatch i ↔ j = i ∨ ∃ a, M.neighbor i a = some j := by
+  simp [facetPatch]
+
+/-- A cell belongs to its facet patch. -/
+theorem self_mem_facetPatch (i : Fin M.numCells) : i ∈ M.facetPatch i :=
+  M.mem_facetPatch.2 (Or.inl rfl)
+
+/-- Two cells share a facet iff one of them lies across some facet of the other. -/
+theorem sharesFacet_iff_exists_neighborFacet_eq_some {i j : Fin M.numCells} :
+    M.SharesFacet i j ↔ ∃ a b, M.neighborFacet i a = some (j, b) := by
+  classical
+  refine ⟨fun h => ?_, fun ⟨a, b, h⟩ => ?_⟩
+  · -- The `d` common vertices are the vertices of a facet of each of the two cells.
+    have hne : j ≠ i := h.ne.symm
+    rw [sharesFacet_iff_card_inter, ← Set.ncard_coe_finset] at h
+    obtain ⟨a, ha⟩ := (M.cell i).exists_range_faceOpposite_points_eq_of_ncard_eq
+      (fun _ hx => M.mem_cellVertices.1 (Finset.mem_inter.1 hx).1) h
+    obtain ⟨b, hb⟩ := (M.cell j).exists_range_faceOpposite_points_eq_of_ncard_eq
+      (fun _ hx => M.mem_cellVertices.1 (Finset.mem_inter.1 hx).2) h
+    exact ⟨a, b, M.neighborFacet_eq_some_iff.2 ⟨hne, hb.trans ha.symm⟩⟩
+  · obtain ⟨hne, hsub⟩ := M.neighbor_eq_some_iff.1 (M.neighbor_eq_some_of_neighborFacet_eq_some h)
+    exact M.sharesFacet_of_range_faceOpposite_subset hne hsub
+
+/-- The facet patch of a cell consists of the cell and the cells sharing a facet with it. -/
+theorem mem_facetPatch_iff_sharesFacet {i j : Fin M.numCells} :
+    j ∈ M.facetPatch i ↔ j = i ∨ M.SharesFacet i j := by
+  simp [sharesFacet_iff_exists_neighborFacet_eq_some, neighbor_def]
+
+/-- Lying in the facet patch of one another is a symmetric relation between cells. -/
+theorem mem_facetPatch_comm {i j : Fin M.numCells} :
+    j ∈ M.facetPatch i ↔ i ∈ M.facetPatch j := by
+  rw [mem_facetPatch_iff_sharesFacet, mem_facetPatch_iff_sharesFacet, eq_comm]
+  exact or_congr_right ⟨SharesFacet.symm, SharesFacet.symm⟩
+
+/-- A facet patch has at most `d + 2` cells: the cell and one neighbour across each of its `d + 1`
+facets. By symmetry (`TauCeti.SimplicialMesh.mem_facetPatch_comm`) a cell lies in at most `d + 2`
+facet patches. -/
+theorem card_facetPatch_le (i : Fin M.numCells) : (M.facetPatch i).card ≤ d + 2 := by
+  classical
+  have hsub : M.facetPatch i ⊆
+      insert i (Finset.univ.image fun a ↦ (M.neighbor i a).getD i) := fun j hj ↦ by
+    obtain rfl | ⟨a, ha⟩ := M.mem_facetPatch.1 hj
+    · exact Finset.mem_insert_self _ _
+    · exact Finset.mem_insert_of_mem (Finset.mem_image.2 ⟨a, Finset.mem_univ a, by simp [ha]⟩)
+  calc (M.facetPatch i).card ≤ _ := Finset.card_le_card hsub
+    _ ≤ (Finset.univ.image fun a ↦ (M.neighbor i a).getD i).card + 1 := Finset.card_insert_le _ _
+    _ ≤ d + 2 := Nat.add_le_add_right (Finset.card_image_le.trans_eq (by simp)) 1
+
+/-- In dimension one a facet is a point, so any cell containing a point of a facet of another cell
+has that facet. -/
+theorem exists_neighborFacet_eq_some_of_mem {d : ℕ} (M : SimplicialMesh (d + 1)) (hd : d = 0)
+    {i j : Fin M.numCells} (hij : j ≠ i) {a : Fin (d + 2)} {x : EuclideanSpace ℝ (Fin (d + 1))}
+    (hi : x ∈ ((M.cell i).faceOpposite a).closedInterior) (hj : x ∈ (M.cell j).closedInterior) :
+    ∃ b, M.neighborFacet i a = some (j, b) := by
+  subst hd
+  -- The facet is a vertex of the cell `i`, lying in the cell `j`.
+  have hsub : range ((M.cell i).faceOpposite a).points ⊆ range (M.cell j).points := by
+    rw [← M.closedInterior_faceOpposite_subset_iff]
+    have hF : ((M.cell i).faceOpposite a).closedInterior.Subsingleton := by
+      rw [closedInterior_eq_singleton]
+      exact subsingleton_singleton
+    exact fun y hy => hF hi hy ▸ hj
+  obtain ⟨b, hb⟩ := exists_range_faceOpposite_points_eq_of_subset hsub
+  exact ⟨b, M.neighborFacet_eq_some_iff.2 ⟨hij, hb⟩⟩
+
+/-- An interval mesh has connected stars, since distinct intervals meeting at a point
+share a facet. -/
+theorem hasConnectedStars_one (M : SimplicialMesh 1) : M.HasConnectedStars := by
+  rw [hasConnectedStars_iff]
+  intro x i j hi hj
+  by_cases hij : i = j
+  · subst j
+    exact .refl
+  obtain ⟨a, ha⟩ := M.exists_closedInterior_inter_subset_faceOpposite hij
+  obtain ⟨b, hb⟩ := M.exists_neighborFacet_eq_some_of_mem rfl (Ne.symm hij) (ha ⟨hi, hj⟩) hj
+  exact .single ⟨M.sharesFacet_iff_exists_neighborFacet_eq_some.mpr ⟨a, b, hb⟩, hi, hj⟩
+
 /-- The weight of the oriented facet `(i, a)`, the facet of the cell `i` opposite its vertex `a`:
 `1 / 2` on an interior facet, which is seen once from each of its two cells, and `1` on a
 boundary facet. -/
@@ -249,14 +457,15 @@ theorem faceWeight_le_one (i : Fin M.numCells) (a : Fin (d + 1)) : M.faceWeight 
   rw [faceWeight_def]
   cases M.neighbor i a <;> norm_num
 
-/-- Every cell can reach a cell with a boundary facet by crossing shared facets.
-No connectivity assumption on the mesh or its vertex stars is needed. -/
-theorem exists_reflTransGen_neighbor_isBoundaryFacet (i : Fin M.numCells) :
-    ∃ j a, Relation.ReflTransGen (fun k l => ∃ b, M.neighbor k b = some l) i j ∧
-      M.IsBoundaryFacet j a := by
+/-- A point on the frontier of a union of closed cells lies on a facet of one of them.
+If there is a neighbour across this facet, it is outside the selected family. -/
+theorem exists_facet_of_mem_frontier_iUnion {s : Set (Fin M.numCells)}
+    {x : EuclideanSpace ℝ (Fin d)}
+    (hx : x ∈ frontier (⋃ i : s, (M.cell i).closedInterior)) :
+    ∃ i ∈ s, ∃ a, x ∈ ((M.cell i).faceOpposite a).closedInterior ∧
+      ∀ j, M.neighbor i a = some j → j ∉ s := by
   classical
-  -- Restrict the mesh to the cells reachable from i, reindexing them by a finite ordinal.
-  let s := {j | Relation.ReflTransGen (fun k l => ∃ b, M.neighbor k b = some l) i j}
+  -- Reindex the selected cells to apply the mesh frontier theorem.
   let e := (Fintype.equivFin s).symm
   let N : SimplicialMesh d := {
     numCells := Fintype.card s
@@ -264,17 +473,13 @@ theorem exists_reflTransGen_neighbor_isBoundaryFacet (i : Fin M.numCells) :
     disjoint_interior := fun _ _ h => M.disjoint_interior
       ((Subtype.val_injective.comp e.injective).ne h)
     conforming := fun k l => M.conforming (e k) (e l) }
-  have hne : N.domain.Nonempty := by
-    let k := e.symm ⟨i, Relation.ReflTransGen.refl⟩
-    exact ⟨_, N.closedInterior_subset_domain k ((N.cell k).point_mem_closedInterior 0)⟩
-  obtain ⟨x, hx⟩ := nonempty_frontier_iff.2 ⟨hne, N.isCompact_domain.ne_univ⟩
-  obtain ⟨k, a, ha, -⟩ := N.exists_isBoundaryFacet_of_mem_frontier hx
-  -- Any cell across this facet would itself be reachable, contradicting boundary in N.
-  refine ⟨e k, a, (e k).property, ?_⟩
-  rw [isBoundaryFacet_iff]
-  intro j hj hsub
-  have hstep := M.neighbor_eq_some_iff.2 ⟨hj, hsub⟩
-  have hj' : j ∈ s := Relation.ReflTransGen.tail (e k).property ⟨a, hstep⟩
+  have hN : N.domain = ⋃ i : s, (M.cell i).closedInterior :=
+    N.domain_eq_iUnion.trans (e.surjective.iUnion_comp fun i : s => (M.cell i).closedInterior)
+  rw [← hN] at hx
+  obtain ⟨k, a, ha, hxk⟩ := N.exists_isBoundaryFacet_of_mem_frontier hx
+  refine ⟨e k, (e k).property, a, hxk, ?_⟩
+  intro j hstep hj'
+  obtain ⟨hj, hsub⟩ := M.neighbor_eq_some_iff.1 hstep
   obtain ⟨l, hl⟩ := e.surjective ⟨j, hj'⟩
   have he : (e l).val = j := congrArg Subtype.val hl
   apply (N.isBoundaryFacet_iff.1 ha) l
@@ -282,6 +487,21 @@ theorem exists_reflTransGen_neighbor_isBoundaryFacet (i : Fin M.numCells) :
     exact hj he.symm
   · rw [← he] at hsub
     exact hsub
+
+/-- Every cell can reach a cell with a boundary facet by crossing shared facets.
+No connectivity assumption on the mesh or its vertex stars is needed. -/
+theorem exists_reflTransGen_neighbor_isBoundaryFacet (i : Fin M.numCells) :
+    ∃ j a, Relation.ReflTransGen (fun k l => ∃ b, M.neighbor k b = some l) i j ∧
+      M.IsBoundaryFacet j a := by
+  let s := {j | Relation.ReflTransGen (fun k l => ∃ b, M.neighbor k b = some l) i j}
+  have hne : (⋃ j : s, (M.cell j).closedInterior).Nonempty :=
+    (M.cell i).nonempty_closedInterior.mono (subset_iUnion _ (⟨i, .refl⟩ : s))
+  have hc := isCompact_iUnion fun j : s => (M.cell j).isCompact_closedInterior
+  obtain ⟨x, hx⟩ := nonempty_frontier_iff.2 ⟨hne, hc.ne_univ⟩
+  obtain ⟨j, hj, a, -, ha⟩ := M.exists_facet_of_mem_frontier_iUnion hx
+  refine ⟨j, a, hj, M.neighbor_eq_none_iff.1 ?_⟩
+  exact Option.eq_none_iff_forall_ne_some.2 fun l hl =>
+    ha l hl (Relation.ReflTransGen.tail hj ⟨a, hl⟩)
 
 end SimplicialMesh
 

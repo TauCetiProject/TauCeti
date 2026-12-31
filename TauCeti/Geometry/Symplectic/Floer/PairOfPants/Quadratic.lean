@@ -99,7 +99,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
 /-- The pair-of-pants perturbation of the Hamiltonians `(c_q / 2) ‖y‖²`, evaluated on a tangent
 vector `v` of `S`, is `a ‖y‖²` for a scalar `a` depending on the point of `S`. -/
-private theorem pairOfPantsPerturbation_div_two_mul_norm_sq (c : Puncture → ℝ) (w v : ℂ) :
+theorem pairOfPantsPerturbation_div_two_mul_norm_sq (c : Puncture → ℝ) (w v : ℂ) :
     (fun y : F ↦ pairOfPantsPerturbation (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) w y v) = fun y ↦
       (∑ q, smoothTransition (q.endSign * (q.endCoord w).re - 1) * (c q / 2) *
         q.endAngularForm w v) * ‖y‖ ^ 2 := by
@@ -342,10 +342,8 @@ theorem isNondegenerateFixedPt_zero_positiveEndHamiltonian_div_two_mul_norm_sq
           c q) 0 1) 0 := by
   have h := isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (G := F)
     (q.endSign * c q / 2) (lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq _)
-    (s := 0) (t := 1) fun k hk ↦ by
-      rcases q.endSign_eq_one_or_eq_neg_one with hq | hq <;> rw [hq] at hk
-      · exact hc' q k (by linarith)
-      · exact hc' q (-k) (by push_cast; linarith)
+    (s := 0) (t := 1) fun k hk ↦
+      endSign_mul_ne_two_pi_mul_intCast (hc' q) q k (by linarith)
   convert h using 3
   rw [positiveEndHamiltonian_div_two_mul_norm_sq]
 
@@ -362,7 +360,9 @@ theorem orbitConleyZehnderIndex_zero_positiveEndHamiltonian_div_two_mul_norm_sq
         (⌊q.endSign * c q / (2 * π)⌋ + ⌈q.endSign * c q / (2 * π)⌉ : ℤ) := by
   rw [orbitConleyZehnderIndex_congr _ hH continuous_const
     (contDiff_uncurry_mul_norm_sq ℂ (q.endSign * c q / 2)) continuous_const
-    (positiveEndHamiltonian_div_two_mul_norm_sq c q) rfl, orbitConleyZehnderIndex_mul_norm_sq,
+    (fun t ↦ congrArg (fun G ↦ hamiltonianVectorField _ (G t))
+      (positiveEndHamiltonian_div_two_mul_norm_sq c q)) rfl,
+    orbitConleyZehnderIndex_mul_norm_sq,
     div_div]
 
 /-- **The model end orbits in the bijective range.** For `-2π < c_q < 0`, the range in which the
@@ -376,7 +376,8 @@ theorem orbitConleyZehnderIndex_zero_positiveEndHamiltonian_div_two_mul_norm_sq_
         (continuous_const : Continuous fun _ : ℝ ↦ (0 : F)) = q.endSign * Module.finrank ℂ F := by
   rw [orbitConleyZehnderIndex_congr _ hH continuous_const
     (contDiff_uncurry_mul_norm_sq ℂ (q.endSign * c q / 2)) continuous_const
-    (positiveEndHamiltonian_div_two_mul_norm_sq c q) rfl]
+    (fun t ↦ congrArg (fun G ↦ hamiltonianVectorField _ (G t))
+      (positiveEndHamiltonian_div_two_mul_norm_sq c q)) rfl]
   -- The model is `a ‖y‖²` with `a = ±c_q / 2`, in `(-π, 0)` on the input ends and in `(0, π)` on
   -- the output end.
   rcases q.endSign_eq_one_or_eq_neg_one with hq | hq

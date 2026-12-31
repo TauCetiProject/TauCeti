@@ -7,21 +7,22 @@ module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Parametrization
 import TauCeti.MeasureTheory.Constructions.UnitInterval
-import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Separation
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.TotallyBounded
+import TauCeti.Topology.MetricSpace.GromovHausdorff.Compactness
 
 /-!
 # Examples: parametrizations, finite nets and total boundedness
 
 Checks of the estimates of the Gromov–Hausdorff–Prokhorov distance for spaces with a common
 parametrization, of the approximation by finite nets, and of the total boundedness criterion. They
-include spaces for which the conclusions fail without the density or the covering hypothesis.
+include spaces for which the conclusions fail without the density or the covering hypothesis, among
+them a sequence of spaces of diameter at most `1` whose classes have no convergent subsequence.
 -/
 
 public section
 
-open MeasureTheory Set Metric
-open scoped ENNReal unitInterval
+open MeasureTheory Set Metric Filter
+open scoped ENNReal unitInterval Topology
 
 namespace TauCeti.Examples.GromovHausdorffProkhorov
 
@@ -45,7 +46,7 @@ example : ghpEDist ((volume : Measure I).map id)
   simpa using AEMeasurable.ghpEDist_map_le_of_denseRange (m := (volume : Measure I)) (η := 0)
     aemeasurable_id measurable_up.aemeasurable denseRange_id
     ULift.up_surjective.denseRange fun s t ↦ by
-      simp [ULift.dist_eq]
+      simp [ULift.edist_eq]
 
 /-- The density hypothesis is needed: the constant maps of a point to a point and to `0 : I` have
 the same induced distances, but the two images are at positive distance. -/
@@ -152,6 +153,17 @@ theorem natCard_vertices {n : ℕ} : Nat.card (Vertices n) = n := by
   rw [Nat.card_range_of_injective fun i j h ↦ (Pi.single_left_injective one_ne_zero h : i = j)]
   simp
 
+/-- The space of `n` points at mutual distances `1` is at distance at least `1 / 2` from the space
+of `m` such points when `m < n`, whatever their measures. -/
+theorem half_le_ghpEDist_vertices {m n : ℕ} (hmn : m < n) (μ : Measure (Vertices n))
+    (ν : Measure (Vertices m)) : 1 / 2 ≤ ghpEDist μ ν := by
+  by_contra! hlt
+  have hX : Pairwise fun x y : Vertices n ↦ 1 ≤ edist x y := fun x y hne ↦ by
+    simp [edist_dist, pairwise_dist_vertices hne]
+  have hle := (hX.finite_and_natCard_le_of_ghpEDist_lt hlt).2
+  rw [natCard_vertices, natCard_vertices] at hle
+  exact hle.not_gt hmn
+
 /-- The covering hypothesis is needed: the spaces of `n` points at mutual distances `1` have
 bounded distances, but no finite number of them approximates all others within `1 / 2`, whatever
 their measures. -/
@@ -160,11 +172,34 @@ example (μ : ∀ n, Measure (Vertices n)) :
   rintro ⟨t, ht, h⟩
   obtain ⟨N, hN⟩ := ht.bddAbove
   obtain ⟨m, hm, hlt⟩ := h (N + 1)
-  have hX : Pairwise fun x y : Vertices (N + 1) ↦ 1 ≤ edist x y := fun x y hne ↦ by
-    simp [edist_dist, pairwise_dist_vertices hne]
-  have hle := (hX.finite_and_natCard_le_of_ghpEDist_lt hlt).2
-  rw [natCard_vertices, natCard_vertices] at hle
-  exact absurd (hN hm) (by omega)
+  exact (half_le_ghpEDist_vertices (Nat.lt_succ_of_le (hN hm)) _ _).not_gt hlt
+
+/-- The classes of all probability measures on one compact carrier form a totally bounded set: they
+have a single carrier. -/
+example {X : Type*} [MetricSpace X] [CompactSpace X] [Nonempty X] [MeasurableSpace X]
+    [BorelSpace X] : TotallyBounded (range (toGHPSpace X)) :=
+  totallyBounded_range_toGHPSpace_iff.2 <|
+    (finite_range_const (c := GromovHausdorff.toGHSpace X)).totallyBounded
+
+/-- The classes of the spaces of `n + 1` points at mutual distances `1` have no convergent
+subsequence, whatever the probability measures: balls of radius `1` contain a single point. -/
+example (μ : ∀ n, ProbabilityMeasure (Vertices (n + 1))) {φ : ℕ → ℕ} (hφ : StrictMono φ)
+    (p : GHPSpace) :
+    ¬ Tendsto (fun n ↦ toGHPSpace (Vertices (φ n + 1)) (μ (φ n))) atTop (𝓝 p) := by
+  intro h
+  obtain ⟨-, hN⟩ := totallyBounded_range_toGHSpace_iff.1 <|
+    totallyBounded_range_toGHPSpace_iff.1 h.cauchySeq.totallyBounded_range
+  obtain ⟨N, hN⟩ := hN 1 one_pos
+  obtain ⟨s, hs, hcov⟩ := hN N
+  have hall (x : Vertices (φ N + 1)) : x ∈ s := by
+    obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (hcov (mem_univ x))
+    obtain rfl : x = y := by_contra fun hne ↦ (mem_ball.1 hxy).ne (pairwise_dist_vertices hne)
+    exact hy
+  have hcard : Nat.card (Vertices (φ N + 1)) ≤ s.card := by
+    simpa using ncard_le_ncard (fun x _ ↦ hall x : univ ⊆ (s : Set _)) s.finite_toSet
+  rw [natCard_vertices] at hcard
+  have := hφ.le_apply (x := N)
+  omega
 
 end TotallyBounded
 

@@ -7,24 +7,27 @@ module
 
 public import Mathlib.RingTheory.SimpleRing.Basic
 public import Mathlib.Algebra.Central.Defs
-public import TauCeti.Algebra.Quaternion.SplittingCriterion
+public import Mathlib.Algebra.QuadraticAlgebra.Discriminant
+public import TauCeti.Algebra.Quaternion.NormForm
 public import Mathlib.GroupTheory.Subgroup.Center
 public import TauCeti.RingTheory.Trace.Regular
-import Mathlib.RingTheory.SimpleRing.Congr
-import Mathlib.RingTheory.SimpleRing.Matrix
 import Mathlib.Algebra.Ring.Regular
 import Mathlib.Tactic.LinearCombination
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
+import TauCeti.Algebra.Quaternion.Basic
+import TauCeti.Algebra.Quaternion.QuadraticSubalgebra
 import TauCeti.RingTheory.Semisimple.Trace.Form
 
 /-!
 # Central simple quaternion symbol algebras
 
-This file proves centrality and simplicity for the general quaternion algebra `ℍ[K,a,b,c]`. For a
-field `K` with `2` invertible, simplicity holds when `c * QuadraticAlgebra.discr a b ≠ 0`:
-completing the square reduces this case to a symbol with both parameters units, for which the norm
-criterion gives either a division algebra or a two-by-two matrix algebra. The two-parameter symbol
-`ℍ[K,a,b]` is the specialization used by the Brauer-valued invariants.
+This file proves centrality and simplicity for the general quaternion algebra `ℍ[K,a,b,c]`. Over a
+field `K` of any characteristic, simplicity holds when `c * QuadraticAlgebra.discr a b ≠ 0`. Write
+`ℍ[K,a,b,c] = E ⊕ j E` with `E = QuadraticAlgebra K a b`, and let `σ` be the conjugation of `E`. The
+square of `ω - σ(ω)` is the discriminant, so `ω - σ(ω)` is a unit. Taking commutators with `ω`, one
+finds a nonzero `w ∈ E` in any nonzero two-sided ideal. The ideal then contains `σ(w)` too, and
+hence a unit: `w` itself if `w ∈ K`, and otherwise `w - σ(w)`, a nonzero multiple of `ω - σ(ω)`. The
+two-parameter symbol `ℍ[K,a,b]` is the specialization used by the Brauer-valued invariants.
 
 Centrality only requires two to be regular: commuting with `i` and `j` forces the imaginary
 coordinates to vanish when either the `j`-square or the discriminant is regular. In particular,
@@ -41,14 +44,16 @@ this applies over integral domains of characteristic different from two.
 * `TauCeti.QuaternionAlgebra.mem_center_iff` and
   `TauCeti.QuaternionAlgebra.isCentral_of_isLeftRegular_j_sq_or_isLeftRegular_discr`: centrality
   when two is regular and either the `j`-square or the discriminant is regular.
+* `TauCeti.QuaternionAlgebra.star_eq_self_of_mem_center`: a central element is equal to its
+  conjugate when the `j`-square is regular, whether or not two is.
 * `TauCeti.QuaternionAlgebra.isCentral_of_j_sq_ne_zero_or_discr_ne_zero`: centrality over a
   domain of characteristic different from two, without requiring two to be invertible.
+* `TauCeti.QuaternionAlgebra.isSimpleRing_of_isDomain`,
+  `TauCeti.QuaternionAlgebra.isCentral_of_isDomain`: a quaternion algebra without zero divisors is
+  simple over a field, and central over a commutative ring in which `2 ≠ 0`.
 * `TauCeti.QuaternionAlgebra.center_units_eq_range_unitsMap_algebraMap`: the center of a
   quaternion unit group with unit symbols consists exactly of scalar units, over a base ring
   in which two is left-regular, including the split case.
-
-The split/division dichotomy used here is the norm-equation criterion in
-`TauCeti.Algebra.Quaternion.SplittingCriterion`.
 
 ## References
 
@@ -58,7 +63,7 @@ The split/division dichotomy used here is the norm-equation criterion in
 
 public section
 
-open scoped Quaternion
+open scoped Quaternion QuadraticAlgebra
 
 namespace TauCeti
 
@@ -68,36 +73,77 @@ variable {K : Type*}
 
 section Field
 
-variable [Field K] [Invertible (2 : K)] (a b : Kˣ)
+variable [Field K]
 
-/-- A quaternion symbol with both parameters units is a simple ring. -/
-instance instIsSimpleRing : IsSimpleRing ℍ[K,(a : K),(b : K)] := by
-  rcases QuaternionAlgebra.forall_isUnit_or_nonempty_algEquiv_matrix a b with hdiv | hsplit
-  · let divisionRing : DivisionRing ℍ[K,(a : K),(b : K)] :=
-      DivisionRing.ofIsUnitOrEqZero (fun x ↦ by
-        by_cases hx : x = 0
-        · exact Or.inr hx
-        · exact Or.inl (hdiv x hx))
-    exact @DivisionRing.isSimpleRing _ divisionRing
-  · obtain ⟨e⟩ := hsplit
-    exact IsSimpleRing.of_ringEquiv e.symm.toRingEquiv inferInstance
+/-- A quaternion algebra without zero divisors over a field is simple, because it is a division
+ring. This holds in every characteristic. -/
+theorem isSimpleRing_of_isDomain {a b c : K} [IsDomain ℍ[K,a,b,c]] : IsSimpleRing ℍ[K,a,b,c] :=
+  let := divisionRingOfFiniteDimensional K ℍ[K,a,b,c]
+  inferInstance
 
-/-- A quaternion algebra with nonzero `j`-square and nonzero discriminant is simple. -/
+/-- A quaternion algebra with nonzero `j`-square and nonzero discriminant is simple. This holds in
+every characteristic, and whether or not `QuadraticAlgebra K a b` is a field. -/
 theorem isSimpleRing_of_j_sq_mul_discr_ne_zero {a b c : K}
     (h : c * QuadraticAlgebra.discr a b ≠ 0) : IsSimpleRing ℍ[K,a,b,c] := by
   have ⟨hc, hd⟩ := mul_ne_zero_iff.mp h
-  let u : Kˣ := Units.mk0 (QuadraticAlgebra.discr a b) hd
-  let v : Kˣ := Units.mk0 c hc
-  have htarget : IsSimpleRing ℍ[K,QuadraticAlgebra.discr a b,0,c] := instIsSimpleRing u v
-  exact IsSimpleRing.of_ringEquiv (completeSquareEquiv a b c).symm.toRingEquiv htarget
+  refine IsSimpleRing.of_eq_bot_or_eq_top fun I ↦ or_iff_not_imp_left.2 fun hI ↦ ?_
+  obtain ⟨x, hxI, hx0⟩ := exists_mem_notMem_of_lt (bot_lt_iff_ne_bot.2 hI)
+  rw [TwoSidedIdeal.mem_bot] at hx0
+  rw [← I.one_mem_iff]
+  -- `ω - σ(ω)` is a unit of `E = QuadraticAlgebra K a b`, since its square is the discriminant.
+  have hδ : IsUnit (ω - star ω : QuadraticAlgebra K a b) := by
+    rw [← isUnit_pow_iff two_ne_zero, ← QuadraticAlgebra.algebraMap_discr]
+    exact (IsUnit.mk0 _ hd).map _
+  -- Unit factors in `E` can be cancelled inside `I`.
+  have hcancel {u w : QuadraticAlgebra K a b} (hu : IsUnit u)
+      (huw : ofQuadraticAlgebra c (u * w) ∈ I) : ofQuadraticAlgebra c w ∈ I := by
+    obtain ⟨u, rfl⟩ := hu
+    simpa [← map_mul] using I.mul_mem_left (ofQuadraticAlgebra c ↑u⁻¹) _ huw
+  -- If `j w ∈ I` then `σ(w) ∈ I`, since `j w j = c σ(w)`.
+  have hstar {w : QuadraticAlgebra K a b} (hw : ⟨0, 0, 1, 0⟩ * ofQuadraticAlgebra c w ∈ I) :
+      ofQuadraticAlgebra c (star w) ∈ I := by
+    have := I.mul_mem_right _ ⟨0, 0, 1, 0⟩ hw
+    rw [j_mul_ofQuadraticAlgebra_mul_j, ← map_smul, Algebra.smul_def] at this
+    exact hcancel ((IsUnit.mk0 c hc).map _) this
+  -- `I` contains `1` once it contains a nonzero `w ∈ E`: either `w ∈ K`, or `I` contains
+  -- `w - σ(w)`, a nonzero multiple of `ω - σ(ω)`.
+  have hone {w : QuadraticAlgebra K a b} (hw0 : w ≠ 0) (hw : ofQuadraticAlgebra c w ∈ I) :
+      1 ∈ I := by
+    suffices ∃ u : QuadraticAlgebra K a b, IsUnit u ∧ ofQuadraticAlgebra c u ∈ I by
+      obtain ⟨u, hu, huI⟩ := this
+      simpa using hcancel (w := 1) hu (by simpa using huI)
+    by_cases him : w.im = 0
+    · have hwK : w = algebraMap K _ w.re := by ext <;> simp [him]
+      exact ⟨w, hwK ▸ (IsUnit.mk0 _ fun hre ↦ hw0 (QuadraticAlgebra.ext hre him)).map _, hw⟩
+    · refine ⟨w - star w, ?_, map_sub (ofQuadraticAlgebra c) _ _ ▸
+        I.sub_mem hw (hstar (I.mul_mem_left _ _ hw))⟩
+      rw [QuadraticAlgebra.sub_star, Algebra.smul_def]
+      exact ((IsUnit.mk0 _ him).map _).mul hδ
+  -- Write `x = p + j q`. If `q ≠ 0`, the commutator `ω x - x ω = j (σ(ω) - ω) q` gives `σ(q) ∈ I`.
+  rw [eq_ofQuadraticAlgebra_add_j_mul c x] at hxI hx0
+  generalize (⟨x.re, x.imI⟩ : QuadraticAlgebra K a b) = p,
+    (⟨x.imJ + b * x.imK, -x.imK⟩ : QuadraticAlgebra K a b) = q at hxI hx0
+  by_cases hq : q = 0
+  · exact hone (w := p) (by rintro rfl; simp [hq] at hx0) (by simpa [hq] using hxI)
+  · have hjq := I.sub_mem (I.mul_mem_left (ofQuadraticAlgebra c ω) _ hxI)
+      (I.mul_mem_right _ (ofQuadraticAlgebra c ω) hxI)
+    rw [ofQuadraticAlgebra_mul_sub_mul_ofQuadraticAlgebra] at hjq
+    have hq' := hstar hjq
+    rw [star_mul', star_sub, star_star] at hq'
+    exact hone (star_ne_zero.2 hq) (hcancel hδ hq')
 
-omit [Invertible (2 : K)] in
+/-- A quaternion symbol with both parameters units is a simple ring. -/
+instance instIsSimpleRing [Invertible (2 : K)] (a b : Kˣ) : IsSimpleRing ℍ[K,(a : K),(b : K)] :=
+  isSimpleRing_of_j_sq_mul_discr_ne_zero <| by
+    have h2 : (2 : K) ≠ 0 := Invertible.ne_zero 2
+    have h4 : (4 : K) ≠ 0 := by convert mul_ne_zero h2 h2; norm_num
+    simp [QuadraticAlgebra.discr_def, h4]
+
 /-- In characteristic zero, a quaternion algebra with nonzero `j`-square and nonzero discriminant
 has nondegenerate regular trace form `(x, y) ↦ Tr_K (x * y)`, since it is simple. -/
 theorem nondegenerate_regularTraceForm_of_j_sq_mul_discr_ne_zero [CharZero K] {a b c : K}
     (h : c * QuadraticAlgebra.discr a b ≠ 0) :
     (Algebra.regularTraceForm K ℍ[K,a,b,c]).Nondegenerate := by
-  have : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
   have := isSimpleRing_of_j_sq_mul_discr_ne_zero h
   have : IsArtinianRing ℍ[K,a,b,c] := .of_finite K _
   exact TauCeti.nondegenerate_regularTraceForm
@@ -151,6 +197,30 @@ theorem mem_center_iff (a b c : K) (h2 : IsRegular (2 : K))
       ext <;> simp [hx.1, hx.2.1, hx.2.2]
     rw [hx']
     exact Subalgebra.algebraMap_mem _ _
+
+/-- A central element of a quaternion algebra with left-regular `j`-square is equal to its
+conjugate. When two is not regular it need not be a scalar. -/
+theorem star_eq_self_of_mem_center {a b c : K} (hc : IsLeftRegular c) {x : ℍ[K,a,b,c]}
+    (hx : x ∈ Subalgebra.center K ℍ[K,a,b,c]) : star x = x := by
+  have h := Subalgebra.mem_center_iff.1 hx
+  have hi := congrArg _root_.QuaternionAlgebra.imK (h ⟨0, 1, 0, 0⟩)
+  have hj₀ := congrArg _root_.QuaternionAlgebra.re (h ⟨0, 0, 1, 0⟩)
+  have hj₁ := congrArg _root_.QuaternionAlgebra.imI (h ⟨0, 0, 1, 0⟩)
+  have hj₂ := congrArg _root_.QuaternionAlgebra.imJ (h ⟨0, 0, 1, 0⟩)
+  have hj₃ := congrArg _root_.QuaternionAlgebra.imK (h ⟨0, 0, 1, 0⟩)
+  simp only [_root_.QuaternionAlgebra.re_mul, _root_.QuaternionAlgebra.imI_mul,
+    _root_.QuaternionAlgebra.imJ_mul, _root_.QuaternionAlgebra.imK_mul] at hi hj₀ hj₁ hj₂ hj₃
+  have hK₂ : b * x.imK = 0 := hc (by linear_combination hj₀)
+  have hK : 2 * x.imK = 0 := hc (by linear_combination -hj₁)
+  ext
+  · rw [_root_.QuaternionAlgebra.re_star]
+    linear_combination hj₂
+  · rw [_root_.QuaternionAlgebra.imI_star]
+    linear_combination hj₃
+  · rw [_root_.QuaternionAlgebra.imJ_star]
+    linear_combination -hi + hK₂
+  · rw [_root_.QuaternionAlgebra.imK_star]
+    linear_combination -hK
 
 /-- A quaternion algebra with left-regular `j`-square or left-regular discriminant is central
 when two is left-regular. -/
@@ -220,6 +290,14 @@ theorem isCentral_of_j_sq_ne_zero_or_discr_ne_zero {a b c : K}
     (fun hd ↦ (IsRegular.of_ne_zero' hd).left)
 
 end DomainCentrality
+
+/-- A quaternion algebra without zero divisors over a commutative ring in which `2 ≠ 0` is central.
+-/
+theorem isCentral_of_isDomain [CommRing K] [NeZero (2 : K)] {a b c : K} [IsDomain ℍ[K,a,b,c]] :
+    Algebra.IsCentral K ℍ[K,a,b,c] :=
+  have : NoZeroDivisors K := (FaithfulSMul.algebraMap_injective K ℍ[K,a,b,c]).noZeroDivisors _
+    (map_zero _) (map_mul _)
+  isCentral_of_j_sq_ne_zero_or_discr_ne_zero (.inl (j_sq_ne_zero_of_isDomain a b c))
 
 end QuaternionAlgebra
 

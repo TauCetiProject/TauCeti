@@ -13,7 +13,7 @@ import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.DirectSum.Internal
-import TauCeti.Algebra.Group.ForwardDiff
+import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.Algebra.Module.GradedModule.HilbertSerre
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Polynomial.Taylor
@@ -93,12 +93,19 @@ polynomial of `N`, which share their coefficient of `X ^ d`.
   numerator over `(1 - X) ^ (s.card + 1)`.
 * `Ideal.degree_hilbertSamuelPoly_le` and `Ideal.exists_int_eval_hilbertSamuelPoly`: it has degree
   at most the number of generators of `I` and takes integer values at integers.
-* `Ideal.hilbertSamuelPoly_eq_zero_iff`: it vanishes exactly when `IM = M`.
+* `Ideal.hilbertSamuelPoly_eq_zero_iff`: for `I` finitely generated and `M / IM` of finite length,
+  it vanishes exactly when `IM = M`.
+* `Ideal.hilbertSamuelPoly_eq_zero_of_not_isFiniteLength`: it is zero, for every ideal, when
+  `M / IM` has infinite length.
 * `Ideal.eventually_exists_eval_hilbertSamuelPoly_eq_natCast`,
   `Ideal.eventually_nonneg_eval_hilbertSamuelPoly` and
   `Ideal.leadingCoeff_hilbertSamuelPoly_nonneg`: with no hypotheses, it takes natural-number
   values at all large natural numbers, so it is eventually nonnegative there and has nonnegative
   leading coefficient.
+* `Ideal.eventually_eval_hilbertSamuelPoly_le_of_pow_smul_le` and
+  `Ideal.natDegree_hilbertSamuelPoly_le_of_pow_smul_le`: if `Q ^ (φ n + 1) M ≤ I ^ (n + 1) M` with
+  `φ` tending to infinity, the polynomial of `I` at `n` is eventually at most that of `Q` at
+  `φ n`; in particular, if `Q ^ c M ≤ I M`, the polynomial of `I` has degree at most that of `Q`.
 * `Ideal.hilbertSamuelPoly_congr` and `Ideal.hilbertSamuelMultiplicity_congr`: the polynomial and
   the multiplicity are invariant under linear equivalence.
 * `Ideal.natCast_hilbertSamuelMultiplicity`: integrality of `d!` times the coefficient of `X ^ d`
@@ -438,6 +445,16 @@ theorem exists_int_eval_hilbertSamuelPoly (hI : I.FG)
 theorem hilbertSamuelPoly_of_subsingleton [Subsingleton M] : I.hilbertSamuelPoly M = 0 :=
   (eq_hilbertSamuelPoly_of_eventually_eval_eq I (.of_forall fun n ↦ by simp)).symm
 
+/-- If `M / IM` has infinite length, the Hilbert–Samuel polynomial is zero. -/
+theorem hilbertSamuelPoly_eq_zero_of_not_isFiniteLength
+    (hM : ¬IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M)))) : I.hilbertSamuelPoly M = 0 := by
+  refine (eq_hilbertSamuelPoly_of_eventually_eval_eq I (.of_forall fun n ↦ ?_)).symm
+  have h : Module.length R (M ⧸ (I ^ (n + 1) • (⊤ : Submodule R M))) = ⊤ := by
+    rw [← Module.length_ne_top_iff, not_not] at hM
+    exact top_le_iff.1 (hM.ge.trans (TauCeti.length_quotient_anti
+      (Submodule.smul_mono_left (Ideal.pow_le_self n.succ_ne_zero))))
+  simp [h]
+
 /-- Linearly equivalent modules have the same Hilbert–Samuel polynomial, for every ideal. -/
 theorem hilbertSamuelPoly_congr {M' : Type*} [AddCommGroup M'] [Module R M'] (e : M ≃ₗ[R] M') :
     I.hilbertSamuelPoly M = I.hilbertSamuelPoly M' := by
@@ -489,6 +506,64 @@ theorem hilbertSamuelPoly_eq_zero_iff (hI : I.FG)
       rw [← bot_sup_eq (I ^ k • (⊤ : Submodule R M))]
       exact Submodule.sup_pow_smul_top_eq_top (by rwa [bot_sup_eq]) k
     exact (eq_hilbertSamuelPoly_of_eventually_eval_eq I (.of_forall fun n ↦ by simp [hpow])).symm
+
+/-! ### Comparison between ideals -/
+
+section Comparison
+
+variable {I} {Q : Ideal R}
+
+open Polynomial
+
+/-- **Comparison of Hilbert–Samuel polynomials.** Let `I` and `Q` be finitely generated, with
+`M / QM` of finite length. If `Q ^ (φ n + 1) M ≤ I ^ (n + 1) M` for every `n`, where `φ` tends to
+infinity, then the Hilbert–Samuel polynomial of `M` with respect to `I` at `n` is eventually at most
+that with respect to `Q` at `φ n`. -/
+theorem eventually_eval_hilbertSamuelPoly_le_of_pow_smul_le (hI : I.FG) (hQ : Q.FG)
+    (hM : IsFiniteLength R (M ⧸ (Q • (⊤ : Submodule R M)))) {φ : ℕ → ℕ}
+    (hφ : Tendsto φ atTop atTop)
+    (h : ∀ n, Q ^ (φ n + 1) • (⊤ : Submodule R M) ≤ I ^ (n + 1) • ⊤) :
+    ∀ᶠ n : ℕ in atTop, (I.hilbertSamuelPoly M).eval (n : ℚ) ≤
+      (Q.hilbertSamuelPoly M).eval (φ n : ℚ) := by
+  have hMI : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M))) :=
+    (Q.isFiniteLength_quotient_pow_smul_top hQ hM _).of_surjective
+      (Submodule.factor_surjective ((h 0).trans_eq (by rw [zero_add, pow_one])))
+  filter_upwards [I.eventually_eval_hilbertSamuelPoly hI hMI,
+    hφ.eventually (Q.eventually_eval_hilbertSamuelPoly hQ hM)] with n hIn hQn
+  rw [hIn, hQn, Nat.cast_le]
+  exact ENat.toNat_le_toNat (TauCeti.length_quotient_anti (h n))
+    (Module.length_ne_top_iff.mpr (Q.isFiniteLength_quotient_pow_smul_top hQ hM _))
+
+/-- **Comparison of Hilbert–Samuel degrees.** Let `I` and `Q` be finitely generated, with
+`M / QM` of finite length. If `Q ^ c M ≤ I M` for some `c`, then the Hilbert–Samuel polynomial of
+`M` with respect to `I` has degree at most that with respect to `Q`. -/
+theorem natDegree_hilbertSamuelPoly_le_of_pow_smul_le (hI : I.FG) (hQ : Q.FG)
+    (hM : IsFiniteLength R (M ⧸ (Q • (⊤ : Submodule R M)))) {c : ℕ}
+    (hc : Q ^ c • (⊤ : Submodule R M) ≤ I • ⊤) :
+    (I.hilbertSamuelPoly M).natDegree ≤ (Q.hilbertSamuelPoly M).natDegree := by
+  -- Raising `Q ^ (c + 1) M ≤ I M` to the power `n + 1` bounds the lengths for `I` at `n` by those
+  -- for `Q` at `(c + 1) n + c`.
+  have hc' : (Q ^ (c + 1)) • (⊤ : Submodule R M) ≤ I • ⊤ :=
+    (Submodule.smul_mono_left (Ideal.pow_le_pow_right c.le_succ)).trans hc
+  have hpow (n : ℕ) : Q ^ ((c + 1) * n + c + 1) • (⊤ : Submodule R M) ≤ I ^ (n + 1) • ⊤ := by
+    rw [show (c + 1) * n + c + 1 = (c + 1) * (n + 1) by ring, pow_mul]
+    exact Submodule.pow_smul_le_pow_smul_of_smul_le hc' (n + 1)
+  have hlin : Tendsto (fun n : ℕ ↦ (c + 1) * n + c) atTop atTop :=
+    tendsto_atTop_mono (fun n ↦ (Nat.le_mul_of_pos_left n c.succ_pos).trans (Nat.le_add_right _ c))
+      tendsto_id
+  have hf : ((Q.hilbertSamuelPoly M).comp
+      (Polynomial.C ((c : ℚ) + 1) * Polynomial.X + Polynomial.C (c : ℚ))).natDegree ≤
+      (Q.hilbertSamuelPoly M).natDegree :=
+    natDegree_comp_le.trans (mul_le_of_le_one_right' natDegree_linear_le)
+  refine natDegree_le_of_eventually_eval_le hf (I.eventually_nonneg_eval_hilbertSamuelPoly) ?_
+  filter_upwards [eventually_eval_hilbertSamuelPoly_le_of_pow_smul_le hI hQ hM hlin hpow] with n hn
+  have heval : (Polynomial.C ((c : ℚ) + 1) * Polynomial.X + Polynomial.C (c : ℚ)).eval (n : ℚ) =
+      (((c + 1) * n + c : ℕ) : ℚ) := by
+    push_cast
+    simp
+  rwa [eval_comp, heval]
+
+end Comparison
 
 /-! ### The Hilbert–Samuel multiplicity -/
 

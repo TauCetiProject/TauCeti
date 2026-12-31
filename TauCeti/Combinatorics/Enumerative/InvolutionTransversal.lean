@@ -44,8 +44,11 @@ CM field rather than on an abstract finite set.
 
 * `TauCeti.isInvolutionTransversal_of_cover`: a subset disjoint from its image and covering `S`
   together with it is a transversal.
+* `TauCeti.isInvolutionTransversal_map_iff`: an embedding that intertwines two maps carries the
+  transversals of the one to transversals of the other.
 * `TauCeti.IsInvolutionTransversal.prod_mul_prod_comp`: a transversal splits a product over `S`
   into the product over `T` and the product over `T` of the composite with `f`.
+* `TauCeti.IsInvolutionTransversal.two_mul_card`: a transversal contains half of the elements.
 * `TauCeti.map_mem_sdiff_pair`: removing one orbit `{a, f a}` of an involution of `S` leaves a
   set it still maps to itself.
 * `TauCeti.IsInvolutionTransversal.card_filter_add_card_filter`,
@@ -91,6 +94,16 @@ theorem isInvolutionTransversal_of_cover (hinvol : ∀ a ∈ T, f (f a) = a) (hs
   mem_iff_notMem a ha := ⟨hdisj a, fun hfa => (hcover a ha).resolve_right
     fun ⟨b, hbT, hb⟩ => hfa (by rwa [← hb, hinvol b hbT])⟩
 
+/-- Let the embedding `e` intertwine `f` on `S` with `g`. Then `T` is a transversal of `f` on `S`
+exactly when its image under `e` is a transversal of `g` on the image of `S`. -/
+theorem isInvolutionTransversal_map_iff {β : Type*} (e : α ↪ β) {g : β → β}
+    (h : ∀ a ∈ S, g (e a) = e (f a)) :
+    IsInvolutionTransversal g (S.map e) (T.map e) ↔ IsInvolutionTransversal f S T := by
+  refine ⟨fun hT ↦ ⟨Finset.map_subset_map.1 hT.subset, fun a ha ↦ ?_⟩,
+    fun hT ↦ ⟨Finset.map_subset_map.2 hT.subset, Finset.forall_mem_map.2 fun a ha ↦ ?_⟩⟩
+  · simpa [h a ha] using hT.mem_iff_notMem (e a) (Finset.mem_map_of_mem e ha)
+  · simpa [h a ha] using hT.mem_iff_notMem a ha
+
 /-- A transversal of `f` on `S` splits a product over `S`: the factors indexed by `T` and the
 factors indexed by its `f`-image together exhaust `S`. -/
 @[to_additive /-- A sum over an involution-stable finset `S` splits over a transversal `T`: it is
@@ -107,6 +120,12 @@ theorem IsInvolutionTransversal.prod_mul_prod_comp (hT : IsInvolutionTransversal
     fun _ _ => rfl
   · exact Finset.mem_sdiff.2 ⟨hmaps a (hT.subset ha), hT.map_notMem_of_mem ha⟩
   · exact hT.map_mem_of_notMem (Finset.mem_sdiff.1 ha).1 (Finset.mem_sdiff.1 ha).2
+
+/-- A transversal of an involution of `S` contains half of the elements of `S`. -/
+theorem IsInvolutionTransversal.two_mul_card (hT : IsInvolutionTransversal f S T)
+    (hmaps : ∀ a ∈ S, f a ∈ S) (hinvol : ∀ a ∈ S, f (f a) = a) : 2 * T.card = S.card := by
+  rw [two_mul, Finset.card_eq_sum_ones, Finset.card_eq_sum_ones]
+  exact hT.sum_add_sum_comp (fun _ ↦ 1) hmaps hinvol
 
 /-- There are only finitely many transversals, since each is a subset of `S`. -/
 theorem finite_setOf_isInvolutionTransversal (f : α → α) (S : Finset α) :
@@ -252,6 +271,48 @@ theorem ncard_setOf_isInvolutionTransversal (hmaps : ∀ a ∈ S, f a ∈ S)
     have hhalf : ((S \ {a, f a}).card + 2) / 2 = (S \ {a, f a}).card / 2 + 1 := by omega
     rw [hhalf, pow_succ]
     omega
+
+open Finset in
+/-- An involution on a finite set admits an invariant subset of every even size
+up to the size of the set, even if the involution has fixed points. -/
+theorem exists_subset_card_eq_two_mul_of_mapsTo {m : ℕ}
+    (hS : ∀ x ∈ S, f x ∈ S) (hinvol : ∀ x ∈ S, f (f x) = x)
+    (hm : 2 * m ≤ #S) : ∃ T ⊆ S, #T = 2 * m ∧ ∀ x ∈ T, f x ∈ T := by
+  classical
+  let A := S.filter fun x ↦ f x ≠ x
+  have hAS : A ⊆ S := filter_subset _ _
+  have hA : ∀ x ∈ A, f x ∈ A := by
+    intro x hx
+    obtain ⟨hxS, hne⟩ := mem_filter.mp hx
+    exact mem_filter.mpr ⟨hS x hxS, by rw [hinvol x hxS]; exact hne.symm⟩
+  -- Any extension of the moved points inside S adds only fixed points.
+  by_cases h : #A ≤ 2 * m
+  · obtain ⟨T, hAT, hTS, ht⟩ := exists_subsuperset_card_eq hAS h hm
+    refine ⟨T, hTS, ht, fun x hx ↦ ?_⟩
+    by_cases he : f x = x
+    · exact he.symm ▸ hx
+    · exact hAT (hA x (mem_filter.mpr ⟨hTS hx, he⟩))
+  -- Otherwise select m representatives of two-element orbits and add their partners.
+  have hi : ∀ x ∈ A, f (f x) = x := fun x hx ↦ hinvol x (hAS hx)
+  obtain ⟨R, hR⟩ : ∃ R, IsInvolutionTransversal f A R := by
+    apply Set.nonempty_of_ncard_ne_zero (s := {R | IsInvolutionTransversal f A R})
+    rw [ncard_setOf_isInvolutionTransversal hA hi (fun _ hx ↦ (mem_filter.mp hx).2)]
+    exact pow_ne_zero _ (by decide)
+  have := hR.two_mul_card hA hi
+  obtain ⟨U, hUR, hu⟩ := exists_subset_card_eq (by omega : m ≤ #R)
+  have hUS := hUR.trans (hR.subset.trans hAS)
+  have hT : IsInvolutionTransversal f (U ∪ U.image f) U :=
+    isInvolutionTransversal_of_cover (fun x hx ↦ hinvol x (hUS hx)) subset_union_left
+      (fun _ hx hf ↦ hR.map_notMem_of_mem (hUR hx) (hUR hf)) (by simp)
+  have hTS : U ∪ U.image f ⊆ S :=
+    union_subset hUS (image_subset_iff.mpr fun x hx ↦ hS x (hUS hx))
+  have hclosed : ∀ x ∈ U ∪ U.image f, f x ∈ U ∪ U.image f := by
+    intro x hx
+    by_cases hxU : x ∈ U
+    · exact mem_union_right _ (mem_image_of_mem f hxU)
+    · exact mem_union_left _ (hT.map_mem_of_notMem hx hxU)
+  refine ⟨_, hTS, ?_, hclosed⟩
+  rw [← hT.two_mul_card hclosed (fun x hx ↦ hinvol x (hTS hx)), hu]
 
 /-! ### Transversals with prescribed fibre counts -/
 

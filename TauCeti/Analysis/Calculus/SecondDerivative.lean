@@ -21,6 +21,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
@@ -86,13 +87,16 @@ Morse-theoretic definitions that use them.
   avoids any prescribed value on a punctured neighbourhood of the point.
 * `TauCeti.fderiv_fderiv_comp_apply`: the second-order chain rule for `C²` maps.
 * `TauCeti.fderiv_fderiv_comp`: the second-order chain rule as an identity of bilinear maps.
+* `TauCeti.norm_fderiv_fderiv_comp_le`: the resulting bound
+  `‖D²(f ∘ φ)‖ ≤ ‖D²f‖ ‖Dφ‖² + ‖Df‖ ‖D²φ‖`.
 * `TauCeti.fderiv_fderiv_comp_apply_of_fderiv_eq_zero`: for `C²` maps, where the differential of
   the outer function vanishes, the second derivative of a composition is the pullback of the
   second derivative along the differential of the inner function.
 * `TauCeti.fderiv_apply_fderiv_fderiv_of_eventually_comp_eq`: if `f ∘ φ` is locally constant, then
   `Df(D²φ(v, w)) = -D²f(Dφ v, Dφ w)`.
-* `TauCeti.fderiv_fderiv_slice_right_apply`: the second derivative of the restriction of a map on
-  a product to a fibre is its second derivative on fibre directions.
+* `TauCeti.fderiv_fderiv_slice_left_apply`, `TauCeti.fderiv_fderiv_slice_right_apply`: the second
+  derivative of a slice of a map on a product is its second derivative on directions in the
+  corresponding factor.
 * `TauCeti.contDiffAt_fderiv_fderiv_slice_right`: the fibre second derivatives of a `C^{n+2}`
   map on a product form a `C^n` family over the base.
 * `TauCeti.eventually_isInvertible_fderiv_fderiv_slice_right`: if the fibre second derivative
@@ -106,6 +110,10 @@ Morse-theoretic definitions that use them.
 * `TauCeti.fderiv_fderiv_fderiv_apply`: the second derivative of a directional derivative of a
   `C³` map is its third derivative.
 * `TauCeti.fderiv_fderiv_apply_comm`: mixed directional derivatives of a `C²` map commute.
+* `TauCeti.norm_fderiv_fderiv_apply_le`: a second directional derivative is bounded by the norm
+  of the second iterated derivative.
+* `TauCeti.fderiv_eq_zero_or_isSymmSndFDerivAt`: over `ℝ` or `ℂ`, at every point, the derivative
+  vanishes or the second derivative is symmetric.
 * `TauCeti.sum_sum_smul_fderiv_fderiv_apply_eq_zero_of_transpose_eq_neg`: contracting the second
   derivative of a `C²` map with an antisymmetric matrix gives zero.
 * `TauCeti.sum_fderiv_sum_fderiv_apply_eq_zero_of_transpose_eq_neg`: the double divergence
@@ -332,6 +340,25 @@ theorem fderiv_fderiv_comp {f : E → G} {φ : F → E} {b : F}
   rw [fderiv_fderiv_comp_apply hf hφ]
   simp
 
+/-- **A bound on the second derivative of a composition.** If `f` is `C²` at `φ b` and `φ` is `C²`
+at `b`, then `‖D²(f ∘ φ)(b)‖ ≤ ‖D²f(φ b)‖ ‖Dφ(b)‖² + ‖Df(φ b)‖ ‖D²φ(b)‖`. -/
+theorem norm_fderiv_fderiv_comp_le {f : E → G} {φ : F → E} {b : F}
+    (hf : ContDiffAt 𝕜 2 f (φ b)) (hφ : ContDiffAt 𝕜 2 φ b) :
+    ‖fderiv 𝕜 (fderiv 𝕜 (f ∘ φ)) b‖ ≤
+      ‖fderiv 𝕜 (fderiv 𝕜 f) (φ b)‖ * ‖fderiv 𝕜 φ b‖ ^ 2 +
+        ‖fderiv 𝕜 f (φ b)‖ * ‖fderiv 𝕜 (fderiv 𝕜 φ) b‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound₂ _ (by positivity) fun v w ↦ ?_
+  rw [fderiv_fderiv_comp_apply hf hφ]
+  refine (norm_add_le _ _).trans ?_
+  have h1 := ((fderiv 𝕜 (fderiv 𝕜 f) (φ b)).le_opNorm₂ (fderiv 𝕜 φ b v) (fderiv 𝕜 φ b w)).trans
+    (mul_le_mul (mul_le_mul_of_nonneg_left ((fderiv 𝕜 φ b).le_opNorm v)
+      (ContinuousLinearMap.opNorm_nonneg _)) ((fderiv 𝕜 φ b).le_opNorm w) (norm_nonneg _)
+      (mul_nonneg (ContinuousLinearMap.opNorm_nonneg _)
+        (mul_nonneg (ContinuousLinearMap.opNorm_nonneg _) (norm_nonneg _))))
+  have h2 := ((fderiv 𝕜 f (φ b)).le_opNorm _).trans (mul_le_mul_of_nonneg_left
+    ((fderiv 𝕜 (fderiv 𝕜 φ) b).le_opNorm₂ v w) (ContinuousLinearMap.opNorm_nonneg _))
+  linear_combination h1 + h2
+
 /-- **The second derivative at a critical point is a bilinear form pullback.** If `f` is `C²` at
 `φ b`, `φ` is `C²` at `b`, and the differential of `f` vanishes at `φ b`, then the second
 derivative of `f ∘ φ` at `b` is the second derivative of `f` at `φ b` evaluated on the images of
@@ -354,6 +381,17 @@ theorem fderiv_apply_fderiv_fderiv_of_eventually_comp_eq {f : E → G} {φ : F �
     simp [hc.fderiv.fderiv_eq]
   rw [eq_neg_iff_add_eq_zero, add_comm, ← fderiv_fderiv_comp_apply hf hφ, h0]
   simp
+
+/-- The second derivative of the slice `x ↦ f (x, b)` of a `C²` map on a product is the
+second derivative of `f` evaluated on directions in the first factor. -/
+theorem fderiv_fderiv_slice_left_apply {f : E × F → G} {a : E} {b : F}
+    (hf : ContDiffAt 𝕜 2 f (a, b)) (v w : E) :
+    fderiv 𝕜 (fderiv 𝕜 (fun x ↦ f (x, b))) a v w =
+      fderiv 𝕜 (fderiv 𝕜 f) (a, b) (v, 0) (w, 0) := by
+  have hD : fderiv 𝕜 (fun x : E ↦ (x, b)) = fun _ ↦ ContinuousLinearMap.inl 𝕜 E F :=
+    funext fun x ↦ (hasFDerivAt_prodMk_left x b).fderiv
+  simpa [Function.comp_def, hD] using fderiv_fderiv_comp_apply (φ := fun x : E ↦ (x, b)) hf
+    (contDiffAt_id.prodMk contDiffAt_const) v w
 
 /-- The second derivative of the restriction `y ↦ f (a, y)` of a `C²` map on a product to a fibre
 is the second derivative of `f` evaluated on fibre directions. -/
@@ -495,6 +533,27 @@ theorem fderiv_fderiv_apply_comm {n : WithTop ℕ∞} {g : E → F} {x : E}
       (le_minSmoothness.trans hn))).differentiableAt one_ne_zero
   rw [fderiv_clm_apply_const_apply hD, fderiv_clm_apply_const_apply hD]
   exact (hg.isSymmSndFDerivAt hn).eq w v
+
+/-- A second directional derivative is bounded by the second iterated derivative: if `fderiv 𝕜 g`
+is differentiable at `x`, the derivative in the direction `w` of `y ↦ Dg(y) v` has norm at most
+`‖D²g(x)‖ ‖v‖ ‖w‖`. -/
+theorem norm_fderiv_fderiv_apply_le {g : E → F} {x : E}
+    (hg : DifferentiableAt 𝕜 (fderiv 𝕜 g) x) (v w : E) :
+    ‖fderiv 𝕜 (fun y ↦ fderiv 𝕜 g y v) x w‖ ≤ ‖iteratedFDeriv 𝕜 2 g x‖ * ‖v‖ * ‖w‖ := by
+  rw [fderiv_clm_apply_const_apply hg, ← norm_iteratedFDeriv_fderiv, norm_iteratedFDeriv_one,
+    mul_assoc, mul_comm ‖v‖, ← mul_assoc]
+  exact (fderiv 𝕜 (fderiv 𝕜 g) x).le_opNorm₂ w v
+
+/-- Over `ℝ` or `ℂ`, at every point and with no differentiability assumption, the derivative of `f`
+vanishes or the second derivative of `f` is symmetric. -/
+theorem fderiv_eq_zero_or_isSymmSndFDerivAt [IsRCLikeNormedField 𝕜] (f : E → F) (x : E) :
+    fderiv 𝕜 f x = 0 ∨ IsSymmSndFDerivAt 𝕜 f x := by
+  refine or_iff_not_imp_left.2 fun h ↦ ?_
+  by_cases hD : DifferentiableAt 𝕜 (fderiv 𝕜 f) x
+  · -- The derivative is nonzero near `x` by continuity, so `f` is differentiable there.
+    exact second_derivative_symmetric_of_eventually ((hD.continuousAt.eventually_ne h).mono
+      fun _ hy ↦ (differentiableAt_of_fderiv_ne_zero hy).hasFDerivAt) hD.hasFDerivAt
+  · exact fun v w ↦ by simp [fderiv_zero_of_not_differentiableAt hD]
 
 open scoped Matrix in
 /-- **An antisymmetric matrix annihilates a second derivative.** For a map that is

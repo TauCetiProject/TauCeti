@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.LocallyConstant
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
@@ -35,6 +36,13 @@ at the identity section.
   from `Γ` to `H`.
 * `TauCeti.ConstantGroup.semidirectPoint_inl` and `TauCeti.ConstantGroup.semidirectPoint_inr`: the
   points of the two factors.
+* `TauCeti.ConstantGroup.semidirectPoint_conj_inl`: conjugation by a point of the normal factor.
+* `TauCeti.ConstantGroup.mapDomain_coordinateRightHom_semidirectPoint`: the projection to the acting
+  factor on points.
+* `TauCeti.ConstantGroup.coordinateInl_comp_pointConjugationBialgEquiv`: conjugation by the point
+  `γ` of `Γ_R` acts on the normal factor through `ρ`.
+* `TauCeti.ConstantGroup.ofConv_semidirectPoint_coordinateRightHom_delta`: the value of a point at
+  the indicator function of an element of `Γ`.
 * `TauCeti.ConstantGroup.exists_eq_semidirectPoint_of_mapValue_eq`: descent of points along an
   injective homomorphism of algebras of values.
 * `TauCeti.ConstantGroup.exists_mapDomain_coordinateInl_eq`: a criterion for a point to be in the
@@ -122,6 +130,14 @@ theorem semidirectPoint_inl (n : WithConv (H →ₐ[R] A)) :
   rw [h, semidirectPoint, MonoidHom.comp_apply, SemidirectProduct.map_inl]
   simp
 
+/-- Conjugation by a point of the normal factor, on points. -/
+theorem semidirectPoint_conj_inl (n : WithConv (H →ₐ[R] A))
+    (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Γ) :
+    semidirectPoint ρ A (MulAut.conj (SemidirectProduct.inl n) x) =
+      BialgHom.mapDomain (action ρ).coordinateInl.hom n * semidirectPoint ρ A x *
+        (BialgHom.mapDomain (action ρ).coordinateInl.hom n)⁻¹ := by
+  rw [MulAut.conj_apply, map_mul, map_mul, map_inv, semidirectPoint_inl]
+
 /-- The inclusion of the acting factor, on points: an element `γ` of `Γ` gives the constant point
 `γ` of `Γ_R`. -/
 theorem semidirectPoint_inr (γ : Γ) :
@@ -134,17 +150,71 @@ theorem semidirectPoint_inr (γ : Γ) :
   rw [h, semidirectPoint, MonoidHom.comp_apply, SemidirectProduct.map_inr]
   simp
 
+/-- The projection to the acting factor, on points: a point with components `n` and `γ` goes to the
+constant point `γ` of `Γ_R`. -/
+theorem mapDomain_coordinateRightHom_semidirectPoint
+    (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Γ) :
+    BialgHom.mapDomain (action ρ).coordinateRightHom.hom (semidirectPoint ρ A x) =
+      toConv ((Algebra.ofId R A).comp (eval R Γ x.right)) := by
+  rw [← SemidirectProduct.inl_left_mul_inr_right x, map_mul, map_mul, semidirectPoint_inl,
+    semidirectPoint_inr]
+  have hl : BialgHom.mapDomain (action ρ).coordinateRightHom.hom
+      (BialgHom.mapDomain (action ρ).coordinateInl.hom x.left) = 1 := by
+    ext f
+    simp [(action ρ).coordinateInl_coordinateRightHom f]
+  rw [hl, one_mul]
+  ext f
+  simp [(action ρ).coordinateInr_coordinateRightHom f]
+
+/-- The value at a pair `x` of the function on `Spec H ⋊ Γ_R` that is the indicator function of
+`γ ∈ Γ` is `1` for `x.right = γ` and `0` otherwise. -/
+theorem ofConv_semidirectPoint_coordinateRightHom_delta [DecidableEq Γ]
+    (x : WithConv (H →ₐ[R] A) ⋊[pointsAction ρ A] Γ) (γ : Γ) :
+    (semidirectPoint ρ A x).ofConv ((action ρ).coordinateRightHom.hom (delta R Γ γ)) =
+      if x.right = γ then 1 else 0 := by
+  rw [← BialgHom.mapDomain_apply_apply, mapDomain_coordinateRightHom_semidirectPoint]
+  split_ifs with h
+  · simp [← h]
+  · simp [eval_delta_of_ne R Γ h]
+
+/-- The points of the acting factor given by elements of `Γ` are natural in the algebra of
+values. -/
+theorem mapValue_semidirectPoint_inr {B : Type u} [CommRing B] [Algebra R B] (φ : A →ₐ[R] B)
+    (γ : Γ) :
+    AlgHom.mapValue φ (semidirectPoint ρ A (SemidirectProduct.inr γ)) =
+      semidirectPoint ρ B (SemidirectProduct.inr γ) := by
+  rw [mapValue_semidirectPoint]
+  congr 1
+  ext <;> simp
+
+/-- The universal point of the normal factor `Spec H` gives the inclusion of `Spec H`, as a point of
+the semidirect product in `H`. -/
+theorem semidirectPoint_inl_id :
+    semidirectPoint ρ H (SemidirectProduct.inl (toConv (AlgHom.id R H))) =
+      toConv ((action ρ).coordinateInl.hom : (action ρ).coordinateHopfAlgebra →ₐ[R] H) := by
+  rw [semidirectPoint_inl, BialgHom.mapDomain_apply, ofConv_toConv, AlgHom.id_comp]
+
+/-- Conjugation by the point `γ` of the constant group acts on the normal factor through `ρ`. In
+coordinates, the automorphism of `Spec H` given by `γ` is the inverse of `ρ γ`. -/
+theorem coordinateInl_comp_pointConjugationBialgEquiv (γ : Γ) :
+    (action ρ).coordinateInl.hom.comp
+        (HopfAlgebra.pointConjugationBialgEquiv
+          (semidirectPoint ρ R (SemidirectProduct.inr γ))).toBialgHom =
+      ((ρ γ)⁻¹).asIso.hom.hom.comp (action ρ).coordinateInl.hom := by
+  refine BialgHom.ext fun f ↦ ?_
+  have h := congrArg (fun p ↦ p.ofConv f) <| HopfAlgebra.toConv_comp_pointConjugationBialgEquiv
+    (action ρ).coordinateInl.hom (semidirectPoint ρ R (SemidirectProduct.inr γ))
+  rw [mapValue_semidirectPoint_inr, ← semidirectPoint_inl_id, ← map_inv, ← map_mul, ← map_mul,
+    ← map_inv SemidirectProduct.inr, ← SemidirectProduct.inl_aut, semidirectPoint_inl,
+    BialgHom.mapDomain_apply_apply, pointsAction_apply_apply] at h
+  simpa only [ofConv_toConv, AlgHom.id_apply, BialgHom.coe_toAlgHom, BialgHom.comp_apply] using h
+
 /-- The inclusion of the normal factor takes the component at the identity of `Γ`. -/
 theorem coordinateInl_apply (f : (action ρ).coordinateHopfAlgebra) :
     (action ρ).coordinateInl.hom f = semidirectProductAlgEquiv ρ f 1 := by
-  have h := congrArg (fun p ↦ p.ofConv f) (semidirectPoint_inl ρ (toConv (AlgHom.id R H)))
+  have h := congrArg (fun p ↦ p.ofConv f) (semidirectPoint_inl_id ρ)
   simpa only [ofConv_semidirectPoint_apply, SemidirectProduct.left_inl, SemidirectProduct.right_inl,
-    BialgHom.mapDomain_apply_apply, ofConv_toConv, AlgHom.id_apply] using h.symm
-
-/-- The normal factor is a closed subgroup of the semidirect product. -/
-theorem coordinateInl_surjective : Function.Surjective (action ρ).coordinateInl.hom := fun h ↦
-  ⟨(semidirectProductAlgEquiv ρ).symm fun _ ↦ h, by
-    rw [coordinateInl_apply, AlgEquiv.apply_symm_apply]⟩
+    ofConv_toConv, AlgHom.id_apply, BialgHom.coe_toAlgHom] using h.symm
 
 /-- **Descent of points along an injective homomorphism `φ` of algebras of values.** If the image
 under `φ` of a point of the semidirect product has components in `H(B)` and `Γ`, then so does the
@@ -258,7 +328,7 @@ idempotent with counit `0`. Then a homomorphism from `Spec B` to the semidirect 
 theorem comp_coordinateInl_bijective {B : Type u} [CommRing B] [Bialgebra R B]
     (hB : ∀ e : B, IsIdempotentElem e → Coalgebra.counit (R := R) e = 0 → e = 0) :
     Function.Bijective fun φ : H →ₐc[R] B ↦ φ.comp (action ρ).coordinateInl.hom := by
-  have hs := coordinateInl_surjective ρ
+  have hs := (action ρ).coordinateInl_surjective
   refine ⟨fun φ ψ h ↦ BialgHom.ext fun a ↦ ?_, fun L ↦ ?_⟩
   · obtain ⟨f, rfl⟩ := hs a
     exact DFunLike.congr_fun h f

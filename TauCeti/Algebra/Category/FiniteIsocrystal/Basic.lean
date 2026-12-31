@@ -11,7 +11,12 @@ public import Mathlib.CategoryTheory.Linear.Basic
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
+public import TauCeti.LinearAlgebra.End.SemilinearCentralizer
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.GroupTheory.GroupAction.Hom
+import TauCeti.LinearAlgebra.End.SemilinearCentralizer
+import TauCeti.Logic.Equiv.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 
 /-!
 # The category of finite isocrystals
@@ -40,10 +45,15 @@ map again, while multiplying by an arbitrary scalar from `L` does not. So the mo
   equivalences.
 * `TauCeti.FiniteIsocrystal.pi`: the isocrystal on a finite product, with coordinatewise
   Frobenius, and `TauCeti.FiniteIsocrystal.isBilimitBicone`, which shows that it is a biproduct.
+* `TauCeti.FiniteIsocrystal.piMapIso`: the direct sum of a finite family of isomorphisms.
 * `TauCeti.FiniteIsocrystal.biproductIsoPi`: the chosen biproduct of a finite family is isomorphic
   to `TauCeti.FiniteIsocrystal.pi`.
+* `TauCeti.FiniteIsocrystal.piIsoPiPi`: `g * k` copies of an isocrystal, regrouped as `g` groups of
+  `k` copies.
 * `TauCeti.FiniteIsocrystal.endRingHom`: the embedding of the endomorphism `E`-algebra into the
   `L`-linear endomorphisms; its range consists of the Frobenius-intertwining endomorphisms.
+* `TauCeti.FiniteIsocrystal.endAlgEquivSemilinearCentralizer`: the endomorphism `E`-algebra is the
+  centralizer of the Frobenius.
 
 ## Main results
 
@@ -53,6 +63,8 @@ map again, while multiplying by an arbitrary scalar from `L` does not. So the mo
   linear equivalence intertwines their Frobenii.
 * `TauCeti.FiniteIsocrystal.isZero_iff_subsingleton`: the zero objects are the isocrystals on the
   zero space.
+* `TauCeti.FiniteIsocrystal.finiteDimensional_end`: if `E` is the fixed field of `σ`, the
+  endomorphism algebra is finite-dimensional over `E`.
 * The category is `E`-linear and has finite biproducts, and the forgetful functor to
   `ModuleCat L` is faithful, additive and reflects isomorphisms.
 
@@ -60,7 +72,7 @@ map again, while multiplying by an arbitrary scalar from `L` does not. So the mo
 
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
   Astérisque 406 (2018), §8.2.3, Definition 8.2.5.
-* K. S. Kedlaya, *A p-adic local monodromy theorem*, Ann. of Math. 160 (2004), Definition 4.1.1.
+* K. S. Kedlaya, *Slope filtrations revisited*, Doc. Math. 10 (2005), Definition 4.1.1.
 -/
 
 public section
@@ -470,6 +482,54 @@ def isBilimitBicone [Fintype ι] [DecidableEq ι] : (bicone D).IsBilimit :=
 
 end Pi
 
+section PiMapIso
+
+variable {ι : Type w} [Finite ι] {D D' : ι → FiniteIsocrystal.{max w u} σ}
+
+/-- The direct sum of a finite family of isomorphisms. -/
+def piMapIso (R : ∀ i, D i ≅ D' i) : pi D ≅ pi D' :=
+  isoMk (LinearEquiv.piCongrRight fun i => (isoEquivLinearEquiv (R i)).val) fun x => by
+    funext i
+    simp only [LinearEquiv.piCongrRight_apply, piFrobenius_apply]
+    exact (isoEquivLinearEquiv (R i)).property (x i)
+
+/-- `piMapIso R` applies `R i` in the coordinate `i`. -/
+@[simp]
+theorem piMapIso_hom_hom_apply (R : ∀ i, D i ≅ D' i) (x : ∀ i, D i) (i : ι) :
+    (piMapIso R).hom.hom x i = (R i).hom.hom (x i) := by
+  rw [piMapIso, isoMk_hom_hom, LinearEquiv.coe_toLinearMap, LinearEquiv.piCongrRight_apply,
+    isoEquivLinearEquiv_apply_coe_apply]
+
+/-- `piMapIso R` applies `R i` in the summand `i`. -/
+@[simp]
+theorem piMapIso_hom_hom_single [DecidableEq ι] (R : ∀ i, D i ≅ D' i) (i : ι) (x : D i) :
+    (piMapIso R).hom.hom (Pi.single i x) = Pi.single i ((R i).hom.hom x) := by
+  funext j
+  rw [piMapIso_hom_hom_apply]
+  exact Pi.apply_single (fun j => (R j).hom.hom) (fun _ => map_zero _) i x j
+
+/-- The inverse of `piMapIso R` applies the inverse of `R i` in the coordinate `i`. -/
+@[simp]
+theorem piMapIso_inv_hom_apply (R : ∀ i, D i ≅ D' i) (y : ∀ i, D' i) (i : ι) :
+    (piMapIso R).inv.hom y i = (R i).inv.hom (y i) := by
+  have h : (piMapIso R).hom.hom ((piMapIso R).inv.hom y) = y := by
+    rw [← LinearMap.comp_apply, ← hom_comp, Iso.inv_hom_id, hom_id, LinearMap.id_apply]
+  -- `R i` sends the coordinate `i` of the preimage of `y` to `y i`.
+  have hi : (R i).hom.hom ((piMapIso R).inv.hom y i) = y i :=
+    (piMapIso_hom_hom_apply R ((piMapIso R).inv.hom y) i).symm.trans
+      (congrArg (fun z : ∀ i, D' i => z i) h)
+  rw [← hi, ← LinearMap.comp_apply, ← hom_comp, Iso.hom_inv_id, hom_id, LinearMap.id_apply]
+
+/-- The inverse of `piMapIso R` applies the inverse of `R i` in the summand `i`. -/
+@[simp]
+theorem piMapIso_inv_hom_single [DecidableEq ι] (R : ∀ i, D i ≅ D' i) (i : ι) (y : D' i) :
+    (piMapIso R).inv.hom (Pi.single i y) = Pi.single i ((R i).inv.hom y) := by
+  funext j
+  rw [piMapIso_inv_hom_apply]
+  exact Pi.apply_single (fun j => (R j).inv.hom) (fun _ => map_zero _) i y j
+
+end PiMapIso
+
 instance : HasFiniteBiproducts (FiniteIsocrystal.{u} σ) :=
   ⟨fun _ => ⟨fun D => .mk ⟨bicone.{0} D, isBilimitBicone.{0} D⟩⟩⟩
 
@@ -510,6 +570,72 @@ theorem biproductIsoPi_hom_comp_piπ (j : J) :
 
 end BiproductIsoPi
 
+/-! ### Regrouping of direct sums -/
+
+section Regroup
+
+variable (D : FiniteIsocrystal.{u} σ) {n g k : ℕ}
+
+/-- The direct sum of `g * k` copies of `D` as the direct sum of `g` groups of `k` copies. The
+summand `j` is the summand `j % k` of the group `j / k`. -/
+def piIsoPiPi (hn : n = g * k) :
+    pi (fun _ : Fin n => D) ≅ pi (fun _ : Fin g => pi fun _ : Fin k => D) :=
+  isoMk ((LinearEquiv.funCongrLeft L D (finProdFinEquiv.trans (finCongr hn.symm))).trans
+    (LinearEquiv.curry L D (Fin g) (Fin k))) fun x => by
+      funext i j
+      simp only [LinearEquiv.trans_apply, LinearEquiv.coe_curry, Function.curry_apply,
+        LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply, Equiv.trans_apply,
+        piFrobenius_apply]
+
+/-- The coordinate `(i, j)` of the image of `x` under `piIsoPiPi` is the coordinate of `x` with
+index `finProdFinEquiv (i, j)`. -/
+@[simp]
+theorem piIsoPiPi_hom_hom_apply (hn : n = g * k) (x : Fin n → D) (i : Fin g) (j : Fin k) :
+    (piIsoPiPi D hn).hom.hom x i j = x (Fin.cast hn.symm (finProdFinEquiv (i, j))) := by
+  rw [piIsoPiPi, isoMk_hom_hom]
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, LinearEquiv.coe_curry,
+    Function.curry_apply, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply,
+    Equiv.trans_apply, finCongr_apply]
+
+/-- `piIsoPiPi` sends `x` in the summand `j` to `x` in the summand `j % k` of the group `j / k`. -/
+@[simp]
+theorem piIsoPiPi_hom_hom_single (hn : n = g * k) (j : Fin n) (x : D) :
+    (piIsoPiPi D hn).hom.hom (Pi.single j x) =
+      Pi.single (Fin.cast hn j).divNat (Pi.single (Fin.cast hn j).modNat x : Fin k → D) := by
+  let e := finProdFinEquiv.trans (finCongr hn.symm)
+  have h : (piIsoPiPi D hn).hom.hom (Pi.single j x) =
+      Function.curry ((Pi.single j x : Fin n → D) ∘ e) := by
+    funext i l
+    rw [piIsoPiPi_hom_hom_apply, Function.curry_apply, Function.comp_apply, Equiv.trans_apply,
+      finCongr_apply]
+  rw [h, Pi.single_comp_equiv e j x, Pi.curry_single]
+  simp only [e, Equiv.symm_trans_apply, finCongr_symm, finCongr_apply, finProdFinEquiv_symm_apply]
+
+/-- The coordinate `j` of the image of `y` under the inverse of `piIsoPiPi` is the coordinate
+`j % k` in the group `j / k` of `y`. -/
+@[simp]
+theorem piIsoPiPi_inv_hom_apply (hn : n = g * k) (y : Fin g → Fin k → D) (j : Fin n) :
+    (piIsoPiPi D hn).inv.hom y j = y (Fin.cast hn j).divNat (Fin.cast hn j).modNat := by
+  rw [piIsoPiPi, isoMk_inv_hom]
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    LinearEquiv.coe_curry_symm, LinearEquiv.funCongrLeft_symm, LinearEquiv.funCongrLeft_apply,
+    LinearMap.funLeft_apply, Equiv.symm_trans_apply, finCongr_symm, finCongr_apply,
+    finProdFinEquiv_symm_apply, Function.uncurry_apply_pair]
+
+/-- The inverse of `piIsoPiPi` sends `x` in the summand `j` of the group `i` to `x` in the summand
+with index `finProdFinEquiv (i, j)`. -/
+@[simp]
+theorem piIsoPiPi_inv_hom_single (hn : n = g * k) (i : Fin g) (j : Fin k) (x : D) :
+    (piIsoPiPi D hn).inv.hom (Pi.single i (Pi.single j x : Fin k → D)) =
+      Pi.single (Fin.cast hn.symm (finProdFinEquiv (i, j))) x := by
+  have h : (piIsoPiPi D hn).hom.hom (Pi.single (Fin.cast hn.symm (finProdFinEquiv (i, j))) x) =
+      Pi.single i (Pi.single j x : Fin k → D) := by
+    rw [piIsoPiPi_hom_hom_single, Fin.cast_cast, Fin.cast_eq_self,
+      Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv]
+  rw [← h, ← LinearMap.comp_apply, ← hom_comp, Iso.hom_inv_id, hom_id, LinearMap.id_apply]
+
+end Regroup
+
 /-! ### Endomorphisms -/
 
 /-- The embedding of the endomorphism ring of a finite isocrystal into the `L`-linear
@@ -539,6 +665,58 @@ theorem endRingHom_algebraMap (D : FiniteIsocrystal.{u} σ) (c : E) :
     D.endRingHom (algebraMap E (End D) c) = algebraMap L (Module.End L D) (algebraMap E L c) := by
   ext x
   simp [Algebra.algebraMap_eq_smul_one]
+
+/-- If every element of `L` fixed by `σ` comes from the field `E`, then the endomorphism algebra of
+every finite isocrystal over `(L, σ)` is finite-dimensional over `E`. -/
+theorem finiteDimensional_end {E L : Type*} [Field E] [Field L] [Algebra E L] {σ : L ≃ₐ[E] L}
+    (hσ : ∀ x : L, σ x = x → x ∈ (algebraMap E L).range) (D : FiniteIsocrystal.{u} σ) :
+    Module.Finite E (End D) := by
+  let := Module.compHom D (algebraMap E L)
+  have := IsScalarTower.of_compHom E L D
+  have := finiteDimensional_semilinearCentralizer (F := E) (hσ := σ.commutes) (φ := D.frobenius) hσ
+    (by rw [D.frobenius_surjective.range_eq, Submodule.span_univ])
+  let f : End D →ₐ[E] Module.End L D :=
+    { D.endRingHom with
+      commutes' := fun c => (D.endRingHom_algebraMap c).trans
+        (IsScalarTower.algebraMap_apply E L (Module.End L D) c).symm }
+  have hf (g : End D) : f g ∈ semilinearCentralizer E (σ : L →+* L) σ.commutes D.frobenius :=
+    mem_semilinearCentralizer_iff.2 ((D.mem_range_endRingHom _).1 ⟨g, rfl⟩)
+  exact .of_injective (f.codRestrict _ hf).toLinearMap
+    ((f.injective_codRestrict _ hf).2 D.endRingHom_injective)
+
+section SemilinearCentralizer
+
+variable (D : FiniteIsocrystal.{u} σ) [Module E D] [IsScalarTower E L D]
+
+/-- The endomorphism algebra of a finite isocrystal is the centralizer of its Frobenius in the
+`L`-linear endomorphisms, as an algebra over `E`. -/
+noncomputable def endAlgEquivSemilinearCentralizer :
+    End D ≃ₐ[E] semilinearCentralizer E (σ : L →+* L) σ.commutes D.frobenius :=
+  AlgHom.equivOfRangeEq
+    { D.endRingHom with
+      commutes' c := by
+        ext x
+        simp [-endRingHom_apply, endRingHom_algebraMap] }
+    D.endRingHom_injective
+    (SetLike.ext fun f ↦ (D.mem_range_endRingHom f).trans mem_semilinearCentralizer_iff.symm)
+
+variable {D}
+
+/-- The element of the centralizer attached to an endomorphism is its underlying linear map. -/
+@[simp]
+theorem coe_endAlgEquivSemilinearCentralizer_apply (f : End D) :
+    (endAlgEquivSemilinearCentralizer D f : Module.End L D) = f.asHom.hom := by
+  rw [endAlgEquivSemilinearCentralizer, AlgHom.coe_equivOfRangeEq_apply]
+  exact D.endRingHom_apply f
+
+/-- The endomorphism attached to an element `g` of the centralizer has underlying linear map `g`. -/
+@[simp]
+theorem endAlgEquivSemilinearCentralizer_symm_apply_asHom_hom
+    (g : semilinearCentralizer E (σ : L →+* L) σ.commutes D.frobenius) :
+    ((endAlgEquivSemilinearCentralizer D).symm g).asHom.hom = g := by
+  rw [← coe_endAlgEquivSemilinearCentralizer_apply, AlgEquiv.apply_symm_apply]
+
+end SemilinearCentralizer
 
 end FiniteIsocrystal
 

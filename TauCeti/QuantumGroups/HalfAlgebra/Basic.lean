@@ -7,11 +7,14 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.QuantumGroups.HalfAlgebra.Pairing
-public import TauCeti.QuantumGroups.HalfAlgebra.Quotient
+public import TauCeti.QuantumGroups.HalfAlgebra.Quotient.SkewCommutator
 
+import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.LinearAlgebra.Quotient.Bilinear
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Algebra.Basic
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.Algebra.OreExtension.Nilpotent
 import TauCeti.LinearAlgebra.FreeAlgebra
 
 /-!
@@ -68,6 +71,21 @@ end Ideal
 variable {R I : Type*} [CommRing R] [DecidableEq I]
 variable (χ : I → I → R) (hχ : ∀ i j, χ i j = χ j i)
 
+/-- The radical ideal is stable under diagonal scalings of the generators. -/
+theorem diagScale_mem_halfIdeal (c : I → R) {x : FreeAlgebra R I} (hx : x ∈ halfIdeal χ hχ) :
+    diagScale c x ∈ halfIdeal χ hχ :=
+  diagScale_mem_halfRadical c hx
+
+/-- The radical ideal is stable under the right skew derivatives. -/
+theorem freeRemoveRight_mem_halfIdeal {i : I} {x : FreeAlgebra R I} (hx : x ∈ halfIdeal χ hχ) :
+    freeRemoveRight χ i x ∈ halfIdeal χ hχ :=
+  freeRemoveRight_mem_halfRadical hx
+
+/-- The radical ideal is stable under word reversal. -/
+theorem star_mem_halfIdeal {x : FreeAlgebra R I} (hx : x ∈ halfIdeal χ hχ) :
+    star x ∈ halfIdeal χ hχ :=
+  (star_mem_halfRadical_iff hχ).2 hx
+
 /-- The half quantum algebra, the free algebra modulo the radical of its pairing.
 The quotient presentation exposes the native algebra and module instances. -/
 abbrev Half := FreeAlgebra R I ⧸ halfIdeal χ hχ
@@ -81,6 +99,10 @@ theorem halfMk_def : halfMk χ hχ = Ideal.Quotient.mkₐ R (halfIdeal χ hχ) :
 
 /-- A simple generator of the half quantum algebra. -/
 def halfGenerator (i : I) : Half χ hχ := halfMk χ hχ (ι R i)
+
+/-- A simple generator is the class of the free generator. -/
+theorem halfGenerator_def (i : I) :
+    halfGenerator χ hχ i = Ideal.Quotient.mk (halfIdeal χ hχ) (ι R i) := (rfl)
 
 /-- The quotient map sends a free generator to the corresponding simple generator. -/
 @[simp]
@@ -96,6 +118,12 @@ theorem adjoin_range_halfGenerator : Algebra.adjoin R (Set.range (halfGenerator 
     FreeAlgebra.hom_ext (funext fun i => by simp)
   rw [Algebra.adjoin_range_eq_range_freeAlgebra_lift, hlift,
     (halfMk χ hχ).range_eq_top.mpr (halfMk_surjective χ hχ)]
+
+/-- If there are no indices besides `i` and `j`, then `θᵢ` and `θⱼ` generate the half algebra. -/
+theorem adjoin_pair_halfGenerator_eq_top {i j : I} (hI : ∀ k, k = i ∨ k = j) :
+    Algebra.adjoin R {halfGenerator χ hχ i, halfGenerator χ hχ j} = ⊤ := by
+  have h : (Set.univ : Set I) = {i, j} := (Set.eq_univ_of_forall hI).symm
+  rw [← Set.image_pair, ← h, Set.image_univ, adjoin_range_halfGenerator]
 
 /-- **Induction on the half algebra**: a property that holds for scalars and for the simple
 generators and is stable under sums and products holds for all elements. -/
@@ -251,6 +279,19 @@ theorem halfPairing_nondegenerate : (halfPairing χ hχ).Nondegenerate := by
   exact (halfMk_eq_zero_iff χ hχ x).mpr
     (mem_halfRadical.mpr fun y => hx (halfMk χ hχ y))
 
+/-- Two elements of the half algebra are equal if they have the same pairing with every element. -/
+theorem half_ext_halfPairing {x y : Half χ hχ}
+    (h : ∀ z, halfPairing χ hχ z x = halfPairing χ hχ z y) : x = y :=
+  (halfPairing_nondegenerate χ hχ).2.flip_injective (LinearMap.ext h)
+
+/-- A coefficient that is not a zero divisor acts injectively on the half algebra, since the
+pairing is nondegenerate. -/
+theorem _root_.IsLeftRegular.isSMulRegular_half {c : R} (hc : IsLeftRegular c) :
+    IsSMulRegular (Half χ hχ) c := by
+  refine .of_right_eq_zero_of_smul fun x hx => ?_
+  refine (halfPairing_nondegenerate χ hχ).1 x fun y => hc ?_
+  simpa using congrArg (fun z => halfPairing χ hχ z y) hx
+
 /-- Pairing against one computes the augmentation. -/
 @[simp]
 theorem halfPairing_one_left (x : Half χ hχ) :
@@ -287,7 +328,11 @@ theorem half_algebraMap_injective : Function.Injective (algebraMap R (Half χ h�
 
 /-- Every diagonal scaling of the generators descends to an algebra endomorphism. -/
 def halfScale (c : I → R) : Half χ hχ →ₐ[R] Half χ hχ :=
-  HalfQuotient.scale (halfIdeal χ hχ) (fun c _ hx => diagScale_mem_halfRadical c hx) c
+  HalfQuotient.scale (halfIdeal χ hχ) (fun c _ hx => diagScale_mem_halfIdeal χ hχ c hx) c
+
+/-- The scaling of the half algebra is that of `TauCeti.HalfQuotient` for the radical ideal. -/
+theorem halfScale_def (c : I → R) : halfScale χ hχ c =
+    HalfQuotient.scale (halfIdeal χ hχ) (fun c _ hx => diagScale_mem_halfIdeal χ hχ c hx) c := (rfl)
 
 /-- Diagonal scaling on a free representative. -/
 @[simp]
@@ -311,6 +356,51 @@ theorem halfScale_comp_halfScale (c d : I → R) :
     (halfScale χ hχ c).comp (halfScale χ hχ d) = halfScale χ hχ (c * d) :=
   HalfQuotient.scale_comp_scale _ _ c d
 
+variable {χ hχ} in
+/-- Diagonal scaling by units is undone by scaling with their inverses. -/
+theorem halfScale_inverse_halfScale {c : I → R} (hc : ∀ j, IsUnit (c j)) (x : Half χ hχ) :
+    halfScale χ hχ (fun j => Ring.inverse (c j)) (halfScale χ hχ c x) = x := by
+  have h : (fun j => Ring.inverse (c j)) * c = 1 :=
+    funext fun j => Ring.inverse_mul_cancel _ (hc j)
+  rw [← AlgHom.comp_apply, halfScale_comp_halfScale, h, halfScale_one, AlgHom.id_apply]
+
+/-- The skew commutator with `θᵢ`, `x ↦ θᵢ x - σᵢ(x) θᵢ`, where `σᵢ` is the diagonal scaling
+`θⱼ ↦ χᵢⱼ θⱼ`. It is a skew derivation for `σᵢ`. For the algebra defined by the quantum Serre
+relations this is `halfSerreAd`. -/
+def halfAd (i : I) : SigmaDerivation (halfScale χ hχ (χ i)) :=
+  HalfQuotient.ad (halfIdeal χ hχ) _ (χ i) i
+
+variable {χ hχ} in
+theorem halfAd_apply {i : I} (x : Half χ hχ) :
+    halfAd χ hχ i x =
+      halfGenerator χ hχ i * x - halfScale χ hχ (χ i) x * halfGenerator χ hχ i :=
+  HalfQuotient.ad_apply _ _ _ i x
+
+/-- The skew commutator of the half algebra is that of `TauCeti.HalfQuotient` for the radical
+ideal. -/
+theorem halfAd_eq_ad (i : I) (x : Half χ hχ) : halfAd χ hχ i x =
+    HalfQuotient.ad (halfIdeal χ hχ) (fun c _ hx => diagScale_mem_halfIdeal χ hχ c hx) (χ i) i x :=
+  (rfl)
+
+variable {χ hχ} in
+/-- The diagonal scaling `θⱼ ↦ cⱼ θⱼ` commutes with the skew commutator with `θᵢ` up to the factor
+`cᵢ`. For the algebra defined by the quantum Serre relations this is
+`halfSerreScale_halfSerreAd`. -/
+theorem halfScale_halfAd {i : I} (c : I → R) (x : Half χ hχ) :
+    halfScale χ hχ c (halfAd χ hχ i x) = c i • halfAd χ hχ i (halfScale χ hχ c x) := by
+  simp only [halfAd_eq_ad, halfScale_def, HalfQuotient.scale_ad]
+
+variable {χ hχ} in
+/-- The diagonal scaling `θⱼ ↦ cⱼ θⱼ` multiplies the `n`th iterate of the skew commutator with `θᵢ`
+on `θⱼ` by `cᵢⁿ cⱼ`. -/
+theorem halfScale_iterate_halfAd_generator {i : I} (c : I → R) (j : I) (n : ℕ) :
+    halfScale χ hχ c ((halfAd χ hχ i)^[n] (halfGenerator χ hχ j)) =
+      (c i ^ n * c j) • (halfAd χ hχ i)^[n] (halfGenerator χ hχ j) := by
+  have h := LinearMap.congr_fun (mul_pow_of_mul_eq_smul_mul (R := R)
+    (x := (halfScale χ hχ c).toLinearMap) (u := (halfAd χ hχ i).toLinearMap) (c := c i)
+    (LinearMap.ext (halfScale_halfAd c)) n) (halfGenerator χ hχ j)
+  simpa [pow_apply_eq_iterate, smul_smul] using h
+
 /-- Diagonal scaling preserves the augmentation. -/
 @[simp]
 theorem halfAugmentation_halfScale (c : I → R) (x : Half χ hχ) :
@@ -322,9 +412,24 @@ theorem halfAugmentation_halfScale (c : I → R) (x : Half χ hχ) :
 def halfRemove (i : I) : SigmaDerivation (halfScale χ hχ (χ i)) :=
   HalfQuotient.remove (halfIdeal χ hχ) _ χ i fun _ hx => freeRemove_mem_halfRadical (hχ i) hx
 
+/-- The left skew derivative of the half algebra is that of `TauCeti.HalfQuotient` for the radical
+ideal. -/
+theorem halfRemove_eq_remove (i : I) (x : Half χ hχ) : halfRemove χ hχ i x =
+    HalfQuotient.remove (halfIdeal χ hχ) (fun c _ hx => diagScale_mem_halfIdeal χ hχ c hx) χ i
+      (fun _ hx => (mem_halfIdeal χ hχ).2
+        (freeRemove_mem_halfRadical (hχ i) ((mem_halfIdeal χ hχ).1 hx))) x :=
+  (rfl)
+
 /-- The right skew derivative descended to the radical quotient. -/
 def halfRemoveRight (i : I) : Half χ hχ →ₗ[R] Half χ hχ :=
-  HalfQuotient.removeRight (halfIdeal χ hχ) χ i fun _ hx => freeRemoveRight_mem_halfRadical hx
+  HalfQuotient.removeRight (halfIdeal χ hχ) χ i fun _ hx => freeRemoveRight_mem_halfIdeal χ hχ hx
+
+/-- The right skew derivative of the half algebra is that of `TauCeti.HalfQuotient` for the radical
+ideal. -/
+theorem halfRemoveRight_def (i : I) : halfRemoveRight χ hχ i =
+    HalfQuotient.removeRight (halfIdeal χ hχ) χ i
+      fun _ hx => freeRemoveRight_mem_halfIdeal χ hχ hx :=
+  (rfl)
 
 /-- The left skew derivative is computed on any free representative. -/
 @[simp]
@@ -361,6 +466,12 @@ theorem halfRemove_generator_mul (i j : I) (x : Half χ hχ) :
       (if i = j then x else 0) + χ i j • (halfGenerator χ hχ j * halfRemove χ hχ i x) := by
   rw [SigmaDerivation.leibniz, halfRemove_generator, halfScale_generator, smul_mul_assoc, add_comm]
   split_ifs <;> simp
+
+/-- The left skew derivative at `i` sends `θᵢⁿ⁺¹` to `(1 + χᵢᵢ + ⋯ + χᵢᵢⁿ) θᵢⁿ`. -/
+theorem halfRemove_generator_pow_succ (i : I) (n : ℕ) :
+    halfRemove χ hχ i (halfGenerator χ hχ i ^ (n + 1)) =
+      (∑ m ∈ Finset.range (n + 1), χ i i ^ m) • halfGenerator χ hχ i ^ n := by
+  rw [← halfMk_ι, ← map_pow, halfRemove_halfMk, freeRemove_ι_pow_succ, map_smul, map_pow]
 
 /-- Left multiplication by a generator is adjoint to the left skew derivative. -/
 theorem halfPairing_generator_mul_left (i : I) (x y : Half χ hχ) :
@@ -480,6 +591,35 @@ theorem halfRemoveRight_mul_generator (i j : I) (x : Half χ hχ) :
   split_ifs <;> simp
 
 variable {χ hχ} in
+/-- The right skew derivative `Rₖ` of a skew commutator with `θᵢ`:
+`Rₖ (θᵢ x - σᵢ(x) θᵢ) = θᵢ Rₖ x - χᵢₖ² σᵢ(Rₖ x) θᵢ`. -/
+theorem halfRemoveRight_halfAd {i : I} (k : I) (x : Half χ hχ) :
+    halfRemoveRight χ hχ k (halfAd χ hχ i x) =
+      halfGenerator χ hχ i * halfRemoveRight χ hχ k x - χ i k ^ 2 •
+        (halfScale χ hχ (χ i) (halfRemoveRight χ hχ k x) * halfGenerator χ hχ i) := by
+  simp only [halfAd_eq_ad, halfRemoveRight_def, halfScale_def, halfGenerator_def,
+    HalfQuotient.removeRight_ad, hχ k i, sq]
+
+variable {χ hχ} in
+/-- The right skew derivative `Rₖ` of the `n`th iterate of the skew commutator with `θᵢ` on `θⱼ` is
+`(1 - χᵢⱼ²) (1 - χᵢᵢ χᵢⱼ²) ⋯ (1 - χᵢᵢⁿ⁻¹ χᵢⱼ²) θᵢⁿ` if `k = j`, and `0` otherwise. -/
+theorem halfRemoveRight_iterate_halfAd_generator {i : I} (j k : I) (n : ℕ) :
+    halfRemoveRight χ hχ k ((halfAd χ hχ i)^[n] (halfGenerator χ hχ j)) =
+      if k = j then (∏ m ∈ Finset.range n, (1 - χ i i ^ m * χ i j ^ 2)) • halfGenerator χ hχ i ^ n
+      else 0 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', halfRemoveRight_halfAd, ih]
+    split_ifs with hkj
+    · subst hkj
+      simp only [halfScale_generator, map_smul, map_pow, smul_pow, smul_mul_assoc, mul_smul_comm,
+        smul_smul, Finset.prod_range_succ, ← pow_succ, ← pow_succ', ← sub_smul]
+      congr 1
+      ring
+    · simp
+
+variable {χ hχ} in
 /-- The left skew derivative `Lᵢ` is the only linear map that vanishes at `1` and satisfies the
 boson relation for left multiplication by the generators. -/
 theorem eq_halfRemove_of_generator_mul {i : I} {g : Half χ hχ →ₗ[R] Half χ hχ} (h1 : g 1 = 0)
@@ -518,5 +658,40 @@ theorem halfRemoveRight_halfScale (i : I) (c : I → R) (x : Half χ hχ) :
     halfRemoveRight χ hχ i (halfScale χ hχ c x) =
       c i • halfScale χ hχ c (halfRemoveRight χ hχ i x) :=
   HalfQuotient.removeRight_scale _ _ _ c x
+
+variable {χ hχ} in
+/-- If `Lᵢ x = 0`, then `Lᵢᵐ (x y) = (σᵢᵐ x) (Lᵢᵐ y)`, where `σᵢ` is the scaling `θⱼ ↦ χᵢⱼ θⱼ`. -/
+theorem iterate_halfRemove_mul_of_left_eq_zero {i : I} {x : Half χ hχ}
+    (hx : halfRemove χ hχ i x = 0) (m : ℕ) (y : Half χ hχ) :
+    (halfRemove χ hχ i)^[m] (x * y) =
+      halfScale χ hχ (χ i ^ m) x * (halfRemove χ hχ i)^[m] y := by
+  have hs (k : ℕ) : (halfScale χ hχ (χ i))^[k] x = halfScale χ hχ (χ i ^ k) x := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [Function.iterate_succ_apply', ih, ← AlgHom.comp_apply, halfScale_comp_halfScale,
+        pow_succ']
+  rw [← hs]
+  exact SigmaDerivation.iterate_mul_of_left_eq_zero _
+    (fun k => by rw [hs, halfRemove_halfScale, hx, map_zero, smul_zero]) m y
+
+variable {χ hχ} in
+/-- `Rᵢ(x θᵢⁿ⁺¹) = (1 + χᵢᵢ + ⋯ + χᵢᵢⁿ) x θᵢⁿ` if `Rᵢ x = 0`. -/
+theorem halfRemoveRight_mul_halfGenerator_pow_succ {i : I} {x : Half χ hχ}
+    (hx : halfRemoveRight χ hχ i x = 0) (n : ℕ) :
+    halfRemoveRight χ hχ i (x * halfGenerator χ hχ i ^ (n + 1)) =
+      (∑ m ∈ Finset.range (n + 1), χ i i ^ m) • (x * halfGenerator χ hχ i ^ n) :=
+  HalfQuotient.removeRight_mul_ι_pow_succ _ _ hx n
+
+variable {χ hχ} in
+/-- If the geometric sums `1 + χᵢᵢ + ⋯ + χᵢᵢⁿ` are not zero divisors, the powers of `θᵢ` are left
+linearly independent over the kernel of `Rᵢ`. -/
+theorem eq_zero_of_sum_mul_halfGenerator_pow_eq_zero {i : I}
+    (hc : ∀ n, IsLeftRegular (∑ m ∈ Finset.range (n + 1), χ i i ^ m)) {N : ℕ} {a : ℕ → Half χ hχ}
+    (ha : ∀ n, halfRemoveRight χ hχ i (a n) = 0)
+    (hsum : ∑ n ∈ Finset.range N, a n * halfGenerator χ hχ i ^ n = 0) {n : ℕ} (hn : n < N) :
+    a n = 0 :=
+  HalfQuotient.eq_zero_of_sum_mul_ι_pow_eq_zero _ _ (fun n => (hc n).isSMulRegular_half χ hχ) ha
+    hsum hn
 
 end TauCeti

@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Category
+public import Mathlib.CategoryTheory.Monoidal.Functor
 public import Mathlib.CategoryTheory.Functor.EpiMono
 
 /-!
 # Monomorphisms under monoidal whiskering
 
-Whiskering on either side always preserves split monomorphisms.
+Whiskering on either side always preserves split monomorphisms. It also preserves the morphisms
+which a given monoidal functor sends to split monomorphisms.
 When a tensoring functor preserves monomorphisms, its whiskering notation also inherits the
 corresponding `Mono` instance. These adapters let monomorphism preservation be used directly
 on maps such as `X ◁ f` and `f ▷ X`, rather than only on functorial images.
@@ -47,6 +48,26 @@ instance isSplitMono_whiskerRight (f : Y ⟶ Z) (X : C) [IsSplitMono f] :
     IsSplitMono (f ▷ X) :=
   -- The map of tensorRight X is definitionally right whiskering by X.
   inferInstanceAs (IsSplitMono ((tensorRight X).map f))
+
+section Functor
+
+variable {D : Type*} [Category* D] [MonoidalCategory D] (F : C ⥤ D) [F.Monoidal]
+
+/-- Left whiskering preserves the morphisms which a monoidal functor sends to split
+monomorphisms. -/
+instance isSplitMono_map_whiskerLeft (X : C) (f : Y ⟶ Z) [IsSplitMono (F.map f)] :
+    IsSplitMono (F.map (X ◁ f)) := by
+  rw [Functor.Monoidal.map_whiskerLeft]
+  infer_instance
+
+/-- Right whiskering preserves the morphisms which a monoidal functor sends to split
+monomorphisms. -/
+instance isSplitMono_map_whiskerRight (f : Y ⟶ Z) (X : C) [IsSplitMono (F.map f)] :
+    IsSplitMono (F.map (f ▷ X)) := by
+  rw [Functor.Monoidal.map_whiskerRight]
+  infer_instance
+
+end Functor
 
 /-- Left whiskering preserves monomorphisms when the left tensoring functor does. -/
 instance mono_whiskerLeft (X : C) (f : Y ⟶ Z) [(tensorLeft X).PreservesMonomorphisms]

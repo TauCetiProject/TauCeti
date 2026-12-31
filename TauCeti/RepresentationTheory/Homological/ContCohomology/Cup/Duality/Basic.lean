@@ -538,6 +538,16 @@ theorem dualityMap2_eq_explicitDualityPairing02 (b : H2 G M) (φ : H0 G (Interna
   (explicitCup02_eq_cup20_flip G (InternalHom G M N) M N (InternalHom.evalPairing G)
     continuous_of_discreteTopology (InternalHom.evalPairing_equivariant (G := G)) φ b).symm
 
+/-- `α₂` pairs a class with an invariant homomorphism `φ` by applying `φ` to the coefficients. -/
+theorem dualityMap2_eq_explicitCoeff2 (x : H2 G M) (φ : H0 G (InternalHom G M N)) :
+    dualityMap2 G M N x φ =
+      explicitCoeff2 G M (InternalHom.fixedPointsEquiv φ) continuous_of_discreteTopology x := by
+  rw [dualityMap2_eq_explicitDualityPairing02, explicitDualityPairing02_def, explicitCup02_apply]
+  refine congrArg (fun f => explicitCoeff2 G M f continuous_of_discreteTopology x) ?_
+  apply DistribMulActionHom.ext
+  intro m
+  rw [pairingLeft_apply, InternalHom.evalPairing_apply, InternalHom.fixedPointsEquiv_apply]
+
 end DualityMapTwo
 
 /-! ### Naturality of the duality maps in the module

@@ -8,12 +8,18 @@ module
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 
 /-!
-# Integration against Dirac measures and finite sums of Dirac measures
+# Integration against Dirac measures and sums of Dirac measures
 
 For any nonnegative extended-real function `f` without measurability assumptions, the lower
 Lebesgue integral against `Measure.dirac a` is bounded above by `f a`. Moreover, a nonnegative
 measurable function integrates against a finite sum of point masses by summing its values at the
-corresponding points, with multiplicities retained.
+corresponding points, with multiplicities retained. When singletons are measurable, any function
+integrates over a measurable set against an arbitrary weighted sum of point masses by summing its
+weighted values at the points in the set.
+
+Over any set, a function that is finite at `a` has a finite integral against a finite multiple of
+`Measure.dirac a`, and additional mass at `a`, even infinite, does not change the integral of a
+function vanishing at `a`. Neither fact needs measurability.
 -/
 
 public section
@@ -38,5 +44,37 @@ theorem lintegral_finsetSum_dirac {ι X : Type*} [MeasurableSpace X]
     (s : Finset ι) (x : ι → X) {f : X → ℝ≥0∞} (hf : Measurable f) :
     (∫⁻ y, f y ∂(∑ i ∈ s, Measure.dirac (x i))) = ∑ i ∈ s, f (x i) := by
   simp [lintegral_finsetSum_measure, lintegral_dirac' _ hf]
+
+/-- Integrating over a measurable set `A` against a weighted sum of Dirac measures, over any index
+type, sums the weighted values at the points in `A`. -/
+theorem setLIntegral_sum_smul_dirac {ι X : Type*} [MeasurableSpace X] [MeasurableSingletonClass X]
+    (c : ι → ℝ≥0∞) (x : ι → X) (f : X → ℝ≥0∞) {A : Set X} (hA : MeasurableSet A) :
+    ∫⁻ y in A, f y ∂(Measure.sum fun i ↦ c i • Measure.dirac (x i)) =
+      ∑' i : x ⁻¹' A, c i * f (x i) := by
+  classical
+  rw [Measure.restrict_sum _ hA, lintegral_sum_measure,
+    tsum_subtype (x ⁻¹' A) fun i ↦ c i * f (x i)]
+  refine tsum_congr fun i ↦ ?_
+  by_cases hi : x i ∈ A <;> simp [setLIntegral_dirac, hi]
+
+/-- A function which is finite at `a` has a finite integral over every set against a finite multiple
+of `Measure.dirac a`. Neither the function nor the set need be measurable. -/
+theorem setLIntegral_smul_dirac_lt_top {X : Type*} [MeasurableSpace X] {a : X} {c : ℝ≥0∞}
+    {f : X → ℝ≥0∞} (hc : c ≠ ∞) (hf : f a ≠ ∞) (s : Set X) :
+    ∫⁻ x in s, f x ∂(c • Measure.dirac a) < ∞ := by
+  refine (setLIntegral_le_lintegral _ _).trans_lt ?_
+  rw [lintegral_smul_measure]
+  exact ENNReal.mul_lt_top hc.lt_top ((lintegral_dirac_le a f).trans_lt hf.lt_top)
+
+/-- Additional mass `c ≤ ∞` at a point `a` does not change the integral over a set `s` of a function
+vanishing at `a`. Neither the function nor the set need be measurable. -/
+theorem setLIntegral_add_smul_dirac_of_eq_zero {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {a : X} {f : X → ℝ≥0∞} (c : ℝ≥0∞) (hf : f a = 0) (s : Set X) :
+    ∫⁻ x in s, f x ∂(μ + c • Measure.dirac a) = ∫⁻ x in s, f x ∂μ := by
+  have h : ∫⁻ x in s, f x ∂Measure.dirac a = 0 :=
+    le_antisymm ((setLIntegral_le_lintegral _ _).trans ((lintegral_dirac_le a f).trans hf.le))
+      bot_le
+  rw [Measure.restrict_add, lintegral_add_measure, Measure.restrict_smul, lintegral_smul_measure, h,
+    smul_zero, add_zero]
 
 end MeasureTheory

@@ -270,6 +270,11 @@ lemma polynomialPoint_scaling (f : LaurentPolynomial R →+* A) (a : A) :
 noncomputable def scalingUnit : Spec (.of R) ⟶ scalingBase R :=
   Spec.map (CommRingCat.ofHom (LaurentPolynomial.eval₂ (RingHom.id R) 1))
 
+/-- The parameter section `t = 1` is the spectrum of evaluation at one. -/
+lemma scalingUnit_def :
+    scalingUnit R = Spec.map (CommRingCat.ofHom (LaurentPolynomial.eval₂ (RingHom.id R) 1)) := by
+  rw [scalingUnit]
+
 /-- Evaluation at one is a section of the parameter projection. -/
 @[reassoc (attr := simp)]
 lemma scalingUnit_over : scalingUnit R ≫ scalingToBase R = 𝟙 _ := by
@@ -279,6 +284,9 @@ lemma scalingUnit_over : scalingUnit R ≫ scalingToBase R = 𝟙 _ := by
     ext r
     simp [LaurentPolynomial.eval₂_C]
   simpa only [scalingUnit, scalingToBase, Spec.map_comp, Spec.map_id] using congrArg Spec.map h
+
+instance : IsSplitEpi (scalingToBase R) :=
+  IsSplitEpi.mk' ⟨scalingUnit R, scalingUnit_over R⟩
 
 /-- The open torus chart `Spec R[t,t⁻¹] ⟶ ℙ¹_R` in the second polynomial chart. -/
 noncomputable def torusInclusion : scalingBase R ⟶ projectiveLine R :=

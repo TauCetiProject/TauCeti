@@ -8,7 +8,9 @@ module
 public import Mathlib.FieldTheory.AbsoluteGaloisGroup
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.FieldTheory.KrullTopology
-import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.FieldTheory.Galois.Abelian.Maximal
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
+import TauCeti.GroupTheory.Abelianization.Basic
 import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 
 /-!
@@ -47,11 +49,13 @@ For `F = K`, the separable-closure representative rule is
 
 ## Main results
 
-* `AlgHom.isOpen_ker_restrictNormalHom_comp_restrictScalarsHom`: restriction of
-  `Gal(Ω/F)` to `Gal(L/K)` along an embedding of `L` into an extension `Ω` of `F` has
-  open kernel.
 * `TauCeti.decompositionRestrict_mk`: the class of `τ` goes to the class of the automorphism `σ`
   of `L` with `j ∘ σ = τ ∘ j`, for every `K`-embedding `j : L →ₐ[K] Fᵃˡᵍ`.
+* `TauCeti.decompositionRestrict_surjective`: for `F = K`, the restriction is onto.
+* `MonoidHom.finrank_eq_natCard_range_of_ker_eq_decompositionRestrict`: for `L/K` abelian, a
+  homomorphism on `G_K^ab` with the kernel of the restriction has an image of order `[L : K]`.
+* `OpenSubgroup.exists_ker_decompositionRestrict_eq`: every open subgroup of `G_K^ab` is the kernel
+  of the restriction to a finite abelian extension of `K`.
 * `TauCeti.decompositionRestrict_mk_eq_restrictNormalHom`: the value on the class of `τ`, as the
   class of the restriction of `τ` along a chosen `j`.
 * `TauCeti.decompositionRestrict_mk_mapOfAlgebra`: the comparison with the homomorphism
@@ -78,32 +82,6 @@ public section
 noncomputable section
 
 namespace TauCeti
-
-/-! ### Openness of the kernel of restriction -/
-
-/-- Let `F/K` be an extension, `Ω` an extension of `F` and `K`, and `L/K` finite normal.
-Restriction of `Gal(Ω/F)` to `Gal(L/K)` along a `K`-embedding `j : L →ₐ[K] Ω` has open kernel:
-an automorphism of `Ω/F` fixing the images under `j` of a `K`-basis of `L` fixes `j(L)`, and those
-images generate a finite extension of `F`. -/
-theorem _root_.AlgHom.isOpen_ker_restrictNormalHom_comp_restrictScalarsHom
-    {K F L Ω : Type*} [Field K] [Field F] [Field L] [Field Ω] [Algebra K F] [Algebra K L]
-    [Algebra F Ω] [Algebra K Ω] [IsScalarTower K F Ω]
-    [FiniteDimensional K L] [Normal K L] (j : L →ₐ[K] Ω) :
-    IsOpen ((j.restrictNormalHom.comp
-      (AlgEquiv.restrictScalarsHom K : Gal(Ω/F) →* Gal(Ω/K))).ker : Set Gal(Ω/F)) := by
-  let b := Module.finBasis K L
-  let E := IntermediateField.adjoin F (Set.range fun i ↦ j (b i))
-  have : FiniteDimensional F E := IntermediateField.finiteDimensional_adjoin
-    fun _ ⟨i, hi⟩ ↦ by
-      subst hi
-      exact ((Algebra.IsIntegral.isIntegral (R := K) (b i)).map j).tower_top
-  refine Subgroup.isOpen_mono (fun τ hτ ↦ ?_) E.fixingSubgroup_isOpen
-  rw [MonoidHom.mem_ker, MonoidHom.comp_apply, AlgHom.restrictNormalHom_eq_iff]
-  -- `τ ∘ j` and `j` are `K`-linear maps agreeing on the basis `b`.
-  have h : ((AlgEquiv.restrictScalars K τ : Ω ≃ₐ[K] Ω) : Ω →ₐ[K] Ω).toLinearMap ∘ₗ
-      j.toLinearMap = j.toLinearMap :=
-    b.ext fun i ↦ hτ ⟨j (b i), IntermediateField.subset_adjoin F _ ⟨i, rfl⟩⟩
-  exact fun x ↦ (LinearMap.congr_fun h x).trans (by simp)
 
 /-! ### The restriction map -/
 
@@ -206,6 +184,31 @@ theorem decompositionRestrict_mk (j : L →ₐ[K] AlgebraicClosure F)
   rw [← (restrictAlong_eq_iff _).2 hσ, restrictAlong_comp]
   simp [decompositionRestrict_mk_lift]
 
+variable (K L) in
+/-- For `F = K`, the restriction `G_K^ab → Gal(L/K)^ab` to a finite normal layer is onto, because an
+automorphism of `L/K` extends to the algebraic closure of `K`. -/
+theorem decompositionRestrict_surjective : Function.Surjective (decompositionRestrict K K L) := by
+  intro x
+  obtain ⟨σ, rfl⟩ := QuotientGroup.mk_surjective x
+  let j : L →ₐ[K] AlgebraicClosure K := IsAlgClosed.lift
+  obtain ⟨τ, rfl⟩ := j.restrictNormalHom_surjective σ
+  exact ⟨_, decompositionRestrict_mk j τ _ (j.restrictNormalHom_commutes τ)⟩
+
+open scoped IsMulCommutative in
+/-- **The degree of an abelian extension is the order of the image of a character.** Let `L/K` be a
+finite abelian extension and `χ` a homomorphism on `G_K^ab` with the same kernel as the restriction
+to `Gal(L/K)^ab`. Then `[L : K]` is the order of the image of `χ`. -/
+theorem _root_.MonoidHom.finrank_eq_natCard_range_of_ker_eq_decompositionRestrict
+    [Algebra.IsSeparable K L] [IsMulCommutative Gal(L/K)] {M : Type*} [Group M]
+    (χ : Field.absoluteGaloisGroupAbelianization K →* M)
+    (hχ : χ.ker = (decompositionRestrict K K L).ker) :
+    Module.finrank K L = Nat.card χ.range := by
+  have : IsGalois K L := ⟨⟩
+  rw [← Subgroup.index_ker, hχ, Subgroup.index_ker,
+    MonoidHom.range_eq_top.2 (decompositionRestrict_surjective K L), Subgroup.card_top,
+    ← Nat.card_congr (Group.Abelianization.equivOfComm (H := Gal(L/K))).toEquiv,
+    IsGalois.card_aut_eq_finrank]
+
 /-- `decompositionRestrict` on the class of `τ`, computed along any `K`-embedding
 `j : L →ₐ[K] Fᵃˡᵍ` as the class of the restriction of `τ` to `j(L)`. -/
 theorem decompositionRestrict_mk_eq_restrictNormalHom (j : L →ₐ[K] AlgebraicClosure F)
@@ -213,6 +216,44 @@ theorem decompositionRestrict_mk_eq_restrictNormalHom (j : L →ₐ[K] Algebraic
     decompositionRestrict K F L (τ : Field.absoluteGaloisGroupAbelianization F) =
       Group.Abelianization.of (j.restrictNormalHom (AlgEquiv.restrictScalarsHom K τ)) :=
   decompositionRestrict_mk j τ _ (restrictAlong_commutes j τ)
+
+open scoped IsMulCommutative in
+/-- **Open subgroups of `G_K^ab` are kernels of restrictions.** An open subgroup `U` of `G_K^ab` is
+the kernel of the restriction to a finite abelian extension of `K`, namely to the separable part of
+the fixed field of the preimage of `U` in `G_K`. -/
+theorem _root_.OpenSubgroup.exists_ker_decompositionRestrict_eq
+    (U : OpenSubgroup (Field.absoluteGaloisGroupAbelianization K)) :
+    ∃ (L : IntermediateField K (AlgebraicClosure K)) (_ : FiniteDimensional K L)
+      (_ : IsAbelianGalois K L), (decompositionRestrict K K L).ker = U.toSubgroup := by
+  -- The preimage `N` of `U` is an open subgroup that contains the closed commutator subgroup.
+  let N : Subgroup Gal(AlgebraicClosure K/K) :=
+    U.toSubgroup.comap
+      (QuotientGroup.mk' (commutator (Field.absoluteGaloisGroup K)).topologicalClosure)
+  have hN : IsOpen (N : Set Gal(AlgebraicClosure K/K)) := U.isOpen.preimage continuous_quotient_mk'
+  have hC : (commutator Gal(AlgebraicClosure K/K)).topologicalClosure ≤ N :=
+    QuotientGroup.le_comap_mk' (commutator (Field.absoluteGaloisGroup K)).topologicalClosure
+      U.toSubgroup
+  let L := IntermediateField.fixedField N ⊓ separableClosure K (AlgebraicClosure K)
+  have hfin : FiniteDimensional K L :=
+    IntermediateField.finiteDimensional_fixedField_inf_separableClosure_of_isOpen hN
+  have := isAbelianGalois_fixedField_inf_separableClosure K (AlgebraicClosure K)
+  have hab : IsAbelianGalois K L := .of_algHom <|
+    IntermediateField.inclusion (inf_le_inf_right _ (IntermediateField.fixedField_le hC))
+  have hfix : L.fixingSubgroup = N := by
+    rw [IntermediateField.fixingSubgroup_inf_separableClosure,
+      fixingSubgroup_fixedField (Subgroup.isClosed_of_isOpen N hN)]
+  refine ⟨L, hfin, hab, Subgroup.ext fun x ↦ ?_⟩
+  obtain ⟨τ, rfl⟩ := QuotientGroup.mk_surjective x
+  have hτ : τ ∈ L.fixingSubgroup ↔ (τ : Field.absoluteGaloisGroupAbelianization K) ∈ U := by
+    rw [hfix]
+    exact Subgroup.mem_comap
+  rw [MonoidHom.mem_ker, decompositionRestrict_mk_eq_restrictNormalHom L.val τ]
+  -- `Gal(L/K)` is commutative, so the class of `τ` is trivial if and only if `τ` fixes `L`.
+  refine ((map_eq_one_iff Group.Abelianization.of Group.Abelianization.of_injective).trans ?_).trans
+    hτ
+  have hker : L.val.restrictNormalHom.ker = L.fixingSubgroup := by
+    rw [AlgHom.ker_restrictNormalHom, IntermediateField.fieldRange_val]
+  exact SetLike.ext_iff.1 hker τ
 
 /-- For `σ` in the absolute Galois group of the extension field `F`, restriction
 to a finite normal layer `L/K` gives the same class whether we restrict directly

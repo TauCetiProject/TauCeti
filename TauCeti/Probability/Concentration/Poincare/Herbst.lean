@@ -23,7 +23,8 @@ logarithmic Sobolev inequality `Ent_μ(f²) ≤ 2 C ∫ ‖∇f‖² dμ` with `
 sub-Gaussian about its mean with variance proxy `C K²`:
 `∫ exp (t (f - ∫ f dμ)) dμ ≤ exp (C K² t² / 2)` for every real `t`. In particular `f` has
 exponential moments of every order, and it deviates from its mean by at least `t ≥ 0` with
-probability at most `2 exp (-t² / (2 C K²))`. The bound depends on the dimension only through `C`,
+probability at most `2 exp (-t² / (2 C K²))`, and in a prescribed direction with probability at
+most `exp (-t² / (2 C K²))`. The bound depends on the dimension only through `C`,
 so a logarithmic Sobolev inequality with a dimension-free constant gives dimension-free Gaussian
 concentration of Lipschitz statistics.
 
@@ -33,6 +34,9 @@ concentration of Lipschitz statistics.
   function is sub-Gaussian about its mean with variance proxy `C K²`.
 * `MeasureTheory.Measure.LogSobolevInequality.measureReal_abs_sub_integral_ge_le_of_lipschitzWith`:
   the two-sided tail bound `2 exp (-t² / (2 C K²))`.
+* `MeasureTheory.Measure.LogSobolevInequality.measureReal_sub_integral_ge_le_of_lipschitzWith` and
+  `MeasureTheory.Measure.LogSobolevInequality.measureReal_integral_sub_ge_le_of_lipschitzWith`:
+  the one-sided tail bounds `exp (-t² / (2 C K²))` above and below the mean.
 * `MeasureTheory.Measure.LogSobolevInequality.integrable_exp_mul_of_lipschitzWith`,
   `MeasureTheory.Measure.LogSobolevInequality.integrable_of_lipschitzWith`, and
   `MeasureTheory.Measure.LogSobolevInequality.memLp_of_lipschitzWith`: exponential moments,
@@ -78,46 +82,28 @@ private lemma LogSobolevInequality.mul_integral_mul_exp_sub_mgf_mul_log_le
     (hGK : ∀ x, ‖fderiv ℝ G x‖ ≤ K) (t : ℝ) :
     t * ∫ x, G x * exp (t * G x) ∂μ - mgf G μ t * log (mgf G μ t) ≤
       C * K ^ 2 * t ^ 2 / 2 * mgf G μ t := by
-  let u : E → ℝ := fun y ↦ exp (t / 2 * G y)
-  have hu : ContDiff ℝ ∞ u := (contDiff_const.mul hG).exp
-  have hu2 (y : E) : u y ^ 2 = exp (t * G y) := by
-    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
-  have hdu (y : E) : ‖fderiv ℝ u y‖ = exp (t / 2 * G y) * (|t / 2| * ‖fderiv ℝ G y‖) := by
-    rw [(((hG.differentiable (by simp) y).hasFDerivAt.const_mul (t / 2)).exp).fderiv, norm_smul,
-      norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos (exp_pos _)]
-  have hdu_sq (y : E) : ‖fderiv ℝ u y‖ ^ 2 ≤ K ^ 2 * t ^ 2 / 4 * exp (t * G y) := by
-    have hK : ‖fderiv ℝ G y‖ ^ 2 ≤ (K : ℝ) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (hGK y) 2
-    calc ‖fderiv ℝ u y‖ ^ 2 = t ^ 2 / 4 * ‖fderiv ℝ G y‖ ^ 2 * u y ^ 2 := by
-          rw [hdu, mul_pow, mul_pow, sq_abs]; ring
-      _ ≤ t ^ 2 / 4 * K ^ 2 * u y ^ 2 := by gcongr
-      _ = K ^ 2 * t ^ 2 / 4 * exp (t * G y) := by rw [hu2]; ring
   have hint : Integrable (fun x ↦ exp (t * G x)) μ :=
     integrable_exp_mul_of_mem_Icc hG.continuous.aemeasurable (.of_forall fun x ↦ abs_le.1 (hGM x))
   have hGexp : Integrable (fun x ↦ G x * exp (t * G x)) μ :=
     hint.bdd_mul hG.continuous.aestronglyMeasurable (.of_forall fun x ↦ by
       rw [Real.norm_eq_abs]; exact hGM x)
-  have hdf : MemLp (fun x ↦ ‖fderiv ℝ u x‖) 2 μ :=
-    .of_bound (hu.continuous_fderiv (by simp)).norm.aestronglyMeasurable
-      (exp (|t / 2| * M) * (|t / 2| * K)) (.of_forall fun y ↦ by
-        have he : exp (t / 2 * G y) ≤ exp (|t / 2| * M) := exp_le_exp.2 <|
-          (le_abs_self _).trans (by rw [abs_mul]; gcongr; exact hGM y)
-        rw [norm_norm, hdu]
-        exact mul_le_mul he (mul_le_mul_of_nonneg_left (hGK y) (abs_nonneg _)) (by positivity)
-          (by positivity))
-  have hf2log : Integrable (fun x ↦ u x ^ 2 * log (u x ^ 2)) μ := by
-    simp_rw [hu2, log_exp]
-    exact (hGexp.const_mul t).congr (.of_forall fun x ↦ by ring)
-  have hent : entropy μ (fun x ↦ u x ^ 2) =
-      t * ∫ x, G x * exp (t * G x) ∂μ - mgf G μ t * log (mgf G μ t) := by
-    simp_rw [hu2]
-    exact TauCeti.entropy_exp_mul_eq t
-  have hgrad : ∫ x, ‖fderiv ℝ u x‖ ^ 2 ∂μ ≤ K ^ 2 * t ^ 2 / 4 * mgf G μ t := by
-    rw [mgf, ← integral_const_mul]
-    exact integral_mono hdf.integrable_sq (hint.const_mul _) hdu_sq
-  calc _ = entropy μ (fun x ↦ u x ^ 2) := hent.symm
-    _ ≤ 2 * C * ∫ x, ‖fderiv ℝ u x‖ ^ 2 ∂μ :=
-        h.apply u hu hdf (by simpa only [hu2] using hint) hf2log
-    _ ≤ 2 * C * (K ^ 2 * t ^ 2 / 4 * mgf G μ t) := by gcongr
+  have htG : ContDiff ℝ ∞ fun y ↦ t * G y := contDiff_const.mul hG
+  have hdG (x : E) : ‖fderiv ℝ (fun y ↦ t * G y) x‖ ^ 2 ≤ K ^ 2 * t ^ 2 := by
+    rw [fderiv_const_mul (hG.differentiable (by simp) x), norm_smul, mul_pow, Real.norm_eq_abs,
+      sq_abs, mul_comm]
+    gcongr
+    exact hGK x
+  have hdGexp : Integrable (fun x ↦ ‖fderiv ℝ (fun y ↦ t * G y) x‖ ^ 2 * exp (t * G x)) μ :=
+    hint.bdd_mul ((htG.continuous_fderiv (by simp)).norm.pow 2).aestronglyMeasurable
+      (.of_forall fun x ↦ by rw [norm_pow, norm_norm]; exact hdG x)
+  rw [← TauCeti.entropy_exp_mul_eq]
+  calc _ ≤ C / 2 * ∫ x, ‖fderiv ℝ (fun y ↦ t * G y) x‖ ^ 2 * exp (t * G x) ∂μ :=
+        h.entropy_exp_le htG hint (by simpa only [mul_assoc] using hGexp.const_mul t) hdGexp
+    _ ≤ C / 2 * (K ^ 2 * t ^ 2 * mgf G μ t) := by
+        refine mul_le_mul_of_nonneg_left ?_ (div_nonneg C.coe_nonneg zero_le_two)
+        rw [mgf, ← integral_const_mul]
+        exact integral_mono hdGexp (hint.const_mul _) fun x ↦
+          mul_le_mul_of_nonneg_right (hdG x) (exp_pos _).le
     _ = C * K ^ 2 * t ^ 2 / 2 * mgf G μ t := by ring
 
 /-- **Herbst's argument** at positive parameters, for a smooth `G` with values in `[-M, M]` and
@@ -243,23 +229,44 @@ theorem LogSobolevInequality.integrable_of_lipschitzWith {F : Type*} [Seminormed
     {g : E → F} (h : LogSobolevInequality μ C) (hg : LipschitzWith K g) : Integrable g μ :=
   memLp_one_iff_integrable.1 (h.memLp_of_lipschitzWith hg 1)
 
+/-- For a negative constant `C` the tail bound `exp (-t² / (2 C K²))` is at least `1`. -/
+private theorem one_le_exp_neg_sq_div_of_neg (hC : C < 0) (t : ℝ) :
+    1 ≤ exp (-t ^ 2 / (2 * (C * (K : ℝ) ^ 2))) :=
+  one_le_exp <| div_nonneg_of_nonpos (neg_nonpos.2 (sq_nonneg t))
+    (mul_nonpos_of_nonneg_of_nonpos zero_le_two
+      (mul_nonpos_of_nonpos_of_nonneg hC.le (sq_nonneg _)))
+
 /-- **Gaussian concentration of Lipschitz functions** under a logarithmic Sobolev inequality with
 real constant `C`: a `K`-Lipschitz function `f` deviates from its mean by at least `t ≥ 0`
 with probability at most `2 exp (-t² / (2 C K²))`. -/
 theorem LogSobolevInequality.measureReal_abs_sub_integral_ge_le_of_lipschitzWith
     (h : LogSobolevInequality μ C) (hf : LipschitzWith K f) {t : ℝ} (ht : 0 ≤ t) :
     μ.real {x | t ≤ |f x - ∫ y, f y ∂μ|} ≤ 2 * exp (-t ^ 2 / (2 * (C * (K : ℝ) ^ 2))) := by
-  by_cases hC : 0 ≤ C
+  rcases le_or_gt 0 C with hC | hC
   · simpa only [NNReal.coe_mul, NNReal.coe_pow, Real.coe_toNNReal C hC] using
       (h.hasSubgaussianMGF_of_lipschitzWith hf).measureReal_abs_ge_le ht
-  · calc
-      _ ≤ 1 := measureReal_le_one
-      _ ≤ 2 * exp (-t ^ 2 / (2 * (C * (K : ℝ) ^ 2))) := by
-        have hexp : 1 ≤ exp (-t ^ 2 / (2 * (C * (K : ℝ) ^ 2))) :=
-          Real.one_le_exp <| div_nonneg_of_nonpos (neg_nonpos.2 (sq_nonneg t))
-            (mul_nonpos_of_nonneg_of_nonpos (by norm_num)
-              (mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge hC) (sq_nonneg _)))
-        linarith
+  · linarith [measureReal_le_one (μ := μ) (s := {x | t ≤ |f x - ∫ y, f y ∂μ|}),
+      one_le_exp_neg_sq_div_of_neg (K := K) hC t]
+
+/-- **One-sided concentration of Lipschitz functions** under a logarithmic Sobolev inequality
+with real constant `C`: a `K`-Lipschitz function `f` exceeds its mean by at least `t ≥ 0` with
+probability at most `exp (-t² / (2 C K²))`. -/
+theorem LogSobolevInequality.measureReal_sub_integral_ge_le_of_lipschitzWith
+    (h : LogSobolevInequality μ C) (hf : LipschitzWith K f) {t : ℝ} (ht : 0 ≤ t) :
+    μ.real {x | t ≤ f x - ∫ y, f y ∂μ} ≤ exp (-t ^ 2 / (2 * (C * (K : ℝ) ^ 2))) := by
+  rcases le_or_gt 0 C with hC | hC
+  · simpa only [NNReal.coe_mul, NNReal.coe_pow, Real.coe_toNNReal C hC] using
+      (h.hasSubgaussianMGF_of_lipschitzWith hf).measure_ge_le ht
+  · exact measureReal_le_one.trans (one_le_exp_neg_sq_div_of_neg hC t)
+
+/-- **One-sided concentration of Lipschitz functions below the mean** under a logarithmic
+Sobolev inequality with real constant `C`: a `K`-Lipschitz function `f` falls below its mean by
+at least `t ≥ 0` with probability at most `exp (-t² / (2 C K²))`. -/
+theorem LogSobolevInequality.measureReal_integral_sub_ge_le_of_lipschitzWith
+    (h : LogSobolevInequality μ C) (hf : LipschitzWith K f) {t : ℝ} (ht : 0 ≤ t) :
+    μ.real {x | t ≤ (∫ y, f y ∂μ) - f x} ≤ exp (-t ^ 2 / (2 * (C * (K : ℝ) ^ 2))) := by
+  simpa only [Pi.neg_apply, integral_neg, neg_sub_neg] using
+    h.measureReal_sub_integral_ge_le_of_lipschitzWith hf.neg ht
 
 end Lipschitz
 

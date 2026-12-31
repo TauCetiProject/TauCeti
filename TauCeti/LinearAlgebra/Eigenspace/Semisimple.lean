@@ -7,8 +7,13 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 public import Mathlib.LinearAlgebra.Eigenspace.Zero
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.FieldTheory.Separable
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Projection
+import TauCeti.LinearAlgebra.Projection.BaseChange
+import TauCeti.LinearAlgebra.Semisimple
+import TauCeti.LinearAlgebra.TensorProduct.Invariant
 
 /-!
 # Semisimple endomorphisms, diagonalization and invariant submodules
@@ -22,6 +27,10 @@ eigenspaces, and on the `μ`-eigenspace `X` acts by the scalar `μ`, so that eig
 semisimple over `R[X]` because it is semisimple over `R`. Over a field every module is
 semisimple, so there the eigenspaces spanning is the only hypothesis.
 
+The same decomposition shows that the product of a semisimple endomorphism and a commuting
+endomorphism whose eigenspaces span is semisimple. Unlike `Module.End.IsSemisimple.mul_of_commute`
+this needs neither a perfect field nor finite dimension.
+
 For a semisimple endomorphism of a finite-dimensional space, each generalized eigenspace is the
 eigenspace, so the multiplicity of `μ` as a root of the characteristic polynomial is the dimension
 of the `μ`-eigenspace.
@@ -32,8 +41,14 @@ onto the submodule that commutes with the endomorphism.
 ## Main results
 
 * `Module.End.IsSemisimple.exists_equivariant_retraction` gives this retraction.
+* `Module.End.IsSemisimple.of_baseChange`: an endomorphism of a vector space is semisimple if an
+  extension of scalars of it is.
+* `Module.End.IsSemisimple.baseChange`: over a perfect field, a semisimple endomorphism stays
+  semisimple after an extension of fields.
 * `TauCeti.isSemisimple_of_iSup_eigenspace_eq_top`: an endomorphism of a semisimple module whose
   eigenspaces span the module is semisimple.
+* `Module.End.IsSemisimple.mul_of_commute_of_iSup_eigenspace_eq_top`: the product of a semisimple
+  endomorphism and a commuting diagonalizable one is semisimple.
 * `TauCeti.isSemisimple_lmul`: multiplication by a fixed vector on `ι → K`, a diagonal operator,
   is semisimple.
 * `TauCeti.isSemisimple_of_pow_three_eq_smul`: an endomorphism with `f³ = c f`, `c ≠ 0`, is
@@ -64,24 +79,11 @@ automatic, and neither algebraic closure nor finite dimension is needed; the con
 `Module.End.IsSemisimple.iSup_eigenspace_eq_top` is where both enter. -/
 theorem isSemisimple_of_iSup_eigenspace_eq_top (hf : ⨆ μ : R, f.eigenspace μ = ⊤) :
     f.IsSemisimple := by
-  -- `AEval.mapSubmodule` indexes invariant submodules of `Algebra.lsmul R R M f`, defeq to `f`
-  have hinv (μ : R) : f.eigenspace μ ∈ (Algebra.lsmul R R M f).invtSubmodule :=
-    f.eigenspace_mem_invtSubmodule μ
-  set e := AEval.mapSubmodule R M f
-  have hss (μ : R) : IsSemisimpleModule R[X] (e ⟨f.eigenspace μ, hinv μ⟩) := by
-    refine (AEval.restrict_equiv_mapSubmodule f _ (hinv μ)).isSemisimpleModule_iff.mp ?_
-    -- `f` restricts to the scalar `μ` on its `μ`-eigenspace
-    have : End.IsSemisimple (f.restrict (f.mem_invtSubmodule_iff_forall_mem_of_mem.mp
-        (f.eigenspace_mem_invtSubmodule μ))) := by
-      rw [End.restrict_eigenspace, ← Module.algebraMap_end_eq_smul_id,
-        ← End.isSemisimple_sub_algebraMap_iff (μ := μ), sub_self]
-      exact End.isSemisimple_zero
-    -- the restriction of `Algebra.lsmul R R M f` is defeq to the restriction of `f`
-    exact this
-  refine isSemisimpleModule_of_isSemisimpleModule_submodule' hss ?_
-  rw [eq_top_iff, ← e.map_top, ← e.le_symm_apply, ← Subtype.coe_le_coe]
-  exact hf.ge.trans <| iSup_le fun μ ↦ Subtype.coe_le_coe.2 <| e.le_symm_apply.2 <|
-    le_iSup (fun μ ↦ e ⟨_, hinv μ⟩) μ
+  refine End.isSemisimple_of_iSup_eq_top _ f.eigenspace_mem_invtSubmodule (fun μ ↦ ?_) hf
+  -- `f` restricts to the scalar `μ` on its `μ`-eigenspace
+  rw [End.restrict_eigenspace, ← Module.algebraMap_end_eq_smul_id,
+    ← End.isSemisimple_sub_algebraMap_iff (μ := μ), sub_self]
+  exact End.isSemisimple_zero
 
 open Polynomial in
 /-- Multiplication by a fixed vector `c : ι → K`, the diagonal operator with entries `c i`, is
@@ -118,6 +120,23 @@ end TauCeti
 
 namespace Module.End
 
+/-- The product of a semisimple endomorphism and a commuting endomorphism whose eigenspaces span is
+semisimple, over any field and in any dimension. -/
+theorem IsSemisimple.mul_of_commute_of_iSup_eigenspace_eq_top {K V : Type*} [Field K]
+    [AddCommGroup V] [Module K V] {f g : End K V} (hf : f.IsSemisimple) (h : Commute f g)
+    (hg : ⨆ μ, g.eigenspace μ = ⊤) : (f * g).IsSemisimple := by
+  -- On the `μ`-eigenspace of `g` the product is `μ • f`.
+  have hm (μ : K) : g.eigenspace μ ∈ f.invtSubmodule :=
+    fun v hv ↦ mapsTo_genEigenspace_of_comm h.symm μ 1 hv
+  have hr (μ : K) (v : V) (hv : v ∈ g.eigenspace μ) : (f * g) v = μ • f v := by
+    rw [mul_apply_eq_comp, mem_eigenspace_iff.mp hv, map_smul]
+  have hfg (μ : K) : g.eigenspace μ ∈ (f * g).invtSubmodule := fun v hv ↦ by
+    rw [Submodule.mem_comap, hr μ v hv]
+    exact Submodule.smul_mem _ _ (hm μ hv)
+  refine isSemisimple_of_iSup_eq_top _ hfg (fun μ ↦ ?_) hg
+  convert IsSemisimple_smul μ (hf.restrict (hm μ)) using 1
+  exact LinearMap.ext fun v ↦ Subtype.ext (hr μ v v.property)
+
 /-- A semisimple endomorphism admits a commuting projection onto every invariant
 submodule. Restricting the codomain gives an equivariant retraction. -/
 theorem IsSemisimple.exists_equivariant_retraction {R M : Type*} [CommRing R]
@@ -133,6 +152,50 @@ theorem IsSemisimple.exists_equivariant_retraction {R M : Type*} [CommRing R]
     fun x ↦ by
       simpa only [mul_apply_eq_comp, Submodule.coe_projectionOnto_apply] using
         LinearMap.congr_fun hc.eq x⟩
+
+open scoped TensorProduct in
+/-- **Semisimplicity descends from an extension of scalars.** An endomorphism `f` of a vector space
+over a field `K` is semisimple if its extension of scalars to a nonzero commutative `K`-algebra `L`,
+for example a larger field, is semisimple. The dimension may be infinite. -/
+theorem IsSemisimple.of_baseChange {K V : Type*} (L : Type*) [Field K] [CommRing L]
+    [Nontrivial L] [Algebra K L] [AddCommGroup V] [Module K V] {f : End K V}
+    (hf : IsSemisimple (f.baseChange L)) : f.IsSemisimple := by
+  refine isSemisimple_iff.mpr fun p hp ↦ ?_
+  -- A commuting projection onto `L ⊗ p` descends to a commuting projection `P` onto `p`.
+  obtain ⟨Q, hQ, hQf⟩ := hf.exists_equivariant_retraction (p.baseChange_mem_invtSubmodule hp)
+  have hproj : LinearMap.IsProj (p.baseChange L) ((p.baseChange L).subtype ∘ₗ Q) :=
+    ⟨fun x ↦ (Q x).property, fun x hx ↦ congr(($hQ ⟨x, hx⟩ : L ⊗[K] V))⟩
+  obtain ⟨l, hl⟩ := Projective.exists_dual_eq_one K (one_ne_zero : (1 : L) ≠ 0)
+  obtain ⟨P, hP, hPf⟩ := hproj.exists_isProj_of_baseChange l hl
+  have hc : Commute P f :=
+    hPf f ((commute_iff_eq _ _).mpr (LinearMap.ext fun x ↦ by simpa using hQf x))
+  exact ⟨P.ker, ((LinearMap.IsIdempotentElem.commute_iff hP.isIdempotentElem).mp hc).2, hP.isCompl⟩
+
+open scoped TensorProduct in
+/-- **Semisimplicity is preserved by extension of a perfect field**, in any dimension. The converse,
+which holds over every field, is `Module.End.IsSemisimple.of_baseChange`. -/
+theorem IsSemisimple.baseChange {K V : Type*} [Field K] [PerfectField K]
+    [AddCommGroup V] [Module K V] {f : End K V} (hf : f.IsSemisimple) (L : Type*) [Field L]
+    [Algebra K L] : IsSemisimple (LinearMap.baseChange L f) := by
+  -- `L ⊗ V` is the sum of the images of `L ⊗ p v` for finite-dimensional stable subspaces `p v`.
+  choose p hp hfg hv using isLocallyFinite_bot_iff.mp hf.isLocallyFinite
+  let i (v : V) := (p v).subtype.baseChange L
+  have hi (v : V) : i v ∘ₗ (f.restrict (hp v)).baseChange L = f.baseChange L ∘ₗ i v := by
+    rw [← LinearMap.baseChange_comp, ← LinearMap.baseChange_comp]
+    exact congrArg (LinearMap.baseChange L) (LinearMap.subtype_comp_restrict (hp v))
+  have hr (v : V) : LinearMap.range (i v) ∈ invtSubmodule (f.baseChange L) := by
+    rintro _ ⟨x, rfl⟩
+    exact ⟨_, LinearMap.congr_fun (hi v) x⟩
+  refine isSemisimple_of_iSup_eq_top _ hr (fun v ↦ ?_) (eq_top_iff.mpr fun x _ ↦ ?_)
+  · have : FiniteDimensional K (p v) := .of_fg (hfg v)
+    have hs : IsSemisimple ((f.restrict (hp v)).baseChange L) :=
+      (hf.restrict (hp v)).map_ringHom (algebraMap K L) (baseChangeHom K L (p v)).toRingHom
+        (by ext; simp)
+    exact hs.of_surjective (i v).rangeRestrict (i v).surjective_rangeRestrict
+      (LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun (hi v) x))
+  · induction x using TensorProduct.inductionOn with
+    | tmul a v => exact Submodule.mem_iSup_of_mem v ⟨a ⊗ₜ ⟨v, hv v⟩, by simp [i]⟩
+    | add x y hx hy => exact add_mem (hx trivial) (hy trivial)
 
 open Polynomial in
 /-- **A diagonalizable endomorphism is killed by exactly the polynomials vanishing at its

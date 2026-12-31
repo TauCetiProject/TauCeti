@@ -11,6 +11,7 @@ public import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Project
 public import TauCeti.Analysis.InnerProductSpace.FunctionalCalculusComparison
 public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
 public import TauCeti.Analysis.InnerProductSpace.Symmetric.Signature
+import Mathlib.Analysis.InnerProductSpace.Calculus
 -- Private: used only to turn the finite-dimensional algebraic splitting into a continuous
 -- projection; the public API exposes the resulting continuous linear map.
 import Mathlib.Analysis.Normed.Module.Complemented
@@ -76,6 +77,9 @@ remainder of the negative-gradient field, supplied by
   `TauCeti.IsNondegenerateCriticalPoint.stableProjection_eq_cfc_indicator_Ioi` and
   `TauCeti.IsNondegenerateCriticalPoint.unstableProjection_eq_cfc_indicator_Iio` state the same
   at a nondegenerate critical point.
+* `LinearMap.IsSymmetric.morseIndex_inner_apply_self_div_two`: the Morse index of the quadratic
+  function `y ↦ ⟪S y, y⟫ / 2` of a symmetric operator `S` is the number of negative eigenvalues
+  of `S`.
 
 ## References
 
@@ -623,5 +627,25 @@ theorem unstableProjection_eq_cfc_indicator_Iio (h : IsNondegenerateCriticalPoin
 end IsNondegenerateCriticalPoint
 
 end TauCeti
+
+/-! ### Quadratic functions -/
+
+namespace LinearMap.IsSymmetric
+
+open TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  {S : E →L[ℝ] E}
+
+/-- The Morse index of the quadratic function `y ↦ ⟪S y, y⟫ / 2` of a symmetric operator `S` is the
+number of negative eigenvalues of `S`, counted with multiplicity, at every point. -/
+theorem morseIndex_inner_apply_self_div_two (hS : (S : E →ₗ[ℝ] E).IsSymmetric) (x : E) :
+    morseIndex (fun y : E ↦ ⟪S y, y⟫_ℝ / 2) x =
+      Module.finrank ℝ (Module.End.pointSpectralSubspace (S : E →ₗ[ℝ] E) (Iio 0)) := by
+  have hf : ContDiffAt ℝ 2 (fun y : E ↦ ⟪S y, y⟫_ℝ / 2) x :=
+    ((S.contDiff.inner ℝ contDiff_id).div_const 2).contDiffAt
+  rw [hf.morseIndex_eq_finrank_pointSpectralSubspace, hS.hessianOperator_inner_apply_self_div_two]
+
+end LinearMap.IsSymmetric
 
 end

@@ -43,9 +43,15 @@ square `X' = X ×_{Spec R} Spec S`, the pullback of `Ωᵖ_{X/R}` is `Ωᵖ_{X'/
   `FiniteLocallyFreeSheaf.rank_differentialForms_apply`: on a smooth scheme `Ωᵖ_{X/R}` is the
   finite locally free exterior power of `Ω_{X/R}`, of rank `n.choose p` in relative dimension `n`;
 * `isZero_differentialForms`: `Ωᵖ_{X/R} = 0` for `p` above the relative dimension;
+* `AlgebraicGeometry.Scheme.Hom.rank_exteriorPower_relativeDifferentialsBundle_apply` and
+  `AlgebraicGeometry.Scheme.Hom.isZero_exteriorPower_relativeDifferentials`: the same rank and
+  vanishing for the relative `p`-forms of a smooth morphism `X ⟶ S` over an arbitrary base `S`;
 * `isInvertible_differentialForms` and `differentialFormsIsoDet`: the top-degree forms are
   invertible and are the determinant of `Ω_{X/R}`;
 * `AlgebraicGeometry.Scheme.canonicalBundle`: the top-degree forms as a line bundle;
+* `AlgebraicGeometry.Scheme.canonicalSheaf`: the determinant `det Ω_{X/R}` as a line bundle, which
+  needs no choice of relative dimension; `differentialFormsIsoDet` identifies it with the
+  top-degree forms;
 * `differentialFormsBaseChangeIso`: `g^* Ωᵖ_{X/R} ≅ Ωᵖ_{X'/S}` for a base change
   `X' = X ×_{Spec R} Spec S` along any ring homomorphism `R → S`.
 
@@ -224,17 +230,36 @@ theorem FiniteLocallyFreeSheaf.rank_differentialForms_apply (n p : ℕ)
   have := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of R))
   rw [rank_differentialForms_apply', rank_relativeDifferentials_apply R n]
 
+/-- For a morphism `f : X ⟶ S` smooth of relative dimension `n`, over an arbitrary base `S`, the
+sheaf `Ωᵖ_{X/S}` of relative `p`-forms has rank `n.choose p` at every point. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.rank_exteriorPower_relativeDifferentialsBundle_apply
+    {X S : Scheme.{u}} (f : X ⟶ S) (n p : ℕ) [SmoothOfRelativeDimension n f] (x : X) :
+    haveI := SmoothOfRelativeDimension.smooth n f
+    ((FiniteLocallyFreeSheaf.exteriorPower X p).obj f.relativeDifferentialsBundle).rank x =
+      n.choose p := by
+  have := SmoothOfRelativeDimension.smooth n f
+  rw [FiniteLocallyFreeSheaf.rank_exteriorPower_apply, f.rank_relativeDifferentialsBundle_apply n]
+
+/-- For a morphism `f : X ⟶ S` smooth of relative dimension `n`, over an arbitrary base `S`, there
+are no nonzero relative `p`-forms for `p > n`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.isZero_exteriorPower_relativeDifferentials
+    {X S : Scheme.{u}} (f : X ⟶ S) {n p : ℕ} [SmoothOfRelativeDimension n f] (hp : n < p) :
+    IsZero ((SheafOfModules.exteriorPower X.sheaf p).obj f.relativeDifferentials) := by
+  have := SmoothOfRelativeDimension.smooth n f
+  rw [← f.relativeDifferentialsBundle_obj,
+    FiniteLocallyFreeSheaf.isZero_exteriorPower_obj_iff_forall_rank_lt]
+  intro x
+  rwa [f.rank_relativeDifferentialsBundle_apply n]
+
 variable (X)
 
 /-- On a scheme smooth of relative dimension `n` over `Spec R`, there are no nonzero differential
 `p`-forms for `p > n`. -/
 theorem isZero_differentialForms {n p : ℕ} [SmoothOfRelativeDimension n (X ↘ Spec (.of R))]
     (hp : n < p) : IsZero (differentialForms R (X ↘ Spec (.of R)) p) := by
-  have := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of R))
-  rw [← FiniteLocallyFreeSheaf.differentialForms_obj]
-  exact (FiniteLocallyFreeSheaf.differentialForms R X p).isZero_obj_iff_forall_rank_eq_zero.2
-    fun x ↦ by
-      rw [FiniteLocallyFreeSheaf.rank_differentialForms_apply R n, Nat.choose_eq_zero_of_lt hp]
+  rw [differentialForms_def]
+  exact ((X ↘ Spec (.of R)).isZero_exteriorPower_relativeDifferentials hp).of_iso
+    ((SheafOfModules.exteriorPower X.sheaf p).mapIso (X.relativeDifferentialsOverSpecIso R)).symm
 
 /-- On a scheme smooth of relative dimension `n` over `Spec R`, the sheaf `Ωⁿ_{X/R}` of top-degree
 differential forms is invertible. -/
@@ -271,6 +296,15 @@ def differentialFormsIsoDet (n : ℕ) [SmoothOfRelativeDimension n (X ↘ Spec (
       (FiniteLocallyFreeSheaf.rank_relativeDifferentials_apply R n)).app _).symm ≪≫
     eqToIso (by
       rw [FiniteLocallyFreeSheaf.det_obj, FiniteLocallyFreeSheaf.relativeDifferentials_obj])
+
+/-- The **canonical sheaf** `ω_{X/R} = det Ω_{X/R}` of a scheme `X` smooth over `Spec R`: the
+determinant of the finite locally free sheaf of relative differentials. On a scheme smooth of
+relative dimension `n` it is the sheaf of top-degree forms `Ωⁿ_{X/R}`
+(`TauCeti.AlgebraicGeometry.differentialFormsIsoDet`). It is an abbreviation, so the results on
+`det Ω_{X/R}` apply to it directly. -/
+abbrev _root_.AlgebraicGeometry.Scheme.canonicalSheaf [Smooth (X ↘ Spec (.of R))] :
+    InvertibleSheaf X :=
+  FiniteLocallyFreeSheaf.det (FiniteLocallyFreeSheaf.relativeDifferentials R X)
 
 section BaseChange
 

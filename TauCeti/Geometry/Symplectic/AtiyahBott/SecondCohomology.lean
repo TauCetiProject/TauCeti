@@ -35,18 +35,19 @@ invariant under gauge transformations
 
 * **Surjectivity.** For a nondegenerate `κ`, every nonzero parallel section `ξ` pairs nontrivially
   with some class: some two-form `c` has `∫_Σ κ(c, ξ) ≠ 0`, by the nondegeneracy of the integrated
-  pairing of tensorial forms (`TauCeti.PrincipalBundle.exists_integralTopForm_adPairing_ne_zero`).
+  pairing of tensorial forms
+  (`TauCeti.PrincipalBundle.exists_integralTopForm_adPairing_zero_right_ne_zero`).
   So the pairing separates the parallel sections
   (`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_separatingRight`), and since
   `H⁰_A(Σ; ad P)` is finite-dimensional, `H²_A(Σ; ad P) → H⁰_A(Σ; ad P)*` is onto
   (`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_surjective`).
 
-When the curvature of `A` takes values fixed by the adjoint action, for instance for a flat
-connection or at a constant curvature level `X ⊗ vol_Σ` with `X` fixed by the adjoint action (any
-central `X` when `G` is connected), the connection that `A` induces on `ad P` is flat and the
-pairing is injective for every structure group, which is twisted Poincaré duality in top degree for
-the local system `ad P` (`TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Duality`). This
-covers every connection when the structure group is commutative, whose adjoint action is trivial
+When the curvature of `A` takes values in the centre of `𝔤`, for instance for a flat connection or
+at a constant central curvature level `X ⊗ vol_Σ`, the connection that `A` induces on `ad P` is
+flat and the pairing is injective for every structure group, which is twisted Poincaré duality in
+top degree for the local system `ad P`
+(`TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Duality`). This covers every connection
+when the structure group is commutative, as its Lie algebra is abelian
 (`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_bijective_of_isMulCommutative`); there,
 over a closed connected oriented surface, `dim H²_A = dim 𝔤 = dim H⁰_A`
 (`finrank_adCohomologyTwo_eq_finrank_ker_adCovariantDeriv_of_isMulCommutative`, in the namespace
@@ -157,12 +158,9 @@ theorem poincarePairing_separatingRight (hκs : ∀ u v, κ u v = κ v u)
     (poincarePairing hκ o hβ hκs hA).SeparatingRight := by
   intro ξ hξ
   by_contra hne
-  obtain ⟨c, hc⟩ := exists_integralTopForm_adPairing_ne_zero (hκ := hκ) (l := 2) o rfl hκ'
-    (η := (ξ : adTensorialForms G P IB IG 0)) fun h ↦ hne (Subtype.ext h)
-  have h := hξ (mk hβ hA c)
-  rw [poincarePairing_mk_apply] at h
-  rw [LinearEquiv.cast_refl_apply, adPairing_swap_zero hκs, LinearEquiv.cast_refl_apply] at hc
-  exact hc h
+  obtain ⟨c, hc⟩ := exists_integralTopForm_adPairing_zero_right_ne_zero (hκ := hκ) o hκs hκ'
+    (ξ := (ξ : adTensorialForms G P IB IG 0)) fun h ↦ hne (Subtype.ext h)
+  exact hc ((poincarePairing_mk_apply hκ o hβ hκs hA c ξ).symm.trans (hξ (mk hβ hA c)))
 
 /-- **The pairing `H²_A → (H⁰_A)*` is surjective** for a symmetric nondegenerate `κ`, whenever the
 space `H⁰_A(Σ; ad P)` of parallel sections is finite-dimensional, as it is on a connected surface
