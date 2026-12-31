@@ -273,7 +273,7 @@ private lemma bijective_toLim (k : ℕ) : Function.Bijective (toLim L k).hom := 
 
 include hc hK in
 /-- The map from the cochains of `X` to the limit complex of the tower is an isomorphism. -/
-lemma isIso_isLimitLimComplexCone_lift_cochainComplexCone :
+private lemma isIso_isLimitLimComplexCone_lift_cochainComplexCone :
     IsIso ((cochainComplexTower c L).isLimitLimComplexCone.lift (cochainComplexCone c L)) := by
   have (k : ℕ) : IsIso
       (((cochainComplexTower c L).isLimitLimComplexCone.lift (cochainComplexCone c L)).f k) :=
