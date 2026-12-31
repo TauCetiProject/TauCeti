@@ -18,14 +18,18 @@ with a commutative subgroup `A` of finite index has dimension at most the index 
 is stated for `Module.finrank`, which is `0` for an infinite-dimensional representation, so finite
 dimension is not a hypothesis.
 
-A common eigenvector `v` of `A` exists
-(`TauCeti.exists_unitHom_jointEigenvector_of_pairwise_commute_of_isAlgClosed`). Writing an
-element of `G` as `g = r a` with `r` a chosen representative of the coset `g A` and `a ∈ A`, the
-vector `g v` is a multiple of `r v`, so the span of the vectors `r v`, one for each coset, is a
-nonzero subrepresentation. In an irreducible representation it is everything.
+More generally, over any field, an irreducible representation has dimension at most `[G : H]` as
+soon as a subgroup `H` of finite index preserves a line `k v`. Writing an element of `G` as
+`g = r h` with `r` a chosen representative of the coset `g H` and `h ∈ H`, the vector `g v` is a
+multiple of `r v`, so the vectors `r v`, one for each coset, span the representation. For the
+commutative subgroup `A` the vector `v` is a common eigenvector
+(`TauCeti.exists_unitHom_jointEigenvector_of_pairwise_commute_of_isAlgClosed`).
 
 ## Main results
 
+* `Representation.IsIrreducible.rank_le_index_of_forall_apply_mem_span`: an irreducible
+  representation in which a subgroup `H` of finite index preserves a line has dimension at most the
+  index of `H`.
 * `Representation.IsIrreducible.finrank_le_index`: an irreducible representation over an
   algebraically closed field has `Module.finrank` at most the index of any commutative subgroup of
   finite index.
@@ -44,6 +48,30 @@ namespace Representation
 
 variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
 
+/-- **A line stable under a subgroup of finite index bounds an irreducible representation.** If a
+subgroup `H` of finite index maps a nonzero vector `v` of an irreducible representation of `G` to
+multiples of `v`, then the representation has dimension at most `[G : H]`: the translates of `v` by
+representatives of the cosets of `H` span it. The field is arbitrary, and the representation is not
+assumed finite-dimensional. -/
+theorem IsIrreducible.rank_le_index_of_forall_apply_mem_span {ρ : Representation k G V}
+    (hρ : ρ.IsIrreducible) (H : Subgroup G) [H.FiniteIndex] {v : V} (hv : v ≠ 0)
+    (h : ∀ g ∈ H, ρ g v ∈ Submodule.span k {v}) : Module.rank k V ≤ H.index := by
+  have htop : Submodule.span k (Set.range fun q : G ⧸ H ↦ ρ q.out v) = ⊤ := by
+    rw [← top_le_iff, ← IsIrreducible.span_range_apply_eq_top (ρ := ρ) hv, Submodule.span_le]
+    rintro _ ⟨g, rfl⟩
+    -- `g` is a representative of its coset times an element of `H`, which scales `v`
+    obtain ⟨a, ha⟩ := QuotientGroup.mk_out_eq_mul H g
+    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 (h _ (inv_mem a.property))
+    have hg : c • ρ (g : G ⧸ H).out v = ρ g v := by
+      rw [← map_smul, hc, ← mul_apply_eq_comp, ← map_mul, ha, mul_inv_cancel_right]
+    exact Set.mem_of_eq_of_mem hg.symm <|
+      Submodule.smul_mem _ _ (Submodule.subset_span ⟨(g : G ⧸ H), rfl⟩)
+  have := H.fintypeQuotientOfFiniteIndex
+  have : FiniteDimensional k V :=
+    Module.finite_def.2 (htop ▸ Submodule.fg_span (Set.finite_range _))
+  rw [← finrank_eq_rank, ← finrank_top k V, ← htop, H.index_eq_card, Nat.card_eq_fintype_card]
+  exact_mod_cast finrank_range_le_card _
+
 /-- **Irreducible representations are no bigger than the index of a commutative subgroup.** Over
 an algebraically closed field, a finite-dimensional irreducible representation of `G` has dimension
 at most `[G : A]` for every commutative subgroup `A` of finite index: the translates of a common
@@ -58,32 +86,7 @@ theorem IsIrreducible.finrank_le_index [IsAlgClosed k]
   obtain ⟨χ, v, hv0, hv⟩ :=
     TauCeti.exists_unitHom_jointEigenvector_of_pairwise_commute_of_isAlgClosed
       (ρ.comp A.subtype) fun a b _ ↦ Commute.map (IsMulCommutative.is_comm.comm a b) _
-  let r : G ⧸ A → V := fun q ↦ ρ q.out v
-  -- every translate of `v` is a multiple of the translate by a coset representative
-  have hmem (g : G) : ρ g v ∈ Submodule.span k (Set.range r) := by
-    obtain ⟨a, ha⟩ := QuotientGroup.mk_out_eq_mul A g
-    have hg : g = (g : G ⧸ A).out * a⁻¹ := by rw [ha, Subgroup.coe_inv, mul_inv_cancel_right]
-    have hva : ρ ((a⁻¹ : A) : G) v = (χ a⁻¹ : k) • v := hv a⁻¹
-    rw [hg, map_mul, mul_apply_eq_comp, hva, map_smul]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, rfl⟩)
-  let σ : Subrepresentation ρ :=
-    { toSubmodule := Submodule.span k (Set.range r)
-      apply_mem_toSubmodule := fun g x hx ↦ by
-        refine (Submodule.span_le (p := (Submodule.span k (Set.range r)).comap (ρ g))).mpr
-          ?_ hx
-        rintro _ ⟨q, rfl⟩
-        simpa [r, ← mul_apply_eq_comp, ← map_mul] using hmem (g * q.out) }
-  have hσ : σ = ⊤ := by
-    refine (h.eq_bot_or_eq_top σ).resolve_left fun hbot ↦ hv0 ?_
-    have hmem' : v ∈ σ.toSubmodule := by simpa only [map_one, one_apply_eq_self] using hmem 1
-    rw [hbot, Subrepresentation.toSubmodule_bot, Submodule.mem_bot] at hmem'
-    exact hmem'
-  have htop : Submodule.span k (Set.range r) = ⊤ := by
-    simpa [σ] using congrArg Subrepresentation.toSubmodule hσ
-  have := A.fintypeQuotientOfFiniteIndex
-  calc finrank k V = finrank k (⊤ : Submodule k V) := (finrank_top k V).symm
-    _ = finrank k (Submodule.span k (Set.range r)) := by rw [htop]
-    _ ≤ Fintype.card (G ⧸ A) := finrank_range_le_card r
-    _ = A.index := by rw [Subgroup.index_eq_card, Nat.card_eq_fintype_card]
+  refine finrank_le_of_rank_le (h.rank_le_index_of_forall_apply_mem_span A hv0 fun a ha ↦ ?_)
+  exact Submodule.mem_span_singleton.2 ⟨χ ⟨a, ha⟩, (hv ⟨a, ha⟩).symm⟩
 
 end Representation
