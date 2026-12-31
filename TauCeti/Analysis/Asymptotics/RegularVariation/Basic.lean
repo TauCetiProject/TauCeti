@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.MeasureTheory.Integral.Indicator
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.MeasureTheory.Function.MeasurableLogarithm
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -62,6 +63,8 @@ and Tauberian theorems.
   (`TauCeti.IsRegularlyVarying.exists_pos_eventually_forall_mem_Icc_le_mul`).
 * `TauCeti.IsRegularlyVarying.tendsto_comp_div_of_tendsto_div`: if `U` is measurable on a
   tail and regularly varying, `f i → ∞` and `g i / f i → x > 0`, then `U (g i) / U (f i) → x ^ ρ`.
+* `TauCeti.IsRegularlyVarying.tendsto_comp_add_div`: in particular `U (t + c) / U t → 1` for
+  every `c`.
 * `TauCeti.IsRegularlyVarying.comp_of_tendsto_div`: if `U` is measurable and regularly varying and
   `g t / t → c > 0`, then `U ∘ g` is regularly varying with the same index. This applies to the
   integer parts `g t = ⌊t⌋₊` and `g t = ⌈t⌉₊`, with `c = 1`.
@@ -485,6 +488,16 @@ theorem IsRegularlyVarying.tendsto_comp_div_of_tendsto_div {ρ : ℝ} {U : ℝ �
     (by rwa [nhdsWithin_eq_nhds.2 hx'])).congr' ?_
   filter_upwards [hf.eventually_gt_atTop 0, hf.eventually he, hg.eventually he] with i hi hfi hgi
   simp [mul_div_cancel₀ _ hi.ne', hfi, hgi]
+
+/-- **Bounded shifts of the argument.** If `U` is measurable on a tail and regularly varying, then
+`U (t + c) / U t → 1` as `t → ∞`, for every `c`. -/
+theorem IsRegularlyVarying.tendsto_comp_add_div {ρ : ℝ} {U : ℝ → ℝ}
+    (h : IsRegularlyVarying ρ U) (hU : ∃ b : ℝ, Measurable fun t : Ici b ↦ U t) (c : ℝ) :
+    Tendsto (fun t ↦ U (t + c) / U t) atTop (𝓝 1) := by
+  have hratio : Tendsto (fun t : ℝ ↦ (t + c) / t) atTop (𝓝 1) := by
+    simpa using tendsto_add_div_add_atTop c 0
+  simpa only [Real.one_rpow, id] using
+    h.tendsto_comp_div_of_tendsto_div hU one_pos tendsto_id hratio
 
 /-- **Composition with an asymptotically linear function.** If `U` is measurable and regularly
 varying with index `ρ`, and `g t / t → c` as `t → ∞` for some `c > 0`, then `t ↦ U (g t)` is
