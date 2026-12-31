@@ -23,7 +23,8 @@ a ring homomorphism `c : L →+* 𝒪_𝒴(𝒴)` such that `φ ∘ c = c ∘ σ
 is a vector bundle, and it depends functorially and exactly on `D`.
 
 Coefficients `c` come from a ring homomorphism `j : S →+* W_π(R)` compatible with Frobenius and an
-element `a` of `S` with `j a = π`, for `L = S[1/a]`. There are two main cases.
+element `a` of `S` with `j a = π`, for `L = S[1/a]`. If `O` is a discrete valuation ring, there are
+two main cases.
 
 * `S = O`, with trivial automorphism, and `L = E` the field of fractions of `O`.
 * `S = W_π(k)` for a perfect field `k` with a map `k → R`, with its Frobenius, and
@@ -39,11 +40,13 @@ is a function `f` with `f = π⁻ᵈ φ f`, so this is the Frobenius twist `𝒪
 
 * `TauCeti.FarguesFontaine.ramifiedCoefficientHom`: the coefficients `S[1/a] →+* 𝒪_𝒴(𝒴)`.
 * `TauCeti.FarguesFontaine.ramifiedIsocrystalBundle`: the functor from finite isocrystals to sheaves
-  of `𝒪_X`-modules.
+  of `𝒪_X`-modules, defined for every ring homomorphism `c : L →+* 𝒪_𝒴(𝒴)`.
 * `TauCeti.FarguesFontaine.ramifiedStandardBundle`: the bundle `𝒪(d/h)`.
 * `TauCeti.FarguesFontaine.ramifiedStandardBundleOneIso`: `𝒪(n/1)` is the Frobenius twist `𝒪(n)`.
 
 ## Main results
+
+As above, `φ ∘ c = c ∘ σ`.
 
 * `TauCeti.FarguesFontaine.isFiniteLocallyFree_ramifiedIsocrystalBundle`: the sheaf attached to an
   isocrystal is a vector bundle.
@@ -135,9 +138,11 @@ variable {E : Type*} [CommRing E] {L : Type v} [Field L] [Algebra E L] {σ : L �
 
 variable (σ) in
 /-- **The functor from isocrystals to vector bundles** on the Fargues–Fontaine curve `X`, for
-coefficients `c : L →+* 𝒪_𝒴(𝒴)`. The sections over `U` of the bundle attached to `D` are the vectors
-of `𝒪_𝒴(q⁻¹ U) ⊗[L] D` fixed by `φ ⊗ Φ`, as described by
-`TauCeti.SheafOfModules.isocrystalSheafSectionsEquiv`. -/
+coefficients `c : L →+* 𝒪_𝒴(𝒴)`. The sections over `U` of the sheaf attached to `D` are the
+`L`-linear maps `g : D^∨ → 𝒪_𝒴(q⁻¹ U)` with `φ ∘ g = g ∘ Φ^∨`. This is defined for every `c`. If
+`φ ∘ c = c ∘ σ`, the sections are the vectors of `𝒪_𝒴(q⁻¹ U) ⊗[L] D` fixed by `φ ⊗ Φ`, described in
+coordinates by `TauCeti.SheafOfModules.isocrystalSheafSectionsEquiv`, and the sheaf is a vector
+bundle by `TauCeti.FarguesFontaine.isFiniteLocallyFree_ramifiedIsocrystalBundle`. -/
 abbrev ramifiedIsocrystalBundle : FiniteIsocrystal.{v} σ ⥤ _root_.SheafOfModules.{v} (ringCatSheaf
     (ramifiedSpaXRingSheafedSpace P hI hπ hR h).sheaf) :=
   quotientIsocrystalSheaf σ (PreAdicSpace.toCyclicQuotientRingSheafedSpaceHom_condition
@@ -155,7 +160,8 @@ private theorem nonwanderingSet_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom
   rw [PreAdicSpace.ringSheafedSpaceIso_hom_hom_base]
   exact nonwanderingSet_ramifiedSpaYFrobeniusIso_hom_base P hI hπ hR
 
-/-- **The sheaf attached to an isocrystal is a vector bundle** on the Fargues–Fontaine curve. -/
+/-- **The sheaf attached to an isocrystal is a vector bundle** on the Fargues–Fontaine curve, if
+Frobenius acts on the coefficients through `σ`. -/
 theorem isFiniteLocallyFree_ramifiedIsocrystalBundle (D : FiniteIsocrystal.{v} σ) :
     _root_.SheafOfModules.isFiniteLocallyFree
       (ringCatSheaf (ramifiedSpaXRingSheafedSpace P hI hπ hR h).sheaf)
@@ -163,15 +169,16 @@ theorem isFiniteLocallyFree_ramifiedIsocrystalBundle (D : FiniteIsocrystal.{v} �
   isFiniteLocallyFree_isocrystalSheaf (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR h)
     hc (nonwanderingSet_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base P hI hπ hR h) D
 
-/-- **The functor from isocrystals to vector bundles on the curve is exact**: it carries short exact
-sequences to short exact sequences. -/
+/-- **The functor from isocrystals to vector bundles on the curve is exact**, if Frobenius acts on
+the coefficients through `σ`: it carries short exact sequences to short exact sequences. -/
 theorem shortExact_map_ramifiedIsocrystalBundle {S : ShortComplex (FiniteIsocrystal.{v} σ)}
     (hS : S.ShortExact) : (S.map (ramifiedIsocrystalBundle P hI hπ hR h σ c)).ShortExact :=
   shortExact_map_isocrystalSheaf (isColimitRamifiedQuotientRingSheafedSpaceCofork P hI hπ hR h)
     hc (nonwanderingSet_ramifiedSpaYFrobeniusRingSheafedSpaceIso_hom_hom_base P hI hπ hR h) hS
 
-/-- **The functor from isocrystals to vector bundles on the curve is right exact.** That it is left
-exact is `TauCeti.SheafOfModules.preservesFiniteLimits_isocrystalSheaf`. -/
+/-- **The functor from isocrystals to vector bundles on the curve is right exact**, if Frobenius
+acts on the coefficients through `σ`. That it is left exact, for all coefficients, is
+`TauCeti.SheafOfModules.preservesFiniteLimits_isocrystalSheaf`. -/
 theorem preservesFiniteColimits_ramifiedIsocrystalBundle :
     PreservesFiniteColimits (ramifiedIsocrystalBundle P hI hπ hR h σ c) :=
   preservesFiniteColimits_isocrystalSheaf
@@ -187,10 +194,11 @@ section StandardBundle
 variable {ϖL : L} (hϖ : ϖL ≠ 0)
 
 variable (σ) in
-/-- **The standard bundle `𝒪(d/h)`** on the Fargues–Fontaine curve: the bundle attached to the
-standard isocrystal `D(-d, h)`, with Frobenius `e₀ ↦ e₁ ↦ ⋯ ↦ e_{h-1} ↦ π⁻ᵈ e₀`. Here `ϖL ∈ L` is
-the uniformizer, with `c ϖL = π`, and `d/h` is not required to be in lowest terms. The rank `h` is
-the argument `r`. -/
+/-- **The standard bundle `𝒪(d/h)`** on the Fargues–Fontaine curve: the sheaf attached to the
+standard isocrystal `D(-d, h)`, with Frobenius `e₀ ↦ e₁ ↦ ⋯ ↦ e_{h-1} ↦ ϖL⁻ᵈ e₀`. The definition
+makes sense for every `c` and every nonzero `ϖL ∈ L`; it is the bundle `𝒪(d/h)` if
+`φ ∘ c = c ∘ σ` and `c ϖL = π`. The rank `h` is the argument `r`, and `d/h` is not required to be in
+lowest terms. -/
 abbrev ramifiedStandardBundle (d : ℤ) (r : ℕ) : _root_.SheafOfModules.{v} (ringCatSheaf
     (ramifiedSpaXRingSheafedSpace P hI hπ hR h).sheaf) :=
   (ramifiedIsocrystalBundle P hI hπ hR h σ c).obj (.standardBlock σ hϖ (-d) r)
@@ -230,8 +238,8 @@ private theorem dualFrobenius_standardBlock_one (n : ℤ) :
   -- `Fin.last 0` is `0`, and the ring equivalence underlying `σ` is `σ` on elements, by definition
   rfl
 
-/-- **`𝒪(n/1)` is the Frobenius twist `𝒪(n)`**: both consist of the functions `f` on `𝒴` with
-`φ f = πⁿ f`. -/
+/-- **`𝒪(n/1)` is the Frobenius twist `𝒪(n)`** if `φ ∘ c = c ∘ σ` and `c ϖL = π`: both consist of
+the functions `f` on `𝒴` with `φ f = πⁿ f`. -/
 def ramifiedStandardBundleOneIso
     (hc : ∀ x, (ramifiedPushforwardFrobenius P hI hπ hR h).hom.app (op ⊤) (c x) = c (σ x))
     (hcϖ : c ϖL = ramifiedPushforwardStructureHom P hI hπ hR h (op ⊤) (algebraMap O (W R) π))

@@ -27,14 +27,15 @@ Over the image `U` of a wandering open `V` of `X`, an equivariant map is determi
 restriction to `V`, which can be an arbitrary `L`-linear map `M → 𝒪_X(V)`. Hence, if every point of
 `X` lies in a wandering open,
 
-* a basis of `M` gives local bases of the sheaf of equivariant maps, which is therefore finite
-  locally free, of the rank of `M`;
-* restriction along the inclusion of a direct summand `M' → M` stable under `F` is an epimorphism of
+* a finite basis of `M` gives local bases of the sheaf of equivariant maps, so this sheaf is finite
+  locally free, of the rank of `M`, if `M` is finite free;
+* restriction along the inclusion of a direct summand `M' → M` with `F M' = M'` is an epimorphism of
   sheaves, although the complement need not be stable under `F`.
 
-This is descent along `q` of finite free modules with a semilinear Frobenius. As in
-`TauCeti.Geometry.RingedSpace.PresheafedSpace.CyclicQuotient`, the colimit property of `q` is a
-hypothesis, so the results apply to every construction of the quotient.
+For `M` finite free this is descent along `q` of finite free modules with a semilinear Frobenius.
+
+As in `TauCeti.Geometry.RingedSpace.PresheafedSpace.CyclicQuotient`, the colimit property of `q` is
+a hypothesis, so the results apply to every construction of the quotient.
 
 ## Main definitions
 
@@ -47,12 +48,12 @@ hypothesis, so the results apply to every construction of the quotient.
 * `TauCeti.SheafOfModules.bijective_equivariantHomSheafRestrict`: restriction to a wandering open
   `V` is a bijection from the equivariant maps over an open whose preimage is the union of the
   translates of `V` to the semilinear maps `M → 𝒪_X(V)`.
-* `TauCeti.SheafOfModules.exists_isLocalBasis_equivariantHomSheaf`: a basis of `M` gives a local
-  basis over the image of a wandering open.
-* `TauCeti.SheafOfModules.isFiniteLocallyFree_equivariantHomSheaf`: the sheaf of equivariant maps
-  is finite locally free.
-* `TauCeti.SheafOfModules.epi_equivariantHomSheafMap`: the morphism induced by an injection with a
-  linear retraction is an epimorphism.
+* `TauCeti.SheafOfModules.exists_isLocalBasis_equivariantHomSheaf`: a finite basis of `M` gives a
+  local basis over the image of a wandering open.
+* `TauCeti.SheafOfModules.isFiniteLocallyFree_equivariantHomSheaf`: if `M` is finite free and every
+  point of `X` lies in a wandering open, then the sheaf of equivariant maps is finite locally free.
+* `TauCeti.SheafOfModules.epi_equivariantHomSheafMap`: if every point of `X` lies in a wandering
+  open, then the morphism induced by an injection with a linear retraction is an epimorphism.
 
 ## References
 
@@ -199,8 +200,9 @@ private theorem existsUnique_pushforwardSheafEnd_eq_and_restrict_eq (he : ⇑φ.
 /-- **Equivariant maps over the image of a wandering open.** Let `V` be a wandering open of `X` and
 `U` an open of `Z` whose preimage in `X` is the union of the translates of `V` by the integer powers
 of `φ`, for instance the image of `V` if `q` is the quotient by `φ` on points. If `F` is bijective
-and semilinear for an automorphism `σ` of `L`, then restriction to `V` is a bijection from the
-equivariant maps over `U` to all semilinear maps `M → 𝒪_X(V)`. -/
+and semilinear for an automorphism `σ` of `L` through which `φ` acts on the coefficients, then
+restriction to `V` is a bijection from the equivariant maps over `U` to all semilinear maps
+`M → 𝒪_X(V)`. -/
 theorem bijective_equivariantHomSheafRestrict {σ : L ≃+* L} {F : M →ₛₗ[(σ : L →+* L)] M}
     (hc : ∀ a, (pushforwardSheafEnd w).hom.app (op ⊤) (c a) = c (σ a))
     (hF : Function.Bijective F) (he : ⇑φ.hom.base = e)
@@ -257,8 +259,9 @@ private def isColimitCoforkBase : IsColimit (Cofork.ofπ (f := 𝟙 _) (g := φ.
   isColimitCoforkMapOfIsColimit (PresheafedSpace.forget _) w hq
 
 /-- **Local bases of the sheaf of equivariant maps.** Let `U` be the image in the quotient `Z` of a
-wandering open `V` of `X`. A finite basis `b` of `M` gives a local basis over `U` of the sheaf of
-equivariant maps out of `M`: its members restrict to the coordinate functions of `b` on `V`. -/
+wandering open `V` of `X`. If `F` is bijective and `φ` acts on the coefficients through `σ`, then a
+finite basis `b` of `M` gives a local basis over `U` of the sheaf of equivariant maps out of `M`:
+its members restrict to the coordinate functions of `b` on `V`. -/
 theorem exists_isLocalBasis_equivariantHomSheaf
     (hc : ∀ a, (pushforwardSheafEnd w).hom.app (op ⊤) (c a) = c (σ a))
     (hF : Function.Bijective F) (he : ⇑φ.hom.base = e)
@@ -313,7 +316,8 @@ theorem exists_isLocalBasis_equivariantHomSheaf
     exact ⟨a, hρ.injective (b.ext fun i ↦ (hcoord a i).trans (ha i))⟩
 
 /-- **The sheaf of equivariant maps is finite locally free** if `M` is finite free, `F` is
-bijective, and every point of `X` lies in a wandering open. -/
+bijective, `φ` acts on the coefficients through `σ`, and every point of `X` lies in a wandering
+open. -/
 theorem isFiniteLocallyFree_equivariantHomSheaf [Module.Free L M] [Module.Finite L M]
     (hc : ∀ a, (pushforwardSheafEnd w).hom.app (op ⊤) (c a) = c (σ a))
     (hF : Function.Bijective F)
@@ -331,9 +335,9 @@ theorem isFiniteLocallyFree_equivariantHomSheaf [Module.Free L M] [Module.Finite
   exact ⟨U, hz, _, _, s, hs⟩
 
 /-- **Equivariant maps extend locally from a direct summand.** Let `f : M' → M` be an injection with
-an `L`-linear retraction that intertwines `F'` and `F`; the retraction need not. If `F` and
-`F'` are bijective and every point of `X` lies in a wandering open, then restriction of equivariant
-maps along `f` is an epimorphism of sheaves of modules. -/
+an `L`-linear retraction that intertwines `F'` and `F`; the retraction need not. If `F` and `F'`
+are bijective, `φ` acts on the coefficients through `σ`, and every point of `X` lies in a wandering
+open, then restriction of equivariant maps along `f` is an epimorphism of sheaves of modules. -/
 theorem epi_equivariantHomSheafMap {M' : Type v} [AddCommMonoid M'] [Module L M']
     {F' : M' →ₛₗ[(σ : L →+* L)] M'}
     (hc : ∀ a, (pushforwardSheafEnd w).hom.app (op ⊤) (c a) = c (σ a))

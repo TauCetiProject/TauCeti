@@ -17,31 +17,39 @@ import TauCeti.LinearAlgebra.Exact
 
 Let `B` be a sheaf of commutative rings on a site with an endomorphism `φ`, let `ι : A ⟶ B` be a
 morphism with `ι ≫ φ = ι`, and let `c : L →+* B(T)` be a ring homomorphism from a field with an
-automorphism `σ` to the global sections of `B`, usually with `φ ∘ c = c ∘ σ`. A finite isocrystal
-`D` over `(L, σ)`, with Frobenius `Φ`, defines the sheaf of `A`-modules whose sections over `U` are
-the vectors of `B(U) ⊗[L] D` fixed by `φ ⊗ Φ`. An element of `B(U) ⊗[L] D` is the same as an
-`L`-linear map `g : D^∨ → B(U)`, and it is fixed exactly when `φ ∘ g = g ∘ Φ^∨`. The sheaf is
-therefore defined as the sheaf of equivariant maps
-(`TauCeti.SheafOfModules.equivariantHomSheaf`) out of the dual isocrystal. In the coordinates of a
-basis `b` of `D` with `Φ b_j = ∑ i, a i j • b_i`, its sections are the families `s` with
+automorphism `σ` to the global sections of `B`. To a finite isocrystal `D` over `(L, σ)`, with
+Frobenius `Φ`, we attach the sheaf of `A`-modules of equivariant maps
+(`TauCeti.SheafOfModules.equivariantHomSheaf`) out of the dual isocrystal: its sections over `U` are
+the `L`-linear maps `g : D^∨ → B(U)` with `φ ∘ g = g ∘ Φ^∨`.
+
+This is defined for every `c`. Suppose now that `φ ∘ c = c ∘ σ`, so that `φ ⊗ Φ` is a well-defined
+endomorphism of `B(U) ⊗[L] D`. An `L`-linear map `D^∨ → B(U)` is the same as an element of
+`B(U) ⊗[L] D`, and it is equivariant exactly when this element is fixed by `φ ⊗ Φ`. In the
+coordinates of a basis `b` of `D` with `Φ b_j = ∑ i, a i j • b_i`, the sections are then the
+families `s` with
 
 ```text
 s i = ∑ j, a i j * φ (s j).
 ```
 
 The construction is a functor `TauCeti.SheafOfModules.isocrystalSheaf` on finite isocrystals. It
-is additive and left exact. If `φ` is an automorphism of a ringed space `X` in which every point
-lies in a wandering open, and `A` is the structure sheaf of the quotient `Z = X / φ^ℤ`, then its
-values are finite locally free, with local bases given by the bases of `D`, and it is exact.
+is additive and left exact. If `φ ∘ c = c ∘ σ`, where `φ` is an automorphism of a ringed space `X`
+in which every point lies in a wandering open, and `A` is the structure sheaf of the quotient
+`Z = X / φ^ℤ`, then its values are finite locally free, with local bases given by the bases of `D`,
+and it is exact.
 
 ## Main definitions
 
 * `TauCeti.SheafOfModules.isocrystalSheaf`: the functor from finite isocrystals to sheaves of
   `A`-modules.
 * `TauCeti.SheafOfModules.quotientIsocrystalSheaf`: the functor for the quotient of a ringed space.
-* `TauCeti.SheafOfModules.isocrystalSheafSectionsEquiv`: the sections in the coordinates of a basis.
+* `TauCeti.SheafOfModules.isocrystalSheafSectionsEquiv`: the sections in the coordinates of a basis,
+  if `φ ∘ c = c ∘ σ`.
 
 ## Main results
+
+The results over the quotient of a ringed space assume that `φ ∘ c = c ∘ σ`, and all but the one on
+local bases that every point lies in a wandering open.
 
 * `TauCeti.SheafOfModules.preservesFiniteLimits_isocrystalSheaf`: the functor is left exact.
 * `TauCeti.SheafOfModules.exists_isLocalBasis_isocrystalSheaf`,
@@ -85,9 +93,9 @@ variable {C : Type u} [SmallCategory C] {J : GrothendieckTopology C}
 
 variable (σ) in
 /-- **The sheaf of modules attached to a finite isocrystal**, as a functor. The sections over `U` of
-the sheaf attached to `D` are the `L`-linear maps `g : D^∨ → B(U)` with `φ ∘ g = g ∘ Φ^∨`, that is,
-the vectors of `B(U) ⊗[L] D` fixed by `φ ⊗ Φ`. A morphism `f : D ⟶ D'` acts by composition with the
-transpose `D'^∨ → D^∨`. -/
+the sheaf attached to `D` are the `L`-linear maps `g : D^∨ → B(U)` with `φ ∘ g = g ∘ Φ^∨`. If
+`φ ∘ c = c ∘ σ`, these are the vectors of `B(U) ⊗[L] D` fixed by `φ ⊗ Φ`. A morphism `f : D ⟶ D'`
+acts by composition with the transpose `D'^∨ → D^∨`. -/
 @[expose, simps]
 def isocrystalSheaf : FiniteIsocrystal.{u} σ ⥤ _root_.SheafOfModules.{u} (ringCatSheaf A) where
   obj D := equivariantHomSheaf hT c ι φ hφ D.dualFrobenius
@@ -256,9 +264,9 @@ variable [IsIso φ] (hq : IsColimit (Cofork.ofπ q.hom w))
 include hq hc
 
 /-- **Local bases of the sheaf attached to an isocrystal.** Let `U` be the image in the quotient `Z`
-of a wandering open `V` of `X`. A basis `b` of the isocrystal `D` gives a local basis over `U` of
-the sheaf attached to `D`: its members restrict on `V` to the evaluations at the `b i`, that is, to
-the vectors `1 ⊗ b i` of `𝒪_X(V) ⊗[L] D`. -/
+of a wandering open `V` of `X`. If `φ` acts on the coefficients through `σ`, then a basis `b` of the
+isocrystal `D` gives a local basis over `U` of the sheaf attached to `D`: its members restrict on
+`V` to the evaluations at the `b i`, that is, to the vectors `1 ⊗ b i` of `𝒪_X(V) ⊗[L] D`. -/
 theorem exists_isLocalBasis_isocrystalSheaf (D : FiniteIsocrystal.{u} σ) {e : X ≃ₜ X}
     (he : ⇑φ.hom.base = e) {V : Opens X} (hV : IsWanderingOpen e V) {U : Opens Z}
     (hVU : q.hom.base '' V = U) {I : Type*} [Fintype I] (b : Module.Basis I L D) :
@@ -275,7 +283,8 @@ variable (hφ : nonwanderingSet φ.hom.base = ∅)
 include hφ
 
 /-- **The sheaf of modules attached to an isocrystal is a vector bundle** on the quotient by an
-automorphism `φ` for which every point lies in a wandering open. -/
+automorphism `φ` for which every point lies in a wandering open, if `φ` acts on the coefficients
+through `σ`. -/
 theorem isFiniteLocallyFree_isocrystalSheaf (D : FiniteIsocrystal.{u} σ) :
     _root_.SheafOfModules.isFiniteLocallyFree (ringCatSheaf Z.sheaf)
       ((quotientIsocrystalSheaf σ w c).obj D) :=
@@ -290,7 +299,8 @@ private theorem epi_map_isocrystalSheaf {D D' : FiniteIsocrystal.{u} σ} (f : D 
     D'.dualFrobenius_bijective hφ _ _ r hr
 
 /-- **The functor from isocrystals to vector bundles carries short exact sequences to short exact
-sequences.** -/
+sequences**, if `φ` acts on the coefficients through `σ` and every point lies in a wandering
+open. -/
 theorem shortExact_map_isocrystalSheaf {S : ShortComplex (FiniteIsocrystal.{u} σ)}
     (hS : S.ShortExact) : (S.map (quotientIsocrystalSheaf σ w c)).ShortExact := by
   obtain ⟨hex, hmono⟩ := (Functor.preservesFiniteLimits_iff_forall_exact_map_and_mono _).mp
@@ -298,7 +308,8 @@ theorem shortExact_map_isocrystalSheaf {S : ShortComplex (FiniteIsocrystal.{u} �
   have := hS.epi_g
   exact { exact := hex, mono_f := hmono, epi_g := epi_map_isocrystalSheaf hq hc hφ S.g }
 
-/-- **The functor from isocrystals to vector bundles is right exact.** With
+/-- **The functor from isocrystals to vector bundles is right exact**, if `φ` acts on the
+coefficients through `σ` and every point lies in a wandering open. With
 `preservesFiniteLimits_isocrystalSheaf`, it is exact. -/
 theorem preservesFiniteColimits_isocrystalSheaf :
     PreservesFiniteColimits (quotientIsocrystalSheaf σ w c) :=

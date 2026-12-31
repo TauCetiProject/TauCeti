@@ -14,7 +14,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Eigen.Basic
 Let `B` be a sheaf of commutative rings on a site with an endomorphism `φ`, and let `ι : A ⟶ B` be a
 morphism of sheaves of commutative rings with `ι ≫ φ = ι`, for instance the inclusion of the sheaf
 of `φ`-invariant sections. Let `c : L →+* B(T)` be a ring homomorphism to the global sections of
-`B`, the sections over a terminal object `T`. Every `B(U)` is then an `L`-algebra. For an
+`B`, the sections over a terminal object `T`. Then `L` acts on every `B(U)` through `c`. For an
 `L`-module `M` with a semilinear endomorphism `F`, the `L`-linear maps `g : M → B(U)` with
 
 ```text
@@ -23,11 +23,13 @@ of `φ`-invariant sections. Let `c : L →+* B(T)` be a ring homomorphism to the
 
 form a sheaf of `A`-modules, which is contravariant in `(M, F)`.
 
-This is the descent to `A` of a free `B`-module with a semilinear Frobenius. If `D` is a finite free
-`L`-module with a bijective Frobenius `Φ` and `M` is its dual with the dual Frobenius
-`F ℓ = σ ∘ ℓ ∘ Φ⁻¹`, then an `L`-linear map `M → B(U)` is an element of `B(U) ⊗[L] D`, and it is
-equivariant exactly when this element is fixed by `φ ⊗ Φ`. Maps out of `M` are used instead of
-the tensor product because they need no choice of a basis to be glued.
+The construction needs no relation between `φ` and `c`, and no finiteness of `M`. Its main use is the
+following case. Let `L` be commutative and `σ` an automorphism of `L` with `φ ∘ c = c ∘ σ`, let `D`
+be a finite free `L`-module with a bijective `σ`-semilinear Frobenius `Φ`, and let `M` be the dual
+of `D` with the dual Frobenius `F ℓ = σ ∘ ℓ ∘ Φ⁻¹`. Then `φ ⊗ Φ` is a well-defined endomorphism of
+`B(U) ⊗[L] D`, an `L`-linear map `M → B(U)` is an element of `B(U) ⊗[L] D`, and it is equivariant
+exactly when this element is fixed by `φ ⊗ Φ`. Maps out of `M` are used instead of the tensor
+product because they need no choice of a basis to be glued.
 
 ## Main definitions
 
@@ -36,8 +38,9 @@ the tensor product because they need no choice of a basis to be glued.
   sections are built by `equivariantHomSheaf.mk` and read by `equivariantHomSheaf.coe`.
 * `TauCeti.SheafOfModules.equivariantHomSheafMap`: a linear map `M' → M` intertwining the
   semilinear endomorphisms induces a morphism between the sheaves of equivariant maps.
-* `TauCeti.SheafOfModules.equivariantHomSheafIsoEigensheaf`: for `M` free of rank one the sheaf of
-  equivariant maps is an eigensheaf of `φ`.
+* `TauCeti.SheafOfModules.equivariantHomSheafIsoEigensheaf`: if `φ ∘ c = c ∘ σ` and `M` is free of
+  rank one, with `F` given by a global section of `A`, then the sheaf of equivariant maps is an
+  eigensheaf of `φ`.
 -/
 
 public section
@@ -327,9 +330,10 @@ theorem equivariantHomSheaf.isEigensection_coe_default {a : A.obj.obj (op T)} {a
     NatTrans.naturality_apply, ha, coefficientHom_apply, smul_eq_mul]
 
 variable (hT hφ) in
-/-- **Rank one.** If `M` is free with one basis vector `e` and `F e = a' • e`, then evaluation at
-`e` is an isomorphism from the sheaf of equivariant maps out of `M` to the eigensheaf of `φ` for the
-eigenvalue `a'`, here given as a global section `a` of `A`. -/
+/-- **Rank one.** Suppose that `φ` acts on the coefficients through `σ`. If `M` is free with one
+basis vector `e` and `F e = a' • e`, then evaluation at `e` is an isomorphism from the sheaf of
+equivariant maps out of `M` to the eigensheaf of `φ` for the eigenvalue `a'`, here given as a global
+section `a` of `A`. -/
 def equivariantHomSheafIsoEigensheaf (hc : ∀ x, φ.hom.app (op T) (c x) = c (σ x))
     {a : A.obj.obj (op T)} {a' : L} (ha : ι.hom.app (op T) a = c a')
     (hF : F (b default) = a' • b default) :
