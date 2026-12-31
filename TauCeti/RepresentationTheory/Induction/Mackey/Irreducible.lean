@@ -16,7 +16,7 @@ import TauCeti.CategoryTheory.Preadditive.Indecomposable
 # Mackey disjointness and the necessary condition for irreducibility
 
 Let `H` be a subgroup of a finite group `G` and let `A` be a finite-dimensional representation of
-`H` over a field. The intertwining-number formula `TauCeti.finrank_hom_indFDRep_mackey_erase` reads
+`H` over a field. The intertwining-number formula `FDRep.finrank_hom_indFDRep_mackey_erase` reads
 
 `dim End_G(Ind_H^G A) = dim End_H A + ∑_{HsH ≠ H} dim Hom_{H ⊓ sHs⁻¹}(Res A, {}^s A)`,
 
@@ -233,7 +233,7 @@ theorem simple_and_mackeyDisjoint_of_finrank_end_indFDRep_eq_one [Finite G] (A :
     apply not_isZero_of_finrank_end_eq_one hEnd
     simpa only [indFDRepFunctor_obj] using
       (indFDRepFunctor (k := k) (S := H)).map_isZero hz
-  rw [finrank_hom_indFDRep_mackey_erase] at hEnd
+  rw [A.finrank_hom_indFDRep_mackey_erase A] at hEnd
   have hsplit := (Nat.add_eq_one_iff.mp hEnd).resolve_left fun h => hA h.1
   refine ⟨CategoryTheory.simple_of_finrank_end_eq_one k A
     (fun _ f _ => .mk' ⟨_, Injective.comp_factorThru (𝟙 _) f⟩) hsplit.1, fun D hD => ?_⟩
