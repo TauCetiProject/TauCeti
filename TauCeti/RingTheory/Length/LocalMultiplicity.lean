@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 public import Mathlib.RingTheory.Length
-public import Mathlib.RingTheory.Localization.AtPrime.Basic
-public import Mathlib.RingTheory.Noetherian.Defs
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
-import Mathlib.RingTheory.SurjectiveOnStalks
 import TauCeti.RingTheory.Artinian.Quotient
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Localization

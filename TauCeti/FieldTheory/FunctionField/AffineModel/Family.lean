@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.FiniteType
 public import TauCeti.FieldTheory.FunctionField.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
 public import Mathlib.RingTheory.LaurentSeries
@@ -19,8 +18,6 @@ import TauCeti.FieldTheory.FunctionField.AffineModel.OrderOfVanishing
 import TauCeti.FieldTheory.FunctionField.Divisor.Center
 import TauCeti.FieldTheory.FunctionField.Place.Center
 import TauCeti.FieldTheory.FunctionField.Place.OfLaurentSeries
-import TauCeti.FieldTheory.FunctionField.Place.Zeros
-import TauCeti.FieldTheory.RatFunc.Basic
 import TauCeti.RingTheory.Ideal.MinimalPrime.Between
 import TauCeti.RingTheory.Intersection.Proper
 import TauCeti.RingTheory.KrullDimension.Basic
@@ -314,6 +311,7 @@ theorem toNat_localMultiplicity_eq_finsum {p : PrimeSpectrum A} [p.asIdeal.IsMax
       simp only [hnone, finsum_false, finsum_zero]
     simp only [h0, mul_zero, finsum_zero, hqp, and_false, finsum_false]
 
+variable (I) in
 /-- **Conservation of number**, for a finite set `s` of isolated closed points of the fibre `t = ε`
 at which `t - ε` is a nonzerodivisor on `V(I)`: the multiplicities of the fibre at the points of
 `s`, and the orders of `t - ε` at its zeros on the horizontal components not centred at a point of
@@ -378,7 +376,7 @@ theorem isolatedFiberLength_add_finsum (hreg : IsRegularAtIsolatedPoints I t ε)
       horizontalDegree k I t := by
   have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
   have hs := finite_setOf_isMaximal_and_mem_minimalPrimes_sup I t ε
-  have key := sum_toNat_localMultiplicity_add_finsum (ε := ε) hs.toFinset
+  have key := I.sum_toNat_localMultiplicity_add_finsum (ε := ε) hs.toFinset
     (fun p hp ↦ hs.mem_toFinset.mp hp)
     fun p hp ↦ hreg p (hs.mem_toFinset.mp hp).1 (hs.mem_toFinset.mp hp).2
   have hlost (q : PrimeSpectrum A) (P : Place k (FractionRing (A ⧸ q.asIdeal))) :
@@ -438,27 +436,31 @@ theorem isolatedFiberLength_eq_horizontalDegree_iff (hreg : IsRegularAtIsolatedP
       simp +contextual only [h, finsum_false, finsum_zero, mul_zero]
     omega
 
+omit [IsAlgClosed k] [Algebra.FiniteType k A] in
 /-- A lost zero that is finite on `A` is centred at a point where its component `V(q)` meets another
 component `V(q')` of `V(I)`. -/
 private theorem IsLostZero.exists_mem_minimalPrimes (hq : IsHorizontalComponent k I t q)
     {P : Place k (FractionRing (A ⧸ q.asIdeal))} (hP : IsLostZero I t ε q P)
     (hA : ∀ a, algebraMap A (FractionRing (A ⧸ q.asIdeal)) a ∈ P.integers) :
     ∃ q' ∈ I.minimalPrimes, ∃ p ∈ (q.asIdeal ⊔ q').minimalPrimes, t - algebraMap k A ε ∈ p := by
-  obtain ⟨χ, hχ⟩ := P.exists_algHom_isCenteredAt_ker
-    (P.degree_eq_one_of_isAlgClosed_of_isFunctionField hq.isFunctionField) hA
-  set p := RingHom.ker (χ : A →+* k)
-  have hmax : p.IsMaximal := RingHom.ker_isMaximal_of_surjective _ fun c ↦
-    ⟨algebraMap k A c, by simp⟩
+  -- the centre `p` of `P` on `A` contains `t - ε`, which does not lie in `q`; as `V(q)` has
+  -- dimension at most one, `p` is maximal
+  have : Ring.KrullDimLE 1 (A ⧸ q.asIdeal) := Ring.krullDimLE_iff.mpr hq.ringKrullDim_le_one
+  obtain ⟨p, hp⟩ : ∃ p : Ideal A, P.integers.IsCenteredAt p :=
+    ⟨_, P.integers.isCenteredAt_centerIdeal fun a ↦ (P.integers.valuation_le_one_iff _).mpr (hA a)⟩
+  have := hp.isPrime
   have htp : t - algebraMap k A ε ∈ p :=
-    (Place.ord_pos_iff_mem_of_isCenteredAt hχ (hq.transcendental_algebraMap_sub ε).ne_zero).mp
+    (Place.ord_pos_iff_mem_of_isCenteredAt hp (hq.transcendental_algebraMap_sub ε).ne_zero).mp
       hP.ord_pos
-  have hqp : q.asIdeal ≤ p := hχ.le_of_isScalarTower_quotient
+  have hqp : q.asIdeal ≤ p := hp.le_of_isScalarTower_quotient
+  have hmax : p.IsMaximal := Ideal.isMaximal_of_lt_of_krullDimLE_one
+    (lt_of_le_of_ne hqp fun h ↦ hq.sub_algebraMap_notMem ε (h ▸ htp))
   have hIp : I ⊔ Ideal.span {t - algebraMap k A ε} ≤ p :=
     sup_le (hq.mem_minimalPrimes.1.2.trans hqp) ((Ideal.span_singleton_le_iff_mem _).mpr htp)
   have hnot := hP.not_isCenteredAt ⟨p, hmax.isPrime⟩ hmax
   obtain ⟨r, hr, hrp⟩ := Ideal.exists_minimalPrimes_le hIp
   have := hr.1.1
-  have hne : r ≠ p := fun h ↦ hnot (h ▸ hr) hχ
+  have hne : r ≠ p := fun h ↦ hnot (h ▸ hr) hp
   obtain ⟨q', hq', hq'r⟩ := Ideal.exists_minimalPrimes_le (le_sup_left.trans hr.1.2)
   have htr : t - algebraMap k A ε ∈ r :=
     hr.1.2 (Ideal.mem_sup_right (Ideal.mem_span_singleton_self _))
@@ -467,7 +469,6 @@ private theorem IsLostZero.exists_mem_minimalPrimes (hq : IsHorizontalComponent 
   -- `V(q)` has dimension at most one, so a prime strictly above `q` and contained in `p` is `p`.
   -- If `r' = q`, then `q' = q`, and `q < r ≤ p` because `t - ε` lies in `r` but not in `q`; this
   -- gives `r = p`, which is excluded. So `q < r' ≤ p`, and `r' = p`.
-  have : Ring.KrullDimLE 1 (A ⧸ q.asIdeal) := Ring.krullDimLE_iff.mpr hq.ringKrullDim_le_one
   have hlt : q.asIdeal < r' := by
     refine lt_of_le_of_ne (le_sup_left.trans hr'.2) fun h ↦ ?_
     have hq'q : q' = q.asIdeal :=
@@ -478,6 +479,7 @@ private theorem IsLostZero.exists_mem_minimalPrimes (hq : IsHorizontalComponent 
     exact hne ((Ideal.isMaximal_of_lt_of_krullDimLE_one this).eq_of_le hmax.ne_top hrp)
   exact ((Ideal.isMaximal_of_lt_of_krullDimLE_one hlt).eq_of_le hmax.ne_top hr'p).ge
 
+omit [IsAlgClosed k] in
 /-- Only finitely many fibres have lost zeros. -/
 theorem finite_setOf_exists_isLostZero (I : Ideal A) (t : A) :
     {ε : k | ∃ q, IsHorizontalComponent k I t q ∧ ∃ P, IsLostZero I t ε q P}.Finite := by
@@ -545,37 +547,9 @@ theorem isRegularAtIsolatedPoints_span_range [IrreducibleSpace (PrimeSpectrum A)
   rwa [← Ideal.Quotient.algebraMap_eq, ← isSMulRegular_iff_mem_nonZeroDivisors,
     isSMulRegular_algebraMap_iff] at this
 
-omit [IsAlgClosed k] [Algebra.FiniteType k A] in
-open scoped _root_.RatFunc in
-/-- A `k`-algebra map `ψ : A → k(X)` hitting `X`, with kernel `q`, embeds the function field of
-`V(q)` into `k(X)`. The order at `X = 0` restricts to a place of this function field. -/
-private theorem exists_place_ord_eq_order (ψ : A →ₐ[k] RatFunc k) (ht : ψ t = RatFunc.X)
-    {q : Ideal A} [q.IsPrime] (hq : q = RingHom.ker (ψ : A →+* RatFunc k)) :
-    ∃ P : Place k (FractionRing (A ⧸ q)), ∀ a,
-      P.ord (algebraMap A (FractionRing (A ⧸ q)) a) = (ψ a : LaurentSeries k).order := by
-  let j : (A ⧸ q) →ₐ[k] RatFunc k := Ideal.Quotient.liftₐ q ψ fun a ha ↦ by
-    rwa [hq, RingHom.mem_ker, RingHom.coe_coe] at ha
-  have hj' (a : A) : j (Ideal.Quotient.mk q a) = ψ a :=
-    (Ideal.Quotient.liftₐ_apply q ψ _ _).trans (Ideal.Quotient.lift_mk q (ψ : A →+* RatFunc k) _)
-  have hj : Function.Injective j := by
-    refine (injective_iff_map_eq_zero j).mpr fun a ↦ ?_
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-    rw [hj']
-    exact fun h ↦ Ideal.Quotient.eq_zero_iff_mem.mpr (hq.ge (RingHom.mem_ker.mpr h))
-  let J : FractionRing (A ⧸ q) →ₐ[k] RatFunc k := IsFractionRing.liftAlgHom hj
-  have hJ (a : A) : J (algebraMap A (FractionRing (A ⧸ q)) a) = ψ a := by
-    rw [IsScalarTower.algebraMap_apply A (A ⧸ q), IsFractionRing.liftAlgHom_apply,
-      IsFractionRing.lift_algebraMap, Ideal.Quotient.algebraMap_eq, AlgHom.toRingHom_eq_coe,
-      RingHom.coe_coe, hj']
-  let Φ : FractionRing (A ⧸ q) →ₐ[k] LaurentSeries k :=
-    (IsScalarTower.toAlgHom k (RatFunc k) (LaurentSeries k)).comp J
-  have hΦ (a : A) : Φ (algebraMap A (FractionRing (A ⧸ q)) a) = (ψ a : LaurentSeries k) := by
-    rw [AlgHom.comp_apply, hJ, IsScalarTower.toAlgHom_apply]
-  refine ⟨Place.ofLaurentSeries Φ ⟨algebraMap A _ t, ?_⟩, fun a ↦ ?_⟩
-  · rw [hΦ, ht, RatFunc.coe_X, HahnSeries.order_single one_ne_zero]
-  · rw [Place.ord_ofLaurentSeries, hΦ]
-
 omit [IsAlgClosed k] in
+open scoped _root_.RatFunc in
+variable (I) in
 /-- **A rational section escaping over `0` produces a lost zero.** Let `ψ : A → k(X)` be a
 `k`-algebra map with `ψ t = X` that kills `I`, and suppose that the closure of the section it
 defines passes through an isolated closed point `p` of some fibre `t = ε₁`. If a unit `u` of `A` has
@@ -605,7 +579,14 @@ theorem exists_isLostZero_of_ratFunc (ψ : A →ₐ[k] RatFunc k) (hψ : ∀ a �
     have hmax := Ideal.isMaximal_of_lt_of_krullDimLE_one (lt_of_le_of_ne hqψ hne)
     exact hX (RingHom.mem_ker.mp ((hmax.eq_of_le hp.ne_top hψp).ge
       (hpI.1.2 (Ideal.mem_sup_right (Ideal.mem_span_singleton_self _)))))
-  obtain ⟨P, hP⟩ := exists_place_ord_eq_order ψ ht hqker
+  let φ : A →ₐ[k] LaurentSeries k :=
+    (IsScalarTower.toAlgHom k (RatFunc k) (LaurentSeries k)).comp ψ
+  have hφ (a : A) : φ a = (ψ a : LaurentSeries k) := by
+    simp only [φ, AlgHom.comp_apply, IsScalarTower.toAlgHom_apply]
+  obtain ⟨P, hP⟩ := Place.exists_ord_algebraMap_eq_order φ
+    ⟨t, by rw [hφ, ht, RatFunc.coe_X, HahnSeries.order_single one_ne_zero]⟩
+    (F := FractionRing (A ⧸ q)) (I := q) (by ext a; simp [hqker, RingHom.mem_ker, hφ])
+  simp only [hφ] at hP
   refine ⟨⟨q, hq.1.1⟩, hhor, P, ?_, fun p' _ _ hPp' ↦ hord ?_⟩
   · rw [map_zero, sub_zero, hP, ht, RatFunc.coe_X, HahnSeries.order_single one_ne_zero]
     exact one_pos
