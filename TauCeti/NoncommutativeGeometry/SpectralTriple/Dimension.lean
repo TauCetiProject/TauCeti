@@ -9,6 +9,8 @@ public import TauCeti.NoncommutativeGeometry.SpectralTriple.Basic
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
 public import TauCeti.Analysis.InnerProductSpace.Modulus
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.EigenvalueCount
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Green
+public import TauCeti.Analysis.OperatorIdeal.Family.Logarithmic
 import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Resolvent
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Modulus
@@ -29,6 +31,18 @@ of `D` of absolute value at most `R`, counted with multiplicity
 `SpectralTriple.DimensionCondition.of_eigenvalueCount_le`. The eigenvalue counting function is
 `LinearPMap.eigenvalueCount`, and the dictionary between it and the approximation numbers of the
 resolvent is `LinearPMap.lt_eigenvalueCount_iff`.
+
+For a positive integer `p`, the dimension bound at `p` puts `Λ^(-p)` in the logarithmic ideal
+`L^(1,∞)`
+(`SpectralTriple.DimensionCondition.modulus_resolvent_pow_mem_finiteSubmodule_logarithmic`), and
+with it `|D|^(-p)`, extended by zero on the kernel of `D`
+(`SpectralTriple.DimensionCondition.modulus_greenOperator_pow_mem_finiteSubmodule_logarithmic`).
+Here `|D|^(-p)` is the `p`-th power of the modulus of the Green operator `G` of `D`, which vanishes
+on `ker D` and inverts `D` on its orthogonal complement. Since `G` is a bounded operator times the
+resolvent (`LinearPMap.greenOperator_eq_comp_resolvent`), the approximation numbers of `G` obey
+the same bound as those of `Λ⁻¹`
+(`SpectralTriple.DimensionCondition.exists_singularValue_greenOperator_le`). Since `L^(1,∞)` is the
+domain of the Dixmier traces, this is what makes the Dixmier traces of `a |D|^(-p)` defined.
 -/
 
 public section
@@ -178,5 +192,53 @@ theorem dimensionCondition_iff_eigenvalueCount_le (S : SpectralTriple A H) {p : 
     S.DimensionCondition p ↔ ∃ C : ℝ, ∀ R : ℝ, 0 ≤ R →
       (S.operator.eigenvalueCount S.isSelfAdjoint_operator R : ℝ) ≤ C * (1 + R) ^ p :=
   ⟨fun h ↦ h.exists_eigenvalueCount_le hp, fun ⟨_, hC⟩ ↦ .of_eigenvalueCount_le hC⟩
+
+/-! ### The logarithmic ideal -/
+
+/-- Under the dimension bound at `p`, the approximation numbers of the Green operator of `D` (the
+operator `D⁻¹` on `(ker D)ᗮ`, extended by zero on `ker D`) decay like `(j + 1)^(-1/p)`, as those of
+`Λ⁻¹` do. -/
+theorem DimensionCondition.exists_singularValue_greenOperator_le {S : SpectralTriple A H} {p : ℝ}
+    (h : S.DimensionCondition p) :
+    ∃ C : ℝ, ∀ j : ℕ,
+      ((S.operator.greenOperator S.isSelfAdjoint_operator
+        S.hasCompactResolvent_operator).singularValue j : ℝ) ≤ C / ((j : ℝ) + 1) ^ (1 / p) := by
+  have := S.hasCompactResolvent_operator.hasOrthogonalProjection_ker
+  obtain ⟨C, hC⟩ := (dimensionCondition_iff S p).1 h
+  simp only [ContinuousLinearMap.singularValue_modulus] at hC
+  set G := S.operator.greenOperator S.isSelfAdjoint_operator S.hasCompactResolvent_operator
+  set B := Complex.I • G - (1 - S.operator.ker.starProjection)
+  refine ⟨‖B‖ * C, fun j ↦ ?_⟩
+  have hG : G = B ∘L S.operator.resolvent Complex.I :=
+    LinearPMap.greenOperator_eq_comp_resolvent _ _
+      S.isSelfAdjoint_operator.I_mem_continuousResolventSet
+  calc (G.singularValue j : ℝ) ≤ ‖B‖ * (S.operator.resolvent Complex.I).singularValue j := by
+        rw [hG]
+        exact_mod_cast B.singularValue_comp_le_left _ j
+    _ ≤ ‖B‖ * (C / ((j : ℝ) + 1) ^ (1 / p)) := by gcongr; exact hC j
+    _ = ‖B‖ * C / ((j : ℝ) + 1) ^ (1 / p) := by ring
+
+/-- **The dimension bound puts `Λ^(-p)` in the logarithmic ideal.** For a positive integer `p`,
+the dimension bound at `p` puts `Λ^(-p) = |(i - D)⁻¹|^p` in `L^(1,∞)`: its approximation numbers
+are `O(1 / j)`. See Connes, *On the spectral characterization of manifolds*, §2, condition 1. -/
+theorem DimensionCondition.modulus_resolvent_pow_mem_finiteSubmodule_logarithmic
+    {S : SpectralTriple A H} {p : ℕ} (h : S.DimensionCondition p) (hp : p ≠ 0) :
+    (S.operator.resolvent Complex.I).modulus ^ p ∈
+      ((OperatorIdealFamily.logarithmic ℂ).operatorGauge H H).finiteSubmodule := by
+  obtain ⟨C, hC⟩ := (dimensionCondition_iff S p).1 h
+  simp only [ContinuousLinearMap.singularValue_modulus] at hC
+  exact OperatorIdealFamily.modulus_pow_mem_finiteSubmodule_logarithmic_of_singularValue_le hp hC
+
+/-- **The dimension bound puts `|D|^(-p)` in the logarithmic ideal.** For a positive integer `p`,
+the dimension bound at `p` puts `|D|^(-p)`, extended by zero on the finite-dimensional kernel of
+`D`, in `L^(1,∞)`. Here `|D|^(-p) = |G|^p` for the Green operator `G` of `D`. This is the
+membership under which the Dixmier traces of `a |D|^(-p)` are defined.
+See Connes, *On the spectral characterization of manifolds*, §2, condition 1. -/
+theorem DimensionCondition.modulus_greenOperator_pow_mem_finiteSubmodule_logarithmic
+    {S : SpectralTriple A H} {p : ℕ} (h : S.DimensionCondition p) (hp : p ≠ 0) :
+    (S.operator.greenOperator S.isSelfAdjoint_operator S.hasCompactResolvent_operator).modulus ^ p ∈
+      ((OperatorIdealFamily.logarithmic ℂ).operatorGauge H H).finiteSubmodule := by
+  obtain ⟨C, hC⟩ := h.exists_singularValue_greenOperator_le
+  exact OperatorIdealFamily.modulus_pow_mem_finiteSubmodule_logarithmic_of_singularValue_le hp hC
 
 end TauCeti.SpectralTriple

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import TauCeti.Analysis.InnerProductSpace.Modulus
 import TauCeti.Analysis.InnerProductSpace.OrbitNorm
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Horn
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.MinMax
@@ -28,6 +29,7 @@ of `aₙ(Aᵐ)` by those of `aₙ(A)ᵐ`, so all these lower bounds are equaliti
 ## Main results
 
 * `IsStarNormal.singularValue_pow`: `aₙ(Aᵐ) = aₙ(A)ᵐ` for a normal operator `A` and `m ≠ 0`.
+* `ContinuousLinearMap.singularValue_modulus_pow`: `aₙ(|T|ᵐ) = aₙ(T)ᵐ` for `m ≠ 0`.
 * `ContinuousLinearMap.singularValue_adjoint_comp_self`: `aₙ(T† T) = aₙ(T)²`.
 
 ## References
@@ -94,10 +96,17 @@ theorem singularValue_pow (hA : IsStarNormal A) {m : ℕ} (hm : m ≠ 0) (n : �
 
 end IsStarNormal
 
+/-- **Approximation numbers of powers of the modulus.** Between Hilbert spaces,
+`aₙ(|T|ᵐ) = aₙ(T)ᵐ` for `m ≠ 0`. -/
+@[simp]
+theorem ContinuousLinearMap.singularValue_modulus_pow (T : E →L[𝕜] F) {m : ℕ} (hm : m ≠ 0)
+    (n : ℕ) : (T.modulus ^ m).singularValue n = T.singularValue n ^ m := by
+  rw [T.isSelfAdjoint_modulus.isStarNormal.singularValue_pow hm, singularValue_modulus]
+
 /-- **Approximation numbers of the Gram operator.** Between Hilbert spaces,
 `aₙ(T† T) = aₙ(T)²`. -/
 @[simp]
 theorem ContinuousLinearMap.singularValue_adjoint_comp_self (T : E →L[𝕜] F) (n : ℕ) :
     (T† ∘L T).singularValue n = T.singularValue n ^ 2 := by
   rw [← modulus_comp_modulus, ← ContinuousLinearMap.mul_def, ← sq,
-    T.isSelfAdjoint_modulus.isStarNormal.singularValue_pow two_ne_zero, singularValue_modulus]
+    T.singularValue_modulus_pow two_ne_zero]
