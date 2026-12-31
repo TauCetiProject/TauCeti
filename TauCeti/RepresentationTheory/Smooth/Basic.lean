@@ -76,6 +76,9 @@ case.
 * `Representation.mem_smoothVectors_comp_iff_of_isQuotientMap`: the same for a homomorphism that is
   a quotient map.
 * `Representation.smoothVectors_eq_top_iff`: `V^∞ = V` exactly when the representation is smooth.
+* `Representation.IsIrreducible.isSmooth_of_isOpen_stabilizer`,
+  `Representation.IsIrreducible.isSmooth_of_invariants_ne_bot`: an irreducible representation is
+  smooth if one nonzero vector has an open stabilizer, or is fixed by an open subgroup.
 * `Representation.isSmooth_of_iSup_range_eq_top`: a representation spanned by the images of
   intertwining maps out of smooth representations is smooth.
 * `Representation.IsSmooth.of_injective`, `Representation.IsSmooth.of_surjective`: smoothness
@@ -861,6 +864,27 @@ theorem exists_openNormalSubgroup_mem_invariants [CompactSpace G] [IsSmooth ρ] 
   have : U.toSubgroup.FiniteIndex := IsSmooth.finiteIndex_stabilizer v
   obtain ⟨N, hN, -⟩ := U.exists_openNormalSubgroup_le
   exact ⟨N, fun g ↦ mem_stabilizer.1 (hN g.property)⟩
+
+section Irreducible
+
+variable {k : Type*} [Field k] [Module k V] {ρ : Representation k G V}
+
+/-- An irreducible representation is smooth as soon as one nonzero vector has an open stabilizer,
+because the smooth vectors form a subrepresentation. -/
+theorem IsIrreducible.isSmooth_of_isOpen_stabilizer (hρ : ρ.IsIrreducible) {v : V} (hv : v ≠ 0)
+    (h : IsOpen (ρ.stabilizer v : Set G)) : ρ.IsSmooth := by
+  refine smoothVectors_eq_top_iff.1 <| (hρ.eq_bot_or_eq_top _).resolve_left fun hbot ↦ hv ?_
+  rw [← Subrepresentation.mem_bot (ρ := ρ), ← hbot]
+  exact mem_smoothVectors_iff.2 h
+
+/-- An irreducible representation with a nonzero vector fixed by an open subgroup is smooth. -/
+theorem IsIrreducible.isSmooth_of_invariants_ne_bot (hρ : ρ.IsIrreducible) {U : Subgroup G}
+    (hU : IsOpen (U : Set G)) (h : invariants (ρ.comp U.subtype) ≠ ⊥) : ρ.IsSmooth := by
+  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
+  exact hρ.isSmooth_of_isOpen_stabilizer hv0
+    (Subgroup.isOpen_mono (mem_invariants_comp_subtype_iff.1 hv) hU)
+
+end Irreducible
 
 end TopologicalGroup
 
