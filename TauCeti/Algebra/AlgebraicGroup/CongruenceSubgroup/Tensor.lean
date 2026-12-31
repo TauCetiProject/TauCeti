@@ -112,8 +112,10 @@ variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v} k} {R A Θ : T
 local notation "𝔤" => Module.Dual k (CotangentSpace k H)
 
 include hψ in
-/-- If the points `x` over `A` and `g` over `R` have the same image over `R ⧸ I`, then
-`tensorInclusion` is equivariant for the adjoint actions of `x` and `g`. -/
+/-- Let `(x, θ)` be an element of the semidirect product of `G(A)` by a group `Θ` of automorphisms
+of `G`, and let `g` be a point over `R` with the same image over `R ⧸ I` as `x`. Then
+`tensorInclusion` intertwines the adjoint action of `(x, θ)` over `A` with that of `(g, θ)` over
+`R`. -/
 theorem tensorInclusion_lTensor_semidirectAdjoint (ρ : Θ →* Aut H)
     (x : WithConv (H →ₐ[k] A) ⋊[pointsAction ρ A] Θ) {g : WithConv (H →ₐ[k] R)}
     (hg : AlgHom.mapValue (Ideal.Quotient.mkₐ k I) g = AlgHom.mapValue ψ x.left)
