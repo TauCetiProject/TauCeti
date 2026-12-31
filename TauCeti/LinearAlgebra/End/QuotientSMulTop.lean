@@ -23,6 +23,7 @@ on `V ⧸ I • ⊤` by `H`-linear endomorphisms. The action on a stable submodu
 ## Main results
 
 * `AlgHom.quotientSMulTop_apply`: the operators are the reductions of the operators `ρ a`.
+* `AlgHom.quotientSMulTop_apply_mk`: the values of the operators on classes.
 * `AlgHom.smul_eq_quotientSMulTop_apply`: if an element of `H` acts on `V` as `ρ a`, then it acts on
   the quotient as the reduction of `ρ a`.
 * `AlgHom.factor_quotientSMulTop_apply`: the projections between the quotients for two left ideals
@@ -48,6 +49,11 @@ def quotientSMulTop : A →ₐ[R] Module.End H (V ⧸ I • (⊤ : Submodule H V
 theorem quotientSMulTop_apply (a : A) : ρ.quotientSMulTop I a = I.endMapQ V (ρ a) :=
   (rfl)
 
+/-- The operator of `a` on the quotient sends the class of `v` to the class of `ρ a v`. -/
+theorem quotientSMulTop_apply_mk (a : A) (v : V) :
+    ρ.quotientSMulTop I a (Submodule.Quotient.mk v) = Submodule.Quotient.mk (ρ a v) := by
+  rw [quotientSMulTop_apply, Ideal.endMapQ_mk]
+
 variable {ρ}
 
 /-- If the element `z` of `H` acts on `V` as the operator `ρ a`, then this also holds on the
@@ -55,7 +61,7 @@ quotient. -/
 theorem smul_eq_quotientSMulTop_apply {a : A} {z : H} (hz : ∀ v : V, z • v = ρ a v)
     (x : V ⧸ I • (⊤ : Submodule H V)) : z • x = ρ.quotientSMulTop I a x := by
   induction x using Submodule.Quotient.induction_on with | _ v
-  rw [quotientSMulTop_apply, Ideal.endMapQ_mk, ← hz, Submodule.Quotient.mk_smul]
+  rw [quotientSMulTop_apply_mk, ← hz, Submodule.Quotient.mk_smul]
 
 /-- Commuting operators induce commuting operators on the quotient. -/
 theorem commute_quotientSMulTop {a b : A} (h : Commute (ρ a) (ρ b)) :

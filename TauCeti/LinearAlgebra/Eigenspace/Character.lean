@@ -31,7 +31,10 @@ The following results hold for every representation. A linear map that intertwin
 representations sends generalized character spaces to generalized character spaces. Over a domain
 acting torsion-freely, an eigenvector of `ρ a` in `ρ.maxGenCharSpace χ` has eigenvalue `χ a`, the
 generalized character spaces of distinct characters `A →ₐ[R] R` are independent, and only finitely
-many of them are nonzero on a Noetherian module.
+many of them are nonzero on a Noetherian module. If they also span, then the space of a character
+for the restriction of the representation to another algebra is the sum of the spaces of the
+characters that restrict to it. Over a field, a character with a nonzero space is a matrix
+coefficient.
 
 The other main results are for representations whose operators `ρ a` commute with each other. Then
 the generalized character spaces are invariant. Over a domain acting torsion-freely, only characters

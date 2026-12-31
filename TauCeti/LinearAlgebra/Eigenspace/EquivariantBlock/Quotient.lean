@@ -9,8 +9,9 @@ public import Mathlib.RingTheory.Ideal.Maps
 public import TauCeti.LinearAlgebra.Eigenspace.EquivariantBlock.Basic
 public import TauCeti.LinearAlgebra.End.QuotientSMulTop
 public import TauCeti.Order.Superfluous
-import TauCeti.Algebra.Module.Submodule.Pointwise
+import TauCeti.Order.SupIndep
 import TauCeti.RingTheory.Finiteness.Action
+import TauCeti.RingTheory.Jacobson.TNilpotent
 
 /-!
 # Blocks of quotient modules
@@ -19,7 +20,9 @@ Let `H` be an algebra over a commutative ring `R`, let `V` be an `H`-module, and
 `ρ : A →ₐ[R] Module.End H V` be an action of an `R`-algebra `A` on `V` by `H`-linear endomorphisms.
 For a left ideal `I` of `H`, the algebra `A` also acts on the quotient `V ⧸ I • ⊤`
 (`AlgHom.quotientSMulTop`). This file studies the blocks (`AlgHom.maxGenCharSubmodule`) of these
-quotients.
+quotients. If an element of `H` acts on `V` as `ρ a`, then it acts on the quotient in the same way
+(`AlgHom.smul_eq_quotientSMulTop_apply`), so `AlgHom.maxGenCharSubmodule_le_maxGenEigenspace` gives
+its generalized eigenvalue on a block of the quotient.
 
 The results that compare characters assume that `R` is a domain and that the quotients in question
 are torsion-free over `R`. This holds if `R` is a field.
@@ -33,8 +36,6 @@ algebra at one place, and `A` is the algebra of excursion operators.
 
 ## Main results
 
-* `AlgHom.maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace`: if an element of `H` acts on `V`
-  as `ρ a`, then the block for `χ` lies in its generalized eigenspace for the eigenvalue `χ a`.
 * `AlgHom.map_factor_maxGenCharSubmodule_quotientSMulTop`: let `R` be a domain, let `I ≤ I'`, and
   let `V ⧸ I' • ⊤` be torsion-free over `R`. If the blocks span `V ⧸ I • ⊤`, then the projection to
   `V ⧸ I' • ⊤` maps each block onto the block for the same character.
@@ -77,14 +78,6 @@ variable {R H A V : Type*} [CommRing R] [Ring H] [Algebra R H] [Semiring A] [Alg
   [AddCommGroup V] [Module R V] [Module H V] [IsScalarTower R H V]
   {ρ : A →ₐ[R] Module.End H V}
 
-/-- If the element `z` of `H` acts on `V` as the operator `ρ a`, then the block of `V ⧸ I • ⊤` for
-`χ` lies in the maximal generalized eigenspace of `z` for the eigenvalue `χ a`. -/
-theorem maxGenCharSubmodule_quotientSMulTop_le_maxGenEigenspace {I : Ideal H} {a : A} {z : H}
-    (hz : ∀ v : V, z • v = ρ a v) (χ : A → R) :
-    ((ρ.quotientSMulTop I).maxGenCharSubmodule χ).restrictScalars R ≤
-      (Algebra.lsmul R R (V ⧸ I • (⊤ : Submodule H V)) z).maxGenEigenspace (χ a) :=
-  maxGenCharSubmodule_le_maxGenEigenspace _ (smul_eq_quotientSMulTop_apply I hz) χ
-
 section Domain
 
 variable [IsDomain R]
@@ -110,8 +103,9 @@ theorem le_ker_comp_of_maxGenCharSubmodule_quotientSMulTop_ne_bot {S : Type*} [C
     [IsTorsionFree R (V ⧸ J.map (algebraMap S H) • (⊤ : Submodule H V))] {χ : A →ₐ[R] R}
     (hχ : (ρ.quotientSMulTop (J.map (algebraMap S H))).maxGenCharSubmodule χ ≠ ⊥)
     {e : S →ₐ[R] A} (he : ∀ (s : S) (v : V), s • v = ρ (e s) v) :
-    J ≤ RingHom.ker ((χ.comp e : S →ₐ[R] R) : S →+* R) := fun s hs ↦
-  apply_eq_zero_of_mem_of_maxGenCharSubmodule_quotientSMulTop_ne_bot hχ
+    J ≤ RingHom.ker ((χ.comp e : S →ₐ[R] R) : S →+* R) := fun s hs ↦ by
+  rw [RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply]
+  exact apply_eq_zero_of_mem_of_maxGenCharSubmodule_quotientSMulTop_ne_bot hχ
     (Ideal.mem_map_of_mem _ hs) fun v ↦ (algebraMap_smul H s v).trans (he s v)
 
 /-- Let `R` be a domain, let `I ≤ I'` be left ideals of `H`, and let `V ⧸ I' • ⊤` be torsion-free
@@ -138,12 +132,9 @@ theorem maxGenCharSubmodule_ne_bot_iff_of_isSuperfluous_ker {V' : Type*} [AddCom
     ρ.maxGenCharSubmodule χ ≠ ⊥ ↔ σ.maxGenCharSubmodule χ ≠ ⊥ := by
   rw [← map_maxGenCharSubmodule_of_surjective hsurj hφ hspan χ, not_iff_not]
   refine ⟨fun h ↦ by rw [h, Submodule.map_bot], fun h ↦ ?_⟩
-  -- The block for `χ` lies in the kernel, so the other blocks span `V`. The blocks are independent.
-  have htop : ⨆ (ψ : A →ₐ[R] R) (_ : ψ ≠ χ), ρ.maxGenCharSubmodule ψ = ⊤ := by
-    refine hker.eq_top_of_sup_eq_top (top_le_iff.mp ?_)
-    rw [← hspan, iSup_split_single _ χ]
-    exact sup_le_sup_right (LinearMap.le_ker_iff_map.mpr h) _
-  exact disjoint_top.mp (htop ▸ ρ.iSupIndep_maxGenCharSubmodule χ)
+  -- The block for `χ` lies in the kernel, and it has a complement, the sum of the other blocks.
+  exact (hker.mono (LinearMap.le_ker_iff_map.mpr h)).eq_bot_of_isCompl
+    (ρ.iSupIndep_maxGenCharSubmodule.isCompl_biSup_ne hspan χ)
 
 /-- **Powers of an ideal have the same characters.** Let `R` be a domain, and let `V ⧸ I ^ n • ⊤`
 and `V ⧸ I • ⊤` be torsion-free over `R`. Let `n` be nonzero, and let the blocks for the characters
@@ -156,15 +147,15 @@ theorem maxGenCharSubmodule_quotientSMulTop_pow_ne_bot_iff {I : Ideal H} {n : �
     (χ : A →ₐ[R] R) :
     (ρ.quotientSMulTop (I ^ n)).maxGenCharSubmodule χ ≠ ⊥ ↔
       (ρ.quotientSMulTop I).maxGenCharSubmodule χ ≠ ⊥ := by
-  have hmap (J : Ideal H) : J • (⊤ : Submodule H (V ⧸ I ^ n • (⊤ : Submodule H V))) =
-      (J • ⊤ : Submodule H V).map (Submodule.mkQ _) := by
-    rw [Submodule.map_smul'', Submodule.map_top, Submodule.range_mkQ]
-  refine maxGenCharSubmodule_ne_bot_iff_of_isSuperfluous_ker (Submodule.factor_surjective _)
+  have hle : I ^ n • (⊤ : Submodule H V) ≤ I • ⊤ := Submodule.smul_mono_left (Ideal.pow_le_self hn)
+  have hker : LinearMap.ker (Submodule.factor hle) = I • ⊤ := by
+    rw [Submodule.factor, Submodule.ker_mapQ, Submodule.comap_id, Submodule.map_smul'',
+      Submodule.map_top, Submodule.range_mkQ]
+  have hpow : I ^ n • (⊤ : Submodule H (V ⧸ I ^ n • (⊤ : Submodule H V))) = ⊥ := by
+    rw [← Submodule.range_mkQ, ← Submodule.map_top, ← Submodule.map_smul'', Submodule.mkQ_map_self]
+  exact maxGenCharSubmodule_ne_bot_iff_of_isSuperfluous_ker (Submodule.factor_surjective _)
     (factor_quotientSMulTop_apply (Ideal.pow_le_self hn)) hspan
-    (TauCeti.isSuperfluous_iff.mpr fun P hP ↦ ?_) χ
-  rw [sup_comm, Submodule.factor, Submodule.ker_mapQ, Submodule.comap_id, ← hmap] at hP
-  simpa only [hmap, Submodule.mkQ_map_self, sup_bot_eq] using
-    Submodule.sup_pow_smul_top_eq_top hP n
+    (hker ▸ TauCeti.isSuperfluous_smul_top_of_pow_smul_top_eq_bot hpow) χ
 
 end Domain
 
@@ -213,7 +204,7 @@ receives a nonzero map from the block of `V ⧸ J V` for `χ`. If an element of 
 `ρ a` and on `M` as a scalar, then the scalar is `χ a`. -/
 theorem exists_maxGenCharSubmodule_quotientSMulTop_annihilator_linearMap_ne_zero
     (hρ : ∀ a b, Commute (ρ a) (ρ b)) [AddCommGroup M] [Module K M] [Module S M] [Module H M]
-    [IsScalarTower K S M] [IsScalarTower K H M] [IsScalarTower S H M]
+    [IsScalarTower K H M] [IsScalarTower S H M]
     [Module.Finite K (S ⧸ annihilator S M)] {g : V →ₗ[H] M} (hg : g ≠ 0) :
     ∃ χ : A →ₐ[K] K,
       (∃ h : (ρ.quotientSMulTop ((annihilator S M).map (algebraMap S H))).maxGenCharSubmodule χ

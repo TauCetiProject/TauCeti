@@ -102,13 +102,14 @@ theorem maxGenCharSubmodule_quotientSMulTop_lsmul_polynomial (a : K) (n : ℕ) :
       (Ideal.span {X - C a} ^ n)).maxGenCharSubmodule (aeval (R := K) a) = ⊤ := by
   refine eq_top_iff.mpr fun v _ ↦ (AlgHom.mem_maxGenCharSubmodule _).mpr fun p ↦ ⟨n, ?_⟩
   induction v using Submodule.Quotient.induction_on with | _ v
-  let σ := (Algebra.lsmul (A := K[X]) K K[X] K[X]).quotientSMulTop (Ideal.span {X - C a} ^ n)
+  set σ := (Algebra.lsmul (A := K[X]) K K[X] K[X]).quotientSMulTop (Ideal.span {X - C a} ^ n)
+    with hσdef
   -- The operator of `p`, minus the eigenvalue, is the operator of `p - p(a)`.
   have hσ : σ p - aeval (R := K) a p • 1 = σ (p - C (p.eval a)) := by
     have h := σ.commutes (p.eval a)
     rw [algebraMap_eq] at h
     rw [map_sub, h, Algebra.algebraMap_eq_smul_one, coe_aeval_eq_eval]
-  rw [hσ, ← map_pow, AlgHom.quotientSMulTop_apply, Ideal.endMapQ_mk, Submodule.Quotient.mk_eq_zero]
+  rw [hσ, ← map_pow, hσdef, AlgHom.quotientSMulTop_apply_mk, Submodule.Quotient.mk_eq_zero]
   exact Submodule.smul_mem_smul
     (Ideal.pow_mem_pow (Ideal.mem_span_singleton.mpr X_sub_C_dvd_sub_C_eval) n) Submodule.mem_top
 
@@ -123,8 +124,8 @@ eigenspace, but not an eigenspace. -/
 theorem exists_X_sub_C_smul_ne_zero (a : K) :
     ∃ v : K[X] ⧸ Ideal.span {X - C a} ^ 2 • (⊤ : Submodule K[X] K[X]), (X - C a) • v ≠ 0 := by
   refine ⟨Submodule.Quotient.mk 1, fun h ↦ ?_⟩
-  rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, smul_eq_mul, smul_eq_mul,
-    mul_one, Ideal.mul_top, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at h
+  simp only [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, smul_eq_mul, mul_one,
+    Ideal.mul_top, Ideal.span_singleton_pow, Ideal.mem_span_singleton] at h
   simpa using natDegree_le_of_dvd h (X_sub_C_ne_zero a)
 
 end Polynomial

@@ -28,6 +28,8 @@ evaluation at `σ` depends only on the semisimplification of `σ`.
 
 * `TauCeti.GeneralLinear.belongsTo_ofMonoidHom_toPoints_iff`: the relation in terms of the
   evaluation at `σ`.
+* `TauCeti.GeneralLinear.maxGenCharSubmodule_evalInvariantWord_le_maxGenEigenspace_trace`:
+  generalized Hecke eigenvalues are traces.
 * `TauCeti.GeneralLinear.trace_eq_of_occursAt`: Hecke eigenvalues are traces, if `K` is a domain and
   `V` is torsion-free over `K`.
 * `TauCeti.GeneralLinear.exists_conj_eq_of_occursAt`: over a field, uniqueness of the semisimple
@@ -65,6 +67,17 @@ theorem belongsTo_ofMonoidHom_toPoints_iff :
         rw [MonoidHom.one_comp, one_apply, MulAut.one_apply]) M ↔
       ρ.OccursAt (evalInvariantWord K q σ) M := by
   rw [belongsTo_iff_occursAt, evalCocycle_ofMonoidHom, evalInvariantWord_eq_evalOfMonoidHom]
+
+variable (ρ σ) in
+/-- **Generalized Hecke eigenvalues are traces.** If the element `z` of `H` acts on `V` as the
+excursion operator of the trace at `γ`, then the block of `V` for `σ` lies in the generalized
+eigenspace of `z` for the eigenvalue `tr (σ γ)`. -/
+theorem maxGenCharSubmodule_evalInvariantWord_le_maxGenEigenspace_trace {γ : Γ} {z : H}
+    (hz : ∀ v : V, z • v = ρ (ι _ _ (map_one_apply _) q (fun _ ↦ γ) traceInvariant) v) :
+    (ρ.maxGenCharSubmodule (evalInvariantWord K q σ)).restrictScalars K ≤
+      (Algebra.lsmul K K V z).maxGenEigenspace (σ γ).val.trace := by
+  rw [← evalInvariantWord_ι_traceInvariant (k := K) q σ γ]
+  exact ρ.maxGenCharSubmodule_le_maxGenEigenspace hz _
 
 /-- **Hecke eigenvalues are traces.** Let `M` belong to `σ`. If the element `z` of `H` acts on `V`
 as the excursion operator of the trace at `γ`, and on `M` as the scalar `μ`, then `μ = tr (σ γ)`. -/

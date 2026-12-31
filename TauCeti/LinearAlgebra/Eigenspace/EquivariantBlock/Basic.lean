@@ -147,8 +147,10 @@ maximal generalized eigenspace of `z` for the eigenvalue `χ a`. -/
 theorem maxGenCharSubmodule_le_maxGenEigenspace {a : A} {z : H} (hz : ∀ v : V, z • v = ρ a v)
     (χ : A → R) : (ρ.maxGenCharSubmodule χ).restrictScalars R ≤
       (Algebra.lsmul R R V z).maxGenEigenspace (χ a) := by
-  have h : Algebra.lsmul R R V z = Algebra.lsmul R R V (ρ a) := LinearMap.ext hz
-  exact h ▸ maxGenCharSpace_le ((Algebra.lsmul R R V).comp ρ) χ a
+  have h : Algebra.lsmul R R V z = Algebra.lsmul R R V (ρ a) :=
+    LinearMap.ext fun v ↦ by simpa using hz v
+  rw [restrictScalars_maxGenCharSubmodule, h, ← AlgHom.comp_apply]
+  exact maxGenCharSpace_le _ χ a
 
 section Domain
 

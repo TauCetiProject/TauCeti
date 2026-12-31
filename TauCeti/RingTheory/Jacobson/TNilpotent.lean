@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.Submodule.Superfluous
 
 import TauCeti.Algebra.Module.BassModule
+import TauCeti.Algebra.Module.Submodule.Pointwise
 
 /-!
 # Left T-nilpotence and Nakayama's lemma for all modules
@@ -35,6 +36,8 @@ over left perfect rings.
   universe; `TauCeti.IsLeftTNilpotent.subsingleton_of_smul_top_eq_top` is the form `J • M = M →
   M = 0`.
 * `TauCeti.isSuperfluous_smul_top_of_isNilpotent`: the special case of a nilpotent ideal.
+* `TauCeti.isSuperfluous_smul_top_of_pow_smul_top_eq_bot`: for a single module, it suffices that a
+  power of the left ideal kills this module.
 * `TauCeti.isLeftTNilpotent_of_isSuperfluous_smul_top_finsupp`: conversely, superfluity of `J • F`
   in the single free module `F = ℕ →₀ A` already forces left T-nilpotence. For a sequence `a` in
   `J` with no vanishing initial product, the submodule spanned by the `eᵢ - a i • eᵢ₊₁` supplements
@@ -161,12 +164,20 @@ theorem IsLeftTNilpotent.isSuperfluous_smul_top {J : Ideal A} (hJ : IsLeftTNilpo
   rw [(key n).1, hn, zero_smul] at hnK
   exact hnK K.zero_mem
 
+/-- **Nakayama's lemma for an ideal that is nilpotent on a module.** If a power of the left ideal
+`I` kills the module `M`, then `I • M` is superfluous in `M`. -/
+theorem isSuperfluous_smul_top_of_pow_smul_top_eq_bot {I : Ideal A} {n : ℕ}
+    (h : I ^ n • (⊤ : Submodule A M) = ⊥) : IsSuperfluous (I • (⊤ : Submodule A M)) :=
+  isSuperfluous_iff.mpr fun P hP ↦ by
+    simpa only [h, sup_bot_eq] using
+      Submodule.sup_pow_smul_top_eq_top ((sup_comm P _).trans hP) n
+
 /-- **Nakayama's lemma for a nilpotent ideal.** If `I` is a nilpotent ideal, then `I • M` is
-superfluous in every module `M`: a nilpotent ideal is left T-nilpotent
-(`TauCeti.IsLeftTNilpotent.of_isNilpotent`). -/
+superfluous in every module `M`. -/
 theorem isSuperfluous_smul_top_of_isNilpotent {I : Ideal A} (hI : IsNilpotent I) :
-    IsSuperfluous (I • (⊤ : Submodule A M)) :=
-  (IsLeftTNilpotent.of_isNilpotent hI).isSuperfluous_smul_top
+    IsSuperfluous (I • (⊤ : Submodule A M)) := by
+  obtain ⟨n, hn⟩ := hI
+  exact isSuperfluous_smul_top_of_pow_smul_top_eq_bot (n := n) (by simp [hn])
 
 /-- **Nakayama's lemma for all modules**, in the form `J • M = M → M = 0`: over a left
 T-nilpotent left ideal `J`, no nonzero module satisfies `J • M = M`. -/
