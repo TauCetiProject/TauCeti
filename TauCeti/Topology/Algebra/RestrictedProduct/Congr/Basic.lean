@@ -103,17 +103,19 @@ subgroups at finitely many indices induces an isomorphism of topological additiv
 the identity in each coordinate. -/]
 def restrictedProductCongrContinuousMulEquiv [∀ i, TopologicalSpace (G i)]
     (U U' : ∀ i, Subgroup (G i)) (h : ∀ᶠ i in cofinite, U i = U' i) :
-    (Πʳ i, [G i, U i]) ≃ₜ* (Πʳ i, [G i, U' i]) where
-  toMulEquiv := restrictedProductCongr U U' h
-  continuous_toFun := continuous_restrictedProductCongr U U' h
-  continuous_invFun := continuous_restrictedProductCongr_symm U U' h
+    (Πʳ i, [G i, U i]) ≃ₜ* (Πʳ i, [G i, U' i]) :=
+  restrictedProductCongrRightContinuousMulEquiv U U' (fun i ↦ ContinuousMulEquiv.refl (G i)) <| by
+    filter_upwards [h] with i hi
+    simp only [ContinuousMulEquiv.coe_refl, hi]
+    exact Set.bijOn_id _
 
 /-- The underlying multiplicative equivalence is the change-of-family equivalence. -/
 @[to_additive (attr := simp) coe_addRestrictedProductCongrContinuousAddEquiv]
 theorem coe_restrictedProductCongrContinuousMulEquiv [∀ i, TopologicalSpace (G i)]
     (U U' : ∀ i, Subgroup (G i)) (h : ∀ᶠ i in cofinite, U i = U' i) :
     (restrictedProductCongrContinuousMulEquiv U U' h :
-      (Πʳ i, [G i, U i]) ≃* (Πʳ i, [G i, U' i])) = restrictedProductCongr U U' h := (rfl)
+      (Πʳ i, [G i, U i]) ≃* (Πʳ i, [G i, U' i])) = restrictedProductCongr U U' h :=
+  coe_restrictedProductCongrRightContinuousMulEquiv U U' _ _
 
 /-- The topological change-of-family equivalence preserves each coordinate. -/
 @[to_additive (attr := simp) addRestrictedProductCongrContinuousAddEquiv_apply]
@@ -121,7 +123,7 @@ theorem restrictedProductCongrContinuousMulEquiv_apply [∀ i, TopologicalSpace 
     (U U' : ∀ i, Subgroup (G i)) (h : ∀ᶠ i in cofinite, U i = U' i)
     (x : Πʳ i, [G i, U i]) (i : ι) :
     restrictedProductCongrContinuousMulEquiv U U' h x i = x i :=
-  restrictedProductCongr_apply U U' h x i
+  restrictedProductCongrRightContinuousMulEquiv_apply U U' _ _ x i
 
 /-- The inverse topological change-of-family equivalence preserves each coordinate. -/
 @[to_additive (attr := simp) addRestrictedProductCongrContinuousAddEquiv_symm_apply]
@@ -129,7 +131,7 @@ theorem restrictedProductCongrContinuousMulEquiv_symm_apply [∀ i, TopologicalS
     (U U' : ∀ i, Subgroup (G i)) (h : ∀ᶠ i in cofinite, U i = U' i)
     (x : Πʳ i, [G i, U' i]) (i : ι) :
     (restrictedProductCongrContinuousMulEquiv U U' h).symm x i = x i :=
-  restrictedProductCongr_symm_apply U U' h x i
+  restrictedProductCongrRightContinuousMulEquiv_symm_apply U U' _ _ x i
 
 /-- The change-of-family equivalence from a family to itself is the identity. -/
 @[to_additive (attr := simp) addRestrictedProductCongr_refl]

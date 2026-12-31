@@ -1,0 +1,168 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Combinatorics.Young.YoungDiagram
+public import Mathlib.Data.List.OfFn
+import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Group.Finset.Defs
+import TauCeti.Combinatorics.Young.Diagram
+
+/-!
+# Fillings of a Young diagram as lists of rows
+
+A filling of the cells of a Young diagram `μ` with entries in a type `α` is a function
+`↥μ.cells → α`. Its rows, listed from top to bottom and each read from left to right, form a list
+of lists whose lengths are the row lengths of `μ`, and every such list of lists comes from exactly
+one filling.
+
+Row insertion acts on lists of rows, whereas standard and semistandard Young tableaux are functions
+on cells; this file is the common part of the translation between the two. The fillings whose rows
+form a semistandard tableau are characterized in
+`TauCeti.Combinatorics.Young.Schensted.FillingRows`.
+
+## Main definitions
+
+* `YoungDiagram.fillingRows`: the rows of a filling.
+* `YoungDiagram.fillingRowsEquiv`: fillings of `μ` correspond to the lists of rows with the row
+  lengths of `μ`.
+
+## Main results
+
+* `YoungDiagram.coe_flatten_fillingRows`: the entries of the rows are the values of the filling.
+-/
+
+public section
+
+namespace YoungDiagram
+
+open List
+
+variable {μ : YoungDiagram} {α : Type*}
+
+/-- The rows of a filling of a Young diagram, listed from top to bottom, each read from left to
+right. -/
+def fillingRows (f : ↥μ.cells → α) : List (List α) :=
+  ofFn fun i : Fin (μ.colLen 0) => ofFn fun j : Fin (μ.rowLen i) =>
+    f ⟨(i, j), mem_iff_lt_rowLen.mpr j.isLt⟩
+
+/-- Row `i` of a filling lists its values on the cells `(i, j)`, for `j < μ.rowLen i`. -/
+theorem fillingRows_def (f : ↥μ.cells → α) :
+    fillingRows f = ofFn fun i : Fin (μ.colLen 0) => ofFn fun j : Fin (μ.rowLen i) =>
+      f ⟨(i, j), mem_iff_lt_rowLen.mpr j.isLt⟩ := (rfl)
+
+/-- The number of rows is the height of the first column. -/
+@[simp]
+theorem length_fillingRows (f : ↥μ.cells → α) : (fillingRows f).length = μ.colLen 0 := by
+  simp [fillingRows]
+
+/-- The row lengths of a filling are those of its shape. -/
+@[simp]
+theorem map_length_fillingRows (f : ↥μ.cells → α) : (fillingRows f).map length = μ.rowLens := by
+  simp [fillingRows, rowLens, ← ofFn_getElem_eq_map]
+
+/-- Row `i` of a filling lists its values on the cells `(i, j)` in the order of the columns. -/
+@[simp]
+theorem getElem_fillingRows (f : ↥μ.cells → α) (i : ℕ) (hi : i < (fillingRows f).length) :
+    (fillingRows f)[i] = ofFn fun j : Fin (μ.rowLen i) =>
+      f ⟨(i, j), mem_iff_lt_rowLen.mpr j.isLt⟩ := by
+  simp [fillingRows]
+
+/-- In a list of rows with the row lengths of `μ`, the row of index `i`, read as empty beyond the
+last row, has the length of row `i` of `μ`. -/
+theorem length_getD_of_map_length_eq_rowLens {rows : List (List α)}
+    (h : rows.map length = μ.rowLens) (i : ℕ) : (rows.getD i []).length = μ.rowLen i := by
+  rw [← getD_rowLens, ← h]
+  exact (getD_map rows [] length).symm
+
+/-- The row of index `i`, read as empty beyond the last row, has as many entries as the row of the
+shape. -/
+@[simp]
+theorem length_getD_getElem?_fillingRows (f : ↥μ.cells → α) (i : ℕ) :
+    ((fillingRows f)[i]?.getD []).length = μ.rowLen i := by
+  rw [← getD_eq_getElem?_getD, length_getD_of_map_length_eq_rowLens (map_length_fillingRows f)]
+
+/-- A list of rows with the row lengths of `μ` has a row for the row of every cell of `μ`. -/
+theorem lt_length_of_map_length_eq_rowLens {rows : List (List α)}
+    (h : rows.map length = μ.rowLens) {i j : ℕ} (hc : (i, j) ∈ μ) : i < rows.length := by
+  simpa [← length_map (f := length), h] using μ.lt_colLen_zero_of_mem hc
+
+/-- Looking up the coordinates of a cell in the rows of a filling recovers its value there. -/
+@[simp]
+theorem getElem?_getD_getElem?_fillingRows (f : ↥μ.cells → α) (c : ↥μ.cells) :
+    ((fillingRows f)[c.val.1]?.getD [])[c.val.2]? = some (f c) := by
+  have hi := lt_length_of_map_length_eq_rowLens (map_length_fillingRows f) c.property
+  have hj : c.val.2 < μ.rowLen c.val.1 := mem_iff_lt_rowLen.mp c.property
+  rw [getElem?_eq_getElem hi]
+  simp [hj]
+
+/-- In a list of rows with the row lengths of `μ`, each row has the length of that row of `μ`. -/
+theorem length_getElem_of_map_length_eq_rowLens {rows : List (List α)}
+    (h : rows.map length = μ.rowLens) {i : ℕ} (hi : i < rows.length) :
+    rows[i].length = μ.rowLen i := by
+  rw [← getElem_map length (h := by simpa using hi), getElem_of_eq h, get_rowLens]
+
+/-- In a list of rows with the row lengths of `μ`, the row of a cell of `μ` reaches that cell. -/
+theorem lt_length_getElem_of_map_length_eq_rowLens {rows : List (List α)}
+    (h : rows.map length = μ.rowLens) {i j : ℕ} (hc : (i, j) ∈ μ) :
+    j < (rows[i]'(lt_length_of_map_length_eq_rowLens h hc)).length := by
+  rw [length_getElem_of_map_length_eq_rowLens h]
+  exact mem_iff_lt_rowLen.mp hc
+
+/-- **Fillings of `μ` are the lists of rows with the row lengths of `μ`.** The filling with a given
+list of rows has the entry `rows[i][j]` in the cell `(i, j)`. -/
+def fillingRowsEquiv (μ : YoungDiagram) (α : Type*) :
+    (↥μ.cells → α) ≃ {rows : List (List α) // rows.map length = μ.rowLens} where
+  toFun f := ⟨fillingRows f, map_length_fillingRows f⟩
+  invFun rows c :=
+    (rows.val[c.val.1]'(lt_length_of_map_length_eq_rowLens rows.property c.property))[c.val.2]'
+      (lt_length_getElem_of_map_length_eq_rowLens rows.property c.property)
+  left_inv f := funext fun c => by simp
+  right_inv rows := Subtype.ext <| by
+    have hlen : rows.val.length = μ.colLen 0 := by simpa using congrArg length rows.property
+    refine ext_getElem (by simp [hlen]) fun i _ hi => ?_
+    rw [getElem_fillingRows]
+    exact ext_getElem (by simp [length_getElem_of_map_length_eq_rowLens rows.property hi])
+      fun j _ _ => by rw [List.getElem_ofFn]
+
+/-- `YoungDiagram.fillingRowsEquiv` sends a filling to its rows. -/
+@[simp]
+theorem fillingRowsEquiv_apply_coe (f : ↥μ.cells → α) :
+    (fillingRowsEquiv μ α f : List (List α)) = fillingRows f := (rfl)
+
+/-- The filling with given rows has the entry `rows[i][j]` in the cell `(i, j)`. -/
+@[simp]
+theorem fillingRowsEquiv_symm_apply (rows : {rows : List (List α) // rows.map length = μ.rowLens})
+    (c : ↥μ.cells) : (fillingRowsEquiv μ α).symm rows c =
+      (rows.val[c.val.1]'(lt_length_of_map_length_eq_rowLens rows.property c.property))[c.val.2]'
+        (lt_length_getElem_of_map_length_eq_rowLens rows.property c.property) := (rfl)
+
+/-- The rows of the filling with given rows are these rows. -/
+@[simp]
+theorem fillingRows_fillingRowsEquiv_symm
+    (rows : {rows : List (List α) // rows.map length = μ.rowLens}) :
+    fillingRows ((fillingRowsEquiv μ α).symm rows) = rows.val := by
+  rw [← fillingRowsEquiv_apply_coe, Equiv.apply_symm_apply]
+
+/-- A filling is determined by its rows. -/
+theorem fillingRows_injective : Function.Injective (fillingRows (μ := μ) (α := α)) := by
+  intro f g h
+  rwa [← fillingRowsEquiv_apply_coe, ← fillingRowsEquiv_apply_coe, Subtype.val_inj,
+    Equiv.apply_eq_iff_eq] at h
+
+/-- Two fillings have the same rows if and only if they are equal. -/
+@[simp]
+theorem fillingRows_inj {f g : ↥μ.cells → α} : fillingRows f = fillingRows g ↔ f = g :=
+  fillingRows_injective.eq_iff
+
+/-- The entries in the rows of a filling are its values on the cells, with multiplicity. -/
+theorem coe_flatten_fillingRows (f : ↥μ.cells → α) :
+    ((fillingRows f).flatten : Multiset α) = Finset.univ.val.map f := by
+  rw [← Finset.sum_multiset_map_singleton, ← μ.sigmaRowCellsEquiv.sum_comp, Fintype.sum_sigma,
+    ← Multiset.coe_join, fillingRows]
+  simp [Multiset.join, List.sum_ofFn, List.map_ofFn, Function.comp_def, Fin.univ_val_map]
+
+end YoungDiagram

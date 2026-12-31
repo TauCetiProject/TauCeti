@@ -35,6 +35,9 @@ Successive differences along a finite sequence sum to the difference of its endp
 including the empty edge sequence. Reversing every difference reverses the endpoint difference.
 The differences below an index `j` sum to the difference between `j` and `0`
 (`Fin.sum_filter_castSucc_lt_succ_sub_castSucc`).
+When `b ≤ a`, a product (sum) over the steps `k.castSucc → k.succ` from `a` to `b` is empty
+(`Fin.prod_filter_le_castSucc_and_succ_le_eq_one_of_le`, additively
+`Fin.sum_filter_le_castSucc_and_succ_le_eq_zero_of_le`).
 Sums over consecutive natural intervals along nondecreasing boundaries concatenate into
 the sum over the interval between the first and last boundaries (`Fin.sum_univ_sum_Ico`).
 Around a cycle, where the successor of the last index is the first one, the increments
@@ -260,6 +263,18 @@ theorem sum_filter_castSucc_lt_succ_sub_castSucc {G : Type*} [AddCommGroup G] {n
   refine cases ?_ (fun k ↦ ?_) j
   · simp
   · simpa only [castSucc_lt_succ_iff, ← Finset.filter_ge_eq_Iic] using sum_Iic_sub k f
+
+open Finset in
+/-- When `b ≤ a`, no `k : Fin n` has `a ≤ k.castSucc` and `k.succ ≤ b`, so a product over such
+`k` (the steps `k.castSucc → k.succ` from `a` to `b`) is `1`. -/
+@[to_additive /-- When `b ≤ a`, no `k : Fin n` has `a ≤ k.castSucc` and `k.succ ≤ b`, so a sum
+over such `k` (the steps `k.castSucc → k.succ` from `a` to `b`) is `0`. -/]
+theorem prod_filter_le_castSucc_and_succ_le_eq_one_of_le {M : Type*} [CommMonoid M] {n : ℕ}
+    {a b : Fin (n + 1)} (hba : b ≤ a) (g : Fin n → M) :
+    ∏ k : Fin n with a ≤ k.castSucc ∧ k.succ ≤ b, g k = 1 :=
+  prod_eq_one fun _ hk ↦
+    have hk := (mem_filter.mp hk).2
+    (castSucc_lt_succ.not_ge (hk.2.trans (hba.trans hk.1))).elim
 
 /-- Reversed successive differences telescope to the reversed endpoint difference. -/
 theorem sum_univ_castSucc_sub_succ {G : Type*} [AddCommGroup G] {n : ℕ}

@@ -109,8 +109,7 @@ private theorem null_pair {x : M} (hx : x ∈ U) :
 /-- The two gradients of a double null foliation are linearly independent. -/
 theorem linearIndependent_gradient {x : M} (hx : x ∈ U) :
     LinearIndependent ℝ ![g.gradient u x, g.gradient w x] :=
-  LinearMap.BilinForm.linearIndependent_pair_of_null (h.null_pair hx).1 (h.null_pair hx).2.1
-    (h.null_pair hx).2.2
+  LinearMap.BilinForm.linearIndependent_pair_of_null (h.null_pair hx).1 (h.null_pair hx).2.2
 
 /-- **The two differentials of a double null foliation are linearly independent.** -/
 theorem linearIndependent {x : M} (hx : x ∈ U) :

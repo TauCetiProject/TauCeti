@@ -89,7 +89,7 @@ an infinite type it vanishes when `p < 1`.
 
 A finite sum in `ℝ≥0∞` has only finitely many terms at least one, so for `0 ≤ p` the `p`-th power
 sum of the distances from a real family that is not bounded above to one that is bounded above is
-infinite.
+infinite. For the same reason a finite sum of natural numbers is a natural number.
 
 ## Main declarations
 
@@ -102,6 +102,7 @@ infinite.
   sum.
 * `ENNReal.tendsto_tsum_subtype_of_ne_top`: sums over sets which converge pointwise inside a set
   with finite sum converge.
+* `ENNReal.exists_tsum_eq_natCast`: a finite sum of natural numbers is a natural number.
 * `ENNReal.tsum_indicator_one`: summing the indicator of `s` with value one gives `s.encard`.
 * `ENNReal.tsum_ite_eq_div` factors a common divisor out of a sum omitting one index.
 * `ENNReal.le_one_add_tsum_pow_indicator`: `y ≤ 1 + ∑ₖ 2^k 1{2^k < y}`.
@@ -134,6 +135,7 @@ infinite.
   over the finite sets `B ∋ i, j`, then `∑_j c j ≤ ∑_{B ∋ i} (|B| - 1) e B`.
 * `ENNReal.tsum_pow_mul_le_of_le_mul_add`: summing a decay `aₖ₊₁ ≤ q (aₖ + bₖ)` against the
   weights `Mᵏ`, with `q M < 1`.
+* `ENNReal.tsum_le_add_of_add_le`: if `xₙ + uₙ₊₂ ≤ uₙ` for every `n`, then `∑ₙ xₙ ≤ u₀ + u₁`.
 * `ENNReal.add_tsum_sub_eq_of_antitone`: the decrements of an antitone sequence `b : ℕ → ℝ≥0∞`,
   together with its limit `L`, add up to `b 0`.
 * `ENNReal.add_tsum_sub_eq_of_monotone`: the increments of a monotone sequence `a : ℤ → ℝ≥0∞`
@@ -257,6 +259,19 @@ theorem ENNReal.tendsto_tsum_subtype_of_ne_top {α ι : Type*} {l : Filter α} {
   rw [← key hS₀]
   refine Tendsto.congr' (hB.mono fun u hu ↦ key hu) (ENNReal.tendsto_ofReal ?_)
   exact (ENNReal.summable_toReal hφ).tendsto_tsum_subtype (φ := fun s ↦ (φ s).toReal) hS hB
+
+/-- The sum of a family of natural numbers in `ℝ≥0∞` is a natural number if it is finite. -/
+theorem ENNReal.exists_tsum_eq_natCast {ι : Type*} {a : ι → ℝ≥0∞} (ha : ∀ i, ∃ n : ℕ, a i = n)
+    (hfin : ∑' i, a i ≠ ∞) : ∃ n : ℕ, ∑' i, a i = n := by
+  choose n hn using ha
+  -- Only finitely many terms are at least one, and the others vanish.
+  have hs := ENNReal.finite_const_le_of_tsum_ne_top hfin one_ne_zero
+  refine ⟨∑ i ∈ hs.toFinset, n i, ?_⟩
+  rw [tsum_eq_sum (s := hs.toFinset) fun i hi ↦ ?_, Nat.cast_sum]
+  · exact Finset.sum_congr rfl fun i _ ↦ hn i
+  · have hi' : a i < 1 := by simpa using hi
+    rw [hn, Nat.cast_lt_one] at hi'
+    rw [hn, hi', Nat.cast_zero]
 
 /-- Summing the indicator of a set with value one counts its elements. -/
 theorem ENNReal.tsum_indicator_one {β : Type*} (s : Set β) :
@@ -714,6 +729,25 @@ theorem ENNReal.tsum_pow_mul_le_of_le_mul_add {a b : ℕ → ℝ≥0∞} {q M : 
         gcongr
     _ = a 0 + q * M * ∑' k, M ^ k * b k + q * M * ∑ k ∈ Finset.range (K + 1), M ^ k * a k := by
         ring
+
+/-- **Two interleaved telescoping sums.** If `x n + u (n + 2) ≤ u n` for every `n`, then
+`∑ₙ xₙ ≤ u₀ + u₁`. -/
+theorem ENNReal.tsum_le_add_of_add_le {x u : ℕ → ℝ≥0∞} (h : ∀ n, x n + u (n + 2) ≤ u n) :
+    ∑' n, x n ≤ u 0 + u 1 := by
+  -- The even and the odd terms each telescope.
+  have hpart (j : ℕ) : ∑' k, x (2 * k + j) ≤ u j := by
+    refine ENNReal.tsum_le_of_sum_range_le fun K ↦ ?_
+    have hK : ∑ k ∈ Finset.range K, x (2 * k + j) + u (2 * K + j) ≤ u j := by
+      induction K with
+      | zero => simp
+      | succ K ih =>
+        have hstep := h (2 * K + j)
+        rw [show 2 * K + j + 2 = 2 * (K + 1) + j by ring] at hstep
+        rw [Finset.sum_range_succ, add_assoc]
+        exact (add_le_add le_rfl hstep).trans ih
+    exact le_self_add.trans hK
+  rw [← tsum_even_add_odd CompleteLattice.summable CompleteLattice.summable]
+  exact add_le_add (by simpa using hpart 0) (hpart 1)
 
 /-- **Telescoping series.** If `b : ℕ → ℝ≥0∞` is antitone and tends to `L`, then `L` together with
 the decrements `b k - b (k + 1)` adds up to `b 0`. No term needs to be finite. -/

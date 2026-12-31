@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCanonicalSpinor
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.ComplexLinear
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.AlmostComplex
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.NegativeHalfSpinor
 
 /-!
@@ -52,18 +53,9 @@ noncomputable section
 
 open Bundle Manifold Module CliffordAlgebra CliffordAlgebra.spinCGroup TauCeti
   TauCeti.CliffordAlgebra TauCeti.PrincipalBundle TauCeti.OrthonormalFrameBundle
-open TauCeti.ManifoldTotalSpace (fiberwiseMap)
 open scoped ContDiff Manifold InnerProductSpace RealInnerProductSpace
 
 local notation "hpos" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 4 0)
-local notation "SpinC" => spinCGroup (realCliffordForm 4 0) hpos
-
-local notation "EuclideanOrthogonal" =>
-  unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
-
-local notation "IO" => Unitary.model (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
-
-local notation "IC" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel 4) (𝓡 1)
 
 namespace TauCeti.OrthonormalFrameBundle
 
@@ -107,14 +99,16 @@ local notation "𝔰" => (canonicalSpinCStructure (F := EB) (E := fun x : B ↦ 
   (SmoothAlmostComplexStructure.tangentLinearIsometryEquiv_apply_apply _ hj) hJ₀ hF e h₀ h₂ :
     SpinCStructure EB (fun x : B ↦ TangentSpace IB x) 4)
 
+/-- The frame map of `𝔰` is smooth, abbreviated in this file. -/
+local notation "𝔥" =>
+  SmoothAlmostComplexStructure.contMDiff_fiberwiseMap_frameFiber_canonicalSpinCStructure
+    _ hj hJ₀ hF e h₀ h₂
+
 /-- The orientation of `T_x B` induced by the canonical `Spinᶜ` structure. -/
 local notation "o[" x "]" => OrthonormalFrameLift.fiberOrientation (𝔰 : SpinCStructure _ _ 4)
   (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x
 
 variable {oX : Manifold.Orientation IB B (Fin (2 + 2))}
-  [ContMDiffFiberBundle ∞ SpinC
-    (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-      (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).P IB IC]
   {A' : SmoothForm (IB.prod (𝓡 1))
     (ManifoldTotalSpace Circle (spinCDetCircleBundle 4 hpos
       (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
@@ -126,10 +120,6 @@ variable {JV : AlmostComplexStructure V}
     b.repr.symm ((J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) w))
 
 variable [T2Space B] [SigmaCompactSpace B]
-  (hs : ContMDiff (IB.prod IC) (IB.prod IO) ∞
-    (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal)
-      (canonicalSpinCStructure (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
-        (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂).frameFiber))
   (hjo : j.IsCompatibleOrientation oX) {u : o.HalfSpinModel hQ b ρ hρ 1}
   (hu : cliffordProjection o ρ JV.kahlerForm (toPositiveHalfSpinors o hQ b ρ hρ u) =
     toPositiveHalfSpinors o hQ b ρ hρ u)
@@ -151,12 +141,12 @@ theorem
     {φ : ∀ y, (𝔰).halfSpinorBundle o hQ b ρ hρ 1 y} {x : B}
     (hφ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (φ y)) x) :
-    (𝔰).gaugeFixedLinearizationHomotopy hs A' hjo 1 (√r • u₀)
+    (𝔰).gaugeFixedLinearizationHomotopy 𝔥 A' hjo 1 (√r • u₀)
         (j.covectorComplexStructure θ, fun y ↦ Complex.I • φ y) x =
-      (let L := (𝔰).gaugeFixedLinearizationHomotopy hs A' hjo 1 (√r • u₀) (θ, φ) x
+      (let L := (𝔰).gaugeFixedLinearizationHomotopy 𝔥 A' hjo 1 (√r • u₀) (θ, φ) x
        let F := rescaledDeformationComplexStructure (j.almostComplexStructureAt x) (L.1, L.2.1)
        (F.1, F.2, Complex.I • L.2.2)) := by
-  refine (𝔰).gaugeFixedLinearizationHomotopy_one_covectorComplexStructure_I_smul hs hjo θ
+  refine (𝔰).gaugeFixedLinearizationHomotopy_one_covectorComplexStructure_I_smul 𝔥 hjo θ
     (fun v ↦ ?_) hφ
   have h := cliffordMul_apply_apply_canonicalSpinor
     (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
@@ -179,9 +169,9 @@ theorem exists_forall_eq_zero_of_gaugeFixedLinearizationHomotopy_sqrt_smul_canon
       (φ : ∀ y, (𝔰).halfSpinorBundle o hQ b ρ hρ 1 y),
       ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1)) ∞
         (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (φ y)) →
-      (∀ x, (𝔰).gaugeFixedLinearizationHomotopy hs A' hjo t (√r • u₀) (θ, φ) x = 0) →
+      (∀ x, (𝔰).gaugeFixedLinearizationHomotopy 𝔥 A' hjo t (√r • u₀) (θ, φ) x = 0) →
         θ = 0 ∧ φ = 0 :=
-  (𝔰).exists_forall_eq_zero_of_gaugeFixedLinearizationHomotopy_sqrt_smul_eq_zero hs hjo hoX hW hA'
+  (𝔰).exists_forall_eq_zero_of_gaugeFixedLinearizationHomotopy_sqrt_smul_eq_zero 𝔥 hjo hoX hW hA'
     (contMDiff_canonicalSpinor (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)
       (j.tangentLinearIsometryEquiv_apply_apply hj) hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu)
     (canonicalSpinor_ne_zero (j.continuous_totalSpaceMk_tangentLinearIsometryEquiv hj)

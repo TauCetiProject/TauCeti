@@ -7,9 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.MatrixCoefficients
 public import TauCeti.RepresentationTheory.Smooth.Admissible
-public import TauCeti.RepresentationTheory.Smooth.Averaging
+public import TauCeti.RepresentationTheory.Smooth.Averaging.FinitelyGenerated
 public import TauCeti.RepresentationTheory.Smooth.Dual.Basic
-import TauCeti.RepresentationTheory.FinitelyGenerated
+import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.RepresentationTheory.Smooth.CentralCharacter
 import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
 import TauCeti.Topology.LocallyConstant.Compact
@@ -57,6 +57,8 @@ admissible.
   finitely generated compact representation fixed by `K` form a finite-dimensional space.
 * `Representation.HasCompactMatrixCoefficients.isAdmissible`: a finitely generated compact
   representation is admissible.
+* `HasCompactMatrixCoefficientsModCenter.finiteDimensional_span_smoothAverage_of_scalar`:
+  the averaged orbit of a central eigenvector spans a finite-dimensional space.
 * `Representation.HasCompactMatrixCoefficientsModCenter.isAdmissible_of_scalar`: under the
   same cofinality hypothesis, a finitely generated representation compact modulo the centre
   is admissible if the centre acts by scalars.
@@ -95,7 +97,7 @@ admissible.
 public section
 
 open Function Module Set
-open scoped MonoidAlgebra
+open scoped MonoidAlgebra Pointwise
 
 namespace Representation
 
@@ -285,11 +287,7 @@ private theorem finiteDimensional_span_smoothAverage_of_support [IsSmooth ρ]
   -- Take a basis `b` of the span consisting of values of `φ`, and a linear form `l` equal to `1`
   -- on `b`. The coefficient of `l ∘ e_K` is nonzero wherever `φ` takes a value in `b`.
   obtain ⟨b, hb, hspan, hli⟩ := exists_linearIndependent k (range φ)
-  obtain ⟨l, hl⟩ := ((Basis.span hli).constr k fun _ ↦ (1 : k)).exists_extend
-  have hl1 (x : V) (hx : x ∈ range ((↑) : b → V)) : l x = 1 := by
-    obtain ⟨i, rfl⟩ := hx
-    have h := (Basis.span hli).constr_basis k (fun _ ↦ (1 : k)) i
-    rwa [← hl, LinearMap.comp_apply, Submodule.subtype_apply, Basis.span_apply] at h
+  obtain ⟨l, hl1⟩ := Module.exists_dual_forall_apply_eq_one hli.linearIndepOn_id
   obtain ⟨t, ht, hmem⟩ := h _ (ρ.comp_smoothAverage_mem_smoothVectors_dual K hK l)
   have := FiniteDimensional.span_of_finite k ht
   rw [← hspan]
@@ -300,46 +298,6 @@ private theorem finiteDimensional_span_smoothAverage_of_support [IsSmooth ρ]
   refine ⟨ρ g v, hmem g ?_, rfl⟩
   rw [mem_support, matrixCoefficient_apply, LinearMap.comp_apply]
   exact (hl1 _ ⟨⟨_, hx⟩, rfl⟩).trans_ne one_ne_zero
-
-/-- For a finitely generated smooth representation, finite-dimensional averaged orbit spans
-give finite-dimensional invariants under a compact open subgroup of invertible pro-order. -/
-private theorem finiteDimensional_invariants_of_span_smoothAverage [IsSmooth ρ]
-    [Module.Finite k[G] ρ.asModule] (K : OpenSubgroup G) [CompactSpace K]
-    (hK : TauCeti.HasUnitProOrder k K)
-    (hfin : ∀ v : V, FiniteDimensional k (Submodule.span k
-      (range fun g ↦ smoothAverage (ρ.comp (K : Subgroup G).subtype) hK (ρ g v)))) :
-    FiniteDimensional k (invariants (ρ.comp (K : Subgroup G).subtype)) := by
-  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := k[G]) (M := ρ.asModule)
-  -- `V` is spanned by the translates of the generators, so `V^K = e_K V` is spanned by the
-  -- averages of these translates.
-  have h : invariants (ρ.comp (K : Subgroup G).subtype) = ⨆ v ∈ s, Submodule.span k (range
-      fun g ↦ smoothAverage (ρ.comp (K : Subgroup G).subtype) hK
-        (ρ g (ρ.asModuleEquiv v))) := by
-    rw [← range_smoothAverage (ρ.comp (K : Subgroup G).subtype) hK, LinearMap.range_eq_map]
-    rw [← ρ.span_biUnion_range_apply_eq_top hs, Submodule.map_span, image_iUnion₂,
-      Submodule.span_iUnion₂]
-    refine biSup_congr fun v _ ↦ congrArg _ ?_
-    simp only [← range_comp, Function.comp_def]
-  have hfg : (invariants (ρ.comp (K : Subgroup G).subtype)).FG :=
-    h ▸ Submodule.fg_biSup s _ fun v _ ↦ Module.Finite.iff_fg.1
-      (hfin (ρ.asModuleEquiv v))
-  exact Module.Finite.iff_fg.2 hfg
-
-omit [SeparatelyContinuousMul G] in
-/-- It suffices to check finite dimension on compact open subgroups of invertible pro-order
-when these form a neighbourhood basis of the identity. -/
-private theorem isAdmissible_of_finiteDimensional_invariants [IsSmooth ρ]
-    (hG : TauCeti.HasCofinalUnitProOrder k G)
-    (hfin : ∀ (K : OpenSubgroup G) [CompactSpace K], TauCeti.HasUnitProOrder k K →
-      FiniteDimensional k (invariants (ρ.comp (K : Subgroup G).subtype))) : IsAdmissible ρ := by
-  refine .of_forall_le (p := fun K : OpenSubgroup G ↦
-    IsCompact (K : Set G) ∧ TauCeti.HasUnitProOrder k K) (U := fun K ↦ K) (fun U _ ↦ ?_) ?_
-  · obtain ⟨K, hKc, hK, hKU⟩ := hG.exists_openSubgroup_subset U.mem_nhds_one
-    exact ⟨K, ⟨hKc, hK⟩, hKU⟩
-  · rintro K ⟨hKc, hK⟩
-    have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
-    have := hfin K hK
-    infer_instance
 
 namespace HasCompactMatrixCoefficients
 
@@ -394,8 +352,10 @@ compact open subgroups of `G` of invertible pro-order form a neighbourhood basis
 applies to every irreducible compact representation. -/
 theorem isAdmissible [HasCompactMatrixCoefficients ρ] [Module.Finite k[G] ρ.asModule]
     (hG : TauCeti.HasCofinalUnitProOrder k G) : IsAdmissible ρ := by
-  exact isAdmissible_of_finiteDimensional_invariants hG fun K _ hK ↦
-    finiteDimensional_invariants K hK
+  apply IsAdmissible.of_hasBasis (U := fun U : OpenSubgroup G ↦ U.toSubgroup) hG.hasBasis_nhds_one
+  rintro K ⟨hKc, hK⟩
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
+  exact finiteDimensional_invariants K hK
 
 end HasCompactMatrixCoefficients
 
@@ -403,41 +363,41 @@ namespace HasCompactMatrixCoefficientsModCenter
 
 variable [HasCompactMatrixCoefficientsModCenter ρ]
 
-/-- If the centre acts by scalars on a representation compact modulo the centre, each
-orbit spans a finite-dimensional space after averaging over a compact open subgroup of
-invertible pro-order. -/
+/-- For a central eigenvector of a representation compact modulo the centre, the averaged orbit
+spans a finite-dimensional space for each compact open subgroup of invertible pro-order. -/
 theorem finiteDimensional_span_smoothAverage_of_scalar
-    (hz : ∀ z ∈ Subgroup.center G, ∃ c : k, ∀ w, ρ z w = c • w)
-    (K : OpenSubgroup G) [CompactSpace K] (hK : TauCeti.HasUnitProOrder k K) (v : V) :
+    (K : OpenSubgroup G) [CompactSpace K] (hK : TauCeti.HasUnitProOrder k K) (v : V)
+    (hz : ∀ z ∈ Subgroup.center G, ∃ c : k, ρ z v = c • v) :
     FiniteDimensional k (Submodule.span k
       (range fun g ↦ smoothAverage (ρ.comp (K : Subgroup G).subtype) hK (ρ g v))) := by
   refine finiteDimensional_span_smoothAverage_of_support K hK v fun l hl ↦ ?_
   have hc := isCompact_closure_image_support_matrixCoefficient hl v
-  let q : G → G ⧸ Subgroup.center G := QuotientGroup.mk
-  -- The images of the open fibres of the orbit map cover the central quotient.
-  let U := fun w : V ↦ q '' {g | ρ g v = w}
-  have ho : ∀ w, IsOpen (U w) := fun w ↦
-    QuotientGroup.isOpenMap_coe _ ((ρ.isLocallyConstant_orbit v).isOpen_fiber w)
-  obtain ⟨t, ht⟩ := hc.elim_finite_subcover U ho fun x _ ↦ by
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-    exact mem_iUnion.2 ⟨ρ g v, g, rfl, rfl⟩
-  refine ⟨t, t.finite_toSet, fun g hg ↦ ?_⟩
-  obtain ⟨w, hw, y, hy, he⟩ := mem_iUnion₂.1 (ht (subset_closure (mem_image_of_mem q hg)))
+  have : WeaklyLocallyCompactSpace G := ⟨fun g ↦
+    ⟨g • (K : Set G), (isCompact_iff_compactSpace.2 ‹CompactSpace K›).smul g,
+      smul_mem_nhds_self.2 K.mem_nhds_one⟩⟩
+  obtain ⟨L, hL, hcover⟩ := QuotientGroup.exists_isCompact_subset_image_mk hc
+  refine ⟨(fun g ↦ ρ g v) '' L, (ρ.isLocallyConstant_orbit v).finite_image_of_isCompact hL,
+    fun g hg ↦ ?_⟩
+  obtain ⟨y, hy, he⟩ := hcover (subset_closure (mem_image_of_mem _ hg))
   obtain ⟨c, h⟩ := hz (y⁻¹ * g) (QuotientGroup.eq.1 he)
-  have heq : ρ g v = c • w := calc
+  have heq : ρ g v = c • ρ y v := calc
     _ = ρ y (ρ (y⁻¹ * g) v) := by rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
-    _ = c • w := by rw [h, map_smul, (hy : ρ y v = w)]
+    _ = c • ρ y v := by rw [h, map_smul]
   rw [heq]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span hw)
+  exact Submodule.smul_mem _ _ (Submodule.subset_span (mem_image_of_mem _ hy))
 
 /-- A finitely generated representation compact modulo the centre with scalar central action
 is admissible if compact open subgroups of invertible pro-order form a basis at the identity. -/
 theorem isAdmissible_of_scalar [Module.Finite k[G] ρ.asModule]
     (hG : TauCeti.HasCofinalUnitProOrder k G)
     (hz : ∀ z ∈ Subgroup.center G, ∃ c : k, ∀ w, ρ z w = c • w) : IsAdmissible ρ := by
-  refine isAdmissible_of_finiteDimensional_invariants hG fun K _ hK ↦ ?_
+  apply IsAdmissible.of_hasBasis (U := fun U : OpenSubgroup G ↦ U.toSubgroup) hG.hasBasis_nhds_one
+  rintro K ⟨hKc, hK⟩
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
   exact finiteDimensional_invariants_of_span_smoothAverage K hK
-    (finiteDimensional_span_smoothAverage_of_scalar hz K hK)
+    (fun v ↦ finiteDimensional_span_smoothAverage_of_scalar K hK v fun z hz' ↦ by
+      obtain ⟨c, hc⟩ := hz z hz'
+      exact ⟨c, hc v⟩)
 
 /-- An irreducible representation compact modulo the centre over an uncountable algebraically
 closed field is admissible if every open subgroup has countable index and compact open

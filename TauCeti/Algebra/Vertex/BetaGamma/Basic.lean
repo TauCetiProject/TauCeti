@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Basic
 public import TauCeti.Algebra.MvPolynomial.PDeriv
 public import Mathlib.RingTheory.Derivation.Lie
 public import TauCeti.Algebra.Vertex.Reconstruction
+import TauCeti.Algebra.MvPolynomial.EulerOperator
+import TauCeti.RingTheory.MvPolynomial.Harmonic
 
 /-!
 # The polynomial beta-gamma vertex algebra
@@ -41,6 +43,9 @@ with beta-beta and gamma-gamma products regular
 
 ## Main results
 
+* `TauCeti.BetaGamma.pderiv_inr_rename_inr_zero` and
+  `TauCeti.BetaGamma.pderiv_inl_rename_inr_zero`: derivatives of polynomials in the gamma
+  variables of level zero.
 * `TauCeti.BetaGamma.betaMode_gammaMode_sub_gammaMode_betaMode`: the Weyl relations.
 * `TauCeti.BetaGamma.ncoeff_natCast_betaField_apply`,
   `TauCeti.BetaGamma.ncoeff_natCast_gammaField_apply` and their negative-mode companions: the
@@ -49,6 +54,9 @@ with beta-beta and gamma-gamma products regular
   with the gamma field.
 * `TauCeti.BetaGamma.ncoeff_natCast_normalOrder_gammaField_betaField_apply`: the nonnegative
   modes of the current `:γ_a β_b:`.
+* `TauCeti.BetaGamma.exists_eq_C_iff_forall_ncoeff_apply_eq_zero`: over a ring with torsion-free
+  additive group, the scalar multiples of the vacuum are the states killed by the nonnegative beta
+  modes and by the zero modes of the currents `:γ_a β_a:`.
 * `TauCeti.BetaGamma.formalVertexAxioms_field_X_inl_zero`,
   `TauCeti.BetaGamma.formalVertexAxioms_field_X_inr_zero`: the creation states of a pair have
   the beta and gamma fields of that pair.
@@ -80,6 +88,28 @@ open scoped VertexOperator
 namespace TauCeti.BetaGamma
 
 open MvPolynomial
+
+section Functions
+
+variable {ι R : Type*} [CommSemiring R]
+
+local notation "γ" => rename (R := R) (fun i : ι ↦ ((i, Sum.inr 0) : ι × (ℕ ⊕ ℕ)))
+
+/-- Only gamma variables of level zero contribute to the derivative of a function. -/
+@[simp] theorem pderiv_inr_rename_inr_zero (a : ι) (q : MvPolynomial ι R) (n : ℕ) :
+    pderiv (a, Sum.inr n) (γ q) = if n = 0 then γ (pderiv a q) else 0 := by
+  split_ifs with h
+  · subst n
+    exact pderiv_rename (f := fun i : ι ↦ ((i, Sum.inr 0) : ι × (ℕ ⊕ ℕ)))
+      (fun _ _ h ↦ (Prod.mk.inj h).1) _ _
+  · exact pderiv_rename_eq_zero_of_notMem_range (by simp [Ne.symm h]) _
+
+/-- A function of the level-zero gamma variables is independent of every beta variable. -/
+@[simp] theorem pderiv_inl_rename_inr_zero (a : ι) (q : MvPolynomial ι R) (n : ℕ) :
+    pderiv (a, Sum.inl n) (γ q) = 0 :=
+  pderiv_rename_eq_zero_of_notMem_range (by simp) _
+
+end Functions
 
 variable {ι R : Type*} [CommRing R]
 
@@ -588,6 +618,44 @@ theorem ncoeff_natCast_derivative_gammaField_apply (a : ι) (n : ℕ)
       LinearMap.smul_apply, ncoeff_natCast_gammaField_apply, smul_neg, ← neg_smul,
       ← Int.cast_smul_eq_zsmul R]
     simp
+
+/-! ### The vacuum line -/
+
+/-- **The vacuum line of the beta-gamma system.** Over a ring with torsion-free additive group
+(`HasUniqueDiv`), a state is a scalar multiple of the vacuum exactly when it is annihilated by the
+nonnegative modes of every beta field and by the zero mode of every current `:γ_a(z) β_a(z):`.
+The nonnegative beta modes differentiate in the gamma variables, and on a state without gamma
+variables of the pair `a` the zero mode of `:γ_a β_a:` is minus the Euler operator of the beta
+variables of `a`. -/
+theorem exists_eq_C_iff_forall_ncoeff_apply_eq_zero [HasUniqueDiv R]
+    {p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R} :
+    (∃ c : R, p = C c) ↔
+      (∀ (a : ι) (n : ℕ), ((betaField (R := R) a)[[(n : ℤ)]]) p = 0) ∧
+        ∀ a : ι, ((VertexOperator.normalOrder (gammaField a) (betaField a))[[(0 : ℤ)]]) p = 0 := by
+  simp only [ncoeff_natCast_betaField_apply]
+  refine ⟨?_, fun ⟨hβ, hJ⟩ ↦ forall_pderiv_eq_zero_iff.mp ?_⟩
+  · rintro ⟨c, rfl⟩
+    refine ⟨fun a n ↦ pderiv_C, fun a ↦ ?_⟩
+    rw [← Nat.cast_zero, ncoeff_natCast_normalOrder_gammaField_betaField_apply a a 0 _ (P := 0)
+      (Q := 0) (fun i _ ↦ pderiv_C) (fun i _ ↦ pderiv_C)]
+    simp
+  · rintro ⟨a, k | k⟩
+    swap
+    · exact hβ a k
+    -- Only the beta variables of `a` below some level `Q` occur in `p`, and the zero mode of
+    -- `:γ_a β_a:` is minus their Euler operator, which kills no polynomial involving them.
+    obtain ⟨Q, hQ⟩ := exists_forall_pderiv_eq_zero p fun i ↦ Sum.elim id (fun _ ↦ 0) i.2
+    have hQ' (i : ℕ) (hi : Q ≤ i) : pderiv (a, Sum.inl i) p = 0 := hQ _ (by simpa using hi)
+    by_cases hk : Q ≤ k
+    · exact hQ' k hk
+    have h := hJ a
+    rw [← Nat.cast_zero, ncoeff_natCast_normalOrder_gammaField_betaField_apply a a 0 p (P := 0)
+      (fun i _ ↦ hβ a _) hQ'] at h
+    refine (sum_X_mul_pderiv_eq_zero_iff (s := (Finset.range Q).map
+      (Function.Embedding.inl.trans (Function.Embedding.sectR a (ℕ ⊕ ℕ))))).mp ?_ _
+        (by simpa using not_le.mp hk)
+    rw [Finset.sum_map]
+    simpa using h
 
 /-! ### The beta-gamma vertex algebra -/
 

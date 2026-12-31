@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.AutomaticSmoothness
 public import TauCeti.Geometry.Lie.Faithfulness
+import TauCeti.Geometry.Lie.Exponential.Generation
 
 /-!
 # The Lie functor on continuous homomorphisms
@@ -125,6 +126,16 @@ theorem map_lieExp (f : G →ₜ* G') (X : LeftInvariantDerivation I G) :
   rw [lieMap, ← ContinuousMonoidHom.coe_toContMDiffMonoidMorphism
     (I := I) (I' := I') f]
   exact _root_.map_lieExp (f.toContMDiffMonoidMorphism I I') X
+
+/-- Continuous homomorphisms with the same Lie map agree on the identity component. -/
+theorem eqOn_connectedComponentOfOne_of_lieMap_eq [IsTopologicalGroup G] {f g : G →ₜ* G'}
+    (h : lieMap (I := I) (I' := I') f = lieMap (I := I) (I' := I') g) :
+    Set.EqOn f g (Subgroup.connectedComponentOfOne G) := by
+  have := I.t2Space_of_lieGroup (G := G) ∞
+  rw [← TauCeti.closure_range_lieExp_eq_connectedComponentOfOne (I := I)]
+  refine MonoidHom.eqOn_closure (f := f.toMonoidHom) (g := g.toMonoidHom) ?_
+  rintro _ ⟨X, rfl⟩
+  exact (f.map_lieExp (I' := I') X).trans (by rw [h]; exact (g.map_lieExp X).symm)
 
 /-- The Lie map is injective on continuous homomorphisms out of a preconnected Lie group. -/
 @[grind inj]
