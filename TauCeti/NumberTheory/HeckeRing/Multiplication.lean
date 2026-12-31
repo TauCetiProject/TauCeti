@@ -29,12 +29,16 @@ Vendored from mathlib4 PR
 
 ## Main results
 
+* `HeckeCosetModule.mul_single_one_single_one`: the convolution of two unit basis elements is
+  their sum of structure constants.
 * `HeckeCosetModule.single_mul_single`: the product of two basis elements.
 * `HeckeCosetModule.mul_apply_eq_sum`: the coefficients of a product, expanded along the support
   of the left factor.
 * `HeckeCosetModule.exists_mul_eq_of_mul_apply_ne_zero`: an element of a double coset in the
   support of a convolution product is a product of elements of double cosets in the supports of the
   factors — stated for three subgroups and `mul`.
+* `HeckeCosetModule.mul_single_single_eq_single_of_mulMap_eq`: when every pair lands in
+  `D₃`, the product of the unit basis elements is supported there with the cast multiplicity.
 * `HeckeCosetModule.mul_single_single_of_mulMap_eq`: when the coset decomposition of `D₁ · D₂`
   multiplies into a single coset `D₃` with multiplicity at most one, `[D₁] · [D₂] = [D₃]` —
   stated for three subgroups and `mul`, so it covers the bimodule case, not only the ring.
@@ -70,8 +74,7 @@ noncomputable def structureConstants (H₁ H₂ H₃ : Subgroup G) [IsHeckeTripl
 
 /-- **The structure constants collapse to one basis element when the multiplicity does.** Given
 that the multiplicity at `D` is one and vanishes at every other coset, `g₁ * g₂` has `D`'s basis
-element for its structure constants. Every "a product of basis elements is again a basis
-element" result in this development reduces to supplying these two facts. -/
+element for its structure constants. -/
 lemma structureConstants_eq_single [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃]
     {g₁ g₂ : Δ} {D : HeckeCoset Δ H₁ H₃}
     (hone : multiplicity H₁ H₂ H₃ (g₁ : G) (g₂ : G) (D.rep : G) = 1)
@@ -123,6 +126,13 @@ lemma mul_single_single [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃
   · simp
   · rw [sum_single_index] <;> simp
 
+/-- The convolution of two basis elements with unit coefficients gives the structure constants. -/
+lemma mul_single_one_single_one [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃]
+    (D₁ : HeckeCoset Δ H₁ H₂) (D₂ : HeckeCoset Δ H₂ H₃) :
+    mul R (single R D₁ 1) (single R D₂ 1) =
+      structureConstants R H₁ H₂ H₃ D₁.rep D₂.rep := by
+  rw [mul_single_single, one_smul, one_smul]
+
 /-- The coefficients of a convolution product, expanded along the support of the left factor:
 the coefficient of `E` in `f * g` is `∑_D f(D) · ([D] * g)(E)`. -/
 lemma mul_apply_eq_sum [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃]
@@ -168,14 +178,30 @@ theorem exists_mul_eq_of_mul_apply_ne_zero [IsHeckeTriple Δ H₁ H₂] [IsHecke
   · rw [HeckeCoset.toSet_eq_doubleCoset_rep]
     exact (mul_mem_doubleCoset_iff_right (mul_mem hk hb)).2 (mem_doubleCoset_self H₂ H₃ _)
 
+/-- If every pair in the coset decomposition of `D₁ · D₂` lands in `D₃`, the convolution of
+the two unit basis elements is the single term at `D₃` with its multiplicity cast to `R`. -/
+lemma mul_single_single_eq_single_of_mulMap_eq [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃]
+    (D₁ : HeckeCoset Δ H₁ H₂) (D₂ : HeckeCoset Δ H₂ H₃) (D₃ : HeckeCoset Δ H₁ H₃)
+    (hmulMap : ∀ p, HeckeCoset.mulMap H₁ H₂ H₃ D₁.rep D₂.rep p = D₃) :
+    mul R (single R D₁ 1) (single R D₂ 1) =
+      single R D₃ (multiplicity H₁ H₂ H₃ (D₁.rep : G) (D₂.rep : G) (D₃.rep : G) : R) := by
+  classical
+  rw [mul_single_one_single_one, ← structureConstants_apply R D₁.rep D₂.rep D₃]
+  have hs : (structureConstants R H₁ H₂ H₃ D₁.rep D₂.rep).support ⊆ {D₃} :=
+    (support_structureConstants_subset R D₁.rep D₂.rep).trans
+      (Finset.image_subset_iff.mpr fun p _ ↦ Finset.mem_singleton.mpr (hmulMap p))
+  -- The wrapper's single is opaque here. Summing the raw singleton in the wrapper basis
+  -- converts it to the corresponding basis element, even if its coefficient is zero.
+  refine (sum_single R _).symm.trans ?_
+  conv_lhs => rw [Finsupp.support_subset_singleton.mp hs]
+  exact Finsupp.sum_single_index (single_zero R D₃)
+
 /-- **The single-basis-element product criterion.** If every pair in the coset decomposition of
 `D₁ · D₂` multiplies into the single double coset `D₃`, and `D₃` occurs there with multiplicity
 at most one, then the product of the two basis elements is the third basis element.
 
-Stated at the natural level of the convolution: three subgroups and `mul R`, so it applies to
-the whole `HeckeCosetModule` bimodule API and not only to the ring case `H₁ = H₂ = H₃`. This is
-the structure-constant computation shared by every "a product of basis elements is again a
-basis element" result; only the two hypotheses vary between them. -/
+This criterion applies to three subgroups and uses `mul R`. The coefficient formula is
+`mul_single_single_eq_single_of_mulMap_eq`. -/
 lemma mul_single_single_of_mulMap_eq [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃]
     (D₁ : HeckeCoset Δ H₁ H₂) (D₂ : HeckeCoset Δ H₂ H₃) (D₃ : HeckeCoset Δ H₁ H₃)
     (hmulMap : ∀ p, HeckeCoset.mulMap H₁ H₂ H₃ D₁.rep D₂.rep p = D₃)
@@ -186,17 +212,8 @@ lemma mul_single_single_of_mulMap_eq [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple
     rw [← HeckeCoset.mem_image_mulMap_iff]
     simp only [Finset.mem_image, Finset.mem_univ, true_and]
     exact ⟨(Classical.arbitrary _, Classical.arbitrary _), hmulMap _⟩
-  have hzero : ∀ A : HeckeCoset Δ H₁ H₃, D₃ ≠ A →
-      multiplicity H₁ H₂ H₃ (D₁.rep : G) (D₂.rep : G) (A.rep : G) = 0 := by
-    intro A hA
-    by_contra h0
-    refine hA ?_
-    have hmem := (HeckeCoset.mem_image_mulMap_iff _ _ A).mpr h0
-    simp only [Finset.mem_image, Finset.mem_univ, true_and] at hmem
-    obtain ⟨p, hp⟩ := hmem
-    rw [← hp, hmulMap p]
-  have hSC := structureConstants_eq_single R (D := D₃) (by omega) hzero
-  rw [mul_single_single, hSC, smul_single_one, smul_single_one]
+  have hone : multiplicity H₁ H₂ H₃ (D₁.rep : G) (D₂.rep : G) (D₃.rep : G) = 1 := by omega
+  rw [mul_single_single_eq_single_of_mulMap_eq R D₁ D₂ D₃ hmulMap, hone, Nat.cast_one]
 
 /-- The convolution product distributes over addition on the right. -/
 lemma mul_add [IsHeckeTriple Δ H₁ H₂] [IsHeckeTriple Δ H₂ H₃]

@@ -44,13 +44,23 @@ variable (K : ∀ i, Subgroup (G i))
 /-- The morphism from the pair of the product to the product of the individual pairs.
 Its two components identify the product subgroup and the complexified Lie algebra
 with the corresponding products. -/
-@[expose, simps compact lie]
 def ofLieGroups : ProductHom
     ((complexAd (ModelWithCorners.pi I) (∀ i, G i)).comp (Subgroup.pi Set.univ K).subtype)
     (fun i ↦ (complexAd (I i) (G i)).comp (K i).subtype) where
   compact := (Subgroup.piEquiv K).toMonoidHom
   lie := (baseChangeGroupLieAlgebraPiEquiv ℂ I G).toLieHom
   map_ad g X i := by simp
+
+-- Parentheses suppress automatic defeq inference, so the body of ofLieGroups stays hidden.
+@[simp]
+theorem ofLieGroups_compact :
+    (ofLieGroups I G K).compact = (Subgroup.piEquiv K).toMonoidHom :=
+  (rfl)
+
+@[simp]
+theorem ofLieGroups_lie :
+    (ofLieGroups I G K).lie = (baseChangeGroupLieAlgebraPiEquiv ℂ I G).toLieHom :=
+  (rfl)
 
 end GKModule.ProductHom
 

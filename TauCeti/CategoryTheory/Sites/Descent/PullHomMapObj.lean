@@ -36,6 +36,11 @@ the whole family of morphisms of a `CategoryTheory.Pseudofunctor.DescentData` al
 covering families, whereas here a single local morphism `pullHom φ k` is restricted, with no
 family or cover in the statement.
 
+Further restriction in `CategoryTheory.Pseudofunctor.pullHom_pullHomMapObj` keeps the base
+`X₁` fixed. A second change of base along `g' : X₂ ⟶ X₁` replaces `g^* M` and `g^* N` by their
+pullbacks along `g'`. Comparing these with the pullbacks along `g' ≫ g` requires a comparison
+isomorphism at each endpoint of the local morphism.
+
 ## Main declarations
 
 * `CategoryTheory.Pseudofunctor.pullHomMapObj`: the restriction of `φ` along `k`, read on the
@@ -43,6 +48,9 @@ family or cover in the statement.
 * `CategoryTheory.Pseudofunctor.pullHomMapObjIso`: the same construction for an isomorphism `φ`.
 * `CategoryTheory.Pseudofunctor.pullHom_pullHomMapObj`: restricting it further along `h` is
   restricting `φ` along `h ≫ k`.
+* `CategoryTheory.Pseudofunctor.pullHomMapObj_map`: the formula for a morphism from the base.
+* `CategoryTheory.Pseudofunctor.pullHomMapObj_comp_map_mapComp'_hom`: compatibility with successive
+  changes of base.
 -/
 
 public section
@@ -107,6 +115,14 @@ lemma pullHomMapObj_id (k : Q ⟶ P) (a : Q ⟶ X₁) (ha : k ≫ f₁ = a ≫ g
     pullHomMapObj g (𝟙 ((F.map f₁.op.toLoc).toFunctor.obj M)) k a a ha ha = 𝟙 _ := by
   simp [pullHomMapObj]
 
+/-- Restricting a morphism pulled back from the base and reading it over the new base
+gives the iterated pullback of that morphism. -/
+@[simp]
+lemma pullHomMapObj_map (φ : M ⟶ N) (k : Q ⟶ P) (a : Q ⟶ X₁) (ha : k ≫ f₁ = a ≫ g) :
+    pullHomMapObj g ((F.map f₁.op.toLoc).toFunctor.map φ) k a a ha ha =
+      (F.map a.op.toLoc).toFunctor.map ((F.map g.op.toLoc).toFunctor.map φ) := by
+  rw [pullHomMapObj_def, pullHom_map, mapComp'_naturality_1]
+
 /-- Reading on a pulled-back object the restriction along `k` of a restriction along `k₀` is
 reading the restriction along `k ≫ k₀`. -/
 @[simp]
@@ -136,6 +152,40 @@ lemma pullHom_pullHomMapObj
     pullHom_comp _ _ h _ ((h ≫ b) ≫ g) _ (by simp) (by simp) rfl,
     pullHom_mapComp'_inv (hk := rfl), pullHom_mapComp'_hom (hk := rfl), pullHom_pullHom,
     pullHomMapObj]
+
+/-- Changing base twice on a local morphism agrees with changing base along the composite,
+up to the comparison isomorphisms of the pseudofunctor at the two endpoints. -/
+@[reassoc]
+lemma pullHomMapObj_comp_map_mapComp'_hom
+    (φ : (F.map f₁.op.toLoc).toFunctor.obj M ⟶ (F.map f₂.op.toLoc).toFunctor.obj N)
+    (k : Q ⟶ P) (a b : Q ⟶ X₁) (ha : k ≫ f₁ = a ≫ g) (hb : k ≫ f₂ = b ≫ g)
+    {X₂ R : C} (g' : X₂ ⟶ X₁) (l : R ⟶ Q) (a' b' : R ⟶ X₂)
+    (ha' : l ≫ a = a' ≫ g') (hb' : l ≫ b = b' ≫ g') :
+    pullHomMapObj (g' ≫ g) φ (l ≫ k) a' b' (by rw [Category.assoc, ha, ← Category.assoc,
+      ha', Category.assoc]) (by rw [Category.assoc, hb, ← Category.assoc, hb', Category.assoc]) ≫
+        (F.map b'.op.toLoc).toFunctor.map
+          ((F.mapComp' g.op.toLoc g'.op.toLoc (g' ≫ g).op.toLoc).hom.toNatTrans.app N) =
+      (F.map a'.op.toLoc).toFunctor.map
+          ((F.mapComp' g.op.toLoc g'.op.toLoc (g' ≫ g).op.toLoc).hom.toNatTrans.app M) ≫
+        pullHomMapObj g' (pullHomMapObj g φ k a b ha hb) l a' b' ha' hb' := by
+  rw [pullHomMapObj_def g',
+    pullHom_pullHomMapObj g φ k a b ha hb l (a' ≫ g') (b' ≫ g') ha' hb']
+  rw [pullHomMapObj_def (g' ≫ g), pullHomMapObj_def g]
+  -- Expand the comparison at each end of the single base change.
+  simp only [Category.assoc]
+  rw [F.mapComp'₀₂₃_inv_app g.op.toLoc g'.op.toLoc a'.op.toLoc (g' ≫ g).op.toLoc
+    (a' ≫ g').op.toLoc (a' ≫ g' ≫ g).op.toLoc rfl rfl rfl]
+  rw [← F.mapComp'₀₁₃_hom_comp_whiskerLeft_mapComp'_hom_app g.op.toLoc g'.op.toLoc b'.op.toLoc
+    (g' ≫ g).op.toLoc (b' ≫ g').op.toLoc (b' ≫ g' ≫ g).op.toLoc rfl rfl
+    (by simp [← Quiver.Hom.comp_toLoc, ← op_comp])]
+  simp only [Category.assoc]
+  -- Reassociate the endpoints together with the proofs indexing the comparisons and pullHom.
+  generalize_proofs
+  rename_i ca ha'' hb'' cb
+  revert ca ha'' hb'' cb
+  rw [Category.assoc a' g' g, Category.assoc b' g' g]
+  intros
+  rfl
 
 /-- The restriction of an isomorphism `e : f₁^* M ≅ f₂^* N` along `k`, read on the pullbacks of
 `M` and `N` along `g`: the isomorphism `a^* (g^* M) ≅ b^* (g^* N)` with components

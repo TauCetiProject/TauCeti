@@ -85,6 +85,29 @@ theorem isSheaf_positiveLoopGroup_fpqcTopology :
     ((isSheaf_iff_isSheaf_of_type _ _).mp
       (CommAlgCat.isSheaf_powerSeries_fpqcTopology k)).comp_pointsFunctor H
 
+noncomputable section
+
+/-- The fpqc group sheaf of loops, lifted to the universe of the Grassmannian. -/
+@[expose] def loopGroupSheaf : Sheaf (CommAlgCat.fpqcTopology k) GrpCat.{max (u + 1) v} where
+  obj := (unopUnop _ ⋙ loopGroup k H) ⋙ GrpCat.uliftFunctor.{u + 1}
+  property := Presheaf.isSheaf_of_isSheaf_comp _ _ (forget GrpCat)
+    (Presheaf.isSheaf_comp_of_isSheaf _ _ uliftFunctor (isSheaf_loopGroup_fpqcTopology k H))
+
+/-- The fpqc group sheaf of positive loops in the same universe as the loop sheaf. -/
+@[expose] def positiveLoopGroupSheaf :
+    Sheaf (CommAlgCat.fpqcTopology k) GrpCat.{max (u + 1) v} where
+  obj := (unopUnop _ ⋙ positiveLoopGroup k H) ⋙ GrpCat.uliftFunctor.{u + 1}
+  property := Presheaf.isSheaf_of_isSheaf_comp _ _ (forget GrpCat)
+    (Presheaf.isSheaf_comp_of_isSheaf _ _ uliftFunctor
+      (isSheaf_positiveLoopGroup_fpqcTopology k H))
+
+/-- The inclusion of positive loops as a morphism of fpqc group sheaves. -/
+abbrev positiveLoopToLoopSheaf : positiveLoopGroupSheaf k H ⟶ loopGroupSheaf k H :=
+  ObjectProperty.homMk (Functor.whiskerRight (positiveLoopToLoopPresheaf k H)
+    GrpCat.uliftFunctor)
+
+end
+
 section Checks
 
 /-- The loop group with values lifted to a larger universe is an fpqc sheaf. For the lift

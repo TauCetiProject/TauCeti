@@ -54,34 +54,23 @@ theorem hasHenstockIntervalIntegral_of_exhaustion (hab : a ≤ b) {c : ℝ} {K :
     rw [Box.Icc_def]
     exact ⟨fun i ↦ Subsingleton.elim (0 : Fin 1) i ▸ hzn.1,
       fun i ↦ Subsingleton.elim (0 : Fin 1) i ▸ hzn.2⟩
-  refine (hasHenstockIntervalIntegral_iff_of_lt hab).2 (hasIntegral_iff.2 fun ε hε ↦ ?_)
-  have he := hasSum_geometric_two' ε
-  let g (J : Box (Fin 1)) (t : Fin 1 → ℝ) :=
-    (J.upper 0 - J.lower 0) • f (t 0) - (G (J.upper 0) - G (J.lower 0))
-  obtain ⟨r, hr⟩ :=
-    exists_gauge_norm_sum_le_of_tsum_le (g := g) he.summable he.tsum_eq.le hlocal (by
-    intro n
-    have hen : 0 < ε / 2 / 2 ^ n := by positivity
-    cases n with
-    | zero =>
-      have h : ContinuousWithinAt G (Icc (I.lower 0) (I.upper 0)) c := by
-        simpa only [I, intervalBox_lower, intervalBox_upper] using hc
-      obtain ⟨r, hr⟩ := I.exists_radius_norm_sum_sub_le_of_continuousWithinAt (f := f) h hen
-      exact ⟨fun _ ↦ r, hr⟩
-    | succ n =>
-      have hbox : L (n + 1) =
-          intervalBox ((K n).lower 0) ((K n).upper 0) ((K n).lower_lt_upper 0) :=
-        (K n).eq_intervalBox_lower_upper
-      rw [hbox]
-      obtain ⟨r, hr⟩ := norm_sum_sub_le_of_hasHenstockIntervalIntegral
-        ((K n).lower_lt_upper 0) (hG n) hen
-      exact ⟨r, fun π hπ hf _ ↦ by simpa only [g, sub_sub_sub_cancel_right] using hr π hπ hf⟩)
-  refine ⟨fun _ ↦ r, fun _ ↦ IntegrationParams.rCond_of_bRiemann_eq_false _ rfl, fun _ π hπ hp ↦ ?_⟩
-  have htel : (∑ J ∈ π.boxes, (G (J.upper 0) - G (J.lower 0))) = G b - G a := by
-    simpa only [intervalBox_lower, intervalBox_upper, neg_sub_neg] using
-      hp.sum_sub_lower_upper_fin_one (fun x ↦ -G x)
-  simpa only [dist_eq_norm, π.integralSum_volume_fin_one, g, Finset.sum_sub_distrib, htel] using
-    hr π (hπ.isHenstock rfl) hπ.isSubordinate
+  have h := hasIntegral_of_countable_cover (f := f) (G := G) hlocal fun n ε hε ↦ ?_
+  · simpa only [I, intervalBox_lower, intervalBox_upper] using
+      (hasHenstockIntervalIntegral_iff_of_lt hab).2 h
+  cases n with
+  | zero =>
+    have h : ContinuousWithinAt G (Icc (I.lower 0) (I.upper 0)) c := by
+      simpa only [I, intervalBox_lower, intervalBox_upper] using hc
+    obtain ⟨r, hr⟩ := I.exists_radius_norm_sum_sub_le_of_continuousWithinAt (f := f) h hε
+    exact ⟨fun _ ↦ r, hr⟩
+  | succ n =>
+    have hbox : L (n + 1) =
+        intervalBox ((K n).lower 0) ((K n).upper 0) ((K n).lower_lt_upper 0) :=
+      (K n).eq_intervalBox_lower_upper
+    rw [hbox]
+    obtain ⟨r, hr⟩ := norm_sum_sub_le_of_hasHenstockIntervalIntegral
+      ((K n).lower_lt_upper 0) (hG n) hε
+    exact ⟨r, fun π hπ hf _ ↦ by simpa only [sub_sub_sub_cancel_right] using hr π hπ hf⟩
 
 /-- Hake’s left-endpoint theorem: tail integrals `G c` on `[c, b]` converge to `y` from the
 right at `a` exactly when `f` integrates to `y` on `[a, b]`.

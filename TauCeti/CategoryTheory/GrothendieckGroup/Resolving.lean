@@ -32,7 +32,7 @@ conflations with a resolving quotient need not split, so neither Schanuel's lemm
 lemma is available. Both are replaced by pullbacks of deflations and the Noether conflation
 `TauCeti.ExactStructure.exists_conflation_comp'`: two first steps `K ↪ Q ↠ X` and `K' ↪ Q' ↠ X`
 are compared through a single object `Q''` of `P` covering their pullback, and the dimension
-shifting of `TauCeti.ExactStructure.IsResolving.exists_finiteResolution_X₁_length_le_of_prop_X₂`
+shifting of `TauCeti.ExactStructure.IsPreresolving.exists_finiteResolution_X₁_length_le`
 keeps the inductions on lengths well founded.
 
 ## Main results
@@ -115,7 +115,6 @@ private theorem eulerClassFullSubcategory_base_eq {X : C} (hX : P X)
 private theorem eulerClassFullSubcategory_eq_aux (n : ℕ) :
     ∀ {X : C} (r s : E.FiniteResolution P X), r.length ≤ n →
       r.eulerClassFullSubcategory hP = s.eulerClassFullSubcategory hP := by
-  have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
   -- For two nontrivial resolutions, compare their first steps through a resolving cover of their
   -- pullback; dimension shifting supplies the shorter resolution needed for the induction.
   induction n with
@@ -133,25 +132,20 @@ private theorem eulerClassFullSubcategory_eq_aux (n : ℕ) :
           | base hX => exact (eulerClassFullSubcategory_base_eq hX _).symm
           | @step K' Q' X hQ' i' p' zero' hp' s =>
               have hr : r.length ≤ n := by simpa using h
-              have : HasPullback p p' :=
-                E.hasPullbacks_deflations.hasPullback p' (E.isDeflation_g hp)
-              have sq : IsPullback (pullback.fst p p') (pullback.snd p p') p p' :=
-                IsPullback.of_hasPullback _ _
-              have hY₁ := E.conflation_baseChange hp sq
-              rw [baseChange_def] at hY₁
-              have hY₂ := E.conflation_baseChange hp' sq.flip
-              rw [baseChange_def] at hY₂
+              obtain ⟨Y, _, _, _, _, _, _, -, hY₁, hY₂⟩ :=
+                E.exists_conflation_of_common_target hp hp'
               obtain ⟨K'', Q'', i'', p'', h'', hQ'', hc'', hK''⟩ :=
                 E.exists_conflation_prop_X₂_admitsFiniteResolution_X₁
-                  (P := P) (pullback p p') (IsResolving.finiteResolution _)
+                  (P := P) Y (IsResolving.finiteResolution _)
               let t := ((E.admitsFiniteResolution_iff P).mp hK'').some
               obtain ⟨L, c, α, β, hc, hβ, hLc, hKL, -, -⟩ := E.exists_conflation_comp' hY₁ hc''
               obtain ⟨L', c', α', β', hc', hβ', hLc', hKL', -, -⟩ :=
                 E.exists_conflation_comp' hY₂ hc''
               have hL : P L := IsResolving.prop_X₁ (S := ShortComplex.mk _ _ hc) hLc hQ'' hQ'
               have hL' : P L' := IsResolving.prop_X₁ (S := ShortComplex.mk _ _ hc') hLc' hQ'' hQ
-              obtain ⟨u, hu⟩ := IsResolving.exists_finiteResolution_X₁_length_le_of_prop_X₂
-                (S := ShortComplex.mk i' p' zero') hp' hQ' ⟨.step hQ i p zero hp r, by simpa⟩
+              obtain ⟨u, hu⟩ := IsPreresolving.exists_finiteResolution_X₁_length_le
+                (S := ShortComplex.mk i' p' zero') hp' ⟨.base hQ', by simp⟩
+                ⟨.step hQ i p zero hp r, by simpa⟩
               have e₁ := ih r (.step hL β α hβ hKL t) hr
               have e₂ := ih u s hu
               have e₃ := ih u (.step hL' β' α' hβ' hKL' t) hu
@@ -208,7 +202,6 @@ private theorem eulerClassOf_eq_add_of_prop_X₃ {S : ShortComplex C} (hS : E.Co
     (h₃ : P S.X₃) (a₁ : E.admitsFiniteResolution P S.X₁)
     (a₂ : E.admitsFiniteResolution P S.X₂) (a₃ : E.admitsFiniteResolution P S.X₃) :
     E.eulerClassOf hP a₂ = E.eulerClassOf hP a₁ + E.eulerClassOf hP a₃ := by
-  have : P.IsClosedUnderIsomorphisms := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
   -- Cover the middle term by a resolving object; the Noether conflation for its composite with
   -- the quotient expresses the two sides using the same kernel.
   obtain ⟨K, Q, i, a, hia, hQ, hc, hK⟩ :=
@@ -232,7 +225,6 @@ private theorem eulerClassOf_add_aux (n : ℕ) :
         E.eulerClassOf hP a₂ = E.eulerClassOf hP a₁ + E.eulerClassOf hP a₃ := by
   -- Pull back the conflation along the first resolving step of the quotient. A resolving cover of
   -- the pullback yields a conflation whose quotient has a shorter resolution for the induction.
-  have := ObjectProperty.isClosedUnderIsomorphisms_of_containsZero P
   induction n with
   | zero =>
       rintro S hS ⟨t, ht⟩ a₁ a₂ a₃
@@ -241,19 +233,12 @@ private theorem eulerClassOf_add_aux (n : ℕ) :
       intro S hS ht a₁ a₂ a₃
       obtain ⟨KZ, QZ, iZ, pZ, hZ, hQZ, hcZ, hKZ⟩ :=
         E.exists_conflation_of_exists_finiteResolution_length_le_succ ht
-      have : HasPullback S.g pZ :=
-        E.hasPullbacks_deflations.hasPullback pZ (E.isDeflation_g hS)
-      have sq : IsPullback (pullback.fst S.g pZ) (pullback.snd S.g pZ) S.g pZ :=
-        IsPullback.of_hasPullback _ _
-      have hY₁ := E.conflation_baseChange hS sq
-      rw [baseChange_def] at hY₁
-      have hY₂ := E.conflation_baseChange hcZ sq.flip
-      rw [baseChange_def] at hY₂
+      obtain ⟨Y, _, _, _, _, _, _, -, hY₁, hY₂⟩ := E.exists_conflation_of_common_target hS hcZ
       obtain ⟨K', Q', i', p', h', hQ', hc', hK'⟩ :=
         E.exists_conflation_prop_X₂_admitsFiniteResolution_X₁
-          (P := P) (pullback S.g pZ) (IsResolving.finiteResolution _)
+          (P := P) Y (IsResolving.finiteResolution _)
       obtain ⟨M, c, α, β, hMc', hβ, hMc, hK'M, -, -⟩ := E.exists_conflation_comp' hY₂ hc'
-      have aY := IsResolving.finiteResolution (E := E) (P := P) (pullback S.g pZ)
+      have aY := IsResolving.finiteResolution (E := E) (P := P) Y
       have aKZ := IsResolving.finiteResolution (E := E) (P := P) KZ
       have aM := IsResolving.finiteResolution (E := E) (P := P) M
       have eY : E.eulerClassOf hP aY =

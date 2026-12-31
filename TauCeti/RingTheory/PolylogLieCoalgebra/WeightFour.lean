@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Projectivization.CrossRatio
+public import TauCeti.LinearAlgebra.Projectivization.SixPoint
 public import TauCeti.RingTheory.PolylogLieCoalgebra.Relations
 
 /-!
@@ -105,8 +105,7 @@ def weightFourCyclicTerm (x : Fin 7 → ℙ F (Fin 2 → F)) : RawPolylogSymbols
     double₀ (Projectivization.crossRatio (x 2) (x 0) (x 1) (x 3))
       (Projectivization.crossRatio (x 5) (x 3) (x 4) (x 0)) -
     single₀ (Projectivization.crossRatio (x 3) (x 0) (x 1) (x 5)) +
-    (3 : ℚ) • single₀ (Projectivization.crossRatio (x 2) (x 0) (x 1) (x 3) *
-      Projectivization.crossRatio (x 4) (x 0) (x 3) (x 5))
+    (3 : ℚ) • single₀ (sixPointRatio (x ∘ Fin.castSucc))
 
 /-- The weight-four **generic relation** `Q₄` of seven points `x 0, …, x 6` of the projective
 line, the heptagon relation: the sum of `TauCeti.RawPolylogSymbols.weightFourCyclicTerm` over the
@@ -123,8 +122,7 @@ theorem weightFourCyclicTerm_def (x : Fin 7 → ℙ F (Fin 2 → F)) :
         double₀ (Projectivization.crossRatio (x 2) (x 0) (x 1) (x 3))
           (Projectivization.crossRatio (x 5) (x 3) (x 4) (x 0)) -
         single₀ (Projectivization.crossRatio (x 3) (x 0) (x 1) (x 5)) +
-        (3 : ℚ) • single₀ (Projectivization.crossRatio (x 2) (x 0) (x 1) (x 3) *
-          Projectivization.crossRatio (x 4) (x 0) (x 3) (x 5)) :=
+        (3 : ℚ) • single₀ (sixPointRatio (x ∘ Fin.castSucc)) :=
   (rfl)
 
 theorem weightFourGenericRelation_def (x : Fin 7 → ℙ F (Fin 2 → F)) :
@@ -135,7 +133,7 @@ theorem weightFourGenericRelation_def (x : Fin 7 → ℙ F (Fin 2 → F)) :
 their images. -/
 theorem map_weightFourCyclicTerm (f : F →+* K) (x : Fin 7 → ℙ F (Fin 2 → F)) :
     map (f : F →* K) (weightFourCyclicTerm x) = weightFourCyclicTerm (f.mapProjective ∘ x) := by
-  simp [weightFourCyclicTerm, map_single₀ (f := (f : F →* K)) (map_zero f),
+  simp [weightFourCyclicTerm, Function.comp_assoc, map_single₀ (f := (f : F →* K)) (map_zero f),
     map_double₀ (f := (f : F →* K)) (map_zero f)]
 
 /-- A field embedding carries the heptagon relation `Q₄` of seven points to the heptagon relation

@@ -9,6 +9,8 @@ public import TauCeti.Topology.Algebra.Module.Trace
 public import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient.Basic
 public import Mathlib.RepresentationTheory.Character
 public import Mathlib.Analysis.InnerProductSpace.Trace
+import TauCeti.Analysis.InnerProductSpace.NormalOperator
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Characters of continuous representations
@@ -40,6 +42,8 @@ it to the matrix coefficients of
   inverse is the conjugate of its value.
 * `ContRepresentation.norm_character_apply_le`: a unitary character is bounded by the
   dimension.
+* `ContRepresentation.exists_character_eq_sum_and_det_eq_prod`: the unitary spectral theorem
+  gives a common list of eigenvalues for the character and the determinant Euler factor.
 * `ContRepresentation.continuous_character_mul_self`: the character read along the squaring map
   `g ↦ g * g` is continuous.
 
@@ -195,6 +199,42 @@ theorem norm_character_apply_le (hunitary : IsUnitary π) (g : G) :
     _ = Module.finrank 𝕜 V := by simp
 
 end MonoidInner
+
+section Complex
+
+variable {G V : Type*} [Monoid G] [TopologicalSpace G]
+  [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
+
+/-- The character is the sum of the same unit-modulus eigenvalues that factor the
+polynomial `det(1 - z • π g)`, with multiplicities. -/
+theorem exists_character_eq_sum_and_det_eq_prod (π : ContRepresentation ℂ G V)
+    (hπ : Continuous π) (hu : π.IsUnitary)
+    (g : G) :
+    ∃ α : Fin (Module.finrank ℂ V) → ℂ, (∀ j, ‖α j‖ = 1) ∧
+      π.character hπ g = ∑ j, α j ∧
+      ∀ z : ℂ, LinearMap.det (1 - z • (π g : V →ₗ[ℂ] V)) = ∏ j, (1 - α j * z) := by
+  let T := (π g : V →ₗ[ℂ] V)
+  have hT : IsStarNormal T := by
+    let := FiniteDimensional.completeSpace ℂ V
+    have h : star T * T = 1 := by
+      unfold T
+      rw [← ContinuousLinearMap.toLinearMap_star, ContinuousLinearMap.star_eq_adjoint]
+      exact congrArg ContinuousLinearMap.toLinearMap (hu.adjoint_comp_self g)
+    have hT : T ∈ unitary _ := ⟨h, mul_eq_one_comm.mp h⟩
+    exact isStarNormal_of_mem_unitary hT
+  obtain ⟨b, α, hb⟩ := T.exists_orthonormalBasis_apply_eq_smul_of_isStarNormal
+    (Fintype.card_fin _)
+  have hmat := (b.toBasis.toMatrix_eq_diagonal_iff b.toBasis T α).2 hb
+  refine ⟨α, fun j ↦ ?_, ?_, fun z ↦ ?_⟩
+  · have hn : ‖T (b j)‖ = ‖b j‖ := hu.norm_map g _
+    simpa only [hb, norm_smul, b.orthonormal.1 j, mul_one] using hn
+  · rw [character_apply, LinearMap.trace_eq_matrix_trace ℂ b.toBasis, hmat,
+      Matrix.trace_diagonal]
+  · rw [← LinearMap.det_toMatrix b.toBasis, map_sub, map_smul, LinearMap.toMatrix_one, hmat]
+    rw [← Matrix.diagonal_one, ← Matrix.diagonal_smul, Matrix.diagonal_sub, Matrix.det_diagonal]
+    simp only [Pi.smul_apply, smul_eq_mul, mul_comm z]
+
+end Complex
 
 section Group
 

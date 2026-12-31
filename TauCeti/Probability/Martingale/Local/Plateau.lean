@@ -10,6 +10,7 @@ public import Mathlib.Probability.Process.LocalProperty
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.CountableStopping
 import TauCeti.Probability.Martingale.Local.SquareCompensator
 import TauCeti.Probability.Martingale.SecondMoment
@@ -184,9 +185,8 @@ private theorem ae_apply_eq_of_apply_eq_of_bounded (hZ : Martingale Z 𝓕 P)
     (hC : ∀ᵐ ω ∂P, ∀ t, ‖Z t ω‖ ≤ C) (hN : Martingale (fun t ω ↦ ‖Z t ω‖ ^ 2 - V t ω) 𝓕 P)
     (hV : ∀ᵐ ω ∂P, Monotone (V · ω) ∧ Continuous (V · ω)) (hqr : q ≤ r) :
     ∀ᵐ ω ∂P, V q ω = V r ω → Z q ω = Z r ω := by
-  have hVa : StronglyAdapted 𝓕 V := fun t ↦ by
-    simpa [Pi.sub_def] using
-      ((hZ.stronglyMeasurable t).norm.pow 2).sub (hN.stronglyMeasurable t)
+  have hVa : StronglyAdapted 𝓕 V := fun t ↦
+    (hZ.stronglyAdapted.adapted_of_martingale_norm_sq_sub hN t).stronglyMeasurable
   have h := ae_eq_zero_of_integral_stoppedProcess_eq (q := q) (r := r)
     (X := fun t ω ↦ ‖Z (max t q) ω - Z q ω‖ ^ 2) (Y := fun t ω ↦ V (max t q) ω - V q ω)
     ((integrable_of_bounded hZ hC hN r).sub (integrable_of_bounded hZ hC hN q))
