@@ -189,8 +189,8 @@ theorem pcMem_sumInl_inf_iff {Θ₁ : (L.sum L₁).Sentenceω} {Θ₂ : (L.sum L
 it lies in the projective class of `Θ₁ : Sentenceω (L.sum L₁)` or of `Θ₂ : Sentenceω (L.sum L₂)`
 exactly when it lies in the projective class of the disjunction of their images in
 `L.sum (L₁.sum L₂)`. Both structures exist when `M` is nonempty
-(`nonempty_structure_of_nonempty`) and, on every carrier, when `L₁` and `L₂` are relational
-(`nonempty_structure_of_isRelational`). -/
+(`nonempty_structure_of_nonempty`) and, on every carrier, when `L₁` and `L₂` have no constant
+symbols, in particular when they are relational (`nonempty_structure_of_isEmpty_constants`). -/
 theorem pcMem_sumInl_sup_iff [Nonempty (L₁.Structure M)] [Nonempty (L₂.Structure M)]
     {Θ₁ : (L.sum L₁).Sentenceω} {Θ₂ : (L.sum L₂).Sentenceω} :
     (LHom.sumInl : L →ᴸ L.sum (L₁.sum L₂)).PCMem

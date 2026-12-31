@@ -118,15 +118,17 @@ theorem onBoundedFormulaInf_mem_succ_formulas {n : ℕ} {ψ : s.language.Bounded
 /-- The successor stage has countably many function symbols when the stage has countably many
 function symbols and countably many formulas. -/
 theorem countable_functions_succ [Countable (Σ n, s.language.Functions n)]
-    (hs : s.formulas.Countable) : Countable (Σ n, s.succ.language.Functions n) :=
+    (hs : s.formulas.Countable) : Countable (Σ n, s.succ.language.Functions n) := by
+  rw [succ_language]
   have := countable_functions_skolemLanguage hs
-  countable_functions_sum
+  infer_instance
 
 /-- The successor stage adds no relation symbols, so it has countably many relation symbols when
 the stage does. -/
 instance countable_relations_succ [Countable (Σ n, s.language.Relations n)] :
-    Countable (Σ n, s.succ.language.Relations n) :=
-  countable_relations_sum
+    Countable (Σ n, s.succ.language.Relations n) := by
+  rw [succ_language]
+  infer_instance
 
 /-- The **finite stages of the Skolem tower** over `s₀`: stage zero is `s₀`, and each later stage
 is the successor of the previous one. -/

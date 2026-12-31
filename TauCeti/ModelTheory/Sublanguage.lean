@@ -21,7 +21,8 @@ induce an injective inclusion `symbSublangInclusion hF hR` commuting with the in
 
 Given a `(symbSublang F R)`-structure on `M` and `[Nonempty (L.Structure M)]`—which holds
 automatically on every nonempty carrier (`nonempty_structure_of_nonempty`) and on arbitrary,
-possibly empty carriers when `L` is relational (`nonempty_structure_of_isRelational`)—
+possibly empty carriers when `L` has no constant symbols, in particular when `L` is relational
+(`nonempty_structure_of_isEmpty_constants`)—
 `expandSymbStructure F R M` expands it to an `L`-structure on `M` by interpreting symbols outside
 `F` using a chosen `L`-structure on `M` and relation symbols outside `R` as empty. The inclusion
 `symbSublangIncl F R` is an expansion on `expandSymbStructure F R M`, and taking the reduct back
@@ -220,11 +221,11 @@ variable (F R) (M : Type w) [Nonempty (L.Structure M)] [(symbSublang F R).Struct
 
 /-- **Expanding a symbol-sublanguage structure to `L`.** Given a `(symbSublang F R)`-structure on
 `M` and a witness that `M` carries at least one `L`-structure (automatic on any nonempty carrier
-via `nonempty_structure_of_nonempty`, and on arbitrary—possibly empty—carriers when `L` is
-relational via `nonempty_structure_of_isRelational`), `expandSymbStructure F R M` interprets
-function and relation symbols in `F` and `R` as the sublanguage structure does, interprets function
-symbols outside `F` using a chosen `L`-structure on `M`, and interprets relation symbols outside
-`R` as empty. -/
+via `nonempty_structure_of_nonempty`, and on arbitrary—possibly empty—carriers when `L` has no
+constant symbols via `nonempty_structure_of_isEmpty_constants`), `expandSymbStructure F R M`
+interprets function and relation symbols in `F` and `R` as the sublanguage structure does,
+interprets function symbols outside `F` using a chosen `L`-structure on `M`, and interprets
+relation symbols outside `R` as empty. -/
 @[instance_reducible]
 noncomputable def expandSymbStructure : L.Structure M where
   funMap {n} f xs :=
