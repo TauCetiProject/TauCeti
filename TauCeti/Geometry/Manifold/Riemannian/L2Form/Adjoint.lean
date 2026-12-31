@@ -57,15 +57,14 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 section Oriented
 
-variable [IsManifold I ∞ M]
-  [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] {m l : ℕ}
+variable [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M] {m l : ℕ}
 
 namespace compactlySupportedForms
 
 /-- On an oriented manifold the `L²` inner product of compactly supported smooth forms is the
 integral of the top form `⟨α, β⟩ vol`. -/
 theorem integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    [IsManifold I 1 M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
     (o : Manifold.Orientation I M (Fin m))
     (α β : compactlySupportedForms I M k) :
     integralTopForm o (fun x ↦
@@ -79,7 +78,8 @@ theorem integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form
 
 end compactlySupportedForms
 
-variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+variable [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 /-- The Riemannian volume and the `L²` metric need only a continuous metric. -/
 local instance instIsContinuousRiemannianBundleTangentSpaceL2Form :

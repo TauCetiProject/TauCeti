@@ -18,8 +18,8 @@ space is a line, either choice of its positive ray labels the components of the 
 of the wall. Perturbations may depend linearly on parameters, as for the identity
 on all smooth two-forms or the inclusion of self-dual forms. The component and path criteria
 require continuity of the scalar coordinate on the parameter space. On any boundaryless model,
-`wallCoordinate_add` computes translations and `surjective_wallCoordinate` realizes every level
-when the family contains a nonzero normal.
+`wallCoordinate_add` computes translations and
+`surjective_wallCoordinate_of_inner_ne_zero` realizes every level for any transverse family.
 
 For the chamber convention see Okonek and Teleman, *Seiberg–Witten invariants for manifolds
 with b⁺ = 1, and the universal wall crossing formula*, arXiv:alg-geom/9603003v4, Definition 7.
@@ -139,22 +139,28 @@ theorem continuous_wallCoordinate (γ : Ω) {X : Type*} [TopologicalSpace X]
   simp only [wallCoordinate_def, map_sub]
   exact (continuous_const.sub hL).inner continuous_const
 
+/-- A linear perturbation family with a direction not orthogonal to the normal
+realizes every wall coordinate. -/
+theorem surjective_wallCoordinate_of_inner_ne_zero {V : Type*} [AddCommMonoid V] [Module ℝ V]
+    (φ : V →ₗ[ℝ] Ω) {γ : Ω} (h : ∃ v, ⟪L (φ v), L γ⟫_ℝ ≠ 0) :
+    Function.Surjective (fun v ↦ wallCoordinate A γ (φ v)) := by
+  obtain ⟨v, hv⟩ := h
+  intro t
+  refine ⟨((wallCoordinate A γ 0 - t) / ⟪L (φ v), L γ⟫_ℝ) • v, ?_⟩
+  dsimp only
+  rw [map_smul, ← zero_add (_ • φ v), wallCoordinate_add, map_smul, real_inner_smul_left,
+    div_mul_cancel₀ _ hv, sub_sub_cancel]
+
 /-- A linear family containing a nonzero normal realizes every coordinate, in particular
 for the inclusion of self-dual forms when the normal is self-dual. -/
 theorem surjective_wallCoordinate {V : Type*} [AddCommMonoid V] [Module ℝ V]
     (φ : V →ₗ[ℝ] Ω) {γ : Ω} (hγ : γ ∈ LinearMap.range φ) (hne : γ ≠ 0) :
     Function.Surjective (fun v ↦ wallCoordinate A γ (φ v)) := by
+  apply surjective_wallCoordinate_of_inner_ne_zero A φ
   obtain ⟨v, hv⟩ := hγ
-  intro t
-  have hn : L γ ≠ 0 := (map_ne_zero_iff L toL2Form_comp_ofCompactSpace_injective).2 hne
-  let r := (t - wallCoordinate A γ 0) / ‖L γ‖ ^ 2
-  refine ⟨(-r) • v, ?_⟩
-  have he : φ ((-r) • v) = 0 - r • γ := by rw [map_smul, hv, neg_smul, zero_sub]
-  dsimp only
-  rw [he, wallCoordinate_sub_smul]
-  unfold r
-  rw [div_mul_cancel₀ _ (pow_ne_zero 2 (norm_ne_zero_iff.mpr hn))]
-  exact add_sub_cancel _ _
+  refine ⟨v, ?_⟩
+  rw [hv, inner_self_ne_zero]
+  exact (map_ne_zero_iff L toL2Form_comp_ofCompactSpace_injective).2 hne
 
 end
 
