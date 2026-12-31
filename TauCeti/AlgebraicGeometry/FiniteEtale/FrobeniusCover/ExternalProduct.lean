@@ -78,17 +78,12 @@ private noncomputable def externalProductPiFan : Fan fun i ↦ Over.mk ((U i).ob
     Over.homMk ((externalProductPiCoverπ c U i).hom.left ≫ pullbackFst (c.proj i).left (U i)) <| by
       simp [hom_left_pullbackFst_hom_assoc]
 
-/-- The morphism underlying a projection of `externalProductPiFan` is the projection to the base
-change of `U i`, followed by the projection to `U i`. -/
-private theorem externalProductPiFan_proj_left (i : ι) : ((externalProductPiFan c U).proj i).left =
-    (externalProductPiCoverπ c U i).hom.left ≫ pullbackFst (c.proj i).left (U i) :=
-  rfl
-
 /-- The structure morphism of the external product of covers `U i` lies over that of `U i`. -/
 private theorem externalProductPiFan_proj_left_hom (i : ι) :
     ((externalProductPiFan c U).proj i).left ≫ (U i).obj.hom =
       (externalProductPiCover c U).obj.hom ≫ (c.proj i).left :=
-  -- The first step uses `externalProductPiFan_proj_left`, which holds by definition.
+  -- By definition, the projection to `U i` is `externalProductPiCoverπ c U i` followed by the
+  -- projection of the base change.
   (Category.assoc _ _ _).trans (hom_left_pullbackFst_hom _ (externalProductPiCoverπ c U i))
 
 /-- The structure morphism of the external product of covers `U i`, as a morphism of schemes over
@@ -117,72 +112,11 @@ private noncomputable def isLimitExternalProductPiCover :
 
 variable {c}
 
-include hc in
-/-- Morphisms to the external product of covers `U i` in schemes over `k` agree if their composites
-with the projections to the `U i` do. -/
-private theorem externalProductPiFan_hom_ext {A : Over (Spec (.of k))}
-    (m m' : A ⟶ (externalProductPiFan c U).pt)
-    (h : ∀ i, m ≫ (externalProductPiFan c U).proj i = m' ≫ (externalProductPiFan c U).proj i) :
-    m = m' := by
-  have hmw : m ≫ externalProductPiFanHom c U = m' ≫ externalProductPiFanHom c U :=
-    Fan.IsLimit.hom_ext hc _ _ fun i ↦ by
-      rw [Category.assoc, Category.assoc, externalProductPiFanHom_proj, reassoc_of% h i]
-  have hmw : m'.left ≫ (externalProductPiCover c U).obj.hom =
-      m.left ≫ (externalProductPiCover c U).obj.hom := by
-    simpa only [Over.comp_left, externalProductPiFanHom_left] using congr(($hmw).left).symm
-  let n : Over.mk (m.left ≫ (externalProductPiCover c U).obj.hom) ⟶
-      (externalProductPiCover c U).obj := Over.homMk m.left
-  let n' : Over.mk (m.left ≫ (externalProductPiCover c U).obj.hom) ⟶
-      (externalProductPiCover c U).obj := Over.homMk m'.left hmw
-  have hn (i : ι) : (n ≫ (externalProductPiCoverπ c U i).hom).left ≫ pullbackFst _ _ =
-      (n' ≫ (externalProductPiCoverπ c U i).hom).left ≫ pullbackFst _ _ := by
-    have hi := congr(($(h i)).left)
-    rw [Over.comp_left, Over.comp_left, externalProductPiFan_proj_left] at hi
-    rw [Over.comp_left, Over.comp_left, Category.assoc, Category.assoc]
-    -- The morphisms underlying `n` and `n'` are those underlying `m` and `m'`, see
-    -- `Over.homMk_left`.
-    exact hi
-  have key : n = n' := Fan.IsLimit.hom_ext (isLimitExternalProductPiCover c U) _ _ fun i ↦
-    Over.OverMorphism.ext <| (isPullback_pullbackFst (c.proj i).left (U i)).hom_ext (hn i)
-      ((Over.w (n ≫ (externalProductPiCoverπ c U i).hom)).trans
-        (Over.w (n' ≫ (externalProductPiCoverπ c U i).hom)).symm)
-  exact Over.OverMorphism.ext congr(($key).left)
-
-include hc in
-/-- The fan `externalProductPiFan c U` is a limit fan. The definition is
-`isLimitExternalProductPiFan`. -/
-private theorem nonempty_isLimit_externalProductPiFan :
-    Nonempty (IsLimit (externalProductPiFan c U)) := by
-  have hB (i : ι) := isPullback_pullbackFst (c.proj i).left (U i)
-  have h (s : Fan fun i ↦ Over.mk ((U i).obj.hom ≫ (X i).hom)) :
-      ∃ m : s.pt ⟶ (externalProductPiFan c U).pt, ∀ i, m ≫ (externalProductPiFan c U).proj i =
-        s.proj i := by
-    let q : s.pt ⟶ c.pt := Fan.IsLimit.lift hc fun i ↦ s.proj i ≫ Over.homMk (U i).obj.hom
-    have hq (i : ι) : (s.proj i).left ≫ (U i).obj.hom = q.left ≫ (c.proj i).left := by
-      rw [← Over.comp_left, Fan.IsLimit.fac]
-      simp
-    let m := Fan.IsLimit.lift (isLimitExternalProductPiCover c U) fun i ↦
-      (Over.homMk ((hB i).lift _ _ (hq i)) ((hB i).lift_snd ..) : Over.mk q.left ⟶ _)
-    have hm : m.left ≫ (externalProductPiCover c U).obj.hom = q.left := Over.w m
-    refine ⟨Over.homMk m.left ((reassoc_of% hm) c.pt.hom |>.trans (Over.w q)), fun i ↦ ?_⟩
-    have hi : m ≫ (externalProductPiCoverπ c U i).hom = _ :=
-      Fan.IsLimit.fac (isLimitExternalProductPiCover c U) _ i
-    have hi : m.left ≫ (externalProductPiCoverπ c U i).hom.left ≫ pullbackFst _ _ =
-        (s.proj i).left := by
-      rw [← Over.comp_left_assoc, hi]
-      exact (hB i).lift_fst ..
-    refine Over.OverMorphism.ext ?_
-    rw [Over.comp_left, externalProductPiFan_proj_left]
-    -- The morphism underlying `Over.homMk m.left` is `m.left`, see `Over.homMk_left`.
-    exact hi
-  choose m hm using h
-  exact ⟨Fan.IsLimit.mk _ m hm fun s m' hm' ↦
-    externalProductPiFan_hom_ext hc U _ _ fun i ↦ (hm' i).trans (hm s i).symm⟩
-
 /-- The external product `externalProductPiFan c U` is a product of the covers `U i` in schemes over
 `k`. -/
 private noncomputable def isLimitExternalProductPiFan : IsLimit (externalProductPiFan c U) :=
-  (nonempty_isLimit_externalProductPiFan hc U).some
+  Over.isLimitFanOfIsPullback hc (fun i ↦ Over.homMk (U i).obj.hom)
+    (isLimitExternalProductPiCover c U) fun i ↦ isPullback_pullbackFst (c.proj i).left (U i)
 
 end Cover
 

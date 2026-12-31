@@ -87,8 +87,8 @@ geometrically connected, so `X_M` is connected, and it surjects onto `X_K`.
   connected, then `f ≫ g` is geometrically connected if and only if `g` is.
 * `AlgebraicGeometry.GeometricallyConnected.connectedSpace_left`: a geometrically connected scheme
   over a base with one point is connected, as an instance for objects of `Over S`.
-* `AlgebraicGeometry.GeometricallyConnected.of_isLimit_fan`: finite products of universally open,
-  geometrically connected schemes over a base are geometrically connected.
+* `AlgebraicGeometry.GeometricallyConnected.of_isLimit_fan`: finite products of geometrically
+  connected schemes over a base are geometrically connected.
 * `AlgebraicGeometry.GeometricallyConnected.of_forall_isIso_appTop_pullback_snd`: a morphism
   whose base changes along points valued in algebraically closed fields are isomorphisms on global
   functions is geometrically connected.
@@ -338,12 +338,12 @@ instance GeometricallyConnected.connectedSpace_left {S : Scheme.{u}} [Subsinglet
     (X : Over S) [GeometricallyConnected X.hom] : ConnectedSpace X.left :=
   GeometricallyConnected.connectedSpace_of_subsingleton X.hom
 
-/-- **Finite products of geometrically connected schemes.** The product over `S` of finitely many
-schemes `X i` universally open and geometrically connected over `S`, for instance smooth and
-geometrically connected, is geometrically connected over `S`. -/
-theorem GeometricallyConnected.of_isLimit_fan {S : Scheme.{u}} {ι : Type*} [Finite ι]
-    {X : ι → Over S} {c : Fan X} (hc : IsLimit c) [∀ i, UniversallyOpen (X i).hom]
-    [∀ i, GeometricallyConnected (X i).hom] : GeometricallyConnected c.pt.hom := by
+/-- The case of `GeometricallyConnected.of_isLimit_fan` in which the schemes are universally open
+over the base. -/
+private theorem GeometricallyConnected.of_isLimit_fan_of_universallyOpen {S : Scheme.{u}}
+    {ι : Type*} [Finite ι] {X : ι → Over S} {c : Fan X} (hc : IsLimit c)
+    [∀ i, UniversallyOpen (X i).hom] [∀ i, GeometricallyConnected (X i).hom] :
+    GeometricallyConnected c.pt.hom := by
   -- Geometric connectedness is stable under composition for universally open morphisms.
   let P : MorphismProperty Scheme.{u} := @UniversallyOpen ⊓ @GeometricallyConnected
   have : P.IsStableUnderBaseChange := .inf
@@ -353,6 +353,20 @@ theorem GeometricallyConnected.of_isLimit_fan {S : Scheme.{u}} {ι : Type*} [Fin
   have := Over.ConstructProducts.over_finiteProducts_of_finiteWidePullbacks (B := S)
   exact (P.pt_hom_mem_of_isLimit_fan (fun f g ⟨_, _⟩ ⟨_, _⟩ ↦ ⟨inferInstance, .comp f g⟩) hc
     fun i ↦ ⟨inferInstance, inferInstance⟩).2
+
+/-- **Finite products of geometrically connected schemes.** The product over `S` of finitely many
+schemes `X i` geometrically connected over `S` is geometrically connected over `S`. -/
+theorem GeometricallyConnected.of_isLimit_fan {S : Scheme.{u}} {ι : Type*} [Finite ι]
+    {X : ι → Over S} {c : Fan X} (hc : IsLimit c) [∀ i, GeometricallyConnected (X i).hom] :
+    GeometricallyConnected c.pt.hom := by
+  refine ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun K _ y ↦ ?_⟩
+  -- The base change to `Spec K` is the product of the base changes of the `X i`, and these are
+  -- universally open over `Spec K`, as is every scheme over a field.
+  have (i : ι) : GeometricallyConnected ((Over.pullback y).obj (X i)).hom := by
+    simpa using (inferInstance : GeometricallyConnected (pullback.snd (X i).hom y))
+  have : GeometricallyConnected ((Over.pullback y).obj c.pt).hom :=
+    of_isLimit_fan_of_universallyOpen (isLimitFanMkObjOfIsLimit (Over.pullback y) _ c.proj hc)
+  exact connectedSpace_left ((Over.pullback y).obj c.pt)
 
 /-- A morphism `f : X ⟶ S` is geometrically connected if, for every algebraically closed field `K`
 and every point `y : Spec K ⟶ S`, the base change `X ×_S Spec K ⟶ Spec K` is an isomorphism on
