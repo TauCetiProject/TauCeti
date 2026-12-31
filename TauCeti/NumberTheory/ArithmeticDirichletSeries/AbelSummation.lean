@@ -35,6 +35,7 @@ appearing here.
   cutoffs for a weight of the form `i ↦ w i * g (N i)`.
 * `TauCeti.summatory_mul_eq_sub_integral_mul_of_le`: Abel summation from a real lower bound.
 * `TauCeti.idealSummatory_mul_eq_sub_integral_mul`: the cutoff-`1` form for nonzero ideals.
+* `Set.primeSummatory_inv_absNorm_eq`: the reciprocal norm sum in terms of the prime count.
 * `TauCeti.primeSummatory_mul_eq_sub_integral_mul`: the cutoff-`2` form for the height-one primes
   of a number field.
 * `TauCeti.primeSummatory_div_log_eq_div_log_add_integral`: its instance against `1 / log`,
@@ -515,6 +516,32 @@ private theorem primeTheta_eq_primeSummatory (S : Set (HeightOneSpectrum (𝓞 K
 private theorem primeCount_eq_primeSummatory (S : Set (HeightOneSpectrum (𝓞 K))) (x : ℝ) :
     primeCount K S x = primeSummatory K (S.indicator 1) x := by
   rw [primeCount_apply, primeSummatory_apply]
+
+/-- **Abel summation for reciprocal prime norms.** The sum over primes of `S` of norm at most
+`x` is `π_S(x) / x + ∫₁ˣ π_S(t) / t² dt`. The lower cutoff `1` avoids the pole at zero
+and lies below every prime norm. For `x < 2` all three terms vanish. -/
+theorem _root_.Set.primeSummatory_inv_absNorm_eq (S : Set (HeightOneSpectrum (𝓞 K))) (x : ℝ) :
+    primeSummatory K (S.indicator fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹) x =
+      primeCount K S x / x + ∫ t in Set.Ioc 1 x, primeCount K S t / t ^ 2 := by
+  have hpos : ∀ t ∈ Set.Icc (1 : ℝ) x, t ≠ 0 := fun _ ht ↦ (zero_lt_one.trans_le ht.1).ne'
+  have hdiff : ∀ t ∈ Set.Icc (1 : ℝ) x, DifferentiableAt ℝ (fun u : ℝ ↦ u⁻¹) t :=
+    fun t ht ↦ differentiableAt_inv (hpos t ht)
+  have hint : IntegrableOn (deriv fun u : ℝ ↦ u⁻¹) (Set.Icc 1 x) := by
+    rw [deriv_inv']
+    exact ((continuousOn_id.pow 2).inv₀
+      (fun t ht ↦ pow_ne_zero _ (hpos t ht))).neg.integrableOn_Icc
+  have hw : (fun v ↦ S.indicator (1 : HeightOneSpectrum (𝓞 K) → ℝ) v *
+      (Ideal.absNorm v.asIdeal : ℝ)⁻¹) =
+      S.indicator fun v ↦ (Ideal.absNorm v.asIdeal : ℝ)⁻¹ := by
+    funext v
+    by_cases hv : v ∈ S <;> simp [hv]
+  have h := summatory_mul_eq_sub_integral_mul_of_le
+    (fun v : HeightOneSpectrum (𝓞 K) ↦ Ideal.absNorm v.asIdeal)
+    (fun v ↦ one_lt_two.le.trans (two_le_absNorm_asIdeal_real v)) (S.indicator 1) x hdiff hint
+  rw [hw] at h
+  simp only [deriv_inv, neg_mul, inv_mul_eq_div, integral_neg, sub_neg_eq_add] at h
+  simp_rw [primeCount_eq_primeSummatory]
+  exact h
 
 /-- **Chebyshev's `ϑ` from `π`.**  The logarithmically weighted prime count is recovered from the
 unweighted one by Abel summation, with the inclusive cutoff `N𝔭 ≤ x` and the half-open
