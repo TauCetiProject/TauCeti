@@ -52,8 +52,7 @@ section Flat
 
 variable {k : Type u} {K : Type w} [CommRing k] [CommRing K] [Algebra k K]
 variable {H : _root_.CommHopfAlgCat.{v} k} {I : HopfIdeal k H}
-variable [Module.Flat k H] [Module.Flat k I.coinvariants]
-  [Module.Flat k (H ⧸ Subalgebra.toSubmodule I.coinvariants)]
+variable [Module.Flat k H] [Module.Flat k (H ⧸ Subalgebra.toSubmodule I.coinvariants)]
 
 private theorem baseChangeMap_coinvariantsι_apply (hI : I.IsNormal)
     (z : K ⊗[k] I.coinvariants) :
@@ -65,7 +64,7 @@ private theorem baseChangeMap_coinvariantsι_apply (hI : I.IsNormal)
     rw [baseChangeMap_apply_tmul, coinvariantsι, hopfSubalgebraι_apply]
     rfl
 
-variable [Module.Flat k K] [Module.Flat K (baseChangeHopfIdeal (K := K) I).coinvariants]
+variable [Module.Flat k K]
   [Module.Flat K (baseChange (K := K) H ⧸
     Subalgebra.toSubmodule (baseChangeHopfIdeal (K := K) I).coinvariants)]
 
@@ -152,7 +151,6 @@ to the coinvariants of `J`. Contravariantly, this identifies `(G/N)_K` with `G_K
 `N_K = N'`, as happens for subgroups such as the radicals that are defined by a universal
 property. -/
 def coinvariantsBaseChangeIsoOfEq (hI : I.IsNormal) {J : HopfIdeal K (baseChange (K := K) H)}
-    [Module.Flat K J.coinvariants]
     [Module.Flat K (baseChange (K := K) H ⧸ Subalgebra.toSubmodule J.coinvariants)]
     (hJ : J.IsNormal) (h : baseChangeHopfIdeal (K := K) I = J) :
     baseChange (K := K) (coinvariants hI) ≅ coinvariants hJ :=
@@ -163,7 +161,7 @@ def coinvariantsBaseChangeIsoOfEq (hI : I.IsNormal) {J : HopfIdeal K (baseChange
 inclusions. -/
 @[reassoc (attr := simp)]
 theorem coinvariantsBaseChangeIsoOfEq_hom_comp_coinvariantsι (hI : I.IsNormal)
-    {J : HopfIdeal K (baseChange (K := K) H)} [Module.Flat K J.coinvariants]
+    {J : HopfIdeal K (baseChange (K := K) H)}
     [Module.Flat K (baseChange (K := K) H ⧸ Subalgebra.toSubmodule J.coinvariants)]
     (hJ : J.IsNormal) (h : baseChangeHopfIdeal (K := K) I = J) :
     (coinvariantsBaseChangeIsoOfEq hI hJ h).hom ≫ coinvariantsι hJ =
@@ -175,7 +173,7 @@ theorem coinvariantsBaseChangeIsoOfEq_hom_comp_coinvariantsι (hI : I.IsNormal)
 coordinate inclusions. -/
 @[reassoc (attr := simp)]
 theorem coinvariantsBaseChangeIsoOfEq_inv_comp_baseChangeMap (hI : I.IsNormal)
-    {J : HopfIdeal K (baseChange (K := K) H)} [Module.Flat K J.coinvariants]
+    {J : HopfIdeal K (baseChange (K := K) H)}
     [Module.Flat K (baseChange (K := K) H ⧸ Subalgebra.toSubmodule J.coinvariants)]
     (hJ : J.IsNormal) (h : baseChangeHopfIdeal (K := K) I = J) :
     (coinvariantsBaseChangeIsoOfEq hI hJ h).inv ≫ baseChangeMap (K := K) (coinvariantsι hI) =

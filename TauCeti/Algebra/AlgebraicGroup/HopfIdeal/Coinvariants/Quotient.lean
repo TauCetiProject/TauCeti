@@ -16,10 +16,10 @@ import TauCeti.RingTheory.RingHom.Pure
 
 Let `H` be a commutative Hopf algebra over `R`, representing the affine group `G = Spec H`, and
 let `I` be a normal Hopf ideal, cutting out a normal closed subgroup `N`. The coinvariants
-`H^{co H/I}` of `I` are the functions on `G` invariant under right translation by `N`. When `H`,
-the coinvariants, and `H ⧸ H^{co H/I}` are flat (for instance over a field), the coinvariants form
-a Hopf subalgebra of `H`. This file packages them as a commutative Hopf algebra, the coordinate
-ring of the quotient `G ⧸ N`, together with the coordinate map of the projection `G → G ⧸ N`.
+`H^{co H/I}` of `I` are the functions on `G` invariant under right translation by `N`. When `H` and
+`H ⧸ H^{co H/I}` are flat (for instance over a field), the coinvariants form a flat Hopf subalgebra
+of `H`. This file packages them as a commutative Hopf algebra, the coordinate ring of the quotient
+`G ⧸ N`, together with the coordinate map of the projection `G → G ⧸ N`.
 
 The projection is the **quotient of `G` by `N` in the category of affine groups**: `N` lies in its
 kernel, and every homomorphism out of `G` whose kernel contains `N` factors uniquely through it.
@@ -158,8 +158,7 @@ end HopfIdeal
 namespace CommHopfAlgCat
 
 variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{v} R} {I : HopfIdeal R H}
-variable [Module.Flat R H] [Module.Flat R I.coinvariants]
-  [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)]
+variable [Module.Flat R H] [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)]
 
 /-- The coordinate Hopf algebra of the quotient `G ⧸ N` of the affine group `G = Spec H` by the
 normal closed subgroup `N` cut out by the normal Hopf ideal `I`: the coinvariants `H^{co H/I}`,
@@ -173,7 +172,7 @@ noncomputable abbrev coinvariantsι (hI : I.IsNormal) : coinvariants hI ⟶ H :=
 
 /-- Equal normal Hopf ideals have equal coinvariant coordinate Hopf algebras. -/
 theorem coinvariants_eq_of_eq {J : HopfIdeal R H}
-    [Module.Flat R J.coinvariants] [Module.Flat R (H ⧸ Subalgebra.toSubmodule J.coinvariants)]
+    [Module.Flat R (H ⧸ Subalgebra.toSubmodule J.coinvariants)]
     (hI : I.IsNormal) (hJ : J.IsNormal) (hIJ : I = J) :
     coinvariants hI = coinvariants hJ := by
   subst hIJ
@@ -183,7 +182,7 @@ theorem coinvariants_eq_of_eq {J : HopfIdeal R H}
 coordinate quotient inclusion. -/
 @[reassoc (attr := simp)]
 theorem eqToHom_comp_coinvariantsι {J : HopfIdeal R H}
-    [Module.Flat R J.coinvariants] [Module.Flat R (H ⧸ Subalgebra.toSubmodule J.coinvariants)]
+    [Module.Flat R (H ⧸ Subalgebra.toSubmodule J.coinvariants)]
     (hI : I.IsNormal) (hJ : J.IsNormal) (hIJ : I = J) :
     eqToHom (coinvariants_eq_of_eq hI hJ hIJ) ≫ coinvariantsι hJ = coinvariantsι hI := by
   subst hIJ

@@ -141,7 +141,7 @@ theorem coinvariants_kernelHopfIdeal_eq_range (f : H ⟶ K)
 quotient by its kernel. More generally, the canonical factorization through the coinvariants
 of any normal ideal equal to the kernel is bijective on coordinate algebras. -/
 theorem bijective_liftCoinvariants_of_faithfullyFlat
-    {I : HopfIdeal R K} [Module.Flat R K] [Module.Flat R I.coinvariants]
+    {I : HopfIdeal R K} [Module.Flat R K]
     [Module.Flat R (K ⧸ Subalgebra.toSubmodule I.coinvariants)]
     (hI : I.IsNormal) (f : H ⟶ K)
     (hf : (f.hom.toAlgHom : H →+* K).FaithfullyFlat)
@@ -165,7 +165,7 @@ to its scheme-theoretic kernel: a morphism `g : M ⟶ K` factors uniquely throug
 `kernelHopfIdeal g ≤ kernelHopfIdeal f`. -/
 theorem existsUnique_comp_iff_kernelHopfIdeal_le_of_faithfullyFlat
     {M : _root_.CommHopfAlgCat.{v} R} (f : H ⟶ K) (g : M ⟶ K)
-    [Module.Flat R K] [Module.Flat R (kernelHopfIdeal f).coinvariants]
+    [Module.Flat R K]
     [Module.Flat R (K ⧸ Subalgebra.toSubmodule (kernelHopfIdeal f).coinvariants)]
     (hf : (f.hom.toAlgHom : H →+* K).FaithfullyFlat) :
     (∃! ψ : M ⟶ H, ψ ≫ f = g) ↔ kernelHopfIdeal g ≤ kernelHopfIdeal f := by
