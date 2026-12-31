@@ -47,9 +47,10 @@ maximal ideal, is open and compact as well.
   `TauCeti.HasUnitProOrder.isUnit_natCard_GL_residueField`: if `GL_n(𝒪[F])` has invertible pro-order
   in `A`, then so does the Iwahori subgroup, and the order of `GL_n` of the residue field is a unit
   of `A`.
-* `TauCeti.HasUnitProOrder.isUnit_natCard_residueField_of_integralGL_fin_two`,
-  `TauCeti.HasUnitProOrder.isUnit_two_of_integralGL_fin_two`: if `GL₂(𝒪[F])` has invertible
-  pro-order in `A`, then the order of the residue field and `2` are units of `A`.
+* `TauCeti.HasUnitProOrder.isUnit_natCard_residueField_of_integralGL`,
+  `TauCeti.HasUnitProOrder.isUnit_two_of_integralGL`: if `n` has at least two elements and
+  `GL_n(𝒪[F])` has invertible pro-order in `A`, then the order of the residue field and `2` are
+  units of `A`.
 -/
 
 public section
@@ -160,28 +161,32 @@ theorem _root_.TauCeti.HasUnitProOrder.isUnit_natCard_GL_residueField {A : Type*
         (GeneralLinearGroup.map_surjective _ IsLocalRing.residue_surjective), Subgroup.card_top]
   exact hcard ▸ hA.isUnit_index (H := (N.map φ).subgroupOf _) (hN.preimage continuous_subtypeVal)
 
-section FinTwo
+section Nontrivial
 
-variable {F} {A : Type*} [Semiring A]
+variable {F n} [Nontrivial n] {A : Type*} [Semiring A]
 
-/-- If `GL₂(𝒪[F])` has invertible pro-order in `A`, then the order `q` of the residue field is a
-unit of `A`, as `q` divides `|GL₂(𝓀[F])| = (q - 1)² q (q + 1)`. -/
-theorem _root_.TauCeti.HasUnitProOrder.isUnit_natCard_residueField_of_integralGL_fin_two
-    (hA : HasUnitProOrder A (integralGL 𝒪[F] F (Fin 2))) : IsUnit (Nat.card 𝓀[F] : A) := by
-  have := Fintype.ofFinite 𝓀[F]
+/-- If `GL_n(𝒪[F])` has invertible pro-order in `A`, for an index type `n` with at least two
+elements, then the order `q` of the residue field is a unit of `A`, as `q` divides `|GL_n(𝓀[F])|`.
+-/
+theorem _root_.TauCeti.HasUnitProOrder.isUnit_natCard_residueField_of_integralGL
+    (hA : HasUnitProOrder A (integralGL 𝒪[F] F n)) : IsUnit (Nat.card 𝓀[F] : A) := by
   refine hA.isUnit_natCard_GL_residueField.natCast_of_dvd ?_
-  rw [natCard_GL_fin_two]
-  exact (dvd_mul_right _ _).mul_left _
+  rw [natCard_GL]
+  exact (dvd_pow_self _ (Nat.choose_pos Fintype.one_lt_card).ne').mul_right _
 
-/-- If `GL₂(𝒪[F])` has invertible pro-order in `A`, then `2` is a unit of `A`, as `q (q + 1)`
-divides `|GL₂(𝓀[F])| = (q - 1)² q (q + 1)` for the order `q` of the residue field. -/
-theorem _root_.TauCeti.HasUnitProOrder.isUnit_two_of_integralGL_fin_two
-    (hA : HasUnitProOrder A (integralGL 𝒪[F] F (Fin 2))) : IsUnit (2 : A) := by
-  have := Fintype.ofFinite 𝓀[F]
-  refine Nat.cast_ofNat (R := A) (n := 2) ▸ hA.isUnit_natCard_GL_residueField.natCast_of_dvd ?_
-  rw [natCard_GL_fin_two]
-  exact (Nat.even_mul_succ_self _).two_dvd.mul_left _
+/-- If `GL_n(𝒪[F])` has invertible pro-order in `A`, for an index type `n` with at least two
+elements, then `2` is a unit of `A`, as both `q` and `q - 1` divide `|GL_n(𝓀[F])|` for the order `q`
+of the residue field. -/
+theorem _root_.TauCeti.HasUnitProOrder.isUnit_two_of_integralGL
+    (hA : HasUnitProOrder A (integralGL 𝒪[F] F n)) : IsUnit (2 : A) := by
+  refine Nat.cast_ofNat (R := A) (n := 2) ▸ ?_
+  rcases Nat.even_or_odd (Nat.card 𝓀[F]) with h | h
+  · exact hA.isUnit_natCard_residueField_of_integralGL.natCast_of_dvd h.two_dvd
+  · refine hA.isUnit_natCard_GL_residueField.natCast_of_dvd (dvd_trans ?_
+      (natCard_pow_sub_one_dvd_natCard_GL 𝓀[F] le_rfl Fintype.card_pos))
+    rw [pow_one]
+    exact (Nat.Odd.sub_odd h odd_one).two_dvd
 
-end FinTwo
+end Nontrivial
 
 end HeckeRing.GLn

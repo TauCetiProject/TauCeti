@@ -165,7 +165,7 @@ private theorem relIndex_sub_one_ne_zero (hK : HasUnitProOrder k 𝓚) :
   rw [integralGL, MonoidHom.range_eq_map, Subgroup.relIndex_map_map_of_injective _ _
     (GeneralLinearGroup.map_injective (FaithfulSMul.algebraMap_injective 𝒪[F] F)),
     Subgroup.relIndex_top_right, index_iwahori_fin_two, Nat.cast_add_one, add_sub_cancel_right]
-  exact hK.isUnit_natCard_residueField_of_integralGL_fin_two.ne_zero
+  exact hK.isUnit_natCard_residueField_of_integralGL.ne_zero
 
 /-- A space of Iwahori-fixed vectors containing `v` and `e_K v` contains `U_s v`. -/
 private theorem uOperator_swap_mem_of_smoothAverage_mem (hI : HasUnitProOrder k 𝓘)
@@ -296,7 +296,7 @@ theorem IsIrreducible.finrank_eigenspace_neg_one_inf_invariants_iwahori_eq_finra
     rw [SetLike.mem_coe, Module.End.mem_eigenspace_iff, LinearMap.map_add, hww] at hx
     -- For `x = a + w b`, `2 x = x - w x = (a - b) - w (a - b)`.
     refine ⟨(2⁻¹ : k) • (⟨a, ha⟩ - ⟨b, hb⟩), ?_⟩
-    rw [map_smul, hφ, inv_smul_eq_iff₀ hK.isUnit_two_of_integralGL_fin_two.ne_zero,
+    rw [map_smul, hφ, inv_smul_eq_iff₀ hK.isUnit_two_of_integralGL.ne_zero,
       AddSubgroupClass.coe_sub, map_sub]
     linear_combination (norm := module) (-1 : k) • hx
   · rintro _ ⟨⟨v, hv⟩, rfl⟩

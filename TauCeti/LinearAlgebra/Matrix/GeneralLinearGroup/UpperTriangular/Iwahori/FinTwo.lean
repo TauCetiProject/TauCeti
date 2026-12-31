@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.DoubleCoset.LengthAdditive
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
@@ -181,25 +182,24 @@ subgroup.** -/
 theorem atkinLehnerUnitGL_mem_normalizer_map_iwahori {ϖ : R}
     (hϖ : maximalIdeal R = Ideal.span {ϖ}) {u : Kˣ} (hu : (u : K) = algebraMap R K ϖ) :
     atkinLehnerUnitGL u ∈ Subgroup.normalizer (𝓘 : Set (GL (Fin 2) K)) := by
-  -- The conjugate of `(a b; ϖ c d)` by `w` or by `w⁻¹` is `(d c; ϖ b a)`.
-  have key {g h : GL (Fin 2) K} (hg : g ∈ 𝓘) (h' : (h : Matrix (Fin 2) (Fin 2) K) =
-      !![g 1 1, ((u⁻¹ : Kˣ) : K) * g 1 0; u * g 0 1, g 0 0]) : h ∈ 𝓘 := by
-    obtain ⟨g, hg, rfl⟩ := hg
-    have hg1 := isUnit_diag_of_mem_upperTriangularCongruenceSubgroup
-      (ringJacobson_eq_maximalIdeal _).ge hg
-    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1 <|
-      hϖ ▸ mem_upperTriangularCongruenceSubgroup_iff.1 hg Fin.zero_lt_one
-    refine mem_map_iwahori_of_map_eq (M := !![g 1 1, c; ϖ * g 0 1, g 0 0]) (hg1 1) (hg1 0) ?_ ?_
-    · exact hϖ ▸ Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self ϖ)
-    · rw [h']
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp [← hc, ← hu, mul_comm _ (u : K)]
-  refine Subgroup.mem_normalizer_iff.2 fun g ↦ ⟨fun hg ↦ key hg ?_, fun hg ↦ ?_⟩
-  · rw [Units.val_mul, Units.val_mul, ← GeneralLinearGroup.innerAut_apply,
-      innerAut_atkinLehnerUnitGL_apply]
-  · have h := key (h := (atkinLehnerUnitGL u)⁻¹ * (atkinLehnerUnitGL u * g *
-      (atkinLehnerUnitGL u)⁻¹) * atkinLehnerUnitGL u) hg (inv_mul_mul_atkinLehnerUnitGL u _)
-    simpa [mul_assoc] using h
+  -- `w` is the monomial lift of the element `(![0, -1], swap 0 1)` of the Iwahori–Weyl group.
+  let w : PermutationWreathProduct (Multiplicative ℤ) (Equiv.Perm (Fin 2)) (Fin 2) :=
+    ⟨![1, .ofAdd (-1)], Equiv.swap 0 1⟩
+  have hw : atkinLehnerUnitGL u = GeneralLinear.iwahoriWeylLift u w := by
+    rw [GeneralLinear.iwahoriWeylLift_apply]
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [w]
+  refine Subgroup.mem_normalizer_iff.2 fun g ↦ ⟨?_, fun hg ↦ ?_⟩
+  · rintro ⟨g, hg, rfl⟩
+    rw [hw]
+    refine iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori_of_forall_ite_le hϖ hu hg
+      fun i j _ ↦ ?_
+    fin_cases i <;> fin_cases j <;> simp [w]
+  · obtain ⟨h, hh, hhg⟩ := hg
+    have h1 := iwahoriWeylLift_mul_map_mul_inv_mem_map_iwahori_of_forall_ite_le (w := w⁻¹) hϖ hu hh
+      fun i j _ ↦ by fin_cases i <;> fin_cases j <;> simp [w]
+    rw [hhg, map_inv, ← hw] at h1
+    simpa [mul_assoc] using h1
 
 end LocalRing
 

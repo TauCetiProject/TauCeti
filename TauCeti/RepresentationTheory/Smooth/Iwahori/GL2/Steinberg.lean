@@ -711,7 +711,7 @@ theorem IsIrreducible.finrank_eigenspace_neg_one_inf_invariants_iwahori_add_eq_f
     · have hE0 : E = ⊥ := (Submodule.eq_bot_iff _).2 fun x hx ↦ by
         have h1 := ((hE x).1 hx).2
         rw [isTrivial_apply, eq_neg_iff_add_eq_zero, ← two_smul k] at h1
-        exact (smul_eq_zero.1 h1).resolve_left hK.isUnit_two_of_integralGL_fin_two.ne_zero
+        exact (smul_eq_zero.1 h1).resolve_left hK.isUnit_two_of_integralGL.ne_zero
       have hKtop : invariants (ρ.comp (𝓚).subtype) = ⊤ := invariants_eq_top _
       have hinv : ρ.invariants ≠ ⊥ := by
         rw [invariants_eq_top, ← hKtop]
