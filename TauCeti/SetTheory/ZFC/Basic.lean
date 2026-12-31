@@ -38,6 +38,8 @@ Membership facts about ZFC sets that complement Mathlib's `ZFSet.coe_pair`,
   `ZFSet.isFunction_iff`, `ZFSet.IsFunction.exists_pair_eq`, `ZFSet.IsFunction.eq_of_pair_mem`,
   `ZFSet.IsFunc.isFunction`, and `ZFSet.isFunction_iff_exists_isFunc`.
 * `ZFSet.induction_on_finite`: induction on finite sets.
+* `ZFSet.mem_of_subset_of_finite`: a set containing `∅` and closed under `insert` contains all
+  its finite subsets.
 -/
 
 public section
@@ -204,5 +206,14 @@ theorem induction_on_finite {p : ZFSet.{u} → Prop} {s : ZFSet.{u}}
       rw [← SetLike.coe_set_eq, coe_insert, coe_sdiff, coe_singleton]
       exact Set.insert_sdiff_self_of_mem has
     exact hseq ▸ hinsert (by simp [← SetLike.mem_coe, hdiff, ha]) (hdiff ▸ hT) (ih _ hdiff)
+
+/-- If a set `M` contains `∅` and is closed under `insert`, then every finite subset of `M`
+belongs to `M`. -/
+theorem mem_of_subset_of_finite {M s : ZFSet.{u}} (h0 : (∅ : ZFSet.{u}) ∈ M)
+    (hins : ∀ ⦃a t : ZFSet.{u}⦄, a ∈ M → t ∈ M → insert a t ∈ M) (hsM : s ⊆ M)
+    (hs : (s : Set ZFSet.{u}).Finite) : s ∈ M :=
+  induction_on_finite (p := fun s ↦ s ⊆ M → s ∈ M) hs (fun _ ↦ h0)
+    (fun a t _ _ ih hsub ↦
+      hins (hsub (mem_insert a t)) (ih fun _ hz ↦ hsub (mem_insert_of_mem a hz))) hsM
 
 end ZFSet

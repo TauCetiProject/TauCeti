@@ -26,6 +26,9 @@ transitive class with the inherited membership. In particular a transitive set a
 sets agree on which of its elements are ordinals, limit ordinals, natural numbers, and `ω`; this
 is the first step towards comparing the ordinals of a ground model with those of an extension.
 
+This file also provides `FirstOrder.Language.set.isLeastOrdFormula`, which turns a unary bounded
+formula `ψ` into the formula asserting that a variable is the least ordinal satisfying `ψ`.
+
 ## Main declarations
 
 * `FirstOrder.Language.set.subsetFormula`, `FirstOrder.Language.set.emptyFormula`,
@@ -33,11 +36,14 @@ is the first step towards comparing the ordinals of a ground model with those of
   `FirstOrder.Language.set.isOrdinalFormula`, `FirstOrder.Language.set.isSuccOrdinalFormula`,
   `FirstOrder.Language.set.isLimitOrdinalFormula`, `FirstOrder.Language.set.isNatFormula`,
   `FirstOrder.Language.set.omegaFormula`: the `Δ₀` formulas.
+* `FirstOrder.Language.set.isLeastOrdFormula`: the formula asserting that `&0` is the least
+  ordinal satisfying a given unary bounded formula.
 * `FirstOrder.Language.set.realize_subsetFormula`: the meaning of the formula `x ⊆ y` in a structure
   for the language of set theory.
 * `FirstOrder.Language.set.isDeltaZero_*`: each formula is `Δ₀`.
 * `ZFSet.realize_*`: their satisfaction in the universe of sets.
-* `ZFSet.IsTransitive.realize_*`: absoluteness of all nine formulas for a transitive set.
+* `ZFSet.IsTransitive.realize_*`: absoluteness of all nine formulas for a transitive set, together
+  with `ZFSet.IsTransitive.realize_isLeastOrdFormula`.
 * `ZFClass.IsTransitive.realize_*`: absoluteness of all nine formulas for a transitive class.
 
 ## References
@@ -156,6 +162,13 @@ theorem isDeltaZero_isNatFormula : isNatFormula.IsDeltaZero :=
 @[simp]
 theorem isDeltaZero_omegaFormula : omegaFormula.IsDeltaZero :=
   isDeltaZero_isLimitOrdinalFormula.inf ((isDeltaZero_isNatFormula.relabel _).allMem _)
+
+/-- The formula asserting that the bound variable `&0` is the least ordinal satisfying `ψ`
+(with free-variable parameters from `α`). -/
+def isLeastOrdFormula (ψ : Language.set.BoundedFormula α 1) :
+    Language.set.BoundedFormula α 1 :=
+  BoundedFormula.relabel (k := 0) (Sum.inr : Fin 1 → α ⊕ Fin 1) isOrdinalFormula ⊓ ψ ⊓
+    (∼(ψ.liftAt 1 0)).allMem &0
 
 end set
 
@@ -377,6 +390,26 @@ theorem IsTransitive.realize_omegaFormula (hM : M.IsTransitive) (v : Fin 1 → M
     set.omegaFormula.Realize v ↔ (v 0 : ZFSet.{u}) = omega := by
   rw [← set.isDeltaZero_omegaFormula.formula_realize_val_comp hM, ZFSet.realize_omegaFormula]
   rfl
+
+/-- In a transitive set `M`, `isLeastOrdFormula ψ` holds of `xs` under parameters `v` exactly
+when `xs 0` is a von Neumann ordinal satisfying `ψ` and no member of `xs 0` in `M` satisfies
+`ψ`. -/
+theorem IsTransitive.realize_isLeastOrdFormula (hM : M.IsTransitive)
+    (ψ : Language.set.BoundedFormula α 1) (v : α → M) (xs : Fin 1 → M) :
+    (set.isLeastOrdFormula ψ).Realize v xs ↔
+      (xs 0 : ZFSet.{u}).IsOrdinal ∧ ψ.Realize v xs ∧
+        ∀ w : M, (w : ZFSet.{u}) ∈ (xs 0 : ZFSet.{u}) → ¬ ψ.Realize v ![w] := by
+  simp only [set.isLeastOrdFormula, realize_inf, realize_allMem, realize_not,
+    ZFSet.relMap_mem_coe, Formula.boundedFormula_realize_relabel, Sum.elim_comp_inr,
+    hM.realize_isOrdinalFormula, BoundedFormula.realize_liftAt_one (Nat.zero_le 1), and_assoc]
+  refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ forall_congr' fun w ↦
+    imp_congr_right fun _ ↦ not_congr ?_
+  have hidx : (Fin.snoc xs w ∘
+      fun i : Fin 1 ↦ if (i : ℕ) < 0 then Fin.castSucc i else i.succ) = ![w] := by
+    funext i
+    rw [Fin.eq_zero i]
+    exact Fin.snoc_last (α := fun _ ↦ M) w xs
+  rw [hidx]
 
 end ZFSet
 

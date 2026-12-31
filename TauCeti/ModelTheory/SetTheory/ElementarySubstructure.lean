@@ -10,6 +10,7 @@ public import Mathlib.SetTheory.Cardinal.Cofinality.Club
 public import TauCeti.ModelTheory.SetTheory.ZFSet
 public import TauCeti.SetTheory.ZFC.HereditarilyLT
 import Mathlib.Data.Set.Functor
+import Mathlib.Order.TransfiniteIteration
 import TauCeti.ModelTheory.ModelExistence.ElementaryEmbedding
 import TauCeti.ModelTheory.SetTheory.HereditarilyLT
 
@@ -94,20 +95,20 @@ theorem insert_mem {M : ZFSet.{u}} (X : Language.set.ElementarySubstructure M)
     (hM : M.IsTransitive) {a b : M} (ha : a ∈ X) (hb : b ∈ X)
     (hab : insert (a : ZFSet.{u}) (b : ZFSet.{u}) ∈ M) :
     (⟨insert (a : ZFSet.{u}) (b : ZFSet.{u}), hab⟩ : M) ∈ X := by
-  let φ : Language.set.BoundedFormula (Fin 2) 1 :=
-    ∀' (mem.boundedFormula₂ &1 &0 ⇔
-      (&1 =' Term.var (Sum.inl 0) ⊔ mem.boundedFormula₂ &1 (Term.var (Sum.inl 1))))
-  have hφ (z : M) : φ.Realize (Subtype.val ∘ (![⟨a, ha⟩, ⟨b, hb⟩] : Fin 2 → X))
-      (Fin.snoc (Subtype.val ∘ (![] : Fin 0 → X)) z) ↔ z.val = insert a.val b.val := by
-    rw [show Subtype.val ∘ (![⟨a, ha⟩, ⟨b, hb⟩] : Fin 2 → X) = ![a, b] from
-      (FinVec.map_eq _ _).symm, Matrix.empty_eq (Subtype.val ∘ (![] : Fin 0 → X)),
-      Matrix.Fin.snoc_vecEmpty, hM.coe_eq_iff_forall_mem z (hM.subset_of_mem hab)]
-    simp only [φ, realize_all, realize_iff, realize_sup, realize_rel₂, realize_bdEqual,
-      ZFSet.relMap_mem_coe, Term.realize_var, Function.comp_apply, Sum.elim_inl, Sum.elim_inr,
-      Matrix.Fin.snoc_vecCons, Matrix.Fin.snoc_vecEmpty, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Fin.isValue, ZFSet.mem_insert_iff, Subtype.ext_iff]
-  exact X.mem_of_unique_realize φ ![⟨a, ha⟩, ⟨b, hb⟩] ![] ((hφ ⟨_, hab⟩).2 rfl)
-    fun z hz ↦ Subtype.ext ((hφ z).1 hz)
+  let D : Set M := {z : M | (z : ZFSet.{u}) = insert (a : ZFSet.{u}) (b : ZFSet.{u})}
+  have hD : (X : Set M).Definable₁ Language.set D := by
+    change (X : Set M).Definable Language.set
+      {v : Fin 1 → M | (v 0 : ZFSet.{u}) = insert (a : ZFSet.{u}) (b : ZFSet.{u})}
+    refine Set.Definable.ofPred_const (L := Language.set)
+      (p := fun (v : Fin 1 → M) (x : M) ↦
+        (v 0 : ZFSet.{u}) = insert (x : ZFSet.{u}) (b : ZFSet.{u})) ?_ ha
+    exact Set.Definable.ofPred_const (L := Language.set)
+      (p := fun (v : Fin 1 ⊕ Unit → M) (y : M) ↦
+        (v (Sum.inl 0) : ZFSet.{u}) = insert (v (Sum.inr ()) : ZFSet.{u}) (y : ZFSet.{u}))
+      (hM.definable_eq_insert (X : Set M) (Sum.inl (Sum.inr ())) (Sum.inr ())
+        (Sum.inl (Sum.inl 0))) hb
+  obtain ⟨z, hzD, hzX⟩ := X.meetsDefinable D ⟨⟨_, hab⟩, rfl⟩ hD
+  exact (Subtype.ext hzD : z = ⟨_, hab⟩) ▸ hzX
 
 /-- Every natural number (as a von Neumann ordinal) belonging to a transitive set `M` belongs to
 every elementary substructure of `M`. -/
@@ -141,18 +142,20 @@ theorem mem_of_isFunction_of_pair_mem {M : ZFSet.{u}}
     (X : Language.set.ElementarySubstructure M) (hM : M.IsTransitive) {b f y : M}
     (hb : b ∈ X) (hf : f ∈ X) (hfun : (f : ZFSet.{u}).IsFunction)
     (hpair : ZFSet.pair (b : ZFSet.{u}) (y : ZFSet.{u}) ∈ (f : ZFSet.{u})) : y ∈ X := by
-  let ψ : Language.set.BoundedFormula (Fin 2) 1 :=
-    BoundedFormula.relabel (k := 0) ![Sum.inl 0, Sum.inr 0, Sum.inl 1] set.pairMemFormula
-  have hψ (z : M) : ψ.Realize (Subtype.val ∘ (![⟨b, hb⟩, ⟨f, hf⟩] : Fin 2 → X))
-      (Fin.snoc (Subtype.val ∘ (![] : Fin 0 → X)) z) ↔ ZFSet.pair b.val z.val ∈ f.val := by
-    rw [Formula.boundedFormula_realize_relabel,
-      show (Sum.elim (Subtype.val ∘ (![⟨b, hb⟩, ⟨f, hf⟩] : Fin 2 → X))
-          (Fin.snoc (Subtype.val ∘ (![] : Fin 0 → X)) z) ∘ ![Sum.inl 0, Sum.inr 0, Sum.inl 1]) =
-        ![b, z, f] from (FinVec.map_eq _ _).symm,
-      hM.realize_pairMemFormula]
-    simp
-  exact X.mem_of_unique_realize ψ ![⟨b, hb⟩, ⟨f, hf⟩] ![] ((hψ y).2 hpair)
-    fun z hz ↦ Subtype.ext (hfun.eq_of_pair_mem ((hψ z).1 hz) hpair)
+  let D : Set M := {z : M | ZFSet.pair (b : ZFSet.{u}) (z : ZFSet.{u}) ∈ (f : ZFSet.{u})}
+  have hD : (X : Set M).Definable₁ Language.set D := by
+    change (X : Set M).Definable Language.set
+      {v : Fin 1 → M | ZFSet.pair (b : ZFSet.{u}) (v 0 : ZFSet.{u}) ∈ (f : ZFSet.{u})}
+    refine Set.Definable.ofPred_const (L := Language.set)
+      (p := fun (v : Fin 1 → M) (x : M) ↦
+        ZFSet.pair (x : ZFSet.{u}) (v 0 : ZFSet.{u}) ∈ (f : ZFSet.{u})) ?_ hb
+    exact Set.Definable.ofPred_const (L := Language.set)
+      (p := fun (v : Fin 1 ⊕ Unit → M) (g : M) ↦
+        ZFSet.pair (v (Sum.inr ()) : ZFSet.{u}) (v (Sum.inl 0) : ZFSet.{u}) ∈ (g : ZFSet.{u}))
+      (hM.definable_pair_mem (X : Set M) (Sum.inl (Sum.inr ())) (Sum.inl (Sum.inl 0))
+        (Sum.inr ())) hf
+  obtain ⟨z, hzD, hzX⟩ := X.meetsDefinable D ⟨y, hpair⟩ hD
+  exact Subtype.ext (hfun.eq_of_pair_mem hzD hpair) ▸ hzX
 
 /-- For an infinite cardinal `θ`, every elementary substructure of `H_θ` includes `ω`. -/
 theorem omega_subset (X : Language.set.ElementarySubstructure (H_ θ)) (hθ : ℵ₀ ≤ θ) :
@@ -247,29 +250,6 @@ private theorem realize_hasInjFormula (y w : H_ θ) :
   simp [hasInjFormula, realize_relabel3_iff,
     (ZFSet.isTransitive_hereditarilyLT θ).realize_isInjFuncFormula]
 
-/-- A formula asserting that `z` is the least ordinal satisfying `ψ(v, z)`. -/
-private def isLeastOrdFormula {ι : Type*} (ψ : Language.set.BoundedFormula ι 1) :
-    Language.set.BoundedFormula ι 1 :=
-  BoundedFormula.relabel (k := 0) (Sum.inr : Fin 1 → ι ⊕ Fin 1) set.isOrdinalFormula ⊓ ψ ⊓
-    (∼(ψ.liftAt 1 0)).allMem &0
-
-private theorem realize_isLeastOrdFormula {M : ZFSet.{u}} (hM : M.IsTransitive) {ι : Type*}
-    {ψ : Language.set.BoundedFormula ι 1} {P : M → Prop} {v : ι → M}
-    (hψ : ∀ w : M, ψ.Realize v ![w] ↔ P w) (z : M) :
-    (isLeastOrdFormula ψ).Realize v ![z] ↔
-      z.val.IsOrdinal ∧ P z ∧ ∀ w : M, w.val ∈ z.val → ¬ P w := by
-  simp only [isLeastOrdFormula, realize_inf, realize_allMem, realize_not, ZFSet.relMap_mem_coe,
-    Formula.boundedFormula_realize_relabel, Sum.elim_comp_inr, hM.realize_isOrdinalFormula, hψ,
-    Matrix.cons_val_zero, BoundedFormula.realize_liftAt_one (Nat.zero_le 1), and_assoc]
-  refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ forall_congr' fun w ↦
-    imp_congr_right fun _ ↦ not_congr ?_
-  have hidx : (Fin.snoc ![z] w ∘ fun i : Fin 1 ↦ if (i : ℕ) < 0 then Fin.castSucc i else i.succ) =
-      ![w] := by
-    simp only [Nat.not_lt_zero, ↓reduceIte, Matrix.Fin.snoc_vecCons, Matrix.Fin.snoc_vecEmpty]
-    exact Fin.cons_comp_succ z ![w]
-  rw [hidx]
-  exact hψ w
-
 /-- If a formula `ψ` with parameters in an elementary substructure `X` of a transitive set `M`
 defines a property `P` on `M` whose least ordinal witness `α.toZFSet` lies in `M`, then
 `α.toZFSet ∈ X`. -/
@@ -279,12 +259,13 @@ theorem mem_of_isLeastOrd {M : ZFSet.{u}} (X : Language.set.ElementarySubstructu
     {α : Ordinal.{u}} (hαM : α.toZFSet ∈ M) (hP : P ⟨α.toZFSet, hαM⟩)
     (hmin : ∀ β < α, ∀ hβM : β.toZFSet ∈ M, ¬ P ⟨β.toZFSet, hβM⟩) :
     (⟨α.toZFSet, hαM⟩ : M) ∈ X := by
-  have hreal (z : M) : (isLeastOrdFormula ψ).Realize (Subtype.val ∘ v)
+  have hreal (z : M) : (set.isLeastOrdFormula ψ).Realize (Subtype.val ∘ v)
       (Fin.snoc (Subtype.val ∘ (![] : Fin 0 → X)) z) ↔
       z.val.IsOrdinal ∧ P z ∧ ∀ w : M, w.val ∈ z.val → ¬ P w := by
-    rw [Matrix.empty_eq (Subtype.val ∘ (![] : Fin 0 → X)), Matrix.Fin.snoc_vecEmpty]
-    exact realize_isLeastOrdFormula hM hψ z
-  refine X.mem_of_unique_realize (isLeastOrdFormula ψ) v ![] ?_ ?_
+    rw [Matrix.empty_eq (Subtype.val ∘ (![] : Fin 0 → X)), Matrix.Fin.snoc_vecEmpty,
+      hM.realize_isLeastOrdFormula ψ (Subtype.val ∘ v) ![z], Matrix.cons_val_zero]
+    simp_rw [hψ]
+  refine X.mem_of_unique_realize (set.isLeastOrdFormula ψ) v ![] ?_ ?_
   · rw [hreal]
     refine ⟨ZFSet.isOrdinal_toZFSet α, hP, fun w hw ↦ ?_⟩
     obtain ⟨β, hβα, hβeq⟩ := Ordinal.mem_toZFSet_iff.1 hw
@@ -440,54 +421,51 @@ variable {θ : Cardinal.{u}}
 
 /-! ### A club of ordinals realized as initial segments by elementary substructures -/
 
-/-- The supremum of the successors of ranks below `κ.ord` of elements of `X`. -/
+/-- The supremum of the successors of ranks below `κ.ord` of elements of `S`. -/
 private noncomputable def supOrdBelow (κ : Cardinal.{u})
-    (X : Language.set.ElementarySubstructure (H_ θ)) : Ordinal.{u} :=
-  ⨆ x : X, if rank (x.val : ZFSet.{u}) < κ.ord then Order.succ (rank (x.val : ZFSet.{u})) else 0
+    (S : Language.set.Substructure (H_ θ)) : Ordinal.{u} :=
+  ⨆ x : S, if rank (x.val : ZFSet.{u}) < κ.ord then Order.succ (rank (x.val : ZFSet.{u})) else 0
 
-private theorem lt_supOrdBelow {κ : Cardinal.{u}}
-    {X : Language.set.ElementarySubstructure (H_ θ)} {β : Ordinal.{u}}
-    (hβ : β < κ.ord) (hβX : β.toZFSet ∈ Subtype.val '' (X : Set (H_ θ))) :
-    β < supOrdBelow κ X := by
+private theorem lt_supOrdBelow {κ : Cardinal.{u}} {S : Language.set.Substructure (H_ θ)}
+    {β : Ordinal.{u}} (hβ : β < κ.ord) (hβS : β.toZFSet ∈ Subtype.val '' (S : Set (H_ θ))) :
+    β < supOrdBelow κ S := by
   refine (Order.lt_succ β).trans_le ?_
   calc Order.succ β
       = (if rank β.toZFSet < κ.ord then Order.succ (rank β.toZFSet) else 0) := by
         simp [Ordinal.rank_toZFSet, hβ]
-    _ ≤ supOrdBelow κ X :=
-        le_ciSup Ordinal.bddAbove_of_small (⟨⟨β.toZFSet, Set.image_val_subset hβX⟩,
-          Set.mem_of_mem_image_val hβX⟩ : X)
+    _ ≤ supOrdBelow κ S :=
+        le_ciSup Ordinal.bddAbove_of_small (⟨⟨β.toZFSet, Set.image_val_subset hβS⟩,
+          Set.mem_of_mem_image_val hβS⟩ : S)
 
 private theorem supOrdBelow_lt {κ : Cardinal.{u}} (hκ : κ.IsRegular)
-    {X : Language.set.ElementarySubstructure (H_ θ)}
-    (hX : #X < Cardinal.lift.{u + 1} κ) : supOrdBelow κ X < κ.ord := by
+    {S : Language.set.Substructure (H_ θ)} (hS : #S < Cardinal.lift.{u + 1} κ) :
+    supOrdBelow κ S < κ.ord := by
   refine Ordinal.lift_iSup_lt_of_lt_cof ?_ fun x ↦ ?_
   · rw [← Ordinal.lift_cof, hκ.cof_ord, Cardinal.lift_id'.{u, u + 1}]
-    exact hX
+    exact hS
   · split_ifs with h
     · exact (Cardinal.isSuccLimit_ord hκ.aleph0_le).succ_lt h
     · exact (Cardinal.isSuccLimit_ord hκ.aleph0_le).pos
 
 private noncomputable def nextElementaryStep {κ : Cardinal.{u}} (hκ : κ.IsRegular)
-    (hκ' : ℵ₀ < κ) (hκθ : κ ≤ θ)
-    (X : Language.set.ElementarySubstructure (H_ θ)) (hX : #X < Cardinal.lift.{u + 1} κ)
-    (ξ : Ordinal.{u}) (hξ : ξ < κ.ord) :
+    (hκ' : ℵ₀ < κ) (hκθ : κ ≤ θ) (S : Language.set.Substructure (H_ θ))
+    (hS : #S < Cardinal.lift.{u + 1} κ) :
     {X' : Language.set.ElementarySubstructure (H_ θ) //
-      X ≤ X' ∧ #X' < Cardinal.lift.{u + 1} κ ∧
-      ∀ β < max (Order.succ (supOrdBelow κ X)) (Order.succ ξ),
+      S ≤ X'.toSubstructure ∧ #X' < Cardinal.lift.{u + 1} κ ∧
+      ∀ β < Order.succ (supOrdBelow κ S),
         β.toZFSet ∈ Subtype.val '' (X' : Set (H_ θ))} := by
-  let γ : Ordinal.{u} := max (Order.succ (supOrdBelow κ X)) (Order.succ ξ)
+  let γ : Ordinal.{u} := Order.succ (supOrdBelow κ S)
   have hγ_lt : γ < κ.ord :=
-    max_lt ((Cardinal.isSuccLimit_ord hκ.aleph0_le).succ_lt (supOrdBelow_lt hκ hX))
-      ((Cardinal.isSuccLimit_ord hκ.aleph0_le).succ_lt hξ)
+    (Cardinal.isSuccLimit_ord hκ.aleph0_le).succ_lt (supOrdBelow_lt hκ hS)
   let B : Set (H_ θ) := Subtype.val ⁻¹' (γ.toZFSet : Set ZFSet.{u})
   have hB_card : #B < Cardinal.lift.{u + 1} κ :=
     (Cardinal.mk_preimage_of_injective Subtype.val (γ.toZFSet : Set ZFSet.{u})
       Subtype.val_injective).trans_lt (by
         rw [SetLike.coe_sort_coe, cardinalMk_coe_sort, Ordinal.card_toZFSet]
         exact Cardinal.lift_lt.2 (lt_ord.1 hγ_lt))
-  let A : Set (H_ θ) := (X : Set (H_ θ)) ∪ B
+  let A : Set (H_ θ) := (S : Set (H_ θ)) ∪ B
   have hA_card : #A < Cardinal.lift.{u + 1} κ :=
-    (mk_union_le _ _).trans_lt (Cardinal.add_lt_of_lt (aleph0_le_lift.2 hκ.aleph0_le) hX hB_card)
+    (mk_union_le _ _).trans_lt (Cardinal.add_lt_of_lt (aleph0_le_lift.2 hκ.aleph0_le) hS hB_card)
   have hex := FirstOrder.Language.exists_elementarySubstructure_card_le (L := Language.set) A
   let X' := Classical.choose hex
   have hX' := Classical.choose_spec hex
@@ -497,129 +475,117 @@ private noncomputable def nextElementaryStep {κ : Cardinal.{u}} (hκ : κ.IsReg
       toZFSet_mem_hereditarilyLT_iff.2 (hβ.trans (hγ_lt.trans_le (ord_le_ord.2 hκθ)))
     exact ⟨⟨β.toZFSet, hβH⟩, hX'.1 (.inr (Ordinal.toZFSet_mem_toZFSet_iff.2 hβ)), rfl⟩
 
-/-- The `Ordinal`-indexed chain of elementary substructures of `H_θ` built by iterating
-`nextElementaryStep` and taking unions at limit ordinals. -/
-private noncomputable def elemChain {κ : Cardinal.{u}} (hκ : κ.IsRegular) (hκ' : ℵ₀ < κ)
-    (hκθ : κ ≤ θ) (X₀ : Language.set.ElementarySubstructure (H_ θ)) :
-    Ordinal.{u} → Language.set.ElementarySubstructure (H_ θ) := fun o ↦
+/-- The inflationary step on `Language.set.Substructure (H_ θ)` iterated by
+`supTransfiniteIterate` to build the club of elementary substructures. -/
+private noncomputable def elemStep {κ : Cardinal.{u}} (hκ : κ.IsRegular) (hκ' : ℵ₀ < κ)
+    (hκθ : κ ≤ θ) (S : Language.set.Substructure (H_ θ)) : Language.set.Substructure (H_ θ) :=
   letI := Classical.propDecidable
-  Ordinal.limitRecOn o X₀
-    (fun ξ X ↦ if h : ξ < κ.ord ∧ #X < Cardinal.lift.{u + 1} κ then
-        (nextElementaryStep hκ hκ' hκθ X h.2 ξ h.1).val
-      else X)
-    (fun o _ f ↦ if h : Nonempty (Set.Iio o) ∧
-          Directed (· ≤ ·) (fun i : Set.Iio o ↦ f i.val i.property) then
-        letI := h.1
-        ElementarySubstructure.iSup (fun i : Set.Iio o ↦ f i.val i.property) h.2
-      else ⊤)
+  if h : #S < Cardinal.lift.{u + 1} κ then
+    (nextElementaryStep hκ hκ' hκθ S h).val.toSubstructure
+  else S
 
-private theorem elemChain_add_one {κ : Cardinal.{u}} (hκ : κ.IsRegular) (hκ' : ℵ₀ < κ)
-    (hκθ : κ ≤ θ) (X₀ : Language.set.ElementarySubstructure (H_ θ))
-    {ξ : Ordinal.{u}} (hξ : ξ < κ.ord)
-    (hcard : #(elemChain hκ hκ' hκθ X₀ ξ) < Cardinal.lift.{u + 1} κ) :
-    elemChain hκ hκ' hκθ X₀ (ξ + 1) =
-      (nextElementaryStep hκ hκ' hκθ (elemChain hκ hκ' hκθ X₀ ξ) hcard ξ hξ).val := by
-  unfold elemChain
-  rw [Ordinal.limitRecOn_add_one]
-  exact dite_eq_left ⟨hξ, hcard⟩
+private theorem le_elemStep {κ : Cardinal.{u}} (hκ : κ.IsRegular) (hκ' : ℵ₀ < κ) (hκθ : κ ≤ θ)
+    (S : Language.set.Substructure (H_ θ)) : S ≤ elemStep hκ hκ' hκθ S := by
+  classical
+  unfold elemStep
+  split_ifs with h
+  · exact (nextElementaryStep hκ hκ' hκθ S h).prop.1
+  · exact le_rfl
 
-private theorem elemChain_limit {κ : Cardinal.{u}} (hκ : κ.IsRegular) (hκ' : ℵ₀ < κ)
-    (hκθ : κ ≤ θ) (X₀ : Language.set.ElementarySubstructure (H_ θ))
-    {o : Ordinal.{u}} (hlim : Order.IsSuccLimit o)
-    (hdir : Directed (· ≤ ·) (fun i : Set.Iio o ↦ elemChain hκ hκ' hκθ X₀ i.val)) :
-    haveI : Nonempty (Set.Iio o) := ⟨⟨0, hlim.pos⟩⟩
-    elemChain hκ hκ' hκθ X₀ o =
-      ElementarySubstructure.iSup (fun i : Set.Iio o ↦ elemChain hκ hκ' hκθ X₀ i.val) hdir := by
-  have hne : Nonempty (Set.Iio o) := ⟨⟨0, hlim.pos⟩⟩
-  unfold elemChain
-  rw [Ordinal.limitRecOn_limit o _ _ _ hlim]
-  exact dite_eq_left ⟨hne, hdir⟩
-
-private theorem directed_elemChain {o : Ordinal.{u}}
-    (C : Ordinal.{u} → Language.set.ElementarySubstructure (H_ θ))
-    (hmono : ∀ η < o, ∀ ξ < η, C ξ ≤ C η) :
-    Directed (· ≤ ·) (fun i : Set.Iio o ↦ C i.val) :=
-  (monotone_iff_forall_lt (f := fun i : Set.Iio o ↦ C i.val)
-    |>.2 fun _ j hij ↦ hmono _ j.property _ hij).directed_le
-
-private theorem elemChain_spec {κ : Cardinal.{u}} (hκ : κ.IsRegular) (hκ' : ℵ₀ < κ)
-    (hκθ : κ ≤ θ) {X₀ : Language.set.ElementarySubstructure (H_ θ)}
+private theorem supTransfiniteIterate_elemStep_spec {κ : Cardinal.{u}} (hκ : κ.IsRegular)
+    (hκ' : ℵ₀ < κ) (hκθ : κ ≤ θ) {X₀ : Language.set.ElementarySubstructure (H_ θ)}
     (hX₀ : #X₀ < Cardinal.lift.{u + 1} κ) {o : Ordinal.{u}} (ho : o < κ.ord) :
-    X₀ ≤ elemChain hκ hκ' hκθ X₀ o ∧ #(elemChain hκ hκ' hκθ X₀ o) < Cardinal.lift.{u + 1} κ ∧
-      ∀ η < o, elemChain hκ hκ' hκθ X₀ η ≤ elemChain hκ hκ' hκθ X₀ o := by
-  induction o using Ordinal.limitRecOn with
-  | zero =>
-    refine ⟨by simp [elemChain], by simpa [elemChain] using hX₀,
-      fun _ h ↦ (not_lt_bot h).elim⟩
-  | add_one ξ ih =>
+    (supTransfiniteIterate (elemStep hκ hκ' hκθ) o X₀.toSubstructure).IsElementary ∧
+      #↥(supTransfiniteIterate (elemStep hκ hκ' hκθ) o X₀.toSubstructure) <
+        Cardinal.lift.{u + 1} κ := by
+  induction o using SuccOrder.limitRecOn with
+  | isMin o ho_min =>
+    rw [supTransfiniteIterate_of_isMin _ _ ho_min]
+    exact ⟨X₀.isElementary, hX₀⟩
+  | succ ξ _ ih =>
     have hξ : ξ < κ.ord := (Order.lt_succ ξ).trans ho
-    obtain ⟨h0ξ, hcardξ, hmonoξ⟩ := ih hξ
-    rw [elemChain_add_one hκ hκ' hκθ X₀ hξ hcardξ]
-    have hprop := (nextElementaryStep hκ hκ' hκθ (elemChain hκ hκ' hκθ X₀ ξ) hcardξ ξ hξ).prop
-    refine ⟨h0ξ.trans hprop.1, hprop.2.1, fun η hη ↦ ?_⟩
-    rcases (Order.lt_succ_iff.1 hη).eq_or_lt with rfl | hlt
-    · exact hprop.1
-    · exact (hmonoξ η hlt).trans hprop.1
-  | limit o hlim ih =>
+    obtain ⟨_, hcardξ⟩ := ih hξ
+    have hsucc : supTransfiniteIterate (elemStep hκ hκ' hκθ) (Order.succ ξ) X₀.toSubstructure =
+        (nextElementaryStep hκ hκ' hκθ
+          (supTransfiniteIterate (elemStep hκ hκ' hκθ) ξ X₀.toSubstructure)
+          hcardξ).val.toSubstructure := by
+      rw [supTransfiniteIterate_succ]
+      exact dite_eq_left hcardξ
+    rw [hsucc]
+    exact ⟨(nextElementaryStep hκ hκ' hκθ _ hcardξ).val.isElementary,
+      (nextElementaryStep hκ hκ' hκθ _ hcardξ).prop.2.1⟩
+  | isSuccLimit o hlim ih =>
     have : Nonempty (Set.Iio o) := ⟨⟨0, hlim.pos⟩⟩
-    have hdir := directed_elemChain (elemChain hκ hκ' hκθ X₀) fun η hη ↦ (ih η hη (hη.trans ho)).2.2
-    rw [elemChain_limit hκ hκ' hκθ X₀ hlim hdir]
-    refine ⟨(ih 0 hlim.pos (hlim.pos.trans ho)).1.trans
-        (ElementarySubstructure.le_iSup _ hdir ⟨0, hlim.pos⟩), ?_,
-      fun η hη ↦ ElementarySubstructure.le_iSup _ hdir ⟨η, hη⟩⟩
+    let S : Set.Iio o → Language.set.ElementarySubstructure (H_ θ) :=
+      fun i ↦ ⟨supTransfiniteIterate (elemStep hκ hκ' hκθ) i.val X₀.toSubstructure,
+        (ih i.val i.property (i.property.trans ho)).1⟩
+    have hdir : Directed (· ≤ ·) S := fun i j ↦
+      ⟨max i j,
+        supTransfiniteIterate_mono _ (le_elemStep hκ hκ' hκθ) (le_max_left i.val j.val),
+        supTransfiniteIterate_mono _ (le_elemStep hκ hκ' hκθ) (le_max_right i.val j.val)⟩
+    have hlim_eq : supTransfiniteIterate (elemStep hκ hκ' hκθ) o X₀.toSubstructure =
+        (ElementarySubstructure.iSup S hdir).toSubstructure := by
+      rw [supTransfiniteIterate_limit _ _ hlim, ElementarySubstructure.toSubstructure_iSup]
+    rw [hlim_eq]
+    refine ⟨(ElementarySubstructure.iSup S hdir).isElementary, ?_⟩
     have hι : #(Set.Iio o) < Cardinal.lift.{u + 1} κ := by
       rw [Ordinal.cardinalMk_Iio]
       exact Cardinal.lift_lt.2 (lt_ord.1 ho)
     exact (ElementarySubstructure.mk_iSup_lt_iff_forall hdir hκ.lift hι).2
-      fun i ↦ (ih i.val i.property (i.property.trans ho)).2.1
+      fun i ↦ (ih i.val i.property (i.property.trans ho)).2
 
-private theorem mem_elemChain_of_isSuccLimit {κ : Cardinal.{u}} (hκ : κ.IsRegular) (hκ' : ℵ₀ < κ)
-    (hκθ : κ ≤ θ) {X₀ : Language.set.ElementarySubstructure (H_ θ)}
-    (hX₀ : #X₀ < Cardinal.lift.{u + 1} κ) {o : Ordinal.{u}}
-    (ho : o < κ.ord) (hlim : Order.IsSuccLimit o) {x : H_ θ}
-    (hx : x ∈ elemChain hκ hκ' hκθ X₀ o) :
-    ∃ η < o, x ∈ elemChain hκ hκ' hκθ X₀ η := by
-  have : Nonempty (Set.Iio o) := ⟨⟨0, hlim.pos⟩⟩
-  have hdir := directed_elemChain (elemChain hκ hκ' hκθ X₀) fun η hη ↦
-    (elemChain_spec hκ hκ' hκθ hX₀ (hη.trans ho)).2.2
-  rw [elemChain_limit hκ hκ' hκθ X₀ hlim hdir] at hx
-  obtain ⟨⟨η, hη⟩, hηx⟩ := (ElementarySubstructure.mem_iSup _ hdir).1 hx
-  exact ⟨η, hη, hηx⟩
-
-private theorem toZFSet_mem_elemChain_of_lt {κ : Cardinal.{u}} (hκ : κ.IsRegular) (hκ' : ℵ₀ < κ)
-    (hκθ : κ ≤ θ) {X₀ : Language.set.ElementarySubstructure (H_ θ)}
+private theorem toZFSet_mem_supTransfiniteIterate_of_lt {κ : Cardinal.{u}} (hκ : κ.IsRegular)
+    (hκ' : ℵ₀ < κ) (hκθ : κ ≤ θ) {X₀ : Language.set.ElementarySubstructure (H_ θ)}
     (hX₀ : #X₀ < Cardinal.lift.{u + 1} κ) {η ξ β : Ordinal.{u}}
     (hηξ : η < ξ) (hξ : ξ < κ.ord)
-    (hβ : β < max (Order.succ (supOrdBelow κ (elemChain hκ hκ' hκθ X₀ η))) (Order.succ η)) :
-    β.toZFSet ∈ Subtype.val '' (elemChain hκ hκ' hκθ X₀ ξ : Set (H_ θ)) := by
+    (hβ : β < Order.succ
+      (supOrdBelow κ (supTransfiniteIterate (elemStep hκ hκ' hκθ) η X₀.toSubstructure))) :
+    β.toZFSet ∈ Subtype.val ''
+      ((supTransfiniteIterate (elemStep hκ hκ' hκθ) ξ X₀.toSubstructure :
+        Language.set.Substructure (H_ θ)) : Set (H_ θ)) := by
+  let step := elemStep hκ hκ' hκθ
   have hη : η < κ.ord := hηξ.trans hξ
-  have hcardη := (elemChain_spec hκ hκ' hκθ hX₀ hη).2.1
-  have hstep := elemChain_add_one hκ hκ' hκθ X₀ hη hcardη
+  have hcardη := (supTransfiniteIterate_elemStep_spec hκ hκ' hκθ hX₀ hη).2
+  have hstep : supTransfiniteIterate step (Order.succ η) X₀.toSubstructure =
+      (nextElementaryStep hκ hκ' hκθ
+        (supTransfiniteIterate step η X₀.toSubstructure) hcardη).val.toSubstructure := by
+    rw [supTransfiniteIterate_succ]
+    exact dite_eq_left hcardη
   have hβ_mem :=
-    (nextElementaryStep hκ hκ' hκθ (elemChain hκ hκ' hκθ X₀ η) hcardη η hη).prop.2.2 β hβ
-  have hmono : elemChain hκ hκ' hκθ X₀ (η + 1) ≤ elemChain hκ hκ' hκθ X₀ ξ :=
-    map_le_of_lt_imp_le_of_le ((elemChain_spec hκ hκ' hκθ hX₀ hξ).2.2 _)
-      (Order.succ_le_of_lt hηξ)
+    (nextElementaryStep hκ hκ' hκθ
+      (supTransfiniteIterate step η X₀.toSubstructure) hcardη).prop.2.2 β hβ
+  have hmono : supTransfiniteIterate step (Order.succ η) X₀.toSubstructure ≤
+      supTransfiniteIterate step ξ X₀.toSubstructure :=
+    supTransfiniteIterate_mono _ (le_elemStep hκ hκ' hκθ) (Order.succ_le_of_lt hηξ)
   exact Set.image_mono hmono (hstep.symm ▸ hβ_mem)
 
-private theorem isNormal_supOrdBelow_elemChain {κ : Cardinal.{u}} (hκ : κ.IsRegular)
+private theorem isNormal_supOrdBelow_supTransfiniteIterate {κ : Cardinal.{u}} (hκ : κ.IsRegular)
     (hκ' : ℵ₀ < κ) (hκθ : κ ≤ θ) {X₀ : Language.set.ElementarySubstructure (H_ θ)}
     (hX₀ : #X₀ < Cardinal.lift.{u + 1} κ) :
     Order.IsNormal (fun ξ : Set.Iio κ.ord ↦
-      (⟨supOrdBelow κ (elemChain hκ hκ' hκθ X₀ ξ.val),
-        supOrdBelow_lt hκ (elemChain_spec hκ hκ' hκθ hX₀ ξ.property).2.1⟩ :
+      (⟨supOrdBelow κ (supTransfiniteIterate (elemStep hκ hκ' hκθ) ξ.val X₀.toSubstructure),
+        supOrdBelow_lt hκ
+          (supTransfiniteIterate_elemStep_spec hκ hκ' hκθ hX₀ ξ.property).2⟩ :
           Set.Iio κ.ord)) := by
+  let step := elemStep hκ hκ' hκθ
   rw [Order.isNormal_iff]
   refine ⟨fun η ξ hlt ↦ ?_, fun o ho b hb ↦ ?_⟩
-  · have hcardη := (elemChain_spec hκ hκ' hκθ hX₀ η.property).2.1
+  · have hcardη := (supTransfiniteIterate_elemStep_spec hκ hκ' hκθ hX₀ η.property).2
     exact lt_supOrdBelow (supOrdBelow_lt hκ hcardη)
-      (toZFSet_mem_elemChain_of_lt hκ hκ' hκθ hX₀ hlt ξ.property
-        (lt_of_lt_of_le (Order.lt_succ _) (le_max_left _ _)))
-  · refine Subtype.mk_le_mk.2 (ciSup_le' fun x ↦ ?_)
-    obtain ⟨η, hηo, hηx⟩ :=
-      mem_elemChain_of_isSuccLimit hκ hκ' hκθ hX₀ o.property (ho.subtypeVal (.Iio _)) x.prop
-    exact (le_ciSup Ordinal.bddAbove_of_small (⟨x.val, hηx⟩ : elemChain hκ hκ' hκθ X₀ η)).trans
-      (Subtype.mk_le_mk.1 (hb ⟨η, hηo.trans o.property⟩ hηo))
+      (toZFSet_mem_supTransfiniteIterate_of_lt hκ hκ' hκθ hX₀ hlt ξ.property (Order.lt_succ _))
+  · refine Subtype.mk_le_mk.2 (ciSup_le' fun ⟨x, hx⟩ ↦ ?_)
+    have hlim : Order.IsSuccLimit o.val := ho.subtypeVal (.Iio _)
+    have : Nonempty (Set.Iio o.val) := ⟨⟨0, hlim.pos⟩⟩
+    have hdir : Directed (· ≤ ·)
+        (fun i : Set.Iio o.val ↦ supTransfiniteIterate step i.val X₀.toSubstructure) :=
+      fun i j ↦ ⟨max i j,
+        supTransfiniteIterate_mono _ (le_elemStep hκ hκ' hκθ) (le_max_left i.val j.val),
+        supTransfiniteIterate_mono _ (le_elemStep hκ hκ' hκθ) (le_max_right i.val j.val)⟩
+    rw [supTransfiniteIterate_limit _ _ hlim, Substructure.mem_iSup_of_directed hdir] at hx
+    obtain ⟨⟨η, hηo⟩, hηx⟩ := hx
+    exact (le_ciSup Ordinal.bddAbove_of_small
+      (⟨x, hηx⟩ : ↥(supTransfiniteIterate step η X₀.toSubstructure))).trans
+      (Subtype.mk_le_mk.1 (hb ⟨η, (Set.mem_Iio.1 hηo).trans (Set.mem_Iio.1 o.property)⟩ hηo))
 
 /-- For a regular uncountable cardinal `κ ≤ θ` and `a ∈ H_θ`, the ordinals `α < κ.ord` realized
 as `{β < κ.ord | β.toZFSet ∈ X}` for some elementary substructure `X` of `H_θ` containing `a` and
@@ -642,22 +608,29 @@ theorem exists_isClub_elementarySubstructure_hereditarilyLT {κ : Cardinal.{u}}
     Cardinal.one_lt_aleph0.trans hω_lt
   have hX₀_card : #X₀ < Cardinal.lift.{u + 1} κ :=
     hX₀.2.trans_lt (max_lt (by rwa [mk_singleton]) hω_lt)
-  let chain := elemChain hκ hκ' hκθ X₀
+  let step := elemStep hκ hκ' hκθ
+  let chain : Ordinal.{u} → Language.set.Substructure (H_ θ) :=
+    fun o ↦ supTransfiniteIterate step o X₀.toSubstructure
   let f : Set.Iio κ.ord → Set.Iio κ.ord := fun ξ ↦
     ⟨supOrdBelow κ (chain ξ.val),
-      supOrdBelow_lt hκ (elemChain_spec hκ hκ' hκθ hX₀_card ξ.property).2.1⟩
-  have hf_normal : Order.IsNormal f := isNormal_supOrdBelow_elemChain hκ hκ' hκθ hX₀_card
+      supOrdBelow_lt hκ (supTransfiniteIterate_elemStep_spec hκ hκ' hκθ hX₀_card ξ.property).2⟩
+  have hf_normal : Order.IsNormal f :=
+    isNormal_supOrdBelow_supTransfiniteIterate hκ hκ' hκθ hX₀_card
   have hcof : Order.cof (Set.Iio κ.ord) ≠ (ℵ₀ : Cardinal.{u + 1}) := by
     rw [Ordinal.cof_Iio, ← Ordinal.lift_cof, hκ.cof_ord, ← Cardinal.lift_aleph0.{u + 1, u}]
     exact (Cardinal.lift_lt.2 hκ').ne'
   refine ⟨f.fixedPoints, hf_normal.isClub_fixedPoints hcof, fun α hα ↦ ?_⟩
-  refine ⟨chain α.val, (elemChain_spec hκ hκ' hκθ hX₀_card α.property).1 ha₀,
-    (elemChain_spec hκ hκ' hκθ hX₀_card α.property).2.1, ?_⟩
+  have hspec := supTransfiniteIterate_elemStep_spec hκ hκ' hκθ hX₀_card α.property
+  have h0_le : X₀.toSubstructure ≤ chain α.val := by
+    simpa [chain, supTransfiniteIterate_bot] using
+      supTransfiniteIterate_mono X₀.toSubstructure (le_elemStep hκ hκ' hκθ) (bot_le (a := α.val))
+  refine ⟨⟨chain α.val, hspec.1⟩, h0_le ha₀, hspec.2, ?_⟩
   ext β
   simp only [Set.mem_ofPred_eq, Set.mem_Iio]
   exact ⟨fun ⟨hβκ, hβX⟩ ↦ (lt_supOrdBelow hβκ hβX).trans_eq (congrArg Subtype.val hα),
     fun hβα ↦ ⟨hβα.trans α.property,
-      toZFSet_mem_elemChain_of_lt hκ hκ' hκθ hX₀_card hβα α.property
-        (lt_of_lt_of_le (Order.lt_succ β) (le_max_right _ _))⟩⟩
+      toZFSet_mem_supTransfiniteIterate_of_lt hκ hκ' hκθ hX₀_card hβα α.property
+        ((Subtype.mk_le_mk.1 (hf_normal.strictMono.id_le ⟨β, hβα.trans α.property⟩)).trans_lt
+          (Order.lt_succ _))⟩⟩
 
 end ZFSet

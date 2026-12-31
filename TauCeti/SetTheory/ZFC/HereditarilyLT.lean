@@ -169,13 +169,9 @@ theorem pair_mem_hereditarilyLT_iff (hκ : ℵ₀ ≤ κ) : pair x y ∈ H_ κ �
 /-- For an infinite cardinal `κ`, every finite subset of `H_ κ` belongs to `H_ κ`. -/
 theorem mem_hereditarilyLT_of_subset_of_finite (hκ : ℵ₀ ≤ κ) {s : ZFSet.{u}}
     (hsub : s ⊆ H_ κ) (hs : (s : Set ZFSet.{u}).Finite) : s ∈ H_ κ :=
-  induction_on_finite (p := fun s ↦ s ⊆ H_ κ → s ∈ H_ κ) hs
-    (fun _ ↦ by
-      rw [mem_hereditarilyLT, transitiveClosure_empty, card_empty]
-      exact aleph0_pos.trans_le hκ)
-    (fun a _ _ _ ih hsub' ↦ (insert_mem_hereditarilyLT_iff hκ).2
-      ⟨hsub' (mem_insert a _), ih fun _ hz ↦ hsub' (mem_insert_of_mem a hz)⟩)
-    hsub
+  mem_of_subset_of_finite
+    (by rw [mem_hereditarilyLT, transitiveClosure_empty, card_empty]; exact aleph0_pos.trans_le hκ)
+    (fun _ _ ha ht ↦ (insert_mem_hereditarilyLT_iff hκ).2 ⟨ha, ht⟩) hsub hs
 
 /-- A transitive superset of `prod x y` built from `prod x y`, the singletons `{a}` (`a ∈ x`),
 the pairs `{a, b}` (`a ∈ x, b ∈ y`), and the transitive closures of `x` and `y`. -/

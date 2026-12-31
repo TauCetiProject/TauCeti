@@ -407,9 +407,7 @@ theorem IsTransitive.insert_mem {x y : ZFSet.{u}} (hx : x ∈ M) (hy : y ∈ M) 
 `M` of ZF is an element of `M`. -/
 theorem IsTransitive.mem_of_subset_of_finite {s : ZFSet.{u}} (hsM : s ⊆ M)
     (hs : (s : Set ZFSet.{u}).Finite) : s ∈ M :=
-  induction_on_finite (p := fun s ↦ s ⊆ M → s ∈ M) hs (fun _ ↦ hM.empty_mem)
-    (fun a t _ _ ih hsub ↦
-      hM.insert_mem (hsub (mem_insert a t)) (ih fun _ hz ↦ hsub (mem_insert_of_mem a hz))) hsM
+  ZFSet.mem_of_subset_of_finite hM.empty_mem (fun _ _ ↦ hM.insert_mem) hsM hs
 
 /-- In a transitive model of ZF, the Kuratowski ordered pair of two elements of `M` is an element
 of `M`. -/
