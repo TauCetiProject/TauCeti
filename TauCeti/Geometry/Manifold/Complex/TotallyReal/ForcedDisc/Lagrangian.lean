@@ -17,12 +17,11 @@ import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.MeasureTheory.Integral.CircleIntegral
 import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.LoopClass
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.Complex.Wirtinger.ConstantForcing
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Geometry.Manifold.Complex.TotallyReal.ForcedDisc.SmallEnergy
+import TauCeti.Geometry.Manifold.SmoothEmbedding.CircleMap
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Geometry.Symplectic.Complex.ImInner.ForcedDisc
-import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.LoopClass
 
 /-!
 # Forced holomorphic discs with Lagrangian boundary near zero forcing
@@ -123,6 +122,7 @@ theorem hasNullHomologousBoundary_iff_of_lift (hι : Injective ι) {x : N} {ℓ 
   exact loopClass_eq_of_apply_eq (X := .of N) ℓ ℓ' fun t ↦ hι ((hℓ t).trans (hℓ' t).symm)
 
 /-- The boundary loop of a constant disc at a point of `ι(N)` bounds. -/
+@[simp]
 theorem hasNullHomologousBoundary_const (x : N) :
     HasNullHomologousBoundary ι (const 1 α (unitBallOpens ℂ) (ι x)) :=
   ⟨x, .refl x, fun t ↦ by
@@ -199,16 +199,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDim
   [ChartedSpace H' N] [IsManifold I' ∞ N] {ι : N → E} {G : ℂ × E → E}
   {u : CkHolderSpaceOn 1 α (unitBallOpens ℂ) E}
 
-omit [FiniteDimensional ℂ E] [TopologicalSpace N] in
-/-- On the open disc, a forced disc solves the equation as a map on the closed disc. -/
-private theorem IsForcedDisc.equation_closureExtend (hu : IsForcedDisc ι G u) {z : ℂ}
-    (hz : z ∈ ball (0 : ℂ) 1) :
-    fderiv ℝ u.closureExtend z 1 + I • fderiv ℝ u.closureExtend z I =
-      G (z, u.closureExtend z) := by
-  have hz' : z ∈ unitBallOpens ℂ := mem_unitBallOpens_iff_mem_ball.2 hz
-  rw [(u.closureExtend_eventuallyEq_extend hz').fderiv_eq, hu.equation ⟨z, hz'⟩,
-    ← u.closureExtend_apply ⟨z, hz'⟩]
-
 omit [FiniteDimensional ℂ E] in
 private theorem contDiffOn_closureExtend_closedBall [CompleteSpace E] (hα : 0 < α)
     (u : CkHolderSpaceOn 1 α (unitBallOpens ℂ) E) :
@@ -265,9 +255,11 @@ theorem IsForcedDisc.lintegral_enorm_fderiv_sq_le (hα : 0 < α)
         rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_ofNat,
           ← ENNReal.ofReal_mul zero_le_two]
         refine ENNReal.ofReal_le_ofReal (h.trans_eq ?_)
-        simp [SymplecticForm.stdComplexLineEnergyDensity_def, inner_smul_right,
-          inner_self_eq_norm_sq_to_K, ← ofReal_pow]
-        ring
+        rw [imInnerSymplecticForm_stdComplexLineEnergyDensity, mul_div_cancel₀ _ two_ne_zero]
+        simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
+          ContinuousLinearEquiv.coe_coe, equivRealProdCLM_symm_stdComplexLineReal,
+          equivRealProdCLM_symm_stdComplexLineImag, Fin.sum_univ_two,
+          Complex.coe_orthonormalBasisOneI, Matrix.cons_val_zero, Matrix.cons_val_one]
     _ ≤ 2 * ENNReal.ofReal (π * 1 ^ 2 * M ^ 2 / 2) := by
         rw [lintegral_const_mul' _ _ (by simp)]
         gcongr
@@ -311,26 +303,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDim
   {α : ℝ≥0} {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} {N : Type} [TopologicalSpace N]
   [ChartedSpace H' N] {ι : N → E}
-
-omit [FiniteDimensional ℂ E] [TopologicalSpace N] in
-/-- **The image bound for forced discs.** If the boundary submanifold `ι(N)` lies in the closed ball
-of radius `C`, and the forcing `G (z, w)` is a constant where `‖w‖ > C`, then every forced disc has
-values in that ball. -/
-theorem IsForcedDisc.norm_le [CompleteSpace E] {G : ℂ × E → E}
-    {u : CkHolderSpaceOn 1 α (unitBallOpens ℂ) E} (hu : IsForcedDisc ι G u) {C : ℝ}
-    (hC : ∀ x, ‖ι x‖ ≤ C) {a : E} (ha : ∀ z ∈ ball (0 : ℂ) 1, ∀ w, C < ‖w‖ → G (z, w) = a)
-    (z : unitBallOpens ℂ) : ‖u z‖ ≤ C := by
-  rw [← u.closureExtend_apply z]
-  refine norm_le_of_fderiv_one_add_I_smul_fderiv_I_eq_of_norm_le_sphere
-    (G := fun z w ↦ G (z, w)) one_pos ?_ (fun y hy _ ↦ ?_)
-    (fun y hy _ ↦ hu.equation_closureExtend hy) ha (fun y hy ↦ ?_) z
-    (ball_subset_closedBall (mem_unitBallOpens_iff_mem_ball.1 z.property))
-  · simpa only [closure_unitBallOpens] using
-      continuousOn_closureExtend (k := 0) (convex_unitBallOpens ℂ) u
-  · exact (differentiableOn_closureExtend (k := 0) u).differentiableAt
-      ((unitBallOpens ℂ).isOpen.mem_nhds (mem_unitBallOpens_iff_mem_ball.2 hy))
-  · obtain ⟨x, hx⟩ := hu.boundary y hy
-    exact hx ▸ hC x
 
 /-- **Confinement of forced discs with Lagrangian boundary.** Let `N` be compact, `ι : N → E` a
 Lagrangian embedding, `x₀ ∈ N` and `K` a compact neighbourhood of `ι x₀`. Let the forcing

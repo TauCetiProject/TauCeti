@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 public import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import Mathlib.Analysis.Calculus.TangentCone.Real
 import Mathlib.Geometry.Manifold.SmoothApprox
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
-import TauCeti.Analysis.Calculus.TangentCone.Basic
 
 /-!
 # Smooth approximation with uniform control of derivatives

@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Disc
 public import TauCeti.Geometry.Symplectic.Lagrangian.Exact
 import TauCeti.Geometry.Manifold.DeRham.NormedSpace
 import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.ForcedDisc
-import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import TauCeti.Geometry.Manifold.SmoothEmbedding.CircleMap
 import Mathlib.MeasureTheory.Integral.CircleIntegral
 
 /-!
@@ -30,8 +30,9 @@ homology `H₁(N; ℝ)` is nonzero, since periods vanish on loops vanishing ther
 
 When `i` is a smooth embedding the lift exists: the boundary loop lies on `i(N)`, so it is `i`
 composed with a curve in `N`, which is `C¹` because smoothness of a map into `N` can be tested after
-composing with a smooth embedding (`Manifold.IsSmoothEmbedding.contMDiff_iff_comp`). A compact
-manifold injectively immersed in `V`, such as a compact Lagrangian submanifold of `ℂⁿ`, is
+composing with a smooth embedding
+(`Manifold.IsSmoothEmbedding.exists_contMDiff_lift_circleMap`). A compact manifold injectively
+immersed in `V`, such as a compact Lagrangian submanifold of `ℂⁿ`, is
 smoothly embedded (`Manifold.IsImmersion.isSmoothEmbedding_of_isProperMap`). So a smoothly embedded
 isotropic submanifold bounding a nonconstant holomorphic disc carries a loop with nonzero real
 homology class (`TauCeti.SymplecticForm.exists_loopClass_ne_zero_of_mem_range`), and its form
@@ -46,9 +47,6 @@ holomorphic disc, these statements show that such a submanifold has nonzero firs
 is not exact, so that `ℂⁿ` contains no compact exact Lagrangian submanifold.
 
 ## Main results
-
-* `Manifold.IsSmoothEmbedding.exists_contMDiff_lift_circleMap`: the boundary loop of a disc on a
-  smoothly embedded submanifold lifts to a `C¹` loop in it.
 
 In the namespace `TauCeti.SymplecticForm`:
 
@@ -148,30 +146,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {E' H' : Type*} {N : Type} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
   [T2Space N] [IsManifold I' ∞ N] {i : N → V}
-
-omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ E'] [T2Space N] [IsManifold I' ∞ N] in
-/-- **Lifting the boundary loop of a disc.** The boundary loop of a disc of nonnegative radius,
-`C¹` up to its boundary circle, whose boundary lies on a smoothly embedded submanifold `i : N → V`,
-lifts along `i` to a `C¹` curve `c` in `N`, which traces the loop `t ↦ c (2π t - π)` over one
-turn. -/
-theorem _root_.Manifold.IsSmoothEmbedding.exists_contMDiff_lift_circleMap
-    (hi : IsSmoothEmbedding I' 𝓘(ℝ, V) ∞ i) (hb : 0 ≤ b) (hu : ContDiffOn ℝ 1 u (closedBall z₀ b))
-    (hbd : ∀ θ, u (circleMap z₀ b θ) ∈ range i) :
-    ∃ c : ℝ → N, ContMDiff 𝓘(ℝ, ℝ) I' 1 c ∧ (∀ θ, u (circleMap z₀ b θ) = i (c θ)) ∧
-      ∃ γ : Path (c (-π)) (c (-π)), ∀ t : unitInterval, γ t = c (2 * π * t - π) := by
-  choose c hc using hbd
-  have hlift (θ : ℝ) : u (circleMap z₀ b θ) = i (c θ) := (hc θ).symm
-  -- A curve into a smoothly embedded submanifold is `C¹` when its image in `V` is.
-  have hcd : ContMDiff 𝓘(ℝ, ℝ) I' 1 c := by
-    refine ((hi.of_le (by simp)).contMDiff_iff_comp).2 ?_
-    rw [show i ∘ c = fun θ ↦ u (circleMap z₀ b θ) from funext hc]
-    exact contMDiff_iff_contDiff.mpr
-      (hu.comp_contDiff (contDiff_circleMap z₀ b) (circleMap_mem_closedBall z₀ hb))
-  -- The boundary circle closes up after one turn, and `i` is injective, so `c` does too.
-  have hloop : c (2 * π * 1 - π) = c (-π) := hi.isEmbedding.injective <| by
-    rw [← hlift, ← hlift, show 2 * π * 1 - π = -π + 2 * π by ring, periodic_circleMap]
-  exact ⟨c, hcd, hlift, Path.ofLine (f := fun t ↦ c (2 * π * t - π))
-    (hcd.continuous.comp (by fun_prop)).continuousOn (by simp) hloop, fun t ↦ by simp [Path.ofLine]⟩
 
 omit [NormedSpace ℝ V] [FiniteDimensional ℝ V] in
 /-- A disc which is nonconstant on its closed disc has positive radius: a closed disc of nonpositive

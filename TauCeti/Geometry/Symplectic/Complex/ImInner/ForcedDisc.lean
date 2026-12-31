@@ -70,6 +70,8 @@ about gradients use it as a local instance, as in
 ## Main results
 
 * `TauCeti.mul_norm_le_two_mul_of_hasGradientAt`: the exclusion estimate.
+* `TauCeti.imInnerSymplecticForm_stdComplexLineEnergyDensity`: the energy density of a real-linear
+  map `F` is `‖F ∂s‖² + ‖F ∂t‖²`.
 * `TauCeti.stdComplexLineEnergy_ball_le_of_fderiv_one_add_I_smul_fderiv_I_eq`: the energy bound.
 * `TauCeti.exists_eqOn_const_of_fderiv_one_add_I_smul_fderiv_I_eq_zero`: the discs without forcing
   are constant.
@@ -156,6 +158,19 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDim
   {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} {L : Type} [TopologicalSpace L]
   [ChartedSpace H' L] [T2Space L] [IsManifold I' ∞ L] {i : L → E} {γ : ℝ → L}
+
+omit [FiniteDimensional ℂ E] in
+/-- For the symplectic form `Im ⟪·, ·⟫_ℂ` and multiplication by `i`, the energy density of a
+real-linear map `F` out of the standard complex line is `‖F ∂s‖² + ‖F ∂t‖²`. -/
+@[simp]
+theorem imInnerSymplecticForm_stdComplexLineEnergyDensity (F : (ℝ × ℝ) →ₗ[ℝ] E) :
+    (imInnerSymplecticForm E).stdComplexLineEnergyDensity
+        (AlmostComplexStructure.ofComplexModule E) F =
+      ‖F stdComplexLineReal‖ ^ 2 + ‖F stdComplexLineImag‖ ^ 2 := by
+  rw [SymplecticForm.stdComplexLineEnergyDensity_def,
+    imInnerSymplecticForm_associatedBilinForm_apply,
+    imInnerSymplecticForm_associatedBilinForm_apply, real_inner_self_eq_norm_sq,
+    real_inner_self_eq_norm_sq]
 
 /-- **The energy of a forced disc with Lagrangian boundary.** Let `u` be `C¹` on the disc
 `D = {‖z - c‖ < r}`, up to its boundary circle, and solve `u_s + i u_t = G(z, u)` on `D` with

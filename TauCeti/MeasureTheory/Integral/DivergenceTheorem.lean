@@ -16,6 +16,7 @@ import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Calculus.FDeriv.CircleMap
 import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -168,39 +169,11 @@ private theorem integral_bilinear_fderiv_sub_ball_of_contDiff (B : V →L[ℝ] V
   rw [hset, setIntegral_congr_set (volume.addHaar_closedBall_ae_eq_ball z₀ b)] at h
   simpa using h
 
-/-- A continuous bilinear map preserves limits of sequences. -/
-private theorem tendsto_bilin (B : V →L[ℝ] V →L[ℝ] W) {x y : ℕ → V} {x' y' : V}
-    (hx : Tendsto x atTop (𝓝 x')) (hy : Tendsto y atTop (𝓝 y')) :
-    Tendsto (fun n ↦ B (x n) (y n)) atTop (𝓝 (B x' y')) :=
-  (B.continuous₂.tendsto (x', y')).comp (hx.prodMk_nhds hy)
-
-/-- The integral over a ball of a bilinear pairing of two components of continuous fields of linear
-maps passes to the limit under bounded pointwise convergence of the fields. -/
-private theorem tendsto_integral_ball_bilinear {z₀ : ℂ} {b C : ℝ} {L : ℕ → ℂ → ℂ →L[ℝ] V}
-    {L' : ℂ → ℂ →L[ℝ] V}
-    (B : V →L[ℝ] V →L[ℝ] W) (hL : ∀ n, Continuous (L n))
-    (hC : ∀ n, ∀ z ∈ Metric.ball z₀ b, ‖L n z‖ ≤ C)
-    (hlim : ∀ z ∈ Metric.ball z₀ b, Tendsto (fun n ↦ L n z) atTop (𝓝 (L' z))) (v w : ℂ) :
-    Tendsto (fun n ↦ ∫ z in Metric.ball z₀ b, B (L n z v) (L n z w)) atTop
-      (𝓝 (∫ z in Metric.ball z₀ b, B (L' z v) (L' z w))) := by
-  refine tendsto_integral_of_dominated_convergence (fun _ ↦ ‖B‖ * (C * ‖v‖) * (C * ‖w‖))
-    (fun n ↦ ?_) (integrableOn_const measure_ball_lt_top.ne) (fun n ↦ ?_) ?_
-  · have := hL n
-    exact Continuous.aestronglyMeasurable (by fun_prop)
-  · filter_upwards [ae_restrict_mem measurableSet_ball] with z hz
-    exact B.le_of_opNorm₂_le_of_le le_rfl ((L n z).le_of_opNorm_le (hC n z hz) v)
-      ((L n z).le_of_opNorm_le (hC n z hz) w)
-  · filter_upwards [ae_restrict_mem measurableSet_ball] with z hz
-    have hv (x : ℂ) : Tendsto (fun n ↦ L n z x) atTop (𝓝 (L' z x)) :=
-      ((ContinuousLinearMap.apply ℝ V x).continuous.tendsto _).comp (hlim z hz)
-    exact tendsto_bilin B (hv v) (hv w)
-
 /-- **Green's formula on a disc for `C¹` maps.** For a map which is `C¹` on the closed disc
 `‖z - z₀‖ ≤ b`, with one-sided derivatives at the boundary circle, the integral over the open disc
 of the alternating part of a bilinear pairing of its derivatives is the integral of `B u (∂_θ u)`
-along the boundary circle, parametrized counterclockwise. No second derivative is required, although
-the integrand is the exterior derivative of the pullback along `u` of the one-form `x ↦ B x`, which
-is only continuous: the formula passes to the limit from smooth maps. -/
+along the boundary circle, parametrized counterclockwise. The space `V` of values of `u` must be
+complete. No second derivative of `u` is required. -/
 theorem _root_.ContinuousLinearMap.integral_bilinear_fderiv_sub_ball [CompleteSpace V]
     (B : V →L[ℝ] V →L[ℝ] W) {u : ℂ → V} (z₀ : ℂ) {b : ℝ} (hb : 0 ≤ b)
     (hu : ContDiffOn ℝ 1 u (Metric.closedBall z₀ b)) :
@@ -215,16 +188,25 @@ theorem _root_.ContinuousLinearMap.integral_bilinear_fderiv_sub_ball [CompleteSp
   obtain ⟨g, C, hg, hgC, hglim⟩ := hu.exists_seq_contDiff_tendsto_fderivWithin
     (isCompact_closedBall z₀ b) (convex_closedBall z₀ b)
     (by rw [interior_closedBall _ hb.ne']; exact ⟨z₀, Metric.mem_ball_self hb⟩)
-  have hgd (n : ℕ) : Continuous (fderiv ℝ (g n)) := (hg n).continuous_fderiv (by simp)
   have hball : Metric.ball z₀ b ⊆ K := Metric.ball_subset_closedBall
   -- Both sides of Green's formula for `g n` converge.
   have harea (v w : ℂ) : Tendsto
       (fun n ↦ ∫ z in Metric.ball z₀ b, B (fderiv ℝ (g n) z v) (fderiv ℝ (g n) z w)) atTop
       (𝓝 (∫ z in Metric.ball z₀ b, B (fderiv ℝ u z v) (fderiv ℝ u z w))) := by
-    refine tendsto_integral_ball_bilinear B hgd (fun n z hz ↦ (hgC n z (hball hz)).2)
-      (fun z hz ↦ ?_) v w
-    rw [← fderivWithin_of_mem_nhds (Metric.closedBall_mem_nhds_of_mem hz)]
-    exact (hglim z (hball hz)).2
+    let μ := volume.restrict (Metric.ball z₀ b)
+    have hmem : ∀ᵐ z ∂μ, z ∈ Metric.ball z₀ b := ae_restrict_mem measurableSet_ball
+    have hm (v : ℂ) (n : ℕ) : AEStronglyMeasurable (fun z ↦ fderiv ℝ (g n) z v) μ :=
+      (((hg n).continuous_fderiv (by simp)).clm_apply continuous_const).aestronglyMeasurable
+    have hle (v : ℂ) (n : ℕ) : ∀ᵐ z ∂μ, ‖fderiv ℝ (g n) z v‖ ≤ C * ‖v‖ :=
+      hmem.mono fun z hz ↦ ContinuousLinearMap.le_of_opNorm_le _ (hgC n z (hball hz)).2 v
+    have hlim (v : ℂ) :
+        ∀ᵐ z ∂μ, Tendsto (fun n ↦ fderiv ℝ (g n) z v) atTop (𝓝 (fderiv ℝ u z v)) :=
+      hmem.mono fun z hz ↦ by
+        rw [← fderivWithin_of_mem_nhds (Metric.closedBall_mem_nhds_of_mem hz)]
+        exact ((ContinuousLinearMap.apply ℝ V v).continuous.tendsto _).comp (hglim z (hball hz)).2
+    exact B.tendsto_integral_comp₂_of_norm_le (.of_forall (hm v)) (.of_forall (hm w))
+      (.of_forall (hle v)) (.of_forall (hle w)) (integrableOn_const measure_ball_lt_top.ne)
+      (hlim v) (hlim w)
   have hint (f : ℂ → V) (hf : ContDiffOn ℝ 1 f K) (v w : ℂ) :
       IntegrableOn (fun z ↦ B (fderiv ℝ f z v) (fderiv ℝ f z w)) (Metric.ball z₀ b) :=
     integrableOn_ball_comp_fderiv_of_contDiffOn (F := fun L ↦ B (L v) (L w)) (by fun_prop) hf
@@ -236,15 +218,13 @@ theorem _root_.ContinuousLinearMap.integral_bilinear_fderiv_sub_ball [CompleteSp
       (.of_forall fun n ↦ .of_forall fun θ _ ↦ B.le_of_opNorm₂_le_of_le le_rfl
         (hgC n _ (hmem θ)).1 (ContinuousLinearMap.le_of_opNorm_le _ (hgC n _ (hmem θ)).2 _))
       (Continuous.intervalIntegrable (by fun_prop) _ _) (.of_forall fun θ _ ↦ ?_)
-    · have := hgd n
+    · have := (hg n).continuous_fderiv (by simp)
       have := (hg n).continuous
       exact Continuous.aestronglyMeasurable (by fun_prop)
     · rw [deriv_comp_circleMap_eq_fderivWithin (.of_forall hmem)
         (hu.differentiableOn one_ne_zero _ (hmem θ))]
-      have h₁ : Tendsto (fun n ↦ fderiv ℝ (g n) (circleMap z₀ b θ) (circleMap 0 b θ * I)) atTop
-          (𝓝 (fderivWithin ℝ u K (circleMap z₀ b θ) (circleMap 0 b θ * I))) :=
-        ((ContinuousLinearMap.apply ℝ V _).continuous.tendsto _).comp (hglim _ (hmem θ)).2
-      exact tendsto_bilin B (hglim _ (hmem θ)).1 h₁
+      exact (B.continuous₂.tendsto _).comp ((hglim _ (hmem θ)).1.prodMk_nhds
+        (((ContinuousLinearMap.apply ℝ V _).continuous.tendsto _).comp (hglim _ (hmem θ)).2))
   rw [integral_sub (hint u hu _ _) (hint u hu _ _)]
   refine tendsto_nhds_unique ((harea 1 I).sub (harea I 1)) (hbdry.congr fun n ↦ ?_)
   have hn : ContDiffOn ℝ 1 (g n) K := ((hg n).of_le (by simp)).contDiffOn
