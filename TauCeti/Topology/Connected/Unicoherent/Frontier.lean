@@ -31,10 +31,10 @@ As in the definition of unicoherence, most statements are about preconnected set
 
 * `IsPreconnected.frontier_of_compl`: in a unicoherent space, a preconnected set with preconnected
   complement has a preconnected frontier.
-* `IsPreconnected.frontier_of_frontier_subset`: in a unicoherent space, a preconnected set `s` has a
-  preconnected frontier if the closure of some preconnected set that does not meet the interior of
-  `s` contains the frontier of this interior. This includes disjoint preconnected sets with nested
-  frontiers.
+* `IsPreconnected.frontier_of_frontier_subset`: in a unicoherent space, a set `s` with preconnected
+  closure has a preconnected frontier if the closure of some preconnected set that does not meet the
+  interior of `s` contains the frontier of this interior. This includes disjoint preconnected sets
+  with nested frontiers.
 * `IsPreconnected.frontier_connectedComponentIn_compl`,
   `IsConnected.frontier_connectedComponentIn_compl`: in a unicoherent space, the components of the
   complement of a (pre)connected set have (pre)connected frontiers.
@@ -69,25 +69,25 @@ section Unicoherent
 
 variable [UnicoherentSpace X]
 
-/-- In a unicoherent space, let `s` and `t` be preconnected sets such that `t` does not meet the
-interior of `s` and the frontier of this interior lies in the closure of `t`. Then the frontier of
-`s` is preconnected. This applies to disjoint preconnected sets `s` and `t` with
-`frontier s ⊆ frontier t`. -/
-theorem IsPreconnected.frontier_of_frontier_subset (hs : IsPreconnected s) (ht : IsPreconnected t)
-    (hst : Disjoint (interior s) t) (h : frontier (interior s) ⊆ closure t) :
-    IsPreconnected (frontier s) := by
+/-- In a unicoherent space, let `s` be a set with preconnected closure, and let `t` be a
+preconnected set that does not meet the interior of `s` and whose closure contains the frontier of
+this interior. Then the frontier of `s` is preconnected. This applies to disjoint preconnected sets
+`s` and `t` with `frontier s ⊆ frontier t`. -/
+theorem IsPreconnected.frontier_of_frontier_subset (hs : IsPreconnected (closure s))
+    (ht : IsPreconnected t) (hst : Disjoint (interior s) t)
+    (h : frontier (interior s) ⊆ closure t) : IsPreconnected (frontier s) := by
   have hsc : IsPreconnected (closure sᶜ) := by
     rw [closure_compl]
     exact ht.compl_of_frontier_subset_closure isOpen_interior hst h
   rw [frontier_eq_closure_inter_closure]
-  exact hs.closure.inter_of_union_eq_univ hsc isClosed_closure isClosed_closure
+  exact hs.inter_of_union_eq_univ hsc isClosed_closure isClosed_closure
     (by rw [← closure_union, union_compl_self, closure_univ])
 
 /-- In a unicoherent space, a preconnected set with preconnected complement has a preconnected
 frontier. -/
 theorem IsPreconnected.frontier_of_compl (hs : IsPreconnected s) (hsc : IsPreconnected sᶜ) :
     IsPreconnected (frontier s) :=
-  hs.frontier_of_frontier_subset hsc (disjoint_compl_right.mono_left interior_subset)
+  hs.closure.frontier_of_frontier_subset hsc (disjoint_compl_right.mono_left interior_subset)
     (frontier_interior_subset.trans (frontier_compl s ▸ frontier_subset_closure))
 
 /-- In a unicoherent space, every connected component of the complement of a preconnected set has a
