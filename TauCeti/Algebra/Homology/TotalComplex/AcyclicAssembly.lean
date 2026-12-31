@@ -175,8 +175,8 @@ noncomputable abbrev totalShortComplex : ShortComplex (HomologicalComplex C c₁
     simp)
 
 /-- If a short complex of double complexes is split in each bidegree, the short complex of their
-total complexes is split in each degree: the retraction and the section are the sums of those of
-the terms on the antidiagonal. -/
+total complexes is split in each degree. The retraction and section are induced by the maps
+in each bidegree followed by the corresponding coproduct inclusions. -/
 noncomputable def totalShortComplexSplitting
     (σ : ∀ i₁ i₂, ((S.map (HomologicalComplex.eval _ c₁ i₁)).map
       (HomologicalComplex.eval C c₂ i₂)).Splitting) (n : I₁₂) :
@@ -189,6 +189,28 @@ noncomputable def totalShortComplexSplitting
     simpa [ιTotal_map] using (σ i₁ i₂).s_g =≫ S.X₃.ιTotal c₁₂ i₁ i₂ n h
   id := total.hom_ext _ fun i₁ i₂ h ↦ by
     simpa [ιTotal_map, ιTotal_map_assoc] using (σ i₁ i₂).id =≫ S.X₂.ιTotal c₁₂ i₁ i₂ n h
+
+/-- The inclusion of the summand `(i₁, i₂)` followed by the total retraction equals the
+retraction of `σ i₁ i₂` followed by the corresponding summand inclusion. -/
+@[reassoc (attr := simp)]
+lemma ιTotal_totalShortComplexSplitting_r
+    (σ : ∀ i₁ i₂, ((S.map (HomologicalComplex.eval _ c₁ i₁)).map
+      (HomologicalComplex.eval C c₂ i₂)).Splitting) (n : I₁₂) (i₁ : I₁) (i₂ : I₂)
+    (h : ComplexShape.π c₁ c₂ c₁₂ (i₁, i₂) = n) :
+    S.X₂.ιTotal c₁₂ i₁ i₂ n h ≫ (totalShortComplexSplitting c₁₂ S σ n).r =
+      (σ i₁ i₂).r ≫ S.X₁.ιTotal c₁₂ i₁ i₂ n h := by
+  simp [totalShortComplexSplitting]
+
+/-- The inclusion of the summand `(i₁, i₂)` followed by the total section equals the
+section of `σ i₁ i₂` followed by the corresponding summand inclusion. -/
+@[reassoc (attr := simp)]
+lemma ιTotal_totalShortComplexSplitting_s
+    (σ : ∀ i₁ i₂, ((S.map (HomologicalComplex.eval _ c₁ i₁)).map
+      (HomologicalComplex.eval C c₂ i₂)).Splitting) (n : I₁₂) (i₁ : I₁) (i₂ : I₂)
+    (h : ComplexShape.π c₁ c₂ c₁₂ (i₁, i₂) = n) :
+    S.X₃.ιTotal c₁₂ i₁ i₂ n h ≫ (totalShortComplexSplitting c₁₂ S σ n).s =
+      (σ i₁ i₂).s ≫ S.X₂.ιTotal c₁₂ i₁ i₂ n h := by
+  simp [totalShortComplexSplitting]
 
 end Preadditive
 
