@@ -13,7 +13,7 @@ import TauCeti.Analysis.Holder.Inclusion
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.Topology.Algebra.Indicator
-import TauCeti.Topology.ContinuousMap.Bounded.LipschitzApprox
+import TauCeti.Topology.ContinuousMap.Bounded.Lipschitz.Approx
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.MetricSpace.Lipschitz.Envelope
 

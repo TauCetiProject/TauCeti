@@ -627,14 +627,14 @@ namespace AffineSubspace
 
 open MeasureTheory MeasureTheory.Measure TauCeti Module
 
-variable {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-  [MetricSpace P] [NormedAddTorsor V P] [MeasurableSpace P] [BorelSpace P]
+variable {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MetricSpace P]
+  [NormedAddTorsor V P] [MeasurableSpace P] [BorelSpace P]
 
 /-- The measure `μHE[k]⌞s` of an affine subspace `s` of dimension `k` gives every ball of radius `R`
 about a point of `s` the mass `ω_k Rᵏ`: its density ratios about such a point are `1` at every
 positive radius. -/
-theorem densityRatio_euclideanHausdorffMeasure_restrict {s : AffineSubspace ℝ P} {x : P}
-    (hx : x ∈ s) {R : ℝ} (hR : 0 < R) :
+theorem densityRatio_euclideanHausdorffMeasure_restrict {s : AffineSubspace ℝ P}
+    [FiniteDimensional ℝ s.direction] {x : P} (hx : x ∈ s) {R : ℝ} (hR : 0 < R) :
     (μHE[finrank ℝ s.direction].restrict (s : Set P)).densityRatio (finrank ℝ s.direction) x R =
       1 := by
   borelize V

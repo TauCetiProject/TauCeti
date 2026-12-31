@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.Equivariance
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Equivariance
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Coefficients
 
 /-!

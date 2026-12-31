@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Etale.HabiroRing
-import Mathlib.RingTheory.Flat.TorsionFree
-import Mathlib.RingTheory.Smooth.Flat
-import TauCeti.RingTheory.AdicCompletion.Coprime
-import TauCeti.RingTheory.AdicCompletion.Regular.Basic
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Adjugate
+import TauCeti.RingTheory.AdicCompletion.AdjoinRoot
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Approximation
 
 /-!
 # Approximation in the arithmetic Habiro ring
@@ -24,13 +21,12 @@ congruent modulo `P_{R,N}` to an element of `H_R` exactly when, for every prime 
 `R̂_p` is congruent modulo `P_{R̂_p,N}` to a family glued along the Frobenius `φ_p`
 (`TauCeti.exists_mem_arithmeticHabiroRing_sub_mem_weightIdeal_iff`).
 
-The proof is by successive approximation. After untwisting, the families over `R̂_p` glued along
-`φ_p` are the Taylor families of the elements of the completion of `R̂_p[q]` at all cyclotomic
-polynomials. The cokernel of the Taylor map at precision `N + 1` is killed by the positive integer
-`δ_{N+1} = |det M_{N+1}|`, which does not depend on `p`. So to go from precision `N` to `N + 1` it
-is enough to correct the finitely many coordinates of weight `N` of a family over `R` modulo
-`δ_{N+1}`, and by the Chinese remainder theorem the corrections at the prime factors of `δ_{N+1}`
-can be made at the same time.
+After untwisting, the families over `R̂_p` glued along `φ_p` are the Taylor families of the elements
+of the completion of `R̂_p[q]` at all cyclotomic polynomials. So this is a case of the approximation
+theorem for locally glued Taylor families
+(`TauCeti.CycloCompletion.exists_sub_mem_weightIdeal_forall_taylorAt_eq`), in which the places are
+the primes, and every place sees all orders. By the Chinese remainder theorem, elements over the
+completions `R̂_p` can be approximated modulo a nonzero integer by one element over `R`.
 
 ## Main results
 
@@ -40,8 +36,8 @@ can be made at the same time.
 ## References
 
 * S. Garoufalidis, P. Scholze, C. Wheeler and D. Zagier, *The Habiro ring of a number field*,
-  arXiv:2412.04241v2 (2025), §5.1, (317)–(319), p. 63, for the integers `δ_N`, and Proposition 5.3,
-  p. 65, for the untwisted gluing equations. The approximation argument is not taken from there.
+  arXiv:2412.04241v2 (2025), Proposition 5.3, p. 65, for the untwisted gluing equations. The
+  approximation argument is not taken from there.
 -/
 
 public section
@@ -54,93 +50,23 @@ open CycloCompletion DeltaRing TaylorProduct
 
 variable {R : Type*} [CommRing R] [Algebra.Etale ℤ R]
 
-/-- The untwisted image over the `p`-adic completion of a family over `R`. -/
-private noncomputable abbrev untwistedMap (p : ℕ) [Fact p.Prime] :
-    TaylorProduct R →+* TaylorProduct (AdicCompletion (span {(p : R)}) R) :=
-  (padicTwist p (isFrobeniusLift_id_int.completedEtaleFrobenius R)).comp
-    (TaylorProduct.map (algebraMap R _))
-
-/-- At every prime `p`, the untwisted image of `f` is in the image of the joint Taylor map modulo
-`P_{R̂_p,N}`. -/
-private def IsGluedAt (N : ℕ) (f : TaylorProduct R) : Prop :=
-  ∀ (p : ℕ) [Fact p.Prime], ∃ x, untwistedMap p f - iota _ x ∈ weightIdeal _ N
-
-/-- **The approximation step.** A family over `R` which is glued to precision `N` can be corrected
-by a family in `P_{R,N}` so that it is glued to precision `N + 1`. -/
-private theorem IsGluedAt.exists_succ {N : ℕ} {f : TaylorProduct R} (hf : IsGluedAt N f) :
-    ∃ g, g - f ∈ weightIdeal R N ∧ IsGluedAt (N + 1) g := by
-  -- The error at `p` is the twist of a family `e p` in `P_{R̂_p,N}`.
-  have he (p : Nat.Primes) :
-      ∃ (x : _) (e : TaylorProduct (AdicCompletion (span {((p : ℕ) : R)}) R)),
-        haveI : Fact (p : ℕ).Prime := ⟨p.property⟩
-        e ∈ weightIdeal _ N ∧ untwistedMap p f - iota _ x =
-          padicTwist p (isFrobeniusLift_id_int.completedEtaleFrobenius R) e := by
-    have : Fact (p : ℕ).Prime := ⟨p.property⟩
-    have hφ := IsFrobeniusLift.completedEtaleFrobenius_bijective_of_etale_int p R
-    obtain ⟨x, hx⟩ := hf p
-    obtain ⟨e, he⟩ := (padicTwist_bijective (p := p) hφ).surjective (untwistedMap p f - iota _ x)
-    exact ⟨x, e, (padicTwist_mem_weightIdeal_iff hφ.injective).1 (he ▸ hx), he.symm⟩
-  choose x e he hx using he
-  -- Approximate the coordinates of weight at most `N` of all `e p` modulo `δ_{N+1}` by elements
-  -- of `R`. Those of weight less than `N` vanish.
-  have hr (i : jetIndex (N + 1)) : ∃ r : R,
-      ((i.val.1 : ℕ) * (i.val.2.1 + 1) < N → r = 0) ∧ ∀ p : Nat.Primes,
-        ((taylorAbsDet (N + 1) : ℕ) : AdicCompletion (span {((p : ℕ) : R)}) R) ∣
-          coord i.val.1 i.val.2.1 i.val.2.2 (e p) - algebraMap R _ r := by
-    by_cases hi : (i.val.1 : ℕ) * (i.val.2.1 + 1) < N
-    · refine ⟨0, fun _ ↦ rfl, fun p ↦ ?_⟩
-      rw [mem_weightIdeal_iff_coord_eq_zero.1 (he p) _ _ _ hi (mem_jetIndex.1 i.property).2]
-      simp
-    · obtain ⟨r, hr⟩ := AdicCompletion.exists_forall_natCast_dvd_sub_algebraMap
-        (taylorAbsDet_pos (N + 1)).ne' fun p ↦ coord i.val.1 i.val.2.1 i.val.2.2 (e p)
-      exact ⟨r, fun h ↦ absurd h hi, hr⟩
-  choose r hr0 hr using hr
-  obtain ⟨a, rfl⟩ := jet_surjective (N + 1) r
-  refine ⟨f - a, ?_, fun p hp ↦ ?_⟩
-  · rw [sub_sub_cancel_left, neg_mem_iff, mem_weightIdeal_iff_coord_eq_zero]
-    intro m k j hk hj
-    simpa using hr0 ⟨(m, k, j), mem_jetIndex.2 ⟨hk.trans N.lt_succ_self, hj⟩⟩ hk
-  -- The remaining error at `p` is `δ_{N+1} t` modulo weight `N + 1`, which is in the image.
-  let P : Nat.Primes := ⟨p, hp.out⟩
-  obtain ⟨t, ht⟩ := exists_sub_algebraMap_mul_mem_weightIdeal (N := N + 1)
-    (r := ((taylorAbsDet (N + 1) : ℕ) : AdicCompletion (span {(p : R)}) R))
-    (x := e P - TaylorProduct.map (algebraMap R _) a) fun m k j hk hj ↦ by
-      rw [map_sub, coord_map]
-      simpa using hr ⟨(m, k, j), mem_jetIndex.2 ⟨hk, hj⟩⟩ P
-  obtain ⟨y, hy⟩ := exists_taylorAbsDet_mul_sub_iota_mem_weightIdeal (N + 1)
-    (padicTwist p (isFrobeniusLift_id_int.completedEtaleFrobenius R) t)
-  refine ⟨x P + y, ?_⟩
-  have h1 := hx P
-  convert add_mem (padicTwist_mem_weightIdeal (p := p)
-    (isFrobeniusLift_id_int.completedEtaleFrobenius (p := p) R) ht) hy using 1
-  simp only [map_sub, map_mul, map_natCast, map_add, RingHom.comp_apply] at h1 ⊢
-  linear_combination h1
-
-/-- **The limit.** A family which is glued to precision `N` agrees modulo `P_{R,N}` with a family
-which is glued. -/
-private theorem IsGluedAt.exists_forall {N : ℕ} {f : TaylorProduct R} (hf : IsGluedAt N f) :
-    ∃ g, g - f ∈ weightIdeal R N ∧
-      ∀ (p : ℕ) [Fact p.Prime], untwistedMap p g ∈ Set.range (iota _) := by
-  choose! s hs hs' using fun (n : ℕ) (g : TaylorProduct R) (hg : IsGluedAt n g) ↦ hg.exists_succ
-  let u : ℕ → TaylorProduct R := fun n ↦ Nat.rec f (fun n g ↦ s (n + N) g) n
-  have hu (n : ℕ) : IsGluedAt (n + N) (u n) := by
-    induction n with
-    | zero => simpa [u] using hf
-    | succ n ih =>
-      rw [Nat.add_right_comm]
-      exact hs' _ _ ih
-  obtain ⟨g, hg⟩ := (isCompleteFiltration_weightIdeal.comp_add_right N).exists_limit u
-    fun n ↦ hs _ _ (hu n)
-  refine ⟨g, by simpa [u] using hg 0, fun p hp ↦ ?_⟩
-  have : Module.IsTorsionFree ℤ R := inferInstance
-  have := AdicCompletion.isTorsionFree_int_span_natCast (M := R) p (R := R)
-  refine mem_range_iota_iff_forall_exists_sub_mem.2 fun n ↦ ?_
-  obtain ⟨x, hx⟩ := hu n p
-  refine ⟨x, weightIdeal_antitone (Nat.le_add_right n N) ?_⟩
-  convert add_mem (padicTwist_mem_weightIdeal (p := p)
-    (isFrobeniusLift_id_int.completedEtaleFrobenius (p := p) R)
-    (map_mem_weightIdeal (algebraMap R _) (hg n))) hx using 1
-  simp
+/-- Let `n` be a nonzero integer, and for every prime `p` take an element of `R̂_p[X]/(Φ_m)`. Some
+element of `R[X]/(Φ_m)` is congruent to all of these modulo `n`, after applying `φ_p ^ v_p(m)` to
+its coefficients over `R̂_p`. -/
+private theorem exists_forall_natCast_dvd_sub_map_completedEtaleFrobenius_pow (m : ℕ+) {n : ℕ}
+    (hn : n ≠ 0) (z : ∀ p : Nat.Primes,
+      AdjoinRoot (cyclotomic (m : ℕ) (AdicCompletion (span {((p : ℕ) : R)}) R))) :
+    ∃ a : AdjoinRoot (cyclotomic (m : ℕ) R), ∀ p : Nat.Primes,
+      haveI : Fact (p : ℕ).Prime := ⟨p.property⟩
+      (n : AdjoinRoot _) ∣ z p - AdjoinRoot.map
+        ((isFrobeniusLift_id_int.completedEtaleFrobenius (p := p) R ^ (m : ℕ).factorization p).comp
+          (algebraMap R _)) _ _ (map_cyclotomic (m : ℕ) _).symm.dvd a := by
+  have (p : Nat.Primes) : Fact (p : ℕ).Prime := ⟨p.property⟩
+  refine AdjoinRoot.exists_forall_natCast_dvd_sub_map (fun p ↦ ?_)
+    (fun p ↦ (map_cyclotomic (m : ℕ) _).symm) hn z
+  rw [RingHom.coe_pow]
+  exact (IsFrobeniusLift.completedEtaleFrobenius_bijective_of_etale_int
+    (p : ℕ) R).surjective.iterate _
 
 /-- **Approximation in the arithmetic Habiro ring.** Let `R` be étale over `ℤ`. A family `f` over
 `R` is congruent modulo `P_{R,N}` to an element of the arithmetic Habiro ring exactly when, for
@@ -155,22 +81,37 @@ theorem exists_mem_arithmeticHabiroRing_sub_mem_weightIdeal_iff {N : ℕ} {f : T
     ⟨_, mem_arithmeticHabiroRing_iff_map_mem_padicHabiroRing.1 hg p, ?_⟩, fun h ↦ ?_⟩
   · rw [← map_sub]
     exact map_mem_weightIdeal _ h
-  have hf : IsGluedAt N (multiplicativeCoordinates R f) := fun p _ ↦ by
+  -- At `p`, untwisting applies `φ_p ^ v_p(m)` to the image of the component of order `m`.
+  let φ (p : ℕ) [Fact p.Prime] := isFrobeniusLift_id_int.completedEtaleFrobenius (p := p) R
+  let u (p : Nat.Primes) (m : ℕ+) (_ : m ∈ (Set.univ : Set ℕ+)) :
+      AdjoinRoot (cyclotomic (m : ℕ) R) →+*
+        AdjoinRoot (cyclotomic (m : ℕ) (AdicCompletion (span {((p : ℕ) : R)}) R)) :=
+    haveI : Fact (p : ℕ).Prime := ⟨p.property⟩
+    AdjoinRoot.map ((φ p ^ (m : ℕ).factorization p).comp (algebraMap R _)) _ _
+      (map_cyclotomic (m : ℕ) _).symm.dvd
+  have hu (p : ℕ) [hp : Fact p.Prime] (g : TaylorProduct R) (m : ℕ+) :
+      PowerSeries.map (u ⟨p, hp.out⟩ m trivial) (g m) =
+        padicTwist p (φ p) (TaylorProduct.map (algebraMap R _) g) m := by
+    rw [padicTwist_apply, TaylorProduct.map_map, TaylorProduct.map_apply]
+  have hf (p : Nat.Primes) : ∃ x : CycloCompletion (AdicCompletion (span {((p : ℕ) : R)}) R)
+      {n | 0 < n}, ∀ (m : ℕ+) (h : m ∈ Set.univ) (k : ℕ), (m : ℕ) * (k + 1) < N →
+        u p m h (PowerSeries.coeff k (f m)) =
+          PowerSeries.coeff k (taylorAt m.pos _ (aeval_root_cyclotomic _ _ m) x) := by
+    have : Fact (p : ℕ).Prime := ⟨p.property⟩
     obtain ⟨g, hg, hgf⟩ := h p
-    obtain ⟨x, hx⟩ := multiplicativeCoordinates_mem_range_iota_iff.2
-      (mem_padicHabiroRing_id_iff_exists_taylorAt.1 (padicTwist_mem_padicHabiroRing hg))
-    refine ⟨x, ?_⟩
-    rw [hx, RingHom.comp_apply, map_multiplicativeCoordinates,
-      padicTwist_multiplicativeCoordinates, ← map_sub, ← map_sub,
-      multiplicativeCoordinates_mem_weightIdeal_iff, ← neg_mem_iff, ← map_neg, neg_sub]
-    exact padicTwist_mem_weightIdeal _ hgf
-  obtain ⟨g, hgf, hg⟩ := hf.exists_forall
-  obtain ⟨g, rfl⟩ := (multiplicativeCoordinates R).surjective g
-  refine ⟨g, mem_arithmeticHabiroRing_iff_padicTwist_mem_padicHabiroRing.2 fun p _ ↦ ?_, ?_⟩
-  · rw [mem_padicHabiroRing_id_iff_exists_taylorAt,
-      ← multiplicativeCoordinates_mem_range_iota_iff, ← padicTwist_multiplicativeCoordinates,
-      ← map_multiplicativeCoordinates]
-    exact hg p
-  · rwa [← multiplicativeCoordinates_mem_weightIdeal_iff, map_sub]
+    obtain ⟨x, hx⟩ :=
+      mem_padicHabiroRing_id_iff_exists_taylorAt.1 (padicTwist_mem_padicHabiroRing hg)
+    refine ⟨x, fun m hm k hk ↦ ?_⟩
+    have := PowerSeries.mem_weightIdeal_iff_coeff_eq_zero.1
+      (padicTwist_mem_weightIdeal (p := p) (φ p) hgf) m k hk
+    rw [map_sub, Pi.sub_apply, map_sub, sub_eq_zero] at this
+    rw [hx, this, ← hu p f m, PowerSeries.coeff_map]
+  obtain ⟨g, hgf, hg⟩ := exists_sub_mem_weightIdeal_forall_taylorAt_eq u
+    (fun m n hn z ↦ (exists_forall_natCast_dvd_sub_map_completedEtaleFrobenius_pow m hn z).imp
+      fun _ ha p _ ↦ ha p) hf
+  refine ⟨g, mem_arithmeticHabiroRing_iff_padicTwist_mem_padicHabiroRing.2 fun p hp ↦
+    mem_padicHabiroRing_id_iff_exists_taylorAt.2 ?_, hgf⟩
+  obtain ⟨x, hx⟩ := hg ⟨p, hp.out⟩
+  exact ⟨x, fun m ↦ (hx m trivial).trans (hu p g m)⟩
 
 end TauCeti

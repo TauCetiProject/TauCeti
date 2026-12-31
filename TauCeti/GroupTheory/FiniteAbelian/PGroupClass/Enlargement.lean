@@ -1,0 +1,305 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Topology.Instances.ENNReal.Lemmas
+public import TauCeti.GroupTheory.FiniteAbelian.SurjectionCount
+
+import Mathlib.Data.FunLike.Fintype
+import TauCeti.Combinatorics.Enumerative.Partition.AnalyticGenFun
+import TauCeti.Combinatorics.Young.Covers
+import TauCeti.GroupTheory.Index.Comap
+import TauCeti.Order.Grade
+
+/-!
+# Enlargements of finite abelian `p`-groups
+
+An **`s`-enlargement** of a finite abelian `p`-group `A` is a finite abelian `p`-group `B` with a
+surjection `B → A` whose kernel has order `p ^ s`. In terms of partitions, `B` has `s` more cells
+than `A` and its Young diagram contains that of `A`, so `A` has finitely many classes of
+`s`-enlargements, at most the number of partitions of `log_p |A| + s`.
+
+Enlargements control the number of surjections from a large group. If `X` has order at least
+`p ^ s |A|`, then some `s`-enlargement `B` of `A` satisfies
+`(p - 1) p ^ s |Sur(X, A)| ≤ p |Sur(X, B)|`. The surjections onto `A` are thus exponentially
+outnumbered by those onto its enlargements, while the number of enlargements grows
+subexponentially. Applied to a random group `X`, this
+bounds the contribution of large groups to the expected number of surjections onto `A` by the
+expected numbers of surjections onto the finitely many enlargements of `A`.
+
+The inequality compares the total numbers of surjections. For a fixed surjection `B → A`, a given
+surjection `X → A` need not lift to `B`: this fails for `X = B = ℤ/9 × ℤ/3` and `A = (ℤ/3)²`.
+
+## Main definitions
+
+* `TauCeti.FinAbPGroupClass.IsEnlargement p s B A`: `B` is an `s`-enlargement of `A`.
+* `TauCeti.FinAbPGroupClass.enlargements s A`: the finite set of classes of `s`-enlargements of
+  `A`, which does not depend on the prime `p`.
+
+## Main results
+
+* `TauCeti.FinAbPGroupClass.isEnlargement_iff`: the description of enlargements by diagrams.
+* `TauCeti.FinAbPGroupClass.card_enlargements_le`: there are at most as many classes of
+  `s`-enlargements of `A` as partitions of `log_p |A| + s`.
+* `TauCeti.FinAbPGroupClass.tendsto_inv_pow_mul_sum_enlargements`: for bounded weights `M`, the
+  sums `p ^ (-s) ∑_B M(B)` over the `s`-enlargements `B` of `A` tend to zero.
+* `TauCeti.FinAbPGroupClass.exists_isEnlargement_mul_pow_mul_surjCard_le`: the growth of the
+  number of surjections along some enlargement.
+* `TauCeti.FinAbPGroupClass.pow_mul_surjCard_le_two_mul_sum_enlargements`: the resulting bound for
+  `|Sur(X, A)|` by a sum over all `s`-enlargements of `A`.
+* `TauCeti.FinAbPGroupClass.exists_finset_surjCard_le_mul_average`: the number of surjections from
+  a large group onto `A` is an arbitrarily small multiple of the average number of surjections
+  onto the members of a finite set of classes.
+
+## References
+
+* J. S. Ellenberg, A. Venkatesh, C. Westerland, *Homological stability for Hurwitz spaces and the
+  Cohen–Lenstra conjecture over function fields*, Ann. of Math. 183 (2016), Lemma 8.4 and its
+  proof, for odd `p` and with the growth factor `(p - 1) ^ s`.
+-/
+
+public section
+
+namespace TauCeti.FinAbPGroupClass
+
+open YoungDiagram
+
+variable {p s t : ℕ} {A B C X : FinAbPGroupClass}
+
+/-! ### Enlargements -/
+
+/-- The class `B` is an `s`-enlargement of the class `A` if some surjective homomorphism from the
+representative of `B` to that of `A` has a kernel of order `p ^ s`. -/
+def IsEnlargement (p s : ℕ) (B A : FinAbPGroupClass) : Prop :=
+  ∃ f : toGroup p B →+ toGroup p A, Function.Surjective f ∧ Nat.card f.ker = p ^ s
+
+theorem isEnlargement_def : IsEnlargement p s B A ↔
+    ∃ f : toGroup p B →+ toGroup p A, Function.Surjective f ∧ Nat.card f.ker = p ^ s :=
+  Iff.rfl
+
+/-- An `s`-enlargement of `A` has order `p ^ s |A|`. -/
+theorem IsEnlargement.natCard_toGroup (h : IsEnlargement p s B A) :
+    Nat.card (toGroup p B) = p ^ s * Nat.card (toGroup p A) := by
+  obtain ⟨f, hf, hker⟩ := h
+  rw [← hker, AddSubgroup.card_ker_mul_card_of_surjective hf]
+
+/-- The partition of an `s`-enlargement has `s` more cells. -/
+theorem IsEnlargement.fst_eq (hp : 1 < p) (h : IsEnlargement p s B A) : B.1 = A.1 + s := by
+  have h' := h.natCard_toGroup
+  rw [card_toGroup, card_toGroup, ← pow_add] at h'
+  rw [Nat.pow_right_injective hp h', Nat.add_comm]
+
+/-- **Enlargements and Young diagrams.** The class `B` is an `s`-enlargement of `A` exactly when
+its diagram has `s` more cells than that of `A` and contains it, that is, no column of `A` is
+longer than the corresponding column of `B`. -/
+theorem isEnlargement_iff (hp : p.Prime) :
+    IsEnlargement p s B A ↔ B.1 = A.1 + s ∧ ofPartition A.2 ≤ ofPartition B.2 := by
+  have : NeZero p := ⟨hp.ne_zero⟩
+  have : Finite (toGroup p B →+ toGroup p A) := FunLike.finite _
+  rw [← surjCard_toGroup_pos_iff hp, surjCard_def, Nat.card_pos_iff, nonempty_subtype]
+  refine ⟨fun h ↦ ⟨h.fst_eq hp.one_lt, h.imp fun f hf ↦ hf.1, inferInstance⟩, ?_⟩
+  rintro ⟨hB, ⟨f, hf⟩, -⟩
+  refine ⟨f, hf, Nat.eq_of_mul_eq_mul_right (Nat.card_pos (α := toGroup p A)) ?_⟩
+  rw [AddSubgroup.card_ker_mul_card_of_surjective hf, card_toGroup, card_toGroup, hB, pow_add,
+    mul_comm]
+
+/-- An `s`-enlargement of a `t`-enlargement is an `(s + t)`-enlargement. -/
+theorem IsEnlargement.trans (hCB : IsEnlargement p s C B) (hBA : IsEnlargement p t B A) :
+    IsEnlargement p (s + t) C A := by
+  obtain ⟨f, hf, hfker⟩ := hCB
+  obtain ⟨g, hg, hgker⟩ := hBA
+  refine ⟨g.comp f, hg.comp hf, ?_⟩
+  rw [← AddMonoidHom.comap_ker, AddSubgroup.natCard_comap, hfker, f.range_eq_top.2 hf, top_inf_eq,
+    hgker, pow_add]
+
+/-- The only `0`-enlargement of `A` is `A` itself. -/
+@[simp]
+theorem isEnlargement_zero_iff (hp : 1 < p) : IsEnlargement p 0 B A ↔ B = A := by
+  rw [← nonempty_addEquiv_toGroup_iff hp]
+  refine ⟨fun ⟨f, hf, hker⟩ ↦ ⟨AddEquiv.ofBijective f ⟨?_, hf⟩⟩, fun ⟨e⟩ ↦
+    ⟨e.toAddMonoidHom, e.surjective, ?_⟩⟩
+  · rw [← AddMonoidHom.ker_eq_bot_iff, ← AddSubgroup.card_eq_one, hker, pow_zero]
+  · rw [pow_zero, AddSubgroup.card_eq_one, AddMonoidHom.ker_eq_bot_iff]
+    exact e.injective
+
+/-! ### The finite set of enlargements -/
+
+open scoped Classical in
+/-- The finite set of the classes of `s`-enlargements of `A`: the partitions with `s` more cells
+whose Young diagram contains that of `A`. -/
+noncomputable def enlargements (s : ℕ) (A : FinAbPGroupClass) : Finset FinAbPGroupClass :=
+  (Finset.univ.filter fun μ : (A.1 + s).Partition ↦ ofPartition A.2 ≤ ofPartition μ).map
+    (.sigmaMk (A.1 + s))
+
+open scoped Classical in
+/-- The defining equality of `enlargements`, for rewriting sums and cardinalities. -/
+theorem enlargements_def (s : ℕ) (A : FinAbPGroupClass) : enlargements s A =
+    (Finset.univ.filter fun μ : (A.1 + s).Partition ↦ ofPartition A.2 ≤ ofPartition μ).map
+      (.sigmaMk (A.1 + s)) := (rfl)
+
+@[simp]
+theorem mem_enlargements :
+    B ∈ enlargements s A ↔ B.1 = A.1 + s ∧ ofPartition A.2 ≤ ofPartition B.2 := by
+  obtain ⟨n, μ⟩ := B
+  simp only [enlargements, Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
+    Function.Embedding.sigmaMk_apply]
+  constructor
+  · rintro ⟨μ', hμ', h⟩
+    cases h
+    exact ⟨rfl, hμ'⟩
+  · rintro ⟨rfl, h⟩
+    exact ⟨μ, h, rfl⟩
+
+/-- For a prime `p`, the members of `enlargements s A` are the `s`-enlargements of `A`. -/
+theorem mem_enlargements_iff_isEnlargement (hp : p.Prime) :
+    B ∈ enlargements s A ↔ IsEnlargement p s B A := by
+  rw [mem_enlargements, isEnlargement_iff hp]
+
+/-- The number of classes of `s`-enlargements of `A` is at most the number of partitions of
+`log_p |A| + s`. -/
+theorem card_enlargements_le (s : ℕ) (A : FinAbPGroupClass) :
+    (enlargements s A).card ≤ Fintype.card (A.1 + s).Partition := by
+  rw [enlargements, Finset.card_map]
+  exact Finset.card_le_univ _
+
+/-- The only `0`-enlargement of `A` is `A` itself. -/
+@[simp]
+theorem enlargements_zero (A : FinAbPGroupClass) : enlargements 0 A = {A} := by
+  ext B
+  rw [mem_enlargements_iff_isEnlargement Nat.prime_two, isEnlargement_zero_iff one_lt_two,
+    Finset.mem_singleton]
+
+/-- Between `A` and a larger diagram `μ` there is an `s`-enlargement of `A`, for every `s` that
+the number of cells of `μ` allows. -/
+private theorem exists_mem_enlargements_le {μ : YoungDiagram} (hA : ofPartition A.2 ≤ μ)
+    (hs : A.1 + s ≤ μ.card) : ∃ B ∈ enlargements s A, ofPartition B.2 ≤ μ := by
+  obtain ⟨ν, hν, hcard⟩ := hA.exists_mem_Icc_grade_eq (k := A.1 + s)
+    (by rw [grade_eq_card, card_ofPartition]; exact Nat.le_add_right _ _) (by rwa [grade_eq_card])
+  rw [grade_eq_card] at hcard
+  refine ⟨⟨A.1 + s, ν.toPartition hcard⟩, mem_enlargements.2 ⟨rfl, ?_⟩, ?_⟩
+  · rw [ofPartition_toPartition]
+    exact hν.1
+  · rw [ofPartition_toPartition]
+    exact hν.2
+
+/-- Every class has `s`-enlargements, for every `s`. -/
+@[simp]
+theorem enlargements_nonempty (s : ℕ) (A : FinAbPGroupClass) : (enlargements s A).Nonempty := by
+  -- Join the diagram of `A` with a single row of `|A| + s` cells.
+  let r := ofPartition (Nat.Partition.indiscrete (A.1 + s))
+  obtain ⟨B, hB, -⟩ := exists_mem_enlargements_le (A := A) (s := s) (μ := ofPartition A.2 ⊔ r)
+    le_sup_left <| calc
+      A.1 + s = r.card := (card_ofPartition _).symm
+      _ ≤ _ := Finset.card_le_card (cells_subset_iff.2 le_sup_right)
+  exact ⟨B, hB⟩
+
+open Filter in
+open scoped ENNReal Topology in
+/-- **Enlargements grow subexponentially.** Let `p > 1` and let `M` be a bounded weight on the
+classes. Then `p ^ (-s) ∑_B M(B) → 0` as `s → ∞`, where `B` runs over the `s`-enlargements of
+`A`. -/
+theorem tendsto_inv_pow_mul_sum_enlargements (hp : 1 < p) {M : FinAbPGroupClass → ℝ≥0∞}
+    {C : ℝ≥0∞} (hC : C ≠ ∞) (hM : ∀ B, M B ≤ C) (A : FinAbPGroupClass) :
+    Tendsto (fun s ↦ ((p : ℝ≥0∞) ^ s)⁻¹ * ∑ B ∈ enlargements s A, M B) atTop (𝓝 0) := by
+  have hp₀ : (0 : ℝ) < p := Nat.cast_pos.2 (one_pos.trans hp)
+  have hx : |(p : ℝ)⁻¹| < 1 := by
+    rw [abs_of_pos (inv_pos.2 hp₀)]
+    exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hp)
+  have h := ENNReal.Tendsto.mul_const (b := C)
+    (ENNReal.tendsto_ofReal (tendsto_card_partition_add_mul_pow hx A.1)) (.inr hC)
+  rw [ENNReal.ofReal_zero, zero_mul] at h
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le)
+    fun s ↦ ?_
+  have hsum : ∑ B ∈ enlargements s A, M B ≤ Fintype.card (s + A.1).Partition * C := by
+    refine (Finset.sum_le_card_nsmul _ _ _ fun B _ ↦ hM B).trans ?_
+    rw [nsmul_eq_mul, Nat.add_comm s]
+    gcongr
+    exact card_enlargements_le s A
+  calc _ ≤ ((p : ℝ≥0∞) ^ s)⁻¹ * (Fintype.card (s + A.1).Partition * C) := by gcongr
+    _ = _ := by
+      simp [ENNReal.ofReal_mul, ENNReal.ofReal_pow, ENNReal.ofReal_inv_of_pos (pow_pos hp₀ s),
+        mul_left_comm, mul_assoc]
+
+/-! ### Growth of the number of surjections -/
+
+/-- If `X` maps onto an `s`-enlargement `B` of `A`, then
+`(p - 1) p ^ s |Sur(X, A)| ≤ p |Sur(X, B)|`. -/
+theorem IsEnlargement.mul_pow_mul_surjCard_le (hp : p.Prime) (h : IsEnlargement p s B A)
+    (hX : 0 < surjCard (toGroup p X) (toGroup p B)) :
+    (p - 1) * p ^ s * surjCard (toGroup p X) (toGroup p A) ≤
+      p * surjCard (toGroup p X) (toGroup p B) := by
+  obtain ⟨hB, hAB⟩ := (isEnlargement_iff hp).1 h
+  simpa [hB] using mul_pow_mul_surjCard_toGroup_le hp hAB ((surjCard_toGroup_pos_iff hp X B).1 hX)
+
+/-- **The aggregate enlargement inequality.** If `X` has order at least `p ^ s |A|`, then some
+`s`-enlargement `B` of `A` satisfies `(p - 1) p ^ s |Sur(X, A)| ≤ p |Sur(X, B)|`. For `s = 1` this
+says `(p - 1) |Sur(X, A)| ≤ |Sur(X, B)|`. -/
+theorem exists_isEnlargement_mul_pow_mul_surjCard_le (hp : p.Prime) (hs : A.1 + s ≤ X.1) :
+    ∃ B, IsEnlargement p s B A ∧ (p - 1) * p ^ s * surjCard (toGroup p X) (toGroup p A) ≤
+      p * surjCard (toGroup p X) (toGroup p B) := by
+  rcases Nat.eq_zero_or_pos (surjCard (toGroup p X) (toGroup p A)) with h | h
+  · obtain ⟨B, hB⟩ := enlargements_nonempty s A
+    exact ⟨B, (mem_enlargements_iff_isEnlargement hp).1 hB, by rw [h, mul_zero]; exact zero_le⟩
+  obtain ⟨B, hB, hBX⟩ := exists_mem_enlargements_le ((surjCard_toGroup_pos_iff hp X A).1 h)
+    (by rwa [card_ofPartition])
+  rw [mem_enlargements_iff_isEnlargement hp] at hB
+  exact ⟨B, hB, hB.mul_pow_mul_surjCard_le hp ((surjCard_toGroup_pos_iff hp X B).2 hBX)⟩
+
+/-- **Domination by enlargements.** If `X` has order at least `p ^ s |A|`, then `p ^ s` times the
+number of surjections from `X` onto `A` is at most twice the number of surjections from `X` onto
+all the `s`-enlargements of `A`. -/
+theorem pow_mul_surjCard_le_two_mul_sum_enlargements (hp : p.Prime) (hs : A.1 + s ≤ X.1) :
+    p ^ s * surjCard (toGroup p X) (toGroup p A) ≤
+      2 * ∑ B ∈ enlargements s A, surjCard (toGroup p X) (toGroup p B) := by
+  obtain ⟨B, hB, hle⟩ := exists_isEnlargement_mul_pow_mul_surjCard_le hp hs
+  refine le_trans ?_ (Nat.mul_le_mul_left 2 (Finset.single_le_sum
+    (f := fun B ↦ surjCard (toGroup p X) (toGroup p B)) (fun _ _ ↦ Nat.zero_le _)
+    ((mem_enlargements_iff_isEnlargement hp).2 hB)))
+  -- Cancel `p - 1`, using `p ≤ 2 (p - 1)`.
+  have hp₂ := hp.two_le
+  refine Nat.le_of_mul_le_mul_left (c := p - 1) ?_ (by omega)
+  calc (p - 1) * (p ^ s * surjCard (toGroup p X) (toGroup p A))
+      ≤ p * surjCard (toGroup p X) (toGroup p B) := by rwa [← mul_assoc]
+    _ ≤ (p - 1) * 2 * surjCard (toGroup p X) (toGroup p B) :=
+        Nat.mul_le_mul_right _ (by omega)
+    _ = _ := mul_assoc _ _ _
+
+/-- **Finite domination of the surjections from large groups.** Let `p` be a prime and `ε > 0`.
+For every class `A` there are a bound `c` and a finite nonempty set `M` of classes such that every
+`X` with `|X| > c` has at most `ε` times as many surjections onto `A` as it has on average onto
+the members of `M`. -/
+theorem exists_finset_surjCard_le_mul_average (hp : p.Prime) (A : FinAbPGroupClass) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ (c : ℕ) (M : Finset FinAbPGroupClass), M.Nonempty ∧
+      ∀ X : FinAbPGroupClass, c < Nat.card (toGroup p X) →
+        (surjCard (toGroup p X) (toGroup p A) : ℝ) ≤
+          ε * ((∑ B ∈ M, (surjCard (toGroup p X) (toGroup p B) : ℝ)) / M.card) := by
+  have hp₁ : (1 : ℝ) < p := by exact_mod_cast hp.one_lt
+  have hp₀ : (0 : ℝ) < p := one_pos.trans hp₁
+  -- Choose `s` with `p(s + log_p |A|) p ^ (-s) < ε / 2`, where `p(n)` is the partition number.
+  have hx : |(p : ℝ)⁻¹| < 1 := by
+    rw [abs_of_pos (inv_pos.2 hp₀)]
+    exact inv_lt_one_of_one_lt₀ hp₁
+  obtain ⟨s, hs⟩ :=
+    ((tendsto_card_partition_add_mul_pow hx A.1).eventually_lt_const (half_pos hε)).exists
+  refine ⟨p ^ (A.1 + s), enlargements s A, enlargements_nonempty s A, fun X hX ↦ ?_⟩
+  rw [card_toGroup, Nat.pow_lt_pow_iff_right hp.one_lt] at hX
+  have h : (p : ℝ) ^ s * surjCard (toGroup p X) (toGroup p A) ≤
+      2 * ∑ B ∈ enlargements s A, (surjCard (toGroup p X) (toGroup p B) : ℝ) := by
+    exact_mod_cast pow_mul_surjCard_le_two_mul_sum_enlargements hp hX.le
+  have hcard : ((enlargements s A).card : ℝ) ≤ ε / 2 * (p : ℝ) ^ s := by
+    rw [inv_pow, ← div_eq_mul_inv, div_lt_iff₀ (pow_pos hp₀ s), Nat.add_comm] at hs
+    exact (Nat.cast_le.2 (card_enlargements_le s A)).trans hs.le
+  rw [mul_div_assoc', le_div_iff₀ (Nat.cast_pos.2 (enlargements_nonempty s A).card_pos)]
+  calc (surjCard (toGroup p X) (toGroup p A) : ℝ) * (enlargements s A).card
+      ≤ surjCard (toGroup p X) (toGroup p A) * (ε / 2 * (p : ℝ) ^ s) := by gcongr
+    _ = ε / 2 * ((p : ℝ) ^ s * surjCard (toGroup p X) (toGroup p A)) := by ring
+    _ ≤ ε / 2 * (2 * ∑ B ∈ enlargements s A, (surjCard (toGroup p X) (toGroup p B) : ℝ)) := by
+        gcongr
+    _ = _ := by ring
+
+end TauCeti.FinAbPGroupClass

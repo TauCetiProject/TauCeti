@@ -107,7 +107,9 @@ norm bounds and, for `p ≥ 1`, Lᵖ integrability from later values
 (`MeasureTheory.Martingale.ae_norm_le_of_le`, `MeasureTheory.Martingale.memLp_of_le`), and for
 `p ≥ 1` their `Lᵖ` seminorms increase with time (`MeasureTheory.Martingale.eLpNorm_monotone`).
 If two processes differ by a martingale and the first has strongly measurable values, so does the
-second (`MeasureTheory.Martingale.stronglyMeasurable_of_sub`).
+second (`MeasureTheory.Martingale.stronglyMeasurable_of_sub`). If `N` is adapted and `‖N‖² - A` is
+a martingale, then `A` is adapted
+(`MeasureTheory.StronglyAdapted.adapted_of_martingale_norm_sq_sub`).
 A martingale value vanishes a.e. at any date whose filtration trim is not sigma-finite
 (`MeasureTheory.Martingale.ae_eq_zero_of_not_sigmaFinite`).
 Shorter increments with the same starting date inherit deterministic norm bounds
@@ -615,6 +617,14 @@ does the second. Neither process needs to be adapted. -/
 theorem Martingale.stronglyMeasurable_of_sub {A B : ι → Ω → E} (hAB : Martingale (A - B) ℱ μ)
     (hA : ∀ t, StronglyMeasurable (A t)) (t : ι) : StronglyMeasurable (B t) :=
   (hAB.stronglyAdapted.stronglyMeasurable_iff_of_sub t).1 (hA t)
+
+/-- If `N` is adapted and `‖N‖² - A` is a martingale, then `A` is adapted. -/
+theorem StronglyAdapted.adapted_of_martingale_norm_sq_sub {G : Type*} [SeminormedAddCommGroup G]
+    {N : ι → Ω → G} {A : ι → Ω → ℝ} (hN : StronglyAdapted ℱ N)
+    (hNA : Martingale (fun t ω ↦ ‖N t ω‖ ^ 2 - A t ω) ℱ μ) : Adapted ℱ A := fun t ↦ by
+  convert (((hN t).norm.pow 2).sub (hNA.stronglyAdapted t)).measurable using 1
+  ext ω
+  simp
 
 omit [CompleteSpace E] in
 /-- A martingale value vanishes almost everywhere if the measure trimmed to the filtration at
