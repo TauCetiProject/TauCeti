@@ -57,7 +57,7 @@ variable {T : Type*} {S : Type*} {U : Type*}
 /-- The **collage** of a relation `R` from `T` to `S`: the disjoint union `T ⊕ S`, with `T` on the
 left and `S` on the right, carrying the partial order of `OneTruss.Collage.partialOrder` when `R`
 is a bordism. -/
-@[expose, ext] structure Collage (R : T → S → Prop) where
+@[ext] structure Collage (R : T → S → Prop) where
   /-- The underlying element of the disjoint union. -/
   val : T ⊕ S
 
@@ -192,7 +192,7 @@ variable {C : Type u} [Category.{v} C]
 `L` and the target labelling `L'` into the category `C`. Here `t` and `s` are the 1-trusses on
 `T` and `S`. The associated functor on the collage is
 `OneTruss.LabelledBordism.collageFunctor`. -/
-@[expose] structure LabelledBordism (t : OneTruss T) (s : OneTruss S) (L : T ⥤ C) (L' : S ⥤ C)
+structure LabelledBordism (t : OneTruss T) (s : OneTruss S) (L : T ⥤ C) (L' : S ⥤ C)
     (R : T → S → Prop) where
   /-- The underlying relation is a bordism. -/
   isBordism : t.IsBordism s R
@@ -521,7 +521,7 @@ open CategoryTheory OneTruss
 
 /-- A **`C`-labelled coordinate 1-truss**: a nonempty coordinate 1-truss in `TBord` together with a
 functor from its face order to the category `C` of labels. Its morphisms are labelled bordisms. -/
-@[expose, ext] structure LBord (C : Type u) [Category.{v} C] where
+@[ext] structure LBord (C : Type u) [Category.{v} C] where
   /-- The underlying coordinate 1-truss. -/
   toTBord : TBord
   /-- The labelling of the face order. -/
@@ -532,10 +532,10 @@ namespace LBord
 variable {C : Type u} [Category.{v} C]
 
 /-- The coordinate 1-truss underlying a labelled object. -/
-@[expose] noncomputable abbrev truss (X : LBord C) : OneTruss X.toTBord.Carrier := X.toTBord.truss
+noncomputable abbrev truss (X : LBord C) : OneTruss X.toTBord.Carrier := X.toTBord.truss
 
 /-- A morphism of labelled coordinate 1-trusses: a labelled bordism. -/
-@[expose, ext] structure Hom (X Y : LBord C) where
+@[ext] structure Hom (X Y : LBord C) where
   /-- The underlying relation. -/
   rel : X.toTBord.Carrier → Y.toTBord.Carrier → Prop
   /-- The relation is a labelled bordism. -/
@@ -879,7 +879,7 @@ namespace LBord
 
 /-- The coordinate 1-truss `X` with every element labelled by the same object `c` of `Fin 2`,
 where `Fin 2` is the walking arrow `0 ⟶ 1`. -/
-@[expose] abbrev constLabelled (X : TBord) (c : Fin 2) : LBord (Fin 2) :=
+abbrev constLabelled (X : TBord) (c : Fin 2) : LBord (Fin 2) :=
   ⟨X, { obj := fun _ => c, map := fun _ => 𝟙 c }⟩
 
 /-- Every element of a constantly labelled 1-truss has the chosen label. -/
