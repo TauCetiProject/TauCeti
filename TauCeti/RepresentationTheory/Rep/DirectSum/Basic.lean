@@ -217,8 +217,8 @@ noncomputable def directSumComponentLinearEquiv (i₀ : ι)
   classical
   exact
     { toFun f := (component σ i₀).comp f
-      map_add' f g := (llcomp τ _ _ (component σ i₀)).map_add f g
-      map_smul' c f := (llcomp τ _ _ (component σ i₀)).map_smul c f
+      map_add' f g := by simp only [comp_add]
+      map_smul' c f := by simp only [comp_smul, RingHom.id_apply]
       invFun f := (lof σ i₀).comp f
       left_inv f := by
         -- The coordinates of `f` other than `i₀` vanish, so `f` lands in the summand `i₀`.
