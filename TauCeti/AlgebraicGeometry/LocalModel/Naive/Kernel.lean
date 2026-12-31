@@ -37,8 +37,8 @@ namespace TauCeti.AlgebraicGeometry.NaiveModelDatum
 
 variable {R M : Type u} [CommRing R] [AddCommGroup M] [Module R M] {n : ℕ}
   {κ τ β : Type*} [Fintype κ] {D : NaiveModelDatum R M n κ τ β}
-  {A B : Type u} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] [Algebra B A]
-  [IsScalarTower R B A]
+  {A : Type u} {B : Type*} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+  [Algebra B A] [IsScalarTower R B A]
   (g : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ D.scheme)
 
 variable (B) in
@@ -88,6 +88,7 @@ theorem kernelChain_injective (h : Function.Surjective (algebraMap B A)) :
   apply modification_injective h
   rw [← kernelChain_apply, ← kernelChain_apply, e]
 
+variable {B : Type u} [CommRing B] [Algebra R B] [Algebra B A] [IsScalarTower R B A] in
 /-- A family of submodules is the kernel chain of a unique point exactly when it contains
 the divisor multiples and its reductions are Grassmannian points satisfying the naive
 model conditions. -/
@@ -124,6 +125,7 @@ theorem kernelChain_mem_invtSubmodule (i : Fin n) (k : κ) :
   exact map_modification_le _ _ _ ((Module.End.mem_invtSubmodule_iff_map_le _).mp
     ((homEquiv g).property.mem_invtSubmodule i k))
 
+variable {B : Type u} [CommRing B] [Algebra R B] [Algebra B A] [IsScalarTower R B A] in
 /-- In a commutative square with `B → A` surjective, suppose the image of its kernel
 generates the kernel of `B' → A'`. Each new kernel step is the `B'`-span of the image
 of the corresponding old kernel step. -/
