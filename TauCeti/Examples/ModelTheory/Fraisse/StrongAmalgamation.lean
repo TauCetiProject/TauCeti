@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.Graph.StrongAmalgamation
 public import TauCeti.ModelTheory.Fraisse.LinearOrderStrongAmalgamation
+import TauCeti.ModelTheory.BackAndForth.Graph
 
 /-!
 # Regression examples: strong amalgamation
