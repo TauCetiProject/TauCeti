@@ -70,10 +70,12 @@ private theorem cutoff_nonneg (m : ℕ) (x : S) : 0 ≤ cutoff (S := S) m x :=
 private theorem cutoff_le_one (m : ℕ) (x : S) : cutoff (S := S) m x ≤ 1 :=
   ((exists_cutoff (S := S) m).choose_spec.2.2 x).2
 
-/-- The cut-off of the `m`-th set of a compact exhaustion of `S`, as a compactly supported continuous function. -/
+/-- The cut-off of the `m`-th set of a compact exhaustion of `S`, as a compactly supported
+continuous function. -/
 def cutoffCc (m : ℕ) : C_c(S, ℝ) := ⟨cutoff m, (exists_cutoff (S := S) m).choose_spec.2.1⟩
 
-/-- The cut-off of the `m`-th set of a compact exhaustion of `S`, multiplied by the continuous function `g`, as a compactly supported continuous function. -/
+/-- The cut-off of the `m`-th set of a compact exhaustion of `S`, multiplied by the continuous
+function `g`, as a compactly supported continuous function. -/
 def cutoffMul (m : ℕ) (g : C(S, ℝ)) : C_c(S, ℝ) :=
   ⟨cutoff m * g, HasCompactSupport.mul_right (f := cutoff m)
       (exists_cutoff (S := S) m).choose_spec.2.1⟩
