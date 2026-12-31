@@ -49,7 +49,7 @@ F-symbols and R-symbols can be transported in two independent directions.
 
 ## Main results
 
-* `TauCeti.FusionRules.Equiv.forall_N_unit_ne_zero_iff_eq`: isomorphisms of fusion rules preserve
+* `TauCeti.FusionRules.Equiv.N_apply_unit_ne_zero_iff_eq`: isomorphisms of fusion rules preserve
   duals.
 * `TauCeti.FSymbols.reindex_F_leftCongr`: the entry of the relabeled F-matrix at `σa, σb, σc, σd`
   is the original entry at `a, b, c, d`; `TauCeti.FSymbols.reindex_Finv_rightCongr`,
@@ -227,7 +227,7 @@ theorem inv_apply (σ : N.Equiv N) (a : ι) : σ⁻¹ a = σ.symm a := by
 
 /-- **Isomorphisms of fusion rules preserve duals.** If `a'` is the only label `b` with
 `N_{ab}^u ≠ 0`, then `σ a'` is the only label `b` with `N'_{σa,b}^u ≠ 0`. -/
-theorem forall_N_unit_ne_zero_iff_eq (σ : N.Equiv N') {a a' : ι}
+theorem N_apply_unit_ne_zero_iff_eq (σ : N.Equiv N') {a a' : ι}
     (h : ∀ b, N.N a b N.unit ≠ 0 ↔ b = a') (b : ι') :
     N'.N (σ a) b N'.unit ≠ 0 ↔ b = σ a' := by
   obtain ⟨b, rfl⟩ := σ.toEquiv.surjective b
@@ -308,8 +308,8 @@ def mulEquivEquiv : (M ≃* M') ≃ (ofMul M).Equiv (ofMul M') where
   toFun := ofMulEquiv
   invFun σ := { σ.toEquiv with
     map_mul' a b := (mul_eq_of_ofMul (σ.finCongr a b (a * b) ⟨0, by simp⟩)).symm }
-  left_inv _ := MulEquiv.ext fun a ↦ ofMulEquiv_apply a
-  right_inv _ := ext fun a ↦ ofMulEquiv_apply a
+  left_inv _ := by ext a; simp
+  right_inv _ := by ext a; simp
 
 @[simp]
 theorem mulEquivEquiv_apply {e : M ≃* M'} : mulEquivEquiv e = ofMulEquiv e := (rfl)
@@ -319,23 +319,22 @@ theorem mulEquivEquiv_symm_apply (σ : (ofMul M).Equiv (ofMul M')) (a : M) :
     mulEquivEquiv.symm σ a = σ a := (rfl)
 
 @[simp]
-theorem mulEquivEquiv_symm_ofMulEquiv {e : M ≃* M'} : mulEquivEquiv.symm (ofMulEquiv e) = e :=
-  mulEquivEquiv.symm_apply_apply e
+theorem mulEquivEquiv_symm_ofMulEquiv {e : M ≃* M'} : mulEquivEquiv.symm (ofMulEquiv e) = e := by
+  rw [← mulEquivEquiv_apply, _root_.Equiv.symm_apply_apply]
 
 @[simp]
 theorem ofMulEquiv_mulEquivEquiv_symm (σ : (ofMul M).Equiv (ofMul M')) :
-    ofMulEquiv (mulEquivEquiv.symm σ) = σ :=
-  mulEquivEquiv.apply_symm_apply σ
+    ofMulEquiv (mulEquivEquiv.symm σ) = σ := by
+  rw [← mulEquivEquiv_apply, _root_.Equiv.apply_symm_apply]
 
 /-- **The automorphisms of the group fusion rules of a unital magma** are the automorphisms of the
 magma, as a group. -/
 def mulAutEquiv : MulAut M ≃* (ofMul M).Equiv (ofMul M) where
   toEquiv := mulEquivEquiv
-  map_mul' _ _ := ofMulEquiv_trans.symm
+  map_mul' _ _ := by ext a; simp
 
 @[simp]
-theorem mulAutEquiv_apply {e : MulAut M} (a : M) : mulAutEquiv e a = e a :=
-  ofMulEquiv_apply a
+theorem mulAutEquiv_apply {e : MulAut M} (a : M) : mulAutEquiv e a = e a := (rfl)
 
 @[simp]
 theorem mulAutEquiv_symm_apply (σ : (ofMul M).Equiv (ofMul M)) (a : M) :

@@ -74,8 +74,8 @@ theorem multiplicityMatrix_submatrix :
 theorem multiplicityMatrix_apply_eq_reindex :
     N'.multiplicityMatrix (σ a) =
       Matrix.reindex σ.toEquiv σ.toEquiv (N.multiplicityMatrix a) := by
-  rw [← _root_.Equiv.symm_apply_eq, Matrix.reindex_symm, Matrix.reindex_apply]
-  exact σ.multiplicityMatrix_submatrix a
+  rw [← _root_.Equiv.symm_apply_eq, Matrix.reindex_symm, Matrix.reindex_apply,
+    _root_.Equiv.symm_symm, coe_toEquiv, multiplicityMatrix_submatrix]
 
 /-- **Invariants of labels.** Let `σ` be an isomorphism of fusion rules `N` and `N'` on the same
 label set. A function of square matrices that does not change when the rows and the columns are
