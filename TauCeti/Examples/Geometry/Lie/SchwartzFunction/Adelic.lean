@@ -51,7 +51,7 @@ example (a : LieSchwartzFunction I H) (g : G) {h : Gf} (hh : h ∉ J) :
 
 /-- If `a` does not have compact support, `a ⊗ 1_J` is not an adelic test function. -/
 example [FiniteDimensional ℝ E] (a : LieSchwartzFunction I H) (ha : ¬ HasCompactSupport a) :
-    tensorEquiv I H Gf (a ⊗ₜ[ℂ] ind J hJ) ∉ LinearMap.range (ofTestFunction I H Gf) := by
+    tensorEquiv I H Gf (a ⊗ₜ[ℂ] ind J hJ) ∉ (ofTestFunction I H Gf).range := by
   rw [mem_range_ofTestFunction_iff]
   intro hc
   have h : HasCompactSupport fun g ↦ tensorEquiv I H Gf (a ⊗ₜ[ℂ] ind J hJ) (g, 1) :=
