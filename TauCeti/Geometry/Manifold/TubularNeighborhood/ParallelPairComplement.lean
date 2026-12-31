@@ -684,7 +684,9 @@ def actualErasedContraction (τ : B × ℂ → X) (hτ : Topology.IsEmbedding τ
       (Path.refl (singleBasepoint τ hτ p q hpq b₀ i)) :=
   ((Path.Homotopic.prodHomotopy (Path.Homotopy.refl (Path.refl b₀))
     (erasedContraction i)).map (singleChart τ hτ p q hpq i).toContinuousMap).cast
-    (by ext t; exact congrArg Subtype.val (fillIn_pairChart τ hτ p q hpq i (b₀, erasedLoop i t)).symm)
+    (by
+      ext t
+      exact congrArg Subtype.val (fillIn_pairChart τ hτ p q hpq i (b₀, erasedLoop i t)).symm)
     (by ext t; rfl)
 
 /-- The actual contraction is the literal affine image of the straight-line disk contraction. -/
