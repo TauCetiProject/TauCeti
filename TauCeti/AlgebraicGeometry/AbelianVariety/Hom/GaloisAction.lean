@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Rigidity
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import TauCeti.AlgebraicGeometry.Rigidity.NormalExtension
-import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.OpenSubgroup
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.GroupTheory.Index.Map
 import TauCeti.RepresentationTheory.Smooth.Basic
@@ -319,11 +319,9 @@ theorem isOpen_ker_ofMulDistribMulAction_gal :
 finite index. -/
 instance finiteIndex_ker_ofMulDistribMulAction_gal :
     (Representation.ofMulDistribMulAction Gal(L/K)
-      (A.baseChange L ⟶ B.baseChange L)).ker.FiniteIndex := by
-  -- The open kernel contains the automorphisms over a finite subextension of `L / K`.
-  obtain ⟨F, _, hF⟩ := (krullTopology_mem_nhds_one_iff K L _).mp
-    (isOpen_ker_ofMulDistribMulAction_gal.mem_nhds (one_mem _))
-  exact Subgroup.finiteIndex_of_le hF
+      (A.baseChange L ⟶ B.baseChange L)).ker.FiniteIndex :=
+  Subgroup.finiteIndex_iff_finite_quotient.mpr
+    (Field.absoluteGaloisGroup.finite_quotient_of_isOpen _ isOpen_ker_ofMulDistribMulAction_gal)
 
 /-- Every automorphism of `L` over `K` acts on `Hom(A_L, B_L)` with finite order, even if it has
 infinite order itself. -/
