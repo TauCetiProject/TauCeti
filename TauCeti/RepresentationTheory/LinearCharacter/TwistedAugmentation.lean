@@ -21,8 +21,8 @@ The twisted augmentation `k[G] → k` sending `[g]` to `χ(g)` is surjective, bu
 For finite groups this shows that the unit hypothesis of
 `Representation.IntertwiningMap.charEigenspaceMap_surjective` is sharp for every character.
 
-Over a separably closed field `k` and for a commutative group `N`, twisted augmentations also exist
-in abundance: if every element of `N` has a power, with exponent nonzero in `k`, that fixes a given
+Over a separably closed field `k` and for a commutative monoid `N`, twisted augmentations also exist
+in abundance: if every element of `N` has a power, with positive exponent, that fixes a given
 nonzero vector, then the annihilator of this vector in `k[N]` lies in the kernel of a twisted
 augmentation (`Representation.exists_character_lift_eq_zero_of_asAlgebraHom_apply_eq_zero`).
 -/
@@ -95,14 +95,12 @@ end MonoidHom
 
 namespace Representation
 
-open TauCeti
-
-/-- Suppose that `k` is separably closed and that every element of the commutative group `N` has a
-power, with exponent nonzero in `k`, that fixes the nonzero vector `v`. Then some character `χ` of
-`N` extends to an algebra homomorphism `k[N] → k` vanishing on the annihilator of `v`. -/
+/-- Suppose that `k` is separably closed and that every element of the commutative monoid `N` has a
+power, with positive exponent, that fixes the nonzero vector `v`. Then some character `χ` of `N`
+extends to an algebra homomorphism `k[N] → k` vanishing on the annihilator of `v`. -/
 theorem exists_character_lift_eq_zero_of_asAlgebraHom_apply_eq_zero {k N V : Type*} [Field k]
-    [IsSepClosed k] [CommGroup N] [AddCommGroup V] [Module k V] (ρ : Representation k N V) {v : V}
-    (hv : v ≠ 0) (hpow : ∀ n : N, ∃ j : ℕ, (j : k) ≠ 0 ∧ (ρ n ^ j) v = v) :
+    [IsSepClosed k] [CommMonoid N] [AddCommGroup V] [Module k V] (ρ : Representation k N V) {v : V}
+    (hv : v ≠ 0) (hpow : ∀ n : N, ∃ j : ℕ, 0 < j ∧ (ρ n ^ j) v = v) :
     ∃ χ : N →* kˣ, ∀ r : MonoidAlgebra k N, ρ.asAlgebraHom r v = 0 →
       MonoidAlgebra.lift k k N ((Units.coeHom k).comp χ) r = 0 := by
   let I := Ideal.torsionOf (MonoidAlgebra k N) ρ.asModule (ρ.asModuleEquiv.symm v)
@@ -115,17 +113,18 @@ theorem exists_character_lift_eq_zero_of_asAlgebraHom_apply_eq_zero {k N V : Typ
   let π : MonoidAlgebra k N →ₐ[k] MonoidAlgebra k N ⧸ m := Ideal.Quotient.mkₐ k m
   have hπ {r : MonoidAlgebra k N} (hr : r ∈ I) : π r = 0 :=
     Ideal.Quotient.eq_zero_iff_mem.2 (hIm hr)
-  -- The group elements become roots of unity in the residue field, so it is separable over `k`.
+  -- The elements of `N` become roots of unity in the residue field, so it is separable over `k`.
+  have hfin (n : N) : IsOfFinOrder (π (MonoidAlgebra.of k N n)) := by
+    obtain ⟨j, hj, hn⟩ := hpow n
+    have h1 := hπ ((hmem (MonoidAlgebra.of k N n ^ j - 1)).2 (by simp [hn]))
+    rw [map_sub, map_one, map_pow, sub_eq_zero] at h1
+    exact isOfFinOrder_iff_pow_eq_one.2 ⟨j, hj, h1⟩
   have hsep : Algebra.IsSeparable k (MonoidAlgebra k N ⧸ m) := by
     refine (separableClosure.eq_top_iff _ _).1 (eq_top_iff.2 fun x hx ↦ ?_)
     clear hx
     obtain ⟨r, rfl⟩ := Ideal.Quotient.mkₐ_surjective k m x
     induction r using MonoidAlgebra.induction_on with
-    | of n =>
-      obtain ⟨j, hj, hn⟩ := hpow n
-      have h1 := hπ ((hmem (MonoidAlgebra.of k N n ^ j - 1)).2 (by simp [hn]))
-      rw [map_sub, map_one, map_pow, sub_eq_zero] at h1
-      exact mem_separableClosure_iff.2 (isSeparable_of_pow_eq_algebraMap hj (c := 1) (by simpa))
+    | of n => exact mem_separableClosure_iff.2 ((hfin n).isSeparable k)
     | add f g hf hg => exact map_add (Ideal.Quotient.mkₐ k m) f g ▸ add_mem hf hg
     | smul r f hf =>
       exact map_smul (Ideal.Quotient.mkₐ k m) r f ▸ IntermediateField.smul_mem _ hf
@@ -133,8 +132,11 @@ theorem exists_character_lift_eq_zero_of_asAlgebraHom_apply_eq_zero {k N V : Typ
     (IsSepClosed.algebraMap_bijective _ _)
   let φ : MonoidAlgebra k N →ₐ[k] k := e.symm.toAlgHom.comp π
   let χ : N →* k := (φ : MonoidAlgebra k N →* k).comp (MonoidAlgebra.of k N)
-  have hχ : (Units.coeHom k).comp χ.toHomUnits = χ := MonoidHom.ext fun n ↦ by simp
-  refine ⟨χ.toHomUnits, fun r hr ↦ ?_⟩
+  have hunit (n : N) : IsUnit (χ n) :=
+    ((e.symm : MonoidAlgebra k N ⧸ m →* k).isOfFinOrder (hfin n)).isUnit
+  have hχ : (Units.coeHom k).comp (IsUnit.liftRight χ hunit) = χ :=
+    MonoidHom.ext (IsUnit.coe_liftRight χ hunit)
+  refine ⟨IsUnit.liftRight χ hunit, fun r hr ↦ ?_⟩
   rw [hχ, ← MonoidAlgebra.lift_unique' φ]
   simp [φ, hπ ((hmem r).2 hr)]
 

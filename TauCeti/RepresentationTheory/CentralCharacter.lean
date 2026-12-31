@@ -50,7 +50,7 @@ The latter case is in `TauCeti.RepresentationTheory.Smooth.CentralCharacter`.
   of `ρ`.
 * `Representation.centralCharacterOfBijectiveAlgebraMap_ofLinearCharacter`: the central character
   of the line of a character `χ` is the restriction of `χ` to the centre.
-* `IsIrreducible.finrank_eq_one_of_isMulCommutative_of_algebraMap_intertwiningMap_bijective`: an
+* `IsIrreducible.finrank_eq_one_of_isMulCommutative_of_algebraMap_intertwiningMap_surjective`: an
   irreducible representation of a commutative group with scalar endomorphisms is a line.
 -/
 
@@ -206,10 +206,10 @@ theorem IntertwiningMap.centralCharacterOfBijectiveAlgebraMap_eq_of_ne_zero
 
 /-- **Irreducible representations of commutative groups are lines**, if their endomorphisms are the
 scalars. -/
-theorem IsIrreducible.finrank_eq_one_of_isMulCommutative_of_algebraMap_intertwiningMap_bijective
-    (h : Function.Bijective (algebraMap k (IntertwiningMap ρ ρ))) [IsMulCommutative G]
+theorem IsIrreducible.finrank_eq_one_of_isMulCommutative_of_algebraMap_intertwiningMap_surjective
+    (h : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ))) [IsMulCommutative G]
     [hρ : ρ.IsIrreducible] : finrank k V = 1 :=
-  hρ.finrank_eq_one_of_pairwise_commute_of_algebraMap_intertwiningMap_surjective h.surjective
+  hρ.finrank_eq_one_of_pairwise_commute_of_algebraMap_intertwiningMap_surjective h
     fun g g' _ ↦ ((commute_iff_eq g g').2 (mul_comm' g g')).map ρ
 
 end Field

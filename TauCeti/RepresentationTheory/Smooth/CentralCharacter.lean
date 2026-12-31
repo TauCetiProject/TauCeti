@@ -134,8 +134,7 @@ theorem IsIrreducible.finrank_eq_one_of_isMulCommutative_of_isSmooth (ρ : Repre
     [ρ.IsIrreducible] [ρ.IsSmooth] [IsMulCommutative G]
     (hG : ∀ U : Subgroup G, IsOpen (U : Set G) → Countable (G ⧸ U)) :
     Module.finrank k V = 1 :=
-  finrank_eq_one_of_isMulCommutative_of_algebraMap_intertwiningMap_bijective
-    (algebraMap_intertwiningMap_bijective_of_isSmooth hG : Function.Bijective
-      (algebraMap k (IntertwiningMap ρ ρ)))
+  finrank_eq_one_of_isMulCommutative_of_algebraMap_intertwiningMap_surjective
+    (algebraMap_intertwiningMap_bijective_of_isSmooth (ρ := ρ) hG).surjective
 
 end Representation
