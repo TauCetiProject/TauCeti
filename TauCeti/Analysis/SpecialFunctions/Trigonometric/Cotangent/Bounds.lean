@@ -95,6 +95,18 @@ theorem abs_cot_le_inv_abs {x : ℝ} (hx : |x| ≤ π / 2) : |cot x| ≤ |x|⁻�
   rw [abs_of_nonneg hcot]
   exact cot_le_inv hx₀ hxπ
 
+/-- For `|x| ≤ π/2`, `cot x` is within `|x|/2` of `1/x`. At `x = 0` both sides are `0`. -/
+theorem abs_cot_sub_inv_le {x : ℝ} (hx : |x| ≤ π / 2) : |cot x - x⁻¹| ≤ |x| / 2 := by
+  wlog hx₀ : 0 ≤ x generalizing x
+  · have h := this (x := -x) (by rwa [abs_neg]) (by linarith)
+    rwa [cot_neg, inv_neg, neg_sub_neg, abs_sub_comm, abs_neg] at h
+  rw [abs_of_nonneg hx₀] at hx ⊢
+  rcases hx₀.eq_or_lt with rfl | hxpos
+  · simp [cot_eq_cos_div_sin]
+  have hle : cot x ≤ x⁻¹ := cot_le_inv hx₀ (by linarith [pi_pos])
+  have hge : x⁻¹ - x / 2 ≤ cot x := inv_sub_div_two_le_cot hxpos hx
+  exact abs_le.2 ⟨by linarith, by linarith⟩
+
 /-- At a cut radius `π δ / 2` with `0 < δ ≤ 2`, the cotangent bound `cot y ≤ 1 / y` gives
 `(2 / π) cot (π δ / 2) ≤ 4 / (π² δ)`. -/
 theorem two_div_pi_mul_cot_le {δ : ℝ} (hδ : 0 < δ) (hδ₂ : δ ≤ 2) :
