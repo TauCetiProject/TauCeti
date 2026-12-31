@@ -159,58 +159,41 @@ private theorem computableIn_compStepBranch {C : Set ℕ} {t : Code} {O : Set (�
       ((hcat₁.comp (Primrec.fst.comp Primrec.fst)).pair Primrec.snd).to₂).computableIn
   exact ComputableIn.option_bind hev₁ hdec₁
 
-/-- Test a candidate `(b', s₀, s₁, x, k)` for the Computation Lemma: if `evalTree C t (σ ++ [b'])`
-yields a string `ρ₀` on which `c x` disagrees with `f x`, return the result of
-`compStepBranch`. -/
+/-- Test a candidate `(b', s₀, s₁, x, k)` for the Computation Lemma: if `noSplitsTest` on
+`σ ++ [b']` yields an output disagreeing with `f x`, return the result of `compStepBranch`. -/
 private noncomputable def compStepTest (C : Set ℕ) (t c : Code) (f : ℕ → ℕ)
     (σ : List Bool) (w : Bool × ℕ × ℕ × ℕ × ℕ) : Option (List Bool × List Bool) :=
-  (Code.evaln (Code.setAnswers C) w.2.1 t (encode (σ ++ [w.1]))).bind fun h₀ =>
-    (decode (α := List Bool) h₀.output).bind fun ρ₀ =>
-      (Code.evaln (Code.bitAnswers (C.oracleJoinBits ρ₀)) w.2.2.2.2 c w.2.2.2.1).bind fun d =>
-        if d.output ≠ f w.2.2.2.1 then compStepBranch C t (σ, w) else none
+  (noSplitsTest C t c w.2.2.2.1 (σ ++ [w.1], w.2.1, w.2.2.2.2)).bind fun y =>
+    if y ≠ f w.2.2.2.1 then compStepBranch C t (σ, w) else none
 
 private theorem computableIn₂_compStepGuard {C : Set ℕ} {t : Code} {f : ℕ → ℕ}
     {O : Set (ℕ →. ℕ)} (hC : ComputableIn O (C.indicator 1 : ℕ → ℕ)) (hf : ComputableIn O f) :
-    ComputableIn O fun r : (CompArg × List Bool) × Code.Halt =>
-      if r.2.output ≠ f r.1.1.2.2.2.2.1 then compStepBranch C t r.1.1 else none := by
-  let R := (CompArg × List Bool) × Code.Halt
-  have hgetx : Primrec fun r : R => r.1.1.2.2.2.2.1 :=
+    ComputableIn₂ O fun (p : CompArg) (y : ℕ) =>
+      if y ≠ f p.2.2.2.2.1 then compStepBranch C t p else none := by
+  have hgetx : Primrec fun r : CompArg × ℕ => r.1.2.2.2.2.1 :=
     Primrec.fst.comp (Primrec.snd.comp (Primrec.snd.comp
-      (Primrec.snd.comp (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)))))
-  have hpred : ComputableIn O fun r : R => decide (r.2.output ≠ f r.1.1.2.2.2.2.1) :=
+      (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))))
+  have hpred : ComputableIn O fun r : CompArg × ℕ => decide (r.2 ≠ f r.1.2.2.2.2.1) :=
     (Primrec.not.comp (Primrec.beq.comp Primrec.fst Primrec.snd)).computableIn.comp
-      ((Code.Halt.primrec_output.comp Primrec.snd).computableIn.pair (hf.comp hgetx.computableIn))
-      |>.of_eq fun r => by by_cases h : r.2.output = f r.1.1.2.2.2.2.1 <;> simp [h]
+      (ComputableIn.snd.pair (hf.comp hgetx.computableIn))
+      |>.of_eq fun r => by by_cases h : r.2 = f r.1.2.2.2.2.1 <;> simp [h]
   exact ComputableIn.ite hpred
-    ((computableIn_compStepBranch (t := t) hC).comp (ComputableIn.fst.comp ComputableIn.fst))
+    ((computableIn_compStepBranch (t := t) hC).comp ComputableIn.fst)
     (ComputableIn.const none)
 
 private theorem computableIn₂_compStepTest {C : Set ℕ} {t c : Code} {f : ℕ → ℕ}
     {O : Set (ℕ →. ℕ)} (hC : ComputableIn O (C.indicator 1 : ℕ → ℕ)) (hf : ComputableIn O f) :
     ComputableIn₂ O (compStepTest C t c f) := by
-  unfold ComputableIn₂ compStepTest
-  have hcat₀ : Primrec fun p : CompArg => p.1 ++ [p.2.1] :=
-    Primrec.list_concat.comp Primrec.fst (Primrec.fst.comp Primrec.snd)
-  have h0 : ComputableIn O fun p : CompArg =>
-      Code.evaln (Code.setAnswers C) p.2.2.1 t (encode (p.1 ++ [p.2.1])) :=
-    (Code.computableIn_evaln_setAnswers hC).comp
-      ((Primrec.fst.comp (Primrec.snd.comp Primrec.snd)).pair
-        ((Primrec.const t).pair (Primrec.encode.comp hcat₀))).computableIn
-  have hargs : Primrec fun q : CompArg × List Bool => (q.2, q.1.2.2.2.2.2, c, q.1.2.2.2.2.1) :=
-    Primrec.snd.pair <|
-      (Primrec.snd.comp (Primrec.snd.comp
-        (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))))).pair <|
-        (Primrec.const c).pair <|
-          Primrec.fst.comp (Primrec.snd.comp
-            (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))))
-  have hev : ComputableIn O fun q : CompArg × List Bool =>
-      Code.evaln (Code.bitAnswers (C.oracleJoinBits q.2)) q.1.2.2.2.2.2 c q.1.2.2.2.2.1 :=
-    (Code.computableIn_evaln_bitAnswers_oracleJoinBits hC).comp hargs.computableIn
-  have hinner : ComputableIn₂ O fun (p : CompArg) (ρ₀ : List Bool) =>
-      (Code.evaln (Code.bitAnswers (C.oracleJoinBits ρ₀)) p.2.2.2.2.2 c p.2.2.2.2.1).bind
-        fun d => if d.output ≠ f p.2.2.2.2.1 then compStepBranch C t p else none :=
-    hev.option_bind (computableIn₂_compStepGuard (t := t) hC hf)
-  exact h0.option_bind (Code.computableIn₂_decode_output_bind hinner)
+  have hproj : Primrec fun p : CompArg =>
+      (p.2.2.2.2.1, (p.1 ++ [p.2.1], p.2.2.1, p.2.2.2.2.2)) :=
+    (Primrec.fst.comp (Primrec.snd.comp (Primrec.snd.comp
+      (Primrec.snd.comp Primrec.snd)))).pair <|
+      (Primrec.list_concat.comp Primrec.fst (Primrec.fst.comp Primrec.snd)).pair <|
+        (Primrec.fst.comp (Primrec.snd.comp Primrec.snd)).pair
+          (Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp
+            (Primrec.snd.comp Primrec.snd))))
+  exact ((computableIn₂_noSplitsTest (t := t) (c := c) hC).comp hproj.computableIn).option_bind
+    (computableIn₂_compStepGuard (t := t) hC hf)
 
 /-- Single search step of the Computation Lemma: search for a sibling witness refuting one
 branch and return the surviving child `(σ ++ [!b'], ρ₁)`. -/
@@ -252,8 +235,8 @@ private theorem compStep_dom {C G : Set ℕ} {t c : Code} {f : ℕ → ℕ}
   obtain ⟨s₀, _, hh₀, hdec₀⟩ := exists_evaln_of_mem_evalTree hρ_bad
   obtain ⟨s₁, _, hh₁, hdec₁⟩ := exists_evaln_of_mem_evalTree hρ_good
   have hhit : compStepTest C t c f σ (!b, s₀, s₁, x, k_bad) = some (σ ++ [b], ρ_good) := by
-    simp only [compStepTest, compStepBranch, hh₀, Option.bind_some, hdec₀, hd_bad, hbad_ne,
-      ne_eq, not_false_eq_true, ↓reduceIte, Bool.not_not, hh₁, hdec₁, Option.map_some]
+    simp only [compStepTest, noSplitsTest, compStepBranch, hh₀, Option.bind_some, hdec₀, hd_bad,
+      Option.map_some, hbad_ne, ne_eq, not_false_eq_true, ↓reduceIte, Bool.not_not, hh₁, hdec₁]
   exact ⟨b, ρ_good, hρ_good, he_good,
     Encodable.rfindOpt_dom.2 ⟨(!b, s₀, s₁, x, k_bad), (σ ++ [b], ρ_good), hhit⟩⟩
 
@@ -269,10 +252,11 @@ private theorem compStep_spec {C G : Set ℕ} {t c : Code} {f : ℕ → ℕ}
   obtain ⟨b, ρ_good, hρ_good, he_good, hdom⟩ := compStep_dom hS_split hG hf_eval hρ he
   obtain ⟨⟨σ', ρ'⟩, hv⟩ := Part.dom_iff_mem.1 hdom
   obtain ⟨w, hn⟩ := Encodable.rfindOpt_spec hv
-  simp only [Option.mem_def, compStepTest, compStepBranch, Option.bind_eq_some_iff] at hn
-  obtain ⟨h₀, hh₀, ρ₀, hdec₀, d, hd, hif⟩ := hn
+  simp only [Option.mem_def, compStepTest, noSplitsTest,
+    Option.bind_eq_some_iff, Option.map_eq_some_iff] at hn
+  obtain ⟨y, ⟨h₀, hh₀, ρ₀, hdec₀, d, hd, rfl⟩, hif⟩ := hn
   split_ifs at hif with hne
-  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hif
+  simp only [compStepBranch, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hif
   obtain ⟨h₁, hh₁, ρ₁, hdec₁, heq⟩ := hif
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj heq
   have hρ₀ : ρ₀ ∈ evalTree C t (σ ++ [w.1]) := mem_evalTree_of_evaln hh₀ hdec₀
