@@ -38,8 +38,8 @@ of one oriented manifold can be compared.
   `WithMetric g` for which the tautological map to `M` preserves orientations.
 * `TauCeti.Manifold.Orientation.nonempty_orientation_withMetric_iff`: `WithMetric g` carries an
   orientation exactly when `M` does.
-* `TauCeti.Manifold.Orientation.isOrientationPreservingAt_diffeomorphWithMetric`: so does the
-  identity diffeomorphism between the copies carrying two metrics.
+* `TauCeti.Manifold.Orientation.isOrientationPreservingAt_diffeomorphWithMetric`: the identity
+  diffeomorphism between the copies carrying two metrics preserves orientations.
 -/
 
 public section
