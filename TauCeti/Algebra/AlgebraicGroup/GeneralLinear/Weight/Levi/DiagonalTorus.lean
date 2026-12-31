@@ -117,8 +117,8 @@ theorem map_weightLeviGenericMatrix_weightLeviDiagonalCoordinateMap :
     ← weightLeviDiagonalCoordinateMap_hom_comp_mkQuotient w, weightLeviGenericMatrix_def,
     Matrix.map_map, BialgHom.coe_comp]
 
-/-- A point of the diagonal torus, viewed in the weight Levi and then in `GL_N`, is that point viewed
-in `GL_N`. -/
+/-- A point of the diagonal torus, viewed in the weight Levi and then in `GL_N`, is that point
+viewed in `GL_N`. -/
 private theorem mapDomain_mkQuotient_mapDomain_weightLeviDiagonalCoordinateMap
     {A : Type*} [CommRing A] [Algebra R A]
     (s : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ)) →ₐ[R] A)) :
