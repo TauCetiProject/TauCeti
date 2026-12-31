@@ -55,11 +55,9 @@ martingale.
 * `ProbabilityTheory.IsLocalMartingale.exists_stronglyAdapted_isCadlag_indist`: for a complete
   filtration, a local martingale with values in a Banach space is indistinguishable from an adapted
   local martingale with càdlàg paths.
-* `ProbabilityTheory.Locally.locally_martingale_uniformIntegrable`: a process which is locally a
-  martingale is locally a uniformly integrable martingale, if the measure is σ-finite on the
-  filtration.
-* `ProbabilityTheory.locally_martingale_uniformIntegrable_iff`: under the same assumption, a process
-  with càdlàg paths is a local martingale iff it is locally a uniformly integrable martingale.
+* `ProbabilityTheory.locally_martingale_uniformIntegrable_iff`: for a finite measure and a time
+  index on which `atTop` is countably generated, a process with càdlàg paths and values in a Banach
+  space is a local martingale iff it is locally a uniformly integrable martingale.
 
 ## Provenance
 
@@ -278,27 +276,20 @@ theorem IsLocalMartingale.exists_stronglyAdapted_isCadlag_indist [CompleteSpace 
 
 section UniformIntegrable
 
-variable [CompleteSpace E] [SigmaFiniteFiltration P 𝓕] [(atTop : Filter ι).IsCountablyGenerated]
+variable [CompleteSpace E] [IsFiniteMeasure P] [(atTop : Filter ι).IsCountablyGenerated]
 
-/-- A process with values in a Banach space which is locally a martingale is locally a uniformly
-integrable martingale, for a filtration on which the measure is σ-finite. No path regularity is
-assumed. -/
-theorem Locally.locally_martingale_uniformIntegrable
-    (hX : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 X P) :
+/-- For a finite measure and a time index on which `atTop` is countably generated, a local
+martingale with values in a Banach space is locally a uniformly integrable martingale. -/
+theorem IsLocalMartingale.locally_martingale_uniformIntegrable (hX : IsLocalMartingale X 𝓕 P) :
     Locally (fun Y ↦ Martingale Y 𝓕 P ∧ UniformIntegrable Y 1 P) 𝓕 X P := by
   refine hX.mono_of_comp_min fun M hM w ↦ ?_
   -- The martingale frozen at time `w` is closed by its value `M w`.
-  exact ⟨hM.const_min w, (hM.uniformIntegrable_Iic le_rfl ENNReal.one_ne_top
-    (memLp_one_iff_integrable.2 (hM.integrable w))).comp fun t ↦ ⟨min w t, min_le_left w t⟩⟩
+  exact ⟨hM.1.const_min w, (hM.1.uniformIntegrable_Iic le_rfl ENNReal.one_ne_top
+    (memLp_one_iff_integrable.2 (hM.1.integrable w))).comp fun t ↦ ⟨min w t, min_le_left w t⟩⟩
 
-/-- A local martingale with values in a Banach space is locally a uniformly integrable martingale,
-for a filtration on which the measure is σ-finite. -/
-theorem IsLocalMartingale.locally_martingale_uniformIntegrable (hX : IsLocalMartingale X 𝓕 P) :
-    Locally (fun Y ↦ Martingale Y 𝓕 P ∧ UniformIntegrable Y 1 P) 𝓕 X P :=
-  hX.left.locally_martingale_uniformIntegrable
-
-/-- A process with càdlàg paths and values in a Banach space is a local martingale iff it is locally
-a uniformly integrable martingale, for a filtration on which the measure is σ-finite. -/
+/-- For a finite measure and a time index on which `atTop` is countably generated, a process with
+càdlàg paths and values in a Banach space is a local martingale iff it is locally a uniformly
+integrable martingale. -/
 theorem locally_martingale_uniformIntegrable_iff (hX : ∀ ω, IsCadlag (X · ω)) :
     Locally (fun Y ↦ Martingale Y 𝓕 P ∧ UniformIntegrable Y 1 P) 𝓕 X P ↔
       IsLocalMartingale X 𝓕 P :=

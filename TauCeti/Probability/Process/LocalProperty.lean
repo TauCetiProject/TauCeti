@@ -54,8 +54,10 @@ indicator-restricted stopped stages suffice to establish any local property
 (`ProbabilityTheory.IsLocalizingSequence.locally_of_indicator`). In particular, a process
 constant in time, whose value `f` is strongly measurable with respect to the initial σ-algebra, has
 locally every property which holds for all the bounded processes `1_{‖f‖ ≤ n} f`
-(`ProbabilityTheory.locally_const_of_stronglyMeasurable`). Local properties of a process pass to the
-process constant in time equal to its initial value (`ProbabilityTheory.Locally.const_bot`).
+(`ProbabilityTheory.locally_const_of_stronglyMeasurable`). If, for every process with a property
+`p`, the process constant in time equal to its initial value has a property `q`, then, for every
+process which has `p` locally, the process constant in time equal to its initial value has `q`
+locally (`ProbabilityTheory.Locally.const_bot`).
 
 On a complete filtration, random times almost surely equal to `⊤` form a localizing sequence
 (`ProbabilityTheory.isLocalizingSequence_of_ae_eq_top`).

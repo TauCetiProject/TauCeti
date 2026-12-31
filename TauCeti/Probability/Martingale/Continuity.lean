@@ -13,10 +13,9 @@ import Mathlib.Topology.Sequences
 # Lᵖ continuity of martingales
 
 On a finite horizon, a martingale with an Lᵖ terminal value has uniformly Lᵖ integrable
-values, for finite p ≥ 1, as soon as the measure is σ-finite on the filtration. For a finite
-measure, almost surely continuous paths therefore give a continuous map into Lᵖ, by Vitali's
-theorem. In particular a continuous square-integrable stochastic integral is continuous in mean
-square, not only at almost every sample point.
+values, for finite p ≥ 1. Almost surely continuous paths therefore give a continuous map
+into Lᵖ, by Vitali's theorem. In particular a continuous square-integrable stochastic integral
+is continuous in mean square, not only at almost every sample point.
 
 The filtration may be raw: neither completeness nor right continuity is needed. Continuity
 is assumed only outside one common null set, and only on the declared time domain.
@@ -35,24 +34,22 @@ open scoped ENNReal Topology
 namespace MeasureTheory
 
 variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-  [Preorder ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [IsFiniteMeasure μ] [Preorder ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {ℱ : Filtration ι mΩ} {M : ι → Ω → E} {p : ℝ≥0∞} {T : ι}
 
 /-- A martingale with an Lᵖ value at T has uniformly Lᵖ integrable values at all times
-up to T, for finite p ≥ 1 and a filtration on which the measure is σ-finite. -/
-theorem Martingale.uniformIntegrable_Iic [SigmaFiniteFiltration μ ℱ] (hM : Martingale M ℱ μ)
+up to T, for finite p ≥ 1. -/
+theorem Martingale.uniformIntegrable_Iic (hM : Martingale M ℱ μ)
     (hp : 1 ≤ p) (hp_top : p ≠ ∞) (hT : MemLp (M T) p μ) :
     UniformIntegrable (fun t : Iic T => M t) p μ :=
-  (TauCeti.uniformIntegrable_of_isRelativeCondExp (fun t : Iic T => ℱ.le t)
-    (fun _ => (hM.integrable T).isRelativeCondExp_condExp) hT hp hp_top).ae_eq
-      fun t => hM.condExp_ae_eq t.property
+  (hT.uniformIntegrable_condExp hp hp_top (fun t : Iic T => ℱ.le t)).ae_eq
+    (fun t => hM.condExp_ae_eq t.property)
 
 /-- Almost surely continuous martingale paths give Lᵖ continuity on a finite horizon,
 provided the terminal value belongs to Lᵖ and 1 ≤ p < ∞. The map takes each time to the
 native Lᵖ class of its value; no everywhere-continuous representative is required. -/
-theorem Martingale.continuous_toLp [IsFiniteMeasure μ] [TopologicalSpace ι]
-    [FirstCountableTopology ι] [Fact (1 ≤ p)] (hM : Martingale M ℱ μ) (hp_top : p ≠ ∞)
-    (hT : MemLp (M T) p μ)
+theorem Martingale.continuous_toLp [TopologicalSpace ι] [FirstCountableTopology ι]
+    [Fact (1 ≤ p)] (hM : Martingale M ℱ μ) (hp_top : p ≠ ∞) (hT : MemLp (M T) p μ)
     (hcont : ∀ᵐ ω ∂μ, Continuous (fun t : Iic T => M t ω)) :
     Continuous (fun t : Iic T =>
       ((hM.uniformIntegrable_Iic (Fact.out : 1 ≤ p) hp_top hT).memLp

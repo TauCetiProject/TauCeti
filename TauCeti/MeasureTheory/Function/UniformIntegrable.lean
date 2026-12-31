@@ -13,10 +13,12 @@ import TauCeti.MeasureTheory.Measure.Restrict
 /-!
 # Uniform-integrability criteria and pseudometric Vitali convergence
 
-For normed-group-valued families over arbitrary measures, this file supplies norm-domination
-criteria for `MeasureTheory.UniformIntegrable`, including its uniform `Lᵖ` bound: domination by
-another such family, by one `Lᵖ` function, or in `p`-th power by an integrable extended-real
-majorant. A countable-supremum criterion follows from the last form. A uniform `Lᵠ` bound
+For families of almost everywhere strongly measurable functions with values in a normed group, over
+arbitrary measures, this file supplies norm-domination criteria for
+`MeasureTheory.UniformIntegrable`, including its uniform `Lᵖ` bound: domination by another such
+family, by one `Lᵖ` function, or in `p`-th power by an extended-real majorant with finite lower
+integral, which need not be measurable. A criterion on the supremum of the family, countable or not,
+follows from the last form. A uniform `Lᵠ` bound
 also gives uniformly absolutely continuous `Lᵖ` integrals for every `p < q`. For nonnegative
 real families over a finite measure, uniformly small upper-tail integrals also suffice.
 
@@ -52,14 +54,17 @@ convergent sequence of their finite `Lᵖ` norms is bounded, and this bound upgr
   uniformly over the family;
 * `MeasureTheory.MemLp.uniformIntegrable_of_eNorm_le` — a family dominated almost everywhere
   in norm by one `Lᵖ` function is uniformly integrable, with a uniform `Lᵖ` bound;
-* `TauCeti.uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top` — domination of `p`-th powers
-  of norms by an extended-real majorant with finite lower integral, which need not be measurable,
-  gives uniform integrability and a uniform `Lᵖ` bound;
-* `TauCeti.uniformIntegrable_of_eNorm_le_of_integrable` — a family dominated almost everywhere in
-  norm by one integrable extended-real majorant is uniformly integrable, with a uniform `L¹` bound;
-* `TauCeti.uniformIntegrable_of_lintegral_iSup_eNorm_rpow_lt_top` — a family, countable or not,
-  for which the supremum of the `p`-th powers of norms has finite lower integral is uniformly
-  integrable with a uniform `Lᵖ` bound;
+* `TauCeti.uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top` — for a family of almost
+  everywhere strongly measurable functions and `1 ≤ p < ∞`, domination of the `p`-th powers of the
+  norms by an extended-real majorant with finite lower integral, which need not be measurable, gives
+  uniform integrability and a uniform `Lᵖ` bound;
+* `TauCeti.uniformIntegrable_of_eNorm_le_of_integrable` — a family of almost everywhere strongly
+  measurable functions dominated almost everywhere in norm by one integrable extended-real majorant
+  is uniformly integrable, with a uniform `L¹` bound;
+* `TauCeti.uniformIntegrable_of_lintegral_iSup_eNorm_rpow_lt_top` — a family, countable or not, of
+  almost everywhere strongly measurable functions, for which the supremum of the `p`-th powers of
+  the norms has finite lower integral, is uniformly integrable with a uniform `Lᵖ` bound, for
+  `1 ≤ p < ∞`;
 * `MeasureTheory.UniformIntegrable.comp` — uniform integrability passes to reindexed families;
 * `MeasureTheory.UniformIntegrable.add` — the sum of two uniformly integrable families is
   uniformly integrable, with a uniform `Lᵖ` bound;
@@ -305,10 +310,10 @@ theorem uniformIntegrable_of_setIntegral_le {α ι : Type*} [MeasurableSpace α]
           (ae_restrict_of_ae (hnn i))).symm
     _ ≤ ε := (ENNReal.ofReal_le_ofReal (hC i)).trans (ENNReal.ofReal_toReal hε_top).le
 
-/-- A family whose `p`-th powers of norms are dominated almost everywhere by an extended-real
-majorant with finite lower integral is uniformly integrable with a uniform `Lᵖ` bound, for
-`1 ≤ p < ∞`. The majorant need not be measurable, the measure need not be finite, and the index type
-may be arbitrary. -/
+/-- A family of almost everywhere strongly measurable functions, whose `p`-th powers of norms are
+dominated almost everywhere by an extended-real majorant with finite lower integral, is uniformly
+integrable with a uniform `Lᵖ` bound, for `1 ≤ p < ∞`. The majorant need not be measurable, the
+measure need not be finite, and the index type may be arbitrary. -/
 theorem uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top {α β ι : Type*}
     [MeasurableSpace α] [NormedAddCommGroup β] {μ : Measure α} {p : ℝ≥0∞}
     {V : ι → α → β} {G : α → ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ∞)
@@ -341,9 +346,9 @@ theorem uniformIntegrable_of_eNorm_rpow_le_of_lintegral_lt_top {α β ι : Type*
     rw [Real.eNorm_toReal hx]
     exact (ENNReal.le_rpow_inv_iff hp_pos).2 hi
 
-/-- A family dominated almost everywhere in norm by one integrable function with values in `[0, ∞]`
-is uniformly integrable, with a uniform `L¹` bound. The measure need not be finite, and the index
-type may be arbitrary. -/
+/-- A family of almost everywhere strongly measurable functions, dominated almost everywhere in norm
+by one integrable function with values in `[0, ∞]`, is uniformly integrable, with a uniform `L¹`
+bound. The measure need not be finite, and the index type may be arbitrary. -/
 theorem uniformIntegrable_of_eNorm_le_of_integrable {α β ι : Type*} [MeasurableSpace α]
     [NormedAddCommGroup β] {μ : Measure α} {V : ι → α → β} {G : α → ℝ≥0∞} (hG : Integrable G μ)
     (hV : ∀ i, AEStronglyMeasurable (V i) μ) (hle : ∀ i, ∀ᵐ x ∂μ, ‖V i x‖ₑ ≤ G x) :
@@ -352,9 +357,10 @@ theorem uniformIntegrable_of_eNorm_le_of_integrable {α β ι : Type*} [Measurab
     (by simpa only [hasFiniteIntegral_def, eNorm_eq_self] using hG.hasFiniteIntegral)
     (by simpa only [ENNReal.toReal_one, ENNReal.rpow_one] using hle)
 
-/-- A family is uniformly integrable in `Lᵖ`, with a uniform `Lᵖ` bound, if the supremum of the
-`p`-th powers of its norms has finite lower integral, for `1 ≤ p < ∞`. The family need not be
-countable, so this supremum need not be measurable, and the measure need not be finite. -/
+/-- A family of almost everywhere strongly measurable functions is uniformly integrable in `Lᵖ`,
+with a uniform `Lᵖ` bound, if the supremum of the `p`-th powers of its norms has finite lower
+integral, for `1 ≤ p < ∞`. The family need not be countable, so this supremum need not be
+measurable, and the measure need not be finite. -/
 theorem uniformIntegrable_of_lintegral_iSup_eNorm_rpow_lt_top {α β ι : Type*}
     [MeasurableSpace α] [NormedAddCommGroup β] {μ : Measure α} {p : ℝ≥0∞}
     {V : ι → α → β} (hp : 1 ≤ p) (hp_top : p ≠ ∞)

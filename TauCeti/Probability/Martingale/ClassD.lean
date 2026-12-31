@@ -60,15 +60,16 @@ stopping times give the same class (`TauCeti.isClassD_iff_uniformIntegrable_fini
   (`TauCeti.isClassD_iff_norm`, `TauCeti.isClassDL_iff_norm`).
 * `MeasureTheory.Filtration.isStable_isClassD`, `MeasureTheory.Filtration.isStable_isClassDL`: the
   two classes are stable under stopping. Stopping a process of class DL at a bounded stopping time
-  gives a process of class D (`TauCeti.IsClassDL.isClassD_stoppedProcess`), so that locally the two
-  classes agree
+  gives a process of class D (`TauCeti.IsClassDL.isClassD_stoppedProcess`), so that, if `atTop` is
+  countably generated on the time index, the two classes agree locally
   (`TauCeti.locally_isClassD_iff_locally_isClassDL`), also jointly with a property preserved by
   stopping at deterministic times, without killing at `⊥`
   (`TauCeti.locally_and_isClassD_iff_locally_and_isClassDL`).
 * `TauCeti.HasIntegrableSup.isClassDL`, `TauCeti.HasLocallyIntegrableSup.locally_isClassDL`: a
   progressive process with integrable supremum is of class DL, and a locally progressive process
   with locally integrable supremum is locally of class DL.
-* `MeasureTheory.IsStronglyProgressive.isClassD_of_lintegral_iSup_eNorm_lt_top`: a strongly
+* `MeasureTheory.IsStronglyProgressive.isClassD_of_lintegral_iSup_eNorm_lt_top`: if the time index
+  is a second-countable linear order with its order topology and Borel σ-algebra, a strongly
   progressive process is of class D if the supremum over all times of its extended norm has finite
   lower integral. This supremum need not be measurable.
 * `TauCeti.IsClassDL.tendsto_eLpNorm_stoppedValue`: the values of a process of class DL with
@@ -430,8 +431,9 @@ theorem isClassDL_of_integrable_biSup_eNorm (hX : IsStronglyProgressive ℱ X)
     simpa only [stoppedValue] using le_iSup₂ (f := fun s (_ : s ≤ T) ↦ ‖X s ω‖ₑ) (τ.val ω).untopA
       (WithTop.untopA_le (τ.property.2 ω))
 
-/-- A strongly progressive process is of class D if the supremum over all times of its extended norm
-has finite lower integral. This supremum need not be measurable. -/
+/-- If the time index is a second-countable linear order with its order topology and Borel
+σ-algebra, a strongly progressive process is of class D if the supremum over all times of its
+extended norm has finite lower integral. This supremum need not be measurable. -/
 theorem _root_.MeasureTheory.IsStronglyProgressive.isClassD_of_lintegral_iSup_eNorm_lt_top
     (hX : IsStronglyProgressive ℱ X) (h : ∫⁻ ω, ⨆ t, ‖X t ω‖ₑ ∂μ < ∞) : IsClassD X ℱ μ := by
   have hm (τ : FiniteHorizonStoppingTime ℱ) : StronglyMeasurable (stoppedValue X τ.val) :=
@@ -441,8 +443,9 @@ theorem _root_.MeasureTheory.IsStronglyProgressive.isClassD_of_lintegral_iSup_eN
       simpa only [ENNReal.toReal_one, ENNReal.rpow_one, stoppedValue] using
         le_iSup (fun t ↦ ‖X t ω‖ₑ) (τ.val ω).untopA
 
-/-- A strongly progressive process is of class D if the supremum over all times of its extended norm
-is integrable. -/
+/-- If the time index is a second-countable linear order with its order topology and Borel
+σ-algebra, a strongly progressive process is of class D if the supremum over all times of its
+extended norm is integrable. -/
 theorem isClassD_of_integrable_iSup_eNorm (hX : IsStronglyProgressive ℱ X)
     (h : Integrable (fun ω ↦ ⨆ t, ‖X t ω‖ₑ) μ) : IsClassD X ℱ μ :=
   hX.isClassD_of_lintegral_iSup_eNorm_lt_top <| by
