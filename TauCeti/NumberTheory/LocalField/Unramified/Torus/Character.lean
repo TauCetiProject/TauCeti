@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.UnramifiedCharacters
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.FixedCocharacter
 public import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 public import TauCeti.NumberTheory.LocalField.CharacterValuation
@@ -224,10 +225,6 @@ theorem isCompact_ker_torusValuation :
 
 /-! ### The quotient by the compact elements -/
 
-section IsCocomm
-
-variable [Coalgebra.IsCocomm E H]
-
 /-- **The kernel of the valuation is the group of compact elements** of `T(E)`. -/
 theorem compactElements_eq_ker_torusValuation :
     compactElements (WithConv (H →ₐ[E] E)) = (torusValuation hsplit).ker := by
@@ -297,10 +294,8 @@ unramified characters of `T(E)` with values in `Aˣ`. The point `s` corresponds 
 noncomputable def torusUnramifiedCharactersEquiv :
     WithConv (MonoidAlgebra R (fixedCocharacters H (frobenius E)) →ₐ[R] A) ≃*
       unramifiedCharacters (WithConv (H →ₐ[E] E)) Aˣ :=
-  DiagonalizableGroup.pointsMulEquiv.trans <|
-    (torusQuotientCompactElementsEquiv hsplit).symm.monoidHomCongrLeft.trans <|
-      (MonoidHom.domRestrictHomKerEquiv Aˣ _).symm.trans <|
-        MulEquiv.subgroupCongr (unramifiedCharacters_eq_ker_domRestrictHom _ _).symm
+  DiagonalizableGroup.unramifiedCharactersEquiv (torusValuation_surjective hsplit)
+    (compactElements_eq_ker_torusValuation hsplit)
 
 /-- The character of a point `s` sends `t` to `s(v(t))`. -/
 @[simp]
@@ -309,7 +304,7 @@ theorem torusUnramifiedCharactersEquiv_apply_apply
     (t : WithConv (H →ₐ[E] E)) :
     (torusUnramifiedCharactersEquiv hsplit s : WithConv (H →ₐ[E] E) →* Aˣ) t =
       DiagonalizableGroup.pointsMulEquiv s (torusValuation hsplit t) := by
-  simp [torusUnramifiedCharactersEquiv]
+  rw [torusUnramifiedCharactersEquiv, DiagonalizableGroup.unramifiedCharactersEquiv_apply_apply]
 
 /-- The character of a point is smooth if the characters of `T` over `Breve E` are finitely
 generated. -/
@@ -337,16 +332,14 @@ theorem torusUnramifiedCharactersEquiv_mapValue {B : Type*} [CommSemiring B] [Al
     (f : A →ₐ[R] B)
     (s : WithConv (MonoidAlgebra R (fixedCocharacters H (frobenius E)) →ₐ[R] A)) :
     (torusUnramifiedCharactersEquiv hsplit (AlgHom.mapValue f s) : WithConv (H →ₐ[E] E) →* Bˣ) =
-      (Units.map f.toMonoidHom).comp (torusUnramifiedCharactersEquiv hsplit s) := by
-  refine MonoidHom.ext fun t ↦ ?_
-  rw [torusUnramifiedCharactersEquiv_apply_apply, DiagonalizableGroup.pointsMulEquiv_mapValue,
-    MonoidHom.comp_apply, MonoidHom.comp_apply, torusUnramifiedCharactersEquiv_apply_apply]
+      (Units.map f.toMonoidHom).comp (torusUnramifiedCharactersEquiv hsplit s) :=
+  DiagonalizableGroup.unramifiedCharactersEquiv_mapValue _ _ f s
 
 /-- **Naturality of the dictionary in the group.** For a morphism `φ` from `T' = Spec H'` to `T`,
 the pullback to `T'(E)` of the character of a point `s` is the character of the image of `s` under
 the morphism of diagonalizable groups given by the map of `φ` on fixed cocharacters. -/
 theorem torusUnramifiedCharactersEquiv_pointsMap {H' : Type*} [CommRing H'] [HopfAlgebra E H']
-    [Coalgebra.IsCocomm E H'] (hsplit' : SplitsOver E (Breve E) H') (φ : H →ₐc[E] H')
+    (hsplit' : SplitsOver E (Breve E) H') (φ : H →ₐc[E] H')
     (s : WithConv (MonoidAlgebra R (fixedCocharacters H (frobenius E)) →ₐ[R] A)) :
     (torusUnramifiedCharactersEquiv hsplit'
         (DiagonalizableGroup.pointsMap (φ.fixedCocharactersMap (frobenius E)) s) :
@@ -359,7 +352,5 @@ theorem torusUnramifiedCharactersEquiv_pointsMap {H' : Type*} [CommRing H'] [Hop
     DiagonalizableGroup.pointsMulEquiv_pointsMap, MonoidHom.comp_apply]
 
 end Characters
-
-end IsCocomm
 
 end TauCeti.MaxUnramifiedCompletion

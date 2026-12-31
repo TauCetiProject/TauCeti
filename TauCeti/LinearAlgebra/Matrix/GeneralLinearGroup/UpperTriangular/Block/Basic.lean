@@ -145,6 +145,14 @@ theorem det_diagBlock_id {m : Type*} [Fintype m] [LinearOrder m] (i : m)
 def leviDiagBlock {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α) : GL {i // b i = a} R :=
   diagBlock b a ⟨C, leviSubgroup_le_blockTriangularGroup hC⟩
 
+/-- The diagonal blocks of a Levi matrix, viewed as a block triangular matrix, are its Levi diagonal
+blocks. -/
+@[simp]
+theorem diagBlock_inclusion_leviSubgroup (g : leviSubgroup b R) (a : α) :
+    diagBlock b a (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup g) =
+      leviDiagBlock g.property a :=
+  (rfl)
+
 /-- The matrix of a Levi diagonal block is the corresponding square submatrix. -/
 @[simp]
 theorem coe_leviDiagBlock {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α) :
@@ -221,6 +229,13 @@ theorem coe_blockDiagonalHom (g : (a : α) → GL {i // b i = a} R) :
       reindex (Equiv.sigmaFiberEquiv b) (Equiv.sigmaFiberEquiv b)
         (blockDiagonal' fun a => (g a : Matrix {i // b i = a} {i // b i = a} R)) := by
   rfl
+
+/-- The block diagonal embedding takes values in the Levi subgroup. -/
+theorem coe_blockDiagonalHom_mem_leviSubgroup (g : (a : α) → GL {i // b i = a} R) :
+    (blockDiagonalHom R b g : GL m R) ∈ leviSubgroup b R := by
+  refine (mem_leviSubgroup b).2 fun i j hij ↦ ?_
+  rw [coe_blockDiagonalHom, reindex_apply, submatrix_apply, blockDiagonal'_apply_ne]
+  simpa only [Equiv.sigmaFiberEquiv_symm_apply_fst] using hij
 
 /-- The block diagonal embedding is a section of the diagonal blocks. -/
 @[simp]

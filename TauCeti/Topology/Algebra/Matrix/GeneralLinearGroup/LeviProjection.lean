@@ -8,10 +8,13 @@ module
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.LeviProjection
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart.Triangular
 import TauCeti.Order.Compare
 import TauCeti.Topology.Algebra.Group.Subgroup.LocallyCompact
+import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UnipotentRadical
 import TauCeti.Topology.Instances.Matrix
 
@@ -21,11 +24,14 @@ import TauCeti.Topology.Instances.Matrix
 For a topological ring `R` and a ranking `b` of the finite index type `m`, the projection
 `TauCeti.leviProjection b R` of the block upper triangular subgroup of `GL m R` onto the block
 diagonal subgroup is continuous. It is an open quotient map, because the inclusion of the Levi
-subgroup is a continuous section.
+subgroup is a continuous section. The Levi subgroup is the product of the general linear groups of
+its diagonal blocks, as a topological group.
 
 ## Main definitions
 
 * `TauCeti.continuousLeviProjection b R`: the Levi projection, as a continuous homomorphism.
+* `TauCeti.leviSubgroupContinuousMulEquiv b R`: the isomorphism of topological groups from the Levi
+  subgroup to the product of the general linear groups of its diagonal blocks.
 * `TauCeti.leviProjectionRestrict R h`: for a ranking `b'` finer than `b`, the Levi projection of
   `b` from the parabolic subgroup of `b'` to the parabolic subgroup it defines in the Levi subgroup
   of `b`.
@@ -119,6 +125,74 @@ instance locallyCompactSpace_unitriangularSubgroup_subgroupOf_leviSubgroup [IsTo
     [T1Space R] [LocallyCompactSpace R] {β : Type*} [LinearOrder β] {b' : m → β} :
     LocallyCompactSpace ((unitriangularSubgroup b' R).subgroupOf (leviSubgroup b R)) :=
   Subgroup.locallyCompactSpace_subgroupOf_of_isClosed isClosed_leviSubgroup
+
+/-! ### The Levi subgroup as a product of general linear groups -/
+
+/-- The diagonal blocks of an invertible block triangular matrix depend continuously on it. -/
+@[fun_prop]
+theorem BlockTriangularGroup.continuous_diagBlock (a : α) :
+    Continuous (BlockTriangularGroup.diagBlock (R := R) b a) := by
+  refine Units.continuous_iff.2 ⟨continuous_matrix fun i j ↦ ?_, continuous_matrix fun i j ↦ ?_⟩
+  · simp only [Function.comp_apply, coe_diagBlock, toBlock_apply]
+    exact (Units.continuous_val.comp continuous_subtypeVal).matrix_elem _ _
+  · simp only [← map_inv, coe_diagBlock, toBlock_apply]
+    exact (Units.continuous_coe_inv.comp continuous_subtypeVal).matrix_elem _ _
+
+/-- The block diagonal embedding of the product of the diagonal blocks is continuous. -/
+@[fun_prop]
+theorem BlockTriangularGroup.continuous_blockDiagonalHom [Fintype α] :
+    Continuous (BlockTriangularGroup.blockDiagonalHom R b) := by
+  refine continuous_induced_rng.2 <| (((blockTriangularGroup R b).subtype.comp
+    (blockDiagonalHom R b)).continuous_iff_continuous_val).2 ?_
+  simp only [MonoidHom.comp_apply, Subgroup.subtype_apply, coe_blockDiagonalHom]
+  exact (Continuous.matrix_blockDiagonal' <| continuous_pi fun a ↦
+    Units.continuous_val.comp (continuous_apply a)).matrix_submatrix _ _
+
+variable (b R) in
+/-- **The Levi subgroup is the product of its diagonal blocks**, as a topological group: a block
+diagonal matrix corresponds to the family of its diagonal blocks. -/
+noncomputable def leviSubgroupContinuousMulEquiv [Fintype α] :
+    leviSubgroup b R ≃ₜ* ∀ a, GL {i // b i = a} R where
+  toFun g := BlockTriangularGroup.diagBlocks R b
+    (Subgroup.inclusion leviSubgroup_le_blockTriangularGroup g)
+  invFun g := ⟨BlockTriangularGroup.blockDiagonalHom R b g,
+    BlockTriangularGroup.coe_blockDiagonalHom_mem_leviSubgroup g⟩
+  left_inv g := by
+    refine Subtype.ext <| Units.ext <| Matrix.ext fun i j ↦ ?_
+    by_cases hij : b i = b j
+    · refine apply_eq_of_toSquareBlock_eq (fun a ↦ ?_) hij
+      dsimp only
+      rw [← BlockTriangularGroup.coe_diagBlock, ← BlockTriangularGroup.diagBlocks_apply,
+        BlockTriangularGroup.diagBlocks_blockDiagonalHom, BlockTriangularGroup.diagBlocks_apply,
+        BlockTriangularGroup.coe_diagBlock, Subgroup.coe_inclusion]
+    · rw [(mem_leviSubgroup b).1 g.property i j hij, (mem_leviSubgroup b).1
+        (BlockTriangularGroup.coe_blockDiagonalHom_mem_leviSubgroup _) i j hij]
+  right_inv := BlockTriangularGroup.diagBlocks_blockDiagonalHom
+  map_mul' _ _ := by rw [map_mul, map_mul]
+  continuous_toFun := continuous_pi fun a ↦ by
+    simp only [BlockTriangularGroup.diagBlocks_apply]
+    exact (BlockTriangularGroup.continuous_diagBlock a).comp
+      (continuous_inclusion leviSubgroup_le_blockTriangularGroup)
+  continuous_invFun :=
+    (continuous_subtypeVal.comp BlockTriangularGroup.continuous_blockDiagonalHom).subtype_mk _
+
+/-- The component at the label `a` of a block diagonal matrix is its diagonal block at `a`. -/
+@[simp]
+theorem leviSubgroupContinuousMulEquiv_apply [Fintype α] (g : leviSubgroup b R) (a : α) :
+    leviSubgroupContinuousMulEquiv b R g a = BlockTriangularGroup.leviDiagBlock g.property a := by
+  rw [← BlockTriangularGroup.diagBlock_inclusion_leviSubgroup,
+    ← BlockTriangularGroup.diagBlocks_apply]
+  -- By definition of the isomorphism.
+  rfl
+
+/-- The inverse sends a family of invertible matrices to the block diagonal matrix with these
+blocks. -/
+@[simp]
+theorem coe_leviSubgroupContinuousMulEquiv_symm_apply [Fintype α]
+    (g : ∀ a, GL {i // b i = a} R) :
+    ((leviSubgroupContinuousMulEquiv b R).symm g : GL m R) =
+      BlockTriangularGroup.blockDiagonalHom R b g :=
+  (rfl)
 
 section Refinement
 
