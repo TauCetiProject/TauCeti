@@ -83,8 +83,9 @@ theorem mconvolution_indicator_count [Group G] [MeasurableSingletonClass G] [Dec
       (A.convolution B x : 𝕜) := by
   have hcoe : (A : Set G) ∩ x • (B : Set G)⁻¹ = ((A ∩ x • B⁻¹ : Finset G) : Set G) := by
     rw [Finset.coe_inter, Finset.coe_smul_finset, Finset.coe_inv]
-  rw [indicator_one_mconvolution_indicator_one_apply (hcoe ▸ Finset.measurableSet _), hcoe,
-    measureReal_def, count_apply_finset, Finset.card_inter_smul_inv]
+  rw [indicator_one_mconvolution_indicator_one_apply
+    (hcoe ▸ (Finset.measurableSet _).nullMeasurableSet), hcoe, measureReal_def,
+    count_apply_finset, Finset.card_inter_smul_inv]
   simp
 
 /-- For the counting measure, the multiplicative energy of finite sets is `Finset.mulEnergy`. -/

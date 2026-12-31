@@ -43,13 +43,14 @@ statements follow their `Finset` counterparts in Mathlib, `Finset.le_card_mul_mu
 ## Main declarations
 
 * `MeasureTheory.indicator_one_mconvolution_indicator_one_apply`:
-  `(1_A ⋆ₘ[μ] 1_B) x = μ.real (A ∩ x • B⁻¹)` whenever `A ∩ x • B⁻¹` is measurable.
+  `(1_A ⋆ₘ[μ] 1_B) x = μ.real (A ∩ x • B⁻¹)` whenever `A ∩ x • B⁻¹` is null-measurable.
 * `MeasureTheory.support_indicator_one_mconvolution_indicator_one_subset`: the convolution of
   indicators is supported in `A * B`.
 * `MeasureTheory.integral_indicator_one_mconvolution_indicator_one`: the integral of
-  `1_A ⋆ₘ[ν] 1_B` against `μ` is `ν.real A * μ.real B`, for measurable sets with `ν A` finite.
+  `1_A ⋆ₘ[ν] 1_B` against `μ` is `ν.real A * μ.real B`, for null-measurable sets with `ν A`
+  finite.
 * `MeasureTheory.integrable_indicator_one_mconvolution_indicator_one`,
-  `MeasureTheory.memLp_indicator_one_mconvolution_indicator_one`: for measurable sets with
+  `MeasureTheory.memLp_indicator_one_mconvolution_indicator_one`: for null-measurable sets with
   `ν A` and `μ B` finite, `1_A ⋆ₘ[ν] 1_B` is `μ`-integrable and in `Lᵖ(μ)` for every `1 ≤ p`.
 * `MeasureTheory.indicator_one_mconvolution_indicator_one_subgroup`: for a subgroup `H`,
   `1_H ⋆ₘ[μ] 1_H = μ.real H • 1_H`.
@@ -92,12 +93,12 @@ variable {G 𝕜 : Type*} {mG : MeasurableSpace G} [RCLike 𝕜] [Group G] {μ �
 section Indicator
 
 /-- The convolution of the indicators of `A` and `B` at `x` is the measure of the set
-`A ∩ x • B⁻¹` of points `a ∈ A` with `a⁻¹ * x ∈ B`, when that set is measurable. -/
+`A ∩ x • B⁻¹` of points `a ∈ A` with `a⁻¹ * x ∈ B`, when that set is null-measurable. -/
 theorem indicator_one_mconvolution_indicator_one_apply {x : G}
-    (h : MeasurableSet (A ∩ x • B⁻¹)) :
+    (h : NullMeasurableSet (A ∩ x • B⁻¹) μ) :
     (A.indicator (1 : G → 𝕜) ⋆ₘ[μ] B.indicator 1) x = μ.real (A ∩ x • B⁻¹) := by
   rw [mconvolution_def, indicator_one_mul_indicator_one_inv_mul, Pi.one_def,
-    integral_indicator_const _ h, RCLike.real_smul_eq_coe_mul, mul_one]
+    integral_indicator₀ h, setIntegral_const, RCLike.real_smul_eq_coe_mul, mul_one]
 
 /-- The convolution of the indicators of any sets `A` and `B`, read in an `RCLike` field, is the
 image of their real convolution. -/
@@ -132,43 +133,49 @@ theorem indicator_one_mconvolution_indicator_one_le_measureReal (hAfin : μ A �
 
 variable [MeasurableMul₂ G] [MeasurableInv G] [SFinite μ] [μ.IsMulLeftInvariant]
 
-/-- For measurable sets `A` and `B` with `ν A` and `μ B` finite, the convolution `1_A ⋆ₘ[ν] 1_B`
-is integrable with respect to the s-finite left-invariant measure `μ`. The measure `ν` is
-arbitrary. -/
-theorem integrable_indicator_one_mconvolution_indicator_one (hA : MeasurableSet A)
-    (hB : MeasurableSet B) (hAfin : ν A ≠ ∞) (hBfin : μ B ≠ ∞) :
+/-- For sets `A` and `B`, null-measurable for `ν` and `μ` respectively, with `ν A` and `μ B` finite,
+the convolution `1_A ⋆ₘ[ν] 1_B` is integrable with respect to the s-finite left-invariant measure
+`μ`. The measure `ν` is arbitrary. -/
+theorem integrable_indicator_one_mconvolution_indicator_one (hA : NullMeasurableSet A ν)
+    (hB : NullMeasurableSet B μ) (hAfin : ν A ≠ ∞) (hBfin : μ B ≠ ∞) :
     Integrable (A.indicator (1 : G → 𝕜) ⋆ₘ[ν] B.indicator 1) μ := by
   have : IsFiniteMeasure (ν.restrict A) := isFiniteMeasure_restrict.2 hAfin
-  rw [indicator_mconvolution hA.nullMeasurableSet]
+  rw [indicator_mconvolution hA]
   exact (integrable_const 1).mconvolution
-    ((integrable_indicator_iff hB).2 (integrableOn_const hBfin))
+    ((integrable_indicator_iff₀ hB).2 (integrableOn_const hBfin))
 
-/-- For measurable sets `A` and `B` with `ν A` and `μ B` finite, the convolution `1_A ⋆ₘ[ν] 1_B`
-is in `Lᵖ(μ)` for every `1 ≤ p`, where `μ` is s-finite and left invariant and `ν` is arbitrary.
-For `ν = μ`, `p = 2` and real values, `MeasureTheory.Measure.mulEnergy` is its squared `L²`
-norm. -/
+/-- For sets `A` and `B`, null-measurable for `ν` and `μ` respectively, with `ν A` and `μ B` finite,
+the convolution `1_A ⋆ₘ[ν] 1_B` is in `Lᵖ(μ)` for every `1 ≤ p`, where `μ` is s-finite and left
+invariant and `ν` is arbitrary. For `ν = μ`, `p = 2` and real values,
+`MeasureTheory.Measure.mulEnergy` is its squared `L²` norm. -/
 theorem memLp_indicator_one_mconvolution_indicator_one {p : ℝ≥0∞} (hp : 1 ≤ p)
-    (hA : MeasurableSet A) (hB : MeasurableSet B) (hAfin : ν A ≠ ∞) (hBfin : μ B ≠ ∞) :
+    (hA : NullMeasurableSet A ν) (hB : NullMeasurableSet B μ) (hAfin : ν A ≠ ∞)
+    (hBfin : μ B ≠ ∞) :
     MemLp (A.indicator (1 : G → 𝕜) ⋆ₘ[ν] B.indicator 1) p μ := by
   have : IsFiniteMeasure (ν.restrict A) := isFiniteMeasure_restrict.2 hAfin
-  rw [indicator_mconvolution hA.nullMeasurableSet]
+  rw [indicator_mconvolution hA]
   exact (integrable_const 1).memLp_mconvolution
-    (memLp_indicator_const p hB.nullMeasurableSet (1 : 𝕜) (.inr hBfin)) hp
+    (memLp_indicator_const p hB (1 : 𝕜) (.inr hBfin)) hp
 
-/-- For measurable sets `A` and `B` with `ν A` finite, the integral of the convolution
-`1_A ⋆ₘ[ν] 1_B` with respect to the s-finite left-invariant measure `μ` is
-`ν.real A * μ.real B`. The measure `ν` is arbitrary. When `μ B = ∞` both sides are `0`. -/
-theorem integral_indicator_one_mconvolution_indicator_one (hA : MeasurableSet A)
-    (hB : MeasurableSet B) (hAfin : ν A ≠ ∞) :
+/-- For sets `A` and `B`, null-measurable for `ν` and `μ` respectively, with `ν A` finite, the
+integral of the convolution `1_A ⋆ₘ[ν] 1_B` with respect to the s-finite left-invariant measure `μ`
+is `ν.real A * μ.real B`. The measure `ν` is arbitrary. When `μ B = ∞` both sides are `0`. -/
+theorem integral_indicator_one_mconvolution_indicator_one (hA : NullMeasurableSet A ν)
+    (hB : NullMeasurableSet B μ) (hAfin : ν A ≠ ∞) :
     ∫ x, (A.indicator (1 : G → 𝕜) ⋆ₘ[ν] B.indicator 1) x ∂μ = ν.real A * μ.real B := by
   have : IsFiniteMeasure (ν.restrict A) := isFiniteMeasure_restrict.2 hAfin
-  have hν (x : G) : ν (A ∩ x • B⁻¹) = ν.restrict A (A ∩ x • B⁻¹) :=
-    (restrict_eq_self ν inter_subset_left).symm
-  simp_rw [indicator_one_mconvolution_indicator_one_apply (hA.inter (hB.inv.const_smul _)),
-    integral_ofReal, measureReal_def, hν]
-  rw [integral_toReal (measurable_measure_inter_smul_inv hA hB).aemeasurable
-    (.of_forall fun x ↦ measure_lt_top _ _), lintegral_measure_inter_smul_inv hA hB,
-    restrict_apply_self, ENNReal.toReal_mul, RCLike.ofReal_mul]
+  have hB' : MeasurableSet (toMeasurable μ B) := measurableSet_toMeasurable μ B
+  -- Restrict `ν` to `A`, and replace `B` by an almost everywhere equal measurable set.
+  have h : A.indicator (1 : G → 𝕜) ⋆ₘ[ν] B.indicator 1 =ᵐ[μ]
+      univ.indicator 1 ⋆ₘ[ν.restrict A] (toMeasurable μ B).indicator 1 := by
+    rw [indicator_mconvolution hA, indicator_univ]
+    exact mconvolution_congr_ae .rfl (indicator_ae_eq_of_ae_eq_set hB.toMeasurable_ae_eq.symm)
+  simp_rw [integral_congr_ae h, indicator_one_mconvolution_indicator_one_apply
+    (MeasurableSet.univ.inter (hB'.inv.const_smul _)).nullMeasurableSet, integral_ofReal,
+    measureReal_def]
+  rw [integral_toReal (measurable_measure_inter_smul_inv .univ hB').aemeasurable
+    (.of_forall fun x ↦ measure_lt_top _ _), lintegral_measure_inter_smul_inv .univ hB',
+    restrict_apply_univ, measure_toMeasurable, ENNReal.toReal_mul, RCLike.ofReal_mul]
 
 end Indicator
 
@@ -179,8 +186,8 @@ theorem indicator_one_mconvolution_indicator_one_subgroup [MeasurableMul G] [Mea
     (H : Set G).indicator (1 : G → 𝕜) ⋆ₘ[μ] (H : Set G).indicator 1 =
       (μ.real (H : Set G) : 𝕜) • (H : Set G).indicator 1 := by
   ext x
-  rw [indicator_one_mconvolution_indicator_one_apply (hH.inter (hH.inv.const_smul x)),
-    Pi.smul_apply, inv_coe_set]
+  rw [indicator_one_mconvolution_indicator_one_apply
+    (hH.inter (hH.inv.const_smul x)).nullMeasurableSet, Pi.smul_apply, inv_coe_set]
   by_cases hx : x ∈ H
   · simp [smul_coe_set hx, indicator_of_mem (SetLike.mem_coe.2 hx)]
   · have hxH : (H : Set G) ∩ x • (H : Set G) = ∅ := by
@@ -234,7 +241,8 @@ variable [MeasurableMul G] [MeasurableInv G]
 theorem mulEnergy_eq_integral_measureReal_sq (hA : MeasurableSet A) (hB : MeasurableSet B) :
     μ.mulEnergy A B = ∫ x, μ.real (A ∩ x • B⁻¹) ^ 2 ∂μ := by
   simp only [mulEnergy_def,
-    indicator_one_mconvolution_indicator_one_apply (𝕜 := ℝ) (hA.inter (hB.inv.const_smul _)),
+    indicator_one_mconvolution_indicator_one_apply (𝕜 := ℝ)
+      (hA.inter (hB.inv.const_smul _)).nullMeasurableSet,
     RCLike.ofReal_real_eq_id, id]
 
 /-- A measurable subgroup `H` has multiplicative energy `μ.real H ^ 3`. -/
@@ -283,10 +291,11 @@ theorem sq_measureReal_mul_sq_measureReal_le_mulEnergy_mul (hA : MeasurableSet A
   have h0 (x : G) (hx : x ∉ A * B) : f x = 0 := notMem_support.1 fun h ↦
     hx (support_indicator_one_mconvolution_indicator_one_subset A B μ h)
   have hint : ∫ x, f x ∂μ = μ.real A * μ.real B := by
-    simpa using integral_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) hA hB hAfin
+    simpa using integral_indicator_one_mconvolution_indicator_one (𝕜 := ℝ)
+      hA.nullMeasurableSet hB.nullMeasurableSet hAfin
   have hCS := TauCeti.sq_setIntegral_le_measureReal_mul_setIntegral_sq f (A * B) hAB
-    (memLp_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) one_le_two hA hB hAfin
-      hBfin).integrable_sq.integrableOn
+    (memLp_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) one_le_two
+      hA.nullMeasurableSet hB.nullMeasurableSet hAfin hBfin).integrable_sq.integrableOn
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero h0,
     setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [h0 x hx], hint,
     ← mulEnergy_def] at hCS
@@ -301,14 +310,15 @@ theorem mulEnergy_pos (hA : MeasurableSet A) (hB : MeasurableSet B) (hA0 : 0 < �
   set f := A.indicator (1 : G → ℝ) ⋆ₘ[μ] B.indicator 1
   have hf0 : 0 ≤ f := indicator_one_mconvolution_indicator_one_nonneg A B μ
   have hint : 0 < ∫ x, f x ∂μ := by
-    simpa [f] using (integral_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) (μ := μ) hA hB
-      hAfin).symm ▸ mul_pos hA0 hB0
+    simpa [f] using (integral_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) (μ := μ)
+      hA.nullMeasurableSet hB.nullMeasurableSet hAfin).symm ▸ mul_pos hA0 hB0
   rw [mulEnergy_def, integral_pos_iff_support_of_nonneg (fun x ↦ sq_nonneg (f x))
-    (memLp_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) one_le_two hA hB hAfin
-      hBfin).integrable_sq,
+    (memLp_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) one_le_two
+      hA.nullMeasurableSet hB.nullMeasurableSet hAfin hBfin).integrable_sq,
     support_pow f two_ne_zero]
   exact (integral_pos_iff_support_of_nonneg hf0
-    (integrable_indicator_one_mconvolution_indicator_one hA hB hAfin hBfin)).1 hint
+    (integrable_indicator_one_mconvolution_indicator_one
+      hA.nullMeasurableSet hB.nullMeasurableSet hAfin hBfin)).1 hint
 
 /-- **Cauchy–Schwarz bound for the multiplicative energy**, with the measure of the product set
 in `ℝ≥0∞`: `ENNReal.ofReal (μ.real A ^ 2 * μ.real B ^ 2) ≤ ENNReal.ofReal (μ.mulEnergy A B) *
@@ -348,8 +358,8 @@ theorem mulEnergy_mono {A' B' : Set G} (hA : MeasurableSet A) (hB : MeasurableSe
     exact integrableOn_const (measure_ne_top_of_subset inter_subset_left hAfin)
   rw [mulEnergy_def, mulEnergy_def]
   exact integral_mono_of_nonneg (.of_forall fun x ↦ sq_nonneg _)
-    (memLp_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) one_le_two hA hB hAfin
-      hBfin).integrable_sq
+    (memLp_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) one_le_two
+      hA.nullMeasurableSet hB.nullMeasurableSet hAfin hBfin).integrable_sq
     (.of_forall fun x ↦ pow_le_pow_left₀ (indicator_one_mconvolution_indicator_one_nonneg _ _ _ x)
       (hle x) 2)
 
@@ -380,14 +390,16 @@ theorem mulEnergy_le_sq_measureReal_mul_measureReal (hAfin : μ A ≠ ∞) (hBfi
   have hB'fin : μ B' ≠ ∞ := by rwa [measure_toMeasurable]
   have hint : ∫ x, (A'.indicator (1 : G → ℝ) ⋆ₘ[μ] B'.indicator 1) x ∂μ =
       μ.real A' * μ.real B' := by
-    simpa using integral_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) hA hB hA'fin
+    simpa using integral_indicator_one_mconvolution_indicator_one (𝕜 := ℝ)
+      hA.nullMeasurableSet hB.nullMeasurableSet hA'fin
   calc μ.mulEnergy A B
       ≤ μ.mulEnergy A' B' :=
         mulEnergy_mono hA hB hA'fin hB'fin (subset_toMeasurable μ A) (subset_toMeasurable μ B)
     _ ≤ ∫ x, μ.real A' * (A'.indicator (1 : G → ℝ) ⋆ₘ[μ] B'.indicator 1) x ∂μ := by
         refine integral_mono (memLp_indicator_one_mconvolution_indicator_one (𝕜 := ℝ) one_le_two
-          hA hB hA'fin hB'fin).integrable_sq
-          ((integrable_indicator_one_mconvolution_indicator_one hA hB hA'fin hB'fin).const_mul _)
+          hA.nullMeasurableSet hB.nullMeasurableSet hA'fin hB'fin).integrable_sq
+          ((integrable_indicator_one_mconvolution_indicator_one
+            hA.nullMeasurableSet hB.nullMeasurableSet hA'fin hB'fin).const_mul _)
           fun x ↦ ?_
         rw [sq]
         exact mul_le_mul_of_nonneg_right
