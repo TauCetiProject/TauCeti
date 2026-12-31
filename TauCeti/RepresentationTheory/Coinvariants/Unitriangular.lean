@@ -78,9 +78,9 @@ theorem coinvariantsKer_unitriangularSubgroup_subgroupOf_eq_top_of_surjective
   rw [← map_generalLinearGroupMap_unitriangularSubgroup b hq] at hx
   obtain ⟨y, hy, rfl⟩ := hx
   have hyH : GeneralLinearGroup.map f y ∈ H := hH ⟨y, hy, rfl⟩
-  have hyN : (⟨_, hyH⟩ : H) ∈ (unitriangularSubgroup b S).subgroupOf H :=
-    Subgroup.mem_subgroupOf.mpr ((mem_unitriangularSubgroup b).mpr
-      (((mem_unitriangularSubgroup b).mp hy).map f))
+  have hyN : (⟨_, hyH⟩ : H) ∈ (unitriangularSubgroup b S).subgroupOf H := by
+    rw [Subgroup.mem_subgroupOf, mem_unitriangularSubgroup, GeneralLinearGroup.val_map_apply]
+    exact ((mem_unitriangularSubgroup b).mp hy).map f
   have h := Coinvariants.sub_mem_ker
     (ρ := σ.comp ((unitriangularSubgroup b S).subgroupOf H).subtype) ⟨_, hyN⟩ v
   simpa [hσ] using h

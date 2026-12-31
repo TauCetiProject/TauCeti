@@ -280,9 +280,7 @@ theorem exists_conjugate_standardWeight_compl_singleton_le
   let j : Fin n := ⟨finrank k W - 1, by omega⟩
   obtain ⟨g, hg⟩ := Matrix.GeneralLinearGroup.exists_smul_eq_of_finrank_eq
     (W := (Pi.basisFun k (Fin (n + 1))).flag j.succ.castSucc) (W' := W) (by
-      rw [Basis.finrank_flag]
-      simp [j]
-      omega)
+      rw [Basis.finrank_flag, Fin.val_castSucc, Fin.val_succ, Nat.sub_add_cancel h0])
   refine ⟨j, (pointsMulEquiv (R := k) (A := k) (n + 1)).symm g, ?_⟩
   rw [weightParabolicDefiningHopfIdeal_standardWeight_compl_singleton,
     ← Submodule.stabilizerHopfIdeal_map_basePointsRepresentation]

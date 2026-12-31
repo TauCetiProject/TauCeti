@@ -208,15 +208,18 @@ upper unitriangular subgroup. -/
 theorem map_generalLinearGroupMap_unitriangularSubgroup {S : Type*} [CommRing S] {f : R →+* S}
     (hf : Function.Surjective f) :
     (unitriangularSubgroup lev R).map (GeneralLinearGroup.map f) = unitriangularSubgroup lev S := by
-  refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr fun g hg ↦ Subgroup.mem_comap.mpr
-    (hg.map f)) fun g hg ↦ ?_
+  refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr fun g hg ↦ ?_) fun g hg ↦ ?_
+  · rw [Subgroup.mem_comap, mem_unitriangularSubgroup, GeneralLinearGroup.val_map_apply]
+    exact ((mem_unitriangularSubgroup lev).mp hg).map f
+  rw [mem_unitriangularSubgroup] at hg
   -- Lift the entries above the diagonal blocks.
   choose q hq using hf
   let Z : Matrix n n R := unitDiagonalMatrixOfEntries (fun p ↦ lev p.1 < lev p.2)
     fun p ↦ q (g p.val.1 p.val.2)
   have hZ : Z.BlockUnitriangular lev :=
     blockUnitriangular_unitDiagonalMatrixOfEntries (fun _ h ↦ h) _
-  refine ⟨GeneralLinearGroup.mk'' Z hZ.isUnit_det, hZ, GeneralLinearGroup.ext fun i j ↦ ?_⟩
+  refine ⟨GeneralLinearGroup.mk'' Z hZ.isUnit_det, ?_, GeneralLinearGroup.ext fun i j ↦ ?_⟩
+  · rwa [SetLike.mem_coe, mem_unitriangularSubgroup, GeneralLinearGroup.val_mk'']
   rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_mk'']
   by_cases hij : lev i < lev j
   · have hZij : Z i j = q (g i j) := unitDiagonalMatrixOfEntries_apply_of_mem

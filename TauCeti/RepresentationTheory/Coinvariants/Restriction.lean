@@ -235,7 +235,8 @@ theorem IntertwiningMap.apply_apply_mem_coinvariantsKer {k G W U : Type*} [CommR
     (hw : w ∈ Coinvariants.ker
       (τ.comp ((N.comap (MulAut.conj g).toMonoidHom).subgroupOf H).subtype)) :
     π g (f w) ∈ Coinvariants.ker (π.comp N.subtype) := by
-  refine coinvariantsKer_map_le (k := k) (K := k) _ (fun x ↦ ⟨g * x.val * g⁻¹, x.property⟩)
+  refine coinvariantsKer_map_le (k := k) (K := k) _
+    (fun x ↦ ⟨g * x.val * g⁻¹, by simpa [Subgroup.mem_subgroupOf] using x.property⟩)
     (π g ∘ₗ f.toLinearMap) (fun x v ↦ ?_) (Submodule.mem_map_of_mem hw)
   refine (congrArg (π g) (f.isIntertwining _ _ x v)).trans ?_
   simp [← mul_apply_eq_comp, ← map_mul]

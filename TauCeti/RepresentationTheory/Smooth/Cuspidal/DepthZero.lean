@@ -172,10 +172,12 @@ theorem isCuspidal_compactInduction_of_residue_fin_two {k : Type*} [Field k] [Mo
       (σ.compactInduction.toRepresentation.comp
         (pointsMulEquiv (R := F) (A := F) 2).toMonoidHom) := by
   refine isCuspidal_compactInduction_of_residue_of_invariants_eq_bot (n := 1) hO hσ fun i hi ↦
-    (Submodule.eq_bot_iff _).mpr fun v hv ↦ hτ v fun x ↦ hv ⟨upperRightHom x, ?_⟩
+    (Submodule.eq_bot_iff _).mpr fun v hv ↦ hτ v fun x ↦ ?_
   obtain rfl := Fin.eq_one_of_ne_zero i hi
   have hmono : StrictMono fun a : Fin 2 ↦ decide (1 ≤ a) := by decide
-  rw [unitriangularSubgroup_eq_upperUnitriangularGroup hmono]
-  exact UpperUnitriangularGroup.upperRightHom_mem_upperUnitriangularGroup x
+  have hx := UpperUnitriangularGroup.upperRightHom_mem_upperUnitriangularGroup x
+  rw [← unitriangularSubgroup_eq_upperUnitriangularGroup hmono] at hx
+  have h := (mem_invariants _ v).mp hv ⟨upperRightHom x, hx⟩
+  rwa [MonoidHom.comp_apply, Subgroup.subtype_apply] at h
 
 end Representation
