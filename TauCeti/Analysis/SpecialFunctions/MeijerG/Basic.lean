@@ -11,8 +11,10 @@ public import TauCeti.Analysis.SpecialFunctions.FoxH.Basic
 # Meijer G parameters
 
 The Meijer G kernel is the Fox H kernel with unit weights. Its two pole families are
-unions of arithmetic progressions with step one. The counts determine both the direction
-in which to sum residues and the sector of convergence of the separating line integral.
+unions of arithmetic progressions with step one. The counts determine the sector of convergence
+of the separating line integral and, for unequal orders, the residue expansion. For equal
+orders, negative `Re w` selects the left expansion and positive `Re w` the right expansion.
+At `Re w = 0` with equal orders we use the Fox H contour.
 
 The convention follows Prudnikov, Brychkov and Marichev, *Integrals and Series* vol. 3,
 8.2.1.1 and 8.3.2.21, and Yakubovich and Luchko, *The Hypergeometric Approach to Integral
@@ -181,31 +183,9 @@ def inv : MeijerGParams :=
   · simp [h, add_comm]
   · simp [h, Ne.symm h]
 
-/-- Reflection sends left poles to right poles, including coincidences. -/
-@[simp↓] theorem mem_leftPoles_inv_iff {s : ℂ} :
-    s ∈ P.inv.toFoxH.leftPoles ↔ -s ∈ P.toFoxH.rightPoles := by
-  rw [mem_leftPoles_toFoxH_iff, mem_rightPoles_toFoxH_iff]
-  simp [neg_eq_iff_eq_neg, sub_eq_add_neg, add_comm]
-
-@[simp↓] theorem mem_rightPoles_inv_iff {s : ℂ} :
-    s ∈ P.inv.toFoxH.rightPoles ↔ -s ∈ P.toFoxH.leftPoles := by
-  simpa only [inv_inv, neg_neg] using (P.inv.mem_leftPoles_inv_iff (s := -s)).symm
-
-@[simp] theorem separated_inv_iff : P.inv.toFoxH.Separated ↔ P.toFoxH.Separated := by
-  simp only [FoxHParams.separated_iff_disjoint, disjoint_left, mem_leftPoles_inv_iff,
-    mem_rightPoles_inv_iff]
-  exact ⟨fun h s hl hr => h (by simpa using hr : -(-s) ∈ P.toFoxH.rightPoles)
-    (by simpa using hl), fun h _ hr hl => h hl hr⟩
-
-/-- The reflected Gamma product evaluates the original kernel at the opposite point. -/
-@[simp] theorem foxHKernel_inv (s : ℂ) :
-    P.inv.toFoxH.foxHKernel s = P.toFoxH.foxHKernel (-s) := by
-  simp [foxHKernel_toFoxH, Function.comp_def, sub_eq_add_neg]
-  ring
-
-@[simp] theorem foxHIntegrand_inv (w s : ℂ) :
-    P.inv.toFoxH.foxHIntegrand w s = P.toFoxH.foxHIntegrand (-w) (-s) := by
-  simp [FoxHParams.foxHIntegrand_def]
+/-- Attaching unit weights commutes with reflection. -/
+@[simp] theorem toFoxH_inv : P.inv.toFoxH = P.toFoxH.inv := by
+  ext <;> simp [Function.comp_def]
 
 end MeijerGParams
 

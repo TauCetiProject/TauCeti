@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.MeijerG.Basic
 public import TauCeti.Analysis.SpecialFunctions.FoxH.Contour
 import TauCeti.Analysis.Contour.Residue.ChangeOfVariables
+import TauCeti.Analysis.InnerProductSpace.FarFieldDistance
 import TauCeti.Analysis.SpecialFunctions.Gamma.Recurrence
 
 /-!
@@ -49,18 +50,26 @@ def meijerGLog (w : ℂ) : ℂ :=
     -∑' s : P.toFoxH.rightPoles, Contour.residue (P.toFoxH.foxHIntegrand w) s
   else P.toFoxH.foxHLog w
 
+theorem meijerGLog_def (w : ℂ) :
+    P.meijerGLog w =
+      if P.p < P.q ∨ (P.p = P.q ∧ w.re < 0) then
+        ∑' s : P.toFoxH.leftPoles, Contour.residue (P.toFoxH.foxHIntegrand w) s
+      else if P.q < P.p ∨ (P.p = P.q ∧ 0 < w.re) then
+        -∑' s : P.toFoxH.rightPoles, Contour.residue (P.toFoxH.foxHIntegrand w) s
+      else P.toFoxH.foxHLog w := (rfl)
+
 theorem meijerGLog_eq_tsum_left (hw : P.p < P.q ∨ (P.p = P.q ∧ w.re < 0)) :
     P.meijerGLog w = ∑' s : P.toFoxH.leftPoles, Contour.residue (P.toFoxH.foxHIntegrand w) s :=
   ite_eq_left hw
 
 theorem meijerGLog_eq_neg_tsum_right (hw : P.q < P.p ∨ (P.p = P.q ∧ 0 < w.re)) :
     P.meijerGLog w = -∑' s : P.toFoxH.rightPoles, Contour.residue (P.toFoxH.foxHIntegrand w) s := by
-  unfold meijerGLog
+  rw [meijerGLog_def]
   split_ifs <;> grind
 
 theorem meijerGLog_eq_foxHLog (hpq : P.p = P.q) (hw : w.re = 0) :
     P.meijerGLog w = P.toFoxH.foxHLog w := by
-  simp [meijerGLog, hpq, hw]
+  simp [meijerGLog_def, hpq, hw]
 
 /-! ## Contraction under translation -/
 
@@ -92,26 +101,14 @@ private theorem norm_foxHKernel_sub_one (s : ℂ)
   simp only [List.prod_inv, List.map_map, Function.comp_def]
   ring
 
-private theorem tendsto_factors_div (L : List ℂ) :
-    Tendsto (fun s : ℂ => factors L s / ‖s‖ ^ L.length) (cobounded ℂ) (𝓝 1) := by
-  induction L with
-  | nil => simp [factors]
-  | cons c L ih =>
-    have h : Tendsto (fun s : ℂ => ‖c + s - 1‖ / ‖s‖) (cobounded ℂ) (𝓝 1) := by
-      have hlim := (tendsto_const_nhds (x := (1 : ℂ))).add
-        (tendsto_inv₀_cobounded.const_mul (c - 1))
-      simp only [mul_zero, add_zero] at hlim
-      refine (norm_one (α := ℂ)) ▸ hlim.norm.congr' ?_
-      filter_upwards [eventually_ne_cobounded (0 : ℂ)] with s hs
-      rw [← norm_div]
-      congr 1
-      field_simp
-      ring
-    simpa [factors, pow_succ', mul_div_mul_comm] using h.mul ih
-
 private theorem tendsto_factors_ratio (hp : P.p ≤ P.q) :
     Tendsto (fun s : ℂ => factors (P.aTop ++ P.aBot) s / factors (P.bTop ++ P.bBot) s)
       (cobounded ℂ) (𝓝 (if P.p = P.q then 1 else 0)) := by
+  have tendsto_factors_div (L : List ℂ) :
+      Tendsto (fun s : ℂ => factors L s / ‖s‖ ^ L.length) (cobounded ℂ) (𝓝 1) := by
+    have he (s c : ℂ) : s - (1 - c) = c + s - 1 := by ring
+    simpa only [List.map_map, List.length_map, Function.comp_def, ← he, factors] using
+      tendsto_list_prod_norm_sub_div_norm_pow (L.map (1 - ·))
   have h := (tendsto_factors_div (P.aTop ++ P.aBot)).div
     (tendsto_factors_div (P.bTop ++ P.bBot)) one_ne_zero
   simp only [List.length_append, ← p_def, ← q_def, div_one] at h
@@ -189,11 +186,13 @@ private theorem summable_residue_sub_natCast (c : ℂ)
     Summable fun n : ℕ => Contour.residue (P.toFoxH.foxHIntegrand w) (c - n) := by
   obtain ⟨ρ, hρ, hd⟩ := P.exists_radius c
   obtain ⟨r, hr, hr', hstep⟩ := P.eventually_norm_foxHIntegrand_sub_one_le hw
-  rw [cobounded_eq_cocompact] at hstep
-  obtain ⟨R, hR⟩ := closedBall_compl_subset_of_mem_cocompact hstep (0 : ℂ)
-  simp only [subset_def, mem_compl_iff, mem_closedBall, dist_zero_right, not_le,
-    mem_ofPred_eq] at hR
-  obtain ⟨N, hN⟩ := exists_nat_gt (R + c.re + ρ)
+  have hfar : Tendsto (fun p : ℂ × ℂ => p.2 - p.1)
+      (cobounded ℂ ×ˢ 𝓟 (sphere c ρ)) (cobounded ℂ) := by
+    rw [← tendsto_norm_atTop_iff_cobounded]
+    simpa only [Function.comp_def, norm_sub_rev] using
+      tendsto_norm_sub_cobounded_prod (isBounded_sphere (x := c) (r := ρ))
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (tendsto_natCast_atTop_cobounded.eventually
+    (eventually_prod_principal_iff.mp (hfar.eventually hstep)))
   have hdiff (n : ℕ) (z : ℂ) (hz : z ∈ closedBall (c - n) ρ \ {c - n}) :=
     P.toFoxH.differentiableAt_foxHIntegrand w (hd n z hz)
   have hcont : ContinuousOn (P.toFoxH.foxHIntegrand w) (sphere (c - N) ρ) := by
@@ -212,16 +211,11 @@ private theorem summable_residue_sub_natCast (c : ℂ)
         convert hz using 2
         push_cast
         ring
-      have hfar : R < ‖z + 1‖ := by
-        have hdist := re_le_norm (z + 1 - (c - ↑(n + N)))
-        rw [← dist_eq_norm, mem_sphere.mp hz'] at hdist
-        have hneg := re_le_norm (-(z + 1))
-        rw [neg_re, norm_neg] at hneg
-        simp only [sub_re, natCast_re] at hdist
-        rw [Nat.cast_add] at hdist
-        linarith [Nat.cast_nonneg (α := ℝ) n]
-      have h := hR (z + 1) hfar
-      rw [add_sub_cancel_right] at h
+      have hmem : z + 1 + ↑(n + N) ∈ sphere c ρ := by
+        rw [mem_sphere, dist_eq_norm, ← sub_sub_eq_add_sub, ← dist_eq_norm]
+        exact mem_sphere.mp hz'
+      have h := hN (n + N) (Nat.le_add_left _ _) _ hmem
+      simp only [add_sub_cancel_right] at h
       rw [pow_succ', mul_assoc]
       exact h.trans (mul_le_mul_of_nonneg_left (ih _ hz') hr.le)
   refine (summable_nat_add_iff N).mp (Summable.of_norm_bounded
@@ -262,7 +256,8 @@ theorem hasSum_meijerGLog_right (hw : P.q < P.p ∨ (P.p = P.q ∧ 0 < w.re)) :
   have hw' : P.inv.p < P.inv.q ∨ (P.inv.p = P.inv.q ∧ (-w).re < 0) := by
     simpa [eq_comm] using hw
   let e : P.inv.toFoxH.leftPoles ≃ P.toFoxH.rightPoles :=
-    Equiv.subtypeEquiv (Equiv.neg ℂ) fun _ => P.mem_leftPoles_inv_iff
+    Equiv.subtypeEquiv (Equiv.neg ℂ) fun _ => by
+      simp only [toFoxH_inv, FoxHParams.mem_leftPoles_inv_iff, Equiv.neg_apply]
   rw [P.meijerGLog_eq_neg_tsum_right hw, ← tsum_neg]
   apply Summable.hasSum
   refine e.summable_iff.mp ((P.inv.hasSum_meijerGLog hw').summable.congr fun s => ?_)
