@@ -71,8 +71,8 @@ variable {k : Type u} [Field k] [IsAlgClosed k] {H : CommHopfAlgCat.{u} k}
 
 omit [IsAlgClosed k] in
 /-- **A geometrically maximal split torus is a chosen split maximal torus.** Let `I` cut out a
-closed subgroup `T` of an affine group of finite type over a field `k`. If `T` is a split torus, and is
-a maximal torus after base change to some algebraically closed algebraic extension `Ω` of `k`, then
+closed subgroup `T` of an affine group of finite type over a field `k`. If `T` is a split torus, and
+becomes a maximal torus over some algebraically closed algebraic extension `Ω` of `k`, then
 `T` is the torus of a `SplitMaximalTorus` whose rank is the rank of the character lattice of `T`.
 Maximality on every geometric fibre is
 `TauCeti.HopfIdeal.IsMaximalTorus.baseChange_of_baseChange_of_isAlgClosed`. -/

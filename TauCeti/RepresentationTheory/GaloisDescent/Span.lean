@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Ring.Action.Basic
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.RepresentationTheory.Invariants
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.Algebra.GroupAction.QuotientAddGroup
 import TauCeti.RepresentationTheory.GaloisDescent.FiniteIndex
 
 /-!
@@ -72,10 +73,10 @@ fixed by `S`. -/
 theorem exists_mem_ne_zero_forall_smul_eq {W : Submodule L V} (hW : W ≠ ⊥)
     {S : Subgroup G} [Finite S] (hS : ∀ g ∈ S, ∀ v ∈ W, g • v ∈ W) :
     ∃ v ∈ W, v ≠ 0 ∧ ∀ g ∈ S, g • v = v := by
-  let _ : SMul S W := ⟨fun g v ↦ ⟨(g : G) • (v : V), hS g g.property v v.property⟩⟩
-  have hcoe (g : S) (v : W) : ((g • v : W) : V) = (g : G) • (v : V) := rfl
-  let _ : DistribMulAction S W :=
-    Subtype.val_injective.distribMulAction W.subtype.toAddMonoidHom hcoe
+  have hS' (g : S) : ∀ v ∈ W.toAddSubgroup, g • v ∈ W.toAddSubgroup := hS g g.property
+  let _ : DistribMulAction S W := W.toAddSubgroup.restrictDistribMulAction hS'
+  have hcoe (g : S) (v : W) : ((g • v : W) : V) = (g : G) • (v : V) :=
+    W.toAddSubgroup.restrictDistribMulAction_coe_smul hS' g v
   have hspan := span_invariants_eq_top (L := L) (ρ := Representation.ofDistribMulAction ℤ S W)
     fun g a v ↦ Subtype.ext <| by
       simp only [Representation.ofDistribMulAction_apply_apply, hcoe, Submodule.coe_smul,
