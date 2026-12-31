@@ -33,6 +33,8 @@ Equivalently `(z + n) ψ(z) → -1` as `z → -n`.
 * `Complex.residue_Gamma_mul_neg_nat`: `residue (fun s ↦ Γ(s) w(s)) (-n) = ((-1)^n / n!) w(-n)`
   for `w` analytic at `-n`.
 * `Complex.residue_Gamma_mul_zero`: `residue (fun s ↦ Γ(s) w(s)) 0 = w(0)` for `w` analytic at `0`.
+* `Complex.residue_Gamma_one_sub_mul_natCast_add_one`:
+  `residue (fun z ↦ Γ(1 - z) w(z)) (n + 1) = -((-1)^n / n!) w(n + 1)` for `w` analytic at `n + 1`.
 * `Complex.residue_Gamma_neg_nat`: `residue Γ (-n) = (-1)^n / n!`.
 * `Complex.residue_Gamma_zero`: `residue Γ 0 = 1`.
 * `Complex.analyticAt_update_add_natCast_mul_Gamma`: `(z + n) Γ(z)`, extended by `(-1)^n / n!` at
@@ -81,6 +83,26 @@ theorem residue_Gamma_mul_neg_nat (n : ℕ) {w : ℂ → ℂ} (hw : AnalyticAt �
 theorem residue_Gamma_mul_zero {w : ℂ → ℂ} (hw : AnalyticAt ℂ w 0) :
     TauCeti.Contour.residue (fun s ↦ Gamma s * w s) 0 = w 0 := by
   simpa using residue_Gamma_mul_neg_nat 0 (by simpa using hw)
+
+/-- At the positive integer `n + 1`, a simple pole of `z ↦ Γ(1 - z)`, the residue of
+`Γ(1 - z) w(z)` is `-((-1)^n / n!) w(n + 1)` for `w` analytic at `n + 1`. -/
+theorem residue_Gamma_one_sub_mul_natCast_add_one (n : ℕ) {w : ℂ → ℂ}
+    (hw : AnalyticAt ℂ w ((n : ℂ) + 1)) :
+    TauCeti.Contour.residue (fun z ↦ Gamma (1 - z) * w z) ((n : ℂ) + 1) =
+      -((-1) ^ n / (n.factorial : ℂ) * w ((n : ℂ) + 1)) := by
+  have hΓ : MeromorphicAt (fun z : ℂ ↦ Gamma (1 - z)) ((n : ℂ) + 1) :=
+    (Meromorphic.Gamma (1 - ((n : ℂ) + 1))).comp_analyticAt (g := fun z : ℂ ↦ 1 - z) (by fun_prop)
+  refine TauCeti.Contour.residue_eq_of_tendsto_sub_mul (hΓ.mul hw.meromorphicAt) ?_
+  have hsub : Tendsto (fun z : ℂ ↦ 1 - z) (𝓝[≠] ((n : ℂ) + 1)) (𝓝[≠] (-(n : ℂ))) := by
+    refine tendsto_nhdsWithin_iff.mpr ⟨?_, ?_⟩
+    · exact ((by fun_prop : Continuous fun z : ℂ ↦ 1 - z).tendsto' _ _ (by ring)).mono_left
+        nhdsWithin_le_nhds
+    · filter_upwards [self_mem_nhdsWithin] with z hz h
+      exact hz (Set.mem_singleton_iff.mpr (by linear_combination -(Set.mem_singleton_iff.mp h)))
+  refine (((tendsto_add_natCast_mul_Gamma n).comp hsub).mul
+    (hw.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)).neg.congr fun z ↦ ?_
+  simp only [Function.comp_apply]
+  ring
 
 /-- The residue of `Complex.Gamma` at `0` is `1`. -/
 @[simp]

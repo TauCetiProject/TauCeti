@@ -85,6 +85,8 @@ the integral sign.
   `Re s = σ` for `m ≥ 2` and `σ ≠ Re c`.
 * `TauCeti.mellinInv_congr_ae`: the Mellin inverse depends only on the integrand almost everywhere
   on the vertical line of integration.
+* `TauCeti.mellinInv_add`: for `x > 0`, the Mellin inverse is additive on functions integrable on
+  the vertical line.
 * `TauCeti.mellinInv_zero`: `mellinInv σ f 0 = 0`.
 * `TauCeti.norm_mellinInv_le`: `‖mellinInv σ f x‖ ≤ (x^{-σ} / 2π) ∫ ‖f(σ + i t)‖ dt` for `x ≥ 0`.
 * `TauCeti.mellinInv_sub_mellinInv_eq_sum_residue`: shifting `mellinInv` from `σ₁` to `σ₀` for
@@ -195,6 +197,15 @@ theorem mellinInv_congr_ae {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E
   simp only [mellinInv]
   congr 1
   exact integral_congr_ae (h.mono fun _ ht ↦ congrArg (_ • ·) ht)
+
+/-- For `x > 0`, the Mellin inverse on `Re s = σ` is additive on functions integrable on that
+line. -/
+theorem mellinInv_add {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f g : ℂ → E} {σ x : ℝ} (hf : VerticalIntegrable f σ) (hg : VerticalIntegrable g σ)
+    (hx : 0 < x) :
+    mellinInv σ (fun z ↦ f z + g z) x = mellinInv σ f x + mellinInv σ g x := by
+  simp only [mellinInv, smul_add]
+  rw [integral_add (hf.integrable_cpow_smul hx) (hg.integrable_cpow_smul hx), smul_add]
 
 /-- At `x = 0`, `mellinInv σ f 0 = 0` for every `σ` and `f`, since `0^{-(σ + i y)} = 0` for every
 `y ≠ 0`. -/
