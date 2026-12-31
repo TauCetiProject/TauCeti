@@ -12,6 +12,8 @@ import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.Probability.Malliavin.ChainRule
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 
 /-!
 # Product rules for the Malliavin derivative and the divergence
@@ -437,7 +439,7 @@ private theorem integral_sq_mul_eval_sq [CompleteSpace H] (hW : IsIsonormal W P)
       refine .of_forall fun ω ↦ ?_
       have hd : DifferentiableAt ℝ f (wVec W k ω) :=
         (hf.differentiable (by simp)).differentiableAt
-      rw [cylinderGrad_mul W k hd hd, ← add_smul, two_mul]
+      rw [cylinderGrad_mul W k hd hd, ← add_smul, ← two_mul]
     have hint1 : Integrable (fun ω ↦ F2 ω * ‖h‖ ^ 2) P :=
       ((Lp.memLp F2).integrable one_le_two).mul_const _
     have hint2 : Integrable (fun ω ↦ W h ω * ⟪DF2 ω, h⟫) P :=
@@ -501,7 +503,7 @@ private theorem integral_sq_mul_eval_sq_le [CompleteSpace H] (hW : IsIsonormal W
         ∫ ω, (1 / 2 : ℝ) * (f (wVec W k ω) * W h ω) ^ 2 + 2 * ⟪DG ω, h⟫ ^ 2 ∂P := by
     refine integral_mono_ae (hAB.const_mul 2) ((hA2.const_mul _).add (hB2.const_mul _)) ?_
     filter_upwards [hDG] with ω hω
-    simp only [Pi.add_apply, hω]
+    simp only [hω]
     nlinarith [sq_nonneg (f (wVec W k ω) * W h ω - 2 * ⟪cylinderGrad W k f ω, h⟫)]
   rw [integral_const_mul, integral_add (hA2.const_mul _) (hB2.const_mul _),
     integral_const_mul, integral_const_mul] at hyoung
@@ -617,7 +619,9 @@ private theorem isDivergence_of_forall_hasCompactSupport [CompleteSpace H]
     rintro x ⟨n, k, f, -, hf, hfc, h₁, h₂⟩
     simp only [inner_eq_integral_mul x.1 R, L2.inner_def x.2 u]
     exact h n k f hf hfc x.1 x.2 h₁ h₂
-  apply heq.closure (continuous_fst.inner continuous_const) (continuous_snd.inner continuous_const)
+  apply heq.closure (f := fun x : Lp ℝ 2 P × Lp H 2 P ↦ ⟪x.1, R⟫)
+    (g := fun x ↦ ⟪x.2, u⟫) (continuous_fst.inner continuous_const)
+    (continuous_snd.inner continuous_const) (x := (F, malliavinDeriv W P F))
   rw [← hW.coe_malliavinGraph_eq_closure_of_dense (K := Set.univ) dense_univ]
   exact mk_malliavinDeriv_mem_malliavinGraph hF
 
