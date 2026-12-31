@@ -21,6 +21,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Convex.Semiconcave.Basic
 import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.Convolution.Oscillation
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Analysis.Sobolev.Mollification.Lipschitz
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.Topology.Algebra.Support.Prod
@@ -355,19 +356,7 @@ end SpaceTimeInnerProduct
 section SpaceTimeConvergence
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-
-/-- The gradient of a slice `x ↦ F (t, x)` of a function differentiable at `(t, x)`, expanded in
-an orthonormal basis of `E` through the derivative of `F` in the spatial directions. -/
-private theorem gradient_curry_eq_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
-    {F : ℝ × E → ℝ} {p : ℝ × E} (hF : DifferentiableAt ℝ F p) :
-    gradient (curry F p.1) p.2 = ∑ j, fderiv ℝ F p (0, b j) • b j := by
-  rw [← b.sum_repr' (gradient (curry F p.1) p.2)]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [real_inner_comm, gradient, InnerProductSpace.toDual_symm_apply]
-  exact congrArg (fun L : E →L[ℝ] ℝ ↦ L (b j) • b j) hF.hasFDerivAt_slice_snd.fderiv
-
-variable [MeasurableSpace E] [BorelSpace E] {μ : Measure (ℝ × E)} [μ.IsAddHaarMeasure]
-  {u : ℝ → E → ℝ}
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure (ℝ × E)} [μ.IsAddHaarMeasure] {u : ℝ → E → ℝ}
 
 /-- **Spatial gradients of spacetime mollifications converge almost everywhere.** If `uncurry u`
 is Lipschitz and the bumps `φ i` on `ℝ × E` shrink with bounded eccentricity, then for almost
@@ -383,15 +372,16 @@ theorem _root_.LipschitzWith.ae_tendsto_gradient_curry_normed_convolution {K : �
   let b := stdOrthonormalBasis ℝ E
   filter_upwards [ae_all_iff.2 fun j ↦
       hu.ae_tendsto_fderiv_normed_convolution_apply (μ := μ) hφ hφA ((0 : ℝ), b j),
-    hu.ae_differentiableAt (μ := μ)] with p hp hd
-  have hconv (i : ι) : DifferentiableAt ℝ ((φ i).normed μ ⋆[lsmul ℝ ℝ, μ] uncurry u) p :=
+    hu.ae_differentiableAt (μ := μ)] with ⟨t, x⟩ hp hd
+  refine b.tendsto_iff_forall_repr_tendsto.2 fun j ↦ ?_
+  have hconv (i : ι) : DifferentiableAt ℝ ((φ i).normed μ ⋆[lsmul ℝ ℝ, μ] uncurry u) (t, x) :=
     ((φ i).contDiff_normed_convolution (n := 1) hu.continuous.locallyIntegrable).differentiable
-      one_ne_zero p
-  simp only [gradient_curry_eq_sum b (hconv _)]
-  rw [show u p.1 = curry (uncurry u) p.1 from rfl, gradient_curry_eq_sum b hd]
-  refine tendsto_finsetSum _ fun j _ ↦ ?_
-  rw [← hd.lineDeriv_eq_fderiv]
-  exact (hp j).smul_const (b j)
+      one_ne_zero _
+  have h := hp j
+  rw [hd.lineDeriv_eq_fderiv, hd.fderiv_apply_zero_mk] at h
+  simp only [(hconv _).fderiv_apply_zero_mk, uncurry_apply_pair] at h
+  have hc (F : ℝ × E → ℝ) : curry F t = fun y ↦ F (t, y) := funext (curry_apply F t)
+  simpa only [b.repr_apply_apply, real_inner_comm _ (b j), inner_gradient_left, hc] using h
 
 end SpaceTimeConvergence
 

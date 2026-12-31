@@ -27,11 +27,14 @@ so the slice `uᵋ (t, ·)` is semiconcave with constant `2 C (1 + t⁻¹)`, and
 at most `2 C (1 + t⁻¹)`. This is estimate (43) in Evans's proof of the uniqueness of semiconcave
 weak solutions, bounding the spatial Hessian of the mollified solutions uniformly in `ε`.
 
-For two such solutions `u`, `v` whose slices are also `K`-Lipschitz, and a convex `C²`
-Hamiltonian `H` with `ΔH ≤ M` on the closed ball of radius `K`, the drift
-`bᵋ = ∫₀¹ ∇H(∇vᵋ + r (∇uᵋ - ∇vᵋ)) dr` of the transport equation for `uᵋ - vᵋ` (Evans's (44))
-then has divergence at most `2 C M (1 + t⁻¹)` (Evans's (46)), by
-`ConvexOn.trace_fderiv_toDual_symm_hadamardFactor_le`.
+For two such solutions `u`, `v` whose slices are also `K`-Lipschitz, and a `C²` Hamiltonian `H`,
+convex near the closed ball of radius `K` and with `ΔH ≤ M` there, the field
+`bᵋ = ∫₀¹ ∇H(∇vᵋ + r (∇uᵋ - ∇vᵋ)) dr` (Evans's (44)) then has divergence at most
+`2 C M (1 + t⁻¹)` (Evans's (46)), by `ConvexOn.trace_fderiv_toDual_symm_hadamardFactor_le`. It
+approximates the drift `b = ∫₀¹ ∇H(∇v + r (∇u - ∇v)) dr` of the transport equation satisfied by
+`w = u - v`, with the gradients replaced by mollified ones: `w` satisfies the transport equation
+with drift `bᵋ` only up to the residual `(bᵋ - b) · ∇w`, which tends to `0` almost everywhere as
+`ε → 0`.
 
 The general slicewise transfer lemmas (second differences, constant-modulus semiconcavity,
 spatial Hessian bounds, Lipschitz bounds, and the gradient bound (41),
@@ -127,13 +130,14 @@ open scoped Gradient
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure (ℝ × E)} [μ.IsAddHaarMeasure]
 
-/-- **The divergence bound (46) of Evans for the mollified drift.** Let `H` be convex and `C²`
-with `ΔH ≤ M` on the closed ball of radius `K`, let `C ≥ 0` and `t > 2 ε`, where `ε` is the outer
-radius of the bump `φ`, and let `uᵋ`, `vᵋ` be the mollifications of `u` and `v` by `φ`. If
+/-- **The divergence bound (46) of Evans for the mollified drift.** Let `H` be `C²`, convex on a
+set `U` whose interior contains the closed ball of radius `K`, with `ΔH ≤ M` on that ball, let
+`C ≥ 0` and `t > 2 ε`, where `ε` is the outer radius of the bump `φ`, and let `uᵋ`, `vᵋ` be the
+mollifications of `u` and `v` by `φ`. If
 `uncurry u` and `uncurry v` are continuous and every slice `u s`, `v s` with `|s - t| < ε` is
-`K`-Lipschitz and semiconcave with constant `C (1 + s⁻¹)`, then the drift
-`bᵋ = ∫₀¹ ∇H(∇vᵋ + r (∇uᵋ - ∇vᵋ)) dr` of the difference `uᵋ - vᵋ` at time `t` satisfies
-`div bᵋ ≤ 2 C M (1 + t⁻¹)`. The constant depends on neither `φ` nor `t`. -/
+`K`-Lipschitz and semiconcave with constant `C (1 + s⁻¹)`, then the field
+`bᵋ = ∫₀¹ ∇H(∇vᵋ + r (∇uᵋ - ∇vᵋ)) dr` built from the mollified gradients at time `t` satisfies
+`div bᵋ ≤ 2 C M (1 + t⁻¹)`. The bound does not depend on `φ`. -/
 theorem trace_fderiv_toDual_symm_hadamardFactor_le_of_mul_one_add_inv
     (φ : ContDiffBump (0 : ℝ × E)) {u v : ℝ → E → ℝ} (hu : Continuous (uncurry u))
     (hv : Continuous (uncurry v)) {K : ℝ≥0} {C t : ℝ} (hC : 0 ≤ C) (ht : 2 * φ.rOut < t)
@@ -141,7 +145,8 @@ theorem trace_fderiv_toDual_symm_hadamardFactor_le_of_mul_one_add_inv
     (hvK : ∀ s ∈ Ioo (t - φ.rOut) (t + φ.rOut), LipschitzWith K (v s))
     (hus : ∀ s ∈ Ioo (t - φ.rOut) (t + φ.rOut), StrongConcaveOn univ (-(C * (1 + s⁻¹))) (u s))
     (hvs : ∀ s ∈ Ioo (t - φ.rOut) (t + φ.rOut), StrongConcaveOn univ (-(C * (1 + s⁻¹))) (v s))
-    {H : E → ℝ} (hconv : ConvexOn ℝ univ H) (hH : ContDiff ℝ 2 H) {M : ℝ}
+    {H : E → ℝ} {U : Set E} (hconv : ConvexOn ℝ U H)
+    (hUK : Metric.closedBall (0 : E) K ⊆ interior U) (hH : ContDiff ℝ 2 H) {M : ℝ}
     (hM : ∀ z ∈ Metric.closedBall (0 : E) K, Δ H z ≤ M) (x : E) :
     LinearMap.trace ℝ E (fderiv ℝ (fun y ↦ (toDual ℝ E).symm (hadamardFactor H
       (∇ (curry (φ.normed μ ⋆[lsmul ℝ ℝ, μ] uncurry v) t) y)
@@ -152,13 +157,14 @@ theorem trace_fderiv_toDual_symm_hadamardFactor_le_of_mul_one_add_inv
   have hgrad {w : ℝ → E → ℝ} (hw : Continuous (uncurry w))
       (hws : ∀ s ∈ Ioo (t - φ.rOut) (t + φ.rOut),
         StrongConcaveOn univ (-(C * (1 + s⁻¹))) (w s)) :
-      ContDiffAt ℝ 1 (∇ (curry (φ.normed μ ⋆[lsmul ℝ ℝ, μ] uncurry w) t)) x ∧
+      DifferentiableAt ℝ (∇ (curry (φ.normed μ ⋆[lsmul ℝ ℝ, μ] uncurry w) t)) x ∧
       ∀ a, ⟪a, fderiv ℝ (∇ (curry (φ.normed μ ⋆[lsmul ℝ ℝ, μ] uncurry w) t)) x a⟫_ℝ ≤
         2 * C * (1 + t⁻¹) * ‖a‖ ^ 2 := by
     have hs : ContDiff ℝ 2 (curry (φ.normed μ ⋆[lsmul ℝ ℝ, μ] uncurry w) t) :=
       (φ.contDiff_normed_convolution hw.locallyIntegrable).comp
         (contDiff_const.prodMk contDiff_id)
-    refine ⟨(hs.gradient_right (m := 1) (by norm_num)).contDiffAt, fun a ↦ ?_⟩
+    refine ⟨(hs.gradient_right (m := 1) (by norm_num)).differentiable one_ne_zero x,
+      fun a ↦ ?_⟩
     rw [real_inner_comm, TauCeti.inner_fderiv_gradient, iteratedFDeriv_two_apply]
     exact φ.fderiv_fderiv_curry_normed_convolution_le_of_mul_one_add_inv hw.locallyIntegrable hC
       ht hws x a
@@ -169,7 +175,7 @@ theorem trace_fderiv_toDual_symm_hadamardFactor_le_of_mul_one_add_inv
     (convex_closedBall _ _).segment_subset
       (by simpa using φ.norm_gradient_curry_normed_convolution_le hv hvK x)
       (by simpa using φ.norm_gradient_curry_normed_convolution_le hu huK x)
-  exact hconv.trace_fderiv_toDual_symm_hadamardFactor_le hH hPd hQd (by positivity) hPc hQc
-    fun z hz ↦ hM z (hseg hz)
+  exact hconv.trace_fderiv_toDual_symm_hadamardFactor_le hH hPd hQd (hseg.trans hUK)
+    (by positivity) hPc hQc fun z hz ↦ hM z (hseg hz)
 
 end ContDiffBump
