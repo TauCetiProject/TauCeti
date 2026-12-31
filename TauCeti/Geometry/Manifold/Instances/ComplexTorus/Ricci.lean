@@ -64,6 +64,7 @@ theorem ricciForm_eq_zero_of_fundamentalForm_eq
         (L.eval₂_orbitRelQuotientSymplecticForm_mk σ y a b)
     rw [g.metricMatrix_apply_eq_twoFormHermitianForm hg _ (hψ.mdifferentiable (by simp) y), hσ]
     simp only [hd]
+    -- `hω` is stated for vectors of `E`, which is by definition the tangent space of `E / L`.
     exact (twoFormHermitianForm_def _ _).trans (congrArg₂ Complex.mk (hω _ _) (hω _ _))
   have hconst : g.logDet (finBasis ℂ E) ψ = fun _ ↦ g.logDet (finBasis ℂ E) ψ 0 := by
     funext y
@@ -71,6 +72,7 @@ theorem ricciForm_eq_zero_of_fundamentalForm_eq
   have h := Bundle.ContMDiffRiemannianMetric.ricciForm_apply_mfderiv hg (finBasis ℂ E) (hψ z)
     (fun a b hab ↦ (hd z a).symm.trans (hab.trans (hd z b))) v w
   rw [hconst, ddbarForm_const, hd, hd, Pi.zero_apply, _root_.zero_apply, neg_zero] at h
+  -- `h` is stated for vectors of `E`, which is by definition the tangent space of `E / L` at `ψ z`.
   exact (SmoothBundleForm.eval₂_apply _ _ v w).trans
     (h.trans (SmoothBundleForm.eval₂_zero (V := Bundle.Trivial _ ℝ) (ψ z) v w).symm)
 

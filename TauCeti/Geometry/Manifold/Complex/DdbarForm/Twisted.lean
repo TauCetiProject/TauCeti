@@ -96,6 +96,8 @@ theorem ddbarForm_eq_mextDeriv_twistedDifferential
       hz₀ ▸ (chartAt E x).open_target.mem_nhds (mem_chart_target E x)] with z hz hz'
     exact inChartAt_twistedDifferential hz' hz
   rw [mextDeriv_eq_extDeriv_inChartAt, hev.extDeriv_eq, ← ddbarForm_comp_chartAt_symm u x, hz₀]
+  -- The goal is stated on the tangent space of `M` at `x`, and the lemma on that of `E` at `z₀`;
+  -- both are `E` by definition.
   exact ddbarForm_eq_extDeriv hhC
 
 end TauCeti

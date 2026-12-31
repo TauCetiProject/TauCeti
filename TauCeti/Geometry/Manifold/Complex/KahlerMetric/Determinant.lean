@@ -95,6 +95,9 @@ theorem metricMatrix_eq_conjTranspose_mul_mul (b : Basis ι ℂ E) (b₀ : Basis
   ext j k
   rw [g.metricMatrix_apply_eq_twoFormHermitianForm hg b hψ.mdifferentiableAt, Matrix.of_apply,
     twoFormSesqForm_apply]
+  -- The derivative of `ψ` takes values in the tangent space of `M` at `ψ w`, which is `E` by
+  -- definition. In `hd` and in the last step its values are used as vectors of `E`, where the
+  -- rewriting lemmas do not match.
   have hd (v : E) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w v = ψ' v :=
     (hψ.mdifferentiableAt.mfderiv_modelWithCornersSelf_restrictScalars_apply ℝ v).trans
       (DFunLike.congr_fun hψ.mfderiv v)

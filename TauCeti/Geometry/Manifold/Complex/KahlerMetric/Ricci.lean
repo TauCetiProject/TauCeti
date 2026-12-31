@@ -149,7 +149,8 @@ private theorem ricciRoughForm_apply_mfderiv (b : Basis ι ℂ E) {ψ : E → M}
   have hψτ : ψ =ᶠ[𝓝 w] c.symm ∘ τ := by
     filter_upwards [hψ.continuousAt.preimage_mem_nhds (c.open_source.mem_nhds hcw)] with y hy
     exact (c.left_inv hy).symm
-  -- The derivative of `ψ` is the derivative of its expression `τ` in the preferred chart.
+  -- The derivative of `ψ` is the derivative of its expression `τ` in the preferred chart. Its
+  -- values lie in the tangent space of `M` at `ψ w`, which is `E` by definition.
   have hd (a : E) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w a = fderiv ℂ τ w a := by
     have hmd := hψ.mdifferentiableAt (by simp)
     refine (hmd.mfderiv_modelWithCornersSelf_restrictScalars_apply ℝ a).trans ?_
@@ -204,6 +205,7 @@ private theorem isSmoothForm_ricciRoughForm : IsSmoothForm 𝓘(ℝ, E) ∞ g.ri
     ((contDiffOn_logDet_chartAt g hg x₀).contDiffAt ((chartAt E x₀).open_target.mem_nhds hx))
   refine (h.neg.congr_of_eventuallyEq ?_).contDiffWithinAt
   filter_upwards [(chartAt E x₀).open_target.mem_nhds hx] with z hz
+  -- The two sides are forms on `E`, the model fibre of the tangent bundle.
   exact g.inChartAt_ricciRoughForm hg x₀ hz
 
 /-- The **Ricci form** `Ric(ω) = -i∂∂bar log det H` of a Hermitian metric `g` with fundamental form
@@ -284,6 +286,7 @@ theorem isClosed_ricciForm : (g.ricciForm hg).IsClosed := by
     -- The two sides are forms on `E`, the model fibre of the tangent bundle.
     exact g.inChartAt_ricciRoughForm hg x hz
   rw [mextDeriv_eq_extDeriv_inChartAt, extChartAt_model_apply_eq_chartAt_apply]
+  -- The goal is stated on the tangent space of `M` at `x`, which is `E` by definition.
   exact h.extDeriv_eq.trans (extDeriv_ddbarForm_eq_zero hL)
 
 /-- **The Ricci form has type (1,1)**: it is invariant under multiplication by `i`. -/
@@ -297,10 +300,11 @@ theorem ricciForm_apply_I_smul_I_smul (x : M) (v w : E) :
 manifold. -/
 theorem invariant_ricciForm :
     (g.ricciForm hg).Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M) := by
-  refine SmoothTwoForm.invariant_iff.2 fun x (v w : E) ↦ ?_
-  refine (congrArg₂ ((g.ricciForm hg).eval₂ x)
-    (SmoothAlmostComplexStructure.ofComplexManifold_apply x v)
-    (SmoothAlmostComplexStructure.ofComplexManifold_apply x w)).trans ?_
+  refine SmoothTwoForm.invariant_iff.2 fun x v w ↦ ?_
+  rw [SmoothAlmostComplexStructure.ofComplexManifold_apply_tangentSpace,
+    SmoothAlmostComplexStructure.ofComplexManifold_apply_tangentSpace]
+  -- `i • v` and `i • w` are now vectors of `E`, which is by definition the tangent space of `M` at
+  -- `x`, so `eval₂_apply` does not rewrite there and is applied as a term.
   exact (SmoothBundleForm.eval₂_apply _ x _ _).trans
     ((ricciForm_apply_I_smul_I_smul hg x v w).trans (SmoothBundleForm.eval₂_apply _ x v w).symm)
 

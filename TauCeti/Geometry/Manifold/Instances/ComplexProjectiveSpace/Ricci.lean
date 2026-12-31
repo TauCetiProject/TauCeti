@@ -75,7 +75,9 @@ private theorem metricMatrix_affineParam_apply
       c * (fubiniStudyHermitian ℂ (affineVector k z) (insertZeroL k v) (insertZeroL k w)).im := by
     rw [← SmoothBundleForm.eval₂_apply, h, SmoothForm.eval₂_smul,
       eval₂_fubiniStudyForm_mfderiv_affineParam, smul_eq_mul]
-  -- `i dψ(w) = dψ(i w)`, because `ψ = affineParam k` is holomorphic.
+  -- `i dψ(w) = dψ(i w)`, because `ψ = affineParam k` is holomorphic. The values of `dψ` lie in the
+  -- tangent space of `CPⁿ`, which is `Fin n → ℂ` by definition. Multiplication by `i` is that of
+  -- `Fin n → ℂ`, so here and below the equations are applied by congruence and not by rewriting.
   have hI (v w : Fin n → ℂ) := (congrArg (fun a : Fin n → ℂ ↦
     (g.fundamentalForm hg).val (affineParam k z)
       ![mfderiv 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) (affineParam k) z v, a])
@@ -148,6 +150,8 @@ theorem ricciForm_eq_smul_fubiniStudyForm (hc : 0 < c)
     have hsm : ContDiffAt ℝ 2 (-(n + 1 : ℝ) • L) z := contDiffAt_const.smul hL
     rw [hlog, ddbarForm_add contMDiffAt_const hsm.contMDiffAt, ddbarForm_const, ddbarForm_smul,
       Pi.zero_apply, zero_add, Pi.smul_apply]
+    -- The form is stated on the tangent space of `Fin n → ℂ` at `z`, which is `Fin n → ℂ` by
+    -- definition.
     exact _root_.smul_apply _ _ _
   obtain ⟨v, rfl⟩ := hbij.surjective v
   obtain ⟨w, rfl⟩ := hbij.surjective w

@@ -179,6 +179,8 @@ theorem ddbarForm_comp_apply {F N : Type*} [NormedAddCommGroup F] [NormedSpace �
     ddbarForm E (u ∘ f) x ![v, w] =
       ddbarForm F u (f x) ![mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f x v, mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f x w] := by
   have hd := (hf.mdifferentiableAt two_ne_zero).mfderiv_modelWithCornersSelf_restrictScalars_apply ℝ
+  -- `hd` is stated for vectors of `F`, and the goal has them in the tangent space of `N` at `f x`,
+  -- which is `F` by definition, so `rw [hd]` does not match and `hd` is applied by congruence.
   refine ((ddbarForm_apply_vecCons (u ∘ f) x v w).trans ?_).trans
     (congrArg₂ (fun a b : F ↦ ddbarForm F u (f x) ![a, b]) (hd v) (hd w)).symm
   rw [manifoldLeviForm_comp_apply hu hf, manifoldLeviForm_comp_apply hu hf]
@@ -278,6 +280,8 @@ theorem ddbarForm_modelSpace (u : E → ℝ) (z : E) :
 chart at `x`. -/
 theorem ddbarForm_comp_chartAt_symm (u : M → ℝ) (x : M) :
     ddbarForm E (u ∘ (chartAt E x).symm) (chartAt E x x) = ddbarForm E u x :=
+  -- The two sides are forms on the tangent spaces of `E` at `chartAt E x x` and of `M` at `x`,
+  -- which are both `E` by definition.
   (ddbarForm_modelSpace _ _).trans (ddbarForm_def u x).symm
 
 /-- On the model space, `i∂∂bar u` is the alternation of the imaginary part of the Levi form. -/

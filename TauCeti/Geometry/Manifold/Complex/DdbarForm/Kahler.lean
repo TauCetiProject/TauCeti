@@ -98,24 +98,32 @@ def potentialMetric (u : M → ℝ) (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ u
     ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
   ((compatible_ddbarSmoothForm_iff hu).2 hpsh).metric
 
+/-- The metric of a Kähler potential `u` is `g(v, w) = (i∂∂bar u)(v, J w)`, for the almost complex
+structure `J` of the manifold. -/
+theorem potentialMetric_inner_eq_eval₂ (x : M) (v w : TangentSpace 𝓘(ℝ, E) x) :
+    (potentialMetric u hu hpsh).inner x v w =
+      (ddbarSmoothForm u hu).eval₂ x v (ofComplexManifold E M x w) :=
+  -- `potentialMetric` is by definition the metric of the compatible form `i∂∂bar u`.
+  ((compatible_ddbarSmoothForm_iff hu).2 hpsh).metric_inner x v w
+
 /-- The metric of a Kähler potential is twice the real part of its Levi form. -/
 theorem potentialMetric_inner (x : M) (v w : E) :
     (potentialMetric u hu hpsh).inner x v w = 2 * (manifoldLeviForm E u x v w).re :=
-  (((compatible_ddbarSmoothForm_iff hu).2 hpsh).metric_inner x v w).trans
+  (potentialMetric_inner_eq_eval₂ hu hpsh x v w).trans
     (eval₂_ddbarSmoothForm_ofComplexManifold hu x v w)
 
 /-- The metric of a Kähler potential is a Kähler metric. -/
 theorem isKahlerMetric_potentialMetric : IsKahlerMetric (potentialMetric u hu hpsh) :=
   isKahlerMetric_iff_exists_isKahler.2 ⟨ddbarSmoothForm u hu,
-    (isKahler_ddbarSmoothForm_iff hu).2 hpsh,
-    ((compatible_ddbarSmoothForm_iff hu).2 hpsh).metric_inner⟩
+    (isKahler_ddbarSmoothForm_iff hu).2 hpsh, potentialMetric_inner_eq_eval₂ hu hpsh⟩
 
 /-- The fundamental form of the metric of a Kähler potential `u` is `i∂∂bar u`. -/
 theorem fundamentalForm_potentialMetric
     (h : ∀ x (v w : E), (potentialMetric u hu hpsh).inner x (I • v) (I • w) =
       (potentialMetric u hu hpsh).inner x v w) :
-    (potentialMetric u hu hpsh).fundamentalForm h = ddbarSmoothForm u hu :=
-  ((potentialMetric u hu hpsh).exists_fundamentalForm_eq_of_inner_eq
-    ((compatible_ddbarSmoothForm_iff hu).2 hpsh).metric_inner).choose_spec
+    (potentialMetric u hu hpsh).fundamentalForm h = ddbarSmoothForm u hu := by
+  obtain ⟨_, hω⟩ := (potentialMetric u hu hpsh).exists_fundamentalForm_eq_of_inner_eq
+    (potentialMetric_inner_eq_eval₂ hu hpsh)
+  exact hω
 
 end TauCeti
