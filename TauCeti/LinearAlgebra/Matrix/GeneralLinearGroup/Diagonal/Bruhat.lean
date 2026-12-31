@@ -74,6 +74,8 @@ be `B`. The intersection with the monomial subgroup needs no such assumption.
   transposition `a ⋖ b` preserves upper triangularity when the `(a, b)` entry vanishes.
 * `TauCeti.UpperUnitriangularGroup.conj_swap_mem_of_apply_eq_zero`: the same for the
   upper-unitriangular subgroup.
+* `TauCeti.transvectionUnit_mul_transvectionUnit_mul_permutationGL_mem`: the rank-one Bruhat
+  factorization of a lower transvection by a unit.
 * `TauCeti.UpperUnitriangularGroup.transvectionWeylElement_mul_mul_mem`: conjugation by the Weyl
   element at two adjacent indices preserves the upper-unitriangular matrices whose entry there is
   zero.
@@ -306,18 +308,9 @@ section CommRing
 
 variable {R : Type*} [CommRing R]
 
-/-- An upper-triangular matrix is a product of one whose `(a, b)` entry vanishes and a
-transvection at `(a, b)`. -/
-private theorem exists_mul_transvectionUnit {ι : Type*} [Fintype ι] [LinearOrder ι] {a b : ι}
-    (hab : a < b) {x : GL ι R} (hx : x ∈ upperTriangularGroup ι R) :
-    ∃ y ∈ upperTriangularGroup ι R, (y : Matrix ι ι R) a b = 0 ∧
-      ∃ c : R, x = y * transvectionUnit hab.ne c := by
-  rw [← upperTriangularCongruenceSubgroup_bot] at hx ⊢
-  exact exists_eq_mul_transvectionUnit_of_mem_upperTriangularCongruenceSubgroup bot_le hab.ne hx
-
 /-- The rank-one Bruhat factorization: for a unit `c`, the lower transvection `x_{ba}(c)` lies in
 `B s x_{ab}(c⁻¹)`, where `s` is the transposition of `a` and `b`. -/
-private theorem transvectionUnit_mul_transvectionUnit_mul_permutationGL_mem {ι : Type*} [Fintype ι]
+theorem transvectionUnit_mul_transvectionUnit_mul_permutationGL_mem {ι : Type*} [Fintype ι]
     [LinearOrder ι] {a b : ι} (hab : a < b) (c : Rˣ) :
     transvectionUnit hab.ne.symm (c : R) * transvectionUnit hab.ne (-(c⁻¹ : Rˣ) : R) *
         permutationGL (k := R) (Equiv.swap a b) ∈ upperTriangularGroup ι R := by
@@ -343,7 +336,8 @@ theorem permutationGL_swap_mul_mul_permutationGL_mem_of_lt {ι : Type*} [Fintype
       DoubleCoset.doubleCoset
         (permutationGL (k := R) (Equiv.swap a b) * permutationGL (k := R) τ)
         (upperTriangularGroup ι R) (upperTriangularGroup ι R) := by
-  obtain ⟨y, hy, hy0, c, rfl⟩ := exists_mul_transvectionUnit hab.lt hx
+  obtain ⟨y, hy, hy0, c, rfl⟩ :=
+    UpperTriangularGroup.exists_eq_mul_transvectionUnit hab.ne hx
   set s := permutationGL (k := R) (Equiv.swap a b)
   set P := permutationGL (k := R) τ with hP
   have hss (z : GL ι R) : s * (s * z) = z := by
@@ -414,7 +408,8 @@ theorem permutationGL_swap_mul_mul_permutationGL_mem {ι : Type*} [Fintype ι] [
           (upperTriangularGroup ι k) (upperTriangularGroup ι k) := by
   rcases lt_or_gt_of_ne (τ.symm.injective.ne hab.ne) with hτ | hτ
   · exact .inl (permutationGL_swap_mul_mul_permutationGL_mem_of_lt hab hx hτ)
-  obtain ⟨y, hy, hy0, c, rfl⟩ := exists_mul_transvectionUnit hab.lt hx
+  obtain ⟨y, hy, hy0, c, rfl⟩ :=
+    UpperTriangularGroup.exists_eq_mul_transvectionUnit hab.ne hx
   have hsys := UpperTriangularGroup.conj_swap_mem_of_apply_eq_zero hab hy hy0
   set s := permutationGL (k := k) (Equiv.swap a b) with hs
   set P := permutationGL (k := k) τ with hP
