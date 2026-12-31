@@ -52,8 +52,10 @@ image under `C_*(Ω i_M)` of the cocycle for `θ₀`, by its naturality in the t
 (`TauCeti.IsAdaptedPseudoGradient.map_loopChainMap_barraudCorneaCocycle`). This is the
 trajectory-level content of the comparison of Barraud, Damian, Humilière and Oancea between the
 Floer cocycle of a `C²`-small autonomous Hamiltonian `H` and the Morse cocycle of `-H`, pushed
-forward along the constant-loop inclusion. That every Floer cylinder of such a Hamiltonian is
-time-independent is not proved here.
+forward along the constant-loop inclusion. On a closed weakly exact symplectic manifold, for a
+smooth `H` and a fixed smooth almost complex structure `J₀` tamed by `ω`, every Floer trajectory of
+`ε H` for `J₀` is time-independent when `ε > 0` is small
+(`TauCeti.SmoothTwoForm.Tames.exists_pos_forall_apply_eq_of_isFloerTrajectory_smul`).
 
 ## Main results
 

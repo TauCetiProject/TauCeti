@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
 
@@ -17,6 +19,12 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
 
 The squared displacement of a curve continuous on a closed interval and differentiable inside
 is bounded by the interval length times the integral of its squared speed.
+
+The line integral of a one-form along a closed curve is quadratically small. For a curve `f` with
+`f a = f b` and a curve `B` of continuous linear maps, both `C¹` on `[a, b]`, the integral of `f'`
+over `[a, b]` vanishes, so that `B` may be replaced by `B - B a`, and
+`‖∫ t in a..b, B t (f' t)‖ ≤ (∫ t in a..b, ‖B' t‖) * ∫ t in a..b, ‖f' t‖`
+(`ContDiffOn.norm_integral_clm_apply_deriv_le_of_eq`).
 
 ## References
 
@@ -92,3 +100,57 @@ theorem norm_sub_sq_le_mul_integral_norm_deriv_sq {V : Type*} [NormedAddCommGrou
     ((hregular.differentiableOn one_ne_zero).mono Ioo_subset_Icc_self) hiab
 
 end ContDiffOn
+
+/-- **Line integrals along closed curves are quadratically small.** Let `B` be a curve of
+continuous linear maps and `f` a curve with `f a = f b`, both `C¹` on `[a, b]`. Then
+`‖∫ t in a..b, B t (f' t)‖ ≤ (∫ t in a..b, ‖B' t‖) * ∫ t in a..b, ‖f' t‖`. -/
+theorem ContDiffOn.norm_integral_clm_apply_deriv_le_of_eq {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] {B : ℝ → E →L[ℝ] F} {f : ℝ → E}
+    {a b : ℝ} (hB : ContDiffOn ℝ 1 B (Icc a b)) (hf : ContDiffOn ℝ 1 f (Icc a b)) (hab : a ≤ b)
+    (h : f a = f b) :
+    ‖∫ t in a..b, B t (deriv f t)‖ ≤ (∫ t in a..b, ‖deriv B t‖) * ∫ t in a..b, ‖deriv f t‖ := by
+  rcases hab.eq_or_lt with rfl | hlt
+  · simp
+  have hBu : ContDiffOn ℝ 1 B (uIcc a b) := by rwa [uIcc_of_le hab]
+  have hfu : ContDiffOn ℝ 1 f (uIcc a b) := by rwa [uIcc_of_le hab]
+  have hB' : IntervalIntegrable (fun t ↦ ‖deriv B t‖) volume a b :=
+    hBu.intervalIntegrable_comp_deriv le_rfl continuous_norm
+  have hf' : IntervalIntegrable (fun t ↦ ‖deriv f t‖) volume a b :=
+    hfu.intervalIntegrable_comp_deriv le_rfl continuous_norm
+  by_cases hF : CompleteSpace F
+  swap
+  · rw [intervalIntegral.integral_of_le hab, integral_of_not_completeSpace hF, norm_zero]
+    exact mul_nonneg (intervalIntegral.integral_nonneg hab fun _ _ ↦ norm_nonneg _)
+      (intervalIntegral.integral_nonneg hab fun _ _ ↦ norm_nonneg _)
+  have hdf (t : ℝ) (ht : t ∈ Ioo a b) : DifferentiableAt ℝ f t :=
+    (hf.differentiableOn one_ne_zero t (Ioo_subset_Icc_self ht)).differentiableAt
+      (Icc_mem_nhds ht.1 ht.2)
+  -- On `(a, b)` the derivative of `f` is its derivative within `[a, b]`, continuous on `[a, b]`.
+  have hBf : IntervalIntegrable (fun t ↦ B t (deriv f t)) volume a b := by
+    rw [intervalIntegrable_iff_integrableOn_Ioo_of_le hab]
+    refine (((hB.continuousOn.clm_apply (hf.continuousOn_derivWithin (uniqueDiffOn_Icc hlt)
+      le_rfl)).integrableOn_Icc).mono_set Ioo_subset_Icc_self).congr_fun (fun t ht ↦ ?_)
+      measurableSet_Ioo
+    simp only [derivWithin_of_mem_nhds (Icc_mem_nhds ht.1 ht.2)]
+  have hBaf : IntervalIntegrable (fun t ↦ B a (deriv f t)) volume a b :=
+    hfu.intervalIntegrable_comp_deriv le_rfl (B a).continuous
+  have hint : ∫ t in a..b, B a (deriv f t) = 0 := by
+    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hab (f := fun t ↦ B a (f t))
+      ((B a).continuous.comp_continuousOn hf.continuousOn)
+      (fun t ht ↦ (B a).hasFDerivAt.comp_hasDerivAt t (hdf t ht).hasDerivAt) hBaf, h, sub_self]
+  have hsub : ∫ t in a..b, B t (deriv f t) = ∫ t in a..b, (B t - B a) (deriv f t) := by
+    simp only [sub_apply]
+    rw [intervalIntegral.integral_sub hBf hBaf, hint, sub_zero]
+  have hle (t : ℝ) (ht : t ∈ Icc a b) : ‖B t - B a‖ ≤ ∫ t in a..b, ‖deriv B t‖ := by
+    have hIcc : Icc a t ⊆ Icc a b := Icc_subset_Icc_right ht.2
+    refine (norm_sub_le_integral_of_norm_deriv_le_of_le ht.1 (hB.continuousOn.mono hIcc)
+      ((hB.differentiableOn one_ne_zero).mono (Ioo_subset_Icc_self.trans hIcc))
+      (ae_of_all _ fun _ _ ↦ le_rfl) (hB'.mono_set ?_)).trans
+      (intervalIntegral.integral_mono_interval le_rfl ht.1 ht.2
+        (ae_of_all _ fun _ ↦ norm_nonneg _) hB')
+    rwa [uIcc_of_le ht.1, uIcc_of_le hab]
+  rw [hsub, ← intervalIntegral.integral_const_mul]
+  refine intervalIntegral.norm_integral_le_of_norm_le hab (ae_of_all _ fun t ht ↦ ?_)
+    (hf'.const_mul _)
+  exact ((B t - B a).le_opNorm _).trans
+    (mul_le_mul_of_nonneg_right (hle t (Ioc_subset_Icc_self ht)) (norm_nonneg _))
