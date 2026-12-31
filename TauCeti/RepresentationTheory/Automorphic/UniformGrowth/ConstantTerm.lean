@@ -193,8 +193,8 @@ def constantTerm : UniformGrowthStage I H Γ J r →L[ℂ]
 @[simp]
 theorem toSmooth_constantTerm (f : UniformGrowthStage I H Γ J r) :
     toSmooth I H _ J r (constantTerm I H Γ N J r f) =
-      adelicSmoothFunctions.constantTerm I Γ N (toLeftInvariant I H Γ J r f) :=
-  toSmooth_codRestrict _ _ f
+      adelicSmoothFunctions.constantTerm I Γ N (toLeftInvariant I H Γ J r f) := by
+  simp [constantTerm, constantTermLinear]
 
 variable (I H Γ N r) in
 /-- **The constant term is bounded**, by one constant for the seminorms of all elements of the
@@ -203,8 +203,8 @@ theorem exists_forall_seminorm_constantTerm_le :
     ∃ C : ℝ, 0 < C ∧ ∀ (J : Subgroup D)
       (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))
       (f : UniformGrowthStage I H Γ J r),
-      seminorm u (constantTerm I H Γ N J r f) ≤ C * seminorm u f :=
-  exists_forall_seminorm_constantTermLinear_le I H Γ N r
+      seminorm u (constantTerm I H Γ N J r f) ≤ C * seminorm u f := by
+  simpa [constantTerm] using exists_forall_seminorm_constantTermLinear_le I H Γ N r
 
 /-- The constant term commutes with the enveloping algebra. -/
 theorem constantTerm_representation

@@ -87,7 +87,7 @@ theorem heckeOperator_constantTerm (J : Subgroup D) (b : D → ℂ) (f : leftInv
   by_cases hb : (support fun q : D ⧸ J ↦ b q.out).Finite
   swap
   · simp only [heckeOperator_eq_zero_of_infinite_support hb, LinearMap.zero_apply]
-    exact (map_zero _).symm
+    rw [(Submodule.mk_eq_zero _ _).2 rfl, map_zero]
   have h := heckeOperator_apply_map (ρ' := finiteRightTranslate I G D) hb
     (constantTermFiniteIntertwiningMap I Γ N).toLinearMap
     (fun t _ ↦ (constantTermFiniteIntertwiningMap I Γ N).isIntertwining _ _ t)
