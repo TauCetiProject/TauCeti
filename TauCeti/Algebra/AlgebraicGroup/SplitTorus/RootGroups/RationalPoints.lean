@@ -8,13 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
-import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Density
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RationalPoints
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 
 /-!
 # Rational points of a group with a split maximal torus and root groups
@@ -130,16 +128,9 @@ theorem vanishingIdeal_map_baseChangePointsMulEquiv_eq_bot :
     vanishingIdeal (((T.coordinateMap.hom.mapDomain (A := E)).range ⊔
       ⨆ i, (D.rootPoints (A := E) i).range).map
         (AlgHom.baseChangePointsMulEquiv (k := R) (K := E) (A := H) (R := E)).toMonoidHom) = ⊥ := by
-  simp_rw [D.range_rootPoints, MonoidHom.range_eq_map]
-  refine vanishingIdeal_map_baseChangePointsMulEquiv_sup_iSup_map_eq_bot E
-    D.range_sup_iSup_range_eq_top ?_ fun i ↦ ?_
-  · rw [Subgroup.map_top_of_surjective _ (MulEquiv.surjective _)]
-    exact (vanishingIdeal_top_eq_bot_congr (MonoidAlgebra.scalarTensorBialgEquiv
-      (G := Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) R E).toAlgEquiv).mpr
-        SplitTorus.vanishingIdeal_top
-  · rw [Subgroup.map_top_of_surjective _ (MulEquiv.surjective _)]
-    exact (vanishingIdeal_top_eq_bot_congr
-      AdditiveGroup.gaScalarTensorBialgEquiv.toAlgEquiv).mpr AdditiveGroup.vanishingIdeal_top
+  simp_rw [D.range_rootPoints]
+  exact vanishingIdeal_map_baseChangePointsMulEquiv_range_sup_iSup_range_eq_bot E
+    D.range_sup_iSup_range_eq_top
 
 /-- **The rational points of a group with root groups are Zariski dense over an infinite field.**
 Let `G` be of finite type over `R` with projective cotangent space. If `E` is an infinite field over

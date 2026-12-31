@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Binomial
-public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized
+public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized.Basic
 import Mathlib.Analysis.PSeries
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.Analytic.Binomial
