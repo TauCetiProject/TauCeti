@@ -96,8 +96,8 @@ theorem isCompact_setOf_glToGraphIso_apply_eq_and_normalizedValuation_det_eq
   obtain ⟨a, k, hk, hak⟩ := glToGraphIso_apply_mk_stdLattice_eq_iff.1 hfix
   have hval := congrArg (fun g ↦ (normalizedValuation F (det g)).toAdd) hak
   simp only [map_mul, map_inv, hdet, GeneralLinearGroup.det_scalar, map_pow,
-    HeckeRing.GLn.normalizedValuation_det_of_mem_integralGL hk, mul_one, toAdd_mul, toAdd_inv,
-    toAdd_ofAdd, toAdd_pow, nsmul_eq_mul] at hval
+    HeckeRing.GLn.normalizedValuation_det_eq_one_of_mem_integralGL hk, mul_one, toAdd_mul,
+    toAdd_inv, toAdd_ofAdd, toAdd_pow, nsmul_eq_mul] at hval
   have ha : a ∈ valuationShell F m := by
     rw [mem_valuationShell]
     refine (Int.ediv_eq_of_eq_mul_right (Nat.cast_ne_zero.2 Fintype.card_ne_zero) ?_).symm

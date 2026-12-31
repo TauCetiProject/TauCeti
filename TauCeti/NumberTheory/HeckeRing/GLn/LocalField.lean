@@ -28,8 +28,8 @@ valuation ring with finite residue field, `GL_n(𝒪[F])` is commensurated by `G
 * `HeckeRing.GLn.isOpen_integralGL_integer`: `GL_n(𝒪[F])` is open in `GL_n(F)`.
 * `HeckeRing.GLn.compactSpace_integralGL_integer`, `HeckeRing.GLn.isCompact_integralGL_integer`:
   `GL_n(𝒪[F])` is compact.
-* `HeckeRing.GLn.normalizedValuation_det_of_mem_integralGL`: the determinant of an element of
-  `GL_n(𝒪[F])` has valuation zero.
+* `HeckeRing.GLn.normalizedValuation_det_eq_one_of_mem_integralGL`: the determinant of an element
+  of `GL_n(𝒪[F])` has valuation zero.
 * `HeckeRing.GLn.exists_forall_le_toAdd_normalizedValuation_of_row_mem`: a row of `diag(t) k`, for
   `k ∈ GL_n(𝒪[F])`, lies in a compact set only if the order of the entry of `t` is bounded below.
 -/
@@ -59,7 +59,8 @@ theorem isCompact_integralGL_integer : IsCompact (integralGL 𝒪[F] F n : Set (
 
 variable {F n} in
 /-- The determinant of an element of `GL_n(𝒪[F])` has valuation zero. -/
-theorem normalizedValuation_det_of_mem_integralGL {k : GL n F} (hk : k ∈ integralGL 𝒪[F] F n) :
+theorem normalizedValuation_det_eq_one_of_mem_integralGL {k : GL n F}
+    (hk : k ∈ integralGL 𝒪[F] F n) :
     normalizedValuation F (GeneralLinearGroup.det k) = 1 := by
   obtain ⟨k, rfl⟩ := hk
   rw [normalizedValuation_eq_one_iff, GeneralLinearGroup.map_det]
