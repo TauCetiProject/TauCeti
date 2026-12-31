@@ -10,6 +10,8 @@ public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 public import TauCeti.Analysis.Asymptotics.ModerateGrowth
 public import TauCeti.RepresentationTheory.GFinite
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
+import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.RepresentationTheory.GFinite.Conjugate
 
 /-!
 # Automorphic forms on a product of groups
@@ -152,19 +154,8 @@ theorem rightTranslate (hf : IsAutomorphicForm Γ K height f) (h : ∀ x, 0 ≤ 
   refine ⟨rightTranslate_mem_leftInvariant hf.left _, ?_,
     isCenterFinite_rightTranslate hf.centerFinite _,
     hasModerateGrowth_rightTranslate hf.growth h _ hy⟩
-  let π : Representation ℂ K V := (R).comp ((MonoidHom.inl G D).comp K.subtype)
-  let e := (Subgroup.equivSMul (MulAut.conj a) K).symm
-  have := (Representation.isGFinite_iff (π.comp e.toMonoidHom) f).mp
-    (hf.compactFinite.comp e.toMonoidHom)
-  refine Representation.IsGFinite.of_apply_eq (R (a, t))
-    (u := fun u ↦ (π.comp e.toMonoidHom) u f) ?_
-  intro u
-  simp only [π, MonoidHom.comp_apply, MonoidHom.inl_apply, Subgroup.subtype_apply,
-    ← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
-  have hu : (e u : G) = (MulAut.conj a)⁻¹ • (u : G) :=
-    Subgroup.equivSMul_symm_apply_coe _ _ _
-  rw [MulEquiv.coe_toMonoidHom, hu, MulAut.smul_def, MulAut.conj_inv_apply, ← mul_assoc,
-    mul_inv_cancel_left]
+  exact hf.compactFinite.apply_of_mul_eq (Subgroup.equivSMul (MulAut.conj a) K).symm fun u ↦ by
+    simp [Subgroup.equivSMul_conj_symm_apply_coe, mul_assoc]
 
 /-- When `a` normalizes `K`, translation by `(a, t)` keeps `K` and changes the height
 to any nonnegative `H'` with `HasModerateGrowth H' (fun x ↦ height (x * (a, t)))`.

@@ -60,6 +60,16 @@ section Translation
 
 variable [ContMDiffMul I ∞ G] [ContinuousConstSMul (ConjAct D) D]
 
+/-- If the right translates of `f` by `K` span a finite-dimensional space, so do those of each
+slice. -/
+theorem isGFinite_slice {K : Type*} [Monoid K] (κ : K →* G) {f : adelicSmoothFunctions I G D}
+    (hf : Representation.IsGFinite
+      ((rightTranslate I G D).comp ((MonoidHom.inl G D).comp κ)) f) (d : D) :
+    Representation.IsGFinite ((smoothRightTranslate I G).comp κ) (slice I G d f) := by
+  have := (Representation.isGFinite_iff _ f).mp hf
+  exact .of_apply_eq (slice I G d).toLinearMap (u := fun k ↦
+    (rightTranslate I G D).comp ((MonoidHom.inl G D).comp κ) k f) fun k ↦ by simp
+
 /-- **Compact finiteness is a condition on the components.** Let `κ : K → G` be a homomorphism, for
 instance the inclusion of a maximal compact subgroup. If the finite family `t` meets every double
 coset, the right translates of `f` by `K` span a finite-dimensional space exactly when those of each
@@ -76,7 +86,7 @@ theorem isGFinite_iff_forall_slice [Finite ι] {K : Type*} [Monoid K] (κ : K �
       slice I G (t i) (ρ k g) = σ k (slice I G (t i) g) := by simp [ρ, σ]
   let s (i : ι) : Representation.IntertwiningMap ρ σ :=
     ⟨(slice I G (t i)).toLinearMap, fun k ↦ LinearMap.ext (hslice i k)⟩
-  refine ⟨fun h i ↦ h.map (s i), fun h ↦ ?_⟩
+  refine ⟨fun h i ↦ isGFinite_slice κ h (t i), fun h ↦ ?_⟩
   -- The slices embed the functions of level `J` in the product of the spaces of components.
   let S : Subrepresentation ρ := ⟨leftInvariantLevel I Γ J, fun k g hg ↦ by
     simpa [ρ] using rightTranslate_mem_leftInvariantLevel hg (κ k, 1)⟩
@@ -115,6 +125,12 @@ theorem representation_eq_zero_iff_forall_slice
   exact eq_of_forall_slice_eq ht (representation_mem_leftInvariantLevel hf u)
     (Submodule.zero_mem _) fun i ↦ by rw [h, map_zero]
 
+/-- If a function is finite under the centre of the enveloping algebra, so is each slice. -/
+theorem isCenterFinite_slice {f : adelicSmoothFunctions I G D}
+    (hf : IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f) (d : D) :
+    IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (slice I G d f) := by
+  simpa only [sliceLieModuleHom_apply] using hf.map (sliceLieModuleHom d)
+
 /-- **Finiteness under the centre is a condition on the components.** If the finite family `t` meets
 every double coset, an ideal of finite codimension in the centre of the enveloping algebra
 annihilates `f` exactly when such an ideal annihilates each component `x ↦ f (x, t i)`. -/
@@ -123,9 +139,10 @@ theorem isCenterFinite_iff_forall_slice [Finite ι]
     {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariantLevel I Γ J) :
     IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) f ↔
       ∀ i, IsCenterFinite ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (slice I G (t i) f) := by
-  simp only [← sliceLieModuleHom_apply]
-  refine ⟨fun h i ↦ h.map (sliceLieModuleHom (t i)), fun h ↦
-    .of_disjoint_iInf_ker (fun i ↦ sliceLieModuleHom (t i)) (Submodule.disjoint_def.mpr ?_) h⟩
+  refine ⟨fun h i ↦ isCenterFinite_slice h (t i), fun h ↦ ?_⟩
+  simp only [← sliceLieModuleHom_apply] at h
+  refine
+    .of_disjoint_iInf_ker (fun i ↦ sliceLieModuleHom (t i)) (Submodule.disjoint_def.mpr ?_) h
   rintro _ ⟨z, rfl⟩ hz
   simp only [LinearMap.flip_apply, AlgHom.toLinearMap_apply, centralAction_apply,
     Submodule.mem_iInf, LinearMap.mem_ker, LieModuleHom.coe_toLinearMap, sliceLieModuleHom_apply,

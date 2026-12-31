@@ -159,8 +159,9 @@ theorem map_rightTranslate_automorphicForms
   have hK : d'.compactSubgroupAtInfinity = MulAut.conj y.1 • d.compactSubgroupAtInfinity := by
     rw [compactSubgroupAtInfinity_def, compactSubgroupAtInfinity_def, Subgroup.conj_smul_pi,
       funext h]
-  refine (adelicSmoothFunctions.map_rightTranslate_automorphicForms
-    (d.hasModerateGrowth_height_mul_right y) (d.hasModerateGrowth_height_mul_right y⁻¹)).trans ?_
+  have hd (z) : HasModerateGrowth d.height fun x ↦ d.height (x * z) := by
+    simpa only [coe_groupHeight] using d.groupHeight.hasModerateGrowth_self_comp_mul_right z
+  refine (adelicSmoothFunctions.map_rightTranslate_automorphicForms (hd y) (hd y⁻¹)).trans ?_
   ext f
   rw [adelicSmoothFunctions.mem_automorphicForms, mem_automorphicForms, hK]
   exact adelicSmoothFunctions.IsAutomorphicForm.height_change
@@ -187,7 +188,8 @@ def automorphicFormsSubrepresentation :
           Set (∀ w, InfiniteLocalPoints K H w))).subtype.prodMap (MonoidHom.id _))) :=
   adelicSmoothFunctions.automorphicFormsSubrepresentation (infinitePointsModel K H)
     (rationalSubgroupOfInfinitePlacesFinite (𝓞 K) K H) d.compactSubgroupAtInfinity d.one_le_height
-    fun _ ↦ d.hasModerateGrowth_height_mul_right _
+    fun _ ↦ by
+      simpa only [coe_groupHeight] using d.groupHeight.hasModerateGrowth_self_comp_mul_right _
 
 @[simp]
 theorem automorphicFormsSubrepresentation_toSubmodule :

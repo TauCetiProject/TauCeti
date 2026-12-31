@@ -231,10 +231,9 @@ theorem representation_algebraMap (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[�
     representation ℂ _ (adelicSmoothFunctions I G D) u
         (algebraMap ℂ (adelicSmoothFunctions I G D) c) =
       Coalgebra.counit (R := ℂ) u • algebraMap ℂ (adelicSmoothFunctions I G D) c := by
-  rw [← Bialgebra.counitAlgHom_apply, UniversalEnvelopingAlgebra.counitAlgHom_eq_lift_zero]
-  apply LieHom.representation_apply_of_lie_eq_smul
-  intro X
-  rw [lie_eq_derivedAction, derivedAction_algebraMap, zero_apply, zero_smul]
+  refine ext fun t ↦ ?_
+  rw [slice_representation, map_smul, AlgHom.commutes, algebraMap_eq_complexSmoothConstants,
+    Lie.representation_complexSmoothConstants]
 
 /-- Constants are finite under the centre of the enveloping algebra. -/
 @[simp]
@@ -288,20 +287,6 @@ section Translation
 
 variable [ContinuousConstSMul (ConjAct D) D]
 
-/-- Covariance of right differentiation on real tangent vectors. -/
-theorem rightTranslate_derivedAction_one_tmul (y : G × D) (X : GroupLieAlgebra I G)
-    (f : adelicSmoothFunctions I G D) :
-    rightTranslate I G D y (derivedAction I G D (1 ⊗ₜ[ℝ] X) f) =
-      derivedAction I G D (1 ⊗ₜ[ℝ] Lie.tangentAd (I := I) y.1 X)
-        (rightTranslate I G D y f) := by
-  refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
-  rw [rightTranslate_apply, derivedAction_one_tmul_apply, derivedAction_one_tmul_apply,
-    coe_slice_rightTranslate, mvfderiv_comp_apply x
-      ((slice I G (t * y.2) f).contMDiff.mdifferentiableAt (by simp))
-      (mdifferentiableAt_mul_right (a := y.1) (b := x)),
-    Lie.mfderiv_mul_right_mulInvariantVectorField, Lie.tangentAd_apply,
-    Lie.adjointContinuousLinearMap_inv_adjointContinuousLinearMap]
-
 /-- Right differentiation is equivariant for the adjoint action of the
 archimedean group. The finite coordinate of `y` acts trivially on the Lie algebra. -/
 theorem rightTranslate_derivedAction (y : G × D) (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
@@ -309,13 +294,10 @@ theorem rightTranslate_derivedAction (y : G × D) (X : ℂ ⊗[ℝ] GroupLieAlge
     rightTranslate I G D y (derivedAction I G D X f) =
       derivedAction I G D ((Lie.tangentAd (I := I) y.1).baseChange ℂ X)
         (rightTranslate I G D y f) := by
-  induction X using TensorProduct.inductionOn with
-  | tmul z X =>
-    rw [LieEquiv.baseChange_tmul]
-    rw [TensorProduct.tmul_eq_smul_one_tmul z X,
-      TensorProduct.tmul_eq_smul_one_tmul z (Lie.tangentAd (I := I) y.1 X)]
-    simp only [map_smul, LinearMap.smul_apply, rightTranslate_derivedAction_one_tmul]
-  | add X Y hX hY => simp only [map_add, LinearMap.add_apply, hX, hY]
+  refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
+  have h := congrArg (· x) (Lie.smoothRightTranslate_lie y.1 X (slice I G (t * y.2) f))
+  simpa only [Lie.lie_eq_complexLeftInvariantDerivation, Lie.complexAd_apply, ← slice_derivedAction,
+    ← slice_rightTranslate, slice_apply] using h
 
 /-- Right translation is covariant for the complexified adjoint representation: the form of
 `rightTranslate_derivedAction` for the bracket of the Lie module. -/
