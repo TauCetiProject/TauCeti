@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.RingTheory.Regular.IsSMulRegular
+import TauCeti.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.Ideal.Quotient.Finrank
 
 /-!
@@ -36,6 +37,11 @@ finite-dimensional, counting dimensions along this sequence gives
 * `TauCeti.Ideal.Quotient.mem_colon_singleton_mk`: `r` annihilates the class of `c` in
   `R ⧸ I` exactly when `r * c ∈ I`.
 * `IsSMulRegular.colon_singleton_eq`: `(I : b) = I` for a nonzerodivisor `b` modulo `I`.
+* `Ideal.isSMulRegular_quotient_of_isUnit_algebraMap`: an element that becomes a unit in an algebra
+  is a nonzerodivisor modulo every ideal contracted from that algebra.
+* `IsSMulRegular.mul_mem_sup_span_singleton_mul_iff` and `IsSMulRegular.inf_sup_span_singleton`: a
+  nonzerodivisor `b` modulo `I` cancels from membership in `I + (b c)`, and
+  `I ∩ (W + (b)) = W + b I` for `W ⊆ I`.
 * `TauCeti.ColonQuotient.mulColon`: multiplication by `b` from `B ⧸ (J : b)` to `B ⧸ J`.
 * `TauCeti.ColonQuotient.mulColon_injective`: this map is injective.
 * `TauCeti.ColonQuotient.exact_mulColon_factorₐ`: the sequence
@@ -71,6 +77,38 @@ theorem IsSMulRegular.colon_singleton_eq {A : Type*} [CommRing A] {I : Ideal A} 
     (hb : IsSMulRegular (A ⧸ I) b) : I.colon {b} = I := by
   refine le_antisymm (fun x hx ↦ mem_of_isSMulRegular_quotient_of_smul_mem hb ?_) Ideal.le_colon
   rwa [Submodule.mem_colon_singleton, smul_eq_mul, mul_comm] at hx
+
+/-- Let `I` be an ideal of `A` contracted from its extension to an `A`-algebra `B`. An element that
+becomes a unit in `B` is a nonzerodivisor modulo `I`. -/
+theorem Ideal.isSMulRegular_quotient_of_isUnit_algebraMap {A B : Type*} [CommRing A]
+    [CommSemiring B] [Algebra A B] {I : Ideal A}
+    (hI : (I.map (algebraMap A B)).comap (algebraMap A B) = I) {b : A}
+    (hb : IsUnit (algebraMap A B b)) : IsSMulRegular (A ⧸ I) b := by
+  rw [isSMulRegular_quotient_iff_mem_of_smul_mem]
+  intro a ha
+  rwa [← hI, mem_comap, smul_eq_mul, map_mul, unit_mul_mem_iff_mem _ hb, ← mem_comap, hI] at ha
+
+/-- A nonzerodivisor `b` modulo an ideal `I` of a commutative ring can be cancelled from membership
+in `I` modulo a multiple of `b`. -/
+theorem IsSMulRegular.mul_mem_sup_span_singleton_mul_iff {A : Type*} [CommRing A] {I : Ideal A}
+    {b : A} (hb : IsSMulRegular (A ⧸ I) b) {a c : A} :
+    b * a ∈ I ⊔ Ideal.span {b * c} ↔ a ∈ I ⊔ Ideal.span {c} := by
+  simp only [Submodule.mem_sup, Ideal.mem_span_singleton]
+  constructor
+  · rintro ⟨x, hx, _, ⟨t, rfl⟩, h⟩
+    refine ⟨a - c * t, mem_of_isSMulRegular_quotient_of_smul_mem hb ?_, c * t, ⟨t, rfl⟩,
+      sub_add_cancel _ _⟩
+    rwa [smul_eq_mul, mul_sub, ← mul_assoc, ← h, add_sub_cancel_right]
+  · rintro ⟨x, hx, _, ⟨t, rfl⟩, rfl⟩
+    exact ⟨b * x, I.mul_mem_left _ hx, b * c * t, ⟨t, rfl⟩, by ring⟩
+
+/-- Let `b` be a nonzerodivisor modulo an ideal `I` of a commutative ring, and let `W ⊆ I`. The
+elements of `I` that lie in `W` modulo `b` lie in `W` modulo `b I`. -/
+theorem IsSMulRegular.inf_sup_span_singleton {A : Type*} [CommRing A] {I W : Ideal A} {b : A}
+    (hb : IsSMulRegular (A ⧸ I) b) (hW : W ≤ I) :
+    I ⊓ (W ⊔ Ideal.span {b}) = W ⊔ Ideal.span {b} * I := by
+  rw [inf_comm, sup_inf_assoc_of_le _ hW, inf_comm,
+    Ideal.inf_span_singleton_eq_span_singleton_mul_colon, hb.colon_singleton_eq]
 
 namespace TauCeti.ColonQuotient
 

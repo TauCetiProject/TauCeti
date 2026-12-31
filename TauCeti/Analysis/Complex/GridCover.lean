@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.Topology.MetricSpace.Cover
 public import TauCeti.Analysis.Normed.Group.Cover
-import Mathlib.Algebra.Order.Round
 import Mathlib.Data.Int.Interval
+import TauCeti.Algebra.Order.Round
 
 /-!
 # Covering thin tilted rectangles in ℂ by square-grid discs
@@ -59,10 +59,7 @@ namespace Complex
 theorem norm_sub_mul_round_le (u : ℂ) {δ : ℝ} (hδ : 0 < δ) :
     ‖u - δ * ((round (u.re / δ) : ℂ) + round (u.im / δ) * I)‖ ≤ δ := by
   have hround (x : ℝ) : |x - δ * round (x / δ)| ≤ δ / 2 := by
-    have h := abs_sub_round (x / δ)
-    rw [show x - δ * round (x / δ) = δ * (x / δ - round (x / δ)) by field_simp, abs_mul,
-      abs_of_pos hδ]
-    nlinarith
+    simpa only [mul_comm] using TauCeti.abs_sub_round_div_mul_le x hδ
   refine (norm_le_abs_re_add_abs_im _).trans ?_
   simp only [sub_re, sub_im, mul_re, mul_im, add_re, add_im, ofReal_re, ofReal_im, intCast_re,
     intCast_im, I_re, I_im, mul_zero, sub_zero, zero_mul, add_zero, mul_one, zero_add]

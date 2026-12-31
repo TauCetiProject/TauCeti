@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Translation
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Period
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 import TauCeti.CategoryTheory.Yoneda
 
 /-!
@@ -29,7 +30,12 @@ section.
   (`mk_toTorsor_picardComponent_eq_one_iff`).
 * **Translation to degree zero.** Composing the inverse `a ↦ a - x` with the comparison of
   representing objects identifies `Picᵈ_{X/S}` with any scheme representing the degree-zero Picard
-  sheaf, such as the Jacobian (`picardComponentIsoOfSection`).
+  sheaf, such as the Jacobian (`picardComponentIsoOfSection`). Adding a degree-zero class `c` to
+  the section `x` precomposes the inverse with translation by `c`
+  (`picardComponentIsoOfSection_comp_inv_inv`).
+* **Multiples of a class.** A global class `α` of degree `e` gives the section `n • α` of
+  `Picᵈ_{X/S}` for `d = n * e` (`picardComponentZSMul`). So a class of degree one trivialises every
+  component.
 
 ## Main declarations
 
@@ -39,6 +45,8 @@ section.
   `Picᵈ_{X/S}` to a scheme representing the degree-zero Picard sheaf, described on points by
   `relativePicardDegreeZeroFppfSheafι_hom_app_homEquiv_comp_picardComponentIsoOfSection_hom` and
   `picardComponentRepresentableBy_homEquiv_comp_picardComponentIsoOfSection_inv_val`;
+* `TauCeti.AlgebraicGeometry.picardComponentZSMul`: the section `n • α` of `Picᵈ_{X/S}` given by a
+  global class `α` of degree `e`, for `d = n * e`;
 * `TauCeti.AlgebraicGeometry.exists_isModHom_iso_picardComponent_iff`: `Picᵈ_{X/S}` is
   isomorphic to `Pic⁰_{X/S}` as a `Pic⁰_{X/S}`-torsor exactly when the period divides `d`.
 
@@ -159,7 +167,62 @@ theorem relativePicardDegreeZeroFppfSheafι_hom_app_homEquiv_comp_picardComponen
   rw [Category.assoc, Iso.hom_inv_id, Category.comp_id] at h
   exact eq_sub_of_add_eq h.symm
 
+/-- **Translating the section.** If `c` is a point of `J` over `S`, then `c + x` is the section
+`c ≫ (picardComponentIsoOfSection x hPic).inv` of `Picᵈ_{X/S}`, and `b ↦ b + (c + x)` is translation
+by `c` on `J` followed by `b ↦ b + x`. The hypothesis `hmul` says that the multiplication of `J` is
+the sum of classes, as for the Jacobian. -/
+theorem picardComponentIsoOfSection_comp_inv_inv [MonObj J]
+    (hmul : ∀ {T : Over S} (φ ψ : T ⟶ J),
+      hPic.homEquiv (φ * ψ) = hPic.homEquiv φ + hPic.homEquiv ψ)
+    (c : 𝟙_ (Over S) ⟶ J) :
+    (picardComponentIsoOfSection (c ≫ (picardComponentIsoOfSection x hPic).inv) hPic).inv =
+      MonObj.mulLeft c ≫ (picardComponentIsoOfSection x hPic).inv := by
+  refine (picardComponentRepresentableBy f d).homEquiv.injective (Subtype.ext ?_)
+  rw [← Category.id_comp (picardComponentIsoOfSection (c ≫ _) hPic).inv,
+    picardComponentRepresentableBy_homEquiv_comp_picardComponentIsoOfSection_inv_val,
+    ← Category.assoc,
+    picardComponentRepresentableBy_homEquiv_comp_picardComponentIsoOfSection_inv_val,
+    picardComponentRepresentableBy_homEquiv_comp_picardComponentIsoOfSection_inv_val,
+    MonObj.mulLeft_def, hmul]
+  have h := map_add ((relativePicardDegreeZeroFppfSheafι f).hom.app (op J)).hom
+    (hPic.homEquiv (toUnit J ≫ c)) (hPic.homEquiv (𝟙 J))
+  exact (add_left_comm _ _ _).trans ((add_assoc _ _ _).symm.trans (congrArg (· + _) h.symm))
+
 end Trivialization
+
+/-! ### Sections given by the multiples of a class -/
+
+section Multiple
+
+omit [HasPicardComponent f 0]
+
+variable {f d} {e : ℤ}
+  (α : (relativePicardDegreeFppfSubfunctor f e).toFunctor.obj (op (Over.mk (𝟙 S))))
+  (n : ℤ) (h : n * e = d)
+
+/-- The section `n • α` of `Picᵈ_{X/S}` given by a multiple of a global class `α` of degree `e`, for
+`d = n * e`. For the class of a line bundle `L` it is the class of `L^{⊗ n}`. -/
+def picardComponentZSMul : 𝟙_ (Over S) ⟶ picardComponent f d :=
+  (picardComponentRepresentableBy f d).homEquiv.symm
+    ⟨n • α.val, h ▸ zsmul_mem_relativePicardDegreeFppfSubfunctor_obj f α.property n⟩
+
+/-- The section `picardComponentZSMul α n h` represents the class `n • α`. -/
+theorem picardComponentRepresentableBy_homEquiv_picardComponentZSMul_val :
+    ((picardComponentRepresentableBy f d).homEquiv (picardComponentZSMul α n h)).val =
+      n • α.val := by
+  rw [picardComponentZSMul, Equiv.apply_symm_apply]
+
+/-- Over a test scheme `T`, the section `picardComponentZSMul α n h` is the class `n • α_T`. -/
+theorem picardComponentRepresentableBy_homEquiv_toUnit_comp_picardComponentZSMul_val
+    (T : Over S) :
+    ((picardComponentRepresentableBy f d).homEquiv (toUnit T ≫ picardComponentZSMul α n h)).val =
+      n • ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).map
+        (Over.mkIdTerminal.from T).op α.val := by
+  rw [picardComponentRepresentableBy_homEquiv_toUnit_comp_val,
+    picardComponentRepresentableBy_homEquiv_picardComponentZSMul_val]
+  exact relativePicardFppfSheaf_forget_map_zsmul f _ n α.val
+
+end Multiple
 
 /-- **`Picᵈ_{X/S}` is the trivial `Pic⁰_{X/S}`-torsor exactly when the period divides `d`**
 (Poonen–Stoll, Section 2): there is an isomorphism `Pic⁰_{X/S} ≅ Picᵈ_{X/S}` equivariant for the
