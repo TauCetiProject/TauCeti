@@ -56,7 +56,9 @@ the two trees whose root has two children, one of which has a child, to the same
   partition.
 * `TauCeti.PlaneTree.card_parts_childPartition`: the number of parts is the number of vertices
   with at least one child.
-* `TauCeti.PlaneTree.isPairing_childPartition_iff`: the partition is a pairing exactly when every
+* `TauCeti.PlaneTree.forall_card_eq_childPartition_iff`: all parts have `s` elements exactly when
+  every vertex has zero or `s` children; in particular
+  `TauCeti.PlaneTree.isPairing_childPartition_iff`: the partition is a pairing exactly when every
   vertex has zero or two children.
 
 ## References
@@ -109,70 +111,13 @@ private theorem getD_vertices_eq_getElem (ht : t.size = n + 1) {k : ℕ} (hk : k
     t.vertices.getD k [] = t.vertices[k]'(by rw [length_vertices, ht]; omega) :=
   List.getD_eq_getElem _ _ _
 
-private theorem getD_vertices_mem (ht : t.size = n + 1) {k : ℕ} (hk : k ≤ n) :
-    t.vertices.getD k [] ∈ t.vertices := by
-  rw [getD_vertices_eq_getElem ht hk]
-  exact List.getElem_mem _
-
-private theorem getD_vertices_lt_getD_vertices (ht : t.size = n + 1) {k l : ℕ} (hkl : k < l)
-    (hl : l ≤ n) : t.vertices.getD k [] < t.vertices.getD l [] := by
-  rw [getD_vertices_eq_getElem ht (by omega), getD_vertices_eq_getElem ht hl]
-  exact List.pairwise_iff_getElem.1 t.pairwise_lt_vertices k l _ _ hkl
-
-private theorem getD_vertices_lt_iff (ht : t.size = n + 1) {k l : ℕ} (hk : k ≤ n) (hl : l ≤ n) :
-    t.vertices.getD k [] < t.vertices.getD l [] ↔ k < l := by
-  refine ⟨fun h => ?_, fun h => getD_vertices_lt_getD_vertices ht h hl⟩
-  by_contra hkl
-  rcases (not_lt.1 hkl).lt_or_eq with hlk | rfl
-  · exact lt_asymm h (getD_vertices_lt_getD_vertices ht hlk hk)
-  · exact lt_irrefl _ h
-
-private theorem getD_vertices_le_iff (ht : t.size = n + 1) {k l : ℕ} (hk : k ≤ n) (hl : l ≤ n) :
-    t.vertices.getD k [] ≤ t.vertices.getD l [] ↔ k ≤ l := by
-  rw [← not_lt, getD_vertices_lt_iff ht hl hk, not_lt]
-
-private theorem getD_vertices_inj (ht : t.size = n + 1) {k l : ℕ} (hk : k ≤ n) (hl : l ≤ n) :
-    t.vertices.getD k [] = t.vertices.getD l [] ↔ k = l := by
-  rw [le_antisymm_iff, getD_vertices_le_iff ht hk hl, getD_vertices_le_iff ht hl hk,
-    le_antisymm_iff]
-
-private theorem getD_vertices_zero (t : PlaneTree α) : t.vertices.getD 0 [] = [] := by
-  cases t
-  simp
-
-private theorem exists_getD_vertices_eq (ht : t.size = n + 1) {u : List ℕ}
-    (hu : u ∈ t.vertices) : ∃ k ≤ n, t.vertices.getD k [] = u := by
-  obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.1 hu
-  have hk' : k ≤ n := by rw [length_vertices, ht] at hk; omega
-  exact ⟨k, hk', getD_vertices_eq_getElem ht hk'⟩
-
 /-- Every vertex other than the root is labelled by a position. -/
 private theorem exists_getD_vertices_succ_eq (ht : t.size = n + 1) {u : List ℕ}
     (hu : u ∈ t.vertices) (hne : u ≠ []) : ∃ i : Fin n, t.vertices.getD (i + 1) [] = u := by
-  obtain ⟨k, hk, rfl⟩ := exists_getD_vertices_eq ht hu
+  obtain ⟨k, hk, rfl⟩ := exists_getD_vertices_eq hu
   obtain ⟨i, rfl⟩ : ∃ i, k = i + 1 :=
     Nat.exists_eq_add_one.2 (Nat.pos_of_ne_zero fun h => hne (by rw [h, getD_vertices_zero]))
   exact ⟨⟨i, by omega⟩, rfl⟩
-
-/-- No vertex lies strictly between a vertex `u` and its first child `u ++ [1]`. -/
-private theorem append_one_le_of_lt {u x : List ℕ} (hx : x ∈ t.vertices) (h : u < x) :
-    u ++ [1] ≤ x := by
-  by_contra hlt
-  obtain ⟨m, hm, z, rfl⟩ := List.lt_and_lt_append_singleton_iff.1 ⟨h, not_le.1 hlt⟩
-  obtain rfl : m = 0 := by omega
-  simpa using append_singleton_mem_vertices_iff.1 (mem_vertices_of_append_mem hx)
-
-/-- The first child of the vertex `k` is the vertex `k + 1`. -/
-private theorem getD_vertices_add_one_eq (ht : t.size = n + 1) {k : ℕ} (hk : k ≤ n)
-    (h : t.vertices.getD k [] ++ [1] ∈ t.vertices) :
-    k < n ∧ t.vertices.getD (k + 1) [] = t.vertices.getD k [] ++ [1] := by
-  obtain ⟨l, hl, hle⟩ := exists_getD_vertices_eq ht h
-  have hkl : k < l := (getD_vertices_lt_iff ht hk hl).1
-    (hle ▸ List.lt_append_of_ne_nil _ (List.cons_ne_nil 1 []))
-  have h₁ := append_one_le_of_lt (getD_vertices_mem ht (k := k + 1) (by omega))
-    ((getD_vertices_lt_iff ht hk (by omega)).2 (Nat.lt_add_one k))
-  have h₂ := (getD_vertices_le_iff ht (k := k + 1) (by omega) hl).2 hkl
-  exact ⟨by omega, le_antisymm (hle ▸ h₂) h₁⟩
 
 /-- The vertex labelled by a position is a child `p ++ [r]` of its parent `p`, with
 `1 ≤ r ≤ t.degreeAt p`. -/
@@ -180,9 +125,10 @@ private theorem exists_getD_vertices_succ_eq_append (ht : t.size = n + 1) (i : F
     ∃ r, 1 ≤ r ∧ r ≤ t.degreeAt (t.vertices.getD (i + 1) []).dropLast ∧
       t.vertices.getD (i + 1) [] = (t.vertices.getD (i + 1) []).dropLast ++ [r] := by
   have hne : t.vertices.getD (i + 1) [] ≠ [] := by
-    have h := getD_vertices_lt_getD_vertices ht (k := 0) (l := i + 1) (Nat.succ_pos i) (by omega)
+    have h := (getD_vertices_lt_getD_vertices_iff (t := t) (k := 0) (l := i + 1) (by omega)
+      (by omega)).2 (Nat.succ_pos i)
     rwa [getD_vertices_zero, List.nil_lt_iff] at h
-  have hmem := getD_vertices_mem ht (k := i + 1) (by omega)
+  have hmem := t.getD_vertices_mem (i + 1)
   rw [← List.dropLast_append_getLast hne] at hmem
   exact ⟨_, append_singleton_mem_vertices_iff.1 hmem |>.1,
     append_singleton_mem_vertices_iff.1 hmem |>.2, (List.dropLast_append_getLast hne).symm⟩
@@ -192,7 +138,7 @@ private theorem card_filter_dropLast_eq (ht : t.size = n + 1) {u : List ℕ}
     (hu : u ∈ t.vertices) :
     #({j | (t.vertices.getD (j + 1) []).dropLast = u} : Finset (Fin n)) = t.degreeAt u := by
   have hinj : Function.Injective fun j : Fin n => t.vertices.getD (j + 1) [] := fun i j h =>
-    Fin.ext (by simpa using (getD_vertices_inj ht (by omega) (by omega)).1 h)
+    Fin.ext (by simpa using (getD_vertices_inj (by omega) (by omega)).1 h)
   have himg : ({j | (t.vertices.getD (j + 1) []).dropLast = u} : Finset (Fin n)).image
       (fun j : Fin n => t.vertices.getD (j + 1) []) =
         (Icc 1 (t.degreeAt u)).image (u ++ [·]) := by
@@ -209,6 +155,19 @@ private theorem card_filter_dropLast_eq (ht : t.size = n + 1) {u : List ℕ}
   rw [← card_image_of_injective _ hinj, himg,
     card_image_of_injective _ fun r s h => by simpa using h, Nat.card_Icc, Nat.add_sub_cancel]
 
+/-- The parents of the vertices labelled by positions are the vertices with at least one child. -/
+private theorem exists_dropLast_getD_vertices_eq_iff (ht : t.size = n + 1) {u : List ℕ} :
+    (∃ i : Fin n, (t.vertices.getD (i + 1) []).dropLast = u) ↔
+      u ∈ t.vertices ∧ t.degreeAt u ≠ 0 := by
+  constructor
+  · rintro ⟨i, rfl⟩
+    obtain ⟨r, hr₁, hr₂, -⟩ := exists_getD_vertices_succ_eq_append ht i
+    exact ⟨dropLast_mem_vertices (t.getD_vertices_mem _), by omega⟩
+  · rintro ⟨-, hd⟩
+    obtain ⟨i, hi⟩ := exists_getD_vertices_succ_eq ht
+      (append_singleton_mem_vertices_iff.2 ⟨le_rfl, Nat.one_le_iff_ne_zero.2 hd⟩) (by simp)
+    exact ⟨i, by rw [hi, List.dropLast_concat]⟩
+
 /-! ### The partition of a tree -/
 
 /-- The parts of the partition of a tree with `n + 1` vertices are the sets of positions labelling
@@ -220,19 +179,18 @@ theorem mem_parts_childPartition_iff (ht : t.size = n + 1) {B : Finset (Fin n)} 
   rw [childPartition, mem_parts_fibrePartition]
   constructor
   · rintro ⟨i, rfl⟩
-    obtain ⟨r, hr₁, hr₂, -⟩ := exists_getD_vertices_succ_eq_append ht i
-    exact ⟨_, dropLast_mem_vertices (getD_vertices_mem ht (by omega)), by omega, rfl⟩
-  · rintro ⟨u, -, hd, rfl⟩
-    obtain ⟨i, hi⟩ := exists_getD_vertices_succ_eq ht
-      (append_singleton_mem_vertices_iff.2 ⟨le_rfl, Nat.one_le_iff_ne_zero.2 hd⟩) (by simp)
-    exact ⟨i, by rw [hi, List.dropLast_concat]⟩
+    obtain ⟨hu, hd⟩ := (exists_dropLast_getD_vertices_eq_iff ht).1 ⟨i, rfl⟩
+    exact ⟨_, hu, hd, rfl⟩
+  · rintro ⟨u, hu, hd, rfl⟩
+    obtain ⟨i, rfl⟩ := (exists_dropLast_getD_vertices_eq_iff ht).2 ⟨hu, hd⟩
+    exact ⟨i, rfl⟩
 
 /-- In the partition of a tree with `n + 1` vertices, the part of a position has as many elements
 as the parent of the vertex that it labels has children. -/
 theorem card_part_childPartition (ht : t.size = n + 1) (i : Fin n) :
     #((t.childPartition n).part i) = t.degreeAt (t.vertices.getD (i + 1) []).dropLast := by
   rw [part_childPartition,
-    card_filter_dropLast_eq ht (dropLast_mem_vertices (getD_vertices_mem ht (by omega)))]
+    card_filter_dropLast_eq ht (dropLast_mem_vertices (t.getD_vertices_mem _))]
 
 /-- The partition of a tree with `n + 1` vertices is noncrossing. -/
 theorem isNoncrossing_childPartition (ht : t.size = n + 1) :
@@ -246,7 +204,7 @@ theorem isNoncrossing_childPartition (ht : t.size = n + 1) :
   rw [part_childPartition_eq_part_iff]
   have hlt {x y : Fin n} (h : x < y) :
       t.vertices.getD (x + 1) [] < t.vertices.getD (y + 1) [] :=
-    getD_vertices_lt_getD_vertices ht (by simpa using h) (by omega)
+    (getD_vertices_lt_getD_vertices_iff (by omega) (by omega)).2 (by simpa using h)
   set u := (t.vertices.getD (a + 1) []).dropLast
   obtain ⟨_, -, -, hA⟩ := exists_getD_vertices_succ_eq_append ht a
   obtain ⟨k, -, -, hC⟩ := exists_getD_vertices_succ_eq_append ht c
@@ -270,17 +228,17 @@ private theorem exists_mem_part_lt_of_degreeAt_eq_zero (ht : t.size = n + 1) {k 
   obtain ⟨r, hr₁, hr₂, hr⟩ := exists_getD_vertices_succ_eq_append ht ⟨k, h⟩
   simp only at hr₂ hr
   generalize hp : (t.vertices.getD (k + 1) []).dropLast = p at hr₂ hr
-  have hpv : p ∈ t.vertices := hp ▸ dropLast_mem_vertices (getD_vertices_mem ht (k := k + 1) h)
+  have hpv : p ∈ t.vertices := hp ▸ dropLast_mem_vertices (t.getD_vertices_mem (k + 1))
   rcases (Nat.le_iff_lt_or_eq.1 hr₁).symm with rfl | hr₁
   · -- the vertex `k + 1` would be the first child of `p`, so `p` would be the vertex `k`
     exfalso
-    obtain ⟨m, hm, hpm⟩ := exists_getD_vertices_eq ht hpv
+    obtain ⟨m, hm, hpm⟩ := exists_getD_vertices_eq hpv
     have hmem : t.vertices.getD m [] ++ [1] ∈ t.vertices := by
       rw [hpm, ← hr]
-      exact getD_vertices_mem ht h
-    obtain ⟨hmn, h₁⟩ := getD_vertices_add_one_eq ht hm hmem
+      exact t.getD_vertices_mem _
+    obtain ⟨hmn, h₁⟩ := getD_vertices_add_one_eq hm hmem
     obtain rfl : m = k := by
-      have := (getD_vertices_inj ht (k := m + 1) (l := k + 1) (by omega) (by omega)).1
+      have := (getD_vertices_inj (t := t) (k := m + 1) (l := k + 1) (by omega) (by omega)).1
         (by rw [h₁, hpm, hr])
       omega
     have := append_singleton_mem_vertices_iff.1 hmem
@@ -291,7 +249,8 @@ private theorem exists_mem_part_lt_of_degreeAt_eq_zero (ht : t.size = n + 1) {k 
         (⟨by omega, by omega⟩ : 1 ≤ r - 1 ∧ r - 1 ≤ t.degreeAt p)) (by simp)
     refine ⟨j, by simp only [part_childPartition, mem_filter_univ, hj, List.dropLast_concat, hp],
       ?_⟩
-    have := (getD_vertices_lt_iff ht (k := j + 1) (l := k + 1) (by omega) (by omega)).1
+    have := (getD_vertices_lt_getD_vertices_iff (t := t) (k := j + 1) (l := k + 1) (by omega)
+      (by omega)).1
       (by
         rw [hj, hr]
         exact (List.append_left_lt_iff p).2 (List.cons_lt_cons_of_lt (by omega)))
@@ -306,7 +265,8 @@ private theorem le_of_mem_part_of_getD_vertices_add_one_eq (ht : t.size = n + 1)
   rw [part_childPartition, mem_filter_univ] at hj
   obtain ⟨r, hr₁, -, hr⟩ := exists_getD_vertices_succ_eq_append ht j
   simp only [hj, hsucc, List.dropLast_concat] at hr
-  have := (getD_vertices_le_iff ht (k := k + 1) (l := j + 1) (by omega) (by omega)).1
+  have := (getD_vertices_le_getD_vertices_iff (t := t) (k := k + 1) (l := j + 1) (by omega)
+    (by omega)).1
     (by
       rw [hsucc, hr]
       rcases Nat.le_iff_lt_or_eq.1 hr₁ with hr₁ | rfl
@@ -328,8 +288,9 @@ private theorem degreeAt_getD_vertices (ht : t.size = n + 1) {k : ℕ} (hk : k �
     split_ifs with h h' <;> try rfl
     obtain ⟨j, hj, hjk⟩ := exists_mem_part_lt_of_degreeAt_eq_zero ht h hd
     exact absurd (h' j hj) (not_le.2 hjk)
-  · obtain ⟨hkn, hsucc⟩ := getD_vertices_add_one_eq ht hk
+  · obtain ⟨hkn, hsucc⟩ := getD_vertices_add_one_eq (by omega)
       (append_singleton_mem_vertices_iff.2 ⟨le_rfl, Nat.one_le_iff_ne_zero.2 hd⟩)
+    replace hkn : k < n := by omega
     have hfirst := le_of_mem_part_of_getD_vertices_add_one_eq ht hkn hsucc
     -- `split_ifs` closes the branches contradicting `hkn` and `hfirst`
     split_ifs
@@ -354,25 +315,17 @@ theorem card_parts_childPartition (ht : t.size = n + 1) :
   have hrange : Set.range (fun i : Fin n => (t.vertices.getD (i + 1) []).dropLast) =
       ↑(t.vertices.filter (t.degreeAt · ≠ 0)).toFinset := by
     ext u
-    rw [Finset.mem_coe, List.mem_toFinset, List.mem_filter, decide_eq_true_eq, Set.mem_range]
-    constructor
-    · rintro ⟨i, rfl⟩
-      obtain ⟨r, hr₁, hr₂, -⟩ := exists_getD_vertices_succ_eq_append ht i
-      exact ⟨dropLast_mem_vertices (getD_vertices_mem ht (by omega)), by omega⟩
-    · rintro ⟨-, hd⟩
-      obtain ⟨i, hi⟩ := exists_getD_vertices_succ_eq ht
-        (append_singleton_mem_vertices_iff.2 ⟨le_rfl, Nat.one_le_iff_ne_zero.2 hd⟩) (by simp)
-      exact ⟨i, by rw [hi, List.dropLast_concat]⟩
+    simpa using exists_dropLast_getD_vertices_eq_iff ht
   rw [childPartition, card_parts_fibrePartition, hrange, Set.ncard_coe_finset,
-    List.toFinset_card_of_nodup (t.nodup_vertices.filter _), ← List.countP_eq_length_filter,
-    degrees_eq_map_degreeAt, List.countP_map]
-  rfl
+    List.toFinset_card_of_nodup (t.nodup_vertices.filter _)]
+  simp [List.countP_eq_length_filter, degrees_eq_map_degreeAt, List.filter_map,
+    Function.comp_def]
 
-/-- The partition of a tree with `n + 1` vertices is a pairing exactly when every vertex has zero
-or two children. -/
-theorem isPairing_childPartition_iff (ht : t.size = n + 1) :
-    (t.childPartition n).IsPairing ↔ ∀ d ∈ t.degrees, d = 0 ∨ d = 2 := by
-  rw [Finpartition.isPairing_iff, degrees_eq_map_degreeAt, List.forall_mem_map]
+/-- All parts of the partition of a tree with `n + 1` vertices have `s` elements exactly when every
+vertex has zero or `s` children. -/
+theorem forall_card_eq_childPartition_iff (ht : t.size = n + 1) {s : ℕ} :
+    (∀ B ∈ (t.childPartition n).parts, #B = s) ↔ ∀ d ∈ t.degrees, d = 0 ∨ d = s := by
+  rw [degrees_eq_map_degreeAt, List.forall_mem_map]
   constructor
   · intro h u hu
     refine or_iff_not_imp_left.2 fun hd => ?_
@@ -382,6 +335,13 @@ theorem isPairing_childPartition_iff (ht : t.size = n + 1) :
     obtain ⟨u, hu, hd, rfl⟩ := (mem_parts_childPartition_iff ht).1 hB
     rw [card_filter_dropLast_eq ht hu]
     exact (h u hu).resolve_left hd
+
+/-- The partition of a tree with `n + 1` vertices is a pairing exactly when every vertex has zero
+or two children. -/
+theorem isPairing_childPartition_iff (ht : t.size = n + 1) :
+    (t.childPartition n).IsPairing ↔ ∀ d ∈ t.degrees, d = 0 ∨ d = 2 := by
+  rw [Finpartition.isPairing_iff]
+  exact forall_card_eq_childPartition_iff ht
 
 end Size
 
