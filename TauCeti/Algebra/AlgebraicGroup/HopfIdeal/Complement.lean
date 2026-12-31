@@ -50,6 +50,8 @@ question, not addressed here.
 ## Main declarations
 
 * `TauCeti.HopfIdeal.IsComplement`: complements of a normal closed subgroup.
+* `TauCeti.HopfIdeal.isComplement_iff_isIso_coinvariantsι_comp_mkQuotient`: `L` is a complement of
+  `N` exactly when `L → G → G/N` is an isomorphism.
 * `CommHopfAlgCat.Hom.isComplement_kernelHopfIdeal_of_leftInverse`: the image of a section of a
   homomorphism is a complement of its kernel.
 * `CommHopfAlgCat.Hom.isComplement_kernelHopfIdeal_of_bijective`: a closed subgroup mapping
@@ -102,6 +104,19 @@ theorem isComplement_iff :
     I.IsComplement J ↔
       Function.Bijective ((Ideal.Quotient.mkₐ R J.toIdeal).comp I.coinvariants.val) :=
   Iff.rfl
+
+/-- Let `N` be a normal closed subgroup of an affine group `G`, and suppose that the functions
+invariant under `N` form a Hopf algebra by the flatness assumptions, for instance over a field; it
+represents the quotient `G/N`. A closed subgroup `L` is a complement of `N` exactly when
+`L → G → G/N` is an isomorphism. -/
+theorem isComplement_iff_isIso_coinvariantsι_comp_mkQuotient {H : CommHopfAlgCat.{u} R}
+    {I J : HopfIdeal R H} [Module.Flat R H] [Module.Flat R I.coinvariants]
+    [Module.Flat R (H ⧸ Subalgebra.toSubmodule I.coinvariants)] (hI : I.IsNormal) :
+    I.IsComplement J ↔
+      IsIso (CommHopfAlgCat.coinvariantsι hI ≫ CommHopfAlgCat.mkQuotient H J) := by
+  rw [isComplement_iff, ConcreteCategory.isIso_iff_bijective]
+  refine iff_of_eq (congrArg Function.Bijective (funext fun x ↦ ?_))
+  simp [CommHopfAlgCat.hopfSubalgebraι_apply hI.isHopfSubalgebra_coinvariants]
 
 /-- The whole group is a complement of the trivial subgroup. -/
 theorem isComplement_augmentation_bot : (augmentation R H).IsComplement ⊥ := by
