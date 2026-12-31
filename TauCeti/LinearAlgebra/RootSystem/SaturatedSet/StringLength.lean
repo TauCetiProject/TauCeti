@@ -102,29 +102,13 @@ theorem Equiv.saturatedStringLength_weightEquiv_map (μ x : M) (i : ι) :
   simp only [saturatedStringLength, h, ← map_nsmul, ← map_sub, ← e.image_saturatedSet,
     e.weightEquiv.injective.mem_set_image]
 
-/-- The transport of the dual base along the flip of an equivalence. -/
-private theorem Equiv.flip_map_map_flip (e : P.Equiv Q) : (b.map e).flip.map e.flip = b.flip := by
-  classical
-  refine Base.ext (Finset.ext fun i ↦ ?_)
-  simp [Base.support_map_eq]
-
-/-- An equivalence `e` of root pairings acts contravariantly on coweights. A coweight of the target
-lies in a saturated set of coweights exactly when its image does. -/
-@[simp]
-theorem Equiv.coweightMap_mem_saturatedSet_flip_iff {μ y : N₂} :
-    e.coweightMap y ∈ P.flip.saturatedSet b.flip (e.coweightMap μ) ↔
-      y ∈ Q.flip.saturatedSet (b.map e).flip μ := by
-  have h := congr(e.flip.weightEquiv y ∈ $(e.flip.image_saturatedSet (b := (b.map e).flip) μ))
-  rw [e.flip.weightEquiv.injective.mem_set_image, e.flip_map_map_flip] at h
-  simpa using h.symm
-
 /-- **An equivalence of root pairings preserves the string lengths of coweights.** -/
 @[simp]
 theorem Equiv.saturatedStringLength_flip_coweightMap (μ y : N₂) (i : ι) :
     P.flip.saturatedStringLength b.flip (e.coweightMap μ) (e.coweightMap y) i =
       Q.flip.saturatedStringLength (b.map e).flip μ y (e.indexEquiv i) := by
   have h := e.flip.saturatedStringLength_weightEquiv_map (b := (b.map e).flip) μ y (e.indexEquiv i)
-  rw [e.flip_map_map_flip] at h
+  rw [Base.flip_map_map_flip] at h
   simpa using h
 
 end Equiv

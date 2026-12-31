@@ -23,7 +23,8 @@ particular its vectors are tangent to `S_μ` at `t^y`.
 
 Two facts about `S_μ` are used. It contains the affine root curves through `t^y` which are bounded
 by `μ`. It is stable under the root groups, regarded as groups of constant loops. For the second
-fact no condition on the positive loop group is needed, because the coordinate ring of `𝔾ₐ` is free.
+fact no condition on the positive loop group is needed, because the coordinate ring of `𝔾ₐ` is free
+(`TauCeti.HopfAlgebra.isConstantLoopStable_positiveLoopOrbitClosure_of_projective`).
 So there is no assumption on the commutative ring `k`, and in particular none on its characteristic.
 
 The subfunctor `Gr_{≤μ}` of `TauCeti.SplitMaximalTorus.schubertSubfunctor` is defined by its points
@@ -35,8 +36,6 @@ for `S_μ` do not follow from them, because curves in `Gr_{≤μ}` are not known
 
 All names are in the namespace `TauCeti.SplitMaximalTorus.RootGroups`.
 
-* `isConstantLoopStable_rootHom_positiveLoopOrbitClosure`: the closure of the orbit of a loop is
-  stable under the root groups.
 * `single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan_positiveLoopOrbitClosure`: the
   vector `t⁻ⁿ H_i` lies in the curve span of `S_μ` at `t^y`, for every `y` in the saturated set of
   `μ` and every root `α_i`, if `n` is at most the string lengths of `y` in the directions `±α_i`.
@@ -68,13 +67,6 @@ variable {ι : Type v} {Y : Type w} [AddCommGroup Y]
 variable {T : SplitMaximalTorus k H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
   (D : T.RootGroups P)
 
-/-- The closure of the orbit of a loop is stable under the root groups, regarded as groups of
-constant loops. -/
-theorem isConstantLoopStable_rootHom_positiveLoopOrbitClosure (i : ι)
-    (x : WithConv (H →ₐ[k] k⸨X⸩)) :
-    IsConstantLoopStable (D.rootHom i).hom (positiveLoopOrbitClosure x) :=
-  isConstantLoopStable_positiveLoopOrbitClosure_of_projective _ x
-
 include D
 
 variable [Finite ι] {b : P.Base} {μ y : Y}
@@ -90,17 +82,12 @@ theorem single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan_positi
     (HahnSeries.single (-n) a : k⸨X⸩) •
         Derivation.mapValue (Algebra.ofId k k⸨X⸩) (T.corootVector P i) ∈
       loopGrassmannianCurveTangentSpan (positiveLoopOrbitClosure (loopPoint k (T.cocharacter P μ)))
-        (loopGrassmannianClass (loopPoint k (T.cocharacter P y))) := by
-  -- The two string lengths differ by `⟨α_i, y⟩`.
-  have hk : (P.flip.saturatedStringLength b.flip μ y i : ℤ) = P.toLinearMap (P.root i) y +
-      P.flip.saturatedStringLength b.flip μ y (P.reflectionPerm i i) := by
-    simpa only [flip_reflectionPerm] using
-      saturatedStringLength_eq_add_reflectionPerm_self hy (by simp)
-  exact D.single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan
-    (D.isConstantLoopStable_rootHom_positiveLoopOrbitClosure i _)
-    (D.isConstantLoopStable_rootHom_positiveLoopOrbitClosure (P.reflectionPerm i i) _)
-    (D.range_affineRootCurve_le_positiveLoopOrbitClosure hy (by omega))
-    (D.range_affineRootCurve_le_positiveLoopOrbitClosure hy (by omega)) a
+        (loopGrassmannianClass (loopPoint k (T.cocharacter P y))) :=
+  D.single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan_of_le_saturatedStringLength
+    (isConstantLoopStable_positiveLoopOrbitClosure_of_projective _ _)
+    (isConstantLoopStable_positiveLoopOrbitClosure_of_projective _ _)
+    (fun _ ↦ D.range_affineRootCurve_le_positiveLoopOrbitClosure hy)
+    (fun _ ↦ D.range_affineRootCurve_le_positiveLoopOrbitClosure hy) hn hn' a
 
 /-- **The submodule `C^cur_{y,μ}` lies in the curve span of the affine Schubert variety.** If `y` is
 a dominant coweight, then `C^cur_{y,μ}` lies in the span of the derivatives of formal curves in the
@@ -109,13 +96,10 @@ theorem cartanCurveTangentSpan_le_loopGrassmannianCurveTangentSpan_positiveLoopO
     (hy : y ∈ dominantChamber P.flip b.flip) :
     T.cartanCurveTangentSpan b μ y ≤
       loopGrassmannianCurveTangentSpan (positiveLoopOrbitClosure (loopPoint k (T.cocharacter P μ)))
-        (loopGrassmannianClass (loopPoint k (T.cocharacter P y))) := by
-  by_cases hmem : y ∈ P.flip.saturatedSet b.flip μ
-  · exact D.cartanCurveTangentSpan_le_loopGrassmannianCurveTangentSpan
-      (fun _ _ ↦ D.isConstantLoopStable_rootHom_positiveLoopOrbitClosure _ _)
-      (fun _ _ _ ↦ D.range_affineRootCurve_le_positiveLoopOrbitClosure hmem)
-      (fun _ _ _ ↦ D.range_affineRootCurve_le_positiveLoopOrbitClosure hmem) hy
-  · rw [cartanCurveTangentSpan_eq_bot_of_notMem_saturatedSet hy hmem]
-    exact bot_le
+        (loopGrassmannianClass (loopPoint k (T.cocharacter P y))) :=
+  D.cartanCurveTangentSpan_le_loopGrassmannianCurveTangentSpan
+    (fun _ _ ↦ isConstantLoopStable_positiveLoopOrbitClosure_of_projective _ _)
+    (fun hmem _ _ _ ↦ D.range_affineRootCurve_le_positiveLoopOrbitClosure hmem)
+    (fun hmem _ _ _ ↦ D.range_affineRootCurve_le_positiveLoopOrbitClosure hmem) hy
 
 end TauCeti.SplitMaximalTorus.RootGroups

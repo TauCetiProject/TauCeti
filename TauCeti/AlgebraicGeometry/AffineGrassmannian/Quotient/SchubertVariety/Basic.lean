@@ -184,19 +184,11 @@ theorem isConstantLoopStable_positiveLoopOrbitClosure_of_projective {K : Type u}
     (fun A φ z hz ↦ positiveLoopOrbit_le_positiveLoopOrbitClosure x _ (hst (toConv φ) z hz))
     p.ofConv hy
   -- Constant loops are natural in the coefficient algebra.
-  have hf : (HahnSeries.mapAlgHom (Γ := ℤ) f.hom).comp (IsScalarTower.toAlgHom k A A⸨X⸩) =
-      (IsScalarTower.toAlgHom k C C⸨X⸩).comp f.hom := by
-    ext a : 1
-    simp [HahnSeries.algebraMap_apply]
-  have hπ : AlgHom.mapValue f.hom (BialgHom.mapDomain π (toConv φ)) =
-      BialgHom.mapDomain π (toConv (f.hom.comp φ)) := by
-    rw [← ofConv_toConv φ, ← AlgHom.mapValue_apply, toConv_ofConv]
-    exact (DFunLike.congr_fun (BialgHom.mapValue_mapDomain π f.hom) (toConv φ)).symm
   have h := loopGrassmannianMapValue_smul f.hom (AlgHom.mapValue (IsScalarTower.toAlgHom k A A⸨X⸩)
     (BialgHom.mapDomain π (toConv φ))) z
-  rw [AlgHom.mapValue_mapValue, hf, ← AlgHom.mapValue_mapValue, hπ, loopGrassmannianMapValue_def,
+  rwa [mapValue_mapAlgHom_mapValue_toAlgHom, ← BialgHom.mapDomain_mapValue_apply π f.hom,
+    AlgHom.mapValue_apply f.hom, ofConv_toConv, loopGrassmannianMapValue_def,
     loopGrassmannianMapValue_def] at h
-  exact h
 
 variable [Module.Projective k (positiveLoopHopfAlgebra k H)]
 

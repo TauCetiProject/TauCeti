@@ -196,15 +196,8 @@ theorem cartanCurveTangentSpan_le_adTangentValuedIn :
     T.cartanCurveTangentSpan b μ y ≤ Bialgebra.adTangentValuedIn (loopPoint k (T.cocharacter P y))
       (LaurentSeries.principalPartSubmodule k k 0) := by
   refine cartanCurveTangentSpan_le_iff.mpr fun i _ n hn _ ↦ ?_
-  -- The loop `t^y` has values in `T`, which acts trivially on `H_i`.
-  rw [Bialgebra.mem_adTangentValuedIn_iff, cocharacter_def,
-    ← BialgHom.mapDomain_loopPoint_cocharacter_id, ← map_inv, ← Derivation.adRepresentation_apply,
-    map_smul, Derivation.adRepresentation_apply, adDerivation_mapDomain_mapValue_corootVector,
-    Bialgebra.mem_tangentValuedIn_iff]
-  intro h
-  rw [← IsScalarTower.toAlgHom_eq_ofId, Derivation.algEquivSelf_single_smul_mapValue_toAlgHom_apply,
-    LaurentSeries.single_mem_principalPartSubmodule_iff]
-  exact .inr (by omega)
+  exact T.single_smul_corootVector_mem_adTangentValuedIn P y i (fun c ↦
+    LaurentSeries.single_mem_principalPartSubmodule_iff.mpr (.inr (by omega))) 1
 
 /-- For `y = μ` there are no Cartan directions. -/
 @[simp]
@@ -344,16 +337,18 @@ variable (D : T.RootGroups P)
 
 /-- **The Cartan directions lie in the curve span.** Let `Z` be a subfunctor of `Gr_G` which is
 stable under the root groups `x_{-i}` for the simple roots `α_i`, regarded as groups of constant
-loops. Let `y` be a dominant coweight, and assume that `Z` contains the affine root curves
-`a ↦ t^y x_i(t⁻ʲ a)` and `a ↦ t^y x_{-i}(t⁻ʲ a)` for the simple roots `α_i` and all `j` up to the
-string length of `y` in the direction `α_i` and `-α_i`, respectively. Then `C^cur_{y,μ}` lies
-in the span of the derivatives of formal curves in `Z` through `t^y`. -/
+loops. Let `y` be a dominant coweight. If `y` lies in the saturated set of `μ`, assume that `Z`
+contains the affine root curves `a ↦ t^y x_i(t⁻ʲ a)` and `a ↦ t^y x_{-i}(t⁻ʲ a)` for the simple
+roots `α_i` and all `j` up to the string length of `y` in the direction `α_i` and `-α_i`,
+respectively. Then `C^cur_{y,μ}` lies in the span of the derivatives of formal curves in `Z` through
+`t^y`. -/
 theorem cartanCurveTangentSpan_le_loopGrassmannianCurveTangentSpan
     {Z : Subfunctor (loopGrassmannian k H).obj}
     (hZ : ∀ i ∈ b.support, IsConstantLoopStable (D.rootHom (P.reflectionPerm i i)).hom Z)
-    (hcurve : ∀ i ∈ b.support, ∀ j : ℤ, j ≤ P.flip.saturatedStringLength b.flip μ y i →
-      Subfunctor.range (D.affineRootCurve y i j) ≤ Z)
-    (hcurve' : ∀ i ∈ b.support, ∀ j : ℤ,
+    (hcurve : y ∈ P.flip.saturatedSet b.flip μ → ∀ i ∈ b.support, ∀ j : ℤ,
+      j ≤ P.flip.saturatedStringLength b.flip μ y i →
+        Subfunctor.range (D.affineRootCurve y i j) ≤ Z)
+    (hcurve' : y ∈ P.flip.saturatedSet b.flip μ → ∀ i ∈ b.support, ∀ j : ℤ,
       j ≤ P.flip.saturatedStringLength b.flip μ y (P.reflectionPerm i i) →
         Subfunctor.range (D.affineRootCurve y (P.reflectionPerm i i) j) ≤ Z)
     (hy : y ∈ dominantChamber P.flip b.flip) :
@@ -363,12 +358,11 @@ theorem cartanCurveTangentSpan_le_loopGrassmannianCurveTangentSpan
   · refine cartanCurveTangentSpan_le_iff.mpr fun i hi n _ hn ↦ ?_
     have hy : 0 ≤ P.toLinearMap (P.root i) y := (mem_dominantChamber_flip_iff P b y).mp hy i hi
     -- The two string lengths differ by `⟨α_i, y⟩`.
-    have hk : (P.flip.saturatedStringLength b.flip μ y i : ℤ) = P.toLinearMap (P.root i) y +
-        P.flip.saturatedStringLength b.flip μ y (P.reflectionPerm i i) := by
-      simpa only [flip_reflectionPerm] using
-        saturatedStringLength_eq_add_reflectionPerm_self hmem (by simp)
+    have hk := saturatedStringLength_eq_add_reflectionPerm_self hmem (i := i)
+      (m := P.toLinearMap (P.root i) y) (by simp)
+    rw [flip_reflectionPerm] at hk
     exact D.single_neg_smul_corootVector_mem_loopGrassmannianCurveTangentSpan_of_nonneg (hZ i hi) hy
-      (hcurve i hi _ (by omega)) (hcurve' i hi _ (by omega)) 1
+      (hcurve hmem i hi _ (by omega)) (hcurve' hmem i hi _ (by omega)) 1
   · rw [cartanCurveTangentSpan_eq_bot_of_notMem_saturatedSet hy hmem]
     exact bot_le
 
@@ -378,14 +372,11 @@ in the span of the derivatives of formal curves in `Gr_{≤μ}` through `t^y`. -
 theorem cartanCurveTangentSpan_le_loopGrassmannianCurveTangentSpan_schubertSubfunctor
     (hy : y ∈ dominantChamber P.flip b.flip) :
     T.cartanCurveTangentSpan b μ y ≤ loopGrassmannianCurveTangentSpan (T.schubertSubfunctor b μ)
-      (loopGrassmannianClass (loopPoint k (T.cocharacter P y))) := by
-  by_cases hmem : y ∈ P.flip.saturatedSet b.flip μ
-  · exact D.cartanCurveTangentSpan_le_loopGrassmannianCurveTangentSpan
-      (fun _ _ ↦ T.isConstantLoopStable_schubertSubfunctor b μ _)
-      (fun _ _ _ ↦ D.range_affineRootCurve_le_schubertSubfunctor hmem)
-      (fun _ _ _ ↦ D.range_affineRootCurve_le_schubertSubfunctor hmem) hy
-  · rw [cartanCurveTangentSpan_eq_bot_of_notMem_saturatedSet hy hmem]
-    exact bot_le
+      (loopGrassmannianClass (loopPoint k (T.cocharacter P y))) :=
+  D.cartanCurveTangentSpan_le_loopGrassmannianCurveTangentSpan
+    (fun _ _ ↦ T.isConstantLoopStable_schubertSubfunctor b μ _)
+    (fun hmem _ _ _ ↦ D.range_affineRootCurve_le_schubertSubfunctor hmem)
+    (fun hmem _ _ _ ↦ D.range_affineRootCurve_le_schubertSubfunctor hmem) hy
 
 end RootGroups
 
