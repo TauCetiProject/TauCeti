@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import TauCeti.Analysis.Complex.Pompeiu.Pointwise
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.Tactic.TypeStar
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Basic.Real.ConjExponents
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
@@ -23,6 +25,10 @@ under Mathlib's integral convention. The two integrands can differ by an integra
 even when each is nonintegrable, in which case both integrals are zero. A noncomplete codomain
 also gives zero integrals under the native convention.
 
+Since the exponent `1 - 2 / p` is less than one, the curves `z ↦ z + b + T g z` leave every bounded
+set as `z → ∞`, uniformly for `g` in a bounded set of `Lᵖ` with `T g 0` bounded
+(`TauCeti.exists_forall_lt_norm_add_cauchyTransform`).
+
 ## References
 
 * Li and Zhong, Lemma 11.2, as formalized in
@@ -31,7 +37,7 @@ also gives zero integrals under the native convention.
 
 public noncomputable section
 
-open MeasureTheory Function
+open MeasureTheory Function Filter
 open scoped ENNReal
 
 namespace TauCeti
@@ -82,5 +88,33 @@ theorem exists_nonneg_norm_cauchyTransform_sub_le {p : ℝ} (hp : 2 < p) :
   simp only [ENNReal.toReal_mul, ENNReal.toReal_ofReal hpq.symm.nonneg, hexp,
     ENNReal.toReal_ofReal (Real.rpow_nonneg (norm_nonneg _) _), toReal_eLpNorm, ← hK]
   ring
+
+/-- The curves `z + b + T g`, with `g` in a bounded set of `Lᵖ`, `p > 2`, and `T g 0` bounded, leave
+every bounded set uniformly as `z → ∞`. -/
+theorem exists_forall_lt_norm_add_cauchyTransform {p : ℝ} (hp : 2 < p) (b : ℂ) (M ρ : ℝ) :
+    ∃ R : ℝ, ∀ g : ℂ → ℂ, ∀ hg : MemLp g (ENNReal.ofReal p) volume,
+      ‖hg.toLp g‖ ≤ M → ‖cauchyTransform g 0‖ ≤ M → ∀ z, R ≤ ‖z‖ →
+        ρ < ‖z + b + cauchyTransform g z‖ := by
+  obtain ⟨C, hC0, hC⟩ := exists_nonneg_norm_cauchyTransform_sub_le hp
+  have hp0 : 0 < 2 / p := by positivity
+  obtain ⟨R, hR⟩ := eventually_atTop.1 ((eventually_const_mul_rpow_le_rpow
+    (by linarith : 1 - 2 / p < 1) (2 * (C * M))).and (eventually_gt_atTop (2 * (ρ + ‖b‖ + M))))
+  refine ⟨R, fun g hg hgM hg0 z hz ↦ ?_⟩
+  have h1 := hC hg z 0
+  have h2 : lpNorm g (ENNReal.ofReal p) volume ≤ M := by
+    rwa [← toReal_eLpNorm, ← Lp.norm_toLp g hg]
+  have h3 : ‖cauchyTransform g z - cauchyTransform g 0‖ ≤ C * M * ‖z‖ ^ (1 - 2 / p) := by
+    rw [sub_zero] at h1
+    exact h1.trans (by gcongr)
+  obtain ⟨h4, h5⟩ := hR ‖z‖ hz
+  rw [Real.rpow_one, mul_assoc] at h4
+  have h6 : ‖z‖ ≤ ‖z + b + cauchyTransform g z‖ + ‖b‖ + ‖cauchyTransform g 0‖ +
+      ‖cauchyTransform g z - cauchyTransform g 0‖ := by
+    calc ‖z‖ = ‖(z + b + cauchyTransform g z) - b - cauchyTransform g 0 -
+          (cauchyTransform g z - cauchyTransform g 0)‖ := by congr 1; ring
+      _ ≤ _ := (norm_sub_le _ _).trans (by
+          gcongr
+          exact (norm_sub_le _ _).trans (by gcongr; exact norm_sub_le _ _))
+  linarith
 
 end TauCeti

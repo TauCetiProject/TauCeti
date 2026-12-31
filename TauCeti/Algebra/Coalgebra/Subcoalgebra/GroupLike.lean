@@ -26,10 +26,11 @@ equivalence and preserved by surjective coalgebra morphisms
 (`CoalgHom.groupLikeSetSpan_eq_top_of_surjective`). Over a domain the group-like elements of a
 torsion-free coalgebra are linearly independent, so they then form a basis, `groupLikeBasis`. Its
 coordinates identify the coalgebra with the diagonal coalgebra on its group-like elements
-(`groupLikeBasisCoalgEquiv`), so an element primitive relative to a group-like element is zero
-(`eq_zero_of_groupLikeSetSpan_eq_top_of_comul_eq_tmul_add_tmul`), and a crossed homomorphism to the
-additive group is a coboundary
-(`exists_eq_smul_sub_of_groupLikeSetSpan_eq_top_of_comul_eq_tmul_add_tmul`).
+(`groupLikeBasisCoalgEquiv`). In such a coalgebra, an element primitive relative to a group-like
+element is zero (`eq_zero_of_groupLikeSetSpan_eq_top_of_comul_eq_tmul_add_tmul`), and an `x` with
+`Δ x = x ⊗ g + γ ⊗ x` for a group-like `g` is a multiple of `g - γ`
+(`exists_eq_smul_sub_of_groupLikeSetSpan_eq_top_of_comul_eq_tmul_add_tmul`), the algebraic form of
+the statement that crossed homomorphisms from a diagonalizable group to `𝔾ₐ` are coboundaries.
 
 ## References
 
@@ -252,9 +253,9 @@ theorem groupLikeBasisCoalgEquiv_symm_apply
 
 /-- **Crossed homomorphisms from a diagonalizable group to `𝔾ₐ` are coboundaries.** Over a domain,
 if the group-like elements span a torsion-free coalgebra `D`, `g` is group-like, and
-`Δ x = x ⊗ g + γ ⊗ x`, then `x` is a multiple of `g - γ`. When `D` is the coordinate algebra of a
-diagonalizable group and `g = 1`, such an `x` is a crossed homomorphism to `𝔾ₐ` twisted by the
-character `γ`. -/
+`Δ x = x ⊗ g + γ ⊗ x`, then `x` is a multiple of `g - γ`; the element `γ` need not be group-like.
+When `D` is the coordinate algebra of a diagonalizable group, `g = 1` and `γ` is group-like, such an
+`x` is a crossed homomorphism to `𝔾ₐ` twisted by the character `γ`. -/
 theorem exists_eq_smul_sub_of_groupLikeSetSpan_eq_top_of_comul_eq_tmul_add_tmul
     (h : groupLikeSetSpan (R := S) (C := D) Set.univ = ⊤) (g : GroupLike S D) {γ x : D}
     (hx : Coalgebra.comul (R := S) x = x ⊗ₜ[S] g.val + γ ⊗ₜ[S] x) :
