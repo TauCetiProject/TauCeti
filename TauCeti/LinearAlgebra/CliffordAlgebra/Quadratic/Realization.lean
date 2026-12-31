@@ -65,7 +65,7 @@ private noncomputable def exteriorSquareEquivSkewAdjointPolar
         ext x y
         exact LinearMap.BilinForm.toDual_def hB
       exact heq ▸ (B.toDual hB).bijective)
-    Q.isSymm_polarBilin (isUnit_of_invertible (2 : K)).isRegular.left
+    Q.isSymm_polarBilin
 
 private theorem ι_exteriorSquareEquivSkewAdjoint_apply
     (Q : QuadraticForm K V) (hQ : Q.Nondegenerate) (z : ⋀[K]^2 V) (x : V) :

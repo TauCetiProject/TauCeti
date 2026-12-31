@@ -763,14 +763,14 @@ endomorphisms for the inner product, whose sign is chosen to match the Clifford 
 theorem twoVectorContraction_eq_neg_exteriorSquareEquivSkewAdjoint (F : ⋀[ℝ]^2 V) :
     twoVectorContraction F =
       -(LinearMap.BilinForm.exteriorSquareEquivSkewAdjoint (innerₗ V) bijective_innerₗ
-        isSymm_innerₗ (IsRegular.of_ne_zero two_ne_zero).left F : Module.End ℝ V) := by
+        isSymm_innerₗ F : Module.End ℝ V) := by
   let : LieRing (Module.End ℝ V) := LieRing.ofAssociativeRing
   let : LieAlgebra ℝ (Module.End ℝ V) := LieAlgebra.ofAssociativeAlgebra
   -- Both sides are linear in `F`, so it suffices to compare them on pure wedges.
   have key : (twoVectorContractionₗ : ⋀[ℝ]^2 V →ₗ[ℝ] Module.End ℝ V) =
       -((skewAdjointLieSubalgebra (innerₗ V)).toSubmodule.subtype ∘ₗ
         (LinearMap.BilinForm.exteriorSquareEquivSkewAdjoint (innerₗ V) bijective_innerₗ
-          isSymm_innerₗ (IsRegular.of_ne_zero two_ne_zero).left).toLinearMap) := by
+          isSymm_innerₗ).toLinearMap) := by
     refine linearMap_ext_ιMulti_two fun a b ↦ ?_
     ext u
     simp [real_inner_comm u]
@@ -790,7 +790,7 @@ theorem twoVectorContraction_injective :
     simp
   have h0 : X₀ = 0 := by
     refine (LinearMap.BilinForm.exteriorSquareEquivSkewAdjoint (innerₗ W) bijective_innerₗ
-      isSymm_innerₗ (IsRegular.of_ne_zero two_ne_zero).left).injective (Subtype.ext ?_)
+      isSymm_innerₗ).injective (Subtype.ext ?_)
     rw [← neg_inj, ← twoVectorContraction_eq_neg_exteriorSquareEquivSkewAdjoint, hX₀]
     simp
   simp [h0]

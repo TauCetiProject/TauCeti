@@ -40,7 +40,7 @@ space of dimension `n (n - 1) / 2`. -/
 theorem finrank_skewAdjoint_continuousLinearMap :
     finrank ℝ (skewAdjoint.submodule ℝ (E →L[ℝ] E)) = (finrank ℝ E).choose 2 := by
   rw [← LinearMap.BilinForm.finrank_skewAdjointSubmodule (bijective_innerₗ (E := E))
-      (isSymm_innerₗ (E := E)) (IsRegular.of_ne_zero two_ne_zero).left,
+      (isSymm_innerₗ (E := E)),
     ← skewAdjointLieSubalgebra_toSubmodule, ← skewAdjoint.toSubmodule_lieSubalgebra]
   -- A Lie subalgebra and its underlying submodule have the same elements and module structure.
   exact (ContinuousLinearMap.skewAdjointLieSubalgebraInnerₗEquiv E).toLinearEquiv.finrank_eq
