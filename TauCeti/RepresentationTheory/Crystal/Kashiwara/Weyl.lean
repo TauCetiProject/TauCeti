@@ -34,8 +34,9 @@ element `b`, the element `f₂ f₂ f₁ b` is at an end of each of its strings,
 * `TauCeti.KashiwaraCrystal.IsSeminormal.ε_eq_zero_or_φ_eq_zero`: elements of weight in the Weyl
   orbit of the highest weight are at an end of each of their strings.
 * `TauCeti.KashiwaraCrystal.wt_eq_reflection_of_iterate_f_eq_some`,
-  `TauCeti.KashiwaraCrystal.wt_eq_reflection_of_iterate_e_eq_some`: the ends of an `i`-string have
-  weights exchanged by `sᵢ`.
+  `TauCeti.KashiwaraCrystal.wt_eq_reflection_of_iterate_e_eq_some`: if `εᵢ x = 0` and `φᵢ x = p`,
+  then `fᵢᵖ x`, when defined, has weight `sᵢ (wt x)`, and similarly with `eᵢ`. So in a seminormal
+  crystal the ends of an `i`-string have weights exchanged by `sᵢ`.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.exists_wt_eq_weightAction_of_iterate_f_eq_some`,
   `TauCeti.KashiwaraCrystal.IsSeminormal.exists_wt_eq_weightAction_of_iterate_e_eq_some`: in a
   seminormal crystal with all weights in `λ - Q₊`, the lower and upper ends of the strings through
@@ -73,8 +74,8 @@ theorem wt_eq_reflection_of_iterate_e_eq_some {i : ι} {x y : B} {p : ℕ} (hφ 
   simpa [map_neg] using wt_eq_reflection_of_iterate_f_eq_some (c := c.dual) (i := i) (x := x)
     (y := y) (by simpa using hφ) (by simpa using hε) (by simpa using h)
 
-/-- If `x` is at an end of its `i`-string and `φᵢ x = p`, then `fᵢᵖ x` has the weight of `x` or its
-reflection. -/
+/-- If `εᵢ x = 0` or `φᵢ x = 0`, and `φᵢ x = p`, then `fᵢᵖ x`, when defined, has the weight of `x`
+or its reflection. -/
 private theorem wt_eq_or_eq_reflection_of_iterate_f_eq_some {i : ι} {x y : B} {p : ℕ}
     (hx : c.ε i x = 0 ∨ c.φ i x = 0) (hφ : c.φ i x = p) (h : Option.iterate (c.f i) p x = some y) :
     c.wt y = c.wt x ∨ c.wt y = D.reflection i (c.wt x) := by
@@ -84,23 +85,13 @@ private theorem wt_eq_or_eq_reflection_of_iterate_f_eq_some {i : ι} {x y : B} {
     obtain rfl : x = y := by simpa using h
     exact Or.inl rfl
 
-/-- If `x` is at an end of its `i`-string and `εᵢ x = p`, then `eᵢᵖ x` has the weight of `x` or its
-reflection. -/
+/-- If `εᵢ x = 0` or `φᵢ x = 0`, and `εᵢ x = p`, then `eᵢᵖ x`, when defined, has the weight of `x`
+or its reflection. -/
 private theorem wt_eq_or_eq_reflection_of_iterate_e_eq_some {i : ι} {x y : B} {p : ℕ}
     (hx : c.ε i x = 0 ∨ c.φ i x = 0) (hε : c.ε i x = p) (h : Option.iterate (c.e i) p x = some y) :
     c.wt y = c.wt x ∨ c.wt y = D.reflection i (c.wt x) := by
   simpa [map_neg] using wt_eq_or_eq_reflection_of_iterate_f_eq_some (c := c.dual) (i := i) (x := x)
     (y := y) (by simpa using hx.symm) (by simpa using hε) (by simpa using h)
-
-/-- The Weyl orbit of `λ` contains the reflections of its elements. -/
-private theorem exists_eq_weightAction_of_eq_or_eq_reflection [DecidableEq ι] {lam μ ν : X} {i : ι}
-    (hμ : ∃ w : D.weylGroup, μ = D.weightAction w lam) (h : ν = μ ∨ ν = D.reflection i μ) :
-    ∃ w : D.weylGroup, ν = D.weightAction w lam := by
-  obtain ⟨w, rfl⟩ := hμ
-  rcases h with rfl | rfl
-  · exact ⟨w, rfl⟩
-  · exact ⟨D.weylCoxeterSystem.simple i * w, by
-      rw [map_mul, mul_apply_eq_comp, D.weightAction_weylCoxeterSystem_simple]⟩
 
 namespace IsSeminormal
 
@@ -175,8 +166,10 @@ theorem exists_wt_eq_weightAction_of_iterate_f_eq_some {lam : X}
     (h : Option.iterate (c.f i) p x = some y) :
     ∃ w : D.weylGroup, c.wt y = D.weightAction w lam := by
   obtain ⟨_, hw⟩ := id hx
-  exact exists_eq_weightAction_of_eq_or_eq_reflection hx
-    (wt_eq_or_eq_reflection_of_iterate_f_eq_some (hc.ε_eq_zero_or_φ_eq_zero hle hw i) hφ h)
+  rcases wt_eq_or_eq_reflection_of_iterate_f_eq_some (hc.ε_eq_zero_or_φ_eq_zero hle hw i) hφ h
+    with h | h
+  · exact h ▸ hx
+  · exact h ▸ D.exists_reflection_eq_weightAction hx i
 
 /-- In a seminormal crystal all of whose weights lie in `λ - Q₊`, let the weight of `x` be in the
 Weyl orbit of `λ`. If `εᵢ x = p` and `eᵢᵖ x = y`, then the weight of `y` is in the Weyl orbit of
@@ -187,8 +180,10 @@ theorem exists_wt_eq_weightAction_of_iterate_e_eq_some {lam : X}
     (h : Option.iterate (c.e i) p x = some y) :
     ∃ w : D.weylGroup, c.wt y = D.weightAction w lam := by
   obtain ⟨_, hw⟩ := id hx
-  exact exists_eq_weightAction_of_eq_or_eq_reflection hx
-    (wt_eq_or_eq_reflection_of_iterate_e_eq_some (hc.ε_eq_zero_or_φ_eq_zero hle hw i) hε h)
+  rcases wt_eq_or_eq_reflection_of_iterate_e_eq_some (hc.ε_eq_zero_or_φ_eq_zero hle hw i) hε h
+    with h | h
+  · exact h ▸ hx
+  · exact h ▸ D.exists_reflection_eq_weightAction hx i
 
 end IsSeminormal
 

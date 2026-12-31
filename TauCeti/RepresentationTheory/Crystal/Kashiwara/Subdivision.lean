@@ -13,18 +13,20 @@ import TauCeti.RepresentationTheory.Crystal.Kashiwara.Tensor.String
 /-!
 # Subdivision of lists of elements at the ends of their strings
 
-Let `B` be a crystal over a Cartan datum, `i` an index and `E` a set of elements of `B` that are at
-an end of their `i`-strings: `εᵢ u = 0` or `φᵢ u = 0` for all `u` in `E`. An example is the set of
-the elements with weight in the Weyl orbit of `λ`, in a seminormal crystal with all weights in
-`λ - Q₊`, where `Q₊` is the set of natural combinations of the simple roots
+Let `B` be a crystal over a Cartan datum, `i` an index and `E` a set of elements of `B` such that
+`εᵢ u = 0` or `φᵢ u = 0` for all `u` in `E`. In a seminormal crystal this means that the elements of
+`E` are at an end of their `i`-strings. An example is the set of the elements with weight in the
+Weyl orbit of `λ`, in a seminormal crystal with all weights in `λ - Q₊`, where `Q₊` is the set of
+natural combinations of the simple roots
 (`TauCeti.KashiwaraCrystal.IsSeminormal.ε_eq_zero_or_φ_eq_zero`).
 
 This file describes the powers of `fᵢ` between lists with entries in `E`, in the crystal of lists
 (`TauCeti.KashiwaraCrystal.list`).
 
 * Let `0 ≤ εᵢ` on `E`, as in a seminormal crystal. If `fᵢⁿ l = l'` for two such lists, then `fᵢⁿ`
-  leaves each entry of `l` unchanged or moves it to the lower end of its string. So a map that
-  preserves weights, `εᵢ` and lower ends of strings on `E` is compatible with `fᵢⁿ` on such lists.
+  leaves each entry `u` of `l` unchanged or applies `fᵢᵖ` to it, for `p = φᵢ u`. So a map `ψ` that
+  preserves weights and `εᵢ` on `E` is compatible with `fᵢⁿ` on such lists, if `fᵢᵖ (ψ u) = ψ v`
+  whenever `u` and `v` are in `E`, `φᵢ u = p` and `fᵢᵖ u = v`.
 * Let `B` be seminormal and let `E` contain the lower ends of the `i`-strings through its elements.
   If `k` is a multiple of the lengths of the strings through the entries of `l`, then `fᵢ^(nk)`
   carries the list `l` with every entry repeated `k` times to a list with entries in `E`, when it is
@@ -41,8 +43,10 @@ piecewise linear paths.
   maps compatible with whole strings are compatible with powers of the root operators on lists.
 * `TauCeti.KashiwaraCrystal.list_ε_flatMap_replicate`,
   `TauCeti.KashiwaraCrystal.list_φ_flatMap_replicate`: repeating every entry `k` times multiplies
-  `εᵢ` and `φᵢ` by `k`, if the entries are at an end of their `i`-strings and have `0 ≤ εᵢ` and
-  `0 ≤ φᵢ`.
+  `εᵢ` and `φᵢ` by `k`, if the entries have `0 ≤ εᵢ`, and `εᵢ = 0` or `φᵢ = 0`.
+* `TauCeti.KashiwaraCrystal.iterate_list_f_replicate`,
+  `TauCeti.KashiwaraCrystal.iterate_list_e_replicate`: the powers of `fᵢ` and `eᵢ` that move some
+  entries of a list of equal elements from one end of a string of length `p` to the other.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.mem_of_iterate_list_f_flatMap_replicate`,
   `TauCeti.KashiwaraCrystal.IsSeminormal.mem_of_iterate_list_e_flatMap_replicate`: subdivision.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.exists_wt_eq_weightAction_of_iterate_list_f`,
@@ -68,40 +72,7 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι 
 
 section Map
 
-variable {ψ : B → B'} {l : List B}
-
-/-- A map that preserves the weights of the entries of a list preserves the weight of the list. -/
-theorem list_wt_map (hwt : ∀ u ∈ l, d.wt (ψ u) = c.wt u) : d.list.wt (l.map ψ) = c.list.wt l := by
-  rw [list_wt, list_wt, List.map_map]
-  exact congrArg List.sum (List.map_congr_left hwt)
-
-/-- A map that preserves the weights and the values of `εᵢ` of the entries of a list preserves `εᵢ`
-of the list. -/
-theorem list_ε_map (hwt : ∀ u ∈ l, d.wt (ψ u) = c.wt u) (hε : ∀ u ∈ l, d.ε i (ψ u) = c.ε i u) :
-    d.list.ε i (l.map ψ) = c.list.ε i l := by
-  induction l with
-  | nil => simp
-  | cons u l ih =>
-    rw [List.forall_mem_cons] at hwt hε
-    simp [list_ε_cons, ih hwt.2 hε.2, hwt.1, hε.1]
-
-/-- A map that preserves the weights and the values of `εᵢ` of the entries of a list preserves `φᵢ`
-of the list. -/
-theorem list_φ_map (hwt : ∀ u ∈ l, d.wt (ψ u) = c.wt u) (hε : ∀ u ∈ l, d.ε i (ψ u) = c.ε i u) :
-    d.list.φ i (l.map ψ) = c.list.φ i l := by
-  rw [d.list.φ_eq_ε_add, c.list.φ_eq_ε_add, list_wt_map hwt, list_ε_map hwt hε]
-
-/-- If `fᵢᵃ u = v`, `0 ≤ εᵢ u` and `v` is at an end of its `i`-string, then `a = 0` or
-`φᵢ u = a`. -/
-theorem eq_zero_or_φ_eq_of_iterate_f_eq_some {u v : B} {a : ℕ} (hu : 0 ≤ c.ε i u)
-    (hv : c.ε i v = 0 ∨ c.φ i v = 0) (h : Option.iterate (c.f i) a u = some v) :
-    a = 0 ∨ c.φ i u = a := by
-  rcases hv with hv | hv
-  · have hle : (a : WithBot ℤ) ≤ 0 := by
-      rw [← hv, c.ε_of_iterate_f_eq_some h]
-      exact le_add_of_nonneg_left hu
-    exact Or.inl (Nat.le_zero.1 (by exact_mod_cast hle))
-  · exact Or.inr (by rw [← c.φ_of_iterate_f_eq_some h, hv, zero_add])
+variable {ψ : B → B'}
 
 variable {E : Set B} (h0 : ∀ u ∈ E, 0 ≤ c.ε i u) (hE : ∀ u ∈ E, c.ε i u = 0 ∨ c.φ i u = 0)
   (hwt : ∀ u ∈ E, d.wt (ψ u) = c.wt u) (hε : ∀ u ∈ E, d.ε i (ψ u) = c.ε i u)
@@ -110,7 +81,7 @@ variable {E : Set B} (h0 : ∀ u ∈ E, 0 ≤ c.ε i u) (hE : ∀ u ∈ E, c.ε 
 include h0 hE hwt hε hf
 
 /-- **Maps compatible with whole strings, lowering operators.** Let `E` be a set of elements with
-`0 ≤ εᵢ` that are at an end of their `i`-strings. Let `ψ` preserve weights and `εᵢ` on `E`, and let
+`0 ≤ εᵢ`, and `εᵢ = 0` or `φᵢ = 0`. Let `ψ` preserve weights and `εᵢ` on `E`, and let
 `fᵢᵖ (ψ u) = ψ v` whenever `u` and `v` are in `E`, `φᵢ u = p` and `fᵢᵖ u = v`. If `fᵢⁿ l = l'` for
 lists `l` and `l'` with entries in `E`, then `fᵢⁿ` carries `ψ l` to `ψ l'`, where `ψ` is applied to
 every entry. -/
@@ -133,14 +104,14 @@ theorem iterate_list_f_map {n : ℕ} {l l' : List B} (hl : ∀ u ∈ l, u ∈ E)
     rw [List.map_cons, iterate_list_f_cons, Option.map_eq_some_iff]
     refine ⟨(ψ v, t.map ψ), iterate_tensor_f_eq_some_iff.2
       ⟨a, b, rfl, ?_, ih hl.2 hl'.2 hb, ?_, ?_⟩, by simp⟩
-    · rcases eq_zero_or_φ_eq_of_iterate_f_eq_some (h0 u hl.1) (hE v hl'.1) ha with rfl | hp
+    · rcases c.eq_zero_or_φ_eq_of_iterate_f_eq_some (h0 u hl.1) (hE v hl'.1) ha with rfl | hp
       · simp_all
       · exact hf u hl.1 v hl'.1 a hp ha
     · rwa [hεl, hφ u hl.1]
     · rwa [hεl, hφ v hl'.1]
 
 /-- **Maps compatible with whole strings, raising operators.** Let `E` be a set of elements with
-`0 ≤ εᵢ` that are at an end of their `i`-strings. Let `ψ` preserve weights and `εᵢ` on `E`, and let
+`0 ≤ εᵢ`, and `εᵢ = 0` or `φᵢ = 0`. Let `ψ` preserve weights and `εᵢ` on `E`, and let
 `fᵢᵖ (ψ u) = ψ v` whenever `u` and `v` are in `E`, `φᵢ u = p` and `fᵢᵖ u = v`. If `eᵢⁿ l = l'` for
 lists `l` and `l'` with entries in `E`, then `eᵢⁿ` carries `ψ l` to `ψ l'`, where `ψ` is applied to
 every entry. -/
@@ -156,7 +127,7 @@ end Map
 
 section Replicate
 
-/-- `εᵢ` of `k` copies of an element at an end of its `i`-string, with `0 ≤ εᵢ` and `0 ≤ φᵢ`, is `k`
+/-- `εᵢ` of `k` copies of an element with `0 ≤ εᵢ` and `0 ≤ φᵢ`, one of them equal to `0`, is `k`
 times that of the element. -/
 theorem list_ε_replicate {u : B} (hε : 0 ≤ c.ε i u) (hφ : 0 ≤ c.φ i u)
     (hu : c.ε i u = 0 ∨ c.φ i u = 0) (k : ℕ) :
@@ -171,15 +142,15 @@ theorem list_ε_replicate {u : B} (hε : 0 ≤ c.ε i u) (hφ : 0 ≤ c.φ i u)
         simpa [hu] using (c.dual.φ_eq_ε_add i u).symm
       rw [tensor_ε_of_ge (by rw [hu, ih]; exact nsmul_nonneg hε k), ih, hwt, succ_nsmul]
 
-/-- `φᵢ` of `k` copies of an element at an end of its `i`-string, with `0 ≤ εᵢ` and `0 ≤ φᵢ`, is `k`
+/-- `φᵢ` of `k` copies of an element with `0 ≤ εᵢ` and `0 ≤ φᵢ`, one of them equal to `0`, is `k`
 times that of the element. -/
 theorem list_φ_replicate {u : B} (hε : 0 ≤ c.ε i u) (hφ : 0 ≤ c.φ i u)
     (hu : c.ε i u = 0 ∨ c.φ i u = 0) (k : ℕ) :
     c.list.φ i (List.replicate k u) = k • c.φ i u :=
   φ_eq_nsmul (by simp [list_wt]) (list_ε_replicate hε hφ hu k)
 
-/-- Let `u` be the upper end of an `i`-string of length `p`, and `v` the lower end: `εᵢ u = 0`,
-`φᵢ u = p` and `fᵢᵖ u = v`. Then `fᵢ^(pj)` moves the first `j` of `k` copies of `u` to `v`. -/
+/-- Let `εᵢ u = 0`, `φᵢ u = p` and `fᵢᵖ u = v`. Then `fᵢ^(pj)` moves the first `j` of `k` copies of
+`u` to `v`. -/
 theorem iterate_list_f_replicate {u v : B} {p : ℕ} (hu : c.ε i u = 0) (hp : c.φ i u = p)
     (h : Option.iterate (c.f i) p u = some v) {j k : ℕ} (hjk : j ≤ k) :
     Option.iterate (c.list.f i) (p * j) (List.replicate k u) =
@@ -197,40 +168,84 @@ theorem iterate_list_f_replicate {u v : B} {p : ℕ} (hu : c.ε i u = 0) (hp : c
       iterate_tensor_f_eq_some_iff.2 ⟨p, p * j, by ring, h, ih (by omega),
         Or.inr (by rw [hε, zero_add, hp]), Or.inr (by rw [hε, hv])⟩, by simp [List.replicate_succ]⟩
 
-/-- Repeating every entry of a list `k` times multiplies the weight by `k`. -/
-@[simp]
-theorem list_wt_flatMap_replicate (l : List B) (k : ℕ) :
-    c.list.wt (l.flatMap (List.replicate k)) = k • c.list.wt l := by
-  induction l with
-  | nil => simp
-  | cons u l ih => simp [ih, list_wt (l := List.replicate k u)]
+/-- If `φᵢ v ≤ 0 ≤ εᵢ v` and `0 ≤ εᵢ T`, then powers of `fᵢ` act on the list of `m` copies of `v`
+followed by `T` by their action on `T`. -/
+private theorem iterate_list_f_replicate_append {v : B} {T T' : List B} {n : ℕ}
+    (hε : 0 ≤ c.ε i v) (hφ : c.φ i v ≤ 0) (hT : 0 ≤ c.list.ε i T)
+    (h : Option.iterate (c.list.f i) n T = some T') (m : ℕ) :
+    Option.iterate (c.list.f i) n (List.replicate m v ++ T) = some (List.replicate m v ++ T') := by
+  induction m with
+  | zero => simpa using h
+  | succ m ih =>
+    have h0 : 0 ≤ c.list.ε i (List.replicate m v ++ T) := by
+      cases m with
+      | zero => simpa using hT
+      | succ m =>
+        rw [List.replicate_succ, List.cons_append, list_ε_cons, tensor_ε]
+        exact hε.trans (le_max_left _ _)
+    rw [List.replicate_succ, List.cons_append, iterate_list_f_cons,
+      iterate_tensor_f_right (hφ.trans h0), ih]
+    simp
 
-/-- Repeating every entry of a list `k` times multiplies `εᵢ` by `k`, if every entry is at an end
-of its `i`-string and has `0 ≤ εᵢ` and `0 ≤ φᵢ`. -/
+/-- Let `φᵢ v = 0`, `εᵢ v = p` and `eᵢᵖ v = u`. Then `eᵢ^(pj)` moves the last `j` of `k` copies of
+`v` to `u`. -/
+theorem iterate_list_e_replicate {u v : B} {p : ℕ} (hv : c.φ i v = 0) (hp : c.ε i v = p)
+    (h : Option.iterate (c.e i) p v = some u) {j k : ℕ} (hjk : j ≤ k) :
+    Option.iterate (c.list.e i) (p * j) (List.replicate k v) =
+      some (List.replicate (k - j) v ++ List.replicate j u) := by
+  rw [iterate_e_eq_some_iff] at h ⊢
+  have hu : c.ε i u = 0 := WithBot.add_right_cancel (WithBot.natCast_ne_bot p) (by
+    rw [← c.ε_of_iterate_f_eq_some h, hp, zero_add])
+  have hup : c.φ i u = p := by rw [← c.φ_of_iterate_f_eq_some h, hv, zero_add]
+  have key := iterate_list_f_replicate_append (by rw [hp]; exact Nat.cast_nonneg' p) hv.le
+    (list_ε_nonneg_of_forall_mem fun x hx => by rw [List.eq_of_mem_replicate hx, hu])
+    (iterate_list_f_replicate hu hup h (le_refl j)) (k - j)
+  rwa [Nat.sub_self, List.replicate_zero, List.append_nil, ← List.replicate_add,
+    Nat.sub_add_cancel hjk] at key
+
+/-- `εᵢ` of `k` copies of an element `u` followed by a list `T`, if `φᵢ u ≤ 0`, `0 ≤ εᵢ u` and
+`0 ≤ εᵢ T`. -/
+private theorem list_ε_replicate_append {u : B} {T : List B} (hε : 0 ≤ c.ε i u)
+    (hφ : c.φ i u ≤ 0) (hT : 0 ≤ c.list.ε i T) (k : ℕ) :
+    c.list.ε i (List.replicate k u ++ T) =
+      c.list.ε i T + k • ((-D.pairing (c.wt u) (D.coroot i) : ℤ) : WithBot ℤ) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have h0 : 0 ≤ c.list.ε i (List.replicate k u ++ T) := by
+      cases k with
+      | zero => simpa using hT
+      | succ k =>
+        rw [List.replicate_succ, List.cons_append, list_ε_cons, tensor_ε]
+        exact hε.trans (le_max_left _ _)
+    rw [List.replicate_succ, List.cons_append, list_ε_cons, tensor_ε_of_ge (hφ.trans h0), ih,
+      succ_nsmul, add_assoc]
+
+/-- Repeating every entry of a list `k` times multiplies `εᵢ` by `k`, if every entry has `0 ≤ εᵢ`,
+and `εᵢ = 0` or `φᵢ = 0`. -/
 theorem list_ε_flatMap_replicate {l : List B} (hε : ∀ u ∈ l, 0 ≤ c.ε i u)
-    (hφ : ∀ u ∈ l, 0 ≤ c.φ i u) (hl : ∀ u ∈ l, c.ε i u = 0 ∨ c.φ i u = 0) (k : ℕ) :
+    (hl : ∀ u ∈ l, c.ε i u = 0 ∨ c.φ i u = 0) (k : ℕ) :
     c.list.ε i (l.flatMap (List.replicate k)) = k • c.list.ε i l := by
   induction l with
   | nil => simp
   | cons u l ih =>
-    rw [List.forall_mem_cons] at hε hφ hl
-    have ih := ih hε.2 hφ.2 hl.2
-    have h0 : 0 ≤ c.list.ε i l := by
-      cases l with
-      | nil => simp
-      | cons v l =>
-        rw [list_ε_cons, tensor_ε]
-        exact (hε.2 v List.mem_cons_self).trans (le_max_left _ _)
-    rw [List.flatMap_cons, list_ε_append_of_nonneg (by rw [ih]; exact nsmul_nonneg h0 k),
-      list_ε_cons]
-    exact tensor_ε_eq_nsmul (by simp [list_wt]) (list_ε_replicate hε.1 hφ.1 hl.1 k) ih
+    rw [List.forall_mem_cons] at hε hl
+    have ih := ih hε.2 hl.2
+    have h0 : 0 ≤ c.list.ε i l := list_ε_nonneg_of_forall_mem hε.2
+    have hk : 0 ≤ c.list.ε i (l.flatMap (List.replicate k)) := ih ▸ nsmul_nonneg h0 k
+    rw [List.flatMap_cons]
+    rcases le_total (c.φ i u) 0 with hφ | hφ
+    · rw [list_ε_replicate_append hε.1 hφ hk, ih, list_ε_cons, tensor_ε_of_ge (hφ.trans h0),
+        nsmul_add]
+    · rw [list_ε_append_of_nonneg hk, list_ε_cons]
+      exact tensor_ε_eq_nsmul (by simp [list_wt]) (list_ε_replicate hε.1 hφ hl.1 k) ih
 
-/-- Repeating every entry of a list `k` times multiplies `φᵢ` by `k`, if every entry is at an end
-of its `i`-string and has `0 ≤ εᵢ` and `0 ≤ φᵢ`. -/
+/-- Repeating every entry of a list `k` times multiplies `φᵢ` by `k`, if every entry has `0 ≤ εᵢ`,
+and `εᵢ = 0` or `φᵢ = 0`. -/
 theorem list_φ_flatMap_replicate {l : List B} (hε : ∀ u ∈ l, 0 ≤ c.ε i u)
-    (hφ : ∀ u ∈ l, 0 ≤ c.φ i u) (hl : ∀ u ∈ l, c.ε i u = 0 ∨ c.φ i u = 0) (k : ℕ) :
+    (hl : ∀ u ∈ l, c.ε i u = 0 ∨ c.φ i u = 0) (k : ℕ) :
     c.list.φ i (l.flatMap (List.replicate k)) = k • c.list.φ i l :=
-  φ_eq_nsmul (list_wt_flatMap_replicate l k) (list_ε_flatMap_replicate hε hφ hl k)
+  φ_eq_nsmul (list_wt_flatMap_replicate c l k) (list_ε_flatMap_replicate hε hl k)
 
 end Replicate
 
@@ -299,8 +314,8 @@ private theorem dvd_of_iterate_tensor_f {k n a b : ℕ} {u : B} {t v : List B} (
   have h₁ := c.list.φ_of_iterate_f_eq_some ha
   have h₂ := hac.resolve_left ha0.ne'
   have h₃ := hbc.resolve_left hb0.ne'
-  rw [list_ε_flatMap_replicate (fun u _ => hc.zero_le_ε i u) (fun u _ => hc.zero_le_φ i u)
-    fun u hu => hE u (ht u hu), ← he, ← Nat.cast_mul_eq_nsmul] at h₂ h₃
+  rw [list_ε_flatMap_replicate (fun u _ => hc.zero_le_ε i u) fun u hu => hE u (ht u hu),
+    ← he, ← Nat.cast_mul_eq_nsmul] at h₂ h₃
   rw [list_φ_replicate (hc.zero_le_ε i u) (hc.zero_le_φ i u) (hE u hu), ← hp,
     ← Nat.cast_mul_eq_nsmul] at h₁ h₂
   rw [← hq] at h₁ h₃
@@ -311,7 +326,8 @@ private theorem dvd_of_iterate_tensor_f {k n a b : ℕ} {u : B} {t v : List B} (
     ((show k * e + a = k * p by omega) ▸ dvd_mul_right k p)
 
 /-- **Subdivision, lowering operators.** Let `B` be a seminormal crystal and `E` a set of elements
-at an end of their `i`-strings that contains the lower ends of the `i`-strings through its elements.
+with `εᵢ = 0` or `φᵢ = 0`, that is, at an end of their `i`-strings. Let `E` contain the lower
+ends of the `i`-strings through its elements.
 Let `l` be a list with entries in `E`, and let `k` be a multiple of the nonzero numbers among the
 `φᵢ u`, for `u` in `l`. If `fᵢ^(nk)` is defined on the list `l` with every entry repeated `k` times,
 then all entries of its value are in `E`. -/
@@ -343,7 +359,8 @@ theorem mem_of_iterate_list_f_flatMap_replicate
     · exact ih hl.2 hk.2 hb x hx
 
 /-- **Subdivision, raising operators.** Let `B` be a seminormal crystal and `E` a set of elements
-at an end of their `i`-strings that contains the upper ends of the `i`-strings through its elements.
+with `εᵢ = 0` or `φᵢ = 0`, that is, at an end of their `i`-strings. Let `E` contain the upper
+ends of the `i`-strings through its elements.
 Let `l` be a list with entries in `E`, and let `k` be a multiple of the nonzero numbers among the
 `εᵢ u`, for `u` in `l`. If `eᵢ^(nk)` is defined on the list `l` with every entry repeated `k` times,
 then all entries of its value are in `E`. -/

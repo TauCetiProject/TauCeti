@@ -49,8 +49,6 @@ ordinary ones are read through `TauCeti.KashiwaraCrystal.StrictIso.dualTensor`.
   the exchange of factors.
 * `TauCeti.KashiwaraCrystal.dual_ofWeight`: `T_λ^∨ = T_(−λ)`.
 * `TauCeti.KashiwaraCrystal.isSeminormal_dual_iff`: `B^∨` is seminormal exactly when `B` is.
-* `TauCeti.KashiwaraCrystal.IsSeminormal.exists_natCast_eq_φ`: in a seminormal crystal the values of
-  `φᵢ` are natural numbers.
 
 ## References
 
@@ -292,6 +290,15 @@ theorem toHom_dual (ψ : StrictIso c₁ c₂) : ψ.dual.toHom = ψ.toHom.dual :=
 
 end StrictIso
 
+/-! ### Powers of the raising operators -/
+
+/-- If `eᵢᵃ u = v`, `0 ≤ φᵢ u`, and `εᵢ v = 0` or `φᵢ v = 0`, then `a = 0` or `εᵢ u = a`. -/
+theorem eq_zero_or_ε_eq_of_iterate_e_eq_some (c : KashiwaraCrystal D B) {i : ι} {u v : B} {a : ℕ}
+    (hu : 0 ≤ c.φ i u) (hv : c.ε i v = 0 ∨ c.φ i v = 0)
+    (h : Option.iterate (c.e i) a u = some v) : a = 0 ∨ c.ε i u = a := by
+  simpa using c.dual.eq_zero_or_φ_eq_of_iterate_f_eq_some (i := i) (u := u) (v := v)
+    (by simpa using hu) (by simpa using hv.symm) (by simpa using h)
+
 /-! ### Seminormality -/
 
 /-- **The dual of a seminormal crystal is seminormal**: its `eᵢ`- and `fᵢ`-strings are the
@@ -299,11 +306,6 @@ end StrictIso
 theorem IsSeminormal.dual {c : KashiwaraCrystal D B} (hc : c.IsSeminormal) :
     c.dual.IsSeminormal :=
   ⟨hc.isSome_iterate_f_iff, hc.isSome_iterate_e_iff⟩
-
-/-- In a seminormal crystal the values of `φᵢ` are natural numbers. -/
-theorem IsSeminormal.exists_natCast_eq_φ {c : KashiwaraCrystal D B} (hc : c.IsSeminormal) (i : ι)
-    (x : B) : ∃ n : ℕ, (n : WithBot ℤ) = c.φ i x := by
-  simpa using hc.dual.isUpperSeminormal.exists_natCast_eq_ε i x
 
 @[simp]
 theorem isSeminormal_dual_iff {c : KashiwaraCrystal D B} : c.dual.IsSeminormal ↔ c.IsSeminormal :=

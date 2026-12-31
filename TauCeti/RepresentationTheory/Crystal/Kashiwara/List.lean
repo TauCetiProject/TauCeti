@@ -25,8 +25,10 @@ with that one element has `εᵢ = -⟨λ, hᵢ⟩`.
 
 * `TauCeti.KashiwaraCrystal.list`: the crystal of lists.
 * `TauCeti.KashiwaraCrystal.Hom.listCons`: the strict embedding `x ⊗ l ↦ x :: l`.
-* `TauCeti.KashiwaraCrystal.IsSeminormal.dualList`: in a seminormal crystal, reversing lists is a
-  strict isomorphism from the dual of the crystal of lists to the crystal of lists in the dual.
+* `TauCeti.KashiwaraCrystal.dualListOfNonneg`: if the `εᵢ` and `φᵢ` have no negative values,
+  reversing lists is a strict isomorphism from the dual of the crystal of lists to the crystal of
+  lists in the dual. `TauCeti.KashiwaraCrystal.IsSeminormal.dualList` is the case of a seminormal
+  crystal.
 
 ## Main results
 
@@ -59,9 +61,12 @@ with that one element has `εᵢ = -⟨λ, hᵢ⟩`.
   `TauCeti.KashiwaraCrystal.list_e_flatten_of_nonneg`,
   `TauCeti.KashiwaraCrystal.list_f_flatten_of_nonneg`: concatenation of a list of lists is strict
   if `εᵢ` has no negative values on the crystal, as in an upper seminormal crystal.
-* `TauCeti.KashiwaraCrystal.IsSeminormal.iterate_list_e_append`,
-  `TauCeti.KashiwaraCrystal.IsSeminormal.iterate_list_f_append`: powers of the root operators on
-  `l ++ l'` in a seminormal crystal.
+* `TauCeti.KashiwaraCrystal.iterate_list_e_append_of_nonneg`,
+  `TauCeti.KashiwaraCrystal.iterate_list_f_append_of_nonneg`: powers of the root operators act on
+  `l ++ l'` as on `l ⊗ l'` if `εᵢ` has no negative values on the crystal.
+* `TauCeti.KashiwaraCrystal.list_wt_map`, `TauCeti.KashiwaraCrystal.list_ε_map`,
+  `TauCeti.KashiwaraCrystal.list_φ_map`: a map that preserves the weights and `εᵢ` of the entries of
+  a list preserves the weight, `εᵢ` and `φᵢ` of the list.
 
 ## References
 
@@ -253,6 +258,14 @@ variable {c : KashiwaraCrystal D B} {i : ι} {l' : List B}
 theorem list_wt_append (l l' : List B) : c.list.wt (l ++ l') = c.list.wt l + c.list.wt l' := by
   simp [list_wt]
 
+/-- Repeating every entry of a list `k` times multiplies the weight by `k`. -/
+@[simp]
+theorem list_wt_flatMap_replicate (c : KashiwaraCrystal D B) (l : List B) (k : ℕ) :
+    c.list.wt (l.flatMap (List.replicate k)) = k • c.list.wt l := by
+  induction l with
+  | nil => simp
+  | cons u l ih => simp [ih, list_wt (l := List.replicate k u)]
+
 /-- If `0 ≤ εᵢ l'`, then `εᵢ` of a concatenation `l ++ l'` is that of `l ⊗ l'`. -/
 theorem list_ε_append_of_nonneg (h : 0 ≤ c.list.ε i l') (l : List B) :
     c.list.ε i (l ++ l') = (c.list.tensor c.list).ε i (l, l') := by
@@ -320,13 +333,33 @@ theorem list_wt_flatten (L : List (List B)) : c.list.wt L.flatten = c.list.list.
   | nil => simp
   | cons l L ih => rw [List.flatten_cons, list_wt_append, list_wt_cons, ih]
 
-/-- If `εᵢ` has no negative values on a crystal, then it has none on lists. -/
-theorem list_ε_nonneg (h : ∀ x, 0 ≤ c.ε i x) (l : List B) : 0 ≤ c.list.ε i l := by
+/-- If `εᵢ` has no negative values on the entries of a list, then it is not negative on the list. -/
+theorem list_ε_nonneg_of_forall_mem {l : List B} (h : ∀ x ∈ l, 0 ≤ c.ε i x) :
+    0 ≤ c.list.ε i l := by
   cases l with
   | nil => simp
   | cons x l =>
     rw [list_ε_cons, tensor_ε]
-    exact (h x).trans (le_max_left _ _)
+    exact (h x List.mem_cons_self).trans (le_max_left _ _)
+
+/-- If `εᵢ` has no negative values on a crystal, then it has none on lists. -/
+theorem list_ε_nonneg (h : ∀ x, 0 ≤ c.ε i x) (l : List B) : 0 ≤ c.list.ε i l :=
+  list_ε_nonneg_of_forall_mem fun x _ => h x
+
+/-- If `εᵢ` has no negative values, then `eᵢⁿ` acts on a concatenation `l ++ l'` as on `l ⊗ l'`. -/
+theorem iterate_list_e_append_of_nonneg (h : ∀ x, 0 ≤ c.ε i x) (l l' : List B) (n : ℕ) :
+    Option.iterate (c.list.e i) n (l ++ l') =
+      (Option.iterate ((c.list.tensor c.list).e i) n (l, l')).map fun y => y.1 ++ y.2 :=
+  Option.iterate_apply_eq_map (ψ := fun y : List B × List B => y.1 ++ y.2)
+    (fun y => list_e_append_of_nonneg (list_ε_nonneg h y.2)
+      (c.list.e_eq_none_of_ε_eq_zero (list_ε_nonneg h)) y.1) n (l, l')
+
+/-- If `εᵢ` has no negative values, then `fᵢⁿ` acts on a concatenation `l ++ l'` as on `l ⊗ l'`. -/
+theorem iterate_list_f_append_of_nonneg (h : ∀ x, 0 ≤ c.ε i x) (l l' : List B) (n : ℕ) :
+    Option.iterate (c.list.f i) n (l ++ l') =
+      (Option.iterate ((c.list.tensor c.list).f i) n (l, l')).map fun y => y.1 ++ y.2 :=
+  Option.iterate_apply_eq_map (ψ := fun y : List B × List B => y.1 ++ y.2)
+    (fun y => list_f_append_of_nonneg (list_ε_nonneg h y.2) y.1) n (l, l')
 
 /-- If `εᵢ` has no negative values, then concatenation of a list of lists preserves `εᵢ`. -/
 theorem list_ε_flatten_of_nonneg (h : ∀ x, 0 ≤ c.ε i x) (L : List (List B)) :
@@ -393,14 +426,12 @@ theorem list_f_append :
 /-- In a seminormal crystal, `eᵢⁿ` acts on a concatenation `l ++ l'` as on `l ⊗ l'`. -/
 theorem iterate_list_e_append (n : ℕ) : Option.iterate (c.list.e i) n (l ++ l') =
     (Option.iterate ((c.list.tensor c.list).e i) n (l, l')).map fun y => y.1 ++ y.2 :=
-  Option.iterate_apply_eq_map (ψ := fun y : List B × List B => y.1 ++ y.2)
-    (fun y => hc.list_e_append i y.1 y.2) n (l, l')
+  iterate_list_e_append_of_nonneg (hc.zero_le_ε i) l l' n
 
 /-- In a seminormal crystal, `fᵢⁿ` acts on a concatenation `l ++ l'` as on `l ⊗ l'`. -/
 theorem iterate_list_f_append (n : ℕ) : Option.iterate (c.list.f i) n (l ++ l') =
     (Option.iterate ((c.list.tensor c.list).f i) n (l, l')).map fun y => y.1 ++ y.2 :=
-  Option.iterate_apply_eq_map (ψ := fun y : List B × List B => y.1 ++ y.2)
-    (fun y => hc.list_f_append i y.1 y.2) n (l, l')
+  iterate_list_f_append_of_nonneg (hc.zero_le_ε i) l l' n
 
 /-- In a seminormal crystal, concatenation of a list of lists preserves `εᵢ`. -/
 @[simp]
@@ -423,6 +454,34 @@ theorem list_f_flatten : c.list.f i L.flatten = (c.list.list.f i L).map List.fla
 end IsSeminormal
 
 end Append
+
+section Map
+
+variable {B' : Type*} {c : KashiwaraCrystal D B} {d : KashiwaraCrystal D B'} {i : ι} {ψ : B → B'}
+  {l : List B}
+
+/-- A map that preserves the weights of the entries of a list preserves the weight of the list. -/
+theorem list_wt_map (hwt : ∀ u ∈ l, d.wt (ψ u) = c.wt u) : d.list.wt (l.map ψ) = c.list.wt l := by
+  rw [list_wt, list_wt, List.map_map]
+  exact congrArg List.sum (List.map_congr_left hwt)
+
+/-- A map that preserves the weights and the values of `εᵢ` of the entries of a list preserves `εᵢ`
+of the list. -/
+theorem list_ε_map (hwt : ∀ u ∈ l, d.wt (ψ u) = c.wt u) (hε : ∀ u ∈ l, d.ε i (ψ u) = c.ε i u) :
+    d.list.ε i (l.map ψ) = c.list.ε i l := by
+  induction l with
+  | nil => simp
+  | cons u l ih =>
+    rw [List.forall_mem_cons] at hwt hε
+    simp [list_ε_cons, ih hwt.2 hε.2, hwt.1, hε.1]
+
+/-- A map that preserves the weights and the values of `εᵢ` of the entries of a list preserves `φᵢ`
+of the list. -/
+theorem list_φ_map (hwt : ∀ u ∈ l, d.wt (ψ u) = c.wt u) (hε : ∀ u ∈ l, d.ε i (ψ u) = c.ε i u) :
+    d.list.φ i (l.map ψ) = c.list.φ i l := by
+  rw [d.list.φ_eq_ε_add, c.list.φ_eq_ε_add, list_wt_map hwt, list_ε_map hwt hε]
+
+end Map
 
 section Singleton
 
@@ -487,50 +546,74 @@ end Singleton
 
 section Dual
 
-variable {c : KashiwaraCrystal D B} (hc : c.IsSeminormal) (i : ι) (l : List B)
-include hc
-
-omit hc in
 /-- Reversing a list does not change its weight. -/
 @[simp]
-theorem list_wt_reverse : c.list.wt l.reverse = c.list.wt l := by
+theorem list_wt_reverse (l : List B) : c.list.wt l.reverse = c.list.wt l := by
   rw [list_wt, list_wt, List.map_reverse, List.sum_reverse]
 
-omit hc in
-private theorem dual_list_wt : c.dual.list.wt l = -c.list.wt l := by
+/-- The weight of a list in the dual crystal is the negative of its weight. -/
+@[simp]
+theorem dual_list_wt (l : List B) : c.dual.list.wt l = -c.list.wt l := by
   rw [list_wt, list_wt, List.sum_neg, List.map_map]
   exact congrArg List.sum (List.map_congr_left fun x _ => dual_wt c x)
 
-private theorem dual_list_ε_reverse : c.dual.list.ε i l.reverse = c.list.φ i l := by
+variable {c i}
+
+private theorem dual_list_ε_reverse (hφ : ∀ x, 0 ≤ c.φ i x) (hε : ∀ x, 0 ≤ c.ε i x) (l : List B) :
+    c.dual.list.ε i l.reverse = c.list.φ i l := by
   induction l with
   | nil => simp
   | cons x l ih =>
-    rw [List.reverse_cons, hc.dual.list_ε_append, tensor_ε, ih, hc.dual.list_ε_singleton,
-      list_φ_cons, tensor_φ, max_comm, dual_ε]
-    simp [dual_list_wt]
+    have hx : c.dual.list.ε i [x] = c.φ i x := by
+      rw [list_ε_singleton_of_φ_nonneg (by simpa using hε x), dual_ε]
+    rw [List.reverse_cons, list_ε_append_of_nonneg (hx ▸ hφ x), tensor_ε, ih, hx, list_φ_cons,
+      tensor_φ, max_comm]
+    simp
 
-private theorem dual_list_φ_reverse : c.dual.list.φ i l.reverse = c.list.ε i l := by
-  simpa using (dual_list_ε_reverse hc.dual i l.reverse).symm
+private theorem dual_list_φ_reverse (hφ : ∀ x, 0 ≤ c.φ i x) (hε : ∀ x, 0 ≤ c.ε i x) (l : List B) :
+    c.dual.list.φ i l.reverse = c.list.ε i l := by
+  simpa using (dual_list_ε_reverse (c := c.dual) (i := i) (by simpa using hε) (by simpa using hφ)
+    l.reverse).symm
 
-private theorem dual_list_e_reverse :
+private theorem dual_list_e_reverse (hφ : ∀ x, 0 ≤ c.φ i x) (hε : ∀ x, 0 ≤ c.ε i x) (l : List B) :
     c.dual.list.e i l.reverse = (c.list.f i l).map List.reverse := by
   induction l with
   | nil => simp
   | cons x l ih =>
-    rw [List.reverse_cons, hc.dual.list_e_append, list_f_cons, tensor_e, tensor_f, ih,
-      dual_list_φ_reverse hc, hc.dual.list_ε_singleton, hc.dual.list_e_singleton, dual_ε, dual_e]
+    have hφ' : ∀ y, 0 ≤ c.dual.ε i y := by simpa using hφ
+    rw [List.reverse_cons, list_e_append_of_nonneg (list_ε_nonneg hφ' _)
+      (c.dual.list.e_eq_none_of_ε_eq_zero (list_ε_nonneg hφ')), list_f_cons, tensor_e, tensor_f, ih,
+      dual_list_φ_reverse hφ hε, list_ε_singleton_of_φ_nonneg (by simpa using hε x),
+      list_e_singleton_of_ne_none_imp_nonneg fun _ => by simpa using hε x, dual_ε, dual_e]
     by_cases h : c.list.ε i l < c.φ i x
     · simp [h, h.not_ge, Option.map_map, Function.comp_def]
     · simp [h, not_lt.1 h, Option.map_map, Function.comp_def]
 
-/-- **Duality reverses lists**: for a seminormal crystal `B`, the map
-`[x₁, …, xₙ] ↦ [xₙ, …, x₁]` is a strict isomorphism from the dual of the crystal of lists in `B` to
-the crystal of lists in `B^∨`. -/
-def IsSeminormal.dualList : StrictIso c.list.dual c.dual.list where
+/-- **Duality reverses lists**: if the `εᵢ` and `φᵢ` have no negative values on a crystal `B`, then
+the map `[x₁, …, xₙ] ↦ [xₙ, …, x₁]` is a strict isomorphism from the dual of the crystal of lists in
+`B` to the crystal of lists in `B^∨`. -/
+def dualListOfNonneg (hε : ∀ i x, 0 ≤ c.ε i x) (hφ : ∀ i x, 0 ≤ c.φ i x) :
+    StrictIso c.list.dual c.dual.list where
   toEquiv := List.reverse_involutive.toPerm
-  wt_toFun l := by simp [dual_list_wt]
-  ε_toFun i l := by simpa using dual_list_ε_reverse hc i l
-  e_toFun i l := by simpa using dual_list_e_reverse hc i l
+  wt_toFun l := by simp
+  ε_toFun i l := by simpa using dual_list_ε_reverse (hφ i) (hε i) l
+  e_toFun i l := by simpa using dual_list_e_reverse (hφ i) (hε i) l
+
+@[simp]
+theorem dualListOfNonneg_apply (hε : ∀ i x, 0 ≤ c.ε i x) (hφ : ∀ i x, 0 ≤ c.φ i x) (l : List B) :
+    dualListOfNonneg hε hφ l = l.reverse := (rfl)
+
+@[simp]
+theorem dualListOfNonneg_symm_apply (hε : ∀ i x, 0 ≤ c.ε i x) (hφ : ∀ i x, 0 ≤ c.φ i x)
+    (l : List B) : (dualListOfNonneg hε hφ).symm l = l.reverse :=
+  (dualListOfNonneg hε hφ).injective (by simp)
+
+variable (hc : c.IsSeminormal)
+
+/-- For a seminormal crystal `B`, reversing lists is a strict isomorphism from the dual of the
+crystal of lists in `B` to the crystal of lists in `B^∨`. -/
+def IsSeminormal.dualList : StrictIso c.list.dual c.dual.list :=
+  dualListOfNonneg hc.zero_le_ε hc.zero_le_φ
 
 @[simp]
 theorem IsSeminormal.dualList_apply : (hc.dualList) l = l.reverse := (rfl)
