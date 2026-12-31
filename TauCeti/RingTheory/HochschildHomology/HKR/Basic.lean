@@ -322,6 +322,13 @@ theorem hochschildCommHomologyOneEquiv_symm_apply (ω : Ω[R⁄k]) :
       formsToHochschildCommHomology k R 1 ((exteriorPower.oneEquiv R (Ω[R⁄k])).symm ω) :=
   (rfl)
 
+/-- The isomorphism `HH₁(R, R) ≃ Ω[R⁄k]` sends `ε₁ ω` to the `1`-form `ω`, read in `Ω[R⁄k]`. -/
+@[simp]
+theorem hochschildCommHomologyOneEquiv_formsToHochschildCommHomology (ω : ⋀[R]^1 (Ω[R⁄k])) :
+    hochschildCommHomologyOneEquiv k R (formsToHochschildCommHomology k R 1 ω) =
+      exteriorPower.oneEquiv R (Ω[R⁄k]) ω := by
+  simp [hochschildCommHomologyOneEquiv_apply]
+
 /-- The inverse of `HH₁(R, R) ≃ Ω[R⁄k]` sends `r₀ dr` to the class of `r₀ ⊗ r`. -/
 theorem hochschildCommHomologyOneEquiv_symm_smul_D (r₀ r : R) :
     (hochschildCommHomologyOneEquiv k R).symm (r₀ • KaehlerDifferential.D k R r) =

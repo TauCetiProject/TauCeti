@@ -82,14 +82,9 @@ theorem _root_.KaehlerDifferential.mapBaseChange_bijective_of_weaklyEtale :
     induction x using TensorProduct.inductionOn with
     | add x y hx hy => simp only [comp_apply, map_add] at hx hy ⊢; rw [hx, hy]
     | tmul b ω =>
-      rw [comp_apply, comp_apply, LinearEquiv.baseChange_tmul,
-        hochschildCommHomologyOneEquiv_symm_apply,
-        hochschildCommHomologyBaseChange_tmul_formsToHochschildCommHomology,
-        KaehlerDifferential.mapBaseChange_tmul, ← LinearEquiv.symm_apply_eq,
-        hochschildCommHomologyOneEquiv_symm_apply]
-      refine congrArg _ ((LinearEquiv.symm_apply_eq _).2 ?_)
-      rw [map_smul, DeRham.oneEquiv_pullback, LinearEquiv.apply_symm_apply,
-        KaehlerDifferential.mapSemilinear_toAlgHom_apply]
+      rw [KaehlerDifferential.mapBaseChange_tmul,
+        ← KaehlerDifferential.mapSemilinear_toAlgHom_apply]
+      simp [hochschildCommHomologyOneEquiv_symm_apply, DeRham.oneEquiv_pullback]
   rw [h]
   exact (hochschildCommHomologyOneEquiv k B).bijective.comp
     ((hochschildCommHomologyBaseChange_bijective k A B 1).comp (LinearEquiv.bijective _))
