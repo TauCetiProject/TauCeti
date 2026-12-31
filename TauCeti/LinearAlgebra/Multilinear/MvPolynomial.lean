@@ -16,9 +16,12 @@ Let `φ` be a multilinear form in the variables `ι` over a commutative semiring
 `v i k`, for `k` in a finite type `κ`, be vectors in the `i`-th argument. As a function of the
 coefficients `x : κ → R`, the value of `φ` at the linear combinations `∑ k, x k • v i k` is a
 homogeneous polynomial of degree the number of variables
-(`MultilinearMap.exists_isHomogeneous_eval_eq_apply_sum_smul`). In particular, on a module with a
-finite basis the diagonal `y ↦ φ (y, …, y)` is a homogeneous polynomial in the coordinates of `y`
-(`MultilinearMap.exists_isHomogeneous_eval_repr_eq_apply_const`).
+(`MultilinearMap.exists_isHomogeneous_eval_eq_apply_sum_smul`). More generally, if the coefficients
+are themselves homogeneous polynomials `qⱼ` of degree `d` in further variables, then the value of
+`φ` with `∑ⱼ qⱼ(n) • vⱼ` in every argument is a homogeneous polynomial in `n` of degree `d` times
+the number of variables (`MultilinearMap.exists_isHomogeneous_eval_eq`). In particular, on a module
+with a finite basis the diagonal `y ↦ φ (y, …, y)` is a homogeneous polynomial in the coordinates of
+`y` (`MultilinearMap.exists_isHomogeneous_eval_repr_eq_apply_const`).
 -/
 
 public section
@@ -42,6 +45,19 @@ theorem exists_isHomogeneous_eval_eq_apply_sum_smul {M : ι → Type*} [Fintype 
   exact ⟨∑ a : ι → κ, C (φ fun i ↦ v i (a i)) * ∏ i, X (a i),
     .sum _ _ _ fun a _ ↦ (isHomogeneous_prod_X a).C_mul _,
     fun x ↦ by simp [φ.map_sum, φ.map_smul_univ, mul_comm]⟩
+
+/-- **A multilinear form along a homogeneous polynomial family.** Let `F` be an `R`-multilinear
+form in the arguments indexed by `ι`, and `v : κ → M` a finite family of vectors. If each `q j` is
+a homogeneous polynomial of degree `d`, then `n ↦ F(∑ⱼ qⱼ(n) vⱼ, …, ∑ⱼ qⱼ(n) vⱼ)` is the
+evaluation of a homogeneous polynomial of degree `d |ι|` with coefficients in `R`. -/
+theorem exists_isHomogeneous_eval_eq {M σ : Type*} [AddCommMonoid M] [Module R M] [Fintype κ]
+    (F : (ι → M) →ₘₗ[R] R) {d : ℕ} (q : κ → MvPolynomial σ R) (hq : ∀ j, (q j).IsHomogeneous d)
+    (v : κ → M) :
+    ∃ Q : MvPolynomial σ R, Q.IsHomogeneous (d * Fintype.card ι) ∧
+      ∀ n : σ → R, Q.eval n = F fun _ ↦ ∑ j, (q j).eval n • v j := by
+  obtain ⟨P, hP, h⟩ := F.exists_isHomogeneous_eval_eq_apply_sum_smul fun _ ↦ v
+  refine ⟨aeval q P, hP.aeval _ hq, fun n ↦ ?_⟩
+  rw [← h, ← aeval_eq_eval, comp_aeval_apply, aeval_eq_eval]
 
 /-- **The diagonal of a multilinear form is a homogeneous polynomial in the coordinates.** For a
 multilinear form `φ` in the variables `ι` on a module `M` with a finite basis `b`, there is a
