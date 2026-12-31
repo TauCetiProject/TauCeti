@@ -237,6 +237,34 @@ private theorem RT1Cond.swap_le_swap {A C B₀ B₁ : Set ℕ} {c₁ c₂ : RT1C
     (h : c₁ ≤ c₂) : c₁.swap ≤ c₂.swap :=
   ⟨h.2.1, h.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.2, h.2.2.2.2.2.1⟩
 
+private def RT1Cond.extendF₀ {A C B₀ B₁ : Set ℕ} (c : RT1Cond A C B₀ B₁) (D : Finset ℕ)
+    (M : ℕ) (hM : c.m ≤ M) (hD : ∀ x ∈ D, x < M ∧ x ∈ c.L ∧ x ∈ B₀) :
+    RT1Cond A C B₀ B₁ where
+  F₀ := c.F₀ ∪ D
+  F₁ := c.F₁
+  m := M
+  L := c.L ∩ Set.Ici M
+  P := c.P
+  hF₀_sub := fun x hx => (Finset.mem_union.1 hx).elim
+    (fun h => c.hF₀_sub h) (fun h => (hD x h).2.2)
+  hF₁_sub := c.hF₁_sub
+  hF₀_lt := fun x hx => (Finset.mem_union.1 hx).elim
+    (fun h => (c.hF₀_lt x h).trans_le hM) (fun h => (hD x h).1)
+  hF₁_lt := fun x hx => (c.hF₁_lt x hx).trans_le hM
+  hL_inf := c.hL_inf.inter_Ici M
+  hL_ge := fun _ h => h.2
+  hAP := c.hAP
+  hCP := c.hCP
+  hLP := c.hLP.inter_Ici M
+
+private theorem RT1Cond.le_extendF₀ {A C B₀ B₁ : Set ℕ} (c : RT1Cond A C B₀ B₁)
+    (D : Finset ℕ) (M : ℕ) (hM : c.m ≤ M) (hD : ∀ x ∈ D, x < M ∧ x ∈ c.L ∧ x ∈ B₀) :
+    c ≤ c.extendF₀ D M hM hD :=
+  ⟨Finset.subset_union_left, Finset.Subset.rfl, hM, Set.inter_subset_left,
+   TuringReducible.refl _,
+   fun x hx hnx => (hD x ((Finset.mem_union.1 hx).resolve_left hnx)).2.1,
+   fun _ h hn => absurd h hn⟩
+
 private theorem exists_rt1Cond_extend_F₀ {A C B₀ B₁ : Set ℕ} (c : RT1Cond A C B₀ B₁)
     {e : Code} {k M d : ℕ} (hM : c.m ≤ M)
     (hD : ∀ x ∈ Finset.equivBitIndices d, x < M ∧ x ∈ c.L ∧ x ∈ B₀)
@@ -248,28 +276,13 @@ private theorem exists_rt1Cond_extend_F₀ {A C B₀ B₁ : Set ℕ} (c : RT1Con
     ∃ c' : RT1Cond A C B₀ B₁, c ≤ c' ∧
       ∀ H₀, (c'.F₀ : Set ℕ) ⊆ H₀ → H₀ ⊆ (c'.F₀ : Set ℕ) ∪ c'.L →
         C.indicator 1 k ∉ Code.eval (H₀.join A).oracle e k := by
-  let D := Finset.equivBitIndices d
-  let c' : RT1Cond A C B₀ B₁ :=
-    { F₀ := c.F₀ ∪ D, F₁ := c.F₁, m := M, L := c.L ∩ Set.Ici M, P := c.P
-      hF₀_sub := fun x hx => (Finset.mem_union.1 hx).elim
-        (fun h => c.hF₀_sub h) (fun h => (hD x h).2.2)
-      hF₁_sub := c.hF₁_sub
-      hF₀_lt := fun x hx => (Finset.mem_union.1 hx).elim
-        (fun h => (c.hF₀_lt x h).trans_le hM) (fun h => (hD x h).1)
-      hF₁_lt := fun x hx => (c.hF₁_lt x hx).trans_le hM
-      hL_inf := c.hL_inf.inter_Ici M
-      hL_ge := fun _ h => h.2
-      hAP := c.hAP, hCP := c.hCP
-      hLP := c.hLP.inter_Ici M }
-  refine ⟨c', ⟨Finset.subset_union_left, Finset.Subset.rfl, hM,
-    Set.inter_subset_left, TuringReducible.refl _,
-    fun x hx hnx => (hD x ((Finset.mem_union.1 hx).resolve_left hnx)).2.1,
-    fun _ h hn => absurd h hn⟩, fun H₀ h1 h2 => ?_⟩
+  let c' := c.extendF₀ (Finset.equivBitIndices d) M hM hD
+  refine ⟨c', c.le_extendF₀ _ M hM hD, fun H₀ h1 h2 => ?_⟩
   have hbits : H₀.ExtendsBits
       (Descriptive.Tree.initialSegment (Finset.equivBitIndices.symm c.F₀ ||| d).testBit M) := by
     have h := Set.extendsBits_initialSegment_of_subset_union_Ici h1
       (h2.trans (Set.union_subset_union_right _ Set.inter_subset_right))
-    dsimp only [c', D] at h
+    dsimp only [c', RT1Cond.extendF₀] at h
     rwa [Finset.equivBitIndices_symm_union, Equiv.symm_apply_apply] at h
   exact hbits.notMem_eval_indicator_of_agreesAt_compl hag
 
@@ -320,33 +333,30 @@ private theorem exists_rt1Cond_of_infinite_tree {A C B₀ B₁ : Set ℕ}
     (turingReducible_encode_avoidColorTree c.hAP c.hLP c.F₀ c.F₁ e₀ e₁ k (C.indicator 1 k))
   let F : Set ℕ := {x : ℕ | f x = true}
   let Q : Set ℕ := F.join c.P
-  have hS₀Q : TuringReducible (c.L ∩ Fᶜ).oracle Q.oracle :=
-    (c.hLP.trans Set.turingReducible_join_right).inter_oracle
-      (Set.oracle_compl_turingReducible_iff.2 Set.turingReducible_join_left)
-  have hS₁Q : TuringReducible (c.L ∩ F).oracle Q.oracle :=
-    (c.hLP.trans Set.turingReducible_join_right).inter_oracle Set.turingReducible_join_left
   obtain ⟨b, -, hbinf⟩ :=
     c.hL_inf.exists_infinite_fiber_of_mapsTo (f := f) (Set.mapsTo_univ _ _) Set.finite_univ
+  have hFbQ : TuringReducible ({x : ℕ | f x = b}).oracle Q.oracle := by
+    cases b with
+    | false =>
+      have hEq : {x : ℕ | f x = false} = Fᶜ := by ext x; simp [F]
+      rw [hEq]
+      exact Set.oracle_compl_turingReducible_iff.2 Set.turingReducible_join_left
+    | true => exact Set.turingReducible_join_left
+  let c' : RT1Cond A C B₀ B₁ :=
+    { F₀ := c.F₀, F₁ := c.F₁, m := c.m, L := {x ∈ c.L | f x = b}, P := Q
+      hF₀_sub := c.hF₀_sub, hF₁_sub := c.hF₁_sub, hF₀_lt := c.hF₀_lt, hF₁_lt := c.hF₁_lt
+      hL_inf := hbinf, hL_ge := fun _ h => c.hL_ge _ h.1
+      hAP := c.hAP.trans Set.turingReducible_join_right, hCP := havQ
+      hLP := (c.hLP.trans Set.turingReducible_join_right).inter_oracle hFbQ }
+  refine ⟨c', ⟨Finset.Subset.rfl, Finset.Subset.rfl, le_rfl, fun _ h => h.1,
+    Set.turingReducible_join_right, fun _ h hn => absurd h hn, fun _ h hn => absurd h hn⟩, ?_⟩
   cases b with
   | false =>
-    have hS₀_eq : c.L ∩ Fᶜ = {x ∈ c.L | f x = false} := by ext x; simp [F]
-    refine ⟨⟨c.F₀, c.F₁, c.m, c.L ∩ Fᶜ, Q, c.hF₀_sub, c.hF₁_sub, c.hF₀_lt, c.hF₁_lt,
-      hS₀_eq ▸ hbinf, fun _ h => c.hL_ge _ h.1, c.hAP.trans Set.turingReducible_join_right,
-      havQ, hS₀Q⟩,
-      ⟨Finset.Subset.rfl, Finset.Subset.rfl, le_rfl, Set.inter_subset_left,
-        Set.turingReducible_join_right, fun _ h hn => absurd h hn, fun _ h hn => absurd h hn⟩,
-      Or.inl fun H₀ h1 h2 => notMem_eval_of_no_sideWitnesses (b := false) (f := f)
-        (fun m => (mem_avoidColorTree.1 (Descriptive.Tree.mem_body.1 hf m)).1)
-        h1 (hS₀_eq ▸ h2)⟩
+    exact Or.inl fun H₀ h1 h2 => notMem_eval_of_no_sideWitnesses (b := false) (f := f)
+      (fun m => (mem_avoidColorTree.1 (Descriptive.Tree.mem_body.1 hf m)).1) h1 h2
   | true =>
-    refine ⟨⟨c.F₀, c.F₁, c.m, c.L ∩ F, Q, c.hF₀_sub, c.hF₁_sub, c.hF₀_lt, c.hF₁_lt,
-      hbinf, fun _ h => c.hL_ge _ h.1, c.hAP.trans Set.turingReducible_join_right,
-      havQ, hS₁Q⟩,
-      ⟨Finset.Subset.rfl, Finset.Subset.rfl, le_rfl, Set.inter_subset_left,
-        Set.turingReducible_join_right, fun _ h hn => absurd h hn, fun _ h hn => absurd h hn⟩,
-      Or.inr fun H₁ h1 h2 => notMem_eval_of_no_sideWitnesses (b := true) (f := f)
-        (fun m => (mem_avoidColorTree.1 (Descriptive.Tree.mem_body.1 hf m)).2)
-        h1 h2⟩
+    exact Or.inr fun H₁ h1 h2 => notMem_eval_of_no_sideWitnesses (b := true) (f := f)
+      (fun m => (mem_avoidColorTree.1 (Descriptive.Tree.mem_body.1 hf m)).2) h1 h2
 
 private theorem exists_rt1Cond_avoiding_pair {A C B₀ B₁ : Set ℕ} (hcov : B₀ ∪ B₁ = Set.univ)
     (c : RT1Cond A C B₀ B₁) (e₀ e₁ : Code) :
@@ -378,22 +388,15 @@ private theorem exists_rt1Cond_grow_F₀ {A C B₀ B₁ : Set ℕ} (hcov : B₀ 
       TuringReducible C.oracle (H.join A).oracle)
     (c : RT1Cond A C B₀ B₁) (n : ℕ) :
     ∃ c' : RT1Cond A C B₀ B₁, (∃ x ∈ c'.F₀, n ≤ x) ∧ c ≤ c' := by
-  have hinf0 := infinite_inter_left_of_no_cone_avoiding hcov hnone c
-  obtain ⟨x, ⟨hxL, hxB0⟩, hxn⟩ := hinf0.exists_gt n
-  refine ⟨⟨insert x c.F₀, c.F₁, max c.m (x + 1), c.L ∩ Set.Ici (max c.m (x + 1)), c.P,
-    fun y hy => (Finset.mem_insert.1 hy).elim (fun h => h ▸ hxB0) (fun h => c.hF₀_sub h),
-    c.hF₁_sub,
-    fun y hy => (Finset.mem_insert.1 hy).elim
-      (fun h => by subst h; exact (Nat.lt_succ_self _).trans_le (le_max_right _ _))
-      (fun h => (c.hF₀_lt y h).trans_le (le_max_left _ _)),
-    fun y hy => (c.hF₁_lt y hy).trans_le (le_max_left _ _),
-    c.hL_inf.inter_Ici _, fun _ h => h.2, c.hAP, c.hCP,
-    c.hLP.inter_Ici _⟩,
-    ⟨x, Finset.mem_insert_self _ _, hxn.le⟩,
-    ⟨Finset.subset_insert _ _, Finset.Subset.rfl, le_max_left _ _, Set.inter_subset_left,
-     TuringReducible.refl _,
-     fun y hy hny => ((Finset.mem_insert.1 hy).resolve_right hny) ▸ hxL,
-     fun _ h hn => absurd h hn⟩⟩
+  obtain ⟨x, ⟨hxL, hxB0⟩, hxn⟩ :=
+    (infinite_inter_left_of_no_cone_avoiding hcov hnone c).exists_gt n
+  have hD : ∀ y ∈ ({x} : Finset ℕ), y < max c.m (x + 1) ∧ y ∈ c.L ∧ y ∈ B₀ := by
+    rintro y hy
+    rcases Finset.mem_singleton.1 hy with rfl
+    exact ⟨(Nat.lt_succ_self y).trans_le (le_max_right _ _), hxL, hxB0⟩
+  exact ⟨c.extendF₀ {x} (max c.m (x + 1)) (le_max_left _ _) hD,
+    ⟨x, Finset.mem_union_right _ (Finset.mem_singleton_self x), hxn.le⟩,
+    c.le_extendF₀ {x} (max c.m (x + 1)) (le_max_left _ _) hD⟩
 
 private theorem RT1Cond.consistent_F₀_iUnion {A C B₀ B₁ : Set ℕ} {seq : ℕ → RT1Cond A C B₀ B₁}
     (hmono : Monotone seq) (s : ℕ) :
