@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.UpperLowerHalfPlane
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CommonDeterminant
 import Mathlib.Analysis.Complex.UpperHalfPlane.ProperAction
 import TauCeti.Topology.Connected.Pi
+import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # Real Hilbert domains and the common-determinant orbit
@@ -42,68 +43,6 @@ variable {ι : Type*}
 
 local notation "C" => GeneralLinearGroup.diagonal ![(1 : ℝˣ), -1]
 
-/-! ## The components of the full domain -/
-
-/-- The full orbit map is a quotient map onto the product of double half-planes.
-In particular every sign pattern occurs. -/
-theorem isQuotientMap_smul_const_I :
-    IsQuotientMap (fun g : ι → GL (Fin 2) ℝ ↦ g • (fun _ : ι ↦ I)) := by
-  refine IsQuotientMap.of_inverse (Continuous.piMap fun _ : ι ↦ continuous_sectionGL)
-    (Continuous.piMap fun _ : ι ↦ continuous_smul_left I) ?_
-  intro z
-  funext i
-  simp only [Pi.smul_apply', Pi.map_apply, sectionGL_smul_I]
-
-/-- The full Hilbert domain has one component for each sign pattern. -/
-theorem natCard_connectedComponents_fullDomain [Finite ι] :
-    Nat.card (ConnectedComponents (ι → UpperLowerHalfPlane)) = 2 ^ Nat.card ι := by
-  rw [Nat.card_congr ConnectedComponents.piEquiv, Nat.card_fun,
-    UpperLowerHalfPlane.natCard_connectedComponents]
-
-/-- In the full domain, membership in the component of a tuple is given by agreement of
-the signs of the imaginary parts at each place. -/
-theorem mem_connectedComponent_iff {x y : ι → UpperLowerHalfPlane} :
-    x ∈ connectedComponent y ↔ ∀ i, (0 < (x i : ℂ).im ↔ 0 < (y i : ℂ).im) := by
-  simp only [← ConnectedComponents.coe_eq_coe', ConnectedComponents.pi_coe_eq_coe_iff,
-    connectedComponents_mk_eq_mk_iff]
-
-/-- The positive component is the product of upper half-planes. -/
-@[simp]
-theorem mem_connectedComponent_const_I_iff {z : ι → UpperLowerHalfPlane} :
-    z ∈ connectedComponent (fun _ ↦ I) ↔ ∀ i, 0 < (z i : ℂ).im := by
-  simp [mem_connectedComponent_iff]
-
-/-- Simultaneously changing coordinates by `diag(1, -1)` selects the all-lower component. -/
-@[simp]
-theorem mem_connectedComponent_const_diagGL_smul_I_iff {z : ι → UpperLowerHalfPlane} :
-    z ∈ connectedComponent (fun _ ↦ C • I) ↔ ∀ i, (z i : ℂ).im < 0 := by
-  rw [mem_connectedComponent_iff]
-  refine forall_congr' fun i ↦ ?_
-  have h : ¬0 < ((C • I : UpperLowerHalfPlane) : ℂ).im := by simp [not_lt_of_ge zero_le_one]
-  rw [iff_false_intro h, iff_false, not_lt]
-  exact ⟨fun h ↦ h.lt_of_ne (z i).im_ne_zero, le_of_lt⟩
-
-/-- Inclusion of the product of upper half-planes parametrizes the positive component. -/
-theorem range_piMap_ofUpperHalfPlane :
-    range (Pi.map fun _ : ι ↦ ofUpperHalfPlane) = connectedComponent (fun _ ↦ I) := by
-  ext z
-  rw [mem_connectedComponent_const_I_iff]
-  constructor
-  · rintro ⟨τ, rfl⟩ i
-    simpa using (τ i).im_pos
-  · intro hz
-    exact ⟨fun i ↦ ⟨z i, hz i⟩, funext fun i ↦ UpperLowerHalfPlane.ext (by simp)⟩
-
-/-- Negating all coordinates parametrizes the opposite component. -/
-theorem range_piMap_diagGL_smul_ofUpperHalfPlane :
-    range (Pi.map fun _ : ι ↦ fun τ : ℍ ↦ C • ofUpperHalfPlane τ) =
-      connectedComponent (fun _ ↦ C • I) := by
-  let e := Homeomorph.piCongrRight fun _ : ι ↦ Homeomorph.smul
-    (α := UpperLowerHalfPlane) C
-  exact (range_comp e (Pi.map fun _ : ι ↦ ofUpperHalfPlane)).trans (by
-    rw [range_piMap_ofUpperHalfPlane, e.image_connectedComponent]
-    rfl)
-
 /-! ## The star orbit -/
 
 /-- The real domain for the Hilbert group with scalar determinant, inside the full domain. -/
@@ -118,11 +57,18 @@ private theorem upperSection_smul (τ : ι → ℍ) :
   funext i
   simp only [Subgroup.smul_def, upperSection, Pi.smul_apply', Pi.map_apply, mapGL_toSL2R_smul_I]
 
-/-- The determinant-one section lifts every point of the positive component to the star group. -/
+/-- Every tuple in the all-upper parametrization belongs to the star domain. -/
 @[simp]
 theorem piMap_ofUpperHalfPlane_mem_starDomain (τ : ι → ℍ) :
     Pi.map (fun _ ↦ ofUpperHalfPlane) τ ∈ starDomain ι :=
   ⟨upperSection τ, upperSection_smul τ⟩
+
+/-- Negating every entry of a tuple of upper half-plane points gives a point of the star domain. -/
+@[simp]
+theorem piMap_diagGL_smul_ofUpperHalfPlane_mem_starDomain (τ : ι → ℍ) :
+    Pi.map (fun _ ↦ fun z : ℍ ↦ C • ofUpperHalfPlane z) τ ∈ starDomain ι := by
+  let c : commonDeterminantSubgroup ι (R := ℝ) (n := Fin 2) := ⟨fun _ ↦ C, by simp⟩
+  exact mem_orbit_of_mem_orbit c (piMap_ofUpperHalfPlane_mem_starDomain τ)
 
 /-- A tuple is in the star orbit exactly when its imaginary parts are all positive or
 all negative. In particular the determinant constraint imposes no further condition. -/
@@ -146,11 +92,10 @@ theorem mem_starDomain_iff {z : ι → UpperLowerHalfPlane} :
       ← range_piMap_ofUpperHalfPlane, ← range_piMap_diagGL_smul_ofUpperHalfPlane]
     rintro (⟨τ, rfl⟩ | ⟨τ, rfl⟩)
     · exact piMap_ofUpperHalfPlane_mem_starDomain τ
-    · let c : commonDeterminantSubgroup ι (R := ℝ) (n := Fin 2) :=
-        ⟨fun _ ↦ C, by simp⟩
-      exact mem_orbit_of_mem_orbit c (piMap_ofUpperHalfPlane_mem_starDomain τ)
+    · exact piMap_diagGL_smul_ofUpperHalfPlane_mem_starDomain τ
 
-/-- The inclusion of the star domain selects two entire components of the full domain. -/
+/-- The star domain is the union of the all-upper and all-lower components.
+They are distinct when the index type is nonempty. -/
 theorem starDomain_eq_union :
     starDomain ι = connectedComponent (fun _ ↦ I) ∪ connectedComponent (fun _ ↦ C • I) := by
   ext z
@@ -226,35 +171,30 @@ theorem connectedComponents_starDomain_mk_eq_mk_iff (i : ι) {x y : starDomain �
   rw [mem_starDomain_iff_forall.mp x.property j i, mem_starDomain_iff_forall.mp y.property j i, h]
 
 /-- Projection onto any real factor gives a bijection on components of the star domain. -/
-theorem bijective_connectedComponentsMap_starDomain_eval (i : ι) :
+theorem connectedComponentsMap_starDomain_eval_bijective (i : ι) :
     Function.Bijective ((continuous_apply i).comp
       (continuous_subtypeVal (p := fun z ↦ z ∈ starDomain ι))).connectedComponentsMap := by
   constructor
   · intro a b hab
     obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe a
     obtain ⟨y, rfl⟩ := ConnectedComponents.surjective_coe b
+    simp only [Continuous.connectedComponentsMap_mk, Function.comp_apply] at hab
     exact (connectedComponents_starDomain_mk_eq_mk_iff i).mpr hab
   · intro a
     obtain ⟨z, rfl⟩ := ConnectedComponents.surjective_coe a
-    exact ⟨ConnectedComponents.mk (⟨fun _ ↦ z, mem_starDomain_iff_forall.mpr
-      fun _ _ ↦ rfl⟩ : starDomain ι), rfl⟩
+    refine ⟨ConnectedComponents.mk (⟨fun _ ↦ z, mem_starDomain_iff_forall.mpr
+      fun _ _ ↦ rfl⟩ : starDomain ι), ?_⟩
+    rw [Continuous.connectedComponentsMap_mk, Function.comp_apply]
 
 /-- The star domain has exactly two components for every nonempty set of real factors. -/
 theorem natCard_connectedComponents_starDomain [Nonempty ι] :
     Nat.card (ConnectedComponents (starDomain ι)) = 2 := by
   obtain ⟨i⟩ := ‹Nonempty ι›
   exact (Nat.card_congr (Equiv.ofBijective _
-    (bijective_connectedComponentsMap_starDomain_eval i))).trans
+    (connectedComponentsMap_starDomain_eval_bijective i))).trans
       UpperLowerHalfPlane.natCard_connectedComponents
 
 /-! ## The two copies of the positive domain -/
-
-private theorem disjoint_components [Nonempty ι] :
-    Disjoint (connectedComponent (fun _ : ι ↦ I)) (connectedComponent (fun _ ↦ C • I)) := by
-  obtain ⟨i⟩ := ‹Nonempty ι›
-  apply connectedComponent_disjoint
-  rw [Ne, connectedComponent_eq_iff_mem, mem_connectedComponent_const_diagGL_smul_I_iff]
-  exact fun h ↦ (not_lt_of_ge zero_le_one) (by simpa using h i)
 
 /-- The two copies of the product of upper half-planes give the star domain with its
 subspace topology. The second copy uses simultaneous negation. -/
@@ -268,7 +208,7 @@ def starDomainHomeomorph [Nonempty ι] : ((ι → ℍ) ⊕ (ι → ℍ)) ≃ₜ 
     apply hf.sumElim hg <;>
       simp only [f, g, range_piMap_ofUpperHalfPlane, range_piMap_diagGL_smul_ofUpperHalfPlane,
         isClosed_connectedComponent.closure_eq] <;>
-      exact disjoint_components
+      exact disjoint_connectedComponent_const_I_diagGL_smul_I
   hfg.toHomeomorph.trans (Homeomorph.setCongr (by
     rw [Set.Sum.elim_range, starDomain_eq_union]
     exact congrArg₂ (· ∪ ·) range_piMap_ofUpperHalfPlane range_piMap_diagGL_smul_ofUpperHalfPlane))
@@ -276,14 +216,18 @@ def starDomainHomeomorph [Nonempty ι] : ((ι → ℍ) ⊕ (ι → ℍ)) ≃ₜ 
 /-- The first summand maps into the full domain by the ordinary inclusion. -/
 @[simp]
 theorem starDomainHomeomorph_inl [Nonempty ι] (τ : ι → ℍ) :
-    (starDomainHomeomorph (.inl τ)).val = fun i ↦ ofUpperHalfPlane (τ i) :=
-  (rfl)
+    (starDomainHomeomorph (.inl τ)).val = fun i ↦ ofUpperHalfPlane (τ i) := by
+  funext i
+  simp only [starDomainHomeomorph, Homeomorph.trans_apply, Homeomorph.setCongr_apply,
+    IsEmbedding.toHomeomorph_apply_coe, Sum.elim_inl, Pi.map_apply]
 
 /-- The second summand maps into the full domain by the coordinate change `diag(1, -1)`. -/
 @[simp]
 theorem starDomainHomeomorph_inr [Nonempty ι] (τ : ι → ℍ) :
-    (starDomainHomeomorph (.inr τ)).val = fun i ↦ C • ofUpperHalfPlane (τ i) :=
-  (rfl)
+    (starDomainHomeomorph (.inr τ)).val = fun i ↦ C • ofUpperHalfPlane (τ i) := by
+  funext i
+  simp only [starDomainHomeomorph, Homeomorph.trans_apply, Homeomorph.setCongr_apply,
+    IsEmbedding.toHomeomorph_apply_coe, Sum.elim_inr, Pi.map_apply]
 
 /-- On the two copies of the positive domain, simultaneous change of coordinates by
 `diag(1, -1)` interchanges the summands without changing their parameters. -/
@@ -293,16 +237,16 @@ theorem diagGL_smul_starDomainHomeomorph [Nonempty ι] (x : (ι → ℍ) ⊕ (ι
   apply UpperLowerHalfPlane.ext
   cases x <;> simp [Pi.smul_apply']
 
-/-- The orbit topology on the star domain agrees with the topology induced from the full
-domain. On the two summands the orbit map admits sections with determinant `1` and `-1`. -/
+/-- The orbit map to the star domain with its subspace topology is a quotient map. -/
 theorem isQuotientMap_smul_const_I_starDomain :
     IsQuotientMap (fun g : commonDeterminantSubgroup ι (R := ℝ) (n := Fin 2) ↦
       (⟨g • (fun _ : ι ↦ I), mem_orbit _ g⟩ : starDomain ι)) := by
   have hc : Continuous (fun g : commonDeterminantSubgroup ι (R := ℝ) (n := Fin 2) ↦
       (⟨g • (fun _ : ι ↦ I), mem_orbit _ g⟩ : starDomain ι)) :=
-    (isQuotientMap_smul_const_I.continuous.comp continuous_subtypeVal).subtype_mk _
+    (isQuotientMap_pi_smul_const_I.continuous.comp continuous_subtypeVal).subtype_mk _
   rcases isEmpty_or_nonempty ι with h | h
   · exact IsQuotientMap.of_inverse (continuous_const (y := 1)) hc fun _ ↦ Subsingleton.elim _ _
+  -- Lift the two summands by sections with determinants 1 and -1, respectively.
   let c : commonDeterminantSubgroup ι (R := ℝ) (n := Fin 2) := ⟨fun _ ↦ C, by simp⟩
   have hu : Continuous (upperSection (ι := ι)) := by
     refine continuous_induced_rng.mpr (continuous_pi fun i ↦ ?_)
