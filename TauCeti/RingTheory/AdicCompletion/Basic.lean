@@ -206,13 +206,14 @@ theorem IsAdicComplete.exists_linearMap_mk_eq [IsAdicComplete I R] {a : ℕ → 
   let e (n : ℕ) : (R ⧸ I ^ a n) ≃ₗ[R] R ⧸ (I ^ a n • ⊤ : Submodule R R) :=
     Submodule.quotEquivOfEq _ _ (by simp)
   let f' (n : ℕ) : M →ₗ[R] R ⧸ (I ^ a n • ⊤ : Submodule R R) := (e n).toLinearMap ∘ₗ f n
+  have he (n : ℕ) (r : R) : e n (Ideal.Quotient.mk _ r) = Submodule.Quotient.mk r :=
+    Submodule.quotEquivOfEq_mk ..
   have h {n : ℕ} : Submodule.factorPow I R (ha.monotone n.le_succ) ∘ₗ f' (n + 1) = f' n := by
     ext x
     obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (f (n + 1) x)
-    simp only [f', LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← hf n x, ← hr]
-    -- Both sides are the class of `r`.
-    rfl
-  exact ⟨StrictMono.lift I ha f' h, fun n x ↦ (e n).injective (StrictMono.mk_lift I ha f' h x)⟩
+    simp [f', ← hf n x, ← hr, he]
+  exact ⟨StrictMono.lift I ha f' h, fun n x ↦
+    (e n).injective ((he n _).trans (StrictMono.mk_lift I ha f' h x))⟩
 
 variable {I} in
 /-- A nonzero module is never separated for the unit ideal. -/

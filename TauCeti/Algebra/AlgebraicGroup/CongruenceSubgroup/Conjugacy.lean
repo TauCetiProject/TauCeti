@@ -9,9 +9,9 @@ public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 public import TauCeti.Algebra.HopfAlgebra.Integral
+import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
 import TauCeti.Algebra.HopfAlgebra.Cointegral.MonoidAlgebra
 import TauCeti.Algebra.TensorProduct.Mul
-import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.RingTheory.Ideal.Extended
 
 /-!
@@ -68,9 +68,7 @@ private theorem mapValue_mul_eq_mul_mapValue [CommSemiring R] [CommSemiring K] [
     rw [← mul_assoc, ← map_mul, inv_mul_cancel_right]
   have hinv (k : K) : Module.Dual.baseChange K φ (Coalgebra.comul (R := R) k) =
       algebraMap R K (φ k) := by
-    rw [← LinearMap.restrictScalars_apply R, ← φ.tensorComponent_eq_restrictScalars_baseChange,
-      (LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mp hφ).tensorComponent_comul,
-      Algebra.algebraMap_eq_smul_one]
+    simpa using hφ.baseChange_translatedAlgHom (.id R K) k
   -- Average both sides of the crossed identity over the second variable.
   let ψ := (Module.Dual.baseChange K φ).restrictScalars R
   have havg := congrArg (fun f : WithConv (H →ₐ[R] K ⊗[R] K) ↦

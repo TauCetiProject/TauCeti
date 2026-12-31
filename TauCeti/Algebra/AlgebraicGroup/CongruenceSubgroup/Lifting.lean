@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Smooth.Basic
-public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Basic
 public import TauCeti.Algebra.HopfAlgebra.Integral
+import TauCeti.Algebra.AlgebraicGroup.Hopf.LeftTranslation
 import TauCeti.Algebra.Coalgebra.BaseChange
 import TauCeti.LinearAlgebra.Dual.BaseChange
 import TauCeti.RingTheory.Ideal.Extended
+import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.RingTheory.TensorProduct.Quotient
 
 /-!
@@ -31,11 +33,17 @@ and by left invariance the average of the first factor over `u` is `g(s)`. Hence
 multiplicative modulo `J ^ 2`, and it agrees with `f` modulo `J`. Repeating this step ends after
 finitely many steps because the ideal is nilpotent.
 
+The averaging step adapts the proof of `BialgHom.exists_eq_comp_pointConjugation_of_sub_mem` in
+`TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Conjugacy` (from #70317). There the ratio
+`j(t) i(t)⁻¹` of two homomorphisms which agree modulo a square-zero ideal is averaged over `T` with
+the same integral, and this gives a point which conjugates one into the other. Here the ratio
+`f(tu) f(u)⁻¹` of two translates of a single map is averaged, over the ring `𝒪(T)`.
+
 ## Main results
 
-* `BialgHom.exists_sub_mem_map_of_isNilpotent`: an algebra homomorphism `H → K` which is compatible
-  with comultiplication modulo a nilpotent ideal `I` is congruent modulo `I` to a homomorphism of
-  bialgebras.
+* `LinearMap.IsLeftInvariantIntegral.exists_sub_mem_map_of_isNilpotent`: an algebra homomorphism
+  `H → K` which is compatible with comultiplication modulo a nilpotent ideal `I` is congruent modulo
+  `I` to a homomorphism of bialgebras.
 * `BialgHom.exists_map_id_eq_of_isNilpotent_ker`: if `R → S` is surjective with nilpotent kernel,
   then every homomorphism `T → G` over `S` is the base change of one over `R`.
 
@@ -49,6 +57,8 @@ public section
 open Algebra.TensorProduct TensorProduct WithConv
 
 namespace TauCeti.HopfAlgebra
+
+open ComoduleAlgebra (translate translate_algebraMap)
 
 variable {R H K : Type*} [CommRing R] [CommRing K] [Bialgebra R K] [CommRing H]
   [_root_.HopfAlgebra R H]
@@ -74,18 +84,10 @@ private theorem IsMulMod.mapValue_onPoints_mul {f : H →ₐ[R] K} {J : Ideal R}
         (onPoints f x * onPoints f y) := by
   rw [AlgHom.mapValue_quotientMk_eq_iff]
   intro h
-  have h₁ := Ideal.mem_map_of_mem (productMap x.ofConv y.ofConv).toRingHom (hf h)
-  rw [Ideal.map_map, AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap, map_sub,
-    RingHom.coe_coe] at h₁
-  have h₂ : (productMap x.ofConv y.ofConv).comp (Algebra.TensorProduct.map f f) =
-      productMap (x.ofConv.comp f) (y.ofConv.comp f) := by
-    ext <;> simp
-  have h₃ := DFunLike.congr_fun h₂ (Coalgebra.comul h)
-  rw [AlgHom.comp_apply] at h₃
-  rw [h₃] at h₁
-  convert h₁ using 2
-  · exact AlgHom.convMul_apply x y (f h)
-  · exact AlgHom.convMul_apply _ _ h
+  have h₁ := J.map_le_comap_of_apply_algebraMap (F := .id R) J.map_id.le
+    (productMap x.ofConv y.ofConv) (AlgHom.commutes _) (hf h)
+  rwa [Ideal.mem_comap, RingHom.coe_coe, map_sub, productMap_eq_lift, ← AlgHom.convMul_apply,
+    ← AlgHom.toConv_comp_convMul_toConv_comp_apply] at h₁
 
 /-- The inclusion `A → A ⊗ K`. -/
 private abbrev inl : A →ₐ[R] A ⊗[R] K := includeLeft
@@ -100,47 +102,19 @@ private theorem mapValue_onPoints (f : H →ₐ[R] K) (ψ : A →ₐ[R] B) (x : 
     AlgHom.mapValue ψ (onPoints f x) = onPoints f (AlgHom.mapValue ψ x) := by
   simp [onPoints, AlgHom.comp_assoc]
 
-/-- The substitution `u ↦ tu`. -/
-private noncomputable def translate (t : WithConv (K →ₐ[R] A)) : A ⊗[R] K →ₐ[A] A ⊗[R] K :=
-  Algebra.TensorProduct.lift (Algebra.ofId A _)
-    (AlgHom.mapValue inl t * toConv includeRight).ofConv fun _ _ ↦ .all _ _
-
 private theorem ratio_mul (f : H →ₐ[R] K) (s t : WithConv (K →ₐ[R] A)) :
-    ratio f (s * t) =
-      AlgHom.mapValue ((translate t).restrictScalars R) (ratio f s) * ratio f t := by
-  have h₁ : AlgHom.mapValue ((translate t).restrictScalars R)
-      (AlgHom.mapValue inl s) = AlgHom.mapValue inl s := by
-    rw [AlgHom.mapValue_mapValue]
-    congr 1
+    ratio f (s * t) = AlgHom.mapValue (translate (.id R A) t) (ratio f s) * ratio f t := by
+  have h₁ : AlgHom.mapValue (translate (.id R A) t) (AlgHom.mapValue inl s) =
+      AlgHom.mapValue inl s := by
     ext a
-    simp [translate, inl, Algebra.ofId_apply]
-  have h₂ : AlgHom.mapValue ((translate t).restrictScalars R) (toConv includeRight) =
+    simp
+  have h₂ : AlgHom.mapValue (translate (.id R A) t) (toConv includeRight) =
       AlgHom.mapValue inl t * toConv includeRight := by
+    rw [AlgHom.mapValue_apply inl, ← AlgHom.toConv_translatedAlgHom]
     ext a
-    simp [translate]
-  rw [ratio, ratio, ratio, map_mul, map_mul, map_inv, mapValue_onPoints, mapValue_onPoints,
-    map_mul, h₁, h₂, ← mul_assoc, inv_mul_cancel_right, mul_assoc]
-
-private theorem baseChange_translate {φ : K →ₗ[R] R} (hφ : φ.IsLeftInvariantIntegral)
-    (t : WithConv (K →ₐ[R] A)) (x : A ⊗[R] K) :
-    Module.Dual.baseChange A φ (translate t x) = Module.Dual.baseChange A φ x := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
-  | tmul a k =>
-    have key (z : K ⊗[R] K) : Module.Dual.baseChange A φ
-        (productMap (AlgHom.mapValue inl t).ofConv includeRight z) =
-          t (TensorProduct.rid R K (φ.lTensor K z)) := by
-      induction z using TensorProduct.inductionOn with
-      | add x y hx hy => simp only [map_add, hx, hy]
-      | tmul x y => simp [inl, Algebra.smul_def, mul_comm]
-    have h : translate t (a ⊗ₜ k) = a • productMap (AlgHom.mapValue inl t).ofConv
-        includeRight (Coalgebra.comul (R := R) k) := by
-      rw [translate, Algebra.TensorProduct.lift_tmul, AlgHom.convMul_apply, Algebra.ofId_apply,
-        Algebra.smul_def]
-      -- The two sides differ by writing the unit map as `algebraMap` or as `includeLeft`.
-      rfl
-    rw [h, map_smul, key, LinearMap.isLeftInvariantIntegral_iff.mp hφ, map_smul, map_one]
-    simp [Algebra.smul_def, mul_comm]
+    simp [← Algebra.TensorProduct.one_def]
+  simp only [ratio, map_mul, map_inv, mapValue_onPoints, h₁, h₂]
+  simp only [mul_assoc, inv_mul_cancel_left]
 
 private theorem mapValue_ratio (f : H →ₐ[R] K) (ψ : A →ₐ[R] B) (t : WithConv (K →ₐ[R] A)) :
     AlgHom.mapValue (Algebra.TensorProduct.map ψ (.id R K)) (ratio f t) =
@@ -151,7 +125,7 @@ private theorem mapValue_ratio (f : H →ₐ[R] K) (ψ : A →ₐ[R] B) (t : Wit
   have h₂ : AlgHom.mapValue (Algebra.TensorProduct.map ψ (.id R K)) (toConv includeRight) =
       toConv (includeRight : K →ₐ[R] B ⊗[R] K) := by
     ext; simp
-  rw [ratio, ratio, map_mul, map_inv, mapValue_onPoints, mapValue_onPoints, map_mul, h₁, h₂]
+  simp only [ratio, map_mul, map_inv, mapValue_onPoints, h₁, h₂]
 
 private theorem IsMulMod.ratio_sub_mem {f : H →ₐ[R] K} {J : Ideal R} (hf : IsMulMod f J)
     (t : WithConv (K →ₐ[R] A)) (h : H) :
@@ -165,13 +139,8 @@ private theorem IsMulMod.ratio_sub_mem {f : H →ₐ[R] K} {J : Ideal R} (hf : I
   rw [ratio, map_mul, hf.mapValue_onPoints_mul, map_mul, map_inv]
   exact mul_inv_cancel_right (G := WithConv (H →ₐ[R] _)) _ _
 
-private theorem baseChange_map (φ : K →ₗ[R] R) (ψ : A →ₐ[R] B) (x : A ⊗[R] K) :
-    Module.Dual.baseChange B φ (Algebra.TensorProduct.map ψ (.id R K) x) =
-      ψ (Module.Dual.baseChange A φ x) := by
-  simpa [Module.Dual.baseChangeEvaluation_one_tmul, LinearMap.rTensor] using!
-    ψ.baseChangeEvaluation_rTensor (1 ⊗ₜ φ) x
-
-/-- The average of `u ↦ f(stu) f(u)⁻¹` is the product of the averages for `s` and `t`. -/
+/-- If `f` is multiplicative modulo `J` and `J ^ 2` vanishes in `A`, then the average of
+`u ↦ f(stu) f(u)⁻¹` is the product of the averages for `s` and `t`. -/
 private theorem IsMulMod.baseChange_ratio_mul {f : H →ₐ[R] K} {J : Ideal R} (hf : IsMulMod f J)
     {φ : K →ₗ[R] R} (hφ : φ.IsLeftInvariantIntegral) (hφ₁ : φ 1 = 1)
     (hJ : (J.map (algebraMap R A)) ^ 2 = ⊥) (s t : WithConv (K →ₐ[R] A)) (h : H) {p q : H →ₐ[R] A}
@@ -182,38 +151,48 @@ private theorem IsMulMod.baseChange_ratio_mul {f : H →ₐ[R] K} {J : Ideal R} 
   rw [ratio_mul]
   have := LinearMap.toConv_comp_convMul_of_forall
     ((Module.Dual.baseChange A φ).restrictScalars R)
-    (α := toConv (AlgHom.mapValue ((translate t).restrictScalars R)
-      (ratio f s)).ofConv.toLinearMap) (β := toConv (ratio f t).ofConv.toLinearMap)
+    (α := toConv (AlgHom.mapValue (translate (.id R A) t) (ratio f s)).ofConv.toLinearMap)
+    (β := toConv (ratio f t).ofConv.toLinearMap)
     (α' := toConv p.toLinearMap) (β' := toConv q.toLinearMap) fun x y ↦ ?_
   · rw [← AlgHom.toLinearMap_convMul, ← AlgHom.toLinearMap_convMul] at this
     exact LinearMap.congr_fun (WithConv.toConv_injective this) h
-  · have hx := Ideal.mem_map_of_mem (translate t).toRingHom (hf.ratio_sub_mem s x)
-    rw [Ideal.map_map, AlgHom.toRingHom_eq_coe, AlgHom.comp_algebraMap, map_sub, RingHom.coe_coe,
-      AlgHom.commutes] at hx
+  · have hx := Ideal.map_le_comap_of_apply_algebraMap (J.map (algebraMap R A)) (F := .id A)
+      (Ideal.map_id _).le (translate (.id R A) t) (translate_algebraMap (.id R A) t)
+      (hf.ratio_sub_mem s x)
+    rw [Ideal.mem_comap, RingHom.coe_coe, map_sub, translate_algebraMap, AlgHom.id_apply] at hx
     have key := LinearMap.map_mul_of_sub_algebraMap_mem _ h₁ hJ hx (hf.ratio_sub_mem t y)
-    rw [baseChange_translate hφ, ← hp, ← hq] at key
+    rw [hφ.baseChange_translate, AlgHom.id_apply, ← hp, ← hq] at key
     simpa using key
 
-/-- If `g` is the average of the ratios of `f` modulo `J ^ 2`, then `g` is given by the average on
-every point of `T` in an algebra killed by `J ^ 2`. -/
+/-- If `g` is the average of the ratios of `f` modulo `J`, then `g` is given by the average on
+every point of `T` in an algebra killed by `J`. -/
 private theorem apply_eq_baseChange_ratio {f g : H →ₐ[R] K} {J : Ideal R} {φ : K →ₗ[R] R}
     (hg : ∀ h, Ideal.Quotient.mk (J.map (algebraMap R K)) (g h) = Module.Dual.baseChange _ φ
       (ratio f (toConv (Ideal.Quotient.mkₐ R (J.map (algebraMap R K)))) h))
     (hA : J.map (algebraMap R A) = ⊥) (t : WithConv (K →ₐ[R] A)) (h : H) :
     t (g h) = Module.Dual.baseChange A φ (ratio f t h) := by
   have ht : ∀ x ∈ J.map (algebraMap R K), t x = 0 := fun x hx ↦ by
-    have := Ideal.mem_map_of_mem (t.ofConv : K →+* A) hx
-    rwa [Ideal.map_map, AlgHom.comp_algebraMap, hA] at this
-  have hfac : AlgHom.mapValue (Ideal.Quotient.liftₐ _ t.ofConv ht)
-      (toConv (Ideal.Quotient.mkₐ R (J.map (algebraMap R K)))) = t := by
-    rw [AlgHom.mapValue_apply]
-    exact congrArg toConv (Ideal.Quotient.liftₐ_comp _ _ _)
-  conv_rhs => rw [← hfac, ← mapValue_ratio, AlgHom.mapValue_apply, ofConv_toConv,
-    AlgHom.comp_apply, baseChange_map, ← hg]
-  -- Both sides are the value of `t` at `g h`, factored through the quotient on the right.
-  rfl
+    have := J.map_le_comap_of_apply_algebraMap (F := .id R) J.map_id.le t.ofConv
+      t.ofConv.commutes hx
+    rwa [hA] at this
+  let m : K →ₐ[R] K ⧸ J.map (algebraMap R K) := Ideal.Quotient.mkₐ R _
+  let ψ : K ⧸ J.map (algebraMap R K) →ₐ[R] A := Ideal.Quotient.liftₐ _ t.ofConv ht
+  have hψ : ψ.comp m = t.ofConv := Ideal.Quotient.liftₐ_comp _ _ _
+  have heval (z : (K ⧸ J.map (algebraMap R K)) ⊗[R] K) :
+      Module.Dual.baseChange A φ (Algebra.TensorProduct.map ψ (.id R K) z) =
+        ψ (Module.Dual.baseChange _ φ z) := by
+    simpa [AlgHom.rTensor_toLinearMap_apply, Module.Dual.baseChangeEvaluation_one_tmul] using
+      ψ.baseChangeEvaluation_rTensor (1 ⊗ₜ φ) z
+  calc t (g h) = ψ (m (g h)) := (DFunLike.congr_fun hψ (g h)).symm
+    _ = Module.Dual.baseChange A φ (AlgHom.mapValue (Algebra.TensorProduct.map ψ (.id R K))
+          (ratio f (toConv m)) h) := by
+      rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, heval, ← hg,
+        Ideal.Quotient.mkₐ_eq_mk]
+    _ = Module.Dual.baseChange A φ (ratio f t h) := by
+      rw [mapValue_ratio, AlgHom.mapValue_apply, ofConv_toConv, hψ, toConv_ofConv]
 
-/-- The average of the ratios of `f` is multiplicative modulo `J ^ 2`. -/
+/-- If `f` is multiplicative modulo `J`, then the average of the ratios of `f` modulo `J ^ 2` is
+multiplicative modulo `J ^ 2`. -/
 private theorem IsMulMod.sq {f g : H →ₐ[R] K} {J : Ideal R} (hf : IsMulMod f J)
     {φ : K →ₗ[R] R} (hφ : φ.IsLeftInvariantIntegral) (hφ₁ : φ 1 = 1)
     (hg : ∀ h, Ideal.Quotient.mk ((J ^ 2).map (algebraMap R K)) (g h) = Module.Dual.baseChange _ φ
@@ -230,16 +209,12 @@ private theorem IsMulMod.sq {f g : H →ₐ[R] K} {J : Ideal R} (hf : IsMulMod f
   let y : WithConv (K →ₐ[R] D) := toConv (π.comp includeRight)
   have hxy : productMap x.ofConv y.ofConv = π :=
     AlgHom.productMap_comp_includeLeft_includeRight π
-  have hxy' : productMap (x.ofConv.comp g) (y.ofConv.comp g) =
-      π.comp (Algebra.TensorProduct.map g g) := by
-    rw [← hxy]
-    ext <;> simp
   have key := apply_eq_baseChange_ratio hg hD
   have h₁ := hf.baseChange_ratio_mul hφ hφ₁ (by rw [← Ideal.map_pow, hD]) x y h
     (p := x.ofConv.comp g) (q := y.ofConv.comp g) (key x) (key y)
-  rw [← key, AlgHom.convMul_apply, AlgHom.convMul_apply] at h₁
-  rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero]
-  exact (DFunLike.congr_fun hxy _).symm.trans (h₁.trans (DFunLike.congr_fun hxy' _))
+  rw [← key, AlgHom.convMul_apply, AlgHom.toConv_comp_convMul_toConv_comp_apply,
+    ← productMap_eq_lift, hxy] at h₁
+  rwa [← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero, ← Ideal.Quotient.mkₐ_eq_mk R]
 
 end Average
 
@@ -281,8 +256,9 @@ variable {R H K : Type*} [CommRing R] [CommRing K] [Bialgebra R K] [CommRing H]
 invariant integral `φ` such that `φ 1 = 1`, and let `G = Spec H` be a formally smooth affine group.
 If a morphism of schemes `f : T → G` is a homomorphism modulo a nilpotent ideal `I`, then there is
 a homomorphism `T → G` which agrees with `f` modulo `I`. -/
-theorem exists_sub_mem_map_of_isNilpotent [Algebra.FormallySmooth R H] {φ : K →ₗ[R] R}
-    (hφ : φ.IsLeftInvariantIntegral) (hφ₁ : φ 1 = 1) {I : Ideal R} (hI : IsNilpotent I)
+theorem _root_.LinearMap.IsLeftInvariantIntegral.exists_sub_mem_map_of_isNilpotent
+    [Algebra.FormallySmooth R H] {φ : K →ₗ[R] R} (hφ : φ.IsLeftInvariantIntegral)
+    (hφ₁ : φ 1 = 1) {I : Ideal R} (hI : IsNilpotent I)
     (f : H →ₐ[R] K)
     (hf : ∀ h, Coalgebra.comul (R := R) (f h) -
       Algebra.TensorProduct.map f f (Coalgebra.comul h) ∈ I.map (algebraMap R (K ⊗[R] K))) :
@@ -290,7 +266,7 @@ theorem exists_sub_mem_map_of_isNilpotent [Algebra.FormallySmooth R H] {φ : K �
   have key (n : ℕ) : ∃ g : H →ₐ[R] K, IsMulMod g (I ^ 2 ^ n) ∧
       ∀ h, g h - f h ∈ I.map (algebraMap R K) := by
     induction n with
-    | zero => exact ⟨f, by simpa using! hf, by simp⟩
+    | zero => exact ⟨f, by simpa [IsMulMod] using hf, by simp⟩
     | succ n ih =>
       obtain ⟨g, hg, hgf⟩ := ih
       obtain ⟨g', hg', hgg'⟩ := hg.exists_sq (hI.pow_of_pos (by positivity)) hφ hφ₁
@@ -325,7 +301,7 @@ theorem exists_map_id_eq_of_isNilpotent_ker [Algebra.FormallySmooth R H] {φ : K
     (hK ▸ hker.map (Ideal.mapHom (algebraMap R K)))
   have hf (h : H) : (1 : S) ⊗ₜ[R] f h = g₀ (1 ⊗ₜ h) :=
     Algebra.FormallySmooth.liftOfSurjective_apply γ includeRight hsurj _ h
-  obtain ⟨g, hg⟩ := exists_sub_mem_map_of_isNilpotent hφ hφ₁ hker f fun h ↦ by
+  obtain ⟨g, hg⟩ := hφ.exists_sub_mem_map_of_isNilpotent hφ₁ hker f fun h ↦ by
     rw [← Algebra.TensorProduct.ker_includeRight_of_surjective hS, RingHom.mem_ker, map_sub,
       sub_eq_zero]
     refine (AlgebraTensorModule.distribBaseChange R S K K).injective
