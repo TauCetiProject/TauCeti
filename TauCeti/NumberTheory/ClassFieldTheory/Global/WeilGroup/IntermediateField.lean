@@ -59,8 +59,6 @@ All in the namespace `TauCeti.ClassFieldTheory`:
 * `transfer_relativeGlobalWeilInclusion`,
   `relativeGlobalWeilToIdeleClass_relativeGlobalWeilInclusion`:
   the transfers, and the homomorphisms to `C_E` and `C_K`, are related by the norm `N_{E/K}`.
-* `kerConj_relativeGlobalWeilTransition_conj`: the transition map along an automorphism of `L` is
-  inverse to the conjugation by a lift of the automorphism, up to conjugation by `C_L`.
 
 ## References
 
@@ -409,27 +407,5 @@ theorem relativeGlobalWeilToIdeleClass_relativeGlobalWeilInclusion
   rw [ideleClassExtension_relativeGlobalWeilToIdeleClass]
   exact transfer_relativeGlobalWeilInclusion w
     (ideleClassExtension_relativeGlobalWeilToIdeleClass w).symm
-
-/-- **The transition map along an automorphism is an inner automorphism.** Let `e` be an element of
-`W_{L/K}` with image `s` in `Gal(L/K)`. The transition map `W_{L/K} → W_{L/K}` along `s : L → L`
-sends `e * w * e⁻¹` to `w`, up to conjugation by an element of `C_L` that does not depend on
-`w`. -/
-theorem kerConj_relativeGlobalWeilTransition_conj {e : RelativeGlobalWeilGroup K L} {s : Gal(L/K)}
-    (he : (relativeGlobalWeilExtension K L).rightHom e = s) :
-    (relativeGlobalWeilExtension K L).KerConj
-      (fun w ↦ (s : L →ₐ[K] L).relativeGlobalWeilTransition (e * w * e⁻¹)) id := by
-  let φ : RelativeGlobalWeilGroup K L →* RelativeGlobalWeilGroup K L :=
-    ((s : L →ₐ[K] L).relativeGlobalWeilTransition : _ →* RelativeGlobalWeilGroup K L).comp
-      (MulAut.conj e).toMonoidHom
-  have hφ : φ.comp (relativeGlobalWeilExtension K L).inl = (relativeGlobalWeilExtension K L).inl :=
-    MonoidHom.ext fun c ↦ by
-      -- `φ` is the conjugation by `e` followed by the transition map.
-      change (s : L →ₐ[K] L).relativeGlobalWeilTransition
-        (e * (relativeGlobalWeilExtension K L).inl c * e⁻¹) = _
-      rw [← (inducesAction_relativeGlobalWeilExtension K L).inl_smul, he,
-        ideleClass_smul_eq_ideleClassEquiv]
-      exact s.relativeGlobalWeilTransition_inl_ideleClassEquiv c
-  exact (kerConj_relativeGlobalWeilInclusion_of_comp_inl_eq hφ).trans
-    (kerConj_relativeGlobalWeilInclusion_self K L)
 
 end TauCeti.ClassFieldTheory

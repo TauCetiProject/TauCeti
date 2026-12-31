@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.GroupExtension.Transfer.Hom
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Relative
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.GroupTheory.GroupExtension.Cohomology.Hom
 import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.Inflation
 import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.Abelianization
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
@@ -60,6 +61,9 @@ For the transition map along an embedding `j : L → M`:
   up to conjugation by `C_L`.
 * `AlgEquiv.relativeGlobalWeilTransition_inl_ideleClassEquiv`: for an isomorphism `e : L ≃ M` it is
   the inverse of `C_L ≃ C_M` on idele classes.
+* `TauCeti.ClassFieldTheory.kerConj_relativeGlobalWeilTransition_conj`: the transition map along an
+  automorphism of `L` is inverse to the conjugation by a lift of the automorphism, up to conjugation
+  by `C_L`.
 
 ## References
 
@@ -381,6 +385,37 @@ theorem _root_.AlgHom.kerConj_relativeGlobalWeilTransition_comp {N : Type} [Fiel
   haveI : IsScalarTower K L N := .of_algHom (k.comp j)
   haveI : IsScalarTower L M N := .of_algebraMap_eq fun _ ↦ rfl
   ClassFieldTheory.kerConj_relativeGlobalWeilTransition_comp K L M N
+
+/-- **The transition map along an automorphism is an inner automorphism.** Let `e` be an element of
+`W_{L/K}` with image `s` in `Gal(L/K)`. The transition map `W_{L/K} → W_{L/K}` along `s : L → L`
+sends `e * w * e⁻¹` to `w`, up to conjugation by an element of `C_L` that does not depend on
+`w`. -/
+theorem kerConj_relativeGlobalWeilTransition_conj {e : RelativeGlobalWeilGroup K L} {s : Gal(L/K)}
+    (he : (relativeGlobalWeilExtension K L).rightHom e = s) :
+    (relativeGlobalWeilExtension K L).KerConj
+      (fun w ↦ (s : L →ₐ[K] L).relativeGlobalWeilTransition (e * w * e⁻¹)) id := by
+  let φ : RelativeGlobalWeilGroup K L →* RelativeGlobalWeilGroup K L :=
+    ((s : L →ₐ[K] L).relativeGlobalWeilTransition : _ →* RelativeGlobalWeilGroup K L).comp
+      (MulAut.conj e).toMonoidHom
+  -- `φ` is the conjugation by `e` followed by the transition map.
+  have hφ (w) : φ w = (s : L →ₐ[K] L).relativeGlobalWeilTransition (e * w * e⁻¹) := rfl
+  have hinl (c) : φ ((relativeGlobalWeilExtension K L).inl c) =
+      (relativeGlobalWeilExtension K L).inl c := by
+    rw [hφ, ← (inducesAction_relativeGlobalWeilExtension K L).inl_smul, he,
+      ideleClass_smul_eq_ideleClassEquiv]
+    exact s.relativeGlobalWeilTransition_inl_ideleClassEquiv c
+  have hright : (relativeGlobalWeilExtension K L).rightHom.comp φ =
+      (MonoidHom.id _).comp (relativeGlobalWeilExtension K L).rightHom := by
+    ext1 w
+    rw [MonoidHom.comp_apply, hφ, AlgHom.rightHom_relativeGlobalWeilTransition,
+      AlgHom.restrictNormalHom_eq_iff]
+    simp [he]
+  have : Subsingleton (groupCohomology.H1 (ideleClassRep K L)) :=
+    subsingleton_groupCohomology_one_ideleClassRep K L
+  exact GroupExtension.InducesAction.kerConj_of_comp_inl_eq (N := IdeleClassGroup (𝓞 L) L)
+    (inducesAction_relativeGlobalWeilExtension K L) (.id _) (fun _ _ ↦ rfl)
+    (fun _ hu ↦ groupCohomology.isMulCoboundary₁_of_subsingleton_H1 hu) (.id _) φ
+    (MonoidHom.ext fun c ↦ (hinl c).symm) rfl hright
 
 end AlgHom
 

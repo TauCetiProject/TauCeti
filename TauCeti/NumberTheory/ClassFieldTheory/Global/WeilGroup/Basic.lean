@@ -14,7 +14,6 @@ import TauCeti.FieldTheory.Galois.FiniteLevel
 import TauCeti.FieldTheory.Galois.GaloisClosure
 import TauCeti.FieldTheory.Galois.GroupTower
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
-import TauCeti.NumberTheory.ClassFieldTheory.Global.WeilGroup.IntermediateField
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compact
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Descent
 
