@@ -39,8 +39,8 @@ algebras with a real continuous functional calculus (`IsStrictlyPositive.add_non
 * `TauCeti.convex_setOf_isStrictlyPositive`: `{p : A | IsStrictlyPositive p}` is convex over `ℝ`.
 * `TauCeti.smul_le_mul_self_iff_spectrum_subset`,
   `TauCeti.smul_le_mul_self_iff_smul_one_sub_cfc_indicator_zero_le`,
-  `TauCeti.smul_sum_one_sub_cfc_indicator_zero_le_sum`, and
-  `TauCeti.smul_one_sub_noncommProd_cfc_indicator_zero_le_sum`: quadratic spectral-gap
+  `Finset.smul_sum_one_sub_cfc_indicator_zero_le_sum`, and
+  `Finset.smul_one_sub_noncommProd_cfc_indicator_zero_le_sum`: quadratic spectral-gap
   characterizations `γ • a ≤ a * a` and sum/product lower bounds for nonnegative elements of a
   star-ordered real-CFC algebra.
 * `IsSelfAdjoint.le_norm_smul_one`: a self-adjoint element of a unital C⋆-algebra is at most
@@ -146,49 +146,80 @@ theorem TauCeti.smul_le_mul_self_iff_spectrum_subset {a : A} (ha : 0 ≤ a) (γ 
     · have hx0 : 0 ≤ x := spectrum_nonneg_of_nonneg ha hx
       simpa only [sq] using mul_le_mul_of_nonneg_right (Set.mem_Ici.1 hγ) hx0
 
+private theorem continuousOn_indicator_zero_of_subset {s : Set ℝ} {γ : ℝ} (hγ : 0 < γ)
+    (hs : s ⊆ {0} ∪ Set.Ici γ) :
+    ContinuousOn (Set.indicator {0} (1 : ℝ → ℝ)) s := by
+  intro x hx
+  rcases hs hx with rfl | hxγ
+  · refine (continuousWithinAt_const (b := (1 : ℝ))).congr_of_eventuallyEq ?_ (by simp)
+    filter_upwards [nhdsWithin_le_nhds (Iio_mem_nhds hγ), self_mem_nhdsWithin] with y hy hys
+    rcases hs hys with rfl | hyγ
+    · simp
+    · exact False.elim (not_lt_of_ge hyγ hy)
+  · refine (continuousWithinAt_const (b := (0 : ℝ))).congr_of_eventuallyEq ?_ ?_
+    · filter_upwards [nhdsWithin_le_nhds (Ioi_mem_nhds (lt_of_lt_of_le hγ hxγ))] with y hy
+      simp [ne_of_gt hy]
+    · simp [ne_of_gt (lt_of_lt_of_le hγ hxγ)]
+
 /-- A nonnegative element `a` of a star-ordered algebra with a real continuous functional calculus
-satisfies `γ • a ≤ a * a` iff `γ • (1 - cfc ({0}.indicator 1) a) ≤ a`, assuming the indicator of
-`{0}` is continuous on the spectrum of `a`. -/
+satisfies `γ • a ≤ a * a` iff `γ • (1 - cfc ({0}.indicator 1) a) ≤ a`. -/
 theorem TauCeti.smul_le_mul_self_iff_smul_one_sub_cfc_indicator_zero_le {a : A} (ha : 0 ≤ a)
-    (hf : ContinuousOn (Set.indicator {0} (1 : ℝ → ℝ)) (spectrum ℝ a)) (γ : ℝ) :
+    (γ : ℝ) :
     γ • a ≤ a * a ↔ γ • (1 - cfc (Set.indicator {0} (1 : ℝ → ℝ)) a) ≤ a := by
   have hsa : IsSelfAdjoint a := ha.isSelfAdjoint
-  have hsub : ContinuousOn (fun x : ℝ => 1 - Set.indicator {0} (1 : ℝ → ℝ) x) (spectrum ℝ a) :=
-    continuousOn_const.sub hf
-  have hc : cfc (fun x : ℝ => γ * (1 - Set.indicator {0} (1 : ℝ → ℝ) x)) a =
-      γ • (1 - cfc (Set.indicator {0} (1 : ℝ → ℝ)) a) := by
-    rw [cfc_const_mul γ _ a hsub,
-      cfc_sub (fun _ => (1 : ℝ)) (Set.indicator {0} (1 : ℝ → ℝ)) a continuousOn_const hf,
-      cfc_const_one ℝ a hsa]
-  rw [TauCeti.smul_le_mul_self_iff_spectrum_subset ha]
-  conv_rhs => rw [← hc]; arg 2; rw [← cfc_id' ℝ a hsa]
-  rw [cfc_le_iff (fun x : ℝ => γ * (1 - Set.indicator {0} (1 : ℝ → ℝ) x)) (fun x : ℝ => x) a
-    (continuousOn_const.mul hsub) continuousOn_id hsa]
-  refine forall₂_congr fun x _ => ?_
-  by_cases hx : x = 0 <;> simp [hx, Set.mem_Ici]
+  have hiff (hf : ContinuousOn (Set.indicator {0} (1 : ℝ → ℝ)) (spectrum ℝ a)) :
+      γ • a ≤ a * a ↔ γ • (1 - cfc (Set.indicator {0} (1 : ℝ → ℝ)) a) ≤ a := by
+    have hsub : ContinuousOn (fun x : ℝ => 1 - Set.indicator {0} (1 : ℝ → ℝ) x) (spectrum ℝ a) :=
+      continuousOn_const.sub hf
+    have hc : cfc (fun x : ℝ => γ * (1 - Set.indicator {0} (1 : ℝ → ℝ) x)) a =
+        γ • (1 - cfc (Set.indicator {0} (1 : ℝ → ℝ)) a) := by
+      rw [cfc_const_mul γ _ a hsub,
+        cfc_sub (fun _ => (1 : ℝ)) (Set.indicator {0} (1 : ℝ → ℝ)) a continuousOn_const hf,
+        cfc_const_one ℝ a hsa]
+    rw [TauCeti.smul_le_mul_self_iff_spectrum_subset ha]
+    conv_rhs => rw [← hc]; arg 2; rw [← cfc_id' ℝ a hsa]
+    rw [cfc_le_iff (fun x : ℝ => γ * (1 - Set.indicator {0} (1 : ℝ → ℝ) x)) (fun x : ℝ => x) a
+      (continuousOn_const.mul hsub) continuousOn_id hsa]
+    refine forall₂_congr fun x _ => ?_
+    by_cases hx : x = 0 <;> simp [hx, Set.mem_Ici]
+  rcases le_or_gt γ 0 with hγ | hγ
+  · have : IsOrderedModule ℝ A := TauCeti.isOrderedModule_of_cfc
+    have hP := TauCeti.isStarProjection_cfc_indicator a ({0} : Set ℝ)
+    exact iff_of_true
+      ((smul_nonpos_of_nonpos_of_nonneg hγ ha).trans
+        (by simpa only [hsa.star_eq] using star_mul_self_nonneg a))
+      ((smul_nonpos_of_nonpos_of_nonneg hγ hP.one_sub.nonneg).trans ha)
+  · refine ⟨fun h => ?_, fun h => ?_⟩
+    · have hf := continuousOn_indicator_zero_of_subset hγ
+        ((TauCeti.smul_le_mul_self_iff_spectrum_subset ha γ).1 h)
+      exact (hiff hf).1 h
+    · by_cases hf : ContinuousOn (Set.indicator {0} (1 : ℝ → ℝ)) (spectrum ℝ a)
+      · exact (hiff hf).2 h
+      · rw [cfc_apply_of_not_continuousOn a hf, sub_zero, ← Algebra.algebraMap_eq_smul_one,
+          ← cfc_const γ a hsa] at h
+        conv_rhs at h => rw [← cfc_id' ℝ a hsa]
+        have hspec := (cfc_le_iff (fun _ : ℝ => γ) (fun x : ℝ => x) a
+          continuousOn_const continuousOn_id hsa).1 h
+        exact (TauCeti.smul_le_mul_self_iff_spectrum_subset ha γ).2 fun x hx =>
+          Or.inr (Set.mem_Ici.2 (hspec x hx))
 
 /-- Lower bound by the sum of complementary zero-spectral projectors in a star-ordered
-real-CFC algebra: if each nonnegative term `G i` satisfies `γ • G i ≤ G i * G i` and
-`{0}.indicator 1` is continuous on `spectrum ℝ (G i)`, then
+real-CFC algebra: if each nonnegative term `G i` satisfies `γ • G i ≤ G i * G i`, then
 `γ • ∑ i ∈ s, (1 - cfc ({0}.indicator 1) (G i)) ≤ ∑ i ∈ s, G i`. -/
-theorem TauCeti.smul_sum_one_sub_cfc_indicator_zero_le_sum {ι : Type*} (s : Finset ι)
+theorem Finset.smul_sum_one_sub_cfc_indicator_zero_le_sum {ι : Type*} (s : Finset ι)
     {G : ι → A} {γ : ℝ} (hG : ∀ i ∈ s, 0 ≤ G i)
-    (hf : ∀ i ∈ s, ContinuousOn (Set.indicator {0} (1 : ℝ → ℝ)) (spectrum ℝ (G i)))
     (hgap : ∀ i ∈ s, γ • G i ≤ G i * G i) :
     γ • ∑ i ∈ s, (1 - cfc (Set.indicator {0} (1 : ℝ → ℝ)) (G i)) ≤ ∑ i ∈ s, G i := by
   rw [Finset.smul_sum]
   exact Finset.sum_le_sum fun i hi =>
-    (TauCeti.smul_le_mul_self_iff_smul_one_sub_cfc_indicator_zero_le (hG i hi)
-      (hf i hi) γ).1 (hgap i hi)
+    (TauCeti.smul_le_mul_self_iff_smul_one_sub_cfc_indicator_zero_le (hG i hi) γ).1 (hgap i hi)
 
 /-- Lower bound by the complement of the product of zero-spectral projectors in a
 star-ordered real-CFC algebra: if nonnegative terms `G i` with pairwise commuting
-zero-spectral projectors satisfy `γ • G i ≤ G i * G i` and `{0}.indicator 1` is continuous
-on `spectrum ℝ (G i)`, then
+zero-spectral projectors satisfy `γ • G i ≤ G i * G i`, then
 `γ • (1 - ∏ i ∈ s, cfc ({0}.indicator 1) (G i)) ≤ ∑ i ∈ s, G i`. -/
-theorem TauCeti.smul_one_sub_noncommProd_cfc_indicator_zero_le_sum {ι : Type*}
+theorem Finset.smul_one_sub_noncommProd_cfc_indicator_zero_le_sum {ι : Type*}
     (s : Finset ι) {G : ι → A} {γ : ℝ} (hG : ∀ i ∈ s, 0 ≤ G i)
-    (hf : ∀ i ∈ s, ContinuousOn (Set.indicator {0} (1 : ℝ → ℝ)) (spectrum ℝ (G i)))
     (hC : (s : Set ι).Pairwise
       (Function.onFun Commute fun i => cfc (Set.indicator {0} (1 : ℝ → ℝ)) (G i)))
     (hgap : ∀ i ∈ s, γ • G i ≤ G i * G i) :
@@ -199,7 +230,7 @@ theorem TauCeti.smul_one_sub_noncommProd_cfc_indicator_zero_le_sum {ι : Type*}
     fun i _ => TauCeti.isStarProjection_cfc_indicator (G i) _
   by_cases hγ : 0 ≤ γ
   · exact (smul_le_smul_of_nonneg_left (s.one_sub_noncommProd_le_sum_one_sub _ hP hC)
-      hγ).trans (TauCeti.smul_sum_one_sub_cfc_indicator_zero_le_sum s hG hf hgap)
+      hγ).trans (s.smul_sum_one_sub_cfc_indicator_zero_le_sum hG hgap)
   · push Not at hγ
     have hprod := s.isStarProjection_noncommProd _ hP hC
     exact (smul_nonpos_of_nonpos_of_nonneg hγ.le hprod.one_sub.nonneg).trans

@@ -23,8 +23,8 @@ element of the corner of `p` produces a factorization `a = star g * g` with `g` 
 In a star ring, a star projection `p` commutes with a self-adjoint `s` exactly when
 `(1 - p) * s * p = 0` (`IsStarProjection.mul_comm_iff_one_sub_mul_mul_eq_zero`).
 
-In a monoid with a multiplicative star, a finite product of pairwise commuting star projections is
-again a star projection (`Finset.isStarProjection_noncommProd`).
+In a monoid with an antimultiplicative involution, a finite product of pairwise commuting star
+projections is again a star projection (`Finset.isStarProjection_noncommProd`).
 -/
 
 public section
@@ -82,8 +82,8 @@ section NoncommProd
 
 open Function
 
-/-- A finite product of pairwise commuting star projections in a monoid with multiplicative star
-is a star projection. -/
+/-- A finite product of pairwise commuting star projections in a monoid with an antimultiplicative
+involution is a star projection. -/
 theorem Finset.isStarProjection_noncommProd {ι R : Type*} [Monoid R] [StarMul R]
     (s : Finset ι) (P : ι → R) (hP : ∀ i ∈ s, IsStarProjection (P i))
     (hC : (s : Set ι).Pairwise (Commute on P)) :

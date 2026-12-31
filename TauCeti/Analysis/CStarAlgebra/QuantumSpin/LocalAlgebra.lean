@@ -147,6 +147,14 @@ def inclusion (h : Λ ⊆ Λ') : Matrix (Λ → S) (Λ → S) R →⋆ₐ[R] Mat
       Pi.smul_apply, submatrix_one_equiv]
   map_star' x := by simp [star_eq_conjTranspose, conjTranspose_kronecker]
 
+/-- The inclusion `ι x` is the reindexed Kronecker product `x ⊗ 1` under `configurationEquiv`. -/
+theorem inclusion_eq_submatrix_kronecker (h : Λ ⊆ Λ') (x : Matrix (Λ → S) (Λ → S) R) :
+    inclusion h x =
+      (x ⊗ₖ (1 : Matrix ({i : Λ' // (i : L) ∉ Λ} → S) _ R)).submatrix
+        (configurationEquiv h) (configurationEquiv h) := by
+  ext
+  simp [inclusion]
+
 /-- The inclusion is `x ↦ x ⊗ 1` in the splitting of configurations of `Λ'`. -/
 theorem submatrix_inclusion (h : Λ ⊆ Λ') (x : Matrix (Λ → S) (Λ → S) R) :
     (inclusion h x).submatrix (configurationEquiv h).symm (configurationEquiv h).symm =

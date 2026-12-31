@@ -852,6 +852,17 @@ private def witnessTerm (i : Fin 2) (c : ℝ) :
     Matrix (({i} : Finset (Fin 2)) → Fin 2) (({i} : Finset (Fin 2)) → Fin 2) ℂ :=
   c • witnessProj i
 
+private theorem witnessTerm_eq_diagonal (i : Fin 2) (c : ℝ) :
+    witnessTerm i c =
+      Matrix.diagonal fun σ =>
+        if σ ⟨i, Finset.mem_singleton_self i⟩ = 0 then 0 else (c : ℂ) := by
+  rw [witnessTerm, witnessProj, ← Matrix.diagonal_smul]
+  congr 1
+  ext σ
+  rw [Pi.smul_apply, ← Set.indicator_const_smul_apply]
+  simp only [Set.indicator_apply, Set.mem_ofPred_eq, Pi.one_apply, Complex.real_smul,
+    mul_one, ite_not]
+
 private theorem witnessTerm_posSemidef (i : Fin 2) {c : ℝ} (hc : 0 ≤ c) :
     (witnessTerm i c).PosSemidef :=
   nonneg_iff_posSemidef.mp (smul_nonneg hc (isStarProjection_witnessProj i).nonneg)
@@ -888,20 +899,8 @@ theorem nonIdempotentWitness_term (i : Fin 2) :
     nonIdempotentWitness.term i =
       Matrix.diagonal fun σ =>
         if σ ⟨i, Finset.mem_singleton_self i⟩ = 0 then 0
-        else ((if i = 0 then 2 else 3 : ℝ) : ℂ) := by
-  ext σ τ
-  by_cases hστ : σ = τ
-  · subst hστ
-    by_cases hi : i = 0
-    · subst hi
-      by_cases h : σ ⟨0, Finset.mem_singleton_self 0⟩ = 0 <;>
-        simp [nonIdempotentWitness, twoSiteDiagonalFamily, witnessTerm, witnessProj, h,
-          Complex.real_smul]
-    · by_cases h : σ ⟨i, Finset.mem_singleton_self i⟩ = 0 <;>
-        simp [nonIdempotentWitness, twoSiteDiagonalFamily, witnessTerm, witnessProj, h, hi,
-          Complex.real_smul]
-  · by_cases hi : i = 0 <;>
-      simp [nonIdempotentWitness, twoSiteDiagonalFamily, witnessTerm, witnessProj, hστ, hi]
+        else ((if i = 0 then 2 else 3 : ℝ) : ℂ) :=
+  witnessTerm_eq_diagonal i _
 
 /-- Each term of `nonIdempotentWitness` satisfies the quadratic gap bound `G_i² ≥ G_i`. -/
 theorem nonIdempotentWitness_term_gap (i : Fin 2) :
@@ -941,12 +940,8 @@ def projectorWitness :
 theorem projectorWitness_term (i : Fin 2) :
     projectorWitness.term i =
       Matrix.diagonal fun σ => if σ ⟨i, Finset.mem_singleton_self i⟩ = 0 then 0 else (1 : ℂ) := by
-  ext σ τ
-  by_cases hστ : σ = τ
-  · subst hστ
-    by_cases h : σ ⟨i, Finset.mem_singleton_self i⟩ = 0 <;>
-      simp [projectorWitness, twoSiteDiagonalFamily, witnessTerm, witnessProj, h]
-  · simp [projectorWitness, twoSiteDiagonalFamily, witnessTerm, witnessProj, hστ]
+  simpa only [projectorWitness, twoSiteDiagonalFamily, Complex.ofReal_one] using
+    witnessTerm_eq_diagonal i 1
 
 /-- Every term of `projectorWitness` is a star projection. -/
 theorem isStarProjection_projectorWitness_term (i : Fin 2) :

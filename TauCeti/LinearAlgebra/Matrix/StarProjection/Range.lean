@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Algebra.Star.Projection.Basic
+import TauCeti.LinearAlgebra.Matrix.Action
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -33,7 +34,6 @@ theorem eq_of_forall_mulVec_eq_self_iff [Semiring R] [StarRing R]
     {P Q : Matrix n n R} (hP : IsStarProjection P) (hQ : IsStarProjection Q)
     (h : ∀ v, P *ᵥ v = v ↔ Q *ᵥ v = v) : P = Q := by
   classical
-  let : FaithfulSMul (Matrix n n R) (n → R) := ⟨fun h => Matrix.ext_iff_smul.mpr h⟩
   exact hP.eq_of_forall_smul_eq_self_iff hQ h
 
 /-- Two star projection matrices whose `mulVecBilin` ranges agree are equal. -/

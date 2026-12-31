@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Order
-import TauCeti.Algebra.Order.Star.Basic
+import TauCeti.Algebra.Order.Hom.Basic
 import TauCeti.Algebra.Star.Projection.Commute
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Projection
@@ -24,8 +24,9 @@ A positive semidefinite matrix `A` over `𝕜 = ℝ` or `ℂ` satisfies the quad
 `γ (1 - P_A) ≤ A` in the Loewner order
 (`Matrix.PosSemidef.posSemidef_mul_self_sub_smul_iff_smul_one_sub_le`), where
 `P_A = cfc (Set.indicator {0} (1 : ℝ → ℝ)) A` is the zero-eigenspace projector of `A`.
-This quadratic positivity condition is preserved by every `⋆`-algebra homomorphism (unital or
-non-unital) between finite matrix algebras (`Matrix.PosSemidef.map_mul_self_sub_smul`).
+This quadratic positivity condition is preserved by every monotone, multiplicative, equivariant
+map (in particular, any unital or non-unital `⋆`-algebra homomorphism) between finite matrix
+algebras (`Matrix.PosSemidef.map_mul_self_sub_smul`).
 
 For a finite family of positive semidefinite matrices `G i` (`i ∈ s`), if each term satisfies
 `G i ^ 2 ≥ γ • G i`, then `∑ i ∈ s, G i ≥ γ • ∑ i ∈ s, (1 - P_(G i))`, with no commutativity
@@ -73,19 +74,20 @@ theorem PosSemidef.posSemidef_mul_self_sub_smul_iff_smul_one_sub_le (hA : A.PosS
       γ • (1 - cfc (Set.indicator {0} (1 : ℝ → ℝ)) A) ≤ A := by
   have := Matrix.instNonnegSpectrumClass (n := n) (𝕜 := 𝕜)
   rw [← nonneg_iff_posSemidef, sub_nonneg]
-  exact TauCeti.smul_le_mul_self_iff_smul_one_sub_cfc_indicator_zero_le hA.nonneg
-    (A.finite_real_spectrum.continuousOn _) γ
+  exact TauCeti.smul_le_mul_self_iff_smul_one_sub_cfc_indicator_zero_le hA.nonneg γ
 
 omit [DecidableEq n] in
-/-- A `⋆`-algebra homomorphism (unital or non-unital) between finite matrix algebras preserves
-the quadratic gap condition `A * A - γ • A ≥ 0`. -/
-theorem PosSemidef.map_mul_self_sub_smul {m F R : Type*} [Fintype m]
-    [Monoid R] [SMul ℝ R] [DistribMulAction R (Matrix m m 𝕜)] [DistribMulAction R (Matrix n n 𝕜)]
-    [IsScalarTower ℝ R (Matrix m m 𝕜)] [IsScalarTower ℝ R (Matrix n n 𝕜)]
-    [FunLike F (Matrix m m 𝕜) (Matrix n n 𝕜)]
-    [NonUnitalAlgHomClass F R (Matrix m m 𝕜) (Matrix n n 𝕜)]
-    [StarHomClass F (Matrix m m 𝕜) (Matrix n n 𝕜)]
-    {B : Matrix m m 𝕜} {γ : ℝ} (hB : (B * B - γ • B).PosSemidef) (φ : F) :
+/-- A monotone, multiplicative, equivariant map (in particular, any unital or non-unital
+`⋆`-algebra homomorphism) between finite matrix algebras preserves the quadratic gap condition
+`B * B - γ • B ≥ 0`. -/
+theorem PosSemidef.map_mul_self_sub_smul {m 𝕜' F R : Type*} [Fintype m] [RCLike 𝕜']
+    [Monoid R] [SMul ℝ R] [MulAction R (Matrix m m 𝕜')] [MulAction R (Matrix n n 𝕜)]
+    [IsScalarTower ℝ R (Matrix m m 𝕜')] [IsScalarTower ℝ R (Matrix n n 𝕜)]
+    [FunLike F (Matrix m m 𝕜') (Matrix n n 𝕜)]
+    [OrderHomClass F (Matrix m m 𝕜') (Matrix n n 𝕜)]
+    [MulHomClass F (Matrix m m 𝕜') (Matrix n n 𝕜)]
+    [MulActionHomClass F R (Matrix m m 𝕜') (Matrix n n 𝕜)]
+    {B : Matrix m m 𝕜'} {γ : ℝ} (hB : (B * B - γ • B).PosSemidef) (φ : F) :
     (φ B * φ B - γ • φ B).PosSemidef := by
   rw [← nonneg_iff_posSemidef, sub_nonneg, ← smul_one_smul R γ (φ B)]
   have hB' : (γ • (1 : R)) • B ≤ B * B := by
@@ -123,9 +125,8 @@ theorem smul_sum_one_sub_cfc_indicator_zero_le_sum (s : Finset ι)
     (hgap : ∀ i ∈ s, (G i * G i - γ • G i).PosSemidef) :
     γ • ∑ i ∈ s, (1 - cfc (Set.indicator {0} (1 : ℝ → ℝ)) (G i)) ≤ ∑ i ∈ s, G i :=
   have := Matrix.instNonnegSpectrumClass (n := n) (𝕜 := 𝕜)
-  TauCeti.smul_sum_one_sub_cfc_indicator_zero_le_sum s
+  s.smul_sum_one_sub_cfc_indicator_zero_le_sum
     (fun i hi => (hG i hi).nonneg)
-    (fun i _ => (G i).finite_real_spectrum.continuousOn _)
     (fun i hi => sub_nonneg.mp (hgap i hi).nonneg)
 
 /-- Lower bound by the complement of the common-kernel projector: if positive semidefinite terms
@@ -138,9 +139,8 @@ theorem smul_one_sub_noncommProd_cfc_indicator_zero_le_sum (s : Finset ι)
     γ • (1 - s.noncommProd (fun i => cfc (Set.indicator {0} (1 : ℝ → ℝ)) (G i)) hC) ≤
       ∑ i ∈ s, G i :=
   have := Matrix.instNonnegSpectrumClass (n := n) (𝕜 := 𝕜)
-  TauCeti.smul_one_sub_noncommProd_cfc_indicator_zero_le_sum s
+  s.smul_one_sub_noncommProd_cfc_indicator_zero_le_sum
     (fun i hi => (hG i hi).nonneg)
-    (fun i _ => (G i).finite_real_spectrum.continuousOn _)
     hC
     (fun i hi => sub_nonneg.mp (hgap i hi).nonneg)
 

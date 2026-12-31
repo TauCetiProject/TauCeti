@@ -29,16 +29,6 @@ namespace TauCeti.QuantumSpin
 
 variable {L S : Type*} [DecidableEq L] [Fintype S] [DecidableEq S] {Λ Λ' : Finset L}
 
-private theorem inclusion_eq_submatrix_kronecker {R : Type*} [CommSemiring R] [StarRing R]
-    (h : Λ ⊆ Λ') (y : Matrix (Λ → S) (Λ → S) R) :
-    inclusion h y =
-      (y ⊗ₖ (1 : Matrix ({i : Λ' // (i : L) ∉ Λ} → S) _ R)).submatrix
-        (configurationEquiv h) (configurationEquiv h) := by
-  ext σ τ
-  simpa [submatrix_apply] using
-    congrFun (congrFun (submatrix_inclusion h y) (configurationEquiv h σ))
-      (configurationEquiv h τ)
-
 /-- The inclusion of local algebras commutes with the real continuous functional calculus. -/
 theorem cfc_inclusion {𝕜 : Type*} [RCLike 𝕜] (h : Λ ⊆ Λ') (f : ℝ → ℝ)
     (x : Matrix (Λ → S) (Λ → S) 𝕜) :

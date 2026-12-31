@@ -5,8 +5,9 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.Star.Basic
-public import Mathlib.Algebra.Algebra.NonUnitalHom
+public import Mathlib.Data.Finset.NoncommProd
 import Mathlib.Algebra.Order.GroupWithZero.Basic
 public import Mathlib.Algebra.Order.Ring.Star
 import TauCeti.Algebra.Group.Idempotent
@@ -30,9 +31,6 @@ So for an idempotent `q`, every `u` with `u⋆ u ≤ q` and `u u⋆ ≤ q` lies 
 (`IsIdempotentElem.mul_mul_eq_self_of_le`), and `u u⋆ ≤ q` alone gives `u⋆ q u = u⋆ u`
 (`IsIdempotentElem.star_mul_mul_eq_star_mul_self`). No partial isometry is needed: for a
 partial isometry `u` these are statements about its initial and final projections.
-
-Non-unital `⋆`-algebra homomorphisms between star-ordered algebras preserve quadratic inequalities
-`γ • a ≤ a * a` (`TauCeti.smul_map_le_mul_self`).
 
 For a finite pairwise commuting family of star projections `P i` in a star-ordered ring, shrinking
 the index set increases the product `∏ i ∈ s, P i` (`Finset.noncommProd_le_noncommProd_of_subset`)
@@ -114,18 +112,6 @@ theorem IsIdempotentElem.star_mul_mul_eq_star_mul_self {R : Type*} [NonUnitalRin
     [PartialOrder R] [StarRing R] [StarOrderedRing R] [IsProperStar R] {u q : R}
     (hq : IsIdempotentElem q) (h : u * star u ≤ q) : star u * q * u = star u * u := by
   rw [mul_assoc, StarOrderedRing.mul_eq_self_of_mul_star_self_le h hq.eq]
-
-/-- Any non-unital `⋆`-algebra homomorphism between star-ordered algebras preserves the
-quadratic inequality `γ • a ≤ a * a`. -/
-theorem TauCeti.smul_map_le_mul_self {F R A B : Type*} [Monoid R]
-    [NonUnitalSemiring A] [PartialOrder A] [StarRing A] [StarOrderedRing A]
-    [DistribMulAction R A]
-    [NonUnitalSemiring B] [PartialOrder B] [StarRing B] [StarOrderedRing B]
-    [DistribMulAction R B]
-    [FunLike F A B] [NonUnitalAlgHomClass F R A B] [StarHomClass F A B]
-    (φ : F) {γ : R} {a : A} (h : γ • a ≤ a * a) :
-    γ • φ a ≤ φ a * φ a := by
-  simpa only [map_smul, map_mul] using OrderHomClass.mono φ h
 
 section CommutingProjections
 

@@ -10,6 +10,8 @@ public import Mathlib.Algebra.GroupWithZero.Action.Hom
 public import Mathlib.Algebra.Module.Defs
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Data.Set.Finite.Basic
+public import Mathlib.GroupTheory.GroupAction.Hom
+public import Mathlib.Order.Hom.Basic
 public import Mathlib.Order.Interval.Set.Infinite
 public import Mathlib.Order.Preorder.Finite
 
@@ -31,6 +33,9 @@ For homomorphisms `N` and `N'` into an Archimedean linearly ordered field, the p
 a positive factor, by the set of elements on which it is positive.
 This inclusion of positive sets restricts along any homomorphism into the source
 (`AddMonoidHom.forall_pos_imp_pos_comp`).
+
+Any monotone, multiplicative, equivariant map preserves quadratic inequalities
+`γ • a ≤ a * a` (`TauCeti.smul_map_le_mul_self`).
 -/
 
 public section
@@ -123,3 +128,12 @@ theorem AddMonoidHom.forall_pos_imp_pos_comp {H K G : Type*} [AddZeroClass H] [A
     [AddZeroClass G] [LT G] {N N' : H →+ G} (hN : ∀ h, 0 < N h → 0 < N' h) (f : K →+ H) :
     ∀ k, 0 < N.comp f k → 0 < N'.comp f k :=
   fun k ↦ hN (f k)
+
+/-- Any monotone, multiplicative, equivariant map preserves the quadratic inequality
+`γ • a ≤ a * a`. -/
+theorem TauCeti.smul_map_le_mul_self {F R A B : Type*}
+    [Preorder A] [Preorder B] [Mul A] [Mul B] [SMul R A] [SMul R B]
+    [FunLike F A B] [OrderHomClass F A B] [MulHomClass F A B] [MulActionHomClass F R A B]
+    (φ : F) {γ : R} {a : A} (h : γ • a ≤ a * a) :
+    γ • φ a ≤ φ a * φ a := by
+  simpa only [map_smul, map_mul] using OrderHomClass.mono φ h
