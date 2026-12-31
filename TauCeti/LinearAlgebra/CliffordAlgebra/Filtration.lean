@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Conjugation
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.LinearAlgebra.ExteriorPower.Basic
-public import Mathlib.RingTheory.Finiteness.Subalgebra
 public import TauCeti.Algebra.WordFiltration.AssociatedGraded
 -- Private: the vanishing of exterior powers above the dimension is used only to show that the
 -- filtration of a finite-dimensional space stabilises at its dimension.

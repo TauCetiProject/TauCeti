@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.Separation.Basic
-import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # Topological properties of orthogonal complements for sesquilinear pairings
@@ -55,22 +55,15 @@ theorem orthogonalBilin_topologicalClosure_topDualPairing_flip
     S.topologicalClosure_minimal hker f.isClosed_ker hx
 
 /-- A finite-dimensional subspace of the strong dual is the continuous annihilator of its
-preannihilator: the continuous form of `Subspace.dualCoannihilator_dualAnnihilator_eq`. -/
+preannihilator: the continuous form of `Subspace.dualCoannihilator_dualAnnihilator_eq`, and
+the case of `topDualPairing` in `Submodule.orthogonalBilin_flip_orthogonalBilin`. -/
 @[simp]
 theorem orthogonalBilin_orthogonalBilin_topDualPairing_flip_eq_of_finiteDimensional
     {𝕜 E : Type*} [Field 𝕜] [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜] [AddCommGroup E]
     [Module 𝕜 E] [TopologicalSpace E] (G : Submodule 𝕜 (StrongDual 𝕜 E)) [FiniteDimensional 𝕜 G] :
     (G.orthogonalBilin (topDualPairing 𝕜 E)).orthogonalBilin (topDualPairing 𝕜 E).flip = G := by
-  refine le_antisymm (fun ψ hψ ↦ ?_) le_orthogonalBilin_flip_orthogonalBilin
-  let W : Submodule 𝕜 (Module.Dual 𝕜 E) := G.map (ContinuousLinearMap.coeLM 𝕜)
-  have hW : (ψ : Module.Dual 𝕜 E) ∈ W.dualCoannihilator.dualAnnihilator := by
-    simp only [mem_orthogonalBilin, LinearMap.flip_apply, topDualPairing_apply] at hψ
-    simp only [mem_dualAnnihilator, mem_dualCoannihilator]
-    intro e he
-    exact hψ e fun g hg ↦ he g (mem_map_of_mem hg)
-  rw [Subspace.dualCoannihilator_dualAnnihilator_eq] at hW
-  obtain ⟨g, hg, hgψ⟩ := hW
-  rwa [← ContinuousLinearMap.coe_injective hgψ]
+  rw [orthogonalBilin_flip_orthogonalBilin, LinearMap.ker_eq_bot.2 topDualPairing_injective,
+    sup_bot_eq]
 
 variable {R R₁ R₂ M M₁ M₂ : Type*}
   [CommSemiring R] [CommSemiring R₁] [CommSemiring R₂]
