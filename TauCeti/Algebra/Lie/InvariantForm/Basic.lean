@@ -14,7 +14,7 @@ public import TauCeti.Algebra.Lie.Dual
 public import TauCeti.Algebra.Lie.Weights.Span
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Perfect
-import TauCeti.LinearAlgebra.BilinearForm.Dual.BaseChange
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.Algebra.Lie.ToEndPow

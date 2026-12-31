@@ -162,24 +162,23 @@ theorem evalFirstOrder_restrictSlice (q u : ν → K⸨X⸩) (g : LaurentCoordin
       fst_sum, snd_sum]
 
 /-- **The gradient of the restriction to the slice**: the gradient at `q` of the restriction of `g`
-consists of the pairings `κ(X, p j)` of the gradient current `X` of `g` at the connection
-`d + (f + ∑ j, q j ⊗ p j) dt` with the vectors `p j`. -/
-theorem gradient_restrictSlice [Fintype ι] [DecidableEq ι] [DecidableEq ν] (hκs : κ.IsSymm)
+consists of the pairings `κ(p j, X)` of the vectors `p j` with the gradient current `X` of `g` at
+the connection `d + (f + ∑ j, q j ⊗ p j) dt`. The form `κ` need not be symmetric. -/
+theorem gradient_restrictSlice [Fintype ι] [DecidableEq ι] [DecidableEq ν]
     {q : ν → K⸨X⸩} (hq : ∃ N, IsPoleBound q N) (g : LaurentCoordinateAlgebra ι K) (j : ν) :
     gradient q hq (restrictSlice c κ f p g) j =
-      κ.baseChange K⸨X⸩ (gradientCurrent c κ (sliceConnection f p q) g) (1 ⊗ₜ p j) := by
+      κ.baseChange K⸨X⸩ (1 ⊗ₜ p j) (gradientCurrent c κ (sliceConnection f p q) g) := by
   ext n
   -- The coefficient of `tⁿ` is the linear term for the deformation of `q j` by `t^(-1-n)`.
   have hsum : ∑ i, (Pi.single j (HahnSeries.single (-1 - n) 1) : ν → K⸨X⸩) i ⊗ₜ[K] p i =
       HahnSeries.single (-1 - n) 1 ⊗ₜ p j := by
     rw [Fintype.sum_eq_single j fun i hi ↦ by simp [hi], Pi.single_eq_same]
-  have hgrad : (gradient q hq (restrictSlice c κ f p g) j).coeff n =
-      residueProductPairing K 𝔤 κ (HahnSeries.single (-1 - n) 1 ⊗ₜ p j)
-        (gradientCurrent c κ (sliceConnection f p q) g) := by
-    rw [coeff_gradient, evalFirstOrder_restrictSlice, hsum,
-      snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent]
-  rw [hgrad, ← (isSymm_residueProductPairing K 𝔤 hκs).eq]
-  simp [residueProductPairing_single_tmul_right, coeff_baseChange_one_tmul]
+  rw [coeff_gradient, evalFirstOrder_restrictSlice, hsum,
+    snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent,
+    residueProductPairing_apply_eq_coeff_baseChange,
+    ← mul_one (HahnSeries.single (-1 - n) (1 : K)), ← smul_eq_mul, ← TensorProduct.smul_tmul',
+    map_smul, LinearMap.smul_apply, smul_eq_mul, HahnSeries.coeff_single_mul, one_mul,
+    sub_sub_cancel]
 
 end Restrict
 
@@ -308,9 +307,8 @@ theorem extendSlice_mem_normalizer (u : LaurentCoordinateAlgebra ν K) :
     have hx' : vectorFieldDerivation K 𝔤 1 x + ⁅A, x⁆ =
         ⁅-x, A⁆ - vectorFieldDerivation K 𝔤 1 (-x) := by
       rw [map_neg, neg_lie, lie_skew, sub_neg_eq_add, add_comm]
-    have hiA := ExtendScalars.map_mem_baseChange
-      (HahnSeries.mapAlgHom (Algebra.ofId K R) : K⸨X⸩ →ₐ[K] R⸨X⸩) (f := LieHom.id) le_rfl hA
-    rw [map_sub, ExtendScalars.map_apply_tmul, map_one, LieHom.id_apply] at hiA
+    have hiA := ExtendScalars.map_sub_one_tmul_mem_baseChange
+      (HahnSeries.mapAlgHom (Algebra.ofId K R) : K⸨X⸩ →ₐ[K] R⸨X⸩) hA
     have hix : (HahnSeries.single 0 (F DualNumber.eps) : R⸨X⸩) •
         ExtendScalars.map (HahnSeries.mapAlgHom (Algebra.ofId K R)) LieHom.id (-x) ∈
           ((LieFiltration.ofEigenspaceAd K

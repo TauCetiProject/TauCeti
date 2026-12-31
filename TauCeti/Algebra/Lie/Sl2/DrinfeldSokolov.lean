@@ -206,19 +206,6 @@ theorem sliceConnection_sub_mem_layer_zero (t : IsSl2Triple h e f) {ν B : Type*
       ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B :=
   sliceConnection_sub_mem_baseChange f (fun j ↦ t.ker_ad_e_le_layer_zero (hp j)) q
 
-omit [CharZero K] [FiniteDimensional K 𝔤] in
-/-- The nilnegative element has weight at least `-2`. -/
-theorem f_mem_ofEigenspaceAd_layer_neg_two (t : IsSl2Triple h e f) :
-    f ∈ (LieFiltration.ofEigenspaceAd K h).layer (-2) := by
-  refine LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer h le_rfl ?_
-  simp [t.lie_lie_smul_f K]
-
-omit [CharZero K] [FiniteDimensional K 𝔤] in
-/-- The nilpositive element has weight at least `2`. -/
-theorem e_mem_ofEigenspaceAd_layer_two (t : IsSl2Triple h e f) :
-    e ∈ (LieFiltration.ofEigenspaceAd K h).layer 2 :=
-  LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer h le_rfl (by simp [t.lie_h_e_smul K])
-
 /-- The elements of positive weight of `B ⊗ 𝔤` are `ad`-nilpotent. -/
 theorem isNilpotent_ad_of_mem_baseChange_layer (t : IsSl2Triple h e f) {B : Type*}
     [CommRing B] [Algebra K B] {i : ℤ} (hi : 0 < i) {x : B ⊗[K] 𝔤}
@@ -284,23 +271,6 @@ theorem disjoint_map_ad_f_ker_ad_e (t : IsSl2Triple h e f) (p : Submodule K 𝔤
     Disjoint (p.map (ad K 𝔤 f)) (ad K 𝔤 e).ker :=
   t.symm.isCompl_range_ad_e_ker_ad_f.disjoint.mono_left LinearMap.map_le_range
 
-/-- **The decomposition `𝔤 = [e, 𝔤] ⊕ ker (ad f)` is compatible with the weights**: an element of
-weight at least `i` is the sum of an element of `[e, 𝔤]` of weight at least `i` and of an element of
-the centralizer of `f`. -/
-theorem ofEigenspaceAd_layer_le_inf_range_ad_e_sup_ker_ad_f (t : IsSl2Triple h e f) (i : ℤ) :
-    (LieFiltration.ofEigenspaceAd K h).layer i ≤
-      (LieFiltration.ofEigenspaceAd K h).layer i ⊓ (ad K 𝔤 e).range ⊔ (ad K 𝔤 f).ker := by
-  refine LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun j hj ↦ ?_
-  have hdecomp := t.eigenspace_add_two_le_map_toEnd_e_sup_ker_toEnd_f (K := K) (M := 𝔤)
-    ((j - 2 : ℤ) : K)
-  have hj' : ((j - 2 : ℤ) : K) + 2 = j := by push_cast; ring
-  simp only [← ad_eq_toEnd, hj'] at hdecomp
-  refine hdecomp.trans (sup_le_sup (le_inf ?_ LinearMap.map_le_range) inf_le_left)
-  rintro _ ⟨y, hy, rfl⟩
-  exact LieFiltration.antitone _ (by omega) <|
-    (LieFiltration.ofEigenspaceAd K h).lie_mem t.e_mem_ofEigenspaceAd_layer_two
-      (LieFiltration.eigenspace_ad_le_ofEigenspaceAd_layer h le_rfl hy)
-
 /-- **Transversality of the slice, existence in `[e, 𝔤]`.** In
 `IsSl2Triple.exists_mem_layer_add_lie_mem_ker_ad_e` the element `y` can be chosen in `[e, 𝔤]`. -/
 theorem exists_mem_layer_inf_range_ad_e_add_lie_mem_ker_ad_e (t : IsSl2Triple h e f) {i : ℤ}
@@ -313,19 +283,6 @@ theorem exists_mem_layer_inf_range_ad_e_add_lie_mem_ker_ad_e (t : IsSl2Triple h 
     Submodule.mem_sup.1 (t.ofEigenspaceAd_layer_le_inf_range_ad_e_sup_ker_ad_f _ hy)
   rw [LinearMap.mem_ker, ad_apply] at hz
   exact ⟨y', hy', by rwa [add_lie, ← lie_skew z f, hz, neg_zero, add_zero] at hby⟩
-
-/-- The elements of positive weight lie in `[e, 𝔤]`. -/
-theorem ofEigenspaceAd_layer_one_le_range_ad_e (t : IsSl2Triple h e f) :
-    (LieFiltration.ofEigenspaceAd K h).layer 1 ≤ (ad K 𝔤 e).range := by
-  refine LieFiltration.ofEigenspaceAd_layer_le_iff.2 fun j hj ↦ ?_
-  have hj' : ((j - 2 : ℤ) : K) + 2 = j := by push_cast; ring
-  -- `ad e` maps the eigenspace at `j - 2` onto the one at `j`, as `j` is positive.
-  have hmap := t.map_toEnd_e_eigenspace (K := K) (M := 𝔤) (μ := ((j - 2 : ℤ) : K)) fun n hn ↦ by
-    rw [hj'] at hn
-    have : j = -n := by exact_mod_cast hn
-    omega
-  rw [hj', ← ad_eq_toEnd] at hmap
-  exact hmap ▸ LinearMap.map_le_range
 
 /-- **A lower bound for the weight of `⁅y, f⁆` gives one for `y`, on `[e, 𝔤]`.** If
 `y ∈ B ⊗ [e, 𝔤]` and `⁅y, f⁆` has weight at least `i`, then `y` has weight at least `i + 2`. -/
@@ -650,10 +607,8 @@ theorem map_normalFormGauge (t : IsSl2Triple h e f) (g : B →ₐ[K] B')
       t.normalFormGauge δ' (ExtendScalars.map g LieHom.id a) := by
   refine t.eq_normalFormGauge δ' (ExtendScalars.map_mem_baseChange g (fun _ h ↦ h)
     (t.normalFormGauge_mem_layer_two δ a)) ?_
-  have h := ExtendScalars.map_mem_baseChange (f := LieHom.id) (q := (ad K 𝔤 e).ker) g
-    (fun _ h ↦ h) (t.normalForm_sub_mem_ker_ad_e δ ha)
-  rwa [map_sub, ExtendScalars.map_apply_tmul, map_one, LieHom.id_apply,
-    t.map_normalForm_eq_expGauge g hg] at h
+  rw [← t.map_normalForm_eq_expGauge g hg]
+  exact ExtendScalars.map_sub_one_tmul_mem_baseChange g (t.normalForm_sub_mem_ker_ad_e δ ha)
 
 /-- **Naturality of the normal form.** A map `g : B → B'` of differential algebras carries the
 normal form of `a` to the normal form of the image of `a`. -/

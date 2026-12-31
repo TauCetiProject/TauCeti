@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Oper.Algebroid
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Differential.Value
 public import TauCeti.RingTheory.Poisson.CompletedCotangent
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
 /-!
@@ -133,11 +134,15 @@ connection of the oper. It is defined for an arbitrary `sl₂` triple `(h, e, f)
 of weight at least `2` and at least `0` in place of `𝔫` and `𝔟`. For a current `x` such that `∇ x`
 has weight at least `0`, so that its class lies in the kernel, this class is the image of `ξ`
 exactly when the pairings `κ(x, p j)` are the negatives of the components of the value of `ξ` at `q`
-(`TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_eq_mk_iff`). With this sign the Hamiltonian
-vector field of `ξ` has the value `-∇ x` at the oper, which is the infinitesimal gauge
-transformation labelled by `x`, for a representative `x` with `∇ x` in `ker (ad e)((t))`
-(`TauCeti.CurrentAlgebra.evalFirstOrder_eq_of_neg_adConnection_eq_sum_tmul`). The class depends only
-on the value of `ξ`, and the map is semilinear over the evaluation of functions at `q`. -/
+(`TauCeti.CurrentAlgebra.cotangentToAlgebroidFiber_eq_mk_iff`). The class depends only on the value
+of `ξ`, and the map is semilinear over the evaluation of functions at `q`.
+
+The sign is the one for which the map intertwines the anchors in the case where the
+Drinfeld–Sokolov bracket is defined, that is, for a principal triple in a split semisimple Lie
+algebra and a symmetric form `κ`. Then the Hamiltonian vector field of `ξ` has the value `-∇ x` at
+the oper, which is the infinitesimal gauge transformation labelled by `x`, for a representative `x`
+with `∇ x` in `ker (ad e)((t))`
+(`TauCeti.CurrentAlgebra.evalFirstOrder_eq_of_neg_adConnection_eq_sum_tmul`). -/
 def cotangentToAlgebroidFiber :
     CompletedDifferential ν K →ₛₗ[(eval (k := K) q hq : LaurentCoordinateAlgebra ν K →+* K)]
       (t.quotientAdConnection (relativeLaurentSeriesDerivation K K)
@@ -260,19 +265,18 @@ section Gradient
 
 variable [Fintype ι] [DecidableEq ι]
 
-include hκb in
-/-- The gradient current at an oper of a function in the normalizer defines an element of the
-algebroid fibre. -/
-theorem mk_gradientCurrent_mem_ker_quotientAdConnection {g : LaurentCoordinateAlgebra ι K}
+/-- The gradient current at a connection `d + A dt` in the level set, that is, with `A - f` in
+`𝔟((t))`, of a function in the normalizer defines an element of the kernel of the map
+`𝔤((t)) / 𝔫((t)) → 𝔤((t)) / 𝔟((t))` induced by the adjoint connection. -/
+theorem mk_gradientCurrent_mem_ker_quotientAdConnection (hκi : Function.Injective κ)
+    {A : currentAlgebra K 𝔤} (hA : A - 1 ⊗ₜ f ∈ 𝔟ₜ) {g : LaurentCoordinateAlgebra ι K}
     (hg : g ∈ (affinePoisson c hκ hκs).normalizer
       (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f))) :
-    Submodule.Quotient.mk (gradientCurrent c κ A_q g) ∈
-      (t.quotientAdConnection (relativeLaurentSeriesDerivation K K)
-        (t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q)).ker := by
+    Submodule.Quotient.mk (gradientCurrent c κ A g) ∈
+      (t.quotientAdConnection (relativeLaurentSeriesDerivation K K) hA).ker := by
   rw [t.mk_mem_ker_quotientAdConnection_iff, ← vectorFieldDerivation_one]
-  exact adConnection_gradientCurrent_mem_baseChange_layer_zero c hκ hκs hκb.injective hg
-    ((mem_levelSet_iff_sub_mem_layer_zero b hκ hκb.injective).2
-      (t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q))
+  exact adConnection_gradientCurrent_mem_baseChange_layer_zero c hκ hκs hκi hg
+    ((mem_levelSet_iff_sub_mem_layer_zero b hκ hκi).2 hA)
 
 /-- **The image of an exact differential is minus the class of a gradient current**: if `g` is a
 function on connections which is invariant on the level set and `u` is its restriction to the opers,
@@ -282,13 +286,14 @@ theorem cotangentToAlgebroidFiber_d_restrictSlice {g : LaurentCoordinateAlgebra 
       (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f))) :
     cotangentToAlgebroidFiber hκ hκb p hq t
         (LaurentCoordinateAlgebra.d ν K (restrictSlice c κ f (fun j ↦ (p j : 𝔤)) g)) =
-      -⟨_, mk_gradientCurrent_mem_ker_quotientAdConnection hκ hκs c hκb p t hg⟩ := by
+      -⟨_, mk_gradientCurrent_mem_ker_quotientAdConnection hκ hκs c t hκb.injective
+        (t.sliceConnection_sub_mem_layer_zero (fun j ↦ (p j).property) q) hg⟩ := by
   classical
   rw [← (t.algebroidFiberEquiv _ _ hκ hκb p).injective.eq_iff, map_neg,
     algebroidFiberEquiv_cotangentToAlgebroidFiber, neg_inj]
   ext1 j
-  rw [CompletedDifferential.valueAt_d, gradient_restrictSlice c κ f _ hκs,
-    t.algebroidFiberEquiv_mk]
+  rw [CompletedDifferential.valueAt_d, gradient_restrictSlice, t.algebroidFiberEquiv_mk,
+    (LinearMap.BilinForm.isSymm_baseChange K⸨X⸩ hκs).eq]
 
 end Gradient
 
@@ -315,7 +320,8 @@ theorem eval_drinfeldSokolovOperPoisson [DecidableEq ν] {u v : LaurentCoordinat
   have hgrad (w : LaurentCoordinateAlgebra ν K) (j : ν) :
       κ.baseChange K⸨X⸩ (gradientCurrent c κ A_q (extendSlice c hκb t p w)) (1 ⊗ₜ (p j : 𝔤)) =
         gradient q hq w j := by
-    rw [← gradient_restrictSlice c κ f _ hκs hq, restrictSlice_extendSlice]
+    rw [(LinearMap.BilinForm.isSymm_baseChange K⸨X⸩ hκs).eq,
+      ← gradient_restrictSlice c κ f (fun j ↦ (p j : 𝔤)) hq, restrictSlice_extendSlice]
   rw [drinfeldSokolovOperPoisson_apply, eval_restrictSlice, evalConnection_affinePoisson]
   -- Replace the second argument by `y`, exchange the arguments, replace the other one by `x`, and
   -- exchange the arguments again.
@@ -357,22 +363,10 @@ theorem eval_completedSharp_drinfeldSokolovOperPoisson [DecidableEq ν]
   rw [residueProductPairing_adConnection_congr_right hκ hκb p t hx hy hy'
     fun j ↦ (hyu j).trans (hyy' j).symm, hres]
   simp only [hxξ]
-  -- Both sides are continuous in `ξ`, so it suffices to consider the differentials `dq_(i,j)`.
-  let _ : TopologicalSpace K := ⊥
-  have : DiscreteTopology K := ⟨rfl⟩
-  let φ : CompletedDifferential ν K
-      →ₛₗ[(eval (k := K) q hq : LaurentCoordinateAlgebra ν K →+* K)] K :=
-    { toFun ξ := eval q hq ((drinfeldSokolovOperPoisson c hκ hκs hκb t p).completedSharp
-        (continuous_drinfeldSokolovOperPoisson c hκ hκs hκb t p) ξ u)
-      map_add' := by simp
-      map_smul' f ξ := by
-        rw [map_smul, smul_apply, smul_eq_mul, map_mul, smul_eq_mul, RingHom.coe_coe] }
-  refine CompletedDifferential.apply_eq_sum_residueProductPairing (φ := φ) hq
-    ((continuous_eval hq).comp ((PoissonBracket.continuous_completedSharp_uncurry _ _).comp
-      (.prodMk_left u))) (fun i j ↦ ?_) ξ
+  -- It suffices to consider the differentials `dq_(i,j)`.
+  refine PoissonBracket.eval_completedSharp_eq_sum_residueProductPairing _ _ hq (fun i j ↦ ?_) ξ
   obtain ⟨z, -, hz, hzz⟩ := exists_adConnection_mem_and_forall_baseChange_apply_eq hκ hκb p t
     (q := q) (gradient (k := K) q hq (coord i j))
-  simp only [φ, LinearMap.coe_mk, AddHom.coe_mk, PoissonBracket.completedSharp_d]
   rw [eval_drinfeldSokolovOperPoisson hκ hκs c hκb p hq t hz hy' hzz hyy', hres]
   simp only [hzz, gradient_coord]
   refine (Fintype.sum_eq_single i fun i' hi ↦ by simp [hi]).trans ?_

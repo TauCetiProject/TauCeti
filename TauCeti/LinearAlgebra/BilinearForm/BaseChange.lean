@@ -20,7 +20,9 @@ public import Mathlib.Algebra.Order.Algebra
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
+import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
 # Bilinear forms and base change
@@ -65,6 +67,8 @@ compared with its real extension.
 * `LinearMap.BilinForm.baseChange_baseChange_apply`: base change is transitive in a tower.
 * `LinearMap.BilinForm.ker_baseChange`: the left kernel of a bilinear form commutes with a free
   scalar extension.
+* `LinearMap.BilinForm.mem_baseChange_orthogonal_flip_iff`: the orthogonal complement of a submodule
+  commutes with a projective scalar extension.
 * `LinearMap.SeparatingLeft.baseChange`: a free scalar extension preserves left separation.
 * `LinearMap.BilinForm.Nondegenerate.baseChange`: a free scalar extension preserves
   nondegeneracy, without a finite-dimensionality assumption.
@@ -433,6 +437,27 @@ theorem baseChange_sub (B B' : LinearMap.BilinForm R M) :
     (B - B').baseChange A = B.baseChange A - B'.baseChange A := by
   ext x y
   simp [sub_smul]
+
+/-- **The orthogonal complement of a submodule after base change**: for a family `p` which spans the
+submodule `W` of `V`, an element `x` of `R ⊗[K] V` lies in the extension of
+`{v | ∀ w ∈ W, B v w = 0}` exactly when `B_R (x, 1 ⊗ p j) = 0` for all `j`. Here `K` is a
+commutative ring and `R` a commutative `K`-algebra which is projective as a `K`-module, for instance
+any commutative algebra over a field. -/
+theorem mem_baseChange_orthogonal_flip_iff {K V R ι : Type*} [CommRing K] [AddCommGroup V]
+    [Module K V] [CommRing R] [Algebra K R] [Module.Projective K R] (B : LinearMap.BilinForm K V)
+    {W : Submodule K V} {p : ι → V} (hp : Submodule.span K (Set.range p) = W) {x : R ⊗[K] V} :
+    x ∈ (B.flip.orthogonal W).baseChange R ↔ ∀ j, B.baseChange R x (1 ⊗ₜ p j) = 0 := by
+  have hW : B.flip.orthogonal W = ⨅ j, ker (B.flip (p j)) := by
+    ext v
+    simp only [← hp, mem_orthogonal_span_range_iff, Submodule.mem_iInf, LinearMap.mem_ker]
+  -- The pairing with `1 ⊗ p j` is the extension of the functional `B (·) (p j)`.
+  have hj (j : ι) : TensorProduct.rid K R ((B.flip (p j)).baseChange R x) =
+      B.baseChange R x (1 ⊗ₜ p j) := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
+    | tmul r v => simp [baseChange_tmul]
+  simp only [hW, Submodule.baseChange_iInf_of_projective, ← LinearMap.ker_baseChange_of_flat,
+    Submodule.mem_iInf, LinearMap.mem_ker, ← hj, EmbeddingLike.map_eq_zero_iff]
 
 end Ring
 

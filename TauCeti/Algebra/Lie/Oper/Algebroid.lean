@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.BaseChange.Hom
 public import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
-import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Derivation.BaseChange
 import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.LinearAlgebra.Basis.Basic
@@ -27,7 +27,7 @@ characteristic zero, let `F_i` be the sum of the eigenspaces of `ad h` for the e
 and `F_2` its nilradical `𝔫`. If moreover `B = K((t))` and `δ = d/dt`, the connection `d + a dt` is
 an oper on the punctured disc, and the kernel of this map is the fibre at this oper of the
 isomonodromy Lie algebroid. For other triples and derivations, the kernel is only an algebraic
-analogue of this fibre.
+analogue of this fibre. The map and its kernel are defined over every commutative ring `K`.
 
 The main result (`IsSl2Triple.algebroidFiberEquiv`) computes the kernel. Let `κ` be a nondegenerate
 invariant form on `𝔤`, not necessarily symmetric, and let `p` be a basis of `ker (ad e)`. Then the
@@ -65,7 +65,8 @@ in `B ⊗ F_0`.
 * `IsSl2Triple.exists_adConnection_mem_ker_ad_e_and_forall_baseChange_apply_eq`: for a linearly
   independent family `p` in `ker (ad e)` and every tuple `q` there is an `x` with
   `κ(x, p j) = q j` for all `j` and `∇ x` in `B ⊗ ker (ad e)`.
-* `IsSl2Triple.algebroidFiberEquiv_mk_map`: the isomorphism is natural in `(B, δ)`.
+* `IsSl2Triple.mk_map_mem_ker_quotientAdConnection` and `IsSl2Triple.algebroidFiberEquiv_mk_map`:
+  the kernel and the isomorphism are natural in `(B, δ)`.
 
 ## References
 
@@ -83,6 +84,60 @@ open LieAlgebra TauCeti Module
 open scoped TensorProduct
 
 namespace IsSl2Triple
+
+/-! ### The induced map on the quotients -/
+
+section QuotientAdConnection
+
+variable {K 𝔤 : Type*} [CommRing K] [LieRing 𝔤] [LieAlgebra K 𝔤] {h e f : 𝔤}
+  (t : IsSl2Triple h e f) {B : Type*} [CommRing B] [Algebra K B] (δ : Derivation K B B)
+  {a : B ⊗[K] 𝔤} (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B)
+
+/-- **The map `B ⊗ 𝔤 / B ⊗ F_2 → B ⊗ 𝔤 / B ⊗ F_0` induced by the adjoint connection**
+`∇ x = δ x + [a, x]`, where `a - f` lies in `B ⊗ F_0`. For a principal triple this is the map from
+`B ⊗ 𝔤 / B ⊗ 𝔫` to `B ⊗ 𝔤 / B ⊗ 𝔟`. It is `K`-linear, but in general not `B`-linear, as
+`∇ (s x) = s ∇ x + δ(s) x` for `s ∈ B` (`Derivation.ofDerivation_adConnection_smul`). -/
+noncomputable def quotientAdConnection :
+    (B ⊗[K] 𝔤 ⧸ (((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B).restrictScalars K) →ₗ[K]
+      B ⊗[K] 𝔤 ⧸ (((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B).restrictScalars K :=
+  Submodule.mapQ _ _ ((Lie.Derivation.ofDerivation 𝔤 δ).adConnection a).toLinearMap <|
+    le_iff_mem_imp_mem.2 fun x hx ↦ by
+      rw [Submodule.restrictScalars_mem] at hx
+      rw [Submodule.mem_comap, LieDerivation.coeFn_coe, Submodule.restrictScalars_mem]
+      simpa only [sub_self] using δ.ofDerivation_adConnection_mem_baseChange_layer zero_le_two
+        t.f_mem_ofEigenspaceAd_layer_neg_two ha hx
+
+variable {δ}
+
+/-- The induced map sends the class of `x` to the class of `δ x + [a, x]`. -/
+@[simp]
+theorem quotientAdConnection_mk (x : B ⊗[K] 𝔤) :
+    t.quotientAdConnection δ ha (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk ((Lie.Derivation.ofDerivation 𝔤 δ).adConnection a x) := by
+  rw [quotientAdConnection, Submodule.mapQ_apply, LieDerivation.coeFn_coe]
+
+/-- The class of `x` lies in the kernel if and only if `∇ x` has nonnegative weight. -/
+theorem mk_mem_ker_quotientAdConnection_iff {x : B ⊗[K] 𝔤} :
+    Submodule.Quotient.mk x ∈ (t.quotientAdConnection δ ha).ker ↔
+      (Lie.Derivation.ofDerivation 𝔤 δ).adConnection a x ∈
+        ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B := by
+  rw [LinearMap.mem_ker, quotientAdConnection_mk, Submodule.Quotient.mk_eq_zero,
+    Submodule.restrictScalars_mem]
+
+/-- **Naturality of the kernel**: a homomorphism `(B, δ) → (B', δ')` of algebras with derivation
+maps representatives of elements of the kernel to representatives of elements of the kernel. -/
+theorem mk_map_mem_ker_quotientAdConnection {B' : Type*} [CommRing B'] [Algebra K B']
+    {δ' : Derivation K B' B'} (σ : B →ₐ[K] B') (hσ : ∀ s, δ' (σ s) = σ (δ s)) {x : B ⊗[K] 𝔤}
+    (hx : Submodule.Quotient.mk x ∈ (t.quotientAdConnection δ ha).ker) :
+    Submodule.Quotient.mk (ExtendScalars.map σ LieHom.id x) ∈
+      (t.quotientAdConnection δ' (ExtendScalars.map_sub_one_tmul_mem_baseChange σ ha)).ker := by
+  rw [mk_mem_ker_quotientAdConnection_iff] at hx ⊢
+  rw [← LieHom.map_adConnection _ (Lie.Derivation.ofDerivation_map σ hσ LieHom.id x)]
+  exact ExtendScalars.map_mem_baseChange σ (f := LieHom.id) (fun _ h ↦ h) hx
+
+end QuotientAdConnection
+
+/-! ### The adjoint connection and the decomposition `𝔤 = [e, 𝔤] ⊕ ker (ad f)` -/
 
 variable {K 𝔤 : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebra K 𝔤]
   [FiniteDimensional K 𝔤] {h e f : 𝔤} (t : IsSl2Triple h e f)
@@ -148,45 +203,12 @@ theorem mem_baseChange_layer_add_two_of_mem_range_ad_e_of_adConnection_mem {i : 
 
 end
 
-/-! ### The fibre and its dual description -/
+/-! ### The dual description of the fibre -/
 
 section Fibre
 
 variable {δ} {a : B ⊗[K] 𝔤}
   (ha : a - 1 ⊗ₜ f ∈ ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B)
-
-variable (δ) in
-omit [CharZero K] [FiniteDimensional K 𝔤] in
-/-- **The map `B ⊗ 𝔤 / B ⊗ F_2 → B ⊗ 𝔤 / B ⊗ F_0` induced by the adjoint connection**
-`∇ x = δ x + [a, x]`, where `a - f` lies in `B ⊗ F_0`. For a principal triple this is the map from
-`B ⊗ 𝔤 / B ⊗ 𝔫` to `B ⊗ 𝔤 / B ⊗ 𝔟`. It is `K`-linear, but in general not `B`-linear, as
-`∇ (s x) = s ∇ x + δ(s) x` for `s ∈ B` (`Derivation.ofDerivation_adConnection_smul`). -/
-noncomputable def quotientAdConnection :
-    (B ⊗[K] 𝔤 ⧸ (((LieFiltration.ofEigenspaceAd K h).layer 2).baseChange B).restrictScalars K) →ₗ[K]
-      B ⊗[K] 𝔤 ⧸ (((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B).restrictScalars K :=
-  Submodule.mapQ _ _ ((Lie.Derivation.ofDerivation 𝔤 δ).adConnection a).toLinearMap <|
-    le_iff_mem_imp_mem.2 fun x hx ↦ by
-      rw [Submodule.restrictScalars_mem] at hx
-      rw [Submodule.mem_comap, LieDerivation.coeFn_coe, Submodule.restrictScalars_mem]
-      simpa only [sub_self] using δ.ofDerivation_adConnection_mem_baseChange_layer zero_le_two
-        t.f_mem_ofEigenspaceAd_layer_neg_two ha hx
-
-omit [CharZero K] [FiniteDimensional K 𝔤] in
-/-- The induced map sends the class of `x` to the class of `δ x + [a, x]`. -/
-@[simp]
-theorem quotientAdConnection_mk (x : B ⊗[K] 𝔤) :
-    t.quotientAdConnection δ ha (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk ((Lie.Derivation.ofDerivation 𝔤 δ).adConnection a x) := by
-  rw [quotientAdConnection, Submodule.mapQ_apply, LieDerivation.coeFn_coe]
-
-omit [CharZero K] [FiniteDimensional K 𝔤] in
-/-- The class of `x` lies in the kernel if and only if `∇ x` has nonnegative weight. -/
-theorem mk_mem_ker_quotientAdConnection_iff {x : B ⊗[K] 𝔤} :
-    Submodule.Quotient.mk x ∈ (t.quotientAdConnection δ ha).ker ↔
-      (Lie.Derivation.ofDerivation 𝔤 δ).adConnection a x ∈
-        ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B := by
-  rw [LinearMap.mem_ker, quotientAdConnection_mk, Submodule.Quotient.mk_eq_zero,
-    Submodule.restrictScalars_mem]
 
 variable {κ : LinearMap.BilinForm K 𝔤} (hκ : κ.lieInvariant 𝔤) (hκb : Function.Bijective κ)
   {ν : Type*}
@@ -308,31 +330,13 @@ theorem algebroidFiberEquiv_mk {x : B ⊗[K] 𝔤}
   have := Basis.linearEquiv_dual_iff_finiteDimensional.1 ⟨.ofBijective κ hκb⟩
   rw [algebroidFiberEquiv_apply, centralizerPairing_mk]
 
-/-! ### Naturality -/
-
-variable {B' : Type*} [CommRing B'] [Algebra K B'] {δ' : Derivation K B' B'} (σ : B →ₐ[K] B')
-  (hσ : ∀ s, δ' (σ s) = σ (δ s))
-  (ha' : ExtendScalars.map σ LieHom.id a - 1 ⊗ₜ f ∈
-    ((LieFiltration.ofEigenspaceAd K h).layer 0).baseChange B')
-
-omit [CharZero K] [FiniteDimensional K 𝔤] in
-include hσ in
-/-- A homomorphism `(B, δ) → (B', δ')` of algebras with derivation maps representatives of elements
-of the kernel to representatives of elements of the kernel. -/
-theorem mk_map_mem_ker_quotientAdConnection {x : B ⊗[K] 𝔤}
-    (hx : Submodule.Quotient.mk x ∈ (t.quotientAdConnection δ ha).ker) :
-    Submodule.Quotient.mk (ExtendScalars.map σ LieHom.id x) ∈
-      (t.quotientAdConnection δ' ha').ker := by
-  rw [mk_mem_ker_quotientAdConnection_iff] at hx ⊢
-  rw [← LieHom.map_adConnection _ (Lie.Derivation.ofDerivation_map σ hσ LieHom.id x)]
-  exact ExtendScalars.map_mem_baseChange σ (f := LieHom.id) (fun _ h ↦ h) hx
-
 omit [FiniteDimensional K 𝔤] in
 /-- **The isomorphism is natural** in the algebra with derivation. -/
-theorem algebroidFiberEquiv_mk_map {x : B ⊗[K] 𝔤}
+theorem algebroidFiberEquiv_mk_map {B' : Type*} [CommRing B'] [Algebra K B']
+    {δ' : Derivation K B' B'} (σ : B →ₐ[K] B') (hσ : ∀ s, δ' (σ s) = σ (δ s)) {x : B ⊗[K] 𝔤}
     (hx : Submodule.Quotient.mk x ∈ (t.quotientAdConnection δ ha).ker) (j : ν) :
-    t.algebroidFiberEquiv δ' ha' hκ hκb p
-        ⟨_, t.mk_map_mem_ker_quotientAdConnection ha σ hσ ha' hx⟩ j =
+    t.algebroidFiberEquiv δ' (ExtendScalars.map_sub_one_tmul_mem_baseChange σ ha) hκ hκb p
+        ⟨_, t.mk_map_mem_ker_quotientAdConnection ha σ hσ hx⟩ j =
       σ (t.algebroidFiberEquiv δ ha hκ hκb p ⟨_, hx⟩ j) := by
   rw [algebroidFiberEquiv_mk, algebroidFiberEquiv_mk,
     ← LinearMap.BilinForm.baseChange_rTensor_rTensor, ExtendScalars.map_lieHomId_eq_rTensor]
