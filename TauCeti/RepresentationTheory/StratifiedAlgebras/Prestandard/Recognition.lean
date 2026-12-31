@@ -48,9 +48,9 @@ private theorem ker_eq_standardKernel_of_triangular
       (ModuleCat.of R (LinearMap.ker (q i).hom))) (i : I) :
     LinearMap.ker (q i).hom = standardKernel D.P i :=
   ker_eq_standardKernel_of_hasFiniteFlag D.P i (q i)
-    ((D.supportedOn_iff _ _).mp (hs i)) (s := Set.Ioi i)
-    (fun _ hj ↦ not_le_of_gt hj) (fun _ _ ↦ inferInstance) (hk i)
-    (fun j _ ↦ ⟨q j, inferInstance⟩)
+    (fun j hj f ↦ (D.supportedOn_iff _ _).mp (hs i) j hj (f ≫ q i)) (s := Set.Ioi i)
+    (fun _ hj _ ↦ not_le_of_gt hj) (fun _ _ _ ↦ inferInstance) (hk i)
+    (fun j _ _ ↦ ⟨q j, inferInstance⟩)
 
 /-- Triangular presentations of lower-supported candidates give a prestandard
 stratification, hence a standard stratification when the order is partial. -/

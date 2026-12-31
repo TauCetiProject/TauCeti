@@ -17,7 +17,8 @@ functorial in `M`. A map factors uniquely through the projection exactly when it
 kernel contains the trace. This holds in particular for maps into a module receiving
 no nonzero maps from the family, without any projectivity assumption.
 
-If a member of the family is projective, every map from it into the trace quotient is zero.
+Every map from a family member to the trace quotient that factors through a projective
+module is zero. In particular this holds for all maps from projective family members.
 For a projective family this proves that the construction is the largest quotient receiving
 no maps from that family. Standard quotients for stratified algebras use the family of
 projectives at excluded labels. The universal Hom equivalence is additive over an arbitrary ring.
@@ -233,13 +234,27 @@ theorem traceQuotientHomEquiv_naturality_right {N' : ModuleCat.{v} R}
   simp
 
 variable {M N} in
+/-- If an epimorphism kills the family trace, every map from a family member to its
+target that factors through a projective module vanishes.
+
+The epimorphism assumption is necessary. For the singleton family consisting of a field
+over itself, the map from the zero module to the field kills the trace, yet the identity
+of the field factors through a projective and is nonzero. -/
+theorem comp_eq_zero_of_traceFamily_le_ker (g : M ⟶ N) [Epi g]
+    (h : traceFamily R (fun j ↦ ↥(P j)) M ≤ LinearMap.ker g.hom)
+    (j : ι) {Q : ModuleCat.{v} R} [Projective Q] (f : P j ⟶ Q) (k : Q ⟶ N) :
+    f ≫ k = 0 := by
+  obtain ⟨p, hp⟩ := Projective.factors k g
+  rw [← hp, ← Category.assoc]
+  exact (traceFamily_le_ker_iff_comp_eq_zero P M N g).mp h j (f ≫ p)
+
+variable {M N} in
 /-- If an epimorphism kills the family trace, every map from a projective member of the
 family to its target vanishes. -/
 theorem hom_eq_zero_of_traceFamily_le_ker (g : M ⟶ N) [Epi g]
     (h : traceFamily R (fun j ↦ ↥(P j)) M ≤ LinearMap.ker g.hom)
     (j : ι) [Projective (P j)] (f : P j ⟶ N) : f = 0 :=
-  (Projective.factorThru_comp f g).symm.trans
-    ((traceFamily_le_ker_iff_comp_eq_zero P M N g).1 h j _)
+  (Category.id_comp f).symm.trans (comp_eq_zero_of_traceFamily_le_ker P g h j (𝟙 _) f)
 
 /-- A projective member of the source family has no nonzero maps into its trace quotient. -/
 theorem hom_traceQuotient_eq_zero (j : ι) [Projective (P j)]

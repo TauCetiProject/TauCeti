@@ -12,9 +12,11 @@ import Mathlib.LinearAlgebra.Isomorphisms
 # Standard quotients of an ordered family of modules
 
 For a family `P`, the standard quotient at `i` is the quotient of `P i` by the traces
-of all `P j` for which `j ≤ i` fails. When the excluded modules are projective, this
-quotient receives no nonzero maps from any of them. Every map from `P i` into a module
-with that vanishing property factors uniquely through the standard quotient.
+of all `P j` for which `j ≤ i` fails. A map from an excluded module to the quotient
+vanishes if it factors through a projective module. In particular, if the excluded
+modules are projective, the quotient receives no nonzero maps from them. Every map
+from `P i` into a module with that vanishing property factors uniquely through the
+standard quotient.
 
 For labelled projective covers this construction gives the standard modules of a stratified
 algebra. It uses native `ModuleCat` objects without finite generation or cover hypotheses.
@@ -46,8 +48,11 @@ namespace TauCeti.StratifiedAlgebras
 
 universe u v w w'
 
-variable {R : Type u} [Ring R] {I : Type w} [LE I]
-  (P : I → ModuleCat.{v} R) (i : I)
+variable {R : Type u} [Ring R] {I : Type w}
+
+section
+
+variable [LE I] (P : I → ModuleCat.{v} R) (i : I)
 
 -- Implicit reducibility identifies quotients by the standard kernel with the shared
 -- trace quotient in the types of the native quotient maps.
@@ -213,6 +218,14 @@ theorem standardQuotientHomEquiv_symm_apply (N : ModuleCat.{v} R)
     (standardQuotientHomEquiv P i N hN).symm g = standardQuotientLift P i N hN g := by
   exact Module.traceQuotientHomEquiv_symm_apply _ _ _ _ g
 
+/-- A map from an excluded module to the standard quotient vanishes if it factors
+through a projective module. The excluded module itself need not be projective. -/
+theorem comp_standardQuotient_eq_zero {i j : I} (hji : ¬ j ≤ i)
+    {M : ModuleCat.{v} R} [Projective M] (f : P j ⟶ M) (g : M ⟶ standardQuotient P i) :
+    f ≫ g = 0 :=
+  Module.comp_eq_zero_of_traceFamily_le_ker (fun j : {j // ¬j ≤ i} ↦ P j)
+    (standardQuotientπ P i) (ker_standardQuotientπ P i).ge ⟨j, hji⟩ f g
+
 /-- An excluded projective module has no nonzero map to the standard quotient. Projectivity
 is required only of this excluded source, not of `P i` or the rest of the family. -/
 theorem hom_standardQuotient_eq_zero (j : I) (hji : ¬j ≤ i)
@@ -227,6 +240,28 @@ theorem le_of_standardQuotient_hom_ne_zero (P : I → ModuleCat.{v} R) {i j : I}
   by_contra hij
   exact hf ((Limits.comp_eq_zero_iff_of_epi (standardQuotientπ P i)).1
     (hom_standardQuotient_eq_zero P j i hij (standardQuotientπ P i ≫ f)))
+
+end
+
+section
+
+variable [Preorder I] (P : I → ModuleCat.{v} R) {i j : I} [Projective (P i)]
+
+/-- Outside the strict upper set of `i`, every map to the standard at `j` kills the
+standard kernel at `i`. For incomparable labels the map itself vanishes. -/
+theorem standardKernel_le_ker_of_not_lt (hij : ¬ i < j)
+    (g : P i ⟶ standardQuotient P j) :
+    standardKernel P i ≤ LinearMap.ker g.hom := by
+  rw [standardKernel_le_ker_iff]
+  intro k hk f
+  by_cases h : i ≤ j
+  · have hji : j ≤ i := of_not_not fun hn ↦ hij (lt_of_le_not_ge h hn)
+    exact comp_standardQuotient_eq_zero P (fun hkj ↦ hk (hkj.trans hji)) f g
+  · rw [hom_standardQuotient_eq_zero P j i h g, Limits.comp_zero]
+
+end
+
+variable [LE I] (P : I → ModuleCat.{v} R) (i : I)
 
 /-- A surjective map whose kernel is the standard kernel presents the standard quotient. -/
 noncomputable def standardQuotientIsoOfKerEq {N : ModuleCat.{v} R} (g : P i ⟶ N) [Epi g]
@@ -258,13 +293,11 @@ at `i` forces reverse inclusion of their defining kernels in `P i`. -/
 theorem standardKernel_le_of_mono_standardQuotient (s : I → I → Prop) [Projective (P i)]
     (e : @standardQuotient R _ I ⟨s⟩ P i ⟶ standardQuotient P i) [Mono e] :
     standardKernel P i ≤ @standardKernel R _ I ⟨s⟩ P i := by
-  obtain ⟨a, ha⟩ := Projective.factors
-    (@standardQuotientπ R _ I ⟨s⟩ P i ≫ e) (standardQuotientπ P i)
   rw [← @ker_standardQuotientπ R _ I ⟨s⟩, standardKernel_le_ker_iff]
   intro j hj g
   apply Limits.zero_of_comp_mono e
-  rw [Category.assoc, ← ha, ← Category.assoc]
-  exact (standardKernel_le_ker_iff P i _).mp (ker_standardQuotientπ P i).ge j hj (g ≫ a)
+  rw [Category.assoc]
+  exact comp_standardQuotient_eq_zero P hj g (@standardQuotientπ R _ I ⟨s⟩ P i ≫ e)
 
 /-- Two standard quotients of the same projective are isomorphic exactly when their
 kernels coincide. The isomorphism need not respect the projections. -/
