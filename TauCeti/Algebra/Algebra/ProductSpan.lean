@@ -14,8 +14,9 @@ import Mathlib.RingTheory.TensorProduct.Finite
 /-!
 # The dimension of a product of two submodules of an algebra
 
-For submodules `M` and `N` of an algebra, the product `M * N` is the image of `M ⊗ N`, so its rank
-is at most the product of the ranks (`Submodule.finrank_mul_le`).
+For submodules `M` and `N` of an algebra over a commutative semiring `R`, the product `M * N` is the
+image of `M ⊗ N`. If `R` satisfies the strong rank condition and `M` and `N` are finite and free,
+the rank of `M * N` is therefore at most the product of the ranks (`Submodule.finrank_mul_le`).
 
 In the other direction, products of large subspaces of a division algebra are everything.
 Let `D` be a division algebra of finite dimension `n` over a field `k`, and let `V` and `W` be
@@ -35,7 +36,8 @@ The bound is sharp: in a quadratic extension `K / k`, the subspace `V = W = k` h
 ## Main results
 
 * `Submodule.finrank_mul_le`: `finrank R (M * N) ≤ finrank R M * finrank R N` for finite free
-  submodules `M` and `N` of an algebra.
+  submodules `M` and `N` of an algebra over a commutative semiring `R` with the strong rank
+  condition.
 * `Submodule.mul_eq_top_of_finrank_lt_add`: if `finrank k D < finrank k V + finrank k W`, then
   `V * W = ⊤`.
 
@@ -51,8 +53,9 @@ open Module
 
 namespace Submodule
 
-/-- **The rank of a product of submodules.** For finite free submodules `M` and `N` of an algebra,
-the rank of `M * N` is at most the product of the ranks of `M` and `N`. -/
+/-- **The rank of a product of submodules.** For finite free submodules `M` and `N` of an algebra
+over a commutative semiring with the strong rank condition, the rank of `M * N` is at most the
+product of the ranks of `M` and `N`. -/
 theorem finrank_mul_le {R A : Type*} [CommSemiring R] [StrongRankCondition R]
     [Semiring A] [Algebra R A] (M N : Submodule R A) [Module.Free R M] [Module.Finite R M]
     [Module.Free R N] [Module.Finite R N] : finrank R ↥(M * N) ≤ finrank R M * finrank R N := by

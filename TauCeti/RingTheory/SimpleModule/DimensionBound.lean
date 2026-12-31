@@ -33,10 +33,10 @@ algebra.
 
 ## Main results
 
-* `IsSimpleModule.finrank_sq_le_of_span_mul_adjoin_mul_span_eq_top`: the bound for simple modules
-  over an algebraically closed field.
-* `AlgHom.finrank_sq_le_of_surjective`: the same bound over any field, for a space `V` such that `A`
-  maps onto `End V`.
+* `IsSimpleModule.finrank_sq_le_of_span_mul_adjoin_mul_span_eq_top`: the bound for
+  finite-dimensional simple modules over an algebraically closed field.
+* `AlgHom.finrank_sq_le_of_surjective`: the same bound over any field, for a finite-dimensional
+  space `V` such that `A` maps onto `End V`.
 * `AlgHom.span_mul_adjoin_mul_span_eq_top_of_surjective`,
   `Submodule.span_op_mul_adjoin_op_mul_span_op_eq_top`: the hypothesis for quotients and for the
   opposite algebra.
