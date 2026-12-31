@@ -212,8 +212,9 @@ and `G = P K` with `P` locally compact and `K` compact, every continuous `φ : G
 `K` and every `g : G`. -/
 theorem integral_mul_right_eq_of_modularCharacter_smul {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [LocallyCompactSpace G] (hG : (modularCharacter : G →* ℝ≥0) = 1)
-    (P K : Subgroup G) [LocallyCompactSpace ↥P] [CompactSpace ↥K] (hPK : (P : Set G) * (K : Set G) = univ)
-    (μK : Measure ↥K) [μK.IsHaarMeasure] {φ : G → E} (hφ : Continuous φ)
+    (P K : Subgroup G) [LocallyCompactSpace ↥P] [CompactSpace ↥K]
+    (hPK : (P : Set G) * (K : Set G) = univ) (μK : Measure ↥K) [μK.IsHaarMeasure]
+    {φ : G → E} (hφ : Continuous φ)
     (hφP : ∀ (p : ↥P) (x : G), φ ((p : G) * x) = (modularCharacter p : ℝ) • φ x) (g : G) :
     ∫ k : ↥K, φ ((k : G) * g) ∂μK = ∫ k : ↥K, φ k ∂μK := by
   rw [P.integral_mul_right_eq_modularCharacter_smul K hPK μK hφ hφP g, hG, one_apply,
