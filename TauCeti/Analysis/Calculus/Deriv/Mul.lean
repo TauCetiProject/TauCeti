@@ -15,7 +15,8 @@ import TauCeti.Analysis.Calculus.FDeriv.Smul
 # Derivatives of scalar multiples
 
 `HasDerivAt.smul_of_tvs` gives the product rule for scalar multiplication of a curve into a
-topological vector space, without a norm on the codomain.
+topological vector space, without a norm on the codomain. The scalar factor may take values in a
+topological algebra over the parameter field.
 
 `HasDerivWithinAt.smul_of_eq_zero` and `HasDerivAt.smul_of_eq_zero` differentiate a scalar
 multiple at a zero of the scalar factor assuming only continuity of the vector factor. The
@@ -36,37 +37,47 @@ how a first variation is read off from an exact quadratic expansion along a line
 public section
 
 open Filter Topology in
-/-- The product rule for scalar multiplication of a curve into a topological vector space,
-without a norm on the codomain. -/
-theorem HasDerivAt.smul_of_tvs {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+/-- The product rule for `c • f`, where `f` is a curve in a topological vector space `F` over `𝕜`
+and `c` takes values in a topological `𝕜`-algebra `𝕜'` acting on `F`. This is `HasDerivAt.smul`
+without norms on `F` and `𝕜'`. -/
+theorem HasDerivAt.smul_of_tvs {𝕜 𝕜' F : Type*} [NontriviallyNormedField 𝕜]
+    [Ring 𝕜'] [TopologicalSpace 𝕜'] [Algebra 𝕜 𝕜'] [ContinuousSMul 𝕜 𝕜']
     [AddCommGroup F] [TopologicalSpace F] [Module 𝕜 F] [ContinuousAdd F] [ContinuousSMul 𝕜 F]
-    {c : 𝕜 → 𝕜} {c' : 𝕜} {f : 𝕜 → F} {f' : F} {x : 𝕜}
+    [Module 𝕜' F] [ContinuousSMul 𝕜' F] [IsScalarTower 𝕜 𝕜' F]
+    {c : 𝕜 → 𝕜'} {c' : 𝕜'} {f : 𝕜 → F} {f' : F} {x : 𝕜}
     (hc : HasDerivAt c c' x) (hf : HasDerivAt f f' x) :
     HasDerivAt (fun y ↦ c y • f y) (c x • f' + c' • f x) x := by
   rw [hasDerivAt_iff_hasFDerivAt, hasFDerivAt_iff_isLittleOTVS,
     Asymptotics.isLittleOTVS_iff_tendsto_inv_smul (Eventually.of_forall
       fun y hy ↦ by rw [sub_eq_zero.1 hy]; simp)]
-  have h1 : Tendsto (fun y ↦ c y • ((y - x)⁻¹ • (f y - f x - (y - x) • f'))) (𝓝 x) (𝓝 0) := by
-    simpa only [smul_zero, ContinuousLinearMap.toSpanSingleton_apply] using
-      hc.continuousAt.tendsto.smul hf.hasFDerivAt.isLittleOTVS.tendsto_inv_smul
-  have h2 : Tendsto (fun y ↦ ((y - x)⁻¹ * (c y - c x - (y - x) * c')) • f x) (𝓝 x) (𝓝 0) := by
-    simpa only [zero_smul, ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul] using
-      (hc.hasFDerivAt.isLittleOTVS.tendsto_inv_smul).smul_const (f x)
-  have h3 : Tendsto (fun y ↦ (c y - c x) • f') (𝓝 x) (𝓝 0) := by
-    simpa only [sub_self, zero_smul] using
-      (hc.continuousAt.tendsto.sub (tendsto_const_nhds (x := c x))).smul_const f'
-  have hsum : Tendsto (fun y ↦ c y • ((y - x)⁻¹ • (f y - f x - (y - x) • f')) +
-      ((y - x)⁻¹ * (c y - c x - (y - x) * c')) • f x + (c y - c x) • f') (𝓝 x) (𝓝 0) := by
-    simpa only [add_zero] using (h1.add h2).add h3
+  -- `p` and `q` are the remainders of the difference quotients of `c` and `f`.
+  set p : 𝕜 → 𝕜' := fun y ↦ (y - x)⁻¹ • (c y - c x - (y - x) • c') with hp
+  set q : 𝕜 → F := fun y ↦ (y - x)⁻¹ • (f y - f x - (y - x) • f') with hq
+  have hp0 : Tendsto p (𝓝 x) (𝓝 0) := hc.hasFDerivAt.isLittleOTVS.tendsto_inv_smul
+  have hq0 : Tendsto q (𝓝 x) (𝓝 0) := hf.hasFDerivAt.isLittleOTVS.tendsto_inv_smul
+  have hx : Tendsto (fun y ↦ y - x) (𝓝 x) (𝓝 0) := tendsto_sub_nhds_zero_iff.2 tendsto_id
+  have hq1 : Tendsto (fun y ↦ f' + q y) (𝓝 x) (𝓝 f') := by
+    simpa only [add_zero] using tendsto_const_nhds.add hq0
+  -- The remainder of the product tends to `0` term by term.
+  have hsum : Tendsto (fun y ↦ c x • q y + p y • f x +
+      (y - x) • (c' • (f' + q y) + p y • (f' + q y))) (𝓝 x) (𝓝 0) := by
+    simpa only [smul_zero, zero_smul, add_zero] using
+      ((hq0.const_smul (c x)).add (hp0.smul_const (f x))).add
+        (hx.smul ((hq1.const_smul c').add (hp0.smul hq1)))
   refine hsum.congr fun y ↦ ?_
-  simp only [ContinuousLinearMap.toSpanSingleton_apply]
+  rw [ContinuousLinearMap.toSpanSingleton_apply]
   rcases eq_or_ne y x with rfl | hy
-  · simp
-  · have h3' : (c y - c x) • f' = (y - x)⁻¹ • (((y - x) * (c y - c x)) • f') := by
-      rw [smul_smul, ← mul_assoc, inv_mul_cancel₀ (sub_ne_zero.2 hy), one_mul]
-    rw [smul_comm (c y) (y - x)⁻¹, mul_smul, h3', ← smul_add, ← smul_add]
-    congr 1
-    module
+  · simp [hp, hq]
+  have hyx := sub_ne_zero.2 hy
+  have hcy : c y = c x + (y - x) • (c' + p y) := by
+    rw [hp, smul_add, smul_inv_smul₀ hyx]
+    abel
+  have hfy : f y = f x + (y - x) • (f' + q y) := by
+    rw [hq, smul_add, smul_inv_smul₀ hyx]
+    abel
+  rw [eq_inv_smul_iff₀ hyx, hcy, hfy]
+  simp only [smul_add, add_smul, smul_assoc, smul_comm (_ : 𝕜') (y - x)]
+  abel
 
 variable {𝕜 𝕜' F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedRing 𝕜'] [NormedAlgebra 𝕜 𝕜']

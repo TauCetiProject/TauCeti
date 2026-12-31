@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Analysis.Calculus.Deriv.Comp.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 
 /-!
@@ -57,6 +58,4 @@ theorem HasDerivAt.comp_const_div {𝕜 F : Type*} [NontriviallyNormedField 𝕜
     refine ((hasDerivAt_const s r).div (hasDerivAt_id' s) hs).congr_deriv ?_
     field_simp
     ring
-  simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_comp_toSpanSingleton,
-    ContinuousLinearMap.toSpanSingleton_apply, one_smul] using
-    (hφ.hasFDerivAt.comp s hdiv.hasFDerivAt).hasDerivAt
+  exact hφ.hasFDerivAt.comp_hasDerivAt_of_tvs s hdiv
