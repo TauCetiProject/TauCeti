@@ -227,7 +227,8 @@ theorem semidirectAdjoint_baseChangeAction_cotangentDualTowerEquiv {Θ : Type*} 
         ⟨AlgHom.baseChangePointsMulEquiv x.left, x.right⟩ (cotangentDualTowerEquiv R S H A z) =
       cotangentDualTowerEquiv R S H A (semidirectAdjoint ρ A x z) := by
   rw [semidirectAdjoint_apply, semidirectAdjoint_apply,
-    baseChange_tangentAction_cotangentDualTowerEquiv]
+    baseChange_tangentAction_cotangentDualTowerEquiv, AlgHom.baseChangePointsMulEquiv_apply_ofConv]
+  -- The carrier of the bundled base change of `H` is `S ⊗[R] H` by definition.
   exact endOfPoint_liftEquiv_cotangentDualTowerEquiv x.left.ofConv _
 
 end BaseChange

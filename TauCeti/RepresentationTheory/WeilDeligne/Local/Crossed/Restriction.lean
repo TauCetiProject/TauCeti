@@ -23,16 +23,19 @@ Weil–Deligne parameter with values in the affine group `G` itself
 `K` that acts trivially on `G`. This file defines this restriction, along any homomorphism
 `ι : W' → W_K` that multiplies degrees by `f`; it is a parameter for `q ^ f`.
 
-**Purity is invariant under this restriction.** By definition `(c, N)` is pure if its composites
+**Purity is invariant under this restriction** if `f ≠ 0` and `W'` contains a geometric Frobenius
+lift. By definition `(c, N)` is pure if its composites
 with the representations of the affine group `G ⋊ Q` are pure of weight `0`. The restriction to `W'`
 is pure if this holds for the representations of `G`. Such a representation need not extend to
-`G ⋊ Q`, but it is a quotient of the restriction of an induced one. There are three consequences.
+`G ⋊ Q`, but it is a quotient of the restriction of an induced one. There are two consequences.
 
-* Purity is tested on one power of a Frobenius lift and, if `G` is linearly reductive, on one
-  faithful representation of `G`.
+* Purity is tested on one nonzero power of a Frobenius lift that acts trivially on `G` and, if `G`
+  is linearly reductive, on one faithful representation of `G`.
 * Purity does not depend on the finite quotient `Q` of `W_K` that is used to define it.
-* The same holds for essential temperedness, if the adjoint composite is Frobenius semisimple. This
-  uses only that the adjoint composite does not depend on `Q`.
+
+Essential temperedness does not depend on `Q` either, if `E` is algebraically closed, `G` is of
+finite type and the adjoint composite is Frobenius semisimple. In this case it is a condition on the
+adjoint composite, which does not depend on `Q`.
 
 ## Main definitions
 
@@ -44,13 +47,15 @@ is pure if this holds for the representations of `G`. Such a representation need
 * `TauCeti.LocalCrossedWeilDeligneParameter.restrict_congrAction`: the restriction does not depend
   on `Q`.
 * `TauCeti.LocalCrossedWeilDeligneParameter.isPure_restrict_iff`: a parameter is pure exactly when
-  its restriction is.
+  its restriction is, if `f ≠ 0` and `W'` contains a geometric Frobenius lift.
 * `TauCeti.LocalCrossedWeilDeligneParameter.isPure_iff_isPure_restrict_zpowersHom` and
-  `TauCeti.LocalCrossedWeilDeligneParameter.isPure_iff_of_isFaithful`: purity is tested on one power
-  of Frobenius, and on one faithful representation of `G`.
+  `TauCeti.LocalCrossedWeilDeligneParameter.isPure_iff_of_isFaithful`: purity is tested on one
+  nonzero power of a Frobenius lift that acts trivially on `G` and, if `G` is linearly reductive, on
+  one faithful representation of `G`.
 * `TauCeti.LocalCrossedWeilDeligneParameter.isPure_congrAction_iff`,
   `TauCeti.LocalCrossedWeilDeligneParameter.isEssentiallyTempered_congrAction_iff`: **independence
-  of the finite quotient**.
+  of the finite quotient**. The second result is for `E` algebraically closed, `G` of finite type
+  and a Frobenius semisimple adjoint composite.
 
 ## References
 
@@ -251,8 +256,9 @@ theorem adjointComp_congrAction (h : ∀ w, ρ' (η' w) = ρ (η w)) :
         cocycle_congrAction_apply]) (by simpa using h w)
   · rw [adjointComp_N_apply, adjointComp_N_apply, monodromy_congrAction]
 
-/-- **Essential temperedness does not depend on the finite quotient** of `W_K`, for parameters with
-Frobenius semisimple adjoint composite. -/
+/-- **Essential temperedness does not depend on the finite quotient** of `W_K`, if `E` is
+algebraically closed, `Spec H` is of finite type and the adjoint composite is Frobenius
+semisimple. -/
 theorem isEssentiallyTempered_congrAction_iff [IsAlgClosed E] [Algebra.FiniteType E H]
     (h : ∀ w, ρ' (η' w) = ρ (η w)) (hs : D.adjointComp.IsFrobeniusSemisimple) {ι : E →+* ℂ} :
     (congrAction h D).IsEssentiallyTempered ι ↔ D.IsEssentiallyTempered ι := by

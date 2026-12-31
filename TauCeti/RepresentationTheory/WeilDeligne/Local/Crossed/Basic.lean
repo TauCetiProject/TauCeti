@@ -414,12 +414,24 @@ theorem congrAction_symm :
 @[simp]
 theorem congrAction_smul [DiscreteTopology Q] [DiscreteTopology Q'] (g : WithConv (H →ₐ[k] Λ)) :
     congrAction h (g • D) = g • congrAction h D := by
-  refine CrossedWeilDeligneParameter.ext (CrossedCocycle.ext fun w ↦ ?_) (by simp)
-  have h1 : pointsAction ρ' Λ (η' w) = pointsAction ρ Λ (η w) := pointsAction_congr (h w) Λ
-  -- `rw` needs the explicit arguments: it is slow to find them by unification.
-  rw [cocycle_congrAction_apply h (g • D) w, cocycle_smul, cocycle_smul, CrossedCocycle.smul_apply,
-    CrossedCocycle.smul_apply, cocycle_congrAction_apply h D w]
-  simp [h1]
+  refine CrossedWeilDeligneParameter.ext ?_ (by simp)
+  rw [cocycle_congrAction, cocycle_smul, cocycle_smul, cocycle_congrAction]
+  exact CrossedCocycle.comapOfEq_smul _ _ _ g
+
+/-- Change of the acting group commutes with change of coefficients. -/
+@[simp]
+theorem mapAlgHom_congrAction {Λ' : Type*} [CommRing Λ'] [Algebra k Λ'] (f : Λ →ₐ[k] Λ') :
+    (congrAction h D).mapAlgHom f = congrAction h (D.mapAlgHom f) := by
+  ext <;> simp
+
+/-- Change of the acting group preserves parameters with monodromy zero. -/
+@[simp]
+theorem congrAction_ofCocycle (c : CrossedCocycle ((pointsAction ρ Λ).comp η.toMonoidHom))
+    (hc : ∃ U : OpenSubgroup (inertiaSubgroup K), ∀ σ ∈ U, c (inertiaToWeil K σ) = 1) :
+    congrAction h (ofCocycle c hc) =
+      ofCocycle (c.comapOfEq (MonoidHom.id _)
+        (MonoidHom.ext fun w ↦ (pointsAction_congr (h w) Λ).symm)) (by simpa using hc) := by
+  ext <;> simp
 
 end CongrAction
 
