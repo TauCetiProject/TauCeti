@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Order.AddGroupWithTop
 public import TauCeti.GroupTheory.BruhatTits.RootDatum
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
+import TauCeti.Algebra.Group.Subgroup.Basic
 import TauCeti.Algebra.Order.Monoid.Unbundled.WithTop
 import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
@@ -375,14 +376,6 @@ theorem valueSet_nontrivial (i : ι) : (φ.valueSet i).Nontrivial := by
   have : (φ.valueSet i).encard + 1 ≤ 1 + 1 := by gcongr
   exact absurd (h3.trans this) (by decide)
 
--- In testing inclusion it suffices to consider the nonidentity elements of the root group.
-private theorem le_of_forall_ne_one {i : ι} {H K : Subgroup G} (hle : H ≤ D.U i)
-    (h : ∀ u : D.U i, (u : G) ≠ 1 → (u : G) ∈ H → (u : G) ∈ K) : H ≤ K := by
-  intro g hg
-  by_cases hg1 : g = 1
-  · exact hg1.symm ▸ one_mem _
-  exact h ⟨g, hle hg⟩ hg1 hg
-
 /-- Filtration inclusion is equivalent to the implication between depth tests at every value. -/
 theorem filtration_le_iff {r s : ℝ} :
     φ.filtration i r ≤ φ.filtration i s ↔ ∀ k ∈ φ.valueSet i, r ≤ k → s ≤ k := by
@@ -393,7 +386,7 @@ theorem filtration_le_iff {r s : ℝ} :
   · rintro h k ⟨u, hu⟩ hr
     exact (mem s u hu).mp (h ((mem r u hu).mpr hr))
   · intro h
-    refine le_of_forall_ne_one (φ.filtration_le_U i r) fun u hu hg ↦ ?_
+    refine Subgroup.le_of_forall_ne_one (φ.filtration_le_U i r) fun u hu hg ↦ ?_
     obtain ⟨k, hk⟩ := φ.exists_apply_eq_coe (u := u) (fun e ↦ hu (congrArg Subtype.val e))
     exact (mem s u hk).mpr (h k (φ.apply_mem_valueSet hk) ((mem r u hk).mp hg))
 
@@ -401,19 +394,8 @@ theorem filtration_le_iff {r s : ℝ} :
 value in `[k, l)`: the filtration jumps only at the values of `φ a`. -/
 theorem filtration_eq_filtration_iff {k l : ℝ} (hkl : k ≤ l) :
     φ.filtration i k = φ.filtration i l ↔ Disjoint (φ.valueSet i) (Set.Ico k l) := by
-  rw [Set.disjoint_left]
-  refine ⟨fun h r ⟨u, hu⟩ hr ↦ ?_, fun h ↦ le_antisymm (fun g ⟨hg, hk⟩ ↦ ⟨hg, ?_⟩)
-    (φ.filtration_antitone i hkl)⟩
-  · have hk : (u : G) ∈ φ.filtration i k := (φ.coe_mem_filtration_iff u).mpr (by
-      rw [hu]
-      exact_mod_cast hr.1)
-    rw [h, coe_mem_filtration_iff, hu, WithTop.coe_le_coe] at hk
-    exact hr.2.not_ge hk
-  · by_contra hl
-    rw [not_le] at hl
-    obtain ⟨r, hr⟩ := WithTop.ne_top_iff_exists.mp hl.ne_top
-    rw [← hr] at hk hl
-    exact h ⟨⟨g, hg⟩, hr.symm⟩ ⟨WithTop.coe_le_coe.mp hk, WithTop.coe_lt_coe.mp hl⟩
+  rw [le_antisymm_iff, and_iff_left (φ.filtration_antitone i hkl), φ.filtration_le_iff]
+  simp only [Set.disjoint_left, Set.mem_Ico, not_and, not_lt]
 
 /-! ### Discrete valuations -/
 
@@ -514,14 +496,14 @@ theorem filtrationGT_le_iff (ψ : Valuation D) {r s : ℝ} :
       neg_lt_neg_iff, iff_self, and_self]
   constructor
   · intro h
-    refine le_of_forall_ne_one (ψ.filtration_le_U _ (-s)) fun u hu hg ↦ ?_
+    refine Subgroup.le_of_forall_ne_one (ψ.filtration_le_U _ (-s)) fun u hu hg ↦ ?_
     obtain ⟨v, hv⟩ := opp u hu
     have hr := (hv φ (-r)).1
     have hs := (hv ψ (-s)).1
     simp only [P.reflectionPerm_reflectionPerm_self, neg_neg] at hr hs
     exact hr.mpr (mt (@h v) (hs.mp hg))
   · intro h
-    refine le_of_forall_ne_one
+    refine Subgroup.le_of_forall_ne_one
       ((φ.filtrationGT_le_filtration i r).trans (φ.filtration_le_U i r)) fun u hu hg ↦ ?_
     obtain ⟨v, hv⟩ := opp u hu
     exact (hv ψ s).2.mpr (mt (@h v) ((hv φ r).2.mp hg))
