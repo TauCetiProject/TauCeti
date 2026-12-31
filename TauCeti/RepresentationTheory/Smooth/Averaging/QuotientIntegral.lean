@@ -15,9 +15,9 @@ import TauCeti.RepresentationTheory.Coinvariants.Restriction
 Let `G` be a group with a topology, `N` a nonarchimedean subgroup of `G`, and `H` a subgroup of `G`
 such that `H ∩ N` is closed in `N`, for instance a closed one. Let `N` be exhausted by
 compact open subgroups whose pro-orders are invertible in the coefficient ring `A`. Let `ρ` be a
-smooth representation of `G` on `E`, and `F : E → W` a linear map that is invariant under `H ∩ N`.
-Each `f ∈ E` gives a function `n ↦ F (ρ n f)` on `(H ∩ N) \ N`. Suppose that for every `f` this
-function has compact support. Then one can form
+representation of `G` on `E` whose restriction to `N` is smooth, and `F : E → W` a linear map that
+is invariant under `H ∩ N`. Each `f ∈ E` gives a function `n ↦ F (ρ n f)` on `(H ∩ N) \ N`. Suppose
+that for every `f` this function has compact support. Then one can form
 
 `∫_{(H ∩ N) \ N} F (ρ n f) dn`.
 
@@ -169,9 +169,9 @@ variable {A G E W : Type*} [CommRing A] [Group G] [TopologicalSpace G] [AddCommG
 
 section Average
 
-variable [SeparatelyContinuousMul N] {ρ : Representation A G E} [IsSmooth ρ] {F : E →ₗ[A] W}
-  {U U' : CompactOpenSubgroup N} (hU : HasUnitProOrder A U.toSubgroup)
-  (hU' : HasUnitProOrder A U'.toSubgroup) {f : E}
+variable [SeparatelyContinuousMul N] {ρ : Representation A G E}
+  [IsSmooth (ρ.comp N.subtype)] {F : E →ₗ[A] W} {U U' : CompactOpenSubgroup N}
+  (hU : HasUnitProOrder A U.toSubgroup) (hU' : HasUnitProOrder A U'.toSubgroup) {f : E}
 
 /-- A set `(H ∩ N) U` supporting `f` also supports the average of `f` over `U`. -/
 theorem IsSupportedOver.averageOver (h : IsSupportedOver ρ H F U f) :
@@ -232,7 +232,7 @@ private theorem exists_isSupportedOver {C : Set N} (hC : IsCompact C) (f g : E) 
   exact ⟨U, hU, fun _ hx ↦ h (.inl hx), h₁.mono fun _ hx ↦ h (.inr (.inl hx)),
     h₂.mono fun _ hx ↦ h (.inr (.inr hx))⟩
 
-variable [NonarchimedeanGroup N] [IsSmooth ρ]
+variable [NonarchimedeanGroup N] [IsSmooth (ρ.comp N.subtype)]
   (hF : ∀ m : N, (m : G) ∈ H → ∀ f, F (ρ m f) = F f)
   (hH : IsClosed (H.subgroupOf N : Set N)) {U₀ : CompactOpenSubgroup N}
   (h₀ : HasUnitProOrder A U₀.toSubgroup)
@@ -347,7 +347,7 @@ theorem quotientIntegral_apply_apply_eq_smul [SeparatelyContinuousMul G] {P : Su
 `b : W → W'` be a linear map with `F' (T (ρ n f)) = b (F (ρ n f))` for all `n ∈ N`. Then the
 integral of `T f` is the image under `b` of the integral of `f`. -/
 theorem quotientIntegral_map {E' W' : Type*} [AddCommGroup E'] [Module A E'] [AddCommMonoid W']
-    [Module A W'] {ρ' : Representation A G E'} [IsSmooth ρ'] (F' : E' →ₗ[A] W')
+    [Module A W'] {ρ' : Representation A G E'} [IsSmooth (ρ'.comp N.subtype)] (F' : E' →ₗ[A] W')
     (hf' : ∀ f, ∃ U : CompactOpenSubgroup N, IsSupportedOver ρ' H F' U f)
     (hF' : ∀ m : N, (m : G) ∈ H → ∀ f, F' (ρ' m f) = F' f)
     (T : IntertwiningMap (ρ.comp N.subtype) (ρ'.comp N.subtype))

@@ -11,13 +11,13 @@ public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder.CompactOpenS
 /-!
 # The averaging projectors of the compact open subgroups of a subgroup
 
-Let `ρ` be a smooth representation of a group `G` and `N` a subgroup of `G`. Every compact open
-subgroup `U` of `N` whose pro-order is invertible in the coefficient ring has an averaging projector
-`e_U` (`Representation.smoothAverage`) for the restriction of `ρ` to `U`. This file writes it as a
-linear endomorphism `Representation.averageOver ρ U hU` of the module underlying `ρ`, so that the
-projectors of different `U` can be compared with each other and with the action of `G`. In general
-it does not commute with the action of `G`: conjugation carries it to the projector of a conjugate
-of `U`.
+Let `N` be a subgroup of a group `G` and `ρ` a representation of `G` whose restriction to `N` is
+smooth. Every compact open subgroup `U` of `N` whose pro-order is invertible in the coefficient ring
+has an averaging projector `e_U` (`Representation.smoothAverage`) for the restriction of `ρ` to `U`.
+This file writes it as a linear endomorphism `Representation.averageOver ρ U hU` of the module
+underlying `ρ`, so that the projectors of different `U` can be compared with each other and with the
+action of `G`. In general it does not commute with the action of `G`: conjugation carries it to the
+projector of a conjugate of `U`.
 
 ## Main definitions
 
@@ -47,14 +47,15 @@ noncomputable section
 namespace Representation
 
 variable {A G E : Type*} [CommRing A] [Group G] [TopologicalSpace G]
-  [AddCommGroup E] [Module A E] {N : Subgroup G} (ρ : Representation A G E) [IsSmooth ρ]
+  [AddCommGroup E] [Module A E] {N : Subgroup G} (ρ : Representation A G E)
+  [IsSmooth (ρ.comp N.subtype)]
 
 section Projector
 
 variable [SeparatelyContinuousMul N]
 
 /-- The averaging projector `e_U` of a compact open subgroup `U` of `N`, as a linear endomorphism of
-the module underlying a smooth representation of `G`. -/
+the module underlying a representation of `G` whose restriction to `N` is smooth. -/
 def averageOver (U : CompactOpenSubgroup N) (hU : HasUnitProOrder A U.toSubgroup) : E →ₗ[A] E :=
   smoothAverage ((ρ.comp N.subtype).comp U.toSubgroup.subtype) hU
 
@@ -102,10 +103,10 @@ theorem map_averageOver_congr {W : Type*} [AddCommMonoid W] [Module A W] {φ ψ 
     φ (averageOver ρ U hU f) = ψ (averageOver ρ U hU f) :=
   map_smoothAverage_congr ((ρ.comp N.subtype).comp U.toSubgroup.subtype) hU fun u ↦ h u u.property
 
-/-- The averaging projector of `U` commutes with maps between smooth representations of `G` that are
-equivariant under `N`. -/
+/-- The averaging projector of `U` commutes with maps between representations of `G`, smooth on `N`,
+that are equivariant under `N`. -/
 theorem IntertwiningMap.map_averageOver {E' : Type*} [AddCommGroup E'] [Module A E']
-    {ρ' : Representation A G E'} [IsSmooth ρ']
+    {ρ' : Representation A G E'} [IsSmooth (ρ'.comp N.subtype)]
     (T : IntertwiningMap (ρ.comp N.subtype) (ρ'.comp N.subtype)) :
     T (averageOver ρ U hU f) = averageOver ρ' U hU (T f) := by
   rw [averageOver_def, averageOver_def]

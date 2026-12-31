@@ -492,9 +492,10 @@ end Compact
 
 section OfLE
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
-  (σ : Representation A G V) [IsSmooth σ] {C C' : Subgroup G} [CompactSpace C] [CompactSpace C']
-  (h : C ≤ C') (hC : TauCeti.HasUnitProOrder A C) (hC' : TauCeti.HasUnitProOrder A C') (v : V)
+variable {G : Type*} [Group G] [TopologicalSpace G] (σ : Representation A G V) {C C' : Subgroup G}
+  [SeparatelyContinuousMul C] [SeparatelyContinuousMul C'] [CompactSpace C] [CompactSpace C']
+  [IsSmooth (σ.comp C.subtype)] [IsSmooth (σ.comp C'.subtype)] (h : C ≤ C')
+  (hC : TauCeti.HasUnitProOrder A C) (hC' : TauCeti.HasUnitProOrder A C') (v : V)
 
 include h
 
