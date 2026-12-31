@@ -40,7 +40,7 @@ differentiable and `Y` is continuous, the Young integral is the Riemann integral
 * `TauCeti.youngIntegral_const`: the Young integral of a constant integrand `A` is
   `A (X t - X s)`.
 * `TauCeti.youngIntegral_congr`: for `s ≤ t`, the Young integral over `[s, t]` depends only on the
-  paths on `[s, t]`.
+  integrator on `[s, t]` and the integrand on `[s, t)`.
 * `TauCeti.tendsto_dyadicSum_youngIntegral`: the convergence needed for these linearity laws
   holds under Young’s Hölder hypotheses.
 * `TauCeti.norm_youngIncrement_defect_le`: the defect bound for Hölder paths.
@@ -136,14 +136,16 @@ theorem youngIntegral_const (X : ℝ → E) (A : E →L[𝕜] F) (s t : ℝ) :
   simp only [youngIntegral_def, map_sub]
   exact sewing_sub_apply (fun r ↦ A (X r)) s t
 
-/-- For `s ≤ t`, the Young integral over `[s, t]` depends only on the values of the integrator and
-of the integrand on `[s, t]`. -/
+/-- For `s ≤ t`, the Young integral over `[s, t]` depends only on the values of the integrator
+on `[s, t]` and of the integrand on `[s, t)`. -/
 theorem youngIntegral_congr {X X' : ℝ → E} {Y Y' : ℝ → E →L[𝕜] F} {s t : ℝ} (hst : s ≤ t)
-    (hX : EqOn X X' (Icc s t)) (hY : EqOn Y Y' (Icc s t)) :
+    (hX : EqOn X X' (Icc s t)) (hY : EqOn Y Y' (Ico s t)) :
     youngIntegral X Y s t = youngIntegral X' Y' s t := by
   simp only [youngIntegral_def]
   refine sewing_congr hst fun u v hu huv hv ↦ ?_
-  rw [hY ⟨hu, huv.trans hv⟩, hX ⟨hu, huv.trans hv⟩, hX ⟨hu.trans huv, hv⟩]
+  rcases huv.eq_or_lt with rfl | hlt
+  · simp
+  rw [hY ⟨hu, hlt.trans_le hv⟩, hX ⟨hu, huv.trans hv⟩, hX ⟨hu.trans huv, hv⟩]
 
 /-- The defect of the Young increments of an `α`-Hölder `X` and a `β`-Hölder `Y` on `[a, b]` is
 at most `Cx Cy (t - s) ^ (α + β)`. -/

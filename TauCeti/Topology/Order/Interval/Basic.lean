@@ -357,7 +357,8 @@ theorem _root_.Set.OrdConnected.uIcc_subset_ball_inter {s : Set ℝ} (hs : s.Ord
 /-- For points `a` and `b` of an order-connected set `I`, some closed interval contained in `I`
 contains `a` and `b` and is a neighbourhood of `b` within `I`. -/
 theorem _root_.Set.OrdConnected.exists_Icc_mem_nhdsWithin {α : Type*} [LinearOrder α]
-    [TopologicalSpace α] [OrderClosedTopology α] {I : Set α} (hI : I.OrdConnected) {a b : α}
+    [TopologicalSpace α] [ClosedIicTopology α] [ClosedIciTopology α] {I : Set α}
+    (hI : I.OrdConnected) {a b : α}
     (ha : a ∈ I) (hb : b ∈ I) :
     ∃ c d, Icc c d ⊆ I ∧ a ∈ Icc c d ∧ b ∈ Icc c d ∧ Icc c d ∈ 𝓝[I] b := by
   obtain ⟨c, hcI, hc, hbc⟩ : ∃ c ∈ I, c ≤ min a b ∧ (c < b ∨ ∀ y ∈ I, c ≤ y) := by
@@ -392,27 +393,16 @@ theorem _root_.Set.OrdConnected.mem_nhds {α : Type*} [LinearOrder α] [Topologi
   mem_of_superset ((isOpen_Ioi.inter isOpen_Iio).mem_nhds ⟨hxy, hyz⟩) fun _ hw ↦
     hS.out hx hz ⟨hw.1.le, hw.2.le⟩
 
-/-- An order-connected set in a linear order with closed rays is locally closed.
-Only its infimum and supremum can belong to its closure without belonging to the set. -/
+/-- An order-connected set in a linear order with closed rays is locally closed. -/
 theorem _root_.Set.OrdConnected.isLocallyClosed {α : Type*} [LinearOrder α]
     [TopologicalSpace α] [ClosedIicTopology α] [ClosedIciTopology α] {s : Set α}
     (hs : s.OrdConnected) : IsLocallyClosed s := by
-  rw [isLocallyClosed_iff_isOpen_coborder, coborder, isOpen_compl_iff]
-  have : T1Space α := ⟨fun x ↦ by
-    rw [← Icc_self, ← Ici_inter_Iic]
-    exact isClosed_Ici.inter isClosed_Iic⟩
-  have hl : {x | IsLeast (closure s) x}.Subsingleton := fun _ hx _ hy ↦ IsLeast.unique hx hy
-  have hu : {x | IsGreatest (closure s) x}.Subsingleton := fun _ hx _ hy ↦ IsGreatest.unique hx hy
-  refine Set.Finite.isClosed ((hl.finite.union hu.finite).subset ?_)
-  rintro x ⟨hx, hn⟩
-  by_cases h : ∀ y ∈ s, x ≤ y
-  · rw [← mem_lowerBounds] at h
-    exact Or.inl ⟨hx, by rwa [lowerBounds_closure]⟩
-  push Not at h
-  obtain ⟨l, hl, hlx⟩ := h
-  refine Or.inr ⟨hx, ?_⟩
-  rw [upperBounds_closure, mem_upperBounds]
-  exact fun y hy ↦ le_of_not_gt fun hxy ↦ hn (hs.out hl hy ⟨hlx.le, hxy.le⟩)
+  refine isLocallyClosed_iff_isLocallyClosedAt.mpr fun x hx ↦ ?_
+  obtain ⟨c, d, hsub, -, -, hnhds⟩ := hs.exists_Icc_mem_nhdsWithin hx hx
+  refine isLocallyClosedAt_iff_exists_isClosed_eventuallyEqSet.mpr
+    ⟨Icc c d, isClosed_Ici.inter isClosed_Iic, ?_⟩
+  simpa only [inter_eq_self_of_subset_right hsub] using
+    mem_nhdsWithin_iff_eventuallyEqSet.mp hnhds
 
 /-- A function into a topological space that is continuous on `[a, b]` for all `a < b` in a set `s`
 is continuous on `s`. The set need not be an interval. -/

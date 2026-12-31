@@ -225,7 +225,8 @@ theorem sigCoord_chen_control (hα : 1 / 2 < α)
       intro r hr
       simp only [ih (hs.trans hr.1) hr.2, Finset.sum_smul, Finset.sum_apply, Pi.smul_apply,
         smul_smul, mul_comm]
-    rw [youngIntegral_congr hsu (eqOn_refl _ _) hY, youngIntegral_sum_smul]
+    rw [youngIntegral_congr hsu (eqOn_refl _ _) (hY.mono Ico_subset_Icc_self),
+      youngIntegral_sum_smul]
     · simp only [sigCoord_cons, smul_eq_mul, mul_comm]
     · intro k _
       simpa only [sigCoord_cons, smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul] using
