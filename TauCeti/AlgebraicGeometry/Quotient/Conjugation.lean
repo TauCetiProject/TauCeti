@@ -29,10 +29,10 @@ factors uniquely through `χ_H`
 
 For `H` geometrically reductive over a field, `χ_H` is surjective
 (`TauCeti.HopfAlgebra.surjective_conjugationQuotientMap`). For `H` also of finite type, the lifting
-of algebraically closed points and, if `H` is linearly reductive, finite generation of the
-invariants are in `TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Invariants`. For `H` connected
-reductive over a field, `Conj_H(K)` for algebraically closed `K` is the set of semisimple conjugacy
-classes; this is not proved here.
+of algebraically closed points and finite generation of the invariants are in
+`TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Invariants`. For `H` connected reductive over a
+field, `Conj_H(K)` for algebraically closed `K` is the set of semisimple conjugacy classes; this is
+not proved here.
 
 ## Main declarations
 

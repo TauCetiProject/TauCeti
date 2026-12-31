@@ -100,6 +100,8 @@ available in the `AdicCompletionExtension` scope.
 * `IsDedekindDomain.HeightOneSpectrum.decompositionHom_surjective` and
   `IsDedekindDomain.HeightOneSpectrum.decompositionEquiv`: for `L/K` Galois the decomposition
   group of `w` is the Galois group of `L_w/K_v`.
+* `IsDedekindDomain.HeightOneSpectrum.restrictNormalHom_comp_restrictScalarsHom_injective`: for
+  `L/K` Galois an automorphism of `L_w/K_v` is determined by its restriction to `L`.
 * `IsDedekindDomain.HeightOneSpectrum.isGalois_adicCompletion`: for `L/K` Galois the local
   extension `L_w/K_v` is Galois, and
   `IsDedekindDomain.HeightOneSpectrum.isAbelianGalois_adicCompletion`: for `L/K` abelian it is
@@ -530,6 +532,16 @@ def decompositionEquiv :
 
 @[simp]
 theorem coe_decompositionEquiv : ⇑(decompositionEquiv v w) = decompositionHom v w := (rfl)
+
+/-- **An automorphism of `L_w/K_v` is determined by its restriction to `L`.** -/
+theorem restrictNormalHom_comp_restrictScalarsHom_injective :
+    Function.Injective ((AlgEquiv.restrictNormalHom L).comp (AlgEquiv.restrictScalarsHom K) :
+      (w.adicCompletion L ≃ₐ[v.adicCompletion K] w.adicCompletion L) →* (L ≃ₐ[K] L)) := by
+  intro σ σ' h
+  obtain ⟨g, rfl⟩ := decompositionHom_surjective v w σ
+  obtain ⟨g', rfl⟩ := decompositionHom_surjective v w σ'
+  simp only [restrictNormalHom_restrictScalarsHom_decompositionHom] at h
+  rw [Subtype.ext h]
 
 /-- **A completion of a Galois extension is Galois.** For `L/K` Galois the local extension
 `L_w/K_v` at a finite place `w` of `L` is a Galois extension. -/

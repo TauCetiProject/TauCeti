@@ -49,6 +49,7 @@ martingale.
 
 ## Main statements
 
+* `ProbabilityTheory.isLocalMartingale_zero`: the zero process is a local martingale.
 * `ProbabilityTheory.isLocalMartingale_const_of_stronglyMeasurable`: a constant process with
   `𝓕 ⊥`-measurable value is a local martingale.
 * `ProbabilityTheory.IsLocalMartingale.congr`: an adapted process with càdlàg paths which is
@@ -161,6 +162,11 @@ theorem IsLocalSubmartingale.ae_isCadlag [LE E] (hX : IsLocalSubmartingale X �
 
 /-! ### Constants, linear operations and initial value -/
 
+/-- The zero process is a local martingale. -/
+@[simp]
+theorem isLocalMartingale_zero : IsLocalMartingale (0 : ι → Ω → E) 𝓕 P :=
+  (martingale_zero E 𝓕 P).isLocalMartingale fun _ ↦ .const
+
 /-- A process constant in time, whose value is strongly measurable at the initial time, is a local
 martingale. The value need not be integrable. -/
 theorem isLocalMartingale_const_of_stronglyMeasurable [CompleteSpace E]
@@ -184,6 +190,14 @@ theorem IsLocalMartingale.const_smul [CompleteSpace E] (hX : IsLocalMartingale X
     IsLocalMartingale (c • X) 𝓕 P :=
   hX.continuousLinearMap_comp (c • ContinuousLinearMap.id ℝ E)
 
+/-- A nonnegative multiple of a local submartingale with values in an ordered Banach space is a
+local submartingale. -/
+theorem IsLocalSubmartingale.const_smul [PartialOrder E] [IsOrderedAddMonoid E] [CompleteSpace E]
+    [IsOrderedModule ℝ E] (hX : IsLocalSubmartingale X 𝓕 P) {c : ℝ} (hc : 0 ≤ c) :
+    IsLocalSubmartingale (c • X) 𝓕 P :=
+  isLocalSubmartingale_iff.2 <| Locally.map (isLocalSubmartingale_iff.1 hX) (c • ·) (smul_zero c)
+    fun _ h ↦ ⟨h.1.smul_nonneg hc, fun ω ↦ (h.2 ω).continuous_comp (continuous_const_smul c)⟩
+
 /-- The negation of a Banach-valued local martingale is a local martingale. -/
 theorem IsLocalMartingale.neg [CompleteSpace E] (hX : IsLocalMartingale X 𝓕 P) :
     IsLocalMartingale (-X) 𝓕 P := by
@@ -202,9 +216,7 @@ theorem IsLocalMartingale.sub_bot [CompleteSpace E] (hX : IsLocalMartingale X �
   obtain ⟨τ, hτ, h⟩ := locally_iff_stopIndicator.1 hX
   refine locally_iff_stopIndicator.2 ⟨τ, hτ, fun n ↦ ?_⟩
   rw [stopIndicator_sub, stopIndicator_const, ← stopIndicator_bot]
-  exact ⟨⟨fun t ↦ ((h n).1.stronglyAdapted t).sub
-      (((h n).1.stronglyAdapted ⊥).mono (𝓕.mono bot_le)),
-    fun hst ↦ (h n).1.condExp_sub_ae_eq bot_le hst⟩, fun ω ↦ ((h n).2 ω).sub IsCadlag.const⟩
+  exact ⟨(h n).1.sub_bot, fun ω ↦ ((h n).2 ω).sub IsCadlag.const⟩
 
 /-! ### Progressive measurability and versions -/
 

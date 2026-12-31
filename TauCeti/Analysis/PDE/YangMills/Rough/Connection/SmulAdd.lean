@@ -114,14 +114,11 @@ theorem eLpNorm_curvatureNorm_compSmulAdd (q : ℝ≥0∞) :
         (μ.restrict (Opens.comap (smulAddMap c b) X)) =
       ENNReal.ofReal (|c| ^ (2 - (finrank ℝ E : ℝ) / q.toReal)) *
         eLpNorm (D.curvatureNorm hd) q (μ.restrict X) := by
-  have hset : (Opens.comap (smulAddMap c b) X : Set E) = (c • ·) ⁻¹' ((· + b) ⁻¹' (X : Set E)) := by
-    ext x
-    simp
   have hae := (ae_restrict_iff' (Opens.comap (smulAddMap c b) X).isOpen.measurableSet).2
     (D.ae_curvatureNorm_compSmulAdd hd hc b)
   have hsmul : (fun x => c ^ 2 * D.curvatureNorm hd (c • x + b)) =
       c ^ 2 • fun x => D.curvatureNorm hd (c • x + b) := funext fun _ => (smul_eq_mul _ _).symm
-  rw [eLpNorm_congr_ae hae, hsmul, eLpNorm_const_smul, hset,
+  rw [eLpNorm_congr_ae hae, hsmul, eLpNorm_const_smul, coe_comap_smulAddMap,
     Measure.eLpNorm_comp_smul_restrict_preimage μ (fun x => D.curvatureNorm hd (x + b)) hc q,
     eLpNorm_comp_add_right_restrict_preimage, ← mul_assoc]
   congr 1

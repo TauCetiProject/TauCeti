@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Rep.DirectSum.AsModule
 public import TauCeti.RepresentationTheory.Rep.DirectSum.Character
 import Mathlib.LinearAlgebra.DirectSum.Finite
+import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Semisimple
 import TauCeti.RingTheory.KrullSchmidt.DirectSum
 
@@ -16,10 +17,14 @@ import TauCeti.RingTheory.KrullSchmidt.DirectSum
 
 Characters detect decompositions of finite-dimensional semisimple representations in
 characteristic zero. For irreducible summands, the module multiplicity theorem and
-Krull–Schmidt uniqueness apply via the monoid algebra.
+Krull–Schmidt uniqueness apply via the monoid algebra. Every semisimple representation that is
+finitely generated over the monoid algebra is a finite direct sum of irreducible
+subrepresentations.
 -/
 
 public section
+
+open scoped MonoidAlgebra
 
 namespace Representation
 
@@ -39,6 +44,25 @@ theorem nonempty_equiv_directSum_iff_character_eq_sum [CharZero k] [Fintype ι]
     rw [char_directSum, Finset.sum_apply]
   rw [← h]
   exact ⟨fun ⟨e⟩ ↦ char_iso e, nonempty_equiv_of_character_eq_of_isSemisimpleRepresentation _ _⟩
+
+variable (ρ) in
+/-- **A finitely generated semisimple representation is a finite direct sum of irreducible
+subrepresentations.** Finite generation is over the monoid algebra, so it holds in particular for a
+finite-dimensional representation. The monoid need not be finite, and the field is arbitrary. -/
+theorem exists_nonempty_equiv_directSum_isIrreducible [Module.Finite k[G] ρ.asModule]
+    [ρ.IsSemisimpleRepresentation] :
+    ∃ (m : ℕ) (S : Fin m → Subrepresentation ρ), (∀ i, (S i).toRepresentation.IsIrreducible) ∧
+      Nonempty (ρ.Equiv (directSum fun i ↦ (S i).toRepresentation)) := by
+  have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp ‹_›
+  obtain ⟨m, N, e, hN⟩ := IsSemisimpleModule.exists_linearEquiv_fin_dfinsupp k[G] ρ.asModule
+  -- The simple submodules are carried by subrepresentations.
+  obtain ⟨S, rfl⟩ : ∃ S : Fin m → Subrepresentation ρ, (fun i ↦ (S i).asSubmodule) = N :=
+    Subrepresentation.subrepresentationSubmoduleOrderIso.surjective.comp_left N
+  refine ⟨m, S, fun i ↦ isIrreducible_toRepresentation_of_isAtom
+    (Subrepresentation.isSimpleModule_asSubmodule_iff.mp (hN i)),
+    ⟨TauCeti.Representation.equivOfAsModuleLinearEquiv <| e ≪≫ₗ
+      DFinsupp.mapRange.linearEquiv (fun i ↦ (S i).asModuleEquivAsSubmodule.symm) ≪≫ₗ
+        (directSumAsModuleEquiv fun i ↦ (S i).toRepresentation).symm⟩⟩
 
 /-- In a finite irreducible decomposition over an arbitrary field, each copy of `τ`
 contributes the dimension of its endomorphism algebra to the intertwining space. -/
