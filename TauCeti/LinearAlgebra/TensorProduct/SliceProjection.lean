@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
-import Mathlib.Algebra.Module.Submodule.EqLocus
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
 
 /-!
 # Projections onto affine subspaces of scalar extensions
@@ -54,19 +54,15 @@ theorem sliceProjection_def (a : B ⊗[K] V) : W.sliceProjection v a =
 theorem sliceProjection_sub_mem (a : B ⊗[K] V) :
     W.sliceProjection v a - 1 ⊗ₜ v ∈ W.baseChange B := by
   rw [sliceProjection, add_sub_cancel_left]
-  induction a - 1 ⊗ₜ v using TensorProduct.inductionOn with
-  | add u v hu hv => rw [map_add]; exact add_mem hu hv
-  | tmul s x => exact tmul_mem_baseChange_of_mem _ (W.projection_apply_mem _ x)
+  exact baseChange_apply_mem_baseChange (P := ⊤) (fun x _ ↦ W.projection_apply_mem _ x) (by simp)
 
 variable {W v} in
 /-- The projection fixes the points of `1 ⊗ v + W(B)`. -/
 theorem sliceProjection_eq_self {a : B ⊗[K] V} (ha : a - 1 ⊗ₜ v ∈ W.baseChange B) :
     W.sliceProjection v a = a := by
-  have h : W.baseChange B ≤ LinearMap.eqLocus
-      ((W.projection _ W.exists_isCompl.choose_spec).baseChange B) LinearMap.id :=
-    baseChange_le_iff_le_comap.2 fun x hx ↦ by
-      simpa using congrArg _ (W.projection_apply_left _ ⟨x, hx⟩)
-  rw [sliceProjection, LinearMap.mem_eqLocus.1 (h ha), LinearMap.id_apply, add_sub_cancel]
+  rw [sliceProjection, baseChange_apply_eq_smul (1 : K)
+    (fun x hx ↦ by simpa using hx) ha, map_one, one_smul,
+    add_sub_cancel]
 
 /-- The projection is idempotent. -/
 @[simp]

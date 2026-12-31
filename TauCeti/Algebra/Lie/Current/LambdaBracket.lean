@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.AffinePoisson
 public import TauCeti.RingTheory.DifferentialPolynomial.LambdaBracket.Affine
 public import TauCeti.RingTheory.DifferentialPolynomial.LambdaBracket.Mode
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 
 /-!
 # The affine Poisson bracket and the affine λ-bracket
@@ -119,24 +120,15 @@ theorem polynomialConnection_def : polynomialConnection c hκb =
     ∑ i, X (i, 0) ⊗ₜ (LinearEquiv.ofBijective κ hκb).symm (c.coord i) :=
   (rfl)
 
-/-- The coordinates of the image of the universal connection under a homomorphism are the images of
-the indeterminates. -/
-@[simp]
-theorem baseChange_rTensor_polynomialConnection {B : Type*} [CommSemiring B] [Algebra k B]
-    (φ : DifferentialPolynomial k ι →ₐ[k] B) (i : ι) :
-    LinearMap.BilinForm.baseChange B κ (φ.toLinearMap.rTensor V (polynomialConnection c hκb))
-      (1 ⊗ₜ c i) = φ (X (i, 0)) := by
-  classical
-  have h (j : ι) : κ ((LinearEquiv.ofBijective κ hκb).symm (c.coord j)) = c.coord j :=
-    (LinearEquiv.ofBijective κ hκb).apply_symm_apply _
-  simp [polynomialConnection, LinearMap.BilinForm.baseChange_tmul, h, Finsupp.single_apply]
-
 /-- The coordinates of the universal connection are the indeterminates. -/
 @[simp]
 theorem baseChange_polynomialConnection (i : ι) :
     LinearMap.BilinForm.baseChange (DifferentialPolynomial k ι) κ (polynomialConnection c hκb)
       (1 ⊗ₜ c i) = X (i, 0) := by
-  simpa using baseChange_rTensor_polynomialConnection c hκb (AlgHom.id k _) i
+  classical
+  have h (j : ι) : κ ((LinearEquiv.ofBijective κ hκb).symm (c.coord j)) = c.coord j :=
+    (LinearEquiv.ofBijective κ hκb).apply_symm_apply _
+  simp [polynomialConnection, LinearMap.BilinForm.baseChange_tmul, h, Finsupp.single_apply]
 
 /-- **Every connection is a specialization of the universal one.** Let `B` be a commutative
 `k`-algebra with a derivation `D`, and `A` a connection with coefficients in `B`. The substitution
@@ -170,7 +162,8 @@ theorem eq_lift_baseChange_rTensor_polynomialConnection {B : Type*} [CommSemirin
     (hφ : ∀ P, φ (deriv k ι P) = D (φ P)) :
     φ = DifferentialPolynomial.lift D fun i ↦ LinearMap.BilinForm.baseChange B κ
       (φ.toLinearMap.rTensor V (polynomialConnection c hκb)) (1 ⊗ₜ c i) :=
-  eq_lift hφ fun i ↦ (baseChange_rTensor_polynomialConnection c hκb φ i).symm
+  eq_lift hφ fun i ↦ by
+    rw [LinearMap.BilinForm.baseChange_rTensor_one_tmul, baseChange_polynomialConnection]
 
 end Semiring
 
