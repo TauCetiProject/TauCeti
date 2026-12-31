@@ -259,15 +259,15 @@ variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 /-- Where the slow cutoff is nonzero, the coefficient field of `D'` read along the chart with a jet
 coefficient `Λ` is within `δ (τ + 1) + 2 ε₀` of the translated cylinder field: beyond `R` by
 hypothesis, and between `R / 2` and `R` because there `M'` is within `δ` of `M`, whose reading is
-within `ε₀` of the common limit `G`, as is the translated cylinder field. Here `Λ` is bounded by
-`τ` and equal beyond the height `b ≤ R / 2` to the jet coefficient `Λ₁` in which the ends are
-compared, as the jet coefficient of a far-end transfer is equal to that of the cutoff `1`
+within `ε₀` of the common limit `G`, as is the translated cylinder field. Here `Λ` is bounded almost
+everywhere by `τ` and equal beyond the height `b ≤ R / 2` to the jet coefficient `Λ₁` in which the
+ends are compared, as the jet coefficient of a far-end transfer is equal to that of the cutoff `1`
 (`TauCeti.ConformalBandChart.transferCoeff`, `TauCeti.ConformalBandChart.areaTransferCoeff`). The
 measure `μ` on `U` is one for which the chart is quasi-measure-preserving, such as the measure of an
 `Lᵖ` scale (`TauCeti.ConformalBandChart.IsLpScale.quasiMeasurePreserving_chart`). -/
 theorem ae_norm_comp_sub_le (hφ : QuasiMeasurePreserving Φ.chart stripMeasure μ)
     {Λ Λ₁ : ℝ × ℝ → V × V × V →L[ℝ] V × V × V} {b τ : ℝ}
-    (hΛ₁ : ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → Λ ζ = Λ₁ ζ) (hτ : ∀ ζ, ‖Λ ζ‖ ≤ τ)
+    (hΛ₁ : ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → Λ ζ = Λ₁ ζ) (hτ : ∀ᵐ ζ ∂stripMeasure, ‖Λ ζ‖ ≤ τ)
     {M M' : ℝ × ℝ → V × V × V →L[ℝ] W} {N : ℝ × ℝ → V × V × V →L[ℝ] W}
     {G : ℝ → V × V × V →L[ℝ] W} {R δ ε₀ T₁ T₂ : ℝ} (hR : 0 < R) (hRb : 2 * b ≤ R)
     (hRT₁ : 2 * T₁ ≤ R) (hRT₂ : -T₂ ≤ R) (hδ : 0 ≤ δ)
@@ -278,18 +278,18 @@ theorem ae_norm_comp_sub_le (hφ : QuasiMeasurePreserving Φ.chart stripMeasure 
       ‖(M' (Φ.chart ζ)).comp (Λ₁ ζ) - N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) :
     ∀ᵐ ζ ∂stripMeasure, slowCutoff R ζ.1 ≠ 0 →
       ‖(M' (Φ.chart ζ)).comp (Λ ζ) - N (ζ + (-(2 * R), 0))‖ ≤ δ * (τ + 1) + 2 * ε₀ := by
-  filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc), hφ.ae hcore, hend]
-    with ζ hζ hζc hζe hβζ
+  filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc), hφ.ae hcore, hend,
+    hτ] with ζ hζ hζc hζe hτζ hβζ
   have hζ1 : R / 2 < ζ.1 := lt_of_not_ge fun h ↦ hβζ (slowCutoff_eq_zero hR h)
   have hNζ : ζ + (-(2 * R), 0) = (ζ.1 - 2 * R, ζ.2) := by ext <;> simp [sub_eq_add_neg]
   have hT1 := hΛ₁ ζ (by linarith)
   have hε₀ : 0 ≤ ε₀ := (dist_nonneg.trans_lt (hT₂ T₂ le_rfl 0 (by simp))).le
   rw [hNζ, hT1]
   by_cases hRζ : R ≤ ζ.1
-  · exact (hζe hRζ).trans (by nlinarith [(norm_nonneg _).trans (hτ ζ)])
+  · exact (hζe hRζ).trans (by nlinarith [(norm_nonneg _).trans hτζ])
   have hc := hζc (by rw [fst_bandCoord_chart]; linarith)
   have h₁ : ‖(M' (Φ.chart ζ) - M (Φ.chart ζ)).comp (Λ₁ ζ)‖ ≤ δ * τ :=
-    (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul hc (hT1 ▸ hτ ζ) (norm_nonneg _) hδ)
+    (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul hc (hT1 ▸ hτζ) (norm_nonneg _) hδ)
   have h₂ : ‖(M (Φ.chart ζ)).comp (Λ₁ ζ) - G ζ.2‖ < ε₀ := by
     have h := hT₁ ζ.1 (by linarith) ζ.2 hζ.2
     rwa [dist_comm, dist_eq_norm, Prod.mk.eta] at h
@@ -360,14 +360,16 @@ private theorem endSplice_apply (Tr : CylinderSobolev.W1p V p →L[ℝ] E) (R : 
 
 /-- The right-hand side handed to the cylinder is bounded by `(1 + (B' + Kι) K₁) ‖η‖`. -/
 private theorem norm_endSpliceRhs_le {R : ℝ} {M' : ℝ × ℝ → V × V × V →L[ℝ] W}
-    (hM' : MemLp M' ∞ μ) {B' : ℝ} (hB' : 0 ≤ B') (hMB' : ∀ᵐ z ∂μ, ‖M' z‖ ≤ B')
+    {B' : ℝ} (hMB' : ∀ᵐ z ∂μ, ‖M' z‖ ≤ B')
     {ι₁ : S₁ →L[ℝ] Lp W p μ} {Kι : ℝ} (hKι : ‖ι₁‖ ≤ Kι) {Q₁ : Lp W p μ →L[ℝ] E × S₁} {K₁ : ℝ}
     (hK₁ : ‖Q₁‖ ≤ K₁) (η : Lp W p μ) :
     ‖ha.endSpliceRhs R M' ι₁ Q₁ η‖ ≤ (1 + (B' + Kι) * K₁) * ‖η‖ := by
+  have hB' : 0 ≤ B' :=
+    nonneg_of_ae_norm_le_stripMeasure (ha.quasiMeasurePreserving_chart.ae hMB')
   rw [endSpliceRhs_apply, LinearIsometryEquiv.norm_map]
   refine (Lp.norm_indicatorMultiplication_apply_le _ _).trans ?_
   have hQ : ‖Q₁ η‖ ≤ K₁ * ‖η‖ := (Q₁.le_opNorm η).trans (by gcongr)
-  have h₁ := norm_jetOperator_apply_le hM' hMB' ((Q₁ η).1 : Lp (V × V × V) p μ)
+  have h₁ := norm_jetOperator_apply_le hMB' ((Q₁ η).1 : Lp (V × V × V) p μ)
   rw [Submodule.norm_coe] at h₁
   have h₂ : ‖ι₁ (Q₁ η).2‖ ≤ Kι * ‖(Q₁ η).2‖ :=
     (ι₁.le_opNorm _).trans (mul_le_mul_of_nonneg_right hKι (norm_nonneg _))
@@ -382,39 +384,40 @@ private theorem norm_endSpliceRhs_le {R : ℝ} {M' : ℝ × ℝ → V × V × V 
 
 /-- A far-end transfer is bounded by any bound of its jet coefficient. -/
 private theorem norm_apply_le_of_coe_eq {Λ : ℝ × ℝ → V × V × V →L[ℝ] V × V × V}
-    (hΛ : MemLp Λ ∞ stripMeasure) {τ : ℝ} (hτ : ∀ ζ, ‖Λ ζ‖ ≤ τ)
-    {Tr : CylinderSobolev.W1p V p →L[ℝ] E}
+    {τ : ℝ} (hτ : ∀ᵐ ζ ∂stripMeasure, ‖Λ ζ‖ ≤ τ) {Tr : CylinderSobolev.W1p V p →L[ℝ] E}
     (hTr : ∀ x, (Tr x : Lp (V × V × V) p μ) =
       ha.lpEquiv (jetOperator p stripMeasure Λ (x : Lp (V × V × V) p stripMeasure)))
     (x : CylinderSobolev.W1p V p) : ‖Tr x‖ ≤ τ * ‖x‖ := by
   rw [← Submodule.norm_coe (Tr x), ← Submodule.norm_coe x, hTr, LinearIsometryEquiv.norm_map]
-  exact norm_jetOperator_apply_le hΛ (ae_of_all _ hτ) _
+  exact norm_jetOperator_apply_le hτ _
 
 /-- The bound of the spliced inverse. -/
 private theorem norm_endSplice_le {Λ : ℝ × ℝ → V × V × V →L[ℝ] V × V × V}
-    (hΛ : MemLp Λ ∞ stripMeasure) {τ : ℝ} (hτ0 : 0 ≤ τ) (hτ : ∀ ζ, ‖Λ ζ‖ ≤ τ)
+    {τ : ℝ} (hτ : ∀ᵐ ζ ∂stripMeasure, ‖Λ ζ‖ ≤ τ)
     {Tr : CylinderSobolev.W1p V p →L[ℝ] E}
     (hTr : ∀ x, (Tr x : Lp (V × V × V) p μ) =
       ha.lpEquiv (jetOperator p stripMeasure Λ (x : Lp (V × V × V) p stripMeasure)))
-    {R : ℝ} {M' : ℝ × ℝ → V × V × V →L[ℝ] W} (hM' : MemLp M' ∞ μ) {B' : ℝ}
-    (hB'0 : 0 ≤ B') (hMB' : ∀ᵐ z ∂μ, ‖M' z‖ ≤ B')
+    {R : ℝ} {M' : ℝ × ℝ → V × V × V →L[ℝ] W} {B' : ℝ} (hMB' : ∀ᵐ z ∂μ, ‖M' z‖ ≤ B')
     {ι₁ : S₁ →L[ℝ] Lp W p μ} {Kι : ℝ} (hKι : ‖ι₁‖ ≤ Kι) {Q₁ : Lp W p μ →L[ℝ] E × S₁} {K₁ : ℝ}
     (hK₁ : ‖Q₁‖ ≤ K₁) {Q₂ : Lp W p stripMeasure →L[ℝ] CylinderSobolev.W1p V p × S₂} {K₂ : ℝ}
     (hK₂ : ‖Q₂‖ ≤ K₂) (hβ : ∀ s, |deriv (slowCutoff R) s| ≤ 1) :
     ‖ha.endSplice Tr R M' ι₁ Q₁ Q₂ hβ‖ ≤ K₁ + (τ * 2 + 1) * (K₂ * (1 + (B' + Kι) * K₁)) := by
+  have hτ0 : 0 ≤ τ := nonneg_of_ae_norm_le_stripMeasure hτ
+  have hB'0 : 0 ≤ B' :=
+    nonneg_of_ae_norm_le_stripMeasure (ha.quasiMeasurePreserving_chart.ae hMB')
   have hK₁0 : 0 ≤ K₁ := Q₁.opNorm_nonneg.trans hK₁
   have hK₂0 : 0 ≤ K₂ := Q₂.opNorm_nonneg.trans hK₂
   have hKι0 : 0 ≤ Kι := (norm_nonneg _).trans hKι
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun η ↦ ?_
   set P := ha.endSpliceRhs R M' ι₁ Q₁ η
   have hξ : ‖Q₁ η‖ ≤ K₁ * ‖η‖ := (Q₁.le_opNorm η).trans (by gcongr)
-  have hP := ha.norm_endSpliceRhs_le (R := R) hM' hB'0 hMB' hKι hK₁ η
+  have hP := ha.norm_endSpliceRhs_le (R := R) hMB' hKι hK₁ η
   have hx : ‖Q₂ P‖ ≤ K₂ * ((1 + (B' + Kι) * K₁) * ‖η‖) :=
     (Q₂.le_opNorm _).trans (mul_le_mul hK₂ hP (norm_nonneg _) hK₂0)
   have hy := (norm_cutoffL_apply_le (contDiff_slowCutoff R)
     (abs_slowCutoff_le_one R) hβ (Q₂ P).1).trans
       (mul_le_mul_of_nonneg_left ((norm_fst_le _).trans hx) (by norm_num))
-  have hz := (ha.norm_apply_le_of_coe_eq hΛ hτ hTr _).trans (mul_le_mul_of_nonneg_left hy hτ0)
+  have hz := (ha.norm_apply_le_of_coe_eq hτ hTr _).trans (mul_le_mul_of_nonneg_left hy hτ0)
   have hA : 0 ≤ K₂ * ((1 + (B' + Kι) * K₁) * ‖η‖) := by positivity
   rw [endSplice_apply, norm_prod_le_iff, norm_prod_le_iff]
   refine ⟨(norm_add_le _ _).trans ?_, ((norm_snd_le _).trans hξ).trans ?_,
@@ -518,14 +521,14 @@ the error of the cylinder piece, where the coefficient field of `D'` read along 
 within `ε` of the cylinder field and the slow cutoff costs `2 L / R`. The sections of the cylinder
 stabilizer `ι₂` must vanish below `R`, where the slow cutoff is not `1`. -/
 private theorem norm_jetOperator_endSplice_sub_le {Λ : ℝ × ℝ → V × V × V →L[ℝ] V × V × V}
-    (hΛ : MemLp Λ ∞ stripMeasure) {τ : ℝ} (hτ : ∀ ζ, ‖Λ ζ‖ ≤ τ)
+    (hΛ : MemLp Λ ∞ stripMeasure) {τ : ℝ} (hτ : ∀ᵐ ζ ∂stripMeasure, ‖Λ ζ‖ ≤ τ)
     {Tr : CylinderSobolev.W1p V p →L[ℝ] E}
     (hTr : ∀ x, (Tr x : Lp (V × V × V) p μ) =
       ha.lpEquiv (jetOperator p stripMeasure Λ (x : Lp (V × V × V) p stripMeasure)))
     {R L δ ε : ℝ} (hR : 0 < R) (hL : ∀ t, ‖deriv Real.smoothTransition t‖ ≤ L)
     (hβ : ∀ s, |deriv (slowCutoff R) s| ≤ 1) (hδ : 0 ≤ δ) (hε : 0 ≤ ε)
     {M M' : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ μ) (hM' : MemLp M' ∞ μ) {B' : ℝ}
-    (hB' : 0 ≤ B') (hMB' : ∀ᵐ z ∂μ, ‖M' z‖ ≤ B')
+    (hMB' : ∀ᵐ z ∂μ, ‖M' z‖ ≤ B')
     {N : ℝ × ℝ → V × V × V →L[ℝ] W} (hN : MemLp N ∞ stripMeasure)
     {ι₁ : S₁ →L[ℝ] Lp W p μ} {Kι : ℝ} (hKι : ‖ι₁‖ ≤ Kι) {ι₂ : S₂ →L[ℝ] Lp W p stripMeasure}
     (hι₂ : ∀ σ, ∀ᵐ ζ ∂stripMeasure, ζ.1 < R → ι₂ σ ζ = 0) {Q₁ : Lp W p μ →L[ℝ] E × S₁}
@@ -543,12 +546,14 @@ private theorem norm_jetOperator_endSplice_sub_le {Λ : ℝ × ℝ → V × V ×
         (ι₁ (ha.endSplice Tr R M' ι₁ Q₁ Q₂ hβ η).2.1 +
           ha.lpEquiv (ι₂ (ha.endSplice Tr R M' ι₁ Q₁ Q₂ hβ η).2.2)) - η‖ ≤
       (δ * K₁ + (ε + 2 / R * L * (B' * τ)) * (K₂ * (1 + (B' + Kι) * K₁))) * ‖η‖ := by
+  have hB' : 0 ≤ B' :=
+    nonneg_of_ae_norm_le_stripMeasure (ha.quasiMeasurePreserving_chart.ae hMB')
   set P := ha.endSpliceRhs R M' ι₁ Q₁ η
   set f := η - (jetOperator p μ M' ((Q₁ η).1 : Lp (V × V × V) p μ) + ι₁ (Q₁ η).2)
   have hGR := (hM'.comp_quasiMeasurePreserving_top ha.quasiMeasurePreserving_chart).clm_comp ∞ hΛ
   have hGRB : ∀ᵐ ζ ∂stripMeasure, ‖(M' (Φ.chart ζ)).comp (Λ ζ)‖ ≤ B' * τ := by
-    filter_upwards [ha.quasiMeasurePreserving_chart.ae hMB'] with ζ hζ
-    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul hζ (hτ ζ) (norm_nonneg _) hB')
+    filter_upwards [ha.quasiMeasurePreserving_chart.ae hMB', hτ] with ζ hζ hτζ
+    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul hζ hτζ (norm_nonneg _) hB')
   -- The cylinder piece solves the equation beyond `R`, up to a small error.
   have hζ := ha.ae_endSpliceRhs_sub_eq_smul (M' := M') (ι₁ := ι₁) (Q₁ := Q₁) hR hι₂ hQ₂ η
   have hcyl := norm_jetOperator_cutoffL_sub_le hGR hN (contDiff_slowCutoff R)
@@ -567,10 +572,11 @@ private theorem norm_jetOperator_endSplice_sub_le {Λ : ℝ × ℝ → V × V ×
   have hξ : ‖(Q₁ η).1‖ ≤ K₁ * ‖η‖ := (norm_fst_le _).trans hQ
   have hx : ‖(Q₂ P).1‖ ≤ K₂ * ((1 + (B' + Kι) * K₁) * ‖η‖) :=
     (norm_fst_le _).trans ((Q₂.le_opNorm _).trans (mul_le_mul hK₂
-      (ha.norm_endSpliceRhs_le hM' hB' hMB' hKι hK₁ η) (norm_nonneg _)
+      (ha.norm_endSpliceRhs_le hMB' hKι hK₁ η) (norm_nonneg _)
       (Q₂.opNorm_nonneg.trans hK₂)))
   have hc : 0 ≤ ε + 2 / R * L * (B' * τ) := hε.trans (le_add_of_nonneg_right (by
-    have := (norm_nonneg _).trans (hL 0); have := (norm_nonneg _).trans (hτ 0); positivity))
+    have := (norm_nonneg _).trans (hL 0); have := nonneg_of_ae_norm_le_stripMeasure hτ
+    positivity))
   rw [ha.jetOperator_endSplice_sub_eq hΛ hTr hβ hM' ι₁ ι₂ Q₁ Q₂ η]
   refine (norm_sub_le _ _).trans ?_
   rw [LinearIsometryEquiv.norm_map]
@@ -618,7 +624,7 @@ variable {Φ} {μ : Measure (ℝ × ℝ)} {p : ℝ≥0∞} [Fact (1 ≤ p)] {a :
   [NormedAddCommGroup W] [NormedSpace ℝ W] [CompleteSpace W]
   [NormedAddCommGroup S₁] [NormedSpace ℝ S₁] [NormedAddCommGroup S₂] [NormedSpace ℝ S₂]
   {E : Submodule ℝ (Lp (V × V × V) p μ)} {Tr : CylinderSobolev.W1p V p →L[ℝ] E}
-  {Λ Λ₁ : ℝ × ℝ → V × V × V →L[ℝ] V × V × V} {τ b : ℝ}
+  {Λ Λ₁ : ℝ × ℝ → V × V × V →L[ℝ] V × V × V} {b : ℝ}
 
 /-- **Gluing a stabilized cylinder operator into the end of a stabilized operator on a domain with
 a band chart, for an `Lᵖ` scale.** Let `φ` be a conformal band chart of a domain `U` of the plane,
@@ -626,9 +632,10 @@ let `a` be an `Lᵖ` scale of a measure `μ` on `U`, `1 ≤ p < ∞`
 (`TauCeti.ConformalBandChart.IsLpScale`), with its `Lᵖ` isometry `L` between the strip and
 `Lᵖ(U, μ)`, and let `E ⊆ Lᵖ(U, μ)` be a space of jets, such as a Sobolev space of `U`. Let
 `Tr : W^{1,p}(ℝ × S¹, V) → E` be a far-end transfer: on `Lᵖ` jets it is the first-order operator
-of a jet coefficient `Λ` followed by `L`, where `Λ` is bounded by `τ` and, beyond some height `b`,
-equal to the jet coefficient `Λ₁` in which the ends are compared. Let `D` be a first-order operator
-on `U`, realized from `E` to `Lᵖ(U, μ; W)` through a coefficient field `M` essentially bounded for
+of a jet coefficient `Λ` followed by `L`, where `Λ` is essentially bounded and, beyond some
+height `b`, equal to the jet coefficient `Λ₁` in which the ends are compared. Let `D` be a
+first-order operator on `U`, realized from `E` to `Lᵖ(U, μ; W)` through a coefficient field `M`
+essentially bounded for
 `μ`, and let `D_N` be a first-order operator on the cylinder `ℝ × S¹` with an essentially bounded
 coefficient field `N`. Suppose that their ends match: read along `φ` with `Λ₁`, the coefficient
 field of `D` converges to `G(t)` as `s → +∞`, and `N(s, t)` converges to `G(t)` as `s → -∞`,
@@ -647,7 +654,7 @@ end along a neck of length `2R` have right inverses bounded independently of `R`
 theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing
     (hTr : ∀ x, (Tr x : Lp (V × V × V) p μ) =
       ha.lpEquiv (jetOperator p stripMeasure Λ (x : Lp (V × V × V) p stripMeasure)))
-    (hΛ : MemLp Λ ∞ stripMeasure) (hτ : ∀ ζ, ‖Λ ζ‖ ≤ τ)
+    (hΛ : MemLp Λ ∞ stripMeasure)
     (hΛ₁ : ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → Λ ζ = Λ₁ ζ)
     {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ μ)
     {N : ℝ × ℝ → V × V × V →L[ℝ] W} (hN : MemLp N ∞ stripMeasure)
@@ -674,7 +681,9 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing
         (((jetOperator p μ M').comp E.subtypeL).coprod
             (ha.endGluedStabilizer ι₁ ι₂ R)).comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C := by
   obtain ⟨L, hL⟩ := Real.smoothTransition.exists_forall_norm_deriv_le
-  have hτ0 : 0 ≤ τ := (norm_nonneg _).trans (hτ 0)
+  obtain ⟨τ, hτ⟩ : ∃ τ : ℝ, ∀ᵐ ζ ∂stripMeasure, ‖Λ ζ‖ ≤ τ :=
+    ⟨_, ae_le_lpNorm_exponent_top hΛ⟩
+  have hτ0 : 0 ≤ τ := nonneg_of_ae_norm_le_stripMeasure hτ
   -- Opaque names for the constants keep the arithmetic away from the operator norms.
   obtain ⟨K₁, hK₁⟩ : ∃ K, K = ‖Q₁‖ := ⟨_, rfl⟩
   obtain ⟨K₂, hK₂⟩ : ∃ K, K = ‖Q₂‖ := ⟨_, rfl⟩
@@ -711,13 +720,13 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing
           ContinuousLinearMap.id ℝ _‖ ≤ 1 / 2 := by
     refine ContinuousLinearMap.opNorm_le_bound _ (by norm_num) fun η ↦ ?_
     refine (ha.norm_jetOperator_endSplice_sub_le hΛ hτ hTr hR0 hL hβ hδ0.le (by positivity) hM
-      hM' hB'0 hMB' (hN.comp_measurePreserving (measurePreserving_add_strip _)) hKι.ge hι₂' hQ₁
+      hM' hMB' (hN.comp_measurePreserving (measurePreserving_add_strip _)) hKι.ge hι₂' hQ₁
       hK₁.ge hQ₂' (hK₂ ▸ hQ₂'n) hcore hGN η).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
     rw [← hA]
     exact glue_arith hK₁0 hA0 hτ0 hR0 hδ hε₀ hRB
   obtain ⟨Q, hQ, hQn⟩ :=
     ContinuousLinearMap.exists_rightInverse_of_norm_comp_sub_id_le_half _ _ hest
-  have hQ₀ := ha.norm_endSplice_le hΛ hτ0 hτ hTr hM' hB'0 hMB' hKι.ge hK₁.ge (hK₂ ▸ hQ₂'n) hβ
+  have hQ₀ := ha.norm_endSplice_le hτ hTr hMB' hKι.ge hK₁.ge (hK₂ ▸ hQ₂'n) hβ
   rw [← hA] at hQ₀
   exact ⟨Q, hQ, hQn.trans (by linarith)⟩
 
@@ -734,7 +743,7 @@ end along a neck of length `2R` have right inverses bounded independently of `R`
 theorem exists_forall_ge_exists_rightInverse_jetOperator_endGluing
     (hTr : ∀ x, (Tr x : Lp (V × V × V) p μ) =
       ha.lpEquiv (jetOperator p stripMeasure Λ (x : Lp (V × V × V) p stripMeasure)))
-    (hΛ : MemLp Λ ∞ stripMeasure) (hτ : ∀ ζ, ‖Λ ζ‖ ≤ τ)
+    (hΛ : MemLp Λ ∞ stripMeasure)
     (hΛ₁ : ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → Λ ζ = Λ₁ ζ)
     {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ μ)
     {N : ℝ × ℝ → V × V × V →L[ℝ] W} (hN : MemLp N ∞ stripMeasure)
@@ -763,7 +772,7 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_endGluing
     filter_upwards [Lp.coeFn_zero W p stripMeasure] with z hz
     rw [zero_apply, hz, Pi.zero_apply]
   obtain ⟨δ, hδ, R₀, C, h⟩ := ha.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing
-    hTr hΛ hτ hΛ₁ hM hN hMG hNG (ι₁ := (0 : Unit →L[ℝ] _)) (T := 0)
+    hTr hΛ hΛ₁ hM hN hMG hNG (ι₁ := (0 : Unit →L[ℝ] _)) (T := 0)
     (fun σ ↦ (h0 σ).mono fun z hz _ ↦ hz) (Q₁ := Q₁.prod 0) (Q₂ := Q₂.prod 0)
     (by rw [ContinuousLinearMap.coprod_zero_comp_prod_zero, hQ₁])
     (by rw [ContinuousLinearMap.coprod_zero_comp_prod_zero, hQ₂]) B
@@ -784,7 +793,7 @@ section GluingH1
 variable {V W S₁ S₂ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup W] [NormedSpace ℝ W] [CompleteSpace W]
   [NormedAddCommGroup S₁] [NormedSpace ℝ S₁] [NormedAddCommGroup S₂] [NormedSpace ℝ S₂]
-  {ρ β : ℝ × ℝ → ℝ} {Tr : CylinderSobolev.H1 V →L[ℝ] ConformalSobolev.H1 V U ρ} {τ b : ℝ}
+  {ρ β : ℝ × ℝ → ℝ} {Tr : CylinderSobolev.H1 V →L[ℝ] ConformalSobolev.H1 V U ρ} {b : ℝ}
 
 /-- **Gluing a stabilized cylinder operator into the end of a stabilized operator on a domain with
 a band chart, on `W^{1,2}`.** Let `φ` be a conformal band chart of a domain `U` of the plane, and
@@ -812,7 +821,6 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing
     (hTr : ∀ x, (Tr x : Lp (V × V × V) 2 (volume.restrict U)) =
       Φ.transfer ρ β (x : Lp (V × V × V) 2 stripMeasure))
     (hβN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
     (hβ1 : ∀ ζ : ℝ × ℝ, b ≤ ζ.1 →
       Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
     {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ (volume.restrict U))
@@ -842,7 +850,7 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing
           (ConformalSobolev.H1 V U ρ).subtypeL).coprod
             (Φ.endGluedStabilizer ι₁ ι₂ R)).comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C :=
   Φ.isLpScale_scale.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing
-    (fun x ↦ by rw [hTr, transfer_apply, lpEquiv_def]) hβN hτ hβ1 hM hN hMG hNG hι₂ hQ₁ hQ₂ B
+    (fun x ↦ by rw [hTr, transfer_apply, lpEquiv_def]) hβN hβ1 hM hN hMG hNG hι₂ hQ₁ hQ₂ B
 
 /-- **Gluing a cylinder operator into the end of an operator on a domain with a band chart, on
 `W^{1,2}`.** Let `φ` be a conformal band chart of a domain `U` of the plane, and let
@@ -867,7 +875,6 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_endGluing
     (hTr : ∀ x, (Tr x : Lp (V × V × V) 2 (volume.restrict U)) =
       Φ.transfer ρ β (x : Lp (V × V × V) 2 stripMeasure))
     (hβN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ stripMeasure)
-    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
     (hβ1 : ∀ ζ : ℝ × ℝ, b ≤ ζ.1 →
       Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
     {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ (volume.restrict U))
@@ -894,7 +901,7 @@ theorem exists_forall_ge_exists_rightInverse_jetOperator_endGluing
           (ConformalSobolev.H1 V U ρ).subtypeL).comp Q = ContinuousLinearMap.id ℝ _ ∧
           ‖Q‖ ≤ C :=
   Φ.isLpScale_scale.exists_forall_ge_exists_rightInverse_jetOperator_endGluing
-    (fun x ↦ by rw [hTr, transfer_apply, lpEquiv_def]) hβN hτ hβ1 hM hN hMG hNG hQ₁ hQ₂ B
+    (fun x ↦ by rw [hTr, transfer_apply, lpEquiv_def]) hβN hβ1 hM hN hMG hNG hQ₁ hQ₂ B
 
 end GluingH1
 

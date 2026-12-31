@@ -180,7 +180,7 @@ theorem exists_action_leftInner_self_apply_eq (x : E) :
   exact ⟨y, by rw [action_leftInner, hy]⟩
 
 /-- The left action of an imprimitivity bimodule is nondegenerate. -/
-theorem isNondegenerateAction : X.action.IsNondegenerateAction := by
+theorem isNondegenerateAction_action : X.action.IsNondegenerateAction := by
   rw [NonUnitalStarAlgHom.isNondegenerateAction_iff_dense]
   refine dense_univ.mono fun x _ ↦ ?_
   obtain ⟨y, hy⟩ := X.exists_action_leftInner_self_apply_eq x
