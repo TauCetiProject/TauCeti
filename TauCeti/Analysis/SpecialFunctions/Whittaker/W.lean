@@ -244,7 +244,10 @@ theorem hasDerivAt_whittakerW (κ μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
         ((1 / 2 + μ - z / 2) * kummerU (1 / 2 + μ - κ) (1 + 2 * μ) z -
           (1 / 2 + μ - κ) * z * kummerU (1 / 2 + μ - κ + 1) (1 + 2 * μ + 1) z)) z := by
   have hz₀ := slitPlane_ne_zero hz
-  convert hasDerivAt_exp_mul_cpow_mul (p := 1 / 2 + μ) (hasDerivAt_kummerU _ _ hz) hz using 1
+  have hprod := hasDerivAt_exp_mul_cpow_mul (-1) (p := 1 / 2 + μ)
+    (hasDerivAt_kummerU (1 / 2 + μ - κ) (1 + 2 * μ) hz) hz
+  simp only [neg_one_mul, neg_div] at hprod
+  convert hprod using 1
   · funext w
     rw [whittakerW_def, neg_div]
   · -- `z^{½+μ} = z · z^{μ−½}`
