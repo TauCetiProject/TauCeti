@@ -84,7 +84,9 @@ theorem IsBlockIdempotent.conjCenter {b : Subalgebra.center R R[N]} (hb : IsBloc
   have h := hb.domCongr (MulAut.conjNormal g : N ≃* N)
   have he : Subalgebra.centerCongr (MonoidAlgebra.domCongr R R (MulAut.conjNormal g)) b =
       MonoidAlgebra.conjCenter R R N g b :=
-    Subtype.ext <| by rw [coe_conjCenter, conjNormalAlgAut_apply]; rfl
+    -- `rw` cannot use `centerCongr_apply_coe`: its argument is typed in `Subsemigroup.center`.
+    Subtype.ext <| (Subalgebra.centerCongr_apply_coe _ _).trans <| by
+      rw [coe_conjCenter, conjNormalAlgAut_apply]
   rwa [he] at h
 
 /-- The orbit of `conjCenter R R N g b` is the orbit of `b`. -/
@@ -137,7 +139,7 @@ theorem coe_blockOrbitSum_of_forall_conjCenter_eq {b : Subalgebra.center R R[N]}
 @[simp]
 theorem blockOrbitSum_one : blockOrbitSum (1 : Subalgebra.center R R[N]) = 1 := Subtype.ext <| by
   rw [coe_blockOrbitSum_of_forall_conjCenter_eq fun g ↦ map_one _]
-  exact map_one (mapDomainRingHom R N.subtype)
+  rw [OneMemClass.coe_one, OneMemClass.coe_one, ← mapDomainRingHom_apply, map_one]
 
 /-- **Covering of blocks** (Martínez, Definition 7.3): a block idempotent `B` of `R[G]` covers a
 block idempotent `b` of `R[N]`, for `N` normal in `G`, if it lies below the sum of the
@@ -225,8 +227,8 @@ theorem IsBlockIdempotent.isIdempotentElem_blockOrbitSum (hb : IsBlockIdempotent
   have := (finite_orbit b).fintype
   have h := (((orthogonalIdempotents_orbit hb).isIdempotentElem_sum (s := Finset.univ)).map
     (Subalgebra.center R R[N]).val).map (mapDomainRingHom R N.subtype)
-  rw [← finsum_orbit_eq_sum] at h
-  exact Subtype.ext h
+  rw [← finsum_orbit_eq_sum, Subalgebra.coe_val, mapDomainRingHom_apply, ← coe_blockOrbitSum] at h
+  exact Subtype.ext <| by rw [Subalgebra.coe_mul, h.eq]
 
 /-- **The orbit sum is the sum of the blocks that cover `b`**, for a complete family `B i` of
 orthogonal block idempotents of `R[G]`. -/
@@ -234,8 +236,8 @@ theorem blockOrbitSum_eq_sum_blockCovers (hb : IsBlockIdempotent b) {ι : Type*}
     {B : ι → Subalgebra.center R R[G]} (hB : CompleteOrthogonalIdempotents B)
     (hBp : ∀ i, IsBlockIdempotent (B i)) [DecidablePred fun i ↦ BlockCovers (B i) b] :
     blockOrbitSum b = ∑ i with BlockCovers (B i) b, B i := by
-  let : DecidablePred fun i ↦ B i * blockOrbitSum b = B i :=
-    ‹DecidablePred fun i ↦ BlockCovers (B i) b›
+  classical
+  simp_rw [blockCovers_iff]
   exact hB.eq_sum_filter_of_isIdempotentElem hBp hb.isIdempotentElem_blockOrbitSum
 
 /-- **A block `B` covers `b` if and only if `B b ≠ 0`** in `R[G]`. -/
@@ -254,10 +256,14 @@ theorem IsBlockIdempotent.blockCovers_iff_mul_ne_zero (hB : IsBlockIdempotent B)
         _ = of R G g * (B * mapDomain N.subtype (b : R[N])) := by
             rw [← Subalgebra.mem_center_iff.1 B.property, mul_assoc]
         _ = 0 := by rw [h0, mul_zero]
-    refine hB.ne_zero (h.symm.trans (Subtype.ext ?_))
-    exact map_finsum_orbit_eq_zero ((AddMonoidHom.mulLeft (B : R[G])).comp
+    let φ : Subalgebra.center R R[N] →+ R[G] := (AddMonoidHom.mulLeft (B : R[G])).comp
       ((mapDomainRingHom R N.subtype : R[N] →+ R[G]).comp
-        ((Subalgebra.center R R[N]).val : Subalgebra.center R R[N] →+ R[N]))) hconj
+        ((Subalgebra.center R R[N]).val : Subalgebra.center R R[N] →+ R[N]))
+    have hφ (c : Subalgebra.center R R[N]) :
+        φ c = (B : R[G]) * mapDomain N.subtype (c : R[N]) := by simp [φ]
+    refine hB.ne_zero ((blockCovers_iff.1 h).symm.trans (Subtype.ext ?_))
+    rw [Subalgebra.coe_mul, coe_blockOrbitSum, ← hφ, ZeroMemClass.coe_zero]
+    exact map_finsum_orbit_eq_zero φ fun g ↦ (hφ _).trans (hconj g)
   · intro h
     refine (hB.mul_eq_zero_or_eq_of_commute hb.isIdempotentElem_blockOrbitSum
       (Commute.all _ _)).resolve_left fun h0 ↦ h ?_
@@ -332,7 +338,7 @@ private theorem exists_conjCenter_of_isAtom (hb : IsBlockIdempotent b)
   -- The orbit sum acts as `1` on `ρ`, hence on `σ`.
   have horb : ρ.asAlgebraHom (mapRingHom G (algebraMap R k) (blockOrbitSum b : R[G])) = 1 := by
     have := congrArg (fun x : Subalgebra.center R R[G] ↦
-      ρ.asAlgebraHom (mapRingHom G (algebraMap R k) (x : R[G]))) h
+      ρ.asAlgebraHom (mapRingHom G (algebraMap R k) (x : R[G]))) (blockCovers_iff.1 h)
     simpa only [Subalgebra.coe_mul, map_mul, hρ, one_mul] using this
   have hone : σ.toRepresentation.asAlgebraHom (mapRingHom N (algebraMap R k)
       ((∑ᶠ c ∈ Set.range fun g ↦ conjCenter R R N g b, c : Subalgebra.center R R[N]) : R[N])) =
@@ -347,14 +353,18 @@ private theorem exists_conjCenter_of_isAtom (hb : IsBlockIdempotent b)
       (mapRingHom N (algebraMap R k) (conjCenter R R N g b : R[N])) = 0 :=
     (hirr.asAlgebraHom_eq_zero_or_eq_one
       (mapRingHom_mem_center N (algebraMap R k) (conjCenter R R N g b).property)
-      (((hb.conjCenter g).isIdempotentElem.map (Subalgebra.center R R[N]).val).map
+      ((hb.conjCenter g).isIdempotentElem_val.map
         (mapRingHom N (algebraMap R k)))).resolve_right (hne g)
   have : Nontrivial σ.toSubmodule := hirr.nontrivial
-  refine one_ne_zero (α := Module.End k σ.toSubmodule) (hone.symm.trans ?_)
-  exact map_finsum_orbit_eq_zero
-    (((σ.toRepresentation.asAlgebraHom : k[N] →+ Module.End k σ.toSubmodule).comp
+  let φ : Subalgebra.center R R[N] →+ Module.End k σ.toSubmodule :=
+    ((σ.toRepresentation.asAlgebraHom : k[N] →+ Module.End k σ.toSubmodule).comp
       (mapRingHom N (algebraMap R k) : R[N] →+ k[N])).comp
-        ((Subalgebra.center R R[N]).val : Subalgebra.center R R[N] →+ R[N])) hzero
+        ((Subalgebra.center R R[N]).val : Subalgebra.center R R[N] →+ R[N])
+  have hφ (c : Subalgebra.center R R[N]) : φ c =
+      σ.toRepresentation.asAlgebraHom (mapRingHom N (algebraMap R k) (c : R[N])) := by simp [φ]
+  rw [← hφ] at hone
+  exact one_ne_zero (α := Module.End k σ.toSubmodule) <| hone.symm.trans <|
+    map_finsum_orbit_eq_zero φ fun g ↦ (hφ _).trans (hzero g)
 
 omit [Finite G] in
 /-- If a constituent `σ` of the restriction of `ρ` to `N` lies in the conjugate of `b` by `g`, then
@@ -435,6 +445,7 @@ theorem conjCenter_principalBlockIdempotent [Finite N] (g : G) :
     (MulAut.conjNormal g : N ≃* N) (principalBlockIdempotent k N : k[N])
   rw [augmentation_principalBlockIdempotent] at haug
   rw [centerAugmentation_apply, coe_conjCenter, conjNormalAlgAut_apply]
+  -- `mapDomainRingEquiv` in `haug` and `domCongr` in the goal have the same underlying function.
   exact ne_of_eq_of_ne haug one_ne_zero
 
 /-- **The blocks covering the principal block of `N`** are those below its idempotent. -/
