@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Burkholder.LowerBound
+import TauCeti.Analysis.Normed.Module.UMD.ScalarField
 import TauCeti.Probability.Martingale.PaleyWalsh.Hilbert
 import TauCeti.Probability.Martingale.PaleyWalsh.Subordination.Basic
 
@@ -15,10 +16,12 @@ import TauCeti.Probability.Martingale.PaleyWalsh.Subordination.Basic
 Every deterministic phase transform on a Hilbert-valued finite binary path preserves
 the terminal L² seminorm under uniform probability on the finite Boolean cube. Thus the
 optimal finite-test constant is at most one, and is exactly one on every inner product
-space with nonzero seminorm. At every real exponent `p > 1`, Hilbert-space differential
-subordination gives the upper bound `max p (Real.conjExponent p) - 1`. These statements
-also hold without completeness. On a space with nonzero seminorm the universal lower
-bound gives equality at every real exponent greater than one.
+space with nonzero seminorm. In particular the real-sign constant of a real or complex inner
+product space is finite at exponent two (`TauCeti.UMD.beta_real_two_ne_top`). At every real
+exponent `p > 1`, Hilbert-space differential subordination gives the upper bound
+`max p (Real.conjExponent p) - 1`. These statements also hold without completeness. On a space
+with nonzero seminorm the universal lower bound gives equality at every real exponent greater
+than one.
 
 ## References
 
@@ -48,6 +51,12 @@ seminorm is one at exponent two. -/
 @[simp]
 theorem beta_two [NontrivialTopology E] : beta 𝕜 E 2 = 1 :=
   le_antisymm cubeBound_one_at_two.beta_le (one_le_beta two_ne_zero)
+
+/-- A real or complex inner product space, viewed as a real space, has a finite real-sign cube
+constant at exponent two. No completeness is assumed. -/
+theorem beta_real_two_ne_top (𝕜 : Type*) {E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [NormedSpace ℝ E] : beta ℝ E 2 ≠ ∞ :=
+  ne_top_of_le_ne_top ENNReal.coe_ne_top (cubeBound_one_at_two (𝕜 := 𝕜)).real.beta_le
 
 /-- Every real or complex inner product space admits the Hilbert subordination constant
 as a cube bound at every real exponent `p > 1`, without a completeness assumption. -/
