@@ -33,7 +33,9 @@ Hörmander I, §8.1, for bundle maps; multiplication by smooth functions is
 `TauCeti.BundleTest.waveFrontSet_smulLeftDualCLM_subset`. The same holds for the `H^s` wave front
 set and the singular support
 (`TauCeti.BundleTest.sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap_subset`,
-`TauCeti.BundleTest.singularSupport_localOperatorDualCLM_mapLinearMap_subset`).
+`TauCeti.BundleTest.singularSupport_localOperatorDualCLM_mapLinearMap_subset`,
+`TauCeti.BundleDistribution.sobolevWaveFrontSet_mapCLM_subset`,
+`TauCeti.BundleDistribution.singularSupport_mapCLM_subset`).
 
 If `ϕ` has a smooth fibrewise right inverse `ψ`, for instance if `ϕ` is a smooth bundle
 isomorphism, then `T = (T ∘ ϕ) ∘ ψ`, so the transpose changes no invariant notion of microlocal
@@ -351,5 +353,29 @@ theorem waveFrontSet_mapCLM_subset {𝕜 : Type} [NormedField 𝕜] [NormedAlgeb
     waveFrontSet I (mapCLM hA T) ⊆ waveFrontSet I T := by
   rw [mapCLM_eq_localOperatorDualCLM]
   exact waveFrontSet_localOperatorDualCLM_mapLinearMap_subset _ T
+
+section
+
+variable [MeasurableSpace E] [BorelSpace E]
+
+/-- **Smooth bundle maps do not enlarge `H^s` wave front sets** of distributional sections: for a
+smooth section `A` of the hom bundle `Hom(V₁, W)` and a distributional section `T` of `V₁`,
+`WF_s(A T) ⊆ WF_s(T)`. -/
+theorem sobolevWaveFrontSet_mapCLM_subset {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+    [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ] (s : ℝ) (T : BundleDistribution I M F₁ V₁ 𝕜) :
+    sobolevWaveFrontSet I s (mapCLM hA T) ⊆ sobolevWaveFrontSet I s T := by
+  rw [mapCLM_eq_localOperatorDualCLM]
+  exact sobolevWaveFrontSet_localOperatorDualCLM_mapLinearMap_subset _ s T
+
+/-- **Smooth bundle maps do not enlarge singular supports** of distributional sections: the
+singular support of `A T` lies in that of `T`, for a smooth section `A` of the hom bundle
+`Hom(V₁, W)` and a distributional section `T` of `V₁`. -/
+theorem singularSupport_mapCLM_subset {𝕜 : Type} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜]
+    [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ] (T : BundleDistribution I M F₁ V₁ 𝕜) :
+    singularSupport I (mapCLM hA T) ⊆ singularSupport I T := by
+  rw [mapCLM_eq_localOperatorDualCLM]
+  exact singularSupport_localOperatorDualCLM_mapLinearMap_subset _ T
+
+end
 
 end TauCeti.BundleDistribution
