@@ -8,6 +8,9 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
 public import TauCeti.Analysis.SpecialFunctions.Dawson.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Pow.Sector
+import TauCeti.MeasureTheory.Integral.Exp.Complex
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
@@ -89,20 +92,25 @@ private theorem intervalIntegral_gaussianKernel (a : ℂ) (x : ℝ) {t : ℝ} (h
     ∫ s in (0 : ℝ)..1, gaussianKernel a x t s =
       (t : ℂ)⁻¹ * (cexp (-a * ((x - t : ℝ) : ℂ) ^ 2) - cexp (-a * t ^ 2 + -a * x ^ 2)) := by
   have ht' : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht
-  have hd (s : ℝ) : HasDerivAt
-      (fun s : ℝ => (t : ℂ)⁻¹ * cexp (-a * t ^ 2 + 2 * a * x * s * t + -a * x ^ 2))
-      (gaussianKernel a x t s) s := by
-    have h : HasDerivAt (fun s : ℝ => -a * t ^ 2 + 2 * a * x * s * t + -a * x ^ 2)
-        (2 * a * x * 1 * t) s :=
-      ((((hasDerivAt_id s).ofReal_comp.const_mul (2 * a * x)).mul_const (t : ℂ)).const_add
-        _).add_const _
-    refine (h.cexp.const_mul (t : ℂ)⁻¹).congr_deriv ?_
-    rw [gaussianKernel]
+  let c := 2 * a * x * t
+  let B := -a * t ^ 2 + -a * x ^ 2
+  have h (s : ℝ) : gaussianKernel a x t s =
+      (-cexp B / t) * (-c * cexp (- -c * s)) := by
+    have he : -a * t ^ 2 + 2 * a * x * s * t + -a * x ^ 2 = B + c * s := by
+      dsimp [B, c]
+      ring
+    rw [gaussianKernel, he, Complex.exp_add B, neg_neg]
+    dsimp [c]
     field_simp
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s _ => hd s)
-    (((continuous_gaussianKernel a x).comp (by fun_prop : Continuous fun s : ℝ => (t, s))
-      ).intervalIntegrable 0 1), mul_sub]
-  congr 3 <;> push_cast <;> ring
+  simp only [h]
+  rw [intervalIntegral.integral_const_mul, intervalIntegral_const_mul_cexp_neg_mul]
+  simp only [neg_neg, ofReal_zero, mul_zero, Complex.exp_zero, ofReal_one, mul_one]
+  have he : -a * ((x - t : ℝ) : ℂ) ^ 2 = B + c := by
+    dsimp [B, c]
+    push_cast
+    ring
+  rw [he, Complex.exp_add B c]
+  ring
 
 /-- The integral of the kernel over the line. -/
 private theorem integral_gaussianKernel {a : ℂ} (ha : 0 < a.re) (x s : ℝ) :
@@ -113,15 +121,14 @@ private theorem integral_gaussianKernel {a : ℂ} (ha : 0 < a.re) (x s : ℝ) :
   have hsq : (a ^ (2⁻¹ : ℂ)) ^ 2 = a := cpow_ofNat_inv_pow a 2
   have hpow : a * (π / a) ^ (1 / 2 : ℂ) = √π * a ^ (2⁻¹ : ℂ) := by
     have : a ^ (2⁻¹ : ℂ) ≠ 0 := by simp [cpow_eq_zero_iff, ha0]
-    have harg : a.arg ≠ π := fun h => (arg_eq_pi_iff.1 h).1.not_gt ha
-    rw [div_eq_mul_inv, ofReal_mul_cpow Real.pi_pos.le, one_div, inv_cpow _ _ harg,
-      Real.sqrt_eq_rpow, ofReal_cpow Real.pi_pos.le]
+    rw [div_cpow_of_re_nonneg_of_re_pos (by simpa using Real.pi_pos.le) ha,
+      ← ofReal_sqrt_eq_cpow Real.pi_pos.le, one_div]
     nth_rewrite 1 [← hsq]
-    push_cast
     field_simp
   simp only [gaussianKernel]
-  rw [integral_const_mul, integral_cexp_quadratic (by simpa using ha), neg_neg, mul_pow _ (x : ℂ),
-    mul_pow (s : ℂ), mul_pow _ (x : ℂ), hsq, mul_assoc _ (cexp _), ← Complex.exp_add]
+  rw [integral_const_mul, integral_cexp_quadratic (by simpa using ha), neg_neg]
+  simp only [mul_pow _ (x : ℂ), mul_pow (s : ℂ), hsq]
+  rw [mul_assoc _ (cexp _), ← Complex.exp_add]
   have hexp : -a * (x : ℂ) ^ 2 - (2 * a * x * s) ^ 2 / (4 * -a) =
       -(a * x ^ 2) + s ^ 2 * (a * x ^ 2) := by
     field_simp
@@ -161,11 +168,9 @@ theorem hasHilbertTransformAt_cexp_neg_mul_sq {a : ℂ} (ha : 0 < a.re) (x : ℝ
   rw [integral_integral_swap (integrable_gaussianKernel ha x)]
   simp only [integral_gaussianKernel ha x]
   rw [integral_const_mul, ← intervalIntegral.integral_of_le zero_le_one, dawson_eq, real_smul]
-  have hπ : (π : ℂ) = √π * √π := by
-    rw [← ofReal_mul, Real.mul_self_sqrt Real.pi_pos.le]
-  have hπ0 : ((√π : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
+  have hπ0 := ofReal_sqrt_ne_zero Real.pi_pos
   push_cast
-  rw [hπ]
+  rw [← mul_self_ofReal_sqrt Real.pi_pos.le]
   field_simp
 
 /-- For `a ≤ 0` the function `e^{-a t²}` is at least `1`, so none of its truncated Hilbert integrals
@@ -198,9 +203,7 @@ theorem hasHilbertTransformAt_exp_neg_mul_sq (a x : ℝ) :
     rw [hilbertTruncated_def, integral_undef (not_integrableOn_inv_sub_smul_exp_neg_mul_sq ha ε x),
       smul_zero]
   · have h := hasHilbertTransformAt_cexp_neg_mul_sq (a := a) (by simpa using ha) x
-    have hsqrt : (a : ℂ) ^ (2⁻¹ : ℂ) = √a := by
-      rw [Real.sqrt_eq_rpow, ofReal_cpow ha.le]
-      norm_num
+    have hsqrt : (a : ℂ) ^ (2⁻¹ : ℂ) = √a := sqrt_ofReal_of_nonneg ha.le
     simpa only [hsqrt, ofReal_exp, ofReal_mul, ofReal_neg, ofReal_pow] using h
 
 end TauCeti
