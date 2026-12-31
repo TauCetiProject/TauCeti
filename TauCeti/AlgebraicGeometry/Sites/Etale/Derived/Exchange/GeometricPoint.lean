@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DerivedCategory.Equivalence
 public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Comp.Exact
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Exchange
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Stalk
-public import TauCeti.AlgebraicGeometry.Sites.EtaleSepClosed
-public import TauCeti.CategoryTheory.Sites.GlobalSections
-import TauCeti.Algebra.Homology.DerivedCategory.Equivalence
+public import TauCeti.AlgebraicGeometry.Sites.Etale.DirectImage.GlobalSections
 
 /-!
 # Geometric points and derived étale base change
@@ -30,7 +29,7 @@ public noncomputable section
 
 open CategoryTheory Functor Limits DerivedCategory TauCeti.AlgebraicGeometry.Scheme
 
-universe u w₁ w₂ w₃ w₄ w₅ w₆
+universe u w₁ w₂ w₃ w₄ w₅ w₆ w₇
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -38,32 +37,30 @@ variable {Λ : Type u} [Ring Λ]
 
 section Sections
 
-variable {X Y : Scheme.{u}} (f : X ⟶ Y) (A : Type*) [Category* A]
-  [HasWeakSheafify (smallEtaleTopology X) A] [HasWeakSheafify (smallEtaleTopology Y) A]
+variable {X Y : Scheme.{u}}
+  [HasDerivedCategory.{w₁} (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))]
+  [HasDerivedCategory.{w₂} (Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ))]
+  [HasDerivedCategory.{w₃} (ModuleCat.{u} Λ)]
+  [PreservesFiniteColimits (Sheaf.Γ (smallEtaleTopology Y) (ModuleCat.{u} Λ))]
 
-/-- Global sections of an étale direct image are global sections on the source.
-Both functors evaluate at the base change of the terminal étale object of the target. -/
-def smallEtalePushforwardCompΓIso :
-    f.smallEtalePushforward A ⋙ Sheaf.Γ (smallEtaleTopology Y) A ≅
-      Sheaf.Γ (smallEtaleTopology X) A :=
-  isoWhiskerLeft _ (Sheaf.ΓNatIsoSheafSections _ A (Etale.mkIdTerminal Y)) ≪≫
-    (Sheaf.ΓNatIsoSheafSections _ A
-      (IsTerminal.isTerminalObj f.smallEtaleBaseChange _ (Etale.mkIdTerminal Y))).symm
+/-- When global sections on the target are exact, taking them after total direct
+image computes derived global sections on the source. -/
+def smallEtaleTotalDirectImageCompΓIso (p : X ⟶ Y) :
+    p.smallEtaleTotalDirectImage Λ ⋙
+        (Sheaf.Γ (smallEtaleTopology Y) (ModuleCat.{u} Λ)).mapDerivedCategory ≅
+      (Sheaf.Γ (smallEtaleTopology X) (ModuleCat.{u} Λ)).rightDerivedFunctor :=
+  ((p.smallEtalePushforward (ModuleCat.{u} Λ)).rightDerivedFunctorCompMapDerivedCategoryIso
+    (Sheaf.Γ _ (ModuleCat.{u} Λ))).symm ≪≫
+    NatIso.rightDerivedFunctor (p.smallEtalePushforwardCompΓIso (ModuleCat.{u} Λ))
 
-/-- The direct-image identification respects restriction to the terminal object. -/
-@[reassoc (attr := simp)]
-lemma smallEtalePushforwardCompΓIso_hom_app_ΓRes (F : Sheaf (smallEtaleTopology X) A) :
-    (f.smallEtalePushforwardCompΓIso A).hom.app F ≫
-      F.ΓRes (Opposite.op (f.smallEtaleBaseChange.obj (Etale.mk (𝟙 Y)))) =
-    ((f.smallEtalePushforward A).obj F).ΓRes (Opposite.op (Etale.mk (𝟙 Y))) := by
-  rw [← Sheaf.ΓNatIsoSheafSections_hom_app_eq_ΓRes _ _
-    (IsTerminal.isTerminalObj f.smallEtaleBaseChange _ (Etale.mkIdTerminal Y))]
-  -- Direct image evaluates a sheaf at the base change of the étale object.
-  let e := Sheaf.ΓNatIsoSheafSections (smallEtaleTopology X) A
-    (IsTerminal.isTerminalObj f.smallEtaleBaseChange _ (Etale.mkIdTerminal Y))
-  exact (Iso.comp_inv_eq (e.app F).symm).mpr (by
-    rw [← Sheaf.ΓNatIsoSheafSections_hom_app_eq_ΓRes _ _ (Etale.mkIdTerminal Y)]
-    rfl)
+/-- The comparison with derived sections is induced by exact postcomposition
+and the ordinary identification of global sections of a direct image. -/
+lemma smallEtaleTotalDirectImageCompΓIso_hom (p : X ⟶ Y) :
+    (p.smallEtaleTotalDirectImageCompΓIso (Λ := Λ)).hom =
+      ((p.smallEtalePushforward (ModuleCat.{u} Λ)).rightDerivedFunctorCompMapDerivedCategoryIso
+        (Sheaf.Γ _ (ModuleCat.{u} Λ))).inv ≫
+      (NatIso.rightDerivedFunctor (p.smallEtalePushforwardCompΓIso (ModuleCat.{u} Λ))).hom :=
+  (rfl)
 
 end Sections
 
@@ -74,59 +71,6 @@ variable {X Y : Scheme.{u}} {Ω : Type u} [Field Ω] [IsSepClosed Ω]
   [HasDerivedCategory.{w₂} (Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ))]
   [HasDerivedCategory.{w₃} (Sheaf (smallEtaleTopology (Spec (.of Ω))) (ModuleCat.{u} Λ))]
   [HasDerivedCategory.{w₄} (ModuleCat.{u} Λ)]
-
-/-- On a separably closed point, global sections induce an equivalence on
-unbounded derived categories of étale module sheaves. -/
-instance isEquivalence_mapDerivedCategory_Γ :
-    (Sheaf.Γ (smallEtaleTopology (Spec (.of Ω)))
-      (ModuleCat.{u} Λ)).mapDerivedCategory.IsEquivalence := by
-  let G := Sheaf.Γ (smallEtaleTopology (Spec (.of Ω))) (ModuleCat.{u} Λ)
-  have : G.asEquivalence.functor.Additive := by
-    rw [Functor.asEquivalence_functor]
-    infer_instance
-  exact G.asEquivalence.mapDerivedCategory.isEquivalence_functor
-
-/-- The derived stalk at a geometric point is computed by pulling back to the
-point and taking global sections there. -/
-def derivedEtaleStalkIso (s : Spec (.of Ω) ⟶ Y) :
-    (etaleStalk Λ s).mapDerivedCategory ≅ s.smallEtaleDerivedPullback Λ ⋙
-      (Sheaf.Γ (smallEtaleTopology (Spec (.of Ω))) (ModuleCat.{u} Λ)).mapDerivedCategory :=
-  eqToIso (by rw [Category.id_comp] :
-    (etaleStalk Λ s).mapDerivedCategory =
-      (etaleStalk Λ (𝟙 _ ≫ s)).mapDerivedCategory) ≪≫
-    (s.derivedPullbackCompEtaleStalkIso Λ (𝟙 _)).symm ≪≫
-    isoWhiskerLeft _ (NatIso.mapDerivedCategory
-      (pointSmallEtaleIdSheafFiberIso (A := ModuleCat.{u} Λ) Ω))
-
-/-- The stalk identification uses pullback compatibility at the identity point,
-followed by the identification of its stalk with global sections. -/
-lemma derivedEtaleStalkIso_hom (s : Spec (.of Ω) ⟶ Y) :
-    (s.derivedEtaleStalkIso (Λ := Λ)).hom =
-      eqToHom (by rw [Category.id_comp] :
-        (etaleStalk Λ s).mapDerivedCategory =
-          (etaleStalk Λ (𝟙 _ ≫ s)).mapDerivedCategory) ≫
-      (s.derivedPullbackCompEtaleStalkIso Λ (𝟙 _)).inv ≫
-      whiskerLeft _ (NatIso.mapDerivedCategory
-        (pointSmallEtaleIdSheafFiberIso (A := ModuleCat.{u} Λ) Ω)).hom := (rfl)
-
-/-- Over a separably closed field, taking global sections of the total direct
-image computes derived global sections on the source. -/
-def smallEtaleTotalDirectImageCompΓIso (p : X ⟶ Spec (.of Ω)) :
-    p.smallEtaleTotalDirectImage Λ ⋙
-        (Sheaf.Γ (smallEtaleTopology (Spec (.of Ω))) (ModuleCat.{u} Λ)).mapDerivedCategory ≅
-      (Sheaf.Γ (smallEtaleTopology X) (ModuleCat.{u} Λ)).rightDerivedFunctor :=
-  ((p.smallEtalePushforward (ModuleCat.{u} Λ)).rightDerivedFunctorCompMapDerivedCategoryIso
-    (Sheaf.Γ _ (ModuleCat.{u} Λ))).symm ≪≫
-    NatIso.rightDerivedFunctor (p.smallEtalePushforwardCompΓIso (ModuleCat.{u} Λ))
-
-/-- The comparison with derived sections is induced by exact postcomposition
-and the ordinary identification of global sections of a direct image. -/
-lemma smallEtaleTotalDirectImageCompΓIso_hom (p : X ⟶ Spec (.of Ω)) :
-    (p.smallEtaleTotalDirectImageCompΓIso (Λ := Λ)).hom =
-      ((p.smallEtalePushforward (ModuleCat.{u} Λ)).rightDerivedFunctorCompMapDerivedCategoryIso
-        (Sheaf.Γ _ (ModuleCat.{u} Λ))).inv ≫
-      (NatIso.rightDerivedFunctor (p.smallEtalePushforwardCompΓIso (ModuleCat.{u} Λ))).hom :=
-  (rfl)
 
 variable {Z : Scheme.{u}}
   [HasDerivedCategory.{w₅} (Sheaf (smallEtaleTopology Z) (ModuleCat.{u} Λ))]
@@ -175,6 +119,7 @@ variable {X Y X' Y' : Scheme.{u}}
   [HasDerivedCategory.{w₂} (Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ))]
   [HasDerivedCategory.{w₃} (Sheaf (smallEtaleTopology X') (ModuleCat.{u} Λ))]
   [HasDerivedCategory.{w₄} (Sheaf (smallEtaleTopology Y') (ModuleCat.{u} Λ))]
+  [HasDerivedCategory.{w₇} (ModuleCat.{u} Λ)]
   (f : X ⟶ Y) (g : Y' ⟶ Y) (f' : X' ⟶ Y') (g' : X' ⟶ X)
   (h : f' ≫ g = g' ≫ f)
   (K : DerivedCategory (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)))
@@ -208,6 +153,10 @@ square the outer rectangles are again cartesian. -/
 theorem isIso_smallEtaleTotalDirectImageBaseChangeMap_app_iff_of_geometricPoints
     {ι : Type*} {Ω : ι → Type u} [∀ a, Field (Ω a)] [∀ a, IsSepClosed (Ω a)]
     (s : ∀ a, Spec (.of (Ω a)) ⟶ Y') (hs : ⋃ a, Set.range (s a) = .univ)
+    [∀ a, HasDerivedCategory.{w₅} (Sheaf (smallEtaleTopology (pullback (s a) f'))
+      (ModuleCat.{u} Λ))]
+    [∀ a, HasDerivedCategory.{w₆} (Sheaf (smallEtaleTopology (Spec (.of (Ω a))))
+      (ModuleCat.{u} Λ))]
     (hf : ∀ a, IsIso ((f'.derivedGeometricFiberMap (Λ := Λ) (s a)
       (pullback.fst (s a) f') (pullback.snd (s a) f') pullback.condition).app
         ((g'.smallEtaleDerivedPullback Λ).obj K))) :
