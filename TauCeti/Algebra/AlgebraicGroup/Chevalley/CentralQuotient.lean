@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.ConjugationWeight
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central.Quotient
+public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Coinvariants
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.HopfBaseChange
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Scheme.ToralClosure.Flat
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.ClosedImmersion
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Generation
@@ -27,8 +29,8 @@ isomorphically to root subgroups of the quotient, with the same roots, now viewe
 
 For the simply connected datum, `p(Y)` runs through the lattices between the root lattice and the
 weight lattice. The kernels are group schemes over `ℤ`, such as `μₙ`, which are not étale at the
-primes dividing their orders. By `TauCeti.CommHopfAlgCat.IsShortExact.coinvariantsBaseChangeIso`,
-the quotient commutes with base change to every commutative ring.
+primes dividing their orders. The quotient represents the fppf quotient, and it commutes with base
+change to every commutative ring.
 
 ## Main results
 
@@ -37,6 +39,11 @@ the quotient commutes with base change to every commutative ring.
   just normal, exactly when `p(Y)` contains the roots.
 * `TauCeti.DynkinType.ChevalleyDatum.isCentralIsogeny_coinvariantsι_torusLatticeKernel`: the
   quotient is a central isogeny.
+* `TauCeti.DynkinType.ChevalleyDatum.isShortExact_coinvariantsι_mkQuotient_torusLatticeKernel`: the
+  sequence `1 → D(X ⧸ p(Y)) → G_D → G_D ⧸ D(X ⧸ p(Y)) → 1` is exact.
+* `TauCeti.DynkinType.ChevalleyDatum.torusLatticeKernelFppfQuotientIso`,
+  `TauCeti.DynkinType.ChevalleyDatum.torusLatticeKernelQuotientBaseChangeIso`: the quotient
+  represents the fppf quotient and commutes with base change.
 * `TauCeti.DynkinType.ChevalleyDatum.coinvariantsι_comp_rootSubgroupCoordinateMap_surjective`,
   `hasConjugationWeight_coinvariantsι_comp_rootSubgroupCoordinateMap`: the root subgroups of the
   quotient.
@@ -108,6 +115,89 @@ theorem isCentralIsogeny_coinvariantsι_torusLatticeKernel
   haveI := D.finite_quotient_range_of_isNormal_torusLatticeKernel h
   CommHopfAlgCat.isCentralIsogeny_coinvariantsι_of_finite
     ((D.isCentral_torusLatticeKernel_iff p).mpr ((D.isNormal_torusLatticeKernel_iff p).mp h))
+
+/-- **The kernel of `G_D → G_D ⧸ D(X ⧸ p(Y))` is `D(X ⧸ p(Y))`** when `D(X ⧸ p(Y))` is normal. -/
+theorem kernelHopfIdeal_coinvariantsι_torusLatticeKernel
+    (h : (D.torusLatticeKernel p).IsNormal) :
+    CommHopfAlgCat.kernelHopfIdeal (CommHopfAlgCat.coinvariantsι h) = D.torusLatticeKernel p :=
+  haveI := D.finite_quotient_range_of_isNormal_torusLatticeKernel h
+  CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_of_finite h
+
+/-- **The sequence `1 → D(X ⧸ p(Y)) → G_D → G_D ⧸ D(X ⧸ p(Y)) → 1` is exact** over `ℤ` when
+`D(X ⧸ p(Y))` is normal. -/
+theorem isShortExact_coinvariantsι_mkQuotient_torusLatticeKernel
+    (h : (D.torusLatticeKernel p).IsNormal) :
+    CommHopfAlgCat.IsShortExact (CommHopfAlgCat.coinvariantsι h)
+      (_root_.CommHopfAlgCat.mkQuotient D.coordinateHopfAlgebra (D.torusLatticeKernel p)) :=
+  haveI := D.finite_quotient_range_of_isNormal_torusLatticeKernel h
+  CommHopfAlgCat.isShortExact_coinvariantsι_mkQuotient_of_finite h
+
+/-- **The fppf quotient of `G_D` by `D(X ⧸ p(Y))`** is represented by the affine group scheme
+`G_D ⧸ D(X ⧸ p(Y))` over `ℤ` when `D(X ⧸ p(Y))` is normal. -/
+noncomputable def torusLatticeKernelFppfQuotientIso (h : (D.torusLatticeKernel p).IsNormal) :
+    CommHopfAlgCat.fppfQuotientSheaf D.coordinateHopfAlgebra (D.torusLatticeKernel p) h ≅
+      CommHopfAlgCat.pointsFppfGroupObject (CommHopfAlgCat.coinvariants h) :=
+  haveI := D.finite_quotient_range_of_isNormal_torusLatticeKernel h
+  CommHopfAlgCat.coinvariantsFppfQuotientIsoOfFinite h
+
+/-- The isomorphism `torusLatticeKernelFppfQuotientIso` carries the projection from `G_D` to the
+fppf quotient to the projection `G_D → G_D ⧸ D(X ⧸ p(Y))`. -/
+@[reassoc (attr := simp)]
+theorem fppfQuotientProjection_comp_torusLatticeKernelFppfQuotientIso_hom
+    (h : (D.torusLatticeKernel p).IsNormal) :
+    CommHopfAlgCat.fppfQuotientProjection D.coordinateHopfAlgebra (D.torusLatticeKernel p) h ≫
+        (D.torusLatticeKernelFppfQuotientIso h).hom =
+      CommHopfAlgCat.pointsFppfGroupObjectMap (CommHopfAlgCat.coinvariantsι h) :=
+  haveI := D.finite_quotient_range_of_isNormal_torusLatticeKernel h
+  CommHopfAlgCat.fppfQuotientProjection_comp_coinvariantsFppfQuotientIsoOfFinite_hom h
+
+section BaseChange
+
+variable (h : (D.torusLatticeKernel p).IsNormal) (S : Type*) [CommRing S]
+
+include h in
+/-- After base change to any commutative ring `S`, the group scheme `G_D` is faithfully flat over
+its quotient by `D(X ⧸ p(Y))`. -/
+theorem faithfullyFlat_coinvariants_baseChangeHopfIdeal_torusLatticeKernel :
+    Module.FaithfullyFlat
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := S) (D.torusLatticeKernel p)).coinvariants
+      (CommHopfAlgCat.baseChange (K := S) D.coordinateHopfAlgebra) :=
+  (D.isShortExact_coinvariantsι_mkQuotient_torusLatticeKernel h
+    ).faithfullyFlat_coinvariants_baseChangeHopfIdeal S
+
+/-- **The quotient of `G_D` by `D(X ⧸ p(Y))` commutes with base change** to every commutative ring
+`S`: `(G_D ⧸ D(X ⧸ p(Y)))_S ≅ (G_D)_S ⧸ D(X ⧸ p(Y))_S` when `D(X ⧸ p(Y))` is normal. -/
+noncomputable def torusLatticeKernelQuotientBaseChangeIso :
+    haveI := D.faithfullyFlat_coinvariants_baseChangeHopfIdeal_torusLatticeKernel h S
+    CommHopfAlgCat.baseChange (K := S) (CommHopfAlgCat.coinvariants h) ≅
+      CommHopfAlgCat.coinvariants (CommHopfAlgCat.isNormal_baseChangeHopfIdeal (K := S) h) :=
+  (D.isShortExact_coinvariantsι_mkQuotient_torusLatticeKernel h).coinvariantsBaseChangeIso S
+
+/-- The isomorphism `torusLatticeKernelQuotientBaseChangeIso` is compatible with the projections
+from the base change of `G_D`. -/
+@[reassoc (attr := simp)]
+theorem torusLatticeKernelQuotientBaseChangeIso_hom_comp_coinvariantsι :
+    haveI := D.faithfullyFlat_coinvariants_baseChangeHopfIdeal_torusLatticeKernel h S
+    (D.torusLatticeKernelQuotientBaseChangeIso h S).hom ≫
+        CommHopfAlgCat.coinvariantsι
+          (CommHopfAlgCat.isNormal_baseChangeHopfIdeal (K := S) h) =
+      CommHopfAlgCat.baseChangeMap (K := S) (CommHopfAlgCat.coinvariantsι h) :=
+  (D.isShortExact_coinvariantsι_mkQuotient_torusLatticeKernel h
+    ).coinvariantsBaseChangeIso_hom_comp_coinvariantsι S
+
+/-- The inverse of `torusLatticeKernelQuotientBaseChangeIso` is compatible with the projections from
+the base change of `G_D`. -/
+@[reassoc (attr := simp)]
+theorem torusLatticeKernelQuotientBaseChangeIso_inv_comp_baseChangeMap :
+    haveI := D.faithfullyFlat_coinvariants_baseChangeHopfIdeal_torusLatticeKernel h S
+    (D.torusLatticeKernelQuotientBaseChangeIso h S).inv ≫
+        CommHopfAlgCat.baseChangeMap (K := S) (CommHopfAlgCat.coinvariantsι h) =
+      CommHopfAlgCat.coinvariantsι
+        (CommHopfAlgCat.isNormal_baseChangeHopfIdeal (K := S) h) :=
+  (D.isShortExact_coinvariantsι_mkQuotient_torusLatticeKernel h
+    ).coinvariantsBaseChangeIso_inv_comp_baseChangeMap S
+
+end BaseChange
 
 /-- **Root subgroups embed in the central quotients**: the composite
 `𝔾ₐ → G_D → G_D ⧸ D(X ⧸ p(Y))` with a root subgroup is a closed immersion over `ℤ`. -/

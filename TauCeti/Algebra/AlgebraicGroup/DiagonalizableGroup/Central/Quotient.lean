@@ -46,7 +46,8 @@ characters `α i`.
 
 The base ring may have positive characteristic or be `ℤ`, so `Z` need not be étale.
 
-The subgroup `Z` commutes with base change (`BialgHom.baseChangeHopfIdeal_diagonalizableKernel`).
+The subgroup `Z` commutes with base change (`BialgHom.baseChangeHopfIdeal_diagonalizableKernel`), so
+the results apply to its base change to any commutative `R`-algebra.
 
 ## Main declarations
 
@@ -98,21 +99,6 @@ instance flat_quotient_coinvariants_diagonalizableKernel [Module.Flat R H] :
     Module.Flat R (H ⧸ Subalgebra.toSubmodule (π.diagonalizableKernel hπ p).coinvariants) := by
   rw [diagonalizableKernel_def]
   exact (Submodule.isPure_subtype_iff_flat _).mp (isPure_subtype_coinvariants_kerOfSurjective _ _)
-
-/-- The closed subgroup `D(X ⧸ p(Y))` of `G` commutes with base change. So the results below apply
-to its base change to any commutative `R`-algebra. -/
-theorem baseChangeHopfIdeal_diagonalizableKernel (S : Type*) [CommRing S] [Algebra R S] :
-    CommHopfAlgCat.baseChangeHopfIdeal (K := S) (H := _root_.CommHopfAlgCat.of R H)
-        (π.diagonalizableKernel hπ p) =
-      (π.monoidAlgebraBaseChange S).diagonalizableKernel
-        (monoidAlgebraBaseChange_surjective S hπ) p := by
-  have h : (π.diagonalizableKernelMap p).monoidAlgebraBaseChange S =
-      (π.monoidAlgebraBaseChange S).diagonalizableKernelMap p := by
-    rw [diagonalizableKernelMap_def, diagonalizableKernelMap_def, monoidAlgebraBaseChange_comp,
-      monoidAlgebraBaseChange_def, monoidAlgebraBaseChange_def, ← comp_assoc,
-      MonoidAlgebra.mapDomainBialgHom_comp_scalarTensorBialgEquiv]
-  simp only [diagonalizableKernel_def, ← h]
-  exact baseChangeHopfIdeal_kerOfSurjective _ _ S
 
 /-! ### Centrality -/
 

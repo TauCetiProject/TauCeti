@@ -28,7 +28,8 @@ presentation, passes to the inclusion of the invariants of the scalar-extended s
 of `G → Spec O(G)^N` over the identity coset, then so is its scalar extension
 (`TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_toIdeal_eq_span_coinvariants_counit_eq_zero`); this
 needs no flatness. If `O(G)` is flat modulo the invariants of `N`, then the same holds after
-extension of scalars.
+a flat extension of scalars
+(`TauCeti.CommHopfAlgCat.flat_quotient_coinvariants_baseChangeHopfIdeal`).
 
 ## References
 

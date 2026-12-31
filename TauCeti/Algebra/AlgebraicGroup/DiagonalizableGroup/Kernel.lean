@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.ClosedSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import Mathlib.GroupTheory.QuotientGroup.Defs
@@ -29,7 +30,8 @@ diagonalizable groups, including inseparable isogenies.
 If `D(N)` is itself a closed subgroup of an affine group `G`, with surjective coordinate map
 `π : H → R[N]`, then `BialgHom.diagonalizableKernel π` is the kernel `D(N / range p)` as a closed
 subgroup of `G`. It is cut out by the kernel of the surjection
-`BialgHom.diagonalizableKernelMap π p` from `H` onto `R[N / range p]`.
+`BialgHom.diagonalizableKernelMap π p` from `H` onto `R[N / range p]`. It commutes with base change
+(`BialgHom.baseChangeHopfIdeal_diagonalizableKernel`).
 
 ## References
 
@@ -213,5 +215,21 @@ instance moduleFree_quotient_diagonalizableKernel :
   rw [diagonalizableKernel_def]
   exact .of_equiv (HopfIdeal.kerLiftBialgEquiv (π.diagonalizableKernelMap p)
     (π.diagonalizableKernelMap_surjective hπ p)).toAlgEquiv.toLinearEquiv.symm
+
+/-- **The closed subgroup `D(X ⧸ p(Y))` of `G` commutes with base change.** -/
+theorem baseChangeHopfIdeal_diagonalizableKernel {R H X Y : Type*} [CommRing R] [CommRing H]
+    [HopfAlgebra R H] [CommGroup X] [CommGroup Y] (π : H →ₐc[R] MonoidAlgebra R X)
+    (hπ : Function.Surjective π) (p : Y →* X) (S : Type*) [CommRing S] [Algebra R S] :
+    CommHopfAlgCat.baseChangeHopfIdeal (K := S) (H := _root_.CommHopfAlgCat.of R H)
+        (π.diagonalizableKernel hπ p) =
+      (π.monoidAlgebraBaseChange S).diagonalizableKernel
+        (monoidAlgebraBaseChange_surjective S hπ) p := by
+  have h : (π.diagonalizableKernelMap p).monoidAlgebraBaseChange S =
+      (π.monoidAlgebraBaseChange S).diagonalizableKernelMap p := by
+    rw [diagonalizableKernelMap_def, diagonalizableKernelMap_def, monoidAlgebraBaseChange_comp,
+      monoidAlgebraBaseChange_def, monoidAlgebraBaseChange_def, ← comp_assoc,
+      MonoidAlgebra.mapDomainBialgHom_comp_scalarTensorBialgEquiv]
+  simp only [diagonalizableKernel_def, ← h]
+  exact baseChangeHopfIdeal_kerOfSurjective _ _ S
 
 end BialgHom
