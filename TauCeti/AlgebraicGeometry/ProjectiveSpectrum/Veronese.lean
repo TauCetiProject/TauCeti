@@ -521,6 +521,12 @@ then `Proj B ≅ Proj A`, over `Spec R` (`isoOfVeroneseEquiv_hom_toSpecCoeff`). 
 noncomputable def isoOfVeroneseEquiv : Proj ℬ ≅ Proj 𝒜 :=
   isoOfAlgEquiv e he ≪≫ veroneseIso 𝒜 d
 
+/-- The isomorphism `Proj B ≅ Proj A` induced by `e : B ≃ A^{(d)}` is the isomorphism
+`Proj B ≅ Proj A^{(d)}` induced by `e`, followed by `veroneseIso`. -/
+theorem isoOfVeroneseEquiv_def :
+    isoOfVeroneseEquiv 𝒜 d e he = isoOfAlgEquiv e he ≪≫ veroneseIso 𝒜 d :=
+  (rfl)
+
 /-- The isomorphism `Proj B ≅ Proj A` induced by a graded isomorphism `B ≃ A^{(d)}` lies over the
 coefficient ring. -/
 @[reassoc (attr := simp)]

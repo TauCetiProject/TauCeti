@@ -756,6 +756,22 @@ noncomputable def isoOfAlgEquiv : Proj 𝒜 ≅ Proj ℬ :=
   mapIso ⟨e.symm, fun {k y} hy ↦ (he k (e.symm y)).mp (by rwa [AlgEquiv.apply_symm_apply])⟩
     ⟨e, fun {k x} hx ↦ (he k x).mpr hx⟩ e.symm_apply_apply e.apply_symm_apply
 
+/-- The isomorphism `Proj A ≅ Proj B` induced by `e` is `Proj.map` of `e.symm`, as a graded ring
+homomorphism. -/
+theorem isoOfAlgEquiv_hom :
+    (isoOfAlgEquiv e he).hom =
+      map ⟨e.symm, fun {k y} hy ↦ (he k (e.symm y)).mp (by rwa [AlgEquiv.apply_symm_apply])⟩
+        (HomogeneousIdeal.irrelevant_le_map_of_surjective _ e.symm.surjective) :=
+  (rfl)
+
+/-- The inverse isomorphism `Proj B ≅ Proj A` is `Proj.map` of `e`, as a graded ring
+homomorphism. -/
+theorem isoOfAlgEquiv_inv :
+    (isoOfAlgEquiv e he).inv =
+      map ⟨e, fun {k x} hx ↦ (he k x).mpr hx⟩
+        (HomogeneousIdeal.irrelevant_le_map_of_surjective _ e.surjective) :=
+  (rfl)
+
 /-- The isomorphism `Proj A ≅ Proj B` induced by a graded isomorphism `A ≃ₐ[R] B` lies over
 `Spec R`. -/
 @[reassoc (attr := simp)]

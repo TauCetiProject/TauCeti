@@ -126,7 +126,7 @@ theorem expand_mem_veronese (h : ∀ k, N k ≤ M (d * k)) (f : coeffSubalgebra 
 
 /-- The coefficients of an element of the `d`-th Veronese subalgebra vanish in the degrees not
 divisible by `d`. -/
-theorem coeff_eq_zero_of_mem_veronese (g : veronese (grade M) d) {n : ℕ}
+theorem coeff_coe_eq_zero_of_not_dvd (g : veronese (grade M) d) {n : ℕ}
     (hn : ¬d ∣ n) : ((g : coeffSubalgebra M) : B[X]).coeff n = 0 := by
   have h := congrArg (fun x : coeffSubalgebra M ↦ (x : B[X]).coeff n)
     (decompose_coe_eq_zero_of_not_dvd g hn)
@@ -149,7 +149,7 @@ noncomputable def veroneseEquiv [NeZero d] (h : ∀ k, N k = M (d * k)) :
       · rw [coeff_contract (NeZero.ne d), h, mul_comm]
         exact mem_coeffSubalgebra_iff.mp (g : coeffSubalgebra M).property (k * d)
       · refine Subtype.ext (Subtype.ext ?_)
-        exact expand_contract_of_coeff_eq_zero fun n hn ↦ coeff_eq_zero_of_mem_veronese g hn
+        exact expand_contract_of_coeff_eq_zero fun n hn ↦ coeff_coe_eq_zero_of_not_dvd g hn
 
 @[simp]
 theorem coe_veroneseEquiv_apply [NeZero d] (h : ∀ k, N k = M (d * k)) (f : coeffSubalgebra N) :

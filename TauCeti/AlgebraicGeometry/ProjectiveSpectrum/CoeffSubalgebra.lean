@@ -70,6 +70,15 @@ def coeffSubalgebraIsoReesAlgebra (h : ∀ k, I (d * k) = I d ^ k) :
   (isoOfVeroneseEquiv (coeffSubalgebra.grade I) d (coeffSubalgebra.reesAlgebraEquivVeronese I d h)
     fun _ _ ↦ coeffSubalgebra.reesAlgebraEquivVeronese_mem_veroneseGrading_iff I d h).symm
 
+/-- The isomorphism `Proj (⨁ₙ Iₙ tⁿ) ≅ Proj R[I_d t]` is the inverse of the isomorphism
+`Proj R[I_d t] ≅ Proj (⨁ₙ Iₙ tⁿ)` induced by `TauCeti.coeffSubalgebra.reesAlgebraEquivVeronese`. -/
+theorem coeffSubalgebraIsoReesAlgebra_def (h : ∀ k, I (d * k) = I d ^ k) :
+    coeffSubalgebraIsoReesAlgebra I d h =
+      (isoOfVeroneseEquiv (coeffSubalgebra.grade I) d
+        (coeffSubalgebra.reesAlgebraEquivVeronese I d h)
+        fun _ _ ↦ coeffSubalgebra.reesAlgebraEquivVeronese_mem_veroneseGrading_iff I d h).symm :=
+  (rfl)
+
 /-- The isomorphism `Proj (⨁ₙ Iₙ tⁿ) ≅ Proj R[I_d t]` lies over `Spec R`. -/
 @[reassoc (attr := simp)]
 theorem coeffSubalgebraIsoReesAlgebra_hom_toSpecCoeff (h : ∀ k, I (d * k) = I d ^ k) :
