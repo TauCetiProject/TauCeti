@@ -95,12 +95,8 @@ theorem averageOver_averageOver_of_le (h : U ≤ U') :
 /-- Two linear maps that agree on the `U`-orbit of `f` agree at the average of `f`. -/
 theorem map_averageOver_congr {W : Type*} [AddCommMonoid W] [Module A W] {φ ψ : E →ₗ[A] W}
     {f : E} (h : ∀ u ∈ U, φ (ρ (u : N) f) = ψ (ρ (u : N) f)) :
-    φ (averageOver ρ U hU f) = ψ (averageOver ρ U hU f) := by
-  rw [averageOver_def, smoothAverage_apply, ← LinearMap.mem_eqLocus]
-  refine Submodule.smul_mem _ _ <| finsum_mem_induction (· ∈ LinearMap.eqLocus φ ψ) (zero_mem _)
-    (fun _ _ ↦ add_mem) ?_
-  rintro _ ⟨u, rfl⟩
-  exact h u u.property
+    φ (averageOver ρ U hU f) = ψ (averageOver ρ U hU f) :=
+  map_smoothAverage_congr ((ρ.comp N.subtype).comp U.toSubgroup.subtype) hU fun u ↦ h u u.property
 
 /-- The averaging projector of `U` commutes with intertwining maps between smooth
 representations of `G`. -/

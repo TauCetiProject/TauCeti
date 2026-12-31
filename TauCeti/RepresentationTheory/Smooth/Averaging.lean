@@ -54,6 +54,8 @@ Bernstein's notes onto `V^U`.
 * `Representation.IntertwiningMap.map_smoothAverage`: `e_K` commutes with intertwining maps, in
   particular with every linear endomorphism commuting with the action
   (`Representation.commute_smoothAverage`).
+* `Representation.map_smoothAverage_congr`: linear maps that agree on the orbit of `v` agree at the
+  average of `v`.
 * `Representation.map_smoothAverage_of_forall_apply_eq`: a linear map constant on the orbit of `v`
   does not see the average of `v`.
 * `Representation.map_smoothAverage_of_surjective`: averages over `K` and `K'` correspond under a
@@ -417,6 +419,16 @@ theorem map_smoothAverage_eq_smul_of_support {W' : Type*} [AddCommMonoid W'] [Mo
       exact ((congrArg φ (σ.apply_out_mk_of_le_stabilizer hv m)).trans (hM m hm)).symm
   rw [σ.smoothAverage_apply_of_le hK hH hv, map_smul, finsum_eq_sum_of_fintype, map_sum, hsum,
     mul_smul, Nat.cast_smul_eq_nsmul]
+
+/-- Two linear maps that agree on the orbit of `v` agree at the average of `v`. -/
+theorem map_smoothAverage_congr {W' : Type*} [AddCommMonoid W'] [Module A W'] {φ ψ : V →ₗ[A] W'}
+    {v : V} (h : ∀ k, φ (σ k v) = ψ (σ k v)) :
+    φ (σ.smoothAverage hK v) = ψ (σ.smoothAverage hK v) := by
+  rw [smoothAverage_apply, ← LinearMap.mem_eqLocus]
+  refine Submodule.smul_mem _ _ <| finsum_mem_induction (· ∈ LinearMap.eqLocus φ ψ) (zero_mem _)
+    (fun _ _ ↦ add_mem) ?_
+  rintro _ ⟨k, rfl⟩
+  exact h k
 
 /-- A linear map that is constant on the orbit of `v` takes the same value at `v` and at its
 average. -/
