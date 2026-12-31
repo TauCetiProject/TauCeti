@@ -182,9 +182,10 @@ private theorem exists_pos_tendsto_measure_average_log_sub_log_le [SigmaFinite �
   by_contra hnot
   simp only [mem_union, mem_ofPred_eq, not_or, not_le, Pi.zero_apply, sub_zero,
     Real.norm_eq_abs, Finset.sum_sub_distrib, mul_sub] at hωk hnot
-  have hkl := mul_frequency_le_average (fun i ↦ (fun k ↦ ω.val (nb i k)) ∈ A)
-    (fun _ _ hi ↦ hCS hi) t.coe_nonneg hn (fun i _ _ ↦ ENNReal.toReal_nonneg)
-    (fun i _ ↦ hω i)
+  have hkl := mul_frequency_le_average (Finset.monotone_filter_right (D n)
+    (fun _ _ hi ↦ hCS hi)) (fun i ↦ (fun k ↦ ω.val (nb i k)) ∈ A)
+    t.coe_nonneg hn (fun i _ ↦ ENNReal.toReal_nonneg) (fun i hi ↦ hω i (Finset.mem_filter.1 hi).2)
+  rw [Finset.filter_filter] at hkl
   have hfr := mul_lt_mul_of_pos_left hnot.1 hrt
   have hε' : r * t * (ε / (2 * (r * t))) = ε / 2 := by field_simp
   rw [mul_sub, hε'] at hfr

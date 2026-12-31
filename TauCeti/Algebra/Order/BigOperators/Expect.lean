@@ -26,7 +26,7 @@ nonnegative rational scalar multiplication are monotone (`IsOrderedAddMonoid E` 
 * `TauCeti.expect_le_of_nonneg`: the expectation over any finset (including empty, where it is `0`)
   of terms bounded above by a nonnegative bound `c` is at most `c`.
 
-In an ordered semifield, `TauCeti.mul_frequency_le_average` bounds a window average below
+In an ordered semifield, `TauCeti.mul_frequency_le_average` bounds a finite average below
 using the frequency of sites where the summand exceeds or equals a threshold.
 
 In an ordered field:
@@ -99,28 +99,21 @@ section Semifield
 variable {K : Type*} [Semifield K] [LinearOrder K] [IsStrictOrderedRing K]
 
 open scoped Finset in
-/-- If `C` accounts for at least a fraction `r` of `S` in a window `D`, and `g` is nonnegative
-there and at least `t` wherever `p` holds on `C`, then its average over `S` in the window is at
-least `r * t` times the frequency of `p` among the points of `C` in the window. -/
-theorem mul_frequency_le_average {I : Type*} {C S : Set I}
-    [DecidablePred (· ∈ C)] [DecidablePred (· ∈ S)] (p : I → Prop) [DecidablePred p]
-    {D : Finset I} (hCS : ∀ i ∈ D, i ∈ C → i ∈ S) {r t : K} (ht : 0 ≤ t)
-    (hr : r * #{i ∈ D | i ∈ S} ≤ #{i ∈ D | i ∈ C})
-    {g : I → K} (hg0 : ∀ i ∈ D, i ∈ S → 0 ≤ g i)
-    (hg : ∀ i ∈ D, i ∈ C → p i → t ≤ g i) :
-    r * t * ((#{i ∈ D | i ∈ C} : K)⁻¹ * #{i ∈ D | i ∈ C ∧ p i}) ≤
-      (#{i ∈ D | i ∈ S} : K)⁻¹ * ∑ i ∈ D with i ∈ S, g i := by
-  set N : K := (#{i ∈ D | i ∈ S} : K)
-  set N₁ : K := (#{i ∈ D | i ∈ C} : K)
-  set NA : K := (#{i ∈ D | i ∈ C ∧ p i} : K)
-  have hsum : t * NA ≤ ∑ i ∈ D with i ∈ S, g i := by
-    have hsub := Finset.monotone_filter_right D
-      (p := fun i ↦ i ∈ C ∧ p i) (fun i hi h ↦ hCS i hi h.1)
+/-- If `s ⊆ u` accounts for at least a fraction `r` of `u`, and `g` is nonnegative on `u`
+and at least `t` wherever `p` holds on `s`, its average over `u` is at least `r * t` times
+the frequency of `p` in `s`. -/
+theorem mul_frequency_le_average {I : Type*} {s u : Finset I} (hsu : s ⊆ u)
+    (p : I → Prop) [DecidablePred p] {r t : K} (ht : 0 ≤ t) (hr : r * #u ≤ #s)
+    {g : I → K} (hg0 : ∀ i ∈ u, 0 ≤ g i) (hg : ∀ i ∈ s, p i → t ≤ g i) :
+    r * t * ((#s : K)⁻¹ * #{i ∈ s | p i}) ≤ (#u : K)⁻¹ * ∑ i ∈ u, g i := by
+  set N : K := (#u : K)
+  set N₁ : K := (#s : K)
+  set NA : K := (#{i ∈ s | p i} : K)
+  have hsum : t * NA ≤ ∑ i ∈ u, g i := by
+    have hsub := (Finset.filter_subset p s).trans hsu
     have hle := Finset.natCard_nsmul_le_sum_of_subset (Finset.coe_subset.mpr hsub)
-      (c := t) (f := g) (fun i hi ↦ by
-        obtain ⟨hiD, hiC, hp⟩ := Finset.mem_filter.1 hi
-        exact hg i hiD hiC hp)
-      (fun i hi _ ↦ hg0 i (Finset.mem_filter.1 hi).1 (Finset.mem_filter.1 hi).2)
+      (c := t) (f := g) (fun i hi ↦ (Finset.mem_filter.1 hi).elim (hg i))
+      (fun i hi _ ↦ hg0 i hi)
     simpa only [NA, Nat.card_coe_set_eq, Set.ncard_coe_finset, nsmul_eq_mul, mul_comm] using hle
   have hfreq : r * (N₁⁻¹ * NA) ≤ N⁻¹ * NA := by
     have hN₁ : 0 ≤ N₁ := Nat.cast_nonneg _
@@ -128,7 +121,7 @@ theorem mul_frequency_le_average {I : Type*} {C S : Set I}
     · rw [h0, inv_zero, zero_mul, mul_zero]
       positivity
     · have hN : 0 < N := h0.trans_le <| Nat.cast_le.2 <|
-        Finset.card_le_card (Finset.monotone_filter_right D hCS)
+        Finset.card_le_card hsu
       rw [← mul_assoc]
       gcongr
       rwa [← div_eq_mul_inv, div_le_iff₀ h0, inv_mul_eq_div, le_div_iff₀ hN]

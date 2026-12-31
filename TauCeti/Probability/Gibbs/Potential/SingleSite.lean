@@ -419,12 +419,19 @@ theorem pow_card_mul_pi_le_gibbsDistributionWith_image {κ : Type*} [Fintype κ]
   refine le_trans ?_ h
   gcongr
   refine le_of_eq_of_le ?_ (Measure.le_map_apply measurable_updateFinset.aemeasurable _)
-  rw [← (TauCeti.measurePreserving_pi_comp_equiv (fun _ : Λ ↦ ρ) e).measure_preimage_emb
-    (MeasurableEquiv.piCongrLeft (fun _ : Λ ↦ E) e).symm.measurableEmbedding A]
+  have hemb : MeasurableEmbedding (fun (x : Λ → E) i ↦ x (e i)) := by
+    let f := MeasurableEquiv.piCongrLeft (fun _ : Λ ↦ E) e
+    have heq : ⇑f.symm = fun x i ↦ x (e i) := by
+      funext x i
+      exact (MeasurableEquiv.piCongrLeft_apply_apply (β := fun _ ↦ E) e (f.symm x) i).symm.trans
+        (congrFun (f.apply_symm_apply x) (e i))
+    rw [← heq]
+    exact f.symm.measurableEmbedding
+  rw [← (TauCeti.measurePreserving_pi_comp_equiv (fun _ : Λ ↦ ρ) e).measure_preimage_emb hemb A]
   congr 1
   ext ζ
   simp only [mem_preimage, mem_ofPred_eq, updateFinset_apply_of_mem (hmem _)]
-  rfl
+  simp [e, Equiv.trans_apply, Equiv.subtypeEquivRight_apply, Equiv.ofInjective_apply]
 
 end FiniteVolume
 

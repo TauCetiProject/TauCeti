@@ -650,12 +650,10 @@ theorem ae_ae_gibbsDistributionWith_of_isGibbs [NeZero ρ] {hΦ : Φ.IsAdmissibl
     {μ : Measure (⊤ : Subshift Γ I E)} (hμ : (gibbsSpecificationWith Γ hΦ).IsGibbs μ)
     (Λ : Finset I) {p : (I → E) → Prop} (hp : ∀ᵐ ω ∂μ, p ω.val) :
     ∀ᵐ ω ∂μ, ∀ᵐ x ∂Φ.gibbsDistributionWith ρ Λ ω.val, p x := by
-  rw [← hμ.bind_kernel Λ] at hp
-  filter_upwards [Measure.ae_ae_of_ae_bind
-    ((gibbsSpecificationWith Γ hΦ).measurable_kernel Λ).aemeasurable hp] with ω hω
+  filter_upwards [hμ.ae_ae_kernel Λ hp] with ω hω
   rw [ae_iff, ← gibbsKernelWith_apply_preimage Γ hΦ Λ ω]
   rw [gibbsSpecificationWith_kernel] at hω
-  exact hω
+  exact ae_iff.1 hω
 
 /-- **Agreement with finite spins: the Gibbs kernels.** For a finite spin space with counting
 measure, the Gibbs kernels of an absolutely summable potential are the finite-spin kernels
