@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Commuter.Basic
+-- Read the existential witnesses privately; callers need no chosen companion data.
+import all TauCeti.CategoryTheory.DoubleCategory.Commuter.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Pasting
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Flat
 
@@ -43,8 +45,11 @@ theorem IsCommuter.hcomp {a b c a' b' c' : D}
     {m : Loose a b} {m' : Loose b c} {n : Loose a' b'} {n' : Loose b' c'}
     {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
     {α : Cell m n f g} {β : Cell m' n' g h}
-    (F : Companion f) (G : Companion g) (H : Companion h)
     (hα : IsCommuter α) (hβ : IsCommuter β) : IsCommuter (hcomp α β) := by
+  obtain ⟨F, G, hF⟩ := hα
+  have hα : IsCommuter α := ⟨F, G, hF⟩
+  obtain ⟨G0, H, hG⟩ := hβ
+  have hβ : IsCommuter β := ⟨G0, H, hG⟩
   have : IsIsoCell (slideCompanionEquiv F G α) := (isCommuter_iff F G α).mp hα
   have : IsIsoCell (slideCompanionEquiv G H β) := (isCommuter_iff G H β).mp hβ
   have : IsIso (C := LooseHom a b') (slideCompanionEquiv F G α) :=
@@ -64,8 +69,11 @@ theorem IsCommuter.vcomp {a b c d e e' : D}
     {m : Loose a b} {n : Loose c d} {p : Loose e e'}
     {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'}
     {α : Cell m n f g} {β : Cell n p f' g'}
-    (F : Companion f) (F' : Companion f') (G : Companion g) (G' : Companion g')
     (hα : IsCommuter α) (hβ : IsCommuter β) : IsCommuter (vcomp α β rfl rfl) := by
+  obtain ⟨F, G, hF⟩ := hα
+  have hα : IsCommuter α := ⟨F, G, hF⟩
+  obtain ⟨F', G', hG⟩ := hβ
+  have hβ : IsCommuter β := ⟨F', G', hG⟩
   have : IsIsoCell (slideCompanionEquiv F G α) := (isCommuter_iff F G α).mp hα
   have : IsIsoCell (slideCompanionEquiv F' G' β) := (isCommuter_iff F' G' β).mp hβ
   have : IsIso (C := LooseHom a d) (slideCompanionEquiv F G α) :=
@@ -99,20 +107,28 @@ theorem IsCommuter.vcomp {a b c d e e' : D}
 /-- Invertible globular changes of the source and target preserve and reflect commuters. -/
 theorem isCommuter_vcomp_globular_iff {a b c d : D}
     {m' m : Loose a b} {n n' : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
-    (F : Companion f) (G : Companion g) (γ : Globular m' m)
+    (γ : Globular m' m)
     (α : Cell m n f g) (δ : Globular n n') [IsIsoCell γ] [IsIsoCell δ] :
     IsCommuter (vcomp γ (vcomp α δ (Category.comp_id f) (Category.comp_id g))
       (Category.id_comp f) (Category.id_comp g)) ↔ IsCommuter α := by
-  rw [isCommuter_iff F G, isCommuter_iff F G,
-    slideCompanionEquiv_vcomp_left, slideCompanionEquiv_vcomp_right]
-  rw [Globular.isIsoCell_iff_isIso, Globular.isIsoCell_iff_isIso]
-  have : IsIso (C := LooseHom a d) (Globular.whiskerRight γ G.loose) := inferInstance
-  have : IsIso (C := LooseHom a d) (Globular.whiskerLeft F.loose δ) := inferInstance
-  change IsIso (C := LooseHom a d)
-    (Globular.whiskerRight γ G.loose ≫
-      (slideCompanionEquiv F G α ≫ Globular.whiskerLeft F.loose δ)) ↔
-    IsIso (C := LooseHom a d) (slideCompanionEquiv F G α)
-  rw [isIso_comp_left_iff, isIso_comp_right_iff]
+  have hiff (F : Companion f) (G : Companion g) :
+    IsCommuter (vcomp γ (vcomp α δ (Category.comp_id f) (Category.comp_id g))
+      (Category.id_comp f) (Category.id_comp g)) ↔ IsCommuter α  := by
+    rw [isCommuter_iff F G, isCommuter_iff F G,
+      slideCompanionEquiv_vcomp_left, slideCompanionEquiv_vcomp_right]
+    rw [Globular.isIsoCell_iff_isIso, Globular.isIsoCell_iff_isIso]
+    have : IsIso (C := LooseHom a d) (Globular.whiskerRight γ G.loose) := inferInstance
+    have : IsIso (C := LooseHom a d) (Globular.whiskerLeft F.loose δ) := inferInstance
+    change IsIso (C := LooseHom a d)
+      (Globular.whiskerRight γ G.loose ≫
+        (slideCompanionEquiv F G α ≫ Globular.whiskerLeft F.loose δ)) ↔
+      IsIso (C := LooseHom a d) (slideCompanionEquiv F G α)
+    rw [isIso_comp_left_iff, isIso_comp_right_iff]
+  constructor
+  · rintro ⟨F, G, h⟩
+    exact (hiff F G).mp ⟨F, G, h⟩
+  · rintro ⟨F, G, h⟩
+    exact (hiff F G).mpr ⟨F, G, h⟩
 
 /-- Sliding an identity cell along identity companions is the canonical unitor comparison. -/
 theorem slideCompanionEquiv_identity {a b : D} (m : Loose a b) :
@@ -161,56 +177,55 @@ theorem companionCellEquiv_apply {a b c d : D}
 /-- Loose duality identifies cocommuters with commuters. -/
 theorem isCocommuter_iff_isCommuter_lop {a b c d : D}
     {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
-    (F : Conjoint f) (G : Conjoint g) (α : Cell m n f g) :
+    (α : Cell m n f g) :
     IsCocommuter α ↔ IsCommuter (D := LooseOp D) (LooseOp.lopCell α) := by
-  erw [isCocommuter_iff F G, isCommuter_iff (D := LooseOp D)
-    ((Companion.looseOpEquivConjoint g).symm G)
-    ((Companion.looseOpEquivConjoint f).symm F),
-    slideConjointEquiv_eq_unlop_slideCompanionEquiv]
-  have h : LooseOp.lopCell α = LooseOp.Cell.lop α :=
-    LooseOp.lopCell_unlop (LooseOp.Cell.lop α)
-  erw [← h]
-  exact (LooseOp.isIsoCell_iff (D := D)
-    (slideCompanionEquiv ((Companion.looseOpEquivConjoint g).symm G)
-      ((Companion.looseOpEquivConjoint f).symm F) (LooseOp.lopCell α))).symm
+  have hiff (F : Conjoint f) (G : Conjoint g) :
+    IsCocommuter α ↔ IsCommuter (D := LooseOp D) (LooseOp.lopCell α)  := by
+    erw [isCocommuter_iff F G, isCommuter_iff (D := LooseOp D)
+      ((Companion.looseOpEquivConjoint g).symm G)
+      ((Companion.looseOpEquivConjoint f).symm F),
+      slideConjointEquiv_eq_unlop_slideCompanionEquiv]
+    have h : LooseOp.lopCell α = LooseOp.Cell.lop α :=
+      LooseOp.lopCell_unlop (LooseOp.Cell.lop α)
+    erw [← h]
+    exact (LooseOp.isIsoCell_iff (D := D)
+      (slideCompanionEquiv ((Companion.looseOpEquivConjoint g).symm G)
+        ((Companion.looseOpEquivConjoint f).symm F) (LooseOp.lopCell α))).symm
+  constructor
+  · rintro ⟨F, G, h⟩
+    exact (hiff F G).mp ⟨F, G, h⟩
+  · rintro ⟨G, F, h⟩
+    exact (hiff ((Companion.looseOpEquivConjoint f) F)
+      ((Companion.looseOpEquivConjoint g) G)).mpr ⟨G, F, h⟩
 
 /-- Cocommuters are closed under loose composition by loose duality. -/
 theorem IsCocommuter.hcomp {a b c a' b' c' : D}
     {m : Loose a b} {m' : Loose b c} {n : Loose a' b'} {n' : Loose b' c'}
     {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
     {α : Cell m n f g} {β : Cell m' n' g h}
-    (F : Conjoint f) (G : Conjoint g) (H : Conjoint h)
     (hα : IsCocommuter α) (hβ : IsCocommuter β) : IsCocommuter (hcomp α β) := by
-  rw [isCocommuter_iff_isCommuter_lop F H]
+  rw [isCocommuter_iff_isCommuter_lop]
   erw [LooseOp.lopCell_hcomp]
   exact IsCommuter.hcomp
-    ((Companion.looseOpEquivConjoint h).symm H)
-    ((Companion.looseOpEquivConjoint g).symm G)
-    ((Companion.looseOpEquivConjoint f).symm F)
-    ((isCocommuter_iff_isCommuter_lop G H β).mp hβ)
-    ((isCocommuter_iff_isCommuter_lop F G α).mp hα)
+    ((isCocommuter_iff_isCommuter_lop β).mp hβ)
+    ((isCocommuter_iff_isCommuter_lop α).mp hα)
 
 /-- Cocommuters are closed under tight composition by loose duality. -/
 theorem IsCocommuter.vcomp {a b c d e e' : D}
     {m : Loose a b} {n : Loose c d} {p : Loose e e'}
     {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'}
     {α : Cell m n f g} {β : Cell n p f' g'}
-    (F : Conjoint f) (F' : Conjoint f') (G : Conjoint g) (G' : Conjoint g')
     (hα : IsCocommuter α) (hβ : IsCocommuter β) : IsCocommuter (vcomp α β rfl rfl) := by
-  rw [isCocommuter_iff_isCommuter_lop (F.comp F') (G.comp G')]
+  rw [isCocommuter_iff_isCommuter_lop]
   erw [LooseOp.lopCell_vcomp]
   exact IsCommuter.vcomp
-    ((Companion.looseOpEquivConjoint g).symm G)
-    ((Companion.looseOpEquivConjoint g').symm G')
-    ((Companion.looseOpEquivConjoint f).symm F)
-    ((Companion.looseOpEquivConjoint f').symm F')
-    ((isCocommuter_iff_isCommuter_lop F G α).mp hα)
-    ((isCocommuter_iff_isCommuter_lop F' G' β).mp hβ)
+    ((isCocommuter_iff_isCommuter_lop α).mp hα)
+    ((isCocommuter_iff_isCommuter_lop β).mp hβ)
 
 /-- Invertible globular changes preserve and reflect cocommuters by loose duality. -/
 theorem isCocommuter_vcomp_globular_iff {a b c d : D}
     {m' m : Loose a b} {n n' : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
-    (F : Conjoint f) (G : Conjoint g) (γ : Globular m' m)
+    (γ : Globular m' m)
     (α : Cell m n f g) (δ : Globular n n') [IsIsoCell γ] [IsIsoCell δ] :
     IsCocommuter (vcomp γ (vcomp α δ (Category.comp_id f) (Category.comp_id g))
       (Category.id_comp f) (Category.id_comp g)) ↔ IsCocommuter α := by
@@ -226,12 +241,10 @@ theorem isCocommuter_vcomp_globular_iff {a b c d : D}
       (g := 𝟙 (LooseOp.lop c)) (LooseOp.lopCell δ) :=
     (LooseOp.isIsoCell_iff (D := D) (LooseOp.lopCell δ)).mpr
       (by erw [LooseOp.unlop_lopCell]; change IsIsoCell δ; infer_instance)
-  rw [isCocommuter_iff_isCommuter_lop F G, isCocommuter_iff_isCommuter_lop F G]
+  rw [isCocommuter_iff_isCommuter_lop, isCocommuter_iff_isCommuter_lop]
   erw [LooseOp.lopCell_vcomp, LooseOp.lopCell_vcomp]
   exact
     isCommuter_vcomp_globular_iff
-      ((Companion.looseOpEquivConjoint g).symm G)
-      ((Companion.looseOpEquivConjoint f).symm F)
       (LooseOp.lopCell γ) (LooseOp.lopCell α) (LooseOp.lopCell δ)
 
 /-- A unit-cell image is precisely the counit compatibility of a commuting square. -/
