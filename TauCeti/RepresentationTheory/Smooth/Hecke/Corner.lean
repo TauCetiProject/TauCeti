@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Level
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
 import TauCeti.RepresentationTheory.Smooth.Irreducible
+import TauCeti.RepresentationTheory.Smooth.UOperator.Irreducible
 import TauCeti.RepresentationTheory.Subrepresentation.Core
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
@@ -285,18 +286,17 @@ theorem isSimpleModule_invariants [ρ.IsIrreducible] [Nontrivial (invariants (ρ
   obtain ⟨n, hnN, hn0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hN
   let N' : Submodule k V := (N.restrictScalars k).map (invariants (ρ.comp U.subtype)).subtype
   have hN' {w : invariants (ρ.comp U.subtype)} : (w : V) ∈ N' ↔ w ∈ N := by simp [N']
-  -- The largest subrepresentation whose averages lie in `N` contains `n`, so it is everything.
-  have htop : averageComap hU ρ N' = ⊤ := by
-    refine (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left fun hbot ↦ hn0 (Subtype.ext ?_)
-    have hn : (n : V) ∈ averageComap hU ρ N' := (mem_averageComap hU).2 fun g ↦ by
-      -- `e_U (ρ g n) = n * averageCoeff [g U]` lies in `N`.
-      have h := coe_rightAction_averageCoeff hUo hU n (MonoidAlgebra.single (g : G ⧸ U) 1)
-      rw [ofMulActionQuotientMapEquiv_symm_apply_single, one_smul, ← smul_def] at h
-      exact h ▸ hN'.2 (N.smul_mem _ hnN)
-    rwa [hbot, Subrepresentation.mem_bot] at hn
-  refine eq_top_iff.2 fun w _ ↦ hN'.1 (mem_of_mem_averageComap hU ?_ w.property)
-  rw [htop]
-  exact Subrepresentation.mem_top
+  have h : N' = invariants (ρ.comp U.subtype) := by
+    refine IsIrreducible.eq_invariants_of_forall_uOperator_mem (hC := hU)
+      ((Submodule.ne_bot_iff _).2 ⟨n, hN'.2 hnN, fun h0 ↦ hn0 (Subtype.ext h0)⟩)
+      (Submodule.map_subtype_le _ _) ?_
+    rintro g _ ⟨x, hx, rfl⟩
+    -- `U_g x = e_U (ρ g x) = x * averageCoeff [g U]` lies in `N`.
+    have h := coe_rightAction_averageCoeff hUo hU x (MonoidAlgebra.single (g : G ⧸ U) 1)
+    rw [ofMulActionQuotientMapEquiv_symm_apply_single, one_smul, ← smul_def] at h
+    rw [Submodule.subtype_apply, uOperator_apply, ← h]
+    exact hN'.2 (N.smul_mem _ hx)
+  exact eq_top_iff.2 fun w _ ↦ hN'.1 (h.ge w.property)
 
 omit [TopologicalSpace G] [SeparatelyContinuousMul G] [CompactSpace U] [IsSmooth ρ] in
 variable (ρ) in
