@@ -80,6 +80,16 @@ def _root_.AlgebraicGeometry.Scheme.relativeDifferentialsOfPresheaf {X : Scheme.
     (relativeDifferentials' φ)
 
 open _root_.PresheafOfModulesOfCommRing.DifferentialsConstruction in
+/-- Relative differentials for a presheaf morphism are obtained by sheafifying the
+sectionwise differentials. -/
+theorem _root_.AlgebraicGeometry.Scheme.relativeDifferentialsOfPresheaf_def {X : Scheme.{u}}
+    {S : X.Opensᵒᵖ ⥤ CommRingCat.{u}} (φ : S ⟶ X.presheaf) :
+    X.relativeDifferentialsOfPresheaf φ =
+      (PresheafOfModules.sheafification (R := X.ringCatSheaf) (𝟙 X.ringCatSheaf.obj)).obj
+        (relativeDifferentials' φ) :=
+  (rfl)
+
+open _root_.PresheafOfModulesOfCommRing.DifferentialsConstruction in
 /-- The universal derivation for the sheafification of presheaf differentials. -/
 def _root_.AlgebraicGeometry.Scheme.universalDerivationOfPresheaf {X : Scheme.{u}}
     {S : X.Opensᵒᵖ ⥤ CommRingCat.{u}} (φ : S ⟶ X.presheaf) :
@@ -88,6 +98,19 @@ def _root_.AlgebraicGeometry.Scheme.universalDerivationOfPresheaf {X : Scheme.{u
   (derivation' φ).postcomp
     ((PresheafOfModules.sheafificationAdjunction (𝟙 X.ringCatSheaf.obj)).unit.app
       (relativeDifferentials' φ))
+
+open _root_.PresheafOfModulesOfCommRing.DifferentialsConstruction in
+/-- The universal derivative of a section is the image of its presheaf derivative under
+the unit of sheafification. -/
+lemma _root_.AlgebraicGeometry.Scheme.universalDerivationOfPresheaf_d {X : Scheme.{u}}
+    {S : X.Opensᵒᵖ ⥤ CommRingCat.{u}} (φ : S ⟶ X.presheaf)
+    {U : X.Opensᵒᵖ} (b : X.presheaf.obj U) :
+    (X.universalDerivationOfPresheaf φ).d b =
+      (eqToHom (X.relativeDifferentialsOfPresheaf_def φ).symm).val.app U
+        (((PresheafOfModules.sheafificationAdjunction (𝟙 X.ringCatSheaf.obj)).unit.app
+          (relativeDifferentials' φ)).app U ((derivation' φ).d b)) := by
+  -- In this module the two models agree definitionally, so the transport is the identity.
+  rfl
 
 open _root_.PresheafOfModulesOfCommRing.DifferentialsConstruction in
 /-- The universal property of sheafified differentials for a presheaf morphism. -/

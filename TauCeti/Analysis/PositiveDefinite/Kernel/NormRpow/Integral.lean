@@ -46,6 +46,7 @@ finite dimension: they are stated on second-countable seminormed groups.
 
 * `TauCeti.integrable_norm_sub_rpow_prod`: `‖x - y‖ ^ α` is integrable against `μ ⊗ ν` when `μ`
   and `ν` have moments of order `α`.
+* `TauCeti.integrable_norm_sub_prod`: the case `α = 1`, for measures with first moments.
 * `TauCeti.integrableOn_and_integral_rpow_mul_sub_integral_exp`: the power energy of a finite
   measure on `E × E` as a superposition of Gaussian kernel integrals.
 * `TauCeti.integrableOn_and_integral_rpow_mul_gaussianEnergy`: the same for the energy defect
@@ -93,6 +94,14 @@ theorem integrable_norm_sub_rpow_prod [IsFiniteMeasure μ] [IsFiniteMeasure ν] 
   rw [Real.norm_eq_abs, abs_of_nonneg (rpow_nonneg (norm_nonneg _) α)]
   exact (rpow_le_rpow (norm_nonneg _) (norm_sub_le z.1 z.2) hα).trans
     (rpow_add_le_two_rpow_max_sub_one_mul_rpow_add_rpow (norm_nonneg _) (norm_nonneg _) hα)
+
+/-- For finite measures `μ` and `ν` with first moments, the distance `‖x - y‖` is integrable
+against `μ ⊗ ν`. -/
+theorem integrable_norm_sub_prod [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (hμ : Integrable (fun x ↦ ‖x‖) μ) (hν : Integrable (fun x ↦ ‖x‖) ν) :
+    Integrable (fun z : E × E ↦ ‖z.1 - z.2‖) (μ.prod ν) := by
+  simpa only [rpow_one] using integrable_norm_sub_rpow_prod zero_le_one
+    (by simpa only [rpow_one] using hμ) (by simpa only [rpow_one] using hν)
 
 /-! ### Gaussian superposition of the power kernel -/
 

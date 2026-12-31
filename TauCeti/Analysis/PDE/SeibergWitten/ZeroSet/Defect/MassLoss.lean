@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.Calculus.DifferentialForm.Wedge
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Mass
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Kahler.Wedge
+import TauCeti.MeasureTheory.Integral.Bochner.Alternating
 
 /-!
 # Limits of large-parameter solutions losing the mass of their cutoff currents
@@ -164,7 +165,7 @@ theorem integral_defectMeasure_le_integral_wedge_add {μ : Measure E}
   simp_rw [hδ, smul_eq_mul]
   have hw : Integrable (fun x ↦
       wedge (G x) (ψ x • alternatingFormEquiv E 2 J.kahlerForm) e.toBasis) μ :=
-    integrable_wedge_apply _ hGc (hψ.smul continuous_const) hψc.smul_right
+    integrable_wedge_apply _ hGc.continuousOn (hψ.smul continuous_const) hψc.smul_right
   have hcψ : Integrable (fun x ↦ (K / 2 + √2 * N / 2) * ψ x) μ :=
     (continuous_const.mul hψ).integrable_of_hasCompactSupport hψc.mul_left
   rw [← integral_const_mul, ← integral_add hw hcψ]
