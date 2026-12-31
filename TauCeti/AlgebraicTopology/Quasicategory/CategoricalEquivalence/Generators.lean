@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.CategoricalEquivalence.Factorization
+public import TauCeti.AlgebraicTopology.Quasicategory.CategoricalEquivalence.CategoricalFibration
 public import TauCeti.CategoryTheory.MorphismProperty.LiftingSolutionSet
 import TauCeti.CategoryTheory.MorphismProperty.SmithGenerators
 import TauCeti.CategoryTheory.Comma.Arrow.Accessible
@@ -34,18 +35,15 @@ open CategoryTheory.MorphismProperty.FunctorialFactorizationData
 
 namespace SSet
 
-/-- Monic categorical equivalences are exactly the left lifting class of
-simplicial isofibrations, without restrictions on the base. -/
-theorem llp_isofibrations :
-    isofibrations.{u}.llp = monomorphisms SSet ⊓ categoricalEquivalences := by
-  refine le_antisymm ?_ (le_llp_rlp _)
-  intro X Y i hi
-  refine ⟨?_, fun C hC ↦ bijective_mapπ₀_of_rlp_monomorphisms
-    (rlp_monomorphisms_core_map ?_)⟩
-  · rw [← modelCategoryQuillen.llp_rlp_I]
-    intro A B p hp
-    rw [← rlp_monomorphisms] at hp
-    exact hi p ((rlp_monomorphisms_iff_isofibrations_and_categoricalEquivalences p).mp hp).1
+/-- A monomorphism is a categorical equivalence exactly when it lifts against
+categorical fibrations with quasicategory target. -/
+theorem categoricalEquivalences_iff_lifting {X Y : SSet.{u}} (i : X ⟶ Y) [Mono i] :
+    categoricalEquivalences i ↔ ∀ ⦃A B : SSet.{u}⦄ [Quasicategory B] (p : A ⟶ B),
+      CategoricalFibration p → HasLiftingProperty i p := by
+  refine ⟨fun hi A B _ p hp ↦ (isofibrations_iff_categoricalFibration p).mpr hp i
+    ⟨inferInstanceAs (Mono i), hi⟩, ?_⟩
+  intro hi C hC
+  refine bijective_mapπ₀_of_rlp_monomorphisms (rlp_monomorphisms_core_map ?_)
   intro A B j (_ : Mono j)
   let t := Functor.PushoutObjObj.ofHasPushout (curriedTensor SSet) i j
   let p := terminal.from C
@@ -56,8 +54,22 @@ theorem llp_isofibrations :
     (show CategoryTheory.Arrow.mk t.ι ≅ CategoryTheory.Arrow.mk t.flipTensor.ι from
       CategoryTheory.Arrow.isoMk (Iso.refl _) (β_ _ _))]
   exact (internalHomAdjunction₂.hasLiftingProperty_iff t.flipTensor sj).mpr
-    (hi _ (isofibrations_pullbackObjObjπ
-      ((isofibrations_iff_of_isTerminal p terminalIsTerminal).mpr hC) sj))
+    (hi ((pre j).app C) inferInstance)
+
+/-- Monic categorical equivalences are exactly the left lifting class of
+simplicial isofibrations, without restrictions on the base. -/
+theorem llp_isofibrations :
+    isofibrations.{u}.llp = monomorphisms SSet ⊓ categoricalEquivalences := by
+  refine le_antisymm ?_ (le_llp_rlp _)
+  intro X Y i hi
+  have : Mono i := by
+    change monomorphisms SSet i
+    rw [← modelCategoryQuillen.llp_rlp_I]
+    intro A B p hp
+    rw [← rlp_monomorphisms] at hp
+    exact hi p ((rlp_monomorphisms_iff_isofibrations_and_categoricalEquivalences p).mp hp).1
+  exact ⟨this, (categoricalEquivalences_iff_lifting i).mpr fun _ _ _ p hp ↦
+    hi p ((isofibrations_iff_categoricalFibration p).mpr hp)⟩
 
 namespace Joyal
 
