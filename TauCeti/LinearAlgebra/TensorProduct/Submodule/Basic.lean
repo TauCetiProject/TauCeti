@@ -29,8 +29,8 @@ Extension of scalars commutes with taking images of submodules under linear maps
 products and powers of submodules of an algebra (`Submodule.baseChange_mul`,
 `Submodule.baseChange_pow`). The latter applies, in particular, to the homogeneous pieces of
 tensor and exterior algebras, defined as powers of their generators. It carries the translate
-`b p` by a unit `b` to the translate by `1 ⊗ b` (`Submodule.baseChange_units_smul`). It also
-commutes with multiplication of a submodule by an ideal, extended to the algebra
+`b p` by an element `b` to the translate by `1 ⊗ b` (`Submodule.baseChange_pointwise_smul`). It
+also commutes with multiplication of a submodule by an ideal, extended to the algebra
 (`Submodule.baseChange_smul`), so it carries `I ^ i • M` to `(I A) ^ i • (A ⊗[R] M)`
 (`Submodule.baseChange_pow_smul_top`).
 When `A ⊗[R] p → A ⊗[R] M` is injective, `A ⊗[R] p` is isomorphic to the base change
@@ -331,16 +331,14 @@ theorem baseChange_pow (p : Submodule R B) (n : ℕ) :
   exact congrArg (span A) (Set.image_pow
     (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B) (p : Set B) n)
 
-/-- Extension of scalars carries the translate `b p` of a submodule of an algebra by a unit `b`
-to the translate of `p.baseChange A` by the unit `1 ⊗ b`. -/
-theorem baseChange_units_smul (p : Submodule R B) (b : Bˣ) :
-    (b • p).baseChange A =
-      Units.map (Algebra.TensorProduct.includeRight : B →ₐ[R] A ⊗[R] B).toMonoidHom b •
-        p.baseChange A := by
-  rw [Units.smul_def, Units.smul_def, pointwise_smul_def, baseChange_map, pointwise_smul_def]
+/-- Extension of scalars carries the translate `b p` of a submodule of an algebra by an element
+`b` to the translate of `p.baseChange A` by `1 ⊗ b`. -/
+theorem baseChange_pointwise_smul (p : Submodule R B) (b : B) :
+    (b • p).baseChange A = ((1 : A) ⊗ₜ[R] b) • p.baseChange A := by
+  rw [pointwise_smul_def, baseChange_map, pointwise_smul_def]
   -- `id ⊗ (b * ·)` is left multiplication by `1 ⊗ b`.
   congr 1
-  exact Algebra.baseChange_lmul (R := R) (A := A) (b : B)
+  exact Algebra.baseChange_lmul (R := R) (A := A) b
 
 section Smul
 

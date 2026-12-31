@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.IntegralOrder.RightOrder
 public import Mathlib.GroupTheory.DoubleCoset
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.Algebra.Module.Lattice
-import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
@@ -107,7 +106,10 @@ theorem IsLocallyPrincipal.units_smul {M : Submodule A B} (hM : IsLocallyPrincip
   intro v
   obtain ⟨β, hβ⟩ := hM v
   -- The completion of `b M` is `(1 ⊗ b) M_v = (1 ⊗ b) β_v Λ_v`.
-  exact ⟨_, by rw [baseChange_units_smul, hβ, ← mul_smul]⟩
+  refine ⟨Units.map (Algebra.TensorProduct.includeRight :
+    B →ₐ[A] v.adicCompletionIntegers F ⊗[A] B).toMonoidHom b * β, ?_⟩
+  rw [Units.smul_def, baseChange_pointwise_smul, hβ, mul_smul]
+  rfl
 
 /-- **The lattice of a finite idele is locally principal**, with local generators the components
 of the idele. -/
