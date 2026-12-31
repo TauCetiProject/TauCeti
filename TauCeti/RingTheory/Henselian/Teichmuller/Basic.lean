@@ -134,16 +134,8 @@ theorem eq_teichmullerUnits (j : F →+* ResidueField R) (s : Fˣ →* Rˣ)
 of order dividing `#F - 1`. -/
 theorem range_teichmullerUnits (j : F →+* ResidueField R) :
     j.teichmullerUnits.range = rootsOfUnity (Nat.card F - 1) R := by
-  ext v
-  simp only [MonoidHom.mem_range, mem_rootsOfUnity]
-  refine ⟨?_, fun hv ↦ ?_⟩
-  · rintro ⟨u, rfl⟩
-    exact j.teichmullerUnits_pow_card_sub_one u
-  · have hpow : residue R (v : R) ^ (Nat.card F - 1) = 1 := by
-      rw [← map_pow, ← Units.val_pow_eq_pow_val, hv, Units.val_one, map_one]
-    obtain ⟨u, hu⟩ := ((j : F →* ResidueField R).pow_natCard_sub_one_eq_one_iff_exists
-      j.injective (residue R (v : R))).mp hpow
-    exact ⟨u, j.teichmullerUnits_eq_iff.mpr ⟨hv, hu.symm⟩⟩
+  simp only [teichmullerUnits, MonoidHom.range_comp, MulEquiv.toMonoidHom_eq_coe,
+    MulEquiv.range_eq_top, Subgroup.map_top, Subgroup.range_subtype]
 
 /-- Mapping a Teichmüller unit along a local homomorphism gives the lift along the induced
 composite residue embedding. -/

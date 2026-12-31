@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.CharP.Lemmas
 public import TauCeti.NumberTheory.LocalField.Unramified.Completion
 public import TauCeti.RingTheory.RootsOfUnity.TateModule
-import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.AlgebraicClosure
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 import TauCeti.Topology.Algebra.Valued.RootsOfUnity
@@ -37,8 +37,9 @@ private theorem isUnit_natCast_unramified {m : ℕ} (hm : m.Coprime (ringChar �
     ((CharP.prime_ringChar 𝓀[K]).coprime_iff_not_dvd.1 hm.symm)
   simpa only [map_natCast] using hu.map (algebraMap 𝒪[K] 𝒪[Unramified K])
 
-private theorem primitiveRoots_nonempty_unramified {m : ℕ} [NeZero m]
+private theorem primitiveRoots_nonempty_unramified {m : ℕ}
     (hm : m.Coprime (ringChar 𝓀[K])) : (primitiveRoots m (Unramified K)).Nonempty := by
+  have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
   have := hasEnoughRootsOfUnity_algebraicClosure_of_coprime_ringChar K hm
   obtain ⟨z, hz⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (AlgebraicClosure K) m
   have hmem := mem_maximalUnramifiedExtension_of_pow_eq_one
@@ -109,16 +110,36 @@ theorem coe_rootsOfUnityReduction_apply_of_algebraMap_eq {m : ℕ}
     (hz.trans (coe_rootsOfUnityEquivAlgebraicClosure_symm_apply hm ζ).symm)
 
 /-- Reduction evaluates as the residue of the integral representative of a root of unity. -/
-theorem coe_rootsOfUnityReduction_apply {m : ℕ} [NeZero m] (hm : m.Coprime (ringChar 𝓀[K]))
+theorem coe_rootsOfUnityReduction_apply {m : ℕ} (hm : m.Coprime (ringChar 𝓀[K]))
     (ζ : rootsOfUnity m (AlgebraicClosure K)) :
     ((rootsOfUnityReduction hm ζ : 𝓀[Unramified K]ˣ) : 𝓀[Unramified K]) =
+      letI : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
       residue 𝒪[Unramified K]
         ((rootsOfUnityMulEquiv 𝒪[Unramified K] (Unramified K) m).symm
           ((rootsOfUnityEquivAlgebraicClosure hm).symm ζ) : 𝒪[Unramified K]ˣ) := by
+  have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
   unfold rootsOfUnityReduction
   rw [MulEquiv.trans_apply, Valued.coe_rootsOfUnityResidueEquiv_apply]
   -- The local valued structure uses the valuation of the existing valuative relation.
   rfl
+
+/-- Reduction of a prime-to-residue-characteristic root of unity commutes with the power
+map between divisible orders. -/
+theorem rootsOfUnityReduction_rootsOfUnityPowOfDvd {m n : ℕ}
+    (hm : m.Coprime (ringChar 𝓀[K])) (hn : n.Coprime (ringChar 𝓀[K]))
+    (h : n ∣ m) (ζ : rootsOfUnity m (AlgebraicClosure K)) :
+    rootsOfUnityReduction hn (rootsOfUnityPowOfDvd h ζ) =
+      rootsOfUnityPowOfDvd h (rootsOfUnityReduction hm ζ) := by
+  apply Subtype.ext
+  apply Units.ext
+  rw [coe_rootsOfUnityPowOfDvd_apply, Units.val_pow_eq_pow_val,
+    coe_rootsOfUnityReduction_apply, coe_rootsOfUnityReduction_apply, ← map_pow]
+  congr 1
+  apply IsFractionRing.injective 𝒪[Unramified K] (Unramified K)
+  apply (algebraMap (Unramified K) (AlgebraicClosure K)).injective
+  simp only [map_pow, algebraMap_rootsOfUnityMulEquiv_symm_apply,
+    IntermediateField.algebraMap_apply, coe_rootsOfUnityEquivAlgebraicClosure_symm_apply,
+    coe_rootsOfUnityPowOfDvd_apply, Units.val_pow_eq_pow_val]
 
 /-- Reduction preserves the power relation between divisible levels of the tame Tate module. -/
 theorem coe_rootsOfUnityReduction_proj_pow_div
@@ -128,15 +149,10 @@ theorem coe_rootsOfUnityReduction_proj_pow_div
       𝓀[Unramified K]) ^ ((m : ℕ) / n) =
     ((rootsOfUnityReduction n.property.2 (PrimeToPTateModule.proj n x) : 𝓀[Unramified K]ˣ) :
       𝓀[Unramified K]) := by
-  have : NeZero (m : ℕ) := ⟨m.property.1⟩
-  have : NeZero (n : ℕ) := ⟨n.property.1⟩
-  rw [coe_rootsOfUnityReduction_apply, coe_rootsOfUnityReduction_apply, ← map_pow]
-  congr 1
-  apply IsFractionRing.injective 𝒪[Unramified K] (Unramified K)
-  apply (algebraMap (Unramified K) (AlgebraicClosure K)).injective
-  simp only [map_pow, algebraMap_rootsOfUnityMulEquiv_symm_apply,
-    IntermediateField.algebraMap_apply, coe_rootsOfUnityEquivAlgebraicClosure_symm_apply]
-  simpa only [Units.val_pow_eq_pow_val] using
-    congrArg Units.val (PrimeToPTateModule.proj_pow_div x h)
+  have hproj : rootsOfUnityPowOfDvd h (PrimeToPTateModule.proj m x) =
+      PrimeToPTateModule.proj n x :=
+    Subtype.ext ((coe_rootsOfUnityPowOfDvd_apply h _).trans (PrimeToPTateModule.proj_pow_div x h))
+  rw [← Units.val_pow_eq_pow_val, ← coe_rootsOfUnityPowOfDvd_apply h,
+    ← rootsOfUnityReduction_rootsOfUnityPowOfDvd m.property.2 n.property.2 h, hproj]
 
 end TauCeti.MaxUnramifiedCompletion

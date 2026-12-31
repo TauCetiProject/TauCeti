@@ -364,6 +364,16 @@ theorem natCast_natCard_sub_one_eq_neg_one (R : Type*) [AddGroupWithOne R] [Fini
   rw [Nat.cast_sub Finite.one_lt_card.le, Nat.card_eq_fintype_card, Nat.cast_card_eq_zero,
     Nat.cast_one, zero_sub]
 
+/-- The cardinality minus one of a finite additive group with one is coprime to its
+characteristic. -/
+theorem natCard_sub_one_coprime_char (R : Type*) [AddGroupWithOne R] [Finite R]
+    (p : ℕ) [CharP R p] : (Nat.card R - 1).Coprime p := by
+  let := Fintype.ofFinite R
+  have hdvd : p ∣ Nat.card R := (CharP.cast_eq_zero_iff R p _).1 (by
+    rw [Nat.card_eq_fintype_card, Nat.cast_card_eq_zero])
+  have hcard : 1 ≤ Nat.card R := Nat.card_pos
+  exact ((Nat.coprime_self_sub_left hcard).2 (Nat.coprime_one_left _)).coprime_dvd_right hdvd
+
 /-- **Euler's theorem on an `n`-th root of unity**: if `x ^ n = 1` in a monoid and `q` is prime to
 `n`, then `x ^ q ^ φ(n) = x`, since `q ^ φ(n) ≡ 1 [MOD n]`. -/
 theorem pow_pow_totient_eq_self {M : Type*} [Monoid M] {q n : ℕ} (hq : q.Coprime n) {x : M}

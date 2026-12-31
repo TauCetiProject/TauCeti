@@ -9,7 +9,9 @@ public import TauCeti.NumberTheory.LocalField.Tame.Quotient
 public import TauCeti.NumberTheory.LocalField.Unramified.RootsOfUnity
 public import TauCeti.RingTheory.Henselian.Teichmuller.Basic
 import Mathlib.FieldTheory.Finite.GaloisField
+import TauCeti.Algebra.CharP.Frobenius.Basic
 import TauCeti.FieldTheory.Finite.Card
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # Fundamental characters of tame inertia
@@ -53,7 +55,7 @@ private theorem coprime_fundamentalCharacterLevel (ι : F →+* 𝓀[Unramified 
   have : CharP 𝓀[Unramified K] (ringChar 𝓀[K]) :=
     charP_of_injective_algebraMap' 𝓀[K] _
   have : CharP F (ringChar 𝓀[K]) := ι.charP ι.injective _
-  exact FiniteField.card_sub_one_coprime_char F (ringChar 𝓀[K])
+  exact natCard_sub_one_coprime_char F (ringChar 𝓀[K])
 
 private abbrev fundamentalCharacterLevel (ι : F →+* 𝓀[Unramified K]) :
     {m : ℕ // m ≠ 0 ∧ m.Coprime (ringChar 𝓀[K])} :=
@@ -209,10 +211,8 @@ theorem fundamentalCharacter_comp_iterateFrobenius_pow
     (x : inertiaSubgroup K ⧸ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K)) :
     fundamentalCharacter (ι.comp (iterateFrobenius F p n)) x ^ (p ^ n) =
       fundamentalCharacter ι x := by
-  apply Units.ext
-  simpa only [Units.coe_map, MonoidHom.coe_ofClass, iterateFrobenius_def,
-    Units.val_pow_eq_pow_val] using
-    congrArg Units.val (unitsMap_fundamentalCharacter_comp ι (iterateFrobenius F p n) x)
+  simpa only [map_iterateFrobenius_unit_eq_pow] using
+    unitsMap_fundamentalCharacter_comp ι (iterateFrobenius F p n) x
 
 variable {R : Type*} [CommRing R] [HenselianLocalRing R]
 

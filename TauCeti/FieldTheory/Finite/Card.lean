@@ -10,7 +10,6 @@ import Mathlib.Algebra.CharP.CharAndCard
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Algebra.Group.Pow
-import TauCeti.Data.Nat.GCD
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -82,14 +81,6 @@ theorem charP_of_natCard_eq_prime_pow {R : Type*} [CommRing R] [IsDomain R] {p f
   exact charP_of_card_eq_prime_pow (Fintype.card_eq_nat_card.trans hR)
 
 variable {F : Type*} [Field F] [Finite F]
-
-/-- The order of the unit group of a finite field is prime to the field's characteristic. -/
-theorem card_sub_one_coprime_char (F : Type*) [Field F] [Finite F] (p : ℕ) [CharP F p] :
-    (Nat.card F - 1).Coprime p := by
-  let := Fintype.ofFinite F
-  obtain ⟨n, hp, hn⟩ := FiniteField.card F p
-  rw [Nat.card_eq_fintype_card, hn]
-  exact (Nat.coprime_pow_sub_one hp.ne_zero n.ne_zero).symm
 
 /-- The cardinality of a finite field in which some element is not a square is odd, since in
 characteristic two every element is a square. -/
