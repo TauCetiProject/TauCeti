@@ -118,7 +118,11 @@ Then, with `u_f = q ^ (-deg f)`,
 `∑_n |GLₙ|⁻¹ (∑_M ∏_f t_f ^ v_f(χ_M)) xⁿ = ∏_f U_{u_f}(u_f t_f x ^ deg f)`,
 
 where `U_u(y) = ∑_k yᵏ / (u; u)_k` is `TauCeti.qPochhammerInvSeries`. The product converges
-coefficientwise for every topology on `A`. -/
+coefficientwise for every topology on `A`.
+
+`Module.End.hasProd_cycleIndex_pow` states the same product with the orbit-type `cycleIndex` of the
+spaces `Fⁿ` at the weights `t_f ^ |μ|`; this theorem is phrased with characteristic-polynomial
+multiplicities. -/
 theorem hasProd_mk_finsum_finprod_pow_multiplicity_charpoly :
     HasProd (fun f : MonicIrreducible F ↦
         expand f.val.natDegree f.property.2.natDegree_pos.ne'

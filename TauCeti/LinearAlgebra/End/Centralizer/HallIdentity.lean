@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.End.Centralizer.Count
 public import TauCeti.RingTheory.QCalculus.Series
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.PowerSeries
 import TauCeti.FieldTheory.Finite.Irreducible
-import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.AdjoinRoot.Card
 import TauCeti.RingTheory.DedekindDomain.HallIdentity
 import TauCeti.RingTheory.Polynomial.HallIdentity
@@ -75,12 +74,6 @@ private theorem centralizerCount_eq_natCard_linearEquiv_pi_toList (f : MonicIrre
   f.centralizerCount_eq_natCard_linearEquiv_pi ⟨k, μ⟩ _ <| by
     rw [Fin.univ_val_map, List.ofFn_get, Multiset.coe_toList]
 
-/-- The residue field `F[X] ⧸ (f)` has `q ^ deg f` elements. -/
-private theorem natCard_quotient_span (f : MonicIrreducible F) :
-    Nat.card (F[X] ⧸ Ideal.span {f.val}) = Nat.card F ^ f.val.natDegree :=
-  (Nat.card_congr (Polynomial.quotientSpanAlgEquivAdjoinRoot f.val).toEquiv).trans
-    (AdjoinRoot.natCard_eq_pow_natDegree_of_monic f.property.1)
-
 variable [Finite F]
 
 /-- **The generating series of the inverse centralizer orders of a primary type.** For a monic
@@ -92,8 +85,10 @@ theorem mk_sum_inv_centralizerCount (f : MonicIrreducible F) :
       rescale ((Nat.card F : ℚ) ^ f.val.natDegree)⁻¹
         (qPochhammerInvSeries ((Nat.card F : ℚ) ^ f.val.natDegree)⁻¹) := by
   have : Finite (F[X] ⧸ Ideal.span {f.val}) := AdjoinRoot.finite_of_ne_zero f.property.1.ne_zero
+  have hQ : Nat.card (F[X] ⧸ Ideal.span {f.val}) = Nat.card F ^ f.val.natDegree :=
+    AdjoinRoot.natCard_eq_pow_natDegree_of_monic f.property.1
   simp only [centralizerCount_eq_natCard_linearEquiv_pi_toList]
-  rw [f.property.2.mk_sum_inv_natCard_linearEquiv, natCard_quotient_span, Nat.cast_pow]
+  rw [f.property.2.mk_sum_inv_natCard_linearEquiv, hQ, Nat.cast_pow]
 
 /-- **The sum of the inverse centralizer orders of a primary type**, as a quotient of
 `q`-Pochhammer symbols: for a monic irreducible polynomial `f` of degree `d` over a field with `q`

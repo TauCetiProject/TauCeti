@@ -20,6 +20,7 @@ import TauCeti.LinearAlgebra.End.Centralizer.HallIdentity
 import TauCeti.LinearAlgebra.End.OrbitType.Charpoly
 import TauCeti.LinearAlgebra.End.OrbitType.Realization
 import TauCeti.RingTheory.Polynomial.Monic.CycleIndex
+import TauCeti.RingTheory.Polynomial.Monic.QPochhammer
 
 /-!
 # The cycle index of the matrix algebra over a finite field
@@ -342,7 +343,11 @@ commutative `ℚ`-algebra for each monic irreducible polynomial `f`. For the wei
 `t f μ = t f ^ |μ|`, the generating function of the cycle indices of the spaces `Kⁿ` is the product,
 over the monic irreducible polynomials `f` of degree `d`, of the series `U_u(u t_f Xᵈ)` with
 `u = q ^ (-d)`, where `U_u = ∑ₖ Xᵏ / (u; u)ₖ` is the formal reciprocal `u`-Pochhammer series. The
-product converges coefficientwise, for every topology on the algebra. -/
+product converges coefficientwise, for every topology on the algebra.
+
+`TauCeti.hasProd_mk_finsum_finprod_pow_multiplicity_charpoly` states the same product with the
+matrices weighted by `∏_f t_f ^ v_f(χ_M)`, where `v_f(χ_M)` is the multiplicity of `f` in the
+characteristic polynomial; this theorem is phrased with the orbit-type `cycleIndex`. -/
 theorem hasProd_cycleIndex_pow [TopologicalSpace A] (t : MonicIrreducible K → A) :
     HasProd
       (fun f : MonicIrreducible K ↦ PowerSeries.expand f.val.natDegree
@@ -355,19 +360,15 @@ theorem hasProd_cycleIndex_pow [TopologicalSpace A] (t : MonicIrreducible K → 
   funext f
   -- The factor of `f` is `∑ₖ (∑_{μ ⊢ k} 1 / c_f(μ)) t_f ^ k X ^ (d k)`, and the inner sum is
   -- `uᵏ / (u; u)ₖ`.
-  have hu (n : ℕ) : IsUnit (1 - ((Nat.card K : ℚ) ^ f.val.natDegree)⁻¹ ^ (n + 1)) := by
-    rw [isUnit_iff_ne_zero, sub_ne_zero, ne_comm, inv_pow, inv_ne_one, ← pow_mul, ← Nat.cast_pow,
-      Nat.cast_ne_one]
-    exact (Nat.one_lt_pow (mul_ne_zero f.property.2.natDegree_pos.ne' n.succ_ne_zero)
-      Finite.one_lt_card).ne'
+  have hu := TauCeti.isUnit_one_sub_inv_natCard_pow_pow K (K := ℚ) f.property.2.natDegree_pos.ne'
   ext m
   rw [PowerSeries.coeff_mk, PowerSeries.coeff_expand]
   split_ifs
   · dsimp only
-    rw [PowerSeries.coeff_rescale, ← TauCeti.map_qPochhammerInvSeries _ hu, PowerSeries.coeff_map,
-      TauCeti.coeff_qPochhammerInvSeries, ← Finset.sum_smul,
-      f.sum_inv_centralizerCount_eq_qPochhammer, Algebra.smul_def, Ring.inverse_eq_inv',
-      div_eq_mul_inv, map_mul, map_pow, mul_pow]
+    rw [← TauCeti.map_qPochhammerInvSeries _ hu, ← Finset.sum_smul,
+      f.sum_inv_centralizerCount_eq_qPochhammer]
+    simp only [PowerSeries.coeff_rescale, PowerSeries.coeff_map, TauCeti.coeff_qPochhammerInvSeries,
+      Ring.inverse_eq_inv', Algebra.smul_def, div_eq_mul_inv, map_mul, map_pow, mul_pow]
     ring
   · rfl
 
@@ -376,7 +377,9 @@ product** (Stanley, Corollary 1.10.10). Let `K` be a finite field with `q` eleme
 field of characteristic zero with `‖q⁻¹‖ < 1`, such as `ℝ`, and `t f ∈ 𝕜` for each monic
 irreducible polynomial `f`. For the weights `t f μ = t f ^ |μ|`, the generating function of the
 cycle indices of the spaces `Kⁿ` is `∏ f, ∏_{r ≥ 1} (1 - q ^ (-r d) t_f Xᵈ)⁻¹`, where `d` is the
-degree of `f`; both products converge coefficientwise. The inner factors are indexed by `r - 1`. -/
+degree of `f`; the outer product converges coefficientwise. The inner factors are indexed by
+`r - 1`. The statement records only the outer product: each inner `∏'` converges coefficientwise to
+`U_u(u t_f Xᵈ)` by `TauCeti.hasProd_inv_one_sub_pow_mul_C_mul_X_pow`. -/
 theorem hasProd_tprod_cycleIndex_pow {𝕜 : Type*} [NormedField 𝕜] [CharZero 𝕜]
     (hq : ‖(Nat.card K : 𝕜)⁻¹‖ < 1) (t : MonicIrreducible K → 𝕜) :
     HasProd
