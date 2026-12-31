@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.FiniteEtale
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Sections
 public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.FreeLocus
-import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Descent
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.SurjectiveDescent
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.SourceDescent

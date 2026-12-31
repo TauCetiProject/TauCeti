@@ -96,6 +96,14 @@ noncomputable def xOneQuotient : Scheme.{u} :=
 noncomputable def xOneQuotientToProjectiveJLine : xOneQuotient hN h4 H ⟶ projectiveLine R :=
   (yOneQuotientCoarseModuliData hN h4 H).compactificationToProjectiveJLine
 
+/-- A property of morphisms holds for `X_H ⟶ ℙ¹_j` if and only if it holds for the morphism to
+`ℙ¹_j` from the compactification of the coarse moduli scheme of `[Γ₁(N)]/H`, which is `X_H` by
+definition. So results on compactified coarse moduli schemes apply to `X_H`. -/
+theorem morphismProperty_xOneQuotientToProjectiveJLine_iff (W : MorphismProperty Scheme.{u}) :
+    W (xOneQuotientToProjectiveJLine hN h4 H) ↔
+      W (yOneQuotientCoarseModuliData hN h4 H).compactificationToProjectiveJLine :=
+  .rfl
+
 /-- The structure morphism `X_H ⟶ Spec R`. -/
 noncomputable def xOneQuotientToBase : xOneQuotient hN h4 H ⟶ Spec (.of R) :=
   xOneQuotientToProjectiveJLine hN h4 H ≫ (projectiveLine R ↘ Spec (.of R))
