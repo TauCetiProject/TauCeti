@@ -91,6 +91,6 @@ theorem wassersteinEDist_one_bernoulliMeasure_dirac_right {X : Type*} [Measurabl
     eLpNorm_one_eq_lintegral_eNorm hy.aestronglyMeasurable]
   simp only [bernoulliMeasure_def, eNorm_eq_self, lintegral_add_measure, lintegral_smul_measure,
     lintegral_dirac' _ hy, WeakPseudoEMetricSpace.edist_self, smul_zero, add_zero]
-  rfl
+  rw [ENNReal.smul_def, smul_eq_mul]
 
 end TauCeti

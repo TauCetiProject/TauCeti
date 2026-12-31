@@ -60,7 +60,7 @@ section Continuous
 variable [OpensMeasurableSpace X] {ι : Type*} {l : Filter ι}
 
 /-- **Weak convergence of finite measures implies convergence in MMD**, for a continuous kernel
-with bounded diagonal. -/
+with bounded diagonal, if the space or the Kolmogorov space is second-countable. -/
 theorem tendsto_mmd_of_tendsto_finiteMeasure {μs : ι → FiniteMeasure X} {μ : FiniteMeasure X}
     (hk : Matrix.PosSemidef k) [SecondCountableTopologyEither X hk.KolmogorovSpace]
     (hkc : Continuous (uncurry k)) (hC : ∀ x, k x x ≤ C)
@@ -70,7 +70,7 @@ theorem tendsto_mmd_of_tendsto_finiteMeasure {μs : ι → FiniteMeasure X} {μ 
     (((hk.continuous_kernelMeanEmbedding_finiteMeasure hkc hC).tendsto μ).comp h)
 
 /-- **Weak convergence of probability measures implies convergence in MMD**, for a continuous
-kernel with bounded diagonal. -/
+kernel with bounded diagonal, if the space or the Kolmogorov space is second-countable. -/
 theorem tendsto_mmd_of_tendsto {μs : ι → ProbabilityMeasure X} {μ : ProbabilityMeasure X}
     (hk : Matrix.PosSemidef k) [SecondCountableTopologyEither X hk.KolmogorovSpace]
     (hkc : Continuous (uncurry k)) (hC : ∀ x, k x x ≤ C)
@@ -85,8 +85,9 @@ section Tight
 variable [T2Space X] [BorelSpace X] {ι : Type*} {l : Filter ι}
   {μs : ι → ProbabilityMeasure X} {μ : ProbabilityMeasure X}
 
-/-- **A tight family that converges in MMD converges weakly**, if the kernel is continuous with
-bounded diagonal and `μ` is the only probability measure with its mean embedding. -/
+/-- **A tight family that converges in MMD converges weakly** on a Hausdorff space, if the kernel is
+continuous with bounded diagonal, the space or the Kolmogorov space is second-countable and `μ` is
+the only probability measure with its mean embedding. -/
 theorem tendsto_of_tendsto_mmd (hk : Matrix.PosSemidef k)
     [SecondCountableTopologyEither X hk.KolmogorovSpace] (hkc : Continuous (uncurry k))
     (hC : ∀ x, k x x ≤ C)
@@ -101,8 +102,9 @@ theorem tendsto_of_tendsto_mmd (hk : Matrix.PosSemidef k)
     (fun ν _ ↦ hinj ν) (.of_forall fun i ↦ subset_closure ⟨i, rfl⟩)
     (tendsto_iff_norm_sub_tendsto_zero.mpr h)
 
-/-- **For tight families, convergence in MMD to `μ` is weak convergence to `μ`**, if the kernel is
-continuous with bounded diagonal and `μ` is the only probability measure with its mean embedding.
+/-- **For tight families, convergence in MMD to `μ` is weak convergence to `μ`** on a Hausdorff
+space, if the kernel is continuous with bounded diagonal, the space or the Kolmogorov space is
+second-countable and `μ` is the only probability measure with its mean embedding.
 This is a criterion at the one measure `μ`. -/
 theorem tendsto_mmd_iff (hk : Matrix.PosSemidef k)
     [SecondCountableTopologyEither X hk.KolmogorovSpace] (hkc : Continuous (uncurry k))

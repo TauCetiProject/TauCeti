@@ -221,6 +221,17 @@ theorem continuous_kolmogorovFeature [TopologicalSpace α] (hK : Matrix.PosSemid
     ring
   simpa only [Real.sqrt_sq (norm_nonneg _), Real.sqrt_zero] using hsq.sqrt
 
+/-- The feature map of a kernel is `L`-Lipschitz if
+`re (k x x) - 2 re (k x y) + re (k y y) ≤ (L d(x, y))²` for all `x` and `y`. -/
+theorem lipschitzWith_kolmogorovFeature {𝕜 α : Type*} [RCLike 𝕜] [PseudoMetricSpace α]
+    {k : α → α → 𝕜} (hk : Matrix.PosSemidef k) {L : NNReal}
+    (h : ∀ x y, RCLike.re (k x x) - 2 * RCLike.re (k x y) + RCLike.re (k y y) ≤
+      (L * dist x y) ^ 2) :
+    LipschitzWith L hk.kolmogorovFeature := by
+  refine LipschitzWith.of_dist_le_mul fun x y ↦ le_of_sq_le_sq ?_ (by positivity)
+  rw [dist_eq_norm, hk.norm_kolmogorovFeature_sub_sq]
+  exact h x y
+
 /-- The canonical feature vectors have dense linear span in the Kolmogorov space.  Thus the
 construction is minimal: it contains no orthogonal summand invisible to the kernel. -/
 theorem kolmogorovFeature_dense (hK : Matrix.PosSemidef K) :
@@ -346,17 +357,6 @@ theorem kolmogorovEquiv_apply {E : Type w} [NormedAddCommGroup E]
   exact kolmogorovIsometry_apply hK φ hφ a
 
 /-! ### Projection onto the kernel sections has the least norm -/
-
-/-- The feature map of a kernel is `L`-Lipschitz if
-`re (k x x) - 2 re (k x y) + re (k y y) ≤ (L d(x, y))²` for all `x` and `y`. -/
-theorem lipschitzWith_kolmogorovFeature {𝕜 α : Type*} [RCLike 𝕜] [PseudoMetricSpace α]
-    {k : α → α → 𝕜} (hk : Matrix.PosSemidef k) {L : NNReal}
-    (h : ∀ x y, RCLike.re (k x x) - 2 * RCLike.re (k x y) + RCLike.re (k y y) ≤
-      (L * dist x y) ^ 2) :
-    LipschitzWith L hk.kolmogorovFeature := by
-  refine LipschitzWith.of_dist_le_mul fun x y ↦ le_of_sq_le_sq ?_ (by positivity)
-  rw [dist_eq_norm, hk.norm_kolmogorovFeature_sub_sq]
-  exact h x y
 
 section MinimalNorm
 
