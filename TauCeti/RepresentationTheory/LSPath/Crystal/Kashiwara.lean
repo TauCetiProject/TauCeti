@@ -13,19 +13,24 @@ import TauCeti.Algebra.Order.Floor.MinMax
 import TauCeti.Data.Set.OptionRestrict
 import TauCeti.RepresentationTheory.LSPath.Concatenation
 import TauCeti.RepresentationTheory.LSPath.PartialInverse
+import TauCeti.RepresentationTheory.LSPath.StraightString
 
 /-!
 # The Kashiwara crystal of piecewise linear paths over a Cartan datum
 
-Let `D` be a Cartan datum, realized in a vector space `V` over an ordered field: an injective map
-`r : X → V` and functionals `Fᵢ` on `V` with `Fᵢ (r x) = ⟨x, hᵢ⟩`. Littelmann's root operators for
-the simple roots make the piecewise linear paths in `V` with endpoint in `r(X)` into a seminormal
-crystal over `D`, with the endpoint as weight. If `h` is the minimum of the height `Fᵢ ∘ π`, then
-`eᵢ` can be applied to `π` exactly `⌊-h⌋` times and `fᵢ` exactly `⌊Fᵢ(π(1)) - h⌋` times.
+Let `D` be a Cartan datum, realized in a vector space `V` over a linearly ordered field with an
+integer floor function: an injective additive homomorphism `r : X →+ V` and linear functionals `Fᵢ`
+on `V` with `Fᵢ (r x) = ⟨x, hᵢ⟩`. Littelmann's root operators for the simple roots make the
+piecewise linear paths in `V` with endpoint in `r(X)` into a seminormal crystal over `D`, with the
+endpoint as weight. If `h` is the minimum of the height `Fᵢ ∘ π`, then `eᵢ` can be applied to `π`
+exactly `⌊-h⌋` times and `fᵢ` exactly `⌊Fᵢ(π(1)) - h⌋` times.
 
 The heights need not be integers. Concatenation always satisfies the formulas for the weight and
 the string functions of a tensor product. It satisfies the formulas for `eᵢ` and `fᵢ` when the
 minimal heights of the two paths differ by an integer, for example when both are integers.
+
+The straight path to `x` has minimal height `min(0, ⟨x, hᵢ⟩)`. If `⟨x, hᵢ⟩ = p ≥ 0`, then
+`fᵢᵖ` carries it to the straight path to `sᵢ x`, and if `⟨x, hᵢ⟩ = -p ≤ 0`, then `eᵢᵖ` does.
 
 For a root datum with a base, `TauCeti.PLPath.normalCrystal` is the corresponding normal crystal, on
 the paths all of whose images under the root operators have integral minimal heights.
@@ -46,6 +51,8 @@ the paths all of whose images under the root operators have integral minimal hei
 * `TauCeti.KashiwaraCrystal.unattach_iterate_path_e`,
   `TauCeti.KashiwaraCrystal.unattach_iterate_path_f`: the powers of `eᵢ` and `fᵢ` are the powers of
   Littelmann's operators.
+* `TauCeti.KashiwaraCrystal.iterate_path_f_latticeStraight`,
+  `TauCeti.KashiwaraCrystal.iterate_path_e_latticeStraight`: whole strings through straight paths.
 
 ## References
 
@@ -59,9 +66,16 @@ namespace TauCeti
 
 open Module
 
-namespace KashiwaraCrystal
-
 open PLPath
+
+/-- If `f (r x)` is the integer `z`, then the minimal height for `f` of the straight path to `r x`
+is `min(0, z)`. -/
+theorem PLPath.minHeight_latticeStraight {X 𝕜 V : Type*} [AddCommGroup X] [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup V] [Module 𝕜 V] {r : X →+ V} {f : Dual 𝕜 V} {x : X}
+    {z : ℤ} (hz : f (r x) = z) : (latticeStraight 𝕜 r x).val.minHeight f = ((min 0 z : ℤ) : 𝕜) := by
+  simp [hz]
+
+namespace KashiwaraCrystal
 
 variable {ι X Y 𝕜 V : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι X Y}
   [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [FloorRing 𝕜] [AddCommGroup V] [Module 𝕜 V]
@@ -131,6 +145,21 @@ theorem path_ε : (path hr hF).ε i π = (⌊-π.val.minHeight (F i)⌋ : ℤ) :
 theorem path_φ :
     (path hr hF).φ i π = (⌊F i π.val.endpoint - π.val.minHeight (F i)⌋ : ℤ) := (rfl)
 
+/-- The constant path has weight `0`. -/
+@[simp]
+theorem path_wt_one : (path hr hF).wt 1 = 0 :=
+  path_wt_eq_iff.2 (by simp)
+
+/-- `εᵢ` of the constant path is `0`. -/
+@[simp]
+theorem path_ε_one : (path hr hF).ε i 1 = 0 := by
+  simp [path_ε]
+
+/-- `φᵢ` of the constant path is `0`. -/
+@[simp]
+theorem path_φ_one : (path hr hF).φ i 1 = 0 := by
+  simp [path_φ]
+
 @[simp]
 theorem path_e_eq_some_iff :
     (path hr hF).e i π = some π' ↔ raise (F i) (r (D.root i)) π.val = some π'.val :=
@@ -169,13 +198,9 @@ the raising operator. -/
 theorem unattach_iterate_path_e (n : ℕ) :
     (Option.iterate ((path hr hF).e i) n π).unattach =
       raiseIter (F i) (r (D.root i)) n π.val := by
-  induction n generalizing π with
-  | zero => simp
-  | succ n ih =>
-    rw [Option.iterate_succ, raiseIter_succ, ← unattach_path_e (hr := hr) (hF := hF)]
-    cases (path hr hF).e i π with
-    | none => simp
-    | some σ => simpa using ih (π := σ)
+  rw [raiseIter_def]
+  exact (Option.iterate_apply_eq_map (ψ := Subtype.val) (fun σ : integralEndpointPaths 𝕜 r =>
+    (unattach_path_e (hr := hr) (hF := hF) (i := i) (π := σ)).symm) n π).symm
 
 /-- Forgetting that endpoints are in the image of `r` turns the powers of `fᵢ` into the powers of
 the lowering operator. -/
@@ -183,13 +208,9 @@ the lowering operator. -/
 theorem unattach_iterate_path_f (n : ℕ) :
     (Option.iterate ((path hr hF).f i) n π).unattach =
       lowerIter (F i) (r (D.root i)) n π.val := by
-  induction n generalizing π with
-  | zero => simp
-  | succ n ih =>
-    rw [Option.iterate_succ, lowerIter_succ, ← unattach_path_f (hr := hr) (hF := hF)]
-    cases (path hr hF).f i π with
-    | none => simp
-    | some σ => simpa using ih (π := σ)
+  rw [lowerIter_def]
+  exact (Option.iterate_apply_eq_map (ψ := Subtype.val) (fun σ : integralEndpointPaths 𝕜 r =>
+    (unattach_path_f (hr := hr) (hF := hF) (i := i) (π := σ)).symm) n π).symm
 
 variable (hr hF) in
 /-- **The crystal of paths is seminormal.** -/
@@ -288,6 +309,49 @@ theorem path_e_mul (h : ∃ n : ℤ, π'.val.minHeight (F i) - π.val.minHeight 
   split_ifs
   · cases (path hr hF).e i π <;> simp
   · cases (path hr hF).e i π' <;> simp
+
+/-! ### Straight paths -/
+
+/-- The straight path to `x` has weight `x`. -/
+@[simp]
+theorem path_wt_latticeStraight (x : X) : (path hr hF).wt (latticeStraight 𝕜 r x) = x :=
+  path_wt_eq_iff.2 (by simp)
+
+/-- `εᵢ` of the straight path to `x` is `max(0, -⟨x, hᵢ⟩)`. -/
+@[simp]
+theorem path_ε_latticeStraight (x : X) :
+    (path hr hF).ε i (latticeStraight 𝕜 r x) = (max 0 (-D.pairing x (D.coroot i)) : ℤ) := by
+  rw [path_ε, minHeight_latticeStraight (hF i x), ← Int.cast_neg, Int.floor_intCast]
+  congr 1
+  omega
+
+/-- `φᵢ` of the straight path to `x` is `max(0, ⟨x, hᵢ⟩)`. -/
+@[simp]
+theorem path_φ_latticeStraight (x : X) :
+    (path hr hF).φ i (latticeStraight 𝕜 r x) = (max 0 (D.pairing x (D.coroot i)) : ℤ) := by
+  rw [KashiwaraCrystal.φ_eq_ε_add, path_ε_latticeStraight, path_wt_latticeStraight,
+    ← WithBot.coe_add]
+  congr 1
+  omega
+
+/-- **Whole strings through straight paths, lowering operators**: if `⟨x, hᵢ⟩ = p` is a natural
+number, then `fᵢᵖ` carries the straight path to `x` to the straight path to `sᵢ x`. -/
+theorem iterate_path_f_latticeStraight {x : X} {p : ℕ} (hp : D.pairing x (D.coroot i) = p) :
+    Option.iterate ((path hr hF).f i) p (latticeStraight 𝕜 r x) =
+      some (latticeStraight 𝕜 r (D.reflection i x)) := by
+  refine Option.map_injective Subtype.val_injective ?_
+  rw [← Option.unattach, unattach_iterate_path_f, val_latticeStraight,
+    lowerIter_straight_of_eq_natCast (apply_root_eq_two hF i) (by simp [hF, hp])]
+  simp [CartanDatum.reflection_apply, hp, Nat.cast_smul_eq_nsmul]
+
+/-- **Whole strings through straight paths, raising operators**: if `⟨x, hᵢ⟩ = -p` for a natural
+number `p`, then `eᵢᵖ` carries the straight path to `x` to the straight path to `sᵢ x`. -/
+theorem iterate_path_e_latticeStraight {x : X} {p : ℕ} (hp : D.pairing x (D.coroot i) = -p) :
+    Option.iterate ((path hr hF).e i) p (latticeStraight 𝕜 r x) =
+      some (latticeStraight 𝕜 r (D.reflection i x)) := by
+  refine (path hr hF).iterate_e_eq_some_iff.2 ?_
+  rw [iterate_path_f_latticeStraight (by rw [D.pairing_reflection_coroot_self, hp, neg_neg]),
+    D.reflection_reflection]
 
 end Path
 
