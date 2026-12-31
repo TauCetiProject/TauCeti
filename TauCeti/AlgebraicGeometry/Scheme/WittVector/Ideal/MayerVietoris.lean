@@ -42,7 +42,10 @@ to zero on `V(I ⊔ J)` is, locally, the sum of one restricting to zero on `V(I)
 to zero on `V(J)`. For the first sequence these are the hypotheses of the abelian-category
 criterion `CategoryTheory.CommSq.shortExact_shortComplex_of_quotients`, which also gives the
 Mayer–Vietoris sequence of structure sheaves
-`AlgebraicGeometry.Scheme.IdealSheafData.shortExact_mayerVietoris`.
+`AlgebraicGeometry.Scheme.IdealSheafData.shortExact_mayerVietoris`. For the second, the first fact
+makes the square of Witt ideal sheaves a pullback
+(`AlgebraicGeometry.Scheme.IdealSheafData.isPullback_wittIdealSheafInclusion`), and the second
+makes `WI ⊞ WJ ⟶ W(I ⊔ J)` an epimorphism.
 
 Rationally, a closed cover of `X` gives a Mayer–Vietoris sequence for `WO_X` itself. In the isogeny
 category, the Serre quotient of sheaves of abelian groups on `X` by the sheaves of bounded torsion,
@@ -264,169 +267,14 @@ theorem commSq_wittIdealSheafInclusion {K : X.IdealSheafData} (hK : K ≤ I ⊓ 
       (wittIdealSheafInclusion p (le_sup_right : J ≤ I ⊔ J)) :=
   ⟨by simp only [wittIdealSheafInclusion_comp]⟩
 
-/-- **The Mayer–Vietoris sequence of Witt ideal sheaves** `W(I ⊓ J) ⟶ WI ⊞ WJ ⟶ W(I ⊔ J)`, whose
-maps are the inclusions, with a sign on `WJ` in the first map: the short complex of the square
-`commSq_wittIdealSheafInclusion` for `K = I ⊓ J`. -/
-@[expose] def wittIdealMayerVietoris : ShortComplex (TopCat.Sheaf AddCommGrpCat.{u} X) :=
-  (commSq_wittIdealSheafInclusion p I J le_rfl).shortComplex
-
-/-- The first term of the Mayer–Vietoris sequence of Witt ideal sheaves is `W(I ⊓ J)`. -/
-@[simp]
-theorem wittIdealMayerVietoris_X₁ :
-    (wittIdealMayerVietoris p I J).X₁ = (I ⊓ J).wittIdealSheaf p :=
-  rfl
-
-/-- The middle term of the Mayer–Vietoris sequence of Witt ideal sheaves is `WI ⊞ WJ`. -/
-@[simp]
-theorem wittIdealMayerVietoris_X₂ :
-    (wittIdealMayerVietoris p I J).X₂ = (I.wittIdealSheaf p ⊞ J.wittIdealSheaf p) :=
-  rfl
-
-/-- The last term of the Mayer–Vietoris sequence of Witt ideal sheaves is `W(I ⊔ J)`. -/
-@[simp]
-theorem wittIdealMayerVietoris_X₃ :
-    (wittIdealMayerVietoris p I J).X₃ = (I ⊔ J).wittIdealSheaf p :=
-  rfl
-
-/-- The first map of the Mayer–Vietoris sequence of Witt ideal sheaves is the lift of the two
-inclusions. -/
-@[simp]
-theorem wittIdealMayerVietoris_f : (wittIdealMayerVietoris p I J).f =
-    biprod.lift (wittIdealSheafInclusion p (inf_le_left : I ⊓ J ≤ I))
-      (-wittIdealSheafInclusion p (inf_le_right : I ⊓ J ≤ J)) :=
-  rfl
-
-/-- The second map of the Mayer–Vietoris sequence of Witt ideal sheaves is the sum of the two
-inclusions. -/
-@[simp]
-theorem wittIdealMayerVietoris_g : (wittIdealMayerVietoris p I J).g =
-    biprod.desc (wittIdealSheafInclusion p (le_sup_left : I ≤ I ⊔ J))
-      (wittIdealSheafInclusion p (le_sup_right : J ≤ I ⊔ J)) :=
-  rfl
-
-/-- The second map of the Mayer–Vietoris sequence of Witt ideal sheaves is an epimorphism: locally,
-a Witt vector with coordinates in `I ⊔ J` is a sum of one with coordinates in `I` and one with
-coordinates in `J`. -/
-private theorem epi_wittIdealMayerVietoris_g : Epi (wittIdealMayerVietoris p I J).g := by
-  dsimp only [wittIdealMayerVietoris_X₂, wittIdealMayerVietoris_X₃, wittIdealMayerVietoris_g]
-  rw [epi_iff_surjective_up_to_refinements]
-  intro A y
-  obtain ⟨A', π, _, c, e, hce⟩ := exists_eq_add_of_comp_wittVectorSheafRestrict_sup_eq_zero p
-    (y ≫ (I ⊔ J).wittIdealSheafι p) (by
-      rw [Category.assoc, wittIdealSheafι_wittVectorSheafRestrict, comp_zero])
-  refine ⟨A', π, inferInstance, biprod.lift c e, ?_⟩
-  rw [← cancel_mono ((I ⊔ J).wittIdealSheafι p), Category.assoc, hce]
-  simp
-
-/-- The Mayer–Vietoris sequence of Witt ideal sheaves is exact in the middle: if Witt vectors with
-coordinates in `I` and in `J` agree, then their coordinates lie in `I ⊓ J`. -/
-private theorem exact_wittIdealMayerVietoris : (wittIdealMayerVietoris p I J).Exact := by
-  rw [ShortComplex.exact_iff_exact_up_to_refinements]
-  dsimp only [wittIdealMayerVietoris_X₁, wittIdealMayerVietoris_X₂, wittIdealMayerVietoris_X₃,
-    wittIdealMayerVietoris_f, wittIdealMayerVietoris_g]
-  intro A x₂ hx₂
-  -- The two components of `x₂`, as maps to `WO_X`, have sum zero.
-  have hdesc : biprod.desc (wittIdealSheafInclusion p (le_sup_left : I ≤ I ⊔ J))
-      (wittIdealSheafInclusion p (le_sup_right : J ≤ I ⊔ J)) ≫ (I ⊔ J).wittIdealSheafι p =
-        biprod.fst ≫ I.wittIdealSheafι p + biprod.snd ≫ J.wittIdealSheafι p := by
-    apply biprod.hom_ext' <;> simp
-  have hsum :
-      x₂ ≫ biprod.fst ≫ I.wittIdealSheafι p + x₂ ≫ biprod.snd ≫ J.wittIdealSheafι p = 0 := by
-    rw [← Preadditive.comp_add, ← hdesc, ← Category.assoc, hx₂]
-    exact zero_comp
-  have hJ : x₂ ≫ biprod.fst ≫ I.wittIdealSheafι p =
-      -(x₂ ≫ biprod.snd ≫ J.wittIdealSheafι p) := eq_neg_of_add_eq_zero_left hsum
-  -- So the first component also has its coordinates in `J`, hence in `I ⊓ J`.
-  obtain ⟨z, hz⟩ : ∃ z : A ⟶ (I ⊓ J).wittIdealSheaf p,
-      z ≫ (I ⊓ J).wittIdealSheafι p = x₂ ≫ biprod.fst ≫ I.wittIdealSheafι p :=
-    let l := KernelFork.IsLimit.lift' ((I ⊓ J).isLimitWittIdealSheafKernelFork p)
-      (x₂ ≫ biprod.fst ≫ I.wittIdealSheafι p) <| by
-        rw [comp_wittVectorSheafRestrict_inf_eq_zero_iff]
-        refine ⟨by simp, ?_⟩
-        rw [hJ, Preadditive.neg_comp]
-        simp
-    ⟨l.val, l.property⟩
-  refine ⟨A, 𝟙 A, inferInstance, z, ?_⟩
-  rw [Category.id_comp]
-  apply biprod.hom_ext
-  · rw [Category.assoc, biprod.lift_fst, ← cancel_mono (I.wittIdealSheafι p), Category.assoc,
-      Category.assoc, wittIdealSheafInclusion_wittIdealSheafι, hz]
-  · rw [Category.assoc, biprod.lift_snd, ← cancel_mono (J.wittIdealSheafι p)]
-    simp only [Category.assoc, Preadditive.neg_comp, Preadditive.comp_neg,
-      wittIdealSheafInclusion_wittIdealSheafι]
-    rw [hz, hJ, neg_neg]
-
-/-- **The Mayer–Vietoris sequence of Witt ideal sheaves is short exact**: for ideal sheaves `I` and
-`J` on a scheme `X`, `0 ⟶ W(I ⊓ J) ⟶ WI ⊞ WJ ⟶ W(I ⊔ J) ⟶ 0` is short exact. -/
-theorem shortExact_wittIdealMayerVietoris : (wittIdealMayerVietoris p I J).ShortExact where
-  mono_f := by
-    dsimp only [wittIdealMayerVietoris_X₁, wittIdealMayerVietoris_X₂, wittIdealMayerVietoris_f]
-    exact mono_of_mono_fac (biprod.lift_fst _ _)
-  epi_g := epi_wittIdealMayerVietoris_g p I J
-  exact := exact_wittIdealMayerVietoris p I J
-
-/-! ### Mayer–Vietoris sequences up to bounded torsion -/
-
-/-- The square of restrictions of Witt vectors from `X` to `V(I)` and `V(J)`, and from these to
-`V(I ⊔ J)`, commutes. -/
-theorem commSq_wittVectorSheafRestrict :
-    CommSq (I.wittVectorSheafRestrict p) (J.wittVectorSheafRestrict p)
-      (pushforwardWittVectorSheafMap p (le_sup_left : I ≤ I ⊔ J))
-      (pushforwardWittVectorSheafMap p (le_sup_right : J ≤ I ⊔ J)) :=
-  ⟨by simp only [wittVectorSheafRestrict_pushforwardWittVectorSheafMap]⟩
-
-/-- The Mayer–Vietoris sequence `WO_X ⟶ ι_* WO_{V(I)} ⊞ ι_* WO_{V(J)} ⟶ ι_* WO_{V(I ⊔ J)}` of
-restrictions of Witt vectors from `X`, with a sign on `ι_* WO_{V(J)}` in the first map: the short
-complex of the square `commSq_wittVectorSheafRestrict`. When `V(I)` and `V(J)` cover `X` it is short
-exact up to bounded torsion (`shortExact_map_wittVectorRestrictMayerVietoris`). -/
-@[expose] def wittVectorRestrictMayerVietoris : ShortComplex (TopCat.Sheaf AddCommGrpCat.{u} X) :=
-  (commSq_wittVectorSheafRestrict p I J).shortComplex
-
-/-- The first term of the restriction Mayer–Vietoris sequence is `WO_X`. -/
-@[simp]
-theorem wittVectorRestrictMayerVietoris_X₁ :
-    (wittVectorRestrictMayerVietoris p I J).X₁ = X.wittVectorAddCommGrpSheaf p :=
-  rfl
-
-/-- The middle term of the restriction Mayer–Vietoris sequence is
-`ι_* WO_{V(I)} ⊞ ι_* WO_{V(J)}`. -/
-@[simp]
-theorem wittVectorRestrictMayerVietoris_X₂ :
-    (wittVectorRestrictMayerVietoris p I J).X₂ =
-      ((TopCat.Sheaf.pushforward _ I.subschemeι.base).obj
-          (I.subscheme.wittVectorAddCommGrpSheaf p) ⊞
-        (TopCat.Sheaf.pushforward _ J.subschemeι.base).obj
-          (J.subscheme.wittVectorAddCommGrpSheaf p)) :=
-  rfl
-
-/-- The last term of the restriction Mayer–Vietoris sequence is `ι_* WO_{V(I ⊔ J)}`. -/
-@[simp]
-theorem wittVectorRestrictMayerVietoris_X₃ :
-    (wittVectorRestrictMayerVietoris p I J).X₃ =
-      (TopCat.Sheaf.pushforward _ (I ⊔ J).subschemeι.base).obj
-        ((I ⊔ J).subscheme.wittVectorAddCommGrpSheaf p) :=
-  rfl
-
-/-- The first map of the restriction Mayer–Vietoris sequence is the lift of the two restrictions
-from `X`. -/
-@[simp]
-theorem wittVectorRestrictMayerVietoris_f : (wittVectorRestrictMayerVietoris p I J).f =
-    biprod.lift (I.wittVectorSheafRestrict p) (-J.wittVectorSheafRestrict p) :=
-  rfl
-
-/-- The second map of the restriction Mayer–Vietoris sequence is the sum of the two restrictions
-to `V(I ⊔ J)`. -/
-@[simp]
-theorem wittVectorRestrictMayerVietoris_g : (wittVectorRestrictMayerVietoris p I J).g =
-    biprod.desc (pushforwardWittVectorSheafMap p (le_sup_left : I ≤ I ⊔ J))
-      (pushforwardWittVectorSheafMap p (le_sup_right : J ≤ I ⊔ J)) :=
-  rfl
-
 /-- The Mayer–Vietoris sequence `WK ⟶ WI ⊞ WJ ⟶ W(I ⊔ J)` of Witt ideal sheaves for an ideal sheaf
 `K ≤ I ⊓ J`, whose maps are the inclusions, with a sign on `WJ` in the first map: the short complex
-of the square `commSq_wittIdealSheafInclusion`. When `WK ⟶ W(I ⊓ J)` is an isomorphism up to
-bounded torsion, for instance when `V(I)` and `V(J)` cover `V(K)` up to a uniform `p`-power, it is
-short exact up to bounded torsion (`shortExact_map_wittIdealInclusionMayerVietoris`). -/
+of the square `commSq_wittIdealSheafInclusion`. For `K = I ⊓ J` it is short exact
+(`shortExact_wittIdealMayerVietoris`). It is short exact up to bounded torsion when
+`WK ⟶ W(I ⊓ J)` is an isomorphism up to bounded torsion
+(`shortExact_map_wittIdealInclusionMayerVietoris`), for instance when `p` vanishes on `X` and a
+uniform `p`-power of every section of `I ⊓ J` lies in `K`
+(`shortExact_map_wittIdealInclusionMayerVietoris_of_pow_mem`). -/
 @[expose] def wittIdealInclusionMayerVietoris {K : X.IdealSheafData} (hK : K ≤ I ⊓ J) :
     ShortComplex (TopCat.Sheaf AddCommGrpCat.{u} X) :=
   (commSq_wittIdealSheafInclusion p I J hK).shortComplex
@@ -468,6 +316,133 @@ theorem wittIdealInclusionMayerVietoris_g {K : X.IdealSheafData} (hK : K ≤ I �
     (wittIdealInclusionMayerVietoris p I J hK).g =
       biprod.desc (wittIdealSheafInclusion p (le_sup_left : I ≤ I ⊔ J))
         (wittIdealSheafInclusion p (le_sup_right : J ≤ I ⊔ J)) :=
+  rfl
+
+/-- The square of inclusions of `W(I ⊓ J)` into `WI` and `WJ`, and of these into `W(I ⊔ J)`, is a
+pullback square: if Witt vectors with coordinates in `I` and in `J` agree, then their coordinates
+lie in `I ⊓ J`. -/
+theorem isPullback_wittIdealSheafInclusion :
+    IsPullback (wittIdealSheafInclusion p (inf_le_left : I ⊓ J ≤ I))
+      (wittIdealSheafInclusion p (inf_le_right : I ⊓ J ≤ J))
+      (wittIdealSheafInclusion p (le_sup_left : I ≤ I ⊔ J))
+      (wittIdealSheafInclusion p (le_sup_right : J ≤ I ⊔ J)) := by
+  -- Sections of `WI` and `WJ` that agree in `W(I ⊔ J)` agree in `WO_X` ...
+  have hι (s : PullbackCone (wittIdealSheafInclusion p (le_sup_left : I ≤ I ⊔ J))
+      (wittIdealSheafInclusion p (le_sup_right : J ≤ I ⊔ J))) :
+      s.fst ≫ I.wittIdealSheafι p = s.snd ≫ J.wittIdealSheafι p := by
+    rw [← wittIdealSheafInclusion_wittIdealSheafι p (le_sup_left : I ≤ I ⊔ J),
+      ← wittIdealSheafInclusion_wittIdealSheafι p (le_sup_right : J ≤ I ⊔ J),
+      reassoc_of% s.condition]
+  -- ... so they are sections of `W(I ⊓ J)`.
+  let lift (s : PullbackCone (wittIdealSheafInclusion p (le_sup_left : I ≤ I ⊔ J))
+      (wittIdealSheafInclusion p (le_sup_right : J ≤ I ⊔ J))) :=
+    KernelFork.IsLimit.lift' ((I ⊓ J).isLimitWittIdealSheafKernelFork p)
+      (s.fst ≫ I.wittIdealSheafι p) <| by
+        rw [comp_wittVectorSheafRestrict_inf_eq_zero_iff]
+        refine ⟨by simp, ?_⟩
+        rw [hι]
+        simp
+  have hlift (s : PullbackCone (wittIdealSheafInclusion p (le_sup_left : I ≤ I ⊔ J))
+      (wittIdealSheafInclusion p (le_sup_right : J ≤ I ⊔ J))) :
+      (lift s).val ≫ (I ⊓ J).wittIdealSheafι p = s.fst ≫ I.wittIdealSheafι p :=
+    (lift s).property
+  refine .of_isLimit' (commSq_wittIdealSheafInclusion p I J le_rfl) <|
+    PullbackCone.IsLimit.mk _ (fun s ↦ (lift s).val) (fun s ↦ ?_) (fun s ↦ ?_)
+      (fun s m hm _ ↦ ?_)
+  · rw [← cancel_mono (I.wittIdealSheafι p), Category.assoc,
+      wittIdealSheafInclusion_wittIdealSheafι, hlift]
+  · rw [← cancel_mono (J.wittIdealSheafι p), Category.assoc,
+      wittIdealSheafInclusion_wittIdealSheafι, hlift, hι]
+  · rw [← cancel_mono ((I ⊓ J).wittIdealSheafι p), hlift, ← hm, Category.assoc,
+      wittIdealSheafInclusion_wittIdealSheafι]
+
+/-- The second map of the Mayer–Vietoris sequence of Witt ideal sheaves is an epimorphism: locally,
+a Witt vector with coordinates in `I ⊔ J` is a sum of one with coordinates in `I` and one with
+coordinates in `J`. -/
+private theorem epi_wittIdealInclusionMayerVietoris_g {K : X.IdealSheafData} (hK : K ≤ I ⊓ J) :
+    Epi (wittIdealInclusionMayerVietoris p I J hK).g := by
+  dsimp only [wittIdealInclusionMayerVietoris_X₂, wittIdealInclusionMayerVietoris_X₃,
+    wittIdealInclusionMayerVietoris_g]
+  rw [epi_iff_surjective_up_to_refinements]
+  intro A y
+  obtain ⟨A', π, _, c, e, hce⟩ := exists_eq_add_of_comp_wittVectorSheafRestrict_sup_eq_zero p
+    (y ≫ (I ⊔ J).wittIdealSheafι p) (by
+      rw [Category.assoc, wittIdealSheafι_wittVectorSheafRestrict, comp_zero])
+  refine ⟨A', π, inferInstance, biprod.lift c e, ?_⟩
+  rw [← cancel_mono ((I ⊔ J).wittIdealSheafι p), Category.assoc, hce]
+  simp
+
+/-- **The Mayer–Vietoris sequence of Witt ideal sheaves is short exact**: for ideal sheaves `I` and
+`J` on a scheme `X`, the inclusions give the short exact sequence
+`0 ⟶ W(I ⊓ J) ⟶ WI ⊞ WJ ⟶ W(I ⊔ J) ⟶ 0`, the sequence `wittIdealInclusionMayerVietoris` for
+`K = I ⊓ J`. -/
+theorem shortExact_wittIdealMayerVietoris :
+    (wittIdealInclusionMayerVietoris p I J le_rfl).ShortExact :=
+  -- The square is a pullback, so its short complex is exact and begins with a monomorphism.
+  have h := (ShortComplex.exact_and_mono_f_iff_of_iso
+    (commSq_wittIdealSheafInclusion p I J le_rfl).shortComplexIsoShortComplex').2
+      ⟨(isPullback_wittIdealSheafInclusion p I J).exact_shortComplex',
+        (isPullback_wittIdealSheafInclusion p I J).mono_shortComplex'_f⟩
+  { exact := h.1, mono_f := h.2, epi_g := epi_wittIdealInclusionMayerVietoris_g p I J le_rfl }
+
+/-! ### Mayer–Vietoris sequences up to bounded torsion -/
+
+/-- The square of restrictions of Witt vectors from `X` to `V(I)` and `V(J)`, and from these to
+`V(I ⊔ J)`, commutes. -/
+theorem commSq_wittVectorSheafRestrict :
+    CommSq (I.wittVectorSheafRestrict p) (J.wittVectorSheafRestrict p)
+      (pushforwardWittVectorSheafMap p (le_sup_left : I ≤ I ⊔ J))
+      (pushforwardWittVectorSheafMap p (le_sup_right : J ≤ I ⊔ J)) :=
+  ⟨by simp only [wittVectorSheafRestrict_pushforwardWittVectorSheafMap]⟩
+
+/-- The Mayer–Vietoris sequence `WO_X ⟶ ι_* WO_{V(I)} ⊞ ι_* WO_{V(J)} ⟶ ι_* WO_{V(I ⊔ J)}` of
+restrictions of Witt vectors from `X`, with a sign on `ι_* WO_{V(J)}` in the first map: the short
+complex of the square `commSq_wittVectorSheafRestrict`. It is short exact up to bounded torsion
+when `WO_X ⟶ WO_{V(I ⊓ J)}` is an isomorphism up to bounded torsion
+(`shortExact_map_wittVectorRestrictMayerVietoris`), for instance when `p` vanishes on a noetherian
+`X` covered by `V(I)` and `V(J)`
+(`shortExact_map_wittVectorRestrictMayerVietoris_of_support_cover`). -/
+@[expose] def wittVectorRestrictMayerVietoris : ShortComplex (TopCat.Sheaf AddCommGrpCat.{u} X) :=
+  (commSq_wittVectorSheafRestrict p I J).shortComplex
+
+/-- The first term of the restriction Mayer–Vietoris sequence is `WO_X`. -/
+@[simp]
+theorem wittVectorRestrictMayerVietoris_X₁ :
+    (wittVectorRestrictMayerVietoris p I J).X₁ = X.wittVectorAddCommGrpSheaf p :=
+  rfl
+
+/-- The middle term of the restriction Mayer–Vietoris sequence is
+`ι_* WO_{V(I)} ⊞ ι_* WO_{V(J)}`. -/
+@[simp]
+theorem wittVectorRestrictMayerVietoris_X₂ :
+    (wittVectorRestrictMayerVietoris p I J).X₂ =
+      ((TopCat.Sheaf.pushforward _ I.subschemeι.base).obj
+          (I.subscheme.wittVectorAddCommGrpSheaf p) ⊞
+        (TopCat.Sheaf.pushforward _ J.subschemeι.base).obj
+          (J.subscheme.wittVectorAddCommGrpSheaf p)) :=
+  rfl
+
+/-- The last term of the restriction Mayer–Vietoris sequence is `ι_* WO_{V(I ⊔ J)}`. -/
+@[simp]
+theorem wittVectorRestrictMayerVietoris_X₃ :
+    (wittVectorRestrictMayerVietoris p I J).X₃ =
+      (TopCat.Sheaf.pushforward _ (I ⊔ J).subschemeι.base).obj
+        ((I ⊔ J).subscheme.wittVectorAddCommGrpSheaf p) :=
+  rfl
+
+/-- The first map of the restriction Mayer–Vietoris sequence is the lift of the two restrictions
+from `X`. -/
+@[simp]
+theorem wittVectorRestrictMayerVietoris_f : (wittVectorRestrictMayerVietoris p I J).f =
+    biprod.lift (I.wittVectorSheafRestrict p) (-J.wittVectorSheafRestrict p) :=
+  rfl
+
+/-- The second map of the restriction Mayer–Vietoris sequence is the sum of the two restrictions
+to `V(I ⊔ J)`. -/
+@[simp]
+theorem wittVectorRestrictMayerVietoris_g : (wittVectorRestrictMayerVietoris p I J).g =
+    biprod.desc (pushforwardWittVectorSheafMap p (le_sup_left : I ≤ I ⊔ J))
+      (pushforwardWittVectorSheafMap p (le_sup_right : J ≤ I ⊔ J)) :=
   rfl
 
 variable {D : Type*} [Category* D] (L : TopCat.Sheaf AddCommGrpCat.{u} X ⥤ D)
@@ -527,8 +502,8 @@ theorem shortExact_map_wittIdealInclusionMayerVietoris {I J K : X.IdealSheafData
     (hK : K ≤ I ⊓ J) (h : (isBoundedTorsion _).isoModSerre (wittIdealSheafInclusion p hK)) :
     ((wittIdealInclusionMayerVietoris p I J hK).map L).ShortExact :=
   shortExact_map_of_isoModSerre _ L
-    (ShortComplex.homMk (S₂ := wittIdealMayerVietoris p I J) (wittIdealSheafInclusion p hK)
-      (𝟙 _) (𝟙 _)
+    (ShortComplex.homMk (S₂ := wittIdealInclusionMayerVietoris p I J le_rfl)
+      (wittIdealSheafInclusion p hK) (𝟙 _) (𝟙 _)
       (by apply biprod.hom_ext <;> simp) (by simp))
     h (isoModSerre_of_isIso _ (𝟙 _)) (isoModSerre_of_isIso _ (𝟙 _))
     (shortExact_wittIdealMayerVietoris p I J)
