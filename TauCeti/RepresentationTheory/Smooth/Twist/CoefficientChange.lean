@@ -62,12 +62,14 @@ variable {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) {ψ : G →* Bˣ} (hψ :
 
 /-- The isomorphism `twistExtendScalarsIso` is the identity on the underlying module. -/
 theorem twistExtendScalarsIso_hom_app_hom_hom_apply :
-    ((twistExtendScalarsIso B hχ hψ h).hom.app V).hom.hom x = x :=
-  (rfl)
+    ((twistExtendScalarsIso B hχ hψ h).hom.app V).hom.hom x = x := by
+  simp only [twistExtendScalarsIso, NatIso.ofComponents_hom_app]
+  exact mkIso_hom_hom_hom_apply _ _ _
 
 /-- The inverse of `twistExtendScalarsIso` is the identity on the underlying module. -/
 theorem twistExtendScalarsIso_inv_app_hom_hom_apply :
-    ((twistExtendScalarsIso B hχ hψ h).inv.app V).hom.hom x = x :=
-  (rfl)
+    ((twistExtendScalarsIso B hχ hψ h).inv.app V).hom.hom x = x := by
+  simp only [twistExtendScalarsIso, NatIso.ofComponents_inv_app]
+  exact mkIso_inv_hom_hom_apply _ _ _
 
 end TauCeti.SmoothRep
