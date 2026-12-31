@@ -188,8 +188,9 @@ theorem IsMaximalTorus.baseChange [IsAlgClosed k] (hI : IsMaximalTorus k H I) (K
   have hclosed (L : Type u) [Field L] [Algebra k L] [IsAlgClosed L] :
       IsMaximalTorus L (CommHopfAlgCat.baseChange (K := L) H)
         (CommHopfAlgCat.baseChangeHopfIdeal (K := L) I) :=
-    (isMaximalTorus_iff _ _ _).mpr ⟨torusCommHopfAlgProperty.quotient_baseChangeHopfIdeal L hI.torus,
-      fun J hJ hJI ↦ le_of_isMaximalTorus_of_isAlgClosed L hI J hJ hJI⟩
+    (isMaximalTorus_iff _ _ _).mpr
+      ⟨torusCommHopfAlgProperty.quotient_baseChangeHopfIdeal L hI.torus,
+        fun J hJ hJI ↦ le_of_isMaximalTorus_of_isAlgClosed L hI J hJ hJI⟩
   -- Then descend from the algebraic closure to `K`.
   exact .of_baseChange ((isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff (E := K)
     (AlgebraicClosure K)).mpr (hclosed (AlgebraicClosure K)))
