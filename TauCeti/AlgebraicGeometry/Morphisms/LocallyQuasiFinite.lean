@@ -57,6 +57,9 @@ of the chart is mapped into a hypersurface.
   the coheight of a point is at most the coheight of its image.
 * `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_le`: the source of a locally quasi-finite
   morphism has dimension at most that of its target.
+* `AlgebraicGeometry.Scheme.Hom.not_subsingleton_image_of_topologicalKrullDim_pos`: the
+  scheme-theoretic image of a locally quasi-finite morphism from a scheme of positive dimension has
+  more than one point.
 * `AlgebraicGeometry.Scheme.Hom.isDominant_of_locallyQuasiFinite_of_topologicalKrullDim_le`:
   if the target is irreducible, its dimension is finite, and the source has dimension at
   least that of the target, the morphism is dominant.
@@ -244,6 +247,16 @@ theorem Scheme.Hom.topologicalKrullDim_le {X Y : Scheme.{u}} (f : X ⟶ Y)
   rw [TauCeti.topologicalKrullDim_eq_iSup_coheight, TauCeti.topologicalKrullDim_eq_iSup_coheight]
   exact iSup_le fun x ↦ (WithBot.coe_le_coe.mpr (f.coheight_le_coheight_apply x)).trans
     (le_iSup (fun y : Y ↦ (Order.coheight y : WithBot ℕ∞)) (f x))
+
+/-- The scheme-theoretic image of a locally quasi-finite morphism `f : X ⟶ Y` from a scheme `X`
+of positive dimension has more than one point. -/
+theorem Scheme.Hom.not_subsingleton_image_of_topologicalKrullDim_pos {X Y : Scheme.{u}}
+    (f : X ⟶ Y) [LocallyQuasiFinite f] (hX : 0 < topologicalKrullDim X) :
+    ¬ Subsingleton f.image := by
+  have : LocallyQuasiFinite (f.toImage ≫ f.imageι) := by rwa [f.toImage_imageι]
+  have := LocallyQuasiFinite.of_comp f.toImage f.imageι
+  exact not_subsingleton_iff_nontrivial.mpr
+    (TauCeti.nontrivial_of_topologicalKrullDim_pos (hX.trans_le f.toImage.topologicalKrullDim_le))
 
 /-- A locally quasi-finite morphism to an irreducible scheme of finite Krull dimension is
 dominant if the source has Krull dimension at least that of the target. -/

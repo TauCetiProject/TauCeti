@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.Birational.KrullDimension
 import TauCeti.AlgebraicGeometry.Cohomology.Cech.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.DimensionOne
+import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Affine
 import TauCeti.AlgebraicGeometry.Cohomology.Spec
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Finite
@@ -50,7 +51,7 @@ Combining those general results with Čech comparison along the affine morphism 
   transferring finiteness from the regular normalization `X^ν` along the long exact sequence shows
   that `dim_k Hⁿ(X, 𝒪_X) < ∞` for all `n` on every proper integral curve `X` over `k` (with no
   smoothness, regularity, perfect-field, or rational-point assumption), and `Hⁿ(X, 𝒪_X) = 0` for
-  `n ≥ 2` is the general vanishing of quasi-coherent cohomology above dimension one
+  `n ≥ 2` is the general vanishing of cohomology above dimension one
   (`Scheme.Modules.subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one`). Registering
   `FiniteDimensional k Hⁿ(X, 𝒪_X)` as an instance makes `X.genus k` available on every
   `X.IsCurveOver k`. Finiteness extends to proper integral schemes of dimension at most one, which
@@ -174,9 +175,6 @@ theorem subsingleton_cohomology_unit_of_two_le_of_isCurveOver [X.IsCurveOver k]
     (n : ℕ) (hn : 2 ≤ n) :
     Subsingleton (Cohomology (SheafOfModules.unit X.ringCatSheaf : X.Modules) n) := by
   have := IsCurveOver.isNoetherian k X
-  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
-  have : (SheafOfModules.unit X.ringCatSheaf).IsQuasicoherent :=
-    AlgebraicGeometry.isQuasicoherent_structureSheaf X
   exact subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one _
     (IsCurveOver.topologicalKrullDim_eq_one k).le n hn
 
@@ -228,7 +226,6 @@ theorem subsingleton_cohomology_trivial_of_topologicalKrullDim_le_one
     [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1) (n : ℕ)
     (hn : 2 ≤ n) : Subsingleton (Cohomology (InvertibleSheaf.trivial X).obj n) := by
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of k))
   exact subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one _ hX n hn
 
 end CurveCohomology

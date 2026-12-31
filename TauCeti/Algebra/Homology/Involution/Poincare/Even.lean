@@ -37,8 +37,9 @@ Forgetting evenness gives a homomorphism to the short symmetric L-group, which i
 `H_T⁰(C₂; M) = 0`, for instance if `2` is a unit of `R`. The symmetrizations of quadratic structures
 are even.
 
-As for the short symmetric L-groups, two even complexes `X` and `Y` have the same class if
-`X ⊕ (-Y)` is the boundary of an even pair; the converse is not proved here.
+Two even complexes `X` and `Y` have the same class if `X ⊕ (-Y)` is the boundary of an even pair.
+For the short symmetric L-groups the converse holds
+(`ShortSymmetricLGroup.mk_eq_mk_iff_exists_boundary_eq`); for even pairs it is not proved here.
 
 ## Main definitions
 
@@ -312,9 +313,10 @@ variable (J n) in
 isometry classes of `n`-dimensional even symmetric Poincaré complexes by the submonoid of boundaries
 of `(n + 1)`-dimensional even symmetric Poincaré pairs. As for
 `TauCeti.ModuleWithInvolution.ShortSymmetricLGroup`, the symmetric structures are Ranicki's if the
-bidual maps of finitely generated projective modules are isomorphisms, and it is not proved here
-that equality in the quotient agrees with his relation, that `X ⊕ (-Y)` is the boundary of an even
-pair. -/
+bidual maps of finitely generated projective modules are isomorphisms. For
+`TauCeti.ModuleWithInvolution.ShortSymmetricLGroup` equality in the quotient is his cobordism
+relation; the analogue here, that `X ⊕ (-Y)` is the boundary of an even pair if `X` and `Y` have the
+same class, is not proved. -/
 def EvenShortSymmetricLGroup : Type (max u (v + 1)) :=
   ((IsometryClass.evenBoundaries J n).comap
     (IsometryClass.evenComplexes J n).subtype).quotientAddCon.Quotient

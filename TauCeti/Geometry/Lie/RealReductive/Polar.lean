@@ -75,6 +75,15 @@ theorem cartanHomeomorph_apply (p : D.fixedSubgroup × D.differential.cartanP) :
   exact (D.model.cartanHomeomorph_apply _).trans
     (congrArg _ (FiniteCartanMatrixModel.coverExp_cartanPEquiv D.map_θ p.2))
 
+omit [T2Space G] in
+include D in
+/-- A Lie group with a Cartan involution is σ-compact, since it is homeomorphic to `K × 𝔭`. -/
+theorem sigmaCompactSpace : SigmaCompactSpace G := by
+  have := I.t2Space_of_lieGroup (G := G) ∞
+  have := isCompact_iff_compactSpace.1 D.isCompact_fixedSubgroup
+  rw [← isSigmaCompact_univ_iff, ← D.cartanHomeomorph.surjective.range_eq]
+  exact isSigmaCompact_range D.cartanHomeomorph.continuous
+
 /-- The Cartan involution sends `k * exp X` to `k * (exp X)⁻¹`, for `k ∈ K` and `X ∈ 𝔭`. -/
 theorem θ_cartanHomeomorph (p : D.fixedSubgroup × D.differential.cartanP) :
     D.θ (D.cartanHomeomorph p) = p.1 * (lieExp (p.2 : LeftInvariantDerivation I G))⁻¹ := by

@@ -182,8 +182,8 @@ private lemma frame_curvature_bounds {G : E [⋀^Fin 2]→L[ℝ] ℝ} {φ β : p
   have hK₁ : 0 ≤ (1 + C) * K + √2 * H / 2 + C := by positivity
   have hK₂ : 0 ≤ (2 + C) * (K + 1) + H := by positivity
   refine ⟨?_, fun u ↦ ?_, ?_⟩
-  · have h := div_mul_abs_one_sub_sub_le_apply_add_apply_add h₀ h₂₃ hQ hkl he hr0 hK hφ hβ hφβ
-      hGeq
+  · have h := div_mul_abs_one_sub_sub_le_apply_add_apply_add h₀ h₂₃ hQ hkl he hr0 hK hφ hβ
+      ((le_add_of_nonneg_right (sq_nonneg _)).trans hφβ) hGeq
     nlinarith [mul_nonneg hC hK]
   · refine (apply_apply_le_of_add_hodgeStar_eq h₀ h₂₃ hQ hkl he hr hφ hβ hβK hGeq hC hGm
       u).trans (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))
@@ -329,8 +329,9 @@ theorem exists_forall_ofReal_mul_sq_le_measure_closedBall_of_frame {K C H L R s�
       (G := positiveHalfSpinors o ρ) (F := positiveHalfSpinors o ρ) (μ := μ) Fact.out hK hC'
       (abs_nonneg C) hK' hR hs₀
   refine ⟨c₀, hc₀, c, hc, ρ₀, hρ₀, fun r hr hrK F G S φ β α b η x₀ hF hdF hFG hSω hS hφc hβc hα
-    hφα hφ hβ hφβ hβK hgrad hη hGeq hGm hx₀ ↦ hdens r hr hrK φ β α b x₀ hφc hβc hα hφα hφβ hβK
-      hgrad (hmono r hr F G S φ β η x₀ hF hdF hFG hSω hS hφc hβc hφ hβ hφβ hβK hη hGeq
+    hφα hφ hβ hφβ hβK hgrad hη hGeq hGm hx₀ ↦ hdens r hr hrK φ β α b x₀ hφc hβc hα hφα
+      (fun x hx ↦ (le_add_of_nonneg_right (sq_nonneg _)).trans (hφβ x hx)) hβK hgrad
+      (hmono r hr F G S φ β η x₀ hF hdF hFG hSω hS hφc hβc hφ hβ hφβ hβK hη hGeq
         fun x hx ↦ (hGm x hx).trans (by gcongr <;> exact le_abs_self C)) hx₀⟩
 
 /-- **Quadratic upper bound for the defect energy in a Darboux chart.** Fix constants

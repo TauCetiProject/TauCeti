@@ -12,7 +12,7 @@ import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 import TauCeti.Geometry.Sphere.LocallyPathConnected
 import TauCeti.Topology.Circle.Extension
-import TauCeti.Topology.FiberBundle.Principal.SectionExtension
+import TauCeti.Topology.FiberBundle.Principal.Section.Extension
 import TauCeti.Topology.FiberBundle.Pullback
 import TauCeti.Topology.FiberBundle.Trivialization
 import TauCeti.Topology.VectorBundle.Associated.Circle.Homotopy

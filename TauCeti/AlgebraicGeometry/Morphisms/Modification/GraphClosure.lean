@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Pullback.Immersion
 
 /-!
 # The graph closure in Chow's lemma
@@ -112,11 +113,8 @@ theorem opensGraph_snd : opensGraph f q U g hg ≫ pullback.snd f q = g :=
   pullback.lift_snd _ _ _
 
 /-- The graph of a morphism defined on an open is an immersion. -/
-instance : IsImmersion (opensGraph f q U g hg) := by
-  have : IsImmersion (opensGraph f q U g hg ≫ pullback.fst f q) := by
-    rw [opensGraph_fst]
-    infer_instance
-  exact IsImmersion.of_comp _ (pullback.fst f q)
+instance : IsImmersion (opensGraph f q U g hg) :=
+  .pullbackLift_left _
 
 /-- The graph of a morphism to a quasi-separated `S`-scheme, defined on an open with
 quasi-compact inclusion, is quasi-compact. -/

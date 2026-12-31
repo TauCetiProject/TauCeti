@@ -35,10 +35,15 @@ bounded by the seminorms along `w` of the right derivatives `R(Yᵢ) a`. Estimat
 derivatives, which pass through a convolution onto its second factor, therefore control the
 fixed-support seminorms.
 
+Inversion `a ↦ a (·⁻¹)` exchanges `L_X` and `R(-X)`, so the continuity of the right differentiations
+also shows that inversion, and with it the involution `a^* g = conj (a g⁻¹)`, is continuous.
+
 ## Main definitions
 
 * `TauCeti.LieTestFunction.FixedSupport.rightDeriv`: right differentiation `R(X)` as a continuous
   linear map on the fixed-support space of a compact set.
+* `TauCeti.LieTestFunction.FixedSupport.inversion`: inversion as a continuous linear map from the
+  fixed-support space of a compact set `C` to that of `C⁻¹`.
 
 ## Main results
 
@@ -54,6 +59,10 @@ fixed-support seminorms.
 * `TauCeti.LieTestFunction.FixedSupport.exists_clm_frameDerivWord_mulInvariantVectorField`:
   iterated right differentiation is continuous on the fixed-support space of a compact set.
 * `TauCeti.LieTestFunction.continuous_rightDeriv`: `R(X)` is continuous for the LF topology.
+* `TauCeti.LieTestFunction.leftDerivWord_inversion_apply`: left differentiation of `a (·⁻¹)` is
+  right differentiation of `a` up to sign.
+* `TauCeti.LieTestFunction.continuous_inversion`, `TauCeti.LieTestFunction.continuous_involution`:
+  inversion and the involution are continuous for the LF topology.
 
 ## References
 
@@ -65,7 +74,7 @@ public section
 noncomputable section
 
 open Function Set TopologicalSpace
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Pointwise
 
 namespace TauCeti
 
@@ -173,6 +182,18 @@ theorem exists_fixedSupportSeminorm_cons_le_rightDeriv {ι : Type*} [Fintype ι]
     Finset.single_le_sum (f := fun j ↦ fixedSupportSeminorm w (rightDeriv (b j) a))
       (fun j _ ↦ apply_nonneg _ _) (Finset.mem_univ i)
 
+/-- **Inversion exchanges left and right differentiation up to sign**: iterated left differentiation
+of `a (·⁻¹)` along `w` is iterated right differentiation of `a` along the word of the negatives,
+evaluated at the inverse. -/
+theorem leftDerivWord_inversion_apply (w : List (GroupLieAlgebra I G))
+    (a : LieTestFunction I G) (g : G) :
+    leftDerivWord w (inversion a) g =
+      frameDerivWord I mulInvariantVectorField (w.map (-·)) a g⁻¹ := by
+  obtain _ | _ := subsingleton_or_finiteDimensional I G
+  · simp [Subsingleton.elim a 0, frameDerivWord_zero]
+  rw [coe_leftDerivWord, funext (inversion_apply a)]
+  simpa [invariantDeriv_def] using congrFun (invariantDeriv_comp_inv a.contMDiff w []) g
+
 variable [FiniteDimensional ℝ E]
 
 namespace FixedSupport
@@ -210,6 +231,34 @@ theorem exists_clm_frameDerivWord_mulInvariantVectorField {C : Set G} (hC : IsCo
     rw [ContinuousLinearMap.comp_apply, inclusion_rightDeriv, coe_rightDeriv, hT,
       frameDerivWord_cons]
 
+/-- **Inversion** `a ↦ a (·⁻¹)`, from the fixed-support space of a compact set `C` to that of `C⁻¹`,
+a continuous linear map: it exchanges left and right differentiation up to sign. -/
+def inversion {C : Set G} (hC : IsCompact C) : FixedSupport I G C →L[ℂ] FixedSupport I G C⁻¹ :=
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  let f : FixedSupport I G C →ₗ[ℂ] FixedSupport I G C⁻¹ :=
+    { toFun a := mk (LieTestFunction.inversion (inclusion I G C a)) <| by
+        rw [tsupport_inversion]
+        exact inv_subset_inv.2 (tsupport_inclusion_subset a)
+      map_add' a b := ext (by simp)
+      map_smul' c a := ext (by simp) }
+  ⟨f, (withSeminorms I G C⁻¹).continuous_of_continuous_comp f fun w ↦ by
+    obtain ⟨T, hT⟩ := exists_clm_frameDerivWord_mulInvariantVectorField hC (w.map (-·))
+    refine (((withSeminorms I G C).continuous_seminorm []).comp T.continuous).congr fun a ↦ ?_
+    -- Both sides are the supremum norm of the derivative `R(-X_w) a`, up to `g ↦ g⁻¹`.
+    have h (g : G) : leftDerivWord w (LieTestFunction.inversion (inclusion I G C a)) g =
+        inclusion I G C (T a) g⁻¹ := by
+      rw [leftDerivWord_inversion_apply, hT]
+    simp only [comp_apply, seminormFamily_apply, Seminorm.comp_apply]
+    refine le_antisymm ((fixedSupportSeminorm_le_iff _ _ (apply_nonneg _ _)).2 fun g ↦ ?_)
+      ((fixedSupportSeminorm_le_iff _ _ (apply_nonneg _ _)).2 fun g ↦ ?_)
+    · simpa [f, h] using norm_leftDerivWord_le w (inclusion I G C⁻¹ (f a)) g⁻¹
+    · simpa [f, h] using norm_leftDerivWord_le [] (inclusion I G C (T a)) g⁻¹⟩
+
+@[simp]
+theorem inclusion_inversion {C : Set G} (hC : IsCompact C) (a : FixedSupport I G C) :
+    inclusion I G C⁻¹ (inversion hC a) = LieTestFunction.inversion (inclusion I G C a) :=
+  inclusion_mk _ _
+
 end FixedSupport
 
 /-- **Right differentiation `R(X)` is continuous for the LF topology.** -/
@@ -217,6 +266,21 @@ theorem continuous_rightDeriv (X : GroupLieAlgebra I G) :
     Continuous (rightDeriv (I := I) (G := G) X) :=
   continuous_of_fixedSupport_lift _ fun C ↦
     ⟨C, FixedSupport.rightDeriv C.isCompact X, FixedSupport.inclusion_rightDeriv C.isCompact X⟩
+
+omit [FiniteDimensional ℝ E] in
+/-- **Inversion is continuous for the LF topology.** -/
+theorem continuous_inversion : Continuous (inversion (I := I) (G := G)) := by
+  obtain _ | _ := subsingleton_or_finiteDimensional I G
+  · exact continuous_of_const fun _ _ ↦ Subsingleton.elim _ _
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  exact continuous_of_fixedSupport_lift _ fun C ↦
+    ⟨⟨(C : Set G)⁻¹, C.isCompact.inv⟩, FixedSupport.inversion C.isCompact,
+      FixedSupport.inclusion_inversion C.isCompact⟩
+
+omit [FiniteDimensional ℝ E] in
+/-- **The involution `a^* g = conj (a g⁻¹)` is continuous for the LF topology.** -/
+theorem continuous_involution : Continuous (involution (I := I) (G := G)) :=
+  (continuous_conj.comp continuous_inversion).congr fun a ↦ (involution_eq_conj_inversion a).symm
 
 end LieTestFunction
 

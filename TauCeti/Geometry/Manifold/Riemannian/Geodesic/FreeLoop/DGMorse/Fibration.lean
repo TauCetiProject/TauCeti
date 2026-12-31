@@ -24,19 +24,21 @@ This file takes as input a DG Morse datum `D` on the part of the carrier over an
 components of `𝓛M`, whose Morse function has the carrier as a strict sublevel. The evaluation of `D`
 sends the critical points to `γ₀` and is homotopic to the closed broken geodesic map, so such a
 datum can exist only when the broken geodesics through its critical points lie in the path
-component of `γ₀`. Over a ring whose only unit is `1`, and for each map `p : Z → 𝓛M`, for instance
-an evaluation fibration over `𝓛M`, this file identifies the DG Morse homology of `D` with
+component of `γ₀`. For cell chains of `D` (`TauCeti.DGMorseRegionDatum.CellChains`), over any
+commutative ring, and for each map `p : Z → 𝓛M`, for instance an evaluation fibration over `𝓛M`,
+this file proves that the fibration comparison of `D` identifies the DG Morse homology of `D` with
 coefficients in the DG local system of `p` with the homology of the homotopy pullback of `p` to the
-approximation. The DG Morse homology of `𝓛M` is a colimit over the approximations, so this is the
-fibration theorem at each of its stages whose Morse function has the carrier as a strict sublevel.
+approximation. The DG Morse homology of `𝓛M` is a colimit over
+the approximations, so this is the fibration theorem at each of its stages whose Morse function has
+the carrier as a strict sublevel.
 
 ## Main results
 
-* `TauCeti.Manifold.nonempty_homology_complexFunctor_fibrationLocalSystem_iso_freeLoopRegion`: for a
-  cut-off `c` with `√(2c) < r`, and over a ring whose only unit is `1`, the DG Morse homology of a
-  finite approximation of `𝓛M`, for a DG Morse datum whose Morse function has the energy carrier
-  `{E < c}` as a strict sublevel, with coefficients in the DG local system of a map over `𝓛M`, is
-  the homology of the homotopy pullback.
+* `TauCeti.Manifold.isIso_fibrationHomologyMap_freeLoopRegion`: for a cut-off `c` with `√(2c) < r`,
+  the fibration comparison (`TauCeti.DGMorseRegionDatum.CellChains.fibrationHomologyMap`), for any
+  cell chains, of a DG Morse datum on a finite approximation of `𝓛M`, whose Morse function has the
+  energy carrier `{E < c}` as a strict sublevel, is an isomorphism from the DG Morse homology with
+  coefficients in the DG local system of a map over `𝓛M` to the homology of the homotopy pullback.
 
 ## References
 
@@ -61,28 +63,27 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] [CompactSpace M] {r : ℝ}
-  (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r)) {k : Type} [CommRing k] [Subsingleton kˣ]
+  (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r)) {k : Type} [CommRing k]
 
 open Classical in
 /-- **The fibration theorem on a finite approximation of the free loop space.** Let `c` be a
 cut-off with `√(2c) < r`, where every tangent ball of radius `r` is a normal domain. Let `S` be a
 union of path components of `𝓛M`, and `D` a DG Morse datum on the part of the energy carrier
 `{E < c}` over `S`, whose Morse function has the energy carrier as strict sublevel at some level.
-Over a ring whose only unit is `1`, the DG Morse homology of `D` with coefficients in the DG local
-system of a map `p : Z → 𝓛M` is the homology of the homotopy pullback of `p` and the evaluation map
-of `D`, which is homotopic to the closed broken geodesic map. -/
-theorem nonempty_homology_complexFunctor_fibrationLocalSystem_iso_freeLoopRegion {c : ℝ}
+For all cell chains `Γ` of `D`, the fibration comparison of `D` is an isomorphism from the DG
+Morse homology of `D` with coefficients in the DG local system of a map `p : Z → 𝓛M` to the homology
+of the homotopy pullback of `p` and the evaluation map of `D`, which is homotopic to the closed
+broken geodesic map. -/
+theorem isIso_fibrationHomologyMap_freeLoopRegion {c : ℝ}
     (hc : √(2 * c) < r) {n : ℕ} {S : Set (MooreFreeLoopSpace M)}
     (hS : ∀ γ ∈ S, pathComponent γ ⊆ S) {γ₀ : MooreFreeLoopSpace M}
     (D : DGMorseRegionDatum (Fin (n + 1) → E) (freeLoopRegionMap hr hc n S) γ₀ k) {b : ℝ}
     (hD : {q | D.morseFunction q < b} =
       (BoundarylessModel.homeomorph _ _).symm ⁻¹' cyclicDiscreteEnergyStrictSublevel 1 c)
-    {Z : Type} [TopologicalSpace Z] (p : C(Z, MooreFreeLoopSpace M)) (m : ℕ) :
-    Nonempty ((D.complexFunctor.obj (fibrationLocalSystem k p γ₀)).homology (-m) ≅
-      ((normalizedCubicalChainComplex k).obj
-        (TopCat.of (MooreReplacementPullback p D.eval))).homology m) :=
-  D.nonempty_homology_complexFunctor_fibrationLocalSystem_iso
-    (hD ▸ fun _ hq ↦ ((mem_freeLoopRegion hr hc).1 hq).choose)
-    (fun _ hq _ hq' ↦ mem_freeLoopRegion_of_joinedIn hr hc hS (hD ▸ hq') hq) p m
+    (Γ : D.CellChains) {Z : Type} [TopologicalSpace Z] (p : C(Z, MooreFreeLoopSpace M)) (m : ℕ) :
+    IsIso (Γ.fibrationHomologyMap p m) :=
+  Γ.isIso_fibrationHomologyMap (DGMorseRegionDatum.isSublevelRegion_iff.2
+    ⟨b, hD ▸ fun _ hq ↦ ((mem_freeLoopRegion hr hc).1 hq).choose,
+      fun _ hq _ hq' ↦ mem_freeLoopRegion_of_joinedIn hr hc hS (hD ▸ hq') hq⟩) p m
 
 end TauCeti.Manifold
