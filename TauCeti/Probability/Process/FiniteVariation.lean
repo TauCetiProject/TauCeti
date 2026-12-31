@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.LocalProperty
 public import TauCeti.Probability.Process.Variation
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.Topology.EMetricSpace.BoundedVariation.RightContinuous
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Processes of finite variation
@@ -21,6 +22,8 @@ variation on every closed interval `[a, b]`. The condition is imposed on every p
 every one, so that it is preserved by operations on paths without any measurability. Together
 with adaptedness, it defines the class `𝒱` of adapted processes of finite variation: the
 finite-variation parts of semimartingales, and the integrators of the pathwise Stieltjes integral.
+The processes of integrable and of locally integrable variation are defined in
+`TauCeti.Probability.Process.IntegrableVariation`.
 
 This file gives the basic API of the class. Unless stated otherwise, the results hold for values in
 a `WeakPseudoEMetricSpace` and any topology on the index order.
@@ -32,7 +35,9 @@ a `WeakPseudoEMetricSpace` and any topology on the index order.
   pseudometric space has finite variation (`TauCeti.hasFiniteVariation_of_locallyFiniteOrder`).
 * *Paths.* For the order topology on the index and values in a complete extended pseudometric
   space, the paths of a process of finite variation are càdlàg
-  (`TauCeti.HasFiniteVariation.isCadlag`).
+  (`TauCeti.HasFiniteVariation.isCadlag`). When the index has a least element, they have bounded
+  variation on every initial segment `(-∞, t]`
+  (`TauCeti.HasFiniteVariation.boundedVariationOn_Iic`).
 * *Operations.* For values in extended pseudometric spaces, the class is preserved by composition
   with Lipschitz maps (`LipschitzWith.comp_hasFiniteVariation`), in particular by continuous linear
   maps between seminormed spaces (`TauCeti.HasFiniteVariation.continuousLinearMap_comp`) and by
@@ -105,8 +110,7 @@ variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [TopologicalSp
 @[simp]
 theorem hasFiniteVariation_const_fun (Y : Ω → E) : HasFiniteVariation (fun _ : ι ↦ Y) where
   isRightContinuous _ := IsRightContinuous.const
-  locallyBoundedVariationOn _ _ _ _ _ := by
-    simp [BoundedVariationOn, eVariationOn.constant_on]
+  locallyBoundedVariationOn _ _ _ _ _ := by simp [BoundedVariationOn]
 
 /-- A constant process has finite variation. It is not a `simp` lemma, because `simp` proves it
 with `hasFiniteVariation_const_fun`. -/
@@ -129,12 +133,10 @@ pseudometric space has finite variation: the topology is discrete, and a closed 
 Finite distances are needed: in an extended metric space, a path jumping between two points at
 infinite distance has infinite variation. -/
 theorem hasFiniteVariation_of_locallyFiniteOrder {F : Type*} [PseudoMetricSpace F]
-    [OrderTopology ι] [LocallyFiniteOrder ι] (X : ι → Ω → F) : HasFiniteVariation X := by
-  let := LinearLocallyFiniteOrder.succOrder ι
-  let := LinearLocallyFiniteOrder.predOrder ι
-  have : DiscreteTopology ι := DiscreteTopology.of_predOrder_succOrder
-  exact ⟨fun ω ↦ continuous_of_discreteTopology.isRightContinuous, fun ω a b _ _ ↦ by
-    simpa only [univ_inter] using BoundedVariationOn.of_finite (X · ω) (Icc a b)⟩
+    [OrderTopology ι] [LocallyFiniteOrder ι] (X : ι → Ω → F) : HasFiniteVariation X where
+  isRightContinuous _ := (isCadlag_of_locallyFiniteOrder _).isRightContinuous
+  locallyBoundedVariationOn ω a b _ _ := by
+    simpa only [univ_inter] using BoundedVariationOn.of_finite (X · ω) (Icc a b)
 
 end Examples
 
@@ -148,6 +150,19 @@ theorem HasFiniteVariation.isCadlag (hX : HasFiniteVariation X) (ω : Ω) : IsCa
   (hX.locallyBoundedVariationOn ω).isCadlag (hX.isRightContinuous ω)
 
 end Paths
+
+section Iic
+
+variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [TopologicalSpace E]
+  [WeakPseudoEMetricSpace E] {X : ι → Ω → E}
+
+/-- When the index has a least element, the paths of a process of finite variation have bounded
+variation on every `(-∞, t]`. -/
+theorem HasFiniteVariation.boundedVariationOn_Iic (hX : HasFiniteVariation X) (ω : Ω) (t : ι) :
+    BoundedVariationOn (X · ω) (Iic t) := by
+  simpa [Icc_bot] using hX.locallyBoundedVariationOn ω ⊥ t (mem_univ _) (mem_univ _)
+
+end Iic
 
 section Lipschitz
 

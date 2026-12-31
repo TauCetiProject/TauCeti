@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Lie.RealReductive.Basic
 public import TauCeti.Geometry.Lie.Adjoint.InvariantForm
+public import Mathlib.Algebra.Lie.Killing
 import TauCeti.Geometry.Lie.Adjoint.LieMap
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 
 /-!
@@ -36,6 +38,8 @@ these conditions. The form `B_θ` is an instance of `LieEquiv.twistedForm`.
 ## Main definitions
 
 * `TauCeti.Lie.ReductiveCartanDatum`: a Cartan involution datum with a compatible form `B`.
+* `TauCeti.Lie.ReductiveCartanDatum.ofKillingForm`: the datum given by the Killing form, if the Lie
+  algebra is semisimple.
 * `TauCeti.Lie.ReductiveCartanDatum.innerForm`: the form `B_θ (X, Y) = -B (X, dθ Y)`.
 
 ## Main results
@@ -114,6 +118,35 @@ theorem ext {D D' : ReductiveCartanDatum I G}
   cases hB
   rfl
 
+/-- **The Killing form as a compatible form**: a Cartan involution datum of a Lie group with
+semisimple Lie algebra, together with the Killing form, is a reductive Cartan datum. It is an
+abbreviation so that the spaces attached to it, such as `G ⧸ K`, are those of `D`. -/
+abbrev ofKillingForm [LieAlgebra.IsSemisimple ℝ (LeftInvariantDerivation I G)]
+    (D : CartanInvolution I G) : ReductiveCartanDatum I G where
+  toCartanInvolution := D
+  form := killingForm ℝ (LeftInvariantDerivation I G)
+  isSymm_form := ⟨LieModule.traceForm_comm ℝ _ _⟩
+  form_Ad g := LieAlgebra.killingForm_of_equiv_apply (Ad (I := I) g)
+  form_differential := LieAlgebra.killingForm_of_equiv_apply D.differential
+  form_apply_self_neg_of_mem_fixedSubalgebra :=
+    D.isCartanInvolution_differential.killingForm_apply_self_neg_of_mem_fixedSubalgebra
+  form_apply_self_pos_of_mem_cartanP :=
+    D.isCartanInvolution_differential.killingForm_apply_self_pos_of_mem_cartanP
+
+/-- Forgetting the Killing form gives the Cartan involution datum. -/
+@[simp]
+theorem toCartanInvolution_ofKillingForm
+    [LieAlgebra.IsSemisimple ℝ (LeftInvariantDerivation I G)] (D : CartanInvolution I G) :
+    (ofKillingForm D).toCartanInvolution = D :=
+  (rfl)
+
+/-- The form of `ofKillingForm` is the Killing form. -/
+@[simp]
+theorem form_ofKillingForm [LieAlgebra.IsSemisimple ℝ (LeftInvariantDerivation I G)]
+    (D : CartanInvolution I G) :
+    (ofKillingForm D).form = killingForm ℝ (LeftInvariantDerivation I G) :=
+  (rfl)
+
 /-- `𝔨` and `𝔭` are orthogonal for `B`. -/
 theorem form_eq_zero_of_mem_fixedSubalgebra_of_mem_cartanP {X Y : LeftInvariantDerivation I G}
     (hX : X ∈ D.differential.toLieHom.fixedSubalgebra) (hY : Y ∈ D.differential.cartanP) :
@@ -182,6 +215,10 @@ theorem posDef_innerForm : D.innerForm.toQuadraticMap.PosDef :=
   LieEquiv.posDef_twistedForm D.involutive_differential D.form_differential
     (fun _ ↦ D.form_apply_self_neg_of_mem_fixedSubalgebra)
     fun _ ↦ D.form_apply_self_pos_of_mem_cartanP
+
+/-- `B_θ` is nondegenerate. -/
+theorem nondegenerate_innerForm : D.innerForm.Nondegenerate :=
+  LinearMap.BilinForm.nondegenerate_of_anisotropic _ D.posDef_innerForm.anisotropic
 
 /-- **`B` is nondegenerate.** -/
 theorem nondegenerate_form : D.form.Nondegenerate :=

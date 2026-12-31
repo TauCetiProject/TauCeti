@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Convex.FiniteMean
 public import TauCeti.Probability.Distributions.Uniform.Basic
-import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -68,7 +67,11 @@ open scoped RealInnerProductSpace
 
 namespace TauCeti
 
-variable {ι E : Type*} [Fintype ι] [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable {ι E : Type*} [Fintype ι]
+
+section Inner
+
+variable [Inner ℝ E]
 
 /-- The **random Fourier feature kernel** `D⁻¹ ∑ⱼ 2 cos (⟪ωⱼ, x⟫ + bⱼ) cos (⟪ωⱼ, y⟫ + bⱼ)` of the
 `D` pairs `s j = (ωⱼ, bⱼ)` of a frequency and a phase. It is `0` if there are no pairs. -/
@@ -103,6 +106,21 @@ theorem abs_rffKernel_le_two (s : ι → E × ℝ) (x y : E) : |rffKernel s x y|
   exact (Finset.abs_expect_le _ _).trans
     (Finset.expect_le Finset.univ_nonempty fun j _ ↦ abs_two_mul_cos_mul_cos_le _ _)
 
+/-- **The random Fourier feature kernel is positive semidefinite**, as a nonnegative multiple of the
+Gram kernel of the feature vectors `(cos (⟪ωⱼ, x⟫ + bⱼ))ⱼ`. -/
+theorem posSemidef_rffKernel (s : ι → E × ℝ) : Matrix.PosSemidef (rffKernel s) := by
+  have h : rffKernel s = (Fintype.card ι : ℝ)⁻¹ • (2 : ℝ) • Matrix.gram ℝ fun x : E ↦
+      WithLp.toLp 2 fun j ↦ cos (⟪(s j).1, x⟫ + (s j).2) := by
+    ext x y
+    simp [rffKernel_eq_inv_mul_sum, Matrix.gram_apply, PiLp.inner_apply, Finset.mul_sum, mul_assoc,
+      mul_comm]
+  rw [h]
+  exact ((Matrix.posSemidef_gram ℝ _).smul zero_le_two).smul (by positivity)
+
+end Inner
+
+variable [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
+
 /-- The random Fourier feature kernel is continuous. -/
 theorem continuous_rffKernel (s : ι → E × ℝ) : Continuous (uncurry (rffKernel s)) := by
   simp only [uncurry_def, rffKernel_eq_inv_mul_sum]
@@ -129,17 +147,6 @@ theorem abs_rffKernel_sub_rffKernel_le (s : ι → E × ℝ) (x y x' y' : E) :
   refine ((Finset.abs_expect_le _ _).trans (Finset.expect_le_expect fun j _ ↦ hj j)).trans_eq ?_
   rw [← Finset.expect_mul]
   ring
-
-/-- **The random Fourier feature kernel is positive semidefinite**, as a nonnegative multiple of the
-Gram kernel of the feature vectors `(cos (⟪ωⱼ, x⟫ + bⱼ))ⱼ`. -/
-theorem posSemidef_rffKernel (s : ι → E × ℝ) : Matrix.PosSemidef (rffKernel s) := by
-  have h : rffKernel s = (Fintype.card ι : ℝ)⁻¹ • (2 : ℝ) • Matrix.gram ℝ fun x : E ↦
-      WithLp.toLp 2 fun j ↦ cos (⟪(s j).1, x⟫ + (s j).2) := by
-    ext x y
-    simp [rffKernel_eq_inv_mul_sum, Matrix.gram_apply, PiLp.inner_apply, Finset.mul_sum, mul_assoc,
-      mul_comm]
-  rw [h]
-  exact ((Matrix.posSemidef_gram ℝ _).smul zero_le_two).smul (by positivity)
 
 variable [MeasurableSpace E] [OpensMeasurableSpace E] {Λ : Measure E}
 

@@ -25,7 +25,7 @@ import TauCeti.Probability.Distributions.Chi.Gaussian
 * **The Gaussian kernel.** For frequencies with the centred Gaussian law of covariance `2γ I`, the
   mean is `exp (-γ ‖x - y‖²)`, and `σ² = 2dγ`.
 * **The bounds on `ℝᵈ`**, for `D` features indexed by `Fin D`, a probability spectral
-  measure of standard deviation `σ` and any set `M` with `0 < ε ≤ σ diam M`.
+  measure `Λ`, `σ = √(∫ ω, ‖ω‖² ∂Λ)` and any set `M` with `0 < ε ≤ σ diam M`.
 -/
 
 public section

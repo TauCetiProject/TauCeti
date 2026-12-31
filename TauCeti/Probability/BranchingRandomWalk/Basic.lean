@@ -48,6 +48,9 @@ local finiteness: a generation may contain infinitely many particles in a bounde
   one Dirac mass per particle of generation `n`, at its path and at its position.
 * `TauCeti.BranchingRandomWalk.childMeasure f`: one Dirac mass at the displacement of each child of
   the family `f`.
+* `TauCeti.BranchingRandomWalk.graft w Y`: the field with values in any type, with root value `w`
+  and the field `Y j` below the letter `j`. Every field is uniquely of this form
+  (`TauCeti.BranchingRandomWalk.graft_eval_nil_cons`, `TauCeti.BranchingRandomWalk.graft_inj`).
 
 ## Main statements
 
@@ -195,6 +198,60 @@ theorem ae_forall_subtree {L : Measure Family} {p : Environment → Prop}
     (h : ∀ᵐ ω ∂fieldLaw L, p ω) : ∀ᵐ ω ∂fieldLaw L, ∀ u, p (subtree ω u) :=
   ae_all_iff.2 fun u ↦ (measurePreserving_subtree L u).quasiMeasurePreserving.ae h
 
+/-! ### Grafting subtrees -/
+
+/-- The field with root value `w` and the field `Y j` below the letter `j`: the value at the address
+`j :: u` is the value of `Y j` at `u`. The values may lie in any type, for instance families, as
+for `subtree`, or the paths of the cells of a growth-fragmentation. -/
+def graft {α : Type*} (w : α) (Y : ℕ → Address → α) : Address → α
+  | [] => w
+  | j :: u => Y j u
+
+section Graft
+
+variable {α : Type*}
+
+/-- The value of a grafted field at the root is the root value. -/
+@[simp] theorem graft_nil (w : α) (Y : ℕ → Address → α) : graft w Y [] = w := (rfl)
+
+/-- The value of a grafted field at `j :: u` is the value of the subtree `Y j` at `u`. -/
+@[simp] theorem graft_cons (w : α) (Y : ℕ → Address → α) (j : ℕ) (u : Address) :
+    graft w Y (j :: u) = Y j u := (rfl)
+
+/-- Every field is the graft of its subtrees below the letters onto its root value. -/
+@[simp] theorem graft_eval_nil_cons (X : Address → α) :
+    graft (X []) (fun j u ↦ X (j :: u)) = X := by
+  funext u
+  cases u <;> simp
+
+/-- A grafted field determines its root value and its subtrees. -/
+@[simp] theorem graft_inj {w w' : α} {Y Y' : ℕ → Address → α} :
+    graft w Y = graft w' Y' ↔ w = w' ∧ Y = Y' := by
+  refine ⟨fun h ↦ ⟨by simpa using congrFun h [], ?_⟩, fun ⟨hw, hY⟩ ↦ by rw [hw, hY]⟩
+  funext j u
+  simpa using congrFun h (j :: u)
+
+/-- Grafting is jointly measurable in the root value and the subtrees. -/
+@[fun_prop]
+theorem measurable_graft [MeasurableSpace α] :
+    Measurable fun p : α × (ℕ → Address → α) ↦ graft p.1 p.2 := by
+  refine measurable_pi_iff.2 fun u ↦ ?_
+  cases u with
+  | nil => exact measurable_fst
+  | cons j u => exact (measurable_pi_apply u).comp ((measurable_pi_apply j).comp measurable_snd)
+
+/-- A grafted field lies in a box exactly when its root value lies in the side at the root, if the
+root is constrained, and each subtree lies in the box of its constraints. -/
+theorem graft_mem_pi_iff {w : α} {Y : ℕ → Address → α} {s : Set Address} {t : Address → Set α} :
+    graft w Y ∈ s.pi t ↔
+      ([] ∈ s → w ∈ t []) ∧ ∀ j, Y j ∈ {u | j :: u ∈ s}.pi fun u ↦ t (j :: u) := by
+  refine ⟨fun h ↦ ⟨h [], fun j u hu ↦ h (j :: u) hu⟩, fun h u hu ↦ ?_⟩
+  cases u with
+  | nil => exact h.1 hu
+  | cons j u => exact h.2 j u hu
+
+end Graft
+
 /-! ### Presence -/
 
 /-- The address `u` is present in `ω`: following `u` from the root, each letter `i` is positive
@@ -253,6 +310,12 @@ private theorem congr_prefix_cons {ω ω' : Environment} {i : ℕ} {u : Address}
     (h : ∀ k < (i :: u).length, ω ((i :: u).take k) = ω' ((i :: u).take k)) :
     ω [] = ω' [] ∧ ∀ k < u.length, subtree ω [i] (u.take k) = subtree ω' [i] (u.take k) :=
   ⟨h 0 (Nat.succ_pos _), fun k hk ↦ h (k + 1) (Nat.succ_lt_succ hk)⟩
+
+/-- The letters of a present address are positive. -/
+theorem Present.zero_notMem {ω : Environment} {u : Address} (h : Present ω u) : 0 ∉ u := by
+  intro h0
+  obtain ⟨k, hk, hk0⟩ := List.mem_iff_getElem.1 h0
+  exact (present_iff_forall.1 h ⟨k, hk⟩).1.ne' hk0
 
 /-- Presence of `u` only reads the families at the strict prefixes of `u`. -/
 theorem present_congr {ω ω' : Environment} {u : Address}
@@ -472,6 +535,11 @@ theorem path_apply (n : ℕ) (ω : Environment) (u : Address) (k : Fin (n + 1)) 
     path n ω u k = position ω (u.take k) := (rfl)
 
 @[simp] theorem path_apply_zero (n : ℕ) (ω : Environment) (u : Address) : path n ω u 0 = 0 := by
+  simp [path_apply]
+
+/-- The path of the root is the constant path at zero. -/
+@[simp] theorem path_nil (n : ℕ) (ω : Environment) : path n ω [] = 0 := by
+  ext k
   simp [path_apply]
 
 @[simp] theorem path_apply_last {n : ℕ} (ω : Environment) {u : Address} (hu : u.length = n) :
@@ -728,11 +796,8 @@ theorem lintegral_lintegral_population (n : ℕ) (μ : Measure Environment)
 /-- At time zero the path measure is a unit mass at the one-term path from zero. -/
 @[simp] theorem pathMeasure_zero (ω : Environment) : pathMeasure 0 ω = Measure.dirac 0 := by
   ext s -
-  have h0 : path 0 ω [] = 0 := by
-    ext k
-    simp [path_apply]
   rw [pathMeasure_apply, generation_zero, Measure.dirac_apply, tsum_eq_single []]
-  · simp [h0]
+  · simp
   · intro u hu
     simp [hu]
 

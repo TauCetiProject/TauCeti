@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PositiveDefinite.Kernel.RandomFourier.Basic
 import TauCeti.Analysis.Bochner.CharFun.Basic
-import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.Analysis.PositiveDefinite.Kernel.MaximumMeanDiscrepancy
 
 /-!
 # Random Fourier features and the maximum mean discrepancy
@@ -21,8 +21,8 @@ probability measures carried by `M`, and the double integral forms
 `TauCeti.Analysis.PositiveDefinite.Kernel.RandomFourier.Uniform`.
 
 The two kernels are continuous, but their measurability on `E × E` is not needed: their integrals
-over one variable are continuous in the other. For kernels which are measurable on the product see
-`MeasureTheory.AEStronglyMeasurable.abs_integral_integral_sub_two_mul_add_sub_le`.
+over one variable are continuous in the other. The bound is the case of these two kernels in
+`MeasureTheory.abs_integral_integral_sub_two_mul_add_sub_le_of_continuous`.
 
 ## Main results
 
@@ -39,26 +39,6 @@ namespace TauCeti
 variable {ι E : Type*} [Fintype ι] [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [OpensMeasurableSpace E] {Λ : Measure E}
 
-omit [InnerProductSpace ℝ E] in
-/-- The iterated integrals of two continuous bounded kernels which differ by at most `ε` on `M × M`
-differ by at most `ε`, for probability measures carried by `M`. -/
-private theorem abs_integral_integral_sub_le_of_continuous {k l : E → E → ℝ} {C C' ε : ℝ}
-    (hk : Continuous (uncurry k)) (hkC : ∀ x y, |k x y| ≤ C) (hl : Continuous (uncurry l))
-    (hlC : ∀ x y, |l x y| ≤ C') {M : Set E} (h : ∀ x ∈ M, ∀ y ∈ M, |k x y - l x y| ≤ ε)
-    {μ ν : Measure E} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (hμ : ∀ᵐ x ∂μ, x ∈ M)
-    (hν : ∀ᵐ x ∂ν, x ∈ M) :
-    |∫ x, ∫ y, k x y ∂ν ∂μ - ∫ x, ∫ y, l x y ∂ν ∂μ| ≤ ε := by
-  have hs {f : E → E → ℝ} (hf : Continuous (uncurry f)) (x : E) :
-      AEStronglyMeasurable (f x) ν := (hf.uncurry_left x).aestronglyMeasurable
-  -- The integral over the second variable is continuous in the first.
-  have hi {f : E → E → ℝ} {B : ℝ} (hf : Continuous (uncurry f)) (hB : ∀ x y, |f x y| ≤ B) :
-      AEStronglyMeasurable (fun x ↦ ∫ y, f x y ∂ν) μ :=
-    (continuous_of_dominated (hs hf) (fun x ↦ .of_forall (hB x)) (integrable_const B)
-      (.of_forall fun y ↦ hf.uncurry_right y)).aestronglyMeasurable
-  have := norm_integral_integral_sub_le (.of_forall (hs hk)) (.of_forall (hs hl)) (hi hk hkC)
-    (hi hl hlC) (hμ.mono fun x hx ↦ hν.mono fun y hy ↦ h x hx y hy)
-  simpa only [probReal_univ, mul_one, norm_eq_abs] using this
-
 /-- **Random Fourier features and the squared MMD.** If the random kernel is within `ε` of the
 kernel on `M × M`, then its double integral form `∫∫ k dμ dμ - 2 ∫∫ k dν dμ + ∫∫ k dν dν` is within
 `4 ε` of that of the kernel, for all probability measures `μ` and `ν` which are carried by `M`. -/
@@ -73,15 +53,12 @@ theorem abs_integral_integral_rffKernel_sub_le [IsFiniteMeasure Λ] {M : Set E} 
   have hb (x y : E) : |∫ ω, cos ⟪ω, x - y⟫ ∂Λ| ≤ Λ.real Set.univ :=
     (norm_eq_abs _).ge.trans ((norm_integral_le_of_norm_le_const
       (.of_forall fun ω ↦ abs_cos_le_one _)).trans_eq (one_mul _))
-  have key {μ' ν' : Measure E} [IsProbabilityMeasure μ'] [IsProbabilityMeasure ν']
-      (hμ' : ∀ᵐ x ∂μ', x ∈ M) (hν' : ∀ᵐ x ∂ν', x ∈ M) :
-      |∫ x, ∫ y, rffKernel s x y ∂ν' ∂μ' - ∫ x, ∫ y, (∫ ω, cos ⟪ω, x - y⟫ ∂Λ) ∂ν' ∂μ'| ≤ ε :=
-    abs_integral_integral_sub_le_of_continuous (continuous_rffKernel s) (abs_rffKernel_le_two s)
-      continuous_integral_cos_inner_sub hb h hμ' hν'
-  have h₁ := key hμ hμ
-  have h₂ := key hμ hν
-  have h₃ := key hν hν
-  rw [abs_le] at h₁ h₂ h₃ ⊢
-  constructor <;> linarith
+  have hc : Continuous (uncurry fun x y : E ↦ ∫ ω, cos ⟪ω, x - y⟫ ∂Λ) :=
+    continuous_integral_cos_inner_sub
+  have hM : ∀ᵐ x ∂(μ + ν), x ∈ M := ae_add_measure_iff.2 ⟨hμ, hν⟩
+  exact abs_integral_integral_sub_two_mul_add_sub_le_of_continuous
+    (continuous_rffKernel s).uncurry_left (continuous_rffKernel s).uncurry_right
+    (abs_rffKernel_le_two s) hc.uncurry_left hc.uncurry_right hb
+    (hM.mono fun x hx ↦ hM.mono fun y hy ↦ h x hx y hy)
 
 end TauCeti

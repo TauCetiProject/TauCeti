@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.WeilNumber.GradedPure
+public import TauCeti.RepresentationTheory.WeilDeligne.BaseChange
 public import TauCeti.RepresentationTheory.WeilDeligne.Restriction
 public import TauCeti.RepresentationTheory.WeilDeligne.Special
 import TauCeti.Algebra.DirectSum.Internal
@@ -61,6 +62,10 @@ and `N ^ j` maps the part of weight `w + j` isomorphically onto the part of weig
 * `TauCeti.WeilDeligneParameter.Iso.isPure_iff`: purity is invariant under isomorphism.
 * `TauCeti.WeilDeligneParameter.Iso.hasPureGradedPieces_iff`: an isomorphism of parameters carries
   filtrations with pure graded pieces to filtrations with pure graded pieces.
+* `TauCeti.WeilDeligneParameter.isPure_baseChange_iff`: purity is preserved and reflected by
+  extension of the coefficient field.
+* `TauCeti.WeilDeligneParameter.HasPureGradedPieces.isGradedPure_of_forall_N_eq_zero`: if the
+  monodromy of every graded piece vanishes, a geometric Frobenius lift is pure on the graded pieces.
 * `TauCeti.WeilDeligneParameter.isPure_prod_iff`: a direct sum is pure of weight `w` exactly when
   both summands are.
 * `TauCeti.WeilDeligneParameter.map_N_weightPart_r_le`: the monodromy operator carries the part of
@@ -70,6 +75,8 @@ and `N ^ j` maps the part of weight `w + j` isomorphically onto the part of weig
   a monodromy grading of `N` centred at `w`.
 * `TauCeti.WeilDeligneParameter.IsPure.isMonodromyGrading`: the weight parts of a geometric
   Frobenius lift of a pure parameter of weight `w` are a monodromy grading of `N` centred at `w`.
+* `TauCeti.WeilDeligneParameter.IsPure.of_surjective_of_injective`: a quotient of a parameter pure
+  of weight `w` that embeds in another one is pure of weight `w`.
 * `TauCeti.WeilDeligneParameter.isPure_restrict_iff`: with finite inertia image, purity is invariant
   under restriction to the Weil group of a finite extension.
 * `TauCeti.WeilDeligneParameter.isPure_iff_forall_restrict_zpowersHom`: with no assumption on the
@@ -94,9 +101,9 @@ and `N ^ j` maps the part of weight `w + j` isomorphically onto the part of weig
 
 public section
 
-namespace TauCeti.WeilDeligneParameter
-
 open Module
+
+namespace TauCeti.WeilDeligneParameter
 
 variable {E W V V' : Type*} [Field E] [Algebra ℚ E] [Group W] [TopologicalSpace W]
   [AddCommGroup V] [Module E V] [FiniteDimensional E V] [AddCommGroup V'] [Module E V']
@@ -158,6 +165,15 @@ theorem Iso.isPure_iff {D : WeilDeligneParameter E W V deg q}
     ← LinearMap.comp_assoc, ← LinearMap.comp_assoc, ← LinearEquiv.conj_apply,
     ← LinearEquiv.conj_apply, funext (D.N.monodromyFiltration_conj f.toLinearEquiv),
     isGradedPure_conj_iff]
+
+/-- **Purity is invariant under extension of scalars**: a parameter is pure of weight `w` exactly
+when its scalar extension to a field `E'` over `E` is. -/
+@[simp]
+theorem isPure_baseChange_iff {D : WeilDeligneParameter E W V deg q} (E' : Type*) [Field E']
+    [Algebra E E'] [Algebra ℚ E'] : (D.baseChange E').IsPure w ↔ D.IsPure w := by
+  refine forall₂_congr fun Φ _ ↦ ?_
+  rw [baseChange_N, baseChange_r, Representation.baseChange_apply,
+    funext (D.N.monodromyFiltration_baseChange E'), isGradedPure_baseChange_iff]
 
 /-- **Purity of a direct sum.** A direct sum of parameters is pure of weight `w` exactly when both
 summands are. -/
@@ -247,6 +263,20 @@ theorem IsPure.isMonodromyGrading (h : D.IsPure w) (hΦ : deg Φ = Multiplicativ
     D.N.IsMonodromyGrading w fun k ↦ weightPart (q : ℝ) k (D.r Φ) :=
   (isGradedPure_monodromyFiltration_iff_isMonodromyGrading D.isNilpotent_N fun k ↦
     (D.map_N_weightPart_r_le Φ k).trans_eq (by rw [hΦ, toAdd_ofAdd]; ring_nf)).1 (h.isGradedPure hΦ)
+
+/-- **Purity between a quotient and a subobject.** If `D` is a quotient of a parameter `D₁` and
+embeds in a parameter `D₂`, both pure of weight `w`, then `D` is pure of weight `w`. Quotients alone
+and subobjects alone need not be pure: `Sp(2)` has one-dimensional ones of a different weight. -/
+theorem IsPure.of_surjective_of_injective {V₁ V₂ : Type*} [AddCommGroup V₁] [Module E V₁]
+    [FiniteDimensional E V₁] [AddCommGroup V₂] [Module E V₂] [FiniteDimensional E V₂]
+    {D₁ : WeilDeligneParameter E W V₁ deg q} {D₂ : WeilDeligneParameter E W V₂ deg q}
+    (h₁ : D₁.IsPure w) (h₂ : D₂.IsPure w) (p : Hom D₁ D) (hp : Function.Surjective p)
+    (i : Hom D D₂) (hi : Function.Injective i) : D.IsPure w := fun Φ hΦ ↦
+  (isGradedPure_monodromyFiltration_iff_isMonodromyGrading D.isNilpotent_N fun k ↦
+    (D.map_N_weightPart_r_le Φ k).trans_eq (by rw [hΦ, toAdd_ofAdd]; ring_nf)).2 <|
+  (h₁.isMonodromyGrading hΦ).of_surjective_of_injective (h₂.isMonodromyGrading hΦ) hp p.comp_N
+    (fun _ ↦ LinearMap.map_weightPart_le _ (p.comp_r Φ).symm) hi i.comp_N
+    fun _ ↦ LinearMap.map_weightPart_le _ (i.comp_r Φ).symm
 
 /-- **Purity in terms of weights.** A parameter with finite inertia image is pure of weight `w`
 exactly when, for one geometric Frobenius lift `Φ`, the parts of `V` on which `r(Φ)` has weight `k`
@@ -445,6 +475,16 @@ theorem HasPureGradedPieces.isMixed (h : D.HasPureGradedPieces Fil) (hFil : Mono
     exact ((h.isPure_gradedPiece i).isGradedPure hΦ).isMixed_of_isMonodromyFiltration
       (Module.End.isMonodromyFiltration_zero_monodromyFiltration
         (D.gradedPiece Fil h.le_comap_r h.le_comap_N i).isNilpotent_N)
+
+/-- If the monodromy of every graded piece of a filtration with pure graded pieces is zero, then a
+geometric Frobenius lift is itself pure of weight `i` on the graded piece of degree `i`. -/
+theorem HasPureGradedPieces.isGradedPure_of_forall_N_eq_zero (h : D.HasPureGradedPieces Fil)
+    (hN₀ : ∀ i, (D.gradedPiece Fil h.le_comap_r h.le_comap_N i).N = 0) {Φ : W}
+    (hΦ : deg Φ = Multiplicative.ofAdd (-1)) : IsGradedPure q 0 Fil (D.r Φ) where
+  le_comap := h.le_comap_r Φ
+  isPure i := by
+    rw [zero_add, ← gradedPiece_r_apply D Fil h.le_comap_r h.le_comap_N i Φ]
+    exact (isPure_iff_of_N_eq_zero (hN₀ i)).1 (h.isPure_gradedPiece i) Φ hΦ
 
 end HasPureGradedPieces
 

@@ -54,8 +54,8 @@ real `f` and `r ≥ 1` the sum of the squared deviations from the sample mean ha
 * `MeasureTheory.MemLp.finiteMean_pi`, `TauCeti.integral_finiteMean_pi` and
   `TauCeti.variance_finiteMean_pi`: integrability, mean and variance of the sample mean of an
   independent sample from one law.
-* `TauCeti.measureReal_le_finiteMean_pi_le`: such a sample mean of `f` is at least `t > 0` with
-  probability at most `E f² / t²`.
+* `MeasureTheory.MemLp.measureReal_le_finiteMean_pi_le`: such a sample mean of `f` is at least
+  `t > 0` with probability at most `E f² / t²`.
 * `TauCeti.lintegral_sum_comp_eval_div_card`: the lower-integral form of the unbiasedness of the
   sample mean, for almost everywhere measurable functions valued in `ℝ≥0∞`.
 * `TauCeti.integral_sum_sub_finiteMean_sq_pi`: the expected sum of squared deviations of a
@@ -247,7 +247,8 @@ omit [Nonempty ι] in
 /-- **Markov's inequality for the square of a sample mean.** For a square-integrable `f` and
 `t > 0`, the mean of `f` over a finite sample drawn independently from `ν` is at least `t` with
 probability at most `E f² / t²`. -/
-theorem measureReal_le_finiteMean_pi_le {f : M → ℝ} (hf : MemLp f 2 ν) {t : ℝ} (ht : 0 < t) :
+theorem _root_.MeasureTheory.MemLp.measureReal_le_finiteMean_pi_le {f : M → ℝ} (hf : MemLp f 2 ν)
+    {t : ℝ} (ht : 0 < t) :
     (Measure.pi fun _ : ι ↦ ν).real {z | t ≤ finiteMean ℝ fun i ↦ f (z i)} ≤
       (∫ x, f x ^ 2 ∂ν) / t ^ 2 := by
   rcases isEmpty_or_nonempty ι with hι | hι

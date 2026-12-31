@@ -25,14 +25,16 @@ of `U` lie in distinct orbits (`TauCeti.MulAction.injOn_quotientMk_slice`). Supp
 * `s ↦ [σ s]` is an open embedding of `U` into the orbit space `X ⧸ G`
   (`TauCeti.MulAction.isOpenEmbedding_quotientMk_slice`).
 
-Without injectivity, a local homeomorphism on `G × U` still makes `s ↦ [σ s]` an open map from
-`U` to `X ⧸ G` (`TauCeti.MulAction.isOpenMap_quotientMk_slice`). This is the chart of an orbit
-space with finite isotropy, where the points of `U` on one orbit form an orbit of the finite
+Without injectivity, a local homeomorphism on `G × U` still makes `s ↦ [σ s]` an open map from `U`
+to `X ⧸ G` (`TauCeti.MulAction.isOpenMap_quotientMk_slice`), and every set whose closure contains a
+point `σ s` of the slice, `s ∈ U`, contains translates of points `σ t` with `t` arbitrarily close to
+`s` (`TauCeti.MulAction.exists_smul_mem_of_mem_closure`). The map `s ↦ [σ s]` is the chart of an
+orbit space with finite isotropy, where the points of `U` on one orbit form an orbit of the finite
 stabilizer. If the points with trivial stabilizer are dense in `X`, then every point of `U` is a
 limit of points `s` of `S` for which `σ s` has trivial stabilizer, so for open `U` these points of
-`U` are dense in `U` (`TauCeti.MulAction.subset_closure_setOf_stabilizer_slice_eq_bot`). A map
-`t` into a second slice `σ₂` with `γ s • σ s = σ₂ (t s)` is locally injective as soon as the slice
-map of `σ` is (`TauCeti.MulAction.exists_mem_nhds_injOn_of_smul_eq_slice`).
+`U` are dense in `U` (`TauCeti.MulAction.subset_closure_setOf_stabilizer_slice_eq_bot`). A map `t`
+into a second slice `σ₂` with `γ s • σ s = σ₂ (t s)` is locally injective as soon as the slice map
+of `σ` is (`TauCeti.MulAction.exists_mem_nhds_injOn_of_smul_eq_slice`).
 
 These are the charts of the orbit space of a free proper action of a Lie group: the inverse
 function theorem makes the slice map of a transverse slice a local diffeomorphism near `(1, s₀)`
@@ -139,6 +141,19 @@ theorem isOpenEmbedding_quotientMk_slice (hU : IsOpen U)
       fun s s' hss' ↦ Subtype.ext (injOn_quotientMk_slice hinj s.property s'.property hss'),
       isOpenMap_quotientMk_slice hU hloc⟩
 
+/-- **Translates of a slice cover a neighbourhood.** If the slice map `(g, s) ↦ g • σ s` is a local
+homeomorphism on `G × U`, and `B` is a neighbourhood of a point `s ∈ U`, then every set `A` whose
+closure contains `σ s` contains a translate `g • σ t` of a point of the slice with `t ∈ B`. -/
+theorem exists_smul_mem_of_mem_closure
+    (hloc : IsLocalHomeomorphOn (fun p : G × S ↦ p.1 • σ p.2) (univ ×ˢ U)) {s : S} (hs : s ∈ U)
+    {B : Set S} (hB : B ∈ 𝓝 s) {A : Set X} (hA : σ s ∈ closure A) :
+    ∃ g : G, ∃ t ∈ B, g • σ t ∈ A := by
+  have hmem := image_mem_map (m := fun p : G × S ↦ p.1 • σ p.2)
+    (prod_mem_nhds (univ_mem (f := 𝓝 (1 : G))) hB)
+  rw [hloc.map_nhds_eq ⟨mem_univ _, hs⟩, one_smul] at hmem
+  obtain ⟨_, ⟨⟨g, t⟩, ⟨-, ht⟩, rfl⟩, hA⟩ := mem_closure_iff_nhds.1 hA _ hmem
+  exact ⟨g, t, ht, hA⟩
+
 /-- **Slices meet a dense free locus densely.** If the points of `X` with trivial stabilizer are
 dense and the slice map `(g, s) ↦ g • σ s` is a local homeomorphism on `G × U`, then every point
 of `U` is a limit of points `s` of `S` for which `σ s` has trivial stabilizer. For open `U`, the
@@ -148,15 +163,11 @@ theorem subset_closure_setOf_stabilizer_slice_eq_bot
     (hdense : Dense {x : X | MulAction.stabilizer G x = ⊥}) :
     U ⊆ closure {s | MulAction.stabilizer G (σ s) = ⊥} := by
   refine fun s hs ↦ mem_closure_iff.2 fun B hB hsB ↦ ?_
-  -- Near `(1, s)` the slice map is a local homeomorphism `e`, which sends the part of `G × B` in
-  -- its source to a nonempty open set; this meets the dense set.
-  obtain ⟨e, hse, he⟩ := hloc (1, s) ⟨mem_univ _, hs⟩
-  obtain ⟨_, ⟨⟨a, v⟩, ⟨-, -, hvB⟩, rfl⟩, hfree⟩ := hdense.inter_open_nonempty _
-    (e.isOpen_image_source_inter (isOpen_univ.prod hB))
-    ⟨_, mem_image_of_mem _ ⟨hse, mem_univ _, hsB⟩⟩
+  obtain ⟨a, v, hvB, hfree⟩ :=
+    exists_smul_mem_of_mem_closure hloc hs (hB.mem_nhds hsB) (hdense (σ s))
   refine ⟨v, hvB, ?_⟩
   -- The stabilizer of `a • σ v` is conjugate to that of `σ v`.
-  rw [mem_ofPred_eq, ← he, MulAction.stabilizer_smul_eq_stabilizer_map_conj] at hfree
+  rw [mem_ofPred_eq, MulAction.stabilizer_smul_eq_stabilizer_map_conj] at hfree
   exact (Subgroup.map_eq_bot_iff_of_injective _ (MulAut.conj a).injective).1 hfree
 
 omit [TopologicalSpace X] in

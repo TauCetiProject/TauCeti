@@ -26,7 +26,7 @@ Let `Λ` be a probability measure on a real inner product space `E` of finite di
   `0 < ε ≤ σ diam M`. As `M` is arbitrary, the event need not be measurable, and `P` is the outer
   measure.
 * `TauCeti.measureReal_le_iSup_abs_rffKernel_sub_le`: the same bound for the event that the supremum
-  of the error over `K × K` is at least `ε`, for a compact set `K`.
+  of the error over `M × M` is at least `ε`.
 
 ## Implementation notes
 
@@ -78,11 +78,12 @@ private theorem measureReal_le_two_mul_finiteMean_norm_add_le [Nonempty ι]
     simp only [finiteMean_eq_expect, Finset.expect_add_distrib, Finset.mul_expect,
       Fintype.expect_const]
   simp only [hmean]
-  refine (measureReal_le_finiteMean_pi_le (f := fun p : E × ℝ ↦ 2 * ‖p.1‖ + m)
-    (((hΛ.const_mul 2).add (memLp_const m)).comp_fst _) ht).trans ?_
+  refine ((((hΛ.const_mul 2).add (memLp_const m)).comp_fst
+    (uniformMeasure 0 (2 * π))).measureReal_le_finiteMean_pi_le ht).trans ?_
+  simp only [Pi.add_apply]
   rw [integral_fun_fst fun ω ↦ (2 * ‖ω‖ + m) ^ 2, probReal_univ, one_smul]
   gcongr
-  have h := integral_mul_add_mul_integral_sq_le hΛ (a := 2) (b := 1) (by norm_num)
+  have h := hΛ.integral_mul_add_mul_integral_sq_le (a := 2) (b := 1) (by norm_num)
   norm_num at h
   exact h
 
@@ -268,33 +269,32 @@ theorem measureReal_exists_le_abs_rffKernel_sub_le [FiniteDimensional ℝ E]
     nine_mul_sq_div_sq_eq hε hσ0 hq0]
   linarith [two_mul_sq_mul_exp_le hA hq hq1 N.card.cast_nonneg hcard']
 
-/-- **The largest error of random Fourier features on a compact set**: for `K` compact and
-`0 < ε ≤ σ diam K`, the supremum of the error over `K × K` is at least `ε` with probability at most
-`98 (σ diam K / ε)² exp (-D ε² / (32 (d + 1)))`, for `D` pairs of a frequency and a phase drawn
-independently from `Λ.prod (uniformMeasure 0 (2 * π))`. The condition on `ε` excludes an empty
-`K`. -/
+/-- **The largest error of random Fourier features**: for a set `M` and `0 < ε ≤ σ diam M`, the
+supremum of the error over `M × M` is at least `ε` with probability at most
+`98 (σ diam M / ε)² exp (-D ε² / (32 (d + 1)))`, for `D` pairs of a frequency and a phase drawn
+independently from `Λ.prod (uniformMeasure 0 (2 * π))`. The supremum need not be attained. The
+condition on `ε` excludes an empty or unbounded `M`. -/
 theorem measureReal_le_iSup_abs_rffKernel_sub_le [FiniteDimensional ℝ E]
-    [OpensMeasurableSpace E] [IsProbabilityMeasure Λ] {K : Set E} (hK : IsCompact K) {ε : ℝ}
-    (hε : 0 < ε) (hεK : ε ≤ √(∫ ω, ‖ω‖ ^ 2 ∂Λ) * diam K) :
+    [OpensMeasurableSpace E] [IsProbabilityMeasure Λ] {M : Set E} {ε : ℝ} (hε : 0 < ε)
+    (hεM : ε ≤ √(∫ ω, ‖ω‖ ^ 2 ∂Λ) * diam M) :
     (Measure.pi fun _ : ι ↦ Λ.prod (uniformMeasure 0 (2 * π))).real
-        {s | ε ≤ ⨆ p : K × K, |rffKernel s p.1 p.2 - ∫ ω, cos ⟪ω, (p.1 - p.2 : E)⟫ ∂Λ|} ≤
-      98 * (√(∫ ω, ‖ω‖ ^ 2 ∂Λ) * diam K / ε) ^ 2 *
+        {s | ε ≤ ⨆ p : M × M, |rffKernel s p.1 p.2 - ∫ ω, cos ⟪ω, (p.1 - p.2 : E)⟫ ∂Λ|} ≤
+      98 * (√(∫ ω, ‖ω‖ ^ 2 ∂Λ) * diam M / ε) ^ 2 *
         exp (-(Fintype.card ι * ε ^ 2) / (32 * (finrank ℝ E + 1))) := by
   have := isProbabilityMeasure_uniformMeasure two_pi_pos
-  refine (measureReal_mono fun s hs ↦ ?_).trans
-    (measureReal_exists_le_abs_rffKernel_sub_le hε hεK)
-  have hne : Nonempty K := by
+  have hne : Nonempty M := by
     by_contra h
-    rw [Set.not_nonempty_iff_eq_empty'.1 h, diam_empty, mul_zero] at hεK
-    exact hεK.not_gt hε
-  have := isCompact_iff_compactSpace.1 hK
-  -- The error is continuous, so it attains its supremum on `K × K`.
-  have hc : Continuous fun p : K × K ↦
-      |rffKernel s p.1 p.2 - ∫ ω, cos ⟪ω, (p.1 - p.2 : E)⟫ ∂Λ| :=
-    (((continuous_rffKernel s).sub continuous_integral_cos_inner_sub).comp
-      (continuous_subtypeVal.prodMap continuous_subtypeVal)).abs
-  obtain ⟨⟨⟨x, hx⟩, ⟨y, hy⟩⟩, -, hp⟩ :=
-    isCompact_univ.exists_isMaxOn Set.univ_nonempty hc.continuousOn
-  exact ⟨x, hx, y, hy, hs.trans (ciSup_le fun q ↦ hp (Set.mem_univ q))⟩
+    rw [Set.not_nonempty_iff_eq_empty'.1 h, diam_empty, mul_zero] at hεM
+    exact hεM.not_gt hε
+  -- For every `δ < ε` the error is at least `δ` at some pair of points; then let `δ` tend to `ε`.
+  have hlim : ContinuousAt (fun δ : ℝ ↦ 98 * (√(∫ ω, ‖ω‖ ^ 2 ∂Λ) * diam M / δ) ^ 2 *
+      exp (-(Fintype.card ι * δ ^ 2) / (32 * (finrank ℝ E + 1)))) ε := by
+    fun_prop (disch := exact hε.ne')
+  refine ge_of_tendsto (hlim.tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Iio ε))) ?_
+  filter_upwards [Ioo_mem_nhdsLT hε] with δ hδ
+  refine (measureReal_mono fun s hs ↦ ?_).trans
+    (measureReal_exists_le_abs_rffKernel_sub_le hδ.1 (hδ.2.le.trans hεM))
+  obtain ⟨p, hp⟩ := exists_lt_of_lt_ciSup (hδ.2.trans_le hs)
+  exact ⟨p.1, p.1.property, p.2, p.2.property, hp.le⟩
 
 end TauCeti

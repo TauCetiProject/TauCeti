@@ -62,7 +62,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 * `MeasureTheory.norm_integral_integral_sub_le` and
   `MeasureTheory.AEStronglyMeasurable.norm_integral_integral_sub_le`: the iterated integrals of two
   functions which differ by at most `ε` almost everywhere differ by at most `ε` times the masses of
-  the two finite measures.
+  the two finite measures. `MeasureTheory.norm_integral_integral_sub_le_of_continuous` is the form
+  for bounded functions which are continuous in each variable.
 * `TauCeti.lintegral_mul_setLIntegral_eq` exchanges a weighted integral of set integrals over an
   arbitrary parameter measure with the corresponding integral over the sections of the truncating
   relation.
@@ -139,6 +140,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   `MeasureTheory.IntegrableOn.integrable_setIntegral_prodMk_left` is the integrability of the slice
   integrals; `MeasureTheory.integral_measureReal_prodMk_left` integrates the measures of the slices
   of a set of finite measure to its measure.
+* `MeasureTheory.Integrable.mul_setIntegral_Iic`: the product of an integrable function on the line
+  with the cumulative integral `x ↦ ∫ y in Iic x, g y ∂ν` of an integrable `g` is integrable.
 
 ## References
 
@@ -755,6 +758,16 @@ theorem integral_setIntegral_Iio_eq_setIntegral {μ ν : Measure ℝ} [SFinite �
   rw [← integral_indicator measurableSet_Iio]
   exact integral_congr_ae (.of_forall fun s ↦ by simp [Set.indicator_apply])
 
+/-- The product of an integrable function with the primitive `x ↦ ∫_{-∞}^x g dν` of a function `g`
+integrable for an s-finite measure `ν` is integrable. -/
+theorem _root_.MeasureTheory.Integrable.mul_setIntegral_Iic {𝕜 : Type*} [RCLike 𝕜]
+    {μ ν : Measure ℝ} [SFinite ν] {f g : ℝ → 𝕜} (hf : Integrable f μ) (hg : Integrable g ν) :
+    Integrable (fun x ↦ f x * ∫ y in Iic x, g y ∂ν) μ := by
+  refine ((hf.mul_prod hg).indicator (measurableSet_le measurable_snd
+    measurable_fst)).integral_prod_left.congr (.of_forall fun x ↦ ?_)
+  simp only [← integral_const_mul, ← integral_indicator measurableSet_Iic, Set.indicator_apply,
+    Set.mem_ofPred_eq, Set.mem_Iic, mul_ite, mul_zero]
+
 /-- **Completeness in the first variable of a product.** Let `e k`, `k ∈ ι` countable, be a
 complete system for `μ`: an integrable function orthogonal to every `e k` vanishes almost
 everywhere. If `G` is integrable on `μ × ν` and for every `k` the coefficient
@@ -1136,6 +1149,27 @@ theorem norm_integral_integral_sub_le {X Y F : Type*} [MeasurableSpace X] [Measu
   filter_upwards [hk, hl, h] with x hkx hlx hx
   exact (hkx.norm_integral_sub_integral_le_of_norm_sub_le hlx (integrable_const ε) hx).trans_eq
     (by rw [integral_const, smul_eq_mul, mul_comm])
+
+/-- The iterated integrals of two bounded functions, continuous in each variable, which differ by at
+most `ε` almost everywhere, at two finite measures, differ by at most `ε` times the masses of the
+measures. The functions need not be measurable for the product measure. -/
+theorem norm_integral_integral_sub_le_of_continuous {X Y F : Type*} [TopologicalSpace X]
+    [FirstCountableTopology X] [MeasurableSpace X] [OpensMeasurableSpace X] [TopologicalSpace Y]
+    [MeasurableSpace Y] [OpensMeasurableSpace Y] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [SecondCountableTopologyEither X F] [SecondCountableTopologyEither Y F] {k l : X → Y → F}
+    {C C' ε : ℝ} (hk : ∀ x, Continuous (k x)) (hk' : ∀ y, Continuous fun x ↦ k x y)
+    (hkC : ∀ x y, ‖k x y‖ ≤ C) (hl : ∀ x, Continuous (l x)) (hl' : ∀ y, Continuous fun x ↦ l x y)
+    (hlC : ∀ x y, ‖l x y‖ ≤ C') {μ : Measure X} {ν : Measure Y} [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] (h : ∀ᵐ x ∂μ, ∀ᵐ y ∂ν, ‖k x y - l x y‖ ≤ ε) :
+    ‖∫ x, ∫ y, k x y ∂ν ∂μ - ∫ x, ∫ y, l x y ∂ν ∂μ‖ ≤
+      ε * ν.real Set.univ * μ.real Set.univ :=
+  -- The integral over the second variable is continuous in the first.
+  norm_integral_integral_sub_le (.of_forall fun x ↦ (hk x).aestronglyMeasurable)
+    (.of_forall fun x ↦ (hl x).aestronglyMeasurable)
+    (continuous_of_dominated (fun x ↦ (hk x).aestronglyMeasurable) (fun x ↦ .of_forall (hkC x))
+      (integrable_const C) (.of_forall hk')).aestronglyMeasurable
+    (continuous_of_dominated (fun x ↦ (hl x).aestronglyMeasurable) (fun x ↦ .of_forall (hlC x))
+      (integrable_const C') (.of_forall hl')).aestronglyMeasurable h
 
 /-- The iterated integrals of two functions which are measurable for the product of two finite
 measures and differ by at most `ε` almost everywhere differ by at most `ε` times the masses of the

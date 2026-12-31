@@ -44,7 +44,7 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   `ℝ`: `∫ xⁿ d(μ ∘ (c ·)⁻¹) = cⁿ ∫ xⁿ dμ`.
 * `TauCeti.integral_add_mul_sq`: the second moment of an affine function of a square-integrable
   random variable, `E (a + b X)² = a² + 2 a b E X + b² E X²`.
-* `TauCeti.integral_mul_add_mul_integral_sq_le`: `E (a X + b E X)² ≤ (a + b)² E X²` if
+* `MeasureTheory.MemLp.integral_mul_add_mul_integral_sq_le`: `E (a X + b E X)² ≤ (a + b)² E X²` if
   `b (2 a + b) ≥ 0`.
 * `TauCeti.mgf_lt_measureReal_univ_of_nonneg_of_neg`: under a finite measure, the
   moment-generating function of a nonnegative random variable that is not almost surely zero is
@@ -178,8 +178,8 @@ theorem integral_add_mul_sq [IsProbabilityMeasure μ] (hX : MemLp X 2 μ) (a b :
 /-- **The second moment of `a X + b E X`** is at most `(a + b)² E X²` if `b (2 a + b) ≥ 0`, for
 instance for `a, b ≥ 0`. For `a = 1` and `b = -1`, where the condition fails, the left side is the
 variance of `X`. -/
-theorem integral_mul_add_mul_integral_sq_le [IsProbabilityMeasure μ] (hX : MemLp X 2 μ) {a b : ℝ}
-    (hab : 0 ≤ b * (2 * a + b)) :
+theorem _root_.MeasureTheory.MemLp.integral_mul_add_mul_integral_sq_le [IsProbabilityMeasure μ]
+    (hX : MemLp X 2 μ) {a b : ℝ} (hab : 0 ≤ b * (2 * a + b)) :
     ∫ ω, (a * X ω + b * ∫ ω', X ω' ∂μ) ^ 2 ∂μ ≤ (a + b) ^ 2 * ∫ ω, X ω ^ 2 ∂μ := by
   have h (c d : ℝ) := integral_add_mul_sq hX c d
   -- The square of the mean is at most the second moment.
