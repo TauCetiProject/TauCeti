@@ -82,9 +82,9 @@ theorem integratedAction_indFunctor_eq_zero
   refine integral_smul_eq_zero_of_forall_integral_smul_eq_zero (ν := lam) (fun g ↦ ?_)
     (fun n g ↦ ?_) ?_
   · simpa only [Subgroup.smul_def, smul_eq_mul, mul_assoc] using hf.integral_eq_zero x⁻¹ g
-  · have h := mem_coindV.1 φ.val.property (Subgroup.inclusion hNP n) g
-    simp only [hX] at h
-    exact congrArg ℓ h
+  · simpa only [hX, Subgroup.subtype_apply, Subgroup.coe_inclusion, one_apply_eq_self,
+      Subgroup.smul_def, smul_eq_mul] using
+        congrArg ℓ (mem_coindV.1 φ.val.property (Subgroup.inclusion hNP n) g)
   · refine ((compactlySupported.integrable μ (compactlySupported.map e
       (((SmoothRep.indFunctor 𝕜 P).obj X).obj.ρ.orbitIntegrand f φ))).comp_mul_left x⁻¹).congr
         (.of_forall fun g ↦ ?_)
@@ -99,12 +99,8 @@ theorem integratedAction_eq_zero_of_subquotient
     (hNP : N ≤ P) (hX : ∀ n : N, X.obj.ρ (Subgroup.inclusion hNP n) = 1)
     {Y W : SmoothRep.{max v w} 𝕜 G} {i : Y ⟶ (SmoothRep.indFunctor 𝕜 P).obj X}
     (hi : Function.Injective i.hom.hom) {p : Y ⟶ W} (hp : Function.Surjective p.hom.hom) :
-    integratedAction (ofMeasureRCLike 𝕜 μ) W.obj.ρ f = 0 := by
-  have hY (y : Y.obj) : integratedAction (ofMeasureRCLike 𝕜 μ) Y.obj.ρ f y = 0 := hi <| by
-    rw [map_integratedAction _ _ i.hom.hom, map_zero,
-      hf.integratedAction_indFunctor_eq_zero μ hNP hX, LinearMap.zero_apply]
-  ext w
-  obtain ⟨y, rfl⟩ := hp w
-  rw [← map_integratedAction _ _ p.hom.hom, hY, map_zero, LinearMap.zero_apply]
+    integratedAction (ofMeasureRCLike 𝕜 μ) W.obj.ρ f = 0 :=
+  HaarMeasureWithValues.integratedAction_eq_zero_of_subquotient
+    (hf.integratedAction_indFunctor_eq_zero μ hNP hX) hi hp
 
 end MeasureTheory.Measure.IsStronglyCuspidal

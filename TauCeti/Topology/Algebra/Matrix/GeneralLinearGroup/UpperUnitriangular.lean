@@ -40,7 +40,7 @@ columns of length `n`.
   matrix depends continuously on its entries above the diagonal.
 * `TauCeti.UpperUnitriangularGroup.continuous_adjacentChar`: continuity of adjacent characters.
 * `TauCeti.UpperUnitriangularGroup.lastColumnHomeomorph`: splitting off the last column.
-* `TauCeti.UpperUnitriangularGroup.finTwoContinuousEquiv`: the upper-unitriangular subgroup of `GL₂`
+* `TauCeti.UpperUnitriangularGroup.finTwoContinuousMulEquiv`: the upper-unitriangular subgroup of `GL₂`
   is the additive group of the ring, as a topological group.
 * `TauCeti.exists_isCompact_forall_diagonal_mul_upperRightHom_mem`: the entry `x` of the matrices
   `t * !![1, x; 0, 1]`, for `t` diagonal, in a set that is compact modulo the centre is bounded.
@@ -162,29 +162,27 @@ theorem continuous_adjacentChar {M : Type*} [Monoid M] [TopologicalSpace M] {ψ 
 
 /-- **The upper-unitriangular subgroup of `GL₂` is the additive group of the ring**, as a
 topological group: the isomorphism `b ↦ !![1, b; 0, 1]` of
-`TauCeti.UpperUnitriangularGroup.finTwoEquiv` is a homeomorphism. -/
-noncomputable def finTwoContinuousEquiv :
+`TauCeti.UpperUnitriangularGroup.finTwoMulEquiv` is a homeomorphism. -/
+noncomputable def finTwoContinuousMulEquiv :
     Multiplicative R ≃ₜ* upperUnitriangularGroup (Fin 2) R where
-  toMulEquiv := finTwoEquiv
-  continuous_toFun := by
-    refine (continuous_upperUnitriangularOfEntries.comp
-      (continuous_pi fun _ ↦ continuous_toAdd)).congr fun x ↦ Subtype.ext (Units.ext ?_)
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [GeneralLinearGroup.upperRightHom]
+  toMulEquiv := finTwoMulEquiv
+  continuous_toFun := continuous_induced_rng.2 <|
+    (GeneralLinearGroup.continuous_upperRightHom.comp continuous_toAdd).congr
+      fun b ↦ (coe_finTwoMulEquiv_apply b).symm
   continuous_invFun :=
     (continuous_ofAdd.comp
       ((Units.continuous_val.comp continuous_subtypeVal).matrix_elem 0 1)).congr
-        fun u ↦ ((finTwoEquiv_symm_apply u).trans (finTwoCoord_apply u)).symm
+        fun u ↦ ((finTwoMulEquiv_symm_apply u).trans (finTwoCoord_apply u)).symm
 
 @[simp]
-theorem coe_finTwoContinuousEquiv_apply (b : Multiplicative R) :
-    (finTwoContinuousEquiv b : GL (Fin 2) R) = GeneralLinearGroup.upperRightHom b.toAdd :=
-  coe_finTwoEquiv_apply b
+theorem coe_finTwoContinuousMulEquiv_apply (b : Multiplicative R) :
+    (finTwoContinuousMulEquiv b : GL (Fin 2) R) = GeneralLinearGroup.upperRightHom b.toAdd :=
+  coe_finTwoMulEquiv_apply b
 
 @[simp]
-theorem finTwoContinuousEquiv_symm_apply (u : upperUnitriangularGroup (Fin 2) R) :
-    finTwoContinuousEquiv.symm u = finTwoCoord u :=
-  finTwoEquiv_symm_apply u
+theorem finTwoContinuousMulEquiv_symm_apply (u : upperUnitriangularGroup (Fin 2) R) :
+    finTwoContinuousMulEquiv.symm u = finTwoCoord u :=
+  finTwoMulEquiv_symm_apply u
 
 /-- **Splitting off the last column** is a homeomorphism: `(v, y) ↦ L(v, y) = [[v, y], [0, 1]]`
 identifies `Uₙ(R) × Rⁿ` with `Uₙ₊₁(R)` as topological spaces. -/
@@ -248,11 +246,11 @@ theorem exists_isCompact_forall_diagonal_mul_upperRightHom_mem {F : Type*} [Fiel
     simp [Matrix.det_fin_two, h0, h01]
   have e (i j : Fin 2) := congr((($h : GL (Fin 2) F) : Matrix (Fin 2) (Fin 2) F) i j)
   have e00 : (c : Matrix (Fin 2) (Fin 2) F) 0 0 * (z : Matrix (Fin 2) (Fin 2) F) 0 0 = t 0 := by
-    simpa [Matrix.mul_apply, h10, GeneralLinearGroup.upperRightHom] using e 0 0
+    simpa [Matrix.mul_apply, h10] using e 0 0
   have e01 : (c : Matrix (Fin 2) (Fin 2) F) 0 1 * (z : Matrix (Fin 2) (Fin 2) F) 0 0 = t 0 * x := by
-    simpa [Matrix.mul_apply, h01, ← h11, GeneralLinearGroup.upperRightHom] using e 0 1
+    simpa [Matrix.mul_apply, h01, ← h11] using e 0 1
   have e10 : (c : Matrix (Fin 2) (Fin 2) F) 1 0 = 0 := by
-    simpa [Matrix.mul_apply, h10, hz₀, GeneralLinearGroup.upperRightHom] using e 1 0
+    simpa [Matrix.mul_apply, h10, hz₀] using e 1 0
   have hc₀ : (c : Matrix (Fin 2) (Fin 2) F) 0 0 ≠ 0 := fun h0 ↦ (t 0).ne_zero <| by
     rw [← e00, h0, zero_mul]
   refine ⟨c, ⟨hc, e10⟩, ?_⟩

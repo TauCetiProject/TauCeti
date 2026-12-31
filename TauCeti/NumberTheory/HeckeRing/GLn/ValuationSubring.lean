@@ -258,10 +258,10 @@ theorem _root_.Valuation.exists_eq_mul_diagGL_mul_mem_integralGL {m F : Type*} [
   exact ⟨k, rfl⟩
 
 /-- The diagonal part of an integral upper triangular matrix is integral: for a subring `R` of a
-field `K`, if `t * u ∈ GL_m(R)` with `t` diagonal and `u` upper unitriangular, then
+commutative ring `K`, if `t * u ∈ GL_m(R)` with `t` diagonal and `u` upper unitriangular, then
 `t ∈ GL_m(R)`. -/
 theorem diagonal_mem_integralGL_of_mul_mem {m R K : Type*} [Fintype m] [LinearOrder m] [CommRing R]
-    [Field K] [Algebra R K] (hinj : Function.Injective (algebraMap R K)) {t : m → Kˣ} {u : GL m K}
+    [CommRing K] [Algebra R K] (hinj : Function.Injective (algebraMap R K)) {t : m → Kˣ} {u : GL m K}
     (hu : u ∈ upperUnitriangularGroup m K)
     (h : GeneralLinearGroup.diagonal t * u ∈ integralGL R K m) :
     GeneralLinearGroup.diagonal t ∈ integralGL R K m := by

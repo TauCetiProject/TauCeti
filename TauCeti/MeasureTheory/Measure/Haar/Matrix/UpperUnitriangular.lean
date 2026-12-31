@@ -104,17 +104,25 @@ variable {R : Type*} [Ring R] [TopologicalSpace R] [IsTopologicalRing R] [Measur
 /-- The measure on the group of the matrices `!![1, x; 0, 1]` that corresponds to the measure `μ` on
 the ring of the entries `x`. -/
 noncomputable def finTwoMeasure (μ : Measure R) : Measure (upperUnitriangularGroup (Fin 2) R) :=
-  μ.map fun x ↦ finTwoContinuousEquiv (Multiplicative.ofAdd x)
+  μ.map fun x ↦ finTwoContinuousMulEquiv (Multiplicative.ofAdd x)
+
+theorem finTwoMeasure_def (μ : Measure R) : finTwoMeasure μ =
+    μ.map fun x ↦ (finTwoContinuousMulEquiv (Multiplicative.ofAdd x) :
+      upperUnitriangularGroup (Fin 2) R) :=
+  (rfl)
 
 variable [BorelSpace R] [BorelSpace (GL (Fin 2) R)] (μ : Measure R)
 
 /-- An additive Haar measure on the ring corresponds to a Haar measure. -/
 instance isHaarMeasure_finTwoMeasure [μ.IsAddHaarMeasure] : (finTwoMeasure μ).IsHaarMeasure :=
-  finTwoContinuousEquiv.isHaarMeasure_map (G := Multiplicative R) μ
+  -- `Multiplicative R` has the topology and the σ-algebra of `R`, and `μ` is a Haar measure on it by
+  -- `TauCeti.instIsHaarMeasureMultiplicative`; `ofAdd` is the identity map.
+  finTwoContinuousMulEquiv.isHaarMeasure_map (G := Multiplicative R) μ
 
 private theorem measurableEmbedding_finTwo : MeasurableEmbedding fun x : R ↦
-    (finTwoContinuousEquiv (Multiplicative.ofAdd x) : upperUnitriangularGroup (Fin 2) R) :=
-  (finTwoContinuousEquiv (R := R)).toHomeomorph.measurableEmbedding
+    (finTwoContinuousMulEquiv (Multiplicative.ofAdd x) : upperUnitriangularGroup (Fin 2) R) :=
+  (finTwoContinuousMulEquiv (R := R)).toHomeomorph.measurableEmbedding.comp
+    (.of_measurable_inverse measurable_ofAdd (by simp) measurable_toAdd toAdd_ofAdd)
 
 /-- Integrals over the group of the matrices `!![1, x; 0, 1]` are integrals over `x`. -/
 theorem lintegral_finTwoMeasure (f : GL (Fin 2) R → ℝ≥0∞) :
@@ -129,12 +137,9 @@ theorem integral_finTwoMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace �
   rw [finTwoMeasure, measurableEmbedding_finTwo.integral_map]
   simp
 
-theorem finTwoMeasure_apply (s : Set (GL (Fin 2) R)) :
-    finTwoMeasure μ (Subtype.val ⁻¹' s) = μ {x | upperRightHom x ∈ s} := by
-  rw [finTwoMeasure, measurableEmbedding_finTwo.map_apply]
-  congr 1
-  ext x
-  simp
+theorem finTwoMeasure_apply (s : Set (upperUnitriangularGroup (Fin 2) R)) :
+    finTwoMeasure μ s = μ {x | finTwoContinuousMulEquiv (Multiplicative.ofAdd x) ∈ s} := by
+  rw [finTwoMeasure, measurableEmbedding_finTwo.map_apply, Set.preimage]
 
 end FinTwo
 

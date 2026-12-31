@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Group.ModularCharacter.GeneralLinearGroup
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Iwasawa
 import TauCeti.NumberTheory.HeckeRing.GLn.ValuationSubring
 import TauCeti.NumberTheory.LocalField.Topology
+import TauCeti.RingTheory.Valuation.ValuativeRel.ResidueCard
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
 import TauCeti.Topology.Instances.Matrix
@@ -140,12 +141,12 @@ theorem lintegral_iwasawa {f : GL (Fin 2) F → ℝ≥0∞} (hf : Measurable f) 
   choose s hs using hT
   have hO : finTwoMeasure μ ((integralGL 𝒪[F] F (Fin 2)).subgroupOf (upperUnitriangularGroup _ F)) =
       μ 𝒪[F] := by
-    refine (finTwoMeasure_apply μ (integralGL 𝒪[F] F (Fin 2) : Set (GL (Fin 2) F))).trans ?_
+    rw [finTwoMeasure_apply]
     congr 1
     ext x
-    simp only [mem_ofPred_eq, SetLike.mem_coe]
-    rw [mem_integralGL_integer_iff, ← AddChar.map_neg_eq_inv]
-    simp [Fin.forall_fin_two, upperRightHom]
+    rw [mem_ofPred_eq, SetLike.mem_coe, Subgroup.mem_subgroupOf, coe_finTwoContinuousMulEquiv_apply,
+      mem_integralGL_integer_iff, ← AddChar.map_neg_eq_inv]
+    simp [Fin.forall_fin_two]
   rw [← hO]
   refine lintegral_iwasawa_eq_of_isOpen (i := (diagonalTorus F 2).subtype)
     (w := fun t ↦ normalizedAbsoluteValue F ((s t 1 / s t 0 : Fˣ) : F)) η
@@ -167,7 +168,7 @@ end Iwasawa
 section Compact
 
 variable (μ : Measure F) [μ.IsAddHaarMeasure] (κ : Measure (integralGL 𝒪[F] F (Fin 2)))
-  [κ.IsHaarMeasure] {E : Type*} [NormedAddCommGroup E]
+  [IsFiniteMeasure κ] {E : Type*} [NormedAddCommGroup E]
 
 /-- For a continuous function `f` on `GL₂(F)` that is compactly supported modulo the centre and a
 diagonal matrix `a`, the function `(n, k) ↦ f(k⁻¹ a n k)` is integrable on `N × K`. -/
@@ -181,9 +182,9 @@ theorem integrable_inv_mul_diagonal_mul_mul {f : GL (Fin 2) F → E} (hf : Conti
   have hK := isCompact_integralGL_integer F (Fin 2)
   obtain ⟨X, hX, h⟩ := exists_isCompact_forall_diagonal_mul_upperRightHom_mem
     ((hK.mul hC).mul hK)
-  have hX' : IsCompact ((fun x : F ↦ (finTwoContinuousEquiv (Multiplicative.ofAdd x) :
+  have hX' : IsCompact ((fun x : F ↦ (finTwoContinuousMulEquiv (Multiplicative.ofAdd x) :
       upperUnitriangularGroup (Fin 2) F)) '' X) :=
-    hX.image (finTwoContinuousEquiv.continuous.comp continuous_ofAdd)
+    hX.image (finTwoContinuousMulEquiv.continuous.comp continuous_ofAdd)
   refine Continuous.integrable_of_hasCompactSupport (by fun_prop)
     (.intro (hX'.prod isCompact_univ) fun p hp ↦ ?_)
   by_contra hne
@@ -196,7 +197,7 @@ theorem integrable_inv_mul_diagonal_mul_mul {f : GL (Fin 2) F → E} (hf : Conti
     calc p.2 * c * (p.2 : GL (Fin 2) F)⁻¹ * z = p.2 * (c * z) * (p.2 : GL (Fin 2) F)⁻¹ := by
           rw [mul_assoc, hz']; simp only [mul_assoc]
       _ = _ := by rw [show c * z = _ from hcz]; group
-  · exact Subtype.ext <| (coe_finTwoContinuousEquiv_apply _).trans
+  · exact Subtype.ext <| (coe_finTwoContinuousMulEquiv_apply _).trans
       (upperRightHom_toAdd_finTwoCoord p.1)
 
 end Compact
@@ -286,7 +287,7 @@ theorem unipotentIntegral_def (f : GL (Fin 2) F → ℂ) (s : ℂ) :
         (fun x ↦ ∫ k, f ((k : GL (Fin 2) F)⁻¹ * upperRightHom x * k) ∂κ) (1 + s) :=
   (rfl)
 
-variable (μ : Measure F) [μ.IsAddHaarMeasure] [κ.IsHaarMeasure] {f : GL (Fin 2) F → ℂ}
+variable (μ : Measure F) [μ.IsAddHaarMeasure] [IsFiniteMeasure κ] {f : GL (Fin 2) F → ℂ}
   {C : Set (GL (Fin 2) F)}
 
 /-- **The unipotent integral at `s = 0`** is the value at `1` of the averaged constant term, divided
@@ -307,9 +308,8 @@ theorem unipotentIntegral_apply_zero (hf : Continuous f) (hC : IsCompact C)
   rw [unitsFormMeasure_eq_smul_unitsHaar, integral_smul_measure] at h_form
   rw [h_swap, ← h_form, unipotentIntegral_def, TateZeta.localZetaIntegral_def]
   have hq : (1 - (Nat.card 𝓀[F] : ℝ≥0∞)⁻¹).toReal = 1 - (Nat.card 𝓀[F] : ℝ)⁻¹ := by
-    rw [ENNReal.toReal_sub_of_le (ENNReal.inv_le_one.2 ?_) ENNReal.one_ne_top]
-    · simp
-    · exact_mod_cast (one_lt_natCard_residueField (K := F)).le
+    rw [one_sub_inv_natCard_residueField_eq_ofReal,
+      ENNReal.toReal_ofReal one_sub_inv_natCard_residueField_pos.le]
   have hO : (μ 𝒪[F]).toReal ≠ 0 :=
     ENNReal.toReal_ne_zero.2 ⟨measure_integer_ne_zero μ, measure_integer_ne_top μ⟩
   rw [ENNReal.toReal_mul, hq, mul_comm _ (μ 𝒪[F]).toReal, mul_smul, inv_smul_smul₀ hO]
