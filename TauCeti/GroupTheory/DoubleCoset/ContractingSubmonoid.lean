@@ -47,9 +47,9 @@ topology.
   R. Taylor and J. Thorne, *Potential automorphy over CM fields*, Ann. of Math. 197 (2023),
   §2.1.9, for the monoid of positive elements of a Levi subgroup.
 * A. Caraiani and J. Newton, *On the modularity of elliptic curves over imaginary quadratic
-  fields*, Lemma 2.1.15. The exactness of the product is the abstract form of the argument first
-  formalized for the positive parahoric monoid of `GLₙ` in
-  `TauCeti.NumberTheory.HeckeRing.GLn.PositiveParahoric`, following part (3) of that lemma.
+  fields*, Lemma 2.1.15 (3). The exactness of the product is the abstract form of the argument
+  formalized for this lemma, on the positive parahoric monoid of `GLₙ`, in the original version
+  (commit 74fcf9d0e5b) of `TauCeti.NumberTheory.HeckeRing.GLn.PositiveParahoric`.
 -/
 
 public section

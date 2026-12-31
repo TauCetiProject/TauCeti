@@ -8,6 +8,8 @@ module
 public import TauCeti.GroupTheory.DoubleCoset.ContractingSubmonoid
 public import TauCeti.NumberTheory.HeckeRing.Associativity
 
+import Mathlib.Tactic.Group
+import TauCeti.NumberTheory.HeckeRing.Degree
 import TauCeti.NumberTheory.HeckeRing.Multiplicity.Equiv
 
 /-!
@@ -40,9 +42,9 @@ This applies to the elements contracting for `K` and an auxiliary subgroup `N`
 * [G. Shimura, *Introduction to the arithmetic theory of automorphic functions*][shimura1971],
   §3.1, for the multiplicities.
 * A. Caraiani and J. Newton, *On the modularity of elliptic curves over imaginary quadratic
-  fields*, Lemma 2.1.15. Multiplicity one is the abstract form of the argument first formalized for
-  the positive parahoric monoid of `GLₙ` in
-  `TauCeti.NumberTheory.HeckeRing.GLn.PositiveParahoric`, following part (3) of that lemma.
+  fields*, Lemma 2.1.15 (3). Multiplicity one is the abstract form of the argument formalized for
+  this lemma, on the positive parahoric monoid of `GLₙ`, in the original version (commit
+  74fcf9d0e5b) of `TauCeti.NumberTheory.HeckeRing.GLn.PositiveParahoric`.
 -/
 
 public section
@@ -82,13 +84,26 @@ theorem single_mul_single_of_isExactMul (h : IsExactMul K (s : G) t) :
       (HeckeCoset.rep_mk_mem_doubleCoset t) _)
   simpa only [HeckeCoset.doubleCoset_rep_mk, Submonoid.coe_mul] using h.mul_subset
 
-/-- If the products of `K s K` and `K t K` in both orders are exact and `K s t K = K t s K`, the
-basis elements `[K s K]` and `[K t K]` commute. -/
-theorem commute_single_of_isExactMul (hst : IsExactMul K (s : G) t) (hts : IsExactMul K (t : G) s)
+/-- If the product of `K t K` and `K s K` is exact and `K s t K = K t s K`, the basis elements
+`[K s K]` and `[K t K]` commute. -/
+theorem commute_single_of_isExactMul (hts : IsExactMul K (t : G) s)
     (h : HeckeCoset.mk K K (s * t) = HeckeCoset.mk K K (t * s)) :
     Commute (single R (HeckeCoset.mk K K s) 1) (single R (HeckeCoset.mk K K t) 1) := by
-  rw [Commute, SemiconjBy, single_mul_single_of_isExactMul R hst,
-    single_mul_single_of_isExactMul R hts, h]
+  classical
+  -- The double coset `K s t K` occurs in the product of `K s K` and `K t K`, with full degree.
+  have hdeg : (HeckeCoset.mk K K (s * t)).degree =
+      (HeckeCoset.mk K K s).degree * (HeckeCoset.mk K K t).degree := by
+    simpa [h, mul_comm] using
+      (congrArg (LeftCosetModule.deg Δ K ℕ) (single_mul_single_of_isExactMul ℕ hts)).symm
+  rw [Commute, SemiconjBy, single_mul_single_of_isExactMul R hts, ← h, mul_def]
+  refine mul_single_single_of_exists_mulMap_eq_of_degree_eq_mul R _ _ _ ?_ hdeg
+  suffices HeckeCoset.mk K K (s * t) ∈ Finset.univ.image (HeckeCoset.mulMap K K K
+      (HeckeCoset.mk K K s).rep (HeckeCoset.mk K K t).rep) by simpa using this
+  rw [HeckeCoset.mem_image_mulMap_iff, multiplicity_ne_zero_iff, HeckeCoset.doubleCoset_rep_mk]
+  obtain ⟨a, ha, b, hb, hst⟩ := mem_doubleCoset.mp (HeckeCoset.rep_mk_mem_doubleCoset (s * t))
+  obtain ⟨c, hc, d, hd, ht⟩ := mem_doubleCoset.mp (HeckeCoset.mem_doubleCoset_rep_mk t)
+  exact mem_doubleCoset.mpr ⟨a * s * c, mem_doubleCoset.mpr ⟨a, ha, c, hc, rfl⟩, d * b,
+    mul_mem hd hb, by rw [hst, Submonoid.coe_mul, ht]; group⟩
 
 end HeckeCosetModule
 

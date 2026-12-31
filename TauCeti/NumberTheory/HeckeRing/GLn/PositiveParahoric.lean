@@ -211,9 +211,9 @@ theorem positiveParahoricHeckeElem_mul
     positiveParahoricHeckeElem_def,
     HeckeCosetModule.single_mul_single_of_isExactMul R (.of_mem_contractingSubmonoid
       (positiveCocharacterSubmonoid_le_contractingSubmonoid hK hπ
-        (mem_positiveCocharacterSubmonoid_iff.mpr ⟨a, ha, rfl⟩))
+        (blockCocharacter_mem_positiveCocharacterSubmonoid ϖ ha))
       (positiveCocharacterSubmonoid_le_contractingSubmonoid hK hπ
-        (mem_positiveCocharacterSubmonoid_iff.mpr ⟨a', ha', rfl⟩)))]
+        (blockCocharacter_mem_positiveCocharacterSubmonoid ϖ ha')))]
   congr 1
   exact HeckeCoset.mk_congr_val (blockCocharacter_add ϖ a a').symm
 

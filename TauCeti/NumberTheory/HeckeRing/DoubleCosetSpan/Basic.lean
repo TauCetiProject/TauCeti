@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.NumberTheory.HeckeRing.Basic
 
+import Mathlib.LinearAlgebra.Finsupp.Supported
 import Mathlib.RingTheory.Finiteness.Basic
 
 /-!
@@ -16,7 +17,8 @@ import Mathlib.RingTheory.Finiteness.Basic
 Let `K` be a subgroup of a group `G` and `A` a semiring. For a set `X ⊆ G`, this file defines the
 submodule `Subgroup.doubleCosetSpan K A X` of the free `A`-module on the double cosets `K \ G / K`
 that is spanned by the double cosets `K x K` with `x ∈ X`. If `(G, K)` is a Hecke pair, the ambient
-module is the Hecke ring of `(G, K)` over `A`; the results here do not use its multiplication.
+module is the Hecke ring of `(G, K)` over `A`; its multiplication is used in
+`TauCeti.NumberTheory.HeckeRing.DoubleCosetSpan.Mul`.
 
 ## Main definitions
 
@@ -28,7 +30,7 @@ module is the Hecke ring of `(G, K)` over `A`; the results here do not use its m
   `[K x K]`, `x ∈ X`, do.
 * `Subgroup.mem_doubleCosetSpan_iff`: the span consists of the elements supported on the double
   cosets of `X`.
-* `Subgroup.doubleCosetSpan_subgroup_fg`: the double cosets of the elements of a subgroup `K₀` span
+* `Subgroup.fg_doubleCosetSpan_subgroup`: the double cosets of the elements of a subgroup `K₀` span
   a finitely generated module if `K ∩ K₀` has finite index in `K₀`.
 -/
 
@@ -41,7 +43,8 @@ namespace Subgroup
 
 variable {G : Type*} [Group G] (K : Subgroup G) (A : Type*) [Semiring A]
 
-/-- The span in the free `A`-module on the double cosets `K \ G / K` of the basis elements `[K x K]` with `x ∈ X`. -/
+/-- The span of the basis elements `[K x K]` with `x ∈ X`, in the free `A`-module on the double
+cosets `K \ G / K`. -/
 noncomputable def doubleCosetSpan (X : Set G) : Submodule A (𝕋 (⊤ : Submonoid G) K A) :=
   Submodule.span A ((fun x ↦ single A (HeckeCoset.mk K K ⟨x, Submonoid.mem_top x⟩) 1) '' X)
 
@@ -71,22 +74,16 @@ theorem mem_doubleCosetSpan_iff {X : Set G} {F : 𝕋 (⊤ : Submonoid G) K A} :
     F ∈ doubleCosetSpan K A X ↔ (F.support : Set (HeckeCoset (⊤ : Submonoid G) K K)) ⊆
       (fun x ↦ HeckeCoset.mk K K ⟨x, Submonoid.mem_top x⟩) '' X := by
   classical
-  refine ⟨fun hF D hD ↦ ?_, fun h ↦ ?_⟩
-  · by_contra hDX
-    refine mem_support_iff.mp hD ?_
-    clear hD
-    rw [doubleCosetSpan_def] at hF
-    induction hF using Submodule.span_induction with
-    | mem _ h =>
-      obtain ⟨x, hx, rfl⟩ := h
-      rw [single_apply, ite_eq_right fun h ↦ hDX ⟨x, hx, h⟩]
-    | zero => exact zero_apply D
-    | add _ _ _ _ h h' => rw [HeckeCosetModule.add_apply, h, h', add_zero]
-    | smul a _ _ h => rw [HeckeCosetModule.smul_apply, h, mul_zero]
-  · rw [eq_sum_smul_single F]
-    refine Submodule.sum_mem _ fun D hD ↦ Submodule.smul_mem _ _ ?_
-    obtain ⟨x, hx, rfl⟩ := h hD
-    exact single_mem_doubleCosetSpan hx
+  -- `HeckeCosetModule` is a type synonym of `Finsupp`, so Mathlib's description of the span of a
+  -- set of basis elements applies to it.
+  have hs : (fun D : HeckeCoset (⊤ : Submonoid G) K K ↦ single A D 1) =
+      fun D ↦ Finsupp.single D 1 :=
+    funext fun D ↦ Finsupp.ext fun E ↦
+      (single_apply A).trans (by simp only [Finsupp.single_apply, eq_comm])
+  rw [doubleCosetSpan_def, ← Set.image_image (single A · 1), hs]
+  exact (SetLike.ext_iff.mp (Finsupp.supported_eq_span_single A
+    ((fun x ↦ HeckeCoset.mk K K ⟨x, Submonoid.mem_top x⟩) '' X)) F).symm.trans
+      (Finsupp.mem_supported A F)
 
 /-- The span of the double cosets of `X` lies in that of the double cosets of `Y` if every element
 of `X` lies in the double coset of an element of `Y`. -/
@@ -111,13 +108,13 @@ theorem doubleCosetSpan_univ : doubleCosetSpan K A (Set.univ : Set G) = ⊤ := b
   exact ⟨(D.rep : G), Set.mem_univ _, D.mk_rep⟩
 
 /-- Finitely many double cosets span a finitely generated submodule. -/
-theorem doubleCosetSpan_fg_of_finite {X : Set G} (hX : X.Finite) : (doubleCosetSpan K A X).FG :=
+theorem fg_doubleCosetSpan_of_finite {X : Set G} (hX : X.Finite) : (doubleCosetSpan K A X).FG :=
   Submodule.fg_span (hX.image _)
 
 variable (K A) in
 /-- If `K ∩ K₀` has finite index in a subgroup `K₀`, the double cosets of the elements of `K₀` span
 a finitely generated submodule. -/
-theorem doubleCosetSpan_subgroup_fg (K₀ : Subgroup G) [K.IsFiniteRelIndex K₀] :
+theorem fg_doubleCosetSpan_subgroup (K₀ : Subgroup G) [K.IsFiniteRelIndex K₀] :
     (doubleCosetSpan K A (K₀ : Set G)).FG := by
   -- `[K x K]` depends only on the coset of `x` in the finite quotient `K₀ / (K ∩ K₀)`.
   refine Submodule.fg_span ((Set.finite_range fun q : K₀ ⧸ K.subgroupOf K₀ ↦

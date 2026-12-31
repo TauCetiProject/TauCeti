@@ -265,6 +265,12 @@ theorem mem_positiveCocharacterSubmonoid_iff {g : GL I L} :
     g ∈ positiveCocharacterSubmonoid b ϖ ↔ ∃ a : β → ℤ, Antitone a ∧ blockCocharacter b ϖ a = g :=
   Iff.rfl
 
+/-- For an antitone `a`, the value `ν_a(ϖ)` lies in the monoid of the values of positive
+cocharacters. -/
+theorem blockCocharacter_mem_positiveCocharacterSubmonoid (ϖ : Lˣ) {a : β → ℤ} (ha : Antitone a) :
+    blockCocharacter b ϖ a ∈ positiveCocharacterSubmonoid b ϖ :=
+  ⟨a, ha, rfl⟩
+
 /-- The values of positive cocharacters commute. -/
 theorem commute_of_mem_positiveCocharacterSubmonoid {g h : GL I L}
     (hg : g ∈ positiveCocharacterSubmonoid b ϖ) (hh : h ∈ positiveCocharacterSubmonoid b ϖ) :
@@ -275,11 +281,10 @@ theorem commute_of_mem_positiveCocharacterSubmonoid {g h : GL I L}
 
 variable (b ϖ) in
 /-- **The monoid of the values `ν_a(ϖ)` of the positive cocharacters is finitely generated.** The
-value `ν_a(ϖ)` depends only on the row exponents `e = a ∘ b`, and the row exponents of antitone `a`
-are the integer vectors `e` with `e j ≤ e i` whenever `b i ≤ b j`, that is the solutions of finitely
-many homogeneous linear inequalities. The monoid of antitone functions `a` itself need not be
-finitely generated. -/
+monoid of the antitone functions `a` itself need not be finitely generated. -/
 theorem fg_positiveCocharacterSubmonoid : (positiveCocharacterSubmonoid b ϖ).FG := by
+  -- `ν_a(ϖ)` depends only on the row exponents `e = a ∘ b`, and the row exponents of antitone `a`
+  -- are the solutions `e` of the finitely many inequalities `e j ≤ e i` for `b i ≤ b j`.
   let f (p : {p : I × I // b p.1 ≤ b p.2}) : (I → ℤ) →+ ℤ :=
     Pi.evalAddMonoidHom (fun _ ↦ ℤ) p.val.1 - Pi.evalAddMonoidHom (fun _ ↦ ℤ) p.val.2
   let ν : Multiplicative (I → ℤ) →* GL I L :=
@@ -485,15 +490,16 @@ theorem exists_blockCocharacter_mul_map_mul_blockCocharacter (hK : K ≤ Ring.ja
           blockCocharacter b ϖ a' =
         GeneralLinearGroup.map (algebraMap O L) q₁ * blockCocharacter b ϖ (a + a') *
           GeneralLinearGroup.map (algebraMap O L) q₂ := by
-  -- `q ν_{a'} = u ν_{a'} q₂` with `u ∈ N_Q(O)`, and `ν_a u ν_a⁻¹ ∈ N_Q(O)` by positivity.
-  obtain ⟨u, hu, q₂, hq₂, h⟩ :=
-    exists_map_mul_blockCocharacter_mul_map_eq (L := L) hK hπ hq (one_mem _) ha'
-  obtain ⟨u', hu', hu'eq⟩ := blockCocharacter_mul_map_mul_inv_mem hπ ha hu
-  refine ⟨u', blockTriangularGroup_le_blockCongruenceSubgroup
-    (unitriangularSubgroup_le_blockTriangularGroup b hu'), q₂, hq₂, ?_⟩
-  rw [map_one, mul_one] at h
-  rw [mul_assoc, h, hu'eq, blockCocharacter_add]
-  group
+  have h := (DoubleCoset.IsExactMul.of_mem_contractingSubmonoid
+    (positiveCocharacterSubmonoid_le_contractingSubmonoid hK hπ
+      (blockCocharacter_mem_positiveCocharacterSubmonoid ϖ ha))
+    (positiveCocharacterSubmonoid_le_contractingSubmonoid hK hπ
+      (blockCocharacter_mem_positiveCocharacterSubmonoid ϖ ha'))).mul_subset
+    (Set.mul_mem_mul (DoubleCoset.mem_doubleCoset.mpr
+      ⟨1, one_mem _, _, Subgroup.mem_map_of_mem _ hq, by rw [one_mul]⟩)
+      (DoubleCoset.mem_doubleCoset_self _ _ _))
+  obtain ⟨_, ⟨q₁, hq₁, rfl⟩, _, ⟨q₂, hq₂, rfl⟩, h⟩ := DoubleCoset.mem_doubleCoset.mp h
+  exact ⟨q₁, hq₁, q₂, hq₂, by rw [h, blockCocharacter_add]⟩
 
 /-- **The positive parahoric monoid is the union of the double cosets.** If `K` lies in the
 Jacobson radical and `ϖ` is the image of an element of `O`, an element of `GL_I(L)` lies in the
