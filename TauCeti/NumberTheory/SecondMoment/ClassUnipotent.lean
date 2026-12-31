@@ -37,10 +37,11 @@ the rational `γ` for which this translate lies in the lattice stabiliser `K` an
 subgroup of rational unipotent elements `u ∈ U(E)` with `h_c⁻¹ u_f h_c ∈ K(M)`, and
 `U⁰_c(M) = S.classUnipotent₀ k₀ c` is its subgroup fixing every frame vector.
 
-Because `E` is discrete in `𝔸[E]` and `K` is entrywise integral, only finitely many rational `γ`
-with `h_c⁻¹ γ_f h_{c'} ∈ K` have a given submatrix of `S.ratToInf Φ γ` inside a compact set. In
-particular, the image of any subgroup of `U_c(M)` under `S.ratToInf Φ` is discrete in `∏_v G₁`
-and therefore admits a measurable orbit cutoff for counting measure.
+Because `E` is discrete in `𝔸[E]` and `K` is entrywise integral, only finitely many `f`-submatrices
+of `S.ratToInf Φ γ`, for rational `γ` with `h_c⁻¹ γ_f h_{c'} ∈ K`, lie in a given compact set (for
+`f = id`, by injectivity of `ratToInf`, finitely many such `γ`). In particular, the image of any
+subgroup of `U_c(M)` under `S.ratToInf Φ` is discrete in `∏_v G₁` and therefore admits a measurable
+orbit cutoff for counting measure.
 
 ## Main definitions
 
@@ -60,8 +61,9 @@ and therefore admits a measurable orbit cutoff for counting measure.
   with integral class translates (and in particular `U_c(M)`) in finitely many matrices.
 * `TauCeti.SecondMoment.Filling.discreteTopology_map_ratToInf`: the image of any subgroup of
   `U_c(M)` in `∏_v G₁` is discrete.
-* `TauCeti.SecondMoment.Filling.exists_cutoff_classUnipotent`: existence of a measurable orbit
-  cutoff on `∏_v G₁` for the image of any subgroup of `U_c(M)`.
+* `TauCeti.SecondMoment.Filling.hasOrbitCutoff_count_map_ratToInf`,
+  `exists_cutoff_classUnipotent`: existence of an orbit cutoff on `∏_v G₁` for the image of any
+  subgroup of `U_c(M)`.
 
 ## References
 
@@ -113,9 +115,7 @@ theorem coe_ratToInf (Φ : CMType E)
       (S.basisScaleGL Φ v)⁻¹ *
         GeneralLinearGroup.map (Φ.embedding v) (γ : GL (BesselIndex ϱ κ) E) *
         S.basisScaleGL Φ v := by
-  rw [ratToInf, MonoidHom.pi_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    unitaryGroupOf.coe_frameEquiv, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    MulEquiv.subgroupCongr_apply, unitaryGroupOf.coe_map]
+  simp [ratToInf, unitaryGroupOf.coe_frameEquiv, unitaryGroupOf.coe_map]
 
 /-- The `(i, j)` entry of `S.ratToInf Φ γ v` is `Φ.embedding v (γ i j)` times the ratio
 `S.basisScale Φ v j / S.basisScale Φ v i`. -/
@@ -128,26 +128,8 @@ theorem ratToInf_apply (Φ : CMType E)
       Φ.embedding v (((γ : GL (BesselIndex ϱ κ) E) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) E) i j) *
         (S.basisScale Φ v j / S.basisScale Φ v i) := by
-  rw [coe_ratToInf, Units.val_mul, Units.val_mul]
-  have hD : ((S.basisScaleGL Φ v : GL (BesselIndex ϱ κ) ℂ) :
-      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) = diagonal (S.basisScale Φ v) :=
-    S.coe_basisScaleGL Φ v
-  have hDinv : (((S.basisScaleGL Φ v)⁻¹ : GL (BesselIndex ϱ κ) ℂ) :
-      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) =
-      diagonal (fun a ↦ (S.basisScale Φ v a)⁻¹) := by
-    have hmul : diagonal (fun a ↦ (S.basisScale Φ v a)⁻¹) * diagonal (S.basisScale Φ v) = 1 := by
-      rw [diagonal_mul_diagonal]
-      convert diagonal_one with a
-      exact inv_mul_cancel₀ (S.basisScale_ne_zero Φ v a)
-    calc (((S.basisScaleGL Φ v)⁻¹ : GL (BesselIndex ϱ κ) ℂ) :
-            Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
-        = (diagonal (fun a ↦ (S.basisScale Φ v a)⁻¹) * diagonal (S.basisScale Φ v)) *
-            (((S.basisScaleGL Φ v)⁻¹ : GL (BesselIndex ϱ κ) ℂ) :
-              Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) := by rw [hmul, Matrix.one_mul]
-      _ = diagonal (fun a ↦ (S.basisScale Φ v a)⁻¹) := by
-          rw [Matrix.mul_assoc, ← hD, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-            Matrix.mul_one]
-  rw [hD, hDinv, mul_diagonal, diagonal_mul]
+  rw [coe_ratToInf, Units.val_mul, Units.val_mul, S.coe_basisScaleGL Φ v,
+    S.coe_basisScaleGL_inv Φ v, mul_diagonal, diagonal_mul]
   simp only [GeneralLinearGroup.map_apply]
   ring
 
@@ -198,6 +180,12 @@ theorem translateByClassReps_mul (k₀ : κ) (c c' c'' : S.Classes)
       S.translateByClassReps k₀ c c' γ₁ * S.translateByClassReps k₀ c' c'' γ₂ := by
   simp only [translateByClassReps_def, map_mul]
   group
+
+/-- Inverting a rational element swaps the classes and inverts the translate. -/
+theorem translateByClassReps_inv (k₀ : κ) (c c' : S.Classes)
+    (γ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (S.N : E)))) :
+    S.translateByClassReps k₀ c' c γ⁻¹ = (S.translateByClassReps k₀ c c' γ)⁻¹ := by
+  simp [translateByClassReps_def, mul_assoc]
 
 /-- The set of **terms over `(c, s, c')`**: rational elements `γ ∈ G(E)` whose class translate
 `h_c⁻¹ γ_f h_{c'}` lies in the lattice stabiliser `K` and reduces to `s ∈ S.ResidueGL`. -/
@@ -356,7 +344,7 @@ theorem finite_classUnipotent_inter_compact (Φ : CMType E) (k₀ : κ) (c : S.C
     ((S.mem_classUnipotent_iff).1 u.property).2⟩, rfl⟩
 
 /-- The image of any subgroup `K` of `U_c(M)` under `S.ratToInf Φ` is discrete in `∏_v G₁`. -/
-theorem discreteTopology_map_ratToInf (Φ : CMType E) (k₀ : κ) {c : S.Classes}
+instance discreteTopology_map_ratToInf (Φ : CMType E) (k₀ : κ) {c : S.Classes}
     (K : Subgroup (S.classUnipotent k₀ c)) :
     DiscreteTopology (K.map ((S.ratToInf Φ).domRestrict (S.classUnipotent k₀ c))) := by
   let Γ : Subgroup (InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))) :=
@@ -374,36 +362,43 @@ theorem discreteTopology_map_ratToInf (Φ : CMType E) (k₀ : κ) {c : S.Classes
   refine (S.finite_classUnipotent_inter_compact Φ k₀ c id hC).of_injOn (f := toMatrices) ?_
     h_inj.injOn
   rintro ⟨_, u, hu, rfl⟩ hγ
-  exact ⟨hγ, u, rfl⟩
+  refine ⟨hγ, u, ?_⟩
+  funext v
+  simp [toMatrices, Matrix.submatrix_id_id, MonoidHom.domRestrict_apply]
 
-/-- For any subgroup `K` of `U_c(M)`, its image `Γ` in `∏_v G₁` under `S.ratToInf Φ` is discrete
-and admits a measurable orbit cutoff `β : (∏_v G₁) → ℝ≥0∞` for counting measure, so that
-`∑' u : K, β (S.ratToInf Φ u * y) = 1` for every `y`. -/
-theorem exists_cutoff_classUnipotent
+/-- The counting measure on the image in `∏_v G₁` of any subgroup `K` of `U_c(M)` under
+`S.ratToInf Φ` admits an orbit cutoff on `∏_v G₁`: this image is discrete, hence closed. -/
+instance hasOrbitCutoff_count_map_ratToInf
     [OpensMeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))]
     (Φ : CMType E) (k₀ : κ) {c : S.Classes} (K : Subgroup (S.classUnipotent k₀ c)) :
-    let Γ := K.map ((S.ratToInf Φ).domRestrict (S.classUnipotent k₀ c))
-    ∃ β : (InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))) → ℝ≥0∞,
-      Measurable β ∧
-      (∀ y, ∑' u : K, β (S.ratToInf Φ u * y) = 1) ∧
-      DiscreteTopology Γ ∧
-      IsOrbitCutoff (H := Γ) Measure.count β := by
-  intro Γ
-  have h_disc : DiscreteTopology Γ := S.discreteTopology_map_ratToInf Φ k₀ K
-  have : DiscreteTopology Γ := h_disc
+    HasOrbitCutoff
+      (Measure.count :
+        Measure (K.map ((S.ratToInf Φ).domRestrict (S.classUnipotent k₀ c))))
+      (InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))) := by
+  let Γ := K.map ((S.ratToInf Φ).domRestrict (S.classUnipotent k₀ c))
   have : Countable Γ := Γ.countable_of_discreteTopology
   have : BorelSpace Γ :=
     ⟨le_antisymm (by rw [borel_eq_top_of_discrete]; exact le_top) OpensMeasurableSpace.borel_le⟩
   have : IsClosed (Γ : Set (InfinitePlace E →
       unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))) :=
     Γ.isClosed_of_discreteTopology
-  have h_cut : HasOrbitCutoff (Measure.count : Measure Γ)
-      (InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))) :=
-    Subgroup.hasOrbitCutoff_of_isClosed (Measure.count : Measure Γ)
+  exact Subgroup.hasOrbitCutoff_of_isClosed (Measure.count : Measure Γ)
+
+/-- For any subgroup `K` of `U_c(M)`, its image in `∏_v G₁` under `S.ratToInf Φ` admits an orbit
+cutoff `β : (∏_v G₁) → ℝ≥0∞` for counting measure, so that
+`∑' u : K, β (S.ratToInf Φ u * y) = 1` for every `y`. -/
+theorem exists_cutoff_classUnipotent
+    [OpensMeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))]
+    (Φ : CMType E) (k₀ : κ) {c : S.Classes} (K : Subgroup (S.classUnipotent k₀ c)) :
+    ∃ β : (InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ)))) → ℝ≥0∞,
+      IsOrbitCutoff (H := K.map ((S.ratToInf Φ).domRestrict (S.classUnipotent k₀ c)))
+        Measure.count β ∧
+      (∀ y, ∑' u : K, β (S.ratToInf Φ u * y) = 1) := by
+  let Γ := K.map ((S.ratToInf Φ).domRestrict (S.classUnipotent k₀ c))
   have h_inj : Function.Injective ((S.ratToInf Φ).domRestrict (S.classUnipotent k₀ c)) :=
     (S.ratToInf_injective Φ).comp Subtype.val_injective
-  obtain ⟨β, hβ⟩ := h_cut.exists_isOrbitCutoff
-  refine ⟨β, hβ.measurable, fun y ↦ ?_, h_disc, hβ⟩
+  obtain ⟨β, hβ⟩ := (S.hasOrbitCutoff_count_map_ratToInf Φ k₀ K).exists_isOrbitCutoff
+  refine ⟨β, hβ, fun y ↦ ?_⟩
   calc ∑' u : K, β (S.ratToInf Φ u * y)
       = ∑' γ : Γ, β (γ • y) := (K.equivMapOfInjective _ h_inj).tsum_eq fun γ ↦ β (γ • y)
     _ = 1 := (isOrbitCutoff_count_iff.1 hβ).2 y

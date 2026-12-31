@@ -33,8 +33,8 @@ Poincaré map of the data.
 
 ## Main results
 
-* `TauCeti.SecondMoment.Filling.coe_basisScaleGL`: `basisScaleGL` is the diagonal matrix with
-  entries `basisScale`.
+* `TauCeti.SecondMoment.Filling.coe_basisScaleGL`, `coe_basisScaleGL_inv`: `basisScaleGL` and its
+  inverse are the diagonal matrices with entries `basisScale` and `(basisScale)⁻¹`.
 * `TauCeti.SecondMoment.Filling.conjTranspose_basisScaleGL_mul_splitGram_mul`: the normalisation
   `Dᴴ · splitGram ϱ (middleGram N) · D = splitGram ϱ (middleGram 1)`, `D = S.basisScaleGL Φ v`.
 * `TauCeti.SecondMoment.Filling.basisScale_inl`, `basisScale_inr_inr`, `basisScale_inr_inl_inl`,
@@ -135,6 +135,17 @@ theorem basisScale_besselFrame (v : InfinitePlace E) (a : Fin (ϱ + 1)) :
     S.basisScale Φ v i ≠ 0 :=
   (isUnit_apply_of_isDiag (g := S.basisScaleGL Φ v)
     (by rw [basisScaleGL, besselFrameDilation_coe]; exact isDiag_diagonal _) i).ne_zero
+
+/-- The inverse of `basisScaleGL` is the diagonal matrix of inverse scales. -/
+theorem coe_basisScaleGL_inv (v : InfinitePlace E) :
+    (((S.basisScaleGL Φ v)⁻¹ : GL (BesselIndex ϱ κ) ℂ) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) =
+      diagonal (fun a ↦ (S.basisScale Φ v a)⁻¹) := by
+  rw [Matrix.coe_units_inv, S.coe_basisScaleGL Φ v]
+  exact Matrix.inv_eq_left_inv <| by
+    rw [diagonal_mul_diagonal]
+    convert diagonal_one with a
+    exact inv_mul_cancel₀ (S.basisScale_ne_zero Φ v a)
 
 /-- **Normalisation of the split form.** The diagonal change of coordinates `S.basisScaleGL Φ v`
 carries the lattice split form `splitGram ϱ (middleGram N)`, with middle block `diag(1_κ, -N)`, to
