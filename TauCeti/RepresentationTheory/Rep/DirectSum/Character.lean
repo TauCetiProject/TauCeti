@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RepresentationTheory.Character
 import TauCeti.LinearAlgebra.Trace.Pi
-import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 
 /-!
 # Characters of finite direct sums
@@ -31,8 +30,6 @@ each summand is finite free over `k`. -/
 @[simp]
 theorem char_directSum (ρ : ∀ i, Representation k G (V i)) (g : G) :
     (directSum ρ).character g = ∑ i, (ρ i).character g := by
-  rw [character, ← LinearMap.trace_conj' _ (DirectSum.linearEquivFunOnFintype k ι V),
-    conj_directSum_linearEquivFunOnFintype]
-  exact LinearMap.trace_piMap fun i ↦ ρ i g
+  simp only [character, directSum_apply, LinearMap.trace_directSum_lmap]
 
 end Representation
