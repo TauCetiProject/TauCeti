@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Connected.LocallyPathConnected
-import TauCeti.Topology.ConnectedComponents
 
 /-!
 # Sets that separate two points
@@ -47,8 +46,11 @@ component is contained in the intersection of the clopen sets containing it, and
   `IsClosed.separates_iff_notMem_connectedComponentIn` is the case of a closed set in a locally
   connected space.
 * `Set.Separates.not_joinedIn`: no path in the complement of a set joins two points that the set
-  separates; `IsClosed.separates_iff_not_joinedIn`: for a closed set in a locally path-connected
-  space and two points outside it, the converse holds.
+  separates.
+* `Set.separates_iff_not_joinedIn`: if the complement of a set is locally path-connected, the set
+  separates two points outside it if and only if no path in its complement joins them;
+  `IsClosed.separates_iff_not_joinedIn` is the case of a closed set in a locally path-connected
+  space.
 -/
 
 public section
@@ -204,6 +206,14 @@ theorem separates_iff_notMem_connectedComponentIn
   exact separates_iff_exists_isClopen.2
     ⟨hp, hq, _, ha.preimage ConnectedComponents.continuous_coe, hpa, hqa⟩
 
+/-- If the subspace `sᶜ` is locally path-connected, then `s` separates two points outside it if and
+only if no path in `sᶜ` joins them. -/
+theorem separates_iff_not_joinedIn [LocallyPathConnectedSpace ↥sᶜ] (hp : p ∉ s) (hq : q ∉ s) :
+    s.Separates p q ↔ ¬ JoinedIn sᶜ p q :=
+  ⟨Separates.not_joinedIn, fun h ↦ separates_iff_exists_isClopen.2
+    ⟨hp, hq, _, .pathComponent ⟨p, hp⟩, mem_pathComponent_self _,
+      fun h' ↦ h ((joinedIn_iff_joined hp hq).2 (mem_pathComponent_iff.1 h'))⟩⟩
+
 end Set
 
 /-- Separation is invariant under homeomorphisms. -/
@@ -249,9 +259,8 @@ theorem IsClosed.separates_iff_notMem_connectedComponentIn [LocallyConnectedSpac
 no path in its complement joins them. -/
 theorem IsClosed.separates_iff_not_joinedIn [LocallyPathConnectedSpace X] (hs : IsClosed s)
     (hp : p ∉ s) (hq : q ∉ s) : s.Separates p q ↔ ¬ JoinedIn sᶜ p q :=
-  ⟨Set.Separates.not_joinedIn, fun h ↦ (hs.separates_iff_notMem_connectedComponentIn hp hq).2
-    fun hq' ↦ h ((hs.isOpen_compl.joinedIn_of_mem_connectedComponentIn hq').mono
-      (connectedComponentIn_subset _ _))⟩
+  have := hs.isOpen_compl.locallyPathConnectedSpace
+  Set.separates_iff_not_joinedIn hp hq
 
 namespace TauCeti
 

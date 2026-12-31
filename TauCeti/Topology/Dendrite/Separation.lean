@@ -17,7 +17,8 @@ consists of `x`, `y` and the points `z` for which `{z}` separates `x` from `y`. 
 preconnected set that contains `x` and `y`, and every connected subset of a dendrite is arcwise
 connected.
 
-This fails in the circle, where no point separates two others.
+The description of arcs by separating points fails in the circle, where no point separates two
+others, although connected subsets of the circle are arcwise connected as well.
 
 ## Main results
 
