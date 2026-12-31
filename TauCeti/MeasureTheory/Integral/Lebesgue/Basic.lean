@@ -44,8 +44,8 @@ A decreasing density ratio gives a decreasing ratio of lower integrals on initia
   minorant `g ≤ f` with `∫⁻ g ^ p = ∫⁻ f ^ p`, for `p ≥ 0`.
 * `TauCeti.lintegral_div_const_rpow`: dividing by a constant `t ≠ 0` scales the integral of a
   `p`-th power, `p ≥ 0`, by `t⁻ᵖ`: `∫⁻ (h / t) ^ p ∂μ = (t ^ p)⁻¹ ∫⁻ h ^ p ∂μ`.
-* `TauCeti.lintegral_div_self`: `∫⁻ f / f ∂μ` is the measure of the set where `f` is neither `0`
-  nor `∞`.
+* `TauCeti.lintegral_div_self`: if `f` is `μ`-almost everywhere measurable, `∫⁻ f / f ∂μ` is the
+  measure of the set where `f` is neither `0` nor `∞`.
 * `TauCeti.measure_ne_top_of_setLIntegral_ne_top`: if `f` is bounded below by a nonzero constant
   outside a set of finite measure, then finite lower integral on `s` forces `μ s ≠ ∞`.
 * `MeasureTheory.ae_lt_top_of_ae_le`: a function with an almost everywhere measurable upper bound of
@@ -154,8 +154,8 @@ theorem lintegral_div_const_rpow (h : α → ℝ≥0∞) {t : ℝ≥0∞} (ht : 
   simp_rw [div_eq_mul_inv, ENNReal.mul_rpow_of_nonneg _ _ hp, ENNReal.inv_rpow]
   rw [lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 (by positivity)), mul_comm]
 
-/-- The integral of `f / f` is the measure of the set where `f` is neither `0` nor `∞`, since
-`0 / 0 = ∞ / ∞ = 0` in `[0, ∞]`. -/
+/-- If `f` is `μ`-almost everywhere measurable, the integral of `f / f` is the measure of the set
+where `f` is neither `0` nor `∞`, since `0 / 0 = ∞ / ∞ = 0` in `[0, ∞]`. -/
 theorem lintegral_div_self {f : α → ℝ≥0∞} (hf : AEMeasurable f μ) :
     ∫⁻ x, f x / f x ∂μ = μ {x | f x ≠ 0 ∧ f x ≠ ∞} := by
   have hs : NullMeasurableSet {x | f x ≠ 0 ∧ f x ≠ ∞} μ :=

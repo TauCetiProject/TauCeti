@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.EReal.Basic
 public import TauCeti.Statistics.EValue.Class
 public import TauCeti.Statistics.EValue.Utility.Log
+public import TauCeti.Statistics.EValue.Utility.Maximal
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.MeasureTheory.Integral.EReal.Linear
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
@@ -27,12 +28,13 @@ The definition does not ask that the functions be measurable, but most results d
 the functions of `𝓔` which they compare, or all functions of `𝓔`, are `P`-almost everywhere
 measurable. The e-variables are measurable by definition.
 
-The condition is linear in `Y`. For almost everywhere measurable functions, it implies that `X` has
-the greatest expected utility in `𝓔`, also if this greatest value is infinite. For the logarithm, a
-finite measure `P` and a set `𝓔` of almost everywhere measurable functions, it says that the
-integral of `Y / X` is at most `P {X ≠ 0 ∧ X ≠ ∞}` for every `Y ∈ 𝓔`. For a probability measure `P`
-and the e-variables for a set of measures of mass at most `1`, this is the numeraire e-variable of
-Larsson, Ramdas and Ruf.
+If the functions of `𝓔` are almost everywhere measurable and `U'(X) X` has a finite integral, the
+condition says that `∫ U'(X) Y dP ≤ ∫ U'(X) X dP` for every `Y ∈ 𝓔`, for integrals in `[0, ∞]`. For
+almost everywhere measurable functions, the condition implies that `X` has the greatest expected
+utility in `𝓔`, also if this greatest value is infinite. For the logarithm, a finite measure `P` and
+a set `𝓔` of almost everywhere measurable functions, it says that the integral of `Y / X` is at most
+`P {X ≠ 0 ∧ X ≠ ∞}` for every `Y ∈ 𝓔`. For a probability measure `P` and the e-variables for a set
+of measures of mass at most `1`, this is the numeraire e-variable of Larsson, Ramdas and Ruf.
 
 ## Main definitions
 
@@ -47,12 +49,14 @@ the functions are assumed to be `P`-almost everywhere measurable.
 
 * `TauCeti.IsNumeraireFor.erealIntegral_le`, `TauCeti.IsNumeraireFor.iSup_erealIntegral_eq`: a
   numeraire has the greatest expected utility.
+* `TauCeti.IsNumeraireFor.maxEVarUtility_eq`: the expected utility of a numeraire of the e-variables
+  for `S` is the maximal expected utility `MeasureTheory.Measure.maxEVarUtility P S U`.
 * `TauCeti.IsNumeraireFor.ae_unique`: if the derivative of `U` is strictly antitone, two numeraires
   are equal almost everywhere.
 * `TauCeti.IsNumeraireFor.ae_eq_zero_of_eq_zero`, `TauCeti.IsNumeraireFor.ae_ne_zero`,
   `TauCeti.IsNumeraireFor.ae_eq_top_of_eq_top`: the zeros and the infinite values of a numeraire.
-* `TauCeti.EVarUtility.lintegral_deriv_mul_self_ne_top`: if `P` is finite and `U'(X) (1 - X)` has a
-  finite integral, then `U'(X) X` has a finite integral.
+* `TauCeti.EVarUtility.lintegral_deriv_mul_self_ne_top`: if `P` is finite, `X` is almost everywhere
+  measurable and `U'(X) (1 - X)` has a finite integral, then `U'(X) X` has a finite integral.
 * `TauCeti.isNumeraireFor_iff_of_one_mem`: if `1 ∈ 𝓔` and `P` is finite, the first-order condition
   in terms of the integrals of `U'(X) Y` and `U'(X) X`, which are in `[0, ∞]`.
 * `TauCeti.isNumeraireFor_log_iff`, `TauCeti.isNumeraireFor_log_iff_lintegral_div_self`,
@@ -60,6 +64,8 @@ the functions are assumed to be `P`-almost everywhere measurable.
 * `TauCeti.IsNumeraireFor.erealIntegral_log_div_nonpos`: the expected logarithm of the ratio of an
   element of `𝓔` to a numeraire for the logarithm is nonpositive.
 * `TauCeti.isNumeraireFor_one_iff`: when the constant `1` is a numeraire.
+* `MeasureTheory.Measure.maxEVarUtility_log_eq_zero_of_mem`: the maximal expected logarithm is `0`
+  if the alternative is a probability measure of the null, whose measures have mass at most `1`.
 * `TauCeti.isNumeraire_rnDeriv`: for one law `Q` and a probability measure `P ≪ Q`, the likelihood
   ratio `dP/dQ` is a numeraire.
 
@@ -113,7 +119,8 @@ abbrev IsNumeraire (X : 𝓧 → ℝ≥0∞) (S : Set (Measure 𝓧)) (P : Measu
 
 /-! ### The first-order term -/
 
-/-- The first-order term `U'(X) (Y - X)` is almost everywhere measurable. -/
+/-- If `X` and `Y` are almost everywhere measurable, the first-order term `U'(X) (Y - X)` is almost
+everywhere measurable. -/
 private theorem aemeasurable_deriv_mul_sub (U : EVarUtility) (hX : AEMeasurable X P)
     (hY : AEMeasurable Y P) :
     AEMeasurable (fun ω ↦ U.deriv (X ω) * ((Y ω : EReal) - X ω)) P := by
@@ -121,12 +128,14 @@ private theorem aemeasurable_deriv_mul_sub (U : EVarUtility) (hX : AEMeasurable 
   exact (U.continuous_deriv.measurable.comp_aemeasurable hX).mul
     (hY.coe_ereal_ennreal.add hX.coe_ereal_ennreal.neg)
 
-/-- `U'(X)`, as a function with values in `[0, ∞]`, is almost everywhere measurable. -/
+/-- If `X` is almost everywhere measurable, `U'(X)`, as a function with values in `[0, ∞]`, is
+almost everywhere measurable. -/
 private theorem aemeasurable_toENNReal_deriv (U : EVarUtility) (hX : AEMeasurable X P) :
     AEMeasurable (fun ω ↦ (U.deriv (X ω)).toENNReal) P :=
   (U.continuous_deriv.measurable.comp_aemeasurable hX).ereal_toENNReal
 
-/-- The integral of the first-order term, if `U'(X) X` has a finite integral. -/
+/-- The integral of the first-order term `U'(X) (Y - X)`, if `X` and `Y` are almost everywhere
+measurable and `U'(X) X` has a finite integral. -/
 private theorem erealIntegral_deriv_mul_sub (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
     (h : ∫⁻ ω, (U.deriv (X ω)).toENNReal * X ω ∂P ≠ ∞) :
     erealIntegral P (fun ω ↦ U.deriv (X ω) * ((Y ω : EReal) - X ω)) =
@@ -171,21 +180,22 @@ theorem congr_ae (hX : IsNumeraireFor U X 𝓔 P) (hY : Y ∈ 𝓔) (hYX : Y =�
 theorem anti (hX : IsNumeraireFor U X 𝓔 P) (h𝓕 : 𝓕 ⊆ 𝓔) (hX𝓕 : X ∈ 𝓕) : IsNumeraireFor U X 𝓕 P :=
   ⟨hX𝓕, fun _ hY ↦ hX.erealIntegral_ne_bot (h𝓕 hY), fun _ hY ↦ hX.erealIntegral_nonpos (h𝓕 hY)⟩
 
-/-- The integral of the first-order term is not `∞`, since it is nonpositive. -/
+/-- If `X` is a numeraire of `𝓔` and `Y ∈ 𝓔`, the integral of the first-order term is not `∞`, since
+it is nonpositive. -/
 private theorem erealIntegral_ne_top (hX : IsNumeraireFor U X 𝓔 P) (hY : Y ∈ 𝓔) :
     erealIntegral P (fun ω ↦ U.deriv (X ω) * ((Y ω : EReal) - X ω)) ≠ ⊤ :=
   ne_top_of_le_ne_top EReal.zero_ne_top (hX.erealIntegral_nonpos hY)
 
-/-- For almost everywhere measurable `X` and `Y`, the first-order term is almost everywhere not
-`-∞`. -/
+/-- If `X` is a numeraire of `𝓔`, `Y ∈ 𝓔` and both are almost everywhere measurable, the first-order
+term `U'(X) (Y - X)` is almost everywhere not `-∞`. -/
 theorem ae_deriv_mul_sub_ne_bot (hX : IsNumeraireFor U X 𝓔 P) (hY : Y ∈ 𝓔)
     (hX_meas : AEMeasurable X P) (hY_meas : AEMeasurable Y P) :
     ∀ᵐ ω ∂P, U.deriv (X ω) * ((Y ω : EReal) - X ω) ≠ ⊥ :=
   ae_ne_bot_of_erealIntegral_ne_bot (aemeasurable_deriv_mul_sub U hX_meas hY_meas)
     (hX.erealIntegral_ne_bot hY)
 
-/-- For almost everywhere measurable `X` and `Y`, the first-order term is almost everywhere not
-`∞`. -/
+/-- If `X` is a numeraire of `𝓔`, `Y ∈ 𝓔` and both are almost everywhere measurable, the first-order
+term `U'(X) (Y - X)` is almost everywhere not `∞`. -/
 theorem ae_deriv_mul_sub_ne_top (hX : IsNumeraireFor U X 𝓔 P) (hY : Y ∈ 𝓔)
     (hX_meas : AEMeasurable X P) (hY_meas : AEMeasurable Y P) :
     ∀ᵐ ω ∂P, U.deriv (X ω) * ((Y ω : EReal) - X ω) ≠ ⊤ := by
@@ -226,10 +236,17 @@ theorem iSup_erealIntegral_eq (hX : IsNumeraireFor U X 𝓔 P)
   le_antisymm (iSup₂_le fun _ hY ↦ hX.erealIntegral_le hY (h𝓔 hX.mem) (h𝓔 hY))
     (le_iSup₂ (f := fun Y _ ↦ erealIntegral P (fun ω ↦ U (Y ω))) X hX.mem)
 
+/-- The expected utility of a numeraire of the e-variables for `S` is the maximal expected utility
+of an e-variable for `S`. -/
+theorem maxEVarUtility_eq (hX : IsNumeraireFor U X {Y | IsEVar Y S} P) :
+    P.maxEVarUtility S U = erealIntegral P (fun ω ↦ U (X ω)) :=
+  (P.maxEVarUtility_def S U).trans <|
+    hX.iSup_erealIntegral_eq fun _ hY ↦ hY.measurable.aemeasurable
+
 /-! ### Uniqueness -/
 
-/-- For almost everywhere measurable `X` and `Y`, the real part of the first-order term is
-integrable, and its integral is nonpositive. -/
+/-- If `X` is a numeraire of `𝓔`, `Y ∈ 𝓔` and both are almost everywhere measurable, the real part
+of the first-order term `U'(X) (Y - X)` is integrable, and its integral is nonpositive. -/
 private theorem integrable_and_integral_nonpos (hX : IsNumeraireFor U X 𝓔 P) (hY : Y ∈ 𝓔)
     (hX_meas : AEMeasurable X P) (hY_meas : AEMeasurable Y P) :
     Integrable (fun ω ↦ (U.deriv (X ω) * ((Y ω : EReal) - X ω)).toReal) P ∧
@@ -459,11 +476,10 @@ theorem isNumeraire_one [IsProbabilityMeasure P] (hS : ∀ μ ∈ S, μ univ ≤
     .inr fun _ hY ↦ hY.anti (singleton_subset_iff.2 hP)
 
 /-- If the alternative `P` is a probability measure of the null `S`, and the measures of `S` have
-mass at most `1`, the greatest expected logarithm of an e-variable for `S` is `0`. -/
-theorem iSup_erealIntegral_log_eq_zero [IsProbabilityMeasure P] (hS : ∀ μ ∈ S, μ univ ≤ 1)
-    (hP : P ∈ S) :
-    ⨆ (Y : 𝓧 → ℝ≥0∞) (_ : IsEVar Y S), erealIntegral P (fun ω ↦ ENNReal.log (Y ω)) = 0 := by
-  simpa using (isNumeraire_one hS hP).iSup_erealIntegral_eq fun _ hY ↦ hY.measurable.aemeasurable
+mass at most `1`, the maximal expected logarithm of an e-variable for `S` is `0`. -/
+theorem _root_.MeasureTheory.Measure.maxEVarUtility_log_eq_zero_of_mem [IsProbabilityMeasure P]
+    (hS : ∀ μ ∈ S, μ univ ≤ 1) (hP : P ∈ S) : P.maxEVarUtility S .log = 0 := by
+  simpa using (isNumeraire_one hS hP).maxEVarUtility_eq
 
 /-- **The numeraire for one law**: if the probability measure `P` is absolutely continuous with
 respect to `Q` and has a Lebesgue decomposition with respect to it, for example if `Q` is σ-finite,
