@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Ring.NegOnePow
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.FiniteFactor
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
-import TauCeti.LinearAlgebra.Determinant.FiniteOrder
+import TauCeti.LinearAlgebra.Determinant.FiniteOrder.Basic
 import TauCeti.LinearAlgebra.FixedSubmodule
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Weyl.FixedRank

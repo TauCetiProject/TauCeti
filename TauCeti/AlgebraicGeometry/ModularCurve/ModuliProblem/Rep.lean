@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupAction.Inertia
+public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Restrict
 public import TauCeti.AlgebraicGeometry.ModularCurve.Simultaneous.Basic
+import TauCeti.CategoryTheory.Aut.Basic
 import TauCeti.CategoryTheory.Aut.Representable
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Yoneda
@@ -30,13 +32,17 @@ constructions below are compared through this description.
   (`ModuliProblem.RelRepData.repBaseChange_eq_universalMap_base`), and it is functorial in `f`.
 * A morphism `φ : 𝒫 ⟶ 𝒫'` of relatively representable problems induces morphisms
   `𝒫_{E/S} ⟶ 𝒫'_{E/S}` over `S` (`ModuliProblem.RelRepData.mapRep`), functorially and compatibly
-  with the previous ones. Every compatible family of morphisms of representing schemes comes from
-  exactly one morphism of moduli problems (`ModuliProblem.RelRepData.homOfRep`,
-  `ModuliProblem.RelRepData.hom_ext_mapRep`).
+  with the previous ones, so that `𝒫_{E'/S'} ⟶ 𝒫'_{E'/S'}` is a base change of `𝒫_{E/S} ⟶ 𝒫'_{E/S}`
+  (`ModuliProblem.RelRepData.isPullback_mapRep_left`). Every compatible family of morphisms of
+  representing schemes comes from exactly one morphism of moduli problems
+  (`ModuliProblem.RelRepData.homOfRep`, `ModuliProblem.RelRepData.hom_ext_mapRep`).
 * An action of a monoid on `𝒫` induces actions on the schemes `𝒫_{E/S}`
   (`ModuliProblem.RelRepData.repAction`, `ModuliProblem.RelRepData.schemeAction`), with trivial
   inertia groups if the action of a group on `𝒫` is free
   (`ModuliProblem.ActsFreely.inertia_schemeAction_eq_bot`).
+* The restriction of `𝒫` along a morphism `B' ⟶ B` has the same representing schemes, with the same
+  induced morphisms and actions (`ModuliProblem.RelRepData.mapRep_restrict`,
+  `ModuliProblem.RelRepData.schemeAction_restrict`).
 
 ## Main definitions
 
@@ -48,6 +54,8 @@ constructions below are compared through this description.
   induced by a morphism of moduli problems.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.homOfRep`: the morphism of moduli problems
   given by a compatible family of morphisms of representing schemes.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.classifyingPoint`: the point of a representing
+  scheme classifying a level structure, the morphism of bases of `classify`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.schemeAction`: the action on a representing
   scheme induced by an action on the moduli problem.
 
@@ -112,6 +120,25 @@ theorem hom_ext_universal {a b : Z ⟶ X.baseChangeFunctor.obj (D.rep X)}
     (h' : P.map a.op (D.universal X) = P.map b.op (D.universal X)) : a = b :=
   (D.pairRepresentableBy X).homEquiv.injective <| by
     rw [pairRepresentableBy, tensorRepresentableBy_homEquiv, tensorRepresentableBy_homEquiv, h', h]
+
+/-- Base change along a morphism `t : T ⟶ T'` over the base of `X` pulls the structure classified by
+`k : T' ⟶ D.rep X` back to the structure classified by `t ≫ k`. -/
+theorem map_baseChangeFunctor_map_homEquiv {T T' : Over X.base} (t : T ⟶ T') (k : T' ⟶ D.rep X) :
+    P.map (X.baseChangeFunctor.map t).op ((D.representableBy X).homEquiv k) =
+      (D.representableBy X).homEquiv (t ≫ k) :=
+  -- `(P.fibre X).map t.op` is the left-hand map by definition of `fibre`
+  ((D.representableBy X).homEquiv_comp t k).symm
+
+include D in
+/-- If `t : T ⟶ T'` is an epimorphism of schemes over the base of `X = (E/S)`, a `𝒫`-structure on
+the base change of `E` to `T'` is determined by its pull-back to `T`. -/
+theorem map_baseChangeFunctor_map_injective {T T' : Over X.base} (t : T ⟶ T') [Epi t] :
+    Function.Injective (P.map (X.baseChangeFunctor.map t).op) := by
+  intro a b h
+  obtain ⟨k, rfl⟩ := (D.representableBy X).homEquiv.surjective a
+  obtain ⟨l, rfl⟩ := (D.representableBy X).homEquiv.surjective b
+  rw [map_baseChangeFunctor_map_homEquiv, map_baseChangeFunctor_map_homEquiv] at h
+  rw [(cancel_epi t).1 ((D.representableBy X).homEquiv.injective h)]
 
 /-! ### Functoriality in the object of `Ell/B` -/
 
@@ -276,6 +303,35 @@ theorem repBaseChange_mapRep_left (φ : P ⟶ P') (f : X ⟶ Y) :
   rw [← universalMap_comp_map_base, universalMap_comp_baseChangeFunctor_map_mapRep,
     map_comp_universalMap_base]
 
+/-- **The morphisms of representing schemes induced by a morphism of moduli problems commute with
+base change**: for an arrow `f : (E'/S') ⟶ (E/S)` of `Ell/B`, the morphism `𝒫_{E'/S'} ⟶ 𝒫'_{E'/S'}`
+is the base change of `𝒫_{E/S} ⟶ 𝒫'_{E/S}` along `𝒫'_{E'/S'} ⟶ 𝒫'_{E/S}`. -/
+theorem isPullback_mapRep_left (φ : P ⟶ P') (f : X ⟶ Y) :
+    IsPullback (D.repBaseChange f) (mapRep D D' φ X).left (mapRep D D' φ Y).left
+      (D'.repBaseChange f) :=
+  .of_bot (by simpa using D.isPullback f) (repBaseChange_mapRep_left φ f) (D'.isPullback f)
+
+/-- **Properties of the morphisms `𝒫_{E/S} ⟶ 𝒫'_{E/S}` are detected by a rigidifier.** Let `𝒬` be a
+moduli problem represented by `U`, with representing morphisms `𝒬_{E/S} ⟶ S` in `W'`. A property `W`
+of morphisms of schemes which is stable under base change and descends along `W'` holds for all the
+morphisms induced by `φ : 𝒫 ⟶ 𝒫'` as soon as it holds for `𝒫_U ⟶ 𝒫'_U`. -/
+theorem forall_mapRep_left_iff_of_representableBy {W W' : MorphismProperty Scheme.{u}}
+    [W.IsStableUnderBaseChange] [W'.IsStableUnderBaseChange] [W.DescendsAlong W'] (φ : P ⟶ P')
+    {U : EllObj B} (R : P''.RepresentableBy U) (hQ : D''.HasProperty W') :
+    (∀ X, W (mapRep D D' φ X).left) ↔ W (mapRep D D' φ U).left := by
+  refine ⟨fun h ↦ h U, fun h X ↦ ?_⟩
+  have sq {Y Z : EllObj B} (f : Y ⟶ Z) := (isPullback_mapRep_left (D := D) (D' := D') φ f).flip
+  -- the universal `𝒬`-structure gives an arrow to `U` from the base change of `X` to `𝒬_X`
+  refine MorphismProperty.of_isPullback_of_descendsAlong (Q := W')
+    (sq (X.baseChangeFunctorHom (D''.rep X))) (W'.of_isPullback (D'.isPullback _).flip ?_)
+    (W.of_isPullback (sq (R.homEquiv.symm (D''.universal X))).flip h)
+  rw [EllObj.baseChangeFunctorHom_base]
+  exact D''.hasProperty_iff.mp hQ X
+
+/-- An isomorphism of moduli problems induces isomorphisms of representing schemes. -/
+instance isIso_mapRep (φ : P ⟶ P') [IsIso φ] (X : EllObj B) : IsIso (mapRep D D' φ X) :=
+  ⟨mapRep D' D (inv φ) X, by simp, by simp⟩
+
 /-- A morphism of relatively representable moduli problems is determined by the morphisms of
 representing schemes which it induces. -/
 theorem hom_ext_mapRep {φ ψ : P ⟶ P'} (h : ∀ X, mapRep D D' φ X = mapRep D D' ψ X) : φ = ψ := by
@@ -354,6 +410,93 @@ theorem homOfRep_mapRep (φ : P ⟶ P') :
     homOfRep D D' (mapRep D D' φ) (fun _ _ f ↦ repBaseChange_mapRep_left φ f) = φ :=
   hom_ext_mapRep (D := D) (D' := D') fun X ↦ mapRep_homOfRep _ _ X
 
+/-! ### Classifying points -/
+
+/-- The **classifying point** of a `𝒫`-structure `α` on `Z` along an arrow `g : Z ⟶ X`: the point of
+the representing scheme `𝒫_{E/S}` over `X = (E/S)`, with values in the base of `Z`, which underlies
+the arrow `classify g α`. -/
+noncomputable def classifyingPoint (D : P.RelRepData) (g : Z ⟶ X) (α : P.obj (op Z)) :
+    Z.base ⟶ (D.rep X).left :=
+  (D.classify g α).base
+
+variable (D)
+
+/-- The classifying point is the morphism of bases of the classifying arrow. -/
+@[simp]
+theorem classify_base (g : Z ⟶ X) (α : P.obj (op Z)) :
+    (D.classify g α).base = D.classifyingPoint g α :=
+  (rfl)
+
+/-- The classifying point along `g` lies over the morphism of bases of `g`. -/
+@[reassoc (attr := simp)]
+theorem classifyingPoint_comp_hom (g : Z ⟶ X) (α : P.obj (op Z)) :
+    D.classifyingPoint g α ≫ (D.rep X).hom = g.base := by
+  have h := congrArg EllObj.Hom.base (D.classify_comp_baseChangeFunctorHom g α)
+  rw [EllObj.comp_base, EllObj.baseChangeFunctorHom_base] at h
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
+  exact h
+
+/-- Classifying points are natural in the curve: the pull-back of `α` along `k` is classified by the
+morphism of bases of `k` followed by the classifying point of `α`. -/
+@[simp]
+theorem classifyingPoint_comp {W : EllObj B} (k : W ⟶ Z) (g : Z ⟶ X) (α : P.obj (op Z)) :
+    D.classifyingPoint (k ≫ g) (P.map k.op α) = k.base ≫ D.classifyingPoint g α := by
+  rw [← classify_base, ← comp_classify, EllObj.comp_base, classify_base]
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
+  rfl
+
+/-- The classifying point along `g ≫ f` is the image of the classifying point along `g` under the
+morphism of representing schemes induced by `f`. -/
+@[reassoc (attr := simp)]
+theorem classifyingPoint_comp_repBaseChange (g : Z ⟶ X) (α : P.obj (op Z)) (f : X ⟶ Y) :
+    D.classifyingPoint g α ≫ D.repBaseChange f = D.classifyingPoint (g ≫ f) α := by
+  rw [← classify_base, ← classify_base, ← classify_comp_universalMap, EllObj.comp_base,
+    repBaseChange_eq_universalMap_base]
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
+  rfl
+
+/-- The universal structure is classified by the identity. -/
+@[simp]
+theorem classifyingPoint_universal (X : EllObj B) :
+    D.classifyingPoint (X.baseChangeFunctorHom (D.rep X)) (D.universal X) = 𝟙 (D.rep X).left := by
+  rw [← classify_base, show D.classify _ (D.universal X) = 𝟙 _ from
+    D.hom_ext_universal (by simp) (by simp)]
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
+  exact EllObj.id_base _
+
+/-- The point of `𝒫_{E/S}` corresponding to a structure under `representableBy` is its classifying
+point. -/
+@[simp]
+theorem classifyingPoint_homEquiv {T : Over X.base} (t : T ⟶ D.rep X) :
+    D.classifyingPoint (X.baseChangeFunctorHom T) ((D.representableBy X).homEquiv t) = t.left := by
+  rw [← map_baseChangeFunctor_map_universal, ← EllObj.baseChangeFunctor_map_baseChangeFunctorHom t,
+    classifyingPoint_comp, classifyingPoint_universal, EllObj.baseChangeFunctor_map_base]
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
+  exact Category.comp_id _
+
+/-- A structure is determined by its classifying point along an arrow. -/
+@[simp]
+theorem classifyingPoint_inj (g : Z ⟶ X) {α β : P.obj (op Z)} :
+    D.classifyingPoint g α = D.classifyingPoint g β ↔ α = β := by
+  refine ⟨fun h ↦ ?_, congrArg _⟩
+  have : D.classify g α = D.classify g β :=
+    EllObj.hom_ext_of_comp (X.baseChangeFunctorHom _) (by simp)
+      ((D.classify_base g α).trans (h.trans (D.classify_base g β).symm))
+  rw [← D.map_classify_universal g α, this, map_classify_universal]
+
+/-- The morphism of representing schemes induced by `φ` sends the classifying point of `α` to the
+classifying point of `φ α`. -/
+@[reassoc (attr := simp)]
+theorem classifyingPoint_comp_mapRep_left (D' : P'.RelRepData) (φ : P ⟶ P') (g : Z ⟶ X)
+    (α : P.obj (op Z)) :
+    D.classifyingPoint g α ≫ (mapRep D D' φ X).left = D'.classifyingPoint g (φ.app _ α) := by
+  rw [← classify_base, ← classify_base, ← classify_comp_baseChangeFunctor_map_mapRep (D := D),
+    EllObj.comp_base, EllObj.baseChangeFunctor_map_base]
+  -- the base of `X.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
+  rfl
+
+variable {D}
+
 /-! ### Actions -/
 
 /-- The action of `H` on the representing scheme `𝒫_{E/S}` by automorphisms over `S`, induced by an
@@ -429,6 +572,57 @@ theorem schemeAction_asIso_hom_comp_repBaseChange {H : Type*} [Monoid H] (ρ : H
       D.repBaseChange f ≫ (D.schemeAction ρ Y h).asIso.hom := by
   rw [schemeAction_asIso_hom, schemeAction_asIso_hom]
   exact (repBaseChange_mapRep_left _ f).symm
+
+section Restrict
+
+variable {B' : Scheme.{u}} (p : B' ⟶ B)
+
+variable (D) in
+/-- The universal level structure of the restriction over `X` is the universal level structure of
+`𝒫` over the image of `X` in `Ell/B`, transported along `restrictFibreIso`. -/
+theorem restrict_universal (X : EllObj B') :
+    (D.restrict p).universal X =
+      (P.restrictFibreIso p X).inv.app (op _) (D.universal ((EllObj.map p).obj X)) := by
+  rw [← representableBy_homEquiv_id, ← representableBy_homEquiv_id, restrict_representableBy]
+  exact Functor.RepresentableBy.ofIso_homEquiv_apply _ _ _
+
+/-- The restriction to `Ell/B'` of a morphism `φ` of moduli problems over `Ell/B` induces the same
+morphisms of representing schemes as `φ`. -/
+@[simp]
+theorem mapRep_restrict (φ : P ⟶ P') (X : EllObj B') :
+    mapRep (D.restrict p) (D'.restrict p) (Functor.whiskerLeft (EllObj.map p).op φ) X =
+      mapRep D D' φ ((EllObj.map p).obj X) := by
+  let Y := (EllObj.map p).obj X
+  -- The fibres of the restriction of `𝒫` and those of `𝒫` have the values of `𝒫` only by definition
+  -- of `restrict` and `fibre`, so the next three equalities are composed, and not rewritten.
+  have h₁ : ((D'.restrict p).representableBy X).homEquiv
+      (mapRep (D.restrict p) (D'.restrict p) (Functor.whiskerLeft (EllObj.map p).op φ) X) =
+        φ.app _ ((D.restrict p).universal X) :=
+    homEquiv_mapRep _ X
+  have h₂ : φ.app _ ((D.restrict p).universal X) =
+      (P'.restrictFibreIso p X).inv.app (op _) (φ.app _ (D.universal Y)) := by
+    rw [restrict_universal, restrictFibreIso_inv_app, restrictFibreIso_inv_app]
+    exact NatTrans.naturality_apply φ _ _
+  have h₃ : (P'.restrictFibreIso p X).inv.app (op _) (φ.app _ (D.universal Y)) =
+      ((D'.restrict p).representableBy X).homEquiv (mapRep D D' φ Y) := by
+    rw [restrict_representableBy]
+    exact ((Functor.RepresentableBy.ofIso_homEquiv_apply (D'.representableBy Y)
+      (P'.restrictFibreIso p X).symm _).trans (congrArg _ (homEquiv_mapRep φ Y))).symm
+  exact ((D'.restrict p).representableBy X).homEquiv.injective (h₁.trans (h₂.trans h₃))
+
+/-- The action on the restriction of `𝒫` to `Ell/B'` induced by an action on `𝒫` induces the same
+action on representing schemes. -/
+@[simp]
+theorem schemeAction_restrict {H : Type*} [Monoid H] (ρ : H →* Aut P) (X : EllObj B') :
+    (D.restrict p).schemeAction (restrictAction p ρ) X =
+      D.schemeAction ρ ((EllObj.map p).obj X) := by
+  ext1 h
+  refine Aut.ext_asIso_hom ?_
+  rw [schemeAction_asIso_hom, restrictAction_asIso_hom, mapRep_restrict]
+  -- `(D.restrict p).rep X` is `D.rep ((EllObj.map p).obj X)` by definition (`restrict_rep`)
+  exact (schemeAction_asIso_hom ρ _ h).symm
+
+end Restrict
 
 end RelRepData
 

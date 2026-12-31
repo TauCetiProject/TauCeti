@@ -10,6 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedProduct
 public import TauCeti.Topology.Algebra.RestrictedProduct.Congr.Right
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Units
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
@@ -42,11 +44,16 @@ correspond to `∏_v GL_ι(𝒪_v)`.
 * `TauCeti.RestrictedProductGL`: the restricted product `Πʳ v, [GL_ι(K_v), GL_ι(𝒪_v)]`.
 * `TauCeti.AdelicPoints.generalLinearRestrictedProductContinuousMulEquiv`: the isomorphism of
   topological groups `GLₙ(𝔸_{K,f}) ≃ₜ* Πʳ v, [GLₙ(K_v), GLₙ(𝒪_v)]` on the points of `GLₙ`.
+* `TauCeti.AdelicPoints.pointsMulEquiv_finiteDiagonal`,
+  `TauCeti.AdelicPoints.map_pointsMulEquiv_range_finiteDiagonal`: reading points as matrices
+  carries the rational diagonal to the diagonal embedding `GLₙ(K) → GLₙ(𝔸_{K,f})`.
 * `IsDedekindDomain.FiniteAdeleRing.generalLinearGroupContinuousMulEquiv`: the same isomorphism on
   invertible matrices over the finite adeles indexed by any finite type `ι`, given by the local
   components (`FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_apply`); it sends a rational
   matrix to its entrywise images
   (`FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_map_algebraMap`).
+* `IsDedekindDomain.FiniteAdeleRing.unitsContinuousMulEquiv_det_apply`: the determinant is computed
+  place by place, so for matrices of size one the isomorphism is that of the finite ideles.
 * `IsDedekindDomain.FiniteAdeleRing.generalLinearGroupContinuousMulEquiv_mem_integralSubgroup_iff`:
   it carries `GL_ι(Ô)` onto `∏_v GL_ι(𝒪_v)`.
 
@@ -184,16 +191,12 @@ noncomputable def generalLinearRestrictedProductContinuousMulEquiv :
       RestrictedProductGL R K (Fin n) :=
   ((generalLinear K n (∅ : Set (HeightOneSpectrum R))).restrictedProductContinuousMulEquiv
       Set.finite_empty).trans
-    (.mk (restrictedProductCongrRight _ _
-        (fun v ↦ GeneralLinear.pointsContinuousMulEquiv (k := K) (R := v.adicCompletion K) n)
-        (.of_forall fun v ↦ by
-          simpa only [level_of_notMem _ (Set.notMem_empty v),
-            GeneralLinear.coe_pointsContinuousMulEquiv] using
-            bijOn_pointsMulEquiv_localPoints_generalLinear (K := K) (n := n) (Set.notMem_empty v)))
-      (continuous_restrictedProductCongrRight _ _ _ _ fun _ ↦
-        (GeneralLinear.pointsContinuousMulEquiv n).continuous)
-      (continuous_restrictedProductCongrRight_symm _ _ _ _ fun _ ↦
-        (GeneralLinear.pointsContinuousMulEquiv n).symm.continuous))
+    (restrictedProductCongrRightContinuousMulEquiv _ _
+      (fun v ↦ GeneralLinear.pointsContinuousMulEquiv (k := K) (R := v.adicCompletion K) n)
+      (.of_forall fun v ↦ by
+        rw [level_of_notMem _ (Set.notMem_empty v)]
+        exact (bijOn_pointsMulEquiv_localPoints_generalLinear (Set.notMem_empty v)).congr
+          fun g _ ↦ (GeneralLinear.pointsContinuousMulEquiv_apply n g).symm))
 
 variable {R K n}
 
@@ -206,8 +209,8 @@ theorem generalLinearRestrictedProductContinuousMulEquiv_apply
     generalLinearRestrictedProductContinuousMulEquiv R K n x v =
       GeneralLinear.pointsMulEquiv n (finiteLocalProjection R K _ v x) := by
   rw [generalLinearRestrictedProductContinuousMulEquiv, ContinuousMulEquiv.trans_apply]
-  refine (restrictedProductCongrRight_apply _ _ _ _ _ v).trans ?_
-  rw [GeneralLinear.coe_pointsContinuousMulEquiv, restrictedProductContinuousMulEquiv_apply]
+  refine (restrictedProductCongrRightContinuousMulEquiv_apply _ _ _ _ _ v).trans ?_
+  rw [GeneralLinear.pointsContinuousMulEquiv_apply, restrictedProductContinuousMulEquiv_apply]
 
 /-- The local component at `v` of the finite adelic point attached to a family of local matrices is
 the point of the matrix at `v`. -/
@@ -220,6 +223,33 @@ theorem finiteLocalProjection_generalLinearRestrictedProductContinuousMulEquiv_s
       (GeneralLinear.pointsMulEquiv n).symm (y v) := by
   rw [MulEquiv.eq_symm_apply, ← generalLinearRestrictedProductContinuousMulEquiv_apply,
     ContinuousMulEquiv.apply_symm_apply]
+
+end AdelicPoints
+
+namespace AdelicPoints
+
+variable {K n}
+
+/-- The matrix of the finite adelic point attached to a rational point `g` of `GLₙ` is the matrix of
+`g`, viewed in `GLₙ(𝔸_{K,f})` through the diagonal embedding. -/
+theorem pointsMulEquiv_finiteDiagonal
+    (g : WithConv (GeneralLinear.coordinateHopfAlgebra K n →ₐ[K] K)) :
+    GeneralLinear.pointsMulEquiv n (finiteDiagonal R K _ g) =
+      Matrix.GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K))
+        (GeneralLinear.pointsMulEquiv n g) := by
+  rw [finiteDiagonal_def, GeneralLinear.pointsMulEquiv_mapValue, Algebra.toRingHom_ofId]
+
+variable (R K n) in
+/-- Reading finite adelic points of `GLₙ` as matrices carries the rational points onto the rational
+matrices. -/
+theorem map_pointsMulEquiv_range_finiteDiagonal :
+    (finiteDiagonal R K (GeneralLinear.coordinateHopfAlgebra K n)).range.map
+        (GeneralLinear.pointsMulEquiv (R := K) (A := FiniteAdeleRing R K) n : _ →* _) =
+      (Matrix.GeneralLinearGroup.map (n := Fin n) (algebraMap K (FiniteAdeleRing R K))).range := by
+  rw [MonoidHom.map_range, ← MonoidHom.range_comp_of_surjective _
+    (GeneralLinear.pointsMulEquiv (R := K) (A := K) n).toMonoidHom
+    (GeneralLinear.pointsMulEquiv n).surjective]
+  exact congrArg MonoidHom.range (MonoidHom.ext pointsMulEquiv_finiteDiagonal)
 
 end AdelicPoints
 
@@ -244,21 +274,14 @@ noncomputable def generalLinearGroupContinuousMulEquiv :
   ((Matrix.GeneralLinearGroup.reindexContinuousMulEquiv _ (Fintype.equivFin ι)).trans
     ((GeneralLinear.pointsContinuousMulEquiv (k := K) _).symm.trans
       (AdelicPoints.generalLinearRestrictedProductContinuousMulEquiv R K _))).trans
-    (.mk (restrictedProductCongrRight _ _
-        (fun _ ↦ Matrix.GeneralLinearGroup.reindex _ (Fintype.equivFin ι).symm)
-        (.of_forall fun v ↦
-          -- Reindexing commutes with `GeneralLinearGroup.map`, so it preserves `GL(𝒪_v)`.
-          (Matrix.GeneralLinearGroup.reindex _ (Fintype.equivFin ι).symm).toEquiv.bijOn'
-            (by rintro _ ⟨g, rfl⟩; exact ⟨_, (Matrix.GeneralLinearGroup.reindex_map ..).symm⟩)
-            (by rintro _ ⟨g, rfl⟩; exact ⟨_, (Matrix.GeneralLinearGroup.reindex_map ..).symm⟩)))
-      (continuous_restrictedProductCongrRight _ _ _ _ fun _ ↦
-        (map_continuous (Matrix.GeneralLinearGroup.reindexContinuousMulEquiv _ _)).congr
-          (Matrix.GeneralLinearGroup.reindexContinuousMulEquiv_apply _))
-      (continuous_restrictedProductCongrRight_symm _ _ _ _ fun _ ↦
-        (map_continuous (Matrix.GeneralLinearGroup.reindexContinuousMulEquiv _
-          (Fintype.equivFin ι))).congr fun g ↦ by
-            rw [Matrix.GeneralLinearGroup.reindexContinuousMulEquiv_apply,
-              Matrix.GeneralLinearGroup.symm_reindex, Equiv.symm_symm]))
+    (restrictedProductCongrRightContinuousMulEquiv _ _
+      (fun _ ↦ Matrix.GeneralLinearGroup.reindexContinuousMulEquiv _ (Fintype.equivFin ι).symm)
+      (.of_forall fun v ↦
+        -- Reindexing commutes with `GeneralLinearGroup.map`, so it preserves `GL(𝒪_v)`.
+        ((Matrix.GeneralLinearGroup.reindex _ (Fintype.equivFin ι).symm).toEquiv.bijOn'
+          (by rintro _ ⟨g, rfl⟩; exact ⟨_, (Matrix.GeneralLinearGroup.reindex_map ..).symm⟩)
+          (by rintro _ ⟨g, rfl⟩; exact ⟨_, (Matrix.GeneralLinearGroup.reindex_map ..).symm⟩)).congr
+          fun g _ ↦ (Matrix.GeneralLinearGroup.reindexContinuousMulEquiv_apply _ g).symm))
 
 variable {R K ι}
 
@@ -271,7 +294,7 @@ theorem generalLinearGroupContinuousMulEquiv_apply (g : GL ι (FiniteAdeleRing R
       Matrix.GeneralLinearGroup.map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K) g := by
   rw [generalLinearGroupContinuousMulEquiv, ContinuousMulEquiv.trans_apply,
     ContinuousMulEquiv.trans_apply, ContinuousMulEquiv.trans_apply]
-  refine (restrictedProductCongrRight_apply _ _ _ _ _ v).trans ?_
+  refine (restrictedProductCongrRightContinuousMulEquiv_apply _ _ _ _ _ v).trans ?_
   rw [AdelicPoints.generalLinearRestrictedProductContinuousMulEquiv_apply,
     AdelicPoints.finiteLocalProjection_def, GeneralLinear.pointsMulEquiv_mapValue,
     GeneralLinear.pointsContinuousMulEquiv_symm_apply, MulEquiv.apply_symm_apply]
@@ -295,6 +318,17 @@ theorem generalLinearGroupContinuousMulEquiv_map_algebraMap (γ : GL ι K)
         (Matrix.GeneralLinearGroup.map (algebraMap K (FiniteAdeleRing R K)) γ) v =
       Matrix.GeneralLinearGroup.map (algebraMap K (v.adicCompletion K)) γ := by
   simp
+
+/-- **Determinants are computed place by place.** The component at `v` of the finite idele `det g`,
+for `g ∈ GL_ι(𝔸_{K,f})`, is the determinant of the local component `g_v ∈ GL_ι(K_v)`. When `ι` has
+one element, this says that the comparison of `GL₁(𝔸_{K,f})` with a restricted product agrees with
+that of the finite ideles. -/
+theorem unitsContinuousMulEquiv_det_apply (g : GL ι (FiniteAdeleRing R K))
+    (v : HeightOneSpectrum R) :
+    unitsContinuousMulEquiv R K (Matrix.GeneralLinearGroup.det g) v =
+      Matrix.GeneralLinearGroup.det (generalLinearGroupContinuousMulEquiv R K ι g v) := by
+  rw [generalLinearGroupContinuousMulEquiv_apply, Matrix.GeneralLinearGroup.map_det]
+  exact Units.ext (by simp)
 
 /-- **The integral matrices are the everywhere-integral families.** Under
 `FiniteAdeleRing.generalLinearGroupContinuousMulEquiv`, a matrix of `GL_ι(𝔸_{K,f})` lies in the

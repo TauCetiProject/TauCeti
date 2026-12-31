@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.ValuationSubring
 public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
+import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Invariant.Basic
 
 /-!
@@ -254,10 +255,7 @@ theorem restrictNormalHom_eq_of_isArithFrobAtIntegralPrime
     (hσ : IsArithFrobAtIntegralPrime σ Q) (hσ' : IsArithFrobAtIntegralPrime σ' Q) :
     AlgEquiv.restrictNormalHom E σ = AlgEquiv.restrictNormalHom E σ' := by
   -- a maximal ideal `M ⊇ Q` still lies over `v`, and `I_Q ≤ I_M`
-  obtain ⟨M, hM, hQM⟩ := Ideal.exists_le_maximal Q fun h ↦
-    v.isPrime.ne_top (by rw [← hQv, h, Ideal.under, Ideal.comap_top])
-  have hMv : M.under (𝓞 F) = v.asIdeal :=
-    (v.isMaximal.eq_of_le (Ideal.comap_ne_top _ hM.ne_top) (hQv ▸ Ideal.comap_mono hQM)).symm
+  obtain ⟨M, hM, hQM, hMv⟩ := Ideal.exists_isMaximal_le_and_under_eq (hP := v.isMaximal) hQv
   have := hM.isPrime
   have h : σ * σ'⁻¹ ∈ (AlgEquiv.restrictNormalHom E).ker := E.restrictNormalHom_ker ▸
     inertiaGroup_le_fixingSubgroup E hMv hv

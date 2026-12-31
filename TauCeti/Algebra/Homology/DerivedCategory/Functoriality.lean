@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 
+import TauCeti.Algebra.Homology.Additive
+
 /-!
 # Functoriality of derived functors of exact functors
 
@@ -293,10 +295,7 @@ lemma mapDerivedCategoryCompIso_hom_app_comp_mapDerivedCategory_app_Q_obj (τ : 
         G.mapDerivedCategoryFactors.hom.app ((F.mapHomologicalComplex _).obj K) ≫
           Q.map ((NatTrans.mapHomologicalComplex τ (.up ℤ)).app K) ≫
             H.mapDerivedCategoryFactors.inv.app K := by
-  -- Mathlib's comparison is induced by the identity of `F ⋙ G` on complexes.
-  have : (mapHomologicalComplexCompIso (Iso.refl (F ⋙ G)) (.up ℤ)).hom.app K = 𝟙 _ :=
-    congr_app (NatTrans.mapHomologicalComplex_id (.up ℤ) (F ⋙ G)) K
-  simp [mapDerivedCategoryCompIso_hom_app_Q_obj, NatTrans.mapDerivedCategory_app_Q_obj, this]
+  simp [mapDerivedCategoryCompIso_hom_app_Q_obj, NatTrans.mapDerivedCategory_app_Q_obj]
 
 end Comp
 
