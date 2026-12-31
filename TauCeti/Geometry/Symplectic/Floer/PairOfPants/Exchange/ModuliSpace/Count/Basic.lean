@@ -41,6 +41,10 @@ In the namespace `TauCeti.SmoothTwoForm`:
   the pair-of-pants product.
 * `rigidRecenteredFloerPairOfPantsSpace_vadd` and `recenteredPairOfPantsCount_vadd`: the recapping
   laws.
+* `recenteredPairOfPantsKernel_vadd`, with `recenteredPairOfPantsKernel_vadd_left`,
+  `recenteredPairOfPantsKernel_vadd_right` and `recenteredPairOfPantsKernel_vadd_inf`: the recapping
+  laws of the coefficients.
+* `hamiltonianGrading_eq_of_recenteredPairOfPantsKernel_ne_zero`: the degree of the coefficients.
 
 ## References
 
@@ -207,6 +211,87 @@ theorem recenteredPairOfPantsKernel_zero (h₀ : |(0 : ℝ)| ≤ 1) :
   exact (recenteredPairOfPantsKernel_mk hσ hch hHs K J h₀ fun q ↦ (p q).2).trans
     ((congrArg Nat.cast (recenteredPairOfPantsCount_zero ..)).trans
       (pairOfPantsKernel_mk hσ hch hHs K J fun q ↦ (p q).2).symm)
+
+variable {hσ hch hHs K J hc} in
+/-- **The degree of the coefficients.** If the coefficient of `p_∞` at the inputs `p_0` and `p_1` is
+nonzero, then `μ(p_∞) = μ(p_0) + μ(p_1) - n`, where `2n` is the dimension of the manifold. -/
+theorem hamiltonianGrading_eq_of_recenteredPairOfPantsKernel_ne_zero
+    {p₀ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .zero t)}
+    {p₁ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .one t)}
+    {p₂ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .inf t)}
+    (h : recenteredPairOfPantsKernel hσ hch hHs K J hc p₀ p₁ p₂ ≠ 0) :
+    CappedOrbit.hamiltonianGrading hσ hch (hHs .inf) p₂ =
+      CappedOrbit.hamiltonianGrading hσ hch (hHs .zero) p₀ +
+        CappedOrbit.hamiltonianGrading hσ hch (hHs .one) p₁ - (Module.finrank ℝ E / 2 : ℕ) := by
+  let p : ∀ q, CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H q t) := Puncture.rec p₀ p₁ p₂
+  have hk := recenteredPairOfPantsKernel_mk hσ hch hHs K J hc fun q ↦ (p q).2
+  obtain ⟨_, u, hu, h₀, hA, -⟩ := nonempty_of_ncard_ne_zero fun h' ↦
+    h (hk.trans (by rw [recenteredPairOfPantsCount_def, h', Nat.cast_zero]))
+  rw [IsRecenteredFloerPairOfPants.index_def, hA, map_zero] at h₀
+  simp only [p, Sigma.eta] at h₀
+  linarith
+
+section Recapping
+
+variable [PathConnectedSpace M]
+
+/-- **The recapping law of the coefficients.** Recapping the inputs by `B₀` and `B₁`, and the output
+by `B₀ + B₁`, does not change the coefficients. -/
+theorem recenteredPairOfPantsKernel_vadd (B₀ B₁ : SphericalPeriodGroup a ch)
+    (x₀ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .zero t)) 1)
+    (κ₀ : OrbitCapClass a ch x₀)
+    (x₁ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .one t)) 1)
+    (κ₁ : OrbitCapClass a ch x₁)
+    (x₂ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1)
+    (κ₂ : OrbitCapClass a ch x₂) :
+    recenteredPairOfPantsKernel hσ hch hHs K J hc ⟨x₀, B₀ +ᵥ κ₀⟩ ⟨x₁, B₁ +ᵥ κ₁⟩
+        ⟨x₂, (B₀ + B₁) +ᵥ κ₂⟩ =
+      recenteredPairOfPantsKernel hσ hch hHs K J hc ⟨x₀, κ₀⟩ ⟨x₁, κ₁⟩ ⟨x₂, κ₂⟩ := by
+  let p : ∀ q, CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H q t) :=
+    Puncture.rec ⟨x₀, κ₀⟩ ⟨x₁, κ₁⟩ ⟨x₂, κ₂⟩
+  let B : Puncture → SphericalPeriodGroup a ch := Puncture.rec B₀ B₁ (B₀ + B₁)
+  have h := recenteredPairOfPantsCount_vadd hσ hch hHs K J hc (fun q ↦ (p q).2) 0 B
+  rw [show 0 + B .zero + B .one - B .inf = 0 by simp [B]] at h
+  exact (recenteredPairOfPantsKernel_mk hσ hch hHs K J hc fun q ↦ B q +ᵥ (p q).2).trans
+    ((congrArg _ h).trans (recenteredPairOfPantsKernel_mk hσ hch hHs K J hc fun q ↦ (p q).2).symm)
+
+/-- Recapping the first input and the output by `B` does not change the coefficients. -/
+@[simp]
+theorem recenteredPairOfPantsKernel_vadd_left (B : SphericalPeriodGroup a ch)
+    (y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .zero t)) 1)
+    (κ : OrbitCapClass a ch y) (p₁ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .one t))
+    (z : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1)
+    (κ' : OrbitCapClass a ch z) :
+    recenteredPairOfPantsKernel hσ hch hHs K J hc ⟨y, B +ᵥ κ⟩ p₁ ⟨z, B +ᵥ κ'⟩ =
+      recenteredPairOfPantsKernel hσ hch hHs K J hc ⟨y, κ⟩ p₁ ⟨z, κ'⟩ := by
+  simpa using recenteredPairOfPantsKernel_vadd hσ hch hHs K J hc B 0 y κ p₁.1 p₁.2 z κ'
+
+/-- Recapping the second input and the output by `B` does not change the coefficients. -/
+@[simp]
+theorem recenteredPairOfPantsKernel_vadd_right (B : SphericalPeriodGroup a ch)
+    (p₀ : CappedOrbit a ch fun t ↦ σ.hamiltonianVectorField (H .zero t))
+    (y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .one t)) 1)
+    (κ : OrbitCapClass a ch y)
+    (z : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1)
+    (κ' : OrbitCapClass a ch z) :
+    recenteredPairOfPantsKernel hσ hch hHs K J hc p₀ ⟨y, B +ᵥ κ⟩ ⟨z, B +ᵥ κ'⟩ =
+      recenteredPairOfPantsKernel hσ hch hHs K J hc p₀ ⟨y, κ⟩ ⟨z, κ'⟩ := by
+  simpa using recenteredPairOfPantsKernel_vadd hσ hch hHs K J hc 0 B p₀.1 p₀.2 y κ z κ'
+
+/-- **The coefficients at a recapped output.** Relative to reference caps `κ_q`, the coefficient of
+the output recapped by `B` is the count of rigid recentred solutions in the class `-B`. -/
+theorem recenteredPairOfPantsKernel_vadd_inf
+    {x : ∀ q, contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
+    (κ : ∀ q, OrbitCapClass a ch (x q)) (B : SphericalPeriodGroup a ch) :
+    recenteredPairOfPantsKernel hσ hch hHs K J hc ⟨x .zero, κ .zero⟩ ⟨x .one, κ .one⟩
+        ⟨x .inf, B +ᵥ κ .inf⟩ =
+      recenteredPairOfPantsCount hσ hch hHs K J hc κ (-B) := by
+  have h := recenteredPairOfPantsKernel_mk hσ hch hHs K J hc
+    fun q ↦ (Puncture.rec 0 0 B : Puncture → _) q +ᵥ κ q
+  rw [recenteredPairOfPantsCount_vadd] at h
+  simpa using h
+
+end Recapping
 
 end Kernel
 

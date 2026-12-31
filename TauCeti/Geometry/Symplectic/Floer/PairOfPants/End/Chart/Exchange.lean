@@ -151,4 +151,10 @@ theorem exchangeHomeomorph_exchangeHomeomorph (z : thricePuncturedSphereReal) :
     exchangeHomeomorph (exchangeHomeomorph z) = z :=
   Subtype.ext (by simp only [coe_exchangeHomeomorph, sub_sub_cancel])
 
+/-- The exchange of the inputs is its own inverse. -/
+@[simp]
+theorem exchangeHomeomorph_symm : exchangeHomeomorph.symm = exchangeHomeomorph :=
+  Homeomorph.ext fun z ↦ exchangeHomeomorph.symm_apply_eq.2
+    (exchangeHomeomorph_exchangeHomeomorph z).symm
+
 end TauCeti.Floer

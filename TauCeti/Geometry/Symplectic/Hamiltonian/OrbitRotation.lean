@@ -118,7 +118,6 @@ theorem orbitConleyZehnderIndex_comp_add_right (hH : ContDiff ℝ 2 (uncurry H))
     (continuous_dysonSeriesLeft hSc)
     (fun t u v ↦ by
       simpa using ω.apply_dysonSeriesLeft_fderiv_hamiltonianVectorField hH hx 0 t u v)
-    (fun v ↦ by simp)
     (fun t v ↦ by rw [dysonSeriesLeft_add_of_periodic hSc hper, mul_apply_eq_comp]) a
     (fun t v ↦ by rw [linearizedFlowPath_apply]) (fun t v ↦ ?_) _ _
   rw [linearizedFlowPath_apply, add_comm (t : ℝ), dysonSeriesLeft_add hSc, mul_apply_eq_comp]

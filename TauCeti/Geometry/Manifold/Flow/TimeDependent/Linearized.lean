@@ -239,6 +239,14 @@ theorem orbitLinearizedFlow_apply (x : contractiblePeriodicSolutions X 1) (t : u
     orbitLinearizedFlow hX x t v = mfderiv I I (timeDependentFlowOf X 0 t) (x.val 0) v :=
   linearizedFlowAlong_apply hX _ t v
 
+/-- The linearized flow along the loop of an orbit is the linearized flow along the orbit, at the
+times of the unit interval. -/
+theorem orbitLinearizedFlow_apply_eq_linearizedFlowAlong (x : contractiblePeriodicSolutions X 1)
+    (hx : ∀ u, HasMFDerivAt 𝓘(ℝ, ℝ) I x.val u ((1 : ℝ →L[ℝ] ℝ).smulRight (X u (x.val u))))
+    (t : unitInterval) (v : TangentSpace I (orbitLoop x 0)) :
+    orbitLinearizedFlow hX x t v = linearizedFlowAlong hX hx t v :=
+  (rfl)
+
 /-- The linearized flow along the loop of an orbit starts at the identity. -/
 theorem orbitLinearizedFlow_zero (x : contractiblePeriodicSolutions X 1)
     (v : TangentSpace I (orbitLoop x 0)) : orbitLinearizedFlow hX x 0 v = v :=

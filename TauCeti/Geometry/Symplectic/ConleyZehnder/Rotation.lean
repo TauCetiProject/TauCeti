@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.ConleyZehnder
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Geometry.Symplectic.ConleyZehnder.Homotopy
 import TauCeti.LinearAlgebra.Eigenspace.Comp
 
@@ -13,11 +14,11 @@ import TauCeti.LinearAlgebra.Eigenspace.Comp
 # Rotating the time origin of a path of linear symplectic maps
 
 Let `(V, ω)` be a finite-dimensional symplectic vector space and `Ψ(t)`, `t ∈ ℝ`, a continuous
-family of linear symplectic maps with `Ψ(0) = 1` and `Ψ(t + 1) = Ψ(t) Ψ(1)`, such as the propagator
-of a linear Hamiltonian equation with coefficients of period one, or the linearized Hamiltonian
-flow along a one-periodic orbit read in a one-periodic symplectic frame. Moving the time origin
-to `θ` turns `Ψ` into the family `Ψ_θ(t) = Ψ(t + θ) Ψ(θ)⁻¹`. Over the unit interval the two paths
-from the identity have the same Conley–Zehnder index
+family of linear symplectic maps with `Ψ(t + 1) = Ψ(t) Ψ(1)`, so that `Ψ(0) = 1`, such as the
+propagator of a linear Hamiltonian equation with coefficients of period one, or the linearized
+Hamiltonian flow along a one-periodic orbit read in a one-periodic symplectic frame. Moving the
+time origin to `θ` turns `Ψ` into the family `Ψ_θ(t) = Ψ(t + θ) Ψ(θ)⁻¹`. Over the unit interval
+the two paths from the identity have the same Conley–Zehnder index
 (`TauCeti.SymplecticForm.conleyZehnderIndex_eq_of_forall_apply_eq_apply_add`).
 
 The paths `Ψ_{s θ}`, `0 ≤ s ≤ 1`, form a square of linear symplectic maps, so the two indices differ
@@ -49,12 +50,12 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   (ω : SymplecticForm V)
 
 /-- **The Conley–Zehnder index does not depend on the time origin.** Let `Ψ(t)`, `t ∈ ℝ`, be a
-continuous family of linear symplectic maps with `Ψ(0) = 1` and `Ψ(t + 1) = Ψ(t) Ψ(1)`. A path
-`γ` which is `Ψ` on the unit interval and a path `γ'` with `γ'(t) Ψ(θ) = Ψ(t + θ)`, the family
-started at the time `θ`, have the same Conley–Zehnder index. -/
+continuous family of linear symplectic maps with `Ψ(t + 1) = Ψ(t) Ψ(1)`, so that `Ψ(0) = 1`. A
+path `γ` which is `Ψ` on the unit interval and a path `γ'` with `γ'(t) Ψ(θ) = Ψ(t + θ)`, the
+family started at the time `θ`, have the same Conley–Zehnder index. -/
 theorem conleyZehnderIndex_eq_of_forall_apply_eq_apply_add {Ψ : ℝ → V →L[ℝ] V}
     (hΨ : Continuous Ψ) (hΨω : ∀ t u v, ω (Ψ t u) (Ψ t v) = ω u v)
-    (h₀ : ∀ v, Ψ 0 v = v) (hper : ∀ t v, Ψ (t + 1) v = Ψ t (Ψ 1 v)) (θ : ℝ)
+    (hper : ∀ t v, Ψ (t + 1) v = Ψ t (Ψ 1 v)) (θ : ℝ)
     {A B A' B' : V →L[ℝ] V} {γ : Path A B} {γ' : Path A' B'} (hγ : ∀ (t : I) v, γ t v = Ψ t v)
     (hγ' : ∀ (t : I) v, γ' t (Ψ θ v) = Ψ (t + θ) v)
     (hγω : ∀ t u v, ω (γ t u) (γ t v) = ω u v) (hγω' : ∀ t u v, ω (γ' t u) (γ' t v) = ω u v) :
@@ -63,13 +64,14 @@ theorem conleyZehnderIndex_eq_of_forall_apply_eq_apply_add {Ψ : ℝ → V →L[
   obtain ⟨Ψ, rfl⟩ : ∃ Ψ' : ℝ → V ≃L[ℝ] V, Ψ = fun t ↦ (Ψ' t : V →L[ℝ] V) :=
     ⟨fun t ↦ (ω.equivOfMapEq (Ψ t) (hΨω t)).toContinuousLinearEquiv, rfl⟩
   replace hΨω (t : ℝ) (u v : V) : ω (Ψ t u) (Ψ t v) = ω u v := hΨω t u v
-  simp only [ContinuousLinearEquiv.coe_coe] at h₀ hper hγ hγ'
+  simp only [ContinuousLinearEquiv.coe_coe] at hper hγ hγ'
+  -- `Ψ 0` is the identity, since `Ψ 1 = Ψ 0 Ψ 1` and `Ψ 1` is onto.
+  have h₀ (v : V) : Ψ 0 v = v := by
+    obtain ⟨w, rfl⟩ := (Ψ 1).surjective v
+    rw [← hper 0 w, zero_add]
   have hinv : Continuous fun t ↦ ((Ψ t).symm : V →L[ℝ] V) := by
-    have : CompleteSpace V := FiniteDimensional.completeSpace ℝ V
-    refine continuous_iff_continuousAt.2 fun t ↦ ?_
     simpa only [Function.comp_def, ContinuousLinearMap.inverse_equiv] using
-      (contDiffAt_map_inverse (𝕜 := ℝ) (n := 0) (Ψ t)).continuousAt.comp
-        (f := fun t ↦ (Ψ t : V →L[ℝ] V)) hΨ.continuousAt
+      ContinuousLinearMap.continuousOn_inverse.comp_continuous hΨ fun t ↦ ⟨Ψ t, rfl⟩
   -- The square `F (s, t) = Ψ (t + s θ) Ψ (s θ)⁻¹` of the families started at the times `s θ`.
   let F : C(I × I, V →L[ℝ] V) :=
     { toFun p := (Ψ (p.2 + p.1 * θ) : V →L[ℝ] V) ∘L ((Ψ (p.1 * θ)).symm : V →L[ℝ] V)

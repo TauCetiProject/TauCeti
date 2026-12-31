@@ -37,7 +37,8 @@ In the namespace `TauCeti.Floer`:
 * `pairOfPantsClass_sub_pairOfPantsClass`: how the class depends on the cap classes.
 * `pairOfPantsClass_eq_productClass`: the comparison with `TauCeti.Floer.productClass`.
 * `pairOfPantsClass_update_zero`, `pairOfPantsClass_update_one` and `pairOfPantsClass_update_inf`:
-  the recapping laws for the action of the period group.
+  the recapping laws for the action of the period group, and `pairOfPantsClass_vadd`: the recapping
+  law at all ends together.
 
 ## References
 
@@ -215,5 +216,15 @@ theorem pairOfPantsClass_update_inf (B : SphericalPeriodGroup a c) :
     pairOfPantsClass hu hin hout (Function.update κ .inf (B +ᵥ κ .inf)) =
       pairOfPantsClass hu hin hout κ + B := by
   simp [pairOfPantsClass_eq_productClass, add_comm]
+
+/-- **The recapping law at all ends together.** Recapping the orbits by classes `B_q` of the period
+group changes the class of a map of the pair of pants by `B_∞ - B_0 - B_1`. -/
+theorem pairOfPantsClass_vadd (B : Puncture → SphericalPeriodGroup a c) :
+    pairOfPantsClass hu hin hout (fun q ↦ B q +ᵥ κ q) =
+      pairOfPantsClass hu hin hout κ - B .zero - B .one + B .inf := by
+  rw [pairOfPantsClass_eq_productClass, pairOfPantsClass_eq_productClass, productClass_vadd_out,
+    productClass_vadd_fst (OrbitCapClass.pantsGlue_vadd_left _ _ _),
+    productClass_vadd_snd (OrbitCapClass.pantsGlue_vadd_right _ _ _)]
+  abel
 
 end TauCeti.Floer

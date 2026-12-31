@@ -32,6 +32,8 @@ In the namespace `TauCeti.Floer.CappedOrbit`:
 
 * `exchangeZero_mk`, `exchangeOne_mk`, `exchangeInf_mk`: the comparison with the exchange of cap
   classes.
+* `exchangeZero_vadd`, `exchangeOne_vadd`, `exchangeInf_vadd`: the identifications commute with
+  recapping.
 * `hamiltonianAction_exchangeZero`, `hamiltonianGrading_exchangeZero`, and likewise at the other
   ends: the action and the grading are preserved.
 
@@ -100,6 +102,37 @@ theorem exchangeInf_fst_apply
     (p : CappedOrbit a c fun t ↦ σ.hamiltonianVectorField (H .inf t)) (t : ℝ) :
     (exchangeInf σ a c H p).1.val t = p.1.val (t + 1 / 2) :=
   rotateEquiv_fst_apply _ p t
+
+section Recapping
+
+variable [PathConnectedSpace M]
+  {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .one t)) 1}
+  {y : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .zero t)) 1}
+  {z : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H .inf t)) 1}
+  (B : SphericalPeriodGroup a c)
+
+/-- The identification at the exchanged input `0` commutes with recapping. -/
+@[simp]
+theorem exchangeZero_vadd (q : OrbitCapClass a c x) :
+    exchangeZero σ a c H ⟨x, B +ᵥ q⟩ =
+      ⟨(exchangeZero σ a c H ⟨x, q⟩).1, B +ᵥ (exchangeZero σ a c H ⟨x, q⟩).2⟩ :=
+  rotateEquiv_vadd _ _ _ _
+
+/-- The identification at the exchanged input `1` commutes with recapping. -/
+@[simp]
+theorem exchangeOne_vadd (q : OrbitCapClass a c y) :
+    exchangeOne σ a c H ⟨y, B +ᵥ q⟩ =
+      ⟨(exchangeOne σ a c H ⟨y, q⟩).1, B +ᵥ (exchangeOne σ a c H ⟨y, q⟩).2⟩ :=
+  rotateEquiv_vadd _ _ _ _
+
+/-- The rotation at the exchanged output commutes with recapping. -/
+@[simp]
+theorem exchangeInf_vadd (q : OrbitCapClass a c z) :
+    exchangeInf σ a c H ⟨z, B +ᵥ q⟩ =
+      ⟨(exchangeInf σ a c H ⟨z, q⟩).1, B +ᵥ (exchangeInf σ a c H ⟨z, q⟩).2⟩ :=
+  rotateEquiv_vadd _ _ _ _
+
+end Recapping
 
 section Exchange
 
