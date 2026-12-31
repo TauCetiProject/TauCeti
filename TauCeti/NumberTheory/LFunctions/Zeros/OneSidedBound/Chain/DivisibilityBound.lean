@@ -17,6 +17,7 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Admissible
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Bounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Source
 import TauCeti.NumberTheory.LegendreSymbol.NegOne
 import TauCeti.NumberTheory.ThetaLift.LiftDiagram.BoxCount
 
@@ -53,6 +54,8 @@ of the prime gain, minus the collision sum `coll_p(S)`, plus the surplus
 
 * `TauCeti.OneSidedBound.AdmissibleData.directionBoxCount_liftBlockCount_eq_card_liftDiagram`: the
   block box count equals the cardinality of `ThetaLift.liftDiagram`.
+* `TauCeti.OneSidedBound.AdmissibleData.lowColumns_eq_rowLen_liftDiagram`: `lowColumns` equals the
+  second row length of `ThetaLift.liftDiagram`.
 * `TauCeti.OneSidedBound.AdmissibleData.gammaPrime_mul_lowColumns_le`: `γ_p · lc_j(τ) ≤ a / (p m)`.
 * `TauCeti.OneSidedBound.AdmissibleData.le_divisibilityBound`: at a small nonsplit prime `p` and
   step `j < 2 ^ D.e`, only collisions lose from `gain(p) / m`.
@@ -220,23 +223,29 @@ private theorem slack_mul_rank_le_pow_sixty {j : ℕ} (hj : j ≤ 2 ^ D.e) :
     _ = x ^ 49 := by ring
     _ ≤ x ^ 60 := Nat.pow_le_pow_right D.x_pos (by decide)
 
-/-- The number of ordinary columns at `τ` at step `j ≤ 2 ^ e` is at most
-`D.cutoffWeight τ + x ^ 60`. -/
-theorem lowColumns_le {j : ℕ} (hj : j ≤ 2 ^ D.e) (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
-    D.lowColumns j τ ≤ D.cutoffWeight τ + x ^ 60 := by
+/-- The number of ordinary columns at `τ` at step `j` equals the second row length of
+`ThetaLift.liftDiagram`, for any first-row length `aτ`. -/
+theorem lowColumns_eq_rowLen_liftDiagram (j aτ : ℕ) (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
+    D.lowColumns j τ =
+      (ThetaLift.liftDiagram (3 ^ D.e' + 1 - 2 ^ D.e) (5 * 3 ^ D.e' + 1) j
+        aτ (D.cutoffWeight τ) ((3 ^ D.e') ^ 8)).rowLen 1 := by
   set k := 3 ^ D.e' + 1 - 2 ^ D.e
   set step := 5 * 3 ^ D.e' + 1
   set g := (3 ^ D.e') ^ 8
-  have hn_pos : 1 ≤ k + j * step :=
-    D.three_pow_add_one_sub_two_pow_pos.trans_le (Nat.le_add_right _ _)
-  have hslack : (2 * j + 3) * g ≤ x ^ 60 :=
-    (Nat.le_mul_of_pos_right _ hn_pos).trans (D.slack_mul_rank_le_pow_sixty hj)
-  rw [lowColumns_def, Fin.sum_univ_succ]
+  have hk1 : 1 < k := D.one_lt_sourceRank
+  have h1lt : 1 < k + j * step := hk1.trans_le (Nat.le_add_right _ _)
+  rw [lowColumns_def, Fin.sum_univ_succ,
+    ThetaLift.rowLen_liftDiagram k step j aτ (D.cutoffWeight τ) g ⟨1, h1lt⟩]
   simp only [liftBlockCount_some, Fin.val_zero, ite_true, Fin.val_succ, Nat.succ_ne_zero,
-    ite_false, sum_const, card_univ, Fintype.card_fin, smul_eq_mul]
-  have h1 : D.cutoffWeight τ + 3 * g - (k + step) / 2 ≤ D.cutoffWeight τ + 3 * g := Nat.sub_le _ _
-  have h2 : j * (2 * g - step) ≤ j * (2 * g) := Nat.mul_le_mul_left _ (Nat.sub_le _ _)
-  linarith
+    ite_false, zero_add, hk1]
+  have hlt (u : ℕ) : 1 < k + (u + 1) * step := hk1.trans_le (Nat.le_add_right _ _)
+  simp [hlt, k, step, g]
+
+/-- The number of ordinary columns at `τ` at step `j ≤ 2 ^ e` is at most
+`D.cutoffWeight τ + x ^ 60`. -/
+theorem lowColumns_le {j : ℕ} (hj : j ≤ 2 ^ D.e) (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
+    D.lowColumns j τ ≤ D.cutoffWeight τ + x ^ 60 :=
+  (D.lowColumns_eq_rowLen_liftDiagram j 0 τ).trans_le (D.rowLen_liftDiagram_one_le hj)
 
 /-- The ordinary boxes at `τ` are at least `k * D.cutoffWeight τ`, coming from the height-`k`
 block alone. -/
@@ -287,21 +296,18 @@ theorem lowBoxes_le {j : ℕ} (hj : j ≤ 2 ^ D.e) (τ : (ZMod (P.q₁ (22 * D.e
     _ = k * D.cutoffWeight τ + (2 * j + 3) * g * (k + j * step) := by ring
     _ ≤ k * D.cutoffWeight τ + x ^ 60 := Nat.add_le_add_left hslack _
 
-/-- `2 * P.d * 2 ^ D.e ≤ x`. -/
-private theorem two_mul_d_mul_chainLength_le_x : 2 * P.d * 2 ^ D.e ≤ x := by
-  have hd4 : (P.d : ℝ) ^ 4 ≤ (x : ℝ) :=
-    (pow_le_pow_left₀ (Nat.cast_nonneg _)
-      ((le_max_right _ _).trans (le_max_right _ _)) 4).trans
-      (P.max_pow_four_le_of_cutoffs D.constant_le D.log_b_pow_le)
-  have hd4N : P.d ^ 4 ≤ x := by exact_mod_cast hd4
-  have hx256 : 256 ≤ x := (by decide : 256 ≤ 3 ^ 8).trans D.three_pow_eight_le_cutoff
-  apply le_of_pow_le_pow_left₀ (n := 4) (by decide) (Nat.zero_le _)
-  calc (2 * P.d * 2 ^ D.e) ^ 4 = 16 * P.d ^ 4 * ((2 ^ D.e) ^ 2) ^ 2 := by ring
-    _ ≤ 16 * x * (4 * x) ^ 2 :=
-        Nat.mul_le_mul (Nat.mul_le_mul_left 16 hd4N) (Nat.pow_le_pow_left D.chainLength_sq_mem.2 2)
-    _ = 256 * x ^ 3 := by ring
-    _ ≤ x * x ^ 3 := Nat.mul_le_mul_right _ hx256
-    _ = x ^ 4 := by ring
+/-- At every place `σ`, `lowColumns j σ ≤ a / d / m`. -/
+private theorem lowColumns_le_div_d_div_chainLength {j : ℕ} (hj : j ≤ 2 ^ D.e)
+    (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
+    (D.lowColumns j σ : ℝ) ≤ ((x * D.b : ℕ) : ℝ) / P.d / (2 ^ D.e : ℕ) := by
+  have hlow : (D.lowColumns j σ : ℝ) ≤ 2 * D.b := by
+    exact_mod_cast (D.lowColumns_le hj σ).trans ((Nat.add_le_add (D.cutoffWeight_mem_Icc σ).2
+      (D.pow_x_le_b (by decide))).trans_eq (by ring))
+  have hdm : 2 * (P.d : ℝ) * (2 ^ D.e : ℕ) ≤ x := by
+    exact_mod_cast D.two_mul_d_mul_chainLength_le_x
+  rw [le_div_iff₀ (by positivity : (0 : ℝ) < (2 ^ D.e : ℕ)),
+    le_div_iff₀ (Nat.cast_pos.mpr P.prime_d.pos), Nat.cast_mul]
+  nlinarith [Nat.cast_nonneg (α := ℝ) D.b]
 
 /-- `γ_p · lc_j(τ) ≤ a / (p · m)` for every `p`, step `j ≤ 2 ^ e`, and place `τ`. -/
 theorem gammaPrime_mul_lowColumns_le (p : ℕ) {j : ℕ} (hj : j ≤ 2 ^ D.e)
@@ -311,28 +317,20 @@ theorem gammaPrime_mul_lowColumns_le (p : ℕ) {j : ℕ} (hj : j ≤ 2 ^ D.e)
   by_cases hp2 : 2 ≤ p
   · have hpR : (2 : ℝ) ≤ p := by exact_mod_cast hp2
     have hp0 : (0 : ℝ) < p := by linarith
-    have hm0 : (0 : ℝ) < (2 ^ D.e : ℕ) := by positivity
+    have hd2 : (2 : ℝ) ≤ P.d := by exact_mod_cast P.prime_d.two_le
     have hinv : 1 / ((p : ℝ) - 1) ≤ 2 / (p : ℝ) := by
       rw [div_le_div_iff₀ (by linarith) hp0]
       linarith
-    have hlow : (D.lowColumns j τ : ℝ) ≤ 2 * (D.b : ℝ) := by
-      have h1 : D.lowColumns j τ ≤ D.b + D.b :=
-        (D.lowColumns_le hj τ).trans (Nat.add_le_add (D.cutoffWeight_mem_Icc τ).2
-          (D.pow_x_le_b (by decide)))
-      exact_mod_cast h1.trans_eq (by ring)
-    have h4m : 4 * ((2 ^ D.e : ℕ) : ℝ) ≤ (x : ℝ) := by
-      exact_mod_cast (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left 2 P.prime_d.two_le)).trans
-        D.two_mul_d_mul_chainLength_le_x
+    have hlow : (D.lowColumns j τ : ℝ) ≤ ((x * D.b : ℕ) : ℝ) / 2 / (2 ^ D.e : ℕ) :=
+      (D.lowColumns_le_div_d_div_chainLength hj τ).trans <|
+        div_le_div_of_nonneg_right
+          (div_le_div_of_nonneg_left (Nat.cast_nonneg _) zero_lt_two hd2) (by positivity)
     calc gammaPrime P.d p * (D.lowColumns j τ : ℝ)
-        ≤ (1 / ((p : ℝ) - 1)) * (2 * (D.b : ℝ)) :=
+        ≤ (1 / ((p : ℝ) - 1)) * (((x * D.b : ℕ) : ℝ) / 2 / (2 ^ D.e : ℕ)) :=
           mul_le_mul (gammaPrime_le_one_div (by omega)) hlow (Nat.cast_nonneg _)
             (div_nonneg zero_le_one (by linarith))
-      _ ≤ (2 / (p : ℝ)) * (2 * (D.b : ℝ)) := by gcongr
-      _ = 4 * (D.b : ℝ) / (p : ℝ) := by ring
-      _ ≤ ((x * D.b : ℕ) : ℝ) / (p : ℝ) / (2 ^ D.e : ℕ) := by
-          rw [Nat.cast_mul, le_div_iff₀ hm0, div_mul_eq_mul_div]
-          refine div_le_div_of_nonneg_right ?_ hp0.le
-          nlinarith [Nat.cast_nonneg (α := ℝ) D.b]
+      _ ≤ (2 / (p : ℝ)) * (((x * D.b : ℕ) : ℝ) / 2 / (2 ^ D.e : ℕ)) := by gcongr
+      _ = ((x * D.b : ℕ) : ℝ) / (p : ℝ) / (2 ^ D.e : ℕ) := by ring
   · have hp1 : p = 0 ∨ p = 1 := by omega
     rcases hp1 with rfl | rfl
     · have h0 : gammaPrime P.d 0 = 0 := by
@@ -398,15 +396,8 @@ private theorem directionDeductionCost_zero_le {j : ℕ} (hj : j ≤ 2 ^ D.e)
   intro next0 aS
   set u : ℝ := ((x * D.b : ℕ) : ℝ) / P.d / (2 ^ D.e : ℕ)
   have hu_nonneg : 0 ≤ u := by positivity
-  have hcols (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) : (D.lowColumns j σ : ℝ) ≤ u := by
-    have hlow : (D.lowColumns j σ : ℝ) ≤ 2 * D.b := by
-      exact_mod_cast (D.lowColumns_le hj σ).trans ((Nat.add_le_add (D.cutoffWeight_mem_Icc σ).2
-        (D.pow_x_le_b (by decide))).trans_eq (by ring))
-    have hdm : 2 * (P.d : ℝ) * (2 ^ D.e : ℕ) ≤ x := by
-      exact_mod_cast D.two_mul_d_mul_chainLength_le_x
-    rw [le_div_iff₀ (by positivity : (0 : ℝ) < (2 ^ D.e : ℕ)),
-      le_div_iff₀ (Nat.cast_pos.mpr P.prime_d.pos), Nat.cast_mul]
-    nlinarith [Nat.cast_nonneg (α := ℝ) D.b]
+  have hcols (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) : (D.lowColumns j σ : ℝ) ≤ u :=
+    D.lowColumns_le_div_d_div_chainLength hj σ
   have hnext0 : ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e)) next0 =
       -ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e)) τ := Units.ext (by simp [next0])
   rw [pow_zero, directionDeductionCost_def]
@@ -470,7 +461,7 @@ private theorem directionDeduction_zero_div_two_le {j : ℕ} (hj : j ≤ 2 ^ D.e
 /-! ### The divisibility bound: only collisions lose -/
 
 /-- The positive-part terms in `predictedDivisibility` are summable over `I_p`. -/
-private theorem summable_predictedDivisibility_pos {p : ℕ} (hp : p.Prime) (j : ℕ)
+private theorem summable_predictedDivisibility_pos (p j : ℕ)
     (S : Finset (ZMod (P.q₁ (22 * D.e)))ˣ) :
     let next : ℕ → (ZMod (P.q₁ (22 * D.e)))ˣ → (ZMod (P.q₁ (22 * D.e)))ˣ :=
       fun e τ ↦ P.placeOfInt (22 * D.e) (-((p : ℤ) ^ e)) * τ
@@ -481,7 +472,6 @@ private theorem summable_predictedDivisibility_pos {p : ℕ} (hp : p.Prime) (j :
         (((∑ i, aS τ (some i) * D.liftBlockHeight j i : ℕ) : ℝ) / p ^ (e : ℕ) -
           ((∑ i, aS (next e τ) (some i) * D.liftBlockHeight j i : ℕ) : ℝ))⁺)) := by
   intro next aS
-  have : Fact p.Prime := ⟨hp⟩
   refine (hasSum_div_pow_positivePartnerExponents (d := P.d) (p := p)
     (∑ τ, ((aS τ none : ℝ) + (D.lowBoxes j τ : ℝ)))).summable.of_norm_bounded fun e ↦ ?_
   rw [Real.norm_of_nonneg (sum_nonneg fun _ _ ↦ add_nonneg (posPart_nonneg _) (posPart_nonneg _)),
@@ -506,7 +496,7 @@ private theorem mem_positivePartnerExponents_of_mem_filter {p e : ℕ}
   exact ⟨he'.2, (mem_Ioo.mp he'.1).1⟩
 
 /-- The finite sum over `E` of the positive-part terms is at most the `tsum` over `I_p`. -/
-private theorem sum_E_le_tsum_predictedDivisibility_pos {p : ℕ} (hp : p.Prime) (j : ℕ)
+private theorem sum_E_le_tsum_predictedDivisibility_pos (p j : ℕ)
     (S : Finset (ZMod (P.q₁ (22 * D.e)))ˣ) :
     let E := (Ioo 0 (Nat.clog p D.x₁)).filter
       (fun e ↦ p = P.d ∨ legendreSym P.d p = -1 ∧ Odd e)
@@ -538,11 +528,11 @@ private theorem sum_E_le_tsum_predictedDivisibility_pos {p : ℕ} (hp : p.Prime)
     have ha (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) : (aS σ none : ℝ) = L σ := by
       by_cases hA : σ ∈ D.aPlaces <;> by_cases hS : σ ∈ S <;> simp [aS, L, hA, hS, -mem_aPlaces]
     have hC (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
-        ((∑ i, aS σ (some i) : ℕ) : ℝ) = D.lowColumns j σ :=
-      congrArg Nat.cast (sum_congr rfl fun _ _ ↦ eraseMarkedColumns_some _ _ _ _)
+        ((∑ i, aS σ (some i) : ℕ) : ℝ) = D.lowColumns j σ := by
+      simp only [aS, eraseMarkedColumns_some, lowColumns_def]
     have hB (σ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
-        ((∑ i, aS σ (some i) * D.liftBlockHeight j i : ℕ) : ℝ) = D.lowBoxes j σ :=
-      congrArg Nat.cast (sum_congr rfl fun _ _ ↦ by simp only [aS, eraseMarkedColumns_some])
+        ((∑ i, aS σ (some i) * D.liftBlockHeight j i : ℕ) : ℝ) = D.lowBoxes j σ := by
+      simp only [aS, eraseMarkedColumns_some, lowBoxes_def]
     simp only [posPart_def, Nat.cast_add, ha, hC, hB, Nat.cast_pow]
     congr 1; congr 1; ring
   let Esub : Finset (positivePartnerExponents P.d p) :=
@@ -561,13 +551,13 @@ private theorem sum_E_le_tsum_predictedDivisibility_pos {p : ℕ} (hp : p.Prime)
             max ((D.lowBoxes j τ : ℝ) / ((p ^ e : ℕ) : ℝ) - (D.lowBoxes j (next e τ) : ℝ)) 0))
         fun _ ↦ D.mem_positivePartnerExponents_of_mem_filter
   rw [← hsum_eq]
-  exact (D.summable_predictedDivisibility_pos hp j S).sum_le_tsum Esub fun _ _ ↦
+  exact (D.summable_predictedDivisibility_pos p j S).sum_le_tsum Esub fun _ _ ↦
     sum_nonneg fun _ _ ↦ add_nonneg (posPart_nonneg _) (posPart_nonneg _)
 
-/-- The positive-exponent part of `predictedDivisibility` for `aS` is at least the finite sum over
-`E = (Ioo 0 (Nat.clog p D.x₁)).filter (fun e ↦ p = d ∨ legendreSym d p = -1 ∧ Odd e)` less
+/-- `predictedDivisibility` for `aS` is at least `v(π_p)` times the finite positive-part sum over
+`E = (Ioo 0 (Nat.clog p D.x₁)).filter (fun e ↦ p = d ∨ legendreSym d p = -1 ∧ Odd e)`, less
 `γ_p * ∑ τ, lowColumns j τ` and the ramified `e = 0` allowance. -/
-private theorem sum_E_sub_le_predictedDivisibility {p : ℕ} (hp : p.Prime)
+private theorem sum_E_sub_le_predictedDivisibility (p : ℕ)
     {j : ℕ} (hj : j ≤ 2 ^ D.e) (S : Finset (ZMod (P.q₁ (22 * D.e)))ˣ) :
     let E := (Ioo 0 (Nat.clog p D.x₁)).filter
       (fun e ↦ p = P.d ∨ legendreSym P.d p = -1 ∧ Odd e)
@@ -584,7 +574,6 @@ private theorem sum_E_sub_le_predictedDivisibility {p : ℕ} (hp : p.Prime)
         (2 * (((x * D.b : ℕ) : ℝ) / p / (2 ^ D.e : ℕ))) ≤
       predictedDivisibility P.d p (D.liftBlockHeight j) aS next := by
   intro E next L aS
-  have : Fact p.Prime := ⟨hp⟩
   set v := piPrimeValuation P.d p
   set fpos : positivePartnerExponents P.d p → ℝ := fun e ↦
     ∑ τ, ((((aS τ none : ℝ) / p ^ (e : ℕ) -
@@ -594,8 +583,8 @@ private theorem sum_E_sub_le_predictedDivisibility {p : ℕ} (hp : p.Prime)
   set fneg : positivePartnerExponents P.d p → ℝ := fun e ↦
     ∑ τ, ((∑ i, aS τ (some i) : ℕ) : ℝ) / p ^ (e : ℕ)
   have hfneg_sum : HasSum fneg ((∑ τ, (D.lowColumns j τ : ℝ)) * (gammaPrime P.d p / v)) := by
-    have haS_col (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) : (∑ i, aS τ (some i)) = D.lowColumns j τ :=
-      sum_congr rfl fun _ _ ↦ eraseMarkedColumns_some _ _ _ _
+    have haS_col (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) : (∑ i, aS τ (some i)) = D.lowColumns j τ := by
+      simp only [aS, eraseMarkedColumns_some, lowColumns_def]
     have h1 (e : positivePartnerExponents P.d p) :
         fneg e = (∑ τ, (D.lowColumns j τ : ℝ)) / (p : ℝ) ^ (e : ℕ) := by
       dsimp only [fneg]; rw [← sum_div]
@@ -603,8 +592,8 @@ private theorem sum_E_sub_le_predictedDivisibility {p : ℕ} (hp : p.Prime)
     rw [show fneg = fun e : positivePartnerExponents P.d p ↦
       (∑ τ, (D.lowColumns j τ : ℝ)) / (p : ℝ) ^ (e : ℕ) from funext h1, ← mul_div_assoc]
     exact hasSum_div_pow_positivePartnerExponents (d := P.d) (p := p) (∑ τ, (D.lowColumns j τ : ℝ))
-  have hfpos_summable : Summable fpos := D.summable_predictedDivisibility_pos hp j S
-  have hfin_le := D.sum_E_le_tsum_predictedDivisibility_pos hp j S
+  have hfpos_summable : Summable fpos := D.summable_predictedDivisibility_pos p j S
+  have hfin_le := D.sum_E_le_tsum_predictedDivisibility_pos p j S
   rw [predictedDivisibility_def]
   have hbody (e : positivePartnerExponents P.d p) :
       (∑ τ, ((((aS τ none : ℝ) / p ^ (e : ℕ) -
@@ -628,36 +617,36 @@ private theorem sum_E_sub_le_predictedDivisibility {p : ℕ} (hp : p.Prime)
   have hmul := mul_le_mul_of_nonneg_left hfin_le (piPrimeValuation_pos (d := P.d) (p := p)).le
   linarith
 
-/-- The finite collision sum over `E` multiplied by `v(π_p)` is at most `D.collisionSum p.val S`. -/
-private theorem mul_sum_collision_le_collisionSum (p : Nat.Primes)
+/-- The finite collision sum over `E` multiplied by `v(π_p)` is at most `D.collisionSum p S`. -/
+private theorem mul_sum_collision_le_collisionSum {p : ℕ} (hp : 1 < p)
     (S : Finset (ZMod (P.q₁ (22 * D.e)))ˣ) :
-    let E := (Ioo 0 (Nat.clog p.val D.x₁)).filter
-      (fun e ↦ p.val = P.d ∨ legendreSym P.d p.val = -1 ∧ Odd e)
+    let E := (Ioo 0 (Nat.clog p D.x₁)).filter
+      (fun e ↦ p = P.d ∨ legendreSym P.d p = -1 ∧ Odd e)
     let nextPow : ℕ → (ZMod (P.q₁ (22 * D.e)))ˣ → (ZMod (P.q₁ (22 * D.e)))ˣ :=
-      fun e τ ↦ P.placeOfInt (22 * D.e) (-((p.val : ℤ) ^ e)) * τ
-    piPrimeValuation P.d p.val * (∑ e ∈ E, ∑ τ,
+      fun e τ ↦ P.placeOfInt (22 * D.e) (-((p : ℤ) ^ e)) * τ
+    piPrimeValuation P.d p * (∑ e ∈ E, ∑ τ,
         if τ ∈ D.aPlaces \ S ∧ nextPow e τ ∈ D.aPlaces \ S then
-          ((x * D.b : ℕ) : ℝ) / ((p.val ^ e : ℕ) : ℝ) else 0) ≤
-      D.collisionSum p.val S := by
+          ((x * D.b : ℕ) : ℝ) / ((p ^ e : ℕ) : ℝ) else 0) ≤
+      D.collisionSum p S := by
   classical
   intro E nextPow
   have hsum_nonneg : 0 ≤ ∑ e ∈ E, ∑ τ,
       if τ ∈ D.aPlaces \ S ∧ nextPow e τ ∈ D.aPlaces \ S then
-        ((x * D.b : ℕ) : ℝ) / ((p.val ^ e : ℕ) : ℝ) else 0 :=
+        ((x * D.b : ℕ) : ℝ) / ((p ^ e : ℕ) : ℝ) else 0 :=
     sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ by split_ifs <;> positivity
   refine (mul_le_of_le_one_left hsum_nonneg piPrimeValuation_le_one).trans ?_
   rw [sum_comm, D.collisionSum_def]
   refine sum_le_sum fun τ _ ↦ ?_
   have htsum_summable : Summable (fun e : ℕ ↦
-      if D.IsCollision p.val S τ e then ((x * D.b : ℕ) : ℝ) / (p.val : ℝ) ^ e else 0) :=
-    summable_of_le_div_pow (x := (p.val : ℝ)) (b := ((x * D.b : ℕ) : ℝ))
-      (Nat.one_lt_cast.mpr p.property.one_lt)
+      if D.IsCollision p S τ e then ((x * D.b : ℕ) : ℝ) / (p : ℝ) ^ e else 0) :=
+    summable_of_le_div_pow (x := (p : ℝ)) (b := ((x * D.b : ℕ) : ℝ))
+      (Nat.one_lt_cast.mpr hp)
       (fun _ ↦ by split_ifs <;> positivity)
       (fun _ ↦ by split_ifs <;> [exact le_rfl; positivity])
   refine (sum_le_sum fun e he ↦ ?_).trans
     (htsum_summable.sum_le_tsum E fun _ _ ↦ by split_ifs <;> positivity)
   by_cases hC : τ ∈ D.aPlaces \ S ∧ nextPow e τ ∈ D.aPlaces \ S
-  · have hcoll : D.IsCollision p.val S τ e :=
+  · have hcoll : D.IsCollision p S τ e :=
       D.isCollision_iff.mpr ⟨D.mem_positivePartnerExponents_of_mem_filter he, hC.1, hC.2⟩
     simp [hC, hcoll, Nat.cast_pow]
   · simp only [hC, ite_false]
@@ -665,36 +654,35 @@ private theorem mul_sum_collision_le_collisionSum (p : Nat.Primes)
 
 /-- The erased-row reciprocal sum over `E` multiplied by `v(π_p)` is at most
 `γ_p * (#(D.aPlaces ∩ S) * a)`. -/
-private theorem mul_sum_erased_le_gammaPrime (p : Nat.Primes)
+private theorem mul_sum_erased_le_gammaPrime (p : ℕ)
     (S : Finset (ZMod (P.q₁ (22 * D.e)))ˣ) :
-    let E := (Ioo 0 (Nat.clog p.val D.x₁)).filter
-      (fun e ↦ p.val = P.d ∨ legendreSym P.d p.val = -1 ∧ Odd e)
-    piPrimeValuation P.d p.val *
-        (((D.aPlaces ∩ S).card : ℝ) * ∑ e ∈ E, ((x * D.b : ℕ) : ℝ) / ((p.val ^ e : ℕ) : ℝ)) ≤
-      gammaPrime P.d p.val * (((D.aPlaces ∩ S).card : ℝ) * ((x * D.b : ℕ) : ℝ)) := by
+    let E := (Ioo 0 (Nat.clog p D.x₁)).filter
+      (fun e ↦ p = P.d ∨ legendreSym P.d p = -1 ∧ Odd e)
+    piPrimeValuation P.d p *
+        (((D.aPlaces ∩ S).card : ℝ) * ∑ e ∈ E, ((x * D.b : ℕ) : ℝ) / ((p ^ e : ℕ) : ℝ)) ≤
+      gammaPrime P.d p * (((D.aPlaces ∩ S).card : ℝ) * ((x * D.b : ℕ) : ℝ)) := by
   classical
   intro E
-  have : Fact p.val.Prime := ⟨p.property⟩
-  let Esub : Finset (positivePartnerExponents P.d p.val) :=
-    E.subtype (· ∈ positivePartnerExponents P.d p.val)
-  have hE_sum : (∑ e ∈ E, ((x * D.b : ℕ) : ℝ) / ((p.val ^ e : ℕ) : ℝ)) ≤
-      ((x * D.b : ℕ) : ℝ) * gammaPrime P.d p.val / piPrimeValuation P.d p.val := by
-    have h1 : (∑ e ∈ E, ((x * D.b : ℕ) : ℝ) / ((p.val ^ e : ℕ) : ℝ)) =
-        ∑ e ∈ Esub, ((x * D.b : ℕ) : ℝ) / (p.val : ℝ) ^ (e : ℕ) := by
+  let Esub : Finset (positivePartnerExponents P.d p) :=
+    E.subtype (· ∈ positivePartnerExponents P.d p)
+  have hE_sum : (∑ e ∈ E, ((x * D.b : ℕ) : ℝ) / ((p ^ e : ℕ) : ℝ)) ≤
+      ((x * D.b : ℕ) : ℝ) * gammaPrime P.d p / piPrimeValuation P.d p := by
+    have h1 : (∑ e ∈ E, ((x * D.b : ℕ) : ℝ) / ((p ^ e : ℕ) : ℝ)) =
+        ∑ e ∈ Esub, ((x * D.b : ℕ) : ℝ) / (p : ℝ) ^ (e : ℕ) := by
       simp only [Nat.cast_pow]
-      exact (Finset.sum_subtype_of_mem (fun e ↦ ((x * D.b : ℕ) : ℝ) / (p.val : ℝ) ^ e)
+      exact (Finset.sum_subtype_of_mem (fun e ↦ ((x * D.b : ℕ) : ℝ) / (p : ℝ) ^ e)
         fun _ ↦ D.mem_positivePartnerExponents_of_mem_filter).symm
-    rw [h1, ← (hasSum_div_pow_positivePartnerExponents (d := P.d) (p := p.val)
+    rw [h1, ← (hasSum_div_pow_positivePartnerExponents (d := P.d) (p := p)
       ((x * D.b : ℕ) : ℝ)).tsum_eq]
-    exact (hasSum_div_pow_positivePartnerExponents (d := P.d) (p := p.val)
+    exact (hasSum_div_pow_positivePartnerExponents (d := P.d) (p := p)
       ((x * D.b : ℕ) : ℝ)).summable.sum_le_tsum Esub fun _ _ ↦ by positivity
-  have hv_pos : 0 ≤ piPrimeValuation P.d p.val := piPrimeValuation_pos.le
-  have hv_ne : piPrimeValuation P.d p.val ≠ 0 := piPrimeValuation_pos.ne'
-  calc piPrimeValuation P.d p.val *
-          (((D.aPlaces ∩ S).card : ℝ) * ∑ e ∈ E, ((x * D.b : ℕ) : ℝ) / ((p.val ^ e : ℕ) : ℝ))
-      ≤ piPrimeValuation P.d p.val * (((D.aPlaces ∩ S).card : ℝ) *
-          (((x * D.b : ℕ) : ℝ) * gammaPrime P.d p.val / piPrimeValuation P.d p.val)) := by gcongr
-    _ = gammaPrime P.d p.val * (((D.aPlaces ∩ S).card : ℝ) * ((x * D.b : ℕ) : ℝ)) := by field_simp
+  have hv_pos : 0 ≤ piPrimeValuation P.d p := piPrimeValuation_pos.le
+  have hv_ne : piPrimeValuation P.d p ≠ 0 := piPrimeValuation_pos.ne'
+  calc piPrimeValuation P.d p *
+          (((D.aPlaces ∩ S).card : ℝ) * ∑ e ∈ E, ((x * D.b : ℕ) : ℝ) / ((p ^ e : ℕ) : ℝ))
+      ≤ piPrimeValuation P.d p * (((D.aPlaces ∩ S).card : ℝ) *
+          (((x * D.b : ℕ) : ℝ) * gammaPrime P.d p / piPrimeValuation P.d p)) := by gcongr
+    _ = gammaPrime P.d p * (((D.aPlaces ∩ S).card : ℝ) * ((x * D.b : ℕ) : ℝ)) := by field_simp
 
 /-- The total box count at step `j ≤ 2 ^ e` satisfies the cap of `jetCongruenceError_le`. -/
 private theorem sum_directionBoxCount_le {j : ℕ} (hj : j ≤ 2 ^ D.e) :
@@ -726,20 +714,20 @@ private theorem sum_directionBoxCount_le {j : ℕ} (hj : j ≤ 2 ^ D.e) :
     _ = _ := by ring
 
 /-- The positive-exponent error `v(π_p) * f * (2 * x ^ 60 * #E)` fits inside `f * (a / p / m)`. -/
-private theorem mul_delta_error_le {p : Nat.Primes} (hpX : p.val < D.x₁) :
-    let E := (Ioo 0 (Nat.clog p.val D.x₁)).filter
-      (fun e ↦ p.val = P.d ∨ legendreSym P.d p.val = -1 ∧ Odd e)
-    piPrimeValuation P.d p.val *
+private theorem mul_delta_error_le {p : ℕ} (hp : 1 < p) (hpX : p < D.x₁) :
+    let E := (Ioo 0 (Nat.clog p D.x₁)).filter
+      (fun e ↦ p = P.d ∨ legendreSym P.d p = -1 ∧ Odd e)
+    piPrimeValuation P.d p *
         ((Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * (2 * (x : ℝ) ^ 60 * E.card)) ≤
       (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) *
-        (((x * D.b : ℕ) : ℝ) / p.val / (2 ^ D.e : ℕ)) := by
+        (((x * D.b : ℕ) : ℝ) / p / (2 ^ D.e : ℕ)) := by
   intro E
   have hE_card : E.card ≤ D.x₁ := calc
-    E.card ≤ (Ioo 0 (Nat.clog p.val D.x₁)).card := card_filter_le _ _
-    _ ≤ Nat.clog p.val D.x₁ := by rw [Nat.card_Ioo]; omega
-    _ ≤ D.x₁ := Nat.clog_le_of_le_pow (Nat.lt_pow_self p.property.one_lt).le
-  have hprod : 2 * x ^ 60 * D.x₁ * 2 ^ D.e * p.val ≤ x * D.b := calc
-    2 * x ^ 60 * D.x₁ * 2 ^ D.e * p.val
+    E.card ≤ (Ioo 0 (Nat.clog p D.x₁)).card := card_filter_le _ _
+    _ ≤ Nat.clog p D.x₁ := by rw [Nat.card_Ioo]; omega
+    _ ≤ D.x₁ := Nat.clog_le_of_le_pow (Nat.lt_pow_self hp).le
+  have hprod : 2 * x ^ 60 * D.x₁ * 2 ^ D.e * p ≤ x * D.b := calc
+    2 * x ^ 60 * D.x₁ * 2 ^ D.e * p
         ≤ x * x ^ 60 * D.x₁ * x * D.x₁ := by
           have hx2 : 2 ≤ x := (by decide : 2 ≤ 3 ^ 8).trans D.three_pow_eight_le_cutoff
           have hm : 2 ^ D.e ≤ x := D.chainLength_le_cutoff
@@ -749,21 +737,21 @@ private theorem mul_delta_error_le {p : Nat.Primes} (hpX : p.val < D.x₁) :
     _ = D.x₁ ^ 3 := by ring
     _ ≤ D.b := D.pow_x₁_le_b_of_le (by decide)
     _ ≤ x * D.b := Nat.le_mul_of_pos_left _ D.x_pos
-  have h2delta : 2 * (x : ℝ) ^ 60 * (E.card : ℝ) ≤ ((x * D.b : ℕ) : ℝ) / p.val / (2 ^ D.e : ℕ) := by
+  have h2delta : 2 * (x : ℝ) ^ 60 * (E.card : ℝ) ≤ ((x * D.b : ℕ) : ℝ) / p / (2 ^ D.e : ℕ) := by
     rw [le_div_iff₀ (by positivity : (0 : ℝ) < (2 ^ D.e : ℕ)),
-      le_div_iff₀ (Nat.cast_pos.mpr p.property.pos)]
-    calc 2 * (x : ℝ) ^ 60 * (E.card : ℝ) * (2 ^ D.e : ℕ) * (p.val : ℝ)
-        ≤ 2 * (x : ℝ) ^ 60 * (D.x₁ : ℝ) * (2 ^ D.e : ℕ) * (p.val : ℝ) := by gcongr
+      le_div_iff₀ (Nat.cast_pos.mpr (Nat.zero_lt_one.trans hp))]
+    calc 2 * (x : ℝ) ^ 60 * (E.card : ℝ) * (2 ^ D.e : ℕ) * (p : ℝ)
+        ≤ 2 * (x : ℝ) ^ 60 * (D.x₁ : ℝ) * (2 ^ D.e : ℕ) * (p : ℝ) := by gcongr
       _ ≤ ((x * D.b : ℕ) : ℝ) := by exact_mod_cast hprod
-  calc piPrimeValuation P.d p.val *
+  calc piPrimeValuation P.d p *
           ((Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * (2 * (x : ℝ) ^ 60 * E.card))
       ≤ 1 * ((Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) *
-          (((x * D.b : ℕ) : ℝ) / p.val / (2 ^ D.e : ℕ))) := by
+          (((x * D.b : ℕ) : ℝ) / p / (2 ^ D.e : ℕ))) := by
         gcongr; exact piPrimeValuation_le_one
     _ = _ := one_mul _
 
 /-- Four copies of `f * (a / p / m)` plus half the per-lift loss fit inside the per-lift loss. -/
-private theorem four_mul_error_add_half_loss_le {p : ℕ} (hp0 : (p : ℝ) ≠ 0) :
+private theorem four_mul_error_add_half_loss_le (p : ℕ) :
     let f : ℝ := (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ)
     let m : ℝ := ((2 ^ D.e : ℕ) : ℝ)
     let a : ℝ := ((x * D.b : ℕ) : ℝ)
@@ -774,8 +762,7 @@ private theorem four_mul_error_add_half_loss_le {p : ℕ} (hp0 : (p : ℝ) ≠ 0
     mul_le_mul_of_nonneg_right (by nlinarith [D.sixty_four_le_log_b]) (by positivity)
   have h2 : log (D.b : ℝ) ^ 2 / 2 * (f * (a / p / m)) + f * a * log (D.b : ℝ) ^ 2 / (2 * m * p) =
       f * log (D.b : ℝ) ^ 2 * (a / p) / m := by
-    have hm0 : m ≠ 0 := by positivity
-    field_simp; ring
+    simp only [div_mul_eq_div_div]; ring
   linarith
 
 /-- **The divisibility bound of one lift: only collisions lose.** At a small nonsplit prime `p`
@@ -822,11 +809,11 @@ theorem le_divisibilityBound {p : Nat.Primes} (hp : p ∈ smallNonsplitPrimes P.
     (n := (3 ^ D.e' + 1 - 2 ^ D.e) + (j + 1) * (5 * 3 ^ D.e' + 1))
     (by exact_mod_cast p.property.two_le) (by exact_mod_cast hpX.le)
     (Nat.add_le_add_left (Nat.mul_le_mul_right _ hj) _) (D.sum_directionBoxCount_le hj.le)
-  have h4u := D.four_mul_error_add_half_loss_le (Nat.cast_ne_zero.mpr p.property.ne_zero)
-  have hpred := D.sum_E_sub_le_predictedDivisibility p.property hj.le S
-  have hcoll := D.mul_sum_collision_le_collisionSum p S
-  have herased := D.mul_sum_erased_le_gammaPrime p S
-  have hdelta := D.mul_delta_error_le hpX
+  have h4u := D.four_mul_error_add_half_loss_le p.val
+  have hpred := D.sum_E_sub_le_predictedDivisibility p.val hj.le S
+  have hcoll := D.mul_sum_collision_le_collisionSum p.property.one_lt S
+  have herased := D.mul_sum_erased_le_gammaPrime p.val S
+  have hdelta := D.mul_delta_error_le p.property.one_lt hpX
   dsimp only at hpred hcoll herased hdelta hcong h4u
   simp_rw [sum_add_distrib] at hpred
   rw [divisibilityBound_def]; dsimp only
