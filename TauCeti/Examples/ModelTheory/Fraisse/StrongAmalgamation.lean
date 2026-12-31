@@ -64,7 +64,7 @@ private theorem graphRoot_range :
 -- Two edges sharing a root amalgamate freely in three vertices. Their images meet exactly in
 -- the root, and the two new vertices are not adjacent.
 /-- Two edges sharing a root amalgamate freely in three vertices. -/
-theorem graph_check :
+theorem graph_check : (
     letI := (⊥ : SimpleGraph (Fin 1)).structure
     letI := (⊤ : SimpleGraph (Fin 2)).structure
     letI := (Language.graph.freeAmalgamGraph graphRoot graphRoot).structure
@@ -74,7 +74,7 @@ theorem graph_check :
         {Sum.inl 0} ∧
       ¬ (Language.graph.freeAmalgamGraph graphRoot graphRoot).Adj
         (Language.graph.freeAmalgamInlEmbedding graphRoot graphRoot 1)
-        (Language.graph.freeAmalgamInrEmbedding graphRoot graphRoot 1) := by
+        (Language.graph.freeAmalgamInrEmbedding graphRoot graphRoot 1)) := by
   let := (⊥ : SimpleGraph (Fin 1)).structure
   let := (⊤ : SimpleGraph (Fin 2)).structure
   let := (Language.graph.freeAmalgamGraph graphRoot graphRoot).structure
