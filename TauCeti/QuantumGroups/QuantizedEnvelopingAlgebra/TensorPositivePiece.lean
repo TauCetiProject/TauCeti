@@ -34,14 +34,18 @@ larger one is enough for their uniqueness.
 * `TauCeti.QuantizedEnvelopingAlgebra.tensorPositivePiece_eq_span`: generators.
 * `TauCeti.QuantizedEnvelopingAlgebra.mem_tensorPositivePiece_of_mem_range`: it contains `S ⊗ U⁺_ν`
   for every subspace `S` of `U`.
-* `TauCeti.QuantizedEnvelopingAlgebra.mul_mem_tensorPositivePiece`: products.
+* `TauCeti.QuantizedEnvelopingAlgebra.one_mem_tensorPositivePiece`,
+  `TauCeti.QuantizedEnvelopingAlgebra.mul_mem_tensorPositivePiece`: the unit and products. The
+  subspaces `U ⊗ U⁺_ν` form a `SetLike.GradedMonoid`.
 * `TauCeti.QuantizedEnvelopingAlgebra.commute_one_tmul_f_of_mem_tensorPositivePiece`: the
   commutation with `1 ⊗ Fᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.mem_tensorHalfPiece_iff`,
   `TauCeti.QuantizedEnvelopingAlgebra.tensorHalfPiece_eq_map₂`,
   `TauCeti.QuantizedEnvelopingAlgebra.tensorHalfPiece_eq_span`,
+  `TauCeti.QuantizedEnvelopingAlgebra.one_mem_tensorHalfPiece`,
   `TauCeti.QuantizedEnvelopingAlgebra.mul_mem_tensorHalfPiece`: the members of `U⁻_(-ν) ⊗ U⁺_ν`,
-  its descriptions as a tensor product of submodules and by generators, and products.
+  its descriptions as a tensor product of submodules and by generators, the unit and products. These
+  subspaces also form a `SetLike.GradedMonoid`.
 -/
 
 public section
@@ -116,6 +120,10 @@ theorem mul_mem_tensorPositivePiece {α β : ι →₀ ℕ} {x y : U ⊗[K] U}
   exact Submodule.map₂_le_map₂ le_top
     (Submodule.map_mono (Submodule.mul_le.2 fun _ ha _ hb => SetLike.mul_mem_graded ha hb)) h
 
+instance : SetLike.GradedMonoid (tensorPositivePiece D q) where
+  one_mem := one_mem_tensorPositivePiece
+  mul_mem _ _ _ _ := mul_mem_tensorPositivePiece
+
 /-- `1 ⊗ Fᵢ` commutes with `U ⊗ U⁺_ν` if `αᵢ` does not occur in `ν`. -/
 theorem commute_one_tmul_f_of_mem_tensorPositivePiece {ν : ι →₀ ℕ} {i : ι} (hν : ν i = 0)
     {x : U ⊗[K] U} (hx : x ∈ tensorPositivePiece D q ν) : Commute (1 ⊗ₜ[K] f D q i) x := by
@@ -171,6 +179,12 @@ theorem tmul_mem_tensorHalfPiece {ν : ι →₀ ℕ}
   rw [tensorHalfPiece_eq_span]
   exact Submodule.subset_span ⟨x, hx, y, hy, rfl⟩
 
+/-- `1 ∈ U⁻_0 ⊗ U⁺_0`. -/
+theorem one_mem_tensorHalfPiece : (1 : U ⊗[K] U) ∈ tensorHalfPiece D q 0 := by
+  have h := tmul_mem_tensorHalfPiece (D := D) (q := q) (SetLike.one_mem_graded ℋ)
+    (SetLike.one_mem_graded ℋ)
+  rwa [map_one, map_one, ← Algebra.TensorProduct.one_def] at h
+
 /-- `(U⁻_(-α) ⊗ U⁺_α) (U⁻_(-β) ⊗ U⁺_β) ⊆ U⁻_(-(α + β)) ⊗ U⁺_(α + β)`. -/
 theorem mul_mem_tensorHalfPiece {α β : ι →₀ ℕ} {s t : U ⊗[K] U}
     (hs : s ∈ tensorHalfPiece D q α) (ht : t ∈ tensorHalfPiece D q β) :
@@ -183,7 +197,8 @@ theorem mul_mem_tensorHalfPiece {α β : ι →₀ ℕ} {s t : U ⊗[K] U}
     Submodule.mul_le.2 fun _ ha _ hb => SetLike.mul_mem_graded ha hb
   exact Submodule.map₂_le_map₂ (Submodule.map_mono hℋ) (Submodule.map_mono hℋ) h
 
-instance : SetLike.GradedMul (tensorHalfPiece D q) :=
-  ⟨fun _ _ _ _ => mul_mem_tensorHalfPiece⟩
+instance : SetLike.GradedMonoid (tensorHalfPiece D q) where
+  one_mem := one_mem_tensorHalfPiece
+  mul_mem _ _ _ _ := mul_mem_tensorHalfPiece
 
 end TauCeti.QuantizedEnvelopingAlgebra
