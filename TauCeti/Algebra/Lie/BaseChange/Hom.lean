@@ -57,7 +57,8 @@ complex Lie algebra.
 * `TauCeti.LieAlgebra.span_range_includeRight`: the elements `1 ⊗ x` span `A ⊗[R] L` over `A`.
 * `LieAlgebra.ExtendScalars.map_mem_baseChange`: the extension of a homomorphism along a map of
   coefficient algebras is compatible with the extensions of submodules.
-* `LieAlgebra.ExtendScalars.map_map`: these extensions compose.
+* `LieAlgebra.ExtendScalars.map_id` and `LieAlgebra.ExtendScalars.map_map`: these extensions are
+  functorial.
 * `LieAlgebra.ExtendScalars.isNilpotent_ad_smul_map`: a change of coefficients preserves
   `ad`-nilpotent elements, and so do scalar multiples.
 * `LieHom.extendScalars_map_algHomId_eq_baseChange`: with fixed coefficients,
@@ -120,6 +121,13 @@ theorem LieAlgebra.ExtendScalars.map_mem_baseChange {R A B L L' : Type*} [CommRi
   rw [LieAlgebra.ExtendScalars.map_apply]
   exact Submodule.baseChange_mono B (Submodule.map_le_iff_le_comap.2 h)
     (Submodule.map_mem_baseChange p g.toLinearMap (f : L →ₗ[R] L') hx)
+
+/-- The extension of the identity along the identity of the coefficients is the identity. -/
+@[simp]
+theorem LieAlgebra.ExtendScalars.map_id {R A L : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [LieRing L] [LieAlgebra R L] (x : A ⊗[R] L) :
+    LieAlgebra.ExtendScalars.map (AlgHom.id R A) LieHom.id x = x := by
+  simp [LieAlgebra.ExtendScalars.map_lieHomId_eq_rTensor]
 
 /-- The extensions of homomorphisms along maps of coefficient algebras compose. -/
 @[simp]

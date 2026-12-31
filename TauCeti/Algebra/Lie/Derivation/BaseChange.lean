@@ -59,7 +59,9 @@ bundle, inner derivations, and ideal descent specialize to `M = L`.
 
 The derivations of `A ⊗[R] L` that come from the coefficients preserve the extension of scalars of
 every submodule of `L` (`Lie.Derivation.ofDerivation_mem_baseChange`), and they are natural in the
-coefficient algebra with derivation and in `L` (`Lie.Derivation.ofDerivation_map`).
+coefficient algebra with derivation and in `L` (`Lie.Derivation.ofDerivation_map`). If `ι` and
+`φ = ι + ε d` are homomorphisms of coefficient algebras, then the extensions of the identity of `L`
+along them differ by the action of `d` (`LieAlgebra.ExtendScalars.map_eq_add_smul_map`).
 
 ## Derivations of algebras
 
@@ -107,6 +109,20 @@ theorem Lie.Derivation.ofDerivation_map {R A B L L' : Type*} [CommRing R] [CommR
   induction x with
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a y => simp [hg]
+
+/-- Let `d` be a derivation of `A` and let the homomorphisms `ι` and `φ` of coefficient algebras
+satisfy `φ = ι + ε d`. Then the extensions of the identity of `L` along `ι` and `φ` satisfy the same
+relation for the derivation `d ⊗ 1` of `A ⊗[R] L`. -/
+theorem LieAlgebra.ExtendScalars.map_eq_add_smul_map {R A B L : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [CommRing B] [Algebra R B] [LieRing L] [LieAlgebra R L] {d : Derivation R A A}
+    {ι φ : A →ₐ[R] B} {ε : B} (hφ : ∀ a, φ a = ι a + ε * ι (d a)) (x : A ⊗[R] L) :
+    LieAlgebra.ExtendScalars.map φ LieHom.id x = LieAlgebra.ExtendScalars.map ι LieHom.id x +
+      ε • LieAlgebra.ExtendScalars.map ι LieHom.id (Lie.Derivation.ofDerivation L d x) := by
+  induction x with
+  | tmul a y => simp [hφ, add_tmul, smul_tmul', Lie.Derivation.ofDerivation_apply]
+  | add x y hx hy =>
+    simp only [map_add, hx, hy, smul_add]
+    abel
 
 namespace LieDerivation
 
