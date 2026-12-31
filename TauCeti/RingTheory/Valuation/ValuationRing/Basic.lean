@@ -316,6 +316,34 @@ end ValuationRing
 
 end TauCeti
 
+namespace Valuation.Integers
+
+variable {K M O S Γ₀ Λ₀ : Type*} [Field K] [CommRing M]
+  [LinearOrderedCommGroupWithZero Γ₀] [LinearOrderedCommGroupWithZero Λ₀]
+  [CommRing O] [Algebra O K] [CommRing S] [Algebra S M]
+
+/-- If the ring of integers of `w` dominates that of `v`, then `w` restricts along the
+compatible map to a valuation equivalent to `v`. -/
+theorem isEquiv_comap_of_isLocalHom {v : Valuation K Γ₀} {w : Valuation M Λ₀}
+    (hv : v.Integers O) (hw : w.Integers S) {f : K →+* M} {g : O →+* S} [IsLocalHom g]
+    (h : (algebraMap S M).comp g = f.comp (algebraMap O K)) :
+    (w.comap f).IsEquiv v := by
+  let : Algebra K M := f.toAlgebra
+  let : Algebra O S := g.toAlgebra
+  have : IsLocalHom (algebraMap O S) := ‹IsLocalHom g›
+  have := hv.hom_inj.isDomain
+  have := ValuationRing.of_integers v hv
+  have := hv.isFractionRing
+  refine Valuation.isEquiv_of_val_le_one fun x ↦ ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
+  · obtain ⟨a, rfl⟩ := TauCeti.ValuationRing.isInteger_of_isInteger_algebraMap
+      (R := O) (K := K) hw.hom_inj h (hw.exists_of_le_one hx)
+    exact hv.map_le_one a
+  · obtain ⟨a, rfl⟩ := hv.exists_of_le_one hx
+    rw [Valuation.comap_apply, ← RingHom.comp_apply, ← h, RingHom.comp_apply]
+    exact hw.map_le_one _
+
+end Valuation.Integers
+
 /-- The saturation of a subalgebra of a cancellative commutative semiring whose elements have
 totally ordered divisibility in the ambient semiring by its nonzerodivisors is a pre-valuation
 ring. -/
