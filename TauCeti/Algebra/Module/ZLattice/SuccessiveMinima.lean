@@ -47,8 +47,9 @@ loss is the factor `∏ i < n, max 1 ((i + 1) / 2) = n! / 2 ^ (n - 1)`
 * `MeasureTheory.coe_successiveMin`: the minima are the foundational successive minima
   `MeasureTheory.successiveMin` of the set `K`, defined through the rank of `r • K ∩ L`;
   `ZLattice.successiveMinNat_eq` is the same comparison at all natural indices.
-* `ZLattice.exists_mem_notMem_forall_gauge_le`: outside a proper subspace, a discrete spanning
-  lattice has a vector of least gauge.
+* `ZLattice.exists_mem_forall_gauge_le`: every nonempty set of vectors of a discrete lattice has a
+  member of least gauge; `ZLattice.exists_mem_notMem_forall_gauge_le` is the case of the vectors of
+  a spanning lattice outside a proper subspace.
 * `ZLattice.exists_linearIndependent_gauge_eq_successiveMin`: independent lattice vectors attain
   all the successive minima simultaneously.
 * `ZLattice.successiveMin_le_iff`: `λ i ≤ t` exactly when `t • K` contains `i + 1` independent
@@ -324,26 +325,33 @@ theorem finite_setOf_gauge_le {E : Type*} [AddCommGroup E] [Module ℝ E] [Topol
   obtain ⟨b, hb₀, hb, y, hy, rfl⟩ := exists_lt_of_gauge_lt hKa (hx.trans_lt (lt_add_one r))
   exact ⟨⟨_, hxL⟩, Set.smul_mem_smul ⟨hb₀.le, hb.le⟩ hy, rfl⟩
 
-/-- Let `L` be a discrete `ℤ`-submodule spanning a real normed space `E`, and let `K` be a convex
-body with `0` in its interior. Outside any proper subspace `V`, `L` has a vector of least gauge
-with respect to `K` among the vectors of `L` outside `V`. -/
-theorem exists_mem_notMem_forall_gauge_le (L : Submodule ℤ E) [DiscreteTopology L]
-    [IsZLattice ℝ L] (hK : 0 ∈ interior (K : Set E)) {V : Submodule ℝ E} (hV : V ≠ ⊤) :
-    ∃ w ∈ L, w ∉ V ∧ ∀ y ∈ L, y ∉ V → gauge (K : Set E) w ≤ gauge (K : Set E) y := by
-  obtain ⟨y₀, hy₀L, hy₀V⟩ : ∃ y ∈ L, y ∉ V := by
+/-- **Least gauges are attained.** Let `L` be a discrete `ℤ`-submodule of a real topological vector
+space, and let `K` be a compact absorbent set. Every nonempty set of vectors of `L` contains one of
+least gauge with respect to `K`. The set `K` need not be convex, star-shaped or symmetric. -/
+theorem exists_mem_forall_gauge_le {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {K : Set E} (L : Submodule ℤ E)
+    [DiscreteTopology L] (hK : IsCompact K) (hKa : Absorbent ℝ K) {S : Set E} (hSL : S ⊆ L)
+    (hS : S.Nonempty) : ∃ w ∈ S, ∀ y ∈ S, gauge K w ≤ gauge K y := by
+  obtain ⟨y₀, hy₀⟩ := hS
+  -- The candidates of gauge at most that of `y₀` are finitely many.
+  obtain ⟨w, ⟨hwS, hw⟩, hmin⟩ := Set.exists_min_image {y ∈ S | gauge K y ≤ gauge K y₀} (gauge K)
+    ((finite_setOf_gauge_le L hK hKa _).subset fun y hy ↦ ⟨hSL hy.1, hy.2⟩) ⟨y₀, hy₀, le_rfl⟩
+  exact ⟨w, hwS, fun y hy ↦
+    (le_total (gauge K y) (gauge K y₀)).elim (fun h ↦ hmin y ⟨hy, h⟩) hw.trans⟩
+
+/-- Let `L` be a discrete `ℤ`-submodule spanning a real normed space `E`, and let `K` be a compact
+absorbent set. Outside any proper subspace `V`, `L` has a vector of least gauge with respect to `K`
+among the vectors of `L` outside `V`. -/
+theorem exists_mem_notMem_forall_gauge_le {K : Set E} (L : Submodule ℤ E) [DiscreteTopology L]
+    [IsZLattice ℝ L] (hK : IsCompact K) (hKa : Absorbent ℝ K) {V : Submodule ℝ E} (hV : V ≠ ⊤) :
+    ∃ w ∈ L, w ∉ V ∧ ∀ y ∈ L, y ∉ V → gauge K w ≤ gauge K y := by
+  have hne : {y | y ∈ L ∧ y ∉ V}.Nonempty := by
     by_contra! h
-    exact hV (eq_top_iff.2 ((IsZLattice.span_top (K := ℝ) (L := L)).symm.le.trans (span_le.2 h)))
-  set c := gauge (K : Set E) y₀
-  -- The candidates of gauge at most `c` are finitely many.
-  set S := {y : E | y ∈ L ∧ y ∉ V ∧ gauge (K : Set E) y ≤ c}
-  have hS : S.Finite := (finite_setOf_gauge_le L K.isCompact
-    (absorbent_nhds_zero (mem_interior_iff_mem_nhds.1 hK)) c).subset fun y hy ↦ ⟨hy.1, hy.2.2⟩
-  obtain ⟨w, ⟨hwL, hwV, hwc⟩, hmin⟩ :=
-    S.exists_min_image (gauge (K : Set E)) hS ⟨y₀, hy₀L, hy₀V, le_rfl⟩
-  refine ⟨w, hwL, hwV, fun y hyL hyV ↦ ?_⟩
-  by_cases hy : gauge (K : Set E) y ≤ c
-  · exact hmin y ⟨hyL, hyV, hy⟩
-  · exact hwc.trans (not_le.1 hy).le
+    exact hV <| eq_top_iff.2 <| (IsZLattice.span_top (K := ℝ) (L := L)).symm.le.trans <|
+      span_le.2 fun y hy ↦ by_contra fun hyV ↦ (h.subset ⟨hy, hyV⟩ : y ∈ (∅ : Set E))
+  obtain ⟨w, ⟨hwL, hwV⟩, hw⟩ :=
+    exists_mem_forall_gauge_le L hK hKa (Set.sep_subset (L : Set E) (· ∉ V)) hne
+  exact ⟨w, hwL, hwV, fun y hyL hyV ↦ hw y ⟨hyL, hyV⟩⟩
 
 /-- If a lattice vector `w` has least gauge among the lattice vectors outside the span of `m`
 vectors `a`, and `m + 1` independent lattice vectors have gauge at most that of `w`, then the gauge
@@ -393,7 +401,8 @@ private theorem exists_linearIndependent_gauge_eq_successiveMin_aux (L : Submodu
       have := finrank_range_le_card (R := ℝ) a
       rw [Set.finrank, h, finrank_top, Fintype.card_fin] at this
       omega
-    obtain ⟨w, hwL, hwV, hwmin⟩ := exists_mem_notMem_forall_gauge_le L hK hspan
+    obtain ⟨w, hwL, hwV, hwmin⟩ := exists_mem_notMem_forall_gauge_le L K.isCompact
+      (absorbent_nhds_zero (mem_interior_iff_mem_nhds.1 hK)) hspan
     have hsnoc : LinearIndependent ℝ (Fin.snoc a w : Fin (m + 1) → E) := ha.finSnoc hwV
     have hsnocL (j : Fin (m + 1)) : (Fin.snoc a w : Fin (m + 1) → E) j ∈ L :=
       Fin.lastCases (by simpa using hwL) (fun k ↦ by simpa using (haL k).1) j
