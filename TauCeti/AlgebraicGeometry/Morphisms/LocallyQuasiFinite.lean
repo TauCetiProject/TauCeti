@@ -209,16 +209,6 @@ theorem Scheme.Hom.finite_functionFieldMap_of_locallyQuasiFinite {X Y : Scheme.{
     f.functionFieldMap.hom.Finite :=
   f.finite_functionFieldMap_of_quasiFiniteAt (f.quasiFiniteAt _)
 
-/-- For a dominant morphism `f : X ⟶ Y` of integral schemes with finite pullback of rational
-functions `f^* : K(Y) → K(X)`, for instance a locally quasi-finite one
-(`AlgebraicGeometry.Scheme.Hom.finite_functionFieldMap_of_locallyQuasiFinite`), the function field
-`K(X)` is a finite extension of its subfield `f^* K(Y)`. -/
-theorem Scheme.Hom.finiteDimensional_fieldRange_functionFieldMap {X Y : Scheme.{u}} [IsIntegral X]
-    [IsIntegral Y] (f : X ⟶ Y) [IsDominant f] (hf : f.functionFieldMap.hom.Finite) :
-    FiniteDimensional f.functionFieldMap.hom.fieldRange X.functionField :=
-  RingHom.finite_algebraMap.mp <|
-    RingHom.Finite.of_comp_finite (f := f.functionFieldMap.hom.rangeRestrictField) hf
-
 /-- A quasi-compact scheme with a separated, locally quasi-finite morphism locally of finite type
 to an affine scheme is quasi-affine (a consequence of Zariski's main theorem). -/
 theorem Scheme.IsQuasiAffine.of_locallyQuasiFinite {X Y : Scheme.{u}} (f : X ⟶ Y) [IsAffine Y]

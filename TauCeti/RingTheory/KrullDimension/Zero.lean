@@ -103,14 +103,17 @@ end TauCeti
 
 namespace PrimeSpectrum
 
-/-- In the spectrum of a ring of Krull dimension at most zero, basic open sets are closed. -/
-theorem isClopen_basicOpen_of_krullDimLE_zero (a : R) :
-    IsClopen (basicOpen a : Set (PrimeSpectrum R)) := by
+variable {A : Type*} [CommSemiring A] [Ring.KrullDimLE 0 A]
+
+/-- In the spectrum of a commutative semiring of Krull dimension at most zero, basic open sets are
+closed. -/
+theorem isClopen_basicOpen_of_krullDimLE_zero (a : A) :
+    IsClopen (basicOpen a : Set (PrimeSpectrum A)) := by
   -- write `1 = b + c` with `b` a multiple of `a` and `c * a` nilpotent: then `a` vanishes exactly
   -- where `c` does not
   obtain ⟨b, hb, c, hc, hbc⟩ := Submodule.mem_sup.mp
     ((Ideal.eq_top_iff_one _).mp (TauCeti.span_singleton_sup_nilradical_colon_eq_top a))
-  have hca : c * a ∈ nilradical R := Ideal.mem_colon_span_singleton.mp hc
+  have hca : c * a ∈ nilradical A := Ideal.mem_colon_span_singleton.mp hc
   refine ⟨isOpen_compl_iff.mp ?_, isOpen_basicOpen⟩
   convert isOpen_basicOpen (a := c) using 1
   ext p
@@ -119,8 +122,8 @@ theorem isClopen_basicOpen_of_krullDimLE_zero (a : R) :
   · exact hbc ▸ add_mem ((Ideal.span_singleton_le_iff_mem _).mpr hap hb) hcp
   · exact (p.isPrime.mem_or_mem (nilradical_le_prime p.asIdeal hca)).resolve_left hcp
 
-/-- The spectrum of a ring of Krull dimension at most zero is totally separated. -/
-instance totallySeparatedSpace_of_krullDimLE_zero : TotallySeparatedSpace (PrimeSpectrum R) :=
+/-- The spectrum of a commutative semiring of Krull dimension at most zero is totally separated. -/
+instance totallySeparatedSpace_of_krullDimLE_zero : TotallySeparatedSpace (PrimeSpectrum A) :=
   totallySeparatedSpace_iff_exists_isClopen.mpr fun p q hpq ↦ by
     -- `p` is maximal, so some `a ∈ q` does not lie in `p`
     have h : ¬ q.asIdeal ≤ p.asIdeal := fun h ↦

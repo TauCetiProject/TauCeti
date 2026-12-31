@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Unramified.LocalRing
 import TauCeti.FieldTheory.Frobenius.Range
 import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.RingTheory.Derivation.Basic
+import TauCeti.RingTheory.Finiteness.Range
 
 /-!
 # Finite differentials and Frobenius degrees
@@ -74,11 +75,7 @@ theorem Ideal.finite_frobenius_residueField_of_finite_kaehlerDifferential
     {S : Type*} [CommRing S] (P : Ideal S) [P.IsPrime] (p : ℕ) [Fact p.Prime]
     [ExpChar P.ResidueField p] (R : Type*) [CommRing R] [Algebra R S] [PerfectRing R p]
     [Module.Finite P.ResidueField (P.ResidueField ⊗[S] Ω[S⁄R])] :
-    (frobenius P.ResidueField p).Finite := by
-  let f := frobenius P.ResidueField p
-  have h : Module.Finite f.fieldRange P.ResidueField :=
+    (frobenius P.ResidueField p).Finite :=
+  (RingHom.finite_iff_finite_fieldRange _).mpr <|
     TauCeti.finiteDimensional_fieldRange_frobenius_of_finite_kaehlerDifferential R S p _
       (TauCeti.algebraMap_mem_fieldRange_frobenius_of_perfectRing p)
-  -- The inclusion after range restriction sends each element to its Frobenius image.
-  exact (RingHom.finite_algebraMap.mpr h).comp
-    (RingHom.Finite.of_surjective f.rangeRestrictField f.rangeRestrictField_bijective.2)

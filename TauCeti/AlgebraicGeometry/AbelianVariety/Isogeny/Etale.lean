@@ -11,29 +11,25 @@ public import Mathlib.FieldTheory.IsSepClosed
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
-import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RationalPoint
 import TauCeti.CategoryTheory.Comma.Over.Lift
 
 /-!
-# Étale isogenies and their fibers on geometric points
+# Étale isogenies and surjectivity on geometric points
 
 Let `f : A ⟶ B` be an isogeny of abelian varieties over a field `K`, of degree `d`. If `d` is
 invertible in `K` then `f` is étale: it is flat, and it is unramified because composing it with
-the quasi-inverse isogeny `B ⟶ A` gives multiplication by `d`, which is étale.
+the quasi-inverse isogeny `B ⟶ A` gives multiplication by `d`, which is étale. Conversely, an étale
+homomorphism is automatically an isogeny (`AbelianVariety.isIsogeny_of_etale`).
 
-When `f` is étale, every point of `B` with values in a separably closed extension `Ω` of `K` is
-the image of exactly `d` points of `A` with values in `Ω`: these are the lifts of the point through
-the finite étale morphism `f`, which form its geometric fibre
-(`TauCeti.FiniteEtaleScheme.fiberCompInclIso`), and that fibre has as many elements as the rank of
-`f` (`TauCeti.FiniteEtaleScheme.natCard_fiber_obj`).
-In particular `A(Ω) → B(Ω)` is surjective, so that
+When `f` is étale, or only smooth, every point of `B` with values in a separably closed extension
+`Ω` of `K` is the image of a point of `A` with values in `Ω`, so that
 ```text
 0 → A(Ω)[f] → A(Ω) → B(Ω) → 0
 ```
-is exact, and the kernel has `d` elements. For `Ω = Kˢ` this is the Kummer sequence of `f`.
-An étale homomorphism is automatically an isogeny (`AbelianVariety.isIsogeny_of_etale`), so these
-statements hold for every étale homomorphism, such as multiplication by `n` when it is étale.
+is exact. For `Ω = Kˢ` this is the Kummer sequence of `f`. If `f` is an isogeny, the kernel has
+`deg f` elements (`AbelianVariety.natCard_ker_mapHom_eq_deg`, in
+`TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.SeparableDegree`).
 
 ## Main results
 
@@ -41,12 +37,8 @@ statements hold for every étale homomorphism, such as multiplication by `n` whe
   étale.
 * `AbelianVariety.IsIsogeny.etale_of_charZero`: over a field of characteristic zero every isogeny is
   étale.
-* `AbelianVariety.natCard_fiber_eq_deg`: for an étale homomorphism `f` and a separably closed
-  extension `Ω` of `K`, the fibers of `A(Ω) → B(Ω)` have `deg f` elements.
 * `AbelianVariety.exists_comp_eq_of_isSepClosed`: for a smooth homomorphism, for instance an étale
-  one, and such an `Ω`, `A(Ω) → B(Ω)` is surjective.
-* `AbelianVariety.natCard_ker_eq_deg`: for an étale homomorphism `f` and such an `Ω`, the kernel of
-  `A(Ω) → B(Ω)` has `deg f` elements.
+  one, and a separably closed extension `Ω` of `K`, `A(Ω) → B(Ω)` is surjective.
 
 ## References
 
@@ -56,7 +48,6 @@ statements hold for every étale homomorphism, such as multiplication by `n` whe
 public section
 
 open CategoryTheory AlgebraicGeometry Limits
-open scoped CategoryTheory.MonObj
 
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
@@ -83,36 +74,12 @@ theorem IsIsogeny.etale_of_charZero [CharZero K] (hf : IsIsogeny f) :
     Etale (Hom.toSchemeHom f) :=
   etale_of_natCast_deg_ne_zero (Nat.cast_ne_zero.2 (deg_pos hf).ne')
 
-variable {Ω : Type u} [Field Ω] [Algebra K Ω]
-
-variable [IsSepClosed Ω]
-
-variable (f) in
-/-- **The fibers of an étale homomorphism on geometric points.** For a separably closed extension
-`Ω` of `K`, every `Ω`-valued point of `B` is the image of exactly `deg f` points of `A`. Such a
-homomorphism is an isogeny (`AbelianVariety.isIsogeny_of_etale`). -/
-theorem natCard_fiber_eq_deg [Etale (Hom.toSchemeHom f)]
-    (y : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ B.toOver) :
-    Nat.card {x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ A.toOver //
-      x ≫ Hom.toOverHom f = y} = deg f := by
-  have hf := isIsogeny_of_etale f
-  have := hf.isFinite
-  let i := ((FiniteEtaleScheme.fiberCompInclIso y.left).app
-    (FiniteEtaleScheme.ofHom (Hom.toSchemeHom f))).toEquiv
-  rw [deg_eq_finrank hf (y.left (default : Spec (.of Ω)))]
-  refine (Nat.card_congr (Equiv.trans ?_ i.symm)).trans
-    (FiniteEtaleScheme.natCard_fiber_obj (.ofHom (Hom.toSchemeHom f)) y.left)
-  exact ((Hom.toOverHom f).liftEquiv y).trans
-    { toFun l := Over.homMk l.val l.property
-      invFun l := ⟨l.left, Over.w l⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
-
 /-- **A smooth homomorphism is surjective on geometric points.** For a separably closed
 extension `Ω` of `K`, every `Ω`-valued point of `B` is the image of an `Ω`-valued point of `A`. This
 applies in particular to étale homomorphisms. A smooth homomorphism is flat, hence surjective
 (`AbelianVariety.surjective_of_flat`). -/
-theorem exists_comp_eq_of_isSepClosed [Smooth (Hom.toSchemeHom f)]
+theorem exists_comp_eq_of_isSepClosed [Smooth (Hom.toSchemeHom f)] {Ω : Type u} [Field Ω]
+    [IsSepClosed Ω] [Algebra K Ω]
     (y : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ B.toOver) :
     ∃ x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ A.toOver,
       x ≫ Hom.toOverHom f = y := by
@@ -120,14 +87,5 @@ theorem exists_comp_eq_of_isSepClosed [Smooth (Hom.toSchemeHom f)]
   obtain ⟨l, hl⟩ := ((Hom.toSchemeHom f).exists_comp_eq_iff_mem_range_of_smooth y.left).mpr
     ((Hom.toSchemeHom f).surjective _)
   exact ⟨_, (((Hom.toOverHom f).liftEquiv y).symm ⟨l, hl⟩).property⟩
-
-variable (f Ω) in
-/-- **The kernel of an étale homomorphism on geometric points has as many elements as the
-degree.** -/
-theorem natCard_ker_eq_deg [Etale (Hom.toSchemeHom f)] :
-    Nat.card (IsMonHom.monoidHom (Hom.toOverHom f)
-      (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))))).ker = deg f :=
-  (Nat.card_congr (Equiv.subtypeEquivRight fun x ↦ by
-    rw [MonoidHom.mem_ker, IsMonHom.monoidHom_apply])).trans (natCard_fiber_eq_deg f 1)
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

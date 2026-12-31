@@ -8,10 +8,10 @@ module
 public import Mathlib.FieldTheory.SeparableClosure
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Alteration.GenericFiniteness
-import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import TauCeti.FieldTheory.SeparableDegree
+import TauCeti.RingTheory.Finiteness.Range
 
 /-!
 # Geometric points over the generic point of a generically finite morphism
@@ -88,7 +88,7 @@ theorem Hom.exists_finInsepDegree_fieldRange_functionFieldMap_eq_pow (f : X ⟶ 
     [ExpChar k q] :
     ∃ n : ℕ,
       Field.finInsepDegree f.functionFieldMap.hom.fieldRange X.functionField = q ^ n := by
-  have := f.finiteDimensional_fieldRange_functionFieldMap hf
+  have := f.functionFieldMap.hom.finite_iff_finite_fieldRange.mp hf
   have : ExpChar X.functionField q :=
     expChar_of_injective_ringHom (X.baseRingToFunctionField k).injective q
   exact finInsepDegree_eq_pow f.functionFieldMap.hom.fieldRange X.functionField q

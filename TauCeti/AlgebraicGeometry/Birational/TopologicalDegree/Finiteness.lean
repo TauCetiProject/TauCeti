@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Birational.FunctionField.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.Degree
 public import TauCeti.AlgebraicGeometry.Scheme.FunctionField
 public import Mathlib.FieldTheory.FinTrdeg
+import TauCeti.RingTheory.Finiteness.Range
 
 /-!
 # Finiteness of the topological degree and agreement with the rank
@@ -65,11 +66,8 @@ pullback of rational functions `g^* : K(Y) → K(X)`. -/
 theorem Hom.finite_functionFieldMap_of_topologicalDegree_ne_zero (g : X ⟶ Y) [IsDominant g]
     (h : g.toRationalMap.topologicalDegree ≠ 0) : g.functionFieldMap.hom.Finite := by
   rw [g.topologicalDegree_toRationalMap] at h
-  have : Module.Finite g.functionFieldMap.hom.fieldRange X.functionField :=
-    Module.finite_of_finrank_pos (Nat.pos_of_ne_zero h)
-  -- `g^*` is the isomorphism onto its image followed by the inclusion of the image.
-  exact (RingHom.finite_algebraMap.2 this).comp
-    (.of_surjective _ g.functionFieldMap.hom.rangeRestrictField_bijective.2)
+  exact g.functionFieldMap.hom.finite_iff_finite_fieldRange.mpr
+    (Module.finite_of_finrank_pos (Nat.pos_of_ne_zero h))
 
 variable (k : Type u) [Field k] [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))]
   [LocallyOfFiniteType (X ↘ Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))]

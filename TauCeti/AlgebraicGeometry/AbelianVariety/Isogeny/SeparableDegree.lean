@@ -7,12 +7,18 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Basic
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+import TauCeti.AlgebraicGeometry.AbelianVariety.FaithfullyFlat
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Fiber
 import TauCeti.AlgebraicGeometry.AbelianVariety.Points.GeometricKernel
 import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.FiniteKernel
+import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant.GeometricFiber
+import TauCeti.AlgebraicGeometry.Morphisms.Etale.QuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.CategoryTheory.Comma.Over.Lift
 
 /-!
 # The kernel of a surjective homomorphism on geometric points and the separable degree
@@ -29,12 +35,18 @@ kernel times the inseparable degree, a power of the characteristic exponent `q` 
 particular the kernel determines the part of the degree prime to `q`, even on points with values in
 a separably closed field
 (`AbelianVariety.factorization_natCard_ker_mapHom_eq_factorization_deg`). No separability of `f` is
-assumed; for an étale isogeny the kernel has exactly `deg f` elements
-(`AbelianVariety.natCard_ker_eq_deg`), and then `Ω` may be separably closed.
+assumed.
 
 These formulas hold for every surjective `f`. If `f` is not an isogeny, then its kernel is
 infinite and `K(A)` is transcendental over `f^* K(B)`, so the number of elements of the kernel, the
 separable degree and `deg f` are all `0` by convention.
+
+If `f` is smooth, for instance étale, then the kernel has exactly `deg f` elements, and so has every
+fibre of `A(Ω) → B(Ω)`, also when `Ω` is only separably closed
+(`AbelianVariety.natCard_ker_mapHom_eq_deg`, `AbelianVariety.natCard_fiber_eq_deg`). A smooth
+isogeny is étale, and the fibre over a point is then the geometric fibre of the finite étale
+morphism `f` (`TauCeti.FiniteEtaleScheme.fiberCompInclIso`), which has as many elements as the rank
+of `f` (`TauCeti.FiniteEtaleScheme.natCard_fiber_obj`).
 
 ## Main results
 
@@ -45,10 +57,15 @@ separable degree and `deg f` are all `0` by convention.
 * `AbelianVariety.factorization_natCard_ker_mapHom_eq_factorization_deg`: the degree and the number
   of elements of the kernel have the same `ℓ`-adic valuation, for `ℓ` nonzero in `K`; here the
   field may be separably closed.
+* `AbelianVariety.natCard_fiber_eq_deg`: for a smooth homomorphism `f` and a separably closed
+  extension `Ω` of `K`, the fibres of `A(Ω) → B(Ω)` have `deg f` elements.
+* `AbelianVariety.natCard_ker_mapHom_eq_deg`: for such `f` and `Ω`, the kernel of `A(Ω) → B(Ω)` has
+  `deg f` elements.
 
 ## References
 
 * J. S. Milne, *Abelian Varieties* (2008), Chapter I, §7.
+* J. S. Milne, *Arithmetic Duality Theorems*, I, §3 and §6.
 -/
 
 public section
@@ -155,5 +172,46 @@ theorem factorization_natCard_ker_mapHom_eq_factorization_deg (f : A ⟶ B)
     · exact hℓ ((Nat.prime_dvd_prime_iff_eq hp hq).mp h ▸ CharP.cast_eq_zero K q)
   rw [hdeg, Nat.factorization_mul (left_ne_zero_of_mul h0) (right_ne_zero_of_mul h0),
     add_apply, Nat.factorization_eq_zero_of_not_dvd hq, add_zero]
+
+/-- **The fibres of a smooth homomorphism on geometric points.** Let `f : A ⟶ B` be smooth, for
+instance étale, and `Ω` a separably closed extension of `K`. Every `Ω`-valued point of `B` is the
+image of exactly `deg f` points of `A`. If `f` is not an isogeny, the degree is `0` and every fibre
+is infinite. -/
+theorem natCard_fiber_eq_deg (f : A ⟶ B) [Smooth (Hom.toSchemeHom f)] {Ω : Type u} [Field Ω]
+    [IsSepClosed Ω] [Algebra K Ω]
+    (y : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ B.toOver) :
+    Nat.card {x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ A.toOver //
+      x ≫ Hom.toOverHom f = y} = deg f := by
+  by_cases hf : IsIsogeny f
+  · -- a smooth isogeny is finite étale, and its fibre over `y` is its geometric fibre at `y`
+    have := hf.isFinite
+    have := etale_of_smooth_of_locallyQuasiFinite (Hom.toSchemeHom f)
+    let i := ((FiniteEtaleScheme.fiberCompInclIso y.left).app
+      (FiniteEtaleScheme.ofHom (Hom.toSchemeHom f))).toEquiv
+    rw [deg_eq_finrank hf (y.left (default : Spec (.of Ω)))]
+    refine (Nat.card_congr (Equiv.trans ?_ i.symm)).trans
+      (FiniteEtaleScheme.natCard_fiber_obj (.ofHom (Hom.toSchemeHom f)) y.left)
+    exact ((Hom.toOverHom f).liftEquiv y).trans
+      { toFun l := Over.homMk l.val l.property
+        invFun l := ⟨l.left, Over.w l⟩
+        left_inv _ := rfl
+        right_inv _ := rfl }
+  · -- the fibre over `y` is nonempty, hence in bijection with the kernel, which is infinite
+    have := surjective_of_flat f
+    obtain ⟨x, rfl⟩ := exists_comp_eq_of_isSepClosed (f := f) y
+    have := infinite_ker_mapHom_of_not_isIsogeny hf Ω
+    have h := Points.natCard_ker_mapHom_eq_natCard_comp_eq f (.ofMul x)
+    rw [Points.toMul_mapHom, toMul_ofMul, Nat.card_eq_zero_of_infinite] at h
+    rw [(deg_eq_zero_iff f).mpr hf, h]
+    exact Nat.card_congr ((Hom.toOverHom f).liftEquiv _)
+
+/-- **The kernel of a smooth homomorphism on geometric points has as many elements as the
+degree.** If the homomorphism is not an isogeny, the degree is `0` and the kernel is infinite. -/
+theorem natCard_ker_mapHom_eq_deg (f : A ⟶ B) [Smooth (Hom.toSchemeHom f)] (Ω : Type u) [Field Ω]
+    [IsSepClosed Ω] [Algebra K Ω] : Nat.card (Points.mapHom Ω f).ker = deg f := by
+  rw [← natCard_fiber_eq_deg f (Ω := Ω) 1]
+  exact Nat.card_congr (Additive.toMul.subtypeEquiv fun P ↦ by
+    rw [AddMonoidHom.mem_ker, ← Points.toMul_mapHom, ← toMul_zero,
+      Additive.toMul.injective.eq_iff])
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

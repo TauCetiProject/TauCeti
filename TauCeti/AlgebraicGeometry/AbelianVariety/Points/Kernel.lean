@@ -7,10 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Galois
-public import Mathlib.AlgebraicGeometry.Morphisms.Etale
+public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Etale
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.SeparableDegree
 import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Fiber
 
 /-!
@@ -19,12 +20,13 @@ import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Fiber
 Let `φ : A ⟶ B` be a finite homomorphism of abelian varieties over a field `K`, for instance an
 isogeny, and let `L` be an extension of `K`. The Galois module `A(Lˢ)[φ]`, here `KerCoeff L φ`, is
 finite, which is what finiteness theorems in Galois cohomology ask of a coefficient module. If `φ`
-is étale, for instance an isogeny over a field of characteristic zero, it has `deg φ` elements.
+is smooth, for instance an isogeny over a field of characteristic zero, it has `deg φ` elements.
 
 ## Main results
 
 * `AbelianVariety.kerMapHomEquivKerCoeff`: `A(Lˢ)[φ]` is the kernel of `φ` on the points `A(Lˢ)`.
-* `AbelianVariety.natCard_kerCoeff_eq_deg`: for `φ` étale, `A(Lˢ)[φ]` has `deg φ` elements.
+* `AbelianVariety.natCard_kerCoeff_eq_deg`: for `φ` smooth, for instance étale, `A(Lˢ)[φ]`
+  has `deg φ` elements.
 * `AbelianVariety.finite_kerCoeff`: for `φ` finite, `A(Lˢ)[φ]` is finite.
 * `AbelianVariety.finite_kerCoeff_of_comp_eq_mulBy`: `A(Lˢ)[φ]` is finite for every `φ` that divides
   some `[n]` with `n ≠ 0`.
@@ -70,14 +72,13 @@ theorem coe_kerMapHomEquivKerCoeff_symm_apply (P : KerCoeff L φ) :
   rw [kerMapHomEquivKerCoeff]
   exact AddEquiv.coe_kerEquivOfComp_symm_apply _ _ _ P
 
-/-- **The kernel of an étale homomorphism on `A(Lˢ)` has as many elements as the degree.** -/
-theorem natCard_kerCoeff_eq_deg [Etale (Hom.toSchemeHom φ)] :
-    Nat.card (KerCoeff L φ) = deg φ := by
-  rw [← Nat.card_congr (kerMapHomEquivKerCoeff L φ).toEquiv,
-    ← natCard_fiber_eq_deg φ (Ω := SeparableClosure L) 1]
-  exact Nat.card_congr (Additive.toMul.subtypeEquiv fun P ↦ by
-    rw [AddMonoidHom.mem_ker, ← Points.toMul_mapHom, ← toMul_zero,
-      Additive.toMul.injective.eq_iff])
+/-- **The kernel of a smooth homomorphism on `A(Lˢ)` has as many elements as the degree.** This
+applies in particular to étale homomorphisms. If `φ` is not an isogeny, the degree is `0` and the
+kernel is infinite. -/
+theorem natCard_kerCoeff_eq_deg [Smooth (Hom.toSchemeHom φ)] :
+    Nat.card (KerCoeff L φ) = deg φ :=
+  (Nat.card_congr (kerMapHomEquivKerCoeff L φ).toEquiv).symm.trans
+    (natCard_ker_mapHom_eq_deg φ (SeparableClosure L))
 
 /-- **The kernel of a finite homomorphism on `A(Lˢ)` is finite**, in every characteristic. This
 applies in particular to isogenies. -/
