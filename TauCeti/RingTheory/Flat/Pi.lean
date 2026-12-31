@@ -11,8 +11,7 @@ public import TauCeti.RingTheory.Coherent.Basic
 import Mathlib.Algebra.DirectSum.Module
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.TensorProduct.Prod
-import Mathlib.RingTheory.Flat.Tensor
-import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
+import TauCeti.RingTheory.Flat.Balanced.Pi
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -21,10 +20,9 @@ import TauCeti.RingTheory.Ideal.Operations
 Mathlib knows that an arbitrary direct sum of flat modules is flat (`Module.Flat.directSum`), but
 `∀ i, M i` is not definitionally a direct sum, so nothing fires for a product. Over a finite index
 the two agree. Over a coherent ring, in particular over a noetherian ring, an *arbitrary* product
-of flat modules is flat (Chase): flatness is tested on the inclusions `I → R` of finitely generated
-ideals, these are finitely presented, and tensoring with a finitely presented module commutes with
-arbitrary products (`TensorProduct.piRightHom_bijective_of_finitePresentation`), so `I ⊗ ∏ M i`
-embeds in `∏ (I ⊗ M i)`, which embeds in `∏ M i`.
+of flat modules is flat (Chase). This is the commutative case of
+`TauCeti.Module.BalancedFlat.pi_of_isCoherentRing_mulOpposite`, for modules over a possibly
+noncommutative ring.
 
 Mathlib defines `Module.FaithfullyFlat` as flatness plus `m • ⊤ ≠ ⊤` for every maximal ideal `m`,
 so the criterion is about locating a single component that keeps `m` proper — the factorwise half
@@ -125,16 +123,10 @@ variable [CommRing R] [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
 /-- **Chase's theorem: over a coherent ring, an arbitrary product of flat modules is flat.** This
 covers every noetherian ring (`IsNoetherianRing.isCoherentRing`). -/
 instance Flat.pi_of_isCoherentRing [TauCeti.IsCoherentRing R] [∀ i, Flat R (M i)] :
-    Flat R (∀ i, M i) := by
-  refine Flat.iff_rTensor_injective.mpr fun I hI ↦ ?_
-  have : FinitePresentation R I := (TauCeti.isCoherentRing_iff_ideal_finitePresentation R).mp ‹_› hI
-  -- Up to the injective comparison map, `I ⊗ ∏ M i → R ⊗ ∏ M i` is `∏ (I ⊗ M i) → ∏ (R ⊗ M i)`.
-  refine Function.Injective.of_comp (f := TensorProduct.piRightHom R R R M) ?_
-  rw [← LinearMap.coe_comp, TensorProduct.piRightHom_comp_rTensor, LinearMap.coe_comp,
-    LinearMap.coe_piMap]
-  exact (Function.Injective.piMap fun i ↦ Flat.rTensor_preserves_injective_linearMap _
-    I.injective_subtype).comp
-      (TensorProduct.piRightHom_bijective_of_finitePresentation R).injective
+    Flat R (∀ i, M i) :=
+  have := (RingEquiv.toOpposite R).isCoherentRing_iff.mp ‹_›
+  TauCeti.Module.balancedFlat_iff_flat.mp
+    TauCeti.Module.BalancedFlat.pi_of_isCoherentRing_mulOpposite
 
 end Coherent
 
