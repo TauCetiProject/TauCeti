@@ -14,7 +14,6 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.ExtendedOpera
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Rigid.Family
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 import TauCeti.Topology.ContinuousMap.CompactConvergence.Basic
-import Mathlib.Topology.Compactness.CountablyCompact
 
 /-!
 # The compactified moduli space of a family of Floer pairs of pants
@@ -29,37 +28,41 @@ ends. This file defines the space of these pairs, and adds to it the limits of s
 trajectory breaks off at an end.
 
 * `TauCeti.SymplecticForm.floerPairOfPantsFamilySpace` is the space of the solutions `(p, u)`, a
-  subspace of the product of the space of parameters and `C(S, V)`. If `C` is compact, one energy
-  bound serves for all of it
+  subspace of the product of the space of parameters and `C(S, V)`. If `C` and `B` are compact and
+  the structures `J_p` are tamed by `ω` on `B`, one energy bound serves for all of it
   (`TauCeti.SymplecticForm.exists_forall_mem_floerPairsOfPants_of_mem_floerPairOfPantsFamilySpace`).
 * `TauCeti.SymplecticForm.BrokenPairOfPantsFamilySpace` is the space of once-broken solutions: a
   solution `(p, u)` with an orbit `y ≠ x_q` at one end `q`, and a connecting trajectory from `y` to
   `x_q` modulo translation. It is a once-broken pair of pants for the data at `p`
   (`TauCeti.SymplecticForm.BrokenPairOfPantsFamilySpace.toBroken`).
 * `TauCeti.SymplecticForm.pairOfPantsFamilyBreakingFilter` is the filter of the solutions converging
-  to a once-broken one. The parameters converge as well, so a neighbourhood of a once-broken
-  solution contains solutions at different parameters.
+  to a once-broken one. The solutions close to a once-broken one may have different parameters;
+  along the filter the parameters converge to that of the once-broken one.
 * `TauCeti.SymplecticForm.CompactifiedPairOfPantsFamilySpace` is the space of solutions with a point
   adjoined for each once-broken solution `b`, to which `pairOfPantsFamilyBreakingFilter b`
   converges.
 
 Let the data be smooth in `(p, z, x)` for `p` in an open set `O` of a finite-dimensional space `P`,
-and let `C ⊆ O` be compact.
+let `C ⊆ O` and `B` be compact, and let the data on the ends be cylindrical beyond some height.
 
-* **Hausdorff.** The compactified space is Hausdorff
-  (`TauCeti.SymplecticForm.t2Space_compactifiedPairOfPantsFamilySpace`). This needs neither
-  regularity nor nondegenerate orbits.
-* **Finite.** Let the family be regular over `C`, with nondegenerate orbits in `B`. If
-  `∑ r, CZ(x_r) + dim P = n` on a complex vector space of dimension `n`, there are finitely many
-  solutions
-  (`TauCeti.SymplecticForm.finite_floerPairOfPantsFamilySpace_of_orbitConleyZehnderIndex_eq`). If
-  `∑ r, CZ(x_r) + dim P = n + 1`, so that the solutions have index one, there are finitely many
-  once-broken ones (`TauCeti.SymplecticForm.finite_brokenPairOfPantsFamilySpace`).
+* **Hausdorff.** If the structures `J_p` are tamed by `ω` on `B` for `p ∈ C`, the compactified space
+  is Hausdorff (`TauCeti.SymplecticForm.t2Space_compactifiedPairOfPantsFamilySpace`). This needs
+  neither regularity nor nondegenerate orbits.
+* **Finite.** Let `V` be a complex inner product space of dimension `n` with `ω = Im ⟪·, ·⟫`, let
+  the structures `J_p` be compatible with `ω`, let the suspended Hamiltonian vector fields of the
+  end Hamiltonians be globally Lipschitz, and let the family be regular over `C`, with nondegenerate
+  orbits in `B`. If `∑ r, CZ(x_r) + dim P = n`, so that the extended operators at the solutions
+  have index zero, there are finitely many solutions
+  (`finite_floerPairOfPantsFamilySpace_of_sum_orbitConleyZehnderIndex_add_finrank_eq`).
+  If `∑ r, CZ(x_r) + dim P = n + 1`, so that they have index one, there are finitely many
+  once-broken solutions (`TauCeti.SymplecticForm.finite_brokenPairOfPantsFamilySpace`).
 * **Compact.** In the latter case the compactified space is compact
   (`TauCeti.SymplecticForm.compactSpace_compactifiedPairOfPantsFamilySpace`).
 
-For `P = ℝ` and `C = [0, 1]` the once-broken solutions are the pairs of a solution of index `-1` in
-the path and a trajectory of index one. They are the terms by which the operation of the path fails
+Here the index of a solution `(p, u)` is that of its extended operator, which is the index of the
+linearized operator `D_{p,u}` at fixed parameter plus `dim P`. For `P = ℝ` and `C = [0, 1]` the
+once-broken solutions are the pairs of a solution of index zero in the family (`D_{p,u}` has index
+`-1`) and a trajectory of index one. They are the terms by which the operation of the path fails
 to commute with the Floer differentials. The spaces for a single choice of data are in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.VectorSpace.Compactification`.
 
@@ -185,6 +188,23 @@ theorem tendsto_val_pairOfPantsFamilyBreakingFilter
     (b : ω.BrokenPairOfPantsFamilySpace K J H Je B C x) :
     Tendsto Subtype.val (pairOfPantsFamilyBreakingFilter b) (𝓝 b.2.2.1.val) :=
   tendsto_comap.mono_left inf_le_left
+
+/-- Along the filter of a once-broken solution, the ends at `q` converge to the filter of the maps
+passing near any representative of the trajectory. -/
+theorem tendsto_comp_positiveEndLift_pairOfPantsFamilyBreakingFilter
+    {b : ω.BrokenPairOfPantsFamilySpace K J H Je B C x}
+    {v : ω.connectingTrajectorySpace (positiveEndHamiltonian H b.1) (Je b.1) B b.2.1 (x b.1)}
+    (hv : Quotient.mk _ v = b.2.2.2) :
+    Tendsto (fun f ↦ f.val.2.comp (positiveEndLift b.1)) (pairOfPantsFamilyBreakingFilter b)
+      ((translationFlow ((1, 0) : ℝ × ℝ)).passingFilter atTop v.val) := by
+  rw [pairOfPantsFamilyBreakingFilter_eq hv]
+  exact tendsto_comap.mono_left inf_le_right
+
+instance [FirstCountableTopology P] (b : ω.BrokenPairOfPantsFamilySpace K J H Je B C x) :
+    (pairOfPantsFamilyBreakingFilter b).IsCountablyGenerated := by
+  have : LocallyCompactSpace thricePuncturedSphereReal :=
+    isOpen_thricePuncturedSphereReal.locallyCompactSpace
+  exact Inf.isCountablyGenerated _ _
 
 /-- The filter of a once-broken solution has a basis of open sets: it contains the interiors of its
 members. -/
@@ -314,12 +334,10 @@ theorem disjoint_pairOfPantsFamilyBreakingFilter
     (inf_le_left (b := pairOfPantsFamilyBreakingFilter b'))
   have hu' := (tendsto_val_pairOfPantsFamilyBreakingFilter b').mono_left
     (inf_le_right (a := pairOfPantsFamilyBreakingFilter b))
-  have hv := (tendsto_comap (f := fun f : ω.floerPairOfPantsFamilySpace K J H B C x ↦
-    f.val.2.comp (positiveEndLift b.1))).mono_left (inf_le_left.trans inf_le_right :
-      pairOfPantsFamilyBreakingFilter b ⊓ pairOfPantsFamilyBreakingFilter b' ≤ _)
-  have hv' := (tendsto_comap (f := fun f : ω.floerPairOfPantsFamilySpace K J H B C x ↦
-    f.val.2.comp (positiveEndLift b'.1))).mono_left (inf_le_right.trans inf_le_right :
-      pairOfPantsFamilyBreakingFilter b ⊓ pairOfPantsFamilyBreakingFilter b' ≤ _)
+  have hv := (tendsto_comp_positiveEndLift_pairOfPantsFamilyBreakingFilter
+    (Quotient.out_eq b.2.2.2)).mono_left (inf_le_left (b := pairOfPantsFamilyBreakingFilter b'))
+  have hv' := (tendsto_comp_positiveEndLift_pairOfPantsFamilyBreakingFilter
+    (Quotient.out_eq b'.2.2.2)).mono_left (inf_le_right (a := pairOfPantsFamilyBreakingFilter b))
   -- The limits of the parameters agree, so both are once-broken pairs of pants for the same data.
   obtain ⟨q, y, ⟨⟨p, g⟩, hg⟩, m⟩ := b
   obtain ⟨q', y', ⟨⟨p', g'⟩, hg'⟩, m'⟩ := b'
@@ -441,10 +459,11 @@ theorem BrokenPairOfPantsFamilySpace.orbitConleyZehnderIndex_add_one_eq_and_sum_
 
 include hO hC
 
-/-- **The moduli space of a family is finite in index zero.** Let the family be regular over the
-compact set `C`, and let `∑ r, CZ(x_r) + dim P = dim_ℂ F`. Then there are finitely many solutions
-`(p, u)` with `p ∈ C` in `B` with asymptotic orbits `x_r`. -/
-theorem finite_floerPairOfPantsFamilySpace_of_orbitConleyZehnderIndex_eq
+/-- **The moduli space of a family is finite in index zero.** Under the standing assumptions of
+`TauCeti.SymplecticForm.compactSpace_compactifiedPairOfPantsFamilySpace`, in particular with `B`
+compact and the family regular over the compact set `C`, let `∑ r, CZ(x_r) + dim P = dim_ℂ F`. Then
+there are finitely many solutions `(p, u)` with `p ∈ C` in `B` with asymptotic orbits `x_r`. -/
+theorem finite_floerPairOfPantsFamilySpace_of_sum_orbitConleyZehnderIndex_add_finrank_eq
     (hindex : ∑ r, ω.orbitConleyZehnderIndex (contDiff_uncurry_positiveEndHamiltonian (hHs r))
         (continuous_iff_continuousAt.2 fun t ↦ (hx r t).continuousAt) + Module.finrank ℝ P =
           Module.finrank ℂ F) :
@@ -461,10 +480,12 @@ theorem finite_floerPairOfPantsFamilySpace_of_orbitConleyZehnderIndex_eq
   obtain ⟨u, hfu, -, hux⟩ := mem_floerPairOfPantsSpace.1 hf.2
   exact ⟨(f.1, u), ⟨hf.1, hE f hf u hfu, hux⟩, Prod.ext rfl (funext fun z ↦ (hfu z).symm)⟩
 
-/-- **Finiteness of the once-broken solutions of a family.** Let the family be regular over the
-compact set `C`, and let `∑ r, CZ(x_r) + dim P = dim_ℂ F + 1`. Then there are finitely many
-once-broken solutions `(p, u)` with `p ∈ C` in `B` with asymptotic orbits `x_r`: there are finitely
-many intermediate orbits, and for each of them both members are rigid. -/
+/-- **Finiteness of the once-broken solutions of a family.** Under the standing assumptions of
+`TauCeti.SymplecticForm.compactSpace_compactifiedPairOfPantsFamilySpace`, in particular with `B`
+compact and the family regular over the compact set `C`, let `∑ r, CZ(x_r) + dim P = dim_ℂ F + 1`.
+Then there are finitely many once-broken solutions `(p, u)` with `p ∈ C` in `B` with asymptotic
+orbits `x_r`: there are finitely many intermediate orbits, and for each of them both members are
+rigid. -/
 theorem finite_brokenPairOfPantsFamilySpace
     (hindex : ∑ r, ω.orbitConleyZehnderIndex (contDiff_uncurry_positiveEndHamiltonian (hHs r))
         (continuous_iff_continuousAt.2 fun t ↦ (hx r t).continuousAt) + Module.finrank ℝ P =
@@ -480,19 +501,12 @@ theorem finite_brokenPairOfPantsFamilySpace
   have hpO := hCO f.property.1
   have hs : MapsTo (Prod.mk f.val.1) thricePuncturedSphereReal
     (O ×ˢ thricePuncturedSphereReal) := fun _ ↦ mk_mem_prod hpO
-  exact ⟨finite_floerPairOfPantsFamilySpace_of_orbitConleyZehnderIndex_eq hω hO hKH hH hHs hB hJeq
-    hL hnd hKs hKt hJ hJc hC hCO hreg hregEnd
+  exact ⟨finite_floerPairOfPantsFamilySpace_of_sum_orbitConleyZehnderIndex_add_finrank_eq hω hO hKH
+    hH hHs hB hJeq hL hnd hKs hKt hJ hJc hC hCO hreg hregEnd
     (ω.hasDerivAt_update_hamiltonianVectorField (fun r _ ↦ hx r) hy) h₂,
-    finite_connectingModuliSpace_of_orbitConleyZehnderIndex_eq hω
-      (contDiff_uncurry_positiveEndHamiltonian_of_forall_eq_smul_endAngularForm (hKH _ hpO q)
-        (hH q) (hKs.comp_prodMap_prodMk_right hs) (hKt.comp_prodMap_prodMk_right hs))
-      (periodic_positiveEndHamiltonian (hH q))
-      (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq
-        (hJ.comp_prodMap_prodMk_right hs) (hJeq _ hpO q))
-      (periodic_of_forall_positiveEndChart_eq q (hJeq _ hpO q)) hB
-      (fun t x ↦ forall_apply_of_forall_positiveEndChart_eq (B := univ) ω.Compatible
-        (fun z hz x _ ↦ hJc _ hpO z hz x) (hJeq _ hpO q) t x (mem_univ x)) (hL q) (hnd q)
-      (hregEnd q) hy (hx q) h₁.symm⟩
+    finite_connectingModuliSpace_positiveEndHamiltonian hω (hKH _ hpO) hH hB (hJeq _ hpO) hL hnd
+      (hKs.comp_prodMap_prodMk_right hs) (hKt.comp_prodMap_prodMk_right hs)
+      (hJ.comp_prodMap_prodMk_right hs) (hJc _ hpO) hx (hregEnd q) hy h₁⟩
 
 /-- **The compactified moduli space of a family is compact in index one.** Let `F` be a complex
 inner product space with the symplectic form `ω = Im ⟪·, ·⟫`, and let `O` be an open set of
@@ -526,8 +540,7 @@ theorem compactSpace_compactifiedPairOfPantsFamilySpace
   obtain ⟨E, -, hE⟩ := exists_forall_mem_floerPairsOfPants_of_mem_floerPairOfPantsFamilySpace hO
     (fun p hp ↦ hKH p (hCO hp)) hH hB (fun p hp z hz x _ ↦ (hJc p (hCO hp) z hz x).tames)
     (hKs.of_le (by simp)) (hKt.of_le (by simp)) (hJ.of_le (by simp)) hC hCO x
-  refine AdjoinPoints.compactSpace fun U hUo hU ↦
-    IsCountablyCompact.isCompact (IsSeqCompact.isCountablyCompact fun f hf ↦ ?_)
+  refine AdjoinPoints.compactSpace_of_exists_subseq fun f ↦ ?_
   choose w hfw _ hwx using fun n ↦ mem_floerPairOfPantsSpace.1 (f n).property.2
   obtain ⟨φ, p₀, v, hφ, hp₀, hpp₀, hconv, -, h⟩ :=
     exists_subseq_tendsto_floerPairsOfPants_family_or_broken hω hO hKH hH hHs hB hJeq hL hnd hKs hKt
@@ -536,14 +549,12 @@ theorem compactSpace_compactifiedPairOfPantsFamilySpace
   obtain ⟨g, hgv, hfg⟩ :=
     ContinuousMap.exists_tendsto_of_tendstoLocallyUniformlyOn (fun n ↦ hfw (φ n)) hconv
   have hfpg : Tendsto (fun n ↦ (f (φ n)).val) atTop (𝓝 (p₀, g)) := hpp₀.prodMk_nhds hfg
+  refine ⟨φ, hφ, ?_⟩
   rcases h with ⟨hv, hvx⟩ | ⟨q, y, hy, c, σ, hCZ, hv, hvy, -, hc, -, -, hσ, hconvσ, -⟩
-  · -- The limit has the same ends, and the complement of the union of the `U b` is closed.
-    have hlim : Tendsto (f ∘ φ) atTop
-        (𝓝 ⟨(p₀, g), hp₀, mem_floerPairOfPantsSpace.2 ⟨v, hgv, ⟨E, hv⟩, hvx⟩⟩) :=
-      tendsto_subtype_rng.2 hfpg
-    exact ⟨_, (isOpen_iUnion hUo).isClosed_compl.mem_of_tendsto hlim (.of_forall fun n ↦ hf (φ n)),
-      φ, hφ, hlim⟩
-  · -- A subsequence converging to a once-broken solution `b` eventually enters `U b`.
+  · -- The limit is a solution with the same ends.
+    exact .inl ⟨⟨(p₀, g), hp₀, mem_floerPairOfPantsSpace.2 ⟨v, hgv, ⟨E, hv⟩, hvx⟩⟩,
+      tendsto_subtype_rng.2 hfpg⟩
+  · -- Otherwise the subsequence converges to a once-broken solution.
     have hyq : y ≠ x q := by
       rintro rfl
       linarith
@@ -551,11 +562,8 @@ theorem compactSpace_compactifiedPairOfPantsFamilySpace
       ⟨q, ⟨y, mem_periodicOrbitsIn.2 ⟨hc.left_periodic, hy, hc.left_mem hB.isClosed⟩, hyq⟩,
         ⟨(p₀, g), hp₀, mem_floerPairOfPantsSpace.2 ⟨v, hgv, ⟨E, hv⟩, hvy⟩⟩,
         Quotient.mk _ ⟨⟨c, hc.contDiff.continuous⟩, mem_connectingTrajectorySpace.2 hc⟩⟩
-    have hlim : Tendsto (f ∘ φ) atTop (pairOfPantsFamilyBreakingFilter b) :=
-      tendsto_pairOfPantsFamilyBreakingFilter (b := b) rfl hσ hfpg
-        ((tendsto_translationFlow_comp_positiveEndLift_iff (fun n ↦ hfw (φ n)) hσ).2 hconvσ)
-    obtain ⟨n, hn⟩ := (hlim.eventually (hU b)).exists
-    exact (hf (φ n) (mem_iUnion.2 ⟨b, hn⟩)).elim
+    exact .inr ⟨b, tendsto_pairOfPantsFamilyBreakingFilter (b := b) rfl hσ hfpg
+      ((tendsto_translationFlow_comp_positiveEndLift_iff (fun n ↦ hfw (φ n)) hσ).2 hconvσ)⟩
 
 end Index
 

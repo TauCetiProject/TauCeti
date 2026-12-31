@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace.VectorSpace.Family
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Family
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Leibniz
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.BrokenCount
 
 /-!
 # The mod-two homotopy between pair-of-pants products
@@ -44,7 +44,8 @@ defined and studied.
   products of two cycles differ by the boundary of `h(a, b)`
   (`TauCeti.SymplecticForm.pairOfPantsProduct_add_eq_floerMatrix_mulVec_of_even`).
 
-The boundary points are those of the compactified space of the pairs `(p, u)` of index `0`, that is
+The boundary points are those of the compactified space of the pairs `(p, u)` for which `D_{p,u}`
+has index `0`, so that the extended operator has index one, that is
 `TauCeti.SymplecticForm.CompactifiedPairOfPantsFamilySpace` for `C = [0, 1]`: the solutions at the
 parameters `0` and `1` and the once-broken solutions
 (`TauCeti.SymplecticForm.pairOfPantsHomotopyBoundaryCount_eq_natCard`). Their

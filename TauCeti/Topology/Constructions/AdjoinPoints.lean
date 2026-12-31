@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.ChartedSpace
 public import Mathlib.Topology.Instances.Real.Lemmas
+public import Mathlib.Topology.Compactness.Lindelof
+import Mathlib.Topology.Compactness.CountablyCompact
 
 /-!
 # Adjoining limit points to a space
@@ -30,7 +32,9 @@ that it contains the interiors of its members, then
 * the space is Hausdorff if `M` is, the filters are pairwise disjoint and each of them is disjoint
   from the neighbourhood filters of `M` (`TauCeti.AdjoinPoints.t2Space`);
 * the space is compact if there are finitely many new points and removing from `M` an open member of
-  each `N i` always leaves a compact set (`TauCeti.AdjoinPoints.compactSpace`);
+  each `N i` always leaves a compact set (`TauCeti.AdjoinPoints.compactSpace`), and so if `M` is
+  hereditarily Lindelöf and every sequence in `M` has a subsequence converging in `M` or along some
+  `N i` (`TauCeti.AdjoinPoints.compactSpace_of_exists_subseq`);
 * if the space is Hausdorff and `N i` is the filter of the sets containing the end of an injective
   continuous ray `(a, ∞) → M`, the `i`-th new point has a neighbourhood homeomorphic to `[0, 1)`,
   with the new point at `0` (`TauCeti.AdjoinPoints.exists_homeomorph_Ico_of_map_atTop_eq`).
@@ -186,6 +190,23 @@ theorem compactSpace [Finite ι]
     · obtain ⟨j, hj, hmj⟩ := mem_iUnion₂.1 (ht (mem_image_of_mem of (by simpa using hm)))
       exact mem_biUnion (by simp [Finset.mem_coe.1 hj]) hmj
   · exact mem_biUnion (by simp) (hk i)
+
+/-- **A sequential criterion for compactness.** Let there be finitely many new points, and let `M`
+be hereditarily Lindelöf, for instance second countable. If every sequence in `M` has a subsequence
+which converges in `M` or along one of the filters `N i`, the space is compact. -/
+theorem compactSpace_of_exists_subseq [Finite ι] [HereditarilyLindelofSpace M]
+    (h : ∀ f : ℕ → M, ∃ φ : ℕ → ℕ, StrictMono φ ∧
+      ((∃ m, Tendsto (f ∘ φ) atTop (𝓝 m)) ∨ ∃ i, Tendsto (f ∘ φ) atTop (N i))) :
+    CompactSpace (AdjoinPoints N) := by
+  refine compactSpace fun U hUo hU ↦
+    IsCountablyCompact.isCompact (IsSeqCompact.isCountablyCompact fun f hf ↦ ?_)
+  obtain ⟨φ, hφ, ⟨m, hm⟩ | ⟨i, hi⟩⟩ := h f
+  · -- A limit in `M` stays in the closed complement of the union of the `U i`.
+    exact ⟨m, (isOpen_iUnion hUo).isClosed_compl.mem_of_tendsto hm (.of_forall fun n ↦ hf (φ n)),
+      φ, hφ, hm⟩
+  · -- A subsequence converging along `N i` eventually enters `U i`.
+    obtain ⟨n, hn⟩ := (hi.eventually (hU i)).exists
+    exact (hf (φ n) (mem_iUnion.2 ⟨i, hn⟩)).elim
 
 /-- A local model of `M` at `m` is one of the larger space. -/
 theorem exists_nhds_homeomorph_of_chartedSpace {E : Type*} [TopologicalSpace E] [ChartedSpace E M]

@@ -18,7 +18,6 @@ import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Rigid.Index
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 import TauCeti.Topology.ContinuousMap.CompactConvergence.Basic
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
-import Mathlib.Topology.Compactness.CountablyCompact
 
 /-!
 # The compactified moduli space of Floer pairs of pants
@@ -393,8 +392,10 @@ theorem disjoint_pairOfPantsBreakingFilter {b b' : ω.BrokenPairOfPantsSpace K J
     (fun f ↦ hE _ f.property) (fun _ ↦ hKH) hH (fun _ ↦ hJeq)
     ((tendsto_val_pairOfPantsBreakingFilter b).mono_left inf_le_left)
     ((tendsto_val_pairOfPantsBreakingFilter b').mono_left inf_le_right)
-    (tendsto_comap.mono_left (inf_le_left.trans inf_le_right))
-    (tendsto_comap.mono_left (inf_le_right.trans inf_le_right)))
+    ((tendsto_comp_positiveEndLift_pairOfPantsBreakingFilter (Quotient.out_eq _)).mono_left
+      inf_le_left)
+    ((tendsto_comp_positiveEndLift_pairOfPantsBreakingFilter (Quotient.out_eq _)).mono_left
+      inf_le_right))
 
 /-- **The compactified moduli space is Hausdorff.** Let `K` be equal to `H_q(t) dt` beyond `T₀` on
 every end `q`, for `1`-periodic Hamiltonians `H_q`, and let the perturbation and `J(z, x)` be smooth
@@ -617,6 +618,38 @@ theorem BrokenPairOfPantsSpace.orbitConleyZehnderIndex_add_one_eq_and_sum_eq
       hnd hKs hKt hJ hJc hx (d := 0) (by rw [Nat.cast_zero, add_zero, hindex]) b
       (by rw [Nat.cast_zero, add_zero]; exact sub_nonneg.1 hi₀) hregv
 
+/-- **Finiteness of the trajectories at an end.** Let the linearized operator of every
+nonstationary connecting trajectory in `B` for the data `(H'_q, J_q)` on the end `q` be surjective,
+and let `y` be a `1`-periodic orbit of `H'_q` with `CZ(y) + 1 = CZ(x_q)`. Then there are finitely
+many connecting trajectories in `B` from `y` to `x_q` modulo translation. -/
+theorem finite_connectingModuliSpace_positiveEndHamiltonian {q : Puncture}
+    (hregEnd : ∀ y₀ y₁ v,
+      ω.IsConnectingTrajectory (positiveEndHamiltonian H q) (Je q) B y₀ y₁ v →
+      (∃ s t, v (s, t) ≠ v (0, t)) →
+      Surjective (ω.floerSobolevOperator 2
+        (fun w y ↦ (Je q w.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun w ↦ positiveEndHamiltonian H q w.2) v))
+    {y : ℝ → F}
+    (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (y t)) t)
+    (hindex : ω.orbitConleyZehnderIndex
+          ((contDiff_uncurry_positiveEndHamiltonian_of_forall_eq_smul_endAngularForm
+            (hKH q) (hH q) hKs hKt).of_le (by simp))
+          (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) + 1 =
+        ω.orbitConleyZehnderIndex
+          ((contDiff_uncurry_positiveEndHamiltonian_of_forall_eq_smul_endAngularForm
+            (hKH q) (hH q) hKs hKt).of_le (by simp))
+          (continuous_iff_continuousAt.2 fun t ↦ (hx q t).continuousAt)) :
+    Finite (ω.ConnectingModuliSpace (positiveEndHamiltonian H q) (Je q) B y (x q)) :=
+  finite_connectingModuliSpace_of_orbitConleyZehnderIndex_eq hω
+    (contDiff_uncurry_positiveEndHamiltonian_of_forall_eq_smul_endAngularForm
+      (hKH q) (hH q) hKs hKt)
+    (periodic_positiveEndHamiltonian (hH q))
+    (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq hJ (hJeq q))
+    (periodic_of_forall_positiveEndChart_eq q (hJeq q)) hB
+    (fun t x ↦ forall_apply_of_forall_positiveEndChart_eq (B := univ) ω.Compatible
+      (fun z hz x _ ↦ hJc z hz x) (hJeq q) t x (mem_univ x)) (hL q) (hnd q) hregEnd hy (hx q)
+    hindex.symm
+
 variable
   (hreg : ∀ E b, ∀ u ∈ ω.floerPairsOfPants K J H B E b, Surjective
     (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
@@ -652,15 +685,8 @@ theorem finite_brokenPairOfPantsSpace
     (hreg _ _ u huE) (hregEnd q _ _ _ hvt (hvt.exists_apply_ne_apply_zero hyq))
   refine ⟨finite_floerPairOfPantsSpace_of_sum_orbitConleyZehnderIndex_eq hω hKH hH hB hJeq hL hnd
     hKs hKt hJ hJc hreg hregEnd (ω.hasDerivAt_update_hamiltonianVectorField (fun r _ ↦ hx r) hy) h₂,
-    finite_connectingModuliSpace_of_orbitConleyZehnderIndex_eq hω
-      (contDiff_uncurry_positiveEndHamiltonian_of_forall_eq_smul_endAngularForm
-        (hKH q) (hH q) hKs hKt)
-      (periodic_positiveEndHamiltonian (hH q))
-      (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq hJ (hJeq q))
-      (periodic_of_forall_positiveEndChart_eq q (hJeq q)) hB
-      (fun t x ↦ forall_apply_of_forall_positiveEndChart_eq (B := univ) ω.Compatible
-        (fun z hz x _ ↦ hJc z hz x) (hJeq q) t x (mem_univ x)) (hL q) (hnd q) (hregEnd q) hy (hx q)
-      h₁.symm⟩
+    finite_connectingModuliSpace_positiveEndHamiltonian hω hKH hH hB hJeq hL hnd hKs hKt hJ hJc hx
+      (hregEnd q) hy h₁⟩
 
 /-- **The compactified moduli space of index one is compact.** Let `F` be a complex inner product
 space with the symplectic form `ω = Im ⟪·, ·⟫`. Let `K` be equal to `H_q(t) dt` beyond `T₀` on each
@@ -689,22 +715,18 @@ theorem compactSpace_compactifiedPairOfPantsSpace
   obtain ⟨E, -, hE⟩ := exists_forall_mem_floerPairsOfPants_of_mem_floerPairOfPantsSpace hKH hH hB
     (fun z hz x _ ↦ (hJc z hz x).tames) (hKs.of_le (by simp)) (hKt.of_le (by simp))
     (hJ.of_le (by simp)) x
-  refine AdjoinPoints.compactSpace fun U hUo hU ↦
-    IsCountablyCompact.isCompact (IsSeqCompact.isCountablyCompact fun f hf ↦ ?_)
+  refine AdjoinPoints.compactSpace_of_exists_subseq fun f ↦ ?_
   choose w hfw _ hwx using fun n ↦ mem_floerPairOfPantsSpace.1 (f n).property
   obtain ⟨φ, v, hφ, hconv, -, h⟩ := exists_subseq_tendsto_floerPairsOfPants_or_broken hω hKH hH hHs
     hB hJeq hL hnd hKs hKt hJ hJc (hreg E) hregEnd hx hindex
     (fun n ↦ hE _ (f n).property _ (hfw n)) hwx
   obtain ⟨g, hgv, hfg⟩ :=
     ContinuousMap.exists_tendsto_of_tendstoLocallyUniformlyOn (fun n ↦ hfw (φ n)) hconv
+  refine ⟨φ, hφ, ?_⟩
   rcases h with ⟨hv, hvx⟩ | ⟨q, y, hy, c, σ, hCZ, hv, hvy, -, hc, -, -, hσ, hconvσ, -⟩
-  · -- The limit has the same ends, and the complement of the union of the `U b` is closed.
-    have hlim : Tendsto (f ∘ φ) atTop
-        (𝓝 ⟨g, mem_floerPairOfPantsSpace.2 ⟨v, hgv, ⟨E, hv⟩, hvx⟩⟩) :=
-      tendsto_subtype_rng.2 hfg
-    exact ⟨_, (isOpen_iUnion hUo).isClosed_compl.mem_of_tendsto hlim (.of_forall fun n ↦ hf (φ n)),
-      φ, hφ, hlim⟩
-  · -- A subsequence converging to a broken pair `b` eventually enters `U b`.
+  · -- The limit is a pair of pants with the same ends.
+    exact .inl ⟨⟨g, mem_floerPairOfPantsSpace.2 ⟨v, hgv, ⟨E, hv⟩, hvx⟩⟩, tendsto_subtype_rng.2 hfg⟩
+  · -- Otherwise the subsequence converges to a broken pair of pants.
     have hyq : y ≠ x q := by
       rintro rfl
       linarith
@@ -712,11 +734,8 @@ theorem compactSpace_compactifiedPairOfPantsSpace
       ⟨q, ⟨y, mem_periodicOrbitsIn.2 ⟨hc.left_periodic, hy, hc.left_mem hB.isClosed⟩, hyq⟩,
         ⟨g, mem_floerPairOfPantsSpace.2 ⟨v, hgv, ⟨E, hv⟩, hvy⟩⟩,
         Quotient.mk _ ⟨⟨c, hc.contDiff.continuous⟩, mem_connectingTrajectorySpace.2 hc⟩⟩
-    have hlim : Tendsto (f ∘ φ) atTop (pairOfPantsBreakingFilter b) :=
-      tendsto_pairOfPantsBreakingFilter (b := b) rfl hσ hfg
-        ((tendsto_translationFlow_comp_positiveEndLift_iff (fun n ↦ hfw (φ n)) hσ).2 hconvσ)
-    obtain ⟨n, hn⟩ := (hlim.eventually (hU b)).exists
-    exact (hf (φ n) (mem_iUnion.2 ⟨b, hn⟩)).elim
+    exact .inr ⟨b, tendsto_pairOfPantsBreakingFilter (b := b) rfl hσ hfg
+      ((tendsto_translationFlow_comp_positiveEndLift_iff (fun n ↦ hfw (φ n)) hσ).2 hconvσ)⟩
 
 end Index
 
