@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Calculus.BumpFunction.Average
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Normed.Operator.Mul
@@ -75,7 +76,8 @@ is in `TauCeti.MeasureTheory.Integral.Dilation`.
   integral `∫ y, k(y) • f(· - y) dμ(y)` of translates; `TauCeti.convolutionLp_eq_addConvolutionL`
   is the resulting identification with the translate-integral operator `TauCeti.convolutionLp`.
 * `TauCeti.convolutionLp`: convolution with a real kernel as a continuous linear operator on
-  `Lᵖ`; it is zero when the kernel is not integrable.
+  `Lᵖ`, the kernel average `TauCeti.kernelAverageL` of the translations; it is zero when the
+  kernel is not integrable.
 * `TauCeti.convolutionLp_apply`: the defining `Lᵖ`-valued Bochner integral.
 * `TauCeti.norm_convolutionLp_le`: Young's inequality `‖k ⋆ f‖_p ≤ ‖k‖₁ ‖f‖_p`.
 * `TauCeti.convolutionLp_convolution`: `(k₁ ⋆ k₂) ⋆ f = k₁ ⋆ (k₂ ⋆ f)`.
@@ -304,10 +306,11 @@ variable {E F : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [NormedSpace �
   [FiniteDimensional ℝ E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {μ : Measure E} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-open scoped Classical in
 /-- Convolution with a real kernel `k`, as a continuous linear operator on `Lᵖ` for `p < ∞`:
 for integrable `k` it sends `f` to the `Lᵖ`-valued Bochner integral `∫ y, k y • f(· - y) dμ`
-(`TauCeti.convolutionLp_apply`). It is defined to be zero when `k` is not integrable.
+(`TauCeti.convolutionLp_apply`). It is the kernel average `TauCeti.kernelAverageL` of the
+translations `y ↦ f(· - y)`, a strongly continuous family of linear isometries of `Lᵖ`, against
+`k`, and in particular it is zero when `k` is not integrable.
 
 As with `MeasureTheory.integral`, completeness of `F` is not part of the definition: the
 Bochner integral vanishes unless `Lᵖ(μ; F)` is complete, so the operator is the advertised
@@ -315,41 +318,25 @@ convolution precisely when `F` is a Banach space. Its norm is at most `∫ ‖k�
 (`TauCeti.norm_convolutionLp_le`). -/
 def convolutionLp (hp : p ≠ ∞) (k : E → ℝ) (μ : Measure E) [μ.IsAddHaarMeasure] :
     Lp F p μ →L[ℝ] Lp F p μ :=
-  if hk : Integrable k μ then
-    LinearMap.mkContinuous
-      { toFun f := ∫ y, k y • μ.translateLp p (-y) f ∂μ
-        map_add' f g := by
-          simp only [map_add, smul_add]
-          exact integral_add (integrable_smul_translateLp hp hk f)
-            (integrable_smul_translateLp hp hk g)
-        map_smul' c f := by
-          simp only [map_smul, smul_comm _ c, integral_smul, RingHom.id_apply] }
-      (∫ y, ‖k y‖ ∂μ) fun f ↦ by
-        refine (norm_integral_le_of_norm_le (hk.norm.mul_const ‖f‖) (ae_of_all _ fun y ↦ ?_)).trans
-          (integral_mul_const _ _).le
-        rw [norm_smul, LinearIsometryEquiv.norm_map]
-  else 0
+  kernelAverageL k μ (fun y ↦ μ.translateLp p (-y))
+    fun f ↦ (Measure.continuous_translateLp hp f).comp continuous_neg
 
 /-- The defining `Lᵖ`-valued Bochner integral of convolution with an integrable kernel. -/
 theorem convolutionLp_apply (hp : p ≠ ∞) {k : E → ℝ} (hk : Integrable k μ) (f : Lp F p μ) :
-    convolutionLp hp k μ f = ∫ y, k y • μ.translateLp p (-y) f ∂μ := by
-  simp only [convolutionLp, hk, ↓reduceDIte, LinearMap.mkContinuous_apply, LinearMap.coe_mk,
-    AddHom.coe_mk]
+    convolutionLp hp k μ f = ∫ y, k y • μ.translateLp p (-y) f ∂μ :=
+  kernelAverageL_apply hk _ _ f
 
 /-- Convolution with a non-integrable kernel is the zero operator by convention. -/
 theorem convolutionLp_of_not_integrable (hp : p ≠ ∞) {k : E → ℝ} (hk : ¬Integrable k μ) :
-    convolutionLp (F := F) hp k μ = 0 := by
-  simp only [convolutionLp, hk, ↓reduceDIte]
+    convolutionLp (F := F) hp k μ = 0 :=
+  kernelAverageL_of_not_integrable hk _ _
 
 /-- **Young's inequality** for convolution with an integrable kernel:
 `‖k ⋆ f‖_p ≤ ‖k‖₁ ‖f‖_p` for `1 ≤ p < ∞`, as a bound on the operator norm. -/
 theorem norm_convolutionLp_le (hp : p ≠ ∞) (k : E → ℝ) :
     ‖convolutionLp (F := F) hp k μ‖ ≤ ∫ y, ‖k y‖ ∂μ := by
-  by_cases hk : Integrable k μ
-  · simp only [convolutionLp, hk, ↓reduceDIte]
-    exact LinearMap.mkContinuous_norm_le _ (integral_nonneg fun _ ↦ norm_nonneg _) _
-  · rw [convolutionLp_of_not_integrable hp hk, norm_zero]
-    exact integral_nonneg fun _ ↦ norm_nonneg _
+  simp only [Real.norm_eq_abs]
+  exact norm_kernelAverageL_le k μ _ _
 
 /-- Convolution on `Lᵖ` is additive in the integrable kernel. -/
 theorem convolutionLp_add (hp : p ≠ ∞) {k₁ k₂ : E → ℝ} (hk₁ : Integrable k₁ μ)
@@ -643,11 +630,8 @@ theorem _root_.ContinuousLinearMap.map_convolutionLp {G : Type*} [NormedAddCommG
     (T : Lp F p μ →L[ℝ] Lp G q μ)
     (hT : ∀ a f, T (μ.translateLp p a f) = μ.translateLp q a (T f)) (hp : p ≠ ∞) (hq : q ≠ ∞)
     (k : E → ℝ) (f : Lp F p μ) :
-    T (convolutionLp hp k μ f) = convolutionLp hq k μ (T f) := by
-  by_cases hk : Integrable k μ
-  · rw [convolutionLp_eq_addConvolutionL hp hk, convolutionLp_eq_addConvolutionL hq hk]
-    exact T.map_addConvolutionL hT hp hq _ f
-  · simp only [convolutionLp_of_not_integrable _ hk, _root_.zero_apply, map_zero]
+    T (convolutionLp hp k μ f) = convolutionLp hq k μ (T f) :=
+  kernelAverageL_comm T k μ _ _ _ _ (fun y ↦ hT (-y)) f
 
 /-- Convolution commutes with postcomposition by a continuous linear map between Banach spaces:
 `L ∘ (k ⋆ f) = k ⋆ (L ∘ f)`. -/

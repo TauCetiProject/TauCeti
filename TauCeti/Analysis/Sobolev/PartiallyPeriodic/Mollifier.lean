@@ -89,12 +89,12 @@ noncomputable def mollify (φ : EuclideanSpace ℝ (Fin n) → ℝ) (ε : ℝ) :
   kernelAverageL φ volume (fun y ↦ translate (-(ε • y)))
     fun x ↦ (continuous_translate x).comp (continuous_const_smul ε).neg
 
-/-- The integrand `y ↦ φ(y) τ_{-εy} x` of the mollifier is integrable for an integrable kernel: its
-norm is `|φ y| * ‖x‖`. -/
+/-- The integrand `y ↦ φ(y) τ_{-εy} x` of the mollifier is integrable for an integrable kernel: the
+case of `TauCeti.integrable_kernelAverageL_integrand` for the translations `y ↦ τ_{-εy}`. -/
 theorem integrable_mollify_integrand (hφ : Integrable φ) (ε : ℝ) (x : sobolevSpace Λ k) :
     Integrable fun y ↦ φ y • translate (-(ε • y)) x :=
-  hφ.smul_bdd ‖x‖ ((continuous_translate x).comp (continuous_const_smul ε).neg).aestronglyMeasurable
-    (.of_forall fun _ ↦ (LinearIsometryEquiv.norm_map _ x).le)
+  integrable_kernelAverageL_integrand ℝ hφ _
+    (fun x ↦ (continuous_translate x).comp (continuous_const_smul ε).neg) x
 
 /-- For an integrable kernel the mollifier is the integral of the translates weighted by the
 kernel. -/

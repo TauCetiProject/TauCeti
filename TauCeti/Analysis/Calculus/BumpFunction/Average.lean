@@ -29,6 +29,8 @@ radius shrinks to zero.
 
 * `TauCeti.kernelAverageL`: the average of a strongly continuous family of linear isometries
   against a real kernel, `0` when the kernel is not integrable.
+* `TauCeti.integrable_kernelAverageL_integrand`: the integrand of a kernel average is Bochner
+  integrable for an integrable kernel.
 * `TauCeti.norm_kernelAverageL_le`: its norm is at most the `L¹` norm of the kernel.
 * `TauCeti.kernelAverageL_comm`: an intertwining continuous linear map commutes with kernel
   averages.
@@ -69,8 +71,10 @@ section KernelAverage
 variable (𝕜) in
 include 𝕜 in
 omit [SMulCommClass ℝ 𝕜 F] in
-/-- The integrand of a kernel average is integrable: its norm is `|φ t| * ‖f‖`. -/
-private theorem integrable_smul_apply {μ : Measure E} {φ : E → ℝ} (hφ : Integrable φ μ)
+/-- The integrand `t ↦ φ t • T t f` of the kernel average `TauCeti.kernelAverageL` is Bochner
+integrable for an integrable kernel `φ` and a strongly continuous family `T` of linear isometries:
+its norm is `|φ t| * ‖f‖`. -/
+theorem integrable_kernelAverageL_integrand {μ : Measure E} {φ : E → ℝ} (hφ : Integrable φ μ)
     (T : E → 𝓕) (hT : ∀ f, Continuous fun t ↦ T t f) (f : F) :
     Integrable (fun t ↦ φ t • T t f) μ :=
   hφ.smul_bdd ‖f‖ (hT f).aestronglyMeasurable (.of_forall fun t ↦ (norm_map (T t) f).le)
@@ -89,8 +93,8 @@ def kernelAverageL (φ : E → ℝ) (μ : Measure E) (T : E → 𝓕)
       { toFun f := ∫ t, φ t • T t f ∂μ
         map_add' f g := by
           simp only [map_add, smul_add]
-          exact integral_add (integrable_smul_apply 𝕜 hφ T hT f)
-            (integrable_smul_apply 𝕜 hφ T hT g)
+          exact integral_add (integrable_kernelAverageL_integrand 𝕜 hφ T hT f)
+            (integrable_kernelAverageL_integrand 𝕜 hφ T hT g)
         map_smul' c f := by simp only [map_smul, smul_comm _ c, integral_smul, RingHom.id_apply] }
       (∫ t, |φ t| ∂μ) fun f ↦ (norm_integral_le_integral_norm _).trans_eq <| by
         simp only [norm_smul, Real.norm_eq_abs, norm_map, integral_mul_const]
@@ -128,7 +132,7 @@ theorem kernelAverageL_comm {𝕜' G 𝓖 : Type*} [NontriviallyNormedField 𝕜
     A (kernelAverageL φ μ T hT f) = kernelAverageL φ μ T' hT' (A f) := by
   by_cases hφ : Integrable φ μ
   · rw [kernelAverageL_apply hφ, kernelAverageL_apply hφ,
-      ← A.integral_comp_comm (integrable_smul_apply 𝕜 hφ T hT f)]
+      ← A.integral_comp_comm (integrable_kernelAverageL_integrand 𝕜 hφ T hT f)]
     simp only [map_smul, hA]
   · simp only [kernelAverageL_of_not_integrable hφ, zero_apply, map_zero]
 
@@ -142,7 +146,7 @@ theorem tendsto_kernelAverageL_comp_smul [CompleteSpace F] (φ : E → ℝ) (μ 
   by_cases hφ : Integrable φ μ
   · simp only [kernelAverageL_apply hφ, ← integral_smul_const]
     refine tendsto_integral_filter_of_dominated_convergence (fun t ↦ |φ t| * ‖f‖)
-      (.of_forall fun c ↦ (integrable_smul_apply 𝕜 hφ _
+      (.of_forall fun c ↦ (integrable_kernelAverageL_integrand 𝕜 hφ _
         (fun f ↦ (hT f).comp (continuous_const_smul c)) f).aestronglyMeasurable)
       (.of_forall fun c ↦ .of_forall fun t ↦ by rw [norm_smul, Real.norm_eq_abs, norm_map])
       (hφ.abs.mul_const ‖f‖) (.of_forall fun t ↦ ?_)
@@ -169,8 +173,8 @@ theorem inner_kernelAverageL_left {H 𝓗 : Type*} [NormedAddCommGroup H] [Inner
   · simp only [kernelAverageL_apply hi, integral_of_not_completeSpace hH, inner_zero_left,
       inner_zero_right]
   rw [real_inner_comm, kernelAverageL_apply hi, kernelAverageL_apply hi,
-    ← integral_inner (integrable_smul_apply ℝ hi T hT f),
-    ← integral_inner (integrable_smul_apply ℝ hi T hT g), ← integral_neg_eq_self]
+    ← integral_inner (integrable_kernelAverageL_integrand ℝ hi T hT f),
+    ← integral_inner (integrable_kernelAverageL_integrand ℝ hi T hT g), ← integral_neg_eq_self]
   refine integral_congr_ae (.of_forall fun t ↦ ?_)
   dsimp only
   rw [real_inner_smul_right, real_inner_smul_right, hφ, real_inner_comm, hTadj, neg_neg]
@@ -182,10 +186,13 @@ section NormedBump
 /-- Averaging a strongly continuous family of linear isometries against the normalized form of a
 smooth bump centred at zero, as a continuous linear operator: the kernel average
 `TauCeti.kernelAverageL` of the reflected family `T (-·)` against `phi.normed mu`. The continuity
-hypothesis makes the compactly supported integrand Bochner integrable when `mu` is locally finite
-and positive on open sets, which the lemmas below assume. As with `MeasureTheory.average`,
-completeness is needed only for the integral to have its usual value, and is therefore assumed by
-the convergence theorem rather than this definition. -/
+hypothesis makes the compactly supported integrand Bochner integrable when `mu` is locally finite,
+which the integral formula `TauCeti.normedBumpAverageL_apply` assumes; otherwise `phi.normed mu`
+may fail to be integrable, and then the average is `0` (`TauCeti.kernelAverageL_of_not_integrable`).
+Positivity of `mu` on open sets enters only through `∫ phi.normed mu = 1`, for the contraction
+bound and the convergence theorem. As with `MeasureTheory.average`, completeness is needed only
+for the integral to have its usual value, and is therefore assumed by the convergence theorem
+rather than this definition. -/
 def normedBumpAverageL (phi : ContDiffBump (0 : E)) (mu : Measure E) (T : E → 𝓕)
     (hT : ∀ f, Continuous fun h ↦ T h f) : F →L[𝕜] F :=
   kernelAverageL (phi.normed mu) mu (fun t ↦ T (-t)) fun f ↦ (hT f).comp continuous_neg
@@ -206,7 +213,7 @@ theorem map_normedBumpAverageL {G : Type*} [NormedAddCommGroup G] [NormedSpace �
     (hT : ∀ f, Continuous fun h ↦ T h f) (f : F) :
     A (normedBumpAverageL phi mu T hT f) =
       ∫ t, phi.normed mu t • A (T (-t) f) ∂mu := by
-  simp only [normedBumpAverageL_apply, ← A.integral_comp_comm (integrable_smul_apply 𝕜
+  simp only [normedBumpAverageL_apply, ← A.integral_comp_comm (integrable_kernelAverageL_integrand 𝕜
     phi.integrable_normed (fun t ↦ T (-t)) (fun f ↦ (hT f).comp continuous_neg) f), map_smul]
 
 /-- A continuous linear map between complete spaces that intertwines two strongly continuous
