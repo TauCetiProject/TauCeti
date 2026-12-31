@@ -93,9 +93,8 @@ theorem continuous_fiberQuarterTurn [ContinuousFiberNorm F E] :
   rw [continuousOn_iff_continuous_domRestrict]
   let p : U → OrthonormalFrameBundle.orientedFrames o Complex.orientation :=
     fun v ↦ t.toOpenPartialHomeomorph.symm (v.val.proj, 1)
-  have hp : Continuous p := t.toOpenPartialHomeomorph.continuousOn_symm.comp_continuous
-    (((FiberBundle.continuous_proj F E).comp continuous_subtypeVal).prodMk continuous_const)
-    (fun v ↦ t.mem_target.2 v.property)
+  have hp : Continuous p := (t.continuousOn_symm_prodMk_left (v := 1)).comp_continuous
+    ((FiberBundle.continuous_proj F E).comp continuous_subtypeVal) fun v ↦ v.property
   let q : U → OrthonormalFrameBundle ℝ F E ℂ := fun v ↦ (p v).val
   have hq : Continuous q := continuous_subtypeVal.comp hp
   have hproj (v : U) : (q v).proj = v.val.proj := t.proj_symm_apply' v.property
