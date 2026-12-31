@@ -364,7 +364,7 @@ theorem hasProd_cycleIndex_pow [TopologicalSpace A] (t : MonicIrreducible K → 
   rw [PowerSeries.coeff_mk, PowerSeries.coeff_expand]
   split_ifs
   · dsimp only
-    rw [TauCeti.coeff_rescale_qPochhammerInvSeries, ← Finset.sum_smul,
+    rw [f.coeff_rescale_qPochhammerInvSeries, ← Finset.sum_smul,
       f.sum_inv_centralizerCount_eq_qPochhammer, ← inv_pow, Algebra.smul_def, mul_comm]
   · rfl
 

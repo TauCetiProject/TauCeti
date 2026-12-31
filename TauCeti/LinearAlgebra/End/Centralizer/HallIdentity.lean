@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import TauCeti.LinearAlgebra.End.Centralizer.Count
 public import TauCeti.RingTheory.QCalculus.Series
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.PowerSeries
-import TauCeti.FieldTheory.Finite.Irreducible
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.AdjoinRoot.Card
 import TauCeti.RingTheory.DedekindDomain.HallIdentity
 import TauCeti.RingTheory.Polynomial.HallIdentity
@@ -84,9 +84,11 @@ theorem mk_sum_inv_centralizerCount (f : MonicIrreducible F) :
     PowerSeries.mk (fun k ↦ ∑ μ : k.Partition, (f.centralizerCount ⟨k, μ⟩ : ℚ)⁻¹) =
       rescale ((Nat.card F : ℚ) ^ f.val.natDegree)⁻¹
         (qPochhammerInvSeries ((Nat.card F : ℚ) ^ f.val.natDegree)⁻¹) := by
-  have : Finite (F[X] ⧸ Ideal.span {f.val}) := AdjoinRoot.finite_of_ne_zero f.property.1.ne_zero
   have hQ : Nat.card (F[X] ⧸ Ideal.span {f.val}) = Nat.card F ^ f.val.natDegree :=
-    AdjoinRoot.natCard_eq_pow_natDegree_of_monic f.property.1
+    (Nat.card_congr (Polynomial.quotientSpanAlgEquivAdjoinRoot f.val).toEquiv).trans
+      (AdjoinRoot.natCard_eq_pow_natDegree_of_monic f.property.1)
+  have : Finite (F[X] ⧸ Ideal.span {f.val}) :=
+    Nat.finite_of_card_ne_zero (hQ ▸ pow_ne_zero _ Nat.card_pos.ne')
   simp only [centralizerCount_eq_natCard_linearEquiv_pi_toList]
   rw [f.property.2.mk_sum_inv_natCard_linearEquiv, hQ, Nat.cast_pow]
 

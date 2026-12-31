@@ -38,8 +38,8 @@ Corollary 1.10.10.
 
 ## Main results
 
-* `TauCeti.coeff_rescale_qPochhammerInvSeries`: the coefficients of the factor of the product at
-  `f`.
+* `TauCeti.Polynomial.MonicIrreducible.coeff_rescale_qPochhammerInvSeries`: the coefficients of the
+  factor of the product at `f`.
 * `TauCeti.hasProd_mk_finsum_finprod_pow_multiplicity_charpoly`: the cycle index at the weights
   `t_f ^ |λ|`.
 
@@ -72,12 +72,13 @@ variable {A : Type*} [CommRing A] [Algebra ℚ A] (t : MonicIrreducible F → A)
 
 omit [Finite F] in
 /-- The coefficients of the factor of the product at `f`: with `u = q ^ (-deg f)` and
-`U_u(y) = ∑_k yᵏ / (u; u)_k`, the coefficient of `xᵏ` in `U_u(u t_f x)` is
-`t_f ^ k * (uᵏ / (u; u)ₖ)`. -/
-theorem coeff_rescale_qPochhammerInvSeries (f : MonicIrreducible F) (k : ℕ) :
-    coeff k (rescale (algebraMap ℚ A ((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree) * t f)
+`U_u(y) = ∑_k yᵏ / (u; u)_k`, the coefficient of `xᵏ` in `U_u(u a x)` is
+`a ^ k * (uᵏ / (u; u)ₖ)`, for every weight `a`. -/
+theorem Polynomial.MonicIrreducible.coeff_rescale_qPochhammerInvSeries (f : MonicIrreducible F)
+    (a : A) (k : ℕ) :
+    coeff k (rescale (algebraMap ℚ A ((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree) * a)
         (qPochhammerInvSeries (algebraMap ℚ A ((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree)))) =
-      t f ^ k * algebraMap ℚ A (((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree) ^ k /
+      a ^ k * algebraMap ℚ A (((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree) ^ k /
         qPochhammer ((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree) ((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree)
           k) := by
   have hu (n : ℕ) : IsUnit (1 - ((Nat.card F : ℚ)⁻¹ ^ f.val.natDegree) ^ (n + 1)) := by
@@ -103,7 +104,7 @@ private theorem finprod_coeff_rescale_qPochhammerInvSeries {p : F[X]} (hp : p.Mo
   have ht := Polynomial.hasFiniteMulSupport_multiplicity (c := fun f k ↦ t f ^ k) (by simp) p
   have hcA := Polynomial.hasFiniteMulSupport_multiplicity (c := fun f k ↦ algebraMap ℚ A (c f k))
     (by simp [hc]) p
-  simp_rw [coeff_rescale_qPochhammerInvSeries]
+  simp_rw [MonicIrreducible.coeff_rescale_qPochhammerInvSeries]
   rw [finprod_mul_distrib ht hcA,
     ← map_finprod _ (Polynomial.hasFiniteMulSupport_multiplicity hc p),
     hp.natCard_charpoly_div_natCard_GL]
