@@ -36,8 +36,8 @@ The proof carries the reduction theory of `GLₙ(𝔸)` over to `G(𝔸)`. Let `
 
 ## Main results
 
-* `TauCeti.RealSiegel.finite_setOf_exists_mem_adelicDomain_mulVec_eq`: only finitely many vectors of
-  `ℚᵐ` have the form `y • w` with `y` in `Σ a × GLₙ(ℤ̂)`.
+* `TauCeti.RealSiegel.finite_setOf_exists_mem_adelicDomain_mulVec_eq`: if `t > 0`, only finitely
+  many vectors of `ℚᵐ` have the form `y • w` with `y` in `Σ a × GLₙ(ℤ̂)`.
 * `TauCeti.RealSiegel.exists_finite_forall_exists_map_mul_mem_smul_adelicDomain`: reduction theory
   for the stabilizer of `w`.
 

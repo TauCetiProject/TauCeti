@@ -144,13 +144,12 @@ theorem isCompact_closure_finiteProjection_image_preimage_adelicDomain
       (isCompact_range_integralGL (R := ℤ) ℚ (Fin e.dim)).smul
         (GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) c))) ?_
   rintro _ ⟨x, hx, rfl⟩
-  obtain ⟨c, hc, y, hy, hyx⟩ := mem_iUnion₂.1 hx
-  refine mem_iUnion₂.2 ⟨c, hc, _, (mem_adelicDomain_iff.1 hy).2, ?_⟩
-  rw [← map_snd_onPoints, ← hyx]
-  dsimp only
-  rw [smul_eq_mul, smul_eq_mul, map_mul, ← GeneralLinearGroup.map_comp_apply,
-    ← GeneralLinearGroup.map_comp, Subsingleton.elim (RingHom.comp _ _)
-      (algebraMap ℚ (FiniteAdeleRing ℤ ℚ))]
+  obtain ⟨c, hc, hx⟩ := mem_iUnion₂.1 hx
+  rw [mem_smul_set_iff_inv_smul_mem, smul_eq_mul, ← map_inv,
+    map_algebraMap_mul_mem_adelicDomain_iff, map_snd_onPoints] at hx
+  refine mem_iUnion₂.2 ⟨c, hc, ?_⟩
+  rw [mem_smul_set_iff_inv_smul_mem, smul_eq_mul, ← map_inv]
+  exact hx.2
 
 /-- **The Siegel property for the part of `G(𝔸)` in an adelic Siegel domain.** Let `G = Spec H` be
 an affine group over `ℚ` with a closed immersion into `GLₙ`, let `C` be a finite subset of
@@ -169,12 +168,10 @@ theorem finite_setOf_diagonal_smul_preimage_adelicDomain_inter_nonempty
   refine finite_setOf_diagonal_smul_inter_nonempty e
     (isCompact_closure_finiteProjection_image_preimage_adelicDomain e hC _)
     (fun x hx ↦ subset_closure (mem_image_of_mem _ hx)) hC u ht a fun x hx ↦ ?_
-  obtain ⟨c, hc, y, hy, hyx⟩ := mem_iUnion₂.1 hx
-  obtain ⟨⟨s, hs, hsy⟩, -⟩ := mem_adelicDomain_iff.1 hy
-  refine ⟨c, hc, s, hs, ?_⟩
-  dsimp only at hyx hsy ⊢
-  rw [← hyx, smul_eq_mul, smul_eq_mul, map_mul, ← hsy, op_smul_eq_mul, mul_assoc,
-    mul_inv_cancel_right, ← GeneralLinearGroup.map_comp_apply, ← GeneralLinearGroup.map_comp,
-    Subsingleton.elim (RingHom.comp _ _) (Rat.castHom ℝ)]
+  obtain ⟨c, hc, hx⟩ := mem_iUnion₂.1 hx
+  rw [mem_smul_set_iff_inv_smul_mem, smul_eq_mul, ← map_inv,
+    map_algebraMap_mul_mem_adelicDomain_iff, mem_smul_set_iff_inv_smul_mem, ← MulOpposite.op_inv,
+    op_smul_eq_mul, mul_assoc, map_inv] at hx
+  exact ⟨c, hc, mem_smul_set_iff_inv_smul_mem.2 hx.1⟩
 
 end TauCeti.AdelicPoints

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.ClosedImmersion
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ClassNumber.ClosedOrbit
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.MultiplicativeMatrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 
 /-!
 # Example: reduction theory for `SLₙ` from a closed orbit
@@ -27,7 +28,7 @@ public section
 
 open Matrix NumberField Set
 open TauCeti TauCeti.AdelicPoints TauCeti.GeneralLinear TauCeti.PointTopology TauCeti.RealSiegel
-open TauCeti.SpecialLinear (closedImmersion mem_range_onPoints_closedImmersion_iff)
+open TauCeti.SpecialLinear (closedImmersion mem_range_pointsToGL_iff onPoints_closedImmersion)
 open scoped Pointwise
 
 namespace TauCeti.ClosedOrbitExample
@@ -55,13 +56,13 @@ theorem matrixHom_detRep_mulVec {A : Type} [CommRing A] [Algebra ℚ A] (g : GL 
       ![(GeneralLinearGroup.det g : A), ((GeneralLinearGroup.det g)⁻¹ : Aˣ)] := by
   have h1 : (generalLinearToPoint (R := ℚ) n g).ofConv (determinantGroupLike ℚ n).val =
       (GeneralLinearGroup.det g : A) := by
-    rw [point_apply_determinantGroupLike, pointToGeneralLinear_generalLinearToPoint,
-      GeneralLinearGroup.val_det_apply]
+    rw [← GroupLike.val_characterValue, characterValue_determinantGroupLike, pointsMulEquiv_apply,
+      pointToGeneralLinear_generalLinearToPoint]
   have h2 : (generalLinearToPoint (R := ℚ) n g).ofConv ((determinantGroupLike ℚ n)⁻¹).val =
       ((GeneralLinearGroup.det g)⁻¹ : Aˣ) := by
-    refine (Units.inv_eq_of_mul_eq_one_left ?_).symm
-    rw [← h1, ← map_mul, ← GroupLike.val_mul, inv_mul_cancel,
-      GroupLike.val_one, map_one]
+    rw [← GroupLike.val_characterValue, GroupLike.characterValue_inv,
+      characterValue_determinantGroupLike, pointsMulEquiv_apply,
+      pointToGeneralLinear_generalLinearToPoint]
   ext i
   fin_cases i <;>
     simp [mulVec, dotProduct, detRep, coordinateBialgHomOfMultiplicative_X, h1, h2,
@@ -69,10 +70,11 @@ theorem matrixHom_detRep_mulVec {A : Type} [CommRing A] [Algebra ℚ A] (g : GL 
 
 /-- `SLₙ` is the stabilizer of `(1, 1)`. -/
 theorem mem_range_onPoints_closedImmersion_iff_mulVec_eq (A : Type) [CommRing A] [Algebra ℚ A]
-    (g : GL (Fin n) A) : g ∈ ((closedImmersion ℚ n).onPoints A).range ↔
+    (g : GL (Fin n) A) : g ∈ range ((closedImmersion ℚ n).onPoints A) ↔
       (matrixHom (detRep n) A g : Matrix (Fin 2) (Fin 2) A) *ᵥ (algebraMap ℚ A ∘ (1 : Fin 2 → ℚ)) =
         algebraMap ℚ A ∘ (1 : Fin 2 → ℚ) := by
-  rw [mem_range_onPoints_closedImmersion_iff, matrixHom_detRep_mulVec]
+  rw [onPoints_closedImmersion, ← MonoidHom.coe_range, SetLike.mem_coe, mem_range_pointsToGL_iff,
+    matrixHom_detRep_mulVec]
   refine ⟨fun h ↦ ?_, fun h ↦ Units.ext ?_⟩
   · ext i
     fin_cases i <;> simp [h]
@@ -107,10 +109,8 @@ theorem star_mem_map_conj_one_range_onPoints_closedImmersion (g : GL (Fin n) ℝ
     (hg : g ∈ ((closedImmersion ℚ n).onPoints ℝ).range.map (MulAut.conj 1).toMonoidHom) :
     star g ∈ ((closedImmersion ℚ n).onPoints ℝ).range.map (MulAut.conj 1).toMonoidHom := by
   rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, inv_one, one_mul, mul_one,
-    mem_range_onPoints_closedImmersion_iff] at hg ⊢
-  refine Units.ext ?_
-  rw [GeneralLinearGroup.val_det_apply, Units.coe_star, star_eq_conjTranspose, det_conjTranspose,
-    ← GeneralLinearGroup.val_det_apply, hg, Units.val_one, star_one]
+    onPoints_closedImmersion, mem_range_pointsToGL_iff] at hg ⊢
+  rw [GeneralLinearGroup.det_star, hg, star_one]
 
 /-- `SLₙ(𝔸) = SLₙ(ℚ) Ω`. -/
 theorem exists_finite_range_diagonal_mul_eq_univ : ∃ C : Set (GL (Fin n) ℚ), C.Finite ∧

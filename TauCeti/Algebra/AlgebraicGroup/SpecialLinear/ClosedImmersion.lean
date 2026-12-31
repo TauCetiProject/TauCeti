@@ -20,14 +20,11 @@ whose image consists of the matrices of determinant one.
 
 * `TauCeti.SpecialLinear.closedImmersion`: the closed immersion `SLₙ → GLₙ`.
 * `TauCeti.SpecialLinear.onPoints_closedImmersion`: on points it is
-  `TauCeti.SpecialLinear.pointsToGL`.
-* `TauCeti.SpecialLinear.mem_range_onPoints_closedImmersion_iff`: its points are the matrices of
-  determinant one.
+  `TauCeti.SpecialLinear.pointsToGL`, whose image is computed in
+  `TauCeti.SpecialLinear.mem_range_pointsToGL_iff`.
 -/
 
 public section
-
-open Matrix
 
 namespace TauCeti.SpecialLinear
 
@@ -51,15 +48,5 @@ theorem onPoints_closedImmersion : (closedImmersion R n).onPoints A = pointsToGL
   ext1 x
   rw [GeneralLinear.ClosedImmersion.onPoints_eq, BialgHom.mapDomain_apply, pointsToGL_apply,
     toGL_pointsMulEquiv]
-
-variable {A}
-
-/-- The points of `SLₙ` in `GLₙ(A)` are the matrices of determinant one. -/
-theorem mem_range_onPoints_closedImmersion_iff {g : GL (Fin n) A} :
-    g ∈ ((closedImmersion R n).onPoints A).range ↔ GeneralLinearGroup.det g = 1 := by
-  rw [← MonoidHom.mem_ker, ← SpecialLinearGroup.range_toGL_eq_ker_det, onPoints_closedImmersion,
-    MonoidHom.mem_range, MonoidHom.mem_range,
-    (pointsMulEquiv (R := R) (A := A) n).surjective.exists]
-  exact exists_congr fun x ↦ by rw [pointsToGL_apply]
 
 end TauCeti.SpecialLinear

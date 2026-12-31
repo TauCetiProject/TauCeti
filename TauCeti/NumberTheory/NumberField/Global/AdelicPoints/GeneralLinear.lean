@@ -292,10 +292,9 @@ theorem map_snd_onPoints {H : Type*} [Semiring H] [Bialgebra K H]
       (RingHom.snd (NumberField.InfiniteAdeleRing K) (FiniteAdeleRing R K))
       (e.onPoints (NumberField.AdeleRing R K) x) =
         e.onPoints (FiniteAdeleRing R K) (finiteProjection R K H x) := by
-  rw [finiteProjection_def, e.onPoints_mapValue]
-  -- `AlgHom.snd` has the underlying ring homomorphism `RingHom.snd` by definition; Mathlib has no
-  -- lemma for this coercion.
-  rfl
+  refine Matrix.GeneralLinearGroup.ext fun i j ↦ ?_
+  rw [Matrix.GeneralLinearGroup.map_apply, e.onPoints_apply, e.onPoints_apply,
+    finiteProjection_apply_apply, RingHom.coe_snd]
 
 end AdelicPoints
 

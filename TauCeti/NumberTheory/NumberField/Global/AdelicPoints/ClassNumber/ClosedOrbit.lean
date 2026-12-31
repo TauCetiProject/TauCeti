@@ -23,8 +23,9 @@ with a closed immersion into `GLₙ`. Suppose that
 * `a G(ℝ) a⁻¹` is stable under transposition for some `a` in `GLₙ(ℝ)`.
 
 This file proves that `G(𝔸) = G(ℚ) Ω`, where `Ω` is the intersection of `G(𝔸)` with finitely many
-translates `c (Σₙ(u, t) a × GLₙ(ℤ̂))`, `c ∈ GLₙ(ℚ)`, of an adelic Siegel domain of `GLₙ`. For every
-closed subgroup `G` of `GLₙ` the finite components of the elements of `Ω` lie in a compact set
+translates `c (Σₙ(u, t) a × GLₙ(ℤ̂))`, `c ∈ GLₙ(ℚ)`, of an adelic Siegel domain of `GLₙ`, for
+`u ≥ 1 / 2` and `t ≤ 1 / √2`. For every closed subgroup `G` of `GLₙ` the finite components of the
+elements of `Ω` lie in a compact set
 (`TauCeti.AdelicPoints.isCompact_closure_finiteProjection_image_preimage_adelicDomain`), and if
 `t > 0` then `γ Ω` meets `Ω` for only finitely many `γ` in `G(ℚ)`
 (`TauCeti.AdelicPoints.finite_setOf_diagonal_smul_preimage_adelicDomain_inter_nonempty`). It follows
@@ -64,7 +65,7 @@ variable {H : Type*} [Semiring H] [HopfAlgebra ℚ H] {e : GeneralLinear.ClosedI
   {w : Fin m → ℚ} {a : GL (Fin e.dim) ℝ}
   -- `G` is the stabilizer of `w`: its points in every `ℚ`-algebra are the matrices that fix `w`.
   (hG : ∀ (A : Type) [CommRing A] [Algebra ℚ A] (g : GL (Fin e.dim) A),
-    g ∈ (e.onPoints A).range ↔
+    g ∈ range (e.onPoints A) ↔
       (matrixHom φ A g : Matrix (Fin m) (Fin m) A) *ᵥ (algebraMap ℚ A ∘ w) = algebraMap ℚ A ∘ w)
   -- The orbit of `w` under `GLₙ(ℝ)` is closed.
   (hw : IsClosed (range fun g ↦
@@ -95,7 +96,7 @@ theorem exists_finite_range_diagonal_mul_preimage_adelicDomain_eq_univ {u t : �
         (matrixHom φ ℝ g : Matrix (Fin m) (Fin m) ℝ) *ᵥ
           (matrixHom φ ℝ a : Matrix (Fin m) (Fin m) ℝ) *ᵥ (algebraMap ℚ ℝ ∘ w) =
             (matrixHom φ ℝ a : Matrix (Fin m) (Fin m) ℝ) *ᵥ (algebraMap ℚ ℝ ∘ w) := by
-    rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, hG, map_mul, map_mul, map_inv,
+    rw [Subgroup.mem_map_equiv, MulAut.conj_symm_apply, ← SetLike.mem_coe, MonoidHom.coe_range, hG, map_mul, map_mul, map_inv,
       Units.val_mul, Units.val_mul, ← mulVec_mulVec, ← mulVec_mulVec]
     exact ⟨fun h ↦ by
         rw [← GeneralLinearGroup.mulVec_inv_mulVec (matrixHom φ ℝ a) (_ *ᵥ _), h],
