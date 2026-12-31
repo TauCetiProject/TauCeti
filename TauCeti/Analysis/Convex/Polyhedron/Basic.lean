@@ -127,6 +127,23 @@ theorem IsConvexPolyhedron.inter (hs : IsConvexPolyhedron s) (ht : IsConvexPolyh
   obtain ⟨m, h, rfl⟩ := ht
   simpa [Sum.forall, ofPred_and] using isConvexPolyhedron_setOf_forall (Sum.elim g h)
 
+/-- A level set `{x | g x = c}` of a continuous affine functional is a convex polyhedron. -/
+theorem isConvexPolyhedron_setOf_apply_eq (g : E →ᴬ[ℝ] ℝ) (c : ℝ) :
+    IsConvexPolyhedron {x : E | g x = c} := by
+  have h₁ : IsConvexPolyhedron {x : E | g x ≤ c} := by
+    convert isConvexPolyhedron_setOf_apply_le_apply g (ContinuousAffineMap.const ℝ E c) using 1
+    ext x
+    simp
+  have h₂ : IsConvexPolyhedron {x : E | c ≤ g x} := by
+    convert isConvexPolyhedron_setOf_apply_le_apply (ContinuousAffineMap.const ℝ E c) g using 1
+    ext x
+    simp
+  have heq : {x : E | g x = c} = {x | g x ≤ c} ∩ {x | c ≤ g x} := by
+    ext x
+    simp [le_antisymm_iff]
+  rw [heq]
+  exact h₁.inter h₂
+
 /-- The preimage of a convex polyhedron under a continuous affine map is a convex polyhedron:
 precompose each defining inequality with the map. -/
 theorem IsConvexPolyhedron.preimage {u : Set F} (hu : IsConvexPolyhedron u) (A : E →ᴬ[ℝ] F) :

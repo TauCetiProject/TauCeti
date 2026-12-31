@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Codex
 module
 
 public import Mathlib.Analysis.Convex.Exposed
+public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.Topology.Algebra.ContinuousAffineEquiv
 public import TauCeti.Analysis.Convex.Extreme
@@ -24,7 +25,8 @@ The maximizers of a continuous affine functional form an exposed subset
 exposed (`ContinuousAffineMap.isExposed_setOf_eq_of_le`) and continuous affine equivalences carry
 exposed subsets to exposed subsets (`IsExposed.image_continuousAffineEquiv`). The part of an
 exposed subset in a subset of the ambient set is exposed in that subset
-(`IsExposed.inter_of_subset`).
+(`IsExposed.inter_of_subset`). An exposed subset is the intersection of its ambient set with
+its affine hull (`IsExposed.eq_inter_affineSpan`).
 
 A nonempty exposed subset of a set containing the origin, which does not itself contain the
 origin, is the level set of an exposing functional at a positive level
@@ -124,6 +126,31 @@ theorem inter_of_subset (hF : IsExposed 𝕜 A F) (hQA : Q ⊆ A) : IsExposed �
     fun z hz => ⟨⟨hQA hz.1, fun y hy => (hxF.2 y hy).trans (hz.2 x hxQ)⟩, hz.1⟩⟩
 
 end Restrict
+
+section AffineSpan
+
+variable {𝕜 E : Type*} [DivisionRing 𝕜] [PartialOrder 𝕜] [TopologicalSpace 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] {A F : Set E}
+
+/-- An exposed subset is the intersection of the ambient set with its affine hull. -/
+theorem eq_inter_affineSpan (hF : IsExposed 𝕜 A F) : F = A ∩ affineSpan 𝕜 F := by
+  refine Set.Subset.antisymm (fun x hx => ⟨hF.subset hx, subset_affineSpan 𝕜 F hx⟩) ?_
+  intro x hx
+  rcases F.eq_empty_or_nonempty with rfl | hne
+  · simp [AffineSubspace.span_empty, AffineSubspace.bot_coe] at hx
+  obtain ⟨l, hFl⟩ := hF hne
+  obtain ⟨x0, hx0⟩ := hne
+  have hconst : Set.EqOn l (fun _ => l x0) F := fun y hy =>
+    le_antisymm ((hFl ▸ hx0).2 y (hF.subset hy)) ((hFl ▸ hy).2 x0 (hF.subset hx0))
+  have hxval : l x = l x0 :=
+    AffineMap.eqOn_affineSpan
+      (f := l.toLinearMap.toAffineMap) (g := AffineMap.const 𝕜 E (l x0)) hconst hx.2
+  rw [hFl]
+  refine ⟨hx.1, fun y hy => ?_⟩
+  rw [hxval]
+  exact (hFl ▸ hx0).2 y hy
+
+end AffineSpan
 
 section PositiveLevel
 
