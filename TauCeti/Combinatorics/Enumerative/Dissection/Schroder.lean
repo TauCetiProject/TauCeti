@@ -54,7 +54,7 @@ variable {m : ℕ}
 
 /-- **The tree of a dissection, all numbers of regions together.** For `m ≥ 2`, sending a
 dissection to its tree is a bijection from the `S`-dissections of the convex `(m + 1)`-gon onto the
-plane `S`-trees with `m` leaves. For `1 ∈ S` both sets are infinite. -/
+plane `S`-trees with `m` leaves. For `1 ∈ S` both sets are either empty or infinite. -/
 theorem bijOn_dissectionTree_leafSTrees (S : Set ℕ) (hm : 2 ≤ m) :
     Set.BijOn
       (fun p : Finset (Fin (m + 1) × Fin (m + 1)) × (Fin (m + 1) × Fin (m + 1) →₀ ℕ) ↦
