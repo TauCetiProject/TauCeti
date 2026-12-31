@@ -41,6 +41,7 @@ characteristic.
 public section
 
 open CategoryTheory
+open scoped TensorProduct
 
 namespace TauCeti
 
@@ -90,6 +91,13 @@ theorem fiber (hH : reductiveCommHopfAlgPropertyOver R H)
     reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.baseChange (K := k) H) :=
   reductiveCommHopfAlgProperty.of_baseChange (K := AlgebraicClosure k)
     (((reductiveCommHopfAlgPropertyOver_iff k _).mp (hH.baseChange k)).2 (AlgebraicClosure k))
+
+/-- Every fiber of a reductive group scheme is connected. -/
+theorem connectedSpace_baseChange (hH : reductiveCommHopfAlgPropertyOver R H)
+    (k : Type u) [Field k] [Algebra R k] : ConnectedSpace (PrimeSpectrum (k ⊗[R] H)) :=
+  (PrimeSpectrum.homeomorphOfRingEquiv
+    (H.obj.baseChangeAlgEquiv (K := k)).toRingEquiv).connectedSpace_iff.mp
+      (hH.fiber k).geometricallyConnected.connectedSpace
 
 /-- Over a field, a reductive group scheme over the base is a reductive group. -/
 protected theorem reductiveCommHopfAlgProperty {k : Type u} [Field k]
