@@ -16,6 +16,9 @@ import Mathlib.Algebra.Order.Field.GeomSum
 
 * `TauCeti.measureReal_le_abs_le_add`: the tail event of an absolute value is the union of the
   upper and lower tails, so its measure is at most the sum of their measures.
+* `TauCeti.measureReal_mul_lt_abs_inv_mul_sub_le`: for `k ≥ 0`, the measure of the relative
+  deviation event `ε τ < |k⁻¹ X - τ|` is at most the sum of the measures of the events
+  `X ≥ (1 + ε) k τ` and `X < (1 - ε) k τ`.
 * `TauCeti.measureReal_le_and_le_le_of_le_mul_pow`: if the point masses of a variable with values in
   `ℕ` are at most `C ρ ^ t` for `k ≤ t ≤ m`, then the event that it lies between `k` and `m` has
   measure at most `C ρ ^ k / (1 - ρ)`.
@@ -49,6 +52,23 @@ theorem measureReal_le_abs_le_add {f : Ω → ℝ} {ε : ℝ} :
       · exact le_abs'.2 (Or.inl (by linarith))
   rw [hset]
   exact measureReal_union_le _ _
+
+/-- For `k ≥ 0`, the relative deviation event `ε τ < |k⁻¹ X - τ|` has at most the sum of the
+measures of the events `X ≥ (1 + ε) k τ` and `X < (1 - ε) k τ`. The numbers `ε` and `τ` may have
+any sign. -/
+theorem measureReal_mul_lt_abs_inv_mul_sub_le [MeasurableSpace Ω] {μ : Measure Ω} {X : Ω → ℝ}
+    {k τ : ℝ} [IsFiniteMeasure μ] (hk : 0 ≤ k) (ε : ℝ) :
+    μ.real {ω | ε * τ < |k⁻¹ * X ω - τ|} ≤
+      μ.real {ω | (1 + ε) * k * τ ≤ X ω} + μ.real {ω | X ω < (1 - ε) * k * τ} := by
+  refine (measureReal_mono fun ω hω ↦ ?_).trans (measureReal_union_le _ _)
+  simp only [Set.mem_union, Set.mem_ofPred_eq] at hω ⊢
+  rcases hk.eq_or_lt with rfl | hk
+  · -- For `k = 0` the two events cover the whole space.
+    simpa using le_or_gt 0 (X ω)
+  have hkX : k * (k⁻¹ * X ω) = X ω := mul_inv_cancel_left₀ hk.ne' _
+  rcases lt_abs.1 hω with h | h
+  · exact Or.inl (by nlinarith [mul_lt_mul_of_pos_left h hk])
+  · exact Or.inr (by nlinarith [mul_lt_mul_of_pos_left h hk])
 
 /-- **A geometric tail bound.** If the measure of the event `X = t` is at most `C ρ ^ t` for every
 `t` between `k` and `m`, with `0 ≤ ρ < 1`, then the measure of the event `k ≤ X ≤ m` is at most the

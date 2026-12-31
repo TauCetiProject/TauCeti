@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Moments.SubGaussian.ExponentialMoments
 public import TauCeti.Probability.Moments.SubExponential
+import TauCeti.MeasureTheory.Measure.Tail
 import TauCeti.Probability.Distributions.ChiSquared.Tail
 import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.SquaredSum
@@ -158,7 +159,7 @@ theorem measureReal_lt_abs_inv_card_mul_sum_sq_sub_one_le (hindep : iIndepFun X 
       2 * exp (-Fintype.card ι * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2) := by
   have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
   -- The event is bounded by the upper and the lower tail.
-  have h := TauCeti.Probability.measureReal_mul_lt_abs_inv_mul_sub_le (μ := P) (τ := 1)
+  have h := TauCeti.measureReal_mul_lt_abs_inv_mul_sub_le (μ := P) (τ := 1)
     (X := fun ω ↦ ∑ i, X i ω ^ 2) (by positivity : (0 : ℝ) ≤ Fintype.card ι * c) ε
   simp only [mul_one, ← mul_assoc] at h
   rw [two_mul]
