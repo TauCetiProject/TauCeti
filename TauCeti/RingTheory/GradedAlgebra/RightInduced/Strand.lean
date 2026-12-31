@@ -101,7 +101,8 @@ theorem smul_mem_quadraticStrand (D : Coefficient k S₀) (n : ℕ) (s : S₀ᵐ
           ← mk_apply]
         exact Submodule.apply_mem_map₂ _ hw Submodule.mem_top
       exact hP hx.1
-    · rw [lastFace_op_smul G _ s x, hx.2, smul_zero]
+    · exact (lastFace_op_smul G (word G D n).space s x).trans
+        ((congrArg (s • ·) hx.2).trans (smul_zero s))
 
 variable (D : Coefficient k S₀) (n : ℕ)
 
