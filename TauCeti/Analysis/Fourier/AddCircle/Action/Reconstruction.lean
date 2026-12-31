@@ -1,0 +1,187 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Fourier.AddCircle.Action.Basic
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import TauCeti.Analysis.Fourier.Decay
+import TauCeti.Analysis.Fourier.FourierCoeffOn
+import TauCeti.Analysis.PSeries.Tail
+
+/-!
+# Uniform Fourier reconstruction for circle actions
+
+A twice continuously differentiable orbit has an absolutely convergent Fourier
+series. For a compact circle space we obtain a single summable majorant for all
+orbits when the second time derivative at zero varies continuously with the point.
+Translation then controls this derivative at every time.
+
+At period `2π`, the multiplier of the `j`-th angular derivative is `(ik)^j`
+(`TauCeti.fourierCoeffOn_iteratedDeriv_two_pi`). In particular the second
+derivative controls the uniform norm of every nonzero mode. The two-sided
+estimate `TauCeti.tsum_compl_Icc_abs_int_rpow_neg_le` gives an explicit bound
+on the sum of the omitted norms.
+-/
+
+public section
+
+noncomputable section
+
+open scoped Real
+
+namespace TauCeti
+
+variable {Y : Type*} {T : ℝ}
+
+/-- The `j`-th time derivative of a function along a circle orbit, evaluated at zero. -/
+def circleOrbitDeriv (T : ℝ) [VAdd (AddCircle T) Y] (j : ℕ) (u : Y → ℂ) (y : Y) : ℂ :=
+  iteratedDeriv j (fun s : ℝ ↦ u ((s : AddCircle T) +ᵥ y)) 0
+
+theorem circleOrbitDeriv_apply [VAdd (AddCircle T) Y] (j : ℕ) (u : Y → ℂ) (y : Y) :
+    circleOrbitDeriv T j u y = iteratedDeriv j (fun s : ℝ ↦ u ((s : AddCircle T) +ᵥ y)) 0 :=
+  (rfl)
+
+@[simp]
+theorem circleOrbitDeriv_zero [AddAction (AddCircle T) Y] (u : Y → ℂ) :
+    circleOrbitDeriv T 0 u = u := by
+  funext y
+  simp [circleOrbitDeriv_apply]
+
+/-- Time translation moves the base point of every iterated derivative. -/
+theorem circleOrbitDeriv_vadd [AddAction (AddCircle T) Y] (j : ℕ) (u : Y → ℂ)
+    (y : Y) (t : ℝ) :
+    circleOrbitDeriv T j u ((t : AddCircle T) +ᵥ y) =
+      iteratedDeriv j (fun s : ℝ ↦ u ((s : AddCircle T) +ᵥ y)) t := by
+  rw [circleOrbitDeriv_apply]
+  simpa only [AddCircle.coe_add, add_vadd, zero_add] using
+    congrFun (iteratedDeriv_comp_add_const j (fun s : ℝ ↦ u ((s : AddCircle T) +ᵥ y)) t) 0
+
+variable [TopologicalSpace Y]
+
+section Orbit
+
+variable [Fact (0 < T)] [AddAction (AddCircle T) Y] [ContinuousVAdd (AddCircle T) Y]
+  {u : C(Y, ℂ)}
+
+/-- The projected values based at `y` reconstruct the full orbit uniformly in the time
+variable whenever this one orbit has a twice continuously differentiable lift. -/
+theorem hasSum_orbitFourierProj_smul_fourier {y : Y}
+    (hy : ContDiff ℝ 2 (fun s : ℝ ↦ u ((s : AddCircle T) +ᵥ y))) :
+    HasSum (fun k : ℤ ↦ orbitFourierProj T k u y • AddCircle.fourier (T := T) k)
+      (⟨fun t ↦ u (t +ᵥ y), by fun_prop⟩ : C(AddCircle T, ℂ)) := by
+  simp only [orbitFourierProj_apply]
+  exact AddCircle.hasSum_fourier_series_of_summable
+    (summable_fourierCoeff_of_contDiff (f := fun t : AddCircle T ↦ u (t +ᵥ y)) hy)
+
+/-- Inversion at time zero on a single orbit. -/
+theorem hasSum_orbitFourierProj_apply {y : Y}
+    (hy : ContDiff ℝ 2 (fun s : ℝ ↦ u ((s : AddCircle T) +ᵥ y))) :
+    HasSum (fun k : ℤ ↦ orbitFourierProj T k u y) (u y) := by
+  simpa using (ContinuousMap.evalCLM ℂ (0 : AddCircle T)).hasSum
+    (hasSum_orbitFourierProj_smul_fourier hy)
+
+/-- Whenever the series of projections converges uniformly on compact sets, it sums to the
+original function. No differentiability is required for this identification. -/
+theorem hasSum_orbitFourierProj_of_summable
+    (h : Summable (fun k ↦ orbitFourierProj T k u)) :
+    HasSum (fun k ↦ orbitFourierProj T k u) u := by
+  have he := eq_of_forall_orbitFourierProj_eq
+    (u := ∑' k, orbitFourierProj T k u) (v := u)
+    (T := T) (orbitFourierProj_eq_of_hasSum h.hasSum fun k ↦ isCircleMode_orbitFourierProj k u)
+  simpa only [he] using h.hasSum
+
+end Orbit
+
+section Angular
+
+local instance : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
+
+variable [AddAction (AddCircle (2 * π)) Y] [ContinuousVAdd (AddCircle (2 * π)) Y]
+  {u : C(Y, ℂ)}
+
+/-- Projection of the `j`-th angular derivative multiplies mode `k` by `(ik)^j`.
+The formula includes the vanishing mean of every positive-order derivative. -/
+theorem orbitFourierProj_circleOrbitDeriv {j : ℕ}
+    (hu : ∀ y, ContDiff ℝ j (fun s : ℝ ↦ u ((s : AddCircle (2 * π)) +ᵥ y)))
+    (hj : Continuous (circleOrbitDeriv (2 * π) j u)) (k : ℤ) :
+    orbitFourierProj (2 * π) k ⟨_, hj⟩ =
+      (Complex.I * k) ^ j • orbitFourierProj (2 * π) k u := by
+  ext y
+  simp only [orbitFourierProj_apply, smul_apply, smul_eq_mul,
+    fourierCoeff_eq_fourierCoeffOn 0, zero_add, ContinuousMap.coe_mk, circleOrbitDeriv_vadd]
+  exact fourierCoeffOn_iteratedDeriv_two_pi (hu y) (fun s ↦ by simp) k
+
+variable [CompactSpace Y]
+  (hu : ∀ y, ContDiff ℝ 2 (fun s : ℝ ↦ u ((s : AddCircle (2 * π)) +ᵥ y)))
+  (h₂ : Continuous (circleOrbitDeriv (2 * π) 2 u))
+
+include hu h₂
+
+/-- Quadratic decay in the uniform norm. At mode zero the left side is zero. -/
+theorem sq_mul_norm_orbitFourierProj_le (k : ℤ) :
+    (k : ℝ) ^ 2 * ‖orbitFourierProj (2 * π) k u‖ ≤
+      ⨆ y, ‖circleOrbitDeriv (2 * π) 2 u y‖ := by
+  let v : C(Y, ℂ) := ⟨_, h₂⟩
+  have h := norm_orbitFourierProj_le (T := 2 * π) k v
+  rw [orbitFourierProj_circleOrbitDeriv (j := 2) hu h₂, norm_smul, norm_pow,
+    ContinuousMap.norm_eq_iSup_norm v] at h
+  simpa only [norm_mul, Complex.norm_I, one_mul, Complex.norm_intCast, Real.norm_eq_abs,
+    sq_abs, v, ContinuousMap.coe_mk] using h
+
+/-- Away from the constant mode only the second derivative enters the estimate. -/
+theorem norm_orbitFourierProj_le_div_sq {k : ℤ} (hk : k ≠ 0) :
+    ‖orbitFourierProj (2 * π) k u‖ ≤
+      (⨆ y, ‖circleOrbitDeriv (2 * π) 2 u y‖) / (k : ℝ) ^ 2 := by
+  rw [le_div_iff₀ (by positivity : 0 < (k : ℝ) ^ 2), mul_comm]
+  exact sq_mul_norm_orbitFourierProj_le hu h₂ k
+
+/-- Absolute summability in the uniform norm on the whole circle space. -/
+theorem summable_norm_orbitFourierProj :
+    Summable (fun k : ℤ ↦ ‖orbitFourierProj (2 * π) k u‖) := by
+  refine ((Real.summable_one_div_int_pow.mpr one_lt_two).mul_left
+    (⨆ y, ‖circleOrbitDeriv (2 * π) 2 u y‖)).of_norm_bounded_eventually ?_
+  filter_upwards [Filter.eventually_cofinite_ne 0] with k hk
+  rw [norm_norm, mul_one_div]
+  exact norm_orbitFourierProj_le_div_sq hu h₂ hk
+
+/-- Uniform reconstruction from the orbit projections on a compact space. -/
+theorem hasSum_orbitFourierProj :
+    HasSum (fun k ↦ orbitFourierProj (2 * π) k u) u :=
+  hasSum_orbitFourierProj_of_summable (summable_norm_orbitFourierProj hu h₂).of_norm
+
+/-- The sum of uniform norms beyond the symmetric cutoff `N` is at most
+`2 ‖V²u‖∞ / N`, counting both signs of the frequency. -/
+theorem tsum_norm_orbitFourierProj_le {N : ℕ} (hN : 0 < N) :
+    (∑' k : ℤ, if (N : ℤ) < |k| then ‖orbitFourierProj (2 * π) k u‖ else 0) ≤
+      2 * (⨆ y, ‖circleOrbitDeriv (2 * π) 2 u y‖) / N := by
+  let B := ⨆ y, ‖circleOrbitDeriv (2 * π) 2 u y‖
+  have hB : 0 ≤ B := Real.iSup_nonneg fun _ ↦ norm_nonneg _
+  let S := {k : ℤ | k ∉ Finset.Icc (-(N : ℤ)) N}
+  have hs := (summable_norm_orbitFourierProj hu h₂).subtype (· ∈ S)
+  have ht :=
+    ((Real.summable_abs_int_rpow (by norm_num : (1 : ℝ) < 2)).subtype (· ∈ S)).mul_left B
+  calc
+    _ = ∑' k : S, ‖orbitFourierProj (2 * π) k u‖ := by
+      rw [tsum_subtype S (fun k ↦ ‖orbitFourierProj (2 * π) k u‖)]
+      simp only [S, Set.indicator_apply, Set.mem_ofPred_eq, Finset.mem_Icc, ← abs_le, not_le]
+    _ ≤ ∑' k : S, B * |(k : ℝ)| ^ (-(2 : ℝ)) := by
+      refine hs.tsum_le_tsum (fun k ↦ ?_) ht
+      have hk : (k : ℤ) ≠ 0 := by
+        intro h
+        exact k.property (by simp [h])
+      rw [Real.rpow_neg (abs_nonneg _), Real.rpow_two, sq_abs, ← div_eq_mul_inv]
+      exact norm_orbitFourierProj_le_div_sq hu h₂ hk
+    _ ≤ B * (2 * (N : ℝ) ^ (1 - (2 : ℝ)) / (2 - 1)) := by
+      rw [tsum_mul_left]
+      exact mul_le_mul_of_nonneg_left (tsum_compl_Icc_abs_int_rpow_neg_le (by norm_num) hN) hB
+    _ = _ := by
+      norm_num [B, div_eq_mul_inv, Real.rpow_neg_one]
+      ring
+
+end Angular
+
+end TauCeti
