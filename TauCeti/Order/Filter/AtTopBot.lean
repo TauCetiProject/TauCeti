@@ -14,6 +14,7 @@ public import Mathlib.Order.SuccPred.Archimedean
 
 import Mathlib.Algebra.Group.Torsion
 import Mathlib.Order.Filter.AtTopBot.Archimedean
+import Mathlib.Order.SuccPred.Nat
 import TauCeti.Order.SuccPred.IntermediateValue
 
 /-!
@@ -43,8 +44,8 @@ This file collects utilities for `Filter.atTop`:
 - **Floor cutoffs and step-bounded reindexings:** in any floor semiring, `Nat.floor` pushes
   `atTop` forward to `atTop` (`TauCeti.map_natFloor_atTop`), so a sequence converges along `atTop`
   exactly when it does along floor cutoffs `x ↦ u ⌊x⌋₊` (`TauCeti.tendsto_comp_natFloor_iff`).
-  More generally, any map `g : ι → α` from a nonempty directed succ-archimedean partial successor
-  order into a partial successor order that tends to infinity and eventually increases by at most
+  More generally, any map `g : ι → α` from a nonempty directed succ-archimedean successor
+  preorder into a partial successor order that tends to infinity and eventually increases by at most
   one successor at each step satisfies `map g atTop = atTop`
   (`Filter.Tendsto.map_atTop_eq_of_le_succ`), so `u ∘ g` converges exactly when `u` does
   (`Filter.Tendsto.tendsto_comp_iff_of_le_succ`).
@@ -242,10 +243,10 @@ theorem tendsto_comp_natFloor_iff {R X : Type*} [Semiring R] [PartialOrder R]
 
 end TauCeti
 
-/-- A map `g : ι → α` from a nonempty directed succ-archimedean partial successor order into a
+/-- A map `g : ι → α` from a nonempty directed succ-archimedean successor preorder into a
 partial successor order that tends to infinity and eventually increases by at most one successor
 at each step takes every large value, so it pushes `atTop` forward to `atTop`. -/
-theorem Filter.Tendsto.map_atTop_eq_of_le_succ {ι α : Type*} [PartialOrder ι] [IsDirectedOrder ι]
+theorem Filter.Tendsto.map_atTop_eq_of_le_succ {ι α : Type*} [Preorder ι] [IsDirectedOrder ι]
     [Nonempty ι] [SuccOrder ι] [IsSuccArchimedean ι] [PartialOrder α] [SuccOrder α] {g : ι → α}
     (hg : Tendsto g atTop atTop) (hle : ∀ᶠ n in atTop, g (Order.succ n) ≤ Order.succ (g n)) :
     map g atTop = atTop := by
@@ -254,14 +255,18 @@ theorem Filter.Tendsto.map_atTop_eq_of_le_succ {ι α : Type*} [PartialOrder ι]
   obtain ⟨K, hK⟩ := eventually_atTop.1 ((eventually_mem_set.2 hs).and hle)
   refine mem_atTop_sets.2 ⟨g K, fun m hm ↦ ?_⟩
   obtain ⟨A, hKA, hA⟩ := exists_le_of_tendsto_atTop hg K m
-  obtain ⟨n, hn, hgn⟩ := TauCeti.exists_mem_Icc_eq_of_le_succ hKA
-    (fun i hKi _ ↦ (hK i hKi).2) hm hA
-  exact ⟨n, (hK n hn.1).1, hgn⟩
+  -- `g` takes the value `m` at one of the iterated successors of `K` up to `A`.
+  obtain ⟨n, rfl⟩ := hKA.exists_succ_iterate
+  obtain ⟨i, -, hi⟩ := TauCeti.exists_mem_Icc_eq_of_le_succ (f := fun i ↦ g (Order.succ^[i] K))
+    n.zero_le (fun i _ _ ↦ by
+      rw [Nat.succ_eq_succ, Function.iterate_succ_apply']
+      exact (hK _ (Order.le_succ_iterate i K)).2) hm hA
+  exact ⟨_, (hK _ (Order.le_succ_iterate i K)).1, hi⟩
 
-/-- If `g : ι → α` tends to infinity from a nonempty directed succ-archimedean partial successor
-order into a partial successor order and eventually increases by at most one successor at each
+/-- If `g : ι → α` tends to infinity from a nonempty directed succ-archimedean successor
+preorder into a partial successor order and eventually increases by at most one successor at each
 step, then `u ∘ g` converges along `atTop` exactly when `u` does. -/
-theorem Filter.Tendsto.tendsto_comp_iff_of_le_succ {ι α X : Type*} [PartialOrder ι]
+theorem Filter.Tendsto.tendsto_comp_iff_of_le_succ {ι α X : Type*} [Preorder ι]
     [IsDirectedOrder ι] [Nonempty ι] [SuccOrder ι] [IsSuccArchimedean ι] [PartialOrder α]
     [SuccOrder α] {g : ι → α} (hg : Tendsto g atTop atTop)
     (hle : ∀ᶠ n in atTop, g (Order.succ n) ≤ Order.succ (g n)) {u : α → X} {l : Filter X} :
