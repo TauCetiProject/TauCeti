@@ -102,9 +102,9 @@ theorem map_genericMiuraConnection {R : Type*} [CommRing R] [Algebra K R] (f : �
   rw [genericMiuraConnection_def, map_sliceConnection]
   simp only [mapAlgHom_formalTaylor_X]
 
+-- Not a `simp` lemma: `Lie.Derivation.ofDerivation_apply` rewrites the left-hand side first.
 /-- A derivation of the power series over the differential polynomials acts on the generic Miura
 connection through the coordinates. -/
-@[simp]
 theorem _root_.Lie.Derivation.ofDerivation_genericMiuraConnection
     (D : Derivation K (DifferentialPolynomial K μ)⟦X⟧ (DifferentialPolynomial K μ)⟦X⟧)
     (f : 𝔤) (a : μ → 𝔤) :
