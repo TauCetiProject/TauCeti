@@ -276,13 +276,14 @@ theorem eq_empty_or_eq_univ_of_externalProductPi_act_preimage_eq_self [Decidable
 
 /-- **External products of connected covers are connected objects** of the category of covers with
 partial Frobenius maps. -/
-theorem isConnected_externalProductPi (U : ∀ i, FiniteEtaleScheme (X i).left)
+instance isConnected_externalProductPi (U : ∀ i, FiniteEtaleScheme (X i).left)
     [∀ i, PreGaloisCategory.IsConnected (U i)] :
     PreGaloisCategory.IsConnected (externalProductPi ha hc U) := by
   classical
   have (i : ι) : ConnectedSpace (U i).obj.left :=
     (isConnected_iff_connectedSpace (U i)).mp inferInstance
   have (i : ι) : Nonempty (Over.mk ((U i).obj.hom ≫ (X i).hom)).left :=
+    -- The scheme underlying `Over.mk f` is the source of `f` by definition, see `Over.mk_left`.
     inferInstanceAs (Nonempty (U i).obj.left)
   have := Surjective.of_isLimit_fan (isLimitExternalProductPi ha hc U)
   obtain ⟨x, _⟩ := this.surj (Classical.arbitrary _)

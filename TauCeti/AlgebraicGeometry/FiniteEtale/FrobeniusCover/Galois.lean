@@ -32,8 +32,10 @@ subobjects by open and closed subsets (`CategoryTheory.Functor.LiftsClopens`).
 * `TauCeti.FiniteEtaleScheme.FrobeniusCover.hasLimitsOfShape`,
   `TauCeti.FiniteEtaleScheme.FrobeniusCover.preservesLimitsOfShape_forget`,
   `TauCeti.FiniteEtaleScheme.FrobeniusCover.hasColimitsOfShape` and
-  `TauCeti.FiniteEtaleScheme.FrobeniusCover.preservesColimitsOfShape_forget`: limits and colimits
-  are computed on underlying covers.
+  `TauCeti.FiniteEtaleScheme.FrobeniusCover.preservesColimitsOfShape_forget`: limits which base
+  change along the action of every tuple on `P` preserves, and colimits, exist if they exist for
+  finite étale covers of `P`, and are computed on underlying covers. In particular this holds for
+  finite limits and finite coproducts.
 * `PreGaloisCategory (TauCeti.FiniteEtaleScheme.FrobeniusCover ha hc)` for finite families.
 * `TauCeti.FiniteEtaleScheme.FrobeniusCover.isConnected_iff`: the connected objects are the nonempty
   covers without nontrivial open and closed subsets stable under the partial Frobenius maps.
@@ -134,6 +136,9 @@ private theorem act_comp_of_isLimit {T : FrobeniusCover ha hc} (l : T.cover ⟶ 
 
 /-- A limit of the covers underlying covers with partial Frobenius maps, with the induced partial
 Frobenius maps. -/
+-- By definition, its underlying cover is `t.pt` and the tuple `n` acts by
+-- `(exists_act_of_isLimit ht n).choose`. The proofs of its axioms and `limitCover_act_proj` use
+-- this.
 private noncomputable def limitCover : FrobeniusCover ha hc :=
   have h₁ (n) := (exists_act_of_isLimit ht n).choose_spec.1
   have h₂ (n) := (exists_act_of_isLimit ht n).choose_spec.2
@@ -157,6 +162,7 @@ private noncomputable def limitCover : FrobeniusCover ha hc :=
 private theorem limitCover_act_proj (n : ι → Multiplicative ℕ) (j : J) :
     ((limitCover ht).act n).asHom ≫ (proj t j).hom.left =
       (proj t j).hom.left ≫ ((K.obj j).act n).asHom :=
+  -- The tuple `n` acts by `(exists_act_of_isLimit ht n).choose` by definition, see `limitCover`.
   (exists_act_of_isLimit ht n).choose_spec.2 j
 
 /-- The forgetful functor creates limits which base change along the action of every tuple
@@ -252,6 +258,9 @@ private theorem comp_act_of_isColimit {T : FrobeniusCover ha hc} (l : t.pt ⟶ T
 
 /-- A colimit of the covers underlying covers with partial Frobenius maps, with the induced partial
 Frobenius maps. -/
+-- By definition, its underlying cover is `t.pt` and the tuple `n` acts by
+-- `(exists_act_of_isColimit ht n).choose`. The proofs of its axioms and `coproj_colimitCover_act`
+-- use this.
 private noncomputable def colimitCover : FrobeniusCover ha hc :=
   have h₁ (n) := (exists_act_of_isColimit ht n).choose_spec.1
   have h₂ (n) := (exists_act_of_isColimit ht n).choose_spec.2
@@ -275,6 +284,8 @@ private noncomputable def colimitCover : FrobeniusCover ha hc :=
 private theorem coproj_colimitCover_act (n : ι → Multiplicative ℕ) (j : J) :
     (coproj t j).hom.left ≫ ((colimitCover ht).act n).asHom =
       ((K.obj j).act n).asHom ≫ (coproj t j).hom.left :=
+  -- The tuple `n` acts by `(exists_act_of_isColimit ht n).choose` by definition, see
+  -- `colimitCover`.
   (exists_act_of_isColimit ht n).choose_spec.2 j
 
 /-- The forgetful functor creates colimits. -/
@@ -370,6 +381,8 @@ variable {Z : FiniteEtaleScheme c.pt.left} (i : Z ⟶ T.cover) [Mono i.hom.left]
 
 /-- A subobject `Z` of the cover underlying `T` to which the actions of all tuples restrict, with
 the restricted actions. -/
+-- By definition, its underlying cover is `Z` and the tuple `n` acts by `v n`. The proofs of its
+-- axioms and the lemmas on `restrictι` use this.
 private noncomputable def restrict : FrobeniusCover ha hc where
   cover := Z
   act :=
@@ -402,6 +415,7 @@ private theorem exists_comp_restrictι_eq (g : T' ⟶ T) (q : T'.cover ⟶ Z) (h
   have hqv (n) : (T'.act n).asHom ≫ q.hom.left = q.hom.left ≫ v n := by
     rw [← cancel_mono i.hom.left, Category.assoc, Category.assoc, hv, hq', g.comm,
       reassoc_of% hq']
+  -- The morphism underlying `restrictι i v hv` is `i` by definition.
   exact ⟨⟨q, hqv⟩, hom_ext hq⟩
 
 end Restrict
@@ -419,6 +433,7 @@ private theorem exists_mono_of_isClopen {W : Set T.cover.obj.left} (hW : IsClope
   have hU (n) : U ≤ (T.act n).asHom ⁻¹ᵁ U := (hWT n).ge
   have hv (n) := IsOpenImmersion.lift_fac i.hom.left (i.hom.left ≫ (T.act n).asHom)
     (range_clopenSubschemeι_hom_left_comp_subset U hW.isClosed (hU n))
+  -- The morphism underlying `restrictι i _ hv` is `i` by definition.
   exact ⟨_, restrictι i _ hv, inferInstance, range_clopenSubschemeι_hom_left U hW.isClosed,
     fun g hg ↦ exists_comp_restrictι_eq _ _ hv g _ (clopenSubschemeLift_ι U hW.isClosed g.hom hg)⟩
 
@@ -447,6 +462,9 @@ theorem forall_act_preimage_eq_iff [DecidableEq ι] {W : Set T.cover.obj.left} :
 tuples. -/
 theorem act_preimage_range (g : T ⟶ T') (n : ι → Multiplicative ℕ) :
     (T'.act n).asHom ⁻¹' Set.range g.hom.hom.left = Set.range g.hom.hom.left :=
+  -- `toEquivariant ha hc n` keeps the underlying morphism of `g`, and the endomorphism of
+  -- `(toEquivariant ha hc n).obj T'` is the action of `n`, by definition, see
+  -- `toEquivariant_map_hom` and `toEquivariant_obj_act`.
   Equivariant.act_preimage_range ((toEquivariant ha hc n).map g)
 
 variable (ha hc) in
@@ -515,7 +533,9 @@ theorem fiberFunctor_forget_comp_fiber {Ω : Type u} [Field Ω] [IsSepClosed Ω]
     have : IsIso ((pullback z).map α.hom) :=
       isIso_of_reflects_iso _ (equivOfIsSepClosed _).functor
     -- The points over which `α` is not an isomorphism form an open and closed subset stable under
-    -- the partial Frobenius maps. If it is nonempty, it is everything.
+    -- the partial Frobenius maps. If it is nonempty, it is everything. For its stability, `α` is
+    -- regarded as an equivariant morphism, with the same underlying morphism by definition, see
+    -- `toEquivariant_map_hom`.
     have : IsIso α.hom := isIso_of_forall_isIso_pullback_map_of_nonempty_imp α.hom
       (fun _ : Unit ↦ z) (fun h ↦ by
         rw [(Scheme.eq_empty_or_eq_univ_of_partialFrobeniusPi_preimage_eq_self ha hc

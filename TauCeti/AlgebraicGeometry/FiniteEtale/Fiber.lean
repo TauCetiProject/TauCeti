@@ -82,8 +82,9 @@ These compatibilities make the étale fundamental group functorial in the scheme
 ## Main results
 
 * `TauCeti.FiniteEtaleScheme.existsUnique_comp_π_eq` and
-  `TauCeti.FiniteEtaleScheme.existsUnique_ι_comp_eq`: limits and colimits of finite étale schemes
-  have their universal properties also for morphisms over a morphism of bases.
+  `TauCeti.FiniteEtaleScheme.existsUnique_ι_comp_eq`: limits of finite étale schemes which base
+  change along a morphism of bases `f` preserves, and all colimits, have their universal properties
+  also for morphisms over `f`.
 * `TauCeti.FiniteEtaleScheme.isIso_of_forall_isIso_pullback_map`: isomorphisms are detected on test
   schemes which meet every nonempty open and closed subset of the base.
 

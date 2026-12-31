@@ -53,18 +53,18 @@ universe u
 namespace CategoryTheory.Functor
 
 variable {S : Scheme.{u}} {C : Type*} [Category* C] (G : C ⥤ FiniteEtaleScheme S)
-  [G.ReflectsIsomorphisms] [HasFiniteCoproducts C] [PreservesFiniteCoproducts G]
 
-/-- If `G : C ⥤ FiniteEtaleScheme S` reflects isomorphisms and preserves finite coproducts, an
-object of `C` is initial if and only if its underlying scheme is empty. -/
-theorem nonempty_isInitial_iff_isEmpty_left (T : C) :
+/-- If `C` has an initial object and `G : C ⥤ FiniteEtaleScheme S` reflects isomorphisms and
+preserves initial objects, an object of `C` is initial if and only if its underlying scheme is
+empty. -/
+theorem nonempty_isInitial_iff_isEmpty_left [G.ReflectsIsomorphisms] [HasInitial C]
+    [PreservesColimitsOfShape (Discrete PEmpty.{1}) G] (T : C) :
     Nonempty (IsInitial T) ↔ IsEmpty (G.obj T).obj.left := by
   rw [← FiniteEtaleScheme.isInitial_iff_isEmpty]
   have : ReflectsColimitsOfShape (Discrete PEmpty.{1}) G :=
     reflectsColimitsOfShape_of_reflectsIsomorphisms
   exact ⟨fun ⟨h⟩ ↦ ⟨h.isInitialObj G T⟩, fun ⟨h⟩ ↦ ⟨h.isInitialOfObj G T⟩⟩
 
-omit [G.ReflectsIsomorphisms] [HasFiniteCoproducts C] [PreservesFiniteCoproducts G] in
 variable {G} in
 /-- The image of a morphism of `C` in the underlying scheme of its target is open and closed. -/
 private theorem isClopen_range {T T' : C} (g : T ⟶ T') :
@@ -88,13 +88,15 @@ structure LiftsClopens (p : ∀ T : C, Set (G.obj T).obj.left → Prop) : Prop w
 namespace LiftsClopens
 
 variable {G} {p : ∀ T : C, Set (G.obj T).obj.left → Prop} (h : G.LiftsClopens p)
-  [PreservesFiniteLimits G]
+  [G.ReflectsIsomorphisms]
 
 include h
 
 /-- If `G` lifts open and closed subsets with some property, every monomorphism of `C` is the
 inclusion of a direct summand. -/
-theorem exists_isColimit_binaryCofanMk_of_mono {Y T : C} (i : Y ⟶ T) [Mono i] :
+theorem exists_isColimit_binaryCofanMk_of_mono [HasBinaryCoproducts C]
+    [PreservesColimitsOfShape (Discrete WalkingPair) G] [G.PreservesMonomorphisms] {Y T : C}
+    (i : Y ⟶ T) [Mono i] :
     ∃ (Z : C) (u : Z ⟶ T), Nonempty (IsColimit (BinaryCofan.mk i u)) := by
   obtain ⟨Z, u, _, hu, -⟩ := h.exists_mono (isClopen_range i).compl (h.compl (h.range i))
   obtain ⟨hc⟩ := FiniteEtaleScheme.nonempty_isColimit_binaryCofanMk_of_isCompl_range (G.map i)
@@ -103,9 +105,11 @@ theorem exists_isColimit_binaryCofanMk_of_mono {Y T : C} (i : Y ⟶ T) [Mono i] 
     reflectsColimitsOfShape_of_reflectsIsomorphisms
   exact ⟨Z, u, ⟨isColimitOfReflects G ((isColimitMapCoconeBinaryCofanEquiv _ _ _).symm hc)⟩⟩
 
-/-- If `C` has finite limits and `G` lifts open and closed subsets with some property, the
-epimorphisms of `C` are the morphisms whose underlying morphism of schemes is surjective. -/
-theorem epi_iff_surjective [HasFiniteLimits C] {T T' : C} (g : T ⟶ T') :
+/-- If `C` has finite limits and finite coproducts, which `G` preserves, and `G` lifts open and
+closed subsets with some property, the epimorphisms of `C` are the morphisms whose underlying
+morphism of schemes is surjective. -/
+theorem epi_iff_surjective [HasFiniteCoproducts C] [PreservesFiniteCoproducts G]
+    [HasFiniteLimits C] [PreservesFiniteLimits G] {T T' : C} (g : T ⟶ T') :
     Epi g ↔ Surjective (G.map g).hom.left where
   mp _ := by
     -- The image of `g` is a direct summand through which `g` factors, so its inclusion `i` is an
@@ -122,12 +126,27 @@ theorem epi_iff_surjective [HasFiniteLimits C] {T T' : C} (g : T ⟶ T') :
       G.faithful_of_hasEqualizer_of_map_eq fun _ _ _ _ _ ↦ ⟨inferInstance, inferInstance⟩
     G.epi_of_epi_map (FiniteEtaleScheme.epi_of_surjective (G.map g))
 
+omit [G.ReflectsIsomorphisms] in
+/-- If `G` lifts open and closed subsets with some property, it preserves initial objects: the empty
+subset of an initial object is a subobject, to which the initial object maps. -/
+theorem preservesColimitsOfShape_pempty [HasInitial C] :
+    PreservesColimitsOfShape (Discrete PEmpty.{1}) G := by
+  have hp : p (⊥_ C) ∅ := by simpa using h.compl (h.range (𝟙 (⊥_ C)))
+  obtain ⟨Y, i, _, hi, -⟩ := h.exists_mono isClopen_empty hp
+  have : IsEmpty (G.obj Y).obj.left := Set.range_eq_empty_iff.mp hi
+  have : IsEmpty (G.obj (⊥_ C)).obj.left := Function.isEmpty (G.map (initial.to Y)).hom.left
+  have hI := (FiniteEtaleScheme.isInitial_iff_isEmpty (G.obj (⊥_ C))).mpr this
+  have := preservesInitial_of_iso G (hI.some.uniqueUpToIso initialIsInitial)
+  exact preservesColimitsOfShape_pempty_of_preservesInitial G
+
 /-- **Connected objects.** If `G` lifts open and closed subsets with the property `p`, an object of
 `C` is connected if and only if it is nonempty and its only open and closed subsets with `p` are the
 trivial ones. The underlying scheme need not be connected. -/
-theorem isConnected_iff (T : C) : PreGaloisCategory.IsConnected T ↔ Nonempty (G.obj T).obj.left ∧
-    ∀ W, IsClopen W → p T W → W = ∅ ∨ W = Set.univ where
+theorem isConnected_iff [HasInitial C] [G.PreservesMonomorphisms] (T : C) :
+    PreGaloisCategory.IsConnected T ↔ Nonempty (G.obj T).obj.left ∧
+      ∀ W, IsClopen W → p T W → W = ∅ ∨ W = Set.univ where
   mp hT := by
+    have := h.preservesColimitsOfShape_pempty
     refine ⟨not_isEmpty_iff.mp fun he ↦
       hT.notInitial ((G.nonempty_isInitial_iff_isEmpty_left T).mpr he).some,
       fun W hW hWp ↦ or_iff_not_imp_left.mpr fun hne ↦ ?_⟩
@@ -137,6 +156,7 @@ theorem isConnected_iff (T : C) : PreGaloisCategory.IsConnected T ↔ Nonempty (
       Set.range_eq_empty _
     exact (G.map i).hom.left.surjective.range_eq
   mpr := fun ⟨hne, hT⟩ ↦
+    have := h.preservesColimitsOfShape_pempty
     { notInitial h₀ :=
         not_isEmpty_iff.mpr hne ((G.nonempty_isInitial_iff_isEmpty_left T).mp ⟨h₀⟩)
       noTrivialComponent Y i _ hY := by
