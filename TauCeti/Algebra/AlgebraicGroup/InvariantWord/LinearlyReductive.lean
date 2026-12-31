@@ -245,9 +245,9 @@ private theorem baseChange_cocycleInvariantsMap_average (d : K ⊗[k] D) :
   apply evalUniversal_baseChange_injective φ hφ E'
   rw [evalUniversal_baseChange_average, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp,
     hcomp, LinearMap.baseChange_comp, LinearMap.comp_apply, evalUniversal_baseChange_average]
-  have h := (ComoduleAlgebra.toComoduleHom (Algebra.TensorProduct.map (AlgHom.id K K) r)
+  have h := ((Algebra.TensorProduct.map (AlgHom.id K K) r).toComoduleHom
     (ComoduleAlgebra.coact_scalarExtension_map K r hr)).map_coactComponent l d
-  rwa [ComoduleAlgebra.toComoduleHom_apply, ComoduleAlgebra.toComoduleHom_apply,
+  rwa [AlgHom.toComoduleHom_apply, AlgHom.toComoduleHom_apply,
     AlgHom.coe_tensorProduct_map_id (S := K)] at h
 
 end Restriction

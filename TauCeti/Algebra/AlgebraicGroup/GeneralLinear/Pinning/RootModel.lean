@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Pinning.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.SelfDual
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.TorusEmbedding
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.RootModel.PinnedAction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Adjoint
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.TwoWeylCocharacter
@@ -32,6 +32,9 @@ realize the dual based root datum as well: `GL_{n+1}` is a dual group of itself.
 
 ## Main results
 
+* `TauCeti.GeneralLinear.rootModel_simpleRootVector` and
+  `TauCeti.GeneralLinear.pointsMulEquiv_rootModel_torusPoints`: the simple root vectors are matrix
+  units, and the torus embedding is given by diagonal matrices.
 * `TauCeti.GeneralLinear.dualRootModel_characterEquiv_apply`: the dual realization takes a
   cocharacter `y : ℤ^{n+1}` of the diagonal torus to the character with the same coordinates.
 * `TauCeti.GeneralLinear.pointsMulEquiv_rootModel_cocharacterPoints`: the cocharacter with
@@ -49,7 +52,7 @@ public section
 
 noncomputable section
 
-open RootPairing WithConv
+open CategoryTheory RootPairing
 
 namespace TauCeti.GeneralLinear
 
@@ -83,12 +86,52 @@ def rootModel : (standardPinning R n).torus.RootModel (standardPinning R n).bore
 @[simp]
 theorem rootModel_characterEquiv : (rootModel R n).characterEquiv = .refl ℤ _ := (rfl)
 
+/-- The simple root vectors of the standard model of `GL_{n+1}` are the matrix units of the
+consecutive pairs of indices. -/
+theorem rootModel_simpleRootVector (i : (diagonalRootBase.{u} n).support) {j : Fin n}
+    (h : (i : DiagonalRootIndex.{u} (n + 1)) = diagonalSimpleRootIndex n j) :
+    (rootModel R n).simpleRootVector i = matrixUnitTangent j.castSucc j.succ := by
+  rw [SplitMaximalTorus.RootModel.simpleRootVector_eq_rootVector, ← standardPinning_rootVector]
+  congr 1
+  refine Subtype.ext ?_
+  dsimp only
+  rw [standardPinningSimpleRootEquiv_apply, rootModel_characterEquiv, LinearEquiv.refl_apply, h]
+
+/-- The torus embedding of the standard model of `GL_{n+1}` is the diagonal matrix of the values on
+the standard characters. -/
+theorem pointsMulEquiv_rootModel_torusPoints (A : Type*) [CommRing A] [Algebra R A]
+    (t : Multiplicative (ULift.{u} (Fin (n + 1)) →₀ ℤ) →* Aˣ) :
+    pointsMulEquiv (n + 1) ((rootModel R n).torusPoints t) =
+      Matrix.GeneralLinearGroup.diagonal fun i ↦ t (.ofAdd (Finsupp.single ⟨i⟩ 1)) := by
+  let f := (rootModel R n).torusPointsMulEquiv t
+  have hf : (rootModel R n).torusPoints t = diagonalTorusPoints f := by
+    rw [← mapPointsFunctor_diagonalTorusCoordinateMap_app (CommAlgCat.of R A) f,
+      CommHopfAlgCat.Hom.mapPointsFunctor_app_apply]
+    ext x
+    rw [SplitMaximalTorus.RootModel.torusPoints_apply]
+    -- The torus of the pinning occurs in the type of `f`, so it cannot be rewritten in place.
+    exact congrArg (fun π : coordinateHopfAlgebra R (n + 1) ⟶ _ ↦ f.ofConv (π.hom x))
+      ((congrArg SplitMaximalTorus.coordinateMap standardPinning_torus).trans
+        (splitMaximalTorus_coordinateMap R (n + 1)))
+  rw [hf, pointsMulEquiv_diagonalTorusPoints]
+  refine congrArg _ (funext fun i ↦ ?_)
+  rw [diagonalTorusCoordinates_apply, SplitTorus.pointsMulEquiv_eq_freeAbelianCharEquiv,
+    freeAbelianCharEquiv_apply, SplitMaximalTorus.RootModel.pointsMulEquiv_torusPointsMulEquiv,
+    rootModel_characterEquiv, LinearEquiv.refl_symm, LinearEquiv.refl_apply]
+
 /-- **`GL_{n+1}` is its own dual group**: over every ring with connected spectrum, the
 standard pinning of `GL_{n+1}` also realizes the dual of the diagonal based root datum. -/
 def dualRootModel : (standardPinning R n).torus.RootModel (standardPinning R n).borel
     (diagonalRootBase.{u} n).flip :=
   (rootModel R n).map (diagonalRootDatumEquivFlip (n + 1))
     (diagonalRootBase_map_diagonalRootDatumEquivFlip n)
+
+/-- The dual realization is the transport of the standard one along the self-duality of the
+diagonal based root datum. -/
+theorem dualRootModel_eq_map :
+    dualRootModel R n = (rootModel R n).map (diagonalRootDatumEquivFlip (n + 1))
+      (diagonalRootBase_map_diagonalRootDatumEquivFlip n) :=
+  (rfl)
 
 /-- The dual realization takes a cocharacter of the diagonal torus of `GL_{n+1}` to the character
 with the same coordinates. -/
@@ -107,32 +150,7 @@ theorem dualRootModel_characterEquiv_symm_apply (f : ULift.{u} (Fin (n + 1)) →
   rw [← dualRootModel_characterEquiv_apply R n ((dualRootModel R n).characterEquiv.symm f),
     LinearEquiv.apply_symm_apply]
 
-/-! ### Points of the torus and its cocharacters -/
-
-/-- The point of the diagonal torus of `GL_{n+1}` with character `t` is the diagonal matrix whose
-entries are the values of `t` at the coordinate characters. -/
-theorem pointsMulEquiv_rootModel_torusPoints {A : Type*} [CommRing A] [Algebra R A]
-    (t : Multiplicative (ULift.{u} (Fin (n + 1)) →₀ ℤ) →* Aˣ) :
-    pointsMulEquiv (n + 1) ((rootModel R n).torusPoints t) =
-      Matrix.GeneralLinearGroup.diagonal fun i ↦ t (.ofAdd (.single ⟨i⟩ 1)) := by
-  have h := mapPointsFunctor_diagonalTorusCoordinateMap_app (N := n + 1) (CommAlgCat.of R A)
-    ((rootModel R n).torusPointsMulEquiv t)
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
-  have h' : (rootModel R n).torusPoints t =
-      diagonalTorusPoints ((rootModel R n).torusPointsMulEquiv t) := by
-    have hc : (standardPinning R n).torus.coordinateMap =
-        diagonalTorusCoordinateMap (R := R) (N := n + 1) := by
-      rw [standardPinning_torus, splitMaximalTorus_coordinateMap]
-    rw [← h]
-    ext f
-    rw [SplitMaximalTorus.RootModel.torusPoints_apply, hc, ofConv_toConv, AlgHom.comp_apply,
-      BialgHom.coe_toAlgHom]
-  rw [h', pointsMulEquiv_diagonalTorusPoints]
-  refine congrArg _ (funext fun i ↦ ?_)
-  rw [diagonalTorusCoordinates_apply, SplitTorus.pointsMulEquiv_eq_freeAbelianCharEquiv,
-    freeAbelianCharEquiv_apply,
-    SplitMaximalTorus.RootModel.pointsMulEquiv_torusPointsMulEquiv, rootModel_characterEquiv,
-    LinearEquiv.refl_symm, LinearEquiv.refl_apply]
+/-! ### Cocharacters on points -/
 
 /-- The cocharacter of the diagonal torus of `GL_{n+1}` with coordinates `y` is
 `u ↦ diag(u ^ y₀, …, u ^ yₙ)`. -/

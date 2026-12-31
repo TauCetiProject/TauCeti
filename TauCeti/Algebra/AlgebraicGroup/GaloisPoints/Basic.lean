@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.FieldTheory.KrullTopology
-import TauCeti.Algebra.Algebra.Subalgebra.CodRestrictBase
 import TauCeti.FieldTheory.Galois.Restriction
-import Mathlib.FieldTheory.Galois.Infinite
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Invariant.Defs
@@ -228,12 +227,13 @@ theorem ofRational_injective : Function.Injective (ofRational k A L) :=
 a point is rational exactly when it is fixed by the Galois action. -/
 theorem mem_range_ofRational_iff [Algebra.IsInvariant k L (L ≃ₐ[k] L)] {x : GaloisPoints k A L} :
     x ∈ (ofRational k A L).range ↔ ∀ σ : L ≃ₐ[k] L, σ • x = x := by
-  simp only [smul_eq_self_iff, ← AlgHom.exists_ofId_comp_eq_iff]
-  refine ⟨?_, fun ⟨g, hg⟩ ↦ ⟨.toConv g, ?_⟩⟩
-  · rintro ⟨y, rfl⟩
-    exact ⟨y.ofConv, AlgHom.ext fun a ↦ (equiv_symm_ofRational_apply y a).symm⟩
-  · refine (equiv k A L).symm.injective (WithConv.ofConv_injective ?_)
-    exact hg ▸ AlgHom.ext fun a ↦ equiv_symm_ofRational_apply _ a
+  obtain ⟨t, rfl⟩ := (equiv k A L).surjective x
+  simp only [smul_equiv, EmbeddingLike.apply_eq_iff_eq]
+  refine Iff.trans ?_ (AlgHom.mem_mrange_mapValue_toAlgHom_iff k)
+  simp only [MonoidHom.mem_range, MonoidHom.mem_mrange, ofRational_apply,
+    EmbeddingLike.apply_eq_iff_eq]
+  -- `Algebra.ofId k L` is by definition the structure map of the tower `k → k → L`.
+  rfl
 
 variable (k A L) in
 /-- If `k` is the ring of invariants of `L`, for instance if `L/k` is a Galois extension of fields,
@@ -315,13 +315,13 @@ theorem exists_eq_inv_mul_mapValue_of_tower {K H L M : Type*} [Field K] [Semirin
       left_eq_mul] at h
   -- Because `c 1 = 1`, the point `b` is fixed by `Gal(M/L)`, so its values lie in `L`.
   obtain ⟨b, rfl⟩ : b ∈ MonoidHom.mrange (AlgHom.mapValue (H := H) ι) := by
-    refine (AlgHom.mem_mrange_mapValue_iff hι).2 fun x ↦ ?_
-    refine (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := L) _).2 fun γ ↦ ?_
+    refine (AlgHom.mem_mrange_mapValue_toAlgHom_iff L).2 fun γ ↦ ?_
     have h := hb (γ.restrictScalars K)
     have hγ : AlgEquiv.restrictNormalHom L (γ.restrictScalars K) = 1 :=
       (AlgEquiv.restrictNormal_eq_one_iff_algebraMap K L M _).2 γ.commutes
     rw [hγ, h₁, map_one, eq_comm, inv_mul_eq_one] at h
-    simpa using (DFunLike.congr_fun (congrArg ofConv h) x).symm
+    rw [← AlgEquiv.toAlgHom_restrictScalars]
+    exact h.symm
   refine ⟨b, fun γ ↦ AlgHom.mapValue_injective hι ?_⟩
   obtain ⟨γ, rfl⟩ := AlgEquiv.restrictNormalHom_surjective (F := K) (K₁ := L) (E := M) γ
   rw [hb, map_mul, map_inv, mapValue_toAlgHom_mapValue_restrictNormalHom]
