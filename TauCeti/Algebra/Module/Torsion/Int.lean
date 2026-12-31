@@ -12,7 +12,6 @@ public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import TauCeti.RingTheory.QuotSMulTop
 import Mathlib.Algebra.Field.ZMod
-import Mathlib.Data.ZMod.QuotientRing
 import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.Module.Torsion.Snake
 import TauCeti.RingTheory.Finiteness.Nakayama.Basic
