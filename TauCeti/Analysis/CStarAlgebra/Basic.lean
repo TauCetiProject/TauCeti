@@ -10,6 +10,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Algebra.Star.Unitary
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Analysis.Normed.Operator.Mul
+import TauCeti.Topology.Algebra.Module.Span
 
 /-!
 # Unit and unitary norms in C⋆-rings
@@ -42,6 +43,8 @@ is compact, are Mathlib's `CStarRing.norm_le_one_of_mem_unitary` and `isCompact_
   `E ↦ a * E * a` is `‖a‖ ^ 2` in a C⋆-ring.
 * `TauCeti.norm_star_mul_self_sub_one_le`: `‖star a * a - 1‖ ≤ ‖a - 1‖ * (2 + ‖a - 1‖)` in any
   seminormed ring with isometric star.
+* `TauCeti.eq_zero_of_mul_eq_zero_of_dense_span`: in a C⋆-ring, an element which annihilates a set
+  with dense span is zero.
 -/
 
 public section
@@ -64,6 +67,18 @@ theorem TauCeti.norm_star_mul_self_sub_one_le {A : Type*} [SeminormedRing A] [St
   calc _ ≤ ‖star (a - 1)‖ * ‖a - 1‖ + ‖star (a - 1)‖ + ‖a - 1‖ :=
         (norm_add₃_le).trans (by gcongr; exact norm_mul_le _ _)
     _ = ‖a - 1‖ * (2 + ‖a - 1‖) := by rw [norm_star]; ring
+
+/-- In a C⋆-ring, an element `a` with `a * s = 0` for all `s` in a set with dense span is zero. -/
+theorem TauCeti.eq_zero_of_mul_eq_zero_of_dense_span {R A : Type*} [Semiring R]
+    [NonUnitalNormedRing A] [StarRing A] [CStarRing A] [Module R A] [SMulCommClass R A A]
+    {S : Set A} (hS : Dense (Submodule.span R S : Set A)) {a : A} (h : ∀ s ∈ S, a * s = 0) :
+    a = 0 := by
+  have hc : Continuous (LinearMap.mulLeft R a) :=
+    (continuous_const_mul a).congr fun x ↦ (LinearMap.mulLeft_apply R a x).symm
+  have := hc.apply_mem_of_dense_span hS (p := ⊥) isClosed_singleton
+    (fun s hs ↦ by rw [LinearMap.mulLeft_apply, h s hs]; exact zero_mem _) (star a)
+  rw [LinearMap.mulLeft_apply, Submodule.mem_bot] at this
+  exact mul_star_self_eq_zero.1 this
 
 namespace CStarRing
 
