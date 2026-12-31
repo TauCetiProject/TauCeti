@@ -11,8 +11,9 @@ import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
 /-!
 # The discrete nodal norm of Lagrange functions
 
-The mesh-weighted sum of squared nodal values controls the squared `L²` norm. The proof
-integrates a pointwise bound over balls around the nodes and needs no bound on their overlap.
+For `0 < k`, the mesh-weighted sum of squared nodal values controls the squared `L²` norm
+with a constant depending only on the dimension and degree. The proof integrates a pointwise
+bound over balls around the nodes and needs no bound on their overlap.
 
 ## References
 
@@ -28,9 +29,10 @@ namespace TauCeti.SimplicialMesh
 
 variable {d k : ℕ} (M : SimplicialMesh d)
 
-/-- The squared continuous `L²` norm is controlled by the mesh-weighted nodal sum, without
-shape regularity or quasi-uniformity. For linear elements only the unit ball volume enters
-the constant (Brenner and Scott, Lemma 6.2.7). -/
+/-- For `0 < k`, the squared continuous `L²` norm is bounded by the mesh-weighted nodal sum
+times a constant depending only on the dimension and degree, without shape regularity or
+quasi-uniformity. For linear elements the constant is the volume of the unit ball
+(Brenner and Scott, Lemma 6.2.7). -/
 theorem norm_value_lagrangeEquivW1p_sq_le (hk : 0 < k) (v : M.lagrangeSpace k) :
     ‖W1p.value (M.lagrangeEquivW1p k 2 v).val‖ ^ 2 ≤
       M.meshSize ^ d * (volume.real (ball (0 : EuclideanSpace ℝ (Fin d)) 1) *

@@ -41,6 +41,8 @@ nontrivial cyclic group, as for a normalized `ℤᵐ⁰`-valuation.
 * `Irreducible.valuation_algebraMap_lt_one_iff_dvd` and
   `Irreducible.valuation_algebraMap_eq_one_iff_not_dvd`: for a uniformiser `ϖ`, `v r < 1` exactly
   when `ϖ ∣ r`, and `v r = 1` exactly when `ϖ ∤ r`.
+* `TauCeti.IsDiscreteValuationRing.maximalIdeal_valuation_isEquiv_of_eq_integer`: the valuation of
+  a discrete valuation ring that is the valuation ring of `v` is equivalent to `v`.
 * `TauCeti.isEquiv_comap_valuation_maximalIdeal_of_isLocalHom`: a discrete valuation ring
   dominating the valuation ring of `K` restricts to the valuation class of `K`.
 * `Valuation.valuationSubring_isDiscreteValuationRing_of_surjective`: for a surjective valuation
@@ -90,6 +92,20 @@ theorem intValuation_le_intValuation_iff_dvd (x y : R) :
   · exact (intValuation_lt_one_iff_mem _ a).mpr ((IsLocalRing.mem_maximalIdeal a).mpr ha)
   · by_contra h
     exact intValuation_ne_zero _ a h ha
+
+variable {K} in
+/-- The adic valuation of a discrete valuation ring `S` that is the valuation ring of `v` is
+equivalent to `v`. This is `IsDiscreteValuationRing.maximalIdeal_valuation_isEquiv` for a
+valuation ring given as a `Subring`, such as `Valuation.integer`. -/
+theorem maximalIdeal_valuation_isEquiv_of_eq_integer {Γ₀ : Type*}
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀} {S : Subring K} (h : S = v.integer)
+    [_root_.IsDiscreteValuationRing S] [IsFractionRing S K] :
+    ((_root_.IsDiscreteValuationRing.maximalIdeal S).valuation K).IsEquiv v :=
+  Valuation.isEquiv_of_val_le_one fun {x} ↦ by
+    rw [← v.mem_integer_iff, ← h]
+    refine ⟨fun hx ↦ ?_, fun hx ↦ valuation_le_one _ (⟨x, hx⟩ : S)⟩
+    obtain ⟨r, rfl⟩ := _root_.IsDiscreteValuationRing.exists_lift_of_le_one hx
+    exact r.property
 
 end TauCeti.IsDiscreteValuationRing
 

@@ -10,8 +10,10 @@ public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.RepresentationTheory.Semisimple
 public import Mathlib.RepresentationTheory.Submodule
 public import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
+public import TauCeti.RepresentationTheory.Continuous.Irreducible
 public import TauCeti.RepresentationTheory.Continuous.Unitary.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.Analysis.InnerProductSpace.Adjoint.Contraction
 import TauCeti.RepresentationTheory.Continuous.Transport
 
 /-!
@@ -24,7 +26,8 @@ that every action operator preserves the inner product.
 
 For the subspace of fixed vectors, its orthogonal complement is invariant even for a unitary
 *monoid* representation; `IsUnitary.invariantsOrthogonal` is the resulting representation,
-which has no nonzero invariant vectors.
+which has no nonzero invariant vectors. For a monoid acting by contractions of a Hilbert space the
+same complement is the closed span of the vectors `ρ g v - v`.
 
 Invariance of a submodule is Mathlib's `Representation.invtSubmodule`, the sublattice of submodules
 invariant under every action operator, and semisimplicity is Mathlib's
@@ -45,6 +48,9 @@ complemented.
 
 ## Main results
 
+* `ContRepresentation.orthogonal_invariants_eq_topologicalClosure`: for a representation of a
+  monoid by contractions of a Hilbert space, the orthogonal complement of the invariant vectors is
+  the closed span of the ranges of the operators `ρ g - 1`.
 * `ContRepresentation.IsUnitary.isUnitary_quotient`: for a unitary group representation and an
   invariant `W` with `W.HasOrthogonalProjection`, the native descended action is unitary for the
   canonical quotient inner product.
@@ -65,6 +71,9 @@ complemented.
   admitting an orthogonal projection is complemented by its orthogonal complement.
 * `ContRepresentation.IsUnitary.sup_orthogonalSubrepresentation_inf`: a subrepresentation
   together with its orthogonal complement inside a larger one recovers the larger one.
+* `ContRepresentation.IsUnitary.isTopologicallyIrreducible_topologicalClosure_span`: the closed
+  span of the orbit of `w ≠ 0` is topologically irreducible if each of its closed invariant
+  subspaces contains `w` or is orthogonal to `w`.
 * `ContRepresentation.IsUnitary.starProjection_apply_comm`: the orthogonal projection onto
   an invariant subspace commutes with the action.
 * `ContRepresentation.IsUnitary.isSemisimpleRepresentation` and
@@ -79,12 +88,14 @@ unitary representation of the monoid `ℕ` on `ℓ²` for which the orthogonal c
 invariant subspace need not be invariant. What the proof uses is that the action of `g⁻¹` carries
 the invariant subspace back into itself.
 
-Nothing here assumes `V` complete. Mathlib's `ContinuousLinearMap.orthogonal_mem_invtSubmodule`
-draws the same conclusion for a single operator `T`, from invariance under `T.adjoint`, but
-`ContinuousLinearMap.adjoint` is available only on a complete space, so that route would force
-`[CompleteSpace V]` on every statement below. Instead `IsUnitary.inner_map_right` moves the action
-across the inner product by inverting the group element, which needs no completeness. Mathlib keeps
-a completeness-free counterpart of the same result for symmetric operators, namely
+Only `orthogonal_invariants_eq_topologicalClosure` assumes `V` complete: it is about contractions,
+and its proof uses their adjoints. For the unitary representations in the rest of the file,
+Mathlib's `ContinuousLinearMap.orthogonal_mem_invtSubmodule` draws the same conclusion for a single
+operator `T`, from invariance under `T.adjoint`, but `ContinuousLinearMap.adjoint` is available only
+on a complete space, so that route would force `[CompleteSpace V]` on every statement about them.
+Instead `IsUnitary.inner_map_right` moves the action across the inner product by inverting the group
+element, which needs no completeness. Mathlib keeps a completeness-free counterpart of the same
+result for symmetric operators, namely
 `LinearMap.IsSymmetric.orthogonalComplement_mem_invtSubmodule`.
 
 Complementation of a single subrepresentation asks only for an orthogonal projection onto it. The
@@ -96,7 +107,9 @@ direct sum but not as an algebraic one.
 ## References
 
 The mathematical development follows Daniel
-Bump, *Lie Groups*, second edition, Chapter 2.
+Bump, *Lie Groups*, second edition, Chapter 2. The description of the complement of the invariant
+vectors for contractions is von Neumann's, as in Mathlib's
+`Mathlib/Analysis/InnerProductSpace/MeanErgodic.lean`.
 -/
 
 public section
@@ -110,6 +123,19 @@ namespace ContRepresentation
 section Monoid
 
 variable {𝕜 G V : Type*} [RCLike 𝕜] [Monoid G] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
+
+/-- **The complement of the invariant vectors.** For a representation `ρ` of a monoid by
+contractions of a Hilbert space, the orthogonal complement of the invariant vectors is the closed
+span of the ranges of the operators `ρ g - 1`. -/
+theorem orthogonal_invariants_eq_topologicalClosure [CompleteSpace V]
+    (ρ : ContRepresentation 𝕜 G V) (hρ : ∀ g, ‖ρ g‖ ≤ 1) :
+    ρ.invariantsᗮ = (⨆ g, (ρ g - 1).range).topologicalClosure := by
+  rw [← Submodule.orthogonal_orthogonal_eq_closure, ← Submodule.iInf_orthogonal]
+  congr 1
+  ext x
+  simp only [Submodule.mem_iInf, ContinuousLinearMap.orthogonal_range_sub_one (hρ _),
+    mem_invariants, LinearMap.mem_eqLocus]
+  simp
 
 namespace IsUnitary
 
@@ -286,6 +312,38 @@ theorem isUnitary_quotient (hπ : IsUnitary π) (hW : ∀ g, ∀ v ∈ W, π g v
     (hπ.quotientEquivOrthogonal hW).symm.toContIntertwiningMap.isIntertwining g v
 
 end Quotient
+
+section Irreducible
+
+/-- Let `w ≠ 0`. If every closed invariant subspace `U` of the closed span `V` of the orbit of `w`
+contains `w` or is orthogonal to `w`, then `V` is topologically irreducible. -/
+theorem isTopologicallyIrreducible_topologicalClosure_span (hπ : IsUnitary π) {w : V} (hw : w ≠ 0)
+    (h : ∀ U : Submodule 𝕜 V, IsClosed (U : Set V) → (∀ g, ∀ v ∈ U, π g v ∈ U) →
+      U ≤ (Submodule.span 𝕜 (Set.range fun g ↦ π g w)).topologicalClosure → w ∈ U ∨ w ∈ Uᗮ) :
+    (π.subrepresentation (Submodule.span 𝕜 (Set.range fun g ↦ π g w)).topologicalClosure
+      (π.apply_mem_topologicalClosure_span_range w)).IsTopologicallyIrreducible := by
+  set S := (Submodule.span 𝕜 (Set.range fun g ↦ π g w)).topologicalClosure
+  have hwS : w ∈ S := Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨1, by simp⟩)
+  have hSc : IsClosed (S : Set V) := Submodule.isClosed_topologicalClosure _
+  refine (isTopologicallyIrreducible_iff_forall_closed_invariant _).2
+    ⟨⟨⟨w, hwS⟩, 0, by simpa [Subtype.ext_iff] using hw⟩, fun U' hU'c hU' ↦ ?_⟩
+  let U : Submodule 𝕜 V := U'.map S.subtype
+  have hUc : IsClosed (U : Set V) := hSc.isClosedEmbedding_subtypeVal.isClosedMap _ hU'c
+  have hU : ∀ g, ∀ v ∈ U, π g v ∈ U := by
+    rintro g _ ⟨v, hv, rfl⟩
+    exact ⟨_, hU' g v hv, by simp⟩
+  have hUS : U ≤ S := Submodule.map_subtype_le _ _
+  rcases h U hUc hU hUS with hwU | hwU
+  · refine .inr (eq_top_iff.2 fun v _ ↦ ?_)
+    obtain ⟨v', hv', hvv'⟩ := topologicalClosure_span_range_le hUc hU hwU v.property
+    rwa [← Subtype.ext hvv']
+  · -- The orthogonal complement of `U` contains `w`, hence `S`, hence `U` itself.
+    have hle : U ≤ Uᗮ := hUS.trans
+      (topologicalClosure_span_range_le U.isClosed_orthogonal (hπ.apply_mem_orthogonal hU) hwU)
+    exact .inl ((Submodule.map_injective_of_injective S.injective_subtype).eq_iff.1
+      ((Submodule.isOrtho_self.1 hle).trans (Submodule.map_bot _).symm))
+
+end Irreducible
 
 section Projection
 

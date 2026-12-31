@@ -92,8 +92,9 @@ theorem add_sub_mem_numbers (h : F.IsRoundToNearest rnd) (ha : a ∈ F.numbers)
   refine (mem_numbers_iff_exists_int_mul_quantum heΩ).2 ⟨m + n - k, ?_⟩
   rw [Int.cast_sub, Int.cast_add, sub_mul, add_mul, ← hm, ← hn, ← hk, he]
 
--- When the sum saturates, subtracting b from the endpoint leaves at most |a|.
-private theorem abs_sub_le_of_maxFinite_le (h : F.IsRoundToNearest rnd) (hb : b ∈ F.numbers)
+/-- When the sum saturates, subtracting the second summand from the endpoint leaves at most the
+magnitude of the first. -/
+theorem abs_round_add_sub_le_of_maxFinite_le (h : F.IsRoundToNearest rnd) (hb : b ∈ F.numbers)
     (hΩ : F.maxFinite ≤ |a + b|) : |rnd (a + b) - b| ≤ |a| := by
   rcases le_abs.mp hΩ with hp | hn
   · rw [h.eq_maxFinite_of_le hp, abs_of_nonneg (sub_nonneg.mpr (F.isGreatest_numbers.2 hb))]
@@ -137,7 +138,7 @@ theorem exponents_of_round_add_sub_not_mem_numbers (h : F.IsRoundToNearest rnd)
       rintro rfl
       exact hs (by simpa)
     have ea := exponent_le_emax_of_abs_le_maxFinite ha0 (F.abs_le_maxFinite ha)
-    have := exponent_mono (F := F) hd0 (h.abs_sub_le_of_maxFinite_le hb hΩ)
+    have := exponent_mono (F := F) hd0 (h.abs_round_add_sub_le_of_maxFinite_le hb hΩ)
     refine ⟨?_, ?_, ?_, fun he ↦ False.elim ?_⟩ <;> omega
 
 end IsRoundToNearest

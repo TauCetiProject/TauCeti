@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Map
 public import Mathlib.Data.Set.Finite.Lattice
 public import Mathlib.Order.DirectedInverseSystem
 
@@ -13,9 +14,10 @@ public import Mathlib.Order.DirectedInverseSystem
 
 Let `(Aᵢ, tᵢⱼ)` be a directed system of types over a directed preorder `ι`, and let `φᵢ : Aᵢ → L`
 be compatible maps (`φⱼ ∘ tᵢⱼ = φᵢ`). The colimit conditions are stated as hypotheses rather than
-for a particular construction, and only the underlying functions are used, so the results apply
-to Mathlib's `Ring.DirectLimit` with its canonical maps as well as to any other cocone of rings,
-modules or sets with these properties.
+for a particular construction. The results on lifting and comparing elements use only the
+underlying functions, so they apply to Mathlib's `Ring.DirectLimit` with its canonical maps as well
+as to any other cocone of rings, modules or sets with these properties. The results on subgroups at
+the end need groups and homomorphisms.
 
 If every element of `L` comes from some stage, then finitely many elements of `L` come from a
 common stage (`TauCeti.DirectLimit.exists_lift`), and finitely many images of elements of
@@ -25,6 +27,12 @@ same image in `L` become equal at a later stage, then two pairs of elements of t
 the same images in `L` become equal at a common later stage
 (`TauCeti.DirectLimit.exists_eq_eq_of_eq_eq`).
 
+For a directed system of groups with compatible homomorphisms `φᵢ : Gᵢ → K` and subgroups
+`Hᵢ ≤ Gᵢ` preserved by the transition maps, the supremum of the subgroups `φᵢ(Hᵢ)` of `K` is their
+union (`TauCeti.DirectLimit.mem_iSup_map_iff`). When two elements of a stage with the same image in
+`K` become equal at a later stage, `φᵢ(g)` lies in it exactly when `g` is mapped into some later
+`Hⱼ` (`TauCeti.DirectLimit.map_mem_iSup_map_iff`).
+
 ## Main results
 
 * `TauCeti.DirectLimit.exists_lift`: finitely many elements of the colimit lift to a common stage.
@@ -32,6 +40,8 @@ the same images in `L` become equal at a common later stage
   of subsets `Sᵢ ⊆ Aᵢ` lift into a common `Sⱼ`.
 * `TauCeti.DirectLimit.exists_eq_eq_of_eq_eq`: two pairs of elements with the same images in the
   colimit become equal at a common later stage.
+* `TauCeti.DirectLimit.mem_iSup_map_iff`, `TauCeti.DirectLimit.map_mem_iSup_map_iff`: membership in
+  the supremum of the images of a compatible family of subgroups.
 -/
 
 public section
@@ -89,5 +99,40 @@ theorem exists_eq_eq_of_eq_eq [DirectedSystem A fun i j h ↦ t i j h]
   · have := congrArg (t l' m hl'm) hbl'
     simp only [DirectedSystem.map_map (f := fun i j h ↦ t i j h)] at this
     exact this
+
+section Subgroup
+
+variable {G : ι → Type*} [∀ i, Group (G i)] {t : ∀ i j, i ≤ j → G i →* G j} {K : Type*} [Group K]
+  {φ : ∀ i, G i →* K} {H : ∀ i, Subgroup (G i)}
+
+/-- For a family of subgroups `Hᵢ` of a directed system of groups which is preserved by the
+transition maps, an element lies in the supremum of the images of the `Hᵢ` under compatible
+homomorphisms exactly when it is the image of an element of some `Hᵢ`. -/
+theorem mem_iSup_map_iff [Nonempty ι] (hφt : ∀ i j (h : i ≤ j), (φ j).comp (t i j h) = φ i)
+    (hH : ∀ i j (h : i ≤ j), (H i).map (t i j h) ≤ H j) {x : K} :
+    x ∈ ⨆ i, (H i).map (φ i) ↔ ∃ i, ∃ g ∈ H i, φ i g = x := by
+  have hmono : Monotone fun i ↦ (H i).map (φ i) := fun i j h ↦ by
+    simpa only [Subgroup.map_map, hφt] using Subgroup.map_mono (f := φ j) (hH i j h)
+  simp only [Subgroup.mem_iSup_of_directed hmono.directed_le, Subgroup.mem_map]
+
+/-- For a family of subgroups `Hᵢ` of a directed system of groups which is preserved by the
+transition maps, the image of `g ∈ Gᵢ` under compatible homomorphisms lies in the supremum of the
+images of the `Hᵢ` exactly when some transition map sends `g` into the family. The homomorphisms
+need not be injective: it is enough that two elements of a stage with the same image become equal at
+a later stage, as in a direct limit. -/
+theorem map_mem_iSup_map_iff [DirectedSystem G fun i j h ↦ t i j h]
+    (hφt : ∀ i j (h : i ≤ j), (φ j).comp (t i j h) = φ i)
+    (hker : ∀ i (a b : G i), φ i a = φ i b → ∃ j, ∃ h : i ≤ j, t i j h a = t i j h b)
+    (hH : ∀ i j (h : i ≤ j), (H i).map (t i j h) ≤ H j) {i : ι} {g : G i} :
+    φ i g ∈ ⨆ j, (H j).map (φ j) ↔ ∃ j, ∃ h : i ≤ j, t i j h g ∈ H j := by
+  have : Nonempty ι := ⟨i⟩
+  have ht (i j : ι) (h : i ≤ j) (g : G i) : φ j (t i j h g) = φ i g :=
+    DFunLike.congr_fun (hφt i j h) g
+  rw [mem_iSup_map_iff hφt hH]
+  refine ⟨fun ⟨k, g', hg', hgg'⟩ ↦ ?_, fun ⟨j, h, hg⟩ ↦ ⟨j, _, hg, ht i j h g⟩⟩
+  obtain ⟨j, hkj, hij, hj, -⟩ := exists_eq_eq_of_eq_eq ht hker hgg' hgg'
+  exact ⟨j, hij, hj ▸ hH k j hkj ⟨g', hg', rfl⟩⟩
+
+end Subgroup
 
 end TauCeti.DirectLimit

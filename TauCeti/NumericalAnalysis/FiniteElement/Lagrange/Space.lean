@@ -9,6 +9,8 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Element
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.NumericalAnalysis.FiniteElement.BoundaryFacet
 
 /-!
 # Global Lagrange finite element spaces
@@ -22,6 +24,9 @@ mesh domain (`TauCeti.SimplicialMesh.eq_of_ae_eq_of_mem_lagrangeSpace`). A polyn
 most `k`, cut off outside the mesh region, is a Lagrange function
 (`TauCeti.SimplicialMesh.lagrangeOfPolynomial`).
 
+Refining a mesh enlarges its Lagrange spaces
+(`TauCeti.SimplicialMesh.lagrangeSpace_le_of_closedInterior_subset`).
+
 For positive degree the global degrees of freedom are evaluations at the union of all local
 Lagrange nodes. The local interpolants of common nodal data agree on cell intersections by
 face unisolvence and conformity. Consequently the global Lagrange element, the Ciarlet element
@@ -33,6 +38,11 @@ A function of pairs of points defines a Lagrange function of degree two through 
 barycentric coordinates of the cells (`TauCeti.SimplicialMesh.exists_mem_lagrangeSpace_two_eq_sum`).
 It vanishes on the frontier of the mesh region if the given function vanishes on the edges contained
 in the frontier (`TauCeti.SimplicialMesh.eqOn_zero_frontier_of_eq_sum`).
+
+At degree one the global nodes are the vertices of the cells. On a cell a continuous piecewise
+linear function is the affine interpolant of its vertex values
+(`TauCeti.SimplicialMesh.eq_sum_mul_coord_of_mem_lagrangeSpace_one`), so such functions are ordered
+by their vertex values (`TauCeti.SimplicialMesh.le_of_forall_points_le`).
 
 ## References
 
@@ -46,7 +56,8 @@ public section
 
 noncomputable section
 
-open Set Module
+open MeasureTheory Set Module
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -88,6 +99,17 @@ theorem lagrangeSpace_mono : Monotone M.lagrangeSpace := fun _ _ h _ hf ↦
   (M.mem_lagrangeSpace_iff).2 ⟨((M.mem_lagrangeSpace_iff).1 hf).1, fun i ↦
     (((M.mem_lagrangeSpace_iff).1 hf).2 i).imp fun _ hq ↦ ⟨polynomialsDegLE_mono _ h hq.1, hq.2⟩⟩
 
+/-- **Lagrange spaces on nested meshes.** If every closed cell of `M'` lies in a closed cell of `M`
+and the region of `M` lies in that of `M'`, then the Lagrange space of `M` is contained in that of
+`M'`. -/
+theorem lagrangeSpace_le_of_closedInterior_subset {M M' : SimplicialMesh d}
+    (hdom : M.domain ⊆ M'.domain)
+    (h : ∀ i, ∃ j, (M'.cell i).closedInterior ⊆ (M.cell j).closedInterior) :
+    M.lagrangeSpace k ≤ M'.lagrangeSpace k := fun _ hf ↦
+  (M'.mem_lagrangeSpace_iff).2 ⟨((M.mem_lagrangeSpace_iff).1 hf).1.mono (compl_subset_compl.2 hdom),
+    fun i ↦ (h i).elim fun j hj ↦
+      (((M.mem_lagrangeSpace_iff).1 hf).2 j).imp fun _ hq ↦ ⟨hq.1, hq.2.mono hj⟩⟩
+
 /-- Every piecewise polynomial function is continuous on the mesh region, including its
 boundary. -/
 theorem continuousOn_of_mem_lagrangeSpace {f : EuclideanSpace ℝ (Fin d) → ℝ}
@@ -98,6 +120,15 @@ theorem continuousOn_of_mem_lagrangeSpace {f : EuclideanSpace ℝ (Fin d) → �
   intro i
   obtain ⟨q, hq, heq⟩ := ((M.mem_lagrangeSpace_iff).mp hf).2 i
   exact (contDiff_of_mem_polynomialsDegLE (n := 0) hq).continuous.continuousOn.congr heq
+
+/-- A Lagrange function is in every `Lᵖ` of each closed cell. -/
+theorem memLp_closedInterior_of_mem_lagrangeSpace {f : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hf : f ∈ M.lagrangeSpace k) (i : Fin M.numCells) (p : ℝ≥0∞) :
+    MemLp f p (volume.restrict (M.cell i).closedInterior) :=
+  ((M.continuousOn_of_mem_lagrangeSpace k hf).mono
+    (M.closedInterior_subset_domain i)).memLp_restrict_of_subset_isCompact
+      (M.cell i).isCompact_closedInterior (M.cell i).isClosed_closedInterior.measurableSet
+      Subset.rfl p
 
 /-- Every cell of a Lagrange function has a unique polynomial extension of degree at most
 `k` to the ambient space. -/
@@ -155,8 +186,9 @@ theorem exists_abs_le_abs_vertex (v : M.lagrangeSpace 1) {i : Fin M.numCells}
   simpa only [Function.comp_apply, Real.norm_eq_abs] using ha
 
 variable {k} in
-/-- A value on a closed cell is bounded by a nodal value times a constant depending only
-on the dimension and degree. For linear elements the constant is one. -/
+/-- On a closed cell, the absolute value of a Lagrange function of positive degree is bounded
+by a constant times its absolute value at some node of the cell. The constant depends only on
+the dimension and degree and equals one for linear elements. -/
 theorem exists_abs_le_mul_abs_node (hk : 0 < k) (v : M.lagrangeSpace k) {i : Fin M.numCells}
     {x : EuclideanSpace ℝ (Fin d)} (hx : x ∈ (M.cell i).closedInterior) :
     ∃ α, |v.val x| ≤ (if k = 1 then 1 else Fintype.card (LatticeIndex d k) * (k : ℝ) ^ k) *
@@ -173,17 +205,10 @@ theorem exists_abs_le_mul_abs_node (hk : 0 < k) (v : M.lagrangeSpace k) {i : Fin
   obtain ⟨α, -, hα⟩ := Finset.exists_max_image Finset.univ
     (fun β ↦ |v.val (K.node k β)|) Finset.univ_nonempty
   refine ⟨α, ?_⟩
-  have hspan := K.affineSpan_eq_top finrank_euclideanSpace_fin
-  have hp : K.IsLagrangeInterpolant k v.val (M.cellPolynomial k i v).val :=
-    K.isLagrangeInterpolant_iff.mpr ⟨Submodule.coe_mem _, fun β ↦
-      (M.eqOn_cellPolynomial k v i (K.node_mem_closedInterior hk β)).symm⟩
-  rw [ite_eq_right h, M.eqOn_cellPolynomial k v i hx, hp.eq_sum_smul_lagrangeBasis hspan,
-    Finset.sum_apply, mul_assoc, mul_comm ((k : ℝ) ^ k)]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-  rw [← Finset.card_univ, ← nsmul_eq_mul]
-  refine Finset.sum_le_card_nsmul _ _ _ fun β hβ ↦ ?_
-  rw [Pi.smul_apply, smul_eq_mul, abs_mul]
-  exact mul_le_mul (hα β hβ) (K.abs_lagrangeBasis_le hspan β hx) (abs_nonneg _) (abs_nonneg _)
+  rw [ite_eq_right h, M.eqOn_cellPolynomial k v i hx]
+  refine K.abs_le_of_forall_abs_node_le (M.cellPolynomial k i v).property (fun β ↦ ?_) hx
+  rw [← M.eqOn_cellPolynomial k v i (K.node_mem_closedInterior hk β)]
+  exact hα β (Finset.mem_univ β)
 
 /-- The cell polynomial is characterized by agreement on the closed cell. -/
 theorem cellPolynomial_eq_iff (f : M.lagrangeSpace k) (i : Fin M.numCells)
@@ -288,6 +313,21 @@ theorem globalNodes_subset_domain (hk : 0 < k) : M.globalNodes k ⊆ M.domain :=
   intro x hx
   obtain ⟨i, α, rfl⟩ := (M.mem_globalNodes k).mp hx
   exact M.closedInterior_subset_domain i ((M.cell i).node_mem_closedInterior hk α)
+
+variable {k} in
+/-- On a mesh with at most one cell, all nodes of degrees one through the dimension
+lie on the boundary. An interior node needs a positive weight at every vertex. -/
+theorem globalNodes_subset_frontier_of_subsingleton [Subsingleton (Fin M.numCells)]
+    (hk : 0 < k) (hkd : k ≤ d) : M.globalNodes k ⊆ frontier M.domain := by
+  have : NeZero d := ⟨by omega⟩
+  intro x hx
+  obtain ⟨i, α, rfl⟩ := (M.mem_globalNodes k).mp hx
+  obtain ⟨j, -, hj⟩ := Finset.exists_lt_of_sum_lt (s := Finset.univ)
+    (f := α.val) (g := fun _ ↦ 1) (by simpa [α.sum_eq] using Nat.lt_succ_of_le hkd)
+  have hb : M.IsBoundaryFacet i j :=
+    M.isBoundaryFacet_iff.mpr fun i' hne ↦ (hne (Subsingleton.elim i' i)).elim
+  exact hb.closedInterior_subset_frontier
+    (((M.cell i).node_mem_closedInterior_faceOpposite_iff hk α j).mpr (Nat.lt_one_iff.mp hj))
 
 /-- At positive degree, the local node sets of two cells coincide on their common closed-cell
 intersection. -/
@@ -605,6 +645,44 @@ theorem finrank_lagrangeSpace (hk : 0 < k) :
   rw [← lagrangeGlobalElement_P,
     (CiarletElement.dofEquiv (M.isUnisolvent_lagrangeGlobalElement k hk)).finrank_eq,
     Module.finrank_fintype_fun_eq_card, Nat.card_eq_fintype_card]
+
+/-! ### Piecewise linear functions and their vertex values -/
+
+/-- Every vertex of a cell is a global node of degree one. -/
+theorem points_mem_globalNodes_one (i : Fin M.numCells) (a : Fin (d + 1)) :
+    (M.cell i).points a ∈ M.globalNodes 1 :=
+  M.range_node_subset_globalNodes 1 i ((M.cell i).range_node_one ▸ mem_range_self a)
+
+/-- On every closed cell, a continuous piecewise linear function `v` is the affine interpolant
+`∑ₐ v(vₐ) λₐ` of its values at the vertices `vₐ` of the cell. -/
+theorem eq_sum_mul_coord_of_mem_lagrangeSpace_one {v : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hv : v ∈ M.lagrangeSpace 1) {i : Fin M.numCells} {x : EuclideanSpace ℝ (Fin d)}
+    (hx : x ∈ (M.cell i).closedInterior) :
+    v x = ∑ a, v ((M.cell i).points a) *
+      ((M.cell i).affineBasis (M.affineSpan_cell_eq_top i)).coord a x := by
+  obtain ⟨q, hq, hqe⟩ := (M.mem_lagrangeSpace_iff.1 hv).2 i
+  have hqv : (M.cell i).IsLagrangeInterpolant 1 v q :=
+    (M.cell i).isLagrangeInterpolant_iff.2
+      ⟨hq, fun α ↦ (hqe ((M.cell i).node_mem_closedInterior one_pos α)).symm⟩
+  rw [hqe hx, ((M.cell i).existsUnique_isLagrangeInterpolant (M.affineSpan_cell_eq_top i) v).unique
+    hqv ((M.cell i).isLagrangeInterpolant_one (M.affineSpan_cell_eq_top i) v)]
+
+/-- **Piecewise linear functions are ordered by their vertex values**: a continuous piecewise linear
+function that is at most another one at the vertices of the mesh is at most the other one
+everywhere. -/
+theorem le_of_forall_points_le {v w : EuclideanSpace ℝ (Fin d) → ℝ} (hv : v ∈ M.lagrangeSpace 1)
+    (hw : w ∈ M.lagrangeSpace 1)
+    (h : ∀ i a, v ((M.cell i).points a) ≤ w ((M.cell i).points a)) : v ≤ w := by
+  intro x
+  by_cases hx : x ∈ M.domain
+  swap
+  · exact ((M.mem_lagrangeSpace_iff.1 hv).1 hx).trans_le
+      ((M.mem_lagrangeSpace_iff.1 hw).1 hx).ge
+  obtain ⟨i, hi⟩ := M.mem_domain.1 hx
+  rw [M.eq_sum_mul_coord_of_mem_lagrangeSpace_one hv hi,
+    M.eq_sum_mul_coord_of_mem_lagrangeSpace_one hw hi]
+  exact Finset.sum_le_sum fun a _ ↦ mul_le_mul_of_nonneg_right (h i a)
+    (((M.cell i).mem_closedInterior_iff_coord_nonneg (M.affineSpan_cell_eq_top i)).1 hi a)
 
 end SimplicialMesh
 

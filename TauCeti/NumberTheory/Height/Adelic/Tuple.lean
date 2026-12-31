@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Height.Local.Tuple
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Place
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Place.Basic
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
@@ -44,6 +45,8 @@ points.
   height.
 * `TauCeti.GlobalNumberFields.adelicTupleHeight_le_mul`: a bound for the height from bounds for its
   factors.
+* `TauCeti.GlobalNumberFields.coe_ideleNorm_le_adelicTupleHeight`: the idele norm of an invertible
+  coordinate is at most the height.
 * `TauCeti.GlobalNumberFields.continuous_adelicTupleHeight`: the height is continuous.
 * `TauCeti.GlobalNumberFields.isCompact_setOf_adelicTupleHeight_le`: its sublevel sets are compact.
 * `TauCeti.GlobalNumberFields.finite_setOf_adelicTupleHeight_le`: only finitely many tuples of
@@ -164,6 +167,23 @@ theorem adelicTupleHeight_le_mul {x : ι → 𝔸[K]} {a b : InfinitePlace K →
       (fun _ ↦ (supLocalHeight_pos _).le) (hc.fun_mul hd) hfin)
     (finprod_nonneg fun _ ↦ (supLocalHeight_pos _).le)
     (Finset.prod_nonneg fun w _ ↦ (hpos w).trans (hinf w))
+
+/-- **The idele norm is bounded by the height**: if a coordinate of `x` is an idele `u`, then
+`‖u‖` is at most the height of `x`. -/
+theorem coe_ideleNorm_le_adelicTupleHeight {x : ι → 𝔸[K]} {i : ι} {u : IdeleGroup (𝓞 K) K}
+    (hi : x i = (u : 𝔸[K])) :
+    ((ideleNorm u : ℝ≥0) : ℝ) ≤ adelicTupleHeight x := by
+  rw [coe_ideleNorm, adelicTupleHeight_def]
+  refine mul_le_mul (Finset.prod_le_prod₀ (fun w _ ↦ by simp) fun w _ ↦ ?_)
+    (finprod_le_finprod₀ (hasFiniteMulSupport_norm_ideleFiniteCoord u) (fun _ ↦ norm_nonneg _)
+      (hasFiniteMulSupport_supLocalHeight fun i ↦ (x i).2) fun v ↦ ?_)
+    (finprod_nonneg fun _ ↦ norm_nonneg _)
+    (Finset.prod_nonneg fun w _ ↦ pow_nonneg (euclideanLocalHeight_pos _).le _)
+  · rw [InfinitePlace.completionNormalizedAbsValue_apply, w.coe_ideleInfiniteCoord, ← hi]
+    gcongr
+    exact norm_apply_le_euclideanLocalHeight (fun i ↦ (x i).1 w) i
+  · rw [v.coe_ideleFiniteCoord, ← hi]
+    exact norm_apply_le_supLocalHeight (fun i ↦ (x i).2 v) i
 
 /-! ### Continuity -/
 

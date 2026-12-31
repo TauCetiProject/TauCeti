@@ -53,6 +53,7 @@ orthogonality relations and the specification `TauCeti.IsCharacterTableSpec` —
   the diagram-indexed Specht module of `YoungDiagram.ofPartition μ`.
 * `TauCeti.spechtChar_cast`: the integer character casts to the rational character of `S^μ`.
 * `TauCeti.spechtChar_eq_of_partition_eq`: it depends only on the cycle type.
+* `TauCeti.spechtChar_inv`: it takes the same value at a permutation and at its inverse.
 * `TauCeti.spechtChar_one`: the value at the identity is the degree `dim_ℚ S^μ`.
 * `TauCeti.spechtChar_one_eq_finrank`: this ordinary degree is the rank of `S^μ` over any
   nontrivial commutative ring.
@@ -115,6 +116,13 @@ theorem spechtChar_conj (μ : n.Partition) (σ τ : Equiv.Perm (Fin n)) :
 theorem spechtChar_eq_of_isConj (μ : n.Partition) {σ τ : Equiv.Perm (Fin n)} (h : IsConj σ τ) :
     spechtChar μ σ = spechtChar μ τ :=
   FDRep.intCharacter_eq_of_isConj (spechtModule (R := ℚ) μ) h
+
+/-- A permutation is conjugate to its inverse, so the integer character takes the same value at
+both. -/
+@[simp]
+theorem spechtChar_inv (μ : n.Partition) (σ : Equiv.Perm (Fin n)) :
+    spechtChar μ σ⁻¹ = spechtChar μ σ :=
+  spechtChar_eq_of_isConj μ (Equiv.Perm.isConj_iff_cycleType_eq.mpr σ.cycleType_inv)
 
 /-- **The integer character depends only on the cycle type**, two permutations of `Fin n` being
 conjugate exactly when they have the same partition. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.RingTheory.Ideal.Defs
 public import Mathlib.RingTheory.Ideal.Maps
+public import Mathlib.RingTheory.Ideal.Pointwise
 public import Mathlib.RingTheory.Ideal.Span
 
 /-!
@@ -28,9 +29,14 @@ consists of the `σ` with `c ∘ σ = c`. When `T` is an algebraically closed fi
 point of `Spec S`, so the stabilizer of a geometric point is the inertia group, not the
 decomposition group, of the prime underlying it.
 
+The inertia group of a conjugate ideal `σ • Q` is the conjugate of that of `Q`, so a normal subgroup
+contains one exactly when it contains the other.
+
 ## Main results
 
 * `RingHom.mem_inertia_ker_iff`: the inertia group of the kernel of `c` is the stabilizer of `c`.
+* `Subgroup.Normal.inertia_smul_le_iff`: a normal subgroup contains the inertia group of `σ • Q`
+  exactly when it contains that of `Q`.
 * `TauCeti.Ideal.mem_inertia_iff_of_adjoin_eq_top`: membership in `Ideal.inertia G I` is decided
   on a generating set.
 * `TauCeti.smul_sub_dvd_smul_sub_of_adjoin_singleton_eq_top`: for a single generator `ξ`, every
@@ -50,6 +56,17 @@ theorem RingHom.mem_inertia_ker_iff {G S T : Type*} [Group G] [Ring S] [MulSemir
   refine Ideal.mem_inertia.trans (forall_congr' fun x ↦ mem_ker.trans ⟨fun h ↦ ?_, fun h ↦ ?_⟩)
   · rw [← sub_add_cancel (σ • x) x, map_add, h, zero_add]
   · rw [sub_eq_add_neg, map_add, h, ← map_add, add_neg_cancel, map_zero]
+
+open scoped Pointwise in
+/-- **Conjugate ideals.** For a normal subgroup `N`, the inertia subgroup of a conjugate ideal
+`σ • Q` lies in `N` exactly when that of `Q` does: it is the conjugate `σ (Q.inertia G) σ⁻¹`. -/
+theorem Subgroup.Normal.inertia_smul_le_iff {G R : Type*} [Group G] [Ring R]
+    [MulSemiringAction G R] {N : Subgroup G} (hN : N.Normal) (σ : G) (Q : Ideal R) :
+    (σ • Q).inertia G ≤ N ↔ Q.inertia G ≤ N := by
+  rw [Ideal.inertia_smul]
+  conv_lhs => rw [← Subgroup.normal_iff_map_conj_eq.1 hN σ]
+  exact Subgroup.map_le_map_iff_of_injective (f := (MulAut.conj σ : G →* G))
+    (MulAut.conj σ).injective
 
 namespace TauCeti.Ideal
 

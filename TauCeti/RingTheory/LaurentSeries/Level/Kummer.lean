@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
-public import TauCeti.FieldTheory.Galois.Cyclic
+public import TauCeti.FieldTheory.Galois.Cyclic.Basic
 public import TauCeti.FieldTheory.Kummer.Cyclic
 public import TauCeti.RingTheory.LaurentSeries.IntegrallyClosed
 public import TauCeti.RingTheory.LaurentSeries.Level.Adjoin

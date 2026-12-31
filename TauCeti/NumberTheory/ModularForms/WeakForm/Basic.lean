@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.StrictLevel
 public import TauCeti.NumberTheory.ModularForms.MulDiscriminant
 public import TauCeti.NumberTheory.ModularForms.QExpansion.CuspAlgebra
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
+import Mathlib.NumberTheory.ModularForms.CuspFormSubmodule
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Wohlfahrt
 
 /-!
@@ -62,9 +63,13 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
 * `TauCeti.IsWeakForm.Gamma_of_isCongruenceSubgroup`: a weak form on a congruence subgroup and on a
   subgroup containing every conjugate of `T ^ N` is a weak form on `Γ(N)`.
 * `ModularFormClass.isWeakForm`, `TauCeti.exists_modularForm_coe_eq_iff`: modular forms are the
-  weak forms bounded at every cusp.
+  weak forms bounded at every cusp; `TauCeti.exists_cuspForm_coe_eq_iff`: cusp forms are those
+  vanishing at every cusp.
 * `TauCeti.IsWeakForm.meromorphicAt_cuspFunction`: a weak form is meromorphic at `i∞`, at every
   period.
+* `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_slash_of_conj_T_pow_mem`: meromorphy at any
+  natural period for which the conjugated translation belongs to `Γ` (the corresponding general
+  periodicity lemma is in `ModularForms.Cusps.Basic`).
 * `TauCeti.IsWeakForm.periodic_of_strictLevel_dvd`: every multiple of the strict level of `Γ` is a
   period.
 * `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_slash`,
@@ -72,6 +77,8 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
   functions with meromorphic cusp germs;
   `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_nat_mul_level`: on `Γ(N)`, the cusp function at
   every period `d N` is meromorphic at `0`.
+* `TauCeti.isWeakForm_of_norm_le_exp_div_im`: for positive strict level, a holomorphic invariant
+  function that is `O(exp (M / Im τ))` near the real line is a weak form.
 * `TauCeti.IsWeakForm.mem_periodicCuspMeromorphicSubalgebra`: a weak form of period `h` lies in the
   algebra of holomorphic functions of period `h` whose cusp function is meromorphic at `0`;
   `TauCeti.IsWeakForm.mem_periodicCuspMeromorphicSubalgebra_level`: on `Γ(N)` this holds at period
@@ -87,6 +94,8 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
 * `TauCeti.IsWeakForm.tendsto_slash_atImInfty`, `ModularFormClass.analyticAt_cuspFunction_slash`:
   regularity at the cusps when the Laurent expansion has no negative powers of `q`, and for
   modular forms.
+* `TauCeti.IsWeakForm.isBoundedAtImInfty_slash_iff`, `TauCeti.IsWeakForm.isZeroAtImInfty_slash_iff`:
+  boundedness and vanishing at the cusps in terms of the Laurent expansions.
 * `TauCeti.isWeakForm_discriminant_pow`, `TauCeti.isWeakForm_discriminant_zpow`: every natural
   power `Δ ^ m` is a weak form of weight `12 m` on every subgroup, and every integer power on
   `SL₂(ℤ)`.
@@ -256,16 +265,10 @@ end IsWeakForm
 /-! ### Translates by `SL₂(ℤ)` and periodicity -/
 
 /-- If `f` is invariant under the weight-`k` slash action of `Γ`, then every translate
-`f ∣[k] g`, `g ∈ SL₂(ℤ)`, is periodic with period the strict level of `Γ`. -/
+`f ∣[k] g` is periodic with period the strict level of `Γ`. -/
 theorem periodic_slash_comp_ofComplex (hf : ∀ γ ∈ Γ, f ∣[k] γ = f) (g : SL(2, ℤ)) :
     Periodic ((f ∣[k] g) ∘ ofComplex) Γ.strictLevel :=
-  UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
-    have hT := ModularForm.slash_T_zpow_apply k Γ.strictLevel (f ∣[k] g) τ
-    rw [zpow_natCast, Int.cast_natCast] at hT
-    rw [← hT, ← SlashAction.slash_mul,
-      show g * ModularGroup.T ^ Γ.strictLevel =
-        g * ModularGroup.T ^ Γ.strictLevel * g⁻¹ * g by group,
-      SlashAction.slash_mul, hf _ (Γ.conj_T_pow_strictLevel_mem g)]
+  periodic_slash_of_conj_T_pow_mem hf (Γ.conj_T_pow_strictLevel_mem g)
 
 namespace IsWeakForm
 
@@ -317,13 +320,20 @@ theorem meromorphicAt_cuspFunction (hf : IsWeakForm Γ k f) {h : ℝ}
   exact UpperHalfPlane.meromorphicAt_cuspFunction_of_isBigO_exp hh hper
     (.of_forall hf.mdifferentiable) hC
 
+/-- If `g Tᵖ g⁻¹ ∈ Γ`, the cusp function of the weak form `f ∣[k] g` at period `p`
+is meromorphic at `0`. -/
+theorem meromorphicAt_cuspFunction_slash_of_conj_T_pow_mem (hf : IsWeakForm Γ k f)
+    {g : SL(2, ℤ)} {p : ℕ} (hΓ : g * ModularGroup.T ^ p * g⁻¹ ∈ Γ) :
+    MeromorphicAt (cuspFunction p (f ∣[k] g)) 0 :=
+  (hf.slash g).meromorphicAt_cuspFunction (periodic_slash_of_conj_T_pow_mem hf.slash_eq hΓ)
+
 /-- For every `g`, the cusp function of `f ∣[k] g` in `exp (2 π i τ / N)`, for `N` the strict level
 of `Γ`, is meromorphic at `0`. When `N ≠ 0`, for instance when `Γ` has finite index, this says that
 the cusp germ of the weak form at every cusp is meromorphic; at `N = 0` it holds for every function
 (`TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_zero_period`). -/
 theorem meromorphicAt_cuspFunction_slash (hf : IsWeakForm Γ k f) (g : SL(2, ℤ)) :
     MeromorphicAt (cuspFunction Γ.strictLevel (f ∣[k] g)) 0 :=
-  (hf.slash g).meromorphicAt_cuspFunction (periodic_slash_comp_ofComplex hf.slash_eq g)
+  hf.meromorphicAt_cuspFunction_slash_of_conj_T_pow_mem (Γ.conj_T_pow_strictLevel_mem g)
 
 /-- A weak form on `Γ` has every multiple of the strict level of `Γ` as a period. -/
 theorem periodic_of_strictLevel_dvd (hf : IsWeakForm Γ k f) {n : ℕ} (hn : Γ.strictLevel ∣ n) :
@@ -368,8 +378,9 @@ theorem eq_of_laurentQExpansion_eq {N : ℕ} [NeZero N]
     (hf' : IsWeakForm (CongruenceSubgroup.Gamma N) l f')
     (h : UpperHalfPlane.laurentQExpansion N f = UpperHalfPlane.laurentQExpansion N f') :
     f = f' :=
-  UpperHalfPlane.eq_of_laurentQExpansion_eq (Nat.cast_pos.mpr (NeZero.pos N)) hf.mdifferentiable
-    hf'.mdifferentiable hf.meromorphicAt_cuspFunction_level hf'.meromorphicAt_cuspFunction_level h
+  UpperHalfPlane.eq_of_laurentQExpansion_eq (Nat.cast_pos.mpr (NeZero.pos N))
+    hf.mdifferentiable hf'.mdifferentiable
+    hf.meromorphicAt_cuspFunction_level hf'.meromorphicAt_cuspFunction_level h
 
 /-- The cusp function of a weak form on `Γ(N)` at any multiple `d N` of the period `N` is
 meromorphic at `0`. -/
@@ -388,6 +399,26 @@ theorem tendsto_slash_atImInfty [Γ.FiniteIndex] (hf : IsWeakForm Γ k f) (g : S
   UpperHalfPlane.tendsto_laurentQExpansion_coeff_zero (by exact_mod_cast Γ.strictLevel_pos)
     (periodic_slash_comp_ofComplex hf.slash_eq g) (hf.meromorphicAt_cuspFunction_slash g) h0
 
+/-- On a finite-index subgroup, a translate `f ∣[k] g` of a weak form is bounded at `i∞` exactly
+when its Laurent expansion in `exp (2 π i τ / N)`, for `N` the strict level of `Γ`, has no negative
+powers. -/
+theorem isBoundedAtImInfty_slash_iff [Γ.FiniteIndex] (hf : IsWeakForm Γ k f) (g : SL(2, ℤ)) :
+    IsBoundedAtImInfty (f ∣[k] g) ↔
+      0 ≤ (UpperHalfPlane.laurentQExpansion Γ.strictLevel (f ∣[k] g)).orderTop :=
+  UpperHalfPlane.isBoundedAtImInfty_iff_orderTop_laurentQExpansion_nonneg
+    (by exact_mod_cast Γ.strictLevel_pos) (periodic_slash_comp_ofComplex hf.slash_eq g)
+    (hf.meromorphicAt_cuspFunction_slash g)
+
+/-- On a finite-index subgroup, a translate `f ∣[k] g` of a weak form tends to `0` at `i∞` exactly
+when its Laurent expansion in `exp (2 π i τ / N)`, for `N` the strict level of `Γ`, has only
+positive powers. -/
+theorem isZeroAtImInfty_slash_iff [Γ.FiniteIndex] (hf : IsWeakForm Γ k f) (g : SL(2, ℤ)) :
+    IsZeroAtImInfty (f ∣[k] g) ↔
+      0 < (UpperHalfPlane.laurentQExpansion Γ.strictLevel (f ∣[k] g)).orderTop :=
+  UpperHalfPlane.isZeroAtImInfty_iff_orderTop_laurentQExpansion_pos
+    (by exact_mod_cast Γ.strictLevel_pos) (periodic_slash_comp_ofComplex hf.slash_eq g)
+    (hf.meromorphicAt_cuspFunction_slash g)
+
 end IsWeakForm
 
 /-- **Weak forms have meromorphic cusp germs.** On a finite-index subgroup `Γ`, a function `f` is a
@@ -404,6 +435,38 @@ theorem isWeakForm_iff_meromorphicAt_cuspFunction [Γ.FiniteIndex] :
   obtain ⟨h, hh, hper, hm⟩ := hmero g
   exact UpperHalfPlane.exists_isBigO_exp_of_meromorphicAt_cuspFunction (by exact_mod_cast hh)
     hper hm
+
+/-- **Growth near the real line controls every cusp.** Let `f` be a holomorphic function on the
+upper half-plane, invariant in weight `k` under a subgroup `Γ` of positive strict level. If
+`‖f τ‖ ≤ C exp (M / Im τ)` for small `Im τ`, uniformly in `Re τ`, then `f` is a weak form. No
+condition at the cusp `∞` is needed, since `∞` is `Γ`-equivalent to a finite cusp. -/
+theorem isWeakForm_of_norm_le_exp_div_im [NeZero Γ.strictLevel] (hhol : MDiff f)
+    (hinv : ∀ γ ∈ Γ, f ∣[k] γ = f) {C M δ : ℝ} (hδ : 0 < δ)
+    (hf : ∀ τ : ℍ, τ.im < δ → ‖f τ‖ ≤ C * Real.exp (M / τ.im)) : IsWeakForm Γ k f := by
+  refine ⟨hhol, hinv, fun g ↦ ?_⟩
+  -- replace `g` by a matrix `σ = γ g` that sends `∞` to a finite cusp
+  obtain ⟨γ, hγ, hc⟩ := Γ.exists_mem_mul_lowerLeft_ne_zero g
+  rw [← hinv γ hγ, ← SlashAction.slash_mul]
+  set σ := γ * g
+  have hN : (0 : ℝ) < Γ.strictLevel := Nat.cast_pos.2 (NeZero.pos _)
+  set A : ℝ := |(σ 1 0 : ℝ)| * (Γ.strictLevel + 1) + |(σ 1 1 : ℝ)|
+  refine ⟨|M| * A ^ 2 + k.natAbs * A, UpperHalfPlane.isBigO_exp_of_periodic_of_strip_bound
+    (A := |C|) (C := max 1 (δ⁻¹ + 1)) hN (periodic_slash_comp_ofComplex hinv σ)
+    fun τ h₀ h₁ hτ ↦ ?_⟩
+  have hτ₁ : 1 ≤ τ.im := (le_max_left _ _).trans hτ
+  obtain ⟨hlow, hup⟩ := UpperHalfPlane.norm_denom_mem_Icc hc h₀ h₁ hτ₁
+  have hdn : 1 ≤ ‖denom σ τ‖ := hτ₁.trans hlow
+  have hpow : ‖denom σ τ ^ (-k)‖ ≤ Real.exp (k.natAbs * A * τ.im) := by
+    rw [norm_zpow, mul_assoc, Real.exp_natCast_mul]
+    calc ‖denom σ τ‖ ^ (-k) ≤ ‖denom σ τ‖ ^ (k.natAbs : ℤ) :=
+          zpow_le_zpow_right₀ hdn (by omega)
+      _ ≤ _ := by
+        rw [zpow_natCast]
+        gcongr
+        exact hup.trans ((lt_add_one _).le.trans (Real.add_one_le_exp _))
+  rw [ModularForm.SL_slash_apply, norm_mul, add_mul, Real.exp_add, ← mul_assoc]
+  exact mul_le_mul (UpperHalfPlane.norm_smul_le_exp_of_norm_le_exp_div_im hδ hf hc h₀ h₁ hτ) hpow
+    (norm_nonneg _) (by positivity)
 
 /-! ### Inverses and quotients -/
 
@@ -494,6 +557,22 @@ theorem exists_modularForm_coe_eq_iff [Γ.FiniteIndex] :
   · intro c hc
     rw [Subgroup.IsArithmetic.isCusp_iff_isCusp_SL2Z] at hc
     exact (OnePoint.isBoundedAt_iff_forall_SL2Z hc).mpr fun γ _ ↦ hbdd γ
+
+/-- **Cusp forms are the weak forms vanishing at every cusp.** On a finite-index subgroup `Γ`, a
+function is the function of a cusp form of weight `k` on `Γ` exactly when it is a weak form of
+weight `k` on `Γ` whose translates `f ∣[k] g`, `g ∈ SL₂(ℤ)`, all tend to `0` at `i∞`. -/
+theorem exists_cuspForm_coe_eq_iff [Γ.FiniteIndex] :
+    (∃ F : CuspForm Γ k, ⇑F = f) ↔
+      IsWeakForm Γ k f ∧ ∀ g : SL(2, ℤ), IsZeroAtImInfty (f ∣[k] g) := by
+  refine ⟨?_, fun ⟨hf, hzero⟩ ↦ ?_⟩
+  · rintro ⟨F, rfl⟩
+    exact ⟨ModularFormClass.isWeakForm F, fun g ↦ CuspFormClass.zero_at_infty_slash F g⟩
+  obtain ⟨F, rfl⟩ := exists_modularForm_coe_eq_iff.mpr
+    ⟨hf, fun g ↦ (hzero g).isBoundedAtImInfty⟩
+  obtain ⟨G, rfl⟩ := (ModularForm.isCuspForm_iff F).mpr fun {c} hc ↦ by
+    rw [Subgroup.IsArithmetic.isCusp_iff_isCusp_SL2Z] at hc
+    exact (OnePoint.isZeroAt_iff_forall_SL2Z hc).mpr fun γ _ ↦ hzero γ
+  exact ⟨G, funext fun z ↦ (CuspForm.toModularFormₗ_apply G z).symm⟩
 
 /-! ### The discriminant and its inverse -/
 

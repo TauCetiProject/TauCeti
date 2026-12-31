@@ -34,10 +34,13 @@ forms.
 * `TauCeti.GeneralSpin.pointsMulEquiv`: the `A`-valued points are the group `GSpin(q_A)`.
 * `TauCeti.GeneralSpin.unitsLeftMulMatrix_pointsMulEquiv`,
   `TauCeti.GeneralSpin.coe_pointsMulEquiv_mapValue`: the matrix of a point is left multiplication by
-  the corresponding element of `C(q_A)`, and the identification of points is natural in `A`.
+  the corresponding element of `C(q_A)`, and the identification of points is natural in `A`;
+  by `TauCeti.GeneralSpin.coe_pointsMulEquiv_mapValue_eq_map_baseChangeFormMap` a change of `A` acts
+  through `CliffordAlgebra.baseChangeFormMap`.
 * `TauCeti.GeneralSpin.toGeneralPin`: the closed immersion `GSpin(q) ⟶ GPin(q)`, which is the
   inclusion `GSpin(q_A) ⊆ GPin(q_A)` on points
-  (`TauCeti.GeneralSpin.coe_generalPin_pointsMulEquiv_quotientMapOfLe`).
+  (`TauCeti.GeneralSpin.coe_generalPin_pointsMulEquiv_quotientMapOfLe`), with its coordinate
+  morphism `TauCeti.GeneralSpin.toGeneralPinMap`.
 
 ## References
 
@@ -157,6 +160,17 @@ theorem coe_pointsMulEquiv_mapValue {B : Type w'} [CommRing B] [Algebra R B] (φ
   rw [coe_pointsMulEquiv, coe_pointsMulEquiv, MulEquiv.symm_apply_apply,
     UnitGroup.coe_subgroupPointsMulEquiv_mapValue b _ (CliffordGroup.cutsOut_specialEquations b A)]
 
+/-- **Naturality of the points identification of `GSpin(q)`**: changing the value algebra along
+`φ : A → B` applies `CliffordAlgebra.baseChangeFormMap q φ : C(q_A) → C(q_B)`. -/
+theorem coe_pointsMulEquiv_mapValue_eq_map_baseChangeFormMap {B : Type w'} [CommRing B]
+    [Algebra R B] (φ : A →ₐ[R] B)
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A)) :
+    (pointsMulEquiv b B (AlgHom.mapValue (H := coordinateHopfAlgebra b) φ p) :
+        (CliffordAlgebra (baseChangeForm q B))ˣ) =
+      Units.map (baseChangeFormMap q φ : CliffordAlgebra (baseChangeForm q A) →*
+        CliffordAlgebra (baseChangeForm q B)) (pointsMulEquiv b A p) := by
+  rw [coe_pointsMulEquiv_mapValue, CliffordGroup.unitsEquiv_map_unitsEquiv_symm]
+
 end Points
 
 end GeneralSpin
@@ -211,6 +225,33 @@ theorem coe_generalPin_pointsMulEquiv_quotientMapOfLe {A : Type w} [CommRing A] 
   refine (GeneralPin.unitsLeftMulMatrix_pointsMulEquiv b _).trans ?_
   rw [unitsLeftMulMatrix_pointsMulEquiv,
     CommHopfAlgCat.quotientPointsHom_mapPointsFunctor_quotientMapOfLe_app]
+
+/-- The coordinate morphism `O(GPin(q)) ⟶ O(GSpin(q))` of the closed immersion
+`TauCeti.GeneralSpin.toGeneralPin`. -/
+noncomputable def toGeneralPinMap :
+    GeneralPin.coordinateHopfAlgebra b ⟶ coordinateHopfAlgebra b :=
+  CommHopfAlgCat.quotientMapOfLe _
+    (GeneralPin.definingHopfIdeal_le_generalSpin_definingHopfIdeal b)
+
+/-- The closed immersion `GSpin(q) ⟶ GPin(q)` is the image under `hopfSpec` of its coordinate
+morphism. -/
+theorem toGeneralPin_eq_map_toGeneralPinMap :
+    toGeneralPin b =
+      (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (toGeneralPinMap b).op := by
+  rw [toGeneralPin_def, CommHopfAlgCat.quotientSpecMapOfLe_def, toGeneralPinMap]
+
+/-- **On points, `toGeneralPinMap` is the inclusion `GSpin(q_A) ⊆ GPin(q_A)`.** -/
+theorem generalPin_pointsMulEquiv_toConv_comp_toGeneralPinMap {A : Type w} [CommRing A]
+    [Algebra R A]
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A)) :
+    GeneralPin.pointsMulEquiv b A
+        (toConv (p.ofConv.comp ((toGeneralPinMap b).hom :
+          GeneralPin.coordinateHopfAlgebra b →ₐ[R] coordinateHopfAlgebra b))) =
+      Subgroup.inclusion (specialCliffordGroup_le_cliffordGroup _) (pointsMulEquiv b A p) := by
+  refine Subtype.ext ?_
+  have h := coe_generalPin_pointsMulEquiv_quotientMapOfLe b p
+  rwa [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← toGeneralPinMap,
+    ← Subgroup.coe_inclusion (specialCliffordGroup_le_cliffordGroup _)] at h
 
 /-- The inclusion of `GSpin(q)` into `GPin(q)` is compatible with the inclusions into
 `GL(C(q))`. -/

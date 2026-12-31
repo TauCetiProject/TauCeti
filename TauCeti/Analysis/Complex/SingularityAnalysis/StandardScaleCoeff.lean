@@ -7,12 +7,15 @@ module
 
 public import Mathlib.NumberTheory.BernoulliPolynomials
 public import Mathlib.RingTheory.Polynomial.Pochhammer
+public import Mathlib.RingTheory.PowerSeries.Binomial
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.Substitution
 import TauCeti.NumberTheory.Bernoulli.Polynomials
 import TauCeti.RingTheory.Polynomial.Pochhammer
+import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
 import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # The coefficients in the expansion of `[zⁿ] (1 - z) ^ (-α)`
@@ -28,7 +31,9 @@ through the logarithm: `∑ k, eₖ(α) w ^ k = exp (∑ j, dⱼ(α) w ^ j)`, wh
 `dⱼ(α) = (-1) ^ (j + 1) * (Bⱼ₊₁(α) - Bⱼ₊₁(1)) / (j (j + 1))` for `j ≥ 1`,
 
 with the Bernoulli polynomials `Bⱼ`, are the coefficients in the expansion in powers of `1 / n` of
-`log Γ(n + α) - log Γ(n + 1) - (α - 1) log n`. The analytic statement is not part of this file.
+`log Γ(n + α) - log Γ(n + 1) - (α - 1) log n`. That expansion is not part of this file; the
+expansion of `[zⁿ] (1 - z) ^ (-α)` with the coefficients `eₖ(α)` is proved in
+`TauCeti.Analysis.Complex.SingularityAnalysis.RingChoose.Expansion`.
 
 Everything rests on the difference equation of the Bernoulli polynomials. It says that
 `∑ j, dⱼ(α + 1) w ^ j = ∑ j, dⱼ(α) w ^ j + log (1 + α w)`, so that
@@ -55,6 +60,12 @@ The parameter `α` lies in any field of characteristic zero.
   `(k + 1) eₖ₊₁ = ∑ i + j = k, (i + 1) dᵢ₊₁ eⱼ`.
 * `TauCeti.exists_aeval_eq_standardScaleCoeff`: `eₖ` is a polynomial in `α` with rational
   coefficients, of degree at most `2 k`, and divisible by `α (α - 1) ⋯ (α - k)` for `k ≥ 1`.
+* `TauCeti.subst_mk_standardScaleCoeff`: the functional equation
+  `E(w / (1 + w)) = (1 + w) ^ (-α) (1 + α w) E(w)` of `E(w) = ∑ k, eₖ(α) w ^ k`. Both sides have
+  coefficients polynomial in `α`, and at `α = m` it follows from the product formula, so it holds
+  for every `α`.
+* `TauCeti.sum_standardScaleCoeff_mul_ringChoose`: the coefficient form of the functional equation
+  after multiplication by `(1 + w) ^ α`.
 
 ## References
 
@@ -110,11 +121,9 @@ theorem gammaRatioLogCoeff_one_left (j : ℕ) : gammaRatioLogCoeff (1 : K) j = 0
 theorem gammaRatioLogCoeff_add_one (α : K) (j : ℕ) :
     gammaRatioLogCoeff (α + 1) j = gammaRatioLogCoeff α j + (-1) ^ (j + 1) * α ^ j / j := by
   have : CharZero K := algebraRat.charZero K
-  have hB := congrArg (aeval α) (Polynomial.bernoulli_comp_one_add_X (j + 1))
-  simp only [aeval_comp, map_add, map_one, aeval_X, map_mul, map_pow, map_natCast,
-    Nat.add_sub_cancel, nsmul_eq_mul, Nat.cast_add, Nat.cast_one] at hB
   have hj1 : (j : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero j
-  rw [gammaRatioLogCoeff_eq, gammaRatioLogCoeff_eq, add_comm α, hB]
+  rw [gammaRatioLogCoeff_eq, gammaRatioLogCoeff_eq, add_comm α, aeval_bernoulli_one_add,
+    Nat.add_sub_cancel, Nat.cast_add_one]
   rcases eq_or_ne j 0 with rfl | hj
   · simp
   · have hj0 : (j : K) ≠ 0 := Nat.cast_ne_zero.2 hj
@@ -294,5 +303,103 @@ theorem standardScaleCoeff_polynomial (k : ℕ) :
   · rw [← descPochhammer_map (algebraMap ℚ K)]
     exact Polynomial.map_dvd _ (hdvd (by omega))
   · rw [hP, eval_map_algebraMap]
+
+/-! ### The functional equation -/
+
+section FunctionalEquation
+
+variable [CharZero K]
+
+/-- The functional equation `TauCeti.subst_mk_standardScaleCoeff` at a natural number `m`, where
+`∑ k, eₖ(m) w ^ k = ∏ i < m, (1 + i w)`. -/
+private theorem subst_mk_standardScaleCoeff_natCast (m : ℕ) :
+    (PowerSeries.mk (standardScaleCoeff (m : K))).subst
+        (PowerSeries.X * binomialSeries K (-1 : K)) =
+      binomialSeries K (-(m : K)) * (1 + PowerSeries.C (m : K) * PowerSeries.X) *
+        PowerSeries.mk (standardScaleCoeff (m : K)) := by
+  set J := binomialSeries K (-1 : K)
+  have hJ : J * (1 + PowerSeries.X) = 1 := by
+    simpa using binomialSeries_neg_mul (A := K) (1 : K)
+  rw [mk_standardScaleCoeff_natCast, ← coe_substAlgHom (.of_constantCoeff_zero' (by simp)),
+    map_prod]
+  simp only [map_natCast, map_add, map_one, map_mul, substAlgHom_X]
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [prod_range_succ, prod_range_succ, ih]
+    have hB : binomialSeries K (-((m + 1 : ℕ) : K)) = binomialSeries K (-(m : K)) * J := by
+      rw [← binomialSeries_add]; congr 1; push_cast; ring
+    rw [hB]
+    push_cast
+    linear_combination (-(binomialSeries K (-(m : K)) * (1 + (m : K⟦X⟧) * PowerSeries.X) *
+      ∏ i ∈ range m, (1 + (i : K⟦X⟧) * PowerSeries.X))) * hJ
+
+/-- **The functional equation of the coefficients**: as formal power series,
+`∑ k, eₖ(α) (w / (1 + w)) ^ k = (1 + w) ^ (-α) (1 + α w) ∑ k, eₖ(α) w ^ k`, where
+`(1 + w) ^ (-α)` is `PowerSeries.binomialSeries K (-α)`, and `w / (1 + w)` is
+`w * (1 + w) ^ (-1)`. At `w = 1 / n`, where `w / (1 + w) = 1 / (n + 1)`, it is the counterpart of
+the recurrence `Ring.choose (α + n) (n + 1) = Ring.choose (α + n - 1) n (α + n) / (n + 1)`. -/
+theorem subst_mk_standardScaleCoeff (α : K) :
+    (PowerSeries.mk (standardScaleCoeff α)).subst (PowerSeries.X * binomialSeries K (-1 : K)) =
+      binomialSeries K (-α) * (1 + PowerSeries.C α * PowerSeries.X) *
+        PowerSeries.mk (standardScaleCoeff α) := by
+  choose P _ _ hP using fun k ↦ exists_aeval_eq_standardScaleCoeff (K := K) k
+  -- The same identity with the generic parameter `Polynomial.X`, over `ℚ[X]`.
+  set Δ : PowerSeries ℚ[X] :=
+    (PowerSeries.mk P).subst (PowerSeries.X * binomialSeries ℚ[X] (-1 : ℚ[X])) -
+      binomialSeries ℚ[X] (-Polynomial.X : ℚ[X]) *
+        (1 + PowerSeries.C (Polynomial.X : ℚ[X]) * PowerSeries.X) * PowerSeries.mk P
+  have hmap (β : K) : PowerSeries.map (aeval β).toRingHom Δ =
+      (PowerSeries.mk (standardScaleCoeff β)).subst (PowerSeries.X * binomialSeries K (-1 : K)) -
+        binomialSeries K (-β) * (1 + PowerSeries.C β * PowerSeries.X) *
+          PowerSeries.mk (standardScaleCoeff β) := by
+    have hE : PowerSeries.map (aeval β).toRingHom (PowerSeries.mk P) =
+        PowerSeries.mk (standardScaleCoeff β) := by
+      ext n; simp [hP]
+    have hsubst : PowerSeries.map (aeval β).toRingHom
+        ((PowerSeries.mk P).subst (PowerSeries.X * binomialSeries ℚ[X] (-1 : ℚ[X]))) =
+        (PowerSeries.map (aeval β).toRingHom (PowerSeries.mk P)).subst
+          (PowerSeries.map (aeval β).toRingHom (PowerSeries.X * binomialSeries ℚ[X] (-1 : ℚ[X]))) :=
+      PowerSeries.map_subst (.of_constantCoeff_zero' (by simp)) _
+    simp only [Δ, map_sub, map_mul, hsubst, map_binomialSeries, hE, map_add, map_one,
+      PowerSeries.map_X, PowerSeries.map_C, map_neg]
+    simp
+  have hΔ : Δ = 0 := by
+    refine PowerSeries.ext fun k ↦ ?_
+    rw [map_zero]
+    refine Polynomial.eq_zero_of_infinite_isRoot _
+      (Set.infinite_of_injective_forall_mem Nat.cast_injective fun m : ℕ ↦ ?_)
+    have h := congrArg (PowerSeries.coeff k) (hmap (m : K))
+    rw [subst_mk_standardScaleCoeff_natCast, sub_self, map_zero, PowerSeries.coeff_map] at h
+    refine (algebraMap ℚ K).injective ?_
+    rw [← aeval_algebraMap_apply_eq_algebraMap_eval, map_natCast, map_zero]
+    exact h
+  have h := hmap α
+  rw [hΔ, map_zero] at h
+  exact sub_eq_zero.1 h.symm
+
+end FunctionalEquation
+
+variable {L : Type*} [Field L] [CharZero L]
+
+/-- The coefficient identity for shifting the argument from `n` to `n + 1` in the
+standard scale. The left hand side is the coefficient of `w ^ m` in
+`(1 + w) ^ α E(α, w / (1 + w))`, where `E(α, w) = ∑ k, standardScaleCoeff α k * w ^ k`. -/
+theorem sum_standardScaleCoeff_mul_ringChoose (α : L) (m : ℕ) :
+    (∑ p ∈ antidiagonal m, standardScaleCoeff α p.1 * Ring.choose (α - p.1) p.2) =
+      standardScaleCoeff (α + 1) m := by
+  have h : binomialSeries L α * (PowerSeries.mk (standardScaleCoeff α)).subst
+      (PowerSeries.X * binomialSeries L (-1 : L)) =
+      PowerSeries.mk (standardScaleCoeff (α + 1)) := by
+    rw [subst_mk_standardScaleCoeff, ← mul_assoc, ← mul_assoc, binomialSeries_mul_neg,
+      one_mul, mk_standardScaleCoeff_add_one]
+  have hc := congrArg (PowerSeries.coeff m) h
+  rw [coeff_mul_subst_eq_sum_range _ _ (by simp), PowerSeries.coeff_mk] at hc
+  rw [← hc, Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  refine sum_congr rfl fun k hk ↦ ?_
+  -- Combine the binomial factors before extracting the coefficient of degree m - k.
+  rw [mul_pow, ← binomialSeries_nsmul, nsmul_eq_mul, mul_neg_one, mul_left_comm,
+    ← binomialSeries_add, ← sub_eq_add_neg]
+  simp [PowerSeries.coeff_X_pow_mul', Nat.le_of_lt_succ (mem_range.mp hk)]
 
 end TauCeti

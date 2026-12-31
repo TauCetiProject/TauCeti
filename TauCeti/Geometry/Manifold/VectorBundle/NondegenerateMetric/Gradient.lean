@@ -7,10 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Form
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Musical
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
@@ -31,8 +31,15 @@ dual.
 
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.eq_gradient_iff`: the gradient is the only vector
   whose pairing is the differential.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.inverse_mvfderiv`: the gradient is the image of the
+  differential under the inverse of the flat map.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.gradient_eq_of_forall_apply_eq`: the gradient
+  depends only on the values of the metric, not on its regularity class.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.contMDiffAt_gradient`: the gradient of a
   `C^(n+1)` function is `C^n` when the metric is.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsStrong.mdifferentiableAt_inverse_mvfderiv`: for a
+  strong metric on a Banach manifold, the sharp of the differential of a function is differentiable
+  where the function is `C²`.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.continuousAt_gradient`: the gradient of a `C¹`
   function is continuous, whatever the regularity of the metric.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.dualForm_mvfderiv`: the inverse metric on
@@ -50,10 +57,22 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] {k : ℕ∞ω}
   (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+
+variable {g} in
+/-- The sharp of the differential of a function which is `C²` at `x`, for a strong metric of class
+`C^k` with `1 ≤ k` on a manifold modelled on a Banach space, is differentiable at `x`. -/
+theorem IsStrong.mdifferentiableAt_inverse_mvfderiv [CompleteSpace E] (hg : g.IsStrong)
+    (hk : 1 ≤ k) {u : M → ℝ} {x : M} (hu : ContMDiffAt I 𝓘(ℝ) 2 u x) :
+    MDiffAt (T% (fun y ↦ (g y).inverse (mvfderiv I u y))) x := by
+  have hu' : ContMDiffAt I 𝓘(ℝ) (1 + 1) u x := by rwa [one_add_one_eq_two]
+  exact (hg.contMDiffAt_inverse_apply hk
+    hu'.contMDiffAt_totalSpaceMk_mvfderiv).mdifferentiableAt one_ne_zero
+
+variable [FiniteDimensional ℝ E]
 
 /-- The *metric gradient* of a function `u` for a nondegenerate metric `g`: the vector
 `grad u = (du)^♯` with `g(grad u, v) = du(v)`. In terms of it, `g⁻¹(du, dw) = g(grad u, grad w)`. -/
@@ -64,6 +83,13 @@ def gradient (u : M → ℝ) (x : M) : TangentSpace I x :=
 theorem gradient_def (u : M → ℝ) (x : M) :
     g.gradient u x = g.sharp x (mvfderiv I u x : TangentSpace I x →ₗ[ℝ] ℝ) :=
   (rfl)
+
+/-- The metric gradient is the image of the differential under the inverse of the flat map. This is
+the form which also makes sense for strong metrics in infinite dimensions. It has priority over
+`inverse_apply`, so that `simp` writes the sharp of a differential as a gradient. -/
+@[simp high]
+theorem inverse_mvfderiv (u : M → ℝ) (x : M) : (g x).inverse (mvfderiv I u x) = g.gradient u x := by
+  rw [inverse_apply, gradient_def]
 
 /-- Pairing with the metric gradient is the differential. -/
 @[simp]
@@ -81,6 +107,15 @@ theorem apply_gradient_right (u : M → ℝ) (x : M) (v : TangentSpace I x) :
 theorem eq_gradient_iff {u : M → ℝ} {x : M} {v : TangentSpace I x} :
     v = g.gradient u x ↔ ∀ w, g x v w = mvfderiv I u x w :=
   g.eq_sharp_iff x v _
+
+variable {g} in
+/-- Two nondegenerate metrics with the same values, possibly of different regularity classes, have
+the same metric gradients. -/
+theorem gradient_eq_of_forall_apply_eq {l : ℕ∞ω}
+    {g' : ContMDiffNondegenerateMetric (I := I) (M := M) l}
+    (h : ∀ x (v w : TangentSpace I x), g x v w = g' x v w) (u : M → ℝ) :
+    g.gradient u = g'.gradient u :=
+  funext fun x ↦ g'.eq_gradient_iff.mpr fun w ↦ by rw [← h, apply_gradient_left]
 
 /-- The metric gradient vanishes exactly where the differential does. -/
 @[simp]

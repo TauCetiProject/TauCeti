@@ -1,0 +1,699 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Complex.Basic
+public import TauCeti.Analysis.Analytic.Relations
+import Mathlib.Algebra.Polynomial.OfFn
+import TauCeti.Algebra.Polynomial.Lifts
+import TauCeti.Algebra.Polynomial.Roots
+import TauCeti.Algebra.Polynomial.Taylor
+import TauCeti.Analysis.Analytic.Germ
+import TauCeti.Analysis.Analytic.SingularDirection
+import TauCeti.Analysis.Complex.Weierstrass
+import TauCeti.Analysis.Polynomial.Order
+import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Weierstrass
+
+/-!
+# Oka's coherence theorem
+
+Let `E` be a finite-dimensional complex normed space and `f₁, …, f_k` functions analytic at
+`x ∈ E`. **Oka's coherence theorem** says that there are finitely many relations
+`∑ i, r_(j,i) f_i = 0`, analytic near `x`, whose germs generate the module of germs of relations
+`∑ i, a_i f_i = 0` at every point near `x` (`TauCeti.oka_coherence`). Equivalently, the sheaf of
+relations of finitely many holomorphic functions is of finite type, which makes the structure sheaf
+of a complex manifold a coherent sheaf of rings. More generally the same holds for tuples with
+values in a finite-dimensional space, that is for the kernel of a matrix of holomorphic functions
+(`TauCeti.relationsFGAt_of_analyticAt`).
+
+## Proof
+
+The proof is by induction on the dimension, following Oka's original argument as presented by
+Demailly. In dimension zero the relations form the kernel of a linear map. For the inductive step
+write the space as `E × ℂ`, where the statement holds on `E`, also for systems of equations by
+`TauCeti.relationsFGAt_of_forall_fin`. After a linear change of coordinates every `f_i` whose germ
+at `x` is not zero has a vertical slice of finite order, so by Weierstrass preparation `f_i` is a
+unit times a monic polynomial `P_i` in the last variable with coefficients analytic on `E`. Let
+`P_(i₀)` be one of them, of degree `p`, and let `D` bound the degrees of all `P_i`.
+
+At every point `y` near `x` a relation germ of the `P_i` is a combination of relations which are
+polynomials of degree at most `N = 2p + D` in the last variable. Indeed, at `y` the polynomial
+`P_(i₀)` is the Weierstrass polynomial of `y` times a unit, which is itself a polynomial `T` in the
+last variable. Dividing the entries `a_i`, `i ≠ i₀`, of a relation by `P_(i₀)` subtracts multiples
+of the trivial relations `P_(i₀) e_i - P_i e_(i₀)` and leaves a relation `b` whose entries
+`b_i`, `i ≠ i₀`, are polynomials; then `T b` is a polynomial relation, by uniqueness of Weierstrass
+division at `y`. Finally, polynomial relations of degree at most `N` are the solutions of a linear
+system over the analytic functions on `E` in their coefficients, which has finitely generated
+solutions by the induction hypothesis.
+
+## Main results
+
+* `TauCeti.relationsFGAt_of_analyticAt`: the relation germs of a finite tuple of analytic functions
+  on a finite-dimensional space, with values in a finite-dimensional space, are finitely generated
+  near every point.
+* `TauCeti.oka_coherence`: **Oka's coherence theorem** for finitely many scalar holomorphic
+  functions, with a neighbourhood on which the generating relations are holomorphic.
+
+## References
+
+* K. Oka, *Sur les fonctions analytiques de plusieurs variables. VII. Sur quelques notions
+  arithmétiques*, Bull. Soc. Math. France 78 (1950), 1–27.
+* J.-P. Demailly, *Complex Analytic and Differential Geometry*, Chapter II, (3.19)–(3.21).
+* L. Hörmander, *An Introduction to Complex Analysis in Several Variables*, Theorem 6.4.1.
+-/
+
+public section
+
+open Filter Polynomial Topology
+
+namespace TauCeti
+
+section Polynomials
+
+/-! ### Polynomials with analytic coefficients -/
+
+section Eval
+
+variable {E : Type*}
+
+/-- Evaluation at `z` of a polynomial whose coefficients are functions on `E`: the coefficients
+are evaluated at `z.1` and the variable at `z.2`. -/
+private noncomputable def evalAt (z : E × ℂ) : (E → ℂ)[X] →+* ℂ :=
+  eval₂RingHom (Pi.evalRingHom (fun _ : E ↦ ℂ) z.1) z.2
+
+private theorem evalAt_apply (z : E × ℂ) (P : (E → ℂ)[X]) :
+    evalAt z P = (P.map (Pi.evalRingHom (fun _ : E ↦ ℂ) z.1)).eval z.2 :=
+  (eval_map _ _).symm
+
+@[simp] private theorem evalAt_C (z : E × ℂ) (g : E → ℂ) : evalAt z (C g) = g z.1 :=
+  eval₂_C _ _
+
+@[simp] private theorem evalAt_X (z : E × ℂ) : evalAt z (X : (E → ℂ)[X]) = z.2 :=
+  eval₂_X _ _
+
+private theorem evalAt_taylor (z : E × ℂ) (P : (E → ℂ)[X]) (w : ℂ) :
+    evalAt z (taylor (fun _ ↦ w) P) = evalAt (z.1, z.2 + w) P := by
+  simp [evalAt_apply, taylor_eval]
+
+end Eval
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- The polynomials whose coefficients are analytic at `y`. -/
+private noncomputable def anCoeffs (y : E) : Subring (E → ℂ)[X] :=
+  liftsRing (analyticAtSubring ℂ y).subtype
+
+private theorem mem_anCoeffs {y : E} {P : (E → ℂ)[X]} :
+    P ∈ anCoeffs y ↔ ∀ n, AnalyticAt ℂ (P.coeff n) y := by
+  rw [anCoeffs, ← lifts_iff_liftsRing, lifts_iff_coeff_lifts]
+  refine forall_congr' fun n ↦ ⟨fun ⟨g, hg⟩ ↦ hg ▸ mem_analyticAtSubring.1 g.property,
+    fun h ↦ ⟨⟨_, mem_analyticAtSubring.2 h⟩, rfl⟩⟩
+
+private theorem C_mem_anCoeffs {y : E} {g : E → ℂ} (hg : AnalyticAt ℂ g y) :
+    C g ∈ anCoeffs y :=
+  (lifts_iff_liftsRing _ _).1 (C_mem_lifts (analyticAtSubring ℂ y).subtype
+    ⟨g, mem_analyticAtSubring.2 hg⟩)
+
+private theorem X_mem_anCoeffs (y : E) : (X : (E → ℂ)[X]) ∈ anCoeffs y :=
+  (lifts_iff_liftsRing _ _).1 (X_mem_lifts _)
+
+private theorem divByMonic_mem_anCoeffs {y : E} {P Q : (E → ℂ)[X]} (hP : P ∈ anCoeffs y)
+    (hQ : Q ∈ anCoeffs y) : P /ₘ Q ∈ anCoeffs y ∧ P %ₘ Q ∈ anCoeffs y := by
+  rw [anCoeffs, ← lifts_iff_liftsRing] at hP hQ ⊢
+  exact ⟨divByMonic_mem_lifts hP hQ, modByMonic_mem_lifts hP hQ⟩
+
+private theorem taylor_mem_anCoeffs {y : E} {P : (E → ℂ)[X]} (hP : P ∈ anCoeffs y) (w : ℂ) :
+    taylor (fun _ ↦ w) P ∈ anCoeffs y := by
+  rw [anCoeffs, ← lifts_iff_liftsRing] at hP ⊢
+  exact taylor_mem_lifts hP ⟨⟨fun _ ↦ w, mem_analyticAtSubring.2 analyticAt_const⟩,
+    Subring.subtype_apply _⟩
+
+private theorem monicOfCoeff_mem_anCoeffs {y : E} {d : ℕ} {c : Fin d → E → ℂ}
+    (hc : ∀ i, AnalyticAt ℂ (c i) y) : Polynomial.monicOfCoeff c ∈ anCoeffs y := by
+  rw [anCoeffs, ← lifts_iff_liftsRing]
+  refine (mem_lifts _).2 ⟨Polynomial.monicOfCoeff fun i ↦
+    (⟨c i, mem_analyticAtSubring.2 (hc i)⟩ : analyticAtSubring ℂ y), ?_⟩
+  simp only [Polynomial.map_monicOfCoeff, Subring.subtype_apply]
+
+/-- A polynomial with analytic coefficients evaluates to an analytic function. -/
+private theorem analyticAt_evalAt {y : E × ℂ} {P : (E → ℂ)[X]} (hP : P ∈ anCoeffs y.1) :
+    AnalyticAt ℂ (fun z ↦ evalAt z P) y := by
+  have h (z : E × ℂ) :
+      evalAt z P = ∑ n ∈ Finset.range (P.natDegree + 1), P.coeff n z.1 * z.2 ^ n := by
+    rw [evalAt, coe_eval₂RingHom, eval₂_eq_sum_range' _ (Nat.lt_succ_self _)]
+    simp
+  simp_rw [h]
+  exact Finset.analyticAt_fun_sum _ fun n _ ↦
+    ((mem_anCoeffs.1 hP n).comp analyticAt_fst).mul (analyticAt_snd.pow n)
+
+/-- Having coefficients analytic at a point is an open condition. -/
+private theorem eventually_mem_anCoeffs {x : E} {P : (E → ℂ)[X]} (hP : P ∈ anCoeffs x) :
+    ∀ᶠ y in 𝓝 x, P ∈ anCoeffs y := by
+  have h : ∀ᶠ y in 𝓝 x, ∀ n ∈ Finset.range (P.natDegree + 1), AnalyticAt ℂ (P.coeff n) y :=
+    (eventually_all_finset _).2 fun n _ ↦ (mem_anCoeffs.1 hP n).eventually_analyticAt
+  filter_upwards [h] with y hy
+  refine mem_anCoeffs.2 fun n ↦ ?_
+  by_cases hn : n ≤ P.natDegree
+  · exact hy n (Finset.mem_range.2 (Nat.lt_succ_of_le hn))
+  · rw [coeff_eq_zero_of_natDegree_lt (not_le.1 hn)]
+    exact analyticAt_const
+
+/-- A polynomial with analytic coefficients of degree less than `d`, expanded around `w₀`. -/
+private theorem exists_evalAt_eq_sum {d : ℕ} {y : E} {R : (E → ℂ)[X]} (hR : R ∈ anCoeffs y)
+    (hRd : R.degree < d) (w₀ : ℂ) :
+    ∃ r : Fin d → E → ℂ, (∀ i, AnalyticAt ℂ (r i) y) ∧
+      ∀ z : E × ℂ, evalAt z R = ∑ i, r i z.1 * (z.2 - w₀) ^ (i : ℕ) := by
+  set R₁ := taylor (fun _ ↦ w₀) R
+  have hR₁ : R₁ ∈ anCoeffs y := taylor_mem_anCoeffs hR w₀
+  refine ⟨fun i ↦ R₁.coeff i, fun i ↦ mem_anCoeffs.1 hR₁ i, fun z ↦ ?_⟩
+  have h₁ : evalAt z R = evalAt (z.1, z.2 - w₀) R₁ := by
+    rw [evalAt_taylor, sub_add_cancel]
+  have hdeg : (R₁.map (Pi.evalRingHom (fun _ : E ↦ ℂ) z.1)).degree < d :=
+    (degree_map_le).trans_lt (by rwa [degree_taylor])
+  rw [h₁, evalAt_apply, eval_eq_sum, ← sum_fin (fun e a ↦ a * (z.2 - w₀) ^ e) (by simp) hdeg]
+  simp
+
+omit [NormedAddCommGroup E] [NormedSpace ℂ E] in
+/-- The polynomial `ofFn n v` with coefficient tuple `v` evaluates as expected. -/
+private theorem evalAt_ofFn [DecidableEq (E → ℂ)] {n : ℕ} (v : Fin n → E → ℂ) (z : E × ℂ) :
+    evalAt z (ofFn n v) = ∑ j, v j z.1 * z.2 ^ (j : ℕ) := by
+  simp [ofFn_eq_sum_monomial, map_sum, ← C_mul_X_pow_eq_monomial]
+
+private theorem ofFn_mem_anCoeffs [DecidableEq (E → ℂ)] {n : ℕ} {y : E} {v : Fin n → E → ℂ}
+    (hv : ∀ j, AnalyticAt ℂ (v j) y) : ofFn n v ∈ anCoeffs y := by
+  rw [ofFn_eq_sum_monomial]
+  refine sum_mem fun j _ ↦ ?_
+  rw [← C_mul_X_pow_eq_monomial]
+  exact mul_mem (C_mem_anCoeffs (hv j)) (pow_mem (X_mem_anCoeffs y) _)
+
+/-! ### Division by a monic polynomial near a point -/
+
+omit [NormedAddCommGroup E] [NormedSpace ℂ E] in
+/-- The polynomial `P_c(X - w₀)`, where `P_c = X ^ d + ∑ i, c i X ^ i`, evaluates as expected. -/
+private theorem evalAt_taylor_monicOfCoeff {d : ℕ} (c : Fin d → E → ℂ) (w₀ : ℂ) (z : E × ℂ) :
+    evalAt z (taylor (fun _ ↦ -w₀) (Polynomial.monicOfCoeff c)) =
+      (Polynomial.monicOfCoeff fun i ↦ c i z.1).eval (z.2 - w₀) := by
+  rw [evalAt_taylor, evalAt_apply, Polynomial.map_monicOfCoeff, ← sub_eq_add_neg]
+  simp only [Pi.evalRingHom_apply]
+
+omit [NormedSpace ℂ E] in
+private theorem degree_taylor_monicOfCoeff {d : ℕ} (c : Fin d → E → ℂ) (w₀ : ℂ) :
+    (taylor (fun _ ↦ -w₀) (Polynomial.monicOfCoeff c)).degree = d := by
+  rw [degree_taylor, degree_eq_natDegree (Polynomial.monic_monicOfCoeff c).ne_zero,
+    Polynomial.natDegree_monicOfCoeff]
+
+omit [NormedAddCommGroup E] [NormedSpace ℂ E] in
+/-- The vertical slice through `y` of a monic polynomial `Q` in the last variable has finite
+analytic order at `y.2`, at most the degree of `Q`. -/
+private theorem exists_analyticOrderAt_evalAt_eq {Q : (E → ℂ)[X]} (hQm : Q.Monic) (y : E × ℂ) :
+    ∃ d ≤ Q.natDegree, analyticOrderAt (fun t ↦ evalAt (y.1, t) Q) y.2 = d := by
+  set q := Q.map (Pi.evalRingHom (fun _ : E ↦ ℂ) y.1)
+  have hqm : q.Monic := hQm.map _
+  refine ⟨q.rootMultiplicity y.2, ?_, by
+    simpa only [evalAt_apply] using Polynomial.analyticOrderAt_eval hqm.ne_zero y.2⟩
+  have hle : q.rootMultiplicity y.2 ≤ q.natDegree := by
+    simpa using Polynomial.sum_rootMultiplicity_le_natDegree q {y.2}
+  exact hle.trans_eq (hQm.natDegree_map _)
+
+variable [FiniteDimensional ℂ E]
+
+/-- **Weierstrass preparation of a monic polynomial at any point.** Near any point `y`, a monic
+polynomial `Q` in the last variable with coefficients analytic at `y.1` is a Weierstrass polynomial
+at `y` times a unit. -/
+private theorem exists_weierstrassPreparation_of_monic {Q : (E → ℂ)[X]} (hQm : Q.Monic)
+    {y : E × ℂ} (hQ : Q ∈ anCoeffs y.1) :
+    ∃ (d : ℕ) (c : Fin d → E → ℂ) (u : E × ℂ → ℂ), (∀ i, AnalyticAt ℂ (c i) y.1) ∧
+      (∀ i, c i y.1 = 0) ∧ AnalyticAt ℂ u y ∧ u y ≠ 0 ∧
+      (fun z ↦ evalAt z Q) =ᶠ[𝓝 y] fun z ↦
+        evalAt z (taylor (fun _ ↦ -y.2) (Polynomial.monicOfCoeff c)) * u z := by
+  obtain ⟨d, -, hd⟩ := exists_analyticOrderAt_evalAt_eq hQm y
+  obtain ⟨y', w⟩ := y
+  obtain ⟨c, u, hc, hc0, hu, hu0, hprep⟩ :=
+    (analyticAt_evalAt (y := (y', w)) hQ).exists_weierstrassPreparation hd
+  refine ⟨d, c, u, hc, hc0, hu, hu0, ?_⟩
+  filter_upwards [hprep] with z hz
+  rw [hz, evalAt_taylor_monicOfCoeff]
+
+omit [FiniteDimensional ℂ E] in
+/-- **Uniqueness of Weierstrass division**, for remainders given as polynomials of small degree in
+the last variable. -/
+private theorem eventuallyEq_of_evalAt_div {d : ℕ} {c : Fin d → E → ℂ} {y : E × ℂ}
+    (hc : ∀ i, AnalyticAt ℂ (c i) y.1) (hc0 : ∀ i, c i y.1 = 0) {q q' : E × ℂ → ℂ}
+    (hq : AnalyticAt ℂ q y) (hq' : AnalyticAt ℂ q' y) {R R' : (E → ℂ)[X]}
+    (hR : R ∈ anCoeffs y.1) (hR' : R' ∈ anCoeffs y.1) (hRd : R.degree < d)
+    (hR'd : R'.degree < d)
+    (h : (fun z ↦ evalAt z (taylor (fun _ ↦ -y.2) (Polynomial.monicOfCoeff c)) * q z +
+        evalAt z R) =ᶠ[𝓝 y]
+      fun z ↦ evalAt z (taylor (fun _ ↦ -y.2) (Polynomial.monicOfCoeff c)) * q' z +
+        evalAt z R') :
+    q =ᶠ[𝓝 y] q' := by
+  obtain ⟨y', w⟩ := y
+  obtain ⟨r, hr, hRr⟩ := exists_evalAt_eq_sum hR hRd w
+  obtain ⟨r', hr', hRr'⟩ := exists_evalAt_eq_sum hR' hR'd w
+  refine (eventuallyEq_of_weierstrassDivision hc hc0 hq hr hq' hr' ?_).1
+  filter_upwards [h] with z hz
+  simpa only [evalAt_taylor_monicOfCoeff, hRr, hRr'] using hz
+
+/-- **Division by a monic polynomial at any point.** Near any point `y`, every function analytic at
+`y` is a multiple of a monic polynomial `Q` with coefficients analytic at `y.1`, plus a polynomial
+in the last variable of degree at most that of `Q`. -/
+private theorem exists_eq_evalAt_mul_add {Q : (E → ℂ)[X]} (hQm : Q.Monic) {y : E × ℂ}
+    (hQ : Q ∈ anCoeffs y.1) {g : E × ℂ → ℂ} (hg : AnalyticAt ℂ g y) :
+    ∃ (q : E × ℂ → ℂ) (R : (E → ℂ)[X]), AnalyticAt ℂ q y ∧ R ∈ anCoeffs y.1 ∧
+      R.natDegree ≤ Q.natDegree ∧ g =ᶠ[𝓝 y] fun z ↦ evalAt z Q * q z + evalAt z R := by
+  classical
+  obtain ⟨d, hdQ, hd⟩ := exists_analyticOrderAt_evalAt_eq hQm y
+  obtain ⟨y', w⟩ := y
+  obtain ⟨q, r, hq, hr, hdiv⟩ := hg.exists_weierstrassDivision (analyticAt_evalAt hQ) hd
+  refine ⟨q, taylor (fun _ ↦ -w) (ofFn d r), hq, taylor_mem_anCoeffs (ofFn_mem_anCoeffs hr) _,
+    ?_, ?_⟩
+  · rw [natDegree_taylor]
+    exact (natDegree_le_of_degree_le (ofFn_degree_lt r).le).trans hdQ
+  · filter_upwards [hdiv] with z hz
+    simp [hz, evalAt_taylor, evalAt_ofFn, sub_eq_add_neg]
+
+/-- **The cofactor of the Weierstrass polynomial.** For a monic polynomial `Q` with coefficients
+analytic at `y.1`, there is a polynomial `T` with coefficients analytic at `y.1`, of degree at most
+that of `Q` and not vanishing at `y`, such that whenever a polynomial `H` with coefficients analytic
+at `y.1` is a multiple `b Q` of `Q` near `y`, with `b` analytic at `y`, the product `T b` is near
+`y` a polynomial of degree at most that of `H`. -/
+private theorem exists_cofactor_of_monic {Q : (E → ℂ)[X]} (hQm : Q.Monic) {y : E × ℂ}
+    (hQ : Q ∈ anCoeffs y.1) :
+    ∃ T : (E → ℂ)[X], T ∈ anCoeffs y.1 ∧ T.natDegree ≤ Q.natDegree ∧ evalAt y T ≠ 0 ∧
+      ∀ (H : (E → ℂ)[X]) (b : E × ℂ → ℂ), H ∈ anCoeffs y.1 → AnalyticAt ℂ b y →
+        (fun z ↦ evalAt z H) =ᶠ[𝓝 y] (fun z ↦ b z * evalAt z Q) →
+        ∃ S : (E → ℂ)[X], S ∈ anCoeffs y.1 ∧ S.natDegree ≤ H.natDegree ∧
+          (fun z ↦ evalAt z T * b z) =ᶠ[𝓝 y] fun z ↦ evalAt z S := by
+  obtain ⟨d, c, u, hc, hc0, hu, hu0, hprep⟩ := exists_weierstrassPreparation_of_monic hQm hQ
+  set W := taylor (fun _ ↦ -y.2) (Polynomial.monicOfCoeff c)
+  have hWm : W.Monic := (Polynomial.monic_monicOfCoeff c).taylor _
+  have hW : W ∈ anCoeffs y.1 := taylor_mem_anCoeffs (monicOfCoeff_mem_anCoeffs hc) _
+  -- the quotient by `W` of a polynomial which is a multiple of `W` near `y` is that multiple
+  have key (H : (E → ℂ)[X]) (b : E × ℂ → ℂ) (hH : H ∈ anCoeffs y.1) (hb : AnalyticAt ℂ b y)
+      (hHb : (fun z ↦ evalAt z H) =ᶠ[𝓝 y] fun z ↦ evalAt z W * b z) :
+      b =ᶠ[𝓝 y] fun z ↦ evalAt z (H /ₘ W) := by
+    obtain ⟨hdiv, hmod⟩ := divByMonic_mem_anCoeffs hH hW
+    refine eventuallyEq_of_evalAt_div (R := 0) (R' := H %ₘ W) hc hc0 hb
+      (analyticAt_evalAt hdiv) (zero_mem _) hmod (by rw [degree_zero]; exact WithBot.bot_lt_coe d)
+      (degree_taylor_monicOfCoeff c y.2 ▸ degree_modByMonic_lt _ hWm) ?_
+    filter_upwards [hHb] with z hz
+    rw [map_zero, add_zero, ← hz]
+    conv_lhs => rw [← modByMonic_add_div H W]
+    rw [map_add, map_mul, add_comm]
+  have hT := key Q u hQ hu hprep
+  obtain ⟨hTmem, -⟩ := divByMonic_mem_anCoeffs hQ hW
+  refine ⟨Q /ₘ W, hTmem, natDegree_divByMonic Q hWm ▸ Nat.sub_le _ _, ?_,
+    fun H b hH hb hHb ↦ ?_⟩
+  · rw [← hT.eq_of_nhds]
+    exact hu0
+  · obtain ⟨hS, -⟩ := divByMonic_mem_anCoeffs hH hW
+    refine ⟨H /ₘ W, hS, natDegree_divByMonic H hWm ▸ Nat.sub_le _ _, ?_⟩
+    have hub := key H (fun z ↦ u z * b z) hH (hu.mul hb) (by
+      filter_upwards [hHb, hprep] with z hz hz'
+      rw [hz, hz']
+      ring)
+    filter_upwards [hT, hub] with z hz hz'
+    rw [← hz', ← hz]
+
+/-! ### Relations of polynomials -/
+
+section Relations
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- The trivial relation `P_(i₀) e_i - P_i e_(i₀)` between the polynomials `P_k`. -/
+private noncomputable def koszul (P : ι → (E → ℂ)[X]) (i₀ i k : ι) : (E → ℂ)[X] :=
+  (if k = i then P i₀ else 0) - (if k = i₀ then P i else 0)
+
+omit [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E] in
+private theorem sum_koszul (P : ι → (E → ℂ)[X]) (i₀ i : ι) (z : E × ℂ) :
+    ∑ k, evalAt z (koszul P i₀ i k) * evalAt z (P k) = 0 := by
+  simp only [koszul, map_sub, sub_mul, Finset.sum_sub_distrib, apply_ite (evalAt z), map_zero,
+    ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  ring
+
+omit [FiniteDimensional ℂ E] [Fintype ι] in
+private theorem koszul_mem {P : ι → (E → ℂ)[X]} {y : E} (hP : ∀ i, P i ∈ anCoeffs y)
+    (i₀ i k : ι) : koszul P i₀ i k ∈ anCoeffs y :=
+  sub_mem (by split_ifs; exacts [hP _, zero_mem _]) (by split_ifs; exacts [hP _, zero_mem _])
+
+omit [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E] in
+private theorem natDegree_koszul_le (P : ι → (E → ℂ)[X]) (i₀ i k : ι) :
+    (koszul P i₀ i k).natDegree ≤ (P i₀).natDegree + ∑ k, (P k).natDegree := by
+  refine (natDegree_sub_le _ _).trans (max_le ?_ ?_)
+  · split_ifs
+    · exact Nat.le_add_right _ _
+    · simp
+  · split_ifs
+    · exact (Finset.single_le_sum_of_canonicallyOrdered (f := fun k ↦ (P k).natDegree)
+        (Finset.mem_univ i)).trans (Nat.le_add_left _ _)
+    · simp
+
+/-- **Reduction of a relation by a monic entry.** A relation germ `a` at `y` of polynomials `P_k`
+with `P_(i₀)` monic differs by a combination of trivial relations from a relation germ `b` whose
+entries `b_k`, `k ≠ i₀`, are polynomials of degree at most that of `P_(i₀)`. -/
+private theorem exists_relation_sub_koszul {P : ι → (E → ℂ)[X]} {i₀ : ι}
+    (hmonic : (P i₀).Monic) {y : E × ℂ} (hP : ∀ i, P i ∈ anCoeffs y.1)
+    {a : ι → E × ℂ → ℂ} (ha : ∀ i, AnalyticAt ℂ (a i) y)
+    (hrel : (fun z ↦ ∑ i, a i z * evalAt z (P i)) =ᶠ[𝓝 y] 0) :
+    ∃ (q : ι → E × ℂ → ℂ) (R : ι → (E → ℂ)[X]), (∀ i, AnalyticAt ℂ (q i) y) ∧
+      (∀ i, R i ∈ anCoeffs y.1) ∧ (∀ i, (R i).natDegree ≤ (P i₀).natDegree) ∧
+      (fun z ↦ ∑ k, (a k z - ∑ i, q i z * evalAt z (koszul P i₀ i k)) * evalAt z (P k))
+        =ᶠ[𝓝 y] 0 ∧
+      ∀ k, k ≠ i₀ → (fun z ↦ a k z - ∑ i, q i z * evalAt z (koszul P i₀ i k))
+        =ᶠ[𝓝 y] fun z ↦ evalAt z (R k) := by
+  choose q R hq hR hRd hdiv using fun i ↦ exists_eq_evalAt_mul_add hmonic (hP i₀) (ha i)
+  refine ⟨q, R, hq, hR, hRd, ?_, fun k hk ↦ ?_⟩
+  · filter_upwards [hrel] with z hz
+    simp only [sub_mul, Finset.sum_sub_distrib, Finset.sum_mul, mul_assoc]
+    rw [Finset.sum_comm]
+    simp only [← Finset.mul_sum, sum_koszul, mul_zero, Finset.sum_const_zero, sub_zero]
+    simpa using hz
+  · filter_upwards [hdiv k] with z hz
+    simp only [koszul, hk, ite_false, map_zero, sub_zero, apply_ite (evalAt z), mul_ite,
+      mul_zero, Finset.sum_ite_eq, Finset.mem_univ, ite_true, hz]
+    ring
+
+omit [DecidableEq ι] in
+/-- **Clearing the denominator of a reduced relation.** Let `b` be a relation germ at `y` of
+polynomials `P_k` with `P_(i₀)` monic, whose entries `b_k`, `k ≠ i₀`, are polynomials of degree at
+most that of `P_(i₀)`. Then there is a polynomial `T` not vanishing at `y` such that `T b` is a
+polynomial relation whose entries have degree at most `2 deg P_(i₀) + ∑ k, deg P_k`. -/
+private theorem exists_polynomial_relation_mul {P : ι → (E → ℂ)[X]} {i₀ : ι}
+    (hmonic : (P i₀).Monic) {y : E × ℂ} (hP : ∀ i, P i ∈ anCoeffs y.1)
+    {b : ι → E × ℂ → ℂ} (hb : AnalyticAt ℂ (b i₀) y) {R : ι → (E → ℂ)[X]}
+    (hR : ∀ i, R i ∈ anCoeffs y.1) (hRd : ∀ i, (R i).natDegree ≤ (P i₀).natDegree)
+    (hbrel : (fun z ↦ ∑ k, b k z * evalAt z (P k)) =ᶠ[𝓝 y] 0)
+    (hbR : ∀ k, k ≠ i₀ → b k =ᶠ[𝓝 y] fun z ↦ evalAt z (R k)) :
+    ∃ (T : (E → ℂ)[X]) (σ : ι → (E → ℂ)[X]), T ∈ anCoeffs y.1 ∧ evalAt y T ≠ 0 ∧
+      (∀ k, σ k ∈ anCoeffs y.1) ∧
+      (∀ k, (σ k).natDegree ≤ 2 * (P i₀).natDegree + ∑ k, (P k).natDegree) ∧
+      (fun z ↦ ∑ k, evalAt z (σ k) * evalAt z (P k)) =ᶠ[𝓝 y] 0 ∧
+      ∀ k, (fun z ↦ evalAt z (σ k)) =ᶠ[𝓝 y] fun z ↦ evalAt z T * b k z := by
+  classical
+  obtain ⟨T, hT, hTd, hTy, hTS⟩ := exists_cofactor_of_monic hmonic (hP i₀)
+  have hbR' : ∀ᶠ z in 𝓝 y, ∀ k, k ≠ i₀ → b k z = evalAt z (R k) :=
+    eventually_all.2 fun k ↦ if hk : k = i₀ then .of_forall fun _ h ↦ absurd hk h
+      else (hbR k hk).mono fun _ hz _ ↦ hz
+  -- `b i₀ P_(i₀)` is the polynomial `H = -∑ k ≠ i₀, R k P k`
+  set H : (E → ℂ)[X] := -∑ k ∈ Finset.univ.erase i₀, R k * P k
+  have hHmem : H ∈ anCoeffs y.1 := neg_mem (sum_mem fun k _ ↦ mul_mem (hR k) (hP k))
+  have hH : (fun z ↦ evalAt z H) =ᶠ[𝓝 y] fun z ↦ b i₀ z * evalAt z (P i₀) := by
+    filter_upwards [hbrel, hbR'] with z hz hz'
+    have h1 : ∑ k ∈ Finset.univ.erase i₀, evalAt z (R k) * evalAt z (P k) =
+        ∑ k ∈ Finset.univ.erase i₀, b k z * evalAt z (P k) :=
+      Finset.sum_congr rfl fun k hk ↦ by rw [hz' k (Finset.ne_of_mem_erase hk)]
+    have hz2 : ∑ k, b k z * evalAt z (P k) = 0 := hz
+    simp only [H, map_neg, map_sum, map_mul]
+    rw [h1, Finset.sum_erase_eq_sub (Finset.mem_univ i₀), hz2]
+    ring
+  obtain ⟨S, hS, hSd, hTbS⟩ := hTS H (b i₀) hHmem hb hH
+  have hHd : H.natDegree ≤ (P i₀).natDegree + ∑ k, (P k).natDegree := by
+    rw [natDegree_neg]
+    refine natDegree_sum_le_of_forall_le _ _ fun k _ ↦ ?_
+    exact (natDegree_mul_le).trans (add_le_add (hRd k)
+      (Finset.single_le_sum_of_canonicallyOrdered (f := fun k ↦ (P k).natDegree)
+        (Finset.mem_univ k)))
+  set σ : ι → (E → ℂ)[X] := fun k ↦ if k = i₀ then S else T * R k
+  have hσb (k : ι) : (fun z ↦ evalAt z (σ k)) =ᶠ[𝓝 y] fun z ↦ evalAt z T * b k z := by
+    filter_upwards [hTbS, hbR'] with z hz hz'
+    by_cases hk : k = i₀
+    · subst hk
+      simp only [σ, ↓reduceIte, hz]
+    · simp only [σ, hk, ↓reduceIte, map_mul, hz' k hk]
+  refine ⟨T, σ, hT, hTy, fun k ↦ ?_, fun k ↦ ?_, ?_, hσb⟩
+  · by_cases hk : k = i₀ <;> simp [σ, hk, hS, mul_mem, hT, hR]
+  · by_cases hk : k = i₀
+    · simp only [σ, hk, ↓reduceIte]
+      exact hSd.trans (hHd.trans (by omega))
+    · simp only [σ, hk, ↓reduceIte]
+      exact (natDegree_mul_le).trans (by have := hRd k; omega)
+  · filter_upwards [hbrel, eventually_all.2 hσb] with z hz hz'
+    simp only [Pi.zero_apply] at hz ⊢
+    simp only [hz', mul_assoc, ← Finset.mul_sum, hz, mul_zero]
+
+omit [DecidableEq ι] in
+/-- **Relations of polynomials are generated by polynomial relations of bounded degree.** Let
+`P_k` be polynomials in the last variable with coefficients analytic at `y.1`, with `P_(i₀)` monic.
+Every relation germ of the `P_k` at `y` is a combination of finitely many polynomial relations whose
+entries have degree at most `2 deg P_(i₀) + ∑ k, deg P_k`. -/
+private theorem exists_polynomial_relations {P : ι → (E → ℂ)[X]} {i₀ : ι}
+    (hmonic : (P i₀).Monic) {y : E × ℂ} (hP : ∀ i, P i ∈ anCoeffs y.1)
+    {a : ι → E × ℂ → ℂ} (ha : ∀ i, AnalyticAt ℂ (a i) y)
+    (hrel : (fun z ↦ ∑ i, a i z * evalAt z (P i)) =ᶠ[𝓝 y] 0) :
+    ∃ A : Option ι → ι → (E → ℂ)[X], (∀ t i, A t i ∈ anCoeffs y.1) ∧
+      (∀ t i, (A t i).natDegree ≤ 2 * (P i₀).natDegree + ∑ k, (P k).natDegree) ∧
+      (∀ t, (fun z ↦ ∑ i, evalAt z (A t i) * evalAt z (P i)) =ᶠ[𝓝 y] 0) ∧
+      IsAnalyticCombinationAt (fun t i z ↦ evalAt z (A t i)) y a := by
+  classical
+  obtain ⟨q, R, hq, hR, hRd, hbrel, hbR⟩ := exists_relation_sub_koszul hmonic hP ha hrel
+  have hb : AnalyticAt ℂ (fun z ↦ a i₀ z - ∑ i, q i z * evalAt z (koszul P i₀ i i₀)) y :=
+    (ha i₀).sub (Finset.analyticAt_fun_sum _ fun i _ ↦
+      (hq i).mul (analyticAt_evalAt (koszul_mem hP i₀ i i₀)))
+  obtain ⟨T, σ, hT, hTy, hσ, hσd, hσrel, hσb⟩ := exists_polynomial_relation_mul
+    (b := fun k z ↦ a k z - ∑ i, q i z * evalAt z (koszul P i₀ i k)) hmonic hP hb hR hRd hbrel hbR
+  have hTne : ∀ᶠ z in 𝓝 y, evalAt z T ≠ 0 := (analyticAt_evalAt hT).continuousAt.eventually_ne hTy
+  refine ⟨fun t ↦ t.elim σ fun i ↦ koszul P i₀ i, fun t i ↦ ?_, fun t i ↦ ?_, fun t ↦ ?_,
+    isAnalyticCombinationAt_iff.2
+      ⟨fun t z ↦ t.elim (evalAt z T)⁻¹ fun i ↦ q i z, fun t ↦ ?_, fun k ↦ ?_⟩⟩
+  · cases t with
+    | none => exact hσ i
+    | some j => exact koszul_mem hP i₀ j i
+  · cases t with
+    | none => exact hσd i
+    | some j => exact (natDegree_koszul_le P i₀ j i).trans (by omega)
+  · cases t with
+    | none => exact hσrel
+    | some j => exact .of_forall fun z ↦ sum_koszul P i₀ j z
+  · cases t with
+    | none => exact (analyticAt_evalAt hT).inv hTy
+    | some j => exact hq j
+  · filter_upwards [hσb k, hTne] with z hz hTz
+    simp only [Fintype.sum_option, Option.elim, hz, inv_mul_cancel_left₀ hTz]
+    ring
+
+omit [FiniteDimensional ℂ E] [Fintype ι] [DecidableEq ι] [NormedSpace ℂ E] in
+/-- If a polynomial in the last variable vanishes near `y`, its coefficients vanish near `y.1`. -/
+private theorem coeff_eventuallyEq_zero {H : (E → ℂ)[X]} {y : E × ℂ}
+    (h : (fun z ↦ evalAt z H) =ᶠ[𝓝 y] 0) (m : ℕ) : H.coeff m =ᶠ[𝓝 y.1] 0 := by
+  obtain ⟨y', w⟩ := y
+  rw [nhds_prod_eq] at h
+  obtain ⟨pa, hpa, pb, hpb, hab⟩ := eventually_prod_iff.1 h
+  filter_upwards [hpa] with z' hz'
+  have hroot : H.map (Pi.evalRingHom (fun _ : E ↦ ℂ) z') = 0 :=
+    eq_zero_of_infinite_isRoot _ ((infinite_of_mem_nhds w hpb).mono fun t ht ↦ by
+      simpa [IsRoot.def, evalAt_apply] using hab hz' ht)
+  simpa using congrArg (fun q ↦ q.coeff m) hroot
+
+omit [FiniteDimensional ℂ E] [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E]
+  [NormedSpace ℂ E] in
+/-- A polynomial in the last variable whose coefficients of degree less than a bound `M` for its
+degree vanish at `z.1` vanishes at `z`. -/
+private theorem evalAt_eq_zero_of_coeff {H : (E → ℂ)[X]} {M : ℕ} (hH : H.natDegree < M)
+    {z : E × ℂ} (h : ∀ m < M, H.coeff m z.1 = 0) : evalAt z H = 0 := by
+  have : H.map (Pi.evalRingHom (fun _ : E ↦ ℂ) z.1) = 0 := by
+    ext m
+    rw [coeff_map, coeff_zero]
+    by_cases hm : m < M
+    · simpa only [Pi.evalRingHom_apply] using h m hm
+    · rw [coeff_eq_zero_of_natDegree_lt (by omega), map_zero]
+  rw [evalAt_apply, this, eval_zero]
+
+omit [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E] [DecidableEq ι] in
+/-- The first `M` coefficients of `∑ i, ofFn (N + 1) (fun j ↦ α (i, j)) * P i` depend linearly on
+`α`. -/
+private theorem sum_smul_coeff_X_pow_mul [DecidableEq (E → ℂ)] (P : ι → (E → ℂ)[X]) (N M : ℕ)
+    (α : ι × Fin (N + 1) → E → ℂ) (z : E) :
+    ∑ ij : ι × Fin (N + 1), α ij z • (fun m : Fin M ↦ (X ^ (ij.2 : ℕ) * P ij.1).coeff m z) =
+      fun m : Fin M ↦ (∑ i, ofFn (N + 1) (fun j ↦ α (i, j)) * P i).coeff m z := by
+  ext m
+  simp [ofFn_eq_sum_monomial, ← C_mul_X_pow_eq_monomial, Finset.sum_apply, Finset.sum_mul,
+    coeff_C_mul, mul_assoc, Fintype.sum_prod_type]
+
+omit [DecidableEq ι] in
+/-- **Finitely generated relations of polynomials.** Let `P_k` be polynomials in the last variable
+with coefficients analytic at `x`, one of them monic. If finite systems of analytic equations on
+`E` have finitely generated relations at `x`, then the `P_k` have finitely generated relations at
+every point `(x, w₀)`. -/
+private theorem relationsFGAt_evalAt {x : E}
+    (hE : ∀ (m q : ℕ) (g : Fin m → E → Fin q → ℂ), (∀ i, AnalyticAt ℂ (g i) x) →
+      RelationsFGAt ℂ g x)
+    {P : ι → (E → ℂ)[X]} (hP : ∀ i, P i ∈ anCoeffs x) {i₀ : ι} (hmonic : (P i₀).Monic)
+    (w₀ : ℂ) : RelationsFGAt ℂ (fun i z ↦ evalAt z (P i)) (x, w₀) := by
+  classical
+  set D := ∑ k, (P k).natDegree
+  set N := 2 * (P i₀).natDegree + D
+  set M := N + D + 1
+  have hdeg (α : ι × Fin (N + 1) → E → ℂ) :
+      (∑ i, ofFn (N + 1) (fun j ↦ α (i, j)) * P i).natDegree < M :=
+    Nat.lt_succ_of_le (natDegree_sum_le_of_forall_le _ _ fun i _ ↦
+      natDegree_mul_le.trans (add_le_add (Nat.lt_succ_iff.1 (ofFn_natDegree_lt (by omega) _))
+        (Finset.single_le_sum_of_canonicallyOrdered (f := fun k ↦ (P k).natDegree)
+          (Finset.mem_univ i))))
+  -- the linear system satisfied by the coefficients of a polynomial relation
+  let g : ι × Fin (N + 1) → E → Fin M → ℂ := fun ij z m ↦ (X ^ (ij.2 : ℕ) * P ij.1).coeff m z
+  have hg (ij : ι × Fin (N + 1)) : AnalyticAt ℂ (g ij) x := analyticAt_pi_iff.2 fun m ↦
+    mem_anCoeffs.1 (mul_mem (pow_mem (X_mem_anCoeffs x) _) (hP ij.1)) m
+  obtain ⟨m, ρ, hρ, hρrel, hρgen⟩ := relationsFGAt_iff.1 (by
+    let e := Fintype.equivFin (ι × Fin (N + 1))
+    simpa using (hE _ _ (fun k ↦ g (e.symm k)) fun k ↦ hg _).comp_equiv e)
+  have hfst : Tendsto Prod.fst (𝓝 (x, w₀)) (𝓝 x) := continuous_fst.tendsto _
+  refine relationsFGAt_iff.2 ⟨m, fun l i z ↦ evalAt z (ofFn (N + 1) fun j ↦ ρ l (i, j)),
+    fun l i ↦ analyticAt_evalAt (ofFn_mem_anCoeffs fun j ↦ hρ l (i, j)), fun l ↦ ?_, ?_⟩
+  · filter_upwards [hfst.eventually (hρrel l)] with z hz
+    have := evalAt_eq_zero_of_coeff (hdeg (ρ l)) fun m' hm' ↦
+      congrFun ((sum_smul_coeff_X_pow_mul P N M (ρ l) z.1).symm.trans hz) ⟨m', hm'⟩
+    simpa [map_sum] using this
+  · filter_upwards [hfst.eventually hρgen,
+      hfst.eventually (eventually_all.2 fun i ↦ eventually_mem_anCoeffs (hP i))]
+      with y hyg hyP a ha hrel
+    obtain ⟨A, hAmem, hAdeg, hArel, hcomb⟩ :=
+      exists_polynomial_relations hmonic hyP ha (by simpa using hrel)
+    refine hcomb.trans fun t ↦ ?_
+    -- each polynomial relation `A t` is a combination of the generators
+    set α : ι × Fin (N + 1) → E → ℂ := fun ij ↦ (A t ij.1).coeff ij.2
+    -- `fun j ↦ α (i, j)` is by definition the coefficient vector `toFn (N + 1) (A t i)`
+    have hpolyα (i : ι) : ofFn (N + 1) (fun j ↦ α (i, j)) = A t i :=
+      ofFn_comp_toFn_eq_id_of_natDegree_lt (Nat.lt_succ_of_le (hAdeg t i))
+    have hαrel : (fun z' ↦ ∑ ij, α ij z' • g ij z') =ᶠ[𝓝 y.1] 0 := by
+      have hc (m' : Fin M) := coeff_eventuallyEq_zero (H := ∑ i, A t i * P i)
+        (by simpa [map_sum] using hArel t) m'
+      filter_upwards [eventually_all.2 hc] with z' hz'
+      refine (sum_smul_coeff_X_pow_mul P N M α z').trans ?_
+      ext m'
+      simpa [hpolyα] using hz' m'
+    obtain ⟨β, hβ, hαβ⟩ := isAnalyticCombinationAt_iff.1
+      (hyg α (fun ij ↦ mem_anCoeffs.1 (hAmem t ij.1) _) hαrel)
+    refine isAnalyticCombinationAt_iff.2 ⟨fun l z ↦ β l z.1, fun l ↦ (hβ l).comp analyticAt_fst,
+      fun i ↦ ?_⟩
+    filter_upwards [(continuous_fst.tendsto y).eventually (eventually_all.2 hαβ)] with z hz
+    rw [← hpolyα i]
+    simp only [evalAt_ofFn, hz, Finset.sum_mul, Finset.mul_sum, mul_assoc]
+    exact Finset.sum_comm
+
+end Relations
+
+end Polynomials
+/-! ### The induction on the dimension -/
+
+section Induction
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+
+/-- **Weierstrass preparation of a function with a vertical slice of finite order.** If the
+vertical slice through `p` of a function `g` analytic at `p` has finite analytic order at `p.2`,
+then near `p` the function `g` is a unit times a monic polynomial in the last variable with
+coefficients analytic at `p.1`. -/
+private theorem exists_monic_of_slice {g : E × ℂ → ℂ} {p : E × ℂ} (hg : AnalyticAt ℂ g p)
+    (hslice : analyticOrderAt (fun t ↦ g (p.1, t)) p.2 ≠ ⊤) :
+    ∃ (P : (E → ℂ)[X]) (u : E × ℂ → ℂ), P ∈ anCoeffs p.1 ∧ P.Monic ∧ AnalyticAt ℂ u p ∧
+      u p ≠ 0 ∧ g =ᶠ[𝓝 p] fun z ↦ u z • evalAt z P := by
+  obtain ⟨d, hd⟩ := ENat.ne_top_iff_exists.1 hslice
+  obtain ⟨c, u, hc, -, hu, hu0, hprep⟩ := hg.exists_weierstrassPreparation hd.symm
+  refine ⟨taylor (fun _ ↦ -p.2) (Polynomial.monicOfCoeff c), u,
+    taylor_mem_anCoeffs (monicOfCoeff_mem_anCoeffs hc) _,
+    (Polynomial.monic_monicOfCoeff c).taylor _, hu, hu0, ?_⟩
+  filter_upwards [hprep] with z hz
+  rw [hz, evalAt_taylor_monicOfCoeff, smul_eq_mul, mul_comm]
+
+/-- **The inductive step of Oka's theorem.** If finite systems of analytic equations on `E` have
+finitely generated relations at every point, then so do finitely many analytic functions on
+`E × ℂ`. -/
+private theorem relationsFGAt_prod
+    (hE : ∀ (x : E) (m q : ℕ) (g : Fin m → E → Fin q → ℂ), (∀ i, AnalyticAt ℂ (g i) x) →
+      RelationsFGAt ℂ g x)
+    {m : ℕ} {f : Fin m → E × ℂ → ℂ} {x : E × ℂ} (hf : ∀ i, AnalyticAt ℂ (f i) x) :
+    RelationsFGAt ℂ f x := by
+  -- after a shear, the functions with nonzero germs are units times monic polynomials in the last
+  -- variable, whose relations are handled by `relationsFGAt_evalAt`
+  classical
+  by_cases h0 : ∀ i, f i =ᶠ[𝓝 x] 0
+  · exact (relationsFGAt_zero ℂ ℂ (Fin m) x).congr fun i ↦ (h0 i).symm
+  obtain ⟨i₀, hi₀⟩ := not_forall.1 h0
+  set s := Finset.univ.filter fun i ↦ ¬f i =ᶠ[𝓝 x] 0
+  obtain ⟨L, hL⟩ := exists_continuousLinearEquiv_forall_analyticOrderAt_ne_top
+    (f := fun i : s ↦ f i) (fun i ↦ hf i) fun i ↦ (Finset.mem_filter.1 i.property).2
+  set p := L.symm x
+  have hLt : Tendsto L (𝓝 p) (𝓝 x) := by simpa [p] using L.continuous.tendsto p
+  -- each `f i ∘ L` is a unit times a polynomial, monic when the germ of `f i` is not zero
+  have hfac (i : Fin m) : ∃ (P : (E → ℂ)[X]) (u : E × ℂ → ℂ), P ∈ anCoeffs p.1 ∧
+      (i ∈ s → P.Monic) ∧ AnalyticAt ℂ u p ∧ u p ≠ 0 ∧
+      f i ∘ L =ᶠ[𝓝 p] fun z ↦ u z • evalAt z P := by
+    by_cases hi : i ∈ s
+    · have hg : AnalyticAt ℂ (f i ∘ L) p :=
+        (hf i).comp_of_eq (L.analyticAt p) (by simp [p])
+      obtain ⟨P, u, hP, hPm, hu, hu0, hgP⟩ := exists_monic_of_slice hg (hL ⟨i, hi⟩)
+      exact ⟨P, u, hP, fun _ ↦ hPm, hu, hu0, hgP⟩
+    · refine ⟨0, 1, zero_mem _, fun h ↦ (hi h).elim, analyticAt_const, one_ne_zero, ?_⟩
+      filter_upwards [hLt.eventually (not_not.1 (hi ∘ fun h ↦ Finset.mem_filter.2
+        ⟨Finset.mem_univ _, h⟩))] with z hz
+      simpa using hz
+  choose P u hP hPm hu hu0 hfP using hfac
+  have hi₀s : i₀ ∈ s := Finset.mem_filter.2 ⟨Finset.mem_univ _, hi₀⟩
+  have h := ((relationsFGAt_evalAt (hE p.1) hP (hPm i₀ hi₀s) p.2).smul hu hu0).congr
+    fun i ↦ (hfP i).symm
+  exact (RelationsFGAt.comp_continuousLinearEquiv_iff L).1 h
+
+end Induction
+
+section Main
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedAddCommGroup F]
+  [NormedSpace ℂ F] {ι : Type*} [Fintype ι]
+
+/-- Oka's theorem on `Fin n → ℂ`, by induction on `n`. -/
+private theorem relationsFGAt_fin (n : ℕ) :
+    ∀ (x : Fin n → ℂ) (m : ℕ) (g : Fin m → (Fin n → ℂ) → ℂ), (∀ i, AnalyticAt ℂ (g i) x) →
+      RelationsFGAt ℂ g x := by
+  induction n with
+  | zero => exact fun x _ g _ ↦ relationsFGAt_of_subsingleton g x
+  | succ n ih =>
+    intro x m g hg
+    let L : (Fin (n + 1) → ℂ) ≃L[ℂ] (Fin n → ℂ) × ℂ := .ofFinrankEq (by simp)
+    exact (RelationsFGAt.comp_continuousLinearEquiv_iff L.symm).1 (relationsFGAt_prod
+      (fun y _ _ _ hg' ↦ relationsFGAt_of_forall_fin (ih y) hg')
+      fun i ↦ (hg i).comp_of_eq (L.symm.analyticAt _) (by simp))
+
+/-- **Oka's coherence theorem**, for tuples. The relation germs of finitely many functions on a
+finite-dimensional complex normed space, analytic at `x` and with values in a finite-dimensional
+space, are finitely generated near `x`: there are finitely many relations analytic at `x` whose
+germs generate the module of relation germs at every point near `x`. -/
+theorem relationsFGAt_of_analyticAt [FiniteDimensional ℂ E] [FiniteDimensional ℂ F]
+    {f : ι → E → F} {x : E} (hf : ∀ i, AnalyticAt ℂ (f i) x) : RelationsFGAt ℂ f x := by
+  let L : E ≃L[ℂ] (Fin (Module.finrank ℂ E) → ℂ) := .ofFinrankEq (by simp)
+  refine relationsFGAt_of_forall_fin (fun m g hg ↦
+    (RelationsFGAt.comp_continuousLinearEquiv_iff L.symm).1 (relationsFGAt_fin _ _ m _
+      fun i ↦ (hg i).comp_of_eq (L.symm.analyticAt _) (by simp))) hf
+
+/-- **Oka's coherence theorem.** Let `f_i`, `i ∈ ι`, be finitely many functions on a
+finite-dimensional complex normed space, analytic at `x`. Then there are a neighbourhood `V` of
+`x` and finitely many relations `∑ i, r_(j,i) f_i = 0` on `V`, with `r_(j,i)` analytic on `V`,
+whose germs generate the relation germs of the `f_i` at every point of `V`: every tuple `a` of
+functions analytic at `y ∈ V` with `∑ i, a_i f_i = 0` near `y` is, near `y`, a combination of the
+tuples `r_j` with coefficients analytic at `y`. In other words the sheaf of relations of the `f_i`
+is of finite type, so that the sheaf of holomorphic functions is coherent. -/
+theorem oka_coherence [FiniteDimensional ℂ E] {f : ι → E → ℂ} {x : E}
+    (hf : ∀ i, AnalyticAt ℂ (f i) x) :
+    ∃ V ∈ 𝓝 x, ∃ (m : ℕ) (r : Fin m → ι → E → ℂ), (∀ j i, AnalyticOnNhd ℂ (r j i) V) ∧
+      (∀ j, ∀ y ∈ V, ∑ i, r j i y * f i y = 0) ∧
+      ∀ y ∈ V, ∀ a : ι → E → ℂ, (∀ i, AnalyticAt ℂ (a i) y) →
+        (fun z ↦ ∑ i, a i z * f i z) =ᶠ[𝓝 y] 0 →
+        ∃ b : Fin m → E → ℂ, (∀ j, AnalyticAt ℂ (b j) y) ∧
+          ∀ i, a i =ᶠ[𝓝 y] fun z ↦ ∑ j, b j z * r j i z := by
+  obtain ⟨m, r, hr, hrel, hgen⟩ := relationsFGAt_iff.1 (relationsFGAt_of_analyticAt hf)
+  simp only [smul_eq_mul] at hrel hgen
+  have hV : ∀ᶠ y in 𝓝 x, (∀ j i, AnalyticAt ℂ (r j i) y) ∧
+      (∀ j, ∑ i, r j i y * f i y = 0) ∧
+      ∀ a : ι → E → ℂ, (∀ i, AnalyticAt ℂ (a i) y) →
+        (fun z ↦ ∑ i, a i z * f i z) =ᶠ[𝓝 y] 0 → IsAnalyticCombinationAt r y a :=
+    (eventually_all.2 fun j ↦ eventually_all.2 fun i ↦ (hr j i).eventually_analyticAt).and
+      ((eventually_all.2 hrel).and hgen)
+  exact ⟨_, hV, m, r, fun j i y hy ↦ hy.1 j i, fun j y hy ↦ hy.2.1 j,
+    fun y hy a ha hrel ↦ isAnalyticCombinationAt_iff.1 (hy.2.2 a ha hrel)⟩
+
+end Main
+
+end TauCeti

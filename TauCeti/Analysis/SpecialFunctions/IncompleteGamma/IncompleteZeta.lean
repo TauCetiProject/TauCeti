@@ -16,8 +16,9 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 
 For `1 < Re s` and `0 ≤ x`, expanding `1/(e^t − 1) = ∑_{k ≥ 1} e^{−kt}` under the integral gives
 the incomplete Riemann zeta function as a series of regularized incomplete Gamma functions,
-`Γ(s)⁻¹ ∫₀ˣ t^{s−1}/(e^t − 1) dt = ∑_{k ≥ 1} k^{−s} P(s, kx)` (DLMF 8.22.2). As `x → ∞` the
-left side tends to `Γ(s)⁻¹ ∫₀^∞ t^{s−1}/(e^t − 1) dt = ζ(s)` (DLMF 8.22.3, 25.5.1).
+`Γ(s)⁻¹ ∫₀ˣ t^{s−1}/(e^t − 1) dt = ∑_{k ≥ 1} k^{−s} P(s, kx)` (DLMF 8.22.2–8.22.3). As
+`x → ∞` the left side tends to `Γ(s)⁻¹ ∫₀^∞ t^{s−1}/(e^t − 1) dt = ζ(s)` (DLMF §8.22(ii) and
+25.5.1).
 
 ## Main results
 
@@ -26,14 +27,15 @@ left side tends to `Γ(s)⁻¹ ∫₀^∞ t^{s−1}/(e^t − 1) dt = ζ(s)` (DLM
 * `TauCeti.integral_cpow_div_exp_sub_one_eq_Gamma_mul_riemannZeta`: DLMF 25.5.1,
   `∫₀^∞ t^{s−1}/(e^t − 1) dt = Γ(s) ζ(s)` for `1 < Re s`;
 * `TauCeti.hasSum_cpow_neg_mul_regularizedGamma` and
-  `TauCeti.inv_Gamma_mul_intervalIntegral_cpow_div_exp_sub_one_eq_tsum`: DLMF 8.22.2;
-* `TauCeti.tendsto_tsum_cpow_neg_mul_regularizedGamma_atTop`: DLMF 8.22.3, the limit
-  `∑_{k ≥ 1} k^{−s} P(s, kx) → ζ(s)` as `x → ∞`;
+  `TauCeti.inv_Gamma_mul_intervalIntegral_cpow_div_exp_sub_one_eq_tsum`: DLMF 8.22.3, with the
+  integral of 8.22.2 for the incomplete zeta function;
+* `TauCeti.tendsto_tsum_cpow_neg_mul_regularizedGamma_atTop`: the limit
+  `∑_{k ≥ 1} k^{−s} P(s, kx) → ζ(s)` as `x → ∞`, unnumbered in DLMF §8.22(ii);
 * `TauCeti.integral_Ioi_div_exp_sub_one_eq_pi_sq_div_six`: `∫₀^∞ t/(e^t − 1) dt = π²/6`.
 
 ## Implementation notes
 
-The series are indexed by `k : ℕ`. In the statements of DLMF 8.22.2–8.22.3 the term `k = 0`
+The series are indexed by `k : ℕ`. In the statements of DLMF 8.22.3 and its limit the term `k = 0`
 vanishes because `0^{−s} = 0` for `s ≠ 0`, so they match `zeta_eq_tsum_one_div_nat_cpow`.
 Each finite integral is rescaled to a lower incomplete Gamma function by
 `TauCeti.intervalIntegral_cpow_mul_exp_neg_mul`.
@@ -131,7 +133,7 @@ theorem integral_cpow_div_exp_sub_one_eq_Gamma_mul_riemannZeta {s : ℂ} (hs : 1
     positivity
   rw [integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos (by linarith) hk, cpow_neg, one_div]
 
-/-- **DLMF 8.22.2**, as a `HasSum`: for `1 < Re s` and `0 ≤ x`, the series
+/-- **DLMF 8.22.3**, as a `HasSum`: for `1 < Re s` and `0 ≤ x`, the series
 `∑_{k ≥ 1} k^{−s} P(s, kx)` converges to `Γ(s)⁻¹ ∫₀ˣ t^{s−1}/(e^t − 1) dt`. -/
 theorem hasSum_cpow_neg_mul_regularizedGamma {s : ℂ} (hs : 1 < s.re) {x : ℝ} (hx : 0 ≤ x) :
     HasSum (fun k : ℕ => (k : ℂ) ^ (-s) * regularizedGamma s (k * x))
@@ -151,7 +153,7 @@ theorem hasSum_cpow_neg_mul_regularizedGamma {s : ℂ} (hs : 1 < s.re) {x : ℝ}
   rw [h, lowerIncompleteGamma_def]
   field_simp
 
-/-- **DLMF 8.22.2**: for `1 < Re s` and `0 ≤ x`,
+/-- **DLMF 8.22.3**: for `1 < Re s` and `0 ≤ x`,
 `Γ(s)⁻¹ ∫₀ˣ t^{s−1}/(e^t − 1) dt = ∑_{k ≥ 1} k^{−s} P(s, kx)`. -/
 theorem inv_Gamma_mul_intervalIntegral_cpow_div_exp_sub_one_eq_tsum {s : ℂ} (hs : 1 < s.re)
     {x : ℝ} (hx : 0 ≤ x) :
@@ -159,7 +161,8 @@ theorem inv_Gamma_mul_intervalIntegral_cpow_div_exp_sub_one_eq_tsum {s : ℂ} (h
       ∑' k : ℕ, (k : ℂ) ^ (-s) * regularizedGamma s (k * x) :=
   (hasSum_cpow_neg_mul_regularizedGamma hs hx).tsum_eq.symm
 
-/-- **DLMF 8.22.3**: for `1 < Re s`, `∑_{k ≥ 1} k^{−s} P(s, kx) → ζ(s)` as `x → ∞`. -/
+/-- The incomplete zeta function tends to the zeta function (DLMF §8.22(ii), unnumbered): for
+`1 < Re s`, `∑_{k ≥ 1} k^{−s} P(s, kx) → ζ(s)` as `x → ∞`. -/
 theorem tendsto_tsum_cpow_neg_mul_regularizedGamma_atTop {s : ℂ} (hs : 1 < s.re) :
     Tendsto (fun x : ℝ => ∑' k : ℕ, (k : ℂ) ^ (-s) * regularizedGamma s (k * x)) atTop
       (𝓝 (riemannZeta s)) := by
@@ -171,7 +174,7 @@ theorem tendsto_tsum_cpow_neg_mul_regularizedGamma_atTop {s : ℂ} (hs : 1 < s.r
   filter_upwards [eventually_ge_atTop 0] with x hx
   exact inv_Gamma_mul_intervalIntegral_cpow_div_exp_sub_one_eq_tsum hs hx
 
-/-- DLMF 8.22.3 at `s = 2`: `∫₀^∞ t/(e^t − 1) dt = π²/6`. -/
+/-- DLMF 25.5.1 at `s = 2`: `∫₀^∞ t/(e^t − 1) dt = π²/6`. -/
 theorem integral_Ioi_div_exp_sub_one_eq_pi_sq_div_six :
     ∫ t in Ioi (0 : ℝ), t / (Real.exp t - 1) = π ^ 2 / 6 := by
   have h := integral_cpow_div_exp_sub_one_eq_Gamma_mul_riemannZeta (s := 2) (by norm_num)

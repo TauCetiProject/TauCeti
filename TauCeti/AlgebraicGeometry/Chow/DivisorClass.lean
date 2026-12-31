@@ -270,11 +270,8 @@ private lemma classGroupToChowGroup_injective (hn : topologicalKrullDim X = n) :
   refine (WeilDivisor.OrderSystem.ofScheme X).mem_principalSubgroup.mpr
     ⟨∑ j, Additive.ofMul (g j), SchemeWeilDivisor.toAlgebraicCycle_injective ?_⟩
   rw [map_sum, map_sum,
-    ← coe_weilDivisorEquivCyclesOfDimension_apply κ hn, ← hF]
-  ext x
-  simp only [AlgebraicCycle.toAlgebraicCycle_principalDivisor,
-    Function.locallyFinsuppWithin.coe_sum, Finset.sum_apply, RatEquivFamily.cycle_apply,
-    finsum_eq_sum_of_fintype, hcomp]
+    ← coe_weilDivisorEquivCyclesOfDimension_apply κ hn, ← hF, F.cycle_eq_sum]
+  simp only [AlgebraicCycle.toAlgebraicCycle_principalDivisor, hcomp]
 
 /-- **The divisor class comparison.** For an integral Noetherian scheme `X` of dimension `n`
 locally of finite type over a field `κ`, the divisor class group `Cl(X)` (Weil divisors modulo

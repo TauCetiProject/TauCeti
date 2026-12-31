@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.AreaMeasure
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Translate
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Transfer
+import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 
 /-!
@@ -36,7 +37,10 @@ its whole derivative in the cylindrical metric is at most `1 / π` times its der
 end chart (`TauCeti.Floer.inv_sqrt_cylindricalWeight_mul_norm_fderiv_le_div_pi`). Hence a map
 which is `C¹` on `S` and whose readings in the end charts have bounded derivative far out has
 bounded derivative in the cylindrical metric
-(`TauCeti.Floer.exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le`).
+(`TauCeti.Floer.exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le`). In the same way, a
+family `G(z, x)` which far out on every end depends only on `t` and `x` is bounded, with bounded
+gradient in the cylindrical metric, along such a map with values in a compact set
+(`TauCeti.Floer.exists_forall_norm_le_and_norm_fderiv_le_of_forall_positiveEndChart_eq`).
 Conversely `ρ r² ≤ 20π²` on the part `s ≥ 0` of the end, so `r √ρ ≤ 5π` there
 (`TauCeti.Floer.positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi`), and a
 derivative bounded by `B` in the metric is bounded by `10π B` in the end chart
@@ -160,20 +164,15 @@ theorem inv_sqrt_cylindricalWeight_mul_norm_fderiv_le_div_pi (q : Puncture) {w :
     (hw : DifferentiableAt ℝ w (positiveEndChart q ζ)) :
     (√(cylindricalWeight (positiveEndChart q ζ)))⁻¹ * ‖fderiv ℝ w (positiveEndChart q ζ)‖ ≤
       ‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖ / π := by
-  have hA := (positiveEndBandChart q).norm_fderiv_le_two_mul_norm_fderiv_comp_chart_div
+  have h := (positiveEndBandChart q).norm_inv_smul_fderiv_le_two_mul_norm_fderiv_comp_chart_div
     (w := w) (ζ := ζ) (by rwa [positiveEndBandChart_chart])
+    (Real.sqrt_nonneg (cylindricalWeight ((positiveEndBandChart q).chart ζ)))
   have hπ := two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ
-  rw [positiveEndBandChart_chart] at hA hπ
-  set z := positiveEndChart q ζ
-  set D := ‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖
-  have hr := (positiveEndBandChart q).scale_pos ζ
-  have hsq : 0 < √(cylindricalWeight z) :=
-    pos_of_mul_pos_right (hπ.trans_lt' (by positivity)) hr.le
-  calc (√(cylindricalWeight z))⁻¹ * ‖fderiv ℝ w z‖ ≤
-        (√(cylindricalWeight z))⁻¹ * (2 * D / (positiveEndBandChart q).scale ζ) := by gcongr
-    _ = 2 * D / ((positiveEndBandChart q).scale ζ * √(cylindricalWeight z)) := by field_simp
-    _ ≤ 2 * D / (2 * π) := by gcongr
-    _ = D / π := by field_simp
+  rw [positiveEndBandChart_chart] at h hπ
+  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _))] at h
+  calc _ ≤ _ := h
+    _ ≤ 2 * ‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖ / (2 * π) := by gcongr
+    _ = _ := by field_simp
 
 /-- **A bounded derivative on the ends is a bounded derivative in the cylindrical metric.** Let `u`
 be `C¹` on the pair of pants `S = ℂ ∖ {0, 1}`, with the derivative of its reading `u ∘ φ'_r` in the
@@ -212,6 +211,72 @@ theorem exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le {u : ℝ ×
   rw [hzζ] at h
   rw [norm_smul, norm_inv, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
   exact (h.trans (by gcongr)).trans (le_max_right _ _)
+
+/-- **Coefficients along a map of the pair of pants are bounded with bounded gradient.** Let
+`G(z, x)` be a `C¹` family over the pair of pants `S = ℂ ∖ {0, 1}`, which beyond `T₀` in the
+positive end chart of every end `r` is `G_r(t, x)`. Let `u` be a `C¹` map of `S` into a compact set,
+with bounded derivatives far out in the positive end charts. Then `z ↦ G(z, u z)` is bounded on `S`,
+and its gradient is bounded in the cylindrical metric. -/
+theorem exists_forall_norm_le_and_norm_fderiv_le_of_forall_positiveEndChart_eq
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] {B : Set V}
+    {G : ℝ × ℝ → V → W} {Ge : Puncture → ℝ → V → W} {T₀ : ℝ}
+    (hG : ContDiffOn ℝ 1 (uncurry G) (thricePuncturedSphereReal ×ˢ univ))
+    (hGe : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → G (positiveEndChart r ζ) = Ge r ζ.2) (hB : IsCompact B)
+    {u : ℝ × ℝ → V} (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (huB : MapsTo u thricePuncturedSphereReal B)
+    (hub : ∀ r, ∃ b C, ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → ‖fderiv ℝ (u ∘ positiveEndChart r) ζ‖ ≤ C) :
+    ∃ C, ∀ z ∈ thricePuncturedSphereReal, ‖G z (u z)‖ ≤ C ∧
+      ‖fderiv ℝ (fun z ↦ G z (u z)) z‖ ≤ C * √(cylindricalWeight z) := by
+  have hGu : ContDiffOn ℝ 1 (fun z ↦ G z (u z)) thricePuncturedSphereReal :=
+    hG.comp (contDiffOn_id.prodMk hu) fun _ hz ↦ ⟨hz, mem_univ _⟩
+  have hge (r : Puncture) : ContDiff ℝ 1 (uncurry (Ge r)) :=
+    contDiff_uncurry_of_forall_positiveEndChart_eq hG (hGe r)
+  choose M hM using fun r ↦ (periodic_of_forall_positiveEndChart_eq r
+    (hGe r)).exists_forall_norm_le_and_norm_fderiv_uncurry_le_of_isCompact one_ne_zero (hge r) hB
+  choose b C hC using hub
+  -- On the ends `G(z, u z)` is `G_r(t, u)`, so the chain rule bounds its derivative.
+  have hend (r : Puncture) : ∃ b C, ∀ ζ : ℝ × ℝ, b ≤ ζ.1 →
+      ‖fderiv ℝ ((fun z ↦ G z (u z)) ∘ positiveEndChart r) ζ‖ ≤ C := by
+    refine ⟨max (b r) (max T₀ 0 + 1), M r * max 1 (C r), fun ζ hζ ↦ ?_⟩
+    have hζ₁ : max T₀ 0 < ζ.1 := (lt_add_one _).trans_le ((le_max_right _ _).trans hζ)
+    have hS : positiveEndChart r ζ ∈ thricePuncturedSphereReal :=
+      positiveEndChart_mem_thricePuncturedSphereReal ((le_max_right _ _).trans_lt hζ₁)
+    have hd : HasFDerivAt (u ∘ positiveEndChart r) (fderiv ℝ (u ∘ positiveEndChart r) ζ) ζ :=
+      (((hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)).comp ζ
+        (contDiff_positiveEndChart r 1).contDiffAt).differentiableAt one_ne_zero).hasFDerivAt
+    have heq : (fun z ↦ G z (u z)) ∘ positiveEndChart r =ᶠ[𝓝 ζ]
+        fun ζ ↦ uncurry (Ge r) (ζ.2, (u ∘ positiveEndChart r) ζ) := by
+      filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds
+        ((le_max_left T₀ 0).trans_lt hζ₁)] with η hη
+      simp only [comp_apply, hGe r η hη.le, uncurry_apply_pair]
+    have hcomp := (((hge r).differentiable one_ne_zero)
+      (ζ.2, (u ∘ positiveEndChart r) ζ)).hasFDerivAt.comp ζ (hasFDerivAt_snd.prodMk hd)
+    rw [heq.fderiv_eq, ← comp_def (uncurry (Ge r)), hcomp.fderiv]
+    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul (hM r _ _ (huB hS)).2 ?_
+      (norm_nonneg _) ((norm_nonneg _).trans (hM r 0 _ (huB hS)).1))
+    exact (ContinuousLinearMap.opNorm_prod _ _).trans_le (max_le_max
+      (ContinuousLinearMap.norm_snd_le ..) (hC r ζ ((le_max_left _ _).trans hζ)))
+  obtain ⟨C₁, hC₁⟩ := exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le hGu hend
+  -- Below the height `T₀` the values lie over a compact part of `S`.
+  obtain ⟨C₀, hC₀⟩ := (isCompact_preimage_truncation T₀).exists_bound_of_continuousOn
+    (hGu.continuousOn.mono (preimage_truncation_subset_thricePuncturedSphereReal T₀))
+  obtain ⟨C₂, hC₂⟩ := (finite_range M).bddAbove
+  refine ⟨max C₁ (max C₀ C₂), fun z hz ↦ ⟨?_, ?_⟩⟩
+  · refine le_trans ?_ (le_max_right _ _)
+    by_cases hzT : z ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation T₀
+    · exact (hC₀ z hzT).trans (le_max_left _ _)
+    obtain ⟨r, hr⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzT
+    have hzζ : positiveEndChart r (endBandCoord r z) = z :=
+      positiveEndChart_endBandCoord r
+        (Puncture.ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) r)
+    have h := hGe r (endBandCoord r z) (by rw [endBandCoord_apply]; exact hr.le)
+    rw [hzζ] at h
+    rw [h]
+    exact ((hM r _ _ (huB hz)).1.trans (hC₂ ⟨r, rfl⟩)).trans (le_max_right _ _)
+  · have h := hC₁ z hz
+    have hρ := Real.sqrt_pos.2 (isWeight_cylindricalWeight.pos z hz)
+    rw [norm_smul, norm_inv, Real.norm_of_nonneg hρ.le, inv_mul_le_iff₀ hρ, mul_comm] at h
+    exact h.trans (by gcongr; exact le_max_left _ _)
 
 /-- **The derivative in an end chart is bounded by the derivative in the cylindrical metric.** If
 the derivative of `w` at the point `φ'_q(ζ)` of the end `q`, with `ζ.1 ≥ 0`, is at most `B` in the

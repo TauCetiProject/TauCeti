@@ -41,6 +41,9 @@ but no criterion that tests spectrality on a basis; this supplies the missing en
   embeddings restricts to a spectral map between their ranges.
 * `TauCeti.isSpectralMap_eval`: a coordinate projection is spectral when every other factor
   is quasi-compact.
+* `Continuous.isSpectralMap_prodMk_of_isCompact_inter_preimage`: two continuous maps into a
+  prespectral space that pull compact opens back to retrocompact sets form a spectral pair
+  if compact open squares have compact preimages.
 * `TauCeti.isSpectralMap_prodMk_right`, `TauCeti.isSpectralMap_prodMk_left`: pairing with a fixed
   point gives a spectral map into a product.
 * `Topology.IsEmbedding.spectralSpace_preimage_iff` : a subset of the range of an embedding is
@@ -52,6 +55,7 @@ but no criterion that tests spectrality on a basis; this supplies the missing en
 * `Topology.IsOpenEmbedding.isSpectralMap` : an open embedding from a compact space into a
   quasiseparated space is spectral.
 * `TauCeti.spectralSpace_univ` : the full subspace of a spectral space is spectral.
+* `IsSpectralMap.quasiSeparatedSpace`: quasiseparatedness descends along surjective spectral maps.
 * `IsSpectralMap.isConstructible_preimage` : constructible sets pull back along spectral maps
   from quasiseparated spaces to compact spaces.
 
@@ -68,6 +72,15 @@ namespace TauCeti
 open Set Topology TopologicalSpace
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- The target of a surjective spectral map from a quasiseparated space is quasiseparated. -/
+theorem _root_.IsSpectralMap.quasiSeparatedSpace [QuasiSeparatedSpace X] {f : X → Y}
+    (hf : IsSpectralMap f) (hsurj : Function.Surjective f) : QuasiSeparatedSpace Y := by
+  refine ⟨fun U V hUo hUc hVo hVc ↦ ?_⟩
+  rw [← image_preimage_eq (U ∩ V) hsurj, preimage_inter]
+  exact (QuasiSeparatedSpace.inter_isCompact _ _ (hUo.preimage hf.continuous)
+    (hUc.preimage_of_isOpen hf hUo) (hVo.preimage hf.continuous)
+    (hVc.preimage_of_isOpen hf hVo)).image hf.continuous
 
 /-- A spectral map from a quasiseparated space to a compact space pulls constructible sets
 back to constructible sets. In particular this applies to maps between spectral spaces. -/
@@ -153,6 +166,27 @@ theorem isSpectralMap_eval {ι : Type*} {Z : ι → Type*} [∀ i, TopologicalSp
     · simpa using hUc
     · rw [Function.update_of_ne hj]
       exact hZ j hj
+
+/-- Let two continuous maps into a prespectral space pull compact opens back to retrocompact
+sets. If the common preimage of each compact open under the two maps is compact, their pair
+is spectral. -/
+theorem _root_.Continuous.isSpectralMap_prodMk_of_isCompact_inter_preimage
+    [PrespectralSpace Y] {p q : X → Y} (hp : Continuous p) (hq : Continuous q)
+    (hp' : ∀ ⦃U⦄, IsOpen U → IsCompact U → IsRetrocompact (p ⁻¹' U))
+    (hq' : ∀ ⦃V⦄, IsOpen V → IsCompact V → IsRetrocompact (q ⁻¹' V))
+    (h : ∀ ⦃W⦄, IsOpen W → IsCompact W → IsCompact (p ⁻¹' W ∩ q ⁻¹' W)) :
+    IsSpectralMap (fun x ↦ (p x, q x)) := by
+  have hB := PrespectralSpace.isTopologicalBasis (X := Y)
+  refine isSpectralMap_of_isTopologicalBasis (hB.prod hB) (hp.prodMk hq) ?_
+  rintro _ ⟨U, ⟨hUo, hUc⟩, V, ⟨hVo, hVc⟩, rfl⟩
+  rw [mk_preimage_prod]
+  -- Bound the rectangle by the square on the union of its sides.
+  have ho := hUo.union hVo
+  have hr := (hp' hUo hUc).inter_isOpen (hq' hVo hVc) (hVo.preimage hq)
+  have hc := hr (h ho (hUc.union hVc)) ((ho.preimage hp).inter (ho.preimage hq))
+  have hs : p ⁻¹' U ∩ q ⁻¹' V ⊆ p ⁻¹' (U ∪ V) ∩ q ⁻¹' (U ∪ V) :=
+    inter_subset_inter (preimage_mono subset_union_left) (preimage_mono subset_union_right)
+  rwa [inter_eq_self_of_subset_left hs] at hc
 
 /-- Pairing on the left with a fixed point `x : X` gives a spectral map `Y → X × Y`. -/
 theorem isSpectralMap_prodMk_right (x : X) :

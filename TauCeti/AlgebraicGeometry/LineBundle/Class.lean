@@ -27,6 +27,7 @@ and evaluation against the dual give the commutative group laws.
 * multiplication is induced by `InvertibleSheaf.tensorProduct`, and `1` is the class of the
   trivial line bundle, so that `LineBundleClass.mk_eq_one_iff` characterizes the classes of
   line bundles isomorphic to the structure sheaf;
+* `LineBundleClass.mk_eq_mul_iff`: `mk L = mk M * mk N` iff `M ⊗ N` and `L` are isomorphic;
 * inversion is induced by `InvertibleSheaf.dual`;
 * tensor product makes `LineBundleClass X` a commutative group.
 
@@ -119,6 +120,13 @@ noncomputable instance : Mul (LineBundleClass X) where
 lemma mk_tensorProduct (L K : InvertibleSheaf X) :
     mk (InvertibleSheaf.tensorProduct L K) = mk L * mk K :=
   (rfl)
+
+/-- The class of `L` is the product of the classes of `M` and `N` exactly when `M ⊗ N ≅ L`. -/
+@[simp]
+theorem mk_eq_mul_iff {L M N : InvertibleSheaf X} :
+    mk L = mk M * mk N ↔ Nonempty (M.obj ⊗ N.obj ≅ L.obj) := by
+  rw [← mk_tensorProduct, eq_comm, mk_eq_mk_iff]
+  exact (InvertibleSheaf.tensorProductObjIso M N).isoCongrLeft.nonempty_congr
 
 /-- The unit for tensor product is the class of the trivial line bundle. -/
 noncomputable instance : One (LineBundleClass X) where
