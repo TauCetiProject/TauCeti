@@ -164,14 +164,9 @@ private noncomputable def mulHom (f : L ⊗[E] H →ₐc[L] L ⊗[E] H') :
 private theorem scalarConj_mulHom (f : L ⊗[E] H →ₐc[L] L ⊗[E] H') :
     (mulHom H H' f).scalarConj σ = mulHom H H' (f.scalarConj σ) := by
   apply toConv_injective
-  have h (g : L ⊗[E] H →ₐc[L] L ⊗[E] (H ⊗[E] H')) :
-      scalarConjPoints (H := .of E H) σ (toConv g.toAlgHom) = toConv (g.scalarConj σ).toAlgHom :=
-    (toConv_scalarConj_toAlgHom (H := .of E H) (G := .of E (H ⊗[E] H')) σ g).symm
-  trans scalarConjPoints (H := .of E H) σ (toConv (mulHom H H' f))
-  · refine WithConv.ext ((AlgHom.liftEquiv E L H _).symm.injective (AlgHom.ext fun a ↦ ?_))
-    simpa using (scalarConjPoints_apply_one_tmul (H := .of E H) σ (toConv (mulHom H H' f)) a).symm
-  · simp only [mulHom, toConv_ofConv, map_mul, h, BialgHom.scalarConj_comp,
-      BialgHom.scalarConj_baseChange]
+  rw [AlgHom.toConv_scalarConj]
+  simp only [mulHom, toConv_ofConv, map_mul, ← AlgHom.toConv_scalarConj,
+    ← BialgHom.scalarConj_toAlgHom, BialgHom.scalarConj_comp, BialgHom.scalarConj_baseChange]
 
 /-- **The comparison map respects the semilinear operators.** Let `p = (b, c)` be a point of
 `G × G'` and `d = f(c) b`. The map `z ↦ ((x, y) ↦ z(x f(y)))` intertwines the operators of `d`

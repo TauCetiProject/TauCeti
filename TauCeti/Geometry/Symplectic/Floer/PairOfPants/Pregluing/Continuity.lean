@@ -204,7 +204,6 @@ theorem exists_continuousOn_of_eventually_ae_floerConformal_preglueEnd_add (ω :
     (hJ'L : ∀ z, LipschitzWith M (J' z))
     (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight J Ks Kt z) (G' z y) y)
     (hG'K : ∀ z y, ‖G' z y‖ ≤ L) (hG'L : ∀ z, LipschitzWith N (G' z))
-    (hKs : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Ks z)) y)
     (hKt : ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField (Kt z)) y)
     {z₀ : ℝ × ℝ} {l : V →L[ℝ] ℝ} {A B : ℝ}
     (hB : ∀ᶠ R in atTop, ∀ z ∈ thricePuncturedSphereReal,
@@ -231,7 +230,7 @@ theorem exists_continuousOn_of_eventually_ae_floerConformal_preglueEnd_add (ω :
     ∃ R₀, ContinuousOn ξ (Ioi R₀) :=
   ω.exists_continuousOn_Ioi_of_eventually_ae_floerConformal_add
     hasBoundedGeometry_cylindricalWeight finite_compl_thricePuncturedSphereReal hp hpt hJc hGc
-    hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt
+    hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKt
     ((eventually_ge_atTop 1).mono fun R hR ↦
       (contDiffOn_preglueEnd (n := 2) hx hxp hu hv hvp hR).differentiableOn two_ne_zero) hB
     ((eventually_gt_atTop 1).mono fun R hR ↦

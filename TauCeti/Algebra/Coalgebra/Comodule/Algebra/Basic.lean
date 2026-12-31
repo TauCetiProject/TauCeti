@@ -5,8 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
+public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
+
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
+import TauCeti.Algebra.TensorProduct.MapLinear
+import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
 # Right comodule algebra laws
@@ -18,6 +25,14 @@ structure on its domain and the tensor-product algebra structure on its codomain
 giving `Comodule.isRightComoduleAlgebra_trivial` and
 `IsRightComoduleAlgebra.coactAlgHom_trivial`. The regular coaction of a bialgebra on itself is a
 comodule-algebra coaction too (`Comodule.isRightComoduleAlgebra_regular`).
+
+For algebras with coactions that need not respect the algebra structures, an algebra map that
+intertwines the coactions is a morphism of comodules (`AlgHom.toComoduleHom`), and conversely
+(`AlgHom.coact_apply_of_toLinearMap_eq`). A left ideal that is stable under the coaction is a
+subcomodule (`Ideal.toSubcomodule`), and conversely an ideal that is a subcomodule is stable
+(`TauCeti.Subcomodule.coact_mem_map_includeLeft_of_toSubmodule_eq`). If the coalgebra is flat, the
+kernel of an algebra map that intertwines the coactions is such an ideal
+(`AlgHom.coact_mem_map_includeLeft_ker`).
 -/
 
 public section
@@ -72,6 +87,107 @@ theorem isRightComoduleAlgebra_iff :
     fun ⟨_, hf⟩ ↦ IsRightComoduleAlgebra.of_toLinearMap_eq_coact hf⟩
 
 end
+
+section ComoduleHom
+
+variable [Algebra R C] [Coalgebra R C] [Comodule R C A] {B : Type*} [Semiring B] [Algebra R B]
+  [Comodule R C B]
+
+/-- An algebra map that intertwines the coactions, as a morphism of comodules. The coactions need
+not be multiplicative. -/
+noncomputable def _root_.AlgHom.toComoduleHom (φ : A →ₐ[R] B)
+    (hφ : ∀ a : A, Comodule.coact (R := R) (C := C) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id R C) (Comodule.coact (R := R) (C := C) a)) :
+    Comodule.Hom R C A B where
+  toLinearMap := φ.toLinearMap
+  map_coact := LinearMap.ext fun a ↦ by simp [hφ, Algebra.TensorProduct.map_apply_eq_map]
+
+/-- The linear map of the comodule morphism of an algebra map is that of the algebra map. -/
+@[simp]
+theorem _root_.AlgHom.toComoduleHom_toLinearMap (φ : A →ₐ[R] B)
+    (hφ : ∀ a : A, Comodule.coact (R := R) (C := C) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id R C) (Comodule.coact (R := R) (C := C) a)) :
+    (φ.toComoduleHom hφ).toLinearMap = φ.toLinearMap :=
+  (rfl)
+
+/-- The comodule morphism of an algebra map intertwining the coactions has the same values. -/
+@[simp]
+theorem _root_.AlgHom.toComoduleHom_apply (φ : A →ₐ[R] B)
+    (hφ : ∀ a : A, Comodule.coact (R := R) (C := C) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id R C) (Comodule.coact (R := R) (C := C) a))
+    (a : A) : φ.toComoduleHom hφ a = φ a :=
+  (rfl)
+
+/-- If the linear map of a morphism of comodules is an algebra map `φ`, then `φ` intertwines the
+coactions. This is the converse of `AlgHom.toComoduleHom`. -/
+theorem _root_.AlgHom.coact_apply_of_toLinearMap_eq (φ : A →ₐ[R] B) {f : Comodule.Hom R C A B}
+    (hf : f.toLinearMap = φ.toLinearMap) (a : A) :
+    Comodule.coact (R := R) (C := C) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id R C) (Comodule.coact (R := R) (C := C) a) := by
+  simpa [Algebra.TensorProduct.map_apply_eq_map, LinearMap.rTensor_def] using
+    f.coact_apply_of_toLinearMap_eq hf a
+
+end ComoduleHom
+
+section Ideal
+
+variable [Algebra R C] [Coalgebra R C] [Comodule R C A]
+
+/-- A coaction-stable left ideal as a subcomodule: an ideal `I` whose image under the coaction lies
+in the ideal it generates in `A ⊗[R] C`. The coaction need not be multiplicative. When `R`, `C` and
+`A` are commutative rings, `C` is a bialgebra and `A` is a comodule algebra, this says that the
+closed subscheme that `I` cuts out is stable under the action. The body is exposed because the
+quotient by this subcomodule is the ideal quotient `A ⧸ I` by definition, which
+`TauCeti.ComoduleAlgebra.quotient` uses. -/
+@[expose] noncomputable def _root_.Ideal.toSubcomodule (I : Ideal A)
+    (hI : ∀ a ∈ I, Comodule.coact (R := R) (C := C) a ∈
+      I.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] C)) :
+    Subcomodule R C A where
+  carrier := I.restrictScalars R
+  coact_mem' a ha := by
+    rw [← LinearMap.rTensor_def, ← Ideal.map_includeLeft_eq]
+    simpa only [Algebra.TensorProduct.toRingHom_includeLeft, Submodule.restrictScalars_mem] using
+      hI a ha
+
+/-- The underlying submodule of the subcomodule of a coaction-stable ideal is that of the ideal. -/
+@[simp]
+theorem _root_.Ideal.toSubcomodule_toSubmodule {I : Ideal A} {hI} :
+    (I.toSubcomodule (R := R) (C := C) hI).toSubmodule = I.restrictScalars R :=
+  (rfl)
+
+/-- Membership in the subcomodule of a coaction-stable ideal is membership in the ideal. -/
+@[simp]
+theorem _root_.Ideal.mem_toSubcomodule {I : Ideal A} {hI} {a : A} :
+    a ∈ I.toSubcomodule (R := R) (C := C) hI ↔ a ∈ I :=
+  Iff.rfl
+
+/-- An ideal whose underlying submodule is a subcomodule is stable under the coaction. The coaction
+need not be multiplicative. -/
+theorem Subcomodule.coact_mem_map_includeLeft_of_toSubmodule_eq
+    (N : Subcomodule R C A) {I : Ideal A} (h : N.toSubmodule = I.restrictScalars R) {a : A}
+    (ha : a ∈ I) :
+    Comodule.coact (R := R) (C := C) a ∈
+      I.map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] C) := by
+  have ha' := N.coact_mem (m := a) (by rwa [← Subcomodule.mem_toSubmodule, h])
+  rw [Algebra.TensorProduct.toRingHom_includeLeft]
+  rwa [← Subcomodule.toSubmodule_carrier, h, ← LinearMap.rTensor_def, ← Ideal.map_includeLeft_eq,
+    Submodule.restrictScalars_mem] at ha'
+
+end Ideal
+
+/-- **The kernel of an equivariant algebra map is a stable ideal**, if `C` is flat over the
+commutative ring `R`. The coactions need not be multiplicative. -/
+theorem _root_.AlgHom.coact_mem_map_includeLeft_ker {R C A B : Type*} [CommRing R] [Semiring C]
+    [Algebra R C] [Coalgebra R C] [Module.Flat R C] [Semiring A] [Algebra R A] [Comodule R C A]
+    [Semiring B] [Algebra R B] [Comodule R C B] (f : A →ₐ[R] B)
+    (hf : ∀ a : A, Comodule.coact (R := R) (C := C) (f a) =
+      Algebra.TensorProduct.map f (AlgHom.id R C) (Comodule.coact (R := R) (C := C) a))
+    {a : A} (ha : a ∈ RingHom.ker (f : A →+* B)) :
+    Comodule.coact (R := R) (C := C) a ∈
+      (RingHom.ker (f : A →+* B)).map (Algebra.TensorProduct.includeLeft : A →ₐ[R] A ⊗[R] C) := by
+  refine (f.toComoduleHom hf).ker.coact_mem_map_includeLeft_of_toSubmodule_eq ?_ ha
+  ext b
+  simp
 
 /-- On an `R`-algebra, the trivial right coaction of an `R`-bialgebra is the underlying
 linear map of the left tensor-product inclusion. -/

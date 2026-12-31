@@ -43,6 +43,8 @@ topological sense: an operator with a Hilbert basis of eigenvectors has `H_pp = 
   `IsSelfAdjoint.apply_eq_add_add_starProjection`: `A` is the direct sum of its three parts.
 * `IsSelfAdjoint.spectrum_eq_union_spectrum_restrict`: the spectrum of `A` is the union of the
   spectra of the three parts.
+* `IsSelfAdjoint.spectrum_eq_image_acSpectrum`: the spectrum of a purely absolutely continuous
+  operator is its absolutely continuous spectrum.
 
 ## References
 
@@ -191,6 +193,13 @@ theorem spectrum_eq_union_spectrum_restrict (hA : IsSelfAdjoint A) (ν : Measure
   rw [hA.spectrum_restrict_ppSubspace, hA.spectrum_restrict_acSubspace,
     hA.spectrum_restrict_scSubspace, ← Set.image_union, ← Set.image_union,
     ← ProjValMeasure.spectrumOf_true_eq_union, hA.spectrum_eq_image_spectrumOf]
+
+/-- The spectrum of a purely absolutely continuous self-adjoint operator is its absolutely
+continuous spectrum. -/
+theorem spectrum_eq_image_acSpectrum (hA : IsSelfAdjoint A) {ν : Measure ℝ}
+    (h : (A.spectralPVM hA).acSubspace ν = ⊤) :
+    A.spectrum = ((↑) : ℝ → ℂ) '' (A.spectralPVM hA).acSpectrum ν := by
+  simp [hA.spectrum_eq_image_spectrumOf, ← ProjValMeasure.spectrumOf_mem_acSubspace, h]
 
 /-! ### Operators with a Hilbert basis of eigenvectors -/
 

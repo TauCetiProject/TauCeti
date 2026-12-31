@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomClosedSet.Selection.Expectation
+import Mathlib.MeasureTheory.Constructions.UnitInterval
+import TauCeti.MeasureTheory.Measure.Atom
+import TauCeti.Probability.RandomClosedSet.Selection.Convex
 
 /-!
 # Worked examples: integrable selections and the selection expectation
@@ -22,6 +25,8 @@ against the standard examples of Molchanov, *Theory of Random Sets*, §2.1.2.
 * On a one-point probability space, the deterministic set `{0, 1} ⊆ ℝ` is its own selection
   expectation, which is not convex: without an atomless measure or almost surely convex values
   the selection expectation need not be convex (Molchanov, Example 2.1.23).
+* On the unit interval with Lebesgue measure, which has no atoms, the same deterministic set
+  `{0, 1}` has the segment `[0, 1]` as its selection expectation (Molchanov, Theorem 2.1.30).
 -/
 
 public section
@@ -86,5 +91,23 @@ example : ¬ Convex ℝ ((dirac ()).selectionExpectation (fun _ : Unit ↦ ({0, 
   have := h.add_smul_sub_mem (x := 0) (y := 1) (by simp) (by simp)
     (t := 1 / 2) ⟨by norm_num, by norm_num⟩
   norm_num at this
+
+/-! ### An atomless measure convexifies -/
+
+/-- On the unit interval with Lebesgue measure, which has no atoms, the selection expectation of
+the deterministic set `{0, 1} ⊆ ℝ` is the segment `[0, 1]`. -/
+example : (volume : Measure unitInterval).selectionExpectation (fun _ ↦ ({0, 1} : Set ℝ)) =
+    Icc 0 1 := by
+  have : NoAtoms (volume : Measure unitInterval) := noAtoms_of_nullSingletonClass
+  have hhull : closedConvexHull ℝ ({0, 1} : Set ℝ) = Icc 0 1 := by
+    rw [closedConvexHull_eq_closure_convexHull, convexHull_pair, segment_eq_Icc zero_le_one,
+      closure_Icc]
+  refine subset_antisymm
+    (hhull ▸ selectionExpectation_subset_closedConvexHull (ae_of_all _ fun _ ↦ subset_rfl)) ?_
+  have h01 : ({0, 1} : Set ℝ) ⊆
+      (volume : Measure unitInterval).selectionExpectation (fun _ ↦ ({0, 1} : Set ℝ)) :=
+    subset_closure.trans (closure_subset_selectionExpectation (ae_of_all _ fun _ ↦ subset_rfl))
+  rw [← segment_eq_Icc zero_le_one]
+  exact convex_selectionExpectation_of_noAtoms.segment_subset (h01 (by simp)) (h01 (by simp))
 
 end TauCeti.Examples.SelectionExpectation

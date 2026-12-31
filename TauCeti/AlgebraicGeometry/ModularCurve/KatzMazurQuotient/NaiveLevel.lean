@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Group.Subgroup.MulOpposite
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Free
 public import TauCeti.AlgebraicGeometry.ModularCurve.NaiveLevel
+import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.UniversalProperty
 
 /-!
 # Quotients of the naive moduli problem `[Γ(N)]`
@@ -29,6 +30,8 @@ and étale over `Ell/B`, and finite and surjective over `Ell/B` when `N` is inve
   `[Γ(N)] ⟶ [Γ(N)]/H`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveKatzMazurQuotientData H`: it is the
   Katz–Mazur quotient of `[Γ(N)]` by `H`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveQuotientRestrictIso H p`: the restriction of
+  `[Γ(N)]/H` along `p : B' ⟶ B` is the problem `[Γ(N)]/H` over `Ell/B'`.
 
 ## Main results
 
@@ -101,5 +104,48 @@ theorem hasProperty_surjective_gammaNaiveQuotientRelRepData
     (gammaNaiveQuotientRelRepData (B := B) H).HasProperty @Surjective :=
   hasProperty_surjective_freeQuotientRelRepData _ _
     (hasProperty_surjective_gammaNaiveRelRepData hN)
+
+variable {B' : Scheme.{u}} (p : B' ⟶ B)
+
+/-- The action of `H` on `[Γ(N)]` over `Ell/B'` is the restriction of the action over `Ell/B`. -/
+private theorem act_comp_naiveLevelRestrictIso_hom (h : H.op) :
+    ((katzMazurQuotientDataOfFreeRestrict (B := B) hasProperty_isAffineHom_gammaNaiveRelRepData
+      (actsFreely_gammaNaiveAction.comp H.op.subtype_injective) p).act h).asIso.hom ≫
+        (naiveLevelRestrictIso p).hom =
+      (naiveLevelRestrictIso p).hom ≫ ((gammaNaiveKatzMazurQuotientData H).act h).asIso.hom := by
+  refine naiveLevel_hom_ext fun X α ↦ ?_
+  simp only [katzMazurQuotientDataOfFreeRestrict_act, katzMazurQuotientDataOfFree_act,
+    restrictAction_asIso_hom, NatTrans.comp_app_apply, MonoidHom.comp_apply, Subgroup.subtype_apply,
+    Functor.whiskerLeft_app, naiveLevelEquiv_gammaNaiveAction_hom_app]
+  -- `α` is a structure on the image of `X` in `Ell/B` by definition of `restrict`
+  rw [naiveLevelEquiv_naiveLevelRestrictIso_hom_app, naiveLevelEquiv_naiveLevelRestrictIso_hom_app]
+  exact naiveLevelEquiv_gammaNaiveAction_hom_app _ _ α
+
+/-- **The problem `[Γ(N)]/H` does not depend on the base**: over `Ell/B'` it is the restriction of
+the problem `[Γ(N)]/H` over `Ell/B` along `p : B' ⟶ B`. -/
+noncomputable def gammaNaiveQuotientRestrictIso :
+    (gammaNaiveQuotient B H).restrict p ≅ gammaNaiveQuotient B' H :=
+  (katzMazurQuotientDataOfFreeRestrict _ _ p).isoOfIso (gammaNaiveKatzMazurQuotientData H)
+    (naiveLevelRestrictIso p) (act_comp_naiveLevelRestrictIso_hom H p)
+
+/-- The comparison `gammaNaiveQuotientRestrictIso` is compatible with the projections from
+`[Γ(N)]`. -/
+@[reassoc (attr := simp)]
+theorem whiskerLeft_gammaNaiveQuotientπ_comp_gammaNaiveQuotientRestrictIso_hom :
+    Functor.whiskerLeft (EllObj.map p).op (gammaNaiveQuotientπ B H) ≫
+        (gammaNaiveQuotientRestrictIso H p).hom =
+      (naiveLevelRestrictIso p).hom ≫ gammaNaiveQuotientπ B' H := by
+  simpa [gammaNaiveQuotientRestrictIso] using KatzMazurQuotientData.q_comp_isoOfIso_hom _ _ _
+    (act_comp_naiveLevelRestrictIso_hom H p)
+
+/-- The inverse of `gammaNaiveQuotientRestrictIso` is compatible with the projections from
+`[Γ(N)]`. -/
+@[reassoc (attr := simp)]
+theorem gammaNaiveQuotientπ_comp_gammaNaiveQuotientRestrictIso_inv :
+    gammaNaiveQuotientπ B' H ≫ (gammaNaiveQuotientRestrictIso H p).inv =
+      (naiveLevelRestrictIso p).inv ≫
+        Functor.whiskerLeft (EllObj.map p).op (gammaNaiveQuotientπ B H) := by
+  simpa [gammaNaiveQuotientRestrictIso] using KatzMazurQuotientData.q_comp_isoOfIso_inv _ _ _
+    (act_comp_naiveLevelRestrictIso_hom H p)
 
 end TauCeti.AlgebraicGeometry.ModuliProblem
