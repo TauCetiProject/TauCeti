@@ -23,7 +23,6 @@ counterexamples in `TauCeti.Geometry.Diffeomorphism.SmoothFamily.Circle`.
 
 * `Diffeomorph.SmoothFamily`: diffeomorphism families with jointly `C^n` adjoints.
 * `Diffeomorph.ofSmoothFamilyEquiv`: the smooth-adjoint characterization of `ofSmoothFamily`.
-* `Diffeomorph.continuous_adjoint`: adjoints of continuous families are jointly continuous.
 * `Diffeomorph.SmoothFamily.jointWeakWhitney_le_compactOpen`: the topology comparison.
 -/
 
@@ -121,12 +120,6 @@ theorem ofSmoothFamilyEquiv_symm_apply
   rfl
 
 variable [LocallyCompactSpace E]
-
-/-- The adjoint of every continuous family of diffeomorphisms is jointly continuous. -/
-omit [ChartedSpace H' P] [IsManifold I' n P] in
-theorem continuous_adjoint (f : C(P, M ≃ₘ^n⟮I, J⟯ N)) :
-    Continuous fun z : P × M ↦ f z.1 z.2 := by
-  fun_prop
 
 namespace SmoothFamily
 
