@@ -118,10 +118,13 @@ private def coneTrack :
 
 private theorem coneTrack_incl (x : X.carrier) (t : I) :
     coneTrack H HA (incl (ofSubsetι X hA) x) t = H (t, x) :=
+  -- The curried map `t ↦ H (t, x)` which defines `coneTrack` on `X` is evaluated by definition.
   DFunLike.congr_fun (desc_incl (Z := trackSpace _) _ _ _ x) t
 
 private theorem coneTrack_line (s : I) (a : A) (t : I) :
     coneTrack H HA (line (ofSubsetι X hA) (s, a)) t = line (ofSubsetι X hA) (max s t, a) :=
+  -- The homotopy which defines `coneTrack` on the cone is, by definition, given by the curried map
+  -- `t ↦ line (max s t, a)`.
   DFunLike.congr_fun (desc_line (Z := trackSpace _) (ofSubsetι X hA) _ _ (s, a)) t
 
 include H₀ in
@@ -152,6 +155,7 @@ private theorem homotopicRel_id_toPairQuotient_comp :
   have hG (x : X.carrier) (t : I) :
       G ((TopPair.ofSubset (X := TopCat.of X.carrier) A).ordinaryPairQuotientπ x) t =
         toPairQuotient X hA (H (t, x)) :=
+    -- The curried map which defines `G` is evaluated by definition.
     DFunLike.congr_fun (pairQuotientDesc_π X (Z := trackSpace _) _ _ x) t
   refine ⟨trackSpace.homotopyRel G (fun z ↦ ?_) fun z ↦ ?_⟩
   · obtain ⟨x, rfl⟩ := pairQuotientπ_surjective X hA z

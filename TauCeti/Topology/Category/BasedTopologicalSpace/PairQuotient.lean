@@ -131,6 +131,7 @@ theorem pairQuotientπ_surjective (hA : X.basepoint ∈ A) :
   exact ⟨x, (pairQuotientπ_apply X hA x).trans hx⟩
 
 /-- Two based maps out of `X/A` agree if they agree on the image of `X`. -/
+@[ext]
 theorem pairQuotient_hom_ext {Z : BasedTopologicalSpace.{u}} {g h : pairQuotient X A ⟶ Z}
     (w : ∀ x, DFunLike.coe (F := Hom (pairQuotient X A) Z) g
         ((TopPair.ofSubset (X := TopCat.of X.carrier) A).ordinaryPairQuotientπ x) =
