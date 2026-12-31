@@ -8,8 +8,14 @@ module
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
+public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.Data.Nat.Cast.IsUnit
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.NumberTheory.HeckeRing.GLn.Topology
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
 # `GL_n` over the ring of integers of a nonarchimedean local field
@@ -32,6 +38,13 @@ maximal ideal, is open and compact as well.
 * `HeckeRing.GLn.compactSpace_integralGL_integer`: `GL_n(𝒪[F])` is compact.
 * `HeckeRing.GLn.isOpen_map_iwahori_integer`, `HeckeRing.GLn.isCompact_map_iwahori_integer`: the
   Iwahori subgroup of `GL_n(F)` is open and compact.
+* `TauCeti.HasUnitProOrder.map_iwahori_integer`,
+  `TauCeti.HasUnitProOrder.isUnit_natCard_GL_residueField`: if `GL_n(𝒪[F])` has invertible pro-order
+  in `A`, then so does the Iwahori subgroup, and the order of `GL_n` of the residue field is a unit
+  of `A`.
+* `TauCeti.HasUnitProOrder.isUnit_natCard_residueField_of_integralGL_fin_two`,
+  `TauCeti.HasUnitProOrder.isUnit_two_of_integralGL_fin_two`: if `GL₂(𝒪[F])` has invertible
+  pro-order in `A`, then the order of the residue field and `2` are units of `A`.
 -/
 
 public section
@@ -83,6 +96,58 @@ instance compactSpace_map_iwahori_integer :
     CompactSpace ((iwahori m 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) :=
   isCompact_iff_compactSpace.1 (isCompact_map_iwahori_integer F m)
 
+variable {F m} in
+/-- If `GL_m(𝒪[F])` has invertible pro-order in `A`, then so does the Iwahori subgroup of
+`GL_m(F)`. -/
+theorem _root_.TauCeti.HasUnitProOrder.map_iwahori_integer {A : Type*} [Semiring A]
+    (hA : HasUnitProOrder A (integralGL 𝒪[F] F m)) :
+    HasUnitProOrder A ((iwahori m 𝒪[F]).map (GeneralLinearGroup.map (algebraMap 𝒪[F] F))) :=
+  hA.of_le_of_isOpen_subgroupOf (Subgroup.map_le_range _ _)
+    ((isOpen_map_iwahori_integer F m).preimage continuous_subtypeVal)
+
 end Iwahori
+
+variable {F n} in
+/-- If `GL_n(𝒪[F])` has invertible pro-order in `A`, then the order of its quotient `GL_n(𝓀[F])`,
+for the residue field `𝓀[F]`, is a unit of `A`. -/
+theorem _root_.TauCeti.HasUnitProOrder.isUnit_natCard_GL_residueField {A : Type*} [Semiring A]
+    (hA : HasUnitProOrder A (integralGL 𝒪[F] F n)) : IsUnit (Nat.card (GL n 𝓀[F]) : A) := by
+  let N := (GeneralLinearGroup.map (n := n) (IsLocalRing.residue 𝒪[F])).ker
+  let φ := GeneralLinearGroup.map (n := n) (algebraMap 𝒪[F] F)
+  have hN : IsOpen (N.map φ : Set (GL n F)) := by
+    -- See `HeckeRing.GLn.isOpen_map_iwahori_integer` for the uniform structure.
+    let := IsTopologicalAddGroup.rightUniformSpace F
+    have := isUniformAddGroup_of_addCommGroup (G := F)
+    exact isOpen_map_ker_residue (K := F) (m := n)
+  have hcard : (N.map φ).relIndex (integralGL 𝒪[F] F n) = Nat.card (GL n 𝓀[F]) := by
+    rw [integralGL, MonoidHom.range_eq_map, Subgroup.relIndex_map_map_of_injective _ _
+      (GeneralLinearGroup.map_injective (FaithfulSMul.algebraMap_injective 𝒪[F] F)),
+      Subgroup.relIndex_top_right, Subgroup.index_ker, MonoidHom.range_eq_top.2
+        (GeneralLinearGroup.map_surjective _ IsLocalRing.residue_surjective), Subgroup.card_top]
+  exact hcard ▸ hA.isUnit_index (H := (N.map φ).subgroupOf _) (hN.preimage continuous_subtypeVal)
+
+section FinTwo
+
+variable {F} {A : Type*} [Semiring A]
+
+/-- If `GL₂(𝒪[F])` has invertible pro-order in `A`, then the order `q` of the residue field is a
+unit of `A`, as `q` divides `|GL₂(𝓀[F])| = (q - 1)² q (q + 1)`. -/
+theorem _root_.TauCeti.HasUnitProOrder.isUnit_natCard_residueField_of_integralGL_fin_two
+    (hA : HasUnitProOrder A (integralGL 𝒪[F] F (Fin 2))) : IsUnit (Nat.card 𝓀[F] : A) := by
+  have := Fintype.ofFinite 𝓀[F]
+  refine hA.isUnit_natCard_GL_residueField.natCast_of_dvd ?_
+  rw [natCard_GL_fin_two]
+  exact (dvd_mul_right _ _).mul_left _
+
+/-- If `GL₂(𝒪[F])` has invertible pro-order in `A`, then `2` is a unit of `A`, as `q (q + 1)`
+divides `|GL₂(𝓀[F])| = (q - 1)² q (q + 1)` for the order `q` of the residue field. -/
+theorem _root_.TauCeti.HasUnitProOrder.isUnit_two_of_integralGL_fin_two
+    (hA : HasUnitProOrder A (integralGL 𝒪[F] F (Fin 2))) : IsUnit (2 : A) := by
+  have := Fintype.ofFinite 𝓀[F]
+  refine Nat.cast_ofNat (R := A) (n := 2) ▸ hA.isUnit_natCard_GL_residueField.natCast_of_dvd ?_
+  rw [natCard_GL_fin_two]
+  exact (Nat.even_mul_succ_self _).two_dvd.mul_left _
+
+end FinTwo
 
 end HeckeRing.GLn

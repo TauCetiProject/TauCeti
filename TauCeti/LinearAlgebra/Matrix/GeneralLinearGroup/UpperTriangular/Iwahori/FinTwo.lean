@@ -112,12 +112,6 @@ variable [IsLocalRing R] [CommRing K] [Algebra R K]
 local notation "𝓘" =>
   Subgroup.map (GeneralLinearGroup.map (algebraMap R K)) (iwahori (Fin 2) R)
 
-omit [CommRing K] [Algebra R K] in
-/-- The diagonal entries of an element of the Iwahori subgroup of `GL₂(R)` are units. -/
-private theorem isUnit_apply_self_of_mem_iwahori {g : GL (Fin 2) R} (hg : g ∈ iwahori (Fin 2) R)
-    (i : Fin 2) : IsUnit (g i i) :=
-  (isUnit_map_iff (residue R) _).1 (iwahoriDiag_apply_val ⟨g, hg⟩ i ▸ Units.isUnit _)
-
 /-- An element of `GL₂(K)` lies in the Iwahori subgroup if it is the image of a matrix over `R` with
 units on the diagonal and lower left entry in the maximal ideal. -/
 private theorem mem_map_iwahori_of_map_eq {M : Matrix (Fin 2) (Fin 2) R} (h0 : IsUnit (M 0 0))
@@ -166,8 +160,10 @@ theorem exists_eq_mul_diagonal_conj_mem_map_iwahori {r : R} {u : Kˣ}
     OrderDual.toDual_lt_toDual.2 (OrderDual.toDual_lt_toDual.2 Fin.zero_lt_one)
   have hb0 : b 0 1 = 0 := hb' (OrderDual.toDual_lt_toDual.2 Fin.zero_lt_one)
   have hb10 := mem_upperTriangularCongruenceSubgroup_iff.1 hb Fin.zero_lt_one
-  have ha1 := isUnit_apply_self_of_mem_iwahori ha
-  have hb1 := isUnit_apply_self_of_mem_iwahori hb
+  have ha1 := isUnit_diag_of_mem_upperTriangularCongruenceSubgroup
+    (ringJacobson_eq_maximalIdeal _).ge ha
+  have hb1 := isUnit_diag_of_mem_upperTriangularCongruenceSubgroup
+    (ringJacobson_eq_maximalIdeal _).ge hb
   refine ⟨_, _, map_mul _ _ _, ?_, fun n ↦ ?_⟩
   · refine mem_map_iwahori_of_map_eq (M := !![a 0 0, r * a 0 1; 0, a 1 1]) (ha1 0) (ha1 1)
       (zero_mem _) ?_
@@ -189,7 +185,8 @@ theorem atkinLehnerUnitGL_mem_normalizer_map_iwahori {ϖ : R}
   have key {g h : GL (Fin 2) K} (hg : g ∈ 𝓘) (h' : (h : Matrix (Fin 2) (Fin 2) K) =
       !![g 1 1, ((u⁻¹ : Kˣ) : K) * g 1 0; u * g 0 1, g 0 0]) : h ∈ 𝓘 := by
     obtain ⟨g, hg, rfl⟩ := hg
-    have hg1 := isUnit_apply_self_of_mem_iwahori hg
+    have hg1 := isUnit_diag_of_mem_upperTriangularCongruenceSubgroup
+      (ringJacobson_eq_maximalIdeal _).ge hg
     obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1 <|
       hϖ ▸ mem_upperTriangularCongruenceSubgroup_iff.1 hg Fin.zero_lt_one
     refine mem_map_iwahori_of_map_eq (M := !![g 1 1, c; ϖ * g 0 1, g 0 0]) (hg1 1) (hg1 0) ?_ ?_

@@ -142,11 +142,8 @@ theorem inv_mul_mul_atkinLehnerUnitGL (u : Kˣ) (x : Matrix (Fin 2) (Fin 2) K) :
 theorem diagonal_vec2_zpow_eq_atkinLehnerUnitGL_zpow_mul (u : Kˣ) (a b : ℤ) :
     GeneralLinearGroup.diagonal ![u ^ a, u ^ b] =
       atkinLehnerUnitGL u ^ (2 * b) * GeneralLinearGroup.diagonal ![u, 1] ^ (a - b) := by
-  have h : GeneralLinearGroup.scalar (Fin 2) u = GeneralLinearGroup.diagonal ![u, u] := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp
-  rw [_root_.zpow_mul, zpow_ofNat, sq, atkinLehnerUnitGL_mul_self, h, ← map_zpow, ← map_zpow,
-    ← map_mul]
+  rw [_root_.zpow_mul, zpow_ofNat, sq, atkinLehnerUnitGL_mul_self, ← diagGL_const, ← map_zpow,
+    ← map_zpow, ← map_mul]
   congr 1
   ext i
   fin_cases i <;> simp [← _root_.zpow_add]

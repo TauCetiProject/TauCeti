@@ -26,6 +26,7 @@ parabolic induction from `P` is exact.
 ## Main results
 
 * `TauCeti.exists_mem_integralGL_mul_mem_blockTriangularGroup`: the Iwasawa decomposition.
+* `TauCeti.exists_mem_integralGL_mk_eq`: `GL m 𝒪[F]` is transitive on `GL m F ⧸ P`.
 * `TauCeti.compactSpace_quotient_blockTriangularGroup`: `GL m F ⧸ P` is compact.
 -/
 
@@ -48,6 +49,17 @@ theorem exists_mem_integralGL_mul_mem_blockTriangularGroup {F : Type*} [Field F]
     rw [(valuation F).integralGL_integer_eq]
     exact ⟨W, rfl⟩
   exact ⟨k⁻¹, inv_mem hk, k * g, mem_blockTriangularGroup_iff.2 hW, (inv_mul_cancel_left k g).symm⟩
+
+/-- The group `GL m 𝒪[F]` is transitive on the partial flag variety `GL m F ⧸ P`, by the Iwasawa
+decomposition. -/
+theorem exists_mem_integralGL_mk_eq {F : Type*} [Field F] [ValuativeRel F] {m α : Type*}
+    [Fintype m] [DecidableEq m] [LinearOrder α] (b : m → α)
+    (x : GL m F ⧸ blockTriangularGroup F b) :
+    ∃ k ∈ integralGL 𝒪[F] F m, (k : GL m F ⧸ blockTriangularGroup F b) = x := by
+  induction x using QuotientGroup.induction_on with
+  | H g =>
+    obtain ⟨k, hk, p, hp, rfl⟩ := exists_mem_integralGL_mul_mem_blockTriangularGroup b g
+    exact ⟨k, hk, (QuotientGroup.mk_mul_of_mem k hp).symm⟩
 
 /-- **The partial flag varieties of `GL m F` are compact** for a nonarchimedean local field `F`:
 the quotient by a standard parabolic subgroup is compact. -/
