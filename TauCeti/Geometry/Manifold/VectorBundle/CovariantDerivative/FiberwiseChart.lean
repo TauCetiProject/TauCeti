@@ -388,8 +388,9 @@ theorem continuousAt_fiberwiseChartVertical_comp_symmL
     ContinuousAt (fun z : TotalSpace F V ↦
       ((trivializationAt F V w₀.proj).continuousLinearMapAt ℝ z.proj).comp
         ((cov.fiberwiseChartVertical I' Φ z).comp
-          ((trivializationAt E' (TangentSpace I' : N → Type _) (Φ w₀).2).symmL ℝ (Φ z).2))) w₀ :=
-  (cov.contMDiffAt_inCoordinates_fiberwiseChartVertical hproj hw₀).continuousAt
+          ((trivializationAt E' (TangentSpace I' : N → Type _) (Φ w₀).2).symmL ℝ (Φ z).2))) w₀ := by
+  simpa only [ContinuousLinearMap.inCoordinates] using
+    (cov.contMDiffAt_inCoordinates_fiberwiseChartVertical hproj hw₀).continuousAt
 
 /-- Let `B a` be a field of endomorphisms of `TN` depending on a parameter `a` in a normed space. If
 `(a, y) ↦ B a y` is smooth at `(a₀, (Φ w₀).2)`, then the endomorphism `P_w ∘ B a ∘ L_w` of the fibre

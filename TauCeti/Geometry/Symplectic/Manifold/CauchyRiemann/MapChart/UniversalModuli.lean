@@ -263,7 +263,13 @@ theorem coe_fderiv_cauchyRiemannZeroOneMapChart_freezeSmooth_zero
   have hYJ (y : N) : (Y y : Module.End ℝ (TangentSpace I' y)) ∈
       ((J.freezeSmooth a₀).almostComplexStructureAt y).tangentSpace := by
     have h := ContMDiffAlmostComplexStructureFamily.mem_tangentSpace_of_hasDerivAt (hY y)
-    rwa [zero_smul, add_zero] at h
+    have hJy : (J.freeze a₀).almostComplexStructureAt y =
+        (J.freezeSmooth a₀).almostComplexStructureAt y :=
+      AlmostComplexStructure.toLinearMap_injective <| by
+        rw [ContMDiffAlmostComplexStructure.almostComplexStructureAt_toLinearMap,
+          SmoothAlmostComplexStructure.almostComplexStructureAt_toLinearMap,
+          J.freezeSmooth_toEndomorphism]
+    rwa [zero_smul, add_zero, hJy] at h
   have hmem := ofContMDiffSection_structureVariationSection_mem_zeroOneSobolevSections (A := A)
     (p := p) hu hYJ
   have hcomp := ((zeroOnePartSobolevL A volume p 0).hasFDerivAt.comp a₀ hd.hasFDerivAt).fderiv
@@ -302,6 +308,7 @@ def universalModuliSpace {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 omit [FiniteDimensional ℝ E'] [CompleteSpace P] in
 /-- Membership in the universal moduli space. -/
+@[simp]
 theorem mem_universalModuliSpace {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     [FiniteDimensional ℝ F] {V : S → Type*} [TopologicalSpace (TotalSpace F V)]
     [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]

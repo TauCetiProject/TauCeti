@@ -36,7 +36,7 @@ complex structures at `J` are the partial derivatives of a smooth finite-dimensi
 ## Main results
 
 * `TauCeti.ContMDiffAlmostComplexStructureFamily.mem_tangentSpace_of_hasDerivAt`: the velocities of
-  any smooth family of almost complex structures anticommute with the structure.
+  any `C^n` family of almost complex structures anticommute with the structure.
 * `TauCeti.SmoothAlmostComplexStructure.almostComplexStructureAt_freezeSmooth_expVariationFamily`:
   the formula for `J_t`.
 * `TauCeti.SmoothAlmostComplexStructure.freezeSmooth_expVariationFamily_zero`: `J_0 = J`.
@@ -121,19 +121,17 @@ derivative `Y` at `s₀` of the endomorphisms `J_{c s}` of a tangent space antic
 theorem ContMDiffAlmostComplexStructureFamily.mem_tangentSpace_of_hasDerivAt
     {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
     {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
-    {J : ContMDiffAlmostComplexStructureFamily I M IP P ⊤} {c : ℝ → P} {s₀ : ℝ} {x : M}
+    {n : ℕ∞} {J : ContMDiffAlmostComplexStructureFamily I M IP P n} {c : ℝ → P} {s₀ : ℝ} {x : M}
     {Y : TangentSpace I x →L[ℝ] TangentSpace I x}
     (hY : ∀ v : TangentSpace I x,
       HasDerivAt (F := E) (fun s ↦ J.tangentEndomorphism (c s, x) v) (Y v) s₀) :
     (Y : Module.End ℝ (TangentSpace I x)) ∈
-      ((J.freezeSmooth (c s₀)).almostComplexStructureAt x).tangentSpace := by
+      ((J.freeze (c s₀)).almostComplexStructureAt x).tangentSpace := by
   -- The tangent space `TangentSpace I x` is the model space `E` by definition, so the structures
   -- `J_{c s}` at `x` form a curve of complex structures on `E`.
-  let K (s : ℝ) : AlmostComplexStructure E := (J.freezeSmooth (c s)).almostComplexStructureAt x
-  have hK (s : ℝ) (v : E) : K s v = J.tangentEndomorphism (c s, x) v := by
-    refine ((J.freezeSmooth (c s)).almostComplexStructureAt_apply x v).trans ?_
-    rw [J.freezeSmooth_toEndomorphism]
-    exact J.freeze_apply (c s) x v
+  let K (s : ℝ) : AlmostComplexStructure E := (J.freeze (c s)).almostComplexStructureAt x
+  have hK (s : ℝ) (v : E) : K s v = J.tangentEndomorphism (c s, x) v :=
+    ((J.freeze (c s)).almostComplexStructureAt_apply x v).trans (J.freeze_apply (c s) x v)
   have hd : HasDerivAt (fun s ↦ LinearMap.toContinuousLinearMap (K s).toLinearMap)
       (Y : E →L[ℝ] E) s₀ :=
     hasDerivAt_clm_apply.2 fun v ↦ (hY v).congr_of_eventuallyEq (.of_forall fun s ↦ hK s v)

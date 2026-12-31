@@ -78,23 +78,6 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
   (hproj : ∀ z ∈ Φ.source, (Φ z).1 = z.proj) {ξ₀ : SobolevSection A μ p 1}
   (hξ₀ : ∀ x, TotalSpace.mk' F x (toSection ξ₀ x) ∈ Φ.source) (a₀ : P)
 
-/-- Multiplication by an element of `W^{1,p}` of the endomorphism bundle of `Hom(TM, V)`: the
-operator through which the coefficients act on `L^p(M, Hom(TM, V))`. -/
-private def coeffMulL :
-    SobolevSection (A.tangentHom.hom (𝕜 := ℝ) A.tangentHom.closure_dom_subset_baseSet) μ p 1 →L[ℝ]
-      SobolevSection A.tangentHom μ p 0 →L[ℝ] SobolevSection A.tangentHom μ p 0 :=
-  (homMulTopL (μ := μ) (p := p) (k := 0) A.tangentHom
-    A.tangentHom.closure_dom_subset_baseSet).comp (toLinftyL (.of_finrank_lt hp))
-
-omit [CompleteSpace P] [cov.ContMDiffCovariantDerivative ∞] in
-/-- The coefficient operator along `ξ` is multiplication by the superposition of the coefficients
-along `ξ`. -/
-private theorem cauchyRiemannMapChartCoeffL_eq_coeffMulL (J' : SmoothAlmostComplexStructure I' N)
-    (ξ : SobolevSection A μ p 1) :
-    cauchyRiemannMapChartCoeffL j J' cov hp Φ ξ = coeffMulL (A := A) (μ := μ) hp (superposition _
-      (fun x v ↦ cauchyRiemannMapChartCoeff j J' cov Φ ⟨x, v⟩) ξ) :=
-  cauchyRiemannMapChartCoeffL_def j J' cov hp Φ ξ
-
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [CompleteSpace P]
   [cov.ContMDiffCovariantDerivative ∞] in
 /-- The derivative of the coefficient of the Cauchy–Riemann operator at a point of the total space,
@@ -200,13 +183,19 @@ private theorem fderiv_cauchyRiemannMapChartCoeffL_apply {b : P}
     fderiv ℝ (fun a ↦ cauchyRiemannMapChartCoeffL j (J.freezeSmooth a) cov hp Φ ξ₀) a₀ b η =
       homMulTopL A.tangentHom A.tangentHom.closure_dom_subset_baseSet
         (toLinftyL (.of_finrank_lt hp) (fderiv ℝ θ a₀ b)) η := by
+  let R : SobolevSection (A.tangentHom.hom (𝕜 := ℝ) A.tangentHom.closure_dom_subset_baseSet) μ p 1
+      →L[ℝ] SobolevSection A.tangentHom μ p 0 →L[ℝ] SobolevSection A.tangentHom μ p 0 :=
+    (homMulTopL (μ := μ) (p := p) (k := 0) A.tangentHom
+      A.tangentHom.closure_dom_subset_baseSet).comp (toLinftyL (.of_finrank_lt hp))
   have hR : (fun a ↦ cauchyRiemannMapChartCoeffL j (J.freezeSmooth a) cov hp Φ ξ₀) =
-      fun a ↦ coeffMulL (A := A) (μ := μ) hp (θ a) :=
-    funext fun a ↦ (cauchyRiemannMapChartCoeffL_eq_coeffMulL j cov hp (J.freezeSmooth a) ξ₀).trans
-      (by rw [hθ])
+      fun a ↦ R (θ a) := by
+    funext a
+    rw [cauchyRiemannMapChartCoeffL_def, hθ]
+    -- `R` is by definition the composite of `toLinftyL` and `homMulTopL`.
+    rfl
   rw [hR]
-  -- `coeffMulL` is by definition the composite of `toLinftyL` and `homMulTopL`.
-  exact (coeffMulL (A := A) (μ := μ) hp).fderiv_comp_left_apply_apply hd b η
+  -- Again by the definition of `R`.
+  exact R.fderiv_comp_left_apply_apply hd b η
 
 /-- **The derivative of the coefficient in the almost complex structure.** Let `Y y` be the
 derivative at `s = 0` of the endomorphisms `J_{a₀ + s b} y`. The derivative in the direction `b` of
