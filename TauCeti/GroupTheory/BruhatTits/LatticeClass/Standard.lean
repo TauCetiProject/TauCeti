@@ -10,6 +10,8 @@ public import TauCeti.GroupTheory.BruhatTits.LatticeClass.Tree
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass.VertexType
 public import TauCeti.GroupTheory.GTree.OfSimpleGraph
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ToLin
+import TauCeti.GroupTheory.BruhatTits.LatticeClass.NeighborOrbit
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.GroupTheory.BruhatTits.LatticeClass.Degree
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
@@ -37,6 +39,7 @@ which an arithmetic subgroup of `SL₂(K)` is an amalgam of vertex stabilizers.
 ## Main definitions
 
 * `TauCeti.LatticeClass.stdLattice O K ι`: the lattice `ι → O` in `ι → K`.
+* `TauCeti.LatticeClass.glToGraphIso`: the action of `GL_ι(K)` on the graph of lattice classes.
 * `TauCeti.LatticeClass.gTree`: the tree of lattice classes of `K²` as a `G`-tree, for a group `G`
   over `SL₂(K)`.
 
@@ -44,8 +47,12 @@ which an arithmetic subgroup of `SL₂(K)` is an amalgam of vertex stabilizers.
 
 * `TauCeti.LatticeClass.toLin'_smul_stdLattice_eq_iff`: the stabilizer of the standard lattice in
   `SL_ι(K)` is `SL_ι(O)`.
+* `TauCeti.LatticeClass.glToGraphIso_apply_mk_stdLattice_eq_iff`: the stabilizer of the standard
+  vertex in `GL_ι(K)` is `Kˣ GL_ι(O)`.
 * `TauCeti.LatticeClass.exists_mem_smul_eq_of_adj_stdLattice`: transitivity on the neighbours of
   the standard vertex.
+* `TauCeti.LatticeClass.exists_glToGraphIso_apply_eq_of_adj`: `GL₂(K)` is transitive on the oriented
+  edges.
 
 ## References
 
@@ -88,6 +95,17 @@ theorem mem_stdLattice {x : ι → K} :
 
 end Standard
 
+/-- The action of `GL_ι(K)` on full lattices in `ι → K` through linear automorphisms agrees on the
+standard lattice with its action on projective lattices. -/
+theorem val_generalLinearEquiv_smul_stdLattice {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (g : GL ι K) :
+    ((LinearMap.GeneralLinearGroup.generalLinearEquiv K _ (GeneralLinearGroup.toLin g) •
+      stdLattice O K ι : fullLattices O K _) : Submodule O (ι → K)) =
+        (g • ProjectiveLattice.standard O K ι).toSubmodule := by
+  rw [fullLattices.val_linearEquiv_smul, coe_stdLattice, ProjectiveLattice.toSubmodule_GL_smul]
+  ext x
+  simp [Submodule.mem_smul_pointwise_iff_exists]
+
 /-- **The stabilizer of the standard lattice** in `SL_ι(K)` is `SL_ι(O)`. -/
 theorem toLin'_smul_stdLattice_eq_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
     {g : SpecialLinearGroup ι K} :
@@ -96,9 +114,8 @@ theorem toLin'_smul_stdLattice_eq_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
   have h : ((SpecialLinearGroup.toLin' g • stdLattice O K ι : fullLattices O K _) :
       Submodule O (ι → K)) =
         (SpecialLinearGroup.toGL g • ProjectiveLattice.standard O K ι).toSubmodule := by
-    rw [fullLattices.val_linearEquiv_smul, coe_stdLattice, ProjectiveLattice.toSubmodule_GL_smul]
-    ext x
-    simp [Submodule.mem_smul_pointwise_iff_exists, SpecialLinearGroup.toLin'_apply]
+    rw [← val_generalLinearEquiv_smul_stdLattice]
+    congr 2
   rw [← Subtype.coe_inj, h, coe_stdLattice, ProjectiveLattice.toSubmodule_inj,
     ← MulAction.mem_stabilizer_iff, ProjectiveLattice.stabilizer_standard]
   constructor
@@ -162,6 +179,68 @@ theorem toLin'_smul_mk_stdLattice_eq_iff {g : SpecialLinearGroup ι K} :
       g ∈ (SpecialLinearGroup.map (n := ι) (algebraMap O K)).range := by
   rw [smul_mk_eq_self_iff, toLin'_smul_stdLattice_eq_iff]
   rw [SpecialLinearGroup.toLin'_to_linearMap, det_mulVecLin, g.det_coe, map_one, WithZero.log_one]
+
+/-! ### The action of the general linear group -/
+
+variable (O K ι) in
+/-- The action of `GL_ι(K)` on the graph of lattice classes in `ι → K`, by graph automorphisms. -/
+noncomputable def glToGraphIso : GL ι K →* (graph O K (ι → K) ≃g graph O K (ι → K)) :=
+  (toGraphIso O K (ι → K)).comp
+    ((LinearMap.GeneralLinearGroup.generalLinearEquiv K (ι → K)).toMonoidHom.comp
+      GeneralLinearGroup.toLin.toMonoidHom)
+
+theorem glToGraphIso_apply (g : GL ι K) (x : LatticeClass O K (ι → K)) :
+    glToGraphIso O K ι g x =
+      LinearMap.GeneralLinearGroup.generalLinearEquiv K _ (GeneralLinearGroup.toLin g) • x :=
+  toGraphIso_apply _ x
+
+/-- Scalar matrices act trivially on lattice classes. -/
+@[simp]
+theorem glToGraphIso_scalar (a : Kˣ) :
+    glToGraphIso O K ι (GeneralLinearGroup.scalar ι a) = 1 :=
+  RelIso.ext fun x ↦ by
+    rw [glToGraphIso_apply, GeneralLinearGroup.generalLinearEquiv_toLin_scalar, smulOfUnit_smul,
+      RelIso.one_apply]
+
+/-- **The stabilizer of the standard vertex** in `GL_ι(K)` is `Kˣ GL_ι(O)`. -/
+theorem glToGraphIso_apply_mk_stdLattice_eq_iff {g : GL ι K} :
+    glToGraphIso O K ι g (mk (stdLattice O K ι)) = mk (stdLattice O K ι) ↔
+      ∃ a : Kˣ, ∃ k ∈ (GeneralLinearGroup.map (n := ι) (algebraMap O K)).range,
+        g = GeneralLinearGroup.scalar ι a * k := by
+  have hfix {k : GL ι K} : LinearMap.GeneralLinearGroup.generalLinearEquiv K _
+      (GeneralLinearGroup.toLin k) • stdLattice O K ι = stdLattice O K ι ↔
+        k ∈ (GeneralLinearGroup.map (n := ι) (algebraMap O K)).range := by
+    rw [← Subtype.coe_inj, val_generalLinearEquiv_smul_stdLattice, coe_stdLattice,
+      ProjectiveLattice.toSubmodule_inj, ← MulAction.mem_stabilizer_iff,
+      ProjectiveLattice.stabilizer_standard]
+  constructor
+  · intro h
+    rw [glToGraphIso_apply, smul_mk, mk_eq_mk_iff] at h
+    obtain ⟨a, ha⟩ := h
+    refine ⟨a, (GeneralLinearGroup.scalar ι a)⁻¹ * g, hfix.1 ?_, by group⟩
+    rw [map_mul, map_mul, mul_smul, ← ha, map_inv, map_inv, inv_smul_eq_iff,
+      GeneralLinearGroup.generalLinearEquiv_toLin_scalar]
+    -- `LinearEquiv.smulOfUnit a` is by definition the action of `a` on `ι → K`.
+    exact Subtype.ext (Submodule.ext fun _ ↦ Iff.rfl)
+  · rintro ⟨a, k, hk, rfl⟩
+    rw [map_mul, glToGraphIso_scalar, one_mul, glToGraphIso_apply, smul_mk, hfix.2 hk]
+
+/-- `GL_ι(K)` permutes the lattice classes in `ι → K` transitively. -/
+theorem exists_glToGraphIso_apply_eq (x y : LatticeClass O K (ι → K)) :
+    ∃ g, glToGraphIso O K ι g x = y := by
+  obtain ⟨g, hg⟩ := MulAction.exists_smul_eq ((ι → K) ≃ₗ[K] (ι → K)) x y
+  obtain ⟨g, rfl⟩ := ((GeneralLinearGroup.toLin (n := ι) (R := K)).trans
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv K _)).surjective g
+  exact ⟨g, (glToGraphIso_apply g x).trans hg⟩
+
+/-- `GL₂(K)` permutes the oriented edges of its tree transitively. -/
+theorem exists_glToGraphIso_apply_eq_of_adj {x y x' y' : LatticeClass O K (Fin 2 → K)}
+    (hxy : (graph O K (Fin 2 → K)).Adj x y) (hxy' : (graph O K (Fin 2 → K)).Adj x' y') :
+    ∃ g, glToGraphIso O K (Fin 2) g x = x' ∧ glToGraphIso O K (Fin 2) g y = y' := by
+  obtain ⟨g, hg⟩ := exists_smul_eq_of_adj_of_finrank_eq_two (by simp) hxy hxy'
+  obtain ⟨g, rfl⟩ := ((GeneralLinearGroup.toLin (n := Fin 2) (R := K)).trans
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv K _)).surjective g
+  exact ⟨g, (glToGraphIso_apply g x).trans hg.1, (glToGraphIso_apply g y).trans hg.2⟩
 
 /-! ### The neighbour `diag(1, π) L` of the standard vertex -/
 
