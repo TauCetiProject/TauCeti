@@ -33,6 +33,8 @@ also shows that bordisms compose and have identities; the resulting category is 
   `OneTruss.IsBordism.exists_rel_left`, `OneTruss.IsBordism.rel_endMin`,
   `OneTruss.IsBordism.rel_endMax`: a bordism does not increase the dimension, relates every element
   on either side to some element on the other, and relates endpoints on the same side.
+* `OneTruss.IsBordism.rel_of_frame_between`, `OneTruss.IsBordism.rel_of_frame_between_left`:
+  the elements related to a given element of a finite bordism form a convex set in the frame order.
 * `OneTruss.IsBordism.regFun`: the function `reg^R : reg S → reg T` of a bordism `R`, sending a
   regular element of `S` to the regular element of `T` related to it
   (`OneTruss.IsBordism.rel_iff_eq_regFun`).
@@ -250,6 +252,32 @@ theorem rel_iff_singRel (h : t.IsBordism s R) {a : T} {b : S} :
       obtain ⟨b₁, h₁⟩ := h.exists_rel_right a
       obtain rfl := hS b₁
       exact h₁
+
+/-- Related elements of a bordism of finite 1-trusses form a convex set in the frame order of the
+target. -/
+lemma rel_of_frame_between (h : t.IsBordism s R) {a : T}
+    {b b' b'' : S} (h₁ : R a b) (h₂ : R a b'') (hb : s.toFrame b ≤ s.toFrame b')
+    (hb' : s.toFrame b' ≤ s.toFrame b'') : R a b' := by
+  rw [h.rel_iff_singRel] at h₁ h₂ ⊢
+  rw [singRel_iff] at h₁ h₂ ⊢
+  intro c
+  exact ⟨fun hca => ((h₁ c).1 hca).trans hb, fun hac => hb'.trans ((h₂ c).2 hac)⟩
+
+/-- Related elements of a bordism of finite 1-trusses form a convex set in the frame order of the
+source. -/
+lemma rel_of_frame_between_left (h : t.IsBordism s R) {c : S}
+    {b b' b'' : T} (h₁ : R b c) (h₂ : R b'' c) (hb : t.toFrame b ≤ t.toFrame b')
+    (hb' : t.toFrame b' ≤ t.toFrame b'') : R b' c := by
+  rw [h.rel_iff_singRel] at h₁ h₂ ⊢
+  rw [singRel_iff] at h₁ h₂ ⊢
+  intro d
+  refine ⟨fun hdb' => ?_, fun hb'd => ?_⟩
+  · rcases le_total (t.toFrame d) (t.toFrame b) with hdb | _
+    · exact (h₁ d).1 hdb
+    · exact (h₂ d).1 (hdb'.trans hb')
+  · rcases le_total (t.toFrame b'') (t.toFrame d) with hb''d | _
+    · exact (h₂ d).2 hb''d
+    · exact (h₁ d).2 (hb.trans hb'd)
 
 omit [Finite T] in
 /-- The singular function of a bordism to a finite 1-truss is monotone for the frame orders and
