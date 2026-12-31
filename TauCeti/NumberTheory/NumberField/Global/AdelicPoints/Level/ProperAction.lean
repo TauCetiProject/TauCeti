@@ -11,8 +11,9 @@ public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.Quotien
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.NumberTheory.NumberField.Global.Adeles.LocallyCompact
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
+import TauCeti.Topology.Algebra.Group.FiniteType
 import TauCeti.Topology.Algebra.ProperAction.Coset
-import TauCeti.Topology.Algebra.ProperAction.Slice
 
 /-!
 # The rational points act properly discontinuously on `G(𝔸_K)/K_∞U`
@@ -171,14 +172,16 @@ theorem finite_stabilizer_quotientGroup_mk_levelSubgroup
     Finite (stabilizer (WithConv (H →ₐ[K] K))
       (x : AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf)) := by
   -- The stabilizer embeds in the intersection of `G(K)` with `x (K_∞U ∩ G(𝔸_K)^1) x⁻¹`.
-  have hc := (isCompact_levelSubgroup_inf_normOne hU hK).image
-    ((continuous_const_mul x).mul_const x⁻¹)
-  have hf := (hc.inter_right (isClosed_range_diagonal K H)).finite
-    ((isDiscrete_range_diagonal K H).mono Set.inter_subset_right)
-  refine (hf.preimage (diagonal_injective (R := 𝓞 K)).injOn).subset fun γ hγ ↦ ⟨?_, γ, rfl⟩
-  refine ⟨x⁻¹ * diagonal (𝓞 K) K H γ * x, ⟨mem_stabilizer_quotientGroup_mk_iff.1 hγ, ?_⟩,
-    by simp [mul_assoc]⟩
-  simpa using (normOne_normal K H).conj_mem _ (diagonal_mem_normOne γ) x⁻¹
+  have := (diagonal (𝓞 K) K H).range.finite_mackeySubgroup_of_isCompact _
+    (isCompact_levelSubgroup_inf_normOne hU hK) x
+  have hmem (γ : stabilizer (WithConv (H →ₐ[K] K))
+      (x : AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf)) :
+      diagonal (𝓞 K) K H γ ∈
+        mackeySubgroup x (levelSubgroup U Kinf ⊓ normOne K H) (diagonal (𝓞 K) K H).range :=
+    mem_mackeySubgroup_iff.2 ⟨⟨γ, rfl⟩, mem_stabilizer_quotientGroup_mk_iff.1 γ.property, by
+      simpa using (normOne_normal K H).conj_mem _ (diagonal_mem_normOne γ.val) x⁻¹⟩
+  exact Finite.of_injective (fun γ ↦ (⟨_, hmem γ⟩ : mackeySubgroup x _ _)) fun _ _ h ↦
+    Subtype.ext (diagonal_injective (congrArg Subtype.val h))
 
 /-! ### Properness -/
 
@@ -213,11 +216,9 @@ theorem properlyDiscontinuousSMul_quotient_levelSubgroup
     ProperlyDiscontinuousSMul (WithConv (H →ₐ[K] K))
       (AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf) := by
   have := properSMul_normOne_quotient_levelSubgroup hU hKc hK hKH
-  have : IsClosed (rationalSubgroupOfNormOne K H : Set (normOne K H)) := by
-    rw [Subgroup.coe_subgroupOf, MonoidHom.coe_range]
-    exact (isClosed_range_diagonal K H).preimage continuous_subtypeVal
-  have := ProperSMul.properlyDiscontinuousSMul (rationalSubgroupOfNormOne K H)
-    (AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf)
+  have : ProperlyDiscontinuousSMul (rationalSubgroupOfNormOne K H)
+      (AdelicPoints (𝓞 K) K H ⧸ levelSubgroup U Kinf) :=
+    (rationalSubgroupOfNormOne K H).properlyDiscontinuousSMul_iff_discreteTopology.2 inferInstance
   refine (rationalSubgroupOfNormOneEquiv K H).injective.properlyDiscontinuousSMul fun γ q ↦ ?_
   induction q using QuotientGroup.induction_on with | H x => ?_
   rw [Subgroup.smul_def, Subgroup.smul_def, coe_rationalSubgroupOfNormOneEquiv,
