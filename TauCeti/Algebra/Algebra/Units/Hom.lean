@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.GroupTheory.Subgroup.Center
+import Mathlib.Algebra.Group.Commute.Units
 
 /-!
 # Units and algebra homomorphisms
@@ -20,6 +21,8 @@ scalars are central.
 
 * `AlgHom.units_map_units_map_of_comp_eq`: a commutative square of algebra homomorphisms
   induces a commutative square on units.
+* `Algebra.commute_unitsMap_algebraMap_left`: the image of a scalar unit commutes with every
+  unit of the algebra.
 * `Subgroup.subgroupOf_range_unitsMap_algebraMap_le_center`: the scalar units in a subgroup of
   `Aˣ` are central in it.
 -/
@@ -33,6 +36,14 @@ theorem AlgHom.units_map_units_map_of_comp_eq {R A B C D : Type*} [CommSemiring 
     (u : Aˣ) : Units.map f.toMonoidHom (Units.map g.toMonoidHom u) =
       Units.map f'.toMonoidHom (Units.map g'.toMonoidHom u) :=
   Units.ext (DFunLike.congr_fun h (u : A))
+
+/-- The image of a scalar unit commutes with every unit of the algebra. This is
+`Algebra.commute_algebraMap_left` in the group of units, where integral powers and inverses are
+available. -/
+theorem Algebra.commute_unitsMap_algebraMap_left {R A : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] (r : Rˣ) (x : Aˣ) : Commute (Units.map (algebraMap R A : R →* A) r) x := by
+  rw [← Commute.units_val_iff, Units.coe_map, MonoidHom.coe_ofClass]
+  exact Algebra.commute_algebraMap_left _ _
 
 /-- The scalar units that lie in a subgroup `H` of the units of an algebra are central in `H`. -/
 theorem Subgroup.subgroupOf_range_unitsMap_algebraMap_le_center {R A : Type*} [CommSemiring R]

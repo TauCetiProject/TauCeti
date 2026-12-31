@@ -47,9 +47,7 @@ def lowerShear : H ≃ₐ[k] H :=
 /-- The lower shear is the conjugate of an upper shear by duality. -/
 theorem lowerShear_apply (x : H) :
     lowerShear q t n c m x = duality q t n (upperShear q t n c⁻¹ m (duality q t n x)) := by
-  rw [lowerShear, AlgEquiv.trans_apply, AlgEquiv.trans_apply, dualityEquiv_symm_apply,
-    ← op_duality]
-  simp
+  simp [lowerShear]
 
 /-- Duality carries upper shears to lower shears, inverting the scalar normalization. -/
 theorem duality_upperShear (x : H) :
@@ -109,6 +107,23 @@ theorem lowerShear_Y (i : Fin (n + 1)) : lowerShear q t n c m ((D).Y i) = (D).Y 
 theorem lowerShear_inv_unitY (i : Fin (n + 1)) :
     lowerShear q t n c m ↑((D).unitY i)⁻¹ = ↑((D).unitY i)⁻¹ := by
   simpa only [zpow_neg_one] using lowerShear_zpow_unitY q t n c m i (-1)
+
+/-- The shear fixes every integral power of a `Y`-element scaled by any scalar unit. -/
+@[simp]
+theorem lowerShear_zpow_algebraMap_mul_unitY (b : kˣ) (i : Fin (n + 1)) (r : ℤ) :
+    lowerShear q t n c m ↑((Units.map (algebraMap k H : k →* H) b * (D).unitY i) ^ r) =
+      ↑((Units.map (algebraMap k H : k →* H) b * (D).unitY i) ^ r) := by
+  apply Units.map_val_zpow
+  rw [Units.val_mul, map_mul, Units.coe_map, MonoidHom.coe_ofClass, AlgEquiv.commutes,
+    CyclicData.val_unitY, lowerShear_Y]
+
+/-- The shear fixes the inverse of a power, the simp normal form of the factor in
+`lowerShear_inv_X_zero`. -/
+@[simp]
+theorem lowerShear_inv_zpow_algebraMap_mul_unitY (b : kˣ) (i : Fin (n + 1)) (r : ℤ) :
+    lowerShear q t n c m ↑((Units.map (algebraMap k H : k →* H) b * (D).unitY i) ^ r)⁻¹ =
+      ↑((Units.map (algebraMap k H : k →* H) b * (D).unitY i) ^ r)⁻¹ := by
+  simpa only [zpow_neg] using lowerShear_zpow_algebraMap_mul_unitY q t n c m b i (-r)
 
 /-- All integral powers of the finite generators are fixed. -/
 @[simp]

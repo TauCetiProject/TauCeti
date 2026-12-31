@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.DoubleAffineHeckeAlgebra.YElements
-import TauCeti.Algebra.Algebra.ScalarUnits
+import TauCeti.Algebra.Algebra.Units.Hom
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.Group.Units.Basic
 

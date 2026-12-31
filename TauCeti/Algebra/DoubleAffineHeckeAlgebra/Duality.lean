@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Opposite
-public import Mathlib.Algebra.Group.Units.Opposite
 public import TauCeti.Algebra.DoubleAffineHeckeAlgebra.YElements
-import TauCeti.Algebra.Algebra.ScalarUnits
+public import TauCeti.Algebra.Group.Units.Opposite
+import TauCeti.Algebra.Algebra.Units.Hom
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.Group.Units.Basic
 
@@ -34,8 +34,6 @@ affine braid group; the quadratic relation is not used for them.
 
 ## Main results
 
-* `TauCeti.DoubleAffineHeckeAlgebra.hom_ext_X_zero_Y_zero`: a map out of the algebra is determined
-  by its values on `X 0`, `Y 0` and the finite Hecke generators.
 * `TauCeti.DoubleAffineHeckeAlgebra.duality_X`, `TauCeti.DoubleAffineHeckeAlgebra.duality_Y`,
   `TauCeti.DoubleAffineHeckeAlgebra.duality_T`: the characterizing values.
 * `TauCeti.DoubleAffineHeckeAlgebra.duality_duality`: duality is an involution.
@@ -74,6 +72,15 @@ private theorem cross_units (i : Fin n) :
 private theorem wrap_X_units : d.π * d.X (Fin.last n) = s q⁻¹ * d.X 0 * d.π :=
   Units.ext (by simpa using d.wrap_X)
 
+/-- The cross relation solved for the next coordinate. -/
+private theorem X_succ_units (i : Fin n) :
+    d.X i.succ = s t⁻¹ * (d.T i * d.X i.castSucc * d.T i) := by
+  rw [cross_units, map_inv, inv_mul_cancel_left]
+
+/-- The wrap relation solved for the last coordinate. -/
+private theorem X_last_units : d.X (Fin.last n) = d.π⁻¹ * (s q⁻¹ * d.X 0 * d.π) :=
+  eq_inv_mul_of_mul_eq d.wrap_X_units
+
 /-- The product `T 0 ⋯ T (i - 1)`. -/
 private def up (i : ℕ) : Aˣ := d.toCyclicBraidData.braidHom (prodSigmaIco 0 i)
 
@@ -95,14 +102,10 @@ private theorem upInv_mul_X (i : Fin (n + 1)) :
   induction i using Fin.induction with
   | zero => simp [up, upInv]
   | succ i ih =>
-    have h : s t * ((d.T i)⁻¹ * d.X i.succ) = d.X i.castSucc * d.T i := by
-      rw [(commute_scalar t _).left_comm, ← d.cross_units i]
-      group
     rw [Fin.val_castSucc] at ih
-    rw [Fin.val_succ, upInv_succ, up_succ, ← mul_assoc (d.X 0), ← ih, pow_succ, map_mul]
-    calc _ = s (t ^ (i : ℕ)) * (s t * (d.upInv i * ((d.T i)⁻¹ * d.X i.succ))) := by
-          simp only [mul_assoc]
-      _ = _ := by rw [(commute_scalar t (d.upInv i)).left_comm, h]; simp only [mul_assoc]
+    rw [Fin.val_succ, upInv_succ, up_succ, ← mul_assoc (d.X 0), ← ih, X_succ_units]
+    ext
+    simp [Algebra.algebraMap_eq_smul_one, smul_smul, mul_assoc, pow_succ]
 
 private theorem commute_X_last_up {i : ℕ} (hi : i < n) :
     Commute (d.X (Fin.last n)) (d.up i) :=
@@ -137,10 +140,9 @@ private theorem dualRotation_mul_Y_zero :
 
 private theorem X_last_mul_inv_π :
     d.X (Fin.last n) * d.π⁻¹ = s q⁻¹ * (d.π⁻¹ * d.X 0) := by
-  have h := d.wrap_X_units
-  rw [(commute_scalar _ _).left_comm]
-  rw [← mul_left_cancel_iff (a := d.π), ← mul_assoc, h]
-  group
+  rw [X_last_units]
+  ext
+  simp [Algebra.algebraMap_eq_smul_one, mul_assoc]
 
 private theorem T_mul_dualRotation {i j : Fin n} (h : i.val + 1 = j.val) :
     d.T i * d.dualRotation = d.dualRotation * d.T j := by
@@ -225,11 +227,12 @@ private theorem Y_zero_mul_X_last_mul_inv_π {j : Fin n} (hj : j.val = 0) :
         rw [Y_zero_units, hup]
         simp only [mul_assoc]
         rw [← mul_assoc d.π⁻¹ (d.X i.succ), hXπ, mul_assoc]
-    _ = s t * (d.X i.succ * d.up i * ((d.T i)⁻¹ * (d.π⁻¹ * d.π⁻¹))) := by
-        rw [hTX, hcX.eq, (commute_scalar t (d.up i)).symm.left_comm]
-        simp only [mul_assoc]
+    _ = s t * (d.up i * d.X i.succ * ((d.T i)⁻¹ * (d.π⁻¹ * d.π⁻¹))) := by
+        rw [hTX]
+        ext
+        simp [Algebra.algebraMap_eq_smul_one, mul_assoc]
     _ = s t * (d.X i.succ * (d.up i * d.π⁻¹) * d.π⁻¹ * (d.T j)⁻¹) := by
-        rw [hw]
+        rw [← hcX.eq, hw]
         simp only [mul_assoc]
     _ = _ := by
         rw [← hπ.eq, d.Y_succ_of_val_eq_zero hj]
@@ -256,39 +259,52 @@ private theorem unitY_mul_dualRotation (i : Fin n) :
       congr 1
       push_cast
       ring
-    rw [unitY_def, unitY_def, mul_assoc, h, ht, map_mul, ← mul_assoc,
-      ((commute_scalar _ _).mul_left (commute_scalar t _)).left_comm]
+    rw [unitY_def, unitY_def, mul_assoc, h, ht]
+    ext
+    simp [Algebra.algebraMap_eq_smul_one, smul_smul, mul_assoc, -map_zpow]
   obtain ⟨i, hi⟩ := i
   induction i with
   | zero => exact d.Y_zero_mul_dualRotation rfl
   | succ i ih =>
-    have hT := d.T_mul_dualRotation (i := ⟨i, by omega⟩) (j := ⟨i + 1, hi⟩) rfl
-    have hT' : (d.T ⟨i, by omega⟩)⁻¹ * d.dualRotation = d.dualRotation * (d.T ⟨i + 1, hi⟩)⁻¹ :=
-      (SemiconjBy.inv_right (show SemiconjBy d.dualRotation _ _ from hT.symm)).eq.symm
-    have ih := ih (by omega)
-    have h1 : (⟨i + 1, hi⟩ : Fin n).castSucc = (⟨i, by omega⟩ : Fin n).succ := rfl
-    have hs := d.toCyclicBraidData.Y_succ ⟨i, by omega⟩
-    rw [d.toCyclicBraidData.Y_succ ⟨i + 1, hi⟩, h1]
-    nth_rw 1 [hs]
-    rw [toCyclicBraidData_T, mul_assoc, hT', ← mul_assoc, mul_assoc (_)⁻¹, ih,
-      (commute_scalar t _).symm.left_comm, ← mul_assoc (d.T _)⁻¹ d.dualRotation, hT']
-    simp only [mul_assoc]
+    let a : Fin n := ⟨i, by omega⟩
+    let b : Fin n := ⟨i + 1, hi⟩
+    have hT' : (d.T a)⁻¹ * d.dualRotation = d.dualRotation * (d.T b)⁻¹ :=
+      (SemiconjBy.inv_right (d.T_mul_dualRotation (i := a) (j := b) rfl).symm).eq.symm
+    have ih : d.toCyclicBraidData.Y a.castSucc * d.dualRotation =
+        s t * (d.dualRotation * d.toCyclicBraidData.Y a.succ) := ih (by omega)
+    have h1 : b.castSucc = a.succ := rfl
+    rw [h1, d.toCyclicBraidData.Y_succ a, d.toCyclicBraidData.Y_succ b, h1, toCyclicBraidData_T]
+    calc (d.T a)⁻¹ * d.toCyclicBraidData.Y a.castSucc * (d.T a)⁻¹ * d.dualRotation
+        = (d.T a)⁻¹ * (d.toCyclicBraidData.Y a.castSucc * d.dualRotation) * (d.T b)⁻¹ := by
+          simp only [mul_assoc, ← hT']
+      _ = s t * ((d.T a)⁻¹ * d.dualRotation * (d.toCyclicBraidData.Y a.succ * (d.T b)⁻¹)) := by
+          rw [ih]
+          ext
+          simp [Algebra.algebraMap_eq_smul_one, mul_assoc]
+      _ = s t * (d.dualRotation * ((d.T b)⁻¹ * d.toCyclicBraidData.Y a.succ * (d.T b)⁻¹)) := by
+          rw [hT']
+          group
+
+/-- Solving the iterated cross relation for `X n` expresses the dual rotation through `X 0`. -/
+private theorem dualRotation_eq_inv_upInv_mul :
+    d.dualRotation = (d.upInv n)⁻¹ * ((s (t ^ n))⁻¹ * d.X 0) := by
+  have h := d.upInv_mul_X (Fin.last n)
+  rw [Fin.val_last] at h
+  rw [eq_inv_mul_iff_mul_eq, dualRotation_eq_mul_up, ← mul_assoc, eq_inv_mul_of_mul_eq h,
+    mul_assoc, mul_inv_cancel_right]
 
 /-- The dual rotation returns `Y 0` to `Y n`, with a factor `q⁻¹`. -/
 private theorem dualRotation_mul_unitY_zero :
     d.dualRotation * d.unitY 0 = s q⁻¹ * (d.unitY (Fin.last n) * d.dualRotation) := by
-  have h := d.upInv_mul_X (Fin.last n)
-  rw [Fin.val_last] at h
-  have hs : s (t ^ (((0 : Fin (n + 1)).val : ℤ) - n)) = (s (t ^ n))⁻¹ := by
-    rw [← map_inv]
-    simp
-  rw [unitY_def, unitY_def, hs, (commute_scalar (t ^ n) _).inv_left.symm.left_comm,
-    dualRotation_mul_Y_zero, inv_mul_eq_iff_eq_mul, X_last_mul_inv_π, Y_last_units]
-  have hlast : s (t ^ (((Fin.last n).val : ℤ) - n)) = 1 := by simp
-  rw [hlast, one_mul, (commute_scalar (t ^ n) _).left_comm, dualRotation_eq_mul_up]
-  congr 1
-  calc _ = d.π⁻¹ * (d.X 0 * d.up n) * (d.up n)⁻¹ := by group
-    _ = _ := by rw [← h, (commute_scalar (t ^ n) _).symm.left_comm]; simp only [mul_assoc]
+  calc d.dualRotation * d.unitY 0
+      = s (t ^ (((0 : Fin (n + 1)).val : ℤ) - n)) * (d.X (Fin.last n) * d.π⁻¹) := by
+        rw [unitY_def, ← dualRotation_mul_Y_zero]
+        ext
+        simp [Algebra.algebraMap_eq_smul_one, smul_pow]
+    _ = _ := by
+        rw [X_last_mul_inv_π, unitY_def, Y_last_units, dualRotation_eq_inv_upInv_mul]
+        ext
+        simp [Algebra.algebraMap_eq_smul_one, smul_pow, smul_smul, mul_assoc, mul_comm]
 
 private theorem inv_unitY_mul_dualRotation (i : Fin n) :
     (d.unitY i.castSucc)⁻¹ * d.dualRotation = d.dualRotation * (d.unitY i.succ)⁻¹ := by
@@ -296,22 +312,21 @@ private theorem inv_unitY_mul_dualRotation (i : Fin n) :
 
 private theorem inv_unitY_last_mul_dualRotation :
     (d.unitY (Fin.last n))⁻¹ * d.dualRotation = s q⁻¹ * (d.dualRotation * (d.unitY 0)⁻¹) := by
-  rw [inv_mul_eq_iff_eq_mul, (commute_scalar _ (d.unitY _)).symm.left_comm,
-    ← mul_assoc _ _ (d.unitY 0)⁻¹, ← mul_assoc (s q⁻¹), ← dualRotation_mul_unitY_zero,
-    mul_inv_cancel_right]
+  apply mul_right_cancel (b := d.unitY 0)
+  rw [mul_assoc, dualRotation_mul_unitY_zero]
+  ext
+  simp [Algebra.algebraMap_eq_smul_one, mul_assoc, -val_unitY]
 
 /-- The other form of the dual rotation, `t ^ (-n) T (n - 1) ⋯ T 0 X 0`. -/
 theorem dualRotation_eq_mul_X_zero :
     d.dualRotation = Units.map (algebraMap k A : k →* A) (t ^ (-(n : ℤ))) *
       ((List.finRange n).map d.T).reverse.prod * d.X 0 := by
-  have h := d.upInv_mul_X (Fin.last n)
   have hE : ((List.finRange n).map d.T).reverse.prod = (d.upInv n)⁻¹ := by
     rw [upInv, CyclicBraidData.invBraidHom_prodSigmaIco, toCyclicBraidData_T, List.prod_inv_reverse]
     simp [Function.comp_def]
-  rw [Fin.val_last] at h
-  rw [dualRotation_eq_mul_up, hE, zpow_neg, zpow_natCast, map_inv, mul_inv_eq_iff_eq_mul,
-    mul_assoc, mul_assoc, ← h, (commute_scalar (t ^ n) (d.upInv n)⁻¹).symm.left_comm,
-    inv_mul_cancel_left, inv_mul_cancel_left]
+  rw [dualRotation_eq_inv_upInv_mul, hE]
+  ext
+  simp [Algebra.algebraMap_eq_smul_one, smul_pow, mul_assoc]
 
 /-! ### The dual family -/
 
@@ -326,10 +341,6 @@ private theorem T_mul_inv_unitY_mul_T (i : Fin n) :
     d.T i * (d.unitY i.castSucc)⁻¹ * d.T i = s t * (d.unitY i.succ)⁻¹ := by
   have h' := congrArg (·⁻¹) (d.unitY_cross i)
   simpa only [mul_inv_rev, inv_inv, map_inv, mul_assoc, (commute_scalar t _).eq] using h'
-
-private theorem val_inv_opEquiv_symm (u : Aˣ) :
-    (↑(Units.opEquiv.symm (op u))⁻¹ : Aᵐᵒᵖ) = op ↑u⁻¹ := by
-  rw [← map_inv, ← op_inv, Units.coe_opEquiv_symm, unop_op]
 
 /-- The dual family in the opposite algebra: the coordinates become `(Y i)⁻¹`, the finite Hecke
 generators are unchanged and the rotation becomes `CyclicData.dualRotation`. -/
@@ -352,7 +363,7 @@ def dual : CyclicData k Aᵐᵒᵖ q t n where
     simpa using (d.distant i j hij).units_val.op
   cross i := by
     apply unop_injective
-    simpa [val_inv_opEquiv_symm, mul_assoc, Algebra.commutes] using
+    simpa [mul_assoc, Algebra.commutes] using
       congrArg Units.val (d.T_mul_inv_unitY_mul_T i)
   cross_distant i j hi hj := by
     rw [← Commute.units_val_iff]
@@ -362,10 +373,10 @@ def dual : CyclicData k Aᵐᵒᵖ q t n where
   cyclic_X i := by
     apply Units.ext
     apply unop_injective
-    simpa [val_inv_opEquiv_symm] using congrArg Units.val (d.inv_unitY_mul_dualRotation i)
+    simpa using congrArg Units.val (d.inv_unitY_mul_dualRotation i)
   wrap_X := by
     apply unop_injective
-    simpa [val_inv_opEquiv_symm, mul_assoc, Algebra.commutes] using
+    simpa [mul_assoc, Algebra.commutes] using
       congrArg Units.val d.inv_unitY_last_mul_dualRotation
   cyclic_T i j hij := by
     apply Units.ext
@@ -392,8 +403,6 @@ theorem dual_π : d.dual.π = Units.opEquiv.symm (op d.dualRotation) := (rfl)
 @[simp]
 theorem dual_unitY (i : Fin (n + 1)) :
     d.dual.unitY i = Units.opEquiv.symm (op (d.X i)⁻¹) := by
-  have hs (r : kˣ) : Units.map (algebraMap k Aᵐᵒᵖ : k →* Aᵐᵒᵖ) r =
-      Units.opEquiv.symm (op (s r)) := Units.ext (by simp)
   induction i using Fin.induction with
   | zero =>
     have hT : ((List.finRange n).map d.dual.T).prod =
@@ -405,18 +414,12 @@ theorem dual_unitY (i : Fin (n + 1)) :
     apply Units.ext
     rw [hY, dualRotation_eq_mul_X_zero]
     apply unop_injective
-    have h : (s (t ^ (-(n : ℤ))) * ((List.finRange n).map d.T).reverse.prod * d.X 0)⁻¹ *
-        (((List.finRange n).map d.T).reverse.prod * s (t ^ (-(n : ℤ)))) = (d.X 0)⁻¹ := by
-      rw [← (commute_scalar _ _).eq]
-      group
-    simpa only [val_inv_opEquiv_symm, unop_mul, unop_op, Units.coe_opEquiv_symm, algebraMap_apply,
-      Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass] using congrArg Units.val h
+    simp [Algebra.algebraMap_eq_smul_one, smul_pow, smul_smul, ← mul_pow, mul_assoc]
   | succ i ih =>
-    have h := d.dual.unitY_cross i
-    rw [ih, hs, dual_T, ← map_inv, ← op_inv, ← map_mul, ← map_mul, ← op_mul, ← op_mul] at h
-    rw [← mul_right_inj (Units.opEquiv.symm (op (s t⁻¹))), ← h, ← map_mul, ← op_mul]
-    congr 2
-    rw [← mul_inv_rev, ← mul_inv_rev, d.cross_units, mul_inv_rev, map_inv]
+    rw [eq_inv_mul_of_mul_eq (d.dual.unitY_cross i).symm, ih, dual_T, X_succ_units]
+    ext
+    apply unop_injective
+    simp [Algebra.algebraMap_eq_smul_one, mul_assoc]
 
 /-- The `Y`-elements of the dual family are the inverse coordinates, as elements. -/
 @[simp]
@@ -424,36 +427,6 @@ theorem dual_Y (i : Fin (n + 1)) : d.dual.Y i = op ↑(d.X i)⁻¹ := by
   rw [← val_unitY, dual_unitY, Units.coe_opEquiv_symm, unop_op]
 
 end CyclicData
-
-/-- An algebra map out of the double affine Hecke algebra is determined by its values on the
-finite Hecke generators and on the two elements `X 0` and `Y 0`. -/
-theorem hom_ext_X_zero_Y_zero {F G : DoubleAffineHeckeAlgebra k q t n →ₐ[k] A}
-    (hX : F ((generators q t n).X 0) = G ((generators q t n).X 0))
-    (hY : F ((generators q t n).Y 0) = G ((generators q t n).Y 0))
-    (hT : ∀ i, F ((generators q t n).T i) = G ((generators q t n).T i)) : F = G := by
-  apply hom_ext _ hT
-  · let P := Units.map (algebraMap k (DoubleAffineHeckeAlgebra k q t n) : k →* _) (t ^ (-(n : ℤ))) *
-      ((List.finRange n).map (generators q t n).T).prod
-    have hP : F ↑P = G ↑P := by
-      simp only [P, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, map_mul, AlgHom.commutes,
-        Units.val_list_prod_map, map_list_prod, List.map_map, Function.comp_def, hT]
-    have hY' : (generators q t n).Y 0 = ↑P * ↑(generators q t n).π⁻¹ := by
-      rw [CyclicData.Y_zero]
-      simp [P]
-    rw [hY', map_mul, map_mul, hP] at hY
-    have hinv := (P.isUnit.map G).mul_left_cancel hY
-    have := Units.map_val_zpow (g := F) (v := Units.map (G : _ →* A) (generators q t n).π⁻¹)
-      (by simpa using hinv) (-1)
-    simpa using this
-  · intro i
-    induction i using Fin.induction with
-    | zero => exact hX
-    | succ i ih =>
-      apply (t.isUnit.map (algebraMap k A)).mul_left_cancel
-      have h (E : DoubleAffineHeckeAlgebra k q t n →ₐ[k] A) :=
-        congrArg E ((generators q t n).cross i)
-      simp only [map_mul, AlgHom.commutes] at h
-      rw [← h, ← h, hT, ih]
 
 /-! ### Duality on the algebra -/
 
@@ -510,7 +483,7 @@ def dualityEquiv : H ≃ₐ[k] Hᵐᵒᵖ :=
       (DFunLike.congr_fun (opComm_dualityHom_comp q t n) (unop x)))
     (opComm_dualityHom_comp q t n)
 
-private theorem dualityEquiv_apply (x : H) : dualityEquiv q t n x = dualityHom q t n x := by
+private theorem dualityEquiv_eq_dualityHom (x : H) : dualityEquiv q t n x = dualityHom q t n x := by
   rw [← AlgEquiv.toAlgHom_apply, dualityEquiv, AlgEquiv.toAlgHom_ofAlgHom]
 
 /-- The duality anti-involution of the double affine Hecke algebra: the `k`-linear map reversing
@@ -518,13 +491,13 @@ products, fixing each `T i` and exchanging `X i` with `(Y i)⁻¹`. -/
 def duality : H →ₗ[k] H :=
   (opLinearEquiv k).symm.toLinearMap ∘ₗ (dualityEquiv q t n).toLinearMap
 
-/-- Reading `dualityEquiv` in the algebra itself gives `duality`. -/
+/-- `dualityEquiv` is `duality` read in the opposite algebra. This is the simp normal form, so the
+values of `duality` on generators also evaluate `dualityEquiv`. -/
 @[simp]
-theorem unop_dualityEquiv (x : H) : unop (dualityEquiv q t n x) = duality q t n x := (rfl)
+theorem dualityEquiv_apply (x : H) : dualityEquiv q t n x = op (duality q t n x) := (rfl)
 
-/-- `duality` read in the opposite algebra is `dualityEquiv`. -/
-@[simp]
-theorem op_duality (x : H) : op (duality q t n x) = dualityEquiv q t n x := (rfl)
+/-- Reading `dualityEquiv` in the algebra itself gives `duality`. -/
+theorem unop_dualityEquiv (x : H) : unop (dualityEquiv q t n x) = duality q t n x := (rfl)
 
 /-- Duality reverses products. -/
 @[simp]
@@ -544,7 +517,8 @@ theorem duality_algebraMap (r : k) : duality q t n (algebraMap k H r) = algebraM
 /-- Duality is an involution. -/
 @[simp]
 theorem duality_duality (x : H) : duality q t n (duality q t n x) = x := by
-  rw [← unop_dualityEquiv, ← unop_dualityEquiv, dualityEquiv_apply, dualityEquiv_apply]
+  rw [← unop_dualityEquiv, ← unop_dualityEquiv, dualityEquiv_eq_dualityHom,
+    dualityEquiv_eq_dualityHom]
   exact DFunLike.congr_fun (opComm_dualityHom_comp q t n) x
 
 /-- Duality is an involution, as a function. -/
@@ -554,13 +528,13 @@ theorem duality_involutive : Function.Involutive (duality (k := k) q t n) := dua
 @[simp]
 theorem dualityEquiv_symm_apply (x : Hᵐᵒᵖ) :
     (dualityEquiv q t n).symm x = duality q t n (unop x) := by
-  rw [AlgEquiv.symm_apply_eq, ← op_duality, duality_duality, op_unop]
+  rw [AlgEquiv.symm_apply_eq, dualityEquiv_apply, duality_duality, op_unop]
 
 /-- If duality sends a unit `u` to a unit `v`, then it sends `u ^ m` to `v ^ m`. -/
 theorem duality_val_zpow {u v : (H)ˣ} (h : duality q t n u = v) (m : ℤ) :
     duality q t n ↑(u ^ m) = ↑(v ^ m) := by
   have h' : dualityEquiv q t n u = ↑(Units.opEquiv.symm (op v)) := by
-    rw [← op_duality, h, Units.coe_opEquiv_symm, unop_op]
+    rw [dualityEquiv_apply, h, Units.coe_opEquiv_symm, unop_op]
   rw [← unop_dualityEquiv, Units.map_val_zpow h', ← map_zpow, ← op_zpow, Units.coe_opEquiv_symm,
     unop_op, unop_op]
 
@@ -568,19 +542,19 @@ theorem duality_val_zpow {u v : (H)ˣ} (h : duality q t n u = v) (m : ℤ) :
 @[simp]
 theorem duality_zpow_X (i : Fin (n + 1)) (m : ℤ) :
     duality q t n ↑((D).X i ^ m) = ↑((D).unitY i ^ (-m)) := by
-  rw [← unop_dualityEquiv, dualityEquiv_apply, dualityHom_X, unop_op]
+  rw [← unop_dualityEquiv, dualityEquiv_eq_dualityHom, dualityHom_X, unop_op]
 
 /-- Duality sends powers of a `Y`-element to the opposite powers of the coordinate. -/
 @[simp]
 theorem duality_zpow_unitY (i : Fin (n + 1)) (m : ℤ) :
     duality q t n ↑((D).unitY i ^ m) = ↑((D).X i ^ (-m)) := by
-  rw [← unop_dualityEquiv, dualityEquiv_apply, dualityHom_unitY, unop_op]
+  rw [← unop_dualityEquiv, dualityEquiv_eq_dualityHom, dualityHom_unitY, unop_op]
 
 /-- Duality fixes powers of the finite Hecke generators. -/
 @[simp]
 theorem duality_zpow_T (i : Fin n) (m : ℤ) :
     duality q t n ↑((D).T i ^ m) = ↑((D).T i ^ m) := by
-  rw [← unop_dualityEquiv, dualityEquiv_apply, dualityHom_T, unop_op]
+  rw [← unop_dualityEquiv, dualityEquiv_eq_dualityHom, dualityHom_T, unop_op]
 
 /-- Duality sends a coordinate to the inverse `Y`-element. -/
 @[simp]
@@ -616,7 +590,7 @@ theorem duality_inv_T (i : Fin n) : duality q t n ↑((D).T i)⁻¹ = ↑((D).T 
 /-- Duality sends the rotation to `X n (T 0 ⋯ T (n - 1))⁻¹`. -/
 @[simp]
 theorem duality_π : duality q t n (D).π = (D).dualRotation := by
-  rw [← unop_dualityEquiv, dualityEquiv_apply, dualityHom, lift_π, CyclicData.dual_π,
+  rw [← unop_dualityEquiv, dualityEquiv_eq_dualityHom, dualityHom, lift_π, CyclicData.dual_π,
     Units.coe_opEquiv_symm, unop_op, unop_op]
 
 /-- Duality sends `X n (T 0 ⋯ T (n - 1))⁻¹` to the rotation. -/

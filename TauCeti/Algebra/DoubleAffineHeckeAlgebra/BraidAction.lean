@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Algebra.DoubleAffineHeckeAlgebra.LowerShear
 public import TauCeti.KnotTheory.Burau.Reduced.Modular
-import TauCeti.Algebra.Algebra.ScalarUnits
-import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.Algebra.Algebra.Units.Hom
 
 /-!
 # The three-strand braid group acts on the GL double affine Hecke algebra
@@ -58,16 +57,15 @@ private theorem lowerShear_X_zero' :
   rw [zpow_one, zpow_one, zpow_neg_one, mul_inv_rev, map_inv, inv_inv] at h
   rw [h, (commute_scalar c _).eq]
 
+private theorem upperShear_inv_unitY_zero :
+    upperShear q t n c 1 ↑((D).unitY 0)⁻¹ = ↑((D).unitY 0 * (s c * (D).X 0))⁻¹ := by
+  simpa only [zpow_neg_one, zpow_one] using upperShear_zpow_unitY_zero q t n c 1 (-1)
+
 private theorem upperShear_mul_lowerShear_X_zero :
     upperShear q t n c 1 (lowerShear q t n c⁻¹ (-1) ↑((D).X 0)) = ↑((D).unitY 0)⁻¹ := by
-  have h := upperShear_zpow_unitY_zero q t n c 1 (-1)
-  rw [zpow_neg_one, zpow_neg_one, zpow_one] at h
-  rw [lowerShear_X_zero', Units.val_mul, Units.val_mul, map_mul, map_mul, h, upperShear_X,
-    Units.coe_map, MonoidHom.coe_ofClass, AlgEquiv.commutes]
-  have h' : (D).X 0 * (s c * ((D).unitY 0 * (s c * (D).X 0))⁻¹) = ((D).unitY 0)⁻¹ := by
-    rw [(commute_scalar c ((D).X 0)).eq]
-    group
-  simpa only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass] using congrArg Units.val h'
+  rw [lowerShear_X_zero']
+  simp [upperShear_inv_unitY_zero, Algebra.algebraMap_eq_smul_one, smul_smul, mul_assoc,
+    -CyclicData.val_unitY]
 
 /-- The left side of the braid relation sends `Y₀` to `c² Y₀ X₀ Y₀⁻¹`. -/
 private theorem upperShear_mul_lowerShear_mul_upperShear_Y_zero :
@@ -75,31 +73,16 @@ private theorem upperShear_mul_lowerShear_mul_upperShear_Y_zero :
       ↑(s (c ^ 2) * ((D).unitY 0 * (D).X 0 * ((D).unitY 0)⁻¹)) := by
   have hL : lowerShear q t n c⁻¹ (-1) ↑((D).unitY 0) = ↑((D).unitY 0) := by simp
   rw [upperShear_unitY_zero]
-  simp only [Units.val_mul, map_mul, hL, upperShear_mul_lowerShear_X_zero]
-  rw [upperShear_unitY_zero]
-  simp only [Units.coe_map, MonoidHom.coe_ofClass, AlgEquiv.commutes]
-  have h : (D).unitY 0 * (s c * (D).X 0) * (s c * ((D).unitY 0)⁻¹) =
-      s (c ^ 2) * ((D).unitY 0 * (D).X 0 * ((D).unitY 0)⁻¹) := by
-    rw [(commute_scalar c ((D).unitY 0)).symm.left_comm, sq, map_mul, mul_assoc,
-      (commute_scalar c ((D).unitY 0 * (D).X 0)).symm.left_comm]
-    simp only [mul_assoc]
-  simpa only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass] using congrArg Units.val h
+  simp [hL, upperShear_inv_unitY_zero, upperShear_unitY_zero, Algebra.algebraMap_eq_smul_one,
+    smul_smul, mul_assoc, sq, -CyclicData.val_unitY]
 
 /-- The right side of the braid relation sends `Y₀` to `c² Y₀ X₀ Y₀⁻¹`. -/
 private theorem lowerShear_mul_upperShear_mul_lowerShear_Y_zero :
     lowerShear q t n c⁻¹ (-1) (upperShear q t n c 1 (lowerShear q t n c⁻¹ (-1) ↑((D).unitY 0))) =
       ↑(s (c ^ 2) * ((D).unitY 0 * (D).X 0 * ((D).unitY 0)⁻¹)) := by
   have hL : lowerShear q t n c⁻¹ (-1) ↑((D).unitY 0) = ↑((D).unitY 0) := by simp
-  rw [hL, upperShear_unitY_zero, Units.val_mul, Units.val_mul, map_mul, map_mul, hL,
-    lowerShear_X_zero']
-  simp only [Units.coe_map, MonoidHom.coe_ofClass, AlgEquiv.commutes]
-  have h : (D).unitY 0 * (s c * ((D).X 0 * (s c * ((D).unitY 0)⁻¹))) =
-      s (c ^ 2) * ((D).unitY 0 * (D).X 0 * ((D).unitY 0)⁻¹) := by
-    rw [(commute_scalar c ((D).unitY 0)).symm.left_comm,
-      (commute_scalar c ((D).X 0)).symm.left_comm,
-      (commute_scalar c ((D).unitY 0)).symm.left_comm, sq, map_mul]
-    simp only [mul_assoc]
-  simpa only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass] using congrArg Units.val h
+  rw [hL, upperShear_unitY_zero]
+  simp [hL, Algebra.algebraMap_eq_smul_one, smul_smul, mul_assoc, sq, -CyclicData.val_unitY]
 
 /-- **The braid relation for the elementary shears.** The upper shear and the inverse lower
 shear, with inverse scalar normalizations, satisfy the relation of the three-strand braid

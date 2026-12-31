@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.DoubleAffineHeckeAlgebra.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Braid.ExtendedAffine
 import TauCeti.Algebra.BigOperators.Group.List
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # The commuting `Y`-elements of the type-A double affine Hecke algebra
@@ -49,6 +50,8 @@ quadratic relations nor any relation involving the `X`'s. For `n = 0` there is a
 * `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.Y_commute`: the `Y`-elements pairwise commute.
 * `TauCeti.DoubleAffineHeckeAlgebra.lift_Y`: the universal property `lift d` maps the
   `Y`-elements of the generators to those of `d`.
+* `TauCeti.DoubleAffineHeckeAlgebra.hom_ext_X_zero_Y_zero`: a map out of the algebra is determined
+  by its values on `X 0`, `Y 0` and the finite Hecke generators.
 
 ## References
 
@@ -206,5 +209,35 @@ theorem lift_Y (i : Fin (n + 1)) : lift d ((generators q t n).Y i) = d.Y i := by
     map_mul, map_mul, map_mul, AlgHom.commutes, lift_inv_π]
   simp only [Units.val_list_prod_map, map_list_prod, List.map_map, Function.comp_def, lift_T,
     lift_inv_T]
+
+/-- An algebra map out of the double affine Hecke algebra is determined by its values on the
+finite Hecke generators and on the two elements `X 0` and `Y 0`. -/
+theorem hom_ext_X_zero_Y_zero {F G : DoubleAffineHeckeAlgebra k q t n →ₐ[k] A}
+    (hX : F ((generators q t n).X 0) = G ((generators q t n).X 0))
+    (hY : F ((generators q t n).Y 0) = G ((generators q t n).Y 0))
+    (hT : ∀ i, F ((generators q t n).T i) = G ((generators q t n).T i)) : F = G := by
+  apply hom_ext _ hT
+  · let P := Units.map (algebraMap k (DoubleAffineHeckeAlgebra k q t n) : k →* _) (t ^ (-(n : ℤ))) *
+      ((List.finRange n).map (generators q t n).T).prod
+    have hP : F ↑P = G ↑P := by
+      simp only [P, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, map_mul, AlgHom.commutes,
+        Units.val_list_prod_map, map_list_prod, List.map_map, Function.comp_def, hT]
+    have hY' : (generators q t n).Y 0 = ↑P * ↑(generators q t n).π⁻¹ := by
+      rw [CyclicData.Y_zero]
+      simp [P]
+    rw [hY', map_mul, map_mul, hP] at hY
+    have hinv := (P.isUnit.map G).mul_left_cancel hY
+    have := Units.map_val_zpow (g := F) (v := Units.map (G : _ →* A) (generators q t n).π⁻¹)
+      (by simpa using hinv) (-1)
+    simpa using this
+  · intro i
+    induction i using Fin.induction with
+    | zero => exact hX
+    | succ i ih =>
+      apply (t.isUnit.map (algebraMap k A)).mul_left_cancel
+      have h (E : DoubleAffineHeckeAlgebra k q t n →ₐ[k] A) :=
+        congrArg E ((generators q t n).cross i)
+      simp only [map_mul, AlgHom.commutes] at h
+      rw [← h, ← h, hT, ih]
 
 end TauCeti.DoubleAffineHeckeAlgebra
