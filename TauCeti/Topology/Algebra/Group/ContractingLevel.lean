@@ -110,9 +110,17 @@ theorem HasCofinalContractingLevels.eventually_forall_pow_mul_mul_inv_mem
   obtain ⟨L, -, -, hLU, hL⟩ := h U hU
   have hc := hK.eventually_forall_apply_mem (H := N) (W := L) (L := L.toSubgroup.toSubmonoid)
     (f := fun k : ℕ ↦ (MulAut.conj (φ a ^ k)).toMonoidHom) (l := atTop)
-    (.of_forall fun k n hn ↦ (Subgroup.mem_inf.1
-      (Subgroup.pow_mul_mul_inv_mem_of_mem_positiveSubmonoid hL.mem_positiveSubmonoid k hn)).1)
-    fun n hn ↦ (h.tendsto_pow_conj_nhds_one hn.2).eventually L.mem_nhds_one
+    (.of_forall fun k n hn ↦ by
+      simpa only [MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, MulAut.conj_apply,
+        Subgroup.mem_toSubmonoid, OpenSubgroup.mem_toSubgroup, SetLike.mem_coe] using
+        (Subgroup.mem_inf.1 (Subgroup.pow_mul_mul_inv_mem_of_mem_positiveSubmonoid
+          hL.mem_positiveSubmonoid k hn)).1)
+    fun n hn ↦ by
+      simpa only [MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, MulAut.conj_apply,
+        Subgroup.mem_toSubmonoid, OpenSubgroup.mem_toSubgroup, SetLike.mem_coe] using
+        (h.tendsto_pow_conj_nhds_one hn.2).eventually_mem L.mem_nhds_one
+  simp only [MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, MulAut.conj_apply,
+    Subgroup.mem_toSubmonoid, OpenSubgroup.mem_toSubgroup] at hc
   exact hc.mono fun k hk n hn ↦ hLU (hk n hn)
 
 /-- **The opposite pair.** Let `N` and `N'` have cofinally many contracting levels for `a`. If the

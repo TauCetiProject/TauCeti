@@ -43,6 +43,8 @@ matrix coefficients of `V` is that of matrix coefficients of `V_N`.
 * `Representation.IntertwiningMap.casselmanEquiv_eq_casselmanEquiv`,
   `Representation.IntertwiningMap.casselmanPairing_eq_casselmanPairing`: two central elements that
   each satisfy these hypotheses define the same equivalence and the same pairing.
+* `Representation.IntertwiningMap.casselmanEquiv_naturality`,
+  `Representation.IntertwiningMap.casselmanPairing_naturality`: naturality in `V`.
 * `Representation.IntertwiningMap.nondegenerate_casselmanPairing`: nondegeneracy.
 
 ## References
@@ -203,6 +205,44 @@ theorem casselmanPairing_map_map (m : M) (w : W) (w' : W') :
   let e := pr.casselmanEquiv hsurj hker hφ ha hl hN' pr' hker' hsurj'
   have h : e (J' m w') = J.smoothDual m (e w') := e.toIntertwiningMap.isIntertwining _ _ m w'
   rw [casselmanPairing_apply, casselmanPairing_apply, h, smoothDual_apply_coe, inv_self_apply]
+
+section Naturality
+
+variable {V₂ W₂ W₂' : Type*} [AddCommGroup V₂] [Module A V₂] [AddCommGroup W₂] [Module A W₂]
+  [AddCommGroup W₂'] [Module A W₂'] {ρ₂ : Representation A G V₂} [IsAdmissible ρ₂]
+  {J₂ : Representation A M W₂} {J₂' : Representation A M W₂'}
+  (pr₂ : IntertwiningMap (ρ₂.comp φ) J₂) (hsurj₂ : Function.Surjective pr₂)
+  (hker₂ : LinearMap.ker pr₂.toLinearMap = Coinvariants.ker (ρ₂.comp N.subtype))
+  (pr₂' : IntertwiningMap (ρ₂.smoothDual.comp φ) J₂')
+  (hker₂' : LinearMap.ker pr₂'.toLinearMap =
+    Coinvariants.ker (V := ρ₂.dual.smoothVectors.toSubmodule) (ρ₂.smoothDual.comp N'.subtype))
+  (hsurj₂' : Function.Surjective pr₂')
+  (f : IntertwiningMap ρ ρ₂) (g : IntertwiningMap J J₂) (hfg : ∀ v, g (pr v) = pr₂ (f v))
+  (g' : IntertwiningMap J₂' J') (hfg' : ∀ l, g' (pr₂' l) = pr' (f.smoothDualMap l))
+
+include hfg hfg'
+
+/-- **The equivalence `(V^∨)_{N'} ≃ (V_N)^∨` is natural in `V`.** Let `f : V → V₂` be an
+intertwining map, and let `g` and `g'` be the maps induced by `f` and by its transpose on models of
+the Jacquet modules. Then `casselmanEquiv` carries `g'` to the transpose of `g`. -/
+theorem casselmanEquiv_naturality (w' : W₂') :
+    pr.casselmanEquiv hsurj hker hφ ha hl hN' pr' hker' hsurj' (g' w') =
+      g.smoothDualMap (pr₂.casselmanEquiv hsurj₂ hker₂ hφ ha hl hN' pr₂' hker₂' hsurj₂' w') := by
+  obtain ⟨l, rfl⟩ := hsurj₂' w'
+  rw [hfg', casselmanEquiv_apply, casselmanEquiv_apply,
+    pr.casselmanMap_naturality hsurj hker hφ ha hl pr₂ hsurj₂ hker₂ f g hfg]
+
+/-- **Casselman's pairing is natural in `V`.** Let `f : V → V₂` be an intertwining map. The maps `g`
+and `g'` induced by `f` and by its transpose on models of the Jacquet modules are adjoint. -/
+theorem casselmanPairing_naturality (w : W) (w' : W₂') :
+    pr.casselmanPairing hsurj hker hφ ha hl hN' pr' hker' hsurj' w (g' w') =
+      pr₂.casselmanPairing hsurj₂ hker₂ hφ ha hl hN' pr₂' hker₂' hsurj₂' (g w) w' := by
+  rw [casselmanPairing_apply, casselmanPairing_apply,
+    pr.casselmanEquiv_naturality hsurj hker hφ ha hl hN' pr' hker' hsurj' pr₂ hsurj₂ hker₂ pr₂'
+      hker₂' hsurj₂' f g hfg g' hfg',
+    coe_smoothDualMap_apply, LinearMap.dualMap_apply, toLinearMap_apply]
+
+end Naturality
 
 /-- An element of `(V^∨)_{N'}` that pairs to zero with all of `V_N` is zero. -/
 theorem separatingRight_casselmanPairing :

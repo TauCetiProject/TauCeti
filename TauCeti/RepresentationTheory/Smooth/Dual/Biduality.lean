@@ -147,8 +147,9 @@ theorem smoothDualEval_injective_of_injective_eval (hV : Function.Injective (Dua
     exact hv)
   have h := ρ.smoothBidualInvariantsEquiv_eval U hU x
   rw [hx, map_zero] at h
-  exact hV ((LinearMap.ext fun f ↦
-    (LinearMap.congr_fun h (f.domRestrict _)).symm).trans (map_zero _).symm)
+  refine hV ((LinearMap.ext fun f ↦ ?_).trans (map_zero _).symm)
+  simpa only [Dual.eval_apply, LinearMap.domRestrict_apply, LinearMap.zero_apply] using
+    (LinearMap.congr_fun h (f.domRestrict _)).symm
 
 /-- The smooth dual of a smooth representation on a projective module separates points if
 compact open subgroups of invertible pro-order form a neighbourhood basis of the identity. -/

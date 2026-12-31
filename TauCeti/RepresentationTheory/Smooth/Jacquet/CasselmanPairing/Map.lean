@@ -65,6 +65,7 @@ of `V^∨` along `N'` with the smooth dual of `V_N`.
   `b⁻¹` conjugates `φ⁻¹(K)` into itself and `φ(b)⁻¹` conjugates `K ∩ N'` into `K`.
 * `Representation.IntertwiningMap.casselmanMap_eq_casselmanMap`: two central elements that each have
   cofinally many contracting levels define the same map.
+* `Representation.IntertwiningMap.casselmanMap_naturality`: the map is natural in `V`.
 * `Representation.IntertwiningMap.casselmanMap_surjective`,
   `Representation.IntertwiningMap.ker_casselmanMap`: surjectivity, and the kernel, for which the
   powers of `φ(a)⁻¹` have to contract `N'`.
@@ -157,10 +158,10 @@ private theorem exists_smoothDual_of_isStable (pr : IntertwiningMap (ρ.comp φ)
 not necessarily admissible, and let `φ` be continuous. Let `K` be a compact open subgroup of `G`
 that factors as `(K ∩ N) φ(φ⁻¹(K)) (K ∩ N')`, such that `φ⁻¹(K)` is compact and the pro-orders of
 `K` and `φ⁻¹(K)` are invertible. Let `a` be a strictly positive element that normalizes `φ⁻¹(K)`,
-let `U = e_K ∘ ρ(φ a)` be stable on `V^K`, and let the range of `U ^ c` be the intersection of the
-ranges of all powers of `U`. For a linear form `l` fixed by `K` there is a smooth linear form on `W`
-whose value at `a ^ k (pr v)` is `l (φ(a) ^ k v)` for every `v` and all large `k` (depending on
-`v`), and whose value at `pr y` is `l y` for every `y` in the range of `U ^ c`. -/
+and let `U = e_K ∘ ρ(φ a)` be stable on `V^K`. For a linear form `l` fixed by `K` there is a smooth
+linear form on `W` whose value at `a ^ k (pr v)` is `l (φ(a) ^ k v)` for every `v` and all large `k`
+(depending on `v`), and whose value at `pr y` is `l y` for every `y` in the stable range of `U`, the
+intersection of the ranges of its powers. -/
 theorem exists_smoothDual_of_isStrictlyPositive (pr : IntertwiningMap (ρ.comp φ) J)
     (hsurj : Function.Surjective pr)
     (hker : LinearMap.ker pr.toLinearMap = Coinvariants.ker (ρ.comp N.subtype))
@@ -172,23 +173,21 @@ theorem exists_smoothDual_of_isStrictlyPositive (pr : IntertwiningMap (ρ.comp �
       ∃ n' ∈ K.toSubgroup ⊓ N', c = n * φ m * n')
     (ha : K.toSubgroup.IsStrictlyPositive N N' φ a)
     (hU : (ρ.invariantsUOperator K.toSubgroup hK (φ a)).IsStable)
-    (hlK : ∀ c ∈ K.toSubgroup, ∀ v, l (ρ c v) = l v) {c : ℕ}
-    (hc : ⨅ n : ℕ, LinearMap.range (ρ.invariantsUOperator K.toSubgroup hK (φ a) ^ n) =
-      LinearMap.range (ρ.invariantsUOperator K.toSubgroup hK (φ a) ^ c)) :
+    (hlK : ∀ c ∈ K.toSubgroup, ∀ v, l (ρ c v) = l v) :
     ∃ μ : J.dual.smoothVectors.toSubmodule,
       (∀ v, ∀ᶠ k : ℕ in atTop, (μ : Dual A W) (J (a ^ k) (pr v)) = l (ρ (φ (a ^ k)) v)) ∧
-      ∀ x, (μ : Dual A W) (pr ((ρ.invariantsUOperator K.toSubgroup hK (φ a) ^ c) x : V)) =
-        l ((ρ.invariantsUOperator K.toSubgroup hK (φ a) ^ c) x : V) := by
+      ∀ x : invariants (ρ.comp K.toSubgroup.subtype),
+        x ∈ ⨅ n : ℕ, LinearMap.range (ρ.invariantsUOperator K.toSubgroup hK (φ a) ^ n) →
+          (μ : Dual A W) (pr x) = l x := by
   obtain ⟨μ, hμK, hμ⟩ := exists_smoothDual_of_isStable pr hsurj hker hφ K hK hKM
     (fun m hm ↦ (Subgroup.mem_normalizer_iff''.1 haK m).1 hm) hdec ha hU l
-  have hμc (x) : (μ : Dual A W) (pr ((ρ.invariantsUOperator K.toSubgroup hK (φ a) ^ c) x : V)) =
-      l ((ρ.invariantsUOperator K.toSubgroup hK (φ a) ^ c) x : V) := hμ _ (hc.ge ⟨x, rfl⟩)
-  refine ⟨μ, fun v ↦ ?_, hμc⟩
+  obtain ⟨c, hc⟩ := hU.eventually_iInf_range_pow_eq.exists
+  refine ⟨μ, fun v ↦ ?_, hμ⟩
   filter_upwards [pr.eventually_apply_uOperator_pow_apply_eq hker.ge hK hdec ha hμK v,
     ρ.eventually_exists_invariantsUOperator_pow_apply_eq_of_mem_positiveSubmonoid hK hdec
       ha.mem_positiveSubmonoid (fun m hm ↦ (Subgroup.mem_normalizer_iff.1 haK m).1 hm)
       (fun _ ↦ ha.eventually_forall_inv_pow_mul_mul_mem) c v] with k hk ⟨y, hy⟩
-  rw [← hk, ← hy, hμc, hy, uOperator_apply, map_pow φ]
+  rw [← hk, ← hy, hμ _ (hc.ge ⟨y, rfl⟩), hy, uOperator_apply, map_pow φ]
   exact map_smoothAverage_of_forall_apply_eq (ρ.comp K.toSubgroup.subtype) hK l
     (v := ρ (φ a ^ k) v) fun c ↦ hlK c c.property _
 
@@ -282,9 +281,9 @@ private theorem exists_forall_exists_smoothDual (K : OpenSubgroup G) [CompactSpa
   have hKc : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 ‹_›
   have : CompactSpace (K.comap φ hφ.continuous) :=
     isCompact_iff_compactSpace.1 (hφ.isCompact_preimage hKc)
-  exact ⟨c, fun l hlK ↦ pr.exists_smoothDual_of_isStrictlyPositive hsurj hker hφ.continuous l K hK
+  exact ⟨c, fun l hlK ↦ (pr.exists_smoothDual_of_isStrictlyPositive hsurj hker hφ.continuous l K hK
     (hK.comap hKc hφ.isEmbedding) (Subgroup.center_le_normalizer _ ha) hKl.exists_eq_mul
-    hKl.toIsStrictlyPositive hU hlK hc⟩
+    hKl.toIsStrictlyPositive hU hlK).imp fun _ ↦ And.imp_right fun h x ↦ h _ (hc.ge ⟨x, rfl⟩)⟩
 
 include hsurj hker hφ ha hl in
 /-- For every smooth linear form `l` on `V` there is a smooth linear form on `W` whose value at
@@ -356,6 +355,22 @@ theorem casselmanMap_apply_eq_of_forall_eventually {l : ρ.dual.smoothVectors.to
       (μ : Dual A W) (J (a ^ k) (pr v)) = (l : Dual A V) (ρ (φ (a ^ k)) v)) :
     pr.casselmanMap hsurj hker hφ ha hl l = μ :=
   pr.choose_eq_of_forall_eventually hsurj hker hφ ha hl h
+
+/-- **Casselman's map is natural in the representation.** Let `f : V → V₂` be an intertwining map of
+admissible representations, and let `g : W → W₂` be the map that it induces on models of the Jacquet
+modules. Then `casselmanMap` carries the transpose of `f` to the transpose of `g`. -/
+theorem casselmanMap_naturality {V₂ W₂ : Type*} [AddCommGroup V₂] [Module A V₂] [AddCommGroup W₂]
+    [Module A W₂] {ρ₂ : Representation A G V₂} [IsAdmissible ρ₂] {J₂ : Representation A M W₂}
+    (pr₂ : IntertwiningMap (ρ₂.comp φ) J₂) (hsurj₂ : Function.Surjective pr₂)
+    (hker₂ : LinearMap.ker pr₂.toLinearMap = Coinvariants.ker (ρ₂.comp N.subtype))
+    (f : IntertwiningMap ρ ρ₂) (g : IntertwiningMap J J₂) (hfg : ∀ v, g (pr v) = pr₂ (f v))
+    (l : ρ₂.dual.smoothVectors.toSubmodule) :
+    pr.casselmanMap hsurj hker hφ ha hl (f.smoothDualMap l) =
+      g.smoothDualMap (pr₂.casselmanMap hsurj₂ hker₂ hφ ha hl l) := by
+  refine pr.casselmanMap_apply_eq_of_forall_eventually hsurj hker hφ ha hl fun v ↦ ?_
+  filter_upwards [pr₂.eventually_casselmanMap_apply_eq hsurj₂ hker₂ hφ ha hl l (f v)] with k hk
+  simp only [coe_smoothDualMap_apply, LinearMap.dualMap_apply, toLinearMap_apply]
+  rw [g.isIntertwining, hfg, hk, f.isIntertwining]
 
 /-- **Casselman's map is surjective**: every smooth linear form on `W` is the image of a smooth
 linear form on `V`. -/

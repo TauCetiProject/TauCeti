@@ -89,7 +89,11 @@ theorem RelativeBarH1.exists_openNormalSubgroup_comp_mk_eq_zero [SeparatelyConti
         rw [hu, inv_mul_cancel, mk_one, LinearMap.comp_zero, LinearMap.zero_apply, add_zero,
           Representation.self_inv_apply] at key
         exact key.symm }
-  have hK : (K : Set Γ) ∈ 𝓝 1 := Module.Finite.eventually_linearMap_eq (F' := fun _ ↦ 0) hφ
+  have h : ∀ᶠ g in 𝓝 (1 : Γ), φ ∘ₗ RelativeBarH1.mk H M g = 0 :=
+    Module.Finite.eventually_linearMap_eq fun m ↦ by
+      simpa only [LinearMap.comp_apply, LinearMap.zero_apply] using hφ m
+  have hK : (K : Set Γ) ∈ 𝓝 1 := by
+    filter_upwards [h] with g hg using hg
   let K' : OpenSubgroup Γ := ⟨K, K.isOpen_of_mem_nhds hK⟩
   have := K'.finiteIndex_toSubgroup
   obtain ⟨U, hU, -⟩ := K'.exists_openNormalSubgroup_le
