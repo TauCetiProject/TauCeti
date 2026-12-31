@@ -572,29 +572,18 @@ divided powers `l^(n) z` for the index `i`, where `z` is a vector of the lattice
 theorem lattice_le_span_dividedLeft (β : I →₀ ℕ) :
     S.lattice A β ≤ Submodule.span A {x | ∃ (n : ℕ) (δ : I →₀ ℕ) (z : V), β = δ + single i n ∧
       z ∈ S.lattice A δ ∧ (S.boson i).removeLeft z = 0 ∧ x = (S.boson i).dividedLeft n z} := by
-  obtain ⟨n, hn⟩ : ∃ n, β i = n := ⟨_, rfl⟩
-  induction n generalizing β with
-  | zero =>
-    intro x hx
-    have hL := S.removeLeft_pow (i := i) (mem_piece_of_mem_lattice hx)
-    rw [hn, zero_add, pow_one] at hL
-    exact Submodule.subset_span ⟨0, β, x, by simp, hx, hL, by simp⟩
-  | succ n ih =>
-    obtain ⟨γ, rfl⟩ : ∃ γ, β = γ + single i 1 := ⟨β - single i 1,
-      (Finsupp.sub_add_single_one_cancel (by omega)).symm⟩
-    intro x hx
-    have hE := E_mem_lattice hpA i hx
-    rw [← sub_add_cancel x (S.F i (S.E i x))]
-    refine add_mem (Submodule.subset_span ⟨0, _, _, by simp,
-      sub_mem hx (apply_mem_contentWordLattice i hE), (S.isStringOperators i).removeLeft_sub x,
-      by simp⟩) ?_
-    have h1 := Submodule.mem_map_of_mem (f := (S.F i).restrictScalars A)
-      (ih γ (by simpa using hn) hE)
-    rw [LinearMap.restrictScalars_apply, Submodule.map_span] at h1
-    refine Submodule.span_mono ?_ h1
-    rintro _ ⟨_, ⟨n, δ, z, rfl, hz, hLz, rfl⟩, rfl⟩
-    exact ⟨n + 1, δ, z, by rw [single_add, add_assoc], hz, hLz, by
-      rw [LinearMap.restrictScalars_apply, (S.isStringOperators i).F_dividedLeft n z hLz]⟩
+  have hN := isStringFamily_lattice (fun γ _ => isStable hpA γ) i (β := β)
+  have h := hN.span_stringSet (hpA i) (S.isStringOperators i) (S.flip_isStringOperators i)
+    (S.isAdLocallyNilpotentOnKer i) (le_refl (β i))
+  simp only [Finsupp.erase_add_single] at h
+  refine h.ge.trans (Submodule.span_mono fun x hx => ?_)
+  obtain ⟨n, s, m, c, hn, hcN, hc, -, hsn, rfl⟩ := mem_stringSet.1 hx
+  refine ⟨n - s, β.erase i + single i (β i - n + s), (S.boson i).adString c s, ?_,
+    hN.adString_mem (hpA i) (S.isStringOperators i) (S.flip_isStringOperators i) hc
+      (adString_eq_zero hc) hcN (by omega),
+    removeLeft_adString hc.removeLeft_eq_zero s, stringVec_of_le hsn⟩
+  rw [add_assoc, ← single_add, show β i - n + s + (n - s) = β i by omega,
+    Finsupp.erase_add_single]
 
 /-- Let every parameter be the image of an element of the maximal ideal of the local ring `A`. Then
 the lattices are stable under the raising operators `Eᵢ'`. -/
