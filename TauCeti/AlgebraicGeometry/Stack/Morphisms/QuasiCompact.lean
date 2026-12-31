@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Stack.Algebraic.FiberProduct
 public import TauCeti.AlgebraicGeometry.Stack.PointSet.Compact
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 import TauCeti.AlgebraicGeometry.Stack.PointSet.FiberProduct
+import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.LeftPasting
 import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.MapBase
 import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat.Inverse
 
