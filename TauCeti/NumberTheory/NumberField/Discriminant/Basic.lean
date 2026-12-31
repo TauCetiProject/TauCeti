@@ -28,6 +28,8 @@ number field (`1 < Module.finrank ℚ K`) has `|discr K| > 2` by Hermite–Minko
 * `NumberField.instNeZeroNatAbsDiscr`: `(discr K).natAbs ≠ 0`, as a `NeZero` instance.
 * `NumberField.abs_discr_pos` and `NumberField.abs_cast_discr_pos`: `0 < |discr K|` in `ℤ` and in
   any strict ordered ring.
+* `NumberField.isUnit_cast_discr`: `discr K` is a unit in every division ring of
+  characteristic zero.
 * `TauCeti.NumberField.discr_pow_finrank_dvd_discr` and
   `TauCeti.NumberField.natAbs_discr_pow_finrank_le`:
   discriminant divisibility and the resulting bound in a field extension.
@@ -66,6 +68,11 @@ theorem abs_cast_discr_pos (K : Type*) [Field K] [NumberField K]
     {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R] :
     0 < |(discr K : R)| :=
   abs_pos.mpr (Int.cast_ne_zero.mpr (discr_ne_zero K))
+
+/-- The discriminant of a number field is a unit in every division ring of characteristic zero. -/
+theorem isUnit_cast_discr (K : Type*) [Field K] [NumberField K] (R : Type*) [DivisionRing R]
+    [CharZero R] : IsUnit (discr K : R) :=
+  .mk0 _ (Int.cast_ne_zero.mpr (discr_ne_zero K))
 
 /-- The absolute value of the cast of a number field discriminant into any strict ordered ring is
 at least one, so its logarithm is nonnegative. -/

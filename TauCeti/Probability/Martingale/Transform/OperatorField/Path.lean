@@ -46,6 +46,10 @@ bound on the terminal transform `t` or on the maximal path `⨆ j, ‖g j‖`.
   transformed paths.
 * `TauCeti.IsTransformPath.ae_sub_eq_sum_Ioc`: the increments of a transformed path are the sums
   of the weighted differences of the input.
+* `TauCeti.IsTransformPath.ae_tendsto_atBot`: the backward limit is the initial coefficient
+  applied to the backward limit of the input. For contractions,
+  `TauCeti.IsTransformPath.ae_norm_le_of_tendsto_atBot` and
+  `TauCeti.IsTransformPath.ae_norm_sub_le_of_contraction` compare the backward limits and jumps.
 * `TauCeti.IsTransformPath.aestronglyMeasurable_filtration`: if the input is almost everywhere
   strongly measurable at each time with respect to the filtration, the orbits of the initial
   coefficient are strongly measurable for the tail σ-algebra and the difference coefficients have
@@ -149,6 +153,46 @@ theorem ae_sub_eq_sum_Ioc (h : IsTransformPath μ z v f g t) :
   refine tendsto_nhds_unique ((hg j).sub (hg i)) (tendsto_const_nhds.congr' ?_)
   filter_upwards [eventually_le_atBot i] with a ha
   rw [← sum_Ioc_add_sum_Ioc _ ha hij, add_sub_add_left_eq_sub, add_sub_cancel_left]
+
+/-- The backward limit of the transformed path is the tail coefficient applied to
+the backward limit of the input. No integrability or predictability is required. -/
+theorem ae_tendsto_atBot (h : IsTransformPath μ z v f g t) {c : Ω → E}
+    (hc : ∀ᵐ ω ∂μ, Tendsto (f · ω) atBot (𝓝 (c ω))) :
+    ∀ᵐ ω ∂μ, Tendsto (g · ω) atBot (𝓝 (z ω (c ω))) := by
+  filter_upwards [h.ae_tendsto, h.ae_sub_eq_sum_Ioc, hc] with ω ⟨x, hx, hg, _⟩ hsub hω
+  have heq := tendsto_nhds_unique hω hx
+  rw [heq]
+  -- Subtract the accumulated increments through time zero from the value at zero.
+  have hlim := (hg 0).const_sub (g 0 ω + z ω x)
+  rw [add_sub_cancel_left] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_le_atBot (0 : ℤ)] with a ha
+  rw [← hsub ha]
+  abel
+
+/-- An orbitwise contraction on the tail gives norm domination for any pair
+of backward limits when the input limit is almost everywhere strongly measurable. -/
+theorem ae_norm_le_of_tendsto_atBot (h : IsTransformPath μ z v f g t) {c : Ω → E} {d : Ω → Y}
+    (hc : ∀ᵐ ω ∂μ, Tendsto (f · ω) atBot (𝓝 (c ω))) (hcm : AEStronglyMeasurable c μ)
+    (hd : ∀ᵐ ω ∂μ, Tendsto (g · ω) atBot (𝓝 (d ω)))
+    (hz : ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ ‖x‖) :
+    ∀ᵐ ω ∂μ, ‖d ω‖ ≤ ‖c ω‖ := by
+  have hb := hcm.ae_norm_clm_apply_le_of_forall (A := z) (c := fun _ ↦ 1)
+    (by simpa only [one_mul] using hz)
+  filter_upwards [hd, h.ae_tendsto_atBot hc, hb] with ω hdω hzω hω
+  rwa [tendsto_nhds_unique hdω hzω, ← one_mul ‖c ω‖]
+
+/-- At each time whose coefficient is an orbitwise contraction, the transformed
+jump is dominated in norm by the almost everywhere strongly measurable input jump. -/
+theorem ae_norm_sub_le_of_contraction (h : IsTransformPath μ z v f g t) {j : ℤ}
+    (hf : AEStronglyMeasurable (f j - f (j - 1)) μ)
+    (hv : ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ ‖x‖) :
+    ∀ᵐ ω ∂μ, ‖g j ω - g (j - 1) ω‖ ≤ ‖f j ω - f (j - 1) ω‖ := by
+  have hb := hf.ae_norm_clm_apply_le_of_forall (A := v j) (c := fun _ ↦ 1)
+    (by simpa only [one_mul] using hv)
+  filter_upwards [h.ae_sub_eq_sum_Ioc, hb] with ω hsub hω
+  rw [hsub (Order.sub_one_le j), Ioc_sub_one_left_eq_Icc, Icc_self, sum_singleton]
+  simpa only [Pi.sub_apply, one_mul] using hω
 
 /-- **Transformed paths are adapted up to null sets.** Let the input be almost everywhere strongly
 measurable at each time for the filtration `ℱ`, let the orbits of the initial coefficient be

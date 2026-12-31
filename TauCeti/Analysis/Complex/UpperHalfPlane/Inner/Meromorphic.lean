@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Meromorphic.NormalForm
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Inner.Basic
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Meromorphic.Conj
 import TauCeti.Analysis.Meromorphic.Identity
 import TauCeti.Topology.Closure
@@ -33,7 +34,9 @@ statement about orders only needs `θ` to be meromorphic on `ℂ`):
   `TauCeti.IsUpperHalfPlaneInner.norm_ofReal_eq_one`): it has neither zeros nor poles on `ℝ`.
 
 The zeros of a meromorphic inner function in `ℂ₊` do not accumulate in `ℂ`: each compact set
-contains finitely many (`TauCeti.IsMeromorphicInner.finite_zeros_inter`).
+contains finitely many (`TauCeti.IsMeromorphicInner.finite_zeros_inter`), and a family of zeros,
+repeated at most according to multiplicity, tends to infinity
+(`TauCeti.IsMeromorphicInner.tendsto_cofinite_cocompact_of_encard_le_analyticOrderAt`).
 
 ## References
 
@@ -249,6 +252,43 @@ theorem finite_zeros_inter (hθ : IsMeromorphicInner θ) {K : Set ℂ} (hK : IsC
   refine (hK.finite_sdiff_of_mem_codiscreteWithin
     (codiscreteWithin_mono (subset_univ K) h)).subset ?_
   exact fun z hz ↦ ⟨hz.2, by simpa [← hθΘ hz.1.1] using hz.1.2⟩
+
+section Zeros
+
+variable {ι : Type*} {a : ι → ℂ} (hθ : IsMeromorphicInner θ) (ha : ∀ i, 0 < (a i).im)
+  (hord : ∀ z : ℂ, 0 < z.im → {i | a i = z}.encard ≤ analyticOrderAt θ z)
+
+include hθ ha hord
+
+/-- **The zeros of a meromorphic inner function tend to infinity**: a family of zeros in the upper
+half-plane, repeated at most according to multiplicity, tends to infinity. -/
+theorem tendsto_cofinite_cocompact_of_encard_le_analyticOrderAt :
+    Tendsto a cofinite (cocompact ℂ) := by
+  refine tendsto_cofinite_cocompact_iff.2 fun K hK ↦ ?_
+  refine ((hθ.finite_zeros_inter hK).biUnion (t := fun z ↦ {i | a i = z}) fun z hz ↦ ?_).subset
+    fun i hi ↦ ?_
+  · exact encard_ne_top_iff.1 (ne_top_of_le_ne_top
+      (hθ.isUpperHalfPlaneInner.analyticOrderAt_ne_top hz.1.1) (hord z hz.1.1))
+  · refine mem_biUnion (x := a i) ⟨⟨ha i, ?_⟩, hi⟩ rfl
+    refine apply_eq_zero_of_analyticOrderAt_ne_zero fun h ↦ ?_
+    have h0 := hord _ (ha i)
+    rw [h, nonpos_iff_eq_zero, encard_eq_zero] at h0
+    exact eq_empty_iff_forall_notMem.1 h0 i rfl
+
+/-- The conjugates `conj aᵢ` of zeros `aᵢ` of a meromorphic inner function, repeated at most
+according to multiplicity, form a closed set. -/
+theorem isClosed_range_conj_of_encard_le_analyticOrderAt : IsClosed (range fun i ↦ conj (a i)) :=
+  (hθ.tendsto_cofinite_cocompact_of_encard_le_analyticOrderAt ha hord)
+    |>.isClosed_range_conj_of_cofinite_cocompact
+
+/-- Real points are off the closure of the conjugates of zeros `aᵢ` of a meromorphic inner function,
+repeated at most according to multiplicity. -/
+theorem ofReal_notMem_closure_range_conj_of_encard_le_analyticOrderAt (x : ℝ) :
+    (x : ℂ) ∉ closure (range fun i ↦ conj (a i)) :=
+  ofReal_notMem_closure_range_conj_of_tendsto_cofinite_cocompact (fun i ↦ (ha i).ne')
+    (hθ.tendsto_cofinite_cocompact_of_encard_le_analyticOrderAt ha hord) x
+
+end Zeros
 
 end IsMeromorphicInner
 

@@ -5,32 +5,56 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.FiniteAbelian.Hall.Column
 import TauCeti.Combinatorics.Young.Partitions
-import TauCeti.GroupTheory.FiniteAbelian.Hall.Column
 
 /-!
 # Examples of Hall coefficients with elementary abelian subgroup type
 
-In `(ZMod p) ^ t` the subgroups of type `(1^r)` and cotype `(1^(t-r))` are the `r`-dimensional
-subspaces, `[t, r]_p` in number. In `ZMod (p ^ 2) × ZMod p`, of type `(2, 1)`, there are `p + 1`
-subgroups of order `p`: `p` of them have a cyclic quotient, and one has a quotient of type `(1, 1)`.
-In `(ZMod (p ^ 2)) ^ 2` no subgroup of type `(1, 1)` has a cyclic quotient.
+For `m = 0` a vertical strip of `m` cells is empty, and the formula for `G^λ_{λ ∅}(p)` gives `1`.
+In `(ZMod p) ^ 2` the formula at `p⁻¹` counts `p (1 + p⁻¹) = p + 1` lines. In
+`ZMod (p ^ 2) × ZMod p`, of type `(2, 1)`, there are `p + 1` subgroups of order `p`: `p` of them
+have a cyclic quotient, and one has a quotient of type `(1, 1)`. In
+`(ZMod (p ^ 2)) ^ 2` no subgroup of type `(1, 1)` has a cyclic quotient.
 -/
 
 public section
 
-open TauCeti FinAbPGroupClass YoungDiagram Finset
+namespace TauCeti.Examples.HallColumn
 
-/-- The subgroups of type `(1^r)` and cotype `(1^s)` in `(ZMod p) ^ (s + r)` are the
-`r`-dimensional subspaces. -/
-example {p : ℕ} (hp : p.Prime) (s r : ℕ) :
-    hallCoeff p (columnClass (s + r)) (columnClass s) (columnClass r) =
-      gaussianBinomial p (s + r) r := by
-  rw [hallCoeff_columnClass_eq_prod (N := 1) hp
+open FinAbPGroupClass YoungDiagram Finset
+
+/-- A vertical strip of `0` cells is empty: the hypotheses of `TauCeti.hallCoeff_columnClass` for
+`m = 0` hold exactly when `λ = μ`, as the only subgroup of trivial type is the trivial subgroup,
+of cotype `λ`. -/
+example (A B : FinAbPGroupClass) :
+    (ofPartition A.2).IsVerticalStrip (ofPartition B.2) ∧ A.1 = B.1 + 0 ↔ A = B := by
+  rw [← hallCoeff_columnClass_pos_iff Nat.prime_two, columnClass_zero,
+    hallCoeff_zero_right Nat.one_lt_two]
+  split_ifs <;> simp_all
+
+/-- For `m = 0` and `λ = μ` the exponent `n(λ) - n(λ) - 0` vanishes and every Gaussian binomial
+coefficient is `[n, 0]_{p⁻¹} = 1`, so the formula counts the trivial subgroup once. -/
+example {p : ℕ} (hp : p.Prime) (A : FinAbPGroupClass) :
+    (hallCoeff p A A (columnClass 0) : ℚ) = 1 := by
+  rw [hallCoeff_columnClass hp (mod_cast hp.ne_zero) (isVerticalStrip_iff.2 fun i ↦ by omega)
+    (add_zero _) le_rfl]
+  simp
+
+/-- The lines of `(ZMod p) ^ 2` by the formula at `p⁻¹`: `n((1, 1)) - n((1)) - 0 = 1` and
+`[2, 1]_{p⁻¹} = 1 + p⁻¹`, so there are `p (1 + p⁻¹) = p + 1` of them. -/
+example {p : ℕ} (hp : p.Prime) :
+    (hallCoeff p (columnClass 2) (columnClass 1) (columnClass 1) : ℚ) = p + 1 := by
+  have h (r : ℕ) : (ofPartition (columnClass r).2).rowLen 0 ≤ 1 := by
+    rw [snd_columnClass]
+    exact rowLen_ofPartition_ones_le_one _ 0
+  rw [hallCoeff_columnClass (N := 1) hp (mod_cast hp.ne_zero)
     (isVerticalStrip_iff_interlacedBy_transpose.2 <| interlacedBy_iff.2 fun j ↦ ?_) (by simp)
-    (by simpa using rowLen_ofPartition_ones_le_one (s + r) 0)]
-  · simp [← Multiset.coe_replicate, List.filter_replicate]
-  · cases j <;> simp [rowLen_transpose, ← Multiset.coe_replicate]
+    (h 2), sum_cells_fst_eq_sum_range_choose_colLen _ (h 2),
+    sum_cells_fst_eq_sum_range_choose_colLen _ (h 1)]
+  · simp [← Multiset.coe_replicate, Multiset.filter_singleton, gaussianBinomial_succ_succ, mul_add,
+      hp.ne_zero]
+  · cases j <;> simp [rowLen_transpose, ← Multiset.coe_replicate, Multiset.filter_singleton]
 
 /-- In the group of type `(2, 1)` there are `p` subgroups of order `p` with cyclic quotient. The
 exponent of `p` is `n((2, 1)) - n((2)) - 0 = 1`, and both Gaussian binomials are `1`. -/
@@ -56,9 +80,11 @@ example {p : ℕ} (hp : p.Prime) :
 
 /-- In the group of type `(2, 2)` no subgroup of type `(1, 1)` has a cyclic quotient: `(2, 2) / (2)`
 has two cells in its second row, so it is not a vertical strip. -/
-example {p : ℕ} (hp : p.Prime) :
-    hallCoeff p ⟨4, ⟨{2, 2}, by simp, rfl⟩⟩ ⟨2, ⟨{2}, by simp, rfl⟩⟩ (columnClass 2) = 0 := by
+theorem hallCoeff_twoTwo_two_oneOne {p : ℕ} (hp : p.Prime) :
+    hallCoeff p ⟨4, ⟨{2, 2}, by simp, rfl⟩⟩ ⟨2, .indiscrete 2⟩ (columnClass 2) = 0 := by
   rw [← Nat.le_zero, ← not_lt, hallCoeff_columnClass_pos_iff hp]
   rintro ⟨h, -⟩
   have := (interlacedBy_iff.1 (isVerticalStrip_iff_interlacedBy_transpose.1 h) 0).1
   simp [Multiset.filter_singleton] at this
+
+end TauCeti.Examples.HallColumn

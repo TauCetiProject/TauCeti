@@ -78,6 +78,21 @@ theorem normalizedProjectedTranslate_mul (e : ρ.IntertwiningMap ρ) (P : V →�
 
 end Semiring
 
+/-- For a group representation, the normalized projected translate of a surjective map at a unit
+scale is surjective onto the image of `e`. -/
+theorem normalizedProjectedTranslate_surjective {A G V W : Type*} [CommSemiring A] [Group G]
+    [AddCommMonoid V] [Module A V] [AddCommMonoid W] [Module A W] {ρ : Representation A G W}
+    (e : ρ.IntertwiningMap ρ) {P : V →ₗ[A] W} (hP : Function.Surjective P) {c : A}
+    (hc : IsUnit c) (g : G) :
+    Function.Surjective (e.normalizedProjectedTranslate P c g) := by
+  obtain ⟨c, rfl⟩ := hc
+  rintro ⟨_, hy⟩
+  obtain ⟨w, rfl⟩ := (mem_range ρ ρ e _).1 hy
+  obtain ⟨v, hv⟩ := hP (ρ g⁻¹ w)
+  refine ⟨(↑c⁻¹ : A) • v, Subtype.ext ?_⟩
+  rw [map_smul, Submodule.coe_smul, coe_normalizedProjectedTranslate_apply, hv,
+    Representation.self_inv_apply, smul_smul, Units.inv_mul, one_smul]
+
 /-- A lift `Θ` intertwining the endomorphisms `e` and `d` transports normalized projected
 translates into the target representation `σ`: composed with the inclusion of `e.range` and with
 `Θ`, the normalized translate at scale `s` is `s • d.translateComp (Θ ∘ P) g`, that is

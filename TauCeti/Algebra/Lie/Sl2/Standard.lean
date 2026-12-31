@@ -63,8 +63,9 @@ classification for an arbitrary `sl₂`.
 * `TauCeti.Sl2Std.finrank_eq`: `V(n)` has rank `n + 1`, matching the value forced by
   `TauCeti.finrank_eq_of_hasPrimitiveVectorWith`.
 * `TauCeti.Sl2Std.eigenspace_diag`, `TauCeti.Sl2Std.finrank_eigenspace_diag` and
-  `TauCeti.Sl2Std.eigenspace_diag_eq_bot`: the weights of `V(n)` are exactly `n, n - 2, …, -n`,
-  each with multiplicity one, the eigenspace of `n - 2i` being the coordinate line of `vᵢ`.
+  `TauCeti.Sl2Std.eigenspace_diag_eq_bot`: over a nontrivial ring without additive torsion the
+  weights `n, n - 2, …, -n` of `V(n)` have multiplicity one, the eigenspace of `n - 2i` being the
+  coordinate line of `vᵢ`; over a ring without zero divisors no other scalar is an eigenvalue.
 * `TauCeti.Sl2Std.lower_pow_basis_zero`: the weight string of `v₀` in coordinates, `fⁱ · v₀` being
   `vᵢ` scaled by `n(n - 1)⋯(n - i + 1)`. `TauCeti.Sl2Std.lieModuleEquiv_apply_basis` reads the
   classification through it.
@@ -107,7 +108,8 @@ hand sides are not in simp normal form and `simpNF` rejects them. `simp` reaches
 operators through the coordinate equations instead, and these three are used in both directions.
 
 The ladder coefficients are pinned as above rather than in the more common normalization
-`e · vᵢ = i(n + 1 - i) · vᵢ₋₁`, `f · vᵢ = vᵢ₊₁`: the two differ by rescaling the basis, and in the
+`e · vᵢ = i(n + 1 - i) · vᵢ₋₁`, `f · vᵢ = vᵢ₊₁`: the two differ by rescaling the basis when
+`1, …, n` are invertible in `K`, and in the
 normalization used here *both* coefficients vanish at the relevant end of the string, so the
 bracket identities need no case split at the ends of the string and hold verbatim over any
 commutative ring.
@@ -121,10 +123,11 @@ torsion; a field of characteristic zero is used for irreducibility, where the la
 are actually inverted.
 
 `TauCeti.Sl2Std.rep` is not the special case of `TauCeti.Sl2Std.repOfIsSl2Triple` for the standard
-triple of `sl (Fin 2) K`: the general form needs a torsion-free Lie algebra over a domain of
-characteristic zero, since a triple is a basis of the algebra it generates only there, while the
-action on `sl (Fin 2) K` is available over any commutative ring. The two are instead both built
-from `TauCeti.lieHomOfSl2Basis`, which carries the bilinearity argument they share.
+triple of `sl (Fin 2) K`: the general form assumes a torsion-free Lie algebra over a domain of
+characteristic zero, the hypotheses under which `TauCeti.basisOfIsSl2Triple` makes a triple a basis
+of the algebra it generates, while the action on `sl (Fin 2) K` is available over any commutative
+ring. The two are instead both built from `TauCeti.lieHomOfSl2Basis`, which carries the bilinearity
+argument they share.
 
 The module produced by `TauCeti.exists_isIrreducible_hasPrimitiveVectorWith` lives in the universe
 of the coefficient field, that being where the coordinate space `Kⁿ⁺¹` lives.
@@ -197,8 +200,9 @@ def lower : Module.End K (Sl2Std K n) :=
       simp only [RingHom.id_apply, Pi.smul_apply, smul_eq_mul]
       split <;> ring }
 
-/-- **The Cartan operator** `h` of `V(n)`, diagonal in the coordinate basis with eigenvalue
-`n - 2i` at index `i`. Its eigenvalues are the weights `n, n - 2, …, -n`. -/
+/-- **The Cartan operator** `h` of `V(n)`, diagonal in the coordinate basis with entry `n - 2i` at
+index `i`. These entries are the weights `n, n - 2, …, -n`; over a ring without zero divisors they
+are the only eigenvalues (`TauCeti.Sl2Std.eigenspace_diag_eq_bot`). -/
 def diag : Module.End K (Sl2Std K n) :=
   show Module.End K (Fin (n + 1) → K) from
   { toFun := fun v i => ((n : K) - 2 * (i : ℕ)) * v i
@@ -836,7 +840,8 @@ theorem eigenspace_diag [HasUniqueDiv K] (i : Fin (n + 1)) :
   · rw [Submodule.span_le, Set.singleton_subset_iff]
     exact Module.End.mem_eigenspace_iff.2 (diag_basis i)
 
-/-- **The weights of `V(n)` are exactly `n, n - 2, …, -n`**: no other scalar is an eigenvalue of
+/-- **The weights of `V(n)` are exactly `n, n - 2, …, -n`** over a commutative ring without zero
+divisors: no other scalar is an eigenvalue of
 the Cartan operator, every coordinate of a would-be eigenvector being killed. Characteristic zero
 is not needed here: it is what makes those `n + 1` weights distinct, not what makes them the only
 ones. -/
@@ -907,7 +912,8 @@ theorem eq_smul_basis_last_of_lower_eq_zero [HasUniqueDiv K] {v : Sl2Std K n}
 
 /-! ### The multiplicity of the weights -/
 
-/-- **The weights of `V(n)` have multiplicity one**: each Cartan eigenspace is a line. -/
+/-- **The weights of `V(n)` have multiplicity one**: over a nontrivial commutative ring without
+additive torsion, the eigenspace of the Cartan operator for each `n - 2i` has rank one. -/
 theorem finrank_eigenspace_diag [Nontrivial K] [HasUniqueDiv K] (i : Fin (n + 1)) :
     Module.finrank K (Module.End.eigenspace (diag K n) ((n : K) - 2 * (i : ℕ))) = 1 := by
   rw [eigenspace_diag]

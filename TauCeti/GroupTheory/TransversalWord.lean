@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.Index.Basic
 public import TauCeti.GroupTheory.Index.Two
 import Mathlib.GroupTheory.IndexNormal
 import Mathlib.Tactic.Group
+import TauCeti.GroupTheory.GroupAction.Transitive
 
 /-!
 # The transversal word of a subgroup
@@ -47,6 +48,8 @@ word of an element of that normal subgroup at any coset is its conjugate by the 
 conjugates all lie in the given subgroup (`TauCeti.lWord_eq_conj_of_forall_conj_mem`). At a
 transversal, the word of an element of a normal subgroup `N ≤ U` lies in `N.subgroupOf U`
 (`TauCeti.mk_lWord_mem_subgroupOf`).
+For a transitive action the representatives of the cosets of the stabilizer of a point move this
+point to the distinct points (`Subgroup.bijective_leftTransversalRep_smul`).
 A homomorphism inducing a map of coset spaces carries the word of a transversal to the word of
 any transversal extending its image (`TauCeti.lWord_map`).
 Continuity of `γ ↦ ℓᵗ_u(γ)` for
@@ -386,6 +389,22 @@ theorem leftTransversalRep_mem (s : U.LeftTransversal) (x : G ⧸ U) :
     (QuotientGroup.mk (leftTransversalRep U s x) : G ⧸ U) = x :=
   s.property.quotientGroupMk_leftQuotientEquiv x
 
+/-- For the representative `r` of the coset of `x⁻¹`, the product `x * r` lies in the subgroup. This
+is `Subgroup.IsComplement.inv_mul_toLeftFun_mem` for `Subgroup.leftTransversalRep`. -/
+theorem mul_leftTransversalRep_inv_mem (s : U.LeftTransversal) (x : G) :
+    x * leftTransversalRep U s (x⁻¹ : G) ∈ U := by
+  simpa [leftTransversalRep_apply, IsComplement.toLeftFun] using
+    s.property.inv_mul_toLeftFun_mem x⁻¹
+
+/-- The inverses of the representatives of the left cosets represent the right cosets: every element
+of the group is `u * r⁻¹` for exactly one `u` in the subgroup and one representative `r`. -/
+theorem bijective_mul_leftTransversalRep_inv (s : U.LeftTransversal) :
+    Function.Bijective fun p : U × (G ⧸ U) ↦ (p.1 : G) * (leftTransversalRep U s p.2)⁻¹ := by
+  refine ⟨fun p q h ↦ ?_, fun g ↦
+    ⟨⟨⟨_, mul_leftTransversalRep_inv_mem U s g⟩, (g⁻¹ : G)⟩, mul_inv_cancel_right _ _⟩⟩
+  have h2 : p.2 = q.2 := by simpa using congrArg (fun g : G ↦ ((g⁻¹ : G) : G ⧸ U)) h
+  exact Prod.ext (Subtype.ext (by simpa [h2] using h)) h2
+
 /-- Packaging a section as a left transversal recovers the original representative map. -/
 @[simp] theorem leftTransversalRep_range
     (ht : ∀ u : G ⧸ U, (QuotientGroup.mk (t u) : G ⧸ U) = u) :
@@ -398,6 +417,18 @@ theorem leftTransversalRep_mem (s : U.LeftTransversal) (x : G ⧸ U) :
     (hg : g ∈ (s : Set G)) : leftTransversalRep U s (g : G ⧸ U) = g :=
   congrArg Subtype.val <| (isComplement_subgroup_right_iff_bijective.mp s.property).injective
     (a₁ := ⟨_, leftTransversalRep_mem U s g⟩) (a₂ := ⟨g, hg⟩) (leftTransversalRep_mk U s g)
+
+/-- **Orbit-stabilizer for a left transversal.** If `G` acts transitively on `X` and `U` is the
+stabilizer of the point `x`, the representatives of the cosets of `U` move `x` to the distinct
+points of `X`. -/
+theorem bijective_leftTransversalRep_smul {X : Type*} [MulAction G X]
+    [MulAction.IsPretransitive G X] {x : X} (hU : MulAction.stabilizer G x = U)
+    (s : U.LeftTransversal) :
+    Function.Bijective fun q : G ⧸ U ↦ leftTransversalRep U s q • x := by
+  subst hU
+  convert (TauCeti.quotientStabilizerEquiv G x).bijective using 2 with q
+  conv_rhs => rw [← leftTransversalRep_mk _ s q]
+  rw [TauCeti.quotientStabilizerEquiv_mk]
 
 variable {U} {V : Subgroup G} (hVU : V ≤ U)
 

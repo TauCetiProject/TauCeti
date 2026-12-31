@@ -24,7 +24,10 @@ whether or not it is densely defined (`TauCeti.IsTrace.eqOn_of_eqOn_pedersenIdea
 positive `x` is a norm limit of elements `0 ≤ y ≤ x` of `Ped(B)`
 (`TauCeti.mem_closure_pedersenIdeal_inter_Icc`), so
 `τ(x) = sup{τ(y) : y ∈ Ped(B), 0 ≤ y ≤ x}` (`TauCeti.IsTrace.eq_iSup_pedersenIdeal`): the supremum
-is at most `τ(x)` by monotonicity and at least `τ(x)` by lower semicontinuity at `x`. This fails
+is at most `τ(x)` by monotonicity and at least `τ(x)` by lower semicontinuity at `x`, since every
+`t < τ(x)` is exceeded by `τ(y)` for some such `y`
+(`LowerSemicontinuousWithinAt.exists_mem_pedersenIdeal_inter_Icc_lt`). The supremum argument is
+modelled on that of `TauCeti.IsTrace.isSemifinite_of_isDenselyDefined`. The formula fails
 without lower semicontinuity: on `c₀`, whose Pedersen ideal consists of the finitely supported
 sequences, the trace equal to `0` on these and to `∞` on all other positive sequences agrees with
 the zero trace on `Ped(c₀)`.
@@ -36,8 +39,8 @@ the zero trace on `Ped(c₀)`.
   those which are finite on the Pedersen ideal.
 * `TauCeti.IsTrace.map_lt_top_of_mem_pedersenIdeal`: a densely defined trace is finite on the
   positive elements of the Pedersen ideal.
-* `TauCeti.exists_mem_pedersenIdeal_inter_Icc_lt`: a lower semicontinuous function is approximated
-  from below at `x` by its values on elements `0 ≤ y ≤ x` of the Pedersen ideal.
+* `TauCeti.isDenselyDefined_of_forall_mem_pedersenIdeal`: any map which is finite on the positive
+  elements of the Pedersen ideal is densely defined.
 * `TauCeti.IsTrace.eq_iSup_pedersenIdeal`: a lower semicontinuous trace is the supremum of its
   values on smaller elements of the Pedersen ideal.
 * `TauCeti.IsTrace.le_of_forall_mem_pedersenIdeal`, `TauCeti.IsTrace.eqOn_of_eqOn_pedersenIdeal`:
@@ -53,24 +56,19 @@ the zero trace on `Ped(c₀)`.
 public section
 
 open scoped ENNReal
-open Filter Topology
 
 namespace TauCeti
 
 variable {B : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
   {σ τ : B → ℝ≥0∞}
 
-/-- If `σ` is lower semicontinuous on `B₊` at a positive `x`, then every `t < σ(x)` is less than
-`σ(y)` for some `0 ≤ y ≤ x` in the Pedersen ideal. -/
-theorem exists_mem_pedersenIdeal_inter_Icc_lt {x : B}
-    (hσ : LowerSemicontinuousWithinAt σ {x | 0 ≤ x} x) (hx : 0 ≤ x) {t : ℝ≥0∞} (ht : t < σ x) :
-    ∃ y ∈ (pedersenIdeal B : Set B) ∩ Set.Icc 0 x, t < σ y := by
-  have hcl := mem_closure_pedersenIdeal_inter_Icc hx
-  rw [mem_closure_iff_nhdsWithin_neBot] at hcl
-  have hev : ∀ᶠ y in 𝓝[(pedersenIdeal B : Set B) ∩ Set.Icc 0 x] x, t < σ y :=
-    (hσ t ht).filter_mono <| nhdsWithin_mono _ <|
-      Set.inter_subset_right.trans Set.Icc_subset_Ici_self
-  exact (eventually_mem_nhdsWithin.and hev).exists
+/-- A map `τ : B → [0, ∞]` which is finite on the positive elements of the Pedersen ideal is densely
+defined. -/
+theorem isDenselyDefined_of_forall_mem_pedersenIdeal
+    (h : ∀ x ∈ pedersenIdeal B, 0 ≤ x → τ x < ∞) : IsDenselyDefined τ := by
+  refine isDenselyDefined_iff.2 fun x hx ↦
+    closure_mono (fun y hy ↦ ?_) (mem_closure_pedersenIdeal_inter_Icc hx)
+  exact mem_finitePart.2 ⟨hy.2.1, h y hy.1 hy.2.1⟩
 
 namespace IsTrace
 
@@ -83,11 +81,9 @@ theorem isDenselyDefined_iff_pedersenIdeal_le_domainIdeal (hτ : IsTrace τ) :
 /-- A trace is densely defined iff it is finite on the positive elements of the Pedersen ideal. -/
 theorem isDenselyDefined_iff_forall_mem_pedersenIdeal (hτ : IsTrace τ) :
     IsDenselyDefined τ ↔ ∀ x ∈ pedersenIdeal B, 0 ≤ x → τ x < ∞ := by
-  refine ⟨fun hd x hx hx₀ ↦ ?_, fun h ↦ isDenselyDefined_iff.2 fun x hx ↦ ?_⟩
-  · have hmem := hτ.isDenselyDefined_iff_pedersenIdeal_le_domainIdeal.1 hd hx
-    exact (mem_finitePart.1 ((hτ.mem_domain_iff_of_nonneg hx₀).1 (hτ.mem_domainIdeal.1 hmem))).2
-  · refine closure_mono (fun y hy ↦ ?_) (mem_closure_pedersenIdeal_inter_Icc hx)
-    exact mem_finitePart.2 ⟨hy.2.1, h y hy.1 hy.2.1⟩
+  refine ⟨fun hd x hx hx₀ ↦ ?_, isDenselyDefined_of_forall_mem_pedersenIdeal⟩
+  have hmem := hτ.isDenselyDefined_iff_pedersenIdeal_le_domainIdeal.1 hd hx
+  exact (mem_finitePart.1 ((hτ.mem_domain_iff_of_nonneg hx₀).1 (hτ.mem_domainIdeal.1 hmem))).2
 
 /-- A densely defined trace is finite on the positive elements of the Pedersen ideal. -/
 theorem map_lt_top_of_mem_pedersenIdeal (hτ : IsTrace τ) (hd : IsDenselyDefined τ) {x : B}
@@ -97,19 +93,17 @@ theorem map_lt_top_of_mem_pedersenIdeal (hτ : IsTrace τ) (hd : IsDenselyDefine
 /-- A lower semicontinuous trace is given on every positive `x` by
 `τ(x) = sup{τ(y) : y ∈ Ped(B), 0 ≤ y ≤ x}`. -/
 theorem eq_iSup_pedersenIdeal (hτ : IsTrace τ) (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x})
-    {x : B} (hx : 0 ≤ x) : τ x = ⨆ y ∈ (pedersenIdeal B : Set B) ∩ Set.Icc 0 x, τ y := by
-  refine le_antisymm (le_of_forall_lt fun t ht ↦ ?_) (iSup₂_le fun _ hy ↦ hτ.mono hy.2.1 hy.2.2)
-  obtain ⟨y, hy, hty⟩ := exists_mem_pedersenIdeal_inter_Icc_lt (hlsc x hx) hx ht
-  exact hty.trans_le (le_iSup₂_of_le y hy le_rfl)
+    {x : B} (hx : 0 ≤ x) : τ x = ⨆ y ∈ (pedersenIdeal B : Set B) ∩ Set.Icc 0 x, τ y :=
+  LowerSemicontinuousWithinAt.eq_iSup_pedersenIdeal (hlsc x hx)
+    (fun _ hy _ _ hyz ↦ hτ.mono hy hyz) hx
 
 /-- A lower semicontinuous function which is at most a trace `τ` on the positive elements of the
 Pedersen ideal is at most `τ` on `B₊`. -/
 theorem le_of_forall_mem_pedersenIdeal (hτ : IsTrace τ)
     (hlsc : LowerSemicontinuousOn σ {x | 0 ≤ x})
-    (h : ∀ y ∈ pedersenIdeal B, 0 ≤ y → σ y ≤ τ y) {x : B} (hx : 0 ≤ x) : σ x ≤ τ x := by
-  refine le_of_forall_lt fun t ht ↦ ?_
-  obtain ⟨y, hy, hty⟩ := exists_mem_pedersenIdeal_inter_Icc_lt (hlsc x hx) hx ht
-  exact hty.trans_le ((h y hy.1 hy.2.1).trans (hτ.mono hy.2.1 hy.2.2))
+    (h : ∀ y ∈ pedersenIdeal B, 0 ≤ y → σ y ≤ τ y) {x : B} (hx : 0 ≤ x) : σ x ≤ τ x :=
+  LowerSemicontinuousWithinAt.le_of_forall_mem_pedersenIdeal (hlsc x hx)
+    (fun _ hy _ _ hyz ↦ hτ.mono hy hyz) (fun y hy ↦ h y hy.1 hy.2.1) hx
 
 /-- Lower semicontinuous traces which agree on the positive elements of the Pedersen ideal agree
 on `B₊`. -/

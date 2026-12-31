@@ -50,6 +50,8 @@ injectivity survive base change; it is the condition in the direct summand theor
 * `Module.Flat.of_isPure_algebraMap_of_flat`, `RingHom.Flat.of_comp_of_isPure`: if `R → T` is
   flat and factors through `R → S` with `S → T` pure, then `R → S` is flat. This is the ring
   form of `LinearMap.IsPure.flat_of_flat`.
+* `Subalgebra.flat_quotient_of_isPure_algebraMap`: if `B` is a subalgebra of a flat `R`-algebra `S`
+  and `B → S` is pure, for instance faithfully flat, then `S ⧸ B` is flat over `R`.
 * `RingHom.FaithfullyFlat.of_comp_of_isPure`: if `g ∘ f` is faithfully flat and `g` is pure, then
   `f` is faithfully flat.
 
@@ -302,6 +304,17 @@ theorem of_isPure_algebraMap_of_flat (h : (algebraMap S T).IsPure) [Flat R T] : 
   ((RingHom.isPure_algebraMap_iff.mp h).restrictScalars (R := R)).flat_of_flat
 
 end Module.Flat
+
+/-- If the inclusion `B → S` of a subalgebra of a flat `R`-algebra `S` is pure as a ring
+homomorphism, for instance faithfully flat, then the `R`-module `S ⧸ B` is flat. -/
+theorem Subalgebra.flat_quotient_of_isPure_algebraMap {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [Module.Flat R S] (B : Subalgebra R S) (h : (algebraMap B S).IsPure) :
+    Module.Flat R (S ⧸ Subalgebra.toSubmodule B) := by
+  have hval : (Algebra.linearMap B S).restrictScalars R = (B.val : B →ₗ[R] S) := by
+    ext
+    simp
+  rw [← Submodule.isPure_subtype_iff_flat, Subalgebra.toSubmodule_subtype, ← hval]
+  exact (RingHom.isPure_algebraMap_iff.mp h).restrictScalars
 
 /-- **Flatness descends along pure maps.** If `g ∘ f` is flat and `g` is pure, then `f` is
 flat. -/

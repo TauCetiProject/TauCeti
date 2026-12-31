@@ -23,11 +23,14 @@ link to positive height and a vertex with a ball link to height zero. Topologica
 of the boundary transfers these boundary criteria to any real model with corners on the
 realization.
 
-## Main result
+## Main results
 
-* `PreAbstractSimplicialComplex.IsCombinatorialManifold.isBoundaryPoint_vertex_iff` identifies
-  the topological boundary at the vertices with membership of the singleton face in the
-  combinatorial boundary.
+In the namespace `PreAbstractSimplicialComplex.IsCombinatorialManifold`:
+
+* `isBoundaryPoint_vertex_iff` identifies the topological boundary at the vertices with membership
+  of the singleton face in the combinatorial boundary.
+* `manifoldBoundary_eq_bot_of_boundarylessManifold`: if the realization is a manifold without
+  boundary, then the combinatorial boundary is void.
 -/
 
 public section
@@ -87,5 +90,19 @@ theorem IsCombinatorialManifold.isBoundaryPoint_vertex_iff
     rw [← (modelWithCornersHalfSpace (Fin n → ℝ)).boundary_eq_boundary (M := Realization K) I]
     exact mem_boundary_vertex_iff_halfSpace v
       (isCombinatorialManifold_succ_iff.mp hK (K.singleton_mem v))
+
+/-- If the realization of a combinatorial manifold is a topological manifold without boundary, for
+any real model with corners, then its combinatorial boundary is void. -/
+theorem IsCombinatorialManifold.manifoldBoundary_eq_bot_of_boundarylessManifold
+    {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+    [ChartedSpace H (Realization K)]
+    (hK : IsCombinatorialManifold K.toPreAbstractSimplicialComplex n)
+    (I : ModelWithCorners ℝ E H) [BoundarylessManifold I (Realization K)] :
+    manifoldBoundary K.toPreAbstractSimplicialComplex = ⊥ := by
+  refine eq_bot_iff.2 fun s hs ↦ ?_
+  obtain ⟨v, hv⟩ := ((manifoldBoundary K.toPreAbstractSimplicialComplex).isRelLowerSet_faces hs).1
+  have hvb := (hK.isBoundaryPoint_vertex_iff I v).2 (singleton_mem_of_mem hs hv)
+  exact absurd hvb
+    ((I.isInteriorPoint_iff_not_isBoundaryPoint _).1 BoundarylessManifold.isInteriorPoint)
 
 end PreAbstractSimplicialComplex

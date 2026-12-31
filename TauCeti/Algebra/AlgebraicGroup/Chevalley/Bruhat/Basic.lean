@@ -364,7 +364,6 @@ private theorem weylProjection_eq_one_of_mem_bruhatCell_of_conj_positivePoints
 
 /-- Over any field, the elements of `D.extendedElementarySubgroup K` normalizing the positive
 unipotent subgroup `D.positivePoints K` form `D.borelSubgroup K`. -/
-@[simp]
 theorem extendedElementarySubgroup_inf_normalizer_positivePoints :
     D.extendedElementarySubgroup K ⊓
         Subgroup.normalizer (D.positivePoints K : Set (D.points K)) =

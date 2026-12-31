@@ -217,6 +217,11 @@ theorem const_smul (h : IsCenteredWithCovariance ε S P) (c : ℝ) :
     congr 1 with ω
     ring
 
+/-- Rescaling by `c⁻¹` turns covariance operator `c ^ 2 • S` into `S`. -/
+theorem inv_smul_of_sq_smul {c : ℝ} (h : IsCenteredWithCovariance ε (c ^ 2 • S) P) (hc : c ≠ 0) :
+    IsCenteredWithCovariance (c⁻¹ • ε) S P := by
+  simpa [smul_smul, inv_pow, inv_mul_cancel₀ (pow_ne_zero 2 hc)] using h.const_smul c⁻¹
+
 /-- The image of a centred random vector under a linear map `B` is centred with covariance
 operator `B S B†`. -/
 theorem comp [FiniteDimensional ℝ F] [FiniteDimensional ℝ G]

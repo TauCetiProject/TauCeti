@@ -52,6 +52,8 @@ So the interior of the set of points whose orbit is preserved by `g` is open and
   fixes a complement of `𝔫 · x` acts trivially on `T_x M ⧸ 𝔫 · x`.
 * `TauCeti.eventually_smul_mem_orbit_of_normal`: an element of `G_x` acting trivially on
   `T_x M ⧸ 𝔫 · x` preserves the `N`-orbits near `x`.
+* `TauCeti.smul_mem_orbit_of_normal_of_eventually`: an element of `G` preserving the `N`-orbits near
+  one point preserves all `N`-orbits when `M ⧸ N` is connected.
 * `TauCeti.smul_mem_orbit_of_normal`: an element of `G_x` acting trivially on `T_x M ⧸ 𝔫 · x`
   preserves all `N`-orbits when `M ⧸ N` is connected.
 
@@ -262,6 +264,28 @@ private theorem isClosed_interior_setOf_smul_mem_orbit
   filter_upwards [eventually_smul_mem_orbit_of_normal d (hG y) (hfin y) hmem hd] with z hz
   rwa [inv_mul_smul_mem_orbit_iff, inv_mul_smul_mem_orbit_iff] at hz
 
+include d I' in
+/-- **The orbit identity principle for open sets.** Let a Lie group `G` act smoothly with compact
+stabilizers on a manifold `M` without boundary, and let `N` be a normal embedded Lie subgroup which
+acts properly with finite stabilizers and has connected orbit space `M ⧸ N`. If `g` maps the
+`N`-orbit of every point near some point `x` to itself, then `g` maps every `N`-orbit to itself. -/
+theorem smul_mem_orbit_of_normal_of_eventually [PreconnectedSpace (orbitRel.Quotient N M)]
+    (hG : ∀ x : M, IsCompact (stabilizer G x : Set G))
+    (hfin : ∀ x : M, (stabilizer N x : Set N).Finite) {x : M} {g : G}
+    (hg : ∀ᶠ y in 𝓝 x, g • y ∈ orbit N y) (y : M) : g • y ∈ orbit N y := by
+  set Z := {y : M | g • y ∈ orbit N y}
+  have hinv (n : N) : (n • ·) ⁻¹' interior Z = interior Z := by
+    refine ((Homeomorph.smul n).preimage_interior Z).trans (congrArg interior ?_)
+    exact Set.ext fun z ↦
+      smul_smul_mem_orbit_iff (N.normalizer_eq_top ▸ Subgroup.mem_top g) n z
+  have hxZ : x ∈ interior Z := mem_interior_iff_mem_nhds.2 hg
+  -- The interior of `Z` is an invariant clopen set containing `x`, so it is everything.
+  obtain he | hu := MulAction.preconnectedSpace_orbitRelQuotient_iff.1 inferInstance (interior Z)
+    ⟨isClosed_interior_setOf_smul_mem_orbit (I' := I') d hG hfin g, isOpen_interior⟩
+    fun n z hz ↦ (hinv n).symm.subset hz
+  · exact absurd (he ▸ hxZ) (notMem_empty x)
+  · exact interior_subset (s := Z) (hu ▸ mem_univ y)
+
 /-- **The orbit identity principle.** Let a Lie group `G` act smoothly with compact stabilizers on a
 manifold `M` without boundary, and let `N` be a normal embedded Lie subgroup which acts properly
 with finite stabilizers and has connected orbit space `M ⧸ N`. If `g` fixes a point `x` and acts
@@ -276,19 +300,8 @@ theorem smul_mem_orbit_of_normal [PreconnectedSpace (orbitRel.Quotient N M)]
       ∀ v : TangentSpace I' x,
         ∃ w ∈ (InfinitesimalAction.fundamental 𝓘(ℝ, F) N I' M).orbitTangent x,
           mfderiv I' I' (fun y : M ↦ g • y) x v = v + w) (y : M) :
-    g • y ∈ orbit N y := by
-  set Z := {y : M | g • y ∈ orbit N y}
-  have hinv (n : N) : (n • ·) ⁻¹' interior Z = interior Z := by
-    refine ((Homeomorph.smul n).preimage_interior Z).trans (congrArg interior ?_)
-    exact Set.ext fun z ↦
-      smul_smul_mem_orbit_iff (N.normalizer_eq_top ▸ Subgroup.mem_top g) n z
-  have hxZ : x ∈ interior Z := mem_interior_iff_mem_nhds.2
-    (eventually_smul_mem_orbit_of_normal d (hG x) (hfin x) hg hd)
-  -- The interior of `Z` is an invariant clopen set containing `x`, so it is everything.
-  obtain he | hu := MulAction.preconnectedSpace_orbitRelQuotient_iff.1 inferInstance (interior Z)
-    ⟨isClosed_interior_setOf_smul_mem_orbit (I' := I') d hG hfin g, isOpen_interior⟩
-    fun n z hz ↦ (hinv n).symm.subset hz
-  · exact absurd (he ▸ hxZ) (notMem_empty x)
-  · exact interior_subset (s := Z) (hu ▸ mem_univ y)
+    g • y ∈ orbit N y :=
+  smul_mem_orbit_of_normal_of_eventually (I' := I') d hG hfin
+    (eventually_smul_mem_orbit_of_normal d (hG x) (hfin x) hg hd) y
 
 end TauCeti
