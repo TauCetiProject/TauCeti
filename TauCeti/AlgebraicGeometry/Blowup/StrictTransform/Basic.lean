@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Blowup.Pullback
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+import TauCeti.AlgebraicGeometry.Blowup.ExceptionalDivisor
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
@@ -101,14 +102,12 @@ theorem ker_blowupBaseChangeHom :
     exact hw ▸ Scheme.Hom.le_ker_comp w c
   · -- The complement of the exceptional divisor of `Bl_{I.comap g} X'` is `c⁻¹(W)`, which is
     -- scheme-theoretically dense and maps into `W`.
-    have hcW : c ⁻¹ᵁ W = ((I.comap g).comap (I.comap g).blowupToBase).support.compl := by
-      rw [compl_support_comap, compl_support_comap, ← Scheme.Hom.comp_preimage,
-        ← Scheme.Hom.comp_preimage]
+    have hcW : c ⁻¹ᵁ W = (I.comap g).blowupToBase ⁻¹ᵁ (I.comap g).support.compl := by
+      rw [compl_support_comap, ← Scheme.Hom.comp_preimage, ← Scheme.Hom.comp_preimage]
       simp [c]
     have : IsSchemeTheoreticallyDominant (c ⁻¹ᵁ W).ι := by
       rw [hcW]
-      exact (I.comap g).isEffectiveCartier_comap_blowupToBase
-        |>.isSchemeTheoreticallyDominant_support_compl_ι
+      infer_instance
     rw [← Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant (c ⁻¹ᵁ W).ι c,
       ← morphismRestrict_ι]
     exact Scheme.Hom.le_ker_comp _ _

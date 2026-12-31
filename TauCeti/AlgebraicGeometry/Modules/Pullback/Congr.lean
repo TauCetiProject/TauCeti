@@ -33,6 +33,8 @@ pseudofunctor solved for `Scheme.Modules.pullbackComp`, in the form used to comp
 * `AlgebraicGeometry.Scheme.Modules.pullback_map_pullbackCongr_hom_app_comp_comp_of_commSq` and
   `AlgebraicGeometry.Scheme.Modules.pullback_map_pullbackCongr_hom_app_comp_comp_of_comp_eq`:
   transport of a compatibility of morphisms of modules along equalities of morphisms of schemes.
+* `AlgebraicGeometry.Scheme.Modules.pullback_map_comp_pullbackObjUnitIso`: pulling a morphism to
+  the structure sheaf back in two steps is pulling it back along the composite.
 * `AlgebraicGeometry.Scheme.Modules.pullbackCongr_inv_app_comp_pullbackComp_inv_app_id` and
   `AlgebraicGeometry.Scheme.Modules.pullbackCongr_inv_app_comp_pullbackComp_inv_app_comp`: the
   unit and cocycle conditions for the identifications `f₁^* M ⟶ g^* f₂^* M` of factorizations
@@ -46,7 +48,7 @@ pseudofunctor solved for `Scheme.Modules.pullbackComp`, in the form used to comp
 
 public section
 
-open CategoryTheory
+open CategoryTheory MonoidalCategory
 
 namespace AlgebraicGeometry.Scheme.Modules
 
@@ -177,6 +179,20 @@ lemma pullbackCongr_inv_app_comp_eqToHom {X Y : Scheme.{u}} {f f' : X ⟶ Y} (p 
     (pullbackCongr p).inv.app M ≫ eqToHom h = 𝟙 _ := by
   subst p
   simp [pullbackCongr]
+
+/-- The pullback along `f` of the pullback along `g` of a morphism `φ : M ⟶ 𝒪_Z`, each read as a
+morphism to the structure sheaf, is the pullback of `φ` along `h = f ≫ g`, through the comparison of
+iterated pullback along `f`, `g` with pullback along `h`. -/
+@[reassoc]
+theorem pullback_map_comp_pullbackObjUnitIso {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
+    {h : X ⟶ Z} (w : f ≫ g = h) {M : Z.Modules} (φ : M ⟶ 𝟙_ Z.Modules) :
+    (pullback f).map ((pullback g).map φ ≫ (pullbackObjUnitIso g).hom) ≫
+        (pullbackObjUnitIso f).hom =
+      (pullbackComp f g ≪≫ pullbackCongr w).hom.app M ≫ (pullback h).map φ ≫
+        (pullbackObjUnitIso h).hom := by
+  subst w
+  rw [Functor.map_comp, Category.assoc, ← pullbackObjUnitIso_comp, pullbackCongr_refl,
+    Iso.trans_refl, ← NatTrans.naturality_assoc, Functor.comp_map, Iso.hom_inv_id_app_assoc]
 
 section CompEq
 
