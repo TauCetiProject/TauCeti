@@ -39,12 +39,11 @@ separating their points at the two words of the next edge.
 
 So if the empty approximation is refutable, it is refuted by a pair `(F, ∅)`, which is the coloring
 alternative. Otherwise there is an infinite sequence of one-step extensions, all with local
-approximations, and these converge to a continuous map.
+approximations. The fusion theorem `LocalGZero.Data.exists_continuous_forall_mem_range_edge`
+then gives the continuous map in the second alternative.
 
 ## Main results
 
-* `TauCeti.LocalGZero.Data.exists_continuous_forall_mem_range_edge`: the limit of a coherent
-  sequence of local approximations.
 * `TauCeti.LocalGZero.Data.exists_isSmooth_hasCountableBorelColoring_or_exists_continuous`: the
   dichotomy for arbitrary parametrizing data.
 * `TauCeti.local_g0_dichotomy`: the local G₀ dichotomy for an even/odd choice.
@@ -136,27 +135,6 @@ theorem analyticSet_sndPoints (hpoint : Continuous S.point) (hedge : ∀ k, Cont
   exact Set.ext fun _ => mem_sndPoints_iff
 
 end Analytic
-
-/-! ### The limit of a coherent sequence of local approximations -/
-
-open GlobalApproximation in
-/-- **The limit of a coherent sequence of local approximations** (Miller, pp. 5–6). Let `X` be a
-Hausdorff space and let the parametrizations `S.point` and `S.edge k` be continuous. Let `l n` be a
-local `n`-approximation for each `n`, such that the initial segments of `l (n + 1)` extend those of
-`l n`. Then some continuous map of Cantor space sends the ends of every edge built along the words
-of index `k` to a pair parametrized by `S.edge k`. -/
-theorem exists_continuous_forall_mem_range_edge [TopologicalSpace X] [T2Space X]
-    (hpoint : Continuous S.point) (hedge : ∀ k, Continuous (S.edge k))
-    {l : ∀ n, (List.Vector Bool n → ℕ → ℕ) × (EdgeIndex n → ℕ → ℕ)}
-    (hl : ∀ n, S.IsLocalApproximation (l n).1 (l n).2)
-    (hext : ∀ n, (GlobalApproximation.truncate (l (n + 1)).1 (l (n + 1)).2).Extends
-      (GlobalApproximation.truncate (l n).1 (l n).2)) :
-    ∃ φ : (ℕ → Bool) → X, Continuous φ ∧ ∀ k x,
-      (φ (prependWord ((S.word k).1.toList ++ [false]) x),
-        φ (prependWord ((S.word k).2.toList ++ [true]) x)) ∈ range (S.edge k) := by
-  let p (n : ℕ) := truncate (l n).1 (l n).2
-  exact ⟨S.point ∘ pointLimit p, hpoint.comp (continuous_pointLimit p), fun k x =>
-    ⟨edgeLimit p k x, edge_edgeLimit hpoint (hedge k) hext hl (fun _ => rfl) x⟩⟩
 
 /-! ### Refutable approximations -/
 

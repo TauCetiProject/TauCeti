@@ -18,9 +18,10 @@ of the tail are read.
 
 For continuous parametrizations into a Hausdorff space, suppose every level is realized by a
 local approximation. Then `Data.edge_edgeLimit` identifies the pair parametrized by the edge
-limit with the points parametrized by the two point limits. This refines the fusion argument of
-`Data.exists_continuous_forall_mem_range_edge` by giving a witness to range membership that
-varies continuously with the common tail.
+limit with the points parametrized by the two point limits. The corollary
+`Data.exists_continuous_forall_mem_range_edge` gives a continuous map from Cantor space into
+the target space that sends each edge of index `k` into the range of `S.edge k`. The edge limit
+witnesses this membership and varies continuously with the common tail.
 
 ## References
 
@@ -164,5 +165,24 @@ theorem Data.edge_edgeLimit {X : Type*} [TopologicalSpace X] [T2Space X] {S : Da
   have := (S.isLocalApproximation_iff.1 (hl _)) (e m)
   rw [hfst, hsnd] at this
   exact this.symm
+
+/-- **The limit of a coherent sequence of local approximations** (Miller, pp. 5–6). Let `X` be a
+Hausdorff space and let the parametrizations `S.point` and `S.edge k` be continuous. Let `l n` be a
+local `n`-approximation for each `n`, such that the initial segments of `l (n + 1)` extend those of
+`l n`. Then some continuous map of Cantor space sends the ends of every edge built along the words
+of index `k` to a pair parametrized by `S.edge k`. -/
+theorem Data.exists_continuous_forall_mem_range_edge {X : Type*} {S : Data X}
+    [TopologicalSpace X] [T2Space X]
+    (hpoint : Continuous S.point) (hedge : ∀ k, Continuous (S.edge k))
+    {l : ∀ n, (List.Vector Bool n → ℕ → ℕ) × (EdgeIndex n → ℕ → ℕ)}
+    (hl : ∀ n, S.IsLocalApproximation (l n).1 (l n).2)
+    (hext : ∀ n, (GlobalApproximation.truncate (l (n + 1)).1 (l (n + 1)).2).Extends
+      (GlobalApproximation.truncate (l n).1 (l n).2)) :
+    ∃ φ : (ℕ → Bool) → X, Continuous φ ∧ ∀ k x,
+      (φ (prependWord ((S.word k).1.toList ++ [false]) x),
+        φ (prependWord ((S.word k).2.toList ++ [true]) x)) ∈ Set.range (S.edge k) := by
+  let p (n : ℕ) := truncate (l n).1 (l n).2
+  exact ⟨S.point ∘ pointLimit p, hpoint.comp (continuous_pointLimit p), fun k x =>
+    ⟨edgeLimit p k x, Data.edge_edgeLimit hpoint (hedge k) hext hl (fun _ => rfl) x⟩⟩
 
 end TauCeti.LocalGZero
