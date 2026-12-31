@@ -268,6 +268,16 @@ theorem characterMap_characterEquiv_root (f : P.Hom P') (i : ι) :
       M'.characterEquiv (P'.root (f.indexEquiv i)) := by
   rw [characterMap_characterEquiv, RootPairing.Hom.root_weightMap_apply]
 
+/-- The map of characters given by a morphism of root data maps roots to roots. -/
+theorem characterMap_mem_nontrivialAdjointWeights (f : P.Hom P') {α}
+    (hα : α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom) :
+    (M.characterMap M' f).toMultiplicative α ∈
+      Derivation.nontrivialAdjointWeights T'.coordinateMap.hom := by
+  obtain ⟨i, rfl⟩ := (M.mem_nontrivialAdjointWeights_iff _).mp hα
+  refine (M'.mem_nontrivialAdjointWeights_iff _).mpr ⟨f.indexEquiv i, ?_⟩
+  rw [← M.characterMap_characterEquiv_root M', AddMonoidHom.toMultiplicative_apply_apply,
+    toAdd_ofAdd]
+
 /-- The identity of the root datum gives the identity of the character lattice. -/
 @[simp]
 theorem characterMap_id : M.characterMap M (.id P) = .id _ := by

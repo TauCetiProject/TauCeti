@@ -144,19 +144,6 @@ section Field
 variable {k : Type u} [Field k] [CharZero k] {H H' : _root_.CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] [Algebra.FiniteType k H'] {f : P.Hom P'} {φ : H ⟶ H'}
 
-omit [CharZero k] in
-/-- The map of characters given by a morphism of root data maps roots to roots. -/
-private theorem characterMap_mem_nontrivialAdjointWeights {T : SplitMaximalTorus k H r}
-    {T' : SplitMaximalTorus k H' r'} {B : HopfIdeal k H} {B' : HopfIdeal k H'}
-    (M : T.RootModel B b) (M' : T'.RootModel B' b') {α}
-    (hα : α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom) :
-    (M.characterMap M' f).toMultiplicative α ∈
-      Derivation.nontrivialAdjointWeights T'.coordinateMap.hom := by
-  obtain ⟨i, rfl⟩ := (M.mem_nontrivialAdjointWeights_iff _).mp hα
-  refine (M'.mem_nontrivialAdjointWeights_iff _).mpr ⟨f.indexEquiv i, ?_⟩
-  rw [← M.characterMap_characterEquiv_root M', AddMonoidHom.toMultiplicative_apply_apply,
-    toAdd_ofAdd]
-
 /-- **A morphism of root data that is injective on weights gives a dominant homomorphism.** Over a
 field of characteristic zero, let `Spec H' → Spec H` be a homomorphism of reductive groups that
 restricts to the homomorphism of split maximal tori given by `f : P → P'`. If `f` is injective on
@@ -171,7 +158,7 @@ theorem injective_of_weightMap_injective {T : SplitMaximalTorus k H r}
         T.coordinateMap.hom)
     (hf : Function.Injective f.weightMap) : Function.Injective φ.hom :=
   injective_of_injective_of_forall_mem_nontrivialAdjointWeights hφ (M.characterMap_injective M' hf)
-    hH hH' fun _ ↦ characterMap_mem_nontrivialAdjointWeights M M'
+    hH hH' fun _ ↦ M.characterMap_mem_nontrivialAdjointWeights M' f
 
 /-- **A morphism of root data that is injective on both lattices gives a central isogeny.** Over a
 field of characteristic zero, let `Spec H' → Spec H` be a homomorphism of reductive groups that
@@ -197,7 +184,7 @@ theorem isCentralIsogeny_of_injective {T : SplitMaximalTorus k H r} {T' : SplitM
       (M'.quotientCharacter_surjective f.weightMap.range)).symm.toEquiv
   exact (isIsogeny_of_injective_of_forall_mem_nontrivialAdjointWeights hφ
     (M.characterMap_injective M' hf) hH hH' fun _ ↦
-      characterMap_mem_nontrivialAdjointWeights M M').isCentralIsogeny_of_charZero
+      M.characterMap_mem_nontrivialAdjointWeights M' f).isCentralIsogeny_of_charZero
         hH'.geometricallyConnected
 
 variable [Algebra.Smooth k H] [Algebra.Smooth k H'] {p : Pinning k H r} {p' : Pinning k H' r'}
