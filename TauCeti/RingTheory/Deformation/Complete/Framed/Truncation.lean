@@ -284,8 +284,15 @@ def continuousFramedStrictClassCorepresentableByOfArtinian :
     (D.continuousFramedStrictClassSubfunctor T).toFunctor.CorepresentableBy R :=
   CompleteLocalAlg.subfunctorCorepresentableByOfArtinian (D.framedStrictClassSubfunctor T)
     (D.continuousFramedStrictClassSubfunctor T) e he (truncationEquiv ρbar T)
-    (fun _ _ f c m ↦ ContinuousFramedStrictClass.map_truncationHom_truncation c f (le_refl m))
-    (fun _ _ ↦ D.mem_continuousFramedStrictClassSubfunctor_obj_iff_forall_truncation)
+    (fun _ _ f c m ↦ by
+      -- The goal has functor objects as carriers, so use erw to expose the two class maps.
+      erw [continuousFramedStrictClassFunctor_map_apply, framedStrictClassFunctor_map_apply,
+        coe_truncationEquiv_apply, coe_truncationEquiv_apply]
+      exact map_truncationHom_truncation c f (le_refl m))
+    (fun A c ↦ (D.mem_continuousFramedStrictClassSubfunctor_obj_iff_forall_truncation
+      (c := c)).trans (forall_congr' fun m ↦ iff_of_eq (congrArg
+        (· ∈ (D.framedStrictClassSubfunctor T).obj (A.truncation m))
+        (coe_truncationEquiv_apply c m).symm)))
 
 /-- The classifying morphism of a continuous framed class reduces to the Artinian
 classifying morphism of each truncation. -/

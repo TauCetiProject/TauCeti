@@ -273,7 +273,9 @@ noncomputable def continuousLiftCorepresentableByOfArtinian :
   CompleteLocalAlg.subfunctorCorepresentableByOfArtinian D.toSubfunctor D.continuousLiftSubfunctor
     e he (ContinuousLift.truncationEquiv ρbar)
     (fun _ _ f ρ m ↦ by
-      erw [ContinuousLift.coe_truncationEquiv_apply, ContinuousLift.coe_truncationEquiv_apply]
+      -- The goal has functor objects as carriers, so use erw to expose the two lift maps.
+      erw [continuousLiftFunctor_map_apply, liftFunctor_map_apply,
+        ContinuousLift.coe_truncationEquiv_apply, ContinuousLift.coe_truncationEquiv_apply]
       exact ContinuousLift.map_truncationHom_truncation ρ f (le_refl m))
     (fun A ρ ↦ (D.mem_continuousLiftSubfunctor_obj_iff (ρ := ρ)).trans
       (forall_congr' fun m ↦ iff_of_eq (congrArg (· ∈ D.obj (A.truncation m))
