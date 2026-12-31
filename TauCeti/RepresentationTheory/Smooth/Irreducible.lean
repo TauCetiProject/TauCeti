@@ -48,10 +48,10 @@ variable {A G V W : Type*} [Field A] [Group G] [TopologicalSpace G] [SeparatelyC
   [AddCommGroup V] [Module A V] [AddCommGroup W] [Module A W]
   {ρ : Representation A G V} {σ : Representation A G W}
 
-/-- An irreducible representation with a nonzero vector fixed by an open subgroup is smooth, as its
-smooth vectors are a nonzero subrepresentation. -/
+/-- An irreducible representation with a nonzero vector fixed by an open subgroup is smooth. -/
 theorem IsIrreducible.isSmooth_of_invariants_ne_bot [ρ.IsIrreducible] {U : Subgroup G}
     (hU : IsOpen (U : Set G)) (h : invariants (ρ.comp U.subtype) ≠ ⊥) : IsSmooth ρ := by
+  -- The smooth vectors are a nonzero subrepresentation.
   obtain ⟨v, hv, hv0⟩ := (Submodule.ne_bot_iff _).1 h
   have hvs : v ∈ ρ.smoothVectors := invariants_le_toSubmodule_smoothVectors hU hv
   exact smoothVectors_eq_top_iff.1 <| (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left fun h0 ↦
@@ -60,8 +60,8 @@ theorem IsIrreducible.isSmooth_of_invariants_ne_bot [ρ.IsIrreducible] {U : Subg
 variable {C : Subgroup G} [CompactSpace C]
 
 /-- An intertwining map `f` from a smooth to an irreducible representation with nonzero
-`C`-invariants kills the kernel of every intertwining map `h` that is injective on `C`-invariants:
-the image under `f` of the kernel of `h` is a subrepresentation without nonzero `C`-invariants. -/
+`C`-invariants kills the kernel of every intertwining map `h` that is injective on
+`C`-invariants. -/
 theorem IsIrreducible.apply_eq_zero_of_forall_mem_invariants [ρ.IsIrreducible]
     (hC : TauCeti.HasUnitProOrder A C) (hρ : invariants (ρ.comp C.subtype) ≠ ⊥)
     {X : Type*} [AddCommGroup X] [Module A X] {τ : Representation A G X} [IsSmooth τ]
@@ -72,6 +72,7 @@ theorem IsIrreducible.apply_eq_zero_of_forall_mem_invariants [ρ.IsIrreducible]
   swap
   · simp [hf]
   have := IsSmooth.of_surjective f hf
+  -- The image under `f` of the kernel of `h` has no nonzero `C`-invariants, so it is not `⊤`.
   let S : Subrepresentation ρ := (f.comp h.ker.subtype).range
   have hS : S ≠ ⊤ := fun hS ↦ by
     obtain ⟨w, hwC, hw⟩ := (Submodule.ne_bot_iff _).1 hρ

@@ -313,8 +313,7 @@ instance isSmooth_generalizedSteinberg [ContinuousMul G] [CompactSpace (G ⧸ T.
 open Representation Pointwise in
 /-- **Generalized Steinberg representations have no vector fixed by a transitive compact subgroup.**
 Let `J` be a proper subset of the simple reflections, and `C` a compact subgroup of invertible
-pro-order with `C P_J = G`. The average over `C` of a function on `G ⧸ P_J` is constant, hence a
-relation, so `Sp_J(M)` has no nonzero `C`-fixed vector. -/
+pro-order with `C P_J = G`. Then `Sp_J(M)` has no nonzero `C`-fixed vector. -/
 theorem invariants_generalizedSteinberg_eq_bot {R : Type*} [CommRing R] [Module R M]
     [ContinuousMul G] {J : Set T.simple} (hJ : J ≠ Set.univ) {C : Subgroup G} [CompactSpace C]
     (hC : HasUnitProOrder R C) (hCJ : (C : Set G) * (T.standardParabolic J : Set G) = Set.univ) :
@@ -322,6 +321,7 @@ theorem invariants_generalizedSteinberg_eq_bot {R : Type*} [CommRing R] [Module 
   have := QuotientGroup.compactSpace_of_isCompact_mul_eq_univ
     (isCompact_iff_compactSpace.2 ‹CompactSpace C›) hCJ
   refine (Submodule.eq_bot_iff _).2 fun x hx ↦ ?_
+  -- The average over `C` of a function on `G ⧸ P_J` is constant, hence a relation.
   obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   set f' := smoothAverage ((locallyConstantRep R G _ M).comp C.subtype) hC f
   have h : Submodule.Quotient.mk f' = (Submodule.Quotient.mk f : _ ⧸ T.steinbergRelations R M J) :=

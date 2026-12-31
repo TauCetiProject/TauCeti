@@ -90,8 +90,10 @@ theorem _root_.Valuation.mem_map_iwahori_integer_fin_two_iff {g : GL (Fin 2) K} 
     refine ⟨⟨⟨h00.le, h01⟩, h10.le, h11.le⟩, by simp [h10], ?_⟩
     rw [v.map_sub_eq_of_lt_left h1, map_mul, h00, h11, one_mul]
 
-/-- Conjugation by `diag(t, 1)` multiplies the upper right entry by `t` and the lower left entry by
-`t⁻¹`, which gives the condition for the conjugate to lie in the Iwahori subgroup. -/
+/-- The conjugate of `g` by `diag(t, 1)`, whose upper right entry is `t * g 0 1` and whose lower
+left entry is `g 1 0 / t`, lies in the Iwahori subgroup if and only if its diagonal entries have
+valuation `1`, its upper right entry has valuation at most `1`, and its lower left entry has
+valuation less than `1`. -/
 theorem _root_.Valuation.diagGL_vec2_one_mul_mul_inv_mem_map_iwahori_integer_iff {t : Kˣ}
     {g : GL (Fin 2) K} :
     GeneralLinearGroup.diagonal ![t, 1] * g * (GeneralLinearGroup.diagonal ![t, 1])⁻¹ ∈

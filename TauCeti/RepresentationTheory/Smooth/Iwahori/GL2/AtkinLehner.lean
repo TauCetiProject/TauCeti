@@ -66,7 +66,7 @@ of `V^I` stable under `w`, `w⁻¹` and `e_K` is all of `V^I`. There are two cas
 ## References
 
 * H. Jacquet and R. P. Langlands, *Automorphic Forms on GL(2)*, Lecture Notes in Mathematics 114,
-  Springer, 1970, §16, pp. 268–269.
+  Springer, 1970, §16.
 * C. J. Bushnell and G. Henniart, *The Local Langlands Conjecture for GL(2)*, Grundlehren der
   mathematischen Wissenschaften 335, Springer, 2006, §17.
 * W. Casselman, *Introduction to the theory of admissible representations of `p`-adic reductive

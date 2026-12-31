@@ -166,19 +166,19 @@ section Nontrivial
 variable {F n} [Nontrivial n] {A : Type*} [Semiring A]
 
 /-- If `GL_n(𝒪[F])` has invertible pro-order in `A`, for an index type `n` with at least two
-elements, then the order `q` of the residue field is a unit of `A`, as `q` divides `|GL_n(𝓀[F])|`.
--/
+elements, then the order of the residue field is a unit of `A`. -/
 theorem _root_.TauCeti.HasUnitProOrder.isUnit_natCard_residueField_of_integralGL
     (hA : HasUnitProOrder A (integralGL 𝒪[F] F n)) : IsUnit (Nat.card 𝓀[F] : A) := by
+  -- The order of the residue field divides that of `GL_n(𝓀[F])`.
   refine hA.isUnit_natCard_GL_residueField.natCast_of_dvd ?_
   rw [natCard_GL]
   exact (dvd_pow_self _ (Nat.choose_pos Fintype.one_lt_card).ne').mul_right _
 
 /-- If `GL_n(𝒪[F])` has invertible pro-order in `A`, for an index type `n` with at least two
-elements, then `2` is a unit of `A`, as both `q` and `q - 1` divide `|GL_n(𝓀[F])|` for the order `q`
-of the residue field. -/
+elements, then `2` is a unit of `A`. -/
 theorem _root_.TauCeti.HasUnitProOrder.isUnit_two_of_integralGL
     (hA : HasUnitProOrder A (integralGL 𝒪[F] F n)) : IsUnit (2 : A) := by
+  -- For the order `q` of the residue field, both `q` and `q - 1` divide the order of `GL_n(𝓀[F])`.
   refine Nat.cast_ofNat (R := A) (n := 2) ▸ ?_
   rcases Nat.even_or_odd (Nat.card 𝓀[F]) with h | h
   · exact hA.isUnit_natCard_residueField_of_integralGL.natCast_of_dvd h.two_dvd

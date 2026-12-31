@@ -277,8 +277,8 @@ theorem doubleCosetMk_weyl_ne_one [Nontrivial R] :
   rw [Ne, doubleCosetMk_eq_mk_one_iff_mem]
   exact gl2WeylElement_notMem_gl2Borel
 
-/-- A matrix `g` whose upper-left entry is a unit `u` has the class of the lower unitriangular matrix
-`!![1, 0; g 1 0 * u⁻¹, 1]` in `GL₂ ⧸ B`. -/
+/-- A matrix `g` whose upper-left entry is a unit `u` has the class of the lower unitriangular
+matrix `!![1, 0; g 1 0 * u⁻¹, 1]` in `GL₂ ⧸ B`. -/
 theorem quotientMk_eq_quotientMk_transvectionUnit {g : GL (Fin 2) R} {u : Rˣ} (hu : g 0 0 = u) :
     (g : GL (Fin 2) R ⧸ GL2Borel R) =
       (transvectionUnit Fin.zero_ne_one.symm (g 1 0 * ↑u⁻¹) : GL (Fin 2) R) := by

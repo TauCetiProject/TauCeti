@@ -53,8 +53,7 @@ theorem exists_mem_integralGL_mul_mem_blockTriangularGroup {F : Type*} [Field F]
     exact ⟨W, rfl⟩
   exact ⟨k⁻¹, inv_mem hk, k * g, mem_blockTriangularGroup_iff.2 hW, (inv_mul_cancel_left k g).symm⟩
 
-/-- The group `GL m 𝒪[F]` is transitive on the partial flag variety `GL m F ⧸ P`, by the Iwasawa
-decomposition. -/
+/-- The group `GL m 𝒪[F]` is transitive on the partial flag variety `GL m F ⧸ P`. -/
 theorem exists_mem_integralGL_mk_eq {F : Type*} [Field F] [ValuativeRel F] {m α : Type*}
     [Fintype m] [DecidableEq m] [LinearOrder α] (b : m → α)
     (x : GL m F ⧸ blockTriangularGroup F b) :

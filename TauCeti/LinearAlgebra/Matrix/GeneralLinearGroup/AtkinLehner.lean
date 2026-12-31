@@ -149,14 +149,14 @@ theorem diagGL_vec2_zpow_eq_atkinLehnerUnitGL_zpow_mul (u : Kˣ) (a b : ℤ) :
   fin_cases i <;> simp [← _root_.zpow_add]
 
 /-- Every integral power of `diag(u, 1)` is `w_uⁱ diag(u, 1)ⁿ w_uʲ` with `n ≥ 0`, for the
-Atkin–Lehner element `w_u`: the negative powers are obtained from
-`w_u diag(u, 1)ⁿ w_u⁻¹ = diag(1, uⁿ)`. -/
+Atkin–Lehner element `w_u`. -/
 theorem exists_diagGL_vec2_one_zpow_eq (u : Kˣ) (m : ℤ) : ∃ (i j : ℤ) (n : ℕ),
     GeneralLinearGroup.diagonal ![u, 1] ^ m = atkinLehnerUnitGL u ^ i *
       GeneralLinearGroup.diagonal ![u, 1] ^ n * atkinLehnerUnitGL u ^ j := by
   obtain ⟨n, rfl | rfl⟩ := m.eq_nat_or_neg
   · exact ⟨0, 0, n, by simp⟩
-  · refine ⟨-(2 * n) + 1, -1, n, ?_⟩
+  · -- The negative powers are obtained from `w_u diag(u, 1)ⁿ w_u⁻¹ = diag(1, uⁿ)`.
+    refine ⟨-(2 * n) + 1, -1, n, ?_⟩
     have h1 := diagGL_vec2_zpow_eq_atkinLehnerUnitGL_zpow_mul u 0 n
     have h2 := atkinLehnerUnitGL_mul_diagGL_mul_inv u (![u, 1] ^ n)
     rw [map_pow] at h2
