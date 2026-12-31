@@ -472,11 +472,9 @@ random time `τ`. -/
 protected theorem TauCeti.HasNoJumps.stopIndicator {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
     [TopologicalSpace ι] [OrderClosedTopology ι] [TopologicalSpace E] [Zero E]
     {X : ι → Ω → E} {τ : Ω → WithTop ι} {ω : Ω} (hX : HasNoJumps (X · ω)) :
-    HasNoJumps (MeasureTheory.stopIndicator τ X · ω) := by
-  rw [MeasureTheory.stopIndicator_eq_indicator']
-  by_cases hω : ω ∈ {ω | ⊥ < τ ω}
-  · simpa only [Set.indicator_of_mem hω] using hX.stoppedProcess
-  · simpa only [Set.indicator_of_notMem hω] using hasNoJumps_const 0
+    HasNoJumps (MeasureTheory.stopIndicator τ X · ω) :=
+  MeasureTheory.prop_stopIndicator_of_prop (hasNoJumps_const 0)
+    (fun _ u _ hf ↦ hf.comp_min_const u) hX
 
 namespace ProbabilityTheory
 
@@ -501,8 +499,8 @@ theorem indist_stopIndicator_stoppedProcess_of_bot_ae_eq_zero {P : Measure Ω} {
   by_cases hτ : ω ∈ {ω | ⊥ < τ ω}
   · exact Set.indicator_of_mem hτ _
   · have hbot : τ ω = ⊥ := not_bot_lt_iff.1 hτ
-    rw [Set.indicator_of_notMem hτ, stoppedProcess_eq_of_ge (hbot.trans_le bot_le), hbot]
-    exact hω.symm
+    rw [Set.indicator_of_notMem hτ, stoppedProcess_eq_of_ge (hbot.trans_le bot_le), hbot,
+      ← WithTop.coe_bot, WithTop.untopA, WithTop.untopD_coe, hω, Pi.zero_apply]
 
 /-- A process has a property locally iff, along some localizing sequence `τ n`, every process
 `stopIndicator (τ n) X` has the property. -/

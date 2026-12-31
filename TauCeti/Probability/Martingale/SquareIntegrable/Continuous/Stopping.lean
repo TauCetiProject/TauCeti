@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Martingale.SquareIntegrable.Continuous.Part
 public import TauCeti.Probability.Martingale.SquareIntegrable.Stopping
 public import TauCeti.Probability.Process.StopIndicator
+import Mathlib.Analysis.InnerProductSpace.Semisimple
 import TauCeti.Probability.Process.Stopping
 
 /-!
@@ -26,9 +27,9 @@ jumps. It is an orthogonal projection of `ℳ²(E)`, so it also preserves the or
 The same holds for the processes `1_{⊥ < τ} X^τ` used in localization
 (`MeasureTheory.stopIndicator`). If `X` is only locally a square-integrable martingale, with
 `1_{⊥ < τ} X^τ ∈ ℳ²(E)`, and if `σ ≤ τ`, then the continuous part of `1_{⊥ < σ} X^σ` is obtained by
-stopping at `σ` that of `1_{⊥ < τ} X^τ`. So the continuous parts of the stages of `X` along a
-localizing sequence are compatible, which is what is needed to glue them into the continuous part of
-`X`.
+stopping at `σ` that of `1_{⊥ < τ} X^τ` and restricting it to `{⊥ < σ}`. So the continuous parts of
+the stages of `X` along a localizing sequence are compatible, which is what is needed to glue them
+into the continuous part of `X`.
 
 ## Main statements
 
@@ -42,7 +43,9 @@ localizing sequence are compatible, which is what is needed to glue them into th
   `TauCeti.IsAESquareIntegrable.discontinuousPart_stopIndicator`: the same for `1_{⊥ < τ} X^τ`.
 * `TauCeti.IsAESquareIntegrable.continuousPart_stopIndicator_of_le`: compatibility of the continuous
   parts of the stopped processes at two stopping times `σ ≤ τ`.
-* `TauCeti.continuousPart_indist_stopIndicator`: if `X` is stopped at `τ`, so is `Xᶜ`.
+* `MeasureTheory.IsStoppingTime.continuousPart_indist_stoppedProcess`,
+  `MeasureTheory.IsStoppingTime.continuousPart_indist_stopIndicator`: if `X` is stopped at `τ`, so
+  is `Xᶜ`.
 
 ## References
 
@@ -80,14 +83,6 @@ theorem SquareIntegrable.stop_mem_continuousSquareIntegrable [Nonempty ι] [Norm
   mem_continuousSquareIntegrable.2 <| (coeFn_stop hτ X).ae_hasNoJumps_congr.2 <|
     (mem_continuousSquareIntegrable.1 hX).mono fun _ h ↦ h.stoppedProcess
 
-/-- A process indistinguishable from a square-integrable martingale, stopped at a stopping time `τ`
-and restricted to `{⊥ < τ}`, is indistinguishable from a square-integrable martingale. -/
-protected theorem IsAESquareIntegrable.stopIndicator [OrderBot ι] [NormedSpace ℝ E]
-    [CompleteSpace E] (hX : IsAESquareIntegrable X 𝓕 P) (hτ : IsStoppingTime 𝓕 τ) :
-    IsAESquareIntegrable (stopIndicator τ X) 𝓕 P :=
-  let ⟨_, hY, hXY⟩ := isAESquareIntegrable_def.1 hX
-  (hY.stopIndicator hτ).isAESquareIntegrable.congr (hXY.symm.stopIndicator τ)
-
 variable [InnerProductSpace ℝ E] [CompleteSpace E]
 
 section StoppedProcess
@@ -98,12 +93,14 @@ variable [Nonempty ι]
 protected theorem IsPurelyDiscontinuous.stoppedProcess (hX : IsPurelyDiscontinuous X 𝓕 P)
     (hτ : IsStoppingTime 𝓕 τ) : IsPurelyDiscontinuous (stoppedProcess X τ) 𝓕 P := by
   have hX' := hX.isAESquareIntegrable
-  rw [← hX'.mk_mem_orthogonal_continuousSquareIntegrable, Submodule.mem_orthogonal] at hX
+  rw [← hX'.mk_mem_orthogonal_continuousSquareIntegrable] at hX
   rw [← (hX'.stoppedProcess hτ).mk_mem_orthogonal_continuousSquareIntegrable,
-    ← SquareIntegrable.stop_mk hτ hX', Submodule.mem_orthogonal]
-  intro Y hY
-  rw [← SquareIntegrable.inner_stop_left]
-  exact hX _ (SquareIntegrable.stop_mem_continuousSquareIntegrable hτ hY)
+    ← SquareIntegrable.stop_mk hτ hX']
+  have hinv := (SquareIntegrable.isSymmetricProjection_stop (E := E) (P := P) hτ).isSymmetric
+    |>.orthogonalComplement_mem_invtSubmodule
+      ((Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).2
+        fun _ hY ↦ SquareIntegrable.stop_mem_continuousSquareIntegrable hτ hY)
+  exact (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).1 hinv _ hX
 
 variable [𝓕.IsComplete P]
 
@@ -131,14 +128,15 @@ theorem discontinuousPart_stoppedProcess (hX : IsAESquareIntegrable X 𝓕 P)
 end IsAESquareIntegrable
 
 /-- If a process is stopped at `τ`, up to indistinguishability, then so is its continuous part. -/
-theorem continuousPart_indist_stoppedProcess (hτ : IsStoppingTime 𝓕 τ)
-    (h : X ≡ᵐ[P] stoppedProcess X τ) :
+theorem _root_.MeasureTheory.IsStoppingTime.continuousPart_indist_stoppedProcess
+    (hτ : IsStoppingTime 𝓕 τ) (h : X ≡ᵐ[P] stoppedProcess X τ) :
     continuousPart X 𝓕 P ≡ᵐ[P] stoppedProcess (continuousPart X 𝓕 P) τ := by
   by_cases hX : IsAESquareIntegrable X 𝓕 P
   · have := hX.continuousPart_stoppedProcess hτ
     rwa [← continuousPart_congr h] at this
   · rw [continuousPart_of_not_isAESquareIntegrable hX]
-    exact .rfl
+    filter_upwards with _ _
+    simp only [stoppedProcess_apply, Pi.zero_apply]
 
 end StoppedProcess
 
@@ -190,8 +188,8 @@ end IsAESquareIntegrable
 
 /-- If `X = 1_{⊥ < τ} X^τ`, up to indistinguishability, then `Xᶜ = 1_{⊥ < τ} (Xᶜ)^τ`: the continuous
 part of a process stopped at `τ` is stopped at `τ`. -/
-theorem continuousPart_indist_stopIndicator (hτ : IsStoppingTime 𝓕 τ)
-    (h : X ≡ᵐ[P] stopIndicator τ X) :
+theorem _root_.MeasureTheory.IsStoppingTime.continuousPart_indist_stopIndicator
+    (hτ : IsStoppingTime 𝓕 τ) (h : X ≡ᵐ[P] stopIndicator τ X) :
     continuousPart X 𝓕 P ≡ᵐ[P] stopIndicator τ (continuousPart X 𝓕 P) := by
   by_cases hX : IsAESquareIntegrable X 𝓕 P
   · have := hX.continuousPart_stopIndicator hτ

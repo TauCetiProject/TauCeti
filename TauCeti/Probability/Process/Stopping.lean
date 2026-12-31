@@ -466,16 +466,11 @@ theorem TauCeti.HasNoJumps.stoppedProcess {ι Ω E : Type*} [LinearOrder ι] [No
     [TopologicalSpace ι] [OrderClosedTopology ι] [TopologicalSpace E]
     {X : ι → Ω → E} {τ : Ω → WithTop ι} {ω : Ω} (hX : HasNoJumps (X · ω)) :
     HasNoJumps (MeasureTheory.stoppedProcess X τ · ω) := by
-  refine ⟨hX.continuous.stoppedProcess, fun s t hst ↦ ?_⟩
-  rcases le_or_gt (τ ω) s with h | h
-  · rw [MeasureTheory.stoppedProcess_eq_of_ge h,
-      MeasureTheory.stoppedProcess_eq_of_ge (h.trans (WithTop.coe_le_coe.2 hst.le))]
-  · have ht : (t : WithTop ι) ≤ τ ω := by
-      cases hτ : τ ω with
-      | top => exact le_top
-      | coe u => exact WithTop.coe_le_coe.2 (hst.ge_of_gt (WithTop.coe_lt_coe.1 (hτ ▸ h)))
-    rw [MeasureTheory.stoppedProcess_eq_of_le h.le, MeasureTheory.stoppedProcess_eq_of_le ht]
-    exact hX.eq_of_covBy hst
+  cases hτ : τ ω with
+  | top => simpa [MeasureTheory.stoppedProcess, hτ] using hX
+  | coe u =>
+    simpa only [MeasureTheory.stoppedProcess, hτ, ← WithTop.coe_min, WithTop.untopA,
+      WithTop.untopD_coe] using hX.comp_min_const u
 
 /-- Stopping preserves right continuity of a path at a given time, without any measurability
 assumption on the random time. At an infinite stopping time the path is unchanged. -/
