@@ -179,10 +179,10 @@ theorem isHarishChandraModule_iff_finiteDimensional_quotient_ker_centralAction
   exact (isHarishChandraModule_iff _).2 ⟨hM, exists_lieSpan_eq_top_of_forall_covBy h⟩
 
 /-- **Finite length from `Z`-finiteness.** Let `M` be a module on which `K` commutes with the
-centre, with annihilator of finite codimension in the centre. Suppose that for each `χ` a finite-dimensional
-subspace of `M` contains, for all consecutive `(𝔤, K)`-submodules `N ⋖ N'` such that `N' / N` has
-infinitesimal character `χ`, a vector of `N'` outside `N`. Then the `(𝔤, K)`-submodules of `M`
-satisfy both chain conditions. Admissibility is not needed. -/
+centre, with annihilator of finite codimension in the centre. Suppose that for each `χ` a
+finite-dimensional subspace of `M` contains, for all consecutive `(𝔤, K)`-submodules `N ⋖ N'` such
+that `N' / N` has infinitesimal character `χ`, a vector of `N'` outside `N`. Then the `(𝔤,
+K)`-submodules of `M` satisfy both chain conditions. Admissibility is not needed. -/
 theorem wellFoundedLT_and_wellFoundedGT_of_finiteDimensional_quotient_ker_centralAction
     (hZ : ∀ (g : K) (z : Z) (v : V),
       M.ρ g (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ g v))
