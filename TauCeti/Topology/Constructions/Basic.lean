@@ -342,6 +342,14 @@ def ContinuousMap.mapPullbackSnd : C(f.Pullback p, f.Pullback q) :=
 @[simp] theorem ContinuousMap.coe_mapPullbackSnd_apply (x : f.Pullback p) :
     (ContinuousMap.mapPullbackSnd f g hg x).val = (x.val.1, g x.val.2) := (rfl)
 
+@[simp] theorem ContinuousMap.fst_mapPullbackSnd (x : f.Pullback p) :
+    (ContinuousMap.mapPullbackSnd f g hg x).fst = x.fst :=
+  (rfl)
+
+@[simp] theorem ContinuousMap.snd_mapPullbackSnd (x : f.Pullback p) :
+    (ContinuousMap.mapPullbackSnd f g hg x).snd = g x.snd :=
+  (rfl)
+
 @[simp] theorem ContinuousMap.pullbackFst_comp_mapPullbackSnd :
     (ContinuousMap.pullbackFst f q).comp (ContinuousMap.mapPullbackSnd f g hg) =
       ContinuousMap.pullbackFst f p := by

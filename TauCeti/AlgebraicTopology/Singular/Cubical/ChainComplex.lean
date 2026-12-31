@@ -33,6 +33,8 @@ a functor, with the normalization quotient a natural chain map onto the normaliz
 
 ## Main results
 
+* `TauCeti.homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap`: cubical homology is
+  functorial on continuous maps.
 * `TauCeti.isZero_normalizedCubicalChainComplex_obj_of_isEmpty`: the normalized cubical chains of
   an empty space vanish.
 * `TauCeti.isZero_normalizedCubicalChainComplex_homology_of_isEmpty`: and so does its normalized
@@ -157,6 +159,18 @@ theorem normalizedCubicalChainComplexXEquiv_map_f_apply {X Y : TopCat.{u}} (f : 
         (((normalizedCubicalChainComplex R).map f).f n x) =
       NormalizedCubicalChain.map R f.hom n (normalizedCubicalChainComplexXEquiv X n x) :=
   (rfl)
+
+/-- **Cubical homology is functorial on continuous maps**: the maps induced on cubical homology by
+`f` and `g` compose to the map induced by `g ∘ f`. -/
+@[reassoc]
+theorem homologyMap_normalizedCubicalChainComplex_map_comp_homologyMap {X Y Z : Type u}
+    [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z] (f : C(X, Y)) (g : C(Y, Z))
+    (n : ℕ) :
+    HomologicalComplex.homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom f)) n ≫
+        HomologicalComplex.homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom g)) n =
+      HomologicalComplex.homologyMap
+        ((normalizedCubicalChainComplex R).map (TopCat.ofHom (g.comp f))) n := by
+  rw [← HomologicalComplex.homologyMap_comp, ← Functor.map_comp, ← TopCat.ofHom_comp]
 
 /-- The terms of the normalized cubical chain complex are projective modules. -/
 instance (X : TopCat.{u}) (n : ℕ) :
