@@ -217,6 +217,7 @@ section Finite
 omit [Countable S]
 variable [Finite S]
 
+omit [Nonempty A] in
 /-- On a finite state space and for `γ < 1`, let policy iteration keep the current action at every
 state where it maximizes the one-step value of the current value. Then the policy no longer
 changes at step `k` once `|A|^|S| ≤ k + 1`: until it stops changing the values increase strictly,
@@ -226,18 +227,14 @@ theorem apply_succ_eq_of_card_pow_le (hπ : M.IsPolicyIteration γ π) (hγ : γ
       M.reward s (π k s) + γ * M.expect (M.value γ (ofDet (π k))) s (π k s)) →
         π (k + 1) s = π k s)
     {k : ℕ} (hk : Nat.card A ^ Nat.card S ≤ k + 1) : π (k + 1) = π k := by
-  -- Once a policy repeats, it is greedy for its own value, so the tie-breaking rule keeps it.
-  have hstep (j : ℕ) (hj : π (j + 1) = π j) : π (j + 2) = π (j + 1) := by
-    funext s
-    refine htie (j + 1) s fun a ↦ ?_
-    have h := (M.isGreedy_iff γ _ _).1 (hπ j) s a
-    rwa [← hj] at h
-  have hconst (j : ℕ) (hj : π (j + 1) = π j) (i : ℕ) (hji : j ≤ i) : π (i + 1) = π i := by
-    induction i, hji using Nat.le_induction with
-    | base => exact hj
-    | succ i _ ih => exact hstep i ih
   by_contra hne
-  have hne' (j : ℕ) (hj : j ≤ k) : π (j + 1) ≠ π j := fun h ↦ hne (hconst j h k hj)
+  obtain ⟨s₀, -⟩ := Function.ne_iff.1 hne
+  have : Nonempty A := ⟨π 0 s₀⟩
+  -- Once a policy repeats, it is optimal, so the tie-breaking rule keeps it from then on.
+  have hne' (j : ℕ) (hj : j ≤ k) : π (j + 1) ≠ π j := fun h ↦ by
+    have hopt := hπ.value_eq_optimalValue_of_apply_succ_eq hγ h
+    exact hne <| (M.eq_of_value_ofDet_eq_optimalValue hγ htie hopt (by omega)).trans
+      (M.eq_of_value_ofDet_eq_optimalValue hγ htie hopt hj).symm
   -- Before that, the values increase strictly, so the policies `π 0, …, π (k + 1)` are distinct.
   set V : ℕ → S → ℝ := fun i ↦ ⇑(M.value γ (ofDet (π i)))
   have hlt (j : ℕ) (hj : j ≤ k) : V j < V (j + 1) := by
