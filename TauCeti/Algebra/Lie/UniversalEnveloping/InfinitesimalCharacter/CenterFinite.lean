@@ -23,7 +23,8 @@ under the centre together span a finitely generated submodule. Negation preserve
 over every base ring. Over a Noetherian ring it is also stable under sums and differences and
 defines a Lie submodule, and a single ideal kills finitely many such vectors. The condition can then
 be tested on the images under finitely many homomorphisms that have no common kernel on the orbit of
-the vector under the centre.
+the vector under the centre. A linear map that intertwines the actions of two Lie algebras along an
+isomorphism preserves the condition (`IsCenterFinite.map_of_map_lie`).
 
 For automorphic forms this is a condition on one function at a time. The ideal
 may depend on the function. The result on intertwining the centre allows the
@@ -137,28 +138,37 @@ theorem sub [IsNoetherianRing R] (hm : IsCenterFinite R L m) (hn : IsCenterFinit
   rw [sub_eq_add_neg]
   exact hm.add hn.neg
 
+section ChangeOfLieAlgebra
+
+variable {L' N' : Type*} [LieRing L'] [LieAlgebra R L']
+  [AddCommGroup N'] [Module R N'] [LieRingModule L' N'] [LieModule R L' N']
+
 /-- A linear map carrying the central orbit onto the new central orbit preserves
-finiteness. This applies in particular to covariance under automorphisms of the centre. -/
-theorem map_of_intertwining (hm : IsCenterFinite R L m) (f : M →ₗ[R] N)
-    {σ : Z → Z} (hσ : Function.Surjective σ)
-    (hf : ∀ z, f (centralAction R L M z m) = centralAction R L N (σ z) (f m)) :
-    IsCenterFinite R L (f m) := by
+finiteness. The target may be a module over another Lie algebra. This applies in particular to
+covariance under automorphisms of the centre. -/
+theorem map_of_intertwining (hm : IsCenterFinite R L m) (f : M →ₗ[R] N')
+    {σ : Z → Subalgebra.center R (_root_.UniversalEnvelopingAlgebra R L')}
+    (hσ : Function.Surjective σ)
+    (hf : ∀ z, f (centralAction R L M z m) = centralAction R L' N' (σ z) (f m)) :
+    IsCenterFinite R L' (f m) := by
   rw [isCenterFinite_iff_fg_range] at hm ⊢
   convert hm.map f using 1
   apply SetLike.coe_injective
   rw [Submodule.map_coe, LinearMap.coe_range, LinearMap.coe_range, ← Set.range_comp]
-  rw [← hσ.range_comp ((centralAction R L N).toLinearMap.flip (f m))]
+  rw [← hσ.range_comp ((centralAction R L' N').toLinearMap.flip (f m))]
   apply congrArg Set.range
   funext z
   simp only [Function.comp_apply, LinearMap.flip_apply, AlgHom.toLinearMap_apply]
   exact (hf z).symm
 
-/-- A linear map intertwining the Lie actions along an automorphism `e` of the Lie algebra preserves
+/-- A linear map intertwining the Lie actions along an isomorphism `e` of Lie algebras preserves
 finiteness under the centre. For a group acting on a Lie module, `e` is the adjoint action. -/
-theorem map_of_map_lie (hm : IsCenterFinite R L m) (e : L ≃ₗ⁅R⁆ L) (f : M →ₗ[R] N)
-    (hf : ∀ x v, f ⁅x, v⁆ = ⁅e x, f v⁆) : IsCenterFinite R L (f m) :=
+theorem map_of_map_lie (hm : IsCenterFinite R L m) (e : L ≃ₗ⁅R⁆ L') (f : M →ₗ[R] N')
+    (hf : ∀ x v, f ⁅x, v⁆ = ⁅e x, f v⁆) : IsCenterFinite R L' (f m) :=
   hm.map_of_intertwining f (Subalgebra.centerCongr (mapEquiv R e)).surjective
     fun z ↦ map_centralAction_of_map_lie e f hf z m
+
+end ChangeOfLieAlgebra
 
 /-- If a finitely generated submodule `W` consists of vectors finite under the centre `Z`, then the
 submodule `Z W` is finitely generated. -/

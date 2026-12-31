@@ -43,6 +43,7 @@ So `f` is holomorphic exactly when `L Φ = 0`, and then the Casimir operator
 
 * `TauCeti.AdelicGL2.IsAdelicLift.lie_map_algebraMap_apply`: the derived action of real matrices.
 * `TauCeti.AdelicGL2.IsAdelicLift.lie_compactCartanH`: the weight equation.
+* `TauCeti.AdelicGL2.IsAdelicLift.lie_one`: the centre of `𝔤𝔩₂(ℂ)` acts by zero.
 * `TauCeti.AdelicGL2.IsAdelicLift.lie_compactCartanX`,
   `TauCeti.AdelicGL2.lie_compactCartanX_smoothAdelize`: the raising formula.
 * `TauCeti.AdelicGL2.IsAdelicLift.lie_compactCartanY`,
@@ -269,6 +270,14 @@ theorem IsAdelicLift.lie_compactCartanH : ⁅compactCartanH, Φ⁆ = (k : ℂ) �
     lie_rotation_apply h γ hg u, Subalgebra.coe_smul, Pi.smul_apply, smul_eq_mul,
     h.apply_mul γ hg u]
   linear_combination -((η u : ℂ) * k * unitarySlash k g f UpperHalfPlane.I) * I_sq
+
+/-- **The centre of `𝔤𝔩₂(ℂ)` kills an adelic lift**: the scalar matrices of positive real numbers
+act trivially on it, by the normalization of the slash operator. -/
+theorem IsAdelicLift.lie_one : ⁅(1 : Matrix (Fin 2) (Fin 2) ℂ), Φ⁆ = 0 := by
+  refine Subtype.ext (funext fun p ↦ ?_)
+  obtain ⟨x, rfl⟩ := glEquiv.surjective p
+  obtain ⟨γ, g, u, hg, rfl⟩ := exists_ofRat_mul_ofReal_mul_ofFinite_eq hJ hdet x
+  simpa using h.lie_map_algebraMap_apply 1 γ hg u
 
 /-- **The raising formula**: `U Φ` is the adelic lift in weight `k + 2` of `2i δ_k f`, for
 `U = (H + i (X + Y)) / 2`. -/

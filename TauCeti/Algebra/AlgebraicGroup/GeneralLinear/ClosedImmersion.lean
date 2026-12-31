@@ -23,6 +23,8 @@ regular comodule construction in `Comodule.exists_bialgHom_coordinateHopfAlgebra
 The point maps are injective and natural in the coefficient algebra. Over a topological ring
 they are embeddings for the point topology, with closed image if the ring is T1.
 
+The general linear group itself has the identity as closed immersion (`ClosedImmersion.id`).
+
 A closed immersion can be restricted along a further closed immersion
 (`ClosedImmersion.compSurjective`) and extended to a larger base ring
 (`ClosedImmersion.baseChange`). Neither operation changes the matrix of a point.
@@ -58,6 +60,15 @@ instance instNonemptyOfFiniteType {k H : Type*} [CommRing k] [IsDedekindDomain k
   obtain ⟨n, f, hf⟩ :=
     Comodule.exists_bialgHom_coordinateHopfAlgebra_surjective (k := k) (H := H)
   exact ⟨⟨n, f, hf⟩⟩
+
+/-- The identity of `GLₙ`, as a closed immersion into a general linear group. The definition is
+exposed because the type of its matrices depends on its dimension. -/
+@[expose, simps]
+def id (k : Type*) [CommRing k] (n : ℕ) :
+    ClosedImmersion k (coordinateHopfAlgebra k n) where
+  dim := n
+  coord := .id k _
+  surjective := Function.surjective_id
 
 section Constructions
 
