@@ -6,12 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.PositiveBaseChange
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient.Chevalley
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.HalfGrading
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization.Triangular
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Character
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient.Chevalley
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient.Spanning
 
 /-!
@@ -136,27 +135,6 @@ private theorem exists_positiveToForm_mul_torusToForm (w : List (ι × ℕ)) (t 
         ← mul_assoc, h, mul_assoc]
     · rw [List.map_cons, List.sum_cons, add_left_comm, add_comm, ← h₁' κ, ← h', add_comm]
 
-/-- The words in the `Eᵢ^(n)` are homogeneous. -/
-private theorem prod_map_positiveDividedE_mem_positiveGrading [DecidableEq X]
-    (w : List (ι × ℕ)) : (w.map fun p => positiveDividedE D R p.1 p.2).prod ∈
-      (positiveGrading D R).piece (w.map fun p => p.2 • D.root p.1).sum :=
-  SetLike.list_prod_map_mem_graded _ _ _ fun p _ => positiveDividedE_mem_positiveGrading p.1 p.2
-
-/-- An `R`-linear map from `U_R` is determined by its values on the products `x t y`, with `x` in
-the negative half, `t` in the torus and `y` a word in the `Eᵢ^(n)`. -/
-private theorem specialized_linearMap_ext_triangular {M : Type*} [AddCommMonoid M] [Module R M]
-    {f g : IntegralFormBaseChange D R →ₗ[R] M}
-    (h : ∀ (x : NegativeBaseChange D R) (t : TorusBaseChange D R) (w : List (ι × ℕ)),
-      f (negativeToForm D R R x * (torusToForm D R R t *
-          positiveToForm D R R (w.map fun p => positiveDividedE D R p.1 p.2).prod)) =
-        g (negativeToForm D R R x * (torusToForm D R R t *
-          positiveToForm D R R (w.map fun p => positiveDividedE D R p.1 p.2).prod))) : f = g := by
-  rw [← LinearMap.cancel_right (triangularMap_toForm_surjective D R)]
-  refine TensorProduct.ext (LinearMap.ext fun x => TensorProduct.ext (LinearMap.ext fun t => ?_))
-  refine LinearMap.ext_on_range
-    (Algebra.span_range_list_prod_eq_top (adjoin_range_positiveDividedE D R)) fun w => ?_
-  simpa using h x t w
-
 /-! ### The decomposition -/
 
 variable (D R)
@@ -230,22 +208,36 @@ private theorem integralFormWeightIdeal_le_ker_triangularCoordinates [DecidableE
   | add x y _ _ hx hy => intro u; rw [mul_add, map_add, hx, hy, add_zero]
   | smul a x _ hx => intro u; rw [smul_eq_mul, ← mul_assoc, hx]
 
+/-- The left inverse of `x ⊗ y ↦ x y 1_μ`: the map that `triangularCoordinates` induces on
+`U_R 1_μ`. -/
+private noncomputable def weightQuotientCoordinates [DecidableEq X] (μ : X) :
+    WeightQuotient D R μ →ₗ[R] NegativeBaseChange D R ⊗[R] PositiveBaseChange D R :=
+  Submodule.liftQ (R₂ := R) (M₂ := NegativeBaseChange D R ⊗[R] PositiveBaseChange D R) _
+      (triangularCoordinates D R μ) (integralFormWeightIdeal_le_ker_triangularCoordinates D R μ) ∘ₗ
+    (Submodule.Quotient.restrictScalarsEquiv R (integralFormWeightIdeal D R μ)).symm.toLinearMap
+
+private theorem weightQuotientCoordinates_mk [DecidableEq X] (μ : X)
+    (u : IntegralFormBaseChange D R) : weightQuotientCoordinates D R μ (Submodule.Quotient.mk u) =
+      triangularCoordinates D R μ u := by
+  rw [weightQuotientCoordinates, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.liftQ_apply]
+
+private theorem weightQuotientCoordinates_comp_weightQuotientTriangularMap [DecidableEq X] (μ : X) :
+    weightQuotientCoordinates D R μ ∘ₗ weightQuotientTriangularMap D R μ = LinearMap.id := by
+  refine TensorProduct.ext (LinearMap.ext fun x => LinearMap.ext_on_range
+    (Algebra.span_range_list_prod_eq_top (adjoin_range_positiveDividedE D R)) fun w => ?_)
+  have h := triangularCoordinates_apply D R μ x 1 w
+  simp only [map_one, one_mul, one_smul] at h
+  -- The goal, on pure tensors.
+  change weightQuotientCoordinates D R μ (weightQuotientTriangularMap D R μ (x ⊗ₜ _)) = x ⊗ₜ _
+  rw [weightQuotientTriangularMap_tmul, weightQuotientCoordinates_mk, h]
+
 /-- `x ⊗ y ↦ x y 1_μ` is injective when `U_A⁺` is flat over `A = ℤ[v, v⁻¹]`. -/
 theorem weightQuotientTriangularMap_injective (μ : X) :
     Function.Injective (weightQuotientTriangularMap D R μ) := by
   classical
-  let m := LinearMap.mul' R (IntegralFormBaseChange D R) ∘ₗ
-    TensorProduct.map (negativeToForm D R R).toLinearMap (positiveToForm D R R).toLinearMap
-  have hm : triangularCoordinates D R μ ∘ₗ m = LinearMap.id := by
-    refine TensorProduct.ext (LinearMap.ext fun x => LinearMap.ext_on_range
-      (Algebra.span_range_list_prod_eq_top (adjoin_range_positiveDividedE D R)) fun w => ?_)
-    have h := triangularCoordinates_apply D R μ x 1 w
-    simp only [map_one, one_mul, one_smul] at h
-    exact h
-  refine (injective_iff_map_eq_zero _).2 fun z hz => ?_
-  have h : m z ∈ integralFormWeightIdeal D R μ := (Submodule.Quotient.mk_eq_zero _).1 hz
-  rw [← LinearMap.id_apply (R := R) z, ← hm]
-  exact integralFormWeightIdeal_le_ker_triangularCoordinates D R μ h
+  exact LinearMap.injective_of_comp_eq_id _ _
+    (weightQuotientCoordinates_comp_weightQuotientTriangularMap D R μ)
 
 /-- `x ⊗ y ↦ x y 1_μ` is bijective when `U_A⁺` is flat over `A = ℤ[v, v⁻¹]`. -/
 theorem weightQuotientTriangularMap_bijective (μ : X) :
@@ -259,6 +251,20 @@ noncomputable def weightQuotientTriangularEquiv (μ : X) :
     NegativeBaseChange D R ⊗[R] PositiveBaseChange D R ≃ₗ[R] WeightQuotient D R μ :=
   .ofBijective _ (weightQuotientTriangularMap_bijective D R μ)
 
+/-- The linear map underlying `weightQuotientTriangularEquiv` is `x ⊗ y ↦ x y 1_μ`. -/
+@[simp]
+theorem weightQuotientTriangularEquiv_toLinearMap (μ : X) :
+    (weightQuotientTriangularEquiv D R μ).toLinearMap = weightQuotientTriangularMap D R μ :=
+  LinearMap.ext fun z => by
+    rw [LinearEquiv.coe_toLinearMap, weightQuotientTriangularEquiv, LinearEquiv.ofBijective_apply]
+
+/-- The coordinates of `1_μ` are `1 ⊗ 1`. -/
+@[simp]
+theorem weightQuotientTriangularEquiv_symm_weightGenerator (μ : X) :
+    (weightQuotientTriangularEquiv D R μ).symm (weightGenerator D R μ) = 1 ⊗ₜ 1 := by
+  rw [LinearEquiv.symm_apply_eq, weightQuotientTriangularEquiv, LinearEquiv.ofBijective_apply,
+    weightQuotientTriangularMap_tmul, map_one, map_one, mul_one, weightGenerator_def]
+
 variable {D R}
 
 @[simp]
@@ -270,7 +276,7 @@ theorem weightQuotientTriangularEquiv_tmul (μ : X) (x : NegativeBaseChange D R)
 
 /-- The triangular coordinates of `x y 1_μ` are `x ⊗ y`. -/
 @[simp]
-theorem weightQuotientTriangularEquiv_symm_mk (μ : X) (x : NegativeBaseChange D R)
+theorem weightQuotientTriangularEquiv_symm_mk_mul (μ : X) (x : NegativeBaseChange D R)
     (y : PositiveBaseChange D R) : (weightQuotientTriangularEquiv D R μ).symm
       (Submodule.Quotient.mk (negativeToForm D R R x * positiveToForm D R R y)) = x ⊗ₜ y := by
   rw [LinearEquiv.symm_apply_eq, weightQuotientTriangularEquiv_tmul]
@@ -294,7 +300,7 @@ theorem weightQuotientOppositeTriangularMap_tmul (μ : X) (y : PositiveBaseChang
   simp [weightQuotientOppositeTriangularMap]
 
 /-- The Chevalley involution carries `x ⊗ y ↦ x y 1_(-μ)` to `y ⊗ x ↦ y x 1_μ`. -/
-private theorem weightQuotientOppositeTriangularMap_eq (μ : X) :
+theorem weightQuotientOppositeTriangularMap_eq (μ : X) :
     weightQuotientOppositeTriangularMap D R μ =
       (weightQuotientChevalleyEquiv D R μ).symm.toLinearMap ∘ₗ
         weightQuotientTriangularMap D R (-μ) ∘ₗ
@@ -337,6 +343,23 @@ noncomputable def weightQuotientOppositeTriangularEquiv (μ : X) :
     PositiveBaseChange D R ⊗[R] NegativeBaseChange D R ≃ₗ[R] WeightQuotient D R μ :=
   .ofBijective _ (weightQuotientOppositeTriangularMap_bijective D R μ)
 
+/-- The linear map underlying `weightQuotientOppositeTriangularEquiv` is `y ⊗ x ↦ y x 1_μ`. -/
+@[simp]
+theorem weightQuotientOppositeTriangularEquiv_toLinearMap (μ : X) :
+    (weightQuotientOppositeTriangularEquiv D R μ).toLinearMap =
+      weightQuotientOppositeTriangularMap D R μ :=
+  LinearMap.ext fun z => by
+    rw [LinearEquiv.coe_toLinearMap, weightQuotientOppositeTriangularEquiv,
+      LinearEquiv.ofBijective_apply]
+
+/-- The coordinates of `1_μ` are `1 ⊗ 1`. -/
+@[simp]
+theorem weightQuotientOppositeTriangularEquiv_symm_weightGenerator (μ : X) :
+    (weightQuotientOppositeTriangularEquiv D R μ).symm (weightGenerator D R μ) = 1 ⊗ₜ 1 := by
+  rw [LinearEquiv.symm_apply_eq, weightQuotientOppositeTriangularEquiv,
+    LinearEquiv.ofBijective_apply, weightQuotientOppositeTriangularMap_tmul, map_one, map_one,
+    mul_one, weightGenerator_def]
+
 variable {D R}
 
 @[simp]
@@ -348,7 +371,7 @@ theorem weightQuotientOppositeTriangularEquiv_tmul (μ : X) (y : PositiveBaseCha
 
 /-- The coordinates of `y x 1_μ` in the opposite order are `y ⊗ x`. -/
 @[simp]
-theorem weightQuotientOppositeTriangularEquiv_symm_mk (μ : X) (y : PositiveBaseChange D R)
+theorem weightQuotientOppositeTriangularEquiv_symm_mk_mul (μ : X) (y : PositiveBaseChange D R)
     (x : NegativeBaseChange D R) : (weightQuotientOppositeTriangularEquiv D R μ).symm
       (Submodule.Quotient.mk (positiveToForm D R R y * negativeToForm D R R x)) = y ⊗ₜ x := by
   rw [LinearEquiv.symm_apply_eq, weightQuotientOppositeTriangularEquiv_tmul]

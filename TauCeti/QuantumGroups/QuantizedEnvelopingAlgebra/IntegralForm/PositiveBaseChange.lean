@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Chevalley
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.NegativeBaseChange
 
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
@@ -34,6 +35,9 @@ on `R ⊗ U_A⁻`.
   `R ⊗ U_A⁺`.
 * `TauCeti.QuantizedEnvelopingAlgebra.positive_algHom_ext`: homomorphisms from `R ⊗ U_A⁺` are
   determined by the images of the `Eᵢ^(n)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.specializedChevalleyInvolution_positiveToForm`,
+  `TauCeti.QuantizedEnvelopingAlgebra.specializedChevalleyInvolution_negativeToForm`: the maps from
+  the two halves to `S ⊗ U_A` commute with the Chevalley involutions.
 * `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_positive_algHom_iff`: there is a unique
   homomorphism from `R ⊗ U_A⁺` with given values on the `Eᵢ^(n)` exactly when there is a unique
   homomorphism from `R ⊗ U_A⁻` with these values on the `Fᵢ^(n)`.
@@ -151,6 +155,34 @@ theorem positive_algHom_ext {B : Type*} [Semiring B] [Algebra R B]
     (h : ∀ i n, f (positiveDividedE D R i n) = g (positiveDividedE D R i n)) : f = g :=
   AlgHom.ext_of_adjoin_eq_top (adjoin_range_positiveDividedE D R)
     (by rintro _ ⟨p, rfl⟩; exact h _ _)
+
+section Involution
+
+variable (S : Type*) [CommRing S] [Algebra ℤ[T;T⁻¹] S] [Algebra R S] [IsScalarTower ℤ[T;T⁻¹] R S]
+
+/-- On the image of `R ⊗ U_A⁺` the Chevalley involution of `S ⊗ U_A` is given by the isomorphism
+`R ⊗ U_A⁺ ≃ R ⊗ U_A⁻`, for an `R`-algebra `S`. -/
+@[simp]
+theorem specializedChevalleyInvolution_positiveToForm (y : PositiveBaseChange D R) :
+    specializedChevalleyInvolution D S (positiveToForm D R S y) =
+      negativeToForm D R S (positiveEquivNegative D R y) := by
+  have h : ((specializedChevalleyInvolution D S).toAlgHom.restrictScalars R).comp
+      (positiveToForm D R S) =
+        (negativeToForm D R S).comp (positiveEquivNegative D R).toAlgHom :=
+    positive_algHom_ext fun i n => by simp
+  exact DFunLike.congr_fun h y
+
+/-- On the image of `R ⊗ U_A⁻` the Chevalley involution of `S ⊗ U_A` is given by the inverse of the
+isomorphism `R ⊗ U_A⁺ ≃ R ⊗ U_A⁻`, for an `R`-algebra `S`. -/
+@[simp]
+theorem specializedChevalleyInvolution_negativeToForm (x : NegativeBaseChange D R) :
+    specializedChevalleyInvolution D S (negativeToForm D R S x) =
+      positiveToForm D R S ((positiveEquivNegative D R).symm x) := by
+  obtain ⟨y, rfl⟩ := (positiveEquivNegative D R).surjective x
+  rw [← specializedChevalleyInvolution_positiveToForm, AlgEquiv.symm_apply_apply,
+    specializedChevalleyInvolution_specializedChevalleyInvolution]
+
+end Involution
 
 /-- There is a unique homomorphism from `R ⊗ U_A⁺` with given values on the `Eᵢ^(n)` exactly when
 there is a unique homomorphism from `R ⊗ U_A⁻` with these values on the `Fᵢ^(n)`. -/

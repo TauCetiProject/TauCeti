@@ -6,16 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Chevalley
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.PositiveBaseChange
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient
 
 /-!
 # The Chevalley involution and the modules `U_R 1_μ`
 
 Let `R` be a commutative `ℤ[v, v⁻¹]`-algebra and `U_R` the specialization of Lusztig's integral
-form. The Chevalley involution of `U_R` exchanges the images of `R ⊗ U_A⁺` and `R ⊗ U_A⁻`, and it
-maps the left ideal of the weight `μ` onto the left ideal of `-μ`. So it induces an isomorphism of
-`R`-modules `U_R 1_μ ≃ U_R 1_(-μ)`.
+form. The Chevalley involution of `U_R` maps the left ideal of the weight `μ` onto the left ideal of
+`-μ`. So it induces an isomorphism of `R`-modules `U_R 1_μ ≃ U_R 1_(-μ)`.
 
 ## Main definitions
 
@@ -24,11 +22,10 @@ maps the left ideal of the weight `μ` onto the left ideal of `-μ`. So it induc
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.specializedChevalleyInvolution_positiveToForm`,
-  `TauCeti.QuantizedEnvelopingAlgebra.specializedChevalleyInvolution_negativeToForm`: the Chevalley
-  involution of `U_R` restricts to the isomorphism `R ⊗ U_A⁺ ≃ R ⊗ U_A⁻`.
 * `TauCeti.QuantizedEnvelopingAlgebra.map_specializedChevalleyInvolution_integralFormWeightIdeal`:
   the image of the left ideal of `μ` is the left ideal of `-μ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.weightQuotientChevalleyEquiv_smul`: the isomorphism is
+  semilinear for the Chevalley involution of `U_R`.
 
 ## References
 
@@ -43,31 +40,6 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι]
   {D : CartanDatum ι X Y} {R : Type*} [CommRing R] [Algebra ℤ[T;T⁻¹] R]
-
-/-! ### The two halves -/
-
-/-- On the image of `R ⊗ U_A⁺` the Chevalley involution of `U_R` is the isomorphism
-`R ⊗ U_A⁺ ≃ R ⊗ U_A⁻`. -/
-@[simp]
-theorem specializedChevalleyInvolution_positiveToForm (y : PositiveBaseChange D R) :
-    specializedChevalleyInvolution D R (positiveToForm D R R y) =
-      negativeToForm D R R (positiveEquivNegative D R y) := by
-  have h : (specializedChevalleyInvolution D R).toAlgHom.comp (positiveToForm D R R) =
-      (negativeToForm D R R).comp (positiveEquivNegative D R).toAlgHom :=
-    positive_algHom_ext fun i n => by simp
-  exact DFunLike.congr_fun h y
-
-/-- On the image of `R ⊗ U_A⁻` the Chevalley involution of `U_R` is the inverse of the isomorphism
-`R ⊗ U_A⁺ ≃ R ⊗ U_A⁻`. -/
-@[simp]
-theorem specializedChevalleyInvolution_negativeToForm (x : NegativeBaseChange D R) :
-    specializedChevalleyInvolution D R (negativeToForm D R R x) =
-      positiveToForm D R R ((positiveEquivNegative D R).symm x) := by
-  obtain ⟨y, rfl⟩ := (positiveEquivNegative D R).surjective x
-  rw [← specializedChevalleyInvolution_positiveToForm, AlgEquiv.symm_apply_apply,
-    specializedChevalleyInvolution_specializedChevalleyInvolution]
-
-/-! ### The modules `U_R 1_μ` -/
 
 variable (D R)
 
@@ -84,17 +56,32 @@ private theorem integralFormWeightIdeal_le_comap (μ : X) :
       AlgEquiv.commutes, specializedChevalleyInvolution_specializedToralBinomial, map_neg,
       LinearMap.neg_apply, neg_neg]⟩)
 
+variable {D R} in
+/-- The Chevalley involution maps `u` into the left ideal of `-μ` if and only if `u` lies in the
+left ideal of `μ`. -/
+@[simp]
+theorem specializedChevalleyInvolution_mem_integralFormWeightIdeal_neg {μ : X}
+    {u : IntegralFormBaseChange D R} :
+    specializedChevalleyInvolution D R u ∈ integralFormWeightIdeal D R (-μ) ↔
+      u ∈ integralFormWeightIdeal D R μ := by
+  refine ⟨fun hu => ?_, fun hu => Ideal.mem_comap.1 (integralFormWeightIdeal_le_comap D R μ hu)⟩
+  have h := Ideal.mem_comap.1 (integralFormWeightIdeal_le_comap D R (-μ) hu)
+  rwa [neg_neg, RingHom.coe_coe, specializedChevalleyInvolution_specializedChevalleyInvolution] at h
+
 /-- The Chevalley involution maps the left ideal of `μ` onto the left ideal of `-μ`. -/
 theorem map_specializedChevalleyInvolution_integralFormWeightIdeal (μ : X) :
     ((integralFormWeightIdeal D R μ).restrictScalars R).map
         (specializedChevalleyInvolution D R).toLinearEquiv.toLinearMap =
       (integralFormWeightIdeal D R (-μ)).restrictScalars R := by
-  refine le_antisymm (Submodule.map_le_iff_le_comap.2 (integralFormWeightIdeal_le_comap D R μ))
-    fun u hu => ⟨specializedChevalleyInvolution D R u, ?_,
-      specializedChevalleyInvolution_specializedChevalleyInvolution u⟩
-  have h := integralFormWeightIdeal_le_comap D R (-μ) hu
-  rw [neg_neg] at h
-  exact h
+  ext u
+  simp only [Submodule.mem_map, Submodule.restrictScalars_mem, LinearEquiv.coe_toLinearMap,
+    AlgEquiv.toLinearEquiv_apply]
+  refine ⟨?_, fun hu => ⟨specializedChevalleyInvolution D R u, ?_,
+    specializedChevalleyInvolution_specializedChevalleyInvolution u⟩⟩
+  · rintro ⟨w, hw, rfl⟩
+    exact specializedChevalleyInvolution_mem_integralFormWeightIdeal_neg.2 hw
+  · rwa [← specializedChevalleyInvolution_mem_integralFormWeightIdeal_neg,
+      specializedChevalleyInvolution_specializedChevalleyInvolution]
 
 /-- The isomorphism of `R`-modules `U_R 1_μ ≃ U_R 1_(-μ)` induced by the Chevalley involution. -/
 noncomputable def weightQuotientChevalleyEquiv (μ : X) :
@@ -125,6 +112,14 @@ theorem weightQuotientChevalleyEquiv_weightGenerator (μ : X) :
     weightQuotientChevalleyEquiv D R μ (weightGenerator D R μ) = weightGenerator D R (-μ) := by
   rw [weightGenerator_def, weightQuotientChevalleyEquiv_mk, map_one, weightGenerator_def]
 
+variable (D R) in
+/-- The inverse of the isomorphism `U_R 1_μ ≃ U_R 1_(-μ)` maps `1_(-μ)` to `1_μ`. -/
+@[simp]
+theorem weightQuotientChevalleyEquiv_symm_weightGenerator (μ : X) :
+    (weightQuotientChevalleyEquiv D R μ).symm (weightGenerator D R (-μ)) =
+      weightGenerator D R μ := by
+  rw [LinearEquiv.symm_apply_eq, weightQuotientChevalleyEquiv_weightGenerator]
+
 /-- The isomorphism `U_R 1_μ ≃ U_R 1_(-μ)` is semilinear for the Chevalley involution of `U_R`. -/
 @[simp]
 theorem weightQuotientChevalleyEquiv_smul (μ : X) (u : IntegralFormBaseChange D R)
@@ -134,5 +129,14 @@ theorem weightQuotientChevalleyEquiv_smul (μ : X) (u : IntegralFormBaseChange D
   rw [← Submodule.Quotient.mk_smul, weightQuotientChevalleyEquiv_mk,
     weightQuotientChevalleyEquiv_mk, ← Submodule.Quotient.mk_smul, smul_eq_mul, smul_eq_mul,
     map_mul]
+
+/-- The inverse of the isomorphism `U_R 1_μ ≃ U_R 1_(-μ)` is semilinear for the Chevalley involution
+of `U_R`. -/
+@[simp]
+theorem weightQuotientChevalleyEquiv_symm_smul (μ : X) (u : IntegralFormBaseChange D R)
+    (z : WeightQuotient D R (-μ)) : (weightQuotientChevalleyEquiv D R μ).symm (u • z) =
+      specializedChevalleyInvolution D R u • (weightQuotientChevalleyEquiv D R μ).symm z := by
+  rw [LinearEquiv.symm_apply_eq, weightQuotientChevalleyEquiv_smul,
+    specializedChevalleyInvolution_specializedChevalleyInvolution, LinearEquiv.apply_symm_apply]
 
 end TauCeti.QuantizedEnvelopingAlgebra
