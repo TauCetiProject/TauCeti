@@ -331,13 +331,15 @@ private theorem ExtendsOver.union {Z W U₁ U₂ : Set (G ⧸ H)} {s : H.invCose
     (h₁ : ExtendsOver σ s W U₁) (h₂ : ExtendsOver σ s W U₂) : ExtendsOver σ s W (U₁ ∪ U₂) := by
   obtain ⟨hU₁, hU₁W, f₁, hf₁, hfU₁, hfs₁⟩ := h₁
   obtain ⟨hU₂, hU₂W, f₂, hf₂, hfU₂, hfs₂⟩ := h₂
-  obtain ⟨f₃, hf₃, hf₃'⟩ := exists_mem_compactInduction_indicator hf₂ hU₁.compl
+  let f₃ := σ.compactInductionIndicator hU₁.compl ⟨f₂, hf₂⟩
+  have hf₃' (x : G) : f₃.val.val x = (H.invCosetPreimage U₁ᶜ).indicator f₂.val x :=
+    compactInductionIndicator_apply _ _ x
   have h₁ {x : G} (hx : x ∉ H.invCosetPreimage U₁) : f₁.val x = 0 :=
     coindV_apply_eq_zero_of_coindSupport_subset hfU₁ (mt mem_invCosetPreimage.2 hx)
   have h₂ {x : G} (hx : x ∉ H.invCosetPreimage U₂) : f₂.val x = 0 :=
     coindV_apply_eq_zero_of_coindSupport_subset hfU₂ (mt mem_invCosetPreimage.2 hx)
-  refine ⟨hU₁.union hU₂, union_subset hU₁W hU₂W, f₁ + f₃,
-    σ.compactInduction.toSubmodule.add_mem hf₁ hf₃, ?_, fun x hx ↦ ?_⟩
+  refine ⟨hU₁.union hU₂, union_subset hU₁W hU₂W, f₁ + f₃.val,
+    σ.compactInduction.toSubmodule.add_mem hf₁ f₃.property, ?_, fun x hx ↦ ?_⟩
   · rw [coindSupport_def]
     rintro _ ⟨x, hx, rfl⟩
     by_contra hxU

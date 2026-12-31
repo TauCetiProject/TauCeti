@@ -235,9 +235,7 @@ def infTrace {N H : Subgroup G} (U : CompactOpenSubgroup N)
     (hH : IsClosed (H.subgroupOf N : Set N)) :
     CompactOpenSubgroup (H ⊓ N : Subgroup G) :=
   have h : IsClosedEmbedding (Subgroup.inclusion (inf_le_right : H ⊓ N ≤ N)) :=
-    ⟨.inclusion inf_le_right, by
-      rw [← MonoidHom.coe_range, Subgroup.inclusion_range, Subgroup.inf_subgroupOf_right]
-      exact hH⟩
+    .inclusion inf_le_right (by rwa [← Subgroup.inf_subgroupOf_right] at hH)
   U.comap (Subgroup.inclusion inf_le_right) h.isProperMap
 
 @[to_additive (attr := simp)]

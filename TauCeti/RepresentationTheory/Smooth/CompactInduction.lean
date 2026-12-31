@@ -270,53 +270,48 @@ theorem mem_compactInduction_iff_isLocallyConstant {f : σ.coindV H.subtype} :
     ⟨isLocallyConstant_coindV_of_mem_smoothVectors, fun hf ↦
       mem_smoothVectors_of_isLocallyConstant hf hc⟩
 
-/-- A vector of compact induction may be cut off along a clopen subset of the coset space. -/
-theorem exists_mem_compactInduction_indicator {f : σ.coindV H.subtype}
+/-- Let `f` be a vector of compact induction. The function that is `f` on the preimage of a clopen
+subset `U` of the coset space and zero elsewhere is a vector of compact induction, and its support
+is the part of the support of `f` in `U`. -/
+private theorem indicator_mem_compactInduction {f : σ.coindV H.subtype}
     (hf : f ∈ σ.compactInduction) {U : Set (G ⧸ H)} (hU : IsClopen U) :
-    ∃ f' ∈ σ.compactInduction, ∀ x : G,
-      f'.val x = (H.invCosetPreimage U).indicator f.val x := by
+    ∃ h : (H.invCosetPreimage U).indicator f.val ∈ σ.coindV H.subtype,
+      ⟨_, h⟩ ∈ σ.compactInduction ∧
+        coindSupport (⟨_, h⟩ : σ.coindV H.subtype) = coindSupport f ∩ U := by
   have hU' : IsClopen (H.invCosetPreimage U) :=
     H.invCosetPreimage_def U ▸ hU.preimage QuotientGroup.isOpenQuotientMap_mk_inv.continuous
-  let F : σ.coindV H.subtype := ⟨(H.invCosetPreimage U).indicator f.val, mem_coindV.2 fun h x ↦ by
-    by_cases hx : x ∈ H.invCosetPreimage U
+  refine ⟨mem_coindV.2 fun h x ↦ ?_, ?_⟩
+  · by_cases hx : x ∈ H.invCosetPreimage U
     · have hhx := (H.mul_mem_invCosetPreimage_left_iff h).2 hx
       rw [Subgroup.subtype_apply, indicator_of_mem hhx, indicator_of_mem hx]
       exact f.property h x
     · have hhx := mt (H.mul_mem_invCosetPreimage_left_iff h).1 hx
-      rw [Subgroup.subtype_apply, indicator_of_notMem hhx, indicator_of_notMem hx, map_zero]⟩
-  obtain ⟨hfl, hfc⟩ := mem_compactInduction_iff_isLocallyConstant.1 hf
-  have hF : IsLocallyConstant F.val :=
-    ((⟨f.val, hfl⟩ : LocallyConstant G V).indicator hU').isLocallyConstant
-  refine ⟨F, mem_compactInduction_iff_isLocallyConstant.2 ⟨hF, ?_⟩, fun _ ↦ rfl⟩
-  have hs : coindSupport F = U ∩ coindSupport f := by
+      rw [Subgroup.subtype_apply, indicator_of_notMem hhx, indicator_of_notMem hx, map_zero]
+  · obtain ⟨hfl, hfc⟩ := mem_compactInduction_iff_isLocallyConstant.1 hf
+    -- the description of the support also shows that it is compact
+    refine (and_iff_right_of_imp fun hs ↦ mem_compactInduction_iff_isLocallyConstant.2
+      ⟨((⟨f.val, hfl⟩ : LocallyConstant G V).indicator hU').isLocallyConstant,
+        hs ▸ hfc.inter_right hU.isClosed⟩).2 ?_
     rw [coindSupport_def, support_indicator, H.invCosetPreimage_def, image_preimage_inter,
-      coindSupport_def]
-  exact hs ▸ hfc.inter_left hU.isClosed
+      inter_comm, coindSupport_def]
 
 variable (σ) in
 /-- **Cutting off** the vectors of compact induction along a clopen subset `U` of the coset space,
 as a linear map: a function `f` is replaced by zero outside the preimage of `U`. -/
 noncomputable def compactInductionIndicator {U : Set (G ⧸ H)} (hU : IsClopen U) :
     σ.compactInduction.toSubmodule →ₗ[A] σ.compactInduction.toSubmodule where
-  toFun f := ⟨(exists_mem_compactInduction_indicator f.property hU).choose,
-    (exists_mem_compactInduction_indicator f.property hU).choose_spec.1⟩
-  map_add' f f' := Subtype.ext <| Subtype.ext <| funext fun x ↦ by
-    have key (f : σ.compactInduction.toSubmodule) :=
-      (exists_mem_compactInduction_indicator f.property hU).choose_spec.2 x
-    refine (key (f + f')).trans <| .trans ?_ (congrArg₂ (· + ·) (key f) (key f')).symm
-    exact congrFun (indicator_add _ f.val.val f'.val.val) x
-  map_smul' a f := Subtype.ext <| Subtype.ext <| funext fun x ↦ by
-    have key (f : σ.compactInduction.toSubmodule) :=
-      (exists_mem_compactInduction_indicator f.property hU).choose_spec.2 x
-    refine (key (a • f)).trans <| .trans ?_ (congrArg (a • ·) (key f)).symm
-    exact indicator_const_smul_apply _ a f.val.val x
+  toFun f := ⟨⟨(H.invCosetPreimage U).indicator f.val.val,
+    (indicator_mem_compactInduction f.property hU).fst⟩,
+      (indicator_mem_compactInduction f.property hU).snd.1⟩
+  map_add' f f' := Subtype.ext <| Subtype.ext <| indicator_add _ f.val.val f'.val.val
+  map_smul' a f := Subtype.ext <| Subtype.ext <| indicator_const_smul _ a f.val.val
 
 /-- The cut-off of `f` along `U` is `f` on the preimage of `U` and zero elsewhere. -/
 theorem compactInductionIndicator_apply {U : Set (G ⧸ H)} (hU : IsClopen U)
     (f : σ.compactInduction.toSubmodule) (x : G) :
     (σ.compactInductionIndicator hU f).val.val x =
       (H.invCosetPreimage U).indicator f.val.val x :=
-  (exists_mem_compactInduction_indicator f.property hU).choose_spec.2 x
+  (rfl)
 
 /-- The cut-off of `f` along `U` agrees with `f` on the preimage of `U`. -/
 @[simp]
@@ -338,9 +333,8 @@ theorem compactInductionIndicator_apply_of_notMem {U : Set (G ⧸ H)} (hU : IsCl
 @[simp]
 theorem coindSupport_compactInductionIndicator {U : Set (G ⧸ H)} (hU : IsClopen U)
     (f : σ.compactInduction.toSubmodule) :
-    coindSupport (σ.compactInductionIndicator hU f).val = coindSupport f.val ∩ U := by
-  rw [coindSupport_def, funext (compactInductionIndicator_apply hU f), support_indicator,
-    H.invCosetPreimage_def, image_preimage_inter, inter_comm, coindSupport_def]
+    coindSupport (σ.compactInductionIndicator hU f).val = coindSupport f.val ∩ U :=
+  (indicator_mem_compactInduction f.property hU).snd.2
 
 /-- Cutting off along a set containing the support does nothing. -/
 theorem compactInductionIndicator_eq_self {U : Set (G ⧸ H)} (hU : IsClopen U)

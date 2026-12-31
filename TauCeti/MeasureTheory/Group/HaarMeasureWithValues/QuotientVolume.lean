@@ -226,8 +226,15 @@ def relConjModulus : P →* Aˣ :=
   conjModulus A hPN U₀.isCompact h₀ *
     (conjModulus A hPM (U₀.infTrace hH).isCompact (h₀.infTrace hH))⁻¹
 
+/-- The value of the relative conjugation modulus at `p`, for the subgroup `U₀` that normalises the
+measures and its trace on `H ∩ N`. -/
+theorem relConjModulus_apply (p : P) : relConjModulus hPN hPM hH h₀ p =
+    conjModulus A hPN U₀.isCompact h₀ p *
+      (conjModulus A hPM (U₀.infTrace hH).isCompact (h₀.infTrace hH) p)⁻¹ :=
+  (rfl)
+
 /-- The relative conjugation modulus is the quotient of the moduli of conjugation on `N` and on
-`H ∩ N`. -/
+`H ∩ N`, each computed with any compact open subgroup of invertible pro-order. -/
 theorem relConjModulus_eq {U₁ : OpenSubgroup N}
     (hU₁ : IsCompact (U₁ : Set N)) (h₁ : HasUnitProOrder A U₁)
     {U₂ : OpenSubgroup (H ⊓ N : Subgroup G)} (hU₂ : IsCompact (U₂ : Set (H ⊓ N : Subgroup G)))
@@ -266,8 +273,7 @@ theorem quotientVolume_normalizerConj_smul (p : P) {U : CompactOpenSubgroup N}
   have hrel : (relConjModulus hPN hPM hH h₀ p : A) *
       conjModulus A hPM (U₀.infTrace hH).isCompact (h₀.infTrace hH) p =
         conjModulus A hPN U₀.isCompact h₀ p := by
-    rw [← Units.val_mul, relConjModulus, _root_.mul_apply, _root_.inv_apply,
-      inv_mul_cancel_right]
+    rw [← Units.val_mul, relConjModulus_apply, inv_mul_cancel_right]
   refine (isUnit_normalized_infTrace hH h₀ hU').mul_right_cancel ?_
   calc quotientVolume hH h₀ hU' * ν _ = _ := quotientVolume_mul_normalized_infTrace hH h₀ hU'
     _ = _ := hμ
@@ -279,8 +285,8 @@ theorem quotientVolume_normalizerConj_smul (p : P) {U : CompactOpenSubgroup N}
 open subgroup `U` of `N`. The pro-order of `U` need not be invertible. -/
 theorem relConjModulus_apply_eq_one_of_mem {U : CompactOpenSubgroup N} {p : P} (hp : (p : G) ∈ N)
     (hpU : ⟨p, hp⟩ ∈ U) : relConjModulus hPN hPM hH h₀ p = 1 := by
-  rw [relConjModulus, _root_.mul_apply, _root_.inv_apply,
-    conjModulus_apply_eq_one_of_mem _ U₀.isCompact h₀ hp hpU, one_mul, inv_eq_one]
+  rw [relConjModulus_apply, conjModulus_apply_eq_one_of_mem _ U₀.isCompact h₀ hp hpU, one_mul,
+    inv_eq_one]
   -- `p` normalizes `U` and `H ∩ N`, hence the trace of `U`
   have hU : N.normalizerConj (Subgroup.inclusion hPN p) • U = U :=
     (congrArg (· • U) (N.normalizerConj_eq_conj (g := Subgroup.inclusion hPN p) hp)).trans
