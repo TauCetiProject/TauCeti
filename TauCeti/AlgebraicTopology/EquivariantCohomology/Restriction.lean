@@ -15,7 +15,7 @@ import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.Associated.Map
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
 import TauCeti.AlgebraicTopology.Cohomology.TorusBorel.BettiNumber
 import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
-import TauCeti.Topology.FiberBundle.Associated.TrivialAction
+import TauCeti.AlgebraicTopology.Singular.BettiNumber.Prod
 
 /-!
 # Restriction in the equivariant cohomology of formal torus spaces
@@ -38,7 +38,8 @@ cohomology of the base. The Leray–Hirsch theorem is applied at a finite stage 
 construction, whose base is compact.
 
 The Betti numbers of an equivariantly formal `A` are those of `BT × A`, namely
-`dim H_T^m(A; k) = ∑_{i + q = m} bᵢ(BT; k) b_q(A; k)`.
+`dim H_T^m(A; k) = ∑_{i + q = m} bᵢ(BT; k) b_q(A; k)` by the Künneth formula
+(`TauCeti.bettiNumber_prod`).
 
 ## Main definitions
 
@@ -54,7 +55,6 @@ The Betti numbers of an equivariantly formal `A` are those of `BT × A`, namely
   the criterion for surjectivity of restriction in the equivariant cohomology of torus spaces.
 * `TauCeti.EquivariantCohomology.bettiNumber_borelConstruction_eq_sum`: the Betti numbers of the
   Borel construction of an equivariantly formal torus space.
-* `TauCeti.EquivariantCohomology.bettiNumber_milnorClassifyingSpace_prod`: those of `BT × A`.
 * `TauCeti.EquivariantCohomology.bettiNumber_borelConstruction_eq_sum_of_bettiNumber_eq_sum`: if
   the Betti numbers of an equivariantly formal `A` are shifted sums of those of some spaces `S j`,
   then so are those of `ET ×_T A`, with `BT × S j` in place of `S j`.
@@ -270,33 +270,6 @@ theorem finite_singularHomology_borelConstruction :
     (asIso (TopCat.singularCohomologyMap (R := ModuleCat.of k k) (k := k)
       (M := ModuleCat.of k k) (TopCat.ofHom (torusBorelToMilnor ι m A)) m)).toLinearEquiv.symm)
 
-omit [MulAction (ι → sphere (0 : ℂ) 1) A] [ContinuousSMul (ι → sphere (0 : ℂ) 1) A] in
-/-- **The Betti numbers of `BT × A`**: for a space `A` whose homology over the field `k` is
-finite-dimensional in degrees up to `m`, `bₘ(BT × A) = ∑_{i + q = m} bᵢ(BT) b_q(A)`. -/
-theorem bettiNumber_milnorClassifyingSpace_prod :
-    bettiNumber k (MilnorClassifyingSpace (ι → sphere (0 : ℂ) 1) × A) m =
-      ∑ x ∈ Finset.antidiagonal m,
-        bettiNumber k (MilnorClassifyingSpace (ι → sphere (0 : ℂ) 1)) x.1 *
-          bettiNumber k A x.2 := by
-  -- `BT × A` is the Borel construction of `A` with the trivial action of the torus.
-  let _ : MulAction (ι → sphere (0 : ℂ) 1) A :=
-    { smul := fun _ x ↦ x, one_smul := fun _ ↦ rfl, mul_smul := fun _ _ _ ↦ rfl }
-  have hT (t : ι → sphere (0 : ℂ) 1) (x : A) : t • x = x := rfl
-  have : ContinuousSMul (ι → sphere (0 : ℂ) 1) A := ⟨continuous_snd⟩
-  let e := prodHomeomorphOfTrivial (MilnorBundleFiber (ι → sphere (0 : ℂ) 1)) hT
-  obtain ⟨p⟩ : Nonempty (TotalSpace (ι → sphere (0 : ℂ) 1)
-    (MilnorBundleFiber (ι → sphere (0 : ℂ) 1))) := inferInstance
-  rw [← e.toHomotopyEquiv.bettiNumber_eq k]
-  refine bettiNumber_borelConstruction_eq_sum hA p fun d _ y ↦ ?_
-  -- The projection `[q, v] ↦ v` splits the fibre inclusion.
-  let s : C(BorelConstruction (ι → sphere (0 : ℂ) 1) A, A) :=
-    ContinuousMap.snd.comp e.toContinuousMap
-  have hs : s.comp (fiberInclusion (ι → sphere (0 : ℂ) 1) A p) = ContinuousMap.id A :=
-    ContinuousMap.ext fun v ↦ (congrArg (fun z ↦ (e z).2) (fiberInclusion_apply p v)).trans
-      (congrArg Prod.snd (prodHomeomorphOfTrivial_mk hT p.snd v))
-  exact ⟨_, TopCat.singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id
-    (f := TopCat.ofHom s) (by rw [← TopCat.ofHom_comp, hs, TopCat.ofHom_id]) y⟩
-
 /-- **The Betti numbers of the Borel construction of an equivariantly formal torus space, by
 pieces.** Let `A` be a torus space whose homology over the field `k` is finite-dimensional in
 degrees up to `m`, and suppose that restriction `H_T^d(A; k) → Hᵈ(A; k)` to a fibre is surjective
@@ -318,7 +291,19 @@ theorem bettiNumber_borelConstruction_eq_sum_of_bettiNumber_eq_sum
   rw [bettiNumber_borelConstruction_eq_sum hA p h, Finset.sum_congr rfl fun x hx ↦
     congrArg (_ * ·) (hs x.2 (Finset.HasAntidiagonal.antidiagonal.snd_le hx)),
     Finset.Nat.sum_antidiagonal_mul_sum_filter s r _ fun j ↦ bettiNumber k (S j)]
-  exact Finset.sum_congr rfl fun j hj ↦ (bettiNumber_milnorClassifyingSpace_prod
+  -- `BT` has finite-dimensional homology in degrees up to `m`, like the finite stage `(ℂPᵐ)^ι`.
+  have hBT (d : ℕ) (hd : d ≤ m) : Module.Finite k
+      (((singularHomologyFunctor (ModuleCat.{u} k) d).obj (ModuleCat.of k k)).obj
+        (TopCat.of (MilnorClassifyingSpace (ι → sphere (0 : ℂ) 1)))) := by
+    have := (isNConnected_torusModelClassifyingMap ι m).isIso_singularCohomologyMap k k
+      (ModuleCat.of k k) (m := d) (by omega)
+    have := (TopCat.finite_singularCohomology_iff (k := k) _ d).2
+      (finite_singularHomology_of_finiteCWType (ι → ComplexProjectiveSpace m) (ModuleCat.of k k) d)
+    exact (TopCat.finite_singularCohomology_iff (k := k) _ d).1 (Module.Finite.equiv
+      (asIso (TopCat.singularCohomologyMap (R := ModuleCat.of k k) (k := k)
+        (M := ModuleCat.of k k) (TopCat.ofHom (torusModelClassifyingMap ι m)) d)
+      ).toLinearEquiv.symm)
+  exact Finset.sum_congr rfl fun j hj ↦ (bettiNumber_prod (fun d hd ↦ hBT d (by omega))
     (hS j (Finset.mem_filter.1 hj).1)).symm
 
 end EquivariantCohomology
