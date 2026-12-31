@@ -53,13 +53,11 @@ variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The bundle `Hom_ℂ(W, ℂ ⊗ |Λ|_N)` of complex-linear dual densities of a complex vector bundle `W`
 over a real manifold `N`. -/
-@[expose]
 def ComplexDual (y : N) : Type _ :=
   W y →L[ℂ] ℂ ⊗[ℝ] DensityBundle J N y
 
 /-- The model fibre `Hom_ℂ(G, ℂ ⊗ ℝ)` of the bundle `TauCeti.DensityBundle.ComplexDual` of
 complex-linear dual densities of a complex vector bundle with model fibre `G`. -/
-@[expose]
 def ComplexDualModel (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G] : Type _ :=
   G →L[ℂ] Complexification ℝ
 
