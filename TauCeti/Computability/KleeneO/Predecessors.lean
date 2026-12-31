@@ -112,7 +112,7 @@ private theorem starGenStep_sound (Y : Set ℕ) {k u v : ℕ}
       have hdom : (Code.eval Y.oracle (Code.rangeDom (ofNat Code e)) u).Dom :=
         Code.exists_mem_domStage_setAnswers_iff.mp ⟨k, hmem⟩
       have hran : u ∈ (Code.eval Y.oracle (ofNat Code e)).ran := by
-        rw [← Code.dom_eval_rangeDom_oracle]
+        rw [← Code.dom_eval_rangeDom_oracle, PFun.mem_dom, ← Part.dom_iff_mem]
         exact hdom
       obtain ⟨n, hn⟩ := hran
       exact StarGen.lim hn hu
@@ -139,8 +139,7 @@ private theorem exists_starGenStep (Y : Set ℕ) {u v : ℕ} (h : StarGen Y u v)
     exact ⟨0, by simp [starGenStep, hu]⟩
   | @lim e n _ hm hu =>
     have hdom : (Code.eval Y.oracle (Code.rangeDom (ofNat Code e)) u).Dom := by
-      change u ∈ (Code.eval Y.oracle (Code.rangeDom (ofNat Code e))).Dom
-      rw [Code.dom_eval_rangeDom_oracle]
+      rw [Part.dom_iff_mem, ← PFun.mem_dom, Code.dom_eval_rangeDom_oracle]
       exact ⟨n, hm⟩
     obtain ⟨k, hk⟩ := Code.exists_mem_domStage_setAnswers_iff.mpr hdom
     refine ⟨k, ?_⟩

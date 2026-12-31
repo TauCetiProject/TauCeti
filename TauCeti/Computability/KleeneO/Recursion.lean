@@ -20,21 +20,24 @@ This file develops two consequences of the uniform c.e. enumeration of `<*`-pred
    `G a = F a (restrictStarLT g a)` and `g` computing `G`. A program-level form using
    `TauCeti.Oracle.Single.Code.fixed_point` is also provided.
 2. **Notation addition `+_O`** (`TauCeti.KleeneO.add`): a primitive recursive (hence total
-   computable) binary operation on codes defined by the recursion theorem with equations
-   `add a 1 = a`, `add a (2 ^ c) = 2 ^ add a c` (`c ≥ 1`),
-   `add a (3 * 5 ^ e) = 3 * 5 ^ addLimIndex a e` (where program `addLimIndex a e` computes
-   `n ↦ add a (φ^Y_e n)`), and `add a b = 7` on all malformed second arguments.
+   computable) binary operation on codes defined by the recursion theorem according to the outer
+   code shape of its second operand (regardless of validity): `add a 1 = a`,
+   `add a (2 ^ c) = 2 ^ add a c` (`c ≥ 1`), `add a (3 * 5 ^ e) = 3 * 5 ^ addLimIndex a e`
+   (where program `addLimIndex a e` computes `n ↦ add a (φ^Y_e n)`), and fallback `add a b = 7`
+   when `b` matches none of those three shapes.
 
-The fallback `7` is a fixed positive code of none of the three valid shapes, so it is never in
-`KleeneO Y` and cannot manufacture the zero notation `1` from a malformed operand. For every
-oracle `Y : Set ℕ` and `a ∈ O^Y`, we prove:
+The fallback `7` is a fixed positive code of none of the three recognized shapes, so it is never in
+`KleeneO Y` and cannot manufacture the zero notation `1` from an unrecognized shape. For every
+oracle `Y : Set ℕ`, we prove:
 
-* ordinal addition: `Denotes Y a α → Denotes Y b β → Denotes Y (add a b) (α + β)`;
-* strict `<*`-increase: `b ∈ O^Y → b ≠ 1 → StarLT Y a (add a b)` and
+* strict `<*`-increase for every positive `a ≥ 1`:
+  `b ∈ O^Y → b ≠ 1 → StarLT Y a (add a b)` and
   `b ∈ O^Y → StarLT Y x b → StarLT Y (add a x) (add a b)`;
-* left cancellation on `O^Y`: `add a x = add a y → x = y` and
-  `StarLT Y (add a x) (add a y) → StarLT Y x y`;
-* inversion: `add a b ∈ O^Y → b ∈ O^Y ∧ ordinalOf Y b ≤ ordinalOf Y (add a b)`.
+* ordinal addition for `a ∈ O^Y`:
+  `Denotes Y a α → Denotes Y b β → Denotes Y (add a b) (α + β)`;
+* left cancellation for `a ∈ O^Y`: `y ∈ O^Y → add a x = add a y → x = y` and
+  `y ∈ O^Y → StarLT Y (add a x) (add a y) → StarLT Y x y`;
+* inversion for `a ∈ O^Y`: `add a b ∈ O^Y → b ∈ O^Y ∧ ordinalOf Y b ≤ ordinalOf Y (add a b)`.
 
 ## Main definitions
 
@@ -130,21 +133,23 @@ theorem exists_computable_transfinite_rec {F : ℕ → Code → ℕ} (hF : Compu
   exact ⟨G, g, hG_comp, hG_eval, fun _ => rfl,
     fun Y a => eval_restrictStarLT_of_total Y (hG_eval Y.oracle) a⟩
 
-/-- Uniqueness on `O^Y` for a function built by effective transfinite recursion: if `F a e`
-returns `H a` whenever `e` computes `PFun.res H {b | StarLT Y b a}`, then `G` agrees with `H` on
-`KleeneO Y`. -/
-theorem transfinite_rec_eq_on_kleeneO {Y : Set ℕ} {F : ℕ → Code → ℕ} {G H : ℕ → ℕ} {g : Code}
-    (hG : ∀ a, G a = F a (restrictStarLT g a))
-    (hres : ∀ a, Code.eval Y.oracle (restrictStarLT g a) = PFun.res G {b | StarLT Y b a})
+/-- Uniqueness on `O^Y` for a function satisfying an effective transfinite recursion equation on
+`O^Y`: if for every `a ∈ O^Y` there is a program `e` computing `PFun.res G {b | StarLT Y b a}`
+with `G a = F a e`, and `F a e` returns `H a` whenever `e` computes
+`PFun.res H {b | StarLT Y b a}`, then `G` agrees with `H` on `KleeneO Y`. -/
+theorem transfinite_rec_eq_on_kleeneO {Y : Set ℕ} {F : ℕ → Code → ℕ} {G H : ℕ → ℕ}
+    (hG : ∀ a, KleeneO Y a →
+      ∃ e : Code, G a = F a e ∧ Code.eval Y.oracle e = PFun.res G {b | StarLT Y b a})
     (hH : ∀ a, KleeneO Y a → ∀ e : Code,
       Code.eval Y.oracle e = PFun.res H {b | StarLT Y b a} → F a e = H a) :
     ∀ a, KleeneO Y a → G a = H a := by
   intro a
   refine (wellFounded_ltO (Y := Y)).induction (C := fun a => KleeneO Y a → G a = H a) a
     fun a ih ha => ?_
-  rw [hG a]
-  refine hH a ha (restrictStarLT g a) ?_
-  rw [hres a]
+  obtain ⟨e, hGe, hres⟩ := hG a ha
+  rw [hGe]
+  refine hH a ha e ?_
+  rw [hres]
   funext b
   ext y
   simp only [PFun.mem_res]
@@ -277,9 +282,10 @@ private theorem eval_cAddWith (O : ℕ →. ℕ) (self : Code) (a b : ℕ) :
 private noncomputable def addCode : Code :=
   Code.fixedPoint cAddWith
 
-/-- Kleene notation addition `a +_O b`. On valid notations it satisfies `add a 1 = a`,
-`add a (2 ^ c) = 2 ^ add a c` (`c ≥ 1`), and `add a (3 * 5 ^ e) = 3 * 5 ^ addLimIndex a e`,
-while returning the fixed malformed code `7` for all other second operands. -/
+/-- Kleene notation addition `a +_O b`. The equations apply by the outer code shape of `b`,
+regardless of validity: `add a 1 = a`, `add a (2 ^ c) = 2 ^ add a c` (`c ≥ 1`), and
+`add a (3 * 5 ^ e) = 3 * 5 ^ addLimIndex a e`, falling back to the fixed non-notation `7` only
+when `b` matches none of those three shapes. -/
 noncomputable def add (a b : ℕ) : ℕ :=
   addWith addCode a b
 
@@ -357,7 +363,8 @@ theorem add_three_mul_five_pow (a e : ℕ) : add a (3 * 5 ^ e) = 3 * 5 ^ addLimI
   · next c h' => exact absurd (h'.symm.trans (powTwoLog_three_mul_five_pow e)) (by simp)
   · rfl
 
-/-- Any malformed second operand yields the fixed non-notation `7`. -/
+/-- Any second operand `b` matching none of the three outer code shapes (`1`, `2 ^ c` with
+`c ≥ 1`, or `3 * 5 ^ e`) yields the fixed non-notation `7`. -/
 theorem add_of_malformed {a b : ℕ} (h1 : b ≠ 1) (h2 : ∀ c, 1 ≤ c → b ≠ 2 ^ c)
     (h3 : ∀ e, b ≠ 3 * 5 ^ e) : add a b = 7 := by
   unfold add
@@ -440,44 +447,57 @@ theorem two_le_add_of_ne_one {a b : ℕ} (ha : 1 ≤ a) (hb : b ≠ 1) : 2 ≤ a
 
 variable {Y : Set ℕ}
 
-private theorem add_spec {a b : ℕ} {α β : Ordinal.{0}} (ha : Denotes Y a α) (hb : Denotes Y b β) :
-    Denotes Y (add a b) (α + β) ∧
-      (∀ x, StarLT Y x b → StarLT Y (add a x) (add a b)) := by
-  induction hb with
-  | one =>
-    refine ⟨?_, fun x hx => absurd hx (not_starLT_one x)⟩
-    simpa [add_one] using ha
+/-- Left notation addition strictly preserves `<*` below valid notations for any positive left
+operand `a ≥ 1`. -/
+theorem add_starLT_add_of_starLT {a x b : ℕ} (ha : 1 ≤ a) (hb : KleeneO Y b)
+    (hxb : StarLT Y x b) : StarLT Y (add a x) (add a b) := by
+  obtain ⟨β, hb'⟩ := kleeneO_iff.mp hb
+  clear hb
+  induction hb' generalizing x with
+  | one => exact absurd hxb (not_starLT_one x)
   | @succ b β hb ih =>
-    obtain ⟨hden, hmono⟩ := ih
     have heq : add a (2 ^ b) = 2 ^ add a b := add_two_pow hb.one_le a
     have hstep : StarLT Y (add a b) (add a (2 ^ b)) :=
-      heq.symm ▸ StarLT.single (StarGen.succ hden.one_le)
-    refine ⟨?_, fun x hx => ?_⟩
-    · rw [heq, Order.succ_eq_add_one, ← add_assoc, ← Order.succ_eq_add_one]
-      exact Denotes.succ hden
-    · rcases (starLT_two_pow_iff hb.one_le x).mp hx with rfl | hxb
-      · exact hstep
-      · exact (hmono x hxb).trans hstep
-  | @lim e f β hf _ hstep ih =>
+      heq.symm ▸ StarLT.single (StarGen.succ (one_le_add ha b))
+    rcases (starLT_two_pow_iff hb.one_le x).mp hxb with rfl | hxb'
+    · exact hstep
+    · exact (ih hxb').trans hstep
+  | @lim e f _ hf _ hstep ih =>
     have heq := add_three_mul_five_pow a e
     have hfe : ∀ n, add a (f n) ∈ Code.eval Y.oracle (ofNat Code (addLimIndex a e)) n := by
       intro n
       rw [eval_addLimIndex]
       exact (Part.mem_map_iff _).mpr ⟨f n, hf n, rfl⟩
     have hstep' : ∀ n, StarLT Y (add a (f n)) (add a (f (n + 1))) :=
-      fun n => (ih (n + 1)).2 (f n) (hstep n)
-    have hden_lim : Denotes Y (add a (3 * 5 ^ e)) (α + ⨆ n, β n) := by
-      rw [heq, Ordinal.add_iSup]
-      exact Denotes.lim hfe (fun n => (ih n).1) hstep'
-    refine ⟨hden_lim, fun x hx => ?_⟩
-    obtain ⟨n, hxn⟩ := (starLT_lim_iff_exists hf hstep x).mp hx
+      fun n => ih (n + 1) (hstep n)
+    obtain ⟨n, hxn⟩ := (starLT_lim_iff_exists hf hstep x).mp hxb
     rw [heq, starLT_lim_iff_exists hfe hstep']
-    exact ⟨n, (ih n).2 x hxn⟩
+    exact ⟨n, ih n hxn⟩
+
+/-- Adding a nonzero valid notation `b ∈ O^Y` to a positive code `a ≥ 1` moves strictly
+`<*`-up. -/
+theorem starLT_add {a b : ℕ} (ha : 1 ≤ a) (hb : KleeneO Y b) (hb1 : b ≠ 1) :
+    StarLT Y a (add a b) := by
+  simpa only [add_one] using
+    add_starLT_add_of_starLT ha hb (StarLT.single (StarGen.zero (by have := hb.one_le; omega)))
 
 /-- Notation addition adds the denoted ordinals, uniformly for every oracle `Y`. -/
 theorem Denotes.add {a b : ℕ} {α β : Ordinal.{0}} (ha : Denotes Y a α) (hb : Denotes Y b β) :
-    Denotes Y (add a b) (α + β) :=
-  (add_spec ha hb).1
+    Denotes Y (add a b) (α + β) := by
+  induction hb with
+  | one => simpa [add_one] using ha
+  | @succ b β hb ih =>
+    rw [add_two_pow hb.one_le a, Order.succ_eq_add_one, ← add_assoc, ← Order.succ_eq_add_one]
+    exact Denotes.succ ih
+  | @lim e f β hf hd hstep ih =>
+    have hfe : ∀ n, KleeneO.add a (f n) ∈ Code.eval Y.oracle (ofNat Code (addLimIndex a e)) n := by
+      intro n
+      rw [eval_addLimIndex]
+      exact (Part.mem_map_iff _).mpr ⟨f n, hf n, rfl⟩
+    have hstep' : ∀ n, StarLT Y (KleeneO.add a (f n)) (KleeneO.add a (f (n + 1))) :=
+      fun n => add_starLT_add_of_starLT ha.one_le (hd (n + 1)).kleeneO (hstep n)
+    rw [add_three_mul_five_pow, Ordinal.add_iSup]
+    exact Denotes.lim hfe ih hstep'
 
 /-- `KleeneO Y` is closed under notation addition. -/
 theorem kleeneO_add {a b : ℕ} (ha : KleeneO Y a) (hb : KleeneO Y b) : KleeneO Y (add a b) :=
@@ -489,22 +509,11 @@ theorem ordinalOf_add {a b : ℕ} (ha : KleeneO Y a) (hb : KleeneO Y b) :
     ordinalOf Y (add a b) = ordinalOf Y a + ordinalOf Y b :=
   (Denotes.add (denotes_ordinalOf ha) (denotes_ordinalOf hb)).ordinalOf_eq
 
-/-- Left notation addition strictly preserves `<*` below valid notations. -/
-theorem add_starLT_add_of_starLT {a x b : ℕ} (ha : KleeneO Y a) (hb : KleeneO Y b)
-    (hxb : StarLT Y x b) : StarLT Y (add a x) (add a b) :=
-  (add_spec (denotes_ordinalOf ha) (denotes_ordinalOf hb)).2 x hxb
-
-/-- Adding a nonzero valid notation moves strictly `<*`-up. -/
-theorem starLT_add {a b : ℕ} (ha : KleeneO Y a) (hb : KleeneO Y b) (hb1 : b ≠ 1) :
-    StarLT Y a (add a b) := by
-  simpa only [add_one] using
-    add_starLT_add_of_starLT ha hb (StarLT.single (StarGen.zero (by have := hb.one_le; omega)))
-
 /-- If `a ∈ O^Y`, `z ∈ O^Y`, and `add a z = a`, then `z = 1`. -/
 private theorem eq_one_of_add_eq_left {a z : ℕ} (ha : KleeneO Y a) (hz : KleeneO Y z)
     (h : add a z = a) : z = 1 := by
   by_contra hz1
-  have hlt := starLT_add ha hz hz1
+  have hlt := starLT_add ha.one_le hz hz1
   rw [h] at hlt
   exact not_starLT_self ha hlt
 
@@ -552,7 +561,7 @@ private theorem starLT_of_add_starLT_add_aux {a x y : ℕ} (ha : KleeneO Y a) (h
     by_cases hx1 : x = 1
     · rw [hx1, add_one] at h
       exact absurd h (not_starLT_self ha)
-    · exact absurd ((starLT_add ha hx hx1).trans h) (not_starLT_self ha)
+    · exact absurd ((starLT_add ha.one_le hx hx1).trans h) (not_starLT_self ha)
   | @succ y η hy ih =>
     rw [add_two_pow hy.one_le] at h
     rcases (starLT_two_pow_iff (one_le_add ha.one_le y) (add a x)).mp h with heq | hlt
@@ -564,8 +573,8 @@ private theorem starLT_of_add_starLT_add_aux {a x y : ℕ} (ha : KleeneO Y a) (h
       fun n => by
         rw [eval_addLimIndex]
         exact (Part.mem_map_iff _).mpr ⟨f n, hf n, rfl⟩
-    have hstep' : ∀ n, StarLT Y (add a (f n)) (add a (f (n + 1))) :=
-      fun n => add_starLT_add_of_starLT ha (hd (n + 1)).kleeneO (hstep n)
+    have hstep' : ∀ n, StarLT Y (KleeneO.add a (f n)) (KleeneO.add a (f (n + 1))) :=
+      fun n => add_starLT_add_of_starLT ha.one_le (hd (n + 1)).kleeneO (hstep n)
     rw [add_three_mul_five_pow, starLT_lim_iff_exists hfe hstep'] at h
     obtain ⟨n, hn⟩ := h
     exact (starLT_lim_iff_exists hf hstep x).mpr ⟨n, ih n hx hn⟩
@@ -626,15 +635,6 @@ theorem starLT_of_add_starLT_add {a x y : ℕ} (ha : KleeneO Y a) (hy : KleeneO 
   starLT_of_add_starLT_add_aux ha
     (kleeneO_right_of_kleeneO_add ha (of_starLT (kleeneO_add ha hy) h)) hy h
 
-/-- **Inversion** for notation addition: if `a ∈ O^Y` and `add a b` denotes `γ`, then `b` denotes
-some ordinal `β ≤ γ`. -/
-theorem denotes_of_denotes_add {a b : ℕ} {α γ : Ordinal.{0}} (ha : Denotes Y a α)
-    (hg : Denotes Y (add a b) γ) : ∃ β ≤ γ, Denotes Y b β := by
-  have hb : KleeneO Y b := kleeneO_right_of_kleeneO_add ha.kleeneO hg.kleeneO
-  refine ⟨ordinalOf Y b, ?_, denotes_ordinalOf hb⟩
-  rw [← hg.ordinalOf_eq, ordinalOf_add ha.kleeneO hb]
-  exact le_add_self
-
 /-- If `a ∈ O^Y`, then `ordinalOf Y b ≤ ordinalOf Y (add a b)` for every code `b`. -/
 theorem ordinalOf_le_ordinalOf_add {a b : ℕ} (ha : KleeneO Y a) :
     ordinalOf Y b ≤ ordinalOf Y (add a b) := by
@@ -643,6 +643,13 @@ theorem ordinalOf_le_ordinalOf_add {a b : ℕ} (ha : KleeneO Y a) :
     exact le_add_self
   · rw [ordinalOf_of_not_kleeneO hb]
     exact bot_le
+
+/-- **Inversion** for notation addition: if `a ∈ O^Y` and `add a b` denotes `γ`, then `b` denotes
+some ordinal `β ≤ γ`. -/
+theorem denotes_of_denotes_add {a b : ℕ} {γ : Ordinal.{0}} (ha : KleeneO Y a)
+    (hg : Denotes Y (add a b) γ) : ∃ β ≤ γ, Denotes Y b β :=
+  ⟨ordinalOf Y b, hg.ordinalOf_eq ▸ ordinalOf_le_ordinalOf_add ha,
+    denotes_ordinalOf (kleeneO_right_of_kleeneO_add ha hg.kleeneO)⟩
 
 /-! ### Sanity checks -/
 
@@ -659,7 +666,8 @@ theorem ordinalOf_one_add (b : ℕ) : ordinalOf Y (add 1 b) = ordinalOf Y b := b
   · have h1b : ¬ KleeneO Y (add 1 b) := fun h => hb (kleeneO_right_of_kleeneO_add one h)
     rw [ordinalOf_of_not_kleeneO h1b, ordinalOf_of_not_kleeneO hb]
 
-/-- Strict increase fails for `b = 1`: `a` is not `<*`-below `add a 1 = a`. -/
+/-- Strict increase fails for `b = 1` on valid notations `a ∈ O^Y`: `a` is not `<*`-below
+`add a 1 = a`. -/
 theorem not_starLT_add_one {a : ℕ} (ha : KleeneO Y a) : ¬ StarLT Y a (add a 1) := by
   simpa only [add_one] using not_starLT_self ha
 
