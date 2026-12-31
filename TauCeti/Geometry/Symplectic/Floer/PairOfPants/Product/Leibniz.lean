@@ -68,25 +68,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
   {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : Puncture → ℝ → V → AlmostComplexStructure V}
   {B : Set V}
 
-/-- Reading orbits with the time `±t` of the end `r` is a bijection from the one-periodic orbits in
-`B` of `H_r` to those of the end Hamiltonian `H'_r`. -/
-private noncomputable def positiveEndOrbitEquiv (r : Puncture) :
-    ω.periodicOrbitsIn (H r) B ≃ ω.periodicOrbitsIn (positiveEndHamiltonian H r) B where
-  toFun x := ⟨fun t ↦ x.val (r.endSign * t), mem_periodicOrbitsIn.2
-    ⟨periodic_comp_endSign_mul (periodicOrbitsIn.periodic x),
-      hasDerivAt_comp_endSign_mul_positiveEndHamiltonian (periodicOrbitsIn.hasDerivAt x),
-      fun _ ↦ periodicOrbitsIn.apply_mem x _⟩⟩
-  invFun y := ⟨fun t ↦ y.val (r.endSign * t), mem_periodicOrbitsIn.2
-    ⟨periodic_comp_endSign_mul (periodicOrbitsIn.periodic y),
-      hasDerivAt_comp_endSign_mul (periodicOrbitsIn.hasDerivAt y),
-      fun _ ↦ periodicOrbitsIn.apply_mem y _⟩⟩
-  left_inv x := Subtype.ext (funext fun t ↦ by simp only [endSign_mul_endSign_mul])
-  right_inv y := Subtype.ext (funext fun t ↦ by simp only [endSign_mul_endSign_mul])
-
-private theorem coe_positiveEndOrbitEquiv_apply (r : Puncture) (x : ω.periodicOrbitsIn (H r) B) :
-    (positiveEndOrbitEquiv r x).val = fun t ↦ x.val (r.endSign * t) :=
-  rfl
-
 /-- Replacing the orbit at one end before or after reading the orbits in the positive end charts
 gives the same loops. -/
 private theorem update_comp_endSign_mul (X : ∀ r, ω.periodicOrbitsIn (H r) B) (q : Puncture)
@@ -286,7 +267,8 @@ private theorem forall_mem_of_brokenPairOfPantsSpace {X : ∀ r, ω.periodicOrbi
       Quotient.mk _ v = b.2.2.2 → ∀ z, v.val z ∈ B₀ := by
   obtain ⟨q, ⟨y, hyB, hyq⟩, f, m⟩ := b
   obtain ⟨w, hw⟩ := (positiveEndOrbitEquiv q).surjective ⟨y, hyB⟩
-  obtain rfl : (fun t ↦ w.val (q.endSign * t)) = y := congrArg Subtype.val hw
+  obtain rfl : (fun t ↦ w.val (q.endSign * t)) = y :=
+    (coe_positiveEndOrbitEquiv_apply q w).symm.trans (congrArg Subtype.val hw)
   have hwX : w ≠ X q := by
     rintro rfl
     exact hyq rfl
