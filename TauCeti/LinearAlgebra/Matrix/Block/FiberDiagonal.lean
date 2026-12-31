@@ -25,8 +25,8 @@ with any other square matrix are the products of the diagonal blocks.
 ## Main results
 
 * `Matrix.reindex_blockDiagonal'_mul`: the product is formed block by block.
-* `Matrix.toSquareBlock_mul_of_blockDiagonal`: the diagonal blocks of `M * C`, for `C` block diagonal
-  and `M` arbitrary.
+* `Matrix.toSquareBlock_mul_of_blockDiagonal`: the diagonal blocks of `M * C`, for `C` block
+  diagonal and `M` arbitrary.
 -/
 
 public section
