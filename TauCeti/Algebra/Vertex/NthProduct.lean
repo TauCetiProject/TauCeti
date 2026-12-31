@@ -50,6 +50,7 @@ products (`lie_ncoeff_nthProduct`).
   finite-sum and `finsum` forms.
 * `VertexOperator.comp_ncoeff_nthProduct`: `n`-th products are natural for linear maps
   intertwining the modes of their factors.
+* `VertexOperator.nthProduct_idField_left`: `id₍ₙ₎ B` is `B` for `n = -1` and zero otherwise.
 * `VertexOperator.nthProduct_derivative_left`: `(∂A)₍ₙ₎ B = -n • A₍ₙ₋₁₎ B`.
 * `VertexOperator.derivative_nthProduct`: `∂(A₍ₙ₎ B) = (∂A)₍ₙ₎ B + A₍ₙ₎ (∂B)`.
 * `VertexOperator.lie_ncoeff_nthProduct_eq_add`, `VertexOperator.lie_ncoeff_nthProduct`:
@@ -153,6 +154,19 @@ theorem nthProduct_neg_two_idField (F : VertexOperator R V) :
     nthProduct (-2) F idField = derivative F := by
   have hidx : -((1 : ℕ) : ℤ) - 1 = -2 := by norm_num
   simpa only [hidx, hasseDeriv_one] using nthProduct_neg_natCast_sub_one_idField F 1
+
+/-- Products with the identity field on the left: `id₍₋₁₎ B = B`, and `id₍ₙ₎ B = 0` for
+`n ≠ -1`. -/
+@[simp]
+theorem nthProduct_idField_left (n : ℤ) (B : VertexOperator R V) :
+    nthProduct n idField B = if n = -1 then B else 0 := by
+  obtain hn | hn := le_or_gt 0 n
+  · lift n to ℕ using hn
+    rw [nthProduct_natCast, nonnegResidueProduct_idField_left, ite_eq_right (by omega)]
+  · split_ifs with h
+    · rw [h, nthProduct_neg_one, normalOrderₗ_apply, normalOrder_idField_left]
+    · rw [nthProduct_of_neg hn, hasseDeriv_idField (by omega), ← normalOrderₗ_apply, map_zero,
+        LinearMap.zero_apply]
 
 namespace IsLocalOfOrder
 

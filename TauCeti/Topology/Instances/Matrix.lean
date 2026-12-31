@@ -108,7 +108,8 @@ diagonal form a closed set (`Matrix.isClosed_setOfPred_nonneg_diag`), and over a
 matrices with prescribed entries at the positions satisfying a predicate
 (`Matrix.isClosed_setOfPred_forall_apply_eq`).
 
-The matrices whose entries all lie in a dense set are dense (`Dense.matrix`), the dense
+The matrices whose entries all lie in a closed set form a closed set (`IsClosed.matrix`), and those
+whose entries all lie in a dense set are dense (`Dense.matrix`). These are the closed and the dense
 counterpart of Mathlib's `IsOpen.matrix`.
 
 `Matrix.replicateColHomeomorph` bundles `Matrix.replicateCol` as a homeomorphism from vectors to
@@ -748,6 +749,13 @@ theorem tendsto_toMatrix₂_iff {R M₁ M₂ N₂ n m α : Type*} [CommSemiring 
   simp only [Matrix.tendsto_iff_tendsto_apply, toMatrix₂_apply]
 
 end LinearMap
+
+/-- The matrices whose entries all lie in a closed set `S` form a closed set. -/
+theorem IsClosed.matrix {m n R : Type*} [TopologicalSpace R] {S : Set R} (hS : IsClosed S) :
+    IsClosed (S.matrix : Set (Matrix m n R)) := by
+  rw [Set.matrix_eq_pi]
+  exact (isClosed_set_pi fun _ _ ↦ isClosed_set_pi fun _ _ ↦ hS).preimage
+    Matrix.ofHomeomorph.symm.continuous
 
 /-- The matrices whose entries all lie in a dense set `S` form a dense set. -/
 theorem Dense.matrix {m n R : Type*} [TopologicalSpace R] {S : Set R} (hS : Dense S) :

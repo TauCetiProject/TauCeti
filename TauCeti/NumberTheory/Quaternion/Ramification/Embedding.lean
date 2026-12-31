@@ -89,10 +89,12 @@ private theorem represents_unitAtRealPlace (hx : x ∉ Set.range (algebraMap F K
     have hd : embedding_of_isReal w.property d < 0 := not_le.1 fun hd ↦
       not_isSquare_algebraMap_of_isDomain_tensorProduct hx hxd ℝ (Real.isSquare_iff.2 hd)
     have ha := (isRamifiedAtReal_iff.1 h).1
-    refine (represents_iff _ _).2 ⟨![√(embedding_of_isReal w.property d /
-      embedding_of_isReal w.property (a : F)), 0, 0], ?_⟩
-    simp [weightedSumSquares_apply, Fin.sum_univ_three, unitAtRealPlace_apply,
-      Real.mul_self_sqrt (div_nonneg_of_nonpos hd.le ha.le), mul_div_cancel₀ _ ha.ne]
+    have hre : Represents (weightedSumSquares ℝ ![(unitAtRealPlace w a : ℝ), unitAtRealPlace w b,
+        -(unitAtRealPlace w a * unitAtRealPlace w b)]) (embedding_of_isReal w.property (a : F)) :=
+      (represents_iff _ _).2 ⟨Pi.single 0 1, by
+        rw [weightedSumSquares_apply_single]
+        simp [unitAtRealPlace_apply]⟩
+    exact hre.of_isSquare_div ha.ne (Real.isSquare_iff.2 (div_nonneg_of_nonpos hd.le ha.le))
   · let : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
     exact represents_weightedSumSquares_of_hilbertSymbol_eq_one (not_isRamifiedAtReal_iff.1 h) _
 

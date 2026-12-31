@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.Dimension.IsQuadraticExtension
 
 /-!
 # Homomorphisms from a quadratic extension
@@ -39,10 +40,9 @@ theorem nonempty_algHom_iff_exists_mul_self_eq {A : Type*} [Ring A] [Algebra F A
   refine ⟨fun ⟨f⟩ ↦ ⟨f x, by rw [← map_mul, h, map_add, map_smul, map_smul, map_one]⟩,
     fun ⟨y, hy⟩ ↦ ?_⟩
   have : Module.Finite F K := Module.finite_of_finrank_pos (by omega)
-  have : Nontrivial K := Module.nontrivial_of_finrank_pos (R := F) (by omega)
   have hinj : Function.Injective (QuadraticAlgebra.lift ⟨x, h⟩) :=
-    (QuadraticAlgebra.lift_injective_iff h).2 <| (LinearIndependent.pair_iff' one_ne_zero).2
-      fun a ha ↦ hx ⟨a, by rw [Algebra.algebraMap_eq_smul_one, ha]⟩
+    (QuadraticAlgebra.lift_injective_iff h).2
+      ((TauCeti.linearIndependent_one_iff_notMem_range_algebraMap F K).2 hx)
   have hbij : Function.Bijective (QuadraticAlgebra.lift ⟨x, h⟩) :=
     ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       (f := (QuadraticAlgebra.lift ⟨x, h⟩).toLinearMap)
