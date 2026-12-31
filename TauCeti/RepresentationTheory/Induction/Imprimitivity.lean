@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Induction.Finrank
+-- Proof-only: injectivity of a map from a direct sum in finitely supported coordinates.
+import Mathlib.Algebra.DirectSum.Finsupp
+import TauCeti.Algebra.DirectSum.Module
 -- Proof-only: the two cosets of a subgroup of index two.
 import TauCeti.GroupTheory.Index.Two
 -- Proof-only: inversion matches the right cosets of a subgroup with its left cosets.
@@ -42,8 +45,8 @@ subgroup of finite index by dimension count.
 * `Subrepresentation.indLift_surjective`: the map is onto when the translates of `W` span `V`.
 * `Subrepresentation.lift_rank_le_mk_quotient_mul_rank_of_iSup_map_eq_top`: if `W` is free and its
   translates span `V`, then `rank V ≤ #(G ⧸ H) · rank W`, for `H` of any index.
-* `Subrepresentation.indLift_injective`: the map is injective when the translates of `W` over
-  `G ⧸ H` are independent.
+* `Subrepresentation.indLift_injective_iff`: the map is injective exactly when the translates of
+  `W` indexed by `G ⧸ H` are independent.
 * `Subrepresentation.nonempty_equiv_ind_of_iSupIndep_map`: `ρ` is induced from `W` as soon as `V` is
   the direct sum of the translates of `W` over `G ⧸ H`.
 * `Subrepresentation.nonempty_equiv_ind_of_isCompl_map`: for `H` of index two, `ρ` is induced
@@ -119,38 +122,47 @@ theorem lift_rank_le_mk_quotient_mul_rank_of_iSup_map_eq_top
   rw [← Cardinal.lift_umax.{w, v}]
   simpa [hcard] using h
 
-/-- The map `Ind_H^G W → V` is injective as soon as the translates of `W` over `G ⧸ H` are
-independent. -/
-theorem indLift_injective (W : Subrepresentation (ρ.comp H.subtype))
-    (hW : iSupIndep fun q : G ⧸ H ↦ W.toSubmodule.map (ρ q.out)) :
-    Function.Injective (indLift W) := by
-  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
-  -- `x` is a sum of generators `⟦t ⊗ w⟧`, one for each right coset `H t`, and `⟦t ⊗ w⟧` maps into
-  -- the translate of `W` by the representative `t⁻¹` of a left coset
-  obtain ⟨v, rfl⟩ := IndV.ofCosetFinsupp_surjective H.subtype W.toRepresentation x
+/-- The map `Ind_H^G W → V` adjoint to the inclusion is injective if and only if the translates
+of `W` indexed by `G ⧸ H` are independent. They need not span `V`. -/
+theorem indLift_injective_iff (W : Subrepresentation (ρ.comp H.subtype)) :
+    Function.Injective (indLift W) ↔ iSupIndep fun q : G ⧸ H ↦ W.toSubmodule.map (ρ q.out) := by
+  classical
+  let Q := Quotient (QuotientGroup.rightRel H.subtype.range)
+  let f (q : Q) : W.toSubmodule →ₗ[k] V := (ρ q.out⁻¹).domRestrict W.toSubmodule
+  have hf (q : Q) : Function.Injective (f q) :=
+    (ρ.apply_bijective q.out⁻¹).injective.comp W.toSubmodule.subtype_injective
+  let e := finsuppLEquivDirectSum k W.toSubmodule Q
+  have hcoset : Function.Bijective (IndV.ofCosetFinsupp H.subtype W.toRepresentation) :=
+    ⟨IndV.ofCosetFinsupp_injective H.subtype_injective _, IndV.ofCosetFinsupp_surjective ..⟩
+  -- On the summand for `q`, the lift acts by the inverse of its chosen representative.
   have hlift : (indLift W).toLinearMap ∘ₗ IndV.ofCosetFinsupp H.subtype W.toRepresentation =
-      Finsupp.lsum k fun q ↦ ρ q.out⁻¹ ∘ₗ W.toSubmodule.subtype :=
+      DirectSum.toModule k Q V f ∘ₗ e.toLinearMap :=
     Finsupp.lhom_ext fun q w ↦ by
-      rw [LinearMap.comp_apply, IndV.ofCosetFinsupp_single, Finsupp.lsum_single]
+      simp only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        finsuppLEquivDirectSum_single, DirectSum.toModule_lof]
+      rw [IndV.ofCosetFinsupp_single]
       exact indLift_mk W q.out w
-  have hsum : ∑ q ∈ v.support, ρ q.out⁻¹ (v q : V) = 0 := by
-    have h := LinearMap.congr_fun hlift v
-    rw [LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply, hx, Finsupp.lsum_apply,
-      Finsupp.sum] at h
-    simpa only [LinearMap.comp_apply, Submodule.subtype_apply] using h.symm
-  have hinj : Function.Injective fun q : Quotient (QuotientGroup.rightRel H.subtype.range) ↦
-      ((q.out⁻¹ : G) : G ⧸ H) := by
-    rw [H.range_subtype]
-    simpa only [← QuotientGroup.quotientRightRelEquivQuotientLeftRel_apply] using
-      (QuotientGroup.quotientRightRelEquivQuotientLeftRel H).injective
-  have hzero := (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mp (hW.comp hinj) v.support
-    (fun q ↦ ρ q.out⁻¹ (v q)) (fun q _ ↦ ?_) hsum
-  · have hv : v = 0 := Finsupp.support_eq_empty.mp <| Finset.eq_empty_of_forall_notMem fun q hq ↦
-      Finsupp.mem_support_iff.mp hq <| Subtype.ext <|
-        (map_eq_zero_iff _ (ρ.apply_bijective _).injective).mp (hzero q hq)
-    rw [hv, map_zero]
-  · rw [Function.comp_apply, W.map_eq_map_of_mk_eq (QuotientGroup.out_eq' _)]
-    exact Submodule.mem_map_of_mem (v q).property
+  calc
+    Function.Injective (indLift W) ↔
+        Function.Injective (DirectSum.toModule k Q V f ∘ₗ e.toLinearMap) := by
+      rw [← hlift]
+      exact (Function.Injective.of_comp_iff' (indLift W) hcoset).symm
+    _ ↔ Function.Injective (DirectSum.toModule k Q V f) :=
+      Function.Injective.of_comp_iff' _ e.bijective
+    _ ↔ iSupIndep (fun q ↦ LinearMap.range (f q)) :=
+      ⟨DirectSum.iSupIndep_range_of_toModule_injective, fun h ↦ h.directSum_toModule_injective hf⟩
+    _ ↔ iSupIndep (fun q : Quotient (QuotientGroup.rightRel H.subtype.range) ↦
+          W.toSubmodule.map (ρ q.out⁻¹)) := by simp only [f, LinearMap.range_domRestrict]
+    _ ↔ _ := by
+      -- Inversion identifies the right coset `H g` with the left coset `g⁻¹ H`.
+      rw [H.range_subtype]
+      let inv := QuotientGroup.quotientRightRelEquivQuotientLeftRel H
+      have he : (fun q : G ⧸ H ↦ W.toSubmodule.map (ρ q.out)) ∘ inv =
+          fun q ↦ W.toSubmodule.map (ρ q.out⁻¹) :=
+        funext fun q ↦ W.map_eq_map_of_mk_eq ((QuotientGroup.out_eq' (inv q)).trans
+          (QuotientGroup.quotientRightRelEquivQuotientLeftRel_apply q))
+      rw [← he]
+      exact ⟨fun h ↦ h.comp' inv.surjective, fun h ↦ h.comp inv.injective⟩
 
 /-- **A representation which is the direct sum of the translates of an `H`-stable submodule `W`**
 over `G ⧸ H` is induced from the representation of `H` on `W`. -/
@@ -158,7 +170,8 @@ theorem nonempty_equiv_ind_of_iSupIndep_map (W : Subrepresentation (ρ.comp H.su
     (hind : iSupIndep fun q : G ⧸ H ↦ W.toSubmodule.map (ρ q.out))
     (htop : ⨆ g, W.toSubmodule.map (ρ g) = ⊤) :
     Nonempty (ρ.Equiv (ind H.subtype W.toRepresentation)) :=
-  ⟨((indLift W).ofBijective ⟨indLift_injective W hind, indLift_surjective W htop⟩).symm⟩
+  ⟨((indLift W).ofBijective
+    ⟨(indLift_injective_iff W).2 hind, indLift_surjective W htop⟩).symm⟩
 
 /-- **Induction from a subgroup of index two.** If `H` has index two and an `H`-stable submodule
 `W` is complementary to one of its translates `ρ g W`, then `ρ` is induced from the representation
