@@ -5,22 +5,24 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.RingTheory.AdicCompletion.Basic
+public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.Trace.Defs
-import Mathlib.RingTheory.MatrixPolynomialAlgebra
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.Henselian.Newton
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Finite
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Norm.Charpoly.Rev
 import TauCeti.RingTheory.Norm.Congruence
 
 /-!
 # Hensel's lemma for the norm
 
-Let `R` be a ring Henselian at an ideal `I`, and `S` a finite free `R`-algebra containing a unit
+Let `R` be a ring Henselian at an ideal `I`, and `S` an `R`-algebra containing an element
 `w` whose trace is a unit of `R`. Then every unit `v` of `R` that is a norm modulo `I` is a norm:
 if `N_{S/R}(a) ≡ v (mod I)` then `N_{S/R}(y) = v` for some `y ≡ a` (mod `IS`).
 
@@ -31,13 +33,22 @@ extension of local fields, where the residue norm is surjective and the residue 
 At a power `𝔪 ^ i` of the maximal ideal of a complete local ring, applied to the approximate
 solution `a = 1`, it makes the norm surjective on the depth-`i` step of the unit filtration.
 
-In a ramified extension there may be no such `w`. Over a complete local ring one can still solve a
-norm equation by successive approximation, once approximate solutions can be improved.
+In a ramified extension there may be no such `w`. In that case Newton's lemma replaces Hensel's: an
+approximate solution can be corrected to a solution once its relative error lies in `τ ^ 2 I`, where
+`τ` is the trace of some element of `S`. Over a Henselian discrete valuation ring `R` it is enough
+that some trace `τ` is nonzero: then an element that is a norm modulo every power of the maximal
+ideal is a norm. If `R` is a complete local ring, a norm equation can also be solved by successive
+approximation, without any condition on the trace, once approximate solutions can be improved.
 
 ## Main results
 
-* `TauCeti.Algebra.exists_norm_eq_of_norm_sub_mem`: a unit that is a norm modulo `I` is the norm
-  of an element congruent to the approximate solution modulo `IS`.
+* `TauCeti.Algebra.exists_norm_eq_of_norm_eq_mul`: if `N(a) = v (1 + τ ^ 2 c)` with `c ∈ I` and `τ`
+  the trace of an element, then `v` is the norm of an element congruent to `a` modulo `IS`.
+* `TauCeti.Algebra.exists_norm_eq_of_norm_sub_mem`: if some trace is a unit, a unit that is a norm
+  modulo `I` is the norm of an element congruent to the approximate solution modulo `IS`.
+* `TauCeti.Algebra.exists_norm_eq_of_forall_exists_norm_sub_mem`: over a Henselian discrete
+  valuation ring, if some trace is nonzero, an element that is a norm modulo every power of the
+  maximal ideal is a norm.
 * `TauCeti.Algebra.exists_norm_eq_of_forall_exists_sub_mem`: over a complete local ring, an
   element is a norm if its approximations by norms can be improved step by step.
 
@@ -52,77 +63,90 @@ open IsLocalRing Polynomial
 
 namespace TauCeti
 
-variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [Module.Free R S] [Module.Finite R S]
+variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 
-/-- **Hensel's lemma for the norm.** Let `S` be a finite free algebra over a ring `R` Henselian at
-an ideal `I`, containing a unit `w` whose trace is a unit. If a unit `v` of `R` is congruent to the
-norm of `a` modulo `I`, then `v` is the norm of some `y` congruent to `a` modulo `IS`. -/
+/-- **Newton's lemma for the norm.** Let `S` be an algebra over a ring `R` Henselian at an ideal
+`I`, and let `w` be an element of `S` with trace `τ`. If the norm of `a` is `v (1 + τ ^ 2 c)` with
+`c ∈ I`, then `v` is the norm of some `y` congruent to `a` modulo `IS`. -/
+theorem Algebra.exists_norm_eq_of_norm_eq_mul {I : Ideal R} [HenselianRing R I] {w a : S} {v c : R}
+    (hc : c ∈ I) (hav : Algebra.norm R a = v * (1 + Algebra.trace R S w ^ 2 * c)) :
+    ∃ y : S, Algebra.norm R y = v ∧ y - a ∈ I.map (algebraMap R S) := by
+  -- We look for `y` on the line `t ↦ a (1 - t w)`. Along it the norm is `N(a) · P(t)`, where
+  -- `P = det (1 - X M)` for the matrix `M` of multiplication by `w`, with `P(0) = 1` and
+  -- `P'(0) = -τ`. Let `κ` be the unit `1 + τ ^ 2 c`. Then `f = κ P - 1` has the value `τ ^ 2 c` and
+  -- the derivative `-κ τ` at `0`, so Newton's lemma gives a root of `f` in `I`.
+  classical
+  by_cases hb : ∃ s : Finset S, Nonempty (Module.Basis s R S)
+  swap
+  · -- Here the norm is constant and the trace is zero.
+    refine ⟨a, ?_, by simp⟩
+    simpa [Algebra.trace_eq_zero_of_not_exists_basis R hb] using hav
+  obtain ⟨_, ⟨b⟩⟩ := hb
+  let M := Algebra.leftMulMatrix b w
+  set τ := Algebra.trace R S w
+  have hτM : τ = M.trace := Algebra.trace_eq_matrix_trace b w
+  -- `κ` is a unit, since `I` lies in the Jacobson radical.
+  obtain ⟨κ, hκ⟩ : IsUnit (1 + τ ^ 2 * c) := by
+    have := Ring.mem_jacobson_iff.mp (HenselianRing.jac hc) (τ ^ 2)
+    rwa [mul_comm, add_comm] at this
+  have hf0 : (C (κ : R) * M.charpolyRev - 1).eval 0 = τ ^ 2 * c := by simp [hκ]
+  have hf1 : (C (κ : R) * M.charpolyRev - 1).derivative.eval 0 = -(κ * τ) := by
+    simp [← coeff_zero_eq_eval_zero, coeff_derivative, hτM]
+  obtain ⟨s, -, hs⟩ := HenselianRing.exists_isRoot_add_mul_of_eval_eq_mul (J := I)
+    (f := C (κ : R) * M.charpolyRev - 1) (a := 0) (c := (↑κ⁻¹ : R) ^ 2 * c)
+    (I.mul_mem_left _ hc) (by
+      rw [hf0, hf1]
+      linear_combination (-τ ^ 2 * c * (κ * ↑κ⁻¹ + 1)) * κ.mul_inv)
+  set t := 0 + (C (κ : R) * M.charpolyRev - 1).derivative.eval 0 * ((↑κ⁻¹ : R) ^ 2 * c) * s
+  have ht : t ∈ I := by
+    simpa [t] using I.mul_mem_right s (I.mul_mem_left _ (I.mul_mem_left _ hc))
+  refine ⟨a * (1 - t • w), ?_, ?_⟩
+  · have hroot : κ * Algebra.norm R (1 - t • w) = 1 := by
+      rw [← Algebra.eval_charpolyRev_leftMulMatrix b]
+      simpa [sub_eq_zero] using hs
+    rw [map_mul, hav, ← hκ, mul_assoc, hroot, mul_one]
+  · rw [mul_sub, mul_one, sub_sub_cancel_left, Algebra.smul_def]
+    exact neg_mem (Ideal.mul_mem_left _ _ (Ideal.mul_mem_right _ _ (Ideal.mem_map_of_mem _ ht)))
+
+/-- **Hensel's lemma for the norm.** Let `S` be an algebra over a ring `R` Henselian at an ideal
+`I`, containing an element `w` whose trace is a unit. If a unit `v` of `R` is congruent to the norm
+of `a` modulo `I`, then `v` is the norm of some `y` congruent to `a` modulo `IS`. -/
 theorem Algebra.exists_norm_eq_of_norm_sub_mem {I : Ideal R} [HenselianRing R I] {w : S}
-    (hw : IsUnit w) (htr : IsUnit (Algebra.trace R S w)) {a : S} {v : R} (hv : IsUnit v)
+    (htr : IsUnit (Algebra.trace R S w)) {a : S} {v : R} (hv : IsUnit v)
     (hav : Algebra.norm R a - v ∈ I) :
     ∃ y : S, Algebra.norm R y = v ∧ y - a ∈ I.map (algebraMap R S) := by
-  -- We look for `y` on the line `t ↦ a (1 - t w)`. Along it the norm is `N(a) · det (1 - t M)`,
-  -- where `M` is the matrix of multiplication by `w`, and `det (1 - X M)` is the reversed
-  -- characteristic polynomial of `M`. Because `M` is invertible this is a unit multiple of the
-  -- monic characteristic polynomial of `M⁻¹`, its value at `0` is `1` and its derivative at `0`
-  -- is `-tr M`, a unit. So `t = 0` is a simple approximate root of `N(a) · det (1 - t M) = v`,
-  -- which Hensel's lemma lifts to a root in `I`.
-  rcases subsingleton_or_nontrivial R with _ | _
-  · exact ⟨a, Subsingleton.elim _ _, by simp⟩
-  classical
-  let b := Module.Free.chooseBasis R S
-  let n := Fintype.card (Module.Free.ChooseBasisIndex R S)
-  -- `M` is the matrix of multiplication by `w`; along the line `t ↦ 1 - t w` the norm is the
-  -- reversed characteristic polynomial `P = det (1 - X M)` of `M`.
-  let M := Algebra.leftMulMatrix b w
-  have hM : IsUnit M := hw.map (Algebra.leftMulMatrix b)
-  have htrM : Algebra.trace R S w = M.trace := Algebra.trace_eq_matrix_trace b w
-  -- Since `M` is invertible, `Q = charpoly (M⁻¹)` is the unit `κ = (-1)ⁿ (det M)⁻¹` times `P`,
-  -- so `Q` is a monic polynomial with `Q(0) = κ` and `Q'(0) = -κ tr M`.
-  obtain ⟨κ, hκ⟩ : IsUnit ((-1) ^ n * Ring.inverse M.det) :=
-    (isUnit_neg_one.pow n).mul (isUnit_ringInverse.2 ((Matrix.isUnit_iff_isUnit_det M).1 hM))
-  set Q := M⁻¹.charpoly with hQ
-  have hQP : Q = C (κ : R) * M.charpolyRev := by
-    rw [hQ, Matrix.charpoly_inv M hM, hκ]
-    simp [n]
-  have hQ0 : Q.eval 0 = κ := by rw [hQP, eval_mul, eval_C, Matrix.eval_charpolyRev, mul_one]
-  have hQ1 : Q.coeff 1 = κ * -M.trace := by
-    rw [hQP, coeff_C_mul, Matrix.coeff_charpolyRev_eq_neg_trace]
-  -- `N(a)` is a unit: it differs from the unit `v` by an element of `I`, which lies in the
-  -- Jacobson radical.
-  let := isLocalHom_of_le_jacobson (HenselianRing.jac (I := I))
-  obtain ⟨ν, hν⟩ : IsUnit (Algebra.norm R a) :=
-    (isUnit_map_iff (Ideal.Quotient.mk I) _).mp (by rw [Ideal.Quotient.eq.mpr hav]; exact hv.map _)
-  -- Solve the monic equation `Q(t) = κ v N(a)⁻¹` by Hensel's lemma at the approximate root `0`.
-  let f := Q - C (κ * (v * (ν⁻¹ : Rˣ)))
-  have hf : f.Monic := (Matrix.charpoly_monic _).sub_of_left <| degree_C_le.trans_lt <| by
-    rw [Matrix.charpoly_degree_eq_dim]
-    refine WithBot.coe_pos.2 (Fintype.card_pos_iff.2 ?_)
-    -- The basis is nonempty, since the trace of `w` is a unit.
-    rcases isEmpty_or_nonempty (Module.Free.ChooseBasisIndex R S) with h | h
-    · simp [htrM, Matrix.trace] at htr
-    · exact h
-  obtain ⟨t, ht, htI⟩ := HenselianRing.is_henselian f hf 0
-    (by
-      have : f.eval 0 = κ * (ν⁻¹ : Rˣ) * (Algebra.norm R a - v) := by
-        simp only [f, eval_sub, eval_C, hQ0, ← hν]
-        linear_combination (-(κ : R)) * ν.inv_mul
-      rw [this]
-      exact Ideal.mul_mem_left _ _ hav)
-    (by
-      simp only [f, derivative_sub, derivative_C, sub_zero, ← coeff_zero_eq_eval_zero,
-        coeff_derivative, zero_add, Nat.cast_zero, mul_one, hQ1]
-      exact (κ.isUnit.mul (htrM ▸ htr).neg).map (Ideal.Quotient.mk I))
-  refine ⟨a * (1 - t • w), ?_, ?_⟩
-  · have hroot : κ * Algebra.norm R (1 - t • w) = κ * (v * (ν⁻¹ : Rˣ)) := by
-      rw [← Algebra.eval_charpolyRev_leftMulMatrix b, ← eval_C_mul (a := (κ : R)), ← hQP]
-      simpa [f, sub_eq_zero] using ht
-    rw [map_mul, κ.mul_right_inj.1 hroot, ← hν, mul_comm, Units.inv_mul_cancel_right]
-  · have ht' : t ∈ I := by simpa using htI
-    rw [mul_sub, mul_one, sub_sub_cancel_left, Algebra.smul_def]
-    exact neg_mem (Ideal.mul_mem_left _ _ (Ideal.mul_mem_right _ _ (Ideal.mem_map_of_mem _ ht')))
+  obtain ⟨u, hu⟩ := hv.mul (htr.pow 2)
+  refine exists_norm_eq_of_norm_eq_mul (w := w) (I.mul_mem_left (↑u⁻¹ : R) hav) ?_
+  linear_combination -(Algebra.norm R a - v) * u.mul_inv + ↑u⁻¹ * (Algebra.norm R a - v) * hu
 
-omit [Module.Free R S] [Module.Finite R S] in
+/-- **Solving a norm equation from approximate solutions.** Let `S` be an algebra over a Henselian
+discrete valuation ring `R` whose trace is not identically zero. If an element `v` of `R` is a norm
+modulo every power of the maximal ideal, then `v` is a norm. -/
+theorem Algebra.exists_norm_eq_of_forall_exists_norm_sub_mem [IsDomain R]
+    [IsDiscreteValuationRing R] [HenselianLocalRing R] (htr : Algebra.trace R S ≠ 0) {v : R}
+    (H : ∀ n : ℕ, ∃ a : S, Algebra.norm R a - v ∈ maximalIdeal R ^ n) :
+    ∃ y : S, Algebra.norm R y = v := by
+  obtain ⟨w, hw⟩ := DFunLike.ne_iff.1 htr
+  rw [LinearMap.zero_apply] at hw
+  rcases eq_or_ne v 0 with rfl | hv
+  · -- A nonzero trace makes `S` a nonzero finite free `R`-module.
+    have : Nontrivial S := ⟨w, 0, by rintro rfl; exact hw (map_zero _)⟩
+    obtain ⟨_, ⟨b⟩⟩ := not_imp_comm.1 (Algebra.trace_eq_zero_of_not_exists_basis R) htr
+    have := Module.Free.of_basis b
+    have := Module.Finite.of_basis b
+    exact ⟨0, Algebra.norm_zero⟩
+  -- Take a solution modulo `v τ ^ 2 π`, for a uniformizer `π` and a nonzero trace `τ`.
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible R
+  obtain ⟨n, u, hu⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible
+    (mul_ne_zero hv (pow_ne_zero 2 hw)) hπ
+  obtain ⟨a, ha⟩ := H (n + 1)
+  obtain ⟨d, hd⟩ := (IsLocalRing.mem_maximalIdeal_pow_iff_dvd hπ.maximalIdeal_eq).1 ha
+  obtain ⟨y, hy, -⟩ := exists_norm_eq_of_norm_eq_mul (I := maximalIdeal R) (w := w) (a := a)
+    (v := v) (c := ↑u⁻¹ * d * π)
+    (Ideal.mul_mem_left _ _ ((mem_maximalIdeal _).2 hπ.not_isUnit)) (by
+      linear_combination hd - π ^ (n + 1) * d * u.mul_inv - ↑u⁻¹ * d * π * hu)
+  exact ⟨y, hy⟩
+
 /-- **Successive approximation for the norm.** Let `S` be a local algebra over a complete local ring
 `R`. Suppose that `a` is a norm modulo `𝔪_R`, and that each `b` whose norm is `a` modulo
 `𝔪_R ^ (n + 1)` is congruent, modulo `𝔪_S ^ (n + 1)`, to some `b'` whose norm is `a` modulo

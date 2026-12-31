@@ -68,6 +68,8 @@ The proof follows the Hodge theorem for the Hodge Laplacian
   positive degree, by `d_t^*`.
 * `TauCeti.wittenHarmonicForms_zero`: at `t = 0` the Witten-harmonic forms are the harmonic forms.
 * `TauCeti.exists_mem_wittenHarmonicForms_wittenLaplacian_eq_sub`: the Poisson equation for `Δ_t`.
+* `TauCeti.map_wittenExtDerivₗ_range_wittenCodifferential`: `d_t` maps the image of `d_t^*` onto the
+  image of `d_t`.
 * `TauCeti.wittenHarmonicForms.toDeRhamCohomology_bijective`: the Hodge theorem for `Δ_t`.
 * `TauCeti.finrank_wittenHarmonicForms`, `TauCeti.finiteDimensional_wittenHarmonicForms`: the
   Witten-harmonic `k`-forms have dimension the `k`-th Betti number.
@@ -336,6 +338,21 @@ theorem exists_mem_wittenHarmonicForms_wittenLaplacian_eq_sub (hkl : k + l = m)
       toL2Form _ M k (ofCompactSpace _ M k (α - h)) := by
     rw [← L2Form.wittenLaplacian_toL2Form o f t hkl β (hβ ▸ v.property), hβv, hv]
   exact ⟨h, hh, β, by simpa using congrArg Subtype.val (toL2Form_injective hΔβ)⟩
+
+/-- **Every `d_t`-exact form is `d_t` of a form in the image of `d_t^*`**: on a compact oriented
+Riemannian manifold without boundary, `d_t` maps the image of `d_t^*` onto the image of `d_t`. -/
+theorem map_wittenExtDerivₗ_range_wittenCodifferential (hkl : k + 1 + l = m) :
+    (LinearMap.range (wittenCodifferential o f t hkl)).map (wittenExtDerivₗ f t k) =
+      LinearMap.range (wittenExtDerivₗ f t k) := by
+  refine le_antisymm LinearMap.map_le_range ?_
+  rintro _ ⟨α, rfl⟩
+  have hkl' : k + (l + 1) = m := by omega
+  obtain ⟨h, hh, β, hβ⟩ := exists_mem_wittenHarmonicForms_wittenLaplacian_eq_sub o f t hkl' α
+  refine ⟨_, ⟨wittenExtDerivₗ f t k β, rfl⟩, ?_⟩
+  rw [← wittenLaplacian_eq_wittenExtDerivₗ_wittenCodifferential_of_wittenExtDerivₗ_eq_zero o f t hkl
+      (by simp),
+    wittenLaplacian_wittenExtDerivₗ o f t hkl hkl', hβ, map_sub,
+    wittenExtDerivₗ_eq_zero_of_mem_wittenHarmonicForms o f t hkl' hh, sub_zero]
 
 /-- **The Hodge theorem for the Witten Laplacian.** On a compact oriented Riemannian manifold
 without boundary, of dimension `m`, for every smooth function `f`, every real `t` and every degree

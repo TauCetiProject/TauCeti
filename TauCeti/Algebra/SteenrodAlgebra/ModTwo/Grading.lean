@@ -178,6 +178,15 @@ theorem mem_gradedModuleOfSteenrodSq_piece_iff {d : ℤ} {x : M} :
     x ∈ (gradedModuleOfSteenrodSq ℳ hℳ).grading.piece d ↔ x ∈ ℳ d :=
   Iff.rfl
 
+/-- A subobject of `gradedModuleOfSteenrodSq ℳ hℳ` is homogeneous if and only if it is homogeneous
+for the grading `ℳ`. -/
+theorem isHomogeneous_gradedModuleOfSteenrodSq_iff {P : Type*} [SetLike P M] (U : P) :
+    DirectSum.SetLike.IsHomogeneous (M := gradedModuleOfSteenrodSq ℳ hℳ)
+      (gradedModuleOfSteenrodSq ℳ hℳ).grading.piece U ↔
+        DirectSum.SetLike.IsHomogeneous ℳ U :=
+  haveI := gradedSMul_grading hℳ
+  GradedModuleCat.isHomogeneous_ofAddSubgroups_iff grading ℳ U
+
 variable (V : Type v) [AddCommGroup V] [Module (ZMod 2) V] (d : ℤ)
 
 /-- The vector space `V` over `𝔽₂`, as a graded module over the mod 2 Steenrod algebra which is
@@ -205,5 +214,10 @@ theorem mem_trivialGradedModule_piece_iff {e : ℤ} {x : V} :
 theorem trivialGradedModule_piece_eq_bot {e : ℤ} (he : e ≠ d) :
     (trivialGradedModule V d).grading.piece e = ⊥ :=
   InternalGrading.concentrated_piece_of_ne (ZMod 2) V he
+
+/-- The underlying vector space of `trivialGradedModule V d` is `V` by definition, so it is
+finite-dimensional if `V` is. By instance search, so are its homogeneous pieces. -/
+instance [Module.Finite (ZMod 2) V] : Module.Finite (ZMod 2) (trivialGradedModule V d) :=
+  inferInstanceAs (Module.Finite (ZMod 2) V)
 
 end TauCeti.ModTwoSteenrodAlgebra
