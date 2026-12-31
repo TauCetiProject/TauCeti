@@ -666,6 +666,16 @@ decreasing_by have := a.apply_add_coarea j; omega
 theorem bounceLabel_eq_zero {j : Fin n} (h : a.coarea j = 0) : a.bounceLabel j = 0 := by
   rw [bounceLabel, dite_eq_right (by omega)]
 
+/-- The first bounce block consists of the initial ascent. -/
+@[simp]
+theorem bounceLabel_eq_zero_iff (j : Fin n) : a.bounceLabel j = 0 ↔ a.coarea j = 0 := by
+  rw [bounceLabel]
+  split <;> omega
+
+@[simp]
+theorem bounceLabel_zero (a : DyckArea (n + 1)) : a.bounceLabel 0 = 0 :=
+  a.bounceLabel_eq_zero (by simp [coarea_def])
+
 theorem bounceLabel_eq_succ {i j : Fin n} (h : a.coarea j = i.val + 1) :
     a.bounceLabel j = a.bounceLabel i + 1 := by
   rw [bounceLabel, dite_eq_left (by omega)]
