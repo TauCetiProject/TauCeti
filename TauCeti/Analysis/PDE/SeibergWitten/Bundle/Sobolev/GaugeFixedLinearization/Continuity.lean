@@ -241,12 +241,12 @@ private theorem gaugeFixedLinearizationSection_components (A : s.DetConnection I
 /-- The change of the connection in the Dirac operator on Sobolev spaces:
 `D_A φ = D_{A₀} φ + (i / 2) c(a♯) φ` for `A = A₀ + i a`. -/
 private theorem sobolevDiracL_eq_add_relativeOneForm (hr : finrank ℝ (CoordinateSpace n) < 2 * r)
-    (ht : t + 1 ≤ r) (htr : t ≤ r) (A₀ A : s.DetConnection I₀) (φ : P₂.sobolevSpace r) :
+    (ht : t + 1 ≤ r) (A₀ A : s.DetConnection I₀) (φ : P₂.sobolevSpace r) :
     sobolevDiracL hs ht (leviCivitaConnection I₀ X) (isMetricCompatible_leviCivitaConnection I₀)
         A.isConnectionForm rfl P₂ P₄ φ =
       sobolevDiracL hs ht (leviCivitaConnection I₀ X) (isMetricCompatible_leviCivitaConnection I₀)
           A₀.isConnectionForm rfl P₂ P₄ φ +
-        P₄.inclusion htr (sobolevHalfCliffordOneFormL hs P₁ hr rfl P₂ P₄
+        P₄.inclusion (by linarith) (sobolevHalfCliffordOneFormL hs P₁ hr rfl P₂ P₄
           (P₁.ofContMDiffSection r (SmoothBundleForm.toContMDiffSection (relativeOneForm A₀ A)))
             φ) := by
   have key {B : SmoothForm (ModelWithCorners.prod I₀ (𝓡 1))
@@ -259,7 +259,7 @@ private theorem sobolevDiracL_eq_add_relativeOneForm (hr : finrank ℝ (Coordina
           hB rfl P₂ P₄ φ =
         sobolevDiracL hs ht (leviCivitaConnection I₀ X)
             (isMetricCompatible_leviCivitaConnection I₀) A₀.isConnectionForm rfl P₂ P₄ φ +
-          P₄.inclusion htr (sobolevHalfCliffordOneFormL hs P₁ hr rfl P₂ P₄
+          P₄.inclusion (by linarith) (sobolevHalfCliffordOneFormL hs P₁ hr rfl P₂ P₄
             (P₁.ofContMDiffSection r (SmoothBundleForm.toContMDiffSection θ)) φ) := by
     subst h
     exact sobolevDiracL_add_mpullback_proj_mapCoeff hs P₁ hr ht _ _ A₀.isConnectionForm θ hB rfl
@@ -270,21 +270,21 @@ private theorem sobolevDiracL_eq_add_relativeOneForm (hr : finrank ℝ (Coordina
 `(A₀ + i a, ψ)`. Its components in `Λ⁺` and `W⁻` are the linearized Seiberg–Witten map with base
 connection `A₀`, and its component in `ℝ` is `2 div θ♯ + Re⟪i ψ, φ⟫`. -/
 private def linearizationInCoordinates (hr : finrank ℝ (CoordinateSpace n) < 2 * r)
-    (h : t + (1 : ℕ) ≤ r) (ht : t + 1 ≤ r) (htr : t ≤ r) (A₀ : s.DetConnection I₀)
+    (ht : t + 1 ≤ r) (A₀ : s.DetConnection I₀)
     (y : P₁.sobolevSpace r × P₂.sobolevSpace r) :
     P₁.sobolevSpace r × P₂.sobolevSpace r →L[ℝ] P₃.sobolevSpace t × P₄.sobolevSpace t :=
   ofRows (P₀.sobolevSpaceProdEquiv P₅ P₃ t)
     (.fst ℝ _ _ ∘L (P₀.sobolevSpaceProdEquiv P₅ P₃ t).toContinuousLinearMap ∘L
-      s.sobolevAbelianDeformationL hs P₁ P₃ h ∘L .fst ℝ _ _ +
-        P₀.inclusion htr ∘L sobolevReInnerL P₀ P₂ hr y.2 ∘L .snd ℝ _ _)
+      s.sobolevAbelianDeformationL hs P₁ P₃ (by exact_mod_cast ht) ∘L .fst ℝ _ _ +
+        P₀.inclusion (by linarith) ∘L sobolevReInnerL P₀ P₂ hr y.2 ∘L .snd ℝ _ _)
     (sobolevMonopoleMapDeriv hs P₁ P₅ hr ht (leviCivitaConnection I₀ X)
       (isMetricCompatible_leviCivitaConnection I₀) A₀.isConnectionForm rfl P₂ P₄ y.1 y.2 ∘L
         .inl ℝ _ _)
 
 /-- The gauge-fixed linearization is continuous in the coordinates of the configuration. -/
 private theorem continuous_linearizationInCoordinates (hr : finrank ℝ (CoordinateSpace n) < 2 * r)
-    (h : t + (1 : ℕ) ≤ r) (ht : t + 1 ≤ r) (htr : t ≤ r) (A₀ : s.DetConnection I₀) :
-    Continuous (linearizationInCoordinates hs P₀ P₅ P₁ P₂ P₃ P₄ hr h ht htr A₀) :=
+    (ht : t + 1 ≤ r) (A₀ : s.DetConnection I₀) :
+    Continuous (linearizationInCoordinates hs P₀ P₅ P₁ P₂ P₃ P₄ hr ht A₀) :=
   continuous_ofRows _
     (continuous_const.add
       (continuous_const.clm_comp
@@ -295,19 +295,19 @@ private theorem continuous_linearizationInCoordinates (hr : finrank ℝ (Coordin
 
 /-- A value of `linearizationInCoordinates` is recognized by its components. -/
 private theorem eq_linearizationInCoordinates_apply (hr : finrank ℝ (CoordinateSpace n) < 2 * r)
-    (h : t + (1 : ℕ) ≤ r) (ht : t + 1 ≤ r) (htr : t ≤ r)
+    (ht : t + 1 ≤ r)
     (A₀ : s.DetConnection I₀) {a θ : P₁.sobolevSpace r} {ψ φ : P₂.sobolevSpace r}
     {z : P₃.sobolevSpace t} {z₄ : P₄.sobolevSpace t}
     (h₀ : (P₀.sobolevSpaceProdEquiv P₅ P₃ t z).1 = (P₀.sobolevSpaceProdEquiv P₅ P₃ t
-        (s.sobolevAbelianDeformationL hs P₁ P₃ h θ)).1 +
-      P₀.inclusion htr (sobolevReInnerL P₀ P₂ hr ψ φ))
+        (s.sobolevAbelianDeformationL hs P₁ P₃ (by exact_mod_cast ht) θ)).1 +
+      P₀.inclusion (by linarith) (sobolevReInnerL P₀ P₂ hr ψ φ))
     (h₁ : (P₀.sobolevSpaceProdEquiv P₅ P₃ t z).2 = sobolevSelfDualDerivL hs P₁ P₅ ht θ -
-      P₅.inclusion htr (s.sobolevQuadraticTwoFormSelfDualPolarL P₂ P₅ hr ψ φ))
+      P₅.inclusion (by linarith) (s.sobolevQuadraticTwoFormSelfDualPolarL P₂ P₅ hr ψ φ))
     (h₄ : z₄ = sobolevDiracL hs ht (leviCivitaConnection I₀ X)
         (isMetricCompatible_leviCivitaConnection I₀) A₀.isConnectionForm rfl P₂ P₄ φ +
-      P₄.inclusion htr (sobolevHalfCliffordOneFormL hs P₁ hr rfl P₂ P₄ a φ +
+      P₄.inclusion (by linarith) (sobolevHalfCliffordOneFormL hs P₁ hr rfl P₂ P₄ a φ +
         sobolevHalfCliffordOneFormL hs P₁ hr rfl P₂ P₄ θ ψ)) :
-    (z, z₄) = linearizationInCoordinates hs P₀ P₅ P₁ P₂ P₃ P₄ hr h ht htr A₀ (a, ψ) (θ, φ) := by
+    (z, z₄) = linearizationInCoordinates hs P₀ P₅ P₁ P₂ P₃ P₄ hr ht A₀ (a, ψ) (θ, φ) := by
   have hD := sobolevMonopoleMapDeriv_apply hs P₁ P₅ hr ht (leviCivitaConnection I₀ X)
     (isMetricCompatible_leviCivitaConnection I₀) A₀.isConnectionForm rfl P₂ P₄ a ψ ((θ, φ), 0)
   exact eq_ofRows_apply
@@ -316,14 +316,14 @@ private theorem eq_linearizationInCoordinates_apply (hr : finrank ℝ (Coordinat
 
 /-- The component of the gauge-fixed linearization in `ℝ` on smooth sections. -/
 private theorem ofContMDiffSection_gaugeFixedLinearizationSection_fst_fst
-    (hr : finrank ℝ (CoordinateSpace n) < 2 * r) (h : t + (1 : ℕ) ≤ r) (htr : t ≤ r)
+    (hr : finrank ℝ (CoordinateSpace n) < 2 * r) (h : t + (1 : ℕ) ≤ r)
     (A : s.DetConnection I₀) (ψ : Γ(W⁺)) (σ : Γ(Λ¹⊕W⁺)) :
     (P₀.sobolevSpaceProdEquiv P₅ P₃ t (P₃.ofContMDiffSection t
         (ContMDiffSection.fstLinearMap ℝ I₀ _ _ ∞ _ _
           (s.gaugeFixedLinearizationSection hs A.isConnectionForm ψ σ)))).1 =
       (P₀.sobolevSpaceProdEquiv P₅ P₃ t (s.sobolevAbelianDeformationL hs P₁ P₃ h
           (P₁.ofContMDiffSection r (ContMDiffSection.fstLinearMap ℝ I₀ _ _ ∞ _ _ σ)))).1 +
-        P₀.inclusion htr (sobolevReInnerL P₀ P₂ hr (P₂.ofContMDiffSection r ψ)
+        P₀.inclusion (by linarith) (sobolevReInnerL P₀ P₂ hr (P₂.ofContMDiffSection r ψ)
           (P₂.ofContMDiffSection r (ContMDiffSection.sndLinearMap ℝ I₀ _ _ ∞ _ _ σ))) := by
   rw [SquareChartPartition.sobolevSpaceProdEquiv_ofContMDiffSection,
     sobolevAbelianDeformationL_ofContMDiffSection,
@@ -341,14 +341,14 @@ private theorem ofContMDiffSection_gaugeFixedLinearizationSection_fst_fst
 
 /-- The component of the gauge-fixed linearization in `Λ⁺` on smooth sections. -/
 private theorem ofContMDiffSection_gaugeFixedLinearizationSection_fst_snd
-    (hr : finrank ℝ (CoordinateSpace n) < 2 * r) (ht : t + 1 ≤ r) (htr : t ≤ r)
+    (hr : finrank ℝ (CoordinateSpace n) < 2 * r) (ht : t + 1 ≤ r)
     (A : s.DetConnection I₀) (ψ : Γ(W⁺)) (σ : Γ(Λ¹⊕W⁺)) :
     (P₀.sobolevSpaceProdEquiv P₅ P₃ t (P₃.ofContMDiffSection t
         (ContMDiffSection.fstLinearMap ℝ I₀ _ _ ∞ _ _
           (s.gaugeFixedLinearizationSection hs A.isConnectionForm ψ σ)))).2 =
       sobolevSelfDualDerivL hs P₁ P₅ ht
           (P₁.ofContMDiffSection r (ContMDiffSection.fstLinearMap ℝ I₀ _ _ ∞ _ _ σ)) -
-        P₅.inclusion htr (s.sobolevQuadraticTwoFormSelfDualPolarL P₂ P₅ hr
+        P₅.inclusion (by linarith) (s.sobolevQuadraticTwoFormSelfDualPolarL P₂ P₅ hr
           (P₂.ofContMDiffSection r ψ)
           (P₂.ofContMDiffSection r (ContMDiffSection.sndLinearMap ℝ I₀ _ _ ∞ _ _ σ))) := by
   rw [SquareChartPartition.sobolevSpaceProdEquiv_ofContMDiffSection,
@@ -363,20 +363,20 @@ private theorem ofContMDiffSection_gaugeFixedLinearizationSection_fst_snd
 
 /-- The component of the gauge-fixed linearization in `W⁻` on smooth sections. -/
 private theorem ofContMDiffSection_gaugeFixedLinearizationSection_snd
-    (hr : finrank ℝ (CoordinateSpace n) < 2 * r) (ht : t + 1 ≤ r) (htr : t ≤ r)
+    (hr : finrank ℝ (CoordinateSpace n) < 2 * r) (ht : t + 1 ≤ r)
     (A₀ A : s.DetConnection I₀) (ψ : Γ(W⁺)) (σ : Γ(Λ¹⊕W⁺)) :
     P₄.ofContMDiffSection t (ContMDiffSection.sndLinearMap ℝ I₀ _ _ ∞ _ _
         (s.gaugeFixedLinearizationSection hs A.isConnectionForm ψ σ)) =
       sobolevDiracL hs ht (leviCivitaConnection I₀ X) (isMetricCompatible_leviCivitaConnection I₀)
           A₀.isConnectionForm rfl P₂ P₄
           (P₂.ofContMDiffSection r (ContMDiffSection.sndLinearMap ℝ I₀ _ _ ∞ _ _ σ)) +
-        P₄.inclusion htr (sobolevHalfCliffordOneFormL hs P₁ hr rfl P₂ P₄
+        P₄.inclusion (by linarith) (sobolevHalfCliffordOneFormL hs P₁ hr rfl P₂ P₄
             (P₁.ofContMDiffSection r (SmoothBundleForm.toContMDiffSection (relativeOneForm A₀ A)))
             (P₂.ofContMDiffSection r (ContMDiffSection.sndLinearMap ℝ I₀ _ _ ∞ _ _ σ)) +
           sobolevHalfCliffordOneFormL hs P₁ hr rfl P₂ P₄
             (P₁.ofContMDiffSection r (ContMDiffSection.fstLinearMap ℝ I₀ _ _ ∞ _ _ σ))
             (P₂.ofContMDiffSection r ψ)) := by
-  rw [map_add, ← add_assoc, ← sobolevDiracL_eq_add_relativeOneForm hs P₁ P₂ P₄ hr ht htr A₀ A,
+  rw [map_add, ← add_assoc, ← sobolevDiracL_eq_add_relativeOneForm hs P₁ P₂ P₄ hr ht A₀ A,
     sobolevDiracL_ofContMDiffSection, sobolevHalfCliffordOneFormL_ofContMDiffSection,
     SquareChartPartition.inclusion_ofContMDiffSection, ← map_add]
   refine congrArg _ (ContMDiffSection.ext fun x ↦ ?_)
@@ -386,38 +386,37 @@ private theorem ofContMDiffSection_gaugeFixedLinearizationSection_snd
 
 /-- On smooth sections, `linearizationInCoordinates` is the gauge-fixed linearization. -/
 private theorem ofContMDiffSection_gaugeFixedLinearizationSection_eq
-    (hr : finrank ℝ (CoordinateSpace n) < 2 * r) (h : t + (1 : ℕ) ≤ r) (ht : t + 1 ≤ r)
-    (htr : t ≤ r)
+    (hr : finrank ℝ (CoordinateSpace n) < 2 * r) (ht : t + 1 ≤ r)
     (A₀ A : s.DetConnection I₀) (ψ : Γ(W⁺)) (σ : Γ(Λ¹⊕W⁺)) :
     (P₃.ofContMDiffSection t (ContMDiffSection.fstLinearMap ℝ I₀ _ _ ∞ _ _
         (s.gaugeFixedLinearizationSection hs A.isConnectionForm ψ σ)),
       P₄.ofContMDiffSection t (ContMDiffSection.sndLinearMap ℝ I₀ _ _ ∞ _ _
         (s.gaugeFixedLinearizationSection hs A.isConnectionForm ψ σ))) =
-      linearizationInCoordinates hs P₀ P₅ P₁ P₂ P₃ P₄ hr h ht htr A₀
+      linearizationInCoordinates hs P₀ P₅ P₁ P₂ P₃ P₄ hr ht A₀
         (P₁.ofContMDiffSection r (SmoothBundleForm.toContMDiffSection (relativeOneForm A₀ A)),
           P₂.ofContMDiffSection r ψ)
         (P₁.ofContMDiffSection r (ContMDiffSection.fstLinearMap ℝ I₀ _ _ ∞ _ _ σ),
           P₂.ofContMDiffSection r (ContMDiffSection.sndLinearMap ℝ I₀ _ _ ∞ _ _ σ)) := by
-  have h₀ := ofContMDiffSection_gaugeFixedLinearizationSection_fst_fst hs P₀ P₅ P₁ P₂ P₃ hr h htr
+  have h₀ := ofContMDiffSection_gaugeFixedLinearizationSection_fst_fst hs P₀ P₅ P₁ P₂ P₃ hr
+    (by exact_mod_cast ht) A ψ σ
+  have h₁ := ofContMDiffSection_gaugeFixedLinearizationSection_fst_snd hs P₀ P₅ P₁ P₂ P₃ hr ht
     A ψ σ
-  have h₁ := ofContMDiffSection_gaugeFixedLinearizationSection_fst_snd hs P₀ P₅ P₁ P₂ P₃ hr ht htr
-    A ψ σ
-  have h₄ := ofContMDiffSection_gaugeFixedLinearizationSection_snd hs P₁ P₂ P₄ hr ht htr A₀ A ψ σ
-  exact eq_linearizationInCoordinates_apply hs P₀ P₅ P₁ P₂ P₃ P₄ hr h ht htr A₀ h₀ h₁ h₄
+  have h₄ := ofContMDiffSection_gaugeFixedLinearizationSection_snd hs P₁ P₂ P₄ hr ht A₀ A ψ σ
+  exact eq_linearizationInCoordinates_apply hs P₀ P₅ P₁ P₂ P₃ P₄ hr ht A₀ h₀ h₁ h₄
 
 /-- At the coordinates of a configuration `c`, `linearizationInCoordinates` is `ℒ_c`. -/
 private theorem sobolevGaugeFixedLinearizationL_eq_linearizationInCoordinates
-    (hr : finrank ℝ (CoordinateSpace n) < 2 * r) (h : t + (1 : ℕ) ≤ r) (ht : t + 1 ≤ r)
-    (htr : t ≤ r)
+    (hr : finrank ℝ (CoordinateSpace n) < 2 * r) (h : t + (1 : ℕ) ≤ r)
     (A₀ : s.DetConnection I₀) (c : s.MonopoleConfiguration o hQ b ρ hρ I₀) :
     s.sobolevGaugeFixedLinearizationL hs P₁ P₂ P₃ P₄ c.connection.isConnectionForm c.spinor h =
-      linearizationInCoordinates hs P₀ P₅ P₁ P₂ P₃ P₄ hr h ht htr A₀
+      linearizationInCoordinates hs P₀ P₅ P₁ P₂ P₃ P₄ hr (by exact_mod_cast h) A₀
         (MonopoleConfiguration.sobolevCoordinates P₁ P₂ r A₀ c) := by
   refine SquareChartPartition.continuousLinearMap_prod_ext fun θ φ ↦ ?_
   have hσ := (ContMDiffSection.prodLinearEquiv ℝ I₀ _ _ ∞ _ _).apply_symm_apply (θ, φ)
   rw [ContMDiffSection.prodLinearEquiv_apply, Prod.mk.injEq] at hσ
-  have h := ofContMDiffSection_gaugeFixedLinearizationSection_eq hs P₀ P₅ P₁ P₂ P₃ P₄ hr h ht htr
-    A₀ c.connection c.spinor ((ContMDiffSection.prodLinearEquiv ℝ I₀ _ _ ∞ _ _).symm (θ, φ))
+  have h := ofContMDiffSection_gaugeFixedLinearizationSection_eq hs P₀ P₅ P₁ P₂ P₃ P₄ hr
+    (by exact_mod_cast h) A₀ c.connection c.spinor
+    ((ContMDiffSection.prodLinearEquiv ℝ I₀ _ _ ∞ _ _).symm (θ, φ))
   rw [hσ.1, hσ.2, ← MonopoleConfiguration.sobolevCoordinates_fst P₁ P₂ r A₀ c,
     ← MonopoleConfiguration.sobolevCoordinates_snd P₁ P₂ r A₀ c] at h
   exact (sobolevGaugeFixedLinearizationL_ofContMDiffSection ..).trans h
@@ -438,14 +437,13 @@ theorem continuous_sobolevGaugeFixedLinearizationL (hr : finrank ℝ (Coordinate
     (F := TwoFormModel.selfDual o hQ b →L[ℝ] ℝ)
     (V := fun x ↦ s.selfDualTwoFormBundle o hQ b x →L[ℝ] DensityBundle I₀ X x)
   have ht : t + 1 ≤ r := by exact_mod_cast h
-  have htr : t ≤ r := by linarith
   refine continuous_iff_continuousAt.2 fun c₀ ↦ ?_
   -- The connection of `c₀` is the reference connection near `c₀`.
   let A₀ := ((MonopoleConfiguration.withSobolevTopologyEquiv P₁ P₂ r).symm c₀).connection
-  exact (((continuous_linearizationInCoordinates hs P₀ P₅ P₁ P₂ P₃ P₄ hr h ht htr A₀).comp
+  exact (((continuous_linearizationInCoordinates hs P₀ P₅ P₁ P₂ P₃ P₄ hr ht A₀).comp
     (MonopoleConfiguration.isInducing_sobolevCoordinates P₁ P₂ r A₀).continuous).congr fun _ ↦
-      (sobolevGaugeFixedLinearizationL_eq_linearizationInCoordinates hs P₀ P₅ P₁ P₂ P₃ P₄ hr h ht
-        htr A₀ _).symm).continuousAt
+      (sobolevGaugeFixedLinearizationL_eq_linearizationInCoordinates hs P₀ P₅ P₁ P₂ P₃ P₄ hr h
+        A₀ _).symm).continuousAt
 
 /-! ### Open conditions on the linearization -/
 
