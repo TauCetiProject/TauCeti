@@ -94,9 +94,11 @@ theorem orbitRelQuotientStabilizerMap_surjective_iff [Nonempty X] (y : Y) :
   refine ⟨fun h ↦ (MulAction.isPretransitive_iff_base y).2 fun z ↦ ?_, fun _ ↦
     orbitRelQuotientStabilizerMap_surjective y⟩
   obtain ⟨x⟩ := ‹Nonempty X›
-  obtain ⟨⟨x'⟩, hx'⟩ := h (Quotient.mk'' (x, z))
-  obtain ⟨g, hg⟩ := Quotient.exact' hx'.symm
-  exact ⟨g, congrArg Prod.snd hg⟩
+  obtain ⟨q, hq⟩ := h (Quotient.mk'' (x, z))
+  obtain ⟨x', rfl⟩ := Quotient.mk''_surjective q
+  rw [orbitRelQuotientStabilizerMap_mk] at hq
+  obtain ⟨g, hg⟩ := MulAction.orbitRel_apply.1 (Quotient.exact hq.symm)
+  exact ⟨g, by simpa only [Prod.smul_snd] using congrArg Prod.snd hg⟩
 
 /-- Stabilizer orbits with a fixed mark are exactly diagonal orbits with a moving mark. -/
 noncomputable def orbitRelQuotientStabilizerEquiv [MulAction.IsPretransitive G Y] (y : Y) :

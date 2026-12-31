@@ -11,11 +11,11 @@ public import TauCeti.GroupTheory.GroupAction.Quotient.Hom
 public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Framing
 public import TauCeti.Topology.Covering.BalancedProduct.OrbitDecomposition
-import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.FixedSubgroup.InnerTwist
 import TauCeti.GroupTheory.FixedSubgroup.Orbit.Fiber
 import TauCeti.GroupTheory.GroupAction.Orbit.Sigma
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
 
 /-!
@@ -79,7 +79,8 @@ local Shimura varieties.
   elements `b`.
 * `TauCeti.ADLV.LevelRepresentatives.exists_level_eq_conj_smul`: the levels are independent of the
   choices up to conjugation in the `σ`-centralizer of `b`.
-* `TauCeti.ADLV.isHomeomorph_orbitRelQuotientStabilizerMap_iff`: the quotient of `X` by one level is
+* `TauCeti.ADLV.isHomeomorph_orbitRelQuotientStabilizerMap_iff`: for a discrete locus and a nonempty
+  space `X` on which the `σ`-centralizer acts by homeomorphisms, the quotient of `X` by one level is
   the whole balanced product exactly when there is only one class.
 
 ## References
@@ -155,9 +156,11 @@ private def equivFixedPoints (b : H) :
 private theorem equivFixedPoints_smul (j : @stabilizer H H _ σ.twistedConjAction b)
     (p : affineDeligneLusztigSubMulAction σ I b 1) :
     equivFixedPoints hτ b (j • p) =
-      stabilizerEquivFixedSubgroup σ b j • equivFixedPoints hτ b p :=
+      stabilizerEquivFixedSubgroup σ b j • equivFixedPoints hτ b p := by
+  refine Subtype.ext ?_
   -- Both sides are translates of the coset `p`, by `j` and by its image, the same element of `H`.
-  Subtype.ext <| congrArg (· • (p : H ⧸ I)) (coe_stabilizerEquivFixedSubgroup_apply j).symm
+  simp only [equivFixedPoints, Equiv.subtypeEquivRight_apply, SubMulAction.val_smul,
+    Subgroup.smul_def, coe_stabilizerEquivFixedSubgroup_apply]
 
 /-- **The orbits on the locus without modification.** Let `τ` be the restriction of `σ` to `I`. The
 orbits of the `σ`-centralizer of `b` on the cosets `gI` with `g⁻¹ * b * σ g ∈ I` correspond to the
@@ -319,8 +322,8 @@ theorem bijective_mk_point :
     Function.Bijective fun β ↦ (Quotient.mk'' (r.point β) :
       orbitRel.Quotient (@stabilizer H H _ σ.twistedConjAction b)
         (affineDeligneLusztigSubMulAction σ I b 1)) := by
-  convert (orbitEquivLevelClass hτ b).symm.bijective with β
-  exact (Equiv.eq_symm_apply _).2 (r.orbitEquivLevelClass_point β)
+  rw [funext fun β ↦ (Equiv.eq_symm_apply _).2 (r.orbitEquivLevelClass_point β)]
+  exact (orbitEquivLevelClass hτ b).symm.bijective
 
 /-- The level attached to `β`: the stabilizer of the chosen point. -/
 abbrev level (β : LevelClass hτ b) : Subgroup (@stabilizer H H _ σ.twistedConjAction b) :=
@@ -345,8 +348,7 @@ theorem exists_level_eq_conj_smul (r' : LevelRepresentatives hτ b) (β : LevelC
   have h : (Quotient.mk'' (r'.point β) : orbitRel.Quotient _ _) = Quotient.mk'' (r.point β) :=
     (orbitEquivLevelClass hτ b).injective <| by simp only [orbitEquivLevelClass_point]
   obtain ⟨j, hj⟩ := orbitRel_apply.1 (Quotient.exact h)
-  exact ⟨j, by rw [level, ← hj, stabilizer_smul_eq_stabilizer_map_conj,
-    MulEquiv.toMonoidHom_eq_coe, map_conj_eq_conj_smul]⟩
+  exact ⟨j, by rw [level, ← hj, conj_smul_stabilizer]⟩
 
 /-- The isomorphism conjugates by `frame β`. -/
 @[simp]
@@ -441,8 +443,9 @@ theorem LevelRepresentatives.balancedProductHomeomorph_symm_mk (r : LevelReprese
       ⟨β, Quotient.mk _ x⟩ :=
   BalancedProduct.stabilizerHomeomorph_symm_mk r.point r.bijective_mk_point β x
 
-/-- **When one level is enough.** The quotient of a nonempty space `X` by the stabilizer of one
-point of the locus without modification is the whole balanced product exactly when only one class of
+/-- **When one level is enough.** Let the `σ`-centralizer of `b` act on the nonempty space `X` by
+homeomorphisms, and let the locus without modification be discrete. The quotient of `X` by the
+stabilizer of one point of the locus is the whole balanced product exactly when only one class of
 `H¹(τ, I)` lies over the class of `b`. -/
 theorem isHomeomorph_orbitRelQuotientStabilizerMap_iff [Nonempty X]
     (p : affineDeligneLusztigSubMulAction σ I b 1) :

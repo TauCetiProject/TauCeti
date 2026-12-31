@@ -228,9 +228,9 @@ theorem isOpenEmbedding_orbitRelQuotientStabilizerMap (a : A) :
   · exact hcomp ▸ continuous_mk.comp (.prodMk_left a)
   · exact hcomp ▸ isOpenMap_quotient_mk'_mul.comp hopen
 
-/-- For discrete labels and nonempty `E`, attaching one label `a` is a homeomorphism from the orbit
-space of the stabilizer of `a` onto the balanced product exactly when `G` acts transitively on the
-labels. -/
+/-- Let the labels be discrete and let `G` act on the nonempty space `E` by homeomorphisms.
+Attaching one label `a` is a homeomorphism from the orbit space of the stabilizer of `a` onto the
+balanced product exactly when `G` acts transitively on the labels. -/
 theorem isHomeomorph_orbitRelQuotientStabilizerMap_iff [Nonempty E] (a : A) :
     IsHomeomorph (TauCeti.MulAction.orbitRelQuotientStabilizerMap (G := G) (X := E) a) ↔
       MulAction.IsPretransitive G A := by
