@@ -227,7 +227,7 @@ end TauCeti
 /-- The homogeneous Littlewood–Paley partition of a bump function is a smooth homogeneous dyadic
 partition. -/
 theorem ContDiffBump.isHomogeneousDyadicPartition_littlewoodPaley {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [HasContDiffBump E] [FiniteDimensional ℝ E]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     (φ : ContDiffBump (0 : E)) : TauCeti.IsHomogeneousDyadicPartition φ.littlewoodPaley where
   contDiff j := φ.contDiff_littlewoodPaley j
   exists_norm_le_and_le_norm := by

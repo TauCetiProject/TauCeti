@@ -141,12 +141,6 @@ private theorem exists_lp_eq_smul (hψ : IsDyadicFamily ψ) (u : BesovSpace F φ
   obtain ⟨v, hv, -⟩ := hC u.weightedBlocks (coe_weightedBlocks_apply' u)
   exact ⟨v, hv⟩
 
-omit [Fact (1 ≤ q)] in
-/-- An element of `ℓ^q(ℕ, Lᵖ)` is determined by the tempered distributions of its entries. -/
-private theorem lp_ext {v w : lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q}
-    (h : ∀ j, (v j : 𝓢'(E, F)) = w j) : v = w :=
-  lp.ext (funext fun j ↦ Lp.toTemperedDistribution_injective (h j))
-
 /-- The linear map `u ↦ (2^{js} ψⱼ(D) u)ⱼ` from a Besov space into sequences of tempered
 distributions. -/
 private def weightedDyadicBlocksPi (ψ : ℕ → E → ℝ) :
@@ -155,38 +149,29 @@ private def weightedDyadicBlocksPi (ψ : ℕ → E → ℝ) :
     ((fourierMultiplierCLM F fun ξ ↦ (ψ j ξ : ℂ)).toLinearMap ∘ₗ
       (toDistrCLM F φ s p q).toLinearMap)
 
-/-- The inclusion of `ℓ^q(ℕ, Lᵖ)` into sequences of tempered distributions. -/
-private def lpToDistrPi :
-    lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q →ₗ[ℂ] (ℕ → 𝓢'(E, F)) :=
-  LinearMap.pi fun j : ℕ ↦ (Lp.toTemperedDistributionCLM F volume p).toLinearMap ∘ₗ
-    lp.evalₗ (𝕜 := ℂ) (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q j
-
-omit [Fact (1 ≤ q)] in
-private theorem lpToDistrPi_injective :
-    Function.Injective (lpToDistrPi (F := F) (E := E) (p := p) (q := q)) :=
-  fun _ _ h ↦ lp_ext fun j ↦ congrFun h j
-
 private theorem weightedDyadicBlocksPi_mem_range (hψ : IsDyadicFamily ψ)
     (u : BesovSpace F φ s p q) :
     weightedDyadicBlocksPi ψ u ∈
-      LinearMap.range (lpToDistrPi (F := F) (E := E) (p := p) (q := q)) :=
+      LinearMap.range
+        (lp.toTemperedDistributionPi (ι := ℕ) (F := F) (μ := volume) (p := p) (q := q)) :=
   (exists_lp_eq_smul hψ u).imp fun _ hv ↦
-    funext fun j ↦ by simpa [weightedDyadicBlocksPi, lpToDistrPi] using hv j
+    funext fun j ↦ by simpa [weightedDyadicBlocksPi] using hv j
 
 /-- The weighted blocks for a dyadic family, as a linear map: the linear map
 `u ↦ (2^{js} ψⱼ(D) u)ⱼ` into sequences of tempered distributions, factored through the injective
 inclusion of `ℓ^q(ℕ, Lᵖ)`. -/
 private def weightedDyadicBlocksₗ (hψ : IsDyadicFamily ψ) :
     BesovSpace F φ s p q →ₗ[ℂ] lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q :=
-  LinearMap.codRestrictOfInjective (weightedDyadicBlocksPi ψ) lpToDistrPi lpToDistrPi_injective
-    (weightedDyadicBlocksPi_mem_range hψ)
+  LinearMap.codRestrictOfInjective (weightedDyadicBlocksPi ψ) lp.toTemperedDistributionPi
+    lp.toTemperedDistributionPi_injective (weightedDyadicBlocksPi_mem_range hψ)
 
 private theorem coe_weightedDyadicBlocksₗ_apply (hψ : IsDyadicFamily ψ)
     (u : BesovSpace F φ s p q) (j : ℕ) :
     (weightedDyadicBlocksₗ hψ u j : 𝓢'(E, F)) = (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) •
       fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u.toDistr := by
-  refine (congrFun (LinearMap.codRestrictOfInjective_comp_apply _ _ lpToDistrPi_injective
-    (weightedDyadicBlocksPi_mem_range hψ) u) j).trans ?_
+  rw [← lp.toTemperedDistributionPi_apply]
+  refine (congrFun (LinearMap.codRestrictOfInjective_comp_apply _ _
+    lp.toTemperedDistributionPi_injective (weightedDyadicBlocksPi_mem_range hψ) u) j).trans ?_
   simp [weightedDyadicBlocksPi]
 
 private theorem exists_norm_weightedDyadicBlocksₗ_le (hψ : IsDyadicFamily ψ)
@@ -198,7 +183,8 @@ private theorem exists_norm_weightedDyadicBlocksₗ_le (hψ : IsDyadicFamily ψ)
       hψ s
   refine ⟨C, hC0, fun {p q} _ _ u ↦ ?_⟩
   obtain ⟨v, hv, hvn⟩ := hC u.weightedBlocks (coe_weightedBlocks_apply' u)
-  rwa [lp_ext fun j ↦ (coe_weightedDyadicBlocksₗ_apply hψ u j).trans (hv j).symm,
+  rwa [lp.ext_toTemperedDistribution fun j ↦
+    (coe_weightedDyadicBlocksₗ_apply hψ u j).trans (hv j).symm,
     ← norm_weightedBlocks]
 
 /-- **The blocks of a dyadic family on a Besov space:** the continuous linear map
@@ -227,7 +213,8 @@ theorem weightedDyadicBlocks_eq_iff (hψ : IsDyadicFamily ψ) {u : BesovSpace F 
       ∀ j : ℕ, (v j : 𝓢'(E, F)) = (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) •
         fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u.toDistr :=
   ⟨fun h j ↦ h ▸ coe_weightedDyadicBlocks_apply hψ u j,
-    fun h ↦ lp_ext fun j ↦ (coe_weightedDyadicBlocks_apply hψ u j).trans (h j).symm⟩
+    fun h ↦ lp.ext_toTemperedDistribution fun j ↦
+      (coe_weightedDyadicBlocks_apply hψ u j).trans (h j).symm⟩
 
 /-- If the block `ψⱼ(D) u` is the `Lᵖ` function `f`, then the `j`-th entry of
 `TauCeti.BesovSpace.weightedDyadicBlocks` has norm `2^{js} ‖f‖_p`. -/

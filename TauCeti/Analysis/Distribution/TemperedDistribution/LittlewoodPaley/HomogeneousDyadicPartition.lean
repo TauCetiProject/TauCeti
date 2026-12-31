@@ -11,6 +11,8 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
+import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 
 /-!
@@ -32,6 +34,9 @@ rests.
   distribution `u`. The identity is exact, not only modulo distributions with spectrum at the
   origin, because `ψ'ⱼ` vanishes near the origin.
 
+Together they show that the weighted norms `2^{js} ‖ψ'ⱼ(D) u‖_p` of the blocks for `ψ'` are at most
+a constant times window sums of those for `ψ`.
+
 The homogeneous Littlewood–Paley blocks of a bump function
 (`TemperedDistribution.homogeneousLittlewoodPaleyBlock`) are the case of
 `ContDiffBump.isHomogeneousDyadicPartition_littlewoodPaley`.
@@ -43,6 +48,9 @@ The homogeneous Littlewood–Paley blocks of a bump function
 * `TauCeti.IsHomogeneousDyadicFamily.exists_fourierMultiplierCLM_eq_and_norm_le`: the `Lᵖ` bound.
 * `TauCeti.IsHomogeneousDyadicPartition.exists_fourierMultiplierCLM_eq_sum_Ico`: the blocks of a
   homogeneous dyadic family as finite sums over the blocks of a homogeneous dyadic partition.
+* `TauCeti.IsHomogeneousDyadicPartition.exists_fourierMultiplierCLM_eq_and_two_rpow_mul_norm_le`:
+  the weighted comparison of the blocks of a homogeneous dyadic family with those of a homogeneous
+  dyadic partition.
 
 ## References
 
@@ -90,13 +98,10 @@ theorem exists_integral_norm_fourierInv_le (hψ : IsHomogeneousDyadicFamily ψ) 
     have h := (hab j _ hξ).1
     rw [norm_smul, Real.norm_of_nonneg h2.le] at h
     exact le_of_mul_le_mul_left h h2
-  have h1 (i : ℕ) (ξ : E) :
-      ‖iteratedFDeriv ℝ i (fun _ : E ↦ (1 : ℂ)) ξ‖ ≤ 1 * (1 + ‖ξ‖ ^ 2) ^ (((0 : ℝ) - i) / 2) := by
-    rcases i with _ | i
-    · simp
-    · rw [iteratedFDeriv_succ_const]
-      simpa using by positivity
-  simpa using hC (fun _ ↦ 1) 1 contDiff_const (fun i _ ↦ h1 i) 1 (fun ξ ↦ ψ j ((2 : ℝ) ^ j • ξ))
+  -- The constant function `1` is a symbol of order `0`.
+  simpa using hC (fun _ ↦ 1) ‖(1 : ℂ)‖ contDiff_const
+    (fun i _ ↦ norm_iteratedFDeriv_const_le_mul_one_add_norm_sq_rpow (1 : ℂ) i) 1
+    (fun ξ ↦ ψ j ((2 : ℝ) ^ j • ξ))
     one_pos ((hψ.contDiff j).comp (contDiff_const_smul _))
     (fun ξ hξ ↦ by
       have := mem_closedBall_zero_iff.1 (hsupp hξ)
@@ -139,16 +144,31 @@ theorem IsHomogeneousDyadicPartition.exists_fourierMultiplierCLM_eq_sum_Ico
       ∑ k ∈ Finset.Ico (j - L) (j + L), fourierMultiplierCLM F (fun ξ ↦ (ψ' j ξ : ℂ))
         (fourierMultiplierCLM F (fun ξ ↦ (ψ k ξ : ℂ)) u) := by
   obtain ⟨L, hL⟩ := hψ'.exists_eq_sum_Ico_mul hψ
-  refine ⟨L, fun j u ↦ ?_⟩
-  have hsymb : (fun ξ ↦ (ψ' j ξ : ℂ)) = fun ξ ↦ ∑ k ∈ Finset.Ico (j - L) (j + L),
-      ((fun ξ ↦ (ψ k ξ : ℂ)) * fun ξ ↦ (ψ' j ξ : ℂ)) ξ := by
-    funext ξ
-    conv_lhs => rw [hL j ξ]
-    simp [mul_comm]
-  conv_lhs => rw [hsymb, fourierMultiplierCLM_sum F fun k _ ↦
-    (hψ.hasTemperateGrowth_ofReal k).mul (hψ'.hasTemperateGrowth_ofReal j)]
-  rw [sum_apply]
-  exact Finset.sum_congr rfl fun k _ ↦ (fourierMultiplierCLM_fourierMultiplierCLM_apply
-    (hψ.hasTemperateGrowth_ofReal k) (hψ'.hasTemperateGrowth_ofReal j) u).symm
+  exact ⟨L, fun j u ↦ fourierMultiplierCLM_eq_sum_fourierMultiplierCLM_of_eq_sum_mul
+    (fun k _ ↦ hψ.hasTemperateGrowth_ofReal k) (fun ξ ↦ by exact_mod_cast hL j ξ) u⟩
+
+/-- **The blocks of a homogeneous dyadic partition control those of a homogeneous dyadic family.**
+If the blocks `ψₖ(D) u` of a tempered distribution for a homogeneous dyadic partition are `Lᵖ`
+functions `fₖ`, then the blocks `ψ'ⱼ(D) u` for any homogeneous dyadic family, such as another
+partition, are `Lᵖ` functions `f'ⱼ`, with
+`2^{js} ‖f'ⱼ‖_p ≤ K ∑_{-L ≤ i < L} 2^{(j + i)s} ‖f_{j + i}‖_p`. The constants `K` and `L` do not
+depend on `p` or `u`. -/
+theorem IsHomogeneousDyadicPartition.exists_fourierMultiplierCLM_eq_and_two_rpow_mul_norm_le
+    [CompleteSpace F]
+    (hψ : IsHomogeneousDyadicPartition ψ) (hψ' : IsHomogeneousDyadicFamily ψ') (s : ℝ) :
+    ∃ K : ℝ, ∃ L : ℕ, 0 ≤ K ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] {u : 𝓢'(E, F)}
+      (f : ℤ → Lp F p (volume : Measure E)),
+      (∀ k, fourierMultiplierCLM F (fun ξ ↦ (ψ k ξ : ℂ)) u = f k) →
+      ∃ f' : ℤ → Lp F p (volume : Measure E),
+        (∀ j, fourierMultiplierCLM F (fun ξ ↦ (ψ' j ξ : ℂ)) u = f' j) ∧
+        ∀ j : ℤ, 2 ^ (s * j) * ‖f' j‖ ≤
+          K * ∑ i ∈ Finset.Ico (-(L : ℤ)) L, 2 ^ (s * (j + i : ℤ)) * ‖f (j + i)‖ := by
+  obtain ⟨L, hL⟩ := hψ.exists_fourierMultiplierCLM_eq_sum_Ico (F := F) hψ'
+  obtain ⟨C, hC⟩ := hψ'.exists_fourierMultiplierCLM_eq_and_norm_le (F := F)
+  refine ⟨max C 0 * 2 ^ (|s| * L), L, by positivity, fun {p _ u} f hf ↦ ?_⟩
+  simpa only [sub_zero] using exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico s (t := 0)
+    (T := fun j ↦ fourierMultiplierCLM F fun ξ ↦ (ψ' j ξ : ℂ))
+    (fun j f ↦ by simpa only [zero_mul, Real.rpow_zero, mul_one] using hC j f) f
+    fun j ↦ by simpa only [hf] using hL j u
 
 end TauCeti

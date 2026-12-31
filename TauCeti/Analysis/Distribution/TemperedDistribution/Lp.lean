@@ -20,6 +20,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.MeasureTheory.Function.Holder
 
 /-!
@@ -122,6 +123,13 @@ function by a function of temperate growth multiplies the function pointwise
 * `BoundedContinuousFunction.toTemperedDistribution_toLpTop_injective`: for a measure positive on
   open sets, a bounded continuous function is determined by its tempered distribution, which is
   integration against it (`BoundedContinuousFunction.toTemperedDistribution_toLpTop_apply`).
+* `TemperedDistribution.exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico`: operators `Tⱼ`, `j ∈ ℤ`,
+  bounded on `Lᵖ` with norm at most `C 2^{jt}`, applied to a tempered distribution `u` with
+  `Tⱼ u = ∑_{j - L ≤ k < j + L} Tⱼ fₖ` for `Lᵖ` functions `fₖ`, give `Lᵖ` functions whose weighted
+  norms are bounded by window sums of those of the `fₖ`.
+* `lp.ext_toTemperedDistribution` and `lp.toTemperedDistributionPi`: an element of `ℓ^q(ι, Lᵖ)` is
+  determined by the tempered distributions of its entries, which form an injective linear map
+  into sequences of tempered distributions.
 
 ## References
 
@@ -669,3 +677,78 @@ theorem toTemperedDistribution_toLpTop_apply {μ : Measure E} [μ.HasTemperateGr
   exact integral_congr_ae ((coeFn_toLpTop (𝕜 := ℂ) μ f).mono fun x hx ↦ by simp only [hx])
 
 end BoundedContinuousFunction
+
+namespace TemperedDistribution
+
+open MeasureTheory
+open scoped ENNReal SchwartzMap
+
+variable {E F : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F] {μ : Measure E} [μ.HasTemperateGrowth]
+
+/-- **Operators localised in frequency act on weighted `Lᵖ` pieces.** Let `Tⱼ`, `j ∈ ℤ`, be
+operators on tempered distributions that are bounded on `Lᵖ` with norm at most `C 2^{jt}`, and let
+`fₖ`, `k ∈ ℤ`, be `Lᵖ` functions, such as the blocks of a tempered distribution `u`. If
+`Tⱼ u = ∑_{j - L ≤ k < j + L} Tⱼ fₖ` for every `j`, then the `Tⱼ u` are `Lᵖ` functions `f'ⱼ`, with
+`2^{j(s-t)} ‖f'ⱼ‖_p ≤ max C 0 * 2^{|s| L} ∑_{-L ≤ i < L} 2^{(j + i)s} ‖f_{j + i}‖_p`. -/
+theorem exists_eq_and_two_rpow_mul_norm_le_of_eq_sum_Ico (s : ℝ) {t C : ℝ} {L : ℕ}
+    {T : ℤ → 𝓢'(E, F) →L[ℂ] 𝓢'(E, F)} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hC : ∀ (j : ℤ) (f : Lp F p μ),
+      ∃ g : Lp F p μ, T j (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * 2 ^ (t * j) * ‖f‖)
+    {u : 𝓢'(E, F)} (f : ℤ → Lp F p μ)
+    (hf : ∀ j : ℤ, T j u = ∑ k ∈ Finset.Ico (j - L) (j + L), T j (f k : 𝓢'(E, F))) :
+    ∃ f' : ℤ → Lp F p μ, (∀ j, T j u = f' j) ∧
+      ∀ j : ℤ, 2 ^ ((s - t) * j) * ‖f' j‖ ≤ max C 0 * 2 ^ (|s| * L) *
+        ∑ i ∈ Finset.Ico (-(L : ℤ)) L, 2 ^ (s * (j + i : ℤ)) * ‖f (j + i)‖ := by
+  choose g hg hgC using fun j k ↦ hC j (f k)
+  refine ⟨fun j ↦ ∑ i ∈ Finset.Ico (-(L : ℤ)) L, g j (j + i), fun j ↦ ?_, fun j ↦ ?_⟩
+  · have hI : Finset.Ico (j - L) (j + L) = Finset.Ico (-(L : ℤ) + j) (L + j) := by
+      congr 1 <;> ring
+    rw [hf j, hI, ← Finset.sum_Ico_add]
+    simp_rw [hg]
+    exact (map_sum (Lp.toTemperedDistributionCLM F μ p) _ _).symm
+  · -- Move the factor `2^{-jt}` onto the pieces, which are then bounded uniformly.
+    set c : ℂ := (((2 : ℝ) ^ (-(t * j)) : ℝ) : ℂ)
+    have hc : ‖c‖ = 2 ^ (-(t * j)) := Complex.norm_of_nonneg (by positivity)
+    have hbound (k : ℤ) : ‖c • g j k‖ ≤ C * ‖f k‖ := by
+      rw [norm_smul, hc]
+      calc _ ≤ 2 ^ (-(t * j)) * (C * 2 ^ (t * j) * ‖f k‖) := by gcongr; exact hgC j k
+        _ = 2 ^ (-(t * j)) * 2 ^ (t * j) * (C * ‖f k‖) := by ring
+        _ = C * ‖f k‖ := by
+          rw [← Real.rpow_add two_pos, neg_add_cancel, Real.rpow_zero, one_mul]
+    refine le_of_eq_of_le ?_ (TauCeti.two_rpow_mul_norm_sum_Ico_add_le s hbound j L)
+    rw [← Finset.smul_sum, norm_smul, hc, ← mul_assoc, ← Real.rpow_add two_pos,
+      show (s - t) * (j : ℝ) = s * j + -(t * j) by ring]
+
+end TemperedDistribution
+
+namespace lp
+
+open MeasureTheory
+open scoped ENNReal SchwartzMap
+
+variable {ι E F : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
+  [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F] {μ : Measure E}
+  [μ.HasTemperateGrowth] {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- An element of `ℓ^q(ι, Lᵖ)` is determined by the tempered distributions of its entries. -/
+theorem ext_toTemperedDistribution [FiniteDimensional ℝ E] {v w : lp (fun _ : ι ↦ Lp F p μ) q}
+    (h : ∀ j, (v j : 𝓢'(E, F)) = w j) : v = w :=
+  lp.ext (funext fun j ↦ Lp.toTemperedDistribution_injective (h j))
+
+/-- The entries of an element of `ℓ^q(ι, Lᵖ)` as tempered distributions: the linear map
+`ℓ^q(ι, Lᵖ) → (ι → 𝓢')`, which is injective (`lp.toTemperedDistributionPi_injective`). -/
+def toTemperedDistributionPi : lp (fun _ : ι ↦ Lp F p μ) q →ₗ[ℂ] (ι → 𝓢'(E, F)) :=
+  LinearMap.pi fun j ↦ (Lp.toTemperedDistributionCLM F μ p).toLinearMap ∘ₗ
+    lp.evalₗ (𝕜 := ℂ) (fun _ : ι ↦ Lp F p μ) q j
+
+@[simp]
+theorem toTemperedDistributionPi_apply (v : lp (fun _ : ι ↦ Lp F p μ) q) (j : ι) :
+    toTemperedDistributionPi v j = (v j : 𝓢'(E, F)) :=
+  (rfl)
+
+theorem toTemperedDistributionPi_injective [FiniteDimensional ℝ E] :
+    Function.Injective (toTemperedDistributionPi (ι := ι) (F := F) (μ := μ) (p := p) (q := q)) :=
+  fun _ _ h ↦ ext_toTemperedDistribution fun j ↦ congrFun h j
+
+end lp

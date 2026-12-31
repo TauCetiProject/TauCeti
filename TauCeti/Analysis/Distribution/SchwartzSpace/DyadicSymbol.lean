@@ -29,6 +29,9 @@ kernels.
   space of operators between finite-dimensional spaces. It follows from the previous bound by
   expanding `g` in a basis.
 
+The constants are the basic symbols of order `0`
+(`TauCeti.norm_iteratedFDeriv_const_le_mul_one_add_norm_sq_rpow`).
+
 These kernel bounds are what make a Fourier multiplier by a symbol of order `m` act on the
 Littlewood–Paley blocks `Δⱼ` like multiplication by `2^{jm}`, uniformly in `1 ≤ p ≤ ∞`.
 
@@ -48,6 +51,17 @@ variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
 namespace TauCeti
+
+/-- **Constants are symbols of order `0`:** the constant function `c` satisfies the symbol
+estimates `‖D^i c‖ ≤ ‖c‖ (1 + ‖ξ‖ ^ 2) ^ ((0 - i) / 2)` for every `i`. -/
+theorem norm_iteratedFDeriv_const_le_mul_one_add_norm_sq_rpow {V G : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup G] [NormedSpace ℝ G] (c : G)
+    (i : ℕ) (ξ : V) :
+    ‖iteratedFDeriv ℝ i (fun _ : V ↦ c) ξ‖ ≤ ‖c‖ * (1 + ‖ξ‖ ^ 2) ^ (((0 : ℝ) - i) / 2) := by
+  rcases i with _ | i
+  · simp
+  · rw [iteratedFDeriv_succ_const]
+    simpa using by positivity
 
 /-- **Kernels of dyadic pieces of symbols.** Let `2N > n = dim E`, `m` real, `a > 0`, `b` and
 `B : ℕ → ℝ`. There is a constant `C` with the following property. Let `g` be a smooth function,
