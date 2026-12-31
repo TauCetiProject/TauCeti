@@ -410,87 +410,6 @@ lemma projectionBifunctorIso_inv_app [∀ M : D, Closed M] [∀ M : D, Closed (F
     (projectionBifunctorIso adj).inv.app P = (projectionIso adj P.1).inv.app P.2 :=
   (rfl)
 
-open BraidedCategory
-
-variable [BraidedCategory C] [BraidedCategory D]
-  [∀ M : D, Closed M] [∀ M : D, Closed (F.obj M)]
-  [∀ M : D, IsIso (F.ihomComparison M)]
-
-/-- The projection formula for a left adjoint to a lax monoidal functor preserving
-internal Hom between braided categories, with the restricted factor on the right. -/
-def projectionIsoRight (A : C) : F ⋙ tensorLeft A ⋙ L ≅ tensorLeft (L.obj A) :=
-  NatIso.ofComponents (fun B ↦
-    L.mapIso (β_ (F.obj B) A).symm ≪≫ (adj.projectionIso B).app A ≪≫
-      β_ B (L.obj A)) fun {B B'} f ↦ by
-    simp only [Functor.comp_map, curriedTensor_obj_map, Iso.trans_hom, Functor.mapIso_hom,
-      Iso.symm_hom, Iso.app_hom, Category.assoc]
-    rw [← Functor.map_comp_assoc, braiding_inv_naturality_right, Functor.map_comp]
-    rw [Category.assoc, adj.projectionIso_hom_naturality_left_assoc, braiding_naturality_left]
-
--- Keep both expansions out of simp so that the transpose and naturality rules can match.
-/-- The forward map braids before and after the left-factor projection formula. -/
-lemma projectionIsoRight_hom_app (A : C) (B : D) :
-    (adj.projectionIsoRight A).hom.app B =
-      L.map (β_ (F.obj B) A).inv ≫ (adj.projectionIso B).hom.app A ≫ (β_ B (L.obj A)).hom :=
-  (rfl)
-
-/-- The inverse uses the inverse projection formula between the two braidings. -/
-lemma projectionIsoRight_inv_app (A : C) (B : D) :
-    (adj.projectionIsoRight A).inv.app B =
-      (β_ B (L.obj A)).inv ≫ (adj.projectionIso B).inv.app A ≫ L.map (β_ (F.obj B) A).hom := by
-  rw [← Iso.app_inv, projectionIsoRight, NatIso.ofComponents.app]
-  simp only [Iso.trans_inv, Iso.app_inv, Functor.mapIso_inv, Iso.symm_inv, Category.assoc]
-
-/-- The right-factor projection formula is natural in the source object. -/
-@[reassoc]
-lemma projectionIsoRight_hom_naturality_left {A A' : C} (f : A ⟶ A') (B : D) :
-    L.map (f ▷ F.obj B) ≫ (adj.projectionIsoRight A').hom.app B =
-      (adj.projectionIsoRight A).hom.app B ≫ L.map f ▷ B := by
-  have h := (adj.projectionIso B).hom.naturality f
-  dsimp only [Functor.comp_obj, Functor.comp_map, curriedTensor_obj_obj,
-    curriedTensor_obj_map] at h
-  simp only [projectionIsoRight_hom_app, Category.assoc]
-  rw [← Functor.map_comp_assoc, braiding_inv_naturality_left, Functor.map_comp]
-  rw [Category.assoc, reassoc_of% h, braiding_naturality_right]
-
-/-- Given a further right adjoint of `F`, the internal Hom mate of the right-factor
-projection formula commutes with precomposition in the source object. -/
-@[reassoc]
-lemma pre_app_comp_ihomLeftAdjointObjEquiv_projectionIsoRight_hom_app
-    {G : C ⥤ D} (b : F ⊣ G) {A A' : C} [Closed A] [Closed A']
-    (f : A ⟶ A') (B : D) :
-    (pre (L.map f)).app B ≫
-        (ihomLeftAdjointObjEquiv b adj A (adj.projectionIsoRight A)).hom.app B =
-      (ihomLeftAdjointObjEquiv b adj A' (adj.projectionIsoRight A')).hom.app B ≫
-        G.map ((pre f).app (F.obj B)) :=
-  pre_app_comp_ihomLeftAdjointObjEquiv_hom_app b adj f _ _
-    (adj.projectionIsoRight_hom_naturality_left f) B
-
-end
-
-section
-
-open BraidedCategory
-
-variable [BraidedCategory C] [BraidedCategory D] {L : C ⥤ D} {F : D ⥤ C}
-  (adj : L ⊣ F) [F.LaxBraided] [∀ M : D, Closed M] [∀ M : D, Closed (F.obj M)]
-  [∀ M : D, IsIso (F.ihomComparison M)]
-
-/-- For a lax braided right adjoint preserving internal Hom, the transpose of the
-right-factor projection map is the unit followed by the tensor comparison. -/
-@[simp]
-lemma homEquiv_projectionIsoRight_hom_app (A : C) (B : D) :
-    adj.homEquiv (A ⊗ F.obj B) (L.obj A ⊗ B) ((adj.projectionIsoRight A).hom.app B) =
-      (adj.unit.app A ▷ F.obj B) ≫ Functor.LaxMonoidal.μ F (L.obj A) B := by
-  rw [projectionIsoRight_hom_app, Adjunction.homEquiv_naturality_left,
-    Adjunction.homEquiv_naturality_right]
-  dsimp only [Functor.comp_obj, curriedTensor_obj_obj]
-  rw [adj.homEquiv_projectionIso_hom_app]
-  simp only [Category.assoc]
-  rw [Functor.LaxBraided.braided, Iso.inv_comp_eq]
-  exact braiding_naturality_right_assoc (F.obj B) (adj.unit.app A)
-    (Functor.LaxMonoidal.μ F (L.obj A) B)
-
 end
 
 end Adjunction
@@ -535,5 +454,99 @@ theorem tensorRightIsoEquivTensorLeftIso_symm_apply_inv_app
   simp [tensorRightIsoEquivTensorLeftIso, tensorLeftIsoTensorRight]
 
 end BraidedCategory
+
+namespace Adjunction
+
+open MonoidalClosed
+
+noncomputable section
+
+variable {L : C ⥤ D} {F : D ⥤ C} (adj : L ⊣ F) [F.LaxMonoidal]
+
+open BraidedCategory
+
+variable [BraidedCategory C] [BraidedCategory D]
+  [∀ M : D, Closed M] [∀ M : D, Closed (F.obj M)]
+  [∀ M : D, IsIso (F.ihomComparison M)]
+
+/-- The projection formula for a left adjoint to a lax monoidal functor preserving
+internal Hom between braided categories, with the restricted factor on the right.
+For each fixed restricted factor, apply the braided conversion to the inverse
+left-factor formula and invert the result. -/
+def projectionIsoRight (A : C) : F ⋙ tensorLeft A ⋙ L ≅ tensorLeft (L.obj A) :=
+  NatIso.ofComponents (fun B ↦
+    ((tensorRightIsoEquivTensorLeftIso L B (F.obj B)).symm
+      (adj.projectionIso B).symm).symm.app A) fun {B B'} f ↦ by
+    simp only [Functor.comp_map, curriedTensor_obj_map, Iso.app_hom, Iso.symm_hom,
+      tensorRightIsoEquivTensorLeftIso_symm_apply_inv_app, Iso.symm_inv, Category.assoc]
+    rw [← Functor.map_comp_assoc, braiding_inv_naturality_right, Functor.map_comp]
+    rw [Category.assoc, adj.projectionIso_hom_naturality_left_assoc, braiding_naturality_left]
+
+-- Keep both expansions out of simp so that the transpose and naturality rules can match.
+/-- The forward map braids before and after the left-factor projection formula. -/
+lemma projectionIsoRight_hom_app (A : C) (B : D) :
+    (adj.projectionIsoRight A).hom.app B =
+      L.map (β_ (F.obj B) A).inv ≫ (adj.projectionIso B).hom.app A ≫ (β_ B (L.obj A)).hom := by
+  rw [← Iso.app_hom, projectionIsoRight, NatIso.ofComponents.app]
+  simp only [Iso.app_hom, Iso.symm_hom, tensorRightIsoEquivTensorLeftIso_symm_apply_inv_app,
+    Iso.symm_inv]
+
+/-- The inverse uses the inverse projection formula between the two braidings. -/
+lemma projectionIsoRight_inv_app (A : C) (B : D) :
+    (adj.projectionIsoRight A).inv.app B =
+      (β_ B (L.obj A)).inv ≫ (adj.projectionIso B).inv.app A ≫ L.map (β_ (F.obj B) A).hom := by
+  rw [← Iso.app_inv, projectionIsoRight, NatIso.ofComponents.app]
+  simp only [Iso.app_inv, Iso.symm_inv, tensorRightIsoEquivTensorLeftIso_symm_apply_hom_app,
+    Iso.symm_hom]
+
+/-- The right-factor projection formula is natural in the source object. -/
+@[reassoc]
+lemma projectionIsoRight_hom_naturality_left {A A' : C} (f : A ⟶ A') (B : D) :
+    L.map (f ▷ F.obj B) ≫ (adj.projectionIsoRight A').hom.app B =
+      (adj.projectionIsoRight A).hom.app B ≫ L.map f ▷ B := by
+  exact ((tensorRightIsoEquivTensorLeftIso L B (F.obj B)).symm
+    (adj.projectionIso B).symm).inv.naturality f
+
+/-- Given a further right adjoint of `F`, the internal Hom mate of the right-factor
+projection formula commutes with precomposition in the source object. -/
+@[reassoc]
+lemma pre_app_comp_ihomLeftAdjointObjEquiv_projectionIsoRight_hom_app
+    {G : C ⥤ D} (b : F ⊣ G) {A A' : C} [Closed A] [Closed A']
+    (f : A ⟶ A') (B : D) :
+    (pre (L.map f)).app B ≫
+        (ihomLeftAdjointObjEquiv b adj A (adj.projectionIsoRight A)).hom.app B =
+      (ihomLeftAdjointObjEquiv b adj A' (adj.projectionIsoRight A')).hom.app B ≫
+        G.map ((pre f).app (F.obj B)) :=
+  pre_app_comp_ihomLeftAdjointObjEquiv_hom_app b adj f _ _
+    (adj.projectionIsoRight_hom_naturality_left f) B
+
+end
+
+section
+
+open BraidedCategory
+
+variable [BraidedCategory C] [BraidedCategory D] {L : C ⥤ D} {F : D ⥤ C}
+  (adj : L ⊣ F) [F.LaxBraided] [∀ M : D, Closed M] [∀ M : D, Closed (F.obj M)]
+  [∀ M : D, IsIso (F.ihomComparison M)]
+
+/-- For a lax braided right adjoint preserving internal Hom, the transpose of the
+right-factor projection map is the unit followed by the tensor comparison. -/
+@[simp]
+lemma homEquiv_projectionIsoRight_hom_app (A : C) (B : D) :
+    adj.homEquiv (A ⊗ F.obj B) (L.obj A ⊗ B) ((adj.projectionIsoRight A).hom.app B) =
+      (adj.unit.app A ▷ F.obj B) ≫ Functor.LaxMonoidal.μ F (L.obj A) B := by
+  rw [projectionIsoRight_hom_app, Adjunction.homEquiv_naturality_left,
+    Adjunction.homEquiv_naturality_right]
+  dsimp only [Functor.comp_obj, curriedTensor_obj_obj]
+  rw [adj.homEquiv_projectionIso_hom_app]
+  simp only [Category.assoc]
+  rw [Functor.LaxBraided.braided, Iso.inv_comp_eq]
+  exact braiding_naturality_right_assoc (F.obj B) (adj.unit.app A)
+    (Functor.LaxMonoidal.μ F (L.obj A) B)
+
+end
+
+end Adjunction
 
 end CategoryTheory
