@@ -68,6 +68,8 @@ is exact by `principalIdele_injective`, `ideleClassMk_eq_zero_iff` and
 * `TauCeti.ClassFieldTheory.ideleCoeffOf E`: the ideles of `E` as ideles of `Kˢ`.
 * `TauCeti.ClassFieldTheory.ideleCoeffOfIntermediateField K E`: the ideles of a finite
   subextension `E`, not necessarily Galois over `K`, as ideles of `Kˢ`.
+* `TauCeti.ClassFieldTheory.ideleCoeffOfAlgHom ι`: the ideles of a number field `L` as ideles of
+  `Kˢ`, along a `K`-embedding `ι : L → Kˢ`.
 * `TauCeti.ClassFieldTheory.IdeleCoeff.lift`: the homomorphism out of the ideles of `Kˢ` induced
   by compatible homomorphisms out of the ideles of the finite Galois subextensions.
 * `TauCeti.ClassFieldTheory.principalIdele K`: the principal ideles `(Kˢ)ˣ → I_{Kˢ}`.
@@ -91,6 +93,16 @@ is exact by `principalIdele_injective`, `ideleClassMk_eq_zero_iff` and
 * `TauCeti.ClassFieldTheory.mem_range_ideleCoeffOfIntermediateField_iff`: **Galois descent**, an
   idele of `Kˢ` is an idele of the finite subextension `E` exactly when it is fixed by the
   subgroup of `G_K` fixing `E`.
+* `TauCeti.ClassFieldTheory.ideleCoeffOfAlgHom_eq`: `ideleCoeffOfAlgHom ι` is computed on any
+  finite subextension of `Kˢ` identified with `L` by `ι`.
+* `TauCeti.ClassFieldTheory.ideleCoeffOfAlgHom_injective`: the ideles of `L` embed in the ideles of
+  `Kˢ`.
+* `TauCeti.ClassFieldTheory.smul_ideleCoeffOfAlgHom`: the action of `G_K` on the ideles of `L`,
+  through the automorphisms of `L` it restricts to.
+* `TauCeti.ClassFieldTheory.mem_range_ideleCoeffOfAlgHom_iff`: Galois descent for the ideles of
+  `L`, along `ι`.
+* `TauCeti.ClassFieldTheory.principalIdele_ofMul_map_algHom`: the principal ideles of `L`, read
+  along `ι`.
 * `TauCeti.ClassFieldTheory.principalIdele_injective`: the principal ideles embed `(Kˢ)ˣ`.
 
 ## Implementation notes
@@ -643,6 +655,112 @@ theorem mem_range_ideleCoeffOfIntermediateField_iff {x : IdeleCoeff K} :
 
 end Subextension
 
+/-! ### The ideles of an embedded number field -/
+
+section AlgHom
+
+open GlobalNumberFields
+
+variable {L : Type*} [Field L] [NumberField L] [Algebra K L]
+
+/-- **The ideles of a number field `L` as ideles of `Kˢ`**, along a `K`-embedding `ι : L → Kˢ`: an
+idele of `L` is transported to the image of `ι` and read in the ideles of `Kˢ`. -/
+def ideleCoeffOfAlgHom (ι : L →ₐ[K] SeparableClosure K) :
+    Additive (IdeleGroup (𝓞 L) L) →+ IdeleCoeff K :=
+  haveI : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
+  (ideleCoeffOfIntermediateField K ι.fieldRange).comp
+    (Units.map (adeleEquiv L ι.fieldRange ι.equivFieldRange.toRingEquiv).toMonoidHom).toAdditive
+
+/-- `ideleCoeffOfAlgHom ι` may be computed on any finite subextension `E` of `Kˢ/K` with an
+isomorphism `e : L ≃ₐ[K] E` that is given by `ι`. -/
+theorem ideleCoeffOfAlgHom_eq (ι : L →ₐ[K] SeparableClosure K)
+    {E : IntermediateField K (SeparableClosure K)} [NumberField E] (e : L ≃ₐ[K] E)
+    (he : ∀ x, (e x : SeparableClosure K) = ι x) (a : IdeleGroup (𝓞 L) L) :
+    ideleCoeffOfAlgHom ι (.ofMul a) = ideleCoeffOfIntermediateField K E
+      (.ofMul (Units.map (adeleEquiv L E e.toRingEquiv).toMonoidHom a)) := by
+  obtain rfl : ι.fieldRange = E := by
+    ext y
+    refine ⟨?_, fun hy ↦ ⟨e.symm ⟨y, hy⟩, ?_⟩⟩
+    · rintro ⟨x, rfl⟩
+      exact he x ▸ (e x).property
+    · exact (he _).symm.trans (by rw [AlgEquiv.apply_symm_apply])
+  obtain rfl : ι.equivFieldRange = e := AlgEquiv.ext fun x ↦ Subtype.ext (he x).symm
+  -- This is the definition of `ideleCoeffOfAlgHom`: the two proofs that `ι(L)` is a number field,
+  -- the one given here and the one in the definition, are equal by proof irrelevance.
+  rfl
+
+/-- On a finite subextension `E` of `Kˢ/K` with its inclusion, `ideleCoeffOfAlgHom` is
+`ideleCoeffOfIntermediateField`. -/
+@[simp]
+theorem ideleCoeffOfAlgHom_val (E : IntermediateField K (SeparableClosure K)) [NumberField E] :
+    ideleCoeffOfAlgHom E.val = ideleCoeffOfIntermediateField K E := by
+  refine AddMonoidHom.ext fun a ↦ ?_
+  rw [← ofMul_toMul a, ideleCoeffOfAlgHom_eq E.val AlgEquiv.refl fun _ ↦ rfl]
+  refine congrArg (fun c ↦ ideleCoeffOfIntermediateField K E (.ofMul c)) (Units.ext ?_)
+  simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, RingEquiv.toRingHom_eq_coe,
+    MonoidHom.coe_ofClass, RingHom.coe_coe]
+  -- `AlgEquiv.refl` is by definition the identity isomorphism of rings.
+  exact DFunLike.congr_fun (adeleEquiv_refl (K := E)) (a.toMul : AdeleRing (𝓞 E) E)
+
+/-- **The ideles of `L` embed in the ideles of `Kˢ`** along every `K`-embedding `L → Kˢ`. -/
+theorem ideleCoeffOfAlgHom_injective (ι : L →ₐ[K] SeparableClosure K) :
+    Function.Injective (ideleCoeffOfAlgHom ι) := by
+  have : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
+  intro a b h
+  rw [← ofMul_toMul a, ← ofMul_toMul b, ideleCoeffOfAlgHom_eq ι _ ι.equivFieldRange_apply_coe,
+    ideleCoeffOfAlgHom_eq ι _ ι.equivFieldRange_apply_coe] at h
+  exact Additive.toMul.injective (Units.map_injective (RingEquiv.injective _)
+    (Additive.ofMul.injective (ideleCoeffOfIntermediateField_injective h)))
+
+/-- **The Galois action on the ideles of `L`**: if `g ∈ G_K` restricts to `σ` along `ι`, then `g`
+acts on the ideles of `L`, read in the ideles of `Kˢ`, as `σ` does. -/
+theorem smul_ideleCoeffOfAlgHom (ι : L →ₐ[K] SeparableClosure K) (g : AbsoluteGaloisGroup K)
+    (σ : L ≃ₐ[K] L) (hσ : ∀ x, ι (σ x) = g (ι x)) (a : IdeleGroup (𝓞 L) L) :
+    g • ideleCoeffOfAlgHom ι (.ofMul a) = ideleCoeffOfAlgHom ι
+      (.ofMul (Units.map (adeleGaloisAction K L σ) a)) := by
+  have : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
+  rw [ideleCoeffOfAlgHom_eq ι _ ι.equivFieldRange_apply_coe,
+    ideleCoeffOfAlgHom_eq ι _ ι.equivFieldRange_apply_coe,
+    smul_ideleCoeffOfIntermediateField g (ι.equivFieldRange.autCongr σ).toRingEquiv]
+  · refine congrArg (fun c ↦ ideleCoeffOfIntermediateField K ι.fieldRange (.ofMul c))
+      (Units.ext ?_)
+    -- Both sides transport `a` along `ι ∘ σ`.
+    have h : ι.equivFieldRange.toRingEquiv.trans (ι.equivFieldRange.autCongr σ).toRingEquiv =
+        σ.toRingEquiv.trans ι.equivFieldRange.toRingEquiv := by
+      ext x
+      simp [AlgEquiv.autCongr_apply]
+    simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, RingEquiv.toRingHom_eq_coe,
+      MonoidHom.coe_ofClass, RingHom.coe_coe, adeleGaloisAction_apply, ← RingEquiv.trans_apply,
+      adeleEquiv_trans, h]
+  · intro x
+    obtain ⟨y, rfl⟩ := ι.equivFieldRange.surjective x
+    simpa [AlgEquiv.autCongr_apply] using hσ y
+
+/-- The subgroup of `G_K` fixing the image of `L` fixes the ideles of `L`. -/
+theorem smul_ideleCoeffOfAlgHom_of_mem_fixingSubgroup {ι : L →ₐ[K] SeparableClosure K}
+    {g : AbsoluteGaloisGroup K} (hg : g ∈ ι.fieldRange.fixingSubgroup) (a : IdeleGroup (𝓞 L) L) :
+    g • ideleCoeffOfAlgHom ι (.ofMul a) = ideleCoeffOfAlgHom ι (.ofMul a) := by
+  have : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
+  rw [ideleCoeffOfAlgHom_eq ι _ ι.equivFieldRange_apply_coe]
+  exact smul_ideleCoeffOfIntermediateField_of_mem_fixingSubgroup hg _
+
+/-- **Galois descent along an embedding**: an idele of `Kˢ` is an idele of `L`, read along `ι`,
+exactly when it is fixed by the subgroup of `G_K` fixing the image of `L`. -/
+theorem mem_range_ideleCoeffOfAlgHom_iff {ι : L →ₐ[K] SeparableClosure K} {x : IdeleCoeff K} :
+    x ∈ (ideleCoeffOfAlgHom ι).range ↔ ∀ g ∈ ι.fieldRange.fixingSubgroup, g • x = x := by
+  have : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
+  refine ⟨?_, fun hx ↦ ?_⟩
+  · rintro ⟨a, rfl⟩ g hg
+    exact smul_ideleCoeffOfAlgHom_of_mem_fixingSubgroup hg a.toMul
+  obtain ⟨b, rfl⟩ := mem_range_ideleCoeffOfIntermediateField_iff.2 hx
+  obtain ⟨a, ha⟩ := (Units.mapEquiv
+    (adeleEquiv L ι.fieldRange ι.equivFieldRange.toRingEquiv).toMulEquiv).surjective b.toMul
+  -- `Units.mapEquiv` is by definition `Units.map` of the same map, so `ha` has the needed form.
+  exact ⟨.ofMul a, (ideleCoeffOfAlgHom_eq ι _ ι.equivFieldRange_apply_coe a).trans
+    (congrArg (fun c ↦ ideleCoeffOfIntermediateField K ι.fieldRange (.ofMul c)) ha)⟩
+
+end AlgHom
+
 /-! ### The principal ideles -/
 
 /-- The principal ideles of two units of finite Galois subextensions agree in the ideles of `Kˢ`
@@ -749,6 +867,26 @@ theorem principalIdele_ofMul_map_algebraMap {E : IntermediateField K (SeparableC
       (h (u : E).property)]
   congr 3
   exact Units.ext (Subtype.ext rfl)
+
+/-- **The principal idele of the image of a unit of `L`** under a `K`-embedding `ι : L → Kˢ` is the
+principal idele of the unit in the ideles of `L`, read along `ι`. -/
+theorem principalIdele_ofMul_map_algHom {L : Type*} [Field L] [NumberField L] [Algebra K L]
+    (ι : L →ₐ[K] SeparableClosure K) (u : Lˣ) :
+    principalIdele K (.ofMul (Units.map (ι : L →* SeparableClosure K) u)) =
+      ideleCoeffOfAlgHom ι (.ofMul (IdeleGroup.unitEmbedding (𝓞 L) L u)) := by
+  have : NumberField ι.fieldRange := .of_ringEquiv _ _ ι.equivFieldRange.toRingEquiv
+  have h : Units.map (GlobalNumberFields.adeleEquiv L ι.fieldRange
+      ι.equivFieldRange.toRingEquiv).toMonoidHom (IdeleGroup.unitEmbedding (𝓞 L) L u) =
+        IdeleGroup.unitEmbedding (𝓞 ι.fieldRange) ι.fieldRange
+          (Units.map (ι.equivFieldRange : L →* ι.fieldRange) u) := by
+    apply Units.ext
+    rw [Units.coe_map, IdeleGroup.val_unitEmbedding_apply, IdeleGroup.val_unitEmbedding_apply,
+      Units.coe_map]
+    exact GlobalNumberFields.adeleEquiv_algebraMap L ι.fieldRange _ (u : L)
+  rw [ideleCoeffOfAlgHom_eq ι _ ι.equivFieldRange_apply_coe, h,
+    ← principalIdele_ofMul_map_algebraMap]
+  refine congrArg (fun y ↦ principalIdele K (.ofMul y)) (Units.ext ?_)
+  simp
 
 /-- **The principal ideles embed `(Kˢ)ˣ` in the ideles of `Kˢ`**: a field element is a unit of
 some adele ring only through its diagonal image, which is injective. -/

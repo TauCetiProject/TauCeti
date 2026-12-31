@@ -39,6 +39,8 @@ predicate.
 * `TauCeti.CMType.exists_hasWeightTamePart`: existence of an automorphic character of given
   weight and tame part.
 * `TauCeti.CMType.HasWeightTamePart.mul`: weights add and tame parts multiply (also `pow`, `zpow`).
+* `TauCeti.CMType.HasWeightTamePart.zpow_mul_of_weight_one`: twisting by the `n`-th power of a
+  weight-one character with trivial tame part adds `n` to each weight and preserves the tame part.
 * `TauCeti.CMType.HasWeightTamePart.extendTamePart`: a tame part on `Q` is also one on any finite
   `S ⊇ Q`, with the trivial character at the places of `S` outside `Q`.
   `TauCeti.CMType.extendTamePart_mul` and its siblings: the extension commutes with `1`, products,
@@ -172,6 +174,14 @@ theorem HasWeightTamePart.zpow {χ : U →ₜ* Circle} (h : Φ.HasWeightTamePart
   cases n with
   | ofNat n => simpa only [Int.ofNat_eq_natCast, natCast_zsmul, zpow_natCast] using h.pow n
   | negSucc n => simpa only [negSucc_zsmul, zpow_negSucc] using (h.pow (n + 1)).inv
+
+/-- If `υ` has weight one and trivial tame part and `χ` has weight `e` and tame part `ψ`, then
+`υ ^ n * χ` has weight `n + e(w)` at every infinite place `w` and tame part `ψ`. -/
+theorem HasWeightTamePart.zpow_mul_of_weight_one {υ χ : U →ₜ* Circle}
+    (hυ : Φ.HasWeightTamePart (Q := Q) 1 1 υ) (hχ : Φ.HasWeightTamePart e ψ χ) (n : ℤ) :
+    Φ.HasWeightTamePart (fun w ↦ n + e w) ψ (υ ^ n * χ) := by
+  have hw : n • (1 : InfinitePlace E → ℤ) + e = fun w ↦ n + e w := funext fun _ ↦ by simp
+  simpa only [hw, one_zpow, one_mul] using (hυ.zpow n).mul hχ
 
 open scoped Classical in
 /-- A tame part `ψ` on `Q`, extended to a finite set `S` of places by the trivial character at the

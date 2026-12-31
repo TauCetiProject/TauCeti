@@ -22,13 +22,13 @@ interpolating the volume of the outer parallel sets `ε ↦ vol (K + closedBall 
 `d + 1` nodes `ε = 0, 1, …, d`. The **intrinsic volume** `V_j(K) = TauCeti.intrinsicVolume j K`
 is the coefficient of `ε ^ (d - j)` in it, divided by the volume `ω_(d - j)` of the unit ball of
 `ℝ ^ (d - j)`, and is `0` for `j > d`. Both are defined for every set, so that the intersection
-of two convex bodies, which may be empty, needs no case split. They are the classical Steiner
-polynomial and intrinsic volumes only for convex bodies, and only through Steiner's formula, which
-is not proved here. For other sets their values are a convention of the interpolation: they depend
-on the choice of the nodes `0, 1, …, d`, `volume.real` counts a parallel set of infinite volume as
-`0`, and they are not the additive extension of the intrinsic volumes to polyconvex sets.
+of two convex bodies, which may be empty, needs no case split. For convex bodies these are the
+classical Steiner polynomial and intrinsic volumes. Interpolation is exact for every convex set
+by `Convex.steiner_formula` in `TauCeti.Geometry.Euclidean.IntegralGeometry.Steiner`, with
+`volume.real` counting infinite volumes as `0`. For nonconvex sets the values may depend on the
+nodes and need not agree with the additive extension to polyconvex sets.
 
-Steiner's formula states that for a convex body `K` the parallel volume is a polynomial in
+Steiner's formula states that for a convex set `K` the parallel volume is a polynomial in
 `ε ≥ 0` of degree at most `d`; it is then the Steiner polynomial, and the expansion
 `TauCeti.eval_steinerPolynomial` becomes the classical form
 `vol (K + closedBall 0 ε) = ∑_{j ≤ d} ε ^ (d - j) ω_(d - j) V_j(K)`. The interpolation form of the
@@ -41,6 +41,8 @@ volume, without Steiner's formula:
   `TauCeti.intrinsicVolume_image_affineIsometryEquiv`: the Steiner polynomial and every `V_j` are
   invariant under affine isometries, for every set;
 * `TauCeti.intrinsicVolume_closedBall`: `V_j(B^d) = (d choose j) ω_d / ω_(d - j)`;
+* `TauCeti.steinerPolynomial_singleton`, `TauCeti.intrinsicVolume_singleton`: a point has Steiner
+  polynomial `ω_d ε ^ d`, so its `V_0` is `1` and its other intrinsic volumes are `0`;
 * `TauCeti.IsConvexValuation`, `TauCeti.IsMotionInvariant`: additivity on convex bodies and
   invariance under proper rigid motions;
 * `TauCeti.IsMotionInvariant.apply_vadd`: invariance under proper rigid motions includes
@@ -87,11 +89,9 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- The **Steiner polynomial** of a set `K` in a real inner product space of dimension `d`: the
 polynomial of degree at most `d` interpolating the parallel volume
-`ε ↦ vol (K + closedBall 0 ε)` at the nodes `ε = 0, 1, …, d`. Steiner's formula says that for a
-convex body the parallel volume is a polynomial of degree at most `d` in `ε ≥ 0`, which is then
-this polynomial (`TauCeti.steinerPolynomial_eq_of_eval_eq`); only then is this the classical
-Steiner polynomial. For other sets it is a convention of the interpolation, depending on the
-nodes, with `volume.real` counting a parallel set of infinite volume as `0`. -/
+`ε ↦ vol (K + closedBall 0 ε)` at the nodes `ε = 0, 1, …, d`. For every convex set this polynomial
+agrees with the parallel volume at every `ε ≥ 0` by `Convex.steiner_formula`, with `volume.real`
+counting infinite volumes as `0`. For nonconvex sets it may depend on the nodes. -/
 def steinerPolynomial (K : Set E) : ℝ[X] :=
   Lagrange.interpolate (Finset.range (finrank ℝ E + 1)) (fun i : ℕ ↦ (i : ℝ))
     (fun i ↦ volume.real (K + closedBall (0 : E) i))
@@ -106,9 +106,9 @@ for `j ≤ d`, the coefficient of `ε ^ (d - j)` in the Steiner polynomial of `K
 volume `ω_(d - j)` of the unit ball of `ℝ ^ (d - j)`; for `j > d`, zero. The top one `V_d` is the
 volume (`TauCeti.intrinsicVolume_top`), and the Steiner polynomial is
 `∑_{j ≤ d} ω_(d - j) V_j(K) X ^ (d - j)` (`TauCeti.steinerPolynomial_eq_sum`). For a convex body
-this is the classical intrinsic volume once Steiner's formula, not proved here, is available; for
-other sets the value is a convention of the interpolation (it depends on the nodes `0, 1, …, d`),
-not the additive extension of the intrinsic volumes to polyconvex sets. -/
+this is the classical intrinsic volume. Under the `volume.real` convention interpolation is exact
+for every convex set by `Convex.steiner_formula`. For nonconvex sets the value may depend on the
+nodes and need not agree with the additive extension to polyconvex sets. -/
 def intrinsicVolume (j : ℕ) (K : Set E) : ℝ :=
   if j ≤ finrank ℝ E then
     (steinerPolynomial K).coeff (finrank ℝ E - j) / (unitBallVolume (finrank ℝ E - j)).toReal
@@ -276,6 +276,30 @@ theorem intrinsicVolume_closedBall (j : ℕ) :
       coeff_X_add_one_pow, Nat.choose_symm hj, mul_comm]
   · rw [intrinsicVolume_eq_zero_of_finrank_lt hj, Nat.choose_eq_zero_of_lt hj, Nat.cast_zero,
       zero_mul, zero_div]
+
+/-- The Steiner polynomial of a point is `ω_d ε ^ d`, where `d = finrank ℝ E`. -/
+@[simp]
+theorem steinerPolynomial_singleton (x : E) :
+    steinerPolynomial {x} = C (unitBallVolume (finrank ℝ E)).toReal * X ^ finrank ℝ E := by
+  refine steinerPolynomial_eq_of_eval_eq (degree_C_mul_X_pow_le _ _) fun i _ ↦ ?_
+  rw [singleton_add_closedBall, add_zero, measureReal_def,
+    volume_closedBall_eq_unitBallVolume_mul _ i.cast_nonneg]
+  simp [ENNReal.toReal_mul]
+
+/-- The intrinsic volumes of a point: `V_0 = 1`, and `V_j = 0` for `j ≠ 0`. -/
+@[simp]
+theorem intrinsicVolume_singleton (j : ℕ) (x : E) :
+    intrinsicVolume j {x} = if j = 0 then 1 else 0 := by
+  rcases le_or_gt j (finrank ℝ E) with hj | hj
+  · have hω : (unitBallVolume (finrank ℝ E)).toReal ≠ 0 :=
+      ENNReal.toReal_ne_zero.2 ⟨unitBallVolume_ne_zero _, unitBallVolume_ne_top _⟩
+    have hiff : finrank ℝ E - j = finrank ℝ E ↔ j = 0 := by lia
+    rw [intrinsicVolume_def, ite_eq_left hj, steinerPolynomial_singleton, coeff_C_mul_X_pow]
+    simp only [hiff]
+    split_ifs with h
+    · rw [h, Nat.sub_zero, div_self hω]
+    · rw [zero_div]
+  · rw [intrinsicVolume_eq_zero_of_finrank_lt hj, ite_eq_right (Nat.ne_zero_of_lt hj)]
 
 end IntrinsicVolume
 

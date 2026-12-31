@@ -42,11 +42,6 @@ namespace ProbabilityTheory.IsPreBrownianReal
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 → Ω → ℝ}
 
-/-- Each Brownian marginal has every finite `Lᵖ` moment. -/
-theorem memLp_eval (hB : IsPreBrownianReal B P) (t : ℝ≥0) {p : ℝ≥0∞} (hp : p ≠ ∞) :
-    MemLp (B t) p P :=
-  (hB.hasLaw_eval t).memLp (memLp_id_gaussianReal' p hp)
-
 /-- The compensated Brownian square has every finite `Lᵖ` moment. -/
 theorem memLp_sq_sub_time (hB : IsPreBrownianReal B P) (t : ℝ≥0) {p : ℝ≥0∞} (hp : p ≠ ∞) :
     MemLp (fun ω => B t ω ^ 2 - (t : ℝ)) p P := by

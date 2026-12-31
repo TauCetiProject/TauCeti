@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.FlatQuotient
 public import TauCeti.RingTheory.LocalProperties.Fiber.Homology
 
+import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.Algebra.Module.Submodule.Finite
 
 /-!
 # Homology of a complex of modules vanishing on every fibre
@@ -33,6 +35,10 @@ Then, with no reducedness or Noetherian hypothesis on `R`:
 If fibre homology vanishes in the two degrees adjacent to `j` and the nearby terms satisfy
 the stated finiteness and projectivity hypotheses, `H_j(K)` is finite projective
 (`HomologicalComplex.finite_projective_homology_of_adjacent_subsingleton`).
+
+For cochain complexes, vanishing just outside a truncation bound gives finite projective
+terms in the corresponding truncation under finiteness and projectivity hypotheses near
+the boundary and in the retained degrees.
 
 This is the vanishing case of the theorem on cohomology and base change, for complexes in
 `ModuleCat R` whose base change is taken with `ModuleCat.extendScalars`, as for the finite
@@ -187,3 +193,72 @@ theorem finite_projective_homology_of_adjacent_subsingleton {i j k k' : ι}
   exact ⟨Module.Finite.equiv e.symm, Module.Projective.of_equiv e.symm⟩
 
 end HomologicalComplex
+
+namespace CochainComplex
+
+variable {R : Type u} [CommRing R] (P : CochainComplex (ModuleCat.{u} R) ℤ)
+
+/-- If the maximal residue fibres have zero cohomology just below the lower truncation
+degree, the lower truncation has finite projective terms. Finiteness is needed from degree
+`a - 1` onward and projectivity from degree `a` onward. -/
+theorem finite_projective_truncGE_of_fiber_vanishing (a : ℤ)
+    (hfin : ∀ i, a - 1 ≤ i → Module.Finite R (P.X i))
+    (hproj : ∀ i, a ≤ i → Module.Projective R (P.X i))
+    (h : ∀ (m : Ideal R) [m.IsMaximal], Subsingleton
+      ((((ModuleCat.extendScalars (algebraMap R m.ResidueField)).mapHomologicalComplex
+        (ComplexShape.up ℤ)).obj P).homology (a - 1))) (i : ℤ) :
+    Module.Finite R ((P.truncGE a).X i) ∧ Module.Projective R ((P.truncGE a).X i) := by
+  rcases lt_trichotomy i a with hi | he | hi
+  · have := ModuleCat.subsingleton_of_isZero ((P.truncGE a).isZero_of_isStrictlyGE a i hi)
+    exact ⟨inferInstance, inferInstance⟩
+  · subst i
+    have := hfin (a - 1) le_rfl
+    have := hfin a (by lia)
+    have := hproj a le_rfl
+    have := P.projective_quotient_range_right_of_forall_subsingleton
+      (j := a - 1) (i := a - 1 - 1) (k := a) (by simp) (by simp) h
+    let e : (P.truncGE a).X a ≃ₗ[R] (P.X a ⧸ LinearMap.range (P.d (a - 1) a).hom) :=
+      (P.truncGEXIsoOpcycles a ≪≫ P.opcyclesIsoSc' (a - 1) a (a + 1) (by simp)
+        (by simp) ≪≫ (P.sc' (a - 1) a (a + 1)).moduleCatOpcyclesIso).toLinearEquiv
+    exact ⟨Module.Finite.equiv e.symm, Module.Projective.of_equiv e.symm⟩
+  · have := hfin i (by lia)
+    have := hproj i hi.le
+    let e := (P.truncGEXIso a i hi).toLinearEquiv
+    exact ⟨Module.Finite.equiv e.symm, Module.Projective.of_equiv e.symm⟩
+
+/-- If the maximal residue fibres have zero cohomology just above the upper truncation
+degree, the upper truncation has finite projective terms. Finiteness is needed through degree
+`b + 1` and projectivity through degree `b + 2`. -/
+theorem finite_projective_truncLE_of_fiber_vanishing (b : ℤ)
+    (hfin : ∀ i, i ≤ b + 1 → Module.Finite R (P.X i))
+    (hproj : ∀ i, i ≤ b + 2 → Module.Projective R (P.X i))
+    (h : ∀ (m : Ideal R) [m.IsMaximal], Subsingleton
+      ((((ModuleCat.extendScalars (algebraMap R m.ResidueField)).mapHomologicalComplex
+        (ComplexShape.up ℤ)).obj P).homology (b + 1))) (i : ℤ) :
+    Module.Finite R ((P.truncLE b).X i) ∧ Module.Projective R ((P.truncLE b).X i) := by
+  rcases lt_trichotomy i b with hi | he | hi
+  · have := hfin i (by lia)
+    have := hproj i (by lia)
+    let e := (P.truncLEXIso b i hi).toLinearEquiv
+    exact ⟨Module.Finite.equiv e.symm, Module.Projective.of_equiv e.symm⟩
+  · subst i
+    have := hfin b (by lia)
+    have := hfin (b + 1) le_rfl
+    have := hproj b (by lia)
+    have := hproj (b + 1) (by lia)
+    have := hproj (b + 1 + 1) (by lia)
+    let d := (P.d b (b + 1)).hom
+    have : Module.Projective R (P.X (b + 1) ⧸ LinearMap.range d) :=
+      P.projective_quotient_range_of_forall_subsingleton (j := b + 1) (i := b)
+        (k := b + 1 + 1) (by simp) (by simp) h
+    obtain ⟨_, hc⟩ := d.isComplemented_ker_of_projective_quotient
+    have := Module.Finite.of_isCompl hc
+    have := Module.Projective.of_isCompl hc
+    let e : (P.truncLE b).X b ≃ₗ[R] LinearMap.ker d :=
+      (P.truncLEXIsoCycles b ≪≫ P.cyclesIsoSc' (b - 1) b (b + 1) (by simp)
+        (by simp) ≪≫ (P.sc' (b - 1) b (b + 1)).moduleCatCyclesIso).toLinearEquiv
+    exact ⟨Module.Finite.equiv e.symm, Module.Projective.of_equiv e.symm⟩
+  · have := ModuleCat.subsingleton_of_isZero ((P.truncLE b).isZero_of_isStrictlyLE b i hi)
+    exact ⟨inferInstance, inferInstance⟩
+
+end CochainComplex

@@ -87,7 +87,10 @@ order of discriminant `-d` of `ℚ(√-d)` over `ℤ` (`TauCeti.cmOmega_eq_compl
 ring of integers when `d` is squarefree. -/
 def cmOmega (d : ℕ) : ℂ := (1 + (√(d : ℝ) : ℂ) * I) / 2
 
-/-- The complex embedding used for the CM lattice of discriminant `-d`. -/
+/-- The ring homomorphism from the quadratic `ℚ`-algebra `ℚ[X] / (X² + d)` to `ℂ` that sends the
+class of `X` to `√-d = i √d`. For `d > 0` the source is the field `ℚ(√-d)` and this is one of its
+two complex embeddings. For `d = 0` the source is the ring of dual numbers and the map is not
+injective. -/
 noncomputable def cmEmbedding (d : ℕ) : QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0 →+* ℂ :=
   (QuadraticAlgebra.complexEmbedding
     (Int.cast_nonpos.mpr (Int.neg_nonpos_of_nonneg (Nat.cast_nonneg d)))).toRingHom
@@ -150,8 +153,9 @@ theorem one_lt_norm_cmOmega (hd : 7 ≤ d) : 1 < ‖cmOmega d‖ := by
   have : (7 : ℝ) ≤ d := by exact_mod_cast hd
   nlinarith [norm_nonneg (cmOmega d)]
 
-/-- `ω = (-d + √-d) / 2 + (d + 1) / 2`: up to an integer when `d` is odd, `ω` is the generator
-`TauCeti.QuadraticOrder.complexGenerator (-d)` of the embedded quadratic order. -/
+/-- `ω = (-d + √-d) / 2 + (d + 1) / 2`: up to an integer when `d` is odd, `ω` is the complex number
+`TauCeti.QuadraticOrder.complexGenerator (-d) = (-d + √-d) / 2`. For `d ≡ 3 mod 4` this number
+generates the embedded quadratic order of discriminant `-d`. -/
 theorem cmOmega_eq_complexGenerator_add :
     cmOmega d = QuadraticOrder.complexGenerator (-d) + ((d : ℂ) + 1) / 2 := by
   rw [cmOmega, QuadraticOrder.complexGenerator_def]
@@ -169,8 +173,8 @@ theorem complexGenerator_eq_cmOmega_sub (hd : d % 4 = 3) :
   rw [cmOmega_eq_complexGenerator_add, he', he'']
   ring
 
-/-- For odd `d`, `ω` differs from the generator `(-d + √-d) / 2` of the embedded order of
-discriminant `-d` by the natural number `(d + 1) / 2`. -/
+/-- For odd `d`, `ω` differs from the complex number `(-d + √-d) / 2`, which for `d ≡ 3 mod 4`
+generates the embedded order of discriminant `-d`, by the natural number `(d + 1) / 2`. -/
 theorem exists_cmOmega_eq_complexGenerator_add_natCast (hd : Odd d) :
     ∃ j : ℕ, cmOmega d = QuadraticOrder.complexGenerator (-d) + j := by
   obtain ⟨k, rfl⟩ := hd
@@ -186,8 +190,9 @@ theorem exists_cmOmega_eq_complexGenerator_add_natCast (hd : Odd d) :
   rw [← sub_add_cancel (cmOmega d) ((d + 1) / 2 : ℕ), ← complexGenerator_eq_cmOmega_sub hd]
   exact add_mem (QuadraticOrder.complexGenerator_mem_complexOrder _ _ _) (natCast_mem _ _)
 
-/-- Every element of `ℚ(√-d)` has, under `cmEmbedding d`, a nonzero integer multiple in any
-subring of `ℂ` containing `ω`: clear denominators in `ℤ[√-d]` and write `√-d = 2 ω - 1`. -/
+/-- The image under `cmEmbedding d` of every element of the quadratic algebra `ℚ[X] / (X² + d)`,
+which is `ℚ(√-d)` for `d > 0`, has a nonzero integer multiple in any subring of `ℂ` containing `ω`:
+clear denominators in `ℤ[√-d]` and write `√-d = 2 ω - 1`. -/
 theorem exists_intCast_mul_cmEmbedding_mem {A : Subalgebra ℤ ℂ} (hω : cmOmega d ∈ A)
     (x : QuadraticAlgebra ℚ ((-d : ℤ) : ℚ) 0) :
     ∃ n : ℤ, n ≠ 0 ∧ (n : ℂ) * cmEmbedding d x ∈ A := by

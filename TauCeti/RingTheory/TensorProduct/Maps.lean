@@ -13,6 +13,7 @@ public import TauCeti.Algebra.GroupAction.AlgHom
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.TensorProduct.LiftEquiv
 
@@ -54,10 +55,13 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `Subalgebra.toSubmodule_comap_includeRight`: the underlying submodule of the inverse image of a
   subalgebra under `s ↦ 1 ⊗ s`.
 * `Subalgebra.baseChange_bot`: the base change of the bottom subalgebra is the bottom subalgebra.
+* `Subalgebra.baseChange_adjoin`: base change commutes with `Algebra.adjoin`.
 * `AlgHom.lTensor_toLinearMap_apply`: `f.toLinearMap.lTensor S` is
   `Algebra.TensorProduct.map (AlgHom.id R S) f`.
 * `AlgHom.rTensor_toLinearMap_apply`: `f.toLinearMap.rTensor S` is
   `Algebra.TensorProduct.map f (AlgHom.id R S)`.
+* `Subalgebra.rTensor_val_apply`: for a subalgebra `A` of `S`, extension of scalars from `A` to `S`
+  is a homomorphism of `A`-algebras.
 * `AlgHom.coe_range_map_id_eq_range_rTensor`: the range of `Algebra.TensorProduct.map f
   (AlgHom.id R S)` is the range of `f.toLinearMap.rTensor S`.
 * `Algebra.TensorProduct.rTensor_comp`, `Subalgebra.rTensor_val_comp_rTensor_inclusion`:
@@ -251,6 +255,19 @@ theorem Subalgebra.baseChange_bot {R S : Type*} [CommSemiring R] [Semiring S] [A
     simpa [this] using (⊥ : Subalgebra T (T ⊗[R] S)).algebraMap_mem (r • t)
   | add x y hx hy => simpa using add_mem hx hy
 
+/-- Base change commutes with `Algebra.adjoin`. -/
+@[simp]
+theorem Subalgebra.baseChange_adjoin {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+    (T : Type*) [CommSemiring T] [Algebra R T] (s : Set S) :
+    (Algebra.adjoin R s).baseChange T =
+      Algebra.adjoin T (Algebra.TensorProduct.includeRight '' s) := by
+  have htop := Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (R := R) (A := T)
+    _ (Algebra.adjoin_adjoin_coe_preimage (R := R) (s := s))
+  rw [Subalgebra.baseChange, ← Algebra.adjoin_image_eq_range _ htop, Set.image_image]
+  simp only [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, Subalgebra.coe_val]
+  simp only [← Algebra.TensorProduct.includeRight_apply, ← Set.image_image (f := Subtype.val)]
+  rw [Set.image_preimage_eq_of_subset (by simp)]
+
 /-- Base change of the underlying linear map of an algebra map is the base change of the
 algebra map. -/
 theorem AlgHom.lTensor_toLinearMap_apply {R B C : Type*} (S : Type*) [CommSemiring R]
@@ -270,6 +287,15 @@ theorem AlgHom.rTensor_toLinearMap_apply {R B C : Type*} (S : Type*) [CommSemiri
   induction x using TensorProduct.inductionOn with
   | tmul b s => simp
   | add x y hx hy => simp [hx, hy]
+
+/-- For a subalgebra `A` of `S`, extension of scalars `A ⊗[R] H → S ⊗[R] H` along the inclusion is a
+homomorphism of `A`-algebras. -/
+theorem Subalgebra.rTensor_val_apply {R S H : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+    [Semiring H] [Algebra R H] {A : Subalgebra R S} (x : A ⊗[R] H) :
+    A.val.toLinearMap.rTensor H x = Algebra.TensorProduct.rTensor H (Algebra.ofId A S) x := by
+  induction x with
+  | tmul a h => simp [Algebra.ofId_apply, Subalgebra.algebraMap_apply]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 /-- The range of the right base change of an algebra map, as a set, is the range of the right base
 change of its underlying linear map. -/
