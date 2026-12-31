@@ -11,12 +11,10 @@ public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 public import TauCeti.Geometry.RealAlgebraic.ArtinLang
 import TauCeti.Algebra.Ring.Semireal
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
-import TauCeti.AlgebraicGeometry.Scheme.FunctionField
-import TauCeti.AlgebraicGeometry.Scheme.Regular.Locus
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
+import TauCeti.AlgebraicGeometry.Scheme.Regular.FormallyReal
 import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
-import TauCeti.RingTheory.Localization.FormallyReal
-import TauCeti.RingTheory.RegularLocalRing.FormallyReal
 
 /-!
 # Smooth real points from orderings of the function field
@@ -114,15 +112,11 @@ theorem isSemireal_functionField_of_mem_smoothLocus {R K : Type u} [Field R] [Fi
     [IsSemireal K] {X : Scheme.{u}} [IsIntegral X] (f : X ⟶ Spec (.of R))
     [LocallyOfFinitePresentation f] (s : Spec (.of K) ⟶ X)
     (hs : s default ∈ f.smoothLocus) : IsSemireal X.functionField := by
-  let x := s default
-  have : IsRegularLocalRing (X.presheaf.stalk x) :=
-    mem_regularLocus.mp (f.mem_regularLocus_of_mem_smoothLocus hs
-      (mem_regularLocus.mpr (TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_Spec _ _)))
-  have : IsSemireal (IsLocalRing.ResidueField (X.presheaf.stalk x)) :=
+  have : IsSemireal (X.residueField (s default)) :=
     .of_ringHom ((s.residueFieldMap default ≫ (Spec.residueFieldIsoOfField default).hom).hom)
-  exact isFormallyReal_iff_isSemireal.mp <|
-    (IsFractionRing.isFormallyReal_iff (X.presheaf.stalk x) X.functionField).mp
-      (TauCeti.IsRegularLocalRing.isFormallyReal_of_residueField (X.presheaf.stalk x))
+  exact X.isSemireal_functionField_of_mem_regularLocus
+    (f.mem_regularLocus_of_mem_smoothLocus hs
+      (mem_regularLocus.mpr (TauCeti.AlgebraicGeometry.isRegularLocalRing_stalk_Spec _ _)))
 
 variable {R : Type u} [Field R] [IsRealClosed R]
   {X : Scheme.{u}} [IsIntegral X] (f : X ⟶ Spec (.of R)) [LocallyOfFiniteType f]
