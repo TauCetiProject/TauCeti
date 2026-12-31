@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.IsTensorProduct
 public import TauCeti.AlgebraicGeometry.Modules.RingAction
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
+import TauCeti.RingTheory.TensorProduct.BaseChange.OfId
 
 /-!
 # Sections over `𝒪_S ⊗ R` under isomorphism and base change
@@ -18,7 +18,7 @@ modules along an equivariant isomorphism, along the restriction to an open `V �
 morphism `f : T ⟶ S`: for opens `V ≤ f⁻¹ U`, pulling back sections of `M` over `U` to sections of
 `f^* M` over `V` is semilinear along the ring map `Γ(S, U) ⊗ R → Γ(T, V) ⊗ R`, `s ⊗ r ↦ f^* s ⊗ r`.
 This ring map is a base change along `Γ(S, U) → Γ(T, V)`
-(`AlgebraicGeometry.Scheme.Modules.isBaseChange_sectionsTensorMap`).
+(`Algebra.TensorProduct.isBaseChange_map_ofId`).
 
 If `M` is quasi-coherent and `U`, `V` are affine, then the sections of `f^* M` over `V` are also the
 base change of the sections of `M` over `U`
@@ -33,8 +33,6 @@ from `M` to `f^* M`.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Modules.isBaseChange_sectionsTensorMap`: the ring map
-  `Γ(S, U) ⊗ R → C ⊗ R` is a base change, for every `Γ(S, U)`-algebra `C`, such as `Γ(T, V)`.
 * `AlgebraicGeometry.Scheme.Modules.pullbackSectionsLE_sectionsTensorModule_smul`: pulling back
   sections is semilinear along `Γ(S, U) ⊗ R → Γ(T, V) ⊗ R`.
 * `AlgebraicGeometry.Scheme.Modules.map_sectionsTensorModule_smul`: restricting sections to
@@ -84,27 +82,6 @@ theorem sectionsTensorLinearEquiv_symm_apply {N : S.Modules} {act : R →+* End 
     (sectionsTensorLinearEquiv e he U).symm n = e.inv.app U n :=
   sectionsLinearEquiv_symm_apply e U n
 
-/-- For every algebra `C` over `Γ(S, U)`, for example `Γ(T, V)` for a morphism `f : T ⟶ S` and an
-open `V ≤ f⁻¹ U`, the ring map `Γ(S, U) ⊗ R → C ⊗ R`, `s ⊗ r ↦ s ⊗ r`, exhibits its target as the
-base change of its source to `C`. -/
-theorem isBaseChange_sectionsTensorMap (U : S.Opens) (C : Type*) [CommRing C] [Algebra Γ(S, U) C]
-    (R : Type*) [Ring R] :
-    IsBaseChange C
-      (Algebra.TensorProduct.map (Algebra.ofId Γ(S, U) C) (AlgHom.id ℤ R)).toLinearMap :=
-  isBaseChange_tensorProduct_map C (IsBaseChange.linearMap Γ(S, U) C)
-
-/-- If the algebra structure of `C` over `A` is given by `g`, then `Algebra.ofId A C` and `g` induce
-the same map `A ⊗[ℤ] R → C ⊗[ℤ] R`. -/
-private theorem map_ofId_eq_map_toIntAlgHom {A C : Type*} [CommRing A] [CommRing C] [Algebra A C]
-    (g : A →+* C) (hg : ∀ a, algebraMap A C a = g a) (t : A ⊗[ℤ] R) :
-    Algebra.TensorProduct.map (Algebra.ofId A C) (.id ℤ R) t =
-      Algebra.TensorProduct.map g.toIntAlgHom (.id ℤ R) t := by
-  induction t using TensorProduct.inductionOn with
-  | tmul s r =>
-    rw [Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul, Algebra.ofId_apply, hg,
-      RingHom.toIntAlgHom_apply]
-  | add a b ha hb => rw [map_add, map_add, ha, hb]
-
 /-- **Pullback of sections over `𝒪_S ⊗ R`**: let `U` be an open of `S` and `V ≤ f⁻¹ U` an open
 of `T`. Pulling back sections of `M` over `U` to sections of `f^* M` over `V` is semilinear along
 the ring map `Γ(S, U) ⊗ R → Γ(T, V) ⊗ R` induced by `f`. The algebra structure of `Γ(T, V)` over
@@ -119,7 +96,7 @@ theorem pullbackSectionsLE_sectionsTensorModule_smul (act : R →+* End M) {T : 
       Algebra.TensorProduct.map (Algebra.ofId Γ(S, U) Γ(T, V)) (.id ℤ R) t •
         f.pullbackSectionsLE M U V hVU m := by
   rw [sectionsTensorModule_smul, sectionsTensorModule_smul,
-    map_ofId_eq_map_toIntAlgHom (f.appLE U V hVU).hom hA]
+    Algebra.TensorProduct.map_ofId_apply_eq_map_apply (f.appLE U V hVU).hom.toIntAlgHom hA]
   exact pullbackSectionsLE_sectionsTensorAction act f hVU t m
 
 /-- **Restriction of sections over `𝒪_S ⊗ R`**: for opens `V ≤ U` of `S`, restricting sections of

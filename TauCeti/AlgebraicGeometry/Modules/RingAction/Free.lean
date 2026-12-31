@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.RingAction.BaseChange
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import TauCeti.LinearAlgebra.Basis.BaseChange.Algebra
+import TauCeti.RingTheory.TensorProduct.BaseChange.OfId
 
 /-!
 # Sheaves that are locally free over `𝒪_S ⊗ R`
@@ -94,7 +95,7 @@ theorem IsTensorFreeAt.pullbackAction [M.IsQuasicoherent] {act : R →+* End M} 
   let := sectionsTensorModule (Scheme.Modules.pullbackAction act f) V
   have := isScalarTower_sectionsTensorModule act U
   have := isScalarTower_sectionsTensorModule (Scheme.Modules.pullbackAction act f) V
-  exact ⟨(isBaseChange_sectionsTensorMap U Γ(T, V) R).basisOfAlgHom
+  exact ⟨(Algebra.TensorProduct.isBaseChange_map_ofId ℤ Γ(S, U) Γ(T, V) R).basisOfAlgHom
     (f.isBaseChange_pullbackSectionsLE_appLE M hU hV hVU)
     (fun a m ↦ by simpa only [LinearMap.coe_toLinearMapOfCompHom] using
       pullbackSectionsLE_sectionsTensorModule_smul act f hVU (fun _ ↦ rfl) a m) b⟩

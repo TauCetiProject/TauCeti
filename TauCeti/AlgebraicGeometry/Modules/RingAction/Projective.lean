@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.RingAction.BaseChange
+import TauCeti.RingTheory.TensorProduct.BaseChange.OfId
 
 /-!
 # Sheaves that are locally projective over `𝒪_S ⊗ R`
@@ -116,7 +117,7 @@ theorem IsTensorProjective.pullbackAction [M.IsQuasicoherent] {act : R →+* End
   let := sectionsTensorModule (Scheme.Modules.pullbackAction act f) V
   have := isScalarTower_sectionsTensorModule act U
   have := isScalarTower_sectionsTensorModule (Scheme.Modules.pullbackAction act f) V
-  exact (isBaseChange_sectionsTensorMap U Γ(T, V) R).projective_of_algHom
+  exact (Algebra.TensorProduct.isBaseChange_map_ofId ℤ Γ(S, U) Γ(T, V) R).projective_of_algHom
     (f.isBaseChange_pullbackSectionsLE_appLE M hU hV hVU) fun a m ↦ by
       simpa only [LinearMap.coe_toLinearMapOfCompHom] using
         pullbackSectionsLE_sectionsTensorModule_smul act f hVU (fun _ ↦ rfl) a m
@@ -136,7 +137,7 @@ theorem projective_sectionsTensorModule_of_le [M.IsQuasicoherent] (act : R →+*
   let := sectionsTensorModule act V
   have := isScalarTower_sectionsTensorModule act U
   have := isScalarTower_sectionsTensorModule act V
-  exact (isBaseChange_sectionsTensorMap U Γ(S, V) R).projective_of_algHom
+  exact (Algebra.TensorProduct.isBaseChange_map_ofId ℤ Γ(S, U) Γ(S, V) R).projective_of_algHom
     (M.isBaseChange_sectionsRestrictionLinearMap hU hV hVU fun _ ↦ rfl) fun a m ↦ by
       simpa only [sectionsRestrictionLinearMap_apply] using
         map_sectionsTensorModule_smul act hVU (fun _ ↦ rfl) a m
@@ -172,7 +173,7 @@ theorem IsTensorProjective.projective_sectionsTensorModule [M.IsQuasicoherent] [
     Algebra.TensorProduct.map (Algebra.ofId _ _) (.id ℤ R)
   have (a : s) : IsLocalizedModule.Away a.val (φ a).toLinearMap :=
     (isLocalizedModule_iff_isBaseChange (.powers a.val) Γ(S, S.basicOpen a.val) _).2
-      (isBaseChange_sectionsTensorMap U _ R)
+      (Algebra.TensorProduct.isBaseChange_map_ofId ℤ Γ(S, U) _ R)
   have (a : s) :
       IsScalarTower Γ(S, U) (Γ(S, S.basicOpen a.val) ⊗[ℤ] R) Γ(M, S.basicOpen a.val) :=
     ⟨fun r t m ↦ by

@@ -22,9 +22,10 @@ finitely generated `B`-module. If elements `f` of `A` generate the unit ideal an
 
 For a surjection `π : Bⁿ → P` with kernel `K`, a section of the localization of `π` at `f` gives,
 after clearing denominators, an endomorphism `E` of `Bⁿ` with `π ∘ E = f ^ N • π` such that every
-element of `E(K)` is killed by a power of `f`. The elements `f ^ N • k - E k` for all `f` then
-generate `K`, so `K` is finitely generated. Hence a power of `f` times `E` kills `K` and descends
-to a map `P → Bⁿ` that splits `π` up to a power of `f`. These maps combine to a section of `π`.
+element of `E(K)` is killed by a power of `f`. Finitely many of the `f` generate the unit ideal. The
+elements `f ^ N • x - E x`, for these `f` and for `x` in the standard basis of `Bⁿ`, then generate
+`K`, so `K` is finitely generated. Hence a power of `f` times `E` kills `K` and descends to a map
+`P → Bⁿ` that splits `π` up to a power of `f`. These maps combine to a section of `π`.
 
 ## Main results
 
