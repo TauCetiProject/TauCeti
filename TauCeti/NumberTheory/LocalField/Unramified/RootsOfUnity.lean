@@ -8,10 +8,9 @@ module
 public import TauCeti.Algebra.CharP.Lemmas
 public import TauCeti.NumberTheory.LocalField.Unramified.Completion
 public import TauCeti.RingTheory.RootsOfUnity.TateModule
-import TauCeti.NumberTheory.LocalField.NatCastValuation
+import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.NumberTheory.LocalField.Unramified.DiscreteValuation
 import TauCeti.Topology.Algebra.Valued.RootsOfUnity
-import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
 /-!
 # Reduction of prime-to-residue-characteristic roots of unity
@@ -36,15 +35,12 @@ section
 
 variable (Ω : Type*) [Field Ω] [Algebra K Ω]
 
-variable [IsSepClosed Ω] in
-/-- Inside a separably closed extension, the maximal unramified extension contains a primitive
-root of each order prime to the residue characteristic. -/
-theorem primitiveRoots_nonempty_unramified {m : ℕ} (hm : m.Coprime (ringChar 𝓀[K])) :
+/-- For an order prime to the residue characteristic, a primitive root in the ambient field
+gives a primitive root in its maximal unramified subextension. -/
+theorem primitiveRoots_nonempty_unramified {m : ℕ} [HasEnoughRootsOfUnity Ω m]
+    (hm : m.Coprime (ringChar 𝓀[K])) :
     (primitiveRoots m (maximalUnramifiedExtension K Ω)).Nonempty := by
   have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm⟩
-  have : NeZero (m : Ω) := ⟨by
-    rw [← map_natCast (algebraMap K Ω)]
-    exact (map_ne_zero (algebraMap K Ω)).2 (natCast_ne_zero_of_coprime_ringChar hm)⟩
   obtain ⟨z, hz⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ω m
   have hmem := mem_maximalUnramifiedExtension_of_pow_eq_one
     (K := K) ((CharP.prime_ringChar 𝓀[K]).coprime_iff_not_dvd.1 hm.symm) hz.pow_eq_one
