@@ -13,8 +13,8 @@ public import Mathlib.Topology.MetricSpace.IsometricSMul
 # The action of a monoid on `ℂ` through a character
 
 For a continuous character `χ : G →ₜ* U(1)` of a monoid `G` with a topology, this file gives the
-action of `G` on `ℂ` by `g • w = χ(g) w`. It is explicit data and not an instance, since there is one
-such action for every character. The action commutes with the complex and the real scalars, is
+action of `G` on `ℂ` by `g • w = χ(g) w`. It is explicit data and not an instance, since there is
+one such action for every character. The action commutes with the complex and the real scalars, is
 continuous and is isometric.
 
 ## Main definitions
