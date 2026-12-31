@@ -12,8 +12,9 @@ public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.LocallyConstant
 # Degree decomposition of the Picard scheme
 
 The Picard scheme of a proper flat family of relative dimension at most one over a locally
-Noetherian base decomposes into clopen degree loci. Each locus represents its degree component,
-and the zero locus represents the degree-zero Picard fppf sheaf for geometrically connected fibres.
+Noetherian base decomposes into clopen degree loci. Each locus represents its degree component. If
+the family is smooth of relative dimension one with geometrically connected fibres, the zero locus
+represents the degree-zero Picard fppf sheaf.
 -/
 
 public section
