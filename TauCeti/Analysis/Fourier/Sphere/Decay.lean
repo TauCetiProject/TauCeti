@@ -23,9 +23,11 @@ The decay is one of the inputs to the Fourier restriction theorem for the sphere
 
 ## Main results
 
-* `TauCeti.integral_uniformSphereMeasure_cexp_eq_integral`: the polar-angle formula.
+* `TauCeti.integral_uniformSphereMeasure_cexp_eq_intervalIntegral`: the polar-angle formula.
+* `TauCeti.integral_uniformSphereMeasure_cexp_eq_besselZonal`: the zonal Bessel closed form.
 * `TauCeti.isBigO_integral_uniformSphereMeasure_cexp_sub_cos`: the leading asymptotic term.
 * `TauCeti.exists_norm_integral_uniformSphereMeasure_cexp_le`: the decay bound.
+* `TauCeti.exists_norm_integral_toSphere_cexp_le`: the decay bound for surface measure.
 
 ## References
 
@@ -46,21 +48,11 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-private theorem integral_uniformSphereMeasure_cexp_eq_besselZonal (ξ : E) :
-    ∫ y : sphere (0 : E) 1,
-        cexp (((-(2 * π * ⟪ξ, (y : E)⟫) : ℝ) : ℂ) * I) ∂Probability.uniformSphereMeasure E =
-      besselZonal (Module.finrank ℝ E) ((-(2 * π) : ℝ) : ℂ) ‖ξ‖ := by
-  rw [besselZonal_finrank_eq_integral_uniformSphereMeasure]
-  refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
-  dsimp only
-  congr 1
-  push_cast
-  ring
-
 /-- **Polar-angle formula for the Fourier transform of the sphere.** In dimension `d ≥ 2`,
 the mean of `exp (-2πi ⟪ξ, y⟫)` over the unit sphere is
 `c_d ∫_{-1}^1 exp (-2πi |ξ| t) (1 - t²) ^ ((d - 3) / 2) dt`. -/
-theorem integral_uniformSphereMeasure_cexp_eq_integral (hd : 2 ≤ Module.finrank ℝ E) (ξ : E) :
+theorem integral_uniformSphereMeasure_cexp_eq_intervalIntegral (hd : 2 ≤ Module.finrank ℝ E)
+    (ξ : E) :
     ∫ y : sphere (0 : E) 1,
         cexp (((-(2 * π * ⟪ξ, (y : E)⟫) : ℝ) : ℂ) * I) ∂Probability.uniformSphereMeasure E =
       (Probability.polarConstant (Module.finrank ℝ E) : ℂ) *
@@ -75,15 +67,21 @@ theorem integral_uniformSphereMeasure_cexp_eq_integral (hd : 2 ≤ Module.finran
   refine intervalIntegral.integral_congr fun t _ ↦ ?_
   exact mul_comm _ _
 
-private theorem besselZonal_negative_frequency_eq (n : ℕ) (r : ℝ) :
-    besselZonal n ((-(2 * π) : ℝ) : ℂ) r =
-      besselZonal n (((2 * π * r : ℝ)) : ℂ) 1 := by
-  have h := besselZonal_mul_right n (((2 * π : ℝ)) : ℂ) r 1
-  rw [mul_one] at h
-  have hneg : ((-(2 * π) : ℝ) : ℂ) = -(((2 * π : ℝ)) : ℂ) := by push_cast; ring
-  rw [hneg, besselZonal_neg_left, h]
+/-- **Bessel closed form of the Fourier transform of the sphere.** The mean of
+`exp (-2πi ⟪ξ, y⟫)` over the unit sphere of a space of dimension `d` is the zonal Bessel value
+`Ω_d(2π|ξ|, 1)`. -/
+theorem integral_uniformSphereMeasure_cexp_eq_besselZonal (ξ : E) :
+    ∫ y : sphere (0 : E) 1,
+        cexp (((-(2 * π * ⟪ξ, (y : E)⟫) : ℝ) : ℂ) * I) ∂Probability.uniformSphereMeasure E =
+      besselZonal (Module.finrank ℝ E) ((2 * π * ‖ξ‖ : ℝ) : ℂ) 1 := by
+  have hneg : ((-(2 * π) : ℝ) : ℂ) = -((2 * π : ℝ) : ℂ) := by push_cast; ring
+  rw [Complex.ofReal_mul (2 * π) ‖ξ‖, ← besselZonal_mul_right, mul_one,
+    ← besselZonal_neg_left, ← hneg, besselZonal_finrank_eq_integral_uniformSphereMeasure]
+  refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
+  dsimp only
+  congr 1
   push_cast
-  rfl
+  ring
 
 /-- **Leading term of the Fourier transform of the sphere.** In dimension `d ≥ 2`, as `|ξ| → ∞`,
 the Fourier transform equals
@@ -109,8 +107,7 @@ theorem isBigO_integral_uniformSphereMeasure_cexp_sub_cos (hd : 2 ≤ Module.fin
       (comap (fun ξ : E ↦ ‖ξ‖) atTop) atTop :=
     hT.const_mul_atTop (by positivity)
   filter_upwards [hT'.eventually hC, hT.eventually_gt_atTop 0] with ξ hξ hpos
-  rw [integral_uniformSphereMeasure_cexp_eq_besselZonal,
-    besselZonal_negative_frequency_eq]
+  rw [integral_uniformSphereMeasure_cexp_eq_besselZonal]
   refine hξ.trans ?_
   rw [Real.mul_rpow (by positivity) (norm_nonneg _),
     Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity),
@@ -127,11 +124,34 @@ theorem exists_norm_integral_uniformSphereMeasure_cexp_le (hd : 2 ≤ Module.fin
         C * (1 + ‖ξ‖) ^ (-(((Module.finrank ℝ E : ℝ) - 1) / 2)) := by
   obtain ⟨C, hC0, hC⟩ := exists_norm_besselZonal_le hd
   refine ⟨C, hC0, fun ξ ↦ ?_⟩
-  rw [integral_uniformSphereMeasure_cexp_eq_besselZonal, besselZonal_negative_frequency_eq]
+  rw [integral_uniformSphereMeasure_cexp_eq_besselZonal]
   refine (hC _ (by positivity)).trans (mul_le_mul_of_nonneg_left ?_ hC0)
   have hd' : (2 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hd
   apply Real.rpow_le_rpow_of_nonpos (by positivity)
   · nlinarith [Real.two_le_pi, norm_nonneg ξ]
   · linarith
+
+/-- **Decay of the Fourier transform of surface measure.** In dimension `d ≥ 2`, the Fourier
+transform of the surface measure `volume.toSphere` of the unit sphere is bounded by
+`C (1 + |ξ|) ^ (-(d - 1) / 2)` for every frequency `ξ`. -/
+theorem exists_norm_integral_toSphere_cexp_le (hd : 2 ≤ Module.finrank ℝ E) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ ξ : E,
+      ‖∫ y : sphere (0 : E) 1,
+        cexp (((-(2 * π * ⟪ξ, (y : E)⟫) : ℝ) : ℂ) * I) ∂(volume : Measure E).toSphere‖ ≤
+        C * (1 + ‖ξ‖) ^ (-(((Module.finrank ℝ E : ℝ) - 1) / 2)) := by
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  obtain ⟨C, hC0, hC⟩ := exists_norm_integral_uniformSphereMeasure_cexp_le (E := E) hd
+  have hM0 : (volume : Measure E).toSphere univ ≠ 0 :=
+    Measure.measure_univ_ne_zero.2 (Measure.toSphere_ne_zero _)
+  have hσ : (volume : Measure E).toSphere =
+      (volume : Measure E).toSphere univ • Probability.uniformSphereMeasure E := by
+    rw [Probability.uniformSphereMeasure_def E, smul_smul,
+      ENNReal.mul_inv_cancel hM0 (measure_ne_top _ _), one_smul]
+  refine ⟨((volume : Measure E).toSphere univ).toReal * C,
+    mul_nonneg ENNReal.toReal_nonneg hC0, fun ξ ↦ ?_⟩
+  conv_lhs => rw [hσ]
+  rw [integral_smul_measure, norm_smul, Real.norm_of_nonneg ENNReal.toReal_nonneg]
+  exact (mul_le_mul_of_nonneg_left (hC ξ) ENNReal.toReal_nonneg).trans_eq
+    (mul_assoc _ _ _).symm
 
 end TauCeti

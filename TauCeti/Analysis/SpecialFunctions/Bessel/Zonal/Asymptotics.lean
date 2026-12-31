@@ -46,8 +46,8 @@ private theorem besselZonal_radial_eq {n : ℕ} {z : ℝ} (hz : 0 < z) :
   simp only [Complex.ofReal_one, mul_one]
   push_cast
   rw [Complex.ofReal_cpow (by positivity : 0 ≤ 2 / z), ← Complex.Gamma_ofReal]
-  push_cast
-  rfl
+  simp only [Complex.ofReal_div, Complex.ofReal_sub, Complex.ofReal_natCast,
+    Complex.ofReal_ofNat, Complex.ofReal_one]
 
 private theorem coefficient_eq {n : ℕ} (hn : 2 ≤ n) {z : ℝ} (hz : 0 < z) :
     Real.Gamma ((n : ℝ) / 2) * (2 / z) ^ ((n : ℝ) / 2 - 1) *
@@ -110,8 +110,7 @@ theorem isBigO_besselZonal_sub_cos {n : ℕ} (hn : 2 ≤ n) :
   have hB : (2 / ((π : ℂ) * z)) ^ (1 / 2 : ℂ) =
       (((2 / (π * z)) ^ (1 / 2 : ℝ) : ℝ) : ℂ) := by
     rw [Complex.ofReal_cpow (by positivity)]
-    push_cast
-    rfl
+    simp only [Complex.ofReal_div, Complex.ofReal_mul, Complex.ofReal_ofNat, Complex.ofReal_one]
   rw [hphase, hB, ← Complex.ofReal_cos] at hCz
   have hdiff := besselZonal_sub_cos_eq hn hz
   rw [hdiff, norm_mul, Complex.norm_real, Real.norm_eq_abs,
@@ -179,8 +178,7 @@ private theorem norm_besselZonal_le_of_one_le {n : ℕ} (hn : 2 ≤ n) {z C : �
             mul_le_mul_of_nonneg_right (le_abs_self C) (Real.rpow_nonneg hz0.le _)
         _ ≤ |C| * z ^ (-α) :=
             mul_le_mul_of_nonneg_left hsmallpow (abs_nonneg C)
-    dsimp only [K, α] at *
-    nlinarith
+    linarith [htriangle, hcz, hmain, h1]
   have hcompare : z ^ (-α) ≤ (2 : ℝ) ^ α * (1 + z) ^ (-α) := by
     have hle : (1 + z) / 2 ≤ z := by linarith
     have := Real.rpow_le_rpow_of_nonpos (show 0 < (1 + z) / 2 by positivity) hle

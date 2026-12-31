@@ -20,7 +20,7 @@ hypotheses on the surface measure used in Fourier restriction estimates.
 
 * `TauCeti.Probability.uniformSphereMeasure_cap_le`: the mass of a spherical cap.
 * `TauCeti.Probability.uniformSphereMeasure_closedBall_le`: ball growth of the uniform measure.
-* `TauCeti.Probability.toSphere_closedBall_le`: ball growth of the surface measure.
+* `TauCeti.Probability.exists_toSphere_closedBall_le`: ball growth of the surface measure.
 
 ## References
 
@@ -197,9 +197,8 @@ theorem uniformSphereMeasure_cap_le (hd : 2 ≤ Module.finrank ℝ E) {η : E} (
     filter_upwards [self_mem_nhdsWithin] with ε hε
     refine (measure_mono ?_).trans (uniformSphereMeasure_cap_le_of_pos hd hη hε)
     intro y hy
-    have hε' : (0 : ℝ) < ε := hε
-    change 1 - 0 ≤ ⟪η, (y : E)⟫ at hy
-    change 1 - ε ≤ ⟪η, (y : E)⟫
+    have hε' : (0 : ℝ) < ε := Set.mem_Ioi.1 hε
+    simp only [mem_ofPred_eq, sub_zero] at hy ⊢
     linarith
   · exact uniformSphereMeasure_cap_le_of_pos hd hη hpos
 
@@ -251,7 +250,7 @@ theorem uniformSphereMeasure_closedBall_le (hd : 2 ≤ Module.finrank ℝ E) (x 
 /-- **Ball growth of surface measure.** In dimension `d ≥ 2`, the surface measure of the unit
 sphere assigns to every closed ambient ball of radius `ρ` mass at most a constant times
 `ρ ^ (d - 1)`, independently of the centre. -/
-theorem toSphere_closedBall_le (hd : 2 ≤ Module.finrank ℝ E) :
+theorem exists_toSphere_closedBall_le (hd : 2 ≤ Module.finrank ℝ E) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (x : E) (ρ : ℝ),
       ((volume : Measure E).toSphere {y : sphere (0 : E) 1 | (y : E) ∈ closedBall x ρ}) ≤
         ENNReal.ofReal (C * ρ ^ (Module.finrank ℝ E - 1)) := by
