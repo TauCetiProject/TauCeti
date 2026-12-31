@@ -85,7 +85,7 @@ theorem lintegral_eNorm_mul_deriv_le (hf : AbsolutelyContinuousOnInterval f a b)
     ∫⁻ x in Ioc a b, ‖f x * deriv f x‖ₑ ≤ (∫⁻ x in Ioc a b, ‖deriv f x‖ₑ) ^ 2 / 2 :=
   (setLIntegral_mono' measurableSet_Ioc fun _ hx ↦
     eNorm_mul_deriv_le hf hfa (Ioc_subset_Icc_self hx)).trans_eq
-      (hf.intervalIntegrable_deriv.lintegral_ofReal_integral_abs_mul_eNorm)
+      (hf.intervalIntegrable_deriv.norm.lintegral_ofReal_integral_norm_mul_eNorm)
 
 /- The weighted Cauchy–Schwarz step: `(∫ₐᵇ |f'|)² ≤ (∫ₐᵇ 1 / p) (∫ₐᵇ p f'²)`. -/
 private theorem sq_lintegral_eNorm_deriv_le (hp : ∀ᵐ x ∂volume.restrict (Ioc a b), 0 < p x)
@@ -156,7 +156,7 @@ theorem abs_eq_integral_abs_deriv_of_lintegral_eNorm_mul_deriv_eq
     fun x hx ↦ eNorm_mul_deriv_le hf hfa (Ioc_subset_Icc_self hx))
     (hfi.continuousOn_mul hf.continuousOn).1.2.ne
     (((hHc.mono Ioc_subset_Icc_self).aemeasurable measurableSet_Ioc).ennreal_ofReal.mul
-      (by fun_prop)) (by rw [hfi.lintegral_ofReal_integral_abs_mul_eNorm, heq])
+      (by fun_prop)) (hfi.norm.lintegral_ofReal_integral_norm_mul_eNorm.trans heq.symm).le
   -- Let `y` be the last point of `[a, x]` with `|f y| = H y`. Then `f' = 0` a.e. on `(y, x]`.
   have hsub : Icc a x ⊆ Icc a b := Icc_subset_Icc_right hx.2
   obtain ⟨y, ⟨hy, hfy⟩, hmax⟩ :=
@@ -243,13 +243,14 @@ private theorem opial_beesack_eq_of_eq_mul {c : ℝ} (hf : AbsolutelyContinuousO
       left_mem_uIcc).const_mul c).deriv, abs_mul, abs_of_pos (inv_pos.2 hpx)]
   rw [← (sq_lintegral_eNorm_deriv_eq_iff hf.intervalIntegrable_deriv.1 hp hpm).2
       ⟨⟨|c|, abs_nonneg c⟩, hd⟩,
-    ← hf.intervalIntegrable_deriv.lintegral_ofReal_integral_abs_mul_eNorm]
+    ← hf.intervalIntegrable_deriv.norm.lintegral_ofReal_integral_norm_mul_eNorm]
   refine setLIntegral_congr_fun measurableSet_Ioc fun x hx ↦ ?_
   have hx' := Ioc_subset_Icc_self hx
   have hP : 0 ≤ ∫ t in a..x, (p t)⁻¹ := by
     rw [intervalIntegral.integral_of_le hx'.1]
     exact integral_nonneg_of_ae (ae_restrict_of_ae_restrict_of_subset (Ioc_subset_Ioc_right hx'.2)
       (hp.mono fun t ht ↦ (inv_pos.2 ht).le))
+  simp only [Real.norm_eq_abs]
   rw [integral_abs_deriv_eq_mul hd hx', eNorm_mul, Real.eNorm_eq_ofReal_abs (f x), hfc x hx',
     abs_mul, abs_of_nonneg hP]
 
