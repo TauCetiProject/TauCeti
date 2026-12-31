@@ -308,29 +308,12 @@ private theorem deficit_bounds (v : ℤ) :
       (#{a | w a < v} : ℤ) ≤ ∑ a with w a < v, (v - w a) ∧
       2 * (#{a | w a < v} : ℤ) ≤ ∑ a with w a < v, (v - w a) + #{a | w a = v - 1} ∧
       (#{a | w a = v - 1} < #{a | w a < v} ∨
-        ∑ a with w a < v, (v - w a) = #{a | w a < v}) := by
-  have hsub : ({a | w a = v - 1} : Finset (Fin m)) ⊆ ({a | w a < v} : Finset (Fin m)) := by
-    intro a ha
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
-    omega
-  refine ⟨Finset.card_le_card hsub, Finset.card_filter_lt_le_sum_sub _ w v, ?_, ?_⟩
-  · -- Each index lighter than `v` contributes at least two, counting one more at weight `v - 1`.
-    have hcount : ∑ a with w a < v, (if w a = v - 1 then (1 : ℤ) else 0) =
-        #{a | w a = v - 1} := by
-      rw [Finset.sum_boole, Finset.filter_filter,
-        Finset.filter_congr fun a _ => show w a < v ∧ w a = v - 1 ↔ w a = v - 1 by omega]
-    have := Finset.card_nsmul_le_sum ({a | w a < v} : Finset (Fin m))
-      (fun a => v - w a + if w a = v - 1 then 1 else 0) 2 fun a ha => by
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha
-        split_ifs <;> omega
-    rw [Finset.sum_add_distrib, hcount, nsmul_eq_mul] at this
-    linarith
-  · refine (Finset.card_le_card hsub).lt_or_eq.imp_right fun heq => ?_
-    rw [← Finset.eq_of_subset_of_card_le hsub heq.ge,
-      Finset.sum_congr rfl fun a ha => show v - w a = 1 by
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha
-        omega]
-    simp
+        ∑ a with w a < v, (v - w a) = #{a | w a < v}) :=
+  ⟨Finset.card_le_card fun a ha => by
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
+      omega,
+    Finset.card_filter_lt_le_sum_sub _ w v, Finset.two_mul_card_filter_lt_le_sum_sub_add _ w v,
+    Finset.card_filter_eq_sub_one_lt_or_sum_sub_eq _ w v⟩
 
 /-- The bounds of `deficit_bounds` for the excess `U = ∑_{v' < w a} (w a - v')` of the indices
 heavier than `v'`, their number and the number of indices of weight `v' + 1`. -/
@@ -339,12 +322,12 @@ private theorem excess_bounds (v' : ℤ) :
       (#{a | v' < w a} : ℤ) ≤ ∑ a with v' < w a, (w a - v') ∧
       2 * (#{a | v' < w a} : ℤ) ≤ ∑ a with v' < w a, (w a - v') + #{a | w a = v' + 1} ∧
       (#{a | w a = v' + 1} < #{a | v' < w a} ∨
-        ∑ a with v' < w a, (w a - v') = #{a | v' < w a}) := by
-  have h := deficit_bounds (w := fun a => -w a) (-v')
-  rw [Finset.filter_congr fun a _ => show -w a = -v' - 1 ↔ w a = v' + 1 by omega,
-    Finset.filter_congr fun a _ => show -w a < -v' ↔ v' < w a by omega,
-    Finset.sum_congr rfl fun a _ => show -v' - -w a = w a - v' by ring] at h
-  exact h
+        ∑ a with v' < w a, (w a - v') = #{a | v' < w a}) :=
+  ⟨Finset.card_le_card fun a ha => by
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
+      omega,
+    Finset.card_filter_gt_le_sum_sub _ w v', Finset.two_mul_card_filter_gt_le_sum_sub_add _ w v',
+    Finset.card_filter_eq_add_one_lt_or_sum_sub_eq _ w v'⟩
 
 /-- The arithmetic of rows of length four when the lightest and heaviest `k`-subsets share their
 pivot weight `v = v'`. Here `r` and `r'` are their numbers of members of weight `v`, `t` and `t'`

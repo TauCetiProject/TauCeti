@@ -573,17 +573,6 @@ private theorem sum_eq_sum_add_one_iff_of_forall_sum_le
     exact Or.inr
       (exists_take_of_sum_sdiff_eq_one hid.symm (Finset.sdiff_eq_empty_iff_subset.mp hne))
 
-/-- The indices of weight at most `v` that are not lighter than `v` are those of weight `v`. -/
-private theorem card_filter_le_sub_card_filter_lt (v : ℤ) :
-    #{a | w a ≤ v} - #{a | w a < v} = #{a | w a = v} := by
-  rw [← Finset.card_sdiff_of_subset fun a ha => by
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
-    exact ha.le]
-  congr 1
-  ext a
-  simp only [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_univ, true_and]
-  omega
-
 /-- The `k`-subsets omitting an index of weight `v - 1`, containing every other index lighter
 than `v` and otherwise only indices of weight `v`, number
 `#{a | w a = v - 1} * (#{a | w a = v}).choose (k - #{a | w a < v} + 1)`. -/
@@ -596,7 +585,8 @@ private theorem card_biUnion_filter_erase_subset {k : ℕ} {v : ℤ} (hk : #{a |
     fun a ha => by
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
       exact ha.le
-  have hEL := card_filter_le_sub_card_filter_lt (w := w) v
+  have hEL := Nat.sub_eq_of_eq_add'
+    (Finset.card_filter_le_eq_card_filter_lt_add_card_filter_eq Finset.univ w v)
   have hLE' := Finset.card_le_card hLE
   rw [Finset.card_biUnion, ← smul_eq_mul, ← Finset.sum_const]
   · refine Finset.sum_congr rfl fun a ha => ?_
@@ -628,7 +618,8 @@ private theorem card_biUnion_filter_insert_subset {k : ℕ} {v : ℤ} (hk : #{a 
     fun a ha => by
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha ⊢
       exact ha.le
-  have hEL := card_filter_le_sub_card_filter_lt (w := w) v
+  have hEL := Nat.sub_eq_of_eq_add'
+    (Finset.card_filter_le_eq_card_filter_lt_add_card_filter_eq Finset.univ w v)
   have hLE' := Finset.card_le_card hLE
   rw [Finset.card_biUnion, ← smul_eq_mul, ← Finset.sum_const]
   · refine Finset.sum_congr rfl fun b hb => ?_
@@ -690,6 +681,12 @@ theorem wedgeMultiplicity_sum_add_one_of_forall_sum_le
     have := hUa.1.1 (hUb.2 (Finset.mem_insert_of_mem haL))
     simp at this
 
+/-- Negating weights: the weight `c` below `-b` is the negation of the weight `c` above `b`. -/
+private theorem neg_eq_neg_sub_iff (a b c : ℤ) : -a = -b - c ↔ a = b + c := by omega
+
+/-- Negating weights: the weight `c` above `-b` is the negation of the weight `c` below `b`. -/
+private theorem neg_eq_neg_add_iff (a b c : ℤ) : -a = -b + c ↔ a = b - c := by omega
+
 /-- Let `T` be a subset of greatest total weight among those of its size `k`, with lightest
 weight `v'`, and let `r' = k - #{a | v' < w a}` be its number of members of weight `v'`. The
 weight one below the greatest occurs in the `k`th exterior power with multiplicity
@@ -704,12 +701,8 @@ theorem wedgeMultiplicity_sum_sub_one_of_forall_sum_le'
   -- Negating the weights exchanges subsets of greatest and least total weight.
   obtain ⟨hT', hv''⟩ := forall_sum_neg_le_and_isGreatest hT hv'
   have h := wedgeMultiplicity_sum_add_one_of_forall_sum_le hT' hv''
-  rw [wedgeMultiplicity_neg, Finset.sum_neg_distrib, neg_add, neg_neg, ← sub_eq_add_neg,
-    Finset.filter_congr fun a _ => show -w a = -v' - 1 ↔ w a = v' + 1 by omega,
-    Finset.filter_congr fun a _ => show -w a = -v' ↔ w a = v' by omega,
-    Finset.filter_congr fun a _ => show -w a < -v' ↔ v' < w a by omega,
-    Finset.filter_congr fun a _ => show -w a = -v' + 1 ↔ w a = v' - 1 by omega] at h
-  exact h
+  rw [wedgeMultiplicity_neg, Finset.sum_neg_distrib, neg_add, neg_neg, ← sub_eq_add_neg] at h
+  simpa only [neg_eq_neg_sub_iff, neg_eq_neg_add_iff, neg_inj, neg_lt_neg_iff] using h
 
 /-! ### Eulerian rows -/
 
@@ -912,10 +905,7 @@ theorem eulerianNumber_one_mul_eq' (h : hasEulerianExteriorWeights w k n d s)
   -- Negating the weights exchanges subsets of greatest and least total weight.
   have hv'' := (forall_sum_neg_le_and_isGreatest (h.forall_sum_le_of_sum_eq' hT hTs) hv').2
   have := h.neg.eulerianNumber_one_mul_eq hT (by rw [Finset.sum_neg_distrib, hTs]; ring) hv''
-  rwa [Finset.filter_congr fun a _ => show -w a = -v' - 1 ↔ w a = v' + 1 by omega,
-    Finset.filter_congr fun a _ => show -w a = -v' ↔ w a = v' by omega,
-    Finset.filter_congr fun a _ => show -w a < -v' ↔ v' < w a by omega,
-    Finset.filter_congr fun a _ => show -w a = -v' + 1 ↔ w a = v' - 1 by omega] at this
+  simpa only [neg_eq_neg_sub_iff, neg_eq_neg_add_iff, neg_inj, neg_lt_neg_iff] using this
 
 /-- The extremal data of an Eulerian row with `2 k ≤ m`: the scale `d` is positive, and there
 are weights `v ≤ v'` satisfying the width equation for which `d` counts both the lightest and the
