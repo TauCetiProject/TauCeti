@@ -54,8 +54,8 @@ functoriality. It is a definition, and nothing is claimed about its truth.
   representations are spherical are changed at finitely many places.
 * `TauCeti.Langlands.LHom.isWeakTransfer_comap_iff`: compatibility with pull-back, for example from
   the Galois form to the Weil form.
-* `TauCeti.Langlands.LHom.IsWeakTransfer.eventually_nonempty_inter`: two weak transfers of the same
-  system have common classes at almost all places.
+* `TauCeti.Langlands.LHom.IsWeakTransfer.eventually_exists_nonempty_inter`: two weak transfers of
+  the same system have common classes at almost all places.
 
 ## References
 
@@ -75,7 +75,8 @@ universe u
 
 namespace LHom
 
-open LGroup (ConjClass LocalClasses unramifiedAction unramifiedComapClass unramifiedConjClass)
+open LGroup (ConjClass LocalClasses unramifiedAction)
+open LGroup.ConjClass (unramifiedComapEquiv unramifiedConjEquiv)
 
 variable {E : Type u} [CommRing E] [TopologicalSpace E] [IsTopologicalSemiring E]
   {A B C : _root_.CommHopfAlgCat.{u} E} {W : Type*} [Group W] [TopologicalSpace W]
@@ -197,9 +198,9 @@ theorem isLocalTransfer_conj_iff {u : W} (hι : ∀ w, ι' w = u * ι w * u⁻¹
     (by rw [MonoidHom.ker_comp_eq_of_conj (f := (ι : W' →* W)) (f' := (ι' : W' →* W)) hι])
     (by rw [MonoidHom.ker_comp_eq_of_conj (f := (ι : W' →* W)) (f' := (ι' : W' →* W)) hι])
     (φ.le_ker_cocycle_comap_conj_iff · hι)
-    (fun h h' ↦ unramifiedConjClass hι h h' E) (fun h h' ↦ unramifiedConjClass hι h h' E)
+    (fun h h' ↦ unramifiedConjEquiv hι h h' E) (fun h h' ↦ unramifiedConjEquiv hι h h' E)
     (c.conj_apply hι) (d.conj_apply hι) (fun _ _ ↦ Equiv.injective _)
-    fun hσ hτ h hσ' hτ' h' ↦ φ.mapConjClass_atPlace_unramifiedConjClass hσ hτ h hι hσ' hτ' h'
+    fun hσ hτ h hσ' hτ' h' ↦ φ.mapConjClass_atPlace_unramifiedConjEquiv hσ hτ h hι hσ' hτ' h'
 
 /-- **Transfer at a place and pull-back**: transfer along the pull-back of `φ` along `κ : W → Q` for
 `ι` is transfer along `φ` for `ι' = κ ∘ ι`. -/
@@ -215,7 +216,7 @@ theorem isLocalTransfer_comap_iff {Q : Type*} [Group Q] [TopologicalSpace Q] {σ
   have hφ : I ≤ ((φ.comap κ).comap ι).cocycle.ker ↔ I ≤ (φ.comap ι').cocycle.ker := by
     simp [IsMemLE.le_iff_mem_imp_mem, CrossedCocycle.mem_ker, hι, -comap_comap]
   exact isLocalTransfer_iff_of_image (hker σ) (hker τ) (fun _ ↦ hφ)
-    (fun h h' ↦ unramifiedComapClass E hι h h') (fun h h' ↦ unramifiedComapClass E hι h h')
+    (fun h h' ↦ unramifiedComapEquiv E hι h h') (fun h h' ↦ unramifiedComapEquiv E hι h h')
     (c.comap_apply hι) (d.comap_apply hι) (fun _ _ ↦ Equiv.injective _)
     fun hσ hτ h hσ' hτ' h' ↦ φ.mapConjClass_atPlace_comap hι hσ hτ hσ' hτ' h h'
 
@@ -271,7 +272,7 @@ theorem isWeakTransfer_congr (hc : ∀ᶠ v in cofinite, c v = c' v)
   eventually_congr <| by filter_upwards [hc, hd] with v hc hd using by rw [hc, hd]
 
 /-- Along an L-homomorphism with a weak transfer, almost all places are unramified. -/
-theorem IsWeakTransfer.eventually_le_ker_cocycle (h : φ.IsWeakTransfer ι I c d) :
+theorem IsWeakTransfer.eventually_le_ker_cocycle_comap (h : φ.IsWeakTransfer ι I c d) :
     ∀ᶠ v in cofinite, I v ≤ (φ.comap (ι v)).cocycle.ker :=
   h.mono fun _ ⟨_, _, h, _⟩ ↦ h
 
@@ -283,7 +284,7 @@ theorem IsWeakTransfer.eventually_exists_nonempty (h : φ.IsWeakTransfer ι I c 
 /-- **Uniqueness at almost all places**: two weak transfers of the same system have a common class
 at almost all places. If they have at most one class at each place, then they agree at almost all
 places. -/
-theorem IsWeakTransfer.eventually_nonempty_inter (h : φ.IsWeakTransfer ι I c d)
+theorem IsWeakTransfer.eventually_exists_nonempty_inter (h : φ.IsWeakTransfer ι I c d)
     (h' : φ.IsWeakTransfer ι I c d') : ∀ᶠ v in cofinite, ∃ hτ, (d v hτ ∩ d' v hτ).Nonempty := by
   filter_upwards [h, h'] with v h h' using h.exists_nonempty_inter h'
 

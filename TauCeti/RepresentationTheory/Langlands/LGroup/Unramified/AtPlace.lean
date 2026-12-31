@@ -25,10 +25,10 @@ Sets of classes are transported accordingly.
 ## Main definitions
 
 * `TauCeti.Langlands.LGroup.unramifiedAction`: the action of `W' ⧸ I`.
-* `TauCeti.Langlands.LGroup.unramifiedConjClass`: the classes over `W' ⧸ I` for two conjugate
-  homomorphisms `W' → W` correspond.
-* `TauCeti.Langlands.LGroup.unramifiedComapClass`: the classes over `W' ⧸ I` for the pull-back of an
-  action along a homomorphism `W → Q`.
+* `TauCeti.Langlands.LGroup.ConjClass.unramifiedConjEquiv`: the bijection between the classes over
+  `W' ⧸ I` for two conjugate homomorphisms `W' → W`.
+* `TauCeti.Langlands.LGroup.ConjClass.unramifiedComapEquiv`: the bijection between the classes over
+  `W' ⧸ I` for an action and for its pull-back along a homomorphism `W → Q`.
 * `TauCeti.Langlands.LGroup.LocalClasses`: sets of local classes at a place, with the transports
   `TauCeti.Langlands.LGroup.LocalClasses.conj` and `TauCeti.Langlands.LGroup.LocalClasses.comap`.
 
@@ -89,7 +89,7 @@ variable (hι : ∀ w, ι' w = u * ι w * u⁻¹) (h : I ≤ (σ.comp ι).ker) (
 /-- **Change of the homomorphism in its conjugacy class.** If `ι'` is the conjugate of `ι` by `u`,
 then the class of `(g, q)` for `ι` corresponds to the class of `(u(g), q)` for `ι'`. For local Weil
 maps this transports the identification of the local dual group with the global one. -/
-def unramifiedConjClass :
+def ConjClass.unramifiedConjEquiv :
     ConjClass (unramifiedAction σ ι I h) K ≃ ConjClass (unramifiedAction σ ι' I h') K :=
   ConjClass.congr (σ u).asIso (.refl _) (fun q ↦ by
     induction q using QuotientGroup.induction_on with | H w =>
@@ -97,38 +97,38 @@ def unramifiedConjClass :
     simp) K
 
 @[simp]
-theorem unramifiedConjClass_mk (x : LGroup (unramifiedAction σ ι I h) K) :
-    unramifiedConjClass hι h h' K (.mk x) = .mk ⟨pointsAction σ K u x.left, x.right⟩ := by
-  rw [unramifiedConjClass, ConjClass.congr_mk]
+theorem ConjClass.unramifiedConjEquiv_mk (x : LGroup (unramifiedAction σ ι I h) K) :
+    unramifiedConjEquiv hι h h' K (.mk x) = .mk ⟨pointsAction σ K u x.left, x.right⟩ := by
+  rw [unramifiedConjEquiv, ConjClass.congr_mk]
   exact congrArg _ (SemidirectProduct.ext (by simp [pointsAction_apply]) (by simp))
 
 /-- The identification of classes for conjugate homomorphisms lies over `W' ⧸ I`. -/
 @[simp]
-theorem right_unramifiedConjClass (c : ConjClass (unramifiedAction σ ι I h) K) :
-    (unramifiedConjClass hι h h' K c).right = c.right := by
-  simp [unramifiedConjClass]
+theorem ConjClass.right_unramifiedConjEquiv (c : ConjClass (unramifiedAction σ ι I h) K) :
+    (unramifiedConjEquiv hι h h' K c).right = c.right := by
+  simp [unramifiedConjEquiv]
 
 /-- For `u = 1` the identification of classes is the identity. -/
 @[simp]
-theorem unramifiedConjClass_one :
-    unramifiedConjClass (ι := ι) (u := 1) (fun _ ↦ by simp) h h K = .refl _ :=
+theorem ConjClass.unramifiedConjEquiv_one :
+    unramifiedConjEquiv (ι := ι) (u := 1) (fun _ ↦ by simp) h h K = .refl _ :=
   Equiv.ext fun c ↦ by induction c using InlConjClasses.ind with | h x => simp
 
 /-- The inverse of the identification of classes for `u` is the identification for `u⁻¹`. -/
 @[simp]
-theorem unramifiedConjClass_symm :
-    (unramifiedConjClass hι h h' K).symm =
-      unramifiedConjClass (u := u⁻¹) (fun w ↦ by simp [hι, mul_assoc]) h' h K :=
+theorem ConjClass.unramifiedConjEquiv_symm :
+    (unramifiedConjEquiv hι h h' K).symm =
+      unramifiedConjEquiv (u := u⁻¹) (fun w ↦ by simp [hι, mul_assoc]) h' h K :=
   Equiv.ext fun c ↦ by
     induction c using InlConjClasses.ind with | h x => simp [Equiv.symm_apply_eq]
 
 /-- The composite of the identifications of classes for `u` and `u'` is the identification for
 `u' * u`. -/
 @[simp]
-theorem unramifiedConjClass_trans {ι'' : W' →* W} {u' : W} (hι' : ∀ w, ι'' w = u' * ι' w * u'⁻¹)
-    (h'' : I ≤ (σ.comp ι'').ker) :
-    (unramifiedConjClass hι h h' K).trans (unramifiedConjClass hι' h' h'' K) =
-      unramifiedConjClass (u := u' * u) (fun w ↦ by simp [hι, hι', mul_assoc]) h h'' K :=
+theorem ConjClass.unramifiedConjEquiv_trans {ι'' : W' →* W} {u' : W}
+    (hι' : ∀ w, ι'' w = u' * ι' w * u'⁻¹) (h'' : I ≤ (σ.comp ι'').ker) :
+    (unramifiedConjEquiv hι h h' K).trans (unramifiedConjEquiv hι' h' h'' K) =
+      unramifiedConjEquiv (u := u' * u) (fun w ↦ by simp [hι, hι', mul_assoc]) h h'' K :=
   Equiv.ext fun c ↦ by induction c using InlConjClasses.ind with | h x => simp
 
 end Conj
@@ -141,23 +141,23 @@ variable (K : Type*) [CommRing K] [Algebra k K] {Q : Type*} [Group Q] {σ : Q �
 
 /-- **Local classes and pull-back.** The classes at a place for the pull-back of an action of `Q`
 along `κ : W → Q` and for `ι : W' → W` are the classes for the action of `Q` and `ι' = κ ∘ ι`. -/
-def unramifiedComapClass :
+def ConjClass.unramifiedComapEquiv :
     ConjClass (unramifiedAction σ ι' I h) K ≃
       ConjClass (unramifiedAction (σ.comp κ) ι I h') K :=
   ConjClass.congr (.refl H) (.refl _) (fun q ↦ by
     induction q using QuotientGroup.induction_on with | H w => simp [hι]) K
 
 @[simp]
-theorem unramifiedComapClass_mk (x : LGroup (unramifiedAction σ ι' I h) K) :
-    unramifiedComapClass K hι h h' (.mk x) = .mk ⟨x.left, x.right⟩ := by
-  rw [unramifiedComapClass, ConjClass.congr_mk]
+theorem ConjClass.unramifiedComapEquiv_mk (x : LGroup (unramifiedAction σ ι' I h) K) :
+    unramifiedComapEquiv K hι h h' (.mk x) = .mk ⟨x.left, x.right⟩ := by
+  rw [unramifiedComapEquiv, ConjClass.congr_mk]
   exact congrArg _ (SemidirectProduct.ext (by simp) (by simp))
 
 /-- The identification of classes for a pull-back lies over `W' ⧸ I`. -/
 @[simp]
-theorem right_unramifiedComapClass (c : ConjClass (unramifiedAction σ ι' I h) K) :
-    (unramifiedComapClass K hι h h' c).right = c.right := by
-  simp [unramifiedComapClass]
+theorem ConjClass.right_unramifiedComapEquiv (c : ConjClass (unramifiedAction σ ι' I h) K) :
+    (unramifiedComapEquiv K hι h h' c).right = c.right := by
+  simp [unramifiedComapEquiv]
 
 end Comap
 
@@ -177,11 +177,11 @@ points of `G`. -/
 def LocalClasses.conj (c : LocalClasses σ ι I K) (hι : ∀ w, ι' w = u * ι w * u⁻¹) :
     LocalClasses σ ι' I K := fun h' ↦
   have h := h'.trans (MonoidHom.ker_comp_eq_of_conj hι σ).le
-  unramifiedConjClass hι h h' K '' c h
+  ConjClass.unramifiedConjEquiv hι h h' K '' c h
 
 theorem LocalClasses.conj_apply (c : LocalClasses σ ι I K) (hι : ∀ w, ι' w = u * ι w * u⁻¹)
     (h : I ≤ (σ.comp ι).ker) (h' : I ≤ (σ.comp ι').ker) :
-    c.conj hι h' = unramifiedConjClass hι h h' K '' c h :=
+    c.conj hι h' = ConjClass.unramifiedConjEquiv hι h h' K '' c h :=
   (rfl)
 
 /-- **Transport of local classes along a pull-back**: a set of local classes for an action of `Q`
@@ -191,12 +191,12 @@ def LocalClasses.comap {Q : Type*} [Group Q] {σ : Q →* Aut H} {κ : W →* Q}
     (c : LocalClasses σ ι' I K) (hι : ∀ w, ι' w = κ (ι w)) : LocalClasses (σ.comp κ) ι I K :=
   fun h' ↦
     have h : I ≤ (σ.comp ι').ker := fun w hw ↦ by simpa [MonoidHom.mem_ker, hι] using h' hw
-    unramifiedComapClass K hι h h' '' c h
+    ConjClass.unramifiedComapEquiv K hι h h' '' c h
 
 theorem LocalClasses.comap_apply {Q : Type*} [Group Q] {σ : Q →* Aut H} {κ : W →* Q}
     {ι' : W' →* Q} (c : LocalClasses σ ι' I K) (hι : ∀ w, ι' w = κ (ι w))
     (h : I ≤ (σ.comp ι').ker) (h' : I ≤ ((σ.comp κ).comp ι).ker) :
-    c.comap hι h' = unramifiedComapClass K hι h h' '' c h :=
+    c.comap hι h' = ConjClass.unramifiedComapEquiv K hι h h' '' c h :=
   (rfl)
 
 end LocalClasses

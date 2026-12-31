@@ -38,7 +38,7 @@ compatible with the maps induced by `φ`.
   `TauCeti.Langlands.LHom.atPlace_smul`: identities, composites and conjugates.
 * `TauCeti.Langlands.LHom.mapConjClass_atPlace_smul`: the map on classes over `W' ⧸ I` depends only
   on the equivalence class of the L-homomorphism.
-* `TauCeti.Langlands.LHom.mapConjClass_atPlace_unramifiedConjClass`: independence of `ι` in its
+* `TauCeti.Langlands.LHom.mapConjClass_atPlace_unramifiedConjEquiv`: independence of `ι` in its
   conjugacy class.
 * `TauCeti.Langlands.LHom.map_mapConjClass_atPlace`: if `ι` is trivial on `I`, then the map on
   classes over `W' ⧸ I` is compatible with the map on classes over `W`. If `W` is the Galois group
@@ -73,7 +73,8 @@ variable {E : Type u} [CommRing E] [TopologicalSpace E] {A B C : _root_.CommHopf
   (hσ : I ≤ (σ.comp (ι : W' →* W)).ker) (hτ : I ≤ (τ.comp (ι : W' →* W)).ker)
   (hυ : I ≤ (υ.comp (ι : W' →* W)).ker)
 
-open LGroup (unramifiedAction unramifiedConjClass unramifiedComapClass)
+open LGroup (unramifiedAction)
+open LGroup.ConjClass (unramifiedConjEquiv unramifiedComapEquiv)
 
 /-- **The restriction of an L-homomorphism to an unramified place.** Let the normal subgroup `I` of
 `W'` act trivially on the source and the target through `ι : W' → W`, and let the pull-back of `φ`
@@ -178,19 +179,19 @@ theorem mapConjClass_atPlace_smul [SeparatelyContinuousMul (LGroup τ E)]
 
 /-- **The map on classes at a place does not depend on the choice of `ι` in its conjugacy class.**
 -/
-theorem mapConjClass_atPlace_unramifiedConjClass {u : W} (hι : ∀ w, ι' w = u * ι w * u⁻¹)
+theorem mapConjClass_atPlace_unramifiedConjEquiv {u : W} (hι : ∀ w, ι' w = u * ι w * u⁻¹)
     (hσ' : I ≤ (σ.comp (ι' : W' →* W)).ker) (hτ' : I ≤ (τ.comp (ι' : W' →* W)).ker)
     (h' : I ≤ (φ.comap ι').cocycle.ker)
     (c : LGroup.ConjClass (unramifiedAction σ (ι : W' →* W) I hσ) E) :
     (φ.atPlace hσ' hτ' h').mapConjClass
-        (unramifiedConjClass (ι := (ι : W' →* W)) hι hσ hσ' E c) =
-      unramifiedConjClass (ι := (ι : W' →* W)) hι hτ hτ' E
+        (unramifiedConjEquiv (ι := (ι : W' →* W)) hι hσ hσ' E c) =
+      unramifiedConjEquiv (ι := (ι : W' →* W)) hι hτ hτ' E
         ((φ.atPlace hσ hτ h).mapConjClass c) := by
   induction c using InlConjClasses.ind with | h x =>
   obtain ⟨a, q⟩ := x
   induction q using QuotientGroup.induction_on with | H w =>
-  rw [LGroup.unramifiedConjClass_mk, mapConjClass_mk, mapConjClass_mk,
-    LGroup.unramifiedConjClass_mk, InlConjClasses.mk_eq_mk_iff]
+  rw [LGroup.ConjClass.unramifiedConjEquiv_mk, mapConjClass_mk, mapConjClass_mk,
+    LGroup.ConjClass.unramifiedConjEquiv_mk, InlConjClasses.mk_eq_mk_iff]
   refine ⟨φ.cocycle u, ?_⟩
   -- Over `W`, the element `(u(a), ι'(w))` is the conjugate of `(a, ι(w))` by `u`.
   have hx : (⟨pointsAction σ E u a, ι' w⟩ : LGroup σ E) = inr u * ⟨a, ι w⟩ * (inr u)⁻¹ :=
@@ -210,14 +211,14 @@ theorem mapConjClass_atPlace_comap {Q : Type*} [Group Q] [TopologicalSpace Q] {�
     (h : I ≤ (φ.comap ι').cocycle.ker) (h' : I ≤ ((φ.comap κ).comap ι).cocycle.ker)
     (c : LGroup.ConjClass (unramifiedAction σ (ι' : W' →* Q) I hσ) E) :
     ((φ.comap κ).atPlace hσ' hτ' h').mapConjClass
-        (unramifiedComapClass (κ := (κ : W →* Q)) E hι hσ hσ' c) =
-      unramifiedComapClass (κ := (κ : W →* Q)) E hι hτ hτ'
+        (unramifiedComapEquiv (κ := (κ : W →* Q)) E hι hσ hσ' c) =
+      unramifiedComapEquiv (κ := (κ : W →* Q)) E hι hτ hτ'
         ((φ.atPlace hσ hτ h).mapConjClass c) := by
   induction c using InlConjClasses.ind with | h x =>
   obtain ⟨a, q⟩ := x
   induction q using QuotientGroup.induction_on with | H w =>
-  rw [LGroup.unramifiedComapClass_mk, mapConjClass_mk, mapConjClass_mk,
-    LGroup.unramifiedComapClass_mk, pointHom_atPlace_mk, pointHom_atPlace_mk]
+  rw [LGroup.ConjClass.unramifiedComapEquiv_mk, mapConjClass_mk, mapConjClass_mk,
+    LGroup.ConjClass.unramifiedComapEquiv_mk, pointHom_atPlace_mk, pointHom_atPlace_mk]
   exact congrArg _ (SemidirectProduct.ext (by simp [hι]) (by simp))
 
 omit [I.Normal] [IsTopologicalSemiring E] in
