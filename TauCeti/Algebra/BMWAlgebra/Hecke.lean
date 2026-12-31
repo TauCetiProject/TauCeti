@@ -192,15 +192,24 @@ theorem toHecke_surjective (hz : algebraMap GenericRing S GenericRing.z = (q : S
   rintro _ ⟨i, rfl⟩
   exact ⟨g i, toHecke_g q hz i⟩
 
-/-- The ideal of cap-cups is contained in the kernel of the Hecke quotient map. -/ private theorem
-heckeIdeal_le_ker_toHecke (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) :
-heckeIdeal S n ≤ ker (toHecke (n := n) q hz) := by rw [heckeIdeal, span_le] rintro _ ⟨i, rfl⟩ exact
-(mem_ker _).2 (toHecke_e q hz i) /-- The congruence of the ideal of cap-cups is contained in the
-kernel congruence of the Hecke quotient map. -/ private theorem heckeIdeal_ringCon_le_ker (hz :
-algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) : (heckeIdeal S n).ringCon ≤ RingCon.ker
-(toHecke (n := n) q hz).toRingHom := RingCon.le_def.2 fun {x y} hxy ↦ by rw [RingCon.ker_apply, ←
-sub_eq_zero, ← map_sub] exact (mem_ker _).1 <| heckeIdeal_le_ker_toHecke q hz <| (rel_iff _ _ _).1
-hxy /-- The images of the crossings in the quotient by the ideal of cap-cups satisfy the Hecke
+/-- The ideal of cap-cups is contained in the kernel of the Hecke quotient map. -/
+private theorem heckeIdeal_le_ker_toHecke
+    (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) :
+    heckeIdeal S n ≤ ker (toHecke (n := n) q hz) := by
+  rw [heckeIdeal, span_le]
+  rintro _ ⟨i, rfl⟩
+  exact (mem_ker _).2 (toHecke_e q hz i)
+
+/-- The congruence of the ideal of cap-cups is contained in the kernel congruence of the Hecke
+quotient map. -/
+private theorem heckeIdeal_ringCon_le_ker
+    (hz : algebraMap GenericRing S GenericRing.z = (q : S) - ↑q⁻¹) :
+    (heckeIdeal S n).ringCon ≤ RingCon.ker (toHecke (n := n) q hz).toRingHom :=
+  RingCon.le_def.2 fun {x y} hxy ↦ by
+    rw [RingCon.ker_apply, ← sub_eq_zero, ← map_sub]
+    exact (mem_ker _).1 <| heckeIdeal_le_ker_toHecke q hz <| (rel_iff _ _ _).1 hxy
+
+/-- The images of the crossings in the quotient by the ideal of cap-cups satisfy the Hecke
 quadratic relation. Here `q ∈ Sˣ` and `hz` says that the image in `S` of `GenericRing.z` is `q -
 q⁻¹`; `S` is a commutative `Λ`-algebra and `n` is the number of strands. The index `i : Fin (n - 1)`
 runs over the pairs of consecutive strands. -/
