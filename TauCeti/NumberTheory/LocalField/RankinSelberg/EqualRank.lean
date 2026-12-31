@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Group.QuotientMeasure.Subgroup
 public import TauCeti.NumberTheory.LocalField.RankinSelberg.Basic
 public import TauCeti.RepresentationTheory.Whittaker.Function
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # The local Rankin–Selberg integral of `GLₙ × GLₙ`
@@ -32,7 +33,8 @@ The definitions and results hold over any locally compact commutative ring `F`.
 
 ## Main results
 
-* `TauCeti.RankinSelberg.equalRankIntegrand_coe_mul`: the integrand is a function on `N \ GLₙ`.
+* `TauCeti.RankinSelberg.equalRankIntegrand_coe_mul`,
+  `TauCeti.RankinSelberg.equalRankIntegrand_out_mk`: the integrand is a function on `N \ GLₙ`.
 * `TauCeti.RankinSelberg.equalRankIntegral_add_left`,
   `TauCeti.RankinSelberg.equalRankIntegral_add_right`,
   `TauCeti.RankinSelberg.equalRankIntegral_add_test` and the `const_smul` lemmas: additivity for
@@ -105,6 +107,17 @@ theorem equalRankIntegrand_coe_mul {ψ : AddChar F ℂ} {W W' : GL (Fin (n + 1))
   rw [equalRankIntegrand_def, equalRankIntegrand_def, hWW',
     Units.val_mul, UpperUnitriangularGroup.row_coe_mul_of_isTop u _ Fin.le_last, map_mul,
     absDet_coe_upperUnitriangularGroup, one_mul]
+
+/-- The integrand of the local integral for `m = n` takes the same value at `g` and at the
+representative of the coset `N g`. -/
+theorem equalRankIntegrand_out_mk {ψ : AddChar F ℂ} {W W' : GL (Fin (n + 1)) F → ℂ}
+    (hW : IsWhittakerFunction ψ W) (hW' : IsWhittakerFunction ψ⁻¹ W') (Φ : (Fin (n + 1) → F) → ℂ)
+    (s : ℂ) (g : GL (Fin (n + 1)) F) :
+    equalRankIntegrand W W' Φ s
+        (Quotient.mk _ g : UpperUnitriangularQuotient (Fin (n + 1)) F).out =
+      equalRankIntegrand W W' Φ s g :=
+  QuotientGroup.apply_out_mk_rightRel
+    (fun u hu ↦ equalRankIntegrand_coe_mul hW hW' Φ s ⟨u, hu⟩) g
 
 /-! ### The integral -/
 
