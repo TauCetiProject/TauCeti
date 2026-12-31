@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.ContinuedFractions.ContinuantsRecurrence
-public import TauCeti.Algebra.ContinuedFractions.ReductionOfOrder
 import Mathlib.Algebra.ContinuedFractions.TerminatedStable
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -92,13 +91,3 @@ theorem convs_eq_mul_and_dens_ne_zero_iff_of_scale [Field K] {f g : GenContFract
   · simp [h.2, hs]
 
 end GenContFract
-
-namespace TauCeti
-
-/-- The infinite stream of `contFrac` always supplies its one-indexed coefficients. -/
-@[simp]
-theorem contFrac_paddedPair {K : Type*} [Zero K] [One K] (a b : ℕ → K) (n : ℕ) :
-    (contFrac a b).paddedPair n = ⟨a (n + 1), b (n + 1)⟩ :=
-  GenContFract.paddedPair_of_get?_eq_some (contFrac_s_get? a b n)
-
-end TauCeti
