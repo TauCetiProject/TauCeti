@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Basic
 public import TauCeti.RepresentationTheory.GKModule.Hom
 public import TauCeti.RepresentationTheory.GKModule.Irreducible.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Aeval
 
 /-!
 # Schur's lemma for admissible `(𝔤, K)`-modules and infinitesimal characters
@@ -33,12 +34,16 @@ holds when `Ad(K)` fixes `Z(U(𝔤))`, the centre acts by scalars, so an irreduc
   between irreducible modules on one nonzero vector.
 * `TauCeti.GKModule.exists_ne_zero_apply_eq_smul`: an endomorphism of a nonzero admissible
   `(𝔤, K)`-module over an algebraically closed field has an eigenvector.
+* `TauCeti.GKModule.IsIrreducible.apply_eq_smul_of_apply_eq_smul`: an endomorphism of an
+  irreducible `(𝔤, K)`-module that has an eigenvector is a scalar.
 * `TauCeti.GKModule.IsIrreducible.exists_forall_apply_eq_smul`: **Schur's lemma** for irreducible
   admissible `(𝔤, K)`-modules over an algebraically closed field.
 * `TauCeti.GKModule.IsIrreducible.existsUnique_units_forall_apply_eq_smul` identifies
   the unique scalar unit acting as a given automorphism in this setting.
 * `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter`: an irreducible admissible
   `(𝔤, K)`-module on which `K` commutes with the centre has an infinitesimal character.
+* `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter_of_isIntegral`: the same without
+  admissibility, when every central element satisfies a polynomial equation on the module.
 
 ## References
 
@@ -108,17 +113,23 @@ theorem exists_ne_zero_apply_eq_smul [IsAlgClosed k] [Nontrivial V]
     simpa [F, ← IntertwiningMap.comp_def] using congrArg (fun ψ : IntertwiningMap _ _ ↦ ψ w)
       (Module.End.mem_eigenspace_iff.1 hφ.1)⟩
 
+/-- If an endomorphism of an irreducible `(𝔤, K)`-module has an eigenvector, then it is the scalar
+given by the eigenvalue. -/
+theorem IsIrreducible.apply_eq_smul_of_apply_eq_smul (hM : M.IsIrreducible) {f : Hom M M} {c : k}
+    {w : V} (hw : w ≠ 0) (hfw : f w = c • w) (v : V) : f v = c • v := by
+  -- The eigenspace of `f` for `c` is a `(𝔤, K)`-submodule containing `w ≠ 0`, hence everything.
+  have hN : f.eigenspace c = ⊤ :=
+    (hM.eq_bot_or_eq_top _).resolve_left fun h ↦
+      hw (GKSubmodule.mem_bot.1 (h ▸ Hom.mem_eigenspace.2 hfw))
+  exact Hom.mem_eigenspace.1 (hN ▸ GKSubmodule.mem_top v)
+
 /-- **Schur's lemma for admissible `(𝔤, K)`-modules.** Over an algebraically closed field, an
 endomorphism of an irreducible admissible `(𝔤, K)`-module is a scalar. -/
 theorem IsIrreducible.exists_forall_apply_eq_smul [IsAlgClosed k] (hM : M.IsIrreducible)
     (hadm : M.ρ.HasFiniteMultiplicities) (f : Hom M M) : ∃ c : k, ∀ v, f v = c • v := by
   have := hM.nontrivial
   obtain ⟨c, w, hw, hfw⟩ := exists_ne_zero_apply_eq_smul hadm f
-  -- The eigenspace of `f` for `c` is a `(𝔤, K)`-submodule containing `w ≠ 0`, hence everything.
-  have hN : f.eigenspace c = ⊤ :=
-    (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left fun h ↦
-      hw (GKSubmodule.mem_bot.1 (h ▸ Hom.mem_eigenspace.2 hfw))
-  exact ⟨c, fun v ↦ Hom.mem_eigenspace.1 (hN ▸ GKSubmodule.mem_top v)⟩
+  exact ⟨c, hM.apply_eq_smul_of_apply_eq_smul hw hfw⟩
 
 /-- Over an algebraically closed field every bijective endomorphism of an irreducible
 admissible module acts by multiplication by a unique scalar unit. -/
@@ -147,5 +158,31 @@ theorem IsIrreducible.exists_hasInfinitesimalCharacter [IsAlgClosed k] (hM : M.I
   simpa only [Hom.coe_mk, LieModuleHom.coe_mk] using hM.exists_forall_apply_eq_smul hadm
     ⟨{ centralAction k 𝔤 V z with map_lie' := centralAction_lie z _ _ }, fun g v ↦ by
       simpa only [LieModuleHom.coe_mk] using (hZ g z v).symm⟩
+
+/-- **An irreducible `(𝔤, K)`-module on which every element of the centre of `U(𝔤)` satisfies a
+nonzero polynomial equation has an infinitesimal character** when `K` commutes with the centre.
+Admissibility is not needed. -/
+theorem IsIrreducible.exists_hasInfinitesimalCharacter_of_isIntegral [IsAlgClosed k]
+    (hM : M.IsIrreducible)
+    (hZ : ∀ (g : K) (z : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤)) (v : V),
+      M.ρ g (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ g v))
+    (hint : ∀ z, IsIntegral k (centralAction k 𝔤 V z)) :
+    ∃ χ : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤) →ₐ[k] k,
+      HasInfinitesimalCharacter k 𝔤 V χ := by
+  have := hM.nontrivial
+  refine exists_hasInfinitesimalCharacter_iff.2 fun z ↦ ?_
+  -- The operator of `z` is a root of a nonzero polynomial, so it has an eigenvector.
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  obtain ⟨c, -, hc⟩ := Module.End.exists_isRoot_hasEigenvalue_of_aeval_apply_eq_zero
+    (IsAlgClosed.splits _) (minpoly.ne_zero (hint z)) hv
+    (LinearMap.congr_fun (minpoly.aeval _ _) v)
+  obtain ⟨w, hw⟩ := hc.exists_hasEigenvector
+  let f : Hom M M := ⟨{ centralAction k 𝔤 V z with map_lie' := centralAction_lie z _ _ },
+    fun g v ↦ by simpa only [LieModuleHom.coe_mk] using (hZ g z v).symm⟩
+  have hf (v : V) : f v = centralAction k 𝔤 V z v := by
+    simp only [f, Hom.coe_mk, LieModuleHom.coe_mk]
+  refine ⟨c, fun v ↦ ?_⟩
+  rw [← hf]
+  exact hM.apply_eq_smul_of_apply_eq_smul hw.2 ((hf w).trans hw.apply_eq_smul) v
 
 end TauCeti.GKModule
