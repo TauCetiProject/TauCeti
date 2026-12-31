@@ -577,11 +577,8 @@ theorem finite_setOf_not_isRegularAtIsolatedPoints [IsNoetherianRing A] (I : Ide
   by_contra hass
   refine Set.mem_ofPred.mp hε (isRegularAtIsolatedPoints_iff.mpr fun p _ _ ↦ ?_)
   have hreg : IsSMulRegular (A ⧸ I) (t - algebraMap k A ε) := by
-    refine isSMulRegular_iff_right_eq_zero_of_smul.mpr fun x hx ↦ by_contra fun hx0 ↦ hass ?_
-    have hmem : t - algebraMap k A ε ∈ ⋃ p ∈ associatedPrimes A (A ⧸ I), (p : Set A) := by
-      rw [biUnion_associatedPrimes_eq_zero_divisors]
-      exact ⟨x, hx0, hx⟩
-    simpa only [Set.mem_iUnion, SetLike.mem_coe, Set.mem_ofPred_eq] using hmem
+    by_contra h
+    exact hass (by simpa using (biUnion_associatedPrimes_eq_compl_regular A (A ⧸ I)).superset h)
   have h := hreg.of_isLocalizedModule (Localization.AtPrime p.asIdeal) p.asIdeal.primeCompl
     (Submodule.toLocalizedQuotient' (Localization.AtPrime p.asIdeal) p.asIdeal.primeCompl
       (Algebra.linearMap A (Localization.AtPrime p.asIdeal)) I)
