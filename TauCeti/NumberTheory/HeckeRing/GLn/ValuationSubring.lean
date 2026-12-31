@@ -42,6 +42,8 @@ Combining the symmetrizing right factor over a valuation pair
   `integralGL O F n` over a commutative ring is commutative.
 * `Valuation.integralGL_integer_eq`: the integral points over the ring of integers of a
   valuation are those over its valuation subring.
+* `Valuation.mem_integralGL_integer_iff`: integrality through the valuations of the entries and of
+  the determinant.
 * `Valuation.isMulCommutative_heckeAlgebraLevel_integralGL_integer`: the Hecke algebra of level
   `integralGL v.integer F n` over a commutative ring is commutative, for a valuation `v` of `F`.
 
@@ -185,6 +187,23 @@ theorem Valuation.integralGL_integer_eq {F Γ₀ : Type*} [Field F]
     [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation F Γ₀) :
     integralGL v.integer F n = integralGL v.valuationSubring F n :=
   (rfl)
+
+/-- An invertible matrix over a field is integral for a valuation `v` if and only if its entries
+have valuation at most `1` and its determinant has valuation `1`. -/
+theorem Valuation.mem_integralGL_integer_iff {F Γ₀ : Type*} [Field F]
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation F Γ₀) {g : GL n F} :
+    g ∈ integralGL v.integer F n ↔ (∀ i j, v (g i j) ≤ 1) ∧ v g.val.det = 1 := by
+  rw [mem_integralGL_iff]
+  constructor
+  · rintro ⟨A, hA, hAg⟩
+    simp only [← hAg]
+    refine ⟨fun i j ↦ (A i j).property, ?_⟩
+    rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]
+    exact (Valuation.integer.integers v).isUnit_iff_valuation_eq_one.1 hA
+  · rintro ⟨h, hdet⟩
+    refine ⟨Matrix.of fun i j ↦ ⟨g i j, h i j⟩, ?_, by ext; rfl⟩
+    rw [(Valuation.integer.integers v).isUnit_iff_valuation_eq_one, RingHom.map_det]
+    exact hdet
 
 /-- **The Hecke algebra of level `GL_n(𝒪)` is commutative**, for the ring of integers
 `𝒪 = v.integer` of a valuation `v` on a field `F`, such as `𝒪[F]`, when every double coset of

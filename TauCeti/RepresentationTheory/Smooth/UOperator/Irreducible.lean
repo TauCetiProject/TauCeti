@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
+import TauCeti.RepresentationTheory.Subrepresentation.Core
 import TauCeti.RepresentationTheory.Subrepresentation.Orthogonal
+import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
@@ -59,6 +61,15 @@ Hecke operators `[C g C]`). Then:
   irreducible.
 * `Representation.isIrreducible_cyclicSubrepresentation_of_doubleCosetOperator_mem_span`: the same
   for a compact open subgroup `C` and a joint eigenvector of all double-coset operators `[C g C]`.
+* `Representation.IsIrreducible.isSmooth_of_invariants_ne_bot`: an irreducible representation with a
+  nonzero vector fixed by an open subgroup is smooth.
+* `Representation.IsIrreducible.eq_invariants_of_forall_uOperator_mem`: over a field, for `ρ`
+  irreducible, a nonzero subspace of `V^C` stable under every `U_g` is `V^C`.
+* `Representation.IsIrreducible.nonempty_equiv_of_forall_mem_invariants`,
+  `Representation.IsIrreducible.nonempty_equiv_of_forall_uOperator_mem_span`: two irreducible
+  representations are equivalent when they are quotients of one smooth representation by maps
+  injective on its nonzero `C`-invariants, or when they contain nonzero `C`-invariant vectors on
+  which every `U_g` acts by the same scalar.
 
 ## References
 
@@ -235,6 +246,117 @@ theorem isIrreducible_cyclicSubrepresentation_of_doubleCosetOperator_mem_span [S
     (fun g ↦ uOperator_mem_span_of_doubleCosetOperator_mem_span (hC := hC) hxC
       (Subgroup.isOpen_conjAct_smul_subgroupOf C hopen g) (hT g))
     B hB hB_aniso
+
+omit [IsSmooth ρ] in
+/-- An irreducible representation with a nonzero vector fixed by an open subgroup is smooth, as its
+smooth vectors are a nonzero subrepresentation. -/
+theorem IsIrreducible.isSmooth_of_invariants_ne_bot [ρ.IsIrreducible] {U : Subgroup G}
+    (hU : IsOpen (U : Set G)) (h : invariants (ρ.comp U.subtype) ≠ ⊥) : IsSmooth ρ := by
+  obtain ⟨v, hv, hv0⟩ := (Submodule.ne_bot_iff _).1 h
+  have hvs : v ∈ ρ.smoothVectors := invariants_le_toSubmodule_smoothVectors hU hv
+  exact smoothVectors_eq_top_iff.1 <| (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left fun h0 ↦
+    hv0 (Subrepresentation.mem_bot.1 (h0 ▸ hvs))
+
+/-- **The invariants of an irreducible representation are simple for the operators `U_g`.** A
+nonzero subspace of `V^C` stable under `U_g` for every `g` is all of `V^C`. -/
+theorem IsIrreducible.eq_invariants_of_forall_uOperator_mem [ρ.IsIrreducible] {N : Submodule A V}
+    (hN0 : N ≠ ⊥) (hNC : N ≤ invariants (ρ.comp C.subtype))
+    (hN : ∀ g, ∀ x ∈ N, ρ.uOperator C hC g x ∈ N) : N = invariants (ρ.comp C.subtype) := by
+  obtain ⟨x, hx, hx0⟩ := N.ne_bot_iff.1 hN0
+  have htop : Subrepresentation.core ρ (N.comap (smoothAverage (ρ.comp C.subtype) hC)) = ⊤ :=
+    (IsSimpleOrder.eq_bot_or_eq_top _).resolve_left fun hbot ↦ hx0 <|
+      Subrepresentation.mem_bot.1 <| hbot ▸ Subrepresentation.mem_core.2 fun g ↦
+        Submodule.mem_comap.2 (ρ.uOperator_apply C hC g x ▸ hN g x hx)
+  refine hNC.antisymm fun v hv ↦ ?_
+  have := Subrepresentation.toSubmodule_core_le (htop.ge (Subrepresentation.mem_top (v := v)))
+  rwa [Submodule.mem_comap, smoothAverage_apply_of_mem_invariants _ hC hv] at this
+
+variable {W : Type*} [AddCommGroup W] [Module A W] {σ : Representation A G W}
+
+omit [IsSmooth ρ] in
+include hC in
+/-- An intertwining map `f` from a smooth to an irreducible representation with nonzero
+`C`-invariants kills the kernel of every intertwining map `h` that is injective on `C`-invariants:
+the image under `f` of the kernel of `h` is a subrepresentation without nonzero `C`-invariants. -/
+theorem IsIrreducible.apply_eq_zero_of_forall_mem_invariants [ρ.IsIrreducible]
+    (hρ : invariants (ρ.comp C.subtype) ≠ ⊥) {X : Type*} [AddCommGroup X] [Module A X]
+    {τ : Representation A G X} [IsSmooth τ]
+    (f : τ.IntertwiningMap ρ) (h : τ.IntertwiningMap σ)
+    (hh : ∀ x ∈ invariants (τ.comp C.subtype), h x = 0 → x = 0) {x : X} (hx : h x = 0) :
+    f x = 0 := by
+  rcases IsIrreducible.surjective_or_eq_zero f with hf | hf
+  swap
+  · simp [hf]
+  have := IsSmooth.of_surjective f hf
+  let S : Subrepresentation ρ :=
+    ⟨(LinearMap.ker h.toLinearMap).map f.toLinearMap, fun g v ⟨z, hz, hzv⟩ ↦
+      ⟨τ g z, by simp_all [IntertwiningMap.isIntertwining]⟩⟩
+  have hS : S ≠ ⊤ := fun hS ↦ by
+    obtain ⟨w, hwC, hw⟩ := (Submodule.ne_bot_iff _).1 hρ
+    have hwS : w ∈ S := hS ▸ Subrepresentation.mem_top
+    obtain ⟨z, hz, hzw⟩ := Submodule.mem_map.1 (Subrepresentation.mem_toSubmodule.2 hwS)
+    rw [IntertwiningMap.toLinearMap_apply] at hzw
+    refine hw ?_
+    have hez : smoothAverage (τ.comp C.subtype) hC z = 0 :=
+      hh _ (smoothAverage_apply_mem_invariants _ hC z)
+        (smoothAverage_apply_mem (τ.comp C.subtype) hC (h.ker.res C.subtype) hz)
+    have := (f.res C.subtype).map_smoothAverage _ hC z
+    simp only [IntertwiningMap.coe_res, hez, map_zero] at this
+    rw [← smoothAverage_apply_of_mem_invariants _ hC hwC, ← hzw]
+    exact this.symm
+  have hx' : f x ∈ S := Subrepresentation.mem_toSubmodule.1 (Submodule.mem_map.2
+    ⟨x, LinearMap.mem_ker.2 hx, IntertwiningMap.toLinearMap_apply _ _ f x⟩)
+  rwa [(IsSimpleOrder.eq_bot_or_eq_top S).resolve_right hS, Subrepresentation.mem_bot] at hx'
+
+omit [IsSmooth ρ] in
+include hC in
+/-- **Two irreducible quotients seen by the same `C`-invariants are equivalent.** If a smooth
+representation `τ` with nonzero `C`-invariants has intertwining maps to two irreducible
+representations, both injective on `τ^C`, then these two representations are equivalent. -/
+theorem IsIrreducible.nonempty_equiv_of_forall_mem_invariants [ρ.IsIrreducible] [σ.IsIrreducible]
+    {X : Type*} [AddCommGroup X] [Module A X] {τ : Representation A G X} [IsSmooth τ]
+    (f : τ.IntertwiningMap ρ) (h : τ.IntertwiningMap σ)
+    (hf : ∀ x ∈ invariants (τ.comp C.subtype), f x = 0 → x = 0)
+    (hh : ∀ x ∈ invariants (τ.comp C.subtype), h x = 0 → x = 0)
+    (hτ : invariants (τ.comp C.subtype) ≠ ⊥) : Nonempty (ρ.Equiv σ) := by
+  obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).1 hτ
+  have hρ : invariants (ρ.comp C.subtype) ≠ ⊥ := (Submodule.ne_bot_iff _).2
+    ⟨f x, fun c ↦ (IntertwiningMap.isIntertwining _ _ f c x).symm.trans (congrArg f (hx c)),
+      (hx0 <| hf x hx ·)⟩
+  have hσ : invariants (σ.comp C.subtype) ≠ ⊥ := (Submodule.ne_bot_iff _).2
+    ⟨h x, fun c ↦ (IntertwiningMap.isIntertwining _ _ h c x).symm.trans (congrArg h (hx c)),
+      (hx0 <| hh x hx ·)⟩
+  refine ⟨IntertwiningMap.equivOfSurjectiveOfKerEq f h
+    ((IsIrreducible.surjective_or_eq_zero f).resolve_right fun h0 ↦ hx0 (hf x hx (by simp [h0])))
+    ((IsIrreducible.surjective_or_eq_zero h).resolve_right fun h0 ↦ hx0 (hh x hx (by simp [h0])))
+    (SetLike.ext fun x ↦ ?_)⟩
+  rw [IntertwiningMap.mem_ker, IntertwiningMap.mem_ker]
+  exact ⟨IsIrreducible.apply_eq_zero_of_forall_mem_invariants (hC := hC) hσ h f hf,
+    IsIrreducible.apply_eq_zero_of_forall_mem_invariants (hC := hC) hρ f h hh⟩
+
+/-- **Irreducible representations with a common eigenvector system are equivalent.** If `x` and `y`
+are nonzero `C`-invariant vectors of irreducible smooth representations `ρ` and `σ`, and every `U_g`
+multiplies `x` and `y` by the same scalar, then `ρ` and `σ` are equivalent. -/
+theorem IsIrreducible.nonempty_equiv_of_forall_uOperator_mem_span [IsSmooth σ] [ρ.IsIrreducible]
+    [σ.IsIrreducible] {x : V} {y : W} (hx0 : x ≠ 0) (hy0 : y ≠ 0)
+    (hx : x ∈ invariants (ρ.comp C.subtype)) (hy : y ∈ invariants (σ.comp C.subtype))
+    (h : ∀ g, (ρ.prod σ).uOperator C hC g (x, y) ∈ Submodule.span A {(x, y)}) :
+    Nonempty (ρ.Equiv σ) := by
+  have hxy : (x, y) ∈ invariants ((ρ.prod σ).comp C.subtype) := fun c ↦
+    Prod.ext (hx c) (hy c)
+  set S := (ρ.prod σ).cyclicSubrepresentation (x, y)
+  have hS := invariants_toRepresentation_cyclicSubrepresentation_eq_span hxy h
+  refine nonempty_equiv_of_forall_mem_invariants (hC := hC)
+    ((IntertwiningMap.fst A ρ σ).comp S.subtype)
+    ((IntertwiningMap.snd A ρ σ).comp S.subtype) (fun z hz h0 ↦ ?_) (fun z hz h0 ↦ ?_) ?_
+  · obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 (hS.le hz)
+    have : a • x = 0 := by simpa using h0
+    rw [(smul_eq_zero.1 this).resolve_right hx0, zero_smul]
+  · obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 (hS.le hz)
+    have : a • y = 0 := by simpa using h0
+    rw [(smul_eq_zero.1 this).resolve_right hy0, zero_smul]
+  · rw [hS, Ne, Submodule.span_singleton_eq_bot]
+    exact fun h0 ↦ hx0 (congrArg (fun z ↦ (Subtype.val z).1) h0)
 
 end Field
 
