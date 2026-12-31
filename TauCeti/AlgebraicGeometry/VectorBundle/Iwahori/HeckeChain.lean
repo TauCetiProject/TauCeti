@@ -265,8 +265,8 @@ def const [IsEmpty I] : IwahoriBundle D n ⥤ IwahoriHeckeChain D n U c γ μ wh
       property :=
         { -- The members of the `j`-th bundle of the constant chain are those of `E`, by definition,
           -- and its maps are those of `E` by `IwahoriBundle.toFixedRankMap_hom_hom`.
-          isIwahoriChain _ := E.property.of_iso (NatIso.ofComponents (fun d ↦ Iso.refl (E.obj.obj d))
-            fun f ↦ (Category.comp_id _).trans
+          isIwahoriChain _ := E.property.of_iso (NatIso.ofComponents
+            (fun d ↦ Iso.refl (E.obj.obj d)) fun f ↦ (Category.comp_id _).trans
               ((E.toFixedRankMap_hom_hom f).symm.trans (Category.id_comp _).symm))
           isElementaryOfSign _ := ModificationChain.isElementaryOfSign_iff.mpr isEmptyElim } }
   map φ := ObjectProperty.homMk
