@@ -49,7 +49,8 @@ All in the namespace `TauCeti.ClassFieldTheory`:
 
 * `AlgHom.globalWeilToRelative_globalComplexWeilMap` and
   `AlgHom.exists_globalWeilToRelative_globalRealWeilMap_eq_conj`: the composites with
-  `W_K → W_{L/K}` are the local Weil maps of the relative Weil groups.
+  `W_K → W_{L/K}` are the local Weil maps of the relative Weil groups, for `W_ℝ` up to conjugation
+  by an element of `C_L`.
 
 In the namespace `TauCeti.ClassFieldTheory`:
 
