@@ -282,8 +282,8 @@ theorem gnsVectorFunctional_gnsRadonNikodym {τ : A →P[ℂ] ℂ} {g : A →ₚ
   exact (τ.gnsVectorFunctional_star_mul (PositiveLinearMap.gnsRadonNikodym_mem_centralizer hg)
     b b).trans (PositiveLinearMap.inner_gnsRadonNikodym_toGNS hg b b)
 
-/-- A dominated positive functional whose GNS Radon–Nikodym operator is a scalar is a multiple of the
-dominating functional. The factor is the norm of the operator. -/
+/-- A dominated positive functional whose GNS Radon–Nikodym operator is a scalar is a multiple of
+the dominating functional. The factor is the norm of the operator. -/
 theorem eq_nnNorm_gnsRadonNikodym_smul {τ g : A →P[ℂ] ℂ} {C : ℝ}
     (hg : ∀ a, 0 ≤ a → g a ≤ (C : ℂ) * τ a)
     (hT : τ.gnsRadonNikodym g.toPositiveLinearMap ∈

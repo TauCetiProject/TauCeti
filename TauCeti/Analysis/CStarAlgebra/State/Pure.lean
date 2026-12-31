@@ -43,9 +43,9 @@ This needs no unit.
 * `PositiveContinuousLinearMap.eq_nnNorm_smul_of_mem_extremePoints`: if a positive functional `ω` of
   norm one is extreme in a set containing the normalizations of the positive summands of
   `ω = g + h`, then `g` is a multiple of `ω`.
-* `PositiveContinuousLinearMap.toWeakDual_mem_extremePoints_of_forall_eq_smul`: a member `ω` of a set
-  `K` of states is an extreme point of `K` if the only multiples of members of `K` that `ω`
-  dominates are multiples of `ω`.
+* `PositiveContinuousLinearMap.toWeakDual_mem_extremePoints_of_forall_eq_smul`: a member `ω` of a
+  set `K` of states is an extreme point of `K` if every nonnegative multiple of a member of `K`
+  that `ω` dominates is a multiple of `ω`.
 * `PositiveContinuousLinearMap.toWeakDual_mem_extremePoints_stateSpace_iff`: a positive functional
   is a pure state if and only if it has norm one and every positive functional dominated by it is a
   multiple of it.
