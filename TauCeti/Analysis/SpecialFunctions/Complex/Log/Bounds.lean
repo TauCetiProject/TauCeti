@@ -452,10 +452,13 @@ theorem isBigO_log_of_isBigO_sub_one {α F : Type*} [Norm F] {l : Filter α} {v 
 
 open Filter Topology Asymptotics in
 /-- If `v → 1` and `v - 1 = O(r)`, then `log v = v - 1 + O(r ^ 2)`. -/
-theorem isBigO_log_sub_sub_one_sq {α 𝕜 : Type*} [NormedDivisionRing 𝕜] {l : Filter α}
-    {v : α → ℂ} {r : α → 𝕜} (hv1 : Tendsto v l (𝓝 1)) (hv : (fun x ↦ v x - 1) =O[l] r) :
+theorem isBigO_log_sub_sub_one_sq {α R : Type*} [NormedRing R] [NormMulClass R]
+    {l : Filter α} {v : α → ℂ} {r : α → R} (hv1 : Tendsto v l (𝓝 1))
+    (hv : (fun x ↦ v x - 1) =O[l] r) :
     (fun x ↦ log (v x) - (v x - 1)) =O[l] fun x ↦ r x ^ 2 := by
   have h0 : Tendsto (fun x ↦ v x - 1) l (𝓝 0) := by simpa using hv1.sub_const 1
-  exact ((log_sub_self_isBigO.comp_tendsto h0).trans (hv.pow 2)).congr_left fun x ↦ by simp
+  have hsq : (fun x ↦ (v x - 1) ^ 2) =O[l] fun x ↦ r x ^ 2 := by
+    simpa only [sq] using hv.mul hv
+  exact ((log_sub_self_isBigO.comp_tendsto h0).trans hsq).congr_left fun x ↦ by simp
 
 end Complex
