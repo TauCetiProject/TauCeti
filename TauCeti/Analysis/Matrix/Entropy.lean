@@ -74,6 +74,7 @@ spin systems.
 * `Matrix.continuousOn_vonNeumannEntropy` — the entropy is continuous on the Hermitian matrices;
 * `Matrix.PosSemidef.tendsto_vonNeumannEntropy_add_smul_one` — the entropy is continuous along
   the regularization `ρ + t • 1`, `t → 0⁺`, after any continuous positivity-preserving map;
+* `Matrix.vonNeumannEntropy_diagonal_ofReal` — for real `d`, `S(diagonal d) = ∑ i, -dᵢ log dᵢ`;
 * `Matrix.relativeEntropy_diagonal_ofReal` — for real `p` and `q` with `p i = 0` whenever
   `q i = 0`, `D(diagonal p ‖ diagonal q) = ∑ i, p i log (p i / q i)`;
 * `Matrix.relativeEntropy_blockDiagonal` and `Matrix.IsHermitian.relativeEntropy_smul_smul` —
@@ -206,6 +207,11 @@ theorem IsHermitian.vonNeumannEntropy_eq_sum_negMulLog_eigenvalues₀ (hρ : ρ.
 theorem IsHermitian.vonNeumannEntropy_eq_neg_re_trace_mul_cfc_log (hρ : ρ.IsHermitian) :
     ρ.vonNeumannEntropy = -RCLike.re (ρ * cfc Real.log ρ).trace := by
   rw [vonNeumannEntropy, Real.negMulLog_eq_neg, cfc_neg, trace_neg, map_neg, ← hρ.mul_cfc]
+
+/-- The von Neumann entropy of a real diagonal matrix `diagonal d` is `∑ i, -dᵢ log dᵢ`. -/
+theorem vonNeumannEntropy_diagonal_ofReal (d : n → ℝ) :
+    (diagonal fun i ↦ (d i : 𝕜)).vonNeumannEntropy = ∑ i, Real.negMulLog (d i) := by
+  simp [vonNeumannEntropy_def, cfc_diagonal_ofReal, trace_diagonal]
 
 /-- The von Neumann entropy of a positive semidefinite matrix of trace at most one is
 nonnegative. -/
