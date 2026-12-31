@@ -11,7 +11,6 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.Smoothing
 import TauCeti.Algebra.Module.LinearMap.Basic
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
-import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import TauCeti.Geometry.Manifold.IsManifold.MaximalAtlas
 
 /-!
@@ -58,12 +57,18 @@ atlas.
 
 In the chart `Eᵢ`, with a cutoff `χᵢ` equal to `1` on the image of the support of `ρᵢ`, the
 compression of `P ∘ (ρᵢ Q)` is the compression of `P` by `φ` and `χᵢ` after that of `ρᵢ Q` by `χᵢ`
-and `ψ` (`OpenPartialHomeomorph.complexChartCompression_comp_apply`). These are `Op(aᵢ)` and
-`Op(bᵢ)` for classical symbols of orders `m'` and `m`, and `bᵢ` vanishes at positions outside the
-support of `χᵢ`. So their composition is `Op(aᵢ # bᵢ)`, with `aᵢ # bᵢ` classical of order `m' + m`
-(`TauCeti.ClassicalSymbol.sharp`), and the compression of `P ∘ Q` is the quantization of
-`∑ᵢ aᵢ # bᵢ`. No smoothing remainder has to be estimated separately: the parts of `P ∘ Q` between
-distant points are part of the compressions in the charts `Eᵢ`.
+and `ψ` (`OpenPartialHomeomorph.complexChartCompression_comp_apply`). This part of the argument does
+not involve symbols, and none of its choices depends on `P`. It is stated for a uniformly properly
+supported family of operators `Q`
+(`TauCeti.IsUniformlyProperlySupported.exists_complexChartCompression_comp_eq_sum`), so that it also
+applies to compositions of operators which depend on a parameter.
+
+For classical `P` and `Q`, the two compressions are `Op(aᵢ)` and `Op(bᵢ)` for classical symbols of
+orders `m'` and `m`, and `bᵢ` vanishes at positions outside the support of `χᵢ`. So their
+composition is `Op(aᵢ # bᵢ)` (`TauCeti.Symbol.quantizeSchwartzValue_sharp_eq_apply_apply`), with
+`aᵢ # bᵢ` classical of order `m' + m` (`TauCeti.ClassicalSymbol.sharp`), and the compression of
+`P ∘ Q` is the quantization of `∑ᵢ aᵢ # bᵢ`. No smoothing remainder has to be estimated separately:
+the parts of `P ∘ Q` between distant points are part of the compressions in the charts `Eᵢ`.
 
 In dimension `0` every properly supported operator has every order
 (`TauCeti.mem_classicalPseudodifferentialOperators_of_dim_eq_zero`), so only proper support has to
@@ -99,6 +104,9 @@ and `ψ`, for `χ` equal to `1` on the support of `ψ`.
 
 ## Main results
 
+* `TauCeti.IsUniformlyProperlySupported.exists_complexChartCompression_comp_eq_sum`: a chart
+  compression of a composition is a finite sum of compositions of chart compressions, with choices
+  which are uniform in uniformly properly supported families.
 * `TauCeti.comp_mem_classicalPseudodifferentialOperators`: the composition of classical
   pseudodifferential operators of orders `m'` and `m` is classical of order `m' + m`.
 * `TauCeti.comp_mem_smoothingPseudodifferentialOperators_of_left`,
@@ -314,24 +322,43 @@ theorem comp_mem_classicalPseudodifferentialOperators_of_local_right {k m : ℝ}
   exact ⟨_, quantizeSchwartzValue_sharp_eq_complexChartCompression_comp_of_local_right he hLloc
     hχ.self_of_nhdsSet hχ₂ ha hd⟩
 
-variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+/-! ### The chart compressions of a composition -/
 
-/-! ### Composition of two classical pseudodifferential operators -/
+/-- **Composing symbols read off from operators.** If `Op(a)` and `Op(b)` are given on Schwartz
+functions by maps `A` and `B` of smooth functions, and `b` has compact spatial support, then
+`Op(a # b)` is given by `A ∘ B`. -/
+theorem Symbol.quantizeSchwartzValue_sharp_eq_apply_apply {V W U : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W] [CompleteSpace W]
+    [NormedAddCommGroup U] [NormedSpace ℂ U] [CompleteSpace U] {k m : ℝ} {a : Symbol n W U k}
+    {b : Symbol n V W m} (hbs : b.HasCompactSpatialSupport)
+    {A : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, W), W⟯ →
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, U), U⟯}
+    {B : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, V), V⟯ →
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, W), W⟯}
+    (ha : ∀ (u : 𝓢(CoordinateSpace n, W)) (y : CoordinateSpace n),
+      quantizeSchwartzValue a.coefficient u y = A (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y)
+    (hb : ∀ (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n),
+      quantizeSchwartzValue b.coefficient u y = B (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y)
+    (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
+    quantizeSchwartzValue (a.sharp b hbs).coefficient u x =
+      A (B (ContMDiffMap.ofContDiff u (u.smooth ⊤))) x := by
+  rw [Symbol.quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue, ha]
+  congr 2
+  ext y
+  rw [ContMDiffMap.coe_ofContDiff, HasCompactSupport.toSchwartzMap_toFun, hb u y]
 
-section General
+section Compression
 
-variable {Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-  C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {m m' : ℝ}
+universe u
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-/-- **One piece of the composition.** Let `ρ` be a smooth function with compact support in the
-source of a chart `E` that agrees with the chart `e` over the supports of the cutoffs `φ` and `ψ`.
-Then the compression of `P ∘ (ρ Q)` by `φ` and `ψ` in `e` is `Op(a # b)`, where `a` and `b` are the
-symbols of the compressions of `P` and of `ρ Q` in `E`, through a cutoff `χ` equal to `1` on the
-image of the support of `ρ`. -/
-private theorem exists_quantizeSchwartzValue_eq_complexChartCompression_comp_mulLeft
-    (hP : P ∈ classicalPseudodifferentialOperators m')
-    (hQ : Q ∈ classicalPseudodifferentialOperators m)
+variable {M : Type u} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M] [T2Space M]
+
+/-- **One piece of a composition in a chart.** Let `ρ` be a smooth function with compact support in
+the source of a chart `E` that agrees with the chart `e` over the supports of the cutoffs `φ` and
+`ψ`. There are cutoffs `φ'`, `χ`, `ψ'` in the target of `E` such that, for all operators `P` and
+`Q`, the compression of `P ∘ (ρ Q)` by `φ` and `ψ` in `e` is the composition of the compressions of
+`P` by `φ'` and `χ` and of `ρ Q` by `χ` and `ψ'` in `E`. -/
+private theorem exists_complexChartCompression_comp_mulLeft_ofReal_comp_eq
     {e E : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     (hE : E ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
@@ -339,12 +366,12 @@ private theorem exists_quantizeSchwartzValue_eq_complexChartCompression_comp_mul
     (hρc : IsCompact (tsupport ρ)) (hρE : tsupport ρ ⊆ E.source)
     (hCE : tsupport φ ∪ tsupport ψ ⊆ E.target)
     (hEe : EqOn E.symm e.symm (tsupport φ ∪ tsupport ψ)) :
-    ∃ c : ClassicalSymbol n ℂ ℂ (m' + m), ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
-      quantizeSchwartzValue c.toSymbol.coefficient u x =
-        e.complexChartCompression he φ ψ
-          (P ∘ₗ LinearMap.mulLeft ℂ (ContMDiffMap.ofReal ρ) ∘ₗ Q)
-          (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x := by
-  set Qρ := LinearMap.mulLeft ℂ (ContMDiffMap.ofReal ρ) ∘ₗ Q with hQρ
+    ∃ φ' χ ψ' : 𝓓(⟨E.target, E.open_target⟩, ℝ),
+      ∀ P Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+        C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+        e.complexChartCompression he φ ψ (P ∘ₗ LinearMap.mulLeft ℂ (ContMDiffMap.ofReal ρ) ∘ₗ Q) =
+          E.complexChartCompression hE φ' χ P ∘ₗ E.complexChartCompression hE χ ψ'
+            (LinearMap.mulLeft ℂ (ContMDiffMap.ofReal ρ) ∘ₗ Q) := by
   -- The cutoffs `φ` and `ψ` read in the chart `E`, and a cutoff `χ` equal to `1` on the image of
   -- the support of `ρ`.
   let φ' : 𝓓(⟨E.target, E.open_target⟩, ℝ) :=
@@ -354,32 +381,75 @@ private theorem exists_quantizeSchwartzValue_eq_complexChartCompression_comp_mul
   obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
     (Ω := ⟨E.target, E.open_target⟩) (hρc.image_of_continuousOn (E.continuousOn.mono hρE))
     (image_subset_iff.2 fun x hx ↦ E.map_source (hρE hx))
-  obtain ⟨a, ha⟩ := (mem_classicalPseudodifferentialOperators_iff.1 hP).2 E hE φ' χ
-  obtain ⟨b, hb⟩ := (mem_classicalPseudodifferentialOperators_iff.1
-    (mulLeft_comp_mem_classicalPseudodifferentialOperators hQ (ContMDiffMap.ofReal ρ))).2 E hE χ ψ'
-  -- The symbol of the compression of `ρ Q` vanishes off the support of `χ`.
-  have hbs : b.toSymbol.HasCompactSpatialSupport :=
-    Symbol.hasCompactSpatialSupport_iff_exists_tsupport_quantizeSchwartzValue_subset.2
-      ⟨tsupport χ, χ.hasCompactSupport.isCompact, fun u _ ↦ closure_mono <|
-        Function.support_subset_iff'.2 fun y hy ↦ by
-          rw [hb u y, OpenPartialHomeomorph.complexChartCompression_apply,
-            Function.notMem_support.1 hy, zero_smul]⟩
-  refine ⟨a.sharp b hbs, fun u x ↦ ?_⟩
-  set U := ContMDiffMap.ofContDiff u (u.smooth ⊤)
+  refine ⟨φ', χ, ψ', fun P Q ↦ LinearMap.ext fun U ↦ ?_⟩
   -- The outputs of `ρ Q` lie in the source of `E`, at points where `χ ∘ E = 1`.
-  have hfactor : ∀ y, Qρ (E.complexCutoffPullback hE ψ' U) y ≠ 0 →
-      y ∈ E.source ∧ χ (E y) = 1 := fun y hy ↦ by
-    have hρy : ρ y ≠ 0 := fun h ↦ hy (by simp [hQρ, h])
-    exact ⟨hρE (subset_tsupport _ hρy),
-      hχ.self_of_nhdsSet _ (mem_image_of_mem _ (subset_tsupport _ hρy))⟩
-  set w := (hbs.hasCompactSupport_quantizeSchwartzValue u).toSchwartzMap
-    (b.toSymbol.contDiff_quantizeSchwartzValue u)
-  have hw : ContMDiffMap.ofContDiff w (w.smooth ⊤) = E.complexChartCompression hE χ ψ' Qρ U := by
-    ext y
-    rw [ContMDiffMap.coe_ofContDiff, HasCompactSupport.toSchwartzMap_toFun, hb u y]
-  rw [ClassicalSymbol.toSymbol_sharp, Symbol.quantizeSchwartzValue_sharp_eq_quantizeSchwartzValue,
-    ha, hw, ← OpenPartialHomeomorph.complexChartCompression_comp_apply _ _ _ _ _ _ hfactor,
+  rw [LinearMap.comp_apply, ← OpenPartialHomeomorph.complexChartCompression_comp_apply,
     ← OpenPartialHomeomorph.complexChartCompression_congr he hE rfl rfl hEe.symm]
+  intro y hy
+  have hρy : ρ y ≠ 0 := fun h ↦ hy (by simp [h])
+  exact ⟨hρE (subset_tsupport _ hρy),
+    hχ.self_of_nhdsSet _ (mem_image_of_mem _ (subset_tsupport _ hρy))⟩
+
+/-- **The chart compressions of a composition.** Let `(Q_k)` be a uniformly properly supported
+family of operators on a manifold of positive dimension, and `φ`, `ψ` cutoffs in the target of a
+chart `e`. There are finitely many charts `Eᵢ`, smooth functions `gᵢ` on `M` and cutoffs `φ'ᵢ`,
+`χᵢ`, `ψ'ᵢ` in the targets of the `Eᵢ` such that, for every `k` and every operator `P`, the
+compression of `P ∘ Q_k` by `φ` and `ψ` in `e` is the sum over `i` of the compression of `P` by
+`φ'ᵢ` and `χᵢ` after that of `gᵢ Q_k` by `χᵢ` and `ψ'ᵢ`, both in `Eᵢ`. None of the choices depends
+on `k` or on `P`.
+
+In dimension `0` a chart contains only one point, and this fails for operators between different
+points. -/
+theorem IsUniformlyProperlySupported.exists_complexChartCompression_comp_eq_sum [NeZero n]
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {κ : Type*}
+    {Q : κ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} (hQ : IsUniformlyProperlySupported Q)
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
+    ∃ (ι : Type u) (_ : Fintype ι) (g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
+      (E : ι → OpenPartialHomeomorph M (CoordinateSpace n))
+      (hE : ∀ i, E i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+      (φ' χ ψ' : ∀ i, 𝓓(⟨(E i).target, (E i).open_target⟩, ℝ)),
+      ∀ (k : κ) (P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+        C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
+        e.complexChartCompression he φ ψ (P ∘ₗ Q k) =
+          ∑ i, (E i).complexChartCompression (hE i) (φ' i) (χ i) P ∘ₗ
+            (E i).complexChartCompression (hE i) (χ i) (ψ' i)
+              (LinearMap.mulLeft ℂ (g i) ∘ₗ Q k) := by
+  -- The `Q_k` send the functions supported in `e⁻¹(supp ψ)` to functions supported in `K'`, and a
+  -- partition of unity `ρᵢ` on `K'` splits `Q_k` there into pieces `ρᵢ Q_k`, each seen in a chart
+  -- `Eᵢ` that agrees with `e` over the supports of `φ` and `ψ`.
+  obtain ⟨K', hK', hQK', -⟩ :=
+    isUniformlyProperlySupported_iff.1 hQ _ (e.isCompact_symm_image_tsupport ψ)
+  obtain ⟨ι, hι, ρ, E, hρ1, hE⟩ := hK'.exists_smoothPartition_mem_maximalAtlas_eqOn_symm he
+    (φ.hasCompactSupport.isCompact.union ψ.hasCompactSupport.isCompact)
+    (union_subset φ.tsupport_subset ψ.tsupport_subset)
+  choose hEa hρc hρE hCE hEe using hE
+  choose φ' χ ψ' h using fun i ↦ exists_complexChartCompression_comp_mulLeft_ofReal_comp_eq he
+    (hEa i) φ ψ (hρc i) (hρE i) (hCE i) (hEe i)
+  refine ⟨ι, hι, fun i ↦ ContMDiffMap.ofReal (ρ i), E, hEa, φ', χ, ψ', fun k P ↦
+    LinearMap.ext fun U ↦ ContMDiffMap.ext fun x ↦ ?_⟩
+  set F := e.complexCutoffPullback he ψ U
+  -- The pieces `ρᵢ Q_k F` add up to `Q_k F`, which is supported in `K'`.
+  have hsplit : Q k F = ∑ i, LinearMap.mulLeft ℂ (ContMDiffMap.ofReal (ρ i)) (Q k F) :=
+    ContMDiffMap.eq_sum_mulLeft_ofReal _ ρ ((subset_tsupport _).trans
+      (hQK' k F (OpenPartialHomeomorph.tsupport_complexCutoffPullback_subset he ψ _))) hρ1
+  simp only [← h, LinearMap.sum_apply, ContMDiffMap.coe_sum, Finset.sum_apply,
+    OpenPartialHomeomorph.complexChartCompression_apply, LinearMap.comp_apply]
+  rw [← Finset.smul_sum]
+  conv_lhs => rw [hsplit, map_sum, ContMDiffMap.coe_sum, Finset.sum_apply]
+
+end Compression
+
+variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+
+/-! ### Composition of two classical pseudodifferential operators -/
+
+section General
+
+variable {Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+  C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {m m' : ℝ}
 
 /-- **Composition of classical pseudodifferential operators.** If `P` is a classical
 pseudodifferential operator of order `m'` and `Q` one of order `m` on a manifold modelled on `ℝⁿ`,
@@ -394,29 +464,19 @@ theorem comp_mem_classicalPseudodifferentialOperators
   · exact mem_classicalPseudodifferentialOperators_of_dim_eq_zero hn hPQ _
   have : NeZero n := ⟨hn⟩
   refine mem_classicalPseudodifferentialOperators_iff.2 ⟨hPQ, fun e he φ ψ ↦ ?_⟩
-  -- `Q` sends the functions supported in `e⁻¹(supp ψ)` to functions supported in `K'`, and a
-  -- partition of unity `ρᵢ` on `K'` splits `Q` there into pieces `ρᵢ Q`, each seen in a chart `Eᵢ`
-  -- that agrees with `e` over the supports of `φ` and `ψ`.
-  obtain ⟨K', hK', hQK', -⟩ :=
-    isProperlySupported_iff.1 (mem_classicalPseudodifferentialOperators_iff.1 hQ).1 _
-    (ψ.hasCompactSupport.isCompact.image_of_continuousOn
-    (e.continuousOn_symm.mono ψ.tsupport_subset))
-  obtain ⟨ι, _, ρ, E, hρ1, hE⟩ := hK'.exists_smoothPartition_mem_maximalAtlas_eqOn_symm he
-    (φ.hasCompactSupport.isCompact.union ψ.hasCompactSupport.isCompact)
-    (union_subset φ.tsupport_subset ψ.tsupport_subset)
-  choose hEa hρc hρE hCE hEe using hE
-  choose c hc using fun i ↦ exists_quantizeSchwartzValue_eq_complexChartCompression_comp_mulLeft
-    hP hQ he (hEa i) φ ψ (hρc i) (hρE i) (hCE i) (hEe i)
-  refine ⟨∑ i, c i, fun u x ↦ ?_⟩
-  set F := e.complexCutoffPullback he ψ (ContMDiffMap.ofContDiff u (u.smooth ⊤))
-  -- The pieces `ρᵢ Q F` add up to `Q F`, which is supported in `K'`.
-  have hsplit : Q F = ∑ i, LinearMap.mulLeft ℂ (ContMDiffMap.ofReal (ρ i)) (Q F) :=
-    ContMDiffMap.eq_sum_mulLeft_ofReal _ ρ ((subset_tsupport _).trans
-      (hQK' F (OpenPartialHomeomorph.tsupport_complexCutoffPullback_subset he ψ _))) hρ1
-  simp only [ClassicalSymbol.toSymbol_sum, Symbol.quantizeSchwartzValue_sum_left, hc,
-    OpenPartialHomeomorph.complexChartCompression_apply, LinearMap.comp_apply]
-  rw [← Finset.smul_sum]
-  conv_rhs => rw [hsplit, map_sum, ContMDiffMap.coe_sum, Finset.sum_apply]
+  obtain ⟨ι, _, g, E, hE, φ', χ, ψ', hsum⟩ :=
+    ((mem_classicalPseudodifferentialOperators_iff.1 hQ).1.isUniformlyProperlySupported_const
+      (ι := Unit)).exists_complexChartCompression_comp_eq_sum he φ ψ
+  choose a ha using fun i ↦
+    (mem_classicalPseudodifferentialOperators_iff.1 hP).2 (E i) (hE i) (φ' i) (χ i)
+  choose b hb using fun i ↦ (mem_classicalPseudodifferentialOperators_iff.1
+    (mulLeft_comp_mem_classicalPseudodifferentialOperators hQ (g i))).2 (E i) (hE i) (χ i) (ψ' i)
+  refine ⟨∑ i, (a i).sharp (b i)
+    (hasCompactSpatialSupport_of_eq_complexChartCompression (hE i) (hb i)), fun u x ↦ ?_⟩
+  simp only [ClassicalSymbol.toSymbol_sum, ClassicalSymbol.toSymbol_sharp,
+    Symbol.quantizeSchwartzValue_sum_left, Symbol.quantizeSchwartzValue_sharp_eq_apply_apply _
+      (ha _) (hb _), hsum (), LinearMap.sum_apply, LinearMap.comp_apply, ContMDiffMap.coe_sum,
+    Finset.sum_apply]
 
 /-- **Powers of classical pseudodifferential operators.** If `P` is a classical pseudodifferential
 operator of order `m`, then `P ^ k` is one of order `k m`. -/

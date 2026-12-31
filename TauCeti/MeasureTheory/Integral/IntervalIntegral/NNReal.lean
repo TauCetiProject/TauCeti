@@ -17,6 +17,10 @@ variable, for Lebesgue measure `TauCeti.nnvolume` on `ℝ≥0`, is the interval 
 `0` to `t`, the integral over `(s, t]` is also the increment of its primitive from `0`. For the
 restriction to `ℝ≥0` of a function on the real line, either integral is the interval integral of
 this function. This gives access to the fundamental theorem of calculus.
+
+Over all of `ℝ≥0`, the integral of the restriction equals the integral over `(0, ∞)`
+(`TauCeti.integral_nnvolume_comp_coe`), and integrability transfers in the same way
+(`TauCeti.integrable_nnvolume_comp_coe_iff`).
 -/
 
 public section
@@ -79,6 +83,21 @@ theorem setIntegral_Iic_nnvolume_comp_coe {E : Type*} [NormedAddCommGroup E] [No
   refine intervalIntegral.integral_congr fun x hx ↦ ?_
   rw [uIcc_of_le t.coe_nonneg] at hx
   simp only [Real.coe_toNNReal x hx.1]
+
+/-- The integral over `ℝ≥0` of the restriction of a function `f` on the real line, for Lebesgue
+measure on `ℝ≥0`, is the integral of `f` over `(0, ∞)`. The identity holds for every `f`,
+measurable or not. -/
+theorem integral_nnvolume_comp_coe {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : ℝ → E) : ∫ p, f p ∂nnvolume = ∫ x in Ioi 0, f x := by
+  rw [← NNReal.isClosedEmbedding_coe.measurableEmbedding.integral_map, map_coe_nnvolume,
+    integral_Ici_eq_integral_Ioi]
+
+/-- The restriction to `ℝ≥0` of a function `f` on the real line is integrable for Lebesgue measure
+on `ℝ≥0` if and only if `f` is integrable on `(0, ∞)`. -/
+theorem integrable_nnvolume_comp_coe_iff {E : Type*} [NormedAddCommGroup E] {f : ℝ → E} :
+    Integrable (fun p : ℝ≥0 ↦ f p) nnvolume ↔ IntegrableOn f (Ioi 0) := by
+  rw [← integrableOn_Ici_iff_integrableOn_Ioi, IntegrableOn, ← map_coe_nnvolume,
+    NNReal.isClosedEmbedding_coe.measurableEmbedding.integrable_map_iff, Function.comp_def]
 
 /-- For `s ≤ t`, the integral over `(s, t]` of the restriction to `ℝ≥0` of a function `f` on the
 real line, for Lebesgue measure on `ℝ≥0`, is the interval integral of `f` from `s` to `t`. -/

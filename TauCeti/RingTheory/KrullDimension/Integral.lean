@@ -9,12 +9,14 @@ public import Mathlib.RingTheory.Ideal.GoingUp
 public import Mathlib.RingTheory.Ideal.HasGoingUp
 public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.IntegralClosure.GoingDown
+public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Localization.Integral
 public import TauCeti.RingTheory.IntegralClosure.GoingDown
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.KrullDimension.Basic
 import TauCeti.RingTheory.KrullDimension.Quotient
+import TauCeti.RingTheory.TensorProduct.Quotient
 
 /-!
 # Krull dimension along integral extensions
@@ -41,6 +43,9 @@ criterion supplies injectivity of finite local maps before applying going down o
   up and `Spec S → Spec R` is surjective.
 * `TauCeti.ringKrullDim_eq_of_isIntegral_of_faithfulSMul`: `dim S = dim R` for an injective
   integral extension.
+* `Ideal.ringKrullDim_quotient_map_le_of_isPushout`: for a base change `B = A ⊗[K] K'` and an ideal
+  `p` of `A` with `A ⧸ p` integral over `K`, the quotient `B ⧸ p B = K' ⊗[K] (A ⧸ p)` has
+  dimension at most that of `K'`.
 * `RingHom.injective_of_isIntegral_of_ringKrullDim_le`: an integral homomorphism from a
   finite-dimensional domain is injective if the target has at least the source's dimension.
 * `Ideal.height_le_height_under_of_isIntegral`: along an integral extension, an ideal has height
@@ -192,6 +197,19 @@ theorem ringKrullDim_eq_of_isIntegral_of_faithfulSMul [Algebra.IsIntegral R S] [
     ringKrullDim_le_of_hasGoingUp_of_surjective (Algebra.IsIntegral.comap_surjective R S)
 
 end TauCeti
+
+open scoped TensorProduct in
+/-- In a base change `B = A ⊗[K] K'`, the quotient `B ⧸ p B` by the extension of an ideal `p` of
+`A` with `A ⧸ p` integral over `K` has Krull dimension at most that of `K'`: it is
+`K' ⊗[K] (A ⧸ p)`, which is integral over `K'`. -/
+theorem Ideal.ringKrullDim_quotient_map_le_of_isPushout {K A B : Type*} (K' : Type*) [CommRing K]
+    [CommRing K'] [CommRing A] [CommRing B] [Algebra K K'] [Algebra K A] [Algebra A B]
+    [Algebra K' B] [Algebra K B] [IsScalarTower K A B] [IsScalarTower K K' B]
+    [Algebra.IsPushout K A K' B] (p : Ideal A) [Algebra.IsIntegral K (A ⧸ p)] :
+    ringKrullDim (B ⧸ p.map (algebraMap A B)) ≤ ringKrullDim K' := by
+  rw [← ringKrullDim_eq_of_ringEquiv
+    (tensorQuotientEquivOfIsPushout (K := K) (B := B) K' p).toRingEquiv]
+  exact TauCeti.ringKrullDim_le_of_isIntegral
 
 /-- An integral ring homomorphism from a finite-dimensional domain is injective if its target
 has dimension at least that of its source. No domain hypothesis on the target is needed. -/

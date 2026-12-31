@@ -59,6 +59,8 @@ The chain is found one link at a time.
   the first link of the chain, as a limit of translates of the necks in `C¹`.
 * `TauCeti.SymplecticForm.IsFloerNeck.reflTransGen_isActionIncreasingConnection`: the chain of
   connecting trajectories.
+* `TauCeti.SymplecticForm.IsFloerNeck.reflTransGen_isActionIncreasingConnection_of_tendsto`: the
+  chain between the ends of the limits at the two ends of necks of growing length.
 
 ## References
 
@@ -432,5 +434,85 @@ theorem reflTransGen_isActionIncreasingConnection
   refine Set.ncard_lt_ncard (ssubset_iff_exists.2 ⟨inter_subset_inter_right _
     (Ioc_subset_Ioc_left hyy₁.le), _, ⟨⟨y₁, mem_periodicOrbitsIn.2 ⟨hg.right_periodic, hy₁,
       hg.right_mem hK.isClosed⟩, rfl⟩, hyy₁, hy₁x⟩, fun h ↦ h.2.1.false⟩) (hfin.inter_of_left _)
+
+end TauCeti.SymplecticForm.IsFloerNeck
+
+namespace TauCeti.SymplecticForm.IsFloerNeck
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V} {B : Set V}
+  {S E : ℝ} {R : ℕ → ℝ} {L : ℝ≥0} {w : ℕ → ℝ × ℝ → V} {u v : ℝ × ℝ → V}
+  (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
+  (hJ : ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+  (hJper : Periodic J 1) (hB : IsCompact B) (hJt : ∀ t, ∀ x ∈ B, ω.Tames (J t x))
+  (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+  (hnd : ∀ y : ℝ → V, Periodic y 1 →
+    (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ B) →
+    IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
+include hH hHper hJ hJper hB hJt hL hnd
+
+/-- **Chains of Floer trajectories in necks of growing length.** Let `H`, `J` and `B` be as in
+`TauCeti.SymplecticForm.IsFloerNeck.reflTransGen_isActionIncreasingConnection`, and let `w_n` be
+Floer necks in `B` of energy at most `E` over `(S - R_n, R_n - S)`, with `R_n → ∞`. Suppose that
+`w_n(s - R_n, 0) → u(s, 0)` and that the actions of the loops `w_n(s - R_n, ·)` tend to those of
+`u(s, ·)`, for every `s`, where `u(s, 0) → y(0)` and the actions of the loops of `u` tend to
+`A_H(y)` as `s → ∞`, for a one-periodic orbit `y` in `B`. Suppose the same of the translates
+`w_n(s + R_n, ·)` and a map `v`, with a one-periodic orbit `y'` in `B` at `s → -∞`. Then `y` and
+`y'` are joined by a finite, possibly empty, chain of connecting trajectories in `B`, along each of
+which the action increases strictly. -/
+theorem reflTransGen_isActionIncreasingConnection_of_tendsto
+    (hw : ∀ n, ω.IsFloerNeck H J B E (Ioo (S - R n) (R n - S)) (w n)) (hR : Tendsto R atTop atTop)
+    (y y' : ω.periodicOrbitsIn H B)
+    (hwu : ∀ s, Tendsto (fun n ↦ w n (s - R n, 0)) atTop (𝓝 (u (s, 0))))
+    (hAwu : ∀ s, Tendsto (fun n ↦ ω.hamiltonianAction H fun t ↦ w n (s - R n, t)) atTop
+      (𝓝 (ω.hamiltonianAction H fun t ↦ u (s, t))))
+    (hwv : ∀ s, Tendsto (fun n ↦ w n (s + R n, 0)) atTop (𝓝 (v (s, 0))))
+    (hAwv : ∀ s, Tendsto (fun n ↦ ω.hamiltonianAction H fun t ↦ w n (s + R n, t)) atTop
+      (𝓝 (ω.hamiltonianAction H fun t ↦ v (s, t))))
+    (huy : Tendsto (fun s ↦ u (s, 0)) atTop (𝓝 (y.val 0)))
+    (hAuy : Tendsto (fun s ↦ ω.hamiltonianAction H fun t ↦ u (s, t)) atTop
+      (𝓝 (ω.hamiltonianAction H y.val)))
+    (hvy : Tendsto (fun s ↦ v (s, 0)) atBot (𝓝 (y'.val 0)))
+    (hAvy : Tendsto (fun s ↦ ω.hamiltonianAction H fun t ↦ v (s, t)) atBot
+      (𝓝 (ω.hamiltonianAction H y'.val))) :
+    Relation.ReflTransGen (ω.IsActionIncreasingConnection H J B) y.val y'.val := by
+  have hmono (n : ℕ) := (hw n).monotoneOn_hamiltonianAction isOpen_Ioo (hH.of_le (by simp)) hJt
+  -- Heights `ρ_n - R_n` at which the necks are close to `y`, and `R_n - ρ'_n` close to `y'`.
+  obtain ⟨ρ, hρ, hRρ, hρy, hAρ⟩ := exists_tendsto_atTop_tendsto_apply_and_tendsto_apply_add
+    (b := S) hR (fun s _ ↦ hwu s) (fun s _ ↦ hAwu s)
+    (by
+      filter_upwards [hR.eventually_ge_atTop S] with n hn s hs s' hs' hss'
+      exact hmono n ⟨by linarith [hs.1], by linarith [hs.2]⟩
+        ⟨by linarith [hs'.1], by linarith [hs'.2]⟩ (by linarith)) huy hAuy
+  obtain ⟨ρ', hρ', hRρ', hρy', hAρ'⟩ := exists_tendsto_atTop_tendsto_apply_and_tendsto_apply_add
+    (b := S) hR (fun s _ ↦ hwv (-s)) (fun s _ ↦ (hAwv (-s)).neg)
+    (by
+      filter_upwards [hR.eventually_ge_atTop S] with n hn s hs s' hs' hss'
+      exact neg_le_neg (hmono n ⟨by linarith [hs'.2], by linarith [hs'.1]⟩
+        ⟨by linarith [hs.2], by linarith [hs.1]⟩ (by linarith)))
+    (hvy.comp tendsto_neg_atTop_atBot) (hAvy.comp tendsto_neg_atTop_atBot).neg
+  have hAy (r : ℝ) : Tendsto (fun n ↦ ω.hamiltonianAction H fun t ↦ w n (ρ n - R n + r, t)) atTop
+      (𝓝 (ω.hamiltonianAction H y.val)) :=
+    (hAρ r).congr fun n ↦ by simp only [add_sub_right_comm]
+  have hAy' (r : ℝ) : Tendsto (fun n ↦ ω.hamiltonianAction H fun t ↦ w n (-ρ' n + R n + r, t))
+      atTop (𝓝 (ω.hamiltonianAction H y'.val)) := by
+    have hs (n : ℕ) : -(ρ' n + -r) + R n = -ρ' n + R n + r := by ring
+    simpa only [neg_neg, hs] using (hAρ' (-r)).neg
+  have hτ (r : ℝ) : ∀ᶠ n in atTop, ρ n - R n + r ∈ Ioo (S - R n) (R n - S) := by
+    filter_upwards [hρ.eventually_gt_atTop (S - r), hRρ.eventually_gt_atTop (r + S),
+      hR.eventually_ge_atTop 0] with n h₁ h₂ h₃
+    exact ⟨by linarith, by linarith⟩
+  have hσ (r : ℝ) : ∀ᶠ n in atTop, -ρ' n + R n + r ∈ Ioo (S - R n) (R n - S) := by
+    filter_upwards [hρ'.eventually_gt_atTop (S + r), hRρ'.eventually_gt_atTop (S - r),
+      hR.eventually_ge_atTop 0] with n h₁ h₂ h₃
+    exact ⟨by linarith, by linarith⟩
+  refine reflTransGen_isActionIncreasingConnection hH hHper hJ hJper hB hJt hL hnd
+    (fun _ ↦ isOpen_Ioo) hw (periodicOrbitsIn.periodic y) (periodicOrbitsIn.hasDerivAt y)
+    (periodicOrbitsIn.apply_mem y) hτ hρy hAy (periodicOrbitsIn.periodic y')
+    (periodicOrbitsIn.hasDerivAt y') (periodicOrbitsIn.apply_mem y') hσ hρy' hAy'
+    (le_of_tendsto_of_tendsto (hAy 0) (hAy' 0) ?_)
+  filter_upwards [hτ 0, hσ 0, hRρ.eventually_ge_atTop 0, hRρ'.eventually_ge_atTop 0]
+    with n h₁ h₂ h₃ h₄
+  exact hmono n h₁ h₂ (by linarith)
 
 end TauCeti.SymplecticForm.IsFloerNeck

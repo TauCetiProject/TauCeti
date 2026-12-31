@@ -40,8 +40,9 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra. More generally, a rin
   vanishes on the maximal ideal.
 * `TauCeti.maximalIdeal_le_ker_algebraMap_of_isScalarTower`: the maximal ideal vanishes in every
   algebra over the residue field. It also vanishes in an algebra in which a generator does
-  (`Ideal.le_ker_of_le_span_singleton`), and in an algebra that receives a map from an algebra in
-  which it vanishes (`AlgHom.ker_algebraMap_le_ker_algebraMap`).
+  (`Ideal.le_ker_of_le_span_singleton`), in an algebra that receives a map from an algebra in which
+  it vanishes (`AlgHom.ker_algebraMap_le_ker_algebraMap`), and in every subalgebra of such an
+  algebra (`Subalgebra.ker_algebraMap`).
 * `TauCeti.charP_of_maximalIdeal_le_ker`: a nonzero ring receiving such a homomorphism has the
   characteristic of the residue field.
 * `IsLocalRing.add_pow_natCard_residueField_pow`: if the maximal ideal vanishes in an `R`-algebra

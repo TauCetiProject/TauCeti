@@ -41,7 +41,8 @@ functions on the relative period domain with `φ(b) = π b`, with the topologica
 of `A`, which are the points of the universal cover of the Lubin–Tate formal group. This file treats
 one annulus at a time; eigenvectors extend uniquely to larger annuli by
 `TauCeti.RamifiedWittVector.bijOn_intervalRingRestrict_frobeniusEigenspace`. It does not construct
-`O(1)`, and it does not compare the addition of eigenvectors with the formal group law.
+`O(1)`. The addition of eigenvectors is compared with the formal group law in
+`TauCeti.RingTheory.WittVector.Ramified.IntervalRing.LubinTate.UniversalCover`.
 
 ## Method
 
