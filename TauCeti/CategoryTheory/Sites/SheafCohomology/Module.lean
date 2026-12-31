@@ -12,7 +12,6 @@ public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.Pullback
 public import Mathlib.CategoryTheory.Linear.Yoneda
-public import TauCeti.Algebra.Homology.DerivedCategory.StupidFiltration
 public import TauCeti.Algebra.Homology.Ext.Relative
 import TauCeti.CategoryTheory.Sites.FreeYoneda
 import TauCeti.CategoryTheory.Sites.Linear
@@ -449,73 +448,3 @@ end
 end CategoryTheory
 
 end TauCeti
-
-/-! ## Module-valued hypercohomology
-
-The filtration construction is adapted from
-[HodgeConjecture, Filtration.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Definitions/AlgebraicGeometry/Hodge/Filtration.lean).
--/
-
-open CategoryTheory DerivedCategory Limits Opposite
-
-namespace TauCeti.CategoryTheory
-
-variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C) (R : Type v) [CommRing R]
-  [HasSheafify J (ModuleCat.{v} R)]
-  [HasDerivedCategory.{w} (Sheaf J (ModuleCat.{v} R))]
-
-/-- Degree-`n` hypercohomology over `U`, valued in `R`-modules. -/
-@[expose] noncomputable def moduleHypercohomology (U : C) (n : ℤ) :
-    DerivedCategory (Sheaf J (ModuleCat.{v} R)) ⥤ ModuleCat.{w} R :=
-  shiftFunctor _ n ⋙ (linearCoyoneda R _).obj
-    (op ((singleFunctor _ 0).obj ((freeModuleYonedaSheafFunctor J R).obj U)))
-
-/-- Hypercohomology is the module of shifted morphisms from the free sheaf. -/
-lemma moduleHypercohomology_obj (U : C) (n : ℤ)
-    (K : DerivedCategory (Sheaf J (ModuleCat.{v} R))) :
-    (moduleHypercohomology J R U n).obj K =
-      ModuleCat.of R (((singleFunctor _ 0).obj ((freeModuleYonedaSheafFunctor J R).obj U)) ⟶
-        K⟦n⟧) :=
-  rfl
-
-variable [HasExt.{w} (Sheaf J (ModuleCat.{v} R))]
-
-/-- On a sheaf placed in degree zero, hypercohomology is the module of Ext classes. -/
-noncomputable def singleFunctorCompModuleHypercohomologyIso (U : C) (n : ℕ) :
-    Abelian.linearExtFunctorObj R ((freeModuleYonedaSheafFunctor J R).obj U) n ≅
-      singleFunctor (Sheaf J (ModuleCat.{v} R)) 0 ⋙ moduleHypercohomology J R U n :=
-  NatIso.ofComponents
-    (fun F ↦ (Abelian.Ext.homLinearEquiv (R := R)
-      (X := (freeModuleYonedaSheafFunctor J R).obj U) (Y := F) (n := n)).toModuleIso)
-    (by
-      intro F G f
-      ext x
-      exact (Abelian.Ext.hom_comp_singleFunctor_map_shift x f).symm)
-
-/-- Degree-zero hypercohomology on a sheaf in degree zero is its module of sections over `U`. -/
-noncomputable def moduleHypercohomologySingleSectionsEquiv (U : C)
-    (F : Sheaf J (ModuleCat.{v} R)) :
-    ((singleFunctor (Sheaf J (ModuleCat.{v} R)) 0 ⋙ moduleHypercohomology J R U 0).obj F) ≃ₗ[R]
-      F.obj.obj (op U) :=
-  (Abelian.Ext.homLinearEquiv (R := R)
-    (X := (freeModuleYonedaSheafFunctor J R).obj U) (Y := F) (n := 0)).symm.trans <|
-      (Abelian.Ext.linearEquiv₀).trans (freeModuleYonedaSheafSectionsEquiv J R U F)
-
-omit [HasExt.{w} (Sheaf J (ModuleCat.{v} R))] in
-/-- The filtration step is the image on module-valued hypercohomology of the
-inclusion of the brutal truncation. -/
-lemma mem_moduleHypercohomologyFiltration_iff (U : C)
-    (K : CochainComplex (Sheaf J (ModuleCat.{v} R)) ℤ) (p n : ℤ)
-    (x : (moduleHypercohomology J R U n).obj (Q.obj K)) :
-    x ∈ homStupidFiltrationSubmodule R
-        ((singleFunctor _ 0).obj ((freeModuleYonedaSheafFunctor J R).obj U)) K p n ↔
-      ∃ y : (moduleHypercohomology J R U n).obj
-          (Q.obj (K.stupidTrunc (ComplexShape.embeddingUpIntGE p))),
-        (moduleHypercohomology J R U n).map
-          (Q.map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE p))) y = x := by
-  change x ∈ (homStupidFiltrationSubmodule R
-    ((singleFunctor _ 0).obj ((freeModuleYonedaSheafFunctor J R).obj U)) K p n).toAddSubgroup ↔ _
-  rw [homStupidFiltrationSubmodule_toAddSubgroup]
-  exact mem_homStupidFiltration
-
-end TauCeti.CategoryTheory
