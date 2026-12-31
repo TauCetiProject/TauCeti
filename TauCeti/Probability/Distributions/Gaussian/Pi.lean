@@ -47,6 +47,8 @@ rather than with the multi-index Hermite basis or the Bayesian updates that cons
   the product of the translated laws.
 * `TauCeti.Probability.map_add_right_pi_gaussianReal_eq_withDensity`: the density of a translate of
   a product of Gaussian laws with respect to that product.
+* `TauCeti.Probability.pi_gaussianReal_le_smul_pi_gaussianReal_zero`: a product of Gaussian laws of
+  variance `v` with arbitrary means is at most a constant times the centred one of variance `2 v`.
 * `ProbabilityTheory.isGaussian_pi`: a finite product of Gaussian measures is Gaussian. In
   particular `γ^ι` is Gaussian, so the Gaussian moment and integrability API applies to it.
 -/
@@ -102,6 +104,43 @@ theorem pi_gaussianReal_eq_withDensity_prod_gaussianPDF {ι : Type*} [Fintype ι
     infer_instance
   simp_rw [gaussianReal_of_var_ne_zero _ (hv _)]
   exact pi_withDensity _ fun i ↦ measurable_gaussianPDF (μ i) (v i)
+
+/-- **Domination of a shifted Gaussian law.** The product of the Gaussian laws of variance `v ≠ 0`
+with means `m i` is at most `∏ i, √2 exp (m i ^ 2 / (2 v))` times the centred product law of
+variance `2 v`. -/
+theorem pi_gaussianReal_le_smul_pi_gaussianReal_zero {ι : Type*} [Fintype ι] (m : ι → ℝ) {v : ℝ≥0}
+    (hv : v ≠ 0) :
+    (Measure.pi fun i ↦ gaussianReal (m i) v) ≤
+      (∏ i, ENNReal.ofReal (√2 * Real.exp (m i ^ 2 / (2 * v)))) •
+        Measure.pi fun _ : ι ↦ gaussianReal 0 (2 * v) := by
+  rw [pi_gaussianReal_eq_withDensity_prod_gaussianPDF fun _ ↦ hv,
+    pi_gaussianReal_eq_withDensity_prod_gaussianPDF fun _ ↦ mul_ne_zero two_ne_zero hv,
+    ← withDensity_smul _ (by fun_prop)]
+  refine withDensity_mono (.of_forall fun x ↦ ?_)
+  rw [Pi.smul_apply, smul_eq_mul, ← Finset.prod_mul_distrib]
+  refine Finset.prod_le_prod fun i _ ↦ ?_
+  rw [gaussianPDF, gaussianPDF, ← ENNReal.ofReal_mul (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hsqrt : √(2 * Real.pi * (2 * v : ℝ≥0)) = √2 * √(2 * Real.pi * v) := by
+    rw [← Real.sqrt_mul zero_le_two]
+    push_cast
+    ring_nf
+  have hexp : -(x i - m i) ^ 2 / (2 * v) ≤
+      m i ^ 2 / (2 * v) + -(x i - 0) ^ 2 / (2 * (2 * v : ℝ≥0)) := by
+    have h : m i ^ 2 / (2 * v) + -(x i - 0) ^ 2 / (2 * (2 * v : ℝ≥0)) -
+        -(x i - m i) ^ 2 / (2 * v) = (x i - 2 * m i) ^ 2 / (4 * v) := by
+      push_cast
+      field_simp
+      ring
+    linarith [show 0 ≤ (x i - 2 * m i) ^ 2 / (4 * v) by positivity]
+  calc gaussianPDFReal (m i) v (x i)
+      ≤ (√(2 * Real.pi * v))⁻¹ *
+        Real.exp (m i ^ 2 / (2 * v) + -(x i - 0) ^ 2 / (2 * (2 * v : ℝ≥0))) := by
+        rw [gaussianPDFReal]
+        gcongr
+    _ = _ := by
+        rw [gaussianPDFReal, hsqrt, Real.exp_add]
+        field_simp
 
 variable (ι : Type*) [Fintype ι]
 

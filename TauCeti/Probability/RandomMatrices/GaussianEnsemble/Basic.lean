@@ -39,6 +39,8 @@ GOE (`β = 1`) or the GUE (`β = 2`). Realizations are Wigner matrices
   `TauCeti.Probability.im_gaussianEnsemble_of_lt_of_ne_one`, and
   `TauCeti.Probability.gaussianEnsemble_eq_gaussianEnsemble_two_of_ne_one`: imaginary-part and
   `β ≠ 1` entry properties.
+* `TauCeti.Probability.exists_gaussianEnsemble_eq`: for `β ≠ 1` every Hermitian matrix arises from
+  some array.
 * `TauCeti.Probability.gaussianEnsemble_add` and `TauCeti.Probability.gaussianEnsemble_smul`: the
   matrix is real-linear in the array, so `TauCeti.Probability.gaussianEnsemble_eq_sum_smul_single`
   expands it in the ensembles of the unit arrays.
@@ -255,6 +257,31 @@ theorem gaussianEnsemble_apply_of_gt_of_ne_one (hβ : β ≠ 1) {i j : Fin n} (h
     gaussianEnsemble β n g i j = ((Real.sqrt n)⁻¹ : ℂ) *
       (((g (j, i) : ℂ) - Complex.I * g (i, j)) / (Real.sqrt 2 : ℝ)) := by
   simp [gaussianEnsemble_apply, hβ, h.not_gt, h.ne']
+
+/-- For `β ≠ 1`, every Hermitian matrix is the Gaussian ensemble of some array. -/
+theorem exists_gaussianEnsemble_eq (hβ : β ≠ 1) {H : Matrix (Fin n) (Fin n) ℂ}
+    (hH : H.IsHermitian) : ∃ g, gaussianEnsemble β n g = H := by
+  refine ⟨fun ij ↦ √n * if ij.1 = ij.2 then (H ij.1 ij.2).re else
+    if ij.1 < ij.2 then √2 * (H ij.1 ij.2).re else √2 * (H ij.2 ij.1).im, ?_⟩
+  ext i j
+  have hn : (√n : ℂ) ≠ 0 := by
+    have := i.pos
+    simp only [ne_eq, Complex.ofReal_eq_zero]
+    positivity
+  have h2 : (√2 : ℂ) ≠ 0 := by simp
+  rcases lt_trichotomy i j with h | rfl | h
+  · rw [gaussianEnsemble_apply_of_lt_of_ne_one _ hβ h]
+    simp only [h.ne, h.ne', h, h.not_gt, ↓reduceIte, Complex.ofReal_mul]
+    field_simp
+    rw [mul_comm Complex.I, Complex.re_add_im]
+  · rw [gaussianEnsemble_apply_self_of_ne_one _ hβ]
+    simp only [↓reduceIte, Complex.ofReal_mul]
+    rw [inv_mul_cancel_left₀ hn]
+    exact Complex.conj_eq_iff_re.1 (hH.apply i i)
+  · rw [gaussianEnsemble_apply_of_gt_of_ne_one _ hβ h, ← hH.apply i j]
+    simp only [h.ne, h.ne', h, h.not_gt, ↓reduceIte, Complex.ofReal_mul]
+    field_simp
+    simp [Complex.ext_iff]
 
 end Entries
 
