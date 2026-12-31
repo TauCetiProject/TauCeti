@@ -17,9 +17,13 @@ public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Sigma
 Let `G` be a group scheme over `S` acting on a scheme `X` over `S`. There are two constructions of
 the quotient stack: `CategoryTheory.Over.actionQuotient G X`, a stack on schemes over `S`, and
 `TauCeti.AlgebraicGeometry.StackInGroupoids.actionQuotient G X`, a stack in groupoids on all
-schemes. This file proves that the second is the extension of the first to all schemes: its objects
-over `T` are the pairs of a morphism `T ⟶ S` and an object of the first over it. So the description
-of `CategoryTheory.Over.actionQuotient G X` by torsors applies to the algebraic stack `[X/G]`.
+schemes. This file proves that the second is equivalent to the extension of the first to all
+schemes, whose objects over `T` are the pairs of a morphism `T ⟶ S` and an object of the first
+over it. So an object of `[X/G]` over `T` has, for the corresponding morphism `T ⟶ S`, the torsor of
+lifts along `X ⟶ [X/G]` that `CategoryTheory.ModObj.actionQuotient.liftTorsor` attaches to an object
+of the first stack. The equivalence holds for every group scheme `G` over `S`; `[X/G]` is an
+algebraic stack if `G` is smooth and affine over `S`
+(`TauCeti.AlgebraicGeometry.IsAlgebraicStack.actionQuotient`).
 
 ## Main declarations
 
