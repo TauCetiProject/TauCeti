@@ -298,7 +298,7 @@ private theorem coe_ofFn_neg_doubledCoords (w : ClassicalWeightVector m) :
     ((Sym.ofFn fun i ↦ -w.doubledCoords i : Sym ℤ m) : Multiset ℤ) =
       w.doubledWeights.map Neg.neg := by
   rw [Sym.coe_ofFn, doubledWeights_def, ← Fin.univ_val_map, Multiset.map_map]
-  rfl
+  simp only [Function.comp_def]
 
 /-- A weight vector is determined by its multiset of doubled weights: the negated coordinates are
 the weakly increasing listing of the negated doubled weights (`Sym.ofFn_injOn_monotone`). -/
@@ -312,63 +312,68 @@ theorem doubledWeights_injective :
 
 /-! ### Weight vectors from multisets of doubled weights -/
 
-/-- The weakly increasing listing of a multiset of integers (`Sym.monotoneEquiv`). -/
-private noncomputable def sortedTuple (s : Multiset ℤ) : Fin s.card → ℤ :=
-  ((Sym.monotoneEquiv ℤ s.card).symm ⟨s, rfl⟩).val
+/-- The weakly increasing listing of a multiset of `m` integers (`Sym.monotoneEquiv`). -/
+private noncomputable def sortedTuple (s : Multiset ℤ) (hm : s.card = m) : Fin m → ℤ :=
+  ((Sym.monotoneEquiv ℤ m).symm ⟨s, hm⟩).val
 
-private theorem monotone_sortedTuple (s : Multiset ℤ) : Monotone (sortedTuple s) :=
-  ((Sym.monotoneEquiv ℤ s.card).symm ⟨s, rfl⟩).property
+private theorem monotone_sortedTuple (s : Multiset ℤ) (hm : s.card = m) :
+    Monotone (sortedTuple s hm) :=
+  ((Sym.monotoneEquiv ℤ m).symm ⟨s, hm⟩).property
 
 /-- The weakly increasing listing of `s` lists `s`. -/
-private theorem map_univ_sortedTuple (s : Multiset ℤ) :
-    Finset.univ.val.map (sortedTuple s) = s := by
-  have h := congrArg Sym.toMultiset ((Sym.monotoneEquiv ℤ s.card).apply_symm_apply ⟨s, rfl⟩)
+private theorem map_univ_sortedTuple (s : Multiset ℤ) (hm : s.card = m) :
+    Finset.univ.val.map (sortedTuple s hm) = s := by
+  have h := congrArg Sym.toMultiset ((Sym.monotoneEquiv ℤ m).apply_symm_apply ⟨s, hm⟩)
   rwa [Sym.monotoneEquiv_apply, Sym.coe_ofFn, ← Fin.univ_val_map] at h
 
 /-- Negating the weakly increasing listing of a negation-symmetric multiset lists it again. -/
-private theorem map_univ_neg_sortedTuple {s : Multiset ℤ} (hs : s.map Neg.neg = s) :
-    Finset.univ.val.map (fun i ↦ -sortedTuple s i) = s := by
-  rw [show (fun i ↦ -sortedTuple s i) = Neg.neg ∘ sortedTuple s from rfl, ← Multiset.map_map,
-    map_univ_sortedTuple, hs]
+private theorem map_univ_neg_sortedTuple {s : Multiset ℤ} (hm : s.card = m)
+    (hs : s.map Neg.neg = s) : Finset.univ.val.map (fun i ↦ -sortedTuple s hm i) = s := by
+  simpa only [Multiset.map_map, Function.comp_def, hs] using
+    congrArg (Multiset.map Neg.neg) (map_univ_sortedTuple s hm)
 
 /-- The weakly increasing listing of a negation-symmetric multiset is odd under reversal: reversing
 and negating it gives a weakly increasing listing of the same multiset. -/
-private theorem neg_sortedTuple_rev {s : Multiset ℤ} (hs : s.map Neg.neg = s) (i : Fin s.card) :
-    -sortedTuple s i.rev = sortedTuple s i := by
-  have hmono : Monotone fun i : Fin s.card ↦ -sortedTuple s i.rev := fun i j hij ↦
-    neg_le_neg (monotone_sortedTuple s (Fin.rev_le_rev.2 hij))
-  refine congrFun (Sym.ofFn_injOn_monotone hmono (monotone_sortedTuple s)
+private theorem neg_sortedTuple_rev {s : Multiset ℤ} (hm : s.card = m) (hs : s.map Neg.neg = s)
+    (i : Fin m) : -sortedTuple s hm i.rev = sortedTuple s hm i := by
+  have hmono : Monotone fun i : Fin m ↦ -sortedTuple s hm i.rev := fun i j hij ↦
+    neg_le_neg (monotone_sortedTuple s hm (Fin.rev_le_rev.2 hij))
+  refine congrFun (Sym.ofFn_injOn_monotone hmono (monotone_sortedTuple s hm)
     (Sym.coe_injective ?_)) i
+  -- Reindexing by the reversal permutation does not change the multiset of values.
+  have hrev := congrArg (Multiset.map fun i ↦ -sortedTuple s hm i)
+    (Multiset.map_univ_val_equiv (Fin.revPerm (n := m)))
+  simp only [Multiset.map_map, Function.comp_def, Fin.revPerm_apply] at hrev
   rw [Sym.coe_ofFn, Sym.coe_ofFn, ← Fin.univ_val_map, ← Fin.univ_val_map, map_univ_sortedTuple,
-    show (fun i ↦ -sortedTuple s i.rev) = (fun i ↦ -sortedTuple s i) ∘ Fin.revPerm from rfl,
-    ← Multiset.map_map, Multiset.map_univ_val_equiv, map_univ_neg_sortedTuple hs]
+    hrev, map_univ_neg_sortedTuple hm hs]
 
-/-- The weight vector with a given multiset `s` of doubled weights, which must be symmetric under
-negation and of one parity: the elements of `s` in decreasing order. It records `s`
+/-- The weight vector in `W_m` with a given multiset `s` of `m` doubled weights, which must be
+symmetric under negation and of one parity: the elements of `s` in decreasing order. It records `s`
 (`doubledWeights_ofDoubledWeights`) and is the only weight vector that does
 (`ofDoubledWeights_eq_iff`). -/
-noncomputable def ofDoubledWeights (s : Multiset ℤ) (hs : s.map Neg.neg = s)
-    (hp : ∀ k ∈ s, ∀ l ∈ s, k ≡ l [ZMOD 2]) : ClassicalWeightVector s.card :=
-  have hmem (i : Fin s.card) : -sortedTuple s i ∈ s := by
-    have := Multiset.mem_map_of_mem (fun i ↦ -sortedTuple s i) (Finset.mem_univ_val i)
-    rwa [map_univ_neg_sortedTuple hs] at this
-  ofDoubledCoords (fun i ↦ -sortedTuple s i) (monotone_sortedTuple s).neg
-    (fun i ↦ by rw [neg_neg, neg_sortedTuple_rev hs]) fun i j ↦ hp _ (hmem i) _ (hmem j)
+noncomputable def ofDoubledWeights (s : Multiset ℤ) (hm : s.card = m) (hs : s.map Neg.neg = s)
+    (hp : ∀ k ∈ s, ∀ l ∈ s, k ≡ l [ZMOD 2]) : ClassicalWeightVector m :=
+  have hmem (i : Fin m) : -sortedTuple s hm i ∈ s := by
+    have := Multiset.mem_map_of_mem (fun i ↦ -sortedTuple s hm i) (Finset.mem_univ_val i)
+    rwa [map_univ_neg_sortedTuple hm hs] at this
+  ofDoubledCoords (fun i ↦ -sortedTuple s hm i) (monotone_sortedTuple s hm).neg
+    (fun i ↦ by rw [neg_neg, neg_sortedTuple_rev hm hs]) fun i j ↦ hp _ (hmem i) _ (hmem j)
 
 /-- The weight vector built from a multiset of doubled weights records it. -/
 @[simp]
-theorem doubledWeights_ofDoubledWeights (s : Multiset ℤ) (hs : s.map Neg.neg = s)
-    (hp : ∀ k ∈ s, ∀ l ∈ s, k ≡ l [ZMOD 2]) : (ofDoubledWeights s hs hp).doubledWeights = s := by
+theorem doubledWeights_ofDoubledWeights (s : Multiset ℤ) (hm : s.card = m)
+    (hs : s.map Neg.neg = s) (hp : ∀ k ∈ s, ∀ l ∈ s, k ≡ l [ZMOD 2]) :
+    (ofDoubledWeights s hm hs hp).doubledWeights = s := by
   rw [doubledWeights_def, ofDoubledWeights, doubledCoords_ofDoubledCoords,
-    map_univ_neg_sortedTuple hs]
+    map_univ_neg_sortedTuple hm hs]
 
 /-- The weight vector built from a multiset of doubled weights is the only weight vector
 recording it. -/
-theorem ofDoubledWeights_eq_iff {s : Multiset ℤ} {hs : s.map Neg.neg = s}
-    {hp : ∀ k ∈ s, ∀ l ∈ s, k ≡ l [ZMOD 2]} {w : ClassicalWeightVector s.card} :
-    ofDoubledWeights s hs hp = w ↔ w.doubledWeights = s :=
-  ⟨by rintro rfl; exact doubledWeights_ofDoubledWeights s hs hp, fun h ↦
-    doubledWeights_injective ((doubledWeights_ofDoubledWeights s hs hp).trans h.symm)⟩
+theorem ofDoubledWeights_eq_iff {s : Multiset ℤ} {hm : s.card = m} {hs : s.map Neg.neg = s}
+    {hp : ∀ k ∈ s, ∀ l ∈ s, k ≡ l [ZMOD 2]} {w : ClassicalWeightVector m} :
+    ofDoubledWeights s hm hs hp = w ↔ w.doubledWeights = s :=
+  ⟨by rintro rfl; exact doubledWeights_ofDoubledWeights s hm hs hp, fun h ↦
+    doubledWeights_injective ((doubledWeights_ofDoubledWeights s hm hs hp).trans h.symm)⟩
 
 /-- Two distinct zero coordinates of a regular weight vector are the two central ones. -/
 private theorem IsRegular.val_eq_of_doubledCoords_eq_zero {w : ClassicalWeightVector m}

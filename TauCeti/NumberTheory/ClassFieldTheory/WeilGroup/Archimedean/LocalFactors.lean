@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.RepresentationRing
+import TauCeti.Data.Int.Cast.Basic
 
 /-!
 # Dimension, weights, determinant, Γ- and ε-factors on the real Weil representation ring
@@ -51,12 +52,19 @@ the duplication formula `Complex.Gammaℝ_mul_Gammaℝ_add_one`, and `ε(1 + e) 
 
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.doubledWeights_add`: the doubled weights are additive
   on genuine representations.
+* `TauCeti.ClassFieldTheory.RealWeilRepRing.eval₂_character_fst_eq_sum`: on a genuine
+  representation, the character at a unit `u` on the circle is the sum of the `u ^ k` over the
+  doubled weights `k`.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.det_eq_one_or_eq_sign`: every determinant is `1` or
   `e`.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.det_eq_one_iff`: the determinant is trivial exactly
   when `8` divides `3 dim x - tr(-1) - 2 tr(j)`, in terms of the character.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.det_eq_det_iff`: two classes have the same
   determinant exactly when their values of `3 dim - tr(-1) - 2 tr(j)` agree mod `8`.
+* `TauCeti.ClassFieldTheory.RealWeilRepRing.eq_of_doubledWeights_eq`: genuine representations
+  with the same determinant and the same doubled weights are equal when `0` is a doubled weight at
+  most once, or exactly twice with `-1` acting by a scalar in dimension divisible by four and
+  determinant one.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.gammaFactor_ind`: `Γ(s, I_w) = Γ_ℂ(s + |w| / 2)` for
   every integer `w`, including `w = 0`.
 * `TauCeti.ClassFieldTheory.RealWeilRepRing.gammaFactor_add`: `Γ(s, x + y) = Γ(s, x) Γ(s, y)`
@@ -163,12 +171,7 @@ theorem doubledWeights_nsmul (x : RealWeilRepRing) (n : ℕ) :
     doubledWeights (n • x) = n • doubledWeights x := by
   ext k
   rw [Multiset.count_nsmul, count_doubledWeights, count_doubledWeights, map_nsmul, Prod.smul_fst,
-    AddMonoidAlgebra.coeff_smul, smul_apply, nsmul_eq_mul]
-  rcases le_or_gt 0 ((character x).1.coeff k) with h | h
-  · obtain ⟨c, hc⟩ := Int.eq_ofNat_of_zero_le h
-    rw [hc, ← Nat.cast_mul, Int.toNat_natCast, Int.toNat_natCast]
-  · rw [Int.toNat_eq_zero.2 (mul_nonpos_of_nonneg_of_nonpos (Int.natCast_nonneg n) h.le),
-      Int.toNat_eq_zero.2 h.le, mul_zero]
+    AddMonoidAlgebra.coeff_smul, smul_apply, nsmul_eq_mul, Int.toNat_natCast_mul]
 
 /-- The trivial character has the single doubled weight `0`. -/
 @[simp]
@@ -193,14 +196,29 @@ theorem doubledWeights_ind (w : ℤ) : doubledWeights (ind w) = {w, -w} := by
     T_apply, Multiset.insert_eq_cons, Multiset.count_cons, Multiset.count_singleton]
   split_ifs <;> omega
 
+/-- On a genuine representation, the character at a unit `u` on the circle is the sum of the
+`u ^ k` over the doubled weights `k`, counted with multiplicity: the line of doubled weight `k` is
+the character `T ^ k`. At `u = 1` this counts the doubled weights (`card_doubledWeights`), and at
+`u = -1` it is the trace of `-1 ∈ ℂˣ` (`eval₂_neg_one_eq_dim`). -/
+theorem eval₂_character_fst_eq_sum {R : Type*} [CommRing R] {x : RealWeilRepRing}
+    (hx : x ∈ effectiveCone) (u : Rˣ) :
+    eval₂ (Int.castRingHom R) u (character x).1 =
+      ((doubledWeights x).map fun k ↦ ((u ^ k : Rˣ) : R)).sum := by
+  rw [← algebraMap_int_eq, eval₂_eq_smeval, smeval_eq_sum, doubledWeights,
+    Finsupp.toMultiset_apply, ← Multiset.coe_mapAddMonoidHom, ← Multiset.coe_sumAddMonoidHom,
+    ← AddMonoidHom.comp_apply, map_finsuppSum, Finsupp.sum_mapRange_index (by simp)]
+  refine Finsupp.sum_congr fun k _ ↦ ?_
+  rw [map_nsmul, AddMonoidHom.comp_apply, Multiset.coe_mapAddMonoidHom,
+    Multiset.coe_sumAddMonoidHom, Multiset.map_singleton, Multiset.sum_singleton,
+    ← natCast_zsmul, Int.toNat_of_nonneg (coeff_character_fst_nonneg hx k)]
+
 /-- The number of doubled weights of a genuine representation, counted with multiplicity, is its
-dimension. -/
+dimension: the case `u = 1` of `eval₂_character_fst_eq_sum`. -/
 theorem card_doubledWeights {x : RealWeilRepRing} (hx : x ∈ effectiveCone) :
     ((doubledWeights x).card : ℤ) = dim x := by
-  rw [doubledWeights, Finsupp.card_toMultiset, Finsupp.sum_mapRange_index (fun _ ↦ rfl),
-    Nat.cast_finsupp_sum, dim_apply, ← Algebra.algebraMap_self, eval₂_eq_smeval, smeval_eq_sum]
-  refine Finsupp.sum_congr fun k _ ↦ ?_
-  simp [Int.toNat_of_nonneg (coeff_character_fst_nonneg hx k)]
+  rw [dim_apply, ← RingHom.ext_int (Int.castRingHom ℤ) (RingHom.id ℤ),
+    eval₂_character_fst_eq_sum hx]
+  simp
 
 /-- `-1 ∈ ℂˣ ⊂ W_ℝ` acts by a scalar. It acts by `(-1) ^ k` on the line of doubled weight `k`, so
 this says that all doubled weights have the same parity: the weights lie all in `ℤ` or all in
@@ -233,16 +251,14 @@ theorem isNegOneScalar_ind (w : ℤ) : (ind w).IsNegOneScalar := by
   exacts [rfl, h, h.symm, rfl]
 
 /-- On a genuine representation whose doubled weights are all even, `-1 ∈ ℂˣ` acts trivially:
-its trace is the dimension. -/
+its trace is the dimension. This is the case `u = -1` of `eval₂_character_fst_eq_sum`. -/
 theorem eval₂_neg_one_eq_dim {x : RealWeilRepRing} (hx : x ∈ effectiveCone)
     (h : ∀ k ∈ doubledWeights x, Even k) :
     eval₂ (RingHom.id ℤ) (-1) (character x).1 = dim x := by
-  rw [dim_apply, ← Algebra.algebraMap_self, eval₂_eq_smeval, eval₂_eq_smeval, smeval_eq_sum,
-    smeval_eq_sum]
-  refine Finsupp.sum_congr fun k hk ↦ ?_
-  have hk : Even k := h k <| mem_doubledWeights.2 <|
-    (coeff_character_fst_nonneg hx k).lt_of_ne (Ne.symm (Finsupp.mem_support_iff.1 hk))
-  simp [hk.neg_one_zpow]
+  rw [← card_doubledWeights hx, ← RingHom.ext_int (Int.castRingHom ℤ) (RingHom.id ℤ),
+    eval₂_character_fst_eq_sum hx,
+    Multiset.map_congr rfl (g := fun _ ↦ 1) fun k hk ↦ by rw [(h k hk).neg_one_zpow, Units.val_one]]
+  simp
 
 /-! ### Determinant -/
 
@@ -394,6 +410,44 @@ theorem det_eq_det_iff (x y : RealWeilRepRing) :
   rw [det_apply, det_apply, Units.val_inj, ← div_eq_one, div_eq_mul_inv, ← zpow_sub,
     signUnit_zpow_eq_one_iff, Int.even_iff]
   omega
+
+/-! ### Reconstruction from the weights and the determinant -/
+
+/-- Effective parameters with the same determinant and the same doubled weights are equal,
+provided `0` is a doubled weight at most once, or exactly twice with `-1` acting by a scalar, the
+dimension divisible by four and determinant one. None of these provisos can be dropped: `1` and
+`e` have different determinants; `3 · 1` and `1 + 2e` have three zero weights; `2 · 1` and `2e`
+have two in dimension two; `2 · 1 + I₁` and `2e + I₁` have two in dimension four, with `-1` not
+acting by a scalar; and `2 · 1 + I₂` and `2e + I₂` have two in dimension four, with determinant
+`e`. -/
+theorem eq_of_doubledWeights_eq {x y : RealWeilRepRing} (hx : x ∈ effectiveCone)
+    (hy : y ∈ effectiveCone) (hd : det x = det y) (h : doubledWeights x = doubledWeights y)
+    (h0 : (doubledWeights x).count 0 ≤ 1 ∨
+      ((doubledWeights x).count 0 = 2 ∧ x.IsNegOneScalar ∧ 4 ∣ (doubledWeights x).card ∧
+        det x = 1)) :
+    x = y := by
+  -- The weights determine the character on the circle, so only the traces of `j` can differ.
+  have hf := character_fst_eq_of_doubledWeights_eq hx hy h
+  refine character_injective (Prod.ext hf ?_)
+  have hbx := abs_character_snd_le hx
+  have hby := abs_character_snd_le hy
+  have hx0 := count_doubledWeights_of_mem_effectiveCone hx 0
+  have hdim : dim x = dim y := by rw [dim_apply, dim_apply, hf]
+  rw [det_eq_det_iff, hf, hdim] at hd
+  rw [hf] at hbx hx0
+  rw [abs_le] at hbx hby
+  rcases h0 with h0 | ⟨h0, hs, h4, hdx⟩
+  · -- The traces of `j` are congruent mod `4` and differ by at most `2`.
+    omega
+  · -- All weights are even, so `-1` acts trivially and both traces of `j` vanish.
+    have hev : ∀ k ∈ doubledWeights x, Even k := fun k hk ↦
+      Int.even_iff.2 (isNegOneScalar_iff.1 hs k hk 0 (Multiset.count_pos.1 (by omega)))
+    have htr := eval₂_neg_one_eq_dim hx hev
+    have hm := card_doubledWeights hx
+    rw [det_eq_one_iff, hf, hdim] at hdx
+    rw [hf, hdim] at htr
+    rw [hdim] at hm
+    omega
 
 /-! ### The Γ-factor -/
 
@@ -574,5 +628,67 @@ example : dim (ind 11) = 2 ∧ det (ind 11) = 1 ∧ epsilonFactor (ind 11) = 1 :
 -- `I₀ = 1 + e`: its Γ-factor is `Γ_ℝ(s) Γ_ℝ(s + 1) = Γ_ℂ(s)`, and `ε(I₀) = i`.
 example (s : ℂ) : gammaFactor (ind 0) s = Gammaℝ s * Gammaℝ (s + 1) ∧ epsilonFactor (ind 0) = I :=
   ⟨by rw [gammaFactor_ind, Gammaℝ_mul_Gammaℝ_add_one]; simp, by rw [epsilonFactor_ind]; simp⟩
+
+-- Without regularity the weights do not determine the parameter: `3 · 1` and `1 + 2e` have
+-- determinant one and the three doubled weights `0, 0, 0`.
+example : det (3 • 1) = 1 ∧ det (1 + 2 • sign) = 1 ∧
+    doubledWeights (3 • 1) = doubledWeights (1 + 2 • sign) ∧
+    (3 • 1 : RealWeilRepRing) ≠ 1 + 2 • sign := by
+  refine ⟨?_, ?_, ?_, fun h ↦ ?_⟩
+  · rw [AddChar.map_nsmul_eq_pow, det_one, one_pow]
+  · rw [AddChar.map_add_eq_mul, AddChar.map_nsmul_eq_pow, det_one, det_sign, sign_sq, one_mul]
+  · rw [doubledWeights_nsmul 1, doubledWeights_add one_mem_effectiveCone
+      (nsmul_mem sign_mem_effectiveCone 2), doubledWeights_nsmul sign]
+    simp only [doubledWeights_one, doubledWeights_sign]
+    decide
+  · have := congrArg (fun x ↦ (character x).2) h
+    simp only [map_add, map_nsmul, map_one, character_sign, Prod.snd_add, Prod.smul_snd,
+      Prod.snd_one] at this
+    norm_num at this
+
+-- Without `-1` acting by a scalar, two zero weights in dimension four do not determine the
+-- parameter: `2 · 1 + I₁` and `2e + I₁` have determinant one and the doubled weights
+-- `1, 0, 0, -1`.
+example : det (2 • 1 + ind 1) = 1 ∧ det (2 • sign + ind 1) = 1 ∧
+    doubledWeights (2 • 1 + ind 1) = doubledWeights (2 • sign + ind 1) ∧
+    ¬ (2 • 1 + ind 1 : RealWeilRepRing).IsNegOneScalar ∧
+    (2 • 1 + ind 1 : RealWeilRepRing) ≠ 2 • sign + ind 1 := by
+  have h1 : doubledWeights (2 • 1 + ind 1) = {0, 0, 1, -1} := by
+    rw [doubledWeights_add (nsmul_mem one_mem_effectiveCone 2) (ind_mem_effectiveCone 1),
+      doubledWeights_nsmul 1, doubledWeights_one, doubledWeights_ind]
+    decide
+  refine ⟨?_, ?_, ?_, fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [AddChar.map_add_eq_mul, AddChar.map_nsmul_eq_pow, det_one, det_ind_of_odd odd_one,
+      one_pow, one_mul]
+  · rw [AddChar.map_add_eq_mul, AddChar.map_nsmul_eq_pow, det_sign, det_ind_of_odd odd_one,
+      sign_sq, one_mul]
+  · rw [h1, doubledWeights_add (nsmul_mem sign_mem_effectiveCone 2) (ind_mem_effectiveCone 1),
+      doubledWeights_nsmul sign, doubledWeights_sign, doubledWeights_ind]
+    decide
+  · rw [isNegOneScalar_iff, h1] at h
+    exact absurd (h 0 (by decide) 1 (by decide)) (by decide)
+  · have := congrArg (fun x ↦ (character x).2) h
+    simp only [map_add, map_nsmul, map_one, character_sign, character_ind, Prod.snd_add,
+      Prod.smul_snd, Prod.snd_one] at this
+    norm_num at this
+
+-- With determinant `e`, two zero weights do not determine the parameter even when the weight
+-- vector `(1, 0, 0, -1)` is regular: `2 · 1 + I₂` and `2e + I₂` have determinant `e` and the
+-- doubled weights `0, 0, 2, -2`.
+example : det (2 • 1 + ind 2) = sign ∧ det (2 • sign + ind 2) = sign ∧
+    doubledWeights (2 • 1 + ind 2) = doubledWeights (2 • sign + ind 2) ∧
+    (2 • 1 + ind 2 : RealWeilRepRing) ≠ 2 • sign + ind 2 := by
+  refine ⟨?_, ?_, ?_, fun h ↦ ?_⟩
+  · rw [AddChar.map_add_eq_mul, AddChar.map_nsmul_eq_pow, det_one, det_ind_of_even even_two,
+      one_pow, one_mul]
+  · rw [AddChar.map_add_eq_mul, AddChar.map_nsmul_eq_pow, det_sign, det_ind_of_even even_two,
+      sign_sq, one_mul]
+  · rw [doubledWeights_add (nsmul_mem one_mem_effectiveCone 2) (ind_mem_effectiveCone 2),
+      doubledWeights_add (nsmul_mem sign_mem_effectiveCone 2) (ind_mem_effectiveCone 2),
+      doubledWeights_nsmul, doubledWeights_nsmul, doubledWeights_one, doubledWeights_sign]
+  · have := congrArg (fun x ↦ (character x).2) h
+    simp only [map_add, map_nsmul, map_one, character_sign, character_ind, Prod.snd_add,
+      Prod.smul_snd, Prod.snd_one] at this
+    norm_num at this
 
 end TauCeti.ClassFieldTheory.RealWeilRepRing
