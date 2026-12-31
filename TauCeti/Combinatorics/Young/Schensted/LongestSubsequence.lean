@@ -162,7 +162,7 @@ theorem card_perm_descentSet_pair_longest (n p q : ℕ) (S T : Finset ℕ) :
           standardDescentCount (YoungDiagram.ofPartition μ) T := by
   rw [card_filter, sum_perm_longestLength_descentSet n fun p' q' A B =>
     if A = S ∧ B = T ∧ p' = p ∧ q' = q then 1 else 0]
-  rw [← sum_filter]
+  rw [sum_filter]
   refine sum_congr rfl fun μ _ => ?_
   simp only [standardDescentCount_def, card_filter, sum_mul_sum, ite_and, sum_ite_irrel,
     sum_const_zero, sum_ite_eq, mem_filter, mem_univ, true_and]

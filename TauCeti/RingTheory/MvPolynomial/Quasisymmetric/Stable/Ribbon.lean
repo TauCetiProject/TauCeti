@@ -136,6 +136,7 @@ theorem toQuasisymmetricFunction_ribbonSchur {n : ℕ} (α : Composition n) :
   · simp only [hα, and_true, ite_smul, one_smul, zero_smul, sum_ite_eq, mem_univ, ↓reduceIte]
   · simp [hα]
 
+open Finset _root_.DirectSum in
 open Classical in
 /-- **The Hall inner product `⟨s_λ, r_α⟩` counts standard tableaux by descent composition**: for a
 partition `λ` of `n` and a composition `α` of `n`, it is the number of standard Young tableaux of
