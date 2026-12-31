@@ -37,16 +37,17 @@ of their minimum and maximum (`Equiv.swap_min_max`), that an adjacent transposit
 the preimages of at most one pair (`Equiv.swap_trans_symm_apply_lt_iff`), that an equivalence and an
 injective map intertwining two functions transport preimage witnesses
 (`Equiv.exists_eq_and_iff_of_injective`),
-and that an equivalence intertwining two endomaps transports involutivity
-(`Equiv.involutive_iff_of_intertwine`). Inverting both equivalences in a commuting square
-retains its commutativity (`Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm`), and two equivalences
-that agree away from one point are equal (`Equiv.ext_of_forall_ne`), while two that agree away
-from two points exchange their values there (`Equiv.apply_eq_apply_of_forall_ne`). The permutation
-`Equiv.subtypeCongr e f`, glued from an equivalence `e` of two subtypes and an equivalence `f` of
-their complements, acts by `e` on the first subtype and by `f` off it
+that an equivalence intertwining two endomaps transports involutivity
+(`Equiv.involutive_iff_of_intertwine`), and that bijectivity passes along a commuting square whose
+two other sides are equivalences (`Equiv.bijective_iff_of_intertwine`). Inverting both equivalences
+in a commuting square retains its commutativity (`Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm`),
+and two equivalences that agree away from one point are equal (`Equiv.ext_of_forall_ne`), while two
+that agree away from two points exchange their values there (`Equiv.apply_eq_apply_of_forall_ne`).
+The permutation `Equiv.subtypeCongr e f`, glued from an equivalence `e` of two subtypes and an
+equivalence `f` of their complements, acts by `e` on the first subtype and by `f` off it
 (`Equiv.subtypeCongr_apply_of_pos`, `Equiv.subtypeCongr_apply_of_neg`, and their forms
-`Equiv.subtypeCongr_apply_subtype_of_pos`, `Equiv.subtypeCongr_apply_subtype_of_neg` for an
-element given as a member of the subtype).
+`Equiv.subtypeCongr_apply_subtype_of_pos`, `Equiv.subtypeCongr_apply_subtype_of_neg` for an element
+given as a member of the subtype).
 -/
 
 public section
@@ -283,6 +284,13 @@ theorem involutive_iff_of_intertwine {α β : Sort*} (e : α ≃ β) {f : α →
   · intro hf y
     obtain ⟨x, rfl⟩ := e.surjective y
     rw [h, h, hf x]
+
+/-- Of two maps intertwined by equivalences of their sources and of their targets, one is bijective
+if and only if the other is. -/
+theorem bijective_iff_of_intertwine {α β α₀ β₀ : Sort*} (eA : α ≃ α₀) (eB : β ≃ β₀)
+    {f : α → β} {g : α₀ → β₀} (h : ∀ a, g (eA a) = eB (f a)) :
+    Function.Bijective g ↔ Function.Bijective f := by
+  rw [← eA.bijective_comp, show g ∘ eA = eB ∘ f from funext h, eB.comp_bijective]
 
 /-- A commuting square with equivalences on its parallel sides remains commutative after
 inverting both equivalences. The other two maps are arbitrary functions. -/
