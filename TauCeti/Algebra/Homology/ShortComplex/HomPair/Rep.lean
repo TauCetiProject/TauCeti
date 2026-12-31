@@ -167,6 +167,11 @@ noncomputable def homPairShortComplexMap (q : G' →* G)
   have h₃₃ := homWhisker_smul S₃ T₃ S₃' T₃' q a₃ b₃
   let L₂₃ := homWhisker S₂ T₃ S₂' T₃' q a₂ b₃
   have h₂₃ := homWhisker_smul S₂ T₃ S₂' T₃' q a₂ b₃
+  have pair_apply (p : (S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.X₃)) :
+      (L₂₂.prodMap L₃₃) p =
+        (a.hom.τ₂ ≫ p.1 ≫ b.hom.τ₂, a.hom.τ₃ ≫ p.2 ≫ b.hom.τ₃) :=
+    Prod.ext (S₂.homWhisker_apply T₂ S₂' T₂' q a₂ b₂ p.1)
+      (S₃.homWhisker_apply T₃ S₃' T₃' q a₃ b₃ p.2)
   -- Use the three ρ formulas because the product action is opaque here.
   -- The restricted carrier reduces to a hom group or a product,
   -- but rw cannot match these types directly. Apply the formulas by congrArg.
@@ -203,32 +208,48 @@ noncomputable def homPairShortComplexMap (q : G' →* G)
   · refine Rep.hom_ext (DFunLike.ext _ _ fun φ ↦ ?_)
     refine Eq.trans ?_ ((S.homPairShortComplex T).X₁.resMap_comp_hom_apply q
       (S.homPairShortComplex T).f _ φ).symm
+    refine (congrArg (S'.homPairShortComplex T').f.hom
+      (S.homWhisker_apply T S' T' q a b φ)).trans ?_
     refine (S'.homPairShortComplex_f_hom_apply T' (a.hom ≫ φ ≫ b.hom)).trans ?_
+    refine Eq.trans ?_ (pair_apply ((S.homPairShortComplex T).f.hom φ)).symm
     exact (congrArg (fun p : (S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.X₃) ↦
       (a.hom.τ₂ ≫ p.1 ≫ b.hom.τ₂, a.hom.τ₃ ≫ p.2 ≫ b.hom.τ₃))
       (S.homPairShortComplex_f_hom_apply T φ)).symm
-  -- The product map evaluates componentwise by LinearMap.prodMap_apply.
+  -- Evaluate the pair before taking the difference of the two composites.
   · refine Rep.hom_ext (DFunLike.ext _ _ fun p ↦ ?_)
     refine Eq.trans ?_ ((S.homPairShortComplex T).X₂.resMap_comp_hom_apply q
       (S.homPairShortComplex T).g _ p).symm
-    exact S.homPairMap_diff q a b p
+    refine (congrArg (S'.homPairShortComplex T').g.hom (pair_apply p)).trans ?_
+    exact (S.homPairMap_diff q a b p).trans
+      (S₂.homWhisker_apply T₃ S₂' T₃' q a₂ b₃ ((S.homPairShortComplex T).g.hom p)).symm
 
 -- Evaluate before ShortComplex.map_X₁, map_X₂ and map_X₃ simplify the restricted carriers.
 /-- On triples the induced map composes the two morphisms of complexes with the triple. -/
 @[simp↓]
 lemma homPairShortComplexMap_τ₁_hom_apply (φ : S.V ⟶ T.V) :
-    (S.homPairShortComplexMap q a b).τ₁.hom φ = a.hom ≫ φ ≫ b.hom := (rfl)
+    (S.homPairShortComplexMap q a b).τ₁.hom φ = a.hom ≫ φ ≫ b.hom :=
+  S.homWhisker_apply T S' T' q a b φ
 
 /-- On pairs the induced map acts in each degree separately. -/
 @[simp↓]
 lemma homPairShortComplexMap_τ₂_hom_apply (p : (S.V.X₂ ⟶ T.V.X₂) × (S.V.X₃ ⟶ T.V.X₃)) :
     (S.homPairShortComplexMap q a b).τ₂.hom p =
-      (a.hom.τ₂ ≫ p.1 ≫ b.hom.τ₂, a.hom.τ₃ ≫ p.2 ≫ b.hom.τ₃) := (rfl)
+      (a.hom.τ₂ ≫ p.1 ≫ b.hom.τ₂, a.hom.τ₃ ≫ p.2 ≫ b.hom.τ₃) :=
+  Prod.ext
+    (homWhisker_apply ((π₂.mapAction G).obj S) ((π₂.mapAction G).obj T)
+      ((π₂.mapAction G').obj S') ((π₂.mapAction G').obj T') q
+      ((π₂.mapAction G').map a) ((π₂.mapAction G').map b) p.1)
+    (homWhisker_apply ((π₃.mapAction G).obj S) ((π₃.mapAction G).obj T)
+      ((π₃.mapAction G').obj S') ((π₃.mapAction G').obj T') q
+      ((π₃.mapAction G').map a) ((π₃.mapAction G').map b) p.2)
 
 /-- On the difference of composites the induced map uses degrees two and three. -/
 @[simp↓]
 lemma homPairShortComplexMap_τ₃_hom_apply (u : S.V.X₂ ⟶ T.V.X₃) :
-    (S.homPairShortComplexMap q a b).τ₃.hom u = a.hom.τ₂ ≫ u ≫ b.hom.τ₃ := (rfl)
+    (S.homPairShortComplexMap q a b).τ₃.hom u = a.hom.τ₂ ≫ u ≫ b.hom.τ₃ :=
+  homWhisker_apply ((π₂.mapAction G).obj S) ((π₃.mapAction G).obj T)
+    ((π₂.mapAction G').obj S') ((π₃.mapAction G').obj T') q
+    ((π₂.mapAction G').map a) ((π₃.mapAction G').map b) u
 
 /-- Identity maps induce the identity of the sequence of compatible triples. -/
 @[simp]

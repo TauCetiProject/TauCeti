@@ -55,8 +55,6 @@ variable {G H : Type*} [Monoid G] [Monoid H]
   (A B : Action C G) (A' B' : Action C H)
 
 /-- Precompose and postcompose by equivariant maps after restriction along `q`. -/
--- Expose the linear map so that maps built from it evaluate definitionally on morphisms.
-@[expose]
 noncomputable def homWhisker (q : H →* G)
     (i : A' ⟶ (res _ q).obj A) (j : (res _ q).obj B ⟶ B') :
     (A.V ⟶ B.V) →ₗ[ℤ] (A'.V ⟶ B'.V) :=
