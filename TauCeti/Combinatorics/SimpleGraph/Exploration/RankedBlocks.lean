@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.MaxComponentSize
 public import TauCeti.Combinatorics.SimpleGraph.Exploration.Blocks
 import Mathlib.Data.Finset.Sort
+import Mathlib.Order.Prod.Lex.Basic
 
 /-!
 # Ranked blocks of the exploration of a finite graph
@@ -51,24 +52,17 @@ open Finset
 
 namespace SimpleGraph
 
-/-- Total order on pairs of natural numbers sorting by decreasing `b.2 - b.1`, breaking ties by
-increasing `b.1` and then increasing `b.2`. The last tie-breaker is needed for antisymmetry on all
-of `ℕ × ℕ` (e.g. `(2, 1)` vs `(2, 0)`), and is redundant on exploration blocks since `b.1 < b.2`. -/
-private def blockRankLE (b c : ℕ × ℕ) : Prop :=
-  c.2 - c.1 < b.2 - b.1 ∨
-    (b.2 - b.1 = c.2 - c.1 ∧ (b.1 < c.1 ∨ (b.1 = c.1 ∧ b.2 ≤ c.2)))
+/-- Sorting key on pairs of natural numbers: decreasing `b.2 - b.1`, then increasing `b.1`, then
+increasing `b.2`. The last coordinate makes the key injective on all of `ℕ × ℕ`, and is redundant
+on exploration blocks since `b.1 < b.2`. -/
+private def blockRankKey (b : ℕ × ℕ) : ℕᵒᵈ ×ₗ (ℕ ×ₗ ℕ) :=
+  toLex (OrderDual.toDual (b.2 - b.1), toLex b)
 
-private instance : DecidableRel blockRankLE :=
-  fun _ _ ↦ inferInstanceAs (Decidable (_ ∨ _))
+private instance : DecidableRel (InvImage (· ≤ ·) blockRankKey) :=
+  fun _ _ ↦ inferInstanceAs (Decidable (blockRankKey _ ≤ blockRankKey _))
 
-private instance : IsTrans (ℕ × ℕ) blockRankLE :=
-  ⟨fun _ _ _ h₁ h₂ ↦ by unfold blockRankLE at *; omega⟩
-
-private instance : Std.Antisymm blockRankLE :=
-  ⟨fun _ _ h₁ h₂ ↦ by unfold blockRankLE at *; exact Prod.ext (by omega) (by omega)⟩
-
-private instance : Std.Total blockRankLE :=
-  ⟨fun _ _ ↦ by unfold blockRankLE; omega⟩
+private instance : Std.Antisymm (InvImage (· ≤ ·) blockRankKey) :=
+  InvImage.antisymm fun _ _ h ↦ toLex.injective (Prod.mk.inj (toLex.injective h)).2
 
 variable {V : Type*} [Fintype V] [LinearOrder V] (G : SimpleGraph V)
 
@@ -77,7 +71,7 @@ variable {V : Type*} [Fintype V] [LinearOrder V] (G : SimpleGraph V)
 /-- The exploration blocks of `G`, sorted by decreasing length and then increasing starting
 time. -/
 noncomputable def rankedExplorationBlocks : List (ℕ × ℕ) :=
-  G.explorationBlocks.sort blockRankLE
+  G.explorationBlocks.sort (InvImage (· ≤ ·) blockRankKey)
 
 /-- The ranked block list is a permutation of `G.explorationBlocks.toList`. -/
 theorem rankedExplorationBlocks_perm_toList :
@@ -108,14 +102,16 @@ strictly increasing starting time. -/
 theorem pairwise_rankedExplorationBlocks :
     G.rankedExplorationBlocks.Pairwise fun b c ↦
       c.2 - c.1 < b.2 - b.1 ∨ (b.2 - b.1 = c.2 - c.1 ∧ b.1 < c.1) := by
-  have hsort : G.rankedExplorationBlocks.Pairwise blockRankLE := pairwise_sort _ _
+  have hsort : G.rankedExplorationBlocks.Pairwise (InvImage (· ≤ ·) blockRankKey) :=
+    pairwise_sort _ _
   have hmem : ∀ b ∈ G.rankedExplorationBlocks, b.1 < b.2 := fun b hb ↦
     (mem_explorationBlocks.1 (G.mem_rankedExplorationBlocks.1 hb)).1
   refine (hsort.and G.rankedExplorationBlocks_nodup).imp_of_mem fun {b c} hb hc ⟨hbc, hne⟩ ↦ ?_
   have := hmem b hb
   have := hmem c hc
-  unfold blockRankLE at hbc
-  rcases hbc with h | ⟨h₁, h₂ | ⟨h₂, h₃⟩⟩
+  simp only [InvImage, blockRankKey, Prod.Lex.toLex_le_toLex,
+    OrderDual.toDual_lt_toDual, OrderDual.toDual_inj] at hbc
+  rcases hbc with h | ⟨h₁, h₂ | ⟨h₂, -⟩⟩
   · exact Or.inl h
   · exact Or.inr ⟨h₁, h₂⟩
   · exact (hne (Prod.ext h₂ (by omega))).elim
@@ -294,13 +290,6 @@ theorem sum_explorationBlockSize_range {m : ℕ} (hm : #G.explorationBlocks ≤ 
     simp_rw [explorationBlockSize_def]
   rw [← hsub, ← hsum, G.sum_explorationBlocks_sub]
 
-variable {G} in
-/-- The component size of a vertex in an exploration block equals the length of that block. -/
-theorem componentSize_eq_of_mem_explorationBlockVertices {b : ℕ × ℕ}
-    (hb : b ∈ G.explorationBlocks) {v : V} (hv : v ∈ G.explorationBlockVertices b) :
-    G.componentSize v = b.2 - b.1 := by
-  rw [componentSize_def, Nat.card_coe_set_eq, G.ncard_supp_eq_of_mem_explorationBlockVertices hb hv]
-
 /-- Rank zero of the exploration blocks equals the size of the largest connected component,
 including on empty graphs. -/
 theorem explorationBlockSize_zero : G.explorationBlockSize 0 = G.maxComponentSize := by
@@ -314,7 +303,8 @@ theorem explorationBlockSize_zero : G.explorationBlockSize 0 = G.maxComponentSiz
   · have hb : G.explorationBlock 0 ∈ G.explorationBlocks :=
       G.explorationBlock_mem_explorationBlocks_iff.2 hpos
     obtain ⟨v, hv⟩ := G.explorationBlockVertices_nonempty hb
-    rw [explorationBlockSize_def, ← componentSize_eq_of_mem_explorationBlockVertices hb hv]
+    rw [explorationBlockSize_def, ← G.ncard_supp_eq_of_mem_explorationBlockVertices hb hv,
+      ← Nat.card_coe_set_eq, ← componentSize_def]
     exact G.componentSize_le_maxComponentSize v
   · refine maxComponentSize_le_iff.2 fun v ↦ ?_
     obtain ⟨b, ⟨hb, hsupp⟩, -⟩ :=
@@ -322,7 +312,8 @@ theorem explorationBlockSize_zero : G.explorationBlockSize 0 = G.maxComponentSiz
     have hv : v ∈ G.explorationBlockVertices b := by
       rw [← mem_coe, hsupp]
       exact ConnectedComponent.connectedComponentMk_mem
-    rw [componentSize_eq_of_mem_explorationBlockVertices hb hv]
+    rw [componentSize_def, Nat.card_coe_set_eq,
+      G.ncard_supp_eq_of_mem_explorationBlockVertices hb hv]
     rw [← G.image_range_explorationBlock, mem_image] at hb
     obtain ⟨i, -, rfl⟩ := hb
     exact G.antitone_explorationBlockSize (Nat.zero_le i)
