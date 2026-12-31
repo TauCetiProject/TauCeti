@@ -6,23 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.Calculus.Deriv.PositivePart
 import TauCeti.Analysis.Normed.Module.InfDist
-import TauCeti.MeasureTheory.Constructions.HaarToSphere.Inner
 
 /-!
 # Hardy's inequality for the distance to the boundary: explicit checks
 
-Hardy's inequality on an open convex set `Ω` (`TauCeti.hardy_fderiv_infEDist_compl_le`) bounds
-`∫_Ω (|u| / d)^p` by `(p / (p - 1))^p ∫_Ω ‖Du‖^p`, where `d` is the distance to the complement
-of `Ω`. This file evaluates its two sides on one function, and shows why its proof is restricted to
-real functions.
+Hardy's inequality on an open convex set `Ω` (`TauCeti.hardy_fderiv_infEDist_compl_le`) states that
+`∫_Ω (|u| / d)^p ≤ (p / (p - 1))^p ∫_Ω ‖Du‖^p` for `p > 1` and every real `C¹` function `u` that
+vanishes outside `Ω`, where `d` is the distance to the complement of `Ω`. This file evaluates the
+two sides on one function.
+
+The proof of the inequality averages over directions. The averaging constant for `p = 2` is computed
+in `TauCeti.lintegral_toSphere_eNorm_inner_sq`, and
+`TauCeti.eNorm_rpow_mul_lintegral_sphere_lt_lintegral_linearIsometry` shows that the averaging step
+fails for vector-valued functions.
 
 ## An explicit function on an interval
 
@@ -32,15 +34,6 @@ Let `Ω = (0, 1)` and `p = 2`, and let `u(t) = (t - 1/4)³ (3/4 - t)³` for `1/4
 `∫_Ω (|u| / d)² = 1867655 / 968884224 - (729 / 262144) log 2 ≈ 5.194 · 10⁻⁸`,
 `4 ∫_Ω |u'|² = 1 / 394240 ≈ 2.537 · 10⁻⁶`.
 
-## Averaging over directions
-
-The proof of the inequality recovers `‖Du(x)‖^p` from the average of `|Du(x) v|^p` over the unit
-vectors `v`: for a linear functional `L` this average is `‖L‖^p A`, where `A` is the average of
-`|⟪e, v⟫|^p` for any unit vector `e`. In dimension `n` and for `p = 2`, `A = 1 / n`
-(`TauCeti.lintegral_toSphere_eNorm_inner_sq`). For linear maps with values in other normed spaces
-the formula can fail. If `L` is a linear isometry of a space of dimension at least two and `p > 0`,
-then `‖L v‖ = 1` for every unit vector `v`, so the average is `1`, whereas `‖L‖ = 1` and `A < 1`.
-
 ## Main results
 
 * `TauCeti.Examples.HardyConvex.contDiff_testFunction` and
@@ -49,8 +42,6 @@ then `‖L v‖ = 1` for every unit vector `v`, so the average is `1`, whereas `
   `TauCeti.Examples.HardyConvex.four_mul_lintegral_deriv_testFunction_sq`: the values of the two
   sides.
 * `TauCeti.Examples.HardyConvex.lintegral_testFunction_div_infEDist_sq_lt`: their comparison.
-* `TauCeti.Examples.HardyConvex.eNorm_rpow_mul_lintegral_lt_lintegral_linearIsometry`: averaging
-  over directions fails for linear isometries.
 -/
 
 public section
@@ -58,7 +49,7 @@ public section
 noncomputable section
 
 open MeasureTheory Metric Set
-open scoped ENNReal RealInnerProductSpace
+open scoped ENNReal
 
 namespace TauCeti.Examples.HardyConvex
 
@@ -136,12 +127,10 @@ private theorem integral_sq_div_id :
   have hF (t : ℝ) (ht : t ∈ uIcc (1 / 4 : ℝ) (1 / 2)) :
       HasDerivAt F (((t - 1 / 4) ^ 3 * (3 / 4 - t) ^ 3 / t) ^ 2) t := by
     have h0 := (hpos ht).ne'
-    have hp (c : ℝ) (n : ℕ) := (hasDerivAt_pow n t).const_mul c
-    refine ((((((((((((((hasDerivAt_inv h0).const_mul _).fun_sub
-      ((Real.hasDerivAt_log h0).const_mul _)).fun_add ((hasDerivAt_id' t).const_mul _)).fun_sub
-      (hp _ 2)).fun_add (hp _ 3)).fun_sub (hp _ 4)).fun_add (hp _ 5)).fun_sub (hp _ 6)).fun_add
-      (hp _ 7)).fun_sub (hp _ 8)).fun_add (hp _ 9)).fun_sub (hp _ 10)).fun_add
-      (hp _ 11)).congr_deriv ?_
+    have hd : DifferentiableAt ℝ F t := by fun_prop (disch := exact h0)
+    refine hd.hasDerivAt.congr_deriv ?_
+    simp (disch := fun_prop (disch := exact h0)) only [F, deriv_fun_add, deriv_fun_sub,
+      deriv_const_mul_field, deriv_const_mul_id', deriv_inv, Real.deriv_log, deriv_pow_field]
     field_simp
     ring
   have hc : ContinuousOn (fun t : ℝ ↦ ((t - 1 / 4) ^ 3 * (3 / 4 - t) ^ 3 / t) ^ 2)
@@ -190,7 +179,7 @@ theorem lintegral_testFunction_div_infEDist_sq :
     ring
   · have hu : 0 ≤ (t - 1 / 4) ^ 3 * (3 / 4 - t) ^ 3 :=
       mul_nonneg (pow_nonneg (sub_nonneg.2 ht.1) 3) (pow_nonneg (sub_nonneg.2 ht.2) 3)
-    rw [infEDist_compl_Ioo, sub_zero, testFunction_of_mem ht, Real.eNorm_of_nonneg hu,
+    rw [Real.infEDist_compl_Ioo, sub_zero, testFunction_of_mem ht, Real.eNorm_of_nonneg hu,
       ← ENNReal.ofReal_div_of_pos (hpos ht), ← ENNReal.ofReal_pow (div_nonneg hu (hpos ht).le)]
 
 /-- The right side of Hardy's inequality with exponent `2` on the interval `(0, 1)`, for the test
@@ -204,18 +193,13 @@ theorem four_mul_lintegral_deriv_testFunction_sq :
       (fun s : ℝ ↦ 36 * s ^ 2 * (1 / 16 - s ^ 2) ^ 4) (a := 1 / 4) (b := 3 / 4) (1 / 2)
     have he (s : ℝ) : 36 * s ^ 2 * (1 / 16 - s ^ 2) ^ 4 = 9 / 16384 * s ^ 2 - 9 / 256 * s ^ 4 +
         27 / 32 * s ^ 6 - 9 * s ^ 8 + 36 * s ^ 10 := by ring
-    have hc {g : ℝ → ℝ} (hg : Continuous g) (a b : ℝ) : IntervalIntegrable g volume a b :=
-      hg.intervalIntegrable _ _
     calc _ = ∫ t in (1 / 4 : ℝ)..(3 / 4), 36 * (t - 1 / 2) ^ 2 * (1 / 16 - (t - 1 / 2) ^ 2) ^ 4 :=
           intervalIntegral.integral_congr fun t _ ↦ by ring
       _ = 1 / 1576960 := by
           rw [h]
-          simp only [he]
-          rw [intervalIntegral.integral_add (hc (by fun_prop) _ _) (hc (by fun_prop) _ _),
-            intervalIntegral.integral_sub (hc (by fun_prop) _ _) (hc (by fun_prop) _ _),
-            intervalIntegral.integral_add (hc (by fun_prop) _ _) (hc (by fun_prop) _ _),
-            intervalIntegral.integral_sub (hc (by fun_prop) _ _) (hc (by fun_prop) _ _)]
-          simp only [intervalIntegral.integral_const_mul, integral_pow]
+          simp (disch := exact Continuous.intervalIntegrable (by fun_prop) _ _) only [he,
+            intervalIntegral.integral_add, intervalIntegral.integral_sub,
+            intervalIntegral.integral_const_mul, integral_pow]
           norm_num
   rw [setLIntegral_eq_ofReal
     (g := fun t ↦ (3 * ((t - 1 / 4) * (3 / 4 - t)) ^ 2 * (1 - 2 * t)) ^ 2)
@@ -236,24 +220,5 @@ theorem lintegral_testFunction_div_infEDist_sq_lt :
   rw [lintegral_testFunction_div_infEDist_sq, four_mul_lintegral_deriv_testFunction_sq]
   refine (ENNReal.ofReal_lt_ofReal_iff (by norm_num)).2 ?_
   linarith [Real.log_two_gt_d9]
-
-/-! ### Averaging over directions -/
-
-/-- For a linear isometry `L` of a space `E` of dimension at least two, the integral of `‖L v‖^p`
-over the unit sphere is larger than `‖L‖^p` times the integral of `|⟪e, v⟫|^p`, for any unit vector
-`e`. For a linear functional the two are equal (`TauCeti.lintegral_toSphere_eNorm_apply_rpow`). -/
-theorem eNorm_rpow_mul_lintegral_lt_lintegral_linearIsometry {E F : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
-    [SeminormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E} [μ.IsAddHaarMeasure]
-    (hn : 1 < Module.finrank ℝ E) {p : ℝ} (hp : 0 < p) {e : E} (he : ‖e‖ = 1) (L : E →ₗᵢ[ℝ] F) :
-    ‖L.toContinuousLinearMap‖ₑ ^ p *
-        ∫⁻ v : sphere (0 : E) 1, ‖⟪e, (v : E)⟫‖ₑ ^ p ∂μ.toSphere <
-      ∫⁻ v : sphere (0 : E) 1, ‖L v‖ₑ ^ p ∂μ.toSphere := by
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (zero_lt_one.trans hn)
-  have hL : ‖L.toContinuousLinearMap‖ₑ = 1 := by simp [← ofReal_norm, L.norm_toContinuousLinearMap]
-  have hv (v : sphere (0 : E) 1) : ‖L v‖ₑ = 1 := by simp [← ofReal_norm]
-  have he' : ‖e‖ₑ = 1 := by simp [← ofReal_norm, he]
-  simpa [hL, hv, he'] using lintegral_toSphere_eNorm_inner_rpow_lt (μ := μ) hn hp
-    (norm_ne_zero_iff.1 (he.trans_ne one_ne_zero))
 
 end TauCeti.Examples.HardyConvex

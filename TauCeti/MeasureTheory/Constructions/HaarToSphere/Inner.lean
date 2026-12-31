@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 import Mathlib.Analysis.InnerProductSpace.Dual
-import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.InnerProductSpace.UnitVector
@@ -25,6 +24,11 @@ isometries. So it is `‖w‖^p A`, where `A` is its value at any unit vector. I
 `p > 0` and `n ≥ 2`. Averaging over directions in this way recovers the length of a
 vector from its components, and bounds for a function on `E` from bounds along lines.
 
+For a continuous linear functional `L`, this says that `∫_S |L v|^p dσ(v) = ‖L‖^p A`. For linear
+maps with values in other normed spaces the formula can fail. If `L` is a linear isometry, `n ≥ 2`
+and `p > 0`, then `‖L v‖ = 1` for every unit vector `v`, so the integral is `σ(S)`, whereas
+`‖L‖^p A = A < σ(S)`.
+
 ## Main results
 
 * `TauCeti.lintegral_toSphere_eNorm_inner_rpow_congr`: the integral depends only on `‖w‖`.
@@ -34,8 +38,11 @@ vector from its components, and bounds for a function on `E` from bounds along l
   `TauCeti.lintegral_toSphere_eNorm_inner_rpow_ne_top`: it is positive for `w ≠ 0`, and finite for
   `p ≥ 0`.
 * `TauCeti.lintegral_toSphere_eNorm_inner_sq`: for `p = 2` it is `‖w‖² σ(S) / n`.
-* `TauCeti.lintegral_toSphere_eNorm_inner_rpow_lt`: for `p > 0`, `n ≥ 2` and `w ≠ 0` it is less than
-  the bound `‖w‖^p σ(S)` given by the Cauchy–Schwarz inequality.
+* `TauCeti.lintegral_sphere_eNorm_inner_rpow_lt`: for `p > 0`, `n ≥ 2` and `w ≠ 0` it is less than
+  the bound `‖w‖^p σ(S)` given by the Cauchy–Schwarz inequality. This holds for every finite measure
+  `σ` on the sphere that is positive on nonempty open sets.
+* `TauCeti.eNorm_rpow_mul_lintegral_sphere_lt_lintegral_linearIsometry`: the formula for linear
+  functionals fails for linear isometries.
 -/
 
 public section
@@ -148,26 +155,50 @@ theorem lintegral_toSphere_eNorm_inner_sq (w : E) :
   rw [h, ← hsum, ENNReal.div_eq_inv_mul, mul_comm _ (‖w‖ₑ ^ 2), mul_assoc,
     ENNReal.inv_mul_cancel_left (by simpa using hn.ne') (by simp)]
 
-omit [FiniteDimensional ℝ E] in
-/-- In dimension at least two, the integral of `|⟪w, v⟫|^p` over the unit sphere, for `p > 0` and
-`w ≠ 0`, is less than `‖w‖^p` times the area of the sphere. In dimension one the two are equal. -/
-theorem lintegral_toSphere_eNorm_inner_rpow_lt (hn : 1 < Module.finrank ℝ E) (hp : 0 < p) {w : E}
+section FullSupport
+
+variable {σ : Measure (sphere (0 : E) 1)} [IsFiniteMeasure σ] [σ.IsOpenPosMeasure]
+
+omit [FiniteDimensional ℝ E] [BorelSpace E] in
+/-- In dimension at least two, possibly infinite, the integral of `|⟪w, v⟫|^p` over the unit sphere,
+for `p > 0` and `w ≠ 0`, is less than `‖w‖^p` times the measure of the sphere. This holds for every
+finite measure on the sphere that is positive on nonempty open sets, in particular for the surface
+measure of an additive Haar measure. In dimension one the two are equal. -/
+theorem lintegral_sphere_eNorm_inner_rpow_lt (hE : 1 < Module.rank ℝ E) (hp : 0 < p) {w : E}
     (hw : w ≠ 0) :
-    ∫⁻ v : sphere (0 : E) 1, ‖⟪w, (v : E)⟫‖ₑ ^ p ∂μ.toSphere <
-      ‖w‖ₑ ^ p * μ.toSphere univ := by
-  have := Module.finite_of_finrank_pos (zero_lt_one.trans hn)
-  have hc := continuous_eNorm_inner_rpow p w
+    ∫⁻ v, ‖⟪w, (v : E)⟫‖ₑ ^ p ∂σ < ‖w‖ₑ ^ p * σ univ := by
   have hle (v : sphere (0 : E) 1) : ‖⟪w, (v : E)⟫‖ₑ ^ p ≤ ‖w‖ₑ ^ p := by
     have hv : ‖(v : E)‖ₑ = 1 := by simp [← ofReal_norm]
     exact ENNReal.rpow_le_rpow (by simpa [hv] using eNorm_inner_le_eNorm (𝕜 := ℝ) w (v : E)) hp.le
+  have hfin : ∫⁻ _, ‖w‖ₑ ^ p ∂σ ≠ ⊤ := by
+    rw [lintegral_const]
+    exact ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg hp.le eNorm_ne_top) (measure_ne_top _ _)
   -- The integrand vanishes at a unit vector orthogonal to `w`.
-  obtain ⟨e, he, hwe⟩ := exists_norm_eq_one_inner_eq_zero_of_one_lt_rank
-    (by exact_mod_cast Module.lt_rank_of_lt_finrank hn) w
+  obtain ⟨e, he, hwe⟩ := exists_norm_eq_one_inner_eq_zero_of_one_lt_rank hE w
   rw [← lintegral_const]
   refine lintegral_strict_mono_of_ae_le_of_frequently_ae_lt aemeasurable_const
-    (lintegral_toSphere_eNorm_inner_rpow_ne_top hp.le w) (.of_forall hle) fun h ↦ ?_
-  have h' := congrFun ((hc.ae_eq_iff_eq _ continuous_const).1 (h.mono fun _ ↦ not_not.1))
-    ⟨e, by simpa using he⟩
+    (ne_top_of_le_ne_top hfin (lintegral_mono hle)) (.of_forall hle) fun h ↦ ?_
+  have h' := congrFun (((continuous_eNorm_inner_rpow p w).ae_eq_iff_eq _ continuous_const).1
+    (h.mono fun _ ↦ not_not.1)) ⟨e, by simpa using he⟩
   exact (ENNReal.rpow_pos (eNorm_pos.2 hw) eNorm_ne_top).ne (by simpa [hwe, hp] using h')
+
+omit [FiniteDimensional ℝ E] [BorelSpace E] in
+/-- For `p > 0` and a linear isometry `L` of a space `E` of dimension at least two, the integral of
+`‖L v‖^p` over the unit sphere is larger than `‖L‖^p` times the integral of `|⟪e, v⟫|^p`, for any
+unit vector `e`. This holds for every finite measure on the sphere that is positive on nonempty open
+sets. For a linear functional and the surface measure of an additive Haar measure, the two are equal
+(`TauCeti.lintegral_toSphere_eNorm_apply_rpow`). -/
+theorem eNorm_rpow_mul_lintegral_sphere_lt_lintegral_linearIsometry {F : Type*}
+    [SeminormedAddCommGroup F] [NormedSpace ℝ F] (hE : 1 < Module.rank ℝ E) (hp : 0 < p)
+    (he : ‖e‖ = 1) (L : E →ₗᵢ[ℝ] F) :
+    ‖L.toContinuousLinearMap‖ₑ ^ p * ∫⁻ v, ‖⟪e, (v : E)⟫‖ₑ ^ p ∂σ < ∫⁻ v, ‖L v‖ₑ ^ p ∂σ := by
+  have : Nontrivial E := rank_pos_iff_nontrivial.1 (zero_lt_one.trans hE)
+  have hL : ‖L.toContinuousLinearMap‖ₑ = 1 := by simp [← ofReal_norm, L.norm_toContinuousLinearMap]
+  have hv (v : sphere (0 : E) 1) : ‖L v‖ₑ = 1 := by simp [← ofReal_norm]
+  have he' : ‖e‖ₑ = 1 := by simp [← ofReal_norm, he]
+  simpa [hL, hv, he'] using lintegral_sphere_eNorm_inner_rpow_lt (σ := σ) hE hp
+    (norm_ne_zero_iff.1 (he.trans_ne one_ne_zero))
+
+end FullSupport
 
 end TauCeti
