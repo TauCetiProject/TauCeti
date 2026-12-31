@@ -275,7 +275,7 @@ theorem kloostermanOddCompletedLFunction_one : kloostermanOddCompletedLFunction 
 theorem kloostermanEvenCompletedLFunction_two : kloostermanEvenCompletedLFunction 2 = 1 := by
   funext s
   rw [kloostermanEvenCompletedLFunction_def,
-    kloostermanEvenConductor_eq_one_of_le_four (by norm_num),
+    kloostermanEvenConductor_eq_one_of_lt_six (by norm_num),
     kloostermanMiddleDim_two,
     kloostermanEvenLFunction_two]
   simp
@@ -284,7 +284,8 @@ theorem kloostermanEvenCompletedLFunction_two : kloostermanEvenCompletedLFunctio
 @[simp]
 theorem kloostermanEvenCompletedLFunction_four : kloostermanEvenCompletedLFunction 4 = 1 := by
   funext s
-  rw [kloostermanEvenCompletedLFunction_def, kloostermanEvenConductor_eq_one_of_le_four le_rfl,
+  rw [kloostermanEvenCompletedLFunction_def,
+    kloostermanEvenConductor_eq_one_of_lt_six (by norm_num),
     kloostermanMiddleDim_four,
     kloostermanEvenLFunction_four]
   simp

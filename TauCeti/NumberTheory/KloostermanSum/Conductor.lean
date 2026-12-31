@@ -70,8 +70,8 @@ of `9` is `3`, and the even conductor at `k = 6` is `3`.
 * `TauCeti.kloostermanEvenConductor_eq_prod_prod_primeFactors`: the even conductor is the
   product, over the even `j ≤ k`, of the odd primes dividing `j`.
 * `TauCeti.kloostermanOddConductor_one`, `TauCeti.kloostermanOddConductor_three`,
-  `TauCeti.kloostermanEvenConductor_eq_one_of_le_four`: `N_1 = 1`, `N_3 = 3`, and `N'_k = 1` for
-  `k ≤ 4`.
+  `TauCeti.kloostermanEvenConductor_eq_one_of_lt_six`: `N_1 = 1`, `N_3 = 3`, and `N'_k = 1` for
+  `k < 6`.
 * `TauCeti.kloostermanMiddleDim_of_four_dvd`, `TauCeti.kloostermanMiddleDim_of_not_four_dvd`,
   `TauCeti.kloostermanMiddleDim_of_odd`: the dimension is `(k - 1)/2 - 1` if `4 ∣ k` and
   `(k - 1)/2` otherwise, in particular for odd `k`; `d_2 = d_4 = 0`
@@ -364,9 +364,9 @@ theorem kloostermanOddConductor_three : kloostermanOddConductor 3 = 3 := by
   rw [kloostermanOddConductor_def, show (range 4).filter (fun p ↦ p.Prime ∧ p ≠ 2) = {3} by
     decide, prod_singleton, hΘ, pow_one]
 
-/-- The odd part of the even conductor is trivial for `k ≤ 4`: `⌊k/(2p)⌋ = 0` for every odd
-prime `p`. -/
-theorem kloostermanEvenConductor_eq_one_of_le_four (hk : k ≤ 4) :
+/-- The odd part of the even conductor is trivial for `k < 6`: `⌊k/(2p)⌋ = 0` for every odd
+prime `p`. The bound is sharp: `N'_6 = 3`. -/
+theorem kloostermanEvenConductor_eq_one_of_lt_six (hk : k < 6) :
     kloostermanEvenConductor k = 1 := by
   rw [kloostermanEvenConductor_def]
   refine prod_eq_one fun p hp ↦ ?_
