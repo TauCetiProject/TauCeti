@@ -8,7 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import TauCeti.Probability.Gibbs.Potential.Coding.Contrast
 public import TauCeti.Probability.Gibbs.Potential.SingleSite.RelativeEntropy
-import TauCeti.Algebra.Order.BigOperators.Expect
+import TauCeti.Algebra.Order.BigOperators.Sum.FiniteSet
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Support
 import TauCeti.Probability.Gibbs.Potential.Coding.Frequency

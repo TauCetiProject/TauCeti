@@ -9,6 +9,7 @@ public import TauCeti.Probability.Gibbs.Potential.APriori
 public import TauCeti.Probability.Gibbs.Potential.NearestNeighbour
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Bind
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.Measure.Measurability
 
 /-!
@@ -461,14 +462,9 @@ theorem pow_card_mul_pi_le_gibbsDistributionWith_image {κ : Type*} [Fintype κ]
   refine le_trans ?_ h
   gcongr
   refine le_of_eq_of_le ?_ (Measure.le_map_apply measurable_updateFinset.aemeasurable _)
-  have hemb : MeasurableEmbedding (fun (x : Λ → E) i ↦ x (e i)) := by
-    let f := MeasurableEquiv.piCongrLeft (fun _ : Λ ↦ E) e
-    have heq : ⇑f.symm = fun x i ↦ x (e i) := by
-      funext x i
-      exact (MeasurableEquiv.piCongrLeft_apply_apply (β := fun _ ↦ E) e (f.symm x) i).symm.trans
-        (congrFun (f.apply_symm_apply x) (e i))
-    rw [← heq]
-    exact f.symm.measurableEmbedding
+  have hemb : MeasurableEmbedding (fun (x : Λ → E) i ↦ x (e i)) :=
+    MeasurableEquiv.coe_arrowCongr'_symm_refl (β := E) e ▸
+      (MeasurableEquiv.arrowCongr' e.symm (.refl E)).measurableEmbedding
   rw [← (TauCeti.measurePreserving_pi_comp_equiv (fun _ : Λ ↦ ρ) e).measure_preimage_emb hemb A]
   congr 1
   ext ζ
