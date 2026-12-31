@@ -107,6 +107,11 @@ theorem length_inorder (t : BinaryTree α) : t.inorder.length = t.numNodes := by
   | nil => simp
   | node a l r hl hr => simp [hl, hr, Nat.add_assoc]
 
+/-- Only the empty tree has no vertices. -/
+@[simp]
+theorem numNodes_eq_zero_iff {t : BinaryTree α} : t.numNodes = 0 ↔ t = nil := by
+  rw [← length_inorder, List.length_eq_zero_iff, inorder_eq_nil_iff]
+
 /-- Relabeling a tree relabels its symmetric order. -/
 @[simp]
 theorem inorder_map (f : α → β) (t : BinaryTree α) : (t.map f).inorder = t.inorder.map f := by
@@ -149,6 +154,17 @@ theorem numLeftChildren_map (f : α → β) (t : BinaryTree α) :
   induction t with
   | nil => simp [map]
   | node a l r hl hr => cases l <;> simp_all [map]
+
+/-- A tree has more than one vertex exactly when its root has a child. -/
+theorem one_lt_numNodes_iff {t : BinaryTree α} :
+    1 < t.numNodes ↔ t.left ≠ nil ∨ t.right ≠ nil := by
+  rcases t with _ | ⟨_, _ | _, _ | _⟩ <;> grind [numNodes, left, right]
+
+/-- If the root of a tree has a right child whenever it has a left child, then the tree has more
+than one vertex exactly when its root has a right child. -/
+theorem one_lt_numNodes_iff_right_ne_nil {t : BinaryTree α} (h : t.right = nil → t.left = nil) :
+    1 < t.numNodes ↔ t.right ≠ nil :=
+  one_lt_numNodes_iff.trans (or_iff_right_of_imp (mt h))
 
 -- `left_map` and `right_map` are not simp lemmas: Mathlib tags the definitions `BinaryTree.left`
 -- and `BinaryTree.right` with `@[simp]`, so `simp` unfolds the left-hand sides before they apply.

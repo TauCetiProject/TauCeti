@@ -40,15 +40,18 @@ namespace TauCeti.Examples.LevyStrongMarkov
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
 
--- The Markov property at a fixed time `s` is the case of the constant stopping time `s`.
-example {X : ℝ≥0 → Ω → ℝ} (hX : IsLevyProcessInLaw X P) (hrc : ∀ ω, IsRightContinuous (X · ω))
-    (hℱ : StronglyAdapted ℱ X)
+-- The Markov property at a fixed time `s` is the case of the constant stopping time `s`. The
+-- hypotheses `hXm` and `hrc` are those of `strongMarkov`. At a fixed time the conclusion holds
+-- without them, by `IsLevyProcessInLaw.shift`, `IsLevyProcessInLaw.hasLaw_shift` and
+-- `Adapted.indep_comap_shift_sub`.
+example {X : ℝ≥0 → Ω → ℝ} (hX : IsLevyProcessInLaw X P) (hXm : Measurable (Function.uncurry X))
+    (hrc : ∀ᵐ ω ∂P, IsRightContinuous (X · ω)) (hℱ : StronglyAdapted ℱ X)
     (hindep : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → Indep (.comap (X t - X s) inferInstance) (ℱ s) P)
     (s : ℝ≥0) :
     IsLevyProcessInLaw (fun t ω ↦ X (s + t) ω - X s ω) P ∧
       P.map (fun ω t ↦ X (s + t) ω - X s ω) = P.map (fun ω t ↦ X t ω) ∧
       Indep (.comap (fun ω t ↦ X (s + t) ω - X s ω) inferInstance) (ℱ s) P := by
-  have h := hX.strongMarkov hrc hℱ hindep (isStoppingTime_const ℱ s)
+  have h := hX.strongMarkov hXm hrc hℱ hindep (isStoppingTime_const ℱ s)
     (ae_of_all _ fun _ ↦ WithTop.coe_ne_top)
   rw [IsStoppingTime.measurableSpace_const] at h
   simpa only [WithTop.untopD_coe] using h

@@ -34,7 +34,7 @@ basepoints. This condition alone does not pass to the new diagram: a nonnegative
 index `-1` of the old diagram, together with one crescent, is a nonzero nonnegative domain of Maslov
 index zero of the new one. So this file assumes the stronger condition that the zero domain is the
 only nonnegative domain of nonpositive Maslov index between two generators avoiding the
-basepoints. It holds in a weakly admissible nice diagram
+basepoints. It holds in a nice diagram
 (`TauCeti.HeegaardRegionSystem.IsNice.eq_zero_of_maslovIndex_nonpos`) and in the genus-one diagram
 of a lens space
 (`TauCeti.HeegaardRegionSystem.eq_zero_of_isDomainBetween_of_maslovIndex_nonpos_lensSpace`), and

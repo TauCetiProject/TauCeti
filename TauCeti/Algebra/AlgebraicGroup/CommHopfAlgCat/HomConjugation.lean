@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
-import TauCeti.Algebra.AlgebraicGroup.BaseChange.PointConjugation
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.Point.Conjugation
 
 /-!
 # Conjugation on affine group homomorphisms
@@ -17,7 +17,7 @@ import TauCeti.Algebra.AlgebraicGroup.BaseChange.PointConjugation
 The ground-ring points of an affine group act on algebraic homomorphisms into it by
 postcomposition with inner automorphisms. In Hopf coordinates these homomorphisms are arrows
 out of the coordinate algebra of the target. Composition with a group homomorphism is equivariant
-relative to its map on points.
+relative to its map on points, and central points act trivially.
 -/
 
 public section
@@ -89,6 +89,13 @@ theorem Hom.comp_smul (f : K ⟶ H)
     (K.innerConjugationIso p).hom ≫ f ≫ h) hmap).trans
       (f.innerConjugationIso_hom_comp_assoc g h) |>.symm
 
+/-- Conjugation of an algebraic homomorphism by a point of its target commutes with restriction
+along a homomorphism to its source. -/
+theorem Hom.smul_comp {M : CommHopfAlgCat.{u} R}
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) (h : H ⟶ L) (f : L ⟶ M) :
+    (g • h) ≫ f = g • (h ≫ f) := by
+  rw [smul_hom_def, smul_hom_def, Category.assoc]
+
 /-- A ground-ring point stabilizes an algebraic homomorphism exactly when its extension to the
 coordinate algebra of the source commutes with the image of the universal point. -/
 theorem Hom.mem_stabilizer_iff_commute_universal (h : H ⟶ L)
@@ -141,6 +148,14 @@ theorem smul_hom_of_isCocomm [Coalgebra.IsCocomm R H]
     g • h = h :=
   MulAction.mem_stabilizer_iff.mp <| (h.mem_stabilizer_iff g).mpr
     fun A s ↦ Commute.all (HopfAlgebra.extendPoint H A g) (BialgHom.mapDomain h.hom s)
+
+/-- **Central points act trivially by conjugation** on the homomorphisms into their group. -/
+theorem _root_.TauCeti.HopfAlgebra.IsCentralPoint.smul_hom
+    {g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)}
+    (hg : HopfAlgebra.IsCentralPoint g) (h : H ⟶ L) : g • h = h :=
+  MulAction.mem_stabilizer_iff.mp <| (h.mem_stabilizer_iff g).mpr fun A s ↦ by
+    rw [HopfAlgebra.extendPoint_apply, ← AlgHom.mapValue_apply]
+    exact hg.commute_mapValue (Algebra.ofId R A) (BialgHom.mapDomain h.hom s)
 
 end CommHopfAlgCat
 
