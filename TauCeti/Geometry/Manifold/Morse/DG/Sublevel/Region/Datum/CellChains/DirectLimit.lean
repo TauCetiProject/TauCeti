@@ -249,7 +249,7 @@ theorem toDirectLimitHomology_app_eq_zero_iff {n : ℕ}
     (y : ((D n).complexFunctor.obj 𝓕).homology q) :
     (toDirectLimitHomology Γ h j q n).app 𝓕 y = 0 ↔ ∃ m, ∃ hnm : n ≤ m,
       ((directHomologySequence Γ h j q).map (homOfLE hnm)).app 𝓕 y = 0 :=
-  TauCeti.ModuleCat.isColimit_eq_zero_iff
+  TauCeti.ModuleCat.isColimit_eq_zero_iff_of_isDirectedOrder
     (isColimitOfPreserves ((evaluation _ _).obj 𝓕)
       (colimit.isColimit (directHomologySequence.{uM} Γ h j q))) y
 

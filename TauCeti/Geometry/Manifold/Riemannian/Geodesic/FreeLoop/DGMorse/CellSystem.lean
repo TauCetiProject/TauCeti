@@ -65,8 +65,6 @@ for DG Morse systems in
 
 * `TauCeti.Manifold.FreeLoopDGMorseCellSystem`: DG Morse data with cell chains on the finite
   approximations of a component of the free loop space.
-* `TauCeti.Manifold.FreeLoopDGMorseCellSystem.transition`: the direct maps between the DG Morse
-  homologies of consecutive finite approximations.
 * `TauCeti.Manifold.FreeLoopDGMorseCellSystem.homologyFunctor`: the DG Morse homology of the free
   loop space, as a functor of the DG local system.
 * `TauCeti.Manifold.FreeLoopDGMorseCellSystem.toHomology`: the map to it from the DG Morse homology
@@ -135,22 +133,15 @@ variable {hr : ∀ q : M, IsNormalDomain I M q (ball 0 r)} {c : ℝ} {hc : √(2
 /-! ### The DG Morse homology -/
 
 open scoped Classical in
-/-- **The direct map between consecutive stages** in DG Morse homology, natural in the DG local
-system: the direct map in homology, for the cell chains of the system, of the map repeating the base
-vertex, along the constant homotopy of the broken geodesic maps. The DG Morse complexes are graded
-cohomologically, so that their homology in degree `p` is their cohomology in degree `-p`. -/
-abbrev transition (p : ℤ) (n : ℕ) :
-    (S.datum n).complexFunctor.{uM} ⋙ HomologicalComplex.homologyFunctor _ _ (-p) ⟶
-      (S.datum (n + 1)).complexFunctor.{uM} ⋙ HomologicalComplex.homologyFunctor _ _ (-p) :=
-  (S.cellChains n).directHomologyMap (S.cellChains (n + 1)) (S.isSublevelRegion (n + 1))
-    (.ofHomotopy _ (repeatFirstVertexHomotopy hr hc n (pathComponent γ₀))) (-p)
-
-open scoped Classical in
 /-- **The DG Morse homology of the free loop space** in degree `p` over the component of `γ₀`, with
 coefficients in any commutative ring, as a functor of the DG local system on `(𝓛M, γ₀)`: the direct
 limit, over the number of vertices, of the DG Morse homologies of the finite approximations along
-the direct maps `transition`. Its universal property, its elements and its invariance under
-quasi-isomorphisms are those of `TauCeti.DGMorseRegionDatum.CellChains.directLimitHomology`. -/
+the direct maps in homology (`TauCeti.DGMorseRegionDatum.CellChains.directHomologyMap`), for the
+cell chains of the system, of the maps repeating the base vertex, along the constant homotopies of
+the broken geodesic maps. The DG Morse complexes are graded cohomologically, so that their homology
+in degree `p` is their cohomology in degree `-p`. The universal property, the elements and the
+invariance under quasi-isomorphisms are those of
+`TauCeti.DGMorseRegionDatum.CellChains.directLimitHomology`. -/
 abbrev homologyFunctor (p : ℤ) :
     DGLocalSystem.{uM} (MooreFreeLoopSpace M) γ₀ k ⥤ ModuleCat.{uM} k :=
   directLimitHomology S.cellChains S.isSublevelRegion
@@ -158,18 +149,13 @@ abbrev homologyFunctor (p : ℤ) :
 
 open scoped Classical in
 /-- **The map from a finite approximation**: the natural map from the DG Morse homology of the
-region with `n + 1` vertices to the DG Morse homology of the free loop space. -/
+region with `n + 1` vertices to the DG Morse homology of the free loop space. These maps are
+compatible with the direct maps by
+`TauCeti.DGMorseRegionDatum.CellChains.directHomologyMap_comp_toDirectLimitHomology`. -/
 abbrev toHomology (n : ℕ) (p : ℤ) :
     (S.datum n).complexFunctor.{uM} ⋙ HomologicalComplex.homologyFunctor _ _ (-p) ⟶
       S.homologyFunctor p :=
   toDirectLimitHomology S.cellChains S.isSublevelRegion _ (-p) n
-
-open scoped Classical in
-/-- The maps from the finite approximations are compatible with the direct maps. -/
-@[reassoc (attr := simp)]
-theorem transition_comp_toHomology (n : ℕ) (p : ℤ) :
-    S.transition.{uM} p n ≫ S.toHomology (n + 1) p = S.toHomology n p :=
-  directHomologyMap_comp_toDirectLimitHomology ..
 
 open scoped Classical in
 /-- **The DG Morse homology of the free loop space does not depend on the choices**, over every

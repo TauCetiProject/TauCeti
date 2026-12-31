@@ -250,9 +250,9 @@ system. -/
 theorem directSystem_homologyFunctor_map_comp_toHomology {n m : ℕ} (h : n ≤ m) (p : ℤ)
     (𝓕 : DGLocalSystem.{uM} (MooreFreeLoopSpace M) γ₀ k) :
     (S.directSystem.homologyFunctor 𝓕.isDGRightModule (-p)).map (homOfLE h) ≫
-        (S.toHomology m p).app 𝓕 = (S.toHomology n p).app 𝓕 := by
-  rw [toHomology_app, toHomology_app]
-  exact colimit.w (S.directSystem.homologyFunctor 𝓕.isDGRightModule (-p)) (homOfLE h)
+        (S.toHomology m p).app 𝓕 = (S.toHomology n p).app 𝓕 :=
+  DGMorseRegionDatum.directSystem_homologyFunctor_map_comp_toDirectSystemLimit_app S.directMapDatum
+    (-p) h 𝓕
 
 open scoped Classical in
 /-- The maps from the finite approximations are compatible with the direct maps along the maps
@@ -282,19 +282,13 @@ variable {p : ℤ} {𝓕 : DGLocalSystem.{uM} (MooreFreeLoopSpace M) γ₀ k}
 open scoped Classical in
 /-- **The universal property of the DG Morse homology of the free loop space**: maps to a module
 `N` from the homologies of the DG Morse complexes of the finite approximations, compatible with the
-direct maps, induce a map from the DG Morse homology to `N`. -/
+direct maps, induce a map from the DG Morse homology to `N`. It is
+`TauCeti.DGMorseRegionDatum.directSystemLimitDescApp` for the direct map data of `S`. -/
 def desc {N : ModuleCat.{uM} k} (f : ∀ n, ((S.datum n).complexFunctor.obj 𝓕).homology (-p) ⟶ N)
     (hf : ∀ n,
       HomologicalComplex.homologyMap ((S.directMapDatum n).hom.app 𝓕) (-p) ≫ f (n + 1) = f n) :
     (S.homologyFunctor p).obj 𝓕 ⟶ N :=
-  colimit.desc (S.directSystem.homologyFunctor 𝓕.isDGRightModule (-p))
-    { pt := N
-      ι := NatTrans.ofSequence f fun n ↦ by
-        have h := hf n
-        rw [← DGMorseRegionDatum.directSystem_homologyFunctor_map_le_succ] at h
-        -- `h` is the naturality square at `n`, with the homologies of the DG Morse complexes of
-        -- `S.datum n` written as the objects of the direct system, which they are by definition.
-        exact h.trans (Category.comp_id _).symm }
+  DGMorseRegionDatum.directSystemLimitDescApp f hf
 
 open scoped Classical in
 /-- The map induced by compatible maps out of the homologies of the finite approximations restricts
@@ -304,19 +298,15 @@ theorem toHomology_desc {N : ModuleCat.{uM} k}
     (f : ∀ n, ((S.datum n).complexFunctor.obj 𝓕).homology (-p) ⟶ N)
     (hf : ∀ n,
       HomologicalComplex.homologyMap ((S.directMapDatum n).hom.app 𝓕) (-p) ≫ f (n + 1) = f n)
-    (n : ℕ) : (S.toHomology n p).app 𝓕 ≫ S.desc f hf = f n := by
-  rw [toHomology_app]
-  -- `desc` unfolds to `colimit.desc` of the cocone whose maps are the `f n`.
-  exact colimit.ι_desc _ n
+    (n : ℕ) : (S.toHomology n p).app 𝓕 ≫ S.desc f hf = f n :=
+  DGMorseRegionDatum.toDirectSystemLimit_app_descApp f hf n
 
+open scoped Classical in
 /-- **Maps out of the DG Morse homology of the free loop space are determined by the finite
 approximations**: two maps agree if they agree after every map `toHomology n p`. -/
 theorem hom_ext {N : ModuleCat.{uM} k} {g h : (S.homologyFunctor p).obj 𝓕 ⟶ N}
-    (H : ∀ n, (S.toHomology n p).app 𝓕 ≫ g = (S.toHomology n p).app 𝓕 ≫ h) : g = h := by
-  simp_rw [toHomology_app] at H
-  -- `H` is the hypothesis of `colimit.hom_ext`, up to unfolding `homologyFunctor` to the direct
-  -- limit.
-  exact colimit.hom_ext H
+    (H : ∀ n, (S.toHomology n p).app 𝓕 ≫ g = (S.toHomology n p).app 𝓕 ≫ h) : g = h :=
+  DGMorseRegionDatum.directSystemLimit_obj_hom_ext (T := S.directMapDatum) H
 
 open scoped Classical in
 /-- **A class of a finite approximation vanishes in the DG Morse homology of the free loop space**
@@ -327,7 +317,7 @@ theorem toHomology_app_eq_zero_iff {n : ℕ} (y : ((S.datum n).complexFunctor.ob
   rw [toHomology_app]
   -- The homology of the DG Morse complex of `S.datum n` is the object of the direct system at `n`
   -- by definition.
-  exact TauCeti.ModuleCat.isColimit_eq_zero_iff
+  exact TauCeti.ModuleCat.isColimit_eq_zero_iff_of_isDirectedOrder
     (colimit.isColimit (S.directSystem.homologyFunctor 𝓕.isDGRightModule (-p))) y
 
 end DirectLimit
