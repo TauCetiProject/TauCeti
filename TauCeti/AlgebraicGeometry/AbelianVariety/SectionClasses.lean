@@ -111,7 +111,7 @@ theorem exists_mapHom_eq_sub_of_sectionClass_eq (φ : B ⟶ A) [Etale (Hom.toSch
   -- Regard points of `A` as morphisms from the unit object of the category of schemes over `k`.
   let e : 𝟙_ (Over (Spec (.of k))) ≅ Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k k))) :=
     Over.isoMk (Iso.refl _) ((Category.id_comp _).trans (Spec.map_algebraMap_self k))
-  have he (S : A.Points k) : (e.hom ≫ S.toMul).left = S.toMul.left := Category.id_comp _
+  have he (S : A.Points k) : (e.hom ≫ S.toMul).left = S.toMul.left := by simp [e]
   obtain ⟨R, hR⟩ := FiniteEtaleScheme.exists_comp_eq_inv_mul_of_sectionClass_eq hx hy
     (Hom.toOverHom φ) (P := e.hom ≫ P.toMul) (Q := e.hom ≫ Q.toMul)
     (by simpa only [he, sectionClass_def] using h)
@@ -181,6 +181,8 @@ theorem eq_of_sectionClass_eq_of_universallyInjective {X : Scheme.{u}} [CompactS
     .ofMul <| Over.homMk (c ≫ f) <| by
       rw [Category.assoc, hf, hc]
       exact (Spec.map_algebraMap_self k).symm
+  have hPleft (c : Spec (.of k) ⟶ X) (hc : c ≫ p = 𝟙 _) : (P c hc).toMul.left = c ≫ f := by
+    simp [P]
   -- Choose the geometric point `0` of `A`.
   let x₀ := Limits.pullbackSection A.toOver.hom (Spec.algebraMap k K)
     (Spec.algebraMap k K ≫ A.zeroSection)
@@ -188,9 +190,10 @@ theorem eq_of_sectionClass_eq_of_universallyInjective {X : Scheme.{u}} [CompactS
   have h' := congrArg (FiniteEtaleScheme.SectionClasses.map (w := x₀) rfl rfl f hf) h
   rw [FiniteEtaleScheme.SectionClasses.map_sectionClass,
     FiniteEtaleScheme.SectionClasses.map_sectionClass] at h'
-  have hP : P a ha = P b hb := sectionClass_injective (x := x₀) rfl rfl hA h'
+  have hP : P a ha = P b hb := sectionClass_injective (x := x₀) rfl rfl hA <| by
+    simpa only [sectionClass_def, hPleft] using h'
   -- A universally injective morphism is injective on field-valued points.
   have hinj := (tfae_universallyInjective f).out 1 2
-  exact hinj.1 ‹_› k congr(($hP).toMul.left)
+  exact hinj.1 ‹_› k <| by simpa only [hPleft] using congr(($hP).toMul.left)
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
