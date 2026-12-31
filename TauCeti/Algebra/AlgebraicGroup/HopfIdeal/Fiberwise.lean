@@ -26,8 +26,8 @@ augmentation ideal of the fibre `N_p`, so it vanishes, and `I = 0` by Nakayama's
 
 Triviality of a fibre passes to larger residue fields, so over a local domain of dimension at most
 one, for example a discrete valuation ring, it is enough to look at the generic fibre and at the
-special fibre. If `N` is finite over a local ring, then `I` is a finite module over the base, and the
-special fibre is enough.
+special fibre. If `N` is finite over a local ring, then `I` is a finite module over the base, and
+the special fibre is enough.
 
 ## Main results
 
