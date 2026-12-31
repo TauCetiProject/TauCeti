@@ -53,10 +53,7 @@ noncomputable def yonedaAddCommGrp : CommGrp C ⥤ Sheaf J AddCommGrpCat.{v} :=
   ObjectProperty.lift _
     { obj G :=
         { obj T := AddCommGrpCat.of (Additive (T.unop ⟶ G.X))
-          map t := AddCommGrpCat.ofHom
-            { toFun x := .ofMul (t.unop ≫ x.toMul)
-              map_zero' := Additive.toMul.injective (MonObj.comp_one t.unop)
-              map_add' x y := Additive.toMul.injective (MonObj.comp_mul t.unop x.toMul y.toMul) }
+          map t := AddCommGrpCat.ofHom (pointsPrecomp G t.unop)
           map_id _ := AddCommGrpCat.ext fun _ ↦ Additive.toMul.injective (by simp)
           map_comp _ _ := AddCommGrpCat.ext fun _ ↦ Additive.toMul.injective (by simp) }
       map φ :=
@@ -69,9 +66,11 @@ noncomputable def yonedaAddCommGrp : CommGrp C ⥤ Sheaf J AddCommGrpCat.{v} :=
       rw [isSheaf_iff_isSheaf_of_type]
       -- Forgetting the group structure leaves the representable presheaf `T ↦ (T ⟶ G)`, up to
       -- `Additive`, which is a sheaf as `J` is subcanonical.
-      exact Presieve.isSheaf_iso J
-        (NatIso.ofComponents (fun _ ↦ Additive.toMul.toIso) fun _ ↦ rfl :
-          _ ≅ CategoryTheory.yoneda.obj G.X).symm (Subcanonical.isSheaf_of_isRepresentable _)
+      refine Presieve.isSheaf_iso J ?_
+        (Subcanonical.isSheaf_of_isRepresentable (CategoryTheory.yoneda.obj G.X))
+      refine NatIso.ofComponents (fun _ ↦ Additive.ofMul.toIso) fun f ↦ ?_
+      ext x
+      exact (pointsPrecomp_apply f.unop (.ofMul x)).symm
 
 variable {J}
 
@@ -87,7 +86,7 @@ lemma toMul_yonedaAddCommGrpObjEquiv_map (G : CommGrp C) {T T' : Cᵒᵖ} (f : T
     (x : (J.yonedaAddCommGrp.obj G).obj.obj T) :
     (yonedaAddCommGrpObjEquiv G T' ((J.yonedaAddCommGrp.obj G).obj.map f x)).toMul =
       f.unop ≫ (yonedaAddCommGrpObjEquiv G T x).toMul :=
-  (rfl)
+  congrArg Additive.toMul (pointsPrecomp_apply f.unop x)
 
 /-- A homomorphism of commutative group objects acts on sections of the sheaves of points by
 postcomposition. -/
