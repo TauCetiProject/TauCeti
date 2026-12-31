@@ -216,4 +216,55 @@ theorem isConvexPolytope_iff_isConvexPolyhedron_and_isBounded {E : Type*} [Norme
   obtain ⟨S, rfl⟩ := isConvexPolyhedron_and_isBounded_iff_convexHull.mp hP
   exact S.finite_toSet.isConvexPolytope_convexHull
 
+namespace IsConvexPolytope
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+  [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {P Q : Set E}
+
+/-- The intersection of a convex polytope with a convex polyhedron is a convex polytope. -/
+theorem inter_isConvexPolyhedron (hP : IsConvexPolytope P) (hQ : IsConvexPolyhedron Q) :
+    IsConvexPolytope (P ∩ Q) := by
+  classical
+  obtain ⟨S, hS, rfl⟩ := isConvexPolytope_iff.mp hP
+  let s := hS.toFinset
+  let L : (s → ℝ) →L[ℝ] E :=
+    ∑ i : s, (ContinuousLinearMap.proj (R := ℝ) i).smulRight (i : E)
+  let f : (s → ℝ) →ᴬ[ℝ] E := L.toContinuousAffineMap
+  have hf_single (i : s) : f (Pi.single i (1 : ℝ)) = (i : E) := by
+    simp [f, L, Pi.single_apply]
+  let Δ : Set (s → ℝ) := convexHull ℝ (range fun i : s => Pi.single i (1 : ℝ))
+  have hΔ : IsConvexPolytope Δ := (finite_range _).isConvexPolytope_convexHull
+  have hfΔ : f '' Δ = convexHull ℝ S := by
+    change f.toAffineMap '' convexHull ℝ (range fun i : s => Pi.single i (1 : ℝ)) =
+      convexHull ℝ S
+    rw [f.toAffineMap.image_convexHull]
+    congr 1
+    ext x
+    simp only [mem_image, mem_range, exists_exists_eq_and]
+    constructor
+    · rintro ⟨i, rfl⟩
+      have hfi : f.toAffineMap (Pi.single i (1 : ℝ)) = (i : E) := hf_single i
+      rw [hfi]
+      exact hS.mem_toFinset.mp i.property
+    · intro hx
+      refine ⟨⟨x, hS.mem_toFinset.mpr hx⟩, ?_⟩
+      exact hf_single ⟨x, hS.mem_toFinset.mpr hx⟩
+  have hΔQ : IsConvexPolytope (Δ ∩ f ⁻¹' Q) :=
+    isConvexPolytope_iff_isConvexPolyhedron_and_isBounded.mpr
+      ⟨hΔ.isConvexPolyhedron.inter (hQ.preimage f),
+        hΔ.isCompact.isBounded.subset inter_subset_left⟩
+  have hsec : convexHull ℝ S ∩ Q = f.toAffineMap '' (Δ ∩ f ⁻¹' Q) := by
+    rw [← hfΔ]
+    exact (image_inter_preimage f Δ Q).symm
+  rw [hsec]
+  exact hΔQ.image f.toAffineMap
+
+/-- The section of a convex polytope by a hyperplane is a convex polytope. -/
+theorem inter_hyperplane (hP : IsConvexPolytope P) (l : StrongDual ℝ E) (c : ℝ) :
+    IsConvexPolytope (P ∩ {x | l x = c}) :=
+  hP.inter_isConvexPolyhedron
+    (isConvexPolyhedron_setOf_apply_eq l.toContinuousAffineMap c)
+
+end IsConvexPolytope
+
 end Set

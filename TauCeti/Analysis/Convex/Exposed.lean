@@ -127,30 +127,6 @@ theorem inter_of_subset (hF : IsExposed 𝕜 A F) (hQA : Q ⊆ A) : IsExposed �
 
 end Restrict
 
-section AffineSpan
-
-variable {𝕜 E : Type*} [DivisionRing 𝕜] [PartialOrder 𝕜] [TopologicalSpace 𝕜]
-  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] {A F : Set E}
-
-/-- An exposed subset is the intersection of the ambient set with its affine hull. -/
-theorem eq_inter_affineSpan (hF : IsExposed 𝕜 A F) : F = A ∩ affineSpan 𝕜 F := by
-  refine Set.Subset.antisymm (fun x hx => ⟨hF.subset hx, subset_affineSpan 𝕜 F hx⟩) ?_
-  intro x hx
-  rcases F.eq_empty_or_nonempty with rfl | hne
-  · simp [AffineSubspace.span_empty, AffineSubspace.bot_coe] at hx
-  obtain ⟨l, hFl⟩ := hF hne
-  obtain ⟨x0, hx0⟩ := hne
-  have hconst : Set.EqOn l (fun _ => l x0) F := fun y hy =>
-    le_antisymm ((hFl ▸ hx0).2 y (hF.subset hy)) ((hFl ▸ hy).2 x0 (hF.subset hx0))
-  have hxval : l x = l x0 :=
-    AffineMap.eqOn_affineSpan
-      (f := l.toLinearMap.toAffineMap) (g := AffineMap.const 𝕜 E (l x0)) hconst hx.2
-  rw [hFl]
-  refine ⟨hx.1, fun y hy => ?_⟩
-  rw [hxval]
-  exact (hFl ▸ hx0).2 y hy
-
-end AffineSpan
 
 section PositiveLevel
 
@@ -470,3 +446,29 @@ theorem toExposed_sub_smul_of_eq {𝕜 V : Type*} [CommRing 𝕜] [PartialOrder 
   · simp [toExposed, hx]
 
 end ContinuousLinearMap
+
+namespace IsExposed
+
+section AffineSpan
+
+variable {𝕜 E : Type*} [Ring 𝕜] [PartialOrder 𝕜] [TopologicalSpace 𝕜]
+  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] {A F : Set E}
+
+/-- An exposed subset is the intersection of the ambient set with its affine hull. -/
+theorem eq_inter_affineSpan (hF : IsExposed 𝕜 A F) : F = A ∩ affineSpan 𝕜 F := by
+  refine Set.Subset.antisymm (fun x hx => ⟨hF.subset hx, subset_affineSpan 𝕜 F hx⟩) ?_
+  intro x hx
+  rcases F.eq_empty_or_nonempty with rfl | hne
+  · simp [AffineSubspace.span_empty, AffineSubspace.bot_coe] at hx
+  obtain ⟨l, hFl⟩ := hF hne
+  obtain ⟨y, hy⟩ := hne
+  have hly : l (x -ᵥ y) = 0 :=
+    l.direction_affineSpan_le_ker_of_eq_toExposed hFl
+      (AffineSubspace.vsub_mem_direction hx.2 (subset_affineSpan 𝕜 F hy))
+  have hxy : l x = l y := sub_eq_zero.mp (by simpa [vsub_eq_sub] using hly)
+  rw [hFl] at hy ⊢
+  exact (l.mem_toExposed_iff_of_mem hy).2 ⟨hx.1, hxy⟩
+
+end AffineSpan
+
+end IsExposed

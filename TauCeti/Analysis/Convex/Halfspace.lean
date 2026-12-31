@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Topology
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
 import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.AffineSpace.Ordered
 
 /-!
 # Affine half-space cuts of convex sets
@@ -91,17 +92,9 @@ theorem affineSpan_inter_le_eq {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] 
   have hxA : x ∈ A := subset_affineSpan 𝕜 _ ⟨hx, hgx.le⟩
   by_cases hgy : g y ≤ 0
   · exact subset_affineSpan 𝕜 _ ⟨hy, hgy⟩
-  · have hgy_pos : 0 < g y := lt_of_not_ge hgy
-    have hdiff : 0 < g y - g x := sub_pos.mpr (hgx.trans hgy_pos)
-    let t : 𝕜 := -g x / (g y - g x)
-    have ht0 : 0 < t := div_pos (neg_pos.mpr hgx) hdiff
-    have ht1 : t < 1 := (div_lt_one hdiff).mpr (by linarith)
-    have hgt : g (lineMap x y t) = 0 := by
-      rw [g.apply_lineMap, lineMap_apply_ring]
-      have hmul : t * (g y - g x) = -g x := div_mul_cancel₀ (-g x) hdiff.ne'
-      linarith
+  · obtain ⟨t, ht, hgt⟩ := g.exists_lineMap_eq_of_lt hgx (lt_of_not_ge hgy)
     have hty : lineMap x y t ∈ A :=
-      subset_affineSpan 𝕜 _ ⟨hP.lineMap_mem hx hy ⟨ht0.le, ht1.le⟩, hgt.le⟩
-    simpa [AffineMap.lineMap_lineMap_right, ht0.ne'] using AffineMap.lineMap_mem t⁻¹ hxA hty
+      subset_affineSpan 𝕜 _ ⟨hP.lineMap_mem hx hy ⟨ht.1.le, ht.2.le⟩, hgt.le⟩
+    simpa [AffineMap.lineMap_lineMap_right, ht.1.ne'] using AffineMap.lineMap_mem t⁻¹ hxA hty
 
 end AffineMap

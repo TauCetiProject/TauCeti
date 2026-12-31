@@ -52,6 +52,8 @@ the same sign at `s` and `t` (`AffineMap.sign_lineMap_eq_of_forall_ne_zero`).
   crossing times where any functional in a finite family vanishes along `AffineMap.lineMap p q`.
 * `Finset.exists_pos_forall_nonneg_add_mul_iff`: the positive exit parameter for a finite
   family of initially positive affine functions, at least one of which decreases.
+* `AffineMap.exists_lineMap_eq_of_lt` and `AffineMap.exists_lineMap_eq_of_gt`: an affine
+  functional taking values strictly on opposite sides of `c` attains `c` at an interior parameter.
 
 A complementary affine slice through a facet of `P` meets the closed inward half-space
 inside `affineSpan 𝕜 P` in a ray (`AffineMap.exists_lineMap_iff_halfSpace`).
@@ -274,6 +276,31 @@ theorem sign_eq_zero_or_of_forall_sign_lineMap {a b : k} {σ : SignType}
       rw [hmid hab.ne', sign_pos (by linarith)] at ht
       exact absurd (sign_eq_one_iff.mp ht.symm) hb.not_gt
     · exact Or.inr (by rw [sign_pos ha, sign_pos hb])
+
+
+/-- An affine functional taking values strictly below and strictly above `c` at `x` and `y`
+attains `c` at an interior parameter of the line from `x` to `y`. -/
+theorem exists_lineMap_eq_of_lt {k V P : Type*} [Field k] [LinearOrder k] [IsStrictOrderedRing k]
+    [AddCommGroup V] [Module k V] [AddTorsor V P] (f : P →ᵃ[k] k) {x y : P} {c : k}
+    (hx : f x < c) (hy : c < f y) :
+    ∃ t ∈ Ioo (0 : k) 1, f (lineMap x y t) = c := by
+  have hden : 0 < f y - f x := sub_pos.mpr (hx.trans hy)
+  refine ⟨(c - f x) / (f y - f x),
+    ⟨div_pos (sub_pos.mpr hx) hden, (div_lt_one hden).mpr (by linarith)⟩, ?_⟩
+  rw [f.apply_lineMap, lineMap_apply_ring]
+  have hmul : (c - f x) / (f y - f x) * (f y - f x) = c - f x :=
+    div_mul_cancel₀ (c - f x) hden.ne'
+  linarith
+
+/-- An affine functional taking values strictly above and strictly below `c` at `x` and `y`
+attains `c` at an interior parameter of the line from `x` to `y`. -/
+theorem exists_lineMap_eq_of_gt {k V P : Type*} [Field k] [LinearOrder k] [IsStrictOrderedRing k]
+    [AddCommGroup V] [Module k V] [AddTorsor V P] (f : P →ᵃ[k] k) {x y : P} {c : k}
+    (hx : c < f x) (hy : f y < c) :
+    ∃ t ∈ Ioo (0 : k) 1, f (lineMap x y t) = c := by
+  obtain ⟨t, ht, hft⟩ := f.exists_lineMap_eq_of_lt hy hx
+  refine ⟨1 - t, ⟨sub_pos.mpr ht.2, sub_lt_self 1 ht.1⟩, ?_⟩
+  rwa [lineMap_apply_one_sub]
 
 end AffineMap
 
