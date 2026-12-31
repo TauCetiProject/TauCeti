@@ -49,11 +49,11 @@ For example the permutations of three letters with `comp(σ⁻¹) = (2, 1)` are 
   `ι(f) = ∑_α ⟨f, r_α⟩ F_α` for `f` homogeneous of degree `n`, and
   `TauCeti.SymmetricFunction.toQuasisymmetricFunction_of_eq_sum_hallInner_smul`, the same expansion
   in the ring of quasisymmetric functions.
-* `TauCeti.SymmetricFunction.hallInner_skewSchur_ribbonSchur`,
+* `YoungDiagram.hallInner_skewSchur_ribbonSchur`,
   `Nat.Partition.hallInner_of_stableSchur_ribbonSchur`: the Hall inner products of the skew Schur
   functions and of the Schur functions with `r_α` count the standard tableaux with descent
   composition `α`.
-* `TauCeti.SymmetricFunction.toQuasisymmetricFunction_ribbonSchur`:
+* `Composition.toQuasisymmetricFunction_ribbonSchur`:
   `ι(r_α) = ∑_(σ : comp(σ⁻¹) = α) F_(comp(σ))`.
 
 ## References
@@ -131,7 +131,8 @@ theorem toQuasisymmetricFunction_of_eq_sum_hallInner_smul (f : stableSymmetricSu
 
 /-- **The ribbon expansion of a ribbon Schur function**: for a composition `α` of `n`, the image
 `ι(r_α)` is `∑_β ⟨r_α, r_β⟩ F_β`, the sum over all compositions `β` of `n`. -/
-theorem toQuasisymmetricFunction_ribbonSchur_eq_sum_hallInner_smul (α : Composition n) :
+theorem _root_.Composition.toQuasisymmetricFunction_ribbonSchur_eq_sum_hallInner_smul
+    (α : Composition n) :
     toQuasisymmetricFunction R (ribbonSchur R α) =
       ∑ β : Composition n, hallInner R (ribbonSchur R α) (ribbonSchur R β) •
         DirectSum.of _ n (stableFundamentalQuasisymmetric R β) := by
@@ -145,7 +146,7 @@ open Finset
 `μ` and `λ` and a composition `α` of `|λ| - |μ|`, the Hall inner product `⟨s_(λ/μ), r_α⟩` is the
 number, cast to the coefficient ring `R`, of standard tableaux of shape `λ/μ` with descent
 composition `α`. -/
-theorem hallInner_skewSchur_ribbonSchur (inner outer : YoungDiagram)
+theorem _root_.YoungDiagram.hallInner_skewSchur_ribbonSchur (inner outer : YoungDiagram)
     (α : Composition (outer.card - inner.card)) :
     hallInner R (skewSchur R inner outer) (ribbonSchur R α) =
       #{T : SkewStandardYoungTableau inner outer | T.descentComposition = α} := by
@@ -167,12 +168,12 @@ theorem _root_.Nat.Partition.hallInner_of_stableSchur_ribbonSchur (ν : n.Partit
 /-- **The fundamental expansion of a ribbon Schur function**: for a composition `α` of `n`, the
 image `ι(r_α)` is the sum of the fundamental quasisymmetric functions of the descent compositions of
 the permutations `σ` of `Fin n` for which `σ⁻¹` has descent composition `α`. -/
-theorem toQuasisymmetricFunction_ribbonSchur (α : Composition n) :
+theorem _root_.Composition.toQuasisymmetricFunction_ribbonSchur (α : Composition n) :
     toQuasisymmetricFunction R (ribbonSchur R α) =
       ∑ σ ∈ {σ : Equiv.Perm (Fin n) | Composition.ofDescentSet n (descentSet ⇑σ⁻¹) = α},
         DirectSum.of _ n
           (stableFundamentalQuasisymmetric R (Composition.ofDescentSet n (descentSet σ))) := by
-  rw [toQuasisymmetricFunction_ribbonSchur_eq_sum_hallInner_smul,
+  rw [α.toQuasisymmetricFunction_ribbonSchur_eq_sum_hallInner_smul,
     ← sum_fiberwise' _ (fun σ : Equiv.Perm (Fin n) => Composition.ofDescentSet n (descentSet σ))
       fun β => DirectSum.of (fun i => stableQuasisymmetricSubmodule R i) n
         (stableFundamentalQuasisymmetric R β)]

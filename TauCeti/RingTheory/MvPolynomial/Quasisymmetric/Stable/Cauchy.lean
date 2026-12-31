@@ -182,7 +182,8 @@ theorem map_toQuasisymmetricFunction_map_lof_stableCauchy_eq_sum_hallInner_ribbo
     (toQuasisymmetricFunction R))
     (map_toQuasisymmetricFunction_id_map_lof_stableCauchy (R := R) (n := n))
   simpa only [map_lof_stableCauchy, map_sum, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
-    toQuasisymmetricFunction_ribbonSchur_eq_sum_hallInner_smul, tmul_sum, tmul_smul] using h
+    Composition.toQuasisymmetricFunction_ribbonSchur_eq_sum_hallInner_smul, tmul_sum,
+    tmul_smul] using h
 
 end CommRing
 
