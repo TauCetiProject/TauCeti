@@ -33,8 +33,9 @@ essential for triviality: the Frobenius kernel `αₚ` is finite and connected b
 
 * `TauCeti.Bialgebra.isNilpotent_of_counit_eq_zero`: the augmentation ideal of a connected
   bialgebra which is integral over a zero-dimensional ring consists of nilpotent elements.
-* `BialgEquiv.nilradical_eq_ker`: in a product of such a connected bialgebra with a reduced one, the
-  nilradical is the kernel of the projection to the reduced factor.
+* `AlgHom.nilradical_eq_ker_projectRight_comp`: in a product of such a connected bialgebra with a
+  reduced one, and in every subalgebra of it, the nilradical is the kernel of the projection to the
+  reduced factor.
 * `TauCeti.HopfIdeal.augmentation_eq_bot_of_isIntegral`: a connected reduced affine group which is
   integral over a zero-dimensional ring, for instance finite over a field, is trivial.
 * `TauCeti.HopfAlgebra.identityComponentHopfIdeal_eq_augmentation_of_isReduced`: the identity
@@ -62,20 +63,24 @@ theorem TauCeti.Bialgebra.isNilpotent_of_counit_eq_zero {k : Type u} {H : Type v
     .mk₀ fun I _ ↦ Ideal.isMaximal_of_isIntegral_of_isMaximal_under (R := k) I inferInstance
   have : Nontrivial H := PrimeSpectrum.nonempty_iff_nontrivial.mp inferInstance
   have : Nontrivial k := Module.nontrivial k H
-  exact (Bialgebra.counitAlgHom k H).toRingHom.ker_le_nilradical_of_krullDimLE_zero hx
+  refine mem_nilradical.mp <|
+    (Bialgebra.counitAlgHom k H).toRingHom.ker_le_nilradical_of_krullDimLE_zero ?_
+  rwa [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Bialgebra.counitAlgHom_apply]
 
 /-- **The reduced factor of a product is its reduction.** Over a ring of Krull dimension at most
-zero, for instance a field, let a commutative bialgebra `H` be the tensor product of a bialgebra `N`
-which is integral with connected prime spectrum and a reduced bialgebra `E`. Then the nilradical of
-`H` is the kernel of the projection to `E`. -/
-theorem BialgEquiv.nilradical_eq_ker {k H N E : Type*} [CommRing k] [Ring.KrullDimLE 0 k]
-    [CommRing H] [Bialgebra k H] [CommRing N] [Bialgebra k N] [Algebra.IsIntegral k N]
-    [ConnectedSpace (PrimeSpectrum N)] [CommRing E] [Bialgebra k E] [IsReduced E]
-    (e : H ≃ₐc[k] N ⊗[k] E) :
+zero, for instance a field, let `N` be an integral commutative bialgebra with connected prime
+spectrum, and let `E` be a reduced commutative bialgebra. If an algebra `H` embeds into `N ⊗ E`, for
+instance if it is isomorphic to it, then the nilradical of `H` is the kernel of the projection to
+`E`. -/
+theorem AlgHom.nilradical_eq_ker_projectRight_comp {k H N E : Type*} [CommRing k]
+    [Ring.KrullDimLE 0 k] [CommRing H] [Algebra k H] [CommRing N] [Bialgebra k N]
+    [Algebra.IsIntegral k N] [ConnectedSpace (PrimeSpectrum N)] [CommRing E] [Bialgebra k E]
+    [IsReduced E] (e : H →ₐ[k] N ⊗[k] E) (he : Function.Injective e) :
     nilradical H =
-      RingHom.ker ((TauCeti.Bialgebra.TensorProduct.projectRight (R := k) (H₁ := N) (H₂ := E)).comp
-        e.toBialgHom).toAlgHom.toRingHom := by
-  refine le_antisymm (fun x hx ↦ ((mem_nilradical.mp hx).map _).eq_zero) fun x hx ↦ ?_
+      RingHom.ker ((TauCeti.Bialgebra.TensorProduct.projectRight
+        (R := k) (H₁ := N) (H₂ := E)).toAlgHom.comp e).toRingHom := by
+  refine le_antisymm
+    (fun _ hx ↦ RingHom.mem_ker.mpr ((mem_nilradical.mp hx).map _).eq_zero) fun x hx ↦ ?_
   -- Modulo the nilradical, `n ⊗ y` is `1 ⊗ ε(n) y`, since `n - ε(n)` is nilpotent.
   have key (z : N ⊗[k] E) :
       z - 1 ⊗ₜ TauCeti.Bialgebra.TensorProduct.projectRight (R := k) z ∈ nilradical (N ⊗[k] E) := by
@@ -90,10 +95,11 @@ theorem BialgEquiv.nilradical_eq_ker {k H N E : Type*} [CommRing k] [Ring.KrullD
         (hn.map (Algebra.TensorProduct.includeLeft : N →ₐ[k] N ⊗[k] E))
       simpa [mem_nilradical, TensorProduct.sub_tmul, sub_mul, Algebra.algebraMap_eq_smul_one,
         ← TensorProduct.smul_tmul'] using h
-  have hx' : TauCeti.Bialgebra.TensorProduct.projectRight (R := k) (e x) = 0 := hx
+  rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.comp_apply,
+    BialgHom.coe_toAlgHom] at hx
   have h := key (e x)
-  rw [hx', TensorProduct.tmul_zero, sub_zero, mem_nilradical] at h
-  exact (IsNilpotent.map_iff e.injective).mp h
+  rw [hx, TensorProduct.tmul_zero, sub_zero, mem_nilradical] at h
+  exact (IsNilpotent.map_iff he).mp h
 
 namespace TauCeti
 

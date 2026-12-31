@@ -7,14 +7,15 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Connected.Comultiplication
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Complement
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Retraction
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Reduction
 public import TauCeti.RingTheory.TensorProduct.Reduced
-public import Mathlib.RingTheory.Etale.Basic
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 import TauCeti.Algebra.AlgebraicGroup.Connected.Finite
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Product
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Etale
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Bialgebra.Hom.FormallyEtale
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
@@ -24,11 +25,11 @@ import TauCeti.RingTheory.RingHom.FaithfullyFlat
 Let `G = Spec H` be a finite affine group scheme over a field `k`, and suppose that its largest
 reduced closed subscheme `G_red`, cut out by the nilradical of `H`, is a closed subgroup
 (`TauCeti.HopfIdeal.reduction`). This is automatic when `k` is perfect. As a finite reduced group,
-`G_red` is then étale. This file constructs a canonical homomorphism `G → G_red` which is the
-identity on `G_red`, and shows that its scheme-theoretic kernel is the identity component `G⁰`. So
-`1 → G⁰ → G → G_red → 1` is a split short exact sequence, the connected-étale sequence of `G`.
-Hence multiplication `G⁰ × G_red → G` is an isomorphism of schemes, and an isomorphism of groups
-when `G` is commutative.
+`G_red` is then étale (`TauCeti.HopfIdeal.etale_quotient_reduction`). This file constructs a
+canonical homomorphism `G → G_red` which is the identity on `G_red`, and shows that its
+scheme-theoretic kernel is the identity component `G⁰`. So `1 → G⁰ → G → G_red → 1` is a split short
+exact sequence, the connected-étale sequence of `G`. Hence multiplication `G⁰ × G_red → G` is an
+isomorphism of schemes, and an isomorphism of groups when `G` is commutative.
 
 On coordinate algebras the homomorphism `G → G_red` is a morphism of Hopf algebras
 `H ⧸ nilradical H ⟶ H`, the unique section of the quotient map. It exists because
@@ -47,7 +48,6 @@ connected-étale sequence of a finite commutative group scheme need not split.
 
 ## Main declarations
 
-* `TauCeti.HopfIdeal.etale_quotient_reduction`: `G_red` is étale.
 * `CommHopfAlgCat.reductionSection`: the canonical section `H ⧸ nilradical H ⟶ H`.
 * `CommHopfAlgCat.Hom.comp_mkQuotient_comp_reductionSection`: morphisms from formally unramified
   Hopf algebras factor through it.
@@ -63,7 +63,7 @@ connected-étale sequence of a finite commutative group scheme need not split.
   of affine groups; `CommHopfAlgCat.Hom.map_identityComponentReductionBialgEquiv` is its
   naturality.
 * `BialgEquiv.identityComponentHopfIdeal_toIdeal_eq_ker` and
-  `BialgEquiv.reduction_toIdeal_eq_ker`: uniqueness of the two factors.
+  `AlgEquiv.reduction_toIdeal_eq_ker`: uniqueness of the two factors.
 
 ## References
 
@@ -79,14 +79,6 @@ open CategoryTheory TauCeti TauCeti.CommHopfAlgCat
 open scoped TensorProduct
 
 universe u v w
-
-/-- If the reduction of an affine group over a field is a subgroup and is finite, then it is étale,
-being finite and reduced. The group itself need not be finite. -/
-instance TauCeti.HopfIdeal.etale_quotient_reduction {k : Type u} [Field k] (H : Type v) [CommRing H]
-    [HopfAlgebra k H] [IsReduced ((H ⧸ nilradical H) ⊗[k] (H ⧸ nilradical H))]
-    [Module.Finite k (H ⧸ (HopfIdeal.reduction k H).toIdeal)] :
-    Algebra.Etale k (H ⧸ (HopfIdeal.reduction k H).toIdeal) :=
-  HopfAlgebra.algebraEtale_of_finite_of_isReduced k _
 
 namespace CommHopfAlgCat
 
@@ -153,6 +145,7 @@ private theorem connectedSpace_quotient_kernelHopfIdeal_reductionSection :
   -- It suffices that the augmentation ideal of the kernel consists of nilpotent elements.
   refine (Bialgebra.counitAlgHom k (quotient H I)).toRingHom
     |>.connectedSpace_primeSpectrum_of_ker_le_nilradical fun y hy ↦ ?_
+  rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Bialgebra.counitAlgHom_apply] at hy
   obtain ⟨x, rfl⟩ := mkQuotient_surjective H I y
   have hx : Coalgebra.counit (R := k) x = 0 :=
     (CoalgHomClass.counit_comp_apply (mkQuotient H I).hom x).symm.trans hy
@@ -218,8 +211,8 @@ commutative. -/
 noncomputable def identityComponentReductionAlgEquiv :
     H ≃ₐ[k] quotient H (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)) ⊗[k]
       quotient H (HopfIdeal.reduction k H) :=
-  (isShortExact_reductionSection H).sectionProductAlgEquiv
-    (mkQuotient H (HopfIdeal.reduction k H)).hom.toAlgHom
+  (mkQuotient H _).sectionProductAlgEquiv (isShortExact_reductionSection H).surjective
+    (isShortExact_reductionSection H).ker_eq (mkQuotient H (HopfIdeal.reduction k H)).hom.toAlgHom
     (toAlgHom_comp_eq_id_of_comp_eq_id (reductionSection_comp_mkQuotient H))
 
 /-- The isomorphism `H ≃ (H ⧸ I⁰) ⊗ (H ⧸ nilradical H)` of algebras is the coordinate map of the
@@ -229,7 +222,7 @@ theorem identityComponentReductionAlgEquiv_apply (x : H) :
       (mkQuotient H (HopfAlgebra.identityComponentHopfIdeal
         (k := k) (H := H))).sectionProductAlgHom
           (mkQuotient H (HopfIdeal.reduction k H)).hom.toAlgHom x :=
-  IsShortExact.sectionProductAlgEquiv_apply ..
+  Hom.sectionProductAlgEquiv_apply ..
 
 -- The next four lemmas rewrite before `simp` normalizes the carriers of the two quotients.
 /-- The component of the isomorphism of algebras in the identity component is the quotient map. -/
@@ -255,7 +248,7 @@ factor. -/
 theorem identityComponentReductionAlgEquiv_symm_one_tmul
     (y : quotient H (HopfIdeal.reduction k H)) :
     (identityComponentReductionAlgEquiv H).symm (1 ⊗ₜ[k] y) = (reductionSection H).hom y :=
-  IsShortExact.sectionProductAlgEquiv_symm_one_tmul ..
+  Hom.sectionProductAlgEquiv_symm_one_tmul ..
 
 /-- The isomorphism `H ≃ (H ⧸ I⁰) ⊗ (H ⧸ nilradical H)` of algebras is the inclusion of the second
 factor on the image of the section of the reduction. -/
@@ -299,7 +292,7 @@ which exists for every finite affine group whose reduction is a subgroup. -/
 @[simp]
 theorem toAlgEquiv_identityComponentReductionBialgEquiv :
     (identityComponentReductionBialgEquiv H : H ≃ₐ[k] _) = identityComponentReductionAlgEquiv H :=
-  IsShortExact.toAlgEquiv_sectionProductBialgEquiv ..
+  Hom.toAlgEquiv_sectionProductBialgEquiv ..
 
 /-- The splitting `H ≃ (H ⧸ I⁰) ⊗ (H ⧸ nilradical H)` is the coordinate map of the multiplication
 `G⁰ × G_red → G`. -/
@@ -381,6 +374,7 @@ theorem identityComponentHopfIdeal_toIdeal_eq_ker {k : Type u} [Field k] {H : Ty
     ⟨e.symm (n ⊗ₜ 1), by simp⟩).mpr ⟨inferInstance, fun x hx ↦ ?_⟩
   -- The kernel is generated by the augmentation ideal of `E`, which is its identity component.
   let i := CommHopfAlgCat.includeRight (.of k N) (.of k E)
+  rw [BialgHom.mem_ker_toAlgHom_toRingHom, BialgHom.comp_apply, BialgEquiv.coe_toBialgHom] at hx
   have hx' : e x ∈ (kernelHopfIdeal i).toIdeal :=
     (CommHopfAlgCat.mem_kernelHopfIdeal_includeRight_iff _ _).mpr hx
   let g : E →ₐc[k] H := e.symm.toBialgHom.comp i.hom
@@ -392,19 +386,21 @@ theorem identityComponentHopfIdeal_toIdeal_eq_ker {k : Type u} [Field k] {H : Ty
     exact fun y hy ↦ HopfAlgebra.map_identityComponentHopfIdeal_le g (HopfIdeal.mem_map_of_mem g hy)
   simpa using hle hx'
 
+end BialgEquiv
+
 /-- **Uniqueness of the reduced factor.** Let `G = Spec H` be an affine group over a reduced ring of
 Krull dimension at most zero, for instance a field, such that the tensor square of
-`H ⧸ nilradical H` is reduced, so that `HopfIdeal.reduction` is defined. If `G` is a product of a
-connected group with integral coordinate algebra, for instance a finite connected group, and a
-reduced group, then the reduced factor is the reduction of `G`. -/
-theorem reduction_toIdeal_eq_ker {k : Type u} [CommRing k] [IsReduced k] [Ring.KrullDimLE 0 k]
-    {H : Type w} [CommRing H] [HopfAlgebra k H]
-    [IsReduced ((H ⧸ nilradical H) ⊗[k] (H ⧸ nilradical H))] {N E : Type v} [CommRing N]
-    [HopfAlgebra k N] [Algebra.IsIntegral k N] [ConnectedSpace (PrimeSpectrum N)] [CommRing E]
-    [HopfAlgebra k E] [IsReduced E] (e : H ≃ₐc[k] N ⊗[k] E) :
+`H ⧸ nilradical H` is reduced, so that `HopfIdeal.reduction` is defined. If `G` is, as a scheme, the
+product of a connected affine monoid with integral coordinate algebra, for instance a finite
+connected group, and a reduced affine monoid, then the reduced factor is the reduction of `G`. The
+isomorphism need not be compatible with multiplication. -/
+theorem AlgEquiv.reduction_toIdeal_eq_ker {k H N E : Type*} [CommRing k] [IsReduced k]
+    [Ring.KrullDimLE 0 k] [CommRing H] [HopfAlgebra k H]
+    [IsReduced ((H ⧸ nilradical H) ⊗[k] (H ⧸ nilradical H))] [CommRing N] [Bialgebra k N]
+    [Algebra.IsIntegral k N] [ConnectedSpace (PrimeSpectrum N)] [CommRing E] [Bialgebra k E]
+    [IsReduced E] (e : H ≃ₐ[k] N ⊗[k] E) :
     (HopfIdeal.reduction k H).toIdeal =
-      RingHom.ker ((TauCeti.Bialgebra.TensorProduct.projectRight (R := k) (H₁ := N) (H₂ := E)).comp
-        e.toBialgHom).toAlgHom.toRingHom :=
-  (HopfIdeal.reduction_toIdeal k H).trans e.nilradical_eq_ker
-
-end BialgEquiv
+      RingHom.ker ((TauCeti.Bialgebra.TensorProduct.projectRight
+        (R := k) (H₁ := N) (H₂ := E)).toAlgHom.comp e.toAlgHom).toRingHom :=
+  (HopfIdeal.reduction_toIdeal k H).trans
+    (e.toAlgHom.nilradical_eq_ker_projectRight_comp e.injective)

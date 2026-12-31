@@ -11,13 +11,13 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Product
 /-!
 # Induction from the kernel of a quotient with a regular section
 
-Let `1 → N → G → Q → 1` be a short exact sequence of affine groups with a regular section of
-`G → Q`. If the coordinate algebra of `G` is flat, induction from `N` to `G` preserves epimorphisms.
+Let `N` be the kernel of a homomorphism `G → Q` of affine groups with a regular section. If the
+coordinate algebra of `G` is flat, induction from `N` to `G` preserves epimorphisms.
 
 ## Main results
 
-* `TauCeti.CommHopfAlgCat.IsShortExact.preservesEpimorphisms_inducedFunctor`: induction from `N` to
-  `G` preserves epimorphisms.
+* `CommHopfAlgCat.Hom.preservesEpimorphisms_inducedFunctor`: induction from `N` to `G` preserves
+  epimorphisms.
 
 ## References
 
@@ -26,25 +26,23 @@ Let `1 → N → G → Q → 1` be a short exact sequence of affine groups with 
 
 public section
 
-open CategoryTheory
+open CategoryTheory TauCeti TauCeti.CommHopfAlgCat
 
 universe u v y
 
-namespace TauCeti
+namespace CommHopfAlgCat.Hom
 
-namespace CommHopfAlgCat.IsShortExact
+variable {R : Type u} [CommRing R] {Q G N : CommHopfAlgCat.{v} R}
 
-variable {R : Type u} [CommRing R] {Q G N : _root_.CommHopfAlgCat.{v} R} {p : Q ⟶ G} {i : G ⟶ N}
-
-/-- For a short exact sequence `1 → N → G → Q → 1` with flat coordinate algebra of `G` and a
-regular section `s` of `G → Q`, induction from `N` to `G` preserves epimorphisms. -/
-theorem preservesEpimorphisms_inducedFunctor [Module.Flat R G]
-    (h : IsShortExact p i) (s : G →ₐ[R] Q) (hs : s.comp p.hom.toAlgHom = AlgHom.id R Q) :
+/-- Let `N` be the kernel of a homomorphism `G → Q` of affine groups with a regular section `s`. If
+the coordinate algebra of `G` is flat, induction from `N` to `G` preserves epimorphisms. -/
+theorem preservesEpimorphisms_inducedFunctor [Module.Flat R G] (i : G ⟶ N) {p : Q ⟶ G}
+    (hi : Function.Surjective i.hom)
+    (hker : RingHom.ker i.hom.toAlgHom.toRingHom = (kernelHopfIdeal p).toIdeal)
+    (s : G →ₐ[R] Q) (hs : s.comp p.hom.toAlgHom = AlgHom.id R Q) :
     (ComoduleCat.inducedFunctor.{u, v, v, y} i.hom.toCoalgHom).PreservesEpimorphisms := by
   apply ComoduleCat.preservesEpimorphisms_inducedFunctor_of_bijective (g := s.toLinearMap)
   rw [← i.sectionProductAlgHom_toLinearMap, AlgHom.coe_toLinearMap]
-  exact i.sectionProductAlgHom_bijective h.surjective h.ker_eq s hs
+  exact i.sectionProductAlgHom_bijective hi hker s hs
 
-end CommHopfAlgCat.IsShortExact
-
-end TauCeti
+end CommHopfAlgCat.Hom

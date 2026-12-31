@@ -11,8 +11,8 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict.Injective
 /-!
 # Injective representations and a regular section
 
-For an extension `1 → N → G → Q → 1` with a regular section over a semisimple base ring,
-restriction to `N` preserves injective comodules. The proof applies
+Let `N` be the kernel of a homomorphism `G → Q` of affine groups with a regular section over a
+semisimple base ring. Then restriction to `N` preserves injective comodules. The proof applies
 `preservesInjectiveObjects_corestrict_of_bijective` to `bijective_map_comp_antipode_comul`.
 
 ## References
@@ -21,22 +21,19 @@ restriction to `N` preserves injective comodules. The proof applies
 -/
 
 public section
-open CategoryTheory
-section
+
+open CategoryTheory TauCeti TauCeti.CommHopfAlgCat
 
 universe u v y
 
-namespace TauCeti.CommHopfAlgCat.IsShortExact
-
-/-- **Restriction to a normal subgroup preserves injective representations if the quotient map has
-a regular section and the base ring is semisimple (for example, a field).** -/
-theorem preservesInjectiveObjects_corestrict {k : Type u} [CommRing k] [IsSemisimpleRing k]
-    {Q G N : _root_.CommHopfAlgCat.{v} k} {p : Q ⟶ G} {i : G ⟶ N} (h : IsShortExact p i)
+/-- **Restriction to the kernel of a homomorphism `G → Q` of affine groups preserves injective
+representations if `G → Q` has a regular section and the base ring is semisimple (for example, a
+field).** -/
+theorem CommHopfAlgCat.Hom.preservesInjectiveObjects_corestrict {k : Type u} [CommRing k]
+    [IsSemisimpleRing k] {Q G N : CommHopfAlgCat.{v} k} (i : G ⟶ N) {p : Q ⟶ G}
+    (hi : Function.Surjective i.hom)
+    (hker : RingHom.ker i.hom.toAlgHom.toRingHom = (kernelHopfIdeal p).toIdeal)
     (s : G →ₐ[k] Q) (hs : s.comp p.hom.toAlgHom = AlgHom.id k Q) :
     (ComoduleCat.corestrict.{u, v, v, max v y} i.hom.toCoalgHom).PreservesInjectiveObjects :=
   ComoduleCat.preservesInjectiveObjects_corestrict_of_bijective.{u, v, v, y}
-    (h.bijective_map_comp_antipode_comul s hs)
-
-end TauCeti.CommHopfAlgCat.IsShortExact
-
-end
+    (i.bijective_map_comp_antipode_comul hi hker s hs)

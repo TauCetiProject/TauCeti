@@ -26,7 +26,7 @@ N × Q → G,   (n, g) ↦ ν(n) · s(g).
 On coordinate algebras it is the algebra map `(i ⊗ s) ∘ Δ : O(G) → O(N) ⊗ O(Q)`. The name comes from
 the case where `N` is the kernel of a quotient map `G → Q` and `s` is a regular section of it; then
 the morphism is an isomorphism
-(`TauCeti.CommHopfAlgCat.IsShortExact.sectionProductAlgEquiv`).
+(`CommHopfAlgCat.Hom.sectionProductAlgEquiv`).
 
 ## Main declarations
 
@@ -87,11 +87,11 @@ theorem sectionProductAlgHom_toLinearMap (i : G ⟶ N) (s : G →ₐ[R] Q) :
 
 /-- For a commutative affine group `G`, the homomorphism `N × Q → G`, `(n, g) ↦ ν(n) · σ(g)`, given
 by homomorphisms `N → G` and `Q → G`, has as underlying morphism of schemes the one with coordinate
-map `sectionProductAlgHom`. -/
-theorem toAlgHom_map_comp_comulBialgHom {Q : CommHopfAlgCat.{v} R} [Coalgebra.IsCocomm R G]
-    (i : G ⟶ N) (r : G ⟶ Q) :
-    ((Bialgebra.TensorProduct.map i.hom r.hom).comp (Bialgebra.comulBialgHom R G)).toAlgHom =
-      i.sectionProductAlgHom r.hom.toAlgHom := by
+map `sectionProductAlgHom`. Here `Q` is an affine monoid scheme. -/
+theorem toAlgHom_map_comp_comulBialgHom {Q : Type*} [CommRing Q] [Bialgebra R Q]
+    [Coalgebra.IsCocomm R G] (i : G ⟶ N) (r : G →ₐc[R] Q) :
+    ((Bialgebra.TensorProduct.map i.hom r).comp (Bialgebra.comulBialgHom R G)).toAlgHom =
+      i.sectionProductAlgHom r.toAlgHom := by
   have h : (Bialgebra.comulBialgHom R G).toAlgHom = Bialgebra.comulAlgHom R G := rfl
   rw [BialgHom.comp_toAlgHom, Bialgebra.TensorProduct.map_toAlgHom, h, sectionProductAlgHom_def]
 

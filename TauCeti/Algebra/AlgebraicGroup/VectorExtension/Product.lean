@@ -23,7 +23,7 @@ This file identifies `G` with the product `V × Q`, as a scheme and as an extens
 `(x, g)` of `V × Q` corresponds to the point `i(x) · s(g)` of `G`.
 
 * As a scheme, `G` is the product `V × Q`: the general isomorphism
-  `TauCeti.CommHopfAlgCat.IsShortExact.sectionProductAlgEquiv` of coordinate algebras
+  `CommHopfAlgCat.Hom.sectionProductAlgEquiv` of coordinate algebras
   `O(G) ≃ Sym P ⊗ O(Q)` induces the bijection of this file on points.
 * The kernel is the set of points `(x, 1)`, and the quotient map is the second projection. The
   point `(x, 1)` is the image of `x + c(1, 1)` under the inclusion of `V`, for the factor set `c`
@@ -98,7 +98,7 @@ product law
 noncomputable def vectorProductPointsEquiv (A : CommAlgCat.{u} R) :
     (A ⊗[R] Module.Dual R P) × WithConv (D →ₐ[R] A) ≃ WithConv (E →ₐ[R] A) :=
   (Equiv.prodCongr (Multiplicative.ofAdd.trans (AdditiveGroup.tensorPointsMulEquiv P A).toEquiv)
-    (Equiv.refl _)).trans (h.sectionProductPointsEquiv s hs A)
+    (Equiv.refl _)).trans (i.sectionProductPointsEquiv h.surjective h.ker_eq s hs A)
 
 /-- The point with product coordinates `(x, g)` is `i(x) · s(g)`. -/
 theorem vectorProductPointsEquiv_apply (A : CommAlgCat.{u} R)
@@ -109,10 +109,10 @@ theorem vectorProductPointsEquiv_apply (A : CommAlgCat.{u} R)
   -- Unfold the composite of equivalences defining the product coordinates, one layer at a time.
   rw [vectorProductPointsEquiv, Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_apply,
     Equiv.trans_apply, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, Equiv.refl_apply,
-    sectionProductPointsEquiv_apply, vectorPointsExtension_inl, vectorPointsSection_apply]
+    i.sectionProductPointsEquiv_apply, vectorPointsExtension_inl, vectorPointsSection_apply]
 
 /-- The isomorphism of schemes `V × Q ≅ G` of
-`TauCeti.CommHopfAlgCat.IsShortExact.sectionProductAlgEquiv`, with coordinate map
+`CommHopfAlgCat.Hom.sectionProductAlgEquiv`, with coordinate map
 `i.sectionProductAlgHom s`, induces the product coordinates on points. -/
 theorem vectorProductPointsEquiv_eq_toConv_comp_sectionProductAlgHom (A : CommAlgCat.{u} R)
     (x : A ⊗[R] Module.Dual R P) (g : WithConv (D →ₐ[R] A)) :
@@ -128,7 +128,7 @@ theorem vectorProductPointsEquiv_eq_toConv_comp_sectionProductAlgHom (A : CommAl
 theorem vectorProductPointsEquiv_symm_apply_snd (A : CommAlgCat.{u} R)
     (e : WithConv (E →ₐ[R] A)) :
     ((h.vectorProductPointsEquiv s hs A).symm e).2 = BialgHom.mapDomain p.hom e :=
-  h.sectionProductPointsEquiv_symm_apply_snd s hs e
+  i.sectionProductPointsEquiv_symm_apply_snd h.surjective h.ker_eq s hs e
 
 /-- The quotient map sends the point with product coordinates `(x, g)` to `g`. -/
 theorem mapDomain_hom_vectorProductPointsEquiv (A : CommAlgCat.{u} R)

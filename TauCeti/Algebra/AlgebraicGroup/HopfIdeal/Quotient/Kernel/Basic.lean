@@ -34,6 +34,8 @@ Hopf-algebra morphisms, and for Hopf-ideal quotients; the coordinate-ring triang
   `TauCeti.CommHopfAlgCat.comp_eq_unit_comp_counit_iff`: the trivialization criterion.
 * `TauCeti.CommHopfAlgCat.kernelHopfIdeal_comp_mkQuotient_eq_augmentation_iff`: the kernel of the
   restriction to a closed subgroup is trivial exactly when the subgroup meets the kernel trivially.
+* `CommHopfAlgCat.Hom.kerOfSurjective_eq_kernelHopfIdeal`: a closed subgroup which is the kernel is
+  cut out by the kernel Hopf ideal.
 * `TauCeti.CommHopfAlgCat.comp_mkQuotient_kernelHopfIdeal`: the coordinate-ring triangle.
 * `TauCeti.CommHopfAlgCat.kernelHopfIdeal_le_iff`: the Hopf-ideal-quotient form.
 * `TauCeti.CommHopfAlgCat.kernelHopfIdeal_toIdeal_eq_map_of_mkQuotient_comp_eq`: the kernel of
@@ -214,6 +216,16 @@ theorem comp_eq_unit_comp_counit_iff (f : H ⟶ K) {L : _root_.CommHopfAlgCat.{v
     have hval := congrArg (fun ψ : ↥H →ₐ[R] ↥L => ψ h) heq
     simpa [_root_.CommHopfAlgCat.comp_apply, _root_.CommHopfAlgCat.hom_ofHom,
       BialgHom.comp_apply, Algebra.ofId_apply] using hval
+
+/-- If the closed subgroup `N` of `G` is the scheme-theoretic kernel of `G → Q`, then the Hopf ideal
+cutting it out is the kernel Hopf ideal of the coordinate map. -/
+theorem _root_.CommHopfAlgCat.Hom.kerOfSurjective_eq_kernelHopfIdeal
+    {Q G N : _root_.CommHopfAlgCat.{v} R} (i : G ⟶ N) {p : Q ⟶ G} (hi : Function.Surjective i.hom)
+    (hker : RingHom.ker i.hom.toAlgHom.toRingHom = (kernelHopfIdeal p).toIdeal) :
+    HopfIdeal.kerOfSurjective i.hom hi = kernelHopfIdeal p := by
+  ext x
+  rw [HopfIdeal.mem_kerOfSurjective, ← HopfIdeal.mem_toIdeal, ← hker, RingHom.mem_ker,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, BialgHom.coe_toAlgHom]
 
 /-- The coordinate-ring triangle: composing `f` with the quotient by its kernel Hopf
 ideal is the counit-unit composite, i.e. the coordinate map of the trivial group-scheme

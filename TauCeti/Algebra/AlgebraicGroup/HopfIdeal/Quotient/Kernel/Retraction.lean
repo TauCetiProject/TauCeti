@@ -24,18 +24,17 @@ of `O(G)`, and the isomorphism is `(i ⊗ r) ∘ Δ : O(G) ≃ O(N) ⊗ O(Q)`, w
 the restriction to `N`.
 
 The homomorphism `π` is not required to be faithfully flat, so the sequence `1 → N → G → Q → 1` need
-not be short exact in the sense of `TauCeti.CommHopfAlgCat.IsShortExact`. For a short exact sequence
-and a section which is only a morphism of schemes, or for noncommutative `G`, the map above is still
-an isomorphism of algebras (`TauCeti.CommHopfAlgCat.IsShortExact.sectionProductAlgEquiv`), but in
-general not of Hopf algebras.
+not be short exact in the sense of `TauCeti.CommHopfAlgCat.IsShortExact`. For a section which is
+only a morphism of schemes, or for noncommutative `G`, the map above is still an isomorphism of
+algebras (`CommHopfAlgCat.Hom.sectionProductAlgEquiv`), but in general not of Hopf algebras.
 
 ## Main declarations
 
 * `CommHopfAlgCat.Hom.sectionProductBialgEquiv`: the isomorphism of bialgebras
   `O(G) ≃ O(N) ⊗ O(Q)`.
 * `CommHopfAlgCat.Hom.map_sectionProductBialgEquiv`: it is natural.
-* `TauCeti.CommHopfAlgCat.IsShortExact.toAlgEquiv_sectionProductBialgEquiv`: for a short exact
-  sequence, its underlying isomorphism of algebras is `IsShortExact.sectionProductAlgEquiv`.
+* `CommHopfAlgCat.Hom.toAlgEquiv_sectionProductBialgEquiv`: its underlying isomorphism of algebras
+  is `CommHopfAlgCat.Hom.sectionProductAlgEquiv`.
 
 ## References
 
@@ -117,14 +116,13 @@ theorem map_sectionProductBialgEquiv {G' N' Q' : CommHopfAlgCat.{v} R} [Coalgebr
     simpa only [hom_comp, BialgHom.comp_toAlgHom] using congrArg (fun g ↦ g.hom.toAlgHom) hb
   exact i.map_sectionProductAlgHom _ i' _ f a b.hom.toAlgHom ha hb' x
 
-end CommHopfAlgCat.Hom
-
-/-- For a short exact sequence, the isomorphism of algebras underlying the isomorphism of bialgebras
-`O(G) ≃ O(N) ⊗ O(Q)` is the one attached to `r` as a regular section. -/
+/-- The isomorphism of algebras underlying the isomorphism of bialgebras `O(G) ≃ O(N) ⊗ O(Q)` is the
+one attached to `r` as a regular section. -/
 @[simp]
-theorem TauCeti.CommHopfAlgCat.IsShortExact.toAlgEquiv_sectionProductBialgEquiv {p : Q ⟶ G}
-    {i : G ⟶ N} (h : IsShortExact p i) (r : G ⟶ Q) (hr : p ≫ r = 𝟙 Q) :
-    (i.sectionProductBialgEquiv h.surjective h.ker_eq r hr : G ≃ₐ[R] N ⊗[R] Q) =
-      h.sectionProductAlgEquiv r.hom.toAlgHom (toAlgHom_comp_eq_id_of_comp_eq_id hr) :=
-  AlgEquiv.ext fun x ↦ (i.sectionProductBialgEquiv_apply h.surjective h.ker_eq r hr x).trans
-    (h.sectionProductAlgEquiv_apply _ _ x).symm
+theorem toAlgEquiv_sectionProductBialgEquiv :
+    (i.sectionProductBialgEquiv hi hker r hr : G ≃ₐ[R] N ⊗[R] Q) =
+      i.sectionProductAlgEquiv hi hker r.hom.toAlgHom (toAlgHom_comp_eq_id_of_comp_eq_id hr) :=
+  AlgEquiv.ext fun x ↦ (i.sectionProductBialgEquiv_apply hi hker r hr x).trans
+    (i.sectionProductAlgEquiv_apply hi hker _ _ x).symm
+
+end CommHopfAlgCat.Hom
