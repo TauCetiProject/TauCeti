@@ -652,6 +652,63 @@ open Finset
 
 variable (a : DyckArea n)
 
+/-- The number of North steps before the first East step, zero on the empty path. -/
+def initialRise : ℕ := #{j | a.coarea j = 0}
+
+theorem initialRise_def : a.initialRise = #{j | a.coarea j = 0} := (rfl)
+
+/-- The rows of the initial ascent are exactly those in column zero. -/
+@[simp]
+theorem lt_initialRise_iff (j : Fin n) : j.val < a.initialRise ↔ a.coarea j = 0 :=
+  Fin.lt_card_filter_univ_iff_apply_of_imp _ fun _ _ h he =>
+    Nat.eq_zero_of_le_zero ((a.coarea_monotone h).trans_eq he)
+
+/-- For a path starting with `ℓ` North steps, replace these by `i + 1` North
+steps, an East step and `ℓ - i` North steps. An index past `ℓ` is clamped to `ℓ`.
+This gives the paths defining the transformed touch statistic. -/
+def insertInitialPeak (i : ℕ) : DyckArea (n + 1) where
+  toFun := Fin.cons 0 fun j => if j.val < min i a.initialRise then j.val + 1 else a j
+  toFun_eq_zero' j hj := by rw [Fin.ext (b := 0) hj]; simp
+  toFun_le_add_one' j k hjk := by
+    cases k using Fin.cases with
+    | zero => simp at hjk
+    | succ k =>
+      have h := a.apply_le k
+      cases j using Fin.cases with
+      | zero =>
+        simp only [Fin.val_zero, Fin.val_succ, Fin.cons_zero, Fin.cons_succ] at *
+        split <;> omega
+      | succ j =>
+        simp only [Fin.val_succ, Fin.cons_succ] at *
+        have := a.apply_le_apply_add_one (i := j) (j := k) (by omega)
+        split_ifs <;> omega
+
+@[simp]
+theorem insertInitialPeak_apply_succ (i : ℕ) (j : Fin n) :
+    a.insertInitialPeak i j.succ = if j.val < min i a.initialRise then j.val + 1 else a j := by
+  simp only [insertInitialPeak, coe_mk, Fin.cons_succ]
+
+/-- At the cut the new East step shifts the remaining North steps one column right. -/
+@[simp]
+theorem coarea_insertInitialPeak_succ (i : ℕ) (j : Fin n) :
+    (a.insertInitialPeak i).coarea j.succ =
+      if j.val < min i a.initialRise then 0 else a.coarea j + 1 := by
+  rw [coarea_def, insertInitialPeak_apply_succ, Fin.val_succ]
+  have := a.apply_add_coarea j
+  split <;> omega
+
+/-- The new first ascent ends immediately after the chosen cut. -/
+@[simp]
+theorem initialRise_insertInitialPeak (i : ℕ) :
+    (a.insertInitialPeak i).initialRise = min i a.initialRise + 1 := by
+  have h : a.initialRise ≤ n := by
+    rw [initialRise_def]
+    exact (card_filter_le _ _).trans (by simp)
+  rw [initialRise_def, Fin.card_filter_univ_succ']
+  simp only [coarea_insertInitialPeak_succ, ite_eq_left_iff, Nat.succ_ne_zero,
+    imp_false, not_not, Fin.card_filter_val_lt, min_eq_right ((min_le_right _ _).trans h)]
+  simp [coarea_def, add_comm]
+
 /-- Label the vertical segments of the bounce path consecutively from zero. The segment
 containing row `j` is one later than that containing the row just below the diagonal
 at column `a.coarea j`, with the first column labelled zero. -/
@@ -665,6 +722,16 @@ decreasing_by have := a.apply_add_coarea j; omega
 @[simp]
 theorem bounceLabel_eq_zero {j : Fin n} (h : a.coarea j = 0) : a.bounceLabel j = 0 := by
   rw [bounceLabel, dite_eq_right (by omega)]
+
+/-- The first bounce block consists of the initial ascent. -/
+@[simp]
+theorem bounceLabel_eq_zero_iff (j : Fin n) : a.bounceLabel j = 0 ↔ a.coarea j = 0 := by
+  rw [bounceLabel]
+  split <;> omega
+
+@[simp]
+theorem bounceLabel_zero [NeZero n] (a : DyckArea n) : a.bounceLabel 0 = 0 :=
+  a.bounceLabel_eq_zero (by simp [coarea_def])
 
 theorem bounceLabel_eq_succ {i j : Fin n} (h : a.coarea j = i.val + 1) :
     a.bounceLabel j = a.bounceLabel i + 1 := by

@@ -44,6 +44,10 @@ is `X ⊗ Y` with the structure morphism
 
 ## Main results
 
+* `CategoryTheory.Inserter.ι_comp_proj_ε`, `ι_comp_proj_η`, `ι_comp_proj_μ` and `ι_comp_proj_δ`:
+  the unit and tensor comparisons of the projection from a monoidal full subcategory
+  of the inserter are identities.
+
 * `CategoryTheory.Inserter.τ_isMonoidal`: for monoidal `F` and lax monoidal `G`, the universal
   comparison is monoidal. For two monoidal functors the same holds on the iso-inserter.
 
@@ -116,6 +120,39 @@ instance projMonoidal : (proj F G).Monoidal :=
 @[simp] theorem proj_μ (x y : Inserter F G) : μ (proj F G) x y = 𝟙 (x.obj ⊗ y.obj) := (rfl)
 
 @[simp] theorem proj_δ (x y : Inserter F G) : δ (proj F G) x y = 𝟙 (x.obj ⊗ y.obj) := (rfl)
+
+variable (P : ObjectProperty (Inserter F G)) [P.IsMonoidal]
+
+-- Use these identities explicitly since the composite comparison lemmas already simplify.
+/-- The projection from a monoidal full subcategory of an inserter preserves the unit strictly. -/
+theorem ι_comp_proj_ε : ε (P.ι ⋙ proj F G) = 𝟙 (𝟙_ C) := by
+  refine (comp_ε P.ι (proj F G)).trans ?_
+  simp only [ObjectProperty.ι_ε, proj_ε]
+  -- The inclusion and projection preserve the unit definitionally.
+  erw [(proj F G).map_id, Category.comp_id]
+
+/-- The inverse unit comparison of the restricted projection is the identity. -/
+theorem ι_comp_proj_η : η (P.ι ⋙ proj F G) = 𝟙 (𝟙_ C) := by
+  refine (comp_η P.ι (proj F G)).trans ?_
+  simp only [ObjectProperty.ι_η, proj_η]
+  -- The inclusion and projection preserve the unit definitionally.
+  erw [(proj F G).map_id, Category.id_comp]
+
+/-- The tensor comparison of the restricted projection is the identity. -/
+theorem ι_comp_proj_μ (X Y : P.FullSubcategory) :
+    μ (P.ι ⋙ proj F G) X Y = 𝟙 (X.obj.obj ⊗ Y.obj.obj) := by
+  refine (comp_μ P.ι (proj F G) X Y).trans ?_
+  simp only [ObjectProperty.ι_μ, proj_μ, ObjectProperty.ι_obj]
+  -- The inclusion and projection preserve the tensor product definitionally.
+  erw [(proj F G).map_id, Category.comp_id]
+
+/-- The inverse tensor comparison of the restricted projection is the identity. -/
+theorem ι_comp_proj_δ (X Y : P.FullSubcategory) :
+    δ (P.ι ⋙ proj F G) X Y = 𝟙 (X.obj.obj ⊗ Y.obj.obj) := by
+  refine (comp_δ P.ι (proj F G) X Y).trans ?_
+  simp only [ObjectProperty.ι_δ, proj_δ, ObjectProperty.ι_obj]
+  -- The inclusion and projection preserve the tensor product definitionally.
+  erw [(proj F G).map_id, Category.id_comp]
 
 end Monoidal
 
@@ -259,25 +296,20 @@ theorem tensorObj_obj_hom (E F : IsoInserter L R) :
 -- Use these four identities explicitly in the two-square map. The composite functor
 -- simp lemmas already simplify the comparisons.
 theorem forget_μ (E F : IsoInserter L R) :
-    μ (forget L R) E F = 𝟙 (E.obj.obj ⊗ F.obj.obj) := by
-  simp only [forget, comp_μ, ObjectProperty.ι_μ, Functor.map_id, Category.comp_id, proj_μ,
-    ObjectProperty.ι_obj]
+    μ (forget L R) E F = 𝟙 (E.obj.obj ⊗ F.obj.obj) :=
+  ι_comp_proj_μ (fun X : Inserter L R ↦ IsIso X.hom) E F
 
 /-- The inverse tensor comparison of the forgetful functor is the identity. -/
 theorem forget_δ (E F : IsoInserter L R) :
-    δ (forget L R) E F = 𝟙 (E.obj.obj ⊗ F.obj.obj) := by
-  have h := Functor.Monoidal.μ_δ (forget L R) E F
-  rw [forget_μ] at h
-  exact (Category.id_comp _).symm.trans h
+    δ (forget L R) E F = 𝟙 (E.obj.obj ⊗ F.obj.obj) :=
+  ι_comp_proj_δ (fun X : Inserter L R ↦ IsIso X.hom) E F
 
-theorem forget_ε : ε (forget L R) = 𝟙 (𝟙_ C) := by
-  simp only [forget, comp_ε, ObjectProperty.ι_ε, Functor.map_id, Category.comp_id, proj_ε]
+theorem forget_ε : ε (forget L R) = 𝟙 (𝟙_ C) :=
+  ι_comp_proj_ε (fun X : Inserter L R ↦ IsIso X.hom)
 
 /-- The inverse unit comparison of the forgetful functor is the identity. -/
-theorem forget_η : η (forget L R) = 𝟙 (𝟙_ C) := by
-  have h := Functor.Monoidal.ε_η (forget L R)
-  rw [forget_ε] at h
-  exact (Category.id_comp _).symm.trans h
+theorem forget_η : η (forget L R) = 𝟙 (𝟙_ C) :=
+  ι_comp_proj_η (fun X : Inserter L R ↦ IsIso X.hom)
 
 section ForgetComp
 
@@ -414,6 +446,14 @@ section Braided
 
 variable [BraidedCategory C] [BraidedCategory D] {L R : C ⥤ D} [L.Braided] [R.Braided]
 
+@[simp] theorem braiding_hom_hom_hom (X Y : IsoInserter L R) :
+    (β_ X Y).hom.hom.hom = (β_ X.obj.obj Y.obj.obj).hom :=
+  Inserter.braiding_hom_hom X.obj Y.obj
+
+@[simp] theorem braiding_inv_hom_hom (X Y : IsoInserter L R) :
+    (β_ X Y).inv.hom.hom = (β_ X.obj.obj Y.obj.obj).inv :=
+  Inserter.braiding_inv_hom X.obj Y.obj
+
 /-- A monoidal comparison isomorphism lifts a braided functor to the iso-inserter. -/
 instance liftBraided {J : Type*} [Category* J] [MonoidalCategory J] [BraidedCategory J]
     (H : J ⥤ C) [H.Braided] (e : H ⋙ L ≅ H ⋙ R) [NatTrans.IsMonoidal e.hom] :
@@ -433,7 +473,7 @@ instance mapBraided {C' D' : Type*} [Category* C'] [Category* D'] [MonoidalCateg
   braided x y := by
     apply hom_ext
     simp only [ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom, map_μ_hom_hom,
-      map_map_hom_hom]
+      map_map_hom_hom, braiding_hom_hom_hom]
     exact Functor.LaxBraided.braided (F := H) x.obj.obj y.obj.obj
 
 end Braided

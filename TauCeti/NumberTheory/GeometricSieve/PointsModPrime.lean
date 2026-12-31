@@ -19,8 +19,8 @@ import TauCeti.Algebra.MvPolynomial.Polynomial
 import TauCeti.Data.ZMod.IntCast
 import TauCeti.RingTheory.Jacobson.DimensionLEOne
 import TauCeti.RingTheory.KrullDimension.GenericFiber
-import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Localization.Integral
+import TauCeti.RingTheory.MvPolynomial.Localization.Basic
 import TauCeti.RingTheory.NoetherNormalization
 
 /-!
@@ -122,7 +122,7 @@ theorem exists_leadingCoeff_eq_C_mul_eval₂_mem [Fintype ι] (I : Ideal (MvPoly
   set J := I.map (map (Int.castRingHom ℚ))
   by_cases hJ : J = ⊤
   · -- The empty generic fibre: a nonzero integer lies in `I`, and `Qⱼ = 1` will do.
-    obtain ⟨m, hm, hmI⟩ := exists_C_mul_mem_of_map_mem (K := ℚ) I (g := 1)
+    obtain ⟨m, hm, hmI⟩ := (map_mem_map_iff_exists_C_mul_mem (S := ℚ) (nonZeroDivisors ℤ) I 1).1
       (by rw [map_one, algebraMap_int_eq]; exact (Ideal.eq_top_iff_one J).mp hJ)
     refine ⟨0, 0, fun _ ↦ 1, fun _ ↦ 1, fun _ ↦ m, Nat.zero_le _, fun _ ↦ one_ne_zero,
       fun _ ↦ by simp, fun _ ↦ nonZeroDivisors.ne_zero hm, fun _ ↦ by simpa using hmI⟩
@@ -149,7 +149,8 @@ theorem exists_leadingCoeff_eq_C_mul_eval₂_mem [Fintype ι] (I : Ideal (MvPoly
   have hG (j : ι) : map (Int.castRingHom ℚ) ((Q j).eval₂ (aeval L).toRingHom (X j)) ∈ J := by
     rw [← Ideal.Quotient.eq_zero_iff_mem, ← RingHom.comp_apply, Polynomial.hom_eval₂, hL]
     simpa [x] using hQz j
-  choose n hn hnG using fun j ↦ exists_C_mul_mem_of_map_mem I (hG j)
+  choose n hn hnG using fun j ↦
+    (map_mem_map_iff_exists_C_mul_mem (nonZeroDivisors ℤ) I _).1 (hG j)
   exact ⟨e, M, Q, c, n, hed, fun j ↦ nonZeroDivisors.ne_zero (hc j), hQ,
     fun j ↦ nonZeroDivisors.ne_zero (hn j), hnG⟩
 
@@ -196,7 +197,7 @@ theorem exists_ncard_zmod_points_mul_pow_le_of_ringKrullDim_map_add_le [Finite �
     -- The generic fibre is empty, so `I` contains a nonzero integer `c`, which is a unit modulo
     -- every large prime.
     rw [ringKrullDim_eq_bot_iff_subsingleton, Ideal.Quotient.subsingleton_iff] at hD
-    obtain ⟨c, hc, hcI⟩ := exists_C_mul_mem_of_map_mem I (g := 1) (by
+    obtain ⟨c, hc, hcI⟩ := (map_mem_map_iff_exists_C_mul_mem (S := ℚ) (nonZeroDivisors ℤ) I 1).1 (by
       rw [map_one, algebraMap_int_eq, hD]
       exact Submodule.mem_top)
     obtain ⟨M₀, hM₀⟩ := ZMod.exists_forall_intCast_ne_zero (c := fun _ : Unit ↦ c)

@@ -273,42 +273,22 @@ instance : (forget a b).Braided :=
 open Functor.LaxMonoidal Functor.OplaxMonoidal
 
 /-- The unit map of the forgetful functor is the identity. -/
-@[simp] theorem forget_ε : Functor.LaxMonoidal.ε (forget a b) = 𝟙 (𝟙_ (ModuleCat A)) := by
-  refine (comp_ε (baseChangeIdentifiedFiniteProjectiveModules a b).ι
-    (Inserter.proj (ModuleCat.extendScalars a) (ModuleCat.extendScalars b))).trans ?_
-  simp only [ObjectProperty.ι_ε, Inserter.proj_ε]
-  -- The inclusion and projection preserve the unit and tensor objects definitionally.
-  erw [(Inserter.proj (ModuleCat.extendScalars a) (ModuleCat.extendScalars b)).map_id,
-    Category.comp_id]
+@[simp] theorem forget_ε : Functor.LaxMonoidal.ε (forget a b) = 𝟙 (𝟙_ (ModuleCat A)) :=
+  Inserter.ι_comp_proj_ε (baseChangeIdentifiedFiniteProjectiveModules a b)
 
 /-- The inverse unit map of the forgetful functor is the identity. -/
-@[simp] theorem forget_η : Functor.OplaxMonoidal.η (forget a b) = 𝟙 (𝟙_ (ModuleCat A)) := by
-  refine (comp_η (baseChangeIdentifiedFiniteProjectiveModules a b).ι
-    (Inserter.proj (ModuleCat.extendScalars a) (ModuleCat.extendScalars b))).trans ?_
-  simp only [ObjectProperty.ι_η, Inserter.proj_η]
-  -- The inclusion and projection preserve the unit and tensor objects definitionally.
-  erw [(Inserter.proj (ModuleCat.extendScalars a) (ModuleCat.extendScalars b)).map_id,
-    Category.id_comp]
+@[simp] theorem forget_η : Functor.OplaxMonoidal.η (forget a b) = 𝟙 (𝟙_ (ModuleCat A)) :=
+  Inserter.ι_comp_proj_η (baseChangeIdentifiedFiniteProjectiveModules a b)
 
 /-- The tensor map of the forgetful functor is the identity. -/
 @[simp] theorem forget_μ (M N : BaseChangeIdentifiedFiniteProjectiveModules a b) :
-    Functor.LaxMonoidal.μ (forget a b) M N = 𝟙 (M.obj.obj ⊗ N.obj.obj) := by
-  refine (comp_μ (baseChangeIdentifiedFiniteProjectiveModules a b).ι
-    (Inserter.proj (ModuleCat.extendScalars a) (ModuleCat.extendScalars b)) M N).trans ?_
-  simp only [ObjectProperty.ι_μ, Inserter.proj_μ, ObjectProperty.ι_obj]
-  -- The inclusion and projection preserve the unit and tensor objects definitionally.
-  erw [(Inserter.proj (ModuleCat.extendScalars a) (ModuleCat.extendScalars b)).map_id,
-    Category.comp_id]
+    Functor.LaxMonoidal.μ (forget a b) M N = 𝟙 (M.obj.obj ⊗ N.obj.obj) :=
+  Inserter.ι_comp_proj_μ (baseChangeIdentifiedFiniteProjectiveModules a b) M N
 
 /-- The inverse tensor map of the forgetful functor is the identity. -/
 @[simp] theorem forget_δ (M N : BaseChangeIdentifiedFiniteProjectiveModules a b) :
-    Functor.OplaxMonoidal.δ (forget a b) M N = 𝟙 (M.obj.obj ⊗ N.obj.obj) := by
-  refine (comp_δ (baseChangeIdentifiedFiniteProjectiveModules a b).ι
-    (Inserter.proj (ModuleCat.extendScalars a) (ModuleCat.extendScalars b)) M N).trans ?_
-  simp only [ObjectProperty.ι_δ, Inserter.proj_δ, ObjectProperty.ι_obj]
-  -- The inclusion and projection preserve the unit and tensor objects definitionally.
-  erw [(Inserter.proj (ModuleCat.extendScalars a) (ModuleCat.extendScalars b)).map_id,
-    Category.id_comp]
+    Functor.OplaxMonoidal.δ (forget a b) M N = 𝟙 (M.obj.obj ⊗ N.obj.obj) :=
+  Inserter.ι_comp_proj_δ (baseChangeIdentifiedFiniteProjectiveModules a b) M N
 
 instance : (forget a b).Faithful :=
   inferInstanceAs (ObjectProperty.ι _ ⋙ Inserter.proj _ _).Faithful

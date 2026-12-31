@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.MarkovChain.AsymptoticVariance
 public import TauCeti.Probability.MarkovChain.Mixing
 public import TauCeti.Probability.Process.Markov.Chain
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Probability.MarkovChain.MartingaleIncrement
 import TauCeti.Probability.MarkovChain.Mixing.PathLaw
