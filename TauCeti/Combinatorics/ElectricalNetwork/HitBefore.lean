@@ -48,6 +48,8 @@ hitting probability is harmonic everywhere, hence constant.
   weight outside `A ∪ B`.
 * `TauCeti.ElectricalNetwork.sum_cond_mul_hitBefore_sub_eq_zero` and
   `TauCeti.ElectricalNetwork.harmonicAt_hitBefore`: harmonicity outside `A ∪ B`.
+* `TauCeti.ElectricalNetwork.harmonicAt_ite_hitBefore`: the hitting probability stays harmonic
+  outside `A ∪ B` when it is replaced by `1` outside a set that borders only on `A`.
 * `TauCeti.ElectricalNetwork.hitBefore_eq_of_harmonicAt`: the hitting probability is the only
   potential equal to `1` on `A \ B`, to `0` on `B` and harmonic outside `A ∪ B`, if every vertex can
   reach `A ∪ B`; `TauCeti.ElectricalNetwork.eqOn_hitBefore` is the agreement on `A ∪ B`.
@@ -174,6 +176,27 @@ theorem harmonicAt_hitBefore_of_notMem_union (hx : x ∉ A ∪ B) :
     N.HarmonicAt (N.hitBefore A B) x := by
   rw [Set.mem_union, not_or] at hx
   exact harmonicAt_hitBefore hx.1 hx.2
+
+/-- **Cutting off a hitting probability.** Suppose that a set `S` of vertices containing `A ∩ B`
+borders only on vertices of `A`. The potential equal to `P_·(τ_A < τ_B)` on `S` and to `1` outside
+`S` is harmonic at every vertex outside `A` and `B`. No connectivity is assumed. -/
+theorem harmonicAt_ite_hitBefore {S : Set V} [DecidablePred (· ∈ S)] (hAB : A ∩ B ⊆ S)
+    (hS : ∀ u ∈ S, ∀ v ∉ S, v ∉ A → N.cond u v = 0) (hxA : x ∉ A) (hxB : x ∉ B) :
+    N.HarmonicAt (fun u => if u ∈ S then N.hitBefore A B u else 1) x := by
+  rw [harmonicAt_def]
+  by_cases hxS : x ∈ S
+  · refine (Finset.sum_congr rfl fun u _ => ?_).trans
+      (sum_cond_mul_hitBefore_sub_eq_zero (N := N) hxA hxB)
+    by_cases huS : u ∈ S
+    · simp [hxS, huS]
+    by_cases huA : u ∈ A
+    · have huB : u ∉ B := fun huB => huS (hAB ⟨huA, huB⟩)
+      simp [hxS, huS, hitBefore_eq_one_of_mem_of_notMem (N := N) huA huB]
+    · simp [hS x hxS u huS huA]
+  · refine Finset.sum_eq_zero fun u _ => ?_
+    by_cases huS : u ∈ S
+    · simp [N.symm x u, hS u huS x hxS hxA]
+    · simp [hxS, huS]
 
 /-- A potential equal to `1` on `A \ B` and to `0` on `B` agrees with the hitting probability
 `P_·(τ_A < τ_B)` on `A ∪ B`. -/

@@ -12,13 +12,16 @@ import TauCeti.Algebra.Polynomial.XPow.Splits
 import TauCeti.FieldTheory.Galois.Cyclic.Basic
 import TauCeti.FieldTheory.Galois.Cyclic.BaseChange
 import TauCeti.FieldTheory.Galois.Hilbert90
+import TauCeti.FieldTheory.Galois.PrimeDegree
 import TauCeti.FieldTheory.IntermediateField.Adjoin.PrimitiveElement
 import TauCeti.FieldTheory.MilnorK.SymbolGenerators
 import TauCeti.RingTheory.Hilbert90.AdjoinRoot
 import TauCeti.RingTheory.MilnorK.Divisible
+import TauCeti.RingTheory.MilnorK.Galois
 import TauCeti.RingTheory.MilnorK.Homogeneous
 import TauCeti.RingTheory.MilnorK.Relations
 import TauCeti.RingTheory.Norm.Basic
+import TauCeti.RingTheory.Norm.Equiv
 import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
 
 /-!
@@ -65,6 +68,10 @@ If not all units of `F` are norms, the inverse is only defined on some symbols. 
 class `x` with `N x = 0`, because `N x = 0` is a consequence of finitely many relations between
 symbols (`TauCeti.MilnorK.exists_finset_lift_eq_zero`).
 
+Suppose moreover that `K_nᴹ(F)` is `p`-divisible. Since `N` is onto, every `x` in `K = K_nᴹ(E)` has
+the norm of a multiple `p • z`, so the exact sequence gives `K = p K + (σ - 1) K`. Iterating,
+`K = p K + (σ - 1) ^ p K`. But `(σ - 1) ^ p` is `σ ^ p - 1 = 0` modulo `p`, so `K = p K`.
+
 ## Main results
 
 * `TauCeti.MilnorK.exists_degreeMap_sub_eq_finrank_nsmul`: if `N x = 0`, then `[E : F] • x` lies in
@@ -78,6 +85,8 @@ symbols (`TauCeti.MilnorK.exists_finset_lift_eq_zero`).
   degree `p` in which these units are norms, for every automorphism `τ` of `E' / F'` extending `σ`.
 * `TauCeti.MilnorK.exact_degreeMap_sub_transfer`: the exact sequence
   `K_nᴹ(E) → K_nᴹ(E) → K_nᴹ(F)` with maps `σ - 1` and `N`, when the norm is onto.
+* `Nat.Prime.surjective_finrank_nsmul_degree_of_normUnits_surjective`: under the same hypotheses,
+  `K_nᴹ(E)` is `p`-divisible if `K_nᴹ(F)` is.
 
 ## References
 
@@ -573,4 +582,74 @@ theorem exact_degreeMap_sub_transfer [IsGalois F E] {σ : E ≃ₐ[F] E}
   · rintro ⟨y, rfl⟩
     rw [LinearMap.sub_apply, LinearMap.id_apply, map_sub, sub_eq_zero, transfer_degreeMap_algEquiv]
 
+omit [FiniteDimensional F E] in
+/-- `Nat.Prime.surjective_finrank_nsmul_degree_of_normUnits_surjective` for `F` and `E` in the same
+universe, as the transfer requires. -/
+private theorem surjective_finrank_nsmul_degree_aux [IsGalois F E]
+    (hp : (finrank F E).Prime)
+    (hF : ∀ f : F[X], f.natDegree < finrank F E → f.Splits)
+    (hN : Function.Surjective (Algebra.normUnits F : Eˣ → Fˣ)) {n : ℕ}
+    (h : Function.Surjective fun x : degree F n ↦ finrank F E • x) :
+    Function.Surjective fun x : degree E n ↦ finrank F E • x := by
+  have : IsCyclic Gal(E/F) := isCyclic_aut_of_prime_finrank hp
+  obtain ⟨σ, hσ⟩ := IsCyclic.exists_generator (α := Gal(E/F))
+  cases n with
+  | zero =>
+    intro x
+    obtain ⟨m, rfl⟩ := degreeZeroEquiv.surjective x
+    obtain ⟨y, hy⟩ := h (degreeZeroEquiv m)
+    exact ⟨degreeMap (algebraMap F E) 0 y, by
+      dsimp only at hy ⊢
+      rw [← map_nsmul, hy, degreeMap_degreeZeroEquiv]⟩
+  | succ n =>
+    set S : Module.End ℤ (degree E (n + 1)) := degreeMap (σ : E →+* E) (n + 1)
+    -- every class is a multiple of `p` up to the image of `σ - 1`
+    have hstep (x : degree E (n + 1)) : ∃ z w, x = finrank F E • z + (S - 1) w := by
+      obtain ⟨y, hy⟩ := h (transfer F E (n + 1) x)
+      obtain ⟨z, rfl⟩ := transfer_succ_surjective hN n y
+      obtain ⟨w, hw⟩ := (exact_degreeMap_sub_transfer hσ hp hF hN (n + 1)
+        (x - finrank F E • z)).1 (by rw [map_sub, map_nsmul, ← hy, sub_self])
+      exact ⟨z, w, eq_add_of_sub_eq' hw.symm⟩
+    -- hence also up to the image of `(σ - 1) ^ k` for every `k`
+    have hiter (k : ℕ) (x : degree E (n + 1)) :
+        ∃ z w, x = finrank F E • z + ((S - 1) ^ k) w := by
+      induction k with
+      | zero => exact ⟨0, x, by simp⟩
+      | succ k ih =>
+        obtain ⟨z, w, rfl⟩ := ih
+        obtain ⟨z', w', rfl⟩ := hstep w
+        exact ⟨z + ((S - 1) ^ k) z', w', by
+          rw [map_add, map_nsmul, smul_add, add_assoc, pow_succ, mul_apply_eq_comp]⟩
+    -- and `(σ - 1) ^ p` is divisible by `p`
+    intro x
+    obtain ⟨z, w, rfl⟩ := hiter (finrank F E) x
+    obtain ⟨r, hr⟩ := hp.dvd_degreeRepresentation_sub_one_pow (k := 1) (pow_one _).symm σ (n + 1)
+    have hS : degreeRepresentation F E (n + 1) σ = S :=
+      LinearMap.ext fun x ↦ degreeRepresentation_apply σ x
+    rw [pow_one, hS] at hr
+    exact ⟨z + r w, by simp [hr]⟩
+
 end TauCeti.MilnorK
+
+open TauCeti TauCeti.MilnorK in
+/-- **Divisibility of Milnor K-theory passes to an extension whose norm is onto.** Let `E / F` be a
+Galois extension of prime degree `p`. Suppose that every polynomial over `F` of degree less than `p`
+splits and that every unit of `F` is a norm from `E`. If `K_nᴹ(F)` is `p`-divisible, then so is
+`K_nᴹ(E)`. The fields `F` and `E` may lie in different universes. -/
+theorem Nat.Prime.surjective_finrank_nsmul_degree_of_normUnits_surjective {F E : Type*} [Field F]
+    [Field E] [Algebra F E] [IsGalois F E] (hp : (finrank F E).Prime)
+    (hF : ∀ f : F[X], f.natDegree < finrank F E → f.Splits)
+    (hN : Function.Surjective (Algebra.normUnits F : Eˣ → Fˣ)) {n : ℕ}
+    (h : Function.Surjective fun x : degree F n ↦ finrank F E • x) :
+    Function.Surjective fun x : degree E n ↦ finrank F E • x := by
+  have := Module.finite_of_finrank_pos hp.pos
+  -- `E` is isomorphic to a subextension of the algebraic closure, in the universe of `F`
+  let φ : E →ₐ[F] AlgebraicClosure F := IsAlgClosed.lift
+  let e : E ≃ₐ[F] φ.fieldRange := AlgEquiv.ofInjectiveField φ
+  have he : finrank F E = finrank F φ.fieldRange := e.toLinearEquiv.finrank_eq
+  have : IsGalois F φ.fieldRange := .of_algEquiv e
+  have hN' : Function.Surjective (Algebra.normUnits F : (φ.fieldRange)ˣ → Fˣ) := by
+    rwa [← normGroup_eq_top_iff, ← e.normGroup_eq, normGroup_eq_top_iff]
+  refine surjective_nsmul_degree_of_comp_eq_id (RingEquiv.symm_comp e.toRingEquiv) ?_
+  rw [he] at hp hF h ⊢
+  exact surjective_finrank_nsmul_degree_aux hp hF hN' h

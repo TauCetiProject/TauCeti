@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
+public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
+public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.AdjointWeight
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Differential
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
@@ -36,13 +38,16 @@ fibres of `G` is used.
 * `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_root`: the weight space of `α_i` is the
   image of the differential of `x_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_one`: the weight space of weight `1` is
-  `Lie T`.
+  `Lie T`. `TauCeti.SplitMaximalTorus.RootGroups.mem_adjointWeightSpace_one_iff` states this for the
+  Lie algebra of the closed subgroup `T`.
 * `TauCeti.SplitMaximalTorus.RootGroups.tangentScalarExtensionEquiv_tmul_rootSpaceEquiv`: the
   tangent vectors with values in the weight space of `α_i`, over an `R`-algebra.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_subset_range_root`: every
   nontrivial weight of `T` on `Lie G` is a root of `P`.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_eq_range_root`: over a nonzero ring
   the nontrivial weights are exactly the roots.
+* `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_ofAdd_root_pow_eq_bot`: if `P` is
+  reduced, then `n α_i` with `n ≥ 2` is not a weight.
 
 ## References
 
@@ -102,6 +107,17 @@ theorem adjointWeightSpace_one :
     Derivation.adjointWeightSpace T.coordinateMap.hom 1 =
       LinearMap.range (Derivation.dualCotangentMap T.coordinateMap.hom) :=
   D.adjointWeightSpace_option_elim none
+
+include D in
+/-- The weight space of weight `1` is the Lie algebra of the closed subgroup `T`, if `T` has a
+system of root groups. -/
+theorem mem_adjointWeightSpace_one_iff {x : Module.Dual R (Bialgebra.CotangentSpace R H)} :
+    x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 ↔
+      Derivation.cotangentLinearEquiv (B := R) x ∈ T.definingIdeal.lieSubalgebra (B := R) := by
+  rw [D.adjointWeightSpace_one, lieSubalgebra_definingIdeal, LieHom.mem_range, LinearMap.mem_range,
+    ← (Derivation.cotangentLinearEquiv (R := R) (B := R)).toEquiv.exists_congr_right]
+  simp_rw [LinearEquiv.coe_toEquiv, derivationCompLieHom_apply,
+    ← Derivation.cotangentLinearEquiv_dualCotangentMap, EmbeddingLike.apply_eq_iff_eq]
 
 /-- The differential of the root group `x_i`, as a linear equivalence from `R` to the root space of
 `α_i`. In particular this root space is free of rank one. -/
@@ -184,5 +200,20 @@ theorem nontrivialAdjointWeights_eq_range_root [Nontrivial R] :
     ⟨fun h ↦ P.ne_zero i (Multiplicative.ofAdd.injective h), fun h ↦ ?_⟩
   have := (D.rootSpaceEquiv i).toEquiv.nontrivial_congr.mp inferInstance
   exact Submodule.nontrivial_iff_ne_bot.mp this h
+
+include D in
+/-- **Proper multiples of a root are not weights.** If the root datum `P` of a system of root groups
+is reduced, then `n α_i` with `n ≥ 2` is not a weight of `T` on `Lie G`. -/
+theorem adjointWeightSpace_ofAdd_root_pow_eq_bot [P.IsReduced] (i : ι) {n : ℕ} (hn : 2 ≤ n) :
+    Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i) ^ n) = ⊥ := by
+  have : n.AtLeastTwo := ⟨hn⟩
+  by_contra h
+  have hne : Multiplicative.ofAdd (P.root i) ^ n ≠ 1 := fun h₁ ↦ by
+    rw [← ofAdd_nsmul, ofAdd_eq_one, smul_eq_zero_iff_right (by lia)] at h₁
+    exact P.ne_zero i h₁
+  obtain ⟨j, hj⟩ := D.nontrivialAdjointWeights_subset_range_root
+    (Derivation.mem_nontrivialAdjointWeights.mpr ⟨hne, h⟩)
+  rw [← ofAdd_nsmul] at hj
+  exact P.nsmul_notMem_range_root (n := n) (i := i) ⟨j, Multiplicative.ofAdd.injective hj⟩
 
 end TauCeti.SplitMaximalTorus.RootGroups

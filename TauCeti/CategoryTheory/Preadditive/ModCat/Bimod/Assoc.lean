@@ -13,9 +13,9 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Tensor
 For a `(D, C)`-bimodule `P` and an `(E, D)`-bimodule `Q`, tensoring a left `C`-module `F` with
 the `(E, C)`-bimodule `Q ⊗_D P` is the same as tensoring first with `P` and then with `Q`:
 `TauCeti.ModCat.Bimod.tensorLeftTensorIso` is the natural isomorphism
-`(Q ⊗_D P) ⊗_C F ≅ Q ⊗_D (P ⊗_C F)` sending `(q ⊗ p) ⊗ y` to `q ⊗ (p ⊗ y)`. Tensoring with
-the regular bimodule `C(-, -)` is the identity: `TauCeti.ModCat.Bimod.tensorLeftRegularIso` sends
-`h ⊗ y` to `F(h) y`.
+`(Q ⊗_D P) ⊗_C F ≅ Q ⊗_D (P ⊗_C F)` sending `(q ⊗ p) ⊗ y` to `q ⊗ (p ⊗ y)`. It is natural
+in `Q` and `P` as well as in `F`. Tensoring with the regular bimodule `C(-, -)` is the identity:
+`TauCeti.ModCat.Bimod.tensorLeftRegularIso` sends `h ⊗ y` to `F(h) y`.
 
 Together these make the functors `tensorLeft P` compose like the bimodules: if `Q ⊗_D P` and
 `P ⊗_C Q` are isomorphic to the regular bimodules, then tensoring with `P` and with `Q` are
@@ -301,6 +301,45 @@ theorem tensorLeftTensorIso_inv_app_hom_app_tmul (e : Eᵒᵖ) (d : D) (c : C) (
       ModCat.tmul (G := ((tensor.obj Q).obj P).sliceRight e.unop) c
         (tmul Q P e.unop d c q p) y) :=
   assocInvApp_tmul ..
+
+variable {Q P} in
+/-- The associator is natural in both bimodules: both composites send `(q ⊗ p) ⊗ y` to
+`f(q) ⊗ (g(p) ⊗ y)`. -/
+@[reassoc]
+theorem tensorLeftTensorIso_hom_naturality {Q' : Bimod.{w} E D} {P' : Bimod.{w} D C}
+    (f : Q ⟶ Q') (g : P ⟶ P') :
+    tensorLeftMap ((tensor.map f).app P ≫ (tensor.obj Q').map g) ≫
+        (tensorLeftTensorIso Q' P').hom =
+      (tensorLeftTensorIso Q P).hom ≫ NatTrans.hcomp (tensorLeftMap g) (tensorLeftMap f) := by
+  apply NatTrans.ext
+  funext F
+  simp only [NatTrans.comp_app, NatTrans.hcomp_app]
+  apply ObjectProperty.hom_ext
+  apply NatTrans.ext
+  funext e
+  refine tensorObj_sliceRight_tensor_hom_ext Q P F e.unop fun d c q p y ↦ ?_
+  let q' := f.hom.app (op ⟨e.unop, op d⟩) q
+  let p' := g.hom.app (op ⟨d, op c⟩) p
+  have hqp := (congrArg (((tensor.obj Q').map g).hom.app (op ⟨e.unop, op c⟩))
+      (tensor_map_app_tmul f P e.unop d c q p)).trans
+    (tensor_obj_map_tmul Q' g e.unop d c q' p)
+  have h := (tensorLeftMap_app_hom_app_tmul ((tensor.map f).app P ≫ (tensor.obj Q').map g)
+      F e c (tmul Q P e.unop d c q p) y).trans
+    (congrArg (fun x ↦ ModCat.tmul (G := ((tensor.obj Q').obj P').sliceRight e.unop)
+      (F := F) c x y) hqp)
+  refine (congrArg (((tensorLeftTensorIso Q' P').hom.app F).hom.app e) h).trans ?_
+  refine (tensorLeftTensorIso_hom_app_hom_app_tmul Q' P' F e d c q' p' y).trans ?_
+  symm
+  let α := ((tensorLeftMap f).app ((tensorLeft P).obj F)).hom.app e
+  let β := ((tensorLeft Q').map ((tensorLeftMap g).app F)).hom.app e
+  let py := ModCat.tmul (G := P.sliceRight d) (F := F) c p y
+  refine (congrArg (α ≫ β)
+    (tensorLeftTensorIso_hom_app_hom_app_tmul Q P F e d c q p y)).trans ?_
+  refine (congrArg β
+    (tensorLeftMap_app_hom_app_tmul f ((tensorLeft P).obj F) e d q py)).trans ?_
+  refine (tensorLeft_map_hom_app_tmul Q' ((tensorLeftMap g).app F) e d q' py).trans ?_
+  exact congrArg (ModCat.tmul (G := Q'.sliceRight e.unop) (F := (tensorLeft P').obj F) d q')
+    (tensorLeftMap_app_hom_app_tmul g F (op d) c p y)
 
 end Assoc
 

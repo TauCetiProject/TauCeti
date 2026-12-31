@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Exact
 public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import Mathlib.Topology.Metrizable.ContinuousMap
 import Mathlib.Topology.UniformSpace.CompactConvergence
-import TauCeti.Dynamics.Flow.BrokenOrbit
+import TauCeti.Dynamics.Flow.BrokenOrbit.Basic
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Dynamics.Flow.OrbitType
 import TauCeti.Dynamics.Flow.Translation
