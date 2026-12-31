@@ -55,11 +55,10 @@ underlying sesquilinear form.
   of `a.form` are defined.
 * `ContinuousLinearMap.sqrt_re_apply_self_le_mul_norm`,
   `ContinuousLinearMap.norm_apply_le_sqrt_opNorm_mul_sqrt_re`,
-  `ContinuousLinearMap.norm_le_opNorm_mul_sqrt_opNorm_mul_sqrt_re`,
-  `ContinuousLinearMap.coerciveHermitianFormOfLeftInverse`, and
-  `ContinuousLinearMap.coerciveHermitianFormOfLeftInverse_form`: equivalent-norm estimates and the
-  coercive-form constructor for a positive Hermitian operator with a continuous semilinear left
-  inverse.
+  `ContinuousLinearMap.norm_le_mul_sqrt_opNorm_mul_sqrt_re`,
+  `ContinuousLinearMap.coerciveHermitianFormOfBound`, and
+  `ContinuousLinearMap.coerciveHermitianFormOfBound_form`: equivalent-norm estimates and the
+  coercive-form constructor for a positive Hermitian operator bounded below.
 
 ## References
 
@@ -103,19 +102,22 @@ theorem norm_apply_le_sqrt_opNorm_mul_sqrt_re (S : V →L⋆[𝕜] StrongDual �
         mul_le_mul_of_nonneg_left (S.sqrt_re_apply_self_le_mul_norm y) (Real.sqrt_nonneg _)
     _ = √‖S‖ * √(re (S x x)) * ‖y‖ := by ring
 
-/-- Lower norm estimate for a positive Hermitian map `S : V →L⋆[𝕜] V*` with a continuous
-semilinear left inverse `T : V* →SL[σ] V` (with isometric `σ`):
-`‖x‖ ≤ ‖T‖ * √‖S‖ * √(re (S x x))`. -/
-theorem norm_le_opNorm_mul_sqrt_opNorm_mul_sqrt_re {σ : 𝕜 →+* 𝕜} [RingHomIsometric σ]
-    (S : V →L⋆[𝕜] StrongDual 𝕜 V) (hS : ∀ x y, S x y = star (S y x))
-    (hpos : ∀ x, 0 ≤ re (S x x)) {T : StrongDual 𝕜 V →SL[σ] V} (hTS : ∀ x, T (S x) = x) (x : V) :
-    ‖x‖ ≤ ‖T‖ * √‖S‖ * √(re (S x x)) :=
-  calc ‖x‖ = ‖T (S x)‖ := by rw [hTS]
-    _ ≤ ‖T‖ * ‖S x‖ := T.le_opNorm (S x)
-    _ ≤ ‖T‖ * (√‖S‖ * √(re (S x x))) :=
-        mul_le_mul_of_nonneg_left (S.norm_apply_le_sqrt_opNorm_mul_sqrt_re hS hpos x)
-          (norm_nonneg T)
-    _ = ‖T‖ * √‖S‖ * √(re (S x x)) := by ring
+/-- Lower norm estimate for a positive Hermitian map `S : V →L⋆[𝕜] V*` satisfying
+`‖x‖ ≤ K * ‖S x‖`: `‖x‖ ≤ K * √‖S‖ * √(re (S x x))`. -/
+theorem norm_le_mul_sqrt_opNorm_mul_sqrt_re (S : V →L⋆[𝕜] StrongDual 𝕜 V)
+    (hS : ∀ x y, S x y = star (S y x)) (hpos : ∀ x, 0 ≤ re (S x x))
+    {K : ℝ} {x : V} (hbound : ‖x‖ ≤ K * ‖S x‖) :
+    ‖x‖ ≤ K * √‖S‖ * √(re (S x x)) := by
+  by_cases hSx : ‖S x‖ = 0
+  · have hx0 : ‖x‖ = 0 := le_antisymm (by simpa [hSx] using hbound) (norm_nonneg x)
+    have hre0 : re (S x x) = 0 := by simpa [hx0] using S.abs_re_apply_self_le x
+    simp [hx0, hre0]
+  · have hSx_pos : 0 < ‖S x‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hSx)
+    have hK : 0 ≤ K := nonneg_of_mul_nonneg_left ((norm_nonneg x).trans hbound) hSx_pos
+    calc ‖x‖ ≤ K * ‖S x‖ := hbound
+      _ ≤ K * (√‖S‖ * √(re (S x x))) :=
+          mul_le_mul_of_nonneg_left (S.norm_apply_le_sqrt_opNorm_mul_sqrt_re hS hpos x) hK
+      _ = K * √‖S‖ * √(re (S x x)) := by ring
 
 end Seminormed
 
@@ -331,12 +333,11 @@ section Normed
 
 variable {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
 
-/-- A positive Hermitian map `S : V →L⋆[𝕜] V*` with a continuous semilinear left inverse
-`T : V* →SL[σ] V` (with isometric `σ`) is coercive, hence defines a
-`TauCeti.CoerciveHermitianForm 𝕜 V`. -/
-def coerciveHermitianFormOfLeftInverse {σ : 𝕜 →+* 𝕜} [RingHomIsometric σ]
-    (S : V →L⋆[𝕜] StrongDual 𝕜 V) (hS : ∀ x y, S x y = star (S y x))
-    (hpos : ∀ x, 0 ≤ re (S x x)) (T : StrongDual 𝕜 V →SL[σ] V) (hTS : ∀ x, T (S x) = x) :
+/-- A positive Hermitian map `S : V →L⋆[𝕜] V*` bounded below by `‖x‖ ≤ K * ‖S x‖` is coercive,
+hence defines a `TauCeti.CoerciveHermitianForm 𝕜 V`. -/
+def coerciveHermitianFormOfBound (S : V →L⋆[𝕜] StrongDual 𝕜 V)
+    (hS : ∀ x y, S x y = star (S y x)) (hpos : ∀ x, 0 ≤ re (S x x))
+    {K : ℝ} (hK : ∀ x, ‖x‖ ≤ K * ‖S x‖) :
     TauCeti.CoerciveHermitianForm 𝕜 V where
   form := S
   form_apply_eq_star := hS
@@ -345,26 +346,25 @@ def coerciveHermitianFormOfLeftInverse {σ : 𝕜 →+* 𝕜} [RingHomIsometric 
     · exact ⟨1, one_pos, fun u ↦ by rw [Subsingleton.elim u 0]; simp⟩
     have : Nontrivial V := not_subsingleton_iff_nontrivial.mp hsub
     obtain ⟨u₀, hu₀⟩ := exists_ne (0 : V)
-    have hlow (u : V) := S.norm_le_opNorm_mul_sqrt_opNorm_mul_sqrt_re hS hpos hTS u
-    have hKpos : 0 < ‖T‖ * √‖S‖ := by
+    have hlow (u : V) := S.norm_le_mul_sqrt_opNorm_mul_sqrt_re hS hpos (hK u)
+    have hKpos : 0 < K * √‖S‖ := by
+      by_contra hKle
+      push Not at hKle
       have h0 : 0 < ‖u₀‖ := norm_pos_iff.mpr hu₀
-      have h1 := hlow u₀
-      by_contra hK
-      push Not at hK
-      have hK0 : ‖T‖ * √‖S‖ = 0 :=
-        le_antisymm hK (mul_nonneg (norm_nonneg T) (Real.sqrt_nonneg _))
-      rw [hK0, zero_mul] at h1
-      linarith
-    refine ⟨((‖T‖ * √‖S‖) ^ 2)⁻¹, by positivity, fun u ↦ ?_⟩
+      have h1 : K * √‖S‖ * √(re (S u₀ u₀)) ≤ 0 :=
+        mul_nonpos_of_nonpos_of_nonneg hKle (Real.sqrt_nonneg _)
+      linarith [hlow u₀]
+    refine ⟨((K * √‖S‖) ^ 2)⁻¹, by positivity, fun u ↦ ?_⟩
     rw [inv_mul_le_iff₀ (by positivity)]
     have hsq := pow_le_pow_left₀ (norm_nonneg u) (hlow u) 2
     rwa [mul_pow, Real.sq_sqrt (hpos u)] at hsq
 
+/-- The underlying form of `ContinuousLinearMap.coerciveHermitianFormOfBound` is `S`. -/
 @[simp]
-theorem coerciveHermitianFormOfLeftInverse_form {σ : 𝕜 →+* 𝕜} [RingHomIsometric σ]
-    (S : V →L⋆[𝕜] StrongDual 𝕜 V) (hS : ∀ x y, S x y = star (S y x))
-    (hpos : ∀ x, 0 ≤ re (S x x)) (T : StrongDual 𝕜 V →SL[σ] V) (hTS : ∀ x, T (S x) = x) :
-    (S.coerciveHermitianFormOfLeftInverse hS hpos T hTS).form = S :=
+theorem coerciveHermitianFormOfBound_form (S : V →L⋆[𝕜] StrongDual 𝕜 V)
+    (hS : ∀ x y, S x y = star (S y x)) (hpos : ∀ x, 0 ≤ re (S x x))
+    {K : ℝ} (hK : ∀ x, ‖x‖ ≤ K * ‖S x‖) :
+    (S.coerciveHermitianFormOfBound hS hpos hK).form = S :=
   (rfl)
 
 end Normed
