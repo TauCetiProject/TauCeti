@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
 import Mathlib.Analysis.SpecificLimits.RCLike
 import TauCeti.Analysis.Asymptotics.Expansion.LogCoordinate
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.RayIntegral
 
 /-!
@@ -236,7 +237,7 @@ theorem isBigO_upperIncompleteGamma (a : ℂ) :
   filter_upwards [mem_inf_of_right (mem_principal_self _)] with z hz
   have h1 : z ^ (a - 1) * z ^ (1 - a) = 1 := by
     rw [← cpow_add _ _ (slitPlane_ne_zero hz), sub_add_sub_cancel, sub_self, cpow_zero]
-  have h2 : cexp (-z) * cexp z = 1 := by rw [← exp_add, neg_add_cancel, exp_zero]
+  have h2 := exp_neg_mul_exp z
   linear_combination upperIncompleteGamma a z * (cexp (-z) * cexp z * h1 + h2)
 
 /-! ### The limit and the remainder for real parameter and argument -/

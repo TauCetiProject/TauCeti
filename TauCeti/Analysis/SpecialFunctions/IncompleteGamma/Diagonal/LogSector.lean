@@ -7,16 +7,27 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
+import TauCeti.Analysis.LaplaceTransform.BinomialKernel.Ray
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Limits
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.NegOfRealMulI
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Polar
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Expansion
+import all TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Diagonal.Basic
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.LargeArgument
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.RayIntegral
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # `Γ(z, z)` for large complex `z`
@@ -57,7 +68,7 @@ public section
 noncomputable section
 
 open Asymptotics Filter MeasureTheory Set
-open scoped Real Topology
+open scoped Polynomial Real Topology
 
 namespace Complex
 
@@ -66,62 +77,71 @@ namespace Complex
 /-- `v / s`, for the coordinate `v` with `v² / 2 = s - log (1 + s)` and `v ∼ s` at `s = 0`. -/
 private def diagRoot (s : ℂ) : ℂ := (2 * (s - log (1 + s)) / s ^ 2) ^ (1 / 2 : ℂ)
 
+/-- The Taylor coefficients of `v / s` as a function of `v`, up to degree `5`. They are those of the
+real expansion with alternating signs. -/
+private def diagCoeff (k : ℕ) : ℂ := (-1) ^ k * (TauCeti.diagQCoeff k : ℂ)
+
 /-- The Taylor polynomial of degree `5` of `v / s` as a function of `v`. -/
-private def diagPoly (v : ℂ) : ℂ :=
-  1 - 1 / 3 * v + 1 / 12 * v ^ 2 - 2 / 135 * v ^ 3 + 1 / 864 * v ^ 4 + 1 / 2835 * v ^ 5
+private def diagPoly : ℂ[X] := (PowerSeries.mk diagCoeff).trunc 6
+
+private theorem eval_diagPoly (v : ℂ) :
+    diagPoly.eval v = ∑ k ∈ Finset.range 6, diagCoeff k * v ^ k := by
+  simp only [diagPoly, PowerSeries.eval_trunc, PowerSeries.coeff_mk]
 
 /-- The Taylor polynomial of degree `5` of `v / s` as a function of `s`. -/
-private def diagRootTaylor (s : ℂ) : ℂ :=
-  1 - 1 / 3 * s + 7 / 36 * s ^ 2 - 73 / 540 * s ^ 3 + 1331 / 12960 * s ^ 4 - 22409 / 272160 * s ^ 5
+private def diagRootTaylor : ℂ[X] :=
+  1 - .C (1 / 3) * .X + .C (7 / 36) * .X ^ 2 - .C (73 / 540) * .X ^ 3 +
+    .C (1331 / 12960) * .X ^ 4 - .C (22409 / 272160) * .X ^ 5
 
-/-- The quotient polynomial `(diagRootTaylor s - diagPoly (s * diagRootTaylor s)) / s ^ 6`. -/
-private def diagRest (s : ℂ) : ℂ :=
-  -(46693 / 680400) + 9181 / 255150 * s - 2012861 / 97977600 * s ^ 2 + 239347 / 19683000 * s ^ 3 -
-    397487257 / 54867456000 * s ^ 4 + 347389817 / 82301184000 * s ^ 5 -
-    594354609671 / 266655836160000 * s ^ 6 + 57140426401 / 66663959040000 * s ^ 7 -
-    437625538163 / 1599935016960000 * s ^ 8 + 1275044451151 / 25198976517120000 * s ^ 9 +
-    1930404351017 / 80636724854784000 * s ^ 10 - 1172506913743 / 25198976517120000 * s ^ 11 +
-    4064263045535227 / 87087662843166720000 * s ^ 12 -
-    178240462127681 / 4838203491287040000 * s ^ 13 +
-    33557111856610642807 / 1463072735765200896000000 * s ^ 14 -
-    2769589762622926447 / 219460910364780134400000 * s ^ 15 +
-    1774186878449619973 / 263353092437736161280000 * s ^ 16 -
-    2254693670776878211 / 658382731094340403200000 * s ^ 17 +
-    38363498933588732339 / 23701778319396254515200000 * s ^ 18 -
-    572607251486656009777 / 829562241178868908032000000 * s ^ 19 +
-    388368507829855510319 / 1493212034121964034457600000 * s ^ 20 -
-    30825850470205973249 / 319974007311849435955200000 * s ^ 21 +
-    14212026027432878053 / 447963610236589210337280000 * s ^ 22 -
-    335635555804415683091 / 40316724921293028930355200000 * s ^ 23 +
-    5650831833224005291049 / 4233256116735768037687296000000 * s ^ 24
+private theorem coeff_diagRootTaylor :
+    diagRootTaylor.coeff 0 = 1 ∧ diagRootTaylor.coeff 1 = -1 / 3 ∧
+      diagRootTaylor.coeff 2 = 7 / 36 ∧ diagRootTaylor.coeff 3 = -73 / 540 ∧
+      diagRootTaylor.coeff 4 = 1331 / 12960 ∧ diagRootTaylor.coeff 5 = -22409 / 272160 := by
+  norm_num [diagRootTaylor, Polynomial.coeff_one, Polynomial.coeff_X, Polynomial.coeff_X_pow]
 
-private theorem diagRootTaylor_sub_diagPoly (s : ℂ) :
-    diagRootTaylor s - diagPoly (s * diagRootTaylor s) = s ^ 6 * diagRest s := by
-  simp only [diagRootTaylor, diagPoly, diagRest]
-  ring
+/-- `diagRootTaylor` is a square root of the Taylor polynomial of `2 (s - log (1 + s)) / s²`, up to
+degree `5`. -/
+private theorem coeff_sub_diagRootTaylor_sq : ∀ k < 6,
+    (1 - .C (2 / 3) * .X + .C (1 / 2) * .X ^ 2 - .C (2 / 5) * .X ^ 3 + .C (1 / 3) * .X ^ 4 -
+      .C (2 / 7) * .X ^ 5 - diagRootTaylor ^ 2 : ℂ[X]).coeff k = 0 := by
+  intro k hk
+  interval_cases k <;>
+    norm_num [sq, Polynomial.coeff_mul, Finset.Nat.antidiagonal_succ, coeff_diagRootTaylor,
+      Polynomial.coeff_one, Polynomial.coeff_X, Polynomial.coeff_X_pow]
+
+/-- The two Taylor polynomials of `v / s` agree up to degree `5` after substituting `v`. -/
+private theorem coeff_diagRootTaylor_sub_comp : ∀ k < 6,
+    (diagRootTaylor - diagPoly.comp (.X * diagRootTaylor)).coeff k = 0 := by
+  have h : diagPoly.comp (.X * diagRootTaylor) =
+      ∑ k ∈ Finset.range 6, .C (diagCoeff k) * (.X ^ k * diagRootTaylor ^ k) := by
+    rw [diagPoly, Polynomial.comp, PowerSeries.eval₂_trunc_eq_sum_range]
+    simp only [PowerSeries.coeff_mk, mul_pow]
+  intro k hk
+  rw [h]
+  interval_cases k <;>
+    norm_num [Finset.sum_range_succ, Polynomial.coeff_X_pow_mul', pow_succ diagRootTaylor,
+      Polynomial.coeff_mul, Finset.Nat.antidiagonal_succ, coeff_diagRootTaylor, diagCoeff,
+      TauCeti.diagQCoeff, Polynomial.coeff_one, Polynomial.coeff_X]
 
 private theorem diagRoot_sq (s : ℂ) : diagRoot s ^ 2 = 2 * (s - log (1 + s)) / s ^ 2 := by
   rw [diagRoot, one_div, cpow_ofNat_inv_pow]
 
 private theorem isBigO_two_mul_sub_log_div_sub :
-    (fun s : ℂ => 2 * (s - log (1 + s)) / s ^ 2 - diagRootTaylor s ^ 2)
+    (fun s : ℂ => 2 * (s - log (1 + s)) / s ^ 2 - diagRootTaylor.eval s ^ 2)
       =O[𝓝[≠] 0] fun s => s ^ 6 := by
   have hlog : (fun s : ℂ => log (1 + s) - logTaylor 8 s) =O[𝓝[≠] 0] fun s => s ^ 8 :=
     (log_sub_logTaylor_isBigO 7).mono nhdsWithin_le_nhds
-  have hpoly : (fun s : ℂ => s ^ 6 * (-(307829 / 2721600) + 8717 / 145800 * s -
-      4286071 / 130636800 * s ^ 2 + 29826379 / 1763596800 * s ^ 3 -
-      502163281 / 74071065600 * s ^ 4)) =O[𝓝[≠] 0] fun s => s ^ 6 := by
-    refine ((isBigO_refl (fun s : ℂ => s ^ 6) _).mul (((by fun_prop : Continuous fun s : ℂ =>
-      -(307829 / 2721600) + 8717 / 145800 * s - 4286071 / 130636800 * s ^ 2 +
-      29826379 / 1763596800 * s ^ 3 - 502163281 / 74071065600 * s ^ 4).tendsto 0).mono_left
-      nhdsWithin_le_nhds |>.isBigO_one ℂ)).congr_right fun s => mul_one _
+  have hpoly := Polynomial.isBigO_eval_pow_of_coeff_eq_zero (w := fun s : ℂ => s)
+    (l := 𝓝[≠] 0) _ (tendsto_id.mono_left nhdsWithin_le_nhds) coeff_sub_diagRootTaylor_sq
   have hdiv := (((isBigO_refl (fun s : ℂ => (s ^ 2)⁻¹) (𝓝[≠] 0)).mul hlog).const_mul_left
     (-2)).congr' .rfl (g₂ := fun s => s ^ 6) (by
       filter_upwards [self_mem_nhdsWithin] with s (hs : s ≠ 0)
       field_simp)
   refine (hdiv.add hpoly).congr' ?_ .rfl
   filter_upwards [self_mem_nhdsWithin] with s (hs : s ≠ 0)
-  simp only [logTaylor, Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, diagRootTaylor]
+  simp only [logTaylor, Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty,
+    Polynomial.eval_sub, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_pow,
+    Polynomial.eval_C, Polynomial.eval_X, Polynomial.eval_one]
   field_simp
   push_cast
   ring
@@ -130,9 +150,9 @@ private theorem tendsto_diagRoot : Tendsto diagRoot (𝓝[≠] 0) (𝓝 1) := by
   have h6 : Tendsto (fun s : ℂ => s ^ 6) (𝓝[≠] 0) (𝓝 0) :=
     ((by fun_prop : Continuous fun s : ℂ => s ^ 6).tendsto' 0 0 (by simp)).mono_left
       nhdsWithin_le_nhds
-  have hT : Tendsto (fun s : ℂ => diagRootTaylor s ^ 2) (𝓝[≠] 0) (𝓝 1) := by
-    unfold diagRootTaylor
-    exact ((by fun_prop : Continuous _).tendsto' 0 1 (by simp)).mono_left nhdsWithin_le_nhds
+  have hT : Tendsto (fun s : ℂ => diagRootTaylor.eval s ^ 2) (𝓝[≠] 0) (𝓝 1) :=
+    ((diagRootTaylor.continuous.pow 2).tendsto' 0 1 (by simp [diagRootTaylor])).mono_left
+      nhdsWithin_le_nhds
   have h := (isBigO_two_mul_sub_log_div_sub.trans_tendsto h6).add hT
   simp only [sub_add_cancel, zero_add] at h
   unfold diagRoot
@@ -140,12 +160,12 @@ private theorem tendsto_diagRoot : Tendsto diagRoot (𝓝[≠] 0) (𝓝 1) := by
 
 /-- `v / s` agrees with its Taylor polynomial in `v` up to `O(s⁶)`. -/
 private theorem isBigO_diagRoot_sub_diagPoly :
-    (fun s => diagRoot s - diagPoly (s * diagRoot s)) =O[𝓝[≠] 0] fun s => s ^ 6 := by
-  have hTc : Continuous diagRootTaylor := by unfold diagRootTaylor; fun_prop
-  have hT : Tendsto diagRootTaylor (𝓝[≠] 0) (𝓝 1) :=
-    (hTc.tendsto' 0 1 (by simp [diagRootTaylor])).mono_left nhdsWithin_le_nhds
+    (fun s => diagRoot s - diagPoly.eval (s * diagRoot s)) =O[𝓝[≠] 0] fun s => s ^ 6 := by
+  have hT : Tendsto (fun s => diagRootTaylor.eval s) (𝓝[≠] 0) (𝓝 1) :=
+    (diagRootTaylor.continuous.tendsto' 0 1 (by simp [diagRootTaylor])).mono_left
+      nhdsWithin_le_nhds
   -- the square root of the previous estimate
-  have h1 : (fun s => diagRoot s - diagRootTaylor s) =O[𝓝[≠] 0] fun s => s ^ 6 := by
+  have h1 : (fun s => diagRoot s - diagRootTaylor.eval s) =O[𝓝[≠] 0] fun s => s ^ 6 := by
     have hsum := tendsto_diagRoot.add hT
     have hinv := (hsum.inv₀ (by norm_num)).isBigO_one ℂ
     refine (isBigO_two_mul_sub_log_div_sub.mul hinv).congr' ?_ (.of_forall fun s => mul_one _)
@@ -155,20 +175,18 @@ private theorem isBigO_diagRoot_sub_diagPoly :
     ring
   -- `diagPoly` is Lipschitz near `0`
   have hs0 : Tendsto (fun s : ℂ => s) (𝓝[≠] 0) (𝓝 0) := tendsto_id.mono_left nhdsWithin_le_nhds
-  have h2 : (fun s => diagPoly (s * diagRoot s) - diagPoly (s * diagRootTaylor s))
+  have h2 : (fun s => diagPoly.eval (s * diagRoot s) - diagPoly.eval (s * diagRootTaylor.eval s))
       =O[𝓝[≠] 0] fun s => s ^ 6 := by
-    have hd : HasStrictDerivAt diagPoly (deriv diagPoly 0) 0 :=
-      ContDiff.hasStrictDerivAt (n := 1) (by unfold diagPoly; fun_prop) one_ne_zero
     have ht := (hs0.mul tendsto_diagRoot).prodMk_nhds (hs0.mul hT)
     simp only [zero_mul] at ht
-    refine (hd.hasStrictFDerivAt.isBigO_sub.comp_tendsto ht).trans ?_
+    refine ((Polynomial.hasStrictDerivAt diagPoly 0).hasStrictFDerivAt.isBigO_sub.comp_tendsto
+      ht).trans ?_
     refine (((hs0.isBigO_one ℂ).mul h1).congr (fun s => ?_) fun s => one_mul _)
     simp [mul_sub]
-  have h3 : (fun s => diagRootTaylor s - diagPoly (s * diagRootTaylor s))
-      =O[𝓝[≠] 0] fun s => s ^ 6 :=
-    ((isBigO_refl (fun s : ℂ => s ^ 6) _).mul (((by unfold diagRest; fun_prop :
-      Continuous diagRest).tendsto 0).mono_left nhdsWithin_le_nhds |>.isBigO_one ℂ)).congr
-      (fun s => (diagRootTaylor_sub_diagPoly s).symm) fun s => mul_one _
+  have h3 := (Polynomial.isBigO_eval_pow_of_coeff_eq_zero _ hs0
+    coeff_diagRootTaylor_sub_comp).congr_left
+      (f₂ := fun s => diagRootTaylor.eval s - diagPoly.eval (s * diagRootTaylor.eval s))
+      fun s => by simp [Polynomial.eval_comp]
   exact ((h1.sub h2).add h3).congr_left fun s => by ring
 
 /-! ### The rotated ray -/
@@ -189,7 +207,7 @@ private theorem one_add_eq_exp_mul_diagDen (β r : ℝ) :
 
 private theorem norm_diagDen_eq (β r : ℝ) :
     ‖diagDen β r‖ = ‖1 + r * cexp ((-2 * β : ℝ) * I)‖ := by
-  rw [one_add_eq_exp_mul_diagDen, norm_mul, ← neg_mul, ← ofReal_neg, norm_exp_ofReal_mul_I, one_mul]
+  rw [one_add_eq_exp_mul_diagDen, norm_mul, norm_exp_neg_ofReal_mul_I, one_mul]
 
 private theorem mul_cos_le_norm_diagDen (β r : ℝ) :
     (1 + r) * Real.cos β ≤ ‖diagDen β r‖ := by
@@ -201,8 +219,7 @@ private theorem norm_diagDen_le {β r : ℝ} (hr : 0 ≤ r) : ‖diagDen β r‖
   simpa [abs_of_nonneg hr] using norm_one_add_ofReal_mul_exp_mul_I_le (-2 * β) r
 
 private theorem re_diagDen (β r : ℝ) : (diagDen β r).re = (1 + r) * Real.cos β := by
-  rw [diagDen, ← neg_mul, ← ofReal_neg, add_re, re_ofReal_mul, exp_ofReal_mul_I_re,
-    exp_ofReal_mul_I_re, Real.cos_neg]
+  rw [diagDen, add_re, re_ofReal_mul, exp_ofReal_mul_I_re, exp_neg_ofReal_mul_I_re]
   ring
 
 variable {β : ℝ}
@@ -357,28 +374,19 @@ private theorem norm_exp_neg_mul_diagRay_le (hβ : |β| < π / 2) {R r : ℝ} (h
 
 private theorem integrableOn_pow_mul_exp_neg_diagDecay {c : ℝ} (hc : 0 < c) (n m : ℕ) :
     IntegrableOn (fun r : ℝ => r ^ n * (1 + r) ^ m * Real.exp (-(c * diagDecay r))) (Ioi 0) := by
-  refine integrable_of_isBigO_exp_neg (b := c / 4) (by positivity) ?_ ?_
-  · unfold diagDecay
-    refine ContinuousOn.mul (by fun_prop) (ContinuousOn.rexp (ContinuousOn.neg
-      (continuousOn_const.mul (ContinuousOn.div (by fun_prop) (by fun_prop) fun r hr => ?_))))
-    have : (0 : ℝ) ≤ r := hr
-    positivity
-  · have h := (isLittleO_pow_exp_pos_mul_atTop (k := n + m)
-      (by positivity : 0 < c / 4)).isBigO.mul
-        (isBigO_refl (fun r : ℝ => Real.exp (-(c / 2 * r))) atTop)
-    refine IsBigO.trans ?_ (h.congr_right fun r => ?_) (g := fun r : ℝ =>
-      r ^ (n + m) * Real.exp (-(c / 2 * r)))
-    · refine .of_bound (2 ^ m * Real.exp (c / 2)) ?_
-      filter_upwards [eventually_ge_atTop 1] with r hr
-      have hdec := sub_one_div_two_le_diagDecay (by linarith : 0 ≤ r)
-      rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
-      calc r ^ n * (1 + r) ^ m * Real.exp (-(c * diagDecay r))
-          ≤ r ^ n * (2 * r) ^ m * Real.exp (c / 2 + -(c / 2 * r)) := by
-            gcongr
-            · linarith
-            · nlinarith
-        _ = _ := by rw [Real.exp_add, mul_pow]; ring
-    · rw [← Real.exp_add]; ring_nf
+  have h := TauCeti.integrableOn_exp_neg_mul_mul_rpow_mul_one_add_rpow (half_pos hc)
+    (by linarith [n.cast_nonneg (α := ℝ)] : (-1 : ℝ) < n) m
+  simp only [Real.rpow_natCast] at h
+  refine (h.const_mul (Real.exp (c / 2))).mono' (Measurable.aestronglyMeasurable
+    (by unfold diagDecay; fun_prop)) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with r (hr : 0 < r)
+  have hdec := sub_one_div_two_le_diagDecay hr.le
+  rw [Real.norm_of_nonneg (by positivity)]
+  calc r ^ n * (1 + r) ^ m * Real.exp (-(c * diagDecay r))
+      ≤ r ^ n * (1 + r) ^ m * Real.exp (c / 2 + -(c / 2 * r)) := by
+        gcongr
+        nlinarith
+    _ = _ := by rw [Real.exp_add]; ring
 
 /-- The decay integral with its large parameter scaled out. -/
 private theorem integral_pow_mul_exp_neg_diagDecay_le {c : ℝ} (hc : 1 ≤ c) (n m : ℕ) :
@@ -606,40 +614,26 @@ private theorem diagRoot_ray (hβ : |β| < π / 2) {r : ℝ} (hr : 0 < r) :
     push_cast
     field_simp
     linear_combination -(r * u - log (1 + r * u)) * h
-  have harg : arg (cexp (β * I)) = β := by
-    rw [exp_mul_I]
-    exact arg_cos_add_sin_mul_I ⟨by linarith, by linarith⟩
-  have harg' : |arg ((2 / r ^ 2 : ℝ) * diagRay β r)| < π / 2 := by
-    refine abs_arg_lt_pi_div_two_iff.2 (Or.inl ?_)
+  have hre : 0 < ((2 / r ^ 2 : ℝ) * diagRay β r).re := by
     rw [re_ofReal_mul]
     exact mul_pos (by positivity) (re_diagRay_pos hβ hr)
-  have harg'' := abs_lt.1 harg'
   have hexp : cexp (β * I) ^ (1 / 2 : ℂ) = cexp (β / 2 * I) := by
-    rw [cpow_def_of_ne_zero (exp_ne_zero _), log_exp (by simpa using by linarith)
-      (by simpa using by linarith)]
+    rw [TauCeti.exp_cpow (by simpa using by linarith) (by simpa using by linarith)]
     ring_nf
   have hsqrt : ((√(2 / r ^ 2) : ℝ) : ℂ) = √2 / r := by
     rw [Real.sqrt_div zero_le_two, Real.sqrt_sq hr.le, ofReal_div]
-  rw [diagRoot, hphase, mul_cpow (by rw [harg]; constructor <;> linarith), hexp,
+  rw [diagRoot, hphase, TauCeti.mul_cpow_of_re_pos
+    (re_exp_pos_of_abs_im_lt (by simpa using hβ)) hre, hexp,
     ofReal_mul_diagRay_cpow β (by positivity), hsqrt]
   field_simp
 
-/-- The coefficients of `diagPoly`. -/
-private def diagCoeff : ℕ → ℂ
-  | 0 => 1 | 1 => -1 / 3 | 2 => 1 / 12 | 3 => -2 / 135 | 4 => 1 / 864 | 5 => 1 / 2835 | _ => 0
-
-private theorem diagPoly_eq_sum (v : ℂ) :
-    diagPoly v = ∑ k ∈ Finset.range 6, diagCoeff k * v ^ k := by
-  simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, diagPoly, diagCoeff]
-  ring
-
-private theorem norm_diagPoly_le (v : ℂ) : ‖diagPoly v‖ ≤ 6 * (1 + ‖v‖) ^ 5 := by
-  rw [diagPoly_eq_sum]
+private theorem norm_diagPoly_le (v : ℂ) : ‖diagPoly.eval v‖ ≤ 6 * (1 + ‖v‖) ^ 5 := by
+  rw [eval_diagPoly]
   refine (norm_sum_le_of_le _ (n := fun _ => (1 + ‖v‖) ^ 5) fun k hk => ?_).trans_eq (by
     rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_ofNat])
   have hk6 := Finset.mem_range.1 hk
   have hc : ‖diagCoeff k‖ ≤ 1 := by
-    interval_cases k <;> norm_num [diagCoeff]
+    interval_cases k <;> norm_num [diagCoeff, TauCeti.diagQCoeff]
   rw [norm_mul, norm_pow]
   calc ‖diagCoeff k‖ * ‖v‖ ^ k ≤ 1 * (1 + ‖v‖) ^ k := by gcongr; linarith
     _ ≤ (1 + ‖v‖) ^ 5 := by
@@ -650,15 +644,14 @@ private theorem norm_diagPoly_le (v : ℂ) : ‖diagPoly v‖ ≤ 6 * (1 + ‖v�
 subsets of `(-π/2, π/2)`. -/
 private theorem exists_norm_diagRoot_sub_diagPoly_le {c : ℝ} (hc : 0 < c) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ β : ℝ, |β| < π / 2 → c ≤ Real.cos β → ∀ r : ℝ, 0 < r →
-      ‖diagRoot (r * cexp ((-2 * β : ℝ) * I)) - diagPoly (r * cexp ((-2 * β : ℝ) * I) *
+      ‖diagRoot (r * cexp ((-2 * β : ℝ) * I)) - diagPoly.eval (r * cexp ((-2 * β : ℝ) * I) *
         diagRoot (r * cexp ((-2 * β : ℝ) * I)))‖ ≤ C * (r ^ 6 * (1 + r) ^ 5) := by
   obtain ⟨C, hC⟩ := isBigO_diagRoot_sub_diagPoly.bound
   obtain ⟨ρ, hρ, hball⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hC)
   set M : ℝ := 2 / c + 6 * (1 + 2 / c) ^ 5
   refine ⟨max C 0 + M / ρ ^ 6, by positivity, fun β hβ hcβ r hr => ?_⟩
-  set s : ℂ := r * cexp ((-2 * β : ℝ) * I) with hs
-  have hsn : ‖s‖ = r := by
-    rw [hs, norm_mul, norm_exp_ofReal_mul_I, mul_one, norm_real, Real.norm_of_nonneg hr.le]
+  set s : ℂ := r * cexp ((-2 * β : ℝ) * I)
+  have hsn : ‖s‖ = r := norm_ofReal_mul_exp_mul_I hr.le _
   rcases lt_or_ge r ρ with hrρ | hrρ
   · have h := hball (by simpa [hsn] using hrρ) (norm_pos_iff.1 (hsn ▸ hr) : s ≠ 0)
     rw [norm_pow, hsn] at h
@@ -688,7 +681,7 @@ private theorem exists_norm_diagRoot_sub_diagPoly_le {c : ℝ} (hc : 0 < c) :
     have h1 : 1 ≤ (1 + r) ^ 5 := one_le_pow₀ (by linarith)
     have h2 : 1 ≤ r ^ 6 / ρ ^ 6 := by
       rw [← div_pow]; exact one_le_pow₀ ((one_le_div hρ).2 hrρ)
-    calc _ ≤ ‖diagRoot s‖ + ‖diagPoly (s * diagRoot s)‖ := norm_sub_le _ _
+    calc _ ≤ ‖diagRoot s‖ + ‖diagPoly.eval (s * diagRoot s)‖ := norm_sub_le _ _
       _ ≤ 2 / c + 6 * (1 + 2 / c * r) ^ 5 := by
         refine add_le_add hroot ((norm_diagPoly_le _).trans ?_)
         gcongr
@@ -723,8 +716,8 @@ private theorem sum_diagCoeff_mul_Gamma (q : ℂ) :
   have hs1 : ((√(π / 2) : ℝ) : ℂ) = √π * (√2 / 2) := by
     rw [Real.sqrt_div Real.pi_pos.le, ofReal_div, div_eq_mul_inv, hinv]
   have hs2 : ((√(2 * π) : ℝ) : ℂ) = √2 * √π := by rw [Real.sqrt_mul zero_le_two, ofReal_mul]
-  simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, diagCoeff, diagSum, hs1,
-    hs2, hinv]
+  simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, diagCoeff,
+    TauCeti.diagQCoeff, diagSum, hs1, hs2, hinv]
   norm_num [Gamma_one_half_eq_sqrt, Gamma_three_halves, hG5, Gamma_ofNat_eq_factorial]
   rw [h3, h4, h5, h2]
   linear_combination (-(1 / 6) * q ^ 2 - 2 / 135 * q ^ 4 + 4 / 2835 * q ^ 6) * h2
@@ -738,7 +731,8 @@ private theorem kernel_sub_sum_eq (hβ : |β| < π / 2) (R : ℝ) {r : ℝ} (hr 
         (cexp (-(3 * β / 2 * I)) ^ (k + 1) * diagMomentKernel β R k r) =
       (√2 : ℂ)⁻¹ * cexp (-(3 * β / 2 * I)) * (r / diagDen β r / diagSqrt β r) *
         cexp (-(R * diagRay β r)) * (diagRoot (r * cexp ((-2 * β : ℝ) * I)) -
-          diagPoly (r * cexp ((-2 * β : ℝ) * I) * diagRoot (r * cexp ((-2 * β : ℝ) * I)))) := by
+          diagPoly.eval (r * cexp ((-2 * β : ℝ) * I) *
+            diagRoot (r * cexp ((-2 * β : ℝ) * I)))) := by
   have hr0 : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr.ne'
   have hy := diagSqrt_ne_zero hβ hr
   have hD := diagDen_ne_zero (Real.cos_pos_of_mem_Ioo (abs_lt.1 hβ)) hr.le
@@ -748,13 +742,13 @@ private theorem kernel_sub_sum_eq (hβ : |β| < π / 2) (R : ℝ) {r : ℝ} (hr 
   have hsum : ∑ k ∈ Finset.range 6, (√2 : ℂ)⁻¹ * diagCoeff k * √2 ^ k *
       (cexp (-(3 * β / 2 * I)) ^ (k + 1) * diagMomentKernel β R k r) =
       (√2 : ℂ)⁻¹ * cexp (-(3 * β / 2 * I)) * (r / diagDen β r / diagSqrt β r) *
-        cexp (-(R * diagRay β r)) * diagPoly (s * diagRoot s) := by
+        cexp (-(R * diagRay β r)) * diagPoly.eval (s * diagRoot s) := by
     have hV : s * diagRoot s = √2 * cexp (-(3 * β / 2 * I)) * diagSqrt β r := by
       have h : cexp ((-2 * β : ℝ) * I) * cexp (β / 2 * I) = cexp (-(3 * β / 2 * I)) := by
         rw [← exp_add]; push_cast; ring_nf
       rw [hs, ← hs, mul_right_comm, hroot, ← h]
       ring
-    rw [hV, diagPoly_eq_sum, Finset.mul_sum]
+    rw [hV, eval_diagPoly, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ => ?_
     rw [diagMomentKernel]
     ring
@@ -786,9 +780,7 @@ private theorem norm_kernel_sub_sum_le {c : ℝ} (hc : 0 < c) :
   have hn1 : ‖(√2 : ℂ)⁻¹‖ ≤ 1 := by
     rw [norm_inv_ofReal_sqrt]
     exact inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 one_le_two)
-  have hn2 : ‖cexp (-(3 * β / 2 * I))‖ = 1 := by
-    rw [show -(3 * β / 2 * I : ℂ) = (-(3 * β / 2) : ℝ) * I by push_cast; ring,
-      norm_exp_ofReal_mul_I]
+  have hn2 : ‖cexp (-(3 * β / 2 * I))‖ = 1 := mod_cast norm_exp_neg_ofReal_mul_I (3 * β / 2)
   have hn3 : ‖(r : ℂ) / diagDen β r / diagSqrt β r‖ ≤ 2 * (1 + r) / c ^ 2 :=
     (norm_div_diagDen_div_diagSqrt_le hβ hr).trans (by gcongr)
   have hn4 : ‖cexp (-(R * diagRay β r))‖ ≤ Real.exp (-(R * c * diagDecay r)) := by
@@ -804,42 +796,42 @@ private theorem norm_kernel_sub_sum_le {c : ℝ} (hc : 0 < c) :
 /-! ### The expansion on `|Im w| < 3π/2` -/
 
 /-- The integrand of the ray integral, along the ray on which the phase is `R` times `diagRay`. -/
-private theorem rayLaplace_diag_eq (hβ : |β| < π / 2) {w : ℂ} (hw : w.im = 3 * β) :
-    TauCeti.rayLaplace (fun t => (1 + t) ^ (cexp w - 1)) (-2 * β) w =
-      ∫ r in Ioi (0 : ℝ), cexp ((-2 * β : ℝ) * I) *
-        (cexp (-((Real.exp w.re : ℝ) * diagRay β r)) / (1 + r * cexp ((-2 * β : ℝ) * I))) := by
+private theorem cexp_neg_mul_smul_ray_eq (hβ : |β| < π / 2) {w : ℂ} (hw : w.im = 3 * β) {r : ℝ}
+    (hr : 0 < r) :
+    cexp (-(cexp (w + (-2 * β : ℝ) * I) * r)) •
+        (1 + r * cexp ((-2 * β : ℝ) * I)) ^ (cexp w - 1) =
+      cexp (-((Real.exp w.re : ℝ) * diagRay β r)) / (1 + r * cexp ((-2 * β : ℝ) * I)) := by
   have hz : cexp w = (Real.exp w.re : ℝ) * cexp (3 * β * I) := by
-    rw [ofReal_exp, ← exp_add]
-    congr 1
-    apply Complex.ext <;> simp [hw]
-  rw [TauCeti.rayLaplace_def, smul_eq_mul, ← integral_const_mul]
-  refine setIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) => ?_
+    have h := norm_exp_mul_exp_im_mul_I w
+    rw [hw, norm_exp] at h
+    exact_mod_cast h.symm
   have h0 : 1 + r * cexp ((-2 * β : ℝ) * I) ≠ 0 := by
     rw [one_add_eq_exp_mul_diagDen]
     exact mul_ne_zero (exp_ne_zero _)
       (diagDen_ne_zero (Real.cos_pos_of_mem_Ioo (abs_lt.1 hβ)) hr.le)
-  simp only [smul_eq_mul]
-  rw [cpow_sub _ _ h0, cpow_one, cpow_def_of_ne_zero h0, ← mul_div_assoc, ← exp_add, diagRay,
-    ← mul_assoc _ (cexp (3 * β * I)), ← hz, exp_add w]
+  rw [smul_eq_mul, cpow_sub _ _ h0, cpow_one, cpow_def_of_ne_zero h0, ← mul_div_assoc, ← exp_add,
+    diagRay, ← mul_assoc _ (cexp (3 * β * I)), ← hz, exp_add w]
   ring_nf
 
-private theorem integrableOn_exp_neg_mul_diagRay_div (hβ : |β| < π / 2) {R : ℝ} (hR : 0 < R) :
-    IntegrableOn (fun r : ℝ => cexp (-(R * diagRay β r)) / (1 + r * cexp ((-2 * β : ℝ) * I)))
-      (Ioi 0) := by
-  have hcos := Real.cos_pos_of_mem_Ioo (abs_lt.1 hβ)
-  have hden (r : ℝ) (hr : 0 < r) : Real.cos β ≤ ‖1 + r * cexp ((-2 * β : ℝ) * I)‖ := by
-    rw [← norm_diagDen_eq]
-    exact le_trans (by nlinarith) (mul_cos_le_norm_diagDen β r)
-  refine Integrable.mono' ((integrableOn_pow_mul_exp_neg_diagDecay (mul_pos hR hcos) 0 0).div_const
-    (Real.cos β)) (ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi) ?_
-  · exact (continuousOn_const.mul
-      ((continuousOn_diagRay hβ).mono Ioi_subset_Ici_self)).neg.cexp.div (by fun_prop)
-      fun r hr => norm_pos_iff.1 (hcos.trans_le (hden r hr))
-  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with r (hr : 0 < r)
-    rw [norm_div, pow_zero, pow_zero, one_mul, one_mul]
-    gcongr
-    · exact norm_exp_neg_mul_diagRay_le hβ hR.le hr.le
-    · exact hden r hr
+private theorem rayLaplace_diag_eq (hβ : |β| < π / 2) {w : ℂ} (hw : w.im = 3 * β) :
+    TauCeti.rayLaplace (fun t => (1 + t) ^ (cexp w - 1)) (-2 * β) w =
+      ∫ r in Ioi (0 : ℝ), cexp ((-2 * β : ℝ) * I) *
+        (cexp (-((Real.exp w.re : ℝ) * diagRay β r)) / (1 + r * cexp ((-2 * β : ℝ) * I))) := by
+  rw [TauCeti.rayLaplace_def, smul_eq_mul, ← integral_const_mul]
+  exact setIntegral_congr_fun measurableSet_Ioi fun r hr =>
+    congrArg _ (cexp_neg_mul_smul_ray_eq hβ hw hr)
+
+private theorem integrableOn_exp_neg_mul_diagRay_div (hβ : |β| < π / 2) {w : ℂ}
+    (hw : w.im = 3 * β) :
+    IntegrableOn (fun r : ℝ => cexp (-((Real.exp w.re : ℝ) * diagRay β r)) /
+      (1 + r * cexp ((-2 * β : ℝ) * I))) (Ioi 0) := by
+  have hre : 0 < (cexp (w + (-2 * β : ℝ) * I)).re := re_exp_pos_of_abs_im_lt (by
+    rw [add_im, im_ofReal_mul, I_im, mul_one, hw]
+    rwa [show 3 * β + -2 * β = β by ring])
+  refine (integrableOn_cexp_neg_mul_smul_ray_cpow_mul_one_add_cpow (a := 1) (by simp) (cexp w - 1)
+    (θ := -2 * β) (by rw [abs_mul]; norm_num; linarith) hre).congr_fun (fun r hr => ?_)
+    measurableSet_Ioi
+  simpa only [sub_self, cpow_zero, one_mul] using cexp_neg_mul_smul_ray_eq hβ hw hr
 
 private theorem norm_mul_rayLaplace_sub_diagSum_le {c : ℝ} (hc : 0 < c) :
     ∃ C : ℝ, ∀ β : ℝ, |β| < π / 2 → c ≤ Real.cos β → ∀ w : ℂ, w.im = 3 * β →
@@ -858,7 +850,7 @@ private theorem norm_mul_rayLaplace_sub_diagSum_le {c : ℝ} (hc : 0 < c) :
     apply Complex.ext <;> simp [hw]
   have hkernel : IntegrableOn (fun r : ℝ => cexp ((-2 * β : ℝ) * I) *
       (cexp (-(R * diagRay β r)) / (1 + r * cexp ((-2 * β : ℝ) * I)))) (Ioi 0) :=
-    (integrableOn_exp_neg_mul_diagRay_div hβ hR).const_mul _
+    (integrableOn_exp_neg_mul_diagRay_div hβ hw).const_mul _
   have hsum : diagSum (cexp (-(w / 2))) = ∫ r in Ioi (0 : ℝ), ∑ k ∈ Finset.range 6,
       (√2 : ℂ)⁻¹ * diagCoeff k * √2 ^ k *
         (cexp (-(3 * β / 2 * I)) ^ (k + 1) * diagMomentKernel β R k r) := by
@@ -971,7 +963,7 @@ private theorem isBigO_diagGamma_sub {η : ℝ} (hη : 0 < η) :
   have hw' := abs_lt.1 (hw.trans_lt (by linarith) : |w.im| < π)
   have hpow : cexp w ^ (1 / 2 - cexp w) * cexp (cexp w) =
       cexp (-(w / 2)) * cexp ((1 - cexp w) * w + cexp w) := by
-    rw [cpow_def_of_ne_zero (exp_ne_zero w), log_exp hw'.1 hw'.2.le, ← exp_add, ← exp_add]
+    rw [TauCeti.exp_cpow hw'.1 hw'.2.le, ← exp_add, ← exp_add]
     ring_nf
   have hq := exp_ne_zero (-(w / 2))
   rw [Function.comp_apply, hpow, diagSum_sub_diagSum_neg, diagGamma]
@@ -992,8 +984,7 @@ private theorem diagNorm_add_two_pi_mul_I {w : ℂ} (hw : |w.im| < π) (m : ℤ)
     rw [show (1 - cexp w) * (w + 2 * π * I * m) + cexp w = (1 - cexp w) * w + cexp w +
       -(2 * π * I * m * cexp w) + m * (2 * π * I) by ring, exp_add, exp_int_mul_two_pi_mul_I,
       mul_one, exp_add]
-  have h2 : cexp (-(2 * π * I * m * cexp w)) * cexp (2 * π * I * m * cexp w) = 1 := by
-    rw [← exp_add, neg_add_cancel, exp_zero]
+  have h2 := exp_neg_mul_exp (2 * π * I * m * cexp w)
   rw [diagNorm, diagNorm, diagGamma, hz, h1, upperIncompleteGammaLog_add_two_pi_mul_I hne]
   linear_combination (cexp ((1 - cexp w) * w + cexp w) *
     (upperIncompleteGammaLog (cexp w) w - Gamma (cexp w))) * h2
@@ -1035,8 +1026,8 @@ private theorem isBigO_exp_neg_two_pi_mul_I_mul_exp {η : ℝ} (hη : 0 < η) {m
   · rw [mem_ofPred_eq, abs_le]
     obtain ⟨h1, h2⟩ := hw
     rcases hm with rfl | rfl <;> push_cast at h1 h2 ⊢ <;> constructor <;> linarith
-  · have hI : cexp ((m * (π / 2) : ℝ) * I) = m * I := by
-      rcases hm with rfl | rfl <;> simp [neg_mul, exp_neg, exp_pi_div_two_mul_I]
+  · have hI : cexp ((m * (π / 2) : ℝ) * I) = m * I := mod_cast
+      TauCeti.exp_sign_mul_pi_div_two_mul_I (s := m) (mod_cast hm)
     rw [exp_add, hI]
     push_cast
     ring_nf
@@ -1044,8 +1035,7 @@ private theorem isBigO_exp_neg_two_pi_mul_I_mul_exp {η : ℝ} (hη : 0 < η) {m
     push_cast
     ring_nf
 
-private theorem isBigO_diagNorm_shift_sub {η : ℝ} (hη : 0 < η) (hηπ : η < π) {m : ℤ}
-    (hm : m = 1 ∨ m = -1) :
+private theorem isBigO_diagNorm_shift_sub {η : ℝ} (hη : 0 < η) {m : ℤ} (hm : m = 1 ∨ m = -1) :
     (fun w => diagNorm (w + 2 * π * I * m) - cexp w * diagSum (-cexp (-(w / 2))))
       =O[comap re atTop ⊓ 𝓟 {w | η ≤ -(m * w.im) ∧ -(m * w.im) ≤ π - η}]
         fun w => cexp (-(w / 2)) ^ 5 := by
@@ -1091,7 +1081,7 @@ private theorem isBigO_diagNorm_sub_outer {δ : ℝ} (hδ : 0 < δ) {m : ℤ} (h
     have h : -((w - 2 * π * I * m) / 2) = -(w / 2) + m * (π * I) := by ring
     rw [h, exp_add]
     rcases hm with rfl | rfl <;> simp [exp_neg]
-  refine (((isBigO_diagNorm_shift_sub hη (by linarith) hm).comp_tendsto hτ).congr (fun w => ?_)
+  refine (((isBigO_diagNorm_shift_sub hη hm).comp_tendsto hτ).congr (fun w => ?_)
     fun w => ?_).neg_right.congr_right fun w => neg_neg _
   · simp only [Function.comp_apply, sub_add_cancel, hqτ, neg_neg]
     rw [exp_sub, mul_comm (2 * π * I : ℂ) m, exp_int_mul_two_pi_mul_I, div_one]
@@ -1152,10 +1142,8 @@ theorem isBigO_cpow_mul_exp_mul_upperIncompleteGamma_diag_sub :
         4 / 135 * z⁻¹ + √(2 * π) / 576 * z ^ (-(3 / 2) : ℂ) + 8 / 2835 * (z ^ 2)⁻¹))
       =O[Bornology.cobounded ℂ ⊓ 𝓟 slitPlane] fun z => z ^ (-(5 / 2) : ℂ) := by
   have hlog : Tendsto log (Bornology.cobounded ℂ ⊓ 𝓟 slitPlane)
-      (comap re atTop ⊓ 𝓟 {w | |w.im| ≤ 2 * π - π}) := by
-    refine tendsto_log_cobounded.inf (tendsto_principal_principal.2 fun z _ => ?_)
-    rw [Set.mem_ofPred_eq, log_im]
-    linarith [abs_arg_le_pi z]
+      (comap re atTop ⊓ 𝓟 {w | |w.im| ≤ 2 * π - π}) :=
+    (tendsto_log_cobounded_strip (by linarith)).mono_left inf_le_left
   have hmem : ∀ᶠ z : ℂ in Bornology.cobounded ℂ ⊓ 𝓟 slitPlane, z ∈ slitPlane :=
     mem_inf_of_right (mem_principal_self _)
   refine ((isBigO_exp_mul_upperIncompleteGammaLog_diag_sub Real.pi_pos).comp_tendsto hlog).congr'

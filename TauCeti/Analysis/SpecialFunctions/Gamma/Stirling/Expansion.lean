@@ -58,14 +58,12 @@ private theorem isBigO_cexp_sub_stirling_poly {l : Filter ℂ} {u r : ℂ → �
     (hr : (fun z => r z - (u z / 12 - u z ^ 3 / 360)) =O[l] fun z => u z ^ 5) :
     (fun z => Complex.exp (r z) - (1 + u z / 12 + u z ^ 2 / 288 - 139 * u z ^ 3 / 51840))
       =O[l] fun z => u z ^ 4 := by
-  have hlim (p : ℂ → ℂ) (hp : Continuous p) : (fun z => p (u z)) =O[l] fun _ => (1 : ℂ) :=
-    ((hp.tendsto 0).comp hu).isBigO_one ℂ
   have h5 {m : ℕ} (hm : m < 5) : (fun z => u z ^ 5) =O[l] fun z => u z ^ m :=
     (isLittleO_pow_pow hm).isBigO.comp_tendsto hu
   have h51 : (fun z => u z ^ 5) =O[l] u := by simpa only [pow_one] using h5 (m := 1) (by decide)
-  have hr1 : r =O[l] u := by
-    exact ((hr.trans h51).add ((hlim (fun x => 1 / 12 - x ^ 2 / 360) (by fun_prop)).mul
-      (isBigO_refl u l) |>.congr_right fun z => one_mul _)).congr_left fun z => by ring
+  have hp1 : (fun z => u z / 12 - u z ^ 3 / 360) =O[l] u :=
+    (hu.isBigO_mul_add_mul_sq_add_mul_cube (1 / 12) 0 (-1 / 360)).congr_left fun z => by ring
+  have hr1 : r =O[l] u := ((hr.trans h51).add hp1).congr_left fun z => sub_add_cancel _ _
   have hr0 : Tendsto r l (𝓝 0) := hr1.trans_tendsto hu
   -- the exponential series to fourth order
   have h1 : (fun z => Complex.exp (r z) - (1 + r z + r z ^ 2 / 2 + r z ^ 3 / 6))
@@ -74,18 +72,22 @@ private theorem isBigO_cexp_sub_stirling_poly {l : Filter ℂ} {u r : ℂ → �
       fun z => ?_).trans (hr1.pow 4)
     norm_num [Finset.sum_range_succ, Nat.factorial]
   -- the cubic at `r` against the cubic at its two leading terms
-  have h2 : (fun z => (r z - (u z / 12 - u z ^ 3 / 360)) *
-      (1 + (r z + (u z / 12 - u z ^ 3 / 360)) / 2 + (r z ^ 2 + r z * (u z / 12 - u z ^ 3 / 360) +
-        (u z / 12 - u z ^ 3 / 360) ^ 2) / 6)) =O[l] fun z => u z ^ 4 := by
-    have hc : Continuous fun p : ℂ × ℂ => 1 + (p.1 + (p.2 / 12 - p.2 ^ 3 / 360)) / 2 +
-        (p.1 ^ 2 + p.1 * (p.2 / 12 - p.2 ^ 3 / 360) + (p.2 / 12 - p.2 ^ 3 / 360) ^ 2) / 6 := by
-      fun_prop
-    exact ((hr.trans (h5 (by decide))).mul (((hc.tendsto (0, 0)).comp
-      (hr0.prodMk_nhds hu)).isBigO_one ℂ)).congr_right fun z => mul_one _
+  have hd : HasStrictDerivAt (fun x : ℂ => 1 + x + x ^ 2 / 2 + x ^ 3 / 6) _ 0 :=
+    ContDiff.hasStrictDerivAt (n := 1) (by fun_prop) one_ne_zero
+  have h2 := (hd.hasStrictFDerivAt.isBigO_sub.comp_tendsto
+    (hr0.prodMk_nhds (hp1.trans_tendsto hu))).trans (hr.trans (h5 (m := 4) (by decide)))
   -- the cubic at the two leading terms
-  have h3 := (isBigO_refl (fun z => u z ^ 4) l).mul (hlim (fun x => -(1 / 4320) - x / 103680 +
-    x ^ 2 / 259200 + x ^ 3 / 3110400 - x ^ 5 / 279936000) (by fun_prop))
-  refine ((h1.add h2).add (h3.congr_right fun z => mul_one _)).congr_left fun z => ?_
+  have h3 := Polynomial.isBigO_eval_pow_of_coeff_eq_zero (N := 4)
+    (1 + (.C (1 / 12) * .X - .C (1 / 360) * .X ^ 3) +
+      .C (1 / 2) * (.C (1 / 12) * .X - .C (1 / 360) * .X ^ 3) ^ 2 +
+      .C (1 / 6) * (.C (1 / 12) * .X - .C (1 / 360) * .X ^ 3) ^ 3 -
+      (1 + .C (1 / 12) * .X + .C (1 / 288) * .X ^ 2 - .C (139 / 51840) * .X ^ 3)) hu
+    fun k hk => by
+      interval_cases k <;> norm_num [pow_succ, Polynomial.coeff_mul, Finset.Nat.antidiagonal_succ,
+        Polynomial.coeff_one, Polynomial.coeff_X]
+  refine ((h1.add h2).add h3).congr_left fun z => ?_
+  simp only [Function.comp_apply, Polynomial.eval_sub, Polynomial.eval_add, Polynomial.eval_mul,
+    Polynomial.eval_pow, Polynomial.eval_C, Polynomial.eval_X, Polynomial.eval_one]
   ring
 
 /-- **Stirling's expansion in a sector** (DLMF 5.11.3–5.11.4): as `z → ∞` in `|arg z| ≤ π - δ`,
