@@ -67,9 +67,9 @@ rule. No result of this file assumes the bound.
   (`TauCeti.SymplecticForm.floerMatrix_mul_pairOfPantsMatrix_add_apply`). So the Leibniz rule holds
   exactly when all these numbers are even
   (`TauCeti.SymplecticForm.forall_floerMatrix_mulVec_pairOfPantsProduct_eq_iff`). That they are
-  even if `B` satisfies the a priori bound above is a statement about the ends of the
-  one-dimensional moduli spaces, and is not proved here. The algebra, which applies to any matrix of
-  counts of a given degree, is in
+  even under an a priori bound is a statement about the ends of the one-dimensional moduli spaces,
+  proved in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.Leibniz`. The algebra, which
+  applies to any matrix of counts of a given degree, is in
   `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Product.CountMatrix`.
 
 The two inputs of the pair of pants are ends with `s → +∞`, and the output is an end with

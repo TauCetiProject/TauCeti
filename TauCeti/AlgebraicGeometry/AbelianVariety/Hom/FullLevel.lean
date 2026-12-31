@@ -142,7 +142,7 @@ private theorem exists_hom_baseChange_separableClosure_eq [IsSepClosed Ω]
     obtain ⟨Q, hQ⟩ := hC (x := Points.map F.val P) (by
       refine (Submodule.mem_torsionBy_iff n _).mpr ?_
       rw [← map_zsmul, (Submodule.mem_torsionBy_iff n P).mp hP, map_zero])
-    obtain rfl : Points.map (Algebra.ofId K F) Q = P := Points.map_injective F.val (by
+    obtain rfl : Points.map (Algebra.ofId K F) Q = P := Points.map_injective F.val F.val.injective (by
       rw [← hQ, Points.map_map]
       exact Points.map_congr (fun _ ↦ rfl) Q)
     rw [Points.map_map]

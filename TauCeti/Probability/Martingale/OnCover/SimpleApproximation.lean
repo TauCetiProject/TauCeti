@@ -135,7 +135,7 @@ private theorem exists_filtration_generateFrom {s : Set Ω} (hs : MeasurableSet[
   refine ⟨G, fun j ↦ MeasurableSpace.generateFrom_le (hTle j),
     fun j hj B hB ↦ hmem le_rfl hj (Or.inl hB),
     fun j ↦ MeasurableSpace.measurableSet_generateFrom (mem_insert _ _),
-    fun j ↦ MeasurableSpace.finite_measurableSet_generateFrom (((finite_Iic _).biUnion
+    fun j ↦ TauCeti.finite_measurableSet_generateFrom_iff.2 (((finite_Iic _).biUnion
       fun i hi ↦ (hAfin i ((mem_Iic.1 hi).trans (min_le_right _ _))).union
         (φ i).finite_fibers).insert s), fun i j hij hin ↦ ?_⟩
   -- `φ i` is a simple function for `G j`: its nonempty fibres are generators.
@@ -326,7 +326,7 @@ private theorem exists_simple_martingale_restrict_smul_incr (hf : MartingaleOnCo
   obtain ⟨G, g, hgM, hGle, hAG, hsG, hGfin, hg, hfg, hg0⟩ :=
     hf.exists_simple_martingale_restrict_eLpNorm_sub_lt hs hμs hp hp'
       (fun j hj ↦ (hL j hj).restrict s) (fun j ↦ MeasurableSpace.generateFrom (T j))
-      (fun j _ ↦ hTle j) (fun j _ ↦ MeasurableSpace.finite_measurableSet_generateFrom
+      (fun j _ ↦ hTle j) (fun j _ ↦ TauCeti.finite_measurableSet_generateFrom_iff.2
         ((ψ j).finite_fibers.union (ψ (j + 1)).finite_fibers)) hδ
   -- The multiplier `ψ j` is a simple function for `G (j - 1)`, which contains its fibres.
   -- The type `@SimpleFunc Ω (ℱ (j - 1)) 𝕜` of `ψ j` mentions the index `j - 1`, so rewriting

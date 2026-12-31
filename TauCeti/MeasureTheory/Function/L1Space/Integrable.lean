@@ -67,7 +67,12 @@ everywhere nonnegative functions into Bochner `p`-th moment inequalities
 `r`, an almost everywhere strongly measurable function lies in `Lʳ` exactly when the `r`-th power
 of its norm is integrable (`TauCeti.memLp_ofReal_iff_integrable_norm_rpow`); on the real line this
 makes positive-order `Lᵖ` membership of the identity equivalent to integrability of the
-corresponding absolute power (`TauCeti.memLp_id_ofReal_iff_integrable_abs_rpow`).
+corresponding absolute power (`TauCeti.memLp_id_ofReal_iff_integrable_abs_rpow`). For a natural
+order `n` the same criterion holds with `n = 0` included, if the set where the norm of the function
+is zero has finite measure
+(`MeasureTheory.AEStronglyMeasurable.memLp_natCast_iff_integrable_norm_pow`); under a σ-finite
+measure on `ℕ` this applies to the cast count
+(`MeasureTheory.Measure.memLp_natCast_natCast_iff_integrable_pow`).
 For a finite measure and an almost everywhere strongly measurable real function `f`,
 integrability of `f ^ n` implies integrability of `√f ^ n` (`MeasureTheory.Integrable.sqrt_pow`).
 Under a finite measure on `ℕ`, every nonpositive real power of the cast count is integrable
@@ -855,6 +860,36 @@ theorem memLp_ofReal_iff_integrable_norm_rpow {α F : Type*} [MeasurableSpace α
         ENNReal.ofReal_ne_top).symm
   exact ⟨fun h ↦ hn.1 (h.of_le_eNorm hg.norm (by simp)),
     fun h ↦ (hn.2 h).of_le_eNorm hg (by simp)⟩
+
+/-- For a natural number `n`, an almost everywhere strongly measurable function into a seminormed
+additive group lies in `Lⁿ` exactly when the `n`-th power of its norm is integrable. For `n = 0` the
+function must have norm zero only on a set of finite measure, because `L⁰` bounds the measure of the
+support of its norm, while integrability of the constant `1` bounds the measure of the whole
+space. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.memLp_natCast_iff_integrable_norm_pow
+    {α F : Type*} [MeasurableSpace α] {μ : Measure α} [SeminormedAddCommGroup F] {g : α → F}
+    (hg : AEStronglyMeasurable g μ) {n : ℕ} (h0 : n = 0 → μ {x | ‖g x‖ = 0} ≠ ⊤) :
+    MemLp g n μ ↔ Integrable (fun x ↦ ‖g x‖ ^ n) μ := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp only [Nat.cast_zero, memLp_zero_iff, hg, true_and, pow_zero, integrable_const_iff,
+      one_ne_zero, false_or, isFiniteMeasure_iff]
+    refine ⟨fun h ↦ ?_, (measure_mono (Set.subset_univ _)).trans_lt⟩
+    refine (measure_mono fun x _ ↦ ?_).trans_lt (measure_union_lt_top h (h0 rfl).lt_top)
+    by_cases hx : ‖g x‖ = 0
+    · exact Or.inr hx
+    · exact Or.inl (by simpa [← ofReal_norm] using (norm_nonneg _).lt_of_ne' hx)
+  · simpa only [ENNReal.ofReal_natCast, Real.rpow_natCast] using
+      memLp_ofReal_iff_integrable_norm_rpow (Nat.cast_pos.2 hn) hg
+
+/-- Under a σ-finite measure on `ℕ`, the cast count lies in `Lⁿ` exactly when its `n`-th power is
+integrable. -/
+theorem _root_.MeasureTheory.Measure.memLp_natCast_natCast_iff_integrable_pow (μ : Measure ℕ)
+    [SigmaFinite μ] (n : ℕ) :
+    MemLp (fun k : ℕ ↦ (k : ℝ)) n μ ↔ Integrable (fun k : ℕ ↦ (k : ℝ) ^ n) μ := by
+  simpa only [Real.norm_natCast] using
+    AEStronglyMeasurable.memLp_natCast_iff_integrable_norm_pow (μ := μ)
+      (g := fun k : ℕ ↦ (k : ℝ)) .of_discrete
+      fun _ ↦ by simpa using (measure_singleton_lt_top (μ := μ) (a := 0)).ne
 
 /-- On a finite measure, an almost everywhere strongly measurable function into a seminormed
 additive group is integrable when the `r`-th power of its norm is integrable for some `r ≥ 1`. -/
