@@ -874,15 +874,14 @@ theorem antisymmRel_restrictLE_mul_congr {s s' t t' : CoordTensor F ι}
 product of two products can be exchanged: `(s * t) * (u * v) ≈ (s * u) * (t * v)`. -/
 theorem antisymmRel_restrictLE_mul_mul_mul_comm (s t u v : CoordTensor F ι) :
     AntisymmRel restrictLE (s * t * (u * v)) (s * u * (t * v)) := by
-  have hr (a : CoordTensor F ι) : AntisymmRel restrictLE a a :=
-    ⟨restrictLE_refl a, restrictLE_refl a⟩
   -- `(s t)(u v) ≈ s (t (u v)) ≈ s ((t u) v) ≈ s ((u t) v) ≈ s (u (t v)) ≈ (s u)(t v)`.
   refine (antisymmRel_restrictLE_mul_assoc _ _ _).trans ?_
-  refine (antisymmRel_restrictLE_mul_congr (hr s)
+  refine (antisymmRel_restrictLE_mul_congr (.refl _ s)
     (antisymmRel_restrictLE_mul_assoc t u v).symm).trans ?_
-  refine (antisymmRel_restrictLE_mul_congr (hr s)
-    (antisymmRel_restrictLE_mul_congr (antisymmRel_restrictLE_mul_comm t u) (hr v))).trans ?_
-  exact (antisymmRel_restrictLE_mul_congr (hr s) (antisymmRel_restrictLE_mul_assoc u t v)).trans
+  refine (antisymmRel_restrictLE_mul_congr (.refl _ s)
+    (antisymmRel_restrictLE_mul_congr (antisymmRel_restrictLE_mul_comm t u) (.refl _ v))).trans ?_
+  exact (antisymmRel_restrictLE_mul_congr (.refl _ s)
+    (antisymmRel_restrictLE_mul_assoc u t v)).trans
     (antisymmRel_restrictLE_mul_assoc s u (t * v)).symm
 
 /-- The Kronecker power of a product is the product of the Kronecker powers, up to equivalence. -/
@@ -893,7 +892,7 @@ theorem antisymmRel_restrictLE_npowRec_mul (s t : CoordTensor F ι) (n : ℕ) :
     rw [npowRec, npowRec, npowRec, mul_one]
   | succ n ih =>
     rw [npowRec, npowRec, npowRec]
-    exact (antisymmRel_restrictLE_mul_congr ih ⟨restrictLE_refl _, restrictLE_refl _⟩).trans
+    exact (antisymmRel_restrictLE_mul_congr ih (.refl _ _)).trans
       (antisymmRel_restrictLE_mul_mul_mul_comm _ _ _ _)
 
 /-- The Kronecker product distributes over the direct sum on the left, up to equivalence. -/

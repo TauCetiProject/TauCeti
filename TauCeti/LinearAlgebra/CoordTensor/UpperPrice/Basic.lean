@@ -18,10 +18,11 @@ price* of `T` is the asymptotic cost of obtaining the powers of `T` from network
 costing its length times `log₂` of the size of its alphabet.
 
 * A *wire* on a finite set `S` of sites (`TauCeti.Wire`) has two endpoints in `S` and an alphabet
-  of `q ≥ 1` letters. Its tensor (`TauCeti.Wire.tensor`) is the wire `E_ab(q)` padded to `S`: the
-  label `Δ_{a, b}(q)`, the diagonal tensor with one index of dimension `q` at `a` and at `b` and
-  coordinate `1` where the two indices agree, padded with sites of dimension `1`. Its cost
-  (`TauCeti.Wire.cost`) is `d(a, b) · log₂ q`.
+  of `q ≥ 1` letters. Its tensor (`TauCeti.Wire.tensor`) is the label `Δ_{a, b}(q)`, the diagonal
+  tensor with one index of dimension `q` at each site of `{a, b}` and coordinate `1` where all
+  indices agree, padded to `S` with sites of dimension `1`. For `a ≠ b` it is the wire `E_ab(q)`,
+  the `q × q` identity matrix; for `a = b` it is a vector with all coordinates `1`. The cost of the
+  wire (`TauCeti.Wire.cost`) is `d(a, b) · log₂ q`.
 * A *wire system* on `S` (`TauCeti.WireSystem`) is a finite list of wires. Its tensor is the
   Kronecker product of the tensors of its wires, and its cost the sum of their costs.
 * `T` has an *exact supply* of cost `p` (`TauCeti.HasExactSupply`) if, on some finite `S' ⊇ S`,
@@ -68,11 +69,11 @@ The first rules of the upper price follow.
   tensor does not depend on the finite set of sites on which its grouped tensor is viewed.
 
 The upper price is nonnegative (`TauCeti.upperPrice_nonneg`). If `X` is nonempty, every tensor has
-an asymptotic supply, by the format bound (`TauCeti.exists_hasAsymptoticSupply`), so the infimum is
-over a nonempty set. If `X` is empty, a scalar may have no asymptotic supply (over `ℚ`, the scalar
-`2` has none), and its upper price is `0` by the convention `sInf ∅ = 0`. So the upper price of a
-tensor on the empty set of sites is always `0` (`TauCeti.upperPrice_eq_zero_of_isEmpty`), partly by
-this convention.
+an asymptotic supply, by the format bound (`TauCeti.exists_hasAsymptoticSupply`), and the infimum is
+attained (`TauCeti.hasAsymptoticSupply_upperPrice`). If `X` is empty, a scalar may have no
+asymptotic supply (over `ℚ`, the scalar `2` has none), and its upper price is `0` by the convention
+`sInf ∅ = 0`. So the upper price of a tensor on the empty set of sites is always `0`
+(`TauCeti.upperPrice_eq_zero_of_isEmpty`), partly by this convention.
 
 ## Main definitions
 
@@ -85,6 +86,8 @@ this convention.
 
 ## Main results
 
+* `TauCeti.hasAsymptoticSupply_iff_upperPrice_le`: for nonempty `X`, the costs of the asymptotic
+  supplies are the numbers that are at least the upper price.
 * `TauCeti.HasExactSupply.upperPrice_le`, `TauCeti.WireSystem.upperPrice_tensor_le`: the upper
   price is at most the cost of an exact supply, and that of a wire system.
 * `TauCeti.hasExactSupply_sum_dist_mul_logb_dim`, `TauCeti.upperPrice_le_sum_dist_mul_logb_dim`:
@@ -101,9 +104,12 @@ this convention.
 ## References
 
 * OpenAI, *Euclidean geometry in the asymptotic spectrum of tensors*, preprint dated November 24,
-  2026, in the repository [openai/math](https://github.com/openai/math); not peer reviewed. Its
-  formal library defines wire systems with their cost, exact and short supplies, the asymptotic
-  supply bound and widths for tensors over `ℂ` (file Tensor/Price.lean).
+  2026, in the repository [openai/math](https://github.com/openai/math); not peer reviewed. The text
+  uses wires, restrictions and ordinary sums (Sections 2.1–2.2, pp. 7–9), and does not define
+  supplies or upper prices. Its bound (2.1), p. 8, reads a label off the wires of a tree. The
+  accompanying formal library defines wire systems with their cost, exact and short supplies, the
+  asymptotic supply bound and widths, for tensors over `ℂ`, as `Wires`, `Supply`, `ShortSupply`,
+  `TP` and `Width` in the file `lean/OAI/NumberTheory/Transcendence/Tensor/Price.lean`.
 -/
 
 public section
@@ -295,7 +301,7 @@ theorem antisymmRel_restrictLE_tensor_append [DecidableEq X] (K : Type*) [CommSe
   | cons w ws ih =>
     rw [mk_append_mk] at ih
     rw [mk_append_mk, List.cons_append, tensor_mk_cons, tensor_mk_cons]
-    exact (antisymmRel_restrictLE_mul_congr ⟨restrictLE_refl _, restrictLE_refl _⟩ ih).trans
+    exact (antisymmRel_restrictLE_mul_congr (.refl _ _) ih).trans
       (antisymmRel_restrictLE_mul_assoc _ _ _).symm
 
 /-- The same wire system on a larger set of sites. -/
@@ -468,11 +474,12 @@ theorem WireSystem.hasExactSupply_tensor (𝒲 : WireSystem S) :
     HasExactSupply (𝒲.tensor K) 𝒲.cost :=
   ⟨S, subset_refl S, 𝒲, le_rfl, by rw [pad_refl]⟩
 
-/-- **Padding does not change exact supplies.** A supply of the padding of `T` to `S' ⊇ S` is one
-of `T`, and a supply of `T` on `S''` gives one of the padding on `S'' ∪ S'`. -/
+/-- **Padding does not change exact supplies.** -/
 @[simp]
 theorem hasExactSupply_pad_iff {S' : Finset X} (h : S ⊆ S') {T : CoordTensor K S} {p : ℝ} :
     HasExactSupply (CoordTensor.pad h T) p ↔ HasExactSupply T p := by
+  -- A supply of the padding to `S'` is one of `T`; a supply of `T` on `S''` gives one of the
+  -- padding on `S'' ∪ S'`.
   refine ⟨fun ⟨S'', h', 𝒲, hc, hr⟩ => ⟨S'', h.trans h', 𝒲, hc, by rwa [pad_pad] at hr⟩,
     fun ⟨S'', h', 𝒲, hc, hr⟩ => ⟨S'' ∪ S', Finset.subset_union_right,
       𝒲.pad Finset.subset_union_left, by rwa [WireSystem.cost_pad], ?_⟩⟩
@@ -591,9 +598,8 @@ theorem hasExactSupply_sum_dist_mul_logb_dim (T : CoordTensor K S) (s : X) :
   let T' := CoordTensor.pad hS T
   have hcost : ∑ t : ↥(insert s S), dist (t : X) s * Real.logb 2 (T'.dim t) =
       ∑ t : S, dist (t : X) s * Real.logb 2 (T.dim t) := by
-    refine (Fintype.sum_of_injective (fun t : S => (⟨t, hS t.property⟩ : ↥(insert s S)))
-      (fun t u htu => Subtype.ext (congrArg Subtype.val htu :)) _ _ (fun t ht => ?_)
-      fun t => ?_).symm
+    refine (Fintype.sum_of_injective (Subtype.map id hS)
+      (Subtype.map_injective hS Function.injective_id) _ _ (fun t ht => ?_) fun t => ?_).symm
     · have ht' : (t : X) ∉ S := fun h => ht ⟨⟨t, h⟩, rfl⟩
       simp [T', ht']
     · simp [T']
@@ -608,6 +614,7 @@ theorem hasExactSupply_sum_dist_mul_logb_dim (T : CoordTensor K S) (s : X) :
     have h0 : T'.coeff = 0 := funext fun x => absurd (x t).isLt (by omega)
     refine (hasExactSupply_of_restrictLE_one
       ((restrictLE_zero_iff.2 h0).trans (zero_restrictLE 1))).mono (Finset.sum_nonneg fun t _ => ?_)
+    rw [← Real.log_div_log]
     exact mul_nonneg dist_nonneg
       (div_nonneg (Real.log_natCast_nonneg _) (Real.log_nonneg one_le_two))
 
@@ -646,21 +653,29 @@ theorem mul (hT : HasShortSupply T p r) (hU : HasShortSupply U p' r') :
   obtain ⟨m, f, hm, hf, hs⟩ := hT
   obtain ⟨m', f', hm', hf', hs'⟩ := hU
   refine ⟨m * m', fun k x => f k.divNat (fun s => (x s).divNat) * f' k.modNat
-    (fun s => (x s).modNat), ?_, funext fun x => ?_, fun k => (hs k.divNat).mul (hs' k.modNat)⟩
+    (fun s => (x s).modNat), ?_, funext fun x => ?_, fun k => ?_⟩
   · rw [Nat.cast_mul, Real.rpow_add two_pos]
     exact mul_le_mul hm hm' (Nat.cast_nonneg _) (Real.rpow_nonneg zero_le_two _)
   · rw [coeff_mul, hf, hf', Finset.sum_apply, Finset.sum_apply, Finset.sum_mul_sum,
       ← Fintype.sum_prod_type', Finset.sum_apply]
     refine Fintype.sum_equiv finProdFinEquiv _ _ fun k => ?_
     rw [Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv]
+  · -- Each summand is the Kronecker product of a summand for `T` and one for `U`.
+    have h : (⟨(T * U).dim, fun x => f k.divNat (fun s => (x s).divNat) *
+        f' k.modNat (fun s => (x s).modNat)⟩ : CoordTensor K S) =
+          ⟨T.dim, f k.divNat⟩ * ⟨U.dim, f' k.modNat⟩ :=
+      CoordTensor.ext (funext fun s => by simp only [dim_mul]) fun x => by
+        simp only [coeff_mul, Fin.cast_eq_self]
+    rw [h]
+    exact (hs k.divNat).mul (hs' k.modNat)
 
 end HasShortSupply
 
-/-- **Padding does not change short supplies.** The summands of a short supply of the padding of
-`T` are the paddings of the summands of one of `T`. -/
+/-- **Padding does not change short supplies.** -/
 @[simp]
 theorem hasShortSupply_pad_iff {S' : Finset X} (h : S ⊆ S') {T : CoordTensor K S} {p r : ℝ} :
     HasShortSupply (CoordTensor.pad h T) p r ↔ HasShortSupply T p r := by
+  -- The summands of a short supply of the padding are the paddings of those of one of `T`.
   refine ⟨fun ⟨m, f, hm, hf, hs⟩ => ⟨m, fun k => f k ∘ (padEquiv h T).symm, hm, funext fun y => ?_,
     fun k => ?_⟩, fun ⟨m, f, hm, hf, hs⟩ => ⟨m, fun k => f k ∘ padEquiv h T, hm,
       funext fun x => ?_, fun k => ?_⟩⟩
@@ -712,8 +727,7 @@ theorem mul (hT : HasAsymptoticSupply T p) (hU : HasAsymptoticSupply U p') :
 
 end HasAsymptoticSupply
 
-/-- **Padding does not change asymptotic supplies**, since the powers of the padding are the
-paddings of the powers. -/
+/-- **Padding does not change asymptotic supplies.** -/
 @[simp]
 theorem hasAsymptoticSupply_pad_iff {S' : Finset X} (h : S ⊆ S') {T : CoordTensor K S} {p : ℝ} :
     HasAsymptoticSupply (CoordTensor.pad h T) p ↔ HasAsymptoticSupply T p := by
@@ -749,12 +763,28 @@ theorem HasExactSupply.upperPrice_le {T : CoordTensor K S} {p : ℝ} (hT : HasEx
 theorem WireSystem.upperPrice_tensor_le (𝒲 : WireSystem S) : upperPrice (𝒲.tensor K) ≤ 𝒲.cost :=
   𝒲.hasExactSupply_tensor.upperPrice_le
 
-/-- If `X` is nonempty, every cost above the upper price is that of an asymptotic supply. -/
-theorem hasAsymptoticSupply_of_upperPrice_lt [Nonempty X] {T : CoordTensor K S} {p : ℝ}
-    (hp : upperPrice T < p) : HasAsymptoticSupply T p := by
-  obtain ⟨q, hq, hqp⟩ := exists_lt_of_csInf_lt (s := {p | HasAsymptoticSupply T p})
-    (exists_hasAsymptoticSupply T) hp
-  exact hq.mono hqp.le
+/-- **The infimum is attained.** If `X` is nonempty, the upper price is the cost of an asymptotic
+supply. -/
+theorem hasAsymptoticSupply_upperPrice [Nonempty X] (T : CoordTensor K S) :
+    HasAsymptoticSupply T (upperPrice T) := by
+  refine ⟨upperPrice_nonneg T, fun ε hε => ?_⟩
+  obtain ⟨p, hp, hpT⟩ := exists_lt_of_csInf_lt (s := {p | HasAsymptoticSupply T p})
+    (exists_hasAsymptoticSupply T) (lt_add_of_pos_right (upperPrice T) (half_pos hε))
+  filter_upwards [hp.eventually_hasShortSupply (half_pos hε)] with n hn
+  exact hn.mono (mul_le_mul_of_nonneg_right (by linarith) (Nat.cast_nonneg n))
+    (mul_le_mul_of_nonneg_right (by linarith) (Nat.cast_nonneg n))
+
+/-- If `X` is nonempty, the costs of the asymptotic supplies are the numbers that are at least the
+upper price. -/
+theorem hasAsymptoticSupply_iff_upperPrice_le [Nonempty X] {T : CoordTensor K S} {p : ℝ} :
+    HasAsymptoticSupply T p ↔ upperPrice T ≤ p :=
+  ⟨HasAsymptoticSupply.upperPrice_le, (hasAsymptoticSupply_upperPrice T).mono⟩
+
+/-- If `X` is nonempty, a number is at most the upper price exactly when it is at most the cost of
+every asymptotic supply. -/
+theorem le_upperPrice_iff [Nonempty X] {T : CoordTensor K S} {c : ℝ} :
+    c ≤ upperPrice T ↔ ∀ p, HasAsymptoticSupply T p → c ≤ p :=
+  ⟨fun hc _ hp => hc.trans hp.upperPrice_le, fun h => h _ (hasAsymptoticSupply_upperPrice T)⟩
 
 /-! ### The first rules of the upper price -/
 
@@ -764,9 +794,8 @@ theorem upperPrice_le_sum_dist_mul_logb_dim (T : CoordTensor K S) (s : X) :
     upperPrice T ≤ ∑ t : S, dist (t : X) s * Real.logb 2 (T.dim t) :=
   (hasExactSupply_sum_dist_mul_logb_dim T s).upperPrice_le
 
-/-- On the empty set of sites, every upper price is `0`. If `X` is nonempty, or if the scalar `T`
-has an asymptotic supply, then it has one of cost `0`; otherwise the upper price is `0` as the
-infimum of the empty set. -/
+/-- On the empty set of sites, every upper price is `0`. If `X` is empty and `T` has no asymptotic
+supply, this is the convention `sInf ∅ = 0`. -/
 theorem upperPrice_eq_zero_of_isEmpty [IsEmpty S] (T : CoordTensor K S) : upperPrice T = 0 := by
   refine le_antisymm ?_ (upperPrice_nonneg T)
   rcases isEmpty_or_nonempty X with hX | ⟨⟨x⟩⟩
@@ -795,8 +824,8 @@ theorem upperPrice_le_mul_logb_tensorRank (T : CoordTensor K S) (s : X) :
       (restrictLE_unaryCast_tensorRank T)).upperPrice_le
 
 /-- **The upper price on two sites is at most the cost of a wire carrying the tensor rank**: a
-tensor `T` on two sites `a`, `b` has `upperPrice T ≤ d(a, b) · log₂ R(T)`, where `R(T)` is the tensor rank
-`TauCeti.CoordTensor.tensorRank` of `T`. -/
+tensor `T` on two sites `a`, `b` has `upperPrice T ≤ d(a, b) · log₂ R(T)`, where `R(T)` is the
+tensor rank `TauCeti.CoordTensor.tensorRank` of `T`. -/
 theorem upperPrice_pair_le (a b : X) (T : CoordTensor K ({a, b} : Finset X)) :
     upperPrice T ≤ dist a b * Real.logb 2 T.tensorRank := by
   refine (upperPrice_le_mul_logb_tensorRank T a).trans_eq ?_
@@ -810,6 +839,11 @@ theorem upperPrice_eq_zero_of_restrictLE_one {T : CoordTensor K S} (hT : T.restr
     upperPrice T = 0 :=
   le_antisymm (hasExactSupply_of_restrictLE_one hT).upperPrice_le (upperPrice_nonneg T)
 
+/-- The unit tensor has upper price `0`. -/
+@[simp]
+theorem upperPrice_one : upperPrice (1 : CoordTensor K S) = 0 :=
+  upperPrice_eq_zero_of_restrictLE_one (restrictLE_refl 1)
+
 /-- **Monotonicity: restriction does not raise the upper price.** -/
 theorem upperPrice_le_of_restrictLE {T U : CoordTensor K S} (hUT : U.restrictLE T) :
     upperPrice U ≤ upperPrice T := by
@@ -817,30 +851,27 @@ theorem upperPrice_le_of_restrictLE {T U : CoordTensor K S} (hUT : U.restrictLE 
   · have : IsEmpty S := ⟨fun s => isEmptyElim (s : X)⟩
     rw [upperPrice_eq_zero_of_isEmpty U]
     exact upperPrice_nonneg T
-  · exact csInf_le_csInf ⟨0, fun _ hq => hq.1⟩ (exists_hasAsymptoticSupply T)
-      fun _ hp => HasAsymptoticSupply.of_restrictLE hp hUT
+  · exact ((hasAsymptoticSupply_upperPrice T).of_restrictLE hUT).upperPrice_le
+
+/-- Equivalent tensors, restrictions of each other, have the same upper price. -/
+theorem upperPrice_eq_of_antisymmRel {T U : CoordTensor K S} (h : AntisymmRel restrictLE T U) :
+    upperPrice T = upperPrice U :=
+  le_antisymm (upperPrice_le_of_restrictLE h.1) (upperPrice_le_of_restrictLE h.2)
 
 /-- **Subadditivity: the upper price is subadditive under the Kronecker product.** -/
 theorem upperPrice_mul_le (T U : CoordTensor K S) :
     upperPrice (T * U) ≤ upperPrice T + upperPrice U := by
   rcases isEmpty_or_nonempty X with hX | hX
   · have : IsEmpty S := ⟨fun s => isEmptyElim (s : X)⟩
-    rw [upperPrice_eq_zero_of_isEmpty (T * U)]
-    exact add_nonneg (upperPrice_nonneg T) (upperPrice_nonneg U)
-  refine le_of_forall_pos_le_add fun ε hε => ?_
-  have hT := hasAsymptoticSupply_of_upperPrice_lt (lt_add_of_pos_right (upperPrice T)
-    (half_pos hε))
-  have hU := hasAsymptoticSupply_of_upperPrice_lt (lt_add_of_pos_right (upperPrice U)
-    (half_pos hε))
-  exact ((hT.mul hU).upperPrice_le).trans_eq (by ring)
+    simp [upperPrice_eq_zero_of_isEmpty]
+  · exact ((hasAsymptoticSupply_upperPrice T).mul (hasAsymptoticSupply_upperPrice U)).upperPrice_le
 
 /-- The upper price of a Kronecker power is at most the power times the upper price. -/
 theorem upperPrice_npowRec_le (T : CoordTensor K S) (n : ℕ) :
     upperPrice (npowRec n T) ≤ n * upperPrice T := by
   induction n with
   | zero =>
-    rw [npowRec, upperPrice_eq_zero_of_restrictLE_one (restrictLE_refl 1), Nat.cast_zero,
-      zero_mul]
+    rw [npowRec, upperPrice_one, Nat.cast_zero, zero_mul]
   | succ n ih =>
     rw [npowRec, Nat.cast_succ, add_one_mul]
     exact (upperPrice_mul_le _ _).trans (add_le_add_left ih _)
@@ -856,8 +887,7 @@ theorem nonneg (h : IsWidth K A w) : 0 ≤ w :=
   h.1
 
 /-- If `w` is a width of `A`, the label `Δ_S(q)` on a finite `S ⊆ A` has upper price at most
-`w · log₂ q`. This includes `S = ∅` and `q = 0`, where both sides are nonnegative and the left side
-is `0`. -/
+`w · log₂ q`. This includes `S = ∅` and `q = 0`, where the upper price is `0`. -/
 theorem upperPrice_diagonal_le (h : IsWidth K A w) (hSA : (S : Set X) ⊆ A) (q : ℕ) :
     upperPrice (diagonal (fun _ : S => q) (1 : Fin q → K)) ≤ w * Real.logb 2 q := by
   rcases Nat.eq_zero_or_pos q with rfl | hq <;> rcases isEmpty_or_nonempty S with hS | hS

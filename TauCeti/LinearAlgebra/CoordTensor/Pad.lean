@@ -264,11 +264,11 @@ theorem pad_pad {S'' : Finset X} (h' : S' ⊆ S'') :
     exact congrArg T.coeff (funext fun s => Fin.ext (by simp))
 
 /-- **Padding preserves restriction.** If `U` is a restriction of `T` on `S`, then `pad h U` is a
-restriction of `pad h T` on `S' ⊇ S`: the matrices are those of the restriction at the sites of
-`S`, and the `1 × 1` identity at the sites of `S' \ S`. -/
+restriction of `pad h T` on `S' ⊇ S`. -/
 theorem restrictLE.pad [CommSemiring F] {U : CoordTensor F S} (hUT : U.restrictLE T) :
     (pad h U).restrictLE (pad h T) := by
   obtain ⟨A, hA⟩ := restrictLE_iff.1 hUT
+  -- The matrices are the `A s` at the sites `s` of `S`, and the `1 × 1` identity elsewhere.
   let B : ∀ s : S', Matrix (Fin ((CoordTensor.pad h U).dim s))
       (Fin ((CoordTensor.pad h T).dim s)) F := fun s i j =>
     if hs : (s : X) ∈ S then
@@ -281,7 +281,7 @@ theorem restrictLE.pad [CommSemiring F] {U : CoordTensor F S} (hUT : U.restrictL
   congr 1
   -- The product over `S'` is the product over `S`: the factors at the sites of `S' \ S` are `1`.
   refine Fintype.prod_of_injective (fun s : S => (⟨s, h s.property⟩ : S'))
-    (fun s t hst => Subtype.ext (congrArg Subtype.val hst :)) _ _ (fun s hs => ?_) fun s => ?_
+    (Subtype.map_injective h Function.injective_id) _ _ (fun s hs => ?_) fun s => ?_
   · have hs' : (s : X) ∉ S := fun hS => hs ⟨⟨s, hS⟩, rfl⟩
     simp [B, hs']
   · simp [B, padEquiv_symm_apply_of_mem h T y (s := ⟨s, h s.property⟩) s.property]
