@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Order.Filter.ENNReal
+public import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
 # Domination of sequences in a convex set of functions
@@ -16,7 +17,8 @@ Let `𝓔` be a convex set of functions with values in `[0, ∞]`. Finitely many
 `k ≤ n`. The constants do not depend on `n`. If `𝓔` is also closed under the pointwise lower limit
 of sequences, then for a whole sequence `X` in `𝓔` there is `W ∈ 𝓔` with `X n ≤ 2 ^ (n + 1) * W` for
 all `n`. In particular, at every point where `W` is finite, `c n * X n` tends to `0` for all weights
-`c n` such that `2 ^ n * c n` tends to `0`.
+`c n` such that `2 ^ n * c n` tends to `0`. If every element of `𝓔` is finite almost everywhere for
+a measure, this holds almost everywhere.
 
 ## Main results
 
@@ -24,12 +26,14 @@ all `n`. In particular, at every point where `W` is finite, `c n * X n` tends to
   set.
 * `Convex.exists_forall_le_two_pow_mul_of_liminf_mem`: the domination of a sequence, in a convex set
   closed under lower limits.
+* `Convex.exists_forall_tendsto_mul_zero_of_liminf_mem`: the convergence of `c n * X n` to `0` where
+  one element of the set is finite.
 -/
 
 public section
 
 open Filter
-open scoped ENNReal
+open scoped ENNReal Topology
 
 namespace Convex
 
@@ -71,5 +75,24 @@ theorem exists_forall_le_two_pow_mul_of_liminf_mem (h𝓔 : Convex ℝ≥0∞ �
   rw [← ENNReal.liminf_const_mul_of_ne_top (by finiteness)]
   exact le_liminf_of_le (by isBoundedDefault)
     ((eventually_ge_atTop n).mono fun m hm ↦ hXV m n hm a)
+
+/-- Let `X` be a sequence in a convex set `𝓔` of functions with values in `[0, ∞]` which is closed
+under the lower limit of sequences, and `c` a sequence of weights such that `2 ^ n * c n` tends to
+`0`. There is `W ∈ 𝓔` such that `c n * X n` tends to `0` at every point where `W` is finite. In
+particular, if every element of `𝓔` is finite almost everywhere for some measure, then `c n * X n`
+tends to `0` almost everywhere. -/
+theorem exists_forall_tendsto_mul_zero_of_liminf_mem (h𝓔 : Convex ℝ≥0∞ 𝓔)
+    (h_liminf : ∀ X : ℕ → α → ℝ≥0∞, (∀ n, X n ∈ 𝓔) → (fun a ↦ liminf (X · a) atTop) ∈ 𝓔)
+    {X : ℕ → α → ℝ≥0∞} (hX : ∀ n, X n ∈ 𝓔) {c : ℕ → ℝ≥0∞}
+    (hc : Tendsto (fun n ↦ 2 ^ n * c n) atTop (𝓝 0)) :
+    ∃ W ∈ 𝓔, ∀ a, W a ≠ ∞ → Tendsto (fun n ↦ c n * X n a) atTop (𝓝 0) := by
+  obtain ⟨W, hW, hXW⟩ := h𝓔.exists_forall_le_two_pow_mul_of_liminf_mem h_liminf hX
+  refine ⟨W, hW, fun a ha ↦ ?_⟩
+  have h_lim : Tendsto (fun n ↦ 2 ^ n * c n * (2 * W a)) atTop (𝓝 0) := by
+    simpa using ENNReal.Tendsto.mul_const hc (.inr (by finiteness : 2 * W a ≠ ∞))
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h_lim (fun _ ↦ zero_le)
+    fun n ↦ ?_
+  calc c n * X n a ≤ c n * (2 ^ (n + 1) * W a) := by gcongr; exact hXW n a
+    _ = 2 ^ n * c n * (2 * W a) := by ring
 
 end Convex

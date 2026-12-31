@@ -89,6 +89,9 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
   `L^(p * c)` is `p`, for `c` finite and nonzero.
 * `ENNReal.le_of_forall_nnreal_gt`: `x ≤ y` follows from `x ≤ r` for every finite `r > y`, the
   dual of Mathlib's `ENNReal.le_of_forall_nnreal_lt`.
+* `ENNReal.toReal_inv_one_add`: `(1 + x)⁻¹.toReal = (1 + x.toReal)⁻¹` for finite `x`.
+* `ENNReal.div_mul_le_inv_mul_inv`: `x / (z * y) ≤ c⁻¹ * y⁻¹` if `c * x ≤ z`, for `c` and `y`
+  nonzero.
 * `ENNReal.exists_pow_lt_le_pow_succ`: a finite `t > 1` lies between consecutive natural powers
   of `N > 1`, the natural-exponent form of Mathlib's `ENNReal.exists_mem_Ioc_zpow`.
 -/
@@ -510,6 +513,23 @@ theorem le_of_forall_nnreal_gt {x y : ℝ≥0∞} (h : ∀ r : ℝ≥0, y < r �
   le_of_forall_gt_imp_ge_of_dense fun b hb ↦ by
     obtain ⟨r, hyr, hrb⟩ := lt_iff_exists_nnreal_btwn.1 hb
     exact (h r hyr).trans hrb.le
+
+/-- For finite `x`, the real number `(1 + x)⁻¹` is computed in `ℝ`. At `x = ∞` the left-hand side is
+`0` and the right-hand side is `1`. -/
+theorem toReal_inv_one_add {x : ℝ≥0∞} (hx : x ≠ ∞) : (1 + x)⁻¹.toReal = (1 + x.toReal)⁻¹ := by
+  rw [toReal_inv, toReal_add one_ne_top hx, toReal_one]
+
+/-- If `z` is at least a multiple `c * x` of the numerator of `x / (z * y)`, then the numerator
+cancels: `x / (z * y) ≤ c⁻¹ * y⁻¹`. Only `c` and `y` have to be nonzero. -/
+theorem div_mul_le_inv_mul_inv {x y z c : ℝ≥0∞} (hc : c ≠ 0) (hy : y ≠ 0) (h : c * x ≤ z) :
+    x / (z * y) ≤ c⁻¹ * y⁻¹ := by
+  obtain rfl | hx := eq_or_ne x 0
+  · simp
+  have hz : z ≠ 0 := ((mul_pos hc hx).trans_le h).ne'
+  rw [div_eq_mul_inv, ENNReal.mul_inv (.inl hz) (.inr hy), ← mul_assoc]
+  gcongr
+  rw [ENNReal.le_inv_iff_mul_le, mul_right_comm, mul_comm x c, ← div_eq_mul_inv]
+  exact div_le_of_le_mul (by rwa [one_mul])
 
 /-- A finite `t > 1` lies between consecutive natural powers of `N > 1`:
 `Nᵏ < t ≤ N^{k+1}` for some `k : ℕ`. This is the natural-exponent form of

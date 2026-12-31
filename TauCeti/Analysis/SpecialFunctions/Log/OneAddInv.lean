@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Data.ENNReal.Inv
 
 /-!
 # Bounds for `log (1 + 1 / a)`
@@ -24,7 +25,7 @@ right order `1 / (2n)` for `harmonic n - log n - γ`.
 The file also bounds the increments of `x ↦ log (1 + x⁻¹)` on `(0, ∞)`, and shows that this function
 is uniformly convex at midpoints for the distance `|(1 + x)⁻¹ - (1 + y)⁻¹|`. The square of the same
 distance bounds from below the excess of `y / x + x / y` over `2`, also when the two ratios have
-weights.
+weights. This last bound is also stated in `ℝ≥0∞`.
 
 ## Main results
 
@@ -42,9 +43,13 @@ weights.
   a bound for `((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2`.
 * `Real.two_add_sq_inv_one_add_sub_inv_one_add_le`: for `x, y > 0` and `a, b ∈ [0, 1]`,
   `2 + ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2 ≤ y / x * a + x / y * b + (3 * (1 - a) + 3 * (1 - b))`.
+* `ENNReal.two_add_sq_eNorm_toReal_inv_one_add_sub_le`: the same bound for `x`, `y`, `a` and `b` in
+  `ℝ≥0∞`, with `x` and `y` positive and finite and `a, b ≤ 1`.
 -/
 
 public section
+
+open scoped ENNReal NNReal
 
 namespace Real
 
@@ -201,3 +206,26 @@ theorem log_one_add_inv_midpoint_add_le {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
   linarith
 
 end Real
+
+/-- For positive and finite `x` and `y` in `ℝ≥0∞`, a lower bound on the sum of their two ratios with
+weights `a, b ≤ 1`: up to an error controlled by the deficits `1 - a` and `1 - b`, it exceeds `2` by
+at least the square of the distance between `1 / (1 + x)` and `1 / (1 + y)`. -/
+theorem ENNReal.two_add_sq_eNorm_toReal_inv_one_add_sub_le {x y a b : ℝ≥0∞} (hx0 : x ≠ 0)
+    (hx : x ≠ ∞) (hy0 : y ≠ 0) (hy : y ≠ ∞) (ha : a ≤ 1) (hb : b ≤ 1) :
+    2 + ‖(1 + x)⁻¹.toReal - (1 + y)⁻¹.toReal‖ₑ ^ 2
+      ≤ y / x * a + x / y * b + (3 * (1 - a) + 3 * (1 - b)) := by
+  rw [ENNReal.toReal_inv_one_add hx, ENNReal.toReal_inv_one_add hy, Real.eNorm_eq_ofReal_abs,
+    ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+  lift a to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top ha
+  lift b to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top hb
+  have ha' : (a : ℝ) ≤ 1 := by exact_mod_cast ha
+  have hb' : (b : ℝ) ≤ 1 := by exact_mod_cast hb
+  have hx_pos := ENNReal.toReal_pos hx0 hx
+  have hy_pos := ENNReal.toReal_pos hy0 hy
+  have h := ENNReal.ofReal_le_ofReal
+    (Real.two_add_sq_inv_one_add_sub_inv_one_add_le hx_pos hy_pos a.coe_nonneg ha' b.coe_nonneg hb')
+  have : 0 ≤ 1 - (a : ℝ) := sub_nonneg.2 ha'
+  have : 0 ≤ 1 - (b : ℝ) := sub_nonneg.2 hb'
+  simpa (disch := first | positivity | assumption) only [ENNReal.ofReal_add, ENNReal.ofReal_mul,
+    ENNReal.ofReal_sub, ENNReal.ofReal_div_of_pos, ENNReal.ofReal_one, ENNReal.ofReal_ofNat,
+    ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_toReal] using h
