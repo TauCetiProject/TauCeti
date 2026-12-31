@@ -301,12 +301,14 @@ def laurentEquiv : ModeFamily D S ≃
 @[simp]
 theorem coeff_laurentEquiv (Y : ModeFamily D S) (v : V) (j : ℤ) :
     ((laurentEquiv Y).val v).coeff j = Y.mode (-1 - j) v :=
+  -- By construction `laurentEquiv Y` is `toLaurent Y` on elements.
   coeff_toLaurent Y v j
 
 @[simp]
 theorem laurentEquiv_symm_mode
     (φ : {φ : V →ₐ[k] S⸨X⸩ // ∀ v, φ (D v) = TauCeti.relativeLaurentSeriesDerivation k S (φ v)})
     (m : ℤ) (v : V) : (laurentEquiv.symm φ).mode m v = (φ.val v).coeff (-1 - m) :=
+  -- By construction the inverse of `laurentEquiv` is `ofLaurent`.
   ofLaurent_mode φ.val φ.property m v
 
 end Laurent

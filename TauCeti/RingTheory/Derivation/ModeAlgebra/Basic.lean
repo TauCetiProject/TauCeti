@@ -43,7 +43,8 @@ linearly topologized commutative algebra `S` are the mode families of `(V, D)` w
 * `Derivation.ModeAlgebra.map`, `Derivation.ModeAlgebra.mapEquiv`: functoriality in the differential
   algebra.
 * `Derivation.ModeAlgebra.mapDerivation`: the derivation `v[m] ↦ (F v)[m]` induced by a derivation
-  `F` of `V` which commutes with `D`. For `F = D` it is the translation operator.
+  `F` of `V` which commutes with `D`. For `F = D` it is the translation operator. It is linear in
+  `F` and compatible with Lie brackets.
 
 ## Main results
 
@@ -518,11 +519,13 @@ def mapEquiv (e : V ≃ₐ[k] W) (he : ∀ v, e (D v) = E (e v)) : D.ModeAlgebra
 @[simp]
 theorem mapEquiv_mode (e : V ≃ₐ[k] W) (he : ∀ v, e (D v) = E (e v)) (m : ℤ) (v : V) :
     mapEquiv e he ((modes D).mode m v) = (modes E).mode m (e v) :=
+  -- By construction `mapEquiv e he` is `map e he` on elements.
   map_mode (e : V →ₐ[k] W) he m v
 
 @[simp]
 theorem mapEquiv_symm_mode (e : V ≃ₐ[k] W) (he : ∀ v, e (D v) = E (e v)) (m : ℤ) (w : W) :
     (mapEquiv e he).symm ((modes E).mode m w) = (modes D).mode m (e.symm w) :=
+  -- By construction the inverse of `mapEquiv e he` is `map e.symm _` on elements.
   map_mode (e.symm : W →ₐ[k] V) _ m w
 
 /-- The homomorphism underlying `mapEquiv e` is the one induced by `e`. -/
@@ -576,6 +579,41 @@ theorem mapDerivation_mode (F : Derivation k V V) (hF : ∀ v, F (D v) = D (F v)
     mapDerivation F hF ((modes D).mode m v) = (modes D).mode m (F v) :=
   -- `modes D` is by definition the mode family of symbols in the completion.
   PreModeAlgebra.extendDerivation_mode F hF m v
+
+@[simp]
+theorem mapDerivation_zero :
+    mapDerivation (D := D) (0 : Derivation k V V) (fun v ↦ by simp) = 0 :=
+  derivation_ext_of_continuous (continuous_mapDerivation _ _)
+    (by simpa only [FunLike.coe_zero] using continuous_zero) fun m v ↦ by simp
+
+/-- The action of derivations on the completed mode algebra is additive. -/
+theorem mapDerivation_add (F G : Derivation k V V) (hF : ∀ v, F (D v) = D (F v))
+    (hG : ∀ v, G (D v) = D (G v)) :
+    mapDerivation (F + G) (fun v ↦ by simp [hF, hG]) = mapDerivation F hF + mapDerivation G hG :=
+  derivation_ext_of_continuous (continuous_mapDerivation _ _)
+    (by simpa only [FunLike.coe_add] using
+      (continuous_mapDerivation F hF).add (continuous_mapDerivation G hG)) fun m v ↦ by simp
+
+/-- The action of derivations on the completed mode algebra is compatible with scalars. -/
+theorem mapDerivation_smul (r : k) (F : Derivation k V V) (hF : ∀ v, F (D v) = D (F v)) :
+    mapDerivation (r • F) (fun v ↦ by simp [hF]) = r • mapDerivation F hF :=
+  have := IsScalarTower.continuousConstSMul k D.ModeAlgebra D.ModeAlgebra
+  derivation_ext_of_continuous (continuous_mapDerivation _ _)
+    (by simpa only [FunLike.coe_smul] using (continuous_mapDerivation F hF).const_smul r)
+    fun m v ↦ by simp
+
+/-- The action of derivations on the completed mode algebra is compatible with Lie brackets. In
+particular the action of every `F` which commutes with `D` commutes with the translation
+operator. -/
+theorem mapDerivation_lie (F G : Derivation k V V) (hF : ∀ v, F (D v) = D (F v))
+    (hG : ∀ v, G (D v) = D (G v)) :
+    mapDerivation ⁅F, G⁆ (fun v ↦ by simp [Derivation.commutator_apply, hF, hG]) =
+      ⁅mapDerivation F hF, mapDerivation G hG⁆ :=
+  have hF' := continuous_mapDerivation F hF
+  have hG' := continuous_mapDerivation G hG
+  derivation_ext_of_continuous (continuous_mapDerivation _ _)
+    (((hF'.comp hG').sub (hG'.comp hF')).congr fun _ ↦ (Derivation.commutator_apply ..).symm)
+    fun m v ↦ by simp [Derivation.commutator_apply]
 
 /-- If a homomorphism `ψ` of differential algebras intertwines the derivations `F` and `G`, then the
 induced homomorphism of completed mode algebras intertwines the induced derivations. For `F = D` and

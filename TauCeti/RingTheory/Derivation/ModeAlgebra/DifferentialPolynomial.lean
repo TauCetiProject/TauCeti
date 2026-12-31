@@ -124,6 +124,7 @@ private def ofCoord : LaurentCoordinateAlgebra ι k →A[k] (deriv k ι).ModeAlg
 
 private theorem ofCoord_coord (i : ι) (j : ℤ) : ofCoord (k := k) (coord i j) =
     (ModeAlgebra.modes (deriv k ι)).mode (-1 - j) (X (i, 0)) :=
+  -- By construction `ofCoord` is this lift on elements.
   lift_coord _ i j
 
 private theorem map_ofCoord :
@@ -152,6 +153,7 @@ def modeAlgebraEquiv : (deriv k ι).ModeAlgebra ≃A[k] LaurentCoordinateAlgebra
 @[simp]
 theorem modeAlgebraEquiv_mode (m : ℤ) (P : DifferentialPolynomial k ι) :
     modeAlgebraEquiv k ι ((ModeAlgebra.modes (deriv k ι)).mode m P) = mode m P :=
+  -- By construction `modeAlgebraEquiv k ι` is the lift of `modeFamily k ι` on elements.
   ModeAlgebra.lift_mode _ m P
 
 variable (k ι) in
@@ -172,6 +174,7 @@ theorem modeAlgebraEquiv_symm_mode (m : ℤ) (P : DifferentialPolynomial k ι) :
 theorem modeAlgebraEquiv_symm_coord (i : ι) (j : ℤ) :
     (modeAlgebraEquiv k ι).symm (coord i j) =
       (ModeAlgebra.modes (deriv k ι)).mode (-1 - j) (X (i, 0)) :=
+  -- By construction the inverse of `modeAlgebraEquiv k ι` is `ofCoord` on elements.
   ofCoord_coord i j
 
 /-- **The coefficient ideals.** An element of the completed mode algebra lies in the closed ideal
