@@ -82,8 +82,8 @@ its lattice of flats.
   join exactly when finite bases of the two are disjoint with independent union.
 * `Matroid.Flat.eRk_eq_zero_iff`, `Matroid.Flat.eRk_sup_le_eRk_add_eRk`: the flat of loops is the
   only flat of rank zero, and the rank is subadditive on joins.
-* `Matroid.Flat.exists_isNonloop_forall_notMem`: a flat `G ≠ ⊥` has a nonloop lying in no flat of
-  a given finite chain strictly below `G`.
+* `IsChain.exists_isNonloop_forall_notMem`: a flat `G ≠ ⊥` has a nonloop lying in no flat of a
+  given finite chain strictly below `G`.
 * `Matroid.Flat.bot_eq_top_iff`: the lattice of flats is trivial exactly in rank zero.
 * `Matroid.Flat.toNat_eRk_eq_zero_iff`, `Matroid.Flat.toNat_eRk_sup_of_eRk_add_eq`: for flats
   of finite rank, the rank read as a natural number still vanishes exactly on the flat of loops,
@@ -538,7 +538,7 @@ noncomputable instance instLocallyFiniteOrder [M.Finite] : LocallyFiniteOrder M.
 
 /-- For a finite chain `C` of flats and a flat `G ≠ ⊥`, some nonloop of `G` lies in no flat of `C`
 strictly below `G`. -/
-theorem exists_isNonloop_forall_notMem {C : Finset M.Flat}
+theorem _root_.IsChain.exists_isNonloop_forall_notMem {C : Finset M.Flat}
     (hC : IsChain (· ≤ ·) (C : Set M.Flat)) {G : M.Flat} (hG : G ≠ ⊥) :
     ∃ i ∈ G, M.IsNonloop i ∧ ∀ F ∈ C, F < G → i ∉ F := by
   -- Take an element of `G` outside the largest flat of `C` below `G`, or outside the flat of loops.

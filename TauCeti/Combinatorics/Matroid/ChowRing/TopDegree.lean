@@ -22,7 +22,7 @@ The point is that multiplication by every generator `x_G` sends the span of thes
 degree `d` into their span in degree `d + 1`. If `G` is not in the chain, then `x_G` either extends
 the chain or kills its monomial. If `G` is in the chain and `G = ⊥`, then `x_G = 0`. Otherwise
 pick a nonloop `i ∈ G` lying in no flat of the chain below `G`
-(`Matroid.Flat.exists_isNonloop_forall_notMem`), and write `α` as the sum of the classes `x_F` of
+(`IsChain.exists_isNonloop_forall_notMem`), and write `α` as the sum of the classes `x_F` of
 the flats `F` containing `i`. In the product of `α` with the chain monomial, every flat `F ≠ G`
 with a nonzero contribution either lies outside the chain or lies in it strictly above `G`. This
 expresses `x_G` times the chain monomial through `α` times the same monomial, chain monomials with
@@ -117,7 +117,7 @@ private theorem prod_x_mul_x_mul_alpha_pow_mem_of_mem [Finite M.Flat] {d : ℕ}
   by_cases hbot : G = ⊥
   · rw [hbot, x_bot, mul_zero, zero_mul]
     exact zero_mem _
-  obtain ⟨i, hiG, hi, hiC⟩ := Flat.exists_isNonloop_forall_notMem hC hbot
+  obtain ⟨i, hiG, hi, hiC⟩ := hC.exists_isNonloop_forall_notMem hbot
   -- Split `α = ∑_{i ∈ F} x_F` as `x_G` plus the sum over the flats `F ≠ G` containing `i`.
   have hα : (alpha : M.ChowRing R) = x G + ∑ᶠ F ∈ {F : M.Flat | i ∈ F ∧ F ≠ G}, x F := by
     rw [alpha_eq_finsum hi, ← finsum_mem_insert _ (by simp) (Set.toFinite _)]
