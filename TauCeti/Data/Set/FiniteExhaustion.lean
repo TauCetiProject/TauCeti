@@ -20,9 +20,9 @@ finite sets. This file packages the corresponding existence statements in `Finse
 countable set (`Set.Countable.exists_monotone_finset_exhaustion`) and any countable type
 (`Countable.exists_monotone_finset_exhaustion`).
 
-In a linear order, a countable subset of an interval `[a, b]` is also exhausted by finite grids
-`a = g m 0 ≤ g m 1 ≤ ⋯ ≤ g m (N m) = b`
-(`Set.Countable.exists_monotone_grid_exhaustion_of_subset_Icc`).
+In a linear order, for a countable subset of an interval `[a, b]` with `a ≤ b` there are finite
+grids `a = g m 0 ≤ g m 1 ≤ ⋯ ≤ g m (N m) = b` such that every point of the subset belongs to all
+but finitely many of them (`Set.Countable.exists_monotone_grid_exhaustion_of_subset_Icc`).
 -/
 
 public section
@@ -41,9 +41,9 @@ theorem exists_monotone_finset_exhaustion {α : Type*} {s : Set α} (hs : s.Coun
   · obtain ⟨n, hn⟩ := Set.mem_iUnion.1 (K.iUnion_eq.symm ▸ ha)
     exact ⟨n, (K.finite n).mem_toFinset.2 hn⟩
 
-/-- **Exhaustion by finite grids.** For a countable subset `s` of an interval `[a, b]` of a linear
-order there are finite grids `a = g m 0 ≤ g m 1 ≤ ⋯ ≤ g m (N m) = b` such that every point of `s`
-belongs to all but finitely many of them. -/
+/-- **Exhaustion by finite grids.** For a countable subset `s` of an interval `[a, b]`, `a ≤ b`, of
+a linear order there are finite grids `a = g m 0 ≤ g m 1 ≤ ⋯ ≤ g m (N m) = b` such that every point
+of `s` belongs to all but finitely many of them. -/
 theorem exists_monotone_grid_exhaustion_of_subset_Icc {α : Type*} [LinearOrder α] {s : Set α}
     (hs : s.Countable) {a b : α} (hab : a ≤ b) (hsab : s ⊆ Icc a b) :
     ∃ (g : ℕ → ℕ → α) (N : ℕ → ℕ), (∀ m, Monotone (g m)) ∧ (∀ m, g m 0 = a) ∧
