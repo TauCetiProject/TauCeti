@@ -199,10 +199,6 @@ at a real or complex argument `q` exactly when `q` lies in the open unit ball. -
 theorem summable_multichoose_mul_geometric_iff_norm_lt_one
     {𝕂 : Type*} [RCLike 𝕂] {r : ℝ} {q : 𝕂} (hr : 0 < r) :
     Summable (fun n : ℕ => ((Ring.multichoose r n : ℝ) : 𝕂) * q ^ n) ↔ ‖q‖ < 1 := by
-  have hcoeff_pos (n : ℕ) : 0 < Ring.multichoose r n := by
-    have h := Ring.factorial_nsmul_multichoose_eq_ascPochhammer r n
-    rw [nsmul_eq_mul, Polynomial.ascPochhammer_smeval_eq_eval] at h
-    exact pos_of_mul_pos_right (h ▸ ascPochhammer_pos n r hr) (by positivity)
   -- At the boundary point `1` the coefficients themselves are not summable: their sum would
   -- bound `(1 - x)⁻ʳ` on `[0, 1)`, which tends to infinity as `x → 1⁻`.
   have hnot : ¬ Summable (fun n : ℕ => Ring.multichoose r n) := by
@@ -218,11 +214,12 @@ theorem summable_multichoose_mul_geometric_iff_norm_lt_one
       (Ioo_mem_nhdsLT zero_lt_one)).exists
     refine hlt.not_ge (hasSum_le (fun n => ?_) (hasSum_multichoose_mul_geometric_of_abs_lt_one
       (abs_lt.2 ⟨by linarith [hx.1], hx.2⟩)) hs.hasSum)
-    exact mul_le_of_le_one_right (hcoeff_pos n).le (pow_le_one₀ hx.1.le hx.2.le)
+    exact mul_le_of_le_one_right (Ring.multichoose_pos hr n).le (pow_le_one₀ hx.1.le hx.2.le)
   rw [← summable_norm_iff]
-  simp_rw [norm_mul, norm_pow, RCLike.norm_ofReal, abs_of_pos (hcoeff_pos _)]
-  refine ⟨fun hs => not_le.1 fun hq => hnot (hs.of_nonneg_of_le (fun n => (hcoeff_pos n).le)
-    fun n => le_mul_of_one_le_right (hcoeff_pos n).le (one_le_pow₀ hq)), fun hq => ?_⟩
+  simp_rw [norm_mul, norm_pow, RCLike.norm_ofReal, abs_of_pos (Ring.multichoose_pos hr _)]
+  refine ⟨fun hs => not_le.1 fun hq => hnot (hs.of_nonneg_of_le
+    (fun n => (Ring.multichoose_pos hr n).le)
+    fun n => le_mul_of_one_le_right (Ring.multichoose_pos hr n).le (one_le_pow₀ hq)), fun hq => ?_⟩
   exact (hasSum_multichoose_mul_geometric_of_abs_lt_one (by simpa using hq)).summable
 
 /-- The remainder of the binomial series of `(1 + u) ^ r` after `K` terms is `O(|u| ^ K)` for
