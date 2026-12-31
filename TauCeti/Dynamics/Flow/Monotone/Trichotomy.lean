@@ -208,7 +208,7 @@ private theorem eq_of_backward_limit (H : LimitOrder ψ D) (hne : (core ψ D).No
 private theorem related_of_mapClusterPt (H : LimitOrder ψ D)
     (h : MapClusterPt p l fun t ↦ ψ t a) : (a, p) ∈ D :=
   H.ordered a _ (subset_closure (ψ.mem_orbit_self a)) _
-    (h.clusterPt.mem_closure_of_mem _ range_mem_map)
+    (h.clusterPt.mem_closure_of_mem _ (by rw [orbit_eq_range]; exact range_mem_map))
 
 variable [CompactSpace Y] [T2Space Y]
 
@@ -281,9 +281,9 @@ private theorem mem_closure_of_related (H : LimitOrder ψ D) (hem : core ψ D = 
   obtain ⟨⟨p, q⟩, -, h⟩ := isCompact_univ.exists_mapClusterPt
     (u := fun t ↦ (ψ t a, ψ t b)) (f := atTop) (tendsto_principal.2 (by simp))
   have hp := (h.continuousAt_comp continuous_fst.continuousAt).clusterPt.mem_closure_of_mem
-    (ψ.orbit a) range_mem_map
+    (ψ.orbit a) (by rw [orbit_eq_range]; exact range_mem_map)
   have hq := (h.continuousAt_comp continuous_snd.continuousAt).clusterPt.mem_closure_of_mem
-    (ψ.orbit b) range_mem_map
+    (ψ.orbit b) (by rw [orbit_eq_range]; exact range_mem_map)
   have hi (z : Y) : IsInvariant ψ (closure (ψ.orbit z)) :=
     fun t ↦ (ψ.isInvariant_orbit z t).closure (ψ.continuous_toFun t)
   let := ψ.toAddAction
@@ -394,11 +394,7 @@ public theorem omegaLimit_trichotomy (hφ : IsStronglyMonotoneWrt φ e C) (he : 
   right
   rcases (LimitOrder.core ψ D).eq_empty_or_nonempty with hem | hne
   · have hpre (s : AddSubmonoid.nonneg ℝ) : IsPreconnected (Ici s) := by
-      have hsub : Ici (s : ℝ) ⊆ (AddSubmonoid.nonneg ℝ : Set ℝ) :=
-        fun _ ht ↦ AddSubmonoid.mem_nonneg.2 ((AddSubmonoid.mem_nonneg.1 s.property).trans ht)
-      have himage : Subtype.val '' Ici s = Ici (s : ℝ) := by
-        rw [← preimage_subtypeVal_Ici s]
-        exact (Subtype.image_preimage_val _ _).trans (inter_eq_right.mpr hsub)
+      have himage := Set.image_subtype_val_Ici_Ici (a := (0 : ℝ)) s
       apply IsInducing.subtypeVal.isPreconnected_image.1
       exact himage.symm ▸ isPreconnected_Ici
     have := isPreconnected_iff_preconnectedSpace.1
