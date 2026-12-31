@@ -210,10 +210,9 @@ theorem IsFloerPairOfPants.contMDiffOn (hω : ω.IsNondegenerate)
       (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
     (hu : IsFloerPairOfPants ω K J x u) :
     ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u thricePuncturedSphereReal :=
-  have hX (v : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := ⊤)
-    (fun z hz x ↦ hK z hz x v) α
-  ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_thricePuncturedSphereReal hJ
-    (hX 1) (hX Complex.I) hu.contMDiffOn_one hu.isComplexLinearMap
+  hω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_thricePuncturedSphereReal hJ
+    (fun z hz x ↦ hK z hz x 1) (fun z hz x ↦ hK z hz x Complex.I) hu.contMDiffOn_one
+    hu.isComplexLinearMap
 
 section Closed
 
@@ -401,10 +400,8 @@ theorem IsFloerPairOfPants.setIntegral_floerEnergyDensity_nonneg
     0 ≤ ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
       (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z :=
-  (hω.floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le
-    isOpen_thricePuncturedSphereReal.measurableSet (K := fun _ ↦ K)
-    (J := fun _ ↦ J) (u := fun _ ↦ u) (fun _ ↦ hJt) (fun _ ↦ hu.isComplexLinearMap)
-    (fun _ ↦ hu.integrableOn) fun _ ↦ le_rfl).2.1
+  hω.setIntegral_floerEnergyDensity_nonneg isOpen_thricePuncturedSphereReal.measurableSet hJt
+    hu.isComplexLinearMap
 
 section Ends
 
@@ -703,10 +700,9 @@ theorem exists_isFloerPairOfPants
   obtain ⟨N, e, he, hemb, hde⟩ := exists_embedding_euclidean_of_compact (I := I) (M := M)
   have he₁ : ContMDiff I 𝓘(ℝ, EuclideanSpace ℝ (Fin N)) 1 e := he.of_le (by simp)
   obtain ⟨hJq, hJqt, hJqp⟩ := hω.contDiffOn_and_tames_and_periodic_of_positiveEndChart hJ hJt hJe
-  have hX (v : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := ⊤)
-    (fun z hz x ↦ hK z hz x v) α
-  have hsm := ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv isOpen_thricePuncturedSphereReal
-    hJ (hX 1) (hX Complex.I) hu hfl
+  have hsm := hω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv (ℓ := ⊤)
+    isOpen_thricePuncturedSphereReal hJ (fun z hz x ↦ hK z hz x 1)
+    (fun z hz x ↦ hK z hz x Complex.I) hu hfl
   have hKH (q : Puncture) (w : ℂ) (x : M) (hw : max T₀ 2 ≤ q.endSign * (q.endCoord w).re) :=
     hKH q w x ((le_max_left _ _).trans hw)
   have hend (q : Puncture) : ∃ y ∈ periodicSolutions

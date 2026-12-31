@@ -24,6 +24,8 @@ instance, since a bialgebra can carry several R-matrices.
 
 ## Main statements
 
+* `TauCeti.FiniteHopfModuleCat.braidedCategory_def`: `braidedCategory r` is the restriction of
+  `TauCeti.HopfModuleCat.braidedCategory r`.
 * `TauCeti.FiniteHopfModuleCat.braidedCategory_braiding_hom_tmul`:
   `c_{M,N}(m ⊗ n) = Σ bᵢ • n ⊗ aᵢ • m`.
 * `TauCeti.FiniteHopfModuleCat.tensorEquiv_braiding_hom`,
@@ -60,6 +62,14 @@ Not an instance, as it depends on the choice of `r`. -/
 def braidedCategory : BraidedCategory (FiniteHopfModuleCat k H) :=
   letI := HopfModuleCat.braidedCategory r
   ObjectProperty.fullBraidedSubcategory (HopfModuleCat.isFinite k H)
+
+/-- `braidedCategory r` is the restriction of `HopfModuleCat.braidedCategory r` to the full monoidal
+subcategory of finite-dimensional modules. -/
+theorem braidedCategory_def :
+    braidedCategory r =
+      letI := HopfModuleCat.braidedCategory r
+      ObjectProperty.fullBraidedSubcategory (HopfModuleCat.isFinite k H) :=
+  (rfl)
 
 variable {M N : FiniteHopfModuleCat k H}
 

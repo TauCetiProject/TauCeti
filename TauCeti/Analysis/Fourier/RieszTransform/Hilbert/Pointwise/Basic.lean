@@ -252,6 +252,35 @@ theorem maximalHilbertTransform_congr_ae (h : f =ᵐ[volume] g) (x : ℝ) :
     maximalHilbertTransform f x = maximalHilbertTransform g x := by
   simp only [maximalHilbertTransform_def, hilbertTruncated_congr_ae h]
 
+/-! ### Constant functions -/
+
+/-- The truncated Hilbert transform of a constant function is `0`. For a nonzero constant the
+truncated integral does not converge absolutely, and this is the value of the Bochner integral of a
+function that is not integrable. -/
+@[simp]
+theorem hilbertTruncated_const (c : E) (ε x : ℝ) : hilbertTruncated (fun _ ↦ c) ε x = 0 := by
+  rw [hilbertTruncated_eq_integral_hilbertKernel]
+  refine setIntegral_eq_zero_of_odd ?_ (.of_forall fun t ↦ ?_)
+  · ext t
+    rw [Set.mem_neg, mem_ofPred_eq, mem_ofPred_eq, abs_neg]
+  · rw [mul_neg, inv_neg, neg_smul]
+
+/-- A constant function has Hilbert principal value zero at every point. -/
+theorem hasHilbertTransformAt_const (c : E) (x : ℝ) :
+    HasHilbertTransformAt (fun _ ↦ c) 0 x := by
+  simpa only [hasHilbertTransformAt_iff_tendsto, hilbertTruncated_const] using tendsto_const_nhds
+
+/-- The Hilbert transform of a constant function vanishes. -/
+@[simp]
+theorem hilbertTransform_const (c : E) (x : ℝ) : hilbertTransform (fun _ ↦ c) x = 0 :=
+  (hasHilbertTransformAt_const c x).hilbertTransform_eq
+
+/-- The maximal Hilbert transform of a constant function vanishes. -/
+@[simp]
+theorem maximalHilbertTransform_const (c : E) (x : ℝ) :
+    maximalHilbertTransform (fun _ ↦ c) x = 0 := by
+  simp [maximalHilbertTransform_def]
+
 /-! ### Linearity -/
 
 @[simp]
@@ -437,6 +466,19 @@ theorem integrableOn_inv_sub_smul_of_memLp {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' 
     (memLp_indicator_inv_of_one_lt hε hq) hf x
   refine integrableOn_inv_sub_smul_iff.2 (hconv.integrable.congr (.of_forall fun t ↦ ?_))
   simp [indicator_apply, ite_smul]
+
+/-- For `f ∈ Lᵖ`, `1 ≤ p < ∞`, the truncated integrals at `x` converge absolutely for all small
+`ε > 0`. -/
+theorem _root_.MeasureTheory.MemLp.eventually_integrableOn_inv_sub_smul {p : ℝ≥0∞}
+    (hf : MemLp f p) (hp : 1 ≤ p) (hp' : p ≠ ∞) (x : ℝ) :
+    ∀ᶠ ε in 𝓝[>] 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} :=
+  eventually_nhdsWithin_of_forall fun _ hε ↦ integrableOn_inv_sub_smul_of_memLp hp hp' hf x hε
+
+/-- The truncated integrals of an integrable function converge absolutely for all small `ε > 0`. -/
+theorem _root_.MeasureTheory.Integrable.eventually_integrableOn_inv_sub_smul
+    (hf : Integrable f) (x : ℝ) :
+    ∀ᶠ ε in 𝓝[>] 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} :=
+  (memLp_one_iff_integrable.2 hf).eventually_integrableOn_inv_sub_smul le_rfl ENNReal.one_ne_top x
 
 /-! ### Folding the truncation -/
 

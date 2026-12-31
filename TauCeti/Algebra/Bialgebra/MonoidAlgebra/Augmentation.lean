@@ -37,6 +37,13 @@ theorem counitAlgHom_toRingHom (R M : Type*) [CommSemiring R] [Monoid M] :
       MonoidAlgebra.augmentation R M := by
   apply MonoidAlgebra.ringHom_ext <;> intro <;> simp
 
+/-- Forgetting the coalgebra structure gives the algebra homomorphism induced by the
+same monoid homomorphism. This is untagged so one can still apply the bialgebra API. -/
+theorem _root_.MonoidAlgebra.mapDomainBialgHom_toAlgHom (R : Type*) {M : Type*} {N : Type*}
+    [CommSemiring R] [Monoid M] [Monoid N] (f : M →* N) :
+    (MonoidAlgebra.mapDomainBialgHom R f).toAlgHom = MonoidAlgebra.mapDomainAlgHom R R f :=
+  (rfl)
+
 /-- The bialgebra map of monoid algebras induced by a monoid homomorphism is, as a ring
 homomorphism, `MonoidAlgebra.mapDomainRingHom`. -/
 @[simp]

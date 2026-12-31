@@ -162,8 +162,7 @@ theorem vanishingIdeal_eq_bot_of_preconnected
     exact hω.eq_top_of_symplecticTransvection_mem_of_preconnected
       (LinearMap.BilinForm.nondegenerate_of_eq_dotProduct_JFin_mulVec he) hG hadj hspan
       fun i ↦ symplecticTransvection_mem_closureIsometries he hω (ha i) (hΓ i)
-  rw [← le_bot_iff, ← vanishingIdeal_top k m, ← hS]
-  exact (HopfIdeal.le_vanishingIdeal_iff S _).mpr le_rfl
+  exact HopfIdeal.eq_bot_of_le_quotientPointsSubgroup (vanishingIdeal_top k m) hS.ge
 
 end Isometry
 

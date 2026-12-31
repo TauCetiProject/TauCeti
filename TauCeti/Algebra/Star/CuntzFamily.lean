@@ -35,6 +35,14 @@ their Busby invariants.
   families `s` and `t` and unitaries `u i`.
 * `TauCeti.IsCuntzFamily.comparisonUnitary_mul_sumHom_mul_star`: this unitary conjugates the sum of
   the `τ i` along `s` to the sum of the `u i * τ i * (u i)⋆` along `t`.
+* `TauCeti.IsCuntzFamily.cons`, `TauCeti.IsOrthogonalIsometryFamily.sumHom_cons`: a complete pair
+  and a Cuntz family with `n` members give one with `n + 1` members, along which sums are nested
+  sums.
+* `TauCeti.IsOrthogonalIsometryFamily.exists_unitary_forall_mul_eq_mul`,
+  `TauCeti.IsOrthogonalIsometryFamily.exists_unitary_mul_eq_mul_of_star_mul_self`:
+  unitaries that extend given isometries.
+* `TauCeti.HasCompletePair`, `TauCeti.exists_isCuntzFamily`: star rings with a complete pair, which
+  then have Cuntz families of every finite nonzero size.
 
 ## References
 
@@ -86,6 +94,27 @@ theorem map {D' F : Type*} [Semiring D'] [StarRing D'] [FunLike F D D'] [RingHom
     IsOrthogonalIsometryFamily (f ∘ s) where
   star_mul_self i := by simp [← map_star, ← map_mul, hs.star_mul_self]
   star_mul_of_ne h := by simp [← map_star, ← map_mul, hs.star_mul_of_ne h]
+
+/-- If `s` is a pair of isometries with orthogonal ranges and `t` is a family of `n` isometries with
+orthogonal ranges, then so is the family `s 0, s 1 * t 0, …, s 1 * t (n - 1)`. -/
+theorem cons {s : Fin 2 → D} (hs : IsOrthogonalIsometryFamily s) {n : ℕ} {t : Fin n → D}
+    (ht : IsOrthogonalIsometryFamily t) :
+    IsOrthogonalIsometryFamily (Fin.cons (s 0) fun i ↦ s 1 * t i : Fin (n + 1) → D) := by
+  have h (x y : D) : star x * star (s 1) * (s 1 * y) = star x * y := by
+    rw [mul_assoc, ← mul_assoc (star (s 1)), hs.star_mul_self, one_mul]
+  have h01 : star (s 0) * s 1 = 0 := hs.star_mul_of_ne (by decide)
+  have h10 : star (s 1) * s 0 = 0 := hs.star_mul_of_ne (by decide)
+  refine ⟨fun i ↦ ?_, fun {i j} hij ↦ ?_⟩
+  · cases i using Fin.cases <;> simp [hs.star_mul_self, ht.star_mul_self, h]
+  · cases i using Fin.cases with
+    | zero =>
+      cases j using Fin.cases with
+      | zero => exact absurd rfl hij
+      | succ j => simp [← mul_assoc, h01]
+    | succ i =>
+      cases j using Fin.cases with
+      | zero => simp [mul_assoc, h10]
+      | succ j => simpa [h] using ht.star_mul_of_ne (ne_of_apply_ne Fin.succ hij)
 
 variable [Fintype ι]
 
@@ -167,6 +196,30 @@ theorem sumHom_comp_equiv [Fintype κ] (hs : IsOrthogonalIsometryFamily s) (τ :
     (e : κ ≃ ι) : (hs.comp_injective e.injective).sumHom (τ ∘ e) = hs.sumHom τ :=
   NonUnitalStarAlgHom.ext fun a ↦ e.sum_comp fun i ↦ s i * τ i a * star (s i)
 
+/-- **Nested sums**: the sum of `τ 0, …, τ n` along the family `s 0, s 1 * t 0, …, s 1 * t (n - 1)`
+is the sum along `s` of `τ 0` and the sum of `τ 1, …, τ n` along `t`. -/
+theorem sumHom_cons {s : Fin 2 → D} (hs : IsOrthogonalIsometryFamily s) {n : ℕ} {t : Fin n → D}
+    (ht : IsOrthogonalIsometryFamily t) (τ : Fin (n + 1) → A →⋆ₙₐ[R] D) :
+    (hs.cons ht).sumHom τ = hs.sumHom ![τ 0, ht.sumHom (Fin.tail τ)] :=
+  NonUnitalStarAlgHom.ext fun a ↦ by
+    simp [sumHom_apply, Fin.sum_univ_succ, Finset.mul_sum, Finset.sum_mul, mul_assoc, Fin.tail]
+
+/-- An element `w` with `w * s i = t i * u i` conjugates the sum of the `τ i` along `s` to the sum
+of the `σ i = u i * τ i * (u i)⋆` along `t`. -/
+theorem mul_sumHom_mul_star (hs : IsOrthogonalIsometryFamily s) {t : ι → D}
+    (ht : IsOrthogonalIsometryFamily t) {w : D} {u : ι → D} (hw : ∀ i, w * s i = t i * u i)
+    {τ σ : ι → A →⋆ₙₐ[R] D} {a : A} (h : ∀ i, u i * τ i a * star (u i) = σ i a) :
+    w * hs.sumHom τ a * star w = ht.sumHom σ a := by
+  have hw' (i : ι) : star (s i) * star w = star (u i) * star (t i) := by
+    rw [← StarMul.star_mul, hw, StarMul.star_mul]
+  simp only [sumHom_apply, Finset.mul_sum, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  calc w * (s i * τ i a * star (s i)) * star w = w * s i * τ i a * (star (s i) * star w) := by
+        simp only [mul_assoc]
+    _ = t i * σ i a * star (t i) := by
+        rw [hw, hw', ← h]
+        simp only [mul_assoc]
+
 /-- The sum of unital maps sends `1` to the sum of the range projections. -/
 theorem sumHom_one {A : Type*} [NonAssocSemiring A] [DistribMulAction R A] [Star A]
     (hs : IsOrthogonalIsometryFamily s) {τ : ι → A →⋆ₙₐ[R] D} (hτ : ∀ i, τ i 1 = 1) :
@@ -214,6 +267,20 @@ variable [Fintype ι] {s t : ι → D}
 theorem comp_equiv [Fintype κ] (hs : IsCuntzFamily s) (e : κ ≃ ι) : IsCuntzFamily (s ∘ e) :=
   ⟨hs.comp_injective e.injective,
     (e.sum_comp fun i ↦ s i * star (s i)).trans hs.sum_mul_star⟩
+
+/-- If `s` is a complete pair and `t` is a Cuntz family with `n` members, then
+`s 0, s 1 * t 0, …, s 1 * t (n - 1)` is a Cuntz family. -/
+theorem cons {s : Fin 2 → D} (hs : IsCuntzFamily s) {n : ℕ} {t : Fin n → D}
+    (ht : IsCuntzFamily t) :
+    IsCuntzFamily (Fin.cons (s 0) fun i ↦ s 1 * t i : Fin (n + 1) → D) where
+  toIsOrthogonalIsometryFamily :=
+    hs.toIsOrthogonalIsometryFamily.cons ht.toIsOrthogonalIsometryFamily
+  sum_mul_star := by
+    have h : ∑ i, s 1 * t i * star (s 1 * t i) = s 1 * star (s 1) := by
+      simp_rw [star_mul, mul_assoc, ← Finset.mul_sum, ← mul_assoc (t _), ← Finset.sum_mul,
+        ht.sum_mul_star, one_mul]
+    rw [Fin.sum_univ_succ]
+    simpa only [Fin.cons_zero, Fin.cons_succ, h, Fin.sum_univ_two] using hs.sum_mul_star
 
 /-- Unital star homomorphisms preserve Cuntz families. -/
 theorem map {D' F : Type*} [Semiring D'] [StarRing D'] [FunLike F D D'] [RingHomClass F D D']
@@ -274,11 +341,86 @@ theorem comparisonUnitary_mul_sumHom_mul_star {R A : Type*} [Monoid R] [DistribM
     (h : ∀ i, u i * τ i a * star (u i : D) = σ i a) :
     (hs.comparisonUnitary ht u : D) * hs.sumHom τ a * star (hs.comparisonUnitary ht u : D) =
       ht.sumHom σ a := by
-  rw [coe_comparisonUnitary, star_sum_mul_star, IsOrthogonalIsometryFamily.sumHom_apply,
-    IsOrthogonalIsometryFamily.sumHom_apply, hs.sum_mul_star_mul_sum_mul,
-    hs.sum_mul_star_mul_sum_mul]
-  exact Finset.sum_congr rfl fun i _ ↦ by simp [← h, mul_assoc]
+  exact hs.mul_sumHom_mul_star _ (hs.comparisonUnitary_mul_apply ht u) h
 
 end IsCuntzFamily
+
+/-! ### Unitaries that extend isometries -/
+
+section Ring
+
+variable {D : Type*} [Ring D] [StarRing D]
+
+/-- For isometries `s i` with orthogonal ranges and unitaries `u i`, some unitary acts as `u i` on
+the range of each `s i`. -/
+theorem IsOrthogonalIsometryFamily.exists_unitary_forall_mul_eq_mul [Finite ι] {s : ι → D}
+    (hs : IsOrthogonalIsometryFamily s) (u : ι → unitary D) :
+    ∃ w : unitary D, ∀ i, w * s i = s i * u i := by
+  have := Fintype.ofFinite ι
+  -- The unitary is the identity on the orthogonal complement `1 - P 1` of the ranges.
+  let P (x : ι → D) : D := ∑ i, s i * x i * star (s i)
+  have hP (x y : ι → D) : P x * P y = P (x * y) := by
+    simpa only [P, Pi.mul_apply, mul_assoc] using
+      hs.sum_mul_star_mul_sum_mul (fun i ↦ s i * x i) y fun i ↦ star (s i)
+  have hstar (x : ι → D) : star (P x) = P (star x) := by simp [P, mul_assoc]
+  have key {x y : ι → D} (h : x * y = 1) : (P x + (1 - P 1)) * (P y + (1 - P 1)) = 1 := by
+    simp only [add_mul, mul_add, sub_mul, mul_sub, hP, one_mul, mul_one, h]
+    abel
+  refine ⟨⟨P (fun i ↦ u i) + (1 - P 1), Unitary.mem_iff.2 ⟨?_, ?_⟩⟩, fun i ↦ ?_⟩
+  · simpa [hstar] using key (x := star fun i ↦ (u i : D)) (y := fun i ↦ u i)
+      (funext fun i ↦ Unitary.coe_star_mul_self (u i))
+  · simpa [hstar] using key (x := fun i ↦ (u i : D)) (y := star fun i ↦ (u i : D))
+      (funext fun i ↦ Unitary.coe_mul_star_self (u i))
+  · simp [P, add_mul, sub_mul, hs.sum_mul_star_mul_apply]
+
+/-- **An isometry dilates to a unitary**: for a pair `s` of isometries with orthogonal ranges and an
+isometry `v` there is a unitary `u` which acts as `v` on the range of `s 0`. -/
+theorem IsOrthogonalIsometryFamily.exists_unitary_mul_eq_mul_of_star_mul_self {s : Fin 2 → D}
+    (hs : IsOrthogonalIsometryFamily s) {v : D} (hv : star v * v = 1) :
+    ∃ u : unitary D, u * s 0 = s 0 * v := by
+  have h01 : star (s 0) * s 1 = 0 := hs.star_mul_of_ne (by decide)
+  have h10 : star (s 1) * s 0 = 0 := hs.star_mul_of_ne (by decide)
+  have h0 := hs.star_mul_self 0
+  have h1 := hs.star_mul_self 1
+  have assoc {a b c : D} (h : a * b = c) (x : D) : a * (b * x) = c * x := by rw [← mul_assoc, h]
+  -- In matrix form with respect to `s` the unitary is `!![v, 1 - v * v⋆; 0, v⋆]`, and it is the
+  -- identity on the complement of the two ranges.
+  refine ⟨⟨s 0 * v * star (s 0) + s 0 * (1 - v * star v) * star (s 1) +
+    s 1 * star v * star (s 1) + (1 - s 0 * star (s 0) - s 1 * star (s 1)),
+    Unitary.mem_iff.2 ⟨?_, ?_⟩⟩, ?_⟩
+  iterate 2
+    simp only [star_add, StarMul.star_mul, star_sub, star_star, star_one, mul_add, add_mul, mul_sub,
+      sub_mul, mul_assoc, assoc h01, assoc h10, assoc h0, assoc h1, assoc hv, zero_mul, one_mul,
+      mul_zero, mul_one]
+    abel
+  simp [add_mul, sub_mul, mul_assoc, h0, h10]
+
+end Ring
+
+/-! ### Rings with a complete pair -/
+
+/-- The star ring `D` contains a **complete pair of isometries**: a Cuntz family with two members.
+For the multiplier algebra of a C⋆-algebra `J` this makes it possible to add extensions by `J`; it
+holds if `J` is stable. -/
+class HasCompletePair (D : Type*) [Semiring D] [StarRing D] : Prop where
+  /-- There is a Cuntz family with two members. -/
+  exists_isCuntzFamily_fin_two (D) : ∃ s : Fin 2 → D, IsCuntzFamily s
+
+export HasCompletePair (exists_isCuntzFamily_fin_two)
+
+/-- A star ring that contains a complete pair contains Cuntz families of every finite nonzero
+size. -/
+theorem exists_isCuntzFamily (ι D : Type*) [Fintype ι] [Nonempty ι] [Semiring D] [StarRing D]
+    [HasCompletePair D] : ∃ s : ι → D, IsCuntzFamily s := by
+  have key (n : ℕ) : ∃ s : Fin (n + 1) → D, IsCuntzFamily s := by
+    induction n with
+    | zero => exact ⟨1, ⟨⟨by simp, fun h ↦ absurd (Subsingleton.elim (α := Fin 1) _ _) h⟩, by simp⟩⟩
+    | succ n ih =>
+      obtain ⟨s, hs⟩ := exists_isCuntzFamily_fin_two D
+      obtain ⟨t, ht⟩ := ih
+      exact ⟨_, hs.cons ht⟩
+  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Fintype.card_ne_zero (α := ι))
+  obtain ⟨s, hs⟩ := key n
+  exact ⟨_, hs.comp_equiv (Fintype.equivFinOfCardEq hn)⟩
 
 end TauCeti

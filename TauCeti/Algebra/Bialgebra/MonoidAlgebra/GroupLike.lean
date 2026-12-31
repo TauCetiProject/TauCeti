@@ -44,6 +44,8 @@ inverse to `MonoidAlgebra.mapDomainBialgHom` on the corresponding hom-sets.
   an equivalence of monoid bialgebras.
 * `TauCeti.MonoidAlgebra.mapDomainBialgHom_surjective`: every bialgebra morphism between monoid
   algebras over a connected base is induced by a monoid homomorphism.
+* `TauCeti.MonoidAlgebra.domCongrBialgEquiv_surjective`: every bialgebra equivalence between monoid
+  algebras over a connected base is induced by an equivalence of monoids.
 * `TauCeti.MonoidAlgebra.toConv_mapDomainBialgHom_mul` and
   `TauCeti.MonoidAlgebra.toConv_mapDomainBialgHom_pow`: products and powers of homomorphisms into a
   commutative monoid induce convolution products and powers.
@@ -57,12 +59,6 @@ public section
 universe u v w t
 
 namespace MonoidAlgebra
-
-/-- Forgetting the coalgebra structure gives the algebra homomorphism induced by the
-same monoid homomorphism. -/
-theorem mapDomainBialgHom_toAlgHom (R : Type u) {M : Type v} {N : Type w}
-    [CommSemiring R] [Monoid M] [Monoid N] (f : M →* N) :
-    (mapDomainBialgHom R f).toAlgHom = mapDomainAlgHom R R f := (rfl)
 
 /-- Over a commutative ring with connected prime spectrum, the group-like elements
 of a monoid algebra are exactly its standard basis elements, with a unique basis
@@ -416,6 +412,15 @@ theorem mapDomainBialgHom_surjective [CommRing R]
       (G →* H) → (MonoidAlgebra R G →ₐc[R] MonoidAlgebra R H)) := by
   intro F
   exact ⟨mapDomainBialgHomPreimage R F, mapDomainBialgHom_mapDomainBialgHomPreimage R F⟩
+
+/-- Every bialgebra equivalence between monoid algebras over a base with connected prime
+spectrum is induced by an equivalence of monoids. -/
+theorem domCongrBialgEquiv_surjective [CommRing R]
+    [ConnectedSpace (PrimeSpectrum R)] {G : Type v} {H : Type w}
+    [Monoid G] [Monoid H] :
+    Function.Surjective (domCongrBialgEquiv R R :
+      (G ≃* H) → (MonoidAlgebra R G ≃ₐc[R] MonoidAlgebra R H)) :=
+  fun e ↦ ⟨mapDomainBialgEquivPreimage R e, domCongrBialgEquiv_mapDomainBialgEquivPreimage R e⟩
 
 /-! ### Convolution of the induced morphisms -/
 
