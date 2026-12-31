@@ -9,9 +9,11 @@ public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Grading
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Star
+public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.LinearAlgebra.CliffordAlgebra.VectorNormalizer.Action
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.CliffordAlgebra.Even.Determinant
 import TauCeti.LinearAlgebra.CliffordAlgebra.Reversal.Basic
 import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Units
 
@@ -46,11 +48,11 @@ the `star` norm `CliffordAlgebra.lipschitzNorm` of the Lipschitz group; it is no
 norm `CliffordAlgebra.cliffordNorm` of
 `TauCeti.LinearAlgebra.CliffordAlgebra.Lipschitz.ReverseNorm`, which differs on odd elements.
 
-When `ι` and the scalars embed in the Clifford algebra, as they do for free `M` in every
-characteristic (`CliffordAlgebra.ι_injective_of_free`,
-`CliffordAlgebra.algebraMap_injective_of_free`) and whenever `2` is invertible, the vector action
-`CliffordAlgebra.vectorNormalizerAction` of the vector normalizer restricts to the *vector action*
-`ρ : GPin(Q) → O(Q)` (`CliffordAlgebra.cliffordGroupToOrthogonal`), with
+When `ι` and the scalars embed in the Clifford algebra, as they do for projective `M` in every
+characteristic (`CliffordAlgebra.ι_injective_of_projective`,
+`CliffordAlgebra.algebraMap_injective_of_projective`) and whenever `2` is invertible, the vector
+action `CliffordAlgebra.vectorNormalizerAction` of the vector normalizer restricts to the *vector
+action* `ρ : GPin(Q) → O(Q)` (`CliffordAlgebra.cliffordGroupToOrthogonal`), with
 `ι (ρ(g) v) = α(g) ι(v) g⁻¹`.
 
 These are the groups of points over `R` of the Clifford and general spin group functors of
@@ -73,6 +75,8 @@ and `spinGroup` (over a field of characteristic not two) are in
   `CliffordAlgebra.normOneSpinGroup_eq_map_ker`).
 * `CliffordAlgebra.cliffordGroupToOrthogonal`: the vector action `GPin(Q) → O(Q)` when `ι` and the
   scalars embed.
+* `CliffordAlgebra.det_cliffordGroupToOrthogonal_eq_one_of_mem_even`: even elements act on the
+  vectors with determinant one.
 
 ## References
 
@@ -206,6 +210,23 @@ theorem evenUnits_le_locallyHomogeneousUnits : evenUnits Q ≤ locallyHomogeneou
   fun _ hx => isLocallyHomogeneous_of_mem_evenOdd_zero <| by
     rw [← even_toSubmodule, Subalgebra.mem_toSubmodule]
     exact (mem_evenUnits_iff Q).mp hx
+
+/-- The Clifford norm `star(g) g` of a locally homogeneous element is even. -/
+theorem IsLocallyHomogeneous.star_mul_self_mem_even {x : CliffordAlgebra Q}
+    (hx : IsLocallyHomogeneous x) : star x * x ∈ even Q := by
+  obtain ⟨e, he, h0, h1⟩ := isLocallyHomogeneous_iff.mp hx
+  have key {f : R} (hf : IsIdempotentElem f) {i : ZMod 2} (h : f • x ∈ evenOdd Q i) :
+      f • (star x * x) ∈ evenOdd Q 0 := by
+    have hstar : star (f • x) ∈ evenOdd Q i := by
+      rw [star_def, reverse_mem_evenOdd_iff, involute_mem_evenOdd_iff]
+      exact h
+    have hmul := SetLike.mul_mem_graded hstar h
+    rwa [(by decide : ∀ j : ZMod 2, j + j = 0) i, star_smul, smul_mul_smul, hf.eq] at hmul
+  rw [← Subalgebra.mem_toSubmodule, even_toSubmodule]
+  have hsplit : star x * x = e • (star x * x) + (1 - e) • (star x * x) := by
+    rw [← add_smul, add_sub_cancel, one_smul]
+  rw [hsplit]
+  exact add_mem (key he h0) (key he.one_sub h1)
 
 end Homogeneous
 
@@ -463,8 +484,9 @@ theorem normOneSpinGroup_eq_map_ker :
 
 variable (Q) in
 /-- **The vector action** `ρ : GPin(Q) → O(Q)` of the Clifford group, in every characteristic,
-whenever `ι` and the scalars embed in the Clifford algebra (for instance for a free module, by
-`CliffordAlgebra.ι_injective_of_free` and `CliffordAlgebra.algebraMap_injective_of_free`):
+whenever `ι` and the scalars embed in the Clifford algebra (for instance for a projective
+module, by `CliffordAlgebra.ι_injective_of_projective` and
+`CliffordAlgebra.algebraMap_injective_of_projective`):
 `ι (ρ(g) v) = α(g) ι(v) g⁻¹`. -/
 noncomputable def cliffordGroupToOrthogonal (hι : Function.Injective (ι Q))
     (hinj : Function.Injective (algebraMap R (CliffordAlgebra Q))) :
@@ -482,5 +504,26 @@ theorem ι_cliffordGroupToOrthogonal_apply (hι : Function.Injective (ι Q))
         (((x : (CliffordAlgebra Q)ˣ)⁻¹ : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) := by
   simp only [cliffordGroupToOrthogonal, MonoidHom.codRestrict_apply, MonoidHom.comp_apply,
     ι_vectorNormalizerAction_apply, Subgroup.coe_inclusion]
+
+/-- An element `g` of the Clifford group acts trivially on the vectors exactly when
+`α(g) ι(v) = ι(v) g` for every vector `v`. -/
+theorem cliffordGroupToOrthogonal_eq_one_iff_forall (hι : Function.Injective (ι Q))
+    (hinj : Function.Injective (algebraMap R (CliffordAlgebra Q))) {x : cliffordGroup Q} :
+    cliffordGroupToOrthogonal Q hι hinj x = 1 ↔
+      ∀ v, involute ((x : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) * ι Q v =
+        ι Q v * (x : (CliffordAlgebra Q)ˣ) := by
+  rw [Subtype.ext_iff, LinearEquiv.ext_iff]
+  refine forall_congr' fun v ↦ ?_
+  rw [← hι.eq_iff, ι_cliffordGroupToOrthogonal_apply, Units.mul_inv_eq_iff_eq_mul]
+  simp
+
+/-- **Even elements of the Clifford group act on the vectors with determinant one**, for every
+quadratic form on a module over a commutative ring. -/
+theorem det_cliffordGroupToOrthogonal_eq_one_of_mem_even
+    (hι : Function.Injective (ι Q)) (hinj : Function.Injective (algebraMap R (CliffordAlgebra Q)))
+    {x : cliffordGroup Q} (hx : ((x : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q) ∈ even Q) :
+    LinearMap.det ((cliffordGroupToOrthogonal Q hι hinj x : M ≃ₗ[R] M) : M →ₗ[R] M) = 1 :=
+  det_eq_one_of_mem_even_of_forall_ι_eq_conj hx fun m ↦ by
+    rw [LinearEquiv.coe_toLinearMap, ι_cliffordGroupToOrthogonal_apply, involute_eq_of_mem_even hx]
 
 end CliffordAlgebra

@@ -284,6 +284,57 @@ theorem isInducing_sectionFrameCoordinates :
   rw [hcomp]
   exact .induced _
 
+/-- Eventual agreement near each compact set implies convergence of sections in the compact
+derivative topology of any family of frames. -/
+theorem tendsto_frameTopology_of_eventually_eventuallyEq_nhdsSet {P : Type*} {l : Filter P}
+    {s : P → Cₛ^n⟮I; F, V⟯} {s₀ : Cₛ^n⟮I; F, V⟯}
+    (h : ∀ K : Set M, IsCompact K → ∀ᶠ p in l, ∀ᶠ x in 𝓝ˢ K, s p x = s₀ x) :
+    let _ := frameTopology (I := I) (n := n) e U hU
+    Tendsto s l (𝓝 s₀) := by
+  intro _
+  rw [(isInducing_sectionFrameCoordinates e U hU).tendsto_nhds_iff, tendsto_pi_nhds]
+  intro i
+  refine ContMDiffMap.tendsto_manifoldWeakWhitney_of_eventually_eventuallyEq_nhdsSet
+    fun K hK ↦ ?_
+  filter_upwards [h _ (hK.image continuous_subtypeVal)] with p hp
+  filter_upwards [(continuous_subtypeVal.tendsto_nhdsSet (mapsTo_image _ K)).eventually hp]
+    with x hx
+  simp [hx]
+
+/-- **Continuity into the compact derivative topology is local on the base.** A family `s` of
+sections is continuous if, for every compact set `K`, it agrees near `K` with some continuous
+family. No covering assumption on the frame domains is required. -/
+theorem continuous_frameTopology_of_forall_isCompact {P : Type*} [TopologicalSpace P]
+    {s : P → Cₛ^n⟮I; F, V⟯} (h : ∀ K : Set M, IsCompact K → ∃ t : P → Cₛ^n⟮I; F, V⟯,
+      Continuous[_, frameTopology (I := I) (n := n) e U hU] t ∧
+        ∀ p, ∀ᶠ x in 𝓝ˢ K, s p x = t p x) :
+    let _ := frameTopology (I := I) (n := n) e U hU
+    Continuous s := by
+  let _ := frameTopology (I := I) (n := n) e U hU
+  apply (continuous_frameTopology_iff e U hU).mpr
+  intro i x m hm
+  -- The compact-open topology on the coordinate derivatives is tested on compact sets `C` of
+  -- coordinates, which represent compact sets of `M`.
+  refine continuous_iff_continuousAt.2 fun p₀ ↦
+    (ContinuousMap.tendsto_compactOpen_iff_forall _ _).2 fun C hC ↦ Continuous.tendsto ?_ p₀
+  have hK : IsCompact ((↑) '' ((extChartAt I x).symm '' ((↑) '' C : Set E)) : Set M) :=
+    ((hC.image continuous_subtypeVal).image_of_continuousOn ((continuousOn_extChartAt_symm x).mono
+      (image_subset_iff.2 fun z _ ↦ z.property))).image continuous_subtypeVal
+  obtain ⟨t, ht, hst⟩ := h _ hK
+  refine ((ContinuousMap.continuous_restrict C).comp
+    ((continuous_frameTopology_iff e U hU).1 ht i x m hm)).congr fun p ↦ ?_
+  ext1 z
+  -- The coordinate derivative at `z` only sees the frame coefficients near the represented point.
+  let a := (e i).frameCoordinates (I := I) (n := n) (hU i) (s p)
+  let b := (e i).frameCoordinates (I := I) (n := n) (hU i) (t p)
+  have hz : (a - b : C^n⟮I, U i; 𝓘(𝕜, F), F⟯) =ᶠ[𝓝 ((extChartAt I x).symm z.val)] 0 := by
+    filter_upwards [continuous_subtypeVal.continuousAt.eventually (eventually_nhdsSet_iff_forall.1
+      (hst p) _ ⟨_, ⟨_, ⟨z, z.property, rfl⟩, rfl⟩, rfl⟩)] with y hy
+    simp [a, b, hy]
+  have hd := ContMDiffMap.chartIteratedFDeriv_eq_zero_of_eventuallyEq_zero x m hm z.val hz
+  exact (sub_eq_zero.1 ((DFunLike.congr_fun
+    (ContMDiffMap.chartIteratedFDeriv_sub a b x m hm) z.val).symm.trans hd)).symm
+
 /-- For a frame cover, sections form a closed subspace of the product of weak Whitney
 coefficient spaces. The image is characterized by the bundle transition equations in
 `TauCeti.Manifold.mem_range_sectionFrameCoordinates_iff`. -/

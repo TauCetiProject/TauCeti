@@ -11,6 +11,9 @@ public import Mathlib.NumberTheory.ModularForms.QExpansion
 public import TauCeti.Analysis.Analytic.TaylorSeries
 public import TauCeti.Analysis.Complex.Periodic.Basic
 import Mathlib.Analysis.Analytic.IsolatedZeros
+import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
+import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Topology.LimUnder
 
 /-!
@@ -64,6 +67,7 @@ expanded through: one multiplies by `q` and divides the expansion of the product
 * `TauCeti.ModularForm.qExpansionLinearMap`.
 * `ModularForm.qExpansion_zsmul` (at root, so dot notation on `ModularForm` elaborates): the
   `q`-expansion commutes with integer multiples.
+* `ModularForm.qExpansion_sub_smul`: the `q`-expansion of `f - c • g` for modular forms `f`, `g`.
 * `TauCeti.UpperHalfPlane.hasFPowerSeriesAt_cuspFunction`: the `q`-expansion of a raw function
   is the power series of its cusp function at `0`.
 * `CuspForm.qExpansionCoeffₗ` (at root, so dot notation on `CuspForm` elaborates): the `n`-th
@@ -80,6 +84,11 @@ expanded through: one multiplies by `q` and divides the expansion of the product
 * `TauCeti.UpperHalfPlane.cuspFunction_map₂_eventuallyEq`,
   `TauCeti.UpperHalfPlane.cuspFunction_qParam_pow_mul_eventuallyEq` and
   `TauCeti.UpperHalfPlane.qExpansion_congr`: cusp functions off `q = 0`.
+* `TauCeti.UpperHalfPlane.analyticAt_cuspFunction_comp_qParam` and
+  `TauCeti.UpperHalfPlane.qExpansion_comp_qParam`: for `ψ` analytic at `0`, the function `ψ(q)` on
+  `ℍ` has an analytic cusp function, and its `q`-expansion is the Taylor series of `ψ`.
+* `TauCeti.UpperHalfPlane.periodic_of_meromorphicAt_cuspFunction`: a holomorphic function
+  with a meromorphic cusp function at positive width is periodic.
 * `TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_mul` and its companions: meromorphy at `0`
   of cusp functions under the field operations.
 * `TauCeti.UpperHalfPlane.cuspFunction_pow` and `TauCeti.UpperHalfPlane.qExpansion_pow`: powers of
@@ -125,6 +134,20 @@ lemma _root_.ModularForm.qExpansion_zsmul {Γ : Subgroup (GL (Fin 2) ℝ)} (hh :
     (hΓ : h ∈ Γ.strictPeriods) {k : ℤ} (n : ℤ) (f : ModularForm Γ k) :
     qExpansion h ⇑(n • f) = n • qExpansion h f :=
   map_zsmul (_root_.ModularForm.qExpansionAddHom hh hΓ k) n f
+
+/-- The `q`-expansion of the function `f - c • g` for modular forms `f` and `g`, possibly of
+different weights. -/
+theorem _root_.ModularForm.qExpansion_sub_smul {F G : Type*} [FunLike F ℍ ℂ] [FunLike G ℍ ℂ]
+    {Γ : Subgroup (GL (Fin 2) ℝ)} (hh : 0 < h) (hΓ : h ∈ Γ.strictPeriods) {a b : ℤ}
+    (f : F) [ModularFormClass F Γ a] (g : G) [ModularFormClass G Γ b] (c : ℂ) :
+    qExpansion h (⇑f - c • ⇑g) = qExpansion h f - PowerSeries.C c * qExpansion h g := by
+  have hg := ModularFormClass.analyticAt_cuspFunction_zero g hh hΓ
+  have hcg : AnalyticAt ℂ (cuspFunction h (c • ⇑g)) 0 := by
+    rw [cuspFunction_smul hg.continuousAt]
+    exact hg.const_smul
+  rw [_root_.UpperHalfPlane.qExpansion_sub
+    (ModularFormClass.analyticAt_cuspFunction_zero f hh hΓ) hcg,
+    _root_.UpperHalfPlane.qExpansion_smul hg, PowerSeries.smul_eq_C_mul]
 
 /-- If the cusp function of a raw function `f` on `ℍ` is analytic at `0`, then the
 `q`-expansion of `f` is its power series at `0`.
@@ -207,6 +230,16 @@ theorem UpperHalfPlane.cuspFunction_qParam_pow_mul_eventuallyEq (hh : 0 < h) (k 
   (cuspFunction_map₂_eventuallyEq (· * ·) _ _).trans
     ((cuspFunction_comp_qParam_eventuallyEq_nhdsNE hh (ψ := fun q ↦ q ^ k)).mul
       EventuallyEq.rfl)
+
+/-- Functions that agree sufficiently high in the upper half-plane have cusp functions
+that agree on a punctured neighbourhood of zero for every positive width. -/
+theorem UpperHalfPlane.cuspFunction_eventuallyEq_of_eventuallyEq_atImInfty (hh : 0 < h)
+    (hfg : f =ᶠ[atImInfty] g) :
+    cuspFunction h f =ᶠ[𝓝[≠] 0] cuspFunction h g := by
+  have ht := tendsto_comap_im_ofComplex.comp (Function.Periodic.invQParam_tendsto hh)
+  filter_upwards [self_mem_nhdsWithin, ht.eventually hfg] with q hq heq
+  rw [cuspFunction_of_ne_zero hq, cuspFunction_of_ne_zero hq]
+  exact heq
 
 /-- Cusp functions which agree off `q = 0` agree near `q = 0`: the value at `0` is the limit
 along the punctured neighbourhoods. -/
@@ -312,6 +345,22 @@ theorem UpperHalfPlane.cuspFunction_eventuallyEq_const_of_nonpos (hh : h ≤ 0) 
       (div_nonneg (neg_nonneg.2 hh) (by positivity)) hlog
   rw [cuspFunction_of_ne_zero hq, ofComplex_apply_of_im_nonpos him]
 
+/-- The pullback along the local parameter of a function analytic at zero has an analytic cusp
+function. For `h ≤ 0` the cusp function is constant near zero. -/
+theorem UpperHalfPlane.analyticAt_cuspFunction_comp_qParam (h : ℝ) {ψ : ℂ → ℂ}
+    (hψ : AnalyticAt ℂ ψ 0) :
+    AnalyticAt ℂ (cuspFunction h fun τ : ℍ ↦ ψ (Function.Periodic.qParam h τ)) 0 := by
+  rcases le_or_gt h 0 with hh | hh
+  · exact analyticAt_const.congr (cuspFunction_eventuallyEq_const_of_nonpos hh _).symm
+  · exact hψ.congr (cuspFunction_comp_qParam_eventuallyEq hh hψ.continuousAt).symm
+
+/-- The `q`-expansion of the pullback along the local parameter of a function analytic at zero is
+the Taylor series of that function. -/
+theorem UpperHalfPlane.qExpansion_comp_qParam (hh : 0 < h) {ψ : ℂ → ℂ} (hψ : AnalyticAt ℂ ψ 0) :
+    qExpansion h (fun τ : ℍ ↦ ψ (Function.Periodic.qParam h τ)) = taylorSeries ψ 0 := by
+  rw [qExpansion_eq_taylorSeries (analyticAt_cuspFunction_comp_qParam h hψ),
+    taylorSeries_congr (cuspFunction_comp_qParam_eventuallyEq hh hψ.continuousAt)]
+
 /-- At nonpositive width `h`, the `q`-expansion of `f` is that of the constant function with
 value `f (ofComplex 0)`. -/
 theorem UpperHalfPlane.qExpansion_of_nonpos (hh : h ≤ 0) (f : ℍ → ℂ) :
@@ -348,6 +397,58 @@ theorem UpperHalfPlane.qExpansion_pow (hf : AnalyticAt ℂ (cuspFunction h f) 0)
       rw [cuspFunction_pow hf.continuousAt n]
       exact hf.pow n
     rw [pow_succ, pow_succ, _root_.UpperHalfPlane.qExpansion_mul h_an hf, qExpansion_pow hf n]
+
+open Function in
+/-- A holomorphic function with a meromorphic cusp function at positive width `h` is
+`h`-periodic. -/
+theorem UpperHalfPlane.periodic_of_meromorphicAt_cuspFunction {f : ℍ → ℂ}
+    (hh : 0 < h) (hf : MeromorphicAt (cuspFunction h f) 0)
+    (hfhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) : Periodic (f ∘ ofComplex) h := by
+  have hq : Tendsto (fun τ : ℍ ↦ Function.Periodic.qParam h τ) atImInfty (𝓝[≠] 0) :=
+    (Periodic.qParam_tendsto hh).comp tendsto_coe_atImInfty
+  obtain ⟨A, hA⟩ := (atImInfty_mem _).mp (hq.eventually hf.eventually_analyticAt)
+  let B := max A 0
+  let F := f ∘ ofComplex
+  let G := cuspFunction h f ∘ Function.Periodic.qParam h
+  have hF : AnalyticOnNhd ℂ F upperHalfPlaneSet :=
+    (UpperHalfPlane.mdifferentiable_iff.mp hfhol).analyticOnNhd isOpen_upperHalfPlaneSet
+  have hB {z : ℂ} (hz : B < z.im) : 0 < z.im := (le_max_right A 0).trans_lt hz
+  have hG : AnalyticOnNhd ℂ G {z : ℂ | B < z.im} := by
+    intro z hz
+    have hz' : B < z.im := hz
+    have hc := hA (⟨z, hB hz'⟩ : ℍ) ((le_max_left A 0).trans hz'.le)
+    exact hc.comp (Function.Periodic.differentiable_qParam.analyticAt z)
+  let r := Real.exp (-2 * Real.pi * (B + 1) / h)
+  have hr : 0 < r := Real.exp_pos _
+  have hr' : (r : ℂ) ∈ Complex.slitPlane := Complex.ofReal_mem_slitPlane.mpr hr
+  have h0 : B < (Periodic.invQParam h (r : ℂ)).im := by
+    rw [Periodic.im_invQParam, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr]
+    dsimp only [r]
+    rw [Real.log_exp]
+    have he : -h / (2 * Real.pi) * (-2 * Real.pi * (B + 1) / h) = B + 1 := by
+      field_simp [hh.ne', Real.pi_ne_zero]
+    rw [he]
+    linarith
+  have hloc : F =ᶠ[𝓝 (Periodic.invQParam h (r : ℂ))] G := by
+    filter_upwards [TauCeti.Periodic.invQParam_qParam_eventuallyEq hh.ne' hr'] with z hz
+    simp only [F, G, Function.comp_apply, TauCeti.UpperHalfPlane.cuspFunction_of_ne_zero
+      (Periodic.qParam_ne_zero z), hz, id_eq]
+  have hF' : AnalyticOnNhd ℂ F {z : ℂ | B < z.im} := fun z hz ↦ hF z (hB hz)
+  have hFG := hF'.eqOn_of_preconnected_of_eventuallyEq hG
+    (convex_halfSpace_im_gt B).isPreconnected h0 hloc
+  have hGper : Periodic G h := (TauCeti.Periodic.periodic_qParam h).comp (cuspFunction h f)
+  have hEq : (fun τ : ℍ ↦ f (h +ᵥ τ)) = f :=
+    UpperHalfPlane.eq_of_forall_im_gt_eq B
+    ((UpperHalfPlane.mdifferentiable_iff.mp
+      ((UpperHalfPlane.mdifferentiable_comp_vadd_iff h).2 hfhol)).analyticOnNhd
+        isOpen_upperHalfPlaneSet) hF
+    fun τ hτ ↦ by
+      have hτ' : B < (h +ᵥ τ).im := by simpa only [vadd_im] using hτ
+      have heq : F ((h +ᵥ τ : ℍ) : ℂ) = F (τ : ℂ) := by
+        rw [hFG hτ', hFG hτ]
+        simpa only [coe_vadd, add_comm] using hGper (τ : ℂ)
+      simpa only [F, Function.comp_apply, ofComplex_apply] using heq
+  exact UpperHalfPlane.periodic_comp_ofComplex_iff.mpr (congrFun hEq)
 
 /-- The cusp function of a product is meromorphic at `0` when both cusp functions are. -/
 theorem UpperHalfPlane.meromorphicAt_cuspFunction_mul (hf : MeromorphicAt (cuspFunction h f) 0)
@@ -429,30 +530,19 @@ end CuspFunction
 
 /-- The cusp function of the `q`-parameter is analytic at `0`. -/
 theorem UpperHalfPlane.analyticAt_cuspFunction_qParam (h : ℝ) :
-    AnalyticAt ℂ (cuspFunction h fun τ : ℍ ↦ Function.Periodic.qParam h τ) 0 := by
-  rcases le_or_gt h 0 with hh | hh
-  · exact analyticAt_const.congr (cuspFunction_eventuallyEq_const_of_nonpos hh _).symm
-  exact _root_.UpperHalfPlane.analyticAt_cuspFunction_zero hh periodic_qParam_comp_ofComplex
-    (Function.Periodic.differentiable_qParam.mdifferentiable.comp mdifferentiable_coe)
-    ((_root_.UpperHalfPlane.qParam_tendsto_atImInfty hh).isBigO_one ℝ)
+    AnalyticAt ℂ (cuspFunction h fun τ : ℍ ↦ Function.Periodic.qParam h τ) 0 :=
+  analyticAt_cuspFunction_comp_qParam h analyticAt_id
 
 /-- The `q`-expansion of the `q`-parameter itself is the variable `X`. -/
 @[simp]
 theorem UpperHalfPlane.qExpansion_qParam (hh : 0 < h) :
     qExpansion h (fun τ : ℍ ↦ Function.Periodic.qParam h τ) = PowerSeries.X := by
-  ext m
-  rw [← qExpansion_coeff_unique hh (analyticAt_cuspFunction_qParam h)
-    (c := fun m ↦ PowerSeries.coeff m (PowerSeries.X : PowerSeries ℂ)) (fun τ ↦ ?_) m]
-  convert hasSum_ite_eq 1 (Function.Periodic.qParam h (τ : ℂ)) using 2 with m
-  rw [PowerSeries.coeff_X]
-  split_ifs with hm <;> simp [hm]
+  rw [qExpansion_comp_qParam hh (ψ := fun q ↦ q) analyticAt_id, taylorSeries_id]
 
 /-- The cusp function of a power of the `q`-parameter is analytic at `0`. -/
 theorem UpperHalfPlane.analyticAt_cuspFunction_qParam_pow (h : ℝ) (m : ℕ) :
-    AnalyticAt ℂ (cuspFunction h fun τ : ℍ ↦ Function.Periodic.qParam h τ ^ m) 0 := by
-  have hq := analyticAt_cuspFunction_qParam h
-  rw [← Pi.pow_def (fun τ : ℍ ↦ Function.Periodic.qParam h τ) m, cuspFunction_pow hq.continuousAt m]
-  exact hq.pow m
+    AnalyticAt ℂ (cuspFunction h fun τ : ℍ ↦ Function.Periodic.qParam h τ ^ m) 0 :=
+  analyticAt_cuspFunction_comp_qParam h (analyticAt_id.pow m)
 
 /-- The `q`-expansion of the `m`-th power of the `q`-parameter is `X ^ m`. -/
 @[simp]

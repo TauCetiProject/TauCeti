@@ -26,6 +26,12 @@ Then the integral over `Γ_V \ G(V)` of `h ↦ θ^{a,b}[Ψ, P](g, h)`, for the c
 measure `ν` on `G_∞(V)`, is `ν(G_∞(V))` times the class sum over `Γ_{V,f} \ G_f / K₀` of
 `k ↦ θ^{a,b}[Ψ, P](g, k)`.
 
+The first hypothesis alone makes the kernel independent of the real part of `h`
+(`TauCeti.WeilData.modKernel_mul_ofInfinite_right`), and with the rational invariance of `θ` it
+makes `k ↦ θ^{a,b}[Ψ, P](g, k)` invariant under left multiplication by the finite rational points
+`Γ_{V,f}` (`TauCeti.WeilData.modKernel_ofFinite_mul_of_mem_finiteRationalPoints`), as a class sum
+at any level requires.
+
 ## Main results
 
 * `TauCeti.WeilData.integral_cutoffMeasure_modKernel_eq_doubleCosetClassSum`: the integral as a
@@ -82,33 +88,6 @@ theorem integral_cutoffMeasure_modKernel_eq_doubleCosetClassSum
       ν.real Set.univ • doubleCosetClassSum V.finiteRationalPoints
         (integralAdelicUnitaryGroup E n')
         fun k ↦ W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, ofFinite E 1 k) := by
-  -- The kernel does not depend on the real part of `h`, since the real points fix `v_P`.
-  have h_inf (z : infiniteAdelicUnitaryGroup E (1 : n' → ℤˣ)) (k : finiteAdelicUnitaryGroup E n') :
-      W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, (prodEquiv E 1).symm (z, k)) =
-        W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, ofFinite E 1 k) := by
-    -- Only `(1, z)` acts, on which `b` is trivial: twisting `(a, 1)` by `(1, b)` multiplies both
-    -- sides by `b(det g)⁻¹`, so it suffices to take `b = 1`, of weight `0`.
-    have h_tw := W.modKernel_twist (a := a) (b := 1) h₄ h₇ θ h𝔪 Ψ P 1 b
-    simp only [mul_one, one_mul] at h_tw
-    rw [h_tw, h_tw]
-    congr 1
-    · simp [pairCharacter_apply]
-    have h_pt : ((g, (prodEquiv E (1 : n' → ℤˣ)).symm (z, k)) :
-          adelicUnitaryGroup E s × adelicUnitaryGroup E (1 : n' → ℤˣ)) =
-        (g, ofFinite E 1 k) * (ofInfinite E s 1, ofInfinite E 1 z) := by
-      rw [Prod.mk_mul_mk, map_one, mul_one,
-        ← ofFinite_finitePart_mul_ofInfinite_infinitePart ((prodEquiv E 1).symm (z, k)),
-        finitePart_prodEquiv_symm, infinitePart_prodEquiv_symm]
-    rw [h_pt, modKernel_mul, W.pairWeilRep_ofInfinite_modDatum (e' := 0) h𝔪 ha (fun _ _ ↦ by simp),
-      hP, ← modKernel_apply]
-  -- Rational points of `V` fix the kernel on the left.
-  have h_left (γ) (hγ : γ ∈ V.rationalPoints) (h : adelicUnitaryGroup E (1 : n' → ℤˣ)) :
-      W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, γ * h) = W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, h) := by
-    have := W.apply_pairWeilRep_mul_of_mem_rationalPoints (a := a) (b := b) (h₄ := h₄)
-      (h₇ := h₇) hθ S.rationalPoints.one_mem hγ g h
-      (W.modDatum (ε := pairSigns 1 s) h𝔪 Ψ (Fock.polyVector _ P))
-    rwa [one_mul, ← pairTheta_apply, ← pairTheta_apply, ← modKernel_apply,
-      ← modKernel_apply] at this
   -- Integral points fix the kernel on the right, since they fix `Ψ`.
   have h_right : integralAdelicUnitaryGroup E n' ≤ rightTranslationStabilizer
       (ν.real Set.univ • fun k ↦ W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, ofFinite E 1 k)) := by
@@ -121,8 +100,13 @@ theorem integral_cutoffMeasure_modKernel_eq_doubleCosetClassSum
       rw [Prod.mk_mul_mk, mul_one, map_mul]
     simp only [Pi.smul_apply]
     rw [h_pt, W.modKernel_mul_ofFinite_right a b h₄ h₇ h𝔪 θ hk, hΨ k hk]
-  rw [V.integral_cutoffMeasure_eq_doubleCosetClassSum ν (by fun_prop) (h_left · ·)
-    (fun k ↦ by simp only [h_inf, integral_const, Pi.smul_apply])
+  rw [V.integral_cutoffMeasure_eq_doubleCosetClassSum ν (by fun_prop)
+    (fun γ hγ h ↦ by
+      have h_rat := W.modKernel_mul_of_mem_rationalPoints (a := a) (b := b) (h₄ := h₄)
+        (h₇ := h₇) h𝔪 hθ Ψ P S.rationalPoints.one_mem hγ g h
+      rwa [one_mul] at h_rat)
+    (fun k ↦ by simp only [prodEquiv_symm_mk, W.modKernel_mul_ofInfinite_right h𝔪 ha Ψ hP,
+      integral_const, Pi.smul_apply])
     (isUnitaryLevel_integralAdelicUnitaryGroup E n') h_right, Subgroup.relIndex_self,
     Nat.cast_one, inv_one, one_smul, doubleCosetClassSum_smul]
 

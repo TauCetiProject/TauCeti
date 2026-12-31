@@ -35,6 +35,8 @@ hypotheses only because Mathlib's `Point.map` does.
 
 * `WeierstrassCurve.Affine.Point.exists_eq_some_of_ne_zero`: a nonzero affine point is `.some`,
   in a form that applies to a compound point.
+* `WeierstrassCurve.Affine.Point.exists_eq_some_of_eq`: rewrites the coordinates of a point
+  `Q = .some x' y' h` along equations `x' = x`, `y' = y`.
 * `WeierstrassCurve.Affine.Point.nonsingular_coords` and
   `WeierstrassCurve.Affine.Point.some_coords`: a nonzero point is `.some` of its accessors.
 * `WeierstrassCurve.Affine.Point.eq_of_coords`: nonzero points with equal coordinates are equal.
@@ -112,6 +114,15 @@ to rewrite with. -/
 theorem exists_eq_some_of_ne_zero {P : W.Point} (hP : P ≠ 0) :
     ∃ x y, ∃ hns : W.Nonsingular x y, P = .some _ _ hns :=
   ⟨_, _, nonsingular_coords hP, (some_coords hP).symm⟩
+
+/-- A point equal to `(x', y')` is the affine point `(x, y)` whenever `x' = x` and `y' = y`; the
+nonsingularity proof is transported along the equations. This lets a computation of a point's
+coordinates choose the normal form in which they are stated. -/
+theorem exists_eq_some_of_eq {Q : W.Point} {x y x' y' : R} {h : W.Nonsingular x' y'}
+    (hQ : Q = .some x' y' h) (hx : x' = x) (hy : y' = y) :
+    ∃ h : W.Nonsingular x y, Q = .some x y h := by
+  subst hx hy
+  exact ⟨h, hQ⟩
 
 /-- **Two nonzero points with the same two affine coordinates are equal.** -/
 theorem eq_of_coords {P Q : W.Point} (hP : P ≠ 0) (hQ : Q ≠ 0)

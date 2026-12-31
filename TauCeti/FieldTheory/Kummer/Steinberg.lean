@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.RingTheory.Norm.Units
+import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.FieldTheory.Kummer.Cyclic
 
@@ -104,10 +105,10 @@ theorem _root_.IsPrimitiveRoot.norm_prod_algebraMap_sub_mul_eq_pow_sub {K L : Ty
   rw [← heval, map_sub, map_pow]
 
 /-- **Norm membership for `xⁿ - b` in a radical extension.** Let `K` be a field containing the
-`n`-th roots of unity and `L = K(s)` a finite extension with `sⁿ = b` (`b ∈ K`). Every unit
+`n`-th roots of unity and `L = K(s)` an extension with `sⁿ = b` (`b ∈ K`). Every unit
 `u ∈ Kˣ` with `(u : K) = x ^ n - b` (`x ∈ K`) is a norm from `L`. -/
 theorem mem_normGroup_of_eq_pow_sub_of_pow_eq {K L : Type*} [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L] {n : ℕ} [HasEnoughRootsOfUnity K n] {x b : K} {u : Kˣ}
+    {n : ℕ} [HasEnoughRootsOfUnity K n] {x b : K} {u : Kˣ}
     (hu : (u : K) = x ^ n - b) {s : L} (hs : s ^ n = algebraMap K L b) (hgen : K⟮s⟯ = ⊤) :
     u ∈ normGroup K L := by
   have : NeZero n := ⟨by
@@ -117,18 +118,13 @@ theorem mem_normGroup_of_eq_pow_sub_of_pow_eq {K L : Type*} [Field K] [Field L] 
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n
   have hnorm := hζ.norm_prod_algebraMap_sub_mul_eq_pow_sub hs hgen x
   rw [← hu] at hnorm
-  have hy0 : ∏ r ∈ Finset.range (n / finrank K L),
-      (algebraMap K L x - algebraMap K L (ζ ^ r) * s) ≠ 0 := by
-    intro h0
-    rw [h0, Algebra.norm_zero] at hnorm
-    exact u.ne_zero hnorm.symm
-  exact mem_normGroup_iff.2 ⟨Units.mk0 _ hy0, hnorm⟩
+  exact mem_normGroup_of_norm_eq hnorm
 
 /-- **The Steinberg norm relation in a radical extension.** Let `K` be a field containing the
-`n`-th roots of unity and `L = K(s)` a finite extension with `sⁿ = a` (`a ∈ K`). If `u ∈ Kˣ`
+`n`-th roots of unity and `L = K(s)` an extension with `sⁿ = a` (`a ∈ K`). If `u ∈ Kˣ`
 satisfies `(u : K) + a = 1`, then `u ∈ normGroup K L`. -/
 theorem mem_normGroup_of_add_eq_one_of_pow_eq {K L : Type*} [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L] {n : ℕ} [HasEnoughRootsOfUnity K n] {u : Kˣ} {a : K}
+    {n : ℕ} [HasEnoughRootsOfUnity K n] {u : Kˣ} {a : K}
     (hua : (u : K) + a = 1) {s : L} (hs : s ^ n = algebraMap K L a) (hgen : K⟮s⟯ = ⊤) :
     u ∈ normGroup K L :=
   mem_normGroup_of_eq_pow_sub_of_pow_eq (x := 1) (by rw [one_pow]; linear_combination hua) hs hgen
@@ -136,7 +132,7 @@ theorem mem_normGroup_of_add_eq_one_of_pow_eq {K L : Type*} [Field K] [Field L] 
 /-- For `a ∈ K` with `1 - a ≠ 0` over a field `K` containing the `n`-th roots of unity, the unit
 `1 - a` is a norm from `L = K(s)` whenever `sⁿ = a`. -/
 theorem unitsMk0_one_sub_mem_normGroup_of_pow_eq {K L : Type*} [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L] {n : ℕ} [HasEnoughRootsOfUnity K n] {a : K} (ha : 1 - a ≠ 0)
+    {n : ℕ} [HasEnoughRootsOfUnity K n] {a : K} (ha : 1 - a ≠ 0)
     {s : L} (hs : s ^ n = algebraMap K L a) (hgen : K⟮s⟯ = ⊤) :
     Units.mk0 (1 - a) ha ∈ normGroup K L :=
   mem_normGroup_of_add_eq_one_of_pow_eq (by simp) hs hgen

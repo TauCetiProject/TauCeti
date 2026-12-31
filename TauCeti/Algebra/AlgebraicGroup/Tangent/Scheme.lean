@@ -115,9 +115,13 @@ universe u v
 
 variable (k : Type u) [Field k]
 variable (H : Type v) [CommRing H] [Bialgebra k H]
+variable [Algebra k ((Spec (CommRingCat.of H)).presheaf.stalk (augmentationPoint k H))]
+  [IsScalarTower k H ((Spec (CommRingCat.of H)).presheaf.stalk (augmentationPoint k H))]
 
 /-- The augmentation cotangent space of a commutative bialgebra is canonically the Zariski
-cotangent space of its affine spectrum at the augmentation point. -/
+cotangent space of its affine spectrum at the augmentation point. It is linear for the `k`-algebra
+structure on the stalk that factors through `H`, which instance search finds when `k` and `H` lie in
+the same universe. -/
 noncomputable def cotangentLinearEquivZariski :
     CotangentSpace k H ≃ₗ[k]
       TauCeti.AlgebraicGeometry.ZariskiCotangentSpace

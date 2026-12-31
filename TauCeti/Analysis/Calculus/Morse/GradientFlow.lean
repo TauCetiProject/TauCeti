@@ -22,6 +22,7 @@ import Mathlib.Analysis.ODE.Transform
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.ODE.Monotone
 import TauCeti.Analysis.ODE.Regularity
 
 /-!
@@ -142,15 +143,9 @@ theorem hasDerivWithinAt_comp_neg_gradient
 theorem antitoneOn_comp_neg_gradient
     (hγ : IsIntegralCurveOn γ (fun _ x ↦ -∇ f x) s) (hs : Convex ℝ s)
     (hf : ∀ t ∈ s, DifferentiableAt ℝ f (γ t)) :
-    AntitoneOn (f ∘ γ) s := by
-  apply antitoneOn_of_hasDerivWithinAt_nonpos hs
-  · exact fun t ht ↦ (hf t ht).continuousAt.comp_continuousWithinAt
-      (hγ.continuousWithinAt ht)
-  · intro t ht
-    exact (hasDerivWithinAt_comp_neg_gradient hγ (interior_subset ht)
-      (hf t (interior_subset ht))).mono interior_subset
-  · intro t _
-    exact neg_nonpos.mpr (sq_nonneg _)
+    AntitoneOn (f ∘ γ) s :=
+  hγ.antitoneOn_comp_of_fderiv_apply_nonpos hs hf fun t _ ↦
+    TauCeti.fderiv_apply_neg_gradient_nonpos f (γ t)
 
 /-- Away from critical points, the value of `f` is strictly decreasing along a negative gradient
 trajectory on a convex time domain. -/
@@ -264,8 +259,8 @@ theorem contDiff_neg_gradient (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) 
 theorem antitone_comp_neg_gradient
     (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : ∀ t, DifferentiableAt ℝ f (γ t)) :
     Antitone (f ∘ γ) :=
-  antitone_of_hasDerivAt_nonpos
-    (fun t ↦ hasDerivAt_comp_neg_gradient hγ (hf t)) fun _ ↦ neg_nonpos.mpr (sq_nonneg _)
+  hγ.antitone_comp_of_fderiv_apply_nonpos hf fun t ↦
+    TauCeti.fderiv_apply_neg_gradient_nonpos f (γ t)
 
 /-- If a global negative gradient trajectory contains no critical point, then the value of `f` is
 strictly decreasing along it. -/
@@ -294,50 +289,30 @@ theorem eventually_nhdsLT_lt_and_eventually_nhdsGT_lt_comp_neg_gradient
   · filter_upwards [hd.hasDerivWithinAt.eventually_nhdsGT_lt_of_pos hpos] with t ht
     simpa only [Pi.neg_apply, Function.comp_apply, neg_lt_neg_iff] using ht
 
-/-- **Near a regular point, a trajectory passes only at nearby times.** If `γ s₀` is not a
-critical point of `f`, then for every `δ > 0` there is a ball around `γ s₀` that the global
-negative gradient trajectory `γ` meets only at times within `δ` of `s₀`. The value of `f`
-decreases along `γ`, with negative derivative at `s₀`, and the ball is chosen so small that `f`
-stays strictly between its values at two times within `δ` before and after `s₀`. -/
-theorem exists_pos_forall_dist_lt_mem_Ioo
-    (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : ∀ t, DifferentiableAt ℝ f (γ t))
-    {s₀ : ℝ} (hcrit : ∇ f (γ s₀) ≠ 0) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ r > 0, ∀ s, dist (γ s) (γ s₀) < r → s ∈ Ioo (s₀ - δ) (s₀ + δ) := by
-  have hanti := antitone_comp_neg_gradient hγ hf
-  obtain ⟨hlt, hgt⟩ :=
-    eventually_nhdsLT_lt_and_eventually_nhdsGT_lt_comp_neg_gradient hγ (hf s₀) hcrit
-  obtain ⟨t₁, ht₁, ht₁I⟩ := (hlt.and (Ioo_mem_nhdsLT (by linarith : s₀ - δ < s₀))).exists
-  obtain ⟨t₂, ht₂, ht₂I⟩ := (hgt.and (Ioo_mem_nhdsGT (by linarith : s₀ < s₀ + δ))).exists
-  -- Points close to `γ s₀` have values of `f` strictly between those at `t₁` and `t₂`.
-  set ε := min (f (γ t₁) - f (γ s₀)) (f (γ s₀) - f (γ t₂))
-  have hε0 : 0 < ε := lt_min (by linarith) (by linarith)
-  obtain ⟨r, hr, hfr⟩ := Metric.continuousAt_iff.1 (hf s₀).continuousAt ε hε0
-  refine ⟨r, hr, fun s hs ↦ ?_⟩
-  have hfs := hfr hs
-  rw [Real.dist_eq, abs_lt] at hfs
-  constructor
-  · by_contra h
-    have := hanti (show s ≤ t₁ by linarith [ht₁I.1])
-    simp only [Function.comp_apply] at this
-    linarith [min_le_left (f (γ t₁) - f (γ s₀)) (f (γ s₀) - f (γ t₂))]
-  · by_contra h
-    have := hanti (show t₂ ≤ s by linarith [ht₂I.2])
-    simp only [Function.comp_apply] at this
-    linarith [min_le_right (f (γ t₁) - f (γ s₀)) (f (γ s₀) - f (γ t₂))]
-
 /-- **Near a regular point, a trajectory passes only at nearby times**, in the language of
 filters: if `γ s₀` is not a critical point of `f`, the times at which the global negative gradient
-trajectory `γ` is close to `γ s₀` are close to `s₀`. This is the form in which bump functions at
+trajectory `γ` is close to `γ s₀` are close to `s₀`, since the value of `f` decreases along `γ`,
+with negative derivative at `s₀`. This is the form in which bump functions at
 `γ s₀` are localized in time along `γ`
 (`TauCeti.exists_contDiff_tsupport_subset_integral_comp_mul_pos`). -/
 theorem comap_nhds_le_nhds (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x))
     (hf : ∀ t, DifferentiableAt ℝ f (γ t)) {s₀ : ℝ} (hcrit : ∇ f (γ s₀) ≠ 0) :
-    comap γ (𝓝 (γ s₀)) ≤ 𝓝 s₀ := by
-  intro S hS
-  obtain ⟨δ, hδ, hδS⟩ := Metric.mem_nhds_iff.1 hS
-  obtain ⟨r, hr, hrs⟩ := hγ.exists_pos_forall_dist_lt_mem_Ioo hf hcrit hδ
-  exact mem_comap.2 ⟨Metric.ball (γ s₀) r, Metric.ball_mem_nhds _ hr,
-    fun s hs ↦ hδS (by rw [Real.ball_eq_Ioo]; exact hrs s hs)⟩
+    comap γ (𝓝 (γ s₀)) ≤ 𝓝 s₀ :=
+  ((comap_mono (hf s₀).continuousAt.le_comap).trans_eq comap_comap).trans <|
+    (hγ.antitone_comp_neg_gradient hf).comap_nhds_le_nhds_of_hasDerivAt_neg
+      (hγ.hasDerivAt_comp_neg_gradient (hf s₀))
+      (neg_neg_iff_pos.2 (pow_pos (norm_pos_iff.2 hcrit) 2))
+
+/-- **Near a regular point, a trajectory passes only at nearby times.** If `γ s₀` is not a
+critical point of `f`, then for every `δ > 0` there is a ball around `γ s₀` that the global
+negative gradient trajectory `γ` meets only at times within `δ` of `s₀`. -/
+theorem exists_pos_forall_dist_lt_mem_Ioo
+    (hγ : IsIntegralCurve γ (fun _ x ↦ -∇ f x)) (hf : ∀ t, DifferentiableAt ℝ f (γ t))
+    {s₀ : ℝ} (hcrit : ∇ f (γ s₀) ≠ 0) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ r > 0, ∀ s, dist (γ s) (γ s₀) < r → s ∈ Ioo (s₀ - δ) (s₀ + δ) := by
+  obtain ⟨V, hV, hVδ⟩ := mem_comap.1 (hγ.comap_nhds_le_nhds hf hcrit (Metric.ball_mem_nhds s₀ hδ))
+  obtain ⟨r, hr, hrV⟩ := Metric.mem_nhds_iff.1 hV
+  exact ⟨r, hr, fun s hs ↦ by simpa only [Real.ball_eq_Ioo] using hVδ (hrV hs)⟩
 
 /-- **The level-hitting time near a regular point.** Let `f` be `Cⁿ`, `n ≠ 0`, and `γ` a negative
 gradient trajectory with `∇f(γ s₀) ≠ 0`, so that `γ` is `Cⁿ` as well. Then `f ∘ γ` has a local

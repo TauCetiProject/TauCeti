@@ -37,6 +37,7 @@ results need only preadditive categories with finite biproducts, without abelian
 * `TauCeti.subquotientHull X`: subquotients of finite direct sums of copies of `X`.
 * `TauCeti.subquotientHull_self`, `TauCeti.subquotientHull_biproduct`: `X` and finite
   biproducts of members are members.
+* `TauCeti.subquotientHull.mono_left`: the hull of a subobject of `X'` is contained in that of `X'`.
 * The hull is closed under subobjects, quotients and finite products, and contains zero.
 * `TauCeti.subquotientHull_le`: the hull is the smallest such property containing `X`.
 * `TauCeti.subquotientHull_le_iff`: `⟨Y⟩ ≤ ⟨X⟩` if and only if `Y ∈ ⟨X⟩`.
@@ -44,6 +45,8 @@ results need only preadditive categories with finite biproducts, without abelian
   preserving finite biproducts, monomorphisms and epimorphisms.
 * `CategoryTheory.Equivalence.subquotientHull_obj_iff`: preservation and reflection of hull
   membership under equivalences.
+* `CategoryTheory.Equivalence.exists_forall_subquotientHull_iff`: equivalent categories both
+  have, or both lack, an object whose hull contains every object.
 * `CategoryTheory.Equivalence.subquotientHull_inverseImage`: the corresponding equality of
   object properties, for restricting an equivalence to full hull subcategories.
 
@@ -98,6 +101,13 @@ theorem subquotientHull_biproduct_const (ι : Type) [Finite ι] :
 /-- `X` lies in its own hull. -/
 theorem subquotientHull_self : subquotientHull X X :=
   subquotientHull.of_mono (biproduct.ι (fun _ : Unit ↦ X) ())
+
+/-- Enlarging `X` enlarges its hull: if `Y` lies in the hull of `X` and `X` is a subobject of `X'`,
+then `Y` lies in the hull of `X'`. In particular the hull only depends on `X` up to isomorphism. -/
+theorem subquotientHull.mono_left {X' : C} (h : subquotientHull X Y) (f : X ⟶ X') [Mono f] :
+    subquotientHull X' Y := by
+  obtain ⟨ι, _, Z, i, p, _, _⟩ := h
+  exact subquotientHull.mk (i ≫ biproduct.map fun _ : ι ↦ f) p
 
 /-- The hull of `X` is closed under quotients. -/
 instance : (subquotientHull X).IsClosedUnderQuotients where
@@ -196,10 +206,8 @@ theorem Equivalence.subquotientHull_obj_iff (E : C ≌ D) (X Y : C) :
     subquotientHull (E.functor.obj X) (E.functor.obj Y) ↔ subquotientHull X Y := by
   let : E.functor.Additive := Functor.additive_of_preserves_binary_products _
   refine ⟨fun h ↦ ?_, E.functor.map_subquotientHull⟩
-  obtain ⟨ι, _, Z, i, p, _, _⟩ := E.inverse.map_subquotientHull h
-  exact subquotientHull.mk
-    (i ≫ (biproduct.mapIso (fun _ : ι ↦ (E.unitIso.app X).symm)).hom)
-    (p ≫ (E.unitIso.app Y).inv)
+  exact (subquotientHull X).prop_of_iso (E.unitIso.app Y).symm
+    ((E.inverse.map_subquotientHull h).mono_left (E.unitIso.app X).inv)
 
 /-- Pulling back the hull of an image along an equivalence recovers the original hull. -/
 @[simp]
@@ -207,6 +215,18 @@ theorem Equivalence.subquotientHull_inverseImage (E : C ≌ D) (X : C) :
     (subquotientHull (E.functor.obj X)).inverseImage E.functor = subquotientHull X := by
   funext Y
   exact propext (E.subquotientHull_obj_iff X Y)
+
+/-- Having an object whose finite-sum and subquotient hull contains every object is invariant
+under equivalences. -/
+theorem Equivalence.exists_forall_subquotientHull_iff (E : C ≌ D) :
+    (∃ X : C, ∀ Y, subquotientHull X Y) ↔ ∃ X : D, ∀ Y, subquotientHull X Y := by
+  constructor
+  · rintro ⟨X, hX⟩
+    exact ⟨E.functor.obj X, fun Y ↦ ObjectProperty.prop_of_iso _ (E.counitIso.app Y)
+      ((E.subquotientHull_obj_iff X (E.inverse.obj Y)).2 (hX _))⟩
+  · rintro ⟨X, hX⟩
+    exact ⟨E.inverse.obj X, fun Y ↦ ObjectProperty.prop_of_iso _ (E.unitIso.app Y).symm
+      ((E.symm.subquotientHull_obj_iff X (E.functor.obj Y)).2 (hX _))⟩
 
 end
 

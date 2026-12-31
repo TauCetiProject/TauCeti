@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
+public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.Function.MemLpLoc
 public import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 
@@ -33,9 +34,13 @@ fundamental domain are locally in `Lᵖ`.
   a fundamental domain to an invariant function.
 * `MeasureTheory.IsFundamentalDomain.exists_invariant_ae_eq`: an almost everywhere invariant
   function has an invariant representative.
+* `MeasureTheory.IsFundamentalDomain.setAverage_eq`: the average of an invariant function over a
+  fundamental domain does not depend on the domain.
 * `MeasureTheory.IsFundamentalDomain.setLIntegral_le_mul_of_encard_le`: the bound of the integral
   over `K` by the integral over a fundamental domain, and
   `MeasureTheory.IsFundamentalDomain.eLpNorm_restrict_le_of_encard_le` for `Lᵖ` seminorms.
+* `MeasureTheory.IsFundamentalDomain.tendsto_setLIntegral_zero_of_encard_le`: if the integrals of
+  invariant functions over a fundamental domain tend to `0`, so do their integrals over `K`.
 * `MeasureTheory.IsFundamentalDomain.exists_eLpNorm_restrict_le`: for a discrete subgroup, the
   bound of `Lᵠ` seminorms over a compact set by the `Lᵖ` seminorm over a fundamental domain,
   `q ≤ p`.
@@ -46,7 +51,7 @@ fundamental domain are locally in `Lᵖ`.
 public section
 
 open MeasureTheory Measure Set Filter TopologicalSpace
-open scoped ENNReal Pointwise
+open scoped ENNReal Pointwise Topology
 
 namespace MeasureTheory.IsFundamentalDomain
 
@@ -177,6 +182,16 @@ theorem setIntegral_eq_of_ae [NormedAddCommGroup β] [NormedSpace ℝ β]
   rw [← integral_congr_ae (ae_restrict_of_ae hf'), ← integral_congr_ae (ae_restrict_of_ae hf'),
     hs.setIntegral_eq ht hinv]
 
+/-- The average of an invariant function over a fundamental domain does not depend on the
+domain. -/
+@[to_additive /-- The average of an invariant function over a fundamental domain does not depend on
+the domain. -/]
+protected theorem setAverage_eq [NormedAddCommGroup β] [NormedSpace ℝ β]
+    (hs : IsFundamentalDomain G s μ) (ht : IsFundamentalDomain G t μ) {f : α → β}
+    (hf : ∀ (g : G) (x : α), f (g • x) = f x) : ⨍ x in s, f x ∂μ = ⨍ x in t, f x ∂μ := by
+  rw [MeasureTheory.setAverage_eq, MeasureTheory.setAverage_eq, hs.setIntegral_eq ht hf,
+    measureReal_def, measureReal_def, hs.measure_eq ht]
+
 /-- If at most `N` elements of the group move any given point into `K`, the integral over `K` of an
 almost everywhere invariant function is at most `N` times its integral over a fundamental domain. -/
 @[to_additive /-- If at most `N` elements of the group move any given point into `K`, the integral
@@ -207,6 +222,23 @@ theorem setLIntegral_le_mul_of_encard_le (hs : IsFundamentalDomain G s μ) {f : 
               rw [hset, encard_preimage_of_injective_subset_range inv_injective (by simp)]
               exact_mod_cast hN x
     _ = N * ∫⁻ x in s, f x ∂μ := lintegral_const_mul' _ _ (ENNReal.natCast_ne_top N)
+
+/-- Let at most `N` elements of the group move any given point into `K`. If the integrals of almost
+everywhere invariant functions over a fundamental domain tend to `0`, then so do their integrals
+over `K`. -/
+@[to_additive /-- Let at most `N` elements of the group move any given point into `K`. If the
+integrals of almost everywhere invariant functions over a fundamental domain tend to `0`, then so do
+their integrals over `K`. -/]
+theorem tendsto_setLIntegral_zero_of_encard_le (hs : IsFundamentalDomain G s μ) {ι : Type*}
+    {l : Filter ι} {F : ι → α → ℝ≥0∞} (hF : ∀ i, ∀ g : G, (fun x ↦ F i (g • x)) =ᵐ[μ] F i)
+    (hFm : ∀ i, AEMeasurable (F i) μ) {K : Set α} (hK : MeasurableSet K) {N : ℕ}
+    (hN : ∀ x : α, {g : G | g • x ∈ K}.encard ≤ N)
+    (h : Tendsto (fun i ↦ ∫⁻ x in s, F i x ∂μ) l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫⁻ x in K, F i x ∂μ) l (𝓝 0) := by
+  have h1 := ENNReal.Tendsto.const_mul h (Or.inr (ENNReal.natCast_ne_top N))
+  rw [mul_zero] at h1
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h1 (fun _ ↦ zero_le)
+    fun i ↦ hs.setLIntegral_le_mul_of_encard_le (hF i) (hFm i) hK hN
 
 /-- If at most `N` elements of the group move any given point into `K`, the `Lᵖ` seminorm over `K`
 of an almost everywhere invariant function is at most `N ^ (1 / p)` times its `Lᵖ` seminorm over a

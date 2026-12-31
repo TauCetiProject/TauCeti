@@ -8,6 +8,10 @@ module
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
 public import Mathlib.RingTheory.Bialgebra.GroupLike
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import Mathlib.FieldTheory.Galois.Basic
+public import TauCeti.Algebra.Bialgebra.GroupLike.Map
+public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
+import TauCeti.Algebra.Bialgebra.GaloisDescent
 import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 import TauCeti.Algebra.Bialgebra.GroupLike.Lift
 
@@ -21,9 +25,18 @@ homomorphism between the groups of group-like elements over `R`, and is therefor
 a homomorphism `A → B`. For affine groups this says that homomorphisms between split groups of
 multiplicative type are insensitive to extension of the base.
 
+Over a Galois extension `L / k` it is enough that `L ⊗[k] A` is spanned by its group-like elements,
+and `B` can be any bialgebra: the morphisms `A → B` over `k` are the Galois-equivariant
+homomorphisms from the group-like elements of `L ⊗[k] A` to those of `L ⊗[k] B`.
+
 ## Main results
 
 * `TauCeti.exists_tensorProductMap_eq_of_span_groupLike_eq_top`: the descent of homomorphisms.
+* `BialgHom.mapGroupLike_tensorProductMap_injective`: a morphism is determined by its values on the
+  group-like elements of a scalar extension which they span.
+* `BialgHom.exists_mapGroupLike_tensorProductMap_eq`: equivariant homomorphisms of group-like
+  elements descend along a Galois extension.
+* `TauCeti.bialgHomEquivGaloisEquivariant`: Galois descent of homomorphisms of group-like elements.
 
 ## References
 
@@ -57,5 +70,89 @@ theorem exists_tensorProductMap_eq_of_span_groupLike_eq_top {R K A B : Type*} [C
     LinearMap.ext_on_range hA fun χ ↦ by simp [g, φ]
   refine ⟨g, BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext (by ext) ?_)⟩
   exact AlgHom.ext fun x ↦ by simpa using LinearMap.congr_fun hg x
+
+end TauCeti
+
+/-- If `L ⊗[k] A` is spanned by its group-like elements, then a morphism `A → B` is determined by
+the map it induces from these to the group-like elements of `L ⊗[k] B`. -/
+theorem BialgHom.mapGroupLike_tensorProductMap_injective {k L A B : Type*} [CommSemiring k]
+    [CommSemiring L] [Algebra k L] [FaithfulSMul k L] [Semiring A] [Bialgebra k A] [Semiring B]
+    [Bialgebra k B] [Module.Flat k B]
+    (hA : Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] A))) = ⊤) :
+    Function.Injective fun F : A →ₐc[k] B ↦
+      (Bialgebra.TensorProduct.map (BialgHom.id L L) F).mapGroupLike := by
+  intro F G h
+  have hmap : (Bialgebra.TensorProduct.map (BialgHom.id L L) F : L ⊗[k] A →ₗ[L] L ⊗[k] B) =
+      (Bialgebra.TensorProduct.map (BialgHom.id L L) G : L ⊗[k] A →ₗ[L] L ⊗[k] B) :=
+    LinearMap.ext_on_range hA fun χ ↦ by
+      simpa using congrArg GroupLike.val (DFunLike.congr_fun h χ)
+  refine BialgHom.ext fun x ↦
+    Algebra.TensorProduct.includeRight_injective (A := L) (FaithfulSMul.algebraMap_injective k L) ?_
+  simpa using LinearMap.congr_fun hmap (1 ⊗ₜ x)
+
+/-- Let `L / k` be Galois and let `L ⊗[k] A` be spanned by its group-like elements. Then every
+Galois-equivariant homomorphism from these to the group-like elements of `L ⊗[k] B` is induced by a
+morphism `A → B` over `k`. -/
+theorem BialgHom.exists_mapGroupLike_tensorProductMap_eq {k L A B : Type*} [Field k] [Field L]
+    [Algebra k L] [IsGalois k L] [Semiring A] [Bialgebra k A] [Semiring B] [Bialgebra k B]
+    (hA : Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] A))) = ⊤)
+    (φ : GroupLike L (L ⊗[k] A) →* GroupLike L (L ⊗[k] B))
+    (hφ : ∀ (σ : L ≃ₐ[k] L) χ, φ (σ • χ) = σ • φ χ) :
+    ∃ F : A →ₐc[k] B, (Bialgebra.TensorProduct.map (BialgHom.id L L) F).mapGroupLike = φ := by
+  -- Extend `φ` linearly over `L`, then descend the extension along `L / k`.
+  let G := φ.liftBialgHom linearIndep_groupLikeVal hA
+  have hG : G.mapGroupLike = φ := φ.mapGroupLike_liftBialgHom linearIndep_groupLikeVal hA
+  have hequiv (σ : L ≃ₐ[k] L) (x : L ⊗[k] A) :
+      G (TensorProduct.map σ.toLinearMap LinearMap.id x) =
+        TensorProduct.map σ.toLinearMap LinearMap.id (G x) := by
+    rw [TauCeti.ScalarAut.tensorProductMap_eq_smul, TauCeti.ScalarAut.tensorProductMap_eq_smul]
+    exact (G.map_smul_iff_groupLike hA σ).mpr (fun χ ↦ by rw [hG, hφ]) x
+  exact ⟨G.galoisDescend hequiv, by rw [map_galoisDescend, hG]⟩
+
+namespace TauCeti
+
+variable {k L A : Type*} (B : Type*) [Field k] [Field L] [Algebra k L] [IsGalois k L]
+  [Semiring A] [Bialgebra k A] [Semiring B] [Bialgebra k B]
+
+/-- **Galois descent of homomorphisms of group-like elements.** Let `L / k` be Galois and let
+`L ⊗[k] A` be spanned by its group-like elements. The bialgebra morphisms `A → B` over `k` are the
+Galois-equivariant homomorphisms from the group-like elements of `L ⊗[k] A` to those of
+`L ⊗[k] B`. -/
+noncomputable def bialgHomEquivGaloisEquivariant
+    (hA : Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] A))) = ⊤) :
+    (A →ₐc[k] B) ≃ {φ : GroupLike L (L ⊗[k] A) →* GroupLike L (L ⊗[k] B) //
+      ∀ (σ : L ≃ₐ[k] L) χ, φ (σ • χ) = σ • φ χ} :=
+  -- This group structure serves only to find `Module.Flat k B`, which the injectivity needs:
+  -- the instance for vector spaces asks for an additive group, and `B` is only a semiring.
+  letI := Module.addCommMonoidToAddCommGroup k (M := B)
+  .ofBijective
+    (fun F ↦ ⟨(Bialgebra.TensorProduct.map (BialgHom.id L L) F).mapGroupLike,
+      F.mapGroupLike_baseChangeMap_smul⟩)
+    ⟨fun _ _ h ↦ BialgHom.mapGroupLike_tensorProductMap_injective hA (congrArg Subtype.val h),
+      fun φ ↦ (BialgHom.exists_mapGroupLike_tensorProductMap_eq hA φ.val φ.property).imp
+        fun _ ↦ Subtype.ext⟩
+
+variable {B}
+
+/-- The homomorphism of group-like elements corresponding to `F` is induced by the scalar extension
+of `F`. -/
+@[simp]
+theorem coe_bialgHomEquivGaloisEquivariant_apply
+    (hA : Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] A))) = ⊤)
+    (F : A →ₐc[k] B) :
+    (bialgHomEquivGaloisEquivariant B hA F).val =
+      (Bialgebra.TensorProduct.map (BialgHom.id L L) F).mapGroupLike :=
+  (rfl)
+
+/-- The scalar extension of the morphism corresponding to `φ` induces `φ` on group-like
+elements. -/
+@[simp]
+theorem mapGroupLike_map_bialgHomEquivGaloisEquivariant_symm
+    (hA : Submodule.span L (Set.range (GroupLike.val (R := L) (A := L ⊗[k] A))) = ⊤)
+    (φ : {φ : GroupLike L (L ⊗[k] A) →* GroupLike L (L ⊗[k] B) //
+      ∀ (σ : L ≃ₐ[k] L) χ, φ (σ • χ) = σ • φ χ}) :
+    (Bialgebra.TensorProduct.map (BialgHom.id L L)
+      ((bialgHomEquivGaloisEquivariant B hA).symm φ)).mapGroupLike = φ.val := by
+  rw [← coe_bialgHomEquivGaloisEquivariant_apply hA, Equiv.apply_symm_apply]
 
 end TauCeti

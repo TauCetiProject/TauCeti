@@ -18,6 +18,8 @@ For a cycle with span `M` and null class `δ`, project the cycle into the radica
 `E` of `δ^⊥`. The image of `M^⊥` is the orthogonal complement of the projected cycle in `E`.
 Both restrictions are nondegenerate. For a nondegenerate ambient lattice, the saturation
 index of the projection equals the original saturation index of the cycle.
+In this case the double orthogonal of `M` equals its saturation, and the radical
+of `M^⊥` is the line `ℤ ∙ δ`.
 The projected cycle has discriminant `n`. For a nondegenerate ambient lattice, the saturated
 cycle quotient is isometric to the projected saturation and has discriminant `n / s²`,
 where `s` is the saturation index.
@@ -213,6 +215,29 @@ theorem isotropicQuotientOrthogonal_eq_orthogonal :
   rw [C.isotropicQuotientOrthogonal_eq_orthogonal, isotropicQuotientCycle]
   exact LinearMap.BilinForm.mem_orthogonal_span_range_iff
 
+/-- The projection `K → R`, `κ ↦ κbar`, from the orthogonal complement of the components onto
+its image in `E`. -/
+noncomputable def cycleOrthogonalProj : C.cycleOrthogonal →ₗ[ℤ] C.isotropicQuotientOrthogonal :=
+  L.restrictIsotropicQuotientMap (C.nullOrthogonal_def ▸ C.cycleOrthogonal_le_nullOrthogonal)
+    C.isotropicQuotientOrthogonal_eq_map
+
+/-- The projection `K → R` is the restriction of the isotropic quotient map. -/
+theorem cycleOrthogonalProj_def :
+    C.cycleOrthogonalProj = L.restrictIsotropicQuotientMap
+      (C.nullOrthogonal_def ▸ C.cycleOrthogonal_le_nullOrthogonal)
+      C.isotropicQuotientOrthogonal_eq_map := (rfl)
+
+/-- The class of `κ ∈ K` in `R` is its class in `E`. -/
+@[simp]
+theorem coe_cycleOrthogonalProj (x : C.cycleOrthogonal) :
+    (C.cycleOrthogonalProj x : E) = L.isotropicQuotientMap C.nullClass
+      ⟨x, C.nullOrthogonal_def ▸ C.cycleOrthogonal_le_nullOrthogonal x.property⟩ :=
+  L.restrictIsotropicQuotientMap_apply _ _ x
+
+/-- Every class of `R` is the class of a vector of `K`. -/
+theorem cycleOrthogonalProj_surjective : Function.Surjective C.cycleOrthogonalProj :=
+  L.restrictIsotropicQuotientMap_surjective _ _
+
 /-- `Mbar` and `R = Mbar^⊥` are disjoint in `E`. -/
 theorem disjoint_isotropicQuotientCycle_isotropicQuotientOrthogonal :
     Disjoint C.isotropicQuotientCycle C.isotropicQuotientOrthogonal := by
@@ -227,6 +252,13 @@ instance instIsNondegenerateRestrictIsotropicQuotientOrthogonal :
   exact ((E).isNondegenerate_restrict_orthogonal_iff
     C.isotropicQuotientCycle).mpr
     C.instIsNondegenerateRestrictIsotropicQuotientCycle
+
+/-- The orthogonal complement of the projected cycle embeds primitively in the quotient. -/
+theorem isPrimitiveEmbedding_isotropicQuotientOrthogonal :
+    IsPrimitiveEmbedding ((E).restrict C.isotropicQuotientOrthogonal) E
+      ((E).restrictMap C.isotropicQuotientOrthogonal) := by
+  rw [C.isotropicQuotientOrthogonal_eq_orthogonal]
+  exact (E).isPrimitiveEmbedding_restrictMap_orthogonal _
 
 /-- Projecting the cycle to the ambient quotient preserves the saturation index. -/
 theorem natCard_torsion_isotropicQuotientCycle [L.IsNondegenerate] :
@@ -342,6 +374,36 @@ theorem natCard_quotient_isotropicQuotientCycle_submoduleOf_isotropicQuotientSat
     C.isotropicQuotientSaturation).trans (by
     rw [isotropicQuotientSaturation_def, Submodule.relIndex_saturation,
       C.natCard_torsion_isotropicQuotientCycle])
+
+variable [L.IsNondegenerate]
+
+/-- The double orthogonal of the span of the components is its saturation. -/
+theorem orthogonal_cycleOrthogonal_eq_saturationSubmodule :
+    L.integralForm.orthogonal C.cycleOrthogonal = C.saturationSubmodule := by
+  rw [C.cycleOrthogonal_def, L.orthogonal_orthogonal_eq_saturation, C.saturationSubmodule_def]
+
+/-- The radical of the orthogonal complement of the components is the null line. -/
+theorem cycleOrthogonal_inf_orthogonal_eq_span_nullClass :
+    C.cycleOrthogonal ⊓ L.integralForm.orthogonal C.cycleOrthogonal = ℤ ∙ C.nullClass := by
+  apply le_antisymm
+  · rintro x ⟨hx, hx'⟩
+    rw [C.orthogonal_cycleOrthogonal_eq_saturationSubmodule] at hx'
+    refine C.ker_toSaturatedCycleQuotient.le (show (⟨x, hx'⟩ : C.saturationSubmodule) ∈
+      LinearMap.ker C.toSaturatedCycleQuotient from ?_)
+    rw [LinearMap.mem_ker, toSaturatedCycleQuotient,
+      restrictRadicalQuotientMap_eq_zero_iff_forall]
+    intro y
+    have hy := C.orthogonal_cycleOrthogonal_eq_saturationSubmodule.ge y.property
+    exact LinearMap.BilinForm.mem_orthogonal_iff.mp hy x hx
+  · refine (span_le.mpr ∘ Set.singleton_subset_iff.mpr) ⟨C.nullClass_mem_cycleOrthogonal, ?_⟩
+    rw [C.orthogonal_cycleOrthogonal_eq_saturationSubmodule]
+    exact C.spanSubmodule_le_saturationSubmodule C.nullClass_mem_spanSubmodule
+
+/-- The kernel of `K → R` is the null line: `κbar = 0` exactly when `κ ∈ ℤδ`. -/
+theorem cycleOrthogonalProj_eq_zero_iff (x : C.cycleOrthogonal) :
+    C.cycleOrthogonalProj x = 0 ↔ (x : L) ∈ ℤ ∙ C.nullClass := by
+  rw [← Subtype.coe_inj, coe_cycleOrthogonalProj, ZeroMemClass.coe_zero,
+    L.isotropicQuotientMap_eq_zero_iff C.isPrimitive_nullClass]
 
 end SquareZeroCycle
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.CliffordAlgebra.HalfSpinor
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.HalfSpin
 
 /-!
 # Comparing the chiral Dirac symbol conventions
@@ -80,7 +81,7 @@ theorem continuous_halfSpinSymbolHomotopy :
   exact (Complex.continuous_exp.comp
     ((Complex.continuous_ofReal.comp (continuous_const.mul continuous_fst)).mul
       continuous_const)).smul
-        ((continuous_halfSpinCliffordMul_toContinuousLinearMap o ρ ε).comp continuous_snd)
+        ((continuous_halfSpinCliffordMul o ρ ε).comp continuous_snd)
 
 /-- The symbol homotopy remains zero on the zero section. -/
 @[simp]

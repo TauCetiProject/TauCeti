@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PrimaryRay.Basic
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Tower
-import TauCeti.GroupTheory.Index.PrimePart
+import TauCeti.GroupTheory.Index.Prime.Part
 
 /-!
 # Cyclic relative primary ray extensions

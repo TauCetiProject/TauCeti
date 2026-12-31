@@ -172,14 +172,9 @@ theorem sectionIndex_eq_localIndex_fiberCoord [FiniteDimensional ℝ F] {z : M}
       exact o.localHomologyMap_eq_sectionIndex_smul hF oM hs e V.isOpen hzV hVz hVe
         (fun x hx ↦ hW' x hx.2 (hVe hx)) _ (fiberCoord_apply hs e hVe) _
     -- Restricting the fibre coordinate from `U` to `V` does not change its local index.
-    have hincl : IsOpenEmbedding (fun x : V ↦ (⟨x.val, hVU x.property⟩ : U)) :=
-      (IsOpenEmbedding.of_comp_iff _ U.isOpenEmbedding').1 V.isOpenEmbedding'
-    have h := (oM.comap U.isOpenEmbedding').localIndex_comap oF hF hincl
-      IsOpenEmbedding.id (f := fiberCoord hs e hVe) (g := fiberCoord hs e hUe) (x := ⟨z, hzV⟩)
-      (.of_forall fun x ↦ (fiberCoord_apply hs e hUe _).trans (fiberCoord_apply hs e hVe x).symm)
-    rw [HomologicalOrientation.comap_comap, HomologicalOrientation.comap_id,
-      HomologicalOrientation.comap_congr _ _ V.isOpenEmbedding' rfl] at h
-    exact hV.symm.trans h
+    exact hV.symm.trans (oM.localIndex_comap_opens oF hF V.isOpenEmbedding'
+      (i := ContinuousMap.inclusion hVU) (fun _ ↦ rfl) (f := fiberCoord hs e hUe)
+      (fun x ↦ (fiberCoord_apply hs e hUe _).trans (fiberCoord_apply hs e hVe x).symm) ⟨z, hzV⟩)
   · -- Zeros of `s` accumulate at `z`, so `z` is not isolated in the fibre of the fibre coordinate.
     rw [o.sectionIndex_of_not_isolated hF oM hs hiso, eq_comm]
     refine HomologicalOrientation.localIndex_of_frequently_eq _ oF _ fun h ↦ hiso ?_
@@ -283,7 +278,7 @@ zero of `s`, on which `e` reads the orientation of every fibre as at `z`. These 
 neighbourhood hypotheses of
 `TauCeti.VectorBundleOrientation.sectionIndex_eq_sign_det_of_hasFDerivAt`. -/
 theorem exists_isolating_nhds_of_hasFDerivAt (e : Trivialization F (π F E))
-    [MemTrivializationAtlas e] [e.IsLinear ℝ] (φ : OpenPartialHomeomorph M F) {z : M}
+    [e.IsLinear ℝ] (φ : OpenPartialHomeomorph M F) {z : M}
     (hze : z ∈ e.baseSet) (hzφ : z ∈ φ.source) (hz : s z = 0) {A : F →L[ℝ] F}
     (hA : HasFDerivAt (fun y ↦ (e (TotalSpace.mk' F (φ.symm y) (s (φ.symm y)))).2) A (φ z))
     (hAC : ∃ C, AntilipschitzWith C A) :

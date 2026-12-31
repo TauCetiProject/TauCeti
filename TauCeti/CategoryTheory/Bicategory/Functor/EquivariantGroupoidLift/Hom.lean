@@ -39,10 +39,13 @@ On the prescribed fibers, a morphism `φ` compares the transport functors of `L`
 * `TauCeti.EquivariantGroupoidLift.Hom`: morphisms of lifts;
 * `TauCeti.EquivariantGroupoidLift.Hom.id`, `TauCeti.EquivariantGroupoidLift.Hom.comp`: the
   identity and composite morphisms;
+* `TauCeti.EquivariantGroupoidLift.Hom.ofComparisonIso`: the morphism, with identity joint
+  transformation, between lifts that differ only by isomorphic fiber comparisons;
 * `TauCeti.EquivariantGroupoidLift.Hom.Hom₂`: compatible modifications, the morphisms of the
   category `L.Hom L'`, with extensionality `Hom.hom₂_ext` on the joint modification;
 * `TauCeti.EquivariantGroupoidLift.Hom.isoMk`: invertible compatible modifications as
-  isomorphisms of `L.Hom L'`;
+  isomorphisms of `L.Hom L'`, with the variant `Hom.isoMkOfFiberFunctorIso` whose compatibility
+  condition is on objects of the fibers;
 * `TauCeti.EquivariantGroupoidLift.Hom.fiberFunctorIso`: the component
   `φ_p ⋙ e'_p ≅ e_p` of the fiber isomorphism at the unique object;
 * `TauCeti.EquivariantGroupoidLift.Hom.jointMapIso`,
@@ -606,6 +609,105 @@ lemma comp_transportIso (φ : L.Hom L') (ψ : L'.Hom L'') {p q : Γ} (g : p ⟶ 
   erw [Functor.map_comp, Category.assoc, ← (ψ.fiberFunctorIso q).inv.naturality_assoc]
   erw [Category.assoc, Category.assoc]
   rfl
+
+/-- Two lifts with the same joint pseudofunctor `J` and isomorphic fiber comparisons `c' p ≅ c p`
+are related by a morphism of lifts whose joint transformation is the identity. -/
+-- Exposed so that the joint transformation is definitionally `𝟙 J`, which the statements about the
+-- components of its fiber isomorphisms require.
+@[expose] noncomputable def ofComparisonIso
+    (J : LocallyDiscrete (Γ × SingleObj H) ⥤ᵖ Cat.{v, w})
+    {c c' : ∀ p, J.restrictFiber p ⟶ actions p}
+    (hc : ∀ p, ((c p).app ⟨SingleObj.star H⟩).toFunctor.IsEquivalence)
+    (hc' : ∀ p, ((c' p).app ⟨SingleObj.star H⟩).toFunctor.IsEquivalence)
+    (i : ∀ p, c' p ≅ c p) :
+    Hom (⟨J, c, hc⟩ : EquivariantGroupoidLift Γ actions) ⟨J, c', hc'⟩ where
+  joint := 𝟙 J
+  fiberIso p := (Hom.id (⟨J, c', hc'⟩ : EquivariantGroupoidLift Γ actions)).fiberIso p ≪≫ i p
+
+section ofComparisonIso
+
+variable (J : LocallyDiscrete (Γ × SingleObj H) ⥤ᵖ Cat.{v, w})
+  {c c' : ∀ p, J.restrictFiber p ⟶ actions p}
+  (hc : ∀ p, ((c p).app ⟨SingleObj.star H⟩).toFunctor.IsEquivalence)
+  (hc' : ∀ p, ((c' p).app ⟨SingleObj.star H⟩).toFunctor.IsEquivalence)
+  (i : ∀ p, c' p ≅ c p)
+
+@[simp]
+lemma ofComparisonIso_joint : (ofComparisonIso J hc hc' i).joint = 𝟙 J :=
+  (rfl)
+
+@[simp]
+lemma ofComparisonIso_fiberIso_hom_as_app (p : Γ) (a : LocallyDiscrete (SingleObj H)) :
+    ((ofComparisonIso J hc hc' i).fiberIso p).hom.as.app a =
+      (λ_ ((c' p).app a)).hom ≫ (i p).hom.as.app a :=
+  -- The components of a composite of modifications are composites of components by definition.
+  congrArg (· ≫ (i p).hom.as.app a) (id_fiberIso_hom_as_app ⟨J, c', hc'⟩ p a)
+
+@[simp]
+lemma ofComparisonIso_fiberIso_inv_as_app (p : Γ) (a : LocallyDiscrete (SingleObj H)) :
+    ((ofComparisonIso J hc hc' i).fiberIso p).inv.as.app a =
+      (i p).inv.as.app a ≫ (λ_ ((c' p).app a)).inv :=
+  -- As for `ofComparisonIso_fiberIso_hom_as_app`.
+  congrArg ((i p).inv.as.app a ≫ ·) (id_fiberIso_inv_as_app ⟨J, c', hc'⟩ p a)
+
+lemma ofComparisonIso_fiberFunctorIso_hom_app (p : Γ)
+    (Y : (⟨J, c, hc⟩ : EquivariantGroupoidLift Γ actions).jointFiber p) :
+    ((ofComparisonIso J hc hc' i).fiberFunctorIso p).hom.app Y =
+      ((i p).hom.as.app ⟨SingleObj.star H⟩).toNatTrans.app Y :=
+  ((ofComparisonIso J hc hc' i).fiberFunctorIso_hom_app p Y).trans
+    ((congrArg (fun m ↦ m.toNatTrans.app Y)
+      (ofComparisonIso_fiberIso_hom_as_app J hc hc' i p ⟨SingleObj.star H⟩)).trans
+        -- The left unitor of `Cat` has identity components.
+        (Category.id_comp _))
+
+lemma ofComparisonIso_fiberFunctorIso_inv_app (p : Γ)
+    (Y : (⟨J, c, hc⟩ : EquivariantGroupoidLift Γ actions).jointFiber p) :
+    ((ofComparisonIso J hc hc' i).fiberFunctorIso p).inv.app Y =
+      ((i p).inv.as.app ⟨SingleObj.star H⟩).toNatTrans.app Y :=
+  ((ofComparisonIso J hc hc' i).fiberFunctorIso_inv_app p Y).trans
+    ((congrArg (fun m ↦ m.toNatTrans.app Y)
+      (ofComparisonIso_fiberIso_inv_as_app J hc hc' i p ⟨SingleObj.star H⟩)).trans
+        -- As for `ofComparisonIso_fiberFunctorIso_hom_app`.
+        (Category.comp_id _))
+
+end ofComparisonIso
+
+/-- An invertible modification of joint strong transformations gives an isomorphism of morphisms of
+lifts as soon as it is compatible with the isomorphisms `fiberFunctorIso` on objects. This is
+`isoMk` with the compatibility evaluated in `Cat` at the unique object of each fiber; the
+converse is `Hom₂.map_app_comp_fiberFunctorIso_hom_app`. -/
+def isoMkOfFiberFunctorIso {φ ψ : L.Hom L'} (e : φ.joint ≅ ψ.joint)
+    (h : ∀ (p : Γ) (Y : L.jointFiber p),
+      (L'.fiberEquivalence p).functor.map
+          ((e.hom.as.app ⟨(p, SingleObj.star H)⟩).toNatTrans.app Y) ≫
+        (ψ.fiberFunctorIso p).hom.app Y = (φ.fiberFunctorIso p).hom.app Y) :
+    φ ≅ ψ :=
+  isoMk e (fun p a ↦ by
+    obtain ⟨⟨⟩⟩ := a
+    ext Y
+    -- The component of a whiskered `2`-morphism of `Cat` is the image of its component under the
+    -- fiber comparison, whose objects agree with those of `fiberFunctorIso` only up to unfolding.
+    exact (Cat.Hom₂.comp_app _ _ Y).trans
+      ((congrArg (_ ≫ ·) (ψ.fiberFunctorIso_hom_app p Y).symm).trans
+        ((h p Y).trans (φ.fiberFunctorIso_hom_app p Y))))
+
+@[simp]
+lemma isoMkOfFiberFunctorIso_hom_joint {φ ψ : L.Hom L'} (e : φ.joint ≅ ψ.joint)
+    (h : ∀ (p : Γ) (Y : L.jointFiber p),
+      (L'.fiberEquivalence p).functor.map
+          ((e.hom.as.app ⟨(p, SingleObj.star H)⟩).toNatTrans.app Y) ≫
+        (ψ.fiberFunctorIso p).hom.app Y = (φ.fiberFunctorIso p).hom.app Y) :
+    (isoMkOfFiberFunctorIso e h).hom.joint = e.hom :=
+  (rfl)
+
+@[simp]
+lemma isoMkOfFiberFunctorIso_inv_joint {φ ψ : L.Hom L'} (e : φ.joint ≅ ψ.joint)
+    (h : ∀ (p : Γ) (Y : L.jointFiber p),
+      (L'.fiberEquivalence p).functor.map
+          ((e.hom.as.app ⟨(p, SingleObj.star H)⟩).toNatTrans.app Y) ≫
+        (ψ.fiberFunctorIso p).hom.app Y = (φ.fiberFunctorIso p).hom.app Y) :
+    (isoMkOfFiberFunctorIso e h).inv.joint = e.inv :=
+  (rfl)
 
 namespace Hom₂
 

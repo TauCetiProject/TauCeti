@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.LaurentSeries.Lattice
 public import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Basic
 
@@ -32,6 +33,7 @@ The convention agrees with `LieAlgebra.LoopAlgebra.residuePairing`: on monomials
 * `LaurentSeries.residuePairing`: the bilinear form `Res(f dg)`.
 * `LaurentSeries.residueProductPairing`: the bilinear form `Res(f g dX)`, through which
   `Res(f dg)` factors as `Res(f g' dX)`.
+* `LaurentSeries.residueProductPairing_add_C_mul_self`: the first variation of `Res(f² dX)`.
 * `LaurentSeries.residuePairing_eq_neg_swap`: integration by parts for residues.
 * `LaurentSeries.residuePairing_self`: alternation over every commutative ring.
 * `LaurentSeries.residuePairing_mul_add_cyclic`: the cyclic identity.
@@ -41,12 +43,14 @@ The convention agrees with `LieAlgebra.LoopAlgebra.residuePairing`: on monomials
 * `LaurentSeries.residuePairing_eq_sum`: its finite coefficient formula.
 * `LaurentSeries.map_residuePairing`: compatibility with coefficient extension along a ring
   homomorphism.
-* `LaurentSeries.residuePairing_coe_powerSeries`: vanishing on formal power series.
+* `LaurentSeries.residuePairing_coe_powerSeries`: vanishing on formal power series, and
+  `LaurentSeries.residuePairing_eq_zero_of_mem_lattice`: the same for series of order at least `0`.
 * `LaurentSeries.residuePairing_toLaurentSeries`: on Laurent polynomials it is the coefficient of
   `T⁻¹` in `f * g'`, for the derivative `LaurentPolynomial.derivative`.
 * `LaurentSeries.continuous_residuePairing`: joint continuity over a field.
 * `LaurentSeries.residuePairing_substAlgHom`: substitution multiplies the pairing by the
-  order of the substituted parameter, so formal coordinate changes preserve it.
+  order of the substituted parameter.
+* `LaurentSeries.residuePairing_substAlgEquiv`: formal coordinate changes preserve the pairing.
 -/
 
 public section
@@ -76,6 +80,17 @@ noncomputable def residueProductPairing : LinearMap.BilinForm R R⸨X⸩ :=
 /-- The residue product pairing evaluates as the coefficient of `X⁻¹` in `f * g`. -/
 theorem residueProductPairing_apply (f g : R⸨X⸩) :
     residueProductPairing R f g = (f * g).coeff (-1) := (rfl)
+
+/-- **The first variation of `Res(f² dX)`** is `Res(2 f g dX)`: along `f + e g`, `e² = 0`, the value
+changes by `e` times the residue product pairing of `2 f` with `g`. -/
+theorem residueProductPairing_add_C_mul_self {e : R} (he : e ^ 2 = 0) (f g : R⸨X⸩) :
+    residueProductPairing R (f + C e * g) (f + C e * g) =
+      residueProductPairing R f f + e * residueProductPairing R (2 * f) g := by
+  have he' : (C e : R⸨X⸩) ^ 2 = 0 := by rw [← map_pow, he, map_zero]
+  have h : (f + C e * g) * (f + C e * g) = f * f + C e * (2 * f * g) := by
+    linear_combination g ^ 2 * he'
+  rw [residueProductPairing_apply, residueProductPairing_apply, residueProductPairing_apply, h,
+    coeff_add, C_apply, coeff_single_zero_mul]
 
 /-- The residue pairing `Res(f dg)` is the residue product pairing of `f` with `g'`. -/
 theorem residuePairing_eq_residueProductPairing (f g : R⸨X⸩) :
@@ -219,6 +234,14 @@ theorem residuePairing_coe_powerSeries (f g : R⟦X⟧) :
     PowerSeries.coeff_coe]
   simp
 
+/-- Two Laurent series without pole have zero residue pairing. -/
+theorem residuePairing_eq_zero_of_mem_lattice {f g : R⸨X⸩}
+    (hf : f ∈ TauCeti.LaurentSeries.lattice R R 0) (hg : g ∈ TauCeti.LaurentSeries.lattice R R 0) :
+    residuePairing R f g = 0 := by
+  obtain ⟨p, rfl⟩ := TauCeti.LaurentSeries.mem_lattice_zero_iff.1 hf
+  obtain ⟨q, rfl⟩ := TauCeti.LaurentSeries.mem_lattice_zero_iff.1 hg
+  exact residuePairing_coe_powerSeries R p q
+
 /-- On Laurent polynomials, the residue pairing `Res(f dg)` is the coefficient of `T⁻¹` in
 `f * g'`, for the derivative of Laurent polynomials. -/
 @[simp]
@@ -237,6 +260,14 @@ theorem map_residuePairing {S : Type*} [CommRing S] (φ : R →+* S) (f g : R⸨
     coeff_mapRingHom]
 
 section Substitution
+
+/-- The residue pairing `Res(f dg)` is invariant under the substitution of a formal coordinate. -/
+@[simp]
+theorem residuePairing_substAlgEquiv (φ : TauCeti.FormalCoordinate R) (f g : R⸨X⸩) :
+    residuePairing R (TauCeti.LaurentSeries.substAlgEquiv φ f)
+        (TauCeti.LaurentSeries.substAlgEquiv φ g) = residuePairing R f g := by
+  rw [residuePairing_apply, residuePairing_apply, TauCeti.LaurentSeries.derivative_substAlgEquiv,
+    ← mul_assoc, ← map_mul, TauCeti.LaurentSeries.coeff_neg_one_substAlgEquiv_mul_derivative]
 
 variable {K : Type*} [Field K]
 

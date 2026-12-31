@@ -26,6 +26,8 @@ The finite-group properties of the projection are developed in
 * `quotient`: the spectrum of the fixed subring.
 * `projection`: the invariant-spectrum projection.
 * `specComap`: the contravariant spectrum map of an action element.
+* `CategoryTheory.IsPullback.baseChangeSpecComap`: the endomorphism `id × specComap A G g` of a
+  base change `X ×_R Spec A`.
 * `specAction`: for a group action, the induced action on `Spec A` by automorphisms.
 * `actionMap`: the action graphs mapped into the kernel pair of the quotient projection.
 * `desc`: descent of an invariant morphism to an affine target.
@@ -35,6 +37,7 @@ The finite-group properties of the projection are developed in
 * `existsUnique_desc` and `hom_ext`: the affine-target universal property.
 * `projection_specAlgebraMap`: the projection lies over every invariant base ring.
 * `specComap_specAlgebraMap`: so do the contravariant spectrum maps of the action.
+* `specComap_algEquiv`: for the action of the automorphisms of an algebra, `specComap` is `Spec`.
 * `specComap_base_apply`: the point map of a group element is the inverse spectrum action.
 
 ## References
@@ -91,6 +94,14 @@ noncomputable def specComap (g : G) : Spec (CommRingCat.of A) ⟶ Spec (CommRing
 /-- The defining equation for the contravariant spectrum map. -/
 theorem specComap_def (g : G) :
     specComap A G g = Spec.map (CommRingCat.ofHom (MulSemiringAction.toRingHom G A g)) := (rfl)
+
+/-- For the tautological action of the automorphisms of an `R`-algebra `A`, the contravariant
+spectrum map of `g` is `Spec g`. -/
+theorem specComap_algEquiv (R : Type*) [CommSemiring R] [Algebra R A] (g : A ≃ₐ[R] A) :
+    specComap A (A ≃ₐ[R] A) g = Spec.map (CommRingCat.ofHom (g : A →+* A)) := by
+  rw [specComap_def]
+  -- The tautological action of `g` on `A` is evaluation of `g`, by definition.
+  exact congrArg Spec.map (by ext a; exact AlgEquiv.smul_def g a)
 
 /-- Pullback on global sections recovers the ring homomorphism of the action element. -/
 @[simp]
@@ -263,3 +274,54 @@ theorem specAction_apply (g : G) (x : PrimeSpectrum A) :
 end Group
 
 end TauCeti.AffineInvariantQuotient
+
+namespace CategoryTheory.IsPullback
+
+open TauCeti.AffineInvariantQuotient
+
+universe u v
+
+variable {A : Type u} {G : Type v} [CommRing A] {R : Type u} [CommRing R] [Algebra R A]
+  {X P : Scheme.{u}} {f : X ⟶ Spec (CommRingCat.of R)} {π : P ⟶ X}
+  {s : P ⟶ Spec (CommRingCat.of A)}
+
+section Monoid
+
+variable [Monoid G] [MulSemiringAction G A] [SMulCommClass G R A]
+  (hP : IsPullback π s f (Spec.algebraMap R A))
+
+/-- Let `P = X ×_R Spec A` be the base change to `A` of a scheme `X` over an invariant base ring
+`R`. The endomorphism `id × specComap A G g` of `P`. -/
+noncomputable def baseChangeSpecComap (g : G) : P ⟶ P :=
+  hP.lift π (s ≫ specComap A G g) (by rw [Category.assoc, specComap_specAlgebraMap, hP.w])
+
+/-- The endomorphism `id × specComap A G g` lies over `X`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeSpecComap_fst (g : G) : hP.baseChangeSpecComap g ≫ π = π :=
+  hP.lift_fst _ _ _
+
+/-- The endomorphism `id × specComap A G g` lies over `specComap A G g`. -/
+@[reassoc (attr := simp)]
+theorem baseChangeSpecComap_snd (g : G) :
+    hP.baseChangeSpecComap g ≫ s = s ≫ specComap A G g :=
+  hP.lift_snd _ _ _
+
+/-- The identity element induces the identity of the base change. -/
+@[simp]
+theorem baseChangeSpecComap_one : hP.baseChangeSpecComap (1 : G) = 𝟙 P :=
+  hP.hom_ext (by simp) (by simp)
+
+/-- The endomorphisms `id × specComap A G g` form a right action on the base change. -/
+theorem baseChangeSpecComap_mul (g h : G) :
+    hP.baseChangeSpecComap (g * h) = hP.baseChangeSpecComap g ≫ hP.baseChangeSpecComap h :=
+  hP.hom_ext (by simp) (by simp)
+
+end Monoid
+
+/-- A group acts on a base change `X ×_R Spec A` by automorphisms. -/
+instance isIso_baseChangeSpecComap [Group G] [MulSemiringAction G A] [SMulCommClass G R A]
+    (hP : IsPullback π s f (Spec.algebraMap R A)) (g : G) : IsIso (hP.baseChangeSpecComap g) :=
+  ⟨hP.baseChangeSpecComap g⁻¹, by simp [← baseChangeSpecComap_mul],
+    by simp [← baseChangeSpecComap_mul]⟩
+
+end CategoryTheory.IsPullback

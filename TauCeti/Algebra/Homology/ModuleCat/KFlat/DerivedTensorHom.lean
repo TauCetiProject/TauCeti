@@ -140,8 +140,8 @@ def derivedTensorHomAdjOfQuasiIso (L : DerivedCategory (ModuleCat.{u} A))
     (p : P ⟶ ((kInjectiveReplacement _).obj L).as) [QuasiIso p] :
     T.flip.obj L ⊣ (derivedHom A (ModuleCat.{u} A)).obj (op L) :=
   ((derivedTensorHomAdjOfIsKFlat T α P).ofNatIsoLeft
-    (T.flip.mapIso (((asIso (kInjectiveReplacementAdjunction _).counit).app L).symm ≪≫
-      (quotientCompQhIso _).app _ ≪≫ (asIso (Q.map p)).symm)).symm).ofNatIsoRight
+    (T.flip.mapIso (L.QObjKInjectiveReplacementIso.symm ≪≫
+      (asIso (Q.map p)).symm)).symm).ofNatIsoRight
     (derivedHomObjIsoOfQuasiIso A L p).symm
 
 /-- The bijection of `derivedTensorHomAdjOfQuasiIso` is that of `derivedTensorHomAdjOfIsKFlat`,
@@ -165,7 +165,7 @@ a chosen K-flat complex with a quasi-isomorphism to the K-injective replacement 
 def derivedTensorHomAdj (L : DerivedCategory (ModuleCat.{u} A)) :
     T.flip.obj L ⊣ (derivedHom A (ModuleCat.{u} A)).obj (op L) :=
   let h := CochainComplex.exists_quasiIso_isKFlat_moduleCat ((kInjectiveReplacement _).obj L).as
-  have : h.choose.IsKFlat := h.choose_spec.choose_spec.2
+  have : h.choose.IsKFlat := h.choose_spec.choose_spec.2.1
   have : QuasiIso h.choose_spec.choose := h.choose_spec.choose_spec.1
   derivedTensorHomAdjOfQuasiIso T α L h.choose_spec.choose
 

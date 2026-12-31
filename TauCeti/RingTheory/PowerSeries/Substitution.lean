@@ -12,10 +12,13 @@ public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.PiTopology
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.Trunc
-public import TauCeti.RingTheory.PowerSeries.Jet
+public import TauCeti.RingTheory.PowerSeries.Jet.Basic
 -- Proof-only: lowest homogeneous components of powers.
 import TauCeti.RingTheory.MvPowerSeries.Order
+-- Proof-only: coefficients of `H(a) - H(b)`.
+import TauCeti.RingTheory.MvPowerSeries.Substitution
 -- Proof-only: algebra maps out of `R⟦X⟧` agree with `aeval` on polynomials.
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Evaluation
 import TauCeti.RingTheory.PowerSeries.Order
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
@@ -77,6 +80,8 @@ of a completed group algebra attached to two topological generators.
   continuous families whose inner series have zero constant coefficient.
 * `PowerSeries.HasSubst.C`: a nilpotent constant can be substituted.
 * `PowerSeries.HasSubst.sub_one`: `f - 1` can be substituted when `constantCoeff f = 1`.
+* `PowerSeries.map_subst_map_of_comp_eq`: substitution commutes with coefficient maps in a
+  commutative square of ring homomorphisms.
 * `PowerSeries.constantCoeff_subst_of_constantCoeff_zero'`: univariate `PowerSeries.constantCoeff`
   form of `constantCoeff_subst_of_constantCoeff_zero`.
 * `PowerSeries.subst_ne_zero_of_constantCoeff_eq_zero`: substituting a series of zero constant
@@ -96,6 +101,8 @@ of a completed group algebra attached to two topological generators.
 * `PowerSeries.transcendental_of_constantCoeff_eq_zero`: such a `φ` is transcendental over the
   coefficients.
 * `PowerSeries.isIntegrallyClosedIn`: a field `K` is integrally closed in `K⟦X⟧`.
+* `PowerSeries.subst_polynomial_smul`: `(p • f) (a) = p (a) * f (a)` for the action of a polynomial
+  `p` on a series `f`.
 * `PowerSeries.coeff_one_subst`: linear coefficients multiply under substitution.
 * `PowerSeries.coeff_two_subst`: the quadratic coefficient of a substitution.
 * `PowerSeries.coeff_subst_of_le_order`: the coefficient of degree `d * n` when the inner and
@@ -108,8 +115,9 @@ of a completed group algebra attached to two topological generators.
 * `PowerSeries.jetSubstAlgHom`: substitution of a zero-constant series descends to finite jets.
 * `PowerSeries.jetSubstAlgHom_comp`: composition of these maps is substitution by the composite
   series.
-* `PowerSeries.X_pow_dvd_subst_sub_subst`: substitution respects congruence modulo `X ^ n` of
-  the substituted series.
+* `PowerSeries.X_pow_dvd_subst_sub_subst_of_forall_dvd`: substitution of families into a
+  multivariate series respects congruence modulo `X ^ n` of the substituted families.
+* `PowerSeries.X_pow_dvd_subst_sub_subst`: its one-variable case.
 * `PowerSeries.homogeneousComponent_subst_of_le_order`: if `f` has order at least `n`, the
   degree-`n` homogeneous component of `f (φ)` is `c φ₁ ^ n`, for `c` the coefficient of `Xⁿ` in
   `f` and `φ₁` the linear part of `φ`.
@@ -132,14 +140,19 @@ of a completed group algebra attached to two topological generators.
 * `PowerSeries.coeff_subst_update_add_X_pow_mul`: perturbing one entry `a s` of a substituted
   family by `X ^ m * r` changes coefficients only from degree `m` on, and in degree `m` only
   through the linear term `Xₛ` of the multivariate series.
+* `PowerSeries.coeff_add_X_pow_mul_subst`: if `a` has zero constant coefficient, perturbing the
+  outer series `f` by `X ^ n * u` changes the coefficient of degree `n` of `f (a)` by
+  `u(0) a₁ ^ n`, where `a₁` is the linear coefficient of `a`.
 * `PowerSeries.exists_subst_add_X_pow_mul`: perturbing a zero-constant input by `X ^ m * r`
   gives a difference `X ^ m * s` with `s(0) = f₁ r(0)`.
 * `PowerSeries.coe_inv_eq_subst_of_coe_eq_subst`: if a unit `u` is `f (a)` for a unit `f`, then
   `u⁻¹ = f⁻¹ (a)`.
 * `PowerSeries.subst_map_algebraMap`: mapping the coefficients of `f` to `S` before substituting
   a series over `S` does not change `f (a)`.
-* `PowerSeries.algHom_eq_substAlgHom`: an algebra map `R⟦X⟧ → S⟦X⟧` sending `X` to a
-  substitutable series is a substitution.
+* `PowerSeries.algHom_eq_substAlgHom`: an algebra map from `R⟦X⟧` to power series over `S` sending
+  `X` to a substitutable series is a substitution.
+* `PowerSeries.algHom_subst`: an algebra homomorphism `ψ` between rings of power series satisfies
+  `ψ (f (a)) = f (ψ a)` when both `a` and `ψ a` can be substituted.
 * `PowerSeries.subst_add_of_sq_eq_zero`: `f (a + h) = f (a) + h f' (a)` when `h ^ 2 = 0`, and
   its special case `PowerSeries.subst_X_add_of_sq_eq_zero`, `f (X + h) = f + h f'`.
 * `AlgHom.apply_eq_subst`: over a field, every algebra endomorphism of `K⟦X⟧` is substitution by
@@ -355,6 +368,35 @@ section Algebra
 
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 
+omit [Algebra R S] in
+/-- Substitution by an admissible series commutes with any coefficient map. -/
+theorem map_subst' (φ : R →+* S) {a : R⟦X⟧}
+    (ha : HasSubst a) (f : R⟦X⟧) :
+    map φ (f.subst a) = (map φ f).subst (map φ a) := by
+  -- PowerSeries.map is MvPowerSeries.map with the variable type specialized to Unit.
+  exact map_subst ha (h := φ) f
+
+omit [Algebra R S] in
+/-- Substitution commutes with coefficient maps in a commutative square `τ ∘ ι = ι' ∘ σ` of ring
+homomorphisms: for a series `a` that can be substituted, applying `σ` to the coefficients,
+substituting `a` and applying `ι'` is the same as applying `ι` and then `τ` to the coefficients and
+substituting the image of `a` under `ι'`. -/
+theorem map_subst_map_of_comp_eq {R' S' : Type*} [CommRing R'] [CommRing S'] {ι : R →+* S}
+    {ι' : R' →+* S'} {σ : R →+* R'} {τ : S →+* S'} (h : τ.comp ι = ι'.comp σ) {a : R'⟦X⟧}
+    (ha : HasSubst a) (f : R⟦X⟧) :
+    map ι' ((map σ f).subst a) = (map τ (map ι f)).subst (map ι' a) := by
+  rw [map_subst' _ ha, ← RingHom.comp_apply (map ι'), ← map_comp, ← h, map_comp,
+    RingHom.comp_apply]
+
+/-- Substitution is semilinear for the action of polynomials through
+`PowerSeries.algebraPolynomial`: `(p • f) (a) = p (a) * f (a)`. -/
+theorem subst_polynomial_smul {R S T τ : Type*} [CommSemiring R] [CommRing S] [CommRing T]
+    [Algebra R S] [Algebra R T] [Algebra S T] [IsScalarTower R S T] {a : MvPowerSeries τ T}
+    (ha : HasSubst a) (p : Polynomial R) (f : S⟦X⟧) :
+    (p • f).subst a = Polynomial.aeval a p * f.subst a := by
+  rw [Algebra.smul_def, subst_mul ha, algebraMap_apply', ← Polynomial.polynomial_map_coe,
+    subst_coe ha, Polynomial.aeval_map_algebraMap]
+
 /-- A variant of `constantCoeff_subst_of_constantCoeff_zero` using `PowerSeries.constantCoeff`
 instead of `MvPowerSeries.constantCoeff`. -/
 theorem constantCoeff_subst_of_constantCoeff_zero' {a : S⟦X⟧} (ha : constantCoeff a = 0)
@@ -436,36 +478,51 @@ theorem coeff_subst_eq_mul {a : S⟦X⟧} (ha : constantCoeff a = 0) {f : R⟦X�
 
 /-- If a unit `u` is the substitution `f (a)` of a unit `f`, then its inverse is the substitution
 `f⁻¹ (a)` of the inverse. -/
-theorem coe_inv_eq_subst_of_coe_eq_subst {a : S⟦X⟧} (ha : HasSubst a) {f : R⟦X⟧ˣ} {u : S⟦X⟧ˣ}
-    (hu : (u : S⟦X⟧) = (f : R⟦X⟧).subst a) :
-    ((u⁻¹ : S⟦X⟧ˣ) : S⟦X⟧) = ((f⁻¹ : R⟦X⟧ˣ) : R⟦X⟧).subst a := by
+theorem coe_inv_eq_subst_of_coe_eq_subst {τ : Type*} {a : MvPowerSeries τ S} (ha : HasSubst a)
+    {f : R⟦X⟧ˣ} {u : (MvPowerSeries τ S)ˣ} (hu : (u : MvPowerSeries τ S) = (f : R⟦X⟧).subst a) :
+    ((u⁻¹ : (MvPowerSeries τ S)ˣ) : MvPowerSeries τ S) = ((f⁻¹ : R⟦X⟧ˣ) : R⟦X⟧).subst a := by
   refine Units.inv_eq_of_mul_eq_one_right ?_
   rw [hu, ← coe_substAlgHom ha, ← map_mul, Units.mul_inv, map_one]
 
-/-- Substituting into series over an `R`-algebra `S`, a series over `R` may first have its
-coefficients mapped to `S`. -/
-theorem subst_map_algebraMap {a : S⟦X⟧} (ha : HasSubst a) (f : R⟦X⟧) :
+/-- Substituting a series over an `R`-algebra `S`, in any variables, into a series over `R`, one may
+first map the coefficients of the latter to `S`. -/
+theorem subst_map_algebraMap {τ : Type*} {a : MvPowerSeries τ S} (ha : HasSubst a) (f : R⟦X⟧) :
     (map (algebraMap R S) f).subst a = f.subst a := by
   rw [map_algebraMap_eq_subst_X, subst_comp_subst_apply HasSubst.X' ha, subst_X ha]
 
-/-- An `R`-algebra map `σ : R⟦X⟧ → S⟦X⟧` such that `σ X` can be substituted is the
-substitution `f ↦ f (σ X)`. No continuity hypothesis is needed. -/
-theorem algHom_eq_substAlgHom {σ : R⟦X⟧ →ₐ[R] S⟦X⟧} (hσ : HasSubst (σ X)) :
+/-- An `R`-algebra map `σ` from `R⟦X⟧` to power series over `S`, in any variables, such that `σ X`
+can be substituted is the substitution `f ↦ f (σ X)`. No continuity hypothesis is needed. -/
+theorem algHom_eq_substAlgHom {τ : Type*} {σ : R⟦X⟧ →ₐ[R] MvPowerSeries τ S} (hσ : HasSubst (σ X)) :
     σ = substAlgHom hσ := by
+  classical
   have hpoly (g : Polynomial R) : σ (g : R⟦X⟧) = substAlgHom hσ (g : R⟦X⟧) := by
     rw [algHom_coe_eq_aeval, algHom_coe_eq_aeval, substAlgHom_X]
-  refine AlgHom.ext fun f ↦ ext fun n ↦ ?_
-  obtain ⟨m, hm⟩ := (hσ.eventually_coeff_pow_eq_zero n).exists_forall_of_atTop
-  have key (g : S⟦X⟧) : coeff n (σ X ^ m * g) = 0 := by
-    rw [coeff_mul]
-    apply Finset.sum_eq_zero
-    intro p hp
-    rw [hm m le_rfl p.1 (by grind [Finset.mem_antidiagonal]), zero_mul]
+  refine AlgHom.ext fun f ↦ MvPowerSeries.ext fun n ↦ ?_
+  -- high powers of `σ X` have no terms at the exponents below `n`
+  obtain ⟨m, key⟩ : ∃ m, ∀ g, MvPowerSeries.coeff n (σ X ^ m * g) = 0 := by
+    obtain ⟨k, hk⟩ := hσ
+    refine ⟨k + n.degree, fun g ↦ ?_⟩
+    rw [MvPowerSeries.coeff_mul]
+    refine Finset.sum_eq_zero fun p hp ↦ ?_
+    rw [MvPowerSeries.coeff_eq_zero_of_constantCoeff_nilpotent hk, zero_mul]
+    exact Nat.add_le_add_left
+      (Finsupp.degree_mono (le_self_add.trans_eq (Finset.mem_antidiagonal.mp hp))) k
   -- The maps agree on the polynomial truncation. The remaining multiple of `X ^ m` has
-  -- zero coefficients through degree `n` after either map is applied.
+  -- zero coefficient at `n` after either map is applied.
   rw [eq_X_pow_mul_shift_add_trunc m f]
   simp only [map_add, map_mul, map_pow, substAlgHom_X, key, zero_add]
   rw [hpoly]
+
+/-- **Algebra homomorphisms commute with substitution**: for an `R`-algebra homomorphism `ψ` between
+rings of power series, in any variables, and a series `a` such that both `a` and `ψ a` can be
+substituted, the image of `f (a)` under `ψ` is `f (ψ a)`. No continuity hypothesis is needed. -/
+theorem algHom_subst {τ υ T : Type*} [CommRing T] [Algebra R T]
+    (ψ : MvPowerSeries τ S →ₐ[R] MvPowerSeries υ T) {a : MvPowerSeries τ S} (ha : HasSubst a)
+    (hψ : HasSubst (ψ a)) (f : R⟦X⟧) :
+    ψ (f.subst a) = f.subst (ψ a) := by
+  have hX : ψ.comp (substAlgHom ha) X = ψ a := by rw [AlgHom.comp_apply, substAlgHom_X]
+  have h := congr($(algHom_eq_substAlgHom (σ := ψ.comp (substAlgHom ha)) (hX ▸ hψ)) f)
+  rwa [AlgHom.comp_apply, coe_substAlgHom, coe_substAlgHom, hX] at h
 
 /-- The first-order Taylor formula: substituting a square-zero perturbation `a + h` of a
 substitutable series `a` gives `f (a + h) = f (a) + h f' (a)`. -/
@@ -506,19 +563,21 @@ theorem X_pow_dvd_subst {a : S⟦X⟧} (ha : constantCoeff a = 0) {n : ℕ} {f :
   rw [subst_mul ha', subst_pow ha', subst_X ha']
   exact (pow_dvd_pow_of_dvd (X_dvd_iff.mpr ha) n).mul_right _
 
-/-- Modulo the substituted series `a`, the substitution `f (a)` is the constant coefficient
-of `f`. -/
-theorem dvd_subst_sub_C_constantCoeff {a : S⟦X⟧} (ha : HasSubst a) (f : R⟦X⟧) :
-    a ∣ f.subst a - C (algebraMap R S (constantCoeff f)) := by
+/-- Modulo the substituted series `a`, in any variables, the substitution `f (a)` is the constant
+coefficient of `f`. -/
+theorem dvd_subst_sub_C_constantCoeff {τ : Type*} {a : MvPowerSeries τ S} (ha : HasSubst a)
+    (f : R⟦X⟧) : a ∣ f.subst a - MvPowerSeries.C (algebraMap R S (constantCoeff f)) := by
   obtain ⟨g, hg⟩ : X ∣ f - C (constantCoeff f) := X_dvd_iff.mpr (by simp)
-  have hC : C (algebraMap R S (constantCoeff f)) = substAlgHom ha (C (constantCoeff f)) := by
-    simpa [algebraMap_apply] using ((substAlgHom ha).commutes (constantCoeff f)).symm
+  have hC : MvPowerSeries.C (algebraMap R S (constantCoeff f)) =
+      substAlgHom ha (C (constantCoeff f)) := by
+    simpa [algebraMap_apply, MvPowerSeries.algebraMap_apply] using
+      ((substAlgHom ha).commutes (constantCoeff f)).symm
   rw [hC, ← coe_substAlgHom ha, ← map_sub, hg, map_mul, substAlgHom_X]
   exact dvd_mul_right _ _
 
-/-- A series `a` divides `f (a)` when `f` has zero constant coefficient. -/
-theorem dvd_subst_of_constantCoeff_eq_zero {a : S⟦X⟧} (ha : HasSubst a) {f : R⟦X⟧}
-    (hf : constantCoeff f = 0) : a ∣ f.subst a := by
+/-- A series `a`, in any variables, divides `f (a)` when `f` has zero constant coefficient. -/
+theorem dvd_subst_of_constantCoeff_eq_zero {τ : Type*} {a : MvPowerSeries τ S} (ha : HasSubst a)
+    {f : R⟦X⟧} (hf : constantCoeff f = 0) : a ∣ f.subst a := by
   simpa [hf] using dvd_subst_sub_C_constantCoeff ha f
 
 open scoped Polynomial
@@ -560,9 +619,75 @@ theorem jetSubstAlgHom_comp {R : Type*} [CommRing R] (N : ℕ) (a b : R⟦X⟧)
         (by simp [constantCoeff_subst_of_constantCoeff_zero' hb, ha]) :=
   AdjoinRoot.algHom_ext (by simp)
 
+section JetBaseChange
+
+open scoped TensorProduct
+
+variable {N M : ℕ}
+
+/-- Substitution by any series vanishing at zero respects truncation to shorter jets. -/
+theorem algHomOfDvd_jetSubstAlgHom (h : N ≤ M) (a : R⟦X⟧) (ha : constantCoeff a = 0)
+    (x : AdjoinRoot (Polynomial.X ^ M : R[X])) :
+    AdjoinRoot.algHomOfDvd R (Polynomial.X ^ M : R[X]) (Polynomial.X ^ N)
+      (pow_dvd_pow Polynomial.X h) (jetSubstAlgHom M a ha x) = jetSubstAlgHom N a ha
+      (AdjoinRoot.algHomOfDvd R _ _ (pow_dvd_pow Polynomial.X h) x) := by
+  obtain ⟨f, rfl⟩ := jet_surjective x
+  rw [jetSubstAlgHom_jet, algHomOfDvd_jet h, algHomOfDvd_jet h, jetSubstAlgHom_jet]
+
+omit [Algebra R S] in
+/-- Changing coefficients carries jet substitution to substitution by the image series. -/
+theorem map_jetSubstAlgHom (φ : R →+* S) (a : R⟦X⟧) (ha : constantCoeff a = 0)
+    (x : AdjoinRoot (Polynomial.X ^ N : R[X])) :
+    AdjoinRoot.map φ (Polynomial.X ^ N : R[X]) (Polynomial.X ^ N : S[X]) (by simp)
+      (jetSubstAlgHom N a ha x) =
+      jetSubstAlgHom N (map φ a) (by rw [constantCoeff_map, ha, map_zero])
+      (AdjoinRoot.map φ _ _ (by simp) x) := by
+  obtain ⟨f, rfl⟩ := jet_surjective x
+  rw [jetSubstAlgHom_jet, map_jet, map_jet, jetSubstAlgHom_jet]
+  rw [map_subst' φ (.of_constantCoeff_zero' ha)]
+
+/-- Extending scalars on jets intertwines substitution by the original and mapped series. -/
+theorem jetSubstAlgHom_tensorXPowAlgEquiv (a : R⟦X⟧) (ha : constantCoeff a = 0)
+    (x : AdjoinRoot (Polynomial.X ^ N : R[X]) ⊗[R] S) :
+    jetSubstAlgHom N (map (algebraMap R S) a) (by rw [constantCoeff_map, ha, map_zero])
+        (AdjoinRoot.tensorXPowAlgEquiv R S N x) =
+      AdjoinRoot.tensorXPowAlgEquiv R S N
+        (Algebra.TensorProduct.map (jetSubstAlgHom N a ha) (AlgHom.id R S) x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul x y =>
+    obtain ⟨f, rfl⟩ := jet_surjective x
+    have hm : HasSubst (map (algebraMap R S) a) :=
+      .of_constantCoeff_zero' (by rw [constantCoeff_map, ha, map_zero])
+    simp only [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, jetSubstAlgHom_jet,
+      tensorXPowAlgEquiv_jet_tmul, subst_mul hm, subst_C]
+    rw [map_subst' (algebraMap R S) (.of_constantCoeff_zero' ha), PowerSeries.C_apply]
+  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
+
+end JetBaseChange
+
+/-- Substitution into a multivariate series respects congruence modulo `X ^ n` of the substituted
+families: if `a s ≡ b s` modulo `X ^ n` for every `s`, then `G (a) ≡ G (b)` modulo `X ^ n`. -/
+theorem X_pow_dvd_subst_sub_subst_of_forall_dvd {σ : Type*} (G : MvPowerSeries σ R)
+    {a b : σ → S⟦X⟧} (ha : MvPowerSeries.HasSubst a) (hb : MvPowerSeries.HasSubst b) {n : ℕ}
+    (hab : ∀ s, X ^ n ∣ a s - b s) :
+    X ^ n ∣ G.subst a - G.subst b := by
+  -- Modulo `X ^ n` the two families agree, hence so do the monomials `aᵈ` and `bᵈ`.
+  have hq (s : σ) : Ideal.Quotient.mk (Ideal.span {X ^ n}) (a s) =
+      Ideal.Quotient.mk (Ideal.span {X ^ n}) (b s) :=
+    Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr (hab s))
+  have hd (d : σ →₀ ℕ) :
+      X ^ n ∣ (d.prod fun s k ↦ a s ^ k) - d.prod fun s k ↦ b s ^ k := by
+    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq, map_finsuppProd, map_finsuppProd]
+    simp only [map_pow, hq]
+  refine X_pow_dvd_iff.mpr fun m hm ↦ ?_
+  rw [coeff_def Finsupp.single_eq_same, MvPowerSeries.coeff_subst_sub_subst ha hb]
+  exact finsum_eq_zero_of_forall_eq_zero fun d ↦ by
+    rw [← coeff_def Finsupp.single_eq_same, X_pow_dvd_iff.mp (hd d) m hm, smul_zero]
+
 /-- Substitution respects congruence modulo `X ^ n` of the substituted series: if `a ≡ b` modulo
 `X ^ n`, then `f (a) ≡ f (b)` modulo `X ^ n`. For `n ≠ 0` the congruence forces `b` to have
-zero constant coefficient as well, so only `a` needs it. -/
+zero constant coefficient as well, so only `a` needs it. This is the one-variable case of
+`PowerSeries.X_pow_dvd_subst_sub_subst_of_forall_dvd`. -/
 theorem X_pow_dvd_subst_sub_subst {a b : S⟦X⟧} (ha : constantCoeff a = 0)
     {n : ℕ} (hab : X ^ n ∣ a - b) (f : R⟦X⟧) :
     X ^ n ∣ f.subst a - f.subst b := by
@@ -573,14 +698,8 @@ theorem X_pow_dvd_subst_sub_subst {a b : S⟦X⟧} (ha : constantCoeff a = 0)
     rwa [map_sub, ha, zero_sub, neg_eq_zero] at this
   have ha' : HasSubst a := .of_constantCoeff_zero' ha
   have hb' : HasSubst b := .of_constantCoeff_zero' hb
-  -- On the polynomial truncation this is `a - b ∣ p (a) - p (b)`; the remaining multiple of
-  -- `X ^ n` stays one after either substitution.
-  rw [eq_X_pow_mul_shift_add_trunc n f, subst_add ha', subst_add hb', add_sub_add_comm]
-  refine dvd_add (dvd_sub (X_pow_dvd_subst ha (dvd_mul_right _ _))
-    (X_pow_dvd_subst hb (dvd_mul_right _ _))) (hab.trans ?_)
-  rw [subst_coe ha', subst_coe hb', ← Polynomial.eval_map_algebraMap,
-    ← Polynomial.eval_map_algebraMap]
-  exact Polynomial.sub_dvd_eval_sub _ _ _
+  simpa only [subst_def] using
+    X_pow_dvd_subst_sub_subst_of_forall_dvd f ha'.const hb'.const fun _ ↦ hab
 
 /-- **The lowest homogeneous component of a substitution.** If `φ` is a multivariate power
 series of zero constant coefficient and `f` has order at least `n`, then the degree-`n` homogeneous
@@ -735,6 +854,16 @@ theorem coeff_subst_update_add_X_pow_mul [DecidableEq σ] (G : MvPowerSeries σ 
   by_cases hnm : n = m
   · simp [hnm]
   · simp [hnm, show ¬m ≤ n by omega]
+
+/-- If `a` has zero constant coefficient, perturbing the outer series `f` by `X ^ n * u` changes the
+coefficient of degree `n` of `f (a)` by `u(0) a₁ ^ n`, where `a₁` is the linear coefficient of `a`.
+-/
+theorem coeff_add_X_pow_mul_subst (f u : R⟦X⟧) {a : S⟦X⟧} (ha : constantCoeff a = 0) (n : ℕ) :
+    coeff n ((f + X ^ n * u).subst a) =
+      coeff n (f.subst a) + algebraMap R S (constantCoeff u) * coeff 1 a ^ n := by
+  rw [subst_add (.of_constantCoeff_zero' ha), map_add,
+    coeff_subst_eq_mul_pow (f := X ^ n * u) ha (by simp)]
+  simp [coeff_X_pow_mul']
 
 /-- Perturbing an input of zero constant coefficient by `X ^ m * r`, for `m ≠ 0`, changes
 `f` by `X ^ m * s`, where `s(0)` is the linear coefficient of `f` times `r(0)`. -/

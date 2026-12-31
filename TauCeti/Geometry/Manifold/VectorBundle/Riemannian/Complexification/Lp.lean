@@ -29,7 +29,9 @@ preserves measurability (`Bundle.ContMDiffRiemannianMetric.aestronglyMeasurableS
 For `p = 2` the Hermitian inner product of two real sections is their real inner product,
 `⟪ι u, ι v⟫_ℂ = ⟪u, v⟫_ℝ` (`Bundle.ContMDiffRiemannianMetric.inner_oneTmulLp`), and on a compact
 manifold `ι` sends the class of a smooth section `s` to the class of the smooth section `1 ⊗ s`
-(`Bundle.ContMDiffRiemannianMetric.oneTmulLp_toLp`).
+(`Bundle.ContMDiffRiemannianMetric.oneTmulLp_toLp`). Conversely, a smooth section `v` of `ℂ ⊗ E`
+whose class is `ι f` for a real `f` has `f` as the class of its real part
+(`Bundle.ContMDiffRiemannianMetric.toLp_realPartLinearMap_eq_of_toLp_eq_oneTmulLp`).
 
 This is how a real operator on the `L²` sections of `E`, such as an operator built from real
 differential forms, is compared with a complex-linear operator on the `L²` sections of `ℂ ⊗ E`,
@@ -44,8 +46,12 @@ such as the realization of the complexification of a real elliptic operator.
 
 * `Bundle.ContMDiffRiemannianMetric.coeFn_oneTmulLp`: `(ι u)(x) = 1 ⊗ u(x)` almost everywhere.
 * `Bundle.ContMDiffRiemannianMetric.inner_oneTmulLp`: `⟪ι u, ι v⟫_ℂ = ⟪u, v⟫_ℝ`.
+* `Bundle.ContMDiffRiemannianMetric.oneTmulLp_eq_I_smul_oneTmulLp_iff`: `ι u = i ι v` only for
+  `u = v = 0`.
 * `Bundle.ContMDiffRiemannianMetric.oneTmulLp_toLp`: `ι` sends the class of a smooth section `s`
   to the class of `1 ⊗ s`.
+* `Bundle.ContMDiffRiemannianMetric.toLp_realPartLinearMap_eq_of_toLp_eq_oneTmulLp`: a smooth
+  section of `ℂ ⊗ E` whose class is `ι f` has `f` as the class of its real part.
 -/
 
 public noncomputable section
@@ -194,6 +200,30 @@ theorem inner_oneTmulLp
   simp only [map_one, one_mul, WithFiberMetric.toWithFiberMetric_symm_apply,
     ContMDiffRiemannianMetric.toContinuousRiemannianMetric_inner]
 
+/-- **Real and imaginary sections meet only in `0`.** The complex sections `1 ⊗ u` and `i (1 ⊗ v)`
+of `ℂ ⊗ E`, for real `L²` sections `u` and `v`, agree only when `u` and `v` vanish: `1 ⊗ u` is
+orthogonal to `i (1 ⊗ v)` for the real part of the Hermitian inner product. -/
+theorem oneTmulLp_eq_I_smul_oneTmulLp_iff
+    {u v : LpSection ℝ F (WithFiberMetric g.toContinuousRiemannianMetric) 2 μ} :
+    letI := fun x ↦ g.complexificationNormedAddCommGroup x
+    letI := fun x ↦ g.complexificationInnerProductSpace x
+    letI := g.continuousFiberNorm_complexification
+    g.oneTmulLp μ 2 u = Complex.I • g.oneTmulLp μ 2 v ↔ u = 0 ∧ v = 0 := by
+  let := fun x ↦ g.complexificationNormedAddCommGroup x
+  let := fun x ↦ g.complexificationInnerProductSpace x
+  let := g.continuousFiberNorm_complexification
+  refine ⟨fun h ↦ ?_, fun ⟨hu, hv⟩ ↦ by simp [hu, hv]⟩
+  -- The real part of `⟪1 ⊗ u, 1 ⊗ u⟫ = ⟪1 ⊗ u, i (1 ⊗ v)⟫ = i ⟪u, v⟫` is `‖u‖² = 0`.
+  have hre := congrArg (fun w ↦ RCLike.re ⟪g.oneTmulLp μ 2 u, w⟫_ℂ) h
+  simp only [inner_smul_right, inner_oneTmulLp, RCLike.re_to_complex, Complex.mul_re,
+    Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, one_mul,
+    sub_zero] at hre
+  have hu : u = 0 := inner_self_eq_zero.1 hre
+  subst hu
+  rw [map_zero, eq_comm, smul_eq_zero] at h
+  exact ⟨rfl,
+    (map_eq_zero_iff _ (g.oneTmulLp μ 2).injective).1 (h.resolve_left Complex.I_ne_zero)⟩
+
 /-- **Smooth sections.** On a compact manifold, the inclusion sends the class of a smooth section
 `s` of `E` to the class of the smooth section `1 ⊗ s` of the complexification. -/
 @[simp]
@@ -225,5 +255,39 @@ theorem oneTmulLp_toLp [T2Space B] [CompactSpace B] [BorelSpace B] [IsFiniteMeas
     with x h₁ h₂ h₃
   rw [h₁, h₂, h₃, ContMDiffSection.oneTmulLinearMap_apply,
     ContinuousLinearEquiv.symm_apply_apply]
+
+open ContMDiffSection in
+/-- **Real classes of smooth complex sections are classes of their real parts.** On a compact
+manifold, if the class in `L²(ℂ ⊗ E, μ)` of a smooth section `v` of the complexification is
+`1 ⊗ f` for a real section `f ∈ L²(E, μ)`, then `f` is the class of the real part of `v`. -/
+theorem toLp_realPartLinearMap_eq_of_toLp_eq_oneTmulLp [T2Space B] [CompactSpace B]
+    [BorelSpace B] [IsFiniteMeasure μ] {v : Cₛ^∞⟮IB; Complexification F, fun x ↦ ℂ ⊗[ℝ] E x⟯}
+    {f : LpSection ℝ F (WithFiberMetric g.toContinuousRiemannianMetric) 2 μ} :
+    letI := fun x ↦ g.complexificationNormedAddCommGroup x
+    letI := fun x ↦ g.complexificationInnerProductSpace x
+    letI := g.continuousFiberNorm_complexification
+    letI : NormedSpace ℝ (Complexification F) := NormedSpace.complexToReal
+    letI (x : B) : Module ℝ (ℂ ⊗[ℝ] E x) :=
+      (NormedSpace.complexToReal : NormedSpace ℝ (ℂ ⊗[ℝ] E x)).toModule
+    haveI : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] E x) :=
+      instVectorBundleRealComplexification F E
+    ContMDiffSection.toLp 2 μ v = g.oneTmulLp μ 2 f →
+      WithFiberMetric.toLp μ 2 g.toContinuousRiemannianMetric
+        (realPartLinearMap IB F ∞ E v) = f := by
+  let := fun x ↦ g.complexificationNormedAddCommGroup x
+  let := fun x ↦ g.complexificationInnerProductSpace x
+  let := g.continuousFiberNorm_complexification
+  let : NormedSpace ℝ (Complexification F) := NormedSpace.complexToReal
+  let (x : B) : Module ℝ (ℂ ⊗[ℝ] E x) :=
+    (NormedSpace.complexToReal : NormedSpace ℝ (ℂ ⊗[ℝ] E x)).toModule
+  have : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] E x) :=
+    instVectorBundleRealComplexification F E
+  intro h
+  -- Writing `v = 1 ⊗ u + i (1 ⊗ w)` for its real and imaginary parts, `1 ⊗ (f - u) = i (1 ⊗ w)`,
+  -- which forces `f = u` by `oneTmulLp_eq_I_smul_oneTmulLp_iff`.
+  rw [← oneTmulLinearMap_realPartLinearMap_add_ITmulLinearMap_imaginaryPartLinearMap v,
+    ← I_smul_oneTmulLinearMap, map_add, map_smul, ← g.oneTmulLp_toLp, ← g.oneTmulLp_toLp,
+    ← eq_sub_iff_add_eq', ← map_sub] at h
+  exact (sub_eq_zero.1 (g.oneTmulLp_eq_I_smul_oneTmulLp_iff.1 h.symm).1).symm
 
 end Bundle.ContMDiffRiemannianMetric

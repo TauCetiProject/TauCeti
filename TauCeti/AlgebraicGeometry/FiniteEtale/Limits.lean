@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Colimits
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.UniversallyOpen
+import TauCeti.CategoryTheory.Extensive
 import TauCeti.CategoryTheory.Limits.MorphismProperty
 public import Mathlib.AlgebraicGeometry.LimitsOver
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatMono
@@ -40,10 +42,14 @@ the remaining half of (G2), are not treated here.
   monomorphism of finite étale schemes is an open and closed immersion.
 * `TauCeti.FiniteEtaleScheme.clopenSubscheme`: an open and closed subscheme of a finite étale
   `S`-scheme, as a finite étale `S`-scheme, with its inclusion `clopenSubschemeι`.
+* `TauCeti.FiniteEtaleScheme.nonempty_isColimit_binaryCofanMk_of_isCompl_range`: monomorphisms with
+  complementary images exhibit their target as a coproduct.
 * `TauCeti.FiniteEtaleScheme.exists_isColimit_binaryCofanMk_of_mono`: every monomorphism of
   finite étale schemes is the first inclusion of a binary coproduct.
 * `TauCeti.FiniteEtaleScheme.epi_iff_surjective`: a morphism of finite étale schemes is an
   epimorphism if and only if its underlying morphism of schemes is surjective.
+* `TauCeti.FiniteEtaleScheme.surjective_hom`: a nonempty finite étale scheme over a connected base
+  is surjective.
 * The category `FiniteEtaleScheme S` is balanced: a morphism that is both a monomorphism and an
   epimorphism is an isomorphism.
 * The category `FiniteEtaleScheme S` is finitary extensive: finite coproducts are disjoint and
@@ -62,7 +68,7 @@ conversely the image of an epimorphism is a direct summand whose complement must
 ## References
 
 * H. W. Lenstra, *Galois theory for schemes*, Definition 3.1 and Section 5.
-* The Stacks Project, Section 58.5 (tag 0BL8), *Finite étale covers of schemes*.
+* The Stacks Project, Section 58.5 (tag 0BL6), *Finite étale morphisms*.
 -/
 
 public section
@@ -154,6 +160,15 @@ instance : FinitaryExtensive (FiniteEtaleScheme S) :=
 
 variable {X Y : FiniteEtaleScheme S}
 
+/-- The scheme underlying a product of finite étale schemes over `S` is their fibre product over
+`S`. -/
+theorem isPullback_of_binaryFan_isLimit {c : BinaryFan X Y} (hc : IsLimit c) :
+    IsPullback c.fst.hom.left c.snd.hom.left X.obj.hom Y.obj.hom :=
+  -- The projections of the image of `c` in `Over S` are `c.fst.hom` and `c.snd.hom` by definition.
+  Over.isPullback_of_binaryFan_isLimit _
+    (mapIsLimitOfPreservesOfIsLimit (finiteEtaleSchemeProperty S).ι _ _
+      (hc.ofIsoLimit (isoBinaryFanMk c)))
+
 /-- The underlying morphism of schemes of a monomorphism of finite étale schemes is a
 monomorphism. -/
 instance mono_hom_left (i : X ⟶ Y) [Mono i] : Mono i.hom.left := by
@@ -203,6 +218,37 @@ theorem range_clopenSubschemeι_hom_left (U : Y.obj.left.Opens)
     Set.range (clopenSubschemeι U hU).hom.left = U :=
   Scheme.Opens.range_ι U
 
+/-- A morphism of finite étale `S`-schemes whose image lies in an open and closed subset `U` of the
+target factors through the open and closed subscheme `U`. -/
+noncomputable def clopenSubschemeLift (U : Y.obj.left.Opens) (hU : IsClosed (U : Set Y.obj.left))
+    (g : X ⟶ Y) (hg : Set.range g.hom.left ⊆ U) : X ⟶ clopenSubscheme U hU :=
+  have hg' : Set.range g.hom.left ⊆ Set.range (clopenSubschemeι U hU).hom.left :=
+    hg.trans (range_clopenSubschemeι_hom_left U hU).ge
+  ObjectProperty.homMk (Over.homMk (IsOpenImmersion.lift _ g.hom.left hg') (by
+    rw [← Over.w (clopenSubschemeι U hU).hom, IsOpenImmersion.lift_fac_assoc, Over.w g.hom]))
+
+/-- The factorization through an open and closed subscheme composes with the inclusion to the given
+morphism. -/
+@[reassoc (attr := simp)]
+theorem clopenSubschemeLift_ι (U : Y.obj.left.Opens) (hU : IsClosed (U : Set Y.obj.left))
+    (g : X ⟶ Y) (hg : Set.range g.hom.left ⊆ U) :
+    clopenSubschemeLift U hU g hg ≫ clopenSubschemeι U hU = g :=
+  ObjectProperty.hom_ext _ (Over.OverMorphism.ext (IsOpenImmersion.lift_fac _ _ _))
+
+/-- Two monomorphisms of finite étale schemes over `S` to `Y` whose images are complementary exhibit
+`Y` as a coproduct. -/
+theorem nonempty_isColimit_binaryCofanMk_of_isCompl_range {Z : FiniteEtaleScheme S} (i : X ⟶ Y)
+    (u : Z ⟶ Y) [Mono i] [Mono u]
+    (h : IsCompl (Set.range i.hom.left) (Set.range u.hom.left)) :
+    Nonempty (IsColimit (BinaryCofan.mk i u)) := by
+  have h' : IsCompl i.hom.left.opensRange u.hom.left.opensRange := by
+    rw [isCompl_iff, disjoint_iff, codisjoint_iff] at h ⊢
+    exact ⟨SetLike.coe_injective (by simpa using h.1), SetLike.coe_injective (by simpa using h.2)⟩
+  obtain ⟨hc⟩ := nonempty_isColimit_binaryCofanMk_of_isCompl i.hom.left u.hom.left h'
+  -- The functor to schemes sends `i` and `u` to `i.hom.left` and `u.hom.left` by definition.
+  exact ⟨isColimitOfReflects ((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S)
+    ((isColimitMapCoconeBinaryCofanEquiv _ _ _).symm hc)⟩
+
 /-- Every monomorphism `i : X ⟶ Y` of finite étale schemes over `S` is the inclusion of a direct
 summand: there is a finite étale `Z` over `S` with a morphism `u : Z ⟶ Y` exhibiting `Y` as the
 coproduct of `X` and `Z`. Here `Z` is the open complement of the image of `i`. -/
@@ -211,17 +257,10 @@ theorem exists_isColimit_binaryCofanMk_of_mono (i : X ⟶ Y) [Mono i] :
   let U : Y.obj.left.Opens :=
     ⟨(Set.range i.hom.left)ᶜ, i.hom.left.isClosedMap.isClosed_range.isOpen_compl⟩
   have hU : IsClosed (U : Set Y.obj.left) := i.hom.left.isOpenEmbedding.isOpen_range.isClosed_compl
-  have hU' : IsCompl i.hom.left.opensRange U.ι.opensRange := by
-    rw [Scheme.Opens.opensRange_ι]
-    constructor
-    · rw [disjoint_iff, ← SetLike.coe_set_eq]
-      simp [U]
-    · rw [codisjoint_iff, ← SetLike.coe_set_eq]
-      simp [U]
-  obtain ⟨h⟩ := nonempty_isColimit_binaryCofanMk_of_isCompl i.hom.left U.ι hU'
-  exact ⟨clopenSubscheme U hU, clopenSubschemeι U hU,
-    ⟨isColimitOfReflects ((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S)
-      ((isColimitMapCoconeBinaryCofanEquiv _ _ _).symm h)⟩⟩
+  refine ⟨clopenSubscheme U hU, clopenSubschemeι U hU,
+    nonempty_isColimit_binaryCofanMk_of_isCompl_range i _ ?_⟩
+  rw [range_clopenSubschemeι_hom_left]
+  exact isCompl_compl
 
 /-- A morphism of finite étale schemes whose underlying morphism of schemes is surjective is an
 epimorphism. -/
@@ -233,33 +272,15 @@ theorem epi_of_surjective (g : X ⟶ Y) [Surjective g.hom.left] : Epi g := by
 /-- The underlying morphism of schemes of an epimorphism of finite étale schemes is
 surjective. -/
 instance surjective_hom_left (g : X ⟶ Y) [Epi g] : Surjective g.hom.left := by
-  -- The image `W` of `g` is open and closed, hence a direct summand `Y = W ⨿ Z`. As `g` factors
-  -- through `W`, the two inclusions `Y ⟶ Y ⨿ Y` agree on `Z`, so `Z` is initial by disjointness
-  -- of coproducts, and `W` is all of `Y`.
+  -- The image `W` of `g` is open and closed, hence a direct summand. As `g` factors through `W`,
+  -- its inclusion is an epimorphism, hence an isomorphism by disjointness of coproducts.
   let W : Y.obj.left.Opens := ⟨_, g.hom.left.isOpenMap.isOpen_range⟩
   let W' := clopenSubscheme W g.hom.left.isClosedMap.isClosed_range
   let w : W' ⟶ Y := clopenSubschemeι W g.hom.left.isClosedMap.isClosed_range
   obtain ⟨Z, u, ⟨hc⟩⟩ := exists_isColimit_binaryCofanMk_of_mono w
-  -- The factorization `g = g' ≫ w`.
-  let g' : X ⟶ W' := ObjectProperty.homMk (Over.homMk
-    (IsOpenImmersion.lift w.hom.left g.hom.left (by rw [range_clopenSubschemeι_hom_left]; rfl))
-    (by rw [← Over.w w.hom, IsOpenImmersion.lift_fac_assoc, Over.w g.hom]))
-  have hg : g' ≫ w = g :=
-    ObjectProperty.hom_ext _ (Over.OverMorphism.ext (IsOpenImmersion.lift_fac _ _ _))
-  have hw : w ≫ hc.desc (BinaryCofan.mk (w ≫ coprod.inl) (u ≫ coprod.inr)) = w ≫ coprod.inl :=
-    hc.fac _ ⟨.left⟩
-  have hu : u ≫ coprod.inl = u ≫ coprod.inr := by
-    have : (coprod.inl : Y ⟶ Y ⨿ Y) =
-        hc.desc (BinaryCofan.mk (w ≫ coprod.inl) (u ≫ coprod.inr)) := by
-      rw [← cancel_epi g, ← hg, Category.assoc, Category.assoc, hw]
-    rw [this]
-    exact hc.fac _ ⟨.right⟩
-  -- `u` factors through the initial pullback of the two coproduct inclusions.
-  obtain ⟨t, -, -⟩ :=
-    (FinitaryExtensive.isPullback_initial_to_binaryCofan (coprodIsCoprod Y Y)).exists_lift u u hu
-  have : IsIso t := initialIsInitial.isIso_to t
-  have : IsIso w :=
-    (BinaryCofan.isColimit_iff_isIso_inl (initialIsInitial.ofIso (asIso t).symm) _).mp ⟨hc⟩
+  have : Epi (BinaryCofan.mk w u).inl :=
+    epi_of_epi_fac (clopenSubschemeLift_ι W _ g subset_rfl)
+  have : IsIso w := FinitaryExtensive.isIso_inl_of_epi hc
   have : IsIso W.ι :=
     inferInstanceAs (IsIso (((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S).map w))
   refine ⟨fun y ↦ ?_⟩
@@ -280,6 +301,12 @@ instance : Balanced (FiniteEtaleScheme S) where
     have : IsIso (((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S).map f) :=
       (isIso_iff_isOpenImmersion_and_surjective f.hom.left).mpr ⟨inferInstance, inferInstance⟩
     exact isIso_of_reflects_iso f ((finiteEtaleSchemeProperty S).ι ⋙ Over.forget S)
+
+/-- **A nonempty finite étale scheme over a connected base is surjective**: its image is open and
+closed. -/
+theorem surjective_hom [PreconnectedSpace S] (X : FiniteEtaleScheme S) [Nonempty X.obj.left] :
+    Surjective X.obj.hom :=
+  X.obj.hom.surjective_of_universallyOpen_of_universallyClosed
 
 section TrivialCover
 

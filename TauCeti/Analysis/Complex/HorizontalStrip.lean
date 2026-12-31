@@ -5,9 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Convex.Basic
+public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import Mathlib.Algebra.Order.Round
 import Mathlib.Analysis.Complex.Convex
+import TauCeti.Analysis.Complex.ReProdIm
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Polar
 import TauCeti.Topology.Frontier
 
 /-!
@@ -18,7 +24,15 @@ onto the strips whose endpoints undergo the corresponding real affine map. These
 maps rescale logarithmic strip coordinates to arbitrary boundary heights.
 
 The symmetric strip `|Im z| < a` is open and convex (`TauCeti.isOpen_setOf_abs_im_lt`,
-`TauCeti.convex_setOf_abs_im_lt`), hence preconnected.
+`TauCeti.convex_setOf_abs_im_lt`), hence preconnected. More generally `|r Im z + c| < a` defines a
+convex set for all real `r` and `c` (`TauCeti.convex_setOf_abs_mul_im_add_lt`).
+
+For `0 < Im τ`, every point has a translate by an integer multiple of `τ` in the closed strip
+`|Im z| ≤ Im τ / 2` (`Complex.exists_abs_im_sub_intCast_mul_le`).
+
+On the closed strip `|Im w| ≤ π` the exponential satisfies `|arg (exp w)| = |Im w|`
+(`Complex.abs_arg_exp_of_abs_im_le`), so it maps horizontal strips about the real axis onto sectors
+without their vertex, and pairs of lines onto pairs of rays (`TauCeti.image_exp_setOf_abs_im`).
 
 A map recovered up to integer multiples of `i`, such as an exponential end lift of a
 cylindrical end, is injective on every set whose imaginary parts vary by less than one, such as a
@@ -31,10 +45,30 @@ right of `R` with the complement of the closed strip.
 If, as `s → ±∞`, the maps `t ↦ u (s + i t)` on the strip `ℝ × [0, 1]` converge jointly in `s` and
 `t ∈ [0, 1]` to limits lying in an open set `U`, as the ends of finite-energy Floer strips converge
 to chords, then `u` maps the ends `|ℜ z| ≥ T` into `U` for some `T`
-(`TauCeti.exists_forall_mem_of_tendsto_strip_ends`), by compactness of `[0, 1]`.
+(`TauCeti.exists_forall_mem_of_tendsto_strip_ends`), by compactness of `[0, 1]`. For a map `u`
+periodic under `z ↦ z + i`, a cylinder, whose ends converge in this way to loops in a set `V`, this
+says that `u z` tends to `V` as `|ℜ z| → ∞`
+(`Function.Periodic.tendsto_nhdsSet_of_tendsto_strip_ends`).
 -/
 
 public section
+
+namespace Complex
+
+/-- For `0 < Im τ`, subtracting a suitable integer multiple of `τ` moves any point into the
+closed strip `|Im z| ≤ Im τ / 2`. -/
+theorem exists_abs_im_sub_intCast_mul_le {τ : ℂ} (hτ : 0 < τ.im) (t : ℂ) :
+    ∃ j : ℤ, |(t - j * τ).im| ≤ 1 / 2 * τ.im := by
+  refine ⟨round (t.im / τ.im), ?_⟩
+  have h := abs_sub_round (t.im / τ.im)
+  have he : (t - (round (t.im / τ.im) : ℂ) * τ).im =
+      τ.im * (t.im / τ.im - round (t.im / τ.im)) := by
+    simp only [sub_im, mul_im, intCast_re, intCast_im, zero_mul, add_zero]
+    field_simp
+  rw [he, abs_mul, abs_of_pos hτ]
+  nlinarith
+
+end Complex
 
 namespace TauCeti
 
@@ -52,11 +86,41 @@ theorem bijOn_ofReal_mul_add_horizontalStrip {s : ℝ} (hs : 0 < s) (c : ℂ) (l
 theorem isOpen_setOf_abs_im_lt (a : ℝ) : IsOpen {z : ℂ | |z.im| < a} :=
   isOpen_lt (continuous_abs.comp continuous_im) continuous_const
 
+/-- The set `|r Im z + c| < a` is convex: a horizontal strip for `r ≠ 0`, and empty or the whole
+plane for `r = 0`. -/
+theorem convex_setOf_abs_mul_im_add_lt {r c a : ℝ} : Convex ℝ {z : ℂ | |r * z.im + c| < a} := by
+  have hS : {z : ℂ | |r * z.im + c| < a} = (r • imLm) ⁻¹' Ioo (-a - c) (a - c) := by
+    ext z
+    simp [abs_lt, sub_lt_iff_lt_add, lt_sub_iff_add_lt]
+  exact hS ▸ (convex_Ioo _ _).linear_preimage _
+
 /-- The horizontal strip `|Im z| < a` is convex. -/
 theorem convex_setOf_abs_im_lt (a : ℝ) : Convex ℝ {z : ℂ | |z.im| < a} := by
-  have hS : {z : ℂ | |z.im| < a} = {z | -a < z.im} ∩ {z | z.im < a} := by
-    ext; simp [abs_lt]
-  exact hS ▸ (convex_halfSpace_im_gt _).inter (convex_halfSpace_im_lt _)
+  simpa using convex_setOf_abs_mul_im_add_lt (r := 1) (c := 0) (a := a)
+
+section Exponential
+
+open scoped Real
+
+/-- On the closed strip `|Im w| ≤ π`, the argument of `exp w` has absolute value `|Im w|`. -/
+theorem _root_.Complex.abs_arg_exp_of_abs_im_le {w : ℂ} (hw : |w.im| ≤ π) :
+    |arg (exp w)| = |w.im| := by
+  simpa only [norm_exp_mul_exp_im_mul_I] using
+    abs_arg_ofReal_mul_exp_mul_I (norm_pos_iff.2 (exp_ne_zero w)) hw
+
+/-- For a set `t` of real numbers at most `π`, the exponential maps `{w | |Im w| ∈ t}` onto
+`{z ≠ 0 | |arg z| ∈ t}`. For `t = [0, b)` and `t = {b}` these are a horizontal strip and its two
+boundary lines, mapped onto a sector without its vertex and its two boundary rays. -/
+theorem image_exp_setOf_abs_im {t : Set ℝ} (ht : t ⊆ Iic π) :
+    exp '' {w | |w.im| ∈ t} = {z | z ≠ 0 ∧ |arg z| ∈ t} := by
+  ext z
+  constructor
+  · rintro ⟨w, hw, rfl⟩
+    exact ⟨exp_ne_zero w, by rwa [abs_arg_exp_of_abs_im_le (ht hw)]⟩
+  · rintro ⟨hz₀, hz⟩
+    exact ⟨log z, by rwa [mem_ofPred_eq, log_im], exp_log hz₀⟩
+
+end Exponential
 
 section StripEnds
 
@@ -95,6 +159,28 @@ theorem exists_forall_mem_of_tendsto_strip_ends {X : Type*} [TopologicalSpace X]
   rcases le_abs'.1 hz with h | h
   · exact ha z.re (by linarith [le_max_left (-a) b]) z.im ⟨hz₀, hz₁⟩
   · exact hb z.re ((le_max_right _ _).trans h) z.im ⟨hz₀, hz₁⟩
+
+/-- **The ends of a cylinder converging to loops in a set.** Let `u` be a map from the plane to a
+topological space, periodic under `z ↦ z + i`, and suppose that as `s → -∞` and as `s → +∞` the
+loops `t ↦ u (s + i t)` converge to `x` and to `y`, jointly in `s` and `t ∈ [0, 1]`. If the loops
+`x` and `y` lie in `V`, then `u z` tends to `V` as `|ℜ z| → ∞`: every neighbourhood of `V` contains
+the image of the two ends `|ℜ z| ≥ T` for some `T`. -/
+theorem _root_.Function.Periodic.tendsto_nhdsSet_of_tendsto_strip_ends {X : Type*}
+    [TopologicalSpace X] {u : ℂ → X} (hper : Function.Periodic u I) {x y : ℝ → X} {V : Set X}
+    (hx : ∀ t ∈ Icc (0 : ℝ) 1, x t ∈ V) (hy : ∀ t ∈ Icc (0 : ℝ) 1, y t ∈ V)
+    (hux : ∀ t ∈ Icc (0 : ℝ) 1,
+      Tendsto (fun p : ℝ × ℝ ↦ u (p.1 + p.2 * I)) (atBot ×ˢ 𝓝[Icc 0 1] t) (𝓝 (x t)))
+    (huy : ∀ t ∈ Icc (0 : ℝ) 1,
+      Tendsto (fun p : ℝ × ℝ ↦ u (p.1 + p.2 * I)) (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 (y t))) :
+    Tendsto u (comap (fun z : ℂ ↦ |z.re|) atTop) (𝓝ˢ V) := by
+  intro s hs
+  obtain ⟨U, hU, hVU, hUs⟩ := mem_nhdsSet_iff_exists.1 hs
+  obtain ⟨T, hT⟩ := exists_forall_mem_of_tendsto_strip_ends hU (fun t ht ↦ hVU (hx t ht))
+    (fun t ht ↦ hVU (hy t ht)) hux huy
+  refine mem_comap.2 ⟨Ici T, Ici_mem_atTop T, fun z hz ↦ hUs ?_⟩
+  -- By periodicity, `u` takes the value `u z` at a point of the strip with the same real part.
+  obtain ⟨w, hre, him, hw⟩ := hper.exists_re_eq_and_im_mem_Ico_and_apply_eq z
+  exact hw ▸ hT w (hre ▸ hz) him.1 him.2.le
 
 end StripEnds
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.PEquiv
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.ExteriorPower.Basis
@@ -45,6 +46,7 @@ finite free module `F`, `LinearMap.det φ` multiplies `⋀[R]^r F` into
   column index types.
 * `Matrix.higherAdjugate`: the `r`-th higher adjugate of a square matrix `A` on a finite linearly
   ordered index type.
+* `Matrix.compoundMonoidHom`: `A ↦ A.compound r` as a monoid homomorphism of square matrices.
 * `Matrix.exteriorSquareFinThree`: the exterior square of a `3 × 3` matrix in the basis
   `x₁₂, x₁₃, x₂₃`, the second compound matrix with its index sets listed by
   `Matrix.exteriorSquareIndexFinThree`, as a monoid morphism.
@@ -159,6 +161,11 @@ theorem compound_map {R' : Type*} [CommRing R'] (φ : R →+* R') (A : Matrix ι
   rw [compound_apply, conjTranspose_apply, compound_apply, ← det_conjTranspose,
     conjTranspose_submatrix]
 
+/-- The compound matrices of a Hermitian matrix are Hermitian. -/
+theorem IsHermitian.compound [StarRing R] {A : Matrix ι ι R} (hA : A.IsHermitian) (r : ℕ) :
+    (A.compound r).IsHermitian := by
+  rw [IsHermitian, ← compound_conjTranspose, hA.eq]
+
 /-- Submatrices along order embeddings commute with `Matrix.compound`. -/
 @[simp]
 theorem compound_submatrix_orderEmbedding {ι' κ' : Type*} [LinearOrder ι'] [LinearOrder κ']
@@ -255,6 +262,22 @@ theorem compound_pow [Fintype ι] (A : Matrix ι ι R) (r k : ℕ) :
   induction k with
   | zero => simp
   | succ k ih => rw [pow_succ, compound_mul, ih, pow_succ]
+
+variable (R ι) in
+/-- **The `r`-th compound matrix as a multiplicative map** of square matrices. By Cauchy–Binet
+(`Matrix.compound_mul`) it is a monoid homomorphism; it is the matrix form of the `r`-th exterior
+power `A ↦ ⋀^r A` (`Matrix.toMatrix_exteriorPower_map_toLin'`), so composing a matrix
+representation with it gives the `r`-th exterior power of that representation. -/
+noncomputable def compoundMonoidHom [Fintype ι] (r : ℕ) :
+    Matrix ι ι R →* Matrix (Set.powersetCard ι r) (Set.powersetCard ι r) R where
+  toFun A := A.compound r
+  map_one' := compound_one r
+  map_mul' A B := compound_mul A B r
+
+@[simp]
+theorem compoundMonoidHom_apply [Fintype ι] (r : ℕ) (A : Matrix ι ι R) :
+    compoundMonoidHom R ι r A = A.compound r :=
+  (rfl)
 
 /-- Every entry of the `0`-th compound matrix is `1`. -/
 theorem compound_zero_right_apply (A : Matrix ι κ R)

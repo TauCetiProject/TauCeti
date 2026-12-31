@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MurnaghanNakayama
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Pieri
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Skew.Basic
 public import TauCeti.Combinatorics.Young.StandardTableau.Corner.Skew
+import TauCeti.Combinatorics.Young.Covers
 
 /-!
 # Skew Schur functions
@@ -38,7 +39,10 @@ that `λ/ν` is a rim hook of `r` cells.
 Skewing by `h_1 = p_1` removes one corner of the outer diagram: `h_1^⊥ s_(λ/μ) = ∑_c s_((λ - c)/μ)`.
 The largest label of a standard tableau of shape `λ/μ` sits at a corner of `λ` as well, and
 deleting it is the corner recursion for standard skew tableaux. Comparing the two recursions,
-`⟨s_(λ/μ), h_1ⁿ⟩` with `n = |λ| - |μ|` is the number of standard tableaux of shape `λ/μ`.
+`⟨s_(λ/μ), h_1ⁿ⟩` with `n = |λ| - |μ|` is the number of standard tableaux of shape `λ/μ`. For
+diagrams `μ` and `ν` of the same size, `⟨h_1^⊥ s_μ, h_1^⊥ s_ν⟩` counts the diagrams obtained by
+erasing a corner from each of `μ` and `ν`: it is the number of corners of `μ` when `μ = ν`, and
+otherwise `1` or `0`, according to whether `μ ⊓ ν` has one cell fewer than `μ`.
 
 The skew Schur function `s_(λ/μ)` is the generating function of the semistandard tableaux of the
 skew shape `λ/μ`: its specialization to `d` variables is the skew Schur polynomial
@@ -64,7 +68,9 @@ coefficients of the coproduct of a Schur function in the Schur basis:
 
 ## Main results
 
-* `TauCeti.SymmetricFunction.hallInner_skewSchur`: `⟨s_(λ/μ), f⟩ = ⟨s_λ, s_μ f⟩`.
+* `TauCeti.SymmetricFunction.hallInner_skewSchur`: `⟨s_(λ/μ), f⟩ = ⟨s_λ, s_μ f⟩`;
+  `Nat.Partition.stableSchurBasis_repr_of_stableSchur_mul_apply`: the Schur coordinate of `s_ν f`
+  at `s_λ` is `⟨f, s_(λ/ν)⟩`.
 * `TauCeti.SymmetricFunction.skewSchur_eq_sum`,
   `TauCeti.SymmetricFunction.skewSchur_eq_sum_natCard_lrTableau`: for `n + |μ| = |λ|`,
   `s_(λ/μ) = ∑_ν ⟨s_λ, s_μ s_ν⟩ s_ν = ∑_ν c^λ_(μν) s_ν` over the partitions `ν` of `n`.
@@ -92,6 +98,9 @@ coefficients of the coproduct of a Schur function in the Schur basis:
   `h_1^⊥ s_λ = ∑_c s_(λ - c)` over the corners `c` of `λ`.
 * `TauCeti.SymmetricFunction.skew_of_stableHsymm_one_apply_skewSchur`:
   `h_1^⊥ s_(λ/μ) = ∑_c s_((λ - c)/μ)` over the corners `c` of `λ`.
+* `YoungDiagram.hallInner_skew_of_stableHsymm_one_self`,
+  `TauCeti.SymmetricFunction.hallInner_skew_of_stableHsymm_one_of_ne`: the pairings
+  `⟨h_1^⊥ s_μ, h_1^⊥ s_ν⟩` for diagrams `μ` and `ν` of the same size.
 * `TauCeti.SymmetricFunction.hallInner_skewSchur_of_stableHsymm_one_pow`: `⟨s_(λ/μ), h_1ⁿ⟩` is the
   number of standard tableaux of shape `λ/μ`.
 * `TauCeti.SymmetricFunction.skew_of_stableHsymm_apply_of_stableSchur_shapePartition`: the adjoint
@@ -102,6 +111,8 @@ coefficients of the coproduct of a Schur function in the Schur basis:
   variables is the skew Schur polynomial.
 * `TauCeti.SymmetricFunction.comul_of_stableSchur_shapePartition`: **the coproduct formula**
   `Δ s_λ = ∑_(μ ≤ λ) s_μ ⊗ s_(λ/μ)`.
+* `TauCeti.SymmetricFunction.comul_of_stableSchur`: the coproduct formula with
+  Littlewood–Richardson coefficients, `Δ s_λ = ∑_(μ, ν) c^λ_(μν) s_μ ⊗ s_ν`.
 
 ## References
 
@@ -156,6 +167,15 @@ theorem hallInner_skewSchur (inner outer : YoungDiagram) (f : SymmetricFunction 
       hallInner R (of _ outer.card (stableSchur R (shapePartition outer)))
         (of _ inner.card (stableSchur R (shapePartition inner)) * f) :=
   hallInner_skew _ _ _
+
+/-- **The Schur coordinates of a product `s_ν f` are Hall pairings with skew Schur functions**: the
+coordinate of `s_ν f` at `s_λ` is `⟨f, s_(λ/ν)⟩`, for every symmetric function `f` and partitions
+`ν` and `λ` of any sizes. -/
+theorem _root_.Nat.Partition.stableSchurBasis_repr_of_stableSchur_mul_apply {m k : ℕ}
+    (ν : m.Partition) (f : SymmetricFunction R) (lam : k.Partition) :
+    (stableSchurBasis R k).repr ((of _ m (stableSchur R ν) * f : SymmetricFunction R) k) lam =
+      hallInner R f (skewSchur R (ofPartition ν) (ofPartition lam)) := by
+  rw [← hallInner_of_stableSchur_left, ← hallInner_skew, ← skewSchur_ofPartition, hallInner_comm]
 
 /-- **The Schur expansion of a skew Schur function**: if `n + |μ| = |λ|`, then
 `s_(λ/μ) = ∑_ν ⟨s_λ, s_μ s_ν⟩ s_ν`, the sum running over the partitions `ν` of `n`. -/
@@ -231,23 +251,16 @@ theorem skew_comp_mulLeft_eq_sum {inner₁ inner₂ : YoungDiagram} :
         LinearMap.mulLeft R (skewSchur R (ofPartition τ) inner₂) ∘ₗ
           skew R (skewSchur R (ofPartition τ) inner₁) := by
   have hskew (j : ℕ) (τ : j.Partition) (x : YoungDiagram) :
-      skew R (schurBasis R ⟨j, τ⟩) (of _ x.card (stableSchur R (shapePartition x))) =
+      skew R (of _ j (stableSchur R τ)) (of _ x.card (stableSchur R (shapePartition x))) =
         skewSchur R (ofPartition τ) x := by
-    rw [schurBasis_apply, skewSchur_def, of_stableSchur_shapePartition_ofPartition]
-  -- Only the partitions `τ` with `|τ| ≤ |λ|` have `s_τ^⊥ s_λ ≠ 0`.
-  let S : Finset (Σ n : ℕ, n.Partition) := (Finset.range (inner₁.card + 1)).sigma fun _ =>
-    Finset.univ
-  have hS : ∀ τ ∉ S, skew R (schurBasis R τ)
-      (of _ inner₁.card (stableSchur R (shapePartition inner₁))) = 0 := fun ⟨j, τ⟩ hτ => by
-    rw [hskew, skewSchur_eq_zero_of_card_lt]
-    simp only [S, Finset.mem_sigma, Finset.mem_range, Finset.mem_univ, and_true, not_lt] at hτ
-    rw [card_ofPartition]
-    omega
+    rw [skewSchur_def, of_stableSchur_shapePartition_ofPartition]
+  -- The coproduct `Δ s_λ`, as a sum over the partitions `τ` with `|τ| ≤ |λ|`
   rw [skew_comp_mulLeft
-    { index := S
-      left := schurBasis R
-      right := fun τ => skew R (schurBasis R τ) _
-      eq := (comul_eq_sum_tmul_skew hallInner_schurBasis _ hS).symm }, Finset.sum_sigma]
+    { index := (Finset.range (inner₁.card + 1)).sigma fun _ => Finset.univ
+      left := fun τ => of _ τ.1 (stableSchur R τ.2)
+      right := fun τ => skew R (of _ τ.1 (stableSchur R τ.2))
+        (of _ inner₁.card (stableSchur R (shapePartition inner₁)))
+      eq := by rw [comul_of_eq_sum_stableSchur_tmul_skew, Finset.sum_sigma] }, Finset.sum_sigma]
   simp only [hskew]
 
 /-- **Skewing by the empty diagram**: `s_(λ/∅) = s_λ`. -/
@@ -377,6 +390,59 @@ theorem skew_of_stableHsymm_one_apply_skewSchur (inner outer : YoungDiagram) :
   simp only [skewSchur_def]
   rw [hcomm, skew_of_stableHsymm_one_apply_of_stableSchur, map_sum]
 
+open scoped Classical in
+/-- The pairing of `h_1^⊥ s_μ` and `h_1^⊥ s_ν` counts the pairs of corners of `μ` and `ν` whose
+erasures leave the same diagram. -/
+private theorem hallInner_skew_stableHsymm_one_eq_sum (μ ν : YoungDiagram) :
+    hallInner R
+        (skew R (of _ 1 (stableHsymm R 1)) (of _ μ.card (stableSchur R (shapePartition μ))))
+        (skew R (of _ 1 (stableHsymm R 1)) (of _ ν.card (stableSchur R (shapePartition ν)))) =
+      ∑ c ∈ μ.corners, ∑ d ∈ ν.corners, if μ.erase c = ν.erase d then 1 else 0 := by
+  simp only [skew_of_stableHsymm_one_apply_of_stableSchur, map_sum, LinearMap.sum_apply,
+    hallInner_of_stableSchur_shapePartition]
+  exact Finset.sum_comm
+
+/-- **The square length of `h_1^⊥ s_μ` is the number of corners of `μ`**, as `h_1^⊥ s_μ` is the sum
+of the distinct Schur functions `s_(μ - c)` over the corners `c` of `μ`. -/
+theorem _root_.YoungDiagram.hallInner_skew_of_stableHsymm_one_self (μ : YoungDiagram) :
+    hallInner R
+        (skew R (of _ 1 (stableHsymm R 1)) (of _ μ.card (stableSchur R (shapePartition μ))))
+        (skew R (of _ 1 (stableHsymm R 1)) (of _ μ.card (stableSchur R (shapePartition μ)))) =
+      μ.corners.card := by
+  rw [hallInner_skew_stableHsymm_one_eq_sum, Finset.card_eq_sum_ones, Nat.cast_sum]
+  refine Finset.sum_congr rfl fun c hc => ?_
+  simp [erase_inj (mem_corners.mp hc).mem, hc]
+
+/-- **The pairing of `h_1^⊥ s_μ` and `h_1^⊥ s_ν`** for distinct diagrams `μ` and `ν` with the same
+number of cells: it is `1` if `μ ⊓ ν` has one cell fewer than `μ`, and `0` otherwise, as a diagram
+obtained both from `μ` and from `ν` by erasing a corner is `μ ⊓ ν`. -/
+theorem hallInner_skew_of_stableHsymm_one_of_ne {μ ν : YoungDiagram} (hne : μ ≠ ν)
+    (hcard : μ.card = ν.card) :
+    hallInner R
+        (skew R (of _ 1 (stableHsymm R 1)) (of _ μ.card (stableSchur R (shapePartition μ))))
+        (skew R (of _ 1 (stableHsymm R 1)) (of _ ν.card (stableSchur R (shapePartition ν)))) =
+      if (μ ⊓ ν).card + 1 = μ.card then 1 else 0 := by
+  classical
+  -- A diagram obtained by erasing a corner from each of `μ` and `ν` is covered by both.
+  have hinf {c d : ℕ × ℕ} (hc : c ∈ μ.corners) (hd : d ∈ ν.corners)
+      (h : μ.erase c = ν.erase d) : μ.erase c = μ ⊓ ν := by
+    have hcμ := (mem_corners.mp hc).erase_covBy
+    have hcν : μ.erase c ⋖ ν := h ▸ (mem_corners.mp hd).erase_covBy
+    exact (hcμ.wcovBy.inf_eq hcν.wcovBy hne).symm
+  rw [hallInner_skew_stableHsymm_one_eq_sum]
+  split_ifs with h
+  · obtain ⟨c, hc, hce⟩ := exists_isCorner_erase_eq_of_le inf_le_left h
+    obtain ⟨d, hd, hde⟩ := exists_isCorner_erase_eq_of_le inf_le_right (h.trans hcard)
+    rw [Finset.sum_eq_single_of_mem c (mem_corners.mpr hc) fun c' hc' hcc =>
+        Finset.sum_eq_zero fun d' hd' => ite_eq_right fun he => hcc
+          ((erase_inj hc.mem).mp (hce.trans (hinf hc' hd' he).symm)).symm,
+      Finset.sum_eq_single_of_mem d (mem_corners.mpr hd) fun d' _ hd' =>
+        ite_eq_right fun he => hd' ((erase_inj hd.mem).mp (hde.trans (hce.symm.trans he))).symm,
+      ite_eq_left (hce.trans hde.symm)]
+  · refine Finset.sum_eq_zero fun c hc => Finset.sum_eq_zero fun d hd =>
+      ite_eq_right fun he => h ?_
+    rw [← hinf hc hd he, (mem_corners.mp hc).card_erase]
+
 /-- **`⟨s_(λ/μ), h_1ⁿ⟩` counts the standard skew tableaux**: for `n = |λ| - |μ|` the pairing of the
 skew Schur function `s_(λ/μ)` with `h_1ⁿ` is the number of standard tableaux of shape `λ/μ`, both
 sides vanishing unless `μ ≤ λ`. -/
@@ -492,5 +558,22 @@ theorem comul_of_stableSchur_shapePartition (outer : YoungDiagram) :
     rw [schurBasis_apply, ← skewSchur_def]
     exact skewSchur_eq_zero_of_not_le fun hle =>
       hν (Finset.mem_image_of_mem _ ((Set.Finite.mem_toFinset _).mpr hle))
+
+variable (R) in
+/-- **The coproduct formula for Schur functions, with Littlewood–Richardson coefficients**: for a
+partition `λ` of `n`, `Δ s_λ = ∑_(μ, ν) c^λ_(μν) s_μ ⊗ s_ν`, the sum running over the pairs of
+partitions `μ` of `i` and `ν` of `j` with `i + j = n`, with the Littlewood–Richardson coefficient
+`c^λ_(μν) = Nat.card (LRTableau μ λ ν)`. -/
+theorem comul_of_stableSchur {n : ℕ} (κ : n.Partition) :
+    Coalgebra.comul (R := R) (of _ n (stableSchur R κ) : SymmetricFunction R) =
+      ∑ p ∈ Finset.antidiagonal n, ∑ μ : p.1.Partition, ∑ ν : p.2.Partition,
+        Nat.card (LRTableau (ofPartition μ) (ofPartition κ) (ofPartition ν)) •
+          (of _ p.1 (stableSchur R μ) ⊗ₜ[R] of _ p.2 (stableSchur R ν)) := by
+  rw [comul_of_eq_sum_stableSchur_tmul_skew, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  refine Finset.sum_congr rfl fun i hi => Finset.sum_congr rfl fun μ _ => ?_
+  have h : n - i + (ofPartition μ).card = (ofPartition κ).card := by
+    rw [card_ofPartition, card_ofPartition]
+    exact Nat.sub_add_cancel (Finset.mem_range_succ_iff.mp hi)
+  simp only [← skewSchur_ofPartition, skewSchur_eq_sum_natCard_lrTableau h, tmul_sum, tmul_smul]
 
 end TauCeti.SymmetricFunction

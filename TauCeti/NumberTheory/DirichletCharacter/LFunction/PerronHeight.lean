@@ -36,35 +36,36 @@ open Real
 
 namespace TauCeti
 
+/-- The Perron denominator `√v + ℓ` is bounded by the conductor scale `ℓ` times
+`v / (√v + ℓ) + 2`. -/
+theorem sqrt_add_le_mul_div_add_two {v ℓ : ℝ} (hv : 0 ≤ v) (hℓ : 1 ≤ ℓ) :
+    √v + ℓ ≤ ℓ * (v / (√v + ℓ) + 2) := by
+  have hdiv : 0 ≤ v / (√v + ℓ) := by positivity
+  have hs : √v - ℓ ≤ v / (√v + ℓ) := by
+    rw [le_div_iff₀ (by positivity)]
+    nlinarith [sq_sqrt hv, sq_nonneg ℓ]
+  nlinarith [mul_nonneg hdiv (sub_nonneg.mpr hℓ)]
+
 /-- The logarithmic prefactor at the original cutoff is bounded by the fourth power of the
 logarithmic conductor, times a polynomial in the exponent available for the saving. -/
 private theorem log_prefactor_le {u L : ℝ} (hu : 1 ≤ u) (hL : 0 ≤ L) :
     (u + L) ^ 2 ≤ 64 * u ^ 4 * (1 + L / (√L + u)) ^ 4 := by
   let r := L / (√L + u)
   have hr : 0 ≤ r := by dsimp [r]; positivity
-  have hs : √L ≤ u + 2 * r := by
-    by_cases h : √L ≤ u
-    · linarith
-    · have hm : (√L + u) * √L ≤ 2 * L := by
-        nlinarith [Real.sq_sqrt hL,
-          mul_nonneg (Real.sqrt_nonneg L) (sub_nonneg.mpr (le_of_not_ge h))]
-      have h' : √L ≤ 2 * r := by
-        dsimp [r]
-        rw [← mul_div_assoc, le_div_iff₀ (by positivity)]
-        simpa only [mul_comm] using hm
-      linarith
-  have hs' : √L ≤ 2 * (u * (1 + r)) := by
-    nlinarith [mul_nonneg (sub_nonneg.mpr hu) hr]
-  have hsq : L ≤ (2 * (u * (1 + r))) ^ 2 :=
-    (Real.sq_sqrt hL) ▸ pow_le_pow_left₀ (Real.sqrt_nonneg _) hs' 2
-  have hu' : u ≤ (2 * (u * (1 + r))) ^ 2 := by
-    refine (le_self_pow₀ hu (by decide : 2 ≠ 0)).trans (pow_le_pow_left₀ (by linarith) ?_ 2)
+  have hscale : √L + u ≤ 2 * (u * (1 + r)) := by
+    have h : √L + u ≤ u * (r + 2) := sqrt_add_le_mul_div_add_two hL hu
     nlinarith [mul_nonneg (show 0 ≤ u by linarith) hr]
-  have hlog : u + L ≤ 2 * (2 * (u * (1 + r))) ^ 2 := by linarith
+  have hsq : u + L ≤ (√L + u) ^ 2 := by
+    nlinarith [sq_sqrt hL, mul_nonneg (sqrt_nonneg L) (show 0 ≤ u by linarith),
+      mul_nonneg (show 0 ≤ u by linarith) (sub_nonneg.mpr hu)]
   calc
-    (u + L) ^ 2 ≤ (2 * (2 * (u * (1 + r))) ^ 2) ^ 2 :=
-      pow_le_pow_left₀ (by linarith) hlog _
-    _ = 64 * u ^ 4 * (1 + r) ^ 4 := by ring
+    (u + L) ^ 2 ≤ (2 * (u * (1 + r))) ^ 4 := by
+      rw [show (4 : ℕ) = 2 * 2 by norm_num, pow_mul]
+      exact pow_le_pow_left₀ (by linarith) (hsq.trans (pow_le_pow_left₀ (by positivity) hscale 2)) 2
+    _ = 16 * u ^ 4 * (1 + r) ^ 4 := by ring
+    _ ≤ _ := by
+      gcongr
+      norm_num
 
 /-- At the selected height, the logarithmic height lies between `2` and `log x / 2`. -/
 private theorem perron_log_height_mem_Icc {L u : ℝ} (hL : 4 ≤ L) (huL : u ≤ L / 2) :

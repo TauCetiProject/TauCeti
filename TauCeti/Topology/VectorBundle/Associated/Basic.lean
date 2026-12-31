@@ -22,9 +22,13 @@ Structure on the model that is compatible with the representation therefore desc
 fibers. A family `φ` of linear maps out of the model, indexed by the principal fiber and
 equivariant in the sense `φ (p g) v = φ p (g v)`, induces
 `TauCeti.AssociatedBundle.descendLinearMap`, which reads `[p, v] ↦ φ p v` in every frame `p`
-(`TauCeti.AssociatedBundle.descendLinearMap_mk`). An equivariant alternating map `η` induces
-`TauCeti.AssociatedBundle.alternatingMap`, which reads `[p, v i] ↦ [p, η v]` in every frame `p`
-(`TauCeti.AssociatedBundle.alternatingMap_mk`).
+(`TauCeti.AssociatedBundle.descendLinearMap_mk`). An equivariant family of continuous linear
+equivalences likewise induces `TauCeti.AssociatedBundle.descendContinuousLinearEquiv`
+(`TauCeti.AssociatedBundle.descendContinuousLinearEquiv_mk`); for jointly continuous families onto
+the fibers of another bundle, the induced equivalences are continuous on total spaces
+(`TauCeti.AssociatedBundle.continuous_descendContinuousLinearEquiv`). An equivariant alternating
+map `η` induces `TauCeti.AssociatedBundle.alternatingMap`, which reads `[p, v i] ↦ [p, η v]` in
+every frame `p` (`TauCeti.AssociatedBundle.alternatingMap_mk`).
 The induced alternating map vanishes only when `η` does
 (`TauCeti.AssociatedBundle.alternatingMap_eq_zero_iff`).
 
@@ -200,6 +204,11 @@ theorem mk_eq_zero_iff {b : B} (p : P b) (v : F) : mk G p v = 0 ↔ v = 0 :=
 theorem mk_neg {b : B} (p : P b) (v : F) : mk G p (-v) = -mk G p v :=
   eq_neg_of_add_eq_zero_left (by rw [← mk_add, neg_add_cancel, mk_zero])
 
+/-- The class of a difference is the difference of the classes in the same principal frame. -/
+@[simp]
+theorem mk_sub {b : B} (p : P b) (v w : F) : mk G p (v - w) = mk G p v - mk G p w := by
+  rw [sub_eq_add_neg, mk_add, mk_neg, sub_eq_add_neg]
+
 /-- Changing a principal frame transforms the vector coordinate by the division element. -/
 @[simp]
 theorem mkContinuousLinearEquiv_symm_apply_mk {b : B} (p q : P b) (v : F) :
@@ -257,21 +266,6 @@ theorem mkContinuousLinearEquiv_symm_apply_eq_inv_smul [CompleteSpace 𝕜] [Fin
     rwa [baseSet_trivializationAt]
   rw [ContinuousLinearEquiv.symm_apply_eq, mkContinuousLinearEquiv_apply, mk_eq_symmL (𝕜 := 𝕜) hb,
     smul_inv_smul, Trivialization.symmL_apply _ hb', Trivialization.symm_apply_apply_mk _ hb']
-
-/-- **Points as classes in the preferred section.** Over a point `b` of the base set of the
-preferred chart at `b'`, every point `v` of the associated bundle is the class of its coordinate in
-the associated chart at `b'`, taken in the point of `P` with coordinate `1` in the preferred
-trivialization of `P` at `b'`. -/
-theorem mk_symm_one_trivializationAt_snd [∀ b, Nonempty (P b)] {b' b : B}
-    (hb : b ∈ (trivializationAt G P b').baseSet) (v : AssociatedBundle G P F b) :
-    mk G ((trivializationAt G P b').symm b 1)
-      (trivializationAt F (AssociatedBundle G P F) b' ⟨b, v⟩).2 = v := by
-  have hb' : b ∈ (trivializationAt F (AssociatedBundle G P F) b').baseSet := by
-    rwa [baseSet_trivializationAt]
-  -- Both sides have the same coordinate in the associated chart at `b'`.
-  refine ((trivializationAt F (AssociatedBundle G P F) b').symm_apply_apply_mk hb' _).symm.trans
-    (Eq.trans ?_ ((trivializationAt F (AssociatedBundle G P F) b').symm_apply_apply_mk hb' v))
-  rw [trivializationAt_mk_symm_one_snd hb]
 
 /-- **Sections as classes in the preferred section.** Near a point `b` of the base set of the
 preferred chart at `b'`, every section `σ` of the associated bundle is the class of its coordinate
@@ -343,6 +337,55 @@ theorem descendLinearMap_injective {b : B} [Module S (AssociatedBundle G P F b)]
   (hφ _).comp (mkContinuousLinearEquiv 𝕜 G (F := F) _).symm.injective
 
 end LinearMap
+
+section ContinuousLinearEquiv
+
+variable {M : Type*} [AddCommMonoid M] [Module 𝕜 M] [TopologicalSpace M]
+
+variable (𝕜 G P) in
+/-- The continuous linear equivalence of the fiber over `b` with `M` induced by a family `φ` of
+continuous linear equivalences out of the model, indexed by the principal fiber over `b`, read
+through a fixed reference point `p₀` as `[p₀, v] ↦ φ p₀ v`. When `φ` is equivariant,
+`φ (p g) v = φ p (g v)`, it reads `[p, v] ↦ φ p v` in every frame `p`
+(`TauCeti.AssociatedBundle.descendContinuousLinearEquiv_mk`), so it does not depend on that
+choice. -/
+def descendContinuousLinearEquiv {b : B} (φ : P b → F ≃L[𝕜] M) :
+    AssociatedBundle G P F b ≃L[𝕜] M :=
+  (mkContinuousLinearEquiv 𝕜 G (F := F) (refPoint G P b)).symm.trans (φ (refPoint G P b))
+
+/-- **An equivariant family of continuous linear equivalences descends**: if
+`φ (p g) v = φ p (g v)`, the induced equivalence sends `[p, v]` to `φ p v` in every frame `p`. -/
+@[simp]
+theorem descendContinuousLinearEquiv_mk {b : B} {φ : P b → F ≃L[𝕜] M}
+    (hφ : ∀ (p : P b) (g : G) (v : F), φ (op g • p) v = φ p (g • v)) (p : P b) (v : F) :
+    descendContinuousLinearEquiv 𝕜 G P φ (mk G p v) = φ p v := by
+  rw [descendContinuousLinearEquiv, ContinuousLinearEquiv.trans_apply,
+    mkContinuousLinearEquiv_symm_apply_mk, ← hφ, PrincipalBundle.smul_division]
+
+/-- The inverse of the induced equivalence of an equivariant family, `φ (p g) v = φ p (g v)`,
+sends `w` to `[p, (φ p)⁻¹ w]` in every frame `p`. -/
+theorem descendContinuousLinearEquiv_symm_apply {b : B} {φ : P b → F ≃L[𝕜] M}
+    (hφ : ∀ (p : P b) (g : G) (v : F), φ (op g • p) v = φ p (g • v)) (p : P b) (w : M) :
+    (descendContinuousLinearEquiv 𝕜 G P φ).symm w = mk G p ((φ p).symm w) := by
+  rw [ContinuousLinearEquiv.symm_apply_eq, descendContinuousLinearEquiv_mk hφ,
+    ContinuousLinearEquiv.apply_symm_apply]
+
+/-- **An equivariant family of frames is a continuous bundle map.** Let `Φ b`, for `b : B`, be
+families of continuous linear equivalences of the model with the fibers `E'_{f b}` of another
+bundle. If they are equivariant, `Φ b (p g) v = Φ b p (g v)`, and jointly continuous in `p` and `v`,
+the induced equivalences `(P ×_G F)_b ≃ E'_{f b}` are continuous on total spaces. -/
+theorem continuous_descendContinuousLinearEquiv {B' F' : Type*} {E' : B' → Type*}
+    [∀ b, AddCommMonoid (E' b)] [∀ b, Module 𝕜 (E' b)] [∀ b, TopologicalSpace (E' b)]
+    [TopologicalSpace (TotalSpace F' E')] {f : B → B'} {Φ : ∀ b, P b → F ≃L[𝕜] E' (f b)}
+    (hΦ : ∀ (b : B) (p : P b) (g : G) (v : F), Φ b (op g • p) v = Φ b p (g • v))
+    (hcont : Continuous fun x : TotalSpace G P × F ↦
+      TotalSpace.mk' F' (f x.1.proj) (Φ x.1.proj x.1.snd x.2)) :
+    Continuous fun z : TotalSpace F (AssociatedBundle G P F) ↦
+      TotalSpace.mk' F' (f z.proj) (descendContinuousLinearEquiv 𝕜 G P (Φ z.proj) z.snd) :=
+  (isOpenQuotientMap_totalSpaceMk_mk G P F).continuous_comp_iff.1 <| hcont.congr fun x ↦
+    congrArg (TotalSpace.mk' F' _) (descendContinuousLinearEquiv_mk (hΦ x.1.proj) x.1.snd x.2).symm
+
+end ContinuousLinearEquiv
 
 section AlternatingMap
 

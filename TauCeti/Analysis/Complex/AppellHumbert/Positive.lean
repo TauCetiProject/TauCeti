@@ -41,6 +41,8 @@ the diagonal is `Re (B - B₁) (u, u) = π E (i u, u)`. For a positive datum thi
   `(ℝ, ℂ)`-bilinear form, with `TauCeti.AppellHumbertData.isPositive_iff_hasPositiveRiemannForm`;
   a positive Riemann form is nondegenerate
   (`ContinuousLinearMap.HasPositiveRiemannForm.nondegenerate`).
+* `ContinuousLinearMap.hasPositiveRiemannForm_of_re_self_pos`: a form whose real part is positive
+  on the diagonal has positive Riemann form.
 * `TauCeti.AppellHumbertData.IsPositive.torusChar_eq_one_iff`: for a positive datum the character
   `TauCeti.AppellHumbertData.torusChar l` of `V ⧸ L` is trivial only for `l = 0`.
 * `TauCeti.AppellHumbertData.IsAmpleType`: positive data whose semicharacter has finite order.
@@ -102,6 +104,16 @@ def HasPositiveRiemannForm (B : V →L[ℝ] V →L[ℂ] ℂ) : Prop :=
 theorem hasPositiveRiemannForm_iff {B : V →L[ℝ] V →L[ℂ] ℂ} :
     B.HasPositiveRiemannForm ↔ ∀ u : V, u ≠ 0 → 0 < B.riemannForm (I • u) u := Iff.rfl
 
+/-- A form whose real part is positive on the diagonal has positive Riemann form: `E (i u, u)` is
+`(Re B (u, u) + Re B (i u, i u)) / 2π`, as `B` is complex linear in its second variable. -/
+theorem hasPositiveRiemannForm_of_re_self_pos {B : V →L[ℝ] V →L[ℂ] ℂ}
+    (h : ∀ u : V, u ≠ 0 → 0 < (B u u).re) : B.HasPositiveRiemannForm := fun u hu ↦ by
+  have hE : B.riemannForm (I • u) u = ((B u u).re + (B (I • u) (I • u)).re) / (2 * π) := by
+    simp only [riemannForm_apply, map_smul, smul_eq_mul, sub_im, mul_im, mul_re, I_re, I_im]
+    ring
+  rw [hE]
+  exact div_pos (add_pos (h u hu) (h _ (smul_ne_zero I_ne_zero hu))) Real.two_pi_pos
+
 /-- A positive Riemann form is nondegenerate: `E (i u, u) > 0` rules out a nonzero `u` pairing to
 zero with every vector, on either side. -/
 theorem HasPositiveRiemannForm.nondegenerate {B : V →L[ℝ] V →L[ℂ] ℂ}
@@ -126,8 +138,9 @@ theorem HasPositiveRiemannForm.nsmul {B : V →L[ℝ] V →L[ℂ] ℂ} (hB : B.H
 
 /-- The pull-back of a form with positive Riemann form along an injective continuous complex linear
 map has positive Riemann form. -/
-theorem HasPositiveRiemannForm.pullbackForm {B : V →L[ℝ] V →L[ℂ] ℂ}
-    (hB : B.HasPositiveRiemannForm) {g : V →L[ℂ] V} (hg : Function.Injective g) :
+theorem HasPositiveRiemannForm.pullbackForm {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+    {B : W →L[ℝ] W →L[ℂ] ℂ} (hB : B.HasPositiveRiemannForm) {g : V →L[ℂ] W}
+    (hg : Function.Injective g) :
     (B.pullbackForm g).HasPositiveRiemannForm := fun u hu ↦ by
   rw [riemannForm_pullbackForm, map_smul]
   exact hB (g u) fun h0 ↦ hu (hg (h0.trans (map_zero g).symm))
@@ -242,6 +255,12 @@ theorem IsPositive.exists_pos_mul_sq_le [FiniteDimensional ℂ V] (hD : D.IsPosi
     ∃ c > 0, ∀ u : V, c * ‖u‖ ^ 2 ≤ D.riemannForm (I • u) u := by
   simpa only [riemannForm_eq_form_riemannForm] using
     (isPositive_iff_hasPositiveRiemannForm.mp hD).exists_pos_mul_sq_le
+
+/-- The zero datum, which is that of the trivial line bundle, is not positive on a nonzero space. -/
+@[simp]
+theorem not_isPositive_zero [Nontrivial V] : ¬ (0 : AppellHumbertData L).IsPositive := fun h ↦ by
+  obtain ⟨u, hu⟩ := exists_ne (0 : V)
+  simpa using h.pos hu
 
 /-- The sum of two positive Appell–Humbert data is positive. -/
 theorem IsPositive.add {D D' : AppellHumbertData L} (hD : D.IsPositive) (hD' : D'.IsPositive) :

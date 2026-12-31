@@ -22,10 +22,13 @@ then `I = J`.
 ## Main declarations
 
 * `TauCeti.HopfIdeal.IsMaximalTorus`: maximality among torus Hopf ideals.
+* `TauCeti.HopfIdeal.isMaximalTorus_bot`: a torus is its own maximal torus.
 * `TauCeti.HopfIdeal.isMaximalTorus_of_maximal_points`: maximal commutativity of geometric
   points implies maximality of a torus.
 * `TauCeti.HopfIdeal.isMaximalTorus_of_baseChange`: maximality descends along any
   field extension, allowing an isomorphism of the base-changed ambient coordinate Hopf algebra.
+* `TauCeti.HopfIdeal.isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff`: maximality after
+  base change along a tower may be tested in one step or in two steps.
 
 ## References
 
@@ -78,6 +81,21 @@ theorem isMaximalTorus_iff (k : Type u) [Field k] (H : _root_.CommHopfAlgCat.{u}
             J ≤ I → I ≤ J :=
   Iff.rfl
 
+/-- **A torus is its own maximal torus.** -/
+theorem isMaximalTorus_bot {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+    (hH : torusCommHopfAlgProperty k H) : IsMaximalTorus k H.obj ⊥ :=
+  (isMaximalTorus_iff _ _ _).mpr ⟨(torusCommHopfAlgProperty k).prop_of_iso
+    (FiniteTypeCommHopfAlgCat.quotientBotIso H).symm hH, fun _ _ _ ↦ bot_le⟩
+
+/-- **A torus is its own maximal torus after every field extension.** -/
+theorem isMaximalTorus_baseChangeHopfIdeal_bot {k : Type u} [Field k]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} (hH : torusCommHopfAlgProperty k H)
+    (K : Type u) [Field K] [Algebra k K] :
+    IsMaximalTorus K (FiniteTypeCommHopfAlgCat.baseChange (K := K) H).obj
+      (CommHopfAlgCat.baseChangeHopfIdeal (K := K) ⊥) := by
+  rw [CommHopfAlgCat.baseChangeHopfIdeal_bot]
+  exact isMaximalTorus_bot (hH.baseChange K)
+
 /-- A torus `T` in an affine group `H` over `k` is maximal if, for an algebraically closed
 extension `K` of `k`, an injective homomorphism from the `K`-points of `H` into a group `G` maps
 the `K`-points of `T` onto a maximal commutative subgroup of `G`. The base field itself need not
@@ -106,6 +124,14 @@ namespace IsMaximalTorus
 
 variable {k : Type u} [Field k]
 variable {H K : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k K.obj}
+
+/-- A maximal torus is a torus. -/
+theorem torus {G : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k G] {J : HopfIdeal k G}
+    (hJ : IsMaximalTorus k G J) :
+    torusCommHopfAlgProperty k
+      (FiniteTypeCommHopfAlgCat.quotient
+        ⟨G, (finiteTypeCommHopfAlgProperty_iff G).2 inferInstance⟩ J) :=
+  ((isMaximalTorus_iff _ _ _).mp hJ).1
 
 /-- Pulling a maximal torus back across an ambient Hopf-algebra isomorphism gives a maximal
 torus in the source. -/
@@ -216,6 +242,24 @@ theorem isMaximalTorus_of_baseChange {k : Type u} [Field k]
       HopfIdeal.comapOfSurjective_map_of_bijective _ _ he] at hcomap
     exact hcomap
   exact (CommHopfAlgCat.baseChangeHopfIdeal_le_iff (algebraMap k K).injective).mp hbase
+
+/-- Being a maximal torus after base change along a tower `R → E → K` may be tested in one step or
+in two steps. -/
+theorem isMaximalTorus_baseChangeHopfIdeal_baseChangeHopfIdeal_iff {R E : Type u} [CommRing R]
+    [CommRing E] [Algebra R E] (K : Type u) [Field K] [Algebra R K] [Algebra E K]
+    [IsScalarTower R E K] {H : _root_.CommHopfAlgCat.{u} R} [Algebra.FiniteType R H]
+    {I : HopfIdeal R H} :
+    IsMaximalTorus K (CommHopfAlgCat.baseChange (K := K) (CommHopfAlgCat.baseChange (K := E) H))
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := K)
+          (CommHopfAlgCat.baseChangeHopfIdeal (K := E) I)) ↔
+      IsMaximalTorus K (CommHopfAlgCat.baseChange (K := K) H)
+        (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I) := by
+  let e := FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := E) R K
+    ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 inferInstance⟩
+  rw [CommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal (E := E) R K I]
+  simpa only [e, FiniteTypeCommHopfAlgCat.toBialgHom,
+    FiniteTypeCommHopfAlgCat.baseChangeTowerIso_hom_hom] using
+    IsMaximalTorus.comapOfIso_iff e (CommHopfAlgCat.baseChangeHopfIdeal (K := K) I)
 
 end HopfIdeal
 

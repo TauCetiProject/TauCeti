@@ -72,6 +72,12 @@ theorem mulDiscriminant_injective (hΓ : Γ ≤ 𝒮ℒ) :
 theorem discriminant_slash (γ : SL(2, ℤ)) : discriminant ∣[(12 : ℤ)] γ = discriminant :=
   CuspForm.discriminant.slash_action_eq' _ ⟨γ, rfl⟩
 
+/-- The powers of the discriminant are invariant under slashing by `SL₂(ℤ)`: `Δ ^ N` in weight
+`12 * N`. -/
+theorem discriminant_pow_slash (N : ℕ) (γ : SL(2, ℤ)) :
+    (discriminant ^ N) ∣[12 * (N : ℤ)] γ = discriminant ^ N := by
+  rw [mul_comm, pow_slash_SL2, discriminant_slash]
+
 /-- Slashing `g / Δ` in weight `k` by `γ ∈ SL₂(ℤ)` slashes `g` in weight `k + 12`. -/
 theorem div_discriminant_slash (g : ℍ → ℂ) (γ : SL(2, ℤ)) :
     (g / discriminant) ∣[k] γ = (g ∣[k + 12] γ) / discriminant := by

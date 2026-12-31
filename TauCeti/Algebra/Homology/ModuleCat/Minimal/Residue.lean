@@ -14,7 +14,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.Minimal.Basic
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
 import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Quotient
-import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
 import TauCeti.Algebra.Homology.ModuleCat.Minimal.Retract
 

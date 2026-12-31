@@ -26,7 +26,12 @@ nonempty block to another and one leading back. A power `lⁿ` with `n ≠ 0` is
 exactly when `l` is, and the word of a tuple `w : Fin n → α` is a chain as a cycle exactly when
 `w i` is related to `w (finRotate n i)` for every `i`.
 
-The chain relation also holds on every member of the list of consecutive pairs.
+The chain relation also holds on every member of the list of consecutive pairs. No member of an
+increasing list, possibly with repetitions, lies strictly between two consecutive ones.
+
+A list of labels and multiplicities `(a, k)` spells the list in which every label `a` is repeated
+`k` times. Merging neighbouring entries with the same label gives a list which is not longer, spells
+the same list, and in which consecutive labels are different.
 -/
 
 public section
@@ -49,6 +54,35 @@ theorem IsChain.rel_of_mem_consecutivePairs {l : List α} {a b : α}
       · obtain ⟨rfl, rfl⟩ := Prod.mk.inj he.symm
         exact (isChain_cons_cons.mp hl).1
       · exact ih (isChain_cons_cons.mp hl).2 he
+
+/-- No member of an increasing list, possibly with repetitions, lies strictly between two
+consecutive ones. -/
+theorem IsChain.not_lt_and_lt_of_mem_consecutivePairs {α : Type*} [Preorder α] {l : List α}
+    (hl : l.IsChain (· ≤ ·)) {p : α × α} (hp : p ∈ l.consecutivePairs) {v : α} (hv : v ∈ l) :
+    ¬(p.1 < v ∧ v < p.2) := by
+  induction l with
+  | nil => simp at hv
+  | cons a l ih =>
+    cases l with
+    | nil => simp [consecutivePairs] at hp
+    | cons b l =>
+      have hc := List.isChain_cons_cons.1 hl
+      have hpw := hl.pairwise
+      rw [consecutivePairs_cons_cons, mem_cons] at hp
+      simp only [pairwise_cons, mem_cons, forall_eq_or_imp] at hpw
+      rcases hp with rfl | hp
+      · rcases mem_cons.1 hv with rfl | hv
+        · exact fun h ↦ lt_irrefl _ h.1
+        · rcases mem_cons.1 hv with rfl | hv
+          · exact fun h ↦ lt_irrefl _ h.2
+          · exact fun h ↦ h.2.not_ge (hpw.2.1 v hv)
+      · rcases mem_cons.1 hv with rfl | hv
+        · have h1 : p.1 ∈ b :: l := (List.of_mem_zip hp).1
+          intro h
+          rcases mem_cons.1 h1 with h' | h'
+          · exact h.1.not_ge (h' ▸ hpw.1.1)
+          · exact h.1.not_ge (hpw.1.2 _ h')
+        · exact ih hc.2 hp hv
 
 /-- A list extended by one entry is a chain exactly when the list is a chain whose last entry, if
 any, is related to the new entry. -/
@@ -92,6 +126,22 @@ theorem IsChain.append_self_of_overlap {l₁ l₂ l₃ l₄ : List α} (h : (l�
   have g : (l₁ ++ l₂ ++ l₃ ++ l₄ ++ l₁).IsChain R := by
     simpa using h.append_overlap (by simpa using h') h₃
   simpa using g.append_overlap (l₃ := l₂ ++ l₃ ++ l₄) (g.prefix ⟨l₁, by simp⟩) h₁
+
+/-- Every list of labels and multiplicities spells the same list of labels as one which is not
+longer and in which consecutive labels are different: adjacent blocks with the same label merge. -/
+theorem exists_isChain_ne_flatMap_replicate_eq (w : List (α × ℕ)) : ∃ w' : List (α × ℕ),
+    w'.length ≤ w.length ∧ (w'.map Prod.fst).IsChain (· ≠ ·) ∧
+      (w.flatMap fun x ↦ replicate x.2 x.1) = w'.flatMap fun x ↦ replicate x.2 x.1 := by
+  induction w with
+  | nil => exact ⟨[], le_rfl, by simp, rfl⟩
+  | cons x w ih =>
+    obtain ⟨w', hlen, hchain, heq⟩ := ih
+    rcases w' with _ | ⟨y, v⟩
+    · exact ⟨[x], by simp, by simp, by simp [heq]⟩
+    by_cases hxy : x.1 = y.1
+    · exact ⟨(y.1, x.2 + y.2) :: v, by simpa using hlen.trans (Nat.le_succ _),
+        by simpa using hchain, by simp [heq, hxy, ← append_assoc]⟩
+    · exact ⟨x :: y :: v, by simpa using hlen, by simpa [hxy] using hchain, by simp [heq]⟩
 
 /-- A power `lⁿ⁺²` is a chain exactly when the square `l ++ l` is: consecutive entries of `l` are
 related, and so is the last entry of `l` to its first. -/

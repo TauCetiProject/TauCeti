@@ -24,8 +24,10 @@ hence the suffix `_rev` in the names.
 
 * `HasDerivAt.ne_zero_of_isBigO_sub_rev`: the derivative at `a` is nonzero.
 * `TauCeti.deriv_ne_zero_of_isBigO_sub_rev`: the same for `deriv`.
-* `TauCeti.frequently_lt_and_frequently_gt_of_isBigO_sub_rev`: a real function takes values on
-  both sides of `g a` arbitrarily close to `a`.
+* `HasDerivAt.frequently_lt_and_frequently_gt`: a real function with nonzero derivative at `a`
+  takes values on both sides of `g a` arbitrarily close to `a`.
+* `TauCeti.frequently_lt_and_frequently_gt_of_isBigO_sub_rev`: the same conclusion for a
+  differentiable real function growing at least linearly.
 -/
 
 public section
@@ -45,6 +47,15 @@ theorem HasDerivAt.ne_zero_of_isBigO_sub_rev {𝕜 F : Type*} [NontriviallyNorme
   exact (eventually_mem_nhdsWithin (s := {a}ᶜ)).frequently.filter_mono nhdsWithin_le_nhds
     |>.mono fun _ hx ↦ sub_ne_zero.2 hx
 
+/-- **A function with nonzero derivative changes sign.** If `g` has a nonzero derivative at `a`,
+then `g` takes values below and above `g a` arbitrarily close to `a`: by Fermat's theorem, `a` is
+not a local extremum. -/
+theorem HasDerivAt.frequently_lt_and_frequently_gt {g : ℝ → ℝ} {g' a : ℝ}
+    (hg : HasDerivAt g g' a) (hg' : g' ≠ 0) :
+    (∃ᶠ x in 𝓝 a, g x < g a) ∧ ∃ᶠ x in 𝓝 a, g a < g x :=
+  ⟨fun h ↦ hg' (IsLocalMin.hasDerivAt_eq_zero (h.mono fun _ hx ↦ not_lt.1 hx) hg),
+    fun h ↦ hg' (IsLocalMax.hasDerivAt_eq_zero (h.mono fun _ hx ↦ not_lt.1 hx) hg)⟩
+
 namespace TauCeti
 
 /-- **A function growing at least linearly has a nonzero derivative.** If `g` is differentiable
@@ -62,9 +73,7 @@ variable {g : ℝ → ℝ} {a : ℝ}
 to `a`: its derivative at `a` is nonzero, so `a` is not a local extremum. -/
 theorem frequently_lt_and_frequently_gt_of_isBigO_sub_rev (hg : DifferentiableAt ℝ g a)
     (h : (fun x ↦ x - a) =O[𝓝 a] fun x ↦ g x - g a) :
-    (∃ᶠ x in 𝓝 a, g x < g a) ∧ ∃ᶠ x in 𝓝 a, g a < g x := by
-  have hd := deriv_ne_zero_of_isBigO_sub_rev hg h
-  exact ⟨fun h ↦ hd (IsLocalMin.deriv_eq_zero (h.mono fun _ hx ↦ not_lt.1 hx)),
-    fun h ↦ hd (IsLocalMax.deriv_eq_zero (h.mono fun _ hx ↦ not_lt.1 hx))⟩
+    (∃ᶠ x in 𝓝 a, g x < g a) ∧ ∃ᶠ x in 𝓝 a, g a < g x :=
+  hg.hasDerivAt.frequently_lt_and_frequently_gt (deriv_ne_zero_of_isBigO_sub_rev hg h)
 
 end TauCeti

@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.SymmetricAlgebra.FiniteType
 -- Non-public: an element of `S(H)` is determined by its values over the infinite field `K`, used
 -- only in the comparison with the invariants of the coroot representation.
 import Mathlib.Algebra.CharZero.Infinite
+import TauCeti.Algebra.Group.Subgroup.MulOpposite
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 
 /-!
@@ -168,7 +169,6 @@ instance isIntegral_linearInvariants :
     Algebra.IsIntegral (linearInvariants H) (_root_.SymmetricAlgebra K H) := by
   have : Finite (IsKilling.rootSystem H).weylGroup :=
     RootPairing.finite_weylGroup (IsKilling.rootSystem H)
-  have : Finite (IsKilling.rootSystem H).weylGroup.op := Finite.of_equiv _ (Subgroup.equivOp _)
   rw [linearInvariants_eq_symmetricAlgebraInvariants]
   infer_instance
 

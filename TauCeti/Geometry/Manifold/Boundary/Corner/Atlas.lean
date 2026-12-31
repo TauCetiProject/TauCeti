@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.Boundary.Corner.Smooth
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Smooth
 public import TauCeti.Geometry.Manifold.Instances.EuclideanProd.HalfSpace
 public import TauCeti.Geometry.Manifold.Gluing.Basic
+public import TauCeti.Geometry.Manifold.Corners.Depth
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # Rounding the corner of a product of manifolds with boundary
@@ -61,6 +63,16 @@ differentiable at the corner, since squaring has zero derivative at the origin
   from the rounded atlas to the product atlas is a `C^k` local diffeomorphism.
 * `TauCeti.isLocalDiffeomorph_roundedCorner`: the corner chart is a `C^k` local diffeomorphism
   into the rounded product.
+* `TauCeti.mdifferentiableAt_id_roundedChartedSpace_iff`: the identity from the rounded atlas to
+  the product atlas is differentiable exactly off `∂M × ∂N`
+  (`TauCeti.not_mdifferentiableAt_id_roundedChartedSpace` at the corner), that is, off the points
+  of depth `2` of the product (`TauCeti.mdifferentiableAt_id_roundedChartedSpace_iff_depth_ne_two`).
+* `TauCeti.contMDiff_roundedChartedSpace_of_eventuallyEq`: a map between products that is `C^k`
+  for the product atlases is `C^k` for the rounded atlases, if near the corner it reads as a `C^k`
+  map in the corner charts.
+* `TauCeti.roundedDiffeomorph`: a diffeomorphism for the product atlases that reads as `C^k` maps
+  in the corner charts near the corner, in both directions, is a diffeomorphism for the rounded
+  atlases.
 
 ## References
 
@@ -399,10 +411,8 @@ private theorem isLocalDiffeomorphAt_pieceMap {j : Piece} {x : Piece.carrier p q
   | .left => exact isLocalDiffeomorph_pieceMap_left c d x
   | .right => exact isLocalDiffeomorph_pieceMap_right c d x
   | .corner =>
-    refine isLocalDiffeomorphAt_pieceMap_corner c d ?_
-    rw [mem_prod, not_and_or, ← mem_compl_iff, ← mem_compl_iff, ModelWithCorners.compl_boundary,
-      ModelWithCorners.compl_boundary] at hx
-    exact hx.imp (c.apply_mem_interior_iff _).1 (d.apply_mem_interior_iff _).1
+    exact isLocalDiffeomorphAt_pieceMap_corner c d
+      ((c.prodMk_notMem_boundary_prod_iff d (x.1, _) (x.2.1, _)).1 hx)
 
 /-- The transitions between the pieces are `C^k`. -/
 private theorem exists_transition (j j' : Piece) (x : Piece.carrier p q M N j)
@@ -586,5 +596,193 @@ theorem isLocalDiffeomorph_roundedCorner [IsManifold (𝓡∂ (p + 1)) k M]
   rw [hA] at this
   rw [roundedCorner_eq]
   exact this
+
+/-! ### The rounded atlas at the corner -/
+
+/-- Near a corner point `z = (x₁, x₂)`, the collar depths of a point of `M × N`, read through the
+local inverses of the collars, are differentiable in the product atlas, and along the corner chart
+at `(x₁, x₂)` they are the inverse rounding of the collar depths. -/
+private theorem exists_mdifferentiableAt_eventuallyEq_roundedSquareHomeomorph_symm (hk : 1 ≤ k)
+    (x : ↥((𝓡∂ (p + 1)).boundary M) × ↥((𝓡∂ (q + 1)).boundary N)) :
+    ∃ G : M × N → normalIioOpens 1 × normalIioOpens 1,
+      MDifferentiableAt ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) ((𝓡∂ 1).prod (𝓡∂ 1)) G
+        (x.1.val, x.2.val) ∧
+      roundedSquareHomeomorph.symm =ᶠ[𝓝 (roundedSquareHomeomorph
+        (normalIioOpensZero one_pos, normalIioOpensZero one_pos))]
+        G ∘ roundedCorner c d ∘ fun r ↦ (x, r) := by
+  have hk₀ : k ≠ 0 := (lt_of_lt_of_le zero_lt_one hk).ne'
+  have hc := c.isLocalDiffeomorph (x.1, normalIioOpensZero one_pos)
+  have hd := d.isLocalDiffeomorph (x.2, normalIioOpensZero one_pos)
+  have hc' := hc.mdifferentiableAt_localInverse hk₀
+  have hd' := hd.mdifferentiableAt_localInverse hk₀
+  rw [c.apply_zero] at hc'
+  rw [d.apply_zero] at hd'
+  refine ⟨fun w ↦ ((hc.localInverse w.1).2, (hd.localInverse w.2).2),
+    hc'.snd.prodMap hd'.snd, ?_⟩
+  -- Near the corner of the rounded square, the depths stay in the domains of the local inverses.
+  have t := (roundedSquareHomeomorph.symm_map_nhds_eq
+    (normalIioOpensZero one_pos, normalIioOpensZero one_pos)).le
+  filter_upwards [(tendsto_const_nhds.prodMk_nhds ((continuous_fst.tendsto _).comp t)).eventually
+      hc.localInverse_eventuallyEq_left,
+    (tendsto_const_nhds.prodMk_nhds ((continuous_snd.tendsto _).comp t)).eventually
+      hd.localInverse_eventuallyEq_left] with r h₁ h₂
+  simp only [comp_apply, roundedCorner_apply] at h₁ h₂ ⊢
+  rw [h₁, h₂]
+  rfl
+
+/-- **At the corner, the rounded atlas is not the product atlas**: at a point of `∂M × ∂N`, the
+identity of `M × N`, from the rounded charts to the product charts, is not differentiable. Off
+the corner it is a local diffeomorphism (`TauCeti.isLocalDiffeomorphAt_id_roundedChartedSpace`). -/
+theorem not_mdifferentiableAt_id_roundedChartedSpace [IsManifold (𝓡∂ (p + 1)) k M]
+    [IsManifold (𝓡∂ (q + 1)) k N] (hk : 1 ≤ k) {z : M × N}
+    (hz : z ∈ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N)) :
+    letI := roundedChartedSpace c d
+    ¬ MDifferentiableAt (𝓡∂ (p + q + 1 + 1)) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) id z := by
+  let _ := roundedChartedSpace c d
+  intro h
+  set x : ↥((𝓡∂ (p + 1)).boundary M) × ↥((𝓡∂ (q + 1)).boundary N) := (⟨z.1, hz.1⟩, ⟨z.2, hz.2⟩)
+  set r₀ := roundedSquareHomeomorph (normalIioOpensZero one_pos, normalIioOpensZero one_pos)
+  have hz₀ : roundedCorner c d (x, r₀) = z := roundedCorner_zero c d x
+  -- The corner chart, read in the product atlas, would be differentiable at the corner.
+  have h₁ : MDifferentiableAt (((𝓡 p).prod (𝓡 q)).prod (𝓡∂ (1 + 1)))
+      ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) (roundedCorner c d) (x, r₀) := by
+    have := (isLocalDiffeomorph_roundedCorner c d (x, r₀)).mdifferentiableAt
+      (lt_of_lt_of_le zero_lt_one hk).ne'
+    rw [← hz₀] at h
+    exact h.comp _ this
+  obtain ⟨G, hG, heq⟩ := exists_mdifferentiableAt_eventuallyEq_roundedSquareHomeomorph_symm c d hk x
+  rw [← roundedCorner_zero c d x] at hG
+  exact not_mdifferentiableAt_roundedSquareHomeomorph_symm
+    (z := (normalIioOpensZero one_pos, normalIioOpensZero one_pos)) ⟨by simp, by simp⟩
+    ((hG.comp r₀ (h₁.comp r₀ (mdifferentiableAt_const.prodMk mdifferentiableAt_id))
+      ).congr_of_eventuallyEq heq)
+
+/-- **The rounded atlas is the product atlas exactly off the corner**: the identity of `M × N`,
+from the rounded charts to the product charts, is differentiable at `z` exactly when `z` is not in
+`∂M × ∂N`. -/
+theorem mdifferentiableAt_id_roundedChartedSpace_iff [IsManifold (𝓡∂ (p + 1)) k M]
+    [IsManifold (𝓡∂ (q + 1)) k N] (hk : 1 ≤ k) {z : M × N} :
+    letI := roundedChartedSpace c d
+    MDifferentiableAt (𝓡∂ (p + q + 1 + 1)) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) id z ↔
+      z ∉ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N) := by
+  let _ := roundedChartedSpace c d
+  exact ⟨fun h hz ↦ not_mdifferentiableAt_id_roundedChartedSpace c d hk hz h,
+    fun hz ↦ (isLocalDiffeomorphAt_id_roundedChartedSpace c d hz).mdifferentiableAt
+      (lt_of_lt_of_le zero_lt_one hk).ne'⟩
+
+/-- **The rounded atlas differs from the product atlas exactly at its corners**: the identity of
+`M × N`, from the rounded charts to the product charts, is differentiable at `z` exactly when `z`
+is not a corner of the product, a point of depth `2` (`ModelWithCorners.depth_prod_eq_two_iff`). -/
+theorem mdifferentiableAt_id_roundedChartedSpace_iff_depth_ne_two [IsManifold (𝓡∂ (p + 1)) k M]
+    [IsManifold (𝓡∂ (q + 1)) k N] (hk : 1 ≤ k) {z : M × N} :
+    letI := roundedChartedSpace c d
+    MDifferentiableAt (𝓡∂ (p + q + 1 + 1)) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) id z ↔
+      ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))).depth z ≠ 2 := by
+  let _ := roundedChartedSpace c d
+  -- `ModelWithCorners.depth_prod_eq_two_iff` is stated for a pair `(x, y)`.
+  obtain ⟨x, y⟩ := z
+  rw [mdifferentiableAt_id_roundedChartedSpace_iff c d hk]
+  exact (not_congr ModelWithCorners.depth_prod_eq_two_iff).symm
+
+/-! ### A smoothness criterion between rounded products -/
+
+section Criterion
+
+variable {p' q' : ℕ} {M' N' : Type*}
+  [TopologicalSpace M'] [ChartedSpace (EuclideanHalfSpace (p' + 1)) M']
+  [TopologicalSpace N'] [ChartedSpace (EuclideanHalfSpace (q' + 1)) N']
+  [IsManifold (𝓡∂ (p + 1)) k M] [IsManifold (𝓡∂ (q + 1)) k N]
+  [IsManifold (𝓡∂ (p' + 1)) k M'] [IsManifold (𝓡∂ (q' + 1)) k N']
+  (c' : SmoothCollar p' k M') (d' : SmoothCollar q' k N') {m : WithTop ℕ∞}
+
+/-- **Smoothness between rounded products.** Let `m ≤ k`. A map `G : M × N → M' × N'` that is
+`C^m` for the product atlases off the corner `∂M × ∂N` is `C^m` for the rounded atlases, provided
+that near every point `(x, 0)` of the corner chart of `M × N` it reads as a `C^m` map `h` in the
+corner charts: `G ∘ roundedCorner c d = roundedCorner c' d' ∘ h` near `(x, 0)`. -/
+theorem contMDiff_roundedChartedSpace_of_eventuallyEq (hm : m ≤ k) {G : M × N → M' × N'}
+    (hG : ∀ z ∉ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N),
+      ContMDiffAt ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) ((𝓡∂ (p' + 1)).prod (𝓡∂ (q' + 1))) m G z)
+    (hcorner : ∀ x : ↥((𝓡∂ (p + 1)).boundary M) × ↥((𝓡∂ (q + 1)).boundary N),
+      ∃ h : (↥((𝓡∂ (p + 1)).boundary M) × ↥((𝓡∂ (q + 1)).boundary N)) × roundedSquare →
+          (↥((𝓡∂ (p' + 1)).boundary M') × ↥((𝓡∂ (q' + 1)).boundary N')) × roundedSquare,
+        ContMDiffAt (((𝓡 p).prod (𝓡 q)).prod (𝓡∂ (1 + 1))) (((𝓡 p').prod (𝓡 q')).prod (𝓡∂ (1 + 1)))
+          m h (x, roundedSquareHomeomorph
+            (normalIioOpensZero one_pos, normalIioOpensZero one_pos)) ∧
+        G ∘ roundedCorner c d =ᶠ[𝓝 (x, roundedSquareHomeomorph
+          (normalIioOpensZero one_pos, normalIioOpensZero one_pos))] roundedCorner c' d' ∘ h) :
+    letI := roundedChartedSpace c d
+    letI := roundedChartedSpace c' d'
+    ContMDiff (𝓡∂ (p + q + 1 + 1)) (𝓡∂ (p' + q' + 1 + 1)) m G := by
+  let _ := roundedChartedSpace c d
+  let _ := roundedChartedSpace c' d'
+  intro z
+  by_cases hz : z ∈ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N)
+  · -- At the corner, invert the corner chart of the source.
+    obtain ⟨hz₁, hz₂⟩ := hz
+    let x : ↥((𝓡∂ (p + 1)).boundary M) × ↥((𝓡∂ (q + 1)).boundary N) := (⟨z.1, hz₁⟩, ⟨z.2, hz₂⟩)
+    obtain ⟨h, hh, hGh⟩ := hcorner x
+    let w := (x, roundedSquareHomeomorph (normalIioOpensZero one_pos, normalIioOpensZero one_pos))
+    have hw : roundedCorner c d w = z := roundedCorner_zero c d x
+    have hR := isLocalDiffeomorph_roundedCorner c d w
+    have hR' := isLocalDiffeomorph_roundedCorner c' d' (h w)
+    rw [← hw]
+    exact (hR.contMDiffAt_comp_iff hm).1
+      (((hR'.contMDiffAt.of_le hm).comp w hh).congr_of_eventuallyEq hGh)
+  · -- Away from the corner, pass through the product atlases.
+    exact ((contMDiff_id_roundedChartedSpace c' d').of_le hm (G z)).comp z
+      ((hG z hz).comp z ((isLocalDiffeomorphAt_id_roundedChartedSpace c d hz).contMDiffAt.of_le hm))
+
+/-- **A diffeomorphism between rounded products.** Let `m ≤ k`. A `C^m` diffeomorphism
+`G : M × N ≃ M' × N'` for the product atlases is a `C^m` diffeomorphism for the rounded atlases,
+provided that near the corner both `G` and its inverse read as `C^m` maps in the corner charts
+(`TauCeti.contMDiff_roundedChartedSpace_of_eventuallyEq`). -/
+def roundedDiffeomorph (hm : m ≤ k)
+    (G : (M × N) ≃ₘ^m⟮(𝓡∂ (p + 1)).prod (𝓡∂ (q + 1)), (𝓡∂ (p' + 1)).prod (𝓡∂ (q' + 1))⟯ (M' × N'))
+    (hG : ∀ x : ↥((𝓡∂ (p + 1)).boundary M) × ↥((𝓡∂ (q + 1)).boundary N),
+      ∃ h : (↥((𝓡∂ (p + 1)).boundary M) × ↥((𝓡∂ (q + 1)).boundary N)) × roundedSquare →
+          (↥((𝓡∂ (p' + 1)).boundary M') × ↥((𝓡∂ (q' + 1)).boundary N')) × roundedSquare,
+        ContMDiffAt (((𝓡 p).prod (𝓡 q)).prod (𝓡∂ (1 + 1))) (((𝓡 p').prod (𝓡 q')).prod (𝓡∂ (1 + 1)))
+          m h (x, roundedSquareHomeomorph
+            (normalIioOpensZero one_pos, normalIioOpensZero one_pos)) ∧
+        G ∘ roundedCorner c d =ᶠ[𝓝 (x, roundedSquareHomeomorph
+          (normalIioOpensZero one_pos, normalIioOpensZero one_pos))] roundedCorner c' d' ∘ h)
+    (hG' : ∀ x : ↥((𝓡∂ (p' + 1)).boundary M') × ↥((𝓡∂ (q' + 1)).boundary N'),
+      ∃ h : (↥((𝓡∂ (p' + 1)).boundary M') × ↥((𝓡∂ (q' + 1)).boundary N')) × roundedSquare →
+          (↥((𝓡∂ (p + 1)).boundary M) × ↥((𝓡∂ (q + 1)).boundary N)) × roundedSquare,
+        ContMDiffAt (((𝓡 p').prod (𝓡 q')).prod (𝓡∂ (1 + 1))) (((𝓡 p).prod (𝓡 q)).prod (𝓡∂ (1 + 1)))
+          m h (x, roundedSquareHomeomorph
+            (normalIioOpensZero one_pos, normalIioOpensZero one_pos)) ∧
+        G.symm ∘ roundedCorner c' d' =ᶠ[𝓝 (x, roundedSquareHomeomorph
+          (normalIioOpensZero one_pos, normalIioOpensZero one_pos))] roundedCorner c d ∘ h) :
+    letI := roundedChartedSpace c d
+    letI := roundedChartedSpace c' d'
+    (M × N) ≃ₘ^m⟮𝓡∂ (p + q + 1 + 1), 𝓡∂ (p' + q' + 1 + 1)⟯ (M' × N') :=
+  letI := roundedChartedSpace c d
+  letI := roundedChartedSpace c' d'
+  { toEquiv := G.toEquiv
+    contMDiff_toFun :=
+      contMDiff_roundedChartedSpace_of_eventuallyEq c d c' d' hm (fun z _ ↦ G.contMDiff z) hG
+    contMDiff_invFun :=
+      contMDiff_roundedChartedSpace_of_eventuallyEq c' d' c d hm (fun z _ ↦ G.symm.contMDiff z)
+        hG' }
+
+@[simp]
+theorem coe_roundedDiffeomorph (hm : m ≤ k)
+    (G : (M × N) ≃ₘ^m⟮(𝓡∂ (p + 1)).prod (𝓡∂ (q + 1)), (𝓡∂ (p' + 1)).prod (𝓡∂ (q' + 1))⟯ (M' × N'))
+    (hG hG') : ⇑(roundedDiffeomorph c d c' d' hm G hG hG') = G := by
+  unfold roundedDiffeomorph
+  rfl
+
+@[simp]
+theorem coe_roundedDiffeomorph_symm (hm : m ≤ k)
+    (G : (M × N) ≃ₘ^m⟮(𝓡∂ (p + 1)).prod (𝓡∂ (q + 1)), (𝓡∂ (p' + 1)).prod (𝓡∂ (q' + 1))⟯ (M' × N'))
+    (hG hG') :
+    letI := roundedChartedSpace c d
+    letI := roundedChartedSpace c' d'
+    ⇑(roundedDiffeomorph c d c' d' hm G hG hG').symm = G.symm := by
+  unfold roundedDiffeomorph
+  rfl
+
+end Criterion
 
 end TauCeti

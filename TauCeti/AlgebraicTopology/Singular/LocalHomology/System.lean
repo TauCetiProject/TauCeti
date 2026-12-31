@@ -25,7 +25,7 @@ orientation local system of `M`: a local orientation at `x` is a generator of
 `A = ModuleCat S` for a ring `S` it is a `TauCeti.LocalCoefficientSystem`.
 
 The transport is determined by compact convex sets in charts. Let `φ : M → E` be an open
-partial homeomorphism and let `K ⊆ φ.target` be compact and convex. For every `x` with
+partial homeomorphism and let `K ⊆ φ.target` be compact and convex. For every `x ∈ φ.source` with
 `φ x ∈ K`, the restriction `Hₖ(M, M ∖ φ.symm '' K) ⟶ Hₖ(M, M ∖ {x})` is an isomorphism
 (`TauCeti.isIso_localHomologyRestriction_symm_image`). The transport along a path inside
 `φ.symm '' K` is the unique map compatible with these restrictions at its two endpoints
@@ -52,6 +52,8 @@ compatibility with composition characterizes the transport
   factors through the local homology along `S`
   (`TauCeti.singularHomologyToLocalHomology_eq_localHomologyRestriction`). It sends the class of a
   point `y` to its point class (`TauCeti.singularHomologyToLocalHomology_singularHomology₀Section`).
+  It is surjective exactly when removing `x` is injective on homology one degree lower
+  (`TauCeti.singularHomologyToLocalHomology_surjective_iff`).
 * `TauCeti.localHomologyPointClass_eq_zero_of_notMem`: the point class of a point outside `S`
   vanishes in `H₀(M, M ∖ S)`.
 * `TauCeti.singularHomologyπ_compl_univ_bijective`: the quotient map `Hₖ(M) → Hₖ(M, M ∖ M)` is
@@ -172,7 +174,8 @@ theorem localHomologyPointClass_coefficient_naturality {R' : A} (ψ : R ⟶ R') 
   refine (congrArg (_ ≫ ·) h2).trans ?_
   exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h3).trans (Category.assoc _ _ _))
 
-/-- The inverse of a rank-zero chart's homology coordinate is the actual relative point class. -/
+/-- In a `T₁` space, the inverse of a rank-zero chart's homology coordinate is the actual relative
+point class. -/
 @[elementwise nosimp]
 lemma singularHomologyComplSingletonIsoOfFinrankEqZero_inv_eq_localHomologyPointClass
     {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -292,8 +295,8 @@ variable {M E : Type w} [TopologicalSpace M] [T1Space M] [NormedAddCommGroup E]
   [NormedSpace ℝ E] [FiniteDimensional ℝ E] (φ : OpenPartialHomeomorph M E)
   {x : M} (hx : x ∈ φ.source) {n : ℕ} (hn : Module.finrank ℝ E = n)
 
-/-- A chart of dimension `n` at `x` identifies `Hₙ(M, M ∖ {x}; R)` with `R`, including when
-`n = 0`. -/
+/-- In a `T₁` space `M`, a chart of dimension `n` at `x` identifies `Hₙ(M, M ∖ {x}; R)` with `R`,
+including when `n = 0`. -/
 def localHomologySingletonIso : localHomology R {x} n ≅ R :=
   eqToIso (congrArg (localHomology R {x}) hn.symm) ≪≫
     singularHomologyComplSingletonFinrankIso R φ hx
@@ -340,6 +343,23 @@ theorem singularHomologyToLocalHomology_eq_singularHomologyπ (x : M) {k : ℕ}
   exact congrArg (fun φ ↦ ModuleCat.Hom.hom φ μ)
     (TopPair.singularHomologyπ_comp_singularHomologyMap_ofSubsetMap_id N
       (fun _ h ↦ absurd h (by simp)) k)
+
+/-- **Local classes that are restrictions of global classes.** Every class of `Hₙ(M, M ∖ {x}; N)` is
+the image of a class of `Hₙ(M; N)` exactly when the map `Hₘ(M ∖ {x}; N) → Hₘ(M; N)`, for
+`m + 1 = n`, is injective. -/
+theorem singularHomologyToLocalHomology_surjective_iff (x : M) {m n : ℕ} (h : m + 1 = n) :
+    Function.Surjective (singularHomologyToLocalHomology N x n) ↔
+      Function.Injective (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) m).obj
+        N).map (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).map) := by
+  let P := TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))
+  have hπ : ⇑(singularHomologyToLocalHomology N x n) = P.singularHomologyπ N n :=
+    funext fun μ ↦ singularHomologyToLocalHomology_eq_singularHomologyπ N x μ
+  rw [hπ, singularHomologyFunctor_obj_map]
+  -- Both conditions say that the connecting morphism `Hₙ(M, M ∖ {x}; N) ⟶ Hₘ(M ∖ {x}; N)` is zero.
+  exact ((ModuleCat.epi_iff_surjective _).symm.trans
+    (P.singularHomology_exact_relative N n m h).epi_f_iff).trans
+      ((P.singularHomology_exact_subspace N n m h).mono_g_iff.symm.trans
+        (ModuleCat.mono_iff_injective _))
 
 /-- Changing the coefficients of a class of `Hₖ(M; N)` along `φ : N ⟶ N'` and taking its image in
 the local homology at `x` is taking the image first and changing the coefficients there. -/
@@ -533,6 +553,17 @@ lemma localHomologyMap_comp (j' : C(N, P)) {S : Set M} {T : Set N} {W : Set P}
   exact congrArg (TopPair.singularHomologyMap · R k)
     (TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (rfl))
 
+variable {j} in
+/-- The maps of local homology are functorial, for any continuous map `j''` agreeing pointwise with
+the composite of `j` and `j'`. -/
+@[reassoc, elementwise]
+lemma localHomologyMap_comp_of_apply_eq {j' : C(N, P)} {j'' : C(M, P)}
+    (hj : ∀ x, j' (j x) = j'' x) {S : Set M} {T : Set N} {W : Set P} (h : j ⁻¹' T ⊆ S)
+    (h' : j' ⁻¹' W ⊆ T) (h'' : j'' ⁻¹' W ⊆ S) (k : ℕ) :
+    localHomologyMap R j h k ≫ localHomologyMap R j' h' k = localHomologyMap R j'' h'' k := by
+  obtain rfl : j'.comp j = j'' := ContinuousMap.ext hj
+  exact localHomologyMap_comp R j j' h h' k
+
 /-- A homeomorphism `e : M ≃ₜ N` with `e ⁻¹' T ⊆ S` and `e.symm ⁻¹' S ⊆ T` induces a map from
 the local homology along `S` to the local homology along `T` with left inverse the map induced
 by `e.symm`. -/
@@ -666,10 +697,10 @@ section ChartIso
 variable {M : Type w} [TopologicalSpace M] [T1Space M] {E : Type w} [TopologicalSpace E]
   [T1Space E] (φ : OpenPartialHomeomorph M E)
 
-/-- **The chart isomorphism through the source.** The local homology isomorphism of a chart `φ`
-at `a` (`TauCeti.singularHomologyComplSingletonIsoOfChart`) is the inverse of the excision
-isomorphism of the source of `φ`, followed by the map induced by its canonical source
-restriction `φ.sourceRestrict`. -/
+/-- **The chart isomorphism through the source.** For `T₁` spaces `M` and `E`, the local homology
+isomorphism of a chart `φ` at `a` (`TauCeti.singularHomologyComplSingletonIsoOfChart`) is the
+inverse of the excision isomorphism of the source of `φ`, followed by the map induced by its
+canonical source restriction `φ.sourceRestrict`. -/
 theorem localHomologyMap_subtypeVal_comp_singularHomologyComplSingletonIsoOfChart_hom
     {a : M} (ha : a ∈ φ.source)
     (h : φ.sourceRestrict ⁻¹' {φ a} ⊆ ContinuousMap.subtypeVal φ.source ⁻¹' {a}) (k : ℕ) :
@@ -713,8 +744,9 @@ section Chart
 
 variable {M : Type w} [TopologicalSpace M] {E : Type w} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- **Local homology is constant along a compact star-convex set in a chart.** If
-`K ⊆ φ.target` is compact and star-convex about `φ x ∈ K`, then the restriction
+/-- **Local homology is constant along a compact star-convex set in a chart.** Let `M` be a
+Hausdorff space. If
+`x ∈ φ.source` and `K ⊆ φ.target` is compact and star-convex about `φ x ∈ K`, then the restriction
 `Hₖ(M, M ∖ φ.symm '' K) ⟶ Hₖ(M, M ∖ {x})` is an isomorphism. -/
 theorem isIso_localHomologyRestriction_symm_image [T2Space M] (φ : OpenPartialHomeomorph M E)
     {K : Set E} {x : M} (hK : StarConvex ℝ (φ x) K) (hKc : IsCompact K) (hKφ : K ⊆ φ.target)
@@ -759,7 +791,8 @@ theorem exists_isCompact_mem_nhds_isIso_localHomologyRestriction [T2Space M] [Ch
       (Filter.univ_mem : univ ∈ 𝓝 x) k
   exact ⟨B, hB, hBc, hiso⟩
 
-/-- **Local homology is constant along compact convex sets of charts**, in the sense of
+/-- **Local homology of a Hausdorff space is constant along compact convex sets of charts**, in the
+sense of
 `TauCeti.IsChartConstant`. -/
 theorem isChartConstant_localHomologyFunctor [T2Space M] (k : ℕ) :
     IsChartConstant E (localHomologyFunctor R M k) :=
@@ -882,6 +915,22 @@ theorem singularHomologyToLocalHomology_eq_zero_of_joined (E : Type*)
     ChartedSpace.ofFinrankEq (𝕜 := ℝ) (E := E) M (by simp)
   exact singularHomologyToLocalHomology_eq_zero_of_joined_aux N
     (ULift.{w} (Fin (Module.finrank ℝ E)) → ℝ) hxy hα
+
+/-- **Transport of a loop-invariant local class does not depend on the path.** If a local class
+`z` at `x` is fixed by the transport along every loop at `x`, then for paths `p : x ⟶ y` and
+`p' : x ⟶ y'` and `f : y ⟶ y'`, transporting `z` along `p` and then `f` is transporting it along
+`p'`. -/
+theorem localHomologyTransport_localHomologyTransport_of_forall_loop {E : Type w}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M] {n : ℕ}
+    {x y y' : FundamentalGroupoid M} {z : (localHomology N {x.as} n : ModuleCat.{w} Λ)}
+    (hz : ∀ g : x ⟶ x, localHomologyTransport N M E n g z = z) (p : x ⟶ y) (p' : x ⟶ y')
+    (f : y ⟶ y') :
+    localHomologyTransport N M E n f (localHomologyTransport N M E n p z) =
+      localHomologyTransport N M E n p' z := by
+  -- `p ≫ f` is the loop `p ≫ f ≫ inv p'` at `x`, followed by `p'`.
+  have hf : p ≫ f = (p ≫ f ≫ inv p') ≫ p' := by simp
+  rw [← ConcreteCategory.comp_apply, ← localHomologyTransport_comp, hf,
+    localHomologyTransport_comp, ConcreteCategory.comp_apply, hz]
 
 end SingularHomologyTransport
 

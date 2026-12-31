@@ -56,8 +56,7 @@ lemma exists_epi_coproduct_free_uliftCoyoneda {C : Type u} [Category.{v} C]
   let ι := Σ A : C, M.obj A
   let R (i : ι) : C ⥤ Type (max u v w) := uliftCoyoneda.{max u w}.obj (Opposite.op i.fst)
   let e (i : ι) : (R i).CorepresentableBy i.fst :=
-    Functor.corepresentableByUliftFunctorEquiv.symm
-      (Functor.CorepresentableBy.coyoneda (Opposite.op i.fst))
+    Functor.CorepresentableBy.uliftCoyoneda (Opposite.op i.fst)
   let p : (∐ fun i : ι ↦ R i ⋙ AddCommGrpCat.free) ⟶ M :=
     Sigma.desc fun i ↦ ((e i).freeHomAddEquiv M).symm i.snd
   have (c : C) : Epi (p.app c) := (AddCommGrpCat.epi_iff_surjective _).mpr fun x ↦ by

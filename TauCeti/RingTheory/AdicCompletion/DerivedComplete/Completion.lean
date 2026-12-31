@@ -5,15 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
+import Mathlib.RingTheory.AdicCompletion.Completeness
 import TauCeti.CategoryTheory.ObjectProperty.Reflective
+import TauCeti.RingTheory.AdicCompletion.Bijective
 
 /-!
 # Derived completion along a finitely generated ideal
 
 Let `A` be a commutative ring and `I` a finitely generated ideal of `A`. The derived `I`-complete
 objects of `D(A)` (`TauCeti.derivedComplete I`) form a reflective subcategory
-(`TauCeti.isRightAdjoint_ι_derivedComplete`, Stacks, Lemma 15.93.10, Tag 091V). The resulting
+(`TauCeti.isRightAdjoint_ι_derivedComplete`, Stacks, Lemma 15.94.10, Tag 091V). The resulting
 endofunctor `TauCeti.derivedCompletion I hI` of `D(A)` is the *derived completion* `Λ_I`, with unit
 `TauCeti.derivedCompletionUnit I hI : M ⟶ Λ_I M`; every map from `M` to a derived `I`-complete
 object factors uniquely through it
@@ -26,7 +29,7 @@ powers of `f` (`TauCeti.derivedCompletionAt`) preserves derived completeness at 
 other element (`TauCeti.derivedCompleteAt_derivedCompletionAt_obj_of_derivedCompleteAt`). Hence the
 reflection onto the derived `I`-complete objects is obtained by completing successively at
 `f₁, …, f_r` (`CategoryTheory.ObjectProperty.isRightAdjoint_ι_inf`), as in the proof of Stacks,
-Lemma 15.93.10.
+Lemma 15.94.10.
 
 The functor `TauCeti.derivedCompletion I hI` is defined from the reflection, without reference to a
 choice of generators of `I`; the finite generation witness `hI` is a proof, so changing it does not
@@ -60,11 +63,14 @@ notions of completeness agree, as they do for `I = (f)` and `S` the powers of `f
   `I`-complete objects.
 * `TauCeti.derivedCompletionUnit_app_derivedCompletion_obj`: idempotence, `Λ_I Λ_I M ≅ Λ_I M`
   through either unit, and the two units agree.
+* `TauCeti.exists_derivedCompletion_iso_adicCompletion_of_iso`: if the derived completion of a
+  module is a classically complete module in degree zero, it is the classical completion,
+  compatibly with the canonical maps from the module.
 
 ## References
 
-* [Stacks Project, Section 15.93, *Derived completion*](https://stacks.math.columbia.edu/tag/091N),
-  Lemma 15.93.10 (Tag 091V).
+* [Stacks Project, Section 15.94, *Derived completion*](https://stacks.math.columbia.edu/tag/091N),
+  Lemma 15.94.10 (Tag 091V).
 -/
 
 public section
@@ -79,7 +85,7 @@ namespace TauCeti
 
 variable {A : Type u} [CommRing A] [HasDerivedCategory.{w} (ModuleCat.{u} A)]
 
-/-- **Derived completion along a finitely generated ideal exists** (Stacks, Lemma 15.93.10,
+/-- **Derived completion along a finitely generated ideal exists** (Stacks, Lemma 15.94.10,
 Tag 091V): for a finitely generated ideal `I`, the inclusion of the derived `I`-complete objects
 into `D(A)` is a right adjoint. -/
 theorem isRightAdjoint_ι_derivedComplete {I : Ideal A} (hI : I.FG) :
@@ -168,6 +174,53 @@ theorem derivedComplete.bijective_derivedCompletionUnit_app_comp
     Function.Bijective fun f : (derivedCompletion I hI).obj M ⟶ N ↦
       (derivedCompletionUnit I hI).app M ≫ f :=
   ObjectProperty.bijective_unit_app_comp (derivedCompletionAdjunction I hI) M hN
+
+open DerivedCategory in
+/-- If the derived `K`-completion of a module `M` is a classically `K`-complete module `N` in degree
+zero, then it is the classical completion of `M` in degree zero, by an isomorphism that sends the
+unit `M ⟶ Λ_K M` to the canonical map `M → AdicCompletion K M`: the maps `M → N` and
+`M → AdicCompletion K M` are both universal among maps from `M` to classically complete modules. -/
+theorem exists_derivedCompletion_iso_adicCompletion_of_iso
+    {K : Ideal A} (hK : K.FG) {M N : ModuleCat.{u} A} [IsAdicComplete K N]
+    (e : (derivedCompletion K hK).obj ((singleFunctor _ 0).obj M) ≅ (singleFunctor _ 0).obj N) :
+    ∃ e' : (derivedCompletion K hK).obj ((singleFunctor _ 0).obj M) ≅
+        (singleFunctor _ 0).obj (.of A (AdicCompletion K M)),
+      (derivedCompletionUnit K hK).app ((singleFunctor _ 0).obj M) ≫ e'.hom =
+        (singleFunctor _ 0).map (ModuleCat.ofHom (AdicCompletion.of K M)) := by
+  let F := singleFunctor (ModuleCat.{u} A) 0
+  let u : M ⟶ N := F.preimage ((derivedCompletionUnit K hK).app (F.obj M) ≫ e.hom)
+  have hu : F.map u = (derivedCompletionUnit K hK).app (F.obj M) ≫ e.hom := F.map_preimage _
+  -- `u` is universal among maps from `M` to classically complete modules
+  have huniv (X : ModuleCat.{u} A) [IsAdicComplete K X] :
+      Function.Bijective fun g : N ⟶ X ↦ u ≫ g := by
+    have hX := derivedComplete.bijective_derivedCompletionUnit_app_comp hK (F.obj M)
+      (derivedComplete_singleFunctor_of_isAdicComplete (I := K) (N := X) (m := 0))
+    refine ⟨fun g g' hg ↦ F.map_injective ((cancel_epi e.hom).1 (hX.1 ?_)), fun g ↦ ?_⟩
+    · simpa only [← Category.assoc, ← hu, ← F.map_comp] using congrArg F.map hg
+    · obtain ⟨f, hf⟩ := hX.2 (F.map g)
+      refine ⟨F.preimage (e.inv ≫ f), F.map_injective ?_⟩
+      simpa [hu] using hf
+  -- and so is the canonical map to the classical completion
+  let C : ModuleCat.{u} A := .of A (AdicCompletion K M)
+  have : IsAdicComplete K C := AdicCompletion.isAdicComplete hK
+  obtain ⟨v, hv⟩ := (AdicCompletion.bijective_comp_of_map_bijective (P := N)
+    (AdicCompletion.bijective_map_of (M := M) hK)).2 u.hom
+  obtain ⟨w, hw⟩ := (huniv C).2 (ModuleCat.ofHom (AdicCompletion.of K M))
+  have hw' : w.hom ∘ₗ u.hom = AdicCompletion.of K M := by
+    simpa only [ModuleCat.hom_comp, ModuleCat.hom_ofHom] using congrArg ModuleCat.Hom.hom hw
+  -- the two composites are identities by uniqueness
+  have hvw : w ≫ ModuleCat.ofHom v = 𝟙 N := (huniv N).1 <| ModuleCat.hom_ext <| by
+    simpa only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, ModuleCat.hom_id, LinearMap.comp_assoc,
+      LinearMap.id_comp, hw'] using hv
+  have hwv : ModuleCat.ofHom v ≫ w = 𝟙 C := ModuleCat.hom_ext <|
+    (AdicCompletion.bijective_comp_of_map_bijective (P := C)
+      (AdicCompletion.bijective_map_of (M := M) hK)).1 <| by
+    simp only [C, ModuleCat.hom_comp, ModuleCat.hom_ofHom, ModuleCat.hom_id, LinearMap.comp_assoc,
+      LinearMap.id_comp] at hv ⊢
+    rw [hv, hw']
+  refine ⟨e ≪≫ F.mapIso ⟨w, ModuleCat.ofHom v, hvw, hwv⟩, ?_⟩
+  rw [Iso.trans_hom, Functor.mapIso_hom, ← Category.assoc, ← hu, ← F.map_comp]
+  exact congrArg F.map hw
 
 section Comparison
 

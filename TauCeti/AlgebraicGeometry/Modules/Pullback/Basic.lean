@@ -19,6 +19,7 @@ public import TauCeti.CategoryTheory.Adjunction.Mates
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Stalk
 
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.FinitePresentation
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Pullback.Composition
 import TauCeti.AlgebraicGeometry.Restrict
 
@@ -66,7 +67,8 @@ free modules.
   `p_* ⟶ s^*`, with `AlgebraicGeometry.Scheme.Modules.unit_comp_pushforwardToPullback_app`
   computing it on the unit of `p^* ⊣ p_*`;
 * `pullbackObjUnitIso` identifies the pulled-back structure sheaf with the structure sheaf.
-  It respects identity, composition and equality. Its lemma `pullbackObjUnitIso_inv_conj_comp`
+  It respects identity, composition, equality and, by `pullbackCompIsoOfCommSq_hom_app_unit_comp`,
+  the comparison of a commutative square. Its lemma `pullbackObjUnitIso_inv_conj_comp`
   computes pullback of a function factored through a pulled-back module.
 * `pushforwardLaxMonoidal` and `pullbackOplaxMonoidal` have structure maps
   `pushforward_ε`, `pullback_η` and `pullback_δ`. The latter is invertible by `isIso_pullback_δ`.
@@ -264,16 +266,14 @@ lemma pullbackCompIsoOfCommSq_hom_app {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} 
     (sq : CommSq t l r b) (M : Z.Modules) :
     (pullbackCompIsoOfCommSq sq).hom.app M =
       (pullbackComp t r).hom.app M ≫ (pullbackCongr sq.w).hom.app M ≫
-        (pullbackComp l b).inv.app M :=
-  (rfl)
+        (pullbackComp l b).inv.app M := (rfl)
 
 @[simp]
 lemma pullbackCompIsoOfCommSq_inv_app {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶ Z} {b : W ⟶ Z}
     (sq : CommSq t l r b) (M : Z.Modules) :
     (pullbackCompIsoOfCommSq sq).inv.app M =
       (pullbackComp l b).hom.app M ≫ (pullbackCongr sq.w).inv.app M ≫
-        (pullbackComp t r).inv.app M :=
-  (rfl)
+        (pullbackComp t r).inv.app M := (rfl)
 
 /-- **Pasting the comparisons of composite pullbacks.** For commutative squares
 `t ≫ r = l ≫ b` and `b ≫ r' = l' ≫ b'`, the comparison `t^* (r ≫ r')^* ≅ (l ≫ l')^* b'^*` of
@@ -646,8 +646,7 @@ lemma unitToPushforwardObjUnit_comp (f : X ⟶ Y) (g : Y ⟶ Z) :
 
 /-- The canonical restriction–pullback comparison on the structure sheaf agrees with the
 canonical identification of its restriction with the structure sheaf of the open subscheme. -/
-theorem restrictFunctorIsoPullback_unit {X Y : Scheme.{u}} (j : X ⟶ Y)
-    [IsOpenImmersion j] :
+theorem restrictFunctorIsoPullback_unit {X Y : Scheme.{u}} (j : X ⟶ Y) [IsOpenImmersion j] :
     (Scheme.Modules.restrictFunctorIsoPullback j).hom.app
         (𝟙_ Y.Modules) ≫ (Scheme.Modules.pullbackObjUnitIso j).hom =
       (Scheme.Modules.restrictUnitIso j).hom := by
@@ -674,6 +673,14 @@ lemma restrictFunctorIsoPullback_hom_app_comp_homEquiv_symm {X Y : Scheme.{u}} (
   rw [Adjunction.homEquiv_counit, Adjunction.homEquiv_counit, restrictFunctorIsoPullback,
     ← Adjunction.leftAdjointUniq_hom_app_counit (restrictAdjunction j)
       (pullbackPushforwardAdjunction j), NatTrans.naturality_assoc]
+
+/-- Along an open immersion `j`, transposing `x : M ⟶ j_* N` along the restriction adjunction and
+reading the result on `j^* M ≅ M|_X` is transposing `x` along `j^* ⊣ j_*`. -/
+lemma restrictFunctorIsoPullback_inv_app_comp_homEquiv_symm {X Y : Scheme.{u}} (j : X ⟶ Y)
+    [IsOpenImmersion j] {M : Y.Modules} {N : X.Modules} (x : M ⟶ (pushforward j).obj N) :
+    (restrictFunctorIsoPullback j).inv.app M ≫ ((restrictAdjunction j).homEquiv _ _).symm x =
+      ((pullbackPushforwardAdjunction j).homEquiv _ _).symm x := by
+  rw [← restrictFunctorIsoPullback_hom_app_comp_homEquiv_symm, Iso.inv_hom_id_app_assoc]
 
 /-- Along the identity, `𝟙^* 𝒪_X ≅ 𝒪_X` is the identity isomorphism of pullback. -/
 lemma pullbackObjUnitIso_id (X : Scheme.{u}) :
@@ -750,8 +757,7 @@ lemma pullbackObjUnitIso_congr {f g : X ⟶ Y} (hf : f = g) :
 /-- The inverse identification of a pulled-back structure sheaf is compatible with the
 comparison of iterated pullback along `f`, `g` with pullback along `h = f ≫ g`. -/
 @[reassoc]
-lemma pullbackObjUnitIso_inv_comp_congr (f : X ⟶ Y) (g : Y ⟶ Z) {h : X ⟶ Z}
-    (w : f ≫ g = h) :
+lemma pullbackObjUnitIso_inv_comp_congr (f : X ⟶ Y) (g : Y ⟶ Z) {h : X ⟶ Z} (w : f ≫ g = h) :
     (pullbackObjUnitIso f).inv ≫ (pullback f).map (pullbackObjUnitIso g).inv ≫
         (pullbackComp f g ≪≫ pullbackCongr w).hom.app (𝟙_ Z.Modules) =
       (pullbackObjUnitIso h).inv := by
@@ -788,6 +794,18 @@ lemma pullbackComp_pullbackCongr_unit_comp_pullbackObjUnitIso {W A B Z : Scheme.
   rw [Scheme.Modules.pullbackObjUnitIso_comp b s,
     ← Scheme.Modules.pullbackObjUnitIso_congr hb, Iso.inv_hom_id_app_assoc,
     pullbackComp_pullbackCongr_unit_comp_pullbackObjUnitIso_self a r q ha]
+
+/-- The comparison `a^* p^* 𝒪_Y ≅ b^* q^* 𝒪_Y` of a commutative square corresponds to the identity
+of the structure sheaf. -/
+lemma pullbackCompIsoOfCommSq_hom_app_unit_comp {A B T Y : Scheme.{u}} {a : T ⟶ A}
+    {b : T ⟶ B} {p : A ⟶ Y} {q : B ⟶ Y} (h : CommSq a b p q) :
+    (pullbackCompIsoOfCommSq h).hom.app (𝟙_ Y.Modules) ≫
+        (pullback b).map (pullbackObjUnitIso q).hom =
+      (pullback a).map (pullbackObjUnitIso p).hom ≫
+        (pullbackObjUnitIso a).hom ≫ (pullbackObjUnitIso b).inv := by
+  have h' := pullbackComp_pullbackCongr_unit_comp_pullbackObjUnitIso _ p q a b h.w rfl
+  rw [← Category.assoc, Iso.eq_comp_inv, ← h', pullbackCompIsoOfCommSq_hom_app]
+  simp only [pullbackCongr_refl, Iso.refl_inv, NatTrans.id_app, Category.id_comp, Category.assoc]
 
 /-- Pulling back along `f : X ⟶ Y` a function `a ≫ b` on `Y`, factored through `g^* M`, is the
 composite of the pulled-back factors, after the identifications `f^* 𝒪_Y ≅ 𝒪_X` and
@@ -833,6 +851,30 @@ lemma pullbackPushforwardAdjunction_homEquiv_symm_comp_pushforwardCongr_hom_app 
       (pullbackCongr e).inv.app M ≫ ((pullbackPushforwardAdjunction f).homEquiv _ _).symm x := by
   subst e
   simp [pullbackCongr]
+
+/-- Transposes along `f^* ⊣ f_*` of equal morphisms with equal data are equal. -/
+theorem pullbackPushforwardAdjunction_homEquiv_symm_heq {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y}
+    {f' : X' ⟶ Y'} {M : Y.Modules} {M' : Y'.Modules} {N : X.Modules} {N' : X'.Modules}
+    {x : M ⟶ (pushforward f).obj N} {x' : M' ⟶ (pushforward f').obj N'}
+    (hX : X = X') (hY : Y = Y') (hf : f ≍ f') (hM : M ≍ M') (hN : N ≍ N') (hx : x ≍ x') :
+    ((pullbackPushforwardAdjunction f).homEquiv M N).symm x ≍
+      ((pullbackPushforwardAdjunction f').homEquiv M' N').symm x' := by
+  subst hX hY
+  cases hf; cases hM; cases hN; cases hx
+  rfl
+
+/-- A transpose along `f^* ⊣ f_*` is an isomorphism if a transpose of an equal morphism with equal
+data is. This transports invertibility between different categories of modules, which the equality
+of transposes alone does not do. -/
+theorem isIso_pullbackPushforwardAdjunction_homEquiv_symm_congr {X Y X' Y' : Scheme.{u}}
+    {f : X ⟶ Y} {f' : X' ⟶ Y'} {M : Y.Modules} {M' : Y'.Modules} {N : X.Modules} {N' : X'.Modules}
+    {x : M ⟶ (pushforward f).obj N} {x' : M' ⟶ (pushforward f').obj N'}
+    (h : IsIso (((pullbackPushforwardAdjunction f).homEquiv M N).symm x))
+    (hX : X = X') (hY : Y = Y') (hf : f ≍ f') (hM : M ≍ M') (hN : N ≍ N') (hx : x ≍ x') :
+    IsIso (((pullbackPushforwardAdjunction f').homEquiv M' N').symm x') := by
+  subst hX hY
+  cases hf; cases hM; cases hN; cases hx
+  exact h
 
 variable {W : Scheme.{u}} in
 /-- **Transposing across a commutative square.** Let `t ≫ r = l ≫ b`. A morphism
@@ -1000,8 +1042,7 @@ instance pushforwardLaxBraided : (pushforward f).LaxBraided :=
 
 /-- The unit map `𝒪_Y ⟶ f_* 𝒪_X` of the pushforward of modules is given by `f` on sections. -/
 @[simp]
-lemma pushforward_ε :
-    Functor.LaxMonoidal.ε (pushforward f) =
+lemma pushforward_ε : Functor.LaxMonoidal.ε (pushforward f) =
       SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom :=
   SheafOfModules.pushforward_ε f.toRingCatSheafHom
 
@@ -1021,8 +1062,7 @@ instance pullbackOplaxMonoidal : (pullback f).OplaxMonoidal :=
 
 /-- The pullback--pushforward adjunction of modules along a morphism of schemes is compatible with
 the oplax monoidal structure of pullback and the lax monoidal structure of pushforward. -/
-instance isMonoidal_pullbackPushforwardAdjunction :
-    (pullbackPushforwardAdjunction f).IsMonoidal :=
+instance isMonoidal_pullbackPushforwardAdjunction : (pullbackPushforwardAdjunction f).IsMonoidal :=
   SheafOfModules.isMonoidal_pullbackPushforwardAdjunction f.toRingCatSheafHom
 
 /-- The unit map `f^* 𝒪_Y ⟶ 𝒪_X` of the pullback of modules is the isomorphism
@@ -1037,8 +1077,7 @@ lemma pullback_η : Functor.OplaxMonoidal.η (pullback f) = (pullbackObjUnitIso 
 pullback--pushforward adjunction, of the composite of the units `M ⟶ f_* f^* M` and
 `N ⟶ f_* f^* N` with the tensor map `f_* f^* M ⊗ f_* f^* N ⟶ f_* (f^* M ⊗ f^* N)` of
 pushforward. -/
-lemma pullback_δ (M N : Y.Modules) :
-    Functor.OplaxMonoidal.δ (pullback f) M N =
+lemma pullback_δ (M N : Y.Modules) : Functor.OplaxMonoidal.δ (pullback f) M N =
       ((pullbackPushforwardAdjunction f).homEquiv _ _).symm
         (((pullbackPushforwardAdjunction f).unit.app M ⊗ₘ
             (pullbackPushforwardAdjunction f).unit.app N) ≫
@@ -1046,8 +1085,7 @@ lemma pullback_δ (M N : Y.Modules) :
   SheafOfModules.pullback_δ f.toRingCatSheafHom M N
 
 /-- Pullback of arbitrary module sheaves along a scheme morphism preserves tensor products. -/
-instance isIso_pullback_δ (M N : Y.Modules) :
-    IsIso (Functor.OplaxMonoidal.δ (pullback f) M N) :=
+instance isIso_pullback_δ (M N : Y.Modules) : IsIso (Functor.OplaxMonoidal.δ (pullback f) M N) :=
   SheafOfModules.isIso_pullback_δ f.toRingCatSheafHom M N
 
 /-- The canonical tensor comparison of module pullback respects symmetry, without any
@@ -1092,17 +1130,9 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.homEquiv_symm_tensorPushforwardHom (
     ((pullbackPushforwardAdjunction f).homEquiv _ _).symm (f.tensorPushforwardHom M N) =
       Functor.OplaxMonoidal.δ (pullback f) M ((pushforward f).obj N) ≫
         (pullback f).obj M ◁ (pullbackPushforwardAdjunction f).counit.app N := by
-  let adj := pullbackPushforwardAdjunction f
-  apply (adj.homEquiv _ _).injective
-  rw [Equiv.apply_symm_apply]
-  have h := adj.homEquiv_δ_comp_tensorHom_comp (𝟙 ((pullback f).obj M))
-    (adj.counit.app N) (𝟙 ((pullback f).obj M ⊗ N))
-  dsimp only [Functor.id_obj] at h
-  have hc : adj.homEquiv ((pushforward f).obj N) N (adj.counit.app N) = 𝟙 _ := by
-    rw [← adj.homEquiv_symm_id, Equiv.apply_symm_apply]
-  rw [(pushforward f).map_id, Category.comp_id] at h
-  simpa only [Scheme.Hom.tensorPushforwardHom_def, id_tensorHom, Category.comp_id,
-    adj.homEquiv_id, hc, tensorHom_id] using h.symm
+  exact ((pullbackPushforwardAdjunction f).homEquiv _ _).symm_apply_eq.mpr (by
+    simpa only [Scheme.Hom.tensorPushforwardHom_def, Functor.id_obj] using
+      ((pullbackPushforwardAdjunction f).homEquiv_δ_comp_whiskerLeft_counit M N).symm)
 
 /-- The projection morphism is natural in the factor on the target scheme. -/
 @[reassoc]
@@ -1110,9 +1140,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.tensorPushforwardHom_naturality_left
     {M M' : Y.Modules} (a : M ⟶ M') (N : X.Modules) :
     a ▷ (pushforward f).obj N ≫ f.tensorPushforwardHom M' N =
       f.tensorPushforwardHom M N ≫ (pushforward f).map ((pullback f).map a ▷ N) := by
-  rw [Scheme.Hom.tensorPushforwardHom_def, Scheme.Hom.tensorPushforwardHom_def, Category.assoc,
-    ← comp_whiskerRight_assoc, ← (pullbackPushforwardAdjunction f).unit_naturality a,
-    comp_whiskerRight_assoc, Functor.LaxMonoidal.μ_natural_left]
+  simpa only [Scheme.Hom.tensorPushforwardHom_def] using
+    (pullbackPushforwardAdjunction f).unit_app_whiskerRight_comp_μ_naturality_left a N
 
 /-- The projection morphism is natural in the factor on the source scheme. -/
 @[reassoc]
@@ -1148,8 +1177,7 @@ composite is, through the composition isomorphism `pullbackComp f g`, the compos
 `f^* g^* (M ⊗ N) ⟶ f^* (g^* M ⊗ g^* N) ⟶ f^* g^* M ⊗ f^* g^* N` of the tensor maps of the two
 pullbacks. With `pullbackObjUnitIso_comp` for the unit maps, this says that `pullbackComp f g` is
 an isomorphism of oplax monoidal functors. -/
-lemma pullback_comp_δ (M N : Z.Modules) :
-    Functor.OplaxMonoidal.δ (pullback (f ≫ g)) M N =
+lemma pullback_comp_δ (M N : Z.Modules) : Functor.OplaxMonoidal.δ (pullback (f ≫ g)) M N =
       (pullbackComp f g).inv.app (M ⊗ N) ≫
         (pullback f).map (Functor.OplaxMonoidal.δ (pullback g) M N) ≫
         Functor.OplaxMonoidal.δ (pullback f) _ _ ≫
@@ -1269,8 +1297,7 @@ instance : (pullbackOver f V).IsLeftAdjoint := by
   infer_instance
 
 /-- Pullback read on slice sites preserves the structure sheaf. -/
-def pullbackOverUnitIso :
-    SheafOfModules.unit _ ≅ (pullbackOver f V).obj (SheafOfModules.unit _) :=
+def pullbackOverUnitIso : SheafOfModules.unit _ ≅ (pullbackOver f V).obj (SheafOfModules.unit _) :=
   (overEquiv (f ⁻¹ᵁ V)).unitIso.app _ ≪≫
     (overEquiv (f ⁻¹ᵁ V)).inverse.mapIso (pullbackObjUnitIso (f ∣_ V)).symm
 
@@ -1361,8 +1388,7 @@ lemma ιFree_pullbackObjFreeIso_inv (i : I) :
 multiplied by a global function `r` gives the basis section `ιFree i` of `𝒪_X^I` multiplied by
 the pullback of `r`. -/
 @[reassoc]
-lemma pullback_map_globalSectionsSmul_comp_ιFree_comp_pullbackObjFreeIso_hom (r : Γ(Y, ⊤))
-    (i : I) :
+lemma pullback_map_globalSectionsSmul_comp_ιFree_comp_pullbackObjFreeIso_hom (r : Γ(Y, ⊤)) (i : I) :
     (pullback f).map (globalSectionsSmul (𝟙_ Y.Modules) r ≫ SheafOfModules.ιFree i) ≫
         (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom I).hom =
       (pullbackObjUnitIso f).hom ≫ globalSectionsSmul (𝟙_ X.Modules) (f.appTop r) ≫
@@ -1442,16 +1468,14 @@ instance isQuasicoherent_pullback (f : X ⟶ Y) (M : Y.Modules) [M.IsQuasicohere
 
 /-- The pullback of a module of finite type along a morphism of schemes is of finite type. -/
 instance isFiniteType_pullback (f : X ⟶ Y) (M : Y.Modules) [M.IsFiniteType] :
-    ((pullback f).obj M).IsFiniteType := by
-  obtain ⟨q, _⟩ := SheafOfModules.IsFiniteType.exists_localGeneratorsData (M := M)
-  exact SheafOfModules.IsFiniteType.mk (R := X.ringCatSheaf) ⟨q.pullback f, inferInstance⟩
+    ((pullback f).obj M).IsFiniteType :=
+  TauCeti.SheafOfModules.isFiniteType_pullback f.toRingCatSheafHom M
 
 /-- The pullback of a finitely presented module along a morphism of schemes is finitely
 presented. -/
 instance isFinitePresentation_pullback (f : X ⟶ Y) (M : Y.Modules) [M.IsFinitePresentation] :
-    ((pullback f).obj M).IsFinitePresentation := by
-  obtain ⟨q, _⟩ := SheafOfModules.IsFinitePresentation.exists_quasicoherentData M
-  exact SheafOfModules.IsFinitePresentation.mk (R := X.ringCatSheaf) ⟨q.pullback f, inferInstance⟩
+    ((pullback f).obj M).IsFinitePresentation :=
+  TauCeti.SheafOfModules.isFinitePresentation_pullback f.toRingCatSheafHom M
 
 /-- The pullback of a locally free module along a morphism of schemes is locally free. -/
 instance isLocallyFree_pullback (f : X ⟶ Y) (M : Y.Modules) [M.IsLocallyFree] :

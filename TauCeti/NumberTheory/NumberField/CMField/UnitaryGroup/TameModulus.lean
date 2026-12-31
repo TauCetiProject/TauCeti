@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter.TamePart
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.TameModulus
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Basic
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant.SupportedOn
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant.Weight
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 
@@ -36,6 +39,8 @@ components of `k` at `Q`. The restriction `υ_1` of a splitting character `υ` t
 
 * `TauCeti.CMType.HasWeightTamePart.apply_detNormOne_eq_semilocalCharacter`:
   `ν(det k) = χ_Q(det k_Q)`.
+* `TauCeti.CMType.HasWeightTamePart.apply_detNormOne_eq_semilocalCharacter_of_mem_integralOn`:
+  `ν(det g) = χ_Q(det g_Q)` for every `g ∈ G_f` integral outside `Q ∪ conj Q`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.normOneAutomorphicRestriction_detNormOne`:
   `υ_1(det k) = 1`.
 * `TauCeti.CMType.HasWeightTamePart.apply_detNormOne`: `ν(det k) = ∏_{v ∈ Q} ψ_v(det(k mod v))`.
@@ -141,10 +146,8 @@ theorem apply_detNormOne (h : Φ.IsTameFor 𝔪 ν d χ) (k : integralAdelicUnit
   obtain ⟨-, Q, hQ, ψ, hν, -, rfl⟩ := isTameFor_iff.1 h
   rw [hν.apply_detNormOne, tamePartCharacter_apply]
   refine Finset.prod_congr rfl fun v _ ↦ congrArg (ψ v) (Units.ext ?_)
-  obtain ⟨a, rfl⟩ := (integralAdelicUnitaryGroupEquiv E ι).surjective k
-  rw [residueProj_apply, integralProj_integralAdelicUnitaryGroupEquiv,
-    integralAdelicUnitaryReduction_apply, MulEquiv.symm_apply_apply,
-    GeneralLinearGroup.map_det, GeneralLinearGroup.map_det, GeneralLinearGroup.map_det]
+  rw [residueProj_eq_map_integralAdelicUnitaryReduction ((hQ v.val).1 v.property),
+    GeneralLinearGroup.map_det]
   simp
 
 /-- If `ν` is tame for `𝔪` with character `χ`, then `ν(det (1, k)) = χ(det(k mod 𝔪))` for the point
@@ -196,6 +199,75 @@ theorem apply_detNormOne_eq_semilocalCharacter (h : Φ.HasWeightTamePart e ψ ν
     exact integralAdelicUnitaryGroup.det_mem_integralUnits ⟨k, hk⟩
   rw [normOneWeightCharacter_detNormOne, Circle.coe_one, one_mul, hfin,
     GeneralLinearGroup.val_det_apply, RingHom.map_det, RingHom.mapMatrix_apply]
+
+open IsDedekindDomain.HeightOneSpectrum in
+/-- For `g ∈ G_f` supported on `S ∪ conj S`, where `S` contains no place together with its
+conjugate, `ν(det g) = χ_S(det g_S)` for the semilocal character `χ_S` of `ν` at `S`. -/
+private theorem apply_detNormOne_eq_semilocalCharacter_of_mem_supportedOn
+    (hS : ∀ v ∈ S, v.conjPlace ∉ S) {g : finiteAdelicUnitaryGroup E ι}
+    (hg : g ∈ finiteAdelicUnitaryGroup.supportedOn E ι
+      ((S : Set (HeightOneSpectrum (𝓞 E))) ∪ conjPlace ⁻¹' S)) :
+    (ν (finiteAdelicUnitaryGroup.detNormOne E ι g) : ℂ) =
+      semilocalCharacter S.finite_toSet ν
+        ((g : GL ι (FiniteAdeleRing (𝓞 E) E)).val.map
+          (FiniteAdeleRing.restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))))).det := by
+  have hdet : finiteAdelicUnitaryGroup.detNormOne E ι g = ideleDivConj
+      (IdeleGroup.ofFiniteIdele (𝓞 E) E (FiniteAdeleRing.extendByOneUnits S.finite_toSet
+        (GeneralLinearGroup.det (GeneralLinearGroup.map
+          (FiniteAdeleRing.restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))))
+          (g : GL ι (FiniteAdeleRing (𝓞 E) E)))))) := by
+    rw [← FiniteAdeleRing.det_cutGL_indicatorOne S.finite_toSet,
+      ← adelicUnitaryGroup.det_ofFinite_eq_ideleDivConj_of_mem_supportedOn (s := 1)
+        (FiniteAdeleRing.indicatorOne_mul_star_eq_zero_iff.2 hS) hg]
+    exact Subtype.ext (adelicUnitaryGroup.coe_det_ofFinite g).symm
+  rw [hdet, ← semilocalCharacter_apply_units, GeneralLinearGroup.val_det_apply,
+    GeneralLinearGroup.val_map_apply]
+
+open IsDedekindDomain.HeightOneSpectrum in
+/-- **Characters on determinants of points integral away from the ramified places.** Let `ν` have
+weight `e` and tame part `ψ` on `S`, where `S` contains no place together with its conjugate. Then
+`ν(det g) = χ_S(det g_S)` for every `g ∈ G_f` integral at the places outside `S ∪ conj S`, where
+`χ_S(t) = ν(t / conj t)` is the semilocal character of `ν` at `S` and `g_S` is the matrix of the
+components of `g` at the places of `S`. -/
+theorem apply_detNormOne_eq_semilocalCharacter_of_mem_integralOn (h : Φ.HasWeightTamePart e ψ ν)
+    (hS : ∀ v ∈ S, v.conjPlace ∉ S) {g : finiteAdelicUnitaryGroup E ι}
+    (hg : g ∈ finiteAdelicUnitaryGroup.integralOn E ι
+      ((S : Set (HeightOneSpectrum (𝓞 E))) ∪ conjPlace ⁻¹' S)ᶜ) :
+    (ν (finiteAdelicUnitaryGroup.detNormOne E ι g) : ℂ) =
+      semilocalCharacter S.finite_toSet ν
+        ((g : GL ι (FiniteAdeleRing (𝓞 E) E)).val.map
+          (FiniteAdeleRing.restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))))).det := by
+  set T := (S : Set (HeightOneSpectrum (𝓞 E))) ∪ conjPlace ⁻¹' S
+  have hT : conjPlace ⁻¹' T = T := Function.Involutive.preimage_union_preimage conjPlace_conjPlace
+    (S : Set (HeightOneSpectrum (𝓞 E)))
+  have hTc : conjPlace ⁻¹' Tᶜ = Tᶜ := by rw [Set.preimage_compl, hT]
+  -- `g` is its cut along `T` times its cut along `Tᶜ`, an integral point trivial at `S`.
+  set k := finiteAdelicUnitaryGroup.cut E ι Tᶜ hTc g
+  have hk : k ∈ integralAdelicUnitaryGroup E ι :=
+    (finiteAdelicUnitaryGroup.cut_mem_integralAdelicUnitaryGroup_iff_mem_integralOn hTc).2 hg
+  have hkS : GeneralLinearGroup.map
+      (FiniteAdeleRing.restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))))
+      (k : GL ι (FiniteAdeleRing (𝓞 E) E)) = 1 :=
+    FiniteAdeleRing.map_restrictAt_eq_one fun v hv ↦ by
+      rw [← finiteAdelicUnitaryGroup.proj_eq_map,
+        finiteAdelicUnitaryGroup.proj_cut_of_notMem hTc g (fun hv' ↦ hv' (Or.inl hv))]
+  have hνk : (ν (finiteAdelicUnitaryGroup.detNormOne E ι k) : ℂ) = 1 := by
+    rw [h.apply_detNormOne_eq_semilocalCharacter hS hk, ← GeneralLinearGroup.val_map_apply, hkS,
+      Units.val_one, det_one, MulChar.map_one]
+  -- The cut along `T` is supported on `S ∪ conj S` and has the components of `g` at `S`.
+  set g₀ := finiteAdelicUnitaryGroup.cut E ι T hT g
+  have hg₀ : GeneralLinearGroup.map
+      (FiniteAdeleRing.restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))))
+        (g₀ : GL ι (FiniteAdeleRing (𝓞 E) E)) =
+      GeneralLinearGroup.map (FiniteAdeleRing.restrictAt E (S : Set (HeightOneSpectrum (𝓞 E))))
+        (g : GL ι (FiniteAdeleRing (𝓞 E) E)) := by
+    conv_rhs => rw [← finiteAdelicUnitaryGroup.cut_mul_cut_compl hT g, Subgroup.coe_mul, map_mul,
+      hkS, mul_one]
+  conv_lhs => rw [← finiteAdelicUnitaryGroup.cut_mul_cut_compl hT g]
+  rw [map_mul, map_mul, Circle.coe_mul, hνk, mul_one,
+    apply_detNormOne_eq_semilocalCharacter_of_mem_supportedOn hS
+      (finiteAdelicUnitaryGroup.cut_mem_supportedOn hT g), ← GeneralLinearGroup.val_map_apply, hg₀,
+    GeneralLinearGroup.val_map_apply]
 
 end TauCeti.CMType.HasWeightTamePart
 

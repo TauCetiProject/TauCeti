@@ -11,6 +11,7 @@ public import TauCeti.Topology.VectorBundle.Orientation.Basic
 public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 
 import TauCeti.Topology.VectorBundle.Coordinates
+import TauCeti.Topology.VectorBundle.OrthonormalTrivialization
 
 /-!
 # The Möbius line bundle over the circle
@@ -31,9 +32,12 @@ disagree on the lower half-circle, so the Möbius line bundle is not orientable
 ## Main definitions
 
 * `TauCeti.moebiusCore`: the Möbius line bundle over the circle.
+* `TauCeti.moebiusUnitSection`: the section with coordinate `1` in one of the two charts.
 
 ## Main results
 
+* `TauCeti.norm_moebiusCore_localTriv_snd`, `TauCeti.inner_moebiusCore_localTriv_snd`: the two
+  standard trivializations are isometric on every fibre.
 * `TauCeti.continuous_norm_moebiusCore`: the fibre norm is continuous on the total space, so the
   Möbius line bundle is a `TauCeti.ContinuousFiberNorm` bundle.
 * `TauCeti.isEmpty_vectorBundleOrientation_moebiusCore`: the Möbius line bundle is not orientable.
@@ -49,7 +53,7 @@ public section
 noncomputable section
 
 open Bundle Filter Module Real Set
-open scoped Topology Real
+open scoped Topology Real InnerProductSpace RealInnerProductSpace
 
 namespace TauCeti
 
@@ -223,6 +227,44 @@ theorem norm_moebiusCore_coordChange (i j : Bool) (z : Circle) (v : ℝ) :
   · unfold moebiusSign
     split_ifs <;> simp
 
+/-- The standard Möbius trivializations preserve the fibre norm. -/
+theorem norm_moebiusCore_localTriv_snd (i : Bool) (z : Circle) (v : moebiusCore.Fiber z) :
+    ‖(moebiusCore.localTriv i ⟨z, v⟩).2‖ = ‖v‖ := by
+  simp only [VectorBundleCore.localTriv_apply]
+  exact norm_moebiusCore_coordChange (moebiusCore.indexAt z) i z v
+
+/-- The standard Möbius trivializations preserve the fibre inner product. -/
+theorem inner_moebiusCore_localTriv_snd (i : Bool) (z : Circle) (u v : moebiusCore.Fiber z) :
+    ⟪(moebiusCore.localTriv i ⟨z, u⟩).2, (moebiusCore.localTriv i ⟨z, v⟩).2⟫_ℝ = ⟪u, v⟫_ℝ := by
+  simp only [VectorBundleCore.localTriv_apply]
+  exact (LinearMap.norm_map_iff_inner_map_map
+    (moebiusCore.coordChange (moebiusCore.indexAt z) i z)).1
+      (norm_moebiusCore_coordChange (moebiusCore.indexAt z) i z) u v
+
+/-- The unit section of chart `i`: the inverse chart-`i` coordinate of `1`. It has norm one on
+`moebiusBaseSet i` (`norm_moebiusUnitSection`) and is zero at the point off it
+(`moebiusUnitSection_of_notMem`). -/
+def moebiusUnitSection (i : Bool) (z : Circle) : moebiusCore.Fiber z :=
+  (moebiusCore.localTriv i).symmL ℝ z 1
+
+/-- The standard Möbius unit section is the inverse coordinate of `1`. -/
+theorem moebiusUnitSection_apply (i : Bool) (z : Circle) :
+    moebiusUnitSection i z = (moebiusCore.localTriv i).symmL ℝ z 1 := (rfl)
+
+/-- The standard unit section is zero at the point off its chart domain. -/
+@[simp]
+theorem moebiusUnitSection_of_notMem (i : Bool) {z : Circle} (hz : z ∉ moebiusBaseSet i) :
+    moebiusUnitSection i z = 0 :=
+  (moebiusCore.localTriv i).symmL_apply_of_notMem ((moebiusCore_localTriv_baseSet i).symm ▸ hz) 1
+
+/-- The standard unit section has norm one on the chart domain. -/
+theorem norm_moebiusUnitSection (i : Bool) {z : Circle} (hz : z ∈ moebiusBaseSet i) :
+    ‖moebiusUnitSection i z‖ = 1 := by
+  have hz' : z ∈ (moebiusCore.localTriv i).baseSet := (moebiusCore_localTriv_baseSet i).symm ▸ hz
+  rw [moebiusUnitSection_apply, Trivialization.symmL_apply _ hz',
+    (moebiusCore.localTriv i).norm_symm_apply (fun z _ ↦ norm_moebiusCore_localTriv_snd i z) hz',
+    norm_one]
+
 /-- **The fibre norm of the Möbius line bundle is continuous on the total space**, because its
 transition functions are isometries. -/
 theorem continuous_norm_moebiusCore :
@@ -235,8 +277,8 @@ theorem continuous_norm_moebiusCore :
   refine ((continuous_norm.comp continuous_snd).continuousAt.comp
     (e.continuousOn.continuousAt (e.open_source.mem_nhds hv₀))).congr
       (Eventually.of_forall fun v ↦ ?_)
-  simp only [Function.comp_apply, e, VectorBundleCore.localTriv_apply]
-  exact norm_moebiusCore_coordChange _ _ _ _
+  simp only [Function.comp_apply, e]
+  exact norm_moebiusCore_localTriv_snd _ _ _
 
 instance : ContinuousFiberNorm ℝ moebiusCore.Fiber :=
   ⟨continuous_norm_moebiusCore⟩
@@ -262,8 +304,6 @@ theorem isEmpty_vectorBundleOrientation_moebiusCore :
   let q : Circle := Circle.exp (-(π / 2))
   have hp : 0 < (p : ℂ).im := by simp [p, Circle.coe_exp]
   have hq : (q : ℂ).im < 0 := by simp [q, Circle.coe_exp]
-  have : MemTrivializationAtlas (moebiusCore.localTriv false) := ⟨⟨false, rfl⟩⟩
-  have : MemTrivializationAtlas (moebiusCore.localTriv true) := ⟨⟨true, rfl⟩⟩
   -- The coordinate change from the chart `true` to the chart `false` is `1` at `p` and `-1` at `q`.
   refine VectorBundleOrientation.isEmpty_of_det_coordChangeL_pos_of_neg hι
     (moebiusCore.localTriv true) (moebiusCore.localTriv false) (isPreconnected_moebiusBaseSet true)

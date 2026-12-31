@@ -58,6 +58,10 @@ seminorm `‖·‖₁` in exact duality:
 * `TauCeti.UnitarilyInvariantSeminorm.exists_nuclear_le_one_trace_adjoint_comp_eq_opNorm`,
   `TauCeti.UnitarilyInvariantSeminorm.opNorm_eq_iSup_norm_trace_adjoint_comp`:
   attainment and variational formula for the operator norm.
+* `LinearMap.isGreatest_traceInner_nuclear_le_one`: `‖A‖` is the greatest real trace pairing
+  `⟪D, A⟫` over `‖D‖₁ ≤ 1`, attained at the rank-one map `x ↦ ⟪v, x⟫ (‖A‖⁻¹ A v)` for a vector
+  `v` with `‖v‖ ≤ 1` and `‖A v‖ = ‖A‖` (`LinearMap.traceInner_rankOne_eq_opNorm`,
+  `TauCeti.UnitarilyInvariantSeminorm.nuclear_rankOne_inv_smul_apply_le_one`).
 * `TauCeti.UnitarilyInvariantSeminorm.nuclear_add_of_twoSidedOrthogonal`:
   `‖A + B‖₁ = ‖A‖₁ + ‖B‖₁` whenever `A† B = 0` and `A B† = 0`.
 * `TauCeti.UnitarilyInvariantSeminorm.nuclear_add_sub_le_nuclear_add_of_twoSidedOrthogonal`,
@@ -282,6 +286,46 @@ theorem opNorm_eq_iSup_norm_trace_adjoint_comp (A : E →ₗ[𝕜] F) :
   obtain ⟨B, hB_norm, hB_tr⟩ := exists_nuclear_le_one_trace_adjoint_comp_eq_opNorm A
   refine ⟨⟨B, hB_norm⟩, ?_⟩
   rwa [hB_tr, RCLike.norm_ofReal, abs_of_nonneg (apply_nonneg _ _)]
+
+/-- **The rank-one maximizer of reverse trace duality**: if `A` attains its operator norm at `v`,
+`‖A v‖ = ‖A‖`, then the rank-one map `x ↦ ⟪v, x⟫ u` with `u = ‖A‖⁻¹ A v` pairs with `A` to
+`⟪u ⊗ v, A⟫ = ‖A‖`. For `‖v‖ ≤ 1` its nuclear seminorm is at most `1`
+(`TauCeti.UnitarilyInvariantSeminorm.nuclear_rankOne_inv_smul_apply_le_one`). -/
+theorem _root_.LinearMap.traceInner_rankOne_eq_opNorm {A : E →ₗ[𝕜] F} {v : E}
+    (hv : ‖A v‖ = opNorm 𝕜 E F A) :
+    LinearMap.traceInner
+        (InnerProductSpace.rankOne 𝕜 ((((opNorm 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A v) v).toLinearMap A =
+      opNorm 𝕜 E F A := by
+  simp only [LinearMap.traceInner_rankOne_left, inner_smul_left, RCLike.conj_ofReal,
+    RCLike.re_ofReal_mul, inner_self_eq_norm_sq, hv]
+  rw [sq, ← mul_assoc, inv_mul_mul_self]
+
+/-- The rank-one map `x ↦ ⟪v, x⟫ (‖A‖⁻¹ A v)` has nuclear seminorm at most `1` when `‖v‖ ≤ 1`. -/
+theorem nuclear_rankOne_inv_smul_apply_le_one {A : E →ₗ[𝕜] F} {v : E} (hv : ‖v‖ ≤ 1) :
+    nuclear 𝕜 E F
+        (InnerProductSpace.rankOne 𝕜 ((((opNorm 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A v) v).toLinearMap ≤ 1 := by
+  have hu : ‖(((opNorm 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A v‖ ≤ ‖v‖ := by
+    rw [norm_smul, RCLike.norm_ofReal, abs_inv, abs_of_nonneg (apply_nonneg _ A)]
+    exact inv_mul_le_of_le_mul₀ (apply_nonneg _ A) (norm_nonneg v) (norm_apply_le_opNorm_mul A v)
+  rw [nuclear_rankOne]
+  exact (mul_le_of_le_one_left (norm_nonneg v) (hu.trans hv)).trans hv
+
+/-- **Reverse trace duality**: `‖A‖` is the greatest value of the real trace pairing `⟪D, A⟫`
+over the nuclear unit ball `‖D‖₁ ≤ 1`. It is attained at the rank-one map
+`x ↦ ⟪v, x⟫ (‖A‖⁻¹ A v)` for any `v` with `‖v‖ ≤ 1` and `‖A v‖ = ‖A‖`
+(`LinearMap.traceInner_rankOne_eq_opNorm`), such as a top right singular vector of `A`. -/
+theorem _root_.LinearMap.isGreatest_traceInner_nuclear_le_one (A : E →ₗ[𝕜] F) :
+    IsGreatest {r : ℝ | ∃ D : E →ₗ[𝕜] F, nuclear 𝕜 E F D ≤ 1 ∧ LinearMap.traceInner D A = r}
+      (opNorm 𝕜 E F A) := by
+  obtain ⟨B, hB, htr⟩ := exists_nuclear_le_one_trace_adjoint_comp_eq_opNorm A
+  refine ⟨⟨B, hB, ?_⟩, ?_⟩
+  · rw [LinearMap.traceInner_comm, LinearMap.traceInner_def, htr, RCLike.ofReal_re]
+  rintro r ⟨D, hD, rfl⟩
+  calc LinearMap.traceInner D A ≤ |LinearMap.traceInner A D| := by
+        rw [LinearMap.traceInner_comm]
+        exact le_abs_self _
+    _ ≤ opNorm 𝕜 E F A * nuclear 𝕜 E F D := LinearMap.abs_traceInner_le_opNorm_mul_nuclear A D
+    _ ≤ opNorm 𝕜 E F A := mul_le_of_le_one_right (apply_nonneg _ A) hD
 
 /-! ### Orthogonal additivity of the nuclear seminorm -/
 

@@ -19,6 +19,10 @@ family that commutes pairwise on `s`, in a possibly noncommutative monoid.
 
 * `Finset.sum_smul_congr_of_ne_zero`: weighted sums need agreement only at nonzero weights;
   zero-weight terms may differ because a zero scalar acts by zero.
+* `Function.Injective.sum_smul_extend_zero`: a weighted sum of an extension by zero is the
+  original sum with weights pulled back along the injection.
+* `Function.Injective.sum_extend_zero_smul`: a combination whose weights are an extension by zero is
+  the original combination of the vectors pulled back along the injection.
 * `Finset.smul_noncommProd`: `b ^ s.card • s.noncommProd f _ = s.noncommProd (b • f ·) _`.
 -/
 
@@ -56,3 +60,23 @@ theorem smul_noncommProd [Monoid M] [Monoid N] [MulAction M N] [IsScalarTower M 
       card_cons, pow_succ']
 
 end Finset
+
+/-- A weighted sum of an extension by zero is the original sum with the weights pulled back
+along the injection. -/
+theorem Function.Injective.sum_smul_extend_zero {ι κ R M : Type*} [Fintype ι] [Fintype κ]
+    [AddCommMonoid M] [SMulZeroClass R M] {e : ι → κ} (he : Function.Injective e)
+    (g : κ → R) (x : ι → M) :
+    ∑ j, g j • Function.extend e x 0 j = ∑ i, g (e i) • x i := by
+  symm
+  refine Fintype.sum_of_injective e he _ _ (fun j hj ↦ ?_) (fun i ↦ ?_)
+  · simp [Function.extend_apply' _ _ _ hj]
+  · rw [he.extend_apply]
+
+/-- A combination whose weights are extended by zero along an injection is the original combination
+of the vectors pulled back along the injection. -/
+theorem Function.Injective.sum_extend_zero_smul {ι κ R M : Type*} [Fintype ι] [Fintype κ]
+    [Zero R] [AddCommMonoid M] [SMulWithZero R M] {e : ι → κ} (he : Function.Injective e)
+    (x : ι → R) (g : κ → M) :
+    ∑ j, Function.extend e x 0 j • g j = ∑ i, x i • g (e i) :=
+  (Fintype.sum_of_injective e he _ _ (fun j hj ↦ by simp [Function.extend_apply' _ _ _ hj])
+    fun i ↦ by rw [he.extend_apply]).symm

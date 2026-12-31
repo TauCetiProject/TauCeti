@@ -74,6 +74,8 @@ half-spinor bundles is compatible with their Hermitian metric,
 * `covariantDerivative_connectionForm_add_mpullback_proj_mapCoeff_apply_halfSpinorBundle`:
   translating the circle connection by `i θ` changes the `Spinᶜ` connection on the half-spinors by
   `i θ / 2`.
+* `covariantDerivative_connectionForm_add_mpullback_proj_mapCoeff_eq_addOneForm`: the same law as
+  an equation of connections, `∇^(A' + i θ) = ∇^(A') + (θ / 2) ⊗ J`, for `J` multiplication by `i`.
 * `SpinCStructure.covariantDerivative_connectionForm_add_mpullback_proj_circleLogDeriv_smul`: gauge
   covariance `∇^(A' - 2 u⁻¹ du) (u ψ) = u ∇^(A') ψ` on the half-spinors.
 * `TauCeti.SpinCStructure.mvfderiv_inner_eq_halfSpinorBundle`: the `Spinᶜ` connection on the
@@ -308,6 +310,25 @@ theorem covariantDerivative_connectionForm_add_mpullback_proj_mapCoeff_apply_hal
   -- Read in `ℂ`, the value `θ(v) ξ` of `i θ` is `θ(v) i`.
   rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, mvfderiv_coe_realToCircleLieAlgebra]
   ring
+
+open CovariantDerivative in
+/-- **The `Spinᶜ` connection on the half-spinors is twisted by `(θ / 2) ⊗ J`.** Translating the
+circle connection `A'` by the pullback of `i θ`, for a real one-form `θ` on `B`, twists the `Spinᶜ`
+connection on the half-spinor bundle `W^ε` by the scalar one-form `θ / 2`, acting through the
+multiplication `J` by `i`: `∇^(A' + i θ) = ∇^(A') + (θ / 2) ⊗ J`. -/
+theorem covariantDerivative_connectionForm_add_mpullback_proj_mapCoeff_eq_addOneForm
+    (θ : SmoothForm IB B ℝ 1)
+    {J : Π x, s.halfSpinorBundle o hQ b ρ hρ ε x →L[ℝ] s.halfSpinorBundle o hQ b ρ hρ ε x}
+    (hJ : ∀ x ψ, J x ψ = Complex.I • ψ) :
+    AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ ε) (s.connectionForm hs A
+        (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
+          (SmoothForm.mapCoeff realToCircleLieAlgebra θ))) =
+      (AssociatedBundle.covariantDerivative (s.connectionForm hs A A')).addOneForm
+        (smulRightOneForm ((2 : ℝ)⁻¹ • θ) J) := by
+  ext ψ x v
+  rw [covariantDerivative_connectionForm_add_mpullback_proj_mapCoeff_apply_halfSpinorBundle,
+    addOneForm_smulRightOneForm_apply]
+  simp [hJ, RCLike.real_smul_eq_coe_smul (K := ℂ), smul_smul, div_eq_inv_mul]
 
 /-- **Gauge covariance of the `Spinᶜ` connection on the half-spinors.** For a smooth map
 `u : B → U(1)`, with `u⁻¹ du = i λ_u`, translating the circle connection `A'` by the pullback of

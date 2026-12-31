@@ -13,6 +13,7 @@ import TauCeti.Geometry.Lie.Subgroup.Embedded.LocalSection
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.ProperAction.Orbit
 
@@ -46,7 +47,7 @@ The **slice theorem** `TauCeti.exists_isLinearSlice_of_eventually` constructs a 
 any `σ : V → M` through `σ 0 = x` which near `0` is smooth and `K`-equivariant, and whose
 differential at `0` is injective with range a complement of the orbit tangent space `𝔤 · x`. The
 stabilizer needs to be an embedded Lie subgroup whose Lie algebra contains the isotropy algebra
-`𝔤_x`. For a finite-dimensional `G` acting on a boundaryless manifold these conditions on `K`
+`𝔤_x`. For a finite-dimensional `G` acting properly on a manifold these conditions on `K`
 always hold (`TauCeti.exists_isLinearSlice_of_finiteDimensional`): the stabilizer is closed, hence
 an embedded Lie subgroup by the closed-subgroup theorem
 (`TauCeti.Lie.isEmbeddedLieSubgroup_stabilizer`), with Lie algebra `𝔤_x`
@@ -92,6 +93,8 @@ and `g = k ∈ K`, which is (SL2).
 * `TauCeti.exists_isLinearSlice_of_finiteDimensional`: the slice theorem for finite-dimensional
   `G`, where the conditions on the stabilizer are automatic.
 * `TauCeti.IsLinearSlice.stabilizer_eq`: `K` is the stabilizer of the base point `σ 0`.
+* `TauCeti.IsLinearSlice.surjective_mfderiv_smul`: the differential of `(g, v) ↦ g • σ v` is
+  surjective at `(1, v)` for `v ∈ W`.
 * `TauCeti.IsLinearSlice.injOn`, `TauCeti.IsLinearSlice.contMDiffOn`: a linear slice is injective
   and smooth on `W`; `TauCeti.IsLinearSlice.congr`: it depends only on `σ` on `W`.
 
@@ -193,6 +196,53 @@ theorem contMDiffOn (h : IsLinearSlice I IM K σ W) : ContMDiffOn 𝓘(ℝ, V) I
 end IsLinearSlice
 
 end Definition
+
+section Differential
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+  {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [TopologicalSpace HM]
+  {IM : ModelWithCorners ℝ EM HM}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] [MulAction G M]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {K : Subgroup G} [DistribMulAction K V]
+
+/-- The differential of the map `(g, v) ↦ g • σ v` of a linear slice `σ` is surjective at `(1, v)`
+for every `v ∈ W`. -/
+theorem IsLinearSlice.surjective_mfderiv_smul [ContMDiffSMul I IM ∞ G M] {σ : V → M} {W : Set V}
+    (h : IsLinearSlice I IM K σ W) {v : V} (hv : v ∈ W) :
+    Surjective (mfderiv (I.prod 𝓘(ℝ, V)) IM (fun p : G × V ↦ p.1 • σ p.2) (1, v)) := by
+  have : ContMDiffSMul I IM 1 G M := .of_le (m := ∞) (by simp)
+  -- The partial diffeomorphism of (SL3) gives a local section of `(g, v) ↦ g • σ v`.
+  obtain ⟨𝔪, χ, O, Φ, hO, h0O, hχ0, hχ, hsrc, hΦ⟩ := h.exists_partialDiffeomorph
+  have h0v : ((0 : 𝔪), v) ∈ O ×ˢ W := ⟨h0O, hv⟩
+  have hΦ0 : Φ (0, v) = σ v := by rw [hΦ _ h0v, hχ0, one_smul]
+  have hv' : σ v ∈ Φ.target := hΦ0 ▸ Φ.map_source' (hsrc ▸ h0v)
+  have hsymm : Φ.symm (σ v) = (0, v) := by
+    rw [← hΦ0]
+    exact Φ.left_inv' (hsrc ▸ h0v)
+  -- The section `x ↦ (χ m, w)` for `(m, w) = Φ⁻¹ x`.
+  have hsymmd : ContMDiffAt IM (𝓘(ℝ, 𝔪).prod 𝓘(ℝ, V)) ∞ Φ.symm (σ v) :=
+    Φ.contMDiffOn_invFun.contMDiffAt (Φ.open_target.mem_nhds hv')
+  have hχd : ContMDiffAt 𝓘(ℝ, 𝔪) I ∞ χ (Φ.symm (σ v)).1 :=
+    hsymm ▸ hχ.contMDiffAt (hO.mem_nhds h0O)
+  set f : M → G × V := fun x ↦ (χ (Φ.symm x).1, (Φ.symm x).2)
+  have hf : ContMDiffAt IM (I.prod 𝓘(ℝ, V)) ∞ f (σ v) :=
+    (hχd.comp (σ v) (contMDiffAt_fst.comp (σ v) hsymmd)).prodMk
+      (contMDiffAt_snd.comp (σ v) hsymmd)
+  have hfv : f (σ v) = (1, v) :=
+    Prod.ext ((congrArg (fun q : 𝔪 × V ↦ χ q.1) hsymm).trans hχ0)
+      (congrArg (fun q : 𝔪 × V ↦ q.2) hsymm)
+  have hσ : MDifferentiableAt 𝓘(ℝ, V) IM σ v :=
+    (h.contMDiffOn.contMDiffAt (h.isOpen.mem_nhds hv)).mdifferentiableAt (by simp)
+  have hid : (fun p : G × V ↦ p.1 • σ p.2) ∘ f =ᶠ[𝓝 (σ v)] id := by
+    filter_upwards [Φ.open_target.mem_nhds hv'] with x hx
+    exact (hΦ _ (hsrc ▸ Φ.map_target' hx)).symm.trans (Φ.right_inv' hx)
+  have hsurj := MDifferentiableAt.surjective_mfderiv_of_eventuallyEq_id (I := IM)
+    (J := I.prod 𝓘(ℝ, V)) (hfv ▸ mdifferentiableAt_smul_slice hσ 1)
+    (hf.mdifferentiableAt (by simp)) hid
+  rwa [hfv] at hsurj
+
+end Differential
 
 section SliceTheorem
 
@@ -413,7 +463,7 @@ theorem exists_isLinearSlice_of_eventually [ProperSMul G M] (d : Lie.EmbeddedLie
       exact (hΦ (hOW hp)).symm
 
 /-- **The slice theorem for proper actions of finite-dimensional Lie groups.** Let a
-finite-dimensional Lie group `G` act properly on a boundaryless Banach manifold `M`, let `K` be the
+finite-dimensional Lie group `G` act properly on a Banach manifold `M`, let `K` be the
 stabilizer of `σ 0`, and let `V` be a Banach space on which `K` acts continuously and linearly. Let
 `σ : V → M` be smooth and `K`-equivariant near `0`, with differential at `0` injective with range a
 complement of the orbit tangent space `𝔤 · σ 0`. Then `σ` restricts to a linear slice at `σ 0` on
@@ -424,7 +474,7 @@ stabilizer is closed, hence an embedded Lie subgroup by the closed-subgroup theo
 (`TauCeti.Lie.isEmbeddedLieSubgroup_stabilizer`), with Lie algebra the isotropy algebra
 (`TauCeti.Lie.range_groupLieAlgebraMap_subtype_stabilizer`). -/
 theorem exists_isLinearSlice_of_finiteDimensional [FiniteDimensional ℝ E] [ProperSMul G M]
-    [BoundarylessManifold IM M] {σ : V → M} (hσ : ∀ᶠ v in 𝓝 0, ContMDiffAt 𝓘(ℝ, V) IM ∞ σ v)
+    {σ : V → M} (hσ : ∀ᶠ v in 𝓝 0, ContMDiffAt 𝓘(ℝ, V) IM ∞ σ v)
     (hσK : ∀ᶠ v in 𝓝 0, ∀ k : K, σ (k • v) = (k : G) • σ v)
     (hK : (K : Set G) = stabilizer G (σ 0)) (hinj : Injective (mfderiv 𝓘(ℝ, V) IM σ 0))
     (hcompl : IsCompl ((InfinitesimalAction.fundamental I G IM M).orbitTangent (σ 0))

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Convex.PermutationOrbit
 public import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 
+import TauCeti.Analysis.Convex.Majorization
 import TauCeti.Analysis.InnerProductSpace.Positive.Superadditive
 
 /-!

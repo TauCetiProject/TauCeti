@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Group.FundamentalDomain
 import TauCeti.NumberTheory.GeometryOfNumbers.MinkowskiSecond
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.ConvexBody
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MeasurePi
+import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Haar
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
@@ -618,18 +619,9 @@ theorem exists_linearIndependent_ideleNorm_det_mul_prod_frameLength_le_rootDiscr
           (Fintype.card (InfinitePlace K) * Fintype.card ι) := by
   have hd : finrank ℚ K = 2 * Fintype.card (InfinitePlace K) :=
     IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace K
-  have hrd0 : 0 ≤ rootDiscr K := by
-    rw [rootDiscr_def]
-    positivity
-  -- `√|d_K| = rd_K ^ f`, as `rd_K ^ (2 f) = |d_K|`
-  have hrd : √|(discr K : ℝ)| = rootDiscr K ^ Fintype.card (InfinitePlace K) := by
-    have hpow : rootDiscr K ^ (2 * Fintype.card (InfinitePlace K)) = |(discr K : ℝ)| := by
-      rw [rootDiscr_def, ← hd, Int.cast_abs]
-      exact Real.rpow_inv_natCast_pow (abs_nonneg _) finrank_pos.ne'
-    rw [← hpow, pow_mul', Real.sqrt_sq (pow_nonneg hrd0 _)]
   obtain ⟨v, hv, hmem, hmono, hbound⟩ :=
     exists_linearIndependent_ideleNorm_det_mul_prod_frameLength_le y
-  rw [hd, hrd] at hbound
+  rw [hd, TauCeti.NumberField.sqrt_abs_discr_eq_rootDiscr_pow K] at hbound
   refine ⟨v, hv, hmem, hmono, hbound.trans_eq ?_⟩
   rw [mul_assoc, pow_mul, Real.sq_sqrt (by positivity), ← pow_mul, ← mul_pow]
 

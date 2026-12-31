@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.Cohomology
 public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.ProjectiveLine.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import TauCeti.Analysis.Calculus.ContDiff.Removable
 import TauCeti.Analysis.Complex.Pompeiu.Basic
 import TauCeti.Analysis.Complex.RemovableSingularity
 import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.ModelSpace
@@ -168,10 +169,6 @@ theorem IsOfType.exists_delBar_eq_projectivization
       (ofComplexManifold (Fin 1 → ℂ) (ℙ ℂ (Fin 2 → ℂ))).delBar f = α := by
   obtain ⟨ρ, h1, h0⟩ := exists_cutoff_projectivization
   -- Split `α = ρ α + (1 - ρ) α` into pieces supported in the two affine charts.
-  have htype (g : C^∞⟮𝓘(ℝ, Fin 1 → ℂ), ℙ ℂ (Fin 2 → ℂ); ℝ⟯) :
-      (funSMulₗ g α).IsOfType (ofComplexManifold (Fin 1 → ℂ) (ℙ ℂ (Fin 2 → ℂ))) 0 1 :=
-    isOfType_iff_forall.2 ⟨rfl, fun x ↦ by
-      simpa only [coe_funSMulₗ, Complex.coe_smul] using (hα.apply x).smul (g x : ℂ)⟩
   have hcoeff (g : C^∞⟮𝓘(ℝ, Fin 1 → ℂ), ℙ ℂ (Fin 2 → ℂ); ℝ⟯) (l : Fin 2) :
       (fun t ↦ (SmoothForm.mpullback (affineParam l) (contMDiff_affineParam_real l)
         (funSMulₗ g α)).val t ![(1 : ℂ)]) = fun t ↦ g (affineParam l t) •
@@ -179,9 +176,9 @@ theorem IsOfType.exists_delBar_eq_projectivization
             ![(1 : ℂ)] := by
     funext t
     simp only [SmoothForm.mpullback_apply, coe_funSMulₗ, _root_.smul_apply]
-  obtain ⟨f₁, hf₁⟩ := exists_delBar_eq_of_hasCompactSupport (htype ρ) 1
+  obtain ⟨f₁, hf₁⟩ := exists_delBar_eq_of_hasCompactSupport (hα.funSMul ρ) 1
     (by rw [hcoeff]; exact h1.smul_right)
-  obtain ⟨f₀, hf₀⟩ := exists_delBar_eq_of_hasCompactSupport (htype (1 - ρ)) 0
+  obtain ⟨f₀, hf₀⟩ := exists_delBar_eq_of_hasCompactSupport (hα.funSMul (1 - ρ)) 0
     (by rw [hcoeff]; exact h0.smul_right)
   refine ⟨f₁ + f₀, ?_⟩
   rw [map_add, hf₁, hf₀]

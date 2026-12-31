@@ -46,6 +46,9 @@ No finiteness is needed: `I` is arbitrary, and the weights may vanish.
 * `Ideal.X_mul_mem_weightReesIdeal_iff`: the Rees ideal is `t`-saturated.
 * `Ideal.map_evalRingHom_one_weightReesIdeal`: the fibre at `t = 1` is `I`.
 * `Ideal.map_constantCoeff_weightReesIdeal`: the fibre at `t = 0` is the weight-initial ideal.
+* `Ideal.mem_weightInitialIdeal_iff_of_isWeightedHomogeneous`: a weighted homogeneous polynomial
+  of weight `n` lies in the weight-initial ideal exactly when it is the component of weight `n` of
+  a member of `I` of weight at most `n`.
 * `Ideal.mem_weightReesIdeal_of_map_C_mul_mem`: the Rees ideal is saturated with respect to every
   `r ∈ R[t]` with a unit leading coefficient.
 * `Ideal.flat_quotient_weightReesIdeal`: over a field `k`, the family is flat over `k[t]`.
@@ -141,24 +144,54 @@ theorem map_evalRingHom_one_weightReesIdeal :
     simpa using hpI
   · simp
 
+/-- For a member `p` of `I` of weight at most `n`, the component of `p` of weight `n` lies in the
+weight-initial ideal: it is the initial form of `p`, or zero. -/
+theorem weightedHomogeneousComponent_mem_weightInitialIdeal {p : MvPolynomial σ R} (hpI : p ∈ I)
+    {n : ℕ} (hp : p ∈ weightFiltration R w n) :
+    weightedHomogeneousComponent w n p ∈ I.weightInitialIdeal w := by
+  rcases (mem_weightFiltration_iff_weightedTotalDegree_le.mp hp).lt_or_eq with hlt | rfl
+  · rw [weightedHomogeneousComponent_eq_zero _ _ hlt]
+    exact zero_mem _
+  · exact weightInitialForm_def w p ▸ weightInitialForm_mem_weightInitialIdeal w hpI
+
 variable (I w) in
 /-- The special fibre of the family: setting `t = 0` in the Rees ideal gives the weight-initial
 ideal of `I`. -/
 @[simp]
 theorem map_constantCoeff_weightReesIdeal :
     (I.weightReesIdeal w).map Polynomial.constantCoeff = I.weightInitialIdeal w := by
-  rw [weightReesIdeal_eq_span, map_span, weightInitialIdeal_def]
-  refine le_antisymm (span_le.mpr ?_) (span_mono ?_)
+  rw [weightReesIdeal_eq_span, map_span]
+  refine le_antisymm (span_le.mpr ?_) (weightInitialIdeal_def I w ▸ span_mono ?_)
   · rintro _ ⟨_, ⟨n, p, hpI, hp, rfl⟩, rfl⟩
     rw [Polynomial.constantCoeff_apply, coeff_zero_weightHomogenization hp]
-    rcases (mem_weightFiltration_iff_weightedTotalDegree_le.mp hp).lt_or_eq with hlt | rfl
-    · rw [weightedHomogeneousComponent_eq_zero _ _ hlt]
-      exact zero_mem _
-    · exact subset_span ⟨p, hpI, weightInitialForm_def w p⟩
+    exact weightedHomogeneousComponent_mem_weightInitialIdeal hpI hp
   · rintro _ ⟨p, hp, rfl⟩
     refine ⟨_, ⟨_, p, hp, mem_weightFiltration_iff_weightedTotalDegree_le.mpr le_rfl, rfl⟩, ?_⟩
     rw [Polynomial.constantCoeff_apply, coeff_zero_weightHomogenization
       (mem_weightFiltration_iff_weightedTotalDegree_le.mpr le_rfl), weightInitialForm_def]
+
+/-- A weighted homogeneous polynomial of weight `n` lies in the weight-initial ideal of `I`
+exactly when it is the component of weight `n` of a member of `I` of weight at most `n`. The
+weight-initial ideal is thus described by single members of `I`, without combinations of initial
+forms. -/
+theorem mem_weightInitialIdeal_iff_of_isWeightedHomogeneous {q : MvPolynomial σ R} {n : ℕ}
+    (hq : q.IsWeightedHomogeneous w n) :
+    q ∈ I.weightInitialIdeal w ↔
+      ∃ p ∈ I, p ∈ weightFiltration R w n ∧ weightedHomogeneousComponent w n p = q := by
+  refine ⟨fun h ↦ ?_, fun ⟨p, hpI, hp, hpq⟩ ↦
+    hpq ▸ weightedHomogeneousComponent_mem_weightInitialIdeal hpI hp⟩
+  -- Lift `q` along `t = 0` to a member `f` of the Rees ideal. The coefficient of `t ^ n` in the
+  -- image of `f` under `weightReesHom` lies in `I`, and its component of weight `n` is `f(0)`.
+  rw [← map_constantCoeff_weightReesIdeal,
+    mem_map_iff_of_surjective _ Polynomial.constantCoeff_surjective] at h
+  obtain ⟨f, hf, rfl⟩ := h
+  refine ⟨_, mem_weightReesIdeal_iff.mp hf n, f.coeff_weightReesHom_mem_weightFiltration n, ?_⟩
+  ext u
+  rw [coeff_weightedHomogeneousComponent, Polynomial.coeff_coeff_weightReesHom]
+  split_ifs with hu hu'
+  · rw [hu, Nat.sub_self, Polynomial.constantCoeff_apply]
+  · exact absurd hu.le hu'
+  · exact (hq.coeff_eq_zero u hu).symm
 
 section CommRing
 

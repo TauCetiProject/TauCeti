@@ -7,13 +7,16 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.Algebra.CharP.Frobenius.Fixed
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
-import TauCeti.RingTheory.AdicCompletion.Perfection
+public import TauCeti.RingTheory.WittVector.Primitive.Basic
 import TauCeti.RingTheory.AdicCompletion.Pow
+import TauCeti.RingTheory.Perfectoid.FontaineTheta.RegularPair
+import TauCeti.RingTheory.Regular.Pair
 import TauCeti.RingTheory.WittVector.Complete
+import TauCeti.RingTheory.WittVector.Primitive.Torsion
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
-
 
 /-!
 # Charts in `A_inf`
@@ -50,7 +53,17 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
 
 * `TauCeti.Perfectoid.Chart.ext`: a chart is determined by its map, `e` and `A(X)`.
 * `TauCeti.Perfectoid.Chart.ker_fontaineTheta_eq_span_E`: `E` generates the kernel of `θ`, and
-  `TauCeti.Perfectoid.Chart.associated_E_xi`: for `A = O_C`, `E` is a unit multiple of `ξ`.
+  `TauCeti.Perfectoid.Chart.associated_E_of_isDistinguished`: `E` is a unit multiple of every
+  distinguished element of the kernel.
+* `TauCeti.Perfectoid.Chart.associated_E_xi_of_fontaineTheta_xi_eq_zero`: if `θ(ξ) = 0`, then `E` is
+  a unit multiple of `ξ`; `TauCeti.Perfectoid.Chart.associated_E_xi` is the case of a primitive
+  `p`-th root of unity in a domain `A`, such as `O_C`.
+* `TauCeti.Perfectoid.Chart.ker_fontaineTheta_eq_span_xi`,
+  `TauCeti.Perfectoid.Chart.ker_fontaineTheta_sup_span_natCast`: if `θ(ξ) = 0`, then `ξ` generates
+  `ker θ`, and `ker θ + (p) = (p, ξ)`. If moreover `p, E` is weakly regular, then `ξ` is regular
+  modulo `p` (`TauCeti.Perfectoid.Chart.isSMulRegular_xi`).
+* `TauCeti.Perfectoid.Chart.associated_E_mul_frobeniusEquiv_symm_mu`: if `E` is a unit multiple of
+  `ξ`, then `E φ⁻¹(μ)` is a unit multiple of `μ`.
 * `TauCeti.Perfectoid.Chart.ker_fontaineThetaShifted_eq_span_frobeniusEquiv_pow_E`,
   `TauCeti.Perfectoid.Chart.frobeniusEquiv_pow_E_dvd_iff`: `φⁿ(E)` generates `ker θ_n`, so
   `φⁿ(E) ∣ a ↔ θ_n(a) = 0`.
@@ -62,16 +75,22 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
 * `TauCeti.Perfectoid.Chart.isUnit_unitSeriesS`: `A(z)` is a unit of `S`.
 * `TauCeti.Perfectoid.Chart.e_ne_zero`, `TauCeti.Perfectoid.Chart.not_isUnit_z`: `e ≠ 0` and `z`
   is not a unit.
+* `TauCeti.Perfectoid.Chart.isDistinguished_E`: `E` is distinguished.
+* `TauCeti.Perfectoid.Chart.isWeaklyRegular_natCast_E`: when `p` is a nonzerodivisor of `A`, the
+  sequence `p, E` is weakly regular in `A_inf`.
+* `TauCeti.Perfectoid.Chart.isWeaklyRegular_natCast_E_of_isPrimitiveRoot`: this holds in
+  particular for a domain `A` with a primitive `p`-th root of unity.
 * `TauCeti.Perfectoid.Chart.uniformizer_ne_zero`, `TauCeti.Perfectoid.Chart.z_ne_zero`:
   when `(p : A) ≠ 0`, both `ϖ♭` and `z` are nonzero.
-* `TauCeti.Perfectoid.Chart.z_dvd_E_sub_p`, `TauCeti.Perfectoid.Chart.z_pow_mem_span_E_p`,
+  `TauCeti.Perfectoid.Chart.uniformizer_ne_zero_of_isWeaklyRegular` gives `ϖ♭ ≠ 0` when `p, E` is
+  weakly regular in `A_inf`.
+* `TauCeti.Perfectoid.Chart.z_dvd_E_sub_p`, `TauCeti.Perfectoid.Chart.z_pow_mem_span_natCast_E`,
+  `TauCeti.Perfectoid.Chart.z_pow_mem_span_E_p`,
   `TauCeti.Perfectoid.Chart.seriesMap_eq_const_add_z_mul`,
   `TauCeti.Perfectoid.Chart.exists_eq_const_add_z_mul`:
   `z ∣ E - p`, `z ^ e ∈ (E, p)`, and every `s ∈ S` equals a constant in `Λ` plus `z * t`.
 * `TauCeti.Perfectoid.Chart.z_dvd_of_dvd_natCast_mul`,
   `TauCeti.Perfectoid.Chart.z_dvd_of_dvd_E_mul`: `p` and `E` are regular modulo `z`.
-* `TauCeti.Perfectoid.Chart.xi_sub_natCast_mul_eq_z_pow_mul`: `ξ - p u = z ^ e A(z) u` when
-  `E u = ξ`.
 
 ## References
 
@@ -85,8 +104,7 @@ chart need not require `z` to be a nonunit, as this follows from the other condi
   instead of a chosen `ξ`; `z_dvd_E_sub_p`, `z_pow_mem_span_E_p`, `seriesMap_eq_const_add_z_mul`,
   and `exists_eq_const_add_z_mul` are adapted from `New.Lift.Chart.z_dvd_E_sub_p`,
   `New.Lift.Chart.z_pow_mem_span`, and `New.Lift.Chart.exists_eq_const_add_z_mul` in the same file.
-  `z_dvd_of_dvd_E_mul` and `xi_sub_natCast_mul_eq_z_pow_mul` are steps of
-  `New.Lift.Chart.dvd_of_dvd_E_pow_mul` and `New.Lift.Chart.eq_zero_of_z_pow_dvd` in
+  `z_dvd_of_dvd_E_mul` is a step of `New.Lift.Chart.dvd_of_dvd_E_pow_mul` in
   `src/Lib/PadicHodge/Kisin/Bicommutant.lean` of the community Riemann Hypothesis project
   (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
   descending from grh-lean, Copyright 2026 Anthropic, PBC).
@@ -317,12 +335,49 @@ theorem e_ne_zero : c.e ≠ 0 := fun he ↦ by
   exact (Fact.out : ¬IsUnit (p : A))
     ((IsUnit.neg_iff _).mp (h ▸ c.isUnit_fontaineTheta_unitSeries))
 
+/-- The element `E = z ^ e A(z) + p` of a chart is distinguished. -/
+theorem isDistinguished_E : c.E.IsDistinguished := by
+  rw [c.E_def, c.z_def, add_comm, ← map_pow (teichmuller p)]
+  exact WittVector.isDistinguished_p_add_teichmuller_mul_of_isAdicComplete
+    ((Ideal.span {c.uniformizer}).pow_mem_of_mem (Ideal.mem_span_singleton_self _) c.e
+      (Nat.pos_of_ne_zero c.e_ne_zero)) _
+
 /-- When `(p : A) ≠ 0`, the uniformizer `ϖ♭` of a chart is nonzero. -/
 theorem uniformizer_ne_zero (hp : (p : A) ≠ 0) : c.uniformizer ≠ 0 := by
   intro h0
   have h := c.untilt_pow_mul_fontaineTheta_unitSeries
   rw [h0, PreTilt.untilt_zero, zero_pow c.e_ne_zero, zero_mul] at h
   exact hp (neg_eq_zero.mp h.symm)
+
+/-- If `p, E` is weakly regular in `A_inf`, then the uniformizer `ϖ♭` of the chart is nonzero. -/
+theorem uniformizer_ne_zero_of_isWeaklyRegular
+    (hpE : RingTheory.Sequence.IsWeaklyRegular (WittVector p (PreTilt A p))
+      [(p : WittVector p (PreTilt A p)), c.E]) : c.uniformizer ≠ 0 := by
+  intro h0
+  have hE : c.E = p := by
+    rw [c.E_def, c.z_def, h0, teichmuller_zero, zero_pow c.e_ne_zero, zero_mul, zero_add]
+  have h := (RingTheory.Sequence.isWeaklyRegular_singleton_iff _ _).mp
+    ((RingTheory.Sequence.isWeaklyRegular_cons_iff _ _ _).mp hpE).2
+  -- `E · 1 = p · 1`, so regularity of `E` modulo `p` gives `1 ∈ p A_inf`
+  obtain ⟨y, -, hy⟩ := isSMulRegular_quotSMulTop_iff.mp h 1 1 (by rw [hE])
+  exact (Fact.out : ¬IsUnit (p : A)) (by
+    simpa using (IsUnit.of_mul_eq_one y hy).map (fontaineTheta A p))
+
+/-- If `p` is a nonzerodivisor of `A`, then `p, E` is a weakly regular sequence in `A_inf`. -/
+theorem isWeaklyRegular_natCast_E (hp : IsSMulRegular A (p : A)) :
+    RingTheory.Sequence.IsWeaklyRegular (WittVector p (PreTilt A p))
+      [(p : WittVector p (PreTilt A p)), c.E] :=
+  isWeaklyRegular_natCast_of_ker_fontaineTheta_eq_span c.ker_fontaineTheta_eq_span_E
+    c.isDistinguished_E.mem_nonZeroDivisors hp
+
+/-- If a domain `A` contains a primitive `p`-th root of unity, then `p ≠ 0` in `A`, so `p, E` is a
+weakly regular sequence in `A_inf`. -/
+theorem isWeaklyRegular_natCast_E_of_isPrimitiveRoot [IsDomain A] {ζ : A}
+    (hζ : IsPrimitiveRoot ζ p) :
+    RingTheory.Sequence.IsWeaklyRegular (WittVector p (PreTilt A p))
+      [(p : WittVector p (PreTilt A p)), c.E] :=
+  have := hζ.neZero'
+  c.isWeaklyRegular_natCast_E (IsRegular.of_ne_zero (NeZero.ne (p : A))).left.isSMulRegular
 
 /-- When `(p : A) ≠ 0`, the Teichmüller element `z = [ϖ♭]` of a chart is nonzero. -/
 theorem z_ne_zero (hp : (p : A) ≠ 0) : c.z ≠ 0 :=
@@ -345,19 +400,18 @@ theorem z_dvd_of_dvd_E_mul {x : WittVector p (PreTilt A p)} (h : c.z ∣ c.E * x
   have := dvd_sub h (c.z_dvd_E_sub_p.mul_right x)
   rwa [← sub_mul, sub_sub_cancel] at this
 
-/-- If `E u = ξ`, then `ξ - p u = z ^ e A(z) u`. -/
-theorem xi_sub_natCast_mul_eq_z_pow_mul {ε : PreTilt A p} {u : WittVector p (PreTilt A p)}
-    (hu : c.E * u = xi p ε) : xi p ε - p * u = c.z ^ c.e * (c.seriesMap c.unitSeries * u) := by
-  rw [← hu, E_def]
-  ring
+/-- The power `z ^ e` lies in the ideal `(p, E)` of the ring of the chart. -/
+theorem z_pow_mem_span_natCast_E :
+    (⟨c.z, c.z_mem_S⟩ : c.S) ^ c.e ∈ Ideal.span {(p : c.S), ⟨c.E, c.E_mem_S⟩} := by
+  have h : (⟨c.E, c.E_mem_S⟩ : c.S) - p = ⟨c.z, c.z_mem_S⟩ ^ c.e * c.unitSeriesS :=
+    Subtype.ext (by simp [c.E_def])
+  rw [← Ideal.mul_unit_mem_iff_mem _ c.isUnit_unitSeriesS, ← h]
+  exact sub_mem (Ideal.subset_span (by simp)) (Ideal.subset_span (by simp))
 
 /-- The power `z ^ e` lies in the ideal `(E, p)` of `W(A♭)`. -/
 theorem z_pow_mem_span_E_p : c.z ^ c.e ∈ Ideal.span {c.E, (p : WittVector p (PreTilt A p))} := by
-  have h : c.z ^ c.e = (c.E - p) * c.seriesMap (↑c.unitSeries⁻¹) := by
-    rw [c.E_def, add_sub_cancel_right, mul_assoc, ← map_mul, Units.mul_inv, map_one, mul_one]
-  rw [h]
-  exact Ideal.mul_mem_right _ _
-    (sub_mem (Ideal.subset_span (by simp)) (Ideal.subset_span (by simp)))
+  simpa [Ideal.map_span, Set.image_pair, Set.pair_comm] using
+    Ideal.mem_map_of_mem c.S.subtype c.z_pow_mem_span_natCast_E
 
 /-- The image of a power series `F ∈ Λ⟦X⟧` under `c.seriesMap` decomposes as the image of its
 constant term plus `c.z` times the image of its shifted series. -/
@@ -399,36 +453,66 @@ theorem seriesMapS_surjective : Function.Surjective c.seriesMapS :=
 theorem seriesMapS_X : c.seriesMapS X = ⟨c.z, c.z_mem_S⟩ :=
   Subtype.ext c.seriesMap_X_eq_z
 
-end Chart
+/-- `E` is a unit multiple of every distinguished element of the kernel of Fontaine's map. -/
+theorem associated_E_of_isDistinguished {x : WittVector p (PreTilt A p)}
+    (hx : fontaineTheta A p x = 0) (hd : x.IsDistinguished) : Associated c.E x :=
+  associated_of_ker_fontaineTheta_eq_span_of_isDistinguished c.ker_fontaineTheta_eq_span_E hx hd
 
-end Chart
+/-- If Fontaine's map kills `ξ`, then `E` is a unit multiple of `ξ`. -/
+theorem associated_E_xi_of_fontaineTheta_xi_eq_zero {ε : PreTilt A p}
+    (hξ : fontaineTheta A p (xi p ε) = 0) : Associated c.E (xi p ε) :=
+  c.associated_E_of_isDistinguished hξ <| ε.isDistinguished_xi <| by
+    simpa using (PreTilt.untilt_iterate_frobeniusEquiv_symm_pow ε 1).trans
+      (PreTilt.untilt_eq_one_of_fontaineTheta_xi_eq_zero hξ)
 
-section PerfectoidField
-
-open scoped _root_.NormedField Valued
-
-variable {p : ℕ} [Fact p.Prime] {C : Type*} [NontriviallyNormedField C] [IsUltrametricDist C]
-  [CompleteSpace C] [IsPerfectoidTateRing p C] [Fact ¬IsUnit (p : 𝒪[C])]
-  [IsAdicComplete (Ideal.span {(p : 𝒪[C])}) 𝒪[C]] {f : ℕ}
-
-/-- **`E` is a unit multiple of `ξ`.** For the valuation ring `O_C` of a complete perfectoid
-nonarchimedean field and `ε ∈ O_C♭` such that the untilt of `ε ^ (1 / p)` is a primitive `p`-th
-root of unity, the element `E` of a chart is a unit multiple of the period `ξ` attached to `ε`. -/
-theorem Chart.associated_E_xi (c : Chart p 𝒪[C] f) (ε : PreTilt 𝒪[C] p)
-    (hε : IsPrimitiveRoot
-      (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt 𝒪[C] p) p).symm ε)) p) :
+/-- **`E` is a unit multiple of `ξ`.** For a domain `A`, for instance the valuation ring `O_C` of a
+complete perfectoid nonarchimedean field, and `ε ∈ A♭` such that the untilt of `ε ^ (1 / p)` is a
+primitive `p`-th root of unity, the element `E` of a chart is a unit multiple of the period `ξ`
+attached to `ε`. -/
+theorem associated_E_xi [IsDomain A] (ε : PreTilt A p)
+    (hε : IsPrimitiveRoot (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε)) p) :
     Associated c.E (xi p ε) :=
-  (PreTilt.ker_fontaineTheta_eq_span_iff_associated_xi ε hε).mp c.ker_fontaineTheta_eq_span_E
+  c.associated_E_xi_of_fontaineTheta_xi_eq_zero (PreTilt.fontaineTheta_xi_eq_zero ε hε)
 
-/-- For a chart `c` in `W(𝒪[C]♭)`, the product `c.E * φ⁻¹(μ)` is associated to `μ`. -/
-theorem Chart.associated_E_mul_frobeniusEquiv_symm_mu (c : Chart p 𝒪[C] f) (ε : PreTilt 𝒪[C] p)
-    (hε : IsPrimitiveRoot
-      (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt 𝒪[C] p) p).symm ε)) p) :
-    Associated (c.E * (WittVector.frobeniusEquiv p (PreTilt 𝒪[C] p)).symm (mu p ε))
-      (mu p ε) := by
+section Kernel
+
+variable {ε : PreTilt A p} (hξ : fontaineTheta A p (xi p ε) = 0)
+
+include c hξ
+
+/-- If `θ` kills `ξ`, then `ξ` generates the kernel of `θ`. -/
+theorem ker_fontaineTheta_eq_span_xi :
+    RingHom.ker (fontaineTheta A p) = Ideal.span {xi p ε} := by
+  obtain ⟨u, hu⟩ := c.associated_E_xi_of_fontaineTheta_xi_eq_zero hξ
+  rw [c.ker_fontaineTheta_eq_span_E, ← hu, Ideal.span_singleton_mul_right_unit u.isUnit]
+
+/-- If `θ` kills `ξ`, then `ker θ + (p) = (p, ξ)`. -/
+theorem ker_fontaineTheta_sup_span_natCast :
+    RingHom.ker (fontaineTheta A p) ⊔ Ideal.span {(p : WittVector p (PreTilt A p))} =
+      Ideal.span {(p : WittVector p (PreTilt A p)), xi p ε} := by
+  rw [c.ker_fontaineTheta_eq_span_xi hξ, sup_comm, ← Ideal.span_insert]
+
+/-- If `p, E` is weakly regular and `θ` kills `ξ`, then `ξ` is regular modulo `p`. -/
+theorem isSMulRegular_xi
+    (hpE : RingTheory.Sequence.IsWeaklyRegular (WittVector p (PreTilt A p))
+      [(p : WittVector p (PreTilt A p)), c.E]) :
+    IsSMulRegular (WittVector p (PreTilt A p) ⧸ Ideal.span {(p : WittVector p (PreTilt A p))})
+      (xi p ε) := by
+  have hdvd := (c.associated_E_xi_of_fontaineTheta_xi_eq_zero hξ).symm.dvd
+  have h := (hpE.of_dvd_right hdvd).isSMulRegular_quotient_pow_smul_top_left 1
+  rwa [pow_one, smul_eq_mul, Ideal.mul_top] at h
+
+end Kernel
+
+/-- If `E` is a unit multiple of `ξ`, then `E φ⁻¹(μ)` is a unit multiple of `μ = ξ φ⁻¹(μ)`. -/
+theorem associated_E_mul_frobeniusEquiv_symm_mu {ε : PreTilt A p}
+    (hE : Associated c.E (xi p ε)) :
+    Associated (c.E * (WittVector.frobeniusEquiv p (PreTilt A p)).symm (mu p ε)) (mu p ε) := by
   conv_rhs => rw [mu_eq_xi_mul_frobeniusEquiv_symm p ε]
-  exact (c.associated_E_xi ε hε).mul_right _
+  exact hE.mul_right _
 
-end PerfectoidField
+end Chart
+
+end Chart
 
 end TauCeti.Perfectoid

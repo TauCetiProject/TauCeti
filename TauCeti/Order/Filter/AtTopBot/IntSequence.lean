@@ -8,16 +8,19 @@ module
 public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Order.Filter.AtTopBot.Defs
+import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Order.Filter.AtTopBot.Tendsto
 import Mathlib.Order.SuccPred.Int
-import Mathlib.Order.SuccPred.IntervalSucc
+import TauCeti.Algebra.Order.BigOperators.Fin
+import TauCeti.Order.SuccPred.IntervalSucc
 
 /-!
 # Integer-indexed sequences with spaced terms
 
 A sequence `s : ℤ → α` in an ordered additive group whose consecutive terms are at least `δ > 0`
 apart is strictly increasing, and, when `α` is Archimedean, tends to `±∞` at `±∞`. The intervals
-`[f (s n), f (s n + δ))` are pairwise disjoint for every monotone `f`.
+`[f (s n), f (s n + δ))` are pairwise disjoint for every monotone `f`. If moreover `α` is linearly
+ordered, the intervals `[s n, s (n + 1))` cover it.
 
 ## Main results
 
@@ -26,6 +29,8 @@ apart is strictly increasing, and, when `α` is Archimedean, tends to `±∞` at
   strictly increasing and unbounded in both directions.
 * `TauCeti.pairwise_disjoint_Ico_comp_of_add_le_succ`: for such a sequence with `δ ≥ 0` and
   monotone `f`, the intervals `[f (s n), f (s n + δ))` are pairwise disjoint.
+* `TauCeti.iUnion_Ico_eq_univ_of_add_le_succ`: for such a sequence with `δ > 0` in a linearly
+  ordered Archimedean group, the intervals `[s n, s (n + 1))` cover the group.
 -/
 
 public section
@@ -43,13 +48,11 @@ theorem strictMono_of_add_le_succ (hδ : 0 < δ) (hs : ∀ n : ℤ, s n + δ ≤
 
 /-- A sequence whose consecutive terms are at least `δ` apart grows at least linearly:
 `s n + N • δ ≤ s (n + N)`. -/
-theorem add_nsmul_le_of_add_le_succ (hs : ∀ n : ℤ, s n + δ ≤ s (n + 1)) (n : ℤ) (N : ℕ) :
+theorem add_nsmul_le_of_add_le_succ {α : Type*} [AddMonoid α] [Preorder α] [AddRightMono α]
+    {s : ℤ → α} {δ : α} (hs : ∀ n : ℤ, s n + δ ≤ s (n + 1)) (n : ℤ) (N : ℕ) :
     s n + N • δ ≤ s (n + N) := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    rw [succ_nsmul, ← add_assoc, Nat.cast_succ, ← add_assoc]
-    exact (add_le_add_left ih δ).trans (hs (n + N))
+  simpa using Fin.add_nsmul_le_last_of_add_le_succ (m := fun j : Fin (N + 1) ↦ s (n + (j : ℕ)))
+    fun j ↦ by simpa [add_assoc] using hs (n + (j : ℕ))
 
 /-- A sequence in an Archimedean group whose consecutive terms are at least `δ > 0` apart tends
 to `∞` at `∞`. -/
@@ -87,5 +90,16 @@ theorem pairwise_disjoint_Ico_comp_of_add_le_succ {β : Type*} [Preorder β] {f 
   have hmono : Monotone s :=
     monotone_int_of_le_succ fun n ↦ (le_add_of_nonneg_right hδ).trans (hs n)
   exact fun m n hmn ↦ ((hf.comp hmono).pairwise_disjoint_on_Ico_succ hmn).mono (hsub m) (hsub n)
+
+/-- If consecutive terms of a sequence `s` in a linearly ordered Archimedean group are at least
+`δ > 0` apart, the intervals `[s n, s (n + 1))` cover the group. -/
+theorem iUnion_Ico_eq_univ_of_add_le_succ {α : Type*} [AddCommGroup α] [LinearOrder α]
+    [IsOrderedAddMonoid α] [Archimedean α] {s : ℤ → α} {δ : α} (hδ : 0 < δ)
+    (hs : ∀ n : ℤ, s n + δ ≤ s (n + 1)) : ⋃ n, Ico (s n) (s (n + 1)) = univ := by
+  have : Nontrivial α := ⟨0, δ, hδ.ne⟩
+  simpa only [Order.succ_eq_add_one] using
+    (strictMono_of_add_le_succ hδ hs).monotone.iUnion_Ico_map_succ_eq_univ
+      (not_bddBelow_of_tendsto_atBot (tendsto_atBot_of_add_le_succ hδ hs))
+      (not_bddAbove_of_tendsto_atTop (tendsto_atTop_of_add_le_succ hδ hs))
 
 end TauCeti

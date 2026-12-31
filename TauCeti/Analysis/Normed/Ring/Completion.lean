@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Completion
 public import TauCeti.Topology.Algebra.UniformRing
+public import TauCeti.Analysis.Normed.Ring.IsBounded
+import TauCeti.Analysis.Normed.Operator.Completion
 
 /-!
 # Norms on completions of seminormed rings
@@ -34,6 +36,11 @@ of norm at most one (`TauCeti.Huber.IsPseudoUniformizer.isPowerBounded_iff_norm_
   ring is a nonunital normed ring.
 * `UniformSpace.Completion.isBounded_coeRingHom`: the embedding of a seminormed ring into its
   completion is a bounded ring homomorphism.
+* `UniformSpace.Completion.norm_extensionHom_le_mul`: extension preserves any given norm bound.
+* `UniformSpace.Completion.norm_extensionHom_le`: extension to the completion preserves
+  contractivity.
+* `UniformSpace.Completion.isBounded_mapRingHom`: the extension of a bounded ring homomorphism to
+  the completions is bounded.
 -/
 
 public section
@@ -83,3 +90,30 @@ preserves norms. -/
 theorem UniformSpace.Completion.isBounded_coeRingHom {R : Type*} [SeminormedRing R] :
     (Completion.coeRingHom : R →+* Completion R).IsBounded :=
   ⟨1, one_pos, fun a => by simp⟩
+
+/-- Extension to a complete normed ring preserves the given bound on the norm. -/
+theorem UniformSpace.Completion.norm_extensionHom_le_mul {R S : Type*} [SeminormedRing R]
+    [NormedRing S] [CompleteSpace S] {f : R →+* S}
+    {C : ℝ} (hC : ∀ a, ‖f a‖ ≤ C * ‖a‖) (x : Completion R) :
+    ‖Completion.extensionHom f (AddMonoidHomClass.continuous_of_bound f C hC) x‖ ≤ C * ‖x‖ := by
+  -- Both extensions reduce to Completion.extension of the underlying function of f.
+  exact (f.toAddMonoidHom.toIntLinearMap.mkContinuous C hC).norm_fromCompletion_apply_le
+    (C := C) hC x
+
+/-- The extension of a contractive ring homomorphism to a complete normed ring is contractive. -/
+theorem UniformSpace.Completion.norm_extensionHom_le {R S : Type*} [SeminormedRing R]
+    [NormedRing S] [CompleteSpace S] {f : R →+* S}
+    (hn : ∀ a, ‖f a‖ ≤ ‖a‖) (x : Completion R) :
+    ‖Completion.extensionHom f (RingHom.continuous_of_norm_le hn) x‖ ≤ ‖x‖ := by
+  simpa only [one_mul] using Completion.norm_extensionHom_le_mul
+    (f := f) (C := 1) (by simpa only [one_mul] using hn) x
+
+/-- The extension of a bounded ring homomorphism to the completions is bounded. -/
+theorem UniformSpace.Completion.isBounded_mapRingHom {R S : Type*} [SeminormedRing R]
+    [SeminormedRing S] {f : R →+* S} (hf : f.IsBounded) :
+    (Completion.mapRingHom f hf.continuous).IsBounded := by
+  obtain ⟨C, hC, hfC⟩ := hf
+  refine ⟨C, hC, fun x => ?_⟩
+  -- mapRingHom extends the composite with the norm-preserving inclusion.
+  exact Completion.norm_extensionHom_le_mul (f := Completion.coeRingHom.comp f)
+    (fun a => (Completion.norm_coe (f a)).le.trans (hfC a)) x

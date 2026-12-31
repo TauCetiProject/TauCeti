@@ -42,10 +42,11 @@ semicontinuity of a partial infimum need compactness alone, as
   is attained, and `TauCeti.exists_cTransformSymm_eq` on a nonempty compact target.
 * `TauCeti.lowerSemicontinuous_cTransform`: on a compact source a jointly lower semicontinuous
   integrand makes the transform lower semicontinuous.
-* `TauCeti.exists_cTransform_coe_eq_coe`, `TauCeti.exists_cTransformSymm_coe_eq_coe`,
-  `TauCeti.cTransform_coe_ne_bot`, and `TauCeti.cTransformSymm_coe_ne_bot`: on a nonempty compact
-  factor, a lower semicontinuous cost section and an upper semicontinuous real-valued potential
-  make the transform real-valued.
+* `TauCeti.exists_cTransform_coe_eq_coe` and `TauCeti.exists_cTransformSymm_coe_eq_coe`: on a
+  nonempty compact factor, a lower semicontinuous cost section and an upper semicontinuous
+  real-valued potential make the transform real-valued.
+* `TauCeti.cTransform_coe_ne_bot` and `TauCeti.cTransformSymm_coe_ne_bot`: on a compact factor,
+  possibly empty, the same semicontinuity makes the transform avoid `-∞`.
 * `TauCeti.exists_mem_cSuperdifferential_coe` and
   `TauCeti.exists_mem_cSuperdifferentialSymm_coe`: on a nonempty compact factor, a lower
   semicontinuous cost section and an upper semicontinuous real-valued potential supply a contact
@@ -188,24 +189,27 @@ theorem exists_cTransformSymm_coe_eq_coe [TopologicalSpace Y] [CompactSpace Y] [
   obtain ⟨y₀, hy₀⟩ := exists_cTransformSymm_coe_eq hc hg
   exact ⟨c (x, y₀) - g y₀, by rw [hy₀, EReal.coe_sub]⟩
 
-/-- On a nonempty compact source, a lower semicontinuous cost section and an upper semicontinuous
-real-valued potential make the `c`-transform avoid `-∞`. The opposite bound needs no compactness
-and is `TauCeti.cTransform_lt_top_of_ne_bot`. -/
-theorem cTransform_coe_ne_bot [TopologicalSpace X] [CompactSpace X] [Nonempty X]
+/-- On a compact source, a lower semicontinuous cost section and an upper semicontinuous
+real-valued potential make the `c`-transform avoid `-∞`; on an empty source it is `⊤`. The
+opposite bound needs no compactness and is `TauCeti.cTransform_lt_top_of_ne_bot`. -/
+theorem cTransform_coe_ne_bot [TopologicalSpace X] [CompactSpace X]
     (hc : LowerSemicontinuous fun x => c (x, y)) (hf : UpperSemicontinuous f) :
     cTransform c (fun x => (f x : EReal)) y ≠ ⊥ := by
+  cases isEmpty_or_nonempty X
+  · rw [cTransform_of_isEmpty]
+    exact top_ne_bot
   obtain ⟨b, hb⟩ := exists_cTransform_coe_eq_coe hc hf
   rw [hb]
   exact EReal.coe_ne_bot b
 
-/-- On a nonempty compact target, a lower semicontinuous cost section and an upper semicontinuous
-real-valued potential make the symmetric `c`-transform avoid `-∞`. -/
-theorem cTransformSymm_coe_ne_bot [TopologicalSpace Y] [CompactSpace Y] [Nonempty Y]
+/-- On a compact target, a lower semicontinuous cost section and an upper semicontinuous
+real-valued potential make the symmetric `c`-transform avoid `-∞`; on an empty target it is
+`⊤`. -/
+theorem cTransformSymm_coe_ne_bot [TopologicalSpace Y] [CompactSpace Y]
     (hc : LowerSemicontinuous fun y => c (x, y)) (hg : UpperSemicontinuous g) :
     cTransformSymm c (fun y => (g y : EReal)) x ≠ ⊥ := by
-  obtain ⟨b, hb⟩ := exists_cTransformSymm_coe_eq_coe hc hg
-  rw [hb]
-  exact EReal.coe_ne_bot b
+  rw [cTransformSymm_eq_cTransform]
+  exact cTransform_coe_ne_bot (c := fun p : Y × X => c (p.2, p.1)) hc hg
 
 /-- On a nonempty compact source, a lower semicontinuous cost section and an upper semicontinuous
 real-valued potential make the `c`-superdifferential meet the vertical fibre over `y`. This is the

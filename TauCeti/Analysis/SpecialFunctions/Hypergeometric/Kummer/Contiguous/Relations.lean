@@ -10,7 +10,10 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Calculus.IteratedDeriv.Weighted
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Gamma.Recurrence
+import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Derivative
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
 
 /-!
@@ -25,7 +28,9 @@ also proves the derivative formulas DLMF 13.3.16–13.3.21 for all `n : ℕ`, in
 where the operator `(z d/dz z)ⁿ` is the `n`-th iterate of `g ↦ (z ↦ z (d/dz)(z g(z)))` and the
 powers `z ^ s` are principal, with `z` in the slit plane.
 
-All identities follow from the relations already on hand,
+DLMF 13.3.17 and its first step specialize the regularized DLMF 16.3.3
+(`Complex.iterate_cpow_mul_16_3_3`) and its first step to one upper and one lower parameter.
+The other identities follow from the relations already on hand,
 `𝐌(a + 1, b, z) − 𝐌(a, b, z) = z 𝐌(a + 1, b + 1, z)` (DLMF 13.3.4),
 `𝐌(a, b, z) − b 𝐌(a, b + 1, z) = a z 𝐌(a + 1, b + 2, z)`,
 `𝐌(a, b, z) = (b − a) 𝐌(a, b + 1, z) + a 𝐌(a + 1, b + 1, z)` (DLMF 13.3.3) and the derivative
@@ -40,6 +45,10 @@ All identities follow from the relations already on hand,
   `Complex.regularizedHGFun_singleton_contiguous_diagonal` (13.3.13): regularized forms.
 * `Complex.Gamma_mul_regularizedHGFun_singleton_contiguous_upper` and its companions: the
   relations DLMF 13.3.1–13.3.6 and 13.3.13 for `Γ(b) 𝐌(a, b, z)`.
+* `Complex.Gamma_mul_regularizedHGFun_singleton_sub_mul`,
+  `Complex.Gamma_mul_regularizedHGFun_singleton_sub_mul_add_one_left`: the relations between
+  `M(a, b, z)`, `M(a + 1, b + 2, z)` and `M(a, b + 1, z)` or `M(a + 1, b + 1, z)`, which give the
+  continued fraction of DLMF 13.5.1.
 * `Complex.iteratedDeriv_regularizedHGFun_singleton`: `(d/dz)ⁿ 𝐌(a, b, z) = (a)ₙ 𝐌(a + n, b + n, z)`
   (DLMF 13.3.16).
 * `Complex.iterate_mul_deriv_mul_cpow_mul_regularizedHGFun_singleton` (DLMF 13.3.17),
@@ -201,6 +210,26 @@ theorem Gamma_mul_regularizedHGFun_singleton_contiguous_diagonal (a : ℂ) {b : 
     (a + 1) * z * regularizedHGFun {a + 2} {b + 2} z * hΓ +
     (b + 1) * regularizedHGFun {a} {b} z * Gamma_add_one b hb₀
 
+/-- The relation `b (b + 1) (M(a, b, z) − M(a, b + 1, z)) = a z M(a + 1, b + 2, z)` for
+`M(a, b, z) = Γ(b) 𝐌(a, b, z)` and `b ≠ 0, −1`, the form of
+`Complex.regularizedHGFun_singleton_sub_mul` for the function `M`. -/
+theorem Gamma_mul_regularizedHGFun_singleton_sub_mul (a : ℂ) {b : ℂ} (hb₀ : b ≠ 0)
+    (hb₁ : b ≠ -1) (z : ℂ) :
+    b * (b + 1) * (Gamma b * regularizedHGFun {a} {b} z -
+        Gamma (b + 1) * regularizedHGFun {a} {b + 1} z) =
+      a * z * (Gamma (b + 2) * regularizedHGFun {a + 1} {b + 2} z) :=
+  Gamma_mul_sub_of_sub_mul hb₀ hb₁ (regularizedHGFun_singleton_sub_mul a b z)
+
+/-- The relation `b (b + 1) (M(a, b, z) − M(a + 1, b + 1, z)) = (a − b) z M(a + 1, b + 2, z)` for
+`M(a, b, z) = Γ(b) 𝐌(a, b, z)` and `b ≠ 0, −1`, the form of
+`Complex.regularizedHGFun_singleton_sub_mul_add_one_left` for the function `M`. -/
+theorem Gamma_mul_regularizedHGFun_singleton_sub_mul_add_one_left (a : ℂ) {b : ℂ} (hb₀ : b ≠ 0)
+    (hb₁ : b ≠ -1) (z : ℂ) :
+    b * (b + 1) * (Gamma b * regularizedHGFun {a} {b} z -
+        Gamma (b + 1) * regularizedHGFun {a + 1} {b + 1} z) =
+      (a - b) * z * (Gamma (b + 2) * regularizedHGFun {a + 1} {b + 2} z) :=
+  Gamma_mul_sub_of_sub_mul hb₀ hb₁ (regularizedHGFun_singleton_sub_mul_add_one_left a b z)
+
 /-! ### Derivative formulas -/
 
 /-- **DLMF 13.3.16**, regularized: `(d/dz)ⁿ 𝐌(a, b, z) = (a)ₙ 𝐌(a + n, b + n, z)`, for all
@@ -216,13 +245,13 @@ theorem hasDerivAt_mul_cpow_mul_regularizedHGFun_singleton (b c : ℂ) {z : ℂ}
     (hz : z ∈ slitPlane) :
     HasDerivAt (fun t => t * (t ^ (c - 1) * regularizedHGFun {c} {b} t))
       (c * z ^ (c - 1) * regularizedHGFun {c + 1} {b} z) z := by
-  have h := (hasDerivAt_id z).mul (((hasDerivAt_id z).cpow_const (c := c - 1) hz).mul
-    (hasDerivAt_regularizedHGFun_singleton c b z))
-  have hz₀ := mul_cpow_sub_one (slitPlane_ne_zero hz) (c - 1)
-  refine h.congr_deriv ?_
-  simp only [Pi.mul_apply, id]
-  linear_combination (c - 1) * regularizedHGFun {c} {b} z * hz₀ -
-    c * z ^ (c - 1) * regularizedHGFun_add_one_singleton_sub c b z
+  have hd : z ∈ hgDomain (c ::ₘ (0 : Multiset ℂ)) {b} := by
+    rw [hgDomain_of_card_ne (by simp)]
+    exact Set.mem_univ _
+  have he (u : ℂ) := regularizedGeneralizedHypergeometric_of_card_ne
+    (a := {u}) (b := {b}) (by simp)
+  simpa only [Multiset.cons_zero, he]
+    using hasDerivAt_mul_cpow_mul_regularizedGeneralizedHypergeometric (by simp) hz hd
 
 /-- **DLMF 13.3.17**: `(z d/dz z)ⁿ (z^{a − 1} 𝐌(a, b, z)) = (a)ₙ z^{a + n − 1} 𝐌(a + n, b, z)` on
 the slit plane, for all complex `a`, `b` and `n : ℕ`; here `(z d/dz z)` is the operator
@@ -232,21 +261,13 @@ theorem iterate_mul_deriv_mul_cpow_mul_regularizedHGFun_singleton (n : ℕ) (a b
         fun z => z ^ (a - 1) * regularizedHGFun {a} {b} z)
       (fun z => (ascPochhammer ℂ n).eval a * z ^ (a + n - 1) * regularizedHGFun {a + n} {b} z)
       slitPlane := by
-  have h := TauCeti.iterate_smul_deriv_smul_eqOn_of_tower (n := n)
-    (F := fun k z => (ascPochhammer ℂ k).eval a * z ^ (a + k - 1) *
-      regularizedHGFun {a + k} {b} z) isOpen_slitPlane fun k _ x hx => by
-    have hk := ((hasDerivAt_mul_cpow_mul_regularizedHGFun_singleton b (a + k) hx).const_mul
-      ((ascPochhammer ℂ k).eval a)).deriv
-    simp only [smul_eq_mul]
-    have hfun : (fun t => t * ((ascPochhammer ℂ k).eval a * t ^ (a + k - 1) *
-        regularizedHGFun {a + k} {b} t)) = fun t => (ascPochhammer ℂ k).eval a *
-        (t * (t ^ (a + k - 1) * regularizedHGFun {a + k} {b} t)) := by
-      funext t
-      ring
-    rw [hfun, hk, ascPochhammer_succ_eval, Nat.cast_succ, ← add_assoc,
-      add_sub_cancel_right, ← mul_cpow_sub_one (slitPlane_ne_zero hx) (a + k)]
-    ring
-  simpa [smul_eq_mul] using h
+  intro z hz
+  have hd : z ∈ hgDomain (a ::ₘ (0 : Multiset ℂ)) {b} := by
+    rw [hgDomain_of_card_ne (by simp)]
+    exact Set.mem_univ _
+  have he (u : ℂ) := regularizedGeneralizedHypergeometric_of_card_ne
+    (a := {u}) (b := {b}) (by simp)
+  simpa only [Multiset.cons_zero, he] using iterate_cpow_mul_16_3_3 (by simp) n hz hd
 
 /-- The first step of DLMF 13.3.18: `(d/dz)(z^{c − 1} 𝐌(a, c, z)) = z^{c − 2} 𝐌(a, c − 1, z)` for
 `z` in the slit plane. -/
@@ -298,7 +319,7 @@ theorem iterate_mul_deriv_mul_cpow_mul_exp_neg_mul_regularizedHGFun_singleton (n
         fun z => z ^ (b - a - 1) * exp (-z) * regularizedHGFun {a} {b} z)
       (fun z => (ascPochhammer ℂ n).eval (b - a) * z ^ (b - a + n - 1) * exp (-z) *
         regularizedHGFun {a - n} {b} z) slitPlane := by
-  have h := TauCeti.iterate_smul_deriv_smul_eqOn_of_tower (n := n)
+  have h := TauCeti.iterate_weight_smul_deriv_smul_eqOn_of_tower (n := n) (fun t => t)
     (F := fun k z => (ascPochhammer ℂ k).eval (b - a) * z ^ (b - a + k - 1) * exp (-z) *
       regularizedHGFun {a - k} {b} z) isOpen_slitPlane fun k _ x hx => by
     have hk := ((hasDerivAt_mul_cpow_mul_exp_neg_mul_regularizedHGFun_singleton b (a - k)

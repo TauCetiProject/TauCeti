@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Triangulated.Subcategory
+public import Mathlib.CategoryTheory.Localization.Equivalence
+public import Mathlib.CategoryTheory.Triangulated.LocalizingSubcategory
 public import TauCeti.CategoryTheory.Localization.Triangulated
 public import TauCeti.CategoryTheory.ObjectProperty.FactorsThrough
 public import TauCeti.CategoryTheory.ObjectProperty.Retract
+import TauCeti.CategoryTheory.Localization.Predicate
 
 /-!
 # Verdier localizations: kernels and comparison functors
@@ -31,10 +33,13 @@ calculus of fractions and the compatibility with the triangulation) when `C` is 
 consequences for Verdier quotients:
 
 * Together with the localization universal property, the first statement says that the Verdier
-  quotient by `P` is the universal triangulated category in which the objects of `P` vanish.
+  quotient by `P` is the universal triangulated category in which the objects of `P` vanish: a
+  triangle functor that kills `P` factors through the quotient by a triangle functor.
 * An object becomes zero in the Verdier quotient by a thick triangulated subcategory `P` exactly
   when it belongs to `P`. A morphism becomes zero in the Verdier quotient by `P` exactly when it
   factors through an object of `P`.
+* If a triangulated subcategory `A` is left or right localizing for `P` in the sense of Verdier,
+  then its image in the Verdier quotient by `P` is a triangulated subcategory.
 * If moreover `Q` is triangulated, then for `P ≤ Q` the localizer morphism induces a comparison
   triangle functor between the Verdier quotients by `P` and by `Q`
   (`CategoryTheory.LocalizerMorphism.isTriangulated_localizedFunctor`), compatible with the two
@@ -51,11 +56,20 @@ consequences for Verdier quotients:
   morphism from `P.trW` to `Q.trW` when `P ≤ Q`.
 * `CategoryTheory.ObjectProperty.trWLocalizerMorphismOfLEFac`: localizing at `P.trW` and then
   applying the induced comparison functor agrees naturally with localizing at `Q.trW`.
+* `CategoryTheory.ObjectProperty.TrWLocalization.lift`: the triangle functor out of a Verdier
+  localization induced by a triangle functor that kills `P`.
 
 ## Main results
 
 * `CategoryTheory.ObjectProperty.trW_isInvertedBy_iff`: a triangle functor inverts `P.trW` if and
   only if it kills `P`.
+* `CategoryTheory.ObjectProperty.trW_le_isomorphisms_iff`: the morphisms in `P.trW` are isomorphisms
+  if and only if the objects of `P` are zero objects.
+* `CategoryTheory.ObjectProperty.TrWLocalization.isTriangulated_map`: the image of a triangulated
+  subcategory `A` is a triangulated subcategory if `A` is left or right localizing for `P` in the
+  sense of Verdier.
+* `CategoryTheory.ObjectProperty.TrWLocalization.isLocalization_trW_kernel`: a triangulated
+  localization functor at `P.trW` is one at the morphisms with cone in its kernel.
 * `CategoryTheory.ObjectProperty.TrWLocalization.isZero_obj_iff`: the kernel of the Verdier
   localization at a thick triangulated subcategory `P` is `P`.
 * `CategoryTheory.ObjectProperty.isZero_localizedFunctor_trWLocalizerMorphismOfLE_obj_iff`: for
@@ -112,6 +126,13 @@ theorem trW_isInvertedBy_iff {E : Type*} [Category* E] [HasZeroObject E] [Preadd
     (Triangle.isZero₃_iff_isIso₁ _ (F.map_distinguished _ hT)).1 (hF Z hZ)⟩
   have : IsIso (F.map (0 : 0 ⟶ X)) := hF _ (trW.mk P (contractible_distinguished₁ X) hX)
   exact (F.map_isZero (isZero_zero C)).of_iso (asIso (F.map (0 : 0 ⟶ X))).symm
+
+/-- The morphisms whose cone lies in `P` are all isomorphisms if and only if the objects of `P` are
+zero objects. -/
+theorem trW_le_isomorphisms_iff : P.trW ≤ MorphismProperty.isomorphisms C ↔ P ≤ IsZero :=
+  -- This is the statement for the identity functor, which acts by definition as the identity on
+  -- objects and morphisms.
+  P.trW_isInvertedBy_iff (𝟭 C)
 
 namespace TrWLocalization
 
@@ -194,6 +215,82 @@ theorem exists_comp_eq_zero_of_map_eq_zero {Y : C} (f : X₀ ⟶ Y) (hf : L.map 
   exact ⟨i, by rw [reassoc_of% hi, zero_comp]⟩
 
 end Approximation
+
+/-! ### Images of triangulated subcategories -/
+
+include P in
+/-- Let `A` be a triangulated subcategory whose localization at `P` embeds fully faithfully in the
+localization of `C`. This holds if `A` is left or right localizing for `P` in the sense of Verdier.
+Then the objects isomorphic to the image of an object of `A` form a triangulated subcategory. -/
+theorem isTriangulated_map [IsTriangulated C] [P.IsTriangulated] [P.IsClosedUnderIsomorphisms]
+    {D : Type*} [Category* D] [HasZeroObject D] [Preadditive D] [HasShift D ℤ]
+    [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D] (L : C ⥤ D) [L.IsLocalization P.trW]
+    [L.CommShift ℤ] [L.IsTriangulated] (A : ObjectProperty C) [A.IsTriangulated]
+    [(A.triangulatedLocalizerMorphism P).IsLocalizedFullyFaithful] : (A.map L).IsTriangulated := by
+  rw [← L.essImage_ι_comp]
+  exact (A.triangulatedLocalizerMorphism P).isTriangulated_essImage_comp L
+
+end TrWLocalization
+
+namespace TrWLocalization
+
+/-! ### The universal property -/
+
+section Lift
+
+variable {D E : Type*} [Category* D] [Category* E] [HasZeroObject E] [Preadditive E] [HasShift E ℤ]
+  [∀ n : ℤ, (shiftFunctor E n).Additive] [Pretriangulated E] (L : C ⥤ D) [L.IsLocalization P.trW]
+  (F : C ⥤ E) [F.CommShift ℤ] [F.IsTriangulated] (hF : P ≤ F.kernel)
+
+include P in
+/-- A triangle functor that is a localization functor at the morphisms with cone in `P` is also a
+localization functor at the morphisms with cone in its kernel. -/
+theorem isLocalization_trW_kernel [F.IsLocalization P.trW] : F.IsLocalization F.kernel.trW :=
+  .of_le F (trW_monotone fun _ ↦ isZero_obj P F) ((F.kernel.trW_isInvertedBy_iff F).2 fun _ ↦ id)
+
+/-- The functor out of the Verdier localization at `P` induced by a triangle functor `F` that kills
+the objects of `P`. -/
+noncomputable def lift : D ⥤ E :=
+  Localization.lift F ((P.trW_isInvertedBy_iff F).2 hF) L
+
+@[no_expose]
+noncomputable instance : Localization.Lifting L P.trW F (lift P L F hF) :=
+  Localization.liftingLift F ((P.trW_isInvertedBy_iff F).2 hF) L
+
+/-- The functor `lift P L F hF` extends `F` along `L`. -/
+noncomputable abbrev fac : L ⋙ lift P L F hF ≅ F := Localization.Lifting.iso L P.trW F _
+
+/-- The image under `L` of an object is killed by the extension of `F` exactly when the object is
+killed by `F`. -/
+@[simp]
+theorem inverseImage_kernel_lift : (lift P L F hF).kernel.inverseImage L = F.kernel := by
+  ext X
+  exact ((fac P L F hF).app X).isZero_iff
+
+/-- If `F` is itself a Verdier localization at `P`, then the induced functor between the two
+localizations is an equivalence. -/
+instance [F.IsLocalization P.trW] : (lift P L F hF).IsEquivalence :=
+  Functor.isEquivalence_of_iso
+    (Localization.isoUniqFunctor L F P.trW (lift P L F hF) (fac P L F hF)).symm
+
+variable [HasShift D ℤ] [L.CommShift ℤ]
+
+noncomputable instance : (lift P L F hF).CommShift ℤ :=
+  Functor.commShiftOfLocalization L P.trW ℤ F _
+
+/-- The identification of `F` with the extension `lift P L F hF` commutes with shifts. -/
+instance : NatTrans.CommShift (fac P L F hF).hom ℤ :=
+  NatTrans.commShift_iso_hom_of_localization L P.trW ℤ F _
+
+/-- The functor out of a Verdier localization induced by a triangle functor is a triangle
+functor. -/
+instance [IsTriangulated C] [P.IsTriangulated] [HasZeroObject D] [Preadditive D]
+    [∀ n : ℤ, (shiftFunctor D n).Additive] [Pretriangulated D] [L.IsTriangulated] :
+    (lift P L F hF).IsTriangulated :=
+  have := Localization.essSurj_mapArrow L P.trW
+  Functor.isTriangulated_of_precomp_iso (fac P L F hF)
+
+end Lift
 
 end TrWLocalization
 

@@ -32,6 +32,9 @@ Specializing the abstract density implication `Filter.Eventually.dense_of_mostFr
   dense subset of `G_F`.
 * `TauCeti.GaloisRep.instNeBotMostFrobeniiAt`, `TauCeti.GaloisRep.instNeBotMostFrobenii`: the
   filters `mostFrobeniiAt F g` and `mostFrobenii F` are proper (`NeBot`).
+* `TauCeti.GaloisRep.FrobeniusDatum.exists_mem_of_mem_mostFrobeniiAt`: a set containing most
+  Frobenii at `σ` has a datum off a given finite set of places with Frobenius element in a given
+  neighbourhood of `σ`.
 
 ## References
 
@@ -46,6 +49,10 @@ Adapted from `New.chebotarev` (counterpart of `IsOpen.exists_frobeniusDatum_mem`
 `NeBot (mostFrobeniiAt E g)` instance in
 https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/GaloisRep/Main/Defs.lean
 (Apache 2.0, Copyright 2026 Anthropic, PBC).
+`TauCeti.GaloisRep.FrobeniusDatum.exists_mem_of_mem_mostFrobeniiAt` follows
+`TriangleEntry.exists_frobeniusDatum` in `src/New/Congruences/FirstOrder/TrianglePrimes.lean`,
+folder `grh` of leanprover-community/riemann-hypothesis at bc0e48a9c6 (Apache 2.0, descended from
+https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -101,5 +108,15 @@ instance instNeBotMostFrobeniiAt (g : Field.absoluteGaloisGroup F) :
 instance instNeBotMostFrobenii : NeBot (mostFrobenii F) :=
   neBot_of_le (mostFrobeniiAt_le_mostFrobenii (1 : Field.absoluteGaloisGroup F))
 
+/-- A set `W` of Frobenius data containing most Frobenii at `σ` contains a datum whose place lies
+outside a finite set `T` and whose Frobenius element lies in a neighbourhood `U` of `σ`. -/
+theorem FrobeniusDatum.exists_mem_of_mem_mostFrobeniiAt {σ : Field.absoluteGaloisGroup F}
+    {W : Set (FrobeniusDatum F)} (hW : W ∈ mostFrobeniiAt F σ)
+    {T : Set (HeightOneSpectrum (𝓞 F))} (hT : T.Finite) {U : Set (Field.absoluteGaloisGroup F)}
+    (hU : U ∈ 𝓝 σ) : ∃ x ∈ W, x.place ∉ T ∧ x.frob ∈ U := by
+  have hT' : ∀ᶠ x in mostFrobeniiAt F σ, x.place ∉ T :=
+    mostFrobeniiAt_le_mostFrobenii σ (eventually_mostFrobenii hT.compl_mem_cofinite)
+  have hU' : ∀ᶠ x in mostFrobeniiAt F σ, x.frob ∈ U := tendsto_frob_mostFrobeniiAt σ hU
+  exact ((Filter.eventually_mem_set.2 hW).and (hT'.and hU')).exists
 
 end TauCeti.GaloisRep

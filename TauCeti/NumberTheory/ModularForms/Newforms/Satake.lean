@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import TauCeti.NumberTheory.ModularForms.LFunction.EulerProduct
+public import TauCeti.NumberTheory.ModularForms.UnitaryEigenvalue
+import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
 import TauCeti.NumberTheory.ModularForms.Newforms.PeterssonAdjoint
+import TauCeti.RingTheory.Polynomial.SmallDegreeVieta
 
 /-!
 # Satake parameters and Satake angles of a newform
@@ -55,6 +58,10 @@ level) and under the Ramanujan–Deligne bound, both have absolute value `p^{(k-
   `p` exactly when `α + β = a_p` and `α β = χ(p) p^{k-1}`.
 * `HeckeRing.GL2.Newform.mem_satakeParameters_iff`: the Satake parameters are the roots of
   `X² - a_p X + χ(p) p^{k-1}`.
+* `HeckeRing.GL2.Newform.sum_map_unitaryEigenvalue_satakeParameters` and
+  `HeckeRing.GL2.Newform.prod_map_unitaryEigenvalue_satakeParameters`: the normalised parameters
+  `α / p^{(k-1)/2}` have sum `a_p / p^{(k-1)/2}` and product `χ(p)`. Away from the level the product
+  has modulus one (`HeckeRing.GL2.Newform.norm_prod_map_unitaryEigenvalue_satakeParameters_eq_one`).
 * `HeckeRing.GL2.Newform.prod_map_one_sub_mul_satakeParameters`: they factor the Euler factor
   at `p`, and `HeckeRing.GL2.Newform.LSeries_eulerProduct_hasProd_satakeParameters` writes the
   Euler product of `L(s, f)` through them. At a prime dividing the level the Euler factor is
@@ -77,7 +84,7 @@ public section
 
 noncomputable section
 
-open Polynomial UpperHalfPlane ComplexConjugate
+open Polynomial UpperHalfPlane ComplexConjugate TauCeti
 
 namespace HeckeRing.GL2.Newform
 
@@ -97,28 +104,21 @@ theorem satakeParameters_def (f : Newform N k) (p : ℕ) :
     f.satakeParameters p = (X ^ 2 - C ((qExpansion 1 f.toCuspForm).coeff p) * X +
       C (f.dirichletLift p * (p : ℂ) ^ (k - 1))).roots := (rfl)
 
-/-- The monic quadratic `X² - a X + c` in the shape `C a * X ^ 2 + C b * X + C c` of Mathlib's
-quadratic Vieta formulas. -/
-private theorem X_sq_sub_C_mul_X_add_C (a c : ℂ) :
-    X ^ 2 - C a * X + C c = C 1 * X ^ 2 + C (-a) * X + C c := by
-  simp [sub_eq_add_neg]
-
 /-- **The Satake parameters are characterised by their sum and product**: `{α, β}` are the
 Satake parameters of `f` at `p` exactly when `α + β = a_p` and `α β = χ(p) p^{k-1}`. -/
 theorem satakeParameters_eq_pair_iff (f : Newform N k) (p : ℕ) {α β : ℂ} :
     f.satakeParameters p = {α, β} ↔
       α + β = (qExpansion 1 f.toCuspForm).coeff p ∧
         α * β = f.dirichletLift p * (p : ℂ) ^ (k - 1) := by
-  rw [satakeParameters_def, X_sq_sub_C_mul_X_add_C,
-    roots_quadratic_eq_pair_iff_of_ne_zero one_ne_zero]
-  constructor <;> rintro ⟨h₁, h₂⟩ <;> exact ⟨by linear_combination h₁, by linear_combination -h₂⟩
+  rw [satakeParameters_def, roots_X_sq_sub_C_mul_X_add_C_eq_pair_iff]
+  exact and_congr eq_comm eq_comm
 
 /-- The Satake parameters at `p` form an unordered pair. -/
 theorem exists_satakeParameters_eq_pair (f : Newform N k) (p : ℕ) :
     ∃ α β : ℂ, f.satakeParameters p = {α, β} := by
   apply Multiset.card_eq_two.mp
-  rw [satakeParameters_def, IsAlgClosed.card_roots_eq_natDegree, X_sq_sub_C_mul_X_add_C,
-    natDegree_quadratic one_ne_zero]
+  rw [satakeParameters_def, IsAlgClosed.card_roots_eq_natDegree,
+    (isMonicOfDegree_sub_add_two _ _).natDegree_eq]
 
 /-- There are two Satake parameters at `p`, counted with multiplicity. -/
 @[simp]
@@ -133,13 +133,8 @@ theorem mem_satakeParameters_iff (f : Newform N k) (p : ℕ) (z : ℂ) :
     z ∈ f.satakeParameters p ↔
       z ^ 2 - (qExpansion 1 f.toCuspForm).coeff p * z +
         f.dirichletLift p * (p : ℂ) ^ (k - 1) = 0 := by
-  rw [satakeParameters_def, mem_roots', X_sq_sub_C_mul_X_add_C]
-  simp only [IsRoot.def, eval_add, eval_mul, eval_C, eval_pow, eval_X]
-  constructor
-  · rintro ⟨-, h⟩
-    linear_combination h
-  · refine fun h ↦ ⟨fun h0 ↦ by simpa using congrArg (AddMonoidAlgebra.coeff · 2) h0,
-      by linear_combination h⟩
+  rw [satakeParameters_def, mem_roots', and_iff_right (isMonicOfDegree_sub_add_two _ _).ne_zero]
+  simp only [IsRoot.def, eval_add, eval_sub, eval_mul, eval_C, eval_pow, eval_X]
 
 /-- The Satake parameters at `p` sum to the Fourier coefficient `a_p`. -/
 @[simp]
@@ -228,39 +223,42 @@ private theorem sq_ofReal_rpow (p : ℕ) (k : ℤ) :
   rw [← Complex.ofReal_pow, ← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg p), hk,
     Real.rpow_intCast, Complex.ofReal_zpow, Complex.ofReal_natCast]
 
-/-- When `a_p` is real and satisfies the Ramanujan–Deligne bound
-`|a_p| ≤ 2 p^{(k-1)/2}`, it is `2 p^{(k-1)/2} cos θ` for
-`θ = arccos (Re a_p / (2 p^{(k-1)/2}))`. -/
-private theorem qExpansion_coeff_eq_two_mul_rpow_mul_cos_arccos (f : Newform N k) {p : ℕ}
-    (hp : p.Prime)
-    (hreal : conj ((qExpansion 1 f.toCuspForm).coeff p) =
-      (qExpansion 1 f.toCuspForm).coeff p)
-    (hR : ‖(qExpansion 1 f.toCuspForm).coeff p‖ ≤ 2 * (p : ℝ) ^ (((k : ℝ) - 1) / 2)) :
-    (qExpansion 1 f.toCuspForm).coeff p =
-      ((2 * (p : ℝ) ^ (((k : ℝ) - 1) / 2) * Real.cos (Real.arccos
-        (((qExpansion 1 f.toCuspForm).coeff p).re / (2 * (p : ℝ) ^ (((k : ℝ) - 1) / 2)))) :
-        ℝ) : ℂ) := by
-  set a := (qExpansion 1 f.toCuspForm).coeff p
-  set r := (p : ℝ) ^ (((k : ℝ) - 1) / 2)
-  have hreal' : (a.re : ℂ) = a := by
-    rw [Complex.conj_eq_iff_re] at hreal
-    exact hreal
-  have hr : 0 < 2 * r := mul_pos two_pos (Real.rpow_pos_of_pos (Nat.cast_pos.mpr hp.pos) _)
-  have habs : |a.re| ≤ 2 * r := (Complex.abs_re_le_norm a).trans hR
-  rw [Real.cos_arccos ((le_div_iff₀ hr).mpr (by linarith [neg_abs_le a.re]))
-    ((div_le_one hr).mpr (le_of_abs_le habs)), mul_div_cancel₀ _ hr.ne', hreal']
+/-- The normalised Satake parameters `α / p^{(k-1)/2}` sum to `a_p / p^{(k-1)/2}`. -/
+@[simp]
+theorem sum_map_unitaryEigenvalue_satakeParameters (f : Newform N k) (p : ℕ) :
+    ((f.satakeParameters p).map (unitaryEigenvalue k p)).sum =
+      unitaryEigenvalue k p ((qExpansion 1 f.toCuspForm).coeff p) := by
+  rw [Multiset.map_congr rfl fun α _ ↦ unitaryEigenvalue_def k p α, Multiset.sum_map_div,
+    Multiset.map_id', sum_satakeParameters, unitaryEigenvalue_def]
 
-/-- When `a_p` is real and satisfies the Ramanujan–Deligne bound `|a_p| ≤ 2 p^{(k-1)/2}`,
-there is an angle `θ ∈ [0, π]` with `a_p = 2 p^{(k-1)/2} cos θ`. -/
+/-- At a nonzero `p` the product of the normalised Satake parameters `α / p^{(k-1)/2}` is `χ(p)`. -/
+@[simp]
+theorem prod_map_unitaryEigenvalue_satakeParameters (f : Newform N k) {p : ℕ} (hp : p ≠ 0) :
+    ((f.satakeParameters p).map (unitaryEigenvalue k p)).prod = f.dirichletLift p := by
+  rw [Multiset.map_congr rfl fun α _ ↦ unitaryEigenvalue_def k p α, Multiset.prod_map_div,
+    Multiset.map_id', Multiset.map_const', Multiset.prod_replicate, card_satakeParameters,
+    sq_ofReal_rpow, prod_satakeParameters,
+    mul_div_cancel_right₀ _ (zpow_ne_zero _ (Nat.cast_ne_zero.mpr hp))]
+
+/-- At a nonzero `p` coprime to the level, the product `χ(p)` of the normalised Satake parameters
+`α / p^{(k-1)/2}` has modulus one. -/
+theorem norm_prod_map_unitaryEigenvalue_satakeParameters_eq_one (f : Newform N k) {p : ℕ}
+    (hp : p ≠ 0) (hpN : p.Coprime N) :
+    ‖((f.satakeParameters p).map (unitaryEigenvalue k p)).prod‖ = 1 := by
+  rw [f.prod_map_unitaryEigenvalue_satakeParameters hp, dirichletLift_def,
+    ← ZMod.coe_unitOfCoprime p hpN]
+  exact DirichletCharacter.unit_norm_eq_one _ _
+
+/-- For a natural number `p`, prime or not, when `a_p` is real and satisfies the bound
+`|a_p| ≤ 2 p^{(k-1)/2}`, there is an angle `θ ∈ [0, π]` with `a_p = 2 p^{(k-1)/2} cos θ`. -/
 theorem exists_qExpansion_coeff_eq_two_mul_rpow_mul_cos (f : Newform N k) {p : ℕ}
-    (hp : p.Prime)
     (hreal : conj ((qExpansion 1 f.toCuspForm).coeff p) =
       (qExpansion 1 f.toCuspForm).coeff p)
     (hR : ‖(qExpansion 1 f.toCuspForm).coeff p‖ ≤ 2 * (p : ℝ) ^ (((k : ℝ) - 1) / 2)) :
     ∃ θ ∈ Set.Icc 0 Real.pi, (qExpansion 1 f.toCuspForm).coeff p =
       ((2 * (p : ℝ) ^ (((k : ℝ) - 1) / 2) * Real.cos θ : ℝ) : ℂ) :=
   ⟨_, ⟨Real.arccos_nonneg _, Real.arccos_le_pi _⟩,
-    f.qExpansion_coeff_eq_two_mul_rpow_mul_cos_arccos hp hreal hR⟩
+    Complex.eq_mul_cos_arccos hreal hR⟩
 
 /-- The **Satake angle** of a newform `f` at a prime `p` where `a_p` is real, under the
 Ramanujan–Deligne bound `|a_p| ≤ 2 p^{(k-1)/2}`: the unique `θ_p ∈ [0, π]` with
@@ -293,8 +291,7 @@ theorem qExpansion_coeff_eq_two_mul_rpow_mul_cos_satakeAngle :
     (qExpansion 1 f.toCuspForm).coeff p =
       ((2 * (p : ℝ) ^ (((k : ℝ) - 1) / 2) * Real.cos (f.satakeAngle hp hreal hR) : ℝ) :
         ℂ) := by
-  simpa [satakeAngle] using
-    f.qExpansion_coeff_eq_two_mul_rpow_mul_cos_arccos hp hreal hR
+  simpa [satakeAngle] using Complex.eq_mul_cos_arccos hreal hR
 
 /-- **The Satake angle is the only angle in `[0, π]` with `a_p = 2 p^{(k-1)/2} cos θ`.** -/
 theorem satakeAngle_eq_of_qExpansion_coeff_eq {θ : ℝ} (hθ₀ : 0 ≤ θ) (hθπ : θ ≤ Real.pi)
@@ -336,7 +333,6 @@ theorem satakeParameters_eq_exp_satakeAngle (hχ : f.dirichletLift p = 1) :
 
 /-! ### Checks -/
 
-open TauCeti in
 /-- For `Δ` at `p = 2` the local Hecke polynomial is `X² + 24X + 2048`: the Satake parameters have
 sum `-24` and product `2048`. -/
 example : discriminantNewform.satakeParameters 2 = (X ^ 2 + 24 * X + 2048 : ℂ[X]).roots ∧

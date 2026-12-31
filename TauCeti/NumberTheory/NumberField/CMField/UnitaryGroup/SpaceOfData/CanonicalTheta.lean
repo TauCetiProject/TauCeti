@@ -24,7 +24,8 @@ rank-one theta functional `θ₁ ε` of the signed space `Σ_ε = FramedHermitia
 for each sign `ε ∈ {±1}`.
 
 For every hermitian space `V` with an adelic frame of signs `s` (`TauCeti.FramedHermitianSpace`),
-Landherr's theorem (`TauCeti.FramedHermitianSpace.exists_mapsTo_rationalVectors`) supplies
+Landherr's theorem
+(`TauCeti.FramedHermitianSpace.exists_mapsTo_rationalVectors`) supplies
 `g ∈ G(s)` carrying the rational vectors `Λ_{Σ_s}` into `Λ_V`, and any two such elements differ on
 the left by an element of `Γ_V`
 (`TauCeti.FramedHermitianSpace.mul_inv_mem_rationalPoints_of_mapsTo_rationalVectors`). By rational
@@ -186,7 +187,8 @@ theorem existsUnique_isThetaFunctional_normalized {n : Type*} [Fintype n] [Decid
             ∏ i : n, θ₁ (s i) (W.dataHeisenbergRep (fun _ : k ↦ s i)
               (fun _ ↦ y.1 i, fun _ ↦ y.2 i) (W.dataVacuum _)) := by
   let S := FramedHermitianSpace.signed E ν hν s
-  obtain ⟨g₀, hg₀⟩ := FramedHermitianSpace.exists_mapsTo_rationalVectors h₄ h₇ S V
+  obtain ⟨g₀, hg₀⟩ :=
+    FramedHermitianSpace.exists_mapsTo_rationalVectors S V
   let νS : Measure (((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) ⧸ S.rationalVectors.range) :=
     Measure.addHaarMeasure ⊤
   have : IsProbabilityMeasure νS := ⟨Measure.addHaarMeasure_self⟩
@@ -266,7 +268,7 @@ theorem isThetaFunctional_canonicalTheta {n : Type*} [Fintype n] [DecidableEq n]
     IsThetaFunctional V.rationalVectors νV (W.canonicalTheta h₄ h₇ hν hk hθ₁ V) := by
   obtain ⟨θ, ⟨hθ, hval⟩, -⟩ :=
     W.existsUnique_isThetaFunctional_normalized h₄ h₇ hν hk hθ₁ V (νV := νV)
-  obtain ⟨g, hg⟩ := FramedHermitianSpace.exists_mapsTo_rationalVectors h₄ h₇
+  obtain ⟨g, hg⟩ := FramedHermitianSpace.exists_mapsTo_rationalVectors
     (FramedHermitianSpace.signed E ν hν s) V
   rwa [← W.eq_canonicalTheta_of_mapsTo_rationalVectors h₄ h₇ hν hk hθ₁ V hg (hval g hg)]
 
@@ -280,7 +282,7 @@ theorem canonicalTheta_apply_eq_canonicalTheta_dataWeilRep {n : Type*} [Fintype 
     (f : W.spaceOfData s) :
     W.canonicalTheta h₄ h₇ hν hk hθ₁ U f =
       W.canonicalTheta h₄ h₇ hν hk hθ₁ V (W.dataWeilRep s h₄ h₇ g f) := by
-  obtain ⟨g₀, hg₀⟩ := FramedHermitianSpace.exists_mapsTo_rationalVectors h₄ h₇
+  obtain ⟨g₀, hg₀⟩ := FramedHermitianSpace.exists_mapsTo_rationalVectors
     (FramedHermitianSpace.signed E ν hν s) U
   have hgg₀ : Set.MapsTo ((g * g₀) • ·)
       ((FramedHermitianSpace.signed E ν hν s).rationalVectors.range :
@@ -358,9 +360,9 @@ theorem canonicalTheta_boxProd {n n₁ n₂ : Type*} [Fintype n] [DecidableEq n]
       W.canonicalTheta h₄ h₇ hν hk hθ₁ V₁ f₁ * W.canonicalTheta h₄ h₇ hν hk hθ₁ V₂ f₂ := by
   -- Step 1: pick `g₁, g₂` carrying `Λ_{Σ_{s₁}}, Λ_{Σ_{s₂}}` into `Λ_{V₁}, Λ_{V₂}` and combine
   -- them into a block-diagonal `g ∈ G(s)` carrying `Λ_{Σ_s}` into `Λ_V`.
-  obtain ⟨g₁, hg₁⟩ := FramedHermitianSpace.exists_mapsTo_rationalVectors h₄ h₇
+  obtain ⟨g₁, hg₁⟩ := FramedHermitianSpace.exists_mapsTo_rationalVectors
     (FramedHermitianSpace.signed E ν hν s₁) V₁
-  obtain ⟨g₂, hg₂⟩ := FramedHermitianSpace.exists_mapsTo_rationalVectors h₄ h₇
+  obtain ⟨g₂, hg₂⟩ := FramedHermitianSpace.exists_mapsTo_rationalVectors
     (FramedHermitianSpace.signed E ν hν s₂) V₂
   obtain ⟨g, hg_coe, hg⟩ := exists_blocks_mapsTo_rationalVectors_signed hν hs hsplit hg₁ hg₂
   -- Step 2: establish the identity for `f₂ = ω(g₂) ϱ(y₂) vac` by `hom_ext_dataWeilRep` in `f₁`.

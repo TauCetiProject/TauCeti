@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.EMetricSpace.VariationOnFromTo
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import TauCeti.Topology.EMetricSpace.BoundedVariation
+import TauCeti.Topology.MetricSpace.Lipschitz.Basic
 
 /-!
 # Distance controlled by cumulative variation
@@ -21,16 +22,29 @@ functions, continuity of cumulative variation is equivalent to continuity of the
 closed interval `[c, d] ⊆ s` on which the function is continuous, cumulative variation is continuous
 (`LocallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc`). On an interval `[c, x] ⊆ s`
 cumulative variation at `x` is its value at `c` plus the variation on `[c, x]`
-(`LocallyBoundedVariationOn.variationOnFromTo_eq_add_toReal_eVariationOn_Icc`).
+(`LocallyBoundedVariationOn.variationOnFromTo_eq_add_toReal_eVariationOn_Icc`). Between two points
+`x ≤ y` of `s` it increases by the variation on `s ∩ [x, y]`
+(`LocallyBoundedVariationOn.ofReal_variationOnFromTo_sub`).
 
 The file also records that cumulative variation only depends on the function on `s`
 (`variationOnFromTo.eq_of_eqOn`), and the antitone counterpart
 `variationOnFromTo.comp_eq_of_antitoneOn` of Mathlib's `variationOnFromTo.comp_eq_of_monotoneOn`.
 Any two lower (resp. upper) bounds of `s` give the same cumulative variation
 (`variationOnFromTo.eq_of_mem_lowerBounds`, `variationOnFromTo.eq_of_mem_upperBounds`).
+
 Cumulative variation on a subsingleton set vanishes (`variationOnFromTo.eq_zero_of_subsingleton`),
 and on `Icc a b` the cumulative variation from `a` to `b` is the total variation
 (`variationOnFromTo.eq_toReal_eVariationOn_Icc`).
+
+On a closed interval `[a, b]`, the cumulative variation from `a` to `t` takes values in `[0, L]`,
+where `L` is the total variation on `[a, b]` (`variationOnFromTo.mem_Icc`); on the unit interval,
+the cumulative variation of a path at `1` is the `toReal` of its total variation
+(`TauCeti.variationOnFromTo_unitInterval_one`). The general factorization
+is `LocallyBoundedVariationOn.exists_lipschitzOnWith_comp_variationOnFromTo_eqOn`; the
+interval-image lemma `BoundedVariationOn.image_variationOnFromTo_Icc`, the arclength factorization
+`BoundedVariationOn.exists_arclength_factorization` on `Icc a b` (its unit-interval case has
+`a = 0`, `b = 1`), and the rescaling lemma `TauCeti.lipschitzWith_comp_mul_unitInterval` are in
+`TauCeti/Topology/MetricSpace/Arclength/Basic.lean`.
 
 For real-parameter curves, adding the parameter to cumulative variation gives the strictly
 increasing variation clock `t ↦ variationOnFromTo γ s a t + (t - a)`
@@ -172,6 +186,19 @@ protected theorem eq_toReal_eVariationOn_Icc (f : α → E) (a b : α) :
   · rw [Icc_eq_empty_of_lt hba, variationOnFromTo.eq_zero_of_subsingleton f subsingleton_empty,
       eVariationOn.subsingleton f subsingleton_empty, ENNReal.toReal_zero]
 
+/-- On `Icc a b`, the cumulative variation from `a` to `t` takes values between `0` and the total
+variation on `Icc a b`. -/
+protected theorem mem_Icc {f : α → E} {a b t : α} (hbv : BoundedVariationOn f (Icc a b))
+    (ht : t ∈ Icc a b) :
+    variationOnFromTo f (Icc a b) a t ∈ Icc 0 (eVariationOn f (Icc a b)).toReal := by
+  have hab : a ≤ b := ht.1.trans ht.2
+  have hmono : MonotoneOn (variationOnFromTo f (Icc a b) a) (Icc a b) :=
+    variationOnFromTo.monotoneOn hbv.locallyBoundedVariationOn (left_mem_Icc.mpr hab)
+  refine ⟨variationOnFromTo.nonneg_of_le f (Icc a b) ht.1, ?_⟩
+  calc variationOnFromTo f (Icc a b) a t ≤ variationOnFromTo f (Icc a b) a b :=
+        hmono ht (right_mem_Icc.mpr hab) ht.2
+    _ = (eVariationOn f (Icc a b)).toReal := variationOnFromTo.eq_toReal_eVariationOn_Icc f a b
+
 end variationOnFromTo
 
 namespace LocallyBoundedVariationOn
@@ -179,14 +206,26 @@ namespace LocallyBoundedVariationOn
 variable {α X : Type*} [LinearOrder α] [TopologicalSpace X] [WeakPseudoEMetricSpace X]
   {f : α → X} {s : Set α}
 
+/-- The increase of the cumulative signed variation between two points `x` and `y` of `s` is the
+variation on `s ∩ [x, y]`; both sides vanish when `y < x`. -/
+theorem ofReal_variationOnFromTo_sub (hf : LocallyBoundedVariationOn f s)
+    {a x y : α} (ha : a ∈ s) (hx : x ∈ s) (hy : y ∈ s) :
+    ENNReal.ofReal (variationOnFromTo f s a y - variationOnFromTo f s a x) =
+      eVariationOn f (s ∩ Icc x y) := by
+  rcases le_or_gt x y with hxy | hyx
+  · rw [variationOnFromTo.sub_right hf ha hy hx, variationOnFromTo.eq_of_le _ _ hxy,
+      ENNReal.ofReal_toReal (hf x y hx hy)]
+  · rw [Icc_eq_empty_of_lt hyx, inter_empty, eVariationOn.subsingleton f subsingleton_empty,
+      ENNReal.ofReal_eq_zero, sub_nonpos]
+    exact variationOnFromTo.monotoneOn hf ha hy hx hyx.le
+
 /-- The extended distance between two values at ordered points of `s` is at most the increase of
 the cumulative signed variation between them. -/
 theorem edist_le_ofReal_variationOnFromTo_sub (hf : LocallyBoundedVariationOn f s)
     {a x y : α} (ha : a ∈ s) (hx : x ∈ s) (hy : y ∈ s) (hxy : x ≤ y) :
     edist (f x) (f y) ≤
       ENNReal.ofReal (variationOnFromTo f s a y - variationOnFromTo f s a x) := by
-  rw [variationOnFromTo.sub_right hf ha hy hx, variationOnFromTo.eq_of_le _ _ hxy,
-    ENNReal.ofReal_toReal (hf x y hx hy)]
+  rw [hf.ofReal_variationOnFromTo_sub ha hx hy]
   exact eVariationOn.edist_le f ⟨hx, le_rfl, hxy⟩ ⟨hy, hxy, le_rfl⟩
 
 /-- On an interval `[c, x] ⊆ s`, `c ≤ x`, the cumulative variation from `a ∈ s` at `x` is its value
@@ -335,23 +374,10 @@ theorem exists_lipschitzOnWith_comp_variationOnFromTo_eqOn
     ∃ g : ℝ → X,
       LipschitzOnWith 1 g (variationOnFromTo f s a '' s) ∧
       EqOn (g ∘ variationOnFromTo f s a) f s := by
-  let : Nonempty α := ⟨a⟩
-  let v := variationOnFromTo f s a
-  let ψ := v.invFunOn s
-  have hψ : MapsTo ψ (v '' s) s := (surjOn_image v s).mapsTo_invFunOn
-  have hvψ : RightInvOn ψ v (v '' s) := (surjOn_image v s).rightInvOn_invFunOn
-  have hbound {x y : α} (hx : x ∈ s) (hy : y ∈ s) :
-      dist (f x) (f y) ≤ |v x - v y| :=
-    hf.dist_le_abs_sub_variationOnFromTo ha hx hy
-  refine ⟨f ∘ ψ, LipschitzOnWith.mk_one ?_, ?_⟩
-  · intro u hu w hw
-    simpa only [Function.comp_apply, hvψ hu, hvψ hw, Real.dist_eq] using
-      hbound (hψ hu) (hψ hw)
-  · intro x hx
-    have hvx : v x ∈ v '' s := mem_image_of_mem v hx
-    have hdist := hbound (hψ hvx) hx
-    rw [hvψ hvx, sub_self, abs_zero] at hdist
-    exact dist_le_zero.mp hdist
+  have : Nonempty X := ⟨f a⟩
+  exact TauCeti.exists_lipschitzOnWith_image_of_dist_le fun x hx y hy ↦ by
+    rw [NNReal.coe_one, one_mul, Real.dist_eq]
+    exact hf.dist_le_abs_sub_variationOnFromTo ha hx hy
 
 end LocallyBoundedVariationOn
 
@@ -422,3 +448,21 @@ theorem strictMonoOn_variationOnFromTo_of_injOn_Ioo
     ((hconst ⟨hu, hxu.le, huy.le⟩).trans (hconst ⟨hv, (hxu.trans huv).le, hvy.le⟩).symm))
 
 end LocallyBoundedVariationOn
+
+namespace TauCeti
+
+open scoped unitInterval
+
+section UnitIntervalVariation
+
+variable {X : Type*} [TopologicalSpace X] [WeakPseudoEMetricSpace X]
+
+/-- The cumulative variation of a path at `1` is the `toReal` of its total variation. -/
+theorem variationOnFromTo_unitInterval_one {f : I → X} :
+    variationOnFromTo f univ 0 1 = (eVariationOn f univ).toReal := by
+  rw [unitInterval.univ_eq_Icc]
+  exact variationOnFromTo.eq_toReal_eVariationOn_Icc f 0 1
+
+end UnitIntervalVariation
+
+end TauCeti

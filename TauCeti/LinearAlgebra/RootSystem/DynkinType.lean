@@ -70,6 +70,8 @@ same root system; `Valid` keeps only `B 2` of those two names.
   entries to constrain.
 * `TauCeti.DynkinType.isSimplyLaced_cartanMatrix_iff_of_valid`: among valid types the simply-laced
   Cartan matrices are therefore exactly those of types `A`, `D` and `E`.
+* `TauCeti.DynkinType.isSimplyLaced_of_isSymm_cartanMatrix`: a valid type whose Cartan matrix is
+  symmetric is simply laced.
 * `TauCeti.HasCartanType.isSimplyLaced_iff` and
   `TauCeti.HasCartanType.isSimplyLaced_iff_of_valid`: both statements transferred to a base of
   Cartan type `t`.
@@ -77,6 +79,8 @@ same root system; `Valid` keeps only `B 2` of those two names.
   preserve and reflect `TauCeti.HasCartanType` over any commutative ring (transporting Mathlib's
   chosen integer lifts `RootPairing.pairingIn ℤ`, which uniquely determine the integral Cartan
   matrix when `ℤ → R` is injective).
+* `TauCeti.hasCartanType_of_cartanMatrix_eq`: a numbering of the simple roots by the nodes of `t`
+  that displays the standard Cartan matrix gives Cartan type `t`.
 * `TauCeti.HasCartanType.exists_supportEquiv_cartanMatrix_eq`: two bases of the same Cartan type
   are related by a relabelling of their supports that matches their Cartan matrices.
 
@@ -364,6 +368,19 @@ theorem cartanMatrix_eq_neg_one_of_cartanMatrix_le_neg_two (t : DynkinType)
       fin_cases i <;> fin_cases j <;> decide
     | _ => exact (hsl (by simp)).elim
 
+/-- **A valid Dynkin type with a symmetric Cartan matrix is simply laced**: an off-diagonal entry
+`≤ -2` would face the entry `-1` across the diagonal. This is the converse of
+`TauCeti.DynkinType.IsSimplyLaced.isSymm_cartanMatrix`. -/
+theorem isSimplyLaced_of_isSymm_cartanMatrix {t : DynkinType} (ht : t.Valid)
+    (h : t.cartanMatrix.IsSymm) : t.IsSimplyLaced := by
+  refine (isSimplyLaced_cartanMatrix_iff_of_valid ht).mp fun i j hij ↦ ?_
+  have hle := t.cartanMatrix_apply_le_zero_of_ne hij
+  by_cases h2 : t.cartanMatrix i j ≤ -2
+  · have h1 := t.cartanMatrix_eq_neg_one_of_cartanMatrix_le_neg_two j i h2
+    rw [h.apply i j] at h1
+    omega
+  · omega
+
 /-- Outside type G₂, an off-diagonal Cartan entry is `0`, `-1` or `-2`. -/
 theorem cartanMatrix_mem_of_ne_G2_of_ne {t : DynkinType}
     (hs : t ≠ .G2) {k l : Fin t.rank} (hkl : k ≠ l) :
@@ -426,6 +443,15 @@ lemma hasCartanType_iff (b : P.Base) (t : DynkinType) :
     HasCartanType P b t ↔
       ∃ e : b.support ≃ Fin t.rank, ∀ i j, b.cartanMatrix i j = t.cartanMatrix (e i) (e j) :=
   (Iff.rfl)
+
+/-- A base has Cartan type `t` when some numbering of its simple roots by the nodes of `t` displays
+the standard Cartan matrix of `t`. This is `TauCeti.hasCartanType_iff` for a relabelling given in
+the direction from nodes to simple roots. -/
+theorem hasCartanType_of_cartanMatrix_eq {b : P.Base} {t : DynkinType}
+    (f : Fin t.rank ≃ b.support)
+    (h : ∀ i j, b.cartanMatrix (f i) (f j) = t.cartanMatrix i j) : HasCartanType P b t :=
+  (hasCartanType_iff b t).mpr ⟨f.symm, fun i j ↦ by
+    rw [← h, f.apply_symm_apply, f.apply_symm_apply]⟩
 
 /-- **Two bases of the same Cartan type are related by a relabelling matching their Cartan
 matrices.** Each of the two bases comes with a labelling of its support by the nodes of `t`, and

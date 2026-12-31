@@ -7,8 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GraphOfGroups.Pre.Presentation
 public import TauCeti.GroupTheory.GraphOfGroups.OneEdge
-public import Mathlib.GroupTheory.SemidirectProduct
-import Mathlib.Tactic.Group
+public import TauCeti.GroupTheory.SemidirectProduct.Int
 
 /-!
 # One-edge pre-graphs of groups: amalgams, HNN extensions, and semidirect products
@@ -277,40 +276,6 @@ private theorem edge_false_mul_of_semidirect (c : G) :
   rw [loop_ω_false, loop_α_false] at h
   exact h
 
-private theorem edge_true_mul_of_semidirect (c : G) :
-    (edge ∅ ((), false))⁻¹ * of (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ () (ψ c) *
-        edge ∅ ((), false) =
-      of (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ () c := by
-  have h := edge_mul_of_ω_mul_edge_inv (𝔸 := loop (MonoidHom.id G) (ψ : G →* G))
-    (T := ∅) ((), true) c
-  rw [loop_ω_true, loop_α_true] at h
-  have hrev : edge (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ ((), true) =
-      (edge ∅ ((), false))⁻¹ :=
-    edge_rev (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) (T := ∅) ((), false)
-  rw [hrev, inv_inv] at h
-  exact h
-
-private theorem zpow_edge_false_conj_of (n : ℤ) (c : G) :
-    of (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ () ((ψ ^ n) c) =
-      edge ∅ ((), false) ^ n * of (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ () c *
-        (edge ∅ ((), false) ^ n)⁻¹ := by
-  induction n using Int.induction_on generalizing c with
-  | zero => simp only [zpow_zero, one_mul, inv_one, mul_one, MulAut.one_apply]
-  | succ k ih =>
-    rw [zpow_add_one, MulAut.mul_apply, ih (ψ c), ← edge_false_mul_of_semidirect,
-      zpow_add_one, mul_inv_rev]
-    group
-  | pred k ih =>
-    have hinv (x : G) :
-        (edge (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ ((), false))⁻¹ *
-            of (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ () x * edge ∅ ((), false) =
-          of (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ () (ψ.symm x) := by
-      have h := edge_true_mul_of_semidirect ψ (ψ.symm x)
-      rwa [ψ.apply_symm_apply] at h
-    rw [zpow_sub_one, MulAut.mul_apply, MulAut.inv_def, ih (ψ.symm c), ← hinv c,
-      zpow_sub_one, mul_inv_rev, inv_inv]
-    group
-
 private def toSemidirect :
     π₁Tree (loop (MonoidHom.id G) (ψ : G →* G)) ∅ →*
       G ⋊[zpowersHom (MulAut G) ψ] Multiplicative ℤ :=
@@ -338,12 +303,11 @@ private def toSemidirect :
 private def ofSemidirect :
     G ⋊[zpowersHom (MulAut G) ψ] Multiplicative ℤ →*
       π₁Tree (loop (MonoidHom.id G) (ψ : G →* G)) ∅ :=
-  SemidirectProduct.lift
+  MonoidHom.liftMint (N := G) (φ := zpowersHom (MulAut G) ψ)
     (of (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ ())
-    (zpowersHom _ (edge ∅ ((), false)))
-    fun g => MonoidHom.ext fun c => by
-      simp only [zpowersHom_apply]
-      exact zpow_edge_false_conj_of ψ g.toAdd c
+    (edge ∅ ((), false)) fun c ↦ by
+      rw [zpowersHom_apply, toAdd_ofAdd, zpow_one]
+      exact edge_false_mul_of_semidirect ψ c
 
 private theorem toSemidirect_of (g : G) :
     toSemidirect ψ (of ∅ () g) = SemidirectProduct.inl g :=
@@ -358,13 +322,16 @@ private theorem toSemidirect_edge_false :
   lift_edge (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) (T := ∅) _ _ _ _ _ ((), false)
 
 private theorem ofSemidirect_inl (g : G) :
-    ofSemidirect ψ (SemidirectProduct.inl g) = of ∅ () g :=
-  SemidirectProduct.lift_inl ..
+    ofSemidirect ψ (SemidirectProduct.inl g) = of ∅ () g := by
+  unfold ofSemidirect
+  exact MonoidHom.liftMint_inl (N := G) (φ := zpowersHom (MulAut G) ψ)
+    (of (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ ()) (edge ∅ ((), false)) _ g
 
 private theorem ofSemidirect_inr (n : Multiplicative ℤ) :
-    ofSemidirect ψ (SemidirectProduct.inr n) = edge ∅ ((), false) ^ n.toAdd :=
-  (SemidirectProduct.lift_inr ..).trans
-    (zpowersHom_apply _ (edge (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ ((), false)) n)
+    ofSemidirect ψ (SemidirectProduct.inr n) = edge ∅ ((), false) ^ n.toAdd := by
+  unfold ofSemidirect
+  exact MonoidHom.liftMint_inr (N := G) (φ := zpowersHom (MulAut G) ψ)
+    (of (𝔸 := loop (MonoidHom.id G) (ψ : G →* G)) ∅ ()) (edge ∅ ((), false)) _ n
 
 /-- For an automorphism `ψ` of `G`, the fundamental group of the loop with `α = id` and `ω = ψ`
 is isomorphic to the semidirect product `G ⋊[zpowersHom (MulAut G) ψ] Multiplicative ℤ`, sending

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
+import TauCeti.Data.Finsupp.Multiset
 
 /-!
 # Monomials in multivariate polynomial rings
@@ -24,6 +25,10 @@ univariate polynomial in the variable `Xᵢ`, on monomials.
 
 * `TauCeti.prod_map_X_eq_monomial`: the product of a multiset of variables is the monomial with
   coefficient `1` at the multiplicity function of the multiset.
+* `MvPolynomial.prod_univ_X_pow_eq_monomial`: in finitely many variables, `∏ᵢ Xᵢ ^ eᵢ` is the
+  monomial with exponent vector `e`.
+* `MvPolynomial.monomial_one_eq_prod_sigma_X`: in finitely many variables, a monomial is a product
+  of variables, with one factor for each unit of its exponents.
 * `TauCeti.prod_X_pow_eq_monomial_equivFunOnFinite_symm`: `(X₁ ⋯ Xₙ) ^ k` is the
   monomial with all exponents `k`.
 * `MvPolynomial.C_mul_X_add_C_mul_X_pow`: the binomial theorem for a linear form `x Xᵢ + y Xⱼ`,
@@ -62,19 +67,41 @@ theorem prod_map_X_eq_monomial {σ : Type*} [DecidableEq σ] {R : Type*} [CommSe
   rw [Finset.prod_multiset_map_count, ← prod_X_pow_eq_monomial, Multiset.toFinsupp_support]
   exact Finset.prod_congr rfl fun a _ => by rw [Multiset.toFinsupp_apply]
 
+/-- In finitely many variables, the product of the powers `Xᵢ ^ eᵢ` is the monomial with exponent
+vector `e`. -/
+theorem _root_.MvPolynomial.prod_univ_X_pow_eq_monomial {σ R : Type*} [CommSemiring R]
+    [Fintype σ] (e : σ → ℕ) :
+    (∏ i, X i ^ e i : MvPolynomial σ R) = monomial (Finsupp.equivFunOnFinite.symm e) 1 := by
+  rw [prod_X_pow]
+  exact congrArg (monomial · 1) <| Finsupp.ext fun i ↦ by
+    rw [Finsupp.indicator_of_mem (Finset.mem_univ i), Finsupp.equivFunOnFinite_symm_apply_apply]
+
+/-- In finitely many variables, the monomial with exponent vector `s` is a product of variables
+indexed by the pairs `(i, k)` with `k < s i`: one factor for each unit of the exponents. -/
+theorem _root_.MvPolynomial.monomial_one_eq_prod_sigma_X {σ R : Type*} [CommSemiring R]
+    [Fintype σ] (s : σ →₀ ℕ) :
+    (monomial s 1 : MvPolynomial σ R) = ∏ a : Σ i, Fin (s i), X a.1 := by
+  simp [Fintype.prod_sigma, prod_univ_X_pow_eq_monomial]
+
 /-- A power of the product of all variables is the monomial with all exponents equal to that
 power. -/
 theorem prod_X_pow_eq_monomial_equivFunOnFinite_symm {σ R : Type*} [CommSemiring R]
     [Fintype σ] (k : ℕ) :
     (∏ i, X i : MvPolynomial σ R) ^ k = monomial (Finsupp.equivFunOnFinite.symm fun _ ↦ k) 1 := by
-  rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ (by simp), ← Finset.prod_pow]
-  simp
+  rw [← Finset.prod_pow, prod_univ_X_pow_eq_monomial]
 
 end TauCeti
 
 namespace MvPolynomial
 
 variable {ι A : Type*} [CommSemiring A]
+
+/-- Evaluation of a monomial whose variables are given by a multiset. The product counts
+repeated occurrences of a variable according to its multiplicity. -/
+theorem aeval_monomial_toFinsupp {R : Type*} [CommSemiring R] [Algebra A R] [DecidableEq ι]
+    (x : ι → R) (m : Multiset ι) (c : A) :
+    aeval x (monomial m.toFinsupp c) = algebraMap A R c * (m.map x).prod := by
+  rw [aeval_monomial, ← Finsupp.prod_map_toMultiset, Multiset.toFinsupp_toMultiset]
 
 /-- The binomial theorem for a linear form in two variables, as a sum of monomials:
 `(x Xᵢ + y Xⱼ)ⁿ = ∑ₗ C(n, l) xˡ yⁿ⁻ˡ Xᵢˡ Xⱼⁿ⁻ˡ`. -/

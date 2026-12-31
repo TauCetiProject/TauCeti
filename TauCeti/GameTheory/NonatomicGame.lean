@@ -38,6 +38,9 @@ The sums defining total latency and Beckmann's potential use a finite resource t
   that feasible local and global minimizers of Beckmann's potential are equilibria for
   continuous latencies. Under the same continuity assumption, `NonatomicGame.exists_isWardrop`
   gives an equilibrium whenever there is a feasible flow.
+* `NonatomicGame.exists_isFeasible_iff` says when there is a feasible flow: no demand is negative
+  and every commodity with positive demand has a route. By `NonatomicGame.exists_isWardrop_iff`,
+  for continuous latencies this is also exactly when there is an equilibrium.
 * `NonatomicGame.isMinOn_of_isWardrop` and `NonatomicGame.latency_load_eq_of_isWardrop`:
   for nondecreasing latencies, even with jumps, equilibria minimize the potential and
   agree on resource, route and total latencies. Strict increase also gives equal loads.
@@ -112,6 +115,30 @@ theorem IsFeasible.apply_le_demand (hf : G.IsFeasible f) (k : K) (p : P k) :
   rw [← hf.sum_eq k]
   exact single_le_sum (fun q _ ↦ hf.nonneg k q) (mem_univ p)
 
+variable {G f} in
+/-- In a feasible flow, a commodity sends no flow exactly when it has no demand. -/
+theorem IsFeasible.apply_eq_zero_iff (hf : G.IsFeasible f) {k : K} :
+    f k = 0 ↔ G.demand k = 0 := by
+  rw [← hf.sum_eq k, Fintype.sum_eq_zero_iff_of_nonneg (hf.nonneg k)]
+
+/-- The demands can be met exactly when none of them is negative and every commodity with positive
+demand has a route. -/
+theorem exists_isFeasible_iff :
+    (∃ f, G.IsFeasible f) ↔
+      (∀ k, 0 ≤ G.demand k) ∧ ∀ k, 0 < G.demand k → Nonempty (P k) := by
+  refine ⟨fun ⟨f, hf⟩ ↦ ⟨hf.demand_nonneg, fun k hk ↦ ?_⟩, fun ⟨h0, hne⟩ ↦ ?_⟩
+  · by_contra h
+    rw [not_nonempty_iff] at h
+    exact hk.ne' (hf.apply_eq_zero_iff.1 (Subsingleton.elim _ _))
+  · -- Each commodity splits its demand equally among its routes.
+    refine ⟨fun k _ ↦ G.demand k / Fintype.card (P k),
+      fun k _ ↦ div_nonneg (h0 k) (Nat.cast_nonneg _), fun k ↦ ?_⟩
+    rw [sum_const, card_univ, nsmul_eq_mul]
+    refine mul_div_cancel_of_imp' fun hcard ↦ ?_
+    by_contra hk
+    have := hne k ((h0 k).lt_of_ne' hk)
+    exact Fintype.card_ne_zero (Nat.cast_eq_zero.1 hcard)
+
 /-- The feasible set is compact, including when some demands cannot be met. -/
 theorem isCompact_setOf_isFeasible : IsCompact {f | G.IsFeasible f} := by
   apply (isCompact_Icc (a := (0 : ∀ k, P k → ℝ)) (b := fun k _ ↦ G.demand k)).of_isClosed_subset
@@ -174,6 +201,32 @@ theorem load_sub (e : E) : G.load (f - g) e = G.load f e - G.load g e := by
 @[simp]
 theorem load_smul (c : ℝ) (e : E) : G.load (c • f) e = c * G.load f e := by
   simp [load_def, mul_sum]
+
+/-- A flow on a single route loads exactly the resources of that route, each by its amount. -/
+@[simp]
+theorem load_single [DecidableEq K] (k : K) [DecidableEq (P k)] (p : P k) (c : ℝ) (e : E) :
+    G.load (Pi.single k (Pi.single p c)) e = if e ∈ G.uses k p then c else 0 := by
+  rw [load_def, sum_eq_single_of_mem k (mem_univ k) fun i _ hi ↦ by simp [Pi.single_eq_of_ne hi]]
+  simp [Pi.single_apply]
+
+/-- Moving the amount `t` from the route `p` to the route `q` raises the load by `t` on the
+resources that only `q` uses and lowers it by `t` on those that only `p` uses. All other loads, in
+particular those of the resources common to `p` and `q`, stay the same. -/
+theorem load_add_smul_single_sub_single [DecidableEq K] {k : K} [DecidableEq (P k)] (p q : P k)
+    (t : ℝ) (e : E) :
+    G.load (f + t • (Pi.single k (Pi.single q 1 - Pi.single p 1) : ∀ i, P i → ℝ)) e =
+      G.load f e + t * ((if e ∈ G.uses k q then 1 else 0) - if e ∈ G.uses k p then 1 else 0) := by
+  simp [Pi.single_sub]
+
+variable {G} in
+/-- Moving a nonnegative amount of flow to the route `q` does not lower the load of any resource
+of `q`. -/
+theorem load_le_load_add_smul_single_sub_single [DecidableEq K] {k : K} [DecidableEq (P k)]
+    (p : P k) {q : P k} {t : ℝ} (ht : 0 ≤ t) {e : E} (he : e ∈ G.uses k q) :
+    G.load f e ≤
+      G.load (f + t • (Pi.single k (Pi.single q 1 - Pi.single p 1) : ∀ i, P i → ℝ)) e := by
+  rw [load_add_smul_single_sub_single, ite_eq_left he]
+  split_ifs <;> linarith
 
 /-- Resource loads vary continuously with the flow. -/
 @[fun_prop]
@@ -519,7 +572,7 @@ theorem hasDerivWithinAt_beckmann_of_load
   have hx := hd.continuousWithinAt.mem_closure ht (hF e he)
   rw [closure_Icc] at hx
   simpa only [Function.comp_def, smul_eq_mul] using
-    (intervalIntegral.hasDerivWithinAt_integral (hG e he)
+    ((hG e he).hasDerivWithinAt_integral
       (Set.left_mem_Icc.mpr (hx.1.trans hx.2)) hx).scomp t hd (hF e he)
 
 /-- The derivative of Beckmann's potential is the sum of route velocities weighted by
@@ -613,6 +666,15 @@ theorem exists_isWardrop
     (H.continuousOn_beckmann fun e _ ↦ (hH e).integrableOn_Icc)
   exact ⟨f, (G.isWardrop_restrict_iff (Subset.refl _)).mp
     (H.isWardrop_of_isMinOn (fun e _ ↦ hH e) hf hmin)⟩
+
+/-- If latencies are continuous between zero and aggregate demand, a Wardrop equilibrium exists
+exactly when no demand is negative and every commodity with positive demand has a route. -/
+theorem exists_isWardrop_iff
+    (hG : ∀ e ∈ G.resources, ContinuousOn (G.latency e) (Set.Icc 0 (∑ k, G.demand k))) :
+    (∃ f, G.IsWardrop f) ↔
+      (∀ k, 0 ≤ G.demand k) ∧ ∀ k, 0 < G.demand k → Nonempty (P k) := by
+  rw [← exists_isFeasible_iff]
+  exact ⟨fun ⟨f, hf⟩ ↦ ⟨f, hf.toIsFeasible⟩, G.exists_isWardrop hG⟩
 
 end NonatomicGame
 

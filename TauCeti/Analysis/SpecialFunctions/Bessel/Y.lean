@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.Complex.IntegerCompl
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
-import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.DivSinPi
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
@@ -57,19 +56,23 @@ computed by exchanging the derivatives in `z` and in `ν` of the jointly analyti
 * `Complex.analyticOnNhd_besselY`: `Y_ν` is holomorphic on the slit plane.
 * `Complex.besselY_zero_right`: `Y_ν(0) = 0`, a value of the junk conventions.
 * `Complex.besselY_sub_one_add_besselY_add_one`, `Complex.besselY_sub_one_sub_besselY_add_one`:
-  the recurrences DLMF 10.6.1 for `Y_ν`, for every order.
+  the recurrences DLMF 10.6.1 for `Y_ν`, for every order, the first for every `z` and the second,
+  in which `Y′_ν` occurs, on the slit plane.
 * `Complex.hasDerivAt_besselY`, `Complex.hasDerivAt_besselY'`, `Complex.deriv_besselY`:
   `Y′_ν = (ν/z) Y_ν − Y_{ν+1} = Y_{ν−1} − (ν/z) Y_ν` on the slit plane (DLMF 10.6.2).
-* `Complex.besselY_ode`: Bessel's equation for `Y_ν` (DLMF 10.2.1), for every order.
+* `Complex.besselY_ode`: Bessel's equation for `Y_ν` (DLMF 10.2.1) on the slit plane, for every
+  order.
 * `Complex.besselJ_neg_left`, `Complex.besselY_neg_left`: the connection formulas
-  `J_{−ν} = cos(νπ) J_ν − sin(νπ) Y_ν` and `Y_{−ν} = sin(νπ) J_ν + cos(νπ) Y_ν` (DLMF 10.4.7,
-  10.4.8), for every order.
+  `J_{−ν} = cos(νπ) J_ν − sin(νπ) Y_ν` and `Y_{−ν} = sin(νπ) J_ν + cos(νπ) Y_ν`, for every order.
+  Off the integers they are rearrangements of DLMF 10.2.3 and 10.4.5, and at the integers they are
+  DLMF 10.4.1.
 * `Complex.besselJ_add_one_mul_besselY_sub`, `Complex.besselJ_mul_deriv_besselY_sub`:
-  `J_{ν+1} Y_ν − J_ν Y_{ν+1} = 2/(πz)` and the Wronskian `𝒲{J_ν, Y_ν} = 2/(πz)` (DLMF 10.5.2).
+  `J_{ν+1} Y_ν − J_ν Y_{ν+1} = 2/(πz)` for every `z` and the Wronskian `𝒲{J_ν, Y_ν} = 2/(πz)` on the
+  slit plane (DLMF 10.5.2).
 
 ## References
 
-* *NIST Digital Library of Mathematical Functions*, 10.2.3, 10.2.4, 10.4.7, 10.4.8, 10.5.2,
+* *NIST Digital Library of Mathematical Functions*, 10.2.3, 10.2.4, 10.4.1, 10.4.5, 10.5.2,
   10.6.1, 10.6.2 and 10.15.5, <https://dlmf.nist.gov/10.2>, <https://dlmf.nist.gov/10.4>,
   <https://dlmf.nist.gov/10.5>, <https://dlmf.nist.gov/10.6>, <https://dlmf.nist.gov/10.15>.
 * F. W. J. Olver, *Asymptotics and Special Functions*, Academic Press, 1974, Ch. 7, (5.03)–(5.05).
@@ -168,13 +171,10 @@ theorem differentiable_besselY_left {z : ℂ} (hz : z ≠ 0) :
 `n`. -/
 theorem tendsto_besselY_intCast {z : ℂ} (hz : z ≠ 0) (n : ℤ) :
     Tendsto (fun ν => (besselJ ν z * cos (ν * π) - besselJ (-ν) z) / sin (ν * π))
-      (𝓝[≠] (n : ℂ)) (𝓝 (besselY n z)) := by
-  refine ((differentiable_besselY_left hz n).continuousAt.tendsto.mono_left
-    nhdsWithin_le_nhds).congr' ?_
-  filter_upwards [nhdsWithin_le_nhds (Metric.ball_mem_nhds (n : ℂ) one_pos),
-    self_mem_nhdsWithin] with ν hν hne
-  exact besselY_eq_div_sin (mem_integerComplement_iff.mpr (not_exists.mpr fun n h =>
-    TauCeti.ne_intCast_of_mem_ball hν hne n h.symm)) z
+      (𝓝[≠] (n : ℂ)) (𝓝 (besselY n z)) :=
+  tendsto_of_forall_ne_intCast
+    (fun _ hν => besselY_eq_div_sin (mem_integerComplement_of_forall_ne_intCast hν) z)
+    (differentiable_besselY_left hz n).continuousAt
 
 /-- `Y_ν` is holomorphic on the slit plane, for every order `ν`. -/
 theorem analyticOnNhd_besselY (ν : ℂ) : AnalyticOnNhd ℂ (besselY ν) slitPlane := by
@@ -332,8 +332,9 @@ theorem besselJ_mul_deriv_besselY_sub_ne_zero (ν : ℂ) {z : ℂ} (hz : z ∈ s
 
 /-! ### Negative orders -/
 
-/-- The connection formula `J_{−ν}(z) = cos(νπ) J_ν(z) − sin(νπ) Y_ν(z)` (DLMF 10.4.7), for every
-order `ν` and every `z`. -/
+/-- The connection formula `J_{−ν}(z) = cos(νπ) J_ν(z) − sin(νπ) Y_ν(z)`, for every order `ν` and
+every `z`. Off the integers it is DLMF 10.2.3 solved for `J_{−ν}`, and at an integer order `n` it is
+`J_{−n} = (−1)ⁿ J_n` (DLMF 10.4.1). -/
 theorem besselJ_neg_left (ν z : ℂ) :
     besselJ (-ν) z = cos (ν * π) * besselJ ν z - sin (ν * π) * besselY ν z := by
   by_cases hν : ∃ n : ℤ, (n : ℂ) = ν
@@ -348,8 +349,9 @@ theorem besselJ_neg_left (ν z : ℂ) :
     field_simp
     ring
 
-/-- The connection formula `Y_{−ν}(z) = sin(νπ) J_ν(z) + cos(νπ) Y_ν(z)` (DLMF 10.4.8), for every
-order `ν` and every `z`; at an integer order `n` it is `Y_{−n} = (−1)ⁿ Y_n`. -/
+/-- The connection formula `Y_{−ν}(z) = sin(νπ) J_ν(z) + cos(νπ) Y_ν(z)`, for every order `ν` and
+every `z`. Off the integers it is DLMF 10.4.5 solved for `Y_{−ν}`, and at an integer order `n` it is
+`Y_{−n} = (−1)ⁿ Y_n` (DLMF 10.4.1). -/
 theorem besselY_neg_left (ν z : ℂ) :
     besselY (-ν) z = sin (ν * π) * besselJ ν z + cos (ν * π) * besselY ν z := by
   rcases eq_or_ne z 0 with rfl | hz

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Analysis.Calculus.FDeriv.Add
@@ -16,6 +17,7 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Geometry.Euclidean.EulerQuadrilateral
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.InnerProductSpace.RelativeNormBound
+import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
 # Smooth functions
@@ -158,9 +160,9 @@ theorem LipschitzSmoothWith.of_lipschitzWith_fderiv {K : ℝ≥0} {f : E → G}
       (D := fun z ↦ g.comp (fderiv ℝ f z))
       (fun z _ ↦ (g.hasFDerivAt.comp z (hd z).hasFDerivAt).hasFDerivWithinAt) fun z _ ↦ by
         rw [← ContinuousLinearMap.comp_sub]
-        refine (g.opNorm_comp_le _).trans ?_
-        rw [← dist_eq_norm_sub, ← dist_eq_norm_sub]
-        exact (mul_le_of_le_one_left dist_nonneg hg).trans (hL.dist_le_mul z x)
+        simpa only [one_mul, dist_eq_norm_sub] using
+          (hL.lipschitzOnWith (s := Set.univ)).norm_clm_comp_sub_le hg (Set.mem_univ z)
+            (Set.mem_univ x)
     rw [add_sub_cancel, ← dist_eq_norm_sub' x y] at h
     simpa only [Function.comp_apply, ContinuousLinearMap.comp_apply, ← map_sub, hgv,
       RCLike.ofReal_real_eq_id, id_eq, abs_norm] using h
@@ -312,6 +314,22 @@ theorem LipschitzSmoothWith.norm_gradient_sq_le {m : ℝ} (hf : LipschitzSmoothW
   · rw [← h0]
     exact mul_nonneg (by positivity) (sub_nonneg.2 (hm x))
   · exact le_of_mul_le_mul_left (by linear_combination hd) hpos
+
+open Real in
+/-- For a `K`-smooth function bounded below by `m`, the gap `f y - m` at the expansion point
+`y` controls the linear term in the Taylor bound for `|f y - f x|`. -/
+theorem LipschitzSmoothWith.abs_sub_le_sqrt_mul {m : ℝ}
+    (hf : LipschitzSmoothWith ℝ K f) (hm : ∀ z, m ≤ f z) (x y : E) :
+    |f y - f x| ≤ √(2 * K) * √(f y - m) * ‖y - x‖ + K / 2 * ‖y - x‖ ^ 2 := by
+  have hg : ‖∇ f y‖ ≤ √(2 * K) * √(f y - m) := by
+    rw [← sqrt_mul (by positivity)]
+    exact le_sqrt_of_sq_le (hf.norm_gradient_sq_le hm y)
+  rw [abs_sub_comm, norm_sub_rev]
+  calc
+    _ ≤ |⟪∇ f y, x - y⟫_ℝ| + |f x - f y - ⟪∇ f y, x - y⟫_ℝ| :=
+      by simpa using abs_add_le ⟪∇ f y, x - y⟫_ℝ (f x - f y - ⟪∇ f y, x - y⟫_ℝ)
+    _ ≤ _ := add_le_add ((abs_real_inner_le_norm _ _).trans
+      (mul_le_mul_of_nonneg_right hg (norm_nonneg _))) (hf.abs_sub_sub_inner_gradient_le y x)
 
 end InnerProductSpace
 

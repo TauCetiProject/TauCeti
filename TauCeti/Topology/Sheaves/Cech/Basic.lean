@@ -18,6 +18,7 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.DegreeZero
 
 import Mathlib.Data.Fintype.Lattice
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
+import TauCeti.Algebra.Category.Grp.IsSheafFor
 import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
 import TauCeti.CategoryTheory.Sites.IsSheafFor
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.AddCommGrp
@@ -58,6 +59,8 @@ global sections; for a sheaf of abelian groups, hence with the degree `0` sheaf 
 * `TopCat.Sheaf.isSheafFor_ofArrows_prod`: for any sheaf `F`, a family of opens `V i` and an
   open `Y` contained in their union, the presheaf `V ↦ F(Y ∩ V)` satisfies the sheaf condition
   for the family `V i`.
+* `TopCat.Sheaf.quasiIsoAt_cechAugmentation_zero_prod`: in the same situation, the augmentation of
+  the Čech complex of `V ↦ F(Y ∩ V)` for the family `V i` is a quasi-isomorphism in degree `0`.
 * `TopCat.Sheaf.quasiIso_cechAugmentation_prod_of_isFlasque`: for a flasque sheaf `F`, a
   finite family of opens `U i` and an open `Y` contained in their union, the augmented Čech
   complex of `V ↦ F(Y ∩ V)` for `U` is exact.
@@ -83,6 +86,7 @@ public section
 noncomputable section
 
 open CategoryTheory Limits TopologicalSpace Opposite TauCeti.CategoryTheory
+open TauCeti.CategoryTheory.Limits
 
 universe w u
 
@@ -116,6 +120,15 @@ theorem isSheafFor_ofArrows_prod (Y : Opens X) {ι : Type*} (V : ι → Opens X)
       op_comp, op_comp, F.presheaf.map_comp, F.presheaf.map_comp, ConcreteCategory.comp_apply,
       ConcreteCategory.comp_apply]
     exact congrArg _ (hx i j)
+
+/-- For any sheaf `F`, a family of opens `V i` and an open `Y` contained in their union, the
+augmentation of the Čech complex of `W ↦ F(Y ∩ W)` for the family `V i` is a quasi-isomorphism in
+degree `0`. -/
+theorem quasiIsoAt_cechAugmentation_zero_prod (Y : Opens X) {ι : Type u} (V : ι → Opens X)
+    (hY : Y ≤ ⨆ i, V i) :
+    QuasiIsoAt (cechAugmentation V isTerminalTop ((prod.functor.obj Y).op ⋙ F.presheaf)) 0 :=
+  (quasiIsoAt_cechAugmentation_zero_iff V isTerminalTop _).2
+    ((Presieve.isSheafFor_comp_forget_addCommGrpCat_iff _ _).1 (F.isSheafFor_ofArrows_prod Y V hY))
 
 variable [F.presheaf.IsFlasque]
 
@@ -164,11 +177,11 @@ private lemma quasiIso_cechAugmentation_prod_finset {ι : Type u} (U : ι → Op
     -- the restriction to `⋃_{i ∈ s} U i` is compared with the cover by the `U i`, `i ∈ s`
     let W' : s → Opens X := fun i ↦ U i
     -- restricting to `V 1` and then to `Y` is restricting to `Y ∩ V 1`
-    let e := Functor.isoWhiskerRight (NatIso.op (prod.functorLeftComp Y (V 1))) F.presheaf
+    let e := prod.restrictionIso Y (V 1) F.presheaf
     refine (quasiIso_cechAugmentation_iff_of_quasiIso_prod W isTerminalTop
       ((prod.functor.obj (V 1)).op ⋙ Q) W' (fun n b ↦ ?_) (fun n b ↦ ?_)).2 ?_
     · exact (quasiIso_cechAugmentation_iff_of_iso _ _ _ (Functor.isoWhiskerLeft _ e ≪≫
-        Functor.isoWhiskerRight (NatIso.op (prod.functorLeftComp _ _)) F.presheaf)).2
+        prod.restrictionIso _ _ F.presheaf)).2
         (ih _ (leOfHom (prod.fst ≫ prod.snd)))
     · exact quasiIso_cechAugmentation_prod_of_hom W isTerminalTop _ _
         (i₀ := ⟨b 0, Finset.mem_cons_of_mem (b 0).property⟩) (Pi.π _ 0)
@@ -206,7 +219,7 @@ degrees, and its degree `0` Čech cohomology is `F(X)`. -/
 theorem quasiIso_cechAugmentation_of_isFlasque {ι : Type u} [Finite ι] (U : ι → Opens X)
     (hU : ⨆ i, U i = ⊤) : QuasiIso (cechAugmentation U isTerminalTop F.presheaf) :=
   (quasiIso_cechAugmentation_iff_of_iso _ _ _
-    (Functor.isoWhiskerRight (NatIso.op isTerminalTop.prodLeftUnitor) F.presheaf)).2
+    (isTerminalTop.restrictionIso F.presheaf)).1
     (quasiIso_cechAugmentation_prod_of_isFlasque F U ⊤ hU.ge)
 
 end TopCat.Sheaf

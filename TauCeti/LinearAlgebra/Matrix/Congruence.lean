@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.Algebra.Ring.Units
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
@@ -57,6 +58,8 @@ one factor after the other.
   similitude groups under multiplication and inversion.
 * `Matrix.isUnit_det_transpose_mul_mul`: congruence by an invertible matrix keeps a matrix
   invertible.
+* `Matrix.invertibleMulMulTranspose`: the instance making the congruate `V * F * Vᵀ` invertible
+  when `V` and `F` are.
 * `Matrix.mul_mul_transpose_eq_smul_iff`: for invertible `C` and a unit `r`, `M C Mᵀ = r C`
   exactly when `Mᵀ C⁻¹ M = r C⁻¹`, comparing the row and column conventions for similitudes.
 * `Matrix.transpose_mul_mul_eq_smul_of_mul_mul_transpose_eq_smul`: for a form with `J * J = -1`,
@@ -220,6 +223,13 @@ theorem mul_mul_mul_transpose_mul_transpose_of_mul_eq_one {n R : Type*} [Fintype
   rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hW, Matrix.one_mul, Matrix.mul_assoc,
     ← Matrix.transpose_mul, hW, Matrix.transpose_one, Matrix.mul_one]
 
+/-- Congruence by an invertible matrix keeps an invertible matrix invertible: `V * F * Vᵀ` has
+inverse `(⅟V)ᵀ * ⅟F * ⅟V`. -/
+instance invertibleMulMulTranspose {n R : Type*} [Fintype n] [DecidableEq n] [CommSemiring R]
+    (V F : Matrix n n R) [Invertible V] [Invertible F] : Invertible (V * F * Vᵀ) :=
+  letI := invertibleMul V F
+  invertibleMul (V * F) Vᵀ
+
 section Similitude
 
 variable {n R : Type*} [Fintype n] [CommRing R]
@@ -272,7 +282,7 @@ theorem transpose_mul_mul_eq_smul_of_mul_mul_transpose_eq_smul [DecidableEq n]
     Mᵀ * J * M = (r : R) • J := by
   have hinv : J⁻¹ = -J := Matrix.inv_eq_right_inv (by rw [Matrix.mul_neg, hJ, neg_neg])
   have hdet : IsUnit J.det :=
-    (Matrix.isUnit_iff_isUnit_det J).mp (.of_mul_eq_one (-J) (by rw [Matrix.mul_neg, hJ, neg_neg]))
+    (Matrix.isUnit_iff_isUnit_det J).mp (TauCeti.isUnit_of_mul_self_eq_neg_one hJ)
   have h' := (mul_mul_transpose_eq_smul_iff hdet M r).mp h
   rwa [hinv, Matrix.mul_neg, Matrix.neg_mul, smul_neg, neg_inj] at h'
 

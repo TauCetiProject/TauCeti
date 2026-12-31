@@ -8,9 +8,13 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
+public import Mathlib.RingTheory.Localization.Ideal
 
 /-!
-# Prime-power quotients of a localization
+# Quotients of a localization at a prime
+
+Localization at a prime commutes with quotients: for an ideal `I` of `R` and a prime `Q` of `R ⧸ I`
+lying over the prime `p` of `R`, the local ring `(R ⧸ I)_Q` is `R_p ⧸ I R_p`.
 
 For a commutative ring and a maximal ideal, localisation identifies the quotient by a prime power
 with the quotient by the corresponding maximal-ideal power. These results describe scalar actions
@@ -18,6 +22,9 @@ on such quotients and the associated tensor product comparison.
 
 ## Main declarations
 
+* `IsLocalization.AtPrime.quotient`: if `S` is a localization of `R` at `p`, then `S ⧸ I S` is a
+  localization of `R ⧸ I` at `Q`.
+* `Localization.AtPrime.quotientEquiv`: the isomorphism `(R ⧸ I)_Q ≃ R_p ⧸ I R_p`.
 * `Ideal.exists_smul_eq_atPrime`: modulo a maximal-ideal power, every localisation scalar acts as
   a scalar from the original ring.
 * `Ideal.quotientTensorEquivAtPrime`: base change to the prime-power quotient agrees with
@@ -28,6 +35,46 @@ public section
 
 open scoped TensorProduct
 open Function IsLocalRing TensorProduct
+
+section Quotient
+
+variable {R : Type*} [CommRing R]
+
+/-- Localization at a prime commutes with quotients: if `S` is a localization of `R` at `p` and `Q`
+is a prime of `R ⧸ I` lying over `p`, then `S ⧸ I S` is a localization of `R ⧸ I` at `Q`. -/
+theorem IsLocalization.AtPrime.quotient (S : Type*) [CommRing S] [Algebra R S] (I p : Ideal R)
+    [p.IsPrime] [IsLocalization.AtPrime S p] (Q : Ideal (R ⧸ I)) [Q.IsPrime] [Q.LiesOver p] :
+    IsLocalization.AtPrime (S ⧸ I.map (algebraMap R S)) Q := by
+  rw [IsLocalization.AtPrime,
+    ← Ideal.algebraMapSubmonoid_primeCompl_of_liesOver_surjective Q p Ideal.Quotient.mk_surjective]
+  infer_instance
+
+namespace Localization.AtPrime
+
+variable (I p : Ideal R) [p.IsPrime] (Q : Ideal (R ⧸ I)) [Q.IsPrime] [Q.LiesOver p]
+
+/-- The local ring of `R ⧸ I` at a prime `Q` lying over `p` is the quotient `R_p ⧸ I R_p`. -/
+noncomputable def quotientEquiv :
+    Localization.AtPrime Q ≃ₐ[R ⧸ I]
+      Localization.AtPrime p ⧸ I.map (algebraMap R (Localization.AtPrime p)) :=
+  have := IsLocalization.AtPrime.quotient (Localization.AtPrime p) I p Q
+  IsLocalization.algEquiv Q.primeCompl _ _
+
+/-- `quotientEquiv` is compatible with the maps from `R`. -/
+@[simp]
+theorem quotientEquiv_algebraMap (r : R) :
+    quotientEquiv I p Q (algebraMap R _ r) = algebraMap R _ r :=
+  ((quotientEquiv I p Q).restrictScalars R).commutes r
+
+/-- The inverse of `quotientEquiv` is compatible with the maps from `R`. -/
+@[simp]
+theorem quotientEquiv_symm_algebraMap (r : R) :
+    (quotientEquiv I p Q).symm (algebraMap R _ r) = algebraMap R _ r :=
+  ((quotientEquiv I p Q).symm.restrictScalars R).commutes r
+
+end Localization.AtPrime
+
+end Quotient
 
 /-- Modulo a maximal ideal power, every localisation scalar acts on a module quotient as a
 scalar from the original ring. -/

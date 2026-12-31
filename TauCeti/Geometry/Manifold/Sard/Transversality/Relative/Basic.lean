@@ -32,10 +32,11 @@ while it still agrees with `h` on the zero set of `β`. For a source with bounda
 hypotheses at the zeros of `β` are required on each stratum separately. This is the relative
 transversality theorem with an abstract retraction.
 
-The half-space and quadrant versions follow the stratum-by-stratum reduction of
-`ContMDiff.isNullSet_setOf_exists_not_transverse_halfSpace`,
-`ContMDiff.isNullSet_setOf_exists_not_transverse_quadrant` and their density forms in
-`TauCeti.Geometry.Manifold.Sard.Transversality.Strata`, which serve as templates.
+The half-space versions follow the stratum-by-stratum reduction of
+`ContMDiff.isNullSet_setOf_exists_not_transverse_halfSpace`, and the region versions that of
+`ContMDiff.isNullSet_setOf_exists_not_transverse_of_range_eq`, in
+`TauCeti.Geometry.Manifold.Sard.Transversality.Strata`. The quadrant versions are the case
+`T = univ` of the region versions.
 
 ## Main results
 
@@ -51,6 +52,9 @@ The half-space and quadrant versions follow the stratum-by-stratum reduction of
 * `ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily_quadrant`,
   `ContMDiff.dense_setOf_forall_transverse_retractFamily_quadrant`: the same for a source modelled
   on a quadrant, depth stratum by depth stratum.
+* `ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily_of_range_eq`,
+  `ContMDiff.dense_setOf_forall_transverse_retractFamily_of_range_eq`: the same for a source over
+  a model on `ℝᵈ` whose range is cut out by the nonnegativity of some coordinates.
 
 ## References
 
@@ -136,17 +140,11 @@ private theorem range_mfderiv_retractFamily_eq_top
       mdifferentiableAt_const.prodMk mdifferentiableAt_id
     rw [mfderiv_comp s hF hslice]
     exact LinearMap.range_comp_le_range _ _
-  refine top_unique (le_trans (le_of_eq ?_) hle)
   -- `F ∘ (q, ·)` is the restriction to `U` of `t ↦ r (e (h q) + β q • t)`.
-  have hcomp : F ∘ (fun t : U ↦ (q, t)) =
-      (fun t : V ↦ r (e (h q) + β q • t)) ∘ (Subtype.val : U → V) := rfl
-  rw [hcomp, Manifold.range_mfderiv_comp_subtype_val, eq_comm, LinearMap.range_eq_top]
-  intro w
-  obtain ⟨u, hu⟩ := hrs ((β q)⁻¹ • w)
-  refine ⟨(u : V), ?_⟩
-  rw [ContinuousLinearMap.coe_coe]
-  exact (mfderiv_comp_const_add_smul_apply r (e (h q)) (s : V) (β q) u).trans
-    ((congrArg (β q • ·) hu).trans (smul_inv_smul₀ hβq w))
+  have hcomp : F ∘ (fun t : U ↦ (q, t)) = fun t : U ↦ r (e (h q) + β q • (t : V)) := rfl
+  rw [hcomp] at hle
+  exact top_unique ((LinearMap.range_eq_top.2
+    (Manifold.surjective_mfderiv_comp_const_add_smul_subtype_val hrs hβq)).ge.trans hle)
 
 /-- **The retracted relative family is transverse.** Let `r : V → P` be a retraction of a map
 `e : P → V` (`r ∘ e = id`), let `h : Q → P` and `β : Q → ℝ`, and consider the family
@@ -361,6 +359,93 @@ theorem _root_.ContMDiff.dense_setOf_forall_transverse_retractFamily_halfSpace
 
 end HalfSpace
 
+section Region
+
+variable [IP.Boundaryless] [IZ.Boundaryless] [FiniteDimensional ℝ EP] [FiniteDimensional ℝ EZ]
+  [FiniteDimensional ℝ V] {n : ℕ∞ω} [IsManifold IP n P] [IsManifold IZ n Z] {d : ℕ}
+  {G : Type*} [TopologicalSpace G] {I : ModelWithCorners ℝ (EuclideanSpace ℝ (Fin d)) G}
+  {T : Set (Fin d)} {M : Type*} [TopologicalSpace M] [ChartedSpace G M]
+  [IsManifold I 1 M] [IsManifold I n M] [LindelofSpace M]
+  {e : P → V} {r : V → P} {W : Set V} {h : M → P} {β : M → ℝ} {U : Opens V} {g : Z → P}
+
+/-- **Retracted relative perturbations of a map on a manifold over a region model are generically
+transverse.** The analogue of `ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily` for a
+Lindelöf source `M` over a model `I` on `ℝᵈ` whose range is cut out by the nonnegativity of the
+coordinates of `T`. It keeps the hypotheses of that theorem on the retraction `r` of `W` with
+section `e`, on the cut-off `β ≥ 0`, on `U` and on the regularity `n`. The transversality at the
+zeros of `β` is now tested on each depth stratum: if for every `k` the restriction of `h` to
+`I.depthStratum M k` is transverse to `g` at the zeros of `β`, then the `s ∈ U` for which the
+restriction of `x ↦ r (e (h x) + β x • s)` to some depth stratum fails to be transverse to `g` form
+a null set. The strata carry the charts of `TauCeti.depthStratumChartedSpaceOfRangeEq`. -/
+theorem _root_.ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily_of_range_eq
+    [MeasurableSpace V] [BorelSpace V] (hh : ContMDiff I IP n h)
+    (hI : range I = {z | ∀ i ∈ T, 0 ≤ z i}) (hW : IsOpen W)
+    (hr : ContMDiffOn 𝓘(ℝ, V) IP n r W) (hrs : ∀ v ∈ W, Surjective (mfderiv 𝓘(ℝ, V) IP r v))
+    (hre : ∀ y, r (e y) = y) (he : ContMDiff IP 𝓘(ℝ, V) n e) (hβ : ContMDiff I 𝓘(ℝ) n β)
+    (hβ0 : ∀ x, 0 ≤ β x) (hUW : ∀ x, ∀ s ∈ U, e (h x) + β x • s ∈ W) (hg : ContMDiff IZ IP n g)
+    (hgi : IsEmbedding g)
+    (hk : ((d + finrank ℝ EZ - finrank ℝ EP + 1 : ℕ) : ℕ∞ω) ≤ n)
+    (htr : ∀ k, letI := depthStratumChartedSpaceOfRangeEq k M hI
+      ∀ (x : I.depthStratum M k) z, β x = 0 → h x = g z →
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (d - k))) IP
+            (fun x : I.depthStratum M k ↦ h x) x).range ⊔
+          (((tangentSpaceCast IP (g z) (h x)).toContinuousLinearMap).comp
+            (mfderiv IZ IP g z)).range = ⊤) :
+    IsNullSet 𝓘(ℝ, V)
+      {s : U | ∃ k, letI := depthStratumChartedSpaceOfRangeEq k M hI
+        ∃ p : I.depthStratum M k × Z, r (e (h p.1) + β p.1 • (s : V)) = g p.2 ∧
+          (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (d - k))) IP
+              (fun x : I.depthStratum M k ↦ r (e (h x) + β x • (s : V))) p.1).range ⊔
+            (((tangentSpaceCast IP (g p.2)
+              (r (e (h p.1) + β p.1 • (s : V)))).toContinuousLinearMap).comp
+                (mfderiv IZ IP g p.2)).range ≠ ⊤} := by
+  have := I.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_lindelof G M
+  rw [ofPred_exists]
+  refine IsNullSet.iUnion fun k ↦ ?_
+  let _ := depthStratumChartedSpaceOfRangeEq k M hI
+  have := isManifold_depthStratum_of_range_eq (k := k) (M := M) hI (r := n)
+  have hι := (isSmoothEmbedding_subtypeVal_depthStratum_of_range_eq (k := k) (M := M) hI
+    (r := n)).contMDiff
+  refine (hh.comp hι).isNullSet_setOf_exists_not_transverse_retractFamily hW hr hrs hre he
+    (hβ.comp hι) (fun x ↦ hβ0 x) (fun x ↦ hUW x) hg hgi (le_trans ?_ hk) (htr k)
+  rw [finrank_euclideanSpace_fin]
+  gcongr
+  omega
+
+/-- **Retracted relative perturbations of a map on a manifold over a region model are generically
+transverse**, as a density statement: under the hypotheses of
+`ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily_of_range_eq`, without a measurable
+structure on `V`, the `s ∈ U` for which the restriction of `x ↦ r (e (h x) + β x • s)` to every
+depth stratum of `M` is transverse to `g` are dense in `U`. -/
+theorem _root_.ContMDiff.dense_setOf_forall_transverse_retractFamily_of_range_eq
+    (hh : ContMDiff I IP n h)
+    (hI : range I = {z | ∀ i ∈ T, 0 ≤ z i}) (hW : IsOpen W) (hr : ContMDiffOn 𝓘(ℝ, V) IP n r W)
+    (hrs : ∀ v ∈ W, Surjective (mfderiv 𝓘(ℝ, V) IP r v)) (hre : ∀ y, r (e y) = y)
+    (he : ContMDiff IP 𝓘(ℝ, V) n e) (hβ : ContMDiff I 𝓘(ℝ) n β) (hβ0 : ∀ x, 0 ≤ β x)
+    (hUW : ∀ x, ∀ s ∈ U, e (h x) + β x • s ∈ W) (hg : ContMDiff IZ IP n g) (hgi : IsEmbedding g)
+    (hk : ((d + finrank ℝ EZ - finrank ℝ EP + 1 : ℕ) : ℕ∞ω) ≤ n)
+    (htr : ∀ k, letI := depthStratumChartedSpaceOfRangeEq k M hI
+      ∀ (x : I.depthStratum M k) z, β x = 0 → h x = g z →
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (d - k))) IP
+            (fun x : I.depthStratum M k ↦ h x) x).range ⊔
+          (((tangentSpaceCast IP (g z) (h x)).toContinuousLinearMap).comp
+            (mfderiv IZ IP g z)).range = ⊤) :
+    Dense {s : U | ∀ k, letI := depthStratumChartedSpaceOfRangeEq k M hI
+      ∀ p : I.depthStratum M k × Z, r (e (h p.1) + β p.1 • (s : V)) = g p.2 →
+        (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin (d - k))) IP
+            (fun x : I.depthStratum M k ↦ r (e (h x) + β x • (s : V))) p.1).range ⊔
+          (((tangentSpaceCast IP (g p.2)
+            (r (e (h p.1) + β p.1 • (s : V)))).toContinuousLinearMap).comp
+              (mfderiv IZ IP g p.2)).range = ⊤} := by
+  borelize V
+  convert (hh.isNullSet_setOf_exists_not_transverse_retractFamily_of_range_eq hI hW hr hrs hre he
+    hβ hβ0 hUW hg hgi hk htr).dense_compl using 1
+  ext s
+  simp only [mem_ofPred_eq, mem_compl_iff, not_exists, not_and, not_not]
+
+end Region
+
 section Quadrant
 
 variable [IP.Boundaryless] [IZ.Boundaryless] [FiniteDimensional ℝ EP] [FiniteDimensional ℝ EZ]
@@ -394,17 +479,13 @@ theorem _root_.ContMDiff.isNullSet_setOf_exists_not_transverse_retractFamily_qua
           (((tangentSpaceCast IP (g p.2)
             (r (e (h p.1) + β p.1 • (s : V)))).toContinuousLinearMap).comp
               (mfderiv IZ IP g p.2)).range ≠ ⊤} := by
-  have := (𝓡c d).secondCountableTopology
-  have := ChartedSpace.secondCountable_of_lindelof (EuclideanQuadrant d) M
-  rw [ofPred_exists]
-  refine IsNullSet.iUnion fun k ↦ ?_
-  have hι :=
-    (isSmoothEmbedding_subtypeVal_depthStratum (M := M) (n := d) (k := k) (r := n)).contMDiff
-  refine (hh.comp hι).isNullSet_setOf_exists_not_transverse_retractFamily hW hr hrs hre he
-    (hβ.comp hι) (fun x ↦ hβ0 x) (fun x ↦ hUW x) hg hgi (le_trans ?_ hk) (htr k)
-  rw [finrank_euclideanSpace_fin]
-  gcongr
-  omega
+  -- The quadrant instance on each stratum is the region one, `TauCeti.depthStratumChartedSpace_eq`.
+  have H := hh.isNullSet_setOf_exists_not_transverse_retractFamily_of_range_eq
+    (ModelWithCorners.range_modelWithCornersEuclideanQuadrant_eq d) hW hr hrs hre he hβ hβ0 hUW hg
+    hgi hk (fun k ↦ by rw [← depthStratumChartedSpace_eq k M]; exact htr k)
+  refine H.mono fun s ⟨k, hk⟩ ↦ ⟨k, ?_⟩
+  rw [← depthStratumChartedSpace_eq k M]
+  exact hk
 
 /-- **Retracted relative perturbations of a map on a manifold with corners are generically
 transverse**, as a density statement: under the hypotheses of

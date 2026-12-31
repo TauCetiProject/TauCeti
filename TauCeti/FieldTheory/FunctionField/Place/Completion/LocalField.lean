@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Finiteness
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.Basic
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.Topology.Algebra.Valued.WithVal
@@ -41,6 +40,9 @@ also gives it for the adic completions of Dedekind domains in
   residue field is a nonarchimedean local field.
 * `TauCeti.Place.integer_completion_eq`: the ring of integers of the valuative relation on `F_P`
   is the valuation ring of the completed place.
+* `TauCeti.Place.isCompact_completionPlace_integers` and
+  `TauCeti.Place.isCompact_completionPlace_filtration`: the valuation ring of the completed place
+  and the steps of its order filtration are compact.
 * `TauCeti.Place.valuativeResidueFieldEquiv`: the residue field of the valuative relation on `F_P`
   is the residue field of `P`, with its value on residues (`valuativeResidueFieldEquiv_residue`);
   `natCard_valuativeResidueField` computes its cardinality.
@@ -139,22 +141,28 @@ instance instIsNonarchimedeanLocalFieldCompletion [Finite P.ResidueField] :
     Valued.integer.locallyCompactSpace_of_finite_residueField
   exact ⟨⟩
 
+/-- The valuation ring of the completion at a place with finite residue field is compact. -/
+theorem isCompact_completionPlace_integers [Finite P.ResidueField] :
+    IsCompact (P.completionPlace.integers : Set P.Completion) := by
+  convert IsNonarchimedeanLocalField.isCompact_closedBall P.Completion 1 using 1
+  ext x
+  rw [SetLike.mem_coe, ← ValuationSubring.mem_toSubring, ← integer_completion_eq,
+    Valuation.mem_integer_iff, Set.mem_ofPred_eq]
+
+/-- At a place with finite residue field, each step of the order filtration of the completed field
+is compact. -/
+theorem isCompact_completionPlace_filtration [Finite P.ResidueField] (a : ℤ) :
+    IsCompact (P.completionPlace.filtration a : Set P.Completion) := by
+  obtain ⟨s, hs0, hs⟩ := P.completionPlace.exists_ne_zero_coe_filtration_eq_preimage a
+  rw [hs, ← Homeomorph.coe_mulLeft₀ s hs0, Homeomorph.isCompact_preimage]
+  exact P.isCompact_completionPlace_integers
+
 /-- **The residue cardinality of the completion.** If the residue field of `P` is finite-dimensional
 over the constants `k`, the residue field of `P.Completion` has `(Nat.card k) ^ deg P` elements; for
 a finite field `k` with `q` elements this is `q ^ deg P`. -/
 theorem natCard_valuativeResidueField [Module.Finite k P.ResidueField] :
     Nat.card 𝓀[P.Completion] = Nat.card k ^ P.degree := by
-  rw [Nat.card_congr P.valuativeResidueFieldEquiv.toEquiv]
-  rcases finite_or_infinite k with hk | hk
-  · have := Module.finite_of_finite k (M := P.ResidueField)
-    have := Fintype.ofFinite k
-    have := Fintype.ofFinite P.ResidueField
-    rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Module.card_eq_pow_finrank (K := k),
-      degree_eq_finrank]
-  · -- Over infinite constants both sides vanish, as `deg P ≥ 1`.
-    have := Infinite.of_injective _ (algebraMap k P.ResidueField).injective
-    rw [Nat.card_eq_zero_of_infinite, Nat.card_eq_zero_of_infinite,
-      zero_pow (Nat.one_le_iff_ne_zero.mp (one_le_degree P))]
+  rw [Nat.card_congr P.valuativeResidueFieldEquiv.toEquiv, P.natCard_residueField]
 
 variable [Finite P.ResidueField]
 

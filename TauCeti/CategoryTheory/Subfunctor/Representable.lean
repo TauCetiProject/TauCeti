@@ -21,6 +21,9 @@ when the represented presheaf is a subfunctor. For subfunctors of a representabl
 `yoneda.obj (op A)` on `Dᵒᵖ`, inclusion and equality are tested on the points `A ⟶ B`, and
 membership in the range of `yoneda.map q.op` is factorization through `q`.
 
+The points of a corepresentable subfunctor are the points which factor through its universal point
+(`CategoryTheory.Functor.CorepresentableBy.exists_map_homEquiv_eq_iff_mem`).
+
 For a full and faithful functor `φ : C' ⥤ C` and a sieve `R : Subfunctor H_A` cut out uniquely
 by factoring through `q : φ.obj A ⟶ b`, `CategoryTheory.Subfunctor.quotientSieveIso` identifies
 `φ ⋙ H_b ≅ R.toFunctor`.
@@ -33,6 +36,12 @@ every point `y ∈ Y(A)` there is an epimorphism `φ : A ⟶ B` through which ex
 along which `y` lands in `U` factor. For functors on commutative rings, such inclusions are the
 affine ones; examples are the loci where given elements vanish (with `φ` a quotient map) or become
 units (with `φ` a localization).
+
+Dually, for a monomorphism `f : G ⟶ F` of presheaves there is a criterion for `f` to be relatively
+representable with respect to `uliftYoneda` by morphisms with a given property
+(`CategoryTheory.MorphismProperty.relative_uliftYoneda_of_forall_exists_mono`). Conversely, the
+points of `F` which come from `G` are described by the representing objects
+(`CategoryTheory.Functor.relativelyRepresentable.map_mem_range_iff`).
 
 ## References
 
@@ -271,6 +280,50 @@ theorem relativelyRepresentable_ι_of_forall_exists_epi {C : Type u} [Category.{
 
 end CategoryTheory.Subfunctor
 
+namespace CategoryTheory
+
+variable {C : Type u} [Category.{v} C] {F G : Cᵒᵖ ⥤ Type (max w v)} {f : G ⟶ F}
+
+/-- Let `f : G ⟶ F` be a relatively representable morphism of presheaves and `x : h_X ⟶ F` a point.
+The image of `x` along `φ : Y ⟶ X` comes from `G` exactly when `φ` factors through the projection
+from the object representing `G ×_F h_X`. -/
+theorem Functor.relativelyRepresentable.map_mem_range_iff
+    (hf : uliftYoneda.{w}.relativelyRepresentable f) {X Y : C} (x : uliftYoneda.{w}.obj X ⟶ F)
+    (φ : Y ⟶ X) : F.map φ.op (uliftYonedaEquiv x) ∈ (Subfunctor.range f).obj (.op Y) ↔
+      ∃ ψ : Y ⟶ hf.pullback x, ψ ≫ hf.snd x = φ := by
+  have hφ : F.map φ.op (uliftYonedaEquiv x) = uliftYonedaEquiv (uliftYoneda.map φ ≫ x) :=
+    uliftYonedaEquiv_naturality x φ.op
+  rw [hφ]
+  constructor
+  · rintro ⟨y, hy⟩
+    refine ⟨hf.lift (uliftYonedaEquiv.symm y) φ (uliftYonedaEquiv.injective ?_), hf.lift_snd ..⟩
+    rw [uliftYonedaEquiv_comp, Equiv.apply_symm_apply, hy]
+  · rintro ⟨ψ, rfl⟩
+    refine ⟨uliftYonedaEquiv (uliftYoneda.map ψ ≫ hf.fst x), ?_⟩
+    rw [← uliftYonedaEquiv_comp, Category.assoc, hf.w x, Functor.map_comp, Category.assoc]
+
+/-- A monomorphism `f : G ⟶ F` of presheaves is relatively representable by morphisms with the
+property `P` as soon as, for every point `x ∈ F(X)`, there is a monomorphism `q : Z ⟶ X` with the
+property `P` such that the image of `x` along `φ : Y ⟶ X` comes from `G` exactly when `φ` factors
+through `q`: the pullback of `G` along the point `Hom(-, X) ⟶ F` given by `x` is then
+`Hom(-, Z)`. -/
+theorem MorphismProperty.relative_uliftYoneda_of_forall_exists_mono {P : MorphismProperty C}
+    [P.RespectsIso] [Mono f]
+    (h : ∀ (X : C) (x : F.obj (.op X)), ∃ (Z : C) (q : Z ⟶ X), Mono q ∧ P q ∧
+      ∀ ⦃Y : C⦄ (φ : Y ⟶ X), F.map φ.op x ∈ (Subfunctor.range f).obj (.op Y) ↔
+        ∃ ψ : Y ⟶ Z, ψ ≫ q = φ) :
+    P.relative uliftYoneda.{w} f := by
+  refine .of_exists fun X g ↦ ?_
+  obtain ⟨x, rfl⟩ := uliftYonedaEquiv.symm.surjective g
+  obtain ⟨Z, q, _, hq, hZ⟩ := h X x
+  obtain ⟨z, hz⟩ := (hZ q).mpr ⟨𝟙 Z, Category.id_comp q⟩
+  refine ⟨Z, uliftYonedaEquiv.symm z, q, NatTrans.isPullback_of_preimage_range _ _ _ _ ?_ ?_, hq⟩
+  · rw [uliftYonedaEquiv_symm_comp, uliftYonedaEquiv_symm_naturality_left, hz]
+  · ext Y ⟨φ⟩
+    simpa [ULift.ext_iff] using hZ φ
+
+end CategoryTheory
+
 namespace CategoryTheory.Functor.RepresentableBy
 
 variable {C : Type u} [Category.{v} C] {F : Cᵒᵖ ⥤ Type w} {G : Subfunctor F} {Y : C}
@@ -330,3 +383,19 @@ theorem op_mem_iff_exists_universalPoint_comp_eq {B : D} (φ : A ⟶ B) :
 end Yoneda
 
 end CategoryTheory.Functor.RepresentableBy
+
+namespace CategoryTheory.Functor.CorepresentableBy
+
+variable {C : Type u} [Category.{v} C] {F : C ⥤ Type w} {V : Subfunctor F} {E A : C}
+
+/-- The points of a corepresentable subfunctor `V` of `F` are the points of `F` which factor through
+the universal point of `V`. -/
+theorem exists_map_homEquiv_eq_iff_mem (h : V.toFunctor.CorepresentableBy E) {y : F.obj A} :
+    (∃ φ : E ⟶ A, F.map φ (h.homEquiv (𝟙 E)).val = y) ↔ y ∈ V.obj A := by
+  have key (φ : E ⟶ A) : F.map φ (h.homEquiv (𝟙 E)).val = (h.homEquiv φ).val :=
+    congrArg Subtype.val (h.homEquiv_eq φ).symm
+  simp only [key]
+  exact ⟨fun ⟨φ, hφ⟩ ↦ hφ ▸ (h.homEquiv φ).property,
+    fun hy ↦ ⟨h.homEquiv.symm ⟨y, hy⟩, congrArg Subtype.val (h.homEquiv.apply_symm_apply _)⟩⟩
+
+end CategoryTheory.Functor.CorepresentableBy

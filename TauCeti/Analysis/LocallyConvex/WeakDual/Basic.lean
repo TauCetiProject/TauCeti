@@ -22,6 +22,9 @@ This is Mathlib's weak representation theorem `LinearMap.IsCompatibleDual.toStro
 for the canonical pairing `topDualPairing 𝕜 F`, stated directly for the `WeakDual` type synonym, so
 that it applies to `WeakDual 𝕜 F` whatever instance path elaborated it. Hahn–Banach separation in a
 weak dual produces such functionals, and this lemma turns them into points of the predual.
+Over `ℝ` or `ℂ`, every weak-star polar is absolutely convex (`WeakDual.absConvex_polar`).
+If two differences of functionals are proportional, so are the distances between their values at
+each point (`WeakDual.edist_apply_of_sub_eq_smul_sub`).
 
 Over `𝕜 = ℝ` or `ℂ`, the dual `WeakDual 𝕜 F` is also a real vector space. A real multiple `c • f`
 is the multiple of `f` by the scalar `(c : 𝕜)`, and acts pointwise as multiplication by `(c : 𝕜)`.
@@ -87,6 +90,14 @@ theorem continuous_precomp (T : E →L[𝕜] F) :
     ContinuousLinearMap.comp_apply, toStrongDual_apply, id_eq] using
     continuous_eval (continuous_id : Continuous (id : WeakDual 𝕜 F → WeakDual 𝕜 F)) (T x)
 
+/-- If two differences of weak-dual functionals are proportional, then so are the distances between
+their values at every point. -/
+theorem edist_apply_of_sub_eq_smul_sub {φ ψ φ' ψ' : WeakDual 𝕜 E} {c : 𝕜}
+    (h : φ - ψ = c • (φ' - ψ')) (x : E) :
+    edist (φ x) (ψ x) = ‖c‖ₑ * edist (φ' x) (ψ' x) := by
+  have hx : φ x - ψ x = c * (φ' x - ψ' x) := by simpa using congr(toStrongDual $h x)
+  rw [eDist_eq_eNorm_sub, eDist_eq_eNorm_sub, hx, eNorm_mul]
+
 end Continuity
 
 section RCLike
@@ -104,6 +115,13 @@ theorem real_smul_apply (c : ℝ) (f : WeakDual 𝕜 F) (x : F) : (c • f) x = 
 of `𝕜`. -/
 theorem real_smul_eq_coe_smul (c : ℝ) (f : WeakDual 𝕜 F) : c • f = (c : 𝕜) • f :=
   DFunLike.ext _ _ fun x ↦ real_smul_apply c f x
+
+open scoped ComplexOrder in
+/-- The weak-star polar `WeakDual.polar 𝕜 s` of any set `s` is absolutely convex. -/
+theorem absConvex_polar {F : Type*} [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+    (s : Set F) : AbsConvex 𝕜 (polar 𝕜 s) :=
+  -- `WeakDual.polar 𝕜 s` is the polar of `s` for the pairing `(topDualPairing 𝕜 F).flip`.
+  (topDualPairing 𝕜 F).flip.absConvex_polar s
 
 /-- The weak-star topology on `WeakDual 𝕜 F` is real locally convex: it is defined by the
 seminorms of the canonical dual pairing. -/

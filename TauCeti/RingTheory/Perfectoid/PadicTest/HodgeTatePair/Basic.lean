@@ -31,7 +31,7 @@ basis vectors.
 
 * `TauCeti.PadicTest.HodgeTatePair`, `HodgeTatePair.GenericRing`, `HodgeTatePair.FreeModule`,
   `HodgeTatePair.Hom`: Hodge–Tate pairs and their category instance (`hom_ext`, `id_testHom`,
-  `id_modHom_apply`, `comp_testHom`, `comp_modHom_apply`).
+  `id_modHom_apply`, `comp_testHom`, `comp_modHom_apply`, `comp_modHom_of_fst_eq_zero`).
 * `TauCeti.PadicTest.HodgeTatePair.forgetTest` (`forgetTest_obj`, `forgetTest_map`): the forgetful
   functor to `PadicTest p R`.
 * `TauCeti.PadicTest.HodgeTatePair.exteriorAlg` (`exteriorAlg_obj`, `exteriorAlg_map_apply`): the
@@ -147,6 +147,13 @@ theorem comp_modHom_apply {P Q W : HodgeTatePair p R} (f : P ⟶ Q) (g : Q ⟶ W
         (g.modHom (f.modHom m).snd).snd) :=
   Prod.ext (LinearMap.pairComp_apply_fst g.modHom f.modHom m)
     (LinearMap.pairComp_apply_snd g.modHom f.modHom m)
+
+/-- If `f` sends `m` to a vector with first component `0`, then `f ≫ g` sends `m` where `g` sends
+the second component. -/
+theorem comp_modHom_of_fst_eq_zero {P Q W : HodgeTatePair p R} (f : P ⟶ Q) (g : Q ⟶ W)
+    {m : P.FreeModule} (h : (f.modHom m).fst = 0) :
+    (f ≫ g).modHom m = g.modHom (f.modHom m).snd := by
+  rw [comp_modHom_apply, h, map_zero, zero_add]
 
 noncomputable instance : Category.{u} (HodgeTatePair p R) where
   id_comp f := hom_ext (Category.id_comp _) fun m ↦ by

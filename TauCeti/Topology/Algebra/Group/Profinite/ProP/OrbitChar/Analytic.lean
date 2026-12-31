@@ -60,13 +60,6 @@ open Filter Topology
 
 namespace TauCeti.IsProP
 
-/-- Near `1` the values of a continuous character are within `r_0` of `1`. -/
-private theorem eventually_norm_sub_one_lt_amiceRadius_zero {p : ℕ} [Fact p.Prime] {A : Type*}
-    [Monoid A] [TopologicalSpace A] {R : Type*} [NormedRing R] {χ : A →* R} (hχ : Continuous χ) :
-    ∀ᶠ a in 𝓝 (1 : A), ‖χ a - 1‖ < amiceRadius p 0 :=
-  (continuous_norm.comp (hχ.sub continuous_const)).continuousAt.eventually_lt continuousAt_const
-    (by simpa using amiceRadius_pos 0)
-
 section OneParameter
 
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [Group A] [TopologicalSpace A] [IsTopologicalGroup A]

@@ -6,22 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomSums.Norm
-public import TauCeti.Probability.Distributions.Rademacher.Realization
+public import TauCeti.Probability.Distributions.Rademacher.Basic
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.Independence.Maximum
 import TauCeti.Probability.RandomSums.Norm.Index
+import TauCeti.Probability.RandomSums.Realization
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.PartialSups
 
 /-!
 # Supremum tests for universal moment comparisons
 
-A comparison with real signs at a fixed positive finite moment, valid in every finite complex
-supremum-norm space, bounds the essential supremum of each scalar random sum by the comparison
-multiplier times the maximal norm of its signed sums. Put independent copies of the scalar sum
-on disjoint coordinates. Their signed sums have the same deterministic bound, while their random
-maximum tends in moment norm to the essential supremum of one copy. No integrability or
-boundedness of the scalar law is required.
+A comparison with real signs at a fixed nonzero, possibly infinite, moment exponent, valid in
+every finite complex supremum-norm space, bounds the essential supremum of each scalar random
+sum by the comparison multiplier times the maximal norm of its signed sums. Put independent
+copies of the scalar sum on disjoint coordinates. Their signed sums have the same deterministic
+bound, while the moment norms of their random maxima tend to the essential supremum of one copy.
+No integrability or boundedness of the scalar law is required.
 
 ## References
 
@@ -32,7 +34,7 @@ boundedness of the scalar law is required.
 public noncomputable section
 
 open MeasureTheory ProbabilityTheory Filter
-open TauCeti.Probability (rademacherMeasure)
+open TauCeti.Probability (rademacherMeasure ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure)
 open scoped ENNReal NNReal Topology
 
 namespace MeasureTheory.Measure
@@ -99,29 +101,38 @@ theorem tendsto_lawNorm_pi_single (ν : Measure 𝕜) [IsProbabilityMeasure ν]
 
 /-- A universal comparison with real signs on finite complex supremum-norm spaces, with
 multiplier `K`, bounds the essential supremum of a scalar sum by `K` times any uniform bound `B`
-on the norms of its signed sums. The scalar law may be unbounded, and the moment exponent may be
-below one. -/
+on the norms of its signed sums. The scalar law may be unbounded, and the nonzero moment
+exponent may be below one or infinity. -/
 theorem lawNorm_top_le_mul_of_forall_lawNorm_le_mul_rademacherMeasure (ν : Measure ℂ)
-    [IsProbabilityMeasure ν] {p : ℝ} (hp : 0 < p) {K : ℝ≥0}
+    [IsProbabilityMeasure ν] {p : ℝ≥0∞} (hp : p ≠ 0) {K : ℝ≥0}
     (h : ∀ (m n : ℕ) (x : Fin n → Fin m → ℂ),
-      ν.lawNorm (.ofReal p) x ≤ K * rademacherMeasure.lawNorm (.ofReal p) x)
+      ν.lawNorm p x ≤ K * rademacherMeasure.lawNorm p x)
     {ι : Type*} [Fintype ι] (c : ι → ℂ) {B : ℝ≥0}
     (hB : ∀ ε : ι → ℤˣ, ‖∑ i, ε i • c i‖ ≤ B) :
     ν.lawNorm ∞ c ≤ K * B := by
   classical
   refine le_of_tendsto (ν.tendsto_lawNorm_pi_single
-    (ENNReal.ofReal_pos.mpr hp).ne' c) (.of_forall fun n ↦ ?_)
+    hp c) (.of_forall fun n ↦ ?_)
   let x : Fin (n + 1) × ι → Fin (n + 1) → ℂ := fun k ↦ Pi.single k.1 (c k.2)
-  have hsign : rademacherMeasure.lawNorm (.ofReal p) x ≤ B := by
-    rw [lawNorm_rademacherMeasure hp]
-    refine ENNReal.ofReal_le_coe.mpr (TauCeti.rademacherMoment_le_of_rpow_le hp B.coe_nonneg ?_)
-    refine (Finset.expect_le_expect fun ε _ ↦ Real.rpow_le_rpow (norm_nonneg _) ?_ hp.le).trans_eq
-      (Fintype.expect_const _)
+  have hsign : rademacherMeasure.lawNorm p x ≤ B := by
+    rw [lawNorm_def]
+    have hm : Continuous fun z : Fin (n + 1) × ι → ℝ ↦ ∑ i, z i • x i := by fun_prop
+    refine (eLpNorm_le_of_ae_bound (C := (B : ℝ)) hm.aestronglyMeasurable ?_).trans_eq
+      (by simp)
+    have hz := Measure.ae_pi_of_ae (μ := fun _ : Fin (n + 1) × ι ↦ rademacherMeasure)
+      (p := fun (_ : Fin (n + 1) × ι) (a : ℝ) ↦ a = 1 ∨ a = -1)
+      fun _ : Fin (n + 1) × ι ↦
+        ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (by simp)
+    filter_upwards [hz] with z hz
+    let ε : Fin (n + 1) × ι → ℤˣ := fun k ↦ if z k = 1 then 1 else -1
+    have heq (k) : z k • x k = ε k • x k := by
+      rcases hz k with hk | hk <;> norm_num [ε, hk]
+    simp_rw [heq]
     apply (pi_norm_le_iff_of_nonneg B.coe_nonneg).mpr
     intro j
     simpa [x, Fintype.sum_prod_type, Pi.single_apply, eq_comm] using hB (fun i ↦ ε (j, i))
   let e := Fintype.equivFin (Fin (n + 1) × ι)
-  suffices ν.lawNorm (.ofReal p) x ≤ K * B from this
+  suffices ν.lawNorm p x ≤ K * B from this
   have hh := h (n + 1) _ (x ∘ e.symm)
   rw [lawNorm_comp_equiv, lawNorm_comp_equiv] at hh
   exact hh.trans (by gcongr)

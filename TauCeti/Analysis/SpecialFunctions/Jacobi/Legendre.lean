@@ -9,6 +9,7 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.RingTheory.Polynomial.ShiftedLegendre
 public import Mathlib.RingTheory.Polynomial.Wronskian
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
+public import TauCeti.RingTheory.Polynomial.Jacobi.Gegenbauer
 import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Algebra.DualNumber.Polynomial
 import TauCeti.Analysis.Calculus.Deriv.Polynomial
@@ -22,19 +23,25 @@ import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 
 The Jacobi polynomial `Pₙ^{(0,0)}` is the Legendre polynomial `Pₙ`. Mathlib has the Legendre
 polynomials as the shifted Legendre polynomials `P*ₙ` on `[0, 1]`, with `Pₙ(x) = P*ₙ((1 - x)/2)`.
-This file proves `Pₙ^{(0,0)}(x) = P*ₙ((1 - x)/2)` as an identity of real polynomials, by comparing
-the Rodrigues formula of the Jacobi polynomials (`Polynomial.jacobi_rodrigues`) with Rodrigues'
-formula `(d/dx)ⁿ (x² - 1)ⁿ = 2ⁿ n! Pₙ(x)` (`Polynomial.iterate_derivative_X_sq_sub_one_pow`).
+This file proves `Pₙ^{(0,0)}(x) = P*ₙ((1 - x)/2)` as an identity of polynomials over every
+commutative `ℚ`-algebra. Over `ℝ` it compares the Rodrigues formula of the Jacobi polynomials
+(`Polynomial.jacobi_rodrigues`) with Rodrigues' formula `(d/dx)ⁿ (x² - 1)ⁿ = 2ⁿ n! Pₙ(x)`
+(`Polynomial.iterate_derivative_X_sq_sub_one_pow`); both sides have rational coefficients, so the
+identity descends to `ℚ` and from there maps to every `ℚ`-algebra (`Polynomial.map_jacobi`).
 
 ## Main results
 
 * `Polynomial.jacobi_zero_zero_eq_shiftedLegendre_comp`: `Pₙ^{(0,0)} = P*ₙ((1 - X)/2)`.
 * `Polynomial.shiftedLegendre_map_eq_jacobi_comp`: `P*ₙ = Pₙ^{(0,0)}(1 - 2X)`.
+* `Polynomial.aeval_one_sub_div_two_shiftedLegendre`: `P*ₙ((1 - y)/2) = Pₙ^{(0,0)}(y)`,
+  at a point `y` of a field of characteristic zero.
 * `Polynomial.shiftedLegendre_succ_succ`: Bonnet's recurrence for the shifted Legendre
   polynomials, `(n + 2) P*ₙ₊₂ = (2n + 3) (1 - 2X) P*ₙ₊₁ - (n + 1) P*ₙ`, from the three-term
   recurrence of the Jacobi polynomials.
 * `TauCeti.legP_succ_succ`: Bonnet's recurrence for the Legendre polynomials
   `Pₙ(z) = P*ₙ((1 - z)/2)` at `z` in a field in which `2 ≠ 0`.
+* `TauCeti.eval_gegenbauer_one_div_two`: `Cₙ^{(1/2)}(z) = Pₙ(z)`, the Legendre polynomials as
+  Gegenbauer polynomials.
 * `TauCeti.shiftedLegendre_christoffelDarboux`: the weighted kernel identity for the shifted
   Legendre polynomials, evaluated in any commutative ring.
 * `TauCeti.shiftedLegendre_christoffelDarboux_confluent`: the diagonal identity in Wronskian form.
@@ -43,7 +50,8 @@ formula `(d/dx)ⁿ (x² - 1)ⁿ = 2ⁿ n! Pₙ(x)` (`Polynomial.iterate_derivati
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, Table 18.3.1 and equations 18.5.5, 18.9.1, 18.9.2.
+* NIST Digital Library of Mathematical Functions, Table 18.3.1 and equations 18.5.5, 18.7.9, 18.9.1,
+  18.9.2.
 -/
 
 public section
@@ -52,10 +60,9 @@ open scoped Nat
 
 namespace Polynomial
 
-/-- **Legendre polynomials as Jacobi polynomials.** The Jacobi polynomial `Pₙ^{(0,0)}` is the
-Legendre polynomial `Pₙ(x) = P*ₙ((1 - x)/2)`, where `P*ₙ` is Mathlib's shifted Legendre polynomial
-on `[0, 1]`. -/
-theorem jacobi_zero_zero_eq_shiftedLegendre_comp (n : ℕ) :
+/-- The real case of `Polynomial.jacobi_zero_zero_eq_shiftedLegendre_comp`, by comparing two
+Rodrigues formulas on `(-1, 1)`. -/
+private lemma jacobi_zero_zero_eq_shiftedLegendre_comp_real (n : ℕ) :
     jacobi (0 : ℝ) 0 n =
       ((shiftedLegendre n).map (Int.castRingHom ℝ)).comp (C (1 / 2) * (1 - X)) := by
   -- `(1 - t)ⁿ (1 + t)ⁿ = (-1)ⁿ (t² - 1)ⁿ`, the function differentiated in the Rodrigues formula
@@ -79,18 +86,45 @@ theorem jacobi_zero_zero_eq_shiftedLegendre_comp (n : ℕ) :
   field_simp
   linear_combination P.eval x * h1
 
-/-- The shifted Legendre polynomial is the Jacobi polynomial with parameters `0, 0`,
-composed with `1 - 2X`. -/
-theorem shiftedLegendre_map_eq_jacobi_comp (n : ℕ) :
-    (shiftedLegendre n).map (Int.castRingHom ℝ) =
-      (jacobi (0 : ℝ) 0 n).comp (1 - 2 * X) := by
+/-- **Legendre polynomials as Jacobi polynomials.** Over every commutative `ℚ`-algebra the Jacobi
+polynomial `Pₙ^{(0,0)}` is the Legendre polynomial `Pₙ(x) = P*ₙ((1 - x)/2)`, where `P*ₙ` is
+Mathlib's shifted Legendre polynomial on `[0, 1]`. -/
+theorem jacobi_zero_zero_eq_shiftedLegendre_comp {R : Type*} [CommRing R] [Algebra ℚ R] (n : ℕ) :
+    jacobi (0 : R) 0 n = ((shiftedLegendre n).map (Int.castRingHom R)).comp
+      (C (algebraMap ℚ R (1 / 2)) * (1 - X)) := by
+  -- Both sides have rational coefficients: compare them over `ℚ` inside `ℝ`, then map to `R`.
+  have hℚ : jacobi (0 : ℚ) 0 n =
+      ((shiftedLegendre n).map (Int.castRingHom ℚ)).comp (C (1 / 2) * (1 - X)) := by
+    refine map_injective (algebraMap ℚ ℝ) (algebraMap ℚ ℝ).injective ?_
+    simpa [Polynomial.map_comp, Polynomial.map_map, RingHom.eq_intCast'] using
+      jacobi_zero_zero_eq_shiftedLegendre_comp_real n
+  have h := congrArg (Polynomial.map (algebraMap ℚ R)) hℚ
+  rw [map_jacobi, map_zero, Polynomial.map_comp, Polynomial.map_map,
+    RingHom.ext_int ((algebraMap ℚ R).comp (Int.castRingHom ℚ)) (Int.castRingHom R)] at h
+  simpa only [Polynomial.map_mul, map_C, Polynomial.map_sub, Polynomial.map_one, map_X] using h
+
+/-- Over every commutative `ℚ`-algebra the shifted Legendre polynomial is the Jacobi polynomial
+with parameters `0, 0`, composed with `1 - 2X`. -/
+theorem shiftedLegendre_map_eq_jacobi_comp {R : Type*} [CommRing R] [Algebra ℚ R] (n : ℕ) :
+    (shiftedLegendre n).map (Int.castRingHom R) = (jacobi (0 : R) 0 n).comp (1 - 2 * X) := by
   rw [jacobi_zero_zero_eq_shiftedLegendre_comp, comp_assoc]
-  have hcomp : (C (1 / 2 : ℝ) * (1 - X)).comp (1 - 2 * X) = X := by
+  have hcomp : (C (algebraMap ℚ R (1 / 2)) * (1 - X)).comp (1 - 2 * X) = X := by
     simp only [mul_comp, C_comp, sub_comp, one_comp, X_comp]
-    have hsub : (1 : ℝ[X]) - (1 - 2 * X) = C 2 * X := by simp only [map_ofNat]; ring
-    rw [hsub, ← mul_assoc, ← C_mul]
+    have hsub : (1 : R[X]) - (1 - 2 * X) = C (algebraMap ℚ R 2) * X := by
+      simp only [map_ofNat]; ring
+    rw [hsub, ← mul_assoc, ← C_mul, ← map_mul]
     norm_num
   rw [hcomp, comp_X]
+
+/-- The Legendre polynomial `Pₙ(y) = P*ₙ((1 − y)/2)` is the Jacobi polynomial `Pₙ^{(0,0)}`,
+evaluated at a point `y` of a field of characteristic zero. -/
+theorem aeval_one_sub_div_two_shiftedLegendre {K : Type*} [Field K] [CharZero K] (n : ℕ) (y : K) :
+    aeval ((1 - y) / 2) (shiftedLegendre n) = (jacobi (0 : K) 0 n).eval y := by
+  rw [jacobi_zero_zero_eq_shiftedLegendre_comp, eval_comp, aeval_def, eval₂_eq_eval_map,
+    algebraMap_int_eq]
+  congr 1
+  simp only [eval_mul, eval_C, eval_sub, eval_one, eval_X, map_div₀, map_one, map_ofNat]
+  ring
 
 /-- **Bonnet's recurrence** for the shifted Legendre polynomials
 (DLMF 18.9.1, 18.9.2 at `α = β = 0`, in the variable `(1 - x)/2`):
@@ -154,6 +188,21 @@ theorem legP_succ_succ {K : Type*} [Field K] [NeZero (2 : K)] (n : ℕ) (z : K) 
   -- the variable of the shifted polynomials is `(1 - z)/2`, so `1 - 2 ((1 - z)/2) = z`
   rw [mul_div_cancel₀ (1 - z) (NeZero.ne (2 : K)), sub_sub_cancel] at h
   simpa only [eval₂_eq_eval_map] using h
+
+/-- **Legendre polynomials as Gegenbauer polynomials** (DLMF 18.7.9): `Cₙ^{(1/2)}(z) = Pₙ(z)`, where
+`Pₙ(z) = P*ₙ((1 - z)/2)`, at `z` in a field of characteristic zero. -/
+theorem eval_gegenbauer_one_div_two {K : Type*} [Field K] [CharZero K] (n : ℕ) (z : K) :
+    (gegenbauer (1 / 2 : K) n).eval z =
+      ((shiftedLegendre n).map (Int.castRingHom K)).eval ((1 - z) / 2) := by
+  induction n using Nat.twoStepInduction with
+  | zero => simp
+  | one => rw [legP_one]; simp
+  | more n ih₀ ih₁ =>
+    have h := congrArg (eval z) (gegenbauer_add_two (1 / 2 : K) n)
+    simp only [eval_mul, eval_sub, eval_C, eval_X, ih₀, ih₁] at h
+    have hn : (n : K) + 2 ≠ 0 := by exact_mod_cast (n + 1).succ_ne_zero
+    refine mul_left_cancel₀ hn ?_
+    linear_combination h - legP_succ_succ n z
 
 /-- **The Christoffel–Darboux formula** for the shifted Legendre polynomials, evaluated in any
 commutative ring: with `P*ₖ` Mathlib's `shiftedLegendre k`,

@@ -11,6 +11,8 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Topology.Algebra.Group.Subgroup
+import Mathlib.Topology.Algebra.Group.Units
 
 /-!
 # Derivatives of convolutions on the unitary group of a form
@@ -38,6 +40,8 @@ extensions by one letter are integrable, and that near the given time the curve 
 * `Matrix.unitaryGroupOf.convolutionWeight R φ w`: the weight of the word `w`.
 * `Matrix.unitaryGroupOf.norm_convolutionWeight_le`: it is at most `|φ|` if `A` is unitary and `φ`
   is supported in `‖y‖ ≤ R`.
+* `Matrix.unitaryGroupOf.aestronglyMeasurable_convolutionWeight`: the weights of an almost
+  everywhere strongly measurable function are almost everywhere strongly measurable.
 * `Matrix.unitaryGroupOf.hasDerivAt_integral_convolutionWeight_smul`: under the hypotheses above,
   the derivative along a curve of the convolution of `V` for the word `w` is a linear combination of
   the convolutions of the `V' a b` for the words with one more letter. For iterated derivatives of
@@ -116,6 +120,25 @@ theorem norm_convolutionWeight_le {R : ℝ} (hA : A ∈ unitary (Matrix n n 𝕜
     refine (mul_le_of_le_one_right (norm_nonneg _) ?_).trans ih
     rw [norm_div, norm_mul, norm_pow, RCLike.norm_ofReal, abs_of_nonneg hR]
     exact div_le_one_of_le₀ (by rw [sq]; gcongr) (by positivity)
+
+/-- The weights of an almost everywhere strongly measurable function are almost everywhere
+strongly measurable. -/
+theorem aestronglyMeasurable_convolutionWeight [MeasurableSpace (unitaryGroupOf A)]
+    [OpensMeasurableSpace (unitaryGroupOf A)] {μ : Measure (unitaryGroupOf A)} (R : ℝ)
+    {φ : unitaryGroupOf A → 𝕜} (hφ : AEStronglyMeasurable φ μ) (w : List ((n × n) × n × n)) :
+    AEStronglyMeasurable (convolutionWeight R φ w) μ := by
+  induction w with
+  | nil => simpa using hφ
+  | cons l w ih =>
+    have hc : Continuous fun y : unitaryGroupOf A ↦
+        mat(y⁻¹) l.1.1 l.2.2 * mat(y) l.2.1 l.1.2 / (R : 𝕜) ^ 2 := by
+      refine Continuous.div_const (Continuous.mul ?_ ?_) _
+      · exact (continuous_apply_apply _ _).comp (continuous_val.comp continuous_inv)
+      · exact (continuous_apply_apply _ _).comp continuous_val
+    rw [show convolutionWeight R φ (l :: w) = convolutionWeight R φ w *
+        fun y ↦ mat(y⁻¹) l.1.1 l.2.2 * mat(y) l.2.1 l.1.2 / (R : 𝕜) ^ 2 from
+      funext fun y ↦ convolutionWeight_cons R φ l w y]
+    exact ih.mul hc.aestronglyMeasurable
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace ℝ F]
   [SMulCommClass ℝ 𝕜 F]

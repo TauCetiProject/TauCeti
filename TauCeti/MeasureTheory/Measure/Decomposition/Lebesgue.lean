@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Data.EReal.Operations
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.MeasureTheory.Measure.WithDensity.Lattice
+import TauCeti.MeasureTheory.Measure.WithDensity.Restrict
 
 /-!
 # The Radon–Nikodym derivative on null sets and at atoms
@@ -25,6 +27,9 @@ measurable set `Z` and reals `ε`, `L`, it follows that `(ε * L)⁺ * μ Z` is 
 the positive part of `ε * L * μ.rnDeriv ν`
 (`MeasureTheory.Measure.toENNReal_mul_measure_eq_setLIntegral_ofReal_mul_rnDeriv`).
 
+When `μ ≪ ν` and `μ` admits a Lebesgue decomposition relative to `ν`, the restriction
+of `ν` to the nonzero set of the derivative has the same null sets as `μ`.
+
 For a vector field `η` of norm one `μ`-almost everywhere and σ-finite `μ`, the first fact gives
 `‖(dμ/dν).toReal • η‖ₑ = dμ/dν` `ν`-almost everywhere
 (`MeasureTheory.Measure.ae_enorm_toReal_rnDeriv_smul_eq_rnDeriv`), so the Lebesgue decomposition
@@ -38,6 +43,15 @@ defined density, so in general its value at a single point carries no informatio
 to `ν` cannot charge `{x}`, and so `μ.rnDeriv ν x * ν {x} = μ {x}`. None of this needs the
 singleton `{x}` to be measurable. On a countable space with measurable singletons every point of
 positive `ν`-mass is such an atom, and the derivative is the ratio of the masses there.
+
+A measurable set on which `f ≤ g` `μ`-almost everywhere and outside which `g ≤ f` `μ`-almost
+everywhere is a Hahn decomposition for `μ.withDensity f` and `μ.withDensity g`
+(`MeasureTheory.isHahnDecomposition_withDensity`). In particular, for measures `P` and `Q`
+dominated by a common measure `μ` with respect to which both admit a Lebesgue decomposition, the
+set `{x | P.rnDeriv μ x ≤ Q.rnDeriv μ x}` is a Hahn decomposition for `P` and `Q`
+(`MeasureTheory.isHahnDecomposition_setOf_rnDeriv_le`). The infimum `P ⊓ Q` has density
+`min (dP/dμ) (dQ/dμ)` relative to `μ` as soon as `μ` dominates `P`
+(`MeasureTheory.inf_eq_withDensity_min_rnDeriv`).
 -/
 
 public section
@@ -47,6 +61,14 @@ open scoped ENNReal
 namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {x : α}
+
+/-- With a Lebesgue decomposition, an absolutely continuous measure has the same null sets as
+the reference measure restricted to the nonzero set of its Radon–Nikodym derivative. -/
+theorem Measure.AbsolutelyContinuous.ae_eq_ae_restrict_rnDeriv_ne_zero
+    [μ.HaveLebesgueDecomposition ν] (h : μ ≪ ν) :
+    ae μ = ae (ν.restrict {x | μ.rnDeriv ν x ≠ 0}) := by
+  conv_lhs => rw [← Measure.withDensity_rnDeriv_eq μ ν h]
+  exact ae_withDensity_eq_ae_restrict (Measure.measurable_rnDeriv μ ν).aemeasurable
 
 /-- A measure with a measurable density `f` with respect to `ν` gives a point `x` the mass
 `f x * ν {x}`, whether or not the singleton `{x}` is measurable. -/
@@ -65,6 +87,61 @@ theorem withDensity_apply_singleton {f : α → ℝ≥0∞} (hf : Measurable f) 
         have htx : ν t ≤ ν {x} := (measure_mono Set.inter_subset_left).trans_eq
           (measure_toMeasurable {x})
         gcongr
+
+/-- A measurable set `s` on which `f ≤ g` `μ`-almost everywhere and outside which `g ≤ f`
+`μ`-almost everywhere is a Hahn decomposition for `μ.withDensity f` and `μ.withDensity g`.
+This generalizes Mathlib's `MeasureTheory.isHahnDecomposition_withDensity_of_ae_le_one`
+(the single-density case `g = 1`) to two densities. -/
+theorem isHahnDecomposition_withDensity {f g : α → ℝ≥0∞} {s : Set α} (hs : MeasurableSet s)
+    (h_le : f ≤ᵐ[μ.restrict s] g) (h_ge : g ≤ᵐ[μ.restrict sᶜ] f) :
+    IsHahnDecomposition (μ.withDensity f) (μ.withDensity g) s where
+  measurableSet := hs
+  le_on := by
+    rw [restrict_withDensity hs, restrict_withDensity hs]
+    exact withDensity_mono h_le
+  ge_on_compl := by
+    rw [restrict_withDensity hs.compl, restrict_withDensity hs.compl]
+    exact withDensity_mono h_ge
+
+/-- The set where the Radon–Nikodym derivative of `P` with respect to a common dominating
+measure `μ` for which both `P` and `Q` have a Lebesgue decomposition (e.g. `μ` σ-finite and
+`P`, `Q` s-finite) is at most that of `Q` is a Hahn decomposition for `P` and `Q`. Its
+complement is `{x | Q.rnDeriv μ x < P.rnDeriv μ x}`. -/
+theorem isHahnDecomposition_setOf_rnDeriv_le {P Q : Measure α} [P.HaveLebesgueDecomposition μ]
+    [Q.HaveLebesgueDecomposition μ] (hP : P ≪ μ) (hQ : Q ≪ μ) :
+    IsHahnDecomposition P Q {x | P.rnDeriv μ x ≤ Q.rnDeriv μ x} := by
+  have hs : MeasurableSet {x | P.rnDeriv μ x ≤ Q.rnDeriv μ x} :=
+    measurableSet_le (P.measurable_rnDeriv μ) (Q.measurable_rnDeriv μ)
+  have h := isHahnDecomposition_withDensity (μ := μ) hs (ae_restrict_mem hs)
+    ((ae_restrict_mem hs.compl).mono fun _ hx ↦ (not_le.1 hx).le)
+  rwa [P.withDensity_rnDeriv_eq μ hP, Q.withDensity_rnDeriv_eq μ hQ] at h
+
+/-- The infimum of two measures `P` and `Q` with Lebesgue decompositions with respect to `μ`
+(automatic for σ-finite `μ` and s-finite `P` and `Q`) has density `min (dP/dμ) (dQ/dμ)` relative to
+`μ` when `μ` dominates `P`. The part of `Q` singular to `μ` does not contribute. -/
+theorem inf_eq_withDensity_min_rnDeriv {P Q : Measure α} [P.HaveLebesgueDecomposition μ]
+    [Q.HaveLebesgueDecomposition μ] (hP : P ≪ μ) :
+    P ⊓ Q = μ.withDensity fun x ↦ min (P.rnDeriv μ x) (Q.rnDeriv μ x) := by
+  -- The singular part of `Q` is carried by a `μ`-null set, which `P ⊓ Q` does not charge.
+  have hinf : P ⊓ Q = P ⊓ μ.withDensity (Q.rnDeriv μ) := by
+    refine le_antisymm (le_inf inf_le_left (Measure.le_iff.2 fun A _ ↦ ?_))
+      (inf_le_inf_left P (Q.withDensity_rnDeriv_le μ))
+    have hs := Q.mutuallySingular_singularPart μ
+    have hnull : (P ⊓ Q) hs.nullSetᶜ = 0 :=
+      Measure.absolutelyContinuous_of_le inf_le_left (hP hs.measure_compl_nullSet)
+    have hQB {B : Set α} (hB : Q.singularPart μ B = 0) :
+        Q B = μ.withDensity (Q.rnDeriv μ) B := by
+      conv_lhs => rw [← Q.singularPart_add_rnDeriv μ]
+      rw [_root_.add_apply, hB, zero_add]
+    calc (P ⊓ Q) A = (P ⊓ Q) (A ∩ hs.nullSet) := (measure_inter_conull hnull).symm
+      _ ≤ Q (A ∩ hs.nullSet) := Measure.le_iff'.1 inf_le_right _
+      _ = μ.withDensity (Q.rnDeriv μ) (A ∩ hs.nullSet) :=
+        hQB (measure_mono_null Set.inter_subset_right hs.measure_nullSet)
+      _ ≤ μ.withDensity (Q.rnDeriv μ) A := measure_mono Set.inter_subset_left
+  rw [hinf]
+  conv_lhs => rw [← P.withDensity_rnDeriv_eq μ hP]
+  exact (withDensity_inf (P.measurable_rnDeriv μ).aemeasurable
+    (Q.measurable_rnDeriv μ).aemeasurable).symm
 
 namespace Measure
 

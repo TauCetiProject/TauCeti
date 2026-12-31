@@ -59,6 +59,8 @@ extension of scalars to a larger field is
 * `TauCeti.AlgebraicGeometry.PureRelativeDimension.isOpenImmersion_comp` and
   `TauCeti.AlgebraicGeometry.pureRelativeDimension_iff_of_openCover`: locality on the source for
   morphisms locally of finite type.
+* `TauCeti.AlgebraicGeometry.PureRelativeDimension.resLE`: stability under restriction to open
+  subschemes of the source and the target, for morphisms locally of finite type.
 * `TauCeti.AlgebraicGeometry.PureRelativeDimension.of_isPullback`: stability under base change of
   morphisms locally of finite type.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_eq_of_pureRelativeDimension_comp`: an
@@ -207,6 +209,14 @@ instance isZariskiLocalAtTarget (d : ℕ) :
   rw [← isPureDimensional_preimage_comp_iff _ (f ⁻¹ᵁ U i).ι.isEmbedding f y
     fun x hx ↦ ⟨⟨x, by simpa [Set.mem_singleton_iff.mp hx] using hi⟩, rfl⟩]
   exact isPureDimensional_preimage y
+
+/-- The restriction of a morphism locally of finite type of pure relative dimension `d` to open
+subschemes of the source and the target has pure relative dimension `d`. -/
+instance resLE (f : X ⟶ Y) [LocallyOfFiniteType f] [PureRelativeDimension d f] (U : Y.Opens)
+    (V : X.Opens) (h : V ≤ f ⁻¹ᵁ U) : PureRelativeDimension d (f.resLE U V h) := by
+  rw [← pureRelativeDimension_comp_iff_of_injective _ U.ι U.ι.isEmbedding.injective,
+    Scheme.Hom.resLE_comp_ι]
+  infer_instance
 
 /-- Having pure relative dimension `d` is stable under base change of morphisms locally of finite
 type. -/

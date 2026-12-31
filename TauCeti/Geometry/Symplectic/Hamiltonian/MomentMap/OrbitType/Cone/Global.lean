@@ -28,11 +28,13 @@ of its linear symplectic action. Then a neighbourhood of `G · p` in `μ⁻¹(O)
 an open subset of `V^H × C(L)`, the product of the vector space `V^H` with the open cone over a
 compact space `L`, by a homeomorphism `χ` with `χ (G · p) = (0, apex)`. For `G · x` in its source,
 `χ (G · x)` lies over the apex exactly when the stabilizer `G_x` is conjugate to `H`: `χ` carries
-the orbit-type stratum of `p` onto the part of its image in `V^H × {apex}`. The theorem only
-asserts that some compact space `L` exists. The proof takes for `L` the orbit space under `H` of
-the link of the zero level of the normal representation of `H`, cut out by the largest norm along
-orbits (`TauCeti.SymplecticForm.isConeGauge_orbitSupNorm_normalZeroLevel`); a reader who needs
-this identification should use the model-data version below, whose statement names
+the orbit-type stratum of `p` onto the part of its image in `V^H × {apex}`. Off the apex, the orbit
+type of `x` depends only on the point of the link `L` under `χ (G · x)`: it is pulled back along
+`χ` from a function on `L`, constant along the rays of the cone and in the `V^H` direction. The
+theorem only asserts that some compact space `L` exists. The proof takes for `L` the orbit space
+under `H` of the link of the zero level of the normal representation of `H`, cut out by the largest
+norm along orbits (`TauCeti.SymplecticForm.isConeGauge_orbitSupNorm_normalZeroLevel`); a reader who
+needs this identification should use the model-data version below, whose statement names
 `OpenCone (orbitRel.Quotient K hρ.link)` explicitly.
 
 The conical chart
@@ -97,7 +99,9 @@ the coadjoint orbit `O` of `μ(p)` be locally closed in `𝔤*`. Let `V` be the 
 `p`, with the fixed vectors `V^H` of the stabilizer `H = G_p`. Then there are a compact space `L`
 and a homeomorphism `χ` from an open neighbourhood of `G · p` in the reduced space `μ⁻¹(O) / G`
 onto an open subset of `V^H × C(L)`, with `χ (G · p) = (0, apex)`. For `G · x` in its source,
-`χ (G · x)` lies over the apex exactly when `G_x` is conjugate to `H`. -/
+`χ (G · x)` lies over the apex exactly when `G_x` is conjugate to `H`. Off the apex the orbit type
+is constant along the rays of the cone: there are subgroups `S l` of `G`, for `l ∈ L`, such that
+`G_x` is conjugate to `S l` whenever `χ (G · x) = (u, (t, l))` with `t > 0`. -/
 theorem exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone_of_isLocallyClosed
     [SigmaCompactSpace G] [TopologicalSpace (Module.Dual ℝ (GroupLieAlgebra I G))]
     [IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G))]
@@ -112,10 +116,12 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone_of_isLocally
             (SymplecticSliceModule I G hσ p)).invariants × OpenCone L),
         (∀ hp : p ∈ h.orbitPreimageSubMulAction (μ p),
           Quotient.mk _ ⟨p, hp⟩ ∈ χ.source ∧ χ (Quotient.mk _ ⟨p, hp⟩) = (0, OpenCone.apex L)) ∧
-        ∀ (x : M) (hx : x ∈ h.orbitPreimageSubMulAction (μ p)),
+        ∃ S : L → Subgroup G, ∀ (x : M) (hx : x ∈ h.orbitPreimageSubMulAction (μ p)),
           Quotient.mk _ ⟨x, hx⟩ ∈ χ.source →
             ((χ (Quotient.mk _ ⟨x, hx⟩)).2 = OpenCone.apex L ↔
-              ∃ g : G, stabilizer G x = (stabilizer G p).map (MulAut.conj g).toMonoidHom) := by
+              ∃ g : G, stabilizer G x = (stabilizer G p).map (MulAut.conj g).toMonoidHom) ∧
+            ∀ (l : L) (t : NNReal), 0 < t → (χ (Quotient.mk _ ⟨x, hx⟩)).2 = OpenCone.mk l t →
+              ∃ g : G, stabilizer G x = (S l).map (MulAut.conj g).toMonoidHom := by
   -- The stabilizer is compact and closed, hence a Lie group by the closed-subgroup theorem.
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
@@ -165,6 +171,9 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone_of_isLocally
       (CotangentBundle.apply_lie_modelSubmoduleEquiv_eq_zero h𝔪') h𝔮.codisjoint hO
       e he he𝔪 he𝔮 heK
   exact ⟨_, _, hρ.compactSpace_orbitRelQuotient_link
-    (SymplecticForm.isClosed_normalZeroLevel _ hω), χ, hχp, hχ⟩
+    (SymplecticForm.isClosed_normalZeroLevel _ hω), χ, hχp,
+    fun l ↦ (stabilizer (stabilizer G p) (l.out : SymplecticSliceModule I G hσ p)).map
+      (stabilizer G p).subtype, fun x hx hxχ ↦ ⟨(hχ x hx hxχ).1, fun l t ht hl ↦
+        (hχ x hx hxχ).2 l.out t ht (hl.trans (by rw [Quotient.out_eq]))⟩⟩
 
 end TauCeti.SmoothTwoForm.IsEquivariantMomentMap

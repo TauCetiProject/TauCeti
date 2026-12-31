@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Ring.MulUnit
-public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Basic
+public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Eval
 import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.RingTheory.MvPowerSeries.Inverse
+import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
@@ -42,6 +43,12 @@ coefficients in `R`, and over the completion of `R`, where the Neumann series co
 inverse of `f` in the restricted series. Since `R` sits isometrically in its completion, the
 formal inverse is restricted, of norm `‖f‖⁻¹`.
 
+Evaluation at a point `b` of the polydisc of radii `c`, along a contractive homomorphism
+`φ : R → S` into a complete ring, is contractive for the Gauss norm. So if `‖f - a‖ < ‖a‖`, then
+`f(b)` is within less than `‖a‖` of `φ(a)`. The Neumann series criterion in `S` then shows that
+`f(b)` is a multiplicative unit, of norm `‖φ(a)‖ = ‖a‖` when `S` is nontrivial. This needs no
+completeness of `R`. When `R` is complete, `f` itself is invertible and `f⁻¹(b) = f(b)⁻¹`.
+
 ## Main results
 
 * `MvPowerSeries.isNormMulUnit_C`: constants preserve multiplicative units.
@@ -62,6 +69,11 @@ formal inverse is restricted, of norm `‖f‖⁻¹`.
 * `MvPowerSeries.forall_norm_coeff_sub_C_lt_iff`: the constant coefficient strictly dominates
   every coefficient of `f - C (constantCoeff f)` iff it is nonzero and strictly dominates every
   other coefficient of `f`.
+* `MvPowerSeries.isNormMulUnit_restrictedEval₂_of_norm_sub_C_lt`,
+  `MvPowerSeries.norm_restrictedEval₂_of_norm_sub_C_lt` and
+  `MvPowerSeries.restrictedEval₂_ringInverse_of_norm_sub_C_lt`: under the Neumann series
+  criterion, the values `f(b)` are multiplicative units (of norm `‖a‖` when `S` is nontrivial), and
+  `f⁻¹(b) = f(b)⁻¹`.
 
 ## References
 
@@ -95,7 +107,7 @@ norm-preserving ring homomorphism. -/
 theorem isNormMulUnit_C {u : R} (hu : IsNormMulUnit u) :
     IsNormMulUnit (⟨C u, isRestricted_C c u⟩ : IsRestricted.subring (R := R) c) := by
   rw [← codRestrict_C_eq]
-  exact hu.map _ fun a ↦ norm_C a
+  exact hu.map _ fun a ↦ (norm_C a).le
 
 variable [CompleteSpace R]
 
@@ -193,7 +205,7 @@ theorem isNormMulUnit_of_norm_coeff_mul_prod_lt {f : IsRestricted.subring (R := 
   have hFf (t : σ →₀ ℕ) : ‖coeff t (F : MvPowerSeries σ (Completion R))‖ =
       ‖coeff t (f : MvPowerSeries σ R)‖ := hι _
   have hF : IsNormMulUnit F := isNormMulUnit_of_norm_coeff_mul_prod_lt_of_completeSpace
-    (by simpa [F, constantCoeff_map] using h0.map ι.toMonoidHom hι)
+    (by simpa [F, constantCoeff_map] using h0.map ι.toMonoidHom fun r ↦ (hι r).le)
     fun t ht ↦ by simpa only [hFf, ← coeff_zero_eq_constantCoeff_apply] using h t ht
   obtain ⟨U, hU⟩ := hF.isUnit
   -- The formal inverse `g` of `f` has coefficients in `R`, and its image is `U⁻¹`.
@@ -308,6 +320,58 @@ theorem isUnit_of_norm_sub_C_lt {a : K} {f : IsRestricted.subring (R := K) c}
   · simpa [ht, h0] using hcoeff t
 
 end NormedDivisionRing
+
+section Evaluation
+
+/-! ### Values of units on the closed polydisc -/
+
+variable {k : ℕ} {R S : Type*} [NormedCommRing R] [IsUltrametricDist R] [NormedCommRing S]
+  [IsUltrametricDist S] [CompleteSpace S] {c : Fin k → ℝ} [∀ i, Fact (0 < c i)]
+  (φ : R →+* S) (b : Fin k → S) (hφ : ∀ r, ‖φ r‖ ≤ ‖r‖) (hb : ∀ i, ‖b i‖ ≤ c i)
+
+/-- If `‖f - a‖ < ‖a‖` for a constant multiplicative unit `a`, then every value `f(b)` is within
+less than `‖φ a‖` of `φ a`. -/
+private theorem norm_restrictedEval₂_sub_lt_of_norm_sub_C_lt [Nontrivial S] {a : R}
+    (ha : IsNormMulUnit a) {f : IsRestricted.subring (R := R) c}
+    (hf : ‖f - ⟨C a, isRestricted_C c a⟩‖ < ‖a‖) :
+    ‖restrictedEval₂ φ b hφ hb f - φ a‖ < ‖φ a‖ := by
+  rw [← restrictedEval₂_algebraMap φ b hφ hb a, ← map_sub, restrictedEval₂_algebraMap,
+    algebraMap_isRestrictedSubring_eq_mk_C]
+  exact (norm_restrictedEval₂_le φ b hφ hb _).trans_lt
+    (hf.trans_eq (ha.norm_map φ.toMonoidHom hφ).symm)
+
+/-- **Values of a small perturbation of a constant are units.** If `‖f - a‖ < ‖a‖` for a constant
+multiplicative unit `a`, then the value `f(b)` at every point `b` of the closed polydisc, along a
+contractive homomorphism into a complete ring, is a multiplicative unit. The coefficient ring need
+not be complete, so `f` itself need not be a unit. -/
+theorem isNormMulUnit_restrictedEval₂_of_norm_sub_C_lt {a : R} (ha : IsNormMulUnit a)
+    {f : IsRestricted.subring (R := R) c} (hf : ‖f - ⟨C a, isRestricted_C c a⟩‖ < ‖a‖) :
+    IsNormMulUnit (restrictedEval₂ φ b hφ hb f) := by
+  have hφa : IsNormMulUnit (φ a) := ha.map φ.toMonoidHom hφ
+  rcases subsingleton_or_nontrivial S with hS | hS
+  · rwa [Subsingleton.elim (restrictedEval₂ φ b hφ hb f) (φ a)]
+  · exact hφa.of_norm_sub_lt (norm_restrictedEval₂_sub_lt_of_norm_sub_C_lt φ b hφ hb ha hf)
+
+/-- If `‖f - a‖ < ‖a‖` for a constant multiplicative unit `a`, then every value `f(b)` on the closed
+polydisc has norm `‖a‖`. -/
+theorem norm_restrictedEval₂_of_norm_sub_C_lt [Nontrivial S] {a : R} (ha : IsNormMulUnit a)
+    {f : IsRestricted.subring (R := R) c} (hf : ‖f - ⟨C a, isRestricted_C c a⟩‖ < ‖a‖) :
+    ‖restrictedEval₂ φ b hφ hb f‖ = ‖a‖ :=
+  (IsUltrametricDist.norm_eq_of_norm_sub_lt_left <| by
+    rw [norm_sub_rev]
+    exact norm_restrictedEval₂_sub_lt_of_norm_sub_C_lt φ b hφ hb ha hf).symm.trans
+      (ha.norm_map φ.toMonoidHom hφ)
+
+/-- **Evaluation commutes with the Neumann inverse**: over a complete ring, if `‖f - a‖ < ‖a‖` for a
+constant multiplicative unit `a`, then `f⁻¹(b) = f(b)⁻¹` at every point `b` of the closed polydisc.
+Here `f(b)` is a unit by `MvPowerSeries.isNormMulUnit_restrictedEval₂_of_norm_sub_C_lt`. -/
+theorem restrictedEval₂_ringInverse_of_norm_sub_C_lt [CompleteSpace R] {a : R}
+    (ha : IsNormMulUnit a) {f : IsRestricted.subring (R := R) c}
+    (hf : ‖f - ⟨C a, isRestricted_C c a⟩‖ < ‖a‖) :
+    restrictedEval₂ φ b hφ hb (Ring.inverse f) = Ring.inverse (restrictedEval₂ φ b hφ hb f) :=
+  (isNormMulUnit_of_norm_sub_C_lt ha hf).isUnit.map_ringInverse _
+
+end Evaluation
 
 section Coefficients
 

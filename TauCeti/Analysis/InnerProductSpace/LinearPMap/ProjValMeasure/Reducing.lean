@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Basic
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Separation
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Compress
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectrumOf
 
@@ -39,6 +40,8 @@ charged by the spectral measure of some vector of `U`
 * `IsSelfAdjoint.spectrum_restrict_eq_image_spectrumOf`: `σ(A|_U)` is the support of `P_A` on
   the vectors of `U`.
 * `IsSelfAdjoint.spectrum_eq_image_spectrumOf`: `σ(A)` is the support of `P_A`.
+* `IsSelfAdjoint.spectrum_restrict_range_spectralPVM_proj_subset`: the spectrum of `A` restricted
+  to the range of `P_A(B)` lies in the closure of `σ(A) ∩ B`.
 
 ## References
 
@@ -135,5 +138,63 @@ theorem _root_.IsSelfAdjoint.spectrum_eq_image_spectrumOf (hA : IsSelfAdjoint A)
     simp only [Submodule.mem_top, Submodule.starProjection_top, ← ContinuousLinearMap.one_def,
       mul_one] at h
     exact (hA.ofReal_mem_spectrum_iff t).trans h.symm
+
+/-- **Spectral inclusion for a spectral subspace.** The spectrum of the restriction of a
+self-adjoint operator `A` to the range of `P_A(B)` is contained in the closure of
+`σ(A) ∩ B`. -/
+theorem _root_.IsSelfAdjoint.spectrum_restrict_range_spectralPVM_proj_subset
+    (hA : IsSelfAdjoint A) {B : Set ℝ} (hB : MeasurableSet B) :
+    (A.restrict (hA.isReducing_range_spectralPVM_proj B hB).isInvariant.apply_mem).spectrum ⊆
+      _root_.closure (A.spectrum ∩ ((↑) : ℝ → ℂ) '' B) := by
+  intro z hz
+  have hR := hA.isReducing_range_spectralPVM_proj B hB
+  obtain ⟨t, rfl⟩ : ∃ t : ℝ, (t : ℂ) = z :=
+    (hR.isSelfAdjoint_restrict hA).spectrum_subset_range_ofReal hz
+  have hmem := (hA.ofReal_mem_spectrum_restrict_iff hR t).1 hz
+  rw [Metric.mem_closure_iff]
+  intro ε hε
+  by_contra! hno
+  refine hmem ε hε ?_
+  rw [ProjValMeasure.starProjection_range_proj, (A.spectralPVM hA).proj_inter _ _ _ hB]
+  refine hA.spectralPVM_proj_eq_zero_of_forall_mem_continuousResolventSet _ fun s hs ↦ ?_
+  by_contra hsA
+  have hdist : dist (t : ℂ) (s : ℂ) < ε := by
+    rw [Complex.dist_eq, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, abs_sub_lt_iff]
+    exact ⟨by linarith [hs.1.1], by linarith [hs.1.2]⟩
+  exact not_le_of_gt hdist (hno s ⟨(A.mem_spectrum_iff _).2 hsA, s, hs.2, rfl⟩)
+
+private theorem spectrum_subset_closure_of_toPMap_top_eq_restrict
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
+    {A : E →ₗ.[ℂ] E} (hA : IsSelfAdjoint A) {s₀ : Set ℝ} (hs₀ : MeasurableSet s₀)
+    {A₀ : ((A.spectralPVM hA).proj s₀ hs₀).range →L[ℂ] ((A.spectralPVM hA).proj s₀ hs₀).range}
+    (hA₀ : (A₀ : _ →ₗ[ℂ] _).toPMap ⊤ =
+      A.restrict (hA.isReducing_range_spectralPVM_proj s₀ hs₀).isInvariant.apply_mem) :
+    _root_.spectrum ℂ A₀ ⊆ _root_.closure (A.spectrum ∩ ((↑) : ℝ → ℂ) '' s₀) := by
+  intro z hz
+  have h1 : z ∈ (A₀.toLinearMap.toPMap ⊤).spectrum := by
+    rwa [ContinuousLinearMap.spectrum_toPMap_top]
+  rw [hA₀] at h1
+  exact hA.spectrum_restrict_range_spectralPVM_proj_subset hs₀ h1
+
+/-- **Spectral separation of bounded spectral restrictions.** If `s, t ⊆ ℝ` are separated by `δ`
+for self-adjoint operators `A, B` and `A₀, B₀` are everywhere-defined bounded operators agreeing
+with the restrictions of `A, B` to spectral subspaces for measurable subsets `s₀ ⊆ s` and
+`t₀ ⊆ t`, then the spectra of `A₀` and `B₀` are separated by `δ`. -/
+theorem SpectralSetsSeparated.le_norm_sub_of_toPMap_top_eq_restrict
+    {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
+    [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
+    {A : E →ₗ.[ℂ] E} {B : F →ₗ.[ℂ] F} (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B)
+    {s t s₀ t₀ : Set ℝ} (hs₀ : MeasurableSet s₀) (ht₀ : MeasurableSet t₀)
+    (hss : s₀ ⊆ s) (htt : t₀ ⊆ t) {δ : ℝ} (hsep : SpectralSetsSeparated A B s t δ)
+    {A₀ : ((A.spectralPVM hA).proj s₀ hs₀).range →L[ℂ] ((A.spectralPVM hA).proj s₀ hs₀).range}
+    {B₀ : ((B.spectralPVM hB).proj t₀ ht₀).range →L[ℂ] ((B.spectralPVM hB).proj t₀ ht₀).range}
+    (hA₀ : (A₀ : _ →ₗ[ℂ] _).toPMap ⊤ =
+      A.restrict (hA.isReducing_range_spectralPVM_proj s₀ hs₀).isInvariant.apply_mem)
+    (hB₀ : (B₀ : _ →ₗ[ℂ] _).toPMap ⊤ =
+      B.restrict (hB.isReducing_range_spectralPVM_proj t₀ ht₀).isInvariant.apply_mem) :
+    ∀ z ∈ _root_.spectrum ℂ A₀, ∀ w ∈ _root_.spectrum ℂ B₀, δ ≤ ‖z - w‖ :=
+  fun _ hz _ hw ↦ (hsep.mono_sets hss htt).le_norm_sub_of_mem_closure
+    (spectrum_subset_closure_of_toPMap_top_eq_restrict hA hs₀ hA₀ hz)
+    (spectrum_subset_closure_of_toPMap_top_eq_restrict hB ht₀ hB₀ hw)
 
 end LinearPMap

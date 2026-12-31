@@ -178,9 +178,8 @@ modelled on a space of odd finite dimension, if the contact flat map of `α` at 
 then `α` satisfies the pointwise contact condition at `x`. The parity hypothesis is needed: on
 `ℝ²`, the form `α = (x dy - y dx) / 2` vanishes at the origin, where its contact flat map is the
 invertible map `v ↦ ι_v (dx ∧ dy)`. -/
-theorem isContactFormAt_of_isInvertible_contactFlat [FiniteDimensional ℝ E]
-    (hodd : Odd (finrank ℝ E)) {x : M} (h : (α.contactFlat x).IsInvertible) :
-    IsContactFormAt α.val x := by
+theorem isContactFormAt_of_isInvertible_contactFlat (hodd : Odd (finrank ℝ E)) {x : M}
+    (h : (α.contactFlat x).IsInvertible) : IsContactFormAt α.val x := by
   refine isContactFormAt_iff_isContact.2 (Module.Dual.isContact_of_separatingLeft_add_smulRight
     (V := TangentSpace I x) (isAlt_bilinFormAt _ x) hodd fun v hv ↦ h.bijective.1 ?_)
   ext w
@@ -189,9 +188,9 @@ theorem isContactFormAt_of_isInvertible_contactFlat [FiniteDimensional ℝ E]
 
 /-- On a manifold modelled on a space of odd finite dimension, `α` satisfies the pointwise contact
 condition at `x` exactly when its contact flat map at `x` is invertible. -/
-theorem isContactFormAt_iff_isInvertible_contactFlat [FiniteDimensional ℝ E]
-    (hodd : Odd (finrank ℝ E)) {x : M} :
+theorem isContactFormAt_iff_isInvertible_contactFlat (hodd : Odd (finrank ℝ E)) {x : M} :
     IsContactFormAt α.val x ↔ (α.contactFlat x).IsInvertible :=
+  have : FiniteDimensional ℝ E := finite_of_finrank_pos hodd.pos
   ⟨isInvertible_contactFlat_of_isContactFormAt, isContactFormAt_of_isInvertible_contactFlat hodd⟩
 
 /-! ### The Reeb vector at a contact point -/

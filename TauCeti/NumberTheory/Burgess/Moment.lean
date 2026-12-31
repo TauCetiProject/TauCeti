@@ -9,9 +9,10 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import Mathlib.NumberTheory.DirichletCharacter.Bounds
-public import TauCeti.Data.Fintype.Fiber
+public import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.NumberTheory.Burgess.DegenerateTuples
 import TauCeti.NumberTheory.DirichletCharacter.IntervalSum
+import TauCeti.NumberTheory.JacobiSum.Basic
 import TauCeti.NumberTheory.MulChar.Lemmas
 import TauCeti.NumberTheory.MulChar.Real
 import TauCeti.NumberTheory.MulChar.WeilBound
@@ -38,10 +39,14 @@ of `χ` sum to zero, so only the `⌊B⌋₊ % p ≤ ⌊B⌋₊` distinct shifts
 ## Main results
 
 * `MulChar.norm_sum_apply_add_pow_eq`: the expansion of `‖∑_{s ∈ S} χ (x + s)‖ ^ (2r)`.
+* `MulChar.sum_norm_sum_apply_add_pow_le_sum_norm`: the expanded moment bounded by the norms of
+  the complete sums.
 * `MulChar.norm_sum_apply_prod_add_mul_prod_add_pow_le`: Weil's bound for the polynomials `f`
   attached to non-degenerate pairs.
 * `MulChar.sum_norm_sum_apply_add_pow_le`: Burgess's moment bound over a finite field for an
   arbitrary set `S` of shifts.
+* `MulChar.sum_norm_sum_apply_add_sq`: the exact second moment
+  `∑_x ‖∑_{s ∈ S} χ (x + s)‖² = |S| q - |S|²`.
 * `DirichletCharacter.burgess_moment_bound`: the bound modulo a prime `p` for the shifts
   `1 ≤ b ≤ ⌊B⌋₊`, with `|S|` replaced by any real `B ≥ 0`.
 
@@ -140,6 +145,47 @@ theorem norm_sum_apply_prod_add_mul_prod_add_pow_le {r : ℕ} {b c : Fin r → F
   push_cast [Nat.cast_sub (by omega : 1 ≤ orderOf χ), ZMod.natCast_self] at hc'
   linear_combination hc'
 
+/-- Expanding the `2r`-th moment and applying the triangle inequality: for a complex character `χ`
+of order `d` on a finite field, `∑_x ‖∑_{s ∈ S} χ (x + s)‖ ^ (2r)` is at most the sum, over the
+pairs `(b, c)` of `r`-tuples in `S`, of `‖∑_x χ (∏_i (x + b_i) (∏_i (x + c_i)) ^ (d - 1))‖`. -/
+theorem sum_norm_sum_apply_add_pow_le_sum_norm (S : Finset F) (r : ℕ) :
+    ∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ (2 * r) ≤
+      ∑ bc : (Fin r → S) × (Fin r → S),
+        ‖∑ x : F, χ ((∏ i, (x + bc.1 i)) * (∏ i, (x + bc.2 i)) ^ (orderOf χ - 1))‖ := by
+  rcases eq_or_ne χ 1 with rfl | hχ
+  · -- the trivial character takes real values `g y ∈ [0, 1]`, and the right side is
+    -- `|S|^r ∑_x (∑_{s ∈ S} g (x + s)) ^ r`
+    obtain ⟨g, hg0, hg1, hg⟩ : ∃ g : F → ℝ, (∀ y, 0 ≤ g y) ∧ (∀ y, g y ≤ 1) ∧
+        ∀ y, (1 : MulChar F ℂ) y = g y := by
+      refine ⟨fun y ↦ ‖(1 : MulChar F ℂ) y‖, fun y ↦ norm_nonneg _,
+        fun y ↦ norm_apply_le_one _ _, fun y ↦ ?_⟩
+      rcases eq_or_ne y 0 with rfl | hy
+      · simp
+      · simp [one_apply (Ne.isUnit hy)]
+    simp only [orderOf_one, Nat.sub_self, pow_zero, mul_one, map_prod]
+    simp only [hg, ← Complex.ofReal_sum, ← Complex.ofReal_prod, Complex.norm_real,
+      Real.norm_of_nonneg (sum_nonneg fun _ _ ↦ hg0 _),
+      Real.norm_of_nonneg (sum_nonneg fun _ _ ↦ prod_nonneg fun _ _ ↦ hg0 _),
+      Fintype.sum_prod_type, sum_const, card_univ, Fintype.card_fun, Fintype.card_coe,
+      Fintype.card_fin, nsmul_eq_mul]
+    rw [← mul_sum, sum_comm, mul_sum]
+    refine sum_le_sum fun x _ ↦ ?_
+    rw [← Fintype.sum_pow (fun s : S ↦ g (x + s)), sum_coe_sort S fun s ↦ g (x + s), two_mul,
+      pow_add, Nat.cast_pow]
+    have hz0 : 0 ≤ ∑ s ∈ S, g (x + s) := sum_nonneg fun _ _ ↦ hg0 _
+    gcongr
+    exact (sum_le_card_nsmul _ _ 1 fun _ _ ↦ hg1 _).trans_eq (by simp)
+  have hexp : ((∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ (2 * r) : ℝ) : ℂ) =
+      ∑ bc : (Fin r → S) × (Fin r → S),
+        ∑ x : F, χ ((∏ i, (x + bc.1 i)) * (∏ i, (x + bc.2 i)) ^ (orderOf χ - 1)) := by
+    rw [Complex.ofReal_sum]
+    simp_rw [norm_sum_apply_add_pow_eq hχ]
+    exact sum_comm
+  calc ∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ (2 * r)
+      = ‖((∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ (2 * r) : ℝ) : ℂ)‖ := by
+        rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+    _ ≤ _ := hexp ▸ norm_sum_le _ _
+
 /-- **Burgess's moment bound** for an arbitrary set of shifts. For a nontrivial complex character
 `χ` on a finite field `F` with `q` elements, a finite set `S ⊆ F` and `r ≥ 1`,
 `∑_x ‖∑_{s ∈ S} χ (x + s)‖ ^ (2r) ≤ (2r - 1)‼ |S|^r q + (2r - 1) |S|^(2r) √q`. -/
@@ -150,16 +196,9 @@ theorem sum_norm_sum_apply_add_pow_le (hχ : χ ≠ 1) (S : Finset F) {r : ℕ} 
   let T (bc : (Fin r → S) × (Fin r → S)) : ℂ :=
     ∑ x : F, χ ((∏ i, (x + bc.1 i)) * (∏ i, (x + bc.2 i)) ^ (orderOf χ - 1))
   let D := TauCeti.burgessDegenerateTuples S r (orderOf χ)
-  have hexp : ((∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ (2 * r) : ℝ) : ℂ) = ∑ bc, T bc := by
-    rw [Complex.ofReal_sum]
-    simp_rw [norm_sum_apply_add_pow_eq hχ]
-    exact sum_comm
-  have hle (y : F) : ‖χ y‖ ≤ 1 := by
-    obtain rfl | hy := eq_or_ne y 0
-    · simp
-    · exact (χ.norm_apply_unit (Units.mk0 y hy)).le
   have hD (bc) (_ : bc ∈ D) : ‖T bc‖ ≤ Nat.card F := (norm_sum_le _ _).trans <|
-    (sum_le_card_nsmul _ _ 1 fun _ _ ↦ hle _).trans_eq (by simp [Nat.card_eq_fintype_card])
+    (sum_le_card_nsmul _ _ 1 fun _ _ ↦ χ.norm_apply_le_one _).trans_eq
+      (by simp [Nat.card_eq_fintype_card])
   have hND (bc) (hbc : bc ∈ univ \ D) : ‖T bc‖ ≤ (2 * r - 1) * √(Nat.card F) := by
     have hocc (e : Fin r → S) (v : S) : occCount (fun i ↦ (e i : F)) v = occCount e v := by
       simp only [occCount_def, Subtype.val_inj]
@@ -171,11 +210,10 @@ theorem sum_norm_sum_apply_add_pow_le (hχ : χ ≠ 1) (S : Finset F) {r : ℕ} 
   have hcND : (#(univ \ D) : ℝ) ≤ #S ^ (2 * r) := by
     exact_mod_cast (card_le_univ _).trans_eq (by simp [pow_mul', sq])
   have hr' : (0 : ℝ) ≤ 2 * r - 1 := by linarith [(by exact_mod_cast hr : (1 : ℝ) ≤ r)]
-  calc ∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ (2 * r) = ‖∑ bc, T bc‖ := by
-        rw [← hexp, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-    _ ≤ ∑ bc ∈ D, ‖T bc‖ + ∑ bc ∈ univ \ D, ‖T bc‖ := by
+  calc ∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ (2 * r) ≤ ∑ bc, ‖T bc‖ :=
+        sum_norm_sum_apply_add_pow_le_sum_norm S r
+    _ = ∑ bc ∈ D, ‖T bc‖ + ∑ bc ∈ univ \ D, ‖T bc‖ := by
         rw [add_comm, sum_sdiff (subset_univ D)]
-        exact norm_sum_le _ _
     _ ≤ #D * Nat.card F + #(univ \ D) * ((2 * r - 1) * √(Nat.card F)) := by
         gcongr
         · exact (sum_le_card_nsmul _ _ _ hD).trans_eq (nsmul_eq_mul _ _)
@@ -183,6 +221,27 @@ theorem sum_norm_sum_apply_add_pow_le (hχ : χ ≠ 1) (S : Finset F) {r : ℕ} 
     _ ≤ (2 * r - 1)‼ * #S ^ r * Nat.card F + #S ^ (2 * r) * ((2 * r - 1) * √(Nat.card F)) := by
         gcongr
     _ = _ := by ring
+
+/-- **The second moment of shifted character sums.** For a nontrivial complex character `χ` on a
+finite field with `q` elements and a finite set `S` of shifts,
+`∑_x ‖∑_{s ∈ S} χ (x + s)‖² = |S| q - |S|²`. -/
+theorem sum_norm_sum_apply_add_sq (hχ : χ ≠ 1) (S : Finset F) :
+    ∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ 2 = #S * Nat.card F - (#S : ℝ) ^ 2 := by
+  classical
+  apply Complex.ofReal_injective
+  have hx (x : F) : ((‖∑ s ∈ S, χ (x + s)‖ ^ 2 : ℝ) : ℂ) =
+      ∑ s ∈ S, ∑ t ∈ S, χ (x + s) * χ⁻¹ (x + t) := by
+    rw [Complex.ofReal_pow, ← Complex.mul_conj', ← Complex.star_def, star_sum, sum_mul_sum]
+    simp [star_apply']
+  have hite (s t : F) : (if s = t then (Fintype.card F : ℂ) - 1 else -1) =
+      (if s = t then (Nat.card F : ℂ) else 0) - 1 := by
+    split_ifs <;> simp [Nat.card_eq_fintype_card]
+  rw [Complex.ofReal_sum]
+  simp_rw [hx]
+  rw [sum_comm]
+  simp_rw [sum_comm (s := univ), sum_apply_add_mul_inv_apply_add hχ, hite, sum_sub_distrib,
+    sum_ite_eq, sum_const]
+  simp [sq]
 
 end Field
 
@@ -198,28 +257,20 @@ nonprincipal character `χ` modulo a prime `p`, every integer `r ≥ 1` and ever
 theorem burgess_moment_bound (hχ : χ ≠ 1) {r : ℕ} (hr : 1 ≤ r) {B : ℝ} (hB : 0 ≤ B) :
     ∑ x : ZMod p, ‖∑ b ∈ Icc 1 ⌊B⌋₊, χ (x + b)‖ ^ (2 * r) ≤
       (2 * r - 1)‼ * B ^ r * p + (2 * r - 1) * B ^ (2 * r) * √p := by
-  -- complete periods of `χ` sum to zero, so only `⌊B⌋₊ % p < p` distinct shifts remain
-  have hN : ⌊B⌋₊ % p < p := Nat.mod_lt _ (Fact.out : p.Prime).pos
-  have hinj : Set.InjOn (fun k : ℕ ↦ ((k + 1 : ℕ) : ZMod p)) (range (⌊B⌋₊ % p)) :=
-    fun m hm n hn h ↦ by
-      simp only [coe_range, Set.mem_Iio] at hm hn
-      have h' := congrArg ZMod.val h
-      rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at h'
-      omega
-  have hsum (x : ZMod p) : ∑ b ∈ Icc 1 ⌊B⌋₊, χ (x + b) =
-      ∑ s ∈ (range (⌊B⌋₊ % p)).image fun k : ℕ ↦ ((k + 1 : ℕ) : ZMod p), χ (x + s) := by
-    have h (n : ℕ) :
-        χ.intervalSum (x.val : ℤ) n = ∑ k ∈ range n, χ (x + ((k + 1 : ℕ) : ZMod p)) := by
-      simp [intervalSum_eq_sum_range, add_assoc, add_comm (1 : ZMod p)]
-    rw [sum_image hinj, ← h, intervalSum_mod_level hχ, h, ← Ico_add_one_right_eq_Icc,
-      sum_Ico_eq_sum_range]
-    simp [add_comm 1]
-  simp_rw [hsum]
+  -- complete periods of `χ` sum to zero, so only `⌊B⌋₊ % p` distinct shifts remain
+  set S := (range (⌊B⌋₊ % p)).image fun k : ℕ ↦ (k : ZMod p)
+  have hsum (x : ZMod p) : ∑ b ∈ Icc 1 ⌊B⌋₊, χ (x + b) = ∑ s ∈ S, χ (x + 1 + s) := by
+    rw [← sum_range_apply_add_eq_sum_image hχ, ← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range]
+    simp [add_assoc, add_comm (1 : ZMod p)]
+  -- the shift `x ↦ x + 1` permutes the outer sum
+  have hshift : ∑ x : ZMod p, ‖∑ s ∈ S, χ (x + 1 + s)‖ ^ (2 * r) =
+      ∑ x : ZMod p, ‖∑ s ∈ S, χ (x + s)‖ ^ (2 * r) :=
+    Equiv.sum_comp (Equiv.addRight (1 : ZMod p)) fun y ↦ ‖∑ s ∈ S, χ (y + s)‖ ^ (2 * r)
+  simp_rw [hsum, hshift]
   refine (MulChar.sum_norm_sum_apply_add_pow_le hχ _ hr).trans ?_
   rw [Nat.card_zmod]
-  have hS : (#((range (⌊B⌋₊ % p)).image fun k : ℕ ↦ ((k + 1 : ℕ) : ZMod p)) : ℝ) ≤ B := by
-    rw [card_image_of_injOn hinj, card_range]
-    exact (Nat.cast_le.2 (Nat.mod_le _ _)).trans (Nat.floor_le hB)
+  have hS : (#S : ℝ) ≤ B := (Nat.cast_le.2 (card_image_le.trans
+    ((card_range _).le.trans (Nat.mod_le _ _)))).trans (Nat.floor_le hB)
   have hr' : (0 : ℝ) ≤ 2 * r - 1 := by linarith [(by exact_mod_cast hr : (1 : ℝ) ≤ r)]
   gcongr
 

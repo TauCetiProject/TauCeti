@@ -123,6 +123,30 @@ theorem fourier_shiftCorrelation_haarStep (ξ : ℝ) :
           ring
     _ = _ := by rw [hphase]; simp
 
+/-- The multiplier given by the Fourier transform of the even Haar correlation at
+frequency `r * ξ` acts by convolution with the correlation dilated by `r`. -/
+theorem fourierInv_smul_fourier_shiftCorrelation_haarStep
+    {g : ℝ → F} (hg : Integrable g) {r : ℝ} (hr : 0 < r) :
+    𝓕⁻ (fun ξ ↦ 𝓕 (fun t ↦ (shiftCorrelation (E := ℝ) haarStep t : ℂ)) (r * ξ) • g ξ) =
+      (fun t ↦ r⁻¹ * shiftCorrelation haarStep (t / r)) ⋆ 𝓕⁻ g := by
+  let k := fun t ↦ (shiftCorrelation (E := ℝ) haarStep t : ℂ)
+  have hk : Integrable k := (integrable_shiftCorrelation integrable_haarStep).ofReal
+  funext x
+  simpa only [k, convolution_lsmul, Module.finrank_self, pow_one, smul_eq_mul, div_eq_inv_mul,
+    Complex.real_smul, ← Complex.ofReal_mul, Complex.coe_smul] using
+    congrFun (hk.fourierInv_smul_fourier_comp_smul_eq_convolution hg hr) x
+
+/-- The Fourier transform of the even Haar correlation is unchanged by taking the absolute
+value of the frequency. -/
+@[simp]
+theorem fourier_shiftCorrelation_haarStep_abs (ξ : ℝ) :
+    𝓕 (fun t ↦ ((shiftCorrelation (E := ℝ) haarStep t : ℝ) : ℂ)) |ξ| =
+      𝓕 (fun t ↦ ((shiftCorrelation (E := ℝ) haarStep t : ℝ) : ℂ)) ξ := by
+  rcases le_or_gt 0 ξ with hξ | hξ
+  · rw [abs_of_nonneg hξ]
+  · simp only [abs_of_neg hξ, fourier_shiftCorrelation_haarStep, mul_neg, neg_div,
+      Real.sin_neg, Real.sinc_neg, neg_sq]
+
 /-- The Fourier transform of the even Haar correlation is bounded below by `4 / π²`
 on the reference band `[1/2, 1]`. In particular it has no zeros there. -/
 theorem le_norm_fourier_shiftCorrelation_haarStep {ξ : ℝ} (hξ : ξ ∈ Icc (1 / 2) 1) :

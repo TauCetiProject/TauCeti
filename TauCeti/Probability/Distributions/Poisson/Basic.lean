@@ -87,6 +87,21 @@ theorem poissonMeasure_singleton_ne_zero_iff (r : ℝ≥0) (n : ℕ) :
     · intro _
       positivity
 
+/-- A Poisson law is a point mass at `n` exactly when the rate is zero and `n = 0`. -/
+theorem poissonMeasure_singleton_eq_one_iff {r : ℝ≥0} {n : ℕ} :
+    Po(r) {n} = 1 ↔ r = 0 ∧ n = 0 := by
+  refine ⟨fun h => ?_, fun ⟨hr, hn⟩ => hn ▸ poissonMeasure_singleton_zero_eq_one_iff.2 hr⟩
+  obtain rfl : n = 0 := by
+    by_contra hn
+    have h0 : Po(r) {0} = 0 := measure_mono_null (Set.singleton_subset_iff.2 (Ne.symm hn))
+      ((prob_compl_eq_zero_iff (measurableSet_singleton n)).2 h)
+    exact (poissonMeasure_singleton_ne_zero_iff r 0).2 (Or.inr rfl) h0
+  exact ⟨poissonMeasure_singleton_zero_eq_one_iff.1 h, rfl⟩
+
+/-- A Poisson law is never the point mass at a nonzero count: it charges `0`. -/
+theorem poissonMeasure_singleton_ne_one (r : ℝ≥0) {n : ℕ} (hn : n ≠ 0) : Po(r) {n} ≠ 1 :=
+  fun h => hn (poissonMeasure_singleton_eq_one_iff.1 h).2
+
 /-- The probability-generating series of a Poisson law: weighted by the Poisson masses, the powers
 `z ^ k` sum to `exp ((z - 1) * r)`. -/
 theorem hasSum_pow_poissonMeasure (r : ℝ≥0) (z : ℝ) :
@@ -129,6 +144,38 @@ theorem tsum_coe_expNeg_mul_pow_div_factorial (r c : ℝ≥0) :
 
 end ENNReal
 
+namespace MeasureTheory.Measure
+
+open Set ENNReal in
+/-- For a finite measure `Λ` and `f ≥ 0`, the Poisson series
+`∑ₙ e^{-Λ(S)} / n! (∫ e^{-f} dΛ)ⁿ` is `e^{-∫ (1 - e^{-f}) dΛ}`. -/
+theorem tsum_expNeg_mul_lintegral_expNeg_pow {S : Type*} [MeasurableSpace S]
+    (Λ : Measure S) [IsFiniteMeasure Λ]
+    {f : S → ℝ≥0∞} (hf : Measurable f) :
+    ∑' n : ℕ, (ENNReal.expNeg (Λ univ) : ℝ≥0∞) / n.factorial *
+        (∫⁻ s, (ENNReal.expNeg (f s) : ℝ≥0∞) ∂Λ) ^ n =
+      ENNReal.expNeg (∫⁻ s, 1 - (ENNReal.expNeg (f s) : ℝ≥0∞) ∂Λ) := by
+  have hle (s : S) : (ENNReal.expNeg (f s) : ℝ≥0∞) ≤ 1 := by
+    exact_mod_cast ENNReal.expNeg_le_one (f s)
+  -- The total mass splits as `∫ (1 - e^{-f}) dΛ + ∫ e^{-f} dΛ`.
+  have hsplit : ∫⁻ s, 1 - (ENNReal.expNeg (f s) : ℝ≥0∞) ∂Λ +
+      ∫⁻ s, (ENNReal.expNeg (f s) : ℝ≥0∞) ∂Λ = Λ univ := by
+    rw [← lintegral_add_right _ (by fun_prop), ← lintegral_one]
+    exact lintegral_congr fun s ↦ tsub_add_cancel_of_le (hle s)
+  have hb : ∫⁻ s, (ENNReal.expNeg (f s) : ℝ≥0∞) ∂Λ ≠ ∞ :=
+    ne_top_of_le_ne_top (measure_ne_top Λ univ) (hsplit ▸ le_add_self)
+  rw [← hsplit]
+  lift ∫⁻ s, (ENNReal.expNeg (f s) : ℝ≥0∞) ∂Λ to NNReal using hb with b
+  have hone : ∑' n : ℕ, (ENNReal.expNeg b : ℝ≥0∞) * (b : ℝ≥0∞) ^ n / n.factorial = 1 := by
+    simpa using ENNReal.tsum_coe_expNeg_mul_pow_div_factorial b 1
+  rw [ENNReal.expNeg_add, ENNReal.coe_mul]
+  calc _ = ∑' n : ℕ, (ENNReal.expNeg (∫⁻ s, 1 - (ENNReal.expNeg (f s) : ℝ≥0∞) ∂Λ) : ℝ≥0∞) *
+        ((ENNReal.expNeg b : ℝ≥0∞) * (b : ℝ≥0∞) ^ n / n.factorial) :=
+      tsum_congr fun n ↦ by simp only [div_eq_mul_inv]; ring
+    _ = _ := by rw [ENNReal.tsum_mul_left, hone, mul_one]
+
+end MeasureTheory.Measure
+
 namespace TauCeti.Probability
 
 /-- The factorial moments of a Poisson law as a weighted series: weighted by the Poisson masses,
@@ -142,6 +189,29 @@ theorem hasSum_descFactorial_poissonMeasure (r : ℝ≥0) (n : ℕ) :
     simp only [div_eq_mul_inv]
     ring
   · rw [mul_left_comm, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
+
+/-- The first moment of a Poisson law about `c`: `∑ j, (j - c) Po(r){j} = r - c`. -/
+theorem hasSum_sub_mul_poissonMeasure_real (r : ℝ≥0) (c : ℝ) :
+    HasSum (fun j : ℕ ↦ ((j : ℝ) - c) * Po(r).real {j}) (r - c) := by
+  have h₀ := hasSum_one_poissonMeasure r
+  have h₁ := hasSum_descFactorial_poissonMeasure r 1
+  convert h₁.sub (h₀.mul_left c) using 1
+  · funext j
+    rw [poissonMeasure_real_singleton, Nat.descFactorial_one]
+    ring
+  · ring
+
+/-- The second moment of a Poisson law about `c`: `∑ j, (j - c)² Po(r){j} = r + (r - c)²`. -/
+theorem hasSum_sub_sq_mul_poissonMeasure_real (r : ℝ≥0) (c : ℝ) :
+    HasSum (fun j : ℕ ↦ ((j : ℝ) - c) ^ 2 * Po(r).real {j}) (r + (r - c) ^ 2) := by
+  have h₀ := hasSum_one_poissonMeasure r
+  have h₁ := hasSum_descFactorial_poissonMeasure r 1
+  have h₂ := hasSum_descFactorial_poissonMeasure r 2
+  convert (h₂.add (h₁.mul_left (1 - 2 * c))).add (h₀.mul_left (c ^ 2)) using 1
+  · funext j
+    rw [poissonMeasure_real_singleton, Nat.descFactorial_one, Nat.cast_descFactorial_two]
+    ring
+  · ring
 
 /-- The lower integral of a nonnegative observable against a Poisson law is the weighted sum of its
 values, whenever that sum converges. -/
@@ -281,6 +351,18 @@ theorem integrable_natCast_rpow_poissonMeasure (r : ℝ≥0) (p : ℝ) :
       (MeasurableEmbedding.natCast (α := ℝ)).integrable_map_iff.1 h
   · exact MeasureTheory.integrable_natCast_rpow_of_nonpos hp
 
+/-- The native Poisson count is integrable. -/
+@[simp]
+theorem integrable_natCast_poissonMeasure (r : ℝ≥0) :
+    Integrable (fun n : ℕ ↦ (n : ℝ)) (poissonMeasure r) := by
+  simpa using integrable_natCast_rpow_poissonMeasure r 1
+
+/-- Every natural power of the native Poisson count is integrable. -/
+@[simp]
+theorem integrable_natCast_pow_poissonMeasure (r : ℝ≥0) (m : ℕ) :
+    Integrable (fun n : ℕ ↦ (n : ℝ) ^ m) (poissonMeasure r) := by
+  simpa using integrable_natCast_rpow_poissonMeasure r m
+
 /-- Every real power of the identity is integrable under the real-valued Poisson law, using Lean's
 totalized `Real.rpow` at zero. -/
 @[simp]
@@ -340,6 +422,12 @@ theorem integral_neg_one_pow_poissonMeasure {N : Ω → ℕ} (hN : HasLaw N (poi
     ∫ ω, (-1 : ℝ) ^ N ω ∂P = Real.exp (-(2 * r)) := by
   rw [← pgf_def, hN.pgf_poissonMeasure]
   exact congrArg Real.exp (by ring)
+
+/-- The mean of a Poisson random variable with values in `ℕ` is its rate. -/
+theorem integral_natCast_poissonMeasure {N : Ω → ℕ} (hN : HasLaw N (poissonMeasure r) P) :
+    ∫ ω, (N ω : ℝ) ∂P = r :=
+  (hN.integral_comp (f := fun n : ℕ ↦ (n : ℝ)) .of_discrete).trans
+    (TauCeti.Probability.integral_natCast_poissonMeasure r)
 
 /-- Every real exponential moment of a Poisson random variable is integrable. -/
 theorem integrable_exp_mul_map_cast_poissonMeasure

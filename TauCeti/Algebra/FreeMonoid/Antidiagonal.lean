@@ -18,6 +18,14 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 A word of length `n` has `n + 1` factorizations into a prefix and a suffix, including the
 empty prefix and empty suffix. This gives `FreeMonoid` a `Finset.HasMulAntidiagonal`
 instance, allowing concatenation convolution to be expressed by finite sums.
+
+## References
+
+* The statement of `FreeMonoid.sum_mulAntidiagonal_of_mul` is that of
+  `EnumerativeCombinatorics.NCPowerSeries.sum_splits_of_mul` in
+  `EnumerativeCombinatorics/NoncommutativeSeries/Recognizable.lean` of
+  AxiomMath/EnumerativeCombinatorics (Apache-2.0, by Colin Defant), commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`.
 -/
 
 public section
@@ -67,5 +75,15 @@ theorem sum_mulAntidiagonal {M : Type*} [AddCommMonoid M]
   have hi := Finset.mem_range.mp hi
   have hj := Finset.mem_range.mp hj
   omega
+
+/-- A sum over the factorizations of a word `i w` with first letter `i` is the term with empty
+prefix plus the sum, over the factorizations `(u, v)` of `w`, of the terms at `(i u, v)`. -/
+theorem sum_mulAntidiagonal_of_mul {M : Type*} [AddCommMonoid M] (i : ι)
+    (w : FreeMonoid ι) (f : FreeMonoid ι × FreeMonoid ι → M) :
+    ∑ p ∈ Finset.mulAntidiagonal (of i * w), f p =
+      f (1, of i * w) + ∑ p ∈ Finset.mulAntidiagonal w, f (of i * p.1, p.2) := by
+  rw [sum_mulAntidiagonal, sum_mulAntidiagonal, toList_of_mul, List.length_cons,
+    Finset.sum_range_succ', add_comm]
+  simp
 
 end FreeMonoid

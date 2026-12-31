@@ -36,13 +36,18 @@ below on that set (`Set.Finite.bddBelow_image_of_setOf_lt`); the dual statement 
 (`Set.Finite.setOf_and_add_lt`).
 
 Finitely many upward-closed predicates on a nonempty directed preorder, each holding somewhere,
-hold together at one point (`Set.Finite.exists_forall_of_forall_exists`).
+hold together at one point (`Set.Finite.exists_forall_of_forall_exists`). A function with values in
+the image under a monotone map of a finite set of such a preorder is bounded above by one value of
+that map (`Set.Finite.exists_forall_le_of_forall_mem_image`).
 
 If two families agree with a third one at all but finitely many indices, then they agree with each
 other at all but finitely many indices (`Set.Finite.setOf_ne_trans`).
 
 A set of integers is finite if its pullback to each residue class modulo a nonzero integer is
 finite (`Set.Finite.of_finite_residue_classes`).
+
+On a finite nonempty set, an integer function is, up to a unique constant, a unique `ℕ`-valued
+function vanishing off the set and somewhere on it (`Set.Finite.existsUnique_eq_natCast_add_const`).
 
 A finite, nonempty strict superlevel set gives an attained maximum with finitely many maximizers
 and a gap to the remaining values (`Set.exists_isGreatest_image_and_gap_of_finite_superlevel`).
@@ -133,11 +138,33 @@ theorem exists_forall_of_forall_exists [Preorder β] [IsDirectedOrder β] [Nonem
   obtain ⟨b, hb⟩ := (hs.image f).bddAbove
   exact ⟨b, fun i hi ↦ hp i hi (hb (mem_image_of_mem f hi)) (hf i hi)⟩
 
+/-- If all the values of `f` lie in the image under a monotone map `g` of a finite set of a nonempty
+directed preorder, then one value of `g` bounds `f` from above. For instance, a function to
+`WithTop β` with values in a finite set of elements of `β` is bounded by an element of `β`. -/
+theorem exists_forall_le_of_forall_mem_image {ι : Sort*} [Preorder β] [IsDirectedOrder β]
+    [Nonempty β] {t : Set β} (ht : t.Finite) [Preorder γ] {g : β → γ} (hg : Monotone g)
+    {f : ι → γ} (h : ∀ x, f x ∈ g '' t) : ∃ b, ∀ x, f x ≤ g b := by
+  obtain ⟨b, hb⟩ := ht.bddAbove
+  refine ⟨b, fun x ↦ ?_⟩
+  obtain ⟨y, hy, hyx⟩ := h x
+  exact hyx ▸ hg (hb hy)
+
 /-- If the families `f` and `u` agree at all but finitely many indices, and so do `u` and `v`, then
 so do `f` and `v`. -/
 theorem setOf_ne_trans {δ : α → Type*} {f u v : ∀ i, δ i} (h : {i | f i ≠ u i}.Finite)
     (h' : {i | u i ≠ v i}.Finite) : {i | f i ≠ v i}.Finite :=
   (h.union h').subset fun _ hi ↦ not_and_or.1 fun hn ↦ hi (hn.1.trans hn.2)
+
+/-- Updating a dependent function at one index preserves agreement with another
+function outside a finite set. -/
+theorem setOf_update_ne [DecidableEq α] {δ : α → Type*} {f w : ∀ i, δ i}
+    (hf : {i | f i ≠ w i}.Finite) (j : α) (x : δ j) :
+    {i | Function.update f j x i ≠ w i}.Finite := by
+  refine (hf.insert j).subset fun i hi ↦ ?_
+  by_cases e : i = j
+  · exact mem_insert_iff.mpr (Or.inl e)
+  · apply mem_insert_of_mem
+    simpa only [mem_ofPred_eq, Function.update_of_ne e] using hi
 
 /-- A set of integers is finite if its pullback along each residue-class parametrization
 `q ↦ r + N * q` modulo a nonzero integer `N` is finite. -/
@@ -150,6 +177,30 @@ theorem of_finite_residue_classes {N : ℤ} (hN : N ≠ 0) {s : Set ℤ}
     Finset.mem_Ico.mpr ⟨Int.emod_nonneg _ hN, Int.emod_lt _ hN⟩
   refine Set.mem_iUnion.mpr ⟨⟨_, hr⟩, m / N, ?_, Int.emod_add_mul_ediv m N⟩
   simpa only [Set.mem_ofPred_eq, Int.emod_add_mul_ediv] using hm
+
+/-- **Normalized representatives of integer functions modulo constants.** On a finite nonempty set
+`s`, every integer function `u` differs on `s` by a unique constant from a unique function
+`v : α → ℕ` that vanishes off `s` and at some point of `s`; the constant is the minimum of `u` on
+`s`. -/
+theorem existsUnique_eq_natCast_add_const (hs : s.Finite) (hne : s.Nonempty) (u : α → ℤ) :
+    ∃! v : α → ℕ, (∀ e ∉ s, v e = 0) ∧ (∃ e ∈ s, v e = 0) ∧ ∃ c : ℤ, ∀ e ∈ s, u e = v e + c := by
+  classical
+  obtain ⟨m, hm, hmin⟩ := Set.exists_min_image s u hs hne
+  refine ⟨fun e ↦ if e ∈ s then (u e - u m).toNat else 0,
+    ⟨fun e he ↦ by simp [he], ⟨m, hm, by simp [hm]⟩, ⟨u m, fun e he ↦ ?_⟩⟩, ?_⟩
+  · simp only [he, ite_true]
+    have := hmin e he
+    omega
+  · rintro v ⟨hv0, ⟨e₀, he₀, hve₀⟩, c, hc⟩
+    -- The constant `c` is the minimum `u m` of `u` on `s`.
+    have hcm : c = u m := le_antisymm (by have := hc m hm; omega)
+      (by have := hc e₀ he₀; have := hmin e₀ he₀; omega)
+    funext e
+    by_cases he : e ∈ s
+    · have := hc e he
+      simp only [he, ite_true]
+      omega
+    · simp [he, hv0 e he]
 
 end Set.Finite
 

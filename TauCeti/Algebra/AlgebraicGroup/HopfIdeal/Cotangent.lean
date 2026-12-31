@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
+import Mathlib.LinearAlgebra.TensorProduct.Projective
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Dimension
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Augmentation
 
@@ -42,12 +43,17 @@ Dualizing recovers the injective differential constructed in
   closed-subgroup differential is onto exactly when its conormal space vanishes.
 * `TauCeti.HopfIdeal.conormalSubspace_eq_bot_iff_toIdeal_le_sq_augmentationIdeal`: conormal
   vanishing means that the defining ideal has no linear term at the identity.
-* `TauCeti.HopfIdeal.finrank_quotientLie_add_finrank_conormal`: the resulting dimension formula.
-* `TauCeti.HopfIdeal.finrank_quotientLie_le`: the resulting closed-subgroup dimension bound.
-* `TauCeti.HopfIdeal.exists_maximal_finrank_quotientLie`: every nonempty family of closed
-  subgroups contains one of maximal Lie dimension.
-* `TauCeti.HopfIdeal.finrank_quotientLie_antitone`: inclusion of closed subgroups cannot increase
-  Lie dimension.
+* `TauCeti.HopfIdeal.instFiniteLieSubalgebra`, `TauCeti.HopfIdeal.instProjectiveLieSubalgebra`: if
+  the cotangent space of the closed subgroup is finite projective, so is its Lie algebra.
+* `TauCeti.HopfIdeal.finrank_quotientLie_add_finrank_conormal`: the resulting dimension formula,
+  if the ambient cotangent space is finite-dimensional.
+* `TauCeti.HopfIdeal.finrank_quotientLie_le`: under the same hypothesis, the resulting
+  closed-subgroup dimension bound.
+* `TauCeti.HopfIdeal.exists_maximal_finrank_quotientLie`: if the ambient cotangent space is
+  finite-dimensional, every nonempty family of closed subgroups contains one of maximal Lie
+  dimension.
+* `TauCeti.HopfIdeal.finrank_quotientLie_antitone`: if the ambient cotangent space is
+  finite-dimensional, inclusion of closed subgroups cannot increase Lie dimension.
 
 ## References
 
@@ -199,6 +205,28 @@ theorem conormalSubspace_eq_bot_iff_toIdeal_le_sq_augmentationIdeal
       Ideal.toCotangent_eq_zero]
     exact hsquare hx
 
+section LieSubalgebra
+
+variable {B : Type w} [CommRing B] [Algebra k B] (I : HopfIdeal k H)
+  [Module.Finite k (Bialgebra.CotangentSpace k (H ⧸ I.toIdeal))]
+  [Module.Projective k (Bialgebra.CotangentSpace k (H ⧸ I.toIdeal))]
+
+/-- The Lie algebra of a closed subgroup is a finite module if the cotangent space of the subgroup
+at the identity is finite projective. -/
+instance instFiniteLieSubalgebra : Module.Finite B (I.lieSubalgebra (B := B)) :=
+  Module.Finite.equiv <|
+    (Derivation.tangentScalarExtensionEquiv (R := k) (A := H ⧸ I.toIdeal) (B := B)).trans
+      (I.quotientLieEquiv (B := B)).toLinearEquiv
+
+/-- The Lie algebra of a closed subgroup is a projective module if the cotangent space of the
+subgroup at the identity is finite projective. -/
+instance instProjectiveLieSubalgebra : Module.Projective B (I.lieSubalgebra (B := B)) :=
+  Module.Projective.of_equiv <|
+    (Derivation.tangentScalarExtensionEquiv (R := k) (A := H ⧸ I.toIdeal) (B := B)).trans
+      (I.quotientLieEquiv (B := B)).toLinearEquiv
+
+end LieSubalgebra
+
 end Ring
 
 section Field
@@ -282,7 +310,8 @@ theorem finrank_quotientLie_le (I : HopfIdeal k H)
   have h := finrank_quotientLie_add_finrank_conormal I
   omega
 
-/-- Every nonempty family of closed affine subgroups contains one of maximal Lie dimension.
+/-- If the ambient cotangent space is finite-dimensional, every nonempty family of closed affine
+subgroups contains one of maximal Lie dimension.
 
 The family is specified by a predicate on its defining Hopf ideals. Its attained dimensions lie
 in the finite interval from zero to the Lie dimension of the ambient group, so a maximum exists
@@ -320,8 +349,9 @@ theorem exists_maximal_finrank_quotientLie
     ⟨J, hJ, rfl⟩
   simpa only [id_eq, hIn] using hnmax _ hJmem
 
-/-- Lie dimension is antitone in the defining Hopf ideal: if `I ≤ J`, then the closed subgroup
-cut out by `J` is contained in the one cut out by `I`, so its Lie dimension is no larger. -/
+/-- If the ambient cotangent space is finite-dimensional, Lie dimension is antitone in the defining
+Hopf ideal: if `I ≤ J`, then the closed subgroup cut out by `J` is contained in the one cut out by
+`I`, so its Lie dimension is no larger. -/
 theorem finrank_quotientLie_antitone
     [FiniteDimensional k (Bialgebra.CotangentSpace k H)] :
     Antitone fun I : HopfIdeal k H ↦

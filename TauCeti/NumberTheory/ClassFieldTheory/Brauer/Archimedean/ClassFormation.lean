@@ -9,7 +9,8 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Formation
 public import TauCeti.NumberTheory.ClassFieldTheory.Brauer.InfinitePlace
 public import TauCeti.NumberTheory.ClassFieldTheory.Formation.TrivialLayer
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
-public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Congr
+
+import TauCeti.FieldTheory.RealClosure.ArtinSchreier
 
 /-!
 # Class formations at archimedean places
@@ -41,6 +42,8 @@ invariants, rather than merely providing abstract class formations on the same c
   archimedean Brauer invariant after inflation.
 * `TauCeti.ClassFieldTheory.infiniteClassFormationOfIsComplex_artinMap`: every finite-layer Artin
   map at a complex place is zero.
+* `TauCeti.ClassFieldTheory.natCard_eq_two_or_subsingleton_absoluteGaloisGroup`: the absolute
+  Galois group of an infinite completion has order two or is trivial.
 * `TauCeti.ClassFieldTheory.finite_absoluteGaloisGroup`: the absolute Galois group of every
   infinite completion is finite.
 * `TauCeti.ClassFieldTheory.subsingleton_fieldAbsoluteGaloisGroup_of_isComplex`,
@@ -68,17 +71,10 @@ namespace NumberField.InfinitePlace
 
 variable {K : Type*} [Field K]
 
-private noncomputable def absoluteGaloisGroupEquivReal (w : InfinitePlace K) (hw : w.IsReal) :
-    AbsoluteGaloisGroup w.Completion ≃* (ℂ ≃ₐ[ℝ] ℂ) := by
-  letI : IsAlgClosure ℝ ℂ := ⟨inferInstance, inferInstance⟩
-  exact ((Completion.ringEquivRealOfIsReal hw).absoluteGaloisGroupCongr.symm.trans
-    (IsSepClosure.galEquivAbsoluteGaloisGroup ℝ ℂ).symm).toMulEquiv
-
 /-- The absolute Galois group of a real infinite completion has order two. -/
 theorem natCard_absoluteGaloisGroup_of_isReal (w : InfinitePlace K) (hw : w.IsReal) :
-    Nat.card (AbsoluteGaloisGroup w.Completion) = 2 := by
-  rw [Nat.card_congr (absoluteGaloisGroupEquivReal w hw).toEquiv,
-    IsGalois.card_aut_eq_finrank, Complex.finrank_real_complex]
+    Nat.card (AbsoluteGaloisGroup w.Completion) = 2 :=
+  (Completion.ringEquivRealOfIsReal hw).natCard_absoluteGaloisGroup_of_ringEquiv_real
 
 end NumberField.InfinitePlace
 
@@ -91,7 +87,14 @@ variable {K : Type*} [Field K]
 /-- The absolute Galois group of a complex infinite completion is trivial. -/
 theorem subsingleton_absoluteGaloisGroup_of_isComplex (w : InfinitePlace K) (hw : w.IsComplex) :
     Subsingleton (AbsoluteGaloisGroup w.Completion) :=
-  (Completion.ringEquivComplexOfIsComplex hw).absoluteGaloisGroupCongr.symm.toEquiv.subsingleton
+  (Completion.ringEquivComplexOfIsComplex hw).subsingleton_absoluteGaloisGroup_of_ringEquiv_complex
+
+/-- The absolute Galois group of an infinite completion has order two or is trivial. -/
+theorem natCard_eq_two_or_subsingleton_absoluteGaloisGroup (w : InfinitePlace K) :
+    Nat.card (AbsoluteGaloisGroup w.Completion) = 2 ∨
+      Subsingleton (AbsoluteGaloisGroup w.Completion) :=
+  w.isReal_or_isComplex.imp (natCard_absoluteGaloisGroup_of_isReal w)
+    (subsingleton_absoluteGaloisGroup_of_isComplex w)
 
 /-- Every subgroup of the absolute Galois group of an infinite completion is either trivial
 or the whole group. -/
@@ -531,58 +534,18 @@ theorem mem_range_algebraMap_of_fieldAbsoluteGaloisGroup_apply_eq
       hτ hσ]
 
 /-- At an infinite place a nontrivial automorphism of `AlgebraicClosure K_w` inverts every root of
-unity: at a real place, writing `z = a + b i` with `a, b ∈ K_w`, the product `z σ(z) = a² + b²` is a
-nonnegative root of unity in `K_w ≅ ℝ`, hence `1`; at a complex place there is no nontrivial
-automorphism. -/
+unity. See `TauCeti.RealClosure.apply_eq_inv_of_pow_eq_one` for automorphisms of finite order of an
+arbitrary algebraically closed field. -/
 theorem fieldAbsoluteGaloisGroup_apply_eq_inv
     {σ : Gal(AlgebraicClosure w.Completion/w.Completion)} (hσ : σ ≠ 1) {m : ℕ} (hm : m ≠ 0)
     {z : AlgebraicClosure w.Completion} (hz : z ^ m = 1) : σ z = z⁻¹ := by
-  rcases w.isReal_or_isComplex with hw | hw
-  swap
-  · have := subsingleton_fieldAbsoluteGaloisGroup_of_isComplex w hw
-    exact (hσ (Subsingleton.elim (α := Field.absoluteGaloisGroup w.Completion) σ 1)).elim
-  let ι := algebraMap w.Completion (AlgebraicClosure w.Completion)
-  have := (Completion.extensionEmbedding w).charZero
+  -- the absolute Galois group is finite
+  have : Finite (Field.absoluteGaloisGroup w.Completion) :=
+    .of_equiv _ (absoluteGaloisGroupRestrictEquiv w.Completion).symm.toEquiv
   -- `Field.absoluteGaloisGroup w.Completion` is by definition
-  -- `Gal(AlgebraicClosure w.Completion/w.Completion)`, so the latter has order two.
-  have hcard : Nat.card Gal(AlgebraicClosure w.Completion/w.Completion) = 2 :=
-    natCard_fieldAbsoluteGaloisGroup_of_isReal w hw
-  have hσσ (y : AlgebraicClosure w.Completion) : σ (σ y) = y := by
-    rw [← AlgEquiv.mul_apply, ← sq, ← hcard, pow_card_eq_one', AlgEquiv.one_apply]
-  -- `K_w ≅ ℝ` has no square root of `-1`, but its algebraic closure has one, `i`, with `σ i = -i`.
-  have hnsq (c : w.Completion) : c ^ 2 ≠ -1 := fun hc ↦ by
-    have h := congrArg (Completion.extensionEmbeddingOfIsReal hw) hc
-    rw [map_pow, map_neg, map_one] at h
-    nlinarith [sq_nonneg (Completion.extensionEmbeddingOfIsReal hw c)]
-  obtain ⟨i, hi⟩ := IsAlgClosed.exists_pow_nat_eq (-1 : AlgebraicClosure w.Completion) two_pos
-  have hσi : σ i = -i := by
-    have h2 : σ i ^ 2 = i ^ 2 := by rw [← map_pow, hi, map_neg, map_one]
-    refine (sq_eq_sq_iff_eq_or_eq_neg.mp h2).resolve_left fun h ↦ ?_
-    obtain ⟨c, hc⟩ := mem_range_algebraMap_of_fieldAbsoluteGaloisGroup_apply_eq w hσ h
-    exact hnsq c (ι.injective (by rw [map_pow, hc, hi, map_neg, map_one]))
-  have _ : i ≠ 0 := by
-    rintro rfl
-    norm_num at hi
-  -- The real and imaginary parts of `z` are fixed by `σ`, so they lie in `K_w`.
-  obtain ⟨a, ha⟩ := mem_range_algebraMap_of_fieldAbsoluteGaloisGroup_apply_eq w hσ
-    (y := (z + σ z) / 2) (by
-    rw [map_div₀, map_add, hσσ, map_ofNat, add_comm])
-  obtain ⟨b, hb⟩ := mem_range_algebraMap_of_fieldAbsoluteGaloisGroup_apply_eq w hσ
-    (y := (z - σ z) / (2 * i)) (by
-    rw [map_div₀, map_sub, map_mul, hσσ, map_ofNat, hσi, mul_neg, div_neg, ← neg_div, neg_sub])
-  have hzz : z * σ z = ι (a ^ 2 + b ^ 2) := by
-    rw [map_add, map_pow, map_pow, ha, hb, div_pow, div_pow, mul_pow, hi]
-    ring
-  -- `a² + b²` is a nonnegative root of unity in `K_w`, hence `1`.
-  have hpow : (a ^ 2 + b ^ 2) ^ m = 1 := ι.injective <| by
-    rw [map_pow, ← hzz, mul_pow, ← map_pow, hz, map_one, one_mul, map_one]
-  have hone : Completion.extensionEmbeddingOfIsReal hw (a ^ 2 + b ^ 2) = 1 :=
-    (pow_eq_one_iff_of_nonneg (by simp only [map_add, map_pow]; positivity) hm).mp
-      (by rw [← map_pow, hpow, map_one])
-  have h1 : a ^ 2 + b ^ 2 = 1 :=
-    (Completion.extensionEmbeddingOfIsReal hw).injective (hone.trans (map_one _).symm)
-  rw [h1, map_one] at hzz
-  exact eq_inv_of_mul_eq_one_right hzz
+  -- `Gal(AlgebraicClosure w.Completion/w.Completion)`, with the same multiplication.
+  exact RealClosure.apply_eq_inv_of_pow_eq_one
+    (isOfFinOrder_of_finite (G := Field.absoluteGaloisGroup w.Completion) σ) hσ hm hz
 
 end Real
 

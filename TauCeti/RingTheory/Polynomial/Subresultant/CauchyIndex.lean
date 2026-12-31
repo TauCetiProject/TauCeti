@@ -199,8 +199,7 @@ theorem _root_.Polynomial.cauchyIndex_univ_eq_permanencesMinusVariations_signedP
       · exact signedPsc_zero_right p (by simpa using h)
       · rw [signedPsc_of_lt _ _ (by simp only [natDegree_zero]; omega)]
         simp [hj.ne, hj0]
-  have hp : p ≠ 0 := by rintro rfl; simp at h
-  rw [cauchyIndex_univ_eq_add_cauchyIndex_neg_mod hp hq,
+  rw [cauchyIndex_univ_eq_add_cauchyIndex_neg_mod p q,
     permanencesMinusVariations_signedPsc_eq_add hq h]
   congr 1
   by_cases hn : q.natDegree = 0

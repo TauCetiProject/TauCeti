@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
+public import TauCeti.Algebra.Category.GradedModuleCat.RestrictScalars
 public import TauCeti.RepresentationTheory.KLR.Concatenation.Basis
+public import TauCeti.RepresentationTheory.KLR.Concatenation.Grading
 
 /-!
 # Restriction along concatenation
@@ -19,7 +20,9 @@ projective `Rₙ₊ₘ`-modules to projective `Rₙ ⊗ Rₘ`-modules
 (`TauCeti.KLR.QuiverHeckeAlgebra.projective_restrictScalars_concat`) and finitely generated ones
 to finitely generated ones (`TauCeti.KLR.QuiverHeckeAlgebra.finite_restrictScalars_concat`).
 
-The coefficient ring is any commutative ring, and the parameters need not be homogeneous.
+The coefficient ring is any commutative ring, and the parameters need not be homogeneous. For
+homogeneous parameters, `TauCeti.KLR.QuiverHeckeAlgebra.gradedConcatRestriction` is the graded
+restriction along `ι`, for the total-degree grading of `Rₙ ⊗ Rₘ`.
 
 ## References
 
@@ -67,6 +70,16 @@ theorem finite_restrictScalars_concat (M : Type*) [AddCommMonoid M]
   -- `addCommMonoidToAddCommGroup` above preserves the original addition.
   exact ((concat P n m).toRingHom.finite_restrictScalars_iff_of_finite
     (finite_concat P n m) (ModuleCat.of _ M)).mpr inferInstance
+
+variable [Fact P.IsHomogeneous]
+
+open CategoryTheory in
+variable (P n m) in
+/-- Restriction of graded `Rₙ₊ₘ`-modules along the graded concatenation map
+`ι : Rₙ ⊗ Rₘ → Rₙ₊ₘ`. -/
+abbrev gradedConcatRestriction :
+    GradedModuleCat (gradedPiece P (n + m)) ⥤ GradedModuleCat (tensorProductGrading P n m).piece :=
+  GradedModuleCat.restrictScalars (concat P n m) fun _ _ ↦ concat_mem_gradedPiece
 
 end QuiverHeckeAlgebra
 

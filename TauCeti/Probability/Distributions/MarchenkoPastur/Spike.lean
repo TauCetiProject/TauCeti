@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.Resolvent.Outlier
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Companion
+import TauCeti.Analysis.Matrix.Eigenvalues.Order
+import TauCeti.Topology.Order.Lattice
 
 /-!
 # The secular equation of a spike above the Marchenko–Pastur edge
@@ -20,7 +23,13 @@ edge `(1 + √y)²` this limiting equation has a solution exactly when `ℓ > 1 
 is then `ψ(ℓ) = ℓ (1 + y / (ℓ - 1))`; the sign of `1 + ℓ s(x)` changes there and nowhere else. At
 `ψ(ℓ)` the derivative of `s` is `(ℓ - 1)² / (ℓ² ((ℓ - 1)² - y))`, so
 `(ℓ ψ(ℓ) s'(ψ(ℓ)))⁻¹ = (1 - y / (ℓ - 1)²) / (1 + y / (ℓ - 1))`, the limiting squared overlap
-of the leading sample eigenvector with the spike.
+of the leading sample eigenvector with the spike. At the threshold `ℓ = 1 + √y` the outlier location
+is the edge and, for `y > 0`, the overlap vanishes.
+
+The last part applies this to Hermitian matrices `H` whose largest eigenvalue tends to the edge and
+whose isotropic resolvent `uᴴ (H - x)⁻¹ u` tends to `s(x)` at real `x` above the edge: it gives the
+limits of the largest eigenvalue of `H + ℓ u uᴴ` and of the overlap of its top eigenvectors with
+`u`, from the general theorems of `TauCeti.Analysis.Matrix.Resolvent.Outlier`.
 
 ## Main results
 
@@ -35,6 +44,12 @@ of the leading sample eigenvector with the spike.
 * `TauCeti.Probability.deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one`,
   `TauCeti.Probability.inv_mul_mul_deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one`: the
   derivative at the outlier location and the limiting squared overlap.
+* `TauCeti.Probability.tendsto_iSup_eigenvalues_add_smul_vecMulVec_marchenkoPastur`: the largest
+  eigenvalue of a rank-one perturbation with a Marchenko–Pastur isotropic resolvent.
+* `TauCeti.Probability.tendsto_norm_star_dotProduct_sq_marchenkoPastur_of_lt`,
+  `TauCeti.Probability.tendsto_norm_star_dotProduct_sq_marchenkoPastur_of_le`: the squared overlap
+  of its top eigenvectors with the perturbation, above the threshold and, for `y > 0` and `ℓ > 0`,
+  at or below it.
 
 ## References
 
@@ -61,7 +76,8 @@ private lemma sub_one_pos_of_one_add_sqrt_lt {ℓ : ℝ} (hℓ : 1 + √(y : ℝ
   linarith [Real.sqrt_nonneg (y : ℝ)]
 
 /-- For `ℓ > 1 + √y`, the outlier location `ℓ (1 + y / (ℓ - 1))` lies above the upper edge
-`(1 + √y)²` of `MP_y`; the two agree at `ℓ = 1 + √y`. -/
+`(1 + √y)²` of `MP_y`; the two agree at `ℓ = 1 + √y`, by
+`Real.mul_one_add_div_sub_one_one_add_sqrt`. -/
 theorem one_add_sqrt_sq_lt_mul_one_add_div_sub_one {ℓ : ℝ} (hℓ : 1 + √(y : ℝ) < ℓ) :
     (1 + √(y : ℝ)) ^ 2 < ℓ * (1 + y / (ℓ - 1)) := by
   have hr := Real.sq_sqrt y.coe_nonneg
@@ -71,6 +87,18 @@ theorem one_add_sqrt_sq_lt_mul_one_add_div_sub_one {ℓ : ℝ} (hℓ : 1 + √(y
     linear_combination (-ℓ) * hr
   have : 0 < (ℓ - 1 - √(y : ℝ)) ^ 2 / (ℓ - 1) := div_pos (pow_pos (by linarith) 2) hu
   linarith
+
+/-- At the threshold `ℓ = 1 + √y`, the outlier location `ℓ (1 + y / (ℓ - 1))` is `(1 + √y)²`, which
+is the upper edge of `MP_y` for `y ≥ 0`. -/
+theorem _root_.Real.mul_one_add_div_sub_one_one_add_sqrt (y : ℝ) :
+    (1 + √y) * (1 + y / (1 + √y - 1)) = (1 + √y) ^ 2 := by
+  rw [add_sub_cancel_left, Real.div_sqrt, sq]
+
+/-- At the threshold `ℓ = 1 + √y` with `y > 0`, the numerator `1 - y / (ℓ - 1)²` of the limiting
+squared overlap vanishes. -/
+theorem _root_.Real.one_sub_div_sub_one_sq_one_add_sqrt {y : ℝ} (hy : 0 < y) :
+    1 - y / (1 + √y - 1) ^ 2 = 0 := by
+  rw [add_sub_cancel_left, Real.sq_sqrt hy.le, div_self hy.ne', sub_self]
 
 /-- For `ℓ > 1 + √y`, the quantity `(ℓ - 1)² - y` is positive. -/
 private lemma sub_one_sq_sub_pos {ℓ : ℝ} (hℓ : 1 + √(y : ℝ) < ℓ) : 0 < (ℓ - 1) ^ 2 - y := by
@@ -214,5 +242,122 @@ theorem inv_mul_mul_deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one {ℓ 
   have hD := sub_one_sq_sub_pos hℓ
   rw [deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one hℓ]
   field_simp
+
+/-- For `ℓ > 1 + √y` and the outlier location `ψ = ℓ (1 + y / (ℓ - 1))`, the companion transform
+`s` of `MP_y` satisfies `(ℓ² s'(ψ))⁻¹ = 1 - y / (ℓ - 1)²`; this is the limiting squared overlap of
+the leading eigenvector of a spiked companion matrix with the spiked row. -/
+theorem inv_sq_mul_deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one {ℓ : ℝ}
+    (hℓ : 1 + √(y : ℝ) < ℓ) :
+    (ℓ ^ 2 * deriv (marchenkoPasturCompanion y) (ℓ * (1 + y / (ℓ - 1))))⁻¹ =
+      1 - y / (ℓ - 1) ^ 2 := by
+  have hℓ1 := sub_one_pos_of_one_add_sqrt_lt hℓ
+  have hℓ0 : ℓ ≠ 0 := by linarith
+  have hD := sub_one_sq_sub_pos hℓ
+  rw [deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one hℓ]
+  field_simp
+
+/-! ### Rank-one perturbations with a Marchenko–Pastur isotropic resolvent
+
+Let `H k` be Hermitian matrices whose largest eigenvalue tends to the upper edge `(1 + √y)²` of
+`MP_y`, and whose isotropic resolvent `uᴴ (H k - x)⁻¹ u` in vectors `u = u k` tends to the companion
+transform `s(x)` of `MP_y` at every real `x` above the edge. The largest eigenvalue of
+`H k + ℓ u uᴴ`, `ℓ ≥ 0`, then tends to `ℓ (1 + y / (ℓ - 1))` if `ℓ > 1 + √y` and to the edge
+otherwise. The squared overlap of its top unit eigenvectors with `u` tends to `1 - y / (ℓ - 1)²` if
+`ℓ > 1 + √y`, and to `0` if `y > 0` and `0 < ℓ ≤ 1 + √y`. These are the Marchenko–Pastur cases of
+the theorems of `TauCeti.Analysis.Matrix.Resolvent.Outlier`. -/
+
+section Sequences
+
+open Filter Matrix Set Topology
+
+variable {𝕜 κ : Type*} [RCLike 𝕜] {l : Filter κ} {ι : κ → Type*} [∀ k, Fintype (ι k)]
+  [∀ k, DecidableEq (ι k)] {H : ∀ k, Matrix (ι k) (ι k) 𝕜} (hH : ∀ k, (H k).IsHermitian)
+  {u : ∀ k, ι k → 𝕜} {ℓ : ℝ}
+
+include hH in
+/-- **The largest eigenvalue of a rank-one perturbation with a Marchenko–Pastur isotropic
+resolvent.** Let `H k` be Hermitian matrices whose largest eigenvalue tends to the edge `(1 + √y)²`
+of `MP_y`, and `u k` vectors such that `uᴴ (H k - x)⁻¹ u` tends to the companion transform `s(x)` of
+`MP_y` at every real `x` above the edge. For `ℓ ≥ 0` the largest eigenvalue of `H k + ℓ u uᴴ` tends
+to `ℓ (1 + y / (ℓ - 1))` if `ℓ > 1 + √y` and to the edge otherwise. -/
+theorem tendsto_iSup_eigenvalues_add_smul_vecMulVec_marchenkoPastur
+    (hb : Tendsto (fun k ↦ ⨆ j, (hH k).eigenvalues j) l (𝓝 ((1 + √(y : ℝ)) ^ 2)))
+    (hiso : ∀ x : ℝ, (1 + √(y : ℝ)) ^ 2 < x →
+      Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - (x : 𝕜) • 1)⁻¹ *ᵥ u k) l
+        (𝓝 ((marchenkoPasturCompanion y x : ℝ) : 𝕜)))
+    (hℓ : 0 ≤ ℓ) (hB : ∀ k, (H k + (ℓ : 𝕜) • vecMulVec (u k) (star (u k))).IsHermitian) :
+    Tendsto (fun k ↦ ⨆ j, (hB k).eigenvalues j) l
+      (𝓝 (if 1 + √(y : ℝ) < ℓ then ℓ * (1 + y / (ℓ - 1)) else (1 + √(y : ℝ)) ^ 2)) := by
+  have hρ : (1 + √(y : ℝ)) ^ 2 ≤
+      if 1 + √(y : ℝ) < ℓ then ℓ * (1 + y / (ℓ - 1)) else (1 + √(y : ℝ)) ^ 2 := by
+    split_ifs with hℓ1
+    exacts [(one_add_sqrt_sq_lt_mul_one_add_div_sub_one hℓ1).le, le_rfl]
+  refine tendsto_iSup_eigenvalues_add_smul_vecMulVec_of_tendsto_resolvent hH hb hiso hℓ hρ
+    (fun x hx hxρ ↦ ?_) (fun x hx ↦ ?_) hB
+  · split_ifs at hxρ with hℓ1
+    · exact (one_add_mul_marchenkoPasturCompanion_neg_iff hx).2 ⟨hℓ1, hxρ⟩
+    · exact absurd hxρ hx.le.not_gt
+  · refine (one_add_mul_marchenkoPasturCompanion_pos_iff (hρ.trans_lt hx)).2 ?_
+    split_ifs at hx with hℓ1
+    exacts [.inr hx, .inl (not_lt.1 hℓ1)]
+
+include hH in
+/-- **The overlap of an outlier eigenvector with a Marchenko–Pastur isotropic resolvent.** Under the
+hypotheses of `TauCeti.Probability.tendsto_iSup_eigenvalues_add_smul_vecMulVec_marchenkoPastur`, for
+`ℓ > 1 + √y` and unit eigenvectors `e k` of `H k + ℓ u uᴴ` for its largest eigenvalue, the squared
+overlap `‖uᴴ e k‖ ^ 2` tends to `1 - y / (ℓ - 1) ^ 2`. -/
+theorem tendsto_norm_star_dotProduct_sq_marchenkoPastur_of_lt
+    (hb : Tendsto (fun k ↦ ⨆ j, (hH k).eigenvalues j) l (𝓝 ((1 + √(y : ℝ)) ^ 2)))
+    (hiso : ∀ x : ℝ, (1 + √(y : ℝ)) ^ 2 < x →
+      Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - (x : 𝕜) • 1)⁻¹ *ᵥ u k) l
+        (𝓝 ((marchenkoPasturCompanion y x : ℝ) : 𝕜)))
+    (hℓ : 1 + √(y : ℝ) < ℓ)
+    (hB : ∀ k, (H k + (ℓ : 𝕜) • vecMulVec (u k) (star (u k))).IsHermitian) {e : ∀ k, ι k → 𝕜}
+    (he : ∀ᶠ k in l, (H k + (ℓ : 𝕜) • vecMulVec (u k) (star (u k))) *ᵥ e k =
+      ((⨆ j, (hB k).eigenvalues j : ℝ) : 𝕜) • e k)
+    (he₁ : ∀ᶠ k in l, star (e k) ⬝ᵥ e k = 1) :
+    Tendsto (fun k ↦ ‖star (u k) ⬝ᵥ e k‖ ^ 2) l (𝓝 (1 - y / (ℓ - 1) ^ 2)) := by
+  have hℓ1 := sub_one_pos_of_one_add_sqrt_lt hℓ
+  have hℓ0 : 0 < ℓ := by linarith
+  have hD := sub_one_sq_sub_pos hℓ
+  have hψ := one_add_sqrt_sq_lt_mul_one_add_div_sub_one hℓ
+  have hedge : Ioi ((1 + √(y : ℝ)) ^ 2) ∈ 𝓝 (ℓ * (1 + y / (ℓ - 1))) := Ioi_mem_nhds hψ
+  have hlim := tendsto_iSup_eigenvalues_add_smul_vecMulVec_marchenkoPastur hH hb hiso hℓ0.le hB
+  simp only [hℓ, ↓reduceIte] at hlim
+  rw [← inv_sq_mul_deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one hℓ]
+  refine tendsto_norm_star_dotProduct_sq_of_tendsto_resolvent hH
+    (μ := fun k ↦ ⨆ j, (hB k).eigenvalues j) (fun _ ↦ eventually_forall_lt_of_tendsto_ciSup hb)
+    hiso hℓ0.ne' hψ
+    (continuousOn_deriv_marchenkoPasturCompanion.continuousAt hedge) ?_ hlim he he₁
+  rw [deriv_marchenkoPasturCompanion_mul_one_add_div_sub_one hℓ]
+  positivity
+
+include hH in
+/-- **The overlap of a top eigenvector without outlier, with a Marchenko–Pastur isotropic
+resolvent.** Under the hypotheses of
+`TauCeti.Probability.tendsto_iSup_eigenvalues_add_smul_vecMulVec_marchenkoPastur`, for `y > 0`,
+`0 < ℓ ≤ 1 + √y` and unit eigenvectors `e k` of `H k + ℓ u uᴴ` for its largest eigenvalue, the
+squared overlap `‖uᴴ e k‖ ^ 2` tends to `0`. -/
+theorem tendsto_norm_star_dotProduct_sq_marchenkoPastur_of_le (hy : 0 < y)
+    (hb : Tendsto (fun k ↦ ⨆ j, (hH k).eigenvalues j) l (𝓝 ((1 + √(y : ℝ)) ^ 2)))
+    (hiso : ∀ x : ℝ, (1 + √(y : ℝ)) ^ 2 < x →
+      Tendsto (fun k ↦ star (u k) ⬝ᵥ (H k - (x : 𝕜) • 1)⁻¹ *ᵥ u k) l
+        (𝓝 ((marchenkoPasturCompanion y x : ℝ) : 𝕜)))
+    (hℓ0 : 0 < ℓ) (hℓ : ℓ ≤ 1 + √(y : ℝ))
+    (hB : ∀ k, (H k + (ℓ : 𝕜) • vecMulVec (u k) (star (u k))).IsHermitian) {e : ∀ k, ι k → 𝕜}
+    (he : ∀ᶠ k in l, (H k + (ℓ : 𝕜) • vecMulVec (u k) (star (u k))) *ᵥ e k =
+      ((⨆ j, (hB k).eigenvalues j : ℝ) : 𝕜) • e k)
+    (he₁ : ∀ᶠ k in l, star (e k) ⬝ᵥ e k = 1) :
+    Tendsto (fun k ↦ ‖star (u k) ⬝ᵥ e k‖ ^ 2) l (𝓝 0) := by
+  have hlim := tendsto_iSup_eigenvalues_add_smul_vecMulVec_marchenkoPastur hH hb hiso hℓ0.le hB
+  simp only [hℓ.not_gt, ↓reduceIte] at hlim
+  exact tendsto_norm_star_dotProduct_sq_zero_of_tendsto_resolvent hH
+    (μ := fun k ↦ ⨆ j, (hB k).eigenvalues j) hiso hℓ0.ne'
+    (tendsto_deriv_marchenkoPasturCompanion_nhdsGT hy) hlim
+    -- The top eigenvalue of the perturbed matrix is at least every eigenvalue of `H k`.
+    (.of_forall fun k j ↦ ((hH k).eigenvalues_le_eigenvalues_add_smul_vecMulVec hℓ0.le (u k)
+      (hB k) j).trans (le_ciSup (Finite.bddAbove_range _) j)) he he₁
+
+end Sequences
 
 end TauCeti.Probability

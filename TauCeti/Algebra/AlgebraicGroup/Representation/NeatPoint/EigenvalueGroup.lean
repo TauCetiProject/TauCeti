@@ -34,6 +34,8 @@ of `TauCeti.HopfAlgebra.IsNeatPoint` exactly when `Λ_γ` is torsion free
 * `TauCeti.HopfAlgebra.mem_eigenvalueSubgroup_of_hasEigenvalue`,
   `TauCeti.HopfAlgebra.exists_hasEigenvalue_of_mem_eigenvalueSubgroup`: `Λ_γ` is the set of
   eigenvalues of `γ` on finite-dimensional comodules.
+* `TauCeti.HopfAlgebra.exists_eigenvalueSubgroup_eq_of_hasEigenvalue`: an eigenvalue in `k`, given
+  as an element of `Λ_γ`.
 * `TauCeti.HopfAlgebra.isNeatPoint_of_isMulTorsionFree_eigenvalueSubgroup`,
   `TauCeti.HopfAlgebra.isNeatPoint_iff_isMulTorsionFree_eigenvalueSubgroup`: `γ` is neat exactly
   when `Λ_γ` is torsion free.
@@ -97,6 +99,14 @@ theorem mem_eigenvalueSubgroup_of_hasEigenvalue {M : Type*} [AddCommGroup M] [Mo
   refine ⟨(φ m)⁻¹ • Comodule.matrixCoefficient (C := H) φ m, fun n ↦ ?_⟩
   rw [map_smul, Comodule.ofConv_zpow_matrixCoefficient_of_mem_eigenspace hm.1, smul_eq_mul,
     inv_mul_cancel_left₀ hφ]
+
+/-- Every eigenvalue in `k` of `γ` on a representation is an element of the eigenvalue group. -/
+theorem exists_eigenvalueSubgroup_eq_of_hasEigenvalue {M : Type*} [AddCommGroup M] [Module k M]
+    [Comodule k H M] {γ : WithConv (H →ₐ[k] k)} {μ : k}
+    (hμ : (Comodule.basePointsRepresentation (R := k) (H := H) M γ).HasEigenvalue μ) :
+    ∃ z : eigenvalueSubgroup γ, ((z : kˣ) : k) = μ :=
+  ⟨⟨Units.mk0 μ (Comodule.ne_zero_of_hasEigenvalue_basePointsRepresentation hμ),
+    mem_eigenvalueSubgroup_of_hasEigenvalue hμ⟩, rfl⟩
 
 /-- **Neatness from a torsion-free eigenvalue group.** If the eigenvalue group of `γ` is torsion
 free, then `γ` is neat. -/

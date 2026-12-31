@@ -11,13 +11,13 @@ public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.WittVector.MapEquiv
 public import TauCeti.RingTheory.WittVector.PadicConstants
-public import TauCeti.RingTheory.WittVector.TensorMap
+public import TauCeti.RingTheory.WittVector.Tensor.Map
 
 import Mathlib.RingTheory.AdicCompletion.Functoriality
 import Mathlib.RingTheory.WittVector.Identities
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.RingTheory.AdicCompletion.Finite
-import TauCeti.RingTheory.Jacobson.Finite
+import TauCeti.RingTheory.Jacobson.Integral
 import TauCeti.RingTheory.WittVector.ArtinSchreier.Basic
 import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.Units
@@ -35,7 +35,7 @@ domain), together with the Weil-pair action.
 ## Main results
 
 The base-changed maps `TauCeti.WittVector.frobeniusTensor` and `TauCeti.WittVector.mapTensor` are
-defined in `TauCeti/RingTheory/WittVector/TensorMap.lean`.
+defined in `TauCeti/RingTheory/WittVector/Tensor/Map.lean`.
 
 * `TauCeti.WittVector.exists_one_tmul_eq_of_frobeniusTensor_eq`: over a domain `k` and flat `T`,
   every Frobenius-fixed element of `W(k) ⊗[ℤ_[p]] T` lies in `1 ⊗ T`.

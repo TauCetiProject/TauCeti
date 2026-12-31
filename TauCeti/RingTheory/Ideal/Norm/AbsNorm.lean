@@ -102,8 +102,12 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
 * `Ideal.natCast_absNorm_ne_zero`, `IsDedekindDomain.HeightOneSpectrum.natCast_absNorm_ne_zero`:
   in a Dedekind domain with finite quotients, the absolute norm of a nonzero ideal, in particular
   of a height-one prime, stays nonzero when cast into characteristic zero.
+* `Ideal.notMem_of_absNorm_span_singleton_lt`: a nonzero element does not lie in an ideal of norm
+  greater than that of the ideal it generates.
 * `Ideal.natCast_notMem_of_coprime_absNorm`: a natural number prime to the absolute norm of a
   proper ideal does not lie in it.
+* `IsDedekindDomain.HeightOneSpectrum.coprime_absNorm_sub_one_of_natCast_mem`: a rational prime in
+  a height-one prime `P` is prime to `N P - 1`.
 * `Finset.disjoint_setOf_natCast_mem_of_coprime_prod_absNorm`: prime support whose norm product
   is coprime to a natural number is disjoint from the primes containing that number.
 * `Ideal.finprod_pow_count_eq_absNorm`: for a nonzero ideal `J` of a Dedekind domain `R`, the
@@ -443,6 +447,13 @@ theorem natCast_absNorm_ne_zero [Ring.HasFiniteQuotients R] {α : Type*} [AddMon
     [CharZero α] {I : Ideal R} (hI : I ≠ ⊥) : (absNorm I : α) ≠ 0 :=
   Nat.cast_ne_zero.mpr (absNorm_eq_zero_iff.not.mpr hI)
 
+/-- In a Dedekind domain with finite quotients, a nonzero element does not lie in an ideal of
+absolute norm greater than that of the ideal it generates. -/
+theorem notMem_of_absNorm_span_singleton_lt [Ring.HasFiniteQuotients R] {d : R} (hd : d ≠ 0)
+    {I : Ideal R} (h : absNorm (span {d}) < absNorm I) : d ∉ I := fun hdI ↦
+  h.not_ge <| Nat.le_of_dvd (absNorm_pos_iff_mem_nonZeroDivisors.2 (by simpa))
+    (absNorm_dvd_absNorm_of_le ((span_singleton_le_iff_mem _).2 hdI))
+
 /-- A natural number prime to the absolute norm of a proper ideal `I` does not lie in `I`, since
 `I` contains its norm (`Ideal.absNorm_mem`). -/
 theorem natCast_notMem_of_coprime_absNorm {I : Ideal R} (hI : I ≠ ⊤) {a : ℕ}
@@ -665,6 +676,20 @@ theorem natCast_absNorm_ne_zero {R : Type*} [CommRing R] [IsDedekindDomain R]
     [Ring.HasFiniteQuotients R] {α : Type*} [AddMonoidWithOne α] [CharZero α]
     (P : HeightOneSpectrum R) : (Ideal.absNorm P.asIdeal : α) ≠ 0 :=
   Ideal.natCast_absNorm_ne_zero P.ne_bot
+
+/-- A rational prime `p` in a height-one prime `P` of a Dedekind domain with finite quotients is
+prime to `N P - 1`: it divides the norm `N P`, which is not zero. -/
+theorem coprime_absNorm_sub_one_of_natCast_mem {R : Type*} [CommRing R] [IsDedekindDomain R]
+    [Ring.HasFiniteQuotients R] (P : HeightOneSpectrum R) {p : ℕ} (hp : p.Prime)
+    (hpP : (p : R) ∈ P.asIdeal) : p.Coprime (Ideal.absNorm P.asIdeal - 1) := by
+  have hdvd : p ∣ Ideal.absNorm P.asIdeal := by
+    by_contra hnd
+    exact Ideal.natCast_notMem_of_coprime_absNorm P.isPrime.ne_top
+      (hp.coprime_iff_not_dvd.mpr hnd) hpP
+  have h0 : Ideal.absNorm P.asIdeal ≠ 0 := by simpa using P.natCast_absNorm_ne_zero (α := ℕ)
+  refine Nat.Coprime.of_dvd_left hdvd ?_
+  simpa using (Nat.coprime_self_sub_right (Nat.one_le_iff_ne_zero.mpr h0)).mpr
+    (Nat.coprime_one_right _)
 
 end IsDedekindDomain.HeightOneSpectrum
 

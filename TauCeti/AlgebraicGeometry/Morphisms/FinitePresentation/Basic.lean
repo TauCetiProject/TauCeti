@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Limits
+import TauCeti.AlgebraicGeometry.Morphisms.Terminal
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Equalizer
 import Mathlib.RingTheory.RingHom.FinitePresentation
 
@@ -37,6 +38,9 @@ for flat morphisms.
 * `AlgebraicGeometry.locallyOfFinitePresentation_of_comp`: if `f ≫ g` is locally of finite
   presentation and `g` is locally of finite type, then `f` is locally of finite presentation.
 
+* `AlgebraicGeometry.locallyOfFinitePresentation_hasOfPostcompProperty`: the same cancellation as an
+  instance of `CategoryTheory.MorphismProperty.HasOfPostcompProperty`.
+
 * `AlgebraicGeometry.locallyOfFinitePresentation_diagonal`,
   `AlgebraicGeometry.locallyOfFinitePresentation_equalizer_ι`: the diagonal of a morphism locally
   of finite type, and the inclusion of an equalizer over one, are locally of finite presentation.
@@ -49,6 +53,10 @@ for flat morphisms.
 
 * `CommRingCat.locallyOfFinitePresentation_terminal_from_Spec_iff`: finite presentation over
   the terminal scheme for an affine scheme is equivalent to finite presentation over `ℤ`.
+
+* `CommRingCat.locallyOfFinitePresentation_terminal_from_Spec_ulift`: the spectrum of a universe
+  lift of a finitely presented `ℤ`-algebra is locally of finite presentation over the terminal
+  scheme.
 
 ## References
 
@@ -85,6 +93,13 @@ theorem locallyOfFinitePresentation_of_comp {X Y Z : Scheme.{u}} (f : X ⟶ Y) (
     rw [Scheme.Hom.appLE_comp_appLE]
     exact HasRingHomProperty.appLE _ _ hfg ⟨W, hW⟩ ⟨V, hV⟩ _
   exact H.of_comp_finiteType _ (HasRingHomProperty.appLE _ g hg ⟨W, hW⟩ ⟨U, hU⟩ hUW)
+
+/-- A morphism `f` of schemes is locally of finite presentation if `f ≫ g` is and `g` is locally of
+finite type. -/
+instance locallyOfFinitePresentation_hasOfPostcompProperty :
+    MorphismProperty.HasOfPostcompProperty @LocallyOfFinitePresentation.{u} @LocallyOfFiniteType :=
+  ⟨fun f g (_ : LocallyOfFiniteType g) (_ : LocallyOfFinitePresentation (f ≫ g)) ↦
+    locallyOfFinitePresentation_of_comp f g⟩
 
 open Limits in
 /-- The diagonal `X ⟶ X ×_S X` of a morphism `f : X ⟶ S` locally of finite type is locally of
@@ -141,9 +156,7 @@ lemma locallyOfFinitePresentation_terminal_from_Spec_iff (R : CommRingCat.{u}) :
     CommRingCat.ofHom ((algebraMap ℤ R).comp ULift.ringEquiv.toRingHom)
   have : MorphismProperty.RespectsIso @LocallyOfFinitePresentation :=
     MorphismProperty.IsStableUnderBaseChange.respectsIso
-  have := isIso_of_isTerminal specULiftZIsTerminal.{u} terminalIsTerminal (terminal.from _)
-  rw [← terminal.comp_from (Spec.map g),
-    MorphismProperty.cancel_right_of_respectsIso (P := @LocallyOfFinitePresentation),
+  rw [MorphismProperty.terminal_from_Spec_iff @LocallyOfFinitePresentation g,
     LocallyOfFinitePresentation.SpecMap_iff, ← RingHom.finitePresentation_algebraMap]
   refine ⟨fun h ↦ ?_, fun h ↦ h.comp (.of_bijective ULift.ringEquiv.bijective)⟩
   have : algebraMap ℤ R = g.hom.comp ULift.ringEquiv.symm.toRingHom := by
@@ -155,5 +168,23 @@ instance (R : CommRingCat.{u}) [Algebra.FiniteType ℤ R] :
     LocallyOfFinitePresentation (terminal.from (Spec R)) :=
   (locallyOfFinitePresentation_terminal_from_Spec_iff R).mpr
     (Algebra.FinitePresentation.of_finiteType.mp inferInstance)
+
+/-- If a commutative ring `R` is of finite presentation over `ℤ`, for any `ℤ`-algebra structure,
+then `Spec (ULift R)` is locally of finite presentation over the terminal scheme. This is
+`locallyOfFinitePresentation_terminal_from_Spec_iff` for `ULift R`, whose hypothesis concerns the
+canonical `ℤ`-algebra structure of `ULift R`; instance search finds instead the one lifted from
+`R`, which agrees with it, but not by unfolding instances. -/
+instance locallyOfFinitePresentation_terminal_from_Spec_ulift {R : Type v} [CommRing R]
+    [Algebra ℤ R] [Algebra.FinitePresentation ℤ R] :
+    LocallyOfFinitePresentation (terminal.from (Spec (.of (ULift.{u} R)))) := by
+  refine (locallyOfFinitePresentation_terminal_from_Spec_iff _).mpr <|
+    (@RingHom.finitePresentation_algebraMap ℤ _ _ _ (Ring.toIntAlgebra _)).mp ?_
+  have h : (ULift.ringEquiv.symm.toRingHom.comp (algebraMap ℤ R) :
+      ℤ →+* ULift.{u} R).FinitePresentation :=
+    (RingHom.FinitePresentation.of_bijective ULift.ringEquiv.symm.bijective).comp
+      (RingHom.finitePresentation_algebraMap.mpr inferInstance)
+  -- The homomorphism `ℤ →+* ULift R` lifted from `R` is the canonical one.
+  rwa [RingHom.ext_int (ULift.ringEquiv.symm.toRingHom.comp (algebraMap ℤ R))
+    (Int.castRingHom (ULift.{u} R))] at h
 
 end CommRingCat

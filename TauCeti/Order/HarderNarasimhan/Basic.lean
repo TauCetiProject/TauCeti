@@ -54,6 +54,8 @@ truncation of automorphic forms and stacks of shtukas.
 * `TauCeti.RankDegree.Semistable.degree_inf_sub_le`: the degree bound for the meets of any element
   with the two ends of a semistable interval.
 * `TauCeti.RankDegree.exists_slope_max`: the slope over `a` attains its maximum on `(a, b]`.
+* `TauCeti.RankDegree.IsMaxDestabilizing.eq_of_rank_add_rank_eq`: the criterion by which the
+  maximal destabilizing element is stable under morphisms.
 * `TauCeti.RankDegree.IsHNSeries.isMaxDestabilizing`: each step of a Harder–Narasimhan series is
   the maximal destabilizing element of the interval from the previous step to the end.
 * `TauCeti.RankDegree.IsHNSeries.eq`: a Harder–Narasimhan series is determined by its endpoints.
@@ -65,6 +67,8 @@ truncation of automorphic forms and stacks of shtukas.
   destabilizing element.
 * `TauCeti.RankDegree.IsHNSeries.length_eq_one_iff`: the series is trivial exactly when the
   interval is semistable.
+* `TauCeti.RankDegree.semistable_iff_forall_slope_le`: `[a, b]` is semistable exactly when
+  `[c, b]` has at least the slope of `[a, b]` for every `c` in `[a, b)`.
 
 ## References
 
@@ -213,6 +217,23 @@ theorem Semistable.degree_inf_sub_le {D : RankDegree L 𝕜} (h : D.Semistable a
     linarith
   linarith
 
+/-- The interval `[a, b]` is semistable exactly when every `c ∈ [a, b)` has slope up to `b` at
+least the slope of `[a, b]`. -/
+theorem semistable_iff_forall_slope_le :
+    D.Semistable a b ↔ ∀ c, a ≤ c → c < b → D.slope a b ≤ D.slope c b := by
+  rw [semistable_iff]
+  constructor
+  · intro h c hac hcb
+    have h1 := D.degree_sub_degree_eq_slope_mul (hac.trans hcb.le)
+    have h2 := Semistable.degree_sub_le (D := D) h hac hcb.le
+    exact (D.le_slope_iff hcb).2 (by linarith)
+  · intro h c hac hcb
+    rcases hcb.lt_or_eq with hcb | rfl
+    · have h1 := D.degree_sub_degree_eq_slope_mul (hac.le.trans hcb.le)
+      have h2 := (D.le_slope_iff hcb).1 (h c hac.le hcb)
+      exact (D.slope_le_iff hac).2 (by linarith)
+    · exact le_rfl
+
 /-! ### Maximal destabilizing elements -/
 
 /-- `c` is the maximal destabilizing element of the interval `[a, b]`: it lies in `(a, b]`, has
@@ -255,6 +276,29 @@ theorem slope_lt (h : D.IsMaxDestabilizing a b c) (hcd : c < d) (hdb : d ≤ b) 
   have h2 := (D.le_slope_iff hcd).1 hle
   have h3 : D.slope a c ≤ D.slope a d := (D.le_slope_iff had).2 (by linarith)
   exact (h.le_of_slope_eq d had hdb (le_antisymm (h.slope_le d had hdb) h3)).not_gt hcd
+
+/-- Let `c` be the maximal destabilizing element of `[a, b]`. If `x` and `y` in `[a, b]` have
+together the rank of two copies of `c` and at least their degree, then `y = c`. For example,
+`x = c ⊓ f⁻¹ c` and `y = c ⊔ f c` for a morphism `f` that does not lower the degree; then the
+conclusion is that `c` is stable under `f`. -/
+theorem eq_of_rank_add_rank_eq (h : D.IsMaxDestabilizing a b c) (hax : a ≤ x) (hxb : x ≤ b)
+    (hay : a ≤ y) (hyb : y ≤ b) (hr : D.rank x + D.rank y = D.rank c + D.rank c)
+    (hd : D.degree c + D.degree c ≤ D.degree x + D.degree y) : y = c := by
+  have hx := D.degree_sub_le_of_forall_slope_le h.slope_le hax hxb
+  have hy := D.degree_sub_le_of_forall_slope_le h.slope_le hay hyb
+  have hc := D.degree_sub_degree_eq_slope_mul h.left_lt.le
+  have hr' : D.slope a c * D.rank x + D.slope a c * D.rank y =
+      D.slope a c * D.rank c + D.slope a c * D.rank c := by
+    rw [← mul_add, ← mul_add]
+    exact_mod_cast congrArg (fun n : ℕ ↦ D.slope a c * n) hr
+  -- `x` and `y` have the maximal slope, so they lie below `c`
+  have hle (z) (haz : a ≤ z) (hzb : z ≤ b)
+      (hz : D.slope a c * (D.rank z - D.rank a) ≤ D.degree z - D.degree a) : z ≤ c := by
+    rcases haz.eq_or_lt with rfl | haz
+    · exact h.left_lt.le
+    · exact h.le_of_slope_eq z haz hzb ((h.slope_le z haz hzb).antisymm ((D.le_slope_iff haz).2 hz))
+  have hxc := D.rank_le_rank (hle x hax hxb (by linarith))
+  exact D.eq_of_le_of_rank_le (hle y hay hyb (by linarith)) (by omega)
 
 end IsMaxDestabilizing
 
@@ -486,12 +530,8 @@ theorem eq (hp : D.IsHNSeries p) (hq : D.IsHNSeries q) (hhead : p.head = q.head)
 the interval between its endpoints is semistable. -/
 theorem length_eq_one_iff (hp : D.IsHNSeries p) (h : p.head < p.last) :
     p.length = 1 ↔ D.Semistable p.head p.last := by
-  have hne : p.length ≠ 0 := by
-    intro h0
-    have h0' : (0 : Fin (p.length + 1)) = Fin.last _ := by
-      ext
-      simp [h0]
-    exact h.ne (congrArg p h0')
+  have hne : p.length ≠ 0 := RelSeries.length_ne_zero_of_nontrivial
+    ⟨_, p.head_mem, _, p.last_mem, h.ne⟩
   have hmd := hp.isMaxDestabilizing_head hne
   have : NeZero p.length := ⟨hne⟩
   -- The index `1` is the successor of `0`, so its value is `1`.

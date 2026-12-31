@@ -125,13 +125,12 @@ theorem tubeNormalMap_apply (hf : IsImmersion I J m f) (hm : m ≠ 0) (τ : S ×
   rfl
 
 /-- **The induced normal framings of two tubes differ by their transition fibre derivative.** Let
-`τ₀` restrict to `f` near `x` and be differentiable at the core point `(x, 0)` with invertible
-differential, as a tube that is a local diffeomorphism is. Then for every map `τ₁`, the normal
-framing induced by `τ₁` at `x` is that of `τ₀` composed with the transition fibre derivative
+`τ₀` restrict to `f` near `x` and have invertible differential at the core point `(x, 0)`, as a tube
+that is a local diffeomorphism does. Then for every map `τ₁`, the normal framing induced by `τ₁` at
+`x` is that of `τ₀` composed with the transition fibre derivative
 `TauCeti.transitionFDeriv I J τ₀ τ₁ x`. -/
 theorem tubeNormalMap_comp_transitionFDeriv (hf : IsImmersion I J m f) (hm : m ≠ 0)
     {τ₀ : S × V → M} (τ₁ : S × V → M) {x : S}
-    (hτ₀ : MDifferentiableAt (I.prod 𝓘(ℝ, V)) J τ₀ (x, 0))
     (hinv : (mfderiv (I.prod 𝓘(ℝ, V)) J τ₀ (x, 0)).IsInvertible)
     (hcore : (fun y ↦ τ₀ (y, 0)) =ᶠ[𝓝 x] f) :
     hf.tubeNormalMap hm τ₀ x ∘L TauCeti.transitionFDeriv I J τ₀ τ₁ x =
@@ -143,7 +142,9 @@ theorem tubeNormalMap_comp_transitionFDeriv (hf : IsImmersion I J m f) (hm : m �
   let df : E →L[ℝ] F := mfderiv I J f x
   let w : E × V := d₀.inverse (d₁ (0, v))
   -- `dτ₁ (0, v) = dτ₀ w = df w.1 + dτ₀ (0, w.2)`, and `df w.1` has zero normal class.
-  have hinl : d₀ (w.1, 0) = df w.1 := hτ₀.mfderiv_apply_inl_eq_of_eventuallyEq hcore w.1
+  have hinl : d₀ (w.1, 0) = df w.1 :=
+    (mdifferentiableAt_of_isInvertible_mfderiv hinv).mfderiv_apply_inl_eq_of_eventuallyEq
+      hcore w.1
   have hsplit : d₁ (0, v) = df w.1 + d₀ (0, w.2) := by
     rw [← hinl, ← map_add, Prod.mk_add_mk, add_zero, zero_add]
     exact (hinv.self_apply_inverse _).symm
@@ -162,11 +163,10 @@ theorem tubeNormalMap_comp_transitionFDeriv (hf : IsImmersion I J m f) (hm : m �
   abel
 
 /-- **The normal framing induced by a tube is injective** at a core point `(x, 0)` where the tube
-restricts to `f` nearby and has invertible differential: a fibre vector whose image is tangent to
+restricts to `f` nearby and has injective differential: a fibre vector whose image is tangent to
 `f` is zero. -/
 theorem tubeNormalMap_injective (hf : IsImmersion I J m f) (hm : m ≠ 0) {τ : S × V → M} {x : S}
-    (hτ : MDifferentiableAt (I.prod 𝓘(ℝ, V)) J τ (x, 0))
-    (hinv : (mfderiv (I.prod 𝓘(ℝ, V)) J τ (x, 0)).IsInvertible)
+    (hinj : Injective (mfderiv (I.prod 𝓘(ℝ, V)) J τ (x, 0)))
     (hcore : (fun y ↦ τ (y, 0)) =ᶠ[𝓝 x] f) :
     Injective (hf.tubeNormalMap hm τ x) := by
   refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
@@ -174,12 +174,10 @@ theorem tubeNormalMap_injective (hf : IsImmersion I J m f) (hm : m ≠ 0) {τ : 
   obtain ⟨u, hu⟩ := (hf.mem_tangentRange_iff x hm _).1 ((hf.normalClass_eq_zero_iff x hm _).1 hv)
   -- Read the differential in the model spaces; it is injective, so `(u, 0) = (0, v)`.
   let d : E × V →L[ℝ] F := mfderiv (I.prod 𝓘(ℝ, V)) J τ (x, 0)
-  have hd : d.IsInvertible := hinv
   have hu' : d (u, 0) = d (0, v) :=
-    (hτ.mfderiv_apply_inl_eq_of_eventuallyEq hcore u).trans hu
-  have h := congrArg d.inverse hu'
-  rw [hd.inverse_apply_self, hd.inverse_apply_self] at h
-  exact (Prod.mk.inj h).2.symm
+    ((mdifferentiableAt_of_mfderiv_injective hinj).mfderiv_apply_inl_eq_of_eventuallyEq
+      hcore u).trans hu
+  exact (Prod.mk.inj (hinj hu')).2.symm
 
 /-- **The transition fibre derivative is read off the induced normal framings.** Under the
 hypotheses of `Manifold.IsImmersion.tubeNormalMap_comp_transitionFDeriv`, the transition fibre
@@ -187,14 +185,13 @@ derivative from `τ₁` to `τ₀` at `x` is `A` exactly when the normal framing
 of `τ₀` composed with `A`. -/
 theorem transitionFDeriv_eq_iff_tubeNormalMap_eq_comp (hf : IsImmersion I J m f) (hm : m ≠ 0)
     {τ₀ : S × V → M} (τ₁ : S × V → M) {x : S}
-    (hτ₀ : MDifferentiableAt (I.prod 𝓘(ℝ, V)) J τ₀ (x, 0))
     (hinv : (mfderiv (I.prod 𝓘(ℝ, V)) J τ₀ (x, 0)).IsInvertible)
     (hcore : (fun y ↦ τ₀ (y, 0)) =ᶠ[𝓝 x] f) {A : V →L[ℝ] V} :
     TauCeti.transitionFDeriv I J τ₀ τ₁ x = A ↔
       hf.tubeNormalMap hm τ₁ x = hf.tubeNormalMap hm τ₀ x ∘L A := by
-  rw [← tubeNormalMap_comp_transitionFDeriv hf hm τ₁ hτ₀ hinv hcore]
+  rw [← tubeNormalMap_comp_transitionFDeriv hf hm τ₁ hinv hcore]
   refine ⟨fun h ↦ h ▸ rfl, fun h ↦ ContinuousLinearMap.ext fun v ↦ ?_⟩
-  exact tubeNormalMap_injective hf hm hτ₀ hinv hcore (DFunLike.congr_fun h v)
+  exact tubeNormalMap_injective hf hm hinv.injective hcore (DFunLike.congr_fun h v)
 
 /-- **Reparametrizing the fibre of a tube.** If `ρ : V → V` fixes `0` with derivative `A` there,
 the tube `τ ∘ (id × ρ)`, which sends `(x, v)` to `τ (x, ρ v)`, induces the normal framing of `τ`
@@ -246,7 +243,7 @@ theorem IsFramedTube.pontryaginThomCollapseMap_homotopicRel_of_tubeNormalMap
   have hn0 : n ≠ 0 := (zero_lt_one.trans_le hn).ne'
   refine h₁.pontryaginThomCollapseMap_homotopicRel_of_transitionFDeriv h₀ hn hτ₀ hτ₁ hB
     (fun x ↦ ?_) hB₁
-  exact ((hf.transitionFDeriv_eq_iff_tubeNormalMap_eq_comp hm τ₁ ((hτ₀ _).mdifferentiableAt hn0)
+  exact ((hf.transitionFDeriv_eq_iff_tubeNormalMap_eq_comp hm τ₁
     ((hτ₀ _).isInvertible_mfderiv hn0) (.of_forall h₀.apply_zero)).2 (hB₀ x)).symm
 
 /-- **Tubes inducing the same normal framing have homotopic collapses.** Two framed tubes around

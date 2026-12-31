@@ -106,7 +106,7 @@ theorem continuous_hessianOperator_negativeGradientFlow (hf : LipschitzWith K (�
     (hfs : ContDiff ℝ 2 f) (y : E) :
     Continuous fun s ↦ hessianOperator f (negativeGradientFlow f hf s y) :=
   (hfs.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.comp
-    ((contDiff_negativeGradientFlow f hf hfs).continuous.comp
+    ((contDiff_negativeGradientFlow f hf (n := 0) (hfs.of_le (by simp))).continuous.comp
       (continuous_id.prodMk continuous_const))
 
 /-- Along a trajectory leaving `p` in backward time, the coefficient `s ↦ Hess f(φ s y)` of the

@@ -17,8 +17,9 @@ import Mathlib.Analysis.Calculus.FDeriv.Pow
 
 The harmonic measure of a point in the open unit disc is normalized arc length weighted by
 Mathlib's Poisson kernel. Its integral is the normalized Poisson circle average, and its total
-mass is one. The moments are the powers of the interior point; these also show that complex
-conjugation transports harmonic measure to harmonic measure at the conjugate point.
+mass is one. It assigns zero mass to singletons. Its moments are the powers of the interior point.
+The moment formula shows that complex conjugation transports harmonic measure to harmonic measure
+at the conjugate point.
 -/
 
 public section
@@ -41,6 +42,12 @@ def harmonicMeasure (z : UnitDisc) : Measure Circle :=
 theorem harmonicMeasure_def (z : UnitDisc) :
     z.harmonicMeasure = TauCeti.circleDensityMeasure (poissonKernel 0 z) :=
   (rfl)
+
+/-- Harmonic measure assigns zero mass to every singleton on the circle. -/
+instance nullSingletonClass_harmonicMeasure (z : UnitDisc) :
+    NullSingletonClass z.harmonicMeasure := by
+  rw [harmonicMeasure_def]
+  infer_instance
 
 /-- Integration against harmonic measure is the normalized Poisson circle average. -/
 theorem integral_harmonicMeasure {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]

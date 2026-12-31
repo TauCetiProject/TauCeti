@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.TaylorIntegral
 public import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.Calculus.ContDiff.Pi
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.MeasureTheory.Constructions.UnitInterval
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
@@ -24,7 +25,10 @@ The factor `hadamardFactor f x y`, the averaged derivative of `f` along the segm
 (`ContDiff.contDiff_hadamardFactor_param`). Since `hadamardFactor f x x` is the derivative of `f`
 at `x`, it is invertible for all `x` and `y` near a point where the derivative of `f` is
 invertible (`ContDiff.exists_mem_nhds_isUnit_hadamardFactor`), and it stays within `C` of a linear
-map `A` when the derivative of `f` does along the segment (`norm_hadamardFactor_sub_le`). So when
+map `A` when the derivative of `f` does along the segment (`norm_hadamardFactor_sub_le`). For a
+family `f p` this gives `f p x - f p x₀ = M (p, x) (x - x₀)` with `M` as regular as the derivative
+of the family (`ContDiff.exists_contDiff_sub_eq_apply`), and the same for the derivatives of the
+family (`ContDiff.exists_contDiff_fderiv_sub_eq_apply`). When
 the derivative of `f` stays within `‖A⁻¹‖⁻¹ / 2` of a linear equivalence `A` everywhere, all
 derivatives and Hadamard factors of `f` are invertible
 (`ContDiff.isUnit_fderiv_and_hadamardFactor_of_nnNorm_fderiv_sub_le`).
@@ -98,6 +102,34 @@ theorem ContDiff.contDiff_segmentAverage {n : ℕ∞} {w : ℝ → ℝ} {g : E �
     ContDiff ℝ n (segmentAverage w g x) := by
   exact ((hg.comp contDiff_snd).contDiff_segmentAverage_param hw x).comp
     (contDiff_const.prodMk contDiff_id : ContDiff ℝ n (fun v : E ↦ ((0 : E), v)))
+
+/-- The derivative of a weighted segment average in its displacement is the segment average of the
+derivative, with the weight multiplied by the time along the segment. -/
+theorem ContDiff.hasFDerivAt_segmentAverage {w : ℝ → ℝ} {g : E → F} (hg : ContDiff ℝ 1 g)
+    (hw : IntervalIntegrable w volume 0 1) (x v : E) :
+    HasFDerivAt (segmentAverage w g x)
+      (segmentAverage (fun t ↦ w t * t) (fderiv ℝ g) x v) v := by
+  have hwi : IntegrableOn w (Set.Icc (0 : ℝ) 1) :=
+    (intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).mp hw
+  have h := TauCeti.hasFDerivAt_integral_smul_of_contDiffOn (μ := (volume : Measure I))
+    (F := fun p : E × ℝ ↦ g (x + p.2 • p.1))
+    ((integrableOn_iff_comap_subtypeVal measurableSet_Icc).mp hwi)
+    continuous_subtypeVal isOpen_univ (hg.comp (by fun_prop)).contDiffOn (x₀ := v)
+    (fun _ ↦ Set.mem_univ _)
+  have hd (t : ℝ) : fderiv ℝ (fun u ↦ g (x + t • u)) v = t • fderiv ℝ g (x + t • v) := by
+    have ht : HasFDerivAt (fun u : E ↦ x + t • u) (t • ContinuousLinearMap.id ℝ E) v :=
+      ((hasFDerivAt_id v).const_smul t).const_add x
+    refine ((hg.differentiable one_ne_zero _).hasFDerivAt.comp v ht).fderiv.trans ?_
+    rw [ContinuousLinearMap.comp_smul, ContinuousLinearMap.comp_id]
+  have hL : segmentAverage w g x = fun u ↦ ∫ t : I, w t • g (x + (t : ℝ) • u) := by
+    funext u
+    rw [segmentAverage, TauCeti.intervalIntegral_eq_integral_unitInterval]
+  have hR : segmentAverage (fun t ↦ w t * t) (fderiv ℝ g) x v =
+      ∫ t : I, w t • fderiv ℝ (fun u ↦ g (x + (t : ℝ) • u)) v := by
+    rw [segmentAverage, TauCeti.intervalIntegral_eq_integral_unitInterval]
+    simp only [hd, mul_smul]
+  rw [hL, hR]
+  exact h
 
 /-- A continuous linear map commutes with a weighted segment average. -/
 theorem ContinuousLinearMap.segmentAverage_apply
@@ -224,6 +256,35 @@ theorem ContDiff.contDiff_hadamardFactor_param {P : Type*} [NormedAddCommGroup P
     ContDiff ℝ ∞ (fun q : P × E × E ↦ hadamardFactor (f q.1) q.2.1 q.2.2) := by
   simpa using ContDiff.contDiff_hadamardFactor_param_of_succ (⊤ : ℕ∞) (by simpa using hf)
 
+/-- **Hadamard's factorization with parameters.** If the maps `f p` are `C^(n + 1)` jointly in the
+parameter `p` and the variable, then `f p x - f p x₀ = M (p, x) (x - x₀)` with `M` of class `C^n`
+jointly, and `M (p, x₀)` is the derivative of `f p` at `x₀`. -/
+theorem ContDiff.exists_contDiff_sub_eq_apply [CompleteSpace F] {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] {n : ℕ∞} {f : P → E → F}
+    (hf : ContDiff ℝ (n + 1) fun q : P × E ↦ f q.1 q.2) (x₀ : E) :
+    ∃ M : P × E → E →L[ℝ] F, ContDiff ℝ n M ∧ (∀ p, M (p, x₀) = fderiv ℝ (f p) x₀) ∧
+      ∀ p x, f p x - f p x₀ = M (p, x) (x - x₀) := by
+  refine ⟨fun q ↦ hadamardFactor (f q.1) x₀ q.2, ?_, fun p ↦ hadamardFactor_self _ _, fun p x ↦ ?_⟩
+  · exact (ContDiff.contDiff_hadamardFactor_param_of_succ n hf).comp
+      (contDiff_fst.prodMk (contDiff_const.prodMk contDiff_snd) :
+        ContDiff ℝ n fun q : P × E ↦ (q.1, x₀, q.2))
+  · have hslice : ContDiff ℝ (n + 1) (f p) := hf.comp (contDiff_prodMk_right p)
+    exact ContDiff.sub_eq_hadamardFactor_apply (f p)
+      (hslice.of_le (by exact_mod_cast le_add_self)) x₀ x
+
+/-- **Hadamard's factorization of the derivatives of a family.** If the maps `Φ p` are `C^(n + 2)`
+jointly in the parameter `p` and the variable, then `D(Φ p)(x) - D(Φ p)(x₀) = M (p, x) (x - x₀)`
+with `M` of class `C^n` jointly, and `M (p, x₀)` is the second derivative of `Φ p` at `x₀`. -/
+theorem ContDiff.exists_contDiff_fderiv_sub_eq_apply [CompleteSpace F] {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] {n : ℕ∞} {Φ : P → E → F}
+    (hΦ : ContDiff ℝ (n + 1 + 1) fun q : P × E ↦ Φ q.1 q.2) (x₀ : E) :
+    ∃ M : P × E → E →L[ℝ] E →L[ℝ] F, ContDiff ℝ n M ∧
+      (∀ p, M (p, x₀) = fderiv ℝ (fderiv ℝ (Φ p)) x₀) ∧
+      ∀ p x, fderiv ℝ (Φ p) x - fderiv ℝ (Φ p) x₀ = M (p, x) (x - x₀) := by
+  refine ContDiff.exists_contDiff_sub_eq_apply (f := fun p ↦ fderiv ℝ (Φ p)) ?_ x₀
+  simpa only [Set.univ_prod_univ, contDiffOn_univ] using
+    ContDiffOn.fderiv_right (f := Φ) (s := Set.univ) isOpen_univ hΦ.contDiffOn
+
 /-- If `f` is `n + 1` times continuously differentiable, its Hadamard factor is `n` times
 continuously differentiable in the basepoint and the endpoint jointly. -/
 theorem ContDiff.contDiff_hadamardFactor_uncurry_of_succ
@@ -287,12 +348,8 @@ theorem ContDiff.exists_eventually_eq_smul_of_eventually_eq_zero [CompleteSpace 
     · filter_upwards [hev] with c hc _
       rw [smul_smul, mul_inv_cancel₀ hc, one_smul]
   · -- Near the face, divide by `c i` with Hadamard's lemma in the `i`-th coordinate.
-    have hupd : ContDiff ℝ ⊤ fun q : (ι → ℝ) × ℝ ↦ Function.update q.1 i q.2 := by
-      refine contDiff_pi.2 fun j ↦ ?_
-      rcases eq_or_ne j i with rfl | hj
-      · simpa using contDiff_snd
-      · simp only [Function.update_of_ne hj]
-        fun_prop
+    have hupd : ContDiff ℝ ⊤ fun q : (ι → ℝ) × ℝ ↦ Function.update q.1 i q.2 :=
+      contDiff_fst.update i contDiff_snd
     obtain ⟨D, hD, hGD⟩ := (hG.comp (hupd.of_le le_top)).exists_contDiff_sub_eq_smul
     have ht : Filter.Tendsto (fun c ↦ Function.update c i 0) (𝓝 c₀) (𝓝 c₀) := by
       have h := (hupd.continuous.comp

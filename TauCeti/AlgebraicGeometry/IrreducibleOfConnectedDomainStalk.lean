@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Ideal.MinimalPrime.Basic
 public import TauCeti.RingTheory.RegularLocalRing.Basic
 public import TauCeti.Topology.Irreducible
 
+import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.MinimalPrimes
 
 /-!
@@ -27,13 +28,14 @@ integral domains (`irreducibleSpace_of_connected_of_isDomain_stalk`). On the way
 stalk has a unique minimal prime lies on exactly one irreducible component
 (`existsUnique_mem_irreducibleComponents_of_unique_minimalPrime_stalk`), and if the scheme is
 locally noetherian and all its stalks have unique minimal primes, its irreducible components are
-open (`isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk`). The open subscheme on
-each component is given by `irreducibleComponentAsOpen`. The component containing such a point is
-`TauCeti.irreducibleComponentOf x` (`irreducibleComponentOf_eq_iff`).
-Both apply to integral-domain stalks through the instance `IsDomain.uniqueMinimalPrimes`.
+open (`isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk`). The component containing
+a point `x` whose stalk has a unique minimal prime is `TauCeti.irreducibleComponentOf x`
+(`irreducibleComponentOf_eq_iff`).
+These results apply to integral-domain stalks through the instance `IsDomain.uniqueMinimalPrimes`.
 Since regular local rings are domains (`TauCeti.IsRegularLocalRing.isDomain`), a locally
 noetherian connected scheme whose stalks are regular local rings is integral
-(`isIntegral_of_connected_of_isRegularLocalRing_stalk`).
+(`isIntegral_of_connected_of_isRegularLocalRing_stalk`). In particular a regular ring with connected
+spectrum is a domain (`TauCeti.IsRegularRing.isDomain_of_connectedSpace`).
 
 The proof proceeds by showing that the irreducible components of such
 a scheme are pairwise disjoint and open (hence clopen), so
@@ -173,50 +175,6 @@ theorem isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk {Z : Sc
     rw [hEmpty]
     exact isOpen_empty
 
-/-- An irreducible component as an open subscheme of a locally Noetherian scheme whose stalks
-have unique minimal primes. -/
-def irreducibleComponentAsOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
-    (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x)))
-    (c : irreducibleComponents Z.carrier) : Z.Opens :=
-  ⟨c, isOpen_of_mem_irreducibleComponents_of_unique_minimalPrime_stalk hStalks c.property⟩
-
-/-- The underlying set of a component open is the given irreducible component. -/
-@[simp] theorem coe_irreducibleComponentAsOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
-    (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x)))
-    (c : irreducibleComponents Z.carrier) : (irreducibleComponentAsOpen hStalks c : Set Z) = c :=
-  (rfl)
-
-/-- A point belongs to a component open exactly when it belongs to its underlying component. -/
-@[simp] theorem mem_irreducibleComponentAsOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
-    (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x)))
-    (c : irreducibleComponents Z.carrier) {x : Z} :
-    x ∈ irreducibleComponentAsOpen hStalks c ↔ x ∈ (c : Set Z) :=
-  Iff.rfl
-
-/-- The irreducible component opens cover the scheme. -/
-theorem iSup_irreducibleComponentAsOpen_eq_top {Z : Scheme.{u}} [IsLocallyNoetherian Z]
-    (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x))) :
-    ⨆ c, irreducibleComponentAsOpen hStalks c = ⊤ :=
-  eq_top_iff.mpr fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr
-    ⟨irreducibleComponentOf x, (mem_irreducibleComponentAsOpen hStalks _).mpr
-      (mem_irreducibleComponentOf x)⟩
-
-/-- Distinct component opens are disjoint because each stalk has a unique minimal prime. -/
-theorem pairwise_disjoint_irreducibleComponentAsOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
-    (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x))) :
-    Pairwise (Function.onFun Disjoint (irreducibleComponentAsOpen hStalks)) := by
-  intro v w hvw
-  apply TopologicalSpace.Opens.coe_disjoint.mp
-  rw [coe_irreducibleComponentAsOpen, coe_irreducibleComponentAsOpen]
-  exact disjoint_irreducibleComponents_of_unique_minimalPrime hStalks v w hvw
-
-/-- The open subscheme on an irreducible component is irreducible. -/
-theorem irreducibleSpace_irreducibleComponentAsOpen {Z : Scheme.{u}} [IsLocallyNoetherian Z]
-    (hStalks : ∀ x : Z, Unique (minimalPrimes (Z.presheaf.stalk x)))
-    (c : irreducibleComponents Z.carrier) :
-    IrreducibleSpace (irreducibleComponentAsOpen hStalks c) :=
-  Subtype.irreducibleSpace ((coe_irreducibleComponentAsOpen hStalks c).symm ▸ c.property.1)
-
 /-- A connected topological space with open irreducible components is irreducible. -/
 private lemma irreducibleSpace_of_connected_of_open_components {α : Type*} [TopologicalSpace α]
     [ConnectedSpace α] (hOpen : ∀ c : irreducibleComponents α, IsOpen (c : Set α)) :
@@ -276,5 +234,12 @@ theorem isIntegral_of_connected_of_isRegularLocalRing_stalk (Z : Scheme.{u})
   isIntegral_of_irreducibleSpace_of_isReduced Z
 
 end AlgebraicGeometry
+
+/-- A regular ring with connected spectrum is a domain. -/
+theorem IsRegularRing.isDomain_of_connectedSpace (R : Type*) [CommRing R] [IsRegularRing R]
+    [ConnectedSpace (PrimeSpectrum R)] : IsDomain R :=
+  have : ConnectedSpace (Spec (.of R)) := ‹ConnectedSpace (PrimeSpectrum R)›
+  (affine_isIntegral_iff (.of R)).mp
+    (AlgebraicGeometry.isIntegral_of_connected_of_isRegularLocalRing_stalk (Spec (.of R)))
 
 end TauCeti

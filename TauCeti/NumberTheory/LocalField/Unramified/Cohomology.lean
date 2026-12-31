@@ -62,6 +62,8 @@ with finite `P^{I_K}` (`AddMonoidHom.explicitCup11_eq_zero_of_mem_unramifiedH1`)
   `DistribMulActionHom.unramifiedH1_comap_explicitCoeff1`,
   `AlgHom.explicitMap1_mem_unramifiedH1`: functoriality of `unramifiedH1` in the coefficient
   module and along valuative extensions of local fields.
+* `ContinuousMonoidHom.explicitMap1_mem_unramifiedH1_iff`: the pullback of a class along a
+  continuous homomorphism `φ : G_K → G` is unramified exactly when the class vanishes on `φ(I_K)`.
 * `DistribMulActionHom.comap_unramifiedH1_of_injective_of_smul_eq_self`: an injective coefficient
   map between unramified modules pulls the target unramified condition back to the source one.
 * `TauCeti.ker_frobeniusSubId_eq_fixedPoints`, `TauCeti.natCard_unramifiedH1_eq_natCard_H0`:
@@ -75,6 +77,8 @@ with finite `P^{I_K}` (`AddMonoidHom.explicitCup11_eq_zero_of_mem_unramifiedH1`)
   profinite `N`.
 * `AddMonoidHom.explicitCup11_eq_zero_of_mem_unramifiedH1`: two unramified classes cup to `0` in
   `H²(G_K, P)` whenever `H²(G_K ⧸ I_K, P^{I_K}) = 0`.
+* `TauCeti.apply_eq_smul_sub_of_isArithFrobeniusLift`: a continuous `1`-cocycle that agrees with a
+  coboundary on inertia and at a Frobenius lift is that coboundary.
 
 ## References
 
@@ -324,6 +328,24 @@ theorem _root_.AlgHom.explicitMap1_mem_unramifiedH1 {L : Type*} [Field L] [Valua
   rw [mem_unramifiedH1_iff]
   exact (absoluteGaloisGroupMap τ).explicitRes1_explicitMap1_eq_zero_of_map_le f hf hequiv
     τ.map_absoluteGaloisGroupMap_separableClosureInertiaSubgroup_le (mem_unramifiedH1_iff.mp hc)
+
+/-- **A pullback to `G_K` is unramified exactly when the class vanishes on the image of inertia.**
+Let `φ : G_K → G` be a continuous homomorphism, for instance the map from the absolute Galois group
+of a completion of a number field to that of the number field, and `f : N → M` a continuous
+bijection of coefficient modules compatible with `φ`. Pulling a class of `H¹(G, N)` back along
+`(φ, f)` gives an unramified class exactly when its restriction to the image `φ(I_K)` of the inertia
+subgroup vanishes. The map `φ` need not be injective. -/
+theorem _root_.ContinuousMonoidHom.explicitMap1_mem_unramifiedH1_iff {G : Type*} [Group G]
+    [TopologicalSpace G] {N : Type w} [AddCommGroup N] [TopologicalSpace N]
+    [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N]
+    (φ : AbsoluteGaloisGroup K →ₜ* G) {f : N →+ M} (hf : Function.Bijective f)
+    (hcont : Continuous f) (hequiv : ∀ (g : AbsoluteGaloisGroup K) (n : N), f (φ g • n) = g • f n)
+    {c : H1 G N} :
+    explicitMap1 G N (AbsoluteGaloisGroup K) M φ f hcont hequiv c ∈ unramifiedH1 K M ↔
+      explicitRes1 G N ((separableClosureInertiaSubgroup K).map (φ : AbsoluteGaloisGroup K →* G))
+        c = 0 := by
+  rw [mem_unramifiedH1_iff]
+  exact φ.explicitRes1_explicitMap1_eq_zero_iff hf hcont hequiv _
 
 section Inflation
 
@@ -670,5 +692,31 @@ theorem eq_zero_of_apply_inertiaSubgroup_eq_zero_of_isArithFrobeniusLift {K : Ty
   rintro g (rfl | hg)
   · exact hσ0
   · exact hI g hg
+
+/-- **A continuous 1-cocycle that agrees with a coboundary on inertia and at a Frobenius lift is
+that coboundary.** The group here is the Galois group of the separable closure. The case `m = 0` for
+`Field.absoluteGaloisGroup K`, the automorphism group of the algebraic closure, is
+`eq_zero_of_apply_inertiaSubgroup_eq_zero_of_isArithFrobeniusLift`. -/
+theorem apply_eq_smul_sub_of_isArithFrobeniusLift {K : Type u} [Field K] [ValuativeRel K]
+    [TopologicalSpace K] [IsNonarchimedeanLocalField K] {M : Type v} [AddCommGroup M]
+    [TopologicalSpace M] [IsTopologicalAddGroup M] [T1Space M]
+    [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M]
+    (c : Z1 (AbsoluteGaloisGroup K) M) {m : M} {σ : Field.absoluteGaloisGroup K}
+    (hσ : IsArithFrobeniusLift K σ)
+    (hI : ∀ g ∈ separableClosureInertiaSubgroup K,
+      (c : AbsoluteGaloisGroup K → M) g = g • m - m)
+    (hσm : (c : AbsoluteGaloisGroup K → M) (absoluteGaloisGroupRestrictEquiv K σ) =
+      absoluteGaloisGroupRestrictEquiv K σ • m - m) (g : AbsoluteGaloisGroup K) :
+    (c : AbsoluteGaloisGroup K → M) g = g • m - m := by
+  have htop : (Subgroup.closure ({absoluteGaloisGroupRestrictEquiv K σ} ∪
+      (separableClosureInertiaSubgroup K : Set _))).topologicalClosure = ⊤ := by
+    rw [Subgroup.closure_union, ← Subgroup.zpowers_eq_closure, Subgroup.closure_eq]
+    exact hσ.topologicalClosure_zpowers_sup_separableClosureInertiaSubgroup
+  have h := eq_of_mem_Z1_of_eqOn_of_topologicalClosure_closure_eq_top c.property
+    (B1_le_Z1 _ _ (d0_mem_B1 m)) htop <| by
+      rintro g (rfl | hg)
+      · exact hσm.trans (d0_apply _ _).symm
+      · exact (hI g hg).trans (d0_apply _ _).symm
+  exact (congrFun h g).trans (d0_apply _ _)
 
 end TauCeti

@@ -5,16 +5,28 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Convex.Integral
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
+public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
 
+import Mathlib.Analysis.Calculus.Deriv.Slope
+import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Convex.Continuous
+import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.LocallyConvex.Separation
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Algebra.Order.Interval.Set.Group
+import TauCeti.Analysis.CompletelyMonotone.Power
 import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.Analysis.Convex.Monotone
 import TauCeti.Analysis.Convex.Subdifferential.Nonempty
 
 /-!
@@ -48,7 +60,14 @@ multiplication by a real number and continuity is automatic).
 
 The file also shows that a real function convex or concave on a compact interval `Icc a b` is
 integrable there for every locally finite measure (`ConvexOn.integrableOn_Icc`,
-`ConcaveOn.integrableOn_Icc`), with no continuity hypothesis at the endpoints. On a whole
+`ConcaveOn.integrableOn_Icc`), with no continuity hypothesis at the endpoints. On a half-line, a
+convex function integrable against `t⁻²` is nonincreasing
+(`ConvexOn.antitoneOn_of_integrableOn_div_sq`), since otherwise it would grow at least linearly.
+The increment `f b - f a` of a function convex and continuous on `[a, b]` is the integral of its
+right derivative (`ConvexOn.integral_rightDeriv`), which is integrable even if it is unbounded near
+`a` or `b`.
+A function convex on `(c, ∞)` with limit `0` at `+∞` is the integral of minus its right derivative
+over `(t, ∞)` (`ConvexOn.ofReal_eq_setLIntegral_Ioi_neg_derivWithin`). On a whole
 finite-dimensional space of positive dimension, the exponential of a convex function is never
 integrable for an additive Haar measure (`ConvexOn.lintegral_exp_eq_top`).
 
@@ -86,6 +105,8 @@ semicontinuity through `lowerSemicontinuousOn_iff_isClosed_epigraph` and
 * `ConvexOn.map_integral_le_of_isOpen`, `ConcaveOn.le_map_integral_of_isOpen`: Jensen's
   inequality for integrals against a probability measure, for functions convex (or concave) and
   continuous on an open convex set.
+* `Real.rpow_average_le_average_rpow`: Jensen's inequality for the powers `x ↦ x ^ p` with `p ≤ 0`
+  or `1 ≤ p`.
 * `ConvexOn.map_integral_eq_integral_comp_iff_of_continuousAt`,
   `ConvexOn.map_integral_eq_integral_comp_iff`: the equality case of Jensen's inequality on an
   open convex set of a real Banach space, for a convex function continuous at the mean, and on an
@@ -101,6 +122,12 @@ semicontinuity through `lowerSemicontinuousOn_iff_isClosed_epigraph` and
 * `ConvexOn.integrableOn_Icc`, `ConcaveOn.integrableOn_Icc`: a real function convex (or concave)
   on `Icc a b` is integrable there for every locally finite measure. It need not be continuous at
   the endpoints, but it is continuous on `Ioo a b` and bounded on `Icc a b`.
+* `ConvexOn.antitoneOn_of_integrableOn_div_sq`: a function `φ` convex on `[Y, ∞)` with `φ(t) / t²`
+  integrable on `(Y, ∞)` is nonincreasing on `[Y, ∞)`.
+* `ConvexOn.intervalIntegrable_rightDeriv`, `ConvexOn.integral_rightDeriv`: the right derivative of
+  a function `f` convex and continuous on `[a, b]` is integrable, with integral `f b - f a`.
+* `ConvexOn.ofReal_eq_setLIntegral_Ioi_neg_derivWithin`: a function that is convex on `(c, ∞)` and
+  tends to `0` at `+∞` is the integral of minus its right derivative.
 * `ConvexOn.lintegral_exp_eq_top`: the exponential of a convex function on a finite-dimensional
   real normed space of positive dimension has infinite integral for every additive Haar measure.
 
@@ -256,6 +283,31 @@ theorem ConvexOn.map_integral_le_of_isOpen [IsProbabilityMeasure μ] (hg : Conve
     (hgi : Integrable (g ∘ f) μ) : g (∫ x, f x ∂μ) ≤ ∫ x, g (f x) ∂μ := by
   simpa [integral_neg] using hg.neg.le_map_integral_of_isOpen hgc.neg hso hfs hfi hgi.neg
 
+/-! ### Jensen's inequality for real powers -/
+
+/-- **Jensen's inequality for real powers.** For `p ≤ 0` or `1 ≤ p` and a function `f` positive
+almost everywhere on a finite nonzero measure, the `p`-th power of the average of `f` is at most the
+average of `f ^ p`, provided `f ^ p` is integrable. If `f` is not integrable its average is `0` by
+convention, and the inequality still holds. -/
+theorem Real.rpow_average_le_average_rpow {α : Type*} {m0 : MeasurableSpace α} {μ : Measure α}
+    [IsFiniteMeasure μ] [NeZero μ] {f : α → ℝ} {p : ℝ} (hp : p ≤ 0 ∨ 1 ≤ p)
+    (hf : ∀ᵐ x ∂μ, 0 < f x) (hfp : Integrable (fun x ↦ f x ^ p) μ) :
+    (⨍ x, f x ∂μ) ^ p ≤ ⨍ x, f x ^ p ∂μ := by
+  have hpos : 0 ≤ ⨍ x, f x ^ p ∂μ :=
+    integral_nonneg_of_ae ((Measure.ae_smul_measure hf _).mono fun x hx ↦ (rpow_pos_of_pos hx p).le)
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp
+  by_cases hfi : Integrable f μ
+  · have hconv : ConvexOn ℝ (Ioi 0) fun x : ℝ ↦ x ^ p := by
+      rcases hp with hp | hp
+      · simpa using (TauCeti.isCompletelyMonotoneOnIoi_rpow_neg (neg_nonneg.2 hp)).convexOn
+      · exact (convexOn_rpow hp).subset Ioi_subset_Ici_self (convex_Ioi 0)
+    -- the average is the integral against the normalised measure
+    exact hconv.map_integral_le_of_isOpen (continuousOn_id.rpow_const fun x hx ↦ .inl hx.ne')
+      isOpen_Ioi (Measure.ae_smul_measure hf _) hfi.to_average hfp.to_average
+  · have h0 : ⨍ x, f x ∂μ = 0 := by rw [average_eq, integral_undef hfi, smul_zero]
+    rwa [h0, zero_rpow hp0]
+
 /-! ### The equality case of Jensen's inequality on open convex sets -/
 
 /-- **Equality case of Jensen's inequality.** Let `g` be convex on an open convex set `s` of a
@@ -403,6 +455,118 @@ measure. -/
 theorem ConcaveOn.integrableOn_Icc {a b : ℝ} {φ : ℝ → ℝ} {μ : Measure ℝ}
     [IsLocallyFiniteMeasure μ] (hφ : ConcaveOn ℝ (Icc a b) φ) : IntegrableOn φ (Icc a b) μ := by
   simpa using hφ.neg.integrableOn_Icc.neg
+
+/-- **A convex function integrable against `t⁻²` is nonincreasing.** If `φ` is convex on `[Y, ∞)`
+and `φ(t) / t²` is integrable on `(Y, ∞)`, then `φ` is nonincreasing on `[Y, ∞)`. -/
+theorem ConvexOn.antitoneOn_of_integrableOn_div_sq {Y : ℝ} {φ : ℝ → ℝ}
+    (hφ : ConvexOn ℝ (Ici Y) φ) (hint : IntegrableOn (fun t ↦ φ t / t ^ 2) (Ioi Y)) :
+    AntitoneOn φ (Ici Y) := by
+  intro a ha b hb hab
+  by_contra! hlt
+  have hab' : a < b := hab.lt_of_ne fun h ↦ hlt.ne (congrArg φ h)
+  -- beyond `b`, `φ` lies above its chord through `a` and `b`, whose slope `m` is positive
+  set m := (φ b - φ a) / (b - a)
+  have hm : 0 < m := div_pos (sub_pos.2 hlt) (sub_pos.2 hab')
+  have hchord {t : ℝ} (ht : b < t) : φ b + m * (t - b) ≤ φ t := by
+    have h := hφ.slope_mono_adjacent ha (mem_Ici.2 ((mem_Ici.1 hb).trans ht.le)) hab' ht
+    rw [le_div_iff₀ (sub_pos.2 ht)] at h
+    linarith
+  -- so `φ t ≥ (m / 2) t` for large `t`, and `t⁻¹` would be integrable at infinity
+  set Z := max (max b 1) (2 * (m * b - φ b) / m)
+  have hbZ : b ≤ Z := (le_max_left _ _).trans (le_max_left _ _)
+  have hintZ := hint.mono_set (Ioi_subset_Ioi ((mem_Ici.1 hb).trans hbZ))
+  refine not_integrableOn_Ioi_inv (a := Z) ((hintZ.const_mul (2 / m)).mono'
+    measurable_inv.aestronglyMeasurable (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht ↦ ?_))
+  have ht : Z < t := ht
+  have ht0 : 0 < t :=
+    one_pos.trans_le (((le_max_right b 1).trans (le_max_left _ _)).trans ht.le)
+  have hlin : 2 * (m * b - φ b) < t * m := (div_lt_iff₀ hm).1 ((le_max_right _ _).trans_lt ht)
+  have hφt := hchord (hbZ.trans_lt ht)
+  rw [Real.norm_of_nonneg (inv_nonneg.2 ht0.le), div_mul_div_comm, le_div_iff₀ (by positivity),
+    show t⁻¹ * (m * t ^ 2) = m * t by field_simp]
+  linarith
+
+/-! ### Convex functions as integrals of their right derivatives -/
+
+/-- The right derivative of a function convex and continuous on `[a, b]` is integrable on `[a, b]`,
+also if it is unbounded near `a` or `b`. -/
+theorem ConvexOn.intervalIntegrable_rightDeriv {f : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
+    (hf : ConvexOn ℝ (Icc a b) f) (hcont : ContinuousOn f (Icc a b)) :
+    IntervalIntegrable (fun x ↦ derivWithin f (Ioi x) x) volume a b := by
+  rcases hab.eq_or_lt with rfl | hab
+  · exact IntervalIntegrable.refl
+  -- Subtracting the right derivative at a point `c` between `a` and `b` gives a derivative of
+  -- constant sign on each side of `c`.
+  obtain ⟨c, hac, hcb⟩ := exists_between hab
+  set F : ℝ → ℝ := fun x ↦ derivWithin f (Ioi x) x
+  have hmono : MonotoneOn F (Ioo a b) := by
+    simpa only [interior_Icc] using hf.monotoneOn_rightDeriv
+  have hderiv (x : ℝ) (hx : x ∈ Ioo a b) : HasDerivWithinAt f (F x) (Ioi x) x :=
+    hf.hasDerivWithinAt_rightDeriv_of_mem_interior (by rwa [interior_Icc])
+  have hlin (x : ℝ) : HasDerivWithinAt (fun x ↦ F c * x) (F c) (Ioi x) x := by
+    simpa using ((hasDerivAt_id x).const_mul (F c)).hasDerivWithinAt
+  have hleft : IntegrableOn (fun x ↦ F c - F x) (Ioc a c) :=
+    intervalIntegral.integrableOn_deriv_right_of_nonneg (g := fun x ↦ F c * x - f x)
+      ((by fun_prop : ContinuousOn (fun x ↦ F c * x) (Icc a c)).sub
+        (hcont.mono (Icc_subset_Icc_right hcb.le)))
+      (fun x hx ↦ (hlin x).sub (hderiv x ⟨hx.1, hx.2.trans hcb⟩))
+      fun x hx ↦ sub_nonneg.2 (hmono ⟨hx.1, hx.2.trans hcb⟩ ⟨hac, hcb⟩ hx.2.le)
+  have hright : IntegrableOn (fun x ↦ F x - F c) (Ioc c b) :=
+    intervalIntegral.integrableOn_deriv_right_of_nonneg (g := fun x ↦ f x - F c * x)
+      ((hcont.mono (Icc_subset_Icc_left hac.le)).sub
+        (by fun_prop : ContinuousOn (fun x ↦ F c * x) (Icc c b)))
+      (fun x hx ↦ (hderiv x ⟨hac.trans hx.1, hx.2⟩).sub (hlin x))
+      fun x hx ↦ sub_nonneg.2 (hmono ⟨hac, hcb⟩ ⟨hac.trans hx.1, hx.2⟩ hx.1.le)
+  refine IntervalIntegrable.trans (b := c) ?_ ?_
+  · have := (intervalIntegrable_const (c := F c)).sub
+      ((intervalIntegrable_iff_integrableOn_Ioc_of_le hac.le).2 hleft)
+    simpa only [sub_sub_cancel] using this
+  · have := ((intervalIntegrable_iff_integrableOn_Ioc_of_le hcb.le).2 hright).add
+      (intervalIntegrable_const (c := F c))
+    simpa only [sub_add_cancel] using this
+
+/-- **The fundamental theorem of calculus for a convex function.** The integral over `[a, b]` of the
+right derivative of a function convex and continuous on `[a, b]` is the increment of the
+function. -/
+theorem ConvexOn.integral_rightDeriv {f : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
+    (hf : ConvexOn ℝ (Icc a b) f) (hcont : ContinuousOn f (Icc a b)) :
+    ∫ x in a..b, derivWithin f (Ioi x) x = f b - f a :=
+  intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le hab hcont
+    (fun _ hx ↦ hf.hasDerivWithinAt_rightDeriv_of_mem_interior (by rwa [interior_Icc]))
+    (hf.intervalIntegrable_rightDeriv hab hcont)
+
+open Filter in
+/-- A function `f` that is convex on `(c, ∞)` and tends to `0` at `+∞` is the integral of minus its
+right derivative: `f t = ∫_{v > t} (-f'₊(v)) dv` for `t > c`. -/
+theorem ConvexOn.ofReal_eq_setLIntegral_Ioi_neg_derivWithin {f : ℝ → ℝ} {c : ℝ}
+    (hconv : ConvexOn ℝ (Ioi c) f) (hlim : Tendsto f atTop (𝓝 0)) {t : ℝ} (ht : c < t) :
+    ENNReal.ofReal (f t) = ∫⁻ v in Ioi t, ENNReal.ofReal (-derivWithin f (Ioi v) v) := by
+  have hanti := hconv.antitoneOn_of_isBoundedUnder (IsUpperSet.Ioi c) hlim.isBoundedUnder_le
+  set g : ℝ → ℝ := fun v ↦ -derivWithin f (Ioi v) v
+  -- the fundamental theorem of calculus with right derivatives on `[t, b]`
+  have hFTC (b : ℝ) (hb : t ≤ b) :
+      ENNReal.ofReal (f t - f b) = ∫⁻ v in Ioc t b, ENNReal.ofReal (g v) := by
+    have hsub : Icc t b ⊆ Ioi c := fun v hv ↦ ht.trans_le hv.1
+    have hconv' := hconv.subset hsub (convex_Icc t b)
+    have hcont := (hconv.continuousOn isOpen_Ioi).mono hsub
+    have hii := hconv'.intervalIntegrable_rightDeriv hb hcont
+    have hFTC := hconv'.integral_rightDeriv hb hcont
+    rw [intervalIntegral.integral_of_le hb] at hFTC
+    have hg : ∫ v in Ioc t b, g v = f t - f b := by
+      simp only [g, integral_neg, hFTC, neg_sub]
+    rw [← hg, ofReal_integral_eq_lintegral_ofReal (f := g) hii.1.neg]
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with v hv
+    exact neg_nonneg.mpr (hanti.mono (Ioi_subset_Ioi (ht.trans hv.1).le)).derivWithin_nonpos
+  -- let `b → ∞`
+  have hcov : AECover (volume.restrict (Ioi t)) atTop fun b : ℝ ↦ Iic b :=
+    aecover_Iic tendsto_id
+  have h₁ := hcov.lintegral_tendsto_of_countably_generated
+    (f := fun v ↦ ENNReal.ofReal (g v)) (by fun_prop)
+  have h₂ : Tendsto (fun b ↦ ENNReal.ofReal (f t - f b)) atTop (𝓝 (ENNReal.ofReal (f t))) := by
+    simpa using ENNReal.tendsto_ofReal (tendsto_const_nhds.sub hlim)
+  refine tendsto_nhds_unique h₂ (h₁.congr' ?_)
+  filter_upwards [eventually_ge_atTop t] with b hb
+  rw [hFTC b hb, Measure.restrict_restrict measurableSet_Iic, inter_comm, Ioi_inter_Iic]
 
 /-! ### Exponentials of convex functions -/
 

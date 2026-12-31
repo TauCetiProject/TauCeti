@@ -39,6 +39,8 @@ functions of the torus Boltzmann measure.
 
 * `TauCeti.IsTorusTiling.sum_torusDetSign_mul_torusTilingSign`: for every torus tiling the four
   signs weighted by `ε_{ab}` sum to `2`.
+* `TauCeti.sum_isTorusTiling_forall_mem_eq`: the total weight of the torus tilings through
+  prescribed lozenges, for a periodic weight of any signs.
 * `TauCeti.torusPartitionFunction_eq_sum_torusDetSign_mul_det`: **the torus partition function** is
   half the sum of the four determinants weighted by `ε_{ab}`.
 * `TauCeti.abs_det_twistedKasteleyn_le`: `|det K_{ab}| ≤ Z` for nonnegative weights.
@@ -129,6 +131,35 @@ theorem IsTorusTiling.sum_torusDetSign_mul_torusTilingSign {M : Set TriEdge}
 
 variable {w : TriEdge → ℝ}
 
+open Classical in
+/-- **The total weight of the torus tilings through prescribed lozenges.** For an `L`-periodic
+weight `w`, of any signs, and edges `e i` pairwise distinct modulo `L`, the torus tilings containing
+every `e i` have total weight `(∑_{ab} ε_{ab} (∏ i, κ_{ab}(e i)) c_{ab}) / 2`, with `κ_{ab}(e i)`
+the signed weight of `e i` and `c_{ab}` the restricted Leibniz sum of `K_{ab}` at the classes of the
+white faces and of the black faces of the edges. For no prescribed edge this is
+`TauCeti.torusPartitionFunction_eq_sum_torusDetSign_mul_det`. -/
+theorem sum_isTorusTiling_forall_mem_eq {ι : Type*} [Fintype ι]
+    (hw : ∀ (m₁ m₂ : ℤ) (e : TriEdge), w ((m₁ * n₁, m₂ * n₂) +ᵥ e) = w e) (e : ι → TriEdge)
+    (he : Function.Injective fun i => (torusIndex n₁ n₂ (e i).whiteFace.v, (e i).k)) :
+    ∑ M ∈ (finite_setOf_isTorusTiling (NeZero.pos n₁) (NeZero.pos n₂)).toFinset with ∀ i, e i ∈ M,
+        ∏ e' ∈ (finite_setOf_v_mem_torusDomain n₁ n₂).toFinset.filter (· ∈ M), w e' =
+      (∑ a, ∑ b, torusDetSign n₁ n₂ a b *
+        ((∏ i, torusTwist a b (torusIndex n₁ n₂ (e i).whiteFace.v) (e i).k * w (e i)) *
+          (twistedKasteleyn n₁ n₂ w a b).restrictedLeibnizSum
+            (fun i => torusIndex n₁ n₂ (e i).whiteFace.v)
+            (fun i => torusIndex n₁ n₂ (e i).blackFace.v))) / 2 := by
+  have key (a b : Fin 2) := prod_mul_restrictedLeibnizSum_twistedKasteleyn w a b _ _ he
+  simp only [torusColumn_torusIndex_whiteFace, apply_edge_torusPoint_torusIndex_whiteFace hw] at key
+  simp_rw [key, Finset.mul_sum, ← mul_assoc]
+  rw [Finset.sum_congr rfl fun a _ => Finset.sum_comm, Finset.sum_comm, eq_div_iff two_ne_zero,
+    Finset.sum_mul]
+  refine Finset.sum_congr (Finset.filter_congr fun M hM => forall_congr' fun i => ?_)
+    fun M hM => ?_
+  · rw [((Set.Finite.mem_toFinset _).1 hM).mem_iff_k_eq_torusChoice, eq_comm]
+  · have hM := (Set.Finite.mem_toFinset _).1 (Finset.mem_filter.1 hM).1
+    simp_rw [← Finset.sum_mul]
+    rw [hM.sum_torusDetSign_mul_torusTilingSign, prod_edge_torusChoice_eq_prod hM hw, mul_comm]
+
 /-- **The torus partition function.** For every `L`-periodic weight `w`, of any signs,
 `Z = (ε₀₀ det K₀₀ + ε₀₁ det K₀₁ + ε₁₀ det K₁₀ + ε₁₁ det K₁₁) / 2`, where `ε_{ab} = −1` exactly when
 `(a, b) ≡ (n₁, n₂)` modulo `2` and `ε_{ab} = 1` otherwise. -/
@@ -137,13 +168,9 @@ theorem torusPartitionFunction_eq_sum_torusDetSign_mul_det
     torusPartitionFunction n₁ n₂ w =
       (∑ a, ∑ b, torusDetSign n₁ n₂ a b * (twistedKasteleyn n₁ n₂ w a b).det) / 2 := by
   classical
-  rw [eq_div_iff two_ne_zero, torusPartitionFunction_eq_sum (NeZero.pos n₁) (NeZero.pos n₂),
-    Finset.sum_mul]
-  simp_rw [det_twistedKasteleyn_eq_sum_of_periodic hw, Finset.mul_sum, ← mul_assoc]
-  rw [Finset.sum_congr rfl fun a _ => Finset.sum_comm, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun M hM => ?_
-  simp_rw [← Finset.sum_mul]
-  rw [((Set.Finite.mem_toFinset _).1 hM).sum_torusDetSign_mul_torusTilingSign, mul_comm]
+  rw [torusPartitionFunction_eq_sum (NeZero.pos n₁) (NeZero.pos n₂)]
+  simpa using sum_isTorusTiling_forall_mem_eq hw (Empty.elim : Empty → TriEdge)
+    (Function.injective_of_subsingleton _)
 
 /-- **`|det K_{ab}| ≤ Z`** for a nonnegative `L`-periodic weight: `det K_{ab}` is a signed sum of
 the terms of the partition function `Z`. -/

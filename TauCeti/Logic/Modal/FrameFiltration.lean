@@ -6,6 +6,7 @@ Authors: Wentao Li
 module
 
 public import TauCeti.Logic.Modal.Filtration
+public import TauCeti.Logic.Modal.System
 public import Mathlib.Logic.Relation
 public import Mathlib.Order.Antisymmetrization
 
@@ -172,5 +173,33 @@ theorem isFiltration_lemmonFiltration (hΦ : ∀ {φ}, box φ ∈ Φ → φ ∈ 
     ⟨(sat_box _ _ _ _).mp hx _ hxy, (sat_box _ _ _ _).mpr fun z hyz =>
       (sat_box _ _ _ _).mp hx z (hr _ _ _ hxy hyz)⟩
   sat_of_box h hφ hx := (lemmonFiltration_iff.mp h rfl rfl hφ hx).1
+
+namespace ModalSystem
+
+/-- A frame of K, T, K4, S4 or KTB admits a filtration in the same class through any set
+containing the arguments of its boxed formulas. -/
+theorem exists_isFiltration_frameClass (L : ModalSystem) (hL : L ≠ S5)
+    (hR : L.frameClass W R) (hΦ : ∀ {ψ}, box ψ ∈ Φ → ψ ∈ Φ) :
+    ∃ S : Quotient (agreeSetoid R V Φ) → Quotient (agreeSetoid R V Φ) → Prop,
+      IsFiltration R V Φ S ∧ L.frameClass _ S := by
+  cases L with
+  | K => exact ⟨_, isFiltration_map hΦ, frameClass_K _ _⟩
+  | T =>
+    have hS := isFiltration_map (R := R) (V := V) hΦ
+    exact ⟨_, hS, (frameClass_T _ _).mpr (hS.refl ((frameClass_T _ _).mp hR))⟩
+  | K4 =>
+    have hS := isFiltration_lemmonFiltration (V := V) hΦ ((frameClass_K4 _ _).mp hR)
+    exact ⟨_, hS, (frameClass_K4 _ _).mpr IsTrans.trans⟩
+  | S4 =>
+    obtain ⟨hr, ht⟩ := (frameClass_S4 _ _).mp hR
+    have hS := isFiltration_lemmonFiltration (V := V) hΦ ht
+    exact ⟨_, hS, (frameClass_S4 _ _).mpr ⟨hS.refl hr, IsTrans.trans⟩⟩
+  | KTB =>
+    obtain ⟨hr, hs⟩ := (frameClass_KTB _ _).mp hR
+    have hS := isFiltration_antisymmRel (V := V) hΦ hs
+    exact ⟨_, hS, (frameClass_KTB _ _).mpr ⟨hS.refl hr, fun _ _ => AntisymmRel.symm⟩⟩
+  | S5 => exact (hL rfl).elim
+
+end ModalSystem
 
 end TauCeti.Modal

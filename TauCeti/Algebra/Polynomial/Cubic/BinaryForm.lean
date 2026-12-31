@@ -51,6 +51,8 @@ localizations and completions.
 ## Main results
 
 * `Cubic.smul_a`, `Cubic.smul_b`, `Cubic.smul_c`, `Cubic.smul_d`: the coefficients of `g • P`.
+* `Cubic.smul_a_eq_zero_and_smul_b_eq_zero_iff`: for a nonzero form with `a = b = 0`, over a ring
+  without zero divisors, the translate by `g` has `a = b = 0` exactly when `g₀₁ = 0`.
 * `Cubic.homogenize_toPoly_smul`: the action is the substitution `X ↦ gᵀ X` of
   `MvPolynomial.linearSubst`, twisted by `det(g)⁻¹`; `Cubic.eval_homogenize_toPoly_smul` is its
   pointwise form `(g • f)(x) = det(g)⁻¹ f(x ᵥ* g)`.
@@ -58,6 +60,7 @@ localizations and completions.
   cubics are exactly the binary cubic forms, as homogeneous polynomials of degree three.
 * `Cubic.totalDegree_homogenize_toPoly`: the binary form of a nonzero cubic has total degree
   three.
+* `Cubic.X_one_sq_dvd_homogenize_toPoly_iff`: `v²` divides the form exactly when `a = b = 0`.
 * `Cubic.homogenize_toPoly_polynomialAction`: on binary forms `Cubic.polynomialAction` is
   `TauCeti.polynomialAction`.
 * `Cubic.polynomialAction_mul`: substitution is a left action of the monoid of `2 × 2` matrices.
@@ -136,6 +139,23 @@ theorem homogenize_toPoly_eq_zero_iff {P : Cubic R} : P.toPoly.homogenize 3 = 0 
 theorem totalDegree_homogenize_toPoly {P : Cubic R} (hP : P ≠ 0) :
     (P.toPoly.homogenize 3).totalDegree = 3 :=
   (Polynomial.isHomogeneous_homogenize _).totalDegree (homogenize_toPoly_eq_zero_iff.not.mpr hP)
+
+/-- The square of the second variable divides the binary cubic form `a u³ + b u² v + c u v² + d v³`
+exactly when `a = b = 0`; the form is then `v² (c u + d v)`. -/
+theorem X_one_sq_dvd_homogenize_toPoly_iff {P : Cubic R} :
+    X 1 ^ 2 ∣ P.toPoly.homogenize 3 ↔ P.a = 0 ∧ P.b = 0 := by
+  constructor
+  · -- Dehomogenize at `u = 1`: `X²` divides `a + b X + c X² + d X³`.
+    intro h
+    have h' := map_dvd (aeval ![(1 : Polynomial R), Polynomial.X]) h
+    simp only [homogenize_toPoly, map_pow, map_add, map_mul, aeval_X, aeval_C,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Polynomial.algebraMap_eq, one_pow,
+      mul_one] at h'
+    rw [Polynomial.X_pow_dvd_iff] at h'
+    exact ⟨by simpa [Polynomial.coeff_X_pow, Polynomial.coeff_X] using h' 0 (by norm_num),
+      by simpa [Polynomial.coeff_X_pow, Polynomial.coeff_X] using h' 1 (by norm_num)⟩
+  · rintro ⟨ha, hb⟩
+    exact ⟨C P.c * X 0 + C P.d * X 1, by rw [homogenize_toPoly, ha, hb]; simp only [map_zero]; ring⟩
 
 end BinaryForm
 
@@ -268,6 +288,27 @@ theorem smul_a_b_of_coe_eq_diagonal {u : Rˣ}
     simp [Fin.prod_univ_two]
   rw [smul_a, smul_b, hdet, hg]
   simp [mul_comm P.b, ← mul_assoc]
+
+variable {P} in
+/-- **Uniqueness of the multiple zero.** For a nonzero form `v² (c u + d v)` over a ring without
+zero divisors, the translate by `g` again has `a = b = 0` exactly when `g₀₁ = 0`, that is when `g`
+fixes the point `(1 : 0)`. -/
+theorem smul_a_eq_zero_and_smul_b_eq_zero_iff [NoZeroDivisors R] (hP : P ≠ 0) (ha : P.a = 0)
+    (hb : P.b = 0) : (g • P).a = 0 ∧ (g • P).b = 0 ↔ g 0 1 = 0 := by
+  refine ⟨fun ⟨h₁, h₂⟩ ↦ by_contra fun h01 ↦ hP ?_, fun h01 ↦ by simp [ha, hb, h01]⟩
+  simp only [smul_a, smul_b, ha, hb, mul_zero, zero_mul, zero_add, Units.mul_right_eq_zero]
+    at h₁ h₂
+  -- `g` kills the vector `(c, d)`, so `c = d = 0` since `g` is invertible.
+  have e₁ : g 0 0 * P.c + g 0 1 * P.d = 0 :=
+    (mul_eq_zero.mp (show g 0 1 ^ 2 * (g 0 0 * P.c + g 0 1 * P.d) = 0 by
+      linear_combination h₁)).resolve_left (pow_ne_zero 2 h01)
+  have e₂ : g 1 0 * P.c + g 1 1 * P.d = 0 :=
+    (mul_eq_zero.mp (show g 0 1 ^ 2 * (g 1 0 * P.c + g 1 1 * P.d) = 0 by
+      linear_combination h₂ - 2 * g 0 1 * g 1 1 * e₁)).resolve_left (pow_ne_zero 2 h01)
+  have hcd : ![P.c, P.d] = 0 := mulVec_injective_of_isUnit g.isUnit <| by
+    ext i
+    fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_two, e₁, e₂]
+  exact Cubic.ext ha hb (congrFun hcd 0) (congrFun hcd 1)
 
 /-- Every acting matrix fixes the zero binary cubic. -/
 @[simp] protected theorem smul_zero (g : GL (Fin 2) R) : g • (0 : Cubic R) = 0 := by

@@ -8,7 +8,7 @@ module
 public import Mathlib.Tactic.TFAE
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap
 public import TauCeti.Analysis.CStarAlgebra.Kraus
-public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit
+public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Basic
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.LinearAlgebra.Matrix.Vec

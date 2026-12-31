@@ -140,8 +140,7 @@ theorem isHomogeneous_signedHatDifferential (h : H.IsMaslovGradingMod Λ χ gr) 
   isHomogeneous_hat_of_apply_single_ne_zero fun x y hxy => by
     rw [signedHatDifferential_single_apply, one_mul] at hxy
     obtain ⟨D, hD⟩ := nonempty_hatDomains_of_signedHatCoefficient_ne_zero hxy
-    obtain ⟨hD, hz, -, hμ⟩ := mem_hatDomains_iff.mp hD
-    simp [h.coe_sub_eq hD, hμ, hz]
+    simp [h.coe_sub_eq_one_of_mem_hatDomains hD]
 
 /-- **The signed minus differential has degree `-1` modulo `Λ`** for a Maslov grading modulo `Λ`,
 for any signs `ε`: a term `U ^ k y` of the signed minus differential of `x` has

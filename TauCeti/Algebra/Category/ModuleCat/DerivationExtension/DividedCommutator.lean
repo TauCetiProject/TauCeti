@@ -1,0 +1,101 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.ModuleCat.DerivationExtension.LieRinehart
+public import TauCeti.Algebra.Lie.Derivation.DividedCommutator.Outer
+
+/-!
+# Self-extensions of modules attached to differentials of the center
+
+Let `π : A → B` be a surjective homomorphism of associative algebras whose kernel consists of
+multiples of a central regular element `h`, let `Z` be the center of `B`, and let `M` be a discrete
+`B`-module. The map `θ : Ω[Z⁄R] → OutDer_cont(B)` (`AlgHom.cotangentToOuterDerivation`) followed by
+the extension class map of outer derivations is a `Z`-linear map
+
+`Ω[Z⁄R] → Ext¹(M, M)`,
+
+natural in `M`. It sends `dz` to the class of the self-extension `E_δ(M)`, where `δ` is the
+derivation `π a ↦ π ((x * a - a * x) / h)` given by any lift `x` of `z`.
+
+The first-order motion of a character of `Z` along `θ α` is the case of this `θ` of
+`LieRinehartAlgebra.Hom.snd_characterDeformation_of_mkQ_eq`.
+
+## Main definitions
+
+* `AlgHom.cotangentExtClass`: the `Z`-linear map `Ω[Z⁄R] → Ext¹(M, M)`.
+
+## Main results
+
+* `AlgHom.cotangentExtClass_d_subalgebraComap`: the value at `dz` in terms of a lift of `z`.
+* `AlgHom.cotangentExtClass_naturality`: naturality in the module.
+
+## References
+
+* E. Frenkel and D. Gaitsgory, *Local geometric Langlands correspondence and affine Kac–Moody
+  algebras*, §7.4, formula (7.2), for this map at the critical level.
+-/
+
+public section
+
+namespace AlgHom
+
+open CategoryTheory CategoryTheory.Abelian TauCeti TauCeti.DerivationExtension
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+attribute [local instance] ModuleCat.Algebra.instLinear instLinearCenterDiscreteModules
+
+universe u w
+
+variable {R A : Type*} {B : Type u} [CommRing R] [Ring A] [Ring B] [Algebra R A] [Algebra R B]
+  (π : A →ₐ[R] B) (h : A) (hπ : Function.Surjective π) (hcentral : h ∈ Subalgebra.center R A)
+  (hregular : IsLeftRegular h) (hkernel : ∀ z : A, π z = 0 → ∃ a : A, h * a = z)
+  [TopologicalSpace B] [IsTopologicalAddGroup B] [ContinuousConstSMul R B]
+  [SeparatelyContinuousMul B]
+  (hcont : ∀ x, Continuous
+    (centerDividedDerivation π h hπ hcentral hregular hkernel x : Module.End R B))
+
+/-- **The extension classes attached to differentials of the center**: the linear map over the
+center sending `α` to the class in `Ext¹(M, M)` of the outer derivation
+`AlgHom.cotangentToOuterDerivation` of `α`. It is `LieRinehartAlgebra.Hom.selfExtClass` for this
+morphism as a map linear over the center, instead of semilinear over `AlgHom.id`. -/
+noncomputable def cotangentExtClass (M : (discreteModules.{max u w} B).FullSubcategory) :
+    (centerPoissonBracket π h hπ hcentral hregular hkernel).Cotangent →ₗ[Subalgebra.center R B]
+      Ext.{max u w} M M 1 :=
+  -- `selfExtClass` is semilinear over `(AlgHom.id R _).toRingHom`, which is `RingHom.id _`.
+  (cotangentToOuterDerivation π h hπ hcentral hregular hkernel hcont).selfExtClass M
+
+/-- The class attached to `α` is the extension class of the outer derivation attached to `α`. -/
+theorem cotangentExtClass_apply (M : (discreteModules.{max u w} B).FullSubcategory)
+    (α : (centerPoissonBracket π h hπ hcentral hregular hkernel).Cotangent) :
+    cotangentExtClass π h hπ hcentral hregular hkernel hcont M α =
+      outerExtClass R M (cotangentToOuterDerivation π h hπ hcentral hregular hkernel hcont α) :=
+  LieRinehartAlgebra.Hom.selfExtClass_apply _ α
+
+/-- For a lift `x` of a central element `z`, the class attached to `dz` is the class of the
+self-extension of `M` given by the divided commutators with `x`. -/
+@[simp]
+theorem cotangentExtClass_d_subalgebraComap (M : (discreteModules.{max u w} B).FullSubcategory)
+    (x : (Subalgebra.center R B).comap π) :
+    cotangentExtClass π h hπ hcentral hregular hkernel hcont M
+        ((centerPoissonBracket π h hπ hcentral hregular hkernel).d
+          (π.subalgebraComap (Subalgebra.center R B) x)) =
+      extClass (hcont x) M := by
+  rw [cotangentExtClass_apply, cotangentToOuterDerivation_d,
+    centerToOuterDerivation_subalgebraComap, LieIdeal.mkQ_apply, outerExtClass_mk]
+  simp only [coe_centerContinuousDividedDerivation]
+
+/-- **Naturality in the module**: for a map `f : M ⟶ N` of discrete modules, pushforward along `f`
+of the class attached to `α` for `M` equals pullback along `f` of the class for `N`. -/
+theorem cotangentExtClass_naturality {M N : (discreteModules.{max u w} B).FullSubcategory}
+    (f : M ⟶ N) (α : (centerPoissonBracket π h hπ hcentral hregular hkernel).Cotangent) :
+    (cotangentExtClass π h hπ hcentral hregular hkernel hcont M α).comp (Ext.mk₀ f) (add_zero 1) =
+      (Ext.mk₀ f).comp (cotangentExtClass π h hπ hcentral hregular hkernel hcont N α)
+        (zero_add 1) :=
+  (cotangentToOuterDerivation π h hπ hcentral hregular hkernel hcont).selfExtClass_naturality f α
+
+end AlgHom

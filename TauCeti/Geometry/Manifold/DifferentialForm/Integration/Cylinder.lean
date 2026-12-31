@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.Topology.Algebra.Order.Floor
+import TauCeti.Algebra.Order.ToIntervalMod
 import TauCeti.Analysis.Calculus.DifferentialForm.Stokes
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
@@ -64,12 +65,13 @@ concatenation (`TauCeti.pathIntegral_rectangleTrans`,
 Two maps `u₁ u₂ : ℝ × ℝ → M` with `u₁(·, 1) = u₂(·, 0)` and `u₂(·, 1) = u₁(·, 0)` are placed
 side by side in their loopwise concatenation `TauCeti.loopwiseTrans u₁ u₂`, which for each `s`
 runs through the loop `u₁(s, ·)` on `[0, 1/2]` and through `u₂(s, ·)` on `[1/2, 1]`, reparametrized
-so that it rests near `t = 1/2` and near the integers, and is `1`-periodic in `t`. It is as smooth
-as `u₁` and `u₂` (`TauCeti.contMDiff_loopwiseTrans`), continuous in families of continuous maps
-into any space (`TauCeti.continuous_loopwiseTrans`), and its integral over `[a₁, b₁] × [0, 1]` is
-the sum of those of `u₁` and `u₂` (`TauCeti.rectangleIntegral_loopwiseTrans`). This is how caps of
-two loops based at the same point are placed side by side, as a cap of their collared
-concatenation (`Path.collaredTrans`).
+so that it rests near `t = 1/2` and near the integers, and is `1`-periodic in `t`. Half a period
+later it is the loopwise concatenation of `u₂` and `u₁` (`TauCeti.loopwiseTrans_apply_add_half`). It
+is as smooth as `u₁` and `u₂` (`TauCeti.contMDiff_loopwiseTrans`), continuous in families of
+continuous maps into any space (`TauCeti.continuous_loopwiseTrans`), and its integral over
+`[a₁, b₁] × [0, 1]` is the sum of those of `u₁` and `u₂`
+(`TauCeti.rectangleIntegral_loopwiseTrans`). This is how caps of two loops based at the same point
+are placed side by side, as a cap of their collared concatenation (`Path.collaredTrans`).
 
 A smooth cylinder from the loop `γ` to the loop `γ₀` (`TauCeti.IsSmoothCylinder`) is a smooth map
 `u` with `u (0, ·) = γ`, `u (1, ·) = γ₀` and `u (s, 1) = u (s, 0)`. More generally, for a map
@@ -127,7 +129,7 @@ even when it vanishes on spheres: for `f = id` on a torus, the loop of seamed pa
   linearity in continuous forms.
 * `TauCeti.rectangleIntegral_add_adjacent_fst`: additivity in the first coordinate;
   `TauCeti.rectangleIntegral_add_adjacent_fst_of_contMDiffOn` for a map only `C¹` near the
-  rectangle.
+  rectangle, and `TauCeti.norm_rectangleIntegral_le_add_add` for the norm over three pieces.
 * `TauCeti.rectangleIntegral_comp_prodMap_affine`: reparametrization by an affine function in the
   first coordinate.
 * `TauCeti.rectangleIntegral_add_adjacent_snd`, `TauCeti.rectangleIntegral_comp_prodMap_snd`:
@@ -282,6 +284,25 @@ theorem rectangleIntegral_add_adjacent_fst_of_contMDiffOn {φ : RoughForm I M F 
   exact intervalIntegral.integral_add_adjacent_intervals
     ((h.mono (uIcc_subset_uIcc left_mem_uIcc hc)).intervalIntegrable)
     ((h.mono (uIcc_subset_uIcc hc right_mem_uIcc)).intervalIntegrable)
+
+/-- **The integral over a rectangle cut into three pieces.** For a continuous form `φ` and a map
+`u` which is `C¹` on an open set containing `[[a.1, b.1]] × [[a.2, b.2]]`, the norm of the integral
+over the rectangle is at most the sum of those over the three rectangles into which the lines
+`s = c₁` and `s = c₂`, for `c₁, c₂ ∈ [[a.1, b.1]]`, cut it. -/
+theorem norm_rectangleIntegral_le_add_add {φ : RoughForm I M F 2} (hφ : IsSmoothForm I 0 φ)
+    {u : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    {a b : ℝ × ℝ} (hab : [[a.1, b.1]] ×ˢ [[a.2, b.2]] ⊆ U) {c₁ c₂ : ℝ} (hc₁ : c₁ ∈ [[a.1, b.1]])
+    (hc₂ : c₂ ∈ [[a.1, b.1]]) :
+    ‖rectangleIntegral φ u a b‖ ≤ ‖rectangleIntegral φ u a (c₁, b.2)‖ +
+      ‖rectangleIntegral φ u (c₁, a.2) (c₂, b.2)‖ + ‖rectangleIntegral φ u (c₂, a.2) b‖ := by
+  have h := continuousOn_integral_mpullback hφ hU hu hab
+  have hi {x y : ℝ} (hx : x ∈ [[a.1, b.1]]) (hy : y ∈ [[a.1, b.1]]) :=
+    (h.mono (uIcc_subset_uIcc hx hy)).intervalIntegrable (μ := volume)
+  simp only [rectangleIntegral_def]
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hi left_mem_uIcc hc₁)
+    (hi hc₁ right_mem_uIcc), ← intervalIntegral.integral_add_adjacent_intervals (hi hc₁ hc₂)
+    (hi hc₂ right_mem_uIcc), ← add_assoc]
+  exact norm_add₃_le
 
 /-- Reversing the first coordinate changes the sign of the integral. -/
 theorem rectangleIntegral_comp_prodMap_one_sub {φ : RoughForm I M F 2} (hφ : IsSmoothForm I 0 φ)
@@ -721,6 +742,28 @@ theorem loopwiseTrans_eq_right {u₁ u₂ : ℝ × ℝ → M} (h₁ : ∀ s, u�
     rw [loopwiseTrans, hz₂, Int.fract_one, curveConcat_zero,
       Real.smoothTransition.zero_of_nonpos (by norm_num),
       Real.smoothTransition.one_of_one_le (by norm_num), h₂]
+
+omit [TopologicalSpace M] in
+/-- Half a period along the loopwise concatenation exchanges the two maps, if each map ends where
+the other starts. -/
+theorem loopwiseTrans_apply_add_half {u₁ u₂ : ℝ × ℝ → M} (h₁ : ∀ s, u₁ (s, 1) = u₂ (s, 0))
+    (h₂ : ∀ s, u₂ (s, 1) = u₁ (s, 0)) (s t : ℝ) :
+    loopwiseTrans u₁ u₂ (s, t + 1 / 2) = loopwiseTrans u₂ u₁ (s, t) := by
+  have hper (v₁ v₂ : ℝ × ℝ → M) : Function.Periodic (fun t ↦ loopwiseTrans v₁ v₂ (s, t)) 1 :=
+    loopwiseTrans_apply_add_one v₁ v₂ s
+  refine congrFun (((hper u₁ u₂).add_const (1 / 2)).eq_of_eqOn_Ico (hper u₂ u₁) one_pos 0
+    fun t ht ↦ ?_) t
+  rw [zero_add] at ht
+  simp only
+  rcases le_or_gt t (1 / 2) with ht' | ht'
+  · rw [loopwiseTrans_eq_right h₁ h₂ ⟨by linarith [ht.1], by linarith⟩,
+      loopwiseTrans_of_le _ _ ht.1 ht']
+    congr 3
+    ring
+  · rw [show t + 1 / 2 = t - 1 / 2 + 1 by ring, loopwiseTrans_apply_add_one,
+      loopwiseTrans_of_le _ _ (by linarith) (by linarith [ht.2]), loopwiseTrans_of_lt _ _ ht' ht.2]
+    congr 3
+    ring
 
 omit [TopologicalSpace M] in
 /-- The loopwise concatenation at `(s, t)` only depends on the two loops `r ↦ u₁ (s, r)` and

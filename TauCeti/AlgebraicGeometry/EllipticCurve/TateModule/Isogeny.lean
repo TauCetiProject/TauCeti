@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.PotentialGoodRe
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Frobenius
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.GoodPrimes
+public import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
+public import Mathlib.NumberTheory.NumberField.Basic
 -- Proof-only: the dual isogeny, with `φ̂ ∘ φ = [deg φ]` on points.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Basic
 -- Proof-only: a nonzero morphism is onto on points over an algebraically closed field.
@@ -29,11 +31,16 @@ import TauCeti.Algebra.CharP.Lemmas
 -- Proof-only: a `p`-primary image of a torsion point has a `p`-primary preimage.
 import TauCeti.Algebra.Group.Primary.Basic
 -- Proof-only: a prime different from the residue characteristic is nonzero in `K^{alg}`.
-import TauCeti.NumberTheory.LocalField.NatCastValuation
+import TauCeti.Algebra.CharP.LocalRing
 -- Proof-only: the order of the residue field is prime to the integers nonzero in it.
 import TauCeti.FieldTheory.Finite.Card
 -- Proof-only: `E[ℓ]` is free of rank two over `ℤ/ℓ`, so it has a point of order `ℓ`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Torsion.Structure
+-- Proof-only: the `j`-invariant criterion for potential good reduction.
+import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.PotentialGoodReduction
+-- Proof-only: integrality in a completion of a number field is integrality in the localization.
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Localization
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
 # Isogenous curves have the same local polynomial
@@ -64,11 +71,7 @@ point of `E₁` of prime order `ℓ ≠ p`, applying `φ` to the relation for `E
 relation for `E₂` at `φ P` gives `(a₁ - a₂) • φ P = 0`, so `deg φ · (a₁ - a₂)` kills `P`. Taking
 `ℓ` larger than this integer forces `a₁ = a₂`, so the reductions have the same number
 `q + 1 - a_q` of points. The local polynomial is `1 - a_q T + q T²` at good reduction, so isogenous
-curves have the same local polynomial there. At bad reduction that is
-potentially good the local polynomial is `1`
-(`WeierstrassCurve.localPolynomial_eq_one_of_hasPotentialGoodReduction_of_not_hasGoodReduction`),
-so **isogenous curves have the same local polynomial wherever they have potential good
-reduction**.
+curves have the same local polynomial there.
 
 At multiplicative reduction the local polynomial is `1 - a_q T`, with `a_q = ±1` recording
 whether the node splits. Over a finite unramified extension, lift a point of prime order `ℓ`
@@ -95,14 +98,14 @@ singular point contributes to the Frobenius trace but is omitted from the point 
   reduction at the same primes.
 * `TauCeti.Isogeny.hasPotentialGoodReduction_iff`: isogenous curves over a local field have
   potential good reduction together.
+* `TauCeti.Isogeny.isInteger_j_iff`: isogenous curves over a number field have `j`-invariants
+  integral at the same finite places.
 * `TauCeti.Isogeny.frobeniusTrace_reduction_eq`: isogenous minimal equations have reductions
   with the same Frobenius trace, at every reduction type.
 * `TauCeti.Isogeny.natCard_point_reduction_eq`: their nonsingular reductions have the same number
   of points, including at bad reduction.
 * `TauCeti.Isogeny.localPolynomial_eq_of_hasGoodReduction`: at good reduction, isogenous curves
   have the same local polynomial.
-* `TauCeti.Isogeny.localPolynomial_eq_of_hasPotentialGoodReduction`: at potential good reduction,
-  isogenous curves have the same local polynomial.
 * `TauCeti.Isogeny.frobeniusTrace_reduction_eq_of_hasMultiplicativeReduction`: isogenous minimal
   equations have the same Frobenius trace at multiplicative reduction.
 * `TauCeti.Isogeny.hasMultiplicativeReduction_iff`: isogenous minimal equations have
@@ -199,7 +202,7 @@ theorem hasGoodReduction_iff [IsMinimal 𝒪[K] W₁] [IsMinimal 𝒪[K] W₂]
     W₂.hasGoodReduction_iff_forall_mem_inertiaSubgroup_tateModuleGaloisRepresentation_eq_one hℓ₀]
   exact forall₂_congr fun σ _ ↦
     φ.tateModuleGaloisRepresentation_eq_one_iff <|
-      natCast_ne_zero_of_residueField_natCast_ne_zero hℓ₀
+      IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero hℓ₀
 
 /-- **Isogenous curves have good reduction together**, read on the chosen minimal equations: if
 there is an isogeny `W₁ → W₂` of elliptic curves over a nonarchimedean local field `K`, then the
@@ -224,7 +227,7 @@ theorem hasPotentialGoodReduction_iff (φ : Isogeny W₁.toAffine W₂.toAffine)
     obtain ⟨M, _, hM⟩ := h.exists_tateModuleGaloisRepresentation_eq_one
     exact V₂.hasPotentialGoodReduction_of_tateModuleGaloisRepresentation_eq_one M hℓ₀
       fun σ hσ hσM ↦ ψ.tateModuleGaloisRepresentation_eq_one
-        (natCast_ne_zero_of_residueField_natCast_ne_zero hℓ₀) (hM ℓ hℓ₀ σ hσ hσM)
+        (IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero hℓ₀) (hM ℓ hℓ₀ σ hσ hσM)
   exact ⟨key φ, key φ.dual⟩
 
 /-- **Isogenous curves have reductions with the same Frobenius trace** at good reduction. Let
@@ -247,7 +250,7 @@ private theorem frobeniusTrace_reduction_eq_of_hasGoodReduction
   have := Fact.mk hℓ
   -- a point `P` of order `ℓ` on `W₁` over `K^{alg}`
   obtain ⟨b⟩ := nonempty_basis_torsionBy (W₁⁄(AlgebraicClosure K)) ℓ
-    (natCast_ne_zero_of_residueField_natCast_ne_zero hℓ₀)
+    (IsLocalRing.natCast_ne_zero_of_residueField_natCast_ne_zero hℓ₀)
   set P : (W₁⁄(AlgebraicClosure K)).toAffine.Point := (b 0).val
   have hP0 : P ≠ 0 := fun h0 ↦ b.ne_zero 0 (Subtype.ext h0)
   have hℓP : ℓ • P = 0 := AddSubgroup.torsionBy.nsmul_iff.mp (b 0).property
@@ -279,20 +282,6 @@ theorem localPolynomial_eq_of_hasGoodReduction (φ : Isogeny W₁.toAffine W₂.
     WeierstrassCurve.localPolynomial_eq_of_hasGoodReduction _ W₂ (ψ.hasGoodReduction_iff.mp h),
     ψ.frobeniusTrace_reduction_eq_of_hasGoodReduction h]
 
-/-- **Isogenous curves have the same local factor at potential good reduction.** If there is an
-isogeny `W₁ → W₂` of elliptic curves over a nonarchimedean local field `K` and `W₁` has potential
-good reduction, then the local polynomials (`WeierstrassCurve.localPolynomial`) of `W₁` and `W₂`
-agree: at good reduction they are `1 - a_q T + q T²` with the same `a_q`, and at bad reduction
-both are `1`. -/
-theorem localPolynomial_eq_of_hasPotentialGoodReduction (φ : Isogeny W₁.toAffine W₂.toAffine)
-    (h : W₁.HasPotentialGoodReduction 𝒪[K]) :
-    W₁.localPolynomial 𝒪[K] = W₂.localPolynomial 𝒪[K] := by
-  by_cases hb : (W₁.minimal 𝒪[K]).HasGoodReduction 𝒪[K]
-  · exact φ.localPolynomial_eq_of_hasGoodReduction hb
-  rw [localPolynomial_eq_one_of_hasPotentialGoodReduction_of_not_hasGoodReduction _ h hb,
-    localPolynomial_eq_one_of_hasPotentialGoodReduction_of_not_hasGoodReduction _
-      (φ.hasPotentialGoodReduction_iff.1 h) (φ.hasGoodReduction_minimal_iff.not.1 hb)]
-
 end LocalField
 
 section Rational
@@ -309,6 +298,42 @@ theorem hasGoodReductionAt_iff (φ : Isogeny E₁.toAffine E₂.toAffine) {p : N
   exact (φ.baseChange ℚ_[p]).hasGoodReduction_minimal_iff
 
 end Rational
+
+section NumberField
+
+open IsDedekindDomain
+open scoped NumberField
+
+variable {K : Type*} [Field K] [NumberField K] {W₁ W₂ : WeierstrassCurve K} [W₁.IsElliptic]
+  [W₂.IsElliptic]
+
+/-- **Isogenous elliptic curves over a number field have `j`-invariants integral at the same
+places.** At a finite place `v`, the `j`-invariant lies in the localization at `v` exactly when
+the curve has potential good reduction over the completion `K_v`
+(`WeierstrassCurve.hasPotentialGoodReduction_iff_isInteger_j`), and isogenous curves have
+potential good reduction together (`TauCeti.Isogeny.hasPotentialGoodReduction_iff`). -/
+theorem isInteger_j_iff (φ : Isogeny W₁.toAffine W₂.toAffine) (v : HeightOneSpectrum (𝓞 K)) :
+    IsLocalization.IsInteger (Localization.AtPrime v.asIdeal) W₁.j ↔
+      IsLocalization.IsInteger (Localization.AtPrime v.asIdeal) W₂.j := by
+  have key (W : WeierstrassCurve K) [W.IsElliptic] :
+      IsLocalization.IsInteger (Localization.AtPrime v.asIdeal) W.j ↔
+        (W.baseChange (v.adicCompletion K)).HasPotentialGoodReduction
+          𝒪[v.adicCompletion K] := by
+    have hj : (W.baseChange (v.adicCompletion K)).j = algebraMap K _ W.j := by
+      simp only [WeierstrassCurve.baseChange, map_j]
+    rw [hasPotentialGoodReduction_iff_isInteger_j, hj,
+      ← v.isInteger_adicCompletionIntegers_algebraMap_iff]
+    -- both rings of integers are the same subring of `K_v`
+    have h (x : v.adicCompletion K) :
+        x ∈ 𝒪[v.adicCompletion K] ↔ x ∈ v.adicCompletionIntegers K := by
+      rw [v.integer_eq_adicCompletionIntegers (K := K), ValuationSubring.mem_toSubring]
+    simp only [IsLocalization.IsInteger, RingHom.mem_rangeS]
+    exact ⟨fun ⟨x, hx⟩ ↦ ⟨⟨x, (h x).mpr x.property⟩, hx⟩,
+      fun ⟨x, hx⟩ ↦ ⟨⟨x, (h x).mp x.property⟩, hx⟩⟩
+  rw [key, key]
+  exact (φ.baseChange (v.adicCompletion K)).hasPotentialGoodReduction_iff
+
+end NumberField
 
 section FiniteExtension
 
@@ -440,12 +465,8 @@ theorem frobeniusTrace_reduction_eq_of_hasMultiplicativeReduction
     exact Nat.not_dvd_of_pos_of_lt φ.degree_pos hdeg hdiv
   have hQ₀ := Affine.Point.mem_nonsingularReduction_baseChange_of_isUnramified W₂ hℓ hidx hQ
   -- The finite unramified extension supplies arithmetic Frobenius over the original residue field.
-  have hτ (x : 𝓀[L]) : frobeniusAlgEquiv (K := K) (L := L) • x = x ^ Nat.card 𝓀[K] := by
-    have he := congrArg (fun e : 𝓀[L] ≃ₐ[𝓀[K]] 𝓀[L] ↦ e x)
-      (residueField_toAlgEquiv_frobeniusAlgEquiv (K := K) (L := L))
-    simpa only [MulSemiringAction.toAlgEquiv_apply,
-      FiniteField.coe_frobeniusAlgEquivOfAlgebraic, Fintype.card_eq_nat_card] using he
-  exact frobeniusTrace_reduction_eq_of_torsion_point h₁ φ hτ hn
+  exact frobeniusTrace_reduction_eq_of_torsion_point h₁ φ
+    (frobeniusAlgEquiv_smul_residueField (K := K) (L := L)) hn
     (hℓ.odd_of_ne_two (by omega)) hP hP₀ hQ₀ hQ0
 
 /-- Isogenous minimal equations over a local field have multiplicative reduction together. -/

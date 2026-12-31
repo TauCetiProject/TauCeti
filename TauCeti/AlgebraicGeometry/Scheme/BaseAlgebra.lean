@@ -12,9 +12,12 @@ public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.ResidueField
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.FieldTheory.Separable
+public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.AlgebraicGeometry.Restrict
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+import TauCeti.RingTheory.Kaehler.Separable
 
 /-!
 # Algebra structures induced by a scheme over an affine base
@@ -38,6 +41,8 @@ the base, stalk, and function-field algebra structures form a scalar tower.
 * `TauCeti.AlgebraicGeometry.Scheme.baseRingToStalk_eq_stalkMap_comp`: the map from the base
   ring to a stalk factors through the localization at the image point and the stalk map of the
   structure morphism.
+* `TauCeti.AlgebraicGeometry.Scheme.isScalarTower_globalSections_residueField`: compatibility of
+  the base, global-function, and residue-field algebra structures.
 * `Scheme.functionFieldBaseAlgebra_toSpecΓ`: the function-field algebra induced by the
   canonical map to the spectrum of global functions is induced by taking the generic germ.
 * `Scheme.isSeparable_globalSections_of_isSeparable_residueField`: when the global
@@ -54,15 +59,28 @@ the base, stalk, and function-field algebra structures form a scalar tower.
 * `Scheme.Hom.functionFieldAlgEquiv`: when that pullback is an isomorphism, for instance along a
   modification or an open immersion, it is a `k`-algebra isomorphism of function fields.
 * `Scheme.Hom.residueFieldMap_algebraMap`: the residue field maps of a morphism over the affine
-  base are compatible with the base-ring algebra structures.
+  base are compatible with the base-ring algebra structures;
+  `Scheme.Hom.residueFieldMap_algebraMap_of_comp_eq` is the version for a change of base rings.
+* `Scheme.Hom.residueFieldAlgEquivOfIsIsoResidueFieldMap`: a morphism over the affine base inducing
+  an isomorphism of residue fields at a point identifies them as algebras over the base ring.
 * `Scheme.Hom.stalkMap_algebraMap`: the stalk maps of a morphism over the affine base are
   compatible with the base-ring algebra structures.
+* `TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_algebraMap`: over a base ring `k`, the
+  specialization map is a map of `k`-algebras.
+* `Scheme.Hom.stalkAlgHom`: for a morphism `f` over `Spec k` with `f x = y`, the pullback of germs
+  `𝒪_{Y,y} → 𝒪_{X,x}` as a map of `k`-algebras, respecting identity and composition.
 * `Scheme.Hom.stalkAlgEquivOfIsOpenImmersion`: an open immersion over `Spec k` identifies the
   local rings as `k`-algebras.
 * `Scheme.baseStalkResidueFieldIsScalarTower`: compatibility of the base, stalk, and residue-field
   algebra structures.
+* `Scheme.algebraMap_residueField_surjective_iff`: `k → κ(x)` is surjective exactly when `k` maps
+  onto the residue field of the local ring `𝒪_{X,x}`.
+* `Scheme.algebraMap_residueField_apply`: the image of a scalar in `κ(x)` is the value at `x` of the
+  corresponding global function.
 * `Scheme.baseStalkFunctionFieldIsScalarTower`: compatibility of the base, stalk, and
   function-field algebra structures.
+* `TauCeti.AlgebraicGeometry.formallyUnramified_residueField`: a residue field separable over the
+  base ring is formally unramified over it.
 * `Scheme.residueFieldBaseAlgebra_eq_compHom`: the base-ring algebra structure on a residue field
   is the one used by Mathlib's `Scheme.Hom.residueDegree_eq_finrank`.
 * `Scheme.residueDegree_over_eq_finrank`: the residue degree over a field is the dimension
@@ -184,6 +202,13 @@ instance (priority := 900) residueFieldBaseAlgebra (x : X) :
     Algebra k (X.residueField x) :=
   ((X.residue x).hom.comp (Scheme.baseRingToStalk k X x)).toAlgebra
 
+variable {k X} in
+/-- If the residue field `κ(x)` of a scheme over a commutative ring `k` is separable over `k`, it is
+formally unramified over `k`. -/
+instance _root_.TauCeti.AlgebraicGeometry.formallyUnramified_residueField (x : X)
+    [Algebra.IsSeparable k (X.residueField x)] : Algebra.FormallyUnramified k (X.residueField x) :=
+  Algebra.FormallyUnramified.of_isSeparable' k _
+
 /-- The base-ring action on a local ring factors through the sections on any
 neighbourhood of the point. -/
 lemma isScalarTower_base_section_stalk {U : X.Opens}
@@ -265,6 +290,18 @@ instance baseStalkResidueFieldIsScalarTower (x : X) :
     Scheme.algebraMap_stalk_residueField_eq_residue,
     Scheme.algebraMap_stalk_eq_baseRingToStalk]
 
+/-- The map `k → κ(x)` is surjective exactly when `k` maps onto the residue field of the local ring
+`𝒪_{X,x}`. When `k` is a field, this says that the residue field at `x` is `k`. -/
+lemma algebraMap_residueField_surjective_iff (x : X) :
+    Function.Surjective (algebraMap k (X.residueField x)) ↔
+      Function.Surjective (algebraMap k (IsLocalRing.ResidueField (X.presheaf.stalk x))) := by
+  rw [IsScalarTower.algebraMap_eq k (X.presheaf.stalk x) (X.residueField x),
+    IsScalarTower.algebraMap_eq k (X.presheaf.stalk x)
+      (IsLocalRing.ResidueField (X.presheaf.stalk x))]
+  -- `X.residueField x` is by definition the residue field of the stalk, and the algebra maps from
+  -- the stalk to both are the residue map. No lemma states this equality of types.
+  exact .rfl
+
 /-- The residue at `x` of the image of a base ring element in the stalk is the evaluation at `x`
 of the corresponding global function: both are the germ at `x` followed by the residue map. -/
 lemma residue_baseRingToStalk (x : X) (c : k) :
@@ -273,6 +310,14 @@ lemma residue_baseRingToStalk (x : X) (c : k) :
   have h : X.presheaf.germ ⊤ x trivial ≫ X.residue x = X.Γevaluation x :=
     X.germ_residue (U := ⊤) x trivial
   simp only [Scheme.baseRingToStalk, RingHom.comp_apply, ← CommRingCat.comp_apply, h]
+
+/-- The image of `c : k` in the residue field `κ(x)` is the value at `x` of the global function `c`
+on `X`. -/
+lemma algebraMap_residueField_apply (x : X) (c : k) :
+    algebraMap k (X.residueField x) c =
+      X.Γevaluation x (Scheme.Modules.baseRingToGlobalSections k X c) := by
+  rw [Scheme.algebraMap_residueField_eq_residue_comp_baseRingToStalk, RingHom.comp_apply,
+    Scheme.residue_baseRingToStalk]
 
 /-- The base-ring algebra structure on a residue field evaluates at `x` the pullback of a
 function on `Spec k` along the structure morphism. This is the algebra structure in Mathlib's
@@ -283,9 +328,8 @@ lemma residueFieldBaseAlgebra_eq_compHom (x : X) :
       ((X.Γevaluation x).hom.comp
         ((Scheme.ΓSpecIso (.of k)).inv ≫ (X ↘ Spec (.of k)).appTop).hom) := by
   refine Algebra.algebra_ext _ _ fun c ↦ ?_
-  rw [Scheme.algebraMap_residueField_eq_residue_comp_baseRingToStalk,
+  rw [Scheme.algebraMap_residueField_apply,
     Algebra.compHom_algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
-    RingHom.comp_apply, Scheme.residue_baseRingToStalk,
     Scheme.Modules.baseRingToGlobalSections_apply, RingHom.comp_apply, CommRingCat.hom_comp,
     RingHom.comp_apply]
 
@@ -301,6 +345,20 @@ instance baseStalkFunctionFieldIsScalarTower [IsIntegral X]
   simp only [Scheme.baseRingToFunctionField, Scheme.baseRingToStalk, RingHom.comp_apply]
   exact (X.algebraMap_germ_eq_germToFunctionField (U := ⊤) (x := x) trivial _).symm
 
+variable {X} in
+/-- Let `X` be a scheme over a commutative ring `k`. For each point `y` of `X`, the `k`-algebra
+structure of the residue field `κ(y)` is the one obtained from its `Γ(X, 𝒪_X)`-algebra structure
+and the `k`-algebra structure of `Γ(X, 𝒪_X)`. -/
+lemma _root_.TauCeti.AlgebraicGeometry.Scheme.isScalarTower_globalSections_residueField (y : X) :
+    letI : Algebra k Γ(X, ⊤) := (Scheme.Modules.baseRingToGlobalSections k X).toAlgebra
+    letI : X.Over (Spec (.of Γ(X, ⊤))) := ⟨X.toSpecΓ⟩
+    IsScalarTower k Γ(X, ⊤) (X.residueField y) := by
+  let _ : Algebra k Γ(X, ⊤) := (Scheme.Modules.baseRingToGlobalSections k X).toAlgebra
+  let _ : X.Over (Spec (.of Γ(X, ⊤))) := ⟨X.toSpecΓ⟩
+  refine IsScalarTower.of_algebraMap_eq fun c ↦ ?_
+  rw [Scheme.algebraMap_residueField_apply, Scheme.algebraMap_residueField_apply,
+    RingHom.algebraMap_toAlgebra, Scheme.baseRingToGlobalSections_toSpecΓ]
+
 /-- The algebra structure induced by the canonical map to the spectrum of global functions
 is the algebra structure given by taking the generic germ of a global function. -/
 theorem functionFieldBaseAlgebra_toSpecΓ (X : Scheme.{u}) [IsIntegral X] :
@@ -313,9 +371,7 @@ theorem functionFieldBaseAlgebra_toSpecΓ (X : Scheme.{u}) [IsIntegral X] :
   intro r
   rw [Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
     Scheme.baseRingToFunctionField_apply, RingHom.algebraMap_toAlgebra]
-  apply congrArg (X.germToFunctionField ⊤)
-  simpa only [Category.id_comp, Scheme.Hom.id_appTop, CommRingCat.id_apply] using!
-    Scheme.Hom.baseRingToGlobalSections_eq_appTop (𝟙 X) r
+  exact congrArg (X.germToFunctionField ⊤) (Scheme.baseRingToGlobalSections_toSpecΓ X r)
 
 /-- The canonical morphism from the spectrum of a stalk to a scheme over `Spec k` is a morphism
 over `Spec k`; on rings, its composite with the structure morphism is the algebra map from `k`
@@ -443,8 +499,7 @@ def residueFieldAlgEquivOfIsOpenImmersion
   AlgEquiv.ofCommutes (e := e.commRingCatIsoToRingEquiv) fun c ↦ by
     have hc : algebraMap k (X.residueField (g y)) c =
         X.Γevaluation (g y) ((X ↘ Spec (.of k)).appTop ((Scheme.ΓSpecIso (.of k)).inv c)) := by
-      rw [Scheme.algebraMap_residueField_eq_residue_comp_baseRingToStalk, RingHom.comp_apply,
-        Scheme.residue_baseRingToStalk, Scheme.Modules.baseRingToGlobalSections_apply]
+      rw [Scheme.algebraMap_residueField_apply, Scheme.Modules.baseRingToGlobalSections_apply]
     refine (congrArg e.commRingCatIsoToRingEquiv hc).trans ?_
     refine congr($he c).trans ?_
     exact (IsScalarTower.algebraMap_apply k R y.asIdeal.ResidueField c).symm
@@ -636,6 +691,23 @@ end FunctionFieldMap
 
 section ResidueFieldMap
 
+/-- If a morphism of schemes lies over the map of spectra induced by `φ : R →+* S`, its residue
+field maps send the image of `r` to that of `φ r`. -/
+theorem residueFieldMap_algebraMap_of_comp_eq
+    {R S : Type u} [CommRing R] [CommRing S] {X Y : Scheme.{u}}
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of S))] (g : Y ⟶ X) {φ : R →+* S}
+    (h : g ≫ (X ↘ Spec (.of R)) = (Y ↘ Spec (.of S)) ≫ Spec.map (CommRingCat.ofHom φ))
+    (y : Y) (r : R) :
+    g.residueFieldMap y (algebraMap R (X.residueField (g y)) r) =
+      algebraMap S (Y.residueField y) (φ r) := by
+  have h' : Spec.map (CommRingCat.ofHom (algebraMap R (X.residueField (g y))) ≫
+      g.residueFieldMap y) =
+      Spec.map (CommRingCat.ofHom ((algebraMap S (Y.residueField y)).comp φ)) := by
+    rw [Spec.map_comp, ← Scheme.fromSpecResidueField_comp_over,
+      Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField_assoc, h, CommRingCat.ofHom_comp,
+      Spec.map_comp, ← Scheme.fromSpecResidueField_comp_over, Category.assoc]
+  exact congr($(Spec.map_injective h') r)
+
 variable (k : Type u) [CommRing k] {X Y : Scheme.{u}} [X.Over (Spec (.of k))]
   [Y.Over (Spec (.of k))]
 
@@ -644,20 +716,48 @@ structures of the residue fields. -/
 theorem residueFieldMap_algebraMap (f : X ⟶ Y)
     [f.IsOver (Spec (.of k))] (x : X) (c : k) :
     f.residueFieldMap x (algebraMap k (Y.residueField (f x)) c) =
-      algebraMap k (X.residueField x) c := by
-  have h : Spec.map (CommRingCat.ofHom (algebraMap k (Y.residueField (f x))) ≫
-      f.residueFieldMap x) = Spec.map (CommRingCat.ofHom (algebraMap k (X.residueField x))) := by
-    rw [Spec.map_comp, ← Scheme.fromSpecResidueField_comp_over,
-      ← Scheme.fromSpecResidueField_comp_over,
-      Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField_assoc, comp_over]
-  exact congr($(Spec.map_injective h) c)
+      algebraMap k (X.residueField x) c :=
+  f.residueFieldMap_algebraMap_of_comp_eq (φ := RingHom.id k)
+    (by rw [CommRingCat.ofHom_id, Spec.map_id, Category.comp_id, comp_over]) x c
+
+/-- Let `f : X ⟶ Y` be a morphism over `Spec k` which induces an isomorphism of residue fields at
+`x`, for instance an open immersion. Then `f` identifies the residue field of `Y` at `f x` with the
+residue field of `X` at `x`, as `k`-algebras. -/
+def residueFieldAlgEquivOfIsIsoResidueFieldMap (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X)
+    [IsIso (f.residueFieldMap x)] : Y.residueField (f x) ≃ₐ[k] X.residueField x :=
+  .ofCommutes (e := (asIso (f.residueFieldMap x)).commRingCatIsoToRingEquiv) fun c ↦
+    f.residueFieldMap_algebraMap k x c
+
+/-- `residueFieldAlgEquivOfIsIsoResidueFieldMap` is the map of residue fields. -/
+@[simp]
+lemma residueFieldAlgEquivOfIsIsoResidueFieldMap_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X)
+    [IsIso (f.residueFieldMap x)] (a : Y.residueField (f x)) :
+    f.residueFieldAlgEquivOfIsIsoResidueFieldMap k x a = f.residueFieldMap x a :=
+  (rfl)
+
+/-- The inverse of `residueFieldAlgEquivOfIsIsoResidueFieldMap` is the inverse of the map of residue
+fields. -/
+@[simp]
+lemma residueFieldAlgEquivOfIsIsoResidueFieldMap_symm_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))]
+    (x : X) [IsIso (f.residueFieldMap x)] (a : X.residueField x) :
+    (f.residueFieldAlgEquivOfIsIsoResidueFieldMap k x).symm a = (inv (f.residueFieldMap x)).hom a :=
+  (rfl)
 
 end ResidueFieldMap
 
 section StalkMap
 
-variable (k : Type u) [CommRing k] {X Y : Scheme.{u}} [X.Over (Spec (.of k))]
-  [Y.Over (Spec (.of k))]
+variable (k : Type u) [CommRing k] {X Y Z : Scheme.{u}} [X.Over (Spec (.of k))]
+  [Y.Over (Spec (.of k))] [Z.Over (Spec (.of k))]
+
+/-- For a specialization `x ⤳ y` of a scheme over `Spec k`, the specialization map
+`𝒪_{X,y} ⟶ 𝒪_{X,x}` is compatible with the `k`-algebra structures of the stalks. -/
+theorem _root_.TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_algebraMap {x y : X} (h : x ⤳ y)
+    (c : k) :
+    X.presheaf.stalkSpecializes h (algebraMap k (X.presheaf.stalk y) c) =
+      algebraMap k (X.presheaf.stalk x) c := by
+  simp only [algebraMap_stalk_eq_baseRingToStalk, baseRingToStalk_apply]
+  exact congr($(X.presheaf.germ_stalkSpecializes trivial h) _)
 
 /-- The stalk maps of a morphism over `Spec k` are compatible with the `k`-algebra structures of
 the stalks. -/
@@ -670,19 +770,102 @@ theorem stalkMap_algebraMap (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X) (c :
       ← Category.assoc, Scheme.SpecMap_stalkMap_fromSpecStalk, Category.assoc, comp_over]
   exact congr($(Spec.map_injective h) c)
 
+/-- For a morphism `f : X ⟶ Y` over `Spec k` and points with `f x = y`, the pullback of germs
+`𝒪_{Y,y} → 𝒪_{X,x}`, as a `k`-algebra homomorphism. It is the algebra map of
+`stalkAlgebraOfApplyEq`. The image point `y` is specified separately, so that no transport is
+needed when `f x = y` only holds propositionally. -/
+def stalkAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y}
+    (h : f x = y) : Y.presheaf.stalk y →ₐ[k] X.presheaf.stalk x :=
+  letI := f.stalkAlgebraOfApplyEq h
+  haveI : IsScalarTower k (Y.presheaf.stalk y) (X.presheaf.stalk x) := .of_algebraMap_eq fun c ↦ by
+    rw [f.algebraMap_stalkAlgebraOfApplyEq h, CommRingCat.comp_apply,
+      TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_algebraMap, stalkMap_algebraMap]
+  IsScalarTower.toAlgHom k (Y.presheaf.stalk y) (X.presheaf.stalk x)
+
+/-- The ring homomorphism underlying `stalkAlgHom` is the specialization map along `f x = y`
+followed by the stalk map. -/
+theorem toRingHom_stalkAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y}
+    (h : f x = y) :
+    (f.stalkAlgHom k h : Y.presheaf.stalk y →+* X.presheaf.stalk x) =
+      (Y.presheaf.stalkSpecializes (specializes_of_eq h) ≫ f.stalkMap x).hom := by
+  rw [stalkAlgHom, IsScalarTower.coe_toAlgHom, f.algebraMap_stalkAlgebraOfApplyEq h]
+
+/-- `stalkAlgHom` applies the specialization map along `f x = y` and then the stalk map. -/
+theorem stalkAlgHom_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y} (h : f x = y)
+    (a : Y.presheaf.stalk y) :
+    f.stalkAlgHom k h a =
+      f.stalkMap x (Y.presheaf.stalkSpecializes (specializes_of_eq h) a) := by
+  rw [← AlgHom.coe_toRingHom, toRingHom_stalkAlgHom, ← CommRingCat.comp_apply]
+
+/-- At the image point itself, `stalkAlgHom` is the stalk map, as functions. -/
+theorem coe_stalkAlgHom_rfl (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X) :
+    ⇑(f.stalkAlgHom k (rfl : f x = f x)) = f.stalkMap x := by
+  rw [stalkAlgHom, IsScalarTower.coe_toAlgHom', f.algebraMap_stalkAlgebraOfApplyEq_rfl x]
+
+/-- At the image point itself, `stalkAlgHom` is the stalk map. -/
+@[simp]
+theorem stalkAlgHom_rfl_apply (f : X ⟶ Y) [f.IsOver (Spec (.of k))] (x : X)
+    (a : Y.presheaf.stalk (f x)) : f.stalkAlgHom k rfl a = f.stalkMap x a :=
+  congrFun (f.coe_stalkAlgHom_rfl k x) a
+
+/-- `stalkAlgHom` takes the germ at `y` of a section to the germ at `x` of its pullback. -/
+@[simp]
+theorem stalkAlgHom_germ (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y} (h : f x = y)
+    (U : Y.Opens) (hy : y ∈ U) (s : Γ(Y, U)) :
+    f.stalkAlgHom k h (Y.presheaf.germ U y hy s) =
+      X.presheaf.germ (f ⁻¹ᵁ U) x (f.mem_preimage.mpr (h ▸ hy)) (f.app U s) := by
+  subst h
+  rw [stalkAlgHom_rfl_apply, germ_stalkMap_apply]
+
+/-- The pullback of germs is a local homomorphism. -/
+instance isLocalHom_stalkAlgHom (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y}
+    (h : f x = y) : IsLocalHom (f.stalkAlgHom k h) where
+  map_nonunit := by
+    rw [stalkAlgHom, IsScalarTower.coe_toAlgHom']
+    exact (f.isLocalHom_algebraMap_stalkAlgebraOfApplyEq h).map_nonunit
+
+/-- Pulling back germs along the identity does nothing. -/
+@[simp]
+theorem stalkAlgHom_id {x : X} (h : (𝟙 X : X ⟶ X) x = x) :
+    stalkAlgHom k (𝟙 X) h = AlgHom.id k (X.presheaf.stalk x) := by
+  ext a
+  rw [AlgHom.id_apply]
+  -- `𝟙 X x` is `x` by definition, so the statement is about the stalk map at `x`.
+  exact ((𝟙 X : X ⟶ X).stalkAlgHom_rfl_apply k x a).trans
+    (congr($(stalkMap_id X x) a).trans (CommRingCat.id_apply _ a))
+
+/-- Pulling back germs along a composite is the composite of the pullbacks. -/
+theorem stalkAlgHom_comp (f : X ⟶ Y) (g : Y ⟶ Z) [f.IsOver (Spec (.of k))]
+    [g.IsOver (Spec (.of k))] {x : X} {y : Y} {z : Z} (hf : f x = y) (hg : g y = z)
+    (h : (f ≫ g) x = z) :
+    (f ≫ g).stalkAlgHom k h = (f.stalkAlgHom k hf).comp (g.stalkAlgHom k hg) := by
+  subst hf hg
+  ext a
+  -- `(f ≫ g) x` is `g (f x)` by definition, so the left side is the stalk map of `f ≫ g` at `x`.
+  refine ((f ≫ g).stalkAlgHom_rfl_apply k x a).trans
+    (congr($(stalkMap_comp f g x) a).trans ((CommRingCat.comp_apply _ _ a).trans ?_))
+  simp
+
+/-- The pullback of germs is bijective when the stalk map is an isomorphism, for instance for an
+open immersion. -/
+theorem stalkAlgHom_bijective (f : X ⟶ Y) [f.IsOver (Spec (.of k))] {x : X} {y : Y}
+    (h : f x = y) [IsIso (f.stalkMap x)] : Function.Bijective (f.stalkAlgHom k h) := by
+  subst h
+  rw [f.coe_stalkAlgHom_rfl k x]
+  exact ConcreteCategory.bijective_of_isIso (f.stalkMap x)
+
 /-- An open immersion `f : X ⟶ Y` over `Spec k` identifies the local ring of `Y` at `f x` with
 the local ring of `X` at `x`, as `k`-algebras. -/
 def stalkAlgEquivOfIsOpenImmersion (f : X ⟶ Y) [IsOpenImmersion f] [f.IsOver (Spec (.of k))]
     (x : X) : Y.presheaf.stalk (f x) ≃ₐ[k] X.presheaf.stalk x :=
-  AlgEquiv.ofCommutes (e := (asIso (f.stalkMap x)).commRingCatIsoToRingEquiv)
-    (stalkMap_algebraMap k f x)
+  .ofBijective (f.stalkAlgHom k rfl) (f.stalkAlgHom_bijective k rfl)
 
 /-- `stalkAlgEquivOfIsOpenImmersion` is the stalk map. -/
 @[simp]
 lemma stalkAlgEquivOfIsOpenImmersion_apply (f : X ⟶ Y) [IsOpenImmersion f]
     [f.IsOver (Spec (.of k))] (x : X) (a : Y.presheaf.stalk (f x)) :
-    f.stalkAlgEquivOfIsOpenImmersion k x a = f.stalkMap x a :=
-  (rfl)
+    f.stalkAlgEquivOfIsOpenImmersion k x a = f.stalkMap x a := by
+  rw [stalkAlgEquivOfIsOpenImmersion, AlgEquiv.ofBijective_apply, stalkAlgHom_rfl_apply]
 
 end StalkMap
 

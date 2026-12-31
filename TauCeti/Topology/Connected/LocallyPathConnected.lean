@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Topology.Compactness.LocallyCompact
 public import Mathlib.Topology.Connected.LocallyPathConnected
+public import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Separation.Regular
+import Mathlib.Topology.UniformSpace.Compact
+import Mathlib.Topology.UniformSpace.Uniformizable
 
 /-!
 # Compact connected sets in locally path-connected spaces; locality and retracts
@@ -25,21 +28,52 @@ its compactness.
 Local path-connectedness is a local property: a space in which every point has a neighbourhood
 that is locally path-connected as a subspace is locally path-connected. It also passes to
 retracts, since a retraction with a continuous section is a quotient map.
+A locally path-connected second factor also lifts local disjoint open path-connected covers
+of complements along the first projection.
 
 ## Main results
 
 * `TauCeti.exists_isCompact_isPreconnected_between` — a compact preconnected set between a
   compact set and a preconnected open set containing it.
+* `IsCompact.exists_isOpen_isPathConnected_subset` — path-connected neighbourhoods so small that,
+  near a compact set, the union of those meeting a given one lies in a member of an open cover.
 * `LocallyPathConnectedSpace.of_forall_exists_mem_nhds` — local path-connectedness is local.
 * `Function.LeftInverse.locallyPathConnectedSpace` — a retract of a locally path-connected space
   is locally path-connected.
+* `TauCeti.exists_isOpen_isPathConnected_cover_sdiff_preimage_fst` — lift local covers of
+  a complement along the first projection of a product.
 -/
 
 public section
 
-open Set Topology
+open Set Topology Uniformity
 
 namespace TauCeti
+
+open Function in
+/-- A local disjoint open path-connected cover of the complement of `B` lifts along
+`Prod.fst` when the second factor is locally path-connected. -/
+theorem exists_isOpen_isPathConnected_cover_sdiff_preimage_fst {X K ι : Type*}
+    [TopologicalSpace X] [TopologicalSpace K] [LocallyPathConnectedSpace K]
+    {p : X × K} {B : Set X}
+    (hcover : ∀ S ∈ 𝓝 p.1, ∃ (W : Set X) (U : ι → Set X), IsOpen W ∧ p.1 ∈ W ∧ W ⊆ S ∧
+      (∀ i, IsOpen (U i) ∧ IsPathConnected (U i)) ∧ Pairwise (Disjoint on U) ∧
+      (⋃ i, U i) = W \ B)
+    {t : Set (X × K)} (ht : t ∈ 𝓝 p) :
+    ∃ (W : Set (X × K)) (U : ι → Set (X × K)), IsOpen W ∧ p ∈ W ∧ W ⊆ t ∧
+      (∀ i, IsOpen (U i) ∧ IsPathConnected (U i)) ∧ Pairwise (Disjoint on U) ∧
+      (⋃ i, U i) = W \ Prod.fst ⁻¹' B := by
+  obtain ⟨S, hS, V, hV, hSV⟩ := mem_nhds_prod_iff.mp ht
+  obtain ⟨W, U, hW, hpW, hsub, hU, hd, hUcover⟩ := hcover S hS
+  obtain ⟨D, ⟨hD, hpD, hDpath⟩, hDV⟩ := (isOpen_isPathConnected_basis p.2).mem_iff.mp hV
+  refine ⟨W ×ˢ D, fun i ↦ U i ×ˢ D, hW.prod hD, ⟨hpW, hpD⟩,
+    (Set.prod_mono hsub hDV).trans hSV,
+    fun i ↦ ⟨(hU i).1.prod hD, (hU i).2.prod hDpath⟩,
+    fun _ _ hij ↦ (hd hij).set_prod_left _ _, ?_⟩
+  rw [← iUnion_prod_const, hUcover]
+  ext z
+  simp only [mem_prod, mem_sdiff, mem_preimage]
+  tauto
 
 variable {X : Type*} [TopologicalSpace X]
 
@@ -89,6 +123,30 @@ theorem exists_isCompact_isPreconnected_between [R1Space X] [LocallyCompactSpace
       (subset_sUnion_of_mem (mem_image_of_mem piece hx))
   · rintro z ⟨_, ⟨x, hx, rfl⟩, hz⟩
     exact hz.elim (fun hz => hMU (hclM x hz)) fun hz => hSU x (htK x hx) hz
+
+/-- **Small path-connected neighbourhoods along a compact set.** Let the open sets `O i` cover the
+compact set `A`. Every point `x` of the space has an open path-connected neighbourhood `N x` such
+that, for each `x ∈ A`, a single member of the cover contains every `N y` that meets `N x`. -/
+theorem _root_.IsCompact.exists_isOpen_isPathConnected_subset [CompletelyRegularSpace X]
+    [LocallyPathConnectedSpace X] {A : Set X} (hA : IsCompact A) {ι : Sort*} {O : ι → Set X}
+    (hO : ∀ i, IsOpen (O i)) (hAO : A ⊆ ⋃ i, O i) :
+    ∃ N : X → Set X, (∀ x, IsOpen (N x)) ∧ (∀ x, x ∈ N x) ∧ (∀ x, IsPathConnected (N x)) ∧
+      ∀ x ∈ A, ∃ i, ∀ y, (N y ∩ N x).Nonempty → N y ⊆ O i := by
+  obtain ⟨_, rfl⟩ := CompletelyRegularSpace.exists_uniformSpace (X := X)
+  obtain ⟨V, hV, hVO⟩ := lebesgue_number_lemma hA hO hAO
+  obtain ⟨S, hS, hSV⟩ := comp3_mem_uniformity hV
+  obtain ⟨S', hS', hsymm, hSS'⟩ := symm_of_uniformity hS
+  have hb (x : X) : x ∈ interior (SetRel.ball S' x) :=
+    mem_interior_iff_mem_nhds.2 (SetRel.ball_mem_nhds x hS')
+  refine ⟨fun x ↦ pathComponentIn (interior (SetRel.ball S' x)) x,
+    fun x ↦ isOpen_interior.pathComponentIn x, fun x ↦ mem_pathComponentIn_self (hb x),
+    fun x ↦ isPathConnected_pathComponentIn (hb x), fun x hx ↦ ?_⟩
+  have hsub (x y : X) (h : y ∈ pathComponentIn (interior (SetRel.ball S' x)) x) :
+      (y, x) ∈ S' :=
+    interior_subset (s := SetRel.ball S' x) (pathComponentIn_subset h)
+  obtain ⟨i, hi⟩ := hVO x hx
+  refine ⟨i, fun y ⟨v, hvy, hvx⟩ w hw ↦ hi (hSV ?_)⟩
+  exact ⟨y, hSS' (hsub y w hw), v, hSS' (hsymm.symm _ _ (hsub y v hvy)), hSS' (hsub x v hvx)⟩
 
 end TauCeti
 

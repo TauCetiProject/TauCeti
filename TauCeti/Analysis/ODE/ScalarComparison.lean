@@ -5,13 +5,20 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.ODE.Gronwall
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Tactic.Ring
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Topology.Order.IntermediateValue
 import TauCeti.Topology.Order.ProjIcc
 import TauCeti.Order.Filter.AtTopBot.Field
@@ -59,6 +66,8 @@ the differential inequality of Herbst's argument in the entropy method, Bouchero
   with continuous coefficient and right derivatives.
 * `TauCeti.le_mul_integral_of_differential_ineq`: comparison for the quotient `G / f` with a
   singular left endpoint.
+* `TauCeti.isBigO_add_of_mul_rpow_le`: at most linear growth of a nonnegative `F` with
+  `c (R + t)^(-1-e) F^(1+e) ≤ F'` for large `t`, where `c, e > 0`.
 * `TauCeti.nonpos_of_exp_sub_one_mul_deriv_le_exp_mul`: `G ≤ 0` on all of `ℝ` from
   `G(0) = G'(0) = 0` and `(exp t - 1) G' ≤ exp t G`.
 
@@ -69,7 +78,7 @@ https://github.com/frenzymath/PoincareConjecture.
 public section
 
 open Filter Set MeasureTheory
-open scoped intervalIntegral Topology
+open scoped Asymptotics intervalIntegral Topology
 
 namespace TauCeti
 
@@ -450,5 +459,60 @@ theorem nonpos_of_exp_sub_one_mul_deriv_le_exp_mul {G : ℝ → ℝ} (hG : Diffe
         rw [((hasDerivAt_exp u).sub_const 1).deriv, Pi.zero_apply, mul_zero]
         linarith [hineq u]) t ⟨ht, lt_add_one _⟩
     simpa using this
+
+/-- **Linear growth from a first-order differential inequality.** Let `c, e > 0`. If for large `t`
+the function `F` is nonnegative, has derivative `P`, and `c (R + t)^(-1-e) F^(1+e) ≤ P`, then
+`F = O(R + t)`. -/
+theorem isBigO_add_of_mul_rpow_le {F P : ℝ → ℝ} {R c e : ℝ} (hc : 0 < c) (he : 0 < e)
+    (hF : ∀ᶠ t in atTop, HasDerivAt F (P t) t) (hF0 : ∀ᶠ t in atTop, 0 ≤ F t)
+    (h : ∀ᶠ t in atTop, c * (R + t) ^ (-1 - e) * F t ^ (1 + e) ≤ P t) :
+    F =O[atTop] fun t ↦ R + t := by
+  have hRtop : Tendsto (fun t ↦ R + t) atTop atTop := tendsto_atTop_add_const_left _ R tendsto_id
+  obtain ⟨a, ha⟩ := eventually_atTop.1 (hF.and (hF0.and (h.and (eventually_gt_atTop (-R)))))
+  have hmono : MonotoneOn F (Ici a) :=
+    monotoneOn_of_hasDerivAt_nonneg (convex_Ici a) (fun s hs ↦ (ha s hs).1) fun s hs ↦ by
+      have hs' := ha s (interior_subset hs)
+      exact (mul_nonneg (mul_nonneg hc.le (Real.rpow_nonneg (by linarith [hs'.2.2.2]) _))
+        (Real.rpow_nonneg hs'.2.1 _)).trans hs'.2.2.1
+  by_cases hFtop : Tendsto F atTop atTop
+  swap
+  · -- A nondecreasing function which does not tend to `∞` is bounded.
+    obtain ⟨M, hM⟩ : ∃ M, ∀ t, a ≤ t → F t ≤ M := by
+      by_contra! hbig
+      refine hFtop (tendsto_atTop_atTop.2 fun M ↦ ?_)
+      obtain ⟨t, ht, htM⟩ := hbig M
+      exact ⟨t, fun s hs ↦ htM.le.trans (hmono ht (le_trans ht hs) hs)⟩
+    have hbdd : F =O[atTop] fun _ ↦ (1 : ℝ) := .of_bound M <|
+      (eventually_ge_atTop a).mono fun t ht ↦ by
+        rw [Real.norm_of_nonneg (ha t ht).2.1, norm_one, mul_one]
+        exact hM t ht
+    exact hbdd.trans
+      (Asymptotics.isLittleO_const_left.2 (.inr (tendsto_abs_atTop_atTop.comp hRtop))).isBigO
+  obtain ⟨b, hb⟩ := eventually_atTop.1 (hF.and (h.and ((eventually_gt_atTop (-R)).and
+    (hFtop.eventually_gt_atTop 0))))
+  refine .of_bound (c ^ (-e)⁻¹) ((eventually_ge_atTop b).mono fun t hbt ↦ ?_)
+  have hR (s : ℝ) (hs : b ≤ s) : 0 < R + s := by linarith [(hb s hs).2.2.1]
+  have hpos (s : ℝ) (hs : b ≤ s) : 0 < F s := (hb s hs).2.2.2
+  have hG (s : ℝ) (hs : b ≤ s) : HasDerivAt (fun s ↦ F s ^ (-e) - c * (R + s) ^ (-e))
+      (P s * -e * F s ^ (-e - 1) - c * (1 * -e * (R + s) ^ (-e - 1))) s :=
+    ((hb s hs).1.rpow_const (Or.inl (hpos s hs).ne')).sub
+      ((((hasDerivAt_id' s).const_add R).rpow_const (Or.inl (hR s hs).ne')).const_mul c)
+  have hlim : Tendsto (fun s ↦ F s ^ (-e) - c * (R + s) ^ (-e)) atTop (𝓝 0) := by
+    simpa using ((tendsto_rpow_neg_atTop he).comp hFtop).sub
+      (((tendsto_rpow_neg_atTop he).comp hRtop).const_mul c)
+  have h0 := le_of_tendsto_atTop_of_hasDerivAt_nonpos
+    (fun s hs ↦ (hG s (hbt.trans hs)).continuousAt.continuousWithinAt)
+    (fun s hs ↦ hG s (hbt.trans hs.le)) hlim fun s hs ↦ by
+      have hs' := hbt.trans hs.le
+      have hle := mul_le_mul_of_nonneg_right (hb s hs').2.1
+        (Real.rpow_nonneg (hpos s hs').le (-e - 1))
+      rw [mul_assoc, ← Real.rpow_add (hpos s hs'), show 1 + e + (-e - 1) = 0 by ring,
+        Real.rpow_zero, mul_one, show -1 - e = -e - 1 by ring] at hle
+      nlinarith
+  rw [Real.norm_of_nonneg (hpos t hbt).le, Real.norm_of_nonneg (hR t hbt).le,
+    ← Real.rpow_le_rpow_iff_of_neg (mul_pos (by positivity) (hR t hbt)) (hpos t hbt)
+      (neg_lt_zero.2 he), Real.mul_rpow (by positivity) (hR t hbt).le,
+    Real.rpow_inv_rpow hc.le (neg_ne_zero.mpr he.ne')]
+  linarith
 
 end TauCeti

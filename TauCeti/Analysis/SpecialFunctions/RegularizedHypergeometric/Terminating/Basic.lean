@@ -8,10 +8,16 @@ module
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
-# Reversal of terminating generalized hypergeometric series
+# Terminating generalized hypergeometric sums
+
+Permuting the upper or lower parameters preserves the sum. For very-well-poised sums,
+clearing denominators lets us deduce closed forms from denominator-free identities.
+
+## Reversal of summation
 
 For lists `a = (a₁, …, a_p)` and `b = (b₁, …, b_q)` of parameters in a field of characteristic
 zero (for example `ℚ`, `ℝ` or `ℂ`), write
@@ -45,14 +51,19 @@ equivalent to `(a)ₘ ≠ 0`, and with the one on `b` it makes every denominator
 
 * `List.terminatingSum_reverse_16_2_3`: DLMF 16.2.3.
 * `List.partialSum_reverse_16_2_4`: DLMF 16.2.4.
+* `List.Perm.terminatingSum_eq`: a terminating sum does not depend on the order of the parameters.
 * `List.terminatingSum_neg_natCast_cons_mul_prod`: a terminating sum with upper parameter `−n`,
   multiplied by `(b)ₙ`, as a sum without denominators.
+* `List.terminatingSum_veryWellPoised_mul`: the same for a very-well-poised parameter list.
+* `List.terminatingSum_veryWellPoised_of_cleared`: the value of a very-well-poised terminating sum
+  from the value of its sum without denominators.
 
 ## Implementation notes
 
-The term-by-term comparison uses the reflection `(x)ⱼ (1 − m − x)ₘ₋ⱼ = (−1)^{m−j} (x)ₘ`
+The two reversal proofs compare terms using the reflection
+`(x)ⱼ (1 − m − x)ₘ₋ⱼ = (−1)^{m−j} (x)ₘ`
 (`TauCeti.ascPochhammer_eval_mul_ascPochhammer_eval_one_sub_sub`) and
-`(−m)ⱼ = (−1)ʲ j! C(m, j)`. The proof is adapted from
+`(−m)ⱼ = (−1)ʲ j! C(m, j)`. These proofs are adapted from
 `generalizedHypergeometricTruncated_inversion` and
 `generalizedHypergeometricTruncated_partial_sum_inversion` in
 `DLMF/GeneralizedHypergeometric/Basic/SeriesProperties.lean` of B. Braams' lean-DLMF
@@ -206,6 +217,12 @@ theorem terminatingSum_succ (a b : List K) (n : ℕ) :
         ((b.map fun x => (ascPochhammer K (n + 1)).eval x).prod * ((n + 1)! : K)) :=
   Finset.sum_range_succ _ _
 
+/-- A terminating sum over a field does not depend on the order of its upper parameters nor on that
+of its lower ones. -/
+theorem Perm.terminatingSum_eq {K : Type*} [Field K] {a a' b b' : List K} (ha : a.Perm a')
+    (hb : b.Perm b') (n : ℕ) : terminatingSum a b n = terminatingSum a' b' n := by
+  simp only [terminatingSum_def, (ha.map _).prod_eq, (hb.map _).prod_eq]
+
 /-- **Clearing the lower parameters** of a terminating sum with upper parameter `−n`: over a field
 of characteristic zero, if `(b)ₙ ≠ 0`, then
 `(∑_{j ≤ n} (−n)ⱼ (a)ⱼ/((b)ⱼ j!)) (b)ₙ = ∑_{j ≤ n} (−1)ʲ C(n, j) (a)ⱼ (b + j)ₙ₋ⱼ`, where
@@ -231,5 +248,71 @@ theorem terminatingSum_neg_natCast_cons_mul_prod {K : Type*} [Field K] [CharZero
   have hfac : (j ! : K) ≠ 0 := Nat.cast_ne_zero.2 j.factorial_ne_zero
   rw [map_cons, prod_cons, TauCeti.ascPochhammer_eval_neg_natCast, hsplit]
   field_simp
+
+/-- Let `S` be the terminating very-well-poised sum with upper parameters `−n, a, a/2 + 1`
+and `x ∈ l`, and lower parameters `a/2, a + n + 1` and `a − x + 1` for `x ∈ l`.
+If `(a/2)ₙ`, `(a + n + 1)ₙ` and every `(a − x + 1)ₙ` for `x ∈ l` are nonzero, then
+
+`S a (a + n + 1)ₙ ∏_{x ∈ l} (a − x + 1)ₙ
+  = ∑_{k ≤ n} (−1)ᵏ C(n, k) (a + 2k) (a)ₖ (a + n + 1 + k)ₙ₋ₖ ∏_{x ∈ l} (x)ₖ (a − x + 1 + k)ₙ₋ₖ`. -/
+theorem terminatingSum_veryWellPoised_mul {K : Type*} [Field K] [CharZero K]
+    (n : ℕ) (a : K) (l : List K)
+    (ha : (ascPochhammer K n).eval (a / 2) ≠ 0) (hn : (ascPochhammer K n).eval (a + n + 1) ≠ 0)
+    (hl : (l.map fun x => (ascPochhammer K n).eval (a - x + 1)).prod ≠ 0) :
+    terminatingSum (-(n : K) :: a :: (a / 2 + 1) :: l)
+        (a / 2 :: (a + n + 1) :: l.map (a - · + 1)) n *
+        (a * ((ascPochhammer K n).eval (a + n + 1) *
+          (l.map fun x => (ascPochhammer K n).eval (a - x + 1)).prod)) =
+      ∑ k ∈ Finset.range (n + 1), (-1) ^ k * (n.choose k : K) * (a + 2 * k) *
+        ((ascPochhammer K k).eval a * (l.map fun x => (ascPochhammer K k).eval x).prod) *
+        ((ascPochhammer K (n - k)).eval (a + n + 1 + k) *
+          (l.map fun x => (ascPochhammer K (n - k)).eval (a - x + 1 + k)).prod) := by
+  have h := terminatingSum_neg_natCast_cons_mul_prod n (a :: (a / 2 + 1) :: l)
+    (a / 2 :: (a + n + 1) :: l.map (a - · + 1))
+    (by simpa only [map_cons, prod_cons, map_map, Function.comp_def] using
+      mul_ne_zero ha (mul_ne_zero hn hl))
+  simp only [map_cons, prod_cons, map_map, Function.comp_def] at h
+  refine mul_left_cancel₀ ha ?_
+  rw [mul_sum]
+  calc _ = a * (terminatingSum (-(n : K) :: a :: (a / 2 + 1) :: l)
+        (a / 2 :: (a + n + 1) :: l.map (a - · + 1)) n * ((ascPochhammer K n).eval (a / 2) *
+          ((ascPochhammer K n).eval (a + n + 1) *
+            (l.map fun x => (ascPochhammer K n).eval (a - x + 1)).prod))) := by ring
+    _ = _ := by
+      rw [h, mul_sum]
+      refine sum_congr rfl fun k hk => ?_
+      linear_combination ((-1) ^ k * (n.choose k : K) * (ascPochhammer K k).eval a *
+        (l.map fun x => (ascPochhammer K k).eval x).prod *
+        (ascPochhammer K (n - k)).eval (a + n + 1 + k) *
+        (l.map fun x => (ascPochhammer K (n - k)).eval (a - x + 1 + k)).prod) *
+        TauCeti.mul_ascPochhammer_eval_half_add_one a (Nat.lt_succ_iff.1 (mem_range.1 hk))
+
+/-- **A very-well-poised sum from its cleared identity**. Over a field of characteristic zero,
+suppose that `a ≠ 0` and that `(a/2)ₙ`, `(a + n + 1)ₙ` and every `(a − x + 1)ₙ` for `x ∈ l`
+are nonzero. If the sum without denominators in
+`List.terminatingSum_veryWellPoised_mul` has the value `(a)₂ₙ₊₁ v`, then the terminating sum with
+upper parameters `a, a/2 + 1`, `x ∈ l` and `−n`, and lower parameters `a/2`, `a − x + 1` for `x ∈ l`
+and `a + n + 1`, multiplied by the product of the `(a − x + 1)ₙ`, is `(a + 1)ₙ v`. -/
+theorem terminatingSum_veryWellPoised_of_cleared {K : Type*} [Field K] [CharZero K] (n : ℕ) (a : K)
+    (l : List K) (v : K) (ha0 : a ≠ 0) (ha : (ascPochhammer K n).eval (a / 2) ≠ 0)
+    (hn : (ascPochhammer K n).eval (a + n + 1) ≠ 0)
+    (hl : (l.map fun x => (ascPochhammer K n).eval (a - x + 1)).prod ≠ 0)
+    (hv : (∑ k ∈ Finset.range (n + 1), (-1) ^ k * (n.choose k : K) * (a + 2 * k) *
+        ((ascPochhammer K k).eval a * (l.map fun x => (ascPochhammer K k).eval x).prod) *
+        ((ascPochhammer K (n - k)).eval (a + n + 1 + k) *
+          (l.map fun x => (ascPochhammer K (n - k)).eval (a - x + 1 + k)).prod)) =
+          (ascPochhammer K (2 * n + 1)).eval a * v) :
+    terminatingSum ((a :: (a / 2 + 1) :: l) ++ [-(n : K)])
+        (a / 2 :: (l.map (a - · + 1) ++ [a + n + 1])) n *
+        (l.map fun x => (ascPochhammer K n).eval (a - x + 1)).prod =
+      (ascPochhammer K n).eval (a + 1) * v := by
+  have hS := terminatingSum_veryWellPoised_mul n a l ha hn hl
+  rw [hv, TauCeti.ascPochhammer_succ_eval_left, two_mul, TauCeti.ascPochhammer_add_eval,
+    add_right_comm a 1] at hS
+  have hup := perm_append_singleton (-(n : K)) (a :: (a / 2 + 1) :: l)
+  have hlow := perm_append_singleton (a + n + 1) (l.map (a - · + 1))
+  rw [hup.terminatingSum_eq (hlow.cons (a / 2))]
+  refine mul_left_cancel₀ (mul_ne_zero ha0 hn) ?_
+  linear_combination hS
 
 end List

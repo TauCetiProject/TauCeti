@@ -41,12 +41,12 @@ laws, which is why it is used in lower bounds involving many independent observa
   and for finite measures that integral is the affinity.
 * `TauCeti.hellingerAffinity_eq_integral`: for σ-finite `P` and `Q`, the affinity may be computed
   from the densities with respect to any σ-finite measure dominating both measures.
-* `TauCeti.hellingerAffinity_eq_integral_of_eq_withDensity`: the affinity of measures with
-  densities `f` and `g` is `∫ √(f g) dμ`.
+* `TauCeti.hellingerAffinity_eq_integral_of_eq_withDensity`: the affinity of σ-finite measures with
+  densities `f` and `g` with respect to a σ-finite `μ` is `∫ √(f g) dμ`.
 * `TauCeti.sqHellinger_withDensity_sq_div_le`: the squared distance between the normalized
   densities `a² / ∫ a²` and `b² / ∫ b²` is at most `∫ (a - b)² / √(∫ a² ∫ b²)`.
-* `MeasurableEmbedding.hellingerAffinity_map`: the affinity is invariant under measurable
-  embeddings.
+* `MeasurableEmbedding.hellingerAffinity_map`: the affinity of σ-finite measures is invariant under
+  measurable embeddings.
 * `TauCeti.sqHellinger_eq_integral`: for probability measures,
   `sqHellinger P Q = ∫ (√(dP/dμ) - √(dQ/dμ))² dμ` for any σ-finite dominating `μ`.
 * `TauCeti.ofReal_sqrt_sqHellinger_eq_eLpNorm`: for probability measures, the Hellinger distance
@@ -55,12 +55,14 @@ laws, which is why it is used in lower bounds involving many independent observa
   the zero measure is `0`.
 * `TauCeti.hellingerAffinity_mem_Icc`, `TauCeti.sqHellinger_mem_Icc`: for probability measures
   the affinity lies in `[0, 1]` and the squared distance in `[0, 2]`.
-* `TauCeti.sqHellinger_eq_zero_iff`: the squared distance vanishes exactly on the diagonal.
+* `TauCeti.sqHellinger_eq_zero_iff`: for probability measures, the squared distance vanishes exactly
+  on the diagonal.
 * `TauCeti.sqrt_sqHellinger_triangle`: the Hellinger distance `√(sqHellinger P Q)`, symmetric by
   `TauCeti.sqHellinger_comm`, satisfies the triangle inequality, so it is a metric on
   probability measures.
-* `TauCeti.hellingerAffinity_eq_zero_iff`, `TauCeti.sqHellinger_eq_two_iff`: the affinity
-  vanishes, and the squared distance is maximal, exactly for mutually singular measures.
+* `TauCeti.hellingerAffinity_eq_zero_iff`, `TauCeti.hellingerAffinity_pos_iff`,
+  `TauCeti.sqHellinger_eq_two_iff`: for finite measures the affinity vanishes, and for probability
+  measures the squared distance is maximal, exactly when they are mutually singular.
 
 ## References
 
@@ -244,11 +246,10 @@ theorem sqHellinger_withDensity_sq_div_le {μ : Measure X} [SigmaFinite μ] {a b
 theorem _root_.MeasurableEmbedding.hellingerAffinity_map {Y : Type*} [MeasurableSpace Y]
     {f : X → Y} (hf : MeasurableEmbedding f) (P Q : Measure X) [SigmaFinite P] [SigmaFinite Q] :
     hellingerAffinity (P.map f) (Q.map f) = hellingerAffinity P Q := by
-  rw [hellingerAffinity_def, hellingerAffinity_def, ← Measure.map_add _ _ hf.measurable,
-    hf.integral_map]
-  refine integral_congr_ae ?_
-  filter_upwards [hf.rnDeriv_map P (P + Q), hf.rnDeriv_map Q (P + Q)] with x hPx hQx
-  rw [hPx, hQx]
+  have := hf.sigmaFinite_map (μ := P)
+  have := hf.sigmaFinite_map (μ := Q)
+  rw [hellingerAffinity_eq_toReal_hellingerIntegral, hellingerAffinity_eq_toReal_hellingerIntegral,
+    hf.hellingerIntegral_map]
 
 /-- The Hellinger affinity of a σ-finite measure with itself is its total mass (the junk value
 `0` when that mass is infinite). -/
@@ -361,6 +362,12 @@ theorem hellingerAffinity_eq_zero_iff {P Q : Measure X} [IsFiniteMeasure P] [IsF
   rw [Pi.zero_apply, Real.sqrt_eq_zero (by positivity), mul_eq_zero, ENNReal.toReal_eq_zero_iff,
     ENNReal.toReal_eq_zero_iff]
   simp [hPx, hQx]
+
+/-- The Hellinger affinity of two finite measures is positive exactly when they are not mutually
+singular. -/
+theorem hellingerAffinity_pos_iff {P Q : Measure X} [IsFiniteMeasure P] [IsFiniteMeasure Q] :
+    0 < hellingerAffinity P Q ↔ ¬ P ⟂ₘ Q := by
+  rw [← hellingerAffinity_eq_zero_iff, (hellingerAffinity_nonneg P Q).lt_iff_ne']
 
 /-- The squared Hellinger distance between probability measures takes its maximal value `2`
 exactly when the measures are mutually singular. -/

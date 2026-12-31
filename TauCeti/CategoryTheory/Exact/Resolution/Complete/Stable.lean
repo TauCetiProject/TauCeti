@@ -150,6 +150,50 @@ private theorem map_eq {X Y : C} (f : X ⟶ Y) :
     hE.completeResolutionFunctor.map f = (HomotopyCategory.quotient C _).map (hE.liftMap f) :=
   (rfl)
 
+/-- Resolving the degree-zero cycles of any complete resolution recovers its complex in
+the homotopy category. -/
+noncomputable def completeResolutionFunctorObjIso (r : E.CompleteResolution) :
+    hE.completeResolutionFunctor.obj (r.Z 0) ≅ (HomotopyCategory.quotient C _).obj r.complex :=
+  eqToIso (hE.completeResolutionFunctor_obj _) ≪≫ HomotopyCategory.isoOfHomotopyEquiv
+    (CompleteResolution.homotopyEquiv _ r (hE.completeResolutionIso (r.Z 0)))
+
+/-- The comparison lifts the chosen identification of the degree-zero cycles. -/
+theorem completeResolutionFunctorObjIso_hom (r : E.CompleteResolution) :
+    (hE.completeResolutionFunctorObjIso r).hom =
+      eqToHom (hE.completeResolutionFunctor_obj _) ≫ (HomotopyCategory.quotient C _).map
+        (CompleteResolution.lift _ r (hE.completeResolutionIso (r.Z 0)).hom) := by
+  rw [completeResolutionFunctorObjIso, Iso.trans_hom, eqToIso.hom,
+    HomotopyCategory.isoOfHomotopyEquiv_hom]
+  exact congrArg (_ ≫ ·) (HomotopyCategory.eq_of_homotopy _ _
+    (CompleteResolution.liftHomotopy (hE.completeResolutionIso (r.Z 0)).hom _ _
+      (by simp) (by simp)))
+
+/-- The inverse comparison lifts the inverse identification of the degree-zero cycles. -/
+theorem completeResolutionFunctorObjIso_inv (r : E.CompleteResolution) :
+    (hE.completeResolutionFunctorObjIso r).inv =
+      (HomotopyCategory.quotient C _).map
+        (CompleteResolution.lift r _ (hE.completeResolutionIso (r.Z 0)).inv) ≫
+          eqToHom (hE.completeResolutionFunctor_obj _).symm := by
+  rw [completeResolutionFunctorObjIso, Iso.trans_inv, eqToIso.inv,
+    HomotopyCategory.isoOfHomotopyEquiv_inv]
+  exact congrArg (· ≫ _) (HomotopyCategory.eq_of_homotopy _ _
+    (CompleteResolution.liftHomotopy (hE.completeResolutionIso (r.Z 0)).inv _ _
+      (by simp) (by simp)))
+
+/-- The comparison intertwines the complete-resolution functor with lifts between the
+given resolutions. -/
+theorem completeResolutionFunctorObjIso_naturality {r r' : E.CompleteResolution}
+    (g : r.Z 0 ⟶ r'.Z 0) :
+    hE.completeResolutionFunctor.map g ≫ (hE.completeResolutionFunctorObjIso r').hom =
+      (hE.completeResolutionFunctorObjIso r).hom ≫
+        (HomotopyCategory.quotient C _).map (CompleteResolution.lift r r' g) := by
+  simp only [completeResolutionFunctorObjIso_hom, completeResolutionFunctor_map,
+    Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
+  congr 1
+  rw [← Functor.map_comp, ← Functor.map_comp]
+  exact HomotopyCategory.eq_of_homotopy _ _ (CompleteResolution.liftHomotopy
+    ((hE.completeResolutionIso (r.Z 0)).hom ≫ g) _ _ (by simp) (by simp))
+
 instance : hE.completeResolutionFunctor.Additive where
   map_add {X Y f g} := by
     rw [map_eq, map_eq, map_eq]
@@ -241,8 +285,7 @@ instance : hE.stableToCompleteResolutionHomotopyCategory.EssSurj where
   mem_essImage K := by
     obtain ⟨r, ⟨e⟩⟩ := (E.completeResolutionComplex_iff _).mp K.property
     refine ⟨E.projectiveStableFunctor.obj (r.Z 0), ⟨ObjectProperty.isoMk _ ?_⟩⟩
-    exact HomotopyCategory.isoOfHomotopyEquiv
-      (CompleteResolution.homotopyEquiv _ _ (hE.completeResolutionIso (r.Z 0))) ≪≫ e.symm
+    exact hE.completeResolutionFunctorObjIso r ≪≫ e.symm
 
 instance : hE.stableToCompleteResolutionHomotopyCategory.IsEquivalence where
 
@@ -296,9 +339,7 @@ theorem completeResolutionComplex_eq_essImage :
   rw [completeResolutionComplex_iff]
   constructor
   · rintro ⟨r, ⟨e⟩⟩
-    exact ⟨E.projectiveStableFunctor.obj (r.Z 0), ⟨eqToIso (hE.completeResolutionFunctor_obj _) ≪≫
-      HomotopyCategory.isoOfHomotopyEquiv
-        (CompleteResolution.homotopyEquiv _ r (hE.completeResolutionIso (r.Z 0))) ≪≫ e.symm⟩⟩
+    exact ⟨E.projectiveStableFunctor.obj (r.Z 0), ⟨hE.completeResolutionFunctorObjIso r ≪≫ e.symm⟩⟩
   · rintro ⟨X, ⟨e⟩⟩
     exact ⟨hE.completeResolution X.as,
       ⟨e.symm ≪≫ eqToIso (hE.completeResolutionFunctor_obj X.as)⟩⟩

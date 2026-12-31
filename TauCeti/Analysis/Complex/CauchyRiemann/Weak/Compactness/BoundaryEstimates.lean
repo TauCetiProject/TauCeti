@@ -65,7 +65,7 @@ private theorem exists_eLpNormWkp_succ_le_of_frozen {p : ℝ≥0} (hp : 2 < p) (
   have hp' : (2 : ℝ≥0∞) < p := by exact_mod_cast hp
   let Λ : Submodule ℝ V := LinearMap.eqLocus (R : V →ₗ[ℝ] V) LinearMap.id
   obtain ⟨C, hC⟩ := exists_eLpNormWkp_succ_le_of_isWeakCRSolutionHalf_of_hasWeakFDerivOn
-    (R := R) hR (Λ := Λ) hΩ (fun v hv => LinearMap.mem_eqLocus.2 hv) hp
+    (R := R) hR (Λ := Λ) hΩ (fun v hv => LinearMap.mem_eqLocus.2 hv)
     (ENNReal.inv_add_inv_lt_one_of_two_lt hp') le_rfl (m + 1) hUc hUΩ Cₐ
   refine ⟨C * (Cη + M), fun J η u W hW hJ huW hJ2 hu huR hJR hA hf hu₀ => ?_⟩
   let A (z : ℂ) := J z (u z)

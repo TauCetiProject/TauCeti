@@ -14,6 +14,10 @@ A function `f` that tends to `atTop` along a filter `l` eventually exceeds every
 bounded above (`Filter.Tendsto.eventually_forall_lt_of_bddAbove`), and dually a function tending to
 `atBot` eventually lies below every element of a set bounded below. This is the uniform version of
 Mathlib's `Filter.Tendsto.eventually_gt_atTop` over a bounded set of thresholds.
+
+Conversely, a function that is monotone on a set belonging to `atTop`, such as a half-line, and
+unbounded above there tends to `atTop` (`MonotoneOn.tendsto_atTop_atTop_of_not_bddAbove`). This is
+the `MonotoneOn` form of Mathlib's `Filter.tendsto_atTop_atTop_of_monotone'`.
 -/
 
 public section
@@ -33,3 +37,17 @@ theorem Tendsto.eventually_forall_lt_of_bddAbove [NoTopOrder β] {f : α → β}
   exact (hb hy).trans_lt hx
 
 end Filter
+
+open Filter in
+/-- If `f` is monotone on a set `s` belonging to `atTop`, and the values of `f` on `s` are not
+bounded above, then `f` tends to `atTop` along `atTop`. -/
+@[to_dual /-- If `f` is monotone on a set `s` belonging to
+`atBot`, and the values of `f` on `s` are not bounded below, then `f` tends to `atBot` along
+`atBot`. -/]
+theorem MonotoneOn.tendsto_atTop_atTop_of_not_bddAbove {α β : Type*} [Preorder α] [LinearOrder β]
+    {f : α → β} {s : Set α} (hf : MonotoneOn f s) (hs : s ∈ atTop) (h : ¬BddAbove (f '' s)) :
+    Tendsto f atTop atTop := by
+  refine tendsto_atTop.2 fun b ↦ ?_
+  obtain ⟨_, ⟨x, hx, rfl⟩, hb⟩ := not_bddAbove_iff.1 h b
+  filter_upwards [hs, eventually_ge_atTop x] with y hy hxy
+  exact hb.le.trans (hf hx hy hxy)

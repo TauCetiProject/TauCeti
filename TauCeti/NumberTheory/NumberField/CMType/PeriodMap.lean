@@ -51,6 +51,7 @@ isomorphism `Q`, not the period-map equation.
 * `TauCeti.CMType.matrixAction_scalar_periodStructure`: scalar matrices commute with the period
   structure.
 * `TauCeti.CMType.periodStructure_comp_self_eq_neg_id_iff`: `𝒥 ∘ 𝒥 = -1 ↔ J * J = 1`.
+* `TauCeti.CMType.periodStructure_injective`: the period structure determines `J`.
 * `TauCeti.CMType.IsPeriodMap.mul_self_eq_one`: a period map for `J` exists only if `J * J = 1`.
 * `TauCeti.CMType.exists_isPeriodMap`: for `J * J = 1` a period map for `J` exists.
 * `TauCeti.CMType.IsPeriodMap.exists_restrictScalars_eq_iff`: for period maps `Q`, `Q'`, the map
@@ -97,6 +98,14 @@ theorem periodStructure_apply_of_ne (J : Matrix n n ℂ) (y : Φ → n → ℂ) 
     Φ.periodStructure φ₀ J y φ = I • y φ := by
   simp [periodStructure, h]
 
+/-- The period structure determines its matrix. -/
+theorem periodStructure_injective : Function.Injective (Φ.periodStructure (n := n) φ₀) := by
+  intro J J' h
+  refine Matrix.ext_iff_mulVec.2 fun v ↦ ?_
+  have h₀ := congrFun (LinearMap.congr_fun h fun _ ↦ v) φ₀
+  rw [periodStructure_apply_self, periodStructure_apply_self] at h₀
+  exact smul_right_injective _ Complex.I_ne_zero h₀
+
 /-- The period structure of `J` is a complex structure, `𝒥 ∘ 𝒥 = -1`, exactly when `J * J = 1`. -/
 @[simp]
 theorem periodStructure_comp_self_eq_neg_id_iff [DecidableEq n] (J : Matrix n n ℂ) :
@@ -134,9 +143,8 @@ omit [Fintype n] in
 /-- The image of `Kⁿ` in `Φ → n → ℂ` determines the vector, for a field `K` with a complex
 embedding: a CM type on `K` is then nonempty, and its embeddings are injective. -/
 theorem vecEmbedding_injective {K : Type*} [Field K] [Nonempty (K →+* ℂ)] (Ψ : CMType K) :
-    Function.Injective (Ψ.vecEmbedding : (n → K) → Ψ → n → ℂ) := by
-  obtain ⟨φ, hφ⟩ := Set.ne_empty_iff_nonempty.mp Ψ.coe_ne_empty
-  exact fun y y' h ↦ funext fun i ↦ φ.injective (congrFun (congrFun h ⟨φ, hφ⟩) i)
+    Function.Injective (Ψ.vecEmbedding : (n → K) → Ψ → n → ℂ) := fun _ _ h ↦ funext fun i ↦
+  Ψ.evaluation_injective (funext fun φ ↦ by simpa using congrFun (congrFun h φ) i)
 
 omit [Fintype n] in
 variable (Φ) in
@@ -200,6 +208,12 @@ theorem matrixAction_add (z z' : Matrix n n E) :
     Φ.matrixAction (z + z') = Φ.matrixAction z + Φ.matrixAction z' := by
   ext y φ i
   simp [Matrix.map_add, Matrix.add_mulVec]
+
+/-- The action of `Mₙ(E)` on `Φ → n → ℂ` is compatible with subtraction in the matrix. -/
+theorem matrixAction_sub (z z' : Matrix n n E) :
+    Φ.matrixAction (z - z') = Φ.matrixAction z - Φ.matrixAction z' := by
+  ext y φ i
+  simp [Matrix.map_sub, Matrix.sub_mulVec]
 
 /-- The action of `Mₙ(E)` on `Φ → n → ℂ` is multiplicative. -/
 theorem matrixAction_mul (z z' : Matrix n n E) :

@@ -59,6 +59,8 @@ largest. This is the form in which Vaaler's cube-slicing theorem uses the inequa
 * `MeasureTheory.Measure.HasPrekopaLeindler`: the measurable extended-integral inequality.
 * `MeasureTheory.Measure.HasPrekopaLeindler.lintegral`: the lower-integral inequality with
   a.e. measurable majorant and arbitrary input functions, retaining the pointwise bound.
+* `MeasureTheory.Measure.HasPrekopaLeindler.measure_rpow_mul_measure_rpow_le`: Borell's
+  inequality `μ A ^ (1 - θ) * μ B ^ θ ≤ μ ((1 - θ) • A + θ • B)` for sets, from the indicators.
 * `MeasureTheory.Measure.HasPrekopaLeindler.prod`: tensorization over product measures.
 * `MeasureTheory.Measure.HasPrekopaLeindler.pi`: tensorization over finite products.
 * `MeasureTheory.Measure.HasPrekopaLeindler.map`: transport by a measure-preserving affine map.
@@ -80,6 +82,9 @@ largest. This is the form in which Vaaler's cube-slicing theorem uses the inequa
   log-concave.
 * `Convex.measure_preimage_prodMk_le_measure_preimage_prodMk_zero`: the central slice of a
   symmetric convex set is the largest.
+* `Convex.measure_preimage_smul_add_le`: for a negation-invariant measure with the
+  Prékopa–Leindler property at every weight, the measure of a translate of a measurable symmetric
+  convex set decreases as the translation grows along a ray (Anderson's inequality).
 * `Convex.measure_preimage_add_le`: a symmetric convex set has at least the measure of each
   of its translates (Anderson's inequality).
 
@@ -150,6 +155,35 @@ theorem HasPrekopaLeindler.lintegral {μ : Measure E} {θ : ℝ}
   exact hμ hf' hg' hh' fun x y =>
     (mul_le_mul' (ENNReal.rpow_le_rpow (hle_f x) (sub_nonneg.mpr hθ₁))
       (ENNReal.rpow_le_rpow (hle_g y) hθ₀)).trans ((hfg x y).trans (hle_h _))
+
+/-- **Borell's inequality.** A measure with the Prékopa–Leindler property at a weight
+`θ ∈ [0, 1]` satisfies `μ A ^ (1 - θ) * μ B ^ θ ≤ μ ((1 - θ) • A + θ • B)` for nonempty
+null-measurable sets `A` and `B`. The combination `(1 - θ) • A + θ • B` need not be measurable;
+its outer measure appears on the right. -/
+theorem HasPrekopaLeindler.measure_rpow_mul_measure_rpow_le {μ : Measure E} {θ : ℝ}
+    (hμ : μ.HasPrekopaLeindler θ) (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) {A B : Set E}
+    (hA : NullMeasurableSet A μ) (hB : NullMeasurableSet B μ) (hAne : A.Nonempty)
+    (hBne : B.Nonempty) :
+    μ A ^ (1 - θ) * μ B ^ θ ≤ μ ((1 - θ) • A + θ • B) := by
+  rcases hθ₀.eq_or_lt with rfl | hθ₀
+  · simp [zero_smul_set hBne]
+  rcases hθ₁.eq_or_lt with rfl | hθ₁
+  · simp [zero_smul_set hAne]
+  set C := (1 - θ) • A + θ • B
+  have hC := measurableSet_toMeasurable μ C
+  have key := hμ.lintegral hθ₀.le hθ₁.le (f := A.indicator 1) (g := B.indicator 1)
+    (measurable_one.indicator hC).aemeasurable fun x y ↦ ?_
+  · rwa [lintegral_indicator_one₀ hA, lintegral_indicator_one₀ hB, lintegral_indicator_one hC,
+      measure_toMeasurable] at key
+  by_cases hxy : x ∈ A ∧ y ∈ B
+  · have hmem : (1 - θ) • x + θ • y ∈ toMeasurable μ C :=
+      subset_toMeasurable μ C
+        (add_mem_add (smul_mem_smul_set hxy.1) (smul_mem_smul_set hxy.2))
+    simp [hxy.1, hxy.2, hmem]
+  · have h1θ : 0 < 1 - θ := sub_pos.2 hθ₁
+    rcases not_and_or.1 hxy with hx | hy
+    · simp [hx, ENNReal.zero_rpow_of_pos h1θ]
+    · simp [hy, ENNReal.zero_rpow_of_pos hθ₀]
 
 /-- A Dirac mass has the Prékopa–Leindler property at every weight. -/
 theorem hasPrekopaLeindler_dirac (a : E) (theta : ℝ) :
@@ -482,6 +516,24 @@ end AddCommMonoid
 variable {E F : Type*} [MeasurableSpace E] [AddCommGroup E] [Module ℝ E]
   [MeasurableSpace F] [AddCommGroup F] [Module ℝ F] {ν : Measure F}
 
+/-- **The slices of a symmetric convex set decrease along rays.** For a measurable convex set
+`s ⊆ E × F` with `-s = s` and a negation-invariant measure `ν` with the Prékopa–Leindler
+property at every weight, the slice at `b • x` has measure at most that of the slice at `a • x`
+when `|a| ≤ |b|`. -/
+theorem _root_.Convex.measure_preimage_prodMk_smul_le_measure_preimage_prodMk_smul
+    [MeasurableNeg F] [ν.IsNegInvariant]
+    (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) {s : Set (E × F)}
+    (hs : MeasurableSet s) (hsc : Convex ℝ s) (hneg : ∀ p ∈ s, -p ∈ s) {a b : ℝ}
+    (hab : |a| ≤ |b|) (x : E) :
+    ν (Prod.mk (b • x) ⁻¹' s) ≤ ν (Prod.mk (a • x) ⁻¹' s) := by
+  refine (hsc.logConcave_measure_preimage_prodMk hν hs).apply_smul_le_apply_smul (fun x ↦ ?_) hab x
+  have hslice : Prod.mk (-x) ⁻¹' s = -(Prod.mk x ⁻¹' s) := by
+    ext y
+    simp only [mem_preimage, Set.mem_neg]
+    exact ⟨fun h ↦ by simpa using hneg _ h, fun h ↦ by simpa using hneg _ h⟩
+  dsimp only
+  rw [hslice, Measure.measure_neg]
+
 /-- **The central slice of a symmetric convex set is the largest.** For a measurable convex set
 `s ⊆ E × F` with `-s = s` and a negation-invariant measure `ν` with the Prékopa–Leindler
 property at every weight, every slice `Prod.mk x ⁻¹' s` has measure at most that of the central
@@ -491,13 +543,22 @@ theorem _root_.Convex.measure_preimage_prodMk_le_measure_preimage_prodMk_zero
     (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) {s : Set (E × F)}
     (hs : MeasurableSet s) (hsc : Convex ℝ s) (hneg : ∀ p ∈ s, -p ∈ s) (x : E) :
     ν (Prod.mk x ⁻¹' s) ≤ ν (Prod.mk 0 ⁻¹' s) := by
-  refine (hsc.logConcave_measure_preimage_prodMk hν hs).apply_le_apply_zero (fun x ↦ ?_) x
-  have hslice : Prod.mk (-x) ⁻¹' s = -(Prod.mk x ⁻¹' s) := by
-    ext y
-    simp only [mem_preimage, Set.mem_neg]
-    exact ⟨fun h ↦ by simpa using hneg _ h, fun h ↦ by simpa using hneg _ h⟩
-  dsimp only
-  rw [hslice, Measure.measure_neg]
+  simpa using hsc.measure_preimage_prodMk_smul_le_measure_preimage_prodMk_smul hν hs hneg
+    (a := 0) (b := 1) (by simp) x
+
+/-- **Anderson's inequality along a ray.** For a measurable convex set `C ⊆ F` with `-C = C` and a
+negation-invariant measure `ν` with the Prékopa–Leindler property at every weight, the measure of
+the translate `(b • v + ·) ⁻¹' C` is at most that of `(a • v + ·) ⁻¹' C` when `|a| ≤ |b|`. -/
+theorem _root_.Convex.measure_preimage_smul_add_le [MeasurableAdd₂ F] [MeasurableNeg F]
+    [ν.IsNegInvariant] (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) {C : Set F}
+    (hC : MeasurableSet C) (hCc : Convex ℝ C) (hneg : ∀ x ∈ C, -x ∈ C) {a b : ℝ}
+    (hab : |a| ≤ |b|) (v : F) :
+    ν ((b • v + ·) ⁻¹' C) ≤ ν ((a • v + ·) ⁻¹' C) := by
+  have h := (hCc.linear_preimage (LinearMap.fst ℝ F F + LinearMap.snd ℝ F F))
+    |>.measure_preimage_prodMk_smul_le_measure_preimage_prodMk_smul hν
+      ((measurable_fst.add measurable_snd) hC) (fun p hp ↦ by simpa [add_comm] using hneg _ hp)
+      hab v
+  simpa [Set.preimage] using h
 
 /-- **Anderson's inequality for Prékopa–Leindler measures.** For a measurable convex set
 `C ⊆ F` with `-C = C` and a negation-invariant measure `ν` with the Prékopa–Leindler property at
@@ -506,9 +567,6 @@ theorem _root_.Convex.measure_preimage_add_le [MeasurableAdd₂ F] [MeasurableNe
     [ν.IsNegInvariant] (hν : ∀ ⦃θ : ℝ⦄, 0 ≤ θ → θ ≤ 1 → ν.HasPrekopaLeindler θ) {C : Set F}
     (hC : MeasurableSet C) (hCc : Convex ℝ C) (hneg : ∀ x ∈ C, -x ∈ C) (a : F) :
     ν ((a + ·) ⁻¹' C) ≤ ν C := by
-  have h := (hCc.linear_preimage (LinearMap.fst ℝ F F + LinearMap.snd ℝ F F))
-    |>.measure_preimage_prodMk_le_measure_preimage_prodMk_zero hν
-      ((measurable_fst.add measurable_snd) hC) (fun p hp ↦ by simpa [add_comm] using hneg _ hp) a
-  simpa [Set.preimage, zero_add] using h
+  simpa using hCc.measure_preimage_smul_add_le hν hC hneg (a := 0) (b := 1) (by simp) a
 
 end TauCeti

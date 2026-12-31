@@ -47,6 +47,11 @@ curve need not carry a `HasMFDerivWithinAt` witness for it.
 
 ## Main definitions and results
 
+* `TauCeti.Manifold.hasMFDerivWithinAt_comp_curve`: a differentiable map between manifolds carries
+  a curve with velocity `v` to a curve whose velocity is the image of `v` under the differential,
+  with `TauCeti.Manifold.hasMFDerivAt_comp_curve` its unrestricted case and
+  `TauCeti.Manifold.hasMFDerivAt_comp_curve_of_eq` its form with the base point given by an
+  equation.
 * `TauCeti.Manifold.hasDerivWithinAt_comp_curve`: the chain rule
   `(g ∘ γ)' (t) = d g (γ t) (γ' t)` for a function `g` from the manifold to a normed space,
   with `TauCeti.Manifold.hasDerivAt_comp_curve` its unrestricted case.
@@ -66,7 +71,9 @@ curve need not carry a `HasMFDerivWithinAt` witness for it.
   related by `TauCeti.Manifold.curveVelocityWithin_univ`; for a curve in a normed space they are
   its derivatives (`TauCeti.Manifold.curveVelocityWithin_eq_derivWithin`).  Where the derivative
   within `s` is not unique the velocity is `0`
-  (`TauCeti.Manifold.curveVelocityWithin_eq_zero_of_not_uniqueDiffWithinAt`), and
+  (`TauCeti.Manifold.curveVelocityWithin_eq_zero_of_not_uniqueDiffWithinAt`), as it is where the
+  curve is not differentiable
+  (`TauCeti.Manifold.curveVelocity_eq_zero_of_not_mdifferentiableAt`), and
   `TauCeti.Manifold.curveVelocityWithin_map` is the chain rule for the velocity of an image curve.
 * `TauCeti.Manifold.tangentSpaceProdEquiv_curveVelocityWithin_prod`: the velocity of a product
   curve within a set is the pair of factor velocities under `tangentSpaceProdEquiv`.
@@ -87,8 +94,9 @@ curve need not carry a `HasMFDerivWithinAt` witness for it.
   reparametrizations. `MDifferentiableAt.curveVelocity_eq_mfderiv_uncurry_apply_mk_zero` is the
   velocity of a family `f : F → M → N` along a curve of parameters at a fixed point.
 * `Filter.EventuallyEq.curveVelocity_eq`: the velocity of a curve depends only on its germ, and
-  by `TauCeti.Manifold.curveVelocityWithin_congr_set` its velocity within a set only on the germ
-  of the set.
+  `Filter.EventuallyEq.curveVelocityWithin_eq`: the velocity within `s` depends only on its value
+  and its germ within `s`. By `TauCeti.Manifold.curveVelocityWithin_congr_set`, it also depends
+  only on the germ of the set.
 * `Function.Periodic.curveVelocity_add`: the velocity of a periodic curve is periodic.
 * `TauCeti.Manifold.curveVelocity_eq_mfderiv_snd` and
   `TauCeti.Manifold.curveVelocity_eq_mfderiv_fst`: the two partial velocities of a two-parameter
@@ -155,6 +163,40 @@ variable
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {γ : 𝕜 → M} {s : Set 𝕜} {t : 𝕜} {w : TangentSpace I (γ t)}
 
+section Map
+
+variable {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 F H'}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] {f : M → N}
+
+/-- **The chain rule for the image of a curve.** If `f` is a map between manifolds which is
+differentiable at `γ t`, and the curve `γ` has velocity `w` at `t` within the parameter set `s`,
+then `f ∘ γ` has velocity `df (γ t) w` there. -/
+theorem hasMFDerivWithinAt_comp_curve (hf : MDifferentiableAt I J f (γ t))
+    (hγ : HasMFDerivWithinAt 𝓘(𝕜, 𝕜) I γ s t ((1 : 𝕜 →L[𝕜] 𝕜).smulRight w)) :
+    HasMFDerivWithinAt 𝓘(𝕜, 𝕜) J (f ∘ γ) s t
+      ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mfderiv I J f (γ t) w)) :=
+  (hf.hasMFDerivAt.comp_hasMFDerivWithinAt t hγ).congr_mfderiv
+    (ContinuousLinearMap.comp_toSpanSingleton (mfderiv I J f (γ t)) w)
+
+/-- The unrestricted case of `TauCeti.Manifold.hasMFDerivWithinAt_comp_curve`. -/
+theorem hasMFDerivAt_comp_curve (hf : MDifferentiableAt I J f (γ t))
+    (hγ : HasMFDerivAt 𝓘(𝕜, 𝕜) I γ t ((1 : 𝕜 →L[𝕜] 𝕜).smulRight w)) :
+    HasMFDerivAt 𝓘(𝕜, 𝕜) J (f ∘ γ) t ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mfderiv I J f (γ t) w)) :=
+  hasMFDerivWithinAt_univ.mp (hasMFDerivWithinAt_comp_curve hf hγ.hasMFDerivWithinAt)
+
+/-- The chain rule `TauCeti.Manifold.hasMFDerivAt_comp_curve` with the base point `x = γ t` given by
+an equation. The velocity `v` is a tangent vector at `x`; since `x = γ t`, the hypothesis reads it
+as a tangent vector at `γ t`, and the conclusion reads its image as one at `f (γ t)`. Both readings
+are the identity of the model space. -/
+theorem hasMFDerivAt_comp_curve_of_eq {x : M} (hx : γ t = x) {v : TangentSpace I x}
+    (hf : MDifferentiableAt I J f x)
+    (hγ : HasMFDerivAt 𝓘(𝕜, 𝕜) I γ t ((1 : 𝕜 →L[𝕜] 𝕜).smulRight v)) :
+    HasMFDerivAt 𝓘(𝕜, 𝕜) J (f ∘ γ) t ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mfderiv I J f x v)) := by
+  subst hx
+  exact hasMFDerivAt_comp_curve hf hγ
+
+end Map
+
 /-- **The chain rule along a curve.** If `g` is a normed-space-valued function which is
 differentiable at `γ t`, and the curve `γ` has velocity `w` at `t` within the parameter set `s`,
 then `g ∘ γ` has derivative `d g (γ t) w` there.  The velocity is presented as in Mathlib's
@@ -164,8 +206,7 @@ theorem hasDerivWithinAt_comp_curve {g : M → F} (hg : MDifferentiableAt I 𝓘
     HasDerivWithinAt (g ∘ γ) (mvfderiv I g (γ t) w) s t := by
   have hmf : HasMFDerivWithinAt 𝓘(𝕜, 𝕜) 𝓘(𝕜, F) (g ∘ γ) s t
       ((1 : 𝕜 →L[𝕜] 𝕜).smulRight (mfderiv I 𝓘(𝕜, F) g (γ t) w)) :=
-    (hg.hasMFDerivAt.comp_hasMFDerivWithinAt t hγ).congr_mfderiv
-      (ContinuousLinearMap.comp_toSpanSingleton (mfderiv I 𝓘(𝕜, F) g (γ t)) w)
+    hasMFDerivWithinAt_comp_curve hg hγ
   rw [hasDerivWithinAt_iff_hasFDerivWithinAt]
   exact hmf.hasFDerivWithinAt
 
@@ -248,6 +289,12 @@ theorem curveVelocityWithin_eq_zero_of_not_uniqueDiffWithinAt
 vector. -/
 theorem curveVelocity_apply : curveVelocity I γ t = mfderiv 𝓘(𝕜, 𝕜) I γ t (1 : 𝕜) := by
   rw [← curveVelocityWithin_univ, curveVelocityWithin_apply, mfderivWithin_univ]
+
+/-- Where a curve is not differentiable, its velocity has the junk value `0`. -/
+theorem curveVelocity_eq_zero_of_not_mdifferentiableAt
+    (h : ¬MDifferentiableAt 𝓘(𝕜, 𝕜) I γ t) : curveVelocity I γ t = 0 := by
+  rw [curveVelocity_apply, mfderiv_zero_of_not_mdifferentiableAt h]
+  exact zero_apply _
 
 /-- The derivative of a curve sends a scalar `c` to `c` times the velocity. -/
 theorem mfderiv_apply_eq_smul_curveVelocity (c : 𝕜) :
@@ -688,6 +735,13 @@ unrestricted one. -/
 theorem curveVelocityWithin_of_mem_nhds (hs : s ∈ 𝓝 t) :
     curveVelocityWithin I γ s t = curveVelocity I γ t := by
   rw [curveVelocityWithin_apply, curveVelocity_apply, mfderivWithin_of_mem_nhds hs]
+
+/-- Curves which agree at `t` and near `t` within `s` have the same velocity within `s` at `t`. -/
+theorem _root_.Filter.EventuallyEq.curveVelocityWithin_eq {γ' : 𝕜 → M} (h : γ =ᶠ[𝓝[s] t] γ')
+    (ht : γ t = γ' t) : curveVelocityWithin I γ s t = curveVelocityWithin I γ' s t := by
+  rw [curveVelocityWithin_apply, curveVelocityWithin_apply, h.mfderivWithin_eq ht]
+  -- The tangent spaces at both base points are definitionally the model space.
+  rfl
 
 /-- Curves which agree near `t` have the same velocity at `t`. -/
 theorem _root_.Filter.EventuallyEq.curveVelocity_eq {γ' : 𝕜 → M} (h : γ =ᶠ[𝓝 t] γ') :

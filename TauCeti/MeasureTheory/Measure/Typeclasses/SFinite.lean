@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Measure.AEMeasurable
 public import Mathlib.Topology.Compactness.SigmaCompact
 import TauCeti.MeasureTheory.Measure.Restrict
@@ -20,6 +21,9 @@ itself is not σ-finite. For instance, a Haar measure on a locally compact group
 theorem applies there. No separation or measurability assumptions on the space are needed:
 compact sets are replaced by their measurable envelopes.
 
+An exhaustion by finite-measure sets with compact closure supplies test windows for proving
+uniqueness in law of determinantal point processes.
+
 The file also reduces almost-everywhere statements for an s-finite measure to its finite summands
 `sfiniteSeq μ n`, the s-finite counterpart of `ae_of_forall_measure_lt_top_ae_restrict`, and
 shows that s-finiteness, unlike σ-finiteness, passes to the trim of a measure to a sub-σ-algebra.
@@ -30,6 +34,9 @@ construction uses a natural-number coordinate from a finite-measure exhaustion.
 
 ## Main results
 
+* `Measure.exists_monotone_isCompact_closure_measure_ne_top`: on a σ-compact R₁ space with
+  measurable open sets, every σ-finite measure admits an increasing measurable exhaustion
+  by sets of finite measure with compact closure.
 * `MeasureTheory.Measure.exists_ae_subset_biUnion_countable_of_nullMeasurableSet` gives a countable
   subfamily that covers each null measurable set in the family almost everywhere.
 
@@ -37,10 +44,10 @@ construction uses a natural-number coordinate from a finite-measure exhaustion.
   pushforward and coordinatewise almost-everywhere agreement with a given family of functions.
 * `IsSigmaCompact.sigmaFinite_restrict`: a measure that is finite on compact sets has σ-finite
   restriction to every σ-compact set.
-* `IsSigmaCompact.sigmaFinite_comap_subtype`: a measure that is finite on compact sets has σ-finite
-  pullback `μ.comap (↑)` to every measurable σ-compact set.
 * `Measure.sigmaFinite_restrict_iUnion`: the restriction to a countable union of finite-measure
   sets is sigma-finite.
+* `TauCeti.sigmaFinite_restrict_pos_of_measure_lt_ne_top`: if every superlevel set
+  `{f > 1 / (n + 1)}` has finite measure, then `μ` restricted to `{f > 0}` is σ-finite.
 * `Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite`: the restriction to a countable union of
   sets with sigma-finite restrictions is sigma-finite.
 * `sigmaFinite_iff_of_forall_apply_eq`: measures, possibly for different σ-algebras, with the same
@@ -52,6 +59,10 @@ construction uses a natural-number coordinate from a finite-measure exhaustion.
   if and only if it does for each finite summand `sfiniteSeq μ n`.
 * `TauCeti.ae_eq_of_forall_measure_inter_eq`: for a σ-finite measure, null measurable sets with the
   same intersections with all sets of finite measure are a.e. equal.
+* `Measure.isCountablySpanning_measurableSet_measure_lt_top` and
+  `Measure.generateFrom_measurableSet_measure_lt_top`: for a σ-finite measure, the measurable sets
+  of finite measure contain a countable cover of the space, and they generate the σ-algebra. They
+  form a π-system for every measure (`Measure.isPiSystem_measurableSet_measure_lt_top`).
 * `TauCeti.measure_inter_eq_zero_of_forall_measure_eq_zero_or_top`: a purely infinite measurable
   set, all of whose measurable subsets have measure zero or infinity, meets every set with
   σ-finite restriction in a null set.
@@ -67,6 +78,24 @@ public section
 
 open Set MeasureTheory
 open scoped ENNReal
+
+/-- A σ-finite measure on a σ-compact R₁ space with measurable opens admits an increasing
+measurable exhaustion by sets of finite measure with compact closure. -/
+theorem MeasureTheory.Measure.exists_monotone_isCompact_closure_measure_ne_top {S : Type*}
+    [TopologicalSpace S] [MeasurableSpace S] [R1Space S] [SigmaCompactSpace S]
+    [OpensMeasurableSpace S] (ν : Measure S) [SigmaFinite ν] :
+    ∃ W : ℕ → Set S, (∀ n, MeasurableSet (W n)) ∧ (∀ n, IsCompact (closure (W n))) ∧
+      (∀ n, ν (W n) ≠ ⊤) ∧ Monotone W ∧ ⋃ n, W n = Set.univ := by
+  have hmono : Monotone fun n ↦ closure (compactCovering S n) :=
+    (monotone_closure S).comp (compactCovering_subset S)
+  have hm (n : ℕ) : MeasurableSet (closure (compactCovering S n) ∩ spanningSets ν n) :=
+    isClosed_closure.measurableSet.inter (measurableSet_spanningSets ν n)
+  refine ⟨fun n ↦ closure (compactCovering S n) ∩ spanningSets ν n, hm,
+    fun n ↦ (isCompact_compactCovering S n).closure.closure_of_subset Set.inter_subset_left,
+    fun n ↦ ?_, hmono.inter (monotone_spanningSets ν), ?_⟩
+  · exact ((measure_mono Set.inter_subset_right).trans_lt (measure_spanningSets_lt_top ν n)).ne
+  · rw [Set.iUnion_inter_of_monotone hmono (monotone_spanningSets ν),
+      iUnion_closure_compactCovering, iUnion_spanningSets, Set.inter_univ]
 
 /-- For a σ-finite source measure, there is a measurable map with σ-finite pushforward whose
 coordinates agree almost everywhere with the given functions, separately for each index.
@@ -119,6 +148,24 @@ theorem MeasureTheory.Measure.sigmaFinite_restrict_iUnion {α ι : Type*} [Measu
     exact (measure_mono inter_subset_left).trans_lt
       ((measure_toMeasurable (s (e n))).trans_lt (hfin (e n)))
   · rw [← iUnion_union, union_compl_self]
+
+/-- If no superlevel set `{f > 1 / (n + 1)}` has infinite measure, then `μ` restricted to
+`{f > 0}` is σ-finite: these superlevel sets exhaust `{f > 0}`. -/
+theorem TauCeti.sigmaFinite_restrict_pos_of_measure_lt_ne_top
+    {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ≥0∞}
+    (h : ∀ n : ℕ, μ {x | ((n : ℝ≥0∞) + 1)⁻¹ < f x} ≠ ∞) :
+    SigmaFinite (μ.restrict {x | 0 < f x}) := by
+  have hlevel : {x | 0 < f x} = ⋃ n : ℕ, {x | ((n : ℝ≥0∞) + 1)⁻¹ < f x} := by
+    ext x
+    simp only [mem_ofPred_eq, mem_iUnion]
+    constructor
+    · intro hx
+      obtain ⟨n, hn⟩ := ENNReal.exists_inv_nat_lt hx.ne'
+      exact ⟨n, (ENNReal.inv_le_inv' le_self_add).trans_lt hn⟩
+    · rintro ⟨n, hn⟩
+      exact (ENNReal.inv_pos.2 (by simp)).trans hn
+  rw [hlevel]
+  exact μ.sigmaFinite_restrict_iUnion _ fun n ↦ (h n).lt_top
 
 /-- Restriction to a countable union of sets, on each of which the measure is sigma-finite, is
 sigma-finite. This extends Mathlib's instance for the union of two such sets. -/
@@ -179,15 +226,6 @@ theorem IsSigmaCompact.sigmaFinite_restrict [IsFiniteMeasureOnCompacts μ] {s : 
   obtain ⟨K, hK, rfl⟩ := hs
   exact μ.sigmaFinite_restrict_iUnion K fun n ↦ (hK n).measure_lt_top
 
-/-- A measure that is finite on compact sets has σ-finite pullback `μ.comap (↑)` to every measurable
-σ-compact set. -/
-theorem IsSigmaCompact.sigmaFinite_comap_subtype [IsFiniteMeasureOnCompacts μ] {s : Set α}
-    (hs : IsSigmaCompact s) (hsm : MeasurableSet s) :
-    SigmaFinite (μ.comap ((↑) : s → α)) := by
-  have hσ : SigmaFinite (μ.restrict s) := hs.sigmaFinite_restrict
-  rw [← map_comap_subtypeVal hsm] at hσ
-  exact SigmaFinite.of_map _ measurable_subtypeVal.aemeasurable hσ
-
 namespace TauCeti
 
 /-- For a σ-finite measure, two null measurable sets that meet every null measurable set of finite
@@ -247,6 +285,27 @@ end TauCeti
 open Set Filter
 
 namespace MeasureTheory
+
+/-- For a σ-finite measure, countably many measurable sets of finite measure cover the space. -/
+theorem Measure.isCountablySpanning_measurableSet_measure_lt_top {X : Type*} [MeasurableSpace X]
+    (μ : Measure X) [SigmaFinite μ] : IsCountablySpanning {s | MeasurableSet s ∧ μ s < ∞} :=
+  (μ.toFiniteSpanningSetsIn.mono' fun _ h ↦ h).isCountablySpanning
+
+/-- The measurable sets of finite measure form a π-system. -/
+theorem Measure.isPiSystem_measurableSet_measure_lt_top {X : Type*} [MeasurableSpace X]
+    (μ : Measure X) : IsPiSystem {s | MeasurableSet s ∧ μ s < ∞} :=
+  fun _ hs _ ht _ ↦ ⟨hs.1.inter ht.1, measure_inter_lt_top_of_left_ne_top hs.2.ne⟩
+
+/-- For a σ-finite measure, the measurable sets of finite measure generate the σ-algebra. -/
+@[simp]
+theorem Measure.generateFrom_measurableSet_measure_lt_top {X : Type*} [MeasurableSpace X]
+    (μ : Measure X) [SigmaFinite μ] :
+    MeasurableSpace.generateFrom {s | MeasurableSet s ∧ μ s < ∞} = ‹_› := by
+  refine le_antisymm (MeasurableSpace.generateFrom_le fun s hs ↦ hs.1) fun s hs ↦ ?_
+  rw [← inter_univ s, ← iUnion_spanningSets μ, inter_iUnion]
+  exact .iUnion fun n ↦ MeasurableSpace.measurableSet_generateFrom
+    ⟨hs.inter (measurableSet_spanningSets μ n),
+      (measure_mono inter_subset_right).trans_lt (measure_spanningSets_lt_top μ n)⟩
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X} [SFinite μ]
 

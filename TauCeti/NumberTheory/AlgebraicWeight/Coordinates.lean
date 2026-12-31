@@ -43,6 +43,9 @@ identity of the form `f = c • g` with `c` unspecified, do not depend on the ch
   representations.
 * `TauCeti.EmbeddingWeight.exists_eq_smul_coordinateEquiv`: every equivalence from
   `a.coordinateRep` to `a.coefficientRep` is a unit multiple of `a.coordinateEquiv`.
+* `TauCeti.EmbeddingWeight.nonempty_equiv_ofGL_prodSchurRep_coefficientRep`: for any Young diagrams
+  `μ i` with at most `n` rows, the Schur representation of the `μ i` twisted by `det ^ e i` is
+  equivalent to the coefficient representation of the weight `i ↦ μ i + e i`.
 
 ## Attribution
 
@@ -121,5 +124,17 @@ theorem exists_eq_smul_coordinateEquiv (ψ : a.coordinateRep.Equiv a.coefficient
     ∃ c : ℂˣ, ∀ x, ψ x = (c : ℂ) • a.coordinateEquiv x :=
   haveI := a.coordinateEquiv.symm.isIrreducible inferInstance
   IsIrreducible.exists_unit_smul_of_equiv a.coordinateEquiv ψ
+
+/-- For Young diagrams `μ i` with at most `n` rows, the product of the Schur representations of the
+`μ i` twisted by `det ^ e i` is equivalent to the coefficient representation of the weight whose
+components are the highest weights of the `μ i` shifted by `e i`. -/
+theorem nonempty_equiv_ofGL_prodSchurRep_coefficientRep {μ : ι → YoungDiagram}
+    (hμ : ∀ i, (μ i).colLen 0 ≤ n) (e : ι → ℤ) [∀ i, DecidableEq (BoundedSSYT n (μ i))] :
+    Nonempty ((Representation.ofGL (DualWeylModule.prodSchurRep (R := ℂ) (N := fun _ : ι ↦ n)
+      μ e)).Equiv
+        (coefficientRep fun i ↦ (weightOfShape n (μ i)).shift (e i))) := by
+  rw [coefficientRep_eq]
+  exact DualWeylModule.nonempty_equiv_ofGL_prodSchurRep_piExternalTensor_rationalWeylRep
+    (fun _ : ι ↦ n) μ e hμ
 
 end TauCeti.EmbeddingWeight

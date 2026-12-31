@@ -78,16 +78,12 @@ namespace TauCeti
 namespace SU2
 
 /-- **`SU(2)` is the three-sphere.** The special unitary subgroup of `GL(2, ℂ)` is homeomorphic to
-the unit sphere of `ℝ⁴`, through the matrix special unitary group, the unit quaternions and the
-standard coordinates of the quaternions. -/
+the unit sphere of `ℝ⁴`, through the matrix special unitary group and
+`Matrix.specialUnitaryGroup.homeomorphSphere`. -/
 def homeomorphSphere :
     GLSpecialUnitary (Fin 2) ℂ ≃ₜ sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 :=
-  (GLSpecialUnitary.continuousMulEquiv (Fin 2) ℂ).toHomeomorph.trans <|
-    Quaternion.unitaryContinuousMulEquivSpecialUnitaryGroup.symm.toHomeomorph.trans <|
-      Quaternion.unitaryHomeomorphSphere.trans <|
-        Quaternion.linearIsometryEquivTuple.toHomeomorph.subtype fun q ↦ by
-          simp only [mem_sphere_zero_iff_norm, LinearIsometryEquiv.coe_toHomeomorph,
-            LinearIsometryEquiv.norm_map]
+  (GLSpecialUnitary.continuousMulEquiv (Fin 2) ℂ).toHomeomorph.trans
+    Matrix.specialUnitaryGroup.homeomorphSphere
 
 /-- `TauCeti.SU2.homeomorphSphere` sends `g` to the coordinates of the unit quaternion with matrix
 `g`, which are the real and imaginary parts of the first row of `g`. -/
@@ -98,10 +94,6 @@ theorem coe_homeomorphSphere_apply (g : GLSpecialUnitary (Fin 2) ℂ) :
         (((g : GL (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ) 0 0).im,
         (((g : GL (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ) 0 1).re,
         (((g : GL (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ) 0 1).im] := by
-  have hg := Quaternion.coe_unitaryEquivSpecialUnitaryGroup_symm_apply
-    (GLSpecialUnitary.continuousMulEquiv (Fin 2) ℂ g)
-  rw [GLSpecialUnitary.coe_continuousMulEquiv_apply, Quaternion.toComplexMatrix_apply] at hg
-  rw [← hg]
   simp [homeomorphSphere]
 
 /-- The inverse of `TauCeti.SU2.homeomorphSphere` sends a point of the sphere to the matrix of the
@@ -110,9 +102,7 @@ quaternion with those coordinates. -/
 theorem coe_homeomorphSphere_symm_apply (x : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :
     ((homeomorphSphere.symm x : GL (Fin 2) ℂ) : Matrix (Fin 2) (Fin 2) ℂ) =
       Quaternion.toComplexMatrix (Quaternion.linearIsometryEquivTuple.symm x) := by
-  simp [homeomorphSphere,
-    Quaternion.unitaryContinuousMulEquivSpecialUnitaryGroup_apply,
-    Quaternion.coe_unitaryEquivSpecialUnitaryGroup_apply]
+  simp [homeomorphSphere]
 
 /-- `SU(2)` is simply connected, as the group of unit quaternions. -/
 instance instSimplyConnectedSpace : SimplyConnectedSpace (GLSpecialUnitary (Fin 2) ℂ) :=

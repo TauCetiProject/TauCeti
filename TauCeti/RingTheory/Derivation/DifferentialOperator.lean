@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Derivation
 public import Mathlib.RingTheory.FilteredAlgebra.Basic
-import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Algebra.Polynomial.Eval.Mem
+import TauCeti.RingTheory.Derivation.Leibniz
 import TauCeti.RingTheory.Ideal.IsAugmentation
 
 /-!
@@ -42,7 +44,8 @@ symbol of `P` evaluated at `df`. This file develops the algebraic theory:
   `differentialOperators R A M N m`.
 * `differentialOperators_mono` and `comp_mem_differentialOperators`: the orders are increasing
   and add under composition, so the operators on `M` form a filtered ring
-  (`SetLike.GradedMonoid`).
+  (`SetLike.GradedMonoid`). A polynomial of degree at most `d` in an operator of order at most `m`
+  has order at most `d * m` (`aeval_mem_differentialOperators`).
 * `lie_mem_differentialOperators_add`: the commutator `⁅P, Q⁆` of operators on `N` of orders at
   most `m` and `k` has order at most `m + k`, since commutators with multiplication act on it as
   derivations (`smulCommutator_lie`). For operators on `A` itself it has order at most
@@ -74,6 +77,8 @@ symbol of `P` evaluated at `df`. This file develops the algebraic theory:
 * `differentialOperators.restrictOfAlgebra`: precomposition with an `A`-linear map `M → M'`
   sends operators of order at most `m` over an `A`-algebra `B` to operators of order at most `m`
   over `A` (`comp_restrictScalars_mem_differentialOperators`).
+* `LinearMap.restrictScalars_comp_mem_differentialOperators`: postcomposition with an `A`-linear map
+  preserves the order bound.
 * `restrictScalars_mem_differentialOperators`: for a tower `R → S → A`, restricting the scalars
   of an `S`-linear operator to `R` preserves its order over `A`.
 * `smulCommutator_pow_comp_of_mem`: the top iterated commutators of a composition multiply,
@@ -269,23 +274,14 @@ theorem smulCommutator_comp (a : A) (P : N →ₗ[R] O) (Q : M →ₗ[R] N) :
   simp only [smulCommutator_apply_apply, LinearMap.comp_apply, LinearMap.add_apply, map_sub]
   abel
 
-/-- The general Leibniz rule for iterated commutators of a composition.
-
-Adapted from `LieModule.toEnd_pow_lie` and `LieAlgebra.ad_pow_lie` in Mathlib. -/
+/-- The general Leibniz rule for iterated commutators of a composition. This is
+`Module.End.pow_apply_of_leibniz` with the composition as the map of two variables. -/
 theorem smulCommutator_pow_comp (a : A) (P : N →ₗ[R] O) (Q : M →ₗ[R] N) (n : ℕ) :
     (smulCommutator R a ^ n) (P ∘ₗ Q) =
       ∑ ij ∈ antidiagonal n,
-        n.choose ij.1 • ((smulCommutator R a ^ ij.1) P ∘ₗ (smulCommutator R a ^ ij.2) Q) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_antidiagonal_choose_succ_nsmul
-      (fun i j ↦ (smulCommutator R a ^ i) P ∘ₗ (smulCommutator R a ^ j) Q) n]
-    simp only [pow_succ', mul_apply_eq_comp, ih, map_sum, map_nsmul, smulCommutator_comp,
-      nsmul_add, sum_add_distrib]
-    congr 1
-    refine sum_congr rfl fun ij hij ↦ ?_
-    rw [Nat.choose_symm_of_eq_add (mem_antidiagonal.1 hij).symm]
+        n.choose ij.1 • ((smulCommutator R a ^ ij.1) P ∘ₗ (smulCommutator R a ^ ij.2) Q) :=
+  Module.End.pow_apply_of_leibniz (B := fun (P : N →ₗ[R] O) (Q : M →ₗ[R] N) ↦ P ∘ₗ Q)
+    (fun P Q ↦ by rw [smulCommutator_comp, add_comm]) n P Q
 
 /-! ### The order filtration -/
 
@@ -484,11 +480,35 @@ theorem comp_mem_differentialOperators {P : N →ₗ[R] O} {Q : M →ₗ[R] N} {
       · simp [smulCommutator_eq_zero_of_mem_differentialOperators_zero hP a]
       · exact ih (smulCommutator_mem_differentialOperators hP a) hQ (by omega)
 
+/-- Postcomposing a differential operator with an `A`-linear map preserves its order bound. -/
+theorem _root_.LinearMap.restrictScalars_comp_mem_differentialOperators
+    (f : N →ₗ[A] O) {D : M →ₗ[R] N} {m : ℕ}
+    (hD : D ∈ differentialOperators R A M N m) :
+    f.restrictScalars R ∘ₗ D ∈ differentialOperators R A M O m := by
+  simpa using comp_mem_differentialOperators (f.restrictScalars_mem_differentialOperators_zero
+    (R := R)) hD
+
 variable (R A N) in
 /-- The differential operators on `N` form a filtered ring under composition. -/
 instance : SetLike.GradedMonoid (differentialOperators R A N N) where
   one_mem := LinearMap.restrictScalars_mem_differentialOperators_zero (LinearMap.id : N →ₗ[A] N)
   mul_mem _ _ _ _ hP hQ := comp_mem_differentialOperators hP hQ
+
+/-- The `d`-th power of an operator of order at most `m` has order at most `d * m`. -/
+theorem pow_mem_differentialOperators {D : N →ₗ[R] N} {m : ℕ}
+    (hD : D ∈ differentialOperators R A N N m) (d : ℕ) :
+    D ^ d ∈ differentialOperators R A N N (d * m) := by
+  simpa using SetLike.pow_mem_graded d hD
+
+open Polynomial in
+/-- A polynomial of degree at most `d` in an operator of order at most `m` has order at most
+`d * m`. -/
+theorem aeval_mem_differentialOperators {D : N →ₗ[R] N} {m d : ℕ}
+    (hD : D ∈ differentialOperators R A N N m) {q : R[X]} (hq : q.natDegree ≤ d) :
+    aeval D q ∈ differentialOperators R A N N (d * m) :=
+  Submodule.aeval_mem_of_pow_mem _ q fun i hi ↦ differentialOperators_mono
+    (Nat.mul_le_mul_right m ((le_natDegree_of_mem_supp i hi).trans hq))
+    (pow_mem_differentialOperators hD i)
 
 /-- The commutator with multiplication by `a` is a derivation of the commutator bracket of
 endomorphisms: `[⁅P, Q⁆, a] = ⁅[P, a], Q⁆ + ⁅P, [Q, a]⁆`. -/

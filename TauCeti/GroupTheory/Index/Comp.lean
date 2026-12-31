@@ -23,9 +23,10 @@ where `[B : f(A)]` is the cardinality of the coset space `B ⧸ f(A)`. It needs 
 hypothesis: infinite orders and indices are read as `0`, and either both sides are `0` or all six
 quantities are finite. The images need not be normal.
 
-When the kernels and indices are finite, write `z(f) = [B : f(A)] / #ker(f)`. Dividing out gives
-`z(g ∘ f) = z(g) · z(f)`. For abelian groups the indices are the orders of the cokernels, and this
-is the count along the kernel–cokernel exact sequence
+Write `z(f) = [B : f(A)] / #ker(f)`, a rational number. When the kernel of `g` is finite, dividing
+out gives `z(g ∘ f) = z(g) · z(f)`. For abelian groups the indices are the orders of the cokernels,
+and when all the kernels and cokernels are finite this is the count along the kernel–cokernel exact
+sequence
 
 `0 → ker f → ker (g ∘ f) → ker g → coker f → coker (g ∘ f) → coker g → 0`.
 
@@ -40,7 +41,7 @@ Cassels' proof that the Birch–Swinnerton-Dyer quotient is an isogeny invariant
   `AddMonoidHom.index_range_comp_mul_card_ker_mul_card_ker`: the cross-multiplied index identity
   for a composite.
 * `MonoidHom.index_range_div_card_ker_comp` and its additive form: multiplicativity of the
-  rational ratio when the kernels are finite.
+  rational ratio when the kernel of the outer homomorphism is finite.
 
 ## References
 
@@ -79,18 +80,23 @@ theorem index_range_comp_mul_card_ker_mul_card_ker (f : A →* B) (g : B →* C)
   rw [hrange, mul_assoc g.range.index, hker]
   ac_rfl
 
-/-- The rational index/kernel ratio `[B : f(A)] / #ker(f)` is multiplicative under composition
-when the kernels are finite. No finiteness of the indices is needed: an infinite index is read
-as zero. -/
+/-- The rational index/kernel ratio `[B : f(A)] / #ker(f)` is multiplicative under composition:
+the ratio of `g ∘ f` is that of `g` times that of `f` when `ker(g)` is finite. No finiteness of
+`ker(f)` or of the indices is needed: infinite orders and indices are read as zero. -/
 @[to_additive AddMonoidHom.index_range_div_card_ker_comp
-  /-- The rational index/kernel ratio `[B : f(A)] / #ker(f)` is multiplicative under composition
-  when the kernels are finite. No finiteness of the indices is needed: an infinite index is read
-  as zero. -/]
+  /-- The rational index/kernel ratio `[B : f(A)] / #ker(f)` is multiplicative under composition:
+  the ratio of `g ∘ f` is that of `g` times that of `f` when `ker(g)` is finite. No finiteness of
+  `ker(f)` or of the indices is needed: infinite orders and indices are read as zero. -/]
 theorem index_range_div_card_ker_comp (f : A →* B) (g : B →* C)
-    [Finite f.ker] [Finite g.ker] :
+    [Finite g.ker] :
     ((g.comp f).range.index : ℚ) / Nat.card (g.comp f).ker =
       ((g.range.index : ℚ) / Nat.card g.ker) *
         ((f.range.index : ℚ) / Nat.card f.ker) := by
+  rcases finite_or_infinite f.ker with _ | _
+  swap
+  · have hle : f.ker ≤ (g.comp f).ker := (f.ker_le_comap g.ker).trans_eq (g.comap_ker f)
+    have : Infinite (g.comp f).ker := .of_injective _ (Subgroup.inclusion_injective hle)
+    simp only [Nat.card_eq_zero_of_infinite, Nat.cast_zero, div_zero, mul_zero]
   have := (g.finite_ker_comp f (Set.toFinite _) (Set.toFinite _)).to_subtype
   have hf : (Nat.card f.ker : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
   have hg : (Nat.card g.ker : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'

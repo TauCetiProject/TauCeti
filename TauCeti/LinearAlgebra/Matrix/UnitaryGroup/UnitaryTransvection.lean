@@ -71,6 +71,12 @@ isotropic orbit over `ℝ` and `ℂ`.
   involution, and is the identity at isotropic vectors.
 * `Matrix.unitaryGroupOf.isHermitian_mul_val_reflection`: `A R` is Hermitian for the reflection
   `R` in any `v`.
+* `Matrix.unitaryGroupOf.val_reflection_one_mem_unitary`: for the identity Gram matrix, the
+  reflection is unitary.
+* `Matrix.unitaryGroupOf.reflection_one_mulVec_eq_self`,
+  `Matrix.unitaryGroupOf.reflection_one_mulVec_single`: for the identity Gram matrix, the
+  reflection in `v` fixes the vectors vanishing wherever `v` does not, in particular the
+  coordinate vectors `e_j` with `v j = 0`.
 * `Matrix.unitaryGroupOf.orbitSection_mulVec`: the orbit section sends `y` to every `x` of the
   same Hermitian norm with nonzero denominator.
 * `Matrix.unitaryGroupOf.exists_mulVec_eq_of_eq_of_ne_zero`: vectors of the same nonzero
@@ -387,6 +393,32 @@ theorem conjTranspose_val_reflection_one (v : n → K) :
 theorem reflection_mul_reflection (hA : A.IsHermitian) (v : n → K) :
     reflection hA v * reflection hA v = 1 := by
   simpa only [inv_reflection] using inv_mul_cancel (reflection hA v)
+
+/-- For the identity Gram matrix, the matrix of a reflection is unitary. -/
+theorem val_reflection_one_mem_unitary (v : n → K) :
+    ((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K) ∈
+      unitary (Matrix n n K) := by
+  have h : (reflection (isHermitian_one (α := K)) v : GL n K) ∈ unitarySubgroup (GL n K) :=
+    unitaryGroupOf_one (n := n) (R := K) ▸ (reflection _ v).property
+  rwa [mem_unitarySubgroup_iff, Units.unitary_eq] at h
+
+/-- For the identity Gram matrix, the reflection in `v` fixes every vector `w` that vanishes
+wherever `v` does not, since such a `w` is orthogonal to `v`. -/
+theorem reflection_one_mulVec_eq_self {v w : n → K} (h : ∀ i, v i = 0 ∨ w i = 0) :
+    ((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K) *ᵥ w = w :=
+  reflection_mulVec_of_dotProduct_eq_zero _ v <| by
+    rw [one_mulVec]
+    exact Finset.sum_eq_zero fun i _ ↦ by rcases h i with h | h <;> simp [h]
+
+/-- For the identity Gram matrix, the reflection in a vector `v` vanishing at `j` fixes the
+multiples of the `j`-th coordinate vector. -/
+theorem reflection_one_mulVec_single {v : n → K} {j : n} (hvj : v j = 0) (c : K) :
+    ((reflection (isHermitian_one (α := K)) v : GL n K) : Matrix n n K) *ᵥ Pi.single j c =
+      Pi.single j c :=
+  reflection_one_mulVec_eq_self fun l ↦ by
+    by_cases hl : l = j
+    · exact Or.inl (hl ▸ hvj)
+    · exact Or.inr (by simp [hl])
 
 /-- In characteristic two every bundled reflection is the identity. -/
 @[simp]

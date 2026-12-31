@@ -17,9 +17,9 @@ import TauCeti.GroupTheory.OrderOfElement.ZMod
 # Pre-Bloch and Bloch groups of small finite fields
 
 This file computes the pre-Bloch group `P(F)` and the Bloch group `B(F)` of the fields with two,
-three, four, five and seven elements directly from the presentation of `P(F)`. These are the cases
-that the general results for fields with at least four elements leave open or that serve as test
-cases for them.
+three, four, five, seven and eleven elements directly from the presentation of `P(F)`. These are the
+cases that the general results for fields with at least four elements leave open or that serve as
+test cases for them.
 
 * `𝔽₂` has no exceptional unit, so `P(𝔽₂) = B(𝔽₂) = 0`.
 * Over `𝔽₃` there is no admissible pair, so `P(𝔽₃)` is infinite cyclic on `[-1]`. Its boundary is
@@ -33,16 +33,18 @@ cases for them.
   is cyclic of order three on `c = [2]`. In particular `[3] ∉ B(𝔽₅)`.
 * `P(𝔽₇)` is cyclic of order eight on `[3]`, with `[-1] = 2 • [3]`, and `B(𝔽₇)` is cyclic of order
   four on `[-1]`, with `c = 2 • [-1] = 2 • [4]`.
+* `P(𝔽₁₁)` is cyclic of order twelve on `[2]`, and `B(𝔽₁₁)` is cyclic of order six on
+  `c = -(2 • [2])`.
 
 In each case the upper bound comes from finitely many five-term relations, in the form
-`TauCeti.preBlochSymbol_fiveTerm_of_mul_eq`. Their arguments are checked by `decide` over `𝔽₅`
-and `𝔽₇`, and with `linear_combination` from `2 = 0` and `ω³ = 1` over a field with four
-elements. The lower bound comes from a table of values in `ℤ`, `ℤ/5`, `ℤ/6` or `ℤ/8` that
+`TauCeti.preBlochSymbol_fiveTerm_of_mul_eq`. Their arguments are checked by `decide` over `𝔽₅`,
+`𝔽₇` and `𝔽₁₁`, and with `linear_combination` from `2 = 0` and `ω³ = 1` over a field with four
+elements. The lower bound comes from a table of values in `ℤ`, `ℤ/5`, `ℤ/6`, `ℤ/8` or `ℤ/12` that
 satisfies every five-term relation (`TauCeti.addOrderOf_eq_of_map_eq_one`). Over `𝔽_p` the
 inverses in the relation can be computed as `(p - 2)`-th powers, so this is again a finite check
 (`TauCeti.preBloch.exists_addMonoidHom_apply_preBlochSymbol_eq`). Over a field with four elements
 the only pairs to check are `(ω, ω²)` and `(ω², ω)`. The Bloch group is the kernel of the
-boundary (`TauCeti.blochGroup_eq_zmultiples_nsmul`). Over `𝔽₃`, `𝔽₅` and `𝔽₇` the boundary of
+boundary (`TauCeti.blochGroup_eq_zmultiples_nsmul`). Over `𝔽₃`, `𝔽₅`, `𝔽₇` and `𝔽₁₁` the boundary of
 the generator is a diagonal class `u ∧ u` with `u` not a square, which is killed by two and is
 nonzero by `TauCeti.antisymSquare.diag_eq_zero_iff`. Over a field with four elements it is killed
 by both three and five, so it is zero.
@@ -65,6 +67,8 @@ free abelian group.
   `ℤ/3 ≃+ B(𝔽₅)` on `c`.
 * `TauCeti.preBlochZModSevenEquiv`, `TauCeti.blochGroupZModSevenEquiv`: `ℤ/8 ≃+ P(𝔽₇)` on `[3]`
   and `ℤ/4 ≃+ B(𝔽₇)` on `[-1]`.
+* `TauCeti.preBlochZModElevenEquiv`, `TauCeti.blochGroupZModElevenEquiv`: `ℤ/12 ≃+ P(𝔽₁₁)` on
+  `[2]` and `ℤ/6 ≃+ B(𝔽₁₁)` on `c`.
 
 ## Main results
 
@@ -89,7 +93,14 @@ free abelian group.
 * `TauCeti.blochGroup_zmod_seven`, `TauCeti.addOrderOf_preBlochSymbol_neg_one_zmod_seven`: `B(𝔽₇)`
   is cyclic of order four on `[-1]`.
 * `TauCeti.blochC_zmod_seven`, `TauCeti.blochC_zmod_seven_eq_two_nsmul_preBlochSymbol_four`:
-  `c = 2 • [-1] = 2 • [4]` in `P(𝔽₇)`.
+  `c = 2 • [-1] = 2 • [4]` in `P(𝔽₇)`, of order two (`TauCeti.addOrderOf_blochC_zmod_seven`).
+* `TauCeti.preBlochInvSymbol_neg_one_zmod_seven`: `⟨-1⟩ = c` in `P(𝔽₇)`. The inversion symbol `⟨-1⟩`
+  is nonzero over `𝔽₇` and `𝔽₁₁` (`TauCeti.preBlochInvSymbol_neg_one_zmod_seven_ne_zero`,
+  `TauCeti.preBlochInvSymbol_neg_one_zmod_eleven_ne_zero`).
+* `TauCeti.zmultiples_preBlochSymbol_two_zmod_eleven`,
+  `TauCeti.addOrderOf_preBlochSymbol_two_zmod_eleven`: `P(𝔽₁₁)` is cyclic of order twelve on `[2]`.
+* `TauCeti.blochGroup_zmod_eleven`, `TauCeti.addOrderOf_blochC_zmod_eleven`: `B(𝔽₁₁)` is cyclic of
+  order six on `c = -(2 • [2])`.
 
 ## References
 
@@ -166,8 +177,7 @@ private theorem addOrderOf_boundary_preBlochSymbol_neg_one_zmod_three :
     addOrderOf (preBloch.boundary (ZMod 3) (preBlochSymbol (-1))) = 2 := by
   rw [boundary_preBlochSymbol_neg_one_zmod_three]
   refine addOrderOf_eq_prime (antisymSquare.two_nsmul_mk_self _) ?_
-  rw [← antisymSquare.diag_apply, ne_eq, antisymSquare.diag_eq_zero_iff,
-    ← even_iff_exists_two_nsmul, even_ofMul_iff, ← Units.isSquare_coe_iff, Units.val_neg,
+  rw [ne_eq, antisymSquare.mk_ofMul_self_eq_zero_iff, ← Units.isSquare_coe_iff, Units.val_neg,
     Units.val_one]
   decide
 
@@ -510,8 +520,7 @@ private theorem addOrderOf_boundary_preBlochSymbol_three_zmod_five :
   rw [hu] at hbd
   rw [hbd]
   refine addOrderOf_eq_prime (antisymSquare.two_nsmul_mk_self _) ?_
-  rw [← antisymSquare.diag_apply, ne_eq, antisymSquare.diag_eq_zero_iff,
-    ← even_iff_exists_two_nsmul, even_ofMul_iff, ← Units.isSquare_coe_iff, hu]
+  rw [ne_eq, antisymSquare.mk_ofMul_self_eq_zero_iff, ← Units.isSquare_coe_iff, hu]
   decide
 
 /-- `[3] ∉ B(𝔽₅)`: its boundary `3 ∧ 3` is nonzero. The boundary into the exterior square, which
@@ -541,6 +550,10 @@ theorem addOrderOf_blochC_zmod_five : addOrderOf (blochC (ZMod 5)) = 3 := by
 noncomputable def preBlochZModFiveEquiv : ZMod 6 ≃+ preBloch (ZMod 5) :=
   zmodAddEquivOfGenerator ((eq_top_iff' _).1 zmultiples_preBlochSymbol_three_zmod_five)
     card_preBloch_zmod_five
+
+/-- `P(𝔽₅)` is cyclic. -/
+instance : IsAddCyclic (preBloch (ZMod 5)) :=
+  isAddCyclic_of_surjective _ preBlochZModFiveEquiv.surjective
 
 @[simp]
 theorem preBlochZModFiveEquiv_apply_one :
@@ -640,8 +653,7 @@ theorem blochGroup_zmod_seven :
   refine blochGroup_eq_zmultiples_nsmul zmultiples_preBlochSymbol_three_zmod_seven
     (addOrderOf_eq_prime ?_ ?_) <;> rw [hbd]
   · rw [smul_neg, antisymSquare.two_nsmul_mk_self, neg_zero]
-  · rw [neg_ne_zero, ← antisymSquare.diag_apply, ne_eq, antisymSquare.diag_eq_zero_iff,
-      ← even_iff_exists_two_nsmul, even_ofMul_iff, ← Units.isSquare_coe_iff, hu]
+  · rw [neg_ne_zero, ne_eq, antisymSquare.mk_ofMul_self_eq_zero_iff, ← Units.isSquare_coe_iff, hu]
     decide
 
 /-- `[-1]` has order four in `P(𝔽₇)`, so `B(𝔽₇)` is cyclic of order four. -/
@@ -650,6 +662,24 @@ theorem addOrderOf_preBlochSymbol_neg_one_zmod_seven :
     addOrderOf (preBlochSymbol (-1 : ZMod 7)) = 4 := by
   have h := addOrderOf_preBlochSymbol_three_zmod_seven
   rw [preBlochSymbol_neg_one_zmod_seven, addOrderOf_nsmul_of_dvd two_ne_zero ⟨4, h⟩, h]
+
+/-- `c = 2 • [-1]` has order two in `P(𝔽₇)`. -/
+@[simp]
+theorem addOrderOf_blochC_zmod_seven : addOrderOf (blochC (ZMod 7)) = 2 := by
+  have h := addOrderOf_preBlochSymbol_neg_one_zmod_seven
+  rw [blochC_zmod_seven, addOrderOf_nsmul_of_dvd two_ne_zero ⟨2, h⟩, h]
+
+/-- Over `𝔽₇` the inversion symbol `⟨-1⟩ = 2 • [-1]` is the universal torsion class `c`. -/
+theorem preBlochInvSymbol_neg_one_zmod_seven :
+    preBlochInvSymbol (-1 : ZMod 7) = blochC (ZMod 7) := by
+  rw [preBlochInvSymbol_neg_one, blochC_zmod_seven]
+
+/-- The inversion symbol `⟨-1⟩` is nonzero over `𝔽₇`: it is `c`, of order two. -/
+theorem preBlochInvSymbol_neg_one_zmod_seven_ne_zero :
+    preBlochInvSymbol (-1 : ZMod 7) ≠ 0 := by
+  rw [preBlochInvSymbol_neg_one_zmod_seven, ne_eq, ← AddMonoid.addOrderOf_eq_one_iff,
+    addOrderOf_blochC_zmod_seven]
+  decide
 
 /-- `c = 2 • [4]` in `P(𝔽₇)`: `c = [4] + [1 - 4]`, and `1 - 4 = 4`. -/
 theorem blochC_zmod_seven_eq_two_nsmul_preBlochSymbol_four :
@@ -660,6 +690,10 @@ theorem blochC_zmod_seven_eq_two_nsmul_preBlochSymbol_four :
 noncomputable def preBlochZModSevenEquiv : ZMod 8 ≃+ preBloch (ZMod 7) :=
   zmodAddEquivOfGenerator ((eq_top_iff' _).1 zmultiples_preBlochSymbol_three_zmod_seven)
     card_preBloch_zmod_seven
+
+/-- `P(𝔽₇)` is cyclic. -/
+instance : IsAddCyclic (preBloch (ZMod 7)) :=
+  isAddCyclic_of_surjective _ preBlochZModSevenEquiv.surjective
 
 @[simp]
 theorem preBlochZModSevenEquiv_apply_one :
@@ -677,5 +711,161 @@ theorem coe_blochGroupZModSevenEquiv_apply_one :
   simp [blochGroupZModSevenEquiv]
 
 end ZModSeven
+
+/-! ### The field with eleven elements -/
+
+section ZModEleven
+
+local instance fact_prime_eleven_blochSmallField : Fact (Nat.Prime 11) := ⟨Nat.prime_eleven⟩
+
+/-- In `P(𝔽₁₁)`, the symbols `[3]`, `[6]`, `[7]`, `[8]` and `[10]` as multiples of `[2]`. -/
+private theorem preBlochSymbol_relations_zmod_eleven :
+    preBlochSymbol (3 : ZMod 11) = 4 • preBlochSymbol 2 ∧
+      preBlochSymbol (6 : ZMod 11) = 5 • preBlochSymbol 2 ∧
+      preBlochSymbol (7 : ZMod 11) = 4 • preBlochSymbol 2 ∧
+      preBlochSymbol (8 : ZMod 11) = 2 • preBlochSymbol 2 ∧
+      preBlochSymbol (10 : ZMod 11) = -(3 • preBlochSymbol 2) := by
+  have h23 := preBlochSymbol_fiveTerm_of_mul_eq (2 : ZMod 11) 3 7 9 6 (by decide)
+  have h24 := preBlochSymbol_fiveTerm_of_mul_eq (2 : ZMod 11) 4 2 8 4 (by decide)
+  have h26 := preBlochSymbol_fiveTerm_of_mul_eq (2 : ZMod 11) 6 3 5 9 (by decide)
+  have h27 := preBlochSymbol_fiveTerm_of_mul_eq (2 : ZMod 11) 7 9 7 2 (by decide)
+  have h210 := preBlochSymbol_fiveTerm_of_mul_eq (2 : ZMod 11) 10 5 3 5 (by decide)
+  have h36 := preBlochSymbol_fiveTerm_of_mul_eq (3 : ZMod 11) 6 2 3 7 (by decide)
+  have h510 := preBlochSymbol_fiveTerm_of_mul_eq (5 : ZMod 11) 10 2 7 9 (by decide)
+  have h67 := preBlochSymbol_fiveTerm_of_mul_eq (6 : ZMod 11) 7 3 8 10 (by decide)
+  have h85 := preBlochSymbol_fiveTerm_of_mul_eq (8 : ZMod 11) 5 2 9 10 (by decide)
+  have h86 := preBlochSymbol_fiveTerm_of_mul_eq (8 : ZMod 11) 6 9 6 8 (by decide)
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · linear_combination (norm := module) -h23 - h27 - h36
+  · linear_combination (norm := module) -h24 - h26 - h210 - h85
+  · linear_combination (norm := module) -h24 - h510 - h85
+  · linear_combination (norm := module) -h24
+  · linear_combination (norm := module) h23 + h24 + h67 + h86
+
+/-- In `P(𝔽₁₁)`, the symbols `[4]`, `[5]` and `[9]` as multiples of `[2]`, and `12 • [2] = 0`. -/
+private theorem preBlochSymbol_relations_zmod_eleven' :
+    preBlochSymbol (4 : ZMod 11) = -(4 • preBlochSymbol 2) ∧
+      preBlochSymbol (5 : ZMod 11) = -(6 • preBlochSymbol 2) ∧
+      preBlochSymbol (9 : ZMod 11) = 6 • preBlochSymbol 2 ∧
+      12 • preBlochSymbol (2 : ZMod 11) = 0 := by
+  obtain ⟨h3, h6, h7, h8, h10⟩ := preBlochSymbol_relations_zmod_eleven
+  have h23 := preBlochSymbol_fiveTerm_of_mul_eq (2 : ZMod 11) 3 7 9 6 (by decide)
+  have h28 := preBlochSymbol_fiveTerm_of_mul_eq (2 : ZMod 11) 8 4 10 8 (by decide)
+  have h68 := preBlochSymbol_fiveTerm_of_mul_eq (6 : ZMod 11) 8 5 2 7 (by decide)
+  have h79 := preBlochSymbol_fiveTerm_of_mul_eq (7 : ZMod 11) 9 6 10 9 (by decide)
+  rw [h3, h7, h6] at h23
+  rw [h8, h10] at h28
+  rw [h6, h8, h7] at h68
+  rw [h7, h6, h10] at h79
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · linear_combination (norm := module) h28
+  · linear_combination (norm := module) h68
+  · linear_combination (norm := module) -h23
+  · linear_combination (norm := module) h79
+
+/-- `P(𝔽₁₁)` is generated by `[2]`. -/
+theorem zmultiples_preBlochSymbol_two_zmod_eleven :
+    zmultiples (preBlochSymbol (2 : ZMod 11)) = ⊤ := by
+  obtain ⟨h3, h6, h7, h8, h10⟩ := preBlochSymbol_relations_zmod_eleven
+  obtain ⟨h4, h5, h9, -⟩ := preBlochSymbol_relations_zmod_eleven'
+  refine eq_top_of_forall_preBlochSymbol_mem fun x hx ↦ ?_
+  have hg := mem_zmultiples (preBlochSymbol (2 : ZMod 11))
+  obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl :
+      x = 2 ∨ x = 3 ∨ x = 4 ∨ x = 5 ∨ x = 6 ∨ x = 7 ∨ x = 8 ∨ x = 9 ∨ x = 10 :=
+    (by decide : ∀ x : ZMod 11, x ≠ 0 ∧ x ≠ 1 →
+      x = 2 ∨ x = 3 ∨ x = 4 ∨ x = 5 ∨ x = 6 ∨ x = 7 ∨ x = 8 ∨ x = 9 ∨ x = 10) x
+      (mem_exceptionalUnits_iff_ne.1 hx)
+  · exact hg
+  · exact h3 ▸ nsmul_mem hg 4
+  · exact h4 ▸ neg_mem (nsmul_mem hg 4)
+  · exact h5 ▸ neg_mem (nsmul_mem hg 6)
+  · exact h6 ▸ nsmul_mem hg 5
+  · exact h7 ▸ nsmul_mem hg 4
+  · exact h8 ▸ nsmul_mem hg 2
+  · exact h9 ▸ nsmul_mem hg 6
+  · exact h10 ▸ neg_mem (nsmul_mem hg 3)
+
+/-- `[2]` has order twelve in `P(𝔽₁₁)`, so `P(𝔽₁₁)` is cyclic of order twelve. -/
+@[simp]
+theorem addOrderOf_preBlochSymbol_two_zmod_eleven :
+    addOrderOf (preBlochSymbol (2 : ZMod 11)) = 12 := by
+  -- For the lower bound, the table of the multiples of `[2]` satisfies every five-term relation in
+  -- `ℤ/12`, so it defines a homomorphism `P(𝔽₁₁) →+ ℤ/12`.
+  obtain ⟨φ, hφ⟩ := preBloch.exists_addMonoidHom_apply_preBlochSymbol_eq
+    (fun x : ZMod 11 ↦ (![0, 0, 1, 4, 8, 6, 5, 4, 2, 6, 9] : Fin 11 → ZMod 12) ⟨x.val, x.val_lt⟩)
+    (· ^ 9) (by decide) rfl rfl (by decide)
+  exact addOrderOf_eq_of_map_eq_one preBlochSymbol_relations_zmod_eleven'.2.2.2 φ (hφ 2)
+
+/-- `P(𝔽₁₁)` has twelve elements. -/
+@[simp]
+theorem card_preBloch_zmod_eleven : Nat.card (preBloch (ZMod 11)) = 12 := by
+  rw [← addOrderOf_eq_card_of_forall_mem_zmultiples
+    ((eq_top_iff' _).1 zmultiples_preBlochSymbol_two_zmod_eleven),
+    addOrderOf_preBlochSymbol_two_zmod_eleven]
+
+/-- `c = -(2 • [2])` in `P(𝔽₁₁)`: `c = [2] + [1 - 2] = [2] + [10]`, and `[10] = -(3 • [2])`. -/
+theorem blochC_zmod_eleven : blochC (ZMod 11) = -(2 • preBlochSymbol (2 : ZMod 11)) := by
+  rw [blochC_eq (x := 2) (by decide) (by decide), (by decide : (1 - 2 : ZMod 11) = 10),
+    preBlochSymbol_relations_zmod_eleven.2.2.2.2]
+  module
+
+/-- `B(𝔽₁₁)` is generated by the universal torsion class `c = -(2 • [2])`, so it is the subgroup
+`2 P(𝔽₁₁)` of index two. -/
+theorem blochGroup_zmod_eleven : blochGroup (ZMod 11) = zmultiples (blochC (ZMod 11)) := by
+  obtain ⟨u, hu⟩ : ∃ u : (ZMod 11)ˣ, (u : ZMod 11) = 2 := ⟨⟨2, 6, by decide, by decide⟩, rfl⟩
+  have h2 := antisymSquare.two_nsmul_mk_self (R := ℤ) (ofMul u)
+  -- The boundary of `[2]` is `2 ∧ (-1) = 5 • (2 ∧ 2) = 2 ∧ 2`, since `-1 = 2 ^ 5`. It is nonzero
+  -- because `2` is not a square in `𝔽₁₁`, and it is killed by two.
+  have hbd := preBloch.boundary_preBlochSymbol_coe (u := u) (v := u ^ 5)
+    (by rw [Units.val_pow_eq_pow_val, hu]; decide)
+  rw [ofMul_pow, map_nsmul, hu] at hbd
+  replace hbd : preBloch.boundary (ZMod 11) (preBlochSymbol 2) =
+      antisymSquare.mk ℤ _ (ofMul u) (ofMul u) := by
+    linear_combination (norm := module) hbd + 2 • h2
+  rw [blochC_zmod_eleven, zmultiples_neg]
+  refine blochGroup_eq_zmultiples_nsmul zmultiples_preBlochSymbol_two_zmod_eleven
+    (addOrderOf_eq_prime ?_ ?_) <;> rw [hbd]
+  · exact h2
+  · rw [ne_eq, antisymSquare.mk_ofMul_self_eq_zero_iff, ← Units.isSquare_coe_iff, hu]
+    decide
+
+/-- `c` has order six in `P(𝔽₁₁)`, so `B(𝔽₁₁)` is cyclic of order six. -/
+@[simp]
+theorem addOrderOf_blochC_zmod_eleven : addOrderOf (blochC (ZMod 11)) = 6 := by
+  have h := addOrderOf_preBlochSymbol_two_zmod_eleven
+  rw [blochC_zmod_eleven, addOrderOf_neg, addOrderOf_nsmul_of_dvd two_ne_zero ⟨6, h⟩, h]
+
+/-- The inversion symbol `⟨-1⟩` is nonzero over `𝔽₁₁`: it is `3 • c`, and `c` has order six. -/
+theorem preBlochInvSymbol_neg_one_zmod_eleven_ne_zero :
+    preBlochInvSymbol (-1 : ZMod 11) ≠ 0 := by
+  rw [← three_nsmul_blochC (by norm_num), ne_eq, ← addOrderOf_dvd_iff_nsmul_eq_zero,
+    addOrderOf_blochC_zmod_eleven]
+  decide
+
+/-- `ℤ/12 ≃+ P(𝔽₁₁)`, sending `1` to `[2]`. -/
+noncomputable def preBlochZModElevenEquiv : ZMod 12 ≃+ preBloch (ZMod 11) :=
+  zmodAddEquivOfGenerator ((eq_top_iff' _).1 zmultiples_preBlochSymbol_two_zmod_eleven)
+    card_preBloch_zmod_eleven
+
+/-- `P(𝔽₁₁)` is cyclic. -/
+instance : IsAddCyclic (preBloch (ZMod 11)) :=
+  isAddCyclic_of_surjective _ preBlochZModElevenEquiv.surjective
+
+@[simp]
+theorem preBlochZModElevenEquiv_apply_one :
+    preBlochZModElevenEquiv 1 = preBlochSymbol (2 : ZMod 11) := by
+  rw [preBlochZModElevenEquiv, zmodAddEquivOfGenerator_apply_one]
+
+/-- `ℤ/6 ≃+ B(𝔽₁₁)`, sending `1` to `c`. -/
+noncomputable def blochGroupZModElevenEquiv : ZMod 6 ≃+ blochGroup (ZMod 11) :=
+  (zmodEquivZMultiples addOrderOf_blochC_zmod_eleven).trans
+    (AddEquiv.addSubgroupCongr blochGroup_zmod_eleven.symm)
+
+@[simp]
+theorem coe_blochGroupZModElevenEquiv_apply_one :
+    (blochGroupZModElevenEquiv 1 : preBloch (ZMod 11)) = blochC (ZMod 11) := by
+  simp [blochGroupZModElevenEquiv]
+
+end ZModEleven
 
 end TauCeti

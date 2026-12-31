@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.Huber.Henselian.Independence
 public import TauCeti.RingTheory.Huber.TensorProduct.Topology
 import TauCeti.RingTheory.Henselian.CommonIdeal
 import TauCeti.RingTheory.Henselian.Radical
+import TauCeti.RingTheory.Henselization.Quotient
 import TauCeti.RingTheory.Huber.TensorProduct.UniversalProperty
 import TauCeti.RingTheory.IntegralOrder.LeftOrder
 
@@ -57,6 +58,14 @@ that of schemes.
 
 * `TauCeti.Huber.PairOfDefinition.Henselization.isHuberRing`: `Aʰ` is a Huber ring.
 * `TauCeti.Huber.PairOfDefinition.Henselization.isHenselian`: `Aʰ` is a henselian Huber ring.
+* `TauCeti.Huber.PairOfDefinition.Henselization.exists_sub_algebraMap_mem_idealImage`: every
+  point of the ring of definition `A₀ʰ` of `Aʰ` is congruent to a point of `A₀` modulo each power
+  of the ideal of definition. So `A₀ʰ` lies in the closure of `A₀`, by
+  `TauCeti.Huber.PairOfDefinition.Henselization.pairOfDefinition_ringOfDefinition_subset_closure`.
+* `TauCeti.Huber.PairOfDefinition.Henselization.algebraMap_mem_idealImage_iff`: a point of `A₀`
+  maps into `Iⁿ A₀ʰ` exactly when it lies in `Iⁿ`. So the image of `Iⁿ A₀ʰ` lies in the closure of
+  the image of `Iⁿ`, by
+  `TauCeti.Huber.PairOfDefinition.Henselization.pairOfDefinition_idealImage_subset_closure`.
 * `TauCeti.Huber.PairOfDefinition.Henselization.isAdicHom_algebraMap`: the canonical map
   `A → Aʰ` is adic, in particular continuous.
 * `TauCeti.Huber.PairOfDefinition.Henselization.isHomeomorph_algebraMap_iff`: the canonical map
@@ -151,7 +160,7 @@ private theorem algebraMap_henselization_apply (c : A₀ʰ) :
   rfl
 
 /-- The two maps `A → Aʰ` and `A₀ʰ → Aʰ` agree on `A₀`. -/
-private theorem algebraMap_algebraMap (a : P.ringOfDefinition) :
+theorem algebraMap_algebraMap (a : P.ringOfDefinition) :
     algebraMap A₀ʰ P.Henselization (algebraMap P.ringOfDefinition A₀ʰ a) =
       algebraMap A P.Henselization a := by
   rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply P.ringOfDefinition A,
@@ -332,6 +341,66 @@ theorem map_ringOfDefinitionEquiv_extended :
       rw [key z hz']
       exact Ideal.mem_map_of_mem _ (Ideal.mem_map_of_mem _ ((mem_adic_idealOfDefinition ..).mp hz))
     exact Ideal.mem_comap.mp (hle ((datum P).mem_pairOfDefinition_idealOfDefinition.mp hx))
+
+/-- A point `x` of `A₀ʰ` lies in `Iⁿ A₀ʰ` exactly when its image in the ring of definition of `Aʰ`
+lies in the `n`-th power of the ideal of definition of `Aʰ`. -/
+private theorem ringOfDefinitionEquiv_mem_pow_iff (x : A₀ʰ) (n : ℕ) :
+    ringOfDefinitionEquiv P x ∈ (pairOfDefinition P).idealOfDefinition ^ n ↔
+      x ∈ TauCeti.Henselization.extended P.idealOfDefinition ^ n := by
+  rw [← map_ringOfDefinitionEquiv_extended, ← Ideal.map_pow, Ideal.apply_mem_of_equiv_iff]
+
+/-- **The image of `A₀` is dense in the ring of definition of `Aʰ`**, in the following algebraic
+form: every point of the ring of definition `A₀ʰ` of `Aʰ` is congruent to the image of a point of
+`A₀` modulo each power of the ideal of definition `I A₀ʰ`. This is the surjectivity of
+`A₀ / Iⁿ → A₀ʰ / Iⁿ A₀ʰ` (`TauCeti.Henselization.quotient_pow_bijective`). -/
+theorem exists_sub_algebraMap_mem_idealImage {x : P.Henselization}
+    (hx : x ∈ (pairOfDefinition P).ringOfDefinition) (n : ℕ) :
+    ∃ a ∈ P.ringOfDefinition,
+      x - algebraMap A P.Henselization a ∈ (pairOfDefinition P).idealImage n := by
+  obtain ⟨c, rfl⟩ := (pairOfDefinition_ringOfDefinition P).le hx
+  obtain ⟨a, ha⟩ := TauCeti.Henselization.exists_sub_algebraMap_mem_map_of_reducedMap_surjective _
+    (TauCeti.Henselization.quotient_pow_bijective P.idealOfDefinition n).surjective c
+  rw [Ideal.map_pow] at ha
+  refine ⟨a, a.property, (mem_idealImage _ n).mpr ⟨ringOfDefinitionEquiv P
+    (c - algebraMap P.ringOfDefinition _ a), (ringOfDefinitionEquiv_mem_pow_iff P _ n).mpr ha, ?_⟩⟩
+  simp [algebraMap_algebraMap]
+
+/-- A point of `A₀` maps into the image of the `n`-th power of the ideal of definition of `Aʰ`
+exactly when it lies in `Iⁿ`. This is the injectivity of `A₀ / Iⁿ → A₀ʰ / Iⁿ A₀ʰ`
+(`TauCeti.Henselization.quotient_pow_bijective`). -/
+theorem algebraMap_mem_idealImage_iff (a : P.ringOfDefinition) (n : ℕ) :
+    algebraMap A P.Henselization a ∈ (pairOfDefinition P).idealImage n ↔
+      a ∈ P.idealOfDefinition ^ n := by
+  rw [← algebraMap_algebraMap, ← coe_ringOfDefinitionEquiv_apply, mem_idealImage]
+  simp only [Subtype.coe_inj, exists_eq_right, ringOfDefinitionEquiv_mem_pow_iff,
+    TauCeti.Henselization.extended, ← Ideal.map_pow]
+  exact ⟨TauCeti.Henselization.mem_of_algebraMap_mem_map_of_reducedMap_injective
+    _ (TauCeti.Henselization.quotient_pow_bijective _ n).injective, Ideal.mem_map_of_mem _⟩
+
+/-- The image of the `n`-th power of the ideal of definition of `Aʰ` lies in the closure of the
+image of `Iⁿ`. -/
+theorem pairOfDefinition_idealImage_subset_closure (n : ℕ) :
+    ((pairOfDefinition P).idealImage n : Set P.Henselization) ⊆
+      closure (algebraMap A P.Henselization '' P.idealImage n) := by
+  intro x hx
+  refine (mem_closure_iff_nhds_basis
+    ((pairOfDefinition P).hasBasis_nhds_zero.nhds_of_zero x)).mpr fun m _ ↦ ?_
+  obtain ⟨a, ha, hxa⟩ := exists_sub_algebraMap_mem_idealImage P
+    ((pairOfDefinition P).idealImage_le_ringOfDefinition n hx) (max m n)
+  refine ⟨algebraMap A P.Henselization a, ⟨a, ?_, rfl⟩,
+    sub_mem_comm_iff.mp ((pairOfDefinition P).idealImage_anti (le_max_left m n) hxa)⟩
+  -- `ι a = x - (x - ι a)` lies in the image of `Iⁿ A₀ʰ`, so `a ∈ Iⁿ`.
+  have h := sub_mem hx ((pairOfDefinition P).idealImage_anti (le_max_right m n) hxa)
+  rw [sub_sub_cancel] at h
+  exact (P.mem_idealImage n).mpr ⟨⟨a, ha⟩, (algebraMap_mem_idealImage_iff P ⟨a, ha⟩ n).mp h, rfl⟩
+
+/-- The ring of definition `A₀ʰ` of `Aʰ` lies in the closure of the image of `A₀`. This is
+`TauCeti.Huber.PairOfDefinition.Henselization.pairOfDefinition_idealImage_subset_closure` for
+`n = 0`. -/
+theorem pairOfDefinition_ringOfDefinition_subset_closure :
+    ((pairOfDefinition P).ringOfDefinition : Set P.Henselization) ⊆
+      closure (algebraMap A P.Henselization '' P.ringOfDefinition) := by
+  simpa using pairOfDefinition_idealImage_subset_closure P 0
 
 /-! ### Henselianity -/
 

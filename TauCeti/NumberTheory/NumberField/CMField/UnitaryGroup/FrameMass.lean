@@ -43,6 +43,17 @@ theorem hermitianSphereMass_pos {a : ℝ} (ha : 0 < a) (j : ℕ) :
   rw [hermitianSphereMass_def]
   positivity
 
+/-- The sphere factor vanishes at a nonpositive input, where the real half-integer power
+`a ^ (j + 1 / 2)` is `0`. -/
+theorem hermitianSphereMass_eq_zero_of_nonpos {a : ℝ} (ha : a ≤ 0) (j : ℕ) :
+    hermitianSphereMass a j = 0 := by
+  have hpow : a ^ ((j : ℝ) + 1 / 2) = 0 := by
+    rcases ha.lt_or_eq with ha | rfl
+    · rw [rpow_def_of_neg ha, add_mul, div_mul_eq_mul_div, one_mul, cos_add_pi_div_two,
+        sin_nat_mul_pi, neg_zero, mul_zero]
+    · exact zero_rpow (by positivity)
+  rw [hermitianSphereMass_def, hpow, zero_mul, div_zero]
+
 /-- The archimedean factor of a frame extending rank `k` to rank `r`. For level `N`, the
 normalization `q` is `N ^ k`. -/
 noncomputable def hermitianFrameMass (a q : ℝ) (k r : ℕ) : ℝ :=
@@ -67,13 +78,9 @@ theorem hermitianFrameMass_nonneg (a : ℝ) {q : ℝ} (hq : 0 ≤ q) (k r : ℕ)
     0 ≤ hermitianFrameMass a q k r := by
   rw [hermitianFrameMass_def]
   refine mul_nonneg hq (prod_nonneg fun j _ ↦ ?_)
-  rw [hermitianSphereMass_def]
-  by_cases ha : 0 ≤ a
-  · positivity
-  · -- On negative inputs, the real half-integer power vanishes.
-    rw [rpow_def_of_neg (lt_of_not_ge ha), add_mul, div_mul_eq_mul_div, one_mul,
-      cos_add_pi_div_two, sin_nat_mul_pi]
-    simp
+  rcases le_or_gt a 0 with ha | ha
+  · exact (hermitianSphereMass_eq_zero_of_nonpos ha j).ge
+  · exact (hermitianSphereMass_pos ha j).le
 
 /-- When the placewise factors have geometric mean `D`, the product of the sphere masses
 is the reciprocal of the archimedean multiplier in the consecutive genus mass formula. -/
@@ -85,6 +92,18 @@ theorem prod_hermitianSphereMass {ι : Type*} [Fintype ι] {a : ι → ℝ} {D :
   rw [finsetProd_rpow _ _ (fun v _ ↦ ha v), hprod,
     ← rpow_natCast_mul hD, mul_comm (Fintype.card ι : ℝ), rpow_mul_natCast hD, div_pow]
   simp only [mul_pow]
+
+/-- When the placewise factors have geometric mean `D`, the product of the frame factors is the
+power of the frame factor at `D`. -/
+theorem prod_hermitianFrameMass_eq_pow {ι : Type*} [Fintype ι] {a : ι → ℝ} {D : ℝ}
+    (ha : ∀ v, 0 ≤ a v) (hD : 0 ≤ D) (hprod : ∏ v, a v = D ^ Fintype.card ι) (q : ℝ)
+    (k r : ℕ) :
+    ∏ v, hermitianFrameMass (a v) q k r = hermitianFrameMass D q k r ^ Fintype.card ι := by
+  simp only [hermitianFrameMass_def, prod_mul_distrib, prod_const, card_univ, mul_pow]
+  rw [prod_comm, ← prod_pow]
+  congr 1
+  refine prod_congr rfl fun j _ ↦ ?_
+  rw [prod_hermitianSphereMass ha hD hprod, hermitianSphereMass_def]
 
 /-- Multiply the consecutive mass ratios from `k` to `r` and cancel the sphere factors.
 The remaining product consists of the Euler factors `L j` at ranks `j + 1`. -/

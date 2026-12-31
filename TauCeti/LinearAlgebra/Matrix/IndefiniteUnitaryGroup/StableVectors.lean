@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Span.Defs
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
@@ -41,6 +42,9 @@ orthogonal below `l` and lets only the second vector `ω'` vary within the class
 * `TauCeti.IsStableBelow.inv_mulVec`, `TauCeti.stableProducts_mul_left`: an isometry `h` of the
   form with `h e_b - e_b ∈ ⟨e_c : c < b⟩` for `b ≤ a` (in particular one fixing `e₀, …, e_a`)
   moves the stable vectors at `h g, h g'` to those at `g, g'`, so that `𝔡_a(h x, y) = 𝔡_a(x, y)`.
+* `TauCeti.stableProducts_subset_of_mulVec_sub_mem_span`: if the `e_b`, `b < a`, span a totally
+  isotropic subspace, moving the second point by an element that changes the vectors orthogonal
+  below `a` only by the span of the `e_b`, `b < a`, keeps the stable products.
 
 ## Provenance
 
@@ -52,7 +56,9 @@ place datum; here the close pairs are an arbitrary set and the points need only 
 The invariance under unitriangular isometries is adapted from
 leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean), file
-`src/New/Spanning/Frames/Depth.lean` (`New.Floors.PlaceData.depthWeight_mul_left`).
+`src/New/Spanning/Frames/Depth.lean` (`New.Floors.PlaceData.depthWeight_mul_left`), and so is the
+invariance under a move of the second point
+(`New.Floors.PlaceData.stableProducts_unipotentBelow_mul`).
 -/
 
 public section
@@ -170,5 +176,30 @@ theorem stableProducts_mul_left {a : ℕ} {h : GL ι A} (hh : h ∈ unitaryGroup
       (fun c hc ↦ htri c (hc.le.trans hb)) (htri b hb)
     rw [mulVec_sub, GeneralLinearGroup.inv_mulVec_mulVec] at h3
     simpa only [neg_sub] using neg_mem h3
+
+/-- Let the `e_b`, `b < a`, be isotropic and mutually orthogonal (they span a totally isotropic
+subspace), and let `u` move every vector orthogonal to them by an element of their span. Then
+`𝔡_a(x, x⁻¹ y) ⊆ 𝔡_a(x, x⁻¹ u y)`. -/
+theorem stableProducts_subset_of_mulVec_sub_mem_span {a : ℕ} {u : GL ι A}
+    (he : ∀ b < a, ∀ c < a, star (e b) ⬝ᵥ J *ᵥ e c = 0)
+    (hu : ∀ ω : ι → A, (∀ b < a, star (e b) ⬝ᵥ J *ᵥ ω = 0) →
+      (u : Matrix ι ι A) *ᵥ ω - ω ∈ Submodule.span A (e '' Set.Iio a)) (x y : GL ι A) :
+    stableProducts J e C a x (x⁻¹ * y) ⊆ stableProducts J e C a x (x⁻¹ * (u * y)) := by
+  rintro c hc
+  obtain ⟨ω, hs, hc⟩ := mem_stableProducts_iff.1 hc
+  obtain ⟨hω, ω', h_span, h_close⟩ := isStableBelow_iff.1 hs
+  have hω' (b : ℕ) (hb : b < a) : star (e b) ⬝ᵥ J *ᵥ ω' = 0 := by
+    have h : star (e b) ⬝ᵥ J *ᵥ (ω - ω') = 0 :=
+      Matrix.dotProduct_mulVec_eq_zero_of_mem_span (by rintro _ ⟨c, hc, rfl⟩; exact he b hb c hc)
+        h_span
+    rwa [mulVec_sub, dotProduct_sub, hω b hb, zero_sub, neg_eq_zero] at h
+  -- the lift `ω'` of the stable vector `ω` at `y` is replaced by `u ω'`
+  refine mem_stableProducts_iff.2 ⟨ω, isStableBelow_iff.2
+    ⟨hω, (u : Matrix ι ι A) *ᵥ ω', ?_, ?_⟩, hc⟩
+  · convert Submodule.sub_mem _ h_span (hu ω' hω') using 1
+    abel
+  · rw [mul_inv_cancel_left] at h_close ⊢
+    rwa [_root_.mul_inv_rev, Units.val_mul, ← mulVec_mulVec,
+      GeneralLinearGroup.inv_mulVec_mulVec]
 
 end TauCeti

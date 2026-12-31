@@ -12,7 +12,8 @@ public import Mathlib.Probability.Distributions.Gamma
 # Density API for the Gamma distribution
 
 This file connects the Gamma law to `HasPDF`, `pdf`, and the Radon--Nikodym derivative, allowing
-consumers to pass between distributional and density formulations.
+consumers to pass between distributional and density formulations. It also records that the Gamma
+measure is the zero measure when its shape or its rate is zero.
 -/
 
 public section
@@ -25,6 +26,20 @@ theorem measurable_gammaPDF (a r : ℝ) : Measurable (gammaPDF a r) := by
   unfold gammaPDF
   exact (measurable_gammaPDFReal a r).ennreal_ofReal
 
+/-- The Gamma measure of shape `0` is the zero measure: the normalizing factor `1 / Γ 0` is `0`. -/
+@[simp]
+theorem gammaMeasure_zero_left (r : ℝ) : gammaMeasure 0 r = 0 := by
+  have h : gammaPDF 0 r = 0 := by ext; simp [gammaPDF, gammaPDFReal]
+  rw [gammaMeasure, h, withDensity_zero]
+
+/-- The Gamma measure of rate `0` is the zero measure, for every shape. -/
+@[simp]
+theorem gammaMeasure_zero_right (a : ℝ) : gammaMeasure a 0 = 0 := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · exact gammaMeasure_zero_left 0
+  have h : gammaPDF a 0 = 0 := by ext; simp [gammaPDF, gammaPDFReal, ha]
+  rw [gammaMeasure, h, withDensity_zero]
+
 /-- The real Gamma density is continuous on the positive half-line for all shape and rate
 parameters. -/
 @[fun_prop]
@@ -36,6 +51,15 @@ theorem continuousOn_gammaPDFReal (a r : ℝ) :
       Or.inl (ne_of_gt hx))).mul (by fun_prop)
   · intro x hx
     rw [gammaPDFReal, ite_eq_left (le_of_lt hx)]
+
+/-- For shape `a > 1` the real Gamma density is continuous on the whole line: it vanishes at the
+origin. -/
+@[fun_prop]
+theorem continuous_gammaPDFReal {a : ℝ} (ha : 1 < a) (r : ℝ) : Continuous (gammaPDFReal a r) := by
+  have := Real.continuous_rpow_const (sub_nonneg.2 ha.le)
+  refine Continuous.if_le (by fun_prop) continuous_const continuous_const continuous_id
+    fun x hx ↦ ?_
+  simp [← hx, Real.zero_rpow (sub_pos.2 ha).ne']
 
 /-- The Gamma density at a natural shape is the corresponding Erlang density formula. -/
 theorem gammaPDFReal_nat_eq {k : ℕ} (hk : 1 ≤ k) {r x : ℝ} (hx : 0 ≤ x) :

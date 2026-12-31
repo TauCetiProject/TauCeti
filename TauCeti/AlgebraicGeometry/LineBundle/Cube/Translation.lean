@@ -6,7 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Cube.Basic
-public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 
 /-!
 # Opposite translates of a line bundle with trivial cube
@@ -36,7 +36,7 @@ lemma pullback_mulRight_mul_pullback_mulRight_inv {S : Scheme.{u}}
     pullback (mulRight a).hom.left c * pullback (mulRight a⁻¹).hom.left c = c ^ 2 := by
   have htriv (d : LineBundleClass S) : d = 1 := Subsingleton.elim d 1
   have hu : pullback (1 : G ⟶ G).left c = 1 :=
-    pullback_one_point (htriv (pullback η[G].left c))
+    pullback_one_point (pullback_one_left_eq_one c)
   have ht (q : 𝟙_ (Over S) ⟶ G) :
       pullback (mulRight q).hom.left c = c * pairing c (𝟙 G) (toUnit G ≫ q) := by
     have ha : pullback (toUnit G ≫ q).left c = 1 := by

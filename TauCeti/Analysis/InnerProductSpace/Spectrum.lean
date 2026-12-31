@@ -61,6 +61,8 @@ nonzero eigenvalue, which is the form the eigenvalue problem of an elliptic oper
   eigenvectors.
 * `ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector`: the compact symmetric
   specialization of the preceding result.
+* `ContinuousLinearMap.exists_hilbertBasis_apply_eq_ofReal_smul`: a Hilbert eigenbasis with
+  real eigenvalues for a compact symmetric operator, including a basis of its kernel.
 * `ContinuousLinearMap.exists_hilbertBasis_forall_hasEigenvector_ne_zero`: for an injective compact
   symmetric operator, every vector of that basis has a nonzero eigenvalue.
 * `ContinuousLinearMap.exists_hilbertBasis_apply_eq_smul_of_isCompactOperator`: an operator
@@ -186,6 +188,18 @@ theorem exists_hilbertBasis_forall_hasEigenvector (hT : IsCompactOperator T)
   exists_hilbertBasis_forall_hasEigenvector_of_dense_eigenspaces hT'.orthogonalFamily_eigenspaces
     (ContinuousLinearMap.orthogonalComplement_iSup_eigenspaces_eq_bot hT hT')
 
+/-- A compact symmetric operator admits a Hilbert eigenbasis with real eigenvalues,
+including a basis for its kernel. -/
+theorem exists_hilbertBasis_apply_eq_ofReal_smul (hT : IsCompactOperator T)
+    (hT' : (T : E →ₗ[𝕜] E).IsSymmetric) :
+    ∃ (s : Set E) (b : HilbertBasis s 𝕜 E) (μ : s → ℝ),
+      ∀ i, T (b i) = (μ i : 𝕜) • b i := by
+  obtain ⟨s, b, ν, hb, hev⟩ := exists_hilbertBasis_forall_hasEigenvector hT hT'
+  refine ⟨s, b, fun i ↦ RCLike.re (ν i), fun i ↦ ?_⟩
+  rw [hb, RCLike.conj_eq_iff_re.mp (hT'.conj_eigenvalue_eq_self
+    (Module.End.hasEigenvalue_of_hasEigenvector (hev i)))]
+  exact (hev i).apply_eq_smul
+
 /-- **An injective operator whose eigenspaces are mutually orthogonal and have dense span has an
 orthonormal basis of eigenvectors with nonzero eigenvalues.** -/
 theorem exists_hilbertBasis_forall_hasEigenvector_ne_zero_of_dense_eigenspaces
@@ -299,6 +313,13 @@ theorem re_inner_apply_eigenvectorBasis (hT : T.IsSymmetric) (hn : Module.finran
     (j : Fin n) :
     RCLike.re ⟪T (hT.eigenvectorBasis hn j), hT.eigenvectorBasis hn j⟫_𝕜 = hT.eigenvalues hn j := by
   rw [hT.inner_apply_eigenvectorBasis hn j, RCLike.ofReal_re]
+
+/-- The vectors of the ordered eigenbasis are left eigenmodes: `⟪bⱼ, T y⟫ = λⱼ ⟪bⱼ, y⟫`. -/
+theorem inner_eigenvectorBasis_apply (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n)
+    (j : Fin n) (y : E) :
+    ⟪hT.eigenvectorBasis hn j, T y⟫_𝕜 =
+      hT.eigenvalues hn j * ⟪hT.eigenvectorBasis hn j, y⟫_𝕜 := by
+  rw [← hT, hT.apply_eigenvectorBasis, inner_smul_left, RCLike.conj_ofReal]
 
 /-! ### Finite-dimensional eigenvector spans -/
 

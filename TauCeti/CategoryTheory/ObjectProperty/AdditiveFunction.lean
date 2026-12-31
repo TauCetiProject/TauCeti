@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import Mathlib.CategoryTheory.EssentialImage
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 
 import TauCeti.CategoryTheory.Exact.KernelCokernelPair
@@ -27,7 +28,14 @@ Then `v` vanishes on every zero object
 (`CategoryTheory.ObjectProperty.IsAdditiveOn.eq_zero_of_isZero`), takes equal values on
 isomorphic objects in `P` (`CategoryTheory.ObjectProperty.IsAdditiveOn.eq_of_iso`), and reduces
 a sum over a finset to a single term when all other terms vanish
-(`CategoryTheory.ObjectProperty.IsAdditiveOn.eq_sum_of_isZero`).
+(`CategoryTheory.ObjectProperty.IsAdditiveOn.eq_sum_of_isZero`). That `v` vanishes on a zero object
+which satisfies `P` needs no closure condition on `P`
+(`CategoryTheory.ObjectProperty.IsAdditiveOn.eq_zero_of_isZero_of_prop`).
+
+For a fully faithful functor `F : B ⥤ C`, a function on the objects of `B` which is invariant under
+isomorphisms and additive on the short complexes that `F` sends to short exact sequences extends to
+a function on `C` which is additive on the essential image of `F`
+(`CategoryTheory.Functor.exists_isAdditiveOn_essImage`).
 -/
 
 public section
@@ -62,6 +70,16 @@ lemma IsAdditiveOn.map_shortExact (hv : P.IsAdditiveOn v) {S : ShortComplex C} (
     (h₁ : P S.X₁) (h₂ : P S.X₂) (h₃ : P S.X₃) : v S.X₂ = v S.X₁ + v S.X₃ :=
   hv S hS h₁ h₂ h₃
 
+/-- A function into an abelian group that is additive on short exact sequences in `P` vanishes on
+every zero object with `P`. -/
+lemma IsAdditiveOn.eq_zero_of_isZero_of_prop (hv : P.IsAdditiveOn v) {Z : C} (hZ : IsZero Z)
+    (hPZ : P Z) : v Z = 0 := by
+  have hS : (ShortComplex.mk (𝟙 Z) (𝟙 Z) (hZ.eq_of_src _ _)).ShortExact :=
+    { exact := ShortComplex.exact_of_isZero_X₂ _ hZ
+      mono_f := inferInstance
+      epi_g := inferInstance }
+  exact left_eq_add.mp (hv.map_shortExact hS hPZ hPZ hPZ)
+
 end IsAdditiveOn
 
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] {P : ObjectProperty C}
@@ -71,13 +89,8 @@ variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] {P : ObjectProperty 
 /-- A function into an abelian group that is additive on short exact sequences in `P` vanishes on
 every zero object, provided `P` contains zero and is closed under isomorphisms. -/
 lemma IsAdditiveOn.eq_zero_of_isZero (hv : P.IsAdditiveOn v) {Z : C} (hZ : IsZero Z) :
-    v Z = 0 := by
-  have hS : (ShortComplex.mk (𝟙 Z) (𝟙 Z) (hZ.eq_of_src _ _)).ShortExact :=
-    { exact := ShortComplex.exact_of_isZero_X₂ _ hZ
-      mono_f := inferInstance
-      epi_g := inferInstance }
-  have hPZ : P Z := P.prop_of_isZero hZ
-  exact left_eq_add.mp (hv.map_shortExact hS hPZ hPZ hPZ)
+    v Z = 0 :=
+  hv.eq_zero_of_isZero_of_prop hZ (P.prop_of_isZero hZ)
 
 /-- A function into an abelian group that is additive on short exact sequences in `P` takes the
 same value on isomorphic objects in `P`. -/
@@ -106,3 +119,32 @@ lemma IsAdditiveOn.eq_sum_of_isZero (hv : P.IsAdditiveOn v) {ι : Type*} (s : Fi
     (fun hmem ↦ hv.eq_zero_of_isZero (hnot hmem))).symm
 
 end CategoryTheory.ObjectProperty
+
+namespace CategoryTheory.Functor
+
+variable {B C : Type*} [Category* B] [Category* C] [HasZeroMorphisms B] [HasZeroMorphisms C]
+  {G : Type*} [AddCommGroup G]
+
+/-- **Extension of additive functions.** Let `F : B ⥤ C` be fully faithful, and let `w` be a
+function on the objects of `B` which is invariant under isomorphisms and additive on the short
+complexes that `F` sends to short exact sequences. Then `w` extends along `F` to a function on `C`
+which is additive on the short exact sequences with terms in the essential image of `F`. -/
+theorem exists_isAdditiveOn_essImage (F : B ⥤ C) [F.Full] [F.Faithful] [F.PreservesZeroMorphisms]
+    (w : B → G) (hiso : ∀ {X Y : B}, (X ≅ Y) → w X = w Y)
+    (hw : ∀ S : ShortComplex B, (S.map F).ShortExact → w S.X₂ = w S.X₁ + w S.X₃) :
+    ∃ v : C → G, F.essImage.IsAdditiveOn v ∧ ∀ Y, v (F.obj Y) = w Y := by
+  classical
+  let v : C → G := fun X ↦ if hX : F.essImage X then w hX.witness else 0
+  have hv {X : C} {Y : B} (e : F.obj Y ≅ X) : v X = w Y :=
+    have hX : F.essImage X := ⟨Y, ⟨e⟩⟩
+    (dite_eq_left hX).trans (hiso (F.preimageIso (hX.getIso ≪≫ e.symm)))
+  refine ⟨v, (ObjectProperty.isAdditiveOn_iff _ _).2 ?_, fun Y ↦ hv (Iso.refl _)⟩
+  rintro S hS ⟨Y₁, ⟨e₁⟩⟩ ⟨Y₂, ⟨e₂⟩⟩ ⟨Y₃, ⟨e₃⟩⟩
+  let T := ShortComplex.mk (F.preimage (e₁.hom ≫ S.f ≫ e₂.inv))
+    (F.preimage (e₂.hom ≫ S.g ≫ e₃.inv)) (F.map_injective (by simp))
+  have hT : (T.map F).ShortExact :=
+    ShortComplex.shortExact_of_iso (ShortComplex.isoMk e₁.symm e₂.symm e₃.symm
+      (by simp [T]) (by simp [T])) hS
+  rw [hv e₁, hv e₂, hv e₃, hw T hT]
+
+end CategoryTheory.Functor

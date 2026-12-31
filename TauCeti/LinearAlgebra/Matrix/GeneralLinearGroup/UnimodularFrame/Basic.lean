@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.InvariantBasisNumber
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Unimodular
-import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.LinearAlgebra.Unimodular.List.Basic
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Unimodular frames and their faces
@@ -34,14 +37,25 @@ semi-simplicial identities (`TauCeti.frameFace_comp_frameFace`).
 
 * `TauCeti.submatrix_one_mem_unimodularFrames`: the standard frame of an injective `f : k → n`
   is a frame.
+* `TauCeti.submatrix_equiv_mem_unimodularFrames_iff`: being a frame is invariant under
+  reindexing the rows and columns.
+* `TauCeti.fromCols_submatrix_one_mem_unimodularFrames_iff`: a matrix completes a standard frame to
+  a frame exactly when it has a left inverse vanishing on the columns of that standard frame.
 * `TauCeti.mul_units_mem_unimodularFrames`: frames are stable under changes of column basis.
-* `TauCeti.isEmpty_unimodularFrames_of_card_lt`: over a nontrivial commutative ring, no frame has
-  more columns than rows.
+* `TauCeti.isEmpty_unimodularFrames_of_card_lt`: over a ring satisfying the rank condition,
+  for instance a nontrivial commutative ring, no frame has more columns than rows.
+* `TauCeti.mem_unimodularFrames_iff_isUnit`: over a stably finite ring, for instance a commutative
+  ring, the square frames are the invertible matrices.
 * `TauCeti.mem_unimodularFrames_iff_isUnimodular`: the frames with one column are the unimodular
   vectors.
 * `TauCeti.of_vecCons_mem_unimodularFrames_iff`: a vector `v` prepends to a frame `A` as a frame
   exactly when some functional vanishing on the columns of `A` takes the value `1` at `v`; the
   introduction form is `TauCeti.of_vecCons_mem_unimodularFrames`.
+* `TauCeti.isUnimodularList_ofFn_col_iff`: the frames are the matrices whose columns form a
+  unimodular list, in the module of columns over the opposite ring;
+  `TauCeti.isUnimodularList_ofFn_append_col_iff` is the form for the columns of a matrix `(A, u)`.
+* `TauCeti.mem_unimodularFrames_mulOpposite_iff`: the frames over the opposite ring are the
+  transposes of the matrices with a right inverse.
 * `TauCeti.frameFace_comp_frameFace`: the semi-simplicial identities between the faces.
 
 ## References
@@ -80,6 +94,19 @@ theorem submatrix_mem_unimodularFrames {A : Matrix n k R} (hA : A ∈ unimodular
   obtain ⟨B, hB⟩ := hA
   exact ⟨B.submatrix f id, by
     rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, hB, submatrix_one _ hf]⟩
+
+/-- Reindexing the rows and columns along equivalences preserves the frame condition. -/
+@[simp]
+theorem submatrix_equiv_mem_unimodularFrames_iff {m : Type*} [Fintype m] (e : m ≃ n) (e' : l ≃ k)
+    {A : Matrix n k R} :
+    A.submatrix e e' ∈ unimodularFrames R m l ↔ A ∈ unimodularFrames R n k := by
+  refine ⟨fun ⟨B, hB⟩ ↦ ⟨B.submatrix e'.symm e.symm, ?_⟩,
+    fun ⟨B, hB⟩ ↦ ⟨B.submatrix e' e, ?_⟩⟩
+  · have hA : A = (A.submatrix e e').submatrix e.symm e'.symm := by
+      ext
+      simp
+    rw [hA, submatrix_mul_equiv, hB, submatrix_one_equiv]
+  · rw [submatrix_mul_equiv, hB, submatrix_one_equiv]
 
 /-- **Prepending a vector to a frame.** If `B * A = 1` and a functional `f` vanishes on the columns
 of `A` and takes the value `1` at `v`, then the matrix `(v, A)`, with first column `v` followed by
@@ -123,13 +150,52 @@ theorem mul_units_mem_unimodularFrames [Fintype k] {A : Matrix n k R}
   exact mem_unimodularFrames_iff.mpr ⟨((u⁻¹ : GL k R) : Matrix k k R) * B, by
     simp [Matrix.mul_assoc, ← Matrix.mul_assoc B, hB]⟩
 
+/-- Over a ring satisfying the rank condition, for instance a nontrivial commutative ring, there are
+no unimodular frames with more columns than rows: a left inverse `B * A = 1` of an `n × k` matrix
+makes `v ↦ v ᵥ* A` a surjection from `Rⁿ` onto `Rᵏ`, which forces `card k ≤ card n`. -/
+theorem isEmpty_unimodularFrames_of_card_lt [RankCondition R] [Fintype k]
+    (h : Fintype.card n < Fintype.card k) : IsEmpty (unimodularFrames R n k) :=
+  ⟨fun ⟨A, hA⟩ ↦ h.not_ge <| card_le_of_surjective R A.vecMulLinear <|
+    vecMul_surjective_iff_exists_left_inverse.2 (mem_unimodularFrames_iff.1 hA)⟩
+
 variable [DecidableEq n]
+
+/-- A square matrix is a unimodular frame exactly when it is invertible, over every ring for which
+one-sided inverses of square matrices are two-sided, for instance a commutative ring. -/
+theorem mem_unimodularFrames_iff_isUnit [IsStablyFiniteRing R] {A : Matrix n n R} :
+    A ∈ unimodularFrames R n n ↔ IsUnit A :=
+  mem_unimodularFrames_iff.trans isUnit_iff_exists_inv'.symm
 
 /-- The standard frame `(e_(f a))_a` of an injective `f : k → n`, the columns `f` of the identity
 matrix, is a unimodular frame. -/
 theorem submatrix_one_mem_unimodularFrames {f : k → n} (hf : Function.Injective f) :
     (1 : Matrix n n R).submatrix id f ∈ unimodularFrames R n k :=
   ⟨(1 : Matrix n n R).submatrix f id, submatrix_one_mul_submatrix_one ⟨f, hf⟩⟩
+
+/-- **Completing a standard frame.** A matrix `A` completes the standard frame `(e_(f a))_a` of an
+injective `f` to a frame exactly when `A` has a left inverse whose columns indexed by the values
+of `f` vanish. -/
+theorem fromCols_submatrix_one_mem_unimodularFrames_iff [Finite k]
+    {A : Matrix n k R} {f : l → n} (hf : Function.Injective f) :
+    fromCols A ((1 : Matrix n n R).submatrix id f) ∈ unimodularFrames R n (k ⊕ l) ↔
+      ∃ B : Matrix k n R, B * A = 1 ∧ ∀ j a, B j (f a) = 0 := by
+  have := Fintype.ofFinite k
+  have := Finite.of_injective f hf
+  have := Fintype.ofFinite l
+  refine ⟨fun ⟨B, hB⟩ ↦ ⟨B.submatrix Sum.inl id, ?_, fun j a ↦ ?_⟩, fun ⟨B, hBA, hB⟩ ↦
+    ⟨fromRows B ((1 : Matrix n n R).submatrix f id - A.submatrix f id * B), ?_⟩⟩
+  · ext i j
+    simpa [Matrix.mul_apply, Matrix.one_apply] using congrFun₂ hB (.inl i) (.inl j)
+  · simpa [Matrix.mul_apply, Matrix.one_apply] using congrFun₂ hB (.inl j) (.inr a)
+  · have h₁ : B * (1 : Matrix n n R).submatrix id f = 0 := by
+      ext i j
+      simp [Matrix.mul_apply, Matrix.one_apply, hB]
+    have h₂ : (1 : Matrix n n R).submatrix f id * A = A.submatrix f id := by
+      ext i j
+      simp [Matrix.mul_apply, Matrix.one_apply]
+    have h₃ : (1 : Matrix n n R).submatrix f id * (1 : Matrix n n R).submatrix id f = 1 :=
+      submatrix_one_mul_submatrix_one ⟨f, hf⟩
+    simp [Matrix.sub_mul, Matrix.mul_assoc, hBA, h₁, h₂, h₃]
 
 /-- Frames are stable under left multiplication by the general linear group. -/
 theorem mul_mem_unimodularFrames (g : GL n R) {A : Matrix n k R}
@@ -143,6 +209,66 @@ omit [DecidableEq n] in
 instance [IsEmpty k] : Unique (unimodularFrames R n k) where
   default := ⟨0, mem_unimodularFrames_iff.2 ⟨0, Subsingleton.elim _ _⟩⟩
   uniq _ := Subtype.ext (Subsingleton.elim _ _)
+
+omit [DecidableEq n] in
+/-- The columns of a matrix form a unimodular list, over the opposite ring, exactly when the matrix
+is a unimodular frame. -/
+theorem isUnimodularList_ofFn_col_iff {p : ℕ} {A : Matrix n (Fin p) R} :
+    IsUnimodularList Rᵐᵒᵖ (List.ofFn A.col) ↔ A ∈ unimodularFrames R n (Fin p) := by
+  classical
+  induction p with
+  | zero => simpa using ⟨0, Subsingleton.elim _ _⟩
+  | succ p ih =>
+    have hA : (of fun r ↦ vecCons (A.col 0 r) (A.submatrix id Fin.succ r)) = A := by
+      ext r c
+      cases c using Fin.cases <;> simp
+    have hcons := of_vecCons_mem_unimodularFrames_iff (A := A.submatrix id Fin.succ) (v := A.col 0)
+    rw [hA] at hcons
+    rw [List.ofFn_succ, isUnimodularList_cons, hcons]
+    refine and_comm.trans (and_congr (ih (A := A.submatrix id Fin.succ))
+      ⟨fun ⟨f, hf, hf'⟩ ↦ ?_, fun ⟨b, hb', hb⟩ ↦ ?_⟩)
+    · -- a linear functional on columns is given by a row
+      have hfb (v : n → R) : (fun i ↦ (f (Pi.single i 1)).unop) ⬝ᵥ v = (f v).unop := by
+        simpa [dotProduct] using (LinearMap.apply_eq_sum_apply_single_one_mul (LinearMap.pi
+          fun _ : Unit ↦ (MulOpposite.opLinearEquiv Rᵐᵒᵖ).symm.toLinearMap ∘ₗ f) v ()).symm
+      refine ⟨_, funext fun j ↦ ?_, (hfb (A.col 0)).trans (by rw [hf, MulOpposite.unop_one])⟩
+      rw [vecMul_apply, col_submatrix_eq_comp, Function.comp_id, hfb,
+        hf' _ (List.mem_ofFn.2 ⟨j, rfl⟩), MulOpposite.unop_zero, Pi.zero_apply]
+    · have hg (x : n → R) : ((MulOpposite.opLinearEquiv Rᵐᵒᵖ).toLinearMap ∘ₗ
+          dotProductBilin ℕ Rᵐᵒᵖ b) x = MulOpposite.op (b ⬝ᵥ x) := by simp
+      refine ⟨_, (hg _).trans (by rw [hb, MulOpposite.op_one]), fun x hx ↦ ?_⟩
+      obtain ⟨j, rfl⟩ := List.mem_ofFn.1 hx
+      have := congrFun hb' j
+      rw [vecMul_apply, col_submatrix_eq_comp, Function.comp_id, Pi.zero_apply] at this
+      rw [hg, this, MulOpposite.op_zero]
+
+omit [DecidableEq n] in
+/-- The columns of `A` followed by those of `u` form a unimodular list, over the opposite ring,
+exactly when the matrix `(A, u)` is a unimodular frame. -/
+theorem isUnimodularList_ofFn_append_col_iff {p q : ℕ} {A : Matrix n (Fin p) R}
+    {u : Matrix n (Fin q) R} :
+    IsUnimodularList Rᵐᵒᵖ (List.ofFn (Fin.append A.col u.col)) ↔
+      fromCols A u ∈ unimodularFrames R n (Fin p ⊕ Fin q) := by
+  have h : Fin.append A.col u.col =
+      ((fromCols A u).submatrix id finSumFinEquiv.symm).col := by
+    ext j i
+    cases j using Fin.addCases <;> simp
+  rw [h, isUnimodularList_ofFn_col_iff]
+  refine ⟨fun h ↦ ?_, fun h ↦ submatrix_mem_unimodularFrames h (Equiv.injective _)⟩
+  simpa using submatrix_mem_unimodularFrames h (finSumFinEquiv (m := p) (n := q)).injective
+
+omit [DecidableEq n] in
+/-- Row frames are the column frames over the opposite ring: a matrix over `Rᵐᵒᵖ` is a unimodular
+frame exactly when the transposed matrix over `R` has a right inverse. -/
+theorem mem_unimodularFrames_mulOpposite_iff {A : Matrix n k Rᵐᵒᵖ} :
+    A ∈ unimodularFrames Rᵐᵒᵖ n k ↔ ∃ B : Matrix n k R, (A.map MulOpposite.unop)ᵀ * B = 1 := by
+  refine ⟨fun ⟨B, hB⟩ ↦ ⟨Bᵀ.map MulOpposite.unop, ?_⟩, fun ⟨B, hB⟩ ↦
+    ⟨Bᵀ.map MulOpposite.op, ?_⟩⟩
+  · rw [← transpose_map, ← transpose_mul_map_unop, hB]
+    simp
+  · have h := transpose_mul_map_op (A.map MulOpposite.unop)ᵀ B
+    rw [hB] at h
+    simpa [Function.comp_def] using h.symm
 
 end Ring
 
@@ -164,16 +290,6 @@ theorem mem_unimodularFrames_iff_injective_mulVecLin
 
 variable {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
   {k : Type*} [DecidableEq k]
-
-omit [DecidableEq n] in
-/-- Over a nontrivial commutative ring there are no unimodular frames with more columns than rows:
-a left inverse `B * A = 1` of an `n × k` matrix forces `card k ≤ card n`. -/
-theorem isEmpty_unimodularFrames_of_card_lt [Nontrivial R] [Fintype k]
-    (h : Fintype.card n < Fintype.card k) : IsEmpty (unimodularFrames R n k) :=
-  ⟨fun ⟨A, B, hB⟩ ↦ by
-    have hrank := B.rank_mul_le_left A
-    rw [hB, rank_one] at hrank
-    exact h.not_ge (hrank.trans B.rank_le_card_width)⟩
 
 /-- Frames are stable under the action of the general linear group. -/
 theorem smul_mem_unimodularFrames (g : GL n R) {A : Matrix n k R}

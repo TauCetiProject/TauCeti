@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.SetTheory.ZFSet
 public import TauCeti.SetTheory.ZFC.Class.Transitive
+import Mathlib.ModelTheory.Skolem
 
 /-!
 # Classes of sets as structures for the language of set theory
@@ -36,14 +37,24 @@ larger classes, and Foundation and Extensionality are those of substructures.
   inherited membership.
 * `ZFClass.subtypeEmbedding`: a class embeds into the universe of sets.
 * `ZFClass.inclusion`: a class embeds into every class including it.
-* `ZFSet.coeClassEquiv`: a set and the class of its members are isomorphic structures.
+* `ZFClass.equivOfEq`: equal classes of sets are isomorphic structures.
+* `FirstOrder.Language.Equiv.toMemRelIso`: an isomorphism of structures between two classes, as an
+  isomorphism of their membership relations.
+* `ZFSet.coeClassEquiv`: a set and the class of its members are isomorphic structures, so they
+  satisfy the same sentences (`ZFSet.realize_sentence_coe_iff`).
+* `ZFSet.realize_univ_iff`: realization of a formula in the universe of sets agrees with
+  realization in the universal class `Set.univ`.
 * `ZFClass.IsTransitive.realize_val_comp`, `ZFClass.IsTransitive.formula_realize_val_comp`: `Δ₀`
   formulas are absolute between a transitive class and the universe of sets.
 * `ZFClass.IsTransitive.realize_inclusion_comp`,
   `ZFClass.IsTransitive.formula_realize_inclusion_comp`: `Δ₀` formulas are absolute between a
   transitive class and a class including it.
 * `ZFClass.realize_foundation`: every class satisfies Foundation.
+* `ZFClass.realize_extensionality_iff`: a class satisfies Extensionality exactly when its
+  inherited membership relation is extensional.
 * `ZFClass.IsTransitive.realize_extensionality`: a transitive class satisfies Extensionality.
+* `ZFClass.exists_countable_superset_elementaryEmbedding`: every countable class is contained in a
+  countable class elementarily embedded in the universe via the inclusion.
 
 ## References
 
@@ -135,10 +146,34 @@ theorem subtypeEmbedding_comp_inclusion (h : C ⊆ D) :
     D.subtypeEmbedding.comp (inclusion h) = C.subtypeEmbedding :=
   Substructure.subtype_comp_inclusion (toSubstructure_mono h)
 
+/-- Equal classes of sets are isomorphic as structures for the language of set theory. -/
+def equivOfEq (h : C = D) : C ≃[Language.set] D :=
+  h ▸ Language.Equiv.refl Language.set C
+
+/-- The isomorphism `ZFClass.equivOfEq` does not change the underlying set of an element. -/
+@[simp]
+theorem coe_equivOfEq_apply (h : C = D) (x : C) :
+    ((equivOfEq h x : D) : ZFSet.{u}) = x := by
+  cases h; rfl
+
+/-- The inverse of `ZFClass.equivOfEq` does not change the underlying set of an element. -/
+@[simp]
+theorem coe_equivOfEq_symm_apply (h : C = D) (x : D) :
+    (((equivOfEq h).symm x : C) : ZFSet.{u}) = x := by
+  cases h; rfl
+
 /-- Every class of sets satisfies Foundation, since membership is well-founded. -/
 @[simp high]
 theorem realize_foundation (C : ZFClass.{u}) : C ⊨ set.foundation :=
   ZFSet.realize_foundation_substructure C.toSubstructure
+
+/-- A class of sets satisfies Extensionality exactly when its inherited membership relation is
+extensional. -/
+theorem realize_extensionality_iff :
+    C ⊨ set.extensionality ↔
+      ∀ x y : C, (∀ z : C, (z : ZFSet.{u}) ∈ (x : ZFSet.{u}) ↔
+        (z : ZFSet.{u}) ∈ (y : ZFSet.{u})) → x = y := by
+  simp [set.realize_extensionality]
 
 /-- A transitive class satisfies Extensionality: two of its elements with the same elements in it
 have the same elements, all of which belong to it. -/
@@ -147,6 +182,40 @@ theorem IsTransitive.realize_extensionality (hC : C.IsTransitive) :
     C ⊨ set.extensionality :=
   ZFSet.realize_extensionality_substructure (S := C.toSubstructure) fun _ hx _ hy ↦
     hC.mem_trans hy hx
+
+open Cardinal in
+/-- Every countable class of sets is contained in a countable class that embeds elementarily
+into the universe via the inclusion map. -/
+theorem exists_countable_superset_elementaryEmbedding (C : ZFClass.{u}) (hC : C.Countable) :
+    ∃ X : ZFClass.{u}, X.Countable ∧ C ⊆ X ∧
+      ∃ f : X ↪ₑ[Language.set] ZFSet.{u}, ∀ x : X, f x = x := by
+  have hC_card : Cardinal.lift.{0} #C ≤ Cardinal.lift.{u + 1} (ℵ₀ : Cardinal.{0}) := by
+    rw [Cardinal.lift_uzero, Cardinal.lift_aleph0]
+    exact Cardinal.le_aleph0_iff_set_countable.2 hC
+  have hlang : Cardinal.lift.{0} Language.set.card ≤ Cardinal.lift.{0} (ℵ₀ : Cardinal.{0}) :=
+    Cardinal.lift_le.2 (Cardinal.mk_le_aleph0 (α := Language.set.Symbols))
+  have : Infinite ZFSet.{u} :=
+    Infinite.of_injective (fun n : ℕ ↦ (n : Ordinal.{u}).toZFSet) fun m n h ↦
+      Nat.cast_injective (Ordinal.toZFSet_injective h)
+  have hinf : Cardinal.lift.{u + 1} (ℵ₀ : Cardinal.{0}) ≤ Cardinal.lift.{0} #ZFSet.{u} := by
+    rw [Cardinal.lift_uzero, Cardinal.lift_aleph0]
+    exact Cardinal.aleph0_le_mk ZFSet.{u}
+  obtain ⟨S, hCS, hS⟩ :=
+    FirstOrder.Language.exists_elementarySubstructure_card_eq Language.set C
+      (ℵ₀ : Cardinal.{0}) le_rfl hC_card hlang hinf
+  let X : ZFClass.{u} := (S : Set ZFSet.{u})
+  have hX_count : X.Countable :=
+    Cardinal.mk_le_aleph0_iff.1 (by simpa [X, Cardinal.lift_aleph0] using hS : #X = ℵ₀).le
+  let e : X ≃[Language.set] S :=
+    { toEquiv := Equiv.subtypeEquivRight fun _ ↦ SetLike.mem_coe
+      map_rel' := by
+        rintro _ ⟨⟩ v
+        rw [← S.subtype.map_rel Language.mem, ZFSet.relMap_mem, ZFClass.relMap_mem]
+        simp only [Function.comp_apply, S.subtype_apply, Equiv.toFun_as_coe,
+          Equiv.subtypeEquivRight_apply] }
+  refine ⟨X, hX_count, hCS, S.subtype.comp e.toElementaryEmbedding, fun x ↦ ?_⟩
+  rw [ElementaryEmbedding.comp_apply, Equiv.coe_toElementaryEmbedding, S.subtype_apply]
+  rfl
 
 section Absoluteness
 
@@ -191,6 +260,34 @@ end Absoluteness
 
 end ZFClass
 
+namespace FirstOrder.Language.Equiv
+
+variable {C D : ZFClass.{u}}
+
+/-- An isomorphism of structures for the language of set theory between two classes of sets, as an
+isomorphism between their membership relations. -/
+def toMemRelIso (e : C ≃[Language.set] D) :
+    (fun a b : C ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u})) ≃r
+      fun a b : D ↦ (a : ZFSet.{u}) ∈ (b : ZFSet.{u}) where
+  toEquiv := EquivLike.toEquiv e
+  map_rel_iff' {a b} := by
+    simpa only [ZFClass.relMap_mem, Function.comp_apply, Matrix.cons_val_zero,
+      Matrix.cons_val_one, EquivLike.coe_coe] using e.map_rel Language.mem ![a, b]
+
+/-- The isomorphism `FirstOrder.Language.Equiv.toMemRelIso` has the same underlying map. -/
+@[simp]
+theorem toMemRelIso_apply (e : C ≃[Language.set] D) (x : C) : e.toMemRelIso x = e x :=
+  (rfl)
+
+/-- The inverse of `FirstOrder.Language.Equiv.toMemRelIso` is the inverse isomorphism of
+structures. -/
+@[simp]
+theorem toMemRelIso_symm_apply (e : C ≃[Language.set] D) (x : D) :
+    e.toMemRelIso.symm x = e.symm x :=
+  (rfl)
+
+end FirstOrder.Language.Equiv
+
 namespace ZFSet
 
 /-- A set `M` and the class `(M : Set ZFSet)` of its members carry the same structure for the
@@ -212,5 +309,17 @@ element. -/
 theorem coe_coeClassEquiv_symm_apply (M : ZFSet.{u}) (x : (M : Set ZFSet.{u})) :
     ((M.coeClassEquiv.symm x : M) : ZFSet.{u}) = x :=
   (rfl)
+
+/-- The class of the members of a set `M` satisfies the same sentences as `M`. -/
+theorem realize_sentence_coe_iff (M : ZFSet.{u}) (φ : Language.set.Sentence) :
+    (M : Set ZFSet.{u}) ⊨ φ ↔ M ⊨ φ :=
+  (StrongHomClass.realize_sentence M.coeClassEquiv φ).symm
+
+/-- Realization of a formula in the universe of sets is equivalent to realization in the
+universal class `Set.univ`. -/
+theorem realize_univ_iff {α : Type*} {φ : Language.set.Formula α} (v : α → ZFSet.{u}) :
+    φ.Realize v ↔ φ.Realize (fun i ↦ (⟨v i, Set.mem_univ _⟩ : (Set.univ : ZFClass.{u}))) :=
+  (Substructure.realize_formula_top (L := Language.set) (M := ZFSet.{u})
+    (φ := φ) (v := fun i ↦ ⟨v i, Set.mem_univ _⟩)).symm
 
 end ZFSet

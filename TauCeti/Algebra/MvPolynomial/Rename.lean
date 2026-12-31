@@ -8,12 +8,13 @@ module
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.Algebra.MvPolynomial.Division
 public import Mathlib.Algebra.MvPolynomial.Expand
+public import Mathlib.Algebra.MvPolynomial.Variables
 public import Mathlib.Algebra.Polynomial.Eval.Coeff
 public import Mathlib.Algebra.Ring.CompTypeclasses
 public import Mathlib.Algebra.Ring.SumsOfSquares
 public import Mathlib.Data.Finsupp.Fin
+public import TauCeti.Data.Finsupp.Fin
 import TauCeti.Algebra.Ring.Semireal
-import TauCeti.Data.Finsupp.Fin
 
 /-!
 # Renaming variables, and discarding the ones outside the range
@@ -49,10 +50,18 @@ discarding `X a` and renaming back.
 * `MvPolynomial.killCompl_X`: `killCompl` sends the variable `X (f i)` back to `X i`.
 * `MvPolynomial.killCompl_X_of_notMem_range`: a variable outside the range of an injective
   renaming is killed by `killCompl`.
+* `MvPolynomial.rename_killCompl_of_vars_subset_range`: a polynomial whose variables lie in the
+  range of an injective renaming is recovered by renaming back after `killCompl`.
+* `MvPolynomial.eval_comp_killCompl`: at a point whose coordinates outside the range of an
+  injective renaming vanish, `killCompl` does not change the value.
 * `MvPolynomial.aeval_snoc_X_zero_eq_killCompl`: setting the last of `n + 1` variables to zero is
   `killCompl` along `Fin.castSucc`.
 * `MvPolynomial.killCompl_castSucc_rename_rev`: discarding the last variable after reversing the
   order of the variables `Fin (n + 1)` is discarding the first variable and then reversing.
+* `MvPolynomial.aeval_snoc_zero_monomial`: restriction drops the last exponent if it is
+  zero and annihilates the monomial otherwise.
+* `MvPolynomial.killCompl_castLE_refl` and `MvPolynomial.killCompl_castLE_succ`: restriction
+  to the same alphabet is the identity, and a larger alphabet can be reduced one step at a time.
 * `MvPolynomial.killCompl_castLE_eq_of_aeval_snoc_zero`: a family compatible under setting the
   last variable to zero is compatible under discarding all but the first `d` variables.
 * `MvPolynomial.eq_of_aeval_snoc_zero_of_eq`: two such families that agree in one alphabet, and
@@ -158,6 +167,26 @@ theorem killCompl_X_of_notMem_range (ha : a ∉ Set.range f) :
   exact killCompl_monomial_eq_zero_of_notMem_range hf (s := Finsupp.single a 1) 1
     (a := a) (by simp) ha
 
+/-- Discarding the variables outside the range of an injective renaming, and renaming back, does not
+change a polynomial whose variables all lie in that range. -/
+theorem rename_killCompl_of_vars_subset_range {p : MvPolynomial τ R}
+    (hp : ↑p.vars ⊆ Set.range f) : rename f (killCompl hf p) = p := by
+  obtain ⟨q, rfl⟩ := exists_rename_eq_of_vars_subset_range p f hf hp
+  rw [killCompl_rename_app]
+
+/-- At a point `x` whose coordinates outside the range of an injective renaming `f` vanish,
+discarding the variables outside the range does not change the value: `p` and `killCompl hf p` have
+the same value at `x` and at the restriction `x ∘ f`. -/
+theorem eval_comp_killCompl {x : τ → R} (hx : ∀ a ∉ Set.range f, x a = 0) (p : MvPolynomial τ R) :
+    eval (x ∘ f) (killCompl hf p) = eval x p := by
+  have h : (aeval (x ∘ f)).comp (killCompl hf) = (aeval x : MvPolynomial τ R →ₐ[R] R) :=
+    algHom_ext fun i ↦ by
+      by_cases hi : i ∈ Set.range f
+      · obtain ⟨j, rfl⟩ := hi
+        simp
+      · simp [killCompl_X_of_notMem_range hf hi, hx i hi]
+  simpa [coe_aeval_eq_eval] using AlgHom.congr_fun h p
+
 /-- **Setting the last variable to zero is discarding it**: evaluating the variables of
 `Fin (n + 1)` at `X 0, …, X (n - 1), 0` is `MvPolynomial.killCompl` along `Fin.castSucc`, so its
 coefficients are read off by `MvPolynomial.coeff_killCompl`. -/
@@ -192,6 +221,35 @@ theorem killCompl_castSucc_rename_rev (n : ℕ) (p : MvPolynomial (Fin (n + 1)) 
           killCompl_X, rename_X]
   exact AlgHom.congr_fun h p
 
+/-- Setting the last variable to zero drops its exponent if zero and kills the monomial
+otherwise. -/
+theorem aeval_snoc_zero_monomial {n : ℕ} (a : Fin (n + 1) →₀ ℕ) (r : R) :
+    aeval (Fin.snoc (X : Fin n → MvPolynomial (Fin n) R) 0) (monomial a r) =
+      (0 : R) ^ a (Fin.last n) • monomial a.init r := by
+  rw [aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
+    Fin.prod_univ_castSucc, monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]
+  simp only [Fin.snoc_last, Fin.snoc_castSucc, Finsupp.init_apply, smul_eq_C_mul, map_pow,
+    map_zero, algebraMap_eq]
+  ac_rfl
+
+/-- Restricting to the same alphabet leaves a polynomial unchanged. -/
+@[simp]
+theorem killCompl_castLE_refl {n : ℕ} (p : MvPolynomial (Fin n) R) :
+    killCompl (Fin.castLE_injective (le_refl n)) p = p := by
+  ext s
+  rw [coeff_killCompl, Fin.castLE_rfl, Finsupp.mapDomain_id]
+
+/-- Restriction to the first `d` variables factors through setting the last variable to zero. -/
+theorem killCompl_castLE_succ {d e : ℕ} (h : d ≤ e) (p : MvPolynomial (Fin (e + 1)) R) :
+    killCompl (Fin.castLE_injective (Nat.le_succ_of_le h)) p =
+      killCompl (Fin.castLE_injective h)
+        (aeval (Fin.snoc (X : Fin e → MvPolynomial (Fin e) R) 0) p) := by
+  rw [aeval_snoc_X_zero_eq_killCompl]
+  have hcomp : Fin.castSucc ∘ Fin.castLE h = Fin.castLE (Nat.le_succ_of_le h) :=
+    funext fun i ↦ Fin.ext (by simp)
+  ext s
+  rw [coeff_killCompl, coeff_killCompl, coeff_killCompl, ← Finsupp.mapDomain_comp, hcomp]
+
 /-- **Compatible families along the inclusions of alphabets**: if a family of polynomials `p d` in
 the alphabets `Fin d` is compatible under setting the last variable to zero, then discarding all
 but the first `d` of `e ≥ d` variables turns `p e` into `p d`. -/
@@ -199,15 +257,8 @@ theorem killCompl_castLE_eq_of_aeval_snoc_zero {p : ∀ d : ℕ, MvPolynomial (F
     (hp : ∀ d, aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) (p (d + 1)) = p d)
     {d e : ℕ} (h : d ≤ e) : killCompl (Fin.castLE_injective h) (p e) = p d := by
   induction e, h using Nat.le_induction with
-  | base =>
-    ext s
-    rw [coeff_killCompl, Fin.castLE_rfl, Finsupp.mapDomain_id]
-  | succ e hde ih =>
-    rw [← ih, ← hp e, aeval_snoc_X_zero_eq_killCompl]
-    have hcomp : Fin.castSucc ∘ Fin.castLE hde = Fin.castLE (hde.trans e.le_succ) :=
-      funext fun i => Fin.ext (by simp)
-    ext s
-    rw [coeff_killCompl, coeff_killCompl, coeff_killCompl, ← Finsupp.mapDomain_comp, hcomp]
+  | base => exact killCompl_castLE_refl _
+  | succ e hde ih => rw [killCompl_castLE_succ hde, hp, ih]
 
 /-- **Compatible families agreeing in one alphabet agree everywhere**, as soon as agreement
 propagates upwards: if two families of polynomials in the alphabets `Fin e` are compatible under

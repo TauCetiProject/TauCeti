@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.ExteriorPower.Plucker
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Algebra.Order.AbsoluteValue.Int
+import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.LinearAlgebra.Matrix.Shear
 
 /-!
@@ -45,15 +46,18 @@ variable {K : Type*} [CommRing K]
 
 omit [Fintype ι] in
 /-- Every maximal minor, even one with repeated columns, is bounded by the
-maximum of the Plücker coordinates. -/
-theorem det_submatrix_le_iSup_plucker [Finite ι] (v : AbsoluteValue K ℝ) [Nontrivial K]
+supremum of the absolute values of the Plücker coordinates, which is zero when
+there are no Plücker coordinates. -/
+theorem det_submatrix_le_iSup_plucker [Finite ι] (v : AbsoluteValue K ℝ)
     (x : Matrix (Fin p) ι K) (e : Fin p → ι) :
     v (x.submatrix id e).det ≤ ⨆ s, v (plucker x.row s) := by
   classical
   by_cases he : Function.Injective e
-  · obtain ⟨σ, hσ⟩ := x.exists_det_submatrix_eq_sign_mul_plucker ⟨e, he⟩
-    simp only [Function.Embedding.coeFn_mk] at hσ
-    rw [hσ, map_mul, v.map_units_intCast, one_mul]
+  · obtain ⟨σ, hσ⟩ :=
+      (⟨e, he⟩ : Fin p ↪ ι).exists_perm_forall_det_submatrix_eq_sign_mul_plucker (R := K)
+    have hdet := hσ x
+    simp only [Function.Embedding.coeFn_mk] at hdet
+    rw [hdet, ← zsmul_eq_mul, ← Units.smul_def, v.map_units_int_smul]
     exact Finite.le_ciSup_of_le _ le_rfl
   · obtain ⟨i, j, hij, hne⟩ := Function.not_injective_iff.mp he
     rw [Matrix.det_zero_of_column_eq hne (fun k ↦ by simp [hij]), map_zero]
@@ -139,9 +143,7 @@ theorem exists_pivot_inv_mul_le_one [Finite ι] (v : AbsoluteValue K ℝ)
   have hcr := congrFun (P.det_smul_inv_mulVec_eq_cramer (fun k ↦ x k j)
     (isUnit_iff_ne_zero.mpr hP0)) i
   have heq : P.updateCol i (fun k ↦ x k j) = x.submatrix id (Function.update e i j) := by
-    ext k l
-    simp only [P, Matrix.updateCol_apply, Matrix.submatrix_apply, id_eq, Function.update_apply]
-    split_ifs <;> rfl
+    simpa only [P, id_eq] using Matrix.updateCol_submatrix_eq_submatrix_update x id e i j
   have hb := v.det_submatrix_le_iSup_plucker x (Function.update e i j)
   rw [← hs, ← hP, ← heq] at hb
   have hid : P.det * (P⁻¹ * x) i j = (P.updateCol i (fun k ↦ x k j)).det := by

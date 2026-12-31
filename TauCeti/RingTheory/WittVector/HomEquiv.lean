@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.WittVector.MapEquiv
 public import TauCeti.RingTheory.WittVector.PadicConstants
+import TauCeti.Algebra.Algebra.Hom.ZMod
+import TauCeti.Algebra.CharP.RingHom
 import TauCeti.RingTheory.WittVector.AdicLift
 
 /-!
@@ -70,7 +72,7 @@ variable {p k R} in
 `k` perfect of characteristic `p` and `R` of characteristic `p`. -/
 theorem ringHom_ext_coeff_zero {f g : 𝕎 k →+* 𝕎 R} (h : ∀ x, (f x).coeff 0 = (g x).coeff 0) :
     f = g :=
-  eq_of_mk_comp_eq (natCast_mem_ker_constantCoeff p R) <| RingHom.ext fun x ↦
+  eq_of_mk_comp_eq (constantCoeff.natCast_mem_ker p) <| RingHom.ext fun x ↦
     Ideal.Quotient.eq.mpr <| by
       rw [RingHom.mem_ker, map_sub, constantCoeff_apply, constantCoeff_apply, h, sub_self]
 
@@ -81,12 +83,12 @@ a ring of characteristic `p`, `g ↦ WittVector.map g` is a bijection from ring 
 def mapHomEquiv : (k →+* R) ≃ (𝕎 k →+* 𝕎 R) where
   toFun := map
   invFun f := (RingHom.quotientKerEquivOfSurjective (constantCoeff_surjective p)).toRingHom.comp
-    (residueHom (natCast_mem_ker_constantCoeff p R) f)
+    (residueHom (constantCoeff.natCast_mem_ker p) f)
   left_inv g := RingHom.ext fun x ↦ by simp [map_teichmuller]
   right_inv f := ringHom_ext_coeff_zero fun x ↦ by
     have h := congr(RingHom.quotientKerEquivOfSurjective (constantCoeff_surjective p)
       ($(residueHom_comp_constantCoeff
-        (natCast_mem_ker_constantCoeff p R) f) x))
+        (constantCoeff.natCast_mem_ker p) f) x))
     simpa [map_coeff] using h
 
 @[simp]
@@ -125,15 +127,12 @@ variable (p) (k R : Type*) [CommRing k] [CharP k p] [PerfectRing k p] [CommRing 
 homomorphisms `𝕎 k → 𝕎 R`. -/
 def mapAlgHomEquiv : (k →ₐ[ZMod p] R) ≃ (𝕎 k →ₐ[ℤ_[p]] 𝕎 R) where
   toFun g := (g : k →+* R).wittVectorMapAlgHom fun r ↦ by simp
-  invFun f :=
-    { (mapHomEquiv p k R).symm f with
-      commutes' := fun a ↦ RingHom.congr_fun (Subsingleton.elim
-        (((mapHomEquiv p k R).symm (f : 𝕎 k →+* 𝕎 R)).comp (algebraMap (ZMod p) k))
-        (algebraMap (ZMod p) R)) a }
-  left_inv g := AlgHom.toRingHom_injective <|
+  invFun f := RingHom.equivZModAlgHom p k R ((mapHomEquiv p k R).symm f)
+  left_inv g := (RingHom.equivZModAlgHom p k R).eq_symm_apply.mp <|
     (mapHomEquiv p k R).symm_apply_eq.mpr <| RingHom.ext fun x ↦ by simp
-  right_inv f := AlgHom.ext fun x ↦ (RingHom.wittVectorMapAlgHom_apply _ _ x).trans
-    congr($((mapHomEquiv p k R).apply_symm_apply (f : 𝕎 k →+* 𝕎 R)) x)
+  right_inv f := AlgHom.ext fun x ↦ (RingHom.wittVectorMapAlgHom_apply _ _ x).trans <| by
+    rw [RingHom.coe_equivZModAlgHom_apply]
+    exact congr($((mapHomEquiv p k R).apply_symm_apply (f : 𝕎 k →+* 𝕎 R)) x)
 
 variable {p k R}
 
@@ -147,7 +146,8 @@ vector. -/
 @[simp]
 theorem mapAlgHomEquiv_symm_coeff_zero (f : 𝕎 k →ₐ[ℤ_[p]] 𝕎 R) (x : 𝕎 k) :
     (mapAlgHomEquiv p k R).symm f (x.coeff 0) = (f x).coeff 0 :=
-  mapHomEquiv_symm_coeff_zero (f : 𝕎 k →+* 𝕎 R) x
+  (RingHom.equivZModAlgHom_apply_apply p _ _).trans <|
+    mapHomEquiv_symm_coeff_zero (f : 𝕎 k →+* 𝕎 R) x
 
 /-- The reduction of a `ℤ_p`-algebra homomorphism `f : 𝕎 k → 𝕎 R` sends `a` to the `0`-th
 coordinate of `f [a]`. -/

@@ -22,12 +22,14 @@ Infinite total intensity and infinite test integrals are allowed, and atomic
 intensities retain multiplicities. No topology or nonempty location space is needed.
 
 The finite samples use `Measure.finitePoissonLawOf`; countable
-superposition uses its existing independent Laplace-functional identity.
+superposition uses its existing independent Laplace-functional identity. Every Poisson random
+measure with a σ-finite intensity has this law, and pushing the law forward along a measurable map
+of the state space gives the law of the image intensity (`Measure.map_poissonLaw`).
 
 ## References
 
 * G. Last and M. Penrose, *Lectures on the Poisson Process*, Cambridge University Press,
-  2018, Theorem 3.6 (finite samples on a countable partition).
+  2018, Theorem 3.6 (finite samples on a countable partition) and Theorem 5.1 (mapping).
 -/
 
 public section
@@ -168,3 +170,19 @@ theorem isPoissonRandomMeasure_iff_hasLaw_poissonLaw [SigmaFinite Λ] (hN : Meas
   exact (Measure.isPoissonRandomMeasure_poissonLaw Λ).of_identDistrib hN hid
 
 end TauCeti.Probability
+
+namespace MeasureTheory.Measure
+
+open TauCeti.Probability
+
+variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+
+/-- **The mapping theorem for Poisson laws**: moving every point of a Poisson sample by a
+measurable map gives a Poisson sample whose intensity is the image intensity. The image intensity
+is assumed σ-finite, so that its Poisson law is defined. -/
+theorem map_poissonLaw (Λ : Measure X) [SigmaFinite Λ] {f : X → Y} (hf : Measurable f)
+    [SigmaFinite (Λ.map f)] :
+    Λ.poissonLaw.map (fun μ ↦ μ.map f) = (Λ.map f).poissonLaw :=
+  ((isPoissonRandomMeasure_poissonLaw Λ).map hf).hasLaw_poissonLaw.map_eq
+
+end MeasureTheory.Measure

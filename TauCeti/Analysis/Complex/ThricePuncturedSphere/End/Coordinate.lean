@@ -29,11 +29,13 @@ for `w ≠ c_q` (`Puncture.cylindricalEndLift_endCoord`), and recovers a cylinde
 an integer multiple of `i` (`Puncture.exists_endCoord_cylindricalEndLift`), so the end lift is
 injective on every strip `t₀ ≤ Im z < t₀ + 1` (`Puncture.injOn_cylindricalEndLift`, an instance
 of `TauCeti.Complex.injOn_of_exists_eq_add_intCast_mul_I`). Its real part is the longitudinal
-coordinate `s`, a smooth function away from `c_q` (`Puncture.contDiffAt_re_endCoord`), with
-differential `v ↦ Re (v / (-2π (w - c_q)))` (`Puncture.hasFDerivAt_re_endCoord`). Its
-imaginary part is the angular coordinate `t`, with values in `[-1/2, 1/2)`
-(`Puncture.im_endCoord_mem_Ico`); it jumps by `1` across a ray, so only period-one functions
-of it are smooth (`Puncture.contMDiffAt_comp_im_endCoord`). The angular one-form `dt` of the end
+coordinate `s`, a smooth function away from `c_q` (`Puncture.contDiffAt_re_endCoord`), whose
+signed version `±s` is continuous on the thrice-punctured sphere
+(`Puncture.continuous_endSign_mul_re_endCoord`), with differential
+`v ↦ Re (v / (-2π (w - c_q)))` (`Puncture.hasFDerivAt_re_endCoord`). Its imaginary part is the
+angular coordinate `t`, with values in `[-1/2, 1/2)` (`Puncture.im_endCoord_mem_Ico`); it jumps
+by `1` across a ray, so only period-one functions of it are smooth
+(`Puncture.contMDiffAt_comp_im_endCoord`). The angular one-form `dt` of the end
 is `v ↦ Im (v / (-2π (w - c_q)))` (`Puncture.endAngularForm`), and it pulls back to `dt`
 along the end lift (`Puncture.endAngularForm_cylindricalEndLift`).
 The circle `s = x` of the end `q` has radius `‖b_q‖ exp (-2πx)` about `c_q`
@@ -138,6 +140,17 @@ theorem endSign_eq_one_or_eq_neg_one (q : Puncture) : q.endSign = 1 ∨ q.endSig
 /-- The sign of an end is nonzero. -/
 theorem endSign_ne_zero (q : Puncture) : q.endSign ≠ 0 := by
   cases q <;> simp
+
+/-- If `c ∉ 2πℤ`, then `±c ∉ 2πℤ` for the sign `±` of an end. For the slope `c` of a quadratic
+Hamiltonian this says that non-resonance does not depend on the sign of the end. -/
+theorem endSign_mul_ne_two_pi_mul_intCast {c : ℝ} (hc : ∀ k : ℤ, c ≠ 2 * π * k) (q : Puncture)
+    (k : ℤ) : q.endSign * c ≠ 2 * π * k := by
+  rcases q.endSign_eq_one_or_eq_neg_one with h | h
+  · rw [h, one_mul]
+    exact hc k
+  · intro h'
+    rw [h] at h'
+    exact hc (-k) (by push_cast; linarith)
 
 /-- Bounds `|H_q| ≤ B_q` give the one-sided bounds `±h_q ≤ ±H_q` for the constants
 `h_q = ∓B_q`. -/
@@ -680,6 +693,14 @@ theorem contDiffAt_re_endCoord (q : Puncture) {w : ℂ} (hw : w ≠ q.endCenter)
   have hu : ContDiffAt ℝ n (fun w : ℂ => (w - q.endCenter) / q.endScale) w :=
     (contDiffAt_id.sub contDiffAt_const).div_const _
   exact ((hu.norm ℝ h₀).log (norm_ne_zero_iff.2 h₀)).neg.div_const _
+
+/-- The signed longitudinal coordinate of an end is continuous on the thrice-punctured sphere. -/
+theorem continuous_endSign_mul_re_endCoord (q : Puncture) :
+    Continuous fun w : ThricePuncturedSphere ↦ q.endSign * (q.endCoord (w : ℂ)).re :=
+  continuous_const.mul <| continuous_iff_continuousAt.2 fun w ↦
+    ContinuousAt.comp (g := fun z : ℂ ↦ (q.endCoord z).re)
+      (q.contDiffAt_re_endCoord (ne_endCenter w.property q) (n := 0)).continuousAt
+      continuous_subtypeVal.continuousAt
 
 section Periodic
 

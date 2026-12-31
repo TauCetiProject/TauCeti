@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.Connected
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule
 public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.Normal.Scalar
 import TauCeti.Algebra.AlgebraicGroup.Semisimple.PerfectField
@@ -95,6 +95,13 @@ theorem semisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra
   exact semisimpleCommHopfAlgProperty_of_geometricFiber_iso_of_isReduced_isSolvable k _ G
     hred.smooth hred.geometricallyConnected e fun I hI _ _ _ ↦
       eq_augmentation_of_isNormal_of_isSolvable n I hI
+
+/-- The group `SL_n` over a field, as an object of the category of semisimple groups in
+coordinates. -/
+abbrev semisimpleCoordinateHopfAlgebra (k : Type u) [Field k] (n : ℕ) :
+    SemisimpleCommHopfAlgCat k :=
+  ⟨finiteTypeCoordinateHopfAlgebra k n,
+    semisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k n⟩
 
 /-- Over a perfect field, the reduced connected center of `SL_n` is trivial, in every rank and
 characteristic. In characteristic `p` the center `μ_p` of `SL_p` is connected and not reduced;

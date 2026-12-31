@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Character
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.CenterCoeff
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.VanishingDescents
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 
 /-!
 # Periods of functions with vanishing descents against the characters of a frame
@@ -39,6 +40,7 @@ that is, the character of `Z` at the moved frame, times a Gaussian weight
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.continuous_movedFrame`: the moved frame is continuous in `h`.
 * `TauCeti.WeilData.DescentsVanish.integral_thetaTerm_mul_eq_zero`: for every datum that is a vacuum
   above `A`, the integral of `Y` against the term of `ξ` over `Stab(ξ)(E) \ G(s′)` is zero.
 * `TauCeti.IsotropicSplitting.exists_ne_zero_thetaTerm_adelicLevi_translatedVacuum`: the terms of
@@ -95,6 +97,29 @@ theorem movedFrame_def (T : FramedHermitianSpace E s') (ξ : Matrix n' p E)
           (((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) *
             (m.2 : Matrix p p _)) :=
   (rfl)
+
+/-- The moved frame `h⁻¹ x_T⁻¹ ξ m` depends continuously on `h`. -/
+theorem continuous_movedFrame (T : FramedHermitianSpace E s') (ξ : Matrix n' p E)
+    (m : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) :
+    Continuous (T.movedFrame ξ m) := by
+  -- `h ↦ (h⁻¹)_∞` and `h ↦ (h⁻¹)_f` are the components of the closed embedding after inversion
+  have hc := (adelicUnitaryGroup.isClosedEmbedding_toMatrixProd (E := E) s').continuous.comp
+    continuous_inv
+  have h₁ : Continuous fun h : adelicUnitaryGroup E s' ↦
+      (((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).1⁻¹ : GL n' (InfiniteAdeleRing E)) :
+        Matrix n' n' (InfiniteAdeleRing E)) :=
+    hc.fst.congr fun h ↦ by
+      rw [Function.comp_apply, adelicUnitaryGroup.toMatrixProd_apply, InvMemClass.coe_inv,
+        Prod.fst_inv]
+  have h₂ : Continuous fun h : adelicUnitaryGroup E s' ↦
+      (((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2⁻¹ : GL n' 𝔸ᶠ[E]) :
+        Matrix n' n' 𝔸ᶠ[E]) :=
+    hc.snd.congr fun h ↦ by
+      rw [Function.comp_apply, adelicUnitaryGroup.toMatrixProd_apply, InvMemClass.coe_inv,
+        Prod.snd_inv]
+  simp only [funext (T.movedFrame_def ξ m)]
+  exact ((h₁.matrix_mul continuous_const).matrix_mul continuous_const).prodMk
+    ((h₂.matrix_mul continuous_const).matrix_mul continuous_const)
 
 end FramedHermitianSpace
 

@@ -46,7 +46,8 @@ the fibres, `ζ` is the local orientation of the total space and the pairing `�
 of pairings of local orientations on the two factors. That computation, which identifies `i^![X]_ℤ`
 with `[B]_ℤ` and so fixes the sign in the self-intersection formula
 `f_*[B]_ℤ · f_*[B]_ℤ = ⟨e(u), i^![X]_ℤ⟩`
-(`TauCeti.intersectionPairing_map_intFundamentalClass_self`), is not made here.
+(`TauCeti.intersectionPairing_map_intFundamentalClass_self`), is made, for bundles of rank two, in
+a frame of the bundle in `TauCeti.Topology.VectorBundle.Thom.Tube.Frame`.
 
 **Thom classes with coefficients `ULift ℤ`.** The Thom class of an orientation of the fibres
 (`TauCeti.VectorBundleOrientation.thomClass`) and the local orientations of `B` and `X` have
@@ -120,7 +121,7 @@ theorem singularKronecker_singularRelativeCupPullback_eq_tubeShriek [T1Space B] 
     (TopPair.ofSubset (X := TopCat.of (TotalSpace F E)) {zeroSection F E b}ᶜ).singularKronecker
         (R := ModuleCat.of K K) (M := M) K m
         (TopCat.singularRelativeCupPullback K (λ_ (𝟙_ (ModuleCat.{w} K))).inv (ρ_ M).hom
-          (thomPairProj F E) (𝟙 _) isOpen_compl_singleton (isOpen_zeroSectionCompl F E)
+          (thomPairProj F E) (𝟙 _) isOpen_compl_singleton (isOpen_zeroSectionCompl ℝ F E)
           (compl_singleton_zeroSection_subset_preimage_union F E b) p n m (by omega) ℓ u) ζ =
       ((-1 : ℤ) ^ (n * p)) • (TopPair.ofSubset (X := TopCat.of B) {b}ᶜ).singularKronecker K p ℓ
         ((TopPair.ofSubset (X := TopCat.of B) {b}ᶜ).singularHomologyπ (ModuleCat.of K K) p
@@ -211,7 +212,7 @@ theorem tubeShriek_intFundamentalClass_eq_of_singularKronecker_singularRelativeC
         (M := 𝟙_ (ModuleCat.{0} ℤ)) ℤ m
         (TopCat.singularRelativeCupPullback ℤ (λ_ (𝟙_ (ModuleCat.{0} ℤ))).inv
           (ρ_ (𝟙_ (ModuleCat.{0} ℤ))).hom (thomPairProj F E) (𝟙 _) isOpen_compl_singleton
-          (isOpen_zeroSectionCompl F E) (compl_singleton_zeroSection_subset_preimage_union F E b)
+          (isOpen_zeroSectionCompl ℝ F E) (compl_singleton_zeroSection_subset_preimage_union F E b)
           p n m
           (by omega) ℓ u) ζ = (-1 : ℤ) ^ (n * p)) :
     tubeShriek F E (𝟙_ (ModuleCat.{0} ℤ)) hΦ hΦf hf n p m h u (oX.intFundamentalClass hm) =
@@ -269,7 +270,7 @@ theorem tubeShriek_uliftIntCoeffMap_intFundamentalClass_eq_of_singularKronecker
         {zeroSection F E b}ᶜ).singularKronecker ℤ m
         (TopCat.singularRelativeCupPullback ℤ (ModuleCat.uliftTensorSelfIso ℤ).inv
           (ModuleCat.uliftTensorSelfIso ℤ).hom (thomPairProj F E) (𝟙 _) isOpen_compl_singleton
-          (isOpen_zeroSectionCompl F E) (compl_singleton_zeroSection_subset_preimage_union F E b)
+          (isOpen_zeroSectionCompl ℝ F E) (compl_singleton_zeroSection_subset_preimage_union F E b)
           p n m (by omega) ℓ u) ζ).down = (-1) ^ (n * p)) :
     tubeShriek F E (𝟙_ (ModuleCat.{0} ℤ)) hΦ hΦf hf n p m h
         (eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦ letI := L;

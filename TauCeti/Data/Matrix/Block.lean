@@ -97,19 +97,30 @@ them.
 * `Matrix.toBlocks₁₁_mul`, `Matrix.toBlocks₁₂_mul`, `Matrix.toBlocks₂₁_mul`,
   `Matrix.toBlocks₂₂_mul`: the four blocks of a product of block matrices.
 * `Matrix.mulVec_comp_inl`, `Matrix.mulVec_comp_inr`: the two blocks of a matrix-vector product.
+* `Matrix.sumElim_dotProduct_fromBlocks_zero₁₂_zero₂₁_mulVec`: the pairing of concatenated vectors
+  through `fromBlocks A 0 0 D` is the sum of the pairings through `A` and `D`.
+* `Matrix.fromBlocks_zero₁₂_zero₂₁_mulVec_eq_zero_iff`: the solutions of
+  `fromBlocks A 0 0 D *ᵥ v = 0` are the concatenated solutions for `A` and `D`.
 * `Matrix.dotProduct_blockDiagonal'_mulVec`: the pairing through a block-diagonal matrix is the sum
   of the pairings through its blocks.
+* `Matrix.blockDiagonal'_mulVec_apply`, `Matrix.blockDiagonal'_mulVec_eq_zero_iff`: a
+  block-diagonal matrix acts on each block separately.
 * `Matrix.toBlocks₁₁_mulVec_comp_inl`, `Matrix.vecMul_toBlocks₁₁_comp_inl`: on vectors vanishing
   on the second summand, a matrix acts on the first summand through its upper-left block.
+* `Matrix.mul_fromBlocks_one_zero_mul_mulVec`: the action of `A diag(1, 0) B` on a vector.
 * `Matrix.toBlocks₁₁_add`, `Matrix.toBlocks₁₁_sub`, `Matrix.toBlocks₁₁_smul` and their analogues
   for the other three blocks: taking a block is linear.
 * `Matrix.toBlocks₁₁_one`, `Matrix.toBlocks₁₁_map` and their companions: the blocks of the
   identity matrix and of an entrywise image.
 * `Matrix.sum_fromBlocks`: a sum over all block matrices is the iterated sum over the four blocks.
-* `Matrix.fromBlocks_zero₂₁_pow`: the power formula for an upper two-block matrix.
+* `Matrix.fromBlocks_zero₂₁_pow`: the power formula for an upper two-block matrix, and
+  `Matrix.fromBlocks_zero₂₁_pow_add_eq_zero`: nilpotent diagonal blocks make it nilpotent.
 * `Matrix.isLeft_eq_iff_even_of_fromBlocks_zero₁₁_zero₂₂_ne_zero`: a walk whose steps all have
   nonzero weight in `fromBlocks 0 B C 0` is in the block of its starting point exactly at even
   times.
+* `Matrix.fromBlocksNonUnitalStarAlgHom`: the block-diagonal embedding
+  `(x, y) ↦ fromBlocks x 0 0 y` as a non-unital `⋆`-algebra homomorphism, which is injective
+  (`Matrix.fromBlocksNonUnitalStarAlgHom_injective`).
 * `Matrix.fromBlocks₁₁NonUnitalStarAlgHom`: the corner embedding `y ↦ fromBlocks y 0 0 0` as a
   non-unital `⋆`-algebra homomorphism.
 * `AlgHom.fromBlocks ρ₁ ρ₂`: the block-diagonal representation `x ↦ diag(ρ₁ x, ρ₂ x)` of two
@@ -130,6 +141,8 @@ them.
 * `Matrix.toCols₁_one`, `Matrix.toCols₂_one`: the blocks of columns of the identity matrix.
 * `Matrix.toCols₁_mul_fromBlocks`, `Matrix.toCols₂_mul_fromBlocks`: the blocks of columns of a
   product with a block matrix on the right.
+* `Matrix.toRows₁_fromBlocks_mul`, `Matrix.toRows₂_fromBlocks_mul`: the blocks of rows of a
+  product with a block matrix on the left.
 * `Matrix.toRows₁_conjTranspose`, `Matrix.toRows₂_conjTranspose`: the blocks of rows of a conjugate
   transpose are the conjugate transposes of the blocks of columns.
 * `Matrix.toCols₁_toRows₂`, `Matrix.toRows₂_toCols₁` and their six companions: a block of rows
@@ -326,6 +339,32 @@ public theorem vecMul_toBlocks₁₁_comp_inl [Fintype m] [Fintype n] (M : Matri
   funext j
   simp [vecMul, dotProduct, Fintype.sum_sum_type, hw', toBlocks₁₁]
 
+/-- The pairing of two concatenated vectors through a block-diagonal matrix is the sum of the
+pairings of their parts through the two diagonal blocks. -/
+public theorem sumElim_dotProduct_fromBlocks_zero₁₂_zero₂₁_mulVec [Fintype m] [Fintype n]
+    [Fintype l] [Fintype o] (A : Matrix m l α) (D : Matrix n o α) (u : m → α) (v : n → α)
+    (x : l → α) (y : o → α) :
+    Sum.elim u v ⬝ᵥ fromBlocks A 0 0 D *ᵥ Sum.elim x y = u ⬝ᵥ A *ᵥ x + v ⬝ᵥ D *ᵥ y := by
+  simp [fromBlocks_mulVec]
+
+/-- `fromBlocks A 0 0 D *ᵥ v` vanishes exactly when `A` kills the first part of `v` and `D` kills
+the second. -/
+public theorem fromBlocks_zero₁₂_zero₂₁_mulVec_eq_zero_iff [Fintype l] [Fintype o]
+    (A : Matrix m l α) (D : Matrix n o α) (v : l ⊕ o → α) :
+    fromBlocks A 0 0 D *ᵥ v = 0 ↔ A *ᵥ (v ∘ Sum.inl) = 0 ∧ D *ᵥ (v ∘ Sum.inr) = 0 := by
+  rw [fromBlocks_mulVec, ← Sum.elim_zero_zero, Sum.elim_eq_iff]
+  simp
+
+/-- The product `A diag(1, 0) B` applied to `w` keeps the first block of `B w`, discards the second
+and applies `A`. For `B = A⁻¹` this is the projection onto the image of the first block of columns
+of `A`. -/
+public theorem mul_fromBlocks_one_zero_mul_mulVec {R k l m n : Type*} [Semiring R] [Fintype l]
+    [Fintype m] [Fintype n] [DecidableEq n] (A : Matrix k (n ⊕ m) R) (B : Matrix (n ⊕ m) l R)
+    (w : l → R) :
+    (A * fromBlocks 1 0 0 0 * B) *ᵥ w = A *ᵥ Sum.elim ((B *ᵥ w) ∘ Sum.inl) 0 := by
+  rw [← mulVec_mulVec, ← mulVec_mulVec, fromBlocks_mulVec]
+  simp
+
 end ToBlocksMulVec
 
 /-- Taking a submatrix of `blockDiagonal' M` along `Sigma.map` in both coordinates, with the same
@@ -356,6 +395,24 @@ public theorem dotProduct_blockDiagonal'_mulVec (M : ∀ k, Matrix (m k) (n k) �
   refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.sum_eq_single k (fun l _ hl ↦ by simp [Ne.symm hl]) (by simp)]
   simp
+
+omit [∀ k, Fintype (m k)] in
+/-- The entry `⟨k, i⟩` of `blockDiagonal' M *ᵥ v` is the entry `i` of `M k` applied to the
+restriction of `v` to block `k`. -/
+@[simp]
+public theorem blockDiagonal'_mulVec_apply (M : ∀ k, Matrix (m k) (n k) α) (v : (Σ k, n k) → α)
+    (k : o) (i : m k) : (blockDiagonal' M *ᵥ v) ⟨k, i⟩ = (M k *ᵥ fun j ↦ v ⟨k, j⟩) i := by
+  simp only [mulVec, dotProduct, Fintype.sum_sigma, blockDiagonal'_apply']
+  rw [Finset.sum_eq_single k (fun l _ hl ↦ by simp [Ne.symm hl]) (by simp)]
+  simp
+
+omit [∀ k, Fintype (m k)] in
+/-- `blockDiagonal' M *ᵥ v` vanishes exactly when each block `M k` kills the restriction of `v` to
+block `k`. -/
+public theorem blockDiagonal'_mulVec_eq_zero_iff (M : ∀ k, Matrix (m k) (n k) α)
+    (v : (Σ k, n k) → α) :
+    blockDiagonal' M *ᵥ v = 0 ↔ ∀ k, (M k *ᵥ fun j ↦ v ⟨k, j⟩) = 0 := by
+  simp only [funext_iff, Sigma.forall, blockDiagonal'_mulVec_apply, Pi.zero_apply]
 
 end BlockDiagonal'MulVec
 
@@ -522,6 +579,15 @@ public theorem fromBlocks_zero₂₁_pow {R m n : Type*} [Semiring R]
       omega
     rw [Matrix.mul_assoc, ← pow_succ, hidx]
 
+/-- An upper two-block matrix with nilpotent diagonal blocks is nilpotent: if `A ^ k = 0` and
+`D ^ l = 0`, its power of exponent `k + l` vanishes, whatever its off-diagonal block. -/
+public theorem fromBlocks_zero₂₁_pow_add_eq_zero {R m n : Type*} [Semiring R]
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n] {A : Matrix m m R} {D : Matrix n n R}
+    {k l : ℕ} (hA : A ^ k = 0) (hD : D ^ l = 0) (B : Matrix m n R) :
+    fromBlocks A B 0 D ^ (k + l) = 0 := by
+  rw [pow_add, fromBlocks_zero₂₁_pow, fromBlocks_zero₂₁_pow, hA, hD, fromBlocks_multiply]
+  simp
+
 /-- **Walks of nonzero weight in a block matrix with zero diagonal blocks alternate.** If every
 step of `w` has nonzero weight in `fromBlocks 0 B C 0`, then each step switches between the blocks
 `m` and `n`, so `w t` is in the block of `w 0` exactly when `t` is even. -/
@@ -611,24 +677,45 @@ public theorem fromBlocksRingHom_apply {m n R : Type*} [Fintype m] [DecidableEq 
     fromBlocksRingHom m n R p = fromBlocks p.1 0 0 p.2 :=
   (rfl)
 
+/-- The block-diagonal embedding `(x, y) ↦ fromBlocks x 0 0 y` of `Matrix l l α × Matrix m m α` into
+`Matrix (l ⊕ m) (l ⊕ m) α`, as a non-unital `⋆`-algebra homomorphism. -/
+public def fromBlocksNonUnitalStarAlgHom (R α l m : Type*) [Fintype l] [Fintype m]
+    [Monoid R] [NonUnitalNonAssocSemiring α] [DistribMulAction R α] [StarAddMonoid α] :
+    Matrix l l α × Matrix m m α →⋆ₙₐ[R] Matrix (l ⊕ m) (l ⊕ m) α where
+  toFun p := fromBlocks p.1 0 0 p.2
+  map_smul' c p := by simp [fromBlocks_smul]
+  map_zero' := by simp
+  map_add' p q := by simp [fromBlocks_add]
+  map_mul' p q := by simp [fromBlocks_multiply]
+  map_star' p := by simp [star_eq_conjTranspose, fromBlocks_conjTranspose]
+
+/-- Applying `Matrix.fromBlocksNonUnitalStarAlgHom` forms the block-diagonal matrix. -/
+@[simp]
+public theorem fromBlocksNonUnitalStarAlgHom_apply {R α l m : Type*} [Fintype l] [Fintype m]
+    [Monoid R] [NonUnitalNonAssocSemiring α] [DistribMulAction R α] [StarAddMonoid α]
+    (p : Matrix l l α × Matrix m m α) :
+    fromBlocksNonUnitalStarAlgHom R α l m p = fromBlocks p.1 0 0 p.2 :=
+  (rfl)
+
+/-- The block-diagonal embedding is injective. -/
+public theorem fromBlocksNonUnitalStarAlgHom_injective (R α l m : Type*) [Fintype l] [Fintype m]
+    [Monoid R] [NonUnitalNonAssocSemiring α] [DistribMulAction R α] [StarAddMonoid α] :
+    Function.Injective (fromBlocksNonUnitalStarAlgHom R α l m) := fun p q h ↦
+  fromBlocks₁₁₂₂_injective 0 0 (by simpa only [fromBlocksNonUnitalStarAlgHom_apply] using h)
+
 /-- The corner embedding `y ↦ fromBlocks y 0 0 0` of `Matrix l l α` into
 `Matrix (l ⊕ m) (l ⊕ m) α`, as a non-unital `⋆`-algebra homomorphism. -/
 public def fromBlocks₁₁NonUnitalStarAlgHom (R α l m : Type*) [Fintype l] [Fintype m]
     [Monoid R] [NonUnitalNonAssocSemiring α] [DistribMulAction R α] [StarAddMonoid α] :
-    Matrix l l α →⋆ₙₐ[R] Matrix (l ⊕ m) (l ⊕ m) α where
-  toFun y := fromBlocks y 0 0 0
-  map_smul' c y := by simp [fromBlocks_smul]
-  map_zero' := by simp
-  map_add' y z := by simp [fromBlocks_add]
-  map_mul' y z := by simp [fromBlocks_multiply]
-  map_star' y := by simp [star_eq_conjTranspose, fromBlocks_conjTranspose]
+    Matrix l l α →⋆ₙₐ[R] Matrix (l ⊕ m) (l ⊕ m) α :=
+  (fromBlocksNonUnitalStarAlgHom R α l m).comp (NonUnitalStarAlgHom.inl R _ _)
 
 /-- The corner embedding places a matrix in the top-left block. -/
 @[simp]
 public theorem fromBlocks₁₁NonUnitalStarAlgHom_apply {R α l m : Type*} [Fintype l] [Fintype m]
     [Monoid R] [NonUnitalNonAssocSemiring α] [DistribMulAction R α] [StarAddMonoid α]
-    (y : Matrix l l α) : fromBlocks₁₁NonUnitalStarAlgHom R α l m y = fromBlocks y 0 0 0 :=
-  (rfl)
+    (y : Matrix l l α) : fromBlocks₁₁NonUnitalStarAlgHom R α l m y = fromBlocks y 0 0 0 := by
+  simp [fromBlocks₁₁NonUnitalStarAlgHom]
 
 end Matrix
 
@@ -881,6 +968,22 @@ public theorem toCols₂_mul_fromBlocks (X : Matrix o (m ⊕ n) R) (A : Matrix m
     (X * fromBlocks A B C D).toCols₂ = X.toCols₁ * B + X.toCols₂ * D := by
   ext i j
   simp [Matrix.mul_apply, toCols₁, toCols₂]
+
+/-- The first rows of `fromBlocks A B C D * X` are `A * X₁ + B * X₂`, where `X₁` and `X₂` are the
+first and last rows of `X`. -/
+public theorem toRows₁_fromBlocks_mul (A : Matrix l m R) (B : Matrix l n R) (C : Matrix p m R)
+    (D : Matrix p n R) (X : Matrix (m ⊕ n) o R) :
+    (fromBlocks A B C D * X).toRows₁ = A * X.toRows₁ + B * X.toRows₂ := by
+  ext i j
+  simp [Matrix.mul_apply, toRows₁, toRows₂]
+
+/-- The last rows of `fromBlocks A B C D * X` are `C * X₁ + D * X₂`, where `X₁` and `X₂` are the
+first and last rows of `X`. -/
+public theorem toRows₂_fromBlocks_mul (A : Matrix l m R) (B : Matrix l n R) (C : Matrix p m R)
+    (D : Matrix p n R) (X : Matrix (m ⊕ n) o R) :
+    (fromBlocks A B C D * X).toRows₂ = C * X.toRows₁ + D * X.toRows₂ := by
+  ext i j
+  simp [Matrix.mul_apply, toRows₁, toRows₂]
 
 end ColsMulFromBlocks
 

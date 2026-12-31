@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.RingTheory.Valuation.ResidueAction
 
 /-!
 # Maps raising residues to the `q`-th power
@@ -15,10 +16,11 @@ Let `v` be a valuation on a field `L` and `q` a natural number. A map `τ : L �
 `v (τ x - x ^ q) < 1` for every `x` in the valuation ring acts on the residue field of `v` as the
 `q`-power map: it preserves the valuation ring, and the residue of `τ x` is the `q`-th power of
 the residue of `x`. When `τ` is a ring endomorphism and `q ≠ 0`, it also keeps elements outside
-the valuation ring outside it, since it sends `x⁻¹` into the maximal ideal. A Frobenius element
-of a Galois group at a place with finite residue field is the standard example. The same
-congruence, for a valuation on any commutative ring without zero divisors, forces a ring
-endomorphism to act as `ζ ↦ ζ ^ q` on `m`-th roots of unity whenever `v m = 1`.
+the valuation ring outside it, since it sends `x⁻¹` into the maximal ideal
+(`Valuation.one_lt_map_of_forall_lt_one`). A Frobenius element of a Galois group at a place with
+finite residue field is the standard example. The same congruence,
+for a valuation on any commutative ring without zero divisors, forces a ring endomorphism to act
+as `ζ ↦ ζ ^ q` on `m`-th roots of unity whenever `v m = 1`.
 
 ## Main results
 
@@ -68,16 +70,11 @@ implies `1 < v (τ x)`, since `τ` sends `x⁻¹` into the maximal ideal. -/
 theorem one_lt_map_of_one_lt {R : Type*} [FunLike R L L] [RingHomClass R L L] (hq : q ≠ 0)
     {τ : R} (hτ : ∀ x, v x ≤ 1 → v (τ x - x ^ q) < 1) {x : L} (hx : 1 < v x) :
     1 < v (τ x) := by
-  have hinv : v x⁻¹ < 1 := by
-    rw [map_inv₀]
-    exact inv_lt_one_of_one_lt₀ hx
-  have h' : v (τ x⁻¹) < 1 := by
-    rw [← sub_add_cancel (τ x⁻¹) (x⁻¹ ^ q)]
-    refine v.map_add_lt (hτ _ hinv.le) ?_
-    rw [map_pow]
-    exact pow_lt_one₀ zero_le hinv hq
-  have hx0 : τ x ≠ 0 := (map_ne_zero τ).mpr (v.ne_zero_iff.mp (zero_lt_one.trans hx).ne')
-  rwa [map_inv₀, map_inv₀, inv_lt_one₀ (v.pos_iff.mpr hx0)] at h'
+  refine v.one_lt_map_of_forall_lt_one (fun z hz ↦ ?_) hx
+  rw [← sub_add_cancel (τ z) (z ^ q)]
+  refine v.map_add_lt (hτ _ hz.le) ?_
+  rw [map_pow]
+  exact pow_lt_one₀ zero_le hz hq
 
 /-- If a ring endomorphism `σ` of a commutative ring without zero divisors satisfies the Frobenius
 congruence `v (σ x - x ^ q) < 1` for all `x` with `v x ≤ 1` and `v m = 1`, then `σ ζ = ζ ^ q` for
