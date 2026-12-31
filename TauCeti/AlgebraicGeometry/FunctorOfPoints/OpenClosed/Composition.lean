@@ -11,6 +11,7 @@ import Mathlib.RingTheory.Localization.Ideal
 import TauCeti.CategoryTheory.Subfunctor.Comp
 import TauCeti.CategoryTheory.Subfunctor.Image
 import TauCeti.CategoryTheory.Subfunctor.Pullback
+import TauCeti.CategoryTheory.Subfunctor.Ulift
 import TauCeti.RingTheory.Localization.Away.Gluing
 
 /-!
@@ -287,10 +288,10 @@ theorem IsClosedImmersion.of_comp {q : F'' ⟶ F'} {p : F' ⟶ F} [Mono p]
 theorem IsClosedImmersion.whiskerRight_uliftFunctor {p : F' ⟶ F} (hp : IsClosedImmersion p) :
     IsClosedImmersion (Functor.whiskerRight p uliftFunctor.{w'}) where
   injective X := ULift.map_injective.2 (hp.injective X)
-  isClosedSubfunctor_range := (isClosedSubfunctor_iff _).2 fun A x ↦ by
-    obtain ⟨I, hI⟩ := (isClosedSubfunctor_iff _).1 hp.isClosedSubfunctor_range A x.down
-    exact ⟨I, fun B φ ↦ .trans ⟨fun ⟨y, hy⟩ ↦ ⟨y.down, congrArg ULift.down hy⟩,
-      fun ⟨y, hy⟩ ↦ ⟨⟨y⟩, congrArg ULift.up hy⟩⟩ (hI B φ)⟩
+  isClosedSubfunctor_range := by
+    rw [← Subfunctor.ulift_range]
+    exact (isClosedSubfunctor_iff _).2 fun A x ↦
+      (isClosedSubfunctor_iff _).1 hp.isClosedSubfunctor_range A x.down
 
 /-- A presheaf with a closed immersion into the lift of `F` to a larger universe is itself, up to
 isomorphism, the lift of a closed subfunctor of `F`. -/
@@ -305,12 +306,8 @@ theorem IsClosedImmersion.exists_iso_comp_uliftFunctor
       map f _ hx := (Subfunctor.range p).map f hx }
   have hS : IsClosedSubfunctor S := (isClosedSubfunctor_iff S).2 fun A x ↦
     (isClosedSubfunctor_iff _).1 hp.isClosedSubfunctor_range A (ULift.up x)
-  have := (hS.isClosedImmersion_ι.whiskerRight_uliftFunctor.{u, w, w'}).mono
-  have hr : Subfunctor.range (Functor.whiskerRight S.ι uliftFunctor.{w'}) =
-      Subfunctor.range p := by
-    ext A x
-    exact ⟨fun ⟨y, hy⟩ ↦ hy ▸ y.down.property, fun hx ↦ ⟨⟨⟨x.down, hx⟩⟩, rfl⟩⟩
-  refine ⟨S, hS, Subfunctor.isoOfRangeEq p rfl ≪≫ (Subfunctor.isoOfRangeEq _ hr).symm, ?_⟩
-  simp
+  have h : Subfunctor.range p = S.ulift :=
+    Subfunctor.ext (funext fun A ↦ Set.ext fun x ↦ (S.mem_ulift_obj_iff x).symm)
+  exact ⟨S, hS, Subfunctor.isoOfRangeEq p h ≪≫ S.uliftToFunctorIso, by simp⟩
 
 end TauCeti.FunctorOfPoints
