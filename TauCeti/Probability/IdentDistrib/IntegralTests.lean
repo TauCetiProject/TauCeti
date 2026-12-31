@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.IdentDistrib.Conditional
 import TauCeti.MeasureTheory.MeasurableSpace.Preimage
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # Global integral tests for equality of conditional laws
