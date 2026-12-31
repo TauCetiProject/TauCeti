@@ -20,9 +20,9 @@ import TauCeti.RingTheory.FormalGroup.TopNilpotentPoint.Norm
 /-!
 # The logarithm `∑ x ^ qⁿ / πⁿ` on the points of a formal module
 
-Let `q > 1` be a natural number and let `B` be a complete normed commutative `O`-algebra in which
-`π` becomes a unit `ϖ`. The series `ℓ(b) = ∑ₙ ϖ⁻ⁿ b ^ qⁿ` (`Units.ramifiedHondaLog`) converges for
-`‖b‖ < 1`.
+Let `q > 1` be a natural number and let `B` be a complete normed `O`-algebra, not necessarily
+commutative, in which `π` becomes a unit `ϖ`. The series `ℓ(b) = ∑ₙ ϖ⁻ⁿ b ^ qⁿ`
+(`Units.ramifiedHondaLog`) converges for `‖b‖ < 1`.
 
 Suppose that `B` is ultrametric and that `ϖ` scales the norm by a constant `c < 1`. Let `ρ` be a
 formal `O`-module such that the series `[π]` satisfies `ℓ([π](X)) = π ℓ(X)`
@@ -86,15 +86,19 @@ theorem ramifiedHondaLog_zero (hq : q ≠ 0) : ϖ.ramifiedHondaLog q 0 = 0 := by
 /-- **The recursion for the logarithm**, `ℓ(b) = b + ϖ⁻¹ ℓ(b ^ q)`, if the series `ℓ(b ^ q)`
 converges. In a complete normed ring this holds for `q > 1` and `‖b‖ < 1`
 (`Units.ramifiedHondaLog_eq_add`). -/
-theorem ramifiedHondaLog_eq_add_of_summable [T2Space B] [IsTopologicalSemiring B]
+theorem ramifiedHondaLog_eq_add_of_summable [T2Space B] [ContinuousAdd B]
+    [SeparatelyContinuousMul B]
     (h : Summable fun n : ℕ ↦ ((ϖ⁻¹ ^ n : Bˣ) : B) * (b ^ q) ^ q ^ n) :
     ϖ.ramifiedHondaLog q b = b + ((ϖ⁻¹ : Bˣ) : B) * ϖ.ramifiedHondaLog q (b ^ q) := by
   have hterm (n : ℕ) : ((ϖ⁻¹ ^ (n + 1) : Bˣ) : B) * b ^ q ^ (n + 1) =
       ((ϖ⁻¹ : Bˣ) : B) * (((ϖ⁻¹ ^ n : Bˣ) : B) * (b ^ q) ^ q ^ n) := by
     rw [pow_succ' ϖ⁻¹, Units.val_mul, mul_assoc, ← pow_mul, ← pow_succ']
+  -- Multiplication by `ϖ⁻¹` is continuous, although multiplication need not be jointly continuous.
+  have hs := h.hasSum.map (AddMonoidHom.mulLeft ((ϖ⁻¹ : Bˣ) : B)) (continuous_const_mul _)
+  simp only [Function.comp_def, AddMonoidHom.coe_mulLeft] at hs
   simp only [ramifiedHondaLog_def]
-  rw [tsum_eq_zero_add' (by simpa only [hterm] using h.mul_left _)]
-  simp only [hterm, h.tsum_mul_left, pow_zero, Units.val_one, one_mul, pow_one]
+  rw [tsum_eq_zero_add' (by simpa only [hterm] using hs.summable)]
+  simp only [hterm, hs.tsum_eq, pow_zero, Units.val_one, one_mul, pow_one]
 
 end Topological
 
@@ -118,20 +122,18 @@ theorem ramifiedHondaLog_eq_add [CompleteSpace B] (hq : 1 < q) (hb : ‖b‖ < 1
   ramifiedHondaLog_eq_add_of_summable <| summable_ramifiedHondaLog ϖ hq <|
     (norm_pow_le' b (by omega)).trans_lt (pow_lt_one₀ (norm_nonneg b) hb (by omega))
 
-section Scaling
-
-variable (hc : c ∈ Set.Ioo 0 1) (hϖ : ∀ b : B, ‖(ϖ : B) * b‖ = c * ‖b‖)
-  [IsUltrametricDist B] [CompleteSpace B]
-include hc hϖ
-
-/-- The logarithm is the identity to first order: `‖ℓ(b) - b‖ ≤ c⁻¹ ‖b‖²` for `‖b‖ ≤ c`. -/
-theorem norm_ramifiedHondaLog_sub_le (hq : 1 < q) (hb : ‖b‖ ≤ c) :
+/-- The logarithm is the identity to first order: `‖ℓ(b) - b‖ ≤ c⁻¹ ‖b‖²` for `‖b‖ ≤ c`, if left
+multiplication by `ϖ` multiplies all norms by at least `c`, with `c < 1`. -/
+theorem norm_ramifiedHondaLog_sub_le [IsUltrametricDist B] [CompleteSpace B] (hc : c < 1)
+    (hϖ : ∀ b : B, c * ‖b‖ ≤ ‖(ϖ : B) * b‖) (hq : 1 < q) (hb : ‖b‖ ≤ c) :
     ‖ϖ.ramifiedHondaLog q b - b‖ ≤ c⁻¹ * ‖b‖ ^ 2 := by
-  have hc₀ := hc.1
-  rw [ramifiedHondaLog_def, (summable_ramifiedHondaLog ϖ hq (hb.trans_lt hc.2)).tsum_eq_zero_add]
+  rcases ((norm_nonneg b).trans hb).eq_or_lt with rfl | hc₀
+  · obtain rfl := norm_le_zero_iff.1 hb
+    simp [show q ≠ 0 by omega]
+  rw [ramifiedHondaLog_def, (summable_ramifiedHondaLog ϖ hq (hb.trans_lt hc)).tsum_eq_zero_add]
   simp only [pow_zero, Units.val_one, one_mul, pow_one, add_sub_cancel_left]
   refine norm_tsum_le_of_forall_le_of_nonneg (by positivity) fun n ↦ ?_
-  rw [NormedRing.norm_units_inv_pow_mul_of_norm_mul hϖ]
+  refine (NormedRing.norm_units_inv_pow_mul_le hc₀ hϖ _ _).trans ?_
   obtain ⟨m, hm⟩ : ∃ m, q ^ (n + 1) = n + 2 + m :=
     Nat.exists_eq_add_of_le (Nat.lt_pow_self (n := n + 1) hq)
   calc c⁻¹ ^ (n + 1) * ‖b ^ q ^ (n + 1)‖
@@ -141,17 +143,27 @@ theorem norm_ramifiedHondaLog_sub_le (hq : 1 < q) (hb : ‖b‖ ≤ c) :
     _ = c⁻¹ ^ (n + 1) * (‖b‖ ^ n * ‖b‖ ^ m) * ‖b‖ ^ 2 := by rw [hm]; ring
     _ ≤ c⁻¹ ^ (n + 1) * (c ^ n * 1) * ‖b‖ ^ 2 := by
         gcongr
-        exact pow_le_one₀ (norm_nonneg b) (hb.trans hc.2.le)
+        exact pow_le_one₀ (norm_nonneg b) (hb.trans hc.le)
     _ = c⁻¹ * ‖b‖ ^ 2 := by rw [inv_pow]; field_simp; ring
 
-/-- The logarithm maps the ball of radius `c` to itself. -/
-theorem norm_ramifiedHondaLog_le (hq : 1 < q) (hb : ‖b‖ ≤ c) : ‖ϖ.ramifiedHondaLog q b‖ ≤ c := by
-  have hc₀ := hc.1
-  refine norm_le_of_norm_sub_le hb ((norm_ramifiedHondaLog_sub_le hc hϖ hq hb).trans ?_)
-  rw [inv_mul_le_iff₀ hc₀, ← pow_two]
-  gcongr
-
-end Scaling
+/-- The logarithm maps the ball of radius `c` to itself, if left multiplication by `ϖ` multiplies
+all norms by at least `c`, with `c ≤ 1`. -/
+theorem norm_ramifiedHondaLog_le {B : Type*} [SeminormedRing B] [IsUltrametricDist B] {ϖ : Bˣ}
+    {b : B} (hc : c ≤ 1) (hϖ : ∀ b : B, c * ‖b‖ ≤ ‖(ϖ : B) * b‖) (hq : 1 < q)
+    (hb : ‖b‖ ≤ c) : ‖ϖ.ramifiedHondaLog q b‖ ≤ c := by
+  rw [ramifiedHondaLog_def]
+  refine norm_tsum_le_of_forall_le_of_nonneg ((norm_nonneg b).trans hb) fun n ↦ ?_
+  have hbn : ‖b ^ q ^ n‖ ≤ c ^ q ^ n :=
+    (norm_pow_le' b (pow_pos (by omega) n)).trans (pow_le_pow_left₀ (norm_nonneg b) hb _)
+  rcases ((norm_nonneg b).trans hb).eq_or_lt with rfl | hc₀
+  · rw [zero_pow (pow_ne_zero n (by omega))] at hbn
+    exact (norm_mul_le _ _).trans (mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _) hbn)
+  calc ‖((ϖ⁻¹ ^ n : Bˣ) : B) * b ^ q ^ n‖
+      ≤ c⁻¹ ^ n * ‖b ^ q ^ n‖ := NormedRing.norm_units_inv_pow_mul_le hc₀ hϖ n _
+    _ ≤ c⁻¹ ^ n * c ^ (n + 1) := by
+        gcongr
+        exact hbn.trans (pow_le_pow_of_le_one hc₀.le hc (Nat.lt_pow_self hq))
+    _ = c := by rw [pow_succ, ← mul_assoc, ← mul_pow, inv_mul_cancel₀ hc₀.ne', one_pow, one_mul]
 
 end Units
 
@@ -159,7 +171,7 @@ namespace TauCeti
 
 open FormalGroup Units
 
-variable {B : Type*} [NormedCommRing B] {ϖ : Bˣ} {q : ℕ} {c : ℝ}
+variable {B : Type*} [NormedRing B] {ϖ : Bˣ} {q : ℕ} {c : ℝ}
   {O : Type*} [CommRing O] [Algebra O B] {π : O}
   {S : Type*} [CommRing S] [Algebra O S] [UniformSpace S] [IsUniformAddGroup S]
   [CompleteSpace S] [T2Space S] [IsTopologicalRing S] [IsLinearTopology S S]
@@ -210,7 +222,10 @@ theorem HasRamifiedHondaLog.ramifiedHondaLog_toTopNilpotentPointHom [CompleteSpa
     (a := fun N ↦ ‖((ϖ⁻¹ : Bˣ) : B)‖ ^ N * ‖ι x.val‖ ^ q ^ N) (fun N ↦ ?_)
     (tendsto_pow_mul_pow_pow_atTop_nhds_zero _ (by rwa [abs_norm]) hq)
   obtain ⟨e, he⟩ := exists_sum_sub_mul_sum_eq hπ f hf x N
-  rw [he, val_pow_eq_pow_val, mul_comm, mul_comm (_ ^ N)]
+  -- The image `ϖ` of `π` is central.
+  have hcomm (b : B) : Commute (((ϖ⁻¹ : Bˣ) : B) ^ N) b :=
+    (Commute.units_inv_left (hπ ▸ Algebra.commutes π b)).pow_left N
+  rw [he, val_pow_eq_pow_val, (hcomm _).eq, mul_comm (_ ^ N)]
   refine (norm_mul_pow_le _ _ N).trans (mul_le_mul_of_nonneg_right ?_ (by positivity))
   refine (norm_mul_le_of_norm_le_one_right (hι _) _).trans ?_
   refine (norm_pow_le' _ (pow_pos (by omega) _)).trans ?_
@@ -230,7 +245,7 @@ private theorem norm_ramifiedHondaLog_add_sub_le {δ : ℝ} (hδ : δ ≤ c) {x 
   have hc₀ := hc.1
   have hδ₀ : 0 ≤ δ := (norm_nonneg _).trans hx
   have hlog {b : B} (hb : ‖b‖ ≤ δ) : ‖ϖ.ramifiedHondaLog q b - b‖ ≤ c⁻¹ * δ ^ 2 :=
-    (norm_ramifiedHondaLog_sub_le hc hϖ hq (hb.trans hδ)).trans (by gcongr)
+    (norm_ramifiedHondaLog_sub_le hc.2 (fun b ↦ (hϖ b).ge) hq (hb.trans hδ)).trans (by gcongr)
   obtain ⟨e, he⟩ := TopNilpotentPoint.exists_val_add_eq F x y
   have hxy : ‖ι x.val * ι y.val * ι e‖ ≤ δ ^ 2 :=
     (norm_mul_le_of_norm_le_one_right (hι e) _).trans <|
@@ -247,7 +262,7 @@ private theorem norm_ramifiedHondaLog_add_sub_le {δ : ℝ} (hδ : δ ≤ c) {x 
           ((ϖ.ramifiedHondaLog q (ι x.val) - ι x.val) +
             (ϖ.ramifiedHondaLog q (ι y.val) - ι y.val)) := by
     rw [he, map_add, map_add, map_mul, map_mul]
-    ring
+    abel
   rw [hsplit]
   exact (norm_sub_le_max _ _).trans <| max_le
     ((norm_add_le_max _ _).trans (max_le (hlog hsum) (hxy.trans hle)))
@@ -261,7 +276,7 @@ private theorem norm_ramifiedHondaLog_smul_sub_le {δ : ℝ} (hδ : δ ≤ c) (a
       algebraMap O B a * ϖ.ramifiedHondaLog q (ι x.val)‖ ≤ c⁻¹ * δ ^ 2 := by
   have hc₀ := hc.1
   have hlog {b : B} (hb : ‖b‖ ≤ δ) : ‖ϖ.ramifiedHondaLog q b - b‖ ≤ c⁻¹ * δ ^ 2 :=
-    (norm_ramifiedHondaLog_sub_le hc hϖ hq (hb.trans hδ)).trans (by gcongr)
+    (norm_ramifiedHondaLog_sub_le hc.2 (fun b ↦ (hϖ b).ge) hq (hb.trans hδ)).trans (by gcongr)
   have ha : ‖algebraMap O B a‖ ≤ 1 := ι.commutes a ▸ hι _
   obtain ⟨e, he⟩ := (ρ.act a).exists_val_toTopNilpotentPointHom_eq x
   rw [ρ.coeff_one_act, Algebra.algebraMap_self_apply] at he
@@ -275,8 +290,8 @@ private theorem norm_ramifiedHondaLog_smul_sub_le {δ : ℝ} (hδ : δ ≤ c) (a
         (ϖ.ramifiedHondaLog q (ι ((ρ.act a).toTopNilpotentPointHom S x).val) -
           ι ((ρ.act a).toTopNilpotentPointHom S x).val) + ι x.val ^ 2 * ι e -
           algebraMap O B a * (ϖ.ramifiedHondaLog q (ι x.val) - ι x.val) := by
-    rw [he, map_add, map_mul, map_mul, map_pow, AlgHom.commutes]
-    ring
+    rw [he, map_add, map_mul, map_mul, map_pow, AlgHom.commutes, mul_sub]
+    abel
   rw [hsplit]
   exact (norm_sub_le_max _ _).trans <| max_le ((norm_add_le_max _ _).trans (max_le
     (hlog (((ρ.act _).norm_map_val_toTopNilpotentPointHom_le hι x).trans hx)) (hxe.trans hle)))
@@ -329,7 +344,8 @@ noncomputable def ramifiedHondaLogPointHom :
       obtain ⟨M, hM⟩ := ρ.exists_norm_map_val_uniformizer_pow_smul_le hπ hι hc hϖ hB x
       obtain ⟨M', hM'⟩ := ρ.exists_norm_map_val_uniformizer_pow_smul_le hπ hι hc hϖ hB y
       rw [← sub_eq_zero]
-      refine NormedRing.eq_zero_of_norm_pow_mul_le_sq (C := c) hc hϖ (M := max M M') fun j ↦ ?_
+      refine NormedRing.eq_zero_of_norm_pow_mul_le_sq (C := c) hc (fun b ↦ (hϖ b).ge)
+        (M := max M M') fun j ↦ ?_
       rw [mul_sub, mul_add, ← ρ.ramifiedHondaLog_pow_smul hπ hι hq hρ hB,
         ← ρ.ramifiedHondaLog_pow_smul hπ hι hq hρ hB, ← ρ.ramifiedHondaLog_pow_smul hπ hι hq hρ hB,
         smul_add]
@@ -340,9 +356,10 @@ noncomputable def ramifiedHondaLogPointHom :
     map_smul' a x := by
       obtain ⟨M, hM⟩ := ρ.exists_norm_map_val_uniformizer_pow_smul_le hπ hι hc hϖ hB x
       rw [← sub_eq_zero]
-      refine NormedRing.eq_zero_of_norm_pow_mul_le_sq (C := c) hc hϖ (M := M) fun j ↦ ?_
+      refine NormedRing.eq_zero_of_norm_pow_mul_le_sq (C := c) hc (fun b ↦ (hϖ b).ge)
+        (M := M) fun j ↦ ?_
       rw [mul_sub, ← ρ.ramifiedHondaLog_pow_smul hπ hι hq hρ hB, smul_comm, RingHom.id_apply,
-        Algebra.smul_def, mul_left_comm, ← ρ.ramifiedHondaLog_pow_smul hπ hι hq hρ hB,
+        Algebra.smul_def, Algebra.left_comm, ← ρ.ramifiedHondaLog_pow_smul hπ hι hq hρ hB,
         smul_topNilpotentPoint _ a]
       refine (ρ.norm_ramifiedHondaLog_smul_sub_le hι hq hc hϖ
         (pow_le_of_le_one hc.1.le hc.2.le j.succ_ne_zero) a (hM _ le_rfl j)).trans_eq ?_

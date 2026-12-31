@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import TauCeti.RingTheory.FormalGroup.LubinTate.FormalModule
 public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.Perfection
 public import TauCeti.RingTheory.FormalGroup.Module.UniversalCover.Reduction
 public import TauCeti.SetTheory.Cardinal.Finite
-import TauCeti.Analysis.Normed.Unbundled.RingSeminorm.Topology
-import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
 # The universal cover of a Lubin–Tate formal module and the perfection
@@ -41,10 +38,8 @@ perfection.
 
 * `TauCeti.IsLubinTateSeries.bijective_toTopNilpotentPointHom_subalgebra`: a homomorphism whose
   series is a Lubin–Tate series acts bijectively on the points over a subalgebra in which the
-  maximal ideal vanishes and which contains every `a` with `a ^ q` topologically nilpotent, in an
-  algebra where `x ↦ x ^ q` is bijective.
-* `TauCeti.IsLubinTateSeries.bijective_toTopNilpotentPointHom_subalgebra_of_isPowMul`: this holds
-  for a subalgebra containing `{v < 1}`, if a power-multiplicative `v` defines the topology.
+  maximal ideal vanishes and every topologically nilpotent element has a `q`-th root, in an algebra
+  where `x ↦ x ^ q` is injective.
 * `TauCeti.IsLubinTateSeries.coeff_universalCoverHomeomorphTopNilpotentPerfection`: the coordinate
   of index `n * f` in the perfection is the reduction of the `n`-th coordinate in the universal
   cover.
@@ -72,49 +67,23 @@ namespace TauCeti
 namespace IsLubinTateSeries
 
 /-- Let the series of a homomorphism `f` of formal groups over a local ring `O` be a Lubin–Tate
-series with exponent `q`. Let `A` be an `O`-algebra on which the `q`-th power map is bijective,
-and let `A'` be a subalgebra in which the maximal ideal of `O` vanishes and which contains every
-`a : A` for which `a ^ q` is topologically nilpotent. If multiplication in `A` is continuous,
-these are the topologically nilpotent elements (`isTopologicallyNilpotent_pow_iff`). Then `f`
-acts bijectively on the points over `A'`, although elements of `A'` need not have `q`-th roots in
-`A'`. -/
+series with exponent `q`. Let `A` be an `O`-algebra on which the `q`-th power map is injective, and
+let `A'` be a subalgebra in which the maximal ideal of `O` vanishes and every topologically
+nilpotent element has a `q`-th root. Then `f` acts bijectively on the points over `A'`, although
+other elements of `A'` need not have `q`-th roots in `A'`. If a power-multiplicative function `v` is
+less than one near zero, the roots exist for example if `A'` contains `{v < 1}` and `A` has `q`-th
+roots (`IsPowMul.exists_pow_eq_of_isTopologicallyNilpotent`). -/
 theorem bijective_toTopNilpotentPointHom_subalgebra {O : Type*} [CommRing O] [IsLocalRing O] {π : O}
     {q : ℕ} {F G : FormalGroup O} {f : FormalGroupHom F G}
     (hf : IsLubinTateSeries π q f.toPowerSeries) {A : Type*} [CommRing A] [Algebra O A]
     [UniformSpace A] {A' : Subalgebra O A} [IsUniformAddGroup A']
     [CompleteSpace A'] [T2Space A'] [IsTopologicalRing A'] [IsLinearTopology A' A']
     (hker : maximalIdeal O ≤ RingHom.ker (algebraMap O A'))
-    (hq : Function.Bijective fun x : A ↦ x ^ q)
-    (hA' : ∀ a : A, IsTopologicallyNilpotent (a ^ q) → a ∈ A') :
-    Function.Bijective (f.toTopNilpotentPointHom A') := by
-  refine f.bijective_toTopNilpotentPointHom_of_map_eq_X_pow hf.exponent_ne_zero
-    (hf.map_eq_X_pow hker) (fun x _ y _ hxy ↦ Subtype.ext (hq.injective ?_)) fun x hx ↦ ?_
-  · simpa using congrArg Subtype.val hxy
-  · obtain ⟨y, hy : y ^ q = x⟩ := hq.surjective x
-    refine ⟨⟨y, hA' y ?_⟩, Subtype.ext hy⟩
-    rw [hy]
-    exact (IsInducing.subtypeVal.isTopologicallyNilpotent_map_iff (φ := A'.val)).2 hx
-
-/-- Let the series of a homomorphism `f` of formal groups over a local ring `O` be a Lubin–Tate
-series with exponent `q`. Let `A` be an `O`-algebra on which the `q`-th power map is bijective,
-with the topology near zero given by a nonnegative power-multiplicative function `v`, and let `A'`
-be a subalgebra which contains `{v < 1}` and in which the maximal ideal of `O` vanishes. Then `f`
-acts bijectively on the points over `A'`. -/
-theorem bijective_toTopNilpotentPointHom_subalgebra_of_isPowMul {O : Type*} [CommRing O]
-    [IsLocalRing O] {π : O} {q : ℕ} {F G : FormalGroup O} {f : FormalGroupHom F G}
-    (hf : IsLubinTateSeries π q f.toPowerSeries) {A : Type*} [CommRing A] [Algebra O A]
-    [UniformSpace A] {A' : Subalgebra O A} [IsUniformAddGroup A']
-    [CompleteSpace A'] [T2Space A'] [IsTopologicalRing A'] [IsLinearTopology A' A']
-    (hker : maximalIdeal O ≤ RingHom.ker (algebraMap O A'))
-    (hq : Function.Bijective fun x : A ↦ x ^ q)
-    {V : Type*} [FunLike V A ℝ] [NonnegHomClass V A ℝ] {v : V} (hpow : IsPowMul v)
-    (hv : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | v a < ε})
-    (hA' : ∀ a, v a < 1 → a ∈ A') :
+    (hinj : Function.Injective fun x : A ↦ x ^ q)
+    (hroot : ∀ x : A', IsTopologicallyNilpotent x → ∃ y : A', y ^ q = x) :
     Function.Bijective (f.toTopNilpotentPointHom A') :=
-  hf.bijective_toTopNilpotentPointHom_subalgebra hker hq fun a ha ↦ hA' a <| by
-    rwa [hpow.isTopologicallyNilpotent_iff_apply_lt_one hv,
-      hpow a (Nat.one_le_iff_ne_zero.2 hf.exponent_ne_zero),
-      pow_lt_one_iff_of_nonneg (apply_nonneg v a) hf.exponent_ne_zero] at ha
+  f.bijective_toTopNilpotentPointHom_of_map_eq_X_pow hf.exponent_ne_zero (hf.map_eq_X_pow hker)
+    (fun x _ y _ hxy ↦ Subtype.ext (hinj (by simpa using congrArg Subtype.val hxy))) hroot
 
 variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {π : O}
   {g : PowerSeries O}

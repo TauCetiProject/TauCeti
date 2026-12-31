@@ -45,16 +45,14 @@ open TauCeti.NormedRing Topology
 
 namespace TauCeti.FormalModule
 
-variable {B : Type*} [NormedCommRing B] [IsUltrametricDist B]
-  {ϖ : Bˣ} {q : ℕ} {c : ℝ} {O : Type*} [CommRing O] [Algebra O B] {π : O}
-  {F : FormalGroup O} (ρ : FormalModule O F)
-  (hc : c ∈ Set.Ioo 0 1) (hϖ : ∀ b : B, ‖(ϖ : B) * b‖ = c * ‖b‖)
-  (hπ : algebraMap O B π = ϖ) (hq : 1 < q)
-  (hρ : HasRamifiedHondaLog π q (ρ.act π).toPowerSeries)
+variable {q : ℕ} {c : ℝ} {O : Type*} [CommRing O] {π : O} {F : FormalGroup O}
+  (ρ : FormalModule O F) (hc : c ∈ Set.Ioo 0 1)
 
 section Reduction
 
-variable [CompleteSpace B]
+variable {B : Type*} [NormedRing B] [IsUltrametricDist B] [CompleteSpace B] {ϖ : Bˣ} [Algebra O B]
+  (hϖ : ∀ b : B, ‖(ϖ : B) * b‖ = c * ‖b‖) (hπ : algebraMap O B π = ϖ) (hq : 1 < q)
+  (hρ : HasRamifiedHondaLog π q (ρ.act π).toPowerSeries)
   {S : Type*} [CommRing S] [Algebra O S] [UniformSpace S] [IsUniformAddGroup S]
   [CompleteSpace S] [T2Space S] [IsTopologicalRing S] [IsLinearTopology S S]
   {ι : S →ₐ[O] B} (hι : ∀ s, ‖ι s‖ ≤ 1) (hB : ∀ s : S, IsTopologicallyNilpotent s → ‖ι s‖ < 1)
@@ -68,12 +66,16 @@ theorem norm_ramifiedHondaLogPointHom_sub_le {x y : F.TopNilpotentPoint S}
   let _ := ρ.isComm
   let _ := ρ.topNilpotentPointModule S
   rw [← map_sub, ramifiedHondaLogPointHom_apply]
-  refine Units.norm_ramifiedHondaLog_le hc hϖ hq ?_
+  refine Units.norm_ramifiedHondaLog_le hc.2.le (fun b ↦ (hϖ b).ge) hq ?_
   rwa [FormalGroup.TopNilpotentPoint.norm_map_val_sub hι, map_sub]
 
 end Reduction
 
 section Lift
+
+variable {B : Type*} [NormedCommRing B] [IsUltrametricDist B] {ϖ : Bˣ} [Algebra O B]
+  (hϖ : ∀ b : B, ‖(ϖ : B) * b‖ = c * ‖b‖) (hπ : algebraMap O B π = ϖ) (hq : 1 < q)
+  (hρ : HasRamifiedHondaLog π q (ρ.act π).toPowerSeries)
 
 /-- The closed unit ball. -/
 local notation "B°" => Subring.unitClosedBall B

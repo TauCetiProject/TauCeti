@@ -126,7 +126,8 @@ theorem charP_of_maximalIdeal_le_ker {B : Type*} [Semiring B] [Nontrivial B] {f 
 
 /-- If an element whose principal ideal contains the maximal ideal vanishes in an `R`-algebra `A`,
 then the maximal ideal vanishes in every subalgebra of `A`. -/
-theorem maximalIdeal_le_ker_algebraMap_subalgebra {A : Type*} [Semiring A] [Algebra R A] {π : R}
+theorem maximalIdeal_le_ker_algebraMap_subalgebra {R : Type*} [CommSemiring R] [IsLocalRing R]
+    {A : Type*} [Semiring A] [Algebra R A] {π : R}
     (hπ : maximalIdeal R ≤ Ideal.span {π}) (h : algebraMap R A π = 0) (S : Subalgebra R A) :
     maximalIdeal R ≤ RingHom.ker (algebraMap R S) :=
   S.ker_algebraMap ▸ hπ.trans ((Ideal.span_singleton_le_iff_mem _).2 (RingHom.mem_ker.2 h))

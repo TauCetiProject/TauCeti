@@ -21,7 +21,8 @@ of a sequence `dₙ` of power series is the special case `PowerSeries.adicSeries
 ## Main declarations
 
 * `PowerSeries.adicSum`: the `t`-adic sum of a sequence of linear maps.
-* `PowerSeries.coeff_adicSum_apply`: its coefficients.
+* `PowerSeries.coeff_adicSum_apply`: its coefficients, with the constant coefficient in
+  `PowerSeries.constantCoeff_adicSum_apply`.
 * `PowerSeries.X_pow_dvd_adicSum_apply_sub`: the convergence of the partial sums.
 * `PowerSeries.X_pow_dvd_adicSum_apply_sub_of_monotone`: the same with a faster rate.
 * `PowerSeries.adicSeriesSum`: the `t`-adic sum of a sequence of power series, with
@@ -49,9 +50,17 @@ noncomputable def adicSum (f : ℕ → M →ₗ[k] R⟦X⟧) : M →ₗ[k] R⟦X
   map_smul' r a := by ext m; simp [smul_sum]
 
 /-- The `m`-th coefficient of the `t`-adic sum `∑ fₙ` is that of the partial sum `∑_{n ≤ m} fₙ`. -/
+@[simp]
 theorem coeff_adicSum_apply (f : ℕ → M →ₗ[k] R⟦X⟧) (m : ℕ) (x : M) :
     coeff m (adicSum f x) = coeff m (∑ n ∈ range (m + 1), f n x) := by
   simp [adicSum]
+
+/-- The constant coefficient of the `t`-adic sum `∑ fₙ` is that of `f₀`. -/
+@[simp]
+theorem constantCoeff_adicSum_apply (f : ℕ → M →ₗ[k] R⟦X⟧) (x : M) :
+    constantCoeff (adicSum f x) = constantCoeff (f 0 x) := by
+  simpa only [zero_add, sum_range_one, coeff_zero_eq_constantCoeff_apply] using
+    coeff_adicSum_apply f 0 x
 
 /-- The `t`-adic sum `∑ dₙ` of a sequence of power series, taking its `m`-th coefficient from the
 partial sum up to `n = m`. -/
@@ -59,9 +68,16 @@ noncomputable def adicSeriesSum (d : ℕ → R⟦X⟧) : R⟦X⟧ :=
   adicSum (fun n ↦ LinearMap.toSpanSingleton R R⟦X⟧ (d n)) 1
 
 /-- The `m`-th coefficient of the `t`-adic sum `∑ dₙ` is that of the partial sum `∑_{n ≤ m} dₙ`. -/
+@[simp]
 theorem coeff_adicSeriesSum (d : ℕ → R⟦X⟧) (m : ℕ) :
     coeff m (adicSeriesSum d) = coeff m (∑ n ∈ range (m + 1), d n) := by
   simp only [adicSeriesSum, coeff_adicSum_apply, LinearMap.toSpanSingleton_apply, one_smul]
+
+/-- The constant coefficient of the `t`-adic sum `∑ dₙ` is that of `d₀`. -/
+@[simp]
+theorem constantCoeff_adicSeriesSum (d : ℕ → R⟦X⟧) :
+    constantCoeff (adicSeriesSum d) = constantCoeff (d 0) := by
+  simp only [adicSeriesSum, constantCoeff_adicSum_apply, LinearMap.toSpanSingleton_apply, one_smul]
 
 end Semiring
 

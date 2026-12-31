@@ -12,7 +12,6 @@ import Mathlib.Data.Int.Interval
 import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
-import TauCeti.Algebra.Group.Basic
 
 /-!
 # Choosing multiples and step counts in Archimedean ordered structures
@@ -62,8 +61,6 @@ lines, and that the inverse of a positive twist lift twists negatively.
   `n` satisfy `a ≤ r ^ n * u ≤ b`.
 * `TauCeti.eq_zero_of_forall_pow_mul_le`: for `1 < r`, a nonnegative `u` with `r ^ n * u`
   bounded above for every `n` is `0`.
-* `TauCeti.eq_zero_of_comp_eq_mul_of_abs_le`: a bounded function that scales by `d > 1` along a
-  self-map vanishes.
 * `TauCeti.exists_div_pow_lt_and_forall_mul_pow_lt_one`: for `1 < r`, `s < r` and `0 < p`
   there is `M > 0` with `s / r ^ M < p` and `s / r ^ M * r ^ k < 1` for all `k < M`.
 * `TauCeti.exists_nat_ge_and_div_le`: for `0 < δ` and `n₀ : ℕ` there are `n ≥ n₀` and `N > 0`
@@ -232,14 +229,6 @@ theorem exists_pow_lt_zpow_lt_pow [ExistsAddOfLE K] {a b c : K} (ha : 0 ≤ a) (
 section Field
 
 variable {L : Type*} [Field L] [LinearOrder L] [IsStrictOrderedRing L] [Archimedean L]
-
-/-- **Rigidity**: a bounded function with values in an Archimedean ordered field that scales by
-`d > 1` along `φ` vanishes. -/
-theorem eq_zero_of_comp_eq_mul_of_abs_le {S : Type*} {φ : S → S} {h : S → L} {d B : L} (hd : 1 < d)
-    (hh : ∀ s, h (φ s) = d * h s) (hB : ∀ s, |h s| ≤ B) (s : S) : h s = 0 :=
-  abs_eq_zero.1 <| eq_zero_of_forall_pow_mul_le hd (abs_nonneg _) fun n ↦ by
-    simpa only [apply_iterate_eq_pow_mul hh, abs_mul, abs_of_pos (pow_pos (one_pos.trans hd) n)]
-      using hB (φ^[n] s)
 
 /-- A dyadic scale `2ᵏ` with `4 · 2ᵏ n ≤ ρ < 8 · 2ᵏ n`, for `ρ, n > 0`. -/
 theorem exists_four_mul_two_zpow_mul_le_and_lt {ρ n : L} (hρ : 0 < ρ) (hn : 0 < n) :

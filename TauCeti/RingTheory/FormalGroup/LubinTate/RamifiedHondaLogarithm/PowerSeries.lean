@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.FormalGroup.Honda
 public import TauCeti.RingTheory.FormalGroup.LubinTate.RamifiedHondaLogarithm.Basic
 public import TauCeti.RingTheory.FormalGroup.LubinTate.TwistedLog
+public import TauCeti.RingTheory.PowerSeries.Additive
 public import TauCeti.RingTheory.PowerSeries.LubinTateEquation.Basic
 import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Trunc
@@ -32,6 +33,8 @@ a ring in which `π` is a unit, and for `q > 1`, it is the equation `ℓ(g(X)) =
   `ℓ(g(X)) = ϖ ℓ(X)`.
 * `Units.ramifiedHondaLog_eq_tsum_coeff_mul_pow`: the logarithm `Units.ramifiedHondaLog` is the
   value of the series.
+* `Units.ramifiedHondaLogSeries_eq_linearizedSeries`: the series is the linearized series
+  `TauCeti.linearizedSeries` with coefficients `ϖ⁻ⁿ`.
 * `TauCeti.toPowerSeries_hondaLog_eq_ramifiedHondaLogSeries`: for `ϖ = p` and `q = pʰ` the series is
   Honda's logarithm `TauCeti.hondaLog`.
 * `TauCeti.twistedLog_eq_ramifiedHondaLogSeries`: for `ϖ = p` in a field, and any `q > 1`, it is the
@@ -45,7 +48,7 @@ a ring in which `π` is a unit, and for `q > 1`, it is the equation `ℓ(g(X)) =
 
 public section
 
-open PowerSeries
+open PowerSeries TauCeti
 
 namespace Units
 
@@ -56,42 +59,50 @@ variable {R : Type*} [Semiring R] (ϖ : Rˣ) {q : ℕ}
 /-- The power series `∑ₙ ϖ⁻ⁿ X ^ qⁿ` for `q > 1`. In general its coefficient of `X ^ k` is `ϖ⁻ⁿ`
 for `n = log_q k` if `k` is a power of `q`, and `0` otherwise, so for `q ≤ 1` it is `X`. -/
 noncomputable def ramifiedHondaLogSeries (q : ℕ) : R⟦X⟧ :=
-  PowerSeries.mk fun k ↦ if q ^ Nat.log q k = k then ((ϖ⁻¹ ^ Nat.log q k : Rˣ) : R) else 0
+  linearizedSeries q fun n ↦ ((ϖ⁻¹ ^ n : Rˣ) : R)
+
+/-- The series `∑ₙ ϖ⁻ⁿ X ^ qⁿ` is a linearized series. So, if `q` is a prime number which vanishes
+in `R`, the series is additive, by `TauCeti.subst_add_linearizedSeries`. -/
+theorem ramifiedHondaLogSeries_eq_linearizedSeries (q : ℕ) :
+    ϖ.ramifiedHondaLogSeries q = linearizedSeries q fun n ↦ ((ϖ⁻¹ ^ n : Rˣ) : R) :=
+  (rfl)
 
 /-- The coefficient of `X ^ k` in `Units.ramifiedHondaLogSeries`, for every `q` and `k`. For `q > 1`
 see also `Units.coeff_ramifiedHondaLogSeries_pow` and `Units.coeff_ramifiedHondaLogSeries_eq_zero`,
 which are the simplification rules. -/
 theorem coeff_ramifiedHondaLogSeries (q k : ℕ) : coeff k (ϖ.ramifiedHondaLogSeries q) =
     if q ^ Nat.log q k = k then ((ϖ⁻¹ ^ Nat.log q k : Rˣ) : R) else 0 := by
-  rw [ramifiedHondaLogSeries, coeff_mk]
+  simp only [ramifiedHondaLogSeries_eq_linearizedSeries, coeff_linearizedSeries, eq_comm]
 
 /-- For `q > 1`, the coefficient of `X ^ qⁿ` in `∑ₙ ϖ⁻ⁿ X ^ qⁿ` is `ϖ⁻ⁿ`. -/
 @[simp]
 theorem coeff_ramifiedHondaLogSeries_pow (hq : 1 < q) (n : ℕ) :
     coeff (q ^ n) (ϖ.ramifiedHondaLogSeries q) = ((ϖ⁻¹ ^ n : Rˣ) : R) := by
-  simp [coeff_ramifiedHondaLogSeries, Nat.log_pow hq]
+  rw [ramifiedHondaLogSeries_eq_linearizedSeries, coeff_pow_linearizedSeries hq]
 
 /-- The series `∑ₙ ϖ⁻ⁿ X ^ qⁿ` has no terms outside the degrees `qⁿ`. -/
 @[simp]
 theorem coeff_ramifiedHondaLogSeries_eq_zero {k : ℕ} (hk : ∀ n, q ^ n ≠ k) :
     coeff k (ϖ.ramifiedHondaLogSeries q) = 0 := by
-  simp [coeff_ramifiedHondaLogSeries, hk]
+  rw [ramifiedHondaLogSeries_eq_linearizedSeries, coeff_linearizedSeries_eq_zero]
+  exact fun ⟨n, hn⟩ ↦ hk n hn.symm
 
 @[simp]
 theorem constantCoeff_ramifiedHondaLogSeries : constantCoeff (ϖ.ramifiedHondaLogSeries q) = 0 := by
-  simp [← coeff_zero_eq_constantCoeff_apply, coeff_ramifiedHondaLogSeries]
+  rw [ramifiedHondaLogSeries_eq_linearizedSeries, constantCoeff_linearizedSeries]
 
 @[simp]
 theorem coeff_one_ramifiedHondaLogSeries : coeff 1 (ϖ.ramifiedHondaLogSeries q) = 1 := by
-  simp [coeff_ramifiedHondaLogSeries]
+  simp [ramifiedHondaLogSeries_eq_linearizedSeries]
 
 /-- The series `∑ₙ ϖ⁻ⁿ X ^ qⁿ` is preserved by ring homomorphisms. -/
 @[simp]
 theorem map_ramifiedHondaLogSeries {S : Type*} [Semiring S] (φ : R →+* S) :
     (ϖ.ramifiedHondaLogSeries q).map φ = (Units.map (φ : R →* S) ϖ).ramifiedHondaLogSeries q := by
-  ext k
-  simp only [coeff_map, coeff_ramifiedHondaLogSeries]
-  split_ifs <;> simp [← map_inv]
+  simp only [ramifiedHondaLogSeries_eq_linearizedSeries, map_linearizedSeries]
+  congr 1
+  ext n
+  simp [← map_inv]
 
 /-- For `q > 1`, the logarithm `Units.ramifiedHondaLog` is the value of the power series
 `∑ₙ ϖ⁻ⁿ X ^ qⁿ`. -/

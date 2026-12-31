@@ -205,8 +205,7 @@ private theorem exists_X_add_adicSeriesSum_eq (hq : 1 < q) (hreg : π ∈ nonZer
       have h : X ∣ d (a.val i) 0 := (dvd_pow_self X (pow_ne_zero _ hq₀)).trans
         (X_pow_dvd_correction hq₀ hreg hd (a.prop i) 0)
       rw [← PowerSeries.constantCoeff_eq, map_add, constantCoeff_X, zero_add,
-        ← coeff_zero_eq_constantCoeff_apply, coeff_adicSeriesSum]
-      simpa using X_dvd_iff.1 h⟩
+        constantCoeff_adicSeriesSum, X_dvd_iff.1 h]⟩
   obtain ⟨a, ha, -⟩ := MvPowerSeries.existsUnique_fixedPoint_of_order_sub T
     fun {a b n} hab i ↦ by
       rw [Subsingleton.elim i ()]

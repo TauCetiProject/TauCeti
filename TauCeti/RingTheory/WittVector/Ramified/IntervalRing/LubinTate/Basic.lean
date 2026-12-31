@@ -38,9 +38,9 @@ perfect and complete, every eigenvector for the eigenvalue `π` is such a series
 The map `Θ` need not be additive for the addition of `A`. It is an isometry on `{f < 1}` in the
 following sense: if `f(a), f(b) < 1`, then `‖Θ(a) - Θ(b)‖ = ‖Θ(a - b)‖`. Under additional
 hypotheses, namely for a formal `O`-module `ρ` such that `[π]` is the Lubin–Tate series with
-logarithm `∑ X ^ qⁿ / πⁿ`, and a subalgebra `A⁺` of `A` with `{f < 1} ⊆ A⁺ ⊆ {f ≤ 1}` which is
-complete for the topology of `f`, it is additive for the formal group law of `ρ`, see
-`TauCeti.FormalModule.teichmullerSeriesPointHom`.
+logarithm `∑ X ^ qⁿ / πⁿ`, and a subalgebra `A⁺ ⊆ {f ≤ 1}` of `A` which is complete for the topology
+of `f` and in which every topologically nilpotent element has a `q`-th root, it is additive for the
+formal group law of `ρ`, see `TauCeti.FormalModule.teichmullerSeriesPointHom`.
 
 ## Main definitions
 

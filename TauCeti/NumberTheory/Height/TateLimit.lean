@@ -10,7 +10,6 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Order.Northcott
 public import TauCeti.Dynamics.PeriodicPts.Preperiodic
 import TauCeti.Algebra.Group.Basic
-import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!
@@ -50,6 +49,8 @@ and `f` an arbitrary real function.
   the existence of such a function already bounds the error of `f`.
 * `TauCeti.tateLimit_iterate_pow`: replacing `(φ, d)` by `(φ^[k], d ^ k)` with `k ≥ 1` leaves the
   Tate limit unchanged.
+* `TauCeti.eq_zero_of_comp_eq_mul_of_abs_le`: the rigidity behind uniqueness, a bounded function
+  that scales by `d > 1` along `φ` vanishes.
 * `TauCeti.tateLimit_eq_of_abs_sub_le`: functions at bounded distance from each other have the same
   Tate limit, so the Tate limit only depends on the class of `f` modulo bounded functions.
 * `TauCeti.tateLimit_add` and `TauCeti.tateLimit_smul`: additivity and homogeneity in `f`.
@@ -197,6 +198,17 @@ theorem abs_comp_sub_mul_le_of_abs_sub_le {g : S → ℝ} {C' : ℝ}
         linarith
     _ ≤ C + C' + |d| * C' := by gcongr; exact hf s
     _ = C + (1 + |d|) * C' := by ring
+
+/-- **Rigidity**: a bounded function that scales by `d > 1` along `φ` vanishes. -/
+theorem eq_zero_of_comp_eq_mul_of_abs_le {h : S → ℝ} {B : ℝ} (hd : 1 < d)
+    (hh : ∀ s, h (φ s) = d * h s) (hB : ∀ s, |h s| ≤ B) (s : S) : h s = 0 := by
+  by_contra hne
+  have hpos : 0 < |h s| := abs_pos.mpr hne
+  obtain ⟨n, hn⟩ := ((tendsto_pow_atTop_atTop_of_one_lt hd).atTop_mul_const hpos).eventually
+    (eventually_gt_atTop B) |>.exists
+  have := hB (φ^[n] s)
+  rw [apply_iterate_eq_pow_mul hh, abs_mul, abs_of_pos (pow_pos (by linarith) n)] at this
+  linarith
 
 /-- A function at distance at most `C'` from `f` is at distance at most `C / (d - 1) + C'` from
 `tateLimit φ d f`. -/

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Ring.Basic
-import TauCeti.Algebra.Group.Basic
 
 /-!
 # Multiplicative units in monoids with norms
@@ -23,8 +22,9 @@ the norm. In a commutative norm-one monoid, finite products of multiplicative un
 multiplicative units, with the product of the norms as norm.
 
 An element of nonzero norm scaling all norms exactly forces `‖1‖ = 1`. Any unit `u` scaling all
-norms exactly has inverse of norm `‖u‖⁻¹`; if `‖u‖ = 0`, every norm vanishes. If a unit scales all
-norms by a constant `c`, then its powers `u⁻ⁿ` scale them by `c⁻ⁿ`.
+norms exactly has inverse of norm `‖u‖⁻¹`; if `‖u‖ = 0`, every norm vanishes. If left
+multiplication by a unit `u` multiplies all norms by at least `c > 0`, then left multiplication by
+`u⁻ⁿ` multiplies them by at most `c⁻ⁿ`.
 
 ## References
 
@@ -63,17 +63,24 @@ theorem norm_units_inv_of_norm_mul {R : Type*} [Monoid R] [Norm R] {u : Rˣ}
   rw [Units.mul_inv, norm_one_of_norm_mul hu0 hu] at h
   exact eq_inv_of_mul_eq_one_right h.symm
 
-/-- If left multiplication by the unit `u` scales the norm by `c`, then left multiplication by
-`u⁻ⁿ` scales it by `c⁻ⁿ`. -/
-theorem norm_units_inv_pow_mul_of_norm_mul {R : Type*} [Monoid R] [Norm R] {u : Rˣ} {c : ℝ}
-    (hu : ∀ x : R, ‖(u : R) * x‖ = c * ‖x‖) (n : ℕ) (x : R) :
-    ‖((u⁻¹ ^ n : Rˣ) : R) * x‖ = c⁻¹ ^ n * ‖x‖ := by
-  rw [Units.val_pow_eq_pow_val]
-  refine apply_pow_mul_eq_pow_mul (h := fun x : R ↦ ‖x‖) (fun x ↦ ?_) n x
-  rcases eq_or_ne c 0 with rfl | hc
-  · have h₀ (y : R) : ‖y‖ = 0 := by rw [← Units.mul_inv_cancel_left u y, hu, zero_mul]
-    rw [h₀, h₀, mul_zero]
-  · rw [eq_inv_mul_iff_mul_eq₀ hc, ← hu, Units.mul_inv_cancel_left]
+/-- If left multiplication by `a` multiplies all norms by at least `c ≥ 0`, then left multiplication
+by `aⁿ` multiplies them by at least `cⁿ`. -/
+theorem pow_mul_norm_le_norm_pow_mul {R : Type*} [Monoid R] [Norm R] {a : R} {c : ℝ} (hc : 0 ≤ c)
+    (ha : ∀ x : R, c * ‖x‖ ≤ ‖a * x‖) (n : ℕ) (x : R) : c ^ n * ‖x‖ ≤ ‖a ^ n * x‖ := by
+  induction n generalizing x with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, pow_succ, mul_assoc, mul_assoc]
+    exact (mul_le_mul_of_nonneg_left (ha x) (pow_nonneg hc n)).trans (ih (a * x))
+
+/-- If left multiplication by the unit `u` multiplies all norms by at least `c > 0`, then left
+multiplication by `u⁻ⁿ` multiplies them by at most `c⁻ⁿ`. -/
+theorem norm_units_inv_pow_mul_le {R : Type*} [Monoid R] [Norm R] {u : Rˣ} {c : ℝ} (hc : 0 < c)
+    (hu : ∀ x : R, c * ‖x‖ ≤ ‖(u : R) * x‖) (n : ℕ) (x : R) :
+    ‖((u⁻¹ ^ n : Rˣ) : R) * x‖ ≤ c⁻¹ ^ n * ‖x‖ := by
+  have h := pow_mul_norm_le_norm_pow_mul hc.le hu n (((u⁻¹ ^ n : Rˣ) : R) * x)
+  rw [← Units.val_pow_eq_pow_val, inv_pow, Units.mul_inv_cancel_left] at h
+  rwa [inv_pow, inv_pow, le_inv_mul_iff₀ (pow_pos hc n)]
 
 end Units
 

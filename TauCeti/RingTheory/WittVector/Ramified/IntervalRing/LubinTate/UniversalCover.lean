@@ -32,7 +32,9 @@ power-multiplicative ring norm `f`, and let `A⁺ ⊆ A` be a subalgebra with
 of `TauCeti.RamifiedWittVector.teichmullerSeries`, as a function on an annulus. The map `Θ` need not
 be additive for the addition of `A`. This file proves that it is `O`-linear for the module structure
 on the points over `A⁺` of a formal `O`-module `ρ` whose series `[π]` is the Lubin–Tate series with
-logarithm `ℓ = ∑ X ^ qⁿ / πⁿ` (`TauCeti.HasRamifiedHondaLog`). The Frobenius `φ` maps functions on
+logarithm `ℓ = ∑ X ^ qⁿ / πⁿ` (`TauCeti.HasRamifiedHondaLog`). For this, the inclusion
+`{f < 1} ⊆ A⁺` can be replaced by the weaker condition that every topologically nilpotent element of
+`A⁺` has a `q`-th root in `A⁺`. The Frobenius `φ` maps functions on
 the annulus with exponents in `[r, q s]` to functions on the annulus with exponents in `[r, s]`. The
 eigenspace considered here consists of the functions `b` on the larger annulus `[r, q s]` such that
 `φ(b) = π b` after restriction of `b` to `[r, s]`. Since `Θ` is a bijection from `{f < 1}` to this
@@ -159,8 +161,9 @@ section Points
 
 variable {hpow hπ hc hr hs}
   (hlog : HasRamifiedHondaLog π (Nat.card (ResidueField O)) (ρ.act π).toPowerSeries)
-  {A' : Subalgebra O A} (hA' : ∀ a ∈ A', f a ≤ 1) (hA'' : ∀ a, f a < 1 → a ∈ A')
+  {A' : Subalgebra O A} (hA' : ∀ a ∈ A', f a ≤ 1)
   [UniformSpace A] [T2Space A] [IsUniformAddGroup A'] [CompleteSpace A']
+  (hroot : ∀ x : A', IsTopologicallyNilpotent x → ∃ y : A', y ^ Nat.card (ResidueField O) = x)
   (hf : (𝓝 (0 : A)).HasBasis (fun ε : ℝ ↦ 0 < ε) fun ε ↦ {a | f a < ε})
 
 include hlog hA' hf in
@@ -214,8 +217,10 @@ private theorem isLubinTateSeries_act_self :
 variable (hpow hπ hc hr hs) in
 /-- **`Θ` is linear for the formal module law.** The `O`-linear map
 `x ↦ Θ(x) = ∑ᵢ πⁱ [x ^ (q⁻ⁱ)]` from the points over `A⁺` of a formal `O`-module `ρ` to the interval
-ring. Here `[π]` is the Lubin–Tate series with logarithm `∑ X ^ qⁿ / πⁿ`, and
-`{f < 1} ⊆ A⁺ ⊆ {f ≤ 1}`. -/
+ring. Here `[π]` is the Lubin–Tate series with logarithm `∑ X ^ qⁿ / πⁿ`, and `A⁺` is a complete
+subalgebra of `{f ≤ 1}` in which every topologically nilpotent element has a `q`-th root. This holds
+for a complete `A⁺` with `{f < 1} ⊆ A⁺ ⊆ {f ≤ 1}`
+(`IsPowMul.exists_pow_eq_of_isTopologicallyNilpotent`). -/
 noncomputable def _root_.TauCeti.FormalModule.teichmullerSeriesPointHom :
     haveI : IsLinearTopology A' A' :=
       hpow.isLinearTopology_of_forall_mem_apply_le_one hf hA'
@@ -235,13 +240,12 @@ noncomputable def _root_.TauCeti.FormalModule.teichmullerSeriesPointHom :
       Θ (((ρ.act π).toTopNilpotentPointHom A' x).val : A) = algebraMap O B π * Θ (x.val : A) := by
     rw [FormalGroupHom.val_toTopNilpotentPointHom_of_map_eq_X_pow _ (hg.map_eq_X_pow hker),
       SubmonoidClass.coe_pow, teichmullerSeries_pow_natCard_residueField]
-  -- The elements of `A⁺` need not have `q`-th roots in `A⁺`, but those with `f < 1` do.
-  have hsurj := (hg.bijective_toTopNilpotentPointHom_subalgebra_of_isPowMul hker
-    (powMulEquiv A q).bijective hpow hf hA'').2
+  have hsurj := (hg.bijective_toTopNilpotentPointHom_subalgebra hker
+    (powMulEquiv A q).injective hroot).2
   { toFun x := Θ (x.val : A)
     map_add' x y := by
       rw [← sub_eq_zero]
-      refine NormedRing.eq_zero_of_forall_exists_eq_mul hc.2 hu
+      refine NormedRing.eq_zero_of_forall_exists_eq_mul hc.2 (fun b ↦ (hu b).le)
         (X := F.TopNilpotentPoint A' × F.TopNilpotentPoint A')
         (d := fun z ↦ Θ ((z.1 + z.2).val : A) - (Θ (z.1.val : A) + Θ (z.2.val : A)))
         (fun z ↦ (norm_teichmullerSeries_sub_le ρ hlog hA' hf).1 z.1 z.2) (fun z ↦ ?_) (x, y)
@@ -252,7 +256,7 @@ noncomputable def _root_.TauCeti.FormalModule.teichmullerSeriesPointHom :
       ring
     map_smul' a x := by
       rw [← sub_eq_zero, RingHom.id_apply, Algebra.smul_def]
-      refine NormedRing.eq_zero_of_forall_exists_eq_mul hc.2 hu
+      refine NormedRing.eq_zero_of_forall_exists_eq_mul hc.2 (fun b ↦ (hu b).le)
         (d := fun z : F.TopNilpotentPoint A' ↦
           Θ ((a • z).val : A) - algebraMap O B a * Θ (z.val : A))
         (fun z ↦ by
@@ -266,7 +270,7 @@ noncomputable def _root_.TauCeti.FormalModule.teichmullerSeriesPointHom :
 
 @[simp]
 theorem _root_.TauCeti.FormalModule.teichmullerSeriesPointHom_apply (x : F.TopNilpotentPoint A') :
-    ρ.teichmullerSeriesPointHom hpow hπ hc hr hs hlog hA' hA'' hf x = Θ (x.val : A) :=
+    ρ.teichmullerSeriesPointHom hpow hπ hc hr hs hlog hA' hroot hf x = Θ (x.val : A) :=
   (rfl)
 
 end Points
@@ -283,6 +287,16 @@ variable (hlog : HasRamifiedHondaLog π (Nat.card (ResidueField O)) (ρ.act π).
 local notation "hqs" =>
   (mul_pos (Nat.cast_pos.mpr Nat.card_pos) (hr.trans_le hrs) : 0 < (q : ℝ) * s)
 
+omit [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
+  [Fact (π ∈ nonZeroDivisors O)] [RingSeminormClass F' A ℝ] [IsUniformAddGroup A] [CompleteSpace A]
+  [T2Space A] in
+include hpow hA'' hf in
+/-- The topologically nilpotent elements of `A⁺` have `q`-th roots in `A⁺`. -/
+private theorem exists_pow_natCard_residueField_eq (x : A') (hx : IsTopologicallyNilpotent x) :
+    ∃ y : A', y ^ q = x :=
+  hpow.exists_pow_eq_of_isTopologicallyNilpotent (hf.mem_of_mem one_pos) hA''
+    (powMulEquiv A q).surjective hx
+
 /-- The map `Θ` as an `O`-linear map from the points over `A⁺` to the eigenspace. -/
 private noncomputable def teichmullerSeriesPointLinearMap [IsUniformAddGroup A']
     [CompleteSpace A'] [IsTopologicalRing A'] [IsLinearTopology A' A'] :
@@ -291,7 +305,8 @@ private noncomputable def teichmullerSeriesPointLinearMap [IsUniformAddGroup A']
     F.TopNilpotentPoint A' →ₗ[O] frobeniusEigenspace hpow hπ hc hr hrs π :=
   letI := ρ.isComm
   letI := ρ.topNilpotentPointModule A'
-  (ρ.teichmullerSeriesPointHom hpow hπ hc hr hqs hlog hA' hA'' hf).codRestrict _ fun x ↦ by
+  (ρ.teichmullerSeriesPointHom hpow hπ hc hr hqs hlog hA'
+    (exists_pow_natCard_residueField_eq hpow hA'' hf) hf).codRestrict _ fun x ↦ by
     rw [FormalModule.teichmullerSeriesPointHom_apply]
     exact teichmullerSeries_mem_frobeniusEigenspace _
 
@@ -405,9 +420,9 @@ noncomputable def _root_.TauCeti.FormalModule.universalCoverEquivFrobeniusEigens
   letI := ρ.topNilpotentPointModule A'
   (LinearEquiv.ofBijective (ρ.universalCoverProj π A' 0).toLinearMap <|
     ρ.universalCoverProj_zero_bijective <| (isLubinTateSeries_act_self
-      ρ hlog).bijective_toTopNilpotentPointHom_subalgebra_of_isPowMul
+      ρ hlog).bijective_toTopNilpotentPointHom_subalgebra
         (maximalIdeal_le_ker_algebraMap_subalgebra (le_of_eq Fact.out) hπ A')
-        (powMulEquiv A q).bijective hpow hf hA'').trans
+        (powMulEquiv A q).injective (exists_pow_natCard_residueField_eq hpow hA'' hf)).trans
     (ρ.teichmullerSeriesPointEquiv hpow hπ hc hr hlog hA' hA'' hrs hf)
 
 @[simp]

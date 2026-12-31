@@ -424,6 +424,7 @@ noncomputable def _root_.IsPowMul.teichmullerLift : A' →* B :=
   (toIntervalRing hpow hπ hc hr hs hA' : W A' →* B).comp teichmuller
 
 /-- The defining equation of the Teichmüller lift. -/
+@[simp]
 theorem _root_.IsPowMul.teichmullerLift_apply (a : A') :
     hpow.teichmullerLift hπ hc hr hs hA' a =
       toIntervalRing hpow hπ hc hr hs hA' (teichmuller a) := by
@@ -435,7 +436,6 @@ theorem _root_.IsPowMul.teichmullerLift_eq_teichmullerMonomial (a : A') :
   rw [IsPowMul.teichmullerLift_apply, toIntervalRing_teichmuller, teichmullerMonomial_zero_left]
 
 /-- The Teichmüller lift of zero is zero. -/
-@[simp]
 theorem _root_.IsPowMul.teichmullerLift_zero : hpow.teichmullerLift hπ hc hr hs hA' 0 = 0 := by
   rw [IsPowMul.teichmullerLift_apply, teichmuller_zero, map_zero]
 
