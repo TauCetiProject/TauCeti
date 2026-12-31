@@ -25,8 +25,10 @@ and `∫ g d(-I) = ∫ g (T a) da`. The path equals its running infimum at every
 is carried by the times at which it does, the zeros of the reflected path `x - I`. This
 holds for every path. If `x` has no negative jumps, then `I` is continuous and `d(-I)` has no atoms.
 
-For a Lévy process without negative jumps, `-I` is a local time at `0` of the reflected process, and
-`d(-I)` is the corresponding measure on the time axis.
+For a spectrally positive Lévy process (`TauCeti.IsSpectrallyPositive`), that is, one without
+negative jumps which is not a subordinator, `-I` is a local time at `0` of the reflected process
+(`TauCeti.IsSpectrallyPositive.runningInf_isLocalTime`), and `d(-I)` is the corresponding measure on
+the time axis. For a subordinator, `-I` is almost surely constant and `d(-I)` vanishes.
 
 ## Main declarations
 
