@@ -706,8 +706,7 @@ variable (κ) in
 /-- **The gradient current** of a function `g` on connections at `d + A dt`: the current
 `X = ∑ i, ∇_i g ⊗ b i`, where `∇_i g` are the components of the gradient of `g` in the coordinates
 `κ(A, b i)`. It satisfies `g(A + ε B) = g(A) + ε Res κ(B, X) dt` for all `B`
-(`TauCeti.CurrentAlgebra.snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent`), which
-determines it if `κ` identifies `L` with its dual. -/
+(`TauCeti.CurrentAlgebra.snd_evalFirstOrder_eq_residueProductPairing_gradientCurrent`). -/
 def gradientCurrent (A : currentAlgebra k L) :
     LaurentCoordinateAlgebra ι k →ₗ[k] currentAlgebra k L :=
   (∑ i, (TensorProduct.mk k k⸨X⸩ L).flip (b i) ∘ₗ LinearMap.proj i) ∘ₗ

@@ -100,8 +100,10 @@ theorem exists_mem_range_ad_e_add_adConnection_mem_ker_ad_e {i : ℤ} {y : B ⊗
     (-((Lie.Derivation.ofDerivation 𝔤 δ).adConnection a : B ⊗[K] 𝔤 →+ B ⊗[K] 𝔤))
     (fun j x hx ↦ by
       have h := neg_mem (adConnection_sub_lie_mem_baseChange_layer δ ha hx)
-      rwa [neg_sub', lie_skew] at h)
+      rw [neg_sub', lie_skew] at h
+      rwa [neg_apply, AddMonoidHom.coe_ofClass])
     hy
+  rw [neg_apply, AddMonoidHom.coe_ofClass] at hxy
   exact ⟨-x, neg_mem hx, by rwa [map_neg]⟩
 
 /-- An element `x` of the range of `ad e` for which `∇ x` has nonnegative weight has weight at least

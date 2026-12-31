@@ -145,6 +145,7 @@ theorem eval_restrictSlice (q : ν → S⸨X⸩) (hq : ∃ N, IsPoleBound q N)
 
 /-- **Evaluation at a first-order deformation in the slice**: the value of the restriction of `g` at
 `q + ε r` is the value of `g` at `d + (f + ∑ j, q j ⊗ p j + ε ∑ j, r j ⊗ p j) dt`. -/
+@[simp]
 theorem evalFirstOrder_restrictSlice {q r : ν → K⸨X⸩} (hq : ∃ N, IsPoleBound q N)
     (hr : ∃ N, IsPoleBound r N) (g : LaurentCoordinateAlgebra ι K) :
     LaurentCoordinateAlgebra.evalFirstOrder q r hq hr (restrictSlice c κ f p g) =
