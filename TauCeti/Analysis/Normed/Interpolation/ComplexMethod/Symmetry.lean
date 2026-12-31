@@ -190,13 +190,6 @@ theorem toSum_swap_symm (u : C.swap.ComplexMethodSpace (1 - θ)) :
   rw [← toSum_swap]
   simp only [LinearIsometryEquiv.apply_symm_apply]
 
-/-- If `X₁ = 0`, then `[X₀, X₁]_θ = 0` for every `θ`. -/
-theorem subsingleton_of_subsingleton_snd [Subsingleton X₁] (θ : ℝ) :
-    Subsingleton (C.ComplexMethodSpace θ) :=
-  -- By symmetry, `[X₀, X₁]_θ = [X₁, X₀]_{1 - θ}`.
-  have := subsingleton_of_subsingleton_fst (C := C.swap) (1 - θ)
-  (ComplexMethodSpace.swap C θ).injective.subsingleton
-
 /-- Every element of `[X₀, X₁]_θ` lies in the closure of `X₁` in the sum space `X₀ + X₁`. -/
 theorem toSum_mem_closure_range_sndToSum (u : C.ComplexMethodSpace θ) :
     toSum u ∈ closure (Set.range C.sndToSum) := by

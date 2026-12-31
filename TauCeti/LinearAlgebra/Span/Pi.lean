@@ -20,8 +20,14 @@ one-coordinate families to turn coordinatewise span membership into global span 
 For a singleton index type, a family of vectors spans the product exactly when its coordinates span
 the factor (`Submodule.span_range_eq_top_iff_of_unique`).
 
+For an index type with at most one element, the functions with values in a cyclic module form a
+cyclic module (`Module.IsPrincipal.pi_of_subsingleton`).
+
 For a finite type `ι`, a ring homomorphism `f : A → B` carries vectors that span `A ^ ι` to vectors
 that span `B ^ ι` (`Submodule.span_range_comp_eq_top`).
+
+For a finite type `ι`, the vectors with one nonzero coordinate, taken from a family spanning a
+submodule `Wᵢ` of that factor, span the product of the `Wᵢ` (`Submodule.span_range_single_eq_pi`).
 -/
 
 public section
@@ -47,6 +53,15 @@ theorem LinearMap.mem_span_of_forall_apply_mem_span {R M ι : Type*} [Semiring R
   rw [← comap_map_eq_of_injective hE (span R T)]
   exact hle (mem_pi.mpr fun i _ ↦ hx i)
 
+/-- Functions on an index type with at most one element, valued in a cyclic module, form a cyclic
+module. -/
+instance Module.IsPrincipal.pi_of_subsingleton {R M ι : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [Module.IsPrincipal R M] [Subsingleton ι] : Module.IsPrincipal R (ι → M) := by
+  refine .of_surjective (LinearMap.pi fun _ ↦ LinearMap.id : M →ₗ[R] ι → M) fun v ↦ ?_
+  rcases isEmpty_or_nonempty ι with _ | ⟨⟨i⟩⟩
+  · exact ⟨0, Subsingleton.elim _ _⟩
+  · exact ⟨v i, funext fun j ↦ by simp [Subsingleton.elim j i]⟩
+
 /-- For a singleton index type `ι`, a family of vectors `v k : ι → M` spans `ι → M` exactly when
 the family of their coordinates spans `M`. -/
 theorem Submodule.span_range_eq_top_iff_of_unique {R M ι κ : Type*} [Semiring R] [AddCommMonoid M]
@@ -71,3 +86,17 @@ theorem Submodule.span_range_comp_eq_top {A B F ι κ : Type*} [Semiring A] [Sem
   refine subset_span ⟨Pi.single i 1, ?_⟩
   ext j
   simp [F, Pi.single_apply]
+
+/-- For a finite type `ι` and families `g i` of vectors in the factors `V i`, the vectors with one
+nonzero coordinate, equal to a member of `g i` in the factor `i`, span the product of the spans of
+the `g i`. -/
+theorem Submodule.span_range_single_eq_pi {R ι G : Type*} {V : ι → Type*} [Semiring R]
+    [∀ i, AddCommMonoid (V i)] [∀ i, Module R (V i)] [Finite ι] [DecidableEq ι]
+    (g : ∀ i, G → V i) :
+    span R (Set.range fun p : G × ι ↦ Pi.single p.2 (g p.2 p.1)) =
+      Submodule.pi Set.univ fun i ↦ span R (Set.range (g i)) := by
+  rw [← iSup_map_single]
+  simp only [map_span, ← Set.range_comp, ← span_iUnion]
+  congr 1
+  exact Set.ext fun _ ↦ ⟨fun ⟨p, hp⟩ ↦ Set.mem_iUnion.mpr ⟨p.2, p.1, hp⟩,
+    fun h ↦ let ⟨i, a, ha⟩ := Set.mem_iUnion.mp h; ⟨(a, i), ha⟩⟩

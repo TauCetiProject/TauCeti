@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.WeilNumber.Weight.Decomposition
 public import TauCeti.NumberTheory.WeilNumber.Weight.IotaDecomposition
 
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
-import TauCeti.LinearAlgebra.Charpoly.Quotient
 
 /-!
 # Weights under a finite extension of the base field
@@ -129,30 +128,10 @@ theorem forall_isIotaPure_aroots_charpoly_pow_iff (hF : (F.charpoly.map (algebra
 relative to `q ^ r` is the `ι`-weight-`β` part of `F` relative to `q`. -/
 theorem iotaWeightPart_pow {ι : K →+* ℂ} (hF : F.charpoly.Splits) (hr : r ≠ 0) (q β : ℝ) :
     iotaWeightPart ι (q ^ r) β (F ^ r) = iotaWeightPart ι q β F := by
-  have hs {U : Submodule K V} (hU : U ≤ U.comap F) : (F.restrict hU).charpoly.Splits :=
-    hF.of_dvd F.charpoly_monic.ne_zero
-      (LinearMap.charpoly_dvd_of_injective_of_comp_eq_comp _ _ U.subtype U.injective_subtype
-        (by ext; simp))
-  have hiff {U : Submodule K V} (hU : U ≤ U.comap F) :
-      (∀ α ∈ ((F.restrict hU) ^ r).charpoly.roots, IsIotaPure ι (q ^ r) β α) ↔
-        ∀ α ∈ (F.restrict hU).charpoly.roots, IsIotaPure ι q β α := by
-    simpa using forall_isIotaPure_aroots_charpoly_pow_iff (Ω := K) (ι := ι) (F := F.restrict hU)
-      (by simpa using hs hU) hr
-  -- Both parts are `F`-stable, and the characteristic roots on them are compared by `hiff`.
-  have hc : (F ^ r) ∘ₗ F = F ∘ₗ (F ^ r) := Module.End.commute_pow_left_of_commute rfl r
-  have hU := Submodule.map_le_iff_le_comap.1 (F.map_iotaWeightPart_le (ι := ι) (q := q ^ r)
-    (β := β) hc)
-  refine le_antisymm (le_iotaWeightPart hU (hs hU) ((hiff hU).1 ?_)) ?_
-  · rw [Module.End.pow_restrict]
-    exact fun α ↦ isIotaPure_of_mem_roots_charpoly_restrict_iotaWeightPart
-  · have h := (hiff iotaWeightPart_le_comap).2 fun α ↦
-      isIotaPure_of_mem_roots_charpoly_restrict_iotaWeightPart (ι := ι) (q := q) (β := β) (F := F)
-    have hs' := LinearMap.splits_map_charpoly_aeval (S := K) (F.restrict iotaWeightPart_le_comap)
-      (by simpa only [Algebra.algebraMap_self, Polynomial.map_id] using
-        hs (iotaWeightPart_le_comap (ι := ι) (q := q) (β := β))) (X ^ r)
-    simp only [map_pow, aeval_X, Algebra.algebraMap_self, Polynomial.map_id] at hs'
-    rw [Module.End.pow_restrict] at h hs'
-    exact le_iotaWeightPart _ hs' h
+  classical
+  ext x
+  rw [mem_iotaWeightPart, mem_iotaWeightPart, ← LinearMap.mem_ker, ← LinearMap.mem_ker,
+    Module.End.ker_aeval_rootsFactor_pow hF fun _ ↦ isIotaPure_pow_pow_iff hr]
 
 end IotaWeight
 

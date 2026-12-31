@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import TauCeti.Analysis.SpecialFunctions.Integrals.RpowWeight
+import TauCeti.Analysis.SpecialFunctions.Integrals.Rpow.Weight
 
 /-!
 # Golitschek's estimate for approximation by powers
@@ -21,7 +21,7 @@ in the span, this gives the density of the span of `1` and the `x^λₖ` in `C[0
 sequences of exponents, one half of the Müntz-Szász theorem.
 
 The two facts about the weighted integral `x^μ ∫ₓ¹ f(t) t^(-1-μ) dt` that drive the induction are
-in `TauCeti.Analysis.SpecialFunctions.Integrals.RpowWeight`.
+in `TauCeti.Analysis.SpecialFunctions.Integrals.Rpow.Weight`.
 
 ## Main statements
 

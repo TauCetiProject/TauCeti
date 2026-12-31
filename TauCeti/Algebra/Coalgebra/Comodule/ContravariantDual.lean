@@ -66,6 +66,8 @@ between them are Hopf algebra morphisms; the statements themselves are algebraic
   that is, restriction of representations along a group homomorphism commutes with duals.
 * `TauCeti.Comodule.Hom.contravariantDualMap`: the transpose of a comodule morphism is a morphism
   of contravariant duals, so contravariant duality reverses arrows.
+* `TauCeti.Comodule.map_eval_coact_contravariantDual`: when `θ' ∘ S ∘ θ ∘ S` is the identity,
+  evaluation is colinear from `M` to the contravariant dual for `θ'` of the one for `θ`.
 * `TauCeti.Comodule.contravariantDualEval`: when `θ ∘ S` is an involution, evaluation is a
   bijective comodule morphism from `M` to its double contravariant dual, and
   `TauCeti.Comodule.contravariantDualEval_naturality` is its naturality.
@@ -294,6 +296,24 @@ end Hom
 
 section Eval
 
+variable (M) in
+/-- Evaluation from `M` to its double dual commutes with the coactions, if the inner dual is the
+contravariant dual for `θ`, the outer dual is the one for `θ'`, and `θ' ∘ S ∘ θ ∘ S` is the
+identity of `H`. -/
+theorem map_eval_coact_contravariantDual (θ θ' : H →ₗc[R] H)
+    (hθ : ∀ a, θ' (HopfAlgebra.antipode R (θ (HopfAlgebra.antipode R a))) = a) :
+    TensorProduct.map (Module.Dual.eval R M) LinearMap.id ∘ₗ coact (R := R) (C := H) (M := M) =
+      (letI : Comodule R H (Module.Dual R M) := contravariantDual M θ
+       (contravariantDual (Module.Dual R M) θ').coact) ∘ₗ Module.Dual.eval R M := by
+  let _ : Comodule R H (Module.Dual R M) := contravariantDual M θ
+  ext m
+  apply (dualTensorHom_bijective (R := R) (M := Module.Dual R M) (N := H)).1
+  ext φ
+  rw [LinearMap.comp_apply, LinearMap.comp_apply,
+    dualTensorHom_contravariantDual_coact_apply, matrixCoefficient_contravariantDual_eval,
+    hθ, matrixCoefficient_def]
+  exact TensorProduct.dualTensorHom_map_eval_apply _ φ
+
 /-- **Biduality for the contravariant dual.** If `θ ∘ S` is an involution of `H`, which in the
 group setting says that the anti-automorphism `τ` is an involution, then evaluation is a morphism
 of comodules from `M` to its double contravariant dual.
@@ -309,17 +329,7 @@ def contravariantDualEval (θ : H →ₗc[R] H)
   letI : Comodule R H (Module.Dual R (Module.Dual R M)) :=
     contravariantDual (Module.Dual R M) θ
   { toLinearMap := Module.Dual.eval R M
-    map_coact := by
-      ext m
-      apply (dualTensorHom_bijective (R := R) (M := Module.Dual R M) (N := H)).1
-      ext φ
-      rw [LinearMap.comp_apply, LinearMap.comp_apply,
-        dualTensorHom_contravariantDual_coact_apply, matrixCoefficient_contravariantDual_eval,
-        hθ, matrixCoefficient_def]
-      generalize coact (R := R) (C := H) (M := M) m = t
-      induction t using TensorProduct.inductionOn with
-      | add s t hs ht => simp only [map_add, LinearMap.add_apply, hs, ht]
-      | tmul n a => simp }
+    map_coact := map_eval_coact_contravariantDual M θ θ hθ }
 
 variable (θ : H →ₗc[R] H)
   (hθ : ∀ a, θ (HopfAlgebra.antipode R (θ (HopfAlgebra.antipode R a))) = a)

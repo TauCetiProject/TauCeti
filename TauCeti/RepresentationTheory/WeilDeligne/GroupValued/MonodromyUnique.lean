@@ -45,7 +45,8 @@ is in the Lie algebra of `C`, and `[Lie C, N] = V`. The `C`-orbit of `N` is then
 every `N` that occurs, and two such orbits meet.
 
 Only two properties of the weights are used, so the same argument applies to the weights at a single
-embedding `ι : E → ℂ`, which measure the absolute values of the eigenvalues under `ι` alone.
+embedding `ι : E → ℂ`, which measure the absolute values of the eigenvalues under `ι` alone. The
+gradings for the two operators are never compared, so they can come from different embeddings.
 
 The field has to be algebraically closed. For `G = SL₂` over `ℚ` and `q = 4`, let `φ` be trivial on
 inertia with `φ(Φ) = diag(2, 1/2)`. Then `N = E₂₁` and `N' = 2 E₂₁` both give pure parameters, but
@@ -59,13 +60,14 @@ which `Φ` has degree `-1` and conjugation by `Φ` divides `ℤ[1/q]` by `q`. Le
 
 ## Main results
 
-* `TauCeti.GroupWeilDeligneParameter.exists_conj_eq_of_isMonodromyGrading`: uniqueness of `N` for a
-  given `Ad ∘ φ`-stable monodromy grading of `𝔤`.
+* `TauCeti.GroupWeilDeligneParameter.exists_conj_eq_of_isMonodromyGrading`: uniqueness of the
+  operators `N` for which `ad N` has a suitable `Ad ∘ φ`-stable monodromy grading.
 * `TauCeti.GroupWeilDeligneParameter.exists_conj_eq_of_isPure_adjointComp`: uniqueness of `N` if the
   adjoint composites are pure of weight `0`.
 * `TauCeti.GroupWeilDeligneParameter.exists_conj_eq_of_isMonodromyGrading_iotaWeightPart`: the same
-  for the weights at one embedding `ι : E → ℂ`. The variant with the suffix `_of_le_comap` allows an
-  infinite inertia image and assumes instead that the weight parts are stable.
+  for the weights at one embedding `E → ℂ` for each operator. The variant with the suffix
+  `_of_le_comap` allows an infinite inertia image and assumes instead that the weight parts are
+  stable.
 * `TauCeti.GroupWeilDeligneParameter.exists_conj_eq_iff_of_isPure_adjointComp` and
   `TauCeti.GroupWeilDeligneParameter.IsPure.exists_conj_eq_iff`: two such parameters are conjugate
   exactly when their homomorphisms are.
@@ -140,16 +142,19 @@ private theorem exists_mem_lieSubalgebra_differential_eq {χ : W →* Eˣ}
 
 variable [IsAlgClosed E]
 
-/-- **Uniqueness of the monodromy with a given grading.** Let `D = (φ, N)` and `D' = (φ, N')` be
-parameters with the same `φ`, and let `G` be a grading of the Lie algebra, stable under `Ad ∘ φ`,
-that is a monodromy grading centred at `0` of both `ad N` and `ad N'`. Suppose that `G (-2)`
-contains every vector on which `Ad ∘ φ` acts by the character `w ↦ q ^ deg w`. Then a point of the
-group conjugates `D` to `D'`. It can be taken in any closed subgroup with the full Lie algebra. -/
+/-- **Uniqueness of the monodromy with a stable grading.** Let `D = (φ, N)` and `D' = (φ, N')` be
+parameters with the same `φ`, and let `G` and `G'` be gradings of the Lie algebra, stable under
+`Ad ∘ φ`, that are monodromy gradings centred at `0` of `ad N` and `ad N'`. Suppose that `G (-2)`
+and `G' (-2)` contain every vector on which `Ad ∘ φ` acts by the character `w ↦ q ^ deg w`. Then a
+point of the group conjugates `D` to `D'`. It can be taken in any closed subgroup with the full Lie
+algebra. The two gradings need not agree. -/
 theorem exists_conj_eq_of_isMonodromyGrading [CharZero E] (hφ : D'.φ = D.φ)
-    {G : ℤ → Submodule E (Module.Dual E (Bialgebra.CotangentSpace E H))}
+    {G G' : ℤ → Submodule E (Module.Dual E (Bialgebra.CotangentSpace E H))}
     (hG : ∀ k w, G k ≤ (G k).comap (D.adjointComp.r w))
+    (hG' : ∀ k w, G' k ≤ (G' k).comap (D'.adjointComp.r w))
     (hle : ∀ x, (∀ w, D.adjointComp.r w x = (q : E) ^ (deg w).toAdd • x) → x ∈ G (-2))
-    (h : D.adjointComp.N.IsMonodromyGrading 0 G) (h' : D'.adjointComp.N.IsMonodromyGrading 0 G)
+    (hle' : ∀ x, (∀ w, D'.adjointComp.r w x = (q : E) ^ (deg w).toAdd • x) → x ∈ G' (-2))
+    (h : D.adjointComp.N.IsMonodromyGrading 0 G) (h' : D'.adjointComp.N.IsMonodromyGrading 0 G')
     (hJ : J.lieSubalgebra (B := E) = ⊤) :
     ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup (.of E H) J (CommAlgCat.of E E),
       D.conj g = D' := by
@@ -188,8 +193,8 @@ theorem exists_conj_eq_of_isMonodromyGrading [CharZero E] (hφ : D'.φ = D.φ)
     (hV.2 D.adjointComp_r_apply_symm_N) (hV.2 (hr ▸ D'.adjointComp_r_apply_symm_N))
     (fun z hz ↦ exists_mem_lieSubalgebra_differential_eq hχ hG h hJ (hle z (hV.1 hz)) (hV.1 hz))
     (fun z hz ↦ by
-      simpa only [hφ] using exists_mem_lieSubalgebra_differential_eq hχ (hr ▸ hG) h' hJ
-        (hle z (hV.1 hz)) (hr ▸ hV.1 hz))
+      simpa only [hφ] using exists_mem_lieSubalgebra_differential_eq hχ hG' h' hJ
+        (hle' z (hr ▸ hV.1 hz)) (hr ▸ hV.1 hz))
   refine ⟨g, (hK hg).1, GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) ?_⟩
   · rw [conj_φ, ← (hK hg).2, mul_inv_cancel_right, hφ]
   · rw [Derivation.basePointsRepresentation_cotangentDualLieEquiv_symm, ← conj_N] at hgN
@@ -214,56 +219,64 @@ theorem exists_conj_eq_of_isPure_adjointComp [Algebra ℚ E] (h : D.adjointComp.
     rw [conj_one]
     exact GroupWeilDeligneParameter.ext hφ.symm
       ((Derivation.cotangentDualLieEquiv (R := E) (H := H)).symm.injective (Subsingleton.elim _ _))
-  have hq : 1 < q := h.one_lt hΦ
   have hr : D'.adjointComp.r = D.adjointComp.r := adjointComp_r_congr hφ
-  refine exists_conj_eq_of_isMonodromyGrading hφ
-    (fun k w ↦ Representation.weightPart_apply_le_comap_of_finite_image_ker
-      (finite_image_adjointComp_r_ker hI) Φ w k) (fun x hx ↦ ?_) (h.isMonodromyGrading hΦ)
-    (hr ▸ h'.isMonodromyGrading hΦ) hJ
-  exact mem_weightPart_neg_two_of_apply_eq_inv_smul hq
-    (by rw [hx, hΦ, toAdd_ofAdd, zpow_neg_one])
+  have hG (k : ℤ) (w : W) := Representation.weightPart_apply_le_comap_of_finite_image_ker
+    (q := q) (finite_image_adjointComp_r_ker hI) Φ w k
+  have hle (x) (hx : ∀ w, D.adjointComp.r w x = (q : E) ^ (deg w).toAdd • x) :=
+    mem_weightPart_neg_two_of_apply_eq_inv_smul (h.one_lt hΦ) (F := D.adjointComp.r Φ) (x := x)
+      (by rw [hx, hΦ, toAdd_ofAdd, zpow_neg_one])
+  exact exists_conj_eq_of_isMonodromyGrading hφ hG (hr ▸ hG) hle (hr ▸ hle)
+    (h.isMonodromyGrading hΦ) (hr ▸ h'.isMonodromyGrading hΦ) hJ
 
-/-- **The monodromy is unique for stable weight parts at one embedding.** This is
+/-- **The monodromy is unique for stable weight parts at embeddings.** This is
 `TauCeti.GroupWeilDeligneParameter.exists_conj_eq_of_isMonodromyGrading_iotaWeightPart` with the
-finiteness of the inertia image replaced by its consequence that the `ι`-weight parts of
-`Ad(φ(Φ))` at the integers are stable under `Ad ∘ φ`. -/
-theorem exists_conj_eq_of_isMonodromyGrading_iotaWeightPart_of_le_comap (ι : E →+* ℂ) (hq : q ≠ 1)
+finiteness of the inertia image replaced by its consequence that the `ι`-weight parts and the
+`ι'`-weight parts of `Ad(φ(Φ))` at the integers are stable under `Ad ∘ φ`. -/
+theorem exists_conj_eq_of_isMonodromyGrading_iotaWeightPart_of_le_comap (ι ι' : E →+* ℂ)
+    (hq : q ≠ 1)
     (h : D.adjointComp.N.IsMonodromyGrading 0
       fun k ↦ iotaWeightPart ι (q : ℝ) (k : ℝ) (D.adjointComp.r Φ))
     (h' : D'.adjointComp.N.IsMonodromyGrading 0
-      fun k ↦ iotaWeightPart ι (q : ℝ) (k : ℝ) (D'.adjointComp.r Φ))
+      fun k ↦ iotaWeightPart ι' (q : ℝ) (k : ℝ) (D'.adjointComp.r Φ))
     (hφ : D'.φ = D.φ)
     (hG : ∀ (k : ℤ) w, iotaWeightPart ι (q : ℝ) (k : ℝ) (D.adjointComp.r Φ) ≤
       (iotaWeightPart ι (q : ℝ) (k : ℝ) (D.adjointComp.r Φ)).comap (D.adjointComp.r w))
+    (hG' : ∀ (k : ℤ) w, iotaWeightPart ι' (q : ℝ) (k : ℝ) (D'.adjointComp.r Φ) ≤
+      (iotaWeightPart ι' (q : ℝ) (k : ℝ) (D'.adjointComp.r Φ)).comap (D'.adjointComp.r w))
     (hΦ : deg Φ = Multiplicative.ofAdd (-1)) (hJ : J.lieSubalgebra (B := E) = ⊤) :
     ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup (.of E H) J (CommAlgCat.of E E),
       D.conj g = D' := by
   have := ι.charZero
-  have hr : D'.adjointComp.r = D.adjointComp.r := adjointComp_r_congr hφ
-  refine exists_conj_eq_of_isMonodromyGrading hφ hG (fun x hx ↦ ?_) h (hr ▸ h') hJ
-  exact mem_iotaWeightPart_neg_two_of_apply_eq_inv_smul hq
-    (D.adjointComp.r.apply_bijective Φ).injective (by rw [hx, hΦ, toAdd_ofAdd, zpow_neg_one])
+  have hle (D₀ : GroupWeilDeligneParameter E W H deg q) (κ : E →+* ℂ) (x)
+      (hx : ∀ w, D₀.adjointComp.r w x = (q : E) ^ (deg w).toAdd • x) :=
+    mem_iotaWeightPart_neg_two_of_apply_eq_inv_smul (ι := κ) hq
+      (D₀.adjointComp.r.apply_bijective Φ).injective (by rw [hx, hΦ, toAdd_ofAdd, zpow_neg_one])
+  exact exists_conj_eq_of_isMonodromyGrading hφ hG hG' (hle D ι) (hle D' ι') h h' hJ
 
-/-- **The monodromy is unique for weights at one embedding.** Let `ι : E → ℂ` be a field embedding,
-let `q ≠ 1`, and let `D = (φ, N)` and `D' = (φ, N')` be parameters with the same `φ`, with finite
-inertia image. Suppose that, for a geometric Frobenius lift `Φ`, the `ι`-weight parts of `Ad(φ(Φ))`
-form a monodromy grading centred at `0` of both `ad N` and `ad N'`: all `ι`-weights of `Ad(φ(Φ))`
-are integers, and the `j`-th powers of `ad N` and `ad N'` map the part of weight `j` isomorphically
-onto that of weight `-j`. Then a point of the group conjugates `D` to `D'`, and it can be taken in
-any closed subgroup with the full Lie algebra. The eigenvalues need not be algebraic. For `q = 1`
-all `ι`-weights are `0`, and the statement fails for the additive group and trivial `φ`. -/
-theorem exists_conj_eq_of_isMonodromyGrading_iotaWeightPart (ι : E →+* ℂ) (hq : q ≠ 1)
+/-- **The monodromy is unique for weights at embeddings.** Let `ι` and `ι'` be field embeddings of
+`E` in `ℂ`, let `q ≠ 1`, and let `D = (φ, N)` and `D' = (φ, N')` be parameters with the same `φ`,
+with finite inertia image. Suppose that, for a geometric Frobenius lift `Φ`, the `ι`-weight parts of
+`Ad(φ(Φ))` form a monodromy grading centred at `0` of `ad N`: all `ι`-weights of `Ad(φ(Φ))` are
+integers, and the `j`-th power of `ad N` maps the part of weight `j` isomorphically onto that of
+weight `-j`. Suppose the same for `ι'` and `ad N'`. Then a point of the group conjugates `D` to
+`D'`, and it can be taken in any closed subgroup with the full Lie algebra. The eigenvalues need not
+be algebraic, and the embeddings need not agree. For `q = 1` all weights are `0`, and the statement
+fails for the additive group and trivial `φ`. -/
+theorem exists_conj_eq_of_isMonodromyGrading_iotaWeightPart (ι ι' : E →+* ℂ) (hq : q ≠ 1)
     (h : D.adjointComp.N.IsMonodromyGrading 0
       fun k ↦ iotaWeightPart ι (q : ℝ) (k : ℝ) (D.adjointComp.r Φ))
     (h' : D'.adjointComp.N.IsMonodromyGrading 0
-      fun k ↦ iotaWeightPart ι (q : ℝ) (k : ℝ) (D'.adjointComp.r Φ))
+      fun k ↦ iotaWeightPart ι' (q : ℝ) (k : ℝ) (D'.adjointComp.r Φ))
     (hφ : D'.φ = D.φ) (hI : (D.φ '' (deg.ker : Set W)).Finite)
     (hΦ : deg Φ = Multiplicative.ofAdd (-1)) (hJ : J.lieSubalgebra (B := E) = ⊤) :
     ∃ g ∈ CommHopfAlgCat.quotientPointsSubgroup (.of E H) J (CommAlgCat.of E E),
-      D.conj g = D' :=
-  exists_conj_eq_of_isMonodromyGrading_iotaWeightPart_of_le_comap ι hq h h' hφ
-    (fun k w ↦ Representation.iotaWeightPart_apply_le_comap_of_finite_image_ker
-      (finite_image_adjointComp_r_ker hI) (IsAlgClosed.splits _) w q k) hΦ hJ
+      D.conj g = D' := by
+  have hG (D₀ : GroupWeilDeligneParameter E W H deg q) (hD₀ : (D₀.φ '' (deg.ker : Set W)).Finite)
+      (κ : E →+* ℂ) (k : ℤ) (w : W) :=
+    Representation.iotaWeightPart_apply_le_comap_of_finite_image_ker (ι := κ) (x := Φ)
+      (finite_image_adjointComp_r_ker hD₀) (IsAlgClosed.splits _) w q k
+  exact exists_conj_eq_of_isMonodromyGrading_iotaWeightPart_of_le_comap ι ι' hq h h' hφ
+    (hG D hI ι) (hG D' (hφ ▸ hI) ι') hΦ hJ
 
 /-- **A parameter with pure adjoint composite is determined by its Weil part.** For two parameters
 with finite inertia image whose adjoint composites are pure of weight `0`, a closed subgroup with

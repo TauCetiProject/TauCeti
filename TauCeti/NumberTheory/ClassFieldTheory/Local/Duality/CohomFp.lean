@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Local.Duality.FiniteModule
 public import TauCeti.NumberTheory.ClassFieldTheory.FiniteCohomology.DegreeTwo
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.Module.ZMod.Dual
+import TauCeti.FieldTheory.GaloisCohomology.TrivialFp
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.RootsOfUnity
 import TauCeti.NumberTheory.LocalField.Kummer
 import TauCeti.RingTheory.RootsOfUnity.Basic
@@ -118,8 +119,7 @@ theorem subsingleton_cohomFp_two_absoluteGaloisGroup (hn : IsUnit (n : K))
   have : Subsingleton (H2 (AbsoluteGaloisGroup K) (ZMod n)) :=
     ⟨fun x y ↦ hinj (AddMonoidHom.ext fun φ ↦ by
       rw [eq_zero_of_mem_H0_internalHom_kummerCoeff h φ, map_zero, map_zero])⟩
-  exact ((cohomFpLinearEquiv n (absoluteGaloisGroupRestrictEquiv K) 2).toAddEquiv.trans
-    (cohomFpAddEquivH2 n _ fun _ _ ↦ rfl)).subsingleton
+  exact (cohomFpTwoAbsoluteGaloisGroupAddEquivH2 n K).subsingleton
 
 /-- **`H¹(G_K, ℤ/n)` has as many elements as `Kˣ/(Kˣ)ⁿ`**, for a nonarchimedean local field `K`
 in which `n` is invertible. By local Tate duality `H¹(G_K, ℤ/n)` is the group of homomorphisms

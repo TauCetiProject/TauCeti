@@ -49,6 +49,8 @@ and its exactness is the input for the exactness of the standard complex.
 ## Main results
 
 * `LinearMap.baseChangeKoszulDifferential_tmul_ιMulti`: the differential on `a ⊗ v₀ ∧ ⋯ ∧ vₖ`.
+* `LinearMap.baseChangeKoszulDifferential_zero_tmul_wedgeLeft`,
+  `LinearMap.baseChangeKoszulDifferential_succ_tmul_wedgeLeft`: the differential on `a ⊗ v ∧ x`.
 * `LinearMap.baseChangeKoszulDifferential_comp_baseChangeKoszulDifferential`: it squares to zero.
 * `LinearMap.exact_baseChangeKoszulDifferential_of_isWeaklyRegular`: exactness in positive degrees
   when `ℓ` sends a basis to a weakly regular sequence.
@@ -113,6 +115,34 @@ theorem baseChangeKoszulDifferential_tmul_ιMulti (k : ℕ) (a : A) (v : Fin (k 
   rw [Finset.prod_const_one] at h
   rw [Fin.removeNth_comp (fun x : V ↦ (1 : A) ⊗ₜ[R] x) i v, h]
   simp [TensorProduct.smul_tmul', mul_left_comm]
+
+/-- **The Koszul differential on `a ⊗ v ∧ x`, in the lowest degree**: for `x` of degree zero it is
+`a ℓ(v) ⊗ x`. -/
+theorem baseChangeKoszulDifferential_zero_tmul_wedgeLeft (a : A) (v : V) (x : ⋀[R]^0 V) :
+    ℓ.baseChangeKoszulDifferential 0 (a ⊗ₜ ExteriorAlgebra.wedgeLeft v 0 x) =
+      (a * ℓ v) ⊗ₜ x := by
+  have h : (ℓ.baseChangeKoszulDifferential 0).restrictScalars R ∘ₗ TensorProduct.mk R A _ a ∘ₗ
+      ExteriorAlgebra.wedgeLeft v 0 = TensorProduct.mk R A _ (a * ℓ v) := by
+    ext w
+    simp [baseChangeKoszulDifferential_tmul_ιMulti, Fin.removeNth_zero]
+  exact LinearMap.congr_fun h x
+
+/-- **The Koszul differential on `a ⊗ v ∧ x`** is `a ℓ(v) ⊗ x - v ∧ d (a ⊗ x)`, for `x` of positive
+degree. Together with `baseChangeKoszulDifferential_zero_tmul_wedgeLeft` this determines the
+differentials recursively. -/
+theorem baseChangeKoszulDifferential_succ_tmul_wedgeLeft (k : ℕ) (a : A) (v : V)
+    (x : ⋀[R]^(k + 1) V) :
+    ℓ.baseChangeKoszulDifferential (k + 1) (a ⊗ₜ ExteriorAlgebra.wedgeLeft v (k + 1) x) =
+      (a * ℓ v) ⊗ₜ x - (ExteriorAlgebra.wedgeLeft v k).lTensor A
+        (ℓ.baseChangeKoszulDifferential k (a ⊗ₜ x)) := by
+  have h : (ℓ.baseChangeKoszulDifferential (k + 1)).restrictScalars R ∘ₗ
+      TensorProduct.mk R A _ a ∘ₗ ExteriorAlgebra.wedgeLeft v (k + 1) =
+        TensorProduct.mk R A _ (a * ℓ v) - (ExteriorAlgebra.wedgeLeft v k).lTensor A ∘ₗ
+          (ℓ.baseChangeKoszulDifferential k).restrictScalars R ∘ₗ TensorProduct.mk R A _ a := by
+    ext w
+    simp [baseChangeKoszulDifferential_tmul_ιMulti, Fin.sum_univ_succ (n := k + 1),
+      Fin.removeNth_succ_cons, Fin.removeNth_zero, pow_succ, sub_eq_add_neg, Finset.sum_neg_distrib]
+  exact LinearMap.congr_fun h x
 
 /-- The Koszul differential with coefficients in `A` squares to zero. -/
 @[simp]

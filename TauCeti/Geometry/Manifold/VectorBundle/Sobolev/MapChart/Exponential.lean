@@ -47,6 +47,13 @@ neighbourhood of `u(M)`
   target (`TauCeti.SobolevSection.zero_mem_expChart_source`,
   `TauCeti.SobolevSection.mem_expChart_target_self`).
 * `TauCeti.SobolevSection.isOpen_expChart_source`: its source is open.
+* `TauCeti.SobolevSection.hasStrictFDerivAt_comp_expChart_apply`: the derivative at `ξ = 0` of
+  `f (exp_u ξ (x))` is `ξ ↦ df (ξ x)`.
+* `TauCeti.SobolevSection.expChart_ofExponentLEL`,
+  `TauCeti.SobolevSection.ofExponentLEL_mem_expChart_source_iff`: it commutes with lowering the
+  exponent `p`.
+* `TauCeti.SobolevSection.tendsto_nhds_of_eventually_coe_eq_expChart`: it is continuous at the zero
+  section for the topology of uniform convergence on the maps `M → N`.
 * `TauCeti.SobolevSection.contDiffOn_expChart_trans_symm`: the transition map between the
   exponential charts at two smooth maps is smooth, on an open domain
   (`TauCeti.SobolevSection.isOpen_expChart_trans_symm_source`).
@@ -64,7 +71,7 @@ public section
 
 noncomputable section
 
-open Bundle MeasureTheory Module Set TopologicalSpace
+open Bundle Filter MeasureTheory Module Set TopologicalSpace
 open scoped Manifold ContDiff ENNReal Topology
 
 universe u
@@ -135,6 +142,28 @@ theorem expChart_source : (expChart hu h hU hr).source =
   exact Set.ext fun ξ ↦ forall_congr' fun x ↦
     Manifold.mem_riemannianExpGraphTube_source hr hu hU
 
+/-- **The exponential chart does not depend on the exponent.** For `p ≤ q`, the exponential chart on
+`W^{1,p}(u^* TN)` takes at the image of `ξ ∈ W^{1,q}(u^* TN)` the value of the exponential chart on
+`W^{1,q}(u^* TN)` at `ξ`. -/
+@[simp]
+theorem expChart_ofExponentLEL {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    (ξ : SobolevSection A volume q 1) :
+    expChart hu h hU hr (A.sectionChartData.ofExponentLEL volume 1 hpq ξ) =
+      expChart hu (h.mono hpq le_rfl) hU hr ξ := by
+  have := contMDiffVectorBundle_one_pullback hu
+  have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
+  rw [expChart_eq_mapChart, expChart_eq_mapChart, mapChart_ofExponentLEL]
+
+/-- For `p ≤ q`, an element of `W^{1,q}(u^* TN)` lies in the source of the exponential chart exactly
+when its image in `W^{1,p}(u^* TN)` does. -/
+theorem ofExponentLEL_mem_expChart_source_iff {q : ℝ≥0∞} [Fact (1 ≤ q)] (hpq : p ≤ q)
+    {ξ : SobolevSection A volume q 1} :
+    A.sectionChartData.ofExponentLEL volume 1 hpq ξ ∈ (expChart hu h hU hr).source ↔
+      ξ ∈ (expChart hu (h.mono hpq le_rfl) hU hr).source := by
+  have := contMDiffVectorBundle_one_pullback hu
+  have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
+  rw [expChart_eq_mapChart, expChart_eq_mapChart, ofExponentLEL_mem_mapChart_source_iff]
+
 /-- If `u(M) ⊆ U`, then the source of the exponential chart consists of the elements of
 `W^{1,p}(u^* TN)` of pointwise norm less than `r`. -/
 theorem expChart_source_of_forall_mem (huU : ∀ x, u x ∈ U) : (expChart hu h hU hr).source =
@@ -177,6 +206,31 @@ theorem expChart_zero : expChart hu h hU hr 0 = u := by
   rw [expChart_apply]
   exact (congrArg (Manifold.riemannianExp J N (u x)) (congrFun (toSection_zero h) x)).trans
     (Manifold.riemannianExp_zero _)
+
+/-- The value at `exp_u ξ (x)` of a map `f` which is `C¹` at `u x` has a strict derivative at
+`ξ = 0`, which is `ξ ↦ df (ξ x)`. -/
+theorem hasStrictFDerivAt_comp_expChart_apply {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {f : N → G} {x : M} (hf : ContMDiffAt J 𝓘(ℝ, G) 1 f (u x)) :
+    letI L : TangentSpace J (u x) →L[ℝ] G := mvfderiv J f (u x)
+    HasStrictFDerivAt (fun ξ : SobolevSection A volume p 1 ↦ f (expChart hu h hU hr ξ x))
+      (L.comp (evalL h x)) 0 := by
+  let F : TangentSpace J (u x) → G := f ∘ Manifold.riemannianExp J N (u x)
+  have hF : ContDiffAt ℝ 1 F 0 := by
+    refine contMDiffAt_iff_contDiffAt.1 (ContMDiffAt.comp (I' := J) (0 : TangentSpace J (u x))
+      ?_ ((Manifold.contMDiffAt_riemannianExp (Manifold.zero_mem_expDomain _)).of_le (by simp)))
+    rwa [Manifold.riemannianExp_zero]
+  have hF' : HasStrictFDerivAt F (mvfderiv J f (u x)) 0 :=
+    hF.hasStrictFDerivAt (Manifold.hasFDerivAt_comp_riemannianExp_zero
+      (hf.mdifferentiableAt one_ne_zero)) one_ne_zero
+  have h0 : evalL (A := A) h x (0 : SobolevSection A volume p 1) = 0 := map_zero _
+  have h1 := HasStrictFDerivAt.comp (f := evalL (A := A) h x) (g := F)
+    (0 : SobolevSection A volume p 1) (by rw [h0]; exact hF') (evalL h x).hasStrictFDerivAt
+  have hfun : (fun ξ : SobolevSection A volume p 1 ↦ f (expChart hu h hU hr ξ x)) =
+      fun ξ ↦ F (evalL h x ξ) := funext fun ξ ↦
+    congrArg f ((expChart_apply hu h hU hr ξ x).trans
+      (congrArg (Manifold.riemannianExp J N (u x)) (evalL_apply h x ξ).symm))
+  rw [hfun]
+  exact h1
 
 /-- If `u(M) ⊆ U`, then the zero section lies in the source of the exponential chart. -/
 theorem zero_mem_expChart_source (huU : ∀ x, u x ∈ U) :
@@ -232,6 +286,19 @@ theorem exists_bijOn_riemannianExp_toSection :
     expChart_target_of_forall_mem hu h hU hr huU] at hb
   simp only [Manifold.mem_riemannianExpGraphTube_target_of_forall_mem hr hu hU huU]
   exact hb.congr fun ξ _ ↦ funext fun x ↦ expChart_apply hu h hU hr ξ x
+
+/-- **The exponential chart is continuous at `0` for uniform convergence**: if `ξ i → 0` in
+`W^{1,p}(u^* TN)`, then the maps `x ↦ exp_{u x} (ξ i x)` converge to `u` in the compact-open
+topology. The case of the exponential chart at the zero section of
+`TauCeti.SobolevSection.tendsto_nhds_of_eventually_coe_eq_mapChart`. -/
+theorem tendsto_nhds_of_eventually_coe_eq_expChart [T2Space M] (huU : ∀ x, u x ∈ U)
+    {ι : Type*} {l : Filter ι} {ξ : ι → SobolevSection A volume p 1}
+    (hξ : Tendsto ξ l (𝓝 0)) {v : ι → C(M, N)}
+    (hv : ∀ᶠ i in l, ⇑(v i) = expChart hu h hU hr (ξ i)) : Tendsto v l (𝓝 u) := by
+  have := contMDiffVectorBundle_one_pullback hu
+  have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
+  exact tendsto_nhds_of_eventually_coe_eq_mapChart h _ _ (zero_mem_expChart_source hu h hU hr huU)
+    hξ (expChart_zero hu h hU hr).symm hv
 
 section Transition
 

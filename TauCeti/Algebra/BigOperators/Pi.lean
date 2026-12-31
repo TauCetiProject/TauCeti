@@ -35,6 +35,8 @@ coordinate `i` to another coordinate.
 * `Finset.univ_prod_mulSingle_mulSingle`, `Finset.univ_sum_single_single`: double dependent product
   or sum of `Pi.mulSingle i (Pi.mulSingle j (f i j))` / `Pi.single i (Pi.single j (f i j))` equals
   `f`.
+* `Equiv.sum_single_mul_single_apply` evaluates a double sum of products of single-coordinate
+  functions. At `x`, only the pair `(σ.symm x, x)` contributes.
 * `Fintype.prod_pow_pi_single`: `∏ j, f j ^ Pi.single i a j = f i ^ a`.
 * `Fintype.sum_intCast_sub_pi_single_mul`: lowering the integer weight at `i` by `c` lowers
   `∑ j, χ j g j` by `c g i`.
@@ -76,6 +78,24 @@ public section
 open Finset
 
 variable {ι : Type*}
+
+/-- At coordinate `x`, the product of singles indexed by `σ i` and `j` contributes only
+when `i = σ.symm x` and `j = x`. -/
+theorem Equiv.sum_single_mul_single_apply {κ R : Type*} [Fintype ι] [Fintype κ]
+    [DecidableEq κ] [NonUnitalNonAssocSemiring R] (σ : ι ≃ κ) (c e : ι → κ → R) (x : κ) :
+    (∑ i, ∑ j, (Pi.single (σ i) (c i j) : κ → R) * (Pi.single j (e i j) : κ → R) : κ → R) x =
+      c (σ.symm x) x * e (σ.symm x) x := by
+  classical
+  rw [Finset.sum_apply, Finset.sum_eq_single (σ.symm x)]
+  · rw [Finset.sum_apply, Finset.sum_eq_single x]
+    · simp
+    · intro j _ hj
+      simp [hj.symm]
+    · simp
+  · intro i _ hi
+    have h : x ≠ σ i := fun hx ↦ hi (σ.eq_symm_apply.mpr hx.symm)
+    simp [h]
+  · simp
 
 /-- Decomposing a dependent two-argument function `f : ∀ i j, M i j` as the iterated product of
 pointwise `Pi.mulSingle` factors. -/

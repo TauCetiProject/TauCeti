@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Termin
 import Mathlib.RingTheory.Binomial
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.Data.Nat.Choose.Central
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -406,9 +407,8 @@ private lemma dzrbasjan_step (n : ℕ) (a d : R) (k : ℕ) :
   have e2 : i + 1 + r - (i + 1) = r := by omega
   have e3 : i + 1 + r - i = r + 1 := by omega
   have hP := congrArg (Nat.cast : ℕ → R) (Nat.choose_succ_succ' (i + 1 + r) i)
-  have hR := congrArg (Nat.cast : ℕ → R) (Nat.choose_succ_right_eq (i + 1 + r) i)
-  rw [e3] at hR
-  push_cast at hP hR
+  have hR := Nat.cast_choose_succ_mul (R := R) i r
+  push_cast at hP
   simp only [dzrbasjanTerm, dzrbasjanCert, e1, e2, e3, show 2 * (r + 1) = 2 * r + 1 + 1 by ring,
     ascPochhammer_succ_eval_left (x := d + i)]
   -- after splitting off the first factor of `(d + i)₂ᵣ₊₂`, peel every Pochhammer symbol down to

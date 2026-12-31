@@ -35,6 +35,8 @@ that `w'` is large.
 * `TauCeti.Cadlag.exists_forall_measure_le_cadlagModulus_le_iff_cofinite`: for a family of finite
   laws, a common `δ` which makes these probabilities small exists as soon as there is one for all
   but finitely many laws.
+* `TauCeti.Cadlag.exists_forall_map_le_cadlagModulus_le_iff_cofinite`: the same for the laws of a
+  family of random paths.
 
 Taking `T' = T + ε` gives Ethier and Kurtz's form
 `limsup w'(x i, δ, T) ≤ w'(y, δ, T + ε)` for every `ε > 0`.
@@ -203,5 +205,23 @@ theorem exists_forall_measure_le_cadlagModulus_le_iff_cofinite
   by_cases hi : P i {x | ε ≤ cadlagModulus x δ₀ T} ≤ η
   · exact le_trans (measure_mono fun x hx ↦ le_trans hx (monotone_cadlagModulus x T hδδ₀)) hi
   · exact hδ i hi
+
+/-- **Uniform smallness of the modulus of random càdlàg paths only has to be checked for all but
+finitely many of them.** Let `X i` be almost everywhere measurable random càdlàg paths under finite
+measures `μ i`, and let `T, ε, η > 0`. A `δ > 0` such that, under the law of every `X i`, the paths
+`x` with `w'(x, δ, T) ≥ ε` have measure at most `η` exists as soon as there is `δ > 0` such that
+`w'(X i, δ, T) ≥ ε` with measure at most `η` for all but finitely many `i`. -/
+theorem exists_forall_map_le_cadlagModulus_le_iff_cofinite {Ω : ι → Type*}
+    {m : ∀ i, MeasurableSpace (Ω i)} {μ : ∀ i, Measure (Ω i)} [∀ i, IsFiniteMeasure (μ i)]
+    {X : ∀ i, Ω i → Cadlag E} (hX : ∀ i, AEMeasurable (X i) (μ i)) (hT : 0 < T) {ε η : ℝ≥0∞}
+    (hε : 0 < ε) (hη : 0 < η) :
+    (∃ δ : ℝ≥0, 0 < δ ∧ ∀ i, (μ i).map (X i) {x | ε ≤ cadlagModulus x δ T} ≤ η) ↔
+      ∃ δ : ℝ≥0, 0 < δ ∧ ∀ᶠ i in cofinite, μ i {ω | ε ≤ cadlagModulus (X i ω) δ T} ≤ η := by
+  have hmap (i : ι) (δ : ℝ≥0) :
+      (μ i).map (X i) {x | ε ≤ cadlagModulus x δ T} = μ i {ω | ε ≤ cadlagModulus (X i ω) δ T} :=
+    Measure.map_apply_of_aemeasurable (hX i) (measurableSet_le measurable_const
+      (measurable_cadlagModulus δ T))
+  simpa only [hmap] using exists_forall_measure_le_cadlagModulus_le_iff_cofinite
+    (P := fun i ↦ (μ i).map (X i)) hT hε hη
 
 end TauCeti.Cadlag
