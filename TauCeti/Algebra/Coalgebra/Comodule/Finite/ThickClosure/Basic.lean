@@ -158,9 +158,10 @@ theorem exists_kernel_of_exact_diagonals {K : ℕ → ℕ → FGComoduleCat.{u, 
     exact ⟨L, j, hL, hj, hpi ▸ (exact_comp_iff_of_injective hi).mpr hjp,
       (IsLinearlySplitExact.of_isProjective hN hj hjp hp).injective_rTensor C⟩
 
-/-- Let `L → X → Y` and `X → Y → W` be exact, and let `i : N ⟶ Y` be a kernel of `Y ⟶ W` as in
-`exists_kernel_of_exact_diagonals`. Then `X ⟶ Y` factors through `i`, and if `j : L ⟶ X` is
-injective, the sequence `L → X → N` is linearly split exact. -/
+/-- Let `L → X → Y` and `X → Y → W` be exact, let `j : L ⟶ X` be injective, and let `i : N ⟶ Y` be
+a finite projective kernel of `Y ⟶ W` as in `exists_kernel_of_exact_diagonals`. Then `X ⟶ Y` is a
+composite `p ≫ i` such that `L → X → N`, with the morphisms `j` and `p`, is linearly split
+exact. -/
 theorem exists_comp_eq_and_isLinearlySplitExact {L N W X Y : FGComoduleCat.{u, v, w} R C}
     {i : N ⟶ Y} {j : L ⟶ X} {f : X ⟶ Y} {g : Y ⟶ W} (hN : isProjective R C N)
     (hiC : Function.Injective (i.hom.toLinearMap.rTensor C)) (hig : Function.Exact i g)
