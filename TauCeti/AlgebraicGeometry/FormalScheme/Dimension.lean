@@ -14,6 +14,7 @@ public import Mathlib.Topology.KrullDimension
 import Mathlib.AlgebraicGeometry.Properties
 import TauCeti.RingTheory.CohenMacaulay.Codimension
 import TauCeti.Topology.KrullDimension.Basic
+import TauCeti.Topology.Separation.Basic
 
 /-!
 # The dimension of a formal scheme
@@ -168,10 +169,8 @@ theorem dim_eq_iSup_isClosed [X.IsNoetherian] :
     X.dim = ⨆ (x : X) (_ : IsClosed ({x} : Set X)), ringKrullDim (X.presheaf.stalk x) := by
   -- the underlying space is quasi-compact and T₀, so every point specialises to a closed point
   refine le_antisymm (dim_le_iff.mpr fun x ↦ ?_) (iSup₂_le fun x _ ↦ ringKrullDim_stalk_le_dim x)
-  obtain ⟨y, hy, hcl⟩ := isClosed_closure.exists_closed_singleton
-    ⟨x, subset_closure (Set.mem_singleton x)⟩
-  exact (ringKrullDim_stalk_le_of_specializes (specializes_iff_mem_closure.mpr hy)).trans
-    (le_iSup₂_of_le y hcl le_rfl)
+  obtain ⟨y, hxy, hcl⟩ := exists_specializes_isClosed_singleton x
+  exact (ringKrullDim_stalk_le_of_specializes hxy).trans (le_iSup₂_of_le y hcl le_rfl)
 
 /-! ### Pure dimension -/
 

@@ -35,10 +35,13 @@ The filtration is indexed by all integers. The condition `dim Z ≤ i` is writte
 ## Main results
 
 * `cohSupportedK0DimFiltration_monotone`: the filtration is ascending.
-* `of_mem_cohSupportedK0DimFiltration`: a module formally supported in dimension at most `i` has its
-  class in `Fᵢ`.
+* `of_mem_cohSupportedK0DimFiltration`: if `𝒥` is of finite type, a module formally supported in
+  dimension at most `i` has its class in `Fᵢ`.
+* `mem_cohSupportedK0DimFiltration_iff_exists_mem_range`: if `𝒥` is of finite type, every element of
+  `Fᵢ` comes from a single closed formal subscheme `Z ⊆ Y` of dimension at most `i`.
 * `cohSupportedK0DimFiltration_eq_bot`: `Fᵢ = 0` for `i < 0`.
-* `cohSupportedK0DimFiltration_eq_top`: `Fᵢ` is the whole group if `dim Y ≤ i`.
+* `cohSupportedK0DimFiltration_eq_top`: if `𝒥` is of finite type, `Fᵢ` is the whole group if
+  `dim Y ≤ i`.
 * `map_cohSupportedK0DimFiltration_le`: enlargement of supports preserves the filtration.
 
 ## References
@@ -92,9 +95,10 @@ theorem cohSupportedK0DimFiltration_le_iff {i : ℤ}
   rintro H' _ ⟨F, ⟨𝒦, h, hft, hi, hF⟩, rfl⟩
   exact H' 𝒦 h hft hi F.obj hF
 
-/-- **Modules with small support.** The class of a coherent module formally supported on `Y` lies in
-`Fᵢ` if the module is also formally supported on a closed formal subscheme `V(𝒦)` of `X` of
-dimension at most `i`. It is not required that `V(𝒦)` be contained in `Y`. -/
+/-- **Modules with small support.** If `𝒥` is of finite type, the class of a coherent module formally
+supported on `Y` lies in `Fᵢ` if the module is also formally supported on a closed formal subscheme
+`V(𝒦)` of `X` of dimension at most `i`, for `𝒦` of finite type. It is not required that `V(𝒦)` be
+contained in `Y`. -/
 theorem of_mem_cohSupportedK0DimFiltration [𝒥.toSheafOfModules.IsFiniteType]
     [𝒦.toSheafOfModules.IsFiniteType] {i : ℤ} (hi : 𝒦.subschemeDim < ((i + 1).toNat : ℕ))
     (F : 𝒥.cohSupported.FullSubcategory) (hF : 𝒦.formallySupported F.obj) :
@@ -138,6 +142,50 @@ theorem cohSupportedK0DimFiltration_eq_iSup_range (𝒥 : X.IdealSheafData)
     AddSubgroup.mem_iSup_of_mem hft <| AddSubgroup.mem_iSup_of_mem hi
       ⟨.of ⟨F, hF⟩, AbelianK0.map_of _ _⟩
 
+/-- If `𝒥` is of finite type, every element of `Fᵢ` comes from a single closed formal subscheme
+`Z ⊆ Y` of dimension at most `i`, because the union of two such subschemes is another one. -/
+theorem mem_cohSupportedK0DimFiltration_iff_exists_mem_range [𝒥.toSheafOfModules.IsFiniteType]
+    [∀ 𝒦 : X.IdealSheafData, EssentiallySmall.{w'} 𝒦.cohSupported.FullSubcategory] {i : ℤ}
+    {x : AbelianK0.{w} 𝒥.cohSupported.FullSubcategory} :
+    x ∈ cohSupportedK0DimFiltration.{w} 𝒥 i ↔ ∃ (𝒦 : X.IdealSheafData) (h : 𝒥 ≤ 𝒦),
+      𝒦.toSheafOfModules.IsFiniteType ∧ 𝒦.subschemeDim < ((i + 1).toNat : ℕ) ∧
+        x ∈ (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti h)) :
+          AbelianK0.{w'} 𝒦.cohSupported.FullSubcategory →+
+            AbelianK0.{w} 𝒥.cohSupported.FullSubcategory).range := by
+  refine ⟨fun hx ↦ ?_, fun ⟨𝒦, h, _, hi, hx⟩ ↦
+    range_map_ιOfLE_le_cohSupportedK0DimFiltration.{w, w'} h hi hx⟩
+  rw [cohSupportedK0DimFiltration_def] at hx
+  induction hx using AddSubgroup.closure_induction with
+  | mem x hx =>
+    obtain ⟨F, ⟨𝒦, h, hft, hi, hF⟩, rfl⟩ := hx
+    exact ⟨𝒦, h, hft, hi, .of ⟨F.obj, hF⟩, AbelianK0.map_of _ _⟩
+  | zero =>
+    exact ⟨⊤, le_top, inferInstance, subschemeDim_top (X := X) ▸ WithBot.bot_lt_coe _, zero_mem _⟩
+  | add x y _ _ hx hy =>
+    obtain ⟨𝒦₁, h₁, _, hi₁, hx⟩ := hx
+    obtain ⟨𝒦₂, h₂, _, hi₂, hy⟩ := hy
+    -- both classes come from the union of the two supports
+    have hle {𝒦 : X.IdealSheafData} (h : 𝒥 ≤ 𝒦) (h' : 𝒦₁ * 𝒦₂ ⊔ 𝒥 ≤ 𝒦) :
+        (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti h)) :
+          AbelianK0.{w'} 𝒦.cohSupported.FullSubcategory →+
+            AbelianK0.{w} 𝒥.cohSupported.FullSubcategory).range ≤
+        (AbelianK0.map (ObjectProperty.ιOfLE (cohSupported_anti le_sup_right)) :
+          AbelianK0.{w'} (𝒦₁ * 𝒦₂ ⊔ 𝒥).cohSupported.FullSubcategory →+
+            AbelianK0.{w} 𝒥.cohSupported.FullSubcategory).range := by
+      rw [AddMonoidHom.range_eq_map, ← AbelianK0.closure_range_of, AddMonoidHom.map_closure,
+        AddSubgroup.closure_le]
+      rintro _ ⟨_, ⟨F, rfl⟩, rfl⟩
+      refine ⟨.of ⟨F.obj, cohSupported_anti h' _ F.property⟩, ?_⟩
+      rw [AbelianK0.map_of, AbelianK0.map_of]
+      exact congrArg AbelianK0.of (ObjectProperty.FullSubcategory.ext (by simp))
+    exact ⟨𝒦₁ * 𝒦₂ ⊔ 𝒥, le_sup_right, inferInstance,
+      (subschemeDim_mul_sup h₁ h₂).trans_lt (max_lt hi₁ hi₂), add_mem
+        (hle h₁ (sup_le (SheafOfModules.Submodule.mul_le_left (R := X.sheaf) _ _) h₁) hx)
+        (hle h₂ (sup_le (SheafOfModules.Submodule.mul_le_right (R := X.sheaf) _ _) h₂) hy)⟩
+  | neg x _ hx =>
+    obtain ⟨𝒦, h, hft, hi, hx⟩ := hx
+    exact ⟨𝒦, h, hft, hi, neg_mem hx⟩
+
 /-- **The dimension filtration is ascending.** -/
 theorem cohSupportedK0DimFiltration_monotone (𝒥 : X.IdealSheafData)
     [EssentiallySmall.{w} 𝒥.cohSupported.FullSubcategory] :
@@ -146,7 +194,8 @@ theorem cohSupportedK0DimFiltration_monotone (𝒥 : X.IdealSheafData)
     cohSupportedK0DimFiltration_le_iff.mp le_rfl 𝒦 h hft
       (hi.trans_le (Nat.cast_le.mpr (Int.toNat_le_toNat (by lia)))) F hF
 
-/-- `Fᵢ` is the whole group if `Y` has dimension at most `i`, for instance if `X` has. -/
+/-- If `𝒥` is of finite type, `Fᵢ` is the whole group if `Y` has dimension at most `i`, for instance
+if `X` has. -/
 theorem cohSupportedK0DimFiltration_eq_top [h𝒥 : 𝒥.toSheafOfModules.IsFiniteType] {i : ℤ}
     (hi : 𝒥.subschemeDim < ((i + 1).toNat : ℕ)) : cohSupportedK0DimFiltration 𝒥 i = ⊤ := by
   rw [← top_le_iff, ← AbelianK0.closure_range_of, AddSubgroup.closure_le]

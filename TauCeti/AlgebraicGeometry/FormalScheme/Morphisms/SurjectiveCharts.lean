@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.FormalScheme.Codimension
 public import TauCeti.AlgebraicGeometry.FormalScheme.Dimension
 import TauCeti.Data.ENat.Lattice
 import TauCeti.RingTheory.CohenMacaulay.Codimension
+import TauCeti.Topology.Separation.Basic
 
 /-!
 # Codimension at closed points of formal schemes
@@ -142,9 +143,8 @@ variable [X.IsCohenMacaulay] [CompactSpace Z] [Nonempty Z]
 theorem exists_isClosed_localCodim_eq_codim (hf : HasSurjectiveCharts f) :
     ∃ z : Z, IsClosed ({z} : Set Z) ∧ localCodim f z = codim f := by
   obtain ⟨z, hz⟩ := ciInf_mem (localCodim f)
-  obtain ⟨w, hw, hc⟩ := isClosed_closure.exists_closed_singleton
-    ⟨z, subset_closure (Set.mem_singleton z)⟩
-  have hle := hf.localCodim_le_of_specializes (specializes_iff_mem_closure.mpr hw)
+  obtain ⟨w, hw, hc⟩ := exists_specializes_isClosed_singleton z
+  have hle := hf.localCodim_le_of_specializes hw
   exact ⟨w, hc, le_antisymm (hle.trans_eq (hz.trans (codim_def f).symm))
     (codim_le_localCodim f w)⟩
 

@@ -26,8 +26,8 @@ One inclusion does not require regularity: the homology modules of a strict comp
 other inclusion, a coherent module formally supported on `Z` with `dim Z ≤ i` has a resolution by a
 strict complex with support in `Z`, and `Z` has codimension at least `d - i`, since `X` is regular.
 
-The exponent `d - i` is an integer, not a truncated difference of natural numbers. For `i ≥ d` both
-steps are the whole group, and for `i < 0` both are zero.
+The exponent `d - i` is an integer, not a truncated difference of natural numbers. For `i < 0` both
+steps are zero, and for `i ≥ d` both are the whole group if `𝒥` is of finite type.
 
 ## Main definitions
 

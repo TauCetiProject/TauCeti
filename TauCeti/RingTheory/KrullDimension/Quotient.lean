@@ -257,10 +257,8 @@ theorem coe_height_maximalIdeal_map_quotientMk [IsLocalRing R] {J : Ideal R} (hJ
       ringKrullDim (R ⧸ J) := by
   have : Nontrivial (R ⧸ J) := Ideal.Quotient.nontrivial_iff.mpr hJ
   have := IsLocalRing.of_surjective' (Ideal.Quotient.mk J) Ideal.Quotient.mk_surjective
-  have := (IsLocalRing.maximalIdeal.isMaximal R).map_of_surjective_of_ker_le
-    (Ideal.Quotient.mk_surjective (I := J))
-    (Ideal.mk_ker.trans_le (IsLocalRing.le_maximalIdeal hJ))
-  rw [IsLocalRing.eq_maximalIdeal this, IsLocalRing.maximalIdeal_height_eq_ringKrullDim]
+  rw [IsLocalRing.map_maximalIdeal_of_surjective _ Ideal.Quotient.mk_surjective,
+    IsLocalRing.maximalIdeal_height_eq_ringKrullDim]
 
 /-- If the quotient of `R` by every nonzero principal ideal has Krull dimension at most `n`, then
 `R` has Krull dimension at most `n + 1`. -/

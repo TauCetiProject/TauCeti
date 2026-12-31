@@ -30,7 +30,8 @@ complex with support of codimension at least `r` (`mem_strictK0CodimFiltration_i
 
 The filtration is indexed by all integers `r`, and is constant for `r ≤ 0`. This is the convention
 which makes it comparable with the filtration of `K′₀(Y)` by dimension of supports, whose `i`-th
-step corresponds to `F^{d-i}` on a regular `X` of pure dimension `d`, also when `i > d`.
+step corresponds to `F^{d-i}` on a regular noetherian `X` of pure dimension `d` with the resolution
+property, also when `i > d`.
 
 ## Main definitions
 
@@ -40,8 +41,9 @@ step corresponds to `F^{d-i}` on a regular `X` of pure dimension `d`, also when 
 ## Main results
 
 * `strictK0CodimFiltration_antitone`: the filtration is descending.
-* `strictK0CodimFiltration_eq_top`: `Fʳ K₀^Y(X)` is the whole group if `Y` has codimension at least
-  `r`, in particular for `r ≤ 0` (`strictK0CodimFiltration_eq_top_of_nonpos`).
+* `strictK0CodimFiltration_eq_top`: if `𝒥` is of finite type, `Fʳ K₀^Y(X)` is the whole group if
+  `Y` has codimension at least `r`, in particular for `r ≤ 0`
+  (`strictK0CodimFiltration_eq_top_of_nonpos`).
 * `strictK0CodimFiltration_eq_bot`: `Fʳ K₀^Y(X) = 0` if `r > dim X`.
 * `map_strictK0Enlarge_strictK0CodimFiltration_le`: enlargement of supports preserves the
   filtration.
@@ -184,14 +186,16 @@ theorem strictK0CodimFiltration_antitone (𝒥 : X.IdealSheafData)
   strictK0CodimFiltration_le_iff.mpr fun _ h _ hs _ hE ↦ of_mem_strictK0CodimFiltration h
     ((Nat.cast_le.mpr (Int.toNat_le_toNat hrs)).trans hs) _ hE
 
-/-- `Fʳ K₀^Y(X)` is the whole group `K₀^Y(X)` if `Y` has codimension at least `r`. -/
+/-- If `𝒥` is of finite type, `Fʳ K₀^Y(X)` is the whole group `K₀^Y(X)` if `Y` has codimension at
+least `r`. -/
 theorem strictK0CodimFiltration_eq_top [𝒥.toSheafOfModules.IsFiniteType] {r : ℤ}
     (hr : (r.toNat : ℕ∞) ≤ 𝒥.subschemeCodim) : strictK0CodimFiltration 𝒥 r = ⊤ :=
   top_le_iff.mp fun x _ ↦
     have ⟨E, hE⟩ := QuasiIsoK0.of_surjective x
     hE ▸ of_mem_strictK0CodimFiltration le_rfl hr E E.property
 
-/-- `F⁰ K₀^Y(X)` is the whole group `K₀^Y(X)`, and so are the steps of negative index. -/
+/-- If `𝒥` is of finite type, `F⁰ K₀^Y(X)` is the whole group `K₀^Y(X)`, and so are the steps of
+negative index. -/
 theorem strictK0CodimFiltration_eq_top_of_nonpos [𝒥.toSheafOfModules.IsFiniteType] {r : ℤ}
     (hr : r ≤ 0) : strictK0CodimFiltration 𝒥 r = ⊤ :=
   strictK0CodimFiltration_eq_top (by simp [Int.toNat_of_nonpos hr])
