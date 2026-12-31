@@ -405,8 +405,11 @@ private theorem exists_mem_adjoin_range_wordTrace_nsmul_apply_eq {A₀ : CommAlg
   have hev (h) : ev h = h.val A₀ t₀ := rfl
   let S := (Algebra.adjoin k (Set.range (wordTrace (Q := Q) (n := n)))).map ev
   suffices h : j.hom (f.val A₀ t₀) ∈ Submodule.span ℚ (S.map j.hom : Set A) by
-    rw [Subalgebra.coe_map, show ⇑j.hom = (IsScalarTower.toAlgHom ℤ A₀ (A₀ ⊗[ℤ] ℚ)).toLinearMap from
-      funext Algebra.TensorProduct.includeLeft_apply] at h
+    have hjℤ : ⇑j.hom = (IsScalarTower.toAlgHom ℤ A₀ (A₀ ⊗[ℤ] ℚ)).toLinearMap := funext fun a ↦ by
+      rw [CommAlgCat.hom_ofHom, Algebra.TensorProduct.includeLeft_apply, AlgHom.toLinearMap_apply,
+        IsScalarTower.toAlgHom_apply, Algebra.TensorProduct.algebraMap_apply,
+        Algebra.algebraMap_self_apply]
+    rw [Subalgebra.coe_map, hjℤ] at h
     obtain ⟨N, hN, h, hh, e⟩ :=
       (S.toSubmodule.toAddSubgroup.map_mem_rat_span_image_iff_exists_nsmul_mem _).1 h
     exact ⟨N, hN.ne', h, hh, e.symm.trans (hev h)⟩

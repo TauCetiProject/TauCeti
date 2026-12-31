@@ -219,15 +219,10 @@ private theorem coeff_mem [Mul H] (hm : ∀ a b, Y (a * b) = Y a * Y b) (S : Sub
     (ht : ∀ a, (Y a).trace ∈ S) (c : R) (w : Fin d → H)
     (B : M) (hb : B ∈ Submodule.span ℚ (Set.range (factorPermHom (ι := Fin d) (Fin n) ℚ))) :
     coeffFamily Y c w B ∈ Submodule.span ℚ (S : Set A) := by
-  induction hb using Submodule.span_induction with
-  | zero => simp
-  | add a b _ _ ha hb => rw [map_add]; exact add_mem ha hb
-  | smul q a _ ha => rw [map_smul]; exact Submodule.smul_mem _ q ha
-  | mem p hp =>
-    obtain ⟨σ, rfl⟩ := hp
-    rw [coeffFamily_apply, RingHom.mapMatrix_apply, map_factorPermHom]
-    exact Submodule.subset_span
-      (S.smul_mem (trace_factorPermHom_mul_kroneckerPi_mem Y hm S ht σ w) c)
+  refine Submodule.mapsTo_span (f := coeffFamily Y c w) ?_ hb
+  rintro _ ⟨σ, rfl⟩
+  rw [coeffFamily_apply, RingHom.mapMatrix_apply, map_factorPermHom]
+  exact S.smul_mem (trace_factorPermHom_mul_kroneckerPi_mem Y hm S ht σ w) c
 
 /-- **Procesi–Razmyslov first fundamental theorem for simultaneous conjugation.**
 Let `R` be a commutative semiring, `A` a commutative `ℚ`-algebra that is also an `R`-algebra, and
