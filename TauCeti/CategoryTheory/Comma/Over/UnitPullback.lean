@@ -19,16 +19,17 @@ back to `Y` gives a relative version of the unit for each `X ⟶ Y`.
 * `CategoryTheory.Over.bijective_precomp_of_isPullback` gives unique extension into any
   object with cartesian unit square along any map over the base inverted by `L`.
 * `CategoryTheory.Over.isIso_map_lift_of_preservesLimit` shows that `L` inverts the
-  relative unit when it preserves this pullback and `L η` is invertible at `X` and `Y`.
+  relative unit when it preserves this pullback, inverts the unit at `X` and sends
+  the unit at `Y` to a monomorphism.
 * Under the same assumptions, `CategoryTheory.Over.isLocal_homMk_of_preservesLimit`
   gives unique extension along the relative unit into objects with cartesian unit square.
-* When `L` preserves this pullback, `L η` is invertible at `X` and `Y`, and `L η = η L`
-  at `X`, `CategoryTheory.Over.isPullback_unit_of_preservesLimit` shows that the new
-  projection has cartesian unit square.
-* When `L` preserves this pullback, `L η` at `Y` is mono, and `L η = η L` at `X`,
+* When `L` preserves this pullback, `L η` is invertible at `X` and mono at `Y`, and
+  `L η = η L` at `X`, `CategoryTheory.Over.isPullback_unit_of_preservesLimit` shows
+  that the new projection has cartesian unit square.
+* When `L` preserves this pullback and `L η = η L` at `X`,
   `CategoryTheory.Over.comp_map_lift_of_preservesLimit` shows that the first projection
-  followed by the image under `L` of any lift of the unit at `X` along that projection
-  is the unit at the pullback.
+  followed by the image under `L` of a lift of the unit at `X` over `Y` is the unit
+  at the pullback.
 
 ## References
 
@@ -77,19 +78,24 @@ theorem bijective_precomp_of_isPullback (j : X ⟶ P) (η : 𝟭 C ⟶ L)
 variable (η : 𝟭 C ⟶ L) {a : P.left ⟶ L.obj X.left}
   (h : IsPullback a P.hom (L.map X.hom) (η.app Y))
   [PreservesLimit (cospan (L.map X.hom) (η.app Y)) L]
-  [IsIso (L.map (η.app X.left))] [IsIso (L.map (η.app Y))]
+  [IsIso (L.map (η.app X.left))] [Mono (L.map (η.app Y))]
 
-/-- If `L` preserves the pullback `h` and inverts the unit at `X` and `Y`, then it
-also inverts the induced map from `X` to the pullback. -/
+/-- If `L` preserves the pullback `h`, inverts the unit at `X` and sends the unit at `Y`
+to a monomorphism, it inverts the induced map from `X` to the pullback. -/
 theorem isIso_map_lift_of_preservesLimit :
     IsIso (L.map (h.lift _ _ (η.naturality X.hom).symm)) := by
-  have ha : IsIso (L.map a) := (L.map_isPullback h).isIso_fst_of_isIso
-  have hj : L.map (h.lift _ _ (η.naturality X.hom).symm) ≫ L.map a =
-      L.map (η.app X.left) := by rw [← L.map_comp, h.lift_fst]
+  let j := h.lift _ _ (η.naturality X.hom).symm
+  have hj : L.map j ≫ L.map a = L.map (η.app X.left) := by
+    rw [← L.map_comp, h.lift_fst]
+  have hm : Mono (L.map a) := (L.map_isPullback h).mono_fst_of_mono
+  have hs : IsSplitEpi (L.map a) :=
+    IsSplitEpi.mk' ⟨inv (L.map (η.app X.left)) ≫ L.map j, by
+      rw [Category.assoc, hj, IsIso.inv_hom_id]⟩
+  have ha : IsIso (L.map a) := isIso_of_mono_of_isSplitEpi _
   exact IsIso.of_isIso_fac_right hj
 
-/-- If `L` preserves the pullback `h` and inverts the unit at `X` and `Y`, the relative
-unit is local for the property of having cartesian unit square. -/
+/-- If `L` preserves the pullback `h`, inverts the unit at `X` and sends the unit at `Y`
+to a monomorphism, the relative unit is local for the property of having cartesian unit square. -/
 theorem isLocal_homMk_of_preservesLimit :
     ObjectProperty.isLocal
       (fun Z : Over Y => IsPullback (η.app Z.left) Z.hom (L.map Z.hom) (η.app Y))
@@ -100,23 +106,24 @@ theorem isLocal_homMk_of_preservesLimit :
     simpa only [j, homMk_left] using isIso_map_lift_of_preservesLimit η h
   exact bijective_precomp_of_isPullback j η hZ
 
-omit [IsIso (L.map (η.app X.left))] [IsIso (L.map (η.app Y))] in
+omit [IsIso (L.map (η.app X.left))] [Mono (L.map (η.app Y))] in
 include h in
-/-- For a pullback preserved by `L`, if the mapped unit at the base is mono and
-`L η = η L` at `X`, the first projection followed by the image of any lift of
-the unit at `X` along that projection is the unit at the pullback. -/
-theorem comp_map_lift_of_preservesLimit [Mono (L.map (η.app Y))]
+/-- If `L` preserves the pullback `h` and `L η = η L` at `X`, the first projection
+followed by the image of a lift of the unit at `X` over `Y` is the unit at the pullback. -/
+theorem comp_map_lift_of_preservesLimit
     (he : L.map (η.app X.left) = η.app (L.obj X.left))
-    {j : X.left ⟶ P.left} (hj : j ≫ a = η.app X.left) :
+    {j : X.left ⟶ P.left} (hj : j ≫ a = η.app X.left) (hw : j ≫ P.hom = X.hom) :
     a ≫ L.map j = η.app P.left := by
-  have ha : Mono (L.map a) := (L.map_isPullback h).mono_fst_of_mono
-  apply (cancel_mono (L.map a)).mp
-  rw [Category.assoc, ← L.map_comp, hj, he]
-  exact η.naturality a
+  apply (L.map_isPullback h).hom_ext
+  · rw [Category.assoc, ← L.map_comp, hj, he]
+    exact η.naturality a
+  · rw [Category.assoc, ← L.map_comp, hw, h.w]
+    exact η.naturality P.hom
 
 include h in
-/-- If `L` preserves the pullback `h`, inverts the unit at `X` and `Y`, and `L η = η L`
-at `X`, the unit square at the projection of `P` is cartesian. -/
+/-- If `L` preserves the pullback `h`, inverts the unit at `X`, sends the unit at `Y`
+to a monomorphism and satisfies `L η = η L` at `X`, the unit square at the projection
+of `P` is cartesian. -/
 theorem isPullback_unit_of_preservesLimit
     (he : L.map (η.app X.left) = η.app (L.obj X.left)) :
     IsPullback (η.app P.left) P.hom (L.map P.hom) (η.app Y) := by
@@ -125,7 +132,7 @@ theorem isPullback_unit_of_preservesLimit
   have sq : IsPullback (L.map j) (L.map X.hom) (L.map P.hom) (𝟙 _) :=
     .of_horiz_isIso ⟨by rw [← L.map_comp, h.lift_snd, Functor.id_map, Category.comp_id]⟩
   have e : a ≫ L.map j = η.app P.left :=
-    comp_map_lift_of_preservesLimit η h he (h.lift_fst ..)
+    comp_map_lift_of_preservesLimit η h he (h.lift_fst ..) (h.lift_snd ..)
   simpa only [e, Category.comp_id] using h.paste_horiz sq
 
 end CategoryTheory.Over

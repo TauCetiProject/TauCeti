@@ -24,15 +24,15 @@ extend maps over the base in relative compactification.
   `CategoryTheory.Over.relativeUnit_app_left_snd` give its projections.
   `CategoryTheory.Over.isIso_relativeUnit_app_iff` characterizes
   its invertible components by cartesian naturality squares.
-* For `η : 𝟭 C ⟶ L`, if `L` preserves the pullback for `X` and inverts the unit at
-  `X.left` and `Y`, `CategoryTheory.Over.isLocal_relativeUnit_app_of_preservesLimit`
-  gives unique extension into objects with invertible relative unit. If also
-  `L η = η L` at `X.left`, `CategoryTheory.Over.isIso_relativeUnit_app_obj_of_preservesLimit`
-  gives invertibility at the image of `X`.
-* With the same preservation and equality,
-  `CategoryTheory.Over.map_relativeUnit_app_of_preservesLimit`
-  identifies the unit at the image with the image of the unit. This only requires
-  that `L` send the unit at `Y` to a monomorphism.
+* For `η : 𝟭 C ⟶ L`, suppose `L` preserves the pullback for `X`, inverts the unit at
+  `X.left` and sends the unit at `Y` to a monomorphism. Then
+  `CategoryTheory.Over.isLocal_relativeUnit_app_of_preservesLimit` gives unique extension
+  into objects with invertible relative unit. If also `L η = η L` at `X.left`,
+  `CategoryTheory.Over.isIso_relativeUnit_app_obj_of_preservesLimit` gives invertibility
+  at the image of `X`.
+* With just preservation of the pullback and `L η = η L` at `X.left`,
+  `CategoryTheory.Over.map_relativeUnit_app_of_preservesLimit` identifies the unit
+  at the image with the image of the unit.
 
 ## References
 
@@ -98,11 +98,11 @@ end
 variable {C : Type*} [Category* C] {L : C ⥤ C} {Y : C}
   (η : 𝟭 C ⟶ L) [HasPullbacksAlong (η.app Y)]
 variable (X : Over Y) [PreservesLimit (cospan (L.map X.hom) (η.app Y)) L]
-  [IsIso (L.map (η.app X.left))] [IsIso (L.map (η.app Y))]
+  [IsIso (L.map (η.app X.left))] [Mono (L.map (η.app Y))]
 
-/-- If `L` preserves the pullback for `X` and inverts the unit at `X.left` and `Y`,
-maps from `X` to an object with invertible relative unit extend uniquely along
-the relative unit at `X`. -/
+/-- If `L` preserves the pullback for `X`, inverts the unit at `X.left` and sends the unit
+at `Y` to a monomorphism, maps from `X` to an object with invertible relative unit extend
+uniquely along the relative unit at `X`. -/
 theorem isLocal_relativeUnit_app_of_preservesLimit :
     ObjectProperty.isLocal (fun Z : Over Y => IsIso ((relativeUnit η).app Z))
       ((relativeUnit η).app X) := by
@@ -118,8 +118,9 @@ theorem isLocal_relativeUnit_app_of_preservesLimit :
   exact isLocal_homMk_of_preservesLimit (X := X) (P := P) η h Z
     ((isIso_relativeUnit_app_iff η Z).mp hZ)
 
-/-- If pullbacks along `η.app Y` exist, `L` preserves the pullback for `X`, inverts the unit
-at `X.left` and `Y`, and `L η = η L` at `X.left`, the relative unit at the image is invertible. -/
+/-- Suppose pullbacks along `η.app Y` exist and `L` preserves the pullback for `X`.
+If `L` inverts the unit at `X.left`, sends the unit at `Y` to a monomorphism and satisfies
+`L η = η L` at `X.left`, the relative unit at the image is invertible. -/
 theorem isIso_relativeUnit_app_obj_of_preservesLimit
     (he : L.map (η.app X.left) = η.app (L.obj X.left)) :
     IsIso ((relativeUnit (Y := Y) η).app ((post (X := Y) L ⋙ pullback (η.app Y)).obj X)) := by
@@ -127,11 +128,10 @@ theorem isIso_relativeUnit_app_obj_of_preservesLimit
   exact isPullback_unit_of_preservesLimit (Y := Y) η
     (IsPullback.of_hasPullback (L.map X.hom) (η.app Y)) he
 
-omit [IsIso (L.map (η.app X.left))] [IsIso (L.map (η.app Y))] in
-/-- If `L` preserves the pullback for `X`, sends the unit at `Y` to a monomorphism
-and satisfies `L η = η L` at `X.left`, applying the relative construction to
-the unit at `X` gives the unit at its image. -/
-theorem map_relativeUnit_app_of_preservesLimit [Mono (L.map (η.app Y))]
+omit [IsIso (L.map (η.app X.left))] [Mono (L.map (η.app Y))] in
+/-- If `L` preserves the pullback for `X` and satisfies `L η = η L` at `X.left`, applying
+the relative construction to the unit at `X` gives the unit at its image. -/
+theorem map_relativeUnit_app_of_preservesLimit
     (he : L.map (η.app X.left) = η.app (L.obj X.left)) :
     (post (X := Y) L ⋙ pullback (η.app Y)).map ((relativeUnit (Y := Y) η).app X) =
       (relativeUnit (Y := Y) η).app ((post (X := Y) L ⋙ pullback (η.app Y)).obj X) := by
@@ -142,6 +142,7 @@ theorem map_relativeUnit_app_of_preservesLimit [Mono (L.map (η.app Y))]
   dsimp only [post_obj, post_map, mk_left, mk_hom, homMk_left]
   exact (comp_map_lift_of_preservesLimit (X := X) (P := P) η
     (IsPullback.of_hasPullback (L.map X.hom) (η.app Y)) he
-    (relativeUnit_app_left_fst η X)).trans (relativeUnit_app_left_fst η P).symm
+    (relativeUnit_app_left_fst η X) (relativeUnit_app_left_snd η X)).trans
+    (relativeUnit_app_left_fst η P).symm
 
 end CategoryTheory.Over
