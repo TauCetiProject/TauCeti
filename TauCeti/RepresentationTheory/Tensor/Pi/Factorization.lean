@@ -266,7 +266,7 @@ every `j`, as a subrepresentation. -/
 private def jointIsotypicSubrep (σ : ∀ j, Representation k (G j) (W j)) : Subrepresentation τ :=
   ⟨⨅ j, isotypicComponent (τ.comp (MonoidHom.mulSingle G j)) (σ j), fun g _ hv ↦
     (Submodule.mem_iInf _).2 fun j ↦
-      apply_mem_isotypicComponent_comp_of_mem (fun g ↦ Pi.exists_eq_mul_mulSingle g j) g
+      apply_mem_isotypicComponent_comp_of_mem (Pi.exists_eq_mul_mulSingle g j)
         ((Submodule.mem_iInf _).1 hv j)⟩
 
 private theorem toSubmodule_jointIsotypicSubrep (σ : ∀ j, Representation k (G j) (W j)) :

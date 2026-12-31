@@ -8,10 +8,10 @@ module
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RingTheory.SimpleModule.Isotypic
 public import TauCeti.RepresentationTheory.Admissible
+public import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 public import TauCeti.RingTheory.SimpleModule.Isotypic
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
-import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # Isotypic components of a representation
@@ -56,6 +56,8 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
 * `Representation.isotypicComponent_comp_eq_top`: the restriction of an irreducible representation
   to a factor of the group is its own `σ`-isotypic component for every `σ` that maps nontrivially
   to it.
+* `Representation.isotypicProjection_apply`: the isotypic projection is the projection of the
+  `k[G]`-module `ρ.asModule` along its other isotypic components.
 * `Representation.isotypicProjection_apply_eq_zero_of_mem`: the isotypic projection kills the
   isotypic components of the other irreducible representations.
 * `Representation.apply_isotypicProjection_apply`: the isotypic projections commute with every
@@ -167,14 +169,15 @@ theorem IntertwiningMap.apply_mem_isotypicComponent_of_mem {V' : Type*} [AddComm
   exact h hv
 
 /-- **The isotypic components of the restriction to a factor are stable.** Let `τ` be a
-representation of a monoid `G'` and `φ : G →* G'` such that every element of `G'` is the product of
-an element commuting with the image of `φ` and of an element of this image. Then the isotypic
-components of the restriction of `τ` along `φ` are stable under `G'`. -/
+representation of a monoid `G'` and `φ : G →* G'`. If `x : G'` is the product of an element
+commuting with the image of `φ` and of an element of this image, then `τ x` preserves the isotypic
+components of the restriction of `τ` along `φ`. If `G` is a factor of `G'`, this holds for every
+`x`. -/
 theorem apply_mem_isotypicComponent_comp_of_mem {G' : Type*} [Monoid G']
     {τ : Representation k G' V} {φ : G →* G'}
-    (hφ : ∀ x, ∃ y g, x = y * φ g ∧ ∀ h, Commute y (φ h)) (x : G') {v : V}
+    {x : G'} (hx : ∃ y g, x = y * φ g ∧ ∀ h, Commute y (φ h)) {v : V}
     (hv : v ∈ isotypicComponent (τ.comp φ) σ) : τ x v ∈ isotypicComponent (τ.comp φ) σ := by
-  obtain ⟨y, g, rfl, hy⟩ := hφ x
+  obtain ⟨y, g, rfl, hy⟩ := hx
   -- `τ y` commutes with the action of `G`, so it is an intertwining map.
   let e : IntertwiningMap (τ.comp φ) (τ.comp φ) := ⟨τ y, fun h ↦ ((hy h).map τ).eq⟩
   rw [map_mul, mul_apply_eq_comp]
@@ -362,7 +365,7 @@ theorem isotypicComponent_comp_eq_top {G' : Type*} [Monoid G'] {τ : Representat
   rw [← IsIrreducible.iSup_map_eq_top (ρ := τ)
     ((Submodule.ne_bot_iff _).2 ⟨f w, apply_mem_isotypicComponent f w, hw⟩), iSup_le_iff]
   rintro x _ ⟨v, hv, rfl⟩
-  exact apply_mem_isotypicComponent_comp_of_mem hφ x hv
+  exact apply_mem_isotypicComponent_comp_of_mem (hφ x) hv
 
 /-- For irreducible `σ`, evaluation at a nonzero vector is injective on `Hom_G(σ, ρ)`: a nonzero
 equivariant map from an irreducible representation is injective. -/
@@ -482,8 +485,9 @@ noncomputable def isotypicProjection : IntertwiningMap ρ ρ :=
     (_root_.isotypicComponent k[G] ρ.asModule σ.asModule).projection _
       (IsSemisimpleModule.isCompl_isotypicComponent_sSup_sdiff σ.asModule)
 
-/-- The isotypic projection is the projection of the `k[G]`-module `ρ.asModule`. -/
-private theorem isotypicProjection_apply (v : V) :
+/-- The isotypic projection is Mathlib's `Submodule.projection` of the `k[G]`-module `ρ.asModule`
+onto its isotypic component of type `σ.asModule`, along the sum of its other isotypic components. -/
+theorem isotypicProjection_apply (v : V) :
     ρ.isotypicProjection σ v = ρ.asModuleEquiv
       ((_root_.isotypicComponent k[G] ρ.asModule σ.asModule).projection _
         (IsSemisimpleModule.isCompl_isotypicComponent_sSup_sdiff σ.asModule)
