@@ -9,6 +9,7 @@ public import Mathlib.SetTheory.Cardinal.Aleph
 public import TauCeti.RingTheory.GlobalDimension.Weak
 
 import Mathlib.Algebra.Ring.Shrink
+import Mathlib.SetTheory.Ordinal.Univ
 import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Basic
 import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Cardinality
 import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
@@ -63,28 +64,17 @@ private def arrowSingleObjEquiv (S : Type v) [Ring S] : Arrow (SingleObj Sᵐᵒ
 
 /-- Any type of cardinality at most `ℵₙ` (for finite `n`) is `v`-small in every universe `v`. -/
 private theorem small_of_mk_le_aleph {α : Type u} {n : ℕ}
-    (hα : #α ≤ Cardinal.aleph.{u} n) : Small.{v} α := by
-  have h : Cardinal.lift.{v, u} #α ≤ Cardinal.lift.{u, v} #(Cardinal.aleph.{v} n).out := by
-    rw [Cardinal.mk_out, Cardinal.lift_aleph, Ordinal.lift_natCast]
-    have h' : Cardinal.lift.{v, u} #α ≤ Cardinal.lift.{v, u} (Cardinal.aleph.{u} n) :=
-      Cardinal.lift_le.2 hα
-    rwa [Cardinal.lift_aleph, Ordinal.lift_natCast] at h'
-  obtain ⟨f⟩ := Cardinal.lift_mk_le'.1 h
-  exact small_of_injective f.injective
+    (hα : #α ≤ Cardinal.aleph.{u} n) : Small.{v} α :=
+  Cardinal.small_of_lift_mk_le_lift (c := Cardinal.aleph.{v} n) (by
+    simpa only [Cardinal.lift_aleph, Ordinal.lift_natCast] using Cardinal.lift_le.{v}.2 hα)
 
 /-- If `A` is small in `v` and `#A ≤ ℵₙ`, then the shrunk copy `Shrink.{v} A` has cardinality at
 most `ℵₙ` (in `v`). -/
 private theorem mk_shrink_le_aleph (A : Type u) [Small.{v} A] {n : ℕ}
     (hA : #A ≤ Cardinal.aleph.{u} n) :
     #(Shrink.{v} A) ≤ Cardinal.aleph.{v} n := by
-  have hlift : Cardinal.lift.{u, v} #(Shrink.{v} A) ≤
-      Cardinal.lift.{u, v} (Cardinal.aleph.{v} n) := by
-    have h1 := Cardinal.lift_mk_le_lift_mk_of_injective (equivShrink.{v} A).symm.injective
-    have h2 : Cardinal.lift.{v, u} #A ≤ Cardinal.lift.{v, u} (Cardinal.aleph.{u} n) :=
-      Cardinal.lift_le.2 hA
-    rw [Cardinal.lift_aleph, Ordinal.lift_natCast] at h2 ⊢
-    exact h1.trans h2
-  exact Cardinal.lift_le.1 hlift
+  rw [← Cardinal.lift_le.{u}, Cardinal.lift_mk_shrink']
+  simpa only [Cardinal.lift_aleph, Ordinal.lift_natCast] using Cardinal.lift_le.{v}.2 hA
 
 /-- **Osofsky's bound comparing global and weak global dimension of a ring.** If `#A ≤ ℵₙ`, then
 `globalDimension A ≤ weakGlobalDimension A + (n + 1)`. -/
