@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.Special
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.FreeModule.Dickson
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
+import TauCeti.LinearAlgebra.Dimension.Nontrivial
 
 /-!
 # The special orthogonal group scheme of a form on a finite free module
@@ -70,7 +71,7 @@ open CategoryTheory TensorProduct WithConv
 
 namespace TauCeti.QuadraticOrthogonal.FreeModule
 
-universe u v v' v'' w
+universe u u' v v' v'' w
 
 local notation "τ" => (Multiplicative.ofAdd 1 : Multiplicative (ZMod 2))
 
@@ -110,6 +111,25 @@ theorem mem_quotientPointsSubgroup_detKernelHopfIdeal_iff (q : QuadraticForm R V
     ← GeneralLinear.FreeModule.pointsMulEquivOfBasis_comp_isoOfBasis_hom b,
     GeneralLinear.pointsMulEquivOfBasis_apply, ← Units.val_eq_one, LinearEquiv.coe_det,
     ← LinearMap.det_toMatrix (b.baseChange A), Module.Basis.toMatrix_matrixLinearEquiv]
+
+/-- **Lying in `ker(det)` is invariant under isometries of the scalar extensions**: let `q` and `q₁`
+be forms over `R` and `K`, and let `e` be an isometry from `q_A` to `(q₁)_A` over an algebra `A`
+over both. If `e` conjugates the point `p` of `O(q)` to the point `p₁` of `O(q₁)`, then `p` lies in
+the kernel of the determinant exactly when `p₁` does. -/
+theorem mem_quotientPointsSubgroup_detKernelHopfIdeal_iff_of_orthogonalGroupCongr_eq
+    {q : QuadraticForm R V} {K : Type u'} [CommRing K] {W : Type v'} [AddCommGroup W] [Module K W]
+    [Module.Free K W] [Module.Finite K W] {q₁ : QuadraticForm K W} {A : Type w} [CommRing A]
+    [Algebra R A] [Algebra K A] (e : (q.scalarExtension A).IsometryEquiv (q₁.scalarExtension A))
+    {p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra q) (CommAlgCat.of R A)}
+    {p₁ : HopfAlgebra.points (R := K) (H := coordinateHopfAlgebra q₁) (CommAlgCat.of K A)}
+    (h : e.orthogonalGroupCongr (pointsMulEquiv q A p) = pointsMulEquiv q₁ A p₁) :
+    p ∈ CommHopfAlgCat.quotientPointsSubgroup _ (detKernelHopfIdeal q) (CommAlgCat.of R A) ↔
+      p₁ ∈ CommHopfAlgCat.quotientPointsSubgroup _ (detKernelHopfIdeal q₁)
+        (CommAlgCat.of K A) := by
+  rw [mem_quotientPointsSubgroup_detKernelHopfIdeal_iff,
+    mem_quotientPointsSubgroup_detKernelHopfIdeal_iff, ← h, ← QuadraticMap.orthogonalDet_apply,
+    ← QuadraticMap.orthogonalDet_apply,
+    QuadraticMap.IsometryEquiv.orthogonalDet_orthogonalGroupCongr]
 
 end DetKernel
 
@@ -156,12 +176,16 @@ theorem specialHopfIdeal_eq_detKernelHopfIdeal_of_odd (hV : Odd (Module.finrank 
     specialHopfIdeal hq = detKernelHopfIdeal q :=
   specialHopfIdeal_eq_detKernelHopfIdeal hq fun h ↦ Nat.not_even_iff_odd.mpr hV h.2
 
-/-- The rank of a module is even and positive, or `SO(q)` is the kernel of the determinant. -/
-private theorem exists_finrank_eq_or_specialHopfIdeal_eq :
-    (∃ n, NeZero n ∧ Module.finrank R V = 2 * n) ∨ specialHopfIdeal hq = detKernelHopfIdeal q := by
-  by_cases h : Module.finrank R V ≠ 0 ∧ Even (Module.finrank R V)
-  · exact .inl ⟨Module.finrank R V / 2, ⟨by grind⟩, (Nat.two_mul_div_two_of_even h.2).symm⟩
-  · exact .inr (specialHopfIdeal_eq_detKernelHopfIdeal hq h)
+variable (R V) in
+omit [Module.Free R V] [Module.Finite R V] in
+/-- **The two cases in the definition of `SO(q)`**: either the rank of `V` is `2n` with `n ≠ 0`, and
+`specialHopfIdeal_eq_kernelHopfIdeal_dicksonMap` applies, or the rank is not even and positive, and
+`specialHopfIdeal_eq_detKernelHopfIdeal` applies. -/
+theorem exists_finrank_eq_two_mul_or_not :
+    (∃ n, NeZero n ∧ Module.finrank R V = 2 * n) ∨
+      ¬(Module.finrank R V ≠ 0 ∧ Even (Module.finrank R V)) :=
+  or_iff_not_imp_right.mpr fun h ↦
+    ⟨Module.finrank R V / 2, ⟨by grind⟩, (Nat.two_mul_div_two_of_even (not_not.mp h).2).symm⟩
 
 /-! ### The points of `SO(q)` among those of `O(q)` -/
 
@@ -195,11 +219,12 @@ variable {p} in
 theorem det_eq_one_of_mem_quotientPointsSubgroup_specialHopfIdeal
     (hp : p ∈ CommHopfAlgCat.quotientPointsSubgroup _ (specialHopfIdeal hq) (CommAlgCat.of R A)) :
     LinearEquiv.det (pointsMulEquiv q A p : (A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)) = 1 := by
-  obtain ⟨n, _, hV⟩ | h := exists_finrank_eq_or_specialHopfIdeal_eq hq
+  obtain ⟨n, _, hV⟩ | h := exists_finrank_eq_two_mul_or_not R V
   · rw [mem_quotientPointsSubgroup_specialHopfIdeal_iff_delta_eq_zero hq p hV] at hp
     rw [← Units.val_eq_one, LinearEquiv.coe_det, det_eq_one_sub_two_mul_dicksonMap_delta hq hV, hp,
       mul_zero, sub_zero]
-  · rwa [h, mem_quotientPointsSubgroup_detKernelHopfIdeal_iff] at hp
+  · rwa [specialHopfIdeal_eq_detKernelHopfIdeal hq h,
+      mem_quotientPointsSubgroup_detKernelHopfIdeal_iff] at hp
 
 /-- **Where `2` is not a zero divisor, `SO(q)` is the kernel of the determinant on `O(q)`**, in
 every rank. -/
@@ -208,12 +233,13 @@ theorem mem_quotientPointsSubgroup_specialHopfIdeal_iff_det_eq_one_of_isLeftRegu
     p ∈ CommHopfAlgCat.quotientPointsSubgroup _ (specialHopfIdeal hq) (CommAlgCat.of R A) ↔
       LinearEquiv.det (pointsMulEquiv q A p : (A ⊗[R] V) ≃ₗ[A] (A ⊗[R] V)) = 1 := by
   refine ⟨det_eq_one_of_mem_quotientPointsSubgroup_specialHopfIdeal hq, fun hp ↦ ?_⟩
-  obtain ⟨n, _, hV⟩ | h := exists_finrank_eq_or_specialHopfIdeal_eq hq
+  obtain ⟨n, _, hV⟩ | h := exists_finrank_eq_two_mul_or_not R V
   · rw [mem_quotientPointsSubgroup_specialHopfIdeal_iff_delta_eq_zero hq p hV]
     rw [← Units.val_eq_one, LinearEquiv.coe_det, det_eq_one_sub_two_mul_dicksonMap_delta hq hV,
       sub_eq_self] at hp
     exact h2 (hp.trans (mul_zero 2).symm)
-  · rwa [h, mem_quotientPointsSubgroup_detKernelHopfIdeal_iff]
+  · rwa [specialHopfIdeal_eq_detKernelHopfIdeal hq h,
+      mem_quotientPointsSubgroup_detKernelHopfIdeal_iff]
 
 end Membership
 
@@ -221,11 +247,7 @@ end Membership
 theorem specialHopfIdeal_eq_bot_of_finrank_eq_zero (hV : Module.finrank R V = 0) :
     specialHopfIdeal hq = ⊥ := by
   have : Subsingleton V := by
-    have : Nontrivial R := by
-      by_contra h
-      rw [not_nontrivial_iff_subsingleton] at h
-      rw [Module.finrank_subsingleton] at hV
-      omega
+    have := Module.nontrivial_of_finrank_ne_one (R := R) (M := V) (by omega)
     exact (Module.finrank_eq_zero_iff_of_free R V).mp hV
   refine HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ Subgroup.ext fun p ↦ ?_
   have : Subsingleton (A ⊗[R] V) := inferInstance
@@ -371,13 +393,6 @@ end Points
 
 /-! ### Comparison with the matrix group of a basis -/
 
-/-- Over the trivial ring all Hopf ideals of a Hopf algebra agree. -/
-private theorem hopfIdeal_eq_of_subsingleton [Subsingleton R] {H : _root_.CommHopfAlgCat.{u} R}
-    (I J : HopfIdeal R H) : I = J := by
-  have : Subsingleton H := Module.subsingleton R H
-  exact HopfIdeal.ext fun x ↦ iff_of_true (Subsingleton.elim 0 x ▸ zero_mem _)
-    (Subsingleton.elim 0 x ▸ zero_mem _)
-
 section Even
 
 variable {n : ℕ} [NeZero n] (b : Module.Basis (Fin (2 * n)) R V)
@@ -389,7 +404,9 @@ theorem comapOfSurjective_specialHopfIdeal_isoOfBasis_of_even :
         (ConcreteCategory.bijective_of_isIso (isoOfBasis q b).hom).2 =
       dicksonKernelHopfIdeal (hq.basisRepr b).isFlatLocallySplit := by
   cases subsingleton_or_nontrivial R
-  · exact hopfIdeal_eq_of_subsingleton _ _
+  · have : Subsingleton (QuadraticOrthogonal.coordinateHopfAlgebra R (2 * n) (q.basisRepr b)) :=
+      Module.subsingleton R _
+    exact Subsingleton.elim _ _
   have hV : Module.finrank R V = 2 * n := by simpa using Module.finrank_eq_card_basis b
   refine (HopfIdeal.comapOfSurjective_eq_iff_forall_mem_quotientPointsSubgroup _ _ _).mpr
     fun A p ↦ ?_
@@ -457,7 +474,9 @@ theorem comapOfSurjective_specialHopfIdeal_isoOfBasis_of_odd :
         (CommHopfAlgCat.mkQuotient _
           (QuadraticOrthogonal.definingHopfIdeal R n (q.basisRepr b))).hom := by
   cases subsingleton_or_nontrivial R
-  · exact hopfIdeal_eq_of_subsingleton _ _
+  · have : Subsingleton (QuadraticOrthogonal.coordinateHopfAlgebra R n (q.basisRepr b)) :=
+      Module.subsingleton R _
+    exact Subsingleton.elim _ _
   have hV : Odd (Module.finrank R V) := by
     rw [Module.finrank_eq_card_basis b, Fintype.card_fin]
     exact hn
@@ -537,21 +556,16 @@ theorem comapOfSurjective_specialHopfIdeal_congr (e : q.IsometryEquiv q') :
   have hr : Module.finrank R V = Module.finrank R V' := e.toLinearEquiv.finrank_eq
   refine (HopfIdeal.comapOfSurjective_eq_iff_forall_mem_quotientPointsSubgroup _ _ _).mpr
     fun A p ↦ ?_
-  by_cases h : Module.finrank R V ≠ 0 ∧ Even (Module.finrank R V)
-  · obtain ⟨n, hn⟩ := h.2.two_dvd
-    have : NeZero n := ⟨fun h0 ↦ h.1 (by rw [hn, h0, mul_zero])⟩
-    rw [mem_quotientPointsSubgroup_specialHopfIdeal_iff_delta_eq_zero hq _ hn,
+  obtain ⟨n, _, hn⟩ | h := exists_finrank_eq_two_mul_or_not R V
+  · rw [mem_quotientPointsSubgroup_specialHopfIdeal_iff_delta_eq_zero hq _ hn,
       mem_quotientPointsSubgroup_specialHopfIdeal_iff_delta_eq_zero hq' p (hr.symm.trans hn),
       ← dicksonMap_comp_congr_hom hq hn hq' (hr.symm.trans hn) e, _root_.CommHopfAlgCat.comp_apply]
     -- Restricting `p` along `congr e` is by definition precomposition.
     exact Iff.rfl
   · rw [specialHopfIdeal_eq_detKernelHopfIdeal hq h,
-      specialHopfIdeal_eq_detKernelHopfIdeal hq' (hr ▸ h),
-      mem_quotientPointsSubgroup_detKernelHopfIdeal_iff,
-      mem_quotientPointsSubgroup_detKernelHopfIdeal_iff,
-      ← orthogonalGroupCongr_pointsMulEquiv_comp_congr_hom e A p,
-      ← QuadraticMap.orthogonalDet_apply, ← QuadraticMap.orthogonalDet_apply,
-      QuadraticMap.IsometryEquiv.orthogonalDet_orthogonalGroupCongr]
+      specialHopfIdeal_eq_detKernelHopfIdeal hq' (hr ▸ h)]
+    exact mem_quotientPointsSubgroup_detKernelHopfIdeal_iff_of_orthogonalGroupCongr_eq
+      (e.scalarExtension A) (orthogonalGroupCongr_pointsMulEquiv_comp_congr_hom e A p)
 
 variable (hq hq') in
 /-- **Isometric nondegenerate quadratic modules have isomorphic special orthogonal groups**, on

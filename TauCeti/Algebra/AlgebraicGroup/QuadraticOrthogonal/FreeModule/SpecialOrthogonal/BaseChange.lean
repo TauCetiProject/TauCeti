@@ -76,18 +76,15 @@ theorem baseChangePointsMulEquiv_symm_mem_quotientPointsSubgroup_specialHopfIdea
       fun _ _ ↦ Subsingleton.elim (α := A) _ _
   have : Nontrivial R := (algebraMap R K).domain_nontrivial
   have hr : Module.finrank K (K ⊗[R] V) = Module.finrank R V := Module.finrank_baseChange
-  by_cases h : Module.finrank R V ≠ 0 ∧ Even (Module.finrank R V)
-  · obtain ⟨n, hn⟩ := h.2.two_dvd
-    have : NeZero n := ⟨fun h0 ↦ h.1 (by rw [hn, h0, mul_zero])⟩
-    rw [mem_quotientPointsSubgroup_specialHopfIdeal_iff_delta_eq_zero hq _ hn,
+  obtain ⟨n, _, hn⟩ | h := exists_finrank_eq_two_mul_or_not R V
+  · rw [mem_quotientPointsSubgroup_specialHopfIdeal_iff_delta_eq_zero hq _ hn,
       mem_quotientPointsSubgroup_specialHopfIdeal_iff_delta_eq_zero _ p (hr.trans hn),
       dicksonMap_delta_baseChangePointsMulEquiv_symm hq hn K (hr.trans hn) p]
   · rw [specialHopfIdeal_eq_detKernelHopfIdeal hq h,
-      specialHopfIdeal_eq_detKernelHopfIdeal (hq.scalarExtension K) (hr ▸ h),
-      mem_quotientPointsSubgroup_detKernelHopfIdeal_iff,
-      mem_quotientPointsSubgroup_detKernelHopfIdeal_iff, pointsMulEquiv_comp_baseChangeIso_hom,
-      ← QuadraticMap.orthogonalDet_apply, ← QuadraticMap.orthogonalDet_apply,
-      QuadraticMap.IsometryEquiv.orthogonalDet_orthogonalGroupCongr]
+      specialHopfIdeal_eq_detKernelHopfIdeal (hq.scalarExtension K) (hr ▸ h)]
+    exact (mem_quotientPointsSubgroup_detKernelHopfIdeal_iff_of_orthogonalGroupCongr_eq
+      (QuadraticForm.cancelScalarExtension K A q)
+      (pointsMulEquiv_comp_baseChangeIso_hom q K A p).symm).symm
 
 /-- **The Hopf ideal of `SO(q)` is compatible with base change**: the base-change isomorphism of
 `O(q)` along `R → K` carries the extension of the ideal of `SO(q)` to the ideal of `SO(q_K)`. -/

@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.FreeModule.Basi
 public import TauCeti.LinearAlgebra.QuadraticForm.DiscrNondegenerate
 public import TauCeti.LinearAlgebra.QuadraticForm.FppfNormalForm
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Points.Iso
+import TauCeti.LinearAlgebra.Dimension.Nontrivial
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.LinearAlgebra.QuadraticForm.ScalarExtension.Basis
 
@@ -140,16 +141,6 @@ end Splitting
 
 /-! ### The Dickson invariant -/
 
-omit [Module.Free R V] [Module.Finite R V] [NeZero n] in
-/-- A finite free module whose rank is even and positive lives over a nontrivial ring, since over
-the trivial ring the rank is `1`. -/
-private theorem nontrivial_of_finrank_eq_two_mul (hV : Module.finrank R V = 2 * n) :
-    Nontrivial R := by
-  by_contra h
-  rw [not_nontrivial_iff_subsingleton] at h
-  rw [Module.finrank_subsingleton] at hV
-  omega
-
 variable (hq : q.IsDiscrNondegenerate) (hV : Module.finrank R V = 2 * n)
 
 /-- **The Dickson invariant of a nondegenerate form `q` on a finite free module** of rank
@@ -157,7 +148,7 @@ variable (hq : q.IsDiscrNondegenerate) (hV : Module.finrank R V = 2 * n)
 `D_q : O(q) → ℤ/2ℤ`. It is computed in a basis of `V`, and it does not depend on the basis
 (`dicksonMap_comp_isoOfBasis_hom`). -/
 noncomputable def dicksonMap : _root_.CommHopfAlgCat.of R ℤ₂ ⟶ coordinateHopfAlgebra q :=
-  have := nontrivial_of_finrank_eq_two_mul hV
+  have := Module.nontrivial_of_finrank_ne_one (R := R) (M := V) (by omega)
   QuadraticOrthogonal.dicksonMap
       (hq.basisRepr (Module.finBasisOfFinrankEq R V hV)).isFlatLocallySplit ≫
     (isoOfBasis q (Module.finBasisOfFinrankEq R V hV)).hom
@@ -189,7 +180,7 @@ theorem dicksonMap_delta_eq_splitEvenDickson {A : Type w} [CommRing A] [Algebra 
     (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra q) (CommAlgCat.of R A)) :
     p.ofConv ((dicksonMap hq hV).hom (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ)) =
       splitEvenDickson (e.orthogonalGroupCongr (pointsMulEquiv q A p)) := by
-  have := nontrivial_of_finrank_eq_two_mul hV
+  have := Module.nontrivial_of_finrank_ne_one (R := R) (M := V) (by omega)
   rw [← dicksonMap_basisRepr_delta_eq_splitEvenDickson hq (Module.finBasisOfFinrankEq R V hV) e p,
     dicksonMap, _root_.CommHopfAlgCat.comp_apply]
 
@@ -245,7 +236,7 @@ theorem eq_dicksonMap_of_forall_delta_eq_splitEvenDickson
       p.ofConv (φ.hom (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ)) =
         splitEvenDickson (e.orthogonalGroupCongr (pointsMulEquiv q A p))) :
     φ = dicksonMap hq hV :=
-  have := nontrivial_of_finrank_eq_two_mul hV
+  have := Module.nontrivial_of_finrank_ne_one (R := R) (M := V) (by omega)
   eq_dicksonMap_basisRepr_comp_isoOfBasis_hom hq (Module.finBasisOfFinrankEq R V hV) φ hφ
 
 /-- **The Dickson invariant in a basis**: for every basis `b` of `V`, the comparison of `O(q)` with
@@ -267,7 +258,8 @@ theorem dicksonMap_comp_congr_hom (hq' : q'.IsDiscrNondegenerate)
     dicksonMap hq hV ≫ (congr e).hom = dicksonMap hq' hV' :=
   eq_dicksonMap_of_forall_delta_eq_splitEvenDickson hq' hV' _ fun A _ _ f p ↦ by
     rw [_root_.CommHopfAlgCat.comp_apply,
-      ← orthogonalGroupCongr_pointsMulEquiv_comp_congr_hom e A p, ← MulEquiv.trans_apply, ← QuadraticMap.IsometryEquiv.orthogonalGroupCongr_trans]
+      ← orthogonalGroupCongr_pointsMulEquiv_comp_congr_hom e A p, ← MulEquiv.trans_apply,
+      ← QuadraticMap.IsometryEquiv.orthogonalGroupCongr_trans]
     have h := dicksonMap_delta_eq_splitEvenDickson hq hV ((e.scalarExtension A).trans f)
       (toConv (p.ofConv.comp ((congr e).hom.hom :
         coordinateHopfAlgebra q →ₐ[R] coordinateHopfAlgebra q')))
@@ -288,7 +280,7 @@ theorem det_eq_one_sub_two_mul_dicksonMap_delta :
         (A ⊗[R] V) →ₗ[A] (A ⊗[R] V)) =
       1 - 2 * p.ofConv
         ((dicksonMap hq hV).hom (ConstantGroup.delta R (Multiplicative (ZMod 2)) τ)) := by
-  have := nontrivial_of_finrank_eq_two_mul hV
+  have := Module.nontrivial_of_finrank_ne_one (R := R) (M := V) (by omega)
   let b := Module.finBasisOfFinrankEq R V hV
   rw [← dicksonMap_comp_isoOfBasis_hom hq hV b, _root_.CommHopfAlgCat.comp_apply,
     ← matrixLinearEquiv_pointsMulEquiv_comp_isoOfBasis_hom q b A p,
@@ -346,9 +338,8 @@ theorem baseChangeMap_dicksonMap_comp_baseChangeIso_hom
   rw [← hp₀, _root_.CommHopfAlgCat.comp_apply, _root_.CommHopfAlgCat.comp_apply]
   refine congrArg (fun x ↦ p.ofConv ((baseChangeIso.{u, v, t} q K).hom.hom
     ((CommHopfAlgCat.baseChangeMap (K := K) (dicksonMap hq hV)).hom x))) hδ |>.trans ?_
-  rw [CommHopfAlgCat.baseChangeMap_apply_tmul]
-  -- `p₀ h = p (baseChangeIso (1 ⊗ h))`, by the definition of `baseChangePointsMulEquiv.symm`.
-  rfl
+  rw [CommHopfAlgCat.baseChangeMap_apply_tmul, AlgHom.baseChangePointsMulEquiv_symm_apply,
+    ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom]
 
 /-- **The Dickson invariant of a point is unchanged by base change of the coefficient ring**: a
 point of `O(q_K)` and the point of `O(q)` it restricts to have the same Dickson invariant. -/
