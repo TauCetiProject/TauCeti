@@ -27,8 +27,9 @@ are positive on a given compact set.
 ## Main results
 
 * `Differentiable.convolution_lsmul_eq_smul`: `ρ ⋆ g = (∫ ρ) • g` for entire `g`.
-* `TauCeti.exists_contDiff_circleInvariant_mollifier`: smooth circle-invariant probability
-  densities of compact support, bounded below by a positive constant on a given compact set.
+* `MeasureTheory.Measure.exists_contDiff_circleInvariant_mollifier`: smooth circle-invariant
+  probability densities of compact support, bounded below by a positive constant on a given compact
+  set.
 -/
 
 public section
@@ -57,7 +58,8 @@ theorem Differentiable.convolution_lsmul_eq_smul {W : Type*} [NormedAddCommGroup
 for every compact set `K`, a smooth nonnegative function `ρ` of compact support and integral `1`,
 invariant under multiplication by complex numbers of modulus one, and bounded below by a positive
 constant on `K`. -/
-theorem TauCeti.exists_contDiff_circleInvariant_mollifier {K : Set V} (hK : IsCompact K) :
+theorem MeasureTheory.Measure.exists_contDiff_circleInvariant_mollifier {K : Set V}
+    (hK : IsCompact K) :
     ∃ ρ : V → ℝ, ContDiff ℝ ∞ ρ ∧ HasCompactSupport ρ ∧ (∀ x, 0 ≤ ρ x) ∧ ∫ x, ρ x ∂μ = 1 ∧
       (∀ (c : ℂ) (x : V), ‖c‖ = 1 → ρ (c • x) = ρ x) ∧ ∃ ε > 0, ∀ x ∈ K, ε ≤ ρ x := by
   -- Transport a radial mollifier from `ℂⁿ`, with support a ball containing the image of `K`.

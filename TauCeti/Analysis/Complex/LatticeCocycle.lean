@@ -143,7 +143,7 @@ private theorem exists_contDiff_complexAntilinearPartL_eq (hc : ∀ l, Different
   -- A density which is bounded below on the differences of points of the fundamental domain.
   have hF := (ZSpan.fundamentalDomain_isBounded b).isCompact_closure
   obtain ⟨ρ, hρ, hρs, hρ₀, hρ₁, hρc, ε, hε, hρε⟩ :=
-    TauCeti.exists_contDiff_circleInvariant_mollifier μ
+    μ.exists_contDiff_circleInvariant_mollifier
       ((hF.prod hF).image (f := fun x : V × V ↦ x.1 - x.2) (by fun_prop))
   have hρε' (x) (hx : x ∈ ZSpan.fundamentalDomain b) (y) (hy : y ∈ ZSpan.fundamentalDomain b) :
       ε ≤ ρ (x - y) := hρε _ ⟨(x, y), ⟨subset_closure hx, subset_closure hy⟩, rfl⟩
