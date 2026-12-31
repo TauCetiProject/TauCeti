@@ -35,6 +35,12 @@ connections with the one defined with smooth connections.
   equivalent to a smooth one.
 * `exists_sobolevGaugeExp_eq_ofContMDiffSection_of_sobolevCurvature_eq_zero`, in the namespace
   `TauCeti.AssociatedBundle`: a weakly flat connection is gauge equivalent to a smooth flat one.
+* `TauCeti.AssociatedBundle.exists_ofContMDiffSection_eq_and_smoothFormalAdjoint_eq_zero`: a
+  connection of class `H^s` with smooth curvature, in Coulomb gauge relative to a smooth connection,
+  is smooth.
+* `image_ofContMDiffSection_smoothFormalAdjoint_eq_zero_and_gaugeCurvature_eq`, in the namespace
+  `TauCeti.AssociatedBundle`: the same as an equality of sets, for the connections of class `H^s` in
+  Coulomb gauge with a given smooth curvature.
 * `TauCeti.AssociatedBundle.closure_ofContMDiffSection_gaugeCurvature_eq`: the connections of class
   `H^s` with given central curvature are the closure of the smooth ones.
 * `TauCeti.AssociatedBundle.exists_sobolevFormalAdjointCLM_sobolevGaugeExp_sub_eq_zero`: every
@@ -216,7 +222,7 @@ theorem exists_sobolevFormalAdjointCLM_sobolevGaugeExp_sub_eq_zero
 omit [IsIsometricSMul G (AdjointModule IG G)] in
 /-- A connection `Θ + a` of class `H^s` with smooth curvature `ζ` and in Coulomb gauge relative to
 the smooth connection `Θ` is smooth. -/
-private theorem exists_ofContMDiffSection_eq_and_smoothFormalAdjoint_eq_zero [IG.Boundaryless]
+theorem exists_ofContMDiffSection_eq_and_smoothFormalAdjoint_eq_zero [IG.Boundaryless]
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
     {ζ : adTensorialForms G P 𝓘(ℝ, CoordinateSpace n) IG 2} {a : B.sobolevSpace s}
     (hcurv : sobolevCurvature hβ hΘ B C hs ht a = C.ofContMDiffSection t
@@ -240,6 +246,37 @@ private theorem exists_ofContMDiffSection_eq_and_smoothFormalAdjoint_eq_zero [IG
         exact hgauge)
   rw [CovariantDerivative.sobolevFormalAdjointCLM_ofContMDiffSection] at hgauge
   exact ⟨η, rfl, A.ofContMDiffSection_injective t (hgauge.trans (map_zero _).symm), hF⟩
+
+omit [IsIsometricSMul G (AdjointModule IG G)] in
+/-- **Connections of class `H^s` in Coulomb gauge with smooth curvature are smooth**: for
+`dim M < 2 s` and a smooth tensorial two-form `ζ`, the connections `Θ + a` of
+class `H^s` with curvature `ζ` and `d_Θ^* a = 0` are the smooth connections with these
+properties. -/
+theorem image_ofContMDiffSection_smoothFormalAdjoint_eq_zero_and_gaugeCurvature_eq [IG.Boundaryless]
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ht : t + 1 ≤ s)
+    (ζ : adTensorialForms G P I₀ IG 2) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    (fun η : adTensorialForms G P I₀ IG 1 ↦
+        B.ofContMDiffSection s (adTensorialOneFormsEquivSection η)) ''
+      {η | (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint
+          (CovariantDerivative.leviCivitaConnection I₀ M) (adTensorialOneFormsEquivSection η) = 0 ∧
+        gaugeCurvature β (Θ + η.val) = ζ.val} =
+      {a | (covariantDerivative (F := AdjointModule IG G) Θ).sobolevFormalAdjointCLM A B
+          (CovariantDerivative.leviCivitaConnection I₀ M) (sub_add_cancel s 1).le a = 0 ∧
+        sobolevCurvature hβ hΘ B C hs ht a = C.ofContMDiffSection t
+          (adTensorialFormsEquivAdjointBundleForms G P I₀ IG 2 ζ).toContMDiffSection} := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  ext a
+  constructor
+  · rintro ⟨η, ⟨hη, hF⟩, rfl⟩
+    refine ⟨?_, (sobolevCurvature_ofContMDiffSection_eq_iff hβ hΘ B C hs ht η ζ).2 hF⟩
+    rw [CovariantDerivative.sobolevFormalAdjointCLM_ofContMDiffSection, hη, map_zero]
+  · rintro ⟨ha, hF⟩
+    have hadj := congrArg (A.inclusion (show t ≤ s - 1 by linarith)) ha
+    rw [CovariantDerivative.inclusion_sobolevFormalAdjointCLM, map_zero] at hadj
+    obtain ⟨η, hη, hη', hηF⟩ := exists_ofContMDiffSection_eq_and_smoothFormalAdjoint_eq_zero
+      hβ hΘ A B C hs ht hF hadj
+    exact ⟨η, ⟨hη', hηF⟩, hη⟩
 
 /-- **Connections of class `H^s` near a smooth connection, with central curvature, are smooth in
 Coulomb gauge.** Let `ζ` be a smooth tensorial two-form with central values and `dim M < 2 s`. Every

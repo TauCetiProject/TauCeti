@@ -14,6 +14,8 @@ public import Mathlib.Topology.Separation.Basic
 # Total disconnectedness of discrete sets and of a universe lift
 
 A discrete set is totally disconnected, since a preconnected discrete set has at most one point.
+So is the image of a compact totally disconnected set under a map to a Hausdorff space that is
+continuous and injective on it (`IsTotallyDisconnected.image_of_injOn`).
 In a `T₁` space every finite set is discrete (`Set.Finite.isDiscrete`), which is how a finite
 ω-limit set is shown to be a single point. Likewise a continuous map from a preconnected space to a
 discrete space is constant, so it is the constant map at its limit along any nontrivial filter
@@ -44,6 +46,19 @@ universe u v
 theorem IsDiscrete.isTotallyDisconnected {X : Type*} [TopologicalSpace X] {s : Set X}
     (hs : IsDiscrete s) : IsTotallyDisconnected s := fun _t hts ht ↦
   ht.isDiscrete_iff_subsingleton.1 (hs.mono hts)
+
+open Set Topology in
+/-- The image of a compact totally disconnected set under a map to a Hausdorff space that is
+continuous and injective on it is totally disconnected. -/
+theorem IsTotallyDisconnected.image_of_injOn {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [T2Space Y] {K : Set X} (hKd : IsTotallyDisconnected K)
+    (hK : IsCompact K) {f : X → Y} (hf : ContinuousOn f K) (hinj : InjOn f K) :
+    IsTotallyDisconnected (f '' K) := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have : TotallyDisconnectedSpace K := totallyDisconnectedSpace_subtype_iff.2 hKd
+  rw [← range_domRestrict, (((continuousOn_iff_continuous_domRestrict.1 hf).isClosedEmbedding
+    hinj.injective).isEmbedding).isTotallyDisconnected_range]
+  infer_instance
 
 open Filter Topology in
 /-- **A continuous map from a preconnected space to a discrete space is constant at its limit.** If
