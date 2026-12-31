@@ -35,8 +35,10 @@ ample over a neighbourhood of the image of `s`.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.eventually_forall_subsingleton_cohomology_fiber_tensor_objTensorPow`:
-  uniform Serre vanishing on the fibres.
+In the namespace `AlgebraicGeometry.Scheme.Hom`:
+
+* `eventually_forall_subsingleton_cohomology_fiber_tensor_objTensorPow`: uniform Serre vanishing on
+  the fibres.
 -/
 
 public section
@@ -65,15 +67,12 @@ private theorem fiberVanishing_iff_of_isPullback {X S X' S' : Scheme.{u}}
     (hP : LineBundleClass.pullback h (.mk P) = .mk P') (m : ℕ) (s : S') :
     FiberVanishing f' E' P' m s ↔ FiberVanishing f E P m (g s) := by
   obtain ⟨e⟩ := hE
-  obtain ⟨e'⟩ := LineBundleClass.mk_eq_mk_iff.1
-    (show LineBundleClass.mk ((InvertibleSheaf.pullback h).obj (P.objTensorPow m)) =
-      LineBundleClass.mk (P'.objTensorPow m) by
-        simp only [← LineBundleClass.pullback_mk, LineBundleClass.mk_objTensorPow,
-          LineBundleClass.pullback_pow, hP])
+  obtain ⟨e'⟩ := (LineBundleClass.mk_eq_pullback_mk_iff h (K := P'.objTensorPow m)
+    (L := P.objTensorPow m)).1 (by simp only [LineBundleClass.mk_objTensorPow,
+      LineBundleClass.pullback_pow, hP])
   have φ := (ObjectProperty.ι _).mapIso
     ((Functor.Monoidal.μIso (FiniteLocallyFreeSheaf.pullback h) _ _).symm ≪≫
-      (e ⊗ᵢ (InvertibleSheaf.pullbackToFiniteLocallyFreeIso h (P.objTensorPow m) ≪≫
-        (InvertibleSheaf.toFiniteLocallyFree X').mapIso (ObjectProperty.isoMk _ e'))))
+      (e ⊗ᵢ e'.symm))
   simp only [ObjectProperty.ι_obj, FiniteLocallyFreeSheaf.pullback_obj_obj] at φ
   exact forall₂_congr fun q _ ↦ (subsingleton_cohomology_congr
     ((Scheme.Modules.pullback (f'.fiberι s)).mapIso φ) q).symm.trans
@@ -91,9 +90,9 @@ private theorem eventually_forall_fiberVanishing_of_isAmple {X S : Scheme.{u}}
   let F := E ⊗ (InvertibleSheaf.toFiniteLocallyFree X).obj (P.objTensorPow m)
   refine f.subsingleton_cohomology_fiber_of_isAffineOpen F.obj (isAffineOpen_top S)
     (fun x _ ↦ F.obj.flat_stalk_over_target f x) q (fun j hj ↦ ?_) (Opens.mem_top s)
-  -- The underlying module of a tensor product in the full subcategories is by definition the tensor
-  -- product of the underlying modules.
-  have : Subsingleton (Cohomology F.obj j) := hm j (hq.trans_le hj)
+  have : Subsingleton (Cohomology F.obj j) := by
+    simpa only [F, ObjectProperty.tensorObj_obj, ObjectProperty.ιOfLE_obj_obj,
+      InvertibleSheaf.objTensorPow_obj] using hm j (hq.trans_le hj)
   exact (cohomologyOnTopIso F.obj j).addCommGroupIsoToAddEquiv.toEquiv.subsingleton
 
 /-- Over an affine base, each point has a neighbourhood over which the vanishing is uniform. -/

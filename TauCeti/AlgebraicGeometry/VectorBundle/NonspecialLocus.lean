@@ -21,14 +21,15 @@ locus* of `E` is the set of points `s` of `S` with `H¹(Z_s, E_s) = 0`, where `Z
 `g` at `s` and `E_s` is the restriction of `E` to it. The name is that of nonspecial divisors on a
 curve, those whose line bundle has no first cohomology.
 
-The nonspecial locus is compatible with base change, and it is open if `g` is proper, flat and
-locally of finite presentation. If moreover `P` is a line bundle ample relatively to `g` and `S` is
-quasi-compact, then the nonspecial locus of `E ⊗ P^m` is all of `S` for all large `m`, by uniform
-Serre vanishing on the fibres.
+If `g` is quasi-compact and quasi-separated, then the nonspecial locus is compatible with base
+change. If `g` is proper, flat and locally of finite presentation, then it is open. If moreover `P`
+is a line bundle ample relatively to `g` and `S` is quasi-compact, then the nonspecial locus of
+`E ⊗ P^m` is all of `S` for all large `m`, by uniform Serre vanishing on the fibres.
 
-If the fibres of `g` have dimension at most one, then the nonspecial locus grows when `E` is twisted
-by a line bundle `P` which is globally generated relatively to `g`. On a fibre, `E_s ⊗ P_s` receives
-a surjective morphism from a direct sum of copies of `E_s`, and `H¹` is right exact.
+If `g` is quasi-compact and quasi-separated with fibres of dimension at most one, then the
+nonspecial locus grows when `E` is twisted by a line bundle `P` which is globally generated
+relatively to `g`. On a fibre, `E_s ⊗ P_s` receives a surjective morphism from a direct sum of
+copies of `E_s`, and `H¹` is right exact.
 
 ## Main definitions
 
@@ -39,12 +40,15 @@ a surjective morphism from a direct sum of copies of `E_s`, and `H¹` is right e
 
 In the namespace `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf`:
 
-* `nonspecialLocus_pullback_of_isPullback`: compatibility with base change.
-* `isOpen_nonspecialLocus`: openness in proper flat families, over any base.
+* `nonspecialLocus_pullback_of_isPullback`: compatibility with base change, for a quasi-compact and
+  quasi-separated morphism.
+* `isOpen_nonspecialLocus`: openness in proper flat families locally of finite presentation, over
+  any base.
 * `nonspecialLocus_subset_nonspecialLocus_tensor`: the locus grows under twisting by a relatively
-  globally generated line bundle, in relative dimension at most one.
-* `eventually_nonspecialLocus_tensor_objTensorPow_eq_univ`: over a quasi-compact base, the locus is
-  everything after twisting by a large power of a relatively ample line bundle.
+  globally generated line bundle, for a quasi-compact and quasi-separated morphism of relative
+  dimension at most one.
+* `eventually_nonspecialLocus_tensor_objTensorPow_eq_univ`: in such a family over a quasi-compact
+  base, the locus is everything after twisting by a large power of a relatively ample line bundle.
 -/
 
 public section
@@ -79,7 +83,8 @@ theorem nonspecialLocus_congr {E F : FiniteLocallyFreeSheaf Z} (e : E ≅ F) (g 
   Set.ext fun s ↦ subsingleton_cohomology_congr
     ((ObjectProperty.ι _ ⋙ Scheme.Modules.pullback (g.fiberι s)).mapIso e) 1
 
-/-- The nonspecial locus is compatible with base change: the nonspecial locus of the pullback of `E`
+/-- If `g` is quasi-compact and quasi-separated, the nonspecial locus is compatible with base
+change: the nonspecial locus of the pullback of `E`
 to `Z' = Z ×_S S'` is the inverse image in `S'` of the nonspecial locus of `E`. -/
 theorem nonspecialLocus_pullback_of_isPullback {g : Z ⟶ S} {g' : Z' ⟶ S'} {φ : S' ⟶ S}
     {h : Z' ⟶ Z} (H : IsPullback h g' g φ) [QuasiCompact g] [QuasiSeparated g]
@@ -109,7 +114,8 @@ theorem mem_nonspecialLocus_tensor_toFiniteLocallyFree {g : Z ⟶ S} {E : Finite
     s ∈ (E ⊗ (InvertibleSheaf.toFiniteLocallyFree Z).obj P).nonspecialLocus g ↔
       Subsingleton (Cohomology ((Scheme.Modules.pullback (g.fiberι s)).obj E.obj ⊗
         ((InvertibleSheaf.pullback (g.fiberι s)).obj P).obj) 1) := by
-  rw [InvertibleSheaf.pullback_obj_obj]
+  rw [mem_nonspecialLocus, InvertibleSheaf.pullback_obj_obj, ObjectProperty.tensorObj_obj,
+    ObjectProperty.ιOfLE_obj_obj]
   exact subsingleton_cohomology_congr
     (Functor.Monoidal.μIso (Scheme.Modules.pullback (g.fiberι s)) E.obj P.obj).symm 1
 
@@ -122,8 +128,8 @@ theorem nonspecialLocus_tensor_congr (E : FiniteLocallyFreeSheaf Z) {P Q : Inver
   exact nonspecialLocus_congr
     (E ◁ᵢ (InvertibleSheaf.toFiniteLocallyFree Z).mapIso (ObjectProperty.isoMk _ e)) g
 
-/-- In relative dimension at most one, twisting by a line bundle globally generated relatively to
-`g` enlarges the nonspecial locus. -/
+/-- If `g` is quasi-compact and quasi-separated with fibres of dimension at most one, twisting by a
+line bundle globally generated relatively to `g` enlarges the nonspecial locus. -/
 theorem nonspecialLocus_subset_nonspecialLocus_tensor {g : Z ⟶ S} [QuasiCompact g]
     [QuasiSeparated g] [RelativeDimensionLE 1 g] (E : FiniteLocallyFreeSheaf Z)
     {P : InvertibleSheaf Z} (hP : (LineBundleClass.mk P).IsRelativelyGloballyGenerated g) :

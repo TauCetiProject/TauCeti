@@ -322,9 +322,10 @@ theorem exists_isPullback_of_isProper
   exact Functor.exists_properModel_of_stageProperness hc i₀
     (fun _ _ {_} q ↦ hc.exists_isProper_pullback_snd q) f
 
-/-- A proper finitely presented family over a cofiltered limit of quasi-compact schemes, with affine
-transition maps, descends to a stage together with a property `P` of the family, if `P` passes from
-the limit to a later stage for every proper finitely presented family over a stage. -/
+/-- A proper finitely presented family over a cofiltered limit with affine transition maps, one
+stage of which is quasi-compact and quasi-separated, descends to a stage together with a property
+`P` of the family. Here `P` is invariant under isomorphisms, and it passes from the limit to a later
+stage for every proper finitely presented family over a stage. -/
 theorem exists_isPullback_of_isProper_of_exists_pullback_snd
     {I : Type u} [SmallCategory I] [IsCofiltered I] {D : I ⥤ Scheme.{u}}
     [∀ {i j} (a : i ⟶ j), IsAffineHom (D.map a)]

@@ -97,6 +97,7 @@ theorem eventually_forall_subsingleton_cohomology_one_tensorObj {L : InvertibleS
     (show LineBundleClass.mk (A.dual ⊗ (A ⊗ L.objTensorPow m)) =
       LineBundleClass.mk (L.objTensorPow m) by
         simp only [LineBundleClass.mk_tensorObj, ← LineBundleClass.inv_mk, inv_mul_cancel_left])
+  simp only [ObjectProperty.tensorObj_obj] at e
   exact (subsingleton_cohomology_congr (α_ _ _ _ ≪≫ _ ◁ᵢ e) 1).1
     (hm.subsingleton_cohomology_one_tensorObj hX _)
 

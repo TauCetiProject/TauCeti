@@ -16,16 +16,17 @@ public import TauCeti.CategoryTheory.Sites.Descent.Core
 
 Let `X` be a scheme over a base `B` and `V` a finite locally free sheaf on `X`. The stack
 `Bun_n(X/B)` of vector bundles of rank `n` on `X` is the stack over all schemes whose objects over
-`T` are a morphism `T ⟶ B` and a vector bundle `E` of rank `n` on `X_T = X ×_B T`. The *nonspecial
-substack* of `V` consists of the `(T ⟶ B, E)` such that `H¹(X_t, (E ⊗ V_T)_t) = 0` for all points
-`t` of `T`, where `V_T` is the pullback of `V` to `X_T`.
+`T` are a morphism `T ⟶ B` and a vector bundle `E` of rank `n` on `X_T = X ×_B T`. If `X` is
+quasi-compact and quasi-separated over `B`, the *nonspecial substack* of `V` consists of the
+`(T ⟶ B, E)` such that `H¹(X_t, (E ⊗ V_T)_t) = 0` for all points `t` of `T`, where `V_T` is the
+pullback of `V` to `X_T`.
 
 If `X` is proper, flat and locally of finite presentation over `B`, then the nonspecial substack is
 open in `Bun_n(X/B)`. Let moreover `P` be a line bundle on `X` ample relatively to `B`. Then the
 nonspecial substacks of the twists `V ⊗ P^m` exhaust `Bun_n(X/B)`: a family over a quasi-compact
-base `T` lies in the substack of `V ⊗ P^m` for all large `m`. If the fibres of `X` over `B` have
-dimension at most one, then the nonspecial substack grows when `V` is twisted by a line bundle
-globally generated relatively to `B`.
+base `T` lies in the substack of `V ⊗ P^m` for all large `m`. If `X` is of finite type and
+quasi-separated over `B` with fibres of dimension at most one, then the nonspecial substack grows
+when `V` is twisted by a line bundle globally generated relatively to `B`.
 
 If `X` is a curve over a field and `V` is a line bundle, the vector bundles on `X` which lie in one
 of these substacks are bounded below: vanishing of `H¹` after a twist by a line bundle gives a lower
@@ -49,18 +50,21 @@ In the namespace `TauCeti.AlgebraicGeometry.vectorBundleStack`:
 
 ## Main results
 
-* `nonspecialLocus_map`: the nonspecial locus is compatible with pullback along `T' ⟶ T`.
+* `nonspecialLocus_map`: the nonspecial locus is compatible with pullback along `T' ⟶ T`, if `X` is
+  quasi-compact and quasi-separated over `B`.
 * `nonspecialSubstack_eq_ofLocus`: the nonspecial substack as a substack given by a pointwise
   condition.
 * `comap_nonspecialSubstack_eq_ofMono`: its inverse image in a scheme `T` over which a vector bundle
   is given is the nonspecial locus of this bundle.
-* `isOpen_nonspecialSubstack`: the nonspecial substack is open.
+* `isOpen_nonspecialSubstack`: the nonspecial substack is open, if `X` is proper, flat and locally
+  of finite presentation over `B`.
 * `nonspecialSubstack_le_nonspecialSubstack_iff`: inclusions of nonspecial substacks are inclusions
   of the nonspecial loci of all vector bundles.
 * `nonspecialSubstack_le_nonspecialSubstack_tensor`: it grows when `V` is twisted by a line bundle
-  globally generated relatively to `B`.
-* `eventually_nonspecialSubstack_prop`: a family over a quasi-compact base lies in the nonspecial
-  substack of `V ⊗ P^m` for all large `m`.
+  globally generated relatively to `B`, in relative dimension at most one.
+* `eventually_nonspecialSubstack_prop`: for `X` as in the openness statement and `P` relatively
+  ample, a family over a quasi-compact base lies in the nonspecial substack of `V ⊗ P^m` for all
+  large `m`.
 * `eq_top_of_forall_nonspecialSubstack_le`: a substack containing all these substacks is everything.
 -/
 
@@ -119,8 +123,9 @@ theorem nonspecialLocus_congr_right {V W : FiniteLocallyFreeSheaf X.left} (e : V
   FiniteLocallyFreeSheaf.nonspecialLocus_congr
     (_ ◁ᵢ (FiniteLocallyFreeSheaf.pullback _).mapIso e) _
 
-/-- The nonspecial locus is compatible with pullback: for `φ : T' ⟶ T`, the nonspecial locus of the
-pullback of `E` to `X_{T'}` is the inverse image of the nonspecial locus of `E`. -/
+/-- If `X` is quasi-compact and quasi-separated over `B`, the nonspecial locus is compatible with
+pullback: for `φ : T' ⟶ T`, the nonspecial locus of the pullback of `E` to `X_{T'}` is the inverse
+image of the nonspecial locus of `E`. -/
 -- `↓` because `Pseudofunctor.mapping_map` would otherwise first rewrite the pullback of `E`.
 @[simp↓]
 theorem nonspecialLocus_map [QuasiCompact X.hom] [QuasiSeparated X.hom] {T T' : Over B}
@@ -133,6 +138,8 @@ theorem nonspecialLocus_map [QuasiCompact X.hom] [QuasiSeparated X.hom] {T T' : 
   refine (FiniteLocallyFreeSheaf.nonspecialLocus_congr ?_ _).trans
     (FiniteLocallyFreeSheaf.nonspecialLocus_pullback_of_isPullback
       (Over.isPullback_pullback_map_left X.hom φ) _)
+  -- The finite locally free sheaf underlying a pullback of a sheaf of rank `n` is by definition the
+  -- pullback of the underlying one (`FixedRank.pullback_obj_obj`).
   exact ((ObjectProperty.ι _).mapIso ((Core.inclusion _).mapIso ((mapObjEquivIso n X φ).app E)) ⊗ᵢ
     ((FiniteLocallyFreeSheaf.pullbackCompIsoOfEq hφ).app V).symm) ≪≫
     Functor.Monoidal.μIso (FiniteLocallyFreeSheaf.pullback _) _ _
@@ -158,8 +165,9 @@ theorem isOpen_nonspecialLocus [IsProper X.hom] [Flat X.hom] [LocallyOfFinitePre
     IsOpen (nonspecialLocus n X V E) :=
   FiniteLocallyFreeSheaf.isOpen_nonspecialLocus _ _
 
-/-- If the fibres of `X` over `B` have dimension at most one, then the nonspecial locus grows when
-`V` is twisted by a line bundle globally generated relatively to `B`. -/
+/-- If `X` is of finite type and quasi-separated over `B` with fibres of dimension at most one, then
+the nonspecial locus grows when `V` is twisted by a line bundle globally generated relatively to
+`B`. -/
 theorem nonspecialLocus_subset_nonspecialLocus_tensor [LocallyOfFiniteType X.hom]
     [QuasiCompact X.hom] [QuasiSeparated X.hom] [RelativeDimensionLE 1 X.hom]
     {P : InvertibleSheaf X.left}
@@ -202,8 +210,8 @@ theorem nonspecialLocus_fiber_congr {T : Scheme.{u}}
   -- Now `e` identifies `E` with the pullback of `F` along the identity of `T`.
   exact nonspecialLocus_congr V (asIso (Hom.fiber e.hom) ≪≫ pullId _ _ (vert_rfl a) F)
 
-/-- The nonspecial locus of the pullback along `g : T' ⟶ T` of an object of `Bun_n(X/B)` over `T` is
-the inverse image of its nonspecial locus. -/
+/-- If `X` is quasi-compact and quasi-separated over `B`, the nonspecial locus of the pullback along
+`g : T' ⟶ T` of an object of `Bun_n(X/B)` over `T` is the inverse image of its nonspecial locus. -/
 -- `↓` because `simp` would otherwise first rewrite the pullback of `x`.
 @[simp↓]
 theorem nonspecialLocus_fiber_map [QuasiCompact X.hom] [QuasiSeparated X.hom] {T T' : Scheme.{u}}
@@ -301,8 +309,9 @@ theorem isOpen_nonspecialSubstack [IsProper X.hom] [Flat X.hom]
   Substack.isOpen_ofLocus _ _ _ fun _ x ↦ isOpen_nonspecialLocus V (Obj.fiber x)
 
 variable (n V) in
-/-- If the fibres of `X` over `B` have dimension at most one, then the nonspecial substack grows
-when `V` is twisted by a line bundle globally generated relatively to `B`. -/
+/-- If `X` is of finite type and quasi-separated over `B` with fibres of dimension at most one, then
+the nonspecial substack grows when `V` is twisted by a line bundle globally generated relatively to
+`B`. -/
 theorem nonspecialSubstack_le_nonspecialSubstack_tensor [LocallyOfFiniteType X.hom]
     [QuasiCompact X.hom] [QuasiSeparated X.hom] [RelativeDimensionLE 1 X.hom]
     {P : InvertibleSheaf X.left}
