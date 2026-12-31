@@ -43,7 +43,6 @@ fibres of `G` is used.
   same after every base change.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_eq_range_root`: over a nonzero ring
   the nontrivial weights are exactly the roots.
-* `TauCeti.SplitMaximalTorus.RootGroups.finite_index`: hence there are finitely many roots.
 
 ## References
 
@@ -158,12 +157,9 @@ has a system of root groups. -/
 theorem nontrivialAdjointWeights_baseChange_subset_range_root (S : Type u) [CommRing S]
     [Algebra R S] [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))] :
     Derivation.nontrivialAdjointWeights (T.baseChange S).coordinateMap.hom ⊆
-      Set.range fun i ↦ Multiplicative.ofAdd (P.root i) := fun χ hχ ↦ by
-  obtain ⟨hχ₁, hχ⟩ := Derivation.mem_nontrivialAdjointWeights.mp hχ
-  refine D.nontrivialAdjointWeights_subset_range_root
-    (Derivation.mem_nontrivialAdjointWeights.mpr ⟨hχ₁, fun h ↦ hχ ?_⟩)
-  rw [SplitMaximalTorus.adjointWeightSpace_baseChange, h, Submodule.baseChange_bot,
-    Submodule.map_bot]
+      Set.range fun i ↦ Multiplicative.ofAdd (P.root i) :=
+  (Derivation.nontrivialAdjointWeights_baseChange_subset _ _
+    (baseChange_coordinateMap_hom_one_tmul S T)).trans D.nontrivialAdjointWeights_subset_range_root
 
 include D in
 /-- **Over a nonzero ring the nontrivial weights of `T` on `Lie G` are the roots**, if `T` has a
@@ -177,13 +173,5 @@ theorem nontrivialAdjointWeights_eq_range_root [Nontrivial R] :
     ⟨fun h ↦ P.ne_zero i (Multiplicative.ofAdd.injective h), fun h ↦ ?_⟩
   have := (D.rootSpaceEquiv i).toEquiv.nontrivial_congr.mp inferInstance
   exact Submodule.nontrivial_iff_ne_bot.mp this h
-
-include D in
-/-- **A group of finite type over a nonzero ring has only finitely many root groups**: the roots are
-the nontrivial weights of `T` on `Lie G`. -/
-theorem finite_index [Nontrivial R] : Finite ι := by
-  have h := Derivation.finite_nontrivialAdjointWeights T.coordinateMap.hom
-  rw [D.nontrivialAdjointWeights_eq_range_root] at h
-  exact (Set.finite_range_iff (Multiplicative.ofAdd.injective.comp P.root.injective)).mp h
 
 end TauCeti.SplitMaximalTorus.RootGroups

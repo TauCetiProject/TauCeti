@@ -65,6 +65,8 @@ a tree, regular of degree `q + 1` when the residue field has `q` elements (*Tree
 * `TauCeti.LatticeClass.smulOfUnit_smul`: scalar automorphisms act trivially.
 * `MulAction.IsPretransitive (V ≃ₗ[K] V) (LatticeClass O K V)`: over a principal ideal domain,
   linear automorphisms act transitively on lattice classes.
+* `Submodule.exists_linearEquiv_forall_coe_mem_iff`: over a principal ideal domain, two full
+  lattices meet a subspace in lattices that are conjugate under its linear automorphisms.
 * `TauCeti.LatticeClass.graph_adj_mk_iff`: adjacency of two classes, read on a fixed
   representative of the first one.
 * `LinearEquiv.map_restrictScalars_eq_of_smul_eq`: if a linear automorphism takes `L` to `L'`,
@@ -171,6 +173,21 @@ instance [IsDomain O] [IsPrincipalIdealRing O] [IsFractionRing O K] :
     refine ⟨LinearEquiv.extendOfIsFullLattice (K := K) e, Subtype.ext ?_⟩
     rw [fullLattices.val_linearEquiv_smul_eq_map]
     exact LinearEquiv.extendOfIsFullLattice_map e
+
+/-- **Two full lattices have conjugate intersections with every subspace.** Over a principal ideal
+domain, let `L` and `M` be full lattices in `V` and `U` a `K`-subspace of `V`. Then there is a
+linear automorphism of `U` that carries `L ∩ U` to `M ∩ U`, because both are full lattices in
+`U`. -/
+theorem _root_.Submodule.exists_linearEquiv_forall_coe_mem_iff [IsPrincipalIdealRing O]
+    [IsFractionRing O K] (L M : Submodule O V) [L.IsFullLattice K] [M.IsFullLattice K]
+    (U : Submodule K V) : ∃ φ : U ≃ₗ[K] U, ∀ v : U, (φ v : V) ∈ M ↔ (v : V) ∈ L := by
+  have : IsDomain O := (IsFractionRing.injective O K).isDomain _
+  have h (S : Submodule O V) [S.IsFullLattice K] :
+      S.comap (U.subtype.restrictScalars O) ∈ fullLattices O K U :=
+    mem_fullLattices.mpr (Submodule.isFullLattice_comap S U.subtype U.injective_subtype)
+  obtain ⟨φ, hφ⟩ := MulAction.exists_smul_eq (U ≃ₗ[K] U) (⟨_, h L⟩ : fullLattices O K U) ⟨_, h M⟩
+  have hmem := SetLike.ext_iff.mp (φ.map_restrictScalars_eq_of_smul_eq hφ)
+  exact ⟨φ, fun v ↦ by simpa using (hmem (φ v)).symm⟩
 
 end FullLattices
 

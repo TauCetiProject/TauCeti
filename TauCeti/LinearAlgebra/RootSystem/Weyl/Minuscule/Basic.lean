@@ -118,8 +118,8 @@ theorem IsMinuscule.exists_toLinearMap_le_sub_of_mem_orbit_of_ne [Finite ι] (hx
   refine ⟨i, hi, hxi, ?_⟩
   rwa [reflection_apply, hxi, one_smul, map_sub, LinearMap.sub_apply] at hle
 
-/-- If two minuscule weights have different pairings with the coroot of `α`, the difference of the
-weights can be made smaller by `α` inside their Weyl orbits. -/
+/-- If `⟨x, α^∨⟩ < ⟨y, α^∨⟩` for minuscule weights `x` and `y`, then `α` can be subtracted from
+`y - x` by moving the weights inside their Weyl orbits. -/
 private theorem IsMinuscule.exists_sub_eq_sub_sub_root {y : M} (hx : P.IsMinuscule x)
     (hy : P.IsMinuscule y) {i : ι} (h : 0 < P.coroot' i (y - x)) :
     ∃ x' ∈ MulAction.orbit P.weylGroup x, ∃ y' ∈ MulAction.orbit P.weylGroup y,
@@ -127,8 +127,8 @@ private theorem IsMinuscule.exists_sub_eq_sub_sub_root {y : M} (hx : P.IsMinuscu
   have hx' := abs_le.mp (isMinuscule_iff.mp hx i)
   have hy' := abs_le.mp (isMinuscule_iff.mp hy i)
   rw [map_sub] at h
-  have hs (z : M) : weylGroup.ofIdx P i • z = z - P.coroot' i z • P.root i :=
-    P.reflection_apply i z
+  have hs (z : M) : weylGroup.ofIdx P i • z = z - P.coroot' i z • P.root i := by
+    rw [weylGroup.ofIdx_smul, Equiv.reflection_smul, reflection_apply]
   -- Either `⟨y, α^∨⟩ = 1` or `⟨x, α^∨⟩ = -1`; the reflection moves that weight by `α`.
   obtain h1 | h1 : P.coroot' i y = 1 ∨ P.coroot' i x = -1 := by omega
   · refine ⟨x, MulAction.mem_orbit_self x, _, MulAction.mem_orbit y (weylGroup.ofIdx P i), ?_⟩

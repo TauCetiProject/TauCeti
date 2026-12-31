@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Minuscule.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight.Minuscule
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RationalPoints
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Weyl
@@ -20,10 +21,11 @@ import TauCeti.LinearAlgebra.RootSystem.Base.Integral
 # Stable lattices in minuscule representations are conjugate
 
 Let `R` be a principal ideal domain with field of fractions `K`, for instance a discrete valuation
-ring, and let `G = Spec H` be an affine group scheme of finite type over `R` with a split maximal
-torus `T`, a reduced root datum `P` and a system of root groups, whose generic fibre `G_K` is
-connected. Let `V` be a representation of `G_K` all of whose weights are minuscule. The weights may
-lie in several Weyl orbits and occur with any multiplicity.
+ring, and let `G = Spec H` be an affine group scheme of finite type over `R` with projective
+cotangent space at the identity, a split maximal torus `T`, a reduced root datum `P` and a system of
+root groups, whose generic fibre `G_K` is connected. Let `V` be a representation of `G_K` all of
+whose weights are minuscule. The weights may lie in several Weyl orbits and occur with any
+multiplicity.
 
 A lattice in `V` to which the representation extends, as a homomorphism of group schemes from `G` to
 the general linear group of the lattice, is a full `R`-lattice stable under the coaction of `H`: a
@@ -45,14 +47,15 @@ are free of the same rank. So a linear automorphism of `V_x` carries one to the 
 `x` these automorphisms extend to an automorphism of the representation
 (`BialgHom.exists_bijective_comoduleHom_forall_mem_dominantChamber`). It carries one lattice to the
 other because a stable lattice is determined by its vectors of dominant weight
-(`BialgHom.map_eq_of_forall_mem_dominantChamber`), also over `R`. No hypothesis on the
+(`BialgHom.subcomodule_map_eq_of_forall_mem_dominantChamber`), also over `R`. No hypothesis on the
 characteristic of `K` is needed.
 
 ## Main result
 
 * `TauCeti.SplitMaximalTorus.RootGroups.exists_bijective_map_eq_of_forall_isMinuscule`: **two stable
   full lattices in a minuscule representation are conjugate under the automorphisms of the
-  representation.** Stable full lattices exist by `TauCeti.Subcomodule.exists_le_isFullLattice`.
+  representation.** If `G` is flat over `R` and `V` is finite-dimensional, stable full lattices
+  exist by `TauCeti.Subcomodule.exists_le_isFullLattice`.
 
 ## References
 
@@ -102,7 +105,8 @@ theorem exists_bijective_map_eq_of_forall_isMinuscule
       M.map (f.restrictScalars (R := R)) = M' := by
   let _ := Comodule.restrictScalars (R := R) (A := K) (C := H) (M := V)
   have : IsDomain R := (IsFractionRing.injective R K).isDomain _
-  have : Finite ι := D.finite_index
+  have : Finite ι := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
+    D.nontrivialAdjointWeights_eq_range_root.ge
   have : Module.Finite ℤ Y := .equiv P.flip.toLinearMap.toPerfPair.symm
   obtain ⟨b⟩ := P.nonempty_base_int
   have := D.algebraSmooth_baseChange K
@@ -115,7 +119,9 @@ theorem exists_bijective_map_eq_of_forall_isMinuscule
   -- The simple reflections are induced by rational points of the normalizer, over `R` and over `K`.
   have hW (i : ι) : ∃ σ ∈ BialgHom.weylGroup π T.surjective,
       ∀ x, σ (.ofAdd x) = .ofAdd (P.reflection i x) :=
-    ⟨_, D.reflection_mem_weylGroup i, fun x ↦ rfl⟩
+    ⟨_, D.reflection_mem_weylGroup i, fun x ↦ by
+      rw [MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply,
+        ← Multiplicative.ofAdd_smul, RootPairing.Equiv.reflection_smul]⟩
   have hWK (i : ι) : ∃ σ ∈ BialgHom.weylGroup πK (T.baseChange K).surjective,
       ∀ x, σ (.ofAdd x) = .ofAdd (P.reflection i x) :=
     (hW i).imp fun _ h ↦
@@ -129,25 +135,23 @@ theorem exists_bijective_map_eq_of_forall_isMinuscule
     weightSpace_restrictScalars V π.toCoalgHom πK.toCoalgHom
       (fun c y ↦ by simp [hπK, Algebra.ofId_apply]) x
   -- The two lattices meet every weight space in full lattices, which are free of the same rank.
-  have hφ (x) : ∃ φ : weightSpace V πK.toCoalgHom x ≃ₗ[K] weightSpace V πK.toCoalgHom x,
-      ∀ v : weightSpace V πK.toCoalgHom x, (φ v : V) ∈ M' ↔ (v : V) ∈ M := by
-    let j := (weightSpace V πK.toCoalgHom x).subtype
-    have hj : Function.Injective j := Submodule.subtype_injective _
-    obtain ⟨φ, hφ⟩ := MulAction.exists_smul_eq
-      (weightSpace V πK.toCoalgHom x ≃ₗ[K] weightSpace V πK.toCoalgHom x)
-      (⟨M.toSubmodule.comap (j.restrictScalars R),
-        mem_fullLattices.mpr (Submodule.isFullLattice_comap _ j hj)⟩ : fullLattices R K _)
-      ⟨M'.toSubmodule.comap (j.restrictScalars R),
-        mem_fullLattices.mpr (Submodule.isFullLattice_comap _ j hj)⟩
-    have h := SetLike.ext_iff.mp (φ.map_restrictScalars_eq_of_smul_eq hφ)
-    exact ⟨φ, fun v ↦ by simpa [j] using (h (φ v)).symm⟩
-  choose φ hφ using hφ
+  choose φ hφ using fun x ↦ M.toSubmodule.exists_linearEquiv_forall_coe_mem_iff M'.toSubmodule
+    (weightSpace V πK.toCoalgHom x)
   obtain ⟨f, hf, hfφ⟩ := BialgHom.exists_bijective_comoduleHom_forall_mem_dominantChamber (π := πK)
     (D.nontrivialAdjointWeights_baseChange_subset_range_root K) hψ hV hV
-    (T.baseChange K).surjective (fun i _ ↦ hWK i) fun x ↦ φ (.ofAdd x)
-  refine ⟨f, hf, BialgHom.map_eq_of_forall_mem_dominantChamber π T.surjective b (fun i _ ↦ hW i)
-    (fun v ↦ by simpa using hf.surjective v) fun x hx v hv ↦ ?_⟩
-  rw [Comodule.Hom.restrictScalars_apply, hfφ x hx ⟨v, by rwa [hws] at hv⟩]
-  exact hφ _ _
+    (T.baseChange K).surjective (fun i _ ↦ hWK i) fun x _ ↦ φ (.ofAdd x)
+  refine ⟨f, hf, BialgHom.subcomodule_map_eq_of_forall_mem_dominantChamber π T.surjective b
+    (fun i _ ↦ hW i) _ fun x hx ↦ ?_⟩
+  ext w
+  simp only [Submodule.mem_map, Submodule.mem_inf, hws, Submodule.restrictScalars_mem,
+    Subcomodule.mem_toSubmodule, Comodule.Hom.coe_toLinearMap, Comodule.Hom.restrictScalars_apply]
+  constructor
+  · rintro ⟨v, ⟨hvM, hv⟩, rfl⟩
+    rw [hfφ x hx ⟨v, hv⟩]
+    exact ⟨(hφ _ _).mpr hvM, Subtype.property _⟩
+  · rintro ⟨hwM, hw⟩
+    obtain ⟨v, hv⟩ := (φ (.ofAdd x)).surjective ⟨w, hw⟩
+    obtain rfl : (φ (.ofAdd x) v : V) = w := congrArg Subtype.val hv
+    exact ⟨v, ⟨(hφ _ _).mp hwM, v.property⟩, hfφ x hx v⟩
 
 end TauCeti.SplitMaximalTorus.RootGroups
