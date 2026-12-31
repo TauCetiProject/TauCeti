@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Analysis.Distribution.TestFunction.Divergence
+public import TauCeti.Analysis.InnerProductSpace.Trace.Continuous
 import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.Calculus.ContDiff.IsOpen
@@ -58,6 +59,8 @@ identities of weak derivatives. For a general measure these are adjoint identiti
 
 ## Main declarations
 
+* `TauCeti.HasWeakFDerivOn.integral_apply_gradient_eq_neg_integral_smul_traceL`: the weak
+  divergence of a weakly differentiable one-form is the trace of its weak derivative.
 * `TauCeti.HasWeakFDerivOn.integral_inner_gradient_eq_neg_integral_smul_trace`: the weak
   divergence of a weakly differentiable vector field is the trace of its weak derivative.
 * `TauCeti.HasWeakFDerivOn.integral_laplacian_smul_eq_integral_smul_trace`: the Laplacian
@@ -102,6 +105,35 @@ section InnerProductSpace
 
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
+/-- **The weak divergence of a one-form is the trace of its weak derivative.** If the one-form `a`
+with values in `F` has weak derivative `D` on `Ω`, then for every test function `φ` on `Ω`,
+`∫ a(∇φ) ∂μ = -∫ φ • tr D ∂μ`, where `tr D = ∑ᵢ D eᵢ eᵢ` in an orthonormal basis. -/
+theorem HasWeakFDerivOn.integral_apply_gradient_eq_neg_integral_smul_traceL
+    [OpensMeasurableSpace E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {a : E → E →L[ℝ] F} {D : E → E →L[ℝ] E →L[ℝ] F} (h : HasWeakFDerivOn μ Ω a D) (φ : 𝓓(Ω, ℝ)) :
+    ∫ x, a x (∇ (φ : E → ℝ) x) ∂μ = -∫ x, (φ : E → ℝ) x • traceL (D x) ∂μ := by
+  -- If `F` is not complete, both integrals are `0`.
+  by_cases hF : CompleteSpace F
+  swap
+  · simp [integral_of_not_completeSpace hF]
+  set b := stdOrthonormalBasis ℝ E
+  -- The component `a(bᵢ)` has weak derivative `D bᵢ bᵢ` in the direction `bᵢ`.
+  have hdir (i) : HasWeakLineDerivOn μ Ω (fun x ↦ a x (b i)) (fun x ↦ D x (b i) (b i)) (b i) :=
+    (h.hasWeakLineDerivOn (b i)).clm_comp (.apply ℝ F (b i))
+  have hgrad (x) : a x (∇ (φ : E → ℝ) x) =
+      ∑ i, lineDeriv ℝ (φ : E → ℝ) x (b i) • a x (b i) := by
+    conv_lhs => rw [← b.sum_repr' (∇ (φ : E → ℝ) x), map_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [map_smul, inner_gradient_right,
+      (φ.contDiff.differentiable (by simp) x).lineDeriv_eq_fderiv]
+    simp
+  simp only [hgrad, ContinuousLinearMap.traceL_apply_eq_sum _ b, Finset.smul_sum]
+  rw [integral_finsetSum _ fun i _ ↦
+      integrable_lineDeriv_smul_of_locallyIntegrableOn (hdir i).locallyIntegrableOn φ (b i),
+    integral_finsetSum _ fun i _ ↦ φ.integrable_smul (hdir i).locallyIntegrableOn_deriv,
+    ← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun i _ ↦ (hdir i).integral_lineDeriv_smul_eq_neg_integral_smul φ
+
 /-- **The weak divergence is the trace of the weak derivative.** If the vector field `g` has weak
 derivative `G` on `Ω`, then for every test function `φ` on `Ω`,
 `∫ ⟪∇φ, g⟫ ∂μ = -∫ φ • tr G ∂μ`. -/
@@ -110,29 +142,13 @@ theorem HasWeakFDerivOn.integral_inner_gradient_eq_neg_integral_smul_trace
     (φ : 𝓓(Ω, ℝ)) :
     ∫ x, ⟪∇ (φ : E → ℝ) x, g x⟫_ℝ ∂μ =
       -∫ x, (φ : E → ℝ) x • LinearMap.trace ℝ E (G x) ∂μ := by
-  set b := stdOrthonormalBasis ℝ E
-  -- The component `⟪bᵢ, g⟫` has weak derivative `⟪bᵢ, G bᵢ⟫` in the direction `bᵢ`.
-  have hdir : ∀ i, HasWeakLineDerivOn μ Ω (fun x => ⟪b i, g x⟫_ℝ)
-      (fun x => ⟪b i, G x (b i)⟫_ℝ) (b i) := fun i => by
-    simpa only [innerSL_apply_apply] using
-      (h.hasWeakLineDerivOn (b i)).clm_comp (innerSL ℝ (b i))
-  have hline : ∀ x v, lineDeriv ℝ (φ : E → ℝ) x v = fderiv ℝ (φ : E → ℝ) x v := fun x v =>
-    (φ.contDiff.differentiable (by simp) x).lineDeriv_eq_fderiv
-  calc ∫ x, ⟪∇ (φ : E → ℝ) x, g x⟫_ℝ ∂μ
-      = ∑ i, ∫ x, lineDeriv ℝ (φ : E → ℝ) x (b i) • ⟪b i, g x⟫_ℝ ∂μ := by
-        rw [← integral_finsetSum _ fun i _ =>
-          integrable_lineDeriv_smul_of_locallyIntegrableOn (hdir i).locallyIntegrableOn φ (b i)]
-        refine integral_congr_ae (ae_of_all _ fun x => ?_)
-        simp only [hline, smul_eq_mul, ← toDual_gradient, toDual_apply_apply]
-        exact (b.sum_inner_mul_inner _ _).symm
-    _ = ∑ i, -∫ x, (φ : E → ℝ) x • ⟪b i, G x (b i)⟫_ℝ ∂μ :=
-        Finset.sum_congr rfl fun i _ => (hdir i).integral_lineDeriv_smul_eq_neg_integral_smul φ
-    _ = -∫ x, (φ : E → ℝ) x • LinearMap.trace ℝ E (G x) ∂μ := by
-        rw [Finset.sum_neg_distrib, ← integral_finsetSum _ fun i _ =>
-          φ.integrable_smul (hdir i).locallyIntegrableOn_deriv]
-        congr 1
-        refine integral_congr_ae (ae_of_all _ fun x => ?_)
-        simp [LinearMap.trace_eq_sum_inner _ b, Finset.mul_sum]
+  have htr (x) : traceL ((innerSL ℝ).comp (G x)) = LinearMap.trace ℝ E (G x) := by
+    simp [ContinuousLinearMap.traceL_apply, real_inner_comm,
+      LinearMap.trace_eq_sum_inner _ (stdOrthonormalBasis ℝ E)]
+  have hinner (v w : E) : (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ) v w = ⟪w, v⟫_ℝ :=
+    (innerSL_apply_apply ℝ v w).trans (real_inner_comm w v)
+  simpa only [hinner, htr] using
+    (h.clm_comp (innerSL ℝ)).integral_apply_gradient_eq_neg_integral_smul_traceL φ
 
 /-- **The Laplacian pairing is given by the trace of the weak Hessian.** If `u` has weak
 gradient `g` on `Ω` and `g` has weak derivative `G` there, then for every test function `φ` on
