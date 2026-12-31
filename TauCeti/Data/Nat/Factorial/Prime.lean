@@ -18,9 +18,9 @@ import TauCeti.Data.Nat.Digits
   `2 * p ≤ n`.
 * `Nat.Prime.factorial_mul_eq_pow_of_ordCompl_mul_eq_pow`: for `p` prime, in a semiring,
   `n! * y = p ^ n` as soon as `ordCompl[p] n! * y = p ^ (n - (n!).factorization p)`. So any solution
-  `y` of the second equation, which involves only the prime-to-`p` part of `n!`, can serve as
-  `pⁿ / n!`. The second equation has exactly one solution when that part is invertible in the
-  semiring; in general it can have several.
+  `y` of the second equation, whose coefficient of `y` is the prime-to-`p` part of `n!`, can
+  serve as `pⁿ / n!`. The second equation has exactly one solution when that part is invertible
+  in the semiring; in general it can have several.
 
 The first result is the square analogue of Mathlib's `Nat.Prime.dvd_factorial`. In particular
 `p ^ 2` does not divide `p!`, the order of the permutation group on `p` points, so it does not
