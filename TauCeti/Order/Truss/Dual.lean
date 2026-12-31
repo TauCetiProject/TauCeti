@@ -137,7 +137,6 @@ lemma dual_dual_toFrame_le_iff (t : OneTruss T) {a b : Tᵒᵈᵒᵈ} :
   rw [dual_toFrame_le_iff, dual_toFrame_le_iff]
 
 /-- The dimension of the double dual is the original dimension. -/
-@[simp]
 lemma dual_dual_dim (t : OneTruss T) (a : Tᵒᵈᵒᵈ) :
     t.dual.dual.dim a = t.dim (ofDual (ofDual a)) := by
   simp [dual_dim]
