@@ -256,8 +256,7 @@ Robinson--Schensted shape has a column `k`. -/
 theorem nonempty_heightLayer_graphOn_iff_lt_rowLen :
     ((univ.graphOn σ).heightLayer k).Nonempty ↔
       k < (YoungDiagram.ofPartition (rsk n σ).1).rowLen 0 := by
-  simp [nonempty_heightLayer_graphOn_iff, ofPartition_rsk_apply, headD_eq_head?_getD,
-    head?_eq_getElem?]
+  simp [nonempty_heightLayer_graphOn_iff, headD_eq_head?_getD, head?_eq_getElem?]
 
 /-- If `j` is the least letter of the layer `k` of a permutation, it is the entry of the insertion
 tableau in the first row and column `k`. -/

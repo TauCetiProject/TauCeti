@@ -15,7 +15,7 @@ A permutation `σ` of `Fin n` is read as the word `σ(0) ⋯ σ(n - 1)`. The Rob
 correspondence matches the permutations whose insertion tableau has shape `μ` with the pairs of
 standard Young tableaux of shape `μ`, so there are `(f^μ)²` of them, where `f^μ` is the number of
 standard Young tableaux of shape `μ`. Hence the permutations whose shape has a given property are
-counted by a sum of squares (`TauCeti.card_perm_wordShape`).
+counted by a sum of squares (`Nat.card_perm_wordShape`).
 
 By Greene's theorem the length `is(σ)` of a longest increasing subsequence of `σ` is the length of
 the first row of the shape, and the length `ds(σ)` of a longest decreasing subsequence is the length
@@ -30,10 +30,10 @@ a permutation are distinct, so its weakly increasing subsequences are strictly i
 
 ## Main statements
 
-* `TauCeti.card_perm_wordShape`: the number of permutations whose shape has a given property.
-* `TauCeti.card_perm_maxUnionLength_le_eq`, `TauCeti.card_perm_maxUnionLength_gt_eq`: the number of
+* `Nat.card_perm_wordShape`: the number of permutations whose shape has a given property.
+* `Nat.card_perm_maxUnionLength_le_eq`, `Nat.card_perm_maxUnionLength_gt_eq`: the number of
   permutations with a given `is(σ)`, and with a given `ds(σ)`.
-* `TauCeti.card_perm_maxUnionLength_eq`: the number of permutations with given `is(σ)` and `ds(σ)`.
+* `Nat.card_perm_maxUnionLength_eq`: the number of permutations with given `is(σ)` and `ds(σ)`.
 
 ## References
 
@@ -45,18 +45,18 @@ a permutation are distinct, so its weakly increasing subsequences are strictly i
   https://github.com/AxiomMath/EnumerativeCombinatorics, commit
   21382f1a5df31de0b713e59fd2bd0f8318cd6bfa, Apache-2.0. In
   `EnumerativeCombinatorics/YoungTableau/Schensted.lean`,
-  `EnumerativeCombinatorics.card_filter_lisLength_eq` is `TauCeti.card_perm_maxUnionLength_le_eq`,
+  `EnumerativeCombinatorics.card_filter_lisLength_eq` is `Nat.card_perm_maxUnionLength_le_eq`,
   `EnumerativeCombinatorics.card_lisLength_ldsLength_eq_sum_numSYT_sq` is
-  `TauCeti.card_perm_maxUnionLength_eq`, and
+  `Nat.card_perm_maxUnionLength_eq`, and
   `EnumerativeCombinatorics.sum_filter_rskShape_eq_sum_partition`, which also records the two
-  descent sets, is the model for `TauCeti.card_perm_wordShape`.
+  descent sets, is the model for `Nat.card_perm_wordShape`.
 -/
 
 public section
 
-open Finset
+open Finset TauCeti
 
-namespace TauCeti
+namespace Nat
 
 /-- **Counting permutations by shape**: the permutations of `Fin n` whose insertion tableau has a
 shape with the property `p` number `∑ (f^μ)²`, summed over the partitions `μ` of `n` whose diagram
@@ -68,7 +68,7 @@ theorem card_perm_wordShape (n : ℕ) (p : YoungDiagram → Prop) [DecidablePred
   simp only [← Equiv.Perm.ofPartition_rsk_apply, card_filter, sum_filter]
   rw [(rsk n).sum_comp fun x => if p (YoungDiagram.ofPartition x.1) then 1 else 0,
     Fintype.sum_sigma]
-  simp [standardCount_def, sq, apply_ite card]
+  simp [standardCount_def, sq, apply_ite Finset.card]
 
 /-- **Permutations by the length of a longest increasing subsequence**: the permutations of `Fin n`
 whose longest increasing subsequences have length `p` number `∑ (f^μ)²`, summed over the partitions
@@ -103,4 +103,4 @@ theorem card_perm_maxUnionLength_eq (n p q : ℕ) :
   simpa only [List.maxUnionLength_le_eq_sum_rowLen, List.maxUnionLength_gt_eq_sum_colLen,
     sum_range_one] using card_perm_wordShape n fun μ => μ.rowLen 0 = p ∧ μ.colLen 0 = q
 
-end TauCeti
+end Nat
