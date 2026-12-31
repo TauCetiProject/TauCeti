@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Regular.Basic
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.RingTheory.Ideal.Operations
@@ -29,18 +28,6 @@ variable {A : Type*} [NormedCommRing A] {ξ : A} {c : ℝ}
 theorem isRegular_of_bound (hc : 0 < c) (h : ∀ a, c * ‖a‖ ≤ ‖ξ * a‖) : IsRegular ξ :=
   (Commute.isRegular_iff (Commute.all ξ)).mpr
     (antilipschitzWith_mul_left_of_bound hc h).injective
-
-/-- Lower bounds for multiplication compose with the product of their constants.
-The indices may carry equal generators. -/
-theorem prod_mul_norm_le_norm_prod_mul {ι : Type*} (s : Finset ι) (f : ι → A) (b : ι → ℝ)
-    (hb : ∀ i, 0 ≤ b i) (h : ∀ i x, b i * ‖x‖ ≤ ‖f i * x‖) (x : A) :
-    (∏ i ∈ s, b i) * ‖x‖ ≤ ‖(∏ i ∈ s, f i) * x‖ := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert i s hi ih =>
-    rw [Finset.prod_insert hi, Finset.prod_insert hi, mul_assoc, mul_assoc]
-    exact (mul_le_mul_of_nonneg_left ih (hb i)).trans (h i _)
 
 variable [CompleteSpace A]
 

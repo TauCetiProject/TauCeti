@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-public import TauCeti.AlgebraicGeometry.FiniteEtale.Equivariant
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Equivariant.Basic
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
@@ -29,10 +29,11 @@ Let `k` be a finite field, `X` a connected smooth `k`-scheme, `Y` an integral no
 `P = X ×_k Y`. This file proves that every finite étale cover `T` of `P` equivariant for the partial
 Frobenius `id × Frob_Y` is split by a product of covers of the factors: there are a Galois cover `U`
 of `X` and a finite étale cover `V` of `Y` with `T ×_X U ≅ U ×_k V`, compatibly with the partial
-Frobenius. This is the key step for essential surjectivity in Drinfeld's lemma for these factors;
-the description of equivariant covers by finite sets with actions of the fundamental groups of the
-factors is not treated here. The full faithfulness of base change from `X`, and the rigidity of
-equivariant morphisms such as `U ×_k V ⟶ T`
+Frobenius. This is the key step in Drinfeld's lemma for these factors, the description of
+equivariant covers by finite sets with an action of the product of the fundamental groups of the
+factors, which is in `TauCeti.AlgebraicGeometry.FiniteEtale.Galois.PartialFrobenius`. The full
+faithfulness of base change from `X`, and the rigidity of equivariant morphisms such as
+`U ×_k V ⟶ T`
 (`TauCeti.FiniteEtaleScheme.Equivariant.ext_of_partialFrobenius_comp_eq_comp_act`), only need
 connectedness and are in `TauCeti.AlgebraicGeometry.FiniteEtale.ConnectedProduct`.
 

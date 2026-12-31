@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.EquivComp
+public import TauCeti.LinearAlgebra.RootSystem.Flip
 
 /-!
 # The automorphism `-1` of a root pairing
@@ -35,6 +35,7 @@ element of every base. Composing it with the longest element is how the oppositi
 * `RootPairing.Equiv.commute_neg` and `RootPairing.Equiv.neg_mem_center`: `-1` is central in the
   automorphism group.
 * `RootPairing.Equiv.neg_mul_neg`: `-1` is an involution.
+* `RootPairing.Equiv.autFlip_neg`: the dual of `-1` is the automorphism `-1` of the dual.
 -/
 
 public section
@@ -159,6 +160,11 @@ theorem neg_sq : neg P ^ 2 = 1 := by
 @[simp]
 theorem neg_inv : (neg P)⁻¹ = neg P :=
   inv_eq_of_mul_eq_one_right (neg_mul_neg P)
+
+/-- The dual of the automorphism `-1` of a root pairing is the automorphism `-1` of the dual. -/
+@[simp]
+theorem autFlip_neg : autFlip P (neg P) = neg P.flip :=
+  weightHom_injective P.flip <| LinearEquiv.ext fun y ↦ by simp
 
 end Equiv
 

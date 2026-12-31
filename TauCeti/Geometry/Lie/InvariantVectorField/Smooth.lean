@@ -26,6 +26,8 @@ of `X`.
 
 ## Main results
 
+* `TauCeti.exists_mem_coe_eq_invariantDeriv`: a set of smooth functions stable under left and right
+  differentiation contains all iterated derivatives `L_w R_v f` of its elements.
 * `TauCeti.smoothLeftDeriv_smoothRightDeriv`: left and right differentiation commute.
 * `TauCeti.smoothLeftDeriv_conj`, `TauCeti.smoothRightDeriv_conj`: they commute with complex
   conjugation.
@@ -69,6 +71,28 @@ theorem coe_smoothRightDeriv (X : GroupLieAlgebra I G) (f : C^∞⟮I, G; 𝓘(�
     ⇑(smoothRightDeriv X f) = frameDeriv I mulInvariantVectorField X f :=
   funext fun g ↦ (ContMDiffSection.complexify_vectorFieldDerivation_apply_apply _ f g).trans
     (frameDeriv_apply mulInvariantVectorField X f g).symm
+
+/-- At the identity, right differentiation along `X` is the derivative in the direction `X`. -/
+theorem smoothRightDeriv_apply_one (X : GroupLieAlgebra I G) (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    smoothRightDeriv X f 1 = mvfderiv I f 1 X := by
+  rw [coe_smoothRightDeriv, frameDeriv_apply, mulInvariantVectorField_one]
+
+/-- A set of smooth functions stable under left and right differentiation contains the iterated
+derivatives `L_w R_v f` of its elements. -/
+theorem exists_mem_coe_eq_invariantDeriv {S : Set C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hL : ∀ X, ∀ f ∈ S, smoothLeftDeriv X f ∈ S) (hR : ∀ X, ∀ f ∈ S, smoothRightDeriv X f ∈ S)
+    {f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯} (hf : f ∈ S) (w v : List (GroupLieAlgebra I G)) :
+    ∃ f' ∈ S, ⇑f' = invariantDeriv w v f := by
+  induction w with
+  | nil =>
+    induction v with
+    | nil => exact ⟨f, hf, by simp⟩
+    | cons X v ih =>
+      obtain ⟨f', hf', h⟩ := ih
+      exact ⟨_, hR X f' hf', by simp [h, invariantDeriv_def]⟩
+  | cons X w ih =>
+    obtain ⟨f', hf', h⟩ := ih
+    exact ⟨_, hL X f' hf', by rw [coe_smoothLeftDeriv, h, invariantDeriv_cons_left]⟩
 
 /-! ### Complex conjugation -/
 

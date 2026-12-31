@@ -26,6 +26,8 @@ point adherent to two disjoint sets but in neither has no neighbourhood that mis
 away from the point.
 
 A set containing a punctured neighbourhood of a non-isolated point `x` has `x` in its closure.
+A neighbourhood of `y` relative to a set `R` has interior points arbitrarily close to `y` when `R`
+has: `y` lies in the closure of its interior once `y` lies in the closure of the interior of `R`.
 
 Let a finite family of sets cover an open set `U`, each set of the family lying inside or outside
 `s`, such that a member meeting the closure of another lies in that closure. Then every point of
@@ -60,6 +62,8 @@ read back into `S` are records, form an open set, and surround every point of th
   frontier condition, the members having a given point in their closure have open union.
 * `TauCeti.mem_closure_of_mem_nhdsNE`: a set containing a punctured neighbourhood of a
   non-isolated point has that point in its closure.
+* `TauCeti.mem_closure_interior_of_mem_nhdsWithin`: a neighbourhood of `y` relative to `R` has
+  `y` in the closure of its interior when `R` has.
 * `TauCeti.mapsTo_of_tendsto_of_isClosed`: pointwise limits of maps into a closed set map into
   it.
 * `TauCeti.subset_closure_range_domRestrict_preimage`: the values of a family that lie in an open
@@ -95,6 +99,16 @@ read back into `S` are records, form an open set, and surround every point of th
 public section
 
 open Set Topology
+
+/-- Closed sets that meet the same open sets are equal. -/
+theorem IsClosed.eq_of_inter_nonempty_iff {X : Type*} [TopologicalSpace X] {s t : Set X}
+    (hs : IsClosed s) (ht : IsClosed t)
+    (h : ∀ U, IsOpen U → ((s ∩ U).Nonempty ↔ (t ∩ U).Nonempty)) : s = t := by
+  ext x
+  rw [← hs.closure_eq, ← ht.closure_eq]
+  simp only [mem_closure_iff]
+  exact forall_congr' fun U ↦ forall_congr' fun hU ↦ forall_congr' fun _ ↦ by
+    simpa only [inter_comm U] using h U hU
 
 namespace TauCeti
 
@@ -172,6 +186,14 @@ closure. -/
 theorem mem_closure_of_mem_nhdsNE {s : Set X} {x : X} [(𝓝[≠] x).NeBot] (hs : s ∈ 𝓝[≠] x) :
     x ∈ closure s :=
   mem_closure_iff_nhdsWithin_neBot.2 (Filter.neBot_of_le (nhdsWithin_le_of_mem hs))
+
+/-- A neighbourhood `s` of `y` relative to a set `R` has `y` in the closure of its interior when
+`R` has: near `y`, the interior of `R` lies in the interior of `s`. -/
+theorem mem_closure_interior_of_mem_nhdsWithin {R s : Set X} {y : X} (hs : s ∈ 𝓝[R] y)
+    (hy : y ∈ closure (interior R)) : y ∈ closure (interior s) := by
+  obtain ⟨U, hU, hyU, hUs⟩ := mem_nhdsWithin.mp hs
+  refine closure_mono (fun z hz => interior_mono hUs ?_) (hU.inter_closure ⟨hyU, hy⟩)
+  rwa [interior_inter, hU.interior_eq]
 
 /-- Pointwise limits of maps into a closed set `L` map into `L`: if every `u m` maps `S` into
 `L` and `u m s → v s` for every `s ∈ S`, then `v` maps `S` into `L`. -/

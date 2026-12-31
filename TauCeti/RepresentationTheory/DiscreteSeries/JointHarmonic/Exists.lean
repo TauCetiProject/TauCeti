@@ -478,12 +478,10 @@ and for the columns of the lowest `K`-type weight of `m` shifted by `-γ' + n/2`
 the Boolean signs recording whether the unit signs are `1`. -/
 theorem exists_isJointHarmonic
     (hm : IsMatching (500 * (card I + card I') ^ 3) s t γ' γ l m) :
-    ∃ Φ, IsJointHarmonic ℂ (fun a ↦ decide (s a = 1)) (fun c ↦ decide (t c = 1)) γ γ' l m Φ := by
-  have h : card I + card I' ≤ 500 * (card I + card I') ^ 3 :=
-    (Nat.le_self_pow three_ne_zero _).trans (Nat.le_mul_of_pos_left _ (by norm_num))
-  exact hm.exists_isJointHarmonic_of_gap_bounds
-    (((Nat.sub_le _ _).trans (Nat.le_add_right _ _)).trans h)
-    (((Nat.sub_le _ _).trans (Nat.le_add_left _ _)).trans h)
+    ∃ Φ, IsJointHarmonic ℂ (fun a ↦ decide (s a = 1)) (fun c ↦ decide (t c = 1)) γ γ' l m Φ :=
+  hm.exists_isJointHarmonic_of_gap_bounds
+    (sub_le_five_hundred_mul_add_pow_three _ _)
+    (by rw [add_comm]; exact sub_le_five_hundred_mul_add_pow_three _ _)
 
 end DiscreteSeries.IsMatching
 

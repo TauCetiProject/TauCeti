@@ -37,6 +37,8 @@ scheme is its local ring.
   elements of `R` with `y ∉ P`.
 * `Ideal.ResidueField.map_comp_map`: the residue field maps of `f` and `g` compose to that of
   `g ∘ f`.
+* `Ideal.ResidueField.isScalarTower`: compatible algebra structures between the residue fields at
+  primes of a tower `R → S → T` form a tower.
 * `Ideal.ResidueField.map_bijective_of_comap`: if an `R`-algebra retraction `τ : S →ₐ[R] R` pulls a
   prime `P` of `R` back to `𝔮`, then `κ(P) → κ(𝔮)` is bijective.
 * `Ideal.ResidueField.map_bijective_iff_quotientMap_bijective`: at maximal ideals, `κ(P) → κ(Q)` is
@@ -78,6 +80,21 @@ theorem Ideal.ResidueField.map_comp_map (P : Ideal R) (Q : Ideal S) (Q' : Ideal 
       Ideal.ResidueField.map P Q' (g.comp f) (by rw [hf, hg, Ideal.comap_comap]) :=
   Ideal.ResidueField.ringHom_ext <| RingHom.ext fun r ↦ by
     simp [Ideal.ResidueField.map_algebraMap]
+
+/-- Let `P`, `Q`, `Q'` be primes in a tower of rings `R → S → T`. Algebra structures between the
+residue fields `κ(P)`, `κ(Q)`, `κ(Q')` that are compatible with the tower form a tower. -/
+theorem Ideal.ResidueField.isScalarTower [Algebra R S] [Algebra S T] [Algebra R T]
+    [IsScalarTower R S T] (P : Ideal R) (Q : Ideal S) (Q' : Ideal T) [P.IsPrime] [Q.IsPrime]
+    [Q'.IsPrime] [Algebra P.ResidueField Q.ResidueField] [Algebra Q.ResidueField Q'.ResidueField]
+    [Algebra P.ResidueField Q'.ResidueField] [IsScalarTower R P.ResidueField Q.ResidueField]
+    [IsScalarTower S Q.ResidueField Q'.ResidueField]
+    [IsScalarTower R P.ResidueField Q'.ResidueField] :
+    IsScalarTower P.ResidueField Q.ResidueField Q'.ResidueField := by
+  refine .of_algebraMap_eq' <| Ideal.ResidueField.ringHom_ext <| RingHom.ext fun x ↦ ?_
+  rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.comp_apply,
+    ← IsScalarTower.algebraMap_apply R P.ResidueField, ← IsScalarTower.algebraMap_apply R,
+    IsScalarTower.algebraMap_apply R S Q.ResidueField, ← IsScalarTower.algebraMap_apply S,
+    ← IsScalarTower.algebraMap_apply R S]
 
 /-- If an `R`-algebra retraction `τ : S →ₐ[R] R` pulls a prime `P` of `R` back to a prime `𝔮` of
 `S`, then `𝔮` lies over `P` and the induced map `κ(P) → κ(𝔮)` on residue fields is bijective. -/

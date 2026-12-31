@@ -117,7 +117,7 @@ include hD hB hsep hF
 
 include hT ht
 
-omit [FiniteDimensional ℝ E'] in
+omit [FiniteDimensional ℝ E'] [I'.Boundaryless] in
 /-- **The free directions of the moment image are rational.** For `μ m = B p` there are finitely
 many `ζ ∈ t` with `exp(2π ζ) = 1` such that `q ∈ t` satisfies `B(q, ζ) = 0` for all of them exactly
 when every root vanishing at `p` vanishes at `q` and `B q` vanishes on the isotropy algebra of
@@ -162,7 +162,7 @@ private theorem exists_finite_forall_exists_free_directions [CompactSpace M]
       (ne_zero_of_forall_apply_ne_zero hX) h (hRμ r r.property)
   refine ⟨R, hR, N, hN, fun y hy ↦ ?_⟩
   obtain ⟨m', hm', r, hr, hroot, hstab, hry⟩ := hRy y hy.2
-  have hiso := isotropy_fundamental_eq_of_stabilizer_eq (I := I) (I' := I') hstab
+  have hiso := isotropy_fundamental_eq_of_stabilizer_eq (I := I) (I' := I') (I₂ := I') hstab
   refine ⟨⟨r, hr⟩, fun ζ hζ ↦ ?_, fun v hv ↦ ?_⟩
   · have := (hNq ⟨r, hr⟩ (y - r.1)).2 ⟨fun i hi ↦ by rw [map_sub, hi, (hroot i).1 hi, sub_zero],
       fun ξ hξ ↦ by simp [hry ξ hξ]⟩ ζ hζ
