@@ -20,7 +20,8 @@ conjugate transposes (`Matrix.ker_mulVecLin_le_iff_range_conjTranspose_le`).
 For Hermitian matrices `A` and `B` over a field with star, this identifies `ker A ≤ ker B` with
 `range B ≤ range A` and `ker A = ker B` with `range A = range B`. Over any commutative star
 semiring, kernel inclusion (respectively equality) transfers left annihilation: if `ker A ≤ ker B`
-and `X * A = 0`, then `X * B = 0`.
+and `X * A = 0`, then `X * B = 0`, and conversely testing all square left annihilators recovers
+`ker A ≤ ker B` (`Matrix.IsHermitian.ker_mulVecLin_le_iff_forall_mul_eq_zero`).
 -/
 
 public section
@@ -89,11 +90,11 @@ end Field
 section CommSemiring
 
 variable {R : Type*} [CommSemiring R] [StarRing R]
-  {m₁ n : Type*} [Fintype n]
+  {n : Type*} [Fintype n]
 
 /-- For Hermitian matrices `A` and `B` over a commutative star semiring with `ker A ≤ ker B`,
 every matrix `X` that annihilates `A` on the left also annihilates `B`. -/
-theorem IsHermitian.mul_eq_zero_of_ker_mulVecLin_le {A B : Matrix n n R}
+theorem IsHermitian.mul_eq_zero_of_ker_mulVecLin_le {m₁ : Type*} {A B : Matrix n n R}
     (hA : A.IsHermitian) (hB : B.IsHermitian)
     (hker : LinearMap.ker A.mulVecLin ≤ LinearMap.ker B.mulVecLin)
     {X : Matrix m₁ n R} (hX : X * A = 0) : X * B = 0 := by
@@ -103,8 +104,8 @@ theorem IsHermitian.mul_eq_zero_of_ker_mulVecLin_le {A B : Matrix n n R}
   have hBX : B * Xᴴ = 0 := by
     ext i j
     have hcol : Xᴴ.col j ∈ LinearMap.ker A.mulVecLin := by
-      rw [LinearMap.mem_ker, mulVecLin_apply, ← col_mul_eq_mulVec_col, hAX]
-      exact funext fun _ ↦ rfl
+      rw [LinearMap.mem_ker, mulVecLin_apply, ← col_mul_eq_mulVec_col, hAX, Matrix.col_zero,
+        Pi.zero_apply]
     have hBcol : B *ᵥ Xᴴ.col j = 0 := by
       have := hker hcol
       rwa [LinearMap.mem_ker, mulVecLin_apply] at this
@@ -115,12 +116,33 @@ theorem IsHermitian.mul_eq_zero_of_ker_mulVecLin_le {A B : Matrix n n R}
 
 /-- For Hermitian matrices `A` and `B` over a commutative star semiring with `ker A = ker B`, a
 matrix `X` annihilates `A` on the left if and only if it annihilates `B`. -/
-theorem IsHermitian.mul_eq_zero_iff_of_ker_mulVecLin_eq {A B : Matrix n n R}
+theorem IsHermitian.mul_eq_zero_iff_of_ker_mulVecLin_eq {m₁ : Type*} {A B : Matrix n n R}
     (hA : A.IsHermitian) (hB : B.IsHermitian)
     (hker : LinearMap.ker A.mulVecLin = LinearMap.ker B.mulVecLin)
     (X : Matrix m₁ n R) : X * A = 0 ↔ X * B = 0 :=
   ⟨hA.mul_eq_zero_of_ker_mulVecLin_le hB hker.le,
     hB.mul_eq_zero_of_ker_mulVecLin_le hA hker.symm.le⟩
+
+/-- For Hermitian matrices `A` and `B` over a commutative star semiring, `ker A ≤ ker B` if and
+only if every square matrix `X` that annihilates `A` on the left also annihilates `B`. -/
+theorem IsHermitian.ker_mulVecLin_le_iff_forall_mul_eq_zero {A B : Matrix n n R}
+    (hA : A.IsHermitian) (hB : B.IsHermitian) :
+    LinearMap.ker A.mulVecLin ≤ LinearMap.ker B.mulVecLin ↔
+      ∀ X : Matrix n n R, X * A = 0 → X * B = 0 := by
+  refine ⟨fun hker _ hX ↦ hA.mul_eq_zero_of_ker_mulVecLin_le hB hker hX, fun h v hv ↦ ?_⟩
+  rw [LinearMap.mem_ker, mulVecLin_apply] at hv ⊢
+  have hmul (M : Matrix n n R) (hM : M.IsHermitian) :
+      replicateRow n (star v) * M = replicateRow n (star (M *ᵥ v)) := by
+    rw [← replicateRow_vecMul, star_mulVec, hM.eq]
+  have hA0 : replicateRow n (star v) * A = 0 := by
+    rw [hmul A hA, hv, star_zero, replicateRow_zero]
+  have hB0 : replicateRow n (star (B *ᵥ v)) = 0 := by
+    rw [← hmul B hB]
+    exact h _ hA0
+  funext j
+  have hj := congrFun (congrFun hB0 j) j
+  simpa only [replicateRow_apply, Matrix.zero_apply, Pi.zero_apply, Pi.star_apply,
+    star_eq_zero] using hj
 
 end CommSemiring
 

@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-import Mathlib.Data.Matrix.Composition
 
 /-!
 # The partial trace of a matrix on a product index

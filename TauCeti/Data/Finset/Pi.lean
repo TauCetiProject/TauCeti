@@ -229,14 +229,14 @@ def univConfigEquiv : (↥(Finset.univ : Finset ι) → S) ≃ (ι → S) :=
 /-- Evaluating `univConfigEquiv s` at a site `i` reads `s` at `⟨i, Finset.mem_univ i⟩`. -/
 @[simp]
 theorem univConfigEquiv_apply (s : ↥(Finset.univ : Finset ι) → S) (i : ι) :
-    univConfigEquiv s i = s ⟨i, Finset.mem_univ i⟩ :=
-  (rfl)
+    univConfigEquiv s i = s ⟨i, Finset.mem_univ i⟩ := by
+  simp [univConfigEquiv]
 
 /-- A configuration of the whole register, read on the region `Finset.univ`. -/
 @[simp]
 theorem univConfigEquiv_symm_apply (s : ι → S) (i : ↥(Finset.univ : Finset ι)) :
-    univConfigEquiv.symm s i = s i :=
-  (rfl)
+    univConfigEquiv.symm s i = s i := by
+  simp [univConfigEquiv]
 
 /-- A configuration of the whole register, read on the region `Finset.univ` and restricted to `A`,
 is its restriction to `A`. -/

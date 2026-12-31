@@ -406,6 +406,16 @@ theorem partialTrace_partialTrace (h₁ : Λ ⊆ Λ') (h₂ : Λ' ⊆ Λ'') (X :
 
 end PartialTrace
 
+@[simp]
+theorem partialTrace_neg [AddCommGroup R] (h : Λ ⊆ Λ') (X : Matrix (Λ' → S) (Λ' → S) R) :
+    partialTrace h (-X) = -partialTrace h X := by
+  simpa using partialTrace_smul h (-1 : ℤ) X
+
+@[simp]
+theorem partialTrace_sub [AddCommGroup R] (h : Λ ⊆ Λ') (X Y : Matrix (Λ' → S) (Λ' → S) R) :
+    partialTrace h (X - Y) = partialTrace h X - partialTrace h Y := by
+  rw [sub_eq_add_neg, partialTrace_add, partialTrace_neg, sub_eq_add_neg]
+
 /-- Tracing out the sites of `Λ'` outside `Λ` from the identity gives the number of
 configurations of those sites. -/
 @[simp]

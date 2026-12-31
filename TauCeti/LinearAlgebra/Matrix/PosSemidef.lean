@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
-public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
@@ -113,6 +112,8 @@ in this way is how the McKay graph with its affine node removed is shown to be o
 * `Matrix.PosSemidef.sum_sum_le_card_mul_trace`: `∑ i, ∑ j, A i j ≤ card n * trace A`.
 * `Matrix.PosSemidef.trace_pos`, `Matrix.PosSemidef.re_trace_pos`: a nonzero
   positive-semidefinite matrix over an `RCLike` field has positive trace.
+* `Matrix.PosSemidef.conjTranspose_mul_mul_eq_zero_iff`: for positive-semidefinite `M` over a
+  proper star-ordered commutative ring, `Xᴴ * M * X = 0 ↔ M * X = 0`.
 * `Matrix.PosSemidef.trace_mul_mul_conjTranspose_eq_zero_iff`: for positive-semidefinite `P`
   over a proper star-ordered commutative ring, `(X * P * Xᴴ).trace = 0 ↔ X * P = 0`.
 * `Matrix.PosSemidef.kronecker_one`: tensoring a positive-semidefinite matrix with an identity
@@ -572,6 +573,26 @@ end Matrix.PosSemidef
 
 namespace Matrix.PosSemidef
 
+private theorem mul_eq_zero_of_forall_diag_conjTranspose_mul_mul_eq_zero {R m n : Type*}
+    [CommRing R] [PartialOrder R] [StarRing R] [StarOrderedRing R] [IsProperStar R] [Fintype n]
+    {M : Matrix n n R} (hM : M.PosSemidef) {X : Matrix n m R}
+    (h : ∀ j, (Xᴴ * M * X) j j = 0) : M * X = 0 := by
+  ext i j
+  have hcol : M *ᵥ X.col j = 0 := hM.dotProduct_mulVec_zero_iff.mp <| by
+    simpa only [← Matrix.conjTranspose_mul_mul_apply] using h j
+  simpa only [← col_mul_eq_mulVec_col, col_apply, Matrix.zero_apply, Pi.zero_apply] using
+    congrFun hcol i
+
+/-- For a positive-semidefinite matrix `M` over a proper star-ordered commutative ring,
+`Xᴴ * M * X = 0` if and only if `M * X = 0`. -/
+theorem conjTranspose_mul_mul_eq_zero_iff {R m n : Type*} [CommRing R] [PartialOrder R]
+    [StarRing R] [StarOrderedRing R] [IsProperStar R] [Fintype n]
+    {M : Matrix n n R} (hM : M.PosSemidef) (X : Matrix n m R) :
+    Xᴴ * M * X = 0 ↔ M * X = 0 :=
+  ⟨fun h ↦ hM.mul_eq_zero_of_forall_diag_conjTranspose_mul_mul_eq_zero fun j ↦ by
+      rw [h, Matrix.zero_apply],
+    fun h ↦ by rw [Matrix.mul_assoc, h, Matrix.mul_zero]⟩
+
 /-- For a positive-semidefinite matrix `P` over a proper star-ordered commutative ring,
 `(X * P * Xᴴ).trace = 0` if and only if `X * P = 0`. -/
 theorem trace_mul_mul_conjTranspose_eq_zero_iff {R m n : Type*} [CommRing R] [PartialOrder R]
@@ -579,17 +600,15 @@ theorem trace_mul_mul_conjTranspose_eq_zero_iff {R m n : Type*} [CommRing R] [Pa
     {P : Matrix n n R} (hP : P.PosSemidef) (X : Matrix m n R) :
     (X * P * Xᴴ).trace = 0 ↔ X * P = 0 := by
   refine ⟨fun htr ↦ ?_, fun h ↦ by simp [h]⟩
-  have hdiag (i : m) : (X * P * Xᴴ) i i = star (Xᴴ.col i) ⬝ᵥ (P *ᵥ Xᴴ.col i) := by
-    simpa only [conjTranspose_conjTranspose] using Matrix.conjTranspose_mul_mul_apply Xᴴ P Xᴴ i i
   have hsum : ∑ i, star (Xᴴ.col i) ⬝ᵥ (P *ᵥ Xᴴ.col i) = 0 := by
-    simpa only [trace, diag_apply, hdiag] using htr
+    simpa only [trace, diag_apply, ← Matrix.conjTranspose_mul_mul_apply,
+      conjTranspose_conjTranspose] using htr
   have hall := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
     hP.dotProduct_mulVec_nonneg (Xᴴ.col i)).mp hsum
-  have hPX : P * Xᴴ = 0 := by
-    ext j i
-    have hcol : P *ᵥ Xᴴ.col i = 0 := hP.dotProduct_mulVec_zero_iff.mp (hall i (Finset.mem_univ i))
-    simpa only [← col_mul_eq_mulVec_col, col_apply, Matrix.zero_apply, Pi.zero_apply] using
-      congrFun hcol j
+  have hPX : P * Xᴴ = 0 :=
+    hP.mul_eq_zero_of_forall_diag_conjTranspose_mul_mul_eq_zero fun i ↦ by
+      rw [Matrix.conjTranspose_mul_mul_apply]
+      exact hall i (Finset.mem_univ i)
   simpa only [conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_zero,
     hP.isHermitian.eq] using congrArg (fun M : Matrix n m R ↦ Mᴴ) hPX
 

@@ -332,8 +332,8 @@ theorem _root_.IsStarProjection.isLocallyIndistinguishable_of_detectsUpTo [Finty
   obtain ⟨c, hc⟩ := hU.isDetectable_range_mulVecLin_iff.mp hd
   refine ⟨c, ?_⟩
   have hback := congrArg (reindexStarAlgEquiv ℂ ℂ (TauCeti.univConfigEquiv (S := ZMod 2))).symm hc
-  simpa only [U, map_mul, map_smul, StarAlgEquiv.symm_apply_apply,
-    Finset.reindex_symm_localOp] using hback
+  simpa only [U, map_mul, map_smul, Finset.localOp_eq_reindex_inclusion,
+    StarAlgEquiv.symm_apply_apply] using hback
 
 end QuantumCodeComparison
 

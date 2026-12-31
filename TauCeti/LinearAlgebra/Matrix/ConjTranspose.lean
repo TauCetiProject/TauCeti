@@ -102,6 +102,8 @@ a commutative star semiring keeps `F * F.map star` scalar.
 * `Matrix.IsHermitian.conjTranspose_mul_mul_eq_zero_comm` and
   `Matrix.conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero`: for hermitian `A`,
   `Xᴴ * (A * Y) = 0` is symmetric in `X` and `Y`, and gives `Xᴴ * (A * (Y * Z)) = 0`.
+* `Matrix.IsHermitian.mul_eq_zero_iff_conjTranspose_mul_eq_zero`: for hermitian `A`,
+  `A * X = 0 ↔ Xᴴ * A = 0`.
 * `Matrix.conjTranspose_mul_mul_mul_conjTranspose_eq_one`: if `J J' = 1` and `L k = 1`, then `kᴴ J`
   is a left inverse of `J' Lᴴ`.
 * `Matrix.IsHermitian.diagonal_diag`: over a star additive monoid, the diagonal part
@@ -481,6 +483,13 @@ theorem IsHermitian.conjTranspose_mul_mul_eq_zero_of_eq_zero {n m₁ m₂ R : Ty
     [Semiring R] [StarRing R] {A : Matrix n n R} (hA : A.IsHermitian) {X : Matrix n m₁ R}
     {Y : Matrix n m₂ R} (h : Xᴴ * A * Y = 0) : Yᴴ * A * X = 0 := by
   rw [← conjTranspose_zero, ← h, hA.conjTranspose_mul_mul]
+
+/-- For a hermitian matrix `A`, `A * X = 0` if and only if `Xᴴ * A = 0`. -/
+theorem IsHermitian.mul_eq_zero_iff_conjTranspose_mul_eq_zero {m n R : Type*} [Fintype n]
+    [NonUnitalNonAssocSemiring R] [StarRing R] {A : Matrix n n R} (hA : A.IsHermitian)
+    (X : Matrix n m R) :
+    A * X = 0 ↔ Xᴴ * A = 0 := by
+  rw [← conjTranspose_eq_zero (M := A * X), conjTranspose_mul, hA.eq]
 
 /-- If `Xᴴ * (A * Y) = 0`, then `Xᴴ * (A * (Y * Z)) = 0` for every `Z`. -/
 theorem conjTranspose_mul_mul_mul_eq_zero_of_conjTranspose_mul_mul_eq_zero {n l o p R : Type*}

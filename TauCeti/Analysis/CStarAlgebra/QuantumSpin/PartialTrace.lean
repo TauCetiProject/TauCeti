@@ -7,13 +7,13 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.CStarAlgebra.QuantumSpin.LocalAlgebra
-import Mathlib.Analysis.CStarAlgebra.Unitization
 import TauCeti.Algebra.Order.Star.Basic
 import TauCeti.Analysis.Matrix.PosSemidef.Trace
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 import TauCeti.LinearAlgebra.Matrix.Rank.Kernel.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
@@ -207,23 +207,16 @@ theorem trace_mul_partialTrace_eq_mul_trace_of_mul_inclusion_mul_eq_smul
     (hA : A ⊆ Λ) {P : Matrix (Λ → S) (Λ → S) R} (hP : IsIdempotentElem P)
     {O : Matrix (A → S) (A → S) R} {c : R} (hc : P * inclusion hA O * P = c • P) :
     (O * partialTrace hA P).trace = c * P.trace := by
-  calc (O * partialTrace hA P).trace
-      = (partialTrace hA (inclusion hA O * P)).trace := by rw [partialTrace_inclusion_mul]
-    _ = (inclusion hA O * P).trace := trace_partialTrace hA _
-    _ = (inclusion hA O * (P * P)).trace := by rw [hP.eq]
-    _ = (P * inclusion hA O * P).trace := by
-        rw [← Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc]
-    _ = (c • P).trace := by rw [hc]
-    _ = c * P.trace := by rw [trace_smul, smul_eq_mul]
+  rw [← partialTrace_inclusion_mul, trace_partialTrace]
+  exact hP.trace_mul_eq_of_mul_mul_eq_smul hc
 
 /-- Trace form of `P * inclusion hA O * P = c • P` in the ambient volume `Λ`. -/
 theorem trace_inclusion_mul_eq_mul_trace_of_mul_inclusion_mul_eq_smul
     [CommSemiring R] [DecidableEq S] [StarRing R]
     (hA : A ⊆ Λ) {P : Matrix (Λ → S) (Λ → S) R} (hP : IsIdempotentElem P)
     {O : Matrix (A → S) (A → S) R} {c : R} (hc : P * inclusion hA O * P = c • P) :
-    (inclusion hA O * P).trace = c * P.trace := by
-  rw [← trace_partialTrace hA, partialTrace_inclusion_mul]
-  exact trace_mul_partialTrace_eq_mul_trace_of_mul_inclusion_mul_eq_smul hA hP hc
+    (inclusion hA O * P).trace = c * P.trace :=
+  hP.trace_mul_eq_of_mul_mul_eq_smul hc
 
 /-- Uniqueness of the scalar `c` in `P * inclusion hA O * P = c • P` for a nonzero idempotent `P`
 over a characteristic-zero star field. -/
@@ -245,14 +238,6 @@ variable {L S R : Type*} [DecidableEq L] [Fintype S] [DecidableEq S]
   [CommRing R] [PartialOrder R] [StarRing R] [StarOrderedRing R] [IsProperStar R]
   {A A' Λ : Finset L}
 
-omit [PartialOrder R] [StarOrderedRing R] [IsProperStar R] in
-private theorem mul_inclusion_eq_zero_iff_inclusion_conjTranspose_mul (hA : A ⊆ Λ)
-    {P : Matrix (Λ → S) (Λ → S) R} (hP : P.IsHermitian) (O : Matrix (A → S) (A → S) R) :
-    P * inclusion hA O = 0 ↔ inclusion hA Oᴴ * P = 0 := by
-  have h : (inclusion hA Oᴴ * P)ᴴ = P * inclusion hA O := by
-    rw [conjTranspose_mul, hP.eq, conjTranspose_inclusion, conjTranspose_conjTranspose]
-  rw [← conjTranspose_eq_zero (M := P * inclusion hA O), ← h, conjTranspose_conjTranspose]
-
 /-- For a positive semidefinite `P` over a proper star-ordered commutative ring, a local observable
 `O` on `A` annihilates `P` on the left if and only if `O` annihilates the reduced operator
 `partialTrace hA P` on the left. -/
@@ -263,26 +248,17 @@ theorem inclusion_mul_eq_zero_iff_mul_partialTrace (hA : A ⊆ Λ)
   · intro h0
     rw [← partialTrace_inclusion_mul hA O P, h0, partialTrace_zero]
   · intro h0
-    set X := inclusion hA O
-    have htr : (X * P * Xᴴ).trace = 0 := by
-      calc (X * P * Xᴴ).trace = (Xᴴ * X * P).trace := by rw [trace_mul_cycle, Matrix.mul_assoc]
-        _ = (inclusion hA (Oᴴ * O) * P).trace := by
-            simp only [X, map_mul, ← conjTranspose_inclusion]
-        _ = (Oᴴ * (O * partialTrace hA P)).trace := by
-            rw [← trace_partialTrace hA, partialTrace_inclusion_mul, Matrix.mul_assoc]
-        _ = 0 := by rw [h0, Matrix.mul_zero, trace_zero]
-    exact (hP.trace_mul_mul_conjTranspose_eq_zero_iff X).mp htr
+    refine (hP.trace_mul_mul_conjTranspose_eq_zero_iff (inclusion hA O)).mp ?_
+    rw [← trace_partialTrace hA, conjTranspose_inclusion,
+      partialTrace_inclusion_mul_mul_inclusion, h0, Matrix.zero_mul, trace_zero]
 
 /-- Right-multiplication version of `inclusion_mul_eq_zero_iff_mul_partialTrace`. -/
 theorem mul_inclusion_eq_zero_iff_partialTrace_mul (hA : A ⊆ Λ)
     {P : Matrix (Λ → S) (Λ → S) R} (hP : P.PosSemidef) (O : Matrix (A → S) (A → S) R) :
     P * inclusion hA O = 0 ↔ partialTrace hA P * O = 0 := by
-  rw [mul_inclusion_eq_zero_iff_inclusion_conjTranspose_mul hA hP.isHermitian O,
-    inclusion_mul_eq_zero_iff_mul_partialTrace hA hP Oᴴ]
-  have hr : (Oᴴ * partialTrace hA P)ᴴ = partialTrace hA P * O := by
-    rw [conjTranspose_mul, (hP.isHermitian.quantumSpinPartialTrace hA).eq,
-      conjTranspose_conjTranspose]
-  rw [← conjTranspose_eq_zero (M := partialTrace hA P * O), ← hr, conjTranspose_conjTranspose]
+  rw [hP.isHermitian.mul_eq_zero_iff_conjTranspose_mul_eq_zero,
+    (hP.isHermitian.quantumSpinPartialTrace hA).mul_eq_zero_iff_conjTranspose_mul_eq_zero,
+    conjTranspose_inclusion, inclusion_mul_eq_zero_iff_mul_partialTrace hA hP]
 
 /-- For positive semidefinite `P` and `O` over a proper star-ordered commutative ring, the
 compression `P * inclusion hA O * P` vanishes if and only if `O * partialTrace hA P = 0`. -/
@@ -290,16 +266,9 @@ theorem mul_inclusion_mul_eq_zero_iff_of_posSemidef (hA : A ⊆ Λ)
     {P : Matrix (Λ → S) (Λ → S) R} (hP : P.PosSemidef)
     {O : Matrix (A → S) (A → S) R} (hO : O.PosSemidef) :
     P * inclusion hA O * P = 0 ↔ O * partialTrace hA P = 0 := by
-  rw [← inclusion_mul_eq_zero_iff_mul_partialTrace hA hP]
-  refine ⟨fun h ↦ ext_iff_mulVec.mpr fun v ↦ ?_,
-    fun h ↦ by rw [Matrix.mul_assoc, h, Matrix.mul_zero]⟩
-  rw [← mulVec_mulVec, zero_mulVec]
-  refine (hO.quantumSpinInclusion hA).dotProduct_mulVec_zero_iff.mp ?_
-  have hform : star (P *ᵥ v) ⬝ᵥ (inclusion hA O *ᵥ (P *ᵥ v)) =
-      star v ⬝ᵥ ((P * inclusion hA O * P) *ᵥ v) := by
-    simpa only [hP.isHermitian.eq] using
-      (Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec P (inclusion hA O) P v v).symm
-  rw [hform, h, zero_mulVec, dotProduct_zero]
+  rw [← inclusion_mul_eq_zero_iff_mul_partialTrace hA hP,
+    ← (hO.quantumSpinInclusion hA).conjTranspose_mul_mul_eq_zero_iff P,
+    hP.isHermitian.eq]
 
 /-- If `ker (partialTrace hA P) ≤ ker (partialTrace hA Q)` for Hermitian `P` and positive
 semidefinite `Q` over a proper star-ordered commutative ring, then every local observable on `A`
@@ -322,26 +291,11 @@ theorem ker_partialTrace_le_iff_forall_inclusion_mul_eq_zero (hA : A ⊆ Λ)
     {P Q : Matrix (Λ → S) (Λ → S) R} (hP : P.PosSemidef) (hQ : Q.PosSemidef) :
     LinearMap.ker (partialTrace hA P).mulVecLin ≤ LinearMap.ker (partialTrace hA Q).mulVecLin ↔
       ∀ O : Matrix (A → S) (A → S) R, inclusion hA O * P = 0 → inclusion hA O * Q = 0 := by
-  refine ⟨annihilates_local_of_ker_partialTrace_le hA hP.isHermitian hQ, fun h v hv ↦ ?_⟩
-  rw [LinearMap.mem_ker, mulVecLin_apply] at hv ⊢
-  let O : Matrix (A → S) (A → S) R := Matrix.of fun _ j ↦ star (v j)
-  have hmul_apply (M : Matrix (A → S) (A → S) R) (hM : M.IsHermitian) (i j : A → S) :
-      (O * M) i j = star ((M *ᵥ v) j) := by
-    simp only [O, Matrix.mul_apply, of_apply, mulVec, dotProduct, star_sum, star_mul']
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [mul_comm, ← conjTranspose_apply, hM.eq]
-  have hOP : O * partialTrace hA P = 0 := by
-    ext i j
-    rw [hmul_apply _ (hP.isHermitian.quantumSpinPartialTrace hA), hv, Pi.zero_apply, star_zero,
-      Matrix.zero_apply]
-  have hOQ : O * partialTrace hA Q = 0 := by
-    rw [← inclusion_mul_eq_zero_iff_mul_partialTrace hA hQ]
-    exact h O ((inclusion_mul_eq_zero_iff_mul_partialTrace hA hP O).mpr hOP)
-  funext j
-  have hj := congrFun (congrFun hOQ j) j
-  rw [hmul_apply _ (hQ.isHermitian.quantumSpinPartialTrace hA), Matrix.zero_apply,
-    star_eq_zero] at hj
-  exact hj
+  rw [(hP.isHermitian.quantumSpinPartialTrace hA).ker_mulVecLin_le_iff_forall_mul_eq_zero
+      (hQ.isHermitian.quantumSpinPartialTrace hA)]
+  refine forall_congr' fun O ↦ ?_
+  rw [inclusion_mul_eq_zero_iff_mul_partialTrace hA hP,
+    inclusion_mul_eq_zero_iff_mul_partialTrace hA hQ]
 
 omit [DecidableEq S] in
 /-- Reduced-kernel inclusion is inherited by smaller subregions `A' ⊆ A` for positive semidefinite

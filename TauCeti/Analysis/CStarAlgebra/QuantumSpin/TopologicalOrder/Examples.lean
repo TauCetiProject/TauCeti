@@ -10,7 +10,6 @@ import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
 import TauCeti.LinearAlgebra.Matrix.StarProjection.Basic
 import TauCeti.LinearAlgebra.Projectivization.HermitianProjector
-import TauCeti.LinearAlgebra.Trace.Idempotent
 
 /-!
 # Independence and non-vacuity witnesses for TQO-1 and TQO-2
@@ -162,11 +161,8 @@ theorem exists_reducedKernelsAgree_and_normalized_partialTrace_ne :
     simp [show Fintype.card {i : Λ // (i : Fin 2) ∉ A} = 1 by decide]
   have hdiagP : partialTrace hA P = Matrix.diagonal fun ρ : A → ZMod 2 ↦
       if ρ = oA then (1 : ℂ) else 2 := by
-    have hsub : partialTrace hA (1 - R) = partialTrace hA 1 - partialTrace hA R := by
-      rw [sub_eq_add_neg, partialTrace_add, ← neg_one_smul ℂ R, partialTrace_smul, neg_one_smul,
-        sub_eq_add_neg]
     dsimp only [P]
-    rw [hsub, partialTrace_one, partialTrace_diagonal_single hA σ₁, hcard]
+    rw [partialTrace_sub, partialTrace_one, partialTrace_diagonal_single hA σ₁, hcard]
     ext ρ τ
     by_cases hρτ : ρ = τ
     · subst hρτ
@@ -227,43 +223,16 @@ private noncomputable def w4Proj :
 private theorem w4Cfg_diff_outside_zero (i j : Fin 4) (hij : i ≠ j) :
     ∃ k : ↥(Finset.univ : Finset (Fin 4)), (k : Fin 4) ∉ ({0} : Finset (Fin 4)) ∧
       w4Cfg i k ≠ w4Cfg j k := by
-  fin_cases i <;> fin_cases j
-  · exact absurd rfl hij
-  · exact ⟨⟨1, Finset.mem_univ 1⟩, by decide, by simp [w4Cfg]⟩
-  · exact ⟨⟨2, Finset.mem_univ 2⟩, by decide, by simp [w4Cfg]⟩
-  · exact ⟨⟨1, Finset.mem_univ 1⟩, by decide, by simp [w4Cfg]⟩
-  · exact ⟨⟨1, Finset.mem_univ 1⟩, by decide, by simp [w4Cfg]⟩
-  · exact absurd rfl hij
-  · exact ⟨⟨1, Finset.mem_univ 1⟩, by decide, by simp [w4Cfg]⟩
-  · exact ⟨⟨2, Finset.mem_univ 2⟩, by decide, by simp [w4Cfg]⟩
-  · exact ⟨⟨2, Finset.mem_univ 2⟩, by decide, by simp [w4Cfg]⟩
-  · exact ⟨⟨1, Finset.mem_univ 1⟩, by decide, by simp [w4Cfg]⟩
-  · exact absurd rfl hij
-  · exact ⟨⟨1, Finset.mem_univ 1⟩, by decide, by simp [w4Cfg]⟩
-  · exact ⟨⟨1, Finset.mem_univ 1⟩, by decide, by simp [w4Cfg]⟩
-  · exact ⟨⟨2, Finset.mem_univ 2⟩, by decide, by simp [w4Cfg]⟩
-  · exact ⟨⟨1, Finset.mem_univ 1⟩, by decide, by simp [w4Cfg]⟩
-  · exact absurd rfl hij
-
-private theorem w4Cfg_injective : Function.Injective w4Cfg := by
-  intro i j h
-  by_contra hij
-  obtain ⟨k, -, hne⟩ := w4Cfg_diff_outside_zero i j hij
-  exact hne (congrFun h k)
+  decide +revert
 
 private theorem w4u_gram :
     star w4u0 ⬝ᵥ w4u0 = 2 ∧ star w4u1 ⬝ᵥ w4u1 = 2 ∧
       star w4u0 ⬝ᵥ w4u1 = 0 ∧ star w4u1 ⬝ᵥ w4u0 = 0 := by
-  have hne {i j : Fin 4} (h : i ≠ j) : w4Cfg i ≠ w4Cfg j := w4Cfg_injective.ne h
   refine ⟨?_, ?_, ?_, ?_⟩
-  · simp [w4u0, star_add, dotProduct_add, dotProduct_single, hne]; norm_num
-  · simp [w4u1, star_add, dotProduct_add, dotProduct_single, hne]; norm_num
-  · simp [w4u0, w4u1, star_add, dotProduct_add, dotProduct_single,
-      hne (show (0 : Fin 4) ≠ 2 by decide), hne (show (0 : Fin 4) ≠ 3 by decide),
-      hne (show (1 : Fin 4) ≠ 2 by decide), hne (show (1 : Fin 4) ≠ 3 by decide)]
-  · simp [w4u0, w4u1, star_add, dotProduct_add, dotProduct_single,
-      hne (show (2 : Fin 4) ≠ 0 by decide), hne (show (3 : Fin 4) ≠ 0 by decide),
-      hne (show (2 : Fin 4) ≠ 1 by decide), hne (show (3 : Fin 4) ≠ 1 by decide)]
+  · simp (disch := decide) [w4u0, star_add, dotProduct_add, dotProduct_single]; norm_num
+  · simp (disch := decide) [w4u1, star_add, dotProduct_add, dotProduct_single]; norm_num
+  · simp (disch := decide) [w4u0, w4u1, star_add, dotProduct_add, dotProduct_single]
+  · simp (disch := decide) [w4u0, w4u1, star_add, dotProduct_add, dotProduct_single]
 
 private theorem w4Proj_mulVec (v : (↥(Finset.univ : Finset (Fin 4)) → ZMod 2) → ℂ) :
     w4Proj *ᵥ v = (2⁻¹ : ℂ) • ((star w4u0 ⬝ᵥ v) • w4u0 + (star w4u1 ⬝ᵥ v) • w4u1) := by
@@ -369,23 +338,21 @@ private theorem w4Proj_mat_elem
     simp
   rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
   · rw [h00]
-    simp only [w4u0, star_add, add_dotProduct, mulVec_add, dotProduct_add, hpair, hO_diag,
-      hO_off (by decide : (0 : Fin 4) ≠ 1), hO_off (by decide : (1 : Fin 4) ≠ 0)]
+    simp (disch := decide) only [w4u0, star_add, add_dotProduct, mulVec_add, dotProduct_add, hpair,
+      hO_diag, hO_off]
     simp only [w4Cfg]
     ring
   · rw [h01]
-    simp only [w4u0, w4u1, star_add, add_dotProduct, mulVec_add, dotProduct_add, hpair,
-      hO_off (by decide : (0 : Fin 4) ≠ 2), hO_off (by decide : (0 : Fin 4) ≠ 3),
-      hO_off (by decide : (1 : Fin 4) ≠ 2), hO_off (by decide : (1 : Fin 4) ≠ 3)]
+    simp (disch := decide) only [w4u0, w4u1, star_add, add_dotProduct, mulVec_add, dotProduct_add,
+      hpair, hO_off]
     ring
   · rw [h10]
-    simp only [w4u0, w4u1, star_add, add_dotProduct, mulVec_add, dotProduct_add, hpair,
-      hO_off (by decide : (2 : Fin 4) ≠ 0), hO_off (by decide : (3 : Fin 4) ≠ 0),
-      hO_off (by decide : (2 : Fin 4) ≠ 1), hO_off (by decide : (3 : Fin 4) ≠ 1)]
+    simp (disch := decide) only [w4u0, w4u1, star_add, add_dotProduct, mulVec_add, dotProduct_add,
+      hpair, hO_off]
     ring
   · rw [h11]
-    simp only [w4u1, star_add, add_dotProduct, mulVec_add, dotProduct_add, hpair, hO_diag,
-      hO_off (by decide : (2 : Fin 4) ≠ 3), hO_off (by decide : (3 : Fin 4) ≠ 2)]
+    simp (disch := decide) only [w4u1, star_add, add_dotProduct, mulVec_add, dotProduct_add, hpair,
+      hO_diag, hO_off]
     simp only [w4Cfg, show (0 : Fin 4) < 2 by decide, ↓reduceIte]
     ring
 

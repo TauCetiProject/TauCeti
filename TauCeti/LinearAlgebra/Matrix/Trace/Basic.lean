@@ -70,6 +70,8 @@ the sum of the entries `N a (t a)`.
   `tr ([Z, A] * B) = tr (Z * [A, B])`.
 * `Matrix.trace_mul_mul_one_sub_mul_eq_zero`: if `P` is idempotent and commutes with `D`, then
   `trace (P * X * (1 - P) * D) = 0`.
+* `IsIdempotentElem.trace_mul_eq_of_mul_mul_eq_smul`: if an idempotent square matrix `P` compresses
+  `E` to `c • P`, then `(E * P).trace = c * P.trace`.
 * `Matrix.trace_conjTranspose_mul_conjTranspose`: `trace (Aᴴ * Bᴴ) = star (trace (A * B))` for
   rectangular matrices, and
   `Matrix.trace_conjTranspose_mul_mul_conjTranspose_mul_conjTranspose`: the same identity
@@ -97,6 +99,17 @@ https://github.com/lsernau/grh-lean (Copyright 2026 Anthropic, PBC).
 public section
 
 namespace Matrix
+
+/-- If an idempotent square matrix `P` compresses `E` to `c • P`, then
+`(E * P).trace = c * P.trace`. -/
+theorem _root_.IsIdempotentElem.trace_mul_eq_of_mul_mul_eq_smul {R n : Type*} [Fintype n]
+    [NonUnitalCommSemiring R] {P : Matrix n n R} (hP : IsIdempotentElem P)
+    {E : Matrix n n R} {c : R} (hc : P * E * P = c • P) :
+    (E * P).trace = c * P.trace := by
+  calc (E * P).trace = (E * (P * P)).trace := by rw [hP.eq]
+    _ = (P * E * P).trace := by rw [← Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc]
+    _ = (c • P).trace := by rw [hc]
+    _ = c * P.trace := by rw [trace_smul, smul_eq_mul]
 
 /-- If `A` is a left inverse of `B`, then `X ↦ B * X * A` preserves the trace. -/
 theorem trace_mul_mul_of_mul_eq_one {R m n : Type*} [CommSemiring R] [Fintype m] [Fintype n]

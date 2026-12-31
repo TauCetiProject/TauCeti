@@ -91,13 +91,6 @@ theorem localOp_eq_reindex_inclusion (A : Finset ι) (x : Matrix (A → ZMod 2) 
       reindexStarAlgEquiv ℂ ℂ univConfigEquiv (QuantumSpin.inclusion (Finset.subset_univ A) x) := by
   rw [localOp, StarAlgHom.comp_apply, StarAlgEquiv.toStarAlgHom_apply]
 
-/-- Reindexing `A.localOp x` back along `TauCeti.univConfigEquiv` recovers the native local
-algebra inclusion `TauCeti.QuantumSpin.inclusion (Finset.subset_univ A) x`. -/
-theorem reindex_symm_localOp (A : Finset ι) (x : Matrix (A → ZMod 2) (A → ZMod 2) ℂ) :
-    (reindexStarAlgEquiv ℂ ℂ univConfigEquiv).symm (A.localOp x) =
-      QuantumSpin.inclusion (Finset.subset_univ A) x := by
-  rw [localOp_eq_reindex_inclusion, StarAlgEquiv.symm_apply_apply]
-
 /-- The entries of `x ⊗ 1`: the entry in row `s` and column `t` is `x (s|_A) (t|_A)` when `s` and
 `t` agree outside `A`, and `0` otherwise. -/
 theorem localOp_apply (A : Finset ι) (x : Matrix (A → ZMod 2) (A → ZMod 2) ℂ)
