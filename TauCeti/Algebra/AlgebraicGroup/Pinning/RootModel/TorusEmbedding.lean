@@ -14,6 +14,8 @@ public import TauCeti.LinearAlgebra.RootSystem.Cocharacter
 This gives the torus maps used both to compare Galois actions and
 to evaluate cocharacters of the dual group in Buzzard–Gee §2.1.
 Each coweight gives an algebraic cocharacter over the original base ring.
+The torus embedding is compatible with transport of the root model along an
+isomorphism of based root data (`SplitMaximalTorus.RootModel.map_torusPoints`).
 
 ## References
 
@@ -54,6 +56,29 @@ theorem pointsMulEquiv_torusPointsMulEquiv (t : Multiplicative X →* Rˣ)
   -- The inverse multiplicative equivalence applies the inverse lattice map under `ofAdd`.
   rfl
 
+/-- The value of the point of `t` on a character in the split coordinates. -/
+@[simp]
+theorem torusPointsMulEquiv_apply_single (t : Multiplicative X →* Rˣ)
+    (x : ULift.{u} (Fin r) →₀ ℤ) :
+    (M.torusPointsMulEquiv (k := k) t).ofConv (MonoidAlgebra.single (.ofAdd x) 1) =
+      t (.ofAdd (M.characterEquiv.symm x)) := by
+  rw [← DiagonalizableGroup.charOfPoint_apply_coe, ← DiagonalizableGroup.pointsMulEquiv_apply,
+    pointsMulEquiv_torusPointsMulEquiv]
+
+/-- The point of the torus with the weights as coordinates is injective on functions. -/
+theorem torusPointsMulEquiv_universal_injective :
+    Function.Injective (M.torusPointsMulEquiv (k := k)
+      (MonoidAlgebra.of k (Multiplicative X)).toHomUnits).ofConv := by
+  let φ := AddEquiv.toMultiplicative M.characterEquiv.symm.toAddEquiv
+  suffices h : (M.torusPointsMulEquiv (k := k)
+      (MonoidAlgebra.of k (Multiplicative X)).toHomUnits).ofConv =
+        (MonoidAlgebra.domCongr k k φ).toAlgHom by
+    rw [h]
+    exact (MonoidAlgebra.domCongr k k φ).injective
+  refine MonoidAlgebra.algHom_ext (fun χ ↦ ?_) (Subsingleton.elim _ _)
+  obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective χ
+  simp [φ]
+
 /-- Inclusion of the maximal torus, in the given character coordinates. -/
 def torusPoints : (Multiplicative X →* Rˣ) →* WithConv (H →ₐ[k] R) :=
   T.coordinateMap.hom.mapDomain.comp M.torusPointsMulEquiv.toMonoidHom
@@ -79,6 +104,26 @@ theorem mapValue_torusPoints (f : R →ₐ[k] S) (t : Multiplicative X →* Rˣ)
   -- In split coordinates the character is t precomposed with the inverse lattice map.
   exact congrArg WithConv.toConv (DiagonalizableGroup.comp_point f
     (t.comp (AddEquiv.toMultiplicative M.characterEquiv.toAddEquiv).symm.toMonoidHom))
+
+/-- The torus embedding of the model transported along `e : P ≃ Q` sends a homomorphism on the
+weights of `Q` to the point of its composite with the map of weights of `e`. -/
+@[simp]
+theorem map_torusPoints {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
+    {Q : RootDatum ι' X' Y'} (e : P.Equiv Q) {c : Q.Base} (h : b.map e = c)
+    (t : Multiplicative X' →* Rˣ) :
+    (M.map e h).torusPoints t =
+      M.torusPoints (t.comp e.weightEquiv.toAddMonoidHom.toMultiplicative) := by
+  have ht : (M.map e h).torusPointsMulEquiv t =
+      M.torusPointsMulEquiv (t.comp e.weightEquiv.toAddMonoidHom.toMultiplicative) := by
+    apply DiagonalizableGroup.pointsMulEquiv.injective
+    refine MonoidHom.ext fun x ↦ ?_
+    obtain ⟨x, rfl⟩ := Multiplicative.ofAdd.surjective x
+    rw [pointsMulEquiv_torusPointsMulEquiv, pointsMulEquiv_torusPointsMulEquiv, map_characterEquiv]
+    simp only [LinearEquiv.trans_symm, LinearEquiv.symm_symm, LinearEquiv.trans_apply,
+      MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
+      LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap]
+  ext f
+  rw [torusPoints_apply, torusPoints_apply, ht]
 
 /-- The cocharacter as a homomorphism to the ambient group on points. -/
 def cocharacterPoints (y : Y) : Rˣ →* WithConv (H →ₐ[k] R) :=

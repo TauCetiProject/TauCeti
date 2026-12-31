@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedProduct
 public import TauCeti.Topology.Algebra.RestrictedProduct.Congr.Basic
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel.SpreadingOut
 
 /-!
 # Independence of the restricted product from the integral model
@@ -23,9 +24,10 @@ the identity in every coordinate.
 The two models may live over different sets of places, so this includes the enlargement of the
 exceptional set, `N = M.enlarge S'`.
 
-The inclusion `M(𝒪_v) ⊆ N(𝒪_v)` at almost all `v` holds because each of the finitely many
-generators of the coordinate algebra of `N` is a coordinate function on `G`, and every coordinate
-function is integral on `M(𝒪_v)` at almost all `v`. It uses only that `S` is finite.
+The inclusion `M(𝒪_v) ⊆ N(𝒪_v)` at almost all `v` holds because the identity of `G` extends to a
+homomorphism from `M` to `N` after enlarging the sets of places by finitely many
+(`TauCeti.IntegralModel.SIntegerModel.exists_finset_forall_localPoints_le`). It uses only that `S`
+is finite.
 
 ## Main declarations
 
@@ -44,7 +46,7 @@ function is integral on `M(𝒪_v)` at almost all `v`. It uses only that `S` is 
 
 public section
 
-open IsDedekindDomain Filter TensorProduct
+open IsDedekindDomain Filter
 open scoped RestrictedProduct
 
 namespace TauCeti.IntegralModel.SIntegerModel
@@ -60,13 +62,11 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type u} [Field K] [A
 /-- For integral models `M` and `N` of the same affine group, with `M` defined away from a finite
 set of places, the restricting subgroup of `M` is contained in that of `N` at almost all places. -/
 theorem eventually_level_le (hS : S.Finite) : ∀ᶠ v in cofinite, M.level v ≤ N.level v := by
-  obtain ⟨t, ht⟩ := (Algebra.FiniteType.out : (⊤ : Subalgebra (S'.integer K) N.coord).FG)
-  filter_upwards [(eventually_all_finset t).2 fun a _ ↦
-    M.eventually_mapsTo_level hS (N.genericFiberEquiv (1 ⊗ₜ a))] with v hv g hg
-  by_cases hvS : v ∈ S'
-  · simp [hvS]
-  · rw [N.level_of_notMem hvS, N.mem_localPoints_iff_of_adjoin_eq_top v hvS ht]
-    exact fun a ha ↦ hv a ha hg
+  obtain ⟨S₀, h₀⟩ := M.exists_finset_forall_localPoints_le N
+  filter_upwards [S₀.finite_toSet.compl_mem_cofinite, hS.compl_mem_cofinite] with v hv₀ hv
+  by_cases hv' : v ∈ S'
+  · simp [hv']
+  · simpa [level_of_notMem _ hv, level_of_notMem _ hv'] using h₀ v (by simpa using hv₀) hv hv'
 
 /-- Two integral models of the same affine group, each defined away from a finite set of places,
 have the same restricting subgroups at almost all places. -/

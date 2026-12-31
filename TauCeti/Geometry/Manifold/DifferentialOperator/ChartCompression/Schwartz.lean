@@ -58,7 +58,8 @@ combined on the chart overlap by the cutoff `φ' · (φ ∘ e ∘ e'⁻¹)`
   Schwartz function by a function equal to `1` on the support of `χ` does not change its pullback
   through `χ`.
 * `OpenPartialHomeomorph.smul_complexChartCompression_smulLeftCLM`: cutting a chart compression
-  down by a cutoff `φ`, on both sides, gives the chart compression by `φ` and `φ`.
+  down by a cutoff `φ` on the output and `ψ` on the input gives the chart compression by `φ` and
+  `ψ`.
 * `OpenPartialHomeomorph.eq_zero_of_forall_cutoffPushforwardSchwartz_eq_zero`: a function is
   determined by its readings through cutoffs whose readings on `M` add up to `1`.
 * `OpenPartialHomeomorph.sum_indicator_cutoffPushforwardSchwartz_apply`: such a function is
@@ -268,17 +269,17 @@ theorem complexCutoffPullback_ofContDiff_smulLeftCLM_of_eq_one
     · rw [hθχ _ (subset_tsupport _ hχq), one_smul]
   · simp [complexCutoffPullback_apply_of_notMem he _ _ hq]
 
-/-- **Compressing a chart compression.** If `χ` and `χ₂` equal `1` on the support of `φ`, then
-`φ · Cχ,χ₂(D) (φ u)` is the chart compression of `D` by `φ` and `φ`, where `Cχ,χ₂(D)` is the
-compression of `D` by `χ` and `χ₂`. -/
-theorem smul_complexChartCompression_smulLeftCLM {φ χ χ₂ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
-    (hχ : ∀ y ∈ tsupport φ, χ y = 1) (hχ₂ : ∀ y ∈ tsupport φ, χ₂ y = 1)
+/-- **Compressing a chart compression.** If `χ` equals `1` on the support of `φ` and `χ₂` equals `1`
+on the support of `ψ`, then `φ · Cχ,χ₂(D) (ψ u)` is the chart compression of `D` by `φ` and `ψ`,
+where `Cχ,χ₂(D)` is the compression of `D` by `χ` and `χ₂`. -/
+theorem smul_complexChartCompression_smulLeftCLM {φ ψ χ χ₂ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    (hχ : ∀ y ∈ tsupport φ, χ y = 1) (hχ₂ : ∀ y ∈ tsupport ψ, χ₂ y = 1)
     (D : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
       C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
     (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n) :
     φ y • e.complexChartCompression he χ χ₂ D (ContMDiffMap.ofContDiff
-        (SchwartzMap.smulLeftCLM ℂ ⇑φ u) (SchwartzMap.smooth _ ⊤)) y =
-      e.complexChartCompression he φ φ D (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y := by
+        (SchwartzMap.smulLeftCLM ℂ ⇑ψ u) (SchwartzMap.smooth _ ⊤)) y =
+      e.complexChartCompression he φ ψ D (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y := by
   rw [complexChartCompression_apply, complexChartCompression_apply,
     complexCutoffPullback_ofContDiff_smulLeftCLM he hχ₂]
   by_cases hφy : φ y = 0
