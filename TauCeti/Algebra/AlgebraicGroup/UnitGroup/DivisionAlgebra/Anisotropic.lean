@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Indecomposable
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.StandardComodule
 import Mathlib.RingTheory.Algebraic.Integral
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPoint
-import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.CentralPoint
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Faithful
 
 /-!
 # The unit group of a division algebra is anisotropic modulo its centre
@@ -27,11 +27,10 @@ free over its base ring.
 Right multiplications by elements of `D` are endomorphisms of the standard representation of `G` on
 `D`, so a submodule which is stable under all endomorphisms is a right ideal of `D`. If `a` and `b`
 are nonzero elements of `D`, then some multiple `b * c` is a nonzero scalar multiple of `a`. So any
-two nonzero right ideals meet, and `D` is not the direct sum of two of them. Hence every
-homomorphism `D(X) → G` from a diagonalizable group has only one weight on `D`
-(`TauCeti.DiagonalizableGroup.exists_weightSpace_eq_top_of_forall_isCompl`,
-`TauCeti.UnitGroup.exists_weightSpace_eq_top`). So `D(X)` acts by scalars, and it is central because
-the representation is faithful.
+two nonzero right ideals meet, and `D` is not the direct sum of two of them
+(`TauCeti.UnitGroup.isEndIndecomposable_standardComodule`). Hence every homomorphism `D(X) → G` from
+a diagonalizable group has only one weight on `D` (`TauCeti.UnitGroup.exists_weightSpace_eq_top`).
+So `D(X)` acts by scalars, and it is central because the representation is faithful.
 
 In particular every cocharacter `λ` of `G` is of the form `t ↦ tⁿ`, so its dynamic parabolic
 subgroup `P(λ)` and its dynamic Levi subgroup `Z(λ)` are both the whole of `G`. By the theorem of
@@ -41,6 +40,8 @@ Borel and Tits the parabolic subgroups of a connected reductive group over a fie
 
 ## Main results
 
+* `TauCeti.UnitGroup.isEndIndecomposable_standardComodule`: `D` is not the direct sum of two nonzero
+  submodules which are stable under all endomorphisms of the standard representation.
 * `TauCeti.UnitGroup.exists_weightSpace_eq_top`: a diagonalizable group acts on `D` through one
   character.
 * `TauCeti.UnitGroup.isCentralPoint_of_bialgHom`: every homomorphism from a diagonalizable group to
@@ -73,16 +74,14 @@ section Weight
 
 attribute [local instance] standardComodule
 
-/-- **A diagonalizable group acts on a division algebra through one character.** For a homomorphism
-from a diagonalizable group to the unit group of `D`, one weight space of the standard
-representation is all of `D`. -/
-theorem exists_weightSpace_eq_top {X : Type*}
-    (π : coordinateHopfAlgebra R D →ₗc[R] MonoidAlgebra R X) :
-    ∃ x, DiagonalizableGroup.weightSpace D π x = ⊤ := by
+variable (R D) in
+/-- **The standard representation of the unit group of a division algebra is indecomposable under
+its endomorphisms**, because any two nonzero right ideals of `D` meet. -/
+theorem isEndIndecomposable_standardComodule :
+    Comodule.IsEndIndecomposable R (coordinateHopfAlgebra R D) D := by
   have hinj := FaithfulSMul.algebraMap_injective R D
   have : Nontrivial R := Module.nontrivial R D
-  have : Nonempty X := (DiagonalizableGroup.exists_weightSpace_ne_bot D π).nonempty
-  refine DiagonalizableGroup.exists_weightSpace_eq_top_of_forall_isCompl π fun W W' hWW' _ hW' ↦
+  refine Comodule.isEndIndecomposable_iff.2 fun W W' hWW' _ hW' ↦
     or_iff_not_imp_left.2 fun hne ↦ ?_
   obtain ⟨a, ha, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
   suffices W' = ⊥ from eq_top_of_isCompl_bot (this ▸ hWW')
@@ -94,6 +93,15 @@ theorem exists_weightSpace_eq_top {X : Type*}
     exact mul_ne_zero ((map_ne_zero_iff _ hinj).mpr hd) ha0
   have hbc : b * c ∈ W' := by simpa using hW' (mulRightHom R c) hb
   exact hda (Submodule.disjoint_def.1 hWW'.disjoint _ (W.smul_mem d ha) (hcd ▸ hbc))
+
+/-- **A diagonalizable group acts on a division algebra through one character.** For a homomorphism
+from a diagonalizable group to the unit group of `D`, one weight space of the standard
+representation is all of `D`. -/
+theorem exists_weightSpace_eq_top {X : Type*}
+    (π : coordinateHopfAlgebra R D →ₗc[R] MonoidAlgebra R X) :
+    ∃ x, DiagonalizableGroup.weightSpace D π x = ⊤ :=
+  have : Nonempty X := (DiagonalizableGroup.exists_weightSpace_ne_bot D π).nonempty
+  (isEndIndecomposable_standardComodule R D).exists_weightSpace_eq_top π
 
 /-- A cocharacter of the unit group of a division algebra `D` has only one weight on the standard
 representation. -/
@@ -110,9 +118,7 @@ theorem isCentralPoint_of_bialgHom {X : Type*} [CommMonoid X]
     (π : coordinateHopfAlgebra R D →ₐc[R] MonoidAlgebra R X) :
     HopfAlgebra.IsCentralPoint (toConv π.toAlgHom) := by
   obtain ⟨x, hx⟩ := exists_weightSpace_eq_top π.toCoalgHom
-  exact HopfAlgebra.isCentralPoint_of_endOfPoint_one_tmul_eq_tmul (isFaithful_standardComodule R D)
-    fun v ↦ (DiagonalizableGroup.mem_weightSpace_iff_endOfPoint _ _ _ v).mp
-      (hx ▸ Submodule.mem_top)
+  exact (isFaithful_standardComodule R D).isCentralPoint_of_weightSpace_eq_top hx
 
 /-- **Every cocharacter of the unit group of a division algebra is `t ↦ tⁿ`** for some integer
 `n`, where the unit `t` of a commutative algebra `S` is regarded as the scalar `1 ⊗ t` of

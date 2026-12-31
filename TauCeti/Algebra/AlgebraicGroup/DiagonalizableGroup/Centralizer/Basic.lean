@@ -65,6 +65,8 @@ instance is the common kernel `D(X ⧸ S) → D(X)` of a subgroup
   homomorphism, with central image (`BialgHom.isCentralPoint_toCentralizer`).
 * `BialgHom.centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_injective`: an injective map of
   character groups preserves the centralizer.
+* `BialgHom.isCentralPoint_mapDomainBialgHom_comp_iff`: such a map does not change whether the
+  homomorphism from the diagonalizable group is central.
 * `BialgHom.centralizerHopfIdeal_mapDomainBialgHom_shrink_comp`: the case of a small model of the
   character group.
 * `BialgHom.centralizerHopfIdeal_mapDomainBialgHom_mk'_comp_anti`: the centralizer of the common
@@ -343,6 +345,20 @@ theorem centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_injective (f : X →* 
   -- The restriction of coefficients along `f` is a linear left inverse.
   centralizerHopfIdeal_comp_eq_of_isPure π _ (LinearMap.isPure_of_comp_eq_id
     (TauCeti.MonoidAlgebra.comapDomainLinearMap_comp_mapDomainBialgHom f hf))
+
+/-- An injective map of character groups does not change whether a composite `D(Y) → D(X) → G` is
+central. Here `G` may be an affine monoid, and `X` and `Y` commutative monoids. -/
+theorem isCentralPoint_mapDomainBialgHom_comp_iff {R H X Y : Type*} [CommRing R] [CommRing H]
+    [Bialgebra R H] [CommMonoid X] [CommMonoid Y] (π : H →ₐc[R] MonoidAlgebra R X) {f : X →* Y}
+    (hf : Function.Injective f) :
+    HopfAlgebra.IsCentralPoint
+        (toConv ((MonoidAlgebra.mapDomainBialgHom R f).comp π).toAlgHom) ↔
+      HopfAlgebra.IsCentralPoint (toConv π.toAlgHom) := by
+  -- The restriction of coefficients along `f` is a linear left inverse.
+  rw [← HopfAlgebra.isCentralPoint_mapValue_iff_of_rTensor_injective
+    ((LinearMap.isPure_of_comp_eq_id
+      (TauCeti.MonoidAlgebra.comapDomainLinearMap_comp_mapDomainBialgHom f hf)).rTensor_injective H)
+    (g := toConv π.toAlgHom), AlgHom.mapValue_apply, ofConv_toConv, comp_toAlgHom]
 
 /-- Relabelling the characters by a small model of their group does not change the centralizer. -/
 theorem centralizerHopfIdeal_mapDomainBialgHom_shrink_comp [Small.{y} X] :

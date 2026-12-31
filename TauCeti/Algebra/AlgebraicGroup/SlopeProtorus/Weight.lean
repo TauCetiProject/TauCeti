@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Basic
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CentralPoint
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
@@ -297,7 +297,7 @@ theorem isCentralPoint_character_comp_iff {R H : Type*} [CommRing R] [CommRing H
   rw [character_def, toDiagonalizable_def, BialgHom.comp_assoc,
     BialgHom.isCentralPoint_mapDomainBialgHom_comp_iff _
       ((AddMonoidHom.toMultiplicative_injective_iff _).mpr (smul_left_injective ℤ hq)),
-    BialgHom.isCentralPoint_bialgEquiv_comp_iff]
+    HopfAlgebra.isCentralPoint_bialgEquiv_comp_iff]
 
 /-- A nonzero rational multiple `r ν` of a homomorphism `ν` from the slope protorus is central if
 and only if `ν` is central. -/
