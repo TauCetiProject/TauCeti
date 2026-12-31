@@ -48,6 +48,10 @@ increasing process of the Doob–Meyer decomposition of a local submartingale.
   `MeasureTheory.Filtration.isStable_hasIntegrableSup`,
   `MeasureTheory.Filtration.isStable_hasLocallyIntegrableSup`: these properties are stable under
   stopping.
+* `ProbabilityTheory.IsLocalizingSequence.hasLocallyIntegrableSup_of_eNorm_le`: let `(ρ n)` be a
+  localizing sequence such that the norm of `X` is at most a finite constant before each `ρ n`. If
+  the running supremum of `X` is jointly measurable and the norm of `X` at `min (ρ n) t` has finite
+  integral for all `n` and `t`, then `X` has locally integrable supremum.
 
 ## References
 
@@ -322,3 +326,41 @@ theorem isStable_hasLocallyIntegrableSup (P : Measure Ω) :
   (ℱ.isStable_hasIntegrableSup P).locally
 
 end MeasureTheory.Filtration
+
+/-- Let `(ρ n)` be a localizing sequence such that almost surely the norm of `X` is at most a finite
+constant `a n` before `ρ n`, and let `P` be σ-finite on the initial σ-algebra. If the running
+supremum of `X` is jointly measurable and, for all `n` and `t`, the norm of the value of `X` at the
+time `min (ρ n) t` has finite integral, then `X` has locally integrable supremum. The constants need
+not be integrable, and the values of `X` need not be measurable. -/
+theorem ProbabilityTheory.IsLocalizingSequence.hasLocallyIntegrableSup_of_eNorm_le
+    {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+    [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ι mΩ} {P : Measure Ω} [SigmaFinite (P.trim (ℱ.le ⊥))] [NormedAddCommGroup E]
+    {X : ι → Ω → E} {ρ : ℕ → Ω → WithTop ι} (hρ : IsLocalizingSequence ℱ ρ P)
+    (hX : TauCeti.HasStronglyMeasurableSupProcess X) {a : ℕ → ℝ≥0∞} (ha : ∀ n, a n ≠ ∞)
+    (hle : ∀ n, ∀ᵐ ω ∂P, ∀ s : ι, s < ρ n ω → ‖X s ω‖ₑ ≤ a n)
+    (hint : ∀ n (t : ι), HasFiniteIntegral (stoppedValue X fun ω ↦ min (ρ n ω) t) P) :
+    TauCeti.HasLocallyIntegrableSup X ℱ P := by
+  -- Localize on events of the initial σ-algebra of finite measure.
+  set S := spanningSets (P.trim (ℱ.le ⊥))
+  have hS (n : ℕ) : MeasurableSet[ℱ ⊥] (S n) := measurableSet_spanningSets _ n
+  refine TauCeti.hasLocallyIntegrableSup_iff.2 (hρ.locally_of_indicator hS
+    (monotone_spanningSets _) (.of_forall (eventually_mem_spanningSets _)) fun n ↦
+      .of_lintegral_biSup_lt_top (.indicator (isStable_iff_stopIndicator.1
+        ℱ.isStable_hasStronglyMeasurableSupProcess X hX _ (hρ.isStoppingTime n))
+          (ℱ.le ⊥ _ (hS n))) fun t ↦ ?_)
+  -- only the value at `ρ n` is not controlled by `a n`
+  have hbound : ∀ᵐ ω ∂P, ⨆ s ≤ t, ‖(S n).indicator (stopIndicator (ρ n) X s) ω‖ₑ ≤
+      (S n).indicator (fun _ ↦ a n) ω + ‖stoppedValue X (fun ω ↦ min (ρ n ω) t) ω‖ₑ := by
+    filter_upwards [hle n] with ω hω
+    by_cases hωS : ω ∈ S n
+    · simp only [Set.indicator_of_mem hωS]
+      refine (iSup₂_mono fun s _ ↦ ?_).trans (iSup_eNorm_stoppedProcess_le_add hω)
+      rw [stopIndicator_eq_indicator]
+      exact eNorm_indicator_le_eNorm_self _ _
+    · simp [Set.indicator_of_notMem hωS]
+  refine (lintegral_mono_ae hbound).trans_lt ?_
+  rw [lintegral_add_left (measurable_const.indicator (ℱ.le ⊥ _ (hS n))),
+    lintegral_indicator_const (ℱ.le ⊥ _ (hS n))]
+  exact ENNReal.add_lt_top.2 ⟨ENNReal.mul_lt_top (ha n).lt_top
+    (measure_spanningSets_trim_lt_top (ℱ.le ⊥) P n), hint n t⟩

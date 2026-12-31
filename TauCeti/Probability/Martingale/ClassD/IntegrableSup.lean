@@ -12,11 +12,11 @@ import TauCeti.Probability.Process.LocalProperty.IntegrableSup
 /-!
 # Processes of class DL have locally integrable supremum
 
-On a right-continuous filtration with complete trims of a finite measure, in particular under the
-usual conditions, a strongly progressive process of class DL with almost surely càdlàg paths has
-locally integrable supremum: its values at bounded stopping times are integrable, so the criterion
-for strongly progressive processes of `TauCeti.Probability.Process.LocalProperty.IntegrableSup`
-applies. The same holds for a process
+Let the filtration be right-continuous with complete trims, in particular under the usual
+conditions, and let the measure be σ-finite on the initial σ-algebra. Then a strongly progressive
+process of class DL with almost surely càdlàg paths has locally integrable supremum: its values at
+bounded stopping times are integrable, so the criterion for strongly progressive processes of
+`TauCeti.Probability.Process.LocalProperty.IntegrableSup` applies. The same holds for a process
 which is locally of this form, since the processes with integrable supremum form a stable class.
 
 The time index is a conditionally complete linear order with a least element whose order topology is
@@ -55,22 +55,24 @@ namespace TauCeti
 variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
   [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
   {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ} [ℱ.IsRightContinuous] {P : Measure Ω}
-  [IsFiniteMeasure P]
-  [∀ t, (P.trim (ℱ.le t)).IsComplete] [NormedAddCommGroup E] {X : ι → Ω → E}
+  [SigmaFinite (P.trim (ℱ.le ⊥))] [∀ t, (P.trim (ℱ.le t)).IsComplete] [NormedAddCommGroup E]
+  {X : ι → Ω → E}
 
-/-- On a right-continuous filtration with complete trims of a finite measure, a strongly progressive
-process of class DL with almost surely càdlàg paths has locally integrable supremum. -/
+/-- On a right-continuous filtration with complete trims of a measure which is σ-finite on the
+initial σ-algebra, a strongly progressive process of class DL with almost surely càdlàg paths has
+locally integrable supremum. -/
 theorem IsClassDL.hasLocallyIntegrableSup (h : IsClassDL X ℱ P) (hX : IsStronglyProgressive ℱ X)
     (hc : ∀ᵐ ω ∂P, IsCadlag (X · ω)) : HasLocallyIntegrableSup X ℱ P :=
   hX.hasLocallyIntegrableSup_of_integrable_stoppedValue hc fun _ _ hτ hτt ↦
     h.integrable_stoppedValue hτ hτt
 
-/-- On a right-continuous filtration with complete trims of a finite measure, if a process is
-locally a strongly progressive process of class DL with almost surely càdlàg paths, then it has
-locally integrable supremum. -/
+/-- On a right-continuous filtration with complete trims of a measure which is σ-finite on the
+initial σ-algebra, if a process is locally a strongly progressive process of class DL with almost
+surely càdlàg paths, then it has locally integrable supremum. -/
 theorem hasLocallyIntegrableSup_of_locally_isClassDL
     (hX : Locally (fun Y ↦ IsClassDL Y ℱ P ∧ IsStronglyProgressive ℱ Y ∧
       ∀ᵐ ω ∂P, IsCadlag (Y · ω)) ℱ X P) : HasLocallyIntegrableSup X ℱ P :=
+  have : SigmaFinite P := .of_trim (ℱ.le ⊥)
   hasLocallyIntegrableSup_iff.2 <| (ℱ.isStable_hasIntegrableSup P).locally_induction'
     (fun _ hY ↦ hasLocallyIntegrableSup_iff.1 (hY.1.hasLocallyIntegrableSup hY.2.1 hY.2.2)) hX
 

@@ -14,11 +14,12 @@ import TauCeti.Probability.Process.LocalProperty.IntegrableSup
 /-!
 # Quasimartingales have locally integrable supremum
 
-On a right-continuous filtration and for a finite measure, a quasimartingale with càdlàg paths and
-values in a real normed space has locally integrable supremum. The filtration need not be complete.
+On a right-continuous filtration, for a measure which is σ-finite on the initial σ-algebra, a
+quasimartingale with càdlàg paths and values in a real normed space has locally integrable supremum.
+The filtration need not be complete.
 
-The values of a quasimartingale at bounded stopping times are integrable
-(`TauCeti.Probability.Martingale.Quasimartingale.StoppedValue`), so the criterion for
+The values of a càdlàg quasimartingale at bounded stopping times are integrable
+(`TauCeti.Probability.Martingale.Quasimartingale.StoppedValue`), so the criterion for strongly
 adapted càdlàg processes of `TauCeti.Probability.Process.LocalProperty.IntegrableSup` applies.
 
 ## Main statements
@@ -42,10 +43,11 @@ namespace TauCeti.IsQuasimartingale
 variable {ι Ω F : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
   [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι]
   {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ} [ℱ.IsRightContinuous] {P : Measure Ω}
-  [IsFiniteMeasure P] [NormedAddCommGroup F] [NormedSpace ℝ F] {X : ι → Ω → F}
+  [SigmaFinite (P.trim (ℱ.le ⊥))] [NormedAddCommGroup F] [NormedSpace ℝ F] {X : ι → Ω → F}
 
-/-- On a right-continuous filtration and for a finite measure, a quasimartingale with càdlàg paths
-and values in a real normed space has locally integrable supremum. -/
+/-- On a right-continuous filtration, for a measure which is σ-finite on the initial σ-algebra, a
+quasimartingale with càdlàg paths and values in a real normed space has locally integrable
+supremum. -/
 theorem hasLocallyIntegrableSup (hX : IsQuasimartingale ℱ X P) (hc : ∀ ω, IsCadlag (X · ω)) :
     HasLocallyIntegrableSup X ℱ P := by
   refine hX.stronglyAdapted.hasLocallyIntegrableSup_of_integrable_stoppedValue hc
