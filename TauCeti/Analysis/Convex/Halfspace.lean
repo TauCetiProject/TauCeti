@@ -24,6 +24,10 @@ A weak affine half-space cut that contains a strictly feasible point of a convex
 affine span of the set (`AffineMap.affineSpan_inter_le_eq`), without any topological or continuity
 assumption.
 
+In a convex set, the segment from a point strictly above `c` to a point strictly below `c` for
+an affine functional meets the set's slice at level `c` in an interior point
+(`Convex.exists_lineMap_mem_inter_hyperplane`).
+
 Adapted from `Mei/Analysis/Convex/Halfspace.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commits
 `a79c57178cc83666fc244ca6e6eeaa722e9b8bc7` and
@@ -98,3 +102,18 @@ theorem affineSpan_inter_le_eq {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] 
     simpa [AffineMap.lineMap_lineMap_right, ht.1.ne'] using AffineMap.lineMap_mem t⁻¹ hxA hty
 
 end AffineMap
+
+namespace Convex
+
+/-- In a convex set `S`, the segment from a point where an affine functional is strictly above
+`c` to a point where it is strictly below `c` meets `S ∩ {z | f z = c}` at an interior
+parameter. -/
+theorem exists_lineMap_mem_inter_hyperplane {k V : Type*} [Field k] [LinearOrder k]
+    [IsStrictOrderedRing k] [AddCommGroup V] [Module k V] {S : Set V} (hS : Convex k S)
+    (f : V →ᵃ[k] k) {x y : V} {c : k} (hx : x ∈ S) (hy : y ∈ S) (hfx : c < f x)
+    (hfy : f y < c) :
+    ∃ t ∈ Ioo (0 : k) 1, AffineMap.lineMap x y t ∈ S ∩ {z | f z = c} := by
+  obtain ⟨t, ht, hft⟩ := f.exists_lineMap_eq_of_gt hfx hfy
+  exact ⟨t, ht, hS.lineMap_mem hx hy ⟨ht.1.le, ht.2.le⟩, hft⟩
+
+end Convex

@@ -15,10 +15,10 @@ import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 import Mathlib.LinearAlgebra.AffineSpace.Ordered
 import Mathlib.Tactic.FieldSimp
 import TauCeti.Analysis.Convex.Exposed
+import TauCeti.Analysis.Convex.Halfspace
 import Mathlib.Tactic.Linarith
 import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.LinearAlgebra.AffineSpace.FiniteDimensional
-import TauCeti.LinearAlgebra.AffineSpace.Ordered
 
 /-!
 # Vertex figures of a convex polytope
