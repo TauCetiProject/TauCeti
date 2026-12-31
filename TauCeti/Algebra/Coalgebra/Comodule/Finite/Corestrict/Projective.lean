@@ -33,8 +33,8 @@ projective modules in the definition of excursion data.
   corestriction.
 * `TauCeti.FGComoduleCat.corestrictProjectiveBialgHomId`, `BialgHom.corestrictProjectiveCompIso`:
   the same comparisons for homomorphisms of bialgebras.
-* `BialgHom.corestrictProjectiveCompIsoOfEq`: if `g.comp f = k`, then successive corestriction along
-  `f` and `g` is corestriction along `k`.
+* `BialgHom.corestrictProjectiveCompIsoOfEq`: if `g.comp f = k`, then corestriction along `k` is
+  successive corestriction along `f` and `g`.
 
 ## Main results
 
@@ -287,12 +287,12 @@ instance isMonoidal_corestrictProjectiveCompIso_hom (f : C →ₐc[R] D) (g : D 
         congrArg (_ ≫ ·) (congrArg₂ (· ≫ ·) (g.corestrictProjective_μ_hom _ _)
           (congrArg (corestrict g.toCoalgHom).map (f.corestrictProjective_μ_hom X Y))).symm
 
-/-- If `g.comp f = k`, then corestriction of finite projective comodules along `f`, followed by
-corestriction along `g`, is corestriction along `k`. -/
+/-- If `g.comp f = k`, then corestriction of finite projective comodules along `k` is successive
+corestriction along `f` and `g`. -/
 def corestrictProjectiveCompIsoOfEq (f : C →ₐc[R] D) (g : D →ₐc[R] E) {k : C →ₐc[R] E}
     (h : g.comp f = k) :
-    corestrictProjective.{u, v, w, u} f.toCoalgHom ⋙ corestrictProjective g.toCoalgHom ≅
-      corestrictProjective k.toCoalgHom :=
+    corestrictProjective.{u, v, x, u} k.toCoalgHom ≅
+      corestrictProjective f.toCoalgHom ⋙ corestrictProjective g.toCoalgHom :=
   ((isProjective R E).fullyFaithfulι.whiskeringRight _).preimageIso
     (Functor.isoWhiskerLeft (isProjective R C).ι (f.corestrictCompIsoOfEq g h))
 
@@ -316,12 +316,14 @@ theorem corestrictProjectiveCompIsoOfEq_inv_app_hom (f : C →ₐc[R] D) (g : D 
 /-- The comparison `corestrictProjectiveCompIsoOfEq` is monoidal. -/
 instance isMonoidal_corestrictProjectiveCompIsoOfEq_hom (f : C →ₐc[R] D) (g : D →ₐc[R] E)
     {k : C →ₐc[R] E} (h : g.comp f = k) :
-    NatTrans.IsMonoidal (f.corestrictProjectiveCompIsoOfEq g h).hom :=
-  .of_tensor _ fun X Y ↦ ObjectProperty.hom_ext _ <|
-    (congrArg (· ≫ _) (congrArg₂ (· ≫ ·) (g.corestrictProjective_μ_hom _ _)
-      (congrArg (corestrict g.toCoalgHom).map (f.corestrictProjective_μ_hom X Y)))).trans <|
-        (NatTrans.IsMonoidal.tensor (τ := (f.corestrictCompIsoOfEq g h).hom) X.obj Y.obj).trans <|
-          congrArg (_ ≫ ·) (k.corestrictProjective_μ_hom X Y).symm
+    NatTrans.IsMonoidal (f.corestrictProjectiveCompIsoOfEq g h).hom := by
+  subst h
+  have h : (f.corestrictProjectiveCompIsoOfEq g rfl).hom = (f.corestrictProjectiveCompIso g).hom :=
+    NatTrans.ext <| funext fun V ↦ ObjectProperty.hom_ext _ <| hom_ext_toLinearMap <| by
+      rw [corestrictProjectiveCompIsoOfEq_hom_app_hom, corestrictProjectiveCompIso_hom_app_hom,
+        corestrictCompIsoOfEq_hom_app_toLinearMap, corestrictCompIso_hom_app_toLinearMap]
+  rw [h]
+  infer_instance
 
 end BialgHom
 

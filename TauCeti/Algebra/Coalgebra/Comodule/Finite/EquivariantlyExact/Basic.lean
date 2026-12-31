@@ -28,6 +28,8 @@ definition. Exact functors to abelian categories are examples, by
 ## Main results
 
 * `TauCeti.FGComoduleCat.IsEquivariantlyExact.exists_distTriang`: the triangle of an exact sequence.
+* `TauCeti.FGComoduleCat.IsEquivariantlyExact.of_iso`: equivariant exactness is invariant under
+  natural isomorphism.
 * `TauCeti.FGComoduleCat.IsEquivariantlyExact.corestrict`: corestriction along a morphism of
   coalgebras, followed by an equivariantly exact functor, is equivariantly exact.
 
@@ -80,6 +82,24 @@ theorem IsEquivariantlyExact.exists_distTriang
         (F.map (X := ⟨Y, hY⟩) (Y := ⟨Z, hZ⟩) (ObjectProperty.homMk g)).hom δ.hom ∈ distTriang C :=
   -- The morphism under `ObjectProperty.homMk f` is `f`, by definition.
   hF _ _ h
+
+/-- Equivariant exactness only depends on the functor up to natural isomorphism. -/
+theorem IsEquivariantlyExact.of_iso
+    {F F' : (isProjective.{u, v, w} R D).FullSubcategory ⥤ Action C G} (hF : IsEquivariantlyExact F)
+    (e : F ≅ F') : IsEquivariantlyExact F' := by
+  intro X Y Z f g h
+  obtain ⟨δ, hT⟩ := hF f g h
+  let i (V : (isProjective.{u, v, w} R D).FullSubcategory) : (F'.obj V).V ≅ (F.obj V).V :=
+    (Action.forget C G).mapIso (e.app V).symm
+  let S := (shiftFunctor C (1 : ℤ)).mapAction G
+  have hδ : (e.inv.app Z ≫ δ ≫ S.map (e.hom.app X)) ≫ S.map (e.inv.app X) = e.inv.app Z ≫ δ := by
+    rw [Category.assoc, Category.assoc, ← S.map_comp, e.hom_inv_id_app, S.map_id]
+    exact congrArg (e.inv.app Z ≫ ·) (Category.comp_id δ)
+  -- The three squares are those of the morphisms under equivariant morphisms: `(i V).hom` is
+  -- `(e.inv.app V).hom`, by definition.
+  exact ⟨e.inv.app Z ≫ δ ≫ S.map (e.hom.app X), isomorphic_distinguished _ hT _ <|
+    Triangle.isoMk _ _ (i X) (i Y) (i Z) (congrArg Action.Hom.hom (e.inv.naturality f))
+      (congrArg Action.Hom.hom (e.inv.naturality g)) (congrArg Action.Hom.hom hδ)⟩
 
 /-- Corestriction along a morphism of coalgebras, followed by an equivariantly exact functor, is
 equivariantly exact. -/

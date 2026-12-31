@@ -21,6 +21,8 @@ For example, restriction of representations along a map of finite sets is such a
 
 * `TauCeti.FGComoduleCat.corestrictCongr`: `corestrict f ≅ corestrict g` for `f = g`.
 * `TauCeti.FGComoduleCat.corestrictId`: `corestrict (CoalgHom.id R C) ≅ 𝟭 _`.
+* `CoalgHom.corestrictCompIsoOfEq`: `corestrict k ≅ corestrict f ⋙ corestrict g` for
+  `g.comp f = k`.
 
 ## Main results
 
@@ -118,6 +120,33 @@ variable {C : Type v} {D : Type w} {E : Type y}
 variable [AddCommMonoid C] [Module R C] [Coalgebra R C]
 variable [AddCommMonoid D] [Module R D] [Coalgebra R D]
 variable [AddCommMonoid E] [Module R E] [Coalgebra R E]
+
+/-- If `g.comp f = k`, then corestriction along `k` is successive corestriction along `f` and `g`.
+This is `corestrictCompIso` for a homomorphism which is only propositionally equal to the
+composite. -/
+def corestrictCompIsoOfEq (f : C →ₗc[R] D) (g : D →ₗc[R] E) {k : C →ₗc[R] E} (h : g.comp f = k) :
+    corestrict.{u, v, y, x} k ≅ corestrict f ⋙ corestrict g :=
+  corestrictCongr h.symm ≪≫ f.corestrictCompIso g
+
+/-- The components of `corestrictCompIsoOfEq` are the identity linear map. -/
+@[simp]
+theorem corestrictCompIsoOfEq_hom_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗc[R] E)
+    {k : C →ₗc[R] E} (h : g.comp f = k) (V : FGComoduleCat.{u, v, x} R C) :
+    ((f.corestrictCompIsoOfEq g h).hom.app V).hom.toLinearMap = LinearMap.id := by
+  simp only [corestrictCompIsoOfEq, Iso.trans_hom, NatTrans.comp_app, toLinearMap_comp,
+    corestrictCompIso_hom_app_toLinearMap, corestrictCongr_hom_app_toLinearMap]
+  -- The carriers of the corestrictions agree only by unfolding, so `id_comp` is given as a term.
+  exact LinearMap.id_comp _
+
+/-- The components of the inverse of `corestrictCompIsoOfEq` are the identity linear map. -/
+@[simp]
+theorem corestrictCompIsoOfEq_inv_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗc[R] E)
+    {k : C →ₗc[R] E} (h : g.comp f = k) (V : FGComoduleCat.{u, v, x} R C) :
+    ((f.corestrictCompIsoOfEq g h).inv.app V).hom.toLinearMap = LinearMap.id := by
+  simp only [corestrictCompIsoOfEq, Iso.trans_inv, NatTrans.comp_app, toLinearMap_comp,
+    corestrictCompIso_inv_app_toLinearMap, corestrictCongr_inv_app_toLinearMap]
+  -- The carriers of the corestrictions agree only by unfolding, so `id_comp` is given as a term.
+  exact LinearMap.id_comp _
 
 /-- Associativity coherence: the two isomorphisms from three successive corestrictions to
 corestriction along the triple composite agree. -/

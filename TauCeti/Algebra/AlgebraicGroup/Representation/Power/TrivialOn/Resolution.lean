@@ -163,7 +163,9 @@ theorem isTrivialOn_mrange_repFactorProjective_of_isLeftResolution (h𝔞 : IsAd
     tensorThickHull_le_iff.mpr (Q.prop_map_obj (FGComoduleCat.isProjective R _).ι hU)
   choose hXp hXt using fun n ↦ ObjectProperty.prop_map_ι_iff.mp (hQ ▸ hUQ _ (hX n))
   have h := hF.trivialOnSet_of_isLeftResolution_of_isLE hε hXp hXt (hfin V) t a b ha hb
-  rwa [isTrivialOn_mrange_eq]
+  rw [isTrivialOn_mrange_eq, ObjectProperty.prop_inverseImage_iff]
+  -- `h` is about the value of the composite functor in `hF`, see `Functor.comp_obj`.
+  exact h
 
 end Continuous
 
