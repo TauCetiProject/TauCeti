@@ -46,6 +46,8 @@ The product `e f` need not vanish, for instance for `e = ε` and `f = η` in `S 
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.leftLinearFirstOrderTransportOperFirstOrderLoop_eq`: this structure is the
+  general one for the corrections of the infinitesimal loops.
 * `leftLinearFirstOrderTransportOperFirstOrderLoop_μₗ_hom_twistElem` and
   `leftLinearFirstOrderTransportOperFirstOrderLoop_δₗ_hom_twistElem`, in the namespace
   `TauCeti.CurrentAlgebra`: the lineators are multiplication by `1 + e f D_ξ(ι z)` and by
@@ -131,6 +133,21 @@ def leftLinearFirstOrderTransportOperFirstOrderLoop :
   leftLinearFirstOrderTransport _ _ _ he _
     (isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_firstOrderLoop
       h hf ξ) hχ
+
+/-- The equivariant structure on `T(ξ)` is that of
+`TauCeti.derivationLieAlgebra.leftLinearFirstOrderTransport` for the corrections `b (1 + f z, ξ)`.
+So the general results apply to it. -/
+theorem leftLinearFirstOrderTransportOperFirstOrderLoop_eq :
+    letI := relativeDiscreteCentralCharacterMonoidalLeftActionFirstOrderLoop.{v} hf χ
+    letI := relativeDiscreteCentralCharacterMonoidalLeftActionFirstOrderLoop.{v} hf χ'
+    haveI hb :=
+      isInnerCorrection_baseChange_completedLevelDividedDerivation_sugawaraOperLift_firstOrderLoop
+        (hΦ := hΦ) (hΦs := hΦs) h hf ξ
+    leftLinearFirstOrderTransportOperFirstOrderLoop.{v} h he hf ξ hχ =
+      leftLinearFirstOrderTransport.{v} (a := ργ)
+        (b := fun z ↦ baseChangeLoopOperCorrection S h ξ (γ z)) _ _ _ he
+        (continuousDerivationLieAlgebra.continuous (D₀ ξ)) hb hχ :=
+  (rfl)
 
 -- The next two lemmas are not simp lemmas: the simpNF linter rejects the attribute, since the simp
 -- lemmas for `leftLinearFirstOrderTransport` already rewrite their left-hand sides.
