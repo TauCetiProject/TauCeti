@@ -207,7 +207,7 @@ theorem mem_lieSubalgebra_pi_iff (I : ∀ i, HopfIdeal R (H i)) {B : Type*} [Com
 
 /-- A tangent vector to the factor `i` is tangent to a product of closed subgroups exactly when it
 is tangent to the closed subgroup of this factor. -/
-@[simp]
+@[simp↓]
 theorem derivationComp_projectFactor_mem_lieSubalgebra_pi_iff (I : ∀ i, HopfIdeal R (H i))
     {B : Type*} [CommRing B] [Algebra R B] {i : ι}
     {d : Derivation R (H i) (Bialgebra.CounitAlgebra R (H i) B)} :

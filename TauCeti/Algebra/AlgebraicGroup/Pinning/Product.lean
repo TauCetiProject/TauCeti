@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.IteratedTensorProduct
+public import TauCeti.Algebra.AlgebraicGroup.Pinning.Reindex
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Groups
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.IteratedTensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.Product
@@ -44,6 +45,7 @@ the product of the character lattices of the `T k` is presented as this lattice 
 * `TauCeti.SplitMaximalTorus.isPositiveRoot_pi_iff` and
   `TauCeti.SplitMaximalTorus.isSimpleRoot_pi_iff`: the positive and the simple roots of a product.
 * `TauCeti.Pinning.pi_rootVector`: the root vectors of the product.
+* `TauCeti.Pinning.reindex_pi`: change of the presentation of the character lattice.
 * `TauCeti.SplitMaximalTorus.RootGroups.pinning_pi`: the pinning given by the root groups of a
   product is the product of the pinnings given by the root groups of the factors.
 
@@ -259,6 +261,18 @@ theorem pi_rootVector (k : κ) (α : {α // (P k).torus.IsSimpleRoot (P k).borel
     (pi P φ).rootVector ⟨φ (Pi.single k α.val), h⟩ =
       dualCotangentMap (projectFactor.{u, u} R H k).hom ((P k).rootVector α) := by
   rw [rootVector_def, rootVector_def, coe_pi_rootSpaceEquiv_apply]
+
+/-- Reindexing the product of pinnings changes the presentation of the character lattice. -/
+@[simp]
+theorem reindex_pi (ψ : (ULift.{u} (Fin n) →₀ ℤ) ≃+ (ULift.{u} (Fin n) →₀ ℤ)) :
+    (pi P φ).reindex ψ = pi P (φ.trans ψ) := by
+  refine ext_rootVector (by simp) (by simp) fun χ hχ hχ' ↦ ?_
+  obtain ⟨k, α, hα, rfl⟩ := (SplitMaximalTorus.isSimpleRoot_pi_iff _ _ (φ.trans ψ)).1 hχ'
+  have h : ψ.symm (φ.trans ψ (Pi.single k α)) = φ (Pi.single k α) := ψ.symm_apply_apply _
+  have hφ := h ▸ ((pi P φ).isSimpleRoot_reindex_iff ψ _).1 hχ
+  rw [pi_rootVector P (φ.trans ψ) k ⟨α, hα⟩ hχ', ← pi_rootVector P φ k ⟨α, hα⟩ hφ,
+    reindex_rootVector]
+  exact congrArg _ (Subtype.ext h)
 
 end Pinning
 

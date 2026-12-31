@@ -205,6 +205,7 @@ theorem projectFactor_coordinateMap (k : κ) :
   projectFactor_comp_coordinateMap T φ k
 
 /-- The product torus is the product of the tori, as a closed subgroup of the product. -/
+@[simp]
 theorem definingIdeal_pi :
     (pi T φ).definingIdeal = HopfIdeal.pi.{u, u} fun k ↦ (T k).definingIdeal :=
   (definingIdeal_eq_kerOfSurjective _).trans (kerOfSurjective_piCoordinateMap T φ)

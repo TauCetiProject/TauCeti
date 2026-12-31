@@ -217,7 +217,7 @@ theorem mem_nontrivialAdjointWeights_pi_iff {χ : ULift.{u} (Fin n) →₀ ℤ} 
 
 /-- A character of the factor `k`, extended by zero, is a nontrivial weight of the product exactly
 when it is a nontrivial weight of the factor. -/
-@[simp]
+@[simp↓]
 theorem mem_nontrivialAdjointWeights_pi_single_iff (k : κ) (α : ULift.{u} (Fin (r k)) →₀ ℤ) :
     Multiplicative.ofAdd (φ (Pi.single k α)) ∈
         nontrivialAdjointWeights (pi T φ).coordinateMap.hom ↔
