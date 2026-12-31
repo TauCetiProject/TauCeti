@@ -75,7 +75,7 @@ noncomputable def smoothDualNormalizedParabolicIndGLIso
     isClosed_blockTriangularGroup
     (rightTranslationCharacter_eq_one hU₀ hA GeneralLinearGroup.modulus_conj_eq_one)
     modulus_conj_leviSubgroup_eq_one (unitriangularSubgroup_le_blockTriangularGroup _)
-    isOpenQuotientMap_continuousLeviProjection
+    isOpenQuotientMap_continuousLeviProjection.isOpenMap
     (fun p ↦ (continuousLeviProjection_eq_one_iff p).symm) _ _ _ hr W
 
 /-- **The function attached to a linear form.** The isomorphism

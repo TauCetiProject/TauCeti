@@ -118,9 +118,10 @@ theorem isClosed_leviSubgroup [T1Space R] : IsClosed (leviSubgroup b R : Set (GL
   exact Set.ext fun _ ↦ mem_leviSubgroup b
 
 omit [LinearOrder α] in
-/-- The Levi subgroup is locally compact if `R` is a locally compact Hausdorff ring. -/
-instance locallyCompactSpace_leviSubgroup [IsTopologicalRing R] [T1Space R]
-    [LocallyCompactSpace R] : LocallyCompactSpace (leviSubgroup b R) :=
+/-- The Levi subgroup is locally compact if `GL m R` is and the points of `R` are closed, for
+instance over a locally compact Hausdorff ring. -/
+instance locallyCompactSpace_leviSubgroup [T1Space R] [LocallyCompactSpace (GL m R)] :
+    LocallyCompactSpace (leviSubgroup b R) :=
   isClosed_leviSubgroup.locallyCompactSpace
 
 omit [LinearOrder α] in

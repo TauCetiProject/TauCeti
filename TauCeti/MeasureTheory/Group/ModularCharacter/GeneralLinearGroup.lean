@@ -33,7 +33,8 @@ this for infinite `K`: for a finite field `N` is finite.
 ## Main results
 
 * `Matrix.GeneralLinearGroup.modularCharacter_eq_one`: `GLₙ(K)` is unimodular, and more generally
-  `GLₙ(R)` for a locally compact Hausdorff commutative ring `R` with finitely many maximal ideals.
+  `GLₙ(R)` for a commutative ring `R` with finitely many maximal ideals, if this is a locally
+  compact group.
 * `TauCeti.UpperUnitriangularGroup.modularCharacter_eq_one`: so is `N`.
 * `TauCeti.UpperUnitriangularGroup.exists_smulInvariantMeasure`: the invariant measure on
   `N \ GLₙ(K)`.
@@ -49,12 +50,12 @@ open Matrix MeasureTheory Measure
 
 open scoped NNReal
 
-/-- **The general linear group is unimodular** over a locally compact Hausdorff commutative ring
-with finitely many maximal ideals, such as a locally compact field. -/
+/-- **The general linear group is unimodular** over a commutative ring with finitely many maximal
+ideals, if it is a locally compact group, for instance over a locally compact Hausdorff field. -/
 @[simp]
 theorem Matrix.GeneralLinearGroup.modularCharacter_eq_one {ι R : Type*} [Fintype ι] [DecidableEq ι]
-    [CommRing R] [Finite (MaximalSpectrum R)] [TopologicalSpace R] [IsTopologicalRing R]
-    [LocallyCompactSpace R] [T2Space R] : (modularCharacter : GL ι R →* ℝ≥0) = 1 :=
+    [CommRing R] [Finite (MaximalSpectrum R)] [TopologicalSpace R] [IsTopologicalGroup (GL ι R)]
+    [LocallyCompactSpace (GL ι R)] : (modularCharacter : GL ι R →* ℝ≥0) = 1 :=
   TauCeti.monoidHom_generalLinearGroup_eq_one_of_scalar
     (TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum ι) fun _ ↦
       TauCeti.modularCharacter_eq_one_of_mem_center (TauCeti.scalar_mem_center _)

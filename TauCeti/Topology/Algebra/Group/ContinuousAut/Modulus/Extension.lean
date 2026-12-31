@@ -26,7 +26,8 @@ characters of `P` and of `R`. This is what makes normalized parabolic induction 
 
 ## Main results
 
-* `TauCeti.ContinuousAut.modulus_eq_mul`: the modulus is multiplicative in short exact sequences.
+* `TauCeti.ContinuousAut.modulus_eq_mul`: the modulus is multiplicative in short exact sequences;
+  the last map need not be surjective.
 * `Subgroup.conjModulus_eq_mul`, `Subgroup.modulusChar_eq_mul`: the conjugation modulus and the
   modulus character of a preimage.
 
@@ -47,12 +48,12 @@ variable {K N Q : Type*} [Group K] [TopologicalSpace K] [NonarchimedeanGroup K]
   [WeaklyLocallyCompactSpace N] [Group Q] [TopologicalSpace Q] [NonarchimedeanGroup Q]
   [WeaklyLocallyCompactSpace Q] {i : K →* N} {f : N →* Q}
 
-/-- **The modulus is multiplicative in extensions.** Let `K → N → Q → 1` be an exact
-sequence of locally profinite groups, where `K` has the topology induced from `N` and `Q` has the
-quotient topology. If continuous automorphisms of `K`, `N` and `Q` are compatible with the maps,
-the modulus of the one of `N` is the product of the other two. -/
-theorem modulus_eq_mul (hi : IsInducing i) (hf : IsOpenQuotientMap f) (hif : i.range = f.ker)
-    (φ : ContinuousAut N) (φK : ContinuousAut K) (φQ : ContinuousAut Q)
+/-- **The modulus is multiplicative in extensions.** Let `K → N → Q` be an exact sequence of locally
+profinite groups, where `K` has the topology induced from `N` and `N → Q` is continuous and open,
+but not necessarily surjective. If continuous automorphisms of `K`, `N` and `Q` are compatible with
+the maps, the modulus of the one of `N` is the product of the other two. -/
+theorem modulus_eq_mul (hi : IsInducing i) (hf : Continuous f) (hfo : IsOpenMap f)
+    (hif : i.range = f.ker) (φ : ContinuousAut N) (φK : ContinuousAut K) (φQ : ContinuousAut Q)
     (hφK : ∀ k, φ (i k) = i (φK k)) (hφQ : ∀ n, f (φ n) = φQ (f n)) :
     modulus N φ = modulus Q φQ * modulus K φK := by
   obtain ⟨U₀⟩ : Nonempty (CompactOpenSubgroup N) := inferInstance
@@ -87,7 +88,7 @@ theorem modulus_eq_mul (hi : IsInducing i) (hf : IsOpenQuotientMap f) (hif : i.r
       exact ⟨i k', hk', hφK k'⟩
   rw [modulus_apply_eq_indexRatio φ U.isOpen U.isCompact,
     modulus_apply_eq_indexRatio φQ (U := U.toSubgroup.map f)
-      (hf.isOpenMap _ U.isOpen) (U.isCompact.image hf.continuous),
+      (hfo _ U.isOpen) (U.isCompact.image hf),
     modulus_apply_eq_indexRatio φK hUo hUc, ← hmap, ← hcomap]
   exact (Subgroup.Commensurable.of_isCompact_of_isOpen hφU.1 hφU.2 U.isCompact
     U.isOpen).indexRatio_eq_mul hif
@@ -134,8 +135,8 @@ theorem conjModulus_eq_mul {φ : P →* M} (hφ : IsOpenQuotientMap φ) (hNP : N
     rw [inclusion_range, mem_subgroupOf, MonoidHom.mem_ker, Subtype.ext_iff, hf]
     exact hN (inclusion hN'P n)
   rw [conjModulus_apply, conjModulus_apply, conjModulus_apply, mul_comm]
-  refine ContinuousAut.modulus_eq_mul (IsEmbedding.inclusion hNN').isInducing hfq hker _ _ _
-    (fun n ↦ Subtype.ext ?_) fun n ↦ Subtype.ext ?_
+  refine ContinuousAut.modulus_eq_mul (IsEmbedding.inclusion hNN').isInducing hfq.continuous
+    hfq.isOpenMap hker _ _ _ (fun n ↦ Subtype.ext ?_) fun n ↦ Subtype.ext ?_
   · simp
   · rw [hf, coe_normalizerConj_apply, hf]
     -- Both sides are the value of `φ` at the conjugate of `n` by `p`.

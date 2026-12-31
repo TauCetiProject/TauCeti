@@ -24,10 +24,10 @@ statement symmetric, because the smooth dual of `Ind_P^G(δ ⊗ σ)` is `Ind_P^G
 
 No algebraic group is needed. The hypotheses are that `G` is locally profinite with a compact open
 subgroup of pro-order invertible in the coefficient ring `A`, that `P` is closed with `G ⧸ P`
-compact, that `φ` is an open quotient map with kernel `N`, that `G` and `M` are unimodular, and that
-the modulus of conjugation on `N` takes values in the powers of `q`, where `q = r²` for a unit `r`
-of `A`. The statement for two characters `δ`, `δ'` of `P` whose product is the relative modulus
-`δ_P / δ_G` needs no unimodularity.
+compact, that `φ` is a continuous open homomorphism with kernel `N`, that `G` and `M` are
+unimodular, and that the modulus of conjugation on `N` takes values in the powers of `q`, where
+`q = r²` for a unit `r` of `A`. The statement for two characters `δ`, `δ'` of `P` whose product is
+the relative modulus `δ_P / δ_G` needs no unimodularity.
 
 The isomorphism comes from a `G`-invariant pairing of `i_P^G(σ^∨)` with `i_P^G(σ)`. For functions
 `ψ` and `f` fixed by a small compact open subgroup `K` it is the sum of `ψ(g)(f(g))` over
@@ -267,7 +267,7 @@ variable [NonarchimedeanGroup M] [WeaklyLocallyCompactSpace M]
   {N : Subgroup G} [NonarchimedeanGroup N] [WeaklyLocallyCompactSpace N]
   (hG : rightTranslationCharacter A hU₀ hA = 1)
   (hM : ∀ x : M, ContinuousAut.modulus M (ContinuousAut.conj x) = 1) (hNP : N ≤ P) {φ : P →ₜ* M}
-  (hφ : IsOpenQuotientMap φ) (hN : ∀ p : P, (p : G) ∈ N ↔ φ p = 1)
+  (hφ : IsOpenMap φ) (hN : ∀ p : P, (p : G) ∈ N ↔ φ p = 1)
   (hPN : P ≤ Subgroup.normalizer (N : Set G)) {q : ℕ} (hq : 1 < q)
   (hmod : ∀ p : P, ∃ k : ℤ, N.conjModulus (Subgroup.inclusion hPN p) = (q : ℚ≥0) ^ k)
   {r : Aˣ} (hr : (r : A) ^ 2 = q)
@@ -275,16 +275,16 @@ variable [NonarchimedeanGroup M] [WeaklyLocallyCompactSpace M]
 variable [CompactSpace (G ⧸ P)]
 
 /-- **Normalized parabolic induction commutes with the smooth dual**: `i_P^G(W)^∨ ≅ i_P^G(W^∨)`.
-Here `P` is a closed subgroup of `G` with `G ⧸ P` compact, with an open quotient map `φ : P → M`
-with kernel `N`, the groups `G` and `M` are unimodular, and `r² = q`. -/
+Here `P` is a closed subgroup of `G` with `G ⧸ P` compact, with a continuous open homomorphism
+`φ : P → M` with kernel `N`, the groups `G` and `M` are unimodular, and `r² = q`. -/
 noncomputable def smoothDualNormalizedParabolicIndIso (W : SmoothRep.{max u v w} A M) :
     smoothDualObj.{max v w}
         ((normalizedParabolicInd.{u, v, v', max u w} A φ hPN hq hmod r).obj W) ≅
       (normalizedParabolicInd.{u, v, v', max u w} A φ hPN hq hmod r).obj
         (smoothDualObj.{max v w} W) :=
-  smoothDualTwistedParabolicIndIso.{w} hU₀ hA hP hφ.isOpenMap _ _
+  smoothDualTwistedParabolicIndIso.{w} hU₀ hA hP hφ _ _
     ((sq _).symm.trans <| sq_modulusChar_eq_relativeModulus hU₀ hA hP hG hM hNP (φ := (φ : P →* M))
-      hφ hN hPN hq hmod hr) W
+      φ.continuous hφ hN hPN hq hmod hr) W
 
 /-- **The function attached to a linear form.** The isomorphism
 `smoothDualNormalizedParabolicIndIso` attaches to a smooth linear form on `i_P^G(W)` the same
@@ -325,7 +325,7 @@ theorem smoothDualNormalizedParabolicIndIso_inv_hom_hom_apply_val
           (CompactOpens.subgroupInvTransporter hP (c q • K.toCompactOpens hK) (c q))) *
             (ψ.val.val (c q)).val (f.val.val (c q)) := by
   rw [smoothDualNormalizedParabolicIndIso,
-    smoothDualTwistedParabolicIndIso_inv_hom_hom_apply_val.{w} hU₀ hA hP hφ.isOpenMap _ _ _ W hK
+    smoothDualTwistedParabolicIndIso_inv_hom_hom_apply_val.{w} hU₀ hA hP hφ _ _ _ W hK
       hKA hc ψ hψ f hf]
   refine finsum_congr fun q ↦ ?_
   rw [hG, one_apply, inv_one, Units.val_one, mul_one]
