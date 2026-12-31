@@ -289,12 +289,9 @@ theorem eventually_forall_mem_localLatticeStabilizer {C : Set (FiniteAdelicPoint
       finiteLocalProjection R K H v x ∈ localLatticeStabilizer V (L.completionAt K v) := by
   obtain ⟨e, -, he⟩ := exists_eventually_mem_localLatticeStabilizer_iff K H L
   filter_upwards [he, (eventually_all_finset e).2 fun h _ ↦
-    RestrictedProduct.eventually_forall_mem_open_of_isCompact
-      (hC.image (f := fun x ↦ x h) (PointTopology.continuous_eval_ofConv h) :)] with v hv hint x hx
+    eventually_forall_finiteLocalProjection_apply_mem_of_isCompact hC h] with v hv hint x hx
   rw [hv]
-  intro h hh
-  rw [finiteLocalProjection_apply_apply]
-  exact hint h hh _ (Set.mem_image_of_mem _ hx) _ (Valued.isOpen_valuationSubring _) subset_rfl
+  exact fun h hh ↦ hint h hh x hx
 
 /-- **The stabilizer of a family of lattices is open** in `G(𝔸_{K,f})`, if at almost all places the
 family consists of the completions of one full lattice `L` of `V`. For the family of all completions

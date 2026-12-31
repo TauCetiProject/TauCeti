@@ -167,6 +167,12 @@ theorem affineSimpleReflection_mul_self (s : Option (Fin n)) :
     simp [swap_apply_of_ne_of_ne, h0, hn]
   | some k => rw [affineSimpleReflection_some, ← map_mul, swap_mul_self, map_one]
 
+/-- A simple reflection is its own inverse. -/
+@[simp]
+theorem inv_affineSimpleReflection (s : Option (Fin n)) :
+    (affineSimpleReflection n s)⁻¹ = affineSimpleReflection n s :=
+  inv_eq_of_mul_eq_one_left (affineSimpleReflection_mul_self s)
+
 /-- The value of the root `e_i - e_j` on the translation part of a simple reflection, in terms of
 the orders of `i` and `j` and of their images: a simple reflection preserves the integer parts of
 all roots on the fundamental alcove except those at the position of its affine root and at the
@@ -262,6 +268,31 @@ theorem mem_range_componentAffineWeylCoxeterSystem_simple_iff
     rw [hw, RootPairing.Base.iwahoriWeylLength_inclusion_affineWeylGroup,
       CoxeterSystem.length_eq_one_iff] at h
     exact h.imp fun _ ↦ Eq.symm
+
+/-- Every simple reflection of the Coxeter system
+`RootPairing.Base.componentAffineWeylCoxeterSystem` is one of the simple reflections
+`TauCeti.GeneralLinear.affineSimpleReflection` in coordinates. -/
+theorem exists_affineSimpleReflection_eq_inclusion_simple
+    (s : (diagonalRootBase.{u} n).AffineDynkinNode) :
+    ∃ t : Option (Fin n),
+      diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (affineSimpleReflection n t) =
+        Subgroup.inclusion (diagonalRootDatum.{u} _).affineWeylGroup_le_extendedAffineWeylGroup
+          ((diagonalRootBase n).componentAffineWeylCoxeterSystem.simple s) :=
+  (mem_range_componentAffineWeylCoxeterSystem_simple_iff.1 ⟨s, rfl⟩).2.imp
+    fun _ h ↦ Subtype.ext (by rw [h, Subgroup.coe_inclusion])
+
+/-- For `n ≠ 0`, every simple reflection `TauCeti.GeneralLinear.affineSimpleReflection` in
+coordinates is one of the simple reflections of the Coxeter system
+`RootPairing.Base.componentAffineWeylCoxeterSystem`. -/
+theorem exists_inclusion_simple_eq_affineSimpleReflection (hn : n ≠ 0) (t : Option (Fin n)) :
+    ∃ s : (diagonalRootBase.{u} n).AffineDynkinNode,
+      Subgroup.inclusion (diagonalRootDatum.{u} _).affineWeylGroup_le_extendedAffineWeylGroup
+          ((diagonalRootBase n).componentAffineWeylCoxeterSystem.simple s) =
+        diagonalExtendedAffineWeylGroupMulEquiv.{u} _ (affineSimpleReflection n t) := by
+  obtain ⟨s, hs⟩ := (mem_range_componentAffineWeylCoxeterSystem_simple_iff (w := ⟨_,
+    (coe_diagonalExtendedAffineWeylGroupMulEquiv_mem_affineWeylGroup_iff _).2
+      (sum_toAdd_affineSimpleReflection_left t)⟩)).2 ⟨hn, t, rfl⟩
+  exact ⟨s, Subtype.ext (by rw [hs, Subgroup.coe_inclusion])⟩
 
 end Length
 

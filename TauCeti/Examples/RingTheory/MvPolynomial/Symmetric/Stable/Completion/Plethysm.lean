@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Examples.Combinatorics.Young.StandardTableau.Descent
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Completion.Littlewood
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Completion.Substitution
 import TauCeti.Combinatorics.Enumerative.Partition.Small
@@ -54,9 +55,6 @@ namespace TauCeti.Examples
 
 open PreLambdaStructure CompletedSymmetricFunction
 
-/-- The partition `(2, 2)` of `4`. -/
-abbrev partitionTwoTwo : Nat.Partition 4 := ⟨{2, 2}, by simp, by simp⟩
-
 /-! ### Partitions with even rows or columns, and horizontal strips -/
 
 /-- All columns of the diagram `(1, 1)` have even length. -/
@@ -87,7 +85,7 @@ example : (Finset.univ.filter fun μ : Nat.Partition 2 => ∀ j, Even ((ofPartit
     ite_eq_right h, ite_eq_left even_colLen_ones_two]
 
 /-- The partitions of `4` with all rows of even length are `(4)` and `(2, 2)`. -/
-private theorem filter_even_rowLen_four
+theorem filter_even_rowLen_four
     [DecidablePred fun μ : Nat.Partition 4 => ∀ i, Even ((ofPartition μ).rowLen i)] :
     (Finset.univ.filter fun μ : Nat.Partition 4 => ∀ i, Even ((ofPartition μ).rowLen i)) =
       {.indiscrete 4, partitionTwoTwo} := by
