@@ -24,7 +24,6 @@ with any other square matrix are the products of the diagonal blocks.
 
 ## Main results
 
-* `Matrix.reindex_blockDiagonal'_apply_ne`: the entries between different labels vanish.
 * `Matrix.reindex_blockDiagonal'_mul`: the product is formed block by block.
 * `Matrix.toSquareBlock_mul_of_blockDiagonal`: the diagonal blocks of `M * C`, for `C` block diagonal
   and `M` arbitrary.
@@ -35,14 +34,6 @@ public section
 namespace Matrix
 
 variable {m n p α S : Type*} [DecidableEq α] {b : m → α} {c : n → α} {d : p → α}
-
-/-- The block diagonal matrix with the blocks `M a` on the fibres of `b` and `c` vanishes between
-different labels. -/
-theorem reindex_blockDiagonal'_apply_ne [Zero S]
-    (M : ∀ a, Matrix {i // b i = a} {j // c j = a} S) {i : m} {j : n} (hij : b i ≠ c j) :
-    reindex (Equiv.sigmaFiberEquiv b) (Equiv.sigmaFiberEquiv c) (blockDiagonal' M) i j = 0 := by
-  rw [reindex_apply, submatrix_apply, blockDiagonal'_apply_ne]
-  simpa only [Equiv.sigmaFiberEquiv_symm_apply_fst] using hij
 
 /-- Block diagonal matrices on the fibres of labellings are multiplied block by block. Unlike in
 `Matrix.blockDiagonal'_mul`, there may be infinitely many labels. -/

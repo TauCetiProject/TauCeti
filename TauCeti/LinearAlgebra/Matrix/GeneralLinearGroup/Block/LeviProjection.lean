@@ -96,7 +96,8 @@ noncomputable def leviSubgroupMulEquiv : leviSubgroup b R ≃* ∀ a, GL {i // b
       (reindex (Equiv.sigmaFiberEquiv b) (Equiv.sigmaFiberEquiv b)
         (blockDiagonal' fun a ↦ (g a)⁻¹.val))
       (by rw [reindex_blockDiagonal'_mul]; simp [← Pi.one_def]),
-    (mem_leviSubgroup b).2 fun _ _ ↦ reindex_blockDiagonal'_apply_ne _⟩
+    (mem_leviSubgroup b).2 <| reindex_blockDiagonal'_toBlock_eq_iff.1 <| by
+      simp only [Units.val_mkOfMulEqOne, ← toSquareBlock_def, toSquareBlock_reindex_blockDiagonal']⟩
   left_inv g := Subtype.ext <| Units.ext <| by
     simp only [Units.val_mkOfMulEqOne, BlockTriangularGroup.coe_leviDiagBlock, toSquareBlock_def]
     exact reindex_blockDiagonal'_toBlock_eq_iff.2 ((mem_leviSubgroup b).1 g.property)
