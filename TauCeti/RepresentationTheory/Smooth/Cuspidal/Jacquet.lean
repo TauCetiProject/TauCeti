@@ -212,7 +212,7 @@ theorem isCuspidal_of_hom_twistedParabolicInd_ne_zero
     refine hf (ObjectProperty.hom_ext _ (Rep.hom_ext (IntertwiningMap.ext (LinearMap.ext fun x ↦
       indFunctor_obj_ext fun g ↦ ?_))))
     exact (hom_hom_apply_val_val_eq_hom_hom_ρ_apply_val_val_one f x g).trans
-      ((hπ _).symm.trans (h _))
+      ((hπ _).symm.trans ((h _).trans (zero_hom_hom_apply_val_val (Y := Y) x g).symm))
   refine .of_forall_mem_coinvariantsKer hx fun J hJ hJ' ↦
     apply_mem_coinvariantsKer_of_maximal hI hp π (fun K hK hIK g hg x ↦ ?_) hJ hJ' x
   rw [hπ, hπ, ← hom_hom_apply_val_val_eq_hom_hom_ρ_apply_val_val_one, ← mul_one g.val,

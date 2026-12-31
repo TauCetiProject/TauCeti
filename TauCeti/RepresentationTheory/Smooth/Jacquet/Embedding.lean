@@ -120,7 +120,8 @@ theorem exists_injective_hom_twistedParabolicInd {G : Type v} [Group G] [Topolog
   -- By definition, the restriction of `X` to `P` has the action `ρ` (`Rep.res_obj_ρ`), and `P` acts
   -- on the twist of the inflation of `σ` by `charTwist δ (σ ∘ φ)` (`resFunctor_obj_obj`,
   -- `twist_obj_obj_ρ_apply`).
-  let f := resIndHomEquiv X ((twist δ hδ).obj ((resFunctor A φ).obj σ)) (Rep.ofHom π)
+  let Y := (twist δ hδ).obj ((resFunctor A φ).obj σ)
+  let f := resIndHomEquiv X Y (Rep.ofHom π)
   have hf (x) : (f.hom.hom x).val.val 1 = π x :=
     (resIndHomEquiv_apply_hom_hom_apply_val_val _ x 1).trans
       (congrArg π (by rw [map_one, one_apply_eq_self]))
@@ -132,9 +133,11 @@ theorem exists_injective_hom_twistedParabolicInd {G : Type v} [Group G] [Topolog
     Subrepresentation.nontrivial_iff.mp (inferInstance : Nontrivial (Subrepresentation σ.obj.ρ))
   obtain ⟨y, hy⟩ := exists_ne (0 : σ.obj)
   obtain ⟨x, rfl⟩ := hπ y
-  refine hy ?_
-  rw [← hf, (IntertwiningMap.equivLinearMapAsModule _ _).map_eq_zero_iff.mp h]
-  -- The zero of the induced representation is the zero function.
-  rfl
+  have hf₀ : f = 0 := ObjectProperty.hom_ext _ <| Rep.hom_ext <| by
+    rw [(IntertwiningMap.equivLinearMapAsModule _ _).map_eq_zero_iff.mp h, ObjectProperty.zero_hom,
+      Rep.zero_hom]
+  exact hy <| (hf x).symm.trans <|
+    (congrArg (fun k : X ⟶ (indFunctor A P).obj Y ↦ (k.hom.hom x).val.val 1) hf₀).trans
+      (zero_hom_hom_apply_val_val (Y := Y) x 1)
 
 end TauCeti.SmoothRep
