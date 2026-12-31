@@ -99,7 +99,7 @@ is nonzero; this is not formalized here.
 
 * P. Webb, *A Course in Finite Group Representation Theory*, §12.5, p. 243, and
   Corollary 12.5.4, p. 246.
-* A. Martínez, *Modular representation theory of finite groups*, Theorem 4.1, p. 23.
+* J. M. Martínez, *Modular representation theory of finite groups*, Theorem 4.1, p. 23.
 -/
 
 public section
@@ -150,6 +150,16 @@ theorem brauerProjection_eq_zero_iff {P : Subgroup G} {x : MonoidAlgebra R G} :
   · intro h
     ext c
     simpa using h c c.property
+
+/-- A nonzero coefficient at `x` survives Brauer projection for any subgroup of `C_G(x)`. -/
+theorem brauerProjection_ne_zero_of_coeff_ne_zero {a : MonoidAlgebra R G} {x : G}
+    (hx : a.coeff x ≠ 0) {P : Subgroup G} (hP : P ≤ Subgroup.centralizer {x}) :
+    brauerProjection P a ≠ 0 := by
+  intro h
+  apply hx
+  apply brauerProjection_eq_zero_iff.mp h
+  exact Subgroup.mem_centralizer_iff.mpr fun _ hy =>
+    (Subgroup.mem_centralizer_singleton_iff.mp (hP hy)).eq
 
 -- `simp` rewrites `mapDomainRingHom R H.subtype x` to `mapDomain Subtype.val x`. The simp lemmas on
 -- the inclusion `R[C_G(P)] → R[G]` are therefore stated with `mapDomain Subtype.val`.
