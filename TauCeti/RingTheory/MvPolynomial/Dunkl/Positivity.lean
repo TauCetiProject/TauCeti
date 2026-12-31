@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.RingTheory.MvPolynomial.Dunkl.Pairing
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
@@ -63,19 +64,6 @@ section OrderedCommRing
 variable {R σ : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [Fintype σ]
   [DecidableEq σ] {k : R}
 
-omit [LinearOrder R] [IsStrictOrderedRing R] [Fintype σ] in
-/-- For a symmetric bilinear form invariant under renaming along the transposition `s`,
-`2 β(q - s q, q) = β(q - s q, q - s q)`. -/
-private theorem two_mul_apply_sub_rename_swap {β : LinearMap.BilinForm R (MvPolynomial σ R)}
-    (hβ : ∀ p q, β p q = β q p) {a b : σ}
-    (hs : ∀ p q, β (rename (Equiv.swap a b) p) (rename (Equiv.swap a b) q) = β p q)
-    (q : MvPolynomial σ R) :
-    2 * β (q - rename (Equiv.swap a b) q) q =
-      β (q - rename (Equiv.swap a b) q) (q - rename (Equiv.swap a b) q) := by
-  simp only [map_sub, LinearMap.sub_apply, hs]
-  rw [hβ q (rename (Equiv.swap a b) q)]
-  ring
-
 /-- The estimate behind positivity: if a symmetric bilinear form `β` is invariant under all
 transpositions of the variables and nonnegative on the homogeneous polynomials of degree `n`, then
 for `0 ≤ k` the Dunkl Euler operator satisfies `n β(q, q) ≤ β(∑ᵢ Xᵢ Dᵢ q, q)` on them. -/
@@ -91,7 +79,7 @@ private theorem natCast_mul_le_apply_sum_X_mul_dunkl (hk : 0 ≤ k)
   refine le_add_of_nonneg_right (mul_nonneg hk (Finset.sum_nonneg fun e _ ↦ ?_))
   induction e using Sym2.ind with
   | _ a b =>
-    have h2 := two_mul_apply_sub_rename_swap hβ (hs a b) q
+    have h2 := LinearMap.IsOrthogonal.two_mul_apply_sub_self ⟨hβ⟩ (hs a b) q
     have h3 := hpos _ (hq.sub (hq.rename_isHomogeneous (f := Equiv.swap a b)))
     rw [Sym2.lift_mk]
     linarith
@@ -218,6 +206,7 @@ private theorem dunklPairing_self_pos_of_isHomogeneous (hk : 0 ≤ k) {n : ℕ}
   | succ n ih => exact dunklPairing_self_pos_succ hk (fun r hr hr0 ↦ ih hr hr0) hp hp0
 
 /-- **Positivity of the Dunkl pairing**: for `0 ≤ k`, `0 < [p, p]_k` exactly when `p ≠ 0`. -/
+@[simp]
 theorem dunklPairing_self_pos (hk : 0 ≤ k) {p : MvPolynomial σ R} :
     0 < dunklPairing k p p ↔ p ≠ 0 := by
   refine ⟨fun h hp ↦ by simp [hp] at h, fun hp ↦ ?_⟩
@@ -241,6 +230,7 @@ theorem dunklPairing_self_nonneg (hk : 0 ≤ k) (p : MvPolynomial σ R) :
   · exact ((dunklPairing_self_pos hk).2 hp).le
 
 /-- For `0 ≤ k` the Dunkl pairing of a polynomial with itself vanishes only at `0`. -/
+@[simp]
 theorem dunklPairing_self_eq_zero (hk : 0 ≤ k) {p : MvPolynomial σ R} :
     dunklPairing k p p = 0 ↔ p = 0 :=
   ⟨fun h ↦ by_contra fun hp ↦ ((dunklPairing_self_pos hk).2 hp).ne' h, fun h ↦ by simp [h]⟩
