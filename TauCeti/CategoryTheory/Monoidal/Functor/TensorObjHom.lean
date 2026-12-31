@@ -303,7 +303,7 @@ theorem tensorObjHom_id_left {G : C ⥤ D} [G.LaxMonoidal] {K A : D} {K' A' : C}
 /-- Tensoring in two steps, along `F` and then along `H`, is tensoring along `F ⋙ H`. -/
 @[reassoc]
 theorem map_tensorObjHom_id_comp_tensorObjHom_id {F : C ⥤ D} {H : D ⥤ E} [F.OplaxMonoidal]
-    [H.Monoidal] {K A : C} {K' A' : D} {K'' A'' : E} (s : F.obj K ⟶ K') (f : F.obj A ⟶ A')
+    [H.OplaxMonoidal] {K A : C} {K' A' : D} {K'' A'' : E} (s : F.obj K ⟶ K') (f : F.obj A ⟶ A')
     (s' : H.obj K' ⟶ K'') (f' : H.obj A' ⟶ A'') :
     H.map (tensorObjHom F (𝟭 D) s f) ≫ tensorObjHom H (𝟭 E) s' f' =
       tensorObjHom (F ⋙ H) (𝟭 E) (H.map s ≫ s') (H.map f ≫ f') := by
@@ -336,7 +336,7 @@ theorem tensorObjHom_id_comp_leftUnitor_hom_comp_leftUnitor_hom {F : C ⥤ D} [F
 `𝟙 ⊗ A'` identified with `A'`. -/
 @[reassoc]
 theorem map_tensorObjHom_id_comp_leftUnitor_hom_comp {F : C ⥤ D} {H : D ⥤ E} [F.OplaxMonoidal]
-    [H.Monoidal] {K A : C} {A' : D} {A'' : E} (s : F.obj K ⟶ 𝟙_ D) (f : F.obj A ⟶ A')
+    [H.OplaxMonoidal] {K A : C} {A' : D} {A'' : E} (s : F.obj K ⟶ 𝟙_ D) (f : F.obj A ⟶ A')
     (f' : H.obj A' ⟶ A'') :
     H.map (tensorObjHom F (𝟭 D) s f ≫ (λ_ A').hom) ≫ f' =
       tensorObjHom (F ⋙ H) (𝟭 E) (H.map s ≫ η H) (H.map f ≫ f') ≫ (λ_ A'').hom := by

@@ -93,11 +93,18 @@ theorem trivialization_tensor_inv (j : Fin (m + 1)) :
   -- Components of a composite of morphisms of shtukas are composites of components, by definition.
   exact congrArg (_ ≫ ·) (pullbackRigidifiedActionIso_inv_hom_hom_app _ _ P E j)
 
+/-! In the next five proofs a statement on level structures is one on isomorphisms of shtukas,
+after unfolding `tensor` to a composite with `pullbackRigidifiedActionIso` and `restrictLevel i h`
+to `GlobalShtuka.pullback` along `levelMap S i`. These unfoldings cannot be rewriting steps, since
+the types of the level structures contain `restrictLevel i h`. -/
+
 /-- Tensoring level structures with `P` commutes with transport along an isomorphism of shtukas. -/
+@[simp]
 theorem tensor_mapIso_trans (e : E ≅ F) (φ : LevelStructure h F) :
     tensor (E := E) P ((restrictLevel i h).mapIso e ≪≫ φ) =
       (restrictLevel i h).mapIso ((actionLeft _ P.lineBundle).mapIso e) ≪≫ tensor P φ :=
-  Iso.ext ((pullbackRigidifiedActionIso_hom_naturality_assoc _ _ P e.hom φ.hom).symm)
+  -- Unfolds `tensor`, `restrictLevel`, and `(actionLeft _ L).map e.hom` to `L ⊴ₗ e.hom`.
+  Iso.ext (pullbackRigidifiedActionIso_hom_naturality_assoc _ _ P e.hom φ.hom).symm
 
 /-- **Tensoring with `P` is equivariant for changes of the level structure**, that is, for the
 automorphisms of the trivial shtuka on `N`. Over a connected affine base these are the elements of
@@ -106,6 +113,7 @@ automorphisms of the trivial shtuka on `N`. Over a connected affine base these a
 theorem tensor_smul (σ : Aut (GlobalShtuka.trivial ha (PEmpty.elim : PEmpty.{1} → Fin m) n
     (PEmpty.elim : PEmpty.{1} → (S ⟶ Over.mk N.hom)))) :
     tensor P (σ • φ) = σ • tensor P φ :=
+  -- Unfolds `tensor`, and `σ • φ` to `φ` followed by `σ` (`Aut.smul_iso_hom`).
   Iso.ext (Category.assoc _ _ _).symm
 
 /-- Isomorphic rigidified line bundles act in the same way: an isomorphism `e : P ≅ Q` that
@@ -113,12 +121,15 @@ preserves the trivializations carries `tensor P φ` to `tensor Q φ`. -/
 theorem mapIso_trans_tensor {P Q} (e : RigidifiedIso P Q) :
     (restrictLevel i h).mapIso ((actionRight (InvertibleSheaf X) E).mapIso
       (ObjectProperty.isoMk _ e.iso : P.lineBundle ≅ Q.lineBundle)) ≪≫ tensor Q φ = tensor P φ :=
+  -- Unfolds `tensor`, `restrictLevel`, and `(actionRight _ E).map u` to `u ⊵ₗ E`.
   Iso.ext (pullback_map_comp_pullbackRigidifiedActionIso_hom_assoc _ _ e E φ.hom)
 
 /-- The canonically rigidified structure sheaf acts trivially, through the isomorphism
 `𝒪_X ⊙ₗ E ≅ E`. -/
+@[simp]
 theorem tensor_trivial :
     tensor (.trivial i.left) φ = (restrictLevel i h).mapIso (λₗ[InvertibleSheaf X] E) ≪≫ φ :=
+  -- Unfolds `tensor` and `restrictLevel`.
   Iso.ext (congrArg (· ≫ φ.hom) (pullbackRigidifiedActionIso_trivial_hom _ _ E))
 
 /-- Tensoring with `P ⊗ Q` is tensoring with `Q` and then with `P`, through the isomorphism
@@ -128,6 +139,7 @@ theorem tensor_tensorProduct :
       ((actionRight (InvertibleSheaf X) E).mapIso
           (InvertibleSheaf.tensorProductIsoTensor P.lineBundle Q.lineBundle) ≪≫
         αₗ P.lineBundle Q.lineBundle E) ≪≫ tensor P (tensor Q φ) :=
+  -- Unfolds `tensor`, `restrictLevel`, and `(actionRight _ E).map u` to `u ⊵ₗ E`.
   Iso.ext (pullbackRigidifiedActionIso_tensorProduct_hom_assoc
     (hΦ := partialFrobenius_comp_levelMap ha i) _ (levelMap_commSq S i) P Q E φ.hom)
 
@@ -163,6 +175,7 @@ theorem trivialization_tensorEquiv_symm_inv (ψ : LevelStructure h (P.lineBundle
 
 /-- Tensoring level structures commutes with restriction to a smaller level `u : N' ⟶ N`: the
 trivialization of `P` is restricted to `N'` too. -/
+@[simp]
 theorem restrict_tensor (u : N' ⟶ N) (hu : u ≫ i = i') (h' : LegsAvoid c x i') :
     (tensor P φ).restrict u hu h' =
       tensor (P.restrict u.left (congrArg Over.Hom.left hu)) (φ.restrict u hu h') := by

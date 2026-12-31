@@ -115,12 +115,8 @@ theorem pullbackActionIso_hom_hom_hom_app (L : InvertibleSheaf X)
 theorem pullbackActionIso_inv_hom_hom_app (L : InvertibleSheaf X)
     (E : GlobalShtuka ha c n x) (j : Fin (m + 1)) :
     (pullbackActionIso hΦ h sq L E).inv.hom.hom.app j =
-      (InvertibleSheaf.pullbackTensorIsoOfCommSq sq L (E.chain.bundle j).obj).inv := by
-  -- The bundle in position `j` is a functor of the shtuka, so it is enough to compare the inverses.
-  let b := (forget _ _ _ _ ⋙ ModificationChain.bundleFunctor n _ j ⋙
-    FixedRank.toFiniteLocallyFree _ n).mapIso (pullbackActionIso hΦ h sq L E)
-  have hb : b.hom = _ := pullbackActionIso_hom_hom_hom_app h sq L E j
-  exact congrArg Iso.inv (Iso.ext hb)
+      (InvertibleSheaf.pullbackTensorIsoOfCommSq sq L (E.chain.bundle j).obj).inv :=
+  inv_hom_hom_app_eq _ j _ (pullbackActionIso_hom_hom_hom_app h sq L E j)
 
 /-- The isomorphism `pullbackActionIso` is natural in the shtuka. -/
 @[reassoc]
@@ -185,7 +181,7 @@ def pullbackRigidifiedActionIso (P : RigidifiedLineBundle v) (E : GlobalShtuka h
       (GlobalShtuka.pullback Φ hΦ h).obj E :=
   pullbackActionIso hΦ h sq P.lineBundle E ≪≫
     (actionRight (InvertibleSheaf X') ((GlobalShtuka.pullback Φ hΦ h).obj E)).mapIso
-      P.pullbackLineBundleIso ≪≫ λₗ _
+      P.rigidificationIso ≪≫ λₗ _
 
 variable (P : RigidifiedLineBundle v)
 
@@ -197,7 +193,7 @@ theorem pullbackRigidifiedActionIso_hom_hom_hom_app (E : GlobalShtuka ha c n x) 
   -- The definition, with the functor `actionRight` unfolded.
   have h₁ : (pullbackRigidifiedActionIso hΦ h sq P E).hom =
       (pullbackActionIso hΦ h sq P.lineBundle E).hom ≫
-        P.pullbackLineBundleIso.hom ⊵ₗ (GlobalShtuka.pullback Φ hΦ h).obj E ≫ (λₗ _).hom := rfl
+        P.rigidificationIso.hom ⊵ₗ (GlobalShtuka.pullback Φ hΦ h).obj E ≫ (λₗ _).hom := rfl
   rw [h₁, ← P.pullbackTensorIsoOfCommSq_hom_comp]
   simp only [comp_hom_hom_app, pullbackActionIso_hom_hom_hom_app, actionHomLeft_hom_hom,
     ModificationChain.actionHomLeft_app, actionUnitIso_hom_hom_hom_app]
@@ -208,12 +204,8 @@ theorem pullbackRigidifiedActionIso_hom_hom_hom_app (E : GlobalShtuka ha c n x) 
 @[simp]
 theorem pullbackRigidifiedActionIso_inv_hom_hom_app (E : GlobalShtuka ha c n x) (j : Fin (m + 1)) :
     (pullbackRigidifiedActionIso hΦ h sq P E).inv.hom.hom.app j =
-      (P.pullbackTensorIso sq (E.chain.bundle j).obj).inv := by
-  -- The bundle in position `j` is a functor of the shtuka, so it is enough to compare the inverses.
-  let b := (forget _ _ _ _ ⋙ ModificationChain.bundleFunctor n _ j ⋙
-    FixedRank.toFiniteLocallyFree _ n).mapIso (pullbackRigidifiedActionIso hΦ h sq P E)
-  have hb : b.hom = _ := pullbackRigidifiedActionIso_hom_hom_hom_app h sq P E j
-  exact congrArg Iso.inv (Iso.ext hb)
+      (P.pullbackTensorIso sq (E.chain.bundle j).obj).inv :=
+  inv_hom_hom_app_eq _ j _ (pullbackRigidifiedActionIso_hom_hom_hom_app h sq P E j)
 
 /-- The isomorphism `pullbackRigidifiedActionIso` is natural in the shtuka. -/
 @[reassoc]
