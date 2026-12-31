@@ -311,8 +311,11 @@ theorem e_mul_e_mul_e {i j : Fin (n - 1)} (h : (i : ℕ) + 1 = j ∨ (j : ℕ) +
     e i * e j * e i = (e i : BMWAlgebra S n) := by
   simpa only [map_mul, mkAlgHom_ι_e] using mkAlgHom_rel (Rel.e_mul_e_mul_e (S := S) h)
 
-/-- If a two-sided ideal contains a cap-cup, it contains every adjacent cap-cup: the tangle
-relation `e j * e i * e j = e j` recovers `e j` from `e i`. -/
+/-- If a two-sided ideal contains a cap-cup, it contains every adjacent cap-cup: the tangle relation
+`e j * e i * e j = e j` recovers `e j` from `e i`. Here `I` is a two-sided ideal of `BW_n(S)`, with
+`S` a commutative `Λ`-algebra and `n` strands; `h` says that the consecutive-strand indices `i j :
+Fin (n - 1)` differ by one, and `hi` says that `e i` lies in `I`. Iterating this propagates
+membership to every cap-cup. -/
 theorem e_mem_of_adjacent {I : TwoSidedIdeal (BMWAlgebra S n)} {i j : Fin (n - 1)}
     (h : (i : ℕ) + 1 = j ∨ (j : ℕ) + 1 = i) (hi : e i ∈ I) : e j ∈ I := by
   rw [← e_mul_e_mul_e (i := j) (j := i) h.symm]
