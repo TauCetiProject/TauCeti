@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Exposed
 public import Mathlib.Analysis.Convex.Hull
+public import Mathlib.Analysis.Convex.Intrinsic
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Data.Set.Card
 public import Mathlib.Geometry.Convex.Polytope.Basic
@@ -19,6 +20,9 @@ import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.Analysis.Convex.Extreme
 import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
 import TauCeti.Geometry.Convex.ConvexSpace.Module
+import TauCeti.Analysis.Convex.Exposed
+import TauCeti.Analysis.Convex.Polyhedron.Face
+import TauCeti.Analysis.Convex.Separation
 
 /-!
 # Convex polytopes and their vertices
@@ -215,5 +219,73 @@ theorem isConvexPolytope_iff_isConvexPolyhedron_and_isBounded {E : Type*} [Norme
   refine ⟨fun hP => ⟨hP.isConvexPolyhedron, hP.isCompact.isBounded⟩, fun hP => ?_⟩
   obtain ⟨S, rfl⟩ := isConvexPolyhedron_and_isBounded_iff_convexHull.mp hP
   exact S.finite_toSet.isConvexPolytope_convexHull
+
+section ExposedFace
+
+/-- The *minimal exposed face* of `K` at `x`: the intersection of all exposed subsets of `K`
+that contain `x`. For a point of a convex polytope it is the unique exposed face whose
+relative interior contains the point
+(`Set.IsConvexPolytope.existsUnique_mem_intrinsicInterior_isExposed`). -/
+def minExposedFace {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
+    (K : Set X) (x : X) : Set X :=
+  ⋂ F ∈ {F | IsExposed ℝ K F ∧ x ∈ F}, F
+
+theorem mem_minExposedFace {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
+    (K : Set X) (x : X) : x ∈ K.minExposedFace x :=
+  mem_iInter₂.2 fun _ hF => hF.2
+
+theorem minExposedFace_subset {X : Type*} [AddCommGroup X] [Module ℝ X] [TopologicalSpace X]
+    {K F : Set X} {x : X} (hF : IsExposed ℝ K F) (hxF : x ∈ F) : K.minExposedFace x ⊆ F :=
+  fun _ hy => mem_iInter₂.1 hy F ⟨hF, hxF⟩
+
+/-- The minimal exposed face of a polytope at one of its points is exposed. -/
+theorem IsConvexPolytope.isExposed_minExposedFace {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] {K : Set X} (hK : IsConvexPolytope K) {x : X} (hx : x ∈ K) :
+    IsExposed ℝ K (K.minExposedFace x) := by
+  have hSfin : {F | IsExposed ℝ K F ∧ x ∈ F}.Finite :=
+    hK.finite_setOf_isExposed.subset fun _ h => h.1
+  rw [minExposedFace, ← hSfin.coe_toFinset, ← sInter_eq_biInter]
+  exact IsExposed.sInter ⟨K, hSfin.mem_toFinset.2 ⟨IsExposed.refl _, hx⟩⟩
+    fun F hF => (hSfin.mem_toFinset.1 hF).1
+
+/-- A point of a polytope lies in the relative interior of its minimal exposed face. -/
+theorem IsConvexPolytope.mem_intrinsicInterior_minExposedFace {X : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X] {K : Set X}
+    (hK : IsConvexPolytope K) {x : X} (hx : x ∈ K) :
+    x ∈ intrinsicInterior ℝ (K.minExposedFace x) := by
+  have hF := hK.isExposed_minExposedFace hx
+  have hxF := K.mem_minExposedFace x
+  by_contra hxi
+  obtain ⟨l, hle, c, hc, hlt⟩ :=
+    (hF.convex hK.convex).exists_strongDual_forall_le_and_exists_lt_of_notMem_intrinsicInterior
+      ⟨x, hxF⟩ hxi
+  let G : Set X := {y ∈ K.minExposedFace x | ∀ z ∈ K.minExposedFace x, l z ≤ l y}
+  have hG : IsExposed ℝ (K.minExposedFace x) G := fun _ => ⟨l, rfl⟩
+  have hxG : x ∈ G := ⟨hxF, fun z hz => hle z hz⟩
+  have hFG := minExposedFace_subset (hF.trans_of_isConvexPolyhedron hG hK.isConvexPolyhedron) hxG
+  have hcG : c ∉ G := fun h => by
+    have := h.2 x hxF
+    linarith
+  exact hcG (hFG hc)
+
+/-- Every point of a polytope lies in the relative interior of exactly one exposed face. -/
+theorem IsConvexPolytope.existsUnique_mem_intrinsicInterior_isExposed {X : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X] {K : Set X}
+    (hK : IsConvexPolytope K) {x : X} (hx : x ∈ K) :
+    ∃! F, IsExposed ℝ K F ∧ x ∈ intrinsicInterior ℝ F := by
+  have hF := hK.isExposed_minExposedFace hx
+  refine ⟨K.minExposedFace x, ⟨hF, hK.mem_intrinsicInterior_minExposedFace hx⟩, ?_⟩
+  rintro G ⟨hG, hxG⟩
+  have hxGF : x ∈ G := intrinsicInterior_subset hxG
+  have hFG : K.minExposedFace x ⊆ G := minExposedFace_subset hG hxGF
+  have hGFK : IsExposed ℝ K (G ∩ K.minExposedFace x) := by
+    simpa using IsExposed.inter_inter hG hF
+  have hinter : IsExposed ℝ G (G ∩ K.minExposedFace x) := by
+    simpa using hGFK.inter_of_subset hG.subset
+  have heq : G ∩ K.minExposedFace x = G :=
+    hinter.eq_of_mem_intrinsicInterior ⟨hxGF, K.mem_minExposedFace x⟩ hxG
+  exact Subset.antisymm (heq ▸ inter_subset_right) hFG
+
+end ExposedFace
 
 end Set
