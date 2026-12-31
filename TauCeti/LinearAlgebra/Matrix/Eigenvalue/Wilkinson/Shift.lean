@@ -31,6 +31,7 @@ block with `‖b‖` in place of `b`.
 * `TauCeti.wilkinsonShift_spec`: the shift solves the characteristic equation
   `(x - a) (x - c) = b²`, is no farther from `c` than the other root, and is the smaller root in
   case of a tie.
+* `TauCeti.abs_sub_wilkinsonShift_le`: the shift differs from `c` by at most `|b|`.
 * `TauCeti.charpoly_eq_wilkinsonShift`, `TauCeti.spectrum_eq_wilkinsonShift`: the characteristic
   polynomial and the spectrum of a Hermitian `2 × 2` matrix in terms of the shift.
 * `TauCeti.eq_wilkinsonShift_iff`: the shift is the unique eigenvalue of `[[a, b], [b, c]]` nearest
@@ -119,6 +120,17 @@ theorem wilkinsonShift_spec :
   · refine ⟨by linear_combination hr, sq_le_sq.1 (by nlinarith), fun he ↦ ?_⟩
     have := (sq_eq_sq_iff_abs_eq_abs _ _).2 he
     nlinarith
+
+/-- Wilkinson's shift differs from the last diagonal entry `c` by at most the absolute
+value of the off-diagonal entry. -/
+theorem abs_sub_wilkinsonShift_le : |c - wilkinsonShift a b c| ≤ |b| := by
+  obtain ⟨hroot, hle, -⟩ := wilkinsonShift_spec a b c
+  rw [show c - (a + c - wilkinsonShift a b c) = wilkinsonShift a b c - a by ring] at hle
+  refine sq_le_sq.1 ?_
+  calc (c - wilkinsonShift a b c) ^ 2
+      = |c - wilkinsonShift a b c| * |c - wilkinsonShift a b c| := by rw [abs_mul_abs_self, sq]
+    _ ≤ |wilkinsonShift a b c - a| * |c - wilkinsonShift a b c| := by gcongr
+    _ = b ^ 2 := by rw [abs_sub_comm c, ← abs_mul, hroot, abs_sq]
 
 section Hermitian
 
