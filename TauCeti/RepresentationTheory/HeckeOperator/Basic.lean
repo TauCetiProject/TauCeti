@@ -64,7 +64,12 @@ there are finitely many (`QuotientGroup.finite_support_indicator_doubleCoset`). 
 that is constant on the `K`-orbit of `ρ(g) v`, for instance a `K`-invariant one, sends `[K g K] v`
 to `[K : K ∩ g K g⁻¹]` times the image of `ρ(g) v`
 (`Representation.map_doubleCosetOperator_apply`), and `[K g K]` acts on `W^K` as `ρ(g)` when `g`
-normalizes `K` (`Representation.doubleCosetOperator_apply_of_mem_normalizer`).
+normalizes `K` (`Representation.doubleCosetOperator_apply_of_mem_normalizer`). For `K' ≤ K` and a
+family that is a coset system both for `K g K` and for `K' g K'`, the operators `[K' g K']` and
+`[K g K]` agree on `W^K` (`Representation.doubleCosetOperator_apply_eq_of_isCosetSystem`), and
+when the products of coset systems of `K g K` and `K g' K` form one of `K (g g') K`, then
+`[K g K] ∘ [K g' K] = [K (g g') K]` on `W^K`
+(`Representation.doubleCosetOperator_doubleCosetOperator_apply_of_isCosetSystem`).
 On `W^K` the operator of the indicator of a subgroup `K' ⊇ K` of finite index is the sum
 `∑_{h ∈ K' / K} ρ(h)` (`Representation.heckeOperator_indicator_apply`). Composing two double coset
 operators is the operator of the convolution of their indicators, read off a coset system of the
@@ -488,6 +493,19 @@ theorem doubleCosetOperator_apply_eq_finsum_of_isCosetSystem {g : G} {ι : Type*
   refine finsum_congr fun q ↦ ρ.apply_eq_apply_of_quotientGroup_mk_eq ?_ (he q).symm
   exact fun k ↦ (mem_weightSpace_comp_subgroup_subtype_one_iff.mp hv) k k.property
 
+/-- **Double coset operators at a deeper level.** If `K' ≤ K` and `reps` is a coset system both for
+`K g K` and for `K' g K'`, then `[K' g K']` and `[K g K]` agree on the `K`-invariant vectors: the
+inclusion `W^K ⊆ W^{K'}` intertwines the two operators. -/
+theorem doubleCosetOperator_apply_eq_of_isCosetSystem {K' : Subgroup G} (hK : K' ≤ K) {g : G}
+    {ι : Type*} {reps : ι → G} (h : Subgroup.IsCosetSystem K K g reps)
+    (h' : Subgroup.IsCosetSystem K' K' g reps) (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.doubleCosetOperator K' g v = ρ.doubleCosetOperator K g v := by
+  have hv' : v ∈ weightSpace (ρ.comp K'.subtype) 1 :=
+    mem_weightSpace_comp_subgroup_subtype_one_iff.mpr fun k hk ↦
+      mem_weightSpace_comp_subgroup_subtype_one_iff.mp hv k (hK hk)
+  rw [doubleCosetOperator_apply_eq_finsum_of_isCosetSystem h' hv',
+    doubleCosetOperator_apply_eq_finsum_of_isCosetSystem h hv]
+
 open Pointwise in
 /-- **The image of a double coset operator under an additive map.** For a `K`-invariant vector `v`
 and an additive map `φ` that is constant on the `K`-orbit of `g v`,
@@ -628,5 +646,39 @@ theorem doubleCosetOperator_doubleCosetOperator_apply {g g' : G}
     Set.indicator_of_mem (hr.mem_doubleCoset c), Pi.one_apply, one_mul]
   simp only [Set.indicator_apply, Pi.one_apply, DoubleCoset.inv_mul_mem_doubleCoset_iff_of_mem
     (QuotientGroup.eq.mp (QuotientGroup.out_eq' (r c : G ⧸ K)))]
+
+/-- **Composing double coset operators along a product coset system.** If `r` and `r'` are coset
+systems of `K g K` and `K g' K`, and the products `r i * r' j` form a coset system of
+`K (g g') K`, then `[K g K] ∘ [K g' K] = [K (g g') K]` on `K`-invariant vectors. When one of the
+coset systems is infinite both sides are `0`. -/
+theorem doubleCosetOperator_doubleCosetOperator_apply_of_isCosetSystem {g g' : G}
+    {ι κ : Type*} {r : ι → G} {r' : κ → G} (h : Subgroup.IsCosetSystem K K g r)
+    (h' : Subgroup.IsCosetSystem K K g' r')
+    (h'' : Subgroup.IsCosetSystem K K (g * g') fun p : ι × κ ↦ r p.1 * r' p.2)
+    (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) :
+    ρ.doubleCosetOperator K g (ρ.doubleCosetOperator K g' v) =
+      ρ.doubleCosetOperator K (g * g') v := by
+  by_cases hfin : Finite ι ∧ Finite κ
+  · obtain ⟨_, _⟩ := hfin
+    have := Fintype.ofFinite ι
+    have := Fintype.ofFinite κ
+    rw [doubleCosetOperator_apply_eq_finsum_of_isCosetSystem h
+        (doubleCosetOperator_apply_mem_weightSpace g' hv),
+      doubleCosetOperator_apply_eq_finsum_of_isCosetSystem h' hv,
+      doubleCosetOperator_apply_eq_finsum_of_isCosetSystem h'' hv, finsum_eq_sum_of_fintype,
+      finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, Fintype.sum_prod_type]
+    simp only [map_sum, map_mul, mul_apply_eq_comp]
+  · -- one of the coset systems is infinite, so both sides are `0`
+    rw [not_and_or, not_finite_iff_infinite, not_finite_iff_infinite] at hfin
+    have hprod : Nat.card (ι × κ) = 0 := by
+      rw [Nat.card_prod]
+      rcases hfin with hfin | hfin <;> simp
+    rw [doubleCosetOperator_eq_zero_of_relIndex_eq_zero (g := g * g')
+      (h''.natCard_eq_relIndex ▸ hprod), LinearMap.zero_apply]
+    rcases hfin with hfin | hfin
+    · rw [doubleCosetOperator_eq_zero_of_relIndex_eq_zero (g := g)
+        (h.natCard_eq_relIndex ▸ Nat.card_eq_zero_of_infinite), LinearMap.zero_apply]
+    · rw [doubleCosetOperator_eq_zero_of_relIndex_eq_zero (g := g')
+        (h'.natCard_eq_relIndex ▸ Nat.card_eq_zero_of_infinite), LinearMap.zero_apply, map_zero]
 
 end Representation

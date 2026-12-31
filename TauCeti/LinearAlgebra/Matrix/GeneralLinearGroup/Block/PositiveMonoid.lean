@@ -74,7 +74,8 @@ submonoid; see the examples file for `diag(1, ϖ)`.
 * `TauCeti.blockCocharacter_mul_map_mul_inv_mem`, `TauCeti.inv_blockCocharacter_mul_map_mul_mem`:
   positivity, `ν_a(ϖ) N₀ ν_a(ϖ)⁻¹ ⊆ N₀` and `ν_a(ϖ)⁻¹ (N⁻ ∩ 𝒬) ν_a(ϖ) ⊆ N⁻ ∩ 𝒬` for antitone `a`,
   where `N⁻` is the block lower unitriangular group.
-* `TauCeti.exists_map_mul_blockCocharacter_mul_map_eq`: `𝒬 ν_a(ϖ) 𝒬 = N₀ ν_a(ϖ) 𝒬`.
+* `TauCeti.exists_map_mul_blockCocharacter_mul_map_eq`: `𝒬 ν_a(ϖ) 𝒬 = N₀ ν_a(ϖ) 𝒬`, and more
+  generally `P_b(J, K) ν_a(ϖ) P_b(J, K) = N₀ ν_a(ϖ) P_b(J, K)`.
 * `TauCeti.exists_blockCocharacter_mul_map_mul_blockCocharacter`: for positive `a`, `a'` and
   `q ∈ 𝒬`, `ν_a(ϖ) q ν_{a'}(ϖ) ∈ 𝒬 ν_{a + a'}(ϖ) 𝒬`.
 * `TauCeti.mem_positiveParahoricMonoid_iff`, `TauCeti.coe_positiveParahoricMonoid`: the positive
@@ -348,27 +349,38 @@ theorem inv_blockCocharacter_mul_map_mul_mem {π : O} {ϖ : Lˣ} (hπ : algebraM
         fun i j h ↦ hN.blockTriangular
           (toDual_lt_toDual.mpr (ha.reflect_lt (neg_lt_neg_iff.mp h)))
 
-/-- **The left cosets in a double coset.** If `K` lies in the Jacobson radical, `ϖ` is the image of
-`π ∈ O` and `a` is antitone, every element `q₁ ν_a(ϖ) q₂` of `𝒬 ν_a(ϖ) 𝒬` is `u ν_a(ϖ) q` with `u`
-integral block upper unitriangular and `q ∈ 𝒬`. So `𝒬 ν_a(ϖ) 𝒬 = N_Q(O) ν_a(ϖ) 𝒬`. -/
-theorem exists_map_mul_blockCocharacter_mul_map_eq (hK : K ≤ Ring.jacobson O) {π : O}
-    {ϖ : Lˣ} (hπ : algebraMap O L π = ϖ) {q₁ q₂ : GL I O}
-    (hq₁ : q₁ ∈ blockCongruenceSubgroup b ⊤ K) (hq₂ : q₂ ∈ blockCongruenceSubgroup b ⊤ K)
+/-- **The left cosets in a double coset.** If `K ⊓ J` lies in the Jacobson radical, `ϖ` is the
+image of `π ∈ O` and `a` is antitone, every element `q₁ ν_a(ϖ) q₂` of
+`P_b(J, K) ν_a(ϖ) P_b(J, K)` is `u ν_a(ϖ) q` with `u` integral block upper unitriangular and
+`q ∈ P_b(J, K)`. So `P_b(J, K) ν_a(ϖ) P_b(J, K) = N_Q(O) ν_a(ϖ) P_b(J, K)`; for `J = ⊤` this is
+`𝒬 ν_a(ϖ) 𝒬 = N_Q(O) ν_a(ϖ) 𝒬`. -/
+theorem exists_map_mul_blockCocharacter_mul_map_eq {J : Ideal O} (hK : K ⊓ J ≤ Ring.jacobson O)
+    {π : O} {ϖ : Lˣ} (hπ : algebraMap O L π = ϖ) {q₁ q₂ : GL I O}
+    (hq₁ : q₁ ∈ blockCongruenceSubgroup b J K) (hq₂ : q₂ ∈ blockCongruenceSubgroup b J K)
     {a : β → ℤ} (ha : Antitone a) :
-    ∃ u ∈ unitriangularSubgroup b O, ∃ q ∈ blockCongruenceSubgroup b ⊤ K,
+    ∃ u ∈ unitriangularSubgroup b O, ∃ q ∈ blockCongruenceSubgroup b J K,
       GeneralLinearGroup.map (algebraMap O L) q₁ * blockCocharacter b ϖ a *
           GeneralLinearGroup.map (algebraMap O L) q₂ =
         GeneralLinearGroup.map (algebraMap O L) u * blockCocharacter b ϖ a *
           GeneralLinearGroup.map (algebraMap O L) q := by
+  -- `P_b(J, K)` only depends on `K ⊓ J`, which lies in `J`.
+  rw [← blockCongruenceSubgroup_inf_right] at hq₁ hq₂ ⊢
+  have hKJ : K ⊓ J ≤ J := inf_le_right
   -- Write `q₁ = u d n` and move `n` to the right through `ν_a(ϖ)`, and `d` past it.
   obtain ⟨u, hu, d, hd, n, hn, rfl⟩ :=
-    BlockCongruenceSubgroup.exists_eq_unitriangular_mul_levi_mul_unitriangular hK hq₁
+    BlockCongruenceSubgroup.exists_eq_unitriangular_mul_levi_mul_unitriangular hK
+      (blockCongruenceSubgroup_mono le_top le_rfl hq₁)
   obtain ⟨n', hn', hn'eq⟩ := inv_blockCocharacter_mul_map_mul_mem hπ ha hn
   set f := GeneralLinearGroup.map (n := I) (algebraMap O L)
   have hdν : Commute (blockCocharacter b ϖ a) (f d) :=
     commute_blockCocharacter (map_mem_leviSubgroup _ hd) ϖ a
-  refine ⟨u, hu, d * n' * q₂, mul_mem (mul_mem (blockTriangularGroup_le_blockCongruenceSubgroup
-    (leviSubgroup_le_blockTriangularGroup hd)) (Subgroup.mem_inf.mp hn').2) hq₂, ?_⟩
+  -- `u` and `n` lie in `P_b(J, K)`, hence so does `d = u⁻¹ q₁ n⁻¹`.
+  have huJ := unitriangularSubgroup_le_blockCongruenceSubgroup (J := J) (K := K ⊓ J) hu
+  have hnJ := unitriangularSubgroup_toDual_inf_le_blockCongruenceSubgroup hKJ hn
+  have hdJ : d ∈ blockCongruenceSubgroup b J (K ⊓ J) := by
+    simpa [mul_assoc] using mul_mem (mul_mem (inv_mem huJ) hq₁) (inv_mem hnJ)
+  refine ⟨u, hu, d * n' * q₂, mul_mem (mul_mem hdJ
+    (unitriangularSubgroup_toDual_inf_le_blockCongruenceSubgroup hKJ hn')) hq₂, ?_⟩
   rw [map_mul, map_mul, map_mul, map_mul, hn'eq]
   simp only [mul_assoc]
   rw [← mul_assoc (blockCocharacter b ϖ a) (f d), hdν.eq]
@@ -387,7 +399,8 @@ theorem exists_blockCocharacter_mul_map_mul_blockCocharacter (hK : K ≤ Ring.ja
           GeneralLinearGroup.map (algebraMap O L) q₂ := by
   -- `q ν_{a'} = u ν_{a'} q₂` with `u ∈ N_Q(O)`, and `ν_a u ν_a⁻¹ ∈ N_Q(O)` by positivity.
   obtain ⟨u, hu, q₂, hq₂, h⟩ :=
-    exists_map_mul_blockCocharacter_mul_map_eq (L := L) hK hπ hq (one_mem _) ha'
+    exists_map_mul_blockCocharacter_mul_map_eq (L := L) (inf_le_left.trans hK) hπ hq (one_mem _)
+      ha'
   obtain ⟨u', hu', hu'eq⟩ := blockCocharacter_mul_map_mul_inv_mem hπ ha hu
   refine ⟨u', blockTriangularGroup_le_blockCongruenceSubgroup
     (unitriangularSubgroup_le_blockTriangularGroup b hu'), q₂, hq₂, ?_⟩
@@ -505,7 +518,8 @@ theorem mem_positiveParahoricMonoid_and_mem_leviSubgroup_iff (hK : K ≤ Ring.ja
       (blockTriangularGroup_le_blockCongruenceSubgroup (leviSubgroup_le_blockTriangularGroup hd))
       ϖ), mul_mem (blockCocharacter_mem_leviSubgroup ϖ a) (map_mem_leviSubgroup _ hd)⟩⟩
   obtain ⟨q₁, hq₁, q₂, hq₂, a, ha, hg'⟩ := (mem_positiveParahoricMonoid_iff hK hπ).mp hg
-  obtain ⟨u, hu, q, hq, h⟩ := exists_map_mul_blockCocharacter_mul_map_eq hK hπ hq₁ hq₂ ha
+  obtain ⟨u, hu, q, hq, h⟩ :=
+    exists_map_mul_blockCocharacter_mul_map_eq (inf_le_left.trans hK) hπ hq₁ hq₂ ha
   rw [h] at hg'
   -- Write `g = u ν q` with `u` integral block upper unitriangular and `q = u₀ d n` by the Iwahori
   -- decomposition. Moving `u₀` to the left through `ν` gives `g = u u₁ (ν d) n` with `u u₁` block

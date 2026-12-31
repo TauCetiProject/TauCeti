@@ -178,9 +178,11 @@ private theorem exists_eq_mul_of_mem_doubleCoset (hK : K ≤ Ring.jacobson O)
               GeneralLinearGroup.map (algebraMap O L) r := by
   obtain ⟨_, ⟨q₁, hq₁, rfl⟩, _, ⟨q₂, hq₂, rfl⟩, rfl⟩ := mem_doubleCoset.mp hy
   obtain ⟨_, ⟨q₃, hq₃, rfl⟩, _, ⟨q₄, hq₄, rfl⟩, rfl⟩ := mem_doubleCoset.mp hz
-  obtain ⟨u, hu, q, hq, hy⟩ := exists_map_mul_blockCocharacter_mul_map_eq hK hπ hq₁ hq₂ ha
+  obtain ⟨u, hu, q, hq, hy⟩ :=
+    exists_map_mul_blockCocharacter_mul_map_eq (inf_le_left.trans hK) hπ hq₁ hq₂ ha
   obtain ⟨w, hw, r, hr, hz⟩ :=
-    exists_map_mul_blockCocharacter_mul_map_eq (L := L) hK hπ (mul_mem hq hq₃) hq₄ ha'
+    exists_map_mul_blockCocharacter_mul_map_eq (L := L) (inf_le_left.trans hK) hπ
+      (mul_mem hq hq₃) hq₄ ha'
   refine ⟨u, hu, q, hq, w, hw, r, hr, hy, ?_⟩
   rw [map_mul] at hz
   calc _ = GeneralLinearGroup.map (algebraMap O L) u * blockCocharacter b ϖ a *
