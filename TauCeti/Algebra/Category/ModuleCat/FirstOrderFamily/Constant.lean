@@ -129,6 +129,15 @@ theorem extClass_eq_zero_of_iso_moduleCatBaseChange (hY : IsFlatToFirstOrder h.m
     h.extClass hY = 0 :=
   (h.extClass_eq_zero_iff hY).2 (exists_comp_moduleCatBaseChangeUnit_app_eq_id_of_iso Λ hs i)
 
+include hs in
+/-- The class of a constant family, or of a family isomorphic to one, as a deformation of a
+module `M`, is zero. -/
+theorem deformationClass_eq_zero_of_iso_moduleCatBaseChange
+    (hY : IsFlatToFirstOrder h.mul_self Y.obj) {M : (discreteModules.{u} Λ).FullSubcategory}
+    (θ : (discreteReduction Λ f).obj Y ≅ M) {N : ModuleCat.{u} (S ⊗[k] Λ)}
+    (i : (moduleCatBaseChange Λ s).obj N ≅ Y.obj) : h.deformationClass hY θ = 0 := by
+  rw [deformationClass_def, h.extClass_eq_zero_of_iso_moduleCatBaseChange hs hY i, map_zero]
+
 end Discrete
 
 end IsFirstOrderThickening

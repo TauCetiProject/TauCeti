@@ -20,11 +20,12 @@ after the coproduct has been conjugated. In a longer product, the factors `1 ⊗
 cancel.
 
 The tensor product `f ⊗ g` of two algebra maps is also semilinear over `f`, for the action of the
-first factor on the tensor product.
+first factor on the tensor product. If `f a = 0`, it sends `1 + a ⊗ b` to `1`.
 
 ## Main results
 
 * `Algebra.TensorProduct.map_apply_smul`: `(f ⊗ g) (a • z) = f a • (f ⊗ g) z`.
+* `Algebra.TensorProduct.map_one_add_tmul_of_map_eq_zero`: `(f ⊗ g) (1 + a ⊗ b) = 1` if `f a = 0`.
 * `Algebra.TensorProduct.map_apply_of_forall_eq_mul_mul`: both tensor factors at once.
 * `Algebra.TensorProduct.map_apply_of_forall_eq_mul_mul_left`,
   `Algebra.TensorProduct.map_apply_of_forall_eq_mul_mul_right`: one tensor factor at a time.
@@ -81,5 +82,13 @@ theorem map_apply_smul {R S A B C D : Type*} [CommSemiring R] [CommSemiring S]
   induction z using TensorProduct.inductionOn with
   | tmul x b => simp [TensorProduct.smul_tmul']
   | add x y hx hy => simp only [smul_add, map_add, hx, hy]
+
+/-- If `f a = 0`, the tensor product `f ⊗ g` of two algebra maps sends `1 + a ⊗ b` to `1`. -/
+theorem map_one_add_tmul_of_map_eq_zero {R S A B C D : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] [Semiring A] [Algebra R A] [Algebra S A] [IsScalarTower R S A] [Semiring B]
+    [Algebra R B] [Semiring C] [Algebra R C] [Algebra S C] [IsScalarTower R S C] [Semiring D]
+    [Algebra R D] {f : A →ₐ[S] C} {a : A} (ha : f a = 0) (g : B →ₐ[R] D) (b : B) :
+    map f g (1 + a ⊗ₜ[R] b) = 1 := by
+  rw [map_add, map_one, map_tmul, ha, TensorProduct.zero_tmul, add_zero]
 
 end Algebra.TensorProduct
