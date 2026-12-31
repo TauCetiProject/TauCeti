@@ -17,7 +17,7 @@ Let `S` be an `R`-algebra and `I` the kernel of `R → S`, for instance the resi
 of a local ring and its maximal ideal. For an endomorphism `T` of an `R`-module `M`, the base
 change `S ⊗[R] T` acts on `S ⊗[R] M`, which is killed by `I`. This file compares local finiteness
 of `T` for `I` with local finiteness of `S ⊗[R] T` for the zero ideal, which says that every orbit
-of `S ⊗[R] T` spans a finitely generated `S`-submodule:
+of `S ⊗[R] T` lies in a finitely generated `S`-submodule (and so spans one when `S` is noetherian):
 
 * if `T` is locally finite for `I`, then `S ⊗[R] T` is locally finite
   (`Module.End.IsLocallyFinite.baseChange`);
@@ -44,7 +44,8 @@ variable {R S M : Type*} [CommRing R] [CommRing S] [Algebra R S] [AddCommGroup M
   {T : Module.End R M}
 
 /-- **Base change of a locally finite endomorphism.** If `T` is locally finite for the kernel `I`
-of `R → S`, then every orbit of `S ⊗[R] T` spans a finitely generated `S`-submodule. -/
+of `R → S`, then every orbit of `S ⊗[R] T` lies in a finitely generated `S`-submodule. When `S` is
+noetherian, the orbit then spans a finitely generated `S`-submodule. -/
 theorem IsLocallyFinite.baseChange (hT : T.IsLocallyFinite (RingHom.ker (algebraMap R S))) :
     IsLocallyFinite (T.baseChange S) ⊥ := by
   suffices h : ∀ w : S ⊗[R] M, ∃ P : Submodule S (S ⊗[R] M), P.FG ∧

@@ -69,8 +69,9 @@ not be finitely generated, used by Pilloni for complete flat complexes.
   killed by a power of `I`.
 * `HomologicalComplex.isLocallyFinite_f_iff_isLocallyFinite_homologyMap`: in a degree where the
   differentials vanish, a chain endomorphism is locally finite exactly when its homology is.
-* `HomotopyEquiv.isLocallyFinite_homologyMap_iff`: chain endomorphisms which correspond under a
-  homotopy equivalence have locally finite homology in the same degrees.
+* `HomologicalComplex.isLocallyFinite_homologyMap_iff_of_quasiIsoAt`: chain endomorphisms which
+  correspond, up to homotopy, under a chain map that is a quasi-isomorphism in degree `i` have
+  locally finite homology in degree `i` together.
 * `HomologicalComplex.Hom.IsLocallyFinite.ordinaryProjection_comp_ordinaryProjection`: `e_T` is
   idempotent.
 * `HomologicalComplex.Hom.IsLocallyFinite.ordinaryProjection_comp_eq_comp_ordinaryProjection`:
@@ -135,6 +136,19 @@ theorem isLocallyFinite_f_iff_isLocallyFinite_homologyMap (T : C ⟶ C) {j : ι}
     Module.End.isLocallyFinite_iff_of_bijective
       (ConcreteCategory.bijective_of_isIso (C.homologyπ j))
       (by rw [← ModuleCat.hom_comp, ← ModuleCat.hom_comp, homologyπ_naturality])]
+
+/-- **Local finiteness of homology is invariant under quasi-isomorphisms.** Let `f : C ⟶ D` be a
+chain map which is a quasi-isomorphism in degree `i`, and `T : C ⟶ C`, `T' : D ⟶ D` chain
+endomorphisms with `T' ∘ f` homotopic to `f ∘ T`. Then `Hᵢ(T)` is locally finite exactly when
+`Hᵢ(T')` is. -/
+theorem isLocallyFinite_homologyMap_iff_of_quasiIsoAt (f : C ⟶ D) (i : ι) [QuasiIsoAt f i]
+    {T : C ⟶ C} {T' : D ⟶ D} (h : Homotopy (f ≫ T') (T ≫ f)) :
+    Module.End.IsLocallyFinite (homologyMap T i).hom I ↔
+      Module.End.IsLocallyFinite (homologyMap T' i).hom I :=
+  Module.End.isLocallyFinite_iff_of_bijective
+    (ConcreteCategory.bijective_of_isIso (homologyMap f i)) (by
+      rw [← ModuleCat.hom_comp, ← ModuleCat.hom_comp, ← homologyMap_comp, ← homologyMap_comp,
+        h.homologyMap_eq])
 
 namespace Hom
 
@@ -428,24 +442,3 @@ end IsLocallyFinite
 end Hom
 
 end HomologicalComplex
-
-namespace HomotopyEquiv
-
-open HomologicalComplex
-
-variable {R : Type*} [CommRing R] {ι : Type*} {c : ComplexShape ι}
-  {N C : HomologicalComplex (ModuleCat.{v} R) c} {I : Ideal R}
-
-/-- **Local finiteness of homology is a homotopy invariant.** Let `e : N ≃ C` be a homotopy
-equivalence and `T : C ⟶ C`, `T' : N ⟶ N` chain endomorphisms with `e ∘ T'` homotopic to
-`T ∘ e`. Then `Hᵢ(T')` is locally finite exactly when `Hᵢ(T)` is. -/
-theorem isLocallyFinite_homologyMap_iff (e : HomotopyEquiv N C) {T : C ⟶ C} {T' : N ⟶ N}
-    (h : Homotopy (e.hom ≫ T) (T' ≫ e.hom)) (i : ι) :
-    Module.End.IsLocallyFinite (homologyMap T' i).hom I ↔
-      Module.End.IsLocallyFinite (homologyMap T i).hom I :=
-  Module.End.isLocallyFinite_iff_of_bijective
-    (ConcreteCategory.bijective_of_isIso (e.toHomologyIso i).hom) (by
-      rw [← ModuleCat.hom_comp, ← ModuleCat.hom_comp, toHomologyIso,
-        ← homologyMap_comp, ← homologyMap_comp, h.homologyMap_eq])
-
-end HomotopyEquiv

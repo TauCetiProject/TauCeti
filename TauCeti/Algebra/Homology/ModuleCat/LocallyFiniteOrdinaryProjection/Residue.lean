@@ -84,9 +84,9 @@ variable {R : Type u} [CommRing R] {ι : Type*} {c : ComplexShape ι}
 
 /-- The extension of scalars of a module endomorphism is its base change, up to the comparison
 `ModuleCat.extendScalarsAlgebraMapIso`; the two are locally finite together. -/
-private theorem isLocallyFinite_extendScalars_map_iff {S : Type u} [CommRing S] [Algebra R S]
+private theorem isLocallyFinite_extendScalars_map_iff {S : Type w} [CommRing S] [Algebra R S]
     {M : ModuleCat.{v} R} (f : M ⟶ M) (J : Ideal S) :
-    Module.End.IsLocallyFinite ((ModuleCat.extendScalars.{u, u, v} (algebraMap R S)).map f).hom J ↔
+    Module.End.IsLocallyFinite ((ModuleCat.extendScalars.{u, w, v} (algebraMap R S)).map f).hom J ↔
       Module.End.IsLocallyFinite (f.hom.baseChange S) J :=
   (Module.End.isLocallyFinite_iff_of_bijective
     (ConcreteCategory.bijective_of_isIso (ModuleCat.extendScalarsAlgebraMapIso M).inv)
@@ -98,11 +98,11 @@ kernel of `R → S`; for instance `S` is the residue field of a local ring and `
 If a chain endomorphism `T` of a complex `C` of `R`-modules is locally finite for `I`, then every
 orbit of the endomorphism `Hᵢ(S ⊗_R T)` of `Hᵢ(S ⊗_R C)` spans a finitely generated
 `S`-submodule. -/
-theorem Hom.IsLocallyFinite.isLocallyFinite_homologyMap_extendScalars {S : Type u} [CommRing S]
+theorem Hom.IsLocallyFinite.isLocallyFinite_homologyMap_extendScalars {S : Type w} [CommRing S]
     [Algebra R S] [IsNoetherianRing S] {C : HomologicalComplex (ModuleCat.{v} R) c} {T : C ⟶ C}
     (hT : T.IsLocallyFinite (RingHom.ker (algebraMap R S))) (i : ι) :
     Module.End.IsLocallyFinite (homologyMap
-      (((ModuleCat.extendScalars.{u, u, v} (algebraMap R S)).mapHomologicalComplex c).map T)
+      (((ModuleCat.extendScalars.{u, w, v} (algebraMap R S)).mapHomologicalComplex c).map T)
         i).hom ⊥ := by
   refine isLocallyFinite_homologyMap ?_ (m := 1) (by rw [pow_one, Submodule.bot_smul])
   rw [Functor.mapHomologicalComplex_map_f, isLocallyFinite_extendScalars_map_iff]
@@ -143,10 +143,10 @@ private theorem isLocallyFinite_homologyMap_extendScalars_iff_of_homotopy
     Module.End.IsLocallyFinite (homologyMap
       (((ModuleCat.extendScalars.{u, u, v} (algebraMap R (ResidueField R))).mapHomologicalComplex
         c).map T) i).hom ⊥ :=
-  ((ModuleCat.extendScalars _).mapHomotopyEquiv e).isLocallyFinite_homologyMap_iff
+  isLocallyFinite_homologyMap_iff_of_quasiIsoAt
+    ((ModuleCat.extendScalars _).mapHomotopyEquiv e).hom i
     ((Homotopy.ofEq (Functor.map_comp _ _ _).symm).trans
       (((ModuleCat.extendScalars _).mapHomotopy h).trans (Homotopy.ofEq (Functor.map_comp _ _ _))))
-    i
 
 /-- **Transfer to a minimal complex.** Let `e : N ≃ C` be a homotopy equivalence from a minimal
 complex `N` over a noetherian local ring `R` with residue field `k`, and `T` a chain endomorphism
