@@ -12,6 +12,7 @@ import Mathlib.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Analysis.Normed.Operator.Exponential
+import TauCeti.Analysis.ODE.Linear
 
 /-!
 # Exponentials of symmetric operators
@@ -61,29 +62,19 @@ namespace LinearMap.IsSymmetric
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {A : E →L[ℝ] E}
 
-/-- The derivative of `t ↦ ‖exp (t A) v‖²`. -/
-private theorem hasDerivAt_norm_exp_smul_apply_sq (A : E →L[ℝ] E) (v : E) (t : ℝ) :
-    HasDerivAt (fun t : ℝ ↦ ‖exp (t • A) v‖ ^ 2)
-      (2 * ⟪exp (t • A) (A v), exp (t • A) v⟫_ℝ) t := by
-  simpa only [real_inner_comm] using (A.hasDerivAt_exp_smul_apply t v).norm_sq
-
-/-- The derivative of `t ↦ ⟪A w, w⟫` for `w = exp (t A) v`, where `A w = exp (t A) (A v)`. -/
-private theorem hasDerivAt_inner_exp_smul_apply (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (v : E)
-    (t : ℝ) : HasDerivAt (fun t : ℝ ↦ ⟪exp (t • A) (A v), exp (t • A) v⟫_ℝ)
-      (2 * ‖exp (t • A) (A v)‖ ^ 2) t := by
-  have h := (A.hasDerivAt_exp_smul_apply t (A v)).inner ℝ (A.hasDerivAt_exp_smul_apply t v)
-  have hsymm : ⟪exp (t • A) (A (A v)), exp (t • A) v⟫_ℝ = ‖exp (t • A) (A v)‖ ^ 2 := by
-    rw [← A.apply_exp_smul_apply, ← real_inner_self_eq_norm_sq]
-    exact (hA _ _).trans (by rw [ContinuousLinearMap.coe_coe, A.apply_exp_smul_apply])
-  rwa [hsymm, real_inner_self_eq_norm_sq, ← two_mul] at h
-
 /-- The second order expansion of `t ↦ ‖exp (t A) v‖²` between `0` and `1`, by the mean value
 theorem for this function and for its derivative. -/
 private theorem exists_norm_exp_apply_sq_eq (hA : (A : E →ₗ[ℝ] E).IsSymmetric) (v : E) :
     ∃ c > 0, ∃ t : ℝ,
-      ‖exp A v‖ ^ 2 = ‖v‖ ^ 2 + 2 * ⟪A v, v⟫_ℝ + c * ‖exp (t • A) (A v)‖ ^ 2 := by
-  have h₁ := hasDerivAt_norm_exp_smul_apply_sq A v
-  have h₂ := hA.hasDerivAt_inner_exp_smul_apply v
+      ‖exp A v‖ ^ 2 = ‖v‖ ^ 2 + 2 * ⟪A v, v⟫_ℝ + c * ‖A (exp (t • A) v)‖ ^ 2 := by
+  have h₁ (t : ℝ) : HasDerivAt (fun t : ℝ ↦ ‖exp (t • A) v‖ ^ 2)
+      (2 * ⟪A (exp (t • A) v), exp (t • A) v⟫_ℝ) t := by
+    simpa only [real_inner_comm, A.apply_exp_smul_apply] using
+      (A.hasDerivAt_exp_smul_apply t v).norm_sq
+  have h₂ (t : ℝ) : HasDerivAt (fun t : ℝ ↦ ⟪A (exp (t • A) v), exp (t • A) v⟫_ℝ)
+      (2 * ‖A (exp (t • A) v)‖ ^ 2) t := by
+    have h := A.hasDerivAt_inner_exp_smul_apply_of_isSymmetric hA v t
+    rwa [hA.apply_clm, real_inner_self_eq_norm_sq] at h
   obtain ⟨c, ⟨hc, -⟩, hc'⟩ := exists_hasDerivAt_eq_slope _ _ one_pos
     (HasDerivAt.continuousOn fun t _ ↦ h₁ t) fun t _ ↦ h₁ t
   obtain ⟨t, -, ht⟩ := exists_hasDerivAt_eq_slope _ _ hc
@@ -112,11 +103,10 @@ increases the norm of `v` unless `A v = 0`. -/
 theorem apply_eq_zero_of_norm_exp_apply_le (hA : (A : E →ₗ[ℝ] E).IsSymmetric) {v : E}
     (hv : 0 ≤ ⟪A v, v⟫_ℝ) (h : ‖exp A v‖ ≤ ‖v‖) : A v = 0 := by
   obtain ⟨c, hc, t, he⟩ := hA.exists_norm_exp_apply_sq_eq v
-  have h0 : c * ‖exp (t • A) (A v)‖ ^ 2 ≤ 0 := by linarith [pow_le_pow_left₀ (norm_nonneg _) h 2]
-  have hz : exp (t • A) (A v) = 0 := by
-    simpa using pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm (nonpos_of_mul_nonpos_right h0 hc)
-      (sq_nonneg ‖exp (t • A) (A v)‖))
-  rw [← (t • A).exp_neg_apply_exp_apply (A v), hz, map_zero]
+  have h0 : c * ‖A (exp (t • A) v)‖ ^ 2 ≤ 0 := by linarith [pow_le_pow_left₀ (norm_nonneg _) h 2]
+  have hz : A (exp (t • A) v) = 0 := by
+    simpa using le_antisymm (nonpos_of_mul_nonpos_right h0 hc) (sq_nonneg _)
+  rw [← (t • A).exp_neg_apply_exp_apply (A v), ← A.apply_exp_smul_apply, hz, map_zero]
 
 /-- **Monotonicity along the exponential line.** If `0 ≤ ⟪A v, v⟫` for a bounded symmetric operator
 `A` on a real Hilbert space, then `‖exp (t A) v‖` is nondecreasing for `0 ≤ t`. -/
