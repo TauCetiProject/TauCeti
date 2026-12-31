@@ -386,8 +386,7 @@ them by the blocks they meet. -/
 public def blockDiagonal'FinsetEmbedding {o : Type*} {m : o → Type*} [DecidableEq o]
     (s : Finset (Σ k, m k)) :
     (Σ k : s.image Sigma.fst, s.preimage (Sigma.mk k.val) sigma_mk_injective.injOn) ↪ Σ k, m k :=
-  ⟨Sigma.map Subtype.val fun _ ↦ Subtype.val,
-    Subtype.val_injective.sigma_map fun _ ↦ Subtype.val_injective⟩
+  Function.Embedding.sigmaMap (Function.Embedding.subtype _) fun _ ↦ Function.Embedding.subtype _
 
 /-- Grouping the indices by block retains every index of the finite submatrix. -/
 public theorem subset_range_blockDiagonal'FinsetEmbedding {o : Type*} {m : o → Type*}
@@ -403,19 +402,9 @@ public theorem submatrix_blockDiagonal'_finset {o α : Type*} {m : o → Type*}
       blockDiagonal' fun k : s.image Sigma.fst ↦ (M k.val).submatrix
         (Subtype.val : s.preimage (Sigma.mk k.val) sigma_mk_injective.injOn → m k.val)
         Subtype.val := by
-  simp only [blockDiagonal'FinsetEmbedding, Function.Embedding.coeFn_mk,
-    submatrix_blockDiagonal'_sigmaMap M Subtype.val_injective]
-
-/-- Reindexing a dependent block diagonal with constant block sizes gives the ordinary
-block diagonal, with the block label in the second coordinate. -/
-public theorem reindex_blockDiagonal'_eq_blockDiagonal {o m n α : Type*} [DecidableEq o]
-    [Zero α] (M : o → Matrix m n α) :
-    reindex ((Equiv.sigmaEquivProd o m).trans (Equiv.prodComm o m))
-      ((Equiv.sigmaEquivProd o n).trans (Equiv.prodComm o n)) (blockDiagonal' M) =
-      blockDiagonal M := by
-  rw [reindex_apply, ← blockDiagonal'_submatrix_eq_blockDiagonal]
-  -- Both inverse equivalences compute to Prod.toSigma ∘ Prod.swap.
-  rfl
+  -- The sigma embedding acts by Sigma.map of the two subtype projections.
+  exact submatrix_blockDiagonal'_sigmaMap M Subtype.val_injective (fun _ ↦ Subtype.val)
+    (fun _ ↦ Subtype.val)
 
 /-- A block-diagonal matrix acts blockwise on vectors. -/
 public theorem blockDiagonal_mulVec_apply {R m n o : Type*} [DecidableEq o]

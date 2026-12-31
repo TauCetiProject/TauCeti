@@ -399,8 +399,9 @@ theorem posDef_blockDiagonal'_iff {R o : Type*} {m : o → Type*} [Ring R]
 theorem posDef_blockDiagonal_iff {R m o : Type*} [Ring R] [PartialOrder R]
     [StarRing R] [AddLeftMono R] [DecidableEq o] {M : o → Matrix m m R} :
     (blockDiagonal M).PosDef ↔ ∀ k, (M k).PosDef := by
-  rw [← reindex_blockDiagonal'_eq_blockDiagonal, reindex_apply, posDef_submatrix_equiv,
-    posDef_blockDiagonal'_iff]
+  rw [← blockDiagonal'_submatrix_eq_blockDiagonal, ← posDef_blockDiagonal'_iff]
+  -- The equivalence acts by Prod.toSigma ∘ Prod.swap.
+  exact posDef_submatrix_equiv ((Equiv.prodComm m o).trans (Equiv.sigmaEquivProd o m).symm)
 
 /-- **A matrix that is block diagonal along the fibres of a map is positive definite exactly when
 each of its blocks is.** If `M i j = 0` whenever `b i ≠ b j`, then `M` is positive definite if and

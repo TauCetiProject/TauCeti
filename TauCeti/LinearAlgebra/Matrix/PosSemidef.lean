@@ -634,8 +634,9 @@ theorem posSemidef_blockDiagonal'_iff {o : Type*} {m : o → Type*} [DecidableEq
 @[simp]
 theorem posSemidef_blockDiagonal_iff {m o : Type*} [DecidableEq o] {M : o → Matrix m m R} :
     (blockDiagonal M).PosSemidef ↔ ∀ k, (M k).PosSemidef := by
-  rw [← reindex_blockDiagonal'_eq_blockDiagonal, reindex_apply, posSemidef_submatrix_equiv,
-    posSemidef_blockDiagonal'_iff]
+  rw [← blockDiagonal'_submatrix_eq_blockDiagonal, ← posSemidef_blockDiagonal'_iff]
+  -- The equivalence acts by Prod.toSigma ∘ Prod.swap.
+  exact posSemidef_submatrix_equiv ((Equiv.prodComm m o).trans (Equiv.sigmaEquivProd o m).symm)
 
 end BlockDiagonal
 
