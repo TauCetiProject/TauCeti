@@ -38,8 +38,9 @@ namespace TauCeti.IsSplitSimpleFamily
 
 variable {R : Type w} [CommSemiring R] {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C]
   [HasFiniteBiproducts C] {ι : Type*} {S : ι → C} (hS : IsSplitSimpleFamily R S)
-  {i : ι} {X : C} {κ : Type*} [Finite κ] [DecidableEq κ]
+  {i : ι} {X : C} {κ : Type*} [Finite κ]
 
+open scoped Classical in
 /-- The **dual basis** of a basis `c` of `X ⟶ S i`: the basis of `S i ⟶ X` whose composites with
 the members of `c` are `𝟙 (S i)` or `0`. -/
 def homToDual (c : Module.Basis κ R (X ⟶ S i)) : Module.Basis κ R (S i ⟶ X) :=
@@ -47,12 +48,15 @@ def homToDual (c : Module.Basis κ R (X ⟶ S i)) : Module.Basis κ R (S i ⟶ X
 
 /-- The dual basis is dual to the given basis under composition. -/
 @[reassoc (attr := simp)]
-theorem homToDual_comp (c : Module.Basis κ R (X ⟶ S i)) (j k : κ) :
-    hS.homToDual c j ≫ c k = if j = k then 𝟙 (S i) else 0 :=
-  (hS.exists_homToDual i X c).choose_spec j k
+theorem homToDual_comp [DecidableEq κ] (c : Module.Basis κ R (X ⟶ S i)) (j k : κ) :
+    hS.homToDual c j ≫ c k = if j = k then 𝟙 (S i) else 0 := by
+  rw [homToDual]
+  generalize_proofs h
+  -- `h` states the duality with the classical decidable equality of `κ`.
+  convert h.choose_spec j k
 
 /-- A family dual to a basis of `X ⟶ S i` is its dual basis. -/
-theorem eq_homToDual {c : Module.Basis κ R (X ⟶ S i)} {b : κ → (S i ⟶ X)}
+theorem eq_homToDual [DecidableEq κ] {c : Module.Basis κ R (X ⟶ S i)} {b : κ → (S i ⟶ X)}
     (h : ∀ j k, b j ≫ c k = if j = k then 𝟙 (S i) else 0) : b = hS.homToDual c :=
   funext fun j ↦ hS.hom_ext_of_basis c fun k ↦ by rw [h, homToDual_comp]
 

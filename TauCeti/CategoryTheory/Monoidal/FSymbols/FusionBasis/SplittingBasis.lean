@@ -113,39 +113,43 @@ theorem splittingRight_mk (a b c d f : ι) (k : Fin (N.N b c f)) (l : Fin (N.N a
     φ.splittingRight hS a b c d ⟨f, k, l⟩ =
       φ.splittingBasis hS a f d l ≫ (S a ◁ φ.splittingBasis hS b c f k) := (rfl)
 
-variable [MonoidalPreadditive C]
-
 /-- The left splitting family is dual to the left family. -/
 @[reassoc (attr := simp)]
-theorem splittingLeft_comp_left [DecidableEq ι] (a b c d : ι) (x x' : N.Left a b c d) :
+theorem splittingLeft_comp_left [DecidableEq ι] (a b c d : ι)
+    [(tensorRight (S c)).PreservesZeroMorphisms] (x x' : N.Left a b c d) :
     φ.splittingLeft hS a b c d x ≫ φ.left a b c d x' = if x = x' then 𝟙 (S d) else 0 := by
+  have h0 {X Y : C} : (0 : X ⟶ Y) ▷ S c = 0 := by
+    simpa only [Functor.flip_obj_map, curriedTensor_map_app] using
+      (tensorRight (S c)).map_zero X Y
   obtain ⟨e, i, j⟩ := x
   obtain ⟨e', i', j'⟩ := x'
   rw [splittingLeft_mk, left_mk, Category.assoc, ← comp_whiskerRight_assoc]
   obtain rfl | he := eq_or_ne e e'
   · obtain rfl | hi := eq_or_ne i i'
     · simp
-    · simp [hi]
+    · simp [hi, h0]
   · rw [hS.homOrthogonal.eq_zero he (φ.splittingBasis hS a b e i ≫ φ.basis a b e' i')]
-    simp [he]
+    simp [he, h0]
 
 /-- The right splitting family is dual to the right family. -/
 @[reassoc (attr := simp)]
-theorem splittingRight_comp_right [DecidableEq ι] (a b c d : ι) (y y' : N.Right a b c d) :
+theorem splittingRight_comp_right [DecidableEq ι] (a b c d : ι)
+    [(tensorLeft (S a)).PreservesZeroMorphisms] (y y' : N.Right a b c d) :
     φ.splittingRight hS a b c d y ≫ φ.right a b c d y' = if y = y' then 𝟙 (S d) else 0 := by
+  have h0 {X Y : C} : S a ◁ (0 : X ⟶ Y) = 0 := by
+    simpa only [curriedTensor_obj_map] using (tensorLeft (S a)).map_zero X Y
   obtain ⟨f, k, l⟩ := y
   obtain ⟨f', k', l'⟩ := y'
   rw [splittingRight_mk, right_mk, Category.assoc, ← whiskerLeft_comp_assoc]
   obtain rfl | hf := eq_or_ne f f'
   · obtain rfl | hk := eq_or_ne k k'
     · simp
-    · simp [hk]
+    · simp [hk, h0]
   · rw [hS.homOrthogonal.eq_zero hf (φ.splittingBasis hS b c f k ≫ φ.basis b c f' k')]
-    simp [hf]
+    simp [hf, h0]
 
-variable [MonoidalLinear R C] [Fintype ι]
+variable [MonoidalPreadditive C] [MonoidalLinear R C] [Fintype ι]
 
-open scoped Classical in
 /-- The left splitting family is a basis of `S d ⟶ (S a ⊗ S b) ⊗ S c`, the dual basis of
 `TauCeti.FusionBasis.leftBasis`. -/
 def splittingLeftBasis (a b c d : ι) :
@@ -159,7 +163,6 @@ theorem coe_splittingLeftBasis (a b c d : ι) :
   rw [splittingLeftBasis]
   exact (hS.eq_homToDual fun x x' ↦ by rw [coe_leftBasis, splittingLeft_comp_left]).symm
 
-open scoped Classical in
 /-- The right splitting family is a basis of `S d ⟶ S a ⊗ (S b ⊗ S c)`, the dual basis of
 `TauCeti.FusionBasis.rightBasis`. -/
 def splittingRightBasis (a b c d : ι) :
