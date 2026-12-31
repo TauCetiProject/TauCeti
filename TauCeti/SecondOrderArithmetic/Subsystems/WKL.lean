@@ -423,7 +423,7 @@ private theorem IsLeftmost.pair_mem_iff (hM : M ⊨ RCA0) {T E L f : CodedSet M}
 end ACA0
 
 /-- König's lemma in `ACA₀`: in every model of `ACA₀`, every coded infinite finitely branching
-tree has a coded path, namely the leftmost path through its extendible nodes [S, III.7.2]. -/
+tree has a coded path [S, III.7.2]. -/
 theorem exists_isNatPath_of_models_ACA0 (hM : M ⊨ ACA0) {T : CodedSet M}
     (hT : T.IsInfiniteNatTree) (hfb : T.IsFinitelyBranchingTree) :
     ∃ f : CodedSet M, f.IsNatPath T := by
