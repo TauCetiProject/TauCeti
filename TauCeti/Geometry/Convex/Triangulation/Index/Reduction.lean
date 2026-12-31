@@ -261,7 +261,7 @@ private theorem exists_heights [DecidableEq E] (hw : Set.InjOn w (w ⁻¹' K.ver
         sub_add_cancel, sub_self, abs_zero]
       exact half_pos hε
     obtain ⟨p, hp, l, -, h⟩ := hface ⟨F, hF⟩ _ hε (half_lt_self (hε₀ _)) _ _ hclose S hS
-      (hset ▸ hSl.const_mul_add hε _)
+      (hset ▸ hSl.const_mul_add hε (AffineMap.const ℝ _ (a ⟨F, hF⟩ 0)))
     exact ⟨p, by simpa using hp, l, h⟩
 
 /-- The weights of sum `c` for `K` that are natural numbers, or exceed the weights `M F` of the box
