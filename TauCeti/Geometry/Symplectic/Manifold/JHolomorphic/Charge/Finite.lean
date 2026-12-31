@@ -21,8 +21,9 @@ subset `Z` of locally finite two-dimensional Hausdorff measure in an almost comp
 `(Y, J)` without boundary, of real dimension at least four. In Taubes's reconstruction of a
 pseudoholomorphic curve from the large-parameter limits of Seiberg–Witten solutions, `Z` is the
 support of the limiting curve. The area bound and Eilenberg's inequality show only that *almost
-every* disc of a family meets `Z` in finitely many points. This file shows that *every* small disc
-in the leaves of a foliation by `J`-holomorphic discs does so, if it meets `Z` in a compact set.
+every* disc of a family meets `Z` in finitely many points. For a foliation `e` by `J`-holomorphic
+discs, this file shows that *every* disc `z ↦ e (w, R z)` with `‖w‖` and `R > 0` small does so, if
+it meets `Z` in a compact set.
 
 **The argument.** Let `σ` be a small `J`-holomorphic disc with `σ⁻¹(Z)` compact, and suppose that
 this set has more points than the charge of `σ`. Take a finite set `T ⊆ σ⁻¹(Z)` with one more point

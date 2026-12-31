@@ -13,7 +13,6 @@ import TauCeti.MeasureTheory.Measure.Hausdorff
 import TauCeti.MeasureTheory.Measure.PowerBound
 import TauCeti.MeasureTheory.Measure.Regular
 import TauCeti.Topology.EMetricSpace.Lipschitz
-import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 
 /-!
 # Eilenberg's inequality
