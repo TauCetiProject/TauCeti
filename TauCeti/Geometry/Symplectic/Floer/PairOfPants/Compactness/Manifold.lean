@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Order.Interval.Set.Prod
 
 /-!
@@ -84,6 +85,10 @@ most the energy of `u`
 (`contMDiff_and_isComplexLinearMap_and_integral_le_comp_positiveEndChart` in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`). These are the hypotheses of the breaking of Floer
 half-cylinders, `TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Breaking`.
+
+For a family of perturbations which is `C^(n + 1)` jointly in a parameter, the Hamiltonian vector
+fields are `C^n` in the charts of `M` jointly in the parameter
+(`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_of_family`).
 
 For compactness on the whole of `S`, the interiors of the truncations `S_{(Lₖ - 2)/2}` exhaust `S`
 as `Lₖ → ∞` (`TauCeti.Floer.exhaustion_interior_truncation`).
@@ -233,6 +238,23 @@ theorem contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation
   hω.contDiffOn_hamiltonianVectorFieldInChartAt
     (fun _ hz x ↦ (contMDiffAt_uncurry_pairOfPantsPerturbation hH hHs hz x w).of_le
       (by norm_num)) α
+
+/-- **The Hamiltonian vector fields of a `C^(n + 1)` family of perturbations are `C^n` in every
+chart.** Let the perturbations `K_p` on `S × M` be `C^(n + 1)` jointly in `p`, at the points of a
+set `O` of parameters. The Hamiltonian vector fields of the components `z ↦ K_p(z)(w)`, read in the
+chart of `M` at `α`, are `C^n` on `O × S` times the chart target. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_of_family {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] {K : P → ℂ → M → ℂ →L[ℝ] ℝ} {O : Set P} {n : ℕ∞} (hω : ω.IsNondegenerate)
+    (hK : ∀ p ∈ O, ∀ z ∈ thricePuncturedSphereReal, ∀ (x : M) (v : ℂ),
+      ContMDiffAt ((𝓘(ℝ, P).prod 𝓘(ℝ, ℝ × ℝ)).prod I) 𝓘(ℝ) (n + 1)
+        (fun r : (P × (ℝ × ℝ)) × M ↦ K r.1.1 (equivRealProdCLM.symm r.1.2) r.2 v) ((p, z), x))
+    (w : ℂ) (α : M) : ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α
+      (uncurry fun p z x ↦ K p (equivRealProdCLM.symm z) x w))
+      ((O ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt (U := O ×ˢ thricePuncturedSphereReal)
+    (fun r hr x ↦ by
+      simpa only [uncurry_def] using contMDiffAt_prod_prod_modelWithCornersSelf_iff.1
+        (hK r.1 hr.1 r.2 hr.2 x w)) α
 
 /-- **Floer pairs of pants in a symplectic chart converge off finitely many bubbling points, for an
 energy bound over the part of the domain considered.** This is the compactness theorem for Floer

@@ -105,6 +105,8 @@ degree with continuous coefficients.
   `TauCeti.PositiveCohomologyAssignment.coeff_chargePolynomial`,
   `TauCeti.PositiveCohomologyAssignment.isRoot_chargePolynomial_iff_of_localCharge_pos`: the roots
   and coefficients of the charge polynomial.
+* `TauCeti.PositiveCohomologyAssignment.chargePolynomial_eq_X_sub_C_pow`: the charge polynomial of a
+  disc meeting `Z` at a single point is a power of a linear polynomial.
 * `TauCeti.PositiveCohomologyAssignment.tendsto_coeff_chargePolynomial`,
   `TauCeti.PositiveCohomologyAssignment.eventually_rel_chargeMultiset`: continuity of the charge
   polynomials and of the charge multisets along a family of discs.
@@ -329,6 +331,21 @@ theorem isRoot_chargePolynomial_iff_of_localCharge_pos {σ : C(𝔻, Y)} (s : Fi
   refine exists_congr fun z ↦ and_congr_right fun _ ↦ ⟨fun hz ↦ ?_, hpos z⟩
   by_contra hσz
   exact hz.ne' (A.localCharge_eq_zero_of_notMem s hs fun hzs ↦ hσz ((hs z).2 hzs))
+
+/-- If `σ` meets `Z` at most at `z₀`, its charge polynomial is `(X - z₀)^m`, with `m` the local
+charge of `σ` at `z₀`, a negative charge counting as zero. -/
+theorem chargePolynomial_eq_X_sub_C_pow {σ : C(𝔻, Y)} {z₀ : 𝔻} (h : ∀ z, σ z ∈ Z → z = z₀) :
+    A.chargePolynomial σ = (X - C (z₀ : ℂ)) ^ (A.localCharge σ z₀).toNat := by
+  classical
+  have hfin : (σ ⁻¹' Z).Finite := (finite_singleton z₀).subset h
+  have hrep : A.chargeMultiset σ = Multiset.replicate (A.localCharge σ z₀).toNat z₀ := by
+    ext z
+    rw [A.count_chargeMultiset hfin.toFinset (fun z ↦ by simp), Multiset.count_replicate]
+    split_ifs with hz
+    · rw [hz]
+    · rw [A.localCharge_eq_zero hfin.isCompact fun hzZ ↦ hz (h z hzZ).symm, Int.toNat_zero]
+  rw [chargePolynomial_def, hrep]
+  simp
 
 end ChargePolynomial
 

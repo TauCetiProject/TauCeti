@@ -61,6 +61,8 @@ that is exact on its search space terminates after at most `g` steps.
 * `Matrix.eq_zero_of_aeval_mulVec_eq_zero`: for `k ≤ g`, no nonzero polynomial of degree less
   than `k` annihilates `r`.
 * `Matrix.inv_mulVec_mem_krylov`: for invertible `A`, `A⁻¹ r ∈ K_k(A, r)` once `g ≤ k`.
+* `Matrix.sub_mem_krylov_of_forall_sub_mem_span`: an iteration for `A x = b` that moves only along
+  the residuals it has seen has its `k`-th iterate in `x₀ + K_k(A, b - A x₀)`.
 * `Matrix.finrank_krylov_le_natDegree_minpoly`: `g` is at most the degree of the minimal
   polynomial of `A`.
 
@@ -285,6 +287,27 @@ theorem mulVec_mem_krylov_succ {k : ℕ} {v : ι → R} (hv : v ∈ krylov A r k
       simpa [mulVec_mulVec, ← pow_succ'] using
         pow_mulVec_mem_krylov (A := A) (r := r) (Nat.succ_lt_succ hi)
   exact h hv
+
+/-- The residual `b − A x` of a point `x` of `x₀ + K_k(A, b − A x₀)` lies in
+`K_(k+1)(A, b − A x₀)`. -/
+theorem sub_mulVec_mem_krylov_succ {b x₀ x : ι → R} {k : ℕ}
+    (hx : x - x₀ ∈ krylov A (b - A *ᵥ x₀) k) :
+    b - A *ᵥ x ∈ krylov A (b - A *ᵥ x₀) (k + 1) := by
+  have h : b - A *ᵥ x = (b - A *ᵥ x₀) - A *ᵥ (x - x₀) := by rw [mulVec_sub]; abel
+  rw [h]
+  exact sub_mem (self_mem_krylov k.succ_pos) (mulVec_mem_krylov_succ hx)
+
+/-- **Methods that move along residuals are Krylov methods.** If each `x k` lies in `x 0` plus the
+span of the earlier residuals `b − A x i`, `i < k`, then `x k` lies in the affine Krylov space
+`x 0 + K_k(A, b − A x 0)`. -/
+theorem sub_mem_krylov_of_forall_sub_mem_span {b : ι → R} {x : ℕ → ι → R}
+    (hx : ∀ k, x k - x 0 ∈ span R ((fun i ↦ b - A *ᵥ x i) '' Set.Iio k)) (k : ℕ) :
+    x k - x 0 ∈ krylov A (b - A *ᵥ x 0) k := by
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    refine span_le.2 ?_ (hx k)
+    rintro _ ⟨i, hi, rfl⟩
+    exact krylov_mono _ _ (Nat.succ_le_of_lt hi) (sub_mulVec_mem_krylov_succ (ih i hi))
 
 /-- If `T` intertwines `A` and `B`, `T A = B T`, then it maps `K_k(A, r)` onto `K_k(B, T r)`. -/
 theorem map_mulVecLin_krylov {κ : Type*} [Fintype κ] [DecidableEq κ] {B : Matrix κ κ R}

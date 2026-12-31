@@ -24,6 +24,8 @@ For such a quasi-compact, scheme-theoretically dominant morphism `j`, the adjunc
 `M ⟶ j_* j^* M` is mono for every finite locally free module `M`.
 A morphism into a finite locally free module vanishes on the kernel of every morphism whose
 pullback along `j` is a monomorphism, so it factors through the image of that morphism.
+In particular, a morphism from a finite locally free module is a monomorphism if its pullback along
+`j` is one.
 -/
 
 public section
@@ -77,6 +79,15 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.kernel_ι_comp_eq_zero_of_mono_pullb
     rw [← cancel_mono ((pullback j).map e), ← Functor.map_comp, kernel.condition, zero_comp,
       Functor.map_zero]
   rw [Functor.map_comp, h, zero_comp, Functor.map_zero]
+
+/-- Let `j : U ⟶ X` be quasi-compact and scheme-theoretically dominant. A morphism from a finite
+locally free `𝒪_X`-module is a monomorphism if its pullback along `j` is. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.mono_of_mono_pullback_map
+    {U X : Scheme.{u}} (j : U ⟶ X) [IsSchemeTheoreticallyDominant j] [QuasiCompact j]
+    {A B : X.Modules} (hA : isFiniteLocallyFree X A) (e : A ⟶ B) [Mono ((pullback j).map e)] :
+    Mono e :=
+  Abelian.mono_of_kernel_ι_eq_zero e <| by
+    simpa using j.kernel_ι_comp_eq_zero_of_mono_pullback_map hA e (𝟙 A)
 
 /-- For a quasi-compact scheme-theoretically dominant morphism `j : U ⟶ X`, the unit of
 `j^* ⊣ j_*` on any finite locally free `𝒪_X`-module is a monomorphism. -/

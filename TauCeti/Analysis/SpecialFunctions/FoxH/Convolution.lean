@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.MellinTransform.Convolution
+public import TauCeti.Analysis.MellinTransform.Convolution.Basic
 public import TauCeti.Analysis.SpecialFunctions.FoxH.Contour
 import Mathlib.NumberTheory.Harmonic.GammaDeriv
 import TauCeti.Analysis.MellinInversion

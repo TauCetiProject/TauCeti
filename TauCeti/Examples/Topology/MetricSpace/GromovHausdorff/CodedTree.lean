@@ -20,7 +20,8 @@ import TauCeti.Topology.UnitInterval.Distance
   lengths `a` and `b`, at distance `|a - b| / 2`. The formula for multiples of a coded tree fails
   for negative factors.
 * Multiplying a nonnegative function by `1 + ε` moves its tree by at most `|ε| ‖g‖`.
-* The constant `2` in Le Gall's bound `d_GH(T_g, T_h) ≤ 2 ‖g - h‖` cannot be lowered: there is
+* The constant `2` in the bound without roots `d_GH(T_g, T_h) ≤ 2 ‖g - h‖`
+  (`TauCeti.ghDist_codedTree_le`) cannot be lowered for arbitrary continuous functions: there is
   equality for `h = 0` and the zigzag function `g` that goes from `1` down to `-1` and back to `1`.
 * `L¹` convergence of the coding functions does not suffice for Gromov–Hausdorff convergence of the
   trees: the spikes of height `1` and base `[0, 1/n]`, for `n ≥ 1`, have integral `1/(2n)`, but they
@@ -91,8 +92,8 @@ theorem norm_zigzag_le : ‖zigzag‖ ≤ 1 :=
     rw [zigzag_apply, Real.norm_eq_abs, abs_le]
     grind
 
-/-- **Le Gall's bound is attained**: `d_GH(T_g, T_h) = 2 ‖g - h‖` for the zigzag function `g` and
-`h = 0`. The ends of `T_g` are at distance `1 + 1 + 2 = 4`. -/
+/-- **The bound without roots is attained**: `d_GH(T_g, T_h) = 2 ‖g - h‖` for the zigzag function
+`g` and `h = 0`. The ends of `T_g` are at distance `1 + 1 + 2 = 4`. -/
 example : ghDist (CodedTree zigzag) (CodedTree 0) = 2 * ‖zigzag - 0‖ := by
   refine le_antisymm (ghDist_codedTree_le _ _) ?_
   have hmin := zigzag.sub_two_mul_le_codingDist (s := 0) (t := 1) (r := half) (by simp [le_one'])

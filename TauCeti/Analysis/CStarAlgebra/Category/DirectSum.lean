@@ -32,8 +32,9 @@ By taking adjoints one gets the description of arrows into `S`: they are the fam
 * `TauCeti.CStarCategory.IsDirectSum.exists_comp_eq_iff` and
   `TauCeti.CStarCategory.IsDirectSum.exists_comp_dagger_eq_iff`: which families are the components
   of an arrow out of `S`, and of an arrow into `S`.
-* `TauCeti.CStarCategory.IsDirectSum.norm_le_iff`: the norm of an arrow out of `S` in terms of its
-  components.
+* `TauCeti.CStarCategory.IsDirectSum.norm_le_iff`,
+  `TauCeti.CStarCategory.IsDirectSum.norm_le_iff_dagger`: the norm of an arrow out of `S`, and of an
+  arrow into `S`, in terms of its components.
 * `TauCeti.CStarCategory.IsDirectSum.existsUnique_isUnitary`: direct sums are unique up to a unique
   unitary compatible with the inclusions.
 * `TauCeti.CStarCategory.isDirectSum_iff_isOrthogonalSum`: direct sums of finite families are the
@@ -63,9 +64,10 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear ℂ C]
 variable {J : Type*} {X : J → C} {S Y : C} {ι : ∀ j, X j ⟶ S}
 
 /-- Arrows `ι j : X j ⟶ S` exhibit `S` as a *direct sum* of the family `X`, indexed by any type,
-when they are contractions, they are jointly epimorphic, and every family `g j : X j ⟶ Y` for which
-the finite partial sums of `∑ j, g_j g_j†` are bounded in norm by `c ^ 2` extends to an arrow
-`S ⟶ Y` of norm at most `c`. In categorical notation `g_j g_j†` is `dagger (g j) ≫ g j`.
+when they are contractions, they are jointly epimorphic, and for every real `c ≥ 0` every family
+`g j : X j ⟶ Y` for which the finite partial sums of `∑ j, g_j g_j†` are bounded in norm by `c ^ 2`
+extends to an arrow `S ⟶ Y` of norm at most `c`. In categorical notation `g_j g_j†` is
+`dagger (g j) ≫ g j`.
 
 The `ι j` are then isometries with mutually orthogonal ranges, by
 `TauCeti.CStarCategory.IsDirectSum.comp_dagger_self` and
@@ -79,15 +81,6 @@ structure IsDirectSum (ι : ∀ j, X j ⟶ S) : Prop where
   exists_norm_le {Y : C} (g : ∀ j, X j ⟶ Y) {c : ℝ} (hc : 0 ≤ c)
     (h : ∀ s : Finset J, ‖∑ j ∈ s, dagger (g j) ≫ g j‖ ≤ c ^ 2) :
     ∃ f : S ⟶ Y, ‖f‖ ≤ c ∧ ∀ j, ι j ≫ f = g j
-
-/-- For isometries `ι j` with orthogonal ranges, `‖∑ j, ι_j g_j†‖ ^ 2 = ‖∑ j, g_j g_j†‖`. -/
-private theorem norm_sum_dagger_comp_sq (h₁ : ∀ j, ι j ≫ dagger (ι j) = 𝟙 (X j))
-    (h₂ : Pairwise fun j k ↦ ι j ≫ dagger (ι k) = 0) (g : ∀ j, X j ⟶ Y) (s : Finset J) :
-    ‖∑ j ∈ s, dagger (g j) ≫ ι j‖ ^ 2 = ‖∑ j ∈ s, dagger (g j) ≫ g j‖ := by
-  rw [← norm_self_comp_dagger, sum_comp_dagger_sum_of_pairwise fun j _ k _ hjk ↦ by
-    beta_reduce
-    rw [dagger_comp, Category.assoc, reassoc_of% h₂ hjk, zero_comp, comp_zero]]
-  simp only [comp_comp_dagger_comp_of_isometry (h₁ _), dagger_dagger]
 
 namespace IsDirectSum
 
@@ -123,12 +116,6 @@ theorem hom_ext_dagger (hι : IsDirectSum ι) {f g : Y ⟶ S}
   rw [← dagger_dagger f, ← dagger_dagger g]
   exact congrArg dagger (hι.hom_ext fun j ↦ by simpa using congrArg dagger (h j))
 
-/-- The finite partial sums of `∑ j, ι_j ι_j†` are contractions. -/
-private theorem norm_sum_dagger_comp_self_le (hι : IsDirectSum ι) (s : Finset J) :
-    ‖∑ j ∈ s, dagger (ι j) ≫ ι j‖ ≤ 1 := by
-  have := norm_sum_dagger_comp_sq hι.comp_dagger_self (fun _ _ ↦ hι.comp_dagger_of_ne) ι s
-  nlinarith [sq_nonneg (‖∑ j ∈ s, dagger (ι j) ≫ ι j‖ - 1)]
-
 /-- The norm of an arrow `f` out of a direct sum with components `f_j`: `‖f‖ ^ 2` is the least upper
 bound of the norms of the finite partial sums of `∑ j, f_j f_j†`. -/
 theorem norm_le_iff (hι : IsDirectSum ι) (f : S ⟶ Y) {c : ℝ} (hc : 0 ≤ c) :
@@ -138,9 +125,18 @@ theorem norm_le_iff (hι : IsDirectSum ι) (f : S ⟶ Y) {c : ℝ} (hc : 0 ≤ c
     simp only [dagger_comp, Category.assoc, ← Preadditive.comp_sum]
     refine pow_le_pow_left₀ (norm_nonneg _) ((norm_comp_le _ _).trans ?_) 2
     rw [norm_dagger]
-    exact (mul_le_of_le_one_right (norm_nonneg f) (hι.norm_sum_dagger_comp_self_le s)).trans h
+    exact (mul_le_of_le_one_right (norm_nonneg f) (norm_sum_dagger_comp_self_le_one
+      hι.comp_dagger_self (fun _ _ ↦ hι.comp_dagger_of_ne) s)).trans h
   · obtain ⟨f', hf', h'⟩ := hι.exists_norm_le (fun j ↦ ι j ≫ f) hc h
     rwa [← hι.hom_ext h']
+
+/-- The norm of an arrow `f` into a direct sum with components `f_j`: `‖f‖ ^ 2` is the least upper
+bound of the norms of the finite partial sums of `∑ j, f_j† f_j`. -/
+theorem norm_le_iff_dagger (hι : IsDirectSum ι) (f : Y ⟶ S) {c : ℝ} (hc : 0 ≤ c) :
+    ‖f‖ ≤ c ↔ ∀ s : Finset J,
+      ‖∑ j ∈ s, (f ≫ dagger (ι j)) ≫ dagger (f ≫ dagger (ι j))‖ ≤ c ^ 2 := by
+  rw [← norm_dagger f, hι.norm_le_iff _ hc]
+  simp only [dagger_comp, dagger_dagger]
 
 /-- **The bounded row criterion.** Arrows `g j : X j ⟶ Y` are the components of an arrow out of the
 direct sum exactly when the finite partial sums of `∑ j, g_j g_j†` are bounded in norm. -/
@@ -199,9 +195,11 @@ compatible with the inclusions. -/
 theorem existsUnique_isUnitary (hι : IsDirectSum ι) {S' : C} {ι' : ∀ j, X j ⟶ S'}
     (hι' : IsDirectSum ι') : ∃! u : S ⟶ S', IsUnitary u ∧ ∀ j, ι j ≫ u = ι' j := by
   obtain ⟨u, hu1, hu⟩ := hι.exists_norm_le ι' zero_le_one fun s ↦ by
-    simpa using hι'.norm_sum_dagger_comp_self_le s
+    simpa using norm_sum_dagger_comp_self_le_one hι'.comp_dagger_self
+      (fun _ _ ↦ hι'.comp_dagger_of_ne) s
   obtain ⟨v, hv1, hv⟩ := hι'.exists_norm_le ι zero_le_one fun s ↦ by
-    simpa using hι.norm_sum_dagger_comp_self_le s
+    simpa using norm_sum_dagger_comp_self_le_one hι.comp_dagger_self
+      (fun _ _ ↦ hι.comp_dagger_of_ne) s
   have huv : u ≫ v = 𝟙 S := hι.hom_ext fun j ↦ by rw [reassoc_of% hu j, hv, Category.comp_id]
   have hvu : v ≫ u = 𝟙 S' := hι'.hom_ext fun j ↦ by rw [reassoc_of% hv j, hu, Category.comp_id]
   obtain rfl := dagger_eq_of_comp_eq_id huv hu1 hv1
@@ -213,26 +211,22 @@ end IsDirectSum
 /-- A finite family of arrows exhibits a direct sum exactly when it exhibits an orthogonal sum: the
 arrows are isometries with orthogonal ranges and their range projections sum to the identity. -/
 theorem isDirectSum_iff_isOrthogonalSum [Fintype J] : IsDirectSum ι ↔ IsOrthogonalSum ι := by
+  classical
   refine ⟨fun h ↦ ⟨h.comp_dagger_self, h.comp_dagger_of_ne, h.hom_ext fun j ↦ ?_⟩,
-    fun h ↦ ⟨fun j ↦ ?_, fun {Y f g} hfg ↦ ?_,
-      fun {Y} g c hc hg ↦ ⟨∑ j, dagger (ι j) ≫ g j, ?_, fun j ↦ ?_⟩⟩⟩
+    fun h ↦ ⟨fun j ↦ ?_,
+      fun {Y f g} hfg ↦ Cofan.IsColimit.hom_ext h.isBilimitBicone.isColimit f g hfg,
+      fun {Y} g c hc hg ↦ ?_⟩⟩
   · rw [comp_sum_dagger_comp_eq_self h.comp_dagger_self (fun _ _ ↦ h.comp_dagger_of_ne),
       Category.comp_id]
   · simpa using
       (norm_comp_of_comp_dagger_id (h.comp_dagger_self j) (𝟙 _)).trans_le (norm_id_le_one (X j))
-  · rw [← Category.id_comp f, ← Category.id_comp g, ← h.sum_dagger_comp]
-    simp only [Preadditive.sum_comp, Category.assoc, hfg]
-  · rw [← norm_dagger, dagger_sum]
-    simp only [dagger_comp, dagger_dagger]
-    refine (sq_le_sq₀ (norm_nonneg _) hc).1 ?_
-    rw [norm_sum_dagger_comp_sq h.comp_dagger_self fun _ _ ↦ h.comp_dagger_of_ne]
-    exact hg _
-  · classical
-    rw [Preadditive.comp_sum, Finset.sum_eq_single j]
-    · rw [h.comp_dagger_self_assoc]
-    · intro k _ hk
-      rw [h.comp_dagger_of_ne_assoc hk.symm, zero_comp]
-    · simp
+  · -- The extension given by the coproduct has the required norm by the C⋆-identity.
+    obtain ⟨f, hf⟩ : ∃ f : S ⟶ Y, ∀ j, ι j ≫ f = g j :=
+      ⟨Cofan.IsColimit.desc h.isBilimitBicone.isColimit g,
+        Cofan.IsColimit.fac h.isBilimitBicone.isColimit g⟩
+    refine ⟨f, (sq_le_sq₀ (norm_nonneg _) hc).1 ?_, hf⟩
+    rw [← norm_dagger_comp_self, ← h.sum_dagger_comp_comp]
+    simpa only [hf] using hg Finset.univ
 
 variable (C) in
 /-- A C⋆-category *has direct sums* of families indexed by types in `Type w` when every such family

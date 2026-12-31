@@ -271,10 +271,10 @@ theorem numSpanningTrees_smithNetwork : tiling.smithNetwork.graph.numSpanningTre
   decide +kernel
 
 /-- The total weight of the spanning trees is their number, `66`. -/
-theorem sum_prod_edgeCond_smithNetwork :
-    ∑ T ∈ tiling.smithNetwork.graph.spanningTrees, ∏ e ∈ T, tiling.smithNetwork.edgeCond e =
+theorem sum_forestWeight_edgeCond_smithNetwork :
+    ∑ T ∈ tiling.smithNetwork.graph.spanningTrees, forestWeight tiling.smithNetwork.edgeCond T =
       66 := by
-  rw [tiling.smithNetwork.sum_prod_edgeCond_eq_numSpanningTrees_of_cond_eq_one cond_eq_one,
+  rw [tiling.smithNetwork.sum_forestWeight_edgeCond_eq_numSpanningTrees_of_cond_eq_one cond_eq_one,
     numSpanningTrees_smithNetwork]
   norm_num
 
@@ -287,8 +287,8 @@ theorem card_filter_rootedForests_smithNetwork (p : tiling.SmithVertex) :
       2 * tiling.level p := by
   have h := tiling.smithNetwork.voltage_eq_sum_rootedForests_div
     (segmentEquiv.injective.ne (by decide : (5 : Fin 6) ≠ 0)) p
-  rw [sum_prod_edgeCond_smithNetwork, sum_congr rfl fun F hF =>
-    tiling.smithNetwork.prod_edgeCond_eq_one_of_cond_eq_one cond_eq_one
+  rw [sum_forestWeight_edgeCond_smithNetwork, sum_congr rfl fun F hF =>
+    tiling.smithNetwork.forestWeight_edgeCond_eq_one_of_cond_eq_one cond_eq_one
       (Set.subset_toFinset.1 (mem_rootedForests.1 (mem_filter.1 hF).1).1), sum_const,
     nsmul_one] at h
   rw [level_eq, h]

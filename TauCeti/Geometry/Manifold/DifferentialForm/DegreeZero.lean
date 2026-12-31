@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
+public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
+public import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
 
 /-!
 # Degree-zero forms as sections
@@ -13,7 +15,8 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
 A degree-zero form with values in a vector bundle `V` assigns to each point `x` an alternating map
 of no tangent vectors, which is an element of `V x`. This file shows that the identification
 preserves regularity, and packages it as a linear equivalence between smooth `V`-valued zero-forms
-and smooth sections of `V`.
+and smooth sections of `V`. For the trivial bundle, smooth zero-forms with values in a normed space
+`F` are smooth functions with values in `F`, and the closed ones are the locally constant functions.
 
 ## Main declarations
 
@@ -21,6 +24,11 @@ and smooth sections of `V`.
   zero-form it defines is.
 * `TauCeti.SmoothBundleForm.degreeZeroEquiv`: the linear equivalence between smooth zero-forms and
   smooth sections.
+* `TauCeti.SmoothForm.ofFunctionEquiv`: the linear equivalence between smooth functions and smooth
+  zero-forms with fixed coefficients.
+* `TauCeti.mextDerivₗ_zero_eq_zero_iff`: the exterior derivative of a smooth zero-form vanishes
+  exactly when its function is locally constant.
+* `TauCeti.mextDerivₗ_ofFunction_const`: the differential of a constant function vanishes.
 -/
 
 public section
@@ -38,7 +46,11 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [IsManifold I 1 M]
+  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+
+section Sections
+
+variable [IsManifold I 1 M]
 
 /-- A section `σ` of a vector bundle is `C^n` exactly when the zero-form with values `σ x` is. -/
 theorem isSmoothBundleForm_constOfIsEmpty_iff {n : ℕ∞ω} {σ : (x : M) → V x} :
@@ -99,5 +111,69 @@ theorem degreeZeroEquiv_symm_apply_apply (σ : ContMDiffSection I F ∞ V) (x : 
   (rfl)
 
 end SmoothBundleForm
+
+namespace SmoothForm
+
+/-- **Smooth `0`-forms are smooth functions**: `TauCeti.SmoothForm.ofFunction` as a real linear
+equivalence, whose inverse evaluates a `0`-form on the empty tuple of tangent vectors. It is
+`TauCeti.SmoothBundleForm.degreeZeroEquiv` for the trivial bundle, whose sections are functions. -/
+def ofFunctionEquiv : C^∞⟮I, M; 𝓘(ℝ, F), F⟯ ≃ₗ[ℝ] SmoothForm I M F 0 :=
+  ((SmoothBundleForm.degreeZeroEquiv (V := Trivial M F)).trans
+    (ContMDiffSection.trivialEquiv.toAddEquiv.toLinearEquiv fun c s ↦
+      ContMDiffMap.ext fun x ↦ by simp)).symm
+
+/-- The smooth function of a smooth `0`-form is its value on the empty tuple of tangent vectors. -/
+@[simp]
+theorem ofFunctionEquiv_symm_apply (φ : SmoothForm I M F 0) (x : M) :
+    ofFunctionEquiv.symm φ x = φ.val x 0 :=
+  (ContMDiffSection.trivialEquiv_apply _ x).trans (SmoothBundleForm.degreeZeroEquiv_apply φ x)
+
+/-- The `0`-form of a smooth function under `TauCeti.SmoothForm.ofFunctionEquiv` is
+`TauCeti.SmoothForm.ofFunction`. -/
+@[simp]
+theorem ofFunctionEquiv_apply (f : C^∞⟮I, M; 𝓘(ℝ, F), F⟯) : ofFunctionEquiv f = ofFunction f :=
+  ofFunctionEquiv.symm.injective <| ContMDiffMap.ext fun x ↦ by
+    rw [LinearEquiv.symm_apply_apply, ofFunctionEquiv_symm_apply]
+    exact (congrFun (ofFunction_apply_zero f) x).symm
+
+/-- The function of the smooth `0`-form of `f` is `f`. -/
+@[simp]
+theorem ofFunctionEquiv_symm_ofFunction (f : C^∞⟮I, M; 𝓘(ℝ, F), F⟯) :
+    ofFunctionEquiv.symm (ofFunction f) = f := by
+  rw [← ofFunctionEquiv_apply, LinearEquiv.symm_apply_apply]
+
+/-- A smooth `0`-form is the `0`-form of its function. -/
+@[simp]
+theorem ofFunction_ofFunctionEquiv_symm (φ : SmoothForm I M F 0) :
+    ofFunction (ofFunctionEquiv.symm φ) = φ := by
+  rw [← ofFunctionEquiv_apply, LinearEquiv.apply_symm_apply]
+
+end SmoothForm
+
+end Sections
+
+section Derivative
+
+variable [IsManifold I 2 M]
+
+variable (I) in
+/-- The exterior derivative of a smooth vector-valued `0`-form vanishes exactly when its function
+is locally constant. -/
+theorem mextDerivₗ_zero_eq_zero_iff (φ : SmoothForm I M F 0) :
+    mextDerivₗ I 0 φ = 0 ↔ IsLocallyConstant fun x ↦ φ.val x 0 := by
+  rw [← mextDeriv_ofFunction_eq_zero_iff (I := I)
+      (φ.contMDiff_apply_zero.mdifferentiable (by simp)),
+    ← RoughForm.eq_ofFunction, ← mextDerivₗ_apply, ZeroMemClass.coe_eq_zero]
+
+variable (I) in
+/-- The exterior derivative of a constant vector-valued function vanishes. -/
+@[simp]
+theorem mextDerivₗ_ofFunction_const (c : F) :
+    mextDerivₗ I 0 (SmoothForm.ofFunction (ContMDiffMap.const c : C^∞⟮I, M; 𝓘(ℝ, F), F⟯)) = 0 := by
+  refine Subtype.ext (funext fun x ↦ ?_)
+  rw [mextDerivₗ_apply, SmoothForm.coe_ofFunction]
+  exact mextDeriv_ofFunction_apply_eq_zero_iff.2 mfderiv_const
+
+end Derivative
 
 end TauCeti

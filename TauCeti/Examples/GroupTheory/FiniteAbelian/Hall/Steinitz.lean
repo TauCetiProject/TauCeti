@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.Examples.GroupTheory.FiniteAbelian.Hall.SmallTypes
 public import TauCeti.GroupTheory.FiniteAbelian.Hall.Steinitz
-import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
+import TauCeti.Combinatorics.Enumerative.Partition.TwoRow
 
 /-!
 # Steinitz's theorem in degrees two and three

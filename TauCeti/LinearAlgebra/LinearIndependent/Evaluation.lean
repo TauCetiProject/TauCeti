@@ -22,6 +22,11 @@ independence of the `f' ∘ v i` over `L` (`LinearIndependent.map_of_ker_le`). T
 independence of characters in positive characteristic lifts to linear independence of Brauer
 characters in characteristic zero.
 
+In particular, let `L` be a bilinear pairing of modules over a ring `R` with values in `R`, which is
+injective in the first variable, and embed `R` in a domain `K`. Then linearly independent elements
+`v i` of the first module give functions `w ↦ L (v i) w` which are linearly independent over `K`
+(`LinearIndependent.algebraMap_pairing`). The modules need not be finitely generated.
+
 ## Provenance
 
 `TauCeti.det_eval_eq_zero_iff_not_linearIndependent` adapts
@@ -75,3 +80,18 @@ theorem LinearIndependent.map_of_ker_le {R k L ι X : Type*} [CommRing R] [CommR
   have he' : f' ((of fun (i : s) x ↦ v i x).submatrix id e).det ≠ 0 := fun h ↦ he (hker h)
   rw [f'.map_det_submatrix] at he'
   exact .of_comp (LinearMap.funLeft L L e) (linearIndependent_rows_of_det_ne_zero he')
+
+/-- **Independent elements pair by independent functions, over a domain containing the ring.** Let
+`L` be a bilinear pairing of modules over `R`, injective in the first variable, and let `K` be a
+domain which is a faithful `R`-algebra. If the elements `v i` are linearly independent over `R`,
+then the functions `w ↦ L (v i) w` with values in `K` are linearly independent over `K`. -/
+theorem LinearIndependent.algebraMap_pairing {R K κ V W : Type*} [CommRing R] [CommRing K]
+    [IsDomain K] [Algebra R K] [FaithfulSMul R K] [AddCommMonoid V] [Module R V] [AddCommMonoid W]
+    [Module R W] {L : V →ₗ[R] W →ₗ[R] R} (hL : Function.Injective L) {v : κ → V}
+    (hv : LinearIndependent R v) : LinearIndependent K fun i w ↦ algebraMap R K (L (v i) w) := by
+  have : Nontrivial R := (algebraMap R K).domain_nontrivial
+  have h : LinearIndependent R fun i ↦ ⇑(L (v i)) :=
+    hv.map_injOn (LinearMap.ltoFun R W R R ∘ₗ L) (DFunLike.coe_injective.comp hL).injOn
+  refine h.map_of_ker_le (f := .id R) (f' := algebraMap R K) ?_
+  rw [(RingHom.injective_iff_ker_eq_bot _).mp (FaithfulSMul.algebraMap_injective R K)]
+  exact bot_le

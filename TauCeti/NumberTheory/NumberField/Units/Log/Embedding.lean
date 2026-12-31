@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.Height.NumberField
 public import TauCeti.RepresentationTheory.RestrictScalars
 public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 public import TauCeti.NumberTheory.NumberField.Global.Places.Height
+import TauCeti.NumberTheory.NumberField.Countable
 
 /-!
 # The logarithmic embedding of the units
@@ -53,6 +54,10 @@ which the unit group enters the computation of Herbrand quotients of units in cl
   `logSpaceRep` with the permutation of the infinite places.
 * `TauCeti.NumberField.Units.mem_unitLattice_iff`: the unit lattice is the set of logarithmic
   embeddings of units.
+* `Subgroup.card_ker_domRestrict_logEmbedding`: on a group `Γ` of units, the logarithmic
+  embedding has as many elements in its kernel as there are roots of unity in `Γ`. The kernel is
+  finite and the image countable (`Subgroup.finite_ker_domRestrict_logEmbedding`,
+  `Subgroup.countable_range_domRestrict_logEmbedding`).
 * `TauCeti.NumberField.Units.logEmbedding_smul`: the logarithmic embedding is
   `Aut(L/K)`-equivariant.
 * `TauCeti.NumberField.Units.two_mul_logHeight₁_eq_sum_mult_mul_abs_log`: twice the height of a
@@ -163,6 +168,30 @@ theorem mem_unitLattice_iff {y : logSpace L} :
 @[simp]
 theorem logEmbedding_mem_unitLattice (x : Additive (𝓞 L)ˣ) : logEmbedding L x ∈ unitLattice L :=
   ⟨x, Submodule.mem_top, rfl⟩
+
+/-! ### Restriction to a group of units -/
+
+/-- The kernel of the logarithmic embedding on a group `Γ` of units has as many elements as there
+are roots of unity in `Γ`. -/
+theorem _root_.Subgroup.card_ker_domRestrict_logEmbedding (Γ : Subgroup (𝓞 L)ˣ) :
+    Nat.card ((logEmbedding L).domRestrict Γ.toAddSubgroup).ker = Nat.card ↥(Γ ⊓ torsion L) := by
+  rw [AddMonoidHom.ker_domRestrict, logEmbedding_ker, ← AddSubgroup.card_subtype,
+    AddSubgroup.addSubgroupOf_map_subtype, inf_comm, ← map_inf]
+  exact Nat.card_congr Additive.toMul
+
+/-- The kernel of the logarithmic embedding on a group of units is finite. -/
+instance _root_.Subgroup.finite_ker_domRestrict_logEmbedding (Γ : Subgroup (𝓞 L)ˣ) :
+    Finite ((logEmbedding L).domRestrict Γ.toAddSubgroup).ker := by
+  have : Finite ↥(Γ ⊓ torsion L) :=
+    .of_injective _ (Subgroup.inclusion_injective (inf_le_right : Γ ⊓ torsion L ≤ torsion L))
+  exact Nat.finite_of_card_ne_zero (Γ.card_ker_domRestrict_logEmbedding ▸ Nat.card_pos.ne')
+
+/-- The image of a group of units under the logarithmic embedding is countable. -/
+instance _root_.Subgroup.countable_range_domRestrict_logEmbedding (Γ : Subgroup (𝓞 L)ˣ) :
+    Countable ((logEmbedding L).domRestrict Γ.toAddSubgroup).range := by
+  have : Countable (𝓞 L)ˣ := Units.val_injective.countable
+  have : Countable (Additive (𝓞 L)ˣ) := Additive.toMul.injective.countable
+  exact (AddMonoidHom.rangeRestrict_surjective _).countable
 
 end UnitLattice
 
