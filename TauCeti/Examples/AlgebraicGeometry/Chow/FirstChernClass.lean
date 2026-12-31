@@ -18,13 +18,13 @@ Worked cases of the first Chern class `c₁(L) ∩ - : CH_1(X) → CH_0(X)` on c
 * On the projective line `ℙ¹_k` over a field `k`, `deg (c₁(𝒪(m)) ∩ [ℙ¹]) = m` for every integer `m`
   (`degree_c1_twistingSheafClass`), since the degree of `c₁(L) ∩ [X]` on a curve is the
   Euler-characteristic degree of `L`
-  (`TauCeti.AlgebraicGeometry.Chow.degree_c1_single_genericPoint`).
+  (`TauCeti.AlgebraicGeometry.Chow.degree_c1_fundamentalClass`).
 * On an elliptic curve `E` over a field `K`, `c₁(𝒪(P - Q)) ∩ [E] ≠ 0` in `CH_0(E)` for distinct
   `K`-points `P ≠ Q` (`c1_toLineBundleClass_ofPoint_sub_ne_zero`), although its degree is zero. The
   line bundle `𝒪(P - Q)` is not trivial, since the Picard group of `E` is `ℤ × E(K)` by degree and
   Abel–Jacobi class (`WeierstrassCurve.projModelPicardAddEquiv`), and on the normal curve `E` the
   class `c₁(L) ∩ [E]` vanishes only for trivial `L`
-  (`TauCeti.AlgebraicGeometry.Chow.c1_single_genericPoint_eq_zero_iff`). Over an algebraically
+  (`TauCeti.AlgebraicGeometry.Chow.c1_fundamentalClass_eq_zero_iff`). Over an algebraically
   closed field every closed point of `E` is a `K`-point, so this covers all pairs of distinct closed
   points there.
 
@@ -49,12 +49,11 @@ variable (k : Type u) [Field k]
 
 /-- **`deg (c₁(𝒪(m)) ∩ [ℙ¹]) = m`**: on the projective line over a field `k`, the zero-cycle class
 `c₁(𝒪(m)) ∩ [ℙ¹_k]` has degree `m`. -/
-theorem degree_c1_twistingSheafClass [DecidableEq (projectiveLine k)] (m : ℤ) :
+theorem degree_c1_twistingSheafClass (m : ℤ) :
     ChowGroup.degree k (projectiveLine k) (c1 k 0 (projectiveLine.twistingSheafClass k m)
-      (cycleClass ⟨Function.locallyFinsuppWithin.single (genericPoint (projectiveLine k)) 1,
-        single_mem_cyclesOfDimension
-          (genericPoint_mem_pointsOfDimension_of_isCurveOver k (projectiveLine k)) 1⟩)) = m := by
-  rw [degree_c1_single_genericPoint, projectiveLine.eulerDegree_twistingSheafClass]
+      (fundamentalClass
+        (genericPoint_mem_pointsOfDimension_of_isCurveOver k (projectiveLine k)))) = m := by
+  rw [degree_c1_fundamentalClass, projectiveLine.eulerDegree_twistingSheafClass]
 
 end ProjectiveLine
 
@@ -73,11 +72,9 @@ zero. -/
 theorem c1_toLineBundleClass_ofPoint_sub_ne_zero {P Q : W.toAffine.Point} (hPQ : P ≠ Q) :
     c1 K 0 (SchemeWeilDivisor.toLineBundleClass Fact.out
         (ofPoint (W.projModelDegreeOnePoint P).val - ofPoint (W.projModelDegreeOnePoint Q).val))
-      (cycleClass ⟨Function.locallyFinsuppWithin.single (genericPoint W.projModel) 1,
-        single_mem_cyclesOfDimension
-          (genericPoint_mem_pointsOfDimension_of_isCurveOver K W.projModel) 1⟩) ≠ 0 := by
+      (fundamentalClass (genericPoint_mem_pointsOfDimension_of_isCurveOver K W.projModel)) ≠ 0 := by
   have : IsNormalScheme W.projModel := .of_forall_coheight_le_one Fact.out
-  rw [Ne, c1_single_genericPoint_eq_zero_iff K
+  rw [Ne, c1_fundamentalClass_eq_zero_iff K
       (genericPoint_mem_pointsOfDimension_of_isCurveOver K W.projModel), sub_eq_add_neg,
     SchemeWeilDivisor.toLineBundleClass_add, SchemeWeilDivisor.toLineBundleClass_neg,
     mul_inv_eq_one]

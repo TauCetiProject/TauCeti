@@ -26,6 +26,7 @@ factor is.
 ## Main declarations
 
 * `RootPairing.pi`: the orthogonal sum of a finite family of root pairings.
+* `RootPairing.flip_pi`: the dual of an orthogonal sum is the orthogonal sum of the duals.
 * `RootPairing.pairing_pi_mk_mk` and `RootPairing.pairing_pi_of_ne`: a pairing of two roots of
   one factor is their pairing there, and roots of different factors are orthogonal.
 * `RootPairing.pairingIn_pi_mk_mk` and `RootPairing.pairingIn_pi_of_ne`: the same for the
@@ -121,6 +122,15 @@ theorem toLinearMap_pi_single_right (k : κ) (x : ∀ k, M k) (y : N k) :
     (pi P).toLinearMap x (Pi.single k y) = (P k).toLinearMap (x k) y :=
   LinearMap.sum_compl₁₂_proj_apply_single_right _ x k y
 
+/-- **The dual of an orthogonal sum** of root pairings is the orthogonal sum of the duals. -/
+@[simp]
+theorem flip_pi : (pi P).flip = pi fun k ↦ (P k).flip := by
+  -- By definition `flip` exchanges the roots and the coroots and keeps `reflectionPerm`, and `pi`
+  -- treats roots and coroots alike. So these fields agree on the nose, and only the pairings, which
+  -- are sums of bilinear maps, have to be compared.
+  simp only [pi, RootPairing.flip, RootPairing.mk.injEq, and_true]
+  exact LinearMap.ext₂ fun y x ↦ by simp
+
 /-- The pairing of two roots of one factor is their pairing in that factor. -/
 @[simp]
 theorem pairing_pi_mk_mk (k : κ) (i j : ι k) :
@@ -173,14 +183,22 @@ theorem coreflection_pi_apply (i : Σ k, ι k) (y : ∀ k, N k) :
   · simp [coreflection_apply]
   · simp [Pi.single_eq_of_ne hl, update_of_ne hl]
 
+/-- If the roots of every factor span its weights, then the roots of the orthogonal sum span the
+weights. -/
+theorem rootSpan_pi_eq_top (h : ∀ k, (P k).rootSpan R = ⊤) : (pi P).rootSpan R = ⊤ := by
+  rw [rootSpan, coe_root_pi]
+  exact span_range_sigma_single_eq_top h
+
+/-- If the coroots of every factor span its coweights, then the coroots of the orthogonal sum span
+the coweights. -/
+theorem corootSpan_pi_eq_top (h : ∀ k, (P k).corootSpan R = ⊤) : (pi P).corootSpan R = ⊤ := by
+  rw [corootSpan, coe_coroot_pi]
+  exact span_range_sigma_single_eq_top h
+
 /-- The orthogonal sum of root systems is a root system. -/
 instance [∀ k, (P k).IsRootSystem] : (pi P).IsRootSystem where
-  span_root_eq_top := by
-    rw [coe_root_pi]
-    exact span_range_sigma_single_eq_top fun _ ↦ IsRootSystem.span_root_eq_top
-  span_coroot_eq_top := by
-    rw [coe_coroot_pi]
-    exact span_range_sigma_single_eq_top fun _ ↦ IsRootSystem.span_coroot_eq_top
+  span_root_eq_top := rootSpan_pi_eq_top P fun _ ↦ IsRootSystem.span_root_eq_top
+  span_coroot_eq_top := corootSpan_pi_eq_top P fun _ ↦ IsRootSystem.span_coroot_eq_top
 
 section IsValuedIn
 
