@@ -118,7 +118,7 @@ theorem hasSum_conormalCoeff_smul_conormalCoord (c : HausdorffConormal (regularI
           (coord p.1 p.2) := by
     rw [conormalCoeff_mk, ← hd]
     exact (congrArg (regularRetraction ι k) ((map_smul (mk (regularIdeal ι k)) _ _).trans
-      (HausdorffReduction.quotient_mk_smul _ _).symm)).trans (map_smul (regularRetraction ι k) _ _)
+      (quotient_mk_smul_of_isScalarTower _ _).symm)).trans (map_smul (regularRetraction ι k) _ _)
   refine ((hasSum_subtype_iff_of_support_subset (s := {p : ι × ℤ | p.2 < 0}) ?_).2 h).congr_fun
     fun p ↦ ?_
   · refine fun p hp ↦ by_contra fun h0 ↦ hp ?_

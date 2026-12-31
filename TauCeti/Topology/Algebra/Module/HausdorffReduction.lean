@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
+public import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 public import TauCeti.Topology.Algebra.LinearTopology
 
 /-!
@@ -117,27 +118,17 @@ theorem mk_eq_mk_iff {x y : M} :
     mk I x = mk I y ↔ x - y ∈ closure ((I • (⊤ : Submodule A M) : Submodule A M) : Set M) := by
   rw [← sub_eq_zero, ← map_sub, mk_eq_zero_iff]
 
-/-- The elements of `I` act by zero on the Hausdorff reduction. -/
-theorem smul_eq_zero_of_mem {a : A} (ha : a ∈ I) (x : HausdorffReduction I M) : a • x = 0 := by
-  obtain ⟨x, rfl⟩ := mk_surjective I x
-  rw [← map_smul]
-  exact mk_eq_zero_iff.2 (subset_closure (Submodule.smul_mem_smul ha trivial))
-
 variable (I M) in
 /-- The Hausdorff reduction is annihilated by `I`. -/
 theorem isTorsionBySet : Module.IsTorsionBySet A (HausdorffReduction I M) I :=
-  fun x a ↦ smul_eq_zero_of_mem a.property x
+  (Module.isTorsionBySet_quotient_iff _ _).2 fun _ _ ha ↦
+    Submodule.le_topologicalClosure _ (Submodule.smul_mem_smul ha trivial)
 
 instance : Module (A ⧸ I) (HausdorffReduction I M) :=
   (isTorsionBySet I M).module
 
 instance : IsScalarTower A (A ⧸ I) (HausdorffReduction I M) :=
   (isTorsionBySet I M).isScalarTower
-
-/-- The class of `a` in `A ⧸ I` acts on the Hausdorff reduction as `a`. -/
-theorem quotient_mk_smul (a : A) (x : HausdorffReduction I M) :
-    Ideal.Quotient.mk I a • x = a • x :=
-  algebraMap_smul (A ⧸ I) a x
 
 instance : ContinuousConstSMul A (HausdorffReduction I M) where
   continuous_const_smul a := (isOpenQuotientMap_mk I).isQuotientMap.continuous_iff.2 <|
@@ -168,16 +159,14 @@ variable [Module A N] [IsScalarTower A (A ⧸ I) N] [T1Space N]
 /-- **The universal property of the Hausdorff reduction**: a continuous `A`-linear map from `M` to a
 topological `A ⧸ I`-module with closed points factors through the Hausdorff reduction. The
 factorization is unique by `TauCeti.HausdorffReduction.hom_ext`. -/
-def lift (φ : M →L[A] N) : HausdorffReduction I M →L[A ⧸ I] N where
-  __ := (I • (⊤ : Submodule A M)).topologicalClosure.liftQ φ.toLinearMap <|
-    Submodule.topologicalClosure_minimal _ (Submodule.smul_le.2 fun a ha x _ ↦ by
-      rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_smul, ← algebraMap_smul (A ⧸ I),
-        Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem.2 ha, zero_smul])
-      (isClosed_singleton.preimage φ.continuous)
-  map_smul' := Ideal.Quotient.mk_surjective.forall.2 fun a ↦ (mk_surjective I).forall.2 fun x ↦ by
-    rw [quotient_mk_smul, RingHom.id_apply, ← map_smul]
-    exact (map_smul φ a x).trans (algebraMap_smul (A ⧸ I) a (φ x)).symm
-  cont := (isOpenQuotientMap_mk I).isQuotientMap.continuous_iff.2 φ.continuous
+def lift (φ : M →L[A] N) : HausdorffReduction I M →L[A ⧸ I] N :=
+  let g : HausdorffReduction I M →L[A] N :=
+    (I • (⊤ : Submodule A M)).topologicalClosure.liftQL φ <|
+      Submodule.topologicalClosure_minimal _ (Submodule.smul_le.2 fun a ha x _ ↦ by
+          rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, map_smul]
+          exact I.isTorsionBySet_of_isScalarTower N (x := φ x) (a := ⟨a, ha⟩))
+        φ.isClosed_ker
+  ⟨g.toLinearMap.extendScalarsOfSurjective Ideal.Quotient.mk_surjective, g.continuous⟩
 
 /-- The value of the factorization of `φ` at the class of `x` is `φ x`. -/
 @[simp]
@@ -205,9 +194,8 @@ theorem mk_eq_zero_iff_mem_closure_sq {x : I} :
     (mk I x : HausdorffConormal I) = 0 ↔ (x : A) ∈ closure ((I ^ 2 : Ideal A) : Set A) := by
   have h : Subtype.val '' ((I • (⊤ : Submodule A I) : Submodule A I) : Set I) =
       ((I ^ 2 : Ideal A) : Set A) := by
-    rw [← Ideal.map_toCotangent_ker, Ideal.toCotangent, Submodule.ker_mkQ]
-    -- both sides are the image under the inclusion of `I`
-    rfl
+    rw [← Submodule.coe_subtype, ← Submodule.map_coe, Submodule.map_smul'',
+      Submodule.map_subtype_top, smul_eq_mul, pow_two]
   rw [HausdorffReduction.mk_eq_zero_iff, closure_subtype, h]
 
 /-- The projection from the algebraic conormal module `I ⧸ I ^ 2` to the Hausdorff conormal

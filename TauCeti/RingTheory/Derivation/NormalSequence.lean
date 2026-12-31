@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Derivation.ToSquareZero
 public import TauCeti.RingTheory.Derivation.Topology
 public import TauCeti.Topology.Algebra.Module.HausdorffReduction
 import TauCeti.RingTheory.Derivation.Quotient.Basic
@@ -12,14 +13,14 @@ import TauCeti.RingTheory.Derivation.Quotient.Basic
 /-!
 # The normal sequence of an ideal of a topological algebra
 
-Let `A` be a topological algebra over a commutative ring `k`, and `I` an ideal of `A`. We regard `A`
-as the functions on a space `X` and `A ⧸ I` as the functions on a subspace `Y`. For a topological
-`A ⧸ I`-module `N`, for instance `A ⧸ I`, the continuous derivations `A ⧸ I → N` are the vector
-fields on `Y` with coefficients in `N`, and the continuous derivations `A → N` are the restrictions
-to `Y` of vector fields on `X`. A continuous derivation of `A` kills the closure of `I ^ 2` as soon
-as its values are annihilated by `I`, so on `I` it defines a continuous linear functional on the
-Hausdorff conormal module (`TauCeti.HausdorffConormal`), the **normal component**. This gives the
-normal sequence
+Let `A` be a topological algebra over a commutative semiring `k`, and `I` an ideal of `A`. We regard
+`A` as the functions on a space `X` and `A ⧸ I` as the functions on a subspace `Y`. For a
+topological `A ⧸ I`-module `N`, for instance `A ⧸ I`, the continuous derivations `A ⧸ I → N` are the
+vector fields on `Y` with coefficients in `N`, and the continuous derivations `A → N` are the
+restrictions to `Y` of vector fields on `X`. A continuous derivation of `A` kills the closure of
+`I ^ 2` as soon as its values are annihilated by `I`, so on `I` it defines a continuous linear
+functional on the Hausdorff conormal module (`TauCeti.HausdorffConormal`), the **normal component**.
+This gives the normal sequence
 
 `0 → Der_cont(A ⧸ I, N) → Der_cont(A, N) → Hom_cont(I ⧸ closure (I ^ 2), N) → 0`,
 
@@ -51,19 +52,21 @@ noncomputable section
 open Topology
 
 /-- The derivation `x ↦ D (σ x)` of `A ⧸ I` obtained from a derivation `D` of `A` with values in an
-`A ⧸ I`-module by composition with a section `σ` of the projection `A → A ⧸ I`. -/
-def Derivation.compSection {k A N : Type*} [CommRing k] [CommRing A] [Algebra k A] {I : Ideal A}
+`A ⧸ I`-module by composition with a section `σ` of the projection `A → A ⧸ I`. The general
+construction for a homomorphism of algebras, `AlgHom.derivationComp`, needs the action of `k` on the
+values to commute with those of `A` and `A ⧸ I`, which is not necessary here. -/
+def Derivation.compSection {k A N : Type*} [CommSemiring k] [CommRing A] [Algebra k A] {I : Ideal A}
     [AddCommGroup N] [Module k N] [Module A N] [Module (A ⧸ I) N] [IsScalarTower A (A ⧸ I) N]
     (D : Derivation k A N) (σ : A ⧸ I →ₐ[k] A) (hσ : ∀ x, Ideal.Quotient.mk I (σ x) = x) :
     Derivation k (A ⧸ I) N :=
   .mk' (D.toLinearMap ∘ₗ σ.toLinearMap) fun x y ↦ by
     simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_mul, coeFn_coe, leibniz]
-    rw [← algebraMap_smul (A ⧸ I) (σ x), ← algebraMap_smul (A ⧸ I) (σ y),
-      Ideal.Quotient.algebraMap_eq, hσ, hσ]
+    rw [← TauCeti.quotient_mk_smul_of_isScalarTower (I := I) (σ x),
+      ← TauCeti.quotient_mk_smul_of_isScalarTower (I := I) (σ y), hσ, hσ]
 
 /-- The value at `x` of the composition of `D` with a section `σ` is `D (σ x)`. -/
 @[simp]
-theorem Derivation.compSection_apply {k A N : Type*} [CommRing k] [CommRing A] [Algebra k A]
+theorem Derivation.compSection_apply {k A N : Type*} [CommSemiring k] [CommRing A] [Algebra k A]
     {I : Ideal A} [AddCommGroup N] [Module k N] [Module A N] [Module (A ⧸ I) N]
     [IsScalarTower A (A ⧸ I) N] (D : Derivation k A N) (σ : A ⧸ I →ₐ[k] A)
     (hσ : ∀ x, Ideal.Quotient.mk I (σ x) = x) (x : A ⧸ I) : D.compSection σ hσ x = D (σ x) :=
@@ -73,7 +76,7 @@ namespace TauCeti
 
 open HausdorffReduction
 
-variable {k A : Type*} [CommRing k] [CommRing A] [Algebra k A] [TopologicalSpace A]
+variable {k A : Type*} [CommSemiring k] [CommRing A] [Algebra k A] [TopologicalSpace A]
   [IsTopologicalRing A] {I : Ideal A}
 
 namespace HausdorffConormal
@@ -90,9 +93,8 @@ def ofDerivation (D : Derivation k A N) (hD : Continuous D) : HausdorffConormal 
     { toFun x := D x
       map_add' x y := map_add D _ _
       map_smul' a x := by
-        rw [Submodule.coe_smul, smul_eq_mul, Derivation.leibniz, ← algebraMap_smul (A ⧸ I) (x : A),
-          Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem.2 x.property, zero_smul,
-          add_zero, RingHom.id_apply]
+        rw [Submodule.coe_smul, smul_eq_mul, Derivation.leibniz,
+          I.isTorsionBySet_of_isScalarTower N (a := x), add_zero, RingHom.id_apply]
       cont := hD.comp continuous_subtypeVal }
 
 /-- The functional defined by `D` sends the class of `x` to `D x`. -/
@@ -114,43 +116,28 @@ section Section
 
 variable (σ : A ⧸ I →ₐ[k] A) (hσ : ∀ x, Ideal.Quotient.mk I (σ x) = x)
 
-include hσ in
-omit [TopologicalSpace A] [IsTopologicalRing A] in
-/-- An element differs from the section of its class by an element of the ideal. -/
-theorem sub_section_mem (a : A) : a - σ (Ideal.Quotient.mk I a) ∈ I := by
-  rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, hσ, sub_self]
-
 /-- The derivation `a ↦ [a - σ (a mod I)]` of `A` with values in the Hausdorff conormal module of
 `I` defined by a section `σ` of the projection `A → A ⧸ I`. It restricts to the projection on `I`
 (`TauCeti.HausdorffConormal.sectionDerivation_coe`) and vanishes on the image of `σ`
 (`TauCeti.HausdorffConormal.sectionDerivation_section`). -/
 def sectionDerivation : Derivation k A (HausdorffConormal I) :=
-  .mk'
-    { toFun a := mk I ⟨a - σ (Ideal.Quotient.mk I a), sub_section_mem σ hσ a⟩
-      map_add' a b := by
-        rw [← map_add]
-        congr 1
-        ext
-        simp only [map_add, Submodule.coe_add]
-        ring
-      map_smul' c a := by
-        rw [RingHom.id_apply, ← algebraMap_smul A c (mk I _), ← map_smul]
-        congr 1
-        ext
-        simp [Algebra.smul_def, mul_sub] } fun a b ↦ by
-    simp only [LinearMap.coe_mk, AddHom.coe_mk]
-    rw [← map_smul, ← map_smul, ← map_add, ← sub_eq_zero, ← map_sub,
+  let δ : A →ₗ[k] I := diffToIdealOfQuotientCompEq I (.id k A) (σ.comp (Ideal.Quotient.mkₐ k I)) <|
+    AlgHom.ext fun a ↦ (hσ (Ideal.Quotient.mk I a)).symm
+  .mk' ((mk I : I →L[A] HausdorffConormal I).toLinearMap.restrictScalars k ∘ₗ δ) fun a b ↦ by
+    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, ContinuousLinearMap.coe_coe]
+    rw [← map_smul (mk I), ← map_smul (mk I), ← map_add, ← sub_eq_zero, ← map_sub,
       mk_eq_zero_iff_mem_closure_sq]
     -- the difference of the two sides is `-(a - σ a) * (b - σ b)`
     convert subset_closure (neg_mem (pow_two I ▸
-      Ideal.mul_mem_mul (sub_section_mem σ hσ a) (sub_section_mem σ hσ b))) using 1
-    simp only [map_mul, Submodule.coe_sub, Submodule.coe_add, Submodule.coe_smul, smul_eq_mul]
+      Ideal.mul_mem_mul (δ a).property (δ b).property)) using 1
+    simp only [δ, Submodule.coe_sub, Submodule.coe_add, Submodule.coe_smul, smul_eq_mul,
+      diffToIdealOfQuotientCompEq_apply, AlgHom.id_apply, map_mul]
     ring
 
 /-- The value of the derivation defined by a section. -/
 theorem sectionDerivation_apply (a : A) :
     sectionDerivation σ hσ a =
-      mk I ⟨a - σ (Ideal.Quotient.mk I a), sub_section_mem σ hσ a⟩ :=
+      mk I ⟨a - σ (Ideal.Quotient.mk I a), Ideal.Quotient.eq.1 (hσ _).symm⟩ :=
   (rfl)
 
 /-- The derivation defined by a section is the projection to the conormal module on `I`. -/
@@ -246,9 +233,14 @@ theorem inflation_injective : Function.Injective (inflation k I N) := by
   refine Subtype.ext (Derivation.ext (Ideal.Quotient.mk_surjective.forall.2 fun a ↦ ?_))
   rw [← inflation_apply, h, inflation_apply]
 
+end NormalSequence
+
 /-- **Exactness of the normal sequence in the middle**: a continuous derivation of `A` has the
 normal component zero exactly when it comes from a continuous derivation of `A ⧸ I`. -/
-theorem exact_inflation_toNormal [T1Space N] :
+theorem exact_inflation_toNormal (k : Type*) [CommRing k] [Algebra k A] (I : Ideal A) (N : Type*)
+    [AddCommGroup N] [Module k N] [Module A N] [Module (A ⧸ I) N] [IsScalarTower k A N]
+    [IsScalarTower k (A ⧸ I) N] [IsScalarTower A (A ⧸ I) N] [TopologicalSpace N] [T1Space N]
+    [ContinuousAdd N] [ContinuousConstSMul A N] [ContinuousConstSMul (A ⧸ I) N] :
     Function.Exact (inflation k I N) (toNormal k I N) := by
   refine fun D ↦ ⟨fun h ↦ ?_, ?_⟩
   · have h : ∀ a ∈ I, D.val a = 0 :=
@@ -263,8 +255,6 @@ theorem exact_inflation_toNormal [T1Space N] :
   · rintro ⟨E, rfl⟩
     refine HausdorffReduction.hom_ext fun x ↦ ?_
     simp [Ideal.Quotient.eq_zero_iff_mem.2 x.property]
-
-end NormalSequence
 
 end continuousDerivationSubmodule
 

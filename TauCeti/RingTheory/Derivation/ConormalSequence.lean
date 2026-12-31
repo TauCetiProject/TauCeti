@@ -61,7 +61,9 @@ namespace TauCeti.HausdorffConormal
 
 open HausdorffReduction
 
-variable {k A Ω : Type*} [CommRing k] [CommRing A] [Algebra k A] [TopologicalSpace A]
+section ToDifferential
+
+variable {k A Ω : Type*} [CommSemiring k] [CommRing A] [Algebra k A] [TopologicalSpace A]
   [IsTopologicalRing A] {I : Ideal A} [AddCommGroup Ω] [Module k Ω] [Module A Ω]
   [IsScalarTower k A Ω] [TopologicalSpace Ω] [IsTopologicalAddGroup Ω] [ContinuousConstSMul A Ω]
   (d : Derivation k A Ω) (hd : Continuous d)
@@ -77,6 +79,23 @@ def toDifferential : HausdorffConormal I →L[A ⧸ I] HausdorffReduction I Ω :
 @[simp]
 theorem toDifferential_mk (x : I) : toDifferential I d hd (mk I x) = mk I (d x) :=
   ofDerivation_mk _ _ x
+
+/-- A map `ρ` through which the derivation `a ↦ [a - σ (a mod I)]` factors is a retraction of the
+first map of the conormal sequence. In particular the first map is then injective. -/
+theorem retraction_toDifferential {d : Derivation k A Ω} (hd : Continuous d) {σ : A ⧸ I →ₐ[k] A}
+    (hσ : ∀ x, Ideal.Quotient.mk I (σ x) = x)
+    {ρ : HausdorffReduction I Ω →L[A ⧸ I] HausdorffConormal I}
+    (hρ : ∀ a, ρ (mk I (d a)) = sectionDerivation σ hσ a) (c : HausdorffConormal I) :
+    ρ (toDifferential I d hd c) = c := by
+  obtain ⟨x, rfl⟩ := mk_surjective I c
+  rw [toDifferential_mk, hρ, sectionDerivation_coe]
+
+end ToDifferential
+
+variable {k A Ω : Type*} [CommRing k] [CommRing A] [Algebra k A] [TopologicalSpace A]
+  [IsTopologicalRing A] {I : Ideal A} [AddCommGroup Ω] [Module k Ω] [Module A Ω]
+  [IsScalarTower k A Ω] [TopologicalSpace Ω] [IsTopologicalAddGroup Ω] [ContinuousConstSMul A Ω]
+  (d : Derivation k A Ω) (hd : Continuous d)
 
 /-- The composition of the two maps of the conormal sequence is zero. -/
 theorem apply_toDifferential {r : HausdorffReduction I Ω →ₗ[A ⧸ I] Ω[(A ⧸ I)⁄k]}
@@ -113,15 +132,6 @@ theorem apply_kaehlerSection {r : HausdorffReduction I Ω →ₗ[A ⧸ I] Ω[(A 
   simp [hr, hσ]
 
 variable {ρ : HausdorffReduction I Ω →L[A ⧸ I] HausdorffConormal I}
-  (hρ : ∀ a, ρ (mk I (d a)) = sectionDerivation σ hσ a)
-
-include hρ in
-/-- A map `ρ` through which the derivation `a ↦ [a - σ (a mod I)]` factors is a retraction of the
-first map of the conormal sequence. In particular the first map is then injective. -/
-theorem retraction_toDifferential (c : HausdorffConormal I) :
-    ρ (toDifferential I d hd c) = c := by
-  obtain ⟨x, rfl⟩ := mk_surjective I c
-  rw [toDifferential_mk, hρ, sectionDerivation_coe]
 
 /-- **The splitting of the conormal sequence.** If the exact differentials generate `Ω`
 topologically, every element `ω` of the reduction of `Ω` is the sum of the images of `ρ ω` in the
