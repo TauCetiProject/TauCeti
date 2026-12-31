@@ -27,10 +27,11 @@ the Gibbsian specification of `Φ` is uniformly quasilocal and satisfies Dobrush
 `Φ_{{i}}` enters the criterion with the factor `|B| - 1 = 0`, and `0 * ∞ = 0`, so it may be
 unbounded.
 
-The criterion for the potential `βΦ` is `|β| sup_i ∑_{B ∋ i} (|B| - 1) δ(Φ_B) < 2`, which holds at
-high temperature, that is for small `|β|`, if the supremum is finite. For a standard Borel spin
-space the criterion also gives existence, since only interactions crossing a finite window
-affect the comparison of its conditional laws at different boundaries.
+Provided `βΦ` is admissible for `ρ`, the criterion applies to `βΦ` when
+`|β| sup_i ∑_{B ∋ i} (|B| - 1) δ(Φ_B) < 2`. If the supremum is finite, this inequality holds
+for sufficiently small `|β|`. On a standard Borel spin space the criterion also gives existence
+for each admissible `βΦ`, since only interactions crossing a finite window affect the comparison
+of its conditional laws at different boundaries.
 
 ## Main results
 
@@ -38,7 +39,7 @@ affect the comparison of its conditional laws at different boundaries.
   quasilocal and satisfies Dobrushin's condition.
 * `TauCeti.Potential.gibbsSet_subsingleton_of_oscillation`: under the criterion, there is at most
   one Gibbs measure.
-* `TauCeti.Potential.gibbsSet_subsingleton_smul`: the same for the potential `βΦ`.
+* `TauCeti.Potential.gibbsSet_subsingleton_smul`: the same for `βΦ` when it is admissible for `ρ`.
 * `TauCeti.Potential.existsUnique_isGibbs_of_oscillation`: existence and uniqueness of the Gibbs
   measure under the criterion on a standard Borel spin space.
 * `TauCeti.Potential.existsUnique_isGibbs_of_highTemperature` gives the finite-spin corollary

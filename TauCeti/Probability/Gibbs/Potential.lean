@@ -602,12 +602,13 @@ theorem isQuasilocalFun_hamiltonian_of_oscENNReal {Λ : Finset I}
   · exact Finset.mem_union_left _ (hB hi)
   · exact Finset.mem_union_right _ (Finset.mem_sup.2 ⟨B, hB, hi⟩)
 
-/-- For an absolutely summable potential, if each interaction crossing the boundary of `Λ`
-has bounded energy, then the oscillations of these interactions have finite sum. -/
-theorem IsAbsSummable.tsum_crossing_oscENNReal_ne_top (hΦ : Φ.IsAbsSummable) (Λ : Finset I)
+/-- If the sup norms are summable over interactions meeting `Λ` and the energies of interactions
+crossing its boundary are bounded, then the crossing oscillations have finite sum. -/
+theorem tsum_crossing_oscENNReal_ne_top (Λ : Finset I)
+    (hs : Summable fun B : {B : Finset I | ¬Disjoint B Λ} ↦ Φ.supNorm B)
     (hb : ∀ B, ¬Disjoint B Λ → ¬B ⊆ Λ → BddAbove (range fun ω ↦ |Φ B ω|)) :
     ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ ¬B ⊆ Λ}, Φ.oscENNReal B ≠ ∞ := by
-  refine ne_top_of_le_ne_top ((hΦ.summable_supNorm Λ).mul_left 2).tsum_ofReal_ne_top ?_
+  refine ne_top_of_le_ne_top (hs.mul_left 2).tsum_ofReal_ne_top ?_
   refine le_trans ?_ (tsum_mono_subtype (fun B ↦ ENNReal.ofReal (2 * Φ.supNorm B))
     (s := {B : Finset I | ¬Disjoint B Λ ∧ ¬B ⊆ Λ})
     (t := {B : Finset I | ¬Disjoint B Λ}) (fun _ h ↦ h.1))
@@ -620,7 +621,8 @@ boundary of `Λ` suffice for quasilocality of `H_Λ`. One-site energies may be u
 theorem IsAbsSummable.isQuasilocalFun_hamiltonian (hΦ : Φ.IsAbsSummable) (Λ : Finset I)
     (hb : ∀ B, ¬Disjoint B Λ → ¬B ⊆ Λ → BddAbove (range fun ω ↦ |Φ B ω|)) :
     IsQuasilocalFun (Φ.hamiltonian Λ) :=
-  isQuasilocalFun_hamiltonian_of_oscENNReal (hΦ.tsum_crossing_oscENNReal_ne_top Λ hb)
+  isQuasilocalFun_hamiltonian_of_oscENNReal
+    (tsum_crossing_oscENNReal_ne_top Λ (hΦ.summable_supNorm Λ) hb)
 
 /-- Over a discrete spin space, the Hamiltonian of an absolutely summable potential is
 continuous if each interaction crossing the boundary of `Λ` has bounded energy. -/
