@@ -54,6 +54,8 @@ after their stronger level-preserving notion of non-ambient isotopy (Definition 
   and whose time-zero slice is the identity.
 * `TauCeti.AmbientIsotopy.toHomotopy`: an ambient isotopy as a homotopy from the identity to
   its final map.
+* `TauCeti.AmbientIsotopy.homotopicRel_id_final` gives a homotopy from the identity to the final
+  map relative to a set fixed throughout the isotopy.
 * `TauCeti.AmbientIsotopy.reparamHomeomorph`: the level-preserving self-homeomorphism
   `(y, s) ↦ (Φ (ρ s, y), s)` of `Y × T` obtained by reparametrising an ambient isotopy along a
   continuous map `ρ : T → I`.
@@ -275,6 +277,14 @@ def toHomotopy : (ContinuousMap.id Y).Homotopy Φ.final where
 @[simp]
 theorem toHomotopy_apply (p : I × Y) : Φ.toHomotopy p = Φ.toContinuousMap p :=
   (rfl)
+
+/-- The identity and the final map of an ambient isotopy are homotopic relative to any set
+that the isotopy fixes at every time. -/
+theorem homotopicRel_id_final {S : Set Y}
+    (hΦ : ∀ t : I, Set.EqOn (fun x ↦ Φ.toContinuousMap (t, x)) id S) :
+    (ContinuousMap.id Y).HomotopicRel Φ.final S :=
+  ⟨{ toHomotopy := Φ.toHomotopy
+     prop' := fun t x hx ↦ (Φ.toHomotopy_apply (t, x)).trans (hΦ t hx) }⟩
 
 /-- The constant ambient isotopy at the identity. -/
 def refl (Y : Type*) [TopologicalSpace Y] : AmbientIsotopy Y where

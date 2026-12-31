@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Topology.Homotopy.Path
 public import TauCeti.Topology.Homotopy.Isotopy.Basic
-import TauCeti.Topology.Homotopy.Homotopic.Rel
 import TauCeti.Topology.Homotopy.Homotopic.Path
-import TauCeti.Topology.Path.Map
+import TauCeti.Topology.Homotopy.Homotopic.Rel
 
 /-!
 # Relative paths under an ambient isotopy correction
@@ -17,6 +16,8 @@ import TauCeti.Topology.Path.Map
 Let `f` fix a set `S` pointwise and let an ambient isotopy `Φ` fix `S` at every time.
 If a path with endpoints in `S` is homotopic relative to its endpoints to its image under `f`,
 it is also homotopic relative to its endpoints to its image under `Φ.symm.final.comp f`.
+The relative homotopy from the identity to `Φ.symm.final` gives a relative homotopy from `f`
+to `Φ.symm.final.comp f` by precomposition.
 
 For the surface application, see D. B. A. Epstein, *Curves on 2-manifolds and isotopies*,
 Acta Math. 115 (1966), 83–107,
@@ -45,17 +46,11 @@ theorem homotopic_map_symm_final_comp (Φ : AmbientIsotopy X) {f : C(X, X)} {S :
       (Φ.eqOn_id_symm_final_comp hf (fun x hx ↦ (Φ.final_apply x).trans (hΦ 1 hx)) ha).symm
       (Φ.eqOn_id_symm_final_comp hf (fun x hx ↦ (Φ.final_apply x).trans (hΦ 1 hx)) hb).symm) := by
   have hInv : (ContinuousMap.id X).HomotopicRel Φ.symm.final S :=
-    ⟨{ toHomotopy := Φ.symm.toHomotopy
-       prop' := fun t x hx ↦ by
-         simpa only [ContinuousMap.coe_mk, ContinuousMap.id_apply, ContinuousMap.toFun_eq_coe,
-           ContinuousMap.Homotopy.coe_toContinuousMap, toHomotopy_apply] using
-           Φ.symm_apply_eq_self_iff.mpr (hΦ t hx) }⟩
-  have hEndpoints : MapsTo α.toContinuousMap ({0, 1} : Set I) S := by
-    rw [mapsTo_iff_subset_preimage, pair_subset_iff]
-    simpa only [mem_preimage, Path.coe_toContinuousMap, α.source, α.target] using And.intro ha hb
-  have hPath := Path.homotopic_iff_toContinuousMap_homotopicRel.mp hα
-  rw [Path.toContinuousMap_cast_map] at hPath
-  rw [Path.homotopic_iff_toContinuousMap_homotopicRel, Path.toContinuousMap_cast_map]
-  simpa only [ContinuousMap.id_comp, ContinuousMap.comp_assoc] using hInv.comp hPath hEndpoints
+    Φ.symm.homotopicRel_id_final fun t _ hx ↦ Φ.symm_apply_eq_self_iff.2 (hΦ t hx)
+  have hCorrection : f.HomotopicRel (Φ.symm.final.comp f) S := by
+    simpa only [ContinuousMap.id_comp] using
+      hInv.comp (ContinuousMap.HomotopicRel.refl f) (hf.mapsTo_iff.mpr (mapsTo_id S))
+  exact hα.trans ((α.homotopic_map_of_homotopicRel hCorrection ha hb).pathCast
+    (hf ha).symm (hf hb).symm)
 
 end TauCeti.AmbientIsotopy

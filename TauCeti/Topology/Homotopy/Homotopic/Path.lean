@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Homotopy.Path
 import TauCeti.Topology.Homotopy.Homotopic.Rel
+import TauCeti.Topology.Path.Basic
 import TauCeti.Topology.Path.Map
 
 /-!
@@ -42,10 +43,9 @@ theorem homotopic_map_of_homotopicRel (α : Path a b) {f g : C(X, Y)} {S : Set X
     (H : f.HomotopicRel g S) (ha : a ∈ S) (hb : b ∈ S) :
     (α.map f.continuous).Homotopic
       ((α.map g.continuous).cast (H.fst_eq_snd ha) (H.fst_eq_snd hb)) := by
-  have hMap : (α.map f.continuous).toContinuousMap = f.comp α.toContinuousMap := by
-    simpa only [cast_rfl_rfl] using α.toContinuousMap_cast_map f rfl rfl
-  rw [homotopic_iff_toContinuousMap_homotopicRel, hMap, toContinuousMap_cast_map]
-  refine (H.precomp α.toContinuousMap).mono (pair_subset_iff.2 ?_)
-  simpa only [mem_preimage, coe_toContinuousMap, α.source, α.target] using And.intro ha hb
+  simp only [homotopic_iff_toContinuousMap_homotopicRel, toContinuousMap_cast, toContinuousMap_map]
+  refine (H.precomp α.toContinuousMap).mono ?_
+  simpa only [pair_subset_iff, mem_preimage, coe_toContinuousMap, α.source, α.target] using
+    And.intro ha hb
 
 end Path

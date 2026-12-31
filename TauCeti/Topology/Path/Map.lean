@@ -13,8 +13,8 @@ public import Mathlib.Topology.Path
 Mathlib's `Path.map'` transports a path along a map that is only continuous on the range of the
 path, and records the coercion of the image path only for its continuous special case
 `Path.map` (`Path.map_coe`). This file supplies the corresponding statement for `Path.map'`,
-describes the underlying continuous map of a mapped path after casting its endpoints, and
-gives the extension of an image path to the real line (`Path.extend_map`).
+describes the underlying continuous map of a mapped path, and gives the extension of an
+image path to the real line (`Path.extend_map`).
 
 It also records that a map carries the concatenation of two composable paths onto the
 concatenation of two composable paths exactly when it carries each path onto the corresponding
@@ -33,8 +33,8 @@ of each other's (`Path.trans_apply_of_apply`, `Path.symm_apply_of_apply`,
 ## Main declarations
 
 * `Path.map'_coe` -- the image path `γ.map' h` is the composite `f ∘ γ`.
-* `Path.toContinuousMap_cast_map` -- the underlying continuous map of a mapped and cast path is
-  the corresponding composite.
+* `Path.toContinuousMap_map` -- the underlying continuous map of a mapped path is the
+  corresponding composite.
 * `Path.comp_trans_eq_trans_iff` -- `f ∘ Γ.trans Γ' = γ.trans γ'` if and only if
   `f ∘ Γ = γ` and `f ∘ Γ' = γ'`.
 * `Path.comp_symm_eq_symm_iff` -- `f ∘ Γ.symm = γ.symm` if and only if `f ∘ Γ = γ`.
@@ -57,13 +57,12 @@ theorem map'_coe (γ : Path x y) {f : X → Y} (h : ContinuousOn f (Set.range γ
     ⇑(γ.map' h) = f ∘ γ :=
   rfl
 
-/-- The underlying continuous map of `α.map f.continuous` after casting its endpoints is the
-composite of `f` with the underlying continuous map of `α`. -/
-theorem toContinuousMap_cast_map {a b : X} (α : Path a b) (f : C(X, Y))
-    {a' b' : Y} (ha : a' = f a) (hb : b' = f b) :
-    ((α.map f.continuous).cast ha hb).toContinuousMap = f.comp α.toContinuousMap := by
-  refine ContinuousMap.ext fun t ↦ ?_
-  simp only [coe_toContinuousMap, cast_coe, map_coe, ContinuousMap.comp_apply, Function.comp_apply]
+/-- The underlying continuous map of `α.map f.continuous` is the composite of `f` with the
+underlying continuous map of `α`. -/
+@[simp]
+theorem toContinuousMap_map (α : Path x y) (f : C(X, Y)) :
+    (α.map f.continuous).toContinuousMap = f.comp α.toContinuousMap :=
+  rfl
 
 /-- Extending the image of a path along a continuous map `f` to the real line is the composite of
 `f` with the extension of the path. -/
