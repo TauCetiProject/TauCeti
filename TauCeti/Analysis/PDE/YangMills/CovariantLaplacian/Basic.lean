@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.YangMills.StructureGroup.Basic
-public import TauCeti.Analysis.Sobolev.VectorD1p.CovariantLaplacian
+public import TauCeti.Analysis.Sobolev.VectorD1p.CovariantLaplacian.Basic
 public import TauCeti.Data.ENNReal.Holder
 public import TauCeti.Data.ENNReal.Inv
 public import TauCeti.Topology.Algebra.Lie.Bracket
@@ -59,11 +59,6 @@ open scoped Distributions ENNReal InnerProductSpace NNReal
 namespace TauCeti.CompactMatrixStructureGroup
 
 variable {n : Type*} [Fintype n] [DecidableEq n] (S : CompactMatrixStructureGroup n)
-
-/-- The bracket as a continuous bilinear map is skew: `⟪[X, Y], Y⟫ = 0`. -/
-private theorem inner_lieL_self (X Y : S.NormedLieAlgebra) :
-    ⟪lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra X Y, Y⟫_ℝ = 0 := by
-  rw [lieL_apply, inner_lie_self_right]
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {μ : Measure E}
@@ -181,7 +176,7 @@ theorem exists_valueTopL_ae_eq_norm_and_norm_weakFDerivTopL_le_norm_covariantDer
         ∀ᵐ x ∂μ, ‖VectorD1p.weakFDerivTopL μ ℝ 4 2 w x‖ ≤ ‖S.covariantDerivL A B x‖ := by
   rw [covariantDerivL_def]
   exact TauCeti.exists_valueTopL_ae_eq_norm_and_norm_weakFDerivTopL_le_norm_covariantDerivL
-    S.inner_lieL_self _ B
+    S.inner_lieL_self_right _ B
 
 /-- **For `A = 0` the covariant Laplacian is the Laplacian**: `Δ_0 B` is the distribution
 `φ ↦ ∫ ⟪B, Δφ⟫` on test functions. -/
@@ -203,8 +198,10 @@ private theorem inv_four_add_inv_finrank (hE : finrank ℝ E = 4) :
   rw [hE, Nat.cast_ofNat, ENNReal.inv_four_add_inv_four]
 
 variable (μ) in
-/-- The constant in the bound for the general covariant derivative is at most `C (1 + ‖A‖)`. -/
-private theorem exists_covariantSobolevConst_le :
+/-- The constant `ContinuousLinearMap.covariantSobolevConst` of the Lie bracket and a connection `A`
+is at most `C (1 + ‖A‖)`, where `C` depends only on the structure group, the space and the
+measure. -/
+theorem exists_covariantSobolevConst_le :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ A : VectorD1p μ ⊤ (E →L[ℝ] S.NormedLieAlgebra) 4 2,
       covariantSobolevConst (lieL ℝ S.NormedLieAlgebra S.NormedLieAlgebra)
         (VectorD1p.valueTopL μ (E →L[ℝ] S.NormedLieAlgebra) 4 2 A) ≤ C * (1 + ‖A‖) := by
@@ -232,7 +229,7 @@ theorem exists_norm_le_mul_norm_covariantDerivL (hE : finrank ℝ E = 4) :
       ‖B‖ ≤ C * (1 + ‖A‖) * ‖S.covariantDerivL A B‖ := by
   obtain ⟨C, hC, h⟩ := S.exists_covariantSobolevConst_le μ
   refine ⟨C, hC, fun A B ↦ ?_⟩
-  have hB := norm_le_mul_norm_covariantDerivL S.inner_lieL_self ENNReal.ofNat_ne_top
+  have hB := norm_le_mul_norm_covariantDerivL S.inner_lieL_self_right ENNReal.ofNat_ne_top
     (inv_four_add_inv_finrank hE) (VectorD1p.valueTopL μ (E →L[ℝ] S.NormedLieAlgebra) 4 2 A) B
   rw [← covariantSobolevConst_def, ← covariantDerivL_def] at hB
   exact hB.trans (mul_le_mul_of_nonneg_right (h A) (norm_nonneg _))
@@ -243,7 +240,7 @@ def covariantLaplacianEquiv (hE : finrank ℝ E = 4)
     (A : VectorD1p μ ⊤ (E →L[ℝ] S.NormedLieAlgebra) 4 2) :
     VectorD1p μ ⊤ S.NormedLieAlgebra 4 2 ≃L[ℝ]
       StrongDual ℝ (VectorD1p μ ⊤ S.NormedLieAlgebra 4 2) :=
-  TauCeti.covariantLaplacianEquiv S.inner_lieL_self ENNReal.ofNat_ne_top
+  TauCeti.covariantLaplacianEquiv S.inner_lieL_self_right ENNReal.ofNat_ne_top
     (inv_four_add_inv_finrank hE) (VectorD1p.valueTopL μ (E →L[ℝ] S.NormedLieAlgebra) 4 2 A)
 
 /-- The isomorphism `covariantLaplacianEquiv` applies the covariant Laplacian. -/
@@ -282,7 +279,7 @@ theorem exists_norm_le_mul_norm_covariantLaplacian (hE : finrank ℝ E = 4) :
       ‖B‖ ≤ (C * (1 + ‖A‖)) ^ 2 * ‖S.covariantLaplacian A B‖ := by
   obtain ⟨C, hC, h⟩ := S.exists_covariantSobolevConst_le μ
   refine ⟨C, hC, fun A B ↦ ?_⟩
-  have hB := norm_le_mul_norm_covariantLaplacian S.inner_lieL_self ENNReal.ofNat_ne_top
+  have hB := norm_le_mul_norm_covariantLaplacian S.inner_lieL_self_right ENNReal.ofNat_ne_top
     (inv_four_add_inv_finrank hE) (VectorD1p.valueTopL μ (E →L[ℝ] S.NormedLieAlgebra) 4 2 A) B
   rw [← covariantLaplacian_def] at hB
   exact hB.trans (mul_le_mul_of_nonneg_right
