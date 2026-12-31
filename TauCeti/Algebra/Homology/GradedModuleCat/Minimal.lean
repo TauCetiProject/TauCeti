@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.Homotopy
 public import TauCeti.Algebra.Category.GradedModuleCat.Reduction
 public import TauCeti.RingTheory.GradedAlgebra.PositivePart
 import TauCeti.Algebra.Homology.Homotopy
+import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.CategoryTheory.EpiMono
 
@@ -27,6 +28,11 @@ below in internal degree, `HomologicalComplex.IsGradedMinimal.isIso_hom_of_homot
 shows that the forward map of any homotopy equivalence is an isomorphism. The bounds may vary
 from term to term.
 
+A minimal chain complex that vanishes in sufficiently negative degrees vanishes below any
+threshold where it is exact in all lower degrees, provided each term below the threshold is
+bounded below in internal degree. The cochain version treats degrees above a threshold and
+requires vanishing in sufficiently large degrees.
+
 Adapted from Richard Eager's unpublished Lean formalization of Grassmannians.
 The argument generalizes the homotopy lemmas of the Tau Ceti contributors in
 `TauCeti.Algebra.Category.GradedModuleCat.MinimalResolution` and parallels the radical criterion
@@ -39,7 +45,7 @@ Proposition (5.2.5).
 
 public section
 
-open CategoryTheory TauCeti TauCeti.GradedModuleCat
+open CategoryTheory Limits TauCeti TauCeti.GradedModuleCat
 
 universe v uk uA
 
@@ -105,6 +111,15 @@ theorem sub_mem_of_homotopy (hK : K.IsGradedMinimal) (hL : L.IsGradedMinimal) {f
   exact add_mem (Submodule.map_mem_smul_top _ (h.hom (c.next i) i).hom (hK i (c.next i) x))
     (hL (c.prev i) i ((h.hom i (c.prev i)).hom x))
 
+/-- A self-map homotopic to the identity on a minimal complex is an isomorphism at each
+term bounded below in internal degree. -/
+theorem isIso_f_of_homotopy_id (hK : K.IsGradedMinimal) {i : ι} {b : ℤ}
+    (hb : ∀ p < b, (K.X i).grading.piece p = ⊥) {f : K ⟶ K}
+    (h : Homotopy f (𝟙 K)) : IsIso (f.f i) :=
+  isIso_of_sub_id_mem_positive_smul_top hb fun x ↦ by
+    simpa only [positivePart_eq_iSup, id_f, GradedModuleCat.hom_id, LinearMap.id_apply] using
+      hK.sub_mem_of_homotopy hK h i x
+
 /-- A self-map homotopic to the identity on a minimal complex is an isomorphism if each term
 is bounded below in internal degree. -/
 theorem isIso_of_homotopy_id (hK : K.IsGradedMinimal)
@@ -114,9 +129,7 @@ theorem isIso_of_homotopy_id (hK : K.IsGradedMinimal)
   -- graded form using the lower bound instead of the Jacobson radical.
   have (i : ι) : IsIso (f.f i) := by
     obtain ⟨b, hb⟩ := hb i
-    exact isIso_of_sub_id_mem_positive_smul_top hb fun x ↦ by
-      simpa only [positivePart_eq_iSup, id_f, GradedModuleCat.hom_id, LinearMap.id_apply] using
-        hK.sub_mem_of_homotopy hK h i x
+    exact hK.isIso_f_of_homotopy_id hb h
   exact Hom.isIso_of_components f
 
 /-- **Uniqueness of minimal complexes.** A homotopy equivalence between minimal complexes of graded
@@ -128,6 +141,66 @@ theorem isIso_hom_of_homotopyEquiv (hK : K.IsGradedMinimal) (hL : L.IsGradedMini
   IsIso.of_isIso_comp_of_isIso_comp (hL.isIso_of_homotopy_id hbL e.homotopyInvHomId)
     (hK.isIso_of_homotopy_id hbK e.homotopyHomInvId)
 
+/-- A term of a minimal complex that is bounded below in internal degree vanishes if the complex is
+exact there and the outgoing differential vanishes. -/
+theorem isZero_X_of_exactAt (hK : K.IsGradedMinimal) {i : ι} {b : ℤ}
+    (hb : ∀ p < b, (K.X i).grading.piece p = ⊥) (hi : K.ExactAt i)
+    (hnext : K.d i (c.next i) = 0) : IsZero (K.X i) := by
+  rw [exactAt_iff] at hi
+  have hg : (K.sc i).g = 0 := by rw [shortComplexFunctor_obj_g, hnext]
+  have hepi := ((K.sc i).exact_iff_epi hg).mp hi
+  rw [shortComplexFunctor_obj_f] at hepi
+  have : Subsingleton (K.X i) := by
+    refine InternalGrading.subsingleton_of_positive_smul_top_eq_top 𝒜 b hb
+      ((Submodule.eq_top_iff').mpr fun y ↦ ?_)
+    obtain ⟨x, rfl⟩ := (GradedModuleCat.epi_iff_surjective _).mp hepi y
+    simpa only [positivePart_eq_iSup] using isGradedMinimal_iff.mp hK _ _ x
+  exact isZero_of_subsingleton _
+
 end IsGradedMinimal
 
 end HomologicalComplex
+
+/-- A minimal chain complex vanishes below `n` if it is exact there, each term there is bounded
+below in internal degree and the complex vanishes in sufficiently negative degrees. -/
+theorem HomologicalComplex.IsGradedMinimal.isZero_X_of_forall_lt_exactAt
+    {k : Type uk} [CommRing k] {A : Type uA} [Ring A] [Algebra k A] {𝒜 : ℤ → Submodule k A}
+    {K : ChainComplex (GradedModuleCat.{v} 𝒜) ℤ} (hK : K.IsGradedMinimal)
+    {n : ℤ} (hb : ∀ i < n, ∃ b : ℤ, ∀ p < b, (K.X i).grading.piece p = ⊥)
+    {m : ℤ} (hm : ∀ i < m, IsZero (K.X i)) (hn : ∀ i < n, K.ExactAt i)
+    {i : ℤ} (hi : i < n) : IsZero (K.X i) := by
+  by_cases him : i < m
+  · exact hm i him
+  induction i, not_lt.mp him using Int.leInduction with
+  | base =>
+    obtain ⟨b, hb⟩ := hb m hi
+    exact hK.isZero_X_of_exactAt hb (hn m hi)
+      ((hm _ (by rw [ChainComplex.next]; omega)).eq_of_tgt _ _)
+  | succ i him' ih =>
+    obtain ⟨b, hb⟩ := hb (i + 1) hi
+    refine hK.isZero_X_of_exactAt hb (hn _ hi) ?_
+    exact ((show IsZero (K.X ((ComplexShape.down ℤ).next (i + 1))) by
+      rw [ChainComplex.next, add_sub_cancel_right]
+      exact ih (by omega) (by omega))).eq_of_tgt _ _
+
+/-- A minimal cochain complex vanishes above `n` if it is exact there, each term there is bounded
+below in internal degree and the complex vanishes in sufficiently large degrees. -/
+theorem HomologicalComplex.IsGradedMinimal.isZero_X_of_forall_gt_exactAt {k : Type uk} [CommRing k]
+    {A : Type uA} [Ring A] [Algebra k A] {𝒜 : ℤ → Submodule k A}
+    {K : CochainComplex (GradedModuleCat.{v} 𝒜) ℤ} (hK : K.IsGradedMinimal)
+    {n : ℤ} (hb : ∀ i > n, ∃ b : ℤ, ∀ p < b, (K.X i).grading.piece p = ⊥) {m : ℤ}
+    (hm : ∀ i > m, IsZero (K.X i)) (hn : ∀ i > n, K.ExactAt i) {i : ℤ} (hi : n < i) :
+    IsZero (K.X i) := by
+  by_cases him : m < i
+  · exact hm i him
+  induction i, not_lt.mp him using Int.leInductionDown with
+  | base =>
+    obtain ⟨b, hb⟩ := hb m hi
+    exact hK.isZero_X_of_exactAt hb (hn m hi)
+      ((hm _ (by rw [CochainComplex.next]; omega)).eq_of_tgt _ _)
+  | pred i him' ih =>
+    obtain ⟨b, hb⟩ := hb (i - 1) hi
+    refine hK.isZero_X_of_exactAt hb (hn _ hi) ?_
+    exact ((show IsZero (K.X ((ComplexShape.up ℤ).next (i - 1))) by
+      rw [CochainComplex.next, sub_add_cancel]
+      exact ih (by omega) (by omega))).eq_of_tgt _ _

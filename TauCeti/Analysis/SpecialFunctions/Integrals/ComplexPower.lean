@@ -16,8 +16,12 @@ difference of endpoint powers divided by `1 - s` when `s ≠ 1`.
 For a complex base `a ≠ 1`, the integral of `w ↦ a ^ w` in the exponent, along the segment from
 `c` to `z`, is `(a ^ z - a ^ c) / log a`.
 
+For real `x` and real-valued `g`, taking real parts transfers a limit `L` of the complex
+integrals of `t^(x-1) g(t)` over `[0, R]` as `R → ∞` to the limit `Re L` of the real integrals.
+
 ## Main results
 
+* `Complex.tendsto_integral_rpow_mul_of_cpow`: real limits from complex power integrals.
 * `TauCeti.integral_cpow_neg_of_pos`: the integral of `t ^ (-s)` between positive endpoints.
 * `Complex.integral_segment_const_cpow`: the integral of `w ↦ a ^ w` along a segment.
 -/
@@ -64,5 +68,22 @@ theorem integral_segment_const_cpow (c z : ℂ) {a : ℂ} (ha : a ≠ 1) :
     integral_exp_mul_complex (mul_ne_zero hlog hzc'), h1, ofReal_one, ofReal_zero, mul_one,
     mul_zero, exp_zero]
   field_simp
+
+open Set Filter
+open scoped Topology
+
+/-- A limit of the complex integrals `∫₀^R t^(x-1) g t dt` at a real exponent `x` gives the limit
+of the real integrals, with the real part of the limit. -/
+theorem tendsto_integral_rpow_mul_of_cpow {x : ℝ} {g : ℝ → ℝ} {L : ℂ}
+    (h : Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..R, (t : ℂ) ^ ((x : ℂ) - 1) * g t) atTop (𝓝 L)) :
+    Tendsto (fun R : ℝ ↦ ∫ t in (0 : ℝ)..R, t ^ (x - 1) * g t) atTop (𝓝 L.re) := by
+  refine ((continuous_re.tendsto L).comp h).congr' ?_
+  filter_upwards [eventually_ge_atTop 0] with R hR
+  have hc : ∫ t in (0 : ℝ)..R, (t : ℂ) ^ ((x : ℂ) - 1) * g t =
+      ∫ t in (0 : ℝ)..R, ((t ^ (x - 1) * g t : ℝ) : ℂ) := by
+    refine intervalIntegral.integral_congr fun t ht ↦ ?_
+    rw [uIcc_of_le hR] at ht
+    simp only [ofReal_mul, ofReal_cpow ht.1, ofReal_sub, ofReal_one]
+  rw [Function.comp_apply, hc, intervalIntegral.integral_ofReal, ofReal_re]
 
 end Complex

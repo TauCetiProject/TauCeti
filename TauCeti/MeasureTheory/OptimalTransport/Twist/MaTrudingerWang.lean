@@ -78,6 +78,9 @@ which changes neither condition.
 * `ContDiffAt.mtwTensor_eq_iteratedFDerivAlong` — for a `C⁴` cost and a twice differentiable
   momentum-line curve, the tensor is minus the fourth directional derivative plus its
   acceleration correction;
+* `Set.InjOn.mtwTensor_eq_of_mem_nhds` — at a point `(x, y)` where the momentum map at `x` is
+  strictly differentiable with invertible derivative, the tensor is the same for all neighbourhoods
+  `V` of `y` on which the cost is twisted at `x`;
 * `TauCeti.mtwTensor_smul_left` and `TauCeti.mtwTensor_smul_right` — the tensor is homogeneous of
   degree two in each direction;
 * `TauCeti.SatisfiesStrongMTW.mtwTensor_pos` — under the strong condition the tensor is positive
@@ -172,6 +175,29 @@ theorem _root_.ContDiffAt.mtwTensor_eq_iteratedFDerivAlong {F : Type*} [NormedAd
   rw [mtwTensor_def, hg.deriv.deriv_eq, deriv_deriv_eq_of_hasDerivAt h1 h2]
   have hZ0' : Z 0 = y := by simpa [Z] using hZ0
   simp only [hZ0', iteratedFDerivAlong_cons, iteratedFDerivAlong_nil]
+
+omit [Nonempty Y] in
+/-- **The Ma–Trudinger–Wang tensor does not depend on the target set.** Let `V` and `V'` be
+neighbourhoods of `y`, on each of which the cost is twisted at `x`, and let the cost be
+nondegenerate at `(x, y)`: the map `y' ↦ Dₓ c (x, y')` is strictly differentiable at `y`, with
+derivative an isomorphism `L`. Then the tensors at `(x, y)` with respect to `V` and to `V'` are
+equal. -/
+theorem _root_.Set.InjOn.mtwTensor_eq_of_mem_nhds {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {c : E × F → ℝ} {V V' : Set F} {y : F}
+    (htw : InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V) (hV : V ∈ 𝓝 y)
+    (htw' : InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V') (hV' : V' ∈ 𝓝 y)
+    {L : F ≃L[ℝ] StrongDual ℝ E}
+    (hL : HasStrictFDerivAt (fun y' ↦ fderiv ℝ (fun x' ↦ c (x', y')) x)
+      (L : F →L[ℝ] StrongDual ℝ E) y) (ξ : E) (η : StrongDual ℝ E) :
+    mtwTensor c V x y ξ η = mtwTensor c V' x y ξ η := by
+  set p := -fderiv ℝ (fun x' ↦ c (x', y)) x with hp
+  have hline : Tendsto (fun s : ℝ ↦ p + s • η) (𝓝 0) (𝓝 p) := by
+    simpa using (show Continuous fun s : ℝ ↦ p + s • η by fun_prop).tendsto 0
+  have heq : (fun s : ℝ ↦ deriv (deriv fun t : ℝ ↦ c (x + t • ξ, cExp c V x (p + s • η))) 0)
+      =ᶠ[𝓝 0] fun s ↦ deriv (deriv fun t : ℝ ↦ c (x + t • ξ, cExp c V' x (p + s • η))) 0 := by
+    filter_upwards [hline.eventually (htw.cExp_eventuallyEq_of_mem_nhds hV htw' hV' hL)] with s hs
+    rw [hs]
+  rw [mtwTensor_def, mtwTensor_def, ← hp, heq.deriv.deriv_eq]
 
 /-- The Ma–Trudinger–Wang tensor is homogeneous of degree two in the source direction. -/
 theorem mtwTensor_smul_left (a : ℝ) :

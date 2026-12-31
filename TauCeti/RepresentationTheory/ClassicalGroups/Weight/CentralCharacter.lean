@@ -19,7 +19,8 @@ the central information that is lost on restricting to `SL n`.
 The scalar-action formula for an occurring weight holds over any field, without a
 finite-dimensionality or rationality assumption. An infinite field is needed to recover
 the exponent uniquely from its values on units. Rationality supplies an occurring integer
-weight in the complex case. Rank zero is included: its central exponent is zero.
+weight in the complex case; more generally, over an infinite field, it is enough that some
+integer weight occurs. Rank zero is included: its central exponent is zero.
 
 ## References
 
@@ -84,19 +85,25 @@ theorem sum_eq_sum_of_weightSpace_ne_bot [Infinite K] [ρ.IsIrreducible]
   sum_eq_of_forall_apply_scalar_eq_zpow_smul hl
     (apply_scalar_eq_zpow_smul_of_weightSpace_ne_bot hm)
 
+/-- Over an infinite field, scalar matrices act on an irreducible representation with an occurring
+weight by a unique integer power of the scalar. The exponent is the coordinate sum of the weight. -/
+theorem existsUnique_forall_apply_scalar_eq_zpow_smul_of_weightSpace_ne_bot [Infinite K]
+    [ρ.IsIrreducible] {l : Fin n → ℤ} (hl : weightSpace ρ l ≠ ⊥) :
+    ∃! d : ℤ, ∀ (z : Kˣ) (v : W),
+      ρ (GeneralLinearGroup.scalar (Fin n) z) v = ((z ^ d : Kˣ) : K) • v :=
+  ⟨∑ i, l i, apply_scalar_eq_zpow_smul_of_weightSpace_ne_bot hl,
+    fun _ hd ↦ (sum_eq_of_forall_apply_scalar_eq_zpow_smul hl hd).symm⟩
+
 /-- Scalar matrices act on a rational irreducible representation of `GL n ℂ` by a unique
 integer power. The exponent is identified with the coordinate sum of every occurring torus
 weight by `sum_eq_of_forall_apply_scalar_eq_zpow_smul`. -/
 theorem IsRationalRep.existsUnique_forall_apply_scalar_eq_zpow_smul
     {W : Type*} [AddCommGroup W] [Module ℂ W]
-    {ρ : Representation ℂ (GL (Fin n) ℂ) W} [ρ.IsIrreducible] (h : IsRationalRep ρ) :
+    {ρ : Representation ℂ (GL (Fin n) ℂ) W} [hρ : ρ.IsIrreducible] (h : IsRationalRep ρ) :
     ∃! d : ℤ, ∀ (z : ℂˣ) (v : W),
-      ρ (GeneralLinearGroup.scalar (Fin n) z) v = ((z ^ d : ℂˣ) : ℂ) • v := by
-  have := (inferInstance : ρ.IsIrreducible).nontrivial
-  obtain ⟨l, hl⟩ := h.exists_weightSpace_ne_bot
-  refine ⟨∑ i, l i,
-    apply_scalar_eq_zpow_smul_of_weightSpace_ne_bot hl,
-    fun d hd ↦ ?_⟩
-  exact (sum_eq_of_forall_apply_scalar_eq_zpow_smul hl hd).symm
+      ρ (GeneralLinearGroup.scalar (Fin n) z) v = ((z ^ d : ℂˣ) : ℂ) • v :=
+  have := hρ.nontrivial
+  have ⟨_, hl⟩ := h.exists_weightSpace_ne_bot
+  existsUnique_forall_apply_scalar_eq_zpow_smul_of_weightSpace_ne_bot hl
 
 end TauCeti

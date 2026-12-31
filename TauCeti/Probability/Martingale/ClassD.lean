@@ -62,7 +62,9 @@ stopping times give the same class (`TauCeti.isClassD_iff_uniformIntegrable_fini
   two classes are stable under stopping. Stopping a process of class DL at a bounded stopping time
   gives a process of class D (`TauCeti.IsClassDL.isClassD_stoppedProcess`), so that locally the two
   classes agree
-  (`TauCeti.locally_isClassD_iff_locally_isClassDL`).
+  (`TauCeti.locally_isClassD_iff_locally_isClassDL`), also jointly with a property preserved by
+  stopping at deterministic times, without killing at `⊥`
+  (`TauCeti.locally_and_isClassD_iff_locally_and_isClassDL`).
 * `TauCeti.HasIntegrableSup.isClassDL`, `TauCeti.HasLocallyIntegrableSup.locally_isClassDL`: a
   progressive process with integrable supremum is of class DL, and a locally progressive process
   with locally integrable supremum is locally of class DL.
@@ -472,16 +474,28 @@ section Localization
 variable {ι : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   {X : ι → Ω → E} {ℱ : Filtration ι mΩ}
 
+/-- Let `p` be a property of processes which is preserved by stopping at deterministic times: if `Y`
+has it, so does `t ↦ Y (min v t)` for every time `v`. The process is not killed when `v = ⊥`, so `p`
+need not hold for the zero process. When `atTop` is countably generated, a process has locally the
+property `p` together with class D if and only if it has locally the property `p` together with
+class DL. -/
+theorem locally_and_isClassD_iff_locally_and_isClassDL [(atTop : Filter ι).IsCountablyGenerated]
+    {p : (ι → Ω → E) → Prop} (hp : ∀ Y, p Y → ∀ v : ι, p fun t ↦ Y (min v t)) :
+    Locally (fun Y ↦ p Y ∧ IsClassD Y ℱ μ) ℱ X μ ↔
+      Locally (fun Y ↦ p Y ∧ IsClassDL Y ℱ μ) ℱ X μ := by
+  refine ⟨Locally.mono fun _ h ↦ ⟨h.1, h.2.isClassDL⟩, fun hX ↦ ?_⟩
+  -- Freezing a process of class DL at a deterministic time gives a process of class D.
+  refine hX.mono_of_comp_min fun Y hY w ↦ ⟨hp Y hY.1 w, ?_⟩
+  convert hY.2.isClassD_stoppedProcess (isStoppingTime_const ℱ w) fun _ ↦ le_rfl using 1
+  ext t ω
+  rw [stoppedProcess, ← WithTop.coe_min, WithTop.untopA, WithTop.untopD_coe, min_comm]
+
 /-- When `atTop` is countably generated, being locally of class D and being locally of class DL are
 the same property. -/
 theorem locally_isClassD_iff_locally_isClassDL [(atTop : Filter ι).IsCountablyGenerated] :
     Locally (IsClassD · ℱ μ) ℱ X μ ↔ Locally (IsClassDL · ℱ μ) ℱ X μ := by
-  refine ⟨Locally.mono fun _ h ↦ h.isClassDL, fun hX ↦ ?_⟩
-  -- Freezing a process of class DL at a deterministic time gives a process of class D.
-  refine hX.mono_of_comp_min fun Y hY w ↦ ?_
-  convert hY.isClassD_stoppedProcess (isStoppingTime_const ℱ w) fun _ ↦ le_rfl using 1
-  ext t ω
-  rw [stoppedProcess, ← WithTop.coe_min, WithTop.untopA, WithTop.untopD_coe, min_comm]
+  simpa only [true_and] using
+    locally_and_isClassD_iff_locally_and_isClassDL (p := fun _ ↦ True) fun _ _ _ ↦ trivial
 
 /-- A process of class DL is locally of class D. -/
 theorem IsClassDL.locally_isClassD [(atTop : Filter ι).IsCountablyGenerated]
@@ -645,8 +659,8 @@ variable [Lattice E] [HasSolidNorm E] [IsOrderedAddMonoid E] [IsOrderedModule �
 /-- A submartingale for a σ-finite filtration, with values in a Banach lattice and almost surely
 right-continuous paths, is of class DL if, for every horizon `T`, it is bounded below up to time `T`
 by an integrable function `Z T`. For a nonnegative submartingale take `Z = 0`. The lower bounds
-cannot be omitted: the negative of a nonnegative continuous local martingale with integrable initial
-value which is not a martingale is a submartingale, and it is not of class DL. -/
+cannot be omitted: the negative of an adapted nonnegative continuous local martingale with
+integrable initial value which is not a martingale is a submartingale, and it is not of class DL. -/
 theorem _root_.MeasureTheory.Submartingale.isClassDL_of_ae_isRightContinuous
     (hM : Submartingale M ℱ μ) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) {Z : ι → Ω → E}
     (hZ : ∀ T, Integrable (Z T) μ) (hZM : ∀ T, ∀ t ≤ T, Z T ≤ᵐ[μ] M t) : IsClassDL M ℱ μ :=

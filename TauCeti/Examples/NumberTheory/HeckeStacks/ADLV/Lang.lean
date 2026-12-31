@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ZMod.Basic
-public import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
+public import TauCeti.NumberTheory.HeckeStacks.ADLV.DisconnectedLevel
 import Mathlib.GroupTheory.Index
 import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.NumberTheory.HeckeStacks.ADLV.GeneralLinear
@@ -21,7 +21,8 @@ consider the endomorphism `σ (x, y) = (φ y, φ x)` and the `σ`-stable subgrou
 `ε x = ε y`. Every element of `T × T` fixed by `σ` lies in `I`, so the coset space
 `(T × T)^σ ⧸ I^σ` is one point. But the point locus for `b = w = 1` is all of `(T × T) ⧸ I`, which
 has two points, and the `σ`-centralizer of `1`, the group `(T × T)^σ`, does not permute them
-transitively.
+transitively. The two points correspond to the two classes of `H¹(σ, I)` that become trivial in
+`H¹(σ, T × T)`, and the level of each class is the whole group `(T × T)^σ`.
 
 For `p` odd this describes the restriction of scalars from `ℚ_{p²}` to `ℚ_p` of the norm-one torus
 of a ramified quadratic extension of `ℚ_{p²}`. There `T` is the group of points of the norm-one
@@ -74,6 +75,22 @@ theorem mapsTo_swapEnd (hε : ε.comp φ = ε) :
   rw [SetLike.mem_coe, mem_ker, diffHom_swapEnd hε]
   exact hg
 
+/-- If `ε ∘ φ = ε`, the restriction of `(x, y) ↦ (φ y, φ x)` to the pairs with `ε x = ε y`. -/
+noncomputable def levelEnd (hε : ε.comp φ = ε) : diagLevel ε →* diagLevel ε :=
+  -- `MonoidHom.restrict` is stated for submonoids. The elements and the multiplication of a
+  -- subgroup are by definition those of its underlying submonoid, so its value has the stated type.
+  MonoidHom.restrict (M' := (diagLevel ε).toSubmonoid) (N' := (diagLevel ε).toSubmonoid)
+    (mapsTo_swapEnd hε)
+
+@[simp]
+theorem coe_levelEnd_apply (hε : ε.comp φ = ε) (g : diagLevel ε) :
+    (levelEnd hε g : T × T) = swapEnd φ g :=
+  (rfl)
+
+theorem subtype_comp_levelEnd (hε : ε.comp φ = ε) :
+    (diagLevel ε).subtype.comp (levelEnd hε) = (swapEnd φ).comp (diagLevel ε).subtype :=
+  MonoidHom.ext (coe_levelEnd_apply hε)
+
 /-- Every fixed element lies in the level. -/
 theorem fixedSubgroup_swapEnd_le (hε : ε.comp φ = ε) :
     fixedSubgroup (swapEnd φ) ≤ diagLevel ε := by
@@ -101,27 +118,46 @@ theorem natCard_locus (hε : ε.comp φ = ε) (hs : Function.Surjective ε) :
     range_eq_top.mpr hd]
   simp
 
+/-- The `σ`-centralizer of `1` fixes every point of the locus: it lies in the normal
+subgroup `I`. -/
+theorem smul_eq_self (hε : ε.comp φ = ε) (j : @stabilizer _ _ _ (swapEnd φ).twistedConjAction 1)
+    (q : affineDeligneLusztigSubMulAction (swapEnd φ) (diagLevel ε) 1 1) : j • q = q := by
+  obtain ⟨j, hj⟩ := j
+  refine Subtype.ext ?_
+  rw [mem_stabilizer_twistedConjAction_iff, mul_one, mul_inv_eq_one] at hj
+  have hjI : j ∈ diagLevel ε := fixedSubgroup_swapEnd_le hε (mem_fixedSubgroup.mpr hj.symm)
+  rw [SubMulAction.val_smul, Subgroup.mk_smul, smul_quotient_eq_self_of_mem hjI]
+
+/-- If `ε` is surjective, exactly two classes of `H¹(σ, I)` become trivial in `H¹(σ, T × T)`, one
+for each point of the locus. -/
+theorem natCard_levelClass (hε : ε.comp φ = ε) (hs : Function.Surjective ε) :
+    Nat.card (LevelClass (subtype_comp_levelEnd hε) 1) = 2 := by
+  have hbij : Function.Bijective (Quotient.mk'' :
+      affineDeligneLusztigSubMulAction (swapEnd φ) (diagLevel ε) 1 1 →
+        orbitRel.Quotient (@stabilizer _ _ _ (swapEnd φ).twistedConjAction 1) _) := by
+    refine ⟨fun p q h ↦ ?_, Quotient.mk''_surjective⟩
+    obtain ⟨j, hj⟩ := orbitRel_apply.1 (Quotient.exact h)
+    exact hj.symm.trans (smul_eq_self hε j q)
+  rw [← Nat.card_congr ((Equiv.ofBijective _ hbij).trans (orbitEquivLevelClass _ 1)),
+    ← natCard_locus hε hs, ← coe_affineDeligneLusztigSubMulAction, SetLike.coe_sort_coe]
+
 /-- The `σ`-centralizer of `1` does not act transitively on the locus. -/
 theorem not_isPretransitive (hε : ε.comp φ = ε) (hs : Function.Surjective ε) :
     ¬ IsPretransitive (@stabilizer _ _ _ (swapEnd φ).twistedConjAction 1)
       (affineDeligneLusztigSubMulAction (swapEnd φ) (diagLevel ε) 1 1) := by
+  rw [isPretransitive_iff_subsingleton_levelClass (subtype_comp_levelEnd hε)]
   intro h
-  -- the centralizer lies in the normal subgroup `I`, so it fixes every coset of `I`
-  have hfix (j : @stabilizer _ _ _ (swapEnd φ).twistedConjAction 1)
-      (q : affineDeligneLusztigSubMulAction (swapEnd φ) (diagLevel ε) 1 1) : j • q = q := by
-    obtain ⟨j, hj⟩ := j
-    refine Subtype.ext ?_
-    rw [mem_stabilizer_twistedConjAction_iff, mul_one, mul_inv_eq_one] at hj
-    have hjI : j ∈ diagLevel ε := fixedSubgroup_swapEnd_le hε (mem_fixedSubgroup.mpr hj.symm)
-    rw [SubMulAction.val_smul, Subgroup.mk_smul, smul_quotient_eq_self_of_mem hjI]
-  have hsub : Subsingleton (affineDeligneLusztigPoints (swapEnd φ) (diagLevel ε) 1 1) := by
-    rw [← coe_affineDeligneLusztigSubMulAction]
-    exact ⟨fun q q' ↦ by
-      obtain ⟨j, hj⟩ := h.exists_smul_eq q q'
-      exact (hfix j q).symm.trans hj⟩
-  have h2 := natCard_locus hε hs
-  have := Nat.finite_of_card_ne_zero (h2.trans_ne two_ne_zero)
-  exact absurd (h2.ge.trans (Finite.card_le_one_iff_subsingleton.mpr hsub)) (by decide)
+  have h2 := natCard_levelClass hε hs
+  rw [Nat.card_eq_one_iff_unique.2 ⟨h, Nat.card_pos_iff.1 (h2 ▸ two_pos) |>.1⟩] at h2
+  exact absurd h2 (by decide)
+
+/-- For every class the level is the whole `σ`-centralizer of `1`, so each class contributes one
+point to the locus. If `ε` is surjective, there are two classes (`natCard_levelClass`), and the
+coset space of the level of the trivial class is only one of the two points. -/
+theorem level_eq_top (hε : ε.comp φ = ε)
+    (r : LevelRepresentatives (subtype_comp_levelEnd hε) 1)
+    (β : LevelClass (subtype_comp_levelEnd hε) 1) : r.level β = ⊤ :=
+  eq_top_iff.2 fun j _ ↦ smul_eq_self hε j (r.point β)
 
 /-- The hypotheses are satisfied by `T = C₂` with the identity maps. -/
 example : Nat.card (affineDeligneLusztigPoints

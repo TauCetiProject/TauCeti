@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
+public import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.BaseChange
 public import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.Ring
-public import TauCeti.AlgebraicTopology.Cohomology.BaseChange
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.Character
 public import TauCeti.Topology.VectorBundle.Thom.IntegralCoefficients
-import TauCeti.AlgebraicTopology.Cohomology.BaseChange.Bockstein
+import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # The first Chern class of the Hopf line generates `H²(CPⁿ; ℤ)`
@@ -23,7 +24,10 @@ in unit coefficients through `TopCat.uliftIntegralCohomologyEquiv`, it generates
 (`TauCeti.ComplexProjectiveSpace.span_uliftIntegralCohomologyEquiv_hopfLineFirstChernClass_eq_top`).
 So `c` and `-c`, the hyperplane class, are both admissible generators for the truncated polynomial
 presentation `H*(CPⁿ; ℤ) ≅ ℤ[X] / (Xⁿ⁺¹)` of
-`TauCeti.ComplexProjectiveSpace.evenSingularCohomologyAlgEquiv`.
+`TauCeti.ComplexProjectiveSpace.evenSingularCohomologyAlgEquiv`. Its image under the change of
+coefficients along `ℤ → k` (`TauCeti.ComplexProjectiveSpace.hopfLineClass`) generates `H²(CPⁿ; k)`
+for every commutative ring `k`
+(`TauCeti.ComplexProjectiveSpace.span_hopfLineClass_eq_top`).
 
 The Gysin argument of `TauCeti.ComplexProjectiveSpace.span_eulerClass_eq_top` shows that the Euler
 class of every Thom class of the Hopf line with coefficients in a commutative ring `K` generates
@@ -36,6 +40,12 @@ the way, of chain coefficients, of cochain values and of the presentation of the
 structure of `ModuleCat ℤ`, is an isomorphism, so generators go to generators
 (`TauCeti.ComplexProjectiveSpace.span_uliftIntegralCohomologyEquiv_eulerClass_eq_top`).
 
+A continuous character `χ` of the circle gives the line `S²ⁿ⁺¹ ×_χ ℂ` over `CPⁿ`, associated with
+the Hopf bundle. Every such character is a power `z ↦ zᵏ`
+(`ContinuousMonoidHom.existsUnique_circle_eq_zpow`), and the first Chern class of its line is `k c`.
+For `1 ≤ n` the class `c` has infinite order, so the first Chern class of the line determines the
+character (`TauCeti.ComplexProjectiveSpace.characterFirstChernClass_hopf_injective`).
+
 ## Main results
 
 * `TauCeti.ComplexProjectiveSpace.span_uliftIntegralCohomologyEquiv_eulerClass_eq_top`: the Euler
@@ -46,9 +56,10 @@ structure of `ModuleCat ℤ`, is an isomorphism, so generators go to generators
   `TauCeti.ComplexProjectiveSpace.zsmul_hopfLineFirstChernClass_injective`: every class of
   `H²(CPⁿ; ℤ)` is a multiple of the first Chern class of the Hopf line, which has infinite order
   for `1 ≤ n`.
-* `span_singularCohomologyRingCoefficientMap_hopfLineFirstChernClass_eq_top`, in the namespace
-  `TauCeti.ComplexProjectiveSpace`: over a field `k` of characteristic zero, the class generates
-  `H²(CPⁿ; k)`.
+* `TauCeti.ComplexProjectiveSpace.span_hopfLineClass_eq_top`: with coefficients in any commutative
+  ring `k`, the first Chern class of the Hopf line generates `H²(CPⁿ; k)`.
+* `TauCeti.ComplexProjectiveSpace.characterFirstChernClass_hopf_injective`: a character of the
+  circle is determined by the first Chern class of its line over `CPⁿ`, for `1 ≤ n`.
 
 ## References
 
@@ -149,26 +160,50 @@ theorem zsmul_hopfLineFirstChernClass_injective (hn : 1 ≤ n) :
   simp only [map_zsmul] at h
   exact mul_right_cancel₀ h0 h
 
-/-- **The first Chern class of the Hopf line generates `H²(CPⁿ; k)`** over every field `k` of
-characteristic zero, such as `ℚ`: the change of coefficients from `ℤ` to `k` is injective on
-`H²(CPⁿ; ℤ)`, since `H¹(CPⁿ; k/ℤ) = 0`. -/
-theorem span_singularCohomologyRingCoefficientMap_hopfLineFirstChernClass_eq_top (k : Type)
-    [Field k] [CharZero k] :
-    Submodule.span k {((TopCat.of (ComplexProjectiveSpace n)).singularCohomologyRingCoefficientMap
+/-- The first Chern class of the Hopf line with coefficients in a commutative ring `k`: the image
+in `H²(CPⁿ; k)` of the integral class `TauCeti.ComplexProjectiveSpace.hopfLineFirstChernClass`
+under the change of coefficients along `ℤ → k`. -/
+def hopfLineClass (k : Type) [CommRing k] (n : ℕ) :
+    (TopCat.of (ComplexProjectiveSpace n)).singularCohomology (𝟙_ (ModuleCat.{0} k)) k
+      (𝟙_ (ModuleCat.{0} k)) (2 * 1) :=
+  (TopCat.of (ComplexProjectiveSpace n)).singularCohomologyRingCoefficientMap
+    (Int.castRingHom k) 2 ((TopCat.of (ComplexProjectiveSpace n)).uliftIntegralCohomologyEquiv 2
+      (hopfLineFirstChernClass n))
+
+/-- `TauCeti.ComplexProjectiveSpace.hopfLineClass` is the change of coefficients of the integral
+first Chern class of the Hopf line. -/
+theorem hopfLineClass_def (k : Type) [CommRing k] (n : ℕ) : hopfLineClass k n =
+    (TopCat.of (ComplexProjectiveSpace n)).singularCohomologyRingCoefficientMap
       (Int.castRingHom k) 2 ((TopCat.of (ComplexProjectiveSpace n)).uliftIntegralCohomologyEquiv 2
-        (hopfLineFirstChernClass n)))} = ⊤ := by
+        (hopfLineFirstChernClass n)) :=
+  (rfl)
+
+/-- **The first Chern class of the Hopf line generates `H²(CPⁿ; k)`**, for every commutative ring
+`k`. For `n = 0` the module `H²(CP⁰; k)` is zero. -/
+theorem span_hopfLineClass_eq_top (k : Type) [CommRing k] :
+    Submodule.span k {hopfLineClass k n} = ⊤ := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · -- `H²(CP⁰; k) = 0`.
-    have := ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_of_lt (n := 0)
-      (R := 𝟙_ (ModuleCat.{0} k)) (k := k) (M := 𝟙_ (ModuleCat.{0} k)) (m := 2) (by norm_num))
+  · have := ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_of_lt (n := 0)
+      (𝟙_ (ModuleCat.{0} k)) (𝟙_ (ModuleCat.{0} k)) (m := 2 * 1) (by omega))
     exact Subsingleton.elim _ _
-  · let e := singularCohomologyEquivSelf k (𝟙_ (ModuleCat.{0} k)) (n := n) (i := 1) hn
-    refine (e.span_singleton_eq_top_iff_isUnit).2 (isUnit_iff_ne_zero.2 ?_)
-    refine (map_ne_zero_iff _ e.injective).2 ?_
-    refine (map_ne_zero_iff _ (TopCat.singularCohomologyRingCoefficientMap_injective_of_isZero _ _
-      (RingHom.injective_int _) (n := 1) rfl (isZero_singularCohomology_of_odd _ _ odd_one))).2 ?_
-    refine (map_ne_zero_iff _ (LinearEquiv.injective _)).2 fun h ↦ ?_
-    exact one_ne_zero (zsmul_hopfLineFirstChernClass_injective hn (a₁ := 1) (a₂ := 0) (by simp [h]))
+  · exact span_singularCohomologyRingCoefficientMap_eq_top (Int.castRingHom k) hn
+      span_uliftIntegralCohomologyEquiv_hopfLineFirstChernClass_eq_top
+
+/-- **Distinct characters of the circle have distinct classes on the Hopf bundle.** For `1 ≤ n`, a
+continuous character `χ` of the circle is determined by the first Chern class of the line
+`S²ⁿ⁺¹ ×_χ ℂ` over `CPⁿ`. -/
+theorem characterFirstChernClass_hopf_injective (hn : 1 ≤ n) :
+    Function.Injective (PrincipalBundle.characterFirstChernClass (MapFiber (mk n)) :
+      (Circle →ₜ* Circle) → _) := by
+  have hpow (χ : Circle →ₜ* Circle) : ∃ k : ℤ, χ = ContinuousMonoidHom.id Circle ^ k := by
+    obtain ⟨k, hk, -⟩ := χ.existsUnique_circle_eq_zpow
+    exact ⟨k, ContinuousMonoidHom.ext fun z ↦ by simp [hk]⟩
+  intro χ ψ h
+  obtain ⟨a, rfl⟩ := hpow χ
+  obtain ⟨b, rfl⟩ := hpow ψ
+  rw [PrincipalBundle.characterFirstChernClass_zpow, PrincipalBundle.characterFirstChernClass_zpow,
+    characterFirstChernClass_hopf_id] at h
+  rw [zsmul_hopfLineFirstChernClass_injective hn h]
 
 end ComplexProjectiveSpace
 

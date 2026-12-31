@@ -55,8 +55,9 @@ All bounds come from the mean value inequality with a polynomial majorant in
 ## References
 
 * E. Süli, *Numerical Solution of Ordinary Differential Equations*, lecture notes, University of
-  Oxford (2022), (19) and Section 2.4, for the truncation errors of the Euler, trapezoidal and
-  midpoint methods.
+  Oxford (2022), (19) for the truncation error of the explicit Euler method, Section 2.2 for the
+  error of the `θ`-method, which is the trapezoidal method for `θ = 1/2`, and Section 2.4 for the
+  truncation error of the modified Euler method, the explicit midpoint method.
 -/
 
 public section
