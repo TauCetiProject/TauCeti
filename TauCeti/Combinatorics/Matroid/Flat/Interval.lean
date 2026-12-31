@@ -46,13 +46,15 @@ flats of `M` contained in `R` (`Matroid.IsFlat.isFlat_restrict_iff`).
 * `Matroid.Flat.iicOrderIso`, `Matroid.Flat.iciOrderIso`: the order isomorphisms from the flats
   below `G` to the flats of `M ↾ G`, and from the flats above `F` to the flats of `M ／ F`.
 * `Matroid.Flat.iciOrderIso_mk_top`, `Matroid.Flat.coe_iciOrderIso_symm_top`: these
-  isomorphisms match the top flats.
+  isomorphisms match the top flats; `Matroid.Flat.iicOrderIso_mk_self` and
+  `Matroid.Flat.iciOrderIso_mk_self` send `G` and `F` to the top and bottom flats.
 * `Matroid.Flat.eRk_iciOrderIso_add_eRk`: the second of these shifts ranks by the rank of `F`.
 * `Matroid.Flat.eRank_contract_eq_zero_iff`: a contraction by a flat has rank zero only when the
   flat is the whole ground set.
   `Matroid.Flat.toNat_eRank_contract_eq_zero_iff` is the form with natural-number ranks for a
   matroid of finite rank.
-* `Matroid.Flat.instFiniteContract`: contracting a flat keeps the lattice of flats finite.
+* `Matroid.Flat.instFiniteFlatRestrict`, `Matroid.Flat.instFiniteContract`: restricting to a flat
+  and contracting a flat keep the lattice of flats finite.
 * `Matroid.Flat.eRk_iccOrderIso_add_eRk`: it shifts ranks by the rank of `F`, additively.
 * `Matroid.Flat.grade_iccOrderIso`: for a matroid of finite rank, it shifts the grading down by
   the rank of `F`.
@@ -124,6 +126,19 @@ def iicOrderIso (G : M.Flat) : Iic G ≃o (M ↾ (G : Set α)).Flat where
 @[simp] lemma coe_iicOrderIso_symm (G : M.Flat) (X : (M ↾ (G : Set α)).Flat) :
     (((iicOrderIso G).symm X : M.Flat) : Set α) = X := (rfl)
 
+@[simp] lemma mem_iicOrderIso_symm (G : M.Flat) {X : (M ↾ (G : Set α)).Flat} {e : α} :
+    e ∈ ((iicOrderIso G).symm X : M.Flat) ↔ e ∈ X :=
+  Iff.rfl
+
+/-- The flat `G`, viewed as a flat below itself, corresponds to the top flat of `M ↾ G`. -/
+lemma iicOrderIso_mk_self (G : M.Flat) : iicOrderIso G ⟨G, mem_Iic.2 le_rfl⟩ = ⊤ :=
+  (iicOrderIso G).map_top
+
+/-- The restriction of a matroid with finitely many flats to a flat has finitely many flats, as
+these are the flats of the matroid contained in it. -/
+instance instFiniteFlatRestrict [Finite M.Flat] (G : M.Flat) : Finite (M ↾ (G : Set α)).Flat :=
+  .of_equiv _ (iicOrderIso G).toEquiv
+
 /-- The flats of `M` containing a flat `F` are identified with the flats of the contraction
 `M ／ F`, by `H ↦ H \ F`, with inverse `X ↦ X ∪ F`. -/
 def iciOrderIso (F : M.Flat) : Ici F ≃o (M ／ (F : Set α)).Flat where
@@ -177,6 +192,10 @@ lemma toNat_eRank_contract_eq_zero_iff [M.RankFinite] (F : M.Flat) :
 `M ／ F`. -/
 lemma iciOrderIso_mk_top : iciOrderIso F ⟨⊤, mem_Ici.2 le_top⟩ = ⊤ := by
   simp
+
+/-- The flat `F`, viewed as a flat above itself, corresponds to the flat of loops of `M ／ F`. -/
+lemma iciOrderIso_mk_self : iciOrderIso F ⟨F, mem_Ici.2 le_rfl⟩ = ⊥ :=
+  (iciOrderIso F).map_bot
 
 /-- The top flat of `M ／ F` corresponds to the top flat of `M`. -/
 lemma coe_iciOrderIso_symm_top : ((iciOrderIso F).symm ⊤ : M.Flat) = ⊤ := by
