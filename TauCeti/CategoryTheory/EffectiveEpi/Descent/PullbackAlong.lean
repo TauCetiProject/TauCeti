@@ -27,8 +27,9 @@ unique isomorphism between the descended objects of the base-changed datum
 descent of a morphism of canonical descent data is the descent of its base change
 (`TauCeti.DescentDatum.Hom.pullback_map_descend`).
 
-Together with the base change of descended objects, this is the base-change coherence of effective
-descent of objects and morphisms. For schemes and an fpqc morphism `p`, every base change of `p` is
+Together with the base change of descended objects, this shows that effective descent of objects
+and morphisms is compatible with base change along any `q` for which the base-changed projections
+are effective epimorphisms. For schemes and an fpqc morphism `p`, every base change of `p` is
 an effective epimorphism, so instance search discharges the hypotheses below; a morphism of schemes
 constructed by descent along `p`, such as a morphism between polarised schemes descended with their
 polarisations, base changes along any `T ⟶ S` to the morphism descended from the base-changed data.
@@ -65,10 +66,12 @@ variable {V W : Over S'} {D : DescentDatum p V} {E : DescentDatum p W}
 
 /-- **Base change of a descended morphism.** Let `f` and `g` exhibit `X` and `Y` over `S` as
 descended objects of the descent data `D` and `E`, and let `h : D ⟶ E` be a morphism of descent
-data, with descended morphism `h.descendMap f g : X ⟶ Y`. For every `q : T ⟶ S`, the base change
-`X ×_S T ⟶ Y ×_S T` of the descended morphism is the morphism descended from the base change
-`h.pullbackAlong q`, the base-changed data being effective with descended objects `X ×_S T` and
-`Y ×_S T` through `f.baseChangePullbackAlong q` and `g.baseChangePullbackAlong q`. -/
+data, with descended morphism `h.descendMap f g : X ⟶ Y`. For `q : T ⟶ S` such that the
+base-changed projection `(X ×_S T) ×_T (T ×_S S') ⟶ X ×_S T` is an effective epimorphism
+(automatic for schemes and fpqc `p`), the base change `X ×_S T ⟶ Y ×_S T` of the descended
+morphism is the morphism descended from the base change `h.pullbackAlong q`, the base-changed data
+being effective with descended objects `X ×_S T` and `Y ×_S T` through
+`f.baseChangePullbackAlong q` and `g.baseChangePullbackAlong q`. -/
 @[simp]
 theorem Hom.descendMap_pullbackAlong [EffectiveEpi (pullback.fst X.hom p)]
     [EffectiveEpi (pullback.fst ((Over.pullback q).obj X).hom (pullback.fst q p))] :
@@ -86,10 +89,12 @@ variable {W : Over S'} {D : DescentDatum p W}
   (f : Hom (baseChange p X) D) (g : Hom (baseChange p Y) D) [IsIso f.hom] [IsIso g.hom]
 
 /-- **Base change of the uniqueness isomorphism of effective descent.** If `f` and `g` exhibit `X`
-and `Y` over `S` as descended objects of the same descent datum `D`, then for every `q : T ⟶ S` the
-base change `X ×_S T ≅ Y ×_S T` of the isomorphism `f.descendIso g : X ≅ Y` is the isomorphism
-between the descended objects of `D.pullbackAlong q` given by `f.baseChangePullbackAlong q` and
-`g.baseChangePullbackAlong q`. -/
+and `Y` over `S` as descended objects of the same descent datum `D`, then for `q : T ⟶ S` such
+that the base-changed projections `(X ×_S T) ×_T (T ×_S S') ⟶ X ×_S T` and
+`(Y ×_S T) ×_T (T ×_S S') ⟶ Y ×_S T` are effective epimorphisms (automatic for schemes and fpqc
+`p`), the base change `X ×_S T ≅ Y ×_S T` of the isomorphism `f.descendIso g : X ≅ Y` is the
+isomorphism between the descended objects of `D.pullbackAlong q` given by
+`f.baseChangePullbackAlong q` and `g.baseChangePullbackAlong q`. -/
 @[simp]
 theorem Hom.descendIso_baseChangePullbackAlong [EffectiveEpi (pullback.fst X.hom p)]
     [EffectiveEpi (pullback.fst Y.hom p)]
@@ -105,16 +110,18 @@ end Iso
 
 /-- **Base change of the descent of a morphism of canonical descent data.** If the base change
 `X ×_S S' ⟶ X` of `p` is an effective epimorphism, a morphism `φ` of canonical descent data
-`X ×_S S' ⟶ Y ×_S S'` descends to `φ.descend : X ⟶ Y`. For every `q : T ⟶ S`, its base change
-`X ×_S T ⟶ Y ×_S T` is the descent of the morphism of canonical descent data relative to `p_T`
-obtained from `φ.pullbackAlong q` through the comparisons `baseChangePullbackAlongHom` of the
-base changes of canonical descent data with canonical descent data. -/
+`X ×_S S' ⟶ Y ×_S S'` descends to `φ.descend : X ⟶ Y`. For `q : T ⟶ S` such that the
+base-changed projection `(X ×_S T) ×_T (T ×_S S') ⟶ X ×_S T` is an effective epimorphism
+(automatic for schemes and fpqc `p`), its base change `X ×_S T ⟶ Y ×_S T` is the descent of the
+morphism of canonical descent data relative to `p_T` obtained by composing
+`φ.baseChangePullbackAlong q` with the comparison `baseChangePullbackAlongHom q Y` of the base
+change of canonical descent data with canonical descent data. -/
 theorem Hom.pullback_map_descend [EffectiveEpi (pullback.fst X.hom p)]
     [EffectiveEpi (pullback.fst ((Over.pullback q).obj X).hom (pullback.fst q p))]
     (φ : Hom (baseChange p X) (baseChange p Y)) :
     (Over.pullback q).map φ.descend =
-      ((baseChangePullbackAlongHom q Y).comp
-        ((φ.pullbackAlong q).comp (baseChangePullbackAlongHom q X).inv)).descend := by
+      ((baseChangePullbackAlongHom q Y).comp (φ.baseChangePullbackAlong q)).descend := by
+  rw [← Hom.pullbackAlong_comp_baseChangePullbackAlongHom_inv]
   have hφ := baseChangePullbackAlongHom_naturality (p := p) q φ.descend
   rw [baseChangeHom_descend] at hφ
   conv_lhs => rw [← Hom.descend_baseChangeHom (pullback.fst q p) ((Over.pullback q).map φ.descend)]
