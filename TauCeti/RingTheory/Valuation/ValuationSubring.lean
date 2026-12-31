@@ -174,6 +174,8 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
 * `ValuationSubring.relIndex_leAddSubgroup_mul`: for `x`, `y` in `A` with `y ≠ 0`, the relative
   index of `{z | v z ≤ v (x y)}` in `A` is the product of those of `{z | v z ≤ v x}` and
   `{z | v z ≤ v y}`.
+* `ValuationSubring.relIndex_leAddSubgroup_pow`: the index for a nonzero uniformizer power
+  is the corresponding power of the residue field cardinality.
 * `ValuationSubring.residue_pow_eq_self_iff`: the residue of `x ∈ A` satisfies `x ^ q = x`
   exactly when `|x ^ q - x| < 1`.
 * `ValuationSubring.forall_pow_eq_self_residueField_iff`: the identity `x ^ q = x` holds on the
@@ -1109,6 +1111,24 @@ theorem relIndex_leAddSubgroup_mul {K : Type*} [Field K] (A : ValuationSubring K
   congr 1
   rw [← AddSubgroup.relIndex_map_map_of_injective (A.valuation.leAddSubgroup (A.valuation x))
     (A.valuation.leAddSubgroup 1) hf, hmap, hmap, one_mul]
+
+/-- The additive index of the subgroup of elements of valuation at most that of `ϖ ^ n`
+is the `n`th power of the residue field cardinality for a nonzero uniformizer `ϖ`. -/
+theorem relIndex_leAddSubgroup_pow {K : Type*} [Field K] (A : ValuationSubring K)
+    {ϖ : K} (hϖ_lt : A.valuation ϖ < 1)
+    (hϖ_max : ∀ x : K, A.valuation x < 1 → A.valuation x ≤ A.valuation ϖ)
+    (hϖ_ne : ϖ ≠ 0) (n : ℕ) :
+    (A.valuation.leAddSubgroup (A.valuation (ϖ ^ n))).relIndex A.toSubring.toAddSubgroup =
+      Nat.card (IsLocalRing.ResidueField A) ^ n := by
+  have hpos : 0 < A.valuation ϖ := by simp [pos_iff_ne_zero, hϖ_ne]
+  induction n with
+  | zero => rw [pow_zero, map_one, relIndex_leAddSubgroup_one, pow_zero]
+  | succ n ih =>
+    have hn : A.valuation (ϖ ^ n) ≤ 1 := by
+      rw [map_pow]
+      exact pow_le_one₀ hpos.le hϖ_lt.le
+    rw [pow_succ, A.relIndex_leAddSubgroup_mul hn hϖ_lt.le hϖ_ne, ih,
+      A.relIndex_leAddSubgroup_eq_card_residueField hϖ_lt hϖ_max, pow_succ]
 
 /-- The residue of `x ∈ A` satisfies `x ^ q = x` exactly when `|x ^ q - x| < 1`. -/
 theorem residue_pow_eq_self_iff {K : Type*} [Field K] (A : ValuationSubring K) (x : A) (q : ℕ) :
