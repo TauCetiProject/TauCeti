@@ -42,6 +42,7 @@ the summand can be nonzero.
 * `TauCeti.sum_range_conj_cmvMatrix_mul_cmvMatrix`: the columns of the CMV matrix are orthonormal.
 * `TauCeti.sum_range_cmvMatrix_mul_conj_cmvMatrix`: the rows of the CMV matrix are orthonormal.
 * `TauCeti.cmvMatrix_eq_zero_of_add_two_lt_or_add_two_lt`: the CMV matrix is five-diagonal.
+* `TauCeti.cmvMatrix_unitary`: the three statements above, bundled.
 
 ## References
 
@@ -357,9 +358,10 @@ theorem cmvMatrix_apply (α : ℕ → ℂ) (i k : ℕ) :
   · simp only [mem_insert, mem_singleton, not_or] at hl
     rw [cmvL_of_div_ne (by omega), zero_mul]
 
-/-! The nonzero entries of the CMV matrix, in the form of Simon's (5.8): rows `2m` and `2m + 1` at
-columns `2m + 1` and `2m + 2`, rows `2m + 2` and `2m + 3` at columns `2m + 1` and `2m + 2`, and the
-entries of column `0`. -/
+/-! The entries of the CMV matrix inside its band, in the form of Simon's (5.8): rows `2m` and
+`2m + 1` at columns `2m + 1` and `2m + 2`, rows `2m + 2` and `2m + 3` at columns `2m + 1` and
+`2m + 2`, the entries of column `0`, and the two vanishing entries at distance `2` from the
+diagonal. -/
 
 @[simp]
 theorem cmvMatrix_zero_zero (α : ℕ → ℂ) : cmvMatrix α 0 0 = conj (α 0) := by
@@ -441,6 +443,18 @@ theorem cmvMatrix_two_mul_add_three_two_mul_add_two (α : ℕ → ℂ) (m : ℕ)
 theorem cmvMatrix_zero_one (α : ℕ → ℂ) :
     cmvMatrix α 0 1 = conj (α 1) * (Real.sqrt (1 - ‖α 0‖ ^ 2) : ℂ) := by
   simpa using cmvMatrix_two_mul_two_mul_add_one α 0
+
+@[simp]
+theorem cmvMatrix_two_mul_add_two_two_mul (α : ℕ → ℂ) (m : ℕ) :
+    cmvMatrix α (2 * m + 2) (2 * m) = 0 := by
+  rw [cmvMatrix_apply, cmvM_of_div_ne (by omega), cmvM_of_div_ne (by omega), mul_zero, mul_zero,
+    add_zero]
+
+@[simp]
+theorem cmvMatrix_two_mul_add_one_two_mul_add_three (α : ℕ → ℂ) (m : ℕ) :
+    cmvMatrix α (2 * m + 1) (2 * m + 3) = 0 := by
+  rw [cmvMatrix_apply, cmvM_of_div_ne (by omega), cmvM_of_div_ne (by omega), mul_zero, mul_zero,
+    add_zero]
 
 /-- The CMV matrix is five-diagonal: `C i k = 0` when `|i - k| > 2`. -/
 theorem cmvMatrix_eq_zero_of_add_two_lt_or_add_two_lt (α : ℕ → ℂ) {i k : ℕ}
@@ -525,5 +539,18 @@ theorem sum_range_cmvMatrix_mul_conj_cmvMatrix {α : ℕ → ℂ} (hα : ∀ n, 
     (fun _ _ _ ↦ sum_range_conj_cmvL_mul_cmvL fun m ↦ hα _)
     hN
   exact sum_mul_conj_eq_ite h
+
+/-- For coefficients in the closed unit disc the CMV matrix is unitary and five-diagonal: its
+columns and its rows are orthonormal, and `C i k = 0` when `|i - k| > 2`. The sums run over
+`Finset.range (i + k + 3)`, which contains every index at which the summands can be nonzero. -/
+theorem cmvMatrix_unitary {α : ℕ → ℂ} (hα : ∀ n, ‖α n‖ ≤ 1) (i k : ℕ) :
+    (∑ l ∈ range (i + k + 3), conj (cmvMatrix α l i) * cmvMatrix α l k =
+        if i = k then 1 else 0) ∧
+      (∑ l ∈ range (i + k + 3), cmvMatrix α i l * conj (cmvMatrix α k l) =
+        if i = k then 1 else 0) ∧
+      (i + 2 < k ∨ k + 2 < i → cmvMatrix α i k = 0) :=
+  ⟨sum_range_conj_cmvMatrix_mul_cmvMatrix hα (by omega),
+    sum_range_cmvMatrix_mul_conj_cmvMatrix hα (by omega),
+    cmvMatrix_eq_zero_of_add_two_lt_or_add_two_lt α⟩
 
 end TauCeti
