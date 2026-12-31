@@ -12,10 +12,13 @@ public import Mathlib.Topology.Algebra.Ring.Ideal
 public import Mathlib.Topology.Algebra.Group.Quotient
 import TauCeti.Topology.Algebra.Group.OpenQuotient
 
+import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.RingTheory.Ideal.Quotient.Coprime
+
 /-!
 # The quotient of a topological ring by an ideal
 
-Four things about `R ⧸ I` that its algebraic theory does not record. It is `T1` exactly when
+Some facts about `R ⧸ I` that its algebraic theory does not record. It is `T1` exactly when
 `I` is closed, and hence `T0`; the closure of zero in it is the image of the closure of `I`; and
 when `f : R →+* S` presents `S` as a topological quotient of `R`, the
 first isomorphism theorem `R ⧸ ker f ≃+* S` is a homeomorphism, so `S` carries the quotient
@@ -54,6 +57,10 @@ a point; it is not a further hypothesis of the theorem but a consequence for its
 `Ideal.Quotient.instT1Space` above then hands back the separation of `R ⧸ ker f`.
 
 ## Main results
+
+* `Ideal.Quotient.eventually_isUnit_mk_span_range`: in a topological commutative ring with
+  open unit set, invertibility modulo an ideal persists under small changes
+  of both the element and the generators.
 
 * `Ideal.Quotient.t1Space_iff`: `T1Space (R ⧸ I) ↔ IsClosed (I : Set R)`.
 * `Ideal.Quotient.instT1Space`: the instance form, so that `T0Space (R ⧸ I)` is found
@@ -106,6 +113,28 @@ a point; it is not a further hypothesis of the theorem but a consequence for its
 public section
 
 namespace Ideal.Quotient
+
+open Filter Topology in
+/-- In a topological commutative ring with open unit set, an element that is invertible
+modulo a family of generators stays invertible modulo the perturbed generators
+when both the element and the family vary sufficiently little. -/
+theorem eventually_isUnit_mk_span_range {R ι : Type*} [CommRing R] [TopologicalSpace R]
+    [IsTopologicalRing R] (hU : IsOpen {r : R | IsUnit r}) {g : R} {F : ι → R}
+    (h : IsUnit (mk (Ideal.span (Set.range F)) g)) :
+    ∀ᶠ p in 𝓝 (g, F), IsUnit (mk (Ideal.span (Set.range p.2)) p.1) := by
+  rw [isUnit_mk_iff, Ideal.eq_top_iff_one] at h
+  obtain ⟨a, y, hy, hxy⟩ := Ideal.mem_span_singleton_sup.mp h
+  obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hy
+  have hc : Continuous fun p : R × (ι → R) ↦ a * p.1 + (c.sum fun i u ↦ u • p.2 i) := by
+    simp only [Finsupp.sum, smul_eq_mul]
+    exact (continuous_const.mul continuous_fst).add
+      (continuous_finsetSum _ fun i _ ↦
+        continuous_const.mul ((continuous_apply i).comp continuous_snd))
+  have hu : IsUnit (a * g + (c.sum fun i u ↦ u • F i)) := hxy.symm ▸ isUnit_one
+  filter_upwards [hc.continuousAt (x := (g, F)) (hU.mem_nhds hu)] with p hp
+  rw [isUnit_mk_iff]
+  exact Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_span_singleton_sup.mpr
+    ⟨a, _, Finsupp.mem_span_range_iff_exists_finsupp.mpr ⟨c, rfl⟩, rfl⟩) hp
 
 section Separation
 

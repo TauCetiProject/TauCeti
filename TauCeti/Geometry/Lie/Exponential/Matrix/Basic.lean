@@ -18,12 +18,14 @@ The Banach-algebra exponential `TauCeti.expUnit` on finite square matrices respe
 transpose. The first statement uses Mathlib's scoped `L∞` operator norm, and applies to matrices
 over any complete normed commutative rational algebra. The second is for real or complex matrices
 with the scoped `L²` operator norm. The norm is part of the data of `TauCeti.expUnit`, so neither
-statement can be used for the other norm.
+statement can be used for the other norm. Also for the `L²` operator norm, the entries of
+`s ↦ exp (s X)` have the entries of `X` as derivatives at `0`.
 
 ## Main results
 
 * `Matrix.inverseTranspose_expUnit`: inverse transpose sends `expUnit X` to `expUnit (-Xᵀ)`.
 * `Matrix.inverseTranspose_expUnit_l2`: the same for the `L²` operator norm.
+* `Matrix.hasDerivAt_expUnit_smul_entry`: the derivatives of the entries of `exp (s X)` at `0`.
 -/
 
 public section
@@ -71,6 +73,14 @@ theorem inverseTranspose_expUnit_l2 {𝕜 : Type*} [RCLike 𝕜] (X : Matrix n n
   ext1
   rw [GeneralLinearGroup.coe_inverseTranspose, ← TauCeti.expUnit_neg, TauCeti.expUnit_coe,
     TauCeti.expUnit_coe, ← exp_transpose, transpose_neg]
+
+/-- The entries of the one-parameter subgroup `s ↦ exp (s X)` of invertible real or complex matrices
+have the entries of `X` as derivatives at `0`. -/
+theorem hasDerivAt_expUnit_smul_entry {𝕜 : Type*} [RCLike 𝕜] (X : Matrix n n 𝕜) (i j : n) :
+    HasDerivAt (fun s : ℝ ↦ (TauCeti.expUnit (s • X) : GL n 𝕜) i j) (X i j) 0 := by
+  have h := (LinearMap.toContinuousLinearMap (Matrix.entryLinearMap ℝ 𝕜 i j)).hasFDerivAt
+    |>.comp_hasDerivAt (0 : ℝ) (hasDerivAt_exp_smul_const X (0 : ℝ))
+  simpa [Function.comp_def, TauCeti.expUnit_coe] using h
 
 end L2
 

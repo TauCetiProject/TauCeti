@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PositiveDefinite.Kernel.EmpiricalMeanEmbedding
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Gaussian
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Polynomial
-public import TauCeti.Probability.Independence.IdenticallyDistributed
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 
 /-!
@@ -52,23 +51,23 @@ theorem measureReal_sqrt_add_le_mmd_gaussianKernel_le (σ : ℝ) [IsProbabilityM
       (continuous_gaussianKernel σ)).aestronglyMeasurable
       (.of_forall fun x ↦ (gaussianKernel_self σ x).le) ht
 
-/-- The two-sample MMD is consistent for the Gaussian kernel and all laws on `ℝᵈ`. -/
+/-- The two-sample MMD is consistent for the Gaussian kernel and all laws on `ℝᵈ`. The terms of each
+sequence need only be pairwise independent. -/
 theorem ae_tendsto_mmd_gaussianKernel (σ : ℝ)
     {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {x y : ℕ → Ω → EuclideanSpace ℝ (Fin d)}
-    (hx : IsIndependentIdenticallyDistributed μ x P)
-    (hy : IsIndependentIdenticallyDistributed μ y Q) :
+    [IsFiniteMeasure μ] (hx : ∀ i, HasLaw (x i) P μ) (hxi : Pairwise fun i j ↦ x i ⟂ᵢ[μ] x j)
+    (hy : ∀ i, HasLaw (y i) Q μ) (hyi : Pairwise fun i j ↦ y i ⟂ᵢ[μ] y j) :
     ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ × ℕ ↦ (posSemidef_gaussianKernel σ).mmd
         (empiricalFiniteMeasure fun i : Fin n.1 ↦ x i ω : Measure _)
         (empiricalFiniteMeasure fun i : Fin n.2 ↦ y i ω :
           Measure (EuclideanSpace ℝ (Fin d)))) atTop
       (𝓝 ((posSemidef_gaussianKernel σ).mmd P Q)) := by
-  have := hx.isProbabilityMeasure 0
-  have := hy.isProbabilityMeasure 0
+  have : IsFiniteMeasure P := (hx 0).map_eq ▸ inferInstance
+  have : IsFiniteMeasure Q := (hy 0).map_eq ▸ inferInstance
   have hint := (posSemidef_gaussianKernel (d := d) σ).integrable_kolmogorovFeature_of_le
     (continuous_gaussianKernel σ) (C := 1) fun x ↦ by simp
   exact (posSemidef_gaussianKernel σ).ae_tendsto_mmd_empiricalFiniteMeasure_empiricalFiniteMeasure
-    hx.hasLaw (fun _ _ hij ↦ hx.iIndepFun.indepFun hij) hy.hasLaw
-    (fun _ _ hij ↦ hy.iIndepFun.indepFun hij) (hint P) (hint Q)
+    hx hxi hy hyi (hint P) (hint Q)
 
 end Gaussian
 

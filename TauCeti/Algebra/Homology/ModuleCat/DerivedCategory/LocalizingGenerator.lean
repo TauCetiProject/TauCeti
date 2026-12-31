@@ -9,18 +9,16 @@ public import TauCeti.CategoryTheory.Triangulated.LocalizingClosure
 public import Mathlib.Algebra.Homology.DerivedCategory.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 import TauCeti.Algebra.Category.ModuleCat.AB
-import TauCeti.Algebra.Category.ModuleCat.Compact
 import TauCeti.Algebra.Category.ModuleCat.Generator
-import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Compact
-import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
+import TauCeti.Algebra.Homology.DerivedCategory.LocalizingGenerator
 
 /-!
 # The regular module generates the derived category under coproducts
 
 The localizing closure of the regular module in degree zero is the whole unbounded derived
-category of modules, for any ring and any choice of the small-Hom derived category. This is the
-case of the regular module, a compact projective separator of the category of modules, in
-`DerivedCategory.localizingClosure_map_singleFunctor_eq_top`.
+category of modules, for any ring and any choice of the small-Hom derived category. The regular
+module is a separator, so this is a case of
+`CategoryTheory.ObjectProperty.IsSeparating.localizingClosure_map_singleFunctor_eq_top`.
 
 This is the localizing generation statement for the affine derived category, associated with
 the affine case of Stacks, Theorem 36.15.3 (Tag 09IS).
@@ -43,11 +41,9 @@ theorem localizingClosure_singleton_ring_eq_top :
       ((singleFunctor (ModuleCat R) 0).obj (ModuleCat.of R R))).localizingClosure = ⊤ := by
   -- Instance search for `EssentiallySmall` does not fix the universe of the smallness of `Unit`.
   have : ObjectProperty.Small.{u} (ObjectProperty.singleton (ModuleCat.of R R)) := inferInstance
-  have h := localizingClosure_map_singleFunctor_eq_top
+  have h := ObjectProperty.IsSeparating.localizingClosure_map_singleFunctor_eq_top
     (P := ObjectProperty.singleton (ModuleCat.of R R))
     (ModuleCat.isSeparator_of_isGenerator (ModuleCat.of R R))
-    (by rintro _ ⟨⟩; infer_instance)
-    ((ObjectProperty.singleton_le_iff ..).2 (ModuleCat.isCompactForCoproducts_ring R))
   refine top_unique (h.ge.trans (ObjectProperty.localizingClosure_le ?_))
   exact (ObjectProperty.map_le_iff _ _ _).2 (ObjectProperty.singleton_le_iff.2
     (ObjectProperty.le_localizingClosure _ _ ((ObjectProperty.singleton_iff _ _).2 rfl)))

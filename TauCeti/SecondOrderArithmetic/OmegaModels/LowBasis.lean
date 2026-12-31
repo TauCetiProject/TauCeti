@@ -65,12 +65,8 @@ private theorem haltsAt_of_isPrefix {X : Set ℕ} {e : ℕ} {u v : List Bool} (h
     (h : haltsAt X e u = true) : haltsAt X e v = true := by
   unfold haltsAt at h ⊢
   obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 h
-  have hd' : Code.evaln (Code.prefixJoinAnswers X v) u.length (Denumerable.ofNat Code e) e =
-      some d :=
-    Code.evaln_eq_some_of_eqOn hd fun z hz => by
-      have hzu : z < u.length := (Set.mem_Iio.1 hz).trans_le (Code.evaln_use_le hd)
-      exact (Code.prefixJoinAnswers_of_prefix huv (by omega)).symm
-  exact Option.isSome_iff_exists.2 ⟨d, Code.evaln_mono huv.length_le hd'⟩
+  exact Option.isSome_iff_exists.2
+    ⟨d, Code.evaln_mono huv.length_le (Code.evaln_prefixJoinAnswers_of_prefix huv hd)⟩
 
 private theorem mem_jump_join_iff_exists_haltsAt (X : Set ℕ) (f : ℕ → Bool) (e : ℕ) :
     e ∈ ({n | f n = true}.join X).jump ↔
@@ -87,18 +83,14 @@ private theorem mem_jump_join_iff_exists_haltsAt (X : Set ℕ) (f : ℕ → Bool
     obtain ⟨k, d, hd, -⟩ := (Code.mem_eval_iff_exists_evaln hanswers).1 hy
     refine ⟨k, Option.isSome_iff_exists.2 ⟨d, ?_⟩⟩
     rw [Descriptive.Tree.length_initialSegment]
-    exact Code.evaln_eq_some_of_eqOn hd fun z hz => by
-      have hzk : z < k := (Set.mem_Iio.1 hz).trans_le (Code.evaln_use_le hd)
-      exact Code.setAnswers_join_eq_prefixJoinAnswers_of_extendsBits (hExt k)
-        (by rw [Descriptive.Tree.length_initialSegment]; omega)
+    exact Code.evaln_prefixJoinAnswers_of_evaln_setAnswers_join (hExt k) hd
+      (by rw [Descriptive.Tree.length_initialSegment]
+          exact (Code.evaln_use_le hd).trans (by omega))
   · rintro ⟨m, hm⟩
     obtain ⟨d, hd⟩ := Option.isSome_iff_exists.1 hm
     rw [Descriptive.Tree.length_initialSegment] at hd
-    refine ⟨d.output, (Code.mem_eval_iff_exists_evaln hanswers).2 ⟨m, d, ?_, rfl⟩⟩
-    exact Code.evaln_eq_some_of_eqOn hd fun z hz => by
-      have hzm : z < m := (Set.mem_Iio.1 hz).trans_le (Code.evaln_use_le hd)
-      exact (Code.setAnswers_join_eq_prefixJoinAnswers_of_extendsBits (hExt m)
-        (by rw [Descriptive.Tree.length_initialSegment]; omega)).symm
+    exact ⟨d.output, (Code.mem_eval_iff_exists_evaln hanswers).2
+      ⟨m, d, Code.evaln_setAnswers_join_of_evaln_prefixJoinAnswers (hExt m) hd, rfl⟩⟩
 
 private theorem computableIn₂_haltsAt (X : Set ℕ) : ComputableIn₂ {X.oracle} (haltsAt X) := by
   have hargs : ComputableIn {X.oracle} fun p : ℕ × List Bool =>

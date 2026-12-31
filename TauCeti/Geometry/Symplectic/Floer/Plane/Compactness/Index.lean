@@ -12,8 +12,8 @@ public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Calculus.ContDiff.Prod
-import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Chain
+import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Family
 import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.FiniteEnergy
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Data
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
@@ -21,7 +21,6 @@ import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Finite
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Reflection
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
-import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 /-!
 # Floer planes of index one break at most once
@@ -44,8 +43,11 @@ of the Floer equation `(du - X_K)^{0,1} = 0` in `B`, of energy at most `E`, with
   broken off are surjective with nonzero kernel. The operator of `v` is surjective of index
   `n + CZ(y)`, so `-n ≤ CZ(y)`
   (`TauCeti.SymplecticForm.exists_subseq_tendsto_floerPlanes_and_orbitConleyZehnderIndex_le`). If
-  the solutions `w_n` have index zero, the end cannot break; this is the first step in the proof of
-  their finiteness, in `TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Index`.
+  the solutions `w_n` have index zero, the end cannot break. For families of data this is the
+  first step in the proof of finiteness, in
+  `TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Family`; the finiteness for fixed data, in
+  `TauCeti.Geometry.Symplectic.Floer.Plane.Rigid.Index`, is its case of a one-point space of
+  parameters.
 * **Index one.** If `CZ(x) = 1 - n`, then either `v` has the end `x`, or the end breaks exactly
   once: `CZ(y) = -n`, the operator of `v` is bijective, and the translates of `w_n` along the end
   converge in `C¹` to a connecting trajectory from `y` to `x`, whose operator has a one-dimensional
@@ -60,7 +62,9 @@ the end of a one-parameter family of Floer planes which contains all planes near
 under bounds on the data in
 `TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.OneParameter.Surjectivity`.
 
-The corresponding results for pairs of pants are in
+The limits of regular planes of any index are the case of a one-point space of parameters of the
+theorem for families of data in `TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Family`, from
+which they are deduced. The corresponding results for pairs of pants are in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Index`.
 
 ## Main results
@@ -157,34 +161,18 @@ theorem exists_subseq_tendsto_floerPlanes_and_orbitConleyZehnderIndex_le
       -(Module.finrank ℂ F : ℝ) ≤
         ω.orbitConleyZehnderIndex hHs
           (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) := by
-  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
-  have hJec (t : ℝ) (x : F) := compatible_endStructure_of_eq (hJc · x) hJeq t
-  have hJet (t : ℝ) (x : F) (_ : x ∈ B) : ω.Tames (Je t x) := (hJec t x).tames
-  obtain ⟨φ, hφ, b, -, v, hv, hconv, hdconv⟩ :=
-    exists_subseq_tendstoLocallyUniformly_fderiv_floerPlanes hKH hH hB hJeq hL hnd hKs hKt hJ
-      (fun z x _ ↦ (hJc z x).tames) (le_max_right E 0) fun n ↦ floerPlanes_max_zero.superset (hw n)
-  rw [floerPlanes_max_zero] at hv
-  obtain ⟨y, -, hy, -, rfl, κ, hκ, C, hexp⟩ :=
-    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_floerPlanes hKH hH hB hJet hJeq
-      hL hnd hKs hKt hJ hv
-  have hvy : TendstoUniformly
-      (fun s t ↦ (v ∘ realChart positive.cylindricalEndLift) (s, t)) y atTop :=
-    tendstoUniformly_of_eventually_norm_sub_le (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ)
-      (hexp.mono fun s hs t ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t))
-  obtain ⟨hHs₃, hJe, hJeper⟩ := contDiff_and_periodic_endData hKH hH hJeq
-    (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
-  refine ⟨φ, v, y, hy, hφ, hv, hvy, hconv, hdconv,
-    eq_or_orbitConleyZehnderIndex_add_one_le_of_reflTransGen hω hHs₃ hH hJe hJeper hB
-      hJec hL hnd hregEnd hx hy
-      (reflTransGen_isActionIncreasingConnection_of_mem_floerPlanes hKH hH hB hJet hJeq hL hnd hKs
-        hKt hJ (fun n ↦ hw (φ n)) hv hconv hdconv (fun n ↦ hwx (φ n)) hvy), ?_⟩
-  -- The limit is regular, so its index is nonnegative.
-  obtain ⟨-, hind⟩ :=
-    isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_mem_floerPlanes hω hKH hH hHs hB
-      hJeq hL hnd (hKs.of_le (hle (n := 4))) (hKt.of_le (hle (n := 4))) (hJ.of_le (hle (n := 3)))
-      hJc hv (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) hvy.tendsto_at
-  rw [ContinuousLinearMap.index_of_surjective _ (hreg _ v hv), Int.cast_natCast] at hind
-  exact neg_le_iff_add_nonneg'.2 (hind ▸ Nat.cast_nonneg _)
+  -- These are the limits for the constant family of data over a point.
+  obtain ⟨φ, -, v, y, hy, hφ, -, -, hv, hvy, hconv, hdconv, hdrop, hge⟩ :=
+    exists_subseq_tendsto_floerPlanes_family_and_orbitConleyZehnderIndex_le (P := Unit)
+      (K := fun _ ↦ K) (J := fun _ ↦ J) hω isOpen_univ (fun _ _ ↦ hKH) hH hHs hB (fun _ _ ↦ hJeq) hL
+      hnd (hKs.contDiffOn.comp_prodMap_snd univ) (hKt.contDiffOn.comp_prodMap_snd univ)
+      (hJ.contDiffOn.comp_prodMap_snd univ) (fun _ _ ↦ hJc) isCompact_univ subset_rfl
+      (fun _ _ b u hu ↦ by
+        rw [floerPlaneExtendedOperator_def, floerConformalSobolevExtendedOperator_const]
+        exact (hreg b u hu).comp Prod.fst_surjective) hregEnd hx (p := fun _ ↦ ())
+      (fun _ ↦ mem_univ _) hw hwx
+  rw [Module.finrank_zero_of_subsingleton (M := Unit), Nat.cast_zero, add_zero] at hge
+  exact ⟨φ, v, y, hy, hφ, hv, hvy, hconv, hdconv, hdrop, neg_le_iff_add_nonneg'.2 hge⟩
 
 /-- **Floer planes of index one break at most once.** Let the data on the plane, the compact set `B`
 and the energy bound `E` be as in
@@ -277,12 +265,13 @@ theorem exists_subseq_tendsto_floerPlanes_or_broken
     (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3))) (hJ.of_le (hle (n := 2)))
   -- The first trajectory broken off already ends at `x`, for reasons of index.
   obtain ⟨ψ, σ, y₁, g, hψ, hσ, hy₁, hg, hA, hgconv, hgdconv, hchain⟩ :=
-    exists_subseq_tendstoLocallyUniformly_comp_realChart_add_of_ne hKH hH hB
-      (fun t x _ ↦ (hJec t x).tames) hJeq hL hnd hKs hKt hJ (fun n ↦ hw (φ n)) hv hconv hdconv
-      (fun n ↦ hwx (φ n)) hvy hyx
+    exists_subseq_tendstoLocallyUniformly_comp_realChart_add_of_ne (K := fun _ : Unit ↦ K)
+      (J := fun _ ↦ J) (fun _ ↦ hKH) hH hB (fun t x _ ↦ (hJec t x).tames) (fun _ ↦ hJeq) hL hnd
+      (fun _ ↦ hKs) (fun _ ↦ hKt) (fun _ ↦ hJ) (c := fun _ ↦ ()) (fun n ↦ hw (φ n)) (c₀ := ()) hv
+      hconv hdconv (fun n ↦ hwx (φ n)) hvy hyx
   have hns := hg.exists_apply_ne_apply_zero fun h ↦ hA.ne (by rw [h])
   obtain ⟨rfl, hker⟩ := hg.eq_and_finrank_ker_floerSobolevOperator_eq_one_of_reflTransGen hns hω
-    hHs₃ hH hJe hJeper hB hJec hL hnd hregEnd hx hy hy₁ hchain hCZ.ge
+    hHs₃ hH hJe hJeper hB.isClosed hJec hL hnd hregEnd hx hy hy₁ hchain hCZ.ge
   -- The limit is regular of index zero.
   obtain ⟨hfred, hind⟩ :=
     isFredholm_and_index_eq_finrank_add_orbitConleyZehnderIndex_of_mem_floerPlanes hω hKH hH hHs hB
@@ -474,10 +463,7 @@ theorem exists_subseq_tendsto_floerPlanes_perturbation_negative_or_broken
     periodic_of_tendsto_comp_realChart_cylindricalEndLift _ (hwx 0).tendsto_at
   have hH' : Periodic (fun t x ↦ -H (-t) x) 1 := by simpa using negative.periodic_endSign_mul hH
   have hL' := ω.lipschitzWith_timeDependentHamiltonianSuspension_reverse hL
-  have hx' (t : ℝ) : HasDerivAt (fun t ↦ x (-t))
-      (ω.hamiltonianVectorField (fun y ↦ -H (-t) y) (x (-t))) t :=
-    ω.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse
-      (H := fun t y ↦ -H (-t) y) (by simpa using hx) t
+  have hx' := ω.hasDerivAt_comp_neg_reverse_of_hasDerivAt_hamiltonianVectorField hx
   -- Reversing time negates the Conley–Zehnder index and the action.
   have hCZ {z : ℝ → F} (hz : Continuous z) (hzp : Periodic z 1) :=
     ω.orbitConleyZehnderIndex_comp_neg (hHs.of_le (hle (n := 2))) hH hz hzp
@@ -487,8 +473,8 @@ theorem exists_subseq_tendsto_floerPlanes_perturbation_negative_or_broken
   -- So the planes are positive PSS planes of index one for the reversed data.
   obtain ⟨φ, v, hφ, hconv, hdconv, h⟩ :=
     exists_subseq_tendsto_floerPlanes_perturbation_positive_or_broken (T₀ := T₀)
-      (Je := fun t ↦ Je (-t)) hω hH' hHs.uncurry_neg_comp_neg hB (fun ζ hζ ↦ by
-        rw [← hJeq (-ζ.1, -ζ.2) (neg_le_neg hζ), realChart_negative_cylindricalEndLift_neg]) hL'
+      (Je := fun t ↦ Je (-t)) hω hH' hHs.uncurry_neg_comp_neg hB
+      (fun _ hζ ↦ apply_realChart_positive_cylindricalEndLift_eq_of_negative hJeq hζ) hL'
       (ω.forall_isNondegenerateFixedPt_timeDependentHamiltonianFlow_reverse hL hL'
         (hHs.of_le (hle (n := 2))) hH hnd) hJ hJc hreg hregEnd (x := fun t ↦ x (-t)) hx'
       ((hCZ hxc hxp).trans (by rw [hindex, neg_sub])) hw
