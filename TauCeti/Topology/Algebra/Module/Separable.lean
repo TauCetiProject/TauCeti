@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Data.Set.FiniteExhaustion
 import Mathlib.RingTheory.Finiteness.Basic
+import Mathlib.Topology.Algebra.Module.Basic
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
-# Separable sets and increasing sequences of finitely generated submodules
+# Separable sets, convex hulls and increasing sequences of finitely generated submodules
 
 A separable subset `S` of a topological module lies in the closure of the union of an increasing
 sequence of finitely generated submodules
@@ -23,6 +25,9 @@ submodules are finite-dimensional.
 
 When the topology comes from a distance, the distances from every point of the closure of `S` to
 these submodules tend to `0` (`TopologicalSpace.IsSeparable.exists_monotone_fg_tendsto_infDist`).
+
+The convex hull of a separable set is separable (`TopologicalSpace.IsSeparable.convexHull`), since
+it is contained in the span.
 
 ## Provenance
 
@@ -39,6 +44,12 @@ open Filter Set
 open scoped Topology
 
 namespace TopologicalSpace.IsSeparable
+
+/-- The convex hull of a separable set is separable, over a separable ordered scalar ring. -/
+protected theorem convexHull {𝕜 E : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [TopologicalSpace 𝕜]
+    [SeparableSpace 𝕜] [AddCommMonoid E] [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E]
+    [ContinuousSMul 𝕜 E] {s : Set E} (hs : IsSeparable s) : IsSeparable (convexHull 𝕜 s) :=
+  (hs.span (R := 𝕜)).mono (convexHull_min Submodule.subset_span (Submodule.span 𝕜 s).convex)
 
 variable (R : Type*) {M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
 

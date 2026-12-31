@@ -11,12 +11,13 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Commute
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Rank.Basic
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Faithful
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Semilinear
 import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.BaseChange
-import TauCeti.Algebra.Group.FreeAbelianCharacter
+import TauCeti.Algebra.Group.FreeAbelianCharacter.Basic
 
 /-!
 # Diagonalizable subgroups of the `σ`-centralizer
@@ -42,6 +43,8 @@ a block diagonal matrix `b` and to the torus of block scalar matrices.
   spaces are stable under `b σ`.
 * `TauCeti.CommHopfAlgCat.finrank_additive_le_ncard_weightSpace_monoidAlgebraBaseChange`: the rank
   of `D(X)` is at most the number of these weight spaces that are nonzero, if `V` is faithful.
+* `TauCeti.CommHopfAlgCat.splitRank_baseChange_twistedCentralizer_le`: the split rank of `J_b` over
+  every extension of `K` is at most `dim V`, if `V` is faithful.
 * `TauCeti.GeneralLinear.twistedCentralizerHomOfCommute_surjective_of_blockDiagonal`: for a block
   diagonal matrix `b`, the torus of block scalar matrices is a closed subgroup of `J_b`.
 
@@ -57,7 +60,7 @@ public section
 open CategoryTheory WithConv
 open scoped TensorProduct
 
-universe u
+universe u v
 
 attribute [local instance] TauCeti.Comodule.baseChange
 
@@ -136,6 +139,21 @@ theorem finrank_additive_le_ncard_weightSpace_monoidAlgebraBaseChange {V : Type 
         x ≠ ⊥}.ncard :=
   (Comodule.IsFaithful.baseChange (K := L) hV).finrank_additive_le_ncard
     (monoidAlgebraBaseChange_comp_toBaseChangeTwistedCentralizer_surjective hσ hφ)
+
+/-- **The split rank of the `σ`-centralizer after base change.** If `V` is a faithful
+representation of `G`, then the split rank of `J_b` over every commutative `K`-algebra `F` is at
+most `dim V`: over `L`, the group `J_b` is a closed subgroup of `G`. -/
+theorem splitRank_baseChange_twistedCentralizer_le (b : WithConv (H →ₐ[K] L))
+    {V : Type u} [AddCommMonoid V] [Module K V] [Comodule K H V]
+    (hV : Comodule.IsFaithful (k := K) (H := H) (V := V)) (F : Type max u v) [CommRing F]
+    [Algebra K F] : splitRank F (F ⊗[K] twistedCentralizer hσ b) ≤ Module.finrank K V := by
+  obtain ⟨_, e, -⟩ := Comodule.isFaithful_def.mp hV
+  have : Module.Free K V := .of_basis e
+  let _ : Comodule L (L ⊗[K] twistedCentralizer hσ b) (L ⊗[K] V) :=
+    Comodule.Corestrict (toBaseChangeTwistedCentralizer hσ b).hom.toCoalgHom
+  have hf := Comodule.isFaithful_corestrict_of_surjective (toBaseChangeTwistedCentralizer hσ b).hom
+    (toBaseChangeTwistedCentralizer_surjective hσ b) (hV.baseChange (K := L))
+  exact (hf.splitRank_baseChange_le F).trans_eq Module.finrank_baseChange
 
 end TauCeti.CommHopfAlgCat
 

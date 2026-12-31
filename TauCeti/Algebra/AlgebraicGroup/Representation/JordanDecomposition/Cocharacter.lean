@@ -12,6 +12,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Eigenvalue
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Naturality
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Diagonalizable
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
+import TauCeti.LinearAlgebra.Eigenspace.Intertwining
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 
 /-!
@@ -39,6 +41,10 @@ eigenvalues of `γ` that is additive on products is the grading by the weights o
   filtration, in terms of the generalized eigenspaces of `γ`.
 * `TauCeti.HopfAlgebra.maxGenEigenspace_le_cocharacterWeightSpace_eigenvalueCocharacter`: a
   generalized eigenvector for the eigenvalue `z` has weight `ψ z`.
+* `TauCeti.HopfAlgebra.exists_le_cocharacterWeightSpace_eigenvalueCocharacter`: a subspace stable
+  under `γ` on which `ψ` is constant lies in a single weight space.
+* `TauCeti.HopfAlgebra.eigenvalueCocharacter_eq_trivialCocharacter_iff`: only `ψ = 0` defines the
+  trivial cocharacter.
 
 ## References
 
@@ -47,7 +53,7 @@ eigenvalues of `γ` that is additive on products is the grading by the weights o
 
 public section
 
-open WithConv TauCeti.Cocharacter
+open WithConv TauCeti.Cocharacter Module
 
 namespace TauCeti
 
@@ -85,6 +91,18 @@ theorem eigenvalueCocharacter_zpow (n : ℤ) :
   rw [eigenvalueCocharacter, eigenvalueCocharacter, ← BialgHom.cocharacter_pow]
   congr 1
 
+/-- The trivial homomorphism defines the trivial cocharacter. -/
+@[simp]
+theorem eigenvalueCocharacter_one : eigenvalueCocharacter γ 1 = trivialCocharacter k H := by
+  rw [← zpow_zero 1, eigenvalueCocharacter_zpow, BialgHom.powCocharacter_zero]
+
+variable {γ ψ} in
+/-- Only the trivial homomorphism defines the trivial cocharacter. -/
+@[simp]
+theorem eigenvalueCocharacter_eq_trivialCocharacter_iff :
+    eigenvalueCocharacter γ ψ = trivialCocharacter k H ↔ ψ = 1 := by
+  rw [← eigenvalueCocharacter_one γ, (eigenvalueCocharacter_injective γ).eq_iff]
+
 section Weight
 
 variable (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H M]
@@ -121,6 +139,40 @@ theorem maxGenEigenspace_le_cocharacterWeightSpace_eigenvalueCocharacter
       (eigenvalueCocharacter γ ψ).cocharacterWeightSpace M (DiagonalizableGroup.pairing z ψ) := by
   rw [cocharacterWeightSpace_eigenvalueCocharacter]
   exact le_iSup₂_of_le z rfl le_rfl
+
+variable {γ ψ M} in
+/-- Let `W` be a subspace of a representation that is stable under `γ`. If `ψ : Λ_γ → ℤ` is constant
+on the eigenvalues of `γ` on `W`, then `W` lies in a single weight space of the cocharacter of
+`ψ`. -/
+theorem exists_le_cocharacterWeightSpace_eigenvalueCocharacter {W : Submodule k M}
+    (hγ : ∀ v ∈ W, Comodule.basePointsRepresentation (R := k) (H := H) M γ v ∈ W)
+    (hψ : ∀ z z' : eigenvalueSubgroup γ,
+      End.HasEigenvalue (LinearMap.restrict _ hγ) ((z : kˣ) : k) →
+      End.HasEigenvalue (LinearMap.restrict _ hγ) ((z' : kˣ) : k) → ψ z = ψ z') :
+    ∃ n, W ≤ (eigenvalueCocharacter γ ψ).cocharacterWeightSpace M n := by
+  set F := Comodule.basePointsRepresentation (R := k) (H := H) M γ
+  have hF : LinearMap.IsLocallyFinite (F.restrict hγ) :=
+    (Comodule.isLocallyFinite_basePointsRepresentation γ).of_injective W.injective_subtype
+      fun v ↦ by rw [LinearMap.restrict_apply, W.subtype_apply, W.subtype_apply]
+  -- `W` lies in the sum of the generalized eigenspaces of `γ` for its eigenvalues on `W`.
+  have hle (n : ℤ) (h : ∀ z : eigenvalueSubgroup γ,
+      End.HasEigenvalue (F.restrict hγ) ((z : kˣ) : k) → DiagonalizableGroup.pairing z ψ = n) :
+      W ≤ (eigenvalueCocharacter γ ψ).cocharacterWeightSpace M n := by
+    have hW := End.range_le_biSup_maxGenEigenspace_of_iSup_eq_top (B := F) (X := W.subtype)
+      (S := {μ | End.HasEigenvalue (F.restrict hγ) μ}) (LinearMap.subtype_comp_restrict hγ).symm
+      hF.iSup_maxGenEigenspace_eq_top fun _ ↦ id
+    rw [W.range_subtype] at hW
+    refine hW.trans (iSup₂_le fun μ hμ ↦ ?_)
+    obtain ⟨x, hx⟩ := End.HasEigenvalue.exists_hasEigenvector hμ
+    obtain ⟨z, rfl⟩ := exists_eigenvalueSubgroup_eq_of_hasEigenvalue <|
+      End.hasEigenvalue_of_hasEigenvector (f := F) (x := (x : M))
+        ⟨F.eigenspace_restrict_le_eigenspace hγ μ ⟨x, hx.1, rfl⟩, by simpa using hx.2⟩
+    exact h z hμ ▸ maxGenEigenspace_le_cocharacterWeightSpace_eigenvalueCocharacter γ ψ M z
+  by_cases h : ∃ z : eigenvalueSubgroup γ, End.HasEigenvalue (F.restrict hγ) ((z : kˣ) : k)
+  · obtain ⟨z₀, hz₀⟩ := h
+    exact ⟨DiagonalizableGroup.pairing z₀ ψ, hle _ fun z hz ↦ by
+      simp only [DiagonalizableGroup.pairing_def, hψ z z₀ hz hz₀]⟩
+  · exact ⟨0, hle 0 fun z hz ↦ (h ⟨z, hz⟩).elim⟩
 
 /-- **The weight filtration of `eigenvalueCocharacter γ ψ`.** On every representation, its step at
 `a` is the sum of the generalized eigenspaces of `γ` for the `z ∈ Λ_γ` with `a ≤ ψ z`. -/

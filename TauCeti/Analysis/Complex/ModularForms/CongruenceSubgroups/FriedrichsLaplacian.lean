@@ -92,16 +92,7 @@ theorem dense_domain_periodizedLaplacian :
     (Γ.locallyIntegrable_comp_quotientMk hloc) fun φ ↦ ?_)
   have h0 := (Submodule.mem_orthogonal _ _).mp hu _
     (Γ.periodizeLp_restrictTestFunction_mem_domain φ)
-  rw [L2.inner_def] at h0
-  have hconj := Γ.integral_mul_periodize hloc (h := fun z ↦ conj (restrictTestFunction φ z))
-    ((restrictTestFunction φ).hasCompactSupport.comp_left (map_zero _))
-    (Complex.continuous_conj.comp (restrictTestFunction φ).continuous)
-  simp only [restrictTestFunction_apply] at hconj
-  rw [← hconj]
-  refine (integral_congr_ae ?_).trans h0
-  filter_upwards [Γ.coeFn_periodizeLp (restrictTestFunction φ)] with x hx
-  rw [hx, RCLike.inner_apply, ← periodize_conj]
-  simp only [restrictTestFunction_apply]
+  simpa only [inner_periodizeLp_left, restrictTestFunction_apply] using h0
 
 /-! ### The Friedrichs extension -/
 

@@ -14,9 +14,10 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Polygon.Convex.ParabolicClosure
 import TauCeti.Analysis.Complex.UpperHalfPlane.Polygon.SidePairing.Identification
 import TauCeti.Analysis.Complex.UpperHalfPlane.Polygon.SidePairing.Side.EdgeArc
 import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
+import TauCeti.Topology.CWComplex.Classical.OneFacePolygon
+import TauCeti.Topology.MetricSpace.PartialEquiv
 import TauCeti.Topology.MetricSpace.Pseudo.Pi
 import TauCeti.Topology.Path.Extend.Ioo
-import TauCeti.Topology.Separation.InvFunOn
 
 /-!
 # The CW structure and Euler characteristic of a cuspidal fundamental polygon
@@ -419,26 +420,21 @@ private theorem continuousOn_faceMap [DiscreteTopology Γ] :
 /-! ### Assembling the finite CW structure -/
 
 variable (Γ) in
-private abbrev Cell : ℕ → Type
-  | 0 => σ.zeroCells Γ
-  | 1 => σ.SideRepresentative
-  | 2 => PUnit
-  | _ + 3 => PEmpty
+private abbrev Cell : ℕ → Type :=
+  OneFacePolygon.Cell (σ.zeroCells Γ) σ.SideRepresentative
 
-private def cellMap : (m : ℕ) → σ.Cell Γ m → PartialEquiv (Fin m → ℝ) Γ.CompactifiedQuotient
-  | 0, q => .single 0 q.val
-  | 1, i => InjOn.toPartialEquiv _ _ (σ.injOn_edgeMap hmap hlf hdisj i)
-  | 2, _ => InjOn.toPartialEquiv _ _ (σ.injOn_faceMap hmap hlf hdisj)
-  | _ + 3, i => PEmpty.elim i
-
-private theorem image_cellMap_zero (q : σ.Cell Γ 0) {s : Set (Fin 0 → ℝ)} (hs : s.Nonempty) :
-    σ.cellMap hmap hlf hdisj 0 q '' s = {q.val} := hs.image_const _
+private abbrev cellMap : (m : ℕ) → σ.Cell Γ m → PartialEquiv (Fin m → ℝ) Γ.CompactifiedQuotient :=
+  OneFacePolygon.cellMap (fun q : σ.Cell Γ 0 ↦ q.val)
+    (fun i ↦ InjOn.toPartialEquiv _ _ (σ.injOn_edgeMap hmap hlf hdisj i))
+    (InjOn.toPartialEquiv _ _ (σ.injOn_faceMap hmap hlf hdisj))
 
 private theorem coe_cellMap_one (i : σ.Cell Γ 1) :
-    ⇑(σ.cellMap hmap hlf hdisj 1 i) = σ.edgeMap hmap hlf i := rfl
+    ⇑(σ.cellMap hmap hlf hdisj 1 i) = σ.edgeMap hmap hlf i := by
+  rw [cellMap, OneFacePolygon.cellMap_one, InjOn.toPartialEquiv, BijOn.toPartialEquiv_apply]
 
 private theorem coe_cellMap_two (i : σ.Cell Γ 2) :
-    ⇑(σ.cellMap hmap hlf hdisj 2 i) = σ.faceMap hmap hlf := rfl
+    ⇑(σ.cellMap hmap hlf hdisj 2 i) = σ.faceMap hmap hlf := by
+  rw [cellMap, OneFacePolygon.cellMap_two, InjOn.toPartialEquiv, BijOn.toPartialEquiv_apply]
 
 include hdisj in
 private theorem zeroCell_notMem_image_faceMap_ball {q : Γ.CompactifiedQuotient}
@@ -456,56 +452,47 @@ private theorem zeroCell_notMem_image_faceMap_ball {q : Γ.CompactifiedQuotient}
       (ofQuotient_injective heq ▸ hmem)
   · rintro ⟨_, -, heq⟩; cases heq
 
+include hdisj in
+private theorem disjoint_image_edgeMap_ball_faceMap_ball (i : σ.SideRepresentative) :
+    Disjoint (σ.edgeMap hmap hlf i '' ball 0 1) (σ.faceMap hmap hlf '' ball 0 1) := by
+  rw [σ.image_edgeMap_ball, σ.image_faceMap_ball, disjoint_left]
+  rintro _ ⟨u, hu, rfl⟩ ⟨_, hmem, heq⟩
+  exact P.quotientMk_notMem_image_interior_of_mem_frontier hdisj
+    (P.side_subset_frontier_carrier i.val (σ.edgeArc_mem_side i.val hu))
+    (ofQuotient_injective heq ▸ hmem)
+
 private theorem pairwiseDisjoint_cellMap :
     (univ : Set (Σ m, σ.Cell Γ m)).PairwiseDisjoint
       fun c ↦ σ.cellMap hmap hlf hdisj c.1 c.2 '' ball 0 1 := by
-  have hb0 : (ball (0 : Fin 0 → ℝ) 1).Nonempty := ⟨0, mem_ball_self one_pos⟩
-  have h01 (q : σ.Cell Γ 0) (i : σ.Cell Γ 1) : Disjoint
-      (σ.cellMap hmap hlf hdisj 0 q '' ball 0 1) (σ.cellMap hmap hlf hdisj 1 i '' ball 0 1) := by
-    rw [σ.image_cellMap_zero hmap hlf hdisj q hb0, coe_cellMap_one, σ.image_edgeMap_ball,
-      disjoint_singleton_left]
-    rintro ⟨u, hu, h⟩; exact σ.ofQuotient_mk_edgeArc_notMem_zeroCells hmap hdisj hu (h ▸ q.property)
-  have h02 (q : σ.Cell Γ 0) (i : σ.Cell Γ 2) : Disjoint
-      (σ.cellMap hmap hlf hdisj 0 q '' ball 0 1) (σ.cellMap hmap hlf hdisj 2 i '' ball 0 1) := by
-    rw [σ.image_cellMap_zero hmap hlf hdisj q hb0, coe_cellMap_two, disjoint_singleton_left]
-    exact σ.zeroCell_notMem_image_faceMap_ball hmap hlf hdisj q.property
-  have h12 (i : σ.Cell Γ 1) (k : σ.Cell Γ 2) : Disjoint
-      (σ.cellMap hmap hlf hdisj 1 i '' ball 0 1) (σ.cellMap hmap hlf hdisj 2 k '' ball 0 1) := by
-    rw [coe_cellMap_one, coe_cellMap_two, σ.image_edgeMap_ball, σ.image_faceMap_ball, disjoint_left]
-    rintro _ ⟨u, hu, rfl⟩ ⟨_, hmem, heq⟩
-    exact P.quotientMk_notMem_image_interior_of_mem_frontier hdisj
-      (P.side_subset_frontier_carrier i.val (σ.edgeArc_mem_side i.val hu))
-      (ofQuotient_injective heq ▸ hmem)
-  rintro ⟨m, c⟩ - ⟨m', c'⟩ - hne
-  match m, c, m', c' with
-  | 0, q, 0, q' =>
-    rw [Function.onFun, σ.image_cellMap_zero hmap hlf hdisj q hb0,
-      σ.image_cellMap_zero hmap hlf hdisj q' hb0, disjoint_singleton]
-    exact fun h ↦ hne (Sigma.ext rfl (heq_of_eq (Subtype.ext h)))
-  | 0, q, 1, i => exact h01 q i
-  | 1, i, 0, q => exact (h01 q i).symm
-  | 0, q, 2, i => exact h02 q i
-  | 2, i, 0, q => exact (h02 q i).symm
-  | 1, i, 2, k => exact h12 i k
-  | 2, k, 1, i => exact (h12 i k).symm
-  | 1, i, 1, j =>
-    exact σ.disjoint_image_edgeMap_ball hmap hlf hdisj fun h ↦ hne (Sigma.ext rfl (heq_of_eq h))
-  | 2, ⟨⟩, 2, ⟨⟩ => exact absurd rfl hne
-  | _ + 3, i, _, _ | _, _, _ + 3, i => exact PEmpty.elim i
+  refine OneFacePolygon.pairwiseDisjoint_cellMap _ _ _ Subtype.val_injective ?_
+    (fun q ↦ σ.zeroCell_notMem_image_faceMap_ball hmap hlf hdisj q.property)
+    (fun _ _ hij ↦ σ.disjoint_image_edgeMap_ball hmap hlf hdisj hij)
+    (σ.disjoint_image_edgeMap_ball_faceMap_ball hmap hlf hdisj)
+  intro q i
+  simp only [InjOn.toPartialEquiv, BijOn.toPartialEquiv_apply]
+  rw [σ.image_edgeMap_ball]
+  rintro ⟨u, hu, h⟩
+  exact σ.ofQuotient_mk_edgeArc_notMem_zeroCells hmap hdisj hu (h ▸ q.property)
 
 private theorem mapsTo_cellMap :
     ∀ (m : ℕ) (c : σ.Cell Γ m), MapsTo (σ.cellMap hmap hlf hdisj m c) (sphere 0 1)
       (⋃ (k < m) (c' : σ.Cell Γ k), σ.cellMap hmap hlf hdisj k c' '' closedBall 0 1)
   | 0, _ => fun _ hx ↦ ((sphere_eq_empty_of_subsingleton one_ne_zero).subset hx).elim
-  | 1, i => fun x hx ↦ mem_iUnion₂.2 ⟨0, zero_lt_one, mem_iUnion.2
-      ⟨⟨_, σ.edgeMap_mem_zeroCells hmap hlf i hx⟩,
-        (σ.image_cellMap_zero hmap hlf hdisj _ ⟨0, mem_closedBall_self zero_le_one⟩).symm ▸ rfl⟩⟩
+  | 1, i => fun x hx ↦ by
+    refine mem_iUnion₂.2 ⟨0, zero_lt_one, mem_iUnion.2
+      ⟨⟨_, σ.edgeMap_mem_zeroCells hmap hlf i hx⟩, ?_⟩⟩
+    rw [OneFacePolygon.image_cellMap_zero _ _ _ _ (nonempty_closedBall.2 zero_le_one),
+      coe_cellMap_one]
+    exact mem_singleton _
   | 2, _ => fun x hx ↦ by
     rcases σ.faceMap_mem_zeroCells_or_edgeMap_of_mem_sphere hmap hlf hx with hz0 | ⟨i, hi⟩
-    · exact mem_iUnion₂.2 ⟨0, zero_lt_two, mem_iUnion.2
-        ⟨⟨_, hz0⟩,
-          (σ.image_cellMap_zero hmap hlf hdisj _ ⟨0, mem_closedBall_self zero_le_one⟩).symm ▸ rfl⟩⟩
-    · exact mem_iUnion₂.2 ⟨1, one_lt_two, mem_iUnion.2 ⟨i, image_mono ball_subset_closedBall hi⟩⟩
+    · refine mem_iUnion₂.2 ⟨0, zero_lt_two, mem_iUnion.2 ⟨⟨_, hz0⟩, ?_⟩⟩
+      rw [OneFacePolygon.image_cellMap_zero _ _ _ _ (nonempty_closedBall.2 zero_le_one),
+        coe_cellMap_two]
+      exact mem_singleton _
+    · refine mem_iUnion₂.2 ⟨1, one_lt_two, mem_iUnion.2 ⟨i, ?_⟩⟩
+      rw [coe_cellMap_one, coe_cellMap_two]
+      exact image_mono ball_subset_closedBall hi
   | _ + 3, i => PEmpty.elim i
 
 private theorem iUnion_image_cellMap :
@@ -513,8 +500,9 @@ private theorem iUnion_image_cellMap :
   refine eq_univ_of_forall fun p ↦ ?_
   cases p with
   | ofCusp C =>
-    exact mem_iUnion₂.2 ⟨0, ⟨ofCusp C, Or.inr ⟨C, rfl⟩⟩,
-      (σ.image_cellMap_zero hmap hlf hdisj _ ⟨0, mem_closedBall_self zero_le_one⟩).symm ▸ rfl⟩
+    refine mem_iUnion₂.2 ⟨0, ⟨ofCusp C, Or.inr ⟨C, rfl⟩⟩, ?_⟩
+    rw [OneFacePolygon.image_cellMap_zero _ _ _ _ (nonempty_closedBall.2 zero_le_one)]
+    exact mem_singleton _
   | ofQuotient q =>
     obtain ⟨w, rfl⟩ := Quotient.mk''_surjective q
     obtain ⟨γ, z, hz, rfl⟩ :=
@@ -531,46 +519,45 @@ variable [DiscreteTopology Γ]
 private theorem continuousOn_cellMap_symm :
     ∀ (m : ℕ) (c : σ.Cell Γ m),
       ContinuousOn (σ.cellMap hmap hlf hdisj m c).symm (σ.cellMap hmap hlf hdisj m c).target
-  | 0, _ => continuousOn_const
+  | 0, _ => by
+    rw [cellMap, OneFacePolygon.cellMap_zero]
+    exact continuousOn_const
   | 1, i => by
-    refine (σ.continuousOn_edgeMap hmap hlf i).continuousOn_invFunOn_image_of_isCompact
-      (isCompact_closedBall 0 1) ball_subset_closedBall (σ.injOn_edgeMap hmap hlf hdisj i) ?_
-    rw [closedBall_sdiff_ball, σ.image_edgeMap_ball, disjoint_left]
+    rw [cellMap, OneFacePolygon.cellMap_one]
+    refine (σ.injOn_edgeMap hmap hlf hdisj i).continuousOn_toPartialEquiv_ball_symm
+      (σ.continuousOn_edgeMap hmap hlf i) (isCompact_closedBall 0 1) ?_
+    rw [σ.image_edgeMap_ball, disjoint_left]
     rintro _ ⟨x, hx, rfl⟩ ⟨u, hu, h⟩
     exact σ.ofQuotient_mk_edgeArc_notMem_zeroCells hmap hdisj hu
       (h ▸ σ.edgeMap_mem_zeroCells hmap hlf i hx)
   | 2, _ => by
-    refine (σ.continuousOn_faceMap hmap hlf).continuousOn_invFunOn_image_of_isCompact
-      (isCompact_closedBall 0 1) ball_subset_closedBall (σ.injOn_faceMap hmap hlf hdisj) ?_
-    rw [closedBall_sdiff_ball, disjoint_left]
+    rw [cellMap, OneFacePolygon.cellMap_two]
+    refine (σ.injOn_faceMap hmap hlf hdisj).continuousOn_toPartialEquiv_ball_symm
+      (σ.continuousOn_faceMap hmap hlf) (isCompact_closedBall 0 1) ?_
+    rw [disjoint_left]
     rintro _ ⟨x, hx, rfl⟩ hmem
     rcases σ.faceMap_mem_zeroCells_or_edgeMap_of_mem_sphere hmap hlf hx with hz0 | ⟨i, hi⟩
     · exact σ.zeroCell_notMem_image_faceMap_ball hmap hlf hdisj hz0 hmem
-    · rw [σ.image_edgeMap_ball] at hi; obtain ⟨u, hu, hu_eq⟩ := hi
-      rw [← hu_eq, σ.image_faceMap_ball] at hmem; obtain ⟨_, hint, heq⟩ := hmem
-      exact P.quotientMk_notMem_image_interior_of_mem_frontier hdisj
-        (P.side_subset_frontier_carrier i.val (σ.edgeArc_mem_side i.val hu))
-        (ofQuotient_injective heq ▸ hint)
+    · exact disjoint_left.1 (σ.disjoint_image_edgeMap_ball_faceMap_ball hmap hlf hdisj i) hi hmem
   | _ + 3, i => PEmpty.elim i
 
 @[instance_reducible]
 private def cwComplex : CWComplex (univ : Set Γ.CompactifiedQuotient) :=
+  haveI : Finite (σ.zeroCells Γ) := (σ.finite_zeroCells hmap hlf).to_subtype
   CWComplex.mkFinite univ (σ.Cell Γ) (σ.cellMap hmap hlf hdisj)
-    (Filter.eventually_atTop.2 ⟨3, fun m hm ↦ by
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hm; exact inferInstanceAs (IsEmpty PEmpty)⟩)
+    ((Filter.eventually_ge_atTop 3).mono fun _ hm ↦ OneFacePolygon.isEmpty_cell_of_three_le hm)
+    (OneFacePolygon.finite_cell (σ.zeroCells Γ) σ.SideRepresentative)
+    (OneFacePolygon.cellMap_source _ _ _ (fun _ ↦ rfl) rfl)
     (fun
-      | 0 => (σ.finite_zeroCells hmap hlf).to_subtype
-      | 1 => inferInstanceAs (Finite σ.SideRepresentative)
-      | 2 => inferInstanceAs (Finite PUnit)
-      | _ + 3 => inferInstanceAs (Finite PEmpty))
-    (fun
-      | 0, _ => by ext x; simp [cellMap, Subsingleton.elim x 0]
-      | 1, _ | 2, _ => rfl
-      | _ + 3, i => PEmpty.elim i)
-    (fun
-      | 0, _ => continuousOn_const
-      | 1, i => σ.continuousOn_edgeMap hmap hlf i
-      | 2, _ => σ.continuousOn_faceMap hmap hlf
+      | 0, _ => by
+        rw [cellMap, OneFacePolygon.cellMap_zero]
+        exact continuousOn_const
+      | 1, i => by
+        rw [coe_cellMap_one]
+        exact σ.continuousOn_edgeMap hmap hlf i
+      | 2, _ => by
+        rw [coe_cellMap_two]
+        exact σ.continuousOn_faceMap hmap hlf
       | _ + 3, i => PEmpty.elim i)
     (σ.continuousOn_cellMap_symm hmap hlf hdisj)
     (σ.pairwiseDisjoint_cellMap hmap hlf hdisj)
@@ -611,9 +598,9 @@ theorem eulerChar_compactifiedQuotient :
   rw [eulerChar_eq_cwEulerChar (Homeomorph.Set.univ _).symm.toHomotopyEquiv,
     cwEulerChar_eq_sum_range (C := (univ : Set Γ.CompactifiedQuotient)) (N := 3) fun m hm ↦ by
       rw [hcell m]
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hm; exact inferInstanceAs (IsEmpty PEmpty)]
+      exact OneFacePolygon.isEmpty_cell_of_three_le hm]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, hcell,
-    Cell, Nat.card_unique, σ.natCard_zeroCells hmap hlf hdisj]
+    Cell, OneFacePolygon.Cell, Nat.card_unique, σ.natCard_zeroCells hmap hlf hdisj]
   push_cast; ring
 
 /-- `χ(Γ.CompactifiedQuotient) = σ.toPermutationTriple.eulerChar`. -/
