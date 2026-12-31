@@ -180,7 +180,7 @@ theorem isMeasureOfMaximalEntropy_iff_mem_invariantProbabilities_of_coverEntropy
     IsMeasureOfMaximalEntropy T ν ↔ ν ∈ invariantProbabilities T := by
   refine ⟨IsMeasureOfMaximalEntropy.mem_invariantProbabilities, fun hν ↦
     .of_mem_invariantProbabilities hν ?_⟩
-  rw [measureEntropy_eq_zero_of_coverEntropy_eq_zero (mem_invariantProbabilities.1 hν) h0,
+  rw [measureEntropy_eq_zero_of_coverEntropy_nonpos (mem_invariantProbabilities.1 hν) h0.le,
     EReal.coe_ennreal_zero, h0]
 
 /-- For a map of a compact uniform space with zero topological entropy, a weakly regular
