@@ -669,10 +669,9 @@ theorem positiveWeightOperator_eq_sum (k : ℕ) (h y : ℍ → ℂ) (z : ℂ)
 
 /-- Where `h` does not vanish, the coefficient of the highest derivative is one. -/
 @[simp] theorem positiveWeightOperatorCoefficient_self (n : ℕ) (h : ℍ → ℂ) (z : ℂ)
-    (hh : (↑ₕh) z ≠ 0) :
+    (hh : h (ofComplex z) ≠ 0) :
     positiveWeightOperatorCoefficient n n h z = 1 := by
-  have hh' : h (ofComplex z) ≠ 0 := by simpa only [Function.comp_apply] using hh
-  simp [positiveWeightOperatorCoefficient_def, hh']
+  simp [positiveWeightOperatorCoefficient_def, hh]
 
 private theorem positiveWeightOperatorCoefficient_eq (n r : ℕ) (h : ℍ → ℂ) :
     positiveWeightOperatorCoefficient n r h = fun z ↦
