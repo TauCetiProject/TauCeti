@@ -63,6 +63,8 @@ is proved there without the isomorphism.
   `CommAlgCat.constantReductionIso_hom_app_hom_extensionToConstantFamily` and
   `CommAlgCat.extensionToConstantFamily_innerEquiv`: multiplication by `e`, the reduction modulo `e`
   and inner changes of `D`.
+* `CommAlgCat.extensionToConstantFamily_mk_add_smul`: for `b` in `S ⊗[k] Λ`, the map
+  `(u, v) ↦ (u + b • v, v)` corresponds to multiplication by `1 + e (s ⊗ id) b`.
 * `CommAlgCat.whiskerRight_functorInnerIso_hom_comp_extensionToConstantFamilyRestriction`: inner
   changes of `D`, as an identity of natural transformations.
 * `CommAlgCat.isLeftLinear_extensionToConstantFamilyRestriction`: the natural map is equivariant.
@@ -190,17 +192,41 @@ theorem constantReductionIso_hom_app_hom_extensionToConstantFamily {f : R ⟶ S}
   rw [map_add, hred, hred, hfe]
   simp
 
-/-- For two derivations `D` and `D'` and an element `z` of `Λ`, the maps from `E_D(N)` and
-`E_D'(N)` to the constant family carry `(u, v)` and `(u + z • v, v)` to elements which differ by
-multiplication by `1 + e ⊗ z`. -/
-theorem extensionToConstantFamily_mk_add_smul (D' : derivationLieAlgebra k Λ) (z : Λ)
+/-- For two derivations `D` and `D'` and an element `b` of `S ⊗[k] Λ`, the maps from `E_D(N)` and
+`E_D'(N)` to the constant family carry `(u, v)` and `(u + b • v, v)` to elements which differ by
+multiplication by `1 + e (s ⊗ id) b`. -/
+theorem extensionToConstantFamily_mk_add_smul (D' : derivationLieAlgebra k Λ) (b : S ⊗[k] Λ)
+    {N : ModuleCat.{u} (S ⊗[k] Λ)}
+    (x : DerivationExtension (derivationLieAlgebra.baseChange S D) N) :
+    extensionToConstantFamily he D' s N ⟨x.fst + b • x.snd, x.snd⟩ =
+      (1 + e • Algebra.TensorProduct.map s.hom (AlgHom.id k Λ) b) •
+        extensionToConstantFamily he D s N x := by
+  simp only [extensionToConstantFamily_apply, moduleCatBaseChangeTmul_add_right, add_smul, one_smul,
+    smul_add, Algebra.smul_def, mul_smul, tensorProductMap_smul_moduleCatBaseChangeTmul,
+    algebraMap_smul_moduleCatBaseChangeTmul, he, mul_one, moduleCatBaseChangeTmul_zero_left]
+  abel
+
+/-- For an element `z` of `Λ`, the elements `(u, v)` of `E_D(N)` and `(u + z • v, v)` of `E_D'(N)`
+go to elements of the constant family which differ by multiplication by `1 + e ⊗ z`. -/
+theorem extensionToConstantFamily_mk_add_one_tmul_smul (D' : derivationLieAlgebra k Λ) (z : Λ)
     {N : ModuleCat.{u} (S ⊗[k] Λ)}
     (x : DerivationExtension (derivationLieAlgebra.baseChange S D) N) :
     extensionToConstantFamily he D' s N ⟨x.fst + ((1 : S) ⊗ₜ[k] z) • x.snd, x.snd⟩ =
       (1 + e ⊗ₜ[k] z) • extensionToConstantFamily he D s N x := by
-  simp only [extensionToConstantFamily_apply, moduleCatBaseChangeTmul_add_right, add_smul, one_smul,
-    smul_add, tmul_smul_moduleCatBaseChangeTmul, he, mul_one, moduleCatBaseChangeTmul_zero_left]
-  abel
+  simp [extensionToConstantFamily_mk_add_smul he D s D', TensorProduct.smul_tmul']
+
+/-- For a scalar `a` of `S`, the elements `(u, v)` of `E_D(N)` and `(u + a • v, v)` of `E_D'(N)` go
+to elements of the constant family which differ by multiplication by the scalar `1 + e s(a)` of
+`R`. -/
+theorem extensionToConstantFamily_mk_add_coeff_smul (D' : derivationLieAlgebra k Λ) (a : S)
+    {N : ModuleCat.{u} (S ⊗[k] Λ)}
+    (x : DerivationExtension (derivationLieAlgebra.baseChange S D) N) :
+    extensionToConstantFamily he D' s N ⟨x.fst + a • x.snd, x.snd⟩ =
+      (1 + e * s.hom a) • extensionToConstantFamily he D s N x := by
+  rw [← algebraMap_smul (S ⊗[k] Λ) a, extensionToConstantFamily_mk_add_smul he D s D',
+    ← algebraMap_smul (R ⊗[k] Λ) (1 + e * s.hom a)]
+  simp [Algebra.TensorProduct.algebraMap_apply, TensorProduct.smul_tmul', TensorProduct.add_tmul,
+    Algebra.TensorProduct.one_def]
 
 /-- Replacing `D` by `D + ad z` changes the map to the constant family by the inner comparison
 `(u, v) ↦ (u + z • v, v)` on the self-extensions and by multiplication by `1 + e ⊗ z` on the
@@ -211,7 +237,7 @@ theorem extensionToConstantFamily_innerEquiv {D' : derivationLieAlgebra k Λ} {z
     extensionToConstantFamily he D' s N (DerivationExtension.innerEquiv N
         (derivationLieAlgebra.baseChange_eq_add_innerDerivation S hD) x) =
       (1 + e ⊗ₜ[k] z) • extensionToConstantFamily he D s N x := by
-  rw [← extensionToConstantFamily_mk_add_smul he D s D' z x]
+  rw [← extensionToConstantFamily_mk_add_one_tmul_smul he D s D' z x]
   congr 1
   ext <;> simp
 
