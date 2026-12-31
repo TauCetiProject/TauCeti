@@ -8,9 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.SharpReconstruction.ProjectionFamily
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.Whitney
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.SteinhausSeries
-public import TauCeti.Probability.Distributions.Steinhaus.InfinitePi
 import TauCeti.Analysis.Fourier.Haar.UMDBound
-import TauCeti.MeasureTheory.Function.Lp.Curry
 
 /-!
 # The homogeneous sharp shell series on Bochner spaces
@@ -69,21 +67,8 @@ private theorem shell_core_bounds [DecidableEq d]
     (fun i ↦ .of_forall fun ξ hξ ↦ by
       rw [← dyadicFrequencyShell_eq_biUnion] at hξ
       simp [g, hξ]) (fun i ↦ (Lp.memLp (f i)).ae_eq (hf i))
-  have hr : ENNReal.ofReal (steinhausMoment p f) =
-      eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ 𝓕⁻ (g i) x)) (.ofReal p) volume := by
-    rw [ofReal_steinhausMoment_Lp]
-    apply eLpNorm_congr_ae
-    filter_upwards [ae_all_iff.mpr hf] with x hx
-    exact congrArg (steinhausMoment p) (funext hx)
-  have hs : ⇑(∑ i, f i) =ᵐ[volume] fun x ↦ ∑ i, 𝓕⁻ (g i) x :=
-    (Lp.coeFn_fun_finsetSum _ f).trans <| (ae_all_iff.mpr hf).mono fun _ hx ↦
-      Finset.sum_congr rfl fun i _ ↦ hx i
-  simp only [← dyadicFrequencyShell_eq_biUnion, he, ← hr, ← eLpNorm_congr_ae (toLp_ae a),
-    ← Lp.eNorm_def] at hu
-  rw [← hr, ← eLpNorm_congr_ae hs, ← Lp.eNorm_def] at hl
-  simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eNorm,
-    ENNReal.toReal_ofReal (steinhausMoment_nonneg _)] using
-    And.intro (ENNReal.toReal_mono (by finiteness) hu) (ENNReal.toReal_mono (by finiteness) hl)
+  simp only [← dyadicFrequencyShell_eq_biUnion, he] at hu
+  exact steinhausMoment_Lp_bounds_of_eLpNorm (toLp_ae a) hf hu hl
 
 /-- **Homogeneous sharp shell Littlewood–Paley theorem.** On a complex UMD space,
 the sharp shell projections reconstruct every input unconditionally. Randomizing
@@ -112,30 +97,18 @@ theorem exists_unconditional_dyadicFrequencyShell_steinhausSeries [Nonempty d]
     (ENNReal.one_le_ofReal.mpr hp.le) ENNReal.ofReal_ne_top hX
   obtain ⟨D, -, hD, hd⟩ := exists_dyadicFrequencyShellProjectionFamily (d := d) h
     (ENNReal.one_lt_ofReal.mpr hp) ENNReal.ofReal_ne_top
-  have hr := independentPhases_infinitePi_addCircle (ι := ℤ)
-  have hm (i : ℤ) := hr.memLp_comp i (f := fun z ↦ (z : ℂ)) (by fun_prop) P
-  have ha (i : ℤ) := (hm i).coeFn_toLp
   let L : ℝ≥0 := (dyadicWhitneyShapes (ι := d)).card * (9 * (fourierMultiplierNorm P
     (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X)).toNNReal ^ Fintype.card d *
       (UMD.beta ℂ X P).toNNReal)
   have hL : (L : ℝ≥0∞) = K := by
     simp only [L, K, N, P, card_dyadicWhitneyShapes, ENNReal.coe_mul, ENNReal.coe_pow,
       ENNReal.coe_ofNat, ENNReal.coe_natCast, ENNReal.coe_toNNReal hH, ENNReal.coe_toNNReal hβ]
-  obtain ⟨hu, hs⟩ := D.unconditional_and_exists_hasSum_of_steinhausMoment_bounds
-    (A := L) (B := L) hr ha hd (fourierInvLpDomain.denseRange_toLp ENNReal.ofReal_ne_top)
+  refine ⟨D, hD, ?_⟩
+  rw [← hL]
+  exact D.unconditional_and_exists_steinhausSeries_of_bounds
+    (A := L) (B := L) hd (fourierInvLpDomain.denseRange_toLp ENNReal.ofReal_ne_top)
     (fun k hk a ↦ shell_core_bounds h hB hp k hk a _ fun i ↦ by
       rw [fourierInvLpDomain.toLp_def]
       exact hD (k i) a (fourierInvLpDomain.integrable a) (fourierInvLpDomain.memLp a))
-  refine ⟨D, hD, hu, fun f ↦ ?_⟩
-  obtain ⟨G, hG, h₁, h₂⟩ := hs f
-  refine ⟨(Lp.curryEquiv ℂ X ν μ ENNReal.ofReal_ne_top).symm G, ?_, ?_⟩
-  · simp only [AddCircle.fourier_one]
-    exact HasSum.tendsto_eLpNorm_sum_smul_prod (f := fun k ↦ D.component k f)
-      (r := fun i (ω : ℤ → AddCircle (1 : ℝ)) ↦ ((ω i).toCircle : ℂ))
-      hG ENNReal.ofReal_ne_top ha
-  · rw [← hL, LinearIsometryEquiv.eNorm_map]
-    simpa only [ENNReal.ofReal_mul L.coe_nonneg, ENNReal.ofReal_coe_nnreal,
-      ofReal_norm] using
-      And.intro (ENNReal.ofReal_le_ofReal h₁) (ENNReal.ofReal_le_ofReal h₂)
 
 end TauCeti

@@ -24,7 +24,7 @@ realization of the phases.
 public section
 
 open MeasureTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -44,6 +44,32 @@ theorem ofReal_steinhausMoment_Lp {α : Type*} [MeasurableSpace α] {μ : Measur
   rw [← eLpNorm_ofReal _ (.of_forall fun _ ↦ steinhausMoment_nonneg _), Function.comp_def]
   simpa only [a, hr.eLpNorm_sum_smul_eq_ofReal_steinhausMoment (Equiv.refl _),
     Equiv.refl_symm, Equiv.coe_refl, Function.comp_id] using h
+
+/-- Bounds on the spatial norms of the pointwise Steinhaus moment and sum of
+representatives give the same analysis and synthesis bounds on their Bochner classes. -/
+theorem steinhausMoment_Lp_bounds_of_eLpNorm {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {p : ℝ} [Fact (1 ≤ ENNReal.ofReal p)] {n : ℕ} {A B : ℝ≥0}
+    {u : Lp E (.ofReal p) μ} {a : α → E} (ha : ⇑u =ᵐ[μ] a)
+    {f : Fin n → Lp E (.ofReal p) μ} {g : Fin n → α → E} (hf : ∀ i, ⇑(f i) =ᵐ[μ] g i)
+    (hu : eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ g i x)) (.ofReal p) μ ≤
+      A * eLpNorm a (.ofReal p) μ)
+    (hl : eLpNorm (fun x ↦ ∑ i, g i x) (.ofReal p) μ ≤
+      B * eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ g i x)) (.ofReal p) μ) :
+    steinhausMoment p f ≤ A * ‖u‖ ∧ ‖∑ i, f i‖ ≤ B * steinhausMoment p f := by
+  have hr : ENNReal.ofReal (steinhausMoment p f) =
+      eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ g i x)) (.ofReal p) μ := by
+    rw [ofReal_steinhausMoment_Lp]
+    apply eLpNorm_congr_ae
+    filter_upwards [ae_all_iff.mpr hf] with x hx
+    exact congrArg (steinhausMoment p) (funext hx)
+  have hs : ⇑(∑ i, f i) =ᵐ[μ] fun x ↦ ∑ i, g i x :=
+    (Lp.coeFn_fun_finsetSum _ f).trans <| (ae_all_iff.mpr hf).mono fun _ hx ↦
+      Finset.sum_congr rfl fun i _ ↦ hx i
+  rw [← hr, ← eLpNorm_congr_ae ha, ← Lp.eNorm_def] at hu
+  rw [← hr, ← eLpNorm_congr_ae hs, ← Lp.eNorm_def] at hl
+  simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eNorm,
+    ENNReal.toReal_ofReal (steinhausMoment_nonneg _)] using
+    And.intro (ENNReal.toReal_mono (by finiteness) hu) (ENNReal.toReal_mono (by finiteness) hl)
 
 /-- The norm of a finite series of elementary tensors with independent uniform phases,
 expressed as a Steinhaus moment in any enumeration of the summation set. -/

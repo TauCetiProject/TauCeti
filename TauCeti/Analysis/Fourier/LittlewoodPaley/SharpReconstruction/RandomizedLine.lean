@@ -13,8 +13,8 @@ import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Lp
 /-!
 # Randomized Littlewood–Paley series on the line
 
-The signed dyadic projections of any complex UMD-valued `Lᵖ` function, randomized
-by independent uniform phases, sum in product `Lᵖ` over arbitrary finite sets.
+For `1 < p < ∞`, the signed dyadic projections of any complex UMD-valued `Lᵖ` function,
+randomized by independent uniform phases, sum in product `Lᵖ` over arbitrary finite sets.
 The norm of the sum and the input norm control each other with constant `18 h β`,
 where `h` is the line Hilbert multiplier norm and `β` is the complex UMD constant.
 
@@ -58,20 +58,7 @@ private theorem lineBand_core_bounds
     (a := g) (fun i ↦ (integrable a).indicator (isOpen_dyadicLineBand _).measurableSet)
     (fun _ ↦ .of_forall fun _ hξ ↦ indicator_of_notMem hξ _)
     (fun i ↦ (Lp.memLp (f i)).ae_eq (hf i))
-  have hr : ENNReal.ofReal (steinhausMoment p f) =
-      eLpNorm (fun x ↦ steinhausMoment p (fun i ↦ 𝓕⁻ (g i) x)) (.ofReal p) volume := by
-    rw [ofReal_steinhausMoment_Lp]
-    apply eLpNorm_congr_ae
-    filter_upwards [ae_all_iff.mpr hf] with x hx
-    exact congrArg (steinhausMoment p) (funext hx)
-  have hs : ⇑(∑ i, f i) =ᵐ[volume] fun x ↦ ∑ i, 𝓕⁻ (g i) x :=
-    (Lp.coeFn_fun_finsetSum _ f).trans <| (ae_all_iff.mpr hf).mono fun _ hx ↦
-      Finset.sum_congr rfl fun i _ ↦ hx i
-  rw [← hr, ← eLpNorm_congr_ae (toLp_ae a), ← Lp.eNorm_def] at hu
-  rw [← hr, ← eLpNorm_congr_ae hs, ← Lp.eNorm_def] at hl
-  simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eNorm,
-    ENNReal.toReal_ofReal (steinhausMoment_nonneg _)] using
-    And.intro (ENNReal.toReal_mono (by finiteness) hu) (ENNReal.toReal_mono (by finiteness) hl)
+  exact steinhausMoment_Lp_bounds_of_eLpNorm (toLp_ae a) hf hu hl
 
 open fourierInvLpDomain in
 private theorem highBlock_core_bounds
@@ -153,8 +140,8 @@ private theorem block_core_bounds
       exact mul_le_mul_of_nonneg_right (by nlinarith [one_le_mul_of_one_le_of_one_le hC hβ])
         (steinhausMoment_nonneg _)
 
-/-- **Homogeneous Littlewood–Paley theorem on the line.** The signed dyadic
-bands reconstruct every input unconditionally. With independent phases their
+/-- **Homogeneous Littlewood–Paley theorem on the line.** For `1 < p < ∞`,
+the signed dyadic bands reconstruct every input unconditionally. With independent phases their
 series converges in product `Lᵖ` with both norm bounds at constant `18 h β`. -/
 theorem exists_unconditional_dyadicLineBand_steinhausSeries
     (hp : 1 < p) (hX : UMD.beta ℝ X (.ofReal p) ≠ ∞) :
@@ -183,9 +170,9 @@ theorem exists_unconditional_dyadicLineBand_steinhausSeries
   simpa only [K, P, ENNReal.coe_mul, ENNReal.coe_ofNat, ENNReal.coe_toNNReal hH,
     ENNReal.coe_toNNReal hβ] using hb
 
-/-- **Inhomogeneous Littlewood–Paley theorem on the line.** The low interval
-`(-1, 1)` has one phase, and the positive and negative bands at all nonnegative
-scales have separate independent phases. Both norm bounds hold with `19 h β`. -/
+/-- **Inhomogeneous Littlewood–Paley theorem on the line.** For `1 < p < ∞`,
+the low interval `(-1, 1)` has one phase, and the positive and negative bands at all
+nonnegative scales have separate independent phases. Both norm bounds hold with `19 h β`. -/
 theorem exists_unconditional_dyadicBlockIndex_steinhausSeries
     (hp : 1 < p) (hX : UMD.beta ℝ X (.ofReal p) ≠ ∞) :
     let P := ENNReal.ofReal p
