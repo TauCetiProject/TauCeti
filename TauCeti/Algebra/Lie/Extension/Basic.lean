@@ -623,10 +623,10 @@ theorem extendLinearMap_add (f f' : L →ₗ[R] N) (n n' : N) :
   LinearMap.ext fun v ↦ by simp [extendLinearMap_apply, add_add_add_comm]
 
 /-- The map `extendLinearMap` commutes with scalars in the restriction and the value at `K`. -/
-theorem extendLinearMap_smul {S : Type*} [Monoid S] [DistribMulAction S N] [SMulCommClass R S N]
+theorem extendLinearMap_smul {S : Type*} [DistribSMul S N] [SMulCommClass R S N]
     (s : S) (f : L →ₗ[R] N) (n : N) :
     extendLinearMap c (s • f) (s • n) = s • extendLinearMap c f n :=
-  LinearMap.ext fun v ↦ by simp [extendLinearMap_apply, smul_comm _ s n]
+  LinearMap.ext fun v ↦ by simp [extendLinearMap_apply, smul_add, smul_comm _ s n]
 
 variable {c} in
 /-- Linear maps on the central extension of `L` by `R` are equal if they have the same restriction
