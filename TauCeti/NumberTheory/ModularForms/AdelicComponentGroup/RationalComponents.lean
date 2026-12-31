@@ -233,15 +233,16 @@ theorem rationalComponentsPrincipalLevelEquiv_mk_of_det_eq
       (Units.map (integralAdelesToZMod N : integralAdeles ℤ ℚ →* ZMod N) ε : _ ⧸ _) := by
   rw [rationalComponentsPrincipalLevelEquiv_mk, componentsPrincipalLevelEquiv_mk N h]
 
+end PrincipalLevel
+
 /-- For `N ≥ 3` there are `φ(N)/2` double cosets of `GL₂(ℚ)` at principal level `N`, half as many as
 for `GL₂(ℚ)^+`. -/
-theorem card_rationalComponents_principalLevel_mul_two (hN : 2 < N) :
+theorem card_rationalComponents_principalLevel_mul_two {N : ℕ} (hN : 2 < N) :
     Nat.card (RationalComponents (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)}))) * 2 =
       N.totient := by
+  have : NeZero N := ⟨by lia⟩
   rw [Nat.card_congr (rationalComponentsPrincipalLevelEquiv N), mul_comm,
     ZMod.two_mul_card_units_quotient_zpowers_neg_one hN]
-
-end PrincipalLevel
 
 end AdelicExamples.GL2
 

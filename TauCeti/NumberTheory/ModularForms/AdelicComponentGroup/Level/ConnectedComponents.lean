@@ -289,7 +289,7 @@ theorem card_connectedComponents_orthogonalAdelicQuotient_principalLevel {N : �
   have : NeZero N := ⟨by lia⟩
   rw [Nat.card_congr (connectedComponentsOrthogonalAdelicQuotientEquiv
     (isOpen_principalLevel ℚ (Fin 2) (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)))),
-    card_rationalComponents_principalLevel_mul_two N hN]
+    card_rationalComponents_principalLevel_mul_two hN]
 
 end AdelicExamples.GL2
 
