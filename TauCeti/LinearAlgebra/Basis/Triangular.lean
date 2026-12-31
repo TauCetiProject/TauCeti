@@ -43,6 +43,8 @@ determinant of the matrix is a unit or, over a field, if it is injective on that
   two steps are equal.
 * `Module.Basis.flag_eq_of_triangular`: over a Dedekind-finite semiring, a basis triangular with
   respect to `e` has the same flag as `e`.
+* `Module.Basis.flag_eq_flag_iff`: over a Dedekind-finite semiring, `b` and `e` have the same flag
+  exactly when `b` is triangular with respect to `e`.
 * `Module.Basis.det_eq_prod_of_sub_smul_mem_span_image_apply_lt`: the determinant of a family
   triangular along a map `f` into a preorder is the product of its diagonal coefficients.
 * `Module.Basis.det_pos_of_sub_smul_mem_span_image_apply_lt`: for a relation `<` on the ring
@@ -177,6 +179,14 @@ theorem flag_eq_of_triangular [IsDedekindFiniteMonoid K] (b : Basis (Fin n) K E)
     mul_eq_one_comm.1 <| by simpa using hexp i le_rfl
   rw [← mul_one (b.repr (e l) i), ← hinv, ← mul_assoc, hexp l hli.le]
   simp [hli.ne]
+
+/-- Two bases indexed by `Fin n` have the same flag exactly when the first is triangular with
+respect to the second: each `b l` is a combination of `e 0, …, e l`. -/
+theorem flag_eq_flag_iff [IsDedekindFiniteMonoid K] {b e : Basis (Fin n) K E} :
+    b.flag = e.flag ↔ ∀ l i, l < i → e.repr (b l) i = 0 := by
+  refine ⟨fun h l i hli ↦ ?_, fun h ↦ funext (b.flag_eq_of_triangular h)⟩
+  have hl : b l ∈ e.flag l.succ := h ▸ b.self_mem_flag Fin.castSucc_lt_succ
+  exact e.mem_flag_iff_repr_eq_zero.mp hl i (Fin.succ_le_castSucc_iff.mpr hli)
 
 section Det
 

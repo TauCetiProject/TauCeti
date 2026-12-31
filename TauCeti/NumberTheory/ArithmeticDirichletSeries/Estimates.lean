@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Counting
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Regroup
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Trivial
 public import TauCeti.LinearAlgebra.Submodule.Zeta
+import Mathlib.NumberTheory.LSeries.Injectivity
 
 /-!
 # Linear ideal counts and the exact abscissa of the trivial ideal weight
@@ -50,6 +51,8 @@ of a convergent series of nonnegative terms must become arbitrarily small.
   `NumberField.dedekindZeta` is the `LSeries` of.  That system counts *all* integral ideals, so it
   differs from the trivial norm coefficients at `n = 0` and the two statements are related only
   through the `n ≠ 0` congruence `LSeries.abscissaOfAbsConv_congr`.
+* `TauCeti.dedekindZetaCoeff_eq_of_dedekindZeta_eq` recovers all ideal counts from equality of
+  Dedekind zeta functions.
 * `TauCeti.analyticOnNhd_dedekindZeta`: Mathlib's `NumberField.dedekindZeta` is holomorphic on
   `Re s > 1`.
 * `TauCeti.hasSum_absNorm_rpow_neg_dedekindZeta_re`: for real `s > 1`, the sum of `N(𝔟) ^ (-s)`
@@ -555,6 +558,24 @@ theorem abscissaOfAbsConv_dedekindZetaCoeff :
   rw [← abscissaOfAbsConv_normCoeff_one K]
   refine LSeries.abscissaOfAbsConv_congr fun {n} hn ↦ ?_
   rw [normCoeff_one_apply, ite_eq_right hn]
+
+/-- Equal Dedekind zeta functions give equal counts of integral ideals of every norm.
+This includes norm zero, where both counts are one. -/
+theorem dedekindZetaCoeff_eq_of_dedekindZeta_eq {F E : Type*} [Field F] [NumberField F]
+    [Field E] [NumberField E]
+    (h : NumberField.dedekindZeta F = NumberField.dedekindZeta E) :
+    dedekindZetaCoeff F = dedekindZetaCoeff E := by
+  have hs : LSeries (fun n ↦ (dedekindZetaCoeff F n : ℂ)) =
+      LSeries (fun n ↦ (dedekindZetaCoeff E n : ℂ)) := by
+    funext s
+    rw [← dedekindZeta_eq_LSeries_dedekindZetaCoeff,
+      ← dedekindZeta_eq_LSeries_dedekindZetaCoeff, h]
+  funext n
+  obtain rfl | hn := eq_or_ne n 0
+  · simp
+  exact Nat.cast_injective
+    ((LSeries_eq_iff_of_abscissaOfAbsConv_lt_top (by simp [← EReal.coe_one])
+      (by simp [← EReal.coe_one])).mp hs n hn)
 
 /-- The Dedekind zeta series converges exactly on the open half-plane `Re s > 1`. -/
 @[simp]

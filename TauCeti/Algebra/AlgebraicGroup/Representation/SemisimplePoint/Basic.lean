@@ -10,9 +10,12 @@ public import TauCeti.Algebra.AlgebraicGroup.Product
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ScalarExtension
 public import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 public import TauCeti.LinearAlgebra.JordanChevalley.ScalarExtension
+import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
+import TauCeti.Algebra.Coalgebra.Comodule.LocallyFinite
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
+import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
@@ -372,6 +375,18 @@ theorem isSemisimple_basePointsRepresentation {g : WithConv (H →ₐ[k] k)}
     let _ : AddCommGroup H := Module.addCommMonoidToAddCommGroup k
     inferInstance
   (isSemisimple_endOfPoint_iff_basePointsRepresentation g).1 (hg.isSemisimple_endOfPoint M)
+
+/-- The eigenspaces of a semisimple point over an algebraically closed field span every
+comodule. -/
+theorem iSup_eigenspace_basePointsRepresentation_eq_top [IsAlgClosed k]
+    {g : WithConv (H →ₐ[k] k)} (hg : IsSemisimplePoint g) :
+    ⨆ μ : k, (Comodule.basePointsRepresentation M g).eigenspace μ = ⊤ := by
+  have hlocal : LinearMap.IsLocallyFinite (Comodule.basePointsRepresentation M g) :=
+    (Module.End.isLocallyFinite_bot_iff_linearMapIsLocallyFinite.mp
+      (Comodule.isLocallyFinite_endOfPoint g.ofConv)).of_surjective
+        (TensorProduct.lid k M).surjective (Comodule.lid_endOfPoint g)
+  exact (Module.End.IsSemisimple.iSup_maxGenEigenspace_eq_top_iff
+    (hg.isSemisimple_basePointsRepresentation (M := M))).mp hlocal.iSup_maxGenEigenspace_eq_top
 
 end HopfAlgebra.IsSemisimplePoint
 

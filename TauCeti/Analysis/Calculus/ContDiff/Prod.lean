@@ -39,11 +39,16 @@ The second and third derivatives of a product map `Prod.map g₁ g₂` act facto
 (`TauCeti.fderiv_fderiv_prodMap` and `TauCeti.fderiv_fderiv_fderiv_prodMap_apply`).
 
 A slice `f p` of a family `f : P → E → X` that is jointly `C^n` at `(p, x)` is `C^n` at `x`
-(`ContDiffAt.uncurry_left`), and so is the slice `(x, y) ↦ H ((p, x), y)` of a family `H` on
+(`ContDiffAt.uncurry_left`). Likewise `q ↦ f q x` is `C^n` at `p` (`ContDiffAt.uncurry_right`).
+The same holds for the slice `(x, y) ↦ H ((p, x), y)` of a family `H` on
 `(P × E) × G` that is `C^n` at `((p, x), y)` (`ContDiffAt.comp_prodMap_prodMk_right`). On sets,
 the slice at `p` of a family that is `Cⁿ` on `W ×ˢ T` is `Cⁿ` on the slice of `W` times `T`
 (`ContDiffOn.comp_prodMap_prodMk_right`), and data that do not depend on the parameter form a
-family that is as regular as they are (`ContDiffOn.comp_prodMap_snd`).
+family that is as regular as they are (`ContDiffOn.comp_prodMap_snd`), as do families that do not
+depend on a second parameter (`ContDiffOn.comp_prodMap_prodMap_fst`). For a family that is `Cⁿ`
+over a set `O` of parameters, the members at `p ∈ O` are `Cⁿ`
+(`ContDiffOn.contDiff_slice`), and over open sets the family is `Cⁿ` jointly at
+each point (`ContDiffOn.contDiffAt_prod_prod_univ`).
 
 For a family `F : P × E → X` smooth at `(p, x)`, the spatial differential
 `(q, y) ↦ fderiv (F (q, ·)) y` is smooth jointly (`ContDiffAt.fderiv_slice`), smoothness persists
@@ -270,6 +275,33 @@ theorem comp_prodMap_snd {f : E × G → F} {U : Set E} (hf : ContDiffOn 𝕜 n 
     (O : Set P) : ContDiffOn 𝕜 n (fun q : (P × E) × G ↦ f (q.1.2, q.2)) ((O ×ˢ U) ×ˢ T) :=
   hf.comp (contDiff_snd.prodMap contDiff_id).contDiffOn fun _ hq ↦ ⟨hq.1.2, hq.2⟩
 
+/-- **Families that do not depend on a second parameter are as regular**: if `f` is `Cⁿ` on
+`(O ×ˢ U) ×ˢ T`, then `(((p, b), x), y) ↦ f ((p, x), y)` is `Cⁿ` on `((O ×ˢ S) ×ˢ U) ×ˢ T` for
+every set `S` of second parameters. -/
+theorem comp_prodMap_prodMap_fst {Q : Type*} [NormedAddCommGroup Q] [NormedSpace 𝕜 Q]
+    {f : (P × E) × G → F} {O : Set P} {U : Set E} (hf : ContDiffOn 𝕜 n f ((O ×ˢ U) ×ˢ T))
+    (S : Set Q) :
+    ContDiffOn 𝕜 n (fun q : ((P × Q) × E) × G ↦ f ((q.1.1.1, q.1.2), q.2))
+      (((O ×ˢ S) ×ˢ U) ×ˢ T) :=
+  hf.comp ((contDiff_fst.prodMap contDiff_id).prodMap contDiff_id).contDiffOn
+    fun _ hq ↦ ⟨⟨hq.1.1.1, hq.1.2⟩, hq.2⟩
+
+/-- **Members of a family over a set of parameters**: if `f` is `Cⁿ` on `(O ×ˢ univ) ×ˢ univ`, then
+for every `p ∈ O` the slice `(x, y) ↦ f ((p, x), y)` is `Cⁿ` on `E × G`. This is the case of
+`ContDiffOn.comp_prodMap_prodMk_right` where the slice is the whole space. -/
+theorem contDiff_slice {f : (P × E) × G → F} {O : Set P}
+    (hf : ContDiffOn 𝕜 n f ((O ×ˢ Set.univ) ×ˢ Set.univ)) {p : P} (hp : p ∈ O) :
+    ContDiff 𝕜 n fun q : E × G ↦ f ((p, q.1), q.2) := by
+  rw [← contDiffOn_univ, ← Set.univ_prod_univ]
+  exact hf.comp_prodMap_prodMk_right fun _ ↦ Set.mk_mem_prod hp
+
+/-- **Joint regularity of a family at a point**: if `f` is `Cᵐ` on `(O ×ˢ U) ×ˢ univ` for open sets
+`O` and `U`, then `f` is `Cⁿ` at `((p, x), y)` for all `p ∈ O`, `x ∈ U` and `y`, and `n ≤ m`. -/
+theorem contDiffAt_prod_prod_univ {m : WithTop ℕ∞} {f : (P × E) × G → F} {O : Set P} {U : Set E}
+    (hf : ContDiffOn 𝕜 m f ((O ×ˢ U) ×ˢ Set.univ)) (hO : IsOpen O) (hU : IsOpen U) {p : P}
+    (hp : p ∈ O) {x : E} (hx : x ∈ U) (y : G) (hn : n ≤ m) : ContDiffAt 𝕜 n f ((p, x), y) :=
+  (hf.contDiffAt (((hO.prod hU).prod isOpen_univ).mem_nhds ⟨⟨hp, hx⟩, Set.mem_univ y⟩)).of_le hn
+
 end ContDiffOn
 
 namespace ContDiffAt
@@ -283,6 +315,11 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 theorem uncurry_left {n : WithTop ℕ∞} {f : P → E → X}
     (hf : ContDiffAt 𝕜 n (Function.uncurry f) (p, x)) : ContDiffAt 𝕜 n (f p) x :=
   hf.comp x (contDiffAt_const.prodMk contDiffAt_id)
+
+/-- The slice `q ↦ f q x` of a family that is jointly `C^n` at `(p, x)` is `C^n` at `p`. -/
+theorem uncurry_right {n : WithTop ℕ∞} {f : P → E → X}
+    (hf : ContDiffAt 𝕜 n (Function.uncurry f) (p, x)) : ContDiffAt 𝕜 n (fun q ↦ f q x) p :=
+  hf.comp p (contDiffAt_id.prodMk contDiffAt_const)
 
 /-- A slice `(x, y) ↦ H ((p, x), y)` of a family `H` on `(P × E) × G` that is jointly `C^n` at
 `((p, x), y)` is `C^n` at `(x, y)`. -/

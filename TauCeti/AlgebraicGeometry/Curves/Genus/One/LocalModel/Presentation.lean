@@ -6,20 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Genus.One.LocalModel.Cubic.Fiber
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.StructureSheaf
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.LocalModelReduction
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Translation
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 
 /-!
 # Weierstrass models of genus-one families over Noetherian local rings
 
 For a smooth proper curve with geometrically connected fibres, genus one on the closed
-fibre and a section, `exists_iso_projModel_of_isLocalRing_of_genus_eq_one` gives an
+fibre and a section over a Noetherian local ring,
+`exists_isElliptic_and_iso_projModel_weierstrassCurveOfPoleRelation` constructs an
 isomorphism over the base to an elliptic Weierstrass model. It imposes no condition on the
-image of the section. Translating its image to the origin gives a pointed atlas in
-`nonempty_pointedWeierstrassAtlas_of_isLocalRing_of_genus_eq_one`.
+image of the section. The consequences for arbitrary local rings and arbitrary bases are in
+`TauCeti.AlgebraicGeometry.Curves.Genus.One.Presentation`.
 
 In `exists_isElliptic_and_iso_projModel_weierstrassCurveOfPoleRelation` the sections of
 weights one, two and three give both the monomial basis and the cubic map. The coefficients
@@ -107,23 +106,5 @@ theorem exists_isElliptic_and_iso_projModel_weierstrassCurveOfPoleRelation :
   have := W.isIso_of_reduction H F hF' l hl hlq
   exact ⟨z, x, y, b, c, hb, hc, h5, (WeierstrassCurve.isElliptic_map_iff ρ).mp hW,
     h, hgen, asIso F, rfl, hF'⟩
-
-/-- A smooth proper curve over a Noetherian local ring with geometrically connected
-fibres, genus one on the closed fibre and a section is isomorphic over the base
-to the projective model of an elliptic Weierstrass equation. The isomorphism is unpointed. -/
-theorem exists_iso_projModel_of_isLocalRing_of_genus_eq_one :
-    ∃ (W : WeierstrassCurve R) (_ : W.IsElliptic) (e : X ≅ W.projModel),
-      e.hom ≫ W.projModelOver = X ↘ Spec (.of R) := by
-  obtain ⟨_, _, _, _, c, _, _, _, hW, _, _, e, _, he⟩ :=
-    exists_isElliptic_and_iso_projModel_weierstrassCurveOfPoleRelation hs hg
-  exact ⟨weierstrassCurveOfPoleRelation c, hW, e, he⟩
-
-/-- A smooth proper curve over a Noetherian local ring with geometrically connected fibres,
-genus one on the closed fibre and a section admits a pointed Weierstrass atlas taking the
-section to the origin. -/
-theorem nonempty_pointedWeierstrassAtlas_of_isLocalRing_of_genus_eq_one :
-    Nonempty (PointedWeierstrassAtlas (X ↘ Spec (.of R)) s) := by
-  obtain ⟨W, _, e, he⟩ := exists_iso_projModel_of_isLocalRing_of_genus_eq_one hs hg
-  exact W.nonempty_pointedWeierstrassAtlas_of_iso hs e he
 
 end TauCeti.AlgebraicGeometry
