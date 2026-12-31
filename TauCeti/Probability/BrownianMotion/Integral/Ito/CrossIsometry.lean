@@ -11,7 +11,7 @@ import Mathlib.Probability.Independence.Integration
 import TauCeti.Probability.BrownianMotion.Integral.Ito.L2
 import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.Independence.Sup
-import TauCeti.Probability.Martingale.SecondMoment
+import TauCeti.Probability.Martingale.IncrementCriterion
 import TauCeti.Probability.Process.ElementaryDensity
 
 /-!

@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Function.LpSeminorm.SquaredNorm
 import TauCeti.Probability.BrownianMotion.Integral.Process
 import TauCeti.Probability.BrownianMotion.Integral.Square
 import TauCeti.Probability.Finance.SimpleStrategy.Energy
+import TauCeti.Probability.Martingale.IncrementCriterion
 import TauCeti.Probability.Martingale.LpLimit
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
 import TauCeti.Probability.Martingale.SecondMoment
