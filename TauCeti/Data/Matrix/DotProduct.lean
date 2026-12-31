@@ -542,19 +542,19 @@ theorem const_dotProduct {n R : Type*} [Fintype n] [NonUnitalNonAssocSemiring R]
 open Finset in
 /-- Permutations of a nonconstant weight vector separate distinct vectors of equal total
 by their dot products. -/
-theorem exists_dotProduct_comp_perm_ne {ι R : Type*} [Fintype ι] [Ring R] [LinearOrder R]
-    [IsStrictOrderedRing R] {α β w : ι → R} (hw : ∃ p q, w p ≠ w q)
+theorem exists_dotProduct_comp_perm_ne {ι R : Type*} [Fintype ι] [NonAssocRing R]
+    [NoZeroDivisors R] [CharZero R] {α β w : ι → R} (hw : ∃ p q, w p ≠ w q)
     (hsum : ∑ i, α i = ∑ i, β i) (hne : α ≠ β) :
     ∃ σ : Equiv.Perm ι, α ⬝ᵥ (w ∘ σ) ≠ β ⬝ᵥ (w ∘ σ) := by
   classical
   obtain ⟨p, q, hpq⟩ := hw
   have h0 : ∑ i, (α i - β i) = 0 := by rw [sum_sub_distrib, hsum, sub_self]
-  have hex : ∃ i ∈ univ, α i - β i ≠ 0 := by
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp hne
-    exact ⟨i, mem_univ _, sub_ne_zero.mpr hi⟩
-  obtain ⟨i, -, hi⟩ := exists_pos_of_sum_zero_of_exists_nonzero _ h0 hex
-  obtain ⟨j, -, hj⟩ := exists_neg_of_sum_zero_of_exists_nonzero _ h0 hex
-  have hij := (hj.trans hi).ne'
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hne
+  obtain ⟨j, hij⟩ : ∃ j, α i - β i ≠ α j - β j := by
+    by_contra! h
+    have : Nonempty ι := ⟨i⟩
+    simp only [← h, sum_const, card_univ, nsmul_eq_mul] at h0
+    exact mul_ne_zero (Nat.cast_ne_zero.mpr Fintype.card_ne_zero) (sub_ne_zero.mpr hi) h0
   have hne' : i ≠ j := fun h ↦ hij (h ▸ rfl)
   by_contra! hc
   obtain ⟨σ, rfl, rfl⟩ := MulAction.is_two_pretransitive_iff.mp
@@ -566,9 +566,8 @@ theorem exists_dotProduct_comp_perm_ne {ι R : Type*} [Fintype ι] [Ring R] [Lin
   rw [Equiv.Perm.coe_mul, ← Function.comp_assoc] at hswap
   have h : (α - β) ⬝ᵥ (w ∘ σ) - (α - β) ⬝ᵥ ((w ∘ σ) ∘ Equiv.swap i j) = 0 := by
     rw [hz σ, hswap, sub_self]
-  rw [← dotProduct_sub, sub_comp_swap_eq_single_sub_single (w ∘ σ) i j,
-    dotProduct_sub, dotProduct_single, dotProduct_single, ← sub_mul] at h
-  simp only [Function.comp_apply, Pi.sub_apply] at h
+  rw [← dotProduct_sub, sub_comp_swap_eq_single_sub_single (w ∘ σ) i j] at h
+  simp only [dotProduct_sub, dotProduct_single, ← sub_mul, Function.comp_apply, Pi.sub_apply] at h
   exact mul_ne_zero (sub_ne_zero.2 hij) (sub_ne_zero.2 hpq) h
 
 /-- A vector is orthogonal to all vectors summing to `0` if and only if it is constant (all entries

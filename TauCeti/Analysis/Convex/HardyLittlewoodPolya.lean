@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Order.BigOperators.Majorization
 
 import Mathlib.Analysis.Convex.Jensen
 import TauCeti.Analysis.Convex.DoublyStochasticMatrix
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.PermutationOrbit
 
 /-!
@@ -38,8 +39,9 @@ stochastic averaging (`ConvexOn.sum_map_mulVec_le_of_mem_doublyStochastic`); its
 form for antitone tuples on `Fin n` is `TauCeti.sum_comp_le_of_prefixSum_le_of_sum_eq`.
 Conversely, the convex functions `t ↦ max (t - c) 0` detect every largest subset sum
 (`TauCeti.exists_sum_max_sub_add_eq_maxSubsetSum`), and `t ↦ t`, `t ↦ -t` detect the total.
-If a strictly convex function is constant on the rearrangements of `y`, it takes the value
-`φ y` at `x ≺ y` exactly when `x` is a rearrangement of `y`. Indeed, strict Jensen forces every
+Suppose `φ` is strictly convex on a set containing every rearrangement of `y` and is constant
+on these rearrangements. Then it takes the value `φ y` at `x ≺ y` exactly when `x` is a
+rearrangement of `y`. Indeed, strict Jensen forces every
 rearrangement of positive weight in a convex combination representing `x` to agree with `x`.
 Applying this to `z ↦ ∑ i, φ (z i)` gives the equality case of Karamata's inequality.
 
@@ -55,8 +57,9 @@ Applying this to `z ↦ ∑ i, φ (z i)` gives the equality case of Karamata's i
 * `TauCeti.majorizes_iff_exists_doublyStochastic`: the Hardy–Littlewood–Pólya theorem.
 * `TauCeti.Majorizes.sum_le_sum_of_convexOn`: Karamata's inequality.
 * `TauCeti.majorizes_iff_forall_convexOn`: majorization is the order tested by convex functions.
-* `TauCeti.Majorizes.map_eq_map_iff_of_strictConvexOn`: equality for a strictly convex function
-  constant on the rearrangements of `y` characterizes those rearrangements under majorization.
+* `TauCeti.Majorizes.map_eq_map_iff_of_strictConvexOn`: if `φ` is strictly convex on a set
+  containing every rearrangement of `y` and constant on those rearrangements, equality under
+  majorization characterizes the rearrangements of `y`.
 * `TauCeti.Majorizes.sum_eq_sum_iff_of_strictConvexOn`: for strictly convex `φ`, equality holds
   in Karamata's inequality exactly when `x` is a rearrangement of `y`.
 
@@ -175,8 +178,9 @@ theorem majorizes_iff_forall_convexOn (x y : ι → ℝ) :
           exact h _ hφ
       _ = maxSubsetSum i y := hc
 
-/-- A strictly convex function constant on the rearrangements of `y` takes the same value
-at a vector majorized by `y` exactly when that vector is a rearrangement of `y`. -/
+/-- Suppose `φ` is strictly convex on a set containing every rearrangement of `y` and is constant
+on those rearrangements. For `x` majorized by `y`, `φ x = φ y` exactly when `x` is a rearrangement
+of `y`. -/
 theorem Majorizes.map_eq_map_iff_of_strictConvexOn {𝕜 β : Type*} [Field 𝕜] [LinearOrder 𝕜]
     [IsStrictOrderedRing 𝕜] [AddCommGroup β] [PartialOrder β] [IsOrderedAddMonoid β]
     [Module 𝕜 β] [IsStrictOrderedModule 𝕜 β] {x y : ι → 𝕜} (hxy : Majorizes x y)
@@ -206,13 +210,14 @@ theorem Majorizes.sum_eq_sum_iff_of_strictConvexOn {𝕜 β : Type*} [Field 𝕜
     ∑ i, φ (x i) = ∑ i, φ (y i) ↔ ∃ σ : Equiv.Perm ι, x = y ∘ σ := by
   have hsum : StrictConvexOn 𝕜 (Set.univ.pi fun _ : ι ↦ s)
       (fun z ↦ ∑ i, φ (z i)) := by
-    refine ⟨convex_pi fun _ _ ↦ hφ.1, fun u hu v hv hne a b ha hb hab ↦ ?_⟩
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp hne
-    rw [smul_sum, smul_sum, ← sum_add_distrib]
-    exact sum_lt_sum
-      (fun j _ ↦ hφ.convexOn.2 (hu j trivial) (hv j trivial) ha.le hb.le hab)
-      ⟨i, mem_univ _, hφ.2 (hu i trivial) (hv i trivial) hi ha hb hab⟩
-  exact hxy.map_eq_map_iff_of_strictConvexOn hsum (fun σ i _ ↦ hy (σ i))
+    have hs : Convex 𝕜 (Set.univ.pi fun _ : ι ↦ s) := convex_pi fun _ _ ↦ hφ.1
+    refine strictConvexOn_sum hs (fun j _ ↦ ⟨hs, ?_⟩) ?_
+    · exact fun _ hu _ hv _ _ ha hb hab ↦
+        hφ.convexOn.2 (Set.mem_univ_pi.mp hu j) (Set.mem_univ_pi.mp hv j) ha hb hab
+    · intro u hu v hv hne a b ha hb hab
+      obtain ⟨i, hi⟩ := Function.ne_iff.mp hne
+      exact ⟨i, mem_univ _, hφ.2 (Set.mem_univ_pi.mp hu i) (Set.mem_univ_pi.mp hv i) hi ha hb hab⟩
+  exact hxy.map_eq_map_iff_of_strictConvexOn hsum (fun σ ↦ Set.mem_univ_pi.mpr fun i ↦ hy (σ i))
     (fun σ ↦ Equiv.sum_comp σ fun i ↦ φ (y i))
 
 end TauCeti

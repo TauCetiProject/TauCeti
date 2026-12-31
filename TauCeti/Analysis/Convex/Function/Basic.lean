@@ -56,8 +56,10 @@ convex function is at most the multilinear interpolation of its values at the ve
 If a convex function `f` maps its domain into a set on which `g` is convex and monotone, then
 `g ∘ f` is convex (`ConvexOn.comp_of_mapsTo`).
 
-A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`), a pointwise
-supremum of convex functions is convex where the family is bounded above at each point
+A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`).
+It is strictly convex if each interior chord inequality is strict for some summand
+(`TauCeti.strictConvexOn_sum`). A pointwise supremum of convex functions is convex where the
+family is bounded above at each point
 (`TauCeti.convexOn_ciSup`), and the positive part `x ↦ max (x - t) 0` of `x - t` is convex on a
 linearly ordered ring (`TauCeti.convexOn_max_sub_zero`).
 
@@ -341,6 +343,20 @@ theorem convexOn_sum {𝕜 E β ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜] 
   have h := Finset.sum_induction F (ConvexOn 𝕜 s) (fun _ _ => ConvexOn.add)
     (convexOn_const 0 hs) hF
   rwa [Finset.sum_fn] at h
+
+/-- A finite sum of convex functions on a convex set is strictly convex if, for every
+positive mixture of distinct points, at least one summand satisfies Jensen’s inequality strictly. -/
+theorem strictConvexOn_sum {𝕜 E β ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCommMonoid E]
+    [SMul 𝕜 E] [AddCommMonoid β] [PartialOrder β] [IsOrderedCancelAddMonoid β] [DistribSMul 𝕜 β]
+    {F : ι → E → β} {s : Set E} {t : Finset ι} (hs : Convex 𝕜 s)
+    (hF : ∀ i ∈ t, ConvexOn 𝕜 s (F i))
+    (hlt : ∀ ⦃x⦄, x ∈ s → ∀ ⦃y⦄, y ∈ s → x ≠ y → ∀ ⦃a b : 𝕜⦄, 0 < a → 0 < b → a + b = 1 →
+      ∃ i ∈ t, F i (a • x + b • y) < a • F i x + b • F i y) :
+    StrictConvexOn 𝕜 s fun x ↦ ∑ i ∈ t, F i x := by
+  refine ⟨hs, fun x hx y hy hne a b ha hb hab ↦ ?_⟩
+  rw [Finset.smul_sum, Finset.smul_sum, ← Finset.sum_add_distrib]
+  exact Finset.sum_lt_sum (fun i hi ↦ (hF i hi).2 hx hy ha.le hb.le hab)
+    (hlt hx hy hne ha hb hab)
 
 /-- **A pointwise supremum of convex functions is convex.** If the functions `f i` of a nonempty
 family are convex on `s` and the family is bounded above at each point of `s`, then

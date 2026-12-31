@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Muirhead
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.HardyLittlewoodPolya
 import TauCeti.Data.Matrix.DotProduct
 
@@ -50,17 +51,21 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α β x : ι → ℝ}
 `∏ i, x i = 1`, it is constant along the direction `(1, …, 1)`, so the total has to be fixed. -/
 theorem strictConvexOn_muirheadSum (hx : ∀ i, 0 < x i) (hx' : ∃ i j, x i ≠ x j) (c : ℝ) :
     StrictConvexOn ℝ {α : ι → ℝ | ∑ i, α i = c} fun α ↦ muirheadSum α x := by
-  refine ⟨convex_hyperplane ⟨fun _ _ ↦ by simp [sum_add_distrib], fun _ _ ↦ by simp [mul_sum]⟩ c,
-    fun α hα β hβ hne a b ha hb hab ↦ ?_⟩
+  simp only [muirheadSum_eq_sum_exp hx]
+  have hs : Convex ℝ {α : ι → ℝ | ∑ i, α i = c} :=
+    convex_hyperplane ⟨fun _ _ ↦ by simp [sum_add_distrib], fun _ _ ↦ by simp [mul_sum]⟩ c
+  refine strictConvexOn_sum hs (fun τ _ ↦ ⟨hs, ?_⟩) ?_
+  · intro α _ β _ a b ha hb hab
+    simp only [add_dotProduct, smul_dotProduct]
+    exact convexOn_exp.2 (Set.mem_univ _) (Set.mem_univ _) ha hb hab
+  intro α hα β hβ hne a b ha hb hab
   obtain ⟨p, q, hpq⟩ := hx'
   have hw : ∃ i j, (log ∘ x) i ≠ (log ∘ x) j :=
     ⟨p, q, fun h ↦ hpq (log_injOn_pos (hx _) (hx _) h)⟩
   obtain ⟨σ, hσ⟩ := exists_dotProduct_comp_perm_ne hw (Eq.trans hα (Eq.symm hβ)) hne
-  simp only [muirheadSum_eq_sum_exp hx, add_dotProduct, smul_dotProduct]
-  rw [smul_sum, smul_sum, ← sum_add_distrib]
-  exact sum_lt_sum
-    (fun τ _ ↦ convexOn_exp.2 (Set.mem_univ _) (Set.mem_univ _) ha.le hb.le hab)
-    ⟨σ, mem_univ σ, strictConvexOn_exp.2 (Set.mem_univ _) (Set.mem_univ _) hσ ha hb hab⟩
+  refine ⟨σ, mem_univ _, ?_⟩
+  simp only [add_dotProduct, smul_dotProduct]
+  exact strictConvexOn_exp.2 (Set.mem_univ _) (Set.mem_univ _) hσ ha hb hab
 
 /-- **The equality case of Muirhead's inequality.** Let `α ≺ β` and let `x` have positive
 coordinates. Then `muirheadSum α x = muirheadSum β x` if and only if `α` is a permutation of `β` or
