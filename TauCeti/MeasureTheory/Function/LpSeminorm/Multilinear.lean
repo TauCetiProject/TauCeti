@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Analysis.Normed.Module.Multilinear.Basic
 import TauCeti.Analysis.Normed.Module.Multilinear.Basis
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # `Lᵖ` seminorms and continuous multilinear maps
@@ -22,6 +23,9 @@ For a continuous multilinear map `B` and functions `w l : α → F l`,
 `ContinuousMultilinearMap.eLpNorm_apply_le_mul_prod_erase` bounds the `Lᵖ` seminorm of
 `x ↦ B (w₀ x, …, w_{r-1} x)` by `‖B‖ ‖w_{l₀}‖_{L^p} ∏_{l ≠ l₀} ‖w_l‖_{L^∞}`: one argument is taken
 in `Lᵖ` and the others in `L^∞`.
+
+`MeasureTheory.eLpNorm_continuousMultilinearMap_apply_const_le` bounds the `Lᵖ` seminorm of
+a field evaluated at a fixed tuple by the field's seminorm times the product of the entry norms.
 
 For a field `H : α → ContinuousMultilinearMap 𝕜 E G` on finite-dimensional spaces `E j` with bases
 `b j`, `ContinuousMultilinearMap.eLpNorm_le_prod_mul_sum_eLpNorm_apply_basis` bounds the `Lᵖ`
@@ -43,6 +47,19 @@ namespace ContinuousMultilinearMap
 variable {α 𝕜 ι : Type*} [MeasurableSpace α] {μ : Measure α} [NontriviallyNormedField 𝕜]
   [Fintype ι] [DecidableEq ι] {F : ι → Type*} [∀ l, SeminormedAddCommGroup (F l)]
   [∀ l, NormedSpace 𝕜 (F l)] {G : Type*} [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+omit [DecidableEq ι] in
+/-- For a field `H` of continuous multilinear maps and a fixed tuple `v`, the `Lᵖ` seminorms
+satisfy `‖x ↦ H x v‖ₚ ≤ (∏ i, ‖v i‖) ‖H‖ₚ` for every `p`, without measurability of `H`. -/
+theorem _root_.MeasureTheory.eLpNorm_continuousMultilinearMap_apply_const_le
+    {H : α → ContinuousMultilinearMap 𝕜 F G}
+    {p : ℝ≥0∞} (v : ∀ i, F i) :
+    eLpNorm (fun x ↦ H x v) p μ ≤ (∏ i, ‖v i‖ₑ) * eLpNorm H p μ := by
+  refine ((apply 𝕜 F G v).eLpNorm_comp_le (u := H)).trans (mul_le_mul_left ?_ _)
+  rw [← ofReal_norm]
+  exact (ENNReal.ofReal_le_ofReal (norm_apply_le_prod v)).trans_eq (by
+    rw [ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ norm_nonneg _]
+    simp only [ofReal_norm])
 
 /-- **Hölder's inequality for a continuous multilinear map**, with the argument `w l₀` in `Lᵖ`
 and the others in `L^∞`:

@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.IntegerPoints
 import TauCeti.Analysis.Fourier.Monomial
-import TauCeti.Analysis.Fourier.Torus.UnitCube
 import TauCeti.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
@@ -195,7 +194,7 @@ theorem proj_surjective : Function.Surjective (proj (d := d)) :=
 theorem _root_.UnitAddTorus.measurableEmbedding_toEuclideanSpaceIoc [Countable d] :
     MeasurableEmbedding (toEuclideanSpaceIoc (d := d)) :=
   (MeasurableEquiv.toLp 2 (d → ℝ)).measurableEmbedding.comp
-    measurableEmbedding_coe_measurableEquivPiIoc
+    (measurableEmbedding_coe_measurableEquivPiIoc 0)
 
 /-- The representative map, centred and scaled to `t ↦ R • (toEuclideanSpaceIoc t - (1/2, …, 1/2))`,
 is measurable. -/
@@ -222,7 +221,9 @@ theorem _root_.UnitAddTorus.measurePreserving_toEuclideanSpaceIoc [Fintype d] :
     ext x
     simp only [mem_ofPred_eq, mem_preimage, mem_univ_pi]
   rw [hpre] at h
-  exact h.comp measurePreserving_coe_measurableEquivPiIoc
+  have hT := measurePreserving_coe_measurableEquivPiIoc (0 : d → ℝ)
+  simp only [Pi.zero_apply, zero_add] at hT
+  exact h.comp hT
 
 /-- **The torus as a cube of side `R`.** For `R > 0`, the representative map, centred and scaled
 to `t ↦ R • (toEuclideanSpaceIoc t - (1/2, …, 1/2))`, carries the volume of the torus to `R⁻ᵈ`

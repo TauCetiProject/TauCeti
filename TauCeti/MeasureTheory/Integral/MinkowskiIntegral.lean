@@ -74,6 +74,9 @@ the average over `s` of its pointwise `ℓʳ` norm (`TauCeti.tsum_setLAverage_rp
   the `Lᵖ` seminorm of a Bochner integral, `1 ≤ p < ∞`.
 * `TauCeti.eLpNorm_integral_le_lintegral_eLpNorm`: the same for `1 ≤ p ≤ ∞`, for integrands
   continuous in the variable of the `Lᵖ` norm.
+* `MeasureTheory.AEStronglyMeasurable.eLpNorm_integral_le_of_eLpNorm_le` bounds the `Lᵖ`
+  seminorm of a Bochner integral by a uniform bound on the sections times the mass of the
+  integrating measure, for `1 ≤ p ≤ ∞`.
 * `TauCeti.eLpNorm_lintegral_mul_le_of_eLpNorm_le`: if almost every section `K · y` of a kernel has
   `Lᵖ` norm at most `C`, then `‖x ↦ ∫⁻ y, f y * K x y ∂ν‖_p ≤ (∫⁻ f) * C`, for `1 ≤ p ≤ ∞`.
 * `TauCeti.tsum_setLAverage_rpow_le`: Minkowski's inequality for the averages of a countable
@@ -523,6 +526,23 @@ theorem eLpNorm_lintegral_mul_le_of_eLpNorm_le [SFinite μ] [SFinite ν] {f : β
         simp only [eNorm_eq_self]
     _ = f y * eLpNorm (K · y) p μ := eLpNorm_const_mul_ennreal hy
     _ ≤ f y * C := by gcongr
+
+/-- For `1 ≤ p ≤ ∞`, if almost every section of a jointly a.e. strongly measurable kernel
+has `Lᵖ(μ)` seminorm at most `C`, its Bochner integral has seminorm at most `ν univ * C`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.eLpNorm_integral_le_of_eLpNorm_le
+    {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [SFinite μ] [SFinite ν] {F : α → β → E} {p C : ℝ≥0∞}
+    (hF : AEStronglyMeasurable (uncurry F) (μ.prod ν)) (hp : 1 ≤ p)
+    (hC : ∀ᵐ y ∂ν, eLpNorm (F · y) p μ ≤ C) :
+    eLpNorm (fun x ↦ ∫ y, F x y ∂ν) p μ ≤ ν univ * C := by
+  have hK := eLpNorm_lintegral_mul_le_of_eLpNorm_le
+    (K := fun x y ↦ ‖F x y‖ₑ) (f := fun _ ↦ 1) (C := C) aemeasurable_const hF.eNorm hp (by
+      filter_upwards [hC, hF.prodMk_right] with y hy hmy
+      exact (eLpNorm_eNorm _ hmy).trans_le hy)
+  simp only [one_mul, lintegral_const] at hK
+  refine le_trans (eLpNorm_mono_eNorm hF.integral_prod_right' fun x ↦ ?_) hK
+  rw [eNorm_eq_self]
+  exact eNorm_integral_le_lintegral_eNorm _
 
 /-- **Minkowski's inequality for averages.** The `ℓʳ` norm of the averages over `s` of a countable
 family of functions is at most the average over `s` of their pointwise `ℓʳ` norm:
