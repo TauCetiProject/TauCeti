@@ -52,6 +52,7 @@ open TrivSqZeroExt TensorProduct
 namespace Module.End
 
 open TauCeti
+open LinearMap (mapValue mapValue_rTensor_apply mapValue_add)
 
 variable {R B M N : Type*} [CommSemiring R]
 variable [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]

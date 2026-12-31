@@ -163,8 +163,7 @@ theorem mapAlgHom_refl (g : S →ₐ[R] S') :
 @[simp]
 theorem mapAlgHom_symm (g : S →ₐ[R] S') (e : (M.baseChange S).Iso (N.baseChange S)) :
     e.symm.mapAlgHom g = (e.mapAlgHom g).symm :=
-  ext_toIso (PeriodicSystem.Iso.mapAlgHom_symm g e.toIso)
-    (LinearEquiv.mapValue_symm g e.lineEquiv).symm
+  ext_toIso (PeriodicSystem.Iso.mapAlgHom_symm g e.toIso) (LinearEquiv.mapValue_symm g e.lineEquiv)
 
 @[simp]
 theorem mapAlgHom_trans (g : S →ₐ[R] S') (e : (M.baseChange S).Iso (N.baseChange S))
@@ -208,14 +207,15 @@ theorem mapAlgHomMonoidHom_apply (g : S →ₐ[R] S') (e : (M.baseChange S).Iso 
     mapAlgHomMonoidHom M g e = e.mapAlgHom g :=
   (rfl)
 
-/-- The extension of scalars of `e` along `g` is `g ⊗ id` on the vectors `1 ⊗ l` of the line. -/
+/-- On the vectors `1 ⊗ l` of the line, the extension of scalars of `e` along `g` is the image under
+`g ⊗ id` of `e (1 ⊗ l)`. -/
 theorem lineEquiv_mapAlgHom_one_tmul (g : S →ₐ[R] S') (e : (M.baseChange S).Iso (N.baseChange S))
     (l : M.line) :
     (e.mapAlgHom g).lineEquiv (1 ⊗ₜ[R] l) =
       g.toLinearMap.rTensor N.line (e.lineEquiv (1 ⊗ₜ[R] l)) :=
   -- the lines of the extended chains are tensor products by definition
   (LinearEquiv.mapValue_apply g e.lineEquiv _).trans <|
-    (Module.End.mapValue_tmul g e.lineEquiv.toLinearMap 1 l).trans (one_smul S' _)
+    (LinearMap.mapValue_tmul g e.lineEquiv.toLinearMap 1 l).trans (one_smul S' _)
 
 /-- The extension of scalars of `e` along `g` commutes with `g ⊗ id` on the lines. -/
 theorem lineEquiv_mapAlgHom_rTensor (g : S →ₐ[R] S') (e : (M.baseChange S).Iso (N.baseChange S))
@@ -224,7 +224,7 @@ theorem lineEquiv_mapAlgHom_rTensor (g : S →ₐ[R] S') (e : (M.baseChange S).I
       g.toLinearMap.rTensor N.line (e.lineEquiv x) :=
   -- the lines of the extended chains are tensor products by definition
   (LinearEquiv.mapValue_apply g e.lineEquiv _).trans <|
-    Module.End.mapValue_rTensor_apply g e.lineEquiv.toLinearMap x
+    LinearMap.mapValue_rTensor_apply g e.lineEquiv.toLinearMap x
 
 /-- The isomorphism `M ≃ N` which is the value of an isomorphism `e : S ⊗ M ≃ S ⊗ N` at an
 `R`-point `g : S → R` of the `R`-algebra `S`. -/

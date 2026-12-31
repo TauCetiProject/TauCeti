@@ -369,7 +369,8 @@ theorem Iso.baseChange_trans {M : PolarizedModuleChain.{u, w, x} D R}
     {N : PolarizedModuleChain.{u, w', x'} D R} {T : PolarizedModuleChain.{u, w'', x''} D R}
     (e : M.Iso N) (e' : N.Iso T) (S : Type v) [CommRing S] [Algebra O S] [Algebra R S]
     [IsScalarTower O R S] : (e.trans e').baseChange S = (e.baseChange S).trans (e'.baseChange S) :=
-  Iso.ext (congrArg _ (ELDatum.PeriodicSystem.Iso.baseChange_trans S e.toIso e'.toIso))
+  Iso.ext_toIso (ELDatum.PeriodicSystem.Iso.baseChange_trans S e.toIso e'.toIso)
+    -- the lines of the extended chains are `S ⊗[R] _.line` by definition (`baseChange_line`)
     (LinearEquiv.baseChange_trans (A := S) (e := e.lineEquiv) (f := e'.lineEquiv))
 
 @[simp]
@@ -377,7 +378,8 @@ theorem Iso.baseChange_symm {M : PolarizedModuleChain.{u, w, x} D R}
     {N : PolarizedModuleChain.{u, w', x'} D R} (e : M.Iso N) (S : Type v) [CommRing S]
     [Algebra O S] [Algebra R S] [IsScalarTower O R S] :
     e.symm.baseChange S = (e.baseChange S).symm :=
-  Iso.ext (congrArg _ (ELDatum.PeriodicSystem.Iso.baseChange_symm S e.toIso))
+  Iso.ext_toIso (ELDatum.PeriodicSystem.Iso.baseChange_symm S e.toIso)
+    -- the lines of the extended chains are `S ⊗[R] _.line` by definition (`baseChange_line`)
     (LinearEquiv.baseChange_symm (A := S) (e := e.lineEquiv))
 
 /-- An isomorphism between extensions of scalars of polarized chains is determined by its values on

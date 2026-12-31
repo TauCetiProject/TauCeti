@@ -45,8 +45,8 @@ theorem eq_of_forall_apply_rTensor [Semiring A] [Algebra R A] {φ : A →ₐ[R] 
     (h₁ : ∀ x, g₁ (φ.toLinearMap.rTensor M x) = φ.toLinearMap.rTensor M (g x))
     (h₂ : ∀ x, g₂ (φ.toLinearMap.rTensor M x) = φ.toLinearMap.rTensor M (g x)) : g₁ = g₂ :=
   toLinearMap_injective <|
-    (Module.End.eq_mapValue φ g.toLinearMap g₁.toLinearMap (LinearMap.ext h₁)).trans
-      (Module.End.eq_mapValue φ g.toLinearMap g₂.toLinearMap (LinearMap.ext h₂)).symm
+    (LinearMap.eq_mapValue φ g.toLinearMap g₁.toLinearMap (LinearMap.ext h₁)).trans
+      (LinearMap.eq_mapValue φ g.toLinearMap g₂.toLinearMap (LinearMap.ext h₂)).symm
 
 variable [CommSemiring A] [Algebra R A]
 

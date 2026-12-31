@@ -75,7 +75,7 @@ theorem Polarization.baseChange_pairing_equiv_of_mem_fpqcTopology
     {P : PeriodicSystem.{u, w} D.toELDatum R} {Q : PeriodicSystem.{u, w'} D.toELDatum R}
     [∀ Λ, Module.Finite R (P.obj Λ)] [∀ Λ, Module.Projective R (P.obj Λ)]
     [∀ Λ, Module.Finite R (Q.obj Λ)] [∀ Λ, Module.Projective R (Q.obj Λ)]
-    {L L' : Type u} [AddCommGroup L] [Module R L] [AddCommGroup L'] [Module R L']
+    {L : Type*} {L' : Type u} [AddCommGroup L] [Module R L] [AddCommGroup L'] [Module R L']
     (ψ : D.Polarization P L) (φ : D.Polarization Q L')
     {e : (P.baseChange X.unop).Iso (Q.baseChange X.unop)}
     {c : X.unop ⊗[R] L ≃ₗ[X.unop] X.unop ⊗[R] L'}
@@ -103,7 +103,9 @@ theorem PolarizedModuleChain.Iso.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology
     ∃! c : (M.baseChange X.unop).Iso (N.baseChange X.unop),
       ∀ ⦃Y : (CommAlgCat.{u} R)ᵒᵖ⦄ (f : Y ⟶ X) (hf : W f), c.mapAlgHom f.unop.hom = a f hf := by
   -- Glue the isomorphisms of the chains and of the lines. The lines of the extended chains are
-  -- tensor products by definition.
+  -- tensor products by definition (`baseChange_line`), and the polarization of an extended chain
+  -- is the extension of scalars of the polarization by definition (`baseChange_polarization`):
+  -- both `(a f hf).pairing_equiv` and the glued isomorphism `⟨e, l, hpairing⟩` use this.
   obtain ⟨e, he, hue⟩ := PeriodicSystem.Iso.existsUnique_mapAlgHom_eq_of_mem_fpqcTopology hW
     (fun Y f hf ↦ (a f hf).toIso) fun Y Z f g hf ↦
       (congrArg Iso.toIso (ha f g hf)).trans (Iso.toIso_mapAlgHom _ _)

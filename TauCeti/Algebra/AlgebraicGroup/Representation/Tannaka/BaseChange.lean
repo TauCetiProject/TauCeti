@@ -20,7 +20,7 @@ structure on finite comodules. Compatibility with the point action additionally 
 algebra, whose antipode makes each point action invertible.
 
 The base-changed family is natural in the comodule and compatible with the tensor comparison,
-because base change of endomorphisms (`Module.End.mapValue`) preserves both. Feeding it to
+because base change of endomorphisms (`LinearMap.mapValue`) preserves both. Feeding it to
 `TauCeti.Tannaka.monoidalAutOfComponents` produces the base-changed tensor automorphism.
 
 Compatibility with the point action is `tensorAutMapValue_fgPointTensorIso`: pushing a point
@@ -117,7 +117,7 @@ theorem scalarExtensionComponent_tensorAutMapValue (f : A →ₐ[R] B)
     (η : Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A))
     (M : FGComoduleCat.{u, v, u} R H) :
     scalarExtensionComponent R H B (tensorAutMapValue R H A B f η) M =
-      Module.End.mapValue f (scalarExtensionComponent R H A η M) := by
+      LinearMap.mapValue f (scalarExtensionComponent R H A η M) := by
   rw [tensorAutMapValue, scalarExtensionComponent_monoidalAutOfComponents,
     Module.End.mapValueGL_coe, scalarExtensionComponentGL_coe]
 
@@ -154,7 +154,7 @@ theorem scalarExtensionComponent_tensorAutMapValueHom (f : A →ₐ[R] B)
     (η : Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A))
     (M : FGComoduleCat.{u, v, u} R H) :
     scalarExtensionComponent R H B (tensorAutMapValueHom R H A B f η) M =
-      Module.End.mapValue f (scalarExtensionComponent R H A η M) := by
+      LinearMap.mapValue f (scalarExtensionComponent R H A η M) := by
   rw [tensorAutMapValueHom_apply, scalarExtensionComponent_tensorAutMapValue]
 
 /-- A tensor automorphism lies in the kernel of base change along `f` exactly when the base change
@@ -163,7 +163,7 @@ theorem mem_ker_tensorAutMapValueHom_iff (f : A →ₐ[R] B)
     {η : Aut (FGComoduleCat.scalarExtensionMonoidalFunctor R H A)} :
     η ∈ (tensorAutMapValueHom R H A B f).ker ↔
       ∀ M : FGComoduleCat.{u, v, u} R H,
-        Module.End.mapValue f (scalarExtensionComponent R H A η M) = 1 := by
+        LinearMap.mapValue f (scalarExtensionComponent R H A η M) = 1 := by
   rw [MonoidHom.mem_ker, tensorAutMapValueHom_apply]
   refine ⟨fun h M ↦ ?_, fun h ↦ scalarExtensionComponent_ext _ _ _ _ _ fun M ↦ ?_⟩
   · rw [← scalarExtensionComponent_tensorAutMapValue, h, scalarExtensionComponent_one,
@@ -181,7 +181,7 @@ theorem scalarExtensionComponent_tensorAutMapValue_comp_rTensor (f : A →ₐ[R]
       LinearMap.rTensor M f.toLinearMap ∘ₗ
         (scalarExtensionComponent R H A η M).restrictScalars R := by
   rw [scalarExtensionComponent_tensorAutMapValue]
-  exact Module.End.mapValue_comp_rTensor f (scalarExtensionComponent R H A η M)
+  exact LinearMap.mapValue_comp_rTensor f (scalarExtensionComponent R H A η M)
 
 /-- Base change along the identity morphism of value algebras is the identity. -/
 @[simp]
@@ -190,7 +190,7 @@ theorem tensorAutMapValue_id
     tensorAutMapValue R H A A (AlgHom.id R A) η = η := by
   apply scalarExtensionComponent_ext
   intro M
-  rw [scalarExtensionComponent_tensorAutMapValue, Module.End.mapValue_id]
+  rw [scalarExtensionComponent_tensorAutMapValue, LinearMap.mapValue_id]
 
 /-- Base change along a composite of morphisms of value algebras is the composite of base
 changes. -/
@@ -202,7 +202,7 @@ theorem tensorAutMapValue_comp (f : A →ₐ[R] B) (g : B →ₐ[R] C)
   apply scalarExtensionComponent_ext
   intro M
   rw [scalarExtensionComponent_tensorAutMapValue, scalarExtensionComponent_tensorAutMapValue,
-    scalarExtensionComponent_tensorAutMapValue, Module.End.mapValue_comp]
+    scalarExtensionComponent_tensorAutMapValue, LinearMap.mapValue_comp]
 
 end BaseChange
 
@@ -226,7 +226,7 @@ theorem tensorAutMapValue_fgPointTensorIso (f : A →ₐ[R] B) (g : WithConv (H 
   have hbase := scalarExtensionComponent_tensorAutMapValue R H A B f (fgPointTensorIso R H A g) M
   rw [hbase, scalarExtensionComponent_fgPointTensorIso, scalarExtensionComponent_fgPointTensorIso,
     Comodule.pointsAction_toLinearMap, Comodule.pointsAction_toLinearMap]
-  refine (Module.End.eq_mapValue f (Comodule.endOfPoint (M : Type u) g.ofConv) _ ?_).symm
+  refine (LinearMap.eq_mapValue f (Comodule.endOfPoint (M : Type u) g.ofConv) _ ?_).symm
   simpa only [AlgHom.mapValue_apply, WithConv.ofConv_toConv] using
     (Comodule.rTensor_comp_endOfPoint (M : Type u) f g.ofConv).symm
 
