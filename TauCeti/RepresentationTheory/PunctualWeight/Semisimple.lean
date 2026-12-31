@@ -95,27 +95,24 @@ theorem isWeightFiltration_weightFiltration_iff_of_isSemisimpleRepresentation [N
       ∀ τ : Subrepresentation ρ, τ.toRepresentation.IsIrreducible →
         ∃ n : ℤ, ∀ x, IsPure (q ^ (d x : ℕ)) n (τ.toRepresentation (Φ x)) := by
   refine ⟨fun h τ hτ ↦ (h.comap τ.subtype τ.subtype_injective).exists_forall_isPure, fun h ↦ ?_⟩
-  -- `P n` is the sum of the irreducible subrepresentations that are punctually pure of weight `n`.
-  let P (n : ℤ) : Submodule K V := ⨆ (τ : Subrepresentation ρ)
-    (_ : ∀ x, IsPure (q ^ (d x : ℕ)) n (τ.toRepresentation (Φ x))), τ.toSubmodule
-  have hPle (x : X) (n : ℤ) : P n ≤ weightPart (q ^ (d x : ℕ)) n (ρ (Φ x)) :=
-    iSup₂_le fun τ hτ ↦ le_weightPart_of_isPure (τ.apply_mem_toSubmodule (Φ x)) <| by
-      simpa only [Subrepresentation.toRepresentation_apply] using hτ x
-  have hPtop : ⨆ n, P n = ⊤ := by
-    rw [eq_top_iff, ← (isSemisimpleRepresentation_iff_iSup_atoms_eq_top (ρ := ρ)).1 ‹_›]
-    refine iSup_le fun ⟨τ, hτ⟩ ↦ ?_
-    obtain ⟨n, hn⟩ := h τ (isIrreducible_toRepresentation_of_isAtom hτ)
-    exact le_iSup_of_le n (le_iSup₂_of_le τ hn le_rfl)
-  -- As the weight parts of `ρ (Φ x)` are independent and the `P n` span, `P n` is the whole part.
-  have hP (x : X) : P = fun n ↦ weightPart (q ^ (d x : ℕ)) n (ρ (Φ x)) :=
-    (iSupIndep_weightPart.le_iff_eq_of_iSup_eq_top hPtop).1 (hPle x)
+  -- `P n` is the largest subrepresentation in the weight-`n` part of every `ρ (Φ x)`.
+  let N (x : X) (n : ℤ) : Submodule K V := weightPart (q ^ (d x : ℕ)) n (ρ (Φ x))
+  let P (n : ℤ) : Subrepresentation ρ := Subrepresentation.core ρ (⨅ x, N x n)
+  have hN (τ : Subrepresentation ρ) (hτ : τ.toRepresentation.IsIrreducible) :
+      ∃ n, ∀ x, τ.toSubmodule ≤ N x n :=
+    (h τ hτ).imp fun n hn x ↦ le_weightPart_of_isPure (τ.apply_mem_toSubmodule (Φ x)) <| by
+      simpa only [Subrepresentation.toRepresentation_apply] using hn x
+  have hP (x : X) (n : ℤ) : (P n).toSubmodule = N x n :=
+    Subrepresentation.toSubmodule_core_iInf_eq iSupIndep_weightPart hN n
+  have hPtop : ⨆ n, (P n).toSubmodule = ⊤ :=
+    Subrepresentation.iSup_core_eq_top fun τ hτ ↦ (hN τ hτ).imp fun _ ↦ le_iInf
   refine isWeightFiltration_iff.2 fun x ↦ ⟨?_, fun a ↦ ?_⟩
-  · rw [isMixed_iff_iSup_weightPart_eq_top, ← hPtop, hP x]
+  · rw [isMixed_iff_iSup_weightPart_eq_top, ← hPtop]
+    exact iSup_congr fun n ↦ (hP x n).symm
   · refine le_antisymm (toSubmodule_weightFiltration_le x) (iSup₂_le fun k hk ↦ ?_)
-    rw [← congrFun (hP x) k]
-    exact iSup₂_le fun τ hτ ↦ Subrepresentation.toSubmodule_le_toSubmodule.2 <|
-      le_weightFiltration_iff_toSubmodule_le.2 fun y ↦
-        ((le_iSup₂_of_le τ hτ le_rfl).trans (hPle y k)).trans (le_iSup₂_of_le k hk le_rfl)
+    refine (hP x k).ge.trans <| Subrepresentation.toSubmodule_le_toSubmodule.2 <|
+      le_weightFiltration_iff_toSubmodule_le.2 fun y ↦ ?_
+    exact (hP y k).le.trans (le_iSup₂_of_le k hk le_rfl)
 
 /-- **A constant twist that is mixed at one place is punctually pure.** Let `χ` be a character with
 `χ (Φ x) = b ^ d x` for all `x` and `χ φ = b ^ e`, and suppose that `ρ` is the twist by `χ` of a

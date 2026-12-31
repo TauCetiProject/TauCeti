@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.PointCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Adjoint.Semisimple
@@ -25,6 +27,8 @@ Let `L` be a closed subgroup of `G` that is reduced and linearly reductive, over
 closed field. Then `L(k)` acts semisimply on the Lie algebra of `N`, because it does so on the Lie
 algebra of `G` (`TauCeti.HopfIdeal.isSemisimpleRepresentation_adjointRepresentation_comp`). In
 characteristic zero this applies to `L = N` as soon as the identity component of `N` is reductive.
+In the same way, a group of rational points of `G` acts semisimply on the Lie algebra of `N` if it
+acts semisimply on a faithful representation of `G`, over any field of characteristic zero.
 
 ## Main definitions
 
@@ -38,6 +42,9 @@ characteristic zero this applies to `L = N` as soon as the identity component of
 * `TauCeti.HopfIdeal.IsNormal.isSemisimpleRepresentation_adjointRepresentation_comp`: over an
   algebraically closed field, the rational points of a reduced linearly reductive closed subgroup
   act semisimply.
+* `TauCeti.HopfIdeal.IsNormal.isSemisimpleRepresentation_adjointRepresentation_comp_of_isFaithful`:
+  in characteristic zero, a group of rational points which acts semisimply on a faithful
+  representation of `G` acts semisimply on the Lie algebra of `N`.
 
 ## References
 
@@ -93,20 +100,21 @@ theorem IsNormal.mem_invariants_adjointRepresentation_comp_iff (hI : I.IsNormal)
 
 end CommRing
 
-section LinearlyReductive
+section Semisimple
 
 universe u
 
-variable {k : Type u} [Field k] [IsAlgClosed k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+variable {k : Type u} [Field k]
 
-/-- Over an algebraically closed field, the rational points of a reduced linearly reductive closed
-subgroup act semisimply on the Lie algebra of each normal closed subgroup. -/
-theorem IsNormal.isSemisimpleRepresentation_adjointRepresentation_comp {I : HopfIdeal k H}
-    (hI : I.IsNormal) (J : HopfIdeal k H) [IsReduced (FiniteTypeCommHopfAlgCat.quotient H J)]
-    (hJ : linearlyReductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J).obj) :
-    Representation.IsSemisimpleRepresentation ((hI.adjointRepresentation k).comp
-      (CommHopfAlgCat.quotientPointsSubgroup H.obj J (CommAlgCat.of k k)).subtype) := by
-  have := HopfIdeal.isSemisimpleRepresentation_adjointRepresentation_comp J hJ
+/-- A group of rational points that acts semisimply on the Lie algebra of an affine group acts
+semisimply on the Lie algebra of each normal closed subgroup. -/
+theorem IsNormal.isSemisimpleRepresentation_adjointRepresentation_comp_of_derivation {H : Type*}
+    [CommRing H] [_root_.HopfAlgebra k H] {I : HopfIdeal k H} (hI : I.IsNormal)
+    {Γ : Subgroup (WithConv (H →ₐ[k] k))}
+    (hΓ : Representation.IsSemisimpleRepresentation
+      ((Derivation.adjointRepresentation k H k).comp Γ.subtype)) :
+    Representation.IsSemisimpleRepresentation
+      ((hI.adjointRepresentation k).comp Γ.subtype) := by
   let S : Subrepresentation (Derivation.adjointRepresentation k H k) :=
     ⟨(I.lieSubalgebra (B := k)).toSubmodule, fun g _ hd ↦
       hI.adjointRepresentation_apply_mem_lieSubalgebra g hd⟩
@@ -114,6 +122,30 @@ theorem IsNormal.isSemisimpleRepresentation_adjointRepresentation_comp {I : Hopf
     ← S.toRepresentation_res]
   exact (S.res _).subtype.isSemisimpleRepresentation_of_injective (S.res _).subtype_injective
 
-end LinearlyReductive
+/-- Over an algebraically closed field, the rational points of a reduced linearly reductive closed
+subgroup act semisimply on the Lie algebra of each normal closed subgroup. -/
+theorem IsNormal.isSemisimpleRepresentation_adjointRepresentation_comp [IsAlgClosed k]
+    {H : FiniteTypeCommHopfAlgCat.{u, u} k} {I : HopfIdeal k H} (hI : I.IsNormal)
+    (J : HopfIdeal k H) [IsReduced (FiniteTypeCommHopfAlgCat.quotient H J)]
+    (hJ : linearlyReductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H J).obj) :
+    Representation.IsSemisimpleRepresentation ((hI.adjointRepresentation k).comp
+      (CommHopfAlgCat.quotientPointsSubgroup H.obj J (CommAlgCat.of k k)).subtype) :=
+  hI.isSemisimpleRepresentation_adjointRepresentation_comp_of_derivation
+    (HopfIdeal.isSemisimpleRepresentation_adjointRepresentation_comp J hJ)
+
+/-- Over a field of characteristic zero, a group of rational points that acts semisimply on one
+faithful representation of an affine group acts semisimply on the Lie algebra of each normal closed
+subgroup. -/
+theorem IsNormal.isSemisimpleRepresentation_adjointRepresentation_comp_of_isFaithful [CharZero k]
+    {H V : Type u} [CommRing H] [_root_.HopfAlgebra k H] {I : HopfIdeal k H} (hI : I.IsNormal)
+    [AddCommGroup V] [Module k V] [Comodule k H V]
+    (hV : Comodule.IsFaithful (k := k) (H := H) (V := V)) {Γ : Subgroup (WithConv (H →ₐ[k] k))}
+    (hΓ : Representation.IsSemisimpleRepresentation
+      ((Comodule.basePointsRepresentation (R := k) (H := H) V).comp Γ.subtype)) :
+    Representation.IsSemisimpleRepresentation ((hI.adjointRepresentation k).comp Γ.subtype) :=
+  hI.isSemisimpleRepresentation_adjointRepresentation_comp_of_derivation
+    (hV.isSemisimpleRepresentation_adjointRepresentation_comp hΓ)
+
+end Semisimple
 
 end TauCeti.HopfIdeal

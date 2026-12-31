@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive.IdentityComponent
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Representation
 import TauCeti.Algebra.AlgebraicGroup.Reductive.Faithful
+import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer.Subgroup
 
 /-!
 # A faithful completely reducible representation makes a group linearly reductive
@@ -34,6 +36,9 @@ faithful and simple, but `SL₂` is not linearly reductive.
   is linearly reductive.
 * `TauCeti.Comodule.IsFaithful.isCompletelyReducible_iff_linearlyReductive`: a faithful
   comodule is completely reducible exactly when the group is linearly reductive.
+* `TauCeti.Comodule.IsFaithful.isSemisimpleRepresentation_basePointsRepresentation_comp`: a group of
+  rational points which acts semisimply on a faithful representation acts semisimply on every
+  representation.
 
 ## References
 
@@ -69,6 +74,33 @@ theorem Comodule.IsFaithful.isCompletelyReducible_iff_linearlyReductive
     Comodule.IsCompletelyReducible k H M ↔ linearlyReductiveCommHopfAlgProperty k H.obj :=
   ⟨linearlyReductiveCommHopfAlgProperty_of_isFaithful_of_isCompletelyReducible H hM,
     fun h ↦ ((linearlyReductiveCommHopfAlgProperty_iff k H.obj).mp h).isCompletelyReducible⟩
+
+omit H in
+/-- **Semisimplicity on a faithful representation implies semisimplicity on every representation.**
+Over a field of characteristic zero, let `Γ` be a group of rational points of an affine group. If
+`Γ` acts semisimply on one faithful representation, then it acts semisimply on every
+representation. -/
+theorem Comodule.IsFaithful.isSemisimpleRepresentation_basePointsRepresentation_comp
+    {H V W : Type u} [CommRing H] [HopfAlgebra k H] [AddCommGroup V] [Module k V] [Comodule k H V]
+    (hV : Comodule.IsFaithful (k := k) (H := H) (V := V)) {Γ : Subgroup (WithConv (H →ₐ[k] k))}
+    (hΓ : Representation.IsSemisimpleRepresentation
+      ((Comodule.basePointsRepresentation (R := k) (H := H) V).comp Γ.subtype))
+    [AddCommGroup W] [Module k W] [Comodule k H W] :
+    Representation.IsSemisimpleRepresentation
+      ((Comodule.basePointsRepresentation (R := k) (H := H) W).comp Γ.subtype) := by
+  have := hV.finiteType
+  -- The Zariski closure `Q` of `Γ` has a faithful completely reducible representation.
+  let J := HopfIdeal.vanishingIdeal Γ
+  let Q := FiniteTypeCommHopfAlgCat.quotient (.of k H) J
+  let f := (_root_.CommHopfAlgCat.mkQuotient (.of k H) J).hom
+  let _ : Comodule k Q V := Comodule.Corestrict f.toCoalgHom
+  let _ : Comodule k Q W := Comodule.Corestrict f.toCoalgHom
+  have hred : linearlyReductiveCommHopfAlgProperty k Q.obj :=
+    linearlyReductiveCommHopfAlgProperty_of_isFaithful_of_isCompletelyReducible Q
+      (Comodule.isFaithful_corestrict_of_surjective f Ideal.Quotient.mk_surjective hV)
+      ((Comodule.isCompletelyReducible_corestrict_vanishingIdeal_iff (H := .of k H) Γ).mpr hΓ)
+  exact (Comodule.isCompletelyReducible_corestrict_vanishingIdeal_iff (H := .of k H) Γ).mp
+    ((linearlyReductiveCommHopfAlgProperty_iff k _).mp hred).isCompletelyReducible
 
 end
 

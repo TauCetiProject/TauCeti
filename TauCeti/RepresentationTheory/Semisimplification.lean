@@ -10,7 +10,9 @@ public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.Charpoly
 public import TauCeti.RepresentationTheory.OfModule
 public import TauCeti.RingTheory.CompositionSeries.Semisimplification.Charpoly
+import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Zero
+import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
@@ -38,6 +40,8 @@ and determinant on `V^ss` as on `V`.
   `Representation.trace_semisimplification_apply`, `Representation.char_semisimplification`,
   `Representation.det_semisimplification_apply`: `V^ss` and `V` have the same characteristic
   polynomials, traces, characters and determinants.
+* `Representation.hasEigenvalue_iff_exists_isIrreducible_semisimplification`: the eigenvalues of
+  `ρ g` are those of `g` on the irreducible subrepresentations of `V^ss`.
 * `Representation.nonempty_equiv_semisimplification_semisimplification`: `(V^ss)^ss ≅ V^ss`.
 * `Representation.nonempty_equiv_semisimplification_of_equiv`: equivalent representations have
   equivalent semisimplifications.
@@ -126,6 +130,55 @@ theorem charpoly_semisimplification_apply (g : G) :
     (ρ.semisimplification g).charpoly = (ρ g).charpoly := by
   rw [semisimplification_apply_eq_lsmul, ← charpoly_lsmul_asModule_of ρ g,
     TauCeti.charpoly_lsmul_semisimplification]
+
+omit [FiniteDimensional k V] in
+/-- An operator `ρ g` of a semisimple representation, possibly of infinite dimension, has exactly
+the eigenvalues of `g` on the irreducible subrepresentations. -/
+theorem hasEigenvalue_iff_exists_isIrreducible [ρ.IsSemisimpleRepresentation] {g : G} {α : k} :
+    Module.End.HasEigenvalue (ρ g) α ↔ ∃ τ : Subrepresentation ρ,
+      τ.toRepresentation.IsIrreducible ∧ Module.End.HasEigenvalue (τ.toRepresentation g) α := by
+  refine ⟨fun h ↦ ?_, fun ⟨τ, _, h⟩ ↦ ?_⟩
+  · obtain ⟨v, hv⟩ := h.exists_hasEigenvector
+    by_contra! hτ
+    -- Every equivariant projection onto an irreducible `τ` takes `v` to an eigenvector or to `0`.
+    let N : Subrepresentation ρ :=
+      { toSubmodule := ⨅ (τ : Subrepresentation ρ) (_ : IsAtom τ) (P : V →ₗ[k] τ.toSubmodule)
+          (_ : ∀ g w, (P (ρ g w) : V) = ρ g (P w)), LinearMap.ker P
+        apply_mem_toSubmodule := fun g w hw ↦ by
+          simp only [Submodule.mem_iInf, LinearMap.mem_ker] at hw ⊢
+          exact fun τ hτ P hP ↦ Subtype.ext (by simp [hP, hw τ hτ P hP]) }
+    have hvN : v ∈ N.toSubmodule := by
+      simp only [N, Submodule.mem_iInf, LinearMap.mem_ker]
+      refine fun τ hatom P hP ↦ by_contra fun hne ↦
+        hτ τ (isIrreducible_toRepresentation_of_isAtom hatom)
+          (Module.End.hasEigenvalue_of_hasEigenvector (x := P v)
+            ⟨Module.End.mem_eigenspace_iff.2 (Subtype.ext ?_), hne⟩)
+      rw [Subrepresentation.coe_toRepresentation_apply, ← hP, hv.apply_eq_smul, map_smul]
+    -- A nonzero `N` would contain an irreducible `τ`, on which the projection onto `τ` is nonzero.
+    have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp ‹_›
+    have : IsAtomic (Subrepresentation ρ) :=
+      Subrepresentation.subrepresentationSubmoduleOrderIso.isAtomic_iff.2 inferInstance
+    obtain ⟨τ, hatom, hle⟩ := (eq_bot_or_exists_atom_le N).resolve_left fun h0 ↦ hv.2 <| by
+      simpa [h0] using hvN
+    obtain ⟨P, hP, hPρ⟩ := τ.exists_equivariant_projection
+    refine hatom.1 (Subrepresentation.toSubmodule_injective ?_)
+    rw [Subrepresentation.toSubmodule_bot, eq_bot_iff]
+    intro w hw
+    have hw0 := Subrepresentation.toSubmodule_le_toSubmodule.2 hle hw
+    simp only [N, Submodule.mem_iInf, LinearMap.mem_ker] at hw0
+    simpa [hw0 τ hatom P hPρ] using (congrArg Subtype.val (hP ⟨w, hw⟩)).symm
+  · obtain ⟨v, hv⟩ := h.exists_hasEigenvector
+    refine Module.End.hasEigenvalue_of_hasEigenvector (x := (v : V))
+      ⟨Module.End.mem_eigenspace_iff.2 ?_, fun h0 ↦ hv.2 (Subtype.ext h0)⟩
+    simpa using congrArg Subtype.val hv.apply_eq_smul
+
+/-- The eigenvalues of `ρ g` are the eigenvalues of `g` on the irreducible constituents of `ρ`,
+that is, on the irreducible subrepresentations of `V^ss`. -/
+theorem hasEigenvalue_iff_exists_isIrreducible_semisimplification {g : G} {α : k} :
+    Module.End.HasEigenvalue (ρ g) α ↔ ∃ τ : Subrepresentation ρ.semisimplification,
+      τ.toRepresentation.IsIrreducible ∧ Module.End.HasEigenvalue (τ.toRepresentation g) α := by
+  rw [← hasEigenvalue_iff_exists_isIrreducible, Module.End.hasEigenvalue_iff_isRoot_charpoly,
+    Module.End.hasEigenvalue_iff_isRoot_charpoly, charpoly_semisimplification_apply]
 
 /-- Semisimplification preserves the dimension of the representation space. -/
 @[simp]
