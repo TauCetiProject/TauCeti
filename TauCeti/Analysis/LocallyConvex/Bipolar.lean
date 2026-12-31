@@ -30,7 +30,9 @@ adjoining zero matters for the empty set). This file derives consequences of it.
   convex hull of `insert 0 s` exactly when no continuous linear functional is larger in norm at
   the point than its supremum on `s` (`StrongDual.mem_closedAbsConvexHull_insert_zero_iff`).
 * For submodules, `Submodule.orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure`
-  expresses the bipolar theorem as a double-annihilator identity in polynormable spaces.
+  expresses the bipolar theorem as a double-annihilator identity in polynormable spaces. So a
+  subspace is dense exactly when no nonzero continuous linear functional vanishes on it
+  (`Submodule.dense_iff_orthogonalBilin_topDualPairing_flip_eq_bot`).
 * For an arbitrary, not necessarily separating, pairing `B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜` such that `E`
   carries a polynormable topology whose continuous functionals are the `x ↦ B x y`
   (`LinearMap.IsCompatibleDual`), the bipolar `B.flip.polar (B.polar s)` is the closed absolutely
@@ -160,6 +162,22 @@ theorem orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure
   ext x
   simpa only [mem_orthogonalBilin, Set.mem_ofPred_eq, SetLike.mem_coe] using
     Set.ext_iff.mp hb x
+
+/-- Over real or complex scalars, a subspace of a polynormable space is dense exactly when its
+continuous annihilator is zero. -/
+theorem dense_iff_orthogonalBilin_topDualPairing_flip_eq_bot
+    {𝕜 V : Type*} [NormedField 𝕜] [IsRCLikeNormedField 𝕜] [AddCommGroup V]
+    [TopologicalSpace V] [Module 𝕜 V] [PolynormableSpace 𝕜 V] (S : Submodule 𝕜 V) :
+    Dense (S : Set V) ↔ S.orthogonalBilin (topDualPairing 𝕜 V).flip = ⊥ := by
+  have : IsTopologicalAddGroup V := PolynormableSpace.isTopologicalAddGroup 𝕜 V
+  rw [Submodule.dense_iff_topologicalClosure_eq_top]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← orthogonalBilin_topologicalClosure_topDualPairing_flip S, h]
+    refine eq_bot_iff.2 fun f hf ↦ ContinuousLinearMap.ext fun x ↦ ?_
+    simpa only [LinearMap.flip_apply, topDualPairing_apply, zero_apply] using
+      mem_orthogonalBilin.1 hf x mem_top
+  · rw [← orthogonalBilin_orthogonalBilin_topDualPairing_eq_topologicalClosure S, h,
+      Submodule.orthogonalBilin_bot]
 
 end Submodule
 

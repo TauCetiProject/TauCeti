@@ -35,6 +35,10 @@ This is how an operator known only through its mapping properties is recognised 
 instance the difference between a spectral power of an elliptic operator and the quantization of an
 asymptotic expansion of its symbol, which gains arbitrarily many orders, has order `-∞`.
 
+On a manifold which need not be compact, a properly supported operator has order `-∞` as soon as its
+compressions to the charts gain every order on the Bessel-potential scale of `ℝⁿ`
+(`TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_norm_cutoffPushforwardSchwartz_le`).
+
 ## The argument
 
 On a compact manifold every operator is properly supported, so it suffices to show that for every
@@ -52,6 +56,9 @@ whose integral operator is the quantization of a smoothing symbol (`TauCeti.Symb
 
 ## Main results
 
+* `TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_norm_cutoffPushforwardSchwartz_le`: a
+  properly supported operator whose chart compressions gain every order on the Bessel-potential
+  scale has order `-∞`.
 * `TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_norm_chartReading_le`: an operator
   gaining every Sobolev order on a compact manifold has order `-∞`.
 * `TauCeti.mem_smoothingPseudodifferentialOperators_iff_forall_norm_chartReading_le`: on a compact
@@ -169,6 +176,29 @@ private theorem exists_isSmoothing_of_schwartzCompression_eq_integral
     SchwartzMap.smulLeftCLM_apply_apply hθt, Complex.real_smul, Complex.ofReal_mul]
   ring
 
+/-- **Order `-∞` from estimates in charts.** Let `M` be a manifold modelled on `ℝⁿ`, not
+necessarily compact. If all chart compressions `u ↦ φ · P ((χ u) ∘ c) ∘ c⁻¹` of a properly supported
+operator `P` on the smooth functions on `M` gain every order on the Bessel-potential scale, that is
+for every real `s` they satisfy `‖φ · P ((χ u) ∘ c) ∘ c⁻¹‖_{H^s} ≤ C ‖u‖_{H^{-s}}` for the Schwartz
+functions `u` on `ℝⁿ`, then `P` has order `-∞`. -/
+theorem mem_smoothingPseudodifferentialOperators_of_forall_norm_cutoffPushforwardSchwartz_le
+    {P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hP : IsProperlySupported P)
+    (h : ∀ (c : OpenPartialHomeomorph M (CoordinateSpace n))
+      (hc : c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+      (φ χ : 𝓓(⟨c.target, c.open_target⟩, ℝ)) (s : ℝ), ∃ C, ∀ u : 𝓢(CoordinateSpace n, ℂ),
+        ‖SchwartzMap.toBesselPotentialSpaceCLM s 2 (c.cutoffPushforwardSchwartz hc φ
+          (P (c.complexCutoffPullback hc χ (ContMDiffMap.ofContDiff u (u.smooth ⊤)))))‖ ≤
+            C * ‖SchwartzMap.toBesselPotentialSpaceCLM (-s) 2 u‖) :
+    P ∈ smoothingPseudodifferentialOperators := by
+  -- The chart compressions have smooth kernels.
+  refine (mem_smoothingPseudodifferentialOperators_iff_isSmoothing 0).2 ⟨hP, fun c hc φ χ ↦ ?_⟩
+  obtain ⟨K, hK, hKT⟩ :=
+    (schwartzCompression hc φ χ P).exists_contDiff_apply_eq_integral_of_forall_norm_le
+      fun s ↦ by simpa [schwartzCompression] using h c hc φ χ s
+  exact exists_isSmoothing_of_schwartzCompression_eq_integral hc φ χ P hK hKT
+
 /-- **Operators gaining every Sobolev order have order `-∞`.** Let `M` be a compact manifold
 modelled on `ℝⁿ`, with finitely many charts `eᵢ` and cutoffs `ψᵢ` whose readings on `M` add up to
 `1`. If an operator `P` on the smooth functions on `M` satisfies, for every real `s`,
@@ -183,13 +213,9 @@ theorem mem_smoothingPseudodifferentialOperators_of_forall_norm_chartReading_le 
       C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
     (hP : ∀ s : ℝ, ∃ C, ∀ u, ‖chartReading he ψ s (P u)‖ ≤ C * ‖chartReading he ψ (-s) u‖) :
     P ∈ smoothingPseudodifferentialOperators := by
-  -- On a compact manifold `P` is properly supported; its chart compressions have smooth kernels.
-  refine (mem_smoothingPseudodifferentialOperators_iff_isSmoothing 0).2
-    ⟨isProperlySupported_of_compactSpace P, fun c hc φ χ ↦ ?_⟩
-  obtain ⟨K, hK, hKT⟩ :=
-    (schwartzCompression hc φ χ P).exists_contDiff_apply_eq_integral_of_forall_norm_le
-      (exists_norm_schwartzCompression_le hc φ χ P hψ hP)
-  exact exists_isSmoothing_of_schwartzCompression_eq_integral hc φ χ P hK hKT
+  refine mem_smoothingPseudodifferentialOperators_of_forall_norm_cutoffPushforwardSchwartz_le
+    (isProperlySupported_of_compactSpace P) fun c hc φ χ s ↦ ?_
+  simpa [schwartzCompression] using exists_norm_schwartzCompression_le hc φ χ P hψ hP s
 
 /-- **The operators of order `-∞` are the operators gaining every Sobolev order.** On a compact
 manifold modelled on `ℝⁿ`, with finitely many charts `eᵢ` and cutoffs `ψᵢ` whose readings on `M`

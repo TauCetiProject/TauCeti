@@ -167,37 +167,26 @@ variable [NeZero n] [SigmaCompactSpace M]
 /-- For a compactly supported smooth function `g`, a value of the smooth section `A (g S)`, read
 through a linear functional on the fibre, is the pairing of the distributional section `S` with one
 dual-density test `k`, which does not depend on `S`. -/
-private theorem exists_forall_apply_testSectionSmoothingExtension_smulLeftDualCLM
+private theorem exists_forall_apply_testSectionSmoothingExtension_cutoffDualCLM
     (hA : A ∈ testSectionSmoothingPseudodifferentialOperators)
     {g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hg : HasCompactSupport g) (x : M)
     (φ : F x →L[ℝ] ℝ) :
     ∃ k : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M V E,
       ∀ S : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E,
-        φ (testSectionSmoothingExtension A hA ⟨BundleTest.smulLeftDualCLM g S,
-          BundleTest.mem_compactlySupportedDual.2
-            (BundleTest.isCompact_dsupport_smulLeftDualCLM g S hg)⟩ x) = S k := by
+        φ (testSectionSmoothingExtension A hA (BundleTest.cutoffDualCLM g hg S) x) = S k := by
   have : FiniteDimensional ℝ V := FiniteDimensional.complexToReal V
   have : FiniteDimensional ℝ W := FiniteDimensional.complexToReal W
   obtain ⟨ψ, hψ⟩ := DualDensityTest.exists_forall_tendsto_integralDensity_apply
     (I := 𝓘(ℝ, CoordinateSpace n)) (F := W) x φ
-  obtain ⟨h, hh, hh1⟩ :=
-    hg.isCompact.exists_contMDiffMap_one_nhds_hasCompactSupport 𝓘(ℝ, CoordinateSpace n)
   -- `S (g Aᵗ ψⱼ) = ∫ ψⱼ (A (g S))`, which converges since `A (g S)` is a smooth section.
   have key (S : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E) :
       Tendsto (fun j ↦ S ((A.restrictScalars ℝ).cutoffTestDensityTranspose g hg (ψ j))) atTop
-        (𝓝 (φ (testSectionSmoothingExtension A hA ⟨BundleTest.smulLeftDualCLM g S,
-          BundleTest.mem_compactlySupportedDual.2
-            (BundleTest.isCompact_dsupport_smulLeftDualCLM g S hg)⟩ x))) := by
+        (𝓝 (φ (testSectionSmoothingExtension A hA (BundleTest.cutoffDualCLM g hg S) x))) := by
     refine (hψ _ (testSectionSmoothingExtension A hA _).contMDiff.continuous).congr fun j ↦ ?_
-    rw [integralDensity_testSectionSmoothingExtension hA _ hh (hh1.filter_mono (nhdsSet_mono
-      ((BundleTest.dsupport_smulLeftDualCLM_subset g S).trans inter_subset_right))),
-      BundleTest.smulLeftDualCLM_apply]
-    congr 1
-    refine BundleTest.ext fun y ↦ ?_
-    simp only [BundleTest.smulLeftCLM_apply, LinearMap.cutoffTestDensityTranspose_apply]
-    by_cases hy : y ∈ tsupport g
-    · rw [hh1.self_of_nhdsSet y hy, one_smul]
-    · rw [image_eq_zero_of_notMem_tsupport hy, zero_smul, zero_smul]
+    rw [← BundleDistribution.ofSection_apply ((testSectionSmoothingExtension A hA
+        _).contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, CoordinateSpace n)),
+      ofSection_testSectionSmoothingExtension,
+      LinearMap.extendCompactlySupportedBundleDistribution_cutoffDualCLM_apply]
   -- So the tests `g Aᵗ ψⱼ` form a weakly Cauchy sequence in a Montel space, and they converge.
   obtain ⟨k, hk⟩ := MontelSpace.exists_tendsto_of_forall_tendsto (𝕜 := ℝ) fun f ↦
     ⟨_, key (ContinuousLinearMap.toUniformConvergenceCLM _ _ _ f)⟩
@@ -212,22 +201,22 @@ private theorem exists_forall_apply_smulLeftCLM_eq_integralDensity
     (φ : F x →L[ℝ] ℝ) :
     ∃ k : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M V E,
       (∀ S : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E,
-        φ (testSectionSmoothingExtension A hA ⟨BundleTest.smulLeftDualCLM g S,
-          BundleTest.mem_compactlySupportedDual.2
-            (BundleTest.isCompact_dsupport_smulLeftDualCLM g S hg)⟩ x) = S k) ∧
+        φ (testSectionSmoothingExtension A hA (BundleTest.cutoffDualCLM g hg S) x) = S k) ∧
       ∀ t : BundleTest 𝓘(ℝ, CoordinateSpace n) V E,
         φ (A (BundleTest.smulLeftCLM g t) x) = integralDensity fun y ↦ k y (t y) := by
   have : FiniteDimensional ℝ V := FiniteDimensional.complexToReal V
-  obtain ⟨k, hk⟩ := exists_forall_apply_testSectionSmoothingExtension_smulLeftDualCLM hA hg x φ
+  obtain ⟨k, hk⟩ := exists_forall_apply_testSectionSmoothingExtension_cutoffDualCLM hA hg x φ
   refine ⟨k, hk, fun t ↦ ?_⟩
   have hint (s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) :=
     s.contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, CoordinateSpace n)
   rw [← BundleDistribution.ofSection_apply (hint t), ← hk,
     ← testSectionSmoothingExtension_ofSection hA]
   congr 3
-  exact Subtype.ext ((congrArg (BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) V)
+  refine Subtype.ext ?_
+  rw [BundleTest.coe_cutoffDualCLM]
+  exact (congrArg (BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) V)
     (funext fun y ↦ BundleTest.smulLeftCLM_apply g t y)).trans
-      (BundleDistribution.smulLeftDualCLM_ofSection_of_locallyIntegrableSection g (hint t)).symm)
+      (BundleDistribution.smulLeftDualCLM_ofSection_of_locallyIntegrableSection g (hint t)).symm
 
 /-- **Locally smoothing operators have density-valued kernels.** For a locally smoothing operator
 `A : Γ_c(E) → Γ(F)`, a point `x` and a real linear functional `φ` on `F_x`, there is exactly one
@@ -274,13 +263,8 @@ theorem apply_testSectionSmoothingExtension_eq_cutoff
     BundleTest.ext_integralDensity fun t ↦ by
       rw [← hk, hκ, BundleTest.integralDensity_cutoff_apply]
   rw [← hkκ, ← hkS]
-  congr 3
   -- `g T = T`, since `g` is `1` near the support of `T`.
-  refine Subtype.ext (DFunLike.ext _ _ fun χ ↦ ?_)
-  rw [BundleTest.smulLeftDualCLM_apply]
-  refine (BundleTest.map_eq_map_of_eventuallyEq T.val ?_).symm
-  filter_upwards [hg1] with y hy
-  simp [hy]
+  rw [BundleTest.cutoffDualCLM_coe_eq_self hg hg1]
 
 /-- **The kernel formula on distributional sections.** Let `K(x, y) : E_y → F_x` be a smooth kernel
 and `μ` the measure of a smooth density `ρ`, and suppose that at the point `x` the locally smoothing
