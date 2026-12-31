@@ -30,27 +30,32 @@ divisors are defined on both. Then the pushforward commutes with principal divis
 divisor class groups of `X` and `Y`.
 
 The pushforward agrees with Mathlib's pushforward of algebraic cycles, weighted by codimension
-(`SchemeWeilDivisor.toAlgebraicCycle_pushforward`). Over a field,
+(`AlgebraicGeometry.Scheme.Hom.toAlgebraicCycle_pushforwardWeilDivisor`). Over a field,
 `TauCeti.AlgebraicGeometry.IsModification.map_height_div_functionFieldMap` is the corresponding
 statement on principal cycles for the weights by dimension.
 
 ## Main definitions
 
-All in the namespace `TauCeti.AlgebraicGeometry.SchemeWeilDivisor`.
+All in the namespace `AlgebraicGeometry.Scheme.Hom`.
 
-* `pushforward f` and `strictTransform f`: the two homomorphisms between Weil divisors.
-* `pushforwardEquivOfIsSmall f` and `classGroupEquivOfIsSmall f`: for small `f`, the isomorphisms
-  they give between Weil divisors and, for Noetherian `X` and `Y`, between divisor class groups.
+* `pushforwardWeilDivisor f` and `strictTransformWeilDivisor f`: the two homomorphisms between Weil
+  divisors.
+* `weilDivisorEquivOfIsSmall f` and `divisorClassGroupEquivOfIsSmall f`: for small `f`, the
+  isomorphisms they give between Weil divisors and, for Noetherian `X` and `Y`, between divisor
+  class groups.
 
 ## Main results
 
-* `pushforward_strictTransform`: the pushforward of the strict transform of `D` is `D`.
-* `pushforward_eq_zero_iff`: `f_* D` vanishes exactly when every component of `D` is contracted.
-* `pushforward_id`, `pushforward_comp`, `strictTransform_id` and `strictTransform_comp`:
-  functoriality.
-* `pushforward_principalDivisor_functionFieldMap`: `f_* div (f^* g) = div g`, for Noetherian `X` and
-  `Y`.
-* `linearlyEquivalent_pushforward`: `f_*` preserves linear equivalence, for Noetherian `X` and `Y`.
+* `pushforwardWeilDivisor_strictTransformWeilDivisor`: the pushforward of the strict transform of
+  `D` is `D`.
+* `pushforwardWeilDivisor_eq_zero_iff`: `f_* D` vanishes exactly when every component of `D` is
+  contracted.
+* `pushforwardWeilDivisor_id`, `pushforwardWeilDivisor_comp`, `strictTransformWeilDivisor_id` and
+  `strictTransformWeilDivisor_comp`: functoriality.
+* `pushforwardWeilDivisor_principalDivisor_functionFieldMap`: `f_* div (f^* g) = div g`, for
+  Noetherian `X` and `Y`.
+* `linearlyEquivalent_pushforwardWeilDivisor`: `f_*` preserves linear equivalence, for Noetherian
+  `X` and `Y`.
 
 ## References
 
@@ -63,11 +68,11 @@ public section
 
 noncomputable section
 
-open CategoryTheory AlgebraicGeometry Order
+open CategoryTheory Order TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.SchemeWeilDivisor
 
 universe u
 
-namespace TauCeti.AlgebraicGeometry.SchemeWeilDivisor
+namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y Z : Scheme.{u}}
 
@@ -79,180 +84,210 @@ variable [IsReduced X] [IsIntegral Y] [IsNormalScheme Y]
 /-- The *pushforward* `f_* D` of a Weil divisor `D` along a modification `f : X ⟶ Y`: the
 coefficient of `f_* D` at a prime divisor of `Y` is that of `D` at its strict transform. Prime
 divisors contracted by `f` go to zero. -/
-def pushforward : SchemeWeilDivisor X →+ SchemeWeilDivisor Y :=
-  WeilDivisor.pullback (CodimensionOnePoint.strictTransform_injective f)
+def pushforwardWeilDivisor : SchemeWeilDivisor X →+ SchemeWeilDivisor Y :=
+  WeilDivisor.pullback f.strictTransformCodimensionOnePoint_injective
 
 /-- The *strict transform* of a Weil divisor along a modification `f : X ⟶ Y`: the linear extension
 of the strict transform of prime divisors. -/
-def strictTransform : SchemeWeilDivisor Y →+ SchemeWeilDivisor X :=
-  WeilDivisor.pushforward (CodimensionOnePoint.strictTransform f)
+def strictTransformWeilDivisor : SchemeWeilDivisor Y →+ SchemeWeilDivisor X :=
+  WeilDivisor.pushforward f.strictTransformCodimensionOnePoint
+
+/-- The pushforward along `f` is the pullback of formal divisors along the strict transform of prime
+divisors. -/
+theorem pushforwardWeilDivisor_def :
+    f.pushforwardWeilDivisor =
+      WeilDivisor.pullback f.strictTransformCodimensionOnePoint_injective :=
+  (rfl)
+
+/-- The strict transform of Weil divisors is the pushforward of formal divisors along the strict
+transform of prime divisors. -/
+theorem strictTransformWeilDivisor_def :
+    f.strictTransformWeilDivisor =
+      WeilDivisor.pushforward f.strictTransformCodimensionOnePoint :=
+  (rfl)
 
 /-- The coefficient of `f_* D` at `y` is the coefficient of `D` at the strict transform of `y`. -/
 @[simp]
-theorem coeff_pushforward (D : SchemeWeilDivisor X) (y : CodimensionOnePoint Y) :
-    (pushforward f D).coeff y = D.coeff (CodimensionOnePoint.strictTransform f y) :=
+theorem coeff_pushforwardWeilDivisor (D : SchemeWeilDivisor X) (y : CodimensionOnePoint Y) :
+    (f.pushforwardWeilDivisor D).coeff y = D.coeff (f.strictTransformCodimensionOnePoint y) :=
   WeilDivisor.coeff_pullback _ D y
 
 /-- The coefficient of the strict transform of `D` at the strict transform of `y` is the coefficient
 of `D` at `y`. -/
 @[simp]
-theorem coeff_strictTransform_strictTransform (D : SchemeWeilDivisor Y)
-    (y : CodimensionOnePoint Y) :
-    (strictTransform f D).coeff (CodimensionOnePoint.strictTransform f y) = D.coeff y :=
-  WeilDivisor.coeff_pushforward_of_injective (CodimensionOnePoint.strictTransform_injective f) D y
+theorem coeff_strictTransformWeilDivisor_strictTransformCodimensionOnePoint
+    (D : SchemeWeilDivisor Y) (y : CodimensionOnePoint Y) :
+    (f.strictTransformWeilDivisor D).coeff (f.strictTransformCodimensionOnePoint y) = D.coeff y :=
+  WeilDivisor.coeff_pushforward_of_injective f.strictTransformCodimensionOnePoint_injective D y
 
 /-- The strict transform of a prime divisor is a prime divisor. -/
 @[simp]
-theorem strictTransform_ofPoint (y : CodimensionOnePoint Y) :
-    strictTransform f (.ofPoint y) = .ofPoint (CodimensionOnePoint.strictTransform f y) :=
+theorem strictTransformWeilDivisor_ofPoint (y : CodimensionOnePoint Y) :
+    f.strictTransformWeilDivisor (.ofPoint y) =
+      .ofPoint (f.strictTransformCodimensionOnePoint y) :=
   WeilDivisor.pushforward_ofPoint _ y
 
 /-- The strict transform of a Weil divisor has coefficient zero at every contracted prime
 divisor. -/
-theorem coeff_strictTransform_of_mem_exceptionalLocus (D : SchemeWeilDivisor Y)
+theorem coeff_strictTransformWeilDivisor_of_mem_exceptionalLocus (D : SchemeWeilDivisor Y)
     {x : CodimensionOnePoint X} (hx : (x : X) ∈ f.exceptionalLocus) :
-    (strictTransform f D).coeff x = 0 := by
-  rw [strictTransform, WeilDivisor.pushforward_apply, WeilDivisor.coeff_eq_apply]
+    (f.strictTransformWeilDivisor D).coeff x = 0 := by
+  rw [strictTransformWeilDivisor_def, WeilDivisor.pushforward_apply, WeilDivisor.coeff_eq_apply]
   exact Finsupp.mapDomain_of_notMem_range _ _ fun h ↦
-    (CodimensionOnePoint.mem_range_strictTransform_iff f).mp h hx
+    f.mem_range_strictTransformCodimensionOnePoint_iff.mp h hx
 
 /-- The coefficient of the strict transform of `D` at a prime divisor that is not contracted is the
 coefficient of `D` at its image. -/
-theorem coeff_strictTransform_of_notMem_exceptionalLocus (D : SchemeWeilDivisor Y)
+theorem coeff_strictTransformWeilDivisor_of_notMem_exceptionalLocus (D : SchemeWeilDivisor Y)
     {x : CodimensionOnePoint X} (hx : (x : X) ∉ f.exceptionalLocus) :
-    (strictTransform f D).coeff x =
+    (f.strictTransformWeilDivisor D).coeff x =
       D.coeff ⟨f x, CodimensionOnePoint.coheight_apply_eq_one hx⟩ := by
-  rw [← coeff_strictTransform_strictTransform f,
-    (CodimensionOnePoint.strictTransform_eq_iff f).mpr rfl]
+  rw [← f.coeff_strictTransformWeilDivisor_strictTransformCodimensionOnePoint,
+    f.strictTransformCodimensionOnePoint_eq_iff.mpr rfl]
 
 /-- **`f_*` is a retraction of the strict transform.** -/
 @[simp]
-theorem pushforward_strictTransform (D : SchemeWeilDivisor Y) :
-    pushforward f (strictTransform f D) = D :=
-  WeilDivisor.pullback_pushforward (CodimensionOnePoint.strictTransform_injective f) D
+theorem pushforwardWeilDivisor_strictTransformWeilDivisor (D : SchemeWeilDivisor Y) :
+    f.pushforwardWeilDivisor (f.strictTransformWeilDivisor D) = D :=
+  WeilDivisor.pullback_pushforward f.strictTransformCodimensionOnePoint_injective D
+
+/-- The pushforward of the strict transform of a prime divisor is that prime divisor. -/
+@[simp]
+theorem pushforwardWeilDivisor_ofPoint_strictTransformCodimensionOnePoint
+    (y : CodimensionOnePoint Y) :
+    f.pushforwardWeilDivisor (.ofPoint (f.strictTransformCodimensionOnePoint y)) = .ofPoint y :=
+  WeilDivisor.pullback_ofPoint f.strictTransformCodimensionOnePoint_injective y
 
 /-- The pushforward of a prime divisor that is not contracted is its image. -/
-theorem pushforward_ofPoint {x : CodimensionOnePoint X} (hx : (x : X) ∉ f.exceptionalLocus) :
-    pushforward f (.ofPoint x) =
+theorem pushforwardWeilDivisor_ofPoint {x : CodimensionOnePoint X}
+    (hx : (x : X) ∉ f.exceptionalLocus) :
+    f.pushforwardWeilDivisor (.ofPoint x) =
       .ofPoint ⟨f x, CodimensionOnePoint.coheight_apply_eq_one hx⟩ := by
-  obtain ⟨y, rfl⟩ := (CodimensionOnePoint.mem_range_strictTransform_iff f).mpr hx
-  rw [← strictTransform_ofPoint, pushforward_strictTransform]
-  exact congrArg _ (Subtype.ext (CodimensionOnePoint.apply_strictTransform f y).symm)
+  rw [← f.pushforwardWeilDivisor_ofPoint_strictTransformCodimensionOnePoint,
+    f.strictTransformCodimensionOnePoint_eq_iff.mpr rfl]
 
 /-- **`f_*` kills exactly the exceptional divisors.** The pushforward of a Weil divisor vanishes
 exactly when all of its components are contracted. -/
-theorem pushforward_eq_zero_iff {D : SchemeWeilDivisor X} :
-    pushforward f D = 0 ↔ ∀ x ∈ D.support, (x : X) ∈ f.exceptionalLocus := by
+theorem pushforwardWeilDivisor_eq_zero_iff {D : SchemeWeilDivisor X} :
+    f.pushforwardWeilDivisor D = 0 ↔ ∀ x ∈ D.support, (x : X) ∈ f.exceptionalLocus := by
   refine (WeilDivisor.pullback_eq_zero_iff _).trans ⟨fun h x hx ↦ ?_, fun h y ↦ ?_⟩
   · by_contra hxe
-    obtain ⟨y, rfl⟩ := (CodimensionOnePoint.mem_range_strictTransform_iff f).mpr hxe
-    exact Finsupp.mem_support_iff.mp hx (h y)
+    obtain ⟨y, rfl⟩ := f.mem_range_strictTransformCodimensionOnePoint_iff.mpr hxe
+    exact WeilDivisor.mem_support_iff.mp hx (h y)
   · by_contra hy
-    exact CodimensionOnePoint.strictTransform_notMem_exceptionalLocus f y
-      (h _ (Finsupp.mem_support_iff.mpr hy))
+    exact f.strictTransformCodimensionOnePoint_notMem_exceptionalLocus y
+      (h _ (WeilDivisor.mem_support_iff.mpr hy))
 
 /-- A contracted prime divisor pushes forward to zero. -/
-theorem pushforward_ofPoint_of_mem_exceptionalLocus {x : CodimensionOnePoint X}
-    (hx : (x : X) ∈ f.exceptionalLocus) : pushforward f (.ofPoint x) = 0 :=
-  (pushforward_eq_zero_iff f).mpr (by simpa using hx)
+theorem pushforwardWeilDivisor_ofPoint_of_mem_exceptionalLocus {x : CodimensionOnePoint X}
+    (hx : (x : X) ∈ f.exceptionalLocus) : f.pushforwardWeilDivisor (.ofPoint x) = 0 :=
+  f.pushforwardWeilDivisor_eq_zero_iff.mpr (by simpa using hx)
 
 /-- Pushforward along a modification preserves the order of Weil divisors, in particular
 effectivity. -/
-theorem pushforward_mono : Monotone (pushforward f) :=
+theorem pushforwardWeilDivisor_mono : Monotone f.pushforwardWeilDivisor :=
   WeilDivisor.pullback_mono _
 
 /-- The strict transform along a modification preserves the order of Weil divisors. -/
-theorem strictTransform_mono : Monotone (strictTransform f) := fun D E h ↦ by
+theorem strictTransformWeilDivisor_mono : Monotone f.strictTransformWeilDivisor := fun D E h ↦ by
   rw [← sub_nonneg, ← map_sub]
   exact WeilDivisor.pushforward_nonneg (sub_nonneg.mpr h) _
 
 /-- The strict transform of an effective Weil divisor is effective. -/
-theorem strictTransform_nonneg {D : SchemeWeilDivisor Y} (hD : 0 ≤ D) :
-    0 ≤ strictTransform f D :=
-  (map_zero (strictTransform f)).symm.trans_le (strictTransform_mono f hD)
+theorem strictTransformWeilDivisor_nonneg {D : SchemeWeilDivisor Y} (hD : 0 ≤ D) :
+    0 ≤ f.strictTransformWeilDivisor D :=
+  (map_zero f.strictTransformWeilDivisor).symm.trans_le (f.strictTransformWeilDivisor_mono hD)
 
 /-- Pushforward of Weil divisors along the identity. -/
 @[simp]
-theorem pushforward_id (D : SchemeWeilDivisor Y) : pushforward (𝟙 Y) D = D :=
+theorem pushforwardWeilDivisor_id (D : SchemeWeilDivisor Y) :
+    pushforwardWeilDivisor (𝟙 Y) D = D :=
   WeilDivisor.ext fun y ↦ by simp
 
 /-- The strict transform of Weil divisors along the identity. -/
 @[simp]
-theorem strictTransform_id (D : SchemeWeilDivisor Y) : strictTransform (𝟙 Y) D = D :=
-  (pushforward_id _).symm.trans (pushforward_strictTransform (𝟙 Y) D)
+theorem strictTransformWeilDivisor_id (D : SchemeWeilDivisor Y) :
+    strictTransformWeilDivisor (𝟙 Y) D = D :=
+  (pushforwardWeilDivisor_id _).symm.trans
+    (pushforwardWeilDivisor_strictTransformWeilDivisor (𝟙 Y) D)
 
 /-- Pushforward of Weil divisors along modifications is functorial. -/
-theorem pushforward_comp [IsIntegral Z] [IsNormalScheme Z] [IsLocallyNoetherian Z]
+@[simp]
+theorem pushforwardWeilDivisor_comp [IsIntegral Z] [IsNormalScheme Z] [IsLocallyNoetherian Z]
     (g : Y ⟶ Z) [IsModification g] (D : SchemeWeilDivisor X) :
-    pushforward (f ≫ g) D = pushforward g (pushforward f D) :=
-  WeilDivisor.ext fun z ↦ by simp [CodimensionOnePoint.strictTransform_comp]
+    (f ≫ g).pushforwardWeilDivisor D = g.pushforwardWeilDivisor (f.pushforwardWeilDivisor D) :=
+  WeilDivisor.ext fun z ↦ by simp
 
 /-- The strict transform of Weil divisors along modifications is functorial. -/
-theorem strictTransform_comp [IsIntegral Z] [IsNormalScheme Z] [IsLocallyNoetherian Z]
+@[simp]
+theorem strictTransformWeilDivisor_comp [IsIntegral Z] [IsNormalScheme Z] [IsLocallyNoetherian Z]
     (g : Y ⟶ Z) [IsModification g] (D : SchemeWeilDivisor Z) :
-    strictTransform (f ≫ g) D = strictTransform f (strictTransform g D) := by
-  simp only [strictTransform, ← AddMonoidHom.comp_apply, ← WeilDivisor.pushforward_comp]
+    (f ≫ g).strictTransformWeilDivisor D =
+      f.strictTransformWeilDivisor (g.strictTransformWeilDivisor D) := by
+  simp only [strictTransformWeilDivisor_def, ← AddMonoidHom.comp_apply,
+    ← WeilDivisor.pushforward_comp]
   congr 2
-  exact funext (CodimensionOnePoint.strictTransform_comp f g)
+  exact funext (f.strictTransformCodimensionOnePoint_comp g)
 
 section Small
 
 variable [IsSmall f]
 
 /-- Along a small modification, `f_*` reindexes Weil divisors by the bijection
-`CodimensionOnePoint.equivOfIsSmall f` of prime divisors. -/
-theorem domCongr_equivOfIsSmall (D : SchemeWeilDivisor X) :
-    Finsupp.domCongr (CodimensionOnePoint.equivOfIsSmall f) D = pushforward f D :=
+`codimensionOnePointEquivOfIsSmall f` of prime divisors. -/
+theorem domCongr_codimensionOnePointEquivOfIsSmall (D : SchemeWeilDivisor X) :
+    Finsupp.domCongr f.codimensionOnePointEquivOfIsSmall D = f.pushforwardWeilDivisor D :=
   WeilDivisor.ext fun y ↦ by
-    rw [coeff_pushforward, Finsupp.domCongr_apply, WeilDivisor.coeff_eq_apply,
-      Finsupp.equivMapDomain_apply, WeilDivisor.coeff_eq_apply,
-      CodimensionOnePoint.equivOfIsSmall_symm_apply]
+    simpa [WeilDivisor.coeff_eq_apply] using (f.coeff_pushforwardWeilDivisor D y).symm
 
 /-- **A small modification identifies Weil divisors**: `f_*` as an isomorphism, with inverse the
 strict transform. -/
-def pushforwardEquivOfIsSmall : SchemeWeilDivisor X ≃+ SchemeWeilDivisor Y :=
-  Finsupp.domCongr (CodimensionOnePoint.equivOfIsSmall f)
+def weilDivisorEquivOfIsSmall : SchemeWeilDivisor X ≃+ SchemeWeilDivisor Y :=
+  Finsupp.domCongr f.codimensionOnePointEquivOfIsSmall
 
-/-- `pushforwardEquivOfIsSmall f` is the pushforward along `f`. -/
+/-- `weilDivisorEquivOfIsSmall f` is the pushforward along `f`. -/
 @[simp]
-theorem pushforwardEquivOfIsSmall_apply (D : SchemeWeilDivisor X) :
-    pushforwardEquivOfIsSmall f D = pushforward f D :=
-  domCongr_equivOfIsSmall f D
+theorem weilDivisorEquivOfIsSmall_apply (D : SchemeWeilDivisor X) :
+    f.weilDivisorEquivOfIsSmall D = f.pushforwardWeilDivisor D :=
+  f.domCongr_codimensionOnePointEquivOfIsSmall D
 
-/-- The inverse of `pushforwardEquivOfIsSmall f` is the strict transform along `f`. -/
+/-- The inverse of `weilDivisorEquivOfIsSmall f` is the strict transform along `f`. -/
 @[simp]
-theorem pushforwardEquivOfIsSmall_symm_apply (D : SchemeWeilDivisor Y) :
-    (pushforwardEquivOfIsSmall f).symm D = strictTransform f D := by
-  rw [AddEquiv.symm_apply_eq, pushforwardEquivOfIsSmall_apply, pushforward_strictTransform]
+theorem weilDivisorEquivOfIsSmall_symm_apply (D : SchemeWeilDivisor Y) :
+    f.weilDivisorEquivOfIsSmall.symm D = f.strictTransformWeilDivisor D := by
+  simp [AddEquiv.symm_apply_eq]
 
 /-- For a small modification the strict transform is inverse to the pushforward. -/
 @[simp]
-theorem strictTransform_pushforward (D : SchemeWeilDivisor X) :
-    strictTransform f (pushforward f D) = D := by
-  rw [← pushforwardEquivOfIsSmall_apply, ← pushforwardEquivOfIsSmall_symm_apply,
-    AddEquiv.symm_apply_apply]
+theorem strictTransformWeilDivisor_pushforwardWeilDivisor (D : SchemeWeilDivisor X) :
+    f.strictTransformWeilDivisor (f.pushforwardWeilDivisor D) = D := by
+  simpa using f.weilDivisorEquivOfIsSmall.symm_apply_apply D
 
 end Small
 
 /-- **`f_*` is the pushforward of cycles of codimension one.** Weighted by codimension, Mathlib's
 pushforward of algebraic cycles along a modification agrees with `f_*` on Weil divisors. -/
-theorem toAlgebraicCycle_pushforward (D : SchemeWeilDivisor X) :
-    toAlgebraicCycle (pushforward f D) = (toAlgebraicCycle D).map f coheight coheight := by
+theorem toAlgebraicCycle_pushforwardWeilDivisor (D : SchemeWeilDivisor X) :
+    toAlgebraicCycle (f.pushforwardWeilDivisor D) =
+      (toAlgebraicCycle D).map f coheight coheight := by
   ext z
   rw [AlgebraicCycle.map, Function.locallyFinsupp.map_apply]
   by_cases hz : coheight z = 1
   -- The only point over `z` is its strict transform, and `f` has residue degree one there.
-  · let x := CodimensionOnePoint.strictTransform f ⟨z, hz⟩
-    have hx : f x = z := CodimensionOnePoint.apply_strictTransform f ⟨z, hz⟩
+  · let x := f.strictTransformCodimensionOnePoint ⟨z, hz⟩
+    have hx : f x = z := f.apply_strictTransformCodimensionOnePoint ⟨z, hz⟩
     have hiso := f.mem_isoLocus_of_coheight_eq_one hz
     have hfib : f ⁻¹' {z} = {(x : X)} :=
       (f.subsingleton_preimage_singleton_of_mem_isoLocus hiso).eq_singleton_of_mem hx
     have hdeg : AlgebraicCycle.mapCoeff f coheight coheight x = 1 := by
-      rw [AlgebraicCycle.mapCoeff, ite_eq_left (by rw [x.property]; exact (hx ▸ hz).symm),
+      simp [AlgebraicCycle.mapCoeff, x.property, hx, hz,
         f.residueDegree_eq_one_of_isIso_morphismRestrict (U := f.isoLocus) (hx.symm ▸ hiso)]
-    rw [hfib, finsum_mem_singleton, hdeg, Nat.cast_one, mul_one, toAlgebraicCycle_apply D x,
-      toAlgebraicCycle_apply (pushforward f D) ⟨z, hz⟩, ← WeilDivisor.coeff_eq_apply,
-      coeff_pushforward, WeilDivisor.coeff_eq_apply]
+    have hsum : ∑ᶠ y ∈ f ⁻¹' {z}, toAlgebraicCycle D y *
+        (AlgebraicCycle.mapCoeff f coheight coheight y : ℤ) = D x := by
+      simp only [hfib, finsum_mem_singleton, hdeg, Nat.cast_one, mul_one,
+        toAlgebraicCycle_apply D x]
+    rw [hsum, toAlgebraicCycle_apply _ ⟨z, hz⟩]
+    simpa only [WeilDivisor.coeff_eq_apply] using f.coeff_pushforwardWeilDivisor D ⟨z, hz⟩
   -- A prime divisor over `z` changes codimension, so it does not contribute.
   · rw [toAlgebraicCycle_apply_of_coheight_ne_one _ _ hz, finsum_mem_eq_zero_of_forall_eq_zero]
     rintro x rfl
@@ -271,35 +306,33 @@ open WeilDivisor.OrderSystem (ofScheme)
 
 /-- **`f_*` commutes with principal divisors.** For a rational function `g` on `Y`, the pushforward
 of the divisor of `f^* g` is the divisor of `g`. -/
-theorem pushforward_principalDivisor_functionFieldMap (g : Additive Y.functionFieldˣ) :
-    pushforward f ((ofScheme X).principalDivisor
+theorem pushforwardWeilDivisor_principalDivisor_functionFieldMap (g : Additive Y.functionFieldˣ) :
+    f.pushforwardWeilDivisor ((ofScheme X).principalDivisor
         (.ofMul (Units.map f.functionFieldMap.hom.toMonoidHom g.toMul))) =
       (ofScheme Y).principalDivisor g := by
   refine WeilDivisor.ext fun y ↦ ?_
-  have := f.isIso_stalkMap_of_mem_isoLocus (x := (CodimensionOnePoint.strictTransform f y : X))
+  have := f.isIso_stalkMap_of_mem_isoLocus (x := (f.strictTransformCodimensionOnePoint y : X))
     (by simpa using f.mem_isoLocus_of_coheight_eq_one y.property)
-  rw [coeff_pushforward, coeff_principalDivisor, coeff_principalDivisor, toMul_ofMul,
-    Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
-  refine (f.ord_functionFieldMap_of_isIso_stalkMap _).trans ?_
-  rw [CodimensionOnePoint.apply_strictTransform]
+  -- `f` preserves the order of vanishing at a point where its stalk map is an isomorphism.
+  simp
 
 /-- A principal divisor on the source of a modification `f` pushes forward to the principal divisor
 of the same rational function, read on the target through the isomorphism of function fields. -/
-theorem pushforward_principalDivisor (g : Additive X.functionFieldˣ) :
-    pushforward f ((ofScheme X).principalDivisor g) =
+theorem pushforwardWeilDivisor_principalDivisor (g : Additive X.functionFieldˣ) :
+    f.pushforwardWeilDivisor ((ofScheme X).principalDivisor g) =
       (ofScheme Y).principalDivisor
         (.ofMul (Units.map (inv f.functionFieldMap).hom.toMonoidHom g.toMul)) := by
-  rw [← pushforward_principalDivisor_functionFieldMap f]
+  rw [← f.pushforwardWeilDivisor_principalDivisor_functionFieldMap]
   congr 2
   exact Additive.toMul.injective (Units.ext (by simp))
 
 /-- Pushforward along a modification preserves linear equivalence. -/
-theorem linearlyEquivalent_pushforward {D E : SchemeWeilDivisor X}
+theorem linearlyEquivalent_pushforwardWeilDivisor {D E : SchemeWeilDivisor X}
     (h : (ofScheme X).LinearlyEquivalent D E) :
-    (ofScheme Y).LinearlyEquivalent (pushforward f D) (pushforward f E) := by
+    (ofScheme Y).LinearlyEquivalent (f.pushforwardWeilDivisor D) (f.pushforwardWeilDivisor E) := by
   obtain ⟨g, hg⟩ := (ofScheme X).linearlyEquivalent_iff_exists_principalDivisor.mp h
   exact (ofScheme Y).linearlyEquivalent_iff_exists_principalDivisor.mpr
-    ⟨_, by rw [← pushforward_principalDivisor f g, hg, map_sub]⟩
+    ⟨_, by rw [← f.pushforwardWeilDivisor_principalDivisor g, hg, map_sub]⟩
 
 section Small
 
@@ -307,40 +340,41 @@ variable [IsSmall f]
 
 /-- For a small modification, the strict transform of the divisor of a rational function `g` is the
 divisor of `f^* g`. -/
-theorem strictTransform_principalDivisor (g : Additive Y.functionFieldˣ) :
-    strictTransform f ((ofScheme Y).principalDivisor g) =
+theorem strictTransformWeilDivisor_principalDivisor (g : Additive Y.functionFieldˣ) :
+    f.strictTransformWeilDivisor ((ofScheme Y).principalDivisor g) =
       (ofScheme X).principalDivisor
         (.ofMul (Units.map f.functionFieldMap.hom.toMonoidHom g.toMul)) := by
-  rw [← pushforward_principalDivisor_functionFieldMap f g, strictTransform_pushforward]
+  rw [← f.pushforwardWeilDivisor_principalDivisor_functionFieldMap g,
+    strictTransformWeilDivisor_pushforwardWeilDivisor]
 
 /-- **A small modification identifies divisor class groups**, by pushforward of divisors. -/
-def classGroupEquivOfIsSmall : (ofScheme X).ClassGroup ≃+ (ofScheme Y).ClassGroup :=
-  WeilDivisor.OrderSystem.classGroupCongr (CodimensionOnePoint.equivOfIsSmall f)
+def divisorClassGroupEquivOfIsSmall : (ofScheme X).ClassGroup ≃+ (ofScheme Y).ClassGroup :=
+  WeilDivisor.OrderSystem.classGroupCongr f.codimensionOnePointEquivOfIsSmall
     (Units.mapEquiv (asIso f.functionFieldMap).symm.commRingCatIsoToRingEquiv.toMulEquiv).toAdditive
     fun g ↦ by
-      rw [domCongr_equivOfIsSmall, pushforward_principalDivisor]
+      rw [domCongr_codimensionOnePointEquivOfIsSmall, pushforwardWeilDivisor_principalDivisor]
       -- The two units are the image of `g` under `inv f.functionFieldMap`, by definition the
       -- inverse of the isomorphism `asIso f.functionFieldMap`.
       exact congrArg _ (Additive.toMul.injective (Units.ext rfl))
 
-/-- `classGroupEquivOfIsSmall f` sends the class of `D` to the class of `f_* D`. -/
+/-- `divisorClassGroupEquivOfIsSmall f` sends the class of `D` to the class of `f_* D`. -/
 @[simp]
-theorem classGroupEquivOfIsSmall_divisorClass (D : SchemeWeilDivisor X) :
-    classGroupEquivOfIsSmall f ((ofScheme X).divisorClass D) =
-      (ofScheme Y).divisorClass (pushforward f D) := by
-  rw [classGroupEquivOfIsSmall, WeilDivisor.OrderSystem.classGroupCongr_divisorClass,
-    domCongr_equivOfIsSmall]
+theorem divisorClassGroupEquivOfIsSmall_divisorClass (D : SchemeWeilDivisor X) :
+    f.divisorClassGroupEquivOfIsSmall ((ofScheme X).divisorClass D) =
+      (ofScheme Y).divisorClass (f.pushforwardWeilDivisor D) := by
+  rw [divisorClassGroupEquivOfIsSmall, WeilDivisor.OrderSystem.classGroupCongr_divisorClass,
+    domCongr_codimensionOnePointEquivOfIsSmall]
 
-/-- The inverse of `classGroupEquivOfIsSmall f` sends the class of `D` to the class of its strict
-transform. -/
+/-- The inverse of `divisorClassGroupEquivOfIsSmall f` sends the class of `D` to the class of its
+strict transform. -/
 @[simp]
-theorem classGroupEquivOfIsSmall_symm_divisorClass (D : SchemeWeilDivisor Y) :
-    (classGroupEquivOfIsSmall f).symm ((ofScheme Y).divisorClass D) =
-      (ofScheme X).divisorClass (strictTransform f D) := by
-  rw [AddEquiv.symm_apply_eq, classGroupEquivOfIsSmall_divisorClass, pushforward_strictTransform]
+theorem divisorClassGroupEquivOfIsSmall_symm_divisorClass (D : SchemeWeilDivisor Y) :
+    f.divisorClassGroupEquivOfIsSmall.symm ((ofScheme Y).divisorClass D) =
+      (ofScheme X).divisorClass (f.strictTransformWeilDivisor D) := by
+  simp [AddEquiv.symm_apply_eq]
 
 end Small
 
 end Principal
 
-end TauCeti.AlgebraicGeometry.SchemeWeilDivisor
+end AlgebraicGeometry.Scheme.Hom

@@ -19,10 +19,10 @@ import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Normalization.Normal
-import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.NoetherianSpace.ClosedPoints
+import TauCeti.Topology.Sober
 
 
 /-!
@@ -75,8 +75,8 @@ away from finitely many closed points, at each of which one shows it factors thr
   fibre.
 * `AlgebraicGeometry.Scheme.Hom.one_le_coheight_of_mem_exceptionalLocus`: for a modification with
   locally Noetherian source, the points of the exceptional locus have codimension at least one.
-* `AlgebraicGeometry.Scheme.Hom.finite_setOf_mem_exceptionalLocus_coheight_eq_one`: from an
-  irreducible Noetherian source, only finitely many points of codimension one lie over the centre.
+* `AlgebraicGeometry.Scheme.Hom.finite_setOf_mem_exceptionalLocus_coheight_eq_one`: from a
+  Noetherian source, only finitely many points of codimension one lie over the centre.
 
 ## References
 
@@ -271,17 +271,34 @@ theorem Scheme.Hom.one_le_coheight_of_mem_exceptionalLocus {X Y : Scheme.{u}}
     (f.mem_exceptionalLocus_iff.mp hx)
 
 /-- **A modification lies over its centre at only finitely many points of codimension one.** For a
-modification `f : X ⟶ Y` from an irreducible scheme with Noetherian underlying space, the points of
-codimension one of `X` over the centre of `f` are finitely many: they lie outside the preimage of
-the iso locus, a nonempty open since it contains the generic point. Over a normal surface these are
-the generic points of the curves contracted by `f`, together with finitely many closed points. -/
+modification `f : X ⟶ Y` from a scheme with Noetherian underlying space, the points of codimension
+one of `X` over the centre of `f` are finitely many: the preimage of the iso locus is dense, so it
+contains the generic points of `X`, and hence they are generic points of components of the
+exceptional locus. If `X` is reduced and `Y` is a normal surface, these are the generic points of
+the curves contracted by `f`, together with finitely many closed points. -/
 theorem Scheme.Hom.finite_setOf_mem_exceptionalLocus_coheight_eq_one {X Y : Scheme.{u}}
-    [IrreducibleSpace X] [NoetherianSpace X] (f : X ⟶ Y) [IsModification f] :
+    [NoetherianSpace X] (f : X ⟶ Y) [IsModification f] :
     {x ∈ f.exceptionalLocus | coheight x = 1}.Finite := by
-  have : Nonempty (f ⁻¹ᵁ f.isoLocus) :=
-    ⟨⟨genericPoint X, f.mem_preimage.mpr (f.map_genericPoint_mem_isoLocus f)⟩⟩
-  exact ((CodimensionOnePoint.finite_setOfPred_notMem (f ⁻¹ᵁ f.isoLocus)).image
-    Subtype.val).subset fun x ⟨hx, h1⟩ ↦
-      ⟨⟨x, h1⟩, fun h ↦ f.mem_exceptionalLocus_iff.mp hx (f.mem_preimage.mp h), rfl⟩
+  have : QuasiSober f.exceptionalLocus :=
+    f.isClosed_exceptionalLocus.isClosedEmbedding_subtypeVal.quasiSober
+  have hgen : genericPoints X ⊆ f ⁻¹ᵁ f.isoLocus :=
+    Dense.genericPoints_subset (IsModification.witness_isoLocus f).dense_preimage
+      (f ⁻¹ᵁ f.isoLocus).isOpen
+  refine ((genericPoints.finite (X := f.exceptionalLocus)
+    NoetherianSpace.finite_irreducibleComponents).image Subtype.val).subset ?_
+  rintro x ⟨hx, h1⟩
+  refine ⟨⟨x, hx⟩, isMax_iff_mem_genericPoints.mp fun y hxy ↦ ?_, rfl⟩
+  by_contra hyx
+  -- A proper generization of `x` has codimension zero, so it is a generic point of `X`.
+  have hlt : x < (y : X) := lt_of_le_not_ge
+    (Scheme.le_iff_specializes.mpr (Specializes.map hxy continuous_subtypeVal))
+    fun h ↦ hyx (Topology.IsInducing.subtypeVal.specializes_iff.mp (Scheme.le_iff_specializes.mp h))
+  have h0 : coheight (y : X) = 0 := by
+    have h := coheight_add_one_le hlt
+    rw [h1] at h
+    exact nonpos_iff_eq_zero.mp
+      ((ENat.add_le_add_iff_right ENat.one_ne_top).mp (h.trans_eq (zero_add 1).symm))
+  exact f.mem_exceptionalLocus_iff.mp y.property
+    (hgen (isMax_iff_mem_genericPoints.mp (coheight_eq_zero.mp h0)))
 
 end AlgebraicGeometry

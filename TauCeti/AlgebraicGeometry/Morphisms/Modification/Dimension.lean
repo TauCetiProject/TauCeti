@@ -27,8 +27,8 @@ algebraic morphisms of finite type applies to it
 modification of an integral scheme is reduced to this case by passing to the underlying reduced
 scheme of its source. Hence, for a modification of an integral locally Noetherian scheme, the
 codimension of a point is at most that of its image
-(`TauCeti.AlgebraicGeometry.IsModification.coheight_le_coheight_apply`), and a modification of an
-integral locally Noetherian scheme of dimension at most `d` has dimension at most `d`
+(`AlgebraicGeometry.Scheme.Hom.coheight_le_coheight_apply_of_isModification`), and a modification
+of an integral locally Noetherian scheme of dimension at most `d` has dimension at most `d`
 (`TauCeti.AlgebraicGeometry.IsModification.topologicalKrullDim_le`). For instance a normal
 modification of a two-dimensional regular local ring is a surface, to which Zariski's domination by
 point blowups applies.
@@ -42,7 +42,7 @@ fibre has dimension below that of `A`
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.IsModification.coheight_le_coheight_apply`: a modification of an
+* `AlgebraicGeometry.Scheme.Hom.coheight_le_coheight_apply_of_isModification`: a modification of an
   integral locally Noetherian scheme does not lower the codimension of points.
 * `TauCeti.AlgebraicGeometry.IsModification.topologicalKrullDim_le`: the source of a modification
   of an integral locally Noetherian scheme has dimension at most that of the target.
@@ -57,35 +57,42 @@ open CategoryTheory Order
 
 universe u
 
-namespace TauCeti.AlgebraicGeometry.IsModification
+namespace AlgebraicGeometry.Scheme.Hom
 
-open _root_.AlgebraicGeometry
-
-variable {X Y : Scheme.{u}} (f : X ⟶ Y)
+open TauCeti.AlgebraicGeometry
 
 /-- **A modification does not lower the codimension of points.** The codimension of a point in the
 source of a modification of an integral locally Noetherian scheme is at most that of its image. -/
-theorem coheight_le_coheight_apply [IsIntegral Y] [IsLocallyNoetherian Y] [IsModification f]
-    (x : X) : coheight x ≤ coheight (f x) := by
+theorem coheight_le_coheight_apply_of_isModification {X Y : Scheme.{u}} (f : X ⟶ Y) [IsIntegral Y]
+    [IsLocallyNoetherian Y] [IsModification f] (x : X) : coheight x ≤ coheight (f x) := by
   -- Codimension is topological, so `X` may be replaced by its underlying reduced scheme.
   let j := X.nilradical.subschemeι
   have hj : IsHomeomorph j := IsUniversalHomeomorphism.isHomeomorph j
   have : Surjective j := ⟨hj.surjective⟩
-  have := comp_of_isClosedImmersion j f
-  have := Scheme.Birational.irreducibleSpace (birational (j ≫ f))
+  have := IsModification.comp_of_isClosedImmersion j f
+  have := (IsModification.birational (j ≫ f)).irreducibleSpace
   have : IsIntegral X.nilradical.subscheme := isIntegral_of_irreducibleSpace_of_isReduced _
   obtain ⟨x, rfl⟩ := hj.surjective x
   rw [hj.isOpenEmbedding.coheight_eq j]
   exact (j ≫ f).coheight_le_coheight_apply_of_isAlgebraic
     (j ≫ f).isAlgebraic_functionField_of_isIso x
 
+end AlgebraicGeometry.Scheme.Hom
+
+namespace TauCeti.AlgebraicGeometry.IsModification
+
+open _root_.AlgebraicGeometry
+
+variable {X Y : Scheme.{u}} (f : X ⟶ Y)
+
 /-- **A modification does not raise dimension.** The source of a modification of an integral locally
 Noetherian scheme has dimension at most that of the target. -/
 theorem topologicalKrullDim_le [IsIntegral Y] [IsLocallyNoetherian Y] [IsModification f] :
     topologicalKrullDim X ≤ topologicalKrullDim Y := by
   rw [TauCeti.topologicalKrullDim_eq_iSup_coheight]
-  exact iSup_le fun x ↦ (WithBot.coe_le_coe.mpr (coheight_le_coheight_apply f x)).trans
-    (TauCeti.coheight_le_topologicalKrullDim (f x))
+  exact iSup_le fun x ↦
+    (WithBot.coe_le_coe.mpr (f.coheight_le_coheight_apply_of_isModification x)).trans
+      (TauCeti.coheight_le_topologicalKrullDim (f x))
 
 /-- **The closed fibre of a modification has smaller dimension.** Let `A` be a Noetherian local
 domain of positive dimension and `p : X ⟶ Spec A` a modification. Then the

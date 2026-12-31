@@ -297,19 +297,14 @@ theorem exceptionalLocus_eq_empty (f : X ⟶ Y) [IsIso f] : f.exceptionalLocus =
 isomorphism near `g (f x)`, then `f ≫ g` is an isomorphism near `g (f x)`. -/
 theorem comp_apply_mem_isoLocus {Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) {x : X}
     (hf : f x ∈ f.isoLocus) (hg : g (f x) ∈ g.isoLocus) : (f ≫ g) x ∈ (f ≫ g).isoLocus := by
-  -- The image `U` in `Z` of the part of `f.isoLocus` over `g.isoLocus` is open, and its preimage in
-  -- `Y` is that part, since `g` is injective over its iso locus.
-  let j := (g ⁻¹ᵁ g.isoLocus).ι ≫ g
-  let U : Z.Opens := j ''ᵁ ((g ⁻¹ᵁ g.isoLocus).ι ⁻¹ᵁ f.isoLocus)
-  have hUg : U ≤ g.isoLocus := by
-    rintro _ ⟨y, -, rfl⟩
-    exact y.property
-  have hUf : g ⁻¹ᵁ U ≤ f.isoLocus := by
-    rintro y ⟨y', hy', h⟩
-    exact g.injOn_preimage_isoLocus y'.property (hUg ⟨y', hy', h⟩) h ▸ hy'
-  refine (f ≫ g).mem_isoLocus_iff.mpr ⟨U, ⟨⟨f x, hg⟩, hf, rfl⟩, ?_⟩
+  -- Over its iso locus, `g` has an open whose preimage is the part of `f.isoLocus` lying there.
+  obtain ⟨V, hV, hVf⟩ :=
+    g.exists_le_and_preimage_eq_inf_of_isIso_morphismRestrict g.isoLocus f.isoLocus
+  have hx : f x ∈ g ⁻¹ᵁ V := hVf ▸ ⟨hg, hf⟩
+  refine (f ≫ g).mem_isoLocus_iff.mpr ⟨V, hx, ?_⟩
   rw [morphismRestrict_comp]
-  exact IsIso.comp_isIso' (f.le_isoLocus_iff.mp hUf) (g.le_isoLocus_iff.mp hUg)
+  exact IsIso.comp_isIso' (f.le_isoLocus_iff.mp (hVf.le.trans inf_le_right))
+    (g.le_isoLocus_iff.mp hV)
 
 /-- **The iso locus of a composite with surjective first factor, pointwise.** For a surjective
 `f : X ⟶ Y` onto a reduced scheme, the composite `f ≫ g` is an isomorphism near `g (f x)` exactly
@@ -333,8 +328,8 @@ theorem comp_apply_mem_isoLocus_iff {Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
     g.le_isoLocus_iff.mpr (IsIso.of_isIso_comp_left (f ∣_ (g ⁻¹ᵁ U)) _) hx⟩
 
 /-- **The centre of a composite.** For a surjective `f : X ⟶ Y` onto a reduced scheme, for instance
-a proper birational contraction, the composite `f ≫ g` fails to be an isomorphism exactly over the
-centre of `g` and over the image of the centre of `f`. -/
+a modification of a reduced scheme, the composite `f ≫ g` fails to be an isomorphism exactly over
+the centre of `g` and over the image of the centre of `f`. -/
 theorem centre_comp {Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) [Surjective f] [IsReduced Y] :
     (f ≫ g).centre = g.centre ∪ g '' f.centre := by
   ext z
@@ -366,8 +361,8 @@ theorem exceptionalLocus_comp_subset {Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z
   exact (f ≫ g).mem_exceptionalLocus_iff.mp hx (comp_apply_mem_isoLocus f g h.1 h.2)
 
 /-- **The exceptional locus of a composite.** For a surjective `f : X ⟶ Y` onto a reduced scheme,
-for instance a modification, the exceptional locus of `f ≫ g` is that of `f` together with the
-inverse image of that of `g`. -/
+for instance a modification of a reduced scheme, the exceptional locus of `f ≫ g` is that of `f`
+together with the inverse image of that of `g`. -/
 theorem exceptionalLocus_comp {Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) [Surjective f]
     [IsReduced Y] : (f ≫ g).exceptionalLocus = f.exceptionalLocus ∪ f ⁻¹' g.exceptionalLocus := by
   ext x

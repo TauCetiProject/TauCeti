@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.Point.ExceptionalCurve
 public import TauCeti.AlgebraicGeometry.Blowup.Pullback
-public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Small
+public import TauCeti.AlgebraicGeometry.Morphisms.Small
 public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 import TauCeti.AlgebraicGeometry.Blowup.Modification
 import TauCeti.AlgebraicGeometry.Blowup.StrictTransform.Reduced
@@ -65,8 +65,9 @@ generic point.
   and
   `AlgebraicGeometry.Scheme.vanishingIdeal_closure_pointBlowupCodimensionOnePointEquiv_symm_some`:
   the reduced prime divisors of the blowup are the exceptional divisor and the strict transforms.
-* `IdealSheafData.isDivisorial_blowupToBase_ker_fromSpecResidueField`: the blowup at `p` is
-  divisorial, so it is not small.
+* `IdealSheafData.isDivisorial_blowupToBase_ker_fromSpecResidueField`: the blowup of a locally
+  Noetherian scheme along the reduced closure of any point of codimension at least two, for example
+  at a closed point of a surface, is divisorial, so it is not small.
 * `IdealSheafData.coheight_blowup_ker_fromSpecResidueField_le_two`: point blowups of a scheme whose
   points have codimension at most two again have this property.
 * `AlgebraicGeometry.Scheme.finite_preimage_singleton_subschemeι_comp_blowupToBase`: a prime
@@ -148,6 +149,43 @@ theorem blowupToBase_ker_fromSpecResidueField_genericPoint [IsIntegral X]
       ((X.fromSpecResidueField p).ker.blowupToBase.mem_isoLocus_iff_notMem_centre.mpr
         fun h ↦ hc ((X.fromSpecResidueField p).ker.centre_blowupToBase_subset h)))
 
+/-- **Point blowups are divisorial.** The blowup of a locally Noetherian scheme along the reduced
+closure of a point `p` of codimension at least two contracts a prime divisor, a component of the
+exceptional divisor. In particular it is not small, although `p` has codimension at least two in
+`X`. For a closed point `p` this is the blowup at `p`. -/
+theorem isDivisorial_blowupToBase_ker_fromSpecResidueField [IsLocallyNoetherian X]
+    (hp : 2 ≤ coheight p) : IsDivisorial (X.fromSpecResidueField p).ker.blowupToBase := by
+  have hsupp : ((X.fromSpecResidueField p).ker.support : Set X) = closure {p} := by
+    rw [Scheme.ker_fromSpecResidueField_eq_vanishingIdeal, coe_support_vanishingIdeal,
+      TopologicalSpace.Closeds.coe_mk]
+  let P := (X.fromSpecResidueField p).ker
+  have hmem (x : X) : x ∈ P.support ↔ p ⤳ x := by
+    rw [specializes_iff_mem_closure, ← hsupp, SetLike.mem_coe]
+  have hcomap (y : P.blowup) : y ∈ (P.comap P.blowupToBase).support ↔ p ⤳ P.blowupToBase y := by
+    rw [← hmem, ← SetLike.mem_coe, support_comap, TopologicalSpace.Closeds.coe_preimage,
+      Set.mem_preimage, SetLike.mem_coe]
+  -- A generization of `p` other than `p` lies outside the closure of `p`, so this closure has empty
+  -- interior and the blowup is surjective.
+  have hint : interior (P.support : Set X) = ∅ := by
+    refine Set.eq_empty_of_forall_notMem fun x hx ↦ ?_
+    have hpx := ((hmem x).mp (interior_subset hx)).mem_open isOpen_interior hx
+    have hmax : IsMax p := fun q hq ↦ Scheme.le_iff_specializes.mpr <| (hmem q).mp <|
+      interior_subset ((Scheme.le_iff_specializes.mp hq).mem_open isOpen_interior hpx)
+    simp [hmax.coheight_eq_zero] at hp
+  have := IsModification.of_witness _ (witness_blowupToBase hint)
+  have : IsLocallyNoetherian P.blowup := LocallyOfFiniteType.isLocallyNoetherian P.blowupToBase
+  -- Some component of the exceptional divisor passes through a point over `p`. It lies over `p`.
+  obtain ⟨y, hy⟩ := P.blowupToBase.surjective p
+  obtain ⟨w, hw, hwy⟩ :=
+    P.isEffectiveCartier_comap_blowupToBase.mem_support_iff_exists_codimensionOnePoint.mp
+      ((hcomap y).mpr (hy ▸ specializes_rfl))
+  have hwp : P.blowupToBase w = p :=
+    ((hy ▸ hwy.map P.blowupToBase.continuous).antisymm ((hcomap w).mp hw)).eq
+  refine ⟨w, P.blowupToBase.mem_exceptionalLocus_iff.mpr fun h ↦ ?_, w.property⟩
+  have h1 := P.blowupToBase.coheight_apply_of_mem_isoLocus h
+  rw [hwp, w.property] at h1
+  norm_num [h1] at hp
+
 variable [IsRegularLocalRing (X.presheaf.stalk p)]
 
 variable [IsLocallyNoetherian X]
@@ -191,18 +229,6 @@ theorem existsUnique_codimensionOnePoint_blowupToBase_ker_fromSpecResidueField_e
   rw [← Set.mem_singleton_iff, ← Set.mem_preimage,
     ← P.blowupToBase.coe_support_comap_ker_fromSpecResidueField hp]
   exact E.range_subschemeι.le (Set.mem_range_self _)
-
-/-- **Point blowups of surfaces are divisorial.** The blowup at a closed point whose local ring is
-regular of dimension two contracts a prime divisor, the exceptional curve. In particular it is not
-small, although its centre `{p}` has codimension two in `X`. -/
-theorem isDivisorial_blowupToBase_ker_fromSpecResidueField (hp : IsClosed ({p} : Set X))
-    (hdim : ringKrullDim (X.presheaf.stalk p) = 2) :
-    IsDivisorial (X.fromSpecResidueField p).ker.blowupToBase := by
-  obtain ⟨y, hy, -⟩ :=
-    existsUnique_codimensionOnePoint_blowupToBase_ker_fromSpecResidueField_eq hp hdim
-  refine ⟨y, ?_, y.property⟩
-  rw [Hom.exceptionalLocus_def, Set.mem_preimage, hy,
-    centre_blowupToBase_ker_fromSpecResidueField hp hdim, Set.mem_singleton_iff]
 
 /-- **Point blowups keep codimensions at most two.** If every point of `X` has codimension at most
 two, so has every point of the blowup of `X` at a closed point `p` whose local ring is regular of
