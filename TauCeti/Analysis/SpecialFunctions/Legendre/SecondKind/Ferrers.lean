@@ -10,7 +10,6 @@ import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.PrincipalBranch.Derivative.Basic
 import TauCeti.Analysis.SpecialFunctions.Legendre.GeneralizedEquation
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
