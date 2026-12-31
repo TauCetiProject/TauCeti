@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FilteredAlgebra.PrincipalSymbol
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.OperatorCategory.Basic
-public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Linear
 import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Endomorphism
 
 /-!
