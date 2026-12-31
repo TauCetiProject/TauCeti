@@ -108,6 +108,13 @@ theorem pos (x : G) : 0 < H x :=
 theorem nonneg (x : G) : 0 ≤ H x :=
   (H.pos x).le
 
+/-- A bound for a nonnegative number by a power of a height remains true with a larger exponent. The
+constant `C` need not be assumed nonnegative. -/
+theorem le_mul_rpow_of_le {a C M N : ℝ} {x : G} (ha : 0 ≤ a) (h : a ≤ C * H x ^ M) (hMN : M ≤ N) :
+    a ≤ C * H x ^ N :=
+  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left (ha.trans h) (Real.rpow_pos_of_pos (H.pos x) M)
+  h.trans (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le (H.one_le x) hMN) hC)
+
 /-- A height is submultiplicative up to a positive constant. -/
 theorem exists_mul_le : ∃ C : ℝ, 0 < C ∧ ∀ x y, H (x * y) ≤ C * (H x * H y) := by
   obtain ⟨C, hC⟩ := H.exists_mul_le'

@@ -149,8 +149,9 @@ theorem smoothRightTranslate_of_mem_normalizer (hf : IsClassicalAutomorphicForm 
     (h : ∀ x, 0 ≤ H' x) {a : G} (haK : a ∈ Subgroup.normalizer (K : Set G))
     (ha : HasModerateGrowth H' fun x ↦ height (x * a)) :
     IsClassicalAutomorphicForm Δ K H' (TauCeti.smoothRightTranslate I G a f) := by
-  simpa only [show MulAut.conj a • K = K from Subgroup.mem_normalizer_iff_map_conj_eq.mp haK] using
-    hf.smoothRightTranslate h a ha
+  have hK : MulAut.conj a • K = K := by
+    rw [← map_conj_eq_conj_smul, Subgroup.mem_normalizer_iff_map_conj_eq.mp haK]
+  simpa only [hK] using hf.smoothRightTranslate h a ha
 
 end IsClassicalAutomorphicForm
 

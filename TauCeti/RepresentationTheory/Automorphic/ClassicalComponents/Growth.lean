@@ -44,7 +44,8 @@ invariant, and its component at `0` is `x`. But `f (1, -n) = 2 ^ n` is not bound
 * `TauCeti.HasPolynomialReduction.of_height_le`: it is enough to bound the height of the element
   of `Γ`.
 * `TauCeti.HasPolynomialReduction.of_isCompact`: it is enough to move every point over a fixed
-  compact set. In particular groups with a compact quotient have polynomial reduction for every open
+  compact set of `D`, with the height of the new point bounded by a power of the height of the
+  point. In particular groups with a compact quotient have polynomial reduction for every open
   level and every family that meets all of its double cosets, see
   `TauCeti.HasPolynomialReduction.of_isCompact_of_forall_exists_mul_mem`.
 * `TauCeti.HasPolynomialReduction.of_isOpen`: if the condition holds for a compact level and
@@ -107,14 +108,11 @@ theorem HasPolynomialReduction.of_height_le {C M : ℝ}
   obtain ⟨A, hA, hmul⟩ := K.exists_mul_le
   refine ⟨max M 0 + 1, by positivity, A * C, fun p ↦ ?_⟩
   obtain ⟨i, γ, hγ, hJ, hle⟩ := h p
-  have hC : 0 ≤ C := (pos_of_mul_pos_left ((K.pos γ).trans_le hle)
-    (Real.rpow_nonneg (K.nonneg p) M)).le
   refine ⟨i, γ, hγ, hJ, (hmul γ p).trans ?_⟩
   rw [Real.rpow_add_one (K.pos p).ne', mul_assoc, ← mul_assoc C]
   have hp := K.nonneg p
   gcongr
-  exact hle.trans (mul_le_mul_of_nonneg_left
-    (Real.rpow_le_rpow_of_exponent_le (K.one_le p) (le_max_left M 0)) hC)
+  exact K.le_mul_rpow_of_le (K.nonneg γ) hle (le_max_left M 0)
 
 /-- **Reduction to a compact set gives polynomial reduction.** Suppose that every point has a
 `Γ`-translate whose finite component lies in a fixed compact set and whose height is bounded by a
@@ -132,10 +130,7 @@ theorem HasPolynomialReduction.of_isCompact [ContinuousConstSMul D D] {S : Set D
     (F.finite_toSet.image fun s ↦ (γ s)⁻¹).isCompact
   refine ⟨max M 0, le_max_right _ _, A * C, fun p ↦ ?_⟩
   obtain ⟨σ, hσ, hσS, hle⟩ := h p
-  have hC : 0 ≤ C := (pos_of_mul_pos_left ((K.pos _).trans_le hle)
-    (Real.rpow_nonneg (K.nonneg p) M)).le
-  replace hle := hle.trans (mul_le_mul_of_nonneg_left
-    (Real.rpow_le_rpow_of_exponent_le (K.one_le p) (le_max_left M 0)) hC)
+  replace hle := K.le_mul_rpow_of_le (K.nonneg _) hle (le_max_left M 0)
   obtain ⟨s, hs, hsJ⟩ := Set.mem_iUnion₂.mp (hF hσS)
   refine ⟨i s, (γ s)⁻¹ * σ, Γ.mul_mem (Γ.inv_mem (hγ s)) hσ, ?_, ?_⟩
   · have hs' : s⁻¹ = (u s)⁻¹ * ((t (i s))⁻¹ * (γ s).2⁻¹) := by
@@ -210,23 +205,15 @@ theorem HasPolynomialReduction.height_change (h : HasPolynomialReduction K Γ J 
     {K' : GroupHeight (G × D)} (hK : HasModerateGrowth K K') (hK' : HasModerateGrowth K' K) :
     HasPolynomialReduction K' Γ J t := by
   obtain ⟨M, hM, C, h⟩ := h
-  obtain ⟨a, ha, A, hA, hK⟩ := hasModerateGrowth_iff.mp hK
-  obtain ⟨b, hb, B, hB, hK'⟩ := hasModerateGrowth_iff.mp hK'
-  simp only [Real.norm_of_nonneg (GroupHeight.nonneg _ _)] at hK hK'
-  have hC : 0 ≤ C := by
-    obtain ⟨_, γ, -, -, hle⟩ := h 1
-    exact (pos_of_mul_pos_left ((K.pos _).trans_le hle) (Real.rpow_nonneg (K.nonneg 1) M)).le
-  refine ⟨b * M * a, by positivity, A * (C * B ^ M) ^ a, fun p ↦ ?_⟩
-  obtain ⟨i, γ, hγ, hi, hle⟩ := h p
-  refine ⟨i, γ, hγ, hi, (hK _).trans ?_⟩
-  have h₁ : K (γ * p) ≤ C * B ^ M * K' p ^ (b * M) := by
-    refine hle.trans ?_
-    rw [Real.rpow_mul (K'.nonneg p), mul_assoc,
-      ← Real.mul_rpow hB (Real.rpow_nonneg (K'.nonneg p) b)]
-    exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (K.nonneg p) (hK' p) hM) hC
-  rw [Real.rpow_mul (K'.nonneg p), mul_assoc,
-    ← Real.mul_rpow (mul_nonneg hC (Real.rpow_nonneg hB M)) (Real.rpow_nonneg (K'.nonneg p) _)]
-  exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (K.nonneg _) h₁ ha) hA
+  choose i γ hγ hi hle using h
+  have h₁ : HasModerateGrowth K fun p ↦ K (γ p * p) :=
+    (HasModerateGrowth.iff_isBigO K.nonneg).mpr ⟨M, hM, isBigO_of_le' ⊤ (c := C) fun p ↦ by
+      simpa only [Real.norm_of_nonneg (K.nonneg _),
+        Real.norm_of_nonneg (Real.rpow_nonneg (K.nonneg p) M)] using hle p⟩
+  have h₂ : HasModerateGrowth K' fun p ↦ K' (γ p * p) :=
+    (hK.comp (φ := fun p ↦ γ p * p) h₁ K.nonneg).comp (φ := id) hK' K'.nonneg
+  obtain ⟨N, hN, B, -, hB⟩ := hasModerateGrowth_iff.mp h₂
+  exact ⟨N, hN, B, fun p ↦ ⟨i p, γ p, hγ p, hi p, (Real.le_norm_self _).trans (hB p)⟩⟩
 
 end Group
 
