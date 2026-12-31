@@ -479,7 +479,7 @@ theorem smoothAverage_hodgeDiamond_comp_subtype (Γ' : Subgroup Γ) [CompactSpac
     ((P.dualGaloisRepresentation μ).baseChange ℚ).smoothAverage (hasUnitProOrder_of_algebra ℚ)
       (b.hodgeDiamond (μ.comp Γ'.subtype) x) = b.hodgeDiamond μ x := by
   simp only [hodgeDiamond, dualGaloisRepresentation_comp, baseChange_comp]
-  exact smoothAverage_smoothAverage_subgroup _ _ Γ' (hasUnitProOrder_of_algebra ℚ) _
+  exact smoothAverage_smoothAverage_comp_hom _ _ Γ'.subtype (hasUnitProOrder_of_algebra ℚ) _
 
 variable {μ}
 
