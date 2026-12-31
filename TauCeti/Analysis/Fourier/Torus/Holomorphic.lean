@@ -50,10 +50,13 @@ variable {d : Type*} [Fintype d] {E : Type*} [NormedAddCommGroup E] [NormedSpace
 
 /-- The integral of `x ↦ f (x + w)` over the unit cube is an entire function of `w ∈ ℂᵈ` when `f` is
 entire: clamping the coordinates to the cube keeps the parameters in a compact set. -/
-theorem differentiable_setIntegral_unitCube_comp_add [CompleteSpace E] {f : (d → ℂ) → E}
+theorem differentiable_setIntegral_unitCube_comp_add {f : (d → ℂ) → E}
     (hf : Differentiable ℂ f) :
     Differentiable ℂ fun w : d → ℂ ↦
       ∫ x in univ.pi (fun _ ↦ Icc (0 : ℝ) 1), f ((fun i ↦ (x i : ℂ)) + w) := by
+  by_cases hE : CompleteSpace E; swap
+  · simp only [integral_of_not_completeSpace hE]
+    exact differentiable_const 0
   set Q : Set (d → ℝ) := univ.pi fun _ ↦ Icc (0 : ℝ) 1
   set r : (d → ℝ) → d → ℂ := fun x i ↦ (x i : ℂ)
   have hr : Continuous r := continuous_pi fun i ↦ continuous_ofReal.comp (continuous_apply i)

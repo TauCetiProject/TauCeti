@@ -31,8 +31,9 @@ lattice coordinates.
 The exponentials `exp (2πi ⟨k, x⟩)`, `k ∈ ℤᵈ`, are orthonormal on the cube
 (`TauCeti.UnitAddTorus.setIntegral_unitCube_cexp`), which is the orthonormality of the Fourier
 monomials on the torus read in the coordinates of the cube. The Fourier coefficients over the cube
-of continuous functions are defined (`Continuous.integrableOn_unitCube_cexp_mul`) and linear in
-finite combinations (`TauCeti.UnitAddTorus.setIntegral_unitCube_cexp_mul_sum`).
+of functions continuous on the cube are defined
+(`ContinuousOn.integrableOn_unitCube_cexp_mul`), and the coefficients are linear in finite
+combinations (`TauCeti.UnitAddTorus.setIntegral_unitCube_cexp_mul_sum`).
 -/
 
 public section
@@ -186,23 +187,24 @@ theorem setIntegral_unitCube_cexp (k : d → ℤ) :
 
 end TauCeti.UnitAddTorus
 
-/-- A continuous function on `ℝᵈ`, multiplied by an exponential `exp (-2πi ⟨μ, x⟩)`, is integrable
-on the unit cube `[0, 1]ᵈ`. -/
-theorem Continuous.integrableOn_unitCube_cexp_mul {d : Type*} [Fintype d] {g : (d → ℝ) → ℂ}
-    (hg : Continuous g) (μ : d → ℂ) :
+/-- A function continuous on the unit cube `[0, 1]ᵈ`, multiplied by an exponential
+`exp (-2πi ⟨μ, x⟩)`, is integrable on the cube. -/
+theorem ContinuousOn.integrableOn_unitCube_cexp_mul {d : Type*} [Fintype d] {g : (d → ℝ) → ℂ}
+    (hg : ContinuousOn g (univ.pi fun _ ↦ Icc (0 : ℝ) 1)) (μ : d → ℂ) :
     IntegrableOn (fun x ↦ cexp (-(2 * π * I * ∑ i, μ i * x i)) * g x)
       (univ.pi fun _ ↦ Icc (0 : ℝ) 1) :=
-  ((by fun_prop : Continuous fun x : d → ℝ ↦ cexp (-(2 * π * I * ∑ i, μ i * x i))).mul
-    hg).continuousOn.integrableOn_compact (isCompact_univ_pi fun _ ↦ isCompact_Icc)
+  ((by fun_prop : Continuous fun x : d → ℝ ↦ cexp (-(2 * π * I * ∑ i, μ i * x i))).continuousOn.mul
+    hg).integrableOn_compact (isCompact_univ_pi fun _ ↦ isCompact_Icc)
 
 namespace TauCeti.UnitAddTorus
 
 variable {d : Type*} [Fintype d]
 
 /-- The Fourier coefficients `∫ exp (-2πi ⟨μ, x⟩) g(x) dx` over the unit cube are linear on finite
-combinations of continuous functions. -/
+combinations of functions whose coefficients are defined. -/
 theorem setIntegral_unitCube_cexp_mul_sum {κ : Type*} [Fintype κ] {g : κ → (d → ℝ) → ℂ}
-    (hg : ∀ k, Continuous (g k)) (c : κ → ℂ) (μ : d → ℂ) :
+    {μ : d → ℂ} (hg : ∀ k, IntegrableOn (fun x ↦ cexp (-(2 * π * I * ∑ i, μ i * x i)) * g k x)
+      (univ.pi fun _ ↦ Icc (0 : ℝ) 1)) (c : κ → ℂ) :
     ∫ x in univ.pi (fun _ ↦ Icc (0 : ℝ) 1),
         cexp (-(2 * π * I * ∑ i, μ i * x i)) * ∑ k, c k * g k x =
       ∑ k, c k * ∫ x in univ.pi (fun _ ↦ Icc (0 : ℝ) 1),
@@ -210,8 +212,7 @@ theorem setIntegral_unitCube_cexp_mul_sum {κ : Type*} [Fintype κ] {g : κ → 
   have h (x : d → ℝ) : cexp (-(2 * π * I * ∑ i, μ i * x i)) * ∑ k, c k * g k x =
       ∑ k, c k * (cexp (-(2 * π * I * ∑ i, μ i * x i)) * g k x) :=
     (Finset.mul_sum _ _ _).trans (Finset.sum_congr rfl fun k _ ↦ mul_left_comm _ _ _)
-  rw [integral_congr_ae (ae_of_all _ h), integral_finsetSum _ fun k _ ↦
-    ((hg k).integrableOn_unitCube_cexp_mul μ).const_mul (c k)]
+  rw [integral_congr_ae (ae_of_all _ h), integral_finsetSum _ fun k _ ↦ (hg k).const_mul (c k)]
   exact Finset.sum_congr rfl fun k _ ↦ integral_const_mul _ _
 
 end TauCeti.UnitAddTorus

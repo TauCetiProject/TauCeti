@@ -506,8 +506,9 @@ theorem linearIndependent_riemannThetaOfOrder {N : ℕ} {Ω : Matrix ι ι ℂ}
   rw [UnitAddTorus.setIntegral_unitCube_cexp_mul_sum
     (g := fun (a : ι → Fin N) (x : ι → ℝ) ↦ riemannThetaOfOrder N (fun i ↦ (a i : ℕ))
       (fun i ↦ (x i : ℂ)) Ω)
-    (fun a ↦ (differentiable_riemannThetaOfOrder N _ hpos).continuous.comp
-      (continuous_pi fun i ↦ continuous_ofReal.comp (continuous_apply i)))] at hzero
+    (fun a ↦ ((differentiable_riemannThetaOfOrder N _ hpos).continuous.comp
+      (continuous_pi fun i ↦ continuous_ofReal.comp (continuous_apply i))).continuousOn
+      |>.integrableOn_unitCube_cexp_mul _)] at hzero
   simp only [setIntegral_cexp_mul_riemannThetaOfOrder_fin hN hpos, mul_ite, mul_zero,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true] at hzero
   exact (mul_eq_zero.1 hzero).resolve_right (exp_ne_zero _)
@@ -541,11 +542,12 @@ private theorem exists_eq_sum_riemannThetaOfOrder [DecidableEq ι] {N : ℕ} (hN
   have hr : Continuous fun x : ι → ℝ ↦ fun i ↦ (x i : ℂ) :=
     continuous_pi fun i ↦ continuous_ofReal.comp (continuous_apply i)
   rw [integral_sub
-      ((hfc.comp hr).integrableOn_unitCube_cexp_mul (g := fun x ↦ f fun i ↦ (x i : ℂ)) _)
-      ((continuous_finsetSum _ fun a _ ↦ continuous_const.mul ((hθc a).comp hr))
+      ((hfc.comp hr).continuousOn.integrableOn_unitCube_cexp_mul
+        (g := fun x ↦ f fun i ↦ (x i : ℂ)) _)
+      ((continuous_finsetSum _ fun a _ ↦ continuous_const.mul ((hθc a).comp hr)).continuousOn
         |>.integrableOn_unitCube_cexp_mul (g := fun x ↦ ∑ a, c a * θ a (fun i ↦ (x i : ℂ))) _),
-    UnitAddTorus.setIntegral_unitCube_cexp_mul_sum
-      (g := fun a (x : ι → ℝ) ↦ θ a fun i ↦ (x i : ℂ)) fun a ↦ (hθc a).comp hr]
+    UnitAddTorus.setIntegral_unitCube_cexp_mul_sum (g := fun a (x : ι → ℝ) ↦ θ a fun i ↦ (x i : ℂ))
+      fun a ↦ ((hθc a).comp hr).continuousOn.integrableOn_unitCube_cexp_mul _]
   simp only [θ, setIntegral_cexp_mul_riemannThetaOfOrder_fin hN hpos, mul_ite, mul_zero,
     Finset.sum_ite_eq', Finset.mem_univ, ite_true, c]
   rw [mul_assoc (coeff b), ← exp_add, neg_add_cancel, exp_zero, mul_one]
