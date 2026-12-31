@@ -320,6 +320,30 @@ noncomputable def opensMapCompFunctorIso {X Y : TopCat.{u}} {f : X ⟶ Y} (hf : 
     · rintro ⟨⟨_, z, rfl⟩, hz, rfl⟩
       exact ⟨z, hz, rfl⟩
 
+variable {Y Z : TopCat.{u}} {k : Y ⟶ Z} (hk : IsOpenEmbedding k)
+
+/-- The range of an open embedding, as an open set. -/
+abbrev opensRange : Opens Z := ⟨Set.range k, hk.isOpen_range⟩
+
+/-- The source of an open embedding, mapped onto its open range. -/
+noncomputable abbrev toOpensRange : Y ⟶ (Opens.toTopCat Z).obj hk.opensRange :=
+  TopCat.ofHom hk.isEmbedding.toHomeomorph.toContinuousMap
+
+/-- An open embedding is a homeomorphism onto its open range. -/
+theorem isHomeomorph_toOpensRange : IsHomeomorph hk.toOpensRange :=
+  hk.isEmbedding.toHomeomorph.isHomeomorph
+
+/-- For an open embedding `k : Y ⟶ Z`, an open subset of `Y` transported to the open range of `k`
+along the homeomorphism onto it (`Homeomorph.opensCongr`), and then read in `Z`, is its image
+under `k`. -/
+noncomputable def functorOpensRangeIso :
+    (hk.isHomeomorph_toOpensRange.homeomorph _).opensCongr.equivalence.functor ⋙
+        hk.opensRange.isOpenEmbedding.isOpenMap.functor ≅ hk.isOpenMap.functor :=
+  let e := (hk.isHomeomorph_toOpensRange.homeomorph _).opensCongr.equivalence
+  -- `Opens.map hk.toOpensRange` is, definitionally, the inverse of the equivalence `e`
+  Functor.isoWhiskerLeft e.functor hk.opensMapCompFunctorIso.symm ≪≫
+    e.funInvIdAssoc hk.isOpenMap.functor
+
 end Topology.IsOpenEmbedding
 
 namespace Homeomorph

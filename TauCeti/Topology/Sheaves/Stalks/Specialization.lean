@@ -25,6 +25,8 @@ space, where the augmentation commutes with the simplicial operators only up to 
 
 * `TopCat.Sheaf.stalkPullbackIso_hom_comp_stalkFunctor_map_pullbackToPushforwardOfSpecializes`: the
   map of stalks is `TopCat.Presheaf.stalkSpecializes`.
+* `TopCat.Sheaf.isIso_stalkFunctor_map_pullbackToPushforwardOfCompEq`: if the triangle commutes and
+  `p` is inducing, the map is an isomorphism on the stalks at the points of the image of `p`.
 * `TopCat.Sheaf.germ_pullbackToPushforwardOfSpecializes_apply`: the same formula on germs.
 * `TopCat.Sheaf.sectionSupport_pullbackToPushforwardOfSpecializes`: if `f y` and
   `g (p y)` are inseparable for every `y`, the support of the image of a section is the preimage
@@ -38,7 +40,7 @@ space, where the augmentation commutes with the simplicial operators only up to 
 
 public section
 
-open CategoryTheory Limits Opposite TopologicalSpace TopCat.Presheaf
+open CategoryTheory Limits Opposite TopologicalSpace Topology TopCat.Presheaf
 
 universe u
 
@@ -91,6 +93,24 @@ theorem stalkPullbackIso_hom_comp_stalkFunctor_map_pullbackToPushforwardOfSpecia
   refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _)
     (unit_app_hom_app_comp_pullbackToPushforwardOfSpecializes_app_hom_app p h F U)).trans ?_)
   exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (germ_res _ _ y hU))
+
+/-- **Restriction to a subspace on stalks.** Let `p ≫ g = f` with `p` an inducing map, for instance
+the inclusion of a subspace. The canonical map `g⁻¹ F ⟶ p_* f⁻¹ F` is an isomorphism on the stalks
+at the points of the image of `p`. -/
+theorem isIso_stalkFunctor_map_pullbackToPushforwardOfCompEq (hp : IsInducing p) (w : p ≫ g = f)
+    (F : X.Sheaf A) (y : Y) :
+    IsIso ((stalkFunctor A (p y)).map (pullbackToPushforwardOfCompEq w F).hom) := by
+  have h := stalkPullbackIso_hom_comp_stalkFunctor_map_pullbackToPushforwardOfSpecializes p
+    (fun y ↦ specializes_of_eq congr($w.symm y)) F y
+  rw [pullbackToPushforwardOfSpecializes_app_of_comp_eq w] at h
+  have hpush := stalkPushforward.stalkPushforward_iso_of_isInducing A hp
+    ((pullback A f).obj F).presheaf y
+  have : IsIso (F.presheaf.stalkSpecializes (specializes_of_eq congr($w.symm y))) := by
+    subst w
+    rw [stalkSpecializes_refl]
+    infer_instance
+  -- `hpush` is passed by hand: its target is the stalk of `p_* f⁻¹ F` as a presheaf direct image.
+  exact @IsIso.of_isIso_comp_right _ _ _ _ _ _ _ hpush (IsIso.of_isIso_fac_left h)
 
 -- Not `simp`: `simp` first rewrites the type of the section on the left side, the value of
 -- `pullback A f ⋙ pushforward A p`, so the left side is not in simp-normal form.
