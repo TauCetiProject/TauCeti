@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Etale.Locus
 public import Mathlib.RingTheory.Ideal.GoingDown
 public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+import Mathlib.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.Etale.Normal
 import TauCeti.RingTheory.Ideal.GoingDown
@@ -52,10 +53,11 @@ normal domain, `A_Q` is a (normal) domain (Stacks, Lemma 10.163.9 (033C)). As `R
 injective and `A_Q` is a domain that is quasi-finite, hence algebraic, over `R_p`, the map
 `A_Q → S_q` is injective. So `S_q ≅ A_Q` is formally étale over `R`.
 
-If `ht p ≤ ht q`, then `R_p → S_q` is injective because `S_q` is quasi-finite over `R_p` and has at
-least its dimension (`Algebra.QuasiFinite.injective_algebraMap_of_ringKrullDim_le`). If `S_q` has
-going down over `R`, then it has going down over the domain `R_p`, so `R_p → S_q` is injective
-(`Algebra.HasGoingDown.injective_algebraMap`).
+If `R_p` has finite Krull dimension and `ht p ≤ ht q`, then `R_p → S_q` is injective because `S_q`
+is quasi-finite over `R_p` and has at least its dimension
+(`Algebra.QuasiFinite.injective_algebraMap_of_ringKrullDim_le`). If `S_q` has going down over `R`,
+then it has going down over the domain `R_p` (`Algebra.HasGoingDown.tower_top_of_comap_injective`),
+so `R_p → S_q` is injective (`Algebra.HasGoingDown.injective_algebraMap`).
 
 ## Main results
 
@@ -104,9 +106,9 @@ theorem IsEtaleAt.of_isUnramifiedAt_of_injective (p : Ideal R) [p.IsPrime] (q : 
   let D := Localization.AtPrime Q
   algebraize [θ.toRingHom]
   have hθ : ⇑(algebraMap D T) = θ := funext θ.algebraMap_toAlgebra_apply
-  have : IsScalarTower R D T := .of_algebraMap_eq' θ.comp_algebraMap.symm
+  have : IsScalarTower R D T := .of_algebraMap_eq fun r ↦ by rw [hθ, θ.commutes]
   -- The surjective map `θ : A_Q → S_q` is local, so `Q` lies over `p`, and `A_Q` is a domain.
-  have : IsLocalHom (algebraMap D T) := .of_surjective _ hsurj
+  have : IsLocalHom (algebraMap D T) := .of_surjective _ (by rwa [hθ])
   have : (maximalIdeal T).LiesOver p := .trans _ q p
   have : (maximalIdeal D).LiesOver p := .tower_bot (maximalIdeal T) (maximalIdeal D) p
   have : Q.LiesOver p := .tower_bot (maximalIdeal D) Q p
@@ -158,7 +160,7 @@ theorem IsEtaleAt.of_isUnramifiedAt_of_hasGoingDown (p : Ideal R) [p.IsPrime] (q
     IsEtaleAt R q := by
   let := Localization.AtPrime.algebraOfLiesOver p q
   have : HasGoingDown (Localization.AtPrime p) (Localization.AtPrime q) :=
-    .localization_base _ p.primeCompl
+    .tower_top_of_comap_injective (PrimeSpectrum.localization_comap_injective _ p.primeCompl)
   refine .of_isUnramifiedAt_of_injective p q ?_
   rw [← Localization.AtPrime.algebraMap_eq]
   exact HasGoingDown.injective_algebraMap _ _

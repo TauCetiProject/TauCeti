@@ -7,8 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.GoingDown
 public import Mathlib.RingTheory.Ideal.Height
-public import Mathlib.RingTheory.Localization.Defs
-import Mathlib.RingTheory.Localization.Ideal
+public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
@@ -27,12 +26,13 @@ holds for every ideal `P` by passing to its minimal primes. Unlike Mathlib's
 `Ideal.height_eq_height_add_of_liesOver_of_hasGoingDown`, this needs no Noetherian hypothesis.
 
 A nontrivial algebra with going down over a domain has a prime over the zero ideal, so it contains
-the domain. Going down over `R` also implies going down over every localization of `R`.
+the domain. Going down over `R` also implies going down over every `R`-algebra `R'` between `R` and
+`S` with `Spec R' → Spec R` injective, for instance a localization or a quotient of `R`.
 
 ## Main results
 
-* `Algebra.HasGoingDown.localization_base`: going down over `R` implies going down over a
-  localization of `R`.
+* `Algebra.HasGoingDown.tower_top_of_comap_injective`: in a tower `R → R' → S` with
+  `Spec R' → Spec R` injective, going down for `S` over `R` implies going down for `S` over `R'`.
 * `Algebra.HasGoingDown.injective_algebraMap`: a domain injects into every nontrivial algebra with
   going down over it.
 * `Ideal.hasGoingDown_quotient`: going down survives quotienting by an ideal of the base.
@@ -46,21 +46,24 @@ public section
 
 namespace Algebra.HasGoingDown
 
-/-- If `S` is an algebra over a localization `R'` of `R` and satisfies going down over `R`, then it
-satisfies going down over `R'`. -/
-theorem localization_base {R : Type*} (R' : Type*) {S : Type*} [CommRing R] [CommRing R']
-    [CommRing S] [Algebra R R'] [Algebra R S] [Algebra R' S] [IsScalarTower R R' S]
-    (M : Submonoid R) [IsLocalization M R'] [HasGoingDown R S] : HasGoingDown R' S where
+/-- Let `R → R' → S` be a tower such that primes of `R'` are determined by their contractions to
+`R`, for instance with `R'` a localization or a quotient of `R`, or a purely inseparable field
+extension. If `S` satisfies going down over `R`, then it satisfies going down over `R'`. -/
+theorem tower_top_of_comap_injective {R R' S : Type*} [CommRing R] [CommRing R'] [CommRing S]
+    [Algebra R R'] [Algebra R S] [Algebra R' S] [IsScalarTower R R' S] [HasGoingDown R S]
+    (h : Function.Injective (PrimeSpectrum.comap (algebraMap R R'))) : HasGoingDown R' S where
   exists_ideal_le_liesOver_of_lt {p} _ Q _ hlt := by
     have hle : p.under R ≤ Q.under R := by
       rw [← Ideal.under_under (B := R') Q]
       exact Ideal.comap_mono hlt.le
     obtain ⟨P, hPQ, hP, hPp⟩ :=
       Q.exists_ideal_le_liesOver_of_le (p := p.under R) (q := Q.under R) hle
-    refine ⟨P, hPQ, hP, ⟨?_⟩⟩
-    -- An ideal of `R'` is determined by its contraction to `R`.
-    rw [← IsLocalization.map_under M R' p, ← IsLocalization.map_under M R' (P.under R'),
-      Ideal.under_under, ← hPp.over]
+    -- `p` and `P ∩ R'` are primes of `R'` with the same contraction to `R`.
+    have heq : PrimeSpectrum.comap (algebraMap R R') ⟨p, ‹_›⟩ =
+        PrimeSpectrum.comap (algebraMap R R') ⟨P.under R', inferInstance⟩ := by
+      rw [PrimeSpectrum.ext_iff, PrimeSpectrum.comap_asIdeal, PrimeSpectrum.comap_asIdeal,
+        ← Ideal.under_def, ← Ideal.under_def, Ideal.under_under, ← hPp.over]
+    exact ⟨P, hPQ, hP, ⟨congrArg PrimeSpectrum.asIdeal (h heq)⟩⟩
 
 /-- If a nontrivial algebra `S` over a domain `R` satisfies going down, then `R → S` is injective:
 some prime of `S` lies over the zero ideal. -/

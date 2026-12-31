@@ -13,7 +13,7 @@ import Mathlib.RingTheory.KrullDimension.Field
 import TauCeti.AlgebraicGeometry.FiniteEtale.BranchPurity
 import TauCeti.AlgebraicGeometry.FiniteEtale.Purity
 import TauCeti.RingTheory.Etale.Locus
-import TauCeti.RingTheory.Flat.TorsionFree.Localization
+import TauCeti.RingTheory.Flat.TorsionFree.Unramified
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.IntegralClosure.GoingDown
 import TauCeti.RingTheory.KrullDimension.Integral
@@ -132,9 +132,9 @@ private theorem isUnramifiedAt_localization [Module.Finite R S]
   swap
   · have := Algebra.isEtaleAt_of_formallyEtale_away_of_notMem (R := R) _ haq
     infer_instance
-  have := Module.IsTorsionFree.localization_of_flat_localization (Submonoid.powers_le.mpr haS)
-    p.primeCompl (Algebra.algebraMapSubmonoid S p.primeCompl) (Localization.AtPrime p)
-    (Localization (Algebra.algebraMapSubmonoid S p.primeCompl))
+  have := Module.IsTorsionFree.of_flat_of_formallyUnramified (R := R)
+    (IsLocalization.injective (Localization.Away (algebraMap R S a)) (Submonoid.powers_le.mpr haS))
+    (Localization.AtPrime p) (Localization (Algebra.algebraMapSubmonoid S p.primeCompl))
   have hQ : (q.under S).height = 1 :=
     (IsLocalization.height_under (Algebra.algebraMapSubmonoid S p.primeCompl) q).trans hq
   have hP : ((q.under S).under R).height = 1 := by
@@ -175,9 +175,9 @@ private theorem etale_localization (h : IsUnramifiedAlong R S a) (p : Ideal R) [
         (Ideal.height_mono ((Ideal.span_singleton_le_iff_mem _).mpr hap))
   have hRp : ¬IsField (Localization.AtPrime p) :=
     fun h ↦ by norm_num [ringKrullDim_eq_zero_of_isField h] at hdim
-  have := Module.IsTorsionFree.localization_of_flat_localization (Submonoid.powers_le.mpr haS)
-    p.primeCompl (Algebra.algebraMapSubmonoid S p.primeCompl) (Localization.AtPrime p)
-    (Localization (Algebra.algebraMapSubmonoid S p.primeCompl))
+  have := Module.IsTorsionFree.of_flat_of_formallyUnramified (R := R)
+    (IsLocalization.injective (Localization.Away (algebraMap R S a)) (Submonoid.powers_le.mpr haS))
+    (Localization.AtPrime p) (Localization (Algebra.algebraMapSubmonoid S p.primeCompl))
   -- Purity holds for the regular local rings of `R_p` of dimension at least two.
   have hpurity (𝔮 : Ideal (Localization.AtPrime p)) [𝔮.IsPrime] (h𝔮 : 2 ≤ 𝔮.height) :
       IsLocalRing.PurityHolds (Localization.AtPrime 𝔮) :=

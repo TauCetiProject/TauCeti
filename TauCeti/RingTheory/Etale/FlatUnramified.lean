@@ -74,9 +74,9 @@ theorem Algebra.FormallyEtale.of_flat_of_formallyUnramified {R S : Type*} [CommR
   let D := Localization.AtPrime Q
   algebraize [θ.toRingHom]
   have hθ : ⇑(algebraMap D T) = θ := funext θ.algebraMap_toAlgebra_apply
-  have : IsScalarTower R D T := .of_algebraMap_eq' θ.comp_algebraMap.symm
+  have : IsScalarTower R D T := .of_algebraMap_eq fun r ↦ by rw [hθ, θ.commutes]
   have : Module.Flat D T := FormallyUnramified.flat_of_restrictScalars R D T
-  have : IsLocalHom (algebraMap D T) := .of_surjective _ hsurj
+  have : IsLocalHom (algebraMap D T) := .of_surjective _ (by rwa [hθ])
   have : Module.FaithfullyFlat D T := .of_flat_of_isLocalHom
   have hinj : Function.Injective θ := by
     rw [← hθ]
