@@ -74,11 +74,12 @@ The coordinates also give:
   triangular modulo an ideal
   (`iwahoriWeylLift_mul_map_mul_inv_mem_map_upperTriangularCongruenceSubgroup`,
   `iwahoriWeylLift_mul_map_mul_inv_mem_map_upperTriangularCongruenceSubgroup_of_ite_le`);
-* the map from the conjugacy classes of the group to the `σ`-conjugacy classes of `GL_n`
-  (`TauCeti.GeneralLinear.mapIwahoriWeylLiftInv`), for which the translation by `x` is lifted to the
-  diagonal matrix with entries `u ^ x i`. In particular conjugate elements have `σ`-conjugate lifts
-  (`TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_of_mk_eq`). If `σ` preserves a discrete valuation
-  with the uniformizer `u`, the map preserves the Kottwitz classes
+* if `σ u = u`, the map from the conjugacy classes of the group to the `σ`-conjugacy classes of
+  `GL_n` (`TauCeti.GeneralLinear.mapIwahoriWeylLiftInv`), for which the translation by `x` is lifted
+  to the diagonal matrix with entries `u ^ x i`. In particular conjugate elements then have
+  `σ`-conjugate lifts (`TauCeti.GeneralLinear.mk_iwahoriWeylLift_eq_of_mk_eq`). If `σ` also
+  preserves a `ℤᵐ⁰`-valued valuation, the Kottwitz invariant of the image of a class is `ord u`
+  times the coordinate sum of its Kottwitz class
   (`TauCeti.GeneralLinear.kottwitzInvariant_mapIwahoriWeylLiftInv`);
 * a rule for products of Iwahori double cosets, for elements `w₁` and `w₂` which contract
   complementary parts of the Iwahori subgroup
@@ -749,8 +750,8 @@ variable (n σ) in
 classes of `GL_n(R)`, for an element `u` fixed by `σ`. The class of the translation by `x` is sent
 to the class of the diagonal matrix with entries `u ^ x i`. So this map is given by the lifts for
 `u⁻¹`, as `TauCeti.GeneralLinear.iwahoriWeylLift u` has the entries `u ^ (-x i)`. If `σ` preserves a
-discrete valuation with the uniformizer `u`, this is the sign for which the map preserves Newton
-points and Kottwitz classes. -/
+`ℤᵐ⁰`-valued valuation with `ord u = 1`, this is the sign for which the map preserves Kottwitz
+classes and, over a field, Newton points. -/
 noncomputable def mapIwahoriWeylLiftInv :
     (MonoidHom.id (diagonalRootDatum.{u} n).extendedAffineWeylGroup).TwistedConjClasses →
       (Matrix.GeneralLinearGroup.map (n := Fin n) σ).TwistedConjClasses :=

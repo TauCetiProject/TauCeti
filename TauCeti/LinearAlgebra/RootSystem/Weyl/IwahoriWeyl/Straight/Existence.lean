@@ -68,27 +68,6 @@ variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι 
   {b : P.Base} {δ : P.Aut} {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup}
   {F : ℚ ⊗[ℤ] N →ᵃ[ℚ] ℚ ⊗[ℤ] N} {w : P.extendedAffineWeylGroup} {a q : ℚ ⊗[ℤ] N}
 
-/-- An element of `W_a` times a `σ`-conjugate of `w` by an element of `W_a` lies in the coset
-`W_a w`. -/
-private theorem exists_inclusion_affineWeylGroup_mul_eq
-    (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup δ f) {u g : P.extendedAffineWeylGroup}
-    (hu : u.val ∈ P.affineWeylGroup) (hg : g.val ∈ P.affineWeylGroup)
-    (w : P.extendedAffineWeylGroup) :
-    ∃ u' : P.affineWeylGroup,
-      Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup u' * w =
-        u * (g * w * (σ g)⁻¹) := by
-  have key (x : P.extendedAffineWeylGroup) :
-      x.val ∈ P.affineWeylGroup ↔ P.extendedAffineWeylGroupToQuotient x = 1 := by
-    rw [← mem_ker, ker_extendedAffineWeylGroupToQuotient, Subgroup.mem_subgroupOf]
-  have hσg : (σ g).val ∈ P.affineWeylGroup := by
-    rw [hσ, coe_conjExtendedAffineWeylGroup_apply]
-    exact (Subgroup.mem_normalizer_iff.mp
-      (P.range_coweightAffineHom_le_normalizer_affineWeylGroup ⟨δ, rfl⟩) g.val).mp hg
-  have h : (u * (g * w * (σ g)⁻¹) * w⁻¹).val ∈ P.affineWeylGroup := by
-    rw [key] at hu hg hσg ⊢
-    simp only [map_mul, map_inv, hu, hg, hσg, one_mul, inv_one, mul_one, mul_inv_cancel]
-  exact ⟨⟨_, h⟩, eq_mul_inv_iff_mul_eq.mp (Subtype.ext (Subgroup.coe_inclusion _ _))⟩
-
 /-! ### The choice of a straight element -/
 
 /-- Let `q` lie in the closure of the alcove of `a`, and let `ν` be a vector with `αⱼ(ν) ≥ 0`. If
@@ -161,8 +140,7 @@ private theorem exists_isStraight_mul_of_apply_eq (hδ : δ ∈ b.basedAut)
     rw [← hgf, AffineEquiv.baseChangeHom_apply]
   have huw (y) : (u * w).val.toAffineMap.baseChange ℚ y =
       f (w.val.toAffineMap.baseChange ℚ y) := by
-    simp only [← huf, ← AffineEquiv.baseChangeHom_apply, Subgroup.coe_mul, map_mul,
-      AffineEquiv.coe_mul, Function.comp_apply]
+    rw [Subgroup.coe_mul, AffineEquiv.baseChange_mul_apply, huf]
   have hν := hF.newtonPoint_mul_eq (hF.exists_isNormTranslation (u * w))
     (by rwa [Subgroup.subtype_apply]) (by rw [Subgroup.subtype_apply, huf, hfq])
     (by rw [Subgroup.subtype_apply, huf, hfν])
@@ -214,7 +192,15 @@ theorem exists_isStraight_inclusion_affineWeylGroup_mul_and_dominantNewtonPoint_
     (hgp.symm ▸ hsep) (by
       simpa only [Subgroup.subtype_apply] using
         hF.baseChange_mul_mul_inv_apply_eq (hF.mem_periodicPts g) hp)
-  obtain ⟨u', hu'⟩ := exists_inclusion_affineWeylGroup_mul_eq hσ (g := g) hu hg₀ w
+  -- The straight element `u (g w σ(g)⁻¹)` lies in the coset of `w`.
+  have hmem := mul_mem (Subgroup.mem_subgroupOf.mpr hu)
+    (P.mul_mul_inv_mul_inv_mem_affineWeylGroup_subgroupOf δ (g := g)
+      (Subgroup.mem_subgroupOf.mpr hg₀) w)
+  rw [← hσ, ← mul_assoc] at hmem
+  let u' : P.affineWeylGroup := ⟨_, Subgroup.mem_subgroupOf.mp hmem⟩
+  have hu' : Subgroup.inclusion P.affineWeylGroup_le_extendedAffineWeylGroup u' * w =
+      u * (g * w * (σ g)⁻¹) :=
+    eq_mul_inv_iff_mul_eq.mp (Subtype.ext (Subgroup.coe_inclusion _ _))
   refine ⟨u', by rwa [hu'], ?_⟩
   rw [hu', dominantNewtonPoint_def, hν, ← dominantNewtonPoint_def,
     b.dominantNewtonPoint_mul_mul_inv w (hF.mem_periodicPts g)]

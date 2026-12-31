@@ -100,7 +100,7 @@ theorem iterate_comp (h : ρ.IsAffineFrobenius σ F) (w : G) (k : ℕ) (y : ℚ 
   | zero => simp [AffineEquiv.one_def]
   | succ k ih =>
     rw [iterate_succ_apply', ih, AffineMap.comp_apply, ← h.map_apply, iterate_succ_apply']
-    simp [AffineEquiv.mul_def, AffineMap.baseChange_comp]
+    simp [AffineEquiv.baseChange_mul_apply]
 
 /-- **The Newton point is the translation along the axis.** Let `σ` be realized by an affine map `F`
 of finite order, and let `w` have an admissible exponent. The Newton point of `w` is `ν` exactly
@@ -124,12 +124,6 @@ theorem newtonPoint_eq_iff (h : ρ.IsAffineFrobenius σ F) {w : G}
     simp [add_comm]
   simpa using AffineMap.eq_iff_linear_eq_and_exists_apply_eq_add hK hpow (w := ν)
 
-/-- A product in `G` acts on `ℚ ⊗ N` by its two factors, one after the other. -/
-private theorem baseChange_mul_apply (a b : G) (y : ℚ ⊗[ℤ] N) :
-    (ρ (a * b)).toAffineMap.baseChange ℚ y =
-      (ρ a).toAffineMap.baseChange ℚ ((ρ b).toAffineMap.baseChange ℚ y) := by
-  simp only [← AffineEquiv.baseChangeHom_apply, map_mul, AffineEquiv.coe_mul, Function.comp_apply]
-
 /-- Let `w F y = y + ν` for the Newton point `ν` of `w`. If `u` fixes `y` and `y + ν`, then `u w`
 has the Newton point `ν`. Here `u w` must have an admissible exponent. -/
 theorem newtonPoint_mul_eq (h : ρ.IsAffineFrobenius σ F) {u w : G}
@@ -152,7 +146,7 @@ theorem newtonPoint_mul_eq (h : ρ.IsAffineFrobenius σ F) {u w : G}
   refine (h.newtonPoint_eq_iff huw).mpr ⟨?_, y, ?_⟩
   · simp only [map_mul, AffineEquiv.linear_mul, LinearEquiv.mul_eq_trans, LinearEquiv.coe_trans,
       LinearMap.baseChange_comp, LinearMap.comp_apply, hlin, huν]
-  · rw [baseChange_mul_apply, hy, hu']
+  · rw [map_mul, AffineEquiv.baseChange_mul_apply, hy, hu']
 
 /-- **The axis of a `σ`-conjugate.** Let `w F y = y + ν` for the Newton point `ν` of `w`, and let
 `g` be periodic under `σ`. Then `g w σ(g)⁻¹ F` moves the point `g y` by the Newton point of
@@ -166,7 +160,8 @@ theorem baseChange_mul_mul_inv_apply_eq {G : Type*} [Group G] {ρ : G →* N ≃
   have hcancel : (ρ (g * w * (σ g)⁻¹)).toAffineMap.baseChange ℚ
       (F ((ρ g).toAffineMap.baseChange ℚ y)) =
         (ρ g).toAffineMap.baseChange ℚ ((ρ w).toAffineMap.baseChange ℚ (F y)) := by
-    rw [← h.map_apply, ← baseChange_mul_apply, inv_mul_cancel_right, baseChange_mul_apply]
+    rw [← h.map_apply, ← AffineEquiv.baseChange_mul_apply, ← map_mul, inv_mul_cancel_right, map_mul,
+      AffineEquiv.baseChange_mul_apply]
   -- The element `g` moves `y + ν` to `g y` plus the image of `ν` under its linear part.
   rw [hcancel, hy, AffineMap.map_add_eq_add_linear, newtonPoint_mul_mul_inv _ _ hg,
     AffineMap.baseChange_linear, AffineEquiv.linear_toAffineMap]

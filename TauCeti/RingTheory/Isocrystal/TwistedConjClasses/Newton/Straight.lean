@@ -25,12 +25,13 @@ For the completion `Breve E` of the maximal unramified extension of a nonarchime
 `E` and its Frobenius, every class has Newton slopes, by the Dieudonné–Manin classification. So the
 straight classes of the Iwahori–Weyl group are in bijection with Kottwitz's set `B(GL_n)`.
 
-The bijection preserves the Newton points and the Kottwitz classes. It sends the class of the
-translation by `x` to that of the diagonal matrix with entries `u ^ x i`, the Newton slopes of the
-image of a class are the coordinates of its dominant Newton point
-(`TauCeti.GeneralLinear.hasNewtonSlopes_mapIwahoriWeylLiftInv`), and the Kottwitz invariant of the
-image is the coordinate sum of the Kottwitz class
-(`TauCeti.GeneralLinear.kottwitzInvariant_mapIwahoriWeylLiftInv`).
+The bijection sends the class of the translation by `x` to that of the diagonal matrix with entries
+`u ^ x i`. It preserves the Newton points: the Newton slopes of the image of a class are the
+coordinates of its dominant Newton point
+(`TauCeti.GeneralLinear.hasNewtonSlopes_mapIwahoriWeylLiftInv`). For a `ℤᵐ⁰`-valued valuation, the
+Kottwitz invariant of the image is `ord u` times the coordinate sum of the Kottwitz class
+(`TauCeti.GeneralLinear.kottwitzInvariant_mapIwahoriWeylLiftInv`). So the bijection also preserves
+the Kottwitz classes if the valuation is normalized by `ord u = 1`.
 
 ## Main results
 

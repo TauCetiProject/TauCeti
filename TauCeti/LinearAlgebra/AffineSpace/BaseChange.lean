@@ -33,6 +33,8 @@ For instance, an affine automorphism of a lattice extends to its rational vector
 * `AffineMap.baseChange_toAffineMap`: the base change of a linear map.
 * `AffineMap.baseChange_comp`, `AffineMap.baseChange_id`: functoriality.
 * `AffineMap.baseChange_constVAdd`: the base change of a translation.
+* `AffineEquiv.baseChange_mul_apply`: the values of the base change of a product of affine
+  automorphisms.
 -/
 
 public section
@@ -133,5 +135,12 @@ affine map. -/
 theorem baseChangeHom_apply (f : M ≃ᵃ[R] M) (y : S ⊗[R] M) :
     baseChangeHom S f y = f.toAffineMap.baseChange S y := by
   rw [← toAffineMap_baseChangeHom, coe_toAffineMap]
+
+/-- The base change of a product of affine automorphisms applies the base changes of the two
+factors, one after the other. -/
+theorem baseChange_mul_apply (f g : M ≃ᵃ[R] M) (y : S ⊗[R] M) :
+    (f * g).toAffineMap.baseChange S y =
+      f.toAffineMap.baseChange S (g.toAffineMap.baseChange S y) := by
+  simp only [← baseChangeHom_apply, map_mul, coe_mul, Function.comp_apply]
 
 end AffineEquiv
