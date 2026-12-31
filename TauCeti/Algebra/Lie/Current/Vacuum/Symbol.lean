@@ -34,8 +34,10 @@ symbols `Gᵢ`.
 * If the `∂ᵏ Gᵢ` generate the algebra of invariant functions on arcs, then the `zᵢ` generate the
   center as a differential algebra (`TauCeti.CurrentAlgebra.lift_centerDerivation_surjective`).
 
-Symbols are defined over every field. The statements on the vertex algebra need characteristic zero;
-its center is a commutative algebra for the product `u₍₋₁₎ v`.
+Symbols are defined over every field. Characteristic zero is needed for the statements on the vertex
+algebra, whose center is a commutative algebra for the product `u₍₋₁₎ v`, and for the existence of
+homogeneous states with a given symbol
+(`TauCeti.CurrentAlgebra.HasVacuumSymbol.exists_mem_vacuumDegreePiece_of_jetCoord`).
 
 ## Main definitions
 
@@ -53,7 +55,8 @@ its center is a commutative algebra for the product `u₍₋₁₎ v`.
 * `TauCeti.CurrentAlgebra.HasVacuumSymbol.mem_homogeneousSubmodule_of_jetCoord`,
   `TauCeti.CurrentAlgebra.HasVacuumSymbol.exists_mem_vacuumDegreePiece_of_jetCoord`: if the symbol
   in degree `n` is the function `P(A(0))` on the arcs `A(u) ∈ L*⟦u⟧`, then `P` is homogeneous of
-  degree `n`, and there is a state of conformal weight `n` with the same symbol.
+  degree `n` and, in characteristic zero, there is a state of conformal weight `n` with the same
+  symbol.
 * `TauCeti.CurrentAlgebra.HasVacuumSymbol.centerToEnd`,
   `TauCeti.CurrentAlgebra.HasVacuumSymbol.aeval`: symbols and the action of the center, and symbols
   of polynomials in central states.
@@ -356,10 +359,10 @@ theorem vacuumDegreeOperator_of_jetCoord {P : SymmetricAlgebra K L}
 
 variable [CharZero K]
 
-/-- **Homogeneous states with the symbol of a function at the origin.** Let `W` be a subspace of the
-vacuum module preserved by the degree operator `L₀`. If `W` contains a state whose symbol in degree
-`n` is the function `P(A(0))` on the arcs `A(u) ∈ L*⟦u⟧`, then it contains such a state of conformal
-weight `n`. -/
+/-- **Homogeneous states with the symbol of a function at the origin.** Over a field of
+characteristic zero, let `W` be a subspace of the vacuum module preserved by the degree operator
+`L₀`. If `W` contains a state whose symbol in degree `n` is the function `P(A(0))` on the arcs
+`A(u) ∈ L*⟦u⟧`, then it contains such a state of conformal weight `n`. -/
 theorem exists_mem_vacuumDegreePiece_of_jetCoord {P : SymmetricAlgebra K L}
     {W : Submodule K V} (hW : W ≤ W.comap (vacuumDegreeOperator Φ hΦ hΦs a)) (hv : v ∈ W)
     (h : HasVacuumSymbol Φ hΦ hΦs a n v (jetCoord K ⊤ P 0)) :

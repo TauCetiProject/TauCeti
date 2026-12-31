@@ -16,11 +16,13 @@ import TauCeti.Algebra.Lie.Killing.CurrentInvariants
 
 Let `L` be a Lie algebra over a field `K`, let `V` be the vacuum module and `Û = lim_N U / I_N` the
 completed enveloping algebra, at a central value `a`, of the residue central extension of `L((t))`
-attached to an invariant symmetric form. If all modes of a state `v` of `V` are central in `Û`, then
-`v` is in the center of the affine vertex algebra, and conversely
+attached to an invariant symmetric form. If `K` has characteristic zero, then a state `v` of `V` is
+in the center of the affine vertex algebra exactly when all its modes are central in `Û`
 (`TauCeti.CurrentAlgebra.mem_center_vacuumFormalVertexAxioms_iff_forall_vacuumMode_mem_center`).
 This file gives a criterion, in terms of symbols, for the modes of central states to generate the
-center of `Û` topologically.
+center of `Û` topologically. The passage from states to series with jet symbols holds over every
+field; the statements on the center of the vertex algebra, and so the density theorems, are for
+fields of characteristic zero.
 
 **From states to series.** Let `vᵢ` be states with central modes, of conformal weight `dᵢ`, and
 suppose that the symbol of `vᵢ` in degree `dᵢ` is the function `Pᵢ(A(0))` on the arcs
@@ -37,7 +39,8 @@ The condition on the weight cannot be omitted there. Let `L` be abelian and the 
 has the symbol `x y` in degree two, like `x₋₁y₋₁|0⟩`. But its mode of index `2` is equal to `z₀` in
 `U / I₁`, and does not vanish there, as it should for a state of weight two.
 
-**Central modes generate the center.** For central states the condition on the weight is not a
+**Central modes generate the center.** Let `K` have characteristic zero. For states in the center of
+the affine vertex algebra the condition on the weight is not a
 restriction, because the component of `vᵢ` of weight `dᵢ` is central with the same symbol. Hence, if
 the center of the vertex algebra contains states with the symbols `Pᵢ(A(0))`, and the jet
 coordinates of the `Pᵢ` generate the invariants of the formal currents on arcs, then the modes of
@@ -52,10 +55,10 @@ quadratic Segal--Sugawara vector, see
 ## Main results
 
 * `TauCeti.CurrentAlgebra.hasJetSymbols_vacuumMode`: the modes of states with central modes as
-  series with jet symbols.
+  series with jet symbols, over every field.
 * `TauCeti.CurrentAlgebra.dense_adjoin_vacuumMode_mem_center`,
-  `LieSubalgebra.dense_adjoin_vacuumMode_mem_center`: the modes of central states generate the
-  center of `Û` topologically.
+  `LieSubalgebra.dense_adjoin_vacuumMode_mem_center`: in characteristic zero, the modes of central
+  states generate the center of `Û` topologically.
 
 ## References
 
@@ -93,11 +96,11 @@ theorem hasJetSymbols_vacuumMode {K L : Type*} [Field K] [LieRing L] [LieAlgebra
     push_cast
     omega
 
-/-- **The modes of central states generate the center of the completed enveloping algebra.** Let
-`zᵢ` be states in the center of the affine vertex algebra whose symbols are the functions `Pᵢ(A(0))`
-on the arcs `A(u) ∈ L*⟦u⟧`, for elements `Pᵢ` of `S(L)`. If the jet coordinates of the `Pᵢ` generate
-the invariants of the formal currents on arcs, then the polynomials in the modes of central states
-are dense in the center of `Û`. -/
+/-- **The modes of central states generate the center of the completed enveloping algebra.** Over a
+field of characteristic zero, let `zᵢ` be states in the center of the affine vertex algebra whose
+symbols are the functions `Pᵢ(A(0))` on the arcs `A(u) ∈ L*⟦u⟧`, for elements `Pᵢ` of `S(L)`. If the
+jet coordinates of the `Pᵢ` generate the invariants of the formal currents on arcs, then the
+polynomials in the modes of central states are dense in the center of `Û`. -/
 theorem dense_adjoin_vacuumMode_mem_center {K L : Type*} [Field K] [CharZero K] [LieRing L]
     [LieAlgebra K L] {Φ : LinearMap.BilinForm K L} {hΦ : Φ.lieInvariant L} {hΦs : Φ.IsSymm} {a : K}
     {ι : Type*} {P : ι → SymmetricAlgebra K L} {d : ι → ℕ}
