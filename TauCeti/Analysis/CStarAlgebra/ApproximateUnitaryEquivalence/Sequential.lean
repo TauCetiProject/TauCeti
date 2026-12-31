@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Topology.MetricSpace.Equicontinuity
 public import Mathlib.Topology.DenseEmbedding
 import TauCeti.Analysis.CStarAlgebra.Basic
+import TauCeti.Topology.MetricSpace.SimultaneousApproximation
 
 /-!
 # Sequential implementation of approximate unitary equivalence
@@ -55,16 +56,11 @@ be separable. The indices increase the finite test set and decrease the error si
 theorem exists_unitary_net (h : ApproximatelyUnitarilyEquivalent φ ψ) :
     ∃ u : Finset A × ℕ → unitary B, ∀ a,
       Tendsto (fun i ↦ (u i : B) * φ a * star (u i : B)) atTop (𝓝 (ψ a)) := by
-  classical
-  have hex (i : Finset A × ℕ) :=
-    (approximatelyUnitarilyEquivalent_def _ _).mp h i.1 (1 / (i.2 + 1 : ℝ)) (by positivity)
-  choose u hu using hex
-  refine ⟨u, fun a ↦ Metric.tendsto_nhds.mpr fun ε hε ↦ ?_⟩
-  obtain ⟨n, hn⟩ := eventually_atTop.1
-    ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually (gt_mem_nhds hε))
-  filter_upwards [eventually_ge_atTop (({a} : Finset A), n)] with i hi
-  rw [dist_eq_norm]
-  exact (hu i a (Finset.singleton_subset_iff.mp hi.1)).trans (hn _ hi.2)
+  obtain ⟨u, -, hu⟩ := exists_net_tendsto_of_forall_finset_dist_lt
+    (X := fun _ : A ↦ B) (p := fun _ : unitary B ↦ True)
+    (F := fun a u ↦ (u : B) * φ a * star (u : B)) (x := fun a ↦ ψ a)
+    (by simpa only [true_and, dist_eq_norm, approximatelyUnitarilyEquivalent_def] using h)
+  exact ⟨u, hu⟩
 
 /-- Approximate unitary equivalence is jointly closed in both arguments under point-norm
 convergence along any nontrivial filter, without separability assumptions. -/
