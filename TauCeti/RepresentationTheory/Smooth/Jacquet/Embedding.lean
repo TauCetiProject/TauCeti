@@ -21,7 +21,7 @@ one, for instance because it is finitely generated, then `X` has an irreducible 
 `N` acts trivially. If `P` is a subgroup of `G`, Frobenius reciprocity turns this into an embedding
 of an irreducible smooth representation of `G` into a parabolically induced representation. This
 applies to every nonzero map from `X_N` to an irreducible representation
-(`TauCeti.SmoothRep.injective_resIndHomEquiv_of_ne_zero`), and the theorems below choose one. If
+(`TauCeti.SmoothRep.resIndHomEquiv_apply_injective_of_ne_zero`), and the theorems below choose one. If
 `G ⧸ P` is compact, the Jacquet module is finitely generated. The coefficients are an arbitrary
 commutative ring.
 
@@ -121,14 +121,15 @@ theorem exists_injective_hom_twistedParabolicInd_of_isCoatomic {G : Type v} [Gro
   have hf (x) : (f.hom.hom x).val.val 1 = π x :=
     (resIndHomEquiv_apply_hom_hom_apply_val_val _ x 1).trans
       (congrArg π (by rw [map_one, one_apply_eq_self]))
-  refine ⟨σ, hσ, f, injective_resIndHomEquiv_of_ne_zero fun h ↦ ?_,
+  refine ⟨σ, hσ, f, resIndHomEquiv_apply_injective_of_ne_zero fun h ↦ ?_,
     fun y ↦ (hπ y).imp fun x hx ↦ (hf x).trans hx⟩
   -- The map `π` is not zero, because it is surjective and `σ ≠ 0`.
   have : Nontrivial σ.obj := (Submodule.nontrivial_iff A).mp
     (Subrepresentation.toSubmodule_injective (ρ := σ.obj.ρ)).nontrivial
   obtain ⟨y, hy⟩ := exists_ne (0 : σ.obj)
   obtain ⟨x, rfl⟩ := hπ y
-  exact hy congr(($h).hom x)
+  have h0 : π = 0 := (Rep.hom_ofHom π).symm.trans ((congrArg Rep.Hom.hom h).trans Rep.zero_hom)
+  exact hy (by rw [h0, IntertwiningMap.coe_zero, Pi.zero_apply])
 
 /-- **Irreducible representations with a nonzero Jacquet module embed into a parabolically induced
 representation.** Let `P` be a cocompact subgroup of a topological group `G`, let `φ : P → M` be
