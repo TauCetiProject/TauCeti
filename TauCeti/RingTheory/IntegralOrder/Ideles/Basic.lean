@@ -176,14 +176,20 @@ theorem lattice_one (hA : ¬IsField A) : lattice F Λ 1 = Subalgebra.toSubmodule
 
 variable [Algebra F B] [IsScalarTower A F B]
 
+/-- If `A` is a field, every idele lattice equals every `A`-submodule spanning `B` over `F`: both
+are all of `B`, the latter because `F = A`. -/
+theorem lattice_eq_of_isField (hA : IsField A) {M : Submodule A B} (hM : span F (M : Set B) = ⊤)
+    (γ : FiniteIdeles F Λ) : lattice F Λ γ = M := by
+  have hs := (IsFractionRing.surjective_iff_isField (R := A) (K := F)).mpr hA
+  have ht := restrictScalars_span A F hs (M : Set B)
+  rw [span_eq, hM, restrictScalars_top] at ht
+  rw [lattice_eq_top_of_isField hA, ht]
+
 /-- The identity idele recovers any subalgebra spanning `B` over `F`, even if `A` is a field. -/
 theorem lattice_one_of_span (hΛ : span F (Λ : Set B) = ⊤) :
     lattice F Λ 1 = Λ.toSubmodule := by
   by_cases hA : IsField A
-  · have hs := (IsFractionRing.surjective_iff_isField (R := A) (K := F)).mpr hA
-    have ht := restrictScalars_span A F hs (Λ.toSubmodule : Set B)
-    rw [span_eq, Subalgebra.coe_toSubmodule, hΛ, restrictScalars_top] at ht
-    rw [lattice_eq_top_of_isField hA, ht]
+  · exact lattice_eq_of_isField hA hΛ 1
   exact lattice_one hA
 
 variable (F Λ) in

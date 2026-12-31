@@ -127,10 +127,7 @@ theorem IsLocallyPrincipal.exists_lattice_eq (hΛ : IsOrder F Λ) {M : Submodule
     [M.IsFullLattice F] (hM : IsLocallyPrincipal F Λ M) : ∃ α, lattice F Λ α = M := by
   by_cases hA : IsField A
   · -- Over a field there are no places, and a full lattice fills `B`, as does every `I(α)`.
-    have hs := (IsFractionRing.surjective_iff_isField (R := A) (K := F)).mpr hA
-    have ht := restrictScalars_span A F hs (M : Set B)
-    rw [span_eq, IsFullLattice.span_eq_top, restrictScalars_top] at ht
-    exact ⟨1, by rw [lattice_eq_top_of_isField hA, ht]⟩
+    exact ⟨1, lattice_eq_of_isField hA IsFullLattice.span_eq_top 1⟩
   have := isOrder_iff_isFullLattice.1 hΛ
   -- `M` and `Λ` are both full lattices, so they agree at almost every place.
   refine exists_lattice_eq_of_baseChange_eq_smul hA hM ?_
@@ -235,7 +232,7 @@ noncomputable def quotientEquivLocallyPrincipal (hΛ : IsOrder F Λ) :
     ⟨latticeLocallyPrincipal hΛ,
       fun ⟨M, hM⟩ ↦ by
         obtain ⟨α, hα⟩ := (exists_lattice_eq_iff hΛ).2 hM
-        exact ⟨α, Subtype.ext hα⟩,
+        exact ⟨α, Subtype.ext ((coe_latticeLocallyPrincipal hΛ α).trans hα)⟩,
       Setoid.ext fun _ _ ↦ by
         rw [Setoid.ker_def, Subtype.ext_iff, coe_latticeLocallyPrincipal,
           coe_latticeLocallyPrincipal, lattice_eq_lattice_iff hΛ.span_eq_top,
@@ -255,9 +252,11 @@ theorem quotientEquivLocallyPrincipal_principal_smul (hΛ : IsOrder F Λ) (b : B
     quotientEquivLocallyPrincipal hΛ (principal F Λ hΛ.span_eq_top b • q) =
       b • quotientEquivLocallyPrincipal hΛ q := by
   induction q using QuotientGroup.induction_on with | H α => ?_
-  rw [MulAction.Quotient.smul_mk, quotientEquivLocallyPrincipal_mk,
+  rw [MulAction.Quotient.smul_mk, smul_eq_mul, quotientEquivLocallyPrincipal_mk,
     quotientEquivLocallyPrincipal_mk]
-  exact Subtype.ext (lattice_principal_mul hΛ.span_eq_top b α)
+  apply Subtype.ext
+  rw [SubMulAction.val_smul, coe_latticeLocallyPrincipal, coe_latticeLocallyPrincipal,
+    lattice_principal_mul]
 
 /-- **The class set of an order.** For an order `Λ`, the map `α ↦ I(α)` identifies the double
 coset space `Bˣ \ J_f(Λ) / U_f(Λ)` with the locally principal full lattices of `Λ` modulo left
