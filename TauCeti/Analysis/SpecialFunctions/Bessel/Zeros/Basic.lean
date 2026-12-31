@@ -45,8 +45,9 @@ them. This includes the orders `ν < 0`, where `J_ν` itself need not be bounded
 * `Real.besselJZero_spec`: the positive zeros of `J_ν` are simple, increasing in `m`, and all
   enumerated; with the single facts `Real.besselJZero_pos`, `Real.besselJ_besselJZero`,
   `Real.deriv_besselJ_besselJZero_ne_zero`, `Real.besselJZero_lt_besselJZero_add_one`,
-  `Real.exists_eq_besselJZero`, and `Real.strictMono_besselJZero_add_one`,
-  `Real.range_besselJZero_add_one`, `Real.tendsto_besselJZero_atTop`.
+  `Real.exists_eq_besselJZero`, `Real.besselJ_ne_zero_of_mem_Ioo_besselJZero`, and
+  `Real.strictMono_besselJZero_add_one`, `Real.range_besselJZero_add_one`,
+  `Real.tendsto_besselJZero_atTop`.
 * `Real.besselJZero_one_half`: `j_{1/2,m} = m π`; `Real.besselJZero_neg_intCast`:
   `j_{-n,m} = j_{n,m}` for an integer `n`.
 
@@ -254,6 +255,18 @@ theorem range_besselJZero_add_one (ν : ℝ) :
 theorem exists_eq_besselJZero {ν x : ℝ} (hx : 0 < x) (h : besselJ ν x = 0) :
     ∃ m, 1 ≤ m ∧ x = besselJZero ν m :=
   exists_eq_positiveZero (finite_setOf_pos_and_le_and_besselJ_eq_zero ν) hx h
+
+/-- `J_ν` has no zero between `j_{ν,m}` and `j_{ν,m+1}`. -/
+theorem besselJ_ne_zero_of_mem_Ioo_besselJZero {ν x : ℝ} {m : ℕ}
+    (hx : x ∈ Ioo (besselJZero ν m) (besselJZero ν (m + 1))) : besselJ ν x ≠ 0 := by
+  intro h
+  obtain ⟨l, hl, rfl⟩ := exists_eq_besselJZero ((besselJZero_pos ν m).trans hx.1) h
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hl
+  have hmono := strictMono_besselJZero_add_one ν
+  have hkm : k < m := hmono.lt_iff_lt.1 hx.2
+  cases m with
+  | zero => exact Nat.not_lt_zero k hkm
+  | succ n => exact (Nat.lt_succ_iff.1 hkm).not_gt (hmono.lt_iff_lt.1 hx.1)
 
 /-- `j_{ν,m} → ∞` as `m → ∞`. -/
 theorem tendsto_besselJZero_atTop (ν : ℝ) : Tendsto (besselJZero ν) atTop atTop :=

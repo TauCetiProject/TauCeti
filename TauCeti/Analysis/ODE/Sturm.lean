@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Set.Card
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.Analysis.ODE.Wronskian
-import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Prod
-import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.Calculus.LocalExtr.Rolle
-import Mathlib.Topology.Order.IntermediateValue
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Zeros
 import TauCeti.Analysis.ODE.Gronwall
@@ -41,6 +38,11 @@ to `v / u` produces a zero of the Wronskian. For two solutions of the same equat
 product `p (u v' - u' v)` is nonzero at one point, and the zeros of such solutions interlace:
 between two consecutive zeros of one lies exactly one zero of the other.
 
+*Spacing.* For the normal form `u'' + q u = 0`, comparison with `sin (ω (x - c))` bounds the
+distance of consecutive zeros by `π / ω`: from below where `q ≤ ω²`, from above where `q ≥ ω²`.
+Comparison of `u` with a translate of itself shows that the distances decrease where `q` is strictly
+increasing, and increase where `q` is strictly decreasing.
+
 *Simple zeros and the zero count.* Where `p ≠ 0` and `q` is continuous, a solution `u` with
 `u(x₀) = u'(x₀) = 0` vanishes identically, since the vector `(u, p u')` satisfies a linear
 Grönwall bound. So the zeros of a nontrivial solution on an interval `I` are simple, and finitely
@@ -59,8 +61,18 @@ simple zeros and the zero count assume only `p ≠ 0`, so they apply to `p = 1 -
 ## Main results
 
 * `TauCeti.exists_mem_Ioo_eq_zero_or_eq_mul_of_sturmLiouville`: **Sturm's comparison theorem**.
+* `TauCeti.exists_mem_Ioo_eq_zero_or_eq_mul_of_hasDerivAt`,
+  `TauCeti.exists_mem_Ioo_eq_zero_of_hasDerivAt_of_lt`: the comparison theorems with the derivatives
+  given as functions.
 * `TauCeti.exists_mem_Ioo_eq_zero_of_sturmLiouville_of_lt`: the comparison theorem when
   `q₁ < q₂` at some point of `(a, b)`.
+* `TauCeti.exists_mem_Ioo_eq_zero_of_hasDerivAt_comp_add`: comparison of a solution with a
+  translate of another one, for the normal form.
+* `TauCeti.pi_div_le_sub_of_hasDerivAt`, `TauCeti.pi_div_lt_sub_of_hasDerivAt`,
+  `TauCeti.sub_le_pi_div_of_hasDerivAt`, `TauCeti.sub_lt_pi_div_of_hasDerivAt`: the distance
+  of consecutive zeros compared with `π / ω`, for the normal form.
+* `TauCeti.sub_lt_sub_of_hasDerivAt_of_strictMonoOn`,
+  `TauCeti.sub_lt_sub_of_hasDerivAt_of_strictAntiOn`: the monotonicity of these distances.
 * `TauCeti.exists_mem_Ioo_eq_zero_of_wronskian_ne_zero`: between two zeros of `v` lies a zero
   of `u` when the Wronskian of `u` and `v` does not vanish.
 * `TauCeti.existsUnique_mem_Ioo_eq_zero_of_sturmLiouville`: **Sturm's separation theorem**:
@@ -80,6 +92,8 @@ simple zeros and the zero count assume only `p ≠ 0`, so they apply to `p = 1 -
   Theorem 3.3.3.
 * N. M. Temme, *Special Functions: An Introduction to the Classical Functions of Mathematical
   Physics*, Wiley, 1996, §4.3, Theorem 4.4.
+* G. E. Andrews, R. Askey and R. Roy, *Special Functions*, Cambridge University Press, 1999,
+  p. 228, for the monotonicity of the distances of the zeros.
 * NIST *Digital Library of Mathematical Functions*, §14.16, <https://dlmf.nist.gov/14.16>, for the
   zeros of the Legendre functions.
 -/
@@ -90,28 +104,36 @@ open Set Filter Topology
 
 namespace TauCeti
 
-variable {p p' q q₁ q₂ u v : ℝ → ℝ} {a b : ℝ}
+variable {p p' q q₁ q₂ u u' u'' v v' v'' : ℝ → ℝ} {a b : ℝ}
+
+/-- **Lagrange's identity** at a point, with the derivatives given as numbers. -/
+private theorem hasDerivAt_mul_wronskian_of_eq {x p₁ u₂ v₂ c₁ c₂ : ℝ} (hp : HasDerivAt p p₁ x)
+    (hu : HasDerivAt u (u' x) x) (hu' : HasDerivAt u' u₂ x) (hv : HasDerivAt v (v' x) x)
+    (hv' : HasDerivAt v' v₂ x) (huq : p x * u₂ + p₁ * u' x + c₁ * u x = 0)
+    (hvq : p x * v₂ + p₁ * v' x + c₂ * v x = 0) :
+    HasDerivAt (fun y ↦ p y * (u y * v' y - u' y * v y)) ((c₁ - c₂) * u x * v x) x :=
+  (hp.mul_wronskian hu hu' hv hv').congr_deriv (by linear_combination u x * hvq - v x * huq)
 
 /-- The core of Sturm's comparison theorem: if `u` vanishes at `a` and `b` and `u v` has the
 sign of `σ` on `(a, b)`, then the product `p (u v' - u' v)` of `p` with the Wronskian vanishes
 on `[a, b]`. -/
-private theorem mul_wronskian_eq_zero_of_sturmLiouville {σ : ℝ} (hab : a < b)
+private theorem mul_wronskian_eq_zero_of_hasDerivAt {σ : ℝ} (hab : a < b)
     (hp : ∀ x ∈ Icc a b, HasDerivAt p (p' x) x) (hp₀ : ∀ x ∈ Ioo a b, 0 < p x)
-    (hu : ∀ x ∈ Icc a b, DifferentiableAt ℝ u x)
-    (hu' : ∀ x ∈ Icc a b, DifferentiableAt ℝ (deriv u) x)
-    (hv : ∀ x ∈ Icc a b, DifferentiableAt ℝ v x)
-    (hv' : ∀ x ∈ Icc a b, DifferentiableAt ℝ (deriv v) x)
-    (huq : ∀ x ∈ Icc a b, p x * deriv (deriv u) x + p' x * deriv u x + q₁ x * u x = 0)
-    (hvq : ∀ x ∈ Icc a b, p x * deriv (deriv v) x + p' x * deriv v x + q₂ x * v x = 0)
+    (hu : ∀ x ∈ Icc a b, HasDerivAt u (u' x) x)
+    (hu' : ∀ x ∈ Icc a b, HasDerivAt u' (u'' x) x)
+    (hv : ∀ x ∈ Icc a b, HasDerivAt v (v' x) x)
+    (hv' : ∀ x ∈ Icc a b, HasDerivAt v' (v'' x) x)
+    (huq : ∀ x ∈ Icc a b, p x * u'' x + p' x * u' x + q₁ x * u x = 0)
+    (hvq : ∀ x ∈ Icc a b, p x * v'' x + p' x * v' x + q₂ x * v x = 0)
     (hq : ∀ x ∈ Ioo a b, q₁ x ≤ q₂ x) (hua : u a = 0) (hub : u b = 0)
     (hσ : ∀ x ∈ Ioo a b, 0 < σ * (u x * v x)) {x : ℝ} (hx : x ∈ Icc a b) :
-    p x * (u x * deriv v x - deriv u x * v x) = 0 := by
+    p x * (u x * v' x - u' x * v x) = 0 := by
   have ha : a ∈ Icc a b := left_mem_Icc.2 hab.le
   have hb : b ∈ Icc a b := right_mem_Icc.2 hab.le
   -- `σ W` is antitone on `[a, b]`, by Lagrange's identity.
-  have hW (y : ℝ) (hy : y ∈ Icc a b) := (hasDerivAt_mul_wronskian_of_sturmLiouville (hp y hy)
+  have hW (y : ℝ) (hy : y ∈ Icc a b) := (hasDerivAt_mul_wronskian_of_eq (hp y hy)
     (hu y hy) (hu' y hy) (hv y hy) (hv' y hy) (huq y hy) (hvq y hy)).const_mul σ
-  have hanti : AntitoneOn (fun y ↦ σ * (p y * (u y * deriv v y - deriv u y * v y))) (Icc a b) := by
+  have hanti : AntitoneOn (fun y ↦ σ * (p y * (u y * v' y - u' y * v y))) (Icc a b) := by
     refine antitoneOn_of_hasDerivWithinAt_nonpos (f' := fun y ↦ σ * ((q₁ y - q₂ y) * u y * v y))
       (convex_Icc a b)
       (fun y hy ↦ (hW y hy).continuousAt.continuousWithinAt) (fun y hy ↦ ?_) (fun y hy ↦ ?_)
@@ -121,16 +143,16 @@ private theorem mul_wronskian_eq_zero_of_sturmLiouville {σ : ℝ} (hab : a < b)
       nlinarith [hq y hy, hσ y hy]
   -- The derivative of `σ u v` is nonnegative at `a` and nonpositive at `b`.
   have hg (y : ℝ) (hy : y ∈ Icc a b) : HasDerivAt (fun x ↦ σ * (u x * v x))
-      (σ * (deriv u y * v y + u y * deriv v y)) y :=
-    ((hu y hy).hasDerivAt.mul (hv y hy).hasDerivAt).const_mul σ
-  have hga : 0 ≤ σ * (deriv u a * v a) := by
+      (σ * (u' y * v y + u y * v' y)) y :=
+    ((hu y hy).mul (hv y hy)).const_mul σ
+  have hga : 0 ≤ σ * (u' a * v a) := by
     have := (hasDerivAt_iff_tendsto_slope_left_right.1 (hg a ha)).2
     rw [hua, zero_mul, add_zero] at this
     refine ge_of_tendsto this ?_
     filter_upwards [Ioo_mem_nhdsGT hab] with y hy
     rw [slope_def_field, hua]
     simpa using div_nonneg (hσ y hy).le (sub_nonneg.2 hy.1.le)
-  have hgb : σ * (deriv u b * v b) ≤ 0 := by
+  have hgb : σ * (u' b * v b) ≤ 0 := by
     have := (hasDerivAt_iff_tendsto_slope_left_right.1 (hg b hb)).1
     rw [hub, zero_mul, add_zero] at this
     refine le_of_tendsto this ?_
@@ -157,15 +179,16 @@ private theorem mul_wronskian_eq_zero_of_sturmLiouville {σ : ℝ} (hab : a < b)
 /-- **Sturm's comparison theorem.** Let `u` solve `p y'' + p' y' + q₁ y = 0` and `v` solve
 `p y'' + p' y' + q₂ y = 0` on `[a, b]`, where `p > 0` and `q₁ ≤ q₂` on `(a, b)`, and let `a < b` be
 consecutive zeros of `u`. Then `v` has a zero in `(a, b)`, unless `q₁ = q₂` on `(a, b)` and `v`
-is a constant multiple of `u` on `[a, b]`. -/
-theorem exists_mem_Ioo_eq_zero_or_eq_mul_of_sturmLiouville (hab : a < b)
+is a constant multiple of `u` on `[a, b]`. The derivatives are given as functions `u'`, `u''`, `v'`,
+`v''`; `TauCeti.exists_mem_Ioo_eq_zero_or_eq_mul_of_sturmLiouville` is the form with `deriv`. -/
+theorem exists_mem_Ioo_eq_zero_or_eq_mul_of_hasDerivAt (hab : a < b)
     (hp : ∀ x ∈ Icc a b, HasDerivAt p (p' x) x) (hp₀ : ∀ x ∈ Ioo a b, 0 < p x)
-    (hu : ∀ x ∈ Icc a b, DifferentiableAt ℝ u x)
-    (hu' : ∀ x ∈ Icc a b, DifferentiableAt ℝ (deriv u) x)
-    (hv : ∀ x ∈ Icc a b, DifferentiableAt ℝ v x)
-    (hv' : ∀ x ∈ Icc a b, DifferentiableAt ℝ (deriv v) x)
-    (huq : ∀ x ∈ Icc a b, p x * deriv (deriv u) x + p' x * deriv u x + q₁ x * u x = 0)
-    (hvq : ∀ x ∈ Icc a b, p x * deriv (deriv v) x + p' x * deriv v x + q₂ x * v x = 0)
+    (hu : ∀ x ∈ Icc a b, HasDerivAt u (u' x) x)
+    (hu' : ∀ x ∈ Icc a b, HasDerivAt u' (u'' x) x)
+    (hv : ∀ x ∈ Icc a b, HasDerivAt v (v' x) x)
+    (hv' : ∀ x ∈ Icc a b, HasDerivAt v' (v'' x) x)
+    (huq : ∀ x ∈ Icc a b, p x * u'' x + p' x * u' x + q₁ x * u x = 0)
+    (hvq : ∀ x ∈ Icc a b, p x * v'' x + p' x * v' x + q₂ x * v x = 0)
     (hq : ∀ x ∈ Ioo a b, q₁ x ≤ q₂ x) (hua : u a = 0) (hub : u b = 0)
     (hu₀ : ∀ x ∈ Ioo a b, u x ≠ 0) :
     (∃ x ∈ Ioo a b, v x = 0) ∨ (EqOn q₁ q₂ (Ioo a b) ∧ ∃ k : ℝ, ∀ x ∈ Icc a b, v x = k * u x) := by
@@ -183,24 +206,24 @@ theorem exists_mem_Ioo_eq_zero_or_eq_mul_of_sturmLiouville (hab : a < b)
     obtain ⟨y, hy, hy₀⟩ := isPreconnected_Ioo.intermediate_value₂ hx hm hcont continuousOn_const h
       (mul_self_nonneg _)
     exact mul_ne_zero (huv m hm) (huv y hy) hy₀
-  have hW (x : ℝ) (hx : x ∈ Icc a b) : p x * (u x * deriv v x - deriv u x * v x) = 0 :=
-    mul_wronskian_eq_zero_of_sturmLiouville hab hp hp₀ hu hu' hv hv' huq hvq hq hua hub hσ hx
-  have hW' (x : ℝ) (hx : x ∈ Ioo a b) : u x * deriv v x - deriv u x * v x = 0 :=
+  have hW (x : ℝ) (hx : x ∈ Icc a b) : p x * (u x * v' x - u' x * v x) = 0 :=
+    mul_wronskian_eq_zero_of_hasDerivAt hab hp hp₀ hu hu' hv hv' huq hvq hq hua hub hσ hx
+  have hW' (x : ℝ) (hx : x ∈ Ioo a b) : u x * v' x - u' x * v x = 0 :=
     (mul_eq_zero.1 (hW x (Ioo_subset_Icc_self hx))).resolve_left (hp₀ x hx).ne'
   refine Or.inr ⟨fun x hx ↦ ?_, v m / u m, ?_⟩
   · -- Lagrange's identity gives `(q₁ - q₂) u v = 0`, as the derivative of `W = 0` near `x`.
     have hx' := Ioo_subset_Icc_self hx
-    have h0 : HasDerivAt (fun x ↦ p x * (u x * deriv v x - deriv u x * v x)) 0 x :=
+    have h0 : HasDerivAt (fun x ↦ p x * (u x * v' x - u' x * v x)) 0 x :=
       (hasDerivAt_const x (0 : ℝ)).congr_of_eventuallyEq <| by
         filter_upwards [Ioo_mem_nhds hx.1 hx.2] with y hy using hW y (Ioo_subset_Icc_self hy)
-    have := (hasDerivAt_mul_wronskian_of_sturmLiouville (hp x hx') (hu x hx') (hu' x hx')
+    have := (hasDerivAt_mul_wronskian_of_eq (hp x hx') (hu x hx') (hu' x hx')
       (hv x hx') (hv' x hx') (huq x hx') (hvq x hx')).unique h0
     rw [mul_assoc] at this
     exact sub_eq_zero.1 ((mul_eq_zero.1 this).resolve_right (huv x hx))
   · -- `v / u` has derivative `(u v' - u' v) / u² = 0` on `(a, b)`, so it is constant there.
     have hd (x : ℝ) (hx : x ∈ Ioo a b) : HasDerivAt (fun y ↦ v y / u y) 0 x := by
       have hx' := Ioo_subset_Icc_self hx
-      convert HasDerivAt.fun_div (hv x hx').hasDerivAt (hu x hx').hasDerivAt (hu₀ x hx) using 1
+      convert HasDerivAt.fun_div (hv x hx') (hu x hx') (hu₀ x hx) using 1
       rw [eq_comm, div_eq_zero_iff]
       exact Or.inl (by linear_combination hW' x hx)
     have hk (x : ℝ) (hx : x ∈ Ioo a b) : v x = v m / u m * u x := by
@@ -212,6 +235,47 @@ theorem exists_mem_Ioo_eq_zero_or_eq_mul_of_sturmLiouville (hab : a < b)
       ((hu x hx).continuousAt.const_mul _).continuousWithinAt
     exact fun x hx ↦ EqOn.of_subset_closure hk hvc huc Ioo_subset_Icc_self
       (closure_Ioo hab.ne).ge hx
+
+/-- **Sturm's comparison theorem**, strict form: if moreover `q₁ < q₂` at some point of `(a, b)`,
+then `v` has a zero in `(a, b)`. The derivatives are given as functions, as in
+`TauCeti.exists_mem_Ioo_eq_zero_or_eq_mul_of_hasDerivAt`. -/
+theorem exists_mem_Ioo_eq_zero_of_hasDerivAt_of_lt
+    (hp : ∀ x ∈ Icc a b, HasDerivAt p (p' x) x) (hp₀ : ∀ x ∈ Ioo a b, 0 < p x)
+    (hu : ∀ x ∈ Icc a b, HasDerivAt u (u' x) x)
+    (hu' : ∀ x ∈ Icc a b, HasDerivAt u' (u'' x) x)
+    (hv : ∀ x ∈ Icc a b, HasDerivAt v (v' x) x)
+    (hv' : ∀ x ∈ Icc a b, HasDerivAt v' (v'' x) x)
+    (huq : ∀ x ∈ Icc a b, p x * u'' x + p' x * u' x + q₁ x * u x = 0)
+    (hvq : ∀ x ∈ Icc a b, p x * v'' x + p' x * v' x + q₂ x * v x = 0)
+    (hq : ∀ x ∈ Ioo a b, q₁ x ≤ q₂ x) (hlt : ∃ x ∈ Ioo a b, q₁ x < q₂ x)
+    (hua : u a = 0) (hub : u b = 0) (hu₀ : ∀ x ∈ Ioo a b, u x ≠ 0) :
+    ∃ x ∈ Ioo a b, v x = 0 := by
+  have hab : a < b := by
+    obtain ⟨x, hx, -⟩ := hlt
+    exact hx.1.trans hx.2
+  refine (exists_mem_Ioo_eq_zero_or_eq_mul_of_hasDerivAt hab hp hp₀ hu hu' hv hv' huq hvq hq
+    hua hub hu₀).resolve_right fun ⟨h, _⟩ ↦ ?_
+  obtain ⟨x, hx, hlt⟩ := hlt
+  exact hlt.ne (h hx)
+
+/-- **Sturm's comparison theorem.** Let `u` solve `p y'' + p' y' + q₁ y = 0` and `v` solve
+`p y'' + p' y' + q₂ y = 0` on `[a, b]`, where `p > 0` and `q₁ ≤ q₂` on `(a, b)`, and let `a < b` be
+consecutive zeros of `u`. Then `v` has a zero in `(a, b)`, unless `q₁ = q₂` on `(a, b)` and `v`
+is a constant multiple of `u` on `[a, b]`. -/
+theorem exists_mem_Ioo_eq_zero_or_eq_mul_of_sturmLiouville (hab : a < b)
+    (hp : ∀ x ∈ Icc a b, HasDerivAt p (p' x) x) (hp₀ : ∀ x ∈ Ioo a b, 0 < p x)
+    (hu : ∀ x ∈ Icc a b, DifferentiableAt ℝ u x)
+    (hu' : ∀ x ∈ Icc a b, DifferentiableAt ℝ (deriv u) x)
+    (hv : ∀ x ∈ Icc a b, DifferentiableAt ℝ v x)
+    (hv' : ∀ x ∈ Icc a b, DifferentiableAt ℝ (deriv v) x)
+    (huq : ∀ x ∈ Icc a b, p x * deriv (deriv u) x + p' x * deriv u x + q₁ x * u x = 0)
+    (hvq : ∀ x ∈ Icc a b, p x * deriv (deriv v) x + p' x * deriv v x + q₂ x * v x = 0)
+    (hq : ∀ x ∈ Ioo a b, q₁ x ≤ q₂ x) (hua : u a = 0) (hub : u b = 0)
+    (hu₀ : ∀ x ∈ Ioo a b, u x ≠ 0) :
+    (∃ x ∈ Ioo a b, v x = 0) ∨ (EqOn q₁ q₂ (Ioo a b) ∧ ∃ k : ℝ, ∀ x ∈ Icc a b, v x = k * u x) :=
+  exists_mem_Ioo_eq_zero_or_eq_mul_of_hasDerivAt hab hp hp₀ (fun x hx ↦ (hu x hx).hasDerivAt)
+    (fun x hx ↦ (hu' x hx).hasDerivAt) (fun x hx ↦ (hv x hx).hasDerivAt)
+    (fun x hx ↦ (hv' x hx).hasDerivAt) huq hvq hq hua hub hu₀
 
 /-- **Sturm's comparison theorem**, strict form: if moreover `q₁ < q₂` at some point of `(a, b)`,
 then `v` has a zero in `(a, b)`. -/
@@ -230,6 +294,163 @@ theorem exists_mem_Ioo_eq_zero_of_sturmLiouville_of_lt (hab : a < b)
     hua hub hu₀).resolve_right fun ⟨h, _⟩ ↦ ?_
   obtain ⟨x, hx, hlt⟩ := hlt
   exact hlt.ne (h hx)
+
+/-- **Sturm comparison along a translation**, for equations in the normal form `y'' + q y = 0`. Let
+`a < b` be consecutive zeros of a solution `u` for `q₁`, and let `v` solve the equation for `q₂` on
+`[a + k, b + k]`. If `q₁ x ≤ q₂ (x + k)` on `(a, b)`, with strict inequality at some point, then
+`v` has a zero in `(a + k, b + k)`. -/
+theorem exists_mem_Ioo_eq_zero_of_hasDerivAt_comp_add {k : ℝ}
+    (hu : ∀ x ∈ Icc a b, HasDerivAt u (u' x) x)
+    (hu' : ∀ x ∈ Icc a b, HasDerivAt u' (-(q₁ x * u x)) x)
+    (hv : ∀ x ∈ Icc (a + k) (b + k), HasDerivAt v (v' x) x)
+    (hv' : ∀ x ∈ Icc (a + k) (b + k), HasDerivAt v' (-(q₂ x * v x)) x)
+    (hq : ∀ x ∈ Ioo a b, q₁ x ≤ q₂ (x + k)) (hlt : ∃ x ∈ Ioo a b, q₁ x < q₂ (x + k))
+    (hua : u a = 0) (hub : u b = 0) (hu₀ : ∀ x ∈ Ioo a b, u x ≠ 0) :
+    ∃ x ∈ Ioo (a + k) (b + k), v x = 0 := by
+  have hmem {x : ℝ} (hx : x ∈ Icc a b) : x + k ∈ Icc (a + k) (b + k) := by simpa using hx
+  obtain ⟨x, hx, hvx⟩ := exists_mem_Ioo_eq_zero_of_hasDerivAt_of_lt (p := fun _ ↦ 1)
+    (p' := fun _ ↦ 0) (q₁ := q₁) (q₂ := fun x ↦ q₂ (x + k)) (v := fun x ↦ v (x + k))
+    (fun x _ ↦ hasDerivAt_const x 1) (fun _ _ ↦ one_pos) hu hu'
+    (fun x hx ↦ (hv _ (hmem hx)).comp_add_const x k)
+    (fun x hx ↦ (hv' _ (hmem hx)).comp_add_const x k) (fun x _ ↦ by ring) (fun x _ ↦ by ring)
+    hq hlt hua hub hu₀
+  exact ⟨x + k, by simpa using hx, hvx⟩
+
+/-! ### The spacing of zeros
+
+The equation is in the normal form `u'' + q u = 0`, and `u'` is given as a function. -/
+
+/-- The first derivative of the comparison function `sin (ω (x - c))`. -/
+private theorem hasDerivAt_sin_mul_sub (ω c x : ℝ) :
+    HasDerivAt (fun x ↦ Real.sin (ω * (x - c))) (ω * Real.cos (ω * (x - c))) x :=
+  (((hasDerivAt_id x).sub_const c).const_mul ω).sin.congr_deriv (by simp [mul_comm])
+
+/-- The second derivative of the comparison function `sin (ω (x - c))`. -/
+private theorem hasDerivAt_mul_cos_mul_sub (ω c x : ℝ) :
+    HasDerivAt (fun x ↦ ω * Real.cos (ω * (x - c))) (-(ω ^ 2 * Real.sin (ω * (x - c)))) x :=
+  ((((hasDerivAt_id x).sub_const c).const_mul ω).cos.const_mul ω).congr_deriv (by
+    simp only [id]
+    ring)
+
+private theorem sin_mul_sub_pos {ω c x : ℝ} (hω : 0 < ω) (hx : c < x) (hx' : x - c < Real.pi / ω) :
+    0 < Real.sin (ω * (x - c)) :=
+  Real.sin_pos_of_pos_of_lt_pi (mul_pos hω (sub_pos.2 hx)) (by rwa [mul_comm, ← lt_div_iff₀ hω])
+
+/-- If `q ≤ ω²` between two consecutive zeros `a < b` of a solution of `u'' + q u = 0`, then
+`b - a ≥ π / ω`. -/
+theorem pi_div_le_sub_of_hasDerivAt {ω : ℝ} (hab : a < b)
+    (hu : ∀ x ∈ Icc a b, HasDerivAt u (u' x) x)
+    (hu' : ∀ x ∈ Icc a b, HasDerivAt u' (-(q x * u x)) x)
+    (hq : ∀ x ∈ Ioo a b, q x ≤ ω ^ 2) (hua : u a = 0) (hub : u b = 0)
+    (hu₀ : ∀ x ∈ Ioo a b, u x ≠ 0) : Real.pi / ω ≤ b - a := by
+  rcases le_or_gt ω 0 with hω | hω
+  · exact (div_nonpos_of_nonneg_of_nonpos Real.pi_pos.le hω).trans (sub_nonneg.2 hab.le)
+  by_contra! h
+  rcases exists_mem_Ioo_eq_zero_or_eq_mul_of_hasDerivAt (p := fun _ ↦ 1) (p' := fun _ ↦ 0)
+    (q₁ := q) (q₂ := fun _ ↦ ω ^ 2) hab (fun x _ ↦ hasDerivAt_const x 1) (fun _ _ ↦ one_pos) hu hu'
+    (fun x _ ↦ hasDerivAt_sin_mul_sub ω a x) (fun x _ ↦ hasDerivAt_mul_cos_mul_sub ω a x)
+    (fun x _ ↦ by ring) (fun x _ ↦ by ring) hq hua hub hu₀ with ⟨x, hx, h₀⟩ | ⟨-, k, hk⟩
+  · exact (sin_mul_sub_pos hω hx.1 (by linarith [hx.2])).ne' h₀
+  · exact (sin_mul_sub_pos hω hab h).ne' (by rw [hk b (right_mem_Icc.2 hab.le), hub, mul_zero])
+
+/-- If `q ≤ ω²` between two consecutive zeros `a`, `b` of a solution of `u'' + q u = 0`, with strict
+inequality at some point, then `b - a > π / ω`. -/
+theorem pi_div_lt_sub_of_hasDerivAt {ω : ℝ} (hu : ∀ x ∈ Icc a b, HasDerivAt u (u' x) x)
+    (hu' : ∀ x ∈ Icc a b, HasDerivAt u' (-(q x * u x)) x)
+    (hq : ∀ x ∈ Ioo a b, q x ≤ ω ^ 2) (hlt : ∃ x ∈ Ioo a b, q x < ω ^ 2) (hua : u a = 0)
+    (hub : u b = 0) (hu₀ : ∀ x ∈ Ioo a b, u x ≠ 0) : Real.pi / ω < b - a := by
+  have hab : a < b := by
+    obtain ⟨x, hx, -⟩ := hlt
+    exact hx.1.trans hx.2
+  rcases le_or_gt ω 0 with hω | hω
+  · exact (div_nonpos_of_nonneg_of_nonpos Real.pi_pos.le hω).trans_lt (sub_pos.2 hab)
+  by_contra! h
+  obtain ⟨x, hx, h₀⟩ := exists_mem_Ioo_eq_zero_of_hasDerivAt_of_lt (p := fun _ ↦ 1)
+    (p' := fun _ ↦ 0) (q₁ := q) (q₂ := fun _ ↦ ω ^ 2) (fun x _ ↦ hasDerivAt_const x 1)
+    (fun _ _ ↦ one_pos) hu hu' (fun x _ ↦ hasDerivAt_sin_mul_sub ω a x)
+    (fun x _ ↦ hasDerivAt_mul_cos_mul_sub ω a x) (fun x _ ↦ by ring) (fun x _ ↦ by ring) hq hlt
+    hua hub hu₀
+  exact (sin_mul_sub_pos hω hx.1 (by linarith [hx.2])).ne' h₀
+
+/-- If `q ≥ ω²` on an interval `(a, b)` on which a solution of `u'' + q u = 0` has no zero, then
+`b - a ≤ π / ω`. -/
+theorem sub_le_pi_div_of_hasDerivAt {ω : ℝ} (hω : 0 < ω)
+    (hu : ∀ x ∈ Icc a b, HasDerivAt u (u' x) x)
+    (hu' : ∀ x ∈ Icc a b, HasDerivAt u' (-(q x * u x)) x)
+    (hq : ∀ x ∈ Ioo a b, ω ^ 2 ≤ q x) (hu₀ : ∀ x ∈ Ioo a b, u x ≠ 0) : b - a ≤ Real.pi / ω := by
+  by_contra! h
+  have hπ : 0 < Real.pi / ω := div_pos Real.pi_pos hω
+  have hsub : Icc a (a + Real.pi / ω) ⊆ Icc a b := Icc_subset_Icc_right (by linarith)
+  have hend : Real.sin (ω * (a + Real.pi / ω - a)) = 0 := by
+    rw [add_sub_cancel_left, mul_div_cancel₀ _ hω.ne', Real.sin_pi]
+  rcases exists_mem_Ioo_eq_zero_or_eq_mul_of_hasDerivAt (p := fun _ ↦ 1) (p' := fun _ ↦ 0)
+    (q₁ := fun _ ↦ ω ^ 2) (q₂ := q) (lt_add_of_pos_right a hπ) (fun x _ ↦ hasDerivAt_const x 1)
+    (fun _ _ ↦ one_pos) (fun x _ ↦ hasDerivAt_sin_mul_sub ω a x)
+    (fun x _ ↦ hasDerivAt_mul_cos_mul_sub ω a x) (fun x hx ↦ hu x (hsub hx))
+    (fun x hx ↦ hu' x (hsub hx)) (fun x _ ↦ by ring) (fun x _ ↦ by ring)
+    (fun x hx ↦ hq x ⟨hx.1, by linarith [hx.2]⟩) (by simp) hend
+    (fun x hx ↦ (sin_mul_sub_pos hω hx.1 (by linarith [hx.2])).ne') with ⟨x, hx, h₀⟩ | ⟨-, k, hk⟩
+  · exact hu₀ x ⟨hx.1, by linarith [hx.2]⟩ h₀
+  · refine hu₀ (a + Real.pi / ω) ⟨by linarith, by linarith⟩ ?_
+    rw [hk _ (right_mem_Icc.2 (by linarith)), hend, mul_zero]
+
+/-- If `q ≥ ω²` on an interval `(a, b)` on which a solution of `u'' + q u = 0` has no zero, with
+strict inequality at some point, then `b - a < π / ω`. -/
+theorem sub_lt_pi_div_of_hasDerivAt {ω : ℝ} (hω : 0 < ω)
+    (hu : ∀ x ∈ Icc a b, HasDerivAt u (u' x) x)
+    (hu' : ∀ x ∈ Icc a b, HasDerivAt u' (-(q x * u x)) x)
+    (hq : ∀ x ∈ Ioo a b, ω ^ 2 ≤ q x) (hlt : ∃ x ∈ Ioo a b, ω ^ 2 < q x)
+    (hu₀ : ∀ x ∈ Ioo a b, u x ≠ 0) : b - a < Real.pi / ω := by
+  refine (sub_le_pi_div_of_hasDerivAt hω hu hu' hq hu₀).lt_of_ne fun h ↦ ?_
+  obtain ⟨x, hx, h₀⟩ := exists_mem_Ioo_eq_zero_of_hasDerivAt_of_lt (p := fun _ ↦ 1)
+    (p' := fun _ ↦ 0) (q₁ := fun _ ↦ ω ^ 2) (q₂ := q) (fun x _ ↦ hasDerivAt_const x 1)
+    (fun _ _ ↦ one_pos) (fun x _ ↦ hasDerivAt_sin_mul_sub ω a x)
+    (fun x _ ↦ hasDerivAt_mul_cos_mul_sub ω a x) hu hu' (fun x _ ↦ by ring) (fun x _ ↦ by ring)
+    hq hlt (by simp) (by rw [h, mul_div_cancel₀ _ hω.ne', Real.sin_pi])
+    (fun x hx ↦ (sin_mul_sub_pos hω hx.1 (by linarith [hx.2])).ne')
+  exact hu₀ x hx h₀
+
+/-- **The gaps between zeros decrease where `q` increases.** Let `u` solve `u'' + q u = 0` on
+`[a, c]`, with `q` strictly increasing on `(a, c)`, let `b` be a zero of `u`, and `a` the last zero
+before `b`. If `u` has no zero in `(b, c)`, then `c - b < b - a`. -/
+theorem sub_lt_sub_of_hasDerivAt_of_strictMonoOn {c : ℝ}
+    (hu : ∀ x ∈ Icc a c, HasDerivAt u (u' x) x)
+    (hu' : ∀ x ∈ Icc a c, HasDerivAt u' (-(q x * u x)) x) (hq : StrictMonoOn q (Ioo a c))
+    (hua : IsGreatest {x | x < b ∧ u x = 0} a) (hub : u b = 0)
+    (hu₁ : ∀ x ∈ Ioo b c, u x ≠ 0) : c - b < b - a := by
+  have hab : a < b := hua.1.1
+  by_contra! h
+  have hlt (x : ℝ) (hx : x ∈ Ioo a b) : q x < q (x + (b - a)) :=
+    hq ⟨hx.1, by linarith [hx.2]⟩ ⟨by linarith [hx.1], by linarith [hx.2]⟩ (by linarith)
+  have hs₁ : Icc a b ⊆ Icc a c := Icc_subset_Icc_right (by linarith)
+  have hs₂ : Icc (a + (b - a)) (b + (b - a)) ⊆ Icc a c := Icc_subset_Icc (by linarith) (by linarith)
+  obtain ⟨x, hx, h₀⟩ := exists_mem_Ioo_eq_zero_of_hasDerivAt_comp_add
+    (fun x hx ↦ hu x (hs₁ hx)) (fun x hx ↦ hu' x (hs₁ hx)) (fun x hx ↦ hu x (hs₂ hx))
+    (fun x hx ↦ hu' x (hs₂ hx)) (fun x hx ↦ (hlt x hx).le)
+    ((nonempty_Ioo.2 hab).imp fun x hx ↦ ⟨hx, hlt x hx⟩) hua.1.2 hub
+    fun x hx h ↦ (hua.2 ⟨hx.2, h⟩).not_gt hx.1
+  exact hu₁ x ⟨by linarith [hx.1], by linarith [hx.2]⟩ h₀
+
+/-- **The gaps between zeros increase where `q` decreases.** Let `u` solve `u'' + q u = 0` on
+`[a, c]`, with `q` strictly decreasing on `(a, c)`, let `b` be a zero of `u`, and `c` the first zero
+after `b`. If `u` has no zero in `(a, b)`, then `b - a < c - b`. -/
+theorem sub_lt_sub_of_hasDerivAt_of_strictAntiOn {c : ℝ}
+    (hu : ∀ x ∈ Icc a c, HasDerivAt u (u' x) x)
+    (hu' : ∀ x ∈ Icc a c, HasDerivAt u' (-(q x * u x)) x) (hq : StrictAntiOn q (Ioo a c))
+    (hub : u b = 0) (huc : IsLeast {x | b < x ∧ u x = 0} c)
+    (hu₀ : ∀ x ∈ Ioo a b, u x ≠ 0) : b - a < c - b := by
+  have hbc : b < c := huc.1.1
+  by_contra! h
+  have hlt (x : ℝ) (hx : x ∈ Ioo b c) : q x < q (x + (b - c)) :=
+    hq ⟨by linarith [hx.1], by linarith [hx.2]⟩ ⟨by linarith [hx.1], hx.2⟩ (by linarith)
+  have hs₁ : Icc b c ⊆ Icc a c := Icc_subset_Icc_left (by linarith)
+  have hs₂ : Icc (b + (b - c)) (c + (b - c)) ⊆ Icc a c := Icc_subset_Icc (by linarith) (by linarith)
+  obtain ⟨x, hx, h₀⟩ := exists_mem_Ioo_eq_zero_of_hasDerivAt_comp_add
+    (fun x hx ↦ hu x (hs₁ hx)) (fun x hx ↦ hu' x (hs₁ hx)) (fun x hx ↦ hu x (hs₂ hx))
+    (fun x hx ↦ hu' x (hs₂ hx)) (fun x hx ↦ (hlt x hx).le)
+    ((nonempty_Ioo.2 hbc).imp fun x hx ↦ ⟨hx, hlt x hx⟩) hub huc.1.2
+    fun x hx h ↦ (huc.2 ⟨hx.1, h⟩).not_gt hx.2
+  exact hu₀ x ⟨by linarith [hx.1], by linarith [hx.2]⟩ h₀
 
 /-- Between two zeros of `v` lies a zero of `u` when the Wronskian `u v' - u' v` has no zero on
 the closed interval. -/
