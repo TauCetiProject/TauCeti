@@ -24,9 +24,9 @@ unlike for the Frobenius equations of the multiplication of a monoid object in
 
 ## Main declarations
 
-* `TauCeti.DaggerFrobeniusBimod.of_dagger_act_comp_act`: coisometric actions of dagger Frobenius
+* `Bimod.daggerFrobeniusBimod_of_dagger_act_comp_act`: coisometric actions of dagger Frobenius
   objects satisfy the Frobenius equations.
-* `TauCeti.DaggerFrobeniusBimod.iff_dagger_act_comp_act`: a bimodule between Q-systems is a dagger
+* `Bimod.daggerFrobeniusBimod_iff_dagger_act_comp_act`: a bimodule between Q-systems is a dagger
   Frobenius bimodule exactly when its actions are coisometries.
 
 ## References
@@ -46,24 +46,18 @@ universe v u
 open CategoryTheory MonoidalCategory Bimod
 open scoped MonObj
 
-namespace TauCeti.DaggerFrobeniusBimod
+namespace TauCeti
 
-variable {C : Type u} [Category.{v} C] [DaggerCategory C]
+open DaggerFrobeniusBimod
 
-/-- A coisometry `a` which satisfies `a t† = a` for an arrow `t = s a` has `t = a†a`: taking
-adjoints in `a = a t† = a a†s† = s†` gives `s = a†`. -/
-private theorem self_comp_dagger_eq_of_coisometry {X Y : C} {a : X ⟶ Y} {t : X ⟶ X}
-    (ha : dagger a ≫ a = 𝟙 Y) {s : Y ⟶ X} (hs : a ≫ s = t) (ht : dagger t ≫ a = a) :
-    a ≫ dagger a = t := by
-  have h : dagger s = a := by simpa [← hs, ha] using ht
-  rw [← hs, ← h, dagger_dagger]
-
-variable [MonoidalCategory C] [DaggerMonoidalCategory C] {P Q : Mon C} (M : Bimod P Q)
+variable {C : Type u} [Category.{v} C] [DaggerCategory C] [MonoidalCategory C]
+  [DaggerMonoidalCategory C] {P Q : Mon C} (M : Bimod P Q)
 
 /-- Coisometric actions of dagger Frobenius objects satisfy the Frobenius equations: if `P` and `Q`
 are dagger Frobenius objects and the actions of a `P`-`Q`-bimodule satisfy `λλ† = 1` and `ρρ† = 1`,
 then it is a dagger Frobenius bimodule. -/
-theorem of_dagger_act_comp_act [DaggerFrobeniusObj P.X] [DaggerFrobeniusObj Q.X]
+theorem _root_.Bimod.daggerFrobeniusBimod_of_dagger_act_comp_act [DaggerFrobeniusObj P.X]
+    [DaggerFrobeniusObj Q.X]
     (hl : dagger M.actLeft ≫ M.actLeft = 𝟙 M.X) (hr : dagger M.actRight ≫ M.actRight = 𝟙 M.X) :
     DaggerFrobeniusBimod M where
   -- In both cases `t` is the balanced projector for a regular bimodule, which factors through the
@@ -79,10 +73,10 @@ theorem of_dagger_act_comp_act [DaggerFrobeniusObj P.X] [DaggerFrobeniusObj Q.X]
 
 /-- A bimodule between Q-systems is a dagger Frobenius bimodule exactly when its actions `λ` and `ρ`
 are coisometries, `λλ† = 1` and `ρρ† = 1`. -/
-theorem iff_dagger_act_comp_act [IsQSystem P.X] [IsQSystem Q.X] :
+theorem _root_.Bimod.daggerFrobeniusBimod_iff_dagger_act_comp_act [IsQSystem P.X] [IsQSystem Q.X] :
     DaggerFrobeniusBimod M ↔
       dagger M.actLeft ≫ M.actLeft = 𝟙 M.X ∧ dagger M.actRight ≫ M.actRight = 𝟙 M.X :=
   ⟨fun _ => ⟨dagger_actLeft_comp_actLeft M, dagger_actRight_comp_actRight M⟩,
-    fun h => of_dagger_act_comp_act M h.1 h.2⟩
+    fun h => M.daggerFrobeniusBimod_of_dagger_act_comp_act h.1 h.2⟩
 
-end TauCeti.DaggerFrobeniusBimod
+end TauCeti
