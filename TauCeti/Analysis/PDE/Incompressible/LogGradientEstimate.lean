@@ -26,7 +26,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
@@ -391,7 +391,7 @@ private theorem norm_componentL_le {e : E} (he : ‖e‖ = 1) : ‖componentL e�
     simpa [he] using norm_inner_le_norm (𝕜 := ℝ) e x
 
 /-- The low frequencies `J^{-2n} ∂_l uⱼ` of an entry of the derivative of a solenoidal field `u`,
-for `2n > d / 2 + 1`, are an `L^∞` function bounded both by `‖Ω‖₂` and by `‖u‖₂`. -/
+for `n > d / 2 + 1`, are an `L^∞` function bounded both by `‖Ω‖₂` and by `‖u‖₂`. -/
 private theorem exists_besselPotential_lineDerivOp_compLp_componentL_eq_and_norm_le
     (b : OrthonormalBasis ι ℝ E) (l : ι) {n : ℕ} (hn : (Module.finrank ℝ E : ℝ) / 2 + 1 < n) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ {u : Lp E 2 (volume : Measure E)} {U : E → E →L[ℝ] E},
@@ -549,8 +549,8 @@ field.** Let `s > d / 2 + 1`, where `d` is the dimension of `E`. There is a cons
 every solenoidal `u ∈ L²(E; E)` whose complexification is `w ∈ Hˢ`, with weak derivative `U` and
 `Ω = U - U†`, satisfies `‖U‖_∞ ≤ C (‖u‖₂ + ‖Ω‖_∞ (1 + log⁺ (‖w‖_{Hˢ} / ‖Ω‖_∞)))`.
 
-Unlike `‖Ω‖₂`, the norm `‖u‖₂` does not increase along the Euler and Navier–Stokes equations, which
-is what the Beale–Kato–Majda criterion uses. -/
+The norm `‖u‖₂` does not increase along the Euler and Navier–Stokes equations, whereas `‖Ω‖₂` can
+when `d ≥ 3`. The Beale–Kato–Majda criterion therefore uses this form. -/
 theorem exists_lpNorm_weakFDeriv_top_le_norm_add_mul_posLog {s : ℝ}
     (hs : (Module.finrank ℝ E : ℝ) / 2 + 1 < s) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {u : Lp E 2 (volume : Measure E)} {U : E → E →L[ℝ] E}

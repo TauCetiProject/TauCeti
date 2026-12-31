@@ -147,6 +147,12 @@ theorem norm_vorticity_le (u : E → E) (x : E) : ‖vorticity u x‖ ≤ 2 * �
   refine (norm_sub_le _ _).trans ?_
   rw [LinearIsometryEquiv.norm_map, two_mul]
 
+/-- The vorticity of a velocity field with continuous gradient is continuous. -/
+theorem continuous_vorticity {u : E → E} (hu : Continuous (fderiv ℝ u)) :
+    Continuous (vorticity u) := by
+  simp_rw [funext (vorticity_eq_fderiv_sub_adjoint u)]
+  exact hu.sub (adjoint.continuous.comp hu)
+
 /-- The vorticity commutes with real scalar multiplication of the velocity field. -/
 @[simp]
 theorem vorticity_const_smul (c : ℝ) (u : E → E) (x : E) :

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Incompressible.LogGradientEstimate
 public import TauCeti.Analysis.PDE.Incompressible.NavierStokesHsSolution.Continuation
 import TauCeti.Analysis.ODE.Gronwall.Majorant
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNormContinuity
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Continuity
 
 /-!
 # The Beale–Kato–Majda criterion
@@ -44,6 +44,7 @@ Grönwall's inequality for an integrand under the majorant `K (1 + ‖u(a)‖₂
 
 ## Main declarations
 
+* `TauCeti.IsNavierStokesHsSolution.memLp_top_vorticity`: the vorticity is bounded at every time.
 * `TauCeti.IsNavierStokesHsSolution.continuousOn_lpNorm_vorticity`: `‖Ω(t)‖_∞` is continuous
   in `t`.
 * `TauCeti.exists_norm_le_exp_mul_exp_integral_vorticity_of_isNavierStokesHsSolution`: the
@@ -58,7 +59,7 @@ Grönwall's inequality for an integrand under the majorant `K (1 + ‖u(a)‖₂
 * J. T. Beale, T. Kato and A. Majda, *Remarks on the breakdown of smooth solutions for the 3-D Euler
   equations*, Comm. Math. Phys. **94** (1984), 61–66.
 * A. J. Majda and A. L. Bertozzi, *Vorticity and Incompressible Flow*, Cambridge University Press,
-  2002, Section 3.2.
+  2002, Section 3.3.
 * J. Bedrossian and V. Vicol, *The Mathematical Analysis of the Incompressible Euler and
   Navier–Stokes Equations*, Graduate Studies in Math. **225**, AMS, 2022, Theorem 2.6.
 -/
@@ -86,6 +87,13 @@ variable {hs : (finrank ℝ E : ℝ) / 2 + 1 < s} {ν a b : ℝ} {u : ℝ → E 
 
 namespace IsNavierStokesHsSolution
 
+/-- The vorticity of an `Hˢ` solution is bounded at every time. -/
+theorem memLp_top_vorticity (h : IsNavierStokesHsSolution hs ν a b u p) {t : ℝ}
+    (ht : t ∈ Icc a b) : MemLp (vorticity (u t)) ∞ volume :=
+  (h.memLp_top_fderiv ht).of_le_mul (continuous_vorticity <|
+    (h.contDiff (k := 1) (by push_cast; linarith) ht).continuous_fderiv
+      one_ne_zero).aestronglyMeasurable (.of_forall (norm_vorticity_le (u t)))
+
 /-- **The sup norm of the vorticity is continuous in time.** For an `Hˢ` solution of the
 Navier–Stokes equations, `t ↦ ‖Ω(t)‖_∞` is continuous on `[a, b]`. -/
 theorem continuousOn_lpNorm_vorticity (h : IsNavierStokesHsSolution hs ν a b u p) :
@@ -96,16 +104,9 @@ theorem continuousOn_lpNorm_vorticity (h : IsNavierStokesHsSolution hs ν a b u 
     exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal (X := E) hs₁
   have hd (t : ℝ) (ht : t ∈ Icc a b) (x : E) : DifferentiableAt ℝ (u t) x :=
     h.differentiable_velocity t ht x
-  -- The vorticity at each time is bounded, by `2 C ‖w t‖`.
-  have hmem (t : ℝ) (ht : t ∈ Icc a b) : MemLp (vorticity (u t)) ∞ volume := by
-    have hc : Continuous (vorticity (u t)) := by
-      simp_rw [funext (vorticity_eq_fderiv_sub_adjoint (u t))]
-      have := (h.contDiff (k := 1) (by push_cast; linarith) ht).continuous_fderiv one_ne_zero
-      exact this.sub (ContinuousLinearMap.adjoint.continuous.comp this)
-    refine memLp_top_of_bound hc.aestronglyMeasurable (2 * (C * ‖w t‖)) (.of_forall fun x ↦ ?_)
-    exact (norm_vorticity_le _ x).trans (by gcongr; exact hC (hu t ht) x)
   -- The vorticities at two times differ by at most `2 C` times the distance of the `Hˢ` paths.
-  refine continuousOn_lpNorm_of_lpNorm_sub_le (L := 2 * C) le_top hw hmem fun t ht t' ht' ↦ ?_
+  refine continuousOn_lpNorm_of_lpNorm_sub_le (L := 2 * C) le_top hw
+    (fun _ ↦ h.memLp_top_vorticity) fun t ht t' ht' ↦ ?_
   rw [dist_eq_norm]
   refine (lpNorm_mono_real (memLp_top_const (2 * C * ‖w t - w t'‖)) fun x ↦ ?_).trans ?_
   · rw [Pi.sub_apply, ← vorticity_sub (hd t ht x) (hd t' ht' x)]

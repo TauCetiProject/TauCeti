@@ -13,7 +13,7 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNormContinuity
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Continuity
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Basic
 
 /-!
