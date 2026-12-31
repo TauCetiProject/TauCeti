@@ -91,7 +91,7 @@ theorem map_mk (f : P.Hom P') (φ : Dual S P'.Cotangent) :
 theorem map_eq (f g : P.Hom P') :
     H1DualCotangentComplex.map f = H1DualCotangentComplex.map g := by
   refine Submodule.linearMap_qext _ (LinearMap.ext fun φ ↦ ?_)
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.mkQ_apply, map_mk, map_mk]
+  simp only [LinearMap.comp_apply, Submodule.mkQ_apply, map_mk]
   refine (Submodule.Quotient.eq _).mpr ⟨φ ∘ₗ f.sub g, LinearMap.ext fun x ↦ ?_⟩
   simpa using congr(φ ($(Cotangent.map_sub_map f g) x)).symm
 
@@ -166,9 +166,9 @@ theorem map_equivOfFormallySmooth {R₀ : Type*} [CommRing R₀] [Algebra R₀ R
     H1DualCotangentComplex.map g (equivOfFormallySmooth P P' x) =
       H1DualCotangentComplex.map f x := by
   obtain ⟨y, rfl⟩ := (map_toInfinitesimal_bijective P).surjective x
-  rw [equivOfFormallySmooth, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearEquiv.ofBijective_symm_apply_apply, LinearEquiv.ofBijective_apply,
-    LinearEquiv.coe_ofLinearMap, ← map_comp_apply, ← map_comp_apply, ← map_comp_apply, map_eq]
+  have h := map_eq ((P'.homInfinitesimal P).comp (P'.toInfinitesimal.comp g))
+    (P.toInfinitesimal.comp f)
+  simpa [equivOfFormallySmooth] using congr($h y)
 
 /-- The isomorphism `equivOfFormallySmooth` is induced by any homomorphism of presentations. -/
 theorem equivOfFormallySmooth_apply (f : P'.Hom P) (x : P.H1DualCotangentComplex) :
@@ -246,9 +246,7 @@ theorem toHom_equivOfFormallySmooth {P' : Extension.{w'} R S} [FormallySmooth R 
       toHom T N P x ∘ₗ (H1DualCotangentComplex.equivOfFormallySmooth P' P).toLinearMap := by
   obtain ⟨y, rfl⟩ := (equivOfFormallySmooth T N (Generators.self R S).toExtension P).surjective x
   refine LinearMap.ext fun φ ↦ ?_
-  rw [equivOfFormallySmooth_apply P.defaultHom, equivOfFormallySmooth_map _ P'.defaultHom,
-    toHom_map, toHom_map, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap,
+  simp [equivOfFormallySmooth_apply P.defaultHom, equivOfFormallySmooth_map _ P'.defaultHom,
     H1DualCotangentComplex.map_equivOfFormallySmooth P'.defaultHom P.defaultHom]
 
 variable (T N P) in

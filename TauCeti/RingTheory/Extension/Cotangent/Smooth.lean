@@ -112,12 +112,12 @@ theorem H1Cotangent.equivOfFormallySmooth_map {R₀ S₀ : Type*} [CommRing R₀
     H1Cotangent.equivOfFormallySmooth P₁ P₂ (H1Cotangent.map f x) = H1Cotangent.map g x := by
   have := f.isScalarTower
   -- By definition, the function underlying `H1Cotangent.equiv f₁ f₂` is `H1Cotangent.map f₁`.
-  have h (z) : H1Cotangent.equiv (P₁.homInfinitesimal P₂) (P₂.homInfinitesimal P₁) z =
+  have he (z) : H1Cotangent.equiv (P₁.homInfinitesimal P₂) (P₂.homInfinitesimal P₁) z =
       H1Cotangent.map (P₁.homInfinitesimal P₂) z := rfl
-  rw [H1Cotangent.equivOfFormallySmooth, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearEquiv.symm_apply_eq, LinearEquiv.ofBijective_apply, LinearEquiv.ofBijective_apply, h,
-    ← H1Cotangent.map_comp_apply, ← H1Cotangent.map_comp_apply, ← H1Cotangent.map_comp_apply,
-    H1Cotangent.map_eq]
+  have h := H1Cotangent.map_eq ((P₁.homInfinitesimal P₂).comp (P₁.toInfinitesimal.comp f))
+    (P₂.toInfinitesimal.comp g)
+  apply (H1Cotangent.map_toInfinitesimal_bijective P₂).injective
+  simpa [H1Cotangent.equivOfFormallySmooth, he, H1Cotangent.map_comp_apply] using congr($h x)
 
 /-- The inverse of `equivH1CotangentOfFormallySmooth` is induced by any homomorphism from the
 standard presentation of `S` by a polynomial algebra. -/

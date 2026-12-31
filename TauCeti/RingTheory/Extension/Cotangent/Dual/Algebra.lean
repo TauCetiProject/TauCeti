@@ -146,9 +146,7 @@ private theorem toHom_self_bijective [h : HasFiniteProjectiveConormal.{v} R S] :
   have h : LinearEquiv.congrLeft N S e.symm ∘ coeffH1Cotangent.toHom T N _ =
       coeffH1Cotangent.toHom T N P ∘ coeffH1Cotangent.map T N P.defaultHom := by
     refine funext fun x ↦ LinearMap.ext fun φ ↦ ?_
-    rw [Function.comp_apply, Function.comp_apply, coeffH1Cotangent.toHom_map,
-      LinearMap.comp_apply, ← P.equivH1DualCotangentComplex_apply,
-      LinearEquiv.congrLeft_apply_apply, LinearEquiv.symm_symm]
+    simp [e, ← P.equivH1DualCotangentComplex_apply]
   rw [← (LinearEquiv.congrLeft N S e.symm).bijective.of_comp_iff', h]
   exact (coeffH1Cotangent.toHom_bijective T N P).comp
     (coeffH1Cotangent.map_bijective_of_formallySmooth T N P.defaultHom)
@@ -201,9 +199,7 @@ theorem coeffH1CotangentEquivHom_equivOfFormallySmooth {P : Extension.{w} R S}
 private theorem coeffH1CotangentEquivHom_self_apply
     (x : (Generators.self R S).toExtension.coeffH1Cotangent T N) :
     coeffH1CotangentEquivHom T N _ x = coeffH1Cotangent.toHom T N _ x := by
-  rw [coeffH1CotangentEquivHom, LinearEquiv.trans_apply,
-    coeffH1Cotangent.equivOfFormallySmooth_apply (.id _), coeffH1Cotangent.map_id,
-    LinearMap.id_apply, LinearEquiv.ofBijective_apply]
+  simp [coeffH1CotangentEquivHom, coeffH1Cotangent.equivOfFormallySmooth_apply (.id _)]
 
 /-- In terms of a presentation `P`, the isomorphism `coeffH1CotangentEquivHom` is the pairing
 `Algebra.Extension.coeffH1Cotangent.toHom`. -/
@@ -214,8 +210,7 @@ theorem coeffH1CotangentEquivHom_equivH1DualCotangentComplex {P : Extension.{w} 
       coeffH1Cotangent.toHom T N P x φ := by
   obtain ⟨y, rfl⟩ :=
     (coeffH1Cotangent.map_bijective_of_formallySmooth T N P.defaultHom).surjective x
-  rw [coeffH1CotangentEquivHom_map, coeffH1Cotangent.toHom_map, LinearMap.comp_apply,
-    P.equivH1DualCotangentComplex_apply P.defaultHom, coeffH1CotangentEquivHom_self_apply]
+  simp [P.equivH1DualCotangentComplex_apply P.defaultHom, coeffH1CotangentEquivHom_self_apply]
 
 /-- The linear map attached to an element of `H⁻¹(N ⊗ L)` does not depend on the ring `T` acting on
 `N`. -/
@@ -238,9 +233,7 @@ theorem coeffH1CotangentEquivHom_mapCoeff {N' : Type*} [AddCommGroup N'] [Module
       g.restrictScalars S ∘ₗ P.coeffH1CotangentEquivHom T N x := by
   refine LinearMap.ext fun φ ↦ ?_
   obtain ⟨φ, rfl⟩ := P.equivH1DualCotangentComplex.surjective φ
-  rw [LinearMap.comp_apply, coeffH1CotangentEquivHom_equivH1DualCotangentComplex,
-    coeffH1CotangentEquivHom_equivH1DualCotangentComplex, coeffH1Cotangent.toHom_mapCoeff,
-    LinearMap.comp_apply]
+  simp
 
 /-- The inverse of `coeffH1CotangentEquivHom` is natural in the coefficients. -/
 theorem coeffH1CotangentEquivHom_symm_comp {N' : Type*} [AddCommGroup N'] [Module S N']
@@ -306,7 +299,7 @@ private theorem toHom_map_selfHom (x : (Generators.self R S).toExtension.coeffH1
   have hh : (h.liftBaseChange T).restrictScalars S ∘ₗ TensorProduct.mk S T _ 1 = h :=
     LinearMap.ext (LinearMap.liftBaseChange_one_tmul T h)
   conv_lhs => rw [← hh]
-  rw [coeffH1CotangentEquivHom_symm_comp, coeffH1Cotangent.map_mapCoeff,
+  simp only [coeffH1CotangentEquivHom_symm_comp, coeffH1Cotangent.map_mapCoeff,
     coeffH1Cotangent.toHom_mapCoeff, LinearMap.restrictScalars_self,
     Algebra.H1DualCotangentComplex.toBaseChange]
 
@@ -365,7 +358,7 @@ theorem toBaseChange_self (x : Algebra.H1DualCotangentComplex R S) :
     ((P.coeffH1CotangentEquivHom S _).symm h)
   have hh : h.liftBaseChange S = LinearMap.id :=
     (LinearMap.liftBaseChangeEquiv S).apply_symm_apply .id
-  rw [coeffH1Cotangent.map_id, LinearMap.id_apply, LinearEquiv.apply_symm_apply, hh,
+  simp only [coeffH1Cotangent.map_id, LinearMap.id_apply, LinearEquiv.apply_symm_apply, hh,
     LinearMap.id_comp] at hP
   exact (LinearMap.congr_fun hP x).symm.trans (LinearMap.liftBaseChangeEquiv_symm_apply S .id x)
 
