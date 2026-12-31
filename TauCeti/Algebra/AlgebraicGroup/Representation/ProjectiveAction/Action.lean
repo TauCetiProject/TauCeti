@@ -7,9 +7,10 @@ module
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
-public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveAction.Naturality
+public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveAction.BasePoints
 public import TauCeti.Algebra.Coalgebra.Convolution
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mod
 
 /-!
@@ -40,14 +41,17 @@ group point `g` and a point `x` of `ℙ`, `g • x` is universal translation of 
 (`TauCeti.hopfSpec_obj_eq_asOver`). Translation by a point factoring through an algebra-valued
 point is the projective point action of that algebra-valued point
 (`TauCeti.Comodule.lift_comp_specMap_projectiveTranslationMap` and
-`TauCeti.Comodule.projectiveModObj_smul_left_eq_projectivePointsAction`).
+`TauCeti.Comodule.projectiveModObj_smul_left_eq_projectivePointsAction`). In particular,
+translation by a rational point `Spec φ`, for a character `φ : H →ₐ[R] R`, is the projective
+linear automorphism of the linear action of `φ` on `M`
+(`TauCeti.Comodule.translation_hom_left_eq_symmetricAlgebraAut`).
 
 Over a field, an algebraic action of this kind restricts to a closed subscheme `Y` that is
 invariant on dense sets of rational points of the group and of `Y`, provided the product of the
-group with `Y` is reduced (`CategoryTheory.Over.Hom.modObjOfInvariantPoints`). Applied to a
-reduced projective stabilizer in `GLₙ`, acting through the restriction of the standard comodule,
-this is meant to give the action of the stabilizer on an invariant curve; that restriction is not
-carried out here.
+group with `Y` is reduced (`CategoryTheory.Over.Hom.modObjOfInvariantPoints`). Applied to the
+reduced stabilizer in `GLₙ` of a projective model of a curve, acting through the restriction of the
+standard comodule, this gives the action of the stabilizer on the curve
+(`TauCeti.AlgebraicGeometry.twoChartModel.exists_forall_existsUnique_modObj_isModHom_reduction`).
 
 The action on `ℙ` itself needs no flatness, finiteness, smoothness or reducedness hypothesis.
 
@@ -363,6 +367,33 @@ theorem projectiveModObj_smul_left_eq_projectivePointsAction {Z : Over (Spec (.o
   -- The two sides differ only in the structure morphism of `Spec H` over which the pullback is
   -- formed: `((Spec H).asOver _).hom` on the left, the spectrum of the algebra map on the right.
   -- These agree by unfolding `asOver`.
+  rfl
+
+/-- **Translation by a rational point is a projective linear automorphism.** If a rational point
+`g` of `Spec H` is `Spec φ` for a character `φ : H →ₐ[R] R`, then translation of projective space
+by `g` is the automorphism `TauCeti.AlgebraicGeometry.Proj.symmetricAlgebraAut` attached to the
+linear action of `φ` on the coordinate module, that is, projective pullback by its inverse. -/
+theorem translation_hom_left_eq_symmetricAlgebraAut (φ : H →ₐ[R] R)
+    (g : 𝟙_ (Over (Spec (.of R))) ⟶ (Spec (.of H)).asOver (Spec (.of R)))
+    (hg : g.left = Spec.map (CommRingCat.ofHom (φ : H →+* R))) :
+    letI := projectiveModObj R H M
+    (TauCeti.translation (Over.mk (Proj.toSpecCoeff (homogeneousSubmodule R M))) g).hom.left =
+      (Proj.symmetricAlgebraAut R
+        ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
+          (Representation.asGroupHom
+            (basePointsRepresentation (R := R) (H := H) M) (toConv φ)))).asIso.hom := by
+  let := projectiveModObj R H M
+  have h := TauCeti.comp_translation_hom
+    (𝟙 (Over.mk (Proj.toSpecCoeff (homogeneousSubmodule R M)))) g
+  rw [Category.id_comp] at h
+  rw [h, projectiveModObj_smul_left]
+  refine Eq.trans ?_ ((lift_basePoint_projectiveTranslationMap R H M (toConv φ) (𝟙 _)).trans
+    (Category.id_comp _))
+  congr 1
+  simp only [Over.mk_left, Over.mk_hom, Over.id_left, Over.comp_left, Over.tensorUnit_left,
+    Over.toUnit_left, hg, Category.id_comp]
+  -- As above, the two pullbacks are formed over the structure morphism of `asOver` and over the
+  -- spectrum of the algebra map, which agree by unfolding `asOver`.
   rfl
 
 end Action
