@@ -21,9 +21,6 @@ equivalent to equality of the two cup norms. For any solution, a positive rescal
 two cup norms, preserving their product; when `X` and the unit have scalar endomorphisms, this
 rescaling is standard.
 
-For any object `X`, with no condition on the endomorphisms of `X` or of the unit, taking mates of
-endomorphisms of `X` with respect to a standard solution commutes with the dagger.
-
 In a dagger monoidal C*-category, let `P` and `Q` be exact pairings of an object `X` with scalar
 endomorphisms, with right duals `Y` and `Y'`. The comparison `T = rightDualIso P Q` then has
 `T ≫ dagger T` and `dagger T ≫ T` equal to `‖T‖ ^ 2` times the identity. Transport along `T`
@@ -38,6 +35,8 @@ endomorphisms of `X` or of the unit:
 
 * closing endomorphisms with standard solutions is a trace: for `f : X ⟶ Z` and `g : Z ⟶ X`, the
   closures of `f ≫ g` and `g ≫ f` with standard solutions for `X` and `Z` agree;
+* consequently, taking mates of arrows `X ⟶ Z` with respect to standard solutions for `X` and `Z`
+  commutes with the dagger;
 * standard solutions are unique up to unitary transport: the comparison between two standard
   solutions is unitary, and a solution is standard exactly when its comparison with a standard
   one is unitary.
@@ -54,8 +53,6 @@ positive element `T ≫ dagger T` squares to the identity.
 
 * `CategoryTheory.ExactPairing.exists_isStandard_of_surjective`: over a unit with scalar
   endomorphisms, a dualizable object with scalar endomorphisms has a standard solution;
-* `CategoryTheory.ExactPairing.IsStandard.dagger_rightMate`: mates of endomorphisms with respect to
-  a standard pairing commute with the dagger;
 * `CategoryTheory.ExactPairing.rightDualIso_hom_comp_dagger`,
   `CategoryTheory.ExactPairing.dagger_comp_rightDualIso_hom`: the comparison is a scalar multiple
   of a unitary;
@@ -68,6 +65,8 @@ positive element `T ≫ dagger T` squares to the identity.
   squared cup norm equal to the norm product of any solution;
 * `CategoryTheory.ExactPairing.IsStandard.coevaluation_comp_whiskerRight_comp_dagger_comm`: the
   closure of endomorphisms with standard solutions is a trace;
+* `CategoryTheory.ExactPairing.IsStandard.dagger_rightMate`: mates with respect to standard pairings
+  commute with the dagger;
 * `CategoryTheory.ExactPairing.IsStandard.isUnitary_rightDualIso_hom`: uniqueness of standard
   solutions up to unitary transport;
 * `CategoryTheory.ExactPairing.IsStandard.isStandard_iff_isUnitary_rightDualIso_hom`: the
@@ -199,21 +198,6 @@ theorem IsStandard.dagger_rightMate_of_normal {P : ExactPairing X Y} (hP : P.IsS
   refine (hP.dagger_rightMate_eq_iff hP (fun c d hc hd ↦ ?_) f).2 (by rw [hf])
   exact sub_eq_zero.1 (CStarCategory.self_comp_dagger_eq_zero.1 (by simp [hc, hd]))
 
-omit [MonoidalLinear ℂ C] in
-/-- In a C*-tensor category, taking mates of endomorphisms with respect to a standard pairing
-commutes with the dagger. No condition on the endomorphisms of the unit is needed. -/
-theorem IsStandard.dagger_rightMate {P : ExactPairing X Y} (hP : P.IsStandard) (f : X ⟶ X) :
-    dagger (rightMate P P f) = rightMate P P (dagger f) := by
-  -- The self-adjoint `f + f†` and the skew-adjoint `f - f†` are normal, with sum `2 f`.
-  have h₁ := hP.dagger_rightMate_of_normal (f := f + dagger f) (by simp [add_comm])
-  have h₂ := hP.dagger_rightMate_of_normal (f := f - dagger f) (by
-    simp only [dagger_sub, dagger_dagger, Preadditive.sub_comp, Preadditive.comp_sub]
-    abel)
-  simp only [dagger_add, dagger_sub, dagger_dagger, rightMate_add, rightMate_sub] at h₁ h₂
-  have h₃ : (2 : ℂ) • dagger (rightMate P P f) = (2 : ℂ) • rightMate P P (dagger f) := by
-    simpa only [two_smul, add_add_sub_cancel] using congrArg₂ (· + ·) h₁ h₂
-  exact smul_right_injective _ (two_ne_zero' ℂ) h₃
-
 end Mate
 
 section Uniqueness
@@ -327,6 +311,18 @@ theorem IsStandard.coevaluation_comp_whiskerRight_comp_dagger_comm {Z W : C}
   generalize dagger (f - t) = k
   simp only [Preadditive.sub_comp, Preadditive.comp_sub, hsub, ht₁ k, ht₂ k]
   abel
+
+omit [MonoidalLinear ℂ C] in
+/-- In a C*-tensor category, taking mates with respect to standard pairings commutes with the
+dagger: for standard pairings `P` of `X` with `Y` and `Q` of `Z` with `W`, the dagger of the mate
+`W ⟶ Y` of `f : X ⟶ Z` is the mate `Y ⟶ W` of `dagger f`. No condition on the endomorphisms of the
+unit or of the objects is needed. -/
+theorem IsStandard.dagger_rightMate {Z W : C} {P : ExactPairing X Y} {Q : ExactPairing Z W}
+    (hP : P.IsStandard) (hQ : Q.IsStandard) (f : X ⟶ Z) :
+    dagger (rightMate P Q f) = rightMate Q P (dagger f) :=
+  (hP.dagger_rightMate_eq_iff hQ (fun c d hc hd ↦ sub_eq_zero.1
+    (CStarCategory.self_comp_dagger_eq_zero.1 (by simp [hc, hd]))) f).2
+    (hP.coevaluation_comp_whiskerRight_comp_dagger_comm hQ f (dagger f))
 
 omit [MonoidalLinear ℂ C] in
 /-- **Uniqueness of standard solutions up to unitary transport.** The comparison between the right
