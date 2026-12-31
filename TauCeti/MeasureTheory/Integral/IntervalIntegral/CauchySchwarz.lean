@@ -21,10 +21,6 @@ estimate that turns an `L²` bound on a derivative into a uniform Hölder modulu
 `|f(t₂) - f(t₁)| ≤ √(t₂ - t₁) ‖f'‖_{L²}`, as in the Sobolev embedding `W^{1,2} ⊆ C^{1/2}` in one
 dimension.
 
-Young's inequality `∫ₐᵇ f g ≤ δ / 2 ∫ₐᵇ f² + 1 / (2δ) ∫ₐᵇ g²` for `δ > 0` and square integrable
-`f`, `g` (`TauCeti.integral_mul_le_integral_sq_add_integral_sq`) is the form used in energy
-estimates.
-
 It is the set-integral Cauchy–Schwarz inequality
 `TauCeti.sq_setIntegral_le_measureReal_mul_setIntegral_sq` on `(a, b]`, restated for interval
 integrals and with square roots taken.
@@ -32,6 +28,10 @@ integrals and with square roots taken.
 Its consequence `TauCeti.integral_norm_sq_le_of_forall_norm_le_mul` passes from a pointwise bound
 `‖w t‖ ≤ B ∫₀ᵈ ‖f‖` on `[0, d]` to the `L²` bound `∫₀ᵈ ‖w‖² ≤ d² B² ∫₀ᵈ ‖f‖²`, as used for the
 `L²` estimates of linear differential equations.
+
+Young's inequality `∫ₐᵇ f g ≤ δ / 2 ∫ₐᵇ f² + 1 / (2δ) ∫ₐᵇ g²` for `δ > 0` and square integrable
+`f`, `g` (`TauCeti.integral_mul_le_integral_sq_add_integral_sq`) is the form used in energy
+estimates.
 
 More generally, Hölder's inequality on an interval bounds `∫ₐᵇ ‖u‖` by
 `(b - a) ^ (1 - 1 / α) (∫ₐᵇ ‖u‖ ^ α) ^ (1 / α)` for `1 ≤ α` and `‖u‖ ^ α` integrable

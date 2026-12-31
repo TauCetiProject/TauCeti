@@ -12,7 +12,9 @@ import TauCeti.NumericalAnalysis.Parabolic.AdjointTimeStep
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedDeriv.Integral
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 import Mathlib.Analysis.InnerProductSpace.Calculus
 
 /-!
@@ -219,14 +221,6 @@ theorem IsDGStep.sq_inner_sub_le (hc : IsDGStep A k g x c)
   simpa only [zero_add, pow_one, one_mul] using
     hc.sq_inner_sub_le_of_reference (isDGReferenceErrorBound_zero m) hmode hz hu heq
 
-/-- The iterated derivatives of a coordinate `⟪ψ, u⟫` of a `C^n` curve `u` are the coordinates
-of its iterated derivatives, up to order `n`. -/
-private theorem iteratedDeriv_inner_left {n : ℕ} {u : ℝ → S} (hu : ContDiff ℝ n u) (ψ : S)
-    {j : ℕ} (hj : j ≤ n) (t : ℝ) :
-    iteratedDeriv j (fun s ↦ ⟪ψ, u s⟫_ℝ) t = ⟪ψ, iteratedDeriv j u t⟫_ℝ := by
-  simpa only [Function.comp_def, innerSL_apply_apply] using
-    (innerSL ℝ ψ).iteratedDeriv_comp_left hu.contDiffAt (i := j) (by exact_mod_cast hj)
-
 /-- In a left eigenmode `ψ` of `A` with eigenvalue `λ`, the coordinate `⟪ψ, u⟫` of a curve `u`
 differentiable at `t` with `u' + A u = f` at `t` satisfies `w' + λ w = ⟪ψ, f⟫` at `t`. -/
 private theorem deriv_inner_add_mul_eq {u f : ℝ → S} {t : ℝ} (hu : DifferentiableAt ℝ u t)
@@ -234,16 +228,6 @@ private theorem deriv_inner_add_mul_eq {u f : ℝ → S} {t : ℝ} (hu : Differe
     deriv (fun s ↦ ⟪ψ, u s⟫_ℝ) t + lam * ⟪ψ, u t⟫_ℝ = ⟪ψ, f t⟫_ℝ := by
   rw [((hasDerivAt_const t ψ).inner ℝ hu.hasDerivAt).deriv, inner_zero_left, add_zero, ← hmode,
     ← inner_add_right, h]
-
-/-- The vectors of the orthonormal eigenbasis of a symmetric operator are left eigenmodes:
-`⟪bᵢ, A y⟫ = λᵢ ⟪bᵢ, y⟫`. -/
-private theorem inner_eigenvectorBasis_apply [FiniteDimensional ℝ S]
-    (hA : (A : S →ₗ[ℝ] S).IsSymmetric) (i : Fin (Module.finrank ℝ S)) (y : S) :
-    ⟪hA.eigenvectorBasis rfl i, A y⟫_ℝ =
-      hA.eigenvalues rfl i * ⟪hA.eigenvectorBasis rfl i, y⟫_ℝ := by
-  simpa only [OrthonormalBasis.repr_apply_apply, ContinuousLinearMap.coe_coe,
-    RCLike.ofReal_real_eq_id, id] using
-    hA.eigenvectorBasis_apply_self_apply rfl y i
 
 /-- The eigenvalues of a symmetric positive semidefinite operator are nonnegative. -/
 private theorem eigenvalues_nonneg [FiniteDimensional ℝ S] (hA : (A : S →ₗ[ℝ] S).IsSymmetric)
@@ -356,7 +340,8 @@ private theorem exists_dgNodal_sq_inner_error_le_of_reference (m r : ℕ) {B : �
             C * k ^ (2 * (m + 1) + r) * lam ^ (r + 1) * (∫ t in (n * k)..(n * k + k),
               (iteratedDeriv (m + 1) w t) ^ 2) := add_le_add ih le_rfl
         _ = _ := by rw [add_assoc, ← mul_add, hI]
-  simpa only [iteratedDeriv_inner_left hu ψ le_rfl, w, inner_sub_right] using hbound N
+  simpa only [iteratedDeriv_inner_const_left hu.contDiffAt ψ le_rfl, w, inner_sub_right] using
+    hbound N
 
 /-- For DG degree bound `m + 1`, positive step length and a nonnegative left
 eigenvalue, the squared nodal error in that eigenmode is bounded by the squared
@@ -395,7 +380,7 @@ private theorem exists_dg_error_sq_le_of_reference (m r : ℕ) {B : ℝ}
         C * k ^ (2 * (m + 1) + r) * lam i ^ (r + 1) * ∫ t in (0 : ℝ)..(N * k),
           ⟪b i, iteratedDeriv (m + 1) u t⟫_ℝ ^ 2 := by
     simpa using hnodal S A (b i) (lam i) (eigenvalues_nonneg hA hpos i)
-      (inner_eigenvectorBasis_apply hA i) k hk f u hu heq (u 0) c hc N
+      (hA.inner_eigenvectorBasis_apply rfl i) k hk f u hu heq (u 0) c hc N
   have hp (i : Fin (Module.finrank ℝ S)) : (A ^ (r + 1) : S →L[ℝ] S) (b i) =
       (lam i ^ (r + 1)) • b i := by
     rw [← ContinuousLinearMap.coe_coe, ContinuousLinearMap.toLinearMap_pow]
@@ -571,11 +556,11 @@ theorem exists_norm_dgPoly_sub_sq_le (q : ℕ) :
       ⟪b i, dgPoly c τ - u (a + k * τ)⟫_ℝ ^ 2 ≤ C * (⟪b i, x - u a⟫_ℝ ^ 2 +
         k ^ (2 * m + 1) * ∫ t in a..(a + k), ⟪b i, iteratedDeriv (m + 1) u t⟫_ℝ ^ 2) := by
     have h := hmodeBound S A (b i) _ (eigenvalues_nonneg hA hpos i)
-      (inner_eigenvectorBasis_apply hA i) a k hk f _ (ContDiff.inner ℝ contDiff_const hu)
+      (hA.inner_eigenvectorBasis_apply rfl i) a k hk f _ (ContDiff.inner ℝ contDiff_const hu)
       (fun t ht ↦ deriv_inner_add_mul_eq
         ((hu.differentiable (by exact_mod_cast Nat.succ_ne_zero m)) t)
-        (inner_eigenvectorBasis_apply hA i) (heq t ht)) x c hc τ hτ
-    simpa only [iteratedDeriv_inner_left hu _ le_rfl, inner_sub_right] using h
+        (hA.inner_eigenvectorBasis_apply rfl i) (heq t ht)) x c hc τ hτ
+    simpa only [iteratedDeriv_inner_const_left hu.contDiffAt _ le_rfl, inner_sub_right] using h
   have hsum (y : S) : ‖y‖ ^ 2 = ∑ i, ⟪b i, y⟫_ℝ ^ 2 := (b.sum_sq_inner_right y).symm
   rw [hsum]
   calc

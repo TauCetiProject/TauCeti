@@ -11,6 +11,7 @@ import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Polynomial.InverseInequality
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
@@ -67,9 +68,9 @@ public section
 
 noncomputable section
 
-namespace TauCeti
-
 open Polynomial MeasureTheory Set
+
+namespace TauCeti
 
 /-- One discontinuous-Galerkin step of degree less than `q` for `u' + z u = 0` on the unit
 interval, from the value `1`: `U` has degree less than `q` and
@@ -335,20 +336,13 @@ theorem integral_sq_eval_le_of_forall_dgHeatForm_eq_load {m : ℕ} {z x : ℝ} (
             1 / 2 * ∫ t in (0 : ℝ)..1, V.eval t ^ 2) := by
         nlinarith only [hself, sq_nonneg (V.eval 1), sq_nonneg (V.eval 0), hdV, hxV, hzpos]
       nlinarith only [le_of_mul_le_mul_left hmass hzpos]
-  -- Adding back the constant: `W² ≤ 2 V² + 2 x²` pointwise.
-  calc
-    ∫ t in (0 : ℝ)..1, W.eval t ^ 2 ≤ ∫ t in (0 : ℝ)..1, 2 * V.eval t ^ 2 + 2 * x ^ 2 :=
-      intervalIntegral.integral_mono_on zero_le_one
-        (Continuous.intervalIntegrable (by fun_prop) _ _)
-        (Continuous.intervalIntegrable (by fun_prop) _ _) fun t _ ↦ by
-          have hWt : W.eval t = V.eval t + x := by simp [V]
-          rw [hWt]
-          nlinarith only [sq_nonneg (V.eval t - x)]
-    _ = 2 * (∫ t in (0 : ℝ)..1, V.eval t ^ 2) + 2 * x ^ 2 := by
-      rw [intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
-        intervalIntegrable_const, intervalIntegral.integral_const_mul]
-      simp
-    _ ≤ _ := by linarith only [hVbound]
+  -- Adding back the constant: `|V - W| = |x|`, so `∫₀¹ W² ≤ 2 ∫₀¹ V² + 2 x²`.
+  have h := MeasureTheory.integral_sq_le_two_mul_integral_sq_add (u := V.eval) (g := W.eval)
+    (W := |x|) ((V.continuous.pow 2).intervalIntegrable (μ := volume) 0 1).1
+    (.of_forall fun t ↦ by simp [V])
+  simp only [measureReal_restrict_apply_univ, Real.volume_real_Ioc_of_le zero_le_one, sub_zero,
+    mul_one, sq_abs, ← intervalIntegral.integral_of_le zero_le_one] at h
+  linarith only [h, hVbound]
 
 /-- **Pointwise stability of the dG step with a load.** There is a constant `C`, depending only
 on `m`, such that for `z ≥ 0`, an `L²(0,1)` function `d` and `W` of degree at most `m` with
