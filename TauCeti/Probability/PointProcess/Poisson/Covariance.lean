@@ -39,9 +39,9 @@ and pairs from distinct clusters in a Poisson cluster process.
 
 * `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_lintegral_pair` integrates a nonnegative
   measurable function over ordered pairs, including the diagonal, for σ-finite intensity.
-* `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_prod_self_of_sigmaFinite` gives the
+* `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_bind_prod_bind_of_sigmaFinite` gives the
   superposition formula for σ-finite `Θ` and an s-finite kernel.
-* `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_prod_self` gives the formula for
+* `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_bind_prod_bind` gives the formula for
   σ-finite `ν` and a `Θ`-almost everywhere measurable family.
 
 * `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_lintegral_mul_lintegral`: for almost
@@ -122,7 +122,7 @@ theorem IsPoissonRandomMeasure.lintegral_lintegral_pair [SigmaFinite Θ]
 
 /-- For σ-finite intensity `Θ` and an s-finite cluster kernel `η`, the second moment measure
 of the superposition is `∫ η p ⊗ η p Θ(dp) + ν ⊗ ν`. The mixture `ν` need not be σ-finite. -/
-theorem IsPoissonRandomMeasure.lintegral_prod_self_of_sigmaFinite
+theorem IsPoissonRandomMeasure.lintegral_bind_prod_bind_of_sigmaFinite
     [SigmaFinite Θ] [IsSFiniteKernel η]
     (hM : IsPoissonRandomMeasure P M Θ) (hν : Θ.bind η = ν) {C : Set (S × S)}
     (hC : MeasurableSet C) :
@@ -141,7 +141,7 @@ theorem IsPoissonRandomMeasure.lintegral_prod_self_of_sigmaFinite
 /-- **The second moment measure of a superposition of clusters**, for a Poisson random measure `M`
 of intensity `Θ`. If a `Θ`-a.e. measurable family of clusters `η p` has σ-finite mixture `ν`,
 the second moment measure of the superposition is `∫ η p ⊗ η p Θ(dp) + ν ⊗ ν`. -/
-theorem IsPoissonRandomMeasure.lintegral_prod_self [SigmaFinite ν]
+theorem IsPoissonRandomMeasure.lintegral_bind_prod_bind [SigmaFinite ν]
     (hM : IsPoissonRandomMeasure P M Θ)
     {η : E → Measure S} (hη : AEMeasurable η Θ) (hν : Θ.bind η = ν)
     {C : Set (S × S)} (hC : MeasurableSet C) :
@@ -154,7 +154,7 @@ theorem IsPoissonRandomMeasure.lintegral_prod_self [SigmaFinite ν]
   have hζν : Θ.bind ζ = ν := (Measure.bind_congr_right hζ).trans hν
   -- `Θ` is σ-finite on the set of points with a nonzero cluster
   have := ζ.aemeasurable.sigmaFinite_restrict_ne_zero_of_bind hζν
-  have h := (hM.restrict ζ.measurableSet_ne_zero).lintegral_prod_self_of_sigmaFinite
+  have h := (hM.restrict ζ.measurableSet_ne_zero).lintegral_bind_prod_bind_of_sigmaFinite
     ((ζ.aemeasurable.bind_restrict_ne_zero).trans hζν) hC
   simp_rw [fun μ ↦ (ζ.aemeasurable (μ := μ)).bind_restrict_ne_zero] at h
   rw [setLIntegral_eq_of_support_subset fun p hp ↦ fun h ↦ hp (by simp [h])] at h

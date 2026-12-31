@@ -43,7 +43,7 @@ second moment formula contain the image of `ν` on the diagonal. It is σ-finite
 
 Almost surely, both the process and its clusters are finite on every spanning set of `ν`.
 Hence the second factorial powers are almost everywhere measurable
-(`MeasureTheory.Measure.aemeasurable_factorialMeasure_two`), so we can evaluate the second
+(`AEMeasurable.factorialMeasure_two`), so we can evaluate the second
 factorial moment measures on measurable sets by integrating these powers.
 
 The Mecke equation needs a σ-finite intensity. For `ε > 0` the pairs `(c, ξ)` with
@@ -100,7 +100,7 @@ theorem factorialMomentMeasure_two_of_isPoissonClusterProcess [SFinite Λ] [IsSF
     have : SigmaFinite ((Λ.bind K).bind fun ξ ↦ (ξ : Measure S)) := by
       rw [hi]
       infer_instance
-    have ha := Measure.aemeasurable_factorialMeasure_two_of_sigmaFinite_bind
+    have ha := AEMeasurable.factorialMeasure_two_of_sigmaFinite_bind
       (Q := Λ.bind K) PointMeasure.measurable_toMeasure.aemeasurable
       (.of_forall fun ξ ↦ ξ.isIntegerValued)
     simp only [Measure.factorialMomentMeasure_def]
@@ -124,15 +124,15 @@ theorem factorialMomentMeasure_two_of_isPoissonClusterProcess [SFinite Λ] [IsSF
   have hiN : ∀ᵐ ω ∂P, (N ω : Measure S).IsIntegerValued := .of_forall fun ω ↦ (N ω).isIntegerValued
   have hp := Measure.factorialMomentMeasure_two_add_intensity hZ.aemeasurable hi
     (Measure.ae_sigmaFinite_of_bind hZ.aemeasurable)
-    (Measure.aemeasurable_factorialMeasure_two_of_sigmaFinite_bind hZ.aemeasurable hi) hC
+    (hZ.aemeasurable.factorialMeasure_two_of_sigmaFinite_bind hi) hC
   rw [Measure.intensity_def, hΘν] at hp
   rw [add_apply, add_apply, add_apply, Measure.map_apply (by fun_prop) hC,
     Measure.factorialMomentMeasure_two_add_intensity hm hiN (Measure.ae_sigmaFinite_of_bind hm)
-      (Measure.aemeasurable_factorialMeasure_two_of_sigmaFinite_bind hm hiN) hC,
+      (hm.factorialMeasure_two_of_sigmaFinite_bind hiN) hC,
     add_right_comm, hp,
     ← (measurePreserving_finTwoArrow ν).symm.measure_preimage_equiv]
   simp_rw [hN]
-  exact hM.lintegral_prod_self hZ.aemeasurable hΘν
+  exact hM.lintegral_bind_prod_bind hZ.aemeasurable hΘν
     (MeasurableEquiv.finTwoArrow.symm.measurable hC)
 
 end TauCeti.Probability

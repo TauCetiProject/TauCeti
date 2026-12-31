@@ -12,7 +12,6 @@ public import TauCeti.MeasureTheory.Measure.PointMeasure.Basic
 public import TauCeti.Probability.RandomMeasure.Intensity
 import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.Data.Nat.Factorial.Basic
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.AEMeasurable
@@ -69,9 +68,9 @@ finite families of pairwise disjoint relatively compact measurable windows.
 * `MeasureTheory.Measure.factorialMomentMeasure_one`: for almost everywhere measurable, almost
   everywhere s-finite `N`, the first factorial moment measure is the intensity pushed forward to
   one-entry tuples.
-* `MeasureTheory.Measure.aemeasurable_factorialMeasure_two` gives almost everywhere measurability
+* `AEMeasurable.factorialMeasure_two` gives almost everywhere measurability
   of the second factorial power under the cover assumptions above.
-  `MeasureTheory.Measure.aemeasurable_factorialMeasure_two_of_sigmaFinite_bind` obtains this
+  `AEMeasurable.factorialMeasure_two_of_sigmaFinite_bind` obtains this
   cover from a σ-finite mixture.
 * `MeasureTheory.Measure.factorialMomentMeasure_two_add_intensity` recovers the second moment
   measure by adding the diagonal image of the intensity to the second factorial moment measure.
@@ -393,7 +392,7 @@ variable {α : Type*} [MeasurableSpace α] {Q : Measure α} {Z : α → Measure 
 /-- An almost everywhere measurable random measure with integer values almost surely and
 almost surely finite mass on each set of a countable measurable cover has an almost everywhere
 measurable second factorial power. -/
-theorem aemeasurable_factorialMeasure_two (hZ : AEMeasurable Z Q)
+theorem _root_.AEMeasurable.factorialMeasure_two (hZ : AEMeasurable Z Q)
     (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued) (hm : ∀ n, MeasurableSet (W n))
     (hu : ⋃ n, W n = univ) (hw : ∀ᵐ a ∂Q, ∀ n, Z a (W n) < ∞) :
     AEMeasurable (fun a ↦ (Z a).factorialMeasure 2) Q := by
@@ -408,10 +407,10 @@ theorem aemeasurable_factorialMeasure_two (hZ : AEMeasurable Z Q)
 
 /-- The second factorial power of an almost surely integer-valued random measure with
 σ-finite mixture is almost everywhere measurable. -/
-theorem aemeasurable_factorialMeasure_two_of_sigmaFinite_bind [SigmaFinite (Q.bind Z)]
+theorem _root_.AEMeasurable.factorialMeasure_two_of_sigmaFinite_bind [SigmaFinite (Q.bind Z)]
     (hZ : AEMeasurable Z Q) (hi : ∀ᵐ a ∂Q, (Z a).IsIntegerValued) :
     AEMeasurable (fun a ↦ (Z a).factorialMeasure 2) Q :=
-  aemeasurable_factorialMeasure_two hZ hi (measurableSet_spanningSets (Q.bind Z))
+  hZ.factorialMeasure_two hi (measurableSet_spanningSets (Q.bind Z))
     (iUnion_spanningSets _) (ae_forall_measure_lt_top_of_bind hZ (measure_spanningSets_lt_top _))
 
 /-- For an almost everywhere measurable random measure that is almost surely σ-finite
@@ -434,6 +433,13 @@ theorem factorialMomentMeasure_two_add_intensity (hZ : AEMeasurable Z Q)
   refine lintegral_congr_ae ?_
   filter_upwards [hσ, hi] with a ha hai
   exact hai.factorialMeasure_two_add_preimage hC
+
+private theorem le_factorialMeasure_two_of_two_le {μ : Measure S} [SFinite μ] {A : Set S}
+    (h : 2 ≤ μ A) (hf : μ A ≠ ∞) :
+    μ A ≤ μ.factorialMeasure 2 (univ.pi fun _ ↦ A) := by
+  apply ENNReal.le_of_add_le_add_right hf
+  rw [← two_mul]
+  exact (mul_le_mul_left h _).trans (by rw [← sq]; exact μ.sq_le_factorialMeasure_two_add A)
 
 variable [IsFiniteMeasure Q] {A : Set S}
 
@@ -466,11 +472,7 @@ theorem _root_.AEMeasurable.intensity_ne_top_of_factorialMomentMeasure_ne_top
     (Set.pi_mono fun _ _ ↦ show B n ⊆ A from inter_subset_left)))
   have hf := ((measure_mono (show B n ⊆ spanningSets (Z a) n from inter_subset_right)).trans_lt
     (measure_spanningSets_lt_top (Z a) n)).ne
-  apply ENNReal.le_of_add_le_add_right hf
-  rw [← two_mul]
-  exact (mul_le_mul_left h _).trans (by
-    rw [← sq]
-    exact (Z a).sq_le_factorialMeasure_two_add (B n))
+  exact le_factorialMeasure_two_of_two_le h hf
 
 /-- Finite second factorial moment on a window gives square integrability of its real mass. -/
 theorem _root_.AEMeasurable.memLp_two_toReal_of_factorialMomentMeasure_ne_top
@@ -502,10 +504,7 @@ theorem _root_.AEMeasurable.memLp_two_toReal_of_factorialMomentMeasure_ne_top
   have hs := (Z a).sq_le_factorialMeasure_two_add A
   refine le_add_left (hs.trans ?_)
   rw [two_mul]
-  refine add_le_add le_rfl (ENNReal.le_of_add_le_add_right hf ?_)
-  rw [← two_mul]
-  rw [sq] at hs
-  exact (mul_le_mul_left h _).trans hs
+  exact add_le_add le_rfl (le_factorialMeasure_two_of_two_le h hf)
 
 /-- The second moment of the real count equals the second factorial moment plus the intensity. -/
 theorem _root_.AEMeasurable.integral_toReal_sq_eq_factorialMomentMeasure_add_intensity

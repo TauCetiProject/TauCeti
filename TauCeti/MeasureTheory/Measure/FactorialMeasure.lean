@@ -45,8 +45,8 @@ need not carry this combinatorial meaning: for an infinite point measure such as
   `μ ⊗ μ` minus the diagonal image of `μ`.
 * `MeasureTheory.Measure.factorialMeasure_restrict`: for s-finite `μ` and measurable `W`, the
   factorial powers of `μ` restricted to `W` are the factorial powers of `μ` restricted to `Wⁿ`.
-* `MeasureTheory.Measure.sq_le_factorialMeasure_two_add`: for σ-finite measures the squared
-  window mass is at most the second factorial power on the box plus the window mass.
+* `MeasureTheory.Measure.sq_le_factorialMeasure_two_add`: for s-finite measures the squared
+  mass of any window is at most the second factorial power on the box plus the window mass.
 * `MeasureTheory.Measure.IsIntegerValued.factorialMeasure_two_add_map`: for a σ-finite
   integer-valued `μ`, the second factorial power and the image on the diagonal add up to `μ ⊗ μ`.
 * `MeasureTheory.Measure.factorialMeasure_sum_dirac`: the factorial powers of `∑ᵢ δ_{xᵢ}` over a
@@ -204,8 +204,8 @@ theorem sq_le_factorialMeasure_two_add [SFinite μ] (A : Set X) :
   rw [sq, ← prod_prod, ← hpre]
   refine (le_map_apply hp.aemeasurable _).trans (h.trans (add_le_add_right ?_ _))
   have he := le_map_apply (μ := μ.map fun x ↦ ![x, x]) (measurable_pi_apply 0).aemeasurable A
-  rw [map_map (measurable_pi_apply 0) hd, show (fun z : Fin 2 → X ↦ z 0) ∘
-    (fun x ↦ ![x, x]) = id from rfl, map_id] at he
+  rw [map_map (measurable_pi_apply 0) hd] at he
+  simp only [Function.comp_def, Matrix.cons_val_zero, Measure.map_id'] at he
   refine le_trans (measure_mono ?_) he
   exact fun z hz ↦ hz 0 (mem_univ _)
 

@@ -30,6 +30,11 @@ the statistic `N(W)(N(W) - 1)/|W|²` is an unbiased estimator of `λ²`.
 ## Main results
 
 * `AEMeasurable.integral_intensityEstimator`: the mean of the estimator is `Λ(W)/|W|`.
+* `AEMeasurable.memLp_two_intensityEstimator_of_cover` and
+  `AEMeasurable.variance_intensityEstimator_of_cover`: a common countable measurable cover
+  of almost surely finite mass and finite second factorial moment on the window give square
+  integrability and the variance formula.
+* `AEMeasurable.memLp_two_intensityEstimator`: square integrability using a compact cover.
 * `AEMeasurable.variance_intensityEstimator`: its variance is `(Λ(W) + α₂(W × W) - Λ(W)²)/|W|²`.
 * `AEMeasurable.intensityEstimator_mean_variance`: for constant intensity `λ` and second product
   density `λ² g`, the estimator has mean `λ` and variance `λ/|W| + λ²/|W|² ∫∫_{W×W} (g - 1)`.
@@ -129,8 +134,27 @@ end TauCeti
 
 namespace AEMeasurable
 
-/-- A common measurable cover of almost surely finite mass suffices for the variance formula. -/
-private theorem variance_intensityEstimator_of_cover [IsProbabilityMeasure P]
+private theorem count_moments_of_cover [IsFiniteMeasure P]
+    (hN : AEMeasurable N P)
+    {B : ℕ → Set S} (hm : ∀ n, MeasurableSet (B n)) (hu : ⋃ n, B n = univ)
+    (hw : ∀ᵐ ω ∂P, ∀ n, (N ω : Measure S) (B n) < ∞)
+    (hW : MeasurableSet W)
+    (hfin₂ : P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W) ≠ ∞) :
+    (∀ᵐ ω ∂P, SigmaFinite (N ω : Measure S)) ∧
+      AEMeasurable (fun ω ↦ (N ω : Measure S).factorialMeasure 2) P ∧
+      MemLp (fun ω ↦ ((N ω : Measure S) W).toReal) 2 P := by
+  have hN' : AEMeasurable (fun ω ↦ (N ω : Measure S)) P :=
+    PointMeasure.measurable_toMeasure.comp_aemeasurable hN
+  have hi : ∀ᵐ ω ∂P, (N ω : Measure S).IsIntegerValued := .of_forall fun ω ↦ (N ω).isIntegerValued
+  have hσ : ∀ᵐ ω ∂P, SigmaFinite (N ω : Measure S) :=
+    hw.mono fun _ h ↦ ⟨⟨⟨B, fun _ ↦ trivial, h, hu⟩⟩⟩
+  have hp := hN'.factorialMeasure_two hi hm hu hw
+  exact ⟨hσ, hp, hN'.memLp_two_toReal_of_factorialMomentMeasure_ne_top
+    (hσ.mono fun _ _ ↦ inferInstance) hp hW hfin₂⟩
+
+/-- With a common measurable cover of almost surely finite mass and finite second factorial
+moment on the window, the estimator has variance `(Λ(W) + α₂(W × W) - Λ(W)²)/μ(W)²`. -/
+theorem variance_intensityEstimator_of_cover [IsProbabilityMeasure P]
     (hN : AEMeasurable N P)
     {B : ℕ → Set S} (hm : ∀ n, MeasurableSet (B n)) (hu : ⋃ n, B n = univ)
     (hw : ∀ᵐ ω ∂P, ∀ n, (N ω : Measure S) (B n) < ∞)
@@ -143,11 +167,7 @@ private theorem variance_intensityEstimator_of_cover [IsProbabilityMeasure P]
   have hN' : AEMeasurable (fun ω ↦ (N ω : Measure S)) P :=
     PointMeasure.measurable_toMeasure.comp_aemeasurable hN
   have hi : ∀ᵐ ω ∂P, (N ω : Measure S).IsIntegerValued := .of_forall fun ω ↦ (N ω).isIntegerValued
-  have hσ : ∀ᵐ ω ∂P, SigmaFinite (N ω : Measure S) :=
-    hw.mono fun _ h ↦ ⟨⟨⟨B, fun _ ↦ trivial, h, hu⟩⟩⟩
-  have hp := aemeasurable_factorialMeasure_two hN' hi hm hu hw
-  have hmem := hN'.memLp_two_toReal_of_factorialMomentMeasure_ne_top
-    (hσ.mono fun _ _ ↦ inferInstance) hp hW hfin₂
+  obtain ⟨hσ, hp, hmem⟩ := hN.count_moments_of_cover hm hu hw hW hfin₂
   have hsq := hN'.integral_toReal_sq_eq_factorialMomentMeasure_add_intensity hi hσ hp hW hfin₂
   have hfin := hN'.intensity_ne_top_of_factorialMomentMeasure_ne_top hσ hp hW hfin₂
   simp_rw [intensityEstimator_eq_toReal_div, div_eq_mul_inv _ (μ W).toReal]
@@ -155,6 +175,18 @@ private theorem variance_intensityEstimator_of_cover [IsProbabilityMeasure P]
   simp only [Pi.pow_apply, hsq]
   rw [← hN'.toReal_intensity_apply hW hfin]
   ring
+
+/-- A finite second factorial moment on the window and a common measurable
+cover of almost surely finite mass give a square-integrable estimator. -/
+theorem memLp_two_intensityEstimator_of_cover
+    [IsFiniteMeasure P] (hN : AEMeasurable N P)
+    {B : ℕ → Set S} (hm : ∀ n, MeasurableSet (B n)) (hu : ⋃ n, B n = univ)
+    (hw : ∀ᵐ ω ∂P, ∀ n, (N ω : Measure S) (B n) < ∞)
+    (μ : Measure S) (hW : MeasurableSet W)
+    (hfin₂ : P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W) ≠ ∞) :
+    MemLp (fun ω ↦ μ.intensityEstimator W (N ω)) 2 P := by
+  simp_rw [intensityEstimator_eq_toReal_div, div_eq_mul_inv]
+  exact (hN.count_moments_of_cover hm hu hw hW hfin₂).2.2.mul_const _
 
 section CompactCover
 
@@ -164,16 +196,10 @@ variable [R1Space S] [SigmaCompactSpace S] [OpensMeasurableSpace S]
 theorem memLp_two_intensityEstimator [IsFiniteMeasure P] (hN : AEMeasurable N P)
     (μ : Measure S) (hW : MeasurableSet W)
     (hfin₂ : P.factorialMomentMeasure (fun ω ↦ (N ω : Measure S)) 2 (univ.pi fun _ ↦ W) ≠ ∞) :
-    MemLp (fun ω ↦ μ.intensityEstimator W (N ω)) 2 P := by
-  simp_rw [intensityEstimator_eq_toReal_div, div_eq_mul_inv]
-  have hN' : AEMeasurable (fun ω ↦ (N ω : Measure S)) P :=
-    PointMeasure.measurable_toMeasure.comp_aemeasurable hN
-  have hi : ∀ᵐ ω ∂P, (N ω : Measure S).IsIntegerValued := .of_forall fun ω ↦ (N ω).isIntegerValued
-  have hp := aemeasurable_factorialMeasure_two hN' hi (fun _ ↦ isClosed_closure.measurableSet)
+    MemLp (fun ω ↦ μ.intensityEstimator W (N ω)) 2 P :=
+  hN.memLp_two_intensityEstimator_of_cover (fun _ ↦ isClosed_closure.measurableSet)
     (iUnion_closure_compactCovering S)
-    (.of_forall fun _ n ↦ (isCompact_compactCovering S n).closure.measure_lt_top)
-  exact (hN'.memLp_two_toReal_of_factorialMomentMeasure_ne_top
-    (.of_forall fun _ ↦ inferInstance) hp hW hfin₂).mul_const _
+    (.of_forall fun _ n ↦ (isCompact_compactCovering S n).closure.measure_lt_top) μ hW hfin₂
 
 /-- **Variance of the intensity estimator.** If the second factorial moment measure
 `α₂` is finite on `W × W`, then `Var λ̂ = (Λ(W) + α₂(W × W) - Λ(W)²)/μ(W)²` in `ℝ`. -/

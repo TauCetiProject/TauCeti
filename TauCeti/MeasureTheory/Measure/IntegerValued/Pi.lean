@@ -42,6 +42,9 @@ theorem IsIntegerValued.map_diag_le_pi {X : Type*} [MeasurableSpace X] {μ : Mea
       (fun j _ ↦ hμ.one_le_apply (fun hj ↦ h (measure_mono_null (hsub j) hj)))
       (Finset.mem_univ i))
   refine Measure.le_iff.2 fun s hs ↦ ?_
+  -- The non-exposed definition of Measure.pi is the toMeasure of OuterMeasure.pi.
+  -- We need this on arbitrary measurable sets without σ-finiteness, whereas pi_pi
+  -- evaluates boxes and pi_eq requires σ-finite factors.
   rw [map_apply (by fun_prop) hs, Measure.pi, toMeasure_apply _ _ hs]
   simpa only [OuterMeasure.map_apply, coe_toOuterMeasure, d] using hd s
 
