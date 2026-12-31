@@ -124,14 +124,12 @@ theorem baseChange (hf : FiniteTypeStack f) (g : Z ⟶ Y)
   ⟨SmoothLocal.baseChange (P := @LocallyOfFiniteType) hf.locallyOfFiniteType g hZ,
     hf.quasiCompact.baseChange g⟩
 
-/-- **Composition.** The composite of two morphisms of finite type is of finite type, if the
-diagonal of the target is representable by algebraic spaces, for instance if the target is an
-algebraic stack. -/
-theorem comp {Z : StackInGroupoids.{u}} (hf : FiniteTypeStack f) {g : Y ⟶ Z.toSchPseudofunctor}
-    (hg : FiniteTypeStack g) (hZ : IsRepresentableBySpaces (StackInGroupoids.diagonal Z)) :
+/-- **Composition.** The composite of two morphisms of finite type is of finite type. -/
+theorem comp (hf : FiniteTypeStack f) {g : Y ⟶ Z} (hg : FiniteTypeStack g) :
     FiniteTypeStack (f ≫ g) :=
   ⟨SmoothLocal.comp (P := @LocallyOfFiniteType) hf.locallyOfFiniteType hg.locallyOfFiniteType,
-    hf.quasiCompact.comp hg.quasiCompact hg.locallyOfFiniteType.exists_smoothAtlas_source hZ⟩
+    hf.quasiCompact.comp hg.quasiCompact hg.locallyOfFiniteType.exists_smoothAtlas_source
+      hg.locallyOfFiniteType.exists_smoothAtlas_target⟩
 
 end FiniteTypeStack
 

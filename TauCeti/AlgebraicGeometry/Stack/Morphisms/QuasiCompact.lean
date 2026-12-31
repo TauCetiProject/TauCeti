@@ -119,20 +119,20 @@ theorem of_comp_of_surjective {p : Z ⟶ X} (hp : Function.Surjective (pointSetM
   exact compactSpace_pointSet_of_surjective
     (pointSetMap_snd_surjective hp (twoFiberProduct.fst.{u + 1, u} f y))
 
-/-- **Composition.** Let `f : X ⟶ Y` and `g : Y ⟶ Z` be quasi-compact, where `Y` has a smooth atlas
-and the diagonal of `Z` is representable by algebraic spaces, for instance `Y` and `Z` algebraic
-stacks. Then `f ≫ g` is quasi-compact. -/
-theorem comp {Z : StackInGroupoids.{u}} (hf : QuasiCompactStack f) {g : Y ⟶ Z.toSchPseudofunctor}
-    (hg : QuasiCompactStack g)
-    (hY : ∃ (V : Scheme.{u}) (b : (ofScheme V).toSchPseudofunctor ⟶ Y), SmoothAtlas b)
-    (hZ : IsRepresentableBySpaces (StackInGroupoids.diagonal Z)) :
+/-- The composite of quasi-compact morphisms `X ⟶ Y` and `Y ⟶ V` is quasi-compact, if `Y` has a
+smooth atlas and `V` is a scheme. It is a case of `QuasiCompactStack.comp`, which is deduced from
+it. -/
+private theorem comp_ofScheme (hf : QuasiCompactStack f)
+    {g : Y ⟶ (ofScheme V).toSchPseudofunctor} (hg : QuasiCompactStack g)
+    (hY : ∃ (V : Scheme.{u}) (b : (ofScheme V).toSchPseudofunctor ⟶ Y), SmoothAtlas b) :
     QuasiCompactStack (f ≫ g) := fun T _ z ↦ by
   let r := twoFiberProduct.fst.{u + 1, u} g z
-  -- `Y ×_Z T` has a smooth atlas `c` by a quasi-compact scheme `W`.
+  -- `Y ×_V T` has a smooth atlas `c` by a quasi-compact scheme `W`.
   have := hg z
   obtain ⟨W, c, hc, _⟩ := (compactSpace_pointSet_iff_exists_smoothAtlas
-    (exists_smoothAtlas_of_isRepresentableBySpaces ((hZ.of_diagonal z).baseChange g) hY)).1 this
-  -- `X ×_Z T = X ×_Y (Y ×_Z T)` is covered by `X ×_Y W`.
+    (exists_smoothAtlas_of_isRepresentableBySpaces ((IsRepresentableBySpaces.ofScheme z).baseChange g)
+      hY)).1 this
+  -- `X ×_V T = X ×_Y (Y ×_V T)` is covered by `X ×_Y W`.
   have := (compactSpace_pointSet_twoFiberProduct_snd_iff f r c).2
     (hf.compactSpace_pointSet (c ≫ r))
   have : CompactSpace (pointSet (twoFiberProduct.{u + 1, u} f r)) :=
@@ -216,6 +216,23 @@ theorem quasiCompactStack_snd_iff {Y' : SchPseudofunctor.{u}} {b : Y' ⟶ Y}
   -- `X ×_Y W ⟶ X ×_Y T` is surjective on points, as `W ⟶ T` is.
   exact compactSpace_pointSet_of_surjective
     (hw.isOpenQuotientMap_pointSetMap_fst (twoFiberProduct.snd.{u + 1, u} f y)).surjective
+
+/-- **Composition.** Let `f : X ⟶ Y` and `g : Y ⟶ Z` be quasi-compact, where `Y` and `Z` have smooth
+atlases, for instance algebraic stacks. Then `f ≫ g` is quasi-compact. -/
+theorem QuasiCompactStack.comp {f : X ⟶ Y} (hf : QuasiCompactStack f) {g : Y ⟶ Z}
+    (hg : QuasiCompactStack g)
+    (hY : ∃ (V : Scheme.{u}) (b : (ofScheme V).toSchPseudofunctor ⟶ Y), SmoothAtlas b)
+    (hZ : ∃ (V : Scheme.{u}) (b : (ofScheme V).toSchPseudofunctor ⟶ Z), SmoothAtlas b) :
+    QuasiCompactStack (f ≫ g) := by
+  obtain ⟨V, b, hb⟩ := hZ
+  have hb := smoothAtlas_iff_representableProperty.1 hb
+  -- The base change of `f ≫ g` to `V` is `X ×_Y (Y ×_Z V) ⟶ Y ×_Z V ⟶ V`.
+  have h := (hf.baseChange_snd (twoFiberProduct.fst.{u + 1, u} g b)).comp_ofScheme
+    (hg.baseChange_snd b)
+    (exists_smoothAtlas_of_isRepresentableBySpaces (hb.baseChange g).isRepresentableBySpaces hY)
+  exact (quasiCompactStack_snd_iff hb _).1 ((quasiCompactStack_iff_of_sourceEquiv
+    (twoFiberProduct.pullbackRightPullbackFst.{u + 1, u} g b f)
+    (twoFiberProduct.pullbackRightPullbackFstCompSnd.{u + 1, u} g b f).symm).1 h)
 
 /-- **Agreement with schemes.** The morphism of stacks induced by a morphism of schemes `g` is
 quasi-compact exactly when `g` is. -/
