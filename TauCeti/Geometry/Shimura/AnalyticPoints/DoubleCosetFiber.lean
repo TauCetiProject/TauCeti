@@ -136,8 +136,8 @@ theorem levelMap_fiberMap_smul_mul (h : K' ≤ K) (q : D.RationalPoints)
     (a : D.FiniteAdelicPoints) {k : D.FiniteAdelicPoints} (hk : k ∈ K) (x : D.Point) :
     levelMap h (fiberMap K' (q • a * k) (Quotient.mk _ x)) =
       fiberMap K a (Quotient.mk _ (q⁻¹ • x)) := by
-  rw [fiberMap_mk, fiberMap_mk, levelMap_mk, mk_mul_of_mem _ _ hk,
-    ← mk_smul_smul q (q⁻¹ • x) a, smul_inv_smul]
+  rw [levelMap_def, fiberMap, fiberMap, AdelicPoints.rational_smul_def,
+    AdelicPoints.mapRight_levelFiberMap_mul h q a hk]
 
 /-! ### The decomposition -/
 

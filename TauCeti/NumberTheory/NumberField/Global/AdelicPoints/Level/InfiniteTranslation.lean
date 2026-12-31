@@ -27,7 +27,9 @@ group `G(K_∞)ᵐᵒᵖ`.
   `X_{U,h K_∞ h⁻¹} ≃ₜ X_{U,K_∞}`, with `TauCeti.AdelicPoints.LevelQuotient.translateInfinite_one`
   and `TauCeti.AdelicPoints.LevelQuotient.translateInfinite_trans`.
 * `TauCeti.AdelicPoints.LevelQuotient.op_smul_mk`: `[x] · h = [x h]` for the right action of
-  `G(K_∞)` on `X_{U,K_∞}` for normal `K_∞`.
+  `G(K_∞)` on `X_{U,K_∞}` for normal `K_∞`. The level maps and the Hecke translations are
+  equivariant (`TauCeti.AdelicPoints.LevelQuotient.levelMap_op_smul`,
+  `TauCeti.AdelicPoints.LevelQuotient.translate_op_smul`).
 
 ## References
 
@@ -124,11 +126,35 @@ noncomputable instance : SMul (InfinitePoints K H)ᵐᵒᵖ (LevelQuotient U Kin
   smul h := translateInfinite h.unop fun _ ↦ by
     rw [Subgroup.Normal.mem_comm_iff ‹_›, mul_inv_cancel_left]
 
+/-- The action of an infinite point `h` is the translation by `h`. -/
+theorem op_smul_eq_translateInfinite (h : (InfinitePoints K H)ᵐᵒᵖ) (q : LevelQuotient U Kinf) :
+    h • q = translateInfinite h.unop (fun _ ↦ by
+      rw [Subgroup.Normal.mem_comm_iff ‹_›, mul_inv_cancel_left]) q :=
+  (rfl)
+
 /-- An infinite point `h` sends the class of `x` to the class of `x h`. -/
 @[simp]
 theorem op_smul_mk (h : (InfinitePoints K H)ᵐᵒᵖ) (x : AdelicPoints R K H) :
-    h • mk U Kinf x = mk U Kinf (x * infiniteEmbed R K H h.unop) :=
-  translateInfinite_mk h.unop _ x
+    h • mk U Kinf x = mk U Kinf (x * infiniteEmbed R K H h.unop) := by
+  rw [op_smul_eq_translateInfinite, translateInfinite_mk]
+
+/-- The action of `G(K_∞)` preserves the class in `G(K)\G(𝔸_{K,f})/U`. -/
+@[simp]
+theorem toClassSet_op_smul (h : (InfinitePoints K H)ᵐᵒᵖ) (q : LevelQuotient U Kinf) :
+    toClassSet U Kinf (h • q) = toClassSet U Kinf q := by
+  rw [op_smul_eq_translateInfinite, toClassSet_translateInfinite]
+
+/-- Level maps between normal archimedean levels are equivariant for the action of `G(K_∞)`. -/
+theorem levelMap_op_smul [Kinf'.Normal] (hU : U' ≤ U) (hK : Kinf' ≤ Kinf)
+    (h : (InfinitePoints K H)ᵐᵒᵖ) (q : LevelQuotient U' Kinf') :
+    levelMap hU hK (h • q) = h • levelMap hU hK q := by
+  rw [op_smul_eq_translateInfinite, op_smul_eq_translateInfinite, translateInfinite_levelMap]
+
+/-- The Hecke translations by finite adelic points are equivariant for the action of `G(K_∞)`. -/
+theorem translate_op_smul (g : FiniteAdelicPoints R K H) (hg : ∀ u, u ∈ U' ↔ g⁻¹ * u * g ∈ U)
+    (h : (InfinitePoints K H)ᵐᵒᵖ) (q : LevelQuotient U' Kinf) :
+    translate g hg (h • q) = h • translate g hg q := by
+  rw [op_smul_eq_translateInfinite, op_smul_eq_translateInfinite, translateInfinite_translate]
 
 /-- For normal `K_∞`, the infinite points act on `X_{U,K_∞}` by right translation. This is a left
 action of the opposite group `G(K_∞)ᵐᵒᵖ`. -/

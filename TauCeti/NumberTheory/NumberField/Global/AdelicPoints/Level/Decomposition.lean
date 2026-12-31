@@ -7,8 +7,9 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.BalancedProduct
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Level.InfiniteTranslation
-import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.Topology.Algebra.GroupAction.Quotient.CosetSpace
 import TauCeti.Topology.Constructions.SumProd
+import TauCeti.Topology.Homeomorph.Quotient
 
 /-!
 # The decomposition of a level quotient into arithmetic quotients
@@ -113,11 +114,13 @@ noncomputable def balancedProductHomeomorph :
     LevelQuotient U Kinf ≃ₜ
       BalancedProduct (WithConv (H →ₐ[K] K)) (InfinitePoints K H ⧸ Kinf)
         (FiniteAdelicPoints R K H ⧸ U) :=
-  (Homeomorph.Quotient.congrRight fun x y ↦ by
-    rw [← DoubleCoset.eq'', ← mk_def, ← mk_def]
-    exact mk_eq_mk_iff_balancedProductMk).trans
-    ((isOpenQuotientMap_balancedProductMk U Kinf).isQuotientMap.homeomorph
-      (f := ⟨_, (isOpenQuotientMap_balancedProductMk U Kinf).continuous⟩))
+  ((isOpenQuotientMap_mk U Kinf).isQuotientMap.homeomorph
+      (f := ⟨_, continuous_mk U Kinf⟩)).symm.trans <|
+    (Homeomorph.Quotient.congrRight fun x y ↦ by
+      rw [Setoid.ker_def, Setoid.ker_def]
+      exact mk_eq_mk_iff_balancedProductMk).trans <|
+    (isOpenQuotientMap_balancedProductMk U Kinf).isQuotientMap.homeomorph
+      (f := ⟨_, (isOpenQuotientMap_balancedProductMk U Kinf).continuous⟩)
 
 /-- The class of `x` corresponds to the orbit of `(x_∞ K_∞, x_f U)`. -/
 @[simp]
@@ -125,9 +128,13 @@ theorem balancedProductHomeomorph_mk (x : AdelicPoints R K H) :
     balancedProductHomeomorph U Kinf (mk U Kinf x) =
       .mk (WithConv (H →ₐ[K] K)) (infiniteProjection R K H x : InfinitePoints K H ⧸ Kinf)
         (finiteProjection R K H x : FiniteAdelicPoints R K H ⧸ U) := by
-  rw [mk_def, balancedProductHomeomorph]
-  -- Both homeomorphisms in the composite are by definition computed on representatives.
-  rfl
+  have h : ((isOpenQuotientMap_mk U Kinf).isQuotientMap.homeomorph
+      (f := ⟨_, continuous_mk U Kinf⟩)).symm (mk U Kinf x) = Quotient.mk _ x := by
+    rw [Homeomorph.symm_apply_eq, IsQuotientMap.homeomorph_apply (f := ⟨_, _⟩), Setoid.kerLift_mk,
+      ContinuousMap.coe_mk]
+  rw [balancedProductHomeomorph, Homeomorph.trans_apply, h, Homeomorph.trans_apply,
+    Homeomorph.Quotient.congrRight_mk, IsQuotientMap.homeomorph_apply (f := ⟨_, _⟩),
+    Setoid.kerLift_mk, ContinuousMap.coe_mk]
 
 /-- The orbit of `(g K_∞, x U)` corresponds to the class of the adelic point `(g, x)`. -/
 @[simp]
@@ -144,6 +151,16 @@ theorem balancedProductToClassSet_balancedProductHomeomorph (q : LevelQuotient U
     balancedProductToClassSet (balancedProductHomeomorph U Kinf q) = toClassSet U Kinf q := by
   obtain ⟨x, rfl⟩ := mk_surjective _ _ q
   simp
+
+/-- Under the identification with an orbit space, the level map `X_{U'} → X_U` is induced by the
+projection `G(𝔸_{K,f})/U' → G(𝔸_{K,f})/U`. -/
+theorem balancedProductHomeomorph_levelMap (hU : U' ≤ U) (q : LevelQuotient U' Kinf) :
+    balancedProductHomeomorph U Kinf (levelMap hU le_rfl q) =
+      BalancedProduct.mapRight (Subgroup.quotientMapOfLE hU) (Subgroup.quotientMapOfLE_smul hU)
+        (balancedProductHomeomorph U' Kinf q) := by
+  obtain ⟨x, rfl⟩ := mk_surjective _ _ q
+  rw [levelMap_mk, balancedProductHomeomorph_mk, balancedProductHomeomorph_mk,
+    BalancedProduct.mapRight_mk, Subgroup.quotientMapOfLE_apply_mk]
 
 /-! ### The pieces of the level quotient -/
 
@@ -217,8 +234,12 @@ theorem levelMap_fiberMap_mul (hU : U' ≤ U) (hK : Kinf' ≤ Kinf) (γ : WithCo
     (g : InfinitePoints K H) :
     levelMap hU hK (fiberMap U' Kinf' (finiteDiagonal R K H γ * x * u) (Quotient.mk _ g)) =
       fiberMap U Kinf x (Quotient.mk _ ((infiniteDiagonal K H γ)⁻¹ * g : InfinitePoints K H)) := by
-  rw [fiberMap_mk, fiberMap_mk, levelMap_mk, mk_eq_mk_iff_projection]
-  exact ⟨γ⁻¹, 1, Kinf.one_mem, u⁻¹, U.inv_mem hu, by simp, by simp [mul_assoc]⟩
+  -- Enlarge `K_∞'` to `K_∞` on representatives, then change `U'` to `U` in the orbit spaces.
+  rw [fiberMap_mk, levelMap_mk, ← levelMap_mk hU le_rfl, ← fiberMap_mk,
+    ← (balancedProductHomeomorph U Kinf).injective.eq_iff, balancedProductHomeomorph_levelMap,
+    fiberMap, fiberMap, Function.comp_apply, Function.comp_apply, Homeomorph.apply_symm_apply,
+    Homeomorph.apply_symm_apply, mapRight_levelFiberMap_mul hU γ x hu,
+    rational_smul_infinitePoints_mk, map_inv]
 
 /-- **Equivariance of the pieces.** Right translation by `h ∈ G(K_∞)` maps the piece of `x` to
 the piece of `x` by `[g] ↦ [g h]`. -/
@@ -308,23 +329,17 @@ theorem fiberHomeomorph_apply [Subsingleton (ClassSet U)] (y : FiniteAdelicPoint
     fiberHomeomorph Kinf hU y q = fiberMap U Kinf y q :=
   (rfl)
 
-/-! ### Trivial archimedean level -/
+/-- For a single class the inverse homeomorphism sends the class of the adelic point `(g, y)` to the
+class of `g`. -/
+@[simp]
+theorem fiberHomeomorph_symm_mk [Subsingleton (ClassSet U)] (y : FiniteAdelicPoints R K H)
+    (g : InfinitePoints K H) :
+    (fiberHomeomorph Kinf hU y).symm
+        (mk U Kinf (infiniteEmbed R K H g * finiteEmbed R K H y)) =
+      Quotient.mk _ (g : InfinitePoints K H ⧸ Kinf) := by
+  rw [Homeomorph.symm_apply_eq, fiberHomeomorph_apply, fiberMap_mk]
 
-/-- For a subgroup `Γ` of `G(K)`, dividing `G(K_∞)` by the trivial subgroup does not change the
-orbit space `Γ\G(K_∞)`. -/
-private noncomputable def orbitRelQuotientBotHomeomorph (Γ : Subgroup (WithConv (H →ₐ[K] K))) :
-    orbitRel.Quotient Γ (InfinitePoints K H) ≃ₜ
-      orbitRel.Quotient Γ (InfinitePoints K H ⧸ (⊥ : Subgroup (InfinitePoints K H))) :=
-  have : ContinuousConstSMul Γ (InfinitePoints K H ⧸ (⊥ : Subgroup (InfinitePoints K H))) :=
-    ⟨fun γ ↦ continuous_const_smul (γ : WithConv (H →ₐ[K] K))⟩
-  ((isOpenQuotientMap_quotientMk (Γ := Γ)).comp
-      (QuotientGroup.isOpenQuotientMap_mk (N := ⊥))).isQuotientMap.orbitRelQuotientHomeomorph
-    fun g g' ↦ by
-      rw [Function.comp_apply, Function.comp_apply, Quotient.eq, orbitRel_apply, mem_orbit_iff,
-        mem_orbit_iff]
-      refine exists_congr fun γ ↦ ?_
-      rw [Subgroup.smul_def, Subgroup.smul_def, MulAction.Quotient.smul_mk, QuotientGroup.eq,
-        Subgroup.mem_bot, inv_mul_eq_one]
+/-! ### Trivial archimedean level -/
 
 /-- **The component decomposition with trivial archimedean level.** Let `U` be open and let the
 family `x i` represent each double coset in `G(K)\G(𝔸_{K,f})/U` once. The maps `[g] ↦ [(g, x_i)]`
@@ -334,7 +349,9 @@ form a homeomorphism from the disjoint union of the arithmetic quotients `Γ_{x_
 noncomputable def sigmaBotHomeomorph :
     (Σ i, orbitRel.Quotient (levelArithmetic (x i) U) (InfinitePoints K H)) ≃ₜ
       LevelQuotient U (⊥ : Subgroup (InfinitePoints K H)) :=
-  (Homeomorph.sigmaCongrRight fun i ↦ orbitRelQuotientBotHomeomorph (levelArithmetic (x i) U)).trans
+  (Homeomorph.sigmaCongrRight fun i ↦
+      TauCeti.MulAction.orbitRelQuotientQuotientBotHomeomorph fun γ g ↦ by
+        rw [Subgroup.smul_def, Subgroup.smul_def, MulAction.Quotient.smul_mk]).trans
     (sigmaFiberHomeomorph ⊥ hU x hx)
 
 /-- The decomposition sends the orbit of `g` in the summand of `i` to the class of the adelic point
@@ -344,8 +361,7 @@ theorem sigmaBotHomeomorph_mk (i : ι) (g : InfinitePoints K H) :
     sigmaBotHomeomorph hU x hx ⟨i, Quotient.mk _ g⟩ =
       mk U ⊥ (infiniteEmbed R K H g * finiteEmbed R K H (x i)) := by
   rw [sigmaBotHomeomorph, Homeomorph.trans_apply, Homeomorph.sigmaCongrRight_apply,
-    orbitRelQuotientBotHomeomorph, IsQuotientMap.orbitRelQuotientHomeomorph_mk]
-  exact sigmaFiberHomeomorph_mk hU x hx i g
+    TauCeti.MulAction.orbitRelQuotientQuotientBotHomeomorph_mk, sigmaFiberHomeomorph_mk]
 
 /-- The inverse of the decomposition sends the class of the adelic point `(g, x_i)` to the orbit of
 `g` in the summand of `i`. -/
