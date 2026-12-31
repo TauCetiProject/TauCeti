@@ -51,7 +51,8 @@ namespace TauCeti
 
 open SmoothAlmostComplexStructure
 
-variable {S E H N : Type} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
+variable {S E : Type} {H N : Type*}
+  [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
   [T2Space S] [CompactSpace S] [PreconnectedSpace S]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
