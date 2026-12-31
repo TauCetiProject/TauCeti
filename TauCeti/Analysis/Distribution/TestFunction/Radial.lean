@@ -29,7 +29,7 @@ weak derivative of the profile `V` on `(0, ∞)`, as in
 
 * `ContDiff.comp_norm_smul_self`: the radial vector field `x ↦ k ‖x‖ • x` is smooth.
 * `ContDiff.exists_norm_fderiv_comp_norm_smul_self_le`: its derivative is bounded when `k`
-  has compact support.
+  is `C¹` with compact support.
 * `TauCeti.radialTestField`: the radial test vector field `x ↦ k ‖x‖ • x` in `𝓓(⊤, E)`.
 * `TauCeti.coe_radialTestField`: as a function, it is `x ↦ k ‖x‖ • x`.
 * `TauCeti.divergenceCLM_radialTestField`: its divergence is `n k ‖x‖ + ‖x‖ k' ‖x‖`.
@@ -78,23 +78,26 @@ private theorem fderiv_comp_norm_smul_self_zero (hks : tsupport k ⊆ Ioi 0) :
     fderiv ℝ (fun y : E ↦ k ‖y‖ • y) 0 = 0 := by
   rw [(eventuallyEq_zero_comp_norm_smul_self hks).fderiv_eq, fderiv_zero, Pi.zero_apply]
 
-/-- The radial vector field `z ↦ k ‖z‖ • z` has bounded derivative when `k` is smooth with compact
-support in `(0, ∞)`. -/
-theorem ContDiff.exists_norm_fderiv_comp_norm_smul_self_le (hk : ContDiff ℝ ∞ k)
-    (hkc : HasCompactSupport k) (hks : tsupport k ⊆ Ioi 0) :
+/-- The radial vector field `z ↦ k ‖z‖ • z` has bounded derivative when `k` is `C¹` with compact
+support. -/
+theorem ContDiff.exists_norm_fderiv_comp_norm_smul_self_le (hk : ContDiff ℝ 1 k)
+    (hkc : HasCompactSupport k) :
     ∃ C, ∀ z : E, ‖fderiv ℝ (fun y : E ↦ k ‖y‖ • y) z‖ ≤ C := by
   obtain ⟨A, hA⟩ := hkc.exists_bound_of_continuous hk.continuous
   obtain ⟨B, hB⟩ := (hkc.deriv.mul_right (f' := fun t ↦ t)).exists_bound_of_continuous
-    ((hk.continuous_deriv (by simp)).mul continuous_id)
+    ((hk.continuous_deriv le_rfl).mul continuous_id)
   refine ⟨A + B, fun z ↦ ?_⟩
   have hA0 : 0 ≤ A := (norm_nonneg _).trans (hA 0)
   have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB 0)
   rcases eq_or_ne z 0 with rfl | hz
-  · rw [fderiv_comp_norm_smul_self_zero hks, norm_zero]
-    exact add_nonneg hA0 hB0
+  · -- At the origin, `‖k ‖y‖ • y‖ ≤ A * ‖y‖` bounds the derivative by `A`.
+    refine (norm_fderiv_le_of_lip' ℝ hA0 (.of_forall fun y ↦ ?_)).trans
+      (le_add_of_nonneg_right hB0)
+    rw [smul_zero, sub_zero, sub_zero, norm_smul]
+    exact mul_le_mul_of_nonneg_right (hA _) (norm_nonneg y)
   have hle : ‖fderiv ℝ (fun y : E ↦ ‖y‖) z‖ ≤ 1 := by
     simpa using norm_fderiv_le_of_lipschitz ℝ (lipschitzWith_one_norm (E := E)) (x₀ := z)
-  rw [(hasFDerivAt_comp_norm_smul_self (hk.differentiable (by simp) ‖z‖) hz).fderiv]
+  rw [(hasFDerivAt_comp_norm_smul_self (hk.differentiable one_ne_zero ‖z‖) hz).fderiv]
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
   · refine (norm_smul_le _ _).trans ?_
     calc ‖k ‖z‖‖ * ‖ContinuousLinearMap.id ℝ E‖ ≤ A * 1 := by

@@ -56,8 +56,8 @@ theorem NormedSpace.exists_contDiff_eq_normalize {a b ε : ℝ} (hε : 0 < ε) (
   have hzero : ∀ t, t ∉ Ioo (a - ε) (b + ε) → ψ t = 0 := fun t ht ↦
     image_eq_zero_of_notMem_tsupport fun h ↦ ht (hψU h)
   refine ⟨fun z ↦ (ψ ‖z‖ • ‖z‖⁻¹) • z, hk.comp_norm_smul_self hks,
-    hk.exists_norm_fderiv_comp_norm_smul_self_le hkc hks, fun z h1 h2 ↦ ?_, fun z h ↦ ?_,
-    fun z h ↦ ?_⟩
+    (hk.of_le (by simp)).exists_norm_fderiv_comp_norm_smul_self_le hkc, fun z h1 h2 ↦ ?_,
+    fun z h ↦ ?_, fun z h ↦ ?_⟩
   · have : ψ ‖z‖ = 1 := interior_subset (hψ1 ⟨h1, h2⟩)
     simp [this, NormedSpace.normalize]
   · simp [hzero ‖z‖ fun h' ↦ h'.1.not_ge h]

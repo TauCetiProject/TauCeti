@@ -213,8 +213,9 @@ theorem exists_isControlledBy_sphereRetractiveEmbedding :
     norm_num at this
   · rw [hrange]
     intro z hz
+    rw [show (1 / 2 / 2 : ℝ) = 1 / 4 by norm_num] at hz
     rw [projection_sphereRetractiveEmbedding]
-    exact hnear z (by norm_num at hz ⊢; exact hz)
+    exact hnear z hz
   · intro z hz
     rcases eq_or_ne z 0 with rfl | hz0
     · rw [hQ0 0 (by norm_num), normalize_zero_eq_zero]

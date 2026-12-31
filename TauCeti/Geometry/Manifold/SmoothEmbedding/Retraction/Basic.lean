@@ -228,6 +228,17 @@ theorem contMDiffOn_retractExtend : ContMDiffOn J I n e.retractExtend e.nhd := f
   ((contMDiffAt_subtype_iff (x := ⟨z, hz⟩)).1
     (e.contMDiff_retract.congr e.retractExtend_coe ⟨z, hz⟩)).contMDiffWithinAt
 
+/-- The extended retraction is `C^n` at the points of the image. -/
+theorem contMDiffAt_retractExtend (x : M) : ContMDiffAt J I n e.retractExtend (e x) :=
+  e.contMDiffOn_retractExtend.contMDiffAt (e.nhd.isOpen.mem_nhds (e.apply_mem_nhd x))
+
+/-- Near a point of the image, the projection is the extended retraction followed by the
+embedding. -/
+theorem comp_retractExtend_eventuallyEq_projection (x : M) :
+    e ∘ e.retractExtend =ᶠ[𝓝 (e x)] e.projection :=
+  Filter.eventuallyEq_of_mem (e.nhd.isOpen.mem_nhds (e.apply_mem_nhd x))
+    fun _ ↦ e.apply_retractExtend
+
 end Extend
 
 /-! ### The differential of the projection -/
@@ -249,16 +260,13 @@ the embedded manifold: `d(e ∘ r)_{e x} (T_{e x} N) = de_x (T_x M)`. -/
 theorem range_mfderiv_projection (hn : n ≠ 0) (x : M) :
     (mfderiv J J e.projection (e x)).range = (mfderiv I J e x).range := by
   have : Nonempty M := ⟨x⟩
-  have hnhds : (e.nhd : Set N) ∈ 𝓝 (e x) := e.nhd.isOpen.mem_nhds (e.apply_mem_nhd x)
-  have hr : MDifferentiableAt J I e.retractExtend (e x) :=
-    (e.contMDiffOn_retractExtend.contMDiffAt hnhds).mdifferentiableAt hn
-  have hcomp := mfderiv_comp (e x) (e.contMDiff.mdifferentiableAt hn) hr
-  have heq : e ∘ e.retractExtend =ᶠ[𝓝 (e x)] e.projection :=
-    Filter.eventuallyEq_of_mem hnhds fun _ ↦ e.apply_retractExtend
+  have hcomp := mfderiv_comp (e x) (e.contMDiff.mdifferentiableAt hn)
+    ((e.contMDiffAt_retractExtend x).mdifferentiableAt hn)
   refine le_antisymm ?_ ?_
   · rintro _ ⟨v, rfl⟩
     refine ⟨mfderiv J I e.retractExtend (e x) v, ?_⟩
-    have hv := DFunLike.congr_fun (heq.mfderiv_eq.symm.trans hcomp) v
+    have hv := DFunLike.congr_fun
+      ((e.comp_retractExtend_eventuallyEq_projection x).mfderiv_eq.symm.trans hcomp) v
     rw [e.retractExtend_apply] at hv
     exact hv.symm
   · rintro _ ⟨u, rfl⟩
@@ -267,10 +275,9 @@ theorem range_mfderiv_projection (hn : n ≠ 0) (x : M) :
 /-- The differential of the retraction is a left inverse of the differential of the embedding. -/
 theorem mfderiv_retractExtend_comp_mfderiv [Nonempty M] (hn : n ≠ 0) (x : M) :
     (mfderiv J I e.retractExtend (e x)).comp (mfderiv I J e x) = .id 𝕜 (TangentSpace I x) := by
-  have hr : MDifferentiableAt J I e.retractExtend (e x) := (e.contMDiffOn_retractExtend.contMDiffAt
-    (e.nhd.isOpen.mem_nhds (e.apply_mem_nhd x))).mdifferentiableAt hn
   have hcomp : e.retractExtend ∘ e = id := funext e.retractExtend_apply
-  exact (mfderiv_comp x hr (e.contMDiff.mdifferentiableAt hn)).symm.trans
+  exact (mfderiv_comp x ((e.contMDiffAt_retractExtend x).mdifferentiableAt hn)
+    (e.contMDiff.mdifferentiableAt hn)).symm.trans
     (by rw [hcomp, mfderiv_id])
 
 include e in
@@ -346,8 +353,8 @@ embedding. -/
 theorem isImmersionAt [CompleteSpace E'] (hn : 1 ≤ n) (x : M) : IsImmersionAt I J n e x := by
   have : Nonempty M := ⟨x⟩
   exact e.contMDiff.contMDiffOn.isImmersionAt_of_comp_eventuallyEq_id (g := e.retractExtend)
-    isOpen_univ (mem_univ x) hn ((e.contMDiffOn_retractExtend.contMDiffAt
-      (e.nhd.isOpen.mem_nhds (e.apply_mem_nhd x))).mdifferentiableAt (zero_lt_one.trans_le hn).ne')
+    isOpen_univ (mem_univ x) hn
+    ((e.contMDiffAt_retractExtend x).mdifferentiableAt (zero_lt_one.trans_le hn).ne')
     (.of_forall e.retractExtend_apply)
 
 /-- Between manifolds without boundary, the model of the ambient manifold being
@@ -374,11 +381,10 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 tangent vectors `de_x u`. -/
 theorem fderiv_projection_mvfderiv (hn : n ≠ 0) (x : M) (u : TangentSpace I x) :
     fderiv 𝕜 e.projection (e x) (mvfderiv I e x u) = mvfderiv I e x u := by
-  have h := mvfderiv_comp_apply x ((e.contMDiffAt_projection x).mdifferentiableAt hn)
+  have h := mvfderiv_comp_apply_of_differentiableAt
+    ((e.contMDiffAt_projection x).mdifferentiableAt hn).differentiableAt
     (e.contMDiff.mdifferentiableAt hn) u
-  rw [show e.projection ∘ e = e from funext e.projection_apply, mvfderiv_eq_fderiv,
-    ContinuousLinearMap.comp_apply] at h
-  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply] at h ⊢
+  rw [show e.projection ∘ e = e from funext e.projection_apply] at h
   exact h.symm
 
 /-- For an embedding into a normed space, the range of the derivative of the projection at `e x` is
@@ -387,23 +393,14 @@ theorem range_fderiv_projection (hn : n ≠ 0) (x : M) :
     (fderiv 𝕜 e.projection (e x)).range = (mvfderiv I e x).range := by
   refine le_antisymm ?_ ?_
   · rintro _ ⟨v, rfl⟩
-    set w := (NormedSpace.fromTangentSpace (𝕜 := 𝕜) (e x)).symm v with hw
-    obtain ⟨u, hu⟩ : mfderiv 𝓘(𝕜, F) 𝓘(𝕜, F) e.projection (e x) w ∈
-        (mfderiv I 𝓘(𝕜, F) e x).range :=
-      e.range_mfderiv_projection hn x ▸ LinearMap.mem_range_self _ w
-    refine ⟨u, ?_⟩
-    calc mvfderiv I e x u
-        = NormedSpace.fromTangentSpace (e x) (mfderiv I 𝓘(𝕜, F) e x u) :=
-          mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _
-      _ = NormedSpace.fromTangentSpace (e.projection (e x))
-            (mfderiv 𝓘(𝕜, F) 𝓘(𝕜, F) e.projection (e x) w) := by
-          rw [NormedSpace.fromTangentSpace_apply, NormedSpace.fromTangentSpace_apply]
-          exact hu
-      _ = mvfderiv 𝓘(𝕜, F) e.projection (e x) w :=
-          (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).symm
-      _ = fderiv 𝕜 e.projection (e x) v := by
-          rw [mvfderiv_eq_fderiv, ContinuousLinearMap.comp_apply, hw,
-            ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply]
+    have : Nonempty M := ⟨x⟩
+    obtain ⟨w, rfl⟩ := (NormedSpace.fromTangentSpace (𝕜 := 𝕜) (e x)).surjective v
+    -- Near `e x` the projection is `e ∘ r`, so the chain rule gives `d(e ∘ r) w = de_x (dr w)`.
+    have h := mvfderiv_comp_apply_of_eq (e x) (e.contMDiff.mdifferentiableAt hn)
+      ((e.contMDiffAt_retractExtend x).mdifferentiableAt hn) (e.retractExtend_apply x) w
+    rw [(e.comp_retractExtend_eventuallyEq_projection x).mvfderiv_eq,
+      mvfderiv_eq_fderiv, ContinuousLinearMap.comp_apply] at h
+    exact ⟨mfderiv 𝓘(𝕜, F) I e.retractExtend (e x) w, h.symm⟩
   · rintro _ ⟨u, rfl⟩
     exact ⟨mvfderiv I e x u, e.fderiv_projection_mvfderiv hn x u⟩
 

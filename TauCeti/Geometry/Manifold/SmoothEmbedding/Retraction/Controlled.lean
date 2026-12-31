@@ -194,11 +194,15 @@ bounded projection. -/
 theorem isControlledBy_smoothRetractiveEmbedding (hn : 1 ≤ n) (P : F →L[ℝ] p)
     (hP : ∀ x : p, P x = x) {δ : ℝ} (hδ : 0 < δ) :
     (p.smoothRetractiveEmbedding n P hP).IsControlledBy δ fun z ↦ P z := by
-  have hproj : (p.smoothRetractiveEmbedding n P hP).projection = p.subtypeL.comp P :=
-    funext (p.projection_smoothRetractiveEmbedding P hP)
+  have hcoe : ⇑(p.subtypeL.comp P) = fun z ↦ (P z : F) := by
+    ext z
+    simp
+  have hproj : (p.smoothRetractiveEmbedding n P hP).projection = p.subtypeL.comp P := by
+    rw [hcoe]
+    exact funext (p.projection_smoothRetractiveEmbedding P hP)
   have h := SmoothRetractiveEmbedding.isControlledBy_projection hn
     (p.nhd_smoothRetractiveEmbedding P hP) (δ := δ) (e := p.smoothRetractiveEmbedding n P hP)
     ⟨‖p.subtypeL.comp P‖, fun z ↦ by rw [hproj, ContinuousLinearMap.fderiv]⟩ hδ
-  rwa [hproj] at h
+  rwa [hproj, hcoe] at h
 
 end Submodule
