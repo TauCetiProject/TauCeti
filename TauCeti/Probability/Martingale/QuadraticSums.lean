@@ -190,9 +190,10 @@ theorem setIntegral_sum_bilin_sub_sub {E F G : Type*} [NormedAddCommGroup E] [No
 /-- **The covariation sums along a grid compensate the product.** Let `X` and `Y` be martingales
 that are in `L^p` and `L^q` at the end of a nondecreasing finite grid, for Hölder conjugate
 exponents `p` and `q`. The increment of `B X Y` along the grid up to time `t`, minus the sum of the
-pairings of the increments of `X` and `Y` along the grid up to time `t`, is a martingale. -/
+pairings of the increments of `X` and `Y` along the grid up to time `t`, is a martingale. The
+filtration need not be σ-finite. -/
 theorem martingale_bilin_min_sub_sum {ι E F G : Type*} [LinearOrder ι] {ℱ : Filtration ι mΩ}
-    [SigmaFiniteFiltration P ℱ] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] [NormedAddCommGroup G]
     [NormedSpace ℝ G] [CompleteSpace G] {X : ι → Ω → E} {Y : ι → Ω → F} {p q : ℝ≥0∞}
     [p.HolderConjugate q] (hX : Martingale X ℱ P) (hY : Martingale Y ℱ P) (B : E →L[ℝ] F →L[ℝ] G)

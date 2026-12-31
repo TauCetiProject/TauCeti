@@ -443,7 +443,7 @@ theorem integrable_simpleGains {m : ℕ} {Q : Measure Ω} (hτ : MonotoneOn τ (
 martingale, the position `a j` held on `(τ j, τ (j + 1)]` is chosen at time `τ j`, and the gains
 `a j · (X (τ (j + 1) ⊓ t) - X (τ j ⊓ t))` of each trade are integrable at every time `t`, then the
 elementary integral `t ↦ ∫₀ᵗ a dX` is a martingale. -/
-theorem _root_.MeasureTheory.Martingale.simpleGains {Q : Measure Ω} [SigmaFiniteFiltration Q ℱ]
+theorem _root_.MeasureTheory.Martingale.simpleGains {Q : Measure Ω}
     (hX : Martingale X ℱ Q) (hτ : MonotoneOn τ (Set.Iic n))
     (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
     (hint : ∀ j < n, ∀ t, Integrable (a j * (X (min (τ (j + 1)) t) - X (min (τ j) t))) Q) :
@@ -466,7 +466,7 @@ theorem _root_.MeasureTheory.Martingale.simpleGains {Q : Measure Ω} [SigmaFinit
 /-- The gains of a simple strategy with bounded positions, each chosen at the start of its
 interval, from trading a martingale form a martingale. -/
 theorem _root_.MeasureTheory.Martingale.simpleGains_of_bdd {Q : Measure Ω}
-    [SigmaFiniteFiltration Q ℱ] (hX : Martingale X ℱ Q) (hτ : MonotoneOn τ (Set.Iic n))
+    (hX : Martingale X ℱ Q) (hτ : MonotoneOn τ (Set.Iic n))
     (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
     (ha_bdd : ∀ j < n, ∃ C, ∀ᵐ ω ∂Q, |a j ω| ≤ C) :
     Martingale (simpleGains τ n a X) ℱ Q := by

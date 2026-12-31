@@ -806,15 +806,20 @@ variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [LinearO
   {ℱ : Filtration ι mΩ} {X : ι → Ω → E} {Y : ι → Ω → ℝ}
 
 omit [CompleteSpace E] in
-/-- A martingale frozen at a fixed date `w`, `t ↦ X (min w t)`, is a martingale. -/
-theorem Martingale.const_min [SigmaFiniteFiltration μ ℱ] (hX : Martingale X ℱ μ) (w : ι) :
+/-- A martingale frozen at a fixed date `w`, `t ↦ X (min w t)`, is a martingale. The filtration need
+not be σ-finite. -/
+theorem Martingale.const_min (hX : Martingale X ℱ μ) (w : ι) :
     Martingale (fun t ↦ X (min w t)) ℱ μ := by
   refine ⟨fun t ↦ hX.stronglyAdapted.stronglyMeasurable_le (min_le_right _ _),
     fun {s t} hst ↦ ?_⟩
   rcases le_or_gt w s with hws | hsw
-  · rw [min_eq_left (hws.trans hst), min_eq_left hws,
-      condExp_of_stronglyMeasurable (ℱ.le s) ((hX.stronglyAdapted w).mono (ℱ.mono hws))
+  · rw [min_eq_left (hws.trans hst), min_eq_left hws]
+    by_cases hs : SigmaFinite (μ.trim (ℱ.le s))
+    · rw [condExp_of_stronglyMeasurable (ℱ.le s) ((hX.stronglyAdapted w).mono (ℱ.mono hws))
         (hX.integrable' w)]
+    · rw [condExp_of_not_sigmaFinite (ℱ.le s) hs]
+      exact (hX.ae_eq_zero_of_not_sigmaFinite
+        fun _ ↦ hs (sigmaFiniteTrim_mono (ℱ.le s) (ℱ.mono hws))).symm
   · rw [min_eq_right hsw.le]
     exact hX.condExp_ae_eq (le_min hsw.le hst)
 
@@ -823,7 +828,7 @@ in a finite-dimensional subspace. The subspace-valued martingale has the origina
 filtration and agrees pointwise with the original process through the specified horizon. -/
 theorem Martingale.exists_finiteDimensional_martingale_up_to {𝕜 : Type*} [RCLike 𝕜]
     [NormedSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E] [Finite Ω]
-    {F : Filtration ℕ mΩ} [SigmaFiniteFiltration μ F] {f : ℕ → Ω → E}
+    {F : Filtration ℕ mΩ} {f : ℕ → Ω → E}
     (hf : Martingale f F μ) (n : ℕ) :
     ∃ (S : Submodule 𝕜 E) (_ : FiniteDimensional 𝕜 S) (g : ℕ → Ω → S),
       Martingale g F μ ∧ ∀ j ≤ n, ∀ ω, (g j ω : E) = f j ω := by
@@ -839,8 +844,8 @@ theorem Martingale.exists_finiteDimensional_martingale_up_to {𝕜 : Type*} [RCL
 
 /-- If a Banach-valued martingale `Z` vanishes up to a date `r`, and `ξ` is a random variable known
 at time `r` whose pairing with every `Z t` by a continuous bilinear map is integrable, then these
-pairings form a martingale. -/
-theorem Martingale.bilin_left_of_eq_zero [SigmaFiniteFiltration μ ℱ]
+pairings form a martingale. The filtration need not be σ-finite. -/
+theorem Martingale.bilin_left_of_eq_zero
     {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
     [CompleteSpace G] {Z : ι → Ω → E} (hZ : Martingale Z ℱ μ) (B : F →L[ℝ] E →L[ℝ] G)
     {ξ : Ω → F} {r : ι} (hZ₀ : ∀ t ≤ r, Z t = 0) (hξ : StronglyMeasurable[ℱ r] ξ)
@@ -860,14 +865,18 @@ theorem Martingale.bilin_left_of_eq_zero [SigmaFiniteFiltration μ ℱ]
   rw [hzero hsr]
   rcases le_total t r with htr | hrt
   · rw [hzero htr, condExp_zero]
+  by_cases hs : SigmaFinite (μ.trim (ℱ.le s))
+  swap
+  · rw [condExp_of_not_sigmaFinite (ℱ.le s) hs]
   -- Otherwise condition first on the information at `r`, where `Z` still vanishes.
+  have : SigmaFinite (μ.trim (ℱ.le r)) := sigmaFiniteTrim_mono (ℱ.le r) (ℱ.mono hsr)
   refine (condExp_condExp_of_le (ℱ.mono hsr) (ℱ.le r)).symm.trans ?_
   refine (condExp_congr_ae ((hZ.condExp_bilin_left B hrt hξ.aestronglyMeasurable (hint t)).trans
     (.of_eq (hzero le_rfl)))).trans (.of_eq condExp_zero)
 
 /-- If a martingale `Y` vanishes up to a date `r`, and `a` is a random variable known at time `r`
 such that every product `a * Y t` is integrable, then `t ↦ a * Y t` is a martingale. -/
-theorem Martingale.mul_left_of_eq_zero [SigmaFiniteFiltration μ ℱ] {a : Ω → ℝ} {r : ι}
+theorem Martingale.mul_left_of_eq_zero {a : Ω → ℝ} {r : ι}
     (hY : Martingale Y ℱ μ) (hY₀ : ∀ t ≤ r, Y t = 0) (ha : StronglyMeasurable[ℱ r] a)
     (hmul : ∀ t, Integrable (a * Y t) μ) : Martingale (fun t ↦ a * Y t) ℱ μ :=
   hY.bilin_left_of_eq_zero (.mul ℝ ℝ) hY₀ ha hmul
@@ -875,7 +884,7 @@ theorem Martingale.mul_left_of_eq_zero [SigmaFiniteFiltration μ ℱ] {a : Ω �
 /-- **The integral of one step against a martingale.** For dates `σ ≤ ρ` and a random variable `ξ`
 known at time `σ`, the pairing of `ξ` with the increment of a martingale `X` over the part of
 `(σ, ρ]` before time `t` is a martingale in `t`, provided every pairing is integrable. -/
-theorem Martingale.bilin_min_sub_min [SigmaFiniteFiltration μ ℱ] {F G : Type*}
+theorem Martingale.bilin_min_sub_min {F G : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
     [CompleteSpace G] (hX : Martingale X ℱ μ) (B : F →L[ℝ] E →L[ℝ] G) {ξ : Ω → F} {σ ρ : ι}
     (hσρ : σ ≤ ρ) (hξ : StronglyMeasurable[ℱ σ] ξ)

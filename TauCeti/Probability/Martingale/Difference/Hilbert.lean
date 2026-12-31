@@ -174,12 +174,18 @@ theorem Martingale.lintegral_sum_eNorm_sub_sq {ι : Type*} [Preorder ι] {ℱ : 
 include 𝕜 in
 /-- **Energy estimate for a closed martingale.** The expected sum of the squared increments of the
 martingale `i ↦ E[h | ℱ i]`, with values in a Hilbert space over `𝕜`, along a nondecreasing finite
-grid is at most the second moment of `h`. No integrability is assumed. -/
+grid is at most the second moment of `h`. No integrability is assumed, and the filtration need not
+be σ-finite. -/
 theorem lintegral_sum_eNorm_condExp_sub_sq_le {ι : Type*} [Preorder ι] {ℱ : Filtration ι m₀}
-    [SigmaFiniteFiltration μ ℱ] (h : Ω → H) {τ : ℕ → ι} {n : ℕ} (hτ : MonotoneOn τ (Set.Iic n)) :
+    (h : Ω → H) {τ : ℕ → ι} {n : ℕ} (hτ : MonotoneOn τ (Set.Iic n)) :
     ∫⁻ ω, ∑ i ∈ range n, ‖μ[h | ℱ (τ (i + 1))] ω - μ[h | ℱ (τ i)] ω‖ₑ ^ 2 ∂μ ≤
       eLpNorm h 2 μ ^ 2 := by
-  have hM := martingale_condExp h ℱ μ
+  have hM : Martingale (fun i ↦ μ[h | ℱ i]) ℱ μ :=
+    ⟨fun _ ↦ stronglyMeasurable_condExp, fun {i j} hij ↦ by
+      by_cases hi : SigmaFinite (μ.trim (ℱ.le i))
+      · have : SigmaFinite (μ.trim (ℱ.le j)) := sigmaFiniteTrim_mono (ℱ.le j) (ℱ.mono hij)
+        exact ℱ.condExp_condExp h hij
+      · simp [condExp_of_not_sigmaFinite (ℱ.le i) hi]⟩
   rw [hM.lintegral_sum_eNorm_sub_sq 𝕜 hτ]
   -- Apply orthogonality to the martingale with the two times `τ 0 ≤ τ n`.
   let σ : ℕ → ι := fun i ↦ if i = 0 then τ 0 else τ n
