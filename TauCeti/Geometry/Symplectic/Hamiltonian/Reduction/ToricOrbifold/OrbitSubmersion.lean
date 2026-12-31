@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.GroupAction.OrbitSubmersion
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.Isomorphism
 
-import TauCeti.Geometry.Manifold.GroupAction.NormalSubgroup
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.OrbitSubmersion
 import TauCeti.Geometry.Symplectic.Manifold.Descent
 
@@ -24,8 +23,9 @@ presentations by two groups `G'` and `G`, acting on `M` and `P`, along an orbit 
 submersion whose fibres are the orbits of the kernel of `χ`, which acts freely and properly on `M`.
 
 * The pullback `(F^* σ, π ∘ χ, μ ∘ F)` of a presentation is a presentation of the open part
-  `F(M) / ker π` of the orbifold, if `T` acts effectively on this part and the kernel of `π ∘ χ`
-  acts properly on `M`. Effectiveness is automatic if the orbifold is connected and `T` is compact.
+  `F(M) / ker π` of the orbifold, if `T` acts effectively on this part. Effectiveness is automatic
+  if the orbifold is connected and `T` is compact
+  (`TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.mem_ker_of_eventually`).
 * If `F` is surjective, every presentation on `M` by `π ∘ χ` with moment map `μ ∘ F` is the pullback
   of a presentation on `P` by `π`.
 
@@ -34,8 +34,6 @@ In both cases `F` induces a map of toric orbifolds
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.mem_ker_of_eventually`: the torus acts
-  effectively on every nonempty open subset of a connected toric orbifold.
 * `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.mpullback`: presentations pull back along orbit
   submersions.
 * `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation.of_mpullback`,
@@ -78,28 +76,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [MulAction G P] [ContMDiffSMul I IP ∞ G P]
   {σ : SmoothTwoForm IP P} {π : G →* T} {μ : P → Dual ℝ (GroupLieAlgebra IT T)}
 
-namespace IsToricOrbifoldPresentation
-
-/-- **The torus acts effectively on every nonempty open subset of the orbifold.** If `P / K` is
-connected and `T` is compact, an element of `G` that preserves the orbits of `K` near one point of
-`P` lies in `K`. -/
-theorem mem_ker_of_eventually [I.Boundaryless] [IP.Boundaryless] [CompactSpace T]
-    [PreconnectedSpace (orbitRel.Quotient π.ker P)] (h : σ.IsToricOrbifoldPresentation I π μ)
-    {g : G} {x : P} (hg : ∀ᶠ y in 𝓝 x, ∃ k ∈ π.ker, k • y = g • y) : g ∈ π.ker := by
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have := h.properSMul
-  have := h.properSMul_ker
-  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) h.isClosed_ker
-  have := d.finiteDimensional
-  refine h.mem_ker_of_forall_exists_smul_eq g fun y ↦ ?_
-  obtain ⟨k, hk⟩ := smul_mem_orbit_of_normal_of_eventually (I' := IP) d
-    (fun y ↦ ProperSMul.isCompact_stabilizer y)
-    (fun y ↦ have := h.finite_stabilizer_ker y; toFinite _)
-    (hg.mono fun y ⟨k, hk, hky⟩ ↦ ⟨⟨k, hk⟩, hky⟩) y
-  exact ⟨k, k.property, hk⟩
-
-end IsToricOrbifoldPresentation
-
 section Transfer
 
 variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
@@ -123,6 +99,14 @@ private theorem groupLieAlgebraMap_comp_of_isOrbitSubmersion
   MonoidHom.groupLieAlgebraMap_comp _ _ (hπ.mdifferentiableAt (by simp))
     (hF.contMDiff_hom.mdifferentiableAt (by simp))
 
+omit [FiniteDimensional ℝ ET] [LieGroup IT ∞ T] [FiniteDimensional ℝ EP] [IsManifold IP ∞ P]
+  [ContMDiffSMul I IP ∞ G P] [FiniteDimensional ℝ EM] [IM.Boundaryless] [IsManifold IM ∞ M]
+  [ContMDiffSMul I' IM ∞ G' M] in
+/-- The homomorphism `π` is smooth when `π ∘ χ` is, as `χ` is a surjective submersion. -/
+private theorem contMDiff_of_isOrbitSubmersion (hF : IsOrbitSubmersion I' I IM IP χ F)
+    (hπ : ContMDiff I' IT ∞ (π.comp χ)) : ContMDiff I IT ∞ π :=
+  (hF.isSubmersion_hom.contMDiff_comp_iff hF.surjective_hom le_rfl).1 hπ
+
 omit [FiniteDimensional ℝ ET] [LieGroup IT ∞ T] in
 /-- **The null directions of a form and of its pullback along an orbit submersion.** The null
 vectors of `F^* σ` at `q` are orbit directions of the kernel of `π ∘ χ` exactly when those of `σ` at
@@ -142,12 +126,11 @@ private theorem ker_bilinFormAt_mpullback_le_iff (hF : IsOrbitSubmersion I' I IM
 
 omit [FiniteDimensional ℝ ET] [LieGroup IT ∞ T] in
 /-- **Toric orbifold presentations pull back along orbit submersions.** Let `(σ, π, μ)` present a
-toric orbifold on `P` and let `F : M → P` be an orbit submersion along `χ`. If the kernel of `π ∘ χ`
-acts properly on `M` and `T` acts effectively on the image of `F(M)` in the orbifold, then
-`(F^* σ, π ∘ χ, μ ∘ F)` is a toric orbifold presentation on `M`. -/
+toric orbifold on `P` and let `F : M → P` be an orbit submersion along `χ`. If `T` acts effectively
+on the image of `F(M)` in the orbifold, then `(F^* σ, π ∘ χ, μ ∘ F)` is a toric orbifold
+presentation on `M`. -/
 theorem IsToricOrbifoldPresentation.mpullback [Nonempty M]
     (h : σ.IsToricOrbifoldPresentation I π μ) (hF : IsOrbitSubmersion I' I IM IP χ F)
-    (hproper : ProperSMul (π.comp χ).ker M)
     (heff : ∀ g : G, (∀ q : M, ∃ k ∈ π.ker, k • F q = g • F q) → g ∈ π.ker) :
     IsToricOrbifoldPresentation I' (SmoothForm.mpullback F hF.isSubmersion.contMDiff σ)
       (π.comp χ) (μ ∘ F) := by
@@ -170,7 +153,7 @@ theorem IsToricOrbifoldPresentation.mpullback [Nonempty M]
       exact h.isEquivariantMomentMap.mpullback_of_isOrbitSubmersion hF
     ker_bilinFormAt_le := fun q ↦
       (ker_bilinFormAt_mpullback_le_iff hF h.contMDiff_hom q).2 (h.ker_bilinFormAt_le (F q))
-    properSMul_ker := hproper
+    properSMul_ker := have := h.properSMul_ker; hF.properSMul_comap hker
     finite_stabilizer_ker := fun q ↦
       have := h.finite_stabilizer_ker (F q)
       .of_equiv _ (hF.stabilizerEquiv hker q).symm.toEquiv
@@ -187,16 +170,15 @@ theorem IsToricOrbifoldPresentation.mpullback [Nonempty M]
 
 omit [FiniteDimensional ℝ ET] [LieGroup IT ∞ T] in
 /-- **Toric orbifold presentations descend along surjective orbit submersions.** Let `F : M → P` be
-a surjective orbit submersion along `χ`, let `π` be smooth and let its kernel act properly on `P`.
-If `(F^* σ, π ∘ χ, μ ∘ F)` is a toric orbifold presentation on `M`, then `(σ, π, μ)` is one on `P`.
--/
+a surjective orbit submersion along `χ`. If `(F^* σ, π ∘ χ, μ ∘ F)` is a toric orbifold presentation
+on `M`, then `(σ, π, μ)` is one on `P`. -/
 theorem IsToricOrbifoldPresentation.of_mpullback [Nonempty M]
     (hF : IsOrbitSubmersion I' I IM IP χ F)
     (h : IsToricOrbifoldPresentation I' (SmoothForm.mpullback F hF.isSubmersion.contMDiff σ)
       (π.comp χ) (μ ∘ F))
-    (hsurj : Surjective F) (hπ : ContMDiff I IT ∞ π) (hproper : ProperSMul π.ker P) :
-    σ.IsToricOrbifoldPresentation I π μ := by
+    (hsurj : Surjective F) : σ.IsToricOrbifoldPresentation I π μ := by
   have hFs := hF.isSubmersion.contMDiff
+  have hπ := contMDiff_of_isOrbitSubmersion hF h.contMDiff_hom
   have hd := groupLieAlgebraMap_comp_of_isOrbitSubmersion hF hπ
   have hker := π.comap_ker χ
   exact
@@ -218,7 +200,7 @@ theorem IsToricOrbifoldPresentation.of_mpullback [Nonempty M]
       exact (isEquivariantMomentMap_mpullback_iff_of_isOrbitSubmersion hF hsurj).1 hμ
     ker_bilinFormAt_le := hsurj.forall.2 fun q ↦
       (ker_bilinFormAt_mpullback_le_iff hF hπ q).1 (h.ker_bilinFormAt_le q)
-    properSMul_ker := hproper
+    properSMul_ker := have := h.properSMul_ker; hF.properSMul_of_surjective hker hsurj
     finite_stabilizer_ker := hsurj.forall.2 fun q ↦
       have := h.finite_stabilizer_ker q
       .of_equiv _ (hF.stabilizerEquiv hker q).toEquiv
@@ -236,15 +218,16 @@ theorem IsToricOrbifoldPresentation.of_mpullback [Nonempty M]
 
 omit [FiniteDimensional ℝ ET] [LieGroup IT ∞ T] in
 /-- **The form of a toric orbifold presentation descends along surjective orbit submersions.** Let
-`F : M → P` be a surjective orbit submersion along `χ`, let `π` be smooth and let its kernel act
-properly on `P`. A toric orbifold presentation `(σ', π ∘ χ, μ ∘ F)` on `M` is the pullback along `F`
-of a toric orbifold presentation `(σ, π, μ)` on `P`. -/
+`F : M → P` be a surjective orbit submersion along `χ`. A toric orbifold presentation
+`(σ', π ∘ χ, μ ∘ F)` on `M` is the pullback along `F` of a toric orbifold presentation `(σ, π, μ)`
+on `P`. -/
 theorem IsToricOrbifoldPresentation.exists_mpullback_eq [Nonempty M]
     (hF : IsOrbitSubmersion I' I IM IP χ F) {σ' : SmoothTwoForm IM M}
     (h : σ'.IsToricOrbifoldPresentation I' (π.comp χ) (μ ∘ F))
-    (hsurj : Surjective F) (hπ : ContMDiff I IT ∞ π) (hproper : ProperSMul π.ker P) :
+    (hsurj : Surjective F) :
     ∃ σ : SmoothTwoForm IP P, SmoothForm.mpullback F hF.isSubmersion.contMDiff σ = σ' ∧
       σ.IsToricOrbifoldPresentation I π μ := by
+  have hπ := contMDiff_of_isOrbitSubmersion hF h.contMDiff_hom
   have hker (q : M) : (mfderiv IM IP F q).ker ≤ LinearMap.ker (σ'.bilinFormAt q) := by
     rw [hF.ker_mfderiv, h.ker_bilinFormAt]
     refine Submodule.map_mono fun ξ hξ ↦ LinearMap.mem_ker.2 ?_
@@ -266,7 +249,7 @@ theorem IsToricOrbifoldPresentation.exists_mpullback_eq [Nonempty M]
   have hσ : SmoothForm.mpullback F hF.isSubmersion.contMDiff
       (SmoothForm.descendedForm hF.isSubmersion hsurj σ' hbasic) = σ' :=
     SmoothForm.mpullback_descendedForm
-  exact ⟨_, hσ, .of_mpullback hF (hσ.symm ▸ h) hsurj hπ hproper⟩
+  exact ⟨_, hσ, .of_mpullback hF (hσ.symm ▸ h) hsurj⟩
 
 omit [FiniteDimensional ℝ ET] [FiniteDimensional ℝ E] [LieGroup I ∞ G] [LieGroup IT ∞ T]
   [FiniteDimensional ℝ EP] [ContMDiffSMul I IP ∞ G P] [FiniteDimensional ℝ E'] [I'.Boundaryless]

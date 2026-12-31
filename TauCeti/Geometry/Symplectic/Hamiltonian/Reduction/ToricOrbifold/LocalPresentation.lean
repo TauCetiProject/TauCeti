@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.GroupAction.Slice.Along
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ToricOrbifold.OrbitSubmersion
 
 import TauCeti.Geometry.Manifold.GroupAction.EquivariantSlice
+import TauCeti.Geometry.Manifold.GroupAction.Restrict
 
 /-!
 # Local presentations of toric orbifolds by the torus and an isotropy group
@@ -95,8 +96,7 @@ variable {EA HA : Type*} [NormedAddCommGroup EA] [NormedSpace ℝ EA] [FiniteDim
   {S : Type*} [TopologicalSpace S] [T2Space S] [Nonempty S] [ChartedSpace HS S] [IsManifold J ∞ S]
   [MulAction A S] [ContMDiffSMul IA J ∞ A S]
 
-omit [IT.Boundaryless] in
-omit [IT.Boundaryless] in
+omit [IT.Boundaryless] [CompactSpace A] [T2Space S] in
 /-- The presentation `(σ, π, μ)` pulls back along `(g, y) ↦ g • s y` to a presentation on `G × S` by
 the group `G × A`, for a slice `s : S → P` along `A → G`. -/
 private theorem mpullback_associatedProd (h : σ.IsToricOrbifoldPresentation I π μ) {θ : A →* G}
@@ -110,16 +110,9 @@ private theorem mpullback_associatedProd (h : σ.IsToricOrbifoldPresentation I �
       (π.comp (MonoidHom.fst G A))
       ((fun q : AssociatedProd (π.comp θ) S ↦ μ (s q.snd)) ∘ AssociatedProd.map π) := by
   have := AssociatedProd.contMDiffSMul (J := J) (S := S) hs.contMDiff_hom
-  have : ContinuousSMul A S := ContMDiffSMul.continuousSMul (I := IA) (I' := J) ∞
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space T := IT.t2Space_of_lieGroup ∞
-  have := AssociatedProd.properSMul (S := S) hs.contMDiff_hom.continuous
-  have : IsClosed ((π.comp (MonoidHom.fst G A)).ker : Set (G × A)) :=
-    isClosed_singleton.preimage (h.contMDiff_hom.continuous.comp continuous_fst)
   rw [← h.comp_smul_eq_comp_map]
   -- An element of `G` preserving the orbits of the kernel in the open set `G • s(S)` lies in it.
-  refine h.mpullback hF inferInstance fun g hg ↦ ?_
+  refine h.mpullback hF fun g hg ↦ ?_
   obtain ⟨q⟩ := (inferInstance : Nonempty (AssociatedProd θ S))
   refine h.mem_ker_of_eventually (x := q.fst • s q.snd) ?_
   filter_upwards [hF.isSubmersion.isOpenMap.range_mem_nhds q] with x ⟨q', hq'⟩
@@ -146,21 +139,16 @@ theorem exists_of_isSliceAlong (h : σ.IsToricOrbifoldPresentation I π μ) {θ 
   have := AssociatedProd.contMDiffSMul (J := J) (S := S) (IA := IA) (I := IT) (n := ∞)
     (θ := π.comp θ) (h.contMDiff_hom.comp hs.contMDiff_hom)
   have : ContinuousSMul A S := ContMDiffSMul.continuousSMul (I := IA) (I' := J) ∞
-  have : IsTopologicalGroup T := topologicalGroup_of_lieGroup IT ∞
-  have : T2Space T := IT.t2Space_of_lieGroup ∞
-  have hθ := hs.contMDiff_hom.continuous
+  have : ContinuousSMul (T × A) (AssociatedProd (π.comp θ) S) :=
+    ContMDiffSMul.continuousSMul (I := IT.prod IA) (I' := IT.prod J) ∞
   -- The product `G × S`, with the action of `G × A`, covers a part of `P` and the product `T × S`.
   have hF := hs.isOrbitSubmersion
-  have hρ := AssociatedProd.isOrbitSubmersion_map (S := S) (J := J) (IA := IA) hθ h.contMDiff_hom
-    h.surjective_hom h.surjective_groupLieAlgebraMap
-  have hρs := AssociatedProd.surjective_map (θ := θ) (S := S) h.surjective_hom
+  have hρ := AssociatedProd.isOrbitSubmersion_map (S := S) (J := J) (IA := IA) (θ := θ)
+    h.contMDiff_hom h.surjective_hom h.surjective_groupLieAlgebraMap
+  have hρs := AssociatedProd.map_surjective (θ := θ) (S := S) h.surjective_hom
   have hM := h.mpullback_associatedProd hs hF
   -- The pulled-back presentation on `G × S` descends to `T × S`.
-  have := AssociatedProd.properSMul (S := S) (θ := π.comp θ) (h.contMDiff_hom.continuous.comp hθ)
-  have : IsClosed ((MonoidHom.fst T A).ker : Set (T × A)) :=
-    isClosed_singleton.preimage continuous_fst
-  obtain ⟨Ω, hΩ, hN⟩ := exists_mpullback_eq (π := MonoidHom.fst T A) hρ hM hρs contMDiff_fst
-    inferInstance
+  obtain ⟨Ω, hΩ, hN⟩ := exists_mpullback_eq (π := MonoidHom.fst T A) hρ hM hρs
   have : ContinuousConstSMul G P :=
     ⟨fun g ↦ (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := IP) (n := ∞) g).continuous⟩
   have hφ := isToricOrbifoldMap_quotientMap (σ := σ) (π := π) hF rfl h.apply_smul_eq
@@ -202,7 +190,7 @@ theorem exists_prod_stabilizer (h : σ.IsToricOrbifoldPresentation I π μ) (x :
     haveI := d.lieGroup
     ∃ (V : Submodule ℝ EP) (_ : DistribMulAction (stabilizer G x) V)
       (_ : ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ (stabilizer G x) V) (W : Opens V)
-      (_ : MulAction (stabilizer G x) W)
+      (_ : MulAction (stabilizer G x) W) (_ : ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ (stabilizer G x) W)
       (_ : ContMDiffSMul (IT.prod 𝓘(ℝ, F)) (IT.prod 𝓘(ℝ, V)) ∞ (T × stabilizer G x)
         (AssociatedProd (π.comp (stabilizer G x).subtype) W))
       (s : W → P) (h0 : (0 : V) ∈ W)
@@ -234,17 +222,13 @@ theorem exists_prod_stabilizer (h : σ.IsToricOrbifoldPresentation I π μ) (x :
     (by rw [hι0]) (by rw [hdι]; exact V.subtype_injective)
     (by rw [hdι, hι0]; exact hV)
   let W' : Opens V := ⟨W, hW.isOpen⟩
-  let _ : MulAction (stabilizer G x) W' :=
-    { smul := fun k w ↦ ⟨k • (w : V), hW.smul_mem k w w.property⟩
-      one_smul := fun w ↦ Subtype.ext (one_smul _ (w : V))
-      mul_smul := fun k k' w ↦ Subtype.ext (mul_smul k k' (w : V)) }
-  have : ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ (stabilizer G x) W' :=
-    ⟨(ContMDiff.subtypeVal_comp_iff _ _).1 (contMDiff_fst.smul
-      (contMDiff_subtypeVal.comp contMDiff_snd) : ContMDiff (𝓘(ℝ, F).prod 𝓘(ℝ, V)) 𝓘(ℝ, V) ∞
-        fun p : stabilizer G x × W' ↦ p.1 • (p.2 : V))⟩
+  -- The invariant open set `W` inherits the smooth action of `G_x`.
+  obtain ⟨_, _, hWK⟩ := (IsSmoothEmbedding.of_opens (I := 𝓘(ℝ, V)) (n := ∞) W')
+    |>.exists_mulAction_of_smul_mem_range (I := 𝓘(ℝ, F)) (G := stabilizer G x)
+      fun k w ↦ ⟨⟨k • (w : V), hW.smul_mem k w w.property⟩, rfl⟩
   have : Nonempty W' := ⟨⟨0, hW.zero_mem⟩⟩
-  have hs := IsLinearSlice.isSliceAlong (W := W') hW d fun _ _ ↦ rfl
+  have hs := IsLinearSlice.isSliceAlong (W := W') hW d hWK
   obtain ⟨Ω, φ, hΩ⟩ := h.exists_of_isSliceAlong hs
-  exact ⟨V, _, inferInstance, W', _, _, _, hW.zero_mem, Ω, φ, fun _ _ ↦ rfl, hs, hι0, hΩ⟩
+  exact ⟨V, _, inferInstance, W', _, inferInstance, _, _, hW.zero_mem, Ω, φ, hWK, hs, hι0, hΩ⟩
 
 end TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation

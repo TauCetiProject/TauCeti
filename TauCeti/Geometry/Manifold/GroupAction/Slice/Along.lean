@@ -35,6 +35,10 @@ compared with each other through a common `A` and `S`.
 
 * `TauCeti.IsSliceAlong.isOrbitSubmersion`: the map `G × S → P` of a slice is an orbit submersion
   along `G × A → G`.
+* `TauCeti.IsSliceAlong.injective`, `TauCeti.IsSliceAlong.contMDiff`,
+  `TauCeti.IsSliceAlong.smul_eq_iff`, `TauCeti.IsSliceAlong.stabilizer_eq`: a slice is injective and
+  smooth, and the elements moving a point of it into it come from `A`; in particular the stabilizer
+  of `s y` is the image of that of `y`.
 * `TauCeti.IsLinearSlice.isSliceAlong`: a linear slice is a slice along the inclusion of the
   subgroup.
 
@@ -90,6 +94,32 @@ namespace IsSliceAlong
 
 variable {θ : A →* G} {s : S → P}
 
+/-- An element `g` moves `s y` to `s y'` exactly when `g = θ a` and `y' = a • y` for some `a`. -/
+theorem smul_eq_iff (hs : IsSliceAlong I IA J IP θ s) {g : G} {y y' : S} :
+    g • s y = s y' ↔ ∃ a, θ a = g ∧ a • y = y' :=
+  ⟨hs.exists_of_smul_eq, by
+    rintro ⟨a, rfl, rfl⟩
+    rw [hs.map_smul]⟩
+
+/-- A slice is injective. -/
+theorem injective (hs : IsSliceAlong I IA J IP θ s) : Injective s := fun y y' h ↦ by
+  obtain ⟨a, ha, hay⟩ := hs.exists_of_smul_eq (g := 1) (y := y) (y' := y') (by rw [one_smul, h])
+  rwa [hs.injective_hom (ha.trans (map_one θ).symm), one_smul] at hay
+
+/-- The stabilizer of a point `s y` of the slice is the image under `θ` of the stabilizer of `y`. -/
+theorem stabilizer_eq (hs : IsSliceAlong I IA J IP θ s) (y : S) :
+    stabilizer G (s y) = (stabilizer A y).map θ := by
+  ext g
+  rw [mem_stabilizer_iff, hs.smul_eq_iff, Subgroup.mem_map]
+  exact ⟨fun ⟨a, ha, hay⟩ ↦ ⟨a, hay, ha⟩, fun ⟨a, hay, ha⟩ ↦ ⟨a, ha, hay⟩⟩
+
+/-- A slice is smooth: it is the restriction of `(g, y) ↦ g • s y` to `g = 1`. -/
+theorem contMDiff (hs : IsSliceAlong I IA J IP θ s) : ContMDiff J IP ∞ s := by
+  have h := hs.isSubmersion.contMDiff.comp
+    ((contMDiff_const (c := (1 : G))).prodMk contMDiff_id : ContMDiff J (I.prod J) ∞
+      fun y : S ↦ ((1 : G), y))
+  simpa only [comp_def, one_smul] using h
+
 /-- **Tubes as orbit submersions.** For a slice `s : S → P` along `θ : A → G` with `A` compact, the
 map `(g, y) ↦ g • s y` is an orbit submersion along the projection `G × A → G`, for the action
 `(g, a) • (h, y) = (g h θ(a)⁻¹, a • y)` on `G × S`. -/
@@ -102,6 +132,7 @@ theorem isOrbitSubmersion [LieGroup I ∞ G] [CompactSpace A] [T2Space S]
   surjective_groupLieAlgebraMap := by
     rw [MonoidHom.groupLieAlgebraMap_fst]
     exact Prod.fst_surjective
+  -- `AssociatedProd θ S` is `G × S` by definition, with the product manifold structure.
   isSubmersion := hs.isSubmersion
   map_smul p q := by
     simp [hs.map_smul, mul_smul]

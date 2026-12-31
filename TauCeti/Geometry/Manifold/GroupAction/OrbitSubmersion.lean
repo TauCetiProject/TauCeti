@@ -12,7 +12,9 @@ public import TauCeti.Geometry.Manifold.Submersion.Basic
 public import Mathlib.Topology.Algebra.ProperAction.Basic
 
 import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
+import TauCeti.Geometry.Lie.Submersion
 import TauCeti.Geometry.Manifold.GroupAction.Quotient.Submersion
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Orbit submersions along a homomorphism of Lie groups
@@ -48,6 +50,10 @@ different groups are compared.
 * `TauCeti.IsOrbitSubmersion.comap_mfderiv_map_eval`: the preimage under `dF` of the orbit
   directions of a subspace `𝔫` of `𝔤` is the space of orbit directions of `dχ⁻¹(𝔫)`.
 * `TauCeti.IsOrbitSubmersion.finrank_add_finrank`: `dim M + dim G = dim P + dim G'`.
+* `TauCeti.IsOrbitSubmersion.isSubmersion_hom`: the homomorphism `χ` is a submersion.
+* `TauCeti.IsOrbitSubmersion.properSMul_comap`,
+  `TauCeti.IsOrbitSubmersion.properSMul_of_surjective`: `N` acts properly on `P` if and only if
+  `χ⁻¹(N)` acts properly on `M`, when `F` is surjective.
 
 ## References
 
@@ -189,7 +195,7 @@ theorem quotientMap_mk (h : IsOrbitSubmersion I' I IM IP χ F) (hN : N.comap χ 
   MulActionHom.orbitRelQuotientMap_mk _ q
 
 /-- The maps of orbit spaces induced by an orbit submersion are injective. -/
-theorem injective_quotientMap (h : IsOrbitSubmersion I' I IM IP χ F) (hN : N.comap χ = N') :
+theorem quotientMap_injective (h : IsOrbitSubmersion I' I IM IP χ F) (hN : N.comap χ = N') :
     Injective (h.quotientMap hN) := by
   refine Quotient.mk_surjective.forall₂.2 fun q q' hq ↦ ?_
   rw [quotientMap_mk, quotientMap_mk] at hq
@@ -198,7 +204,7 @@ theorem injective_quotientMap (h : IsOrbitSubmersion I' I IM IP χ F) (hN : N.co
   exact Quotient.sound (orbitRel_apply.2 ⟨⟨g, hN ▸ hg⟩, hgq⟩)
 
 /-- An orbit submersion onto `P` induces surjective maps of orbit spaces. -/
-theorem surjective_quotientMap (h : IsOrbitSubmersion I' I IM IP χ F) (hN : N.comap χ = N')
+theorem quotientMap_surjective (h : IsOrbitSubmersion I' I IM IP χ F) (hN : N.comap χ = N')
     (hF : Surjective F) : Surjective (h.quotientMap hN) :=
   MulActionHom.orbitRelQuotientMap_surjective _ hF
 
@@ -208,19 +214,19 @@ theorem isOpenEmbedding_quotientMap [ContinuousConstSMul G P] [IM.Boundaryless]
     IsOpenEmbedding (h.quotientMap hN) := by
   have : ContinuousConstSMul N P := ⟨fun n ↦ continuous_const_smul (n : G)⟩
   have hcomp : h.quotientMap hN ∘ Quotient.mk (orbitRel N' M) = Quotient.mk (orbitRel N P) ∘ F :=
-    funext (h.quotientMap_mk hN)
-  refine .of_continuous_injective_isOpenMap ?_ (h.injective_quotientMap hN)
+    MulActionHom.orbitRelQuotientMap_comp_mk _
+  refine .of_continuous_injective_isOpenMap
+    (MulActionHom.continuous_orbitRelQuotientMap _ h.isSubmersion.contMDiff.continuous)
+    (h.quotientMap_injective hN)
     (.of_comp (f := Quotient.mk (orbitRel N' M)) continuous_quotient_mk' Quotient.mk_surjective ?_)
-  · rw [isQuotientMap_quotient_mk'.continuous_iff]
-    exact hcomp ▸ continuous_quotient_mk'.comp h.isSubmersion.contMDiff.continuous
-  · exact hcomp ▸ (isOpenMap_quotient_mk'_mul (Γ := N) (T := P)).comp h.isSubmersion.isOpenMap
+  exact hcomp ▸ (isOpenMap_quotient_mk'_mul (Γ := N) (T := P)).comp h.isSubmersion.isOpenMap
 
 /-- **A surjective orbit submersion identifies the orbit spaces** of `χ⁻¹(N)` and `N`. -/
 noncomputable def quotientHomeomorph [ContinuousConstSMul G P] [IM.Boundaryless]
     (h : IsOrbitSubmersion I' I IM IP χ F) (hN : N.comap χ = N')
     (hF : Surjective F) :
     orbitRel.Quotient N' M ≃ₜ orbitRel.Quotient N P :=
-  (h.isOpenEmbedding_quotientMap hN).toHomeomorphOfSurjective (h.surjective_quotientMap hN hF)
+  (h.isOpenEmbedding_quotientMap hN).toHomeomorphOfSurjective (h.quotientMap_surjective hN hF)
 
 @[simp]
 theorem coe_quotientHomeomorph [ContinuousConstSMul G P] [IM.Boundaryless]
@@ -276,20 +282,13 @@ theorem ker_mfderiv (h : IsOrbitSubmersion I' I IM IP χ F) (q : M) :
   have := d.contMDiffSMul (I'' := IM) (M := M)
   have := h.properSMul_ker
   have := h.isCancelSMul_ker
-  have hsmul := χ.ker.subtype.fundamentalVectorField_groupLieAlgebraMap (I := I') (I' := IM)
-    (M := M) (J := 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I') χ.ker).toSubmodule))
-    (d.contMDiff_subtypeVal.mdifferentiableAt (by simp)) fun _ _ ↦ rfl
   let φ : ContMDiffMonoidMorphism I' I ∞ G' G := ⟨χ, h.contMDiff_hom⟩
   rw [ProperSMul.ker_mfderiv_eq_orbitTangent_of_isSubmersion (G := χ.ker)
     𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I') χ.ker).toSubmodule) h.isSubmersion
     (fun _ _ ↦ h.apply_eq_apply_iff.trans (by simp [Subgroup.smul_def])) q,
-    Subgroup.ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype (N := χ.ker) φ rfl
+    Subgroup.orbitTangent_fundamental_eq_map_ker_groupLieAlgebraMap (N := χ.ker) φ rfl
       h.surjective_hom
       (φ.surjective_lieMap_of_surjective_groupLieAlgebraMap h.surjective_groupLieAlgebraMap) d]
-  ext v
-  simp only [Submodule.mem_map, LinearMap.mem_range, exists_exists_eq_and,
-    InfinitesimalAction.mem_orbitTangent_iff, InfinitesimalAction.eval_apply,
-    InfinitesimalAction.fundamental_apply, ContinuousLinearMap.coe_coe, hsmul]
 
 /-- **The preimage of orbit directions under an orbit submersion.** For a subspace `𝔫` of `𝔤`, a
 tangent vector is sent by `dF` to a direction `η_P` with `η ∈ 𝔫` exactly when it is a direction
@@ -339,6 +338,124 @@ theorem finrank_add_finrank [Nonempty M] (h : IsOrbitSubmersion I' I IM IP χ F)
     (⟨χ, h.contMDiff_hom⟩ : ContMDiffMonoidMorphism I' I ∞ G' G) rfl h.surjective_hom
     h.surjective_groupLieAlgebraMap d
   omega
+
+/-! ### Properness -/
+
+omit [ContMDiffSMul I' IM ∞ G' M] [ContMDiffSMul I IP ∞ G P] [FiniteDimensional ℝ EM]
+  [IM.Boundaryless] [IsManifold IM ∞ M] in
+/-- **The homomorphism of an orbit submersion is a submersion**, since its differential at the
+identity is surjective. -/
+theorem isSubmersion_hom (h : IsOrbitSubmersion I' I IM IP χ F) : IsSubmersion I' I ∞ χ :=
+  ContMDiffMonoidMorphism.isSubmersion_of_surjective_lieMap ⟨χ, h.contMDiff_hom⟩
+    (ContMDiffMonoidMorphism.surjective_lieMap_of_surjective_groupLieAlgebraMap
+      ⟨χ, h.contMDiff_hom⟩ h.surjective_groupLieAlgebraMap)
+
+/-- A surjective map with continuous local sections has an everywhere-defined section which is
+continuous at a given point. -/
+private theorem exists_rightInverse_continuousAt {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] {f : X → Y} (hf : Surjective f) {y : Y}
+    (h : ∃ U : Set Y, IsOpen U ∧ y ∈ U ∧ ∃ s : Y → X, ContinuousOn s U ∧ ∀ z ∈ U, f (s z) = z) :
+    ∃ s : Y → X, (∀ z, f (s z) = z) ∧ ContinuousAt s y := by
+  classical
+  obtain ⟨U, hU, hyU, s, hs, hfs⟩ := h
+  refine ⟨U.piecewise s (surjInv hf), fun z ↦ ?_, ?_⟩
+  · by_cases hz : z ∈ U
+    · rw [Set.piecewise_eq_of_mem _ _ _ hz, hfs z hz]
+    · rw [Set.piecewise_eq_of_notMem _ _ _ hz, surjInv_eq hf]
+  · refine (hs.continuousAt (hU.mem_nhds hyU)).congr ?_
+    filter_upwards [hU.mem_nhds hyU] with z hz using (Set.piecewise_eq_of_mem _ _ _ hz).symm
+
+variable {N : Subgroup G} {N' : Subgroup G'}
+
+omit [ContMDiffSMul I IP ∞ G P] [FiniteDimensional ℝ EM] [IM.Boundaryless]
+  [IsManifold IM ∞ M] in
+/-- **Properness pulls back along an orbit submersion.** If a subgroup `N` of `G` acts properly on
+`P`, its preimage `N' = χ⁻¹(N)` acts properly on `M`. Near a limit `k` of `χ g`, a smooth local
+section `s` of `χ` writes `g` as the element `g s(χ g)⁻¹` of the kernel of `χ`, which acts properly,
+times the convergent element `s(χ g)`. -/
+theorem properSMul_comap [ProperSMul N P] (h : IsOrbitSubmersion I' I IM IP χ F)
+    (hN : N.comap χ = N') : ProperSMul N' M := by
+  have : ContinuousSMul G' M := ContMDiffSMul.continuousSMul (I := I') (I' := IM) ∞
+  have : IsTopologicalGroup G' := topologicalGroup_of_lieGroup I' ∞
+  have := h.properSMul_ker
+  refine properSMul_iff_continuousSMul_ultrafilter_tendsto.2 ⟨inferInstance, fun 𝒰 q₁ q₂ hq ↦ ?_⟩
+  -- The image of `𝒰` in `N × P` converges along the action, so `χ g` converges to some `k ∈ N`.
+  have hmem (g : N') : χ g ∈ N := Subgroup.mem_comap.1 (hN ▸ g.property)
+  have hP : Filter.Tendsto (fun p : N × P ↦ (p.1 • p.2, p.2))
+      (𝒰.map fun p : N' × M ↦ ((⟨χ p.1, hmem p.1⟩ : N), F p.2)) (𝓝 (F q₁, F q₂)) := by
+    rw [Ultrafilter.coe_map, Filter.tendsto_map'_iff]
+    refine (((h.isSubmersion.contMDiff.continuous.prodMap
+      h.isSubmersion.contMDiff.continuous).tendsto _).comp hq).congr fun p ↦ ?_
+    simp [Subgroup.smul_def, h.map_smul]
+  obtain ⟨k, -, hk⟩ :=
+    (properSMul_iff_continuousSMul_ultrafilter_tendsto.1 ‹ProperSMul N P›).2 _ _ _ hP
+  rw [Ultrafilter.coe_map, Filter.tendsto_map'_iff] at hk
+  have hχ : Filter.Tendsto (fun p : N' × M ↦ χ p.1) 𝒰 (𝓝 (k : G)) :=
+    (continuous_subtypeVal.tendsto _).comp hk
+  obtain ⟨s, hχs, hs⟩ := exists_rightInverse_continuousAt h.surjective_hom (y := (k : G)) <| by
+    obtain ⟨U, hU, hkU, s, hs, hχs⟩ :=
+      h.isSubmersion_hom.exists_contMDiffOn_section_of_surjective h.surjective_hom k
+    exact ⟨U, hU, hkU, s, hs.continuousOn, hχs⟩
+  -- The kernel of `χ` acts properly, along the factors `g s(χ g)⁻¹`.
+  have hl (g : G') : g * (s (χ g))⁻¹ ∈ χ.ker := by
+    rw [MonoidHom.mem_ker, map_mul, map_inv, hχs, mul_inv_cancel]
+  have hK : Filter.Tendsto (fun p : χ.ker × M ↦ (p.1 • p.2, p.2))
+      (𝒰.map fun p : N' × M ↦ ((⟨p.1 * (s (χ p.1))⁻¹, hl p.1⟩ : χ.ker), s (χ p.1) • p.2))
+      (𝓝 (q₁, s k • q₂)) := by
+    rw [Ultrafilter.coe_map, Filter.tendsto_map'_iff]
+    refine (hq.fst_nhds.prodMk_nhds ((hs.tendsto.comp hχ).smul hq.snd_nhds)).congr fun p ↦ ?_
+    simp [Subgroup.smul_def, mul_smul]
+  obtain ⟨l, hlq, hl'⟩ :=
+    (properSMul_iff_continuousSMul_ultrafilter_tendsto.1 ‹ProperSMul χ.ker M›).2 _ _ _ hK
+  rw [Ultrafilter.coe_map, Filter.tendsto_map'_iff] at hl'
+  have hg : Filter.Tendsto (fun p : N' × M ↦ (p.1 : G')) 𝒰 (𝓝 ((l : G') * s k)) :=
+    (((continuous_subtypeVal.tendsto l).comp hl').mul (hs.tendsto.comp hχ)).congr fun p ↦ by simp
+  have hmem' : (l : G') * s k ∈ N' := hN ▸ Subgroup.mem_comap.2 (by
+    rw [map_mul, MonoidHom.mem_ker.1 l.property, one_mul, hχs]
+    exact k.property)
+  refine ⟨⟨_, hmem'⟩, ?_, tendsto_subtype_rng.2 hg⟩
+  rw [Subgroup.mk_smul, mul_smul]
+  exact hlq
+
+omit [LieGroup I' ∞ G'] [LieGroup I ∞ G] [ContMDiffSMul I' IM ∞ G' M] [FiniteDimensional ℝ E']
+  [FiniteDimensional ℝ E] [I'.Boundaryless] [FiniteDimensional ℝ EM] [IsManifold IM ∞ M] in
+/-- **Properness descends along a surjective orbit submersion.** If the preimage `N' = χ⁻¹(N)` of a
+subgroup `N` of `G` acts properly on `M` and `F` is surjective, then `N` acts properly on `P`.
+Continuous local sections of `F` lift pairs `(n • x, x)` converging in `P` to pairs `(g • q, q)`
+converging in `M`, with `χ g = n`. -/
+theorem properSMul_of_surjective [ProperSMul N' M] (h : IsOrbitSubmersion I' I IM IP χ F)
+    (hN : N.comap χ = N') (hF : Surjective F) : ProperSMul N P := by
+  have : ContinuousSMul G P := ContMDiffSMul.continuousSMul (I := I) (I' := IP) ∞
+  refine properSMul_iff_continuousSMul_ultrafilter_tendsto.2 ⟨inferInstance, fun 𝒰 x₁ x₂ hx ↦ ?_⟩
+  have hsec (x : P) : ∃ σ : P → M, (∀ y, F (σ y) = y) ∧ ContinuousAt σ x :=
+    exists_rightInverse_continuousAt hF <| by
+      obtain ⟨U, hU, hxU, σ, hσ, hFσ⟩ :=
+        h.isSubmersion.exists_contMDiffOn_section_of_surjective hF x
+      exact ⟨U, hU, hxU, σ, hσ.continuousOn, hFσ⟩
+  obtain ⟨σ₁, hFσ₁, hσ₁⟩ := hsec x₁
+  obtain ⟨σ₂, hFσ₂, hσ₂⟩ := hsec x₂
+  -- Lift each `n` to an element `g` with `χ g = n` and `g • σ₂ x = σ₁ (n • x)`.
+  have hlift (p : N × P) : ∃ g : G', χ g = p.1 ∧ g • σ₂ p.2 = σ₁ (p.1 • p.2) := by
+    obtain ⟨g, hg⟩ := h.surjective_hom p.1
+    obtain ⟨l, hl, hlg⟩ := h.exists_smul_eq (q := g • σ₂ p.2) (q' := σ₁ (p.1 • p.2)) <| by
+      rw [h.map_smul, hg, hFσ₂, hFσ₁, Subgroup.smul_def]
+    exact ⟨l * g, by rw [map_mul, MonoidHom.mem_ker.1 hl, one_mul, hg], by rw [mul_smul, hlg]⟩
+  choose g hgχ hg using hlift
+  have hmem (p : N × P) : g p ∈ N' := hN ▸ Subgroup.mem_comap.2 (by rw [hgχ]; exact p.1.property)
+  have hM : Filter.Tendsto (fun p : N' × M ↦ (p.1 • p.2, p.2))
+      (𝒰.map fun p ↦ ((⟨g p, hmem p⟩ : N'), σ₂ p.2)) (𝓝 (σ₁ x₁, σ₂ x₂)) := by
+    rw [Ultrafilter.coe_map, Filter.tendsto_map'_iff]
+    refine ((hσ₁.tendsto.comp hx.fst_nhds).prodMk_nhds (hσ₂.tendsto.comp hx.snd_nhds)).congr
+      fun p ↦ ?_
+    simp [Subgroup.smul_def, hg]
+  obtain ⟨g₀, hg₀, hg₀'⟩ :=
+    (properSMul_iff_continuousSMul_ultrafilter_tendsto.1 ‹ProperSMul N' M›).2 _ _ _ hM
+  rw [Ultrafilter.coe_map, Filter.tendsto_map'_iff] at hg₀'
+  have hn : Filter.Tendsto (fun p : N × P ↦ (p.1 : G)) 𝒰 (𝓝 (χ g₀)) :=
+    (((h.contMDiff_hom.continuous.tendsto _).comp
+      ((continuous_subtypeVal.tendsto _).comp hg₀')).congr fun p ↦ hgχ p)
+  refine ⟨⟨χ g₀, Subgroup.mem_comap.1 (hN ▸ g₀.property)⟩, ?_, tendsto_subtype_rng.2 hn⟩
+  rw [Subgroup.mk_smul, ← hFσ₂ x₂, ← h.map_smul, ← Subgroup.smul_def, hg₀, hFσ₁]
 
 end IsOrbitSubmersion
 
