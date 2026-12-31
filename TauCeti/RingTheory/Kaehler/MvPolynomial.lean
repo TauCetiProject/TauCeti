@@ -70,7 +70,7 @@ theorem dualDerivation_mvPolynomialBasis (i : σ) :
 of its formal partial derivatives vanish. -/
 theorem mvPolynomial_D_eq_zero_iff (p : MvPolynomial σ R) :
     KaehlerDifferential.D R (MvPolynomial σ R) p = 0 ↔ ∀ i, MvPolynomial.pderiv i p = 0 := by
-  rw [← (mvPolynomialBasis R σ).repr.map_eq_zero_iff, Finsupp.ext_iff]
-  simp [mvPolynomialBasis_repr_apply]
+  simpa only [dualDerivation_mvPolynomialBasis] using
+    (mvPolynomialBasis R σ).kaehlerD_eq_zero_iff_dualDerivation p
 
 end KaehlerDifferential
