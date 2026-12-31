@@ -109,7 +109,7 @@ theorem maxCompact_le_unitaryGroup : maxCompact ε ≤ unitaryGroup ε :=
 
 variable {ε} in
 /-- Every element of `K_ε` has a unitary underlying matrix. -/
-theorem maxCompact_mem_unitaryGroup (k : maxCompact ε) :
+theorem coe_maxCompact_mem_unitaryGroup (k : maxCompact ε) :
     ((k : GL ι ℂ) : Matrix ι ι ℂ) ∈ Matrix.unitaryGroup ι ℂ :=
   mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 ((mem_maxCompact_iff ε).1 k.property).2
 
@@ -117,16 +117,24 @@ variable {ε} in
 /-- For `k ∈ K_ε`, the conjugate transpose `star k` equals the matrix inverse `k⁻¹`. -/
 theorem star_coe_maxCompact_eq_inv (k : maxCompact ε) :
     star ((k : GL ι ℂ) : Matrix ι ι ℂ) = ((k : GL ι ℂ) : Matrix ι ι ℂ)⁻¹ :=
-  (inv_eq_left_inv (mem_unitaryGroup_iff'.1 (maxCompact_mem_unitaryGroup k))).symm
+  (inv_eq_left_inv (mem_unitaryGroup_iff'.1 (coe_maxCompact_mem_unitaryGroup k))).symm
 
 variable {ε} in
 /-- For `k ∈ K_ε` and a weight `w`, `m_w(k⁻¹) = conj (m_w(k))`. -/
-theorem principalMinorProd_coe_inv_maxCompact (k : maxCompact ε) (w : ι → ℤ) :
-    (((k⁻¹ : maxCompact ε) : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w =
+@[simp]
+theorem principalMinorProd_inv_coe_maxCompact (k : maxCompact ε) (w : ι → ℤ) :
+    (((k : GL ι ℂ) : Matrix ι ι ℂ)⁻¹).principalMinorProd w =
       conj (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w) := by
-  rw [Subgroup.coe_inv, Matrix.coe_units_inv,
-    Matrix.principalMinorProd_inv_of_mem_unitaryGroup (maxCompact_mem_unitaryGroup k),
+  rw [Matrix.principalMinorProd_inv_of_mem_unitaryGroup (coe_maxCompact_mem_unitaryGroup k),
     Complex.star_def]
+
+variable {ε} in
+/-- For `k ∈ K_ε` and a weight `w`, `m_{-w}(k) = conj (m_w(k))`. -/
+@[simp]
+theorem principalMinorProd_neg_coe_maxCompact (k : maxCompact ε) (w : ι → ℤ) :
+    ((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd (-w) =
+      conj (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w) := by
+  rw [Matrix.principalMinorProd_neg, principalMinorProd_inv_coe_maxCompact]
 
 variable {ε} in
 /-- An element of `U(p, q)` goes into `K_ε` under `TauCeti.Fock.indefiniteUnitaryGroupEquiv`
@@ -310,9 +318,7 @@ theorem kTypeNormSq_le_one (w : ι → ℤ) : kTypeNormSq ε w ≤ 1 := by
 theorem kTypeNormSq_neg (w : ι → ℤ) : kTypeNormSq ε (-w) = kTypeNormSq ε w := by
   simp only [kTypeNormSq_def]
   refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
-  dsimp only
-  rw [Matrix.principalMinorProd_neg,
-    Matrix.principalMinorProd_inv_of_mem_unitaryGroup (maxCompact_mem_unitaryGroup u), norm_star]
+  simp only [principalMinorProd_neg_coe_maxCompact, RCLike.norm_conj]
 
 /-- The character `χ_w` of a `K`-type of weight `w`: the conjugation average of the product
 of principal minors `m_w` over `K_ε`, divided by `‖m_w‖²_K`. It is a continuous class

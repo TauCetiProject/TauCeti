@@ -251,8 +251,8 @@ theorem principalMinorProd_inv_of_mem_unitaryGroup [StarRing K] {g : Matrix ι �
   rw [inv_eq_left_inv (mem_unitaryGroup_iff'.1 hg), star_eq_conjTranspose,
     principalMinorProd_conjTranspose]
 
-/-- Two matrices intertwined by a nonzero diagonal matrix (`A * diag d = diag d * B`) have the
-same product of principal minors of every weight `w`. -/
+/-- Two matrices intertwined by an invertible diagonal matrix (`A * diag d = diag d * B` with
+every `d i ≠ 0`) have the same product of principal minors of every weight `w`. -/
 theorem principalMinorProd_eq_of_diagonal_intertwining {A B : Matrix ι ι K} {d : ι → K}
     (hd : ∀ i, d i ≠ 0) (h : ∀ i j, A i j * d j = d i * B i j) (w : ι → ℤ) :
     A.principalMinorProd w = B.principalMinorProd w := by

@@ -73,8 +73,8 @@ include hπ hirr hφ
 `L²` norm is the reciprocal of the dimension. -/
 theorem kTypeNormSq_eq_inv_finrank : kTypeNormSq ε w = (Module.finrank ℂ V : ℝ)⁻¹ := by
   have h := π.integral_mul_eq_finrank_inv_mul hπ hirr φ φ v v
-  simp only [hφ, principalMinorProd_coe_inv_maxCompact, Complex.mul_conj',
-    apply_eq_one_of_coeff π hφ, mul_one] at h
+  simp only [hφ, Subgroup.coe_inv, Matrix.coe_units_inv, principalMinorProd_inv_coe_maxCompact,
+    Complex.mul_conj', apply_eq_one_of_coeff π hφ, mul_one] at h
   rw [kTypeNormSq_def, ← Complex.ofReal_inj, ← integral_complex_ofReal]
   push_cast
   exact h

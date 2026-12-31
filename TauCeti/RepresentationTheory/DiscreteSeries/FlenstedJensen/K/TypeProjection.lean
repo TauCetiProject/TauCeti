@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.Analysis.HeisenbergModel.Fock.PrincipalMinorProd
+import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.PrincipalMinorProd
 import TauCeti.Analysis.Matrix.UnitaryGroup.PrincipalMinor.ParametricIntegral
 import TauCeti.MeasureTheory.Group.Integral
@@ -150,13 +151,11 @@ private theorem polar_integrand_neg_eq_conj (k u : maxCompact ε) (z : unitaryGr
       conj (((u : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd (lowestKType ε l)) /
       (star ((u : GL ι ℂ) : Matrix ι ι ℂ) * ((z : GL ι ℂ) : Matrix ι ι ℂ) *
         ((u : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd (-paramAddRho l)) := by
-  let uU : unitaryGroup ε := ⟨u.val, maxCompact_le_unitaryGroup ε u.property⟩
   have hku : (((k : GL ι ℂ) : Matrix ι ι ℂ) * ((u : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd
       (-lowestKType ε l) = conj ((((k : GL ι ℂ) : Matrix ι ι ℂ) *
         ((u : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd (lowestKType ε l)) := by
-    simpa using principalMinorProd_neg_coe
-      ⟨(k * u : maxCompact ε).val, maxCompact_le_unitaryGroup ε (k * u).property⟩
-      (lowestKType ε l)
+    simpa only [Subgroup.coe_mul, Units.val_mul] using
+      principalMinorProd_neg_coe_maxCompact (k * u) (lowestKType ε l)
   have huzu : (star ((u : GL ι ℂ) : Matrix ι ι ℂ) * ((z : GL ι ℂ) : Matrix ι ι ℂ) *
       ((u : GL ι ℂ) : Matrix ι ι ℂ)).principalMinorProd (- -paramAddRho l) =
       conj ((star ((u : GL ι ℂ) : Matrix ι ι ℂ) * ((z : GL ι ℂ) : Matrix ι ι ℂ) *
@@ -164,7 +163,7 @@ private theorem polar_integrand_neg_eq_conj (k u : maxCompact ε) (z : unitaryGr
     rw [← coe_inv_mul_mul_maxCompact u z, principalMinorProd_neg_coe]
   have hu' : ((u : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd (-lowestKType ε l) =
       conj (((u : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd (lowestKType ε l)) :=
-    principalMinorProd_neg_coe uU (lowestKType ε l)
+    principalMinorProd_neg_coe_maxCompact u (lowestKType ε l)
   simp only [hku, hu', huzu, map_div₀, map_mul, Complex.conj_conj]
 
 /-- **Negation symmetry**: for an injective parameter `l = 2λ` with `l a + #ι - 1` even and
@@ -214,7 +213,7 @@ theorem flenstedJensen_of_mem_blockDiagonalSubalgebra {a : Matrix ι ι ℂ}
   have hku (k : maxCompact ε) :
       star ((k : GL ι ℂ) : Matrix ι ι ℂ) * 1 * ((k : GL ι ℂ) : Matrix ι ι ℂ) = 1 := by
     rw [Matrix.mul_one]
-    exact mem_unitaryGroup_iff'.1 (maxCompact_mem_unitaryGroup k)
+    exact mem_unitaryGroup_iff'.1 (coe_maxCompact_mem_unitaryGroup k)
   rw [flenstedJensen_def, Matrix.compactPart_eq_self_iff_mem_blockDiagonalSubalgebra.2 ha,
     nonsing_inv_mul a ha_det.isUnit, flenstedJensenIntegral_def]
   simp only [hku, principalMinorProd_one, div_one]
@@ -415,7 +414,8 @@ private theorem integral_circle_principalMinorProd_div {o ν Λ μ : ι → ℤ}
   · subst heq
     have hN0' : N = 0 := hN0.2 rfl
     simp only [q, hN0', pow_zero, one_mul, hy.apply_zero, ← hy.principalMinorProd_eq,
-      principalMinorProd_coe_inv_maxCompact, ↓reduceIte, mul_one]
+      Subgroup.coe_inv, Matrix.coe_units_inv, principalMinorProd_inv_coe_maxCompact, ↓reduceIte,
+      mul_one]
     ring
   · have hNne : N ≠ 0 := mt hN0.1 heq
     simp [q, hNne, heq]
@@ -444,7 +444,7 @@ private theorem eventually_forall_accretive_circleFactorization {o μ : ι → �
     exact ((continuous_star.comp hk).mul continuous_fst).mul hk
   have hS_one (k : maxCompact ε) : S 1 k = 1 := by
     simp only [S, Matrix.mul_one]
-    exact mem_unitaryGroup_iff'.1 (maxCompact_mem_unitaryGroup k)
+    exact mem_unitaryGroup_iff'.1 (coe_maxCompact_mem_unitaryGroup k)
   have hcont : Continuous fun b : unitaryGroup ε ↦ ((b : GL ι ℂ) : Matrix ι ι ℂ) :=
     Units.continuous_val.comp continuous_subtypeVal
   have htransfer {P : Matrix ι ι ℂ → Prop} (hP : ∀ᶠ y : Matrix ι ι ℂ in 𝓝 1, P y) :
@@ -542,8 +542,8 @@ private theorem kTypeProjection_left_eq (hl : l.Injective) (hpar : ∀ i j, Even
   rw [hsplit, flenstedJensenIntegral_def, mul_assoc, div_mul_cancel₀ _ hc, ← integral_const_mul]
   refine integral_congr_ae (ae_of_all _ fun k ↦ ?_)
   dsimp only
-  rw [show k * (a * k)⁻¹ = a⁻¹ by group, principalMinorProd_coe_inv_maxCompact,
-    ← kTypeProjection_denom_eq x b a k]
+  rw [show k * (a * k)⁻¹ = a⁻¹ by group, Subgroup.coe_inv, Matrix.coe_units_inv,
+    principalMinorProd_inv_coe_maxCompact, ← kTypeProjection_denom_eq x b a k]
   simp only [Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc]
 
 /-- Helper: continuity of the double-integral integrand in the local `K`-type projection. -/
@@ -574,9 +574,11 @@ private theorem continuous_kTypeProjectionIntegrand (x b : unitaryGroup ε) (ν 
     have hdetx : (compactPart ε ((x : GL ι ℂ) : Matrix ι ι ℂ)).det ≠ 0 :=
       (isStrictlyAccretive_inv_compactPart_mul_coe x).det_ne_zero_of_inv_mul
     let axU : GL ι ℂ := GeneralLinearGroup.mkOfDetNeZero _ hdetx
-    exact (continuous_principalMinorProd (lowestKType ε l)).comp
-      (continuous_const.mul (continuous_subtypeVal.comp continuous_fst) :
-        Continuous fun p : maxCompact ε × maxCompact ε ↦ axU * (p.1 : GL ι ℂ))
+    have hcont : Continuous fun p : maxCompact ε × maxCompact ε ↦
+        ((axU * (p.1 : GL ι ℂ) : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd (lowestKType ε l) :=
+      (continuous_principalMinorProd (lowestKType ε l)).comp
+        (continuous_const.mul (continuous_subtypeVal.comp continuous_fst))
+    simpa only [axU, Units.val_mul, GeneralLinearGroup.val_mkOfDetNeZero] using hcont
   have h3 : Continuous fun p : maxCompact ε × maxCompact ε ↦
       conj (((p.2 : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd (lowestKType ε l)) :=
     Complex.continuous_conj.comp
@@ -598,8 +600,7 @@ private theorem continuous_kTypeProjectionIntegrand (x b : unitaryGroup ε) (ν 
     refine continuous_iff_continuousAt.2 fun p ↦ ?_
     have hf : AnalyticAt ℂ (fun M : Matrix ι ι ℂ ↦ M.principalMinorProd (-paramAddRho l)) _ :=
       Matrix.analyticAt_principalMinorProd
-        (fun i j ↦ (Matrix.entryLinearMap (R := ℂ) (α := ℂ) i j).toContinuousLinearMap.analyticAt _)
-        (hacc p.2 p.1).det_ne_zero (-paramAddRho l)
+        (fun i j ↦ Matrix.analyticAt_apply_apply i j _) (hacc p.2 p.1).det_ne_zero (-paramAddRho l)
     exact ContinuousAt.comp (f := fun q : maxCompact ε × maxCompact ε ↦
       star ((q.1 : GL ι ℂ) : Matrix ι ι ℂ) * ax * ((q.1 : GL ι ℂ) : Matrix ι ι ℂ) *
         (star ((q.2 : GL ι ℂ) : Matrix ι ι ℂ) * ((b : GL ι ℂ) : Matrix ι ι ℂ) *
@@ -796,6 +797,21 @@ private theorem eventually_integral_conj_principalMinorProd_mul_flenstedJensen
   exact kTypeProjection_of_circleFactorization hl hpar x b ho_inj hν_dom hμ_dom hN hN0
     hacc hb_acc hfactor hA_acc
 
+omit [DecidableEq ι] in
+/-- Pull back `ℂ`-analyticity on `Matrix ι ι ℂ` along `Matrix.of` to `ℝ`-analyticity on entry
+functions `ι → ι → ℂ`. -/
+private theorem analyticAt_comp_of {f : Matrix ι ι ℂ → ℂ} {g : Matrix ι ι ℂ}
+    (hf : AnalyticAt ℂ f g) :
+    AnalyticAt ℝ (fun z : ι → ι → ℂ ↦ f (Matrix.of z)) (fun i j ↦ g i j) := by
+  have hof : ∀ z : ι → ι → ℂ,
+      (Matrix.ofContinuousLinearEquiv ℝ).toContinuousLinearMap z = Matrix.of z := fun z ↦
+    congrFun (Matrix.coe_ofContinuousLinearEquiv ℝ) z
+  have hg : Matrix.of (fun i j ↦ g i j) = g := by ext i j; simp
+  have hcomp := hf.restrictScalars.comp_of_eq
+    ((Matrix.ofContinuousLinearEquiv ℝ).toContinuousLinearMap.analyticAt (fun i j ↦ g i j))
+    ((hof _).trans hg)
+  exact hcomp.congr (.of_forall fun z ↦ congrArg f (hof z))
+
 /-- Combined `K`-type projection identity on all of `U(ε)`, by analytic continuation from a
 neighbourhood of `1`. -/
 private theorem integral_conj_principalMinorProd_mul_flenstedJensen_eq_mul_ite
@@ -821,19 +837,18 @@ private theorem integral_conj_principalMinorProd_mul_flenstedJensen_eq_mul_ite
       (flenstedJensen ε l ((x : GL ι ℂ) : Matrix ι ι ℂ) *
         flenstedJensen ε l (Matrix.of z)) *
       if ν = lowestKType ε l then 1 else 0
-  let ofCLM : (ι → ι → ℂ) →L[ℝ] Matrix ι ι ℂ := (Matrix.ofLinearEquiv ℝ).toContinuousLinearMap
   have hP (g : unitaryGroup ε) :
       AnalyticAt ℝ P fun i j ↦ ((g : GL ι ℂ) : Matrix ι ι ℂ) i j :=
-    (((analyticAt_integral_conj_principalMinorProd_mul_flenstedJensen ν x g).restrictScalars).comp
-      (f := ofCLM) (x := fun i j ↦ ((g : GL ι ℂ) : Matrix ι ι ℂ) i j) (ofCLM.analyticAt _))
+    analyticAt_comp_of (analyticAt_integral_conj_principalMinorProd_mul_flenstedJensen ν x g)
   have hQ (g : unitaryGroup ε) :
       AnalyticAt ℝ Q fun i j ↦ ((g : GL ι ℂ) : Matrix ι ι ℂ) i j :=
-    ((((analyticAt_const.mul (analyticAt_const.mul
-      (analyticAt_flenstedJensen_coe (ε := ε) (l := l) g))).mul
-        analyticAt_const).restrictScalars).comp
-      (f := ofCLM) (x := fun i j ↦ ((g : GL ι ℂ) : Matrix ι ι ℂ) i j) (ofCLM.analyticAt _))
-  exact eq_of_analyticAt_of_eventually_eq hP hQ
+    analyticAt_comp_of ((analyticAt_const.mul (analyticAt_const.mul
+      (analyticAt_flenstedJensen_coe (ε := ε) (l := l) g))).mul analyticAt_const)
+  have h := eq_of_analyticAt_of_eventually_eq hP hQ
     (eventually_integral_conj_principalMinorProd_mul_flenstedJensen hl hpar x hν hcone) b
+  have hb : Matrix.of (fun i j ↦ ((b : GL ι ℂ) : Matrix ι ι ℂ) i j) =
+      ((b : GL ι ℂ) : Matrix ι ι ℂ) := by ext i j; simp
+  simpa only [P, Q, hb] using h
 
 /-- **Lowest `K`-type projection of Flensted-Jensen's function.** For an injective same-parity
 parameter `l = 2λ` and `x, b ∈ U(ε)`,
