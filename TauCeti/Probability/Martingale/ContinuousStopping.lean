@@ -44,6 +44,10 @@ gives the following, with no progressivity assumption:
   `E (‖M_τ‖ - ‖M_σ‖)² ≤ E[‖M_τ‖² - ‖M_σ‖²]` for `σ ≤ τ ≤ t` when `M_t ∈ L²`;
 * `MeasureTheory.Martingale.integral_stoppedValue_sub_eq`: if `X - A` is such a martingale, then
   `E[X_τ - X_σ] = E[A_τ - A_σ]` for `σ, τ ≤ t`, where `X` need not be a martingale;
+* `MeasureTheory.Martingale.integral_bilin_stoppedValue_sub_min_eq_zero`: for `σ` almost surely
+  bounded, the integral of the pairing of the increment `M_σ - M_{min τ σ}` with a variable known at
+  time `τ` is zero. So the pairing has mean zero if it is integrable, with values in a complete
+  space; otherwise the integral is zero by convention;
 * `MeasureTheory.Martingale.condExp_stoppedValue_ae_eq_stoppedProcess`: `E[M_τ | ℱ_s] = M^τ_s`
   almost surely, at each fixed time `s`;
 * `MeasureTheory.Martingale.integral_stoppedProcess_eq`: stopping a martingale preserves its
@@ -59,8 +63,6 @@ optional sampling theorem hold, for stopping times of arbitrary range:
   `τ ≤ t`;
 * `MeasureTheory.Martingale.stoppedValue_min_ae_eq_condExp'`: `M_{min τ σ} = E[M_τ | ℱ_σ]` for `τ`
   bounded and `σ` arbitrary;
-* `MeasureTheory.Martingale.integral_bilin_stoppedValue_sub_min_eq_zero`: the increment
-  `M_σ - M_{min τ σ}`, for `σ` bounded, has mean zero when paired with a variable known at time `τ`;
 * `MeasureTheory.IsStronglyProgressive.stoppedValue_ae_eq_restrict_ne_top_of_ae_eq_condExp`: if `M`
   is closed by `ξ`, that is `M_t = E[ξ | ℱ_t]` for every `t`, then `M_τ = E[ξ | ℱ_τ]` on `{τ < ∞}`
   for every stopping time `τ`, bounded or not;
@@ -334,6 +336,53 @@ theorem integral_stoppedValue_sub_eq {X A : ι → Ω → E}
   simp only [Pi.sub_apply, stoppedValue]
   abel
 
+/-- Let `M` be a martingale with almost surely right-continuous paths. Pair its increment after a
+stopping time `τ`, up to an almost surely bounded stopping time `σ`, by a continuous bilinear map
+with a variable `ξ` known at time `τ`. The integral is zero: `∫ B ξ (M_σ - M_{τ ∧ σ}) = 0`. In the
+nonintegrable case or for an incomplete codomain, this holds by convention. No progressivity is
+needed. For stopping times with countable range no regularity is needed either
+(`MeasureTheory.Martingale.integral_bilin_stoppedValue_sub_min_eq_zero_of_countable_range`). -/
+theorem integral_bilin_stoppedValue_sub_min_eq_zero {F G : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] (B : F →L[ℝ] E →L[ℝ] G)
+    (hM : Martingale M ℱ μ) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω))
+    (hτ : IsStoppingTime ℱ τ) (hσ : IsStoppingTime ℱ σ) (hb : ∀ᵐ ω ∂μ, σ ω ≤ t) {ξ : Ω → F}
+    (hξ : AEStronglyMeasurable[hτ.measurableSpace] ξ μ) :
+    ∫ ω, B (ξ ω) (stoppedValue M σ ω - stoppedValue M (fun ω ↦ min (τ ω) (σ ω)) ω) ∂μ = 0 := by
+  by_cases hG : CompleteSpace G
+  swap
+  · exact integral_of_not_completeSpace hG
+  wlog hσt : ∀ ω, σ ω ≤ t generalizing σ
+  · refine (integral_congr_ae ?_).trans (this (hσ.min_const t)
+      (.of_forall fun _ ↦ min_le_right _ _) fun _ ↦ min_le_right _ _)
+    filter_upwards [hb] with ω hω
+    simp only [stoppedValue, min_eq_left hω]
+  have hm := hτ.min hσ
+  have hmt (ω : Ω) : min (τ ω) (σ ω) ≤ t := (min_le_right _ _).trans (hσt ω)
+  have hiσ := hM.integrable_stoppedValue hcont hσ hσt
+  have him := hM.integrable_stoppedValue hcont hm hmt
+  -- the increment vanishes off `{τ ≤ σ}`, and an event of the past of `τ` contained in `{τ ≤ σ}` is
+  -- in the past of `τ ∧ σ`, where `M_σ` and `M_{τ ∧ σ}` have the same integral as `M_t`
+  have h0 : 0 =ᵐ[μ] μ[stoppedValue M σ - stoppedValue M (fun ω ↦ min (τ ω) (σ ω)) |
+      hτ.measurableSpace] := by
+    refine ae_eq_condExp_of_forall_setIntegral_eq hτ.measurableSpace_le (hiσ.sub him)
+      (fun _ _ _ ↦ integrableOn_zero) (fun A hA _ ↦ ?_) aestronglyMeasurable_zero
+    have hA' := hτ.measurableSet_inter_le hσ A hA
+    have hzero (ω : Ω) (hω : ω ∈ A \ (A ∩ {ω | τ ω ≤ σ ω})) :
+        (stoppedValue M σ - stoppedValue M (fun ω ↦ min (τ ω) (σ ω))) ω = 0 := by
+      have hω' : σ ω ≤ τ ω := (not_le.1 fun h ↦ hω.2 ⟨hω.1, h⟩).le
+      simp only [Pi.sub_apply, stoppedValue, min_eq_right hω', sub_self]
+    rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero (f := stoppedValue M σ - _)
+        (hτ.measurableSpace_le A hA) inter_subset_left hzero,
+      integral_sub' hiσ.integrableOn him.integrableOn,
+      hM.setIntegral_stoppedValue_eq hcont hm hmt hA',
+      hM.setIntegral_stoppedValue_eq hcont hσ hσt
+        (hm.measurableSpace_mono hσ (fun _ ↦ min_le_right _ _) _ hA'), sub_self]
+    simp only [Pi.zero_apply, integral_zero]
+  rw [← TauCeti.MeasureTheory.integral_bilin_sub_condExp B hτ.measurableSpace_le hξ (hiσ.sub him)]
+  refine integral_congr_ae ?_
+  filter_upwards [h0] with ω h
+  rw [← h, Pi.zero_apply, sub_zero, Pi.sub_apply]
+
 /-- For a martingale `M` with almost surely right-continuous paths and a bounded stopping time `τ`,
 the martingale `s ↦ E[M_τ | ℱ s]` agrees almost surely, at each fixed time `s`, with the stopped
 process of `M`. No progressivity is needed. -/
@@ -446,28 +495,6 @@ theorem stoppedValue_min_ae_eq_condExp' (hM : Martingale M ℱ μ)
       fun ω ↦ (min_le_right _ _).trans (hb ω)).trans <|
     (condExp_condExp_stopping_time_ae_eq hσ hτ).symm.trans <|
       condExp_congr_ae (hM.stoppedValue_ae_eq_condExp_of_le_const' hprog hcont hτ hb).symm
-
-/-- Let `M` be a strongly progressive martingale with almost surely right-continuous paths. Its
-increment after a stopping time `τ`, up to a bounded stopping time `σ`, has mean zero when paired by
-a continuous bilinear map with a variable `ξ` known at time `τ`: `∫ B ξ (M_σ - M_{τ ∧ σ}) = 0`. In
-the nonintegrable case or for an incomplete codomain, the integral is zero by convention. For
-stopping times with countable range no regularity is needed
-(`MeasureTheory.Martingale.integral_bilin_stoppedValue_sub_min_eq_zero_of_countable_range`). -/
-theorem integral_bilin_stoppedValue_sub_min_eq_zero {F G : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] (B : F →L[ℝ] E →L[ℝ] G)
-    (hM : Martingale M ℱ μ) (hprog : IsStronglyProgressive ℱ M)
-    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) (hτ : IsStoppingTime ℱ τ)
-    (hσ : IsStoppingTime ℱ σ) (hb : ∀ ω, σ ω ≤ t) {ξ : Ω → F}
-    (hξ : AEStronglyMeasurable[hτ.measurableSpace] ξ μ) :
-    ∫ ω, B (ξ ω) (stoppedValue M σ ω - stoppedValue M (fun ω ↦ min (τ ω) (σ ω)) ω) ∂μ = 0 := by
-  by_cases hG : CompleteSpace G
-  swap
-  · exact integral_of_not_completeSpace hG
-  rw [← TauCeti.MeasureTheory.integral_bilin_sub_condExp B hτ.measurableSpace_le hξ
-    (hM.integrable_stoppedValue hcont hσ hb)]
-  refine integral_congr_ae ?_
-  filter_upwards [hM.stoppedValue_min_ae_eq_condExp' hprog hcont hσ hτ hb] with ω h
-  simp only [← h, min_comm (σ _)]
 
 /-- Stopping a strongly progressive martingale with almost surely right-continuous paths at any
 stopping time, possibly unbounded or infinite, gives a martingale for the same filtration. -/

@@ -33,11 +33,13 @@ integrands and stopping times with finitely many values.
 
 ## Main declarations
 
-* `TauCeti.SquareIntegrable.stop`: stopping at `τ`, as a continuous linear map of `ℳ²(E)`, with
-  norm at most `1` (`TauCeti.SquareIntegrable.norm_stop_le_one`).
-* `TauCeti.SquareIntegrable.stop_stop`: stopping twice is stopping at the minimum of the two times.
-* `TauCeti.SquareIntegrable.isSymmetricProjection_stop`: for values in a Hilbert space, stopping is
-  an orthogonal projection of `ℳ²(E)`.
+* `MeasureTheory.IsStoppingTime.stopSquareIntegrable`: stopping at `τ`, as a continuous linear map
+  of `ℳ²(E)`, with norm at most `1`
+  (`MeasureTheory.IsStoppingTime.norm_stopSquareIntegrable_le_one`).
+* `MeasureTheory.IsStoppingTime.stopSquareIntegrable_stopSquareIntegrable`: stopping twice is
+  stopping at the minimum of the two times.
+* `MeasureTheory.IsStoppingTime.isSymmetricProjection_stopSquareIntegrable`: for values in a Hilbert
+  space, stopping is an orthogonal projection of `ℳ²(E)`.
 * `Filter.Tendsto.indist_stoppedProcess_of_tendsto`: the relation `X = Y^τ`, up to
   indistinguishability, passes to the limit.
 
@@ -49,7 +51,8 @@ integrands and stopping times with finitely many values.
 
 ## Provenance
 
-The operator `SquareIntegrable.stop`, with `stop_mk` and `coeFn_stop`, is adapted from
+The operator `IsStoppingTime.stopSquareIntegrable`, with `stopSquareIntegrable_mk` and
+`coeFn_stopSquareIntegrable`, is adapted from the operator `SquareIntegrable.stop` of
 brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 `3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
 `BrownianMotion/SquareIntegrable/IntegralStopping.lean` by Rémy Degenne, which also proves that
@@ -123,107 +126,117 @@ protected theorem IsAESquareIntegrable.stopIndicator [OrderBot ι]
   let ⟨_, hY, hXY⟩ := isAESquareIntegrable_def.1 hX
   (hY.stopIndicator hτ).isAESquareIntegrable.congr (hXY.symm.stopIndicator τ)
 
-namespace SquareIntegrable
+end TauCeti
+
+namespace MeasureTheory.IsStoppingTime
+
+variable {X : ι → Ω → E} {σ τ : Ω → WithTop ι}
 
 /-- Stopping at the stopping time `τ`, as a continuous linear map `X ↦ X^τ` of the space `ℳ²(E)` of
 square-integrable martingales. -/
-noncomputable def stop (hτ : IsStoppingTime 𝓕 τ) :
+noncomputable def stopSquareIntegrable (hτ : IsStoppingTime 𝓕 τ) :
     SquareIntegrable E P 𝓕 →L[ℝ] SquareIntegrable E P 𝓕 :=
   LinearMap.mkContinuous
-    { toFun X := mk (stoppedProcess X τ)
+    { toFun X := .mk (MeasureTheory.stoppedProcess X τ)
         (X.isSquareIntegrable.isAESquareIntegrable.stoppedProcess hτ)
       map_add' X Y := by
-        rw [mk_add_mk, mk_eq_mk, ← stoppedProcess_add]
-        exact (coeFn_add X Y).stoppedProcess τ
+        rw [SquareIntegrable.mk_add_mk, SquareIntegrable.mk_eq_mk, ← stoppedProcess_add]
+        exact (SquareIntegrable.coeFn_add X Y).stoppedProcess τ
       map_smul' c X := by
-        rw [RingHom.id_apply, smul_mk, mk_eq_mk, ← stoppedProcess_const_smul]
-        exact (coeFn_smul c X).stoppedProcess τ }
+        rw [RingHom.id_apply, SquareIntegrable.smul_mk, SquareIntegrable.mk_eq_mk,
+          ← stoppedProcess_const_smul]
+        exact (SquareIntegrable.coeFn_smul c X).stoppedProcess τ }
     1 fun X ↦ by
       rw [one_mul, ← toReal_eNorm, ← toReal_eNorm X]
       refine ENNReal.toReal_mono eNorm_ne_top ?_
-      rw [LinearMap.coe_mk, AddHom.coe_mk, eNorm_mk, eNorm_def]
+      rw [LinearMap.coe_mk, AddHom.coe_mk, SquareIntegrable.eNorm_mk, SquareIntegrable.eNorm_def]
       exact iSup_mono fun t ↦ X.isSquareIntegrable.eLpNorm_stoppedProcess_le hτ t
 
 /-- Stopping `X` gives the class of the stopped process `X^τ`. -/
-theorem stop_apply (hτ : IsStoppingTime 𝓕 τ) (X : SquareIntegrable E P 𝓕) :
-    stop hτ X = mk (stoppedProcess X τ)
+theorem stopSquareIntegrable_apply (hτ : IsStoppingTime 𝓕 τ) (X : SquareIntegrable E P 𝓕) :
+    hτ.stopSquareIntegrable X = .mk (MeasureTheory.stoppedProcess X τ)
       (X.isSquareIntegrable.isAESquareIntegrable.stoppedProcess hτ) := (rfl)
 
-/-- The representative of `stop hτ X` is indistinguishable from the stopped process `X^τ`. -/
-theorem coeFn_stop (hτ : IsStoppingTime 𝓕 τ) (X : SquareIntegrable E P 𝓕) :
-    stop hτ X ≡ᵐ[P] stoppedProcess X τ := by
-  rw [stop_apply]
-  exact coeFn_mk _ _
+/-- The representative of `hτ.stopSquareIntegrable X` is indistinguishable from the stopped process
+`X^τ`. -/
+theorem coeFn_stopSquareIntegrable (hτ : IsStoppingTime 𝓕 τ) (X : SquareIntegrable E P 𝓕) :
+    hτ.stopSquareIntegrable X ≡ᵐ[P] MeasureTheory.stoppedProcess X τ := by
+  rw [stopSquareIntegrable_apply]
+  exact SquareIntegrable.coeFn_mk _ _
 
 /-- Stopping the class of `X` gives the class of `X^τ`. -/
 @[simp]
-theorem stop_mk (hτ : IsStoppingTime 𝓕 τ) (hX : IsAESquareIntegrable X 𝓕 P) :
-    stop hτ (mk X hX) = mk (stoppedProcess X τ) (hX.stoppedProcess hτ) := by
-  rw [stop_apply, mk_eq_mk]
-  exact (coeFn_mk X hX).stoppedProcess τ
+theorem stopSquareIntegrable_mk (hτ : IsStoppingTime 𝓕 τ) (hX : IsAESquareIntegrable X 𝓕 P) :
+    hτ.stopSquareIntegrable (.mk X hX) =
+      .mk (MeasureTheory.stoppedProcess X τ) (hX.stoppedProcess hτ) := by
+  rw [stopSquareIntegrable_apply, SquareIntegrable.mk_eq_mk]
+  exact (SquareIntegrable.coeFn_mk X hX).stoppedProcess τ
 
 /-- The operator norm of stopping is at most `1`. -/
-theorem norm_stop_le_one (hτ : IsStoppingTime 𝓕 τ) :
-    ‖(stop hτ : SquareIntegrable E P 𝓕 →L[ℝ] SquareIntegrable E P 𝓕)‖ ≤ 1 :=
+theorem norm_stopSquareIntegrable_le_one (hτ : IsStoppingTime 𝓕 τ) :
+    ‖(hτ.stopSquareIntegrable : SquareIntegrable E P 𝓕 →L[ℝ] SquareIntegrable E P 𝓕)‖ ≤ 1 :=
   LinearMap.mkContinuous_norm_le _ zero_le_one _
 
 /-- Stopping does not increase norms: `‖X^τ‖ ≤ ‖X‖` in `ℳ²(E)`. -/
-theorem norm_stop_apply_le (hτ : IsStoppingTime 𝓕 τ) (X : SquareIntegrable E P 𝓕) :
-    ‖stop hτ X‖ ≤ ‖X‖ :=
-  ((stop hτ).le_of_opNorm_le (norm_stop_le_one hτ) X).trans_eq (one_mul _)
+theorem norm_stopSquareIntegrable_apply_le (hτ : IsStoppingTime 𝓕 τ)
+    (X : SquareIntegrable E P 𝓕) : ‖hτ.stopSquareIntegrable X‖ ≤ ‖X‖ :=
+  (hτ.stopSquareIntegrable.le_of_opNorm_le hτ.norm_stopSquareIntegrable_le_one X).trans_eq
+    (one_mul _)
 
 /-- Stopping at `τ` and then at `σ` is stopping at the minimum of `σ` and `τ`. -/
 @[simp]
-theorem stop_stop (hσ : IsStoppingTime 𝓕 σ) (hτ : IsStoppingTime 𝓕 τ)
-    (X : SquareIntegrable E P 𝓕) : stop hσ (stop hτ X) = stop (hσ.min hτ) X := by
-  rw [stop_apply hτ, stop_mk, stop_apply]
+theorem stopSquareIntegrable_stopSquareIntegrable (hσ : IsStoppingTime 𝓕 σ)
+    (hτ : IsStoppingTime 𝓕 τ) (X : SquareIntegrable E P 𝓕) :
+    hσ.stopSquareIntegrable (hτ.stopSquareIntegrable X) = (hσ.min hτ).stopSquareIntegrable X := by
+  rw [hτ.stopSquareIntegrable_apply, stopSquareIntegrable_mk, stopSquareIntegrable_apply]
   simp only [stoppedProcess_stoppedProcess']
 
 /-- Stopping twice at `τ` is stopping once at `τ`. -/
-theorem stop_stop_self (hτ : IsStoppingTime 𝓕 τ) (X : SquareIntegrable E P 𝓕) :
-    stop hτ (stop hτ X) = stop hτ X := by
-  simp only [stop_stop, min_self]
+theorem stopSquareIntegrable_stopSquareIntegrable_self (hτ : IsStoppingTime 𝓕 τ)
+    (X : SquareIntegrable E P 𝓕) :
+    hτ.stopSquareIntegrable (hτ.stopSquareIntegrable X) = hτ.stopSquareIntegrable X := by
+  simp only [stopSquareIntegrable_stopSquareIntegrable, min_self]
 
 /-- Stopping at the infinite time changes nothing. -/
 @[simp]
-theorem stop_top (X : SquareIntegrable E P 𝓕) : stop (isStoppingTime_top 𝓕) X = X := by
-  simp only [stop_apply, stoppedProcess_const_top, mk_coeFn]
+theorem _root_.TauCeti.SquareIntegrable.stopSquareIntegrable_top (X : SquareIntegrable E P 𝓕) :
+    (isStoppingTime_top 𝓕).stopSquareIntegrable X = X := by
+  simp only [stopSquareIntegrable_apply, stoppedProcess_const_top, SquareIntegrable.mk_coeFn]
 
-end SquareIntegrable
-
-end TauCeti
+end MeasureTheory.IsStoppingTime
 
 end Banach
 
 /-! ### Stopping is an orthogonal projection -/
 
-namespace TauCeti
+namespace MeasureTheory.IsStoppingTime
 
 variable [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {τ : Ω → WithTop ι}
 
-namespace SquareIntegrable
-
 /-- **Stopping is an orthogonal projection** of the space `ℳ²(E)` of square-integrable martingales
 with values in a Hilbert space `E`. Its range consists of the martingales which are stopped at
 `τ`. -/
-theorem isSymmetricProjection_stop (hτ : IsStoppingTime 𝓕 τ) :
-    (stop hτ : SquareIntegrable E P 𝓕 →L[ℝ] SquareIntegrable E P 𝓕).IsSymmetricProjection :=
+theorem isSymmetricProjection_stopSquareIntegrable (hτ : IsStoppingTime 𝓕 τ) :
+    (hτ.stopSquareIntegrable :
+      SquareIntegrable E P 𝓕 →L[ℝ] SquareIntegrable E P 𝓕).IsSymmetricProjection :=
   (LinearMap.IsIdempotentElem.isSymmetricProjection_iff_norm_apply_le
-    (LinearMap.ext (stop_stop_self hτ))).2 (norm_stop_apply_le hτ)
+    (LinearMap.ext hτ.stopSquareIntegrable_stopSquareIntegrable_self)).2
+    hτ.norm_stopSquareIntegrable_apply_le
 
 /-- Stopping is symmetric: `⟪X^τ, Y⟫ = ⟪X, Y^τ⟫` in `ℳ²(E)`. -/
-theorem inner_stop_left (hτ : IsStoppingTime 𝓕 τ) (X Y : SquareIntegrable E P 𝓕) :
-    ⟪stop hτ X, Y⟫_ℝ = ⟪X, stop hτ Y⟫_ℝ :=
-  (isSymmetricProjection_stop hτ).isSymmetric X Y
+theorem inner_stopSquareIntegrable_left (hτ : IsStoppingTime 𝓕 τ)
+    (X Y : SquareIntegrable E P 𝓕) :
+    ⟪hτ.stopSquareIntegrable X, Y⟫_ℝ = ⟪X, hτ.stopSquareIntegrable Y⟫_ℝ :=
+  hτ.isSymmetricProjection_stopSquareIntegrable.isSymmetric X Y
 
 /-- A stopped martingale `X^τ` is orthogonal in `ℳ²(E)` to the part `Y - Y^τ` of a martingale after
 `τ`. -/
 @[simp]
-theorem inner_stop_sub_stop (hτ : IsStoppingTime 𝓕 τ) (X Y : SquareIntegrable E P 𝓕) :
-    ⟪stop hτ X, Y - stop hτ Y⟫_ℝ = 0 := by
-  rw [inner_stop_left, map_sub, stop_stop_self, sub_self, inner_zero_right]
+theorem inner_stopSquareIntegrable_sub_stopSquareIntegrable (hτ : IsStoppingTime 𝓕 τ)
+    (X Y : SquareIntegrable E P 𝓕) :
+    ⟪hτ.stopSquareIntegrable X, Y - hτ.stopSquareIntegrable Y⟫_ℝ = 0 := by
+  rw [inner_stopSquareIntegrable_left, map_sub, stopSquareIntegrable_stopSquareIntegrable_self,
+    sub_self, inner_zero_right]
 
-end SquareIntegrable
-
-end TauCeti
+end MeasureTheory.IsStoppingTime

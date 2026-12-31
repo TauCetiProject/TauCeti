@@ -33,7 +33,8 @@ needed to glue them into the continuous part of `X`.
 
 ## Main statements
 
-* `TauCeti.SquareIntegrable.stop_mem_continuousSquareIntegrable`: stopping preserves `ℳ²_c(E)`.
+* `MeasureTheory.IsStoppingTime.stopSquareIntegrable_mem_continuousSquareIntegrable`: stopping
+  preserves `ℳ²_c(E)`.
 * `TauCeti.IsPurelyDiscontinuous.stoppedProcess`, `TauCeti.IsPurelyDiscontinuous.stopIndicator`: a
   stopped purely discontinuous martingale is purely discontinuous.
 * `TauCeti.IsAESquareIntegrable.continuousPart_stoppedProcess`,
@@ -77,10 +78,11 @@ variable {ι Ω E : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology
 
 /-- Stopping a square-integrable martingale whose paths almost surely have no jumps gives a
 martingale of the same kind. -/
-theorem SquareIntegrable.stop_mem_continuousSquareIntegrable [Nonempty ι] [NormedSpace ℝ E]
-    [CompleteSpace E] (hτ : IsStoppingTime 𝓕 τ) {X : SquareIntegrable E P 𝓕}
-    (hX : X ∈ continuousSquareIntegrable E P 𝓕) : stop hτ X ∈ continuousSquareIntegrable E P 𝓕 :=
-  mem_continuousSquareIntegrable.2 <| (coeFn_stop hτ X).ae_hasNoJumps_congr.2 <|
+theorem _root_.MeasureTheory.IsStoppingTime.stopSquareIntegrable_mem_continuousSquareIntegrable
+    [Nonempty ι] [NormedSpace ℝ E] [CompleteSpace E] (hτ : IsStoppingTime 𝓕 τ)
+    {X : SquareIntegrable E P 𝓕} (hX : X ∈ continuousSquareIntegrable E P 𝓕) :
+    hτ.stopSquareIntegrable X ∈ continuousSquareIntegrable E P 𝓕 :=
+  mem_continuousSquareIntegrable.2 <| (hτ.coeFn_stopSquareIntegrable X).ae_hasNoJumps_congr.2 <|
     (mem_continuousSquareIntegrable.1 hX).mono fun _ h ↦ h.stoppedProcess
 
 variable [InnerProductSpace ℝ E] [CompleteSpace E]
@@ -95,11 +97,11 @@ protected theorem IsPurelyDiscontinuous.stoppedProcess (hX : IsPurelyDiscontinuo
   have hX' := hX.isAESquareIntegrable
   rw [← hX'.mk_mem_orthogonal_continuousSquareIntegrable] at hX
   rw [← (hX'.stoppedProcess hτ).mk_mem_orthogonal_continuousSquareIntegrable,
-    ← SquareIntegrable.stop_mk hτ hX']
-  have hinv := (SquareIntegrable.isSymmetricProjection_stop (E := E) (P := P) hτ).isSymmetric
+    ← hτ.stopSquareIntegrable_mk hX']
+  have hinv := (hτ.isSymmetricProjection_stopSquareIntegrable (E := E) (P := P)).isSymmetric
     |>.orthogonalComplement_mem_invtSubmodule
       ((Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).2
-        fun _ hY ↦ SquareIntegrable.stop_mem_continuousSquareIntegrable hτ hY)
+        fun _ hY ↦ hτ.stopSquareIntegrable_mem_continuousSquareIntegrable hY)
   exact (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).1 hinv _ hX
 
 variable [𝓕.IsComplete P]
