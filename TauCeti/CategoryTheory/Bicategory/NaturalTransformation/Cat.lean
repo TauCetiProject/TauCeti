@@ -47,8 +47,10 @@ conjugates pullbacks of morphisms by the naturality isomorphisms of a strong tra
 and computes the image of a morphism between pullbacks along an identity transported back along
 `mapId'` (`Pseudofunctor.StrongTrans.map_mapId'_inv_comp_comp_mapId'_hom`). When the values of
 the target pseudofunctor are groupoids, every modification between strong transformations into it
-is invertible (`Pseudofunctor.StrongTrans.isGroupoid_of_isGroupoid`). An invertible modification
-into a discrete-valued pseudofunctor gives equality (`StrongTrans.eq_of_iso_of_isDiscrete`).
+is invertible (`Pseudofunctor.StrongTrans.isGroupoid_of_isGroupoid`). Strong transformations into a
+discrete-valued pseudofunctor are equal if they agree on objects (`StrongTrans.ext_of_isDiscrete`),
+in particular if there is an invertible modification between them
+(`StrongTrans.eq_of_iso_of_isDiscrete`).
 Compatibility of whiskered modifications with a `2`-cell, and the restriction of a `2`-cell along a
 strong transformation, can be checked on components
 (`Pseudofunctor.StrongTrans.whiskerRight_comp_whiskerLeft_eq_iff`,
@@ -390,16 +392,15 @@ instance isGroupoid_of_isGroupoid {B : Type u₁} [Bicategory.{w₁, v₁} B]
     have (a : B) : IsIso (Γ.as.app a) := Cat.Hom₂.isIso_of_isIso_app _
     exact isIso_of_isIso_app Γ
 
-/-- An invertible modification into a discrete-valued pseudofunctor is an equality. -/
-theorem eq_of_iso_of_isDiscrete {B : Type u₁} [Bicategory.{w₁, v₁} B]
-    {P Q : B ⥤ᵖ Cat.{v, w}} [∀ T, IsDiscrete (Q.obj T)]
-    {f g : P ⟶ Q} (e : f ≅ g) : f = g := by
+/-- Strong transformations into a discrete-valued pseudofunctor are equal if their components agree
+on objects. -/
+theorem ext_of_isDiscrete {B : Type u₁} [Bicategory.{w₁, v₁} B]
+    {P Q : B ⥤ᵖ Cat.{v, w}} [∀ T, IsDiscrete (Q.obj T)] {f g : P ⟶ Q}
+    (h : ∀ T x, (f.app T).toFunctor.obj x = (g.app T).toFunctor.obj x) : f = g := by
   have happ : f.app = g.app := by
     funext T
     apply Cat.Hom.ext
-    exact CategoryTheory.Functor.ext
-      (fun x ↦ IsDiscrete.eq_of_hom ((e.hom.as.app T).toNatTrans.app x))
-      (fun _ _ _ ↦ Subsingleton.elim _ _)
+    exact CategoryTheory.Functor.ext (h T) (fun _ _ _ ↦ Subsingleton.elim _ _)
   -- After identifying the component functors, the naturality constraints are unique.
   cases f
   cases g
@@ -411,6 +412,11 @@ theorem eq_of_iso_of_isDiscrete {B : Type u₁} [Bicategory.{w₁, v₁} B]
   ext
   apply Subsingleton.elim
 
+/-- An invertible modification into a discrete-valued pseudofunctor is an equality. -/
+theorem eq_of_iso_of_isDiscrete {B : Type u₁} [Bicategory.{w₁, v₁} B]
+    {P Q : B ⥤ᵖ Cat.{v, w}} [∀ T, IsDiscrete (Q.obj T)]
+    {f g : P ⟶ Q} (e : f ≅ g) : f = g :=
+  ext_of_isDiscrete fun T x ↦ IsDiscrete.eq_of_hom ((e.hom.as.app T).toNatTrans.app x)
 
 /-- Let `γ : p ≫ α ⟶ q ≫ β` be a modification. Modifications `m₁ : φ ≫ p ⟶ ψ ≫ p` and
 `m₂ : φ ≫ q ⟶ ψ ≫ q` are compatible with `γ` if and only if, for every object `k`, their components

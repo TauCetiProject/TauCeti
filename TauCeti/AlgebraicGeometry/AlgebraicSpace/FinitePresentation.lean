@@ -43,8 +43,9 @@ the results that need a chart of a presheaf ask only for an étale atlas.
   locality on the source and on the target.
 * `TauCeti.AlgebraicGeometry.Spaces.LocallyOfFinitePresentationSpace.locallyOfFiniteTypeSpace`:
   morphisms locally of finite presentation are locally of finite type.
-* `TauCeti.AlgebraicGeometry.Spaces.LocallyOfFinitePresentationSpace.iff_locallyOfFiniteTypeSpace`:
-  over a locally Noetherian scheme, the two notions agree.
+* `iff_locallyOfFiniteTypeSpace_of_etaleAtlas` and `iff_locallyOfFiniteTypeSpace` in the same
+  namespace: the two notions agree if the target has an étale atlas by a locally Noetherian scheme,
+  in particular if it is a locally Noetherian scheme.
 * `TauCeti.AlgebraicGeometry.Spaces.LocallyOfFinitePresentationSpace.of_comp`: cancellation.
 
 ## References
@@ -181,19 +182,27 @@ theorem locallyOfFiniteTypeSpace {f : F ⟶ G} (hf : LocallyOfFinitePresentation
     (Q := @LocallyOfFiniteType)
     (fun _ _ g (_ : LocallyOfFinitePresentation g) ↦ (inferInstance : LocallyOfFiniteType g)) _ hf
 
+/-- A morphism of algebraic spaces whose target has an étale atlas by a locally Noetherian scheme is
+locally of finite presentation exactly when it is locally of finite type. -/
+theorem iff_locallyOfFiniteTypeSpace_of_etaleAtlas {V : Scheme.{u}} [IsLocallyNoetherian V]
+    {b : yoneda.obj V ⟶ G} (hb : EtaleAtlas b) {f : F ⟶ G} :
+    LocallyOfFinitePresentationSpace f ↔ LocallyOfFiniteTypeSpace f := by
+  refine ⟨fun hf ↦ hf.locallyOfFiniteTypeSpace, fun hf ↦ (iff_pullback_snd_of_etaleAtlas hb).2 ?_⟩
+  have hf := (LocallyOfFiniteTypeSpace.iff_pullback_snd_of_etaleAtlas hb).1 hf
+  rw [locallyOfFiniteTypeSpace_def] at hf
+  obtain ⟨U, W, a, c, h, ha, hc, w, hh⟩ := EtaleLocal.iff_exists_square.1 hf
+  -- `W` is étale over `V`, hence locally Noetherian.
+  obtain ⟨c, rfl⟩ := yoneda.map_surjective c
+  have : Etale c := MorphismProperty.relative_map_iff.1 hc
+  have : IsLocallyNoetherian W := LocallyOfFiniteType.isLocallyNoetherian c
+  exact EtaleLocal.iff_exists_square.2
+    ⟨U, W, a, _, h, ha, hc, w, LocallyOfFinitePresentation.iff_locallyOfFiniteType.2 hh⟩
+
 /-- A morphism from an algebraic space to a locally Noetherian scheme is locally of finite
 presentation exactly when it is locally of finite type. -/
 theorem iff_locallyOfFiniteTypeSpace {Y : Scheme.{u}} [IsLocallyNoetherian Y]
-    {f : F ⟶ yoneda.obj Y} : LocallyOfFinitePresentationSpace f ↔ LocallyOfFiniteTypeSpace f := by
-  refine ⟨fun hf ↦ hf.locallyOfFiniteTypeSpace, fun hf ↦ ?_⟩
-  rw [locallyOfFiniteTypeSpace_def] at hf
-  obtain ⟨U, V, a, b, h, ha, hb, w, hh⟩ := EtaleLocal.iff_exists_square.1 hf
-  -- `V` is étale over `Y`, hence locally Noetherian.
-  obtain ⟨b, rfl⟩ := yoneda.map_surjective b
-  have : Etale b := MorphismProperty.relative_map_iff.1 hb
-  have : IsLocallyNoetherian V := LocallyOfFiniteType.isLocallyNoetherian b
-  exact EtaleLocal.iff_exists_square.2
-    ⟨U, V, a, _, h, ha, hb, w, LocallyOfFinitePresentation.iff_locallyOfFiniteType.2 hh⟩
+    {f : F ⟶ yoneda.obj Y} : LocallyOfFinitePresentationSpace f ↔ LocallyOfFiniteTypeSpace f :=
+  iff_locallyOfFiniteTypeSpace_of_etaleAtlas (.of_isIso (𝟙 _))
 
 /-- If `f ≫ g` is locally of finite presentation and `g` is locally of finite type, then `f` is
 locally of finite presentation (Stacks, Lemma 67.28.9 (05WT)). -/

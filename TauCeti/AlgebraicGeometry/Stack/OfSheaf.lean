@@ -387,23 +387,13 @@ theorem hom_ofScheme_prod_ext {F : SchPseudofunctor.{u}} {T T' : Scheme.{u}}
     (h₂ : a ≫ (ofSheafMap (Scheme.fppfTopology.yoneda.map (prod.snd : T ⨯ T' ⟶ T')) :
         (ofScheme (T ⨯ T')).toSchPseudofunctor ⟶ (ofScheme T').toSchPseudofunctor) =
       b ≫ ofSheafMap (Scheme.fppfTopology.yoneda.map (prod.snd : T ⨯ T' ⟶ T'))) : a = b := by
-  -- Morphisms to a pseudofunctor with discrete fibres are equal if they agree on objects.
-  have key {G : SchPseudofunctor.{u}} [hG : ∀ U, IsDiscrete (G.obj U)] {c d : F ⟶ G}
-      (h : ∀ U y, (c.app U).toFunctor.obj y = (d.app U).toFunctor.obj y) : c = d :=
-    Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete (Pseudofunctor.StrongTrans.isoMk
-      (fun U ↦ Cat.Hom.isoMk (NatIso.ofComponents (fun y ↦ eqToIso (h U y))
-        (fun _ ↦ ((hG U).subsingleton _ _).elim _ _)))
-      (fun _ ↦ by ext; exact ((hG _).subsingleton _ _).elim _ _))
-  refine key fun U y ↦ ?_
-  obtain ⟨⟨U⟩⟩ := U
-  refine (ofScheme.objEquiv _ U).injective (prod.hom_ext ?_ ?_)
-  · exact (ofScheme.objEquiv_ofSheafMap_yoneda_map_app_toFunctor_obj _ U _).symm.trans
-      ((congrArg (fun c : F ⟶ (ofScheme T).toSchPseudofunctor ↦
-        ofScheme.objEquiv T U ((c.app _).toFunctor.obj y)) h₁).trans
-        (ofScheme.objEquiv_ofSheafMap_yoneda_map_app_toFunctor_obj _ U _))
-  · exact (ofScheme.objEquiv_ofSheafMap_yoneda_map_app_toFunctor_obj _ U _).symm.trans
-      ((congrArg (fun c : F ⟶ (ofScheme T').toSchPseudofunctor ↦
-        ofScheme.objEquiv T' U ((c.app _).toFunctor.obj y)) h₂).trans
-        (ofScheme.objEquiv_ofSheafMap_yoneda_map_app_toFunctor_obj _ U _))
+  refine Pseudofunctor.StrongTrans.ext_of_isDiscrete fun U y ↦ ?_
+  -- The functor from the fibre of `T × T'` to the product of the fibres is full.
+  let Φ := ((ofSheafMap (Scheme.fppfTopology.yoneda.map
+    (prod.fst : T ⨯ T' ⟶ T))).app U).toFunctor.prod' ((ofSheafMap (Scheme.fppfTopology.yoneda.map
+      (prod.snd : T ⨯ T' ⟶ T'))).app U).toFunctor
+  exact IsDiscrete.eq_of_hom (Φ.preimage
+    ⟨eqToHom (congrArg (fun c ↦ (c.app U).toFunctor.obj y) h₁),
+      eqToHom (congrArg (fun c ↦ (c.app U).toFunctor.obj y) h₂)⟩)
 
 end TauCeti.AlgebraicGeometry.StackInGroupoids

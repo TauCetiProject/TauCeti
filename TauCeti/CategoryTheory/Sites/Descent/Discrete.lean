@@ -310,13 +310,8 @@ lemma exists_eq_ofPresheafMap {Q : Cᵒᵖ ⥤ Type w}
       naturality X Y f := by
         ext x
         exact eq_of_hom ((η.naturality f.toLoc).hom.toNatTrans.app ⟨⟨x⟩⟩) }
-  refine ⟨α, ?_⟩
-  -- `η` and `ofPresheafMap α` have the same components, so the identities of the fibres form an
-  -- invertible modification between them; its coherence condition holds in discrete fibres.
-  exact StrongTrans.eq_of_iso_of_isDiscrete (StrongTrans.isoMk
-    (fun X ↦ Cat.Hom.isoMk (NatIso.ofComponents (fun _ ↦ isoMk rfl)
-      (fun _ ↦ @Subsingleton.elim _ ((isDiscrete_ofPresheaf_obj.{w'} Q X).subsingleton _ _) _ _)))
-    (fun _ ↦ by ext; exact Subsingleton.elim _ _))
+  -- `η` and `ofPresheafMap α` agree on objects by definition.
+  exact ⟨α, StrongTrans.ext_of_isDiscrete fun _ _ ↦ rfl⟩
 
 variable {S : C}
 
