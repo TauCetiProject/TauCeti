@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.LocallyFiniteMeasure.Topology
 public import Mathlib.Topology.MetricSpace.Polish
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
-import Mathlib.Topology.ContinuousMap.SecondCountableSpace
+public import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import Mathlib.Topology.Metrizable.Urysohn
 import Mathlib.Topology.UniformSpace.CompactConvergence
 import Mathlib.Topology.UrysohnsLemma
