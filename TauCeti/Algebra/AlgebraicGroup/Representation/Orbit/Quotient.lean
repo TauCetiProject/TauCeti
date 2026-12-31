@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.PointAction
 public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Points
 public import TauCeti.Algebra.AlgebraicGroup.Representation.VectorStabilizer
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.Representation.Coinvariants
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
@@ -220,17 +221,10 @@ theorem range_quotientOrbitMap (hv : stabilizerHopfIdeal k H v ≤ I)
       {z | ∀ p, orbitCoordinates (H := H) v p = 0 →
         SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z) p = 0} := by
   ext z
-  constructor
-  · rintro ⟨x, rfl⟩ p hp
-    have hp' : quotientOrbitCoordinates hv p = 0 :=
-      Subtype.ext ((coe_quotientOrbitCoordinates hv p).trans hp)
-    rw [lift_flip_baseChange_quotientOrbitMap, AlgHom.comp_apply, hp', map_zero]
-  · intro hz
-    refine ⟨AlgHom.liftOfSurjective _ hsurj
-      (SymmetricAlgebra.lift ((Module.Dual.baseChange A).flip z)) fun p hp ↦ ?_, ?_⟩
-    · rw [← val_comp_quotientOrbitCoordinates hv] at hz
-      exact hz p ((congrArg I.coinvariants.val (RingHom.mem_ker.mp hp)).trans (map_zero _))
-    · exact (quotientOrbitMap_eq_iff hv _ z).mpr (AlgHom.liftOfSurjective_comp _ hsurj _ _)
+  simp only [Set.mem_range, quotientOrbitMap_eq_iff]
+  refine (Set.ext_iff.mp (AlgHom.range_comp_right_of_surjective (R := A) _ hsurj) _).trans ?_
+  simp only [Set.mem_ofPred_eq, RingHom.mem_ker, AlgHom.coe_toRingHom,
+    ← coe_quotientOrbitCoordinates hv, ZeroMemClass.coe_eq_zero]
 
 end Points
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.Ideal.Maps
 
@@ -21,6 +22,8 @@ along a ring map is the unit ideal in terms of contracted primes.
 spectra if every prime is the kernel of a member of the family.
 `PrimeSpectrum.image_comap_zeroLocus_eq_of_comap_map_sup_le` gives a criterion for the image of the
 zero locus of an ideal to be closed.
+`AlgHom.isClosed_range_comap_of_surjective_comap_range_val` says that the image of the map on
+spectra of an algebra map is closed if each prime of the range of the algebra map is a contraction.
 `PrimeSpectrum.comap_bot_mem_zeroLocus_iff` says that the point defined by a map to a domain lies in
 the zero locus of an ideal exactly when the map kills the ideal.
 -/
@@ -96,3 +99,15 @@ theorem PrimeSpectrum.image_comap_zeroLocus_eq_of_comap_map_sup_le {R S : Type*}
   · obtain ⟨q, hq, hIq, hqp⟩ :=
       Ideal.exists_isPrime_le_comap_eq_of_comap_map_sup_le (h p.asIdeal p.isPrime hp)
     exact ⟨⟨q, hq⟩, hIq, PrimeSpectrum.ext ((PrimeSpectrum.comap_asIdeal f _).trans hqp)⟩
+
+/-- **A criterion for the image of a map of spectra to be closed.** Let `f : A →ₐ[R] B` be a map of
+commutative algebras. If each prime of the range of `f` is the contraction of a prime of `B`, then
+the image of the spectrum of `B` in the spectrum of `A` is closed. -/
+theorem AlgHom.isClosed_range_comap_of_surjective_comap_range_val {R A B : Type*} [CommRing R]
+    [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] (f : A →ₐ[R] B)
+    (hf : Function.Surjective (PrimeSpectrum.comap f.range.val.toRingHom)) :
+    IsClosed (Set.range (PrimeSpectrum.comap f.toRingHom)) := by
+  have hcomp : f.toRingHom = f.range.val.toRingHom.comp f.rangeRestrict.toRingHom := by
+    simp only [AlgHom.toRingHom_eq_coe, ← AlgHom.comp_toRingHom, AlgHom.val_comp_rangeRestrict]
+  rw [hcomp, PrimeSpectrum.comap_comp, hf.range_comp]
+  exact PrimeSpectrum.isClosed_range_comap_of_surjective _ _ f.rangeRestrict_surjective

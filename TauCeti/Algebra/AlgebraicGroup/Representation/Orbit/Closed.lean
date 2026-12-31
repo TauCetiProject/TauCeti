@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Poin
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
-import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
+import TauCeti.RingTheory.FiniteType.GenericPointLifting
 
 /-!
 # Closed orbits of vectors
@@ -21,11 +21,12 @@ affine group, and let `v` be a vector of a projective representation `V` of `G`.
 a closed subset of the prime spectrum of the polynomial functions on `V`.
 
 If the matrix coefficients of `v` generate a subalgebra `B` of `H`, then `Spec B` is the closure of
-the orbit, so the orbit is closed if `G → Spec B` is surjective. For a subgroup `N` of a group `G`
+the orbit, so the orbit is closed if `G → Spec B` is surjective; see
+`AlgHom.isClosed_range_comap_of_surjective_comap_range_val`. For a subgroup `N` of a group `G`
 and the algebra `B` of functions on `G` invariant under right translation by `N`, this is how
 homogeneous spaces give closed orbits.
 
-This file also describes the points of a closed orbit over an algebraically closed field `K` over
+This file describes the points of a closed orbit over an algebraically closed field `K` over
 `k`. The orbit of `v` under `G(K)` consists of all points of `K ⊗ V` at which the polynomials that
 vanish on the orbit vanish. So if `K` is a topological field, for instance `ℂ`, then the orbit of
 `v` under `G(K)` is a closed subset of `K ⊗ V` with the module topology over `K`, which is the usual
@@ -38,8 +39,6 @@ hyperbola `x y = 1`, and over `ℝ` the real points with `x < 0` are not in the 
 
 ## Main declarations
 
-* `TauCeti.Comodule.isClosed_range_comap_orbitCoordinates`: the orbit of `v` is closed if the matrix
-  coefficients of `v` generate a subalgebra `B` for which `G → Spec B` is surjective.
 * `TauCeti.Comodule.range_endOfPoint_tmul_of_isClosed`: the orbit of `v` under `G(K)` is the set of
   zeros of the polynomials that vanish on the orbit.
 * `TauCeti.Comodule.isClosed_range_endOfPoint_tmul`: the orbit of `v` under `G(K)` is closed in
@@ -56,30 +55,6 @@ open WithConv
 open scoped TensorProduct TauCeti.PointTopology
 
 namespace TauCeti.Comodule
-
-section Closed
-
-variable {k H V : Type*} [CommRing k] [CommRing H] [Bialgebra k H] [AddCommMonoid V] [Module k V]
-  [Comodule k H V] {v : V}
-
-/-- **A criterion for closed orbits.** If the matrix coefficients of `v` generate the subalgebra `B`
-of the functions on `G = Spec H`, and if the projection from `G` to `Spec B` is surjective, then the
-orbit of `v` is closed. -/
-theorem isClosed_range_comap_orbitCoordinates {B : Subalgebra k H}
-    (hv : (orbitCoordinates (R := k) (H := H) v).range = B)
-    (hB : Function.Surjective (PrimeSpectrum.comap B.val.toRingHom)) :
-    IsClosed
-      (Set.range (PrimeSpectrum.comap (orbitCoordinates (R := k) (H := H) v).toRingHom)) := by
-  subst hv
-  have hcomp : (orbitCoordinates (R := k) (H := H) v).toRingHom =
-      (orbitCoordinates (R := k) (H := H) v).range.val.toRingHom.comp
-        (orbitCoordinates (R := k) (H := H) v).rangeRestrict.toRingHom := by
-    simp only [AlgHom.toRingHom_eq_coe, ← AlgHom.comp_toRingHom, AlgHom.val_comp_rangeRestrict]
-  rw [hcomp, PrimeSpectrum.comap_comp, hB.range_comp]
-  exact PrimeSpectrum.isClosed_range_comap_of_surjective _ _
-    (orbitCoordinates (R := k) (H := H) v).rangeRestrict_surjective
-
-end Closed
 
 variable {k H V : Type*} [CommRing k] [CommRing H] [Bialgebra k H] [Algebra.FiniteType k H]
   [AddCommGroup V] [Module k V] [Comodule k H V] [Module.Projective k V] {v : V}
@@ -99,18 +74,12 @@ theorem range_endOfPoint_tmul_of_isClosed
   · rintro ⟨g, rfl⟩ p hp
     rw [← comp_orbitCoordinates_eq_lift_flip_baseChange, AlgHom.comp_apply, hp, map_zero]
   · intro hz
-    let q := SymmetricAlgebra.lift ((Module.Dual.baseChange K).flip z)
-    -- The kernel of evaluation at `z` is in the closure of the orbit, so it is in the orbit.
-    obtain ⟨P, hP⟩ : (⟨RingHom.ker q.toRingHom, RingHom.ker_isPrime _⟩ : PrimeSpectrum _) ∈
-        Set.range (PrimeSpectrum.comap (orbitCoordinates (R := k) (H := H) v).toRingHom) := by
-      rw [← hv.closure_eq, PrimeSpectrum.closure_range_comap, PrimeSpectrum.mem_zeroLocus,
-        SetLike.coe_subset_coe]
-      exact fun p hp ↦ RingHom.mem_ker.mpr (hz p (RingHom.mem_ker.mp hp))
     have hft : (orbitCoordinates (R := k) (H := H) v).FiniteType := by
       refine AlgHom.FiniteType.of_comp_finiteType (f := Algebra.ofId k _) ?_
       rw [Algebra.comp_ofId]
       exact RingHom.finiteType_algebraMap.mpr inferInstance
-    obtain ⟨g, hg⟩ := AlgHom.exists_comp_eq_of_comap_eq_ker _ hft q P hP
+    obtain ⟨g, hg⟩ := AlgHom.exists_comp_eq_of_isClosed_range_comap _ hft hv
+      (SymmetricAlgebra.lift ((Module.Dual.baseChange K).flip z)) hz
     exact ⟨g, SymmetricAlgebra.lift_flip_baseChange_injective k K
       ((comp_orbitCoordinates_eq_lift_flip_baseChange v g).symm.trans hg)⟩
 

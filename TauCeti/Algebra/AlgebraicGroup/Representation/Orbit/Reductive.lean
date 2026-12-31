@@ -10,8 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Quotient
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.InvariantTheory
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
-import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Closed
 import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Coideal
+import TauCeti.RingTheory.Spectrum.Prime.RingHom
 
 /-!
 # Homogeneous spaces of reductive subgroups as closed orbits
@@ -92,8 +92,10 @@ theorem exists_isClosed_orbit_of_isLinearlyReductive {H : _root_.CommHopfAlgCat.
   exact ⟨V, _, _, _, inferInstance, w,
     Comodule.stabilizerHopfIdeal_eq_of_range_orbitCoordinates_eq hw
       (toIdeal_eq_span_coinvariants_counit_eq_zero_of_isLinearlyReductive I hI), hw,
-    Comodule.isClosed_range_comap_orbitCoordinates hw
-      (I.surjective_comap_coinvariants_of_isGeometricallyReductive hI.isGeometricallyReductive)⟩
+    AlgHom.isClosed_range_comap_of_surjective_comap_range_val _ <| by
+      rw [hw]
+      exact I.surjective_comap_coinvariants_of_isGeometricallyReductive
+        hI.isGeometricallyReductive⟩
 
 /-- **The homogeneous space of a reductive subgroup is a closed orbit, in characteristic zero.** Let
 `N` be a reductive closed subgroup of an affine group `G` of finite type over a field `k` of
