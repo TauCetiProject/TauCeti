@@ -74,7 +74,7 @@ private theorem eventuallyEq_mul_factorRegular_neg {g : ℂ → ℂ} (hg : Analy
 variable {z₀ : ℂ}
 
 /-- Two functions holomorphic on a connected open set `U` that solve the factor equation near
-`z₀ ∈ U` and have the same value and derivative there agree on `U`. At `±1` the value suffices. -/
+`z₀ ∈ U` and have the same value and derivative there agree on `U`. -/
 theorem _root_.IsOpen.eqOn_of_spheroidal_factor_equation {g₁ g₂ : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
     (hUc : IsPreconnected U) (hz₀ : z₀ ∈ U) (hg₁ : DifferentiableOn ℂ g₁ U)
     (hg₂ : DifferentiableOn ℂ g₂ U)
