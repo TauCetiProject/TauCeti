@@ -1,0 +1,538 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Bordism.Basic
+public import TauCeti.Geometry.Manifold.ModelTransport.HalfSpace
+public import TauCeti.Geometry.Manifold.ModelWithCorners.Bordered
+import TauCeti.Geometry.Manifold.Immersion.Interior
+import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sum
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
+
+/-!
+# Relative cycles and relative bordisms
+
+Let `A` be a subset of a space `X`. A relative cycle (`TauCeti.RelBordismCycle`) is a compact smooth
+Hausdorff `n`-manifold `M` with boundary and a continuous map `M → X` which sends `∂M` into `A`.
+
+A relative bordism from `s` to `t` (`TauCeti.RelBordism`) is, as in Conner and Floyd, a compact
+smooth manifold `W` with smooth boundary, a continuous map `W → X`, and a smooth embedding of
+`s.M ⊕ t.M` in the closed manifold `∂W`, of codimension zero and compatible with the maps to `X`,
+such that the rest of `∂W` goes to `A`. The rest of `∂W`, together with the boundaries of the two
+cycles, is the *free face* (`TauCeti.RelBordism.freeFace`). It meets the two cycles exactly in their
+boundaries. In this formulation `W` has no corners: the angle between the cycles and the free face
+is rounded. So the definition makes sense for any subset `A`, and uses no manifolds with corners.
+
+Cycles have the model `TauCeti.borderedModel n`, which is the half-space for `n > 0` and `ℝ⁰` for
+`n = 0`, where the boundary is empty. A closed manifold over `X` (`TauCeti.BordismCycle`) is made a
+relative cycle by reading its charts in the half-space (`TauCeti.RelBordismCycle.ofBordismCycle`).
+
+This file has the operations which need no collars. That relative bordisms exist from a cycle to
+itself, and that they compose, is not proved here.
+
+## Main definitions
+
+* `TauCeti.RelBordismCycle n X A`, with `empty`, `sum`, `map`, `ofBordismCycle`, and
+  `RelBordismCycle.boundary`, the boundary as a closed manifold over `A`.
+* `TauCeti.RelBordism s t`, with `congr`, `symm`, `toEmpty`, `sum`, `map` and `freeFace`.
+* `TauCeti.RelBordism.absorbRight`: an end which goes to `A` becomes part of the free face.
+* `TauCeti.RelBordism.ofBordism`: a bordism of closed manifolds is a relative bordism.
+
+## Main results
+
+* `TauCeti.RelBordism.mapsTo_freeFace`: the free face goes to `A`.
+* `TauCeti.RelBordism.freeFace_inter_range_incl`: the free face meets the two cycles in their
+  boundaries.
+* `TauCeti.RelBordism.freeFace_eq_empty`: for `A = ∅` there is no free face.
+
+## Implementation notes
+
+That the disjoint union of two immersions with a common complement is an immersion is proved in
+formal-math-library/quantum-topology (`EmbeddingAux.isImmersionOfComplement_sumMap`). Here only the
+case of relative cycles is proved (`TauCeti.RelBordismCycle.isSmoothEmbedding_sumMap`).
+
+## References
+
+* P. E. Conner, E. E. Floyd, *Differentiable Periodic Maps*, Springer (1964), Chapter I,
+  §4, pp. 10–11, for oriented relative bordism and §8, p. 18, for the unoriented version.
+-/
+
+public section
+
+noncomputable section
+
+open Function Manifold Set Topology
+open scoped ContDiff
+
+universe u v w
+
+namespace TauCeti
+
+/-- A cycle for the `n`-th unoriented bordism group of the pair `(X, A)`: a compact smooth Hausdorff
+`n`-manifold with boundary and a continuous map to `X` which sends the boundary into `A`. The empty
+manifold is allowed. -/
+structure RelBordismCycle (n : ℕ) (X : Type v) [TopologicalSpace X] (A : Set X) where
+  /-- The manifold with boundary. -/
+  M : Type u
+  [topologicalSpace : TopologicalSpace M]
+  [chartedSpace : ChartedSpace (BorderedModelSpace n) M]
+  [isManifold : IsManifold (borderedModel n) ∞ M]
+  [compactSpace : CompactSpace M]
+  [t2Space : T2Space M]
+  /-- The map to `X`. -/
+  f : C(M, X)
+  mapsTo_boundary : MapsTo f ((borderedModel n).boundary M) A
+
+namespace RelBordismCycle
+
+variable {n : ℕ} {X : Type v} [TopologicalSpace X] {A : Set X}
+  {Y : Type w} [TopologicalSpace Y] {B : Set Y}
+
+attribute [instance] topologicalSpace chartedSpace isManifold compactSpace t2Space
+
+/-- In positive dimension, a relative cycle has charts in the half-space. -/
+instance (s : RelBordismCycle.{u} (n + 1) X A) : ChartedSpace (EuclideanHalfSpace (n + 1)) s.M :=
+  s.chartedSpace
+
+instance (s : RelBordismCycle.{u} (n + 1) X A) : IsManifold (𝓡∂ (n + 1)) ∞ s.M := s.isManifold
+
+/-- In dimension zero, a relative cycle has charts in `ℝ⁰`. -/
+instance (s : RelBordismCycle.{u} 0 X A) : ChartedSpace (EuclideanSpace ℝ (Fin 0)) s.M :=
+  s.chartedSpace
+
+instance (s : RelBordismCycle.{u} 0 X A) : IsManifold (𝓡 0) ∞ s.M := s.isManifold
+
+variable (n A) in
+/-- The empty relative cycle. -/
+@[expose] def empty : RelBordismCycle.{u} n X A :=
+  letI := ChartedSpace.empty (BorderedModelSpace n) PEmpty.{u + 1}
+  { M := PEmpty
+    f := ⟨isEmptyElim, continuous_of_const fun x ↦ x.elim⟩
+    mapsTo_boundary := fun x ↦ x.elim }
+
+instance : IsEmpty (empty.{u} n A).M := inferInstanceAs (IsEmpty PEmpty)
+
+/-- The disjoint union of two relative cycles. -/
+@[expose] def sum (s t : RelBordismCycle.{u} n X A) : RelBordismCycle.{u} n X A where
+  M := s.M ⊕ t.M
+  f := ⟨Sum.elim s.f t.f, s.f.continuous.sumElim t.f.continuous⟩
+  mapsTo_boundary := by
+    rw [ModelWithCorners.boundary_disjointUnion]
+    rintro _ (⟨x, hx, rfl⟩ | ⟨x, hx, rfl⟩)
+    exacts [s.mapsTo_boundary hx, t.mapsTo_boundary hx]
+
+@[simp] theorem coe_sum_f (s t : RelBordismCycle.{u} n X A) : ⇑(s.sum t).f = Sum.elim s.f t.f := rfl
+
+/-- The image of a relative cycle under a map of pairs. -/
+@[expose] def map (g : C(X, Y)) (hg : MapsTo g A B) (s : RelBordismCycle.{u} n X A) :
+    RelBordismCycle.{u} n Y B where
+  M := s.M
+  f := g.comp s.f
+  mapsTo_boundary := hg.comp s.mapsTo_boundary
+
+@[simp] theorem map_f (g : C(X, Y)) (hg : MapsTo g A B) (s : RelBordismCycle.{u} n X A) :
+    (s.map g hg).f = g.comp s.f := rfl
+
+@[simp] theorem map_id (hg : MapsTo (ContinuousMap.id X) A A) (s : RelBordismCycle.{u} n X A) :
+    s.map (.id X) hg = s := rfl
+
+theorem map_comp {Z : Type*} [TopologicalSpace Z] {C : Set Z} (h : C(Y, Z)) (hh : MapsTo h B C)
+    (g : C(X, Y)) (hg : MapsTo g A B) (s : RelBordismCycle.{u} n X A) :
+    s.map (h.comp g) (hh.comp hg) = (s.map g hg).map h hh := rfl
+
+@[simp] theorem map_sum (g : C(X, Y)) (hg : MapsTo g A B) (s t : RelBordismCycle.{u} n X A) :
+    (s.sum t).map g hg = (s.map g hg).sum (t.map g hg) := by
+  have h : g.comp (s.sum t).f = ((s.map g hg).sum (t.map g hg)).f :=
+    ContinuousMap.ext (Sum.rec (fun _ ↦ rfl) fun _ ↦ rfl)
+  simp only [map, sum] at h ⊢
+  congr
+
+@[simp] theorem map_empty (g : C(X, Y)) (hg : MapsTo g A B) :
+    (empty.{u} n A).map g hg = empty n B := by
+  simp only [map, empty]
+  congr 1
+  exact ContinuousMap.ext fun x : PEmpty ↦ x.elim
+
+/-! ### Closed manifolds as relative cycles -/
+
+/-- A closed manifold over `X`, as a relative cycle. For `n > 0` its charts are read in the
+half-space, as in `TauCeti.HalfSpaceModel`. -/
+def ofBordismCycle (A : Set X) : {n : ℕ} → BordismCycle.{u} n X → RelBordismCycle.{u} n X A
+  | 0, s =>
+    { M := s.M
+      f := ⟨s.f, s.hf⟩
+      mapsTo_boundary := by
+        rw [ModelWithCorners.Boundaryless.boundary_eq_empty]
+        exact mapsTo_empty _ _ }
+  | n + 1, s =>
+    { M := HalfSpaceModel n s.M
+      f := .comp ⟨s.f, s.hf⟩ ⟨(HalfSpaceModel.homeomorph n s.M).symm, Homeomorph.continuous _⟩
+      mapsTo_boundary := by
+        rw [ModelWithCorners.Boundaryless.boundary_eq_empty]
+        exact mapsTo_empty _ _ }
+
+/-- A closed manifold is diffeomorphic to itself as a relative cycle, by the identity. -/
+def ofBordismCycleDiffeomorph (A : Set X) : {n : ℕ} → (s : BordismCycle.{u} n X) →
+    (ofBordismCycle A s).M ≃ₘ^∞⟮borderedModel n, 𝓡 n⟯ s.M
+  | 0, s => .refl (𝓡 0) s.M ∞
+  | n + 1, s => (HalfSpaceModel.diffeomorph n s.M ∞).symm
+
+@[simp] theorem ofBordismCycle_f_apply (A : Set X) (s : BordismCycle.{u} n X)
+    (x : (ofBordismCycle A s).M) :
+    (ofBordismCycle A s).f x = s.f (ofBordismCycleDiffeomorph A s x) :=
+  match n, s with
+  | 0, _ => rfl
+  | _ + 1, s => congrArg s.f (congrFun (HalfSpaceModel.coe_diffeomorph_symm (M := s.M)) x).symm
+
+/-- A closed manifold has no boundary as a relative cycle. -/
+instance (A : Set X) (s : BordismCycle.{u} n X) :
+    BoundarylessManifold (borderedModel n) (ofBordismCycle A s).M :=
+  match n, s with
+  | 0, _ => inferInstanceAs (BoundarylessManifold (𝓡 0) _)
+  | n + 1, s => inferInstanceAs (BoundarylessManifold (𝓡∂ (n + 1)) (HalfSpaceModel n s.M))
+
+instance (A : Set X) (s : BordismCycle.{u} (n + 1) X) :
+    BoundarylessManifold (𝓡∂ (n + 1)) (ofBordismCycle A s).M :=
+  inferInstanceAs (BoundarylessManifold (𝓡∂ (n + 1)) (HalfSpaceModel n s.M))
+
+/-- The identity of a closed manifold, read as a relative cycle, is a smooth embedding. -/
+theorem isSmoothEmbedding_ofBordismCycleDiffeomorph (A : Set X) : ∀ {n : ℕ}
+    (s : BordismCycle.{u} n X),
+    IsSmoothEmbedding (borderedModel n) (𝓡 n) ∞ (ofBordismCycleDiffeomorph A s)
+  | 0, _ => IsSmoothEmbedding.id
+  | n + 1, s => by
+    let Φ := ofBordismCycleDiffeomorph A s
+    refine ⟨isImmersion_iff_forall_isImmersionAt.2 fun x ↦ ?_, Φ.toHomeomorph.isEmbedding⟩
+    refine Φ.contMDiff.contMDiffOn.isImmersionAt_of_injective_mfderiv_of_isInteriorPoint isOpen_univ
+      (mem_univ x) (by simp) BoundarylessManifold.isInteriorPoint
+      BoundarylessManifold.isInteriorPoint ?_
+    rw [← Φ.mfderivToContinuousLinearEquiv_coe (by simp)]
+    exact (Φ.mfderivToContinuousLinearEquiv (by simp) x).injective
+
+/-- Two smooth embeddings of codimension zero of relative cycles define one of their disjoint
+union. -/
+theorem isSmoothEmbedding_sumMap (s t : RelBordismCycle.{u} n X A) {N N' : Type*}
+    [TopologicalSpace N] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N] [IsManifold (𝓡 n) ∞ N]
+    [TopologicalSpace N'] [ChartedSpace (EuclideanSpace ℝ (Fin n)) N'] [IsManifold (𝓡 n) ∞ N']
+    {i : s.M → N} {j : t.M → N'} (hi : IsSmoothEmbedding (borderedModel n) (𝓡 n) ∞ i)
+    (hj : IsSmoothEmbedding (borderedModel n) (𝓡 n) ∞ j) :
+    IsSmoothEmbedding (borderedModel n) (𝓡 n) ∞ (Sum.map i j) := by
+  have hl : IsImmersion (borderedModel n) (𝓡 n) ∞ (Sum.inl ∘ i : s.M → N ⊕ N') :=
+    isImmersion_isLocalDiffeomorphAt_comp (fun _ ↦ isLocalDiffeomorph_sumInl _) hi.isImmersion
+  have hr : IsImmersion (borderedModel n) (𝓡 n) ∞ (Sum.inr ∘ j : t.M → N ⊕ N') :=
+    isImmersion_isLocalDiffeomorphAt_comp (fun _ ↦ isLocalDiffeomorph_sumInr _) hj.isImmersion
+  refine ⟨isImmersion_iff_forall_isImmersionAt.2 ?_,
+    (IsEmbedding.inl.comp hi.isEmbedding).sumElim_of_separatedNhds
+      (IsEmbedding.inr.comp hj.isEmbedding) ⟨range Sum.inl, range Sum.inr, isOpen_range_inl,
+        isOpen_range_inr, range_comp_subset_range _ _, range_comp_subset_range _ _,
+        isCompl_range_inl_range_inr.disjoint⟩⟩
+  rintro (x | y)
+  · exact (isImmersionAt_comp_isLocalDiffeomorphAt_iff (isLocalDiffeomorph_sumInl x)).1
+      (hl.isImmersionAt x)
+  · exact (isImmersionAt_comp_isLocalDiffeomorphAt_iff (isLocalDiffeomorph_sumInr y)).1
+      (hr.isImmersionAt y)
+
+theorem map_ofBordismCycle (g : C(X, Y)) (hg : MapsTo g A B) (s : BordismCycle.{u} n X) :
+    (ofBordismCycle A s).map g hg = ofBordismCycle B (s.map g) :=
+  match n, s with
+  | 0, _ => rfl
+  | _ + 1, _ => rfl
+
+/-! ### The boundary of a relative cycle -/
+
+/-- The boundary of a relative cycle, a closed manifold over `A`. -/
+@[expose] def boundary (s : RelBordismCycle.{u} (n + 1) X A) : BordismCycle.{u} n A :=
+  haveI := isManifold_boundary (n := n) (k := ∞) s.M
+  haveI : CompactSpace ↥((𝓡∂ (n + 1)).boundary s.M) := isCompact_iff_compactSpace.1
+    ((𝓡∂ (n + 1)).isClosed_boundary_of_finiteDimensional s.M).isCompact
+  { M := ↥((𝓡∂ (n + 1)).boundary s.M)
+    f := fun x ↦ ⟨s.f x, s.mapsTo_boundary x.property⟩
+    hf := (s.f.continuous.comp continuous_subtypeVal).subtype_mk _
+    t2Space := inferInstance }
+
+@[simp] theorem coe_boundary_f (s : RelBordismCycle.{u} (n + 1) X A)
+    (x : ↥((𝓡∂ (n + 1)).boundary s.M)) : (s.boundary.f x : X) = s.f x := rfl
+
+/-- The boundary of the image under a map of pairs is the image of the boundary. -/
+@[simp] theorem boundary_map (g : C(X, Y)) (hg : MapsTo g A B)
+    (s : RelBordismCycle.{u} (n + 1) X A) :
+    (s.map g hg).boundary =
+      s.boundary.map ⟨hg.restrict g A B, g.continuous.restrict hg⟩ := rfl
+
+instance (A : Set X) (s : BordismCycle.{u} (n + 1) X) : IsEmpty (ofBordismCycle A s).boundary.M :=
+  isEmpty_coe_sort.2 (ModelWithCorners.Boundaryless.boundary_eq_empty (I := 𝓡∂ (n + 1)))
+
+end RelBordismCycle
+
+/-- A **relative unoriented bordism** between two relative cycles for `(X, A)`: a compact smooth
+Hausdorff manifold `W` with (smooth) boundary, a continuous map `W → X`, and a smooth embedding of
+the two cycles, of codimension zero, in the boundary of `W`, compatible with the maps to `X`, such
+that the points of `∂W` outside the two cycles go to `A`. -/
+structure RelBordism {n : ℕ} {X : Type v} [TopologicalSpace X] {A : Set X}
+    (s t : RelBordismCycle.{u} n X A) where
+  /-- The manifold with boundary. -/
+  W : Type u
+  [topologicalSpace : TopologicalSpace W]
+  [chartedSpace : ChartedSpace (EuclideanHalfSpace (n + 1)) W]
+  [isManifold : IsManifold (𝓡∂ (n + 1)) ∞ W]
+  [compactSpace : CompactSpace W]
+  [t2Space : T2Space W]
+  /-- The map to `X`. -/
+  F : C(W, X)
+  /-- The embedding of the two cycles in the boundary. -/
+  incl : s.M ⊕ t.M → ↥((𝓡∂ (n + 1)).boundary W)
+  isSmoothEmbedding_incl : IsSmoothEmbedding (borderedModel n) (𝓡 n) ∞ incl
+  F_inl (x : s.M) : F (incl (.inl x)) = s.f x
+  F_inr (y : t.M) : F (incl (.inr y)) = t.f y
+  F_mem (z : ↥((𝓡∂ (n + 1)).boundary W)) (hz : z ∉ range incl) : F z ∈ A
+
+namespace RelBordism
+
+attribute [instance] topologicalSpace chartedSpace isManifold compactSpace t2Space
+
+attribute [simp] F_inl F_inr
+
+variable {n : ℕ} {X : Type v} [TopologicalSpace X] {A : Set X}
+  {Y : Type w} [TopologicalSpace Y] {B : Set Y} {s t s' t' : RelBordismCycle.{u} n X A}
+
+/-- The map of a relative bordism, on the two cycles together. -/
+theorem F_incl (b : RelBordism s t) (z : s.M ⊕ t.M) : b.F (b.incl z) = (s.sum t).f z :=
+  z.rec b.F_inl b.F_inr
+
+/-- The first end of a relative bordism is a codimension zero submanifold of the boundary. -/
+theorem isSmoothEmbedding_incl_inl (b : RelBordism s t) :
+    IsSmoothEmbedding (borderedModel n) (𝓡 n) ∞ (b.incl ∘ Sum.inl) :=
+  isSmoothEmbedding_comp_isLocalDiffeomorph isLocalDiffeomorph_sumInl .inl b.isSmoothEmbedding_incl
+
+/-- The second end of a relative bordism is a codimension zero submanifold of the boundary. -/
+theorem isSmoothEmbedding_incl_inr (b : RelBordism s t) :
+    IsSmoothEmbedding (borderedModel n) (𝓡 n) ∞ (b.incl ∘ Sum.inr) :=
+  isSmoothEmbedding_comp_isLocalDiffeomorph isLocalDiffeomorph_sumInr .inr b.isSmoothEmbedding_incl
+
+/-! ### The free face -/
+
+/-- The free face of a relative bordism: the part of the boundary outside the interiors of the two
+cycles. -/
+def freeFace (b : RelBordism s t) : Set ↥((𝓡∂ (n + 1)).boundary b.W) :=
+  (b.incl '' (borderedModel n).interior (s.M ⊕ t.M))ᶜ
+
+theorem mem_freeFace_iff (b : RelBordism s t) {z : ↥((𝓡∂ (n + 1)).boundary b.W)} :
+    z ∈ b.freeFace ↔ ∀ x ∈ (borderedModel n).interior (s.M ⊕ t.M), b.incl x ≠ z := by
+  simp [freeFace]
+
+/-- The free face goes to `A`. -/
+theorem mapsTo_freeFace (b : RelBordism s t) :
+    MapsTo (fun z : ↥((𝓡∂ (n + 1)).boundary b.W) ↦ b.F z) b.freeFace A := by
+  intro z hz
+  by_cases h : z ∈ range b.incl
+  · obtain ⟨x, rfl⟩ := h
+    refine mem_of_eq_of_mem (b.F_incl x) ((s.sum t).mapsTo_boundary ?_)
+    rw [← ModelWithCorners.compl_interior]
+    exact fun hx ↦ b.mem_freeFace_iff.1 hz x hx rfl
+  · exact b.F_mem z h
+
+/-- The free face meets the two cycles exactly in their boundaries. -/
+theorem freeFace_inter_range_incl (b : RelBordism s t) :
+    b.freeFace ∩ range b.incl = b.incl '' (borderedModel n).boundary (s.M ⊕ t.M) := by
+  rw [freeFace, ← ModelWithCorners.compl_interior (I := borderedModel n) (M := s.M ⊕ t.M),
+    image_compl_eq_range_sdiff_image b.isSmoothEmbedding_incl.isEmbedding.injective, inter_comm,
+    sdiff_eq]
+
+/-- A relative bordism for the pair `(X, ∅)` has no free face. -/
+theorem freeFace_eq_empty {s t : RelBordismCycle.{u} n X ∅} (b : RelBordism s t) :
+    b.freeFace = ∅ :=
+  eq_empty_of_forall_notMem fun _ hz ↦ b.mapsTo_freeFace hz
+
+/-! ### Operations -/
+
+/-- A relative bordism read between other cycles, along a diffeomorphism of the ends over `X`. -/
+@[expose] def congr (b : RelBordism s t)
+    (e : (s'.M ⊕ t'.M) ≃ₘ^∞⟮borderedModel n, borderedModel n⟯ (s.M ⊕ t.M))
+    (he : ∀ z, (s.sum t).f (e z) = (s'.sum t').f z) : RelBordism s' t' where
+  W := b.W
+  F := b.F
+  incl := b.incl ∘ e
+  isSmoothEmbedding_incl := by
+    exact isSmoothEmbedding_comp_diffeomorph e b.isSmoothEmbedding_incl
+  F_inl x := (b.F_incl _).trans (he (.inl x))
+  F_inr y := (b.F_incl _).trans (he (.inr y))
+  F_mem z hz := b.F_mem z (by rwa [EquivLike.range_comp] at hz)
+
+/-- A relative bordism read backwards. -/
+@[expose] def symm (b : RelBordism s t) : RelBordism t s :=
+  b.congr (.sumComm _ _ _ _) (by rintro (_ | _) <;> rfl)
+
+@[simp] theorem symm_F (b : RelBordism s t) : b.symm.F = b.F := rfl
+
+@[simp] theorem symm_incl_inl (b : RelBordism s t) (y : t.M) :
+    b.symm.incl (.inl y) = b.incl (.inr y) := rfl
+
+@[simp] theorem symm_incl_inr (b : RelBordism s t) (x : s.M) :
+    b.symm.incl (.inr x) = b.incl (.inl x) := rfl
+
+@[simp] theorem symm_symm (b : RelBordism s t) : b.symm.symm = b := by
+  have h : b.symm.symm.incl = b.incl := funext (Sum.rec (fun _ ↦ rfl) fun _ ↦ rfl)
+  cases b
+  simp only [symm, congr] at h ⊢
+  congr 1
+
+/-- A relative bordism read as a null-bordism of the disjoint union of its ends. -/
+@[expose] def toEmpty (b : RelBordism s t) : RelBordism (s.sum t) (.empty n A) :=
+  b.congr (s' := s.sum t) (.sumEmpty (borderedModel n) (s.M ⊕ t.M) ∞)
+    (by rintro (_ | x); exacts [rfl, isEmptyElim x])
+
+@[simp] theorem toEmpty_F (b : RelBordism s t) : b.toEmpty.F = b.F := rfl
+
+@[simp] theorem toEmpty_incl_inl (b : RelBordism s t) (x : s.M ⊕ t.M) :
+    b.toEmpty.incl (.inl x) = b.incl x := rfl
+
+/-- If the second end of a relative bordism goes to `A`, it can be regarded as a part of the free
+face. So for `A = X` a relative bordism from `s` to itself gives a null-bordism of `s`. -/
+@[expose] def absorbRight (b : RelBordism s t) (ht : ∀ y, t.f y ∈ A) :
+    RelBordism s (.empty n A) where
+  W := b.W
+  F := b.F
+  incl := b.incl ∘ Sum.inl ∘ Equiv.sumEmpty s.M (RelBordismCycle.empty n A).M
+  isSmoothEmbedding_incl := by
+    exact isSmoothEmbedding_comp_diffeomorph (f := b.incl ∘ Sum.inl)
+      (.sumEmpty (borderedModel n) s.M ∞) b.isSmoothEmbedding_incl_inl
+  F_inl := b.F_inl
+  F_inr := isEmptyElim
+  F_mem z hz := by
+    by_cases h : z ∈ range b.incl
+    · obtain ⟨x | y, rfl⟩ := h
+      · exact (hz ⟨.inl x, rfl⟩).elim
+      · exact (b.F_inr y).symm ▸ ht y
+    · exact b.F_mem z h
+
+@[simp] theorem absorbRight_F (b : RelBordism s t) (ht : ∀ y, t.f y ∈ A) :
+    (b.absorbRight ht).F = b.F := rfl
+
+@[simp] theorem absorbRight_incl_inl (b : RelBordism s t) (ht : ∀ y, t.f y ∈ A) (x : s.M) :
+    (b.absorbRight ht).incl (.inl x) = b.incl (.inl x) := rfl
+
+/-- The image of a relative bordism under a map of pairs. -/
+@[expose] def map (g : C(X, Y)) (hg : MapsTo g A B) (b : RelBordism s t) :
+    RelBordism (s.map g hg) (t.map g hg) where
+  W := b.W
+  F := g.comp b.F
+  incl := b.incl
+  isSmoothEmbedding_incl := b.isSmoothEmbedding_incl
+  F_inl x := congrArg g (b.F_inl x)
+  F_inr y := congrArg g (b.F_inr y)
+  F_mem z hz := hg (b.F_mem z hz)
+
+@[simp] theorem map_F (g : C(X, Y)) (hg : MapsTo g A B) (b : RelBordism s t) :
+    (b.map g hg).F = g.comp b.F := rfl
+
+@[simp] theorem map_incl (g : C(X, Y)) (hg : MapsTo g A B) (b : RelBordism s t) :
+    (b.map g hg).incl = b.incl := rfl
+
+@[simp] theorem map_id (hg : MapsTo (ContinuousMap.id X) A A) (b : RelBordism s t) :
+    b.map (.id X) hg = b := rfl
+
+theorem map_comp {Z : Type*} [TopologicalSpace Z] {C : Set Z} (h : C(Y, Z)) (hh : MapsTo h B C)
+    (g : C(X, Y)) (hg : MapsTo g A B) (b : RelBordism s t) :
+    b.map (h.comp g) (hh.comp hg) = (b.map g hg).map h hh := rfl
+
+/-- The disjoint union of two relative bordisms. -/
+@[expose] def sum (b : RelBordism s t) (b' : RelBordism s' t') :
+    RelBordism (s.sum s') (t.sum t') where
+  W := b.W ⊕ b'.W
+  F := ⟨Sum.elim b.F b'.F, b.F.continuous.sumElim b'.F.continuous⟩
+  incl := boundarySumDiffeomorph (n := n) (k := ∞) b.W b'.W ∘
+    Sum.map b.incl b'.incl ∘ Equiv.sumSumSumComm s.M s'.M t.M t'.M
+  isSmoothEmbedding_incl := by
+    have := isManifold_boundary (n := n) (k := ∞) b.W
+    have := isManifold_boundary (n := n) (k := ∞) b'.W
+    have := isManifold_boundary (n := n) (k := ∞) (b.W ⊕ b'.W)
+    have h := isSmoothEmbedding_comp_diffeomorph
+      (Diffeomorph.sumSumSumComm (borderedModel n) ∞ s.M s'.M t.M t'.M)
+      ((s.sum t).isSmoothEmbedding_sumMap (s'.sum t') b.isSmoothEmbedding_incl
+        b'.isSmoothEmbedding_incl)
+    rw [Diffeomorph.coe_sumSumSumComm] at h
+    exact isSmoothEmbedding_diffeomorph_comp h _
+  F_inl := by
+    rintro (x | x)
+    · exact (congrArg (Sum.elim b.F b'.F) (coe_boundarySumDiffeomorph_inl _)).trans (b.F_inl x)
+    · exact (congrArg (Sum.elim b.F b'.F) (coe_boundarySumDiffeomorph_inr _)).trans (b'.F_inl x)
+  F_inr := by
+    rintro (x | x)
+    · exact (congrArg (Sum.elim b.F b'.F) (coe_boundarySumDiffeomorph_inl _)).trans (b.F_inr x)
+    · exact (congrArg (Sum.elim b.F b'.F) (coe_boundarySumDiffeomorph_inr _)).trans (b'.F_inr x)
+  F_mem z hz := by
+    obtain ⟨z | z, rfl⟩ := (boundarySumDiffeomorph (n := n) (k := ∞) b.W b'.W).surjective z
+    · refine mem_of_eq_of_mem (congrArg (Sum.elim b.F b'.F) (coe_boundarySumDiffeomorph_inl z)) <|
+        b.F_mem z fun ⟨x, hx⟩ ↦ hz ⟨(Equiv.sumSumSumComm _ _ _ _).symm (.inl x), ?_⟩
+      exact congrArg (boundarySumDiffeomorph (n := n) (k := ∞) b.W b'.W)
+        ((congrArg (Sum.map _ _) (Equiv.apply_symm_apply _ _)).trans (congrArg Sum.inl hx))
+    · refine mem_of_eq_of_mem (congrArg (Sum.elim b.F b'.F) (coe_boundarySumDiffeomorph_inr z)) <|
+        b'.F_mem z fun ⟨x, hx⟩ ↦ hz ⟨(Equiv.sumSumSumComm _ _ _ _).symm (.inr x), ?_⟩
+      exact congrArg (boundarySumDiffeomorph (n := n) (k := ∞) b.W b'.W)
+        ((congrArg (Sum.map _ _) (Equiv.apply_symm_apply _ _)).trans (congrArg Sum.inr hx))
+
+section sum
+
+variable (b : RelBordism s t) (b' : RelBordism s' t')
+
+@[simp] theorem sum_F_inl (x : b.W) : (b.sum b').F (.inl x) = b.F x := rfl
+
+@[simp] theorem sum_F_inr (x : b'.W) : (b.sum b').F (.inr x) = b'.F x := rfl
+
+@[simp] theorem sum_incl_inl_inl (x : s.M) :
+    ((b.sum b').incl (.inl (.inl x))).val = .inl (b.incl (.inl x)).val :=
+  coe_boundarySumDiffeomorph_inl _
+
+@[simp] theorem sum_incl_inl_inr (x : s'.M) :
+    ((b.sum b').incl (.inl (.inr x))).val = .inr (b'.incl (.inl x)).val :=
+  coe_boundarySumDiffeomorph_inr _
+
+@[simp] theorem sum_incl_inr_inl (y : t.M) :
+    ((b.sum b').incl (.inr (.inl y))).val = .inl (b.incl (.inr y)).val :=
+  coe_boundarySumDiffeomorph_inl _
+
+@[simp] theorem sum_incl_inr_inr (y : t'.M) :
+    ((b.sum b').incl (.inr (.inr y))).val = .inr (b'.incl (.inr y)).val :=
+  coe_boundarySumDiffeomorph_inr _
+
+end sum
+
+/-! ### Bordisms of closed manifolds -/
+
+/-- A bordism of closed manifolds is a relative bordism. -/
+@[expose] def ofBordism (A : Set X) {s t : BordismCycle.{u} n X} (b : Bordism s t) :
+    RelBordism (.ofBordismCycle A s) (.ofBordismCycle A t) where
+  W := b.W
+  F := b.F
+  incl := b.boundaryDiffeomorph ∘ Sum.map (RelBordismCycle.ofBordismCycleDiffeomorph A s)
+    (RelBordismCycle.ofBordismCycleDiffeomorph A t)
+  isSmoothEmbedding_incl := by
+    have := isManifold_boundary (n := n) (k := ∞) b.W
+    exact isSmoothEmbedding_diffeomorph_comp
+      (RelBordismCycle.isSmoothEmbedding_sumMap _ _
+        (RelBordismCycle.isSmoothEmbedding_ofBordismCycleDiffeomorph A s)
+        (RelBordismCycle.isSmoothEmbedding_ofBordismCycleDiffeomorph A t)) b.boundaryDiffeomorph
+  F_inl x := (b.F_inl _).trans (RelBordismCycle.ofBordismCycle_f_apply A s x).symm
+  F_inr y := (b.F_inr _).trans (RelBordismCycle.ofBordismCycle_f_apply A t y).symm
+  F_mem z hz := by
+    exact (hz (((EquivLike.surjective _).comp (Sum.map_surjective.2
+      ⟨EquivLike.surjective _, EquivLike.surjective _⟩)) z)).elim
+
+@[simp] theorem ofBordism_F (A : Set X) {s t : BordismCycle.{u} n X} (b : Bordism s t) :
+    (ofBordism A b).F = b.F := rfl
+
+@[simp] theorem ofBordism_incl_inl (A : Set X) {s t : BordismCycle.{u} n X} (b : Bordism s t)
+    (x : (RelBordismCycle.ofBordismCycle A s).M) : (ofBordism A b).incl (.inl x) =
+      b.boundaryDiffeomorph (.inl (RelBordismCycle.ofBordismCycleDiffeomorph A s x)) := rfl
+
+@[simp] theorem ofBordism_incl_inr (A : Set X) {s t : BordismCycle.{u} n X} (b : Bordism s t)
+    (y : (RelBordismCycle.ofBordismCycle A t).M) : (ofBordism A b).incl (.inr y) =
+      b.boundaryDiffeomorph (.inr (RelBordismCycle.ofBordismCycleDiffeomorph A t y)) := rfl
+
+end RelBordism
+
+end TauCeti
