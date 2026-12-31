@@ -78,16 +78,12 @@ omit [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] in
 /-- A convex combination of `x₁ ∈ K₁ ⊆ K` and `x₂ ∈ K` with weight at least `r` on `x₁` lies in
 `r • K₁ + (1 - r) • K`. -/
 private theorem smul_add_smul_mem_smul_add_smul {K₁ : Set E} (hKc : Convex ℝ K) (hK₁K : K₁ ⊆ K)
-    {x₁ x₂ : E} (hx₁ : x₁ ∈ K₁) (hx₂ : x₂ ∈ K) {r α β : ℝ} (hr₁ : r < 1) (hrα : r ≤ α)
-    (hβ : 0 ≤ β) (hαβ : α + β = 1) : α • x₁ + β • x₂ ∈ r • K₁ + (1 - r) • K := by
-  have h1r := sub_pos.2 hr₁
-  refine ⟨r • x₁, smul_mem_smul_set hx₁, (1 - r) • (((α - r) / (1 - r)) • x₁ +
-    (β / (1 - r)) • x₂), smul_mem_smul_set (hKc (hK₁K hx₁) hx₂
-      (div_nonneg (sub_nonneg.2 hrα) h1r.le) (div_nonneg hβ h1r.le) ?_), ?_⟩
-  · rw [← add_div, div_eq_one_iff_eq h1r.ne']
-    linarith
-  · match_scalars <;> field_simp
-    ring
+    {x₁ x₂ : E} (hx₁ : x₁ ∈ K₁) (hx₂ : x₂ ∈ K) {r α β : ℝ} (hrα : r ≤ α) (hβ : 0 ≤ β)
+    (hαβ : α + β = 1) : α • x₁ + β • x₂ ∈ r • K₁ + (1 - r) • K := by
+  obtain ⟨z, hz, hzeq⟩ := hKc.exists_mem_add_smul_eq (hK₁K hx₁) hx₂ (sub_nonneg.2 hrα) hβ
+  refine ⟨r • x₁, smul_mem_smul_set hx₁, (1 - r) • z, smul_mem_smul_set hz, ?_⟩
+  rw [← hαβ, add_sub_right_comm, hzeq]
+  module
 
 /-- The geometric step: suppose `K` is covered by the segments from a compact convex set `K₁` to a
 subset `K₂` of a `p`-ball of radius `ε / 4`, and that some extreme point of `K` is not in `K₁`.
@@ -123,7 +119,7 @@ private theorem exists_ssubset_of_subset_convexJoin {K₁ K₂ : Set E} (hK : Is
       obtain ⟨x₁, hx₁, x₂, hx₂, α, β, hα, hβ, hαβ, rfl⟩ := mem_convexJoin.1 (hjoin hx.1)
       have hαr : α < r := by
         by_contra! hrα
-        exact hx.2 (smul_add_smul_mem_smul_add_smul hKc hK₁K hx₁ (hK₂K hx₂) hr₁ hrα hβ hαβ)
+        exact hx.2 (smul_add_smul_mem_smul_add_smul hKc hK₁K hx₁ (hK₂K hx₂) hrα hβ hαβ)
       have hx₂a : p (x₂ - a) ≤ ε / 4 := (p.mem_closedBall).1 (hK₂a hx₂)
       calc p (α • x₁ + β • x₂ - a) = p (α • (x₁ - x₂) + (x₂ - a)) := by
             rw [← eq_sub_iff_add_eq'] at hαβ
