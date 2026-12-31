@@ -12,7 +12,8 @@ public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
 
 A homomorphism of coefficient algebras acts on the points of the affine
 group and fixes the component in `W`. This commutes with the maps of
-L-groups induced by equivariant homomorphisms. For instance, one can
+L-groups induced by equivariant homomorphisms, and with the comparison
+of an L-group with its finite forms. For instance, one can
 restrict from a Galois group to a decomposition group before or after
 changing coefficients.
 
@@ -78,6 +79,22 @@ theorem mapValue_map {H' : _root_.CommHopfAlgCat.{u} k} {W' : Type*} [Group W']
   apply SemidirectProduct.ext
   · rw [mapValue_left, map_left, map_left, mapValue_left, BialgHom.mapDomain_mapValue_apply]
   · simp
+
+/-- The comparison of the L-group with a finite form is natural in the coefficient algebra. -/
+theorem mapValue_toFiniteForm {σ : W →* Aut H} {Q : Type u} [Group Q] [Finite Q] {ρ : Q →* Aut H}
+    {η : W →* Q} (h : ρ.comp η = σ) {A B : Type u} [CommRing A] [Algebra k A] [CommRing B]
+    [Algebra k B] (f : A →ₐ[k] B) (x : LGroup σ A) :
+    AlgHom.mapValue f (toFiniteForm h x) = toFiniteForm h (mapValue σ f x) := by
+  rw [toFiniteForm_apply, toFiniteForm_apply, ConstantGroup.mapValue_semidirectPoint,
+    mapValue_left, mapValue_right]
+
+/-- An injective homomorphism of coefficient algebras induces an injective homomorphism of
+L-groups. -/
+theorem mapValue_injective {f : A →ₐ[k] B} (hf : Function.Injective f) :
+    Function.Injective (mapValue σ f) := fun x y hxy ↦
+  SemidirectProduct.ext
+    (AlgHom.mapValue_injective hf <| by simpa using congrArg SemidirectProduct.left hxy)
+    (by simpa using congrArg SemidirectProduct.right hxy)
 
 /-- An abstract isomorphism of coefficient algebras transports the L-group
 by a group isomorphism over the identity on `W`. -/

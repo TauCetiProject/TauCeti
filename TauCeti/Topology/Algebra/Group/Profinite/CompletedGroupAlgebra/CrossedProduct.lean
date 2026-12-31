@@ -43,7 +43,7 @@ The construction itself does not require openness or finite index. -/
 def crossedSystem : CrossedSystem R (completedGroupAlgebra R H) (Γ ⧸ H) where
   action q := domCongr R (ContinuousAut.conjNormal (s q))
   factor q r := (of R H).toHomUnits (factorSetFun s (q, r))
-  factor_one_left q := by rw [s.factorSetFun_one_left hs, map_one]
+  factor_one_one := by rw [s.factorSetFun_one_left hs, map_one]
   action_mul q r x := by
     simp only [MonoidHom.coe_toHomUnits, coe_domCongr, ← AlgHom.comp_apply, ← map_comp]
     symm
