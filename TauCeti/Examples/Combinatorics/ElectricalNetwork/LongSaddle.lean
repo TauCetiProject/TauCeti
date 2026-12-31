@@ -396,12 +396,7 @@ theorem relativeError_eq (m : ℕ) :
 it tends to `1 / 8`. -/
 theorem tendsto_mul_relativeError :
     Tendsto (fun m : ℕ => 2 * m * relativeError m) atTop (𝓝 (1 / 8)) := by
-  have hinv := tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)
-  have h : Tendsto (fun m : ℕ => (1 + 5 * (m : ℝ)⁻¹) / (8 + 6 * (m : ℝ)⁻¹)) atTop
-      (𝓝 ((1 + 5 * 0) / (8 + 6 * 0))) :=
-    ((hinv.const_mul 5).const_add 1).div ((hinv.const_mul 6).const_add 8) (by norm_num)
-  norm_num at h
-  refine h.congr' ?_
+  refine (tendsto_add_mul_div_add_mul_atTop_nhds (5 : ℝ) 6 1 (d := 8) (by norm_num)).congr' ?_
   filter_upwards [eventually_gt_atTop 0] with m hm
   have : (0 : ℝ) < m := by exact_mod_cast hm
   rw [relativeError_eq]
