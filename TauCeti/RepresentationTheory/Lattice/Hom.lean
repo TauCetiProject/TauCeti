@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import TauCeti.Algebra.Module.Lattice
 import TauCeti.Algebra.Module.Lattice.Hom
+import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RingTheory.Ideal.Quotient.Index
 
 /-!
@@ -47,18 +48,15 @@ theorem exists_finite_forall_exists_intertwiningMap_sub_sub_mem [IsFractionRing 
         ∃ a : σ.IntertwiningMap ρ, ∃ t ∈ T, ∀ w ∈ Q, f w - a w - t w ∈ P := by
   have : FiniteDimensional K V := IsFullLattice.finiteDimensional K P
   have : FiniteDimensional K W := IsFullLattice.finiteDimensional K Q
-  -- the lattice `H` of integral maps and the obstructions `φ g` to equivariance
+  -- the lattice `H` of integral maps and a bound for denominators modulo equivariant maps
   let H : Submodule O (W →ₗ[K] V) :=
     (Q.compatibleMaps P).comap (LinearMap.restrictScalarsₗ O K W V O)
   have : H.IsFullLattice K := isFullLattice_comap_compatibleMaps Q P (nonZeroDivisors O)
   have hH (f : W →ₗ[K] V) : f ∈ H ↔ ∀ w ∈ Q, f w ∈ P := by
     simp only [H, mem_comap, LinearMap.restrictScalarsₗ_apply, mem_compatibleMaps,
       IsMemLE.le_iff_mem_imp_mem, LinearMap.restrictScalars_apply]
-  let φ (g : G) : (W →ₗ[K] V) →ₗ[K] W →ₗ[K] V :=
-    LinearMap.compRight K (ρ g) - LinearMap.lcomp K V (σ g)
-  have hφ (g : G) (f : W →ₗ[K] V) (w : W) : φ g f w = ρ g (f w) - f (σ g w) := by simp [φ]
   obtain ⟨r, hr, hdenom⟩ := H.exists_ne_zero_forall_smul_sub_mem
-    IsFullLattice.span_eq_top φ (IsLattice.fg K H)
+    IsFullLattice.span_eq_top (intertwiningDefectAt σ ρ) (IsLattice.fg K H)
   have hrK : algebraMap O K r ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective O K)).2 hr
   have hinv (f : W →ₗ[K] V) : (algebraMap O K r)⁻¹ • r • f = f := by
@@ -71,7 +69,7 @@ theorem exists_finite_forall_exists_intertwiningMap_sub_sub_mem [IsFractionRing 
     H.exists_finite_subset_forall_sub_mem_smul (IsLattice.fg K H) (Ideal.span {r})
   refine ⟨((algebraMap O K r)⁻¹ • ·) '' T, hT.image _, fun f hf ↦ ?_⟩
   obtain ⟨u, hu, hfu⟩ := hdenom f fun g ↦ (hH _).2 fun w hw ↦ by
-    simpa only [hφ] using hf g w hw
+    simpa using hf g w hw
   obtain ⟨t, ht, hrt⟩ := hrep _ hfu
   rw [ideal_span_singleton_smul] at hrt
   obtain ⟨h, hh, hrh⟩ := (mem_smul_pointwise_iff_exists _ _ _).1 hrt
@@ -79,9 +77,8 @@ theorem exists_finite_forall_exists_intertwiningMap_sub_sub_mem [IsFractionRing 
     rw [← hinv h, hrh, smul_sub, smul_sub, hinv]
   refine ⟨⟨(algebraMap O K r)⁻¹ • u, fun g ↦ LinearMap.ext fun w ↦ ?_⟩, _, ⟨t, ht, rfl⟩,
     fun w hw ↦ ?_⟩
-  · have := LinearMap.congr_fun (hu g) w
-    rw [hφ, LinearMap.zero_apply, sub_eq_zero] at this
-    simp [this]
+  · simpa using congrArg ((algebraMap O K r)⁻¹ • ·)
+      (LinearMap.congr_fun (intertwiningDefectAt_eq_zero_iff.1 (hu g)) w)
   · simpa only [← hsum, LinearMap.sub_apply, ← IntertwiningMap.toLinearMap_apply] using
       (hH h).1 hh w hw
 

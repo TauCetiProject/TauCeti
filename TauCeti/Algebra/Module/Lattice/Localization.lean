@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.Lattice.Full
 public import Mathlib.RingTheory.Localization.Defs
+import Mathlib.Algebra.Module.LocalizedModule.Submodule
 import Mathlib.RingTheory.Localization.Module
 import TauCeti.LinearAlgebra.Pi
 
@@ -19,10 +20,12 @@ independent family in an `A`-module is `A`-linearly independent, so a finitely g
 lattices:
 
 * the image under a surjective `A`-linear map (`Submodule.isFullLattice_map_of_isLocalization`);
-* finite products (`Submodule.IsFullLattice.pi_of_isLocalization`).
+* finite products (`Submodule.IsFullLattice.pi_of_isLocalization`);
+* the intersection of two full lattices, when it is finitely generated
+  (`Submodule.IsFullLattice.inf_of_fg_of_isLocalization`).
 
-The cases of the total ring of fractions are `Submodule.isFullLattice_map` and
-`Submodule.IsFullLattice.pi`.
+The cases of the total ring of fractions are `Submodule.isFullLattice_map`,
+`Submodule.IsFullLattice.pi` and `Submodule.IsFullLattice.inf_of_fg`.
 Preimages under injective maps are treated in `Submodule.isFullLattice_comap_of_isLocalization`.
 -/
 
@@ -52,5 +55,19 @@ theorem IsFullLattice.pi_of_isLocalization {ι : Type*} [Finite ι] {V : ι → 
   fg := fg_pi fun i ↦ IsLattice.fg A (M i)
   linearIndepOn _ _ h := h.localization A S
   span_eq_top := span_pi_eq_top fun _ ↦ IsFullLattice.span_eq_top
+
+/-- Over a localization, the intersection of two full lattices is a full lattice as soon as it is
+finitely generated. -/
+theorem IsFullLattice.inf_of_fg_of_isLocalization {V : Type*} [AddCommGroup V] [Module R V]
+    [Module A V] [IsScalarTower R A V] (L M : Submodule R V) [L.IsFullLattice A]
+    [M.IsFullLattice A] (S : Submonoid R) [IsLocalization S A] (h : (L ⊓ M).FG) :
+    (L ⊓ M).IsFullLattice A where
+  toIsLattice := .mono_of_fg A inf_le_left h
+  span_eq_top := by
+    have := isLocalizedModule_id S V A
+    have hspan (N : Submodule R V) : N.localized' A S LinearMap.id = span A N := by
+      simp [localized'_eq_span]
+    rw [← hspan, localized'_inf, hspan, hspan, IsFullLattice.span_eq_top,
+      IsFullLattice.span_eq_top, inf_top_eq]
 
 end Submodule

@@ -90,8 +90,9 @@ of `L`.
   full lattices is a full lattice; `Submodule.IsFullLattice.span_singleton_mul` and
   `Submodule.IsFullLattice.mul_span_singleton` multiply a full lattice by a unit on either side.
 * `Submodule.IsFullLattice.map`: a linear equivalence sends a full lattice to a full lattice.
-* `Submodule.IsFullLattice.inf_of_fg`: over a domain, the intersection of two full lattices is a
-  full lattice once it is finitely generated.
+* `Submodule.isFullLattice_map_iff`: a linear equivalence preserves and reflects full lattices.
+* `Submodule.IsFullLattice.inf_of_fg`: over the total ring of fractions, the intersection of two
+  full lattices is a full lattice once it is finitely generated.
 * `LinearEquiv.extendOfIsFullLattice`: extension of an `R`-linear equivalence between
   full submodules to their ambient `K`-modules.
 * `LinearEquiv.extendOfIsFullLattice_apply_mem`, `LinearEquiv.extendOfIsFullLattice_symm_apply_mem`,
@@ -680,6 +681,14 @@ instance IsFullLattice.map (S : Submodule R V) [S.IsFullLattice A] (e : V ≃ₗ
     simp [Submodule.map_coe, _root_.Submodule.IsFullLattice.span_eq_top,
       LinearMap.range_eq_top.mpr e.surjective]
 
+/-- A linear equivalence preserves and reflects full lattices. -/
+theorem isFullLattice_map_iff (S : Submodule R V) (f : V ≃ₗ[A] W) :
+    (S.map (f.toLinearMap.restrictScalars R)).IsFullLattice A ↔ S.IsFullLattice A := by
+  refine ⟨fun h ↦ ?_, fun h ↦ .map S f⟩
+  have hmap := IsFullLattice.map (S.map (f.toLinearMap.restrictScalars R)) f.symm
+  simpa only [← map_comp, ← LinearMap.restrictScalars_comp, LinearEquiv.symm_comp,
+    LinearMap.restrictScalars_id, map_id] using hmap
+
 end MapEquiv
 
 section Map
@@ -695,34 +704,12 @@ theorem isFullLattice_map (S : Submodule R V) [S.IsFullLattice A] (f : V →ₗ[
     (hf : Function.Surjective f) : (S.map (f.restrictScalars R)).IsFullLattice A :=
   isFullLattice_map_of_isLocalization S (nonZeroDivisors R) f hf
 
-/-- A linear equivalence over the total ring of fractions preserves and reflects full lattices. -/
-theorem isFullLattice_map_iff (S : Submodule R V) (f : V ≃ₗ[A] W) :
-    (S.map (f.toLinearMap.restrictScalars R)).IsFullLattice A ↔ S.IsFullLattice A := by
-  constructor
-  · intro h
-    let := h
-    have hmap := isFullLattice_map (S.map (f.toLinearMap.restrictScalars R))
-      f.symm.toLinearMap f.symm.surjective
-    simpa only [← map_comp, ← LinearMap.restrictScalars_comp, LinearEquiv.symm_comp,
-      LinearMap.restrictScalars_id, map_id] using hmap
-  · intro h
-    let := h
-    exact isFullLattice_map S f.toLinearMap f.surjective
-
-/-- Over a domain `R` with fraction field `A`, the intersection of two full lattices is a full
-lattice as soon as it is finitely generated. Mathlib's `Submodule.IsFullLattice.inf` is the case of
-a Noetherian `R`, whose rank count this reuses. -/
-theorem IsFullLattice.inf_of_fg {A V : Type*} [Field A] [Algebra R A] [IsFractionRing R A]
-    [AddCommGroup V] [Module R V] [Module A V] [IsScalarTower R A V] [IsDomain R]
-    (S T : Submodule R V) [S.IsFullLattice A] [T.IsFullLattice A] (h : (S ⊓ T).FG) :
-    (S ⊓ T).IsFullLattice A := by
-  have := IsLattice.of_fg A h
-  apply IsFullLattice.of_rank_le
-  have := IsLattice.finite A S
-  have h := rank_sup_add_rank_inf_eq S T
-  rw [IsFullLattice.rank_eq A (S ⊔ T), ← IsFullLattice.rank_eq A S,
-    IsFullLattice.rank_eq A T] at h
-  exact (Cardinal.eq_of_add_eq_add_left h (rank_lt_aleph0 R S)).ge
+/-- Over the total ring of fractions, the intersection of two full lattices is a full lattice as
+soon as it is finitely generated. Mathlib's `Submodule.IsFullLattice.inf` is the case of a
+Noetherian domain `R`. -/
+theorem IsFullLattice.inf_of_fg (S T : Submodule R V) [S.IsFullLattice A] [T.IsFullLattice A]
+    (h : (S ⊓ T).FG) : (S ⊓ T).IsFullLattice A :=
+  .inf_of_fg_of_isLocalization S T (nonZeroDivisors R) h
 
 /-- A full lattice in `ι → A` projects onto a full lattice in each coordinate. -/
 instance isFullLattice_map_proj {ι : Type*} (L : Submodule R (ι → A)) [L.IsFullLattice A]

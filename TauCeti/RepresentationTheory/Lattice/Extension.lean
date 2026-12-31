@@ -129,7 +129,7 @@ theorem finite_quotient_stableLatticeSetoid_prod [IsFractionRing O K] [Ring.HasF
   refine finite_quotient_stableLatticeSetoid_of_finite (Set.finite_iUnion hF) fun L hL ↦ ?_
   -- move `L ∩ V` and the image of `L` in `W` to the chosen representatives
   obtain ⟨P, hP, a, ha⟩ := hSρ _ (hL.comap (nonZeroDivisors O) (.inl K ρ σ)
-    (LinearMap.inl_injective (R := K)))
+    fun x y h ↦ by simpa [IntertwiningMap.inl_apply] using h)
   obtain ⟨Q, hQ, b, hb⟩ := hTσ _ (hL.map (nonZeroDivisors O) (.snd K ρ σ)
     (IntertwiningMap.snd_surjective ρ σ))
   let c := a.symm.prodCongr b.symm
@@ -145,7 +145,7 @@ theorem finite_quotient_stableLatticeSetoid_prod [IsFractionRing O K] [Ring.HasF
     (fun v ↦ by simp [hc, ← haP, ha]) (fun w ↦ by
       rw [← hbQ, hb]
       simp only [hc]
-      refine ⟨?_, fun ⟨v, hv⟩ ↦ ⟨_, hv, rfl⟩⟩
+      refine ⟨?_, fun ⟨v, hv⟩ ↦ ⟨_, hv, by simp⟩⟩
       rintro ⟨x, hx, hxw⟩
       rw [LinearMap.restrictScalars_apply, IntertwiningMap.toLinearMap_apply,
         IntertwiningMap.snd_apply] at hxw
