@@ -12,8 +12,9 @@ public import TauCeti.CategoryTheory.Groupoid.ActionCategory.Basic
 
 Let a group `G` act on `M`, and let `σ : X → M` and `τ : Y → M` be two maps. The pullback of the
 action groupoid `G ⋉ M` along `σ`, Mathlib's induced category
-`CategoryTheory.InducedCategory (ActionCategory G M) σ`, has the points of `X` as objects and the
-elements `g` with `g • σ x = σ x'` as arrows from `x` to `x'`. A *refinement* of `σ` by `τ` is a map
+`CategoryTheory.InducedCategory (ActionCategory G M) (fun x ↦ ActionCategory.objEquiv G M (σ x))`,
+has the points of `X` as objects and the elements `g` with `g • σ x = σ x'` as arrows from `x` to
+`x'`. A *refinement* of `σ` by `τ` is a map
 `φ : Y → X` with labels `b : Y → G` such that
 
 `b y • σ (φ y) = τ y`.
@@ -24,8 +25,8 @@ is `φ` on objects and sends an arrow from `y` to `y'` labelled `g` to the arrow
 `φ y'` labelled `(b y')⁻¹ * g * b y`. The labels `b` are the components of a natural isomorphism
 between this functor followed by the inclusion of the pullback along `σ` into `G ⋉ M`, and the
 inclusion of the pullback along `τ` (`CategoryTheory.InducedCategory.actionCategoryRefineIso`). So
-the functor is always fully faithful, and it is an equivalence as soon as the points `τ y` meet
-every orbit of `G`.
+the functor is always fully faithful, and it is an equivalence as soon as every point `σ x` lies
+in the orbit of some `τ y`.
 
 ## Main declarations
 
@@ -33,7 +34,7 @@ every orbit of `G`.
 * `CategoryTheory.InducedCategory.actionCategoryRefineIso`: its compatibility with the inclusions
   into the action groupoid.
 * `CategoryTheory.InducedCategory.essSurj_actionCategoryRefine`: it is essentially surjective when
-  the refined family meets every orbit.
+  every point `σ x` lies in the orbit of some `τ y`.
 
 ## References
 
@@ -115,12 +116,12 @@ instance full_actionCategoryRefine : (actionCategoryRefine h).Full :=
     .of_iso (actionCategoryRefineIso h).symm
   .of_comp_faithful _ (inducedFunctor fun x : X ↦ ActionCategory.objEquiv G M (σ x))
 
-/-- The functor of a refinement is essentially surjective when every orbit of `G` on `M` meets the
-image of `τ`. -/
-theorem essSurj_actionCategoryRefine (hcov : ∀ m : M, ∃ g : G, ∃ y : Y, g • τ y = m) :
+/-- The functor of a refinement is essentially surjective when every point `σ x` lies in the orbit
+of some `τ y`, for instance when the image of `τ` meets every orbit of `G` on `M`. -/
+theorem essSurj_actionCategoryRefine (hcov : ∀ x : X, ∃ g : G, ∃ y : Y, g • τ y = σ x) :
     (actionCategoryRefine h).EssSurj where
   mem_essImage x := by
-    obtain ⟨g, y, hg⟩ := hcov (σ x)
+    obtain ⟨g, y, hg⟩ := hcov x
     have hy : (g * b y) • σ (φ y) = σ x := by rw [mul_smul, h, hg]
     obtain ⟨f⟩ := ActionCategory.nonempty_hom_iff.2 ⟨g * b y, hy⟩
     exact ⟨y, ⟨isoMk ((Groupoid.isoEquivHom _ _).symm f)⟩⟩
