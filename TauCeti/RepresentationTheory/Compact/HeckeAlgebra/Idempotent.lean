@@ -240,6 +240,11 @@ theorem finiteTypeIdempotent_apply (S : Finset ι) (g : G) :
   simp only [finiteTypeIdempotent_def, sum_apply, compactTypeIdempotent_apply,
     finrank_euclideanSpace_fin]
 
+/-- Inverting the argument of `e_S` conjugates its value, since the models are unitary. -/
+theorem finiteTypeIdempotent_apply_inv (S : Finset ι) (g : G) :
+    finiteTypeIdempotent models S g⁻¹ = star (finiteTypeIdempotent models S g) := by
+  simp [character_apply_inv _ _ (models _).isUnitary]
+
 variable [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G]
 
 /-- The element `e_S` is central. -/

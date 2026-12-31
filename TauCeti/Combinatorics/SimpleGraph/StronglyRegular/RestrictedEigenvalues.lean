@@ -201,6 +201,28 @@ theorem IsSRGWith.spectrum_adjMatrix (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ 
   have : Nonempty V := ⟨v⟩
   rw [h.regular.spectrum_adjMatrix_eq_insert, h.restrictedEigenvalues_eq htop hbot]
 
+/-- The smaller restricted root is the least adjacency eigenvalue of a noncomplete
+strongly regular graph. -/
+theorem IsSRGWith.smallestEigenvalue_eq [Nonempty V] (h : G.IsSRGWith n k ℓ μ)
+    (htop : G ≠ ⊤) : G.smallestEigenvalue = srgEigenvalueS k ℓ μ := by
+  by_cases hbot : G = ⊥
+  · obtain ⟨v⟩ := ‹Nonempty V›
+    obtain rfl : k = 0 := Nat.eq_zero_of_not_pos fun hk ↦ h.ne_bot_of_pos v hk hbot
+    obtain rfl : μ = 0 := Nat.eq_zero_of_le_zero (h.le_of_ne_top htop)
+    subst G
+    simp only [srgEigenvalueS_def, srgDiscriminant_def, Nat.cast_zero, sub_zero, mul_zero,
+      add_zero, Real.sqrt_sq (Nat.cast_nonneg ℓ), sub_self, zero_div]
+    exact smallestEigenvalue_bot
+  have hmem (x : ℝ) : x ∈ G.adjSpectrum ↔
+      x = k ∨ x = srgEigenvalueR k ℓ μ ∨ x = srgEigenvalueS k ℓ μ := by
+    rw [mem_adjSpectrum_iff, h.spectrum_adjMatrix htop hbot]
+    simp
+  refine G.smallestEigenvalue_eq_of_isLeast ⟨(hmem _).2 (.inr (.inr rfl)), fun x hx ↦ ?_⟩
+  rcases (hmem x).1 hx with rfl | rfl | rfl
+  · exact (srgEigenvalueS_lt (h.lt_of_ne_bot hbot)).le
+  · exact (h.srgEigenvalueS_lt_srgEigenvalueR htop hbot).le
+  · exact le_rfl
+
 omit [DecidableEq V] in
 /-- A regular graph with at most two restricted eigenvalues is strongly regular. -/
 theorem IsRegularOfDegree.exists_isSRGWith_of_restrictedEigenvalues_subset

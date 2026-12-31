@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.Pointwise.Interval
+import Mathlib.Tactic.NoncommRing
 
 /-!
 # Pointwise sums, iterated sumsets, reciprocals and affine reparametrizations of intervals
@@ -28,6 +29,8 @@ form the closed interval between the reciprocals of its endpoints, in reverse or
 (`Set.image_inv_Icc_of_pos`), and the reciprocals of an unordered closed interval not containing
 `0` form the unordered closed interval between the reciprocals of its endpoints
 (`Set.image_inv_uIcc_of_notMem`). Mathlib's `Set.image_inv_Icc` is the ordered-group version.
+For `c < 1` the fractional linear map `v ↦ v / (1 - c + c v)`, which fixes `0` and `1`, maps
+`(0, 1)` bijectively onto itself (`Set.bijOn_div_one_sub_add_mul_Ioo`).
 -/
 
 public section
@@ -97,6 +100,37 @@ theorem bijOn_add_mul_sub_Ioo {K : Type*} [Field K] [LinearOrder K] [IsStrictOrd
     (s := Ioo (0 : K) 1)).bijOn_image
   rw [hf]
   rwa [Function.comp_def, image_affine_Ioo hd, mul_zero, zero_add, mul_one, sub_add_cancel] at h
+
+/-- For `c < 1`, the fractional linear map `v ↦ v / (1 - c + c v)` maps `(0, 1)` bijectively onto
+itself. -/
+theorem bijOn_div_one_sub_add_mul_Ioo {K : Type*} [DivisionRing K] [PartialOrder K]
+    [IsStrictOrderedRing K] [PosMulReflectLT K] {c : K} (hc : c < 1) :
+    BijOn (fun v : K ↦ v / (1 - c + c * v)) (Ioo 0 1) (Ioo 0 1) := by
+  have := MulPosReflectLE.of_posMulReflectLT_of_mulPosMono K
+  have hc' : 0 < 1 - c := sub_pos.2 hc
+  have hD {v : K} (hv : v ∈ Ioo (0 : K) 1) : v < 1 - c + c * v := by
+    rw [← sub_pos, show 1 - c + c * v - v = (1 - c) * (1 - v) by noncomm_ring]
+    exact mul_pos hc' (sub_pos.2 hv.2)
+  have hE {u : K} (hu : u ∈ Ioo (0 : K) 1) : u * (1 - c) < 1 - u * c := by
+    rw [mul_one_sub]
+    exact sub_lt_sub_right hu.2 _
+  have hE' {u : K} (hu : u ∈ Ioo (0 : K) 1) : 0 < 1 - u * c := (mul_pos hu.1 hc').trans (hE hu)
+  -- The inverse is `u ↦ (1 - u c)⁻¹ u (1 - c)`.
+  have hmaps {v : K} (hv : v ∈ Ioo (0 : K) 1) : v / (1 - c + c * v) ∈ Ioo (0 : K) 1 :=
+    ⟨div_pos hv.1 (hv.1.trans (hD hv)), (div_lt_one₀ (hv.1.trans (hD hv))).2 (hD hv)⟩
+  have hmaps' {u : K} (hu : u ∈ Ioo (0 : K) 1) :
+      (1 - u * c)⁻¹ * (u * (1 - c)) ∈ Ioo (0 : K) 1 :=
+    ⟨mul_pos (inv_pos.2 (hE' hu)) (mul_pos hu.1 hc'), (inv_mul_lt_one₀ (hE' hu)).2 (hE hu)⟩
+  refine InvOn.bijOn (f' := fun u ↦ (1 - u * c)⁻¹ * (u * (1 - c)))
+    ⟨fun v hv ↦ ?_, fun u hu ↦ ?_⟩ (fun v hv ↦ hmaps hv) (fun u hu ↦ hmaps' hu)
+  · have h := div_mul_cancel₀ v (hv.1.trans (hD hv)).ne'
+    dsimp only
+    rw [inv_mul_eq_iff_eq_mul₀ (hE' (hmaps hv)).ne', sub_mul, one_mul, mul_assoc,
+      eq_sub_iff_add_eq, ← mul_add, h]
+  · have hv := hmaps' hu
+    dsimp only
+    rw [div_eq_iff (hv.1.trans (hD hv)).ne', mul_add, ← mul_assoc u c, ← sub_eq_iff_eq_add,
+      ← one_sub_mul, mul_inv_cancel_left₀ (hE' hu).ne']
 
 /-- In a cancellative ordered commutative monoid with suprema and quotients of
 comparable elements, the pointwise product of two nonempty closed intervals is the

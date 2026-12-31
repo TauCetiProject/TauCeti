@@ -42,6 +42,21 @@ def hilbertUniversalProjection :
 theorem hilbertUniversalProjection_def : e.hilbertUniversalProjection =
     (e.universalIdeal (hilbertSubfunctor f d).ι).subschemeι ≫ pullback.fst H.hom f := (rfl)
 
+/-- The projection of the universal closed subscheme to the original scheme. -/
+def hilbertUniversalPoint :
+    (e.universalIdeal (hilbertSubfunctor f d).ι).subscheme ⟶ X :=
+  (e.universalIdeal (hilbertSubfunctor f d).ι).subschemeι ≫ pullback.snd H.hom f
+
+/-- The universal point is the second projection restricted to the closed subscheme. -/
+theorem hilbertUniversalPoint_def : e.hilbertUniversalPoint =
+    (e.universalIdeal (hilbertSubfunctor f d).ι).subschemeι ≫ pullback.snd H.hom f := (rfl)
+
+/-- The two projections of the universal family agree over the base. -/
+theorem hilbertUniversalPoint_comp :
+    e.hilbertUniversalPoint ≫ f = e.hilbertUniversalProjection ≫ H.hom := by
+  simp only [hilbertUniversalPoint, hilbertUniversalProjection_def, Category.assoc,
+    pullback.condition]
+
 /-- The universal family satisfies the defining degree condition. -/
 theorem isFiniteLocallyFreeOfDegree_universalIdeal :
     (e.universalIdeal (hilbertSubfunctor f d).ι).IsFiniteLocallyFreeOfDegree

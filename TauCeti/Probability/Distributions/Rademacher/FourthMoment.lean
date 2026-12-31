@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import TauCeti.Analysis.Normed.Module.RademacherSum.FourthMoment
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm.Basic
 import TauCeti.Probability.Distributions.Rademacher.Realization
 
 /-!

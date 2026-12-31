@@ -27,6 +27,9 @@ ordered commutative ring this controls the powers of a hyperbolic matrix of dete
 every `n ≠ 0`; hence if `2 < |trace A|` then `2 < |trace (A ^ n)|` for every `n ≠ 0`. In particular
 no nonzero power of such a matrix is `± 1`. For determinant one, `2 < |trace A|` is equivalent to
 Mathlib's `Matrix.IsHyperbolic A`, whose discriminant is `trace A ^ 2 - 4`.
+The criteria `Matrix.trace_pow_lt_neg_two_iff` and `Matrix.two_lt_trace_pow_iff` distinguish
+the two hyperbolic cases. Only odd powers of a negative hyperbolic matrix have trace below
+`-2`, and its nonzero even powers have trace above `2`.
 
 Every power of `A` is a combination `a • A - b • 1`, whose discriminant is `a ^ 2` times that of
 `A`; so if `|trace A| ≤ 2` and `det A = 1` then `|trace (A ^ n)| ≤ 2` for every `n`. Since
@@ -558,6 +561,12 @@ theorem disjoint_setOf_trace_eq_zero_det_eq_zero_ne_zero :
     simp [IsDiag, Pairwise, Fin.forall_fin_two, le_antisymm hy' hy, le_antisymm hz hz']
   exact hne (eq_zero_of_isDiag_of_trace_eq_zero_of_det_eq_zero_fin_two hdiag htr hdet)
 
+end Ordered
+
+section WeakOrder
+
+variable {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R]
+
 /-- If a `2 × 2` matrix of determinant one has trace greater than `2`, then so does every nonzero
 power of it: the traces of the powers increase strictly. -/
 theorem two_lt_trace_pow {A : Matrix (Fin 2) (Fin 2) R} (hdet : A.det = 1) (htr : 2 < A.trace)
@@ -568,9 +577,19 @@ theorem two_lt_trace_pow {A : Matrix (Fin 2) (Fin 2) R} (hdet : A.det = 1) (htr 
     | succ m ih =>
       refine ⟨ih.1.trans ih.2.le, ?_⟩
       rw [trace_pow_add_two_fin_two, hdet, one_mul]
-      nlinarith [ih.1, ih.2]
+      apply lt_sub_iff_add_lt.mpr
+      have h := ih.1.trans ih.2.le
+      refine (add_lt_add_right ih.2 _).trans_le ?_
+      rw [← two_mul]
+      exact mul_le_mul_of_nonneg_right htr.le (le_trans zero_le_two h)
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   exact (key m).1.trans_lt (key m).2
+
+end WeakOrder
+
+section Ordered
+
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 
 /-- If a `2 × 2` matrix of determinant one has trace of absolute value greater than `2`, then so
 does every nonzero power of it. In particular no nonzero power of it is `1` or `-1`. -/
@@ -608,15 +627,86 @@ theorem IsElliptic.map_intCast {A : Matrix (Fin 2) (Fin 2) ℤ} (h : A.IsEllipti
   rw [IsElliptic, discr_fin_two, ← Int.cast_lt_zero (R := R)] at h
   simpa [IsElliptic, discr_fin_two, trace_fin_two, det_fin_two] using h
 
+end Ordered
+
+section WeakOrder
+
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsOrderedRing R]
+
 /-- If a `2 × 2` matrix of determinant one has trace of absolute value at most `2`, then so does
 every power of it. -/
 theorem abs_trace_pow_le_two {A : Matrix (Fin 2) (Fin 2) R} (hdet : A.det = 1)
     (htr : |A.trace| ≤ 2) (n : ℕ) : |(A ^ n).trace| ≤ 2 := by
   obtain ⟨a, ha⟩ := exists_discr_pow_eq_sq_mul_fin_two A n
-  rw [discr_fin_two, discr_fin_two, det_pow, hdet, one_pow] at ha
-  have hA : A.trace ^ 2 ≤ 2 ^ 2 := sq_le_sq.2 (by rwa [abs_two])
-  have hle : (A ^ n).trace ^ 2 ≤ 2 ^ 2 := by nlinarith [sq_nonneg a]
-  simpa using sq_le_sq.1 hle
+  rw [discr_fin_two, discr_fin_two, det_pow, hdet, one_pow, mul_one] at ha
+  have hA := mul_self_le_mul_self (abs_nonneg _) htr
+  rw [← sq, sq_abs, ← sq] at hA
+  have hle : (A ^ n).trace ^ 2 ≤ 2 ^ 2 := by
+    rw [show (2 : R) ^ 2 = 4 by ring] at hA ⊢
+    exact sub_nonpos.mp (ha.le.trans (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg a)
+      (sub_nonpos.mpr hA)))
+  by_contra! h
+  apply hle.not_gt
+  rw [← sq_abs (A ^ n).trace, sq, sq]
+  exact (show (2 : R) * 2 < 2 * |(A ^ n).trace| by
+    rw [two_mul, two_mul]; exact add_lt_add h h).trans_le
+      (mul_le_mul_of_nonneg_right h.le (abs_nonneg _))
+
+/-- A power has negative hyperbolic trace exactly when the original matrix has negative
+hyperbolic trace and the exponent is odd. -/
+theorem trace_pow_lt_neg_two_iff {A : Matrix (Fin 2) (Fin 2) R} (hdet : A.det = 1) (n : ℕ) :
+    (A ^ n).trace < -2 ↔ A.trace < -2 ∧ Odd n := by
+  constructor
+  · intro h
+    have hn : n ≠ 0 := by
+      rintro rfl
+      exact (zero_le_two : (0 : R) ≤ 2).not_gt (by simpa using h)
+    have htr : A.trace < -2 := by
+      by_contra! hle
+      rcases lt_or_ge 2 A.trace with ht | ht
+      · exact (two_lt_trace_pow hdet ht hn).not_ge (h.le.trans (neg_le_self zero_le_two))
+      · exact (not_lt_of_ge (abs_le.mp (abs_trace_pow_le_two hdet (abs_le.mpr ⟨hle, ht⟩) n)).1) h
+    refine ⟨htr, ?_⟩
+    rcases n.even_or_odd with he | ho
+    · have ht := two_lt_trace_pow (A := -A) (by simp [det_neg, hdet])
+        (by simpa using neg_lt_neg htr) hn
+      rw [he.neg_pow] at ht
+      exact (ht.not_ge (h.le.trans (neg_le_self zero_le_two))).elim
+    · exact ho
+  · rintro ⟨htr, ho⟩
+    have ht := two_lt_trace_pow (A := -A) (by simp [det_neg, hdet])
+      (by simpa using neg_lt_neg htr) (n := n) (by rintro rfl; simp at ho)
+    rw [ho.neg_pow, trace_neg] at ht
+    simpa using neg_lt_neg ht
+
+/-- A positive iterate is positive hyperbolic precisely for a positive hyperbolic return
+matrix or an even iterate of a negative hyperbolic one. -/
+theorem two_lt_trace_pow_iff {A : Matrix (Fin 2) (Fin 2) R} (hdet : A.det = 1) {n : ℕ}
+    (hn : n ≠ 0) :
+    2 < (A ^ n).trace ↔ 2 < A.trace ∨ A.trace < -2 ∧ Even n := by
+  constructor
+  · intro h
+    have ht : 2 < |A.trace| := by
+      by_contra! hle
+      exact (not_lt_of_ge (abs_le.mp (abs_trace_pow_le_two hdet hle n)).2) h
+    rcases lt_abs.mp ht with hp | hm
+    · exact Or.inl hp
+    · have hm : A.trace < -2 := by simpa using neg_lt_neg hm
+      refine Or.inr ⟨hm, ?_⟩
+      rcases n.even_or_odd with he | ho
+      · exact he
+      · exact False.elim <| h.not_ge (((trace_pow_lt_neg_two_iff hdet n).2 ⟨hm, ho⟩).le.trans
+          (neg_le_self zero_le_two))
+  · rintro (hp | ⟨hm, he⟩)
+    · exact two_lt_trace_pow hdet hp hn
+    · rw [← he.neg_pow]
+      exact two_lt_trace_pow (by simp [det_neg, hdet]) (by simpa using neg_lt_neg hm) hn
+
+end WeakOrder
+
+section Ordered
+
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 
 /-- If a `2 × 2` matrix `A` of determinant one has trace greater than `2`, then
 `det (1 - A ^ n) < 0` for every `n ≠ 0`. -/

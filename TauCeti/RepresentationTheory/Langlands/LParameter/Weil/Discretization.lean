@@ -47,6 +47,8 @@ homomorphism extends to `N`.
 * `TauCeti.LParameter.isLocallyConstant_weilDiscretization`: L-parameters of `W_K⁰` are locally
   constant. By `TauCeti.ClassFieldTheory.WeilDiscretization.isLocallyConstant_iff_eventually_ofWild`
   this means that they are trivial near `1` on wild inertia.
+* `TauCeti.LParameter.isLocallyConstant_comp_continuousToWeil`: the case of an action of `W_K⁰`
+  through `W_K`.
 * `TauCeti.LParameter.exists_forall_apply_toWeil_eq`: the extension of a cocycle from `W_K⁰`.
 * `TauCeti.LParameter.comap_continuousToWeil_bijective`: restriction is bijective.
 * `TauCeti.LParameter.weilDiscretizationEquiv_symm_map` and
@@ -95,6 +97,17 @@ theorem isLocallyConstant_weilDiscretization [Algebra.FiniteType R H] {I : Ideal
     (by rwa [MonoidHom.coe_range]) hc ((isProP_range_ofWild Δ (ringChar 𝓀[K])).hasUnitProOrder hp)
 
 variable [IsTopologicalRing R] [CompactSpace R] [T2Space R] {η : WeilGroup K →ₜ* Q}
+
+/-- The case of `TauCeti.LParameter.isLocallyConstant_weilDiscretization` for a noetherian profinite
+ring and an action of `W_K⁰` through `W_K`: if the action of `W_K` has open kernel, then the
+L-parameters of `W_K⁰` are locally constant. -/
+theorem isLocallyConstant_comp_continuousToWeil [Algebra.FiniteType R H]
+    (hp : IsUnit (ringChar 𝓀[K] : R))
+    (hη : IsOpen ((ρ.comp (η : WeilGroup K →* Q)).ker : Set (WeilGroup K)))
+    (ψ : LParameter ρ (η.comp (continuousToWeil Δ)) A) : IsLocallyConstant ψ :=
+  isLocallyConstant_weilDiscretization (IsNoetherianRing.isAdic_jacobson R) le_rfl hp
+    (η := η.comp (continuousToWeil Δ))
+    (isOpen_ker_of_eq_comp_continuousToWeil (fun _ ↦ rfl) hη) ψ
 
 /-- The extension theorem `TauCeti.LParameter.exists_forall_apply_toWeil_eq`, for generators `φ` and
 `τ` that are given with lifts `a` and `b` to `W_K⁰`, and for an open normal subgroup `N` such that
@@ -215,11 +228,8 @@ theorem comap_continuousToWeil_bijective :
   · intro ψ
     have : Algebra.FiniteType R H := .of_surjective
       (f : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] H) hf
-    have hη' : IsOpen ((ρ.comp (η.comp (continuousToWeil Δ) : WeilDiscretization Δ →* Q)).ker :
-        Set (WeilDiscretization Δ)) :=
-      hη.preimage (continuousToWeil Δ).continuous
     have hψ := isLocallyConstant_iff_eventually_ofWild (c := ψ.toCrossedCocycle).1
-      (isLocallyConstant_weilDiscretization (IsNoetherianRing.isAdic_jacobson R) le_rfl hp hη' ψ)
+      (isLocallyConstant_comp_continuousToWeil hp hη ψ)
     have hext := exists_forall_apply_toWeil_eq (A := A) hf hp hη hφ hηφ hτ hΔ
     rw [← toMonoidHom_continuousToWeil, ← ContinuousMonoidHom.toMonoidHom_comp] at hext
     obtain ⟨ψ', h⟩ := hext ψ.toCrossedCocycle hψ

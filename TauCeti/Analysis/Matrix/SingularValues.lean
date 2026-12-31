@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 import Mathlib.Analysis.InnerProductSpace.NormDet
 import TauCeti.Analysis.InnerProductSpace.SingularValues.Compression
+import TauCeti.Analysis.InnerProductSpace.SingularValues.Symmetric
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
@@ -545,35 +546,10 @@ absolute values of its eigenvalues, as multisets. -/
 theorem IsHermitian.singularValues_eq_abs_eigenvalues₀ {A : Matrix n n 𝕜} (hA : A.IsHermitian) :
     (Finset.univ.val.map fun i : Fin (Fintype.card n) ↦ (toEuclideanLin A).singularValues i) =
       Finset.univ.val.map fun i ↦ |hA.eigenvalues₀ i| := by
-  set d : n → 𝕜 := RCLike.ofReal ∘ hA.eigenvalues
-  -- By the spectral theorem `A` is unitarily equivalent to the diagonal matrix of its eigenvalues.
-  have hσ : A.toEuclideanLin.singularValues = (diagonal d).toEuclideanLin.singularValues := by
-    conv_lhs => rw [hA.spectral_theorem, Unitary.conjStarAlgAut_apply]
-    rw [← Unitary.coe_star, singularValues_toEuclideanLin_mul_unitary,
-      singularValues_toEuclideanLin_unitary_mul]
-  -- List the eigenvalues by decreasing absolute value.
-  let e := (Fintype.equivFin n).symm
-  let π := (Tuple.sortDesc fun k ↦ |hA.eigenvalues (e k)|).trans e
-  have hanti : Antitone fun k ↦ ‖d (π k)‖ := by
-    intro a b hab
-    simpa only [d, π, Function.comp_apply, RCLike.norm_ofReal, Equiv.trans_apply] using
-      Tuple.antitone_sortDesc (fun k ↦ |hA.eigenvalues (e k)|) hab
-  have hk (k : Fin (Fintype.card n)) :
-      A.toEuclideanLin.singularValues k = |hA.eigenvalues (π k)| := by
-    rw [hσ, toEuclideanLin_eq_toLin_orthonormal, singularValues_toLin_diagonal _ d π hanti k]
-    simp [d]
-  simp_rw [hk]
-  have hπ : (Finset.univ.val.map fun k ↦ |hA.eigenvalues (π k)|) =
-      Finset.univ.val.map fun j ↦ |hA.eigenvalues j| := by
-    conv_rhs => rw [← Multiset.map_univ_val_equiv π]
-    rw [Multiset.map_map]
-    rfl
-  -- The eigenvalues indexed by `n` and by `Fin (card n)` agree as multisets: both are the roots
-  -- of the characteristic polynomial.
-  have hroots := congrArg (Multiset.map fun z : 𝕜 ↦ |RCLike.re z|)
-    (hA.roots_charpoly_eq_eigenvalues.symm.trans hA.roots_charpoly_eq_eigenvalues₀)
-  simp only [Multiset.map_map, Function.comp_def, RCLike.ofReal_re] at hroots
-  rw [hπ, hroots]
+  have h := isSymmetric_toEuclideanLin_iff.mpr hA
+  obtain ⟨π, hπ⟩ := h.exists_perm_singularValues_eq_abs_eigenvalues finrank_euclideanSpace
+  conv_rhs => rw [← Multiset.map_univ_val_equiv π, Multiset.map_map]
+  simp only [IsHermitian.eigenvalues₀, Function.comp_apply, hπ]
 
 
 end Matrix

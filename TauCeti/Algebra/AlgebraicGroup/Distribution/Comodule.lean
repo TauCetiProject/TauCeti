@@ -119,7 +119,7 @@ distributions. -/
 theorem Hom.toDistributionLinearMap_id :
     (Hom.id R A M).toDistributionLinearMap = LinearMap.id := by
   ext m
-  simp [Hom.id_apply]
+  rw [Hom.toDistributionLinearMap_apply, Hom.id_apply, LinearMap.id_apply]
 
 /-- The composition of comodule morphisms is the composition of the linear maps over the
 algebra of distributions. -/

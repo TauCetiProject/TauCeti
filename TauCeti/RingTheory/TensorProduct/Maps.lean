@@ -60,6 +60,8 @@ ones, so the public `LinearMap.baseChange` API applies.
   `Algebra.TensorProduct.map (AlgHom.id R S) f`.
 * `AlgHom.rTensor_toLinearMap_apply`: `f.toLinearMap.rTensor S` is
   `Algebra.TensorProduct.map f (AlgHom.id R S)`.
+* `Subalgebra.rTensor_val_apply`: for a subalgebra `A` of `S`, extension of scalars from `A` to `S`
+  is a homomorphism of `A`-algebras.
 * `AlgHom.coe_range_map_id_eq_range_rTensor`: the range of `Algebra.TensorProduct.map f
   (AlgHom.id R S)` is the range of `f.toLinearMap.rTensor S`.
 * `Algebra.TensorProduct.rTensor_comp`, `Subalgebra.rTensor_val_comp_rTensor_inclusion`:
@@ -285,6 +287,15 @@ theorem AlgHom.rTensor_toLinearMap_apply {R B C : Type*} (S : Type*) [CommSemiri
   induction x using TensorProduct.inductionOn with
   | tmul b s => simp
   | add x y hx hy => simp [hx, hy]
+
+/-- For a subalgebra `A` of `S`, extension of scalars `A ⊗[R] H → S ⊗[R] H` along the inclusion is a
+homomorphism of `A`-algebras. -/
+theorem Subalgebra.rTensor_val_apply {R S H : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
+    [Semiring H] [Algebra R H] {A : Subalgebra R S} (x : A ⊗[R] H) :
+    A.val.toLinearMap.rTensor H x = Algebra.TensorProduct.rTensor H (Algebra.ofId A S) x := by
+  induction x with
+  | tmul a h => simp [Algebra.ofId_apply, Subalgebra.algebraMap_apply]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 /-- The range of the right base change of an algebra map, as a set, is the range of the right base
 change of its underlying linear map. -/

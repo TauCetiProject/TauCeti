@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandTrick
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.Coset.SubgroupOf
 
 /-!
 # The algebra of Hecke functions
@@ -24,6 +25,10 @@ of left cosets.
 * `Subgroup.HeckeFunctionAlgebra`: the `A`-algebra of Hecke functions, with support bounds
   `Subgroup.HeckeFunctionAlgebra.support_mul_subset` and
   `Subgroup.HeckeFunctionAlgebra.support_pow_subset`.
+* `Subgroup.HeckeFunctionAlgebra.finite_support_apply_mul_out`: on a translate `g H` of a subgroup
+  `H`, a Hecke function is supported on finitely many cosets of `H ∩ K`, and
+  `Subgroup.HeckeFunctionAlgebra.apply_mul_out_subgroupOf`: its values there can be computed at any
+  representatives of these cosets.
 * `Representation.heckeAction`: for a representation `π` of `G` on an `A`-module `W`, the
   `A`-algebra homomorphism from `Subgroup.HeckeFunctionAlgebra K A` to the endomorphisms of the
   `K`-fixed vectors `weightSpace (π.comp K.subtype) 1` of `π`, sending `f` to the Hecke operator
@@ -208,6 +213,22 @@ theorem isHeckeFunction (f : K.HeckeFunctionAlgebra A) : K.IsHeckeFunction f :=
 /-- The value of a Hecke function at the chosen representative of `x K` is its value at `x`. -/
 @[simp] theorem apply_out (f : K.HeckeFunctionAlgebra A) (x : G) : f (x : G ⧸ K).out = f x := by
   simpa only [one_mul] using f.isHeckeFunction.apply_mul_out 1 x
+
+/-- For a Hecke function `f` of level `K` and a subgroup `H`, the value of `f` at `g * h` for
+`h : H` depends only on the coset of `h` in `H ⧸ (H ∩ K)`: it can be computed at the chosen
+representative of that coset. -/
+@[simp] theorem apply_mul_out_subgroupOf (f : K.HeckeFunctionAlgebra A) (H : Subgroup G) (g : G)
+    (h : H) : f (g * ((h : H ⧸ K.subgroupOf H).out : G)) = f (g * h) :=
+  QuotientGroup.apply_out_mk (f := fun x : H ↦ f (g * x)) (fun x k hk ↦ by
+    rw [Subgroup.coe_mul, ← mul_assoc,
+      f.isHeckeFunction.mul_right _ (Subgroup.mem_subgroupOf.1 hk)]) h
+
+/-- For a Hecke function `f` of level `K`, a subgroup `H` and `g : G`, only finitely many cosets of
+`H ∩ K` in `H` contribute to the sum of `f (g * h)` over `h ∈ H ⧸ (H ∩ K)`. -/
+theorem finite_support_apply_mul_out (f : K.HeckeFunctionAlgebra A) (H : Subgroup G) (g : G) :
+    (Function.support fun h : H ⧸ K.subgroupOf H ↦ f (g * (h.out : G))).Finite :=
+  Subgroup.finite_support_apply_mul_out (fun x _ hk ↦ f.isHeckeFunction.mul_right x hk)
+    f.isHeckeFunction.finite_support H g
 
 instance : Zero (K.HeckeFunctionAlgebra A) := ⟨⟨0, K.isHeckeFunction_zero⟩⟩
 

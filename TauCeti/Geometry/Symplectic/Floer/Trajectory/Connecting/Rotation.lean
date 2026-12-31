@@ -26,7 +26,8 @@ This file identifies the mod-two Floer complexes of the two sets of data:
   (`TauCeti.SymplecticForm.floerDegree_rotate`, in `TauCeti.Geometry.Symplectic.Floer.OrbitDegree`).
 * The rotation `u ↦ u(·, · + a)` of the cylinder turns the connecting trajectories of `(H, J)` into
   those of `(H_a, J_a)` (`TauCeti.SymplecticForm.isConnectingTrajectory_comp_rotate_iff`), and
-  commutes with the translations in `s`. So the moduli spaces have the same number of elements
+  commutes with the translations in `s`. So it induces a bijection of the moduli spaces
+  (`TauCeti.SymplecticForm.ConnectingModuliSpace.rotate`), which have the same number of elements
   (`TauCeti.SymplecticForm.natCard_connectingModuliSpace_comp_add_right`).
 * So the matrices of the two Floer differentials agree under the bijection of the orbits
   (`TauCeti.SymplecticForm.floerMatrix_submatrix_rotate`). The same holds for data which are only
@@ -107,34 +108,58 @@ theorem isConnectingTrajectory_comp_rotate_iff {x₀ x₁ : ℝ → V} {u : ℝ 
   simp only [add_assoc, Prod.mk_add_mk, neg_add_cancel, add_zero, Prod.mk_zero_zero] at h'
   exact h'
 
+/-- **The rotation of the space of connecting trajectories.** For a Hamiltonian `H` of period
+one, `u ↦ u (·, · + a)` is a bijection from the connecting trajectories of `(H_t, J_t)` in `K` from
+`x₀` to `x₁` to those of the rotated data between the rotated loops. -/
+def connectingTrajectorySpace.rotate {x₀ x₁ : ℝ → V} (hH : Periodic H 1) (a : ℝ) :
+    ω.connectingTrajectorySpace H J K x₀ x₁ ≃
+      ω.connectingTrajectorySpace (fun t ↦ H (t + a)) (fun t ↦ J (t + a)) K
+        (fun t ↦ x₀ (t + a)) (fun t ↦ x₁ (t + a)) :=
+  ((translationFlow ((0, 1) : ℝ × ℝ)).toHomeomorph a).toEquiv.subtypeEquiv fun u ↦ by
+    rw [mem_connectingTrajectorySpace, mem_connectingTrajectorySpace,
+      ← isConnectingTrajectory_comp_rotate_iff hH a]
+    have h : ⇑(translationFlow ((0, 1) : ℝ × ℝ) a u) = fun z ↦ u (z + (0, a)) :=
+      funext fun z ↦ by simp
+    exact iff_of_eq (congrArg _ h.symm)
+
+/-- The rotation acts on trajectories as the translation flow along `(0, 1)` at time `a`. -/
+@[simp]
+theorem connectingTrajectorySpace.coe_rotate {x₀ x₁ : ℝ → V} (hH : Periodic H 1) (a : ℝ)
+    (u : ω.connectingTrajectorySpace H J K x₀ x₁) :
+    (connectingTrajectorySpace.rotate hH a u).val =
+      translationFlow ((0, 1) : ℝ × ℝ) a u.val :=
+  (rfl)
+
+/-- **The rotation of the moduli space of connecting trajectories.** For a Hamiltonian `H` of
+period one, `u ↦ u (·, · + a)` commutes with the translations in `s`, and so induces a bijection
+from the moduli space of connecting trajectories of `(H_t, J_t)` in `K` from `x₀` to `x₁` to that
+of the rotated data between the rotated loops. -/
+def ConnectingModuliSpace.rotate {x₀ x₁ : ℝ → V} (hH : Periodic H 1) (a : ℝ) :
+    ω.ConnectingModuliSpace H J K x₀ x₁ ≃
+      ω.ConnectingModuliSpace (fun t ↦ H (t + a)) (fun t ↦ J (t + a)) K
+        (fun t ↦ x₀ (t + a)) (fun t ↦ x₁ (t + a)) :=
+  Quotient.congr (connectingTrajectorySpace.rotate hH a) fun u v ↦ by
+    rw [Flow.orbitRelOn_apply, Flow.orbitRelOn_apply]
+    refine exists_congr fun c ↦ ?_
+    rw [connectingTrajectorySpace.coe_rotate, connectingTrajectorySpace.coe_rotate,
+      translationFlow_comm]
+    exact ((translationFlow ((0, 1) : ℝ × ℝ)).toHomeomorph a).injective.eq_iff.symm
+
+/-- The rotation of the class of a connecting trajectory is the class of its rotation. -/
+@[simp]
+theorem ConnectingModuliSpace.rotate_mk {x₀ x₁ : ℝ → V} (hH : Periodic H 1) (a : ℝ)
+    (u : ω.connectingTrajectorySpace H J K x₀ x₁) :
+    ConnectingModuliSpace.rotate hH a (Quotient.mk _ u) =
+      Quotient.mk _ (connectingTrajectorySpace.rotate hH a u) :=
+  (rfl)
+
 /-- **Rotating the time origin preserves the number of connecting trajectories** modulo
 translation, for `H` of period one in time. -/
 theorem natCard_connectingModuliSpace_comp_add_right (hH : Periodic H 1) (a : ℝ) (x₀ x₁ : ℝ → V) :
     Nat.card (ω.ConnectingModuliSpace (fun t ↦ H (t + a)) (fun t ↦ J (t + a)) K
         (fun t ↦ x₀ (t + a)) fun t ↦ x₁ (t + a)) =
-      Nat.card (ω.ConnectingModuliSpace H J K x₀ x₁) := by
-  -- Mathlib has no lemma evaluating `Homeomorph.arrowCongr`, so its value is recorded here.
-  have hcoe (u : C(ℝ × ℝ, V)) :
-      ⇑((Homeomorph.addRight ((0, a) : ℝ × ℝ)).symm.arrowCongr (.refl V) u) =
-        fun z ↦ u (z + (0, a)) := rfl
-  -- The rotation of the cylinder commutes with the translations in `s`.
-  let e : ω.connectingTrajectorySpace H J K x₀ x₁ ≃
-      ω.connectingTrajectorySpace (fun t ↦ H (t + a)) (fun t ↦ J (t + a)) K (fun t ↦ x₀ (t + a))
-        fun t ↦ x₁ (t + a) :=
-    ((Homeomorph.addRight ((0, a) : ℝ × ℝ)).symm.arrowCongr (.refl V)).toEquiv.subtypeEquiv
-      fun u ↦ by
-        rw [mem_connectingTrajectorySpace, mem_connectingTrajectorySpace, Homeomorph.coe_toEquiv,
-          hcoe]
-        exact (isConnectingTrajectory_comp_rotate_iff hH a).symm
-  have he (u) (z : ℝ × ℝ) : (e u).val z = u.val (z + (0, a)) := by
-    simp only [e, Equiv.subtypeEquiv_apply, Homeomorph.coe_toEquiv, hcoe]
-  refine (Nat.card_congr (Quotient.congr e fun u v ↦ ?_)).symm
-  rw [← Quotient.eq, ← Quotient.eq, ConnectingModuliSpace.mk_eq_mk_iff,
-    ConnectingModuliSpace.mk_eq_mk_iff]
-  refine exists_congr fun c ↦ ⟨fun h z ↦ ?_, fun h z ↦ ?_⟩
-  · rw [he, he, ← h, add_right_comm]
-  · have := h (z - (0, a))
-    rwa [he, he, add_right_comm, sub_add_cancel] at this
+      Nat.card (ω.ConnectingModuliSpace H J K x₀ x₁) :=
+  (Nat.card_congr (ConnectingModuliSpace.rotate hH a)).symm
 
 /-- **The Floer matrix does not depend on the time origin**, for data given up to equality. Let `H`
 have period one in time, let `H' = H(· + a)` and `J' = J(· + a)`, and let `e` be the bijection

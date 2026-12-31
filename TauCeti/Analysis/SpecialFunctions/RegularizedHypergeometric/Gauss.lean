@@ -36,6 +36,7 @@ statements needs a pole-avoidance hypothesis on the lower parameter.
 
 * `Complex.regularizedGaussHGFun_eq_regularizedHGFun` — `𝐅(a, b; c; ·)` is
   `Complex.regularizedHGFun {a, b} {c}`.
+* `Complex.regularizedHGFunCoeff_pair_singleton` gives the same identification for coefficients.
 * `Complex.hasSum_regularizedGaussHGFun`, `Complex.summable_norm_regularizedGaussHGFun` —
   the power series of `regularizedGaussHGFun a b c` converges to it (and absolutely) on the open
   unit disk `‖z‖ < 1`.
@@ -113,7 +114,9 @@ theorem regularizedGaussHGFun_conj (a b c z : ℂ) :
   rw [regularizedGaussHGFun_eq_regularizedHGFun, regularizedGaussHGFun_eq_regularizedHGFun]
   simpa using regularizedHGFun_map_conj {a, b} {c} z
 
-private theorem regularizedHGFunCoeff_pair_singleton (a b c : ℂ) (k : ℕ) :
+/-- The coefficient with upper parameters `{a, b}` and lower parameter `{c}` is the
+corresponding coefficient of the regularized Gauss series. -/
+theorem regularizedHGFunCoeff_pair_singleton (a b c : ℂ) (k : ℕ) :
     regularizedHGFunCoeff {a, b} {c} k = (regularizedGaussHGFunSeries a b c).coeff k := by
   rw [regularizedGaussHGFunSeries, regularizedHGFunSeries_coeff]
 
