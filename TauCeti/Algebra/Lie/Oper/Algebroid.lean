@@ -37,7 +37,7 @@ pairings with the `p j` identify the kernel with the tuples of elements of `B`:
 
 For a principal triple, `B = K((t))` and `δ = d/dt`, the right-hand side is the space of cotangent
 vectors of the space of opers in its Drinfeld–Sokolov coordinates. This is used in
-`TauCeti.Algebra.Lie.Current.HamiltonianReduction.Cotangent`.
+`TauCeti.Algebra.Lie.Current.HamiltonianReduction.Cotangent.Basic`.
 
 **Proof.** The orthogonal complement of `ker (ad e)` is the range of `ad e`. The operator `∇` agrees
 with `ad f` up to terms which lower the weights less, and `ad f` is injective on the range of `ad e`
@@ -65,6 +65,8 @@ in `B ⊗ F_0`.
 * `IsSl2Triple.exists_adConnection_mem_ker_ad_e_and_forall_baseChange_apply_eq`: for a linearly
   independent family `p` in `ker (ad e)` and every tuple `q` there is an `x` with
   `κ(x, p j) = q j` for all `j` and `∇ x` in `B ⊗ ker (ad e)`.
+  `IsSl2Triple.exists_add_adConnection_mem_ker_ad_e_and_forall_baseChange_apply_eq` is the
+  inhomogeneous version, with `y + ∇ x` in `B ⊗ ker (ad e)`.
 * `IsSl2Triple.mk_map_mem_ker_quotientAdConnection` and `IsSl2Triple.algebroidFiberEquiv_mk_map`:
   the kernel and the isomorphism are natural in `(B, δ)`.
 
@@ -223,11 +225,12 @@ theorem baseChange_apply_one_tmul_eq_zero_of_mem_layer_two {x : B ⊗[K] 𝔤}
 
 omit [FiniteDimensional K 𝔤] in
 include t ha hκ hκb in
-/-- For a linearly independent family `p` in the centralizer of `e` and every tuple `q` there is an
-`x` with the pairings `κ(x, p j) = q j` such that `∇ x` lies in the centralizer of `e`. -/
-theorem exists_adConnection_mem_ker_ad_e_and_forall_baseChange_apply_eq
-    {p : ν → (ad K 𝔤 e).ker} (hp : LinearIndependent K p) (q : ν → B) :
-    ∃ x, (Lie.Derivation.ofDerivation 𝔤 δ).adConnection a x ∈ (ad K 𝔤 e).ker.baseChange B ∧
+/-- For a linearly independent family `p` in the centralizer of `e`, every tuple `q` and every `y`
+there is an `x` with the pairings `κ(x, p j) = q j` such that `y + ∇ x` lies in the centralizer
+of `e`. -/
+theorem exists_add_adConnection_mem_ker_ad_e_and_forall_baseChange_apply_eq
+    {p : ν → (ad K 𝔤 e).ker} (hp : LinearIndependent K p) (q : ν → B) (y : B ⊗[K] 𝔤) :
+    ∃ x, y + (Lie.Derivation.ofDerivation 𝔤 δ).adConnection a x ∈ (ad K 𝔤 e).ker.baseChange B ∧
       ∀ j, κ.baseChange B x (1 ⊗ₜ (p j : 𝔤)) = q j := by
   -- A space which is isomorphic to its dual has finite dimension.
   have := Basis.linearEquiv_dual_iff_finiteDimensional.1 ⟨.ofBijective κ hκb⟩
@@ -236,14 +239,25 @@ theorem exists_adConnection_mem_ker_ad_e_and_forall_baseChange_apply_eq
   -- The correction by an element of `B ⊗ [e, 𝔤]` is orthogonal to the centralizer of `e`.
   obtain ⟨M, -, hM, -⟩ := t.exists_ofEigenspaceAd_layer_eq_top_and_eq_bot (K := K)
   obtain ⟨z, hz, hxz⟩ := t.exists_mem_range_ad_e_add_adConnection_mem_ker_ad_e δ ha (i := M)
-    (y := (Lie.Derivation.ofDerivation 𝔤 δ).adConnection a x)
+    (y := y + (Lie.Derivation.ofDerivation 𝔤 δ).adConnection a x)
     (by rw [hM, Submodule.baseChange_top]; exact Submodule.mem_top)
-  refine ⟨x + z, by rwa [map_add], fun j ↦ ?_⟩
+  refine ⟨x + z, by rwa [map_add, ← add_assoc], fun j ↦ ?_⟩
   rw [map_add, LinearMap.add_apply,
     (hκ.mem_baseChange_range_ad_iff (LinearMap.flip_bijective_iff₂.2 hκb)
       (p := ((↑) : (ad K 𝔤 e).ker → 𝔤)) (by rw [Subtype.range_coe, Submodule.span_eq])).1
       (Submodule.baseChange_mono B inf_le_right hz) (p j), add_zero]
   exact hx j
+
+omit [FiniteDimensional K 𝔤] in
+include t ha hκ hκb in
+/-- For a linearly independent family `p` in the centralizer of `e` and every tuple `q` there is an
+`x` with the pairings `κ(x, p j) = q j` such that `∇ x` lies in the centralizer of `e`. -/
+theorem exists_adConnection_mem_ker_ad_e_and_forall_baseChange_apply_eq
+    {p : ν → (ad K 𝔤 e).ker} (hp : LinearIndependent K p) (q : ν → B) :
+    ∃ x, (Lie.Derivation.ofDerivation 𝔤 δ).adConnection a x ∈ (ad K 𝔤 e).ker.baseChange B ∧
+      ∀ j, κ.baseChange B x (1 ⊗ₜ (p j : 𝔤)) = q j := by
+  simpa only [zero_add] using
+    t.exists_add_adConnection_mem_ker_ad_e_and_forall_baseChange_apply_eq ha hκ hκb hp q 0
 
 omit [FiniteDimensional K 𝔤] in
 include t ha hκ hκb in

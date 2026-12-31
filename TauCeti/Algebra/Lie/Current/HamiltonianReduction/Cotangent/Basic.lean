@@ -46,7 +46,8 @@ function on the opers and `X` is the gradient current at the oper of an extensio
 invariant on the level set, the image of `du` is the class of `-X`, not of `X`.
 
 Only the anchor is treated here, at one oper with coefficients in `K` at a time. The brackets of the
-two algebroids are not compared.
+two algebroids are compared in
+`TauCeti.Algebra.Lie.Current.HamiltonianReduction.Cotangent.Bracket`.
 
 **Proof.** That the map is surjective with this kernel is the duality
 `IsSl2Triple.algebroidFiberEquiv`. For the anchor, extend functions `u` and `v` on the opers to
@@ -169,6 +170,15 @@ theorem cotangentToAlgebroidFiber_eq_mk_iff {ξ : CompletedDifferential ν K}
   rw [← (t.algebroidFiberEquiv _ _ hκ hκb p).injective.eq_iff,
     algebroidFiberEquiv_cotangentToAlgebroidFiber, eq_comm, funext_iff]
   simp
+
+/-- If the image of `ξ` is the class of the current `x`, the pairings `κ(x, p j)` are the negatives
+of the components of the value of `ξ` at `q`. -/
+theorem baseChange_apply_eq_neg_valueAt_of_cotangentToAlgebroidFiber_eq_mk
+    {ξ : CompletedDifferential ν K} {x : currentAlgebra K 𝔤}
+    (hx : (cotangentToAlgebroidFiber hκ hκb p hq t ξ).val = Submodule.Quotient.mk x) (j : ν) :
+    κ.baseChange K⸨X⸩ x (1 ⊗ₜ (p j : 𝔤)) = -CompletedDifferential.valueAt q hq ξ j :=
+  (cotangentToAlgebroidFiber_eq_mk_iff hκ hκb p hq t
+    (hx ▸ (cotangentToAlgebroidFiber hκ hκb p hq t ξ).property)).1 (Subtype.ext hx) j
 
 /-- **Every element of the algebroid fibre is the class of a continuous differential**. -/
 theorem cotangentToAlgebroidFiber_surjective :
@@ -394,8 +404,7 @@ theorem evalFirstOrder_eq_of_neg_adConnection_eq_sum_tmul {ξ : CompletedDiffere
   rw [← map_neg] at hx
   have hx' : ∇ (-x) ∈ 𝔟ₜ := hx ▸ sum_mem fun j _ ↦
     Submodule.tmul_mem_baseChange_of_mem _ (t.ker_ad_e_le_layer_zero (p j).property)
-  have hxp := (cotangentToAlgebroidFiber_eq_mk_iff hκ hκb p hq t
-    (hxξ ▸ (cotangentToAlgebroidFiber hκ hκb p hq t ξ).property)).1 (Subtype.ext hxξ)
+  have hxp := baseChange_apply_eq_neg_valueAt_of_cotangentToAlgebroidFiber_eq_mk hκ hκb p hq t hxξ
   rw [eval_completedSharp_drinfeldSokolovOperPoisson hκ hκs c hκb p hq t hx' hy
       (fun j ↦ by rw [map_neg, LinearMap.neg_apply, hxp, neg_neg]) hyu, hx,
     (isSymm_residueProductPairing K 𝔤 hκs).eq, map_sum]

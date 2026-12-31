@@ -174,6 +174,15 @@ theorem continuous_residueProductPairing_valueAt [TopologicalSpace R] (i : ι) (
       coeff_valueAt_eq_zero_of_mem_stageKer q hq (hM.mono (by omega)) hξ i)
     (LaurentSeries.mem_lattice_iff.2 (isPoleBound_iff.1 hN ())) (by omega)
 
+/-- The residue pairing of the value of the differential of the coordinate `q_(i,j)` with a tuple
+`u` of Laurent series is the coefficient of `X ^ j` in the component `i` of `u`. -/
+theorem sum_residueProductPairing_valueAt_d_coord [Fintype ι] (u : ι → R⸨X⸩) (i : ι) (j : ℤ) :
+    ∑ l, LaurentSeries.residueProductPairing R (valueAt q hq (d ι k (coord i j)) l) (u l) =
+      (u i).coeff j := by
+  classical
+  rw [valueAt_d, gradient_coord, Fintype.sum_eq_single i fun l hl ↦ by simp [hl]]
+  simp [LaurentSeries.residueProductPairing_apply, HahnSeries.coeff_single_mul]
+
 /-- **Cotangent vectors are given by the residue pairing.** Let `φ` be a continuous functional on
 the continuous differentials over the evaluation at `q`, with values in a Hausdorff ring, and let
 `u` be a tuple of Laurent series with the coefficients `φ (dq_(i,j))`. Then
@@ -183,7 +192,6 @@ theorem apply_eq_sum_residueProductPairing [Fintype ι] [TopologicalSpace R] [T2
     (hφ : Continuous φ) {u : ι → R⸨X⸩} (hu : ∀ i j, φ (d ι k (coord i j)) = (u i).coeff j)
     (ξ : CompletedDifferential ι k) :
     φ ξ = ∑ i, LaurentSeries.residueProductPairing R (valueAt q hq ξ i) (u i) := by
-  classical
   let ψ : CompletedDifferential ι k
       →ₛₗ[(eval (k := k) q hq : LaurentCoordinateAlgebra ι k →+* R)] R :=
     (∑ i, (LaurentSeries.residueProductPairing R).flip (u i) ∘ₗ LinearMap.proj i) ∘ₛₗ valueAt q hq
@@ -196,8 +204,7 @@ theorem apply_eq_sum_residueProductPairing [Fintype ι] [TopologicalSpace R] [T2
     have : DiscreteTopology R := ⟨rfl⟩
     rw [show ⇑ψ = _ from funext hψ]
     exact continuous_finsetSum _ fun i _ ↦ continuous_residueProductPairing_valueAt hq i (u i)
-  · rw [hu, hψ, valueAt_d, gradient_coord, Fintype.sum_eq_single i fun i' hi ↦ by simp [hi]]
-    simp [LaurentSeries.residueProductPairing_apply, HahnSeries.coeff_single_mul]
+  · rw [hu, hψ, sum_residueProductPairing_valueAt_d_coord]
 
 /-- **The differential with constant coefficients** `∑ v_(i,-1-j) dq_(i,j)` of a finite tuple `v` of
 Laurent series over `k`. Its value at every tuple `q` is `v`
