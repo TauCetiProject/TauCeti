@@ -58,6 +58,9 @@ Bernstein's notes onto `V^U`.
 * `Representation.map_apply_smoothAverage_of_factor`: for a `C`-invariant linear map `φ`, `e_C`
   drops out of `φ (ρ t (e_C v))` whenever every `c ∈ C` factors as `a * b` with `t a t⁻¹ ∈ C` and
   `ρ b v = v`.
+* `Representation.map_smoothAverage_apply_of_exists_eq_mul`: for a compact subgroup `C` that factors
+  as `N φ(φ⁻¹(C)) L`, a linear map that kills the vectors `ρ n y - y`, `n ∈ N`, takes the same value
+  at `v` and at `e_C v` if `L` fixes `v` and `φ⁻¹(C)` does not change its value at `v`.
 * `Representation.exists_openSubgroup_forall_apply_eq_self_of_mem_smoothVectors`: a smooth vector is
   fixed by a compact open subgroup of invertible pro-order, as soon as one such subgroup exists.
 * `Representation.isSelfAdjoint_smoothAverage`: `e_K` is self-adjoint
@@ -427,6 +430,26 @@ theorem map_apply_smoothAverage_of_factor {G W' : Type*} [Group G] [TopologicalS
         = φ (ρ (t * c.val) v) := by simp [map_mul]
     _ = φ (ρ (t * a * t⁻¹) (ρ t v)) := by simp [hmul, map_mul, hb]
     _ = (φ ∘ₗ ρ t) v := hφ _ ha (ρ t v)
+
+/-- Let the compact subgroup `C` factor as `N φ(φ⁻¹(C)) L`, and let `f` be a linear map that kills
+the vectors `ρ n y - y` with `n ∈ N`. If `f (ρ (φ m) v) = f v` for `m ∈ φ⁻¹(C)` and `L` fixes `v`,
+then averaging `v` over `C` does not change the value of `f`. -/
+theorem map_smoothAverage_apply_of_exists_eq_mul {G M W' : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [Group M] [AddCommGroup W'] [Module A W']
+    (ρ : Representation A G V) [IsSmooth ρ] {C N : Subgroup G} [CompactSpace C] {φ : M →* G}
+    {L : Set G} (hC : TauCeti.HasUnitProOrder A C)
+    (hdec : ∀ c ∈ C, ∃ n ∈ N, ∃ m ∈ C.comap φ, ∃ l ∈ L, c = n * φ m * l) (f : V →ₗ[A] W')
+    (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker f) {v : V}
+    (hM : ∀ m ∈ C.comap φ, f (ρ (φ m) v) = f v) (hL : ∀ l ∈ L, ρ l v = v) :
+    f (smoothAverage (ρ.comp C.subtype) hC v) = f v := by
+  refine map_smoothAverage_of_forall_apply_eq (ρ.comp C.subtype) hC f fun c ↦ ?_
+  obtain ⟨n, hn, m, hm, l, hl, hc⟩ := hdec c c.property
+  have hker : f (ρ n (ρ (φ m) v)) = f (ρ (φ m) v) := by
+    rw [← sub_eq_zero, ← map_sub]
+    exact hN (Coinvariants.sub_mem_ker (ρ := ρ.comp N.subtype) ⟨n, hn⟩ _)
+  calc f ((ρ.comp C.subtype) c v) = f (ρ n (ρ (φ m) (ρ l v))) := by
+        simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, hc, map_mul, mul_apply_eq_comp]
+    _ = f v := by rw [hL l hl, hker, hM m hm]
 
 /-- If `g` normalizes `C`, then the averaging projector `e_C` commutes with `ρ g`. -/
 theorem smoothAverage_apply_comm_of_mem_normalizer {G : Type*} [Group G] [TopologicalSpace G]

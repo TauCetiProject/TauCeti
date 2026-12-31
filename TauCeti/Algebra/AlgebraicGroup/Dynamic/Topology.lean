@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Parabolic
-public import TauCeti.Topology.Algebra.PointTopology.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Unipotent.Representability
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal

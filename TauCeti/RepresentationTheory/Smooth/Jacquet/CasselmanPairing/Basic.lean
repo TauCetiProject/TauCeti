@@ -87,7 +87,7 @@ noncomputable def casselmanEquiv : J'.Equiv J.smoothDual :=
     (pr.casselmanMap_surjective hsurj hker hφ ha hl) h
 
 /-- The equivalence `casselmanEquiv` sends the class of `l` to `casselmanMap l`. -/
-@[simp]
+@[simp↓]
 theorem casselmanEquiv_apply (l : ρ.dual.smoothVectors.toSubmodule) :
     pr.casselmanEquiv hsurj hker hφ ha hl pr' hker' hsurj' (pr' l) =
       pr.casselmanMap hsurj hker hφ ha hl l :=
@@ -113,7 +113,7 @@ theorem casselmanPairing_apply (w : W) (w' : W') :
   (rfl)
 
 /-- Pairing with the class of `l` is the linear form `casselmanMap l`. -/
-@[simp]
+@[simp↓]
 theorem casselmanPairing_apply_apply (w : W) (l : ρ.dual.smoothVectors.toSubmodule) :
     pr.casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj' w (pr' l) =
       (pr.casselmanMap hsurj hker hφ ha hl l : Dual A W) w := by
@@ -202,7 +202,7 @@ theorem casselmanPairing_eq_casselmanPairing {a' : M} (ha' : a' ∈ Subgroup.cen
   rwa [hab] at h
 
 /-- **Casselman's pairing is invariant** under the Levi subgroup `M`. -/
-@[simp]
+@[simp↓]
 theorem casselmanPairing_map_map (m : M) (w : W) (w' : W') :
     pr.casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj' (J m w) (J' m w') =
       pr.casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj' w w' := by

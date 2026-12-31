@@ -35,7 +35,9 @@ on the target group of the homomorphism.
 A compact set meets only finitely many left cosets of an open subgroup
 (`IsCompact.finite_image_mk`), since the coset space is discrete. Hence a map constant on these
 cosets takes only finitely many values at points coming from a compact set
-(`QuotientGroup.finite_range_inter_support`).
+(`QuotientGroup.finite_range_inter_support`), and homomorphisms that eventually map each point of a
+subgroup into `L`, and eventually map an open part of it into `L`, do so uniformly on compact sets
+(`IsCompact.eventually_forall_apply_mem`).
 
 ## Main instances and results
 
@@ -66,6 +68,9 @@ cosets takes only finitely many values at points coming from a compact set
   source containing the kernel.
 * `IsCompact.finite_image_mk`: a compact set meets only finitely many left cosets of an open
   subgroup.
+* `IsCompact.eventually_forall_apply_mem`: a family of homomorphisms that eventually maps each
+  element of `H`, and all of `W ∩ H` for an open subgroup `W`, into `L` eventually maps all of
+  `K ∩ H` into `L`, for `K` compact.
 * `QuotientGroup.finite_range_inter_support`: if `r` is constant on the left cosets of an open
   subgroup and every point of its image where `F` does not vanish comes from a compact set, there
   are finitely many such points.
@@ -346,6 +351,27 @@ theorem IsCompact.finite_image_mk {G : Type*} [Group G] [TopologicalSpace G]
     (((↑) : G → G ⧸ (W : Subgroup G)) '' K).Finite := by
   have := QuotientGroup.discreteTopology W.isOpen
   exact (hK.image continuous_quotient_mk').finite_of_discrete
+
+/-- **Uniformity on compact sets.** Let `f i` be a family of homomorphisms from `G` to `G'`, and `H`
+and `L` subgroups of `G` and `G'`. If eventually `f i` maps `W ∩ H` into `L` for an open subgroup
+`W`, and eventually maps any given element of `H` into `L`, then for every compact set `K` it
+eventually maps `K ∩ H` into `L`. -/
+theorem IsCompact.eventually_forall_apply_mem {G G' ι : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [Group G'] {f : ι → G →* G'} {l : Filter ι} {H : Subgroup G}
+    {W : OpenSubgroup G} {L : Subgroup G'} {K : Set G} (hK : IsCompact K)
+    (hW : ∀ᶠ i in l, ∀ x ∈ W.toSubgroup ⊓ H, f i x ∈ L) (hH : ∀ x ∈ H, ∀ᶠ i in l, f i x ∈ L) :
+    ∀ᶠ i in l, ∀ x ∈ K ∩ H, f i x ∈ L := by
+  -- `K ∩ H` meets finitely many cosets of `W`, and one representative of each suffices.
+  have hfin : ((QuotientGroup.mk : G → G ⧸ W.toSubgroup) '' (K ∩ H)).Finite :=
+    (hK.finite_image_mk W).subset (Set.image_mono Set.inter_subset_left)
+  have hcoset : ∀ q ∈ (QuotientGroup.mk : G → G ⧸ W.toSubgroup) '' (K ∩ H), ∀ᶠ i in l,
+      ∀ x ∈ H, QuotientGroup.mk x = q → f i x ∈ L := by
+    rintro _ ⟨r, hr, rfl⟩
+    filter_upwards [hW, hH r hr.2] with i hi hir x hx hq
+    simpa using L.mul_mem hir (hi (r⁻¹ * x)
+      ⟨QuotientGroup.eq.1 hq.symm, H.mul_mem (H.inv_mem hr.2) hx⟩)
+  filter_upwards [hfin.eventually_all.2 hcoset] with i hi x hx
+  exact hi _ (Set.mem_image_of_mem _ hx) x hx.2 rfl
 
 /-- **Finitely many points of a parametrised set come from a compact set.** Let `r` be constant on
 the left cosets of an open subgroup `L`. If every point of the image of `r` where `F` is not zero
