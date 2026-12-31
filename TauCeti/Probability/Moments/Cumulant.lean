@@ -12,17 +12,18 @@ import TauCeti.Combinatorics.Enumerative.ExponentialFormula.Cumulant.Recursion
 /-!
 # Cumulants of a real law
 
-`TauCeti.cumulant` applies `TauCeti.cumulantSeq` to the raw moments of a real measure.
-`TauCeti.cumulant_zero` and `TauCeti.cumulant_succ` give the initial value and recursion.
+`MeasureTheory.Measure.cumulant` applies `TauCeti.cumulantSeq` to the raw moments of a real measure.
+`MeasureTheory.Measure.cumulant_zero` and `MeasureTheory.Measure.cumulant_succ` give the initial
+value and recursion.
 -/
 
 public section
 
 noncomputable section
 
-open Finset MeasureTheory
+open Finset TauCeti
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
 /-- The cumulants of a law on `ℝ`, computed from its raw moments. For a probability law with
 finite moment of order `k`, the entries through order `k` are its usual cumulants. Higher entries
@@ -45,4 +46,4 @@ theorem cumulant_succ (P : Measure ℝ) (n : ℕ) :
       ∑ k ∈ range n, (n.choose k : ℝ) * cumulant P (k + 1) * ∫ x, x ^ (n - k) ∂P :=
   cumulantSeq_succ (fun k ↦ ∫ x, x ^ k ∂P) n
 
-end TauCeti
+end MeasureTheory.Measure

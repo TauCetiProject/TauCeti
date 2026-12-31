@@ -35,8 +35,8 @@ obtained from `-r_r` by replacing each `Xᵏ` with `Heₖ₋₁`, so that `p_r �
 
 This file develops the algebra of these polynomials, over a field, and the properties of the
 approximation that a smoothing inequality needs: its limits at `±∞`, its derivative, and the
-integrability, total mass and Fourier–Stieltjes transform of the derivative. The sequence `κ` is
-arbitrary. For a law `P` on `ℝ` we take `κ = cumulant P` from
+uniform bound, integrability, total mass and Fourier–Stieltjes transform of the derivative.
+The sequence `κ` is arbitrary. For a law `P` on `ℝ` we take `κ = P.cumulant` from
 `TauCeti.Probability.Moments.Cumulant`.
 
 ## Main definitions
@@ -430,6 +430,34 @@ theorem tendsto_edgeworthApproximation_atTop (p : ℕ → ℝ[X]) (j n : ℕ) :
   rw [edgeworthApproximation_eq]
   simpa using (tendsto_cdf_atTop _).add
     ((tendsto_eval_mul_gaussianPDFReal_cocompact 0 1 _).mono_left atTop_le_cocompact)
+
+/-- For fixed polynomials and order, the density is uniformly bounded in both the sample size
+and the evaluation point, as required by Esseen's smoothing inequality. -/
+theorem exists_abs_edgeworthDensity_le (p : ℕ → ℝ[X]) (j : ℕ) :
+    ∃ M : ℝ, ∀ n x, |edgeworthDensity p j n x| ≤ M := by
+  have h (q : ℝ[X]) : ∃ B : ℝ, ∀ x, |q.eval x * gaussianPDFReal 0 1 x| ≤ B := by
+    have hc : Continuous (gaussianPDFReal 0 1) :=
+      continuous_iff_continuousAt.mpr fun x ↦
+        (Probability.hasDerivAt_gaussianPDFReal 0 1 x).continuousAt
+    have ht := (tendsto_eval_mul_gaussianPDFReal_cocompact 0 1 q).abs
+    obtain ⟨B, hB⟩ := (ht.isCompact_insert_range_of_cocompact (q.continuous.mul hc).abs).bddAbove
+    exact ⟨B, fun x ↦ hB (Set.mem_insert_of_mem _ (Set.mem_range_self x))⟩
+  choose B hB using h
+  refine ⟨B 1 + ∑ r ∈ Icc 1 j, B (derivative (p r) - X * p r), fun n x ↦ ?_⟩
+  rw [edgeworthDensity_def, add_mul, one_mul, sum_mul]
+  refine (abs_add_le _ _).trans (add_le_add (by simpa using hB 1 x)
+    ((abs_sum_le_sum_abs _ _).trans (sum_le_sum fun r hr ↦ ?_)))
+  have hw : (n : ℝ) ^ (-(r : ℝ) / 2) ≤ 1 := by
+    cases n with
+    | zero =>
+      have hr' : 0 < (r : ℝ) := by exact_mod_cast (mem_Icc.mp hr).1
+      rw [Nat.cast_zero, Real.zero_rpow (by linarith)]
+      exact zero_le_one
+    | succ n =>
+      exact Real.rpow_le_one_of_one_le_of_nonpos (by simp)
+        (by linarith [Nat.cast_nonneg (α := ℝ) r])
+  rw [mul_assoc, abs_mul, abs_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg n) _)]
+  exact (mul_le_of_le_one_left (abs_nonneg _) hw).trans (hB _ x)
 
 /-- The Edgeworth density has finite moments of every order `m`; for `m = 0`, it is integrable. -/
 theorem integrable_pow_mul_edgeworthDensity (p : ℕ → ℝ[X]) (j n m : ℕ) :
