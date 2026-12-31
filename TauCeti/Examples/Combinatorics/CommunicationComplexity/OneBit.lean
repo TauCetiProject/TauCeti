@@ -163,17 +163,12 @@ example : commComplexity (fun x y : Bool => x && y) ≤ andProtocol.depth :=
 
 /-! ### `x && y` as the inner product of `1`-bit strings -/
 
-/-- The inner product of two `1`-bit strings is the `and` of their bits. -/
-@[simp]
-theorem innerProduct_one (x y : Fin 1 → Bool) : innerProduct 1 x y = (x 0 && y 0) := by
-  rw [← boolSign_inj, boolSign_innerProduct, Fin.prod_univ_one]
-
 /-- The identification of a bit with a `1`-bit string. -/
-abbrev bitEquiv : Bool ≃ (Fin 1 → Bool) :=
+private abbrev bitEquiv : Bool ≃ (Fin 1 → Bool) :=
   (Equiv.funUnique (Fin 1) Bool).symm
 
 /-- The communication matrix of `x && y` is that of the inner product of `1`-bit strings. -/
-theorem commMatrix_and (R : Type*) [Zero R] [One R] :
+private theorem commMatrix_and (R : Type*) [Zero R] [One R] :
     commMatrix R (fun x y : Bool => x && y) =
       (commMatrix R (innerProduct 1)).submatrix bitEquiv bitEquiv := by
   ext x y
