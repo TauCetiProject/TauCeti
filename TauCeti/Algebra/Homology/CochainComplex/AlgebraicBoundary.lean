@@ -187,6 +187,23 @@ def boundaryIso : mappingCone S.adjoint ≅ mappingCone T.adjoint :=
   mappingCone.mapIso e (asIso ((TauCeti.linearHomComplexPrecomp R e.inv _)⟦-n⟧'))
     (S.adjoint_comp_of_comap_eq e he)
 
+/-- The identity isometry induces the identity on the algebraic boundary. -/
+@[simp]
+theorem boundaryIso_refl :
+    S.boundaryIso (T := S) (Iso.refl C) (by simp) = Iso.refl _ := by
+  apply Iso.ext
+  simp only [boundaryIso, mappingCone.mapIso_hom, asIso_hom, Iso.refl_hom, Iso.refl_inv,
+    TauCeti.linearHomComplexPrecomp_id, CategoryTheory.Functor.map_id, mappingCone.map_id]
+
+/-- Passing to the algebraic boundary preserves composition of isometries. -/
+theorem boundaryIso_trans {E : CochainComplex (ModuleCat.{u} R) ℤ}
+    {U : SymmetricStructure E n ε} (e' : D ≅ E) (he' : U.comap e'.hom = T) :
+    S.boundaryIso e he ≪≫ T.boundaryIso e' he' =
+      S.boundaryIso (T := U) (e ≪≫ e') (by rw [Iso.trans_hom, comap_comp, he', he]) := by
+  apply Iso.ext
+  simp only [boundaryIso, Iso.trans_hom, Iso.trans_inv, mappingCone.mapIso_hom, asIso_hom,
+    ← mappingCone.map_comp, ← Functor.map_comp, ← TauCeti.linearHomComplexPrecomp_comp]
+
 /-- The inverse boundary map is induced by the inverse chain isomorphism. -/
 @[simp]
 theorem boundaryIso_inv :
