@@ -26,9 +26,7 @@ finite direct sums (`TauCeti.apply_biproduct_eq_sum`).
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_biproduct`: for a finite family `F` of finite
   locally free sheaves, `[det (⨁ F)] = ∏ j, [det (F j)]`;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_of_iso_biproduct`: the same for a finite
-  locally free sheaf whose underlying sheaf of modules is the direct sum of the `(F j).obj`;
-* `TauCeti.AlgebraicGeometry.LineBundleClass.mk_det_free`: a finite free sheaf has trivial
-  determinant.
+  locally free sheaf whose underlying sheaf of modules is the direct sum of the `(F j).obj`.
 
 ## References
 
@@ -83,17 +81,5 @@ theorem mk_det_of_iso_biproduct {J : Type*} [Fintype J] (F : J → FiniteLocally
   rw [← mk_det_biproduct, mk_eq_mk_iff]
   exact ⟨(SheafOfModules.isInvertible X).ι.mapIso (detCongr (ObjectProperty.isoMk _
     (e ≪≫ ((Scheme.Modules.isFiniteLocallyFree X).ι.mapBiproduct F).symm)))⟩
-
-/-- **The determinant of a free sheaf is trivial.** For a finite type `I`, the class of the
-determinant of the free sheaf on `I` is the trivial line-bundle class. -/
-@[simp]
-theorem mk_det_free (I : Type u) [Finite I] : mk (det (free X I)) = 1 := by
-  let r := Nat.card I
-  let e : ULift.{u} (Fin r) ≃ I := Equiv.ulift.trans (Finite.equivFin I).symm
-  have hfree : free X I ≅ (FixedRank.free X r).obj := ObjectProperty.isoMk _
-    ((SheafOfModules.freeFunctor (R := X.ringCatSheaf)).mapIso e.symm.toIso)
-  rw [← mk_trivial, mk_eq_mk_iff]
-  exact ⟨(SheafOfModules.isInvertible X).ι.mapIso
-    (detCongr hfree ≪≫ detIsoDeterminant _ ≪≫ determinantFreeIso X r)⟩
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

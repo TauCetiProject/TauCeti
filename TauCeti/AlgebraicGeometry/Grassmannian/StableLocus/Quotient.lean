@@ -266,7 +266,7 @@ private theorem pullbackStableClassifiedQuotientIso_hom_hom {Y' : Scheme.{u}}
 
 /-- The base change isomorphism is compatible with the projections from
 `g^* π^* M~ ≅ π'^* M~`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem map_stableClassifiedQuotientπ_pullbackStableClassifiedQuotientIso_hom {Y' : Scheme.{u}}
     {π' : Y' ⟶ Spec (.of R)} (g : Y' ⟶ Y) (hπ : g ≫ π = π')
     {f' : Y' ⟶ schemeStableLocusCoproduct d t}

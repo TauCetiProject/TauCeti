@@ -7,8 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.ChartDiagram
 public import TauCeti.AlgebraicGeometry.Grassmannian.StableLocus.Quotient
-import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Biproduct
-import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
+import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.LocallyConstantRank
 
 /-!
 # The determinant line on the lattice charts of the loop Grassmannian of `GL_n`
@@ -117,7 +116,7 @@ def pullbackLatticeChartQuotientIso :
 
 /-- The identification of the pullback of the universal quotient with the quotient classified by `f`
 is compatible with the projections. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem map_latticeChartQuotientπ_pullbackLatticeChartQuotientIso_hom :
     (Scheme.Modules.pullback f).map (latticeChartQuotientπ R n N) ≫
         eqToHom (FiniteLocallyFreeSheaf.pullback_obj_obj _ _).symm ≫
@@ -194,6 +193,27 @@ theorem sectionsPullbackLatticeChartQuotientEquiv_symm_mk {U : Y.Opens} (hU : Is
       congrArg (fun y ↦ e₄ (e₃ y)) (sectionsStableClassifiedQuotientEquiv_π_app _ _ f hf hU x)
     _ = e₄ (Submodule.Quotient.mk x) := congrArg e₄ (Submodule.quotEquivOfEq_mk _ _ _ x)
     _ = Submodule.Quotient.mk v := ProjectiveLattice.quotientBoundedTensorEquiv_mk_symm_mk _ Λ v
+
+/-- A morphism `c` out of the quotient classified by `f`, evaluated on the class of
+`v ∈ X ^ (-N) A⟦X⟧ⁿ` through the identification with the pullback of the universal quotient: it is
+the value of the composite `p` of `c` with the projection at the class of `v` in the scalar-extended
+coefficient window. -/
+private theorem comp_app_sectionsPullbackLatticeChartQuotientEquiv_symm_mk {P : Y.Modules}
+    {c : (stableClassifiedQuotient _ _ f hf).obj ⟶ P}
+    {p : (Scheme.Modules.pullback π).obj
+      (tilde (ModuleCat.of R (latticeQuotient R (Fin n → R) (-(N : ℤ)) N))) ⟶ P}
+    (hc : stableClassifiedQuotientπ _ _ f hf ≫ c = p) {U : Y.Opens} (hU : IsAffineOpen U)
+    (v : piLattice Γ(Y, U) (Fin n) (-(N : ℤ))) :
+    letI := π.sectionsAlgebra U
+    ((pullbackLatticeChartQuotientIso f hf).hom.hom ≫ c).app U
+        ((sectionsPullbackLatticeChartQuotientEquiv f hf hU).symm (Submodule.Quotient.mk v)) =
+      p.app U (π.pullbackTildeSectionsEquiv (.of R _) hU
+        ((piLatticeQuotientTensorEquiv R Γ(Y, U) (Fin n) (-(N : ℤ)) N).symm
+          (Submodule.Quotient.mk v))) := by
+  let := π.sectionsAlgebra U
+  rw [sectionsPullbackLatticeChartQuotientEquiv_symm_mk, ← Scheme.Modules.Hom.comp_app_apply,
+    ← hc, ← Scheme.Modules.Hom.comp_app_apply, ← ObjectProperty.FullSubcategory.comp_hom_assoc,
+    Iso.inv_hom_id, ObjectProperty.FullSubcategory.id_hom, Category.id_comp]
 
 /-- **Base change of the lattice description.** Let `g : Y' ⟶ Y` be a morphism, let `f' = g ≫ f`,
 and let `V ≤ g⁻¹ U` be affine opens. Under `g^* f^* Q_N ≅ f'^* Q_N`, the pullback of the section
@@ -331,24 +351,17 @@ theorem exists_shortExact_latticeChartQuotient {R : Type u} [CommRing R] {n N : 
       (e₁.inv_hom_id_assoc _) ((e₂.inv_hom_id_assoc _).trans (Category.comp_id _).symm)) hex,
     fun U hU ↦ ⟨fun v ↦ ?_, fun v ↦ ?_⟩⟩
   · let := π.sectionsAlgebra U
-    have he (s) : e₁.hom.app U (e₁.inv.app U s) = s := e₁.modules_inv_hom_id_app_apply U s
-    have ha' (s) := congrArg (fun ρ ↦ Scheme.Modules.Hom.app ρ U s) ha
-    simp only [Scheme.Modules.Hom.comp_app_apply] at ha'
-    rw [sectionsPullbackLatticeChartQuotientEquiv_symm_mk,
-      sectionsPullbackLatticeChartQuotientEquiv_symm_mk, Scheme.Modules.Hom.comp_app_apply,
-      Scheme.Modules.Hom.comp_app_apply]
-    refine congrArg (e₂.inv.app U) (((congrArg (a.app U) (he _)).trans (ha' _)).trans ?_)
-    rw [π.pullbackTildeSectionsEquiv_naturality]
-    refine (sectionsStableClassifiedQuotientEquiv _ _ _ hf' hU).injective ?_
+    refine (comp_app_sectionsPullbackLatticeChartQuotientEquiv_symm_mk f hf
+      ((Category.assoc _ _ _).symm.trans (ha =≫ e₂.inv)) hU v).trans ?_
+    rw [sectionsPullbackLatticeChartQuotientEquiv_symm_mk, Scheme.Modules.Hom.comp_app_apply,
+      Scheme.Modules.Hom.comp_app_apply, π.pullbackTildeSectionsEquiv_naturality]
+    refine congrArg (e₂.inv.app U)
+      ((sectionsStableClassifiedQuotientEquiv _ _ _ hf' hU).injective ?_)
     rw [sectionsStableClassifiedQuotientEquiv_π_app, sectionsStableClassifiedQuotientEquiv_π_app,
       eq_comm, Submodule.Quotient.eq, hK U hU]
     exact mk_sub_baseChange_mk_mem_map_comap R n N _ v
   · let := π.sectionsAlgebra U
-    have he (s) : e₂.hom.app U (e₂.inv.app U s) = s := e₂.modules_inv_hom_id_app_apply U s
-    have hb' (s) := congrArg (fun ρ ↦ Scheme.Modules.Hom.app ρ U s) hb
-    simp only [Scheme.Modules.Hom.comp_app_apply] at hb'
-    rw [sectionsPullbackLatticeChartQuotientEquiv_symm_mk, Scheme.Modules.Hom.comp_app_apply]
-    refine ((congrArg (b.app U) (he _)).trans (hb' _)).trans ?_
+    refine (comp_app_sectionsPullbackLatticeChartQuotientEquiv_symm_mk _ hf' hb hU v).trans ?_
     rw [π.pullbackTildeSectionsEquiv_naturality]
     exact congrArg _ (baseChange_windowTransitionLowestCoeff_symm_mk R n N v)
 

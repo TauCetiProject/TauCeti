@@ -55,6 +55,7 @@ theorem grassmannianClassifyingHom_grassmannianTildeIso_hom_toSpec {Q : FiniteLo
 /-- **The kernel classified by the morphism of a quotient is the kernel of the quotient.** A finite
 locally free quotient `q : π^* M~ ⟶ Q` of rank `k` defines a morphism `Y ⟶ G(k, M~) ≅ G(k, M)`. The
 submodule of `Γ(π^* M~, V)` which it classifies over an affine open `V` is the kernel of `q`. -/
+@[simp]
 theorem classifiedSectionsKernel_grassmannianClassifyingHom {Q : FiniteLocallyFreeSheaf Y}
     (q : (Scheme.Modules.pullback π).obj (tilde M) ⟶ Q.obj) [Epi q] (hk : ∀ x, Q.rank x = k)
     (V : Y.affineOpens) :
@@ -100,6 +101,7 @@ variable (f : Y ⟶ scheme R M k) (hf : f ≫ toSpec R M k = π)
 /-- **The morphism of a classified quotient.** Under the isomorphism `G(k, M~) ≅ G(k, M)` over
 `Spec R`, the morphism to the relative Grassmannian defined by the quotient `Q_f` classified by
 `f : Y ⟶ G(k, M)` is `f`. -/
+@[simp]
 theorem grassmannianClassifyingHom_classifiedQuotientπ :
     Hom.grassmannianClassifyingHom (Q := classifiedQuotientBundle f hf) (classifiedQuotientπ f hf)
         (rank_classifiedQuotientBundle f hf) = f ≫ (grassmannianTildeIso M k).inv := by

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Pullback.Submodule.Basic
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Affine.Submodule.ShortExact
 
 /-!
@@ -73,17 +74,14 @@ private theorem ker_appₗ_eq_sup (U : Y.affineOpens)
   let := π.sectionsAlgebra U
   have hU : IsAffineOpen U.val := U.property
   let e' := π.pullbackTildeSectionsEquiv M' hU
-  have hrange : LinearMap.range (((Modules.pullback π).map (tilde.map φ)).appₗ U) =
-      (LinearMap.range (φ.hom.baseChange Γ(Y, U))).map e'.toLinearMap := by
-    rw [← LinearMap.range_comp, ← LinearEquiv.range_comp (π.pullbackTildeSectionsEquiv M hU)]
-    exact congrArg LinearMap.range (LinearMap.ext fun x ↦
-      (Modules.Hom.appₗ_apply _ _ _).trans (π.pullbackTildeSectionsEquiv_naturality φ hU x))
-  rw [π.pullbackTildeSubmoduleData_submodule, hrange, ← Submodule.map_sup, ← hker]
-  ext s
-  obtain ⟨x, rfl⟩ := e'.surjective s
-  rw [LinearMap.mem_ker, Modules.Hom.appₗ_apply, π.pullbackTildeSectionsEquiv_naturality,
-    LinearEquiv.map_eq_zero_iff]
-  exact (e'.injective.mem_set_image (s := LinearMap.ker (q.hom.baseChange Γ(Y, U)))).symm
+  rw [π.pullbackTildeSubmoduleData_submodule,
+    ← LinearEquiv.map_range_of_intertwine (π.pullbackTildeSectionsEquiv M hU) e'
+      (φ.hom.baseChange Γ(Y, U)) _ fun x ↦
+        (Modules.Hom.appₗ_apply _ _ _).trans (π.pullbackTildeSectionsEquiv_naturality φ hU x),
+    ← LinearEquiv.map_ker_of_intertwine e' (π.pullbackTildeSectionsEquiv C hU)
+      (q.hom.baseChange Γ(Y, U)) _ fun x ↦
+        (Modules.Hom.appₗ_apply _ _ _).trans (π.pullbackTildeSectionsEquiv_naturality q hU x),
+    hker, Submodule.map_sup]
 
 /-- **A short exact sequence of quotients with prescribed kernels.** Let `Q` and `Q'` be the
 quotients of `π^* M~` and `π^* M'~` with kernels `K U` and `K' U` over the affine opens `U`. Let
