@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Places.Completion
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Extension
 import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 
 /-!
@@ -14,14 +13,22 @@ import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
 
 Let `L/K` be an extension of number fields. A place `w` of `L`, finite or infinite, lies over
 exactly one place `w.under K` of `K`, and `K → L` extends to a homomorphism of completions
-`K_{w.under K} → L_w`. This file puts Mathlib's constructions for finite and for infinite places
-together for the type `TauCeti.GlobalNumberFields.Place` of all places, as needed for local
-conditions that range over all places.
+`K_{w.under K} → L_w`. This file defines both for the type `TauCeti.GlobalNumberFields.Place` of
+all places, as needed for local conditions that range over all places. The homomorphism of
+completions is
+`IsDedekindDomain.HeightOneSpectrum.adicCompletionExtension` at a finite place and Mathlib's
+`AbsoluteValue.Completion.map` at an infinite one.
 
 ## Main definitions
 
 * `TauCeti.GlobalNumberFields.Place.under`: the place of `K` below a place of `L`.
 * `TauCeti.GlobalNumberFields.Place.completionMap`: the homomorphism of completions.
+
+## Main results
+
+* `TauCeti.GlobalNumberFields.Place.continuous_completionMap` and
+  `TauCeti.GlobalNumberFields.Place.eq_completionMap_of_continuous`: the homomorphism of completions
+  is the only continuous one that extends `K → L`.
 
 ## References
 
@@ -80,9 +87,37 @@ theorem completionMap_algebraMap (w : Place L) (x : K) :
   | .inr w =>
     let v := w.comap (algebraMap K L)
     have : w.LiesOver v := ⟨rfl⟩
-    let := AbsoluteValue.Completion.algebraOfLiesOver v.val w.val
-    exact (AbsoluteValue.Completion.algebraMap_apply_of_liesOver v.val w.val _).symm.trans <|
-      (IsScalarTower.algebraMap_apply K v.Completion w.Completion x).symm.trans
-        (IsScalarTower.algebraMap_apply K L w.Completion x)
+    exact (congrArg _ (AbsoluteValue.Completion.algebraMap_def v.val x)).trans <|
+      (AbsoluteValue.Completion.map_coe v.val w.val (WithAbs.toAbs v.val x)).trans
+        (AbsoluteValue.Completion.algebraMap_def w.val (algebraMap K L x)).symm
+
+/-- The homomorphism of completions is continuous. -/
+theorem continuous_completionMap (w : Place L) : Continuous (completionMap K w) := by
+  match w with
+  | .inl w =>
+    have : w.asIdeal.LiesOver (w.under (𝓞 K)).asIdeal := ⟨rfl⟩
+    exact HeightOneSpectrum.continuous_adicCompletionExtension K L (w.under (𝓞 K)) w
+  | .inr w =>
+    let v := w.comap (algebraMap K L)
+    have : w.LiesOver v := ⟨rfl⟩
+    exact AbsoluteValue.Completion.continuous_map v.val w.val
+
+/-- **The universal property of the homomorphism of completions**: it is the only continuous ring
+homomorphism `K_v → L_w` that extends `K → L`. -/
+theorem eq_completionMap_of_continuous {w : Place L}
+    {f : (under K w).Completion →+* w.Completion} (hf : Continuous f)
+    (hfK : ∀ x : K, f (algebraMap K (under K w).Completion x) =
+      algebraMap L w.Completion (algebraMap K L x)) :
+    f = completionMap K w := by
+  match w with
+  | .inl w =>
+    have : w.asIdeal.LiesOver (w.under (𝓞 K)).asIdeal := ⟨rfl⟩
+    exact HeightOneSpectrum.eq_adicCompletionExtension_of_continuous K L (w.under (𝓞 K)) w hf hfK
+  | .inr w =>
+    refine DFunLike.ext' <| AbsoluteValue.Completion.ext hf (continuous_completionMap K (.inr w))
+      fun x ↦ ?_
+    have hx := AbsoluteValue.Completion.algebraMap_def (w.comap (algebraMap K L)).val x.ofAbs
+    exact (congrArg f hx).symm.trans <| ((hfK x.ofAbs).trans
+      (completionMap_algebraMap K (.inr w) x.ofAbs).symm).trans (congrArg _ hx)
 
 end TauCeti.GlobalNumberFields.Place

@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.FundamentalGroup
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.Scheme.OverPoints.BaseChange
+import TauCeti.CategoryTheory.Aut.Basic
 
 /-!
 # Classes of Galois sections that restrict to a point over an extension field
@@ -48,8 +49,9 @@ data (`TauCeti.FiniteEtaleScheme.SectionClasses.restrict_eq_sectionClass_iff`).
 * `TauCeti.FiniteEtaleScheme.SectionClasses.exists_restrictsTo_iff_restrict_mem_range`: `c`
   restricts to some point of `X(k')` if and only if `restrict c` is in the image of the section map
   of `X_{k'}`.
-* `TauCeti.FiniteEtaleScheme.SectionClasses.subsingleton_setOf_restrictsTo`: if the section map of
-  `X_{k'}` is injective, `c` restricts to at most one point.
+* `TauCeti.FiniteEtaleScheme.SectionClasses.subsingleton_setOf_restrictsTo`: if the map of geometric
+  fundamental groups from `X_{k'}` to `X` is bijective and the section map of `X_{k'}` is injective,
+  `c` restricts to at most one point.
 * `TauCeti.FiniteEtaleScheme.SectionClasses.RestrictsTo.map`,
   `TauCeti.FiniteEtaleScheme.SectionClasses.RestrictsTo.comp`: compatibility with morphisms and
   with further extension of the field.
@@ -84,8 +86,9 @@ where `pr : π₁(X) → π₁(Spec k)` is the projection.
 
 The definition uses the geometric point of `Spec k'` given by the algebraic closure; by
 `TauCeti.FiniteEtaleScheme.SectionClasses.mk_restrictsTo_iff` any geometric point can be used. By
-`TauCeti.FiniteEtaleScheme.SectionClasses.restrict_eq_sectionClass_iff` it means that the
-restriction of `c` to `k'` is the class of the rational point `a`. -/
+`TauCeti.FiniteEtaleScheme.SectionClasses.restrict_eq_sectionClass_iff` it means, when the
+restriction map to `k'` is defined, that the restriction of `c` to `k'` is the class of the rational
+point `a`. -/
 def RestrictsTo (c : SectionClasses p hx hy) (a : Points (R := k') p) : Prop :=
   ∃ (s : (arithmeticExtension p hx hy).Splitting) (hs : Continuous s),
     ContinuousConjClasses.mk s hs = c ∧
@@ -195,11 +198,7 @@ theorem restrictsTo_iff_eq_sectionClass (c : SectionClasses p hx hy) (a : Points
       rationalPointPathSplitting p hx hy a.val ha rfl hf γ ((mapFiberIso p hf hy γ).conjAut σ) =
         mapAutFiberPath a.val rfl γ σ := by
     rw [coe_rationalPointPathSplitting, mapAutFiberSection_apply, mapAutFiberPath_apply,
-      ← Iso.trans_conjAut, Iso.self_symm_id]
-    have hσ : (Iso.refl (fiber z)).conjAut σ = σ := by
-      ext1
-      simp [Iso.conjAut_apply]
-    rw [hσ]
+      ← Iso.conjAut_symm_apply, MulEquiv.symm_apply_apply]
   induction c using ContinuousConjClasses.induction_on with
   | mk s hs =>
     constructor
@@ -371,7 +370,8 @@ theorem exists_restrictsTo_iff_restrict_mem_range (c : SectionClasses p hx hy) :
       (pointsBaseChangeEquiv_apply_val sq a').symm).1 h.symm⟩
 
 include H in
-/-- **Uniqueness.** If the section map of the base change `X'` of `X` to `k'` is injective, a class
+/-- **Uniqueness.** Let `X'` be the base change of `X` to `k'`. If the map of geometric fundamental
+groups `π₁(X'_{K'}) → π₁(X_K)` is bijective and the section map of `X'` is injective, a class
 restricts to at most one point of `X(k')`. -/
 theorem subsingleton_setOf_restrictsTo
     (hinj : Function.Injective fun a : {a : Spec (.of k') ⟶ X' // a ≫ p' = 𝟙 _} ↦

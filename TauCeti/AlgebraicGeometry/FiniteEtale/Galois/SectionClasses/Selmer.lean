@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.SectionClasses.Restri
 public import TauCeti.NumberTheory.NumberField.Global.Places.Under
 import TauCeti.AlgebraicGeometry.Scheme.OverPoints.BaseChange
 import TauCeti.FieldTheory.IsSepClosed
+import TauCeti.Topology.Algebra.PointTopology.Scheme.Basic
 
 /-!
 # Selmer sections and their localisation maps
@@ -31,12 +32,15 @@ the image of the section map of `X_{k_v}`
 particular the Selmer sections, and the localisation maps below, do not depend on these choices.
 
 The localisation of a Selmer section `c` at `v` is a point `loc c v ∈ X(k_v)` to which `c`
-restricts. If the section map of `X_{k_v}` is injective, for instance for a smooth projective curve
-of genus at least one and a finite place `v`, there is only one such point, and `loc` is the
+restricts. If the map of geometric fundamental groups from `X_{k_v}` to `X` is bijective and the
+section map of `X_{k_v}` is injective, for instance for a smooth projective curve of genus at least
+one and a finite place `v`, there is only one such point
+(`TauCeti.FiniteEtaleScheme.SectionClasses.subsingleton_setOf_restrictsTo`), and `loc` is the
 localisation map `loc_v : Sec^Sel(X/k) → X(k_v)`. Injectivity fails in general at real places. The
-results on `loc` assume only that `c` restricts to at most one point of `X(k_v)`; this follows from
-injectivity of the section map by
-`TauCeti.FiniteEtaleScheme.SectionClasses.subsingleton_setOf_restrictsTo`.
+results that identify the value of `loc` for a rational point, under a morphism `f` or under an
+extension `l/k` assume only that the class being localised, that is `c`, `f_* c` or the restriction
+of `c` to `l`, restricts to at most one point over the completion in question. Independence of the
+base point holds without such an assumption.
 
 ## Main definitions
 
@@ -52,7 +56,7 @@ injectivity of the section map by
   `TauCeti.FiniteEtaleScheme.SectionClasses.loc_map`: functoriality in `X`.
 * `TauCeti.FiniteEtaleScheme.SectionClasses.restrict_eq_sectionClass_loc`,
   `TauCeti.FiniteEtaleScheme.SectionClasses.eq_loc`: `res_v c = κ(loc c v)`, and `loc c v` is the
-  only point with this property.
+  only point to which `c` restricts, if there is at most one.
 * `TauCeti.FiniteEtaleScheme.SectionClasses.baseChange_mem_selmerSections`,
   `TauCeti.FiniteEtaleScheme.SectionClasses.loc_baseChange`: restriction to a number field that is
   an extension of `k`.
@@ -72,7 +76,7 @@ public section
 open CategoryTheory AlgebraicGeometry GroupExtension NumberField
 open TauCeti.GlobalNumberFields (Place)
 open TauCeti.GlobalNumberFields.Place (completionMap)
-open TauCeti.SchemePointTopology (Points pointsBaseChangeEquiv
+open TauCeti.SchemePointTopology (Points mapAlgHom mapAlgHom_val pointsBaseChangeEquiv
   pointsBaseChangeEquiv_symm_apply_val_comp)
 
 universe u
@@ -133,8 +137,9 @@ theorem mem_selmerSections_iff_restrict_mem_range {Ω' K' : Place k → Type u} 
 /-- **The class of a rational point is Selmer.** -/
 theorem sectionClass_mem_selmerSections (a : Spec (.of k) ⟶ X) (ha : a ≫ p = 𝟙 _) :
     sectionClass p hx hy a ha ∈ selmerSections p hx hy := fun v ↦
-  ⟨⟨Spec.algebraMap k v.Completion ≫ a, by rw [Category.assoc, ha, Category.comp_id]⟩,
-    sectionClass_restrictsTo a ha rfl⟩
+  have hb := mapAlgHom_val (Algebra.ofId k v.Completion)
+    (⟨a, by rw [ha, Spec.algebraMap_self]⟩ : Points (R := k) p)
+  ⟨_, sectionClass_restrictsTo a ha hb.symm⟩
 
 /-- **A local obstruction**: if `X` has no point over the completion of `k` at some place, which may
 be a real place, then `X` has no Selmer sections. -/
@@ -171,10 +176,11 @@ theorem restrictsTo_of_isComplex {v : InfinitePlace k} (hv : v.IsComplex)
 /-! ### Localisation -/
 
 /-- **The localisation of a Selmer section** `c` at a place `v`: a point of `X(k_v)` to which `c`
-restricts. It is determined by this property if the section map of `X` over `k_v` is injective
-(`TauCeti.FiniteEtaleScheme.SectionClasses.eq_loc`,
-`TauCeti.FiniteEtaleScheme.SectionClasses.subsingleton_setOf_restrictsTo`), and this is then the
-localisation map `loc_v`; otherwise it is one of the points with the property. -/
+restricts. If there is only one such point (`TauCeti.FiniteEtaleScheme.SectionClasses.eq_loc`), this
+is the localisation map `loc_v`; otherwise it is one of the points with the property. There is only
+one if the map of geometric fundamental groups from `X_{k_v}` to `X` is bijective and the section
+map of `X_{k_v}` is injective
+(`TauCeti.FiniteEtaleScheme.SectionClasses.subsingleton_setOf_restrictsTo`). -/
 noncomputable def loc (c : selmerSections p hx hy) (v : Place k) : Points (R := v.Completion) p :=
   (c.property v).choose
 
@@ -195,8 +201,9 @@ theorem loc_sectionClass (a : Spec (.of k) ⟶ X) (ha : a ≫ p = 𝟙 _) (v : P
       RestrictsTo (sectionClass p hx hy a ha) b}.Subsingleton) :
     (loc ⟨_, sectionClass_mem_selmerSections (hx := hx) (hy := hy) a ha⟩ v).val =
       Spec.algebraMap k v.Completion ≫ a :=
-  congrArg Subtype.val (eq_loc h (a := ⟨Spec.algebraMap k v.Completion ≫ a,
-    by rw [Category.assoc, ha, Category.comp_id]⟩) (sectionClass_restrictsTo a ha rfl)).symm
+  have hb := mapAlgHom_val (Algebra.ofId k v.Completion)
+    (⟨a, by rw [ha, Spec.algebraMap_self]⟩ : Points (R := k) p)
+  (congrArg Subtype.val (eq_loc h (sectionClass_restrictsTo a ha hb.symm))).symm.trans hb
 
 section Restrict
 
@@ -261,13 +268,13 @@ theorem basePointEquiv_mem_selmerSections_iff {c : SectionClasses p hx hy} :
     basePointEquiv hx hy hx₂ hy₂ c ∈ selmerSections p hx₂ hy₂ ↔ c ∈ selmerSections p hx hy := by
   simp [mem_selmerSections_iff]
 
-/-- The localisation at `v` does not depend on the base point, for a class that restricts to at most
-one point of `X(k_v)`. -/
-theorem loc_basePointEquiv (c : selmerSections p hx hy) (v : Place k)
-    (h : {a : Points (R := v.Completion) p | RestrictsTo c.val a}.Subsingleton) :
-    loc ⟨_, (basePointEquiv_mem_selmerSections_iff hx₂ hy₂).2 c.property⟩ v = loc c v :=
-  eq_loc h ((basePointEquiv_restrictsTo_iff hx₂ hy₂ c.val _).1
-    (restrictsTo_loc ⟨_, (basePointEquiv_mem_selmerSections_iff hx₂ hy₂).2 c.property⟩ v))
+/-- The localisation at `v` does not depend on the base point. -/
+theorem loc_basePointEquiv (c : selmerSections p hx hy) (v : Place k) :
+    loc ⟨_, (basePointEquiv_mem_selmerSections_iff hx₂ hy₂).2 c.property⟩ v = loc c v := by
+  -- Both sides are chosen from the same set of points.
+  unfold loc
+  congr 1
+  exact funext fun a ↦ propext (basePointEquiv_restrictsTo_iff hx₂ hy₂ c.val a)
 
 end BasePoint
 
@@ -291,18 +298,13 @@ private theorem exists_baseChange_restrictsTo {c : SectionClasses p hx hy} (w : 
       b.val ≫ g₁ = Spec.map (CommRingCat.ofHom (completionMap k w)) ≫ a.val := by
   let : Algebra k w.Completion := ((algebraMap l w.Completion).comp (algebraMap k l)).toAlgebra
   have : IsScalarTower k l w.Completion := .of_algebraMap_eq fun _ ↦ rfl
-  have hk : Spec.map (CommRingCat.ofHom (completionMap k w)) ≫
-      Spec.algebraMap k (w.under k).Completion =
-        Spec.algebraMap l w.Completion ≫ Spec.algebraMap k l := by
-    rw [← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
-    congr 2
-    exact RingHom.ext (GlobalNumberFields.Place.completionMap_algebraMap k w)
-  let a₁ : Points (R := w.Completion) p :=
-    ⟨Spec.map (CommRingCat.ofHom (completionMap k w)) ≫ a.val, by
-      rw [Category.assoc, a.property, hk, ← Spec.map_comp, ← CommRingCat.ofHom_comp]⟩
-  have hb := pointsBaseChangeEquiv_symm_apply_val_comp sq a₁
-  exact ⟨(pointsBaseChangeEquiv sq).symm a₁,
-    (baseChange_restrictsTo_iff hw₁ hz₁ sq c _ hb).2 (h.comp _ rfl), hb⟩
+  let ψ : (w.under k).Completion →ₐ[k] w.Completion :=
+    { completionMap k w with
+      commutes' := GlobalNumberFields.Place.completionMap_algebraMap k w }
+  have hψ := mapAlgHom_val ψ a
+  have hb := pointsBaseChangeEquiv_symm_apply_val_comp sq (mapAlgHom ψ a)
+  exact ⟨(pointsBaseChangeEquiv sq).symm (mapAlgHom ψ a),
+    (baseChange_restrictsTo_iff hw₁ hz₁ sq c _ hb).2 (h.comp _ hψ.symm), hb.trans hψ⟩
 
 /-- **Restriction to a finite extension**: for number fields `k ⊆ l`, the restriction
 `Sect(X/k) → Sect(X_l/l)` maps Selmer sections to Selmer sections. -/
