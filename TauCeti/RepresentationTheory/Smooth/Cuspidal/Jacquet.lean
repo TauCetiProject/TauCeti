@@ -38,10 +38,10 @@ module is zero. Hence `σ` is quasi-cuspidal.
 
 By Frobenius reciprocity, a map from `X` to the parabolic induction of `σ`, twisted by a character
 `δ` of `P(F)`, is a map of `P(F)`-representations from `X` to `δ ⊗ σ`, with `σ` inflated to `P(F)`.
-If `P(F) → M(F)` is surjective and `σ` is irreducible, a nonzero map makes `δ ⊗ σ` a quotient of
-`X_N`, so that `σ` is a quotient of the twist of `X_N` by `δ⁻¹`. The proof here does not need this
-surjectivity: by the argument above, the vectors in the image are zero in every proper Jacquet
-module of `σ`, and for an irreducible `σ` one such nonzero vector is enough
+If `P(F) → M(F)` is surjective, `σ` is irreducible and `δ` is trivial on `N(F)`, a nonzero map
+makes `δ ⊗ σ` a quotient of `X_N`, so that `σ` is a quotient of the twist of `X_N` by `δ⁻¹`. The
+proof here does not need this surjectivity: by the argument above, the vectors in the image are zero
+in every proper Jacquet module of `σ`, and for an irreducible `σ` one such nonzero vector is enough
 (`Representation.IsCuspidal.of_forall_mem_coinvariantsKer`). So `σ` is cuspidal in every
 characteristic.
 
