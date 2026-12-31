@@ -388,8 +388,8 @@ theorem stabilizerHopfIdeal_comapSubspace {M : Type*} [AddCommGroup M] [Module k
     (I.comapSubspace Φ.toLinearMap).stabilizerHopfIdeal H = I := by
   refine eq_of_forall_quotientPointsSubgroup_eq fun A ↦ ?_
   ext g
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, AlgHom.toRingHom_eq_coe,
-    Submodule.stabilizerHopfIdeal_le_ker_iff, Comodule.map_endOfPoint_eq_iff_mapsTo]
+  rw [Submodule.mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff_map_endOfPoint,
+    Comodule.map_endOfPoint_eq_iff_mapsTo]
   exact ⟨fun h ↦ I.mem_quotientPointsSubgroup_of_mapsTo_comapSubspace Φ hgen A g h.1,
     fun h ↦ ⟨I.endOfPoint_mapsTo_comapSubspace Φ A g h,
       I.endOfPoint_mapsTo_comapSubspace Φ A g⁻¹ (inv_mem h)⟩⟩

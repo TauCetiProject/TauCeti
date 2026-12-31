@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.Group.Matrix
+import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
@@ -70,6 +71,8 @@ version of `Matrix.GeneralLinearGroup.transposeMulEquiv`.
   or inducing, when `f` is.
 * `Topology.IsOpenEmbedding.generalLinearGroup_map`: `GL n R → GL n S` is an open embedding when
   `f` is.
+* `Topology.IsOpenEmbedding.isOpen_of_range_generalLinearGroup_map_le`: a subgroup of `GL n S`
+  containing the image of `GL n R` is open when `f` is an open embedding.
 * `RingHom.discreteTopology_range_generalLinearGroup_map`: the image of `GL n R` in `GL n S` is
   discrete when the range of `f` is.
 * `IsOpen.generalLinearGroup_ker_map_quotientMk`: the kernel of reduction modulo an open
@@ -174,6 +177,15 @@ theorem Topology.IsOpenEmbedding.generalLinearGroup_map {n R S : Type*} [Fintype
   rw [h]
   exact (hf.isOpen_range.matrix.preimage Units.continuous_val).inter
     (hf.isOpen_range.matrix.preimage Units.continuous_coe_inv)
+
+/-- Let `f : R →+* S` be a ring homomorphism to a topological ring that is an open embedding, for
+instance the inclusion of an open valuation subring of a field. A subgroup of `GL n S` containing
+the image of `GL n R` is open. -/
+theorem Topology.IsOpenEmbedding.isOpen_of_range_generalLinearGroup_map_le {n R S : Type*}
+    [Fintype n] [DecidableEq n] [CommRing R] [TopologicalSpace R] [CommRing S] [TopologicalSpace S]
+    [IsTopologicalRing S] {f : R →+* S} (hf : IsOpenEmbedding f) {H : Subgroup (GL n S)}
+    (h : (Matrix.GeneralLinearGroup.map f).range ≤ H) : IsOpen (H : Set (GL n S)) :=
+  Subgroup.isOpen_mono h hf.generalLinearGroup_map.isOpen_range
 
 /-- The kernel of reduction `GL n R → GL n (R ⧸ I)` modulo an open ideal `I` is open when
 translations of `R` are continuous: it consists of the `g` with all entries of `g - 1` in `I`. -/
