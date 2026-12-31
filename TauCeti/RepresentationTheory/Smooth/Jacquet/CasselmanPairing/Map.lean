@@ -79,6 +79,20 @@ variable {A G M V W W' : Type*} [CommRing A] [Group G] [Group M] [AddCommGroup V
   [AddCommGroup W] [Module A W] [AddCommGroup W'] [Module A W'] {ρ : Representation A G V}
   {φ : M →* G} {J : Representation A M W} [TopologicalSpace G] {N N' : Subgroup G} {a : M}
 
+/-- At a contracting level `K`, for large `k`, averaging `ρ (φ(a) ^ k) v` over `K` does not change
+the value of `f ∘ pr`, if the linear map `f` on `W` is invariant under `φ⁻¹(K)`. -/
+private theorem eventually_apply_uOperator_pow_apply_eq [SeparatelyContinuousMul G] [IsSmooth ρ]
+    (pr : IntertwiningMap (ρ.comp φ) J)
+    (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
+    {K : Subgroup G} [CompactSpace K] (hK : HasUnitProOrder A K)
+    (hl : K.IsContractingLevel N N' φ a) {f : Dual A W}
+    (hf : ∀ m ∈ K.comap φ, ∀ w, f (J m w) = f w) (v : V) :
+    ∀ᶠ k : ℕ in atTop, f (pr (ρ.uOperator K hK (φ a ^ k) v)) = f (J (a ^ k) (pr v)) := by
+  simp only [← map_pow φ]
+  exact pr.eventually_apply_uOperator_apply_eq (L := (K ⊓ N' : Subgroup G)) hN hK
+    hl.exists_mem_eq_mul (fun _ hU ↦ by
+      simpa only [map_pow, SetLike.mem_coe] using hl.eventually_forall_inv_pow_conj_mem hU) hf v
+
 section StableRange
 
 variable [NonarchimedeanGroup G] [TopologicalSpace M] [SeparatelyContinuousMul M] [IsSmooth ρ]
@@ -154,12 +168,10 @@ theorem exists_smoothDual_of_isContractingLevel (pr : IntertwiningMap (ρ.comp �
   have hμc (x) : (μ : Dual A W) (pr ((ρ.invariantsUOperator K.toSubgroup hK (φ a) ^ c) x : V)) =
       l ((ρ.invariantsUOperator K.toSubgroup hK (φ a) ^ c) x : V) := hμ _ (hc.ge ⟨x, rfl⟩)
   refine ⟨μ, fun v ↦ ?_, hμc⟩
-  filter_upwards [pr.eventually_apply_uOperator_apply_eq (t := (a ^ ·)) hker.ge hK
-      hKl.exists_mem_eq_mul
-      (fun _ hU ↦ by simpa only [map_pow] using! hKl.eventually_forall_inv_pow_conj_mem hU) hμK v,
+  filter_upwards [pr.eventually_apply_uOperator_pow_apply_eq hker.ge hK hKl hμK v,
     ρ.eventually_exists_invariantsUOperator_pow_apply_eq_of_isContractingLevel hK hKl
       (fun m hm ↦ (Subgroup.mem_normalizer_iff.1 ha m).1 hm) c v] with k hk ⟨y, hy⟩
-  rw [← hk, map_pow φ, ← hy, hμc, hy, uOperator_apply]
+  rw [← hk, ← hy, hμc, hy, uOperator_apply, map_pow φ]
   exact map_smoothAverage_of_forall_apply_eq (ρ.comp K.toSubgroup.subtype) hK l
     (v := ρ (φ a ^ k) v) fun c ↦ hlK c c.property _
 
@@ -339,12 +351,9 @@ theorem casselmanMap_surjective : Function.Surjective (pr.casselmanMap hsurj hke
   refine ⟨⟨((μ : Dual A W) ∘ₗ pr.toLinearMap) ∘ₗ smoothAverage (ρ.comp K.toSubgroup.subtype) hK,
     ρ.comp_smoothAverage_mem_smoothVectors_dual K hK _⟩,
     pr.casselmanMap_apply_eq_of_forall_eventually hsurj hker hφ ha hl fun v ↦ ?_⟩
-  filter_upwards [pr.eventually_apply_uOperator_apply_eq (t := (a ^ ·)) hker.ge hK
-    hKl.exists_mem_eq_mul
-    (fun _ hU ↦ by simpa only [map_pow] using! hKl.eventually_forall_inv_pow_conj_mem hU)
-    (f := (μ : Dual A W))
+  filter_upwards [pr.eventually_apply_uOperator_pow_apply_eq hker.ge hK hKl (f := (μ : Dual A W))
     (fun m hm ↦ mem_stabilizer_smoothDual_iff.1 (hUμ (hKU hm))) v] with k hk
-  rw [← hk, uOperator_apply]
+  rw [← hk, uOperator_apply, map_pow φ]
   simp only [LinearMap.comp_apply, toLinearMap_apply]
 
 /-- **The range of validity of Casselman's formula.** Let `K` be a compact open contracting level of
@@ -430,11 +439,12 @@ theorem ker_casselmanMap : LinearMap.ker (pr.casselmanMap hsurj hker hφ ha hl).
     rw [SetLike.mem_coe, LinearMap.mem_ker, toLinearMap_apply, map_sub, sub_eq_zero]
     refine pr.casselmanMap_apply_eq_of_forall_eventually hsurj hker hφ ha hl fun v ↦ ?_
     filter_upwards [pr.eventually_casselmanMap_apply_eq hsurj hker hφ ha hl l v,
-      (hl.tendsto_inv_pow_conj (inv_mem n'.property)).eventually
-        ((IsSmooth.isOpen_stabilizer (ρ := ρ) v).mem_nhds (one_mem _))] with k hk hn'
+      eventually_forall_apply_apply_eq (IsSmooth.isOpen_stabilizer (ρ := ρ) v) (t := (φ a ^ ·))
+        (L := {(n' : G)⁻¹}) fun U hU ↦ by
+          simpa using (hl.tendsto_inv_pow_conj (inv_mem n'.property)).eventually hU] with k hk hn'
     have hfix : ρ (n' : G)⁻¹ (ρ (φ (a ^ k)) v) = ρ (φ (a ^ k)) v := by
-      simpa only [map_pow φ, map_mul, mul_apply_eq_comp, self_inv_apply] using
-        congrArg (ρ (φ a ^ k)) (mem_stabilizer.1 hn')
+      rw [map_pow φ]
+      exact hn' _ rfl
     simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, smoothDual_apply_coe, hfix, hk]
 
 end Pairing
