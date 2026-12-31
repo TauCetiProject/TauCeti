@@ -66,8 +66,8 @@ The constants in the equivalences of norms depend on `n`.
   complete ultrametric norm that is homogeneous over `E`.
 * `TauCeti.RamifiedWittVector.mem_range_twistedInvariantsι_iff`: the image of `Γ_n(M)` in `M` is the
   eigenspace of the Frobenius for `πⁿ`.
-* `TauCeti.RamifiedWittVector.continuous_twistedInvariantsFunctor_map`: morphisms of Frobenius modules act
-  continuously on `Γ_n`.
+* `TauCeti.RamifiedWittVector.continuous_twistedInvariantsFunctor_map`: morphisms of Frobenius
+  modules act continuously on `Γ_n`.
 
 ## References
 
