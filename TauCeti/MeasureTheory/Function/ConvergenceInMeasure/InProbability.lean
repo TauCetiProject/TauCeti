@@ -51,11 +51,11 @@ All sets are measured by the outer measure.
   `s < t`, the events that `X i` and `Y i` lie on opposite sides of it have vanishing measure,
   then `X i - Y i` tends to `0` in probability
   (Ghosh's crossing argument).
-* `ContinuousLinearEquiv.isBoundedInProbabilityAlong_of_inv_one_add_norm_smul` and
+* `ContinuousLinearMap.isBoundedInProbabilityAlong_of_inv_one_add_norm_smul` and
   `ContinuousLinearEquiv.tendstoInProbability_add_symm_of_inv_one_add_norm_smul` solve a linearized
-  equation for finite measures. If `V` is invertible, `G` is bounded in probability and
-  `(1 + ‖u‖)⁻¹ (V u + G) → 0` in probability, then `u` is bounded in probability and
-  `u + V⁻¹ G → 0` in probability.
+  equation for finite measures. If `V` is bounded below, `G` is bounded in probability and
+  `(1 + ‖u‖)⁻¹ (V u + G) → 0` in probability, then `u` is bounded in probability.
+  If `V` is invertible, then also `u + V⁻¹ G → 0` in probability.
 * `TauCeti.tendstoInProbability_pi_iff`, `TauCeti.tendstoInProbability_piLp_iff`: in a finite
   product, and in `PiLp` such as `EuclideanSpace ℝ (Fin k)`, convergence in probability is
   coordinatewise.
@@ -401,21 +401,23 @@ theorem tendstoInProbability_piLp_iff (p : ℝ≥0∞) [Fact (1 ≤ p)] {κ : Ty
 
 section Linearization
 
+open scoped NNReal
+
 variable [∀ i, IsFiniteMeasure (μ i)]
   {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
   [SeminormedAddCommGroup F] [NormedSpace ℝ F]
   {u : ∀ i, Ω i → E} {G : ∀ i, Ω i → F}
 
-/-- If `V u + G = o_P(1 + ‖u‖)` with `V` invertible and `G` bounded in probability, then `u` is
-bounded in probability. -/
-theorem _root_.ContinuousLinearEquiv.isBoundedInProbabilityAlong_of_inv_one_add_norm_smul
-    (V : E ≃L[ℝ] F)
+/-- If `V u + G = o_P(1 + ‖u‖)` with `V` bounded below and `G` bounded in probability, then
+`u` is bounded in probability. -/
+theorem _root_.ContinuousLinearMap.isBoundedInProbabilityAlong_of_inv_one_add_norm_smul
+    (V : E →L[ℝ] F) {K₀ : ℝ≥0} (hV : AntilipschitzWith K₀ V)
     (hG : IsBoundedInProbabilityAlong μ G l)
     (h : TendstoInProbability μ (fun i ω ↦ (1 + ‖u i ω‖)⁻¹ • (V (u i ω) + G i ω)) l 0) :
     IsBoundedInProbabilityAlong μ u l := by
   refine isBoundedInProbabilityAlong_iff.2 fun ε hε ↦ ?_
   obtain ⟨C, hC, hGC⟩ := isBoundedInProbabilityAlong_iff.1 hG (ε / 2) (half_pos hε)
-  set K := ‖(V.symm : F →L[ℝ] E)‖ + 1
+  set K := (K₀ : ℝ) + 1
   have hK : 0 < K := by positivity
   have hev := (tendstoInProbability_iff_dist.1 h (2 * K)⁻¹ (by positivity)).eventually_le_const
     (ENNReal.ofReal_pos.2 (half_pos hε))
@@ -432,10 +434,8 @@ theorem _root_.ContinuousLinearEquiv.isBoundedInProbabilityAlong_of_inv_one_add_
         have hpos : 0 < 1 + ‖u i ω‖ := by positivity
         rw [Real.norm_of_nonneg hpos.le, inv_mul_lt_iff₀ hpos, ← div_eq_mul_inv,
           lt_div_iff₀ (by positivity)] at hs
-        -- `u = V⁻¹ ((V u + G) - G)`, so `‖u‖ ≤ K ‖V u + G‖ + K C`.
         have hu : ‖u i ω‖ ≤ K * (‖V (u i ω) + G i ω‖ + ‖G i ω‖) := by
-          have hanti := V.symm.lipschitzWith.to_rightInverse V.left_inv
-          refine ((V : E →L[ℝ] F).bound_of_antilipschitz hanti (u i ω)).trans ?_
+          refine (V.bound_of_antilipschitz hV (u i ω)).trans ?_
           gcongr
           · exact le_add_of_nonneg_right zero_le_one
           · exact norm_le_add_norm_add _ _
@@ -452,7 +452,8 @@ theorem _root_.ContinuousLinearEquiv.tendstoInProbability_add_symm_of_inv_one_ad
     (hG : IsBoundedInProbabilityAlong μ G l)
     (h : TendstoInProbability μ (fun i ω ↦ (1 + ‖u i ω‖)⁻¹ • (V (u i ω) + G i ω)) l 0) :
     TendstoInProbability μ (fun i ω ↦ u i ω + V.symm (G i ω)) l 0 := by
-  have hu := V.isBoundedInProbabilityAlong_of_inv_one_add_norm_smul hG h
+  have hu := (V : E →L[ℝ] F).isBoundedInProbabilityAlong_of_inv_one_add_norm_smul
+    (V.symm.lipschitzWith.to_rightInverse V.left_inv) hG h
   have hu' : IsBoundedInProbabilityAlong μ (fun i ω ↦ 1 + ‖u i ω‖) l :=
     (isBoundedInProbabilityAlong_of_norm_le (C := 1) (.of_forall fun _ ↦ .of_forall fun _ ↦
       norm_one.le)).add (hu.mono (.of_forall fun _ ↦ .of_forall fun _ ↦ (norm_norm _).le))
