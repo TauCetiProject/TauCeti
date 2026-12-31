@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.Triangular
 import Mathlib.Data.Finset.Sort
 import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Tactic.LinearCombination
-import TauCeti.LinearAlgebra.Matrix.PosSemidef.Basic
+import TauCeti.LinearAlgebra.Matrix.PosSemidef.Map
 import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 
 /-!

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.PosSemidef.Basic
+public import TauCeti.LinearAlgebra.Matrix.PosSemidef.Map
 import Mathlib.Algebra.Order.Star.Int
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Gram.Spanning

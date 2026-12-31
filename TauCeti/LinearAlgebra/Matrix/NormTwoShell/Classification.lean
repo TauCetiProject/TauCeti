@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.NormTwoShell.RootPairing
-public import TauCeti.LinearAlgebra.Matrix.PosSemidef.IntCast
 import Mathlib.LinearAlgebra.RootSystem.BaseExists
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.DotProduct
