@@ -375,10 +375,8 @@ end Countable
 category with finite products. -/
 instance hasTotalProduct_of_hasFiniteProducts [HasFiniteProducts C] {I : Type*} [AddMonoid I]
     [Finset.HasAntidiagonal I] {c : ComplexShape I} [c.TensorSigns]
-    (K : HomologicalComplex₂ C c c) : K.HasTotalProduct c := fun n ↦ by
-  have : Finite (ComplexShape.π c.symm c.symm c.symm ⁻¹' {n}) :=
-    (Finset.finite_toSet (Finset.antidiagonal n)).subset fun _ hi ↦ Finset.mem_antidiagonal.2 hi
-  infer_instance
+    (K : HomologicalComplex₂ C c c) : K.HasTotalProduct c :=
+  fun _ ↦ inferInstance
 
 section TensorSigns
 

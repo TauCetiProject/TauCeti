@@ -5,22 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.QuasiIso
-public import Mathlib.Algebra.Homology.TotalComplex
-public import Mathlib.CategoryTheory.GradedObject.Monoidal
-public import TauCeti.Algebra.Homology.ComplexShape.Signs
-public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Basic
-public import TauCeti.Algebra.Homology.Embedding.Add
-public import TauCeti.Algebra.Homology.HomologySequenceLemmas
+public import TauCeti.Algebra.Homology.TotalComplex.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Products
-import TauCeti.Algebra.Homology.TotalComplex.Basic
 
 /-!
 # Total complexes of first-quadrant bicomplexes with cohomological differentials
 
 A bicomplex indexed by `ℕ × ℕ` with cohomological differentials (both of shape
 `ComplexShape.up ℕ`) has only finitely many terms `(K.X p).X q` with `p + q = n`, so its total
-complex exists in any preadditive category with finite coproducts. Its differential is
+complex exists in any preadditive category with finite coproducts
+(`HomologicalComplex₂.hasTotal_of_hasFiniteCoproducts`). Its differential is
 `d₁ + (-1)ᵖ d₂` on the summand `(K.X p).X q`, by the tensor signs of `ComplexShape.up ℕ` from
 `TauCeti.Algebra.Homology.ComplexShape.Signs`. This is the cohomological counterpart of
 `TauCeti.Algebra.Homology.TotalComplex.Basic`, the form taken by Čech double complexes
@@ -42,7 +36,6 @@ an induction on the degree compares the homology sequences of these short exact 
 
 ## Main definitions and results
 
-* `HomologicalComplex₂.hasTotal_up_nat`: first-quadrant bicomplexes have total complexes.
 * `HomologicalComplex₂.ιTotal_total_d_up`: the differential of the total complex on a summand.
 * `HomologicalComplex₂.totalCoaugmentation`: the cochain map to the total complex induced by a
   coaugmentation of the column `0`.
@@ -80,12 +73,6 @@ universe v u
 namespace HomologicalComplex₂
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
-
-/-- A first-quadrant bicomplex with cohomological differentials has a total complex as soon as
-finite coproducts exist. -/
-instance hasTotal_up_nat [HasFiniteCoproducts C]
-    (K : HomologicalComplex₂ C (ComplexShape.up ℕ) (ComplexShape.up ℕ)) :
-    K.HasTotal (ComplexShape.up ℕ) := fun _ ↦ inferInstance
 
 variable (K : HomologicalComplex₂ C (ComplexShape.up ℕ) (ComplexShape.up ℕ))
   [K.HasTotal (ComplexShape.up ℕ)] {E : CochainComplex C ℕ} (η : E ⟶ K.X 0)

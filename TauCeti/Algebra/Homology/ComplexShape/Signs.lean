@@ -14,8 +14,9 @@ public import Mathlib.CategoryTheory.GradedObject.Monoidal
 
 The total-complex shape induced by tensor signs adds the two input indices.
 This characteristic equation is independent of the category or bifunctor
-used to form a total complex. Tensor signs change sign along every relation, so a complex shape
-with tensor signs has no loops.
+used to form a total complex. If the index monoid has finite antidiagonals, there are finitely many
+bidegrees of each total degree (`ComplexShape.finite_π_preimage_singleton`). Tensor signs change
+sign along every relation, so a complex shape with tensor signs has no loops.
 
 Mathlib supplies tensor signs for `ComplexShape.down ℕ` and `ComplexShape.up ℤ`; the instance
 `ComplexShape.instTensorSignsDownInt` supplies the sign `ε p = (-1)^p` on `ComplexShape.down ℤ`, so
@@ -62,6 +63,12 @@ theorem π_eq_add {I : Type*} [AddMonoid I] (c : ComplexShape I) [c.TensorSigns]
     (p q : I) : π c c c (p, q) = p + q := by
   -- This is the index component of the additive total-complex-shape instance.
   rfl
+
+/-- If every element of the index monoid has finitely many decompositions as a sum of two others,
+there are finitely many bidegrees of each total degree. -/
+instance finite_π_preimage_singleton {I : Type*} [AddMonoid I] [Finset.HasAntidiagonal I]
+    (c : ComplexShape I) [c.TensorSigns] (n : I) : Finite (π c c c ⁻¹' {n}) :=
+  (Finset.finite_toSet (Finset.antidiagonal n)).subset fun _ hi ↦ Finset.mem_antidiagonal.2 hi
 
 /-- Chain complexes indexed by `ℤ` carry the tensor signs `ε p = (-1)^p`, as cochain complexes
 indexed by `ℤ` do in Mathlib. -/
@@ -203,12 +210,6 @@ total complex of a first-quadrant bicomplex with cohomological differentials a c
 indexed by `ℕ`. -/
 instance tensorSignsUpNat : (ComplexShape.up ℕ).TensorSigns :=
   inferInstanceAs (ComplexShape.down ℕ).symm.TensorSigns
-
-/-- The degree map `ComplexShape.π` for first-quadrant cochain bicomplexes is addition,
-so its fibers are finite by finiteness of the additive antidiagonals of `ℕ`. -/
-instance _root_.TauCeti.finite_preimage_complexShapeπ_up_nat (n : ℕ) :
-    Finite (ComplexShape.π (.up ℕ) (.up ℕ) (.up ℕ) ⁻¹' {n}) :=
-  inferInstanceAs (Finite ((fun i : ℕ × ℕ ↦ i.1 + i.2) ⁻¹' {n}))
 
 /-- The sign of `ComplexShape.up ℕ` in degree `n` is `(-1)ⁿ`. -/
 @[simp]

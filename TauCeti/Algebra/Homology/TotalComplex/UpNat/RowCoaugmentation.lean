@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.TotalComplex.UpNat
-import TauCeti.Algebra.Homology.TotalComplex.Basic
 
 /-!
 # The two edges of a first-quadrant bicomplex
@@ -127,11 +126,12 @@ end Abelian
 
 section Edge
 
-variable [Preadditive C] [CategoryWithHomology C]
+variable [Preadditive C]
   (K : HomologicalComplex₂ C (ComplexShape.up ℕ) (ComplexShape.up ℕ))
   [K.HasTotal (ComplexShape.up ℕ)] {E B : CochainComplex C ℕ}
   (η : E ⟶ K.X 0) (hη : η ≫ K.d 0 1 = 0)
   (ε : B ⟶ K.flip.X 0) (hε : ε ≫ K.flip.d 0 1 = 0) (n : ℕ)
+  [E.HasHomology n] [B.HasHomology n] [(K.total (ComplexShape.up ℕ)).HasHomology n]
   [QuasiIsoAt (K.totalCoaugmentation η hη) n] [QuasiIsoAt (K.totalRowCoaugmentation ε hε) n]
 
 /-- **The two edges of a first-quadrant bicomplex have the same cohomology.** Let `E` coaugment the
@@ -168,6 +168,7 @@ theorem edgeHomologyIso_hom_naturality
     [L.HasTotal (ComplexShape.up ℕ)] {E' B' : CochainComplex C ℕ} (η' : E' ⟶ L.X 0)
     (hη' : η' ≫ L.d 0 1 = 0)
     (ε' : B' ⟶ L.flip.X 0) (hε' : ε' ≫ L.flip.d 0 1 = 0)
+    [E'.HasHomology n] [B'.HasHomology n] [(L.total (ComplexShape.up ℕ)).HasHomology n]
     [QuasiIsoAt (L.totalCoaugmentation η' hη') n] [QuasiIsoAt (L.totalRowCoaugmentation ε' hε') n]
     (φ : K ⟶ L) (e : E ⟶ E') (b : B ⟶ B') (he : η ≫ φ.f 0 = e ≫ η')
     (hb : ε ≫ ((flipFunctor C _ _).map φ).f 0 = b ≫ ε') :

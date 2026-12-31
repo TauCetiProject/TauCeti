@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.TotalComplex
+public import TauCeti.Algebra.Homology.TotalComplex.Basic
 public import TauCeti.Algebra.Homology.TotalComplex.Product
 import TauCeti.Algebra.Category.ModuleCat.Colimits
 import TauCeti.Algebra.Module.Submodule.ISupRange
@@ -154,7 +155,7 @@ end Components
 section Families
 
 variable {I : Type*} [AddMonoid I] [DecidableEq I] [Finset.HasAntidiagonal I] {c : ComplexShape I}
-  [c.TensorSigns] (K : HomologicalComplex₂ (ModuleCat.{v} R) c c) [K.HasTotal c]
+  [c.TensorSigns] (K : HomologicalComplex₂ (ModuleCat.{v} R) c c)
 
 /-- The element of degree `n` of the total complex with the entries `z p q`, for `p + q = n`, of a
 family `z` of elements in all bidegrees. -/

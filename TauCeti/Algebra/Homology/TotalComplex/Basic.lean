@@ -51,7 +51,8 @@ compares the homology sequences of these short exact sequences.
   complexes indexed by `ℤ`.
 * `HomologicalComplex₂.total.hom_ext_of_isZero`: morphisms out of a total complex are determined on
   the summands in a family of columns outside which the bicomplex vanishes.
-* `HomologicalComplex₂.hasTotal_down_nat`: first-quadrant bicomplexes have total complexes.
+* `HomologicalComplex₂.hasTotal_of_hasFiniteCoproducts`: bicomplexes indexed by a monoid with finite
+  antidiagonals, such as first-quadrant bicomplexes, have total complexes.
 * `HomologicalComplex₂.totalAugmentation`: the chain map from the total complex induced by an
   augmentation of the column `0`.
 * `HomologicalComplex₂.total_map_totalAugmentation`: naturality of the augmentation under maps
@@ -69,7 +70,8 @@ compares the homology sequences of these short exact sequences.
   `HomologicalComplex₂.rowsSuccMap` of the bicomplexes of rows `≥ 1`.
 * `HomologicalComplex₂.columnZeroι`: the inclusion of the column `0` into the total complex;
   followed by the augmentation induced by `ε` it is `ε`
-  (`HomologicalComplex₂.columnZeroι_totalAugmentation`).
+  (`HomologicalComplex₂.columnZeroι_totalAugmentation`). It is the inclusion of the row `0` of the
+  flipped bicomplex (`HomologicalComplex₂.flipXIso_inv_rowZeroι_totalFlipIso_hom`).
 * `HomologicalComplex₂.ιTotal_total_d_succ_succ`: the differential of the total complex on a
   summand of positive bidegree.
 * `HomologicalComplex₂.total_map_flip_totalFlipIso_hom`,
@@ -159,6 +161,13 @@ lemma flipXIso_hom_comp_flip_d (q q' : I₂) :
   ext p
   simp
 
+/-- Under the identifications `flipXIso`, the components of the differential between the rows of `K`
+are the vertical differentials of its columns. -/
+lemma flipXIso_hom_d_flipXIso_inv_f (q q' : I₂) (p : I₁) :
+    ((K.flipXIso q).hom ≫ K.flip.d q q' ≫ (K.flipXIso q').inv).f p = (K.X p).d q q' := by
+  rw [flipXIso_hom_comp_flip_d_assoc, Iso.hom_inv_id, Category.comp_id]
+  simp
+
 variable {K L} in
 /-- `flipXIso` is natural in the bicomplex. -/
 @[reassoc]
@@ -226,14 +235,13 @@ lemma ιTotal_total_d_down (K : HomologicalComplex₂ C (ComplexShape.down ℤ) 
     (by simp; omega)]
   simp
 
-/-- A first-quadrant bicomplex has a total complex as soon as finite coproducts exist. -/
-instance hasTotal_down_nat [HasFiniteCoproducts C]
-    (K : HomologicalComplex₂ C (ComplexShape.down ℕ) (ComplexShape.down ℕ)) :
-    K.HasTotal (ComplexShape.down ℕ) := fun n ↦
-  have : Finite (ComplexShape.π (ComplexShape.down ℕ) (ComplexShape.down ℕ)
-      (ComplexShape.down ℕ) ⁻¹' {n}) :=
-    inferInstanceAs (Finite ((fun i : ℕ × ℕ ↦ i.1 + i.2) ⁻¹' {n}))
-  inferInstance
+/-- A bicomplex indexed by a monoid with finite antidiagonals has a total complex in a category with
+finite coproducts. This applies to first-quadrant bicomplexes, with homological or cohomological
+differentials. -/
+instance hasTotal_of_hasFiniteCoproducts [HasFiniteCoproducts C] {I : Type*} [AddMonoid I]
+    [Finset.HasAntidiagonal I] {c : ComplexShape I} [c.TensorSigns]
+    (K : HomologicalComplex₂ C c c) : K.HasTotal c :=
+  fun _ ↦ inferInstance
 
 variable (K : HomologicalComplex₂ C (ComplexShape.down ℕ) (ComplexShape.down ℕ))
   [K.HasTotal (ComplexShape.down ℕ)] {E : ChainComplex C ℕ} (ε : K.X 0 ⟶ E) (hε : K.d 1 0 ≫ ε = 0)
@@ -549,6 +557,17 @@ noncomputable def rowZeroι :
 lemma rowZeroι_f (n : ℕ) :
     (rowZeroι K).f n = K.ιTotal (ComplexShape.down ℕ) n 0 n (by simp) :=
   (rfl)
+
+/-- The inclusion `HomologicalComplex₂.columnZeroι` of the column `0` into the total complex is the
+inclusion of the row `0` of `K.flip`, under the identification `HomologicalComplex₂.flipXIso` of
+that row with the column and the comparison `HomologicalComplex₂.totalFlipIso` of the total
+complexes of `K.flip` and `K`. -/
+@[reassoc]
+lemma flipXIso_inv_rowZeroι_totalFlipIso_hom :
+    (K.flip.flipXIso 0).inv ≫ K.flip.rowZeroι ≫ (K.totalFlipIso (ComplexShape.down ℕ)).hom =
+      K.columnZeroι := by
+  ext n
+  simp [ιTotal_totalFlipIso_f_hom]
 
 /-- The projection of the total complex in degree `n + 1` onto the total complex of `rowsSucc K`
 in degree `n`, killing row `0`. -/

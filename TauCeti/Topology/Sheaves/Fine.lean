@@ -6,16 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf
-public import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Products
-public import Mathlib.CategoryTheory.Limits.Lattice
-public import Mathlib.CategoryTheory.Retract
 public import Mathlib.CategoryTheory.Sites.GlobalSections
 public import TauCeti.CategoryTheory.Limits.Shapes.BinaryProducts
 public import TauCeti.Topology.Sheaves.Cohomology.Forget
 public import TauCeti.Topology.Sheaves.Godement.Basic
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Limits.Constructions.LimitsOfProductsAndEqualizers
-import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Sites.Over.Basic
 import TauCeti.CategoryTheory.Sites.SheafCohomology.LongExactSequence

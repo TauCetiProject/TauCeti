@@ -49,6 +49,9 @@ extends the Čech direction by zero instead.
 
 * `TauCeti.CategoryTheory.cechRowCoaugmentation`: the edge map from the Čech complex of `F` to the
   row `q = 0` of the Čech bicomplex of `K`.
+* `rowCoaugmentation_cechAugmentation₀_comp_cechComplexFunctorMapIso_hom_app`,
+  `rowCoaugmentation_cechRowCoaugmentation`, in the same namespace: in each degree the two edge maps
+  are the Čech augmentation of `Kᵠ` and the product of the maps `ε`.
 * `TauCeti.CategoryTheory.quasiIso_totalCoaugmentation_cechAugmentation₀`,
   `TauCeti.CategoryTheory.quasiIso_totalRowCoaugmentation_cechRowCoaugmentation`: the two edge maps
   to the total complex are quasi-isomorphisms.
@@ -188,7 +191,56 @@ lemma cechRowCoaugmentation_naturality {F' : Cᵒᵖ ⥤ A} {K' : Cᵒᵖ ⥤ Co
     flipXIso_hom_naturality, ← reassoc_of% h', ← Functor.map_comp_assoc]
   exact (congrArg _ hα =≫ _).trans (by rw [Functor.map_comp, Category.assoc])
 
+/-- The row edge map in Čech degree `p` is `ε`: the coaugmentation of the column `Čᵖ(U, K)` of the
+Čech bicomplex induced by the row edge map is the product of the maps `F ⟶ K` over the products of
+`p + 1` members of `U`, where the source, a product of single complexes, is identified with the
+single complex on `Čᵖ(U, F)`. -/
+lemma rowCoaugmentation_cechRowCoaugmentation (p : ℕ) :
+    rowCoaugmentation (HomologicalComplex₂.flip ((cechComplexFunctor U).obj K))
+        (cechRowCoaugmentation U ε) (cechRowCoaugmentation_comp_d U ε) p =
+      ((cechComplexFunctorMapIso U (CochainComplex.single₀ A)).hom.app F).f p ≫
+        ((cechComplexFunctor U).map ε).f p := by
+  let S := CochainComplex.single₀ A
+  refine HomologicalComplex.from_single_hom_ext (HomologicalComplex.piX_hom_ext
+    (fun a : Fin (p + 1) → ι ↦ K.obj (op (∏ᶜ fun j ↦ U (a j)))) fun a ↦ ?_)
+  have h₁ := cechComplexFunctor_map_f_π U _ ε p a
+  have h₂ := cechComplexFunctorMap_app_f_π U S F p a
+  have h₃ : (((cechComplexFunctorMap U S).app F).f p ≫ ((cechComplexFunctor U).map ε).f p) ≫
+      Pi.π (fun a : Fin (p + 1) → ι ↦ K.obj (op (∏ᶜ fun j ↦ U (a j)))) a =
+        S.map (Pi.π (fun a : Fin (p + 1) → ι ↦ F.obj (op (∏ᶜ fun j ↦ U (a j)))) a) ≫
+          ε.app _ :=
+    -- composed as terms for the same reason as in `cechRowCoaugmentation_f_π`
+    (Category.assoc _ _ _).trans <| (_ ≫= h₁).trans <| (Category.assoc _ _ _).symm.trans <|
+      h₂ =≫ _
+  rw [rowCoaugmentation_f_zero, cechComplexFunctorMapIso_hom]
+  refine (cechRowCoaugmentation_f_π U ε p a).trans <|
+    Eq.trans ?_ (congrArg (fun f ↦ f.f 0) h₃).symm
+  simp only [S, NatTrans.augmentationι_app, HomologicalComplex.comp_f,
+    CochainComplex.single₀_map_f_zero, CochainComplex.single₀ObjXSelf, Iso.refl_inv]
+  -- the identity is that of `((CochainComplex.single₀ A).obj Y).X 0`, which is `Y` by definition
+  exact _ ≫= Category.id_comp _
+
 end Row
+
+/-! ### The column edge -/
+
+/-- The column edge map in internal degree `q` is the Čech augmentation of `Kᵠ`: the coaugmentation
+of the row `q` of the Čech bicomplex of `K` induced by `cechAugmentation₀ U hT K` is
+`cechAugmentation U hT Kᵠ`, where the row `q` is identified with the Čech complex of `Kᵠ`. -/
+@[reassoc]
+lemma rowCoaugmentation_cechAugmentation₀_comp_cechComplexFunctorMapIso_hom_app
+    (K : Cᵒᵖ ⥤ CochainComplex A ℕ) {T : C} (hT : IsTerminal T) (q : ℕ) :
+    rowCoaugmentation ((cechComplexFunctor U).obj K) (cechAugmentation₀ U hT K)
+        (cechAugmentation₀_comp_d U hT K) q ≫
+        (cechComplexFunctorMapIso U (HomologicalComplex.eval A (ComplexShape.up ℕ) q)).hom.app K =
+      cechAugmentation U hT (K ⋙ HomologicalComplex.eval A (ComplexShape.up ℕ) q) := by
+  refine HomologicalComplex.from_single_hom_ext ?_
+  have h₀ : (cechAugmentation₀ U hT K).f q = ((cechAugmentation U hT K).f 0).f q :=
+    HomologicalComplex.piX_hom_ext _ fun a ↦ congrArg (fun f ↦ f.f q)
+      ((cechAugmentation₀_comp_π U hT K a).trans (cechAugmentation_f_zero_comp_π U hT K a).symm)
+  rw [HomologicalComplex.comp_f, rowCoaugmentation_f_zero, h₀]
+  exact map_cechAugmentation_f_zero_comp_cechComplexFunctorMapIso U
+    (HomologicalComplex.eval A (ComplexShape.up ℕ) q) hT K
 
 end Preadditive
 
@@ -209,19 +261,9 @@ theorem quasiIso_totalCoaugmentation_cechAugmentation₀
     QuasiIso (totalCoaugmentation ((cechComplexFunctor U).obj K) (cechAugmentation₀ U hT K)
       (cechAugmentation₀_comp_d U hT K)) := by
   refine quasiIso_totalCoaugmentation _ _ _ fun q ↦ ?_
-  let G := HomologicalComplex.eval A (ComplexShape.up ℕ) q
-  have h : rowCoaugmentation ((cechComplexFunctor U).obj K) (cechAugmentation₀ U hT K)
-      (cechAugmentation₀_comp_d U hT K) q ≫ (cechComplexFunctorMapIso U G).hom.app K =
-        cechAugmentation U hT (K ⋙ G) := by
-    refine HomologicalComplex.from_single_hom_ext ?_
-    have h₀ : (cechAugmentation₀ U hT K).f q = ((cechAugmentation U hT K).f 0).f q :=
-      HomologicalComplex.piX_hom_ext _ fun a ↦ congrArg (fun f ↦ f.f q)
-        ((cechAugmentation₀_comp_π U hT K a).trans (cechAugmentation_f_zero_comp_π U hT K a).symm)
-    rw [HomologicalComplex.comp_f, rowCoaugmentation_f_zero, h₀]
-    exact map_cechAugmentation_f_zero_comp_cechComplexFunctorMapIso U G hT K
   have := hK q
-  rw [← h] at this
-  exact (quasiIso_iff_comp_right _ ((cechComplexFunctorMapIso U G).hom.app K)).1 this
+  rw [← rowCoaugmentation_cechAugmentation₀_comp_cechComplexFunctorMapIso_hom_app] at this
+  exact (quasiIso_iff_comp_right _ ((cechComplexFunctorMapIso U _).hom.app K)).1 this
 
 end Column
 
@@ -236,32 +278,10 @@ theorem quasiIso_totalRowCoaugmentation_cechRowCoaugmentation
     QuasiIso (totalRowCoaugmentation ((cechComplexFunctor U).obj K) (cechRowCoaugmentation U ε)
       (cechRowCoaugmentation_comp_d U ε)) := by
   refine quasiIso_totalRowCoaugmentation _ _ _ fun p ↦ ?_
-  let S := CochainComplex.single₀ A
   have hp : QuasiIso (((cechComplexFunctor U).map ε).f p) := by
     rw [cechComplexFunctor_map_f]
     exact TauCeti.quasiIso_pi_map _ fun a ↦ hε p a
-  have h : rowCoaugmentation (HomologicalComplex₂.flip ((cechComplexFunctor U).obj K))
-      (cechRowCoaugmentation U ε) (cechRowCoaugmentation_comp_d U ε) p =
-        ((cechComplexFunctorMapIso U S).hom.app F).f p ≫ ((cechComplexFunctor U).map ε).f p := by
-    refine HomologicalComplex.from_single_hom_ext (HomologicalComplex.piX_hom_ext
-      (fun a : Fin (p + 1) → ι ↦ K.obj (op (∏ᶜ fun j ↦ U (a j)))) fun a ↦ ?_)
-    have h₁ := cechComplexFunctor_map_f_π U _ ε p a
-    have h₂ := cechComplexFunctorMap_app_f_π U S F p a
-    have h₃ : (((cechComplexFunctorMap U S).app F).f p ≫ ((cechComplexFunctor U).map ε).f p) ≫
-        Pi.π (fun a : Fin (p + 1) → ι ↦ K.obj (op (∏ᶜ fun j ↦ U (a j)))) a =
-          S.map (Pi.π (fun a : Fin (p + 1) → ι ↦ F.obj (op (∏ᶜ fun j ↦ U (a j)))) a) ≫
-            ε.app _ :=
-      -- composed as terms for the same reason as in `cechRowCoaugmentation_f_π`
-      (Category.assoc _ _ _).trans <| (_ ≫= h₁).trans <| (Category.assoc _ _ _).symm.trans <|
-        h₂ =≫ _
-    rw [rowCoaugmentation_f_zero, cechComplexFunctorMapIso_hom]
-    refine (cechRowCoaugmentation_f_π U ε p a).trans <|
-      Eq.trans ?_ (congrArg (fun f ↦ f.f 0) h₃).symm
-    simp only [S, NatTrans.augmentationι_app, HomologicalComplex.comp_f,
-      CochainComplex.single₀_map_f_zero, CochainComplex.single₀ObjXSelf, Iso.refl_inv]
-    -- the identity is that of `((CochainComplex.single₀ A).obj Y).X 0`, which is `Y` by definition
-    exact _ ≫= Category.id_comp _
-  rw [h]
+  rw [rowCoaugmentation_cechRowCoaugmentation]
   infer_instance
 
 /-! ### The comparison -/

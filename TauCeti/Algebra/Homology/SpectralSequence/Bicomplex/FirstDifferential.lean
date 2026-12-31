@@ -142,14 +142,6 @@ private lemma totalRowHomologyIso_inv_homologyMap_totalRowι_δ_of_f (s k : ℕ)
   simp only [Preadditive.zsmul_comp, Preadditive.comp_zsmul, Category.assoc]
   rw [homologyπ_totalRowHomologyIso_hom_assoc, HomologicalComplex.homologyπ_naturality]
 
-/-- The rows of `K` are the columns `K.flip.X s` of the flipped bicomplex, and the chain map
-between them induced by the vertical differentials is `K.flip.d (s + 1) s`. -/
-private lemma flipXIso_hom_d_flipXIso_inv_f (s p : ℕ) :
-    ((K.flipXIso (s + 1)).hom ≫ K.flip.d (s + 1) s ≫ (K.flipXIso s).inv).f p =
-      (K.X p).d (s + 1) s := by
-  rw [flipXIso_hom_comp_flip_d_assoc, Iso.hom_inv_id, Category.comp_id]
-  simp
-
 /-- **The connecting map of a row and the rows above it.** For the short exact sequence
 `row s ⟶ Tot (rows ≥ s) ⟶ Tot (rows ≥ s + 1)`, the connecting map restricted to the row `s + 1`
 is, in horizontal degree `k`, `(-1)^k` times the map induced on homology by the vertical
@@ -164,7 +156,7 @@ theorem totalRowHomologyIso_inv_homologyMap_totalRowι_δ (s k : ℕ) :
       HomologicalComplex.homologyMap (K.flip.d (s + 1) s) k ≫
       (HomologicalComplex.homologyMapIso (K.flipXIso s) k).inv) :=
   (K.totalRowHomologyIso_inv_homologyMap_totalRowι_δ_of_f s k _
-    (K.flipXIso_hom_d_flipXIso_inv_f s)).trans (congrArg _
+    (K.flipXIso_hom_d_flipXIso_inv_f (s + 1) s)).trans (congrArg _
       ((HomologicalComplex.homologyMap_comp _ _ _).trans
         (congrArg _ (HomologicalComplex.homologyMap_comp _ _ _))))
 
@@ -378,7 +370,7 @@ theorem rowFiltrationSpectralSequence_page_two_d (p p' : ℤ) (s k : ℕ)
       HomologicalComplex.homologyMap (K.flip.d (s + 1) s) k ≫
       (HomologicalComplex.homologyMapIso (K.flipXIso s) k).inv) :=
   (K.rowFiltrationSpectralSequence_page_two_d_of_f p p' s k hp hp' _
-    (K.flipXIso_hom_d_flipXIso_inv_f s)).trans (congrArg _
+    (K.flipXIso_hom_d_flipXIso_inv_f (s + 1) s)).trans (congrArg _
       ((HomologicalComplex.homologyMap_comp _ _ _).trans
         (congrArg _ (HomologicalComplex.homologyMap_comp _ _ _))))
 

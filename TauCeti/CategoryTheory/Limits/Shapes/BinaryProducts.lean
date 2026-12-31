@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts.BinaryProducts
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
+public import Mathlib.CategoryTheory.Subterminal
 
 /-!
 # Binary products with a terminal object and base change along projections
@@ -169,12 +170,14 @@ lemma restrictionHom_naturality {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) :
   ext X
   simp
 
-/-- In a thin category, `restrictionHom Y P` is invertible over the objects `X` with a morphism to
-`Y`: these satisfy `Y ⨯ X ≅ X`. -/
-lemma isIso_restrictionHom_app [Quiver.IsThin C] {Y X : C} (f : X ⟶ Y) :
+/-- For a subterminal object `Y`, such as any object of a thin category, `restrictionHom Y P` is
+invertible over the objects `X` with a morphism to `Y`: these satisfy `Y ⨯ X ≅ X`. -/
+lemma isIso_restrictionHom_app {Y X : C} (hY : IsSubterminal Y) (f : X ⟶ Y) :
     IsIso ((restrictionHom Y P).app (Opposite.op X)) := by
+  have : IsIso (prod.snd : Y ⨯ X ⟶ X) :=
+    ⟨prod.lift f (𝟙 X), prod.hom_ext (hY _ _) (by simp), prod.lift_snd _ _⟩
   rw [restrictionHom_app]
-  exact (P.mapIso (iso_of_both_ways (prod.snd : Y ⨯ X ⟶ X) (prod.lift f (𝟙 X))).op).isIso_hom
+  infer_instance
 
 end TauCeti.CategoryTheory.Limits.prod
 
