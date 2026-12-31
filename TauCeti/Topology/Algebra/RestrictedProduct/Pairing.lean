@@ -297,7 +297,8 @@ theorem mem_of_forall_restrictedProductPairing_eq_zero {n : ℕ} [NeZero n]
   by_contra hxH
   -- An open subgroup `V` with `x ∉ H ⊔ V`, since the closed subgroup `H` avoids a neighbourhood
   -- of `x`.
-  obtain ⟨V, hVopen, hV⟩ := RestrictedProduct.exists_isOpen_addSubgroup_subset_of_mem_nhds_zero
+  obtain ⟨-, V, -, hVopen, hV⟩ :=
+    RestrictedProduct.exists_isOpen_addSubgroup_subset_of_mem_nhds_zero
     ((continuous_const_add x).continuousAt.preimage_mem_nhds
       (by simpa using hH.isOpen_compl.mem_nhds hxH) :
       (x + ·) ⁻¹' (H : Set (Πʳ i, [M i, (A i : Set (M i))]))ᶜ ∈ 𝓝 0)

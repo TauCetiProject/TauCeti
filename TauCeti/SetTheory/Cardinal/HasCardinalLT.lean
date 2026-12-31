@@ -27,8 +27,9 @@ small-fibre results for ordinal-valued ranks:
 * `TauCeti.hasCardinalLT_Iio_iff`: `HasCardinalLT (Set.Iio o) κ ↔ lift o < lift κ.ord`.
 * `HasCardinalLT.exists_lt_forall_lt`: fewer than `a.cof` ordinals below `a` are strictly bounded
   below `a`.
-* `Cardinal.IsRegular.hasCardinalLT_preimage_Iio_iff`: for regular `κ`, `r ⁻¹' Set.Iio β` has
-  cardinality `< κ` iff every fibre over `o < β` does.
+* `Cardinal.IsRegular.hasCardinalLT_preimage_Iio_iff`: for regular `κ` and `β` with
+  `HasCardinalLT (Set.Iio β) κ`, `r ⁻¹' Set.Iio β` has cardinality `< κ` iff every fibre over `o <
+  β` does.
 * `Cardinal.IsRegular.hasCardinalLT_iff_exists_lt_ord_forall_lt`: for regular `κ` and a rank below
   `κ.ord` with `< κ`-small fibres, `X` has cardinality `< κ` iff `r` is bounded below `κ.ord`.
 -/

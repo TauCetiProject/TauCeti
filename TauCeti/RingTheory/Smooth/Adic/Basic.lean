@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.AdicCompletion.RingHom
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 import Mathlib.RingTheory.MvPolynomial.Basic
-import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
+import TauCeti.RingTheory.Ideal.Quotient.Ker.Equiv
 import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
 
 /-!

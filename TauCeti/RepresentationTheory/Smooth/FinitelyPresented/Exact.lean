@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.Smooth.FinitelyPresented
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.FiniteKernel
 import TauCeti.RingTheory.Artinian.FiniteLength
+import TauCeti.RingTheory.Length
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Exact sequences of finitely presented smooth representations
@@ -20,20 +22,27 @@ exact sequences `0 → ρ₁ → ρ → σ → 0` as finite presentation of modu
 ring, a smooth extension `ρ` of finitely presented `ρ₁` and `σ` is finitely presented, and a
 kernel of a surjection from a smooth representation of finite type onto a finitely presented one
 is of finite type. Over any commutative ring, quotients of finitely presented representations by
-subrepresentations of finite type are finitely presented.
+subrepresentations of finite type are finitely presented, and so are finite direct sums of finitely
+presented representations if `G` has a compact open subgroup.
 
 A compact induction `c-Ind_U^G τ` need not be projective, so the module-theoretic proofs do not
 apply verbatim. They go through because a map out of `c-Ind_U^G τ` lifts along a surjection
 after shrinking the inducing subgroup. For open subgroups `U' ≤ U` with `U` compact and a
-surjection `π` from a representation `τ'` of `U'` on a finitely generated module onto the
-restriction of `τ`, such that `ker π` is finitely generated (as it is over a Noetherian ring),
-the intertwiner `c-Ind_{U'}^G τ' → c-Ind_U^G τ` sending the identity-coset vector `[1, w]` to
-`[1, π w]` has a kernel of finite type
+surjection `π` from a smooth representation `τ'` of `U'` onto the restriction of `τ`, such that `τ'`
+and `ker π` are finitely generated over `A[U']` (as they are if `τ'` is finitely generated over a
+Noetherian ring `A`), the intertwiner `c-Ind_{U'}^G τ' → c-Ind_U^G τ` sending the identity-coset
+vector `[1, w]` to `[1, π w]` has a kernel of finite type
 (`Representation.IntertwiningMap.finite_asModule_ker_of_apply_compactInductionUnit`). The kernel
 statement then follows Schanuel's argument, as in `Module.FinitePresentation.fg_ker`, using the
 description of finitely presented representations as quotients of one compact induction of finite
 length by subrepresentations of finite type
 (`Representation.isFinitelyPresented_iff_exists_surjective_finite_asModule_ker`).
+
+Direct sums need no Noetherian hypothesis because they need no lifting. The summands are quotients
+of compact inductions `c-Ind_{U_i}^G W_i` from different compact open subgroups, but the inducing
+subgroup of a presentation can be shrunk
+(`Representation.IsFinitelyPresented.exists_forall_le_surjective`). So all `U_i` may be taken equal
+to one `U`, and the direct sum is a quotient of `c-Ind_U^G (⊕ W_i)`.
 
 ## Main results
 
@@ -44,6 +53,9 @@ length by subrepresentations of finite type
   representation by a subrepresentation of finite type is finitely presented.
 * `Representation.IsFinitelyPresented.of_exact`: over a Noetherian ring, an extension of
   finitely presented representations that is smooth is finitely presented.
+* `Representation.isFinitelyPresented_directSum`: over any commutative ring, for a group with a
+  compact open subgroup, a finite direct sum of finitely presented representations is finitely
+  presented.
 
 ## References
 
@@ -55,9 +67,9 @@ length by subrepresentations of finite type
 
 public section
 
-open scoped MonoidAlgebra
+open scoped MonoidAlgebra DirectSum
 
-universe u v w
+universe u v
 
 namespace Representation
 
@@ -124,41 +136,19 @@ private theorem exists_lift [IsNoetherianRing A] {U : OpenSubgroup G} (hU : IsCo
   have hπv (v : Fin n → A) : π v = Fintype.linearCombination A w v := rfl
   have hπ : Function.Surjective π :=
     LinearMap.range_eq_top.1 ((Fintype.range_linearCombination A w).trans hw)
-  let φ : IntertwiningMap (trivial A (U' : Subgroup G) (Fin n → A))
-      (τ.compactInduction.toRepresentation.comp (U' : Subgroup G).subtype) :=
-    (e.toLinearMap ∘ₗ π.toLinearMap).intertwiningMap_of_isIntertwiningMap _ _ fun g v ↦ by
-      simp only [LinearMap.comp_apply, IntertwiningMap.toLinearMap_apply, trivial_apply]
-      conv_lhs => rw [← hfixW' g (π v)]
-      -- `g ∈ U'` acts on `c-Ind_U^G τ` through its image in `U`.
-      exact IntertwiningMap.isIntertwining _ _ e _ _
-  let F := φ.compactInductionLift U'.isOpen
-  have hF (v : Fin n → A) : F (compactInductionUnit U'.isOpen v) = e (π v) :=
-    φ.compactInductionLift_apply_compactInductionUnit U'.isOpen v
+  have : (U' : Subgroup G).IsFiniteRelIndex U :=
+    Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact U'.isOpen hU
+  obtain ⟨F, hF, hFs, hFk⟩ := IntertwiningMap.exists_compactInduction_surjective_of_surjective hπ
+    inferInstance U'.isOpen
   let μ : IntertwiningMap (trivial A (U' : Subgroup G) (Fin n → A))
       (σ.comp (U' : Subgroup G).subtype) :=
     (Fintype.linearCombination A m).intertwiningMap_of_isIntertwiningMap _ _
       fun g v ↦ by simp [Fintype.linearCombination_apply, hfixM]
   have hμv (v : Fin n → A) : μ v = Fintype.linearCombination A m v := rfl
   let T := μ.compactInductionLift U'.isOpen
-  refine ⟨U', n, F, T, fun z ↦ ?_,
-    IntertwiningMap.finite_asModule_ker_of_apply_compactInductionUnit U.isOpen U'.isOpen hU hle
-      hπ (IsNoetherian.noetherian _) F hF,
-    IntertwiningMap.compactInduction_ext U'.isOpen fun v hv ↦ ?_⟩
-  · -- The translates of the identity-coset vectors of the `w i` span `c-Ind_U^G τ`.
-    have hz : z ∈ Submodule.span A _ :=
-      (span_range_compactInduction_compactInductionUnit_eq_top (τ := τ) U.isOpen hw).symm ▸
-        Submodule.mem_top (x := z)
-    refine (Submodule.span_le (p := LinearMap.range F.toLinearMap)).2 ?_ hz
-    rintro _ ⟨⟨g, _, ⟨i, rfl⟩⟩, rfl⟩
-    refine ⟨_, (IntertwiningMap.isIntertwining _ _ F g (compactInductionUnit U'.isOpen
-      (Pi.single i 1))).trans ?_⟩
-    rw [hF, hπv, Fintype.linearCombination_apply_single, one_smul]
-  · rw [← compactInductionUnit_apply U'.isOpen v hv, IntertwiningMap.comp_apply,
-      IntertwiningMap.comp_apply, hF,
-      IntertwiningMap.compactInductionLift_apply_compactInductionUnit]
-    rw [hμv, hπv, Fintype.linearCombination_apply, Fintype.linearCombination_apply, map_sum,
-      map_sum, map_sum]
-    simp [hm]
+  refine ⟨U', n, F, T, hFs, hFk, IntertwiningMap.compactInduction_ext U'.isOpen fun v hv ↦ ?_⟩
+  rw [← compactInductionUnit_apply U'.isOpen v hv]
+  simp [T, hF, hμv, hπv, Fintype.linearCombination_apply, e, hm]
 
 /-- **Kernels of surjections onto finitely presented representations are of finite type.** Over a
 Noetherian ring, a surjection onto a finitely presented representation from a smooth
@@ -289,6 +279,41 @@ theorem IsFinitelyPresented.of_exact [IsNoetherianRing A] [IsSmooth ρ] {f : Int
   exact isFinitelyPresented_iff_exists_surjective_finite_asModule_ker.2
     ⟨U, W, hU, hW, p, hp, finite_asModule_ker_of_finite_asModule_ker_comp
       (P := W.obj.ρ.compactInduction.toSubmodule) hp hf hfg h₁ hgpk⟩
+
+/-- A direct sum over `Fin n` of finitely presented representations is finitely presented. The
+general statement `Representation.isFinitelyPresented_directSum` follows by reindexing, which keeps
+the coefficients of the presentation in the universe of `A`. -/
+private theorem isFinitelyPresented_directSum_fin {n : ℕ} {V : Fin n → Type*}
+    [∀ i, AddCommGroup (V i)] [∀ i, Module A (V i)] {ρ : ∀ i, Representation A G (V i)}
+    (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) (h : ∀ i, IsFinitelyPresented (ρ i)) :
+    IsFinitelyPresented (directSum ρ) := by
+  obtain ⟨U₀, hU₀⟩ := hG
+  choose U _ hUp using fun i ↦ (h i).exists_forall_le_surjective
+  -- One compact open subgroup `U'` inducing presentations of all summands.
+  let K : OpenSubgroup G := .iInfOfFinite U
+  let U' : OpenSubgroup G := U₀ ⊓ K
+  have hU' : IsCompact (U' : Set G) := hU₀.inter_right K.isClosed
+  choose W hW p hp hpk using fun i ↦
+    hUp i U' (inf_le_right.trans (OpenSubgroup.iInfOfFinite_le U i))
+  let σ : Representation A (U' : Subgroup G) (⨁ i, (W i).obj.V) :=
+    directSum fun i ↦ (W i).obj.ρ
+  have hσ : IsFiniteLength A (⨁ i, (W i).obj.V) :=
+    (DirectSum.linearEquivFunOnFintype A (Fin n) fun i ↦ (W i).obj.V).symm.isFiniteLength
+      (.pi hW)
+  obtain ⟨P, hP, hPk⟩ := exists_compactInduction_directSum_surjective hp hpk
+  exact isFinitelyPresented_iff_exists_surjective_finite_asModule_ker.2
+    ⟨U', TauCeti.SmoothRep.of σ, hU', hσ, P, hP, hPk⟩
+
+/-- **Finite direct sums of finitely presented representations are finitely presented**, over any
+commutative ring and for a group with a compact open subgroup. The existence of such a subgroup is
+only needed for the empty sum: a finitely presented summand provides one. -/
+theorem isFinitelyPresented_directSum {ι : Type*} [Finite ι] {V : ι → Type*}
+    [∀ i, AddCommGroup (V i)] [∀ i, Module A (V i)] {ρ : ∀ i, Representation A G (V i)}
+    (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G)) (h : ∀ i, IsFinitelyPresented (ρ i)) :
+    IsFinitelyPresented (directSum ρ) := by
+  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
+  exact (isFinitelyPresented_directSum_fin hG fun j ↦ h (e.symm j)).of_equiv
+    (directSumEquivCongrLeft ρ e).symm
 
 end Presentation
 

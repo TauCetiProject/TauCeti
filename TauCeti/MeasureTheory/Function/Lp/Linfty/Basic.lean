@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Essentially bounded functions and `L^∞` representatives
@@ -20,7 +21,9 @@ factors.
 Two essentially bounded functions have a common essential bound
 (`MeasureTheory.MemLp.exists_ae_norm_le_and_norm_le`). Interpolating between two `Lᵖ` functions,
 for instance two essentially bounded ones, with a measurable weight in `[0, 1]` gives an `Lᵖ`
-function (`MeasureTheory.MemLp.one_sub_smul_add_smul`).
+function (`MeasureTheory.MemLp.one_sub_smul_add_smul`). The values of an element of the ball of
+radius `r` of `L^∞` lie almost everywhere in the ball `B(0, r)`
+(`MeasureTheory.Lp.ae_mem_ball_of_mem_ball`).
 -/
 
 public section
@@ -59,5 +62,13 @@ theorem _root_.MeasureTheory.MemLp.one_sub_smul_add_smul {α E : Type*} [Measura
   have hw' : MemLp w ∞ μ := memLp_top_of_bound hw 1 <| hw01.mono fun x hx ↦ by
     simpa [abs_of_nonneg hx.1] using hx.2
   exact (((memLp_top_const (1 : ℝ)).sub hw').smul hf).add (hw'.smul hg)
+
+/-- The values of an element of the ball of radius `r` of `L^∞` lie almost everywhere in the ball
+`B(0, r)`. -/
+theorem _root_.MeasureTheory.Lp.ae_mem_ball_of_mem_ball {α F : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedAddCommGroup F] {f : Lp F ∞ μ} {r : ℝ} (hf : f ∈ Metric.ball 0 r) :
+    ∀ᵐ x ∂μ, f x ∈ Metric.ball 0 r := by
+  filter_upwards [Lp.ae_norm_le_norm_top f] with x hx
+  exact mem_ball_zero_iff.2 (hx.trans_lt (mem_ball_zero_iff.1 hf))
 
 end TauCeti

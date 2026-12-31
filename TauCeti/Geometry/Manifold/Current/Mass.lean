@@ -275,7 +275,7 @@ private theorem eNorm_apply_add_le_localMass_union_of_disjoint (h : Disjoint U V
   have hsupport : closure {x | (s' + t') x ≠ 0} ⊆ U ∪ V :=
     (BundleTest.tsupport_add_subset s' t').trans (union_subset_union hs' ht')
   have hnorm (x : M) : ‖TestForm.formEquiv (s' + t') x‖ ≤ 1 := by
-    rw [TestForm.formEquiv.map_add, BundleTest.add_apply]
+    rw [TestForm.formEquiv_add_apply]
     by_cases hx : x ∈ U
     · have hz : t' x = 0 := by
         by_contra hn

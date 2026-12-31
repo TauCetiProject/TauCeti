@@ -385,14 +385,9 @@ theorem vertexDegree_quadrangulation_false (d : D) :
 /-- **Every face of the quadrangulation has degree `4`.** -/
 @[simp]
 theorem faceDegree_quadrangulation (x : D × Bool) : M.quadrangulation.faceDegree x = 4 := by
-  have key (d : D) : M.quadrangulation.faceDegree (d, false) = 4 := by
-    have h4 : M.quadrangulation.facePerm^[2 + 2] (d, false) = (d, false) := by
-      rw [iterate_add_apply, facePerm_quadrangulation_iterate_two,
-        facePerm_quadrangulation_iterate_two, α_α]
-    rw [faceDegree_def]
-    refine minimalPeriod_eq_prime_pow (p := 2) (k := 1) ?_ h4
-    rw [pow_one, IsPeriodicPt, IsFixedPt, facePerm_quadrangulation_iterate_two]
-    simp [M.α_free]
+  have key (d : D) : M.quadrangulation.faceDegree (d, false) = 4 :=
+    faceDegree_eq_four (M.facePerm_quadrangulation_iterate_two d)
+      (by rw [facePerm_quadrangulation_iterate_two, α_α]) (by simp [M.α_free])
   obtain ⟨d, _ | _⟩ := x
   · exact key d
   · rw [← key (M.σ.symm d)]

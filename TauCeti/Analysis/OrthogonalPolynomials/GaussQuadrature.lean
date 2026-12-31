@@ -43,11 +43,16 @@ For a measure with finite moments whose support has at least `n` points:
 
 * `christoffelNumber_pos_of_le_encard`, `integral_eq_sum_christoffelNumber_of_le_encard`: `w_i > 0`,
   and `∫ q dμ = Σ_i w_i q(x_i)` for `deg q < 2n`.
+* `integral_eval_ofReal_eq_sum_christoffelNumber_of_le_encard`: the same exactness for polynomials
+  with real or complex coefficients.
 * `integral_eval_nonneg_of_forall_eval_zeros_nonneg`: a polynomial of degree less than `2n` that is
   nonnegative at the zeros of `p_n` has a nonnegative integral.
 * `integral_sub_sum_christoffelNumber_of_le_encard`: the exact error for `deg q ≤ 2n`. If the
   support has more than `n` points, the rule underestimates the integral of `p_n²`
   (`sum_christoffelNumber_mul_eval_monic_sq_lt_integral_of_lt_encard`).
+* `integral_inv_sub_sub_sum_christoffelNumber_div_of_le_encard`: if the real or complex number `c`
+  is neither an atom of `μ` nor a zero of `p_n`, and `(x − c)⁻¹` is integrable, the exact error for
+  `x ↦ (x − c)⁻¹` is `∫ (x − c)⁻¹ (p_n(x) / p_n(c))² dμ`.
 * `christoffelNumber_eq_of_le_encard`: if the support has at least `n + 1` points,
   `w_i = 1 / K_n(x_i, x_i)` for the zeros `x_i` of `p_{n+1}`, the weights `w_i` of the
   `(n + 1)`-point rule and the monic Christoffel–Darboux kernel `K_n`.
@@ -155,6 +160,24 @@ theorem integral_eq_sum_christoffelNumber_of_le_encard {n : ℕ}
     (k := n) (fun _ hr => rieszFunctional_nodal_zeros_mul_eq_zero hint hn hr)
     (by rw [card_univ, Fintype.card_fin]; omega)
 
+/-- **Exactness of Gauss quadrature for real or complex coefficients.** If `μ` has finite moments
+and its support has at least `n` points, then `∫ q dμ = Σ_i w_i q(x_i)` for every polynomial `q` of
+degree less than `2n` with coefficients in `ℝ` or `ℂ`. -/
+theorem integral_eval_ofReal_eq_sum_christoffelNumber_of_le_encard {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) {q : 𝕜[X]} (hq : q.natDegree < 2 * n) :
+    ∫ x : ℝ, q.eval (x : 𝕜) ∂μ = ∑ i, (christoffelNumber μ n i : 𝕜) * q.eval (zeros μ n i : 𝕜) := by
+  have hpow (k : ℕ) (hk : k < 2 * n) : ∫ x : ℝ, (x : 𝕜) ^ k ∂μ =
+      ∑ i, (christoffelNumber μ n i : 𝕜) * (zeros μ n i : 𝕜) ^ k := by
+    have h := integral_eq_sum_christoffelNumber_of_le_encard hint hn (q := X ^ k) (by simpa)
+    simp only [eval_pow, eval_X] at h
+    exact_mod_cast (integral_ofReal (𝕜 := 𝕜) (f := fun x : ℝ ↦ x ^ k)).trans (congrArg _ h)
+  rw [TauCeti.integral_eval_eq_sum_range fun k _ ↦ mod_cast (hint k).ofReal]
+  simp_rw [eval_eq_sum_range, mul_sum]
+  rw [sum_comm]
+  refine sum_congr rfl fun k hk ↦ ?_
+  rw [hpow k ((Nat.lt_succ_iff.1 (mem_range.1 hk)).trans_lt hq), mul_sum]
+  exact sum_congr rfl fun i _ ↦ mul_left_comm _ _ _
+
 /-- **The error in degree `2n`.** If `μ` has finite moments and its support has at least `n`
 points, the Gauss quadrature error of a polynomial of degree at most `2n` is its coefficient of
 `X^(2n)` times the squared norm of `monic μ n`. This norm is `0` if the support has exactly `n`
@@ -220,6 +243,56 @@ theorem sum_christoffelNumber_mul_eval_monic_sq_lt_integral_of_lt_encard {n : �
   rw [← sub_pos, h]
   exact (normSq_monic_pos_iff hint).2 hn
 
+/-- **The Gauss quadrature error for `x ↦ (x − c)⁻¹`.** Let `μ` have finite moments and at least `n`
+points in its support, and let `c` be a real or complex number that is neither an atom of `μ` nor a
+zero of `p_n = monic μ n`. If `(x − c)⁻¹` is integrable, the error of the `n`-point rule for it is
+`∫ (x − c)⁻¹ (p_n(x) / p_n(c))² dμ`. For `n = 0` the rule is `0`. -/
+theorem integral_inv_sub_sub_sum_christoffelNumber_div_of_le_encard {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
+    (hn : (n : ℕ∞) ≤ μ.support.encard) {c : 𝕜} (hμc : μ {x : ℝ | (x : 𝕜) = c} = 0)
+    (hi : Integrable (fun x : ℝ ↦ ((x : 𝕜) - c)⁻¹) μ) (hc : aeval c (monic μ n) ≠ 0) :
+    (∫ x : ℝ, ((x : 𝕜) - c)⁻¹ ∂μ) -
+        ∑ i, (christoffelNumber μ n i : 𝕜) / ((zeros μ n i : 𝕜) - c) =
+      ∫ x : ℝ, ((x : 𝕜) - c)⁻¹ * ((((monic μ n).eval x : ℝ) : 𝕜) / aeval c (monic μ n)) ^ 2 ∂μ := by
+  rcases n.eq_zero_or_pos with rfl | hn0
+  · simp
+  -- `P = p_n / p_n(c)` has `P² = 1 + (X − c) s` with `deg s < 2n`, and `s(x_i) = −(x_i − c)⁻¹`.
+  set P : 𝕜[X] := C (aeval c (monic μ n))⁻¹ * (monic μ n).map (algebraMap ℝ 𝕜) with hP
+  have hPe (x : ℝ) : P.eval (x : 𝕜) = (((monic μ n).eval x : ℝ) : 𝕜) / aeval c (monic μ n) := by
+    rw [hP, eval_C_mul, inv_mul_eq_div, eval_map_algebraMap, aeval_ofReal]
+  have hPc : P.eval c = 1 := by
+    rw [hP, eval_C_mul, eval_map_algebraMap, inv_mul_cancel₀ hc]
+  have hPdeg : P.natDegree ≤ n :=
+    (natDegree_C_mul_le _ _).trans (natDegree_map_le.trans (natDegree_monic μ n).le)
+  obtain ⟨s, hs⟩ : X - C c ∣ P ^ 2 - 1 := dvd_iff_isRoot.2 (by simp [hPc])
+  have hse (x : 𝕜) : P.eval x ^ 2 - 1 = (x - c) * s.eval x := by
+    simpa using congrArg (eval x) hs
+  have hsdeg : s.natDegree < 2 * n := by
+    have h1 : (P ^ 2 - 1).natDegree ≤ 2 * n :=
+      (natDegree_sub_le _ _).trans (max_le (natDegree_pow_le_of_le 2 hPdeg) (by simp))
+    rcases eq_or_ne s 0 with rfl | hs0
+    · simpa using hn0
+    · rw [hs, (monic_X_sub_C c).natDegree_mul' hs0, natDegree_X_sub_C] at h1
+      omega
+  have hsI : Integrable (fun x : ℝ ↦ s.eval (x : 𝕜)) μ :=
+    TauCeti.integrable_eval_of_forall_integrable_pow (fun k ↦ mod_cast (hint k).ofReal) s
+  have hval {x : ℝ} (hx : (x : 𝕜) ≠ c) :
+      ((x : 𝕜) - c)⁻¹ * P.eval (x : 𝕜) ^ 2 = ((x : 𝕜) - c)⁻¹ + s.eval (x : 𝕜) := by
+    rw [← sub_eq_iff_eq_add', ← mul_sub_one, hse, inv_mul_cancel_left₀ (sub_ne_zero.2 hx)]
+  have hae : (fun x : ℝ ↦ ((x : 𝕜) - c)⁻¹ * P.eval (x : 𝕜) ^ 2) =ᵐ[μ]
+      fun x : ℝ ↦ ((x : 𝕜) - c)⁻¹ + s.eval (x : 𝕜) := by
+    filter_upwards [compl_mem_ae_iff.2 hμc] with x hx using hval hx
+  simp_rw [← hPe]
+  rw [integral_congr_ae hae, integral_add hi hsI,
+    integral_eval_ofReal_eq_sum_christoffelNumber_of_le_encard hint hn hsdeg, sub_eq_add_neg,
+    ← sum_neg_distrib]
+  congr 1
+  refine sum_congr rfl fun i _ ↦ ?_
+  have h0 := eval_monic_zeros_of_le_encard hint hn i
+  have h := hval (x := zeros μ n i) fun h ↦ hc <|
+    (aeval_monic_eq_zero_iff_of_le_encard hint hn).2 ⟨i, by rwa [RCLike.algebraMap_eq_ofReal]⟩
+  rw [hPe, h0, RCLike.ofReal_zero, zero_div, zero_pow two_ne_zero, mul_zero] at h
+  rw [eq_neg_of_add_eq_zero_right h.symm, mul_neg, div_eq_mul_inv]
+
 /-- **The Christoffel numbers are the values of the Christoffel function at the nodes**, that is the
 reciprocals of the diagonal kernel. If `μ` has finite moments and its support has at least `n + 1`
 points, then `w_i = 1 / K_n(x_i, x_i)` for the zeros `x_i` of `p_{n+1}` and the monic kernel
@@ -236,7 +309,7 @@ theorem christoffelNumber_eq_of_le_encard {n : ℕ} (hn : ((n + 1 : ℕ) : ℕ�
   have hℓdeg : ℓ.natDegree = n := by
     rw [natDegree_divByMonic _ (monic_X_sub_C _), natDegree_monic, natDegree_X_sub_C,
       Nat.add_sub_cancel]
-  have hKdeg := natDegree_kernelPolynomial_le (n := n) μ (fun ℓ _ ↦ (natDegree_monic μ ℓ).le) y
+  have hKdeg := natDegree_kernelPolynomial_monic_lt y μ n
   have h := pairing_kernelPolynomial_of_natDegree_le_of_lt_encard hint (isOrthogonal_monic hint)
     hℓdeg.le (by rw [hℓdeg]; exact (Nat.cast_lt.2 n.lt_succ_self).trans_le hn) y
   simp only [pairing_def, ← eval_mul] at h

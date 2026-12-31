@@ -32,7 +32,7 @@ superlevel perimeters in BV coarea. In particular, it permits perimeter inequali
 used in level-by-level convex gradient estimates.
 
 For a function `u` that is `C¹` on an open set `Ω`, the identity holds at every regular level,
-not only almost every level: in dimension `n ≥ 2`, if `u` has nonzero derivative at every point
+not only almost every level: if `u` has nonzero derivative at every point
 of `Ω` where `u = t`, then `P({u > t}; Ω) = Hⁿ⁻¹({u = t} ∩ Ω)`
 (`ContDiffOn.perimeter_setOf_lt_eq_euclideanHausdorffMeasure`). Inside `Ω`, the essential
 boundary of `{u > t}` is the level set
@@ -49,8 +49,8 @@ Federer's theorems identify its perimeter with `Hⁿ⁻¹` of its essential boun
 * `ContDiffOn.forall_isCompact_exists_totalVariationOn_indicator_setOf_lt_ne_top`: for `u` of
   class `C¹` on `Ω`, the superlevel set `{u > t}` at a level regular on `Ω` has locally finite
   perimeter in `Ω`.
-* `ContDiffOn.perimeter_setOf_lt_eq_euclideanHausdorffMeasure`: for `u` of class `C¹` on `Ω`
-  and `n ≥ 2`, the same identity at every level regular on `Ω`.
+* `ContDiffOn.perimeter_setOf_lt_eq_euclideanHausdorffMeasure`: for `u` of class `C¹` on `Ω`,
+  the same identity at every level regular on `Ω`.
 
 ## References
 
@@ -228,15 +228,15 @@ theorem forall_isCompact_exists_totalVariationOn_indicator_setOf_lt_ne_top
     (by simp only [s, Opens.coe_inf, inter_assoc, inter_left_comm (Ω : Set E), inter_self])]
   exact ne_top_of_le_ne_top hU (perimeter_mono inf_le_left)
 
-/-- **The perimeter of a regular superlevel set is the surface measure of the level set.** In
-dimension `n ≥ 2`, if `u` is `C¹` on an open set `Ω` and `t` is a regular level of `u` on `Ω`, so
+/-- **The perimeter of a regular superlevel set is the surface measure of the level set.** If
+`u` is `C¹` on an open set `Ω` and `t` is a regular level of `u` on `Ω`, so
 that `u` has nonzero derivative at every point of `Ω` where `u = t`, then
 `P({u > t}; Ω) = Hⁿ⁻¹({u = t} ∩ Ω)`, finite or infinite. Neither `Ω` nor the level set needs to
 be bounded. -/
-theorem perimeter_setOf_lt_eq_euclideanHausdorffMeasure (hn : 2 ≤ finrank ℝ E)
+theorem perimeter_setOf_lt_eq_euclideanHausdorffMeasure
     (hu : ContDiffOn ℝ 1 u Ω) (hreg : ∀ x ∈ Ω, u x = t → fderiv ℝ u x ≠ 0) :
     perimeter volume Ω {x | t < u x} = μHE[finrank ℝ E - 1] ({x | u x = t} ∩ Ω) := by
-  rw [perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter hn
+  rw [perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter
     (hu.continuousOn.locallyIntegrableOn_indicator_setOf_lt Ω.isOpen t)
     (hu.forall_isCompact_exists_totalVariationOn_indicator_setOf_lt_ne_top hreg),
     hu.continuousOn.essentialBoundary_setOf_lt_inter_eq_of_fderiv_ne_zero Ω.isOpen hreg]

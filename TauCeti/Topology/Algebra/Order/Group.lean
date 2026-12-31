@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Order.Group
 public import Mathlib.Topology.Order.MonotoneConvergence
+import Mathlib.Topology.Algebra.Group.Order
 import TauCeti.Algebra.Order.Group.MinMax
 
 /-!
@@ -26,6 +27,9 @@ to one at `0`.
 A bound `|f i| ≤ ω (d i)` by a function `ω` tending to `0` at `0⁺`, such as a modulus of
 continuity, gives a uniform estimate: `|f i|` is small wherever `d i ≥ 0` is small.
 
+Reversing time `t ↦ -t` turns a cluster point of a family as `t → a⁺` into one of the reversed
+family as `t → (-a)⁻`.
+
 Clipping `x` to the symmetric interval `[-M, M]` converges to `x` as the height `M` grows, since
 it is `x` itself once `|x| ≤ M`. This is how a bounded truncation of the identity is removed in a
 limit, for instance by dominated convergence.
@@ -42,6 +46,8 @@ the right of `a`.
   function `ω` tending to `0` at `0⁺` makes `|f i|` uniformly small where `d i ≥ 0` is small,
   provided `f i = 0` wherever `d i = 0`.
 * `TauCeti.tendsto_max_neg_min_atTop` — `max (-M) (min M x) → x` as `M → ∞`.
+* `MapClusterPt.comp_neg_nhdsGT` — a cluster point of `u` as `t → a⁺` is a cluster point of
+  `t ↦ u (-t)` as `t → (-a)⁻`.
 * `Dense.exists_finset_forall_exists_mem_Ioo_add` — for `δ > 0`, a finite set of points of a
   dense set meeting all intervals `(a, a + δ)` with `a` in a compact set.
 -/
@@ -121,3 +127,11 @@ theorem Dense.exists_finset_forall_exists_mem_Ioo_add {β : Type*} [LinearOrder 
   refine ⟨F, hFD, fun a ha ↦ ?_⟩
   obtain ⟨s, hs, has⟩ := mem_iUnion₂.1 (hKF ha)
   exact ⟨s, hs, has⟩
+
+/-- **Time reversal of a cluster point.** If `x` is a cluster point of `u` as `t → a⁺`, then it is
+a cluster point of the reversed family `t ↦ u (-t)` as `t → (-a)⁻`. -/
+theorem MapClusterPt.comp_neg_nhdsGT {α X : Type*} [TopologicalSpace α] [AddCommGroup α]
+    [PartialOrder α] [IsOrderedAddMonoid α] [ContinuousNeg α] [TopologicalSpace X] {x : X} {a : α}
+    {u : α → X} (h : MapClusterPt x (𝓝[>] a) u) : MapClusterPt x (𝓝[<] (-a)) fun t ↦ u (-t) :=
+  .of_comp (φ := Neg.neg) (p := 𝓝[>] a) (by simpa using tendsto_neg_nhdsGT_neg (a := -a))
+    (by simpa [Function.comp_def] using h)
