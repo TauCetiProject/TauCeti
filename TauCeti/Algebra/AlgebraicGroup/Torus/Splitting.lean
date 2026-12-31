@@ -9,7 +9,6 @@ public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Specialization
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 

@@ -15,7 +15,7 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Split
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Unramified.Embedding
 
 /-!
-# Groups over a number field are unramified at almost all places
+# Quasi-split groups over a number field are unramified at almost all places
 
 Let `G` be an affine group of finite type over a number field `K`. Over a finite extension `E` of
 `K` it has a split maximal torus. At a finite place `v` of `K` which is unramified in `E`, the field
