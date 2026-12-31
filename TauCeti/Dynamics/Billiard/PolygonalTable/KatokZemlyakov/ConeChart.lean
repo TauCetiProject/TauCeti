@@ -126,33 +126,13 @@ private theorem wedgeLabel_inv_mul_mem_isotropy_iff (h : T.IsVertexRadius v u α
     eq_comm (a := wedgeLabel h j)]
   simp only [Subgroup.coe_mul, Subgroup.coe_inv, inv_mul_eq_iff_eq_mul]
 
-/-- Two different copies containing the angle `t` are neighbours, and `t` is the angle of their
-common side. -/
-private theorem exists_eq_add_of_abs_sub_le (hα : 0 < α) {t : ℝ} {i j : ℤ} (hij : i ≠ j)
-    (hi : |t - i * α| ≤ α / 2) (hj : |t - j * α| ≤ α / 2) :
-    ∃ δ : ℤ, (δ = 1 ∨ δ = -1) ∧ i = j + δ ∧ t - j * α = δ * (α / 2) := by
-  rw [abs_le] at hi hj
-  rcases lt_or_gt_of_ne hij with hlt | hlt
-  · have h₁ : (i : ℝ) + 1 ≤ j := by exact_mod_cast hlt
-    have h₂ : (j : ℝ) = i + 1 := le_antisymm (by nlinarith) h₁
-    refine ⟨-1, .inr rfl, ?_, ?_⟩
-    · have : j = i + 1 := by exact_mod_cast h₂
-      lia
-    · push_cast
-      nlinarith
-  · have h₁ : (j : ℝ) + 1 ≤ i := by exact_mod_cast hlt
-    have h₂ : (i : ℝ) = j + 1 := le_antisymm (by nlinarith) h₁
-    refine ⟨1, .inl rfl, by exact_mod_cast h₂, ?_⟩
-    push_cast
-    nlinarith
-
 /-- At an angle shared by two neighbouring copies the two points agree. -/
 private theorem wedgePoint_eq_wedgePoint (h : T.IsVertexRadius v u α ρ) {r t : ℝ} {i j : ℤ}
     (hr : r ∈ Ico 0 ρ) (hi : |t - i * α| ≤ α / 2) (hj : |t - j * α| ≤ α / 2) :
     wedgePoint h i r t = wedgePoint h j r t := by
   obtain rfl | hij := eq_or_ne i j
   · rfl
-  obtain ⟨δ, hδ, rfl, htj⟩ := exists_eq_add_of_abs_sub_le h.mem_Ioo.1 hij hi hj
+  obtain ⟨δ, hδ, rfl, htj⟩ := exists_eq_add_of_abs_sub_mul_le h.mem_Ioo.1 hij hi hj
   rw [wedgePoint, wedgePoint, negOnePow_add_mul_sub hδ htj]
   have hx := coe_toCarrier_wedge h hr hj
   rcases hr.1.eq_or_lt with rfl | hr0
