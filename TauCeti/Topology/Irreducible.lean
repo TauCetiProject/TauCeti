@@ -517,16 +517,22 @@ theorem LocallyFinite.existsUnique_equiv_eq_of_iUnion_eq {ι κ : Type*} {C : ι
     (hDlf : LocallyFinite D) (hDc : ∀ k, IsClosed (D k)) (hDi : ∀ k, IsIrreducible (D k))
     (hD : ∀ k l, D k ⊆ D l → k = l) (h : ⋃ i, C i = ⋃ k, D k) :
     ∃! e : ι ≃ κ, ∀ i, C i = D (e i) := by
-  choose f hf _ using fun i ↦ hClf.exists_eq_of_subset_iUnion_of_iUnion_subset hCc hDlf hDc hDi
-    ((subset_iUnion C i).trans h.le) h.ge (hCi i)
-    fun j hj ↦ (congrArg C (hC i j hj)).superset
-  refine ⟨Equiv.ofBijective f ⟨fun i j hij ↦ hC i j ?_, fun k ↦ ?_⟩, hf, fun e he ↦ ?_⟩
-  · rw [hf i, hf j, hij]
-  · obtain ⟨i, hi, -⟩ := hDlf.exists_eq_of_subset_iUnion_of_iUnion_subset hDc hClf hCc hCi
-      ((subset_iUnion D k).trans h.ge) h.le (hDi k)
-      fun l hl ↦ (congrArg D (hD k l hl)).superset
-    exact ⟨i, hD _ _ ((hf i).symm.trans hi.symm).le⟩
-  · exact Equiv.ext fun i ↦ hD _ _ ((he i).symm.trans (hf i)).le
+  have hCinj : Function.Injective C := fun i j hij ↦ hC i j hij.le
+  have hDinj : Function.Injective D := fun k l hkl ↦ hD k l hkl.le
+  have hCa : IsAntichain (· ⊆ ·) (range C) := by
+    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hne hij
+    exact hne (congrArg C (hC i j hij))
+  have hDa : IsAntichain (· ⊆ ·) (range D) := by
+    rintro _ ⟨k, rfl⟩ _ ⟨l, rfl⟩ hne hkl
+    exact hne (congrArg D (hD k l hkl))
+  have hr : range C = range D := by
+    rw [hClf.on_range.eq_setOf_maximal_isIrreducible_of_isAntichain (forall_mem_range.2 hCc)
+        (forall_mem_range.2 hCi) hCa,
+      hDlf.on_range.eq_setOf_maximal_isIrreducible_of_isAntichain (forall_mem_range.2 hDc)
+        (forall_mem_range.2 hDi) hDa, sUnion_range, sUnion_range, h]
+  have he := Equiv.map_ofInjectiveRange_apply hCinj hDinj hr
+  exact ⟨.ofInjectiveRange C D hCinj hDinj hr, fun i ↦ (he i).symm,
+    fun e he' ↦ Equiv.ext fun i ↦ hDinj ((he' i).symm.trans (he i).symm)⟩
 
 /-- Every closed set with finitely many irreducible components has a unique irredundant finite
 decomposition into irreducible closed sets. -/
