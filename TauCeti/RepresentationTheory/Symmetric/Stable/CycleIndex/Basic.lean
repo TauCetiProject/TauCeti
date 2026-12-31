@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Symmetric.Stable.FrobeniusCharacteris
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MultiplicativeBasis
 import TauCeti.GroupTheory.DoubleCoset.Orbits
 import TauCeti.GroupTheory.GroupAction.DomAct
+import TauCeti.GroupTheory.GroupAction.Orbit.CycleType
 import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 
@@ -85,7 +86,10 @@ over `G` itself, and the resulting count `|G| * #((S → Fin d) / G) = ∑_{g �
 * `TauCeti.mulActionCycleIndex_eq_cycleIndex`: the cycle index of an action does not depend on the
   numbering of the points; `TauCeti.of_mulActionCycleIndex` is the form in the ring of symmetric
   functions, for a bijection `S ≃ Fin n`.
-* `TauCeti.natCard_smul_mulActionCycleIndex`: Burnside's formula for an action of a finite group.
+* `TauCeti.natCard_smul_mulActionCycleIndex`: Burnside's formula for an action of a finite group;
+  `TauCeti.natCard_smul_of_mulActionCycleIndex` is the form in the ring of symmetric functions, with
+  `p_{cyc(g)}` written as the product of the power sums of the cycle lengths.
+* `TauCeti.natCard_smul_of_mulActionCycleIndex_of_isCancelSMul`: the cycle index of a free action.
 * `TauCeti.coe_stableSymmetricProj_mulActionCycleIndex_eq_sum_orbits` and
   `TauCeti.aeval_stableSymmetricProj_mulActionCycleIndex`: Pólya's theorem for an action;
   `TauCeti.natCard_orbitRel_quotient_eq_eval_one_mulActionCycleIndex` counts the orbits on
@@ -117,7 +121,7 @@ public section
 
 namespace TauCeti
 
-open Equiv Finset _root_.MulAction MvPolynomial
+open Equiv Finset _root_.MulAction MvPolynomial SymmetricFunction
 
 variable {R : Type*} [CommSemiring R] {n : ℕ}
 
@@ -371,6 +375,24 @@ theorem natCard_smul_mulActionCycleIndex [Fintype G] [DecidableEq S] :
     coe_stableSymmetricProj_stablePsumPart,
     coe_stableSymmetricProj_mulActionCycleIndex_eq_sum_orbits,
     sum_psumPart_partition_eq_natCard_nsmul_sum_quotient]
+
+/-- **Burnside's formula in the ring of symmetric functions**: `|G| • Z_(G,S)` is the sum over
+`g ∈ G` of the product of the power sums `p_ℓ` over the lengths `ℓ` of the cycles of `g` on `S`,
+fixed points included. -/
+theorem natCard_smul_of_mulActionCycleIndex [Fintype G] [DecidableEq S] :
+    Nat.card G • (DirectSum.of _ _ (mulActionCycleIndex R G S) : SymmetricFunction R) =
+      ∑ g : G, ((toPerm g : Perm S).fullCycleType.map (psumOrZero R)).prod := by
+  rw [← map_nsmul, natCard_smul_mulActionCycleIndex, map_sum]
+  simp only [of_stablePsumPart_eq_prod_map_psumOrZero, Perm.fullCycleType_def]
+
+/-- **The cycle index of a free action**: `|G| • Z_(G,S) = ∑_{g ∈ G} p_{ord(g)} ^ (|S| / ord(g))`,
+since all cycles of `g` on `S` have length `ord(g)`. -/
+theorem natCard_smul_of_mulActionCycleIndex_of_isCancelSMul [Fintype G] [IsCancelSMul G S] :
+    Nat.card G • (DirectSum.of _ _ (mulActionCycleIndex R G S) : SymmetricFunction R) =
+      ∑ g : G, psumOrZero R (orderOf g) ^ (Nat.card S / orderOf g) := by
+  classical
+  simp only [natCard_smul_of_mulActionCycleIndex, fullCycleType_toPerm_eq_replicate,
+    Multiset.map_replicate, Multiset.prod_replicate]
 
 variable {R} in
 /-- **Pólya's theorem for an action on a finite set.** For `x : Fin d → A`, the value of the cycle
