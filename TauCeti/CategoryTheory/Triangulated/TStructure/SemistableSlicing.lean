@@ -125,6 +125,15 @@ instance (ψ : ℝ) : (t.semistableSlice P φ ψ).IsClosedUnderIsomorphisms wher
       ⟨n, Y, hY, hn, ⟨(shiftFunctor C n).mapIso e.symm ≪≫ e'⟩⟩
 
 variable {P φ} in
+/-- The slices depend only on the class `P` and on the phases of the objects of `P`. -/
+lemma semistableSlice_congr {Q : ObjectProperty t.heart.FullSubcategory}
+    {χ : t.heart.FullSubcategory → ℝ} (hP : ∀ X, P X ↔ Q X) (hφ : ∀ X, Q X → φ X = χ X) :
+    t.semistableSlice P φ = t.semistableSlice Q χ := by
+  ext ψ X
+  simp only [semistableSlice_def, hP]
+  exact or_congr_right <| exists₂_congr fun _ Y ↦ and_congr_right fun hY ↦ by rw [hφ Y hY]
+
+variable {P φ} in
 /-- When every nonzero object of the heart lies in `P` and has phase `1`, the slices are the slices
 `t.heart.slice` of the heart. -/
 theorem semistableSlice_eq_slice (hP : ∀ X, ¬ IsZero X → P X) (hφ : ∀ X, ¬ IsZero X → φ X = 1) :
