@@ -386,16 +386,7 @@ theorem apply_eq_one_of_mem_exceptionalImages_of_linearCombination_simpleCurveCl
   have hcan := isCanonicalCycle_of_linearCombination_simpleCurveClass_eq hs hl
   rw [show (fun T : l.support ↦ simpleCurveClass J T) = embeddedCurveClass J ∘ Subtype.val from
     funext fun T ↦ simpleCurveClass_eq_embeddedCurveClass (hemb T T.property)] at hcan
-  have hpos (T' : l.support) (hne : (T' : Set X) ≠ T) :
-      0 ≤ BJ (embeddedCurveClass J T') (embeddedCurveClass J T) := by
-    rw [← simpleCurveClass_eq_embeddedCurveClass (hemb T' T'.property),
-      ← simpleCurveClass_eq_embeddedCurveClass
-        (isEmbeddedPseudoholomorphicImage_of_mem_exceptionalImages hT)]
-    exact intersectionForm_simpleCurveClass_nonneg_of_mem_regularImmersedImages (hs T'.property)
-      (exceptionalImages_subset_regularImmersedImages hT) hne
-  obtain ⟨T', rfl⟩ := hcan.exists_eq_of_mem_exceptionalImages hpos hT
-    (by rw [J.intersectionForm_canonicalClass_eq_neg_one_of_mem_exceptionalImages G' hE hT,
-      apply_self_eq_neg_one_of_mem_exceptionalImages hT]; norm_num)
+  obtain ⟨T', rfl⟩ := J.exists_eq_of_isCanonicalCycle_of_mem_exceptionalImages G' hE hcan hT
   exact hcan.mult_eq_one_of_mem_exceptionalImages hB hT
 
 /-- **The class of a subcycle of a canonical cycle is `-a T` on an exceptional sphere `T`**, for the
