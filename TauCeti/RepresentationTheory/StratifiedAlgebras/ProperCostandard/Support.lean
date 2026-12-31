@@ -7,13 +7,14 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Basic
-public import TauCeti.Algebra.Module.ProjectiveCover.LabelledCovers
+public import TauCeti.Algebra.Module.ProjectiveCover.Support
+import Mathlib.CategoryTheory.Abelian.Exact
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.CategoryTheory.Abelian.SimpleDetection
 import TauCeti.Algebra.Module.LinearMap.Defs
 
 /-!
-# Strict support of proper costandards
+# Support of proper costandards
 
 For any submodule, test maps out of that submodule that vanish on its intersection
 with the marked image. Such maps descend to the image in the ambient quotient,
@@ -21,9 +22,10 @@ where injectivity permits extension to the whole quotient.
 In particular the quotient by the distinguished image is left orthogonal
 to the envelopes outside the strict lower set.
 
-Maps from quotients of projective covers outside the strict lower set factor through
-the socle. The comparison inclusion and the resulting weak support bound are in
-`TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Comparison`.
+The marked image is supported at its own label. The strict lower bound on
+the support of the quotient therefore gives weak lower support for the proper
+costandard. When the marked map is monic, maps from quotients of projective
+covers outside the strict lower set factor through it.
 
 ## References
 
@@ -150,7 +152,7 @@ open CategoryTheory.Limits
 variable {R : Type u} [Ring R] {I : Type w} {D : LabelledCovers.{u, v} R I}
   {E : I → ModuleCat.{v} R} {ι : ∀ i, D.L i ⟶ E i} {i j : I}
 
-/-- The cokernel of the socle inclusion in a proper costandard has strict lower
+/-- The quotient of a proper costandard by the marked image has strict lower
 support, tested on an individual projective cover. Any embedding of the excluded
 simple into its ambient injective suffices. -/
 theorem hom_cokernel_properCostandardSocle_eq_zero_of_mono [LT I] [Injective (E i)]
@@ -163,13 +165,34 @@ theorem hom_cokernel_properCostandardSocle_eq_zero_of_mono [LT I] [Injective (E 
   apply (comp_eq_zero_iff_of_epi (cokernel.π (properCostandardSocle ι j))).mp
   exact properCostandard_hom_eq_zero ι j hij _ ((cokernel.condition_assoc _ _).trans zero_comp)
 
-/-- The cokernel of the socle inclusion in a proper costandard has strict lower
+/-- The quotient of a proper costandard by the marked image has strict lower
 support, tested on an individual projective cover. -/
 theorem hom_cokernel_properCostandardSocle_eq_zero [LT I] [Injective (E i)]
     (hi : IsEssentialMono (ι i)) (hij : ¬ i < j)
     (f : D.P i ⟶ cokernel (properCostandardSocle ι j)) : f = 0 := by
   have := hi.mono
   exact hom_cokernel_properCostandardSocle_eq_zero_of_mono (ι i) hij f
+
+/-- The weak support bound only needs injectives containing the labelled simples at
+excluded labels. The marked image at `j` is supported at `j`, and its cokernel has strict
+lower support when tested at each excluded label. -/
+theorem supportedOn_properCostandard_of_mono [Preorder I] (j : I)
+    (hu : ∀ i, ¬ i ≤ j → ∃ u : D.L i ⟶ E i, Mono u)
+    (hE : ∀ i, ¬ i ≤ j → Injective (E i)) :
+    D.supportedOn {i | i ≤ j} (properCostandard ι j) := by
+  refine (D.supportedOn _).prop_X₂_of_exact (ShortComplex.exact_cokernel
+    (properCostandardSocle ι j)) ((D.supportedOn_simple_iff _ j).mpr le_rfl) ?_
+  refine (D.supportedOn_iff _ _).mpr fun i hi ↦ ?_
+  obtain ⟨u, hmono⟩ := hu i hi
+  have := hE i hi
+  exact hom_cokernel_properCostandardSocle_eq_zero_of_mono u (fun h ↦ hi h.le)
+
+/-- A proper costandard is supported on the weak lower set of its label. -/
+theorem supportedOn_properCostandard [Preorder I] [∀ k, Injective (E k)]
+    (hι : ∀ k, IsEssentialMono (ι k)) (j : I) :
+    D.supportedOn {k | k ≤ j} (properCostandard ι j) :=
+  supportedOn_properCostandard_of_mono j (fun i _ ↦ ⟨ι i, (hι i).mono⟩)
+    (fun _ _ ↦ inferInstance)
 
 /-- Every map from a quotient of the covering projective at a label outside
 the strict lower set factors through the marked simple of the target. -/

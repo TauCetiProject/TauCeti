@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Biproducts
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
-public import Mathlib.Algebra.Category.ModuleCat.Simple
 public import Mathlib.RingTheory.FiniteLength
 public import Mathlib.RingTheory.Length
 public import TauCeti.Algebra.Category.ModuleCat.Algebra
@@ -20,9 +19,8 @@ import TauCeti.RingTheory.Artinian.FiniteLength
 /-!
 # Finite-length modules
 
-To prove an object property of a finite-length module, remove one simple quotient at a time.
-In particular, an extension-closed property that holds on zero and simple modules holds on every
-finite-length module.
+An object property holding on zero and simple modules and closed under short exact extensions
+holds on every finite-length module. This packages composition-series induction in `ModuleCat`.
 
 The finite-length modules form the object property `ModuleCat.isFiniteLength R`, closed under
 subobjects (hence retracts and isomorphisms) and finite products. Over a left Artinian ring it is
@@ -46,21 +44,6 @@ universe u v
 
 variable {R : Type v} [Ring R]
 
-/-- Prove a property of a finite-length module by removing one simple quotient at a time.
-Only the kernel needs to satisfy the induction hypothesis. -/
-theorem induction_on_simple_quotient (X : ModuleCat.{u} R) (hX : IsFiniteLength R X)
-    (P : ObjectProperty (ModuleCat.{u} R))
-    (hzero : ∀ M, IsZero M → P M)
-    (step : ∀ S : ShortComplex (ModuleCat.{u} R), S.ShortExact → Simple S.X₃ → P S.X₁ → P S.X₂) :
-    P X := by
-  suffices key : ∀ (M : Type u) [AddCommGroup M] [Module R M], IsFiniteLength R M →
-      P (ModuleCat.of R M) from key X hX
-  intro M _ _ hM
-  induction hM with
-  | of_subsingleton => exact hzero _ (ModuleCat.isZero_of_subsingleton _)
-  | @of_simple_quotient M _ _ L _ _ ih =>
-    exact step _ L.shortExact_quotientShortComplex inferInstance ih
-
 /-- An extension-closed property holding on zero and simple modules holds on every
 finite-length module. -/
 theorem prop_of_isFiniteLength (X : ModuleCat.{u} R) (hX : IsFiniteLength R X)
@@ -68,9 +51,14 @@ theorem prop_of_isFiniteLength (X : ModuleCat.{u} R) (hX : IsFiniteLength R X)
     (hzero : ∀ M : ModuleCat.{u} R, IsZero M → P M)
     (hsimple : ∀ M : ModuleCat.{u} R, IsSimpleModule R M → P M)
     (hext : ∀ {S : ShortComplex (ModuleCat.{u} R)}, S.ShortExact → P S.X₁ → P S.X₃ → P S.X₂) :
-    P X :=
-  X.induction_on_simple_quotient hX P hzero fun S hS hs h₁ ↦
-    hext hS h₁ (hsimple _ ((simple_iff_isSimpleModule' S.X₃).mp hs))
+    P X := by
+  suffices key : ∀ (M : Type u) [AddCommGroup M] [Module R M], IsFiniteLength R M →
+      P (ModuleCat.of R M) from key X hX
+  intro M _ _ hM
+  induction hM with
+  | of_subsingleton => exact hzero _ (ModuleCat.isZero_of_subsingleton _)
+  | @of_simple_quotient M _ _ L _ _ ih =>
+    exact hext L.shortExact_quotientShortComplex ih (hsimple _ inferInstance)
 
 variable (R) in
 /-- The finite-length modules, as a property of objects of `ModuleCat R`. -/

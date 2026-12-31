@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Basic
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Essential
-import TauCeti.Algebra.Module.ProjectiveCover.HomDetection
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
 import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Orthogonality
 import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Hom
@@ -20,9 +19,9 @@ that admits a prestandard stratification with the same labelled standards
 and a monotone map to the strata. The proof tests the competing projective
 flags against the original proper costandards.
 
-If the original standards have finite length, agreement of the labelled proper
-costandards also suffices. In this case first-extension vanishing lets us test
-the support of each original standard by maps to the competing proper costandards.
+Agreement of the labelled proper costandards also suffices. Filter each original
+standard by quotients of competing standards, then test support by maps to the
+competing proper costandards. Neither family needs a length assumption.
 Neither argument requires the original preorder to give a prestandard stratification.
 -/
 
@@ -65,14 +64,11 @@ theorem IsPrestandardlyStratified.stratumEssentialLE_le_of_iso_standardQuotient
   exact (comp_eq_zero_iff_of_epi ((e k).some.hom ≫ d.inv)).mp
     (hom_standardQuotient_properCostandard_eq_zero hι hkj _)
 
-/-- If the labelled proper costandards agree and the original standards have
-finite length, the competing prestandard stratification bounds the essential
-relation of `r`. The proper costandards need no length bound. -/
+/-- If the labelled proper costandards agree, the competing prestandard
+stratification bounds the essential relation of `r` without length assumptions. -/
 theorem IsPrestandardlyStratified.stratumEssentialLE_le_of_iso_properCostandard
     (hs : IsPrestandardlyStratified D) (hι : ∀ i, IsEssentialMono (ι i))
     (hρ : Monotone ρ) (r : Preorder I)
-    [∀ i, IsNoetherian R (letI := r; standardQuotient D.P i)]
-    [∀ i, IsArtinian R (letI := r; standardQuotient D.P i)]
     (e : ∀ i, Nonempty ((letI := r.toLT; properCostandard ι i) ≅
       (letI := s.toLT; properCostandard ι i))) :
     letI := r; stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
@@ -82,18 +78,18 @@ theorem IsPrestandardlyStratified.stratumEssentialLE_le_of_iso_properCostandard
   let := r
   apply (stratumEssentialLE_le_iff (inferInstance : Preorder Λ)).mpr
   refine ⟨fun j ↦ ?_, fun j ↦ (D.supportedOn _).prop_of_iso (e j).some.symm (hC j)⟩
-  let := HasExt.standard (ModuleCat.{v} R)
-  -- Test the original standard against the competing proper costandards.
+  -- The original quotient inherits a flag by quotients of competing standards.
+  let π := standardQuotientπ D.P j
+  have : Epi π := inferInstanceAs (Epi (standardQuotientπ D.P j))
   let := s
-  refine D.supportedOn_of_hom_eq_zero (C := properCostandard ι)
-    (fun i _ ↦ ⟨_, (isEssentialMono_properCostandardSocle ι i (hι i)).mono⟩) ?_ ?_
+  refine hs.supportedOn_of_hom_properCostandard_eq_zero hι ?_ (hs.hasFiniteFlag_P j) π ?_
+  · intro k _ hk
+    refine (D.supportedOn_le_supportedOn_iff _ _).mpr ?_ _ (hΔ k)
+    exact fun i hi ↦ le_trans hi hk
   · intro i hi f
     let := r
     exact zero_of_comp_mono (e i).some.inv
       (hom_standardQuotient_properCostandard_eq_zero hι
         (fun h : j = i ↦ hi (h ▸ le_rfl)) _)
-  · intro k hk _ i hi
-    exact hs.ext_simple_properCostandard_eq_zero_of_supportedOn hι
-      (fun h ↦ hi (le_trans h hk)) (hΔ k)
 
 end TauCeti.StratifiedAlgebras

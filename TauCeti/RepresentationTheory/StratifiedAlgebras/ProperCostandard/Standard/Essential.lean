@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Comparison
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Support
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Support
 
 /-!
 # The essential order on fixed strata
 
 Project the supports of standards and proper costandards along the map of labels
-to strata before taking the reflexive transitive closure. The resulting relation
-is contained in any order making the map monotone, so it is antisymmetric on
-partially ordered strata.
+to strata before taking the reflexive transitive closure. For embeddings of the
+labelled simples into injectives, the resulting relation is contained in any
+order making the map monotone. It is then antisymmetric on partially ordered strata.
 
 The construction follows the support description of `essentialLE` in
 `AdaptedOrder.Essential`, using proper costandards and allowing several labels
@@ -90,7 +90,8 @@ section Bounds
 
 variable [Preorder I] [∀ i, Injective (E i)] {ρ : I → Λ}
 
-/-- Every monotone labelling of the strata bounds the projected relation. -/
+/-- For embeddings of the simples into injectives, the order on the strata bounds
+the projected relation whenever the labelling map is monotone. -/
 theorem stratumEssentialLE_le [Preorder Λ] (hρ : Monotone ρ)
     (hι : ∀ i, Mono (ι i)) : stratumEssentialLE D ι ρ ≤ (· ≤ ·) := by
   apply (stratumEssentialLE_le_iff (inferInstance : Preorder Λ)).mpr

@@ -18,9 +18,10 @@ be nonzero only if the target label lies strictly above the source, by the
 higher standard flag of the kernel and Hom orthogonality. Relative injectivity
 rules out that last case.
 
-The head sequence of a standard then rules out first extensions from its simple
-head to proper costandards outside its support. Both results work for preorders,
-including distinct simples in a single stratum.
+First extensions from a quotient of a standard to a proper costandard outside
+the support of the original standard also vanish. Thus maps to the excluded
+proper costandards detect support on quotients of standard-filtered modules,
+even when the standards have infinite length.
 
 ## References
 
@@ -64,23 +65,69 @@ theorem ext_standardQuotient_properCostandard_eq_zero (h : IsPrestandardlyStrati
     (hom_standardQuotient_properCostandard_eq_zero hι (fun e : l = j ↦ hkj (e ▸ hkl))
       (Ext.addEquiv₀ z)))
 
-/-- If the standard at `j` is supported on `s`, there are no first extensions
-from the simple at `j` to a proper costandard with label outside `s`. -/
-theorem ext_simple_properCostandard_eq_zero_of_supportedOn
+/-- Quotients of a standard have no first extensions to proper costandards
+outside the support of the standard. -/
+theorem ext_properCostandard_eq_zero_of_epi_standardQuotient
     (h : IsPrestandardlyStratified D) {s : Set I}
     (hι : ∀ i, IsEssentialMono (ι i)) (hi : i ∉ s)
     (hΔ : D.supportedOn s (standardQuotient D.P j))
-    (x : Ext.{t} (D.L j) (properCostandard ι i) 1) : x = 0 := by
-  have hs := ShortComplex.ShortExact.mk' (ShortComplex.exact_kernel (standardHead D j le_rfl))
-    inferInstance inferInstance
-  obtain ⟨y, hy⟩ := Ext.contravariant_sequence_exact₃ hs _ x
+    {M : ModuleCat.{v} R} (q : standardQuotient D.P j ⟶ M) [Epi q]
+    (x : Ext.{t} M (properCostandard ι i) 1) : x = 0 := by
+  obtain ⟨y, hy⟩ := Ext.contravariant_sequence_exact₃ (kernelSequence_shortExact q) _ x
     (h.ext_standardQuotient_properCostandard_eq_zero hι _) (add_zero 1)
   have hy0 := D.hom_eq_zero_of_supportedOn (isEssentialMono_properCostandardSocle ι i (hι i))
-    ((D.supportedOn s).prop_of_mono (kernel.ι (standardHead D j le_rfl)) hΔ) hi
-    (Ext.addEquiv₀ y)
+    ((D.supportedOn s).prop_of_mono (kernel.ι q) hΔ) hi (Ext.addEquiv₀ y)
   have hy' : y = 0 := Ext.addEquiv₀.map_eq_zero_iff.mp hy0
   rw [hy', Ext.comp_zero] at hy
   exact hy.symm
+
+omit [HasExt.{t} (ModuleCat.{v} R)] in
+/-- Detect support on a quotient of a standard-filtered module by testing maps
+to excluded proper costandards. Only the allowed standards in the flag need
+the support bound. -/
+theorem supportedOn_of_hom_properCostandard_eq_zero
+    (h : IsPrestandardlyStratified D) (hι : ∀ i, IsEssentialMono (ι i))
+    {s r : Set I} (hΔ : ∀ k ∈ r, k ∈ s → D.supportedOn s (standardQuotient D.P k))
+    {X M : ModuleCat.{v} R}
+    (hX : (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P r) X)
+    (π : X ⟶ M) [Epi π]
+    (hh : ∀ i, i ∉ s → ∀ f : M ⟶ properCostandard ι i, f = 0) : D.supportedOn s M := by
+  -- The image flag has quotients of the original standards as factors.
+  let Q : ObjectProperty (ModuleCat.{v} R) :=
+    fun Y ↦ ∃ k ∈ r, ∃ q : standardQuotient D.P k ⟶ Y, Epi q
+  have hM : (ExactStructure.abelian _).hasFiniteFlag Q M := by
+    refine ExactStructure.hasFiniteFlag_of_epi ?_ π
+      ((ExactStructure.abelian _).hasFiniteFlag_monotone ?_ _ hX)
+    · rintro A B f _ ⟨k, hk, q, hq⟩
+      exact (ExactStructure.abelian _).le_hasFiniteFlag Q _ ⟨k, hk, q ≫ f, inferInstance⟩
+    · intro A hA
+      obtain ⟨k, hk, ⟨e⟩⟩ := (standardObjects_iff D.P).mp hA
+      exact ⟨k, hk, e.inv, inferInstance⟩
+  let := HasExt.standard (ModuleCat.{v} R)
+  refine hM.induction_on (motive := fun Y ↦
+    (∀ i, i ∉ s → ∀ f : Y ⟶ properCostandard ι i, f = 0) → D.supportedOn s Y)
+    (fun hZ _ ↦ (D.supportedOn s).prop_of_isZero hZ) ?_ hh
+  rintro S hS ih ⟨k, hk, q, hq⟩ h₂
+  have hs := (ExactStructure.abelian_conflation S).mp hS
+  by_cases hn : q = 0
+  · have := hs.isIso_f_iff.mpr (IsZero.of_epi_eq_zero q hn)
+    exact (D.supportedOn s).prop_of_iso (asIso S.f)
+      (ih fun i hi f ↦ zero_of_epi_comp (inv S.f) (h₂ i hi _))
+  -- A nonzero quotient retains the simple head, so its label is allowed.
+  obtain ⟨p, -, he⟩ := (isEssentialEpi_standardHead D k le_rfl).exists_comp_eq_of_epi q hn
+  have := he.epi
+  have := hs.epi_g
+  have hks : k ∈ s := by
+    by_contra hks
+    have := (isEssentialMono_properCostandardSocle ι k (hι k)).mono
+    exact Simple.not_isZero _ (IsZero.of_mono_eq_zero (properCostandardSocle ι k)
+      (zero_of_epi_comp (S.g ≫ p) (h₂ k hks _)))
+  refine (D.supportedOn s).prop_X₂_of_shortExact hs (ih ?_)
+    ((D.supportedOn s).prop_of_epi q (hΔ k hk hks))
+  intro i hi f
+  obtain ⟨g, hg⟩ := hs.exists_f_comp_eq_of_ext_eq_zero
+    (h.ext_properCostandard_eq_zero_of_epi_standardQuotient hι hi (hΔ k hk hks) q) f
+  rw [← hg, h₂ i hi g, comp_zero]
 
 end IsPrestandardlyStratified
 
