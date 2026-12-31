@@ -98,6 +98,8 @@ of these characters on the trace-form Casimir of `gl n` are computed in
 * `TauCeti.UniversalEnvelopingAlgebra.HasInfinitesimalCharacter.of_lie_eq_smul`,
   `TauCeti.UniversalEnvelopingAlgebra.hasInfinitesimalCharacter_of_isTrivial`: modules on which
   `L` acts through a character.
+* `TauCeti.UniversalEnvelopingAlgebra.mem_ker_centralAction_iff`: the kernel of the action of the
+  centre is the central part of the kernel of the action of `U(L)`.
 * `TauCeti.UniversalEnvelopingAlgebra.ker_centralAction_le_of_injective`,
   `TauCeti.UniversalEnvelopingAlgebra.ker_centralAction_le_of_surjective`: a central element that
   kills a Lie module kills its submodules and quotients.
@@ -161,9 +163,9 @@ theorem map_centralAction (f : M →ₗ⁅R,L⁆ N) (z : Subalgebra.center R U) 
     f (centralAction R L M z m) = centralAction R L N z (f m) :=
   map_representation R L M N f (z : U) m
 
-/-- A central element acts by zero through `centralAction` exactly when it does as an element of
-`U(L)`. -/
-private theorem mem_ker_centralAction_iff {z : Subalgebra.center R U} :
+/-- A central element is in the kernel of the action of the centre exactly when it is in the kernel
+of the action of `U(L)`. -/
+theorem mem_ker_centralAction_iff {z : Subalgebra.center R U} :
     z ∈ RingHom.ker (centralAction R L M : Subalgebra.center R U →+* End R M) ↔
       (z : U) ∈ RingHom.ker (representation R L M : U →+* End R M) := by
   simp only [RingHom.mem_ker, RingHom.coe_coe, LinearMap.ext_iff, centralAction_apply]

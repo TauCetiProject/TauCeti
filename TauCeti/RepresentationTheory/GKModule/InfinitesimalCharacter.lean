@@ -96,6 +96,8 @@ section Hom
 variable {W : Type*} [AddCommGroup W] [Module k W] [LieRingModule 𝔤 W] [LieModule k 𝔤 W]
   {M : GKModule Ad V} {N : GKModule Ad W}
 
+-- Not `@[simp]`: `centralAction_apply` rewrites the left-hand side first, and then
+-- `map_representation` applies.
 /-- A morphism of `(𝔤, K)`-modules intertwines the actions of the centre of `U(𝔤)`. -/
 theorem Hom.map_centralAction (φ : Hom M N)
     (z : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤)) (v : V) :
