@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedDeriv.Weighted
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Gamma.Recurrence
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Derivative
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
 
@@ -208,14 +209,6 @@ theorem Gamma_mul_regularizedHGFun_singleton_contiguous_diagonal (a : ℂ) {b : 
     (b + 1) * Gamma (b + 1) * regularizedHGFun_singleton_contiguous_diagonal a b z +
     (a + 1) * z * regularizedHGFun {a + 2} {b + 2} z * hΓ +
     (b + 1) * regularizedHGFun {a} {b} z * Gamma_add_one b hb₀
-
-private lemma Gamma_mul_sub_of_sub_mul {b X Y t Z : ℂ} (hb₀ : b ≠ 0) (hb₁ : b ≠ -1)
-    (h : X - b * Y = t * Z) :
-    b * (b + 1) * (Gamma b * X - Gamma (b + 1) * Y) = t * (Gamma (b + 2) * Z) := by
-  rw [show b + 2 = b + 1 + 1 by ring,
-    Gamma_add_one (b + 1) (by simpa using sub_ne_zero.mpr hb₁),
-    Gamma_add_one b hb₀, sub_eq_iff_eq_add.mp h]
-  ring
 
 /-- The relation `b (b + 1) (M(a, b, z) − M(a, b + 1, z)) = a z M(a + 1, b + 2, z)` for
 `M(a, b, z) = Γ(b) 𝐌(a, b, z)` and `b ≠ 0, −1`, the form of

@@ -16,8 +16,10 @@ import TauCeti.Order.Filter.AtTopBot.Parity
 /-!
 # The Kummer function for large parameters in a fixed ratio
 
-Let `M(α, β, z) = Γ(β) 𝐌(α, β, z) = ∑ₙ (α)ₙ zⁿ / ((β)ₙ n!)` be the ordinary Kummer function. If
-`β → ∞` in the closed right half-plane and `α / β → c`, then `M(α, β, z) → e^{c z}`: each factor
+For `β ∉ {0, −1, −2, …}`, the ordinary Kummer function satisfies
+`M(α, β, z) = Γ(β) 𝐌(α, β, z) = ∑ₙ (α)ₙ zⁿ / ((β)ₙ n!)`.
+If `β → ∞` in the closed right half-plane, then `β` eventually avoids these excluded values.
+If also `α / β → c`, then `M(α, β, z) → e^{c z}`. Each factor
 `(α + j) / (β + j)` of `(α)ₙ / (β)ₙ` tends to `c`, and all of them are bounded by a common
 constant. The case `c = 1/2` enters the convergence proofs for the continued fractions for
 a ratio of Kummer functions (DLMF 13.5.1) and the incomplete gamma function (DLMF 8.9.1).

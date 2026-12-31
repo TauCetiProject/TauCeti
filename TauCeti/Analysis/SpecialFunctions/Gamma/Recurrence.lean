@@ -43,4 +43,14 @@ theorem Gamma_add_one_eq_zero_iff (s : ℂ) :
     push_cast
     ring
 
+/-- For `b ≠ 0, −1`, applying the Gamma recurrence twice converts `X − b Y = t Z` into
+a relation between `Γ(b) X`, `Γ(b + 1) Y` and `Γ(b + 2) Z`. -/
+theorem Gamma_mul_sub_of_sub_mul {b X Y t Z : ℂ} (hb₀ : b ≠ 0) (hb₁ : b ≠ -1)
+    (h : X - b * Y = t * Z) :
+    b * (b + 1) * (Gamma b * X - Gamma (b + 1) * Y) = t * (Gamma (b + 2) * Z) := by
+  rw [show b + 2 = b + 1 + 1 by ring,
+    Gamma_add_one (b + 1) (by simpa using sub_ne_zero.mpr hb₁),
+    Gamma_add_one b hb₀, sub_eq_iff_eq_add.mp h]
+  ring
+
 end Complex
