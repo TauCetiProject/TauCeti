@@ -474,6 +474,60 @@ private theorem exists_companion {ι : Type*} [Fintype ι] (ρ : ι → Measure 
     simp only [b, Complex.ofReal_mul, Complex.ofReal_sum, Finset.mul_sum, Finset.sum_mul]
   exact (mul_comm _ _).trans (congrArg₂ (· * ·) (congrArg Complex.exp hshift) rfl)
 
+/-- Centering a law changes the distance of its characteristic function from `1` by at most
+`|t|` times the size of the centre. -/
+private theorem norm_centered_charFun_sub_one_le_add {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (t : ℝ) :
+    ‖charFun (μ.map fun x ↦ x - center μ) t - 1‖ ≤ ‖1 - charFun μ t‖ + |t| * |center μ| := by
+  rw [show (fun x : ℝ ↦ x - center μ) = fun x ↦ id x - center μ from rfl,
+    AEMeasurable.charFun_map_sub_const (P := μ) aemeasurable_id]
+  simp only [Measure.map_id]
+  set E := Complex.exp (-(inner ℝ (center μ) t * Complex.I))
+  have hE : ‖E‖ = 1 := by
+    dsimp [E]
+    rw [← neg_mul, ← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I]
+  have hE1 : ‖E - 1‖ ≤ |t| * |center μ| := by
+    have hEI : E = Complex.exp (Complex.I * ((-(inner ℝ (center μ) t) : ℝ) : ℂ)) := by
+      dsimp only [E]
+      congr 1
+      rw [Complex.ofReal_neg]
+      ring
+    have hin : inner ℝ (center μ) t = t * center μ :=
+      (RCLike.inner_apply (center μ) t).trans (by rw [conj_trivial])
+    rw [hEI]
+    refine Real.norm_exp_I_mul_ofReal_sub_one_le.trans (le_of_eq ?_)
+    rw [norm_neg, hin, Real.norm_eq_abs, abs_mul]
+  calc ‖E * charFun μ t - 1‖
+      = ‖E * (charFun μ t - 1) + (E - 1)‖ := by ring_nf
+    _ ≤ ‖E * (charFun μ t - 1)‖ + ‖E - 1‖ := norm_add_le _ _
+    _ = ‖1 - charFun μ t‖ + ‖E - 1‖ := by rw [norm_mul, hE, one_mul, norm_sub_rev]
+    _ ≤ ‖1 - charFun μ t‖ + |t| * |center μ| := add_le_add le_rfl hE1
+
+/-- The product of the characteristic functions of a row differs from the characteristic
+function of its companion law by at most twice the sum of the squared distances from `1` of the
+centred characteristic functions. -/
+private theorem norm_prod_charFun_sub_companion_le {ι : Type*} [Fintype ι] (ρ : ι → Measure ℝ)
+    [∀ i, IsProbabilityMeasure (ρ i)] (t : ℝ) :
+    ‖(∏ i, charFun (ρ i) t) - ∏ i, (Complex.exp (t * center (ρ i) * Complex.I) *
+        Complex.exp (charFun ((ρ i).map fun x ↦ x - center (ρ i)) t - 1))‖ ≤
+      2 * ∑ i, ‖charFun ((ρ i).map fun x ↦ x - center (ρ i)) t - 1‖ ^ 2 := by
+  have he (i : ι) : ‖Complex.exp (t * center (ρ i) * Complex.I)‖ = 1 := by
+    rw [← Complex.ofReal_mul, Complex.norm_exp_ofReal_mul_I]
+  have hz (i : ι) : charFun (ρ i) t = Complex.exp (t * center (ρ i) * Complex.I) *
+      charFun ((ρ i).map fun x ↦ x - center (ρ i)) t := by
+    have hmap : ((ρ i).map fun x ↦ x - center (ρ i)).map (· + center (ρ i)) = ρ i := by
+      have hid : (fun x : ℝ ↦ x + center (ρ i)) ∘ (fun x ↦ x - center (ρ i)) = id :=
+        funext fun x ↦ sub_add_cancel x _
+      rw [Measure.map_map (by fun_prop) (by fun_prop), hid, Measure.map_id]
+    conv_lhs => rw [← hmap]
+    rw [charFun_map_add_const, mul_comm]
+    simp [mul_comm]
+  rw [Finset.prod_congr rfl fun i _ ↦ hz i, Finset.prod_mul_distrib, Finset.prod_mul_distrib,
+    ← mul_sub, norm_mul, norm_prod]
+  simp only [he, Finset.prod_const_one, one_mul]
+  rw [← Complex.exp_sum]
+  exact norm_prod_sub_exp_sum_sub_one_le _ fun i _ ↦ norm_charFun_le_one t
+
 /-! ### Khintchine's theorem -/
 
 /-- **Khintchine's theorem.** Let `X n j`, for `j < m n`, be an infinitesimal triangular array
@@ -580,25 +634,8 @@ theorem isInfinitelyDivisible_of_tendstoInDistribution
   have herr (n : ℕ) :
       ‖(∏ j, charFun (ρ n j) t) - charFun (κ n : Measure ℝ) t‖ ≤
         2 * ∑ j, ‖z n j - 1‖ ^ 2 := by
-    let e : Fin (m n) → ℂ := fun j ↦ Complex.exp (t * center (ρ n j) * Complex.I)
-    have he (j : Fin (m n)) : ‖e j‖ = 1 := by
-      dsimp [e]
-      rw [← Complex.ofReal_mul, Complex.norm_exp_ofReal_mul_I]
-    have hz (j : Fin (m n)) : charFun (ρ n j) t = e j * z n j := by
-      have hmap : ((ρ n j).map fun x ↦ x - center (ρ n j)).map
-          (· + center (ρ n j)) = ρ n j := by
-        have hid : (fun x : ℝ ↦ x + center (ρ n j)) ∘ (fun x ↦ x - center (ρ n j)) = id :=
-          funext fun x ↦ sub_add_cancel x _
-        rw [Measure.map_map (by fun_prop) (by fun_prop), hid, Measure.map_id]
-      conv_lhs => rw [← hmap]
-      rw [charFun_map_add_const, mul_comm]
-      simp [e, z, mul_comm]
     rw [hκchar n t]
-    simp_rw [hz]
-    rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, ← mul_sub, norm_mul, norm_prod]
-    simp only [he, Finset.prod_const_one, one_mul]
-    rw [← Complex.exp_sum]
-    exact norm_prod_sub_exp_sum_sub_one_le _ fun j _ ↦ norm_charFun_le_one t
+    exact norm_prod_charFun_sub_companion_le (ρ n) t
   have hzero : Tendsto (fun n ↦ (∏ j, charFun (ρ n j) t) -
       charFun (κ n : Measure ℝ) t) atTop (𝓝 0) := by
     rw [Metric.tendsto_atTop]
@@ -621,34 +658,11 @@ theorem isInfinitelyDivisible_of_tendstoInDistribution
         refine le_trans ?_ htc.le
         exact le_ciSup (f := fun k ↦ ‖1 - charFun ((μ n).map (X n k)) t‖)
           (Set.finite_range _).bddAbove j
-      dsimp [z]
-      rw [show (fun x : ℝ ↦ x - center (ρ n j)) =
-          fun x ↦ id x - center (ρ n j) from rfl,
-        AEMeasurable.charFun_map_sub_const (P := ρ n j) aemeasurable_id]
-      simp only [Measure.map_id]
-      set E := Complex.exp (-(inner ℝ (center (ρ n j)) t * Complex.I))
-      have hE : ‖E‖ = 1 := by
-        dsimp [E]
-        rw [← neg_mul, ← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I]
-      have hE1 : ‖E - 1‖ ≤ |t| * |center (ρ n j)| := by
-        have hEI : E = Complex.exp (Complex.I *
-            ((-(inner ℝ (center (ρ n j)) t) : ℝ) : ℂ)) := by
-          dsimp only [E]
-          congr 1
-          rw [Complex.ofReal_neg]
-          ring
-        have hin : inner ℝ (center (ρ n j)) t = t * center (ρ n j) :=
-          (RCLike.inner_apply (center (ρ n j)) t).trans (by rw [conj_trivial])
-        rw [hEI]
-        refine Real.norm_exp_I_mul_ofReal_sub_one_le.trans (le_of_eq ?_)
-        rw [norm_neg, hin, Real.norm_eq_abs, abs_mul]
-      calc ‖E * charFun (ρ n j) t - 1‖
-          = ‖E * (charFun (ρ n j) t - 1) + (E - 1)‖ := by ring_nf
-        _ ≤ ‖E * (charFun (ρ n j) t - 1)‖ + ‖E - 1‖ := norm_add_le _ _
-        _ = ‖1 - charFun (ρ n j) t‖ + ‖E - 1‖ := by rw [norm_mul, hE, one_mul, norm_sub_rev]
-        _ ≤ η' / 2 + |t| * (ε + ε) := by
-          gcongr
-          exact hE1.trans (mul_le_mul_of_nonneg_left hcen (abs_nonneg t))
+      calc ‖z n j - 1‖
+          ≤ ‖1 - charFun (ρ n j) t‖ + |t| * |center (ρ n j)| :=
+            norm_centered_charFun_sub_one_le_add t
+        _ ≤ η' / 2 + |t| * (ε + ε) :=
+          add_le_add h1 (mul_le_mul_of_nonneg_left hcen (abs_nonneg t))
         _ ≤ η' := by
           have hε' : ε ≤ η' / (4 * (|t| + 1)) := min_le_right _ _
           have : ε * (4 * (|t| + 1)) ≤ η' := (le_div_iff₀ (by positivity)).1 hε'
