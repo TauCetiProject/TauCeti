@@ -116,7 +116,9 @@ noncomputable def generalLinearGroupQuotientGeneratedByCompactSubgroupsEquiv [No
 
 /-- The isomorphism sends the class of `g` to `v(det g)`. -/
 @[simp]
-theorem generalLinearGroupQuotientGeneratedByCompactSubgroupsEquiv_mk [Nonempty n] (g : GL n F) :
+theorem
+    _root_.Matrix.GeneralLinearGroup.generalLinearGroupQuotientGeneratedByCompactSubgroupsEquiv_mk
+    [Nonempty n] (g : GL n F) :
     generalLinearGroupQuotientGeneratedByCompactSubgroupsEquiv F n (QuotientGroup.mk g) =
       normalizedValuation F (GeneralLinearGroup.det g) := by
   rw [generalLinearGroupQuotientGeneratedByCompactSubgroupsEquiv, QuotientGroup.liftEquiv_mk,
