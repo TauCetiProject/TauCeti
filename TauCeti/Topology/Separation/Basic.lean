@@ -31,6 +31,9 @@ In a `T₁` space, if the neighbourhood filter of a set `C` is countably
 generated, any basis of this filter contains a decreasing sequence that forms a basis and has
 intersection `C` (`Filter.HasBasis.exists_antitone_iInter_eq`).
 
+In a compact `T₀` space every point specializes to a closed point
+(`TauCeti.exists_specializes_isClosed_singleton`).
+
 Finally, a disjoint union of `T₁` spaces is `T₁` (`Sum.t1Space`): each summand is a closed
 embedding, so it carries the closed points of the summands to closed points.
 -/
@@ -48,6 +51,13 @@ theorem isOpen_forall_ne {X Y ι : Type*} [TopologicalSpace X] [TopologicalSpace
     IsOpen {x : X | ∀ i, f x ≠ c i} := by
   rw [Set.ofPred_forall]
   exact isOpen_iInter_of_finite fun _ ↦ isOpen_ne.preimage hf
+
+/-- Every point of a compact `T₀` space specializes to a closed point. -/
+theorem exists_specializes_isClosed_singleton {X : Type*} [TopologicalSpace X] [T0Space X]
+    [CompactSpace X] (x : X) : ∃ y : X, x ⤳ y ∧ IsClosed ({y} : Set X) := by
+  obtain ⟨y, hy, hcl⟩ := isClosed_closure.exists_closed_singleton
+    ⟨x, subset_closure (mem_singleton x)⟩
+  exact ⟨y, specializes_iff_mem_closure.mpr hy, hcl⟩
 
 end TauCeti
 

@@ -371,6 +371,26 @@ theorem map_ιOfLE_refl {A : Type*} [Category* A] [Abelian A] {P : ObjectPropert
     rw [map_of, AddMonoidHom.id_apply,
       ObjectProperty.FullSubcategory.ext (ObjectProperty.ιOfLE_obj_obj h X)]
 
+/-- The maps induced by the inclusions `P ≤ Q ≤ R` of full subcategories compose to the map induced
+by the inclusion `P ≤ R`. -/
+@[simp]
+theorem map_ιOfLE_map_ιOfLE {A : Type*} [Category* A] [Abelian A] {P Q R : ObjectProperty A}
+    [P.ContainsZero] [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels]
+    [P.IsClosedUnderFiniteProducts] [EssentiallySmall.{w} P.FullSubcategory]
+    [Q.ContainsZero] [Q.IsClosedUnderKernels] [Q.IsClosedUnderCokernels]
+    [Q.IsClosedUnderFiniteProducts] [EssentiallySmall.{w'} Q.FullSubcategory]
+    [R.ContainsZero] [R.IsClosedUnderKernels] [R.IsClosedUnderCokernels]
+    [R.IsClosedUnderFiniteProducts] [EssentiallySmall.{w''} R.FullSubcategory]
+    (h : P ≤ Q) (h' : Q ≤ R) (x : AbelianK0.{w} P.FullSubcategory) :
+    (map (ObjectProperty.ιOfLE h') (map (ObjectProperty.ιOfLE h) x :
+      AbelianK0.{w'} Q.FullSubcategory) : AbelianK0.{w''} R.FullSubcategory) =
+        map (ObjectProperty.ιOfLE (h.trans h')) x :=
+  DFunLike.congr_fun (f := (map (ObjectProperty.ιOfLE h')).comp (map (ObjectProperty.ιOfLE h)))
+    (hom_ext fun X ↦ by
+      rw [AddMonoidHom.comp_apply, map_of, map_of, map_of]
+      exact congrArg of (ObjectProperty.FullSubcategory.ext
+        (by simp only [ObjectProperty.ιOfLE_obj_obj]))) x
+
 attribute [local instance] comp_preservesFiniteLimits comp_preservesFiniteColimits in
 /-- The induced maps of a composite of exact functors compose. -/
 theorem map_comp {K : Type u''} [Category.{v''} K] [Abelian K] [EssentiallySmall.{w''} K]
