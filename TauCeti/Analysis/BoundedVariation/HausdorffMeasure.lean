@@ -44,6 +44,8 @@ Consequences:
   locally finite `μHE[n - 1]` measure in `Ω`, `μHE[n - 1] (∂*s ∩ K) < ∞` for every compact
   `K ⊆ Ω`, which is the finiteness hypothesis of the density theorem for countably rectifiable
   sets, for the pieces `∂*s ∩ K`.
+* `TauCeti.euclideanHausdorffMeasure_reducedBoundary_lt_top`: a bounded reduced boundary whose
+  closure lies in `Ω` has finite `μHE[n - 1]` measure.
 
 The comparison in the other direction, `|Dχ_s| (A) ≤ n ω_n μH[n - 1] (A)` for `A ⊆ ∂*s` with the
 raw Hausdorff measure and a nonsharp constant, is
@@ -145,5 +147,15 @@ theorem euclideanHausdorffMeasure_reducedBoundary_inter_lt_top {K : Set E} (hK :
       (by simpa only [Subtype.range_coe] using hKΩ)
   exact (euclideanHausdorffMeasure_le_variationMeasure_preimage inter_subset_left).trans_lt
     ((measure_mono (preimage_mono inter_subset_right)).trans_lt hK'.measure_lt_top)
+
+/-- **A bounded reduced boundary has finite Hausdorff measure.** Let `E` have dimension `n`, with
+Lebesgue measure. If the reduced boundary of `s` in `Ω` is bounded and its closure lies in `Ω`, then
+its `(n - 1)`-dimensional measure is finite. -/
+theorem euclideanHausdorffMeasure_reducedBoundary_lt_top
+    (hb : Bornology.IsBounded (reducedBoundary volume Ω s))
+    (hΩ : closure (reducedBoundary volume Ω s) ⊆ Ω) :
+    μHE[finrank ℝ E - 1] (reducedBoundary volume Ω s) < ∞ := by
+  simpa only [inter_eq_left.2 subset_closure] using
+    euclideanHausdorffMeasure_reducedBoundary_inter_lt_top (s := s) hb.isCompact_closure hΩ
 
 end TauCeti
