@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Stack.Representable
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
 # Properties of morphisms representable by algebraic spaces
@@ -82,10 +83,11 @@ theorem exists_isIso_comp_eq {Z : SchPseudofunctor.{u}} {G : Sheaf Scheme.fppfTo
       rw [← hβ]
       infer_instance
     exact (isIso_iff_isEquivalence_ofSheafMap_app β).2 hβS
-  · -- `β ≫ α₁` induces `(φ₂ ≫ e.inv) ≫ φ₁ ≫ p`, isomorphic to `φ₂ ≫ p` through the counit of `e`.
-    -- (`rfl` identifies `vcomp` with the composition `≫` of strong transformations.)
+  · -- `β ≫ α₁` induces `(φ₂ ≫ e.inv) ≫ φ₁ ≫ p`, isomorphic to `φ₂ ≫ p`.
+    -- (`rfl` identifies `vcomp` with the composition `≫` of strong transformations. By definition,
+    -- `φ₁` is `φ₁.equivalenceOfIsEquivalence.hom`.)
     refine ofSheafMapComp β α₁ ≪≫ eqToIso (by rw [← hβ, ← h₁]; rfl) ≪≫ α_ _ _ _ ≪≫
-      whiskerLeftIso φ₂ ((α_ _ _ _).symm ≪≫ whiskerRightIso e.counit p ≪≫ λ_ p) ≪≫ eqToIso h₂
+      whiskerLeftIso φ₂ (φ₁.equivalenceOfIsEquivalence.invCompCompIso p) ≪≫ eqToIso h₂
 
 end StackInGroupoids
 
@@ -246,22 +248,14 @@ theorem representableProperty_ofSheafMap_iff {P : MorphismProperty SchemePreshea
         Spaces.IsAlgebraicSpace (pullback g.hom t) ∧ P (pullback.snd g.hom t) := by
   -- The pullback sheaf `h_T ×_G F` presents the 2-fibre product, and its projection to `h_T` is
   -- `F ×_G h_T ⟶ h_T` in presheaves.
-  have key {T : Scheme.{u}} (s : Scheme.fppfTopology.yoneda.obj T ⟶ G) :
-      ∃ φ : (ofSheaf (pullback s g)).toSchPseudofunctor ⟶
-          twoFiberProduct.{u + 1, u} (ofSheafMap s) (ofSheafMap g),
-        (∀ S, (φ.app S).toFunctor.IsEquivalence) ∧
-          φ ≫ twoFiberProduct.fst.{u + 1, u} _ _ = ofSheafMap (pullback.fst s g) := by
-    have hp := IsPullback.of_hasPullback s g
-    exact ⟨twoFiberProduct.lift.{u + 1, u} _ _ _ _ (ofSheafMapCompIsoOfEq hp.w),
-      fun S ↦ (isPullback_iff_isEquivalence_lift_ofSheafMap_app _).1 hp S.as.unop,
-      Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
-        (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _)⟩
+  have key {T : Scheme.{u}} (s : Scheme.fppfTopology.yoneda.obj T ⟶ G) :=
+    exists_isEquivalence_twoFiberProduct_ofSheafMap (.of_hasPullback s g)
   have hsq {T : Scheme.{u}} (s : Scheme.fppfTopology.yoneda.obj T ⟶ G) :
       IsPullback (pullback.snd s g).hom (pullback.fst s g).hom g.hom s.hom :=
     ((IsPullback.of_hasPullback s g).map (sheafToPresheaf Scheme.fppfTopology (Type u))).flip
   refine ⟨fun h T t ↦ ?_, fun h ↦ (representableProperty_iff_forall_exists _).2 fun T y ↦ ?_⟩
   · let s : Scheme.fppfTopology.yoneda.obj T ⟶ G := ⟨t⟩
-    obtain ⟨φ, hφ, hfst⟩ := key s
+    obtain ⟨φ, hφ, hfst, -⟩ := key s
     refine ⟨?_, ?_⟩
     · refine Spaces.IsAlgebraicSpace.of_iso (hsq s).isoPullback
         ((isRepresentableBySpace_ofPresheaf_iff _).1 ?_)
@@ -271,7 +265,7 @@ theorem representableProperty_ofSheafMap_iff {P : MorphismProperty SchemePreshea
     · rw [← (hsq s).isoPullback_inv_snd, P.cancel_left_of_respectsIso]
       exact ((representableProperty_iff _ _).1 h).2 _ φ _ hφ hfst
   · obtain ⟨s, rfl⟩ := exists_ofSheafMap_eq y
-    obtain ⟨φ, hφ, hfst⟩ := key s
+    obtain ⟨φ, hφ, hfst, -⟩ := key s
     obtain ⟨hA, hP⟩ := h s.hom
     refine ⟨_, φ, _, hA.of_iso (hsq s).isoPullback.symm, hφ, hfst, ?_⟩
     rw [← (hsq s).isoPullback_hom_snd, P.cancel_left_of_respectsIso]

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.Descent.RelativeGerbe
-import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
 # Composition of relative gerbes
@@ -121,8 +121,9 @@ theorem isRelativeGerbe_comp_iff_left
   let E := equivalenceOfIsEquivalence α
   have hinv : IsRelativeGerbe E.inv J :=
     isRelativeGerbe_of_isEquivalence _ fun _ ↦ E.isEquivalence_inv_app _
-  have := isRelativeGerbe_comp E.inv (α ≫ β) (J := J)
-  exact isRelativeGerbe_of_iso ((α_ E.inv α β).symm ≪≫ whiskerRightIso E.counit β ≪≫ λ_ β)
+  -- By definition, `E.hom` is `α`.
+  have : IsRelativeGerbe (E.inv ≫ E.hom ≫ β) J := isRelativeGerbe_comp E.inv (α ≫ β)
+  exact isRelativeGerbe_of_iso (E.invCompCompIso β)
 
 /-- Postcomposition with a transformation whose components are equivalences does not change whether
 a transformation is a relative gerbe. -/

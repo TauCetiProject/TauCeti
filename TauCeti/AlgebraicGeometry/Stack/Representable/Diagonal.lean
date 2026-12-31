@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Stack.Pi
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct.Diagonal.Pi
 
+import TauCeti.AlgebraicGeometry.Stack.OfSheaf.SchemeMap
 import TauCeti.AlgebraicGeometry.Stack.Representable.Comp
 
 /-!
@@ -288,7 +289,7 @@ theorem isRepresentableBySpaces_diagonal_of_forall {X : StackInGroupoids.{u}}
   -- So `z ≅ d ≫ prodMap a b`, and the base change of the diagonal along `z` is that along
   -- `d ≫ prodMap a b`, which is the base change above by the pasting law.
   let i : 𝟙 (ofScheme T).toSchPseudofunctor ≅ ofSheafMap (Scheme.fppfTopology.yoneda.map (𝟙 T)) :=
-    (ofSheafMapId _).symm ≪≫ eqToIso (by rw [CategoryTheory.Functor.map_id])
+    eqToIso (ofSchemeMap_id T).symm
   let e : z ≅ d ≫ prodMap a b := isoCompProdMap
     ((λ_ a).symm ≪≫ whiskerRightIso i a) ((λ_ b).symm ≪≫ whiskerRightIso i b)
   exact (isRepresentableBySpace_twoFiberProduct_iff_of_iso e _).2
