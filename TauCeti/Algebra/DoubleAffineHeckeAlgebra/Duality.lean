@@ -36,6 +36,10 @@ affine braid group; the quadratic relation is not used for them.
 * `TauCeti.DoubleAffineHeckeAlgebra.duality_X`, `TauCeti.DoubleAffineHeckeAlgebra.duality_Y`,
   `TauCeti.DoubleAffineHeckeAlgebra.duality_T`: the characterizing values.
 * `TauCeti.DoubleAffineHeckeAlgebra.duality_duality`: duality is an involution.
+* `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.T_mul_dualRotation`,
+  `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.unitY_mul_dualRotation`,
+  `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.dualRotation_mul_unitY_zero`: the cyclic relations
+  of the dual rotation.
 
 ## References
 
@@ -143,7 +147,9 @@ private theorem X_last_mul_inv_π :
   ext
   simp [Algebra.algebraMap_eq_smul_one, mul_assoc]
 
-private theorem T_mul_dualRotation {i j : Fin n} (h : i.val + 1 = j.val) :
+/-- The dual rotation lowers the index of the finite Hecke generators:
+`T i * dualRotation = dualRotation * T (i + 1)`. -/
+theorem T_mul_dualRotation {i j : Fin n} (h : i.val + 1 = j.val) :
     d.T i * d.dualRotation = d.dualRotation * d.T j := by
   have hB : d.up n * d.T i = d.T j * d.up n := by
     have := congrArg d.toCyclicBraidData.braidHom (prodSigmaIco_mul_sigma (n := n + 1) (a := 0)
@@ -155,10 +161,12 @@ private theorem T_mul_dualRotation {i j : Fin n} (h : i.val + 1 = j.val) :
   congr 1
   rw [eq_inv_mul_iff_mul_eq, ← mul_assoc, hB, mul_inv_cancel_right]
 
-/-- Squaring the dual rotation collects `X n (T (n - 1))⁻¹ X n`, which commutes with `T (n - 1)`,
-and the inverse of a product of crossings carrying `T (n - 1)` to `T 0`. -/
-private theorem T_mul_dualRotation_sq {i j : Fin n} (hi : i.val + 1 = n) (hj : j.val = 0) :
+/-- The square of the dual rotation carries `T 0` to `T (n - 1)`:
+`T (n - 1) * dualRotation ^ 2 = dualRotation ^ 2 * T 0`. -/
+theorem T_mul_dualRotation_sq {i j : Fin n} (hi : i.val + 1 = n) (hj : j.val = 0) :
     d.T i * d.dualRotation ^ 2 = d.dualRotation ^ 2 * d.T j := by
+  -- Squaring collects `X n (T (n - 1))⁻¹ X n`, which commutes with `T (n - 1)`, and the inverse
+  -- of a product of crossings carrying `T (n - 1)` to `T 0`.
   have hlast : Fin.last n = i.succ := Fin.ext (by simp [hi])
   have hup : d.up n = d.up i * d.T i := by rw [← up_succ, hi]
   have hsq : d.dualRotation ^ 2 =
@@ -249,7 +257,7 @@ private theorem Y_zero_mul_dualRotation {j : Fin n} (hj : j.val = 0) :
   rw [hc.eq]
 
 /-- The dual rotation lowers the index of the `Y`-elements. -/
-private theorem unitY_mul_dualRotation (i : Fin n) :
+theorem unitY_mul_dualRotation (i : Fin n) :
     d.unitY i.castSucc * d.dualRotation = d.dualRotation * d.unitY i.succ := by
   suffices h : d.toCyclicBraidData.Y i.castSucc * d.dualRotation =
       s t * (d.dualRotation * d.toCyclicBraidData.Y i.succ) by
@@ -293,7 +301,7 @@ private theorem dualRotation_eq_inv_upInv_mul :
     mul_assoc, mul_inv_cancel_right]
 
 /-- The dual rotation returns `Y 0` to `Y n`, with a factor `q⁻¹`. -/
-private theorem dualRotation_mul_unitY_zero :
+theorem dualRotation_mul_unitY_zero :
     d.dualRotation * d.unitY 0 = s q⁻¹ * (d.unitY (Fin.last n) * d.dualRotation) := by
   calc d.dualRotation * d.unitY 0
       = s (t ^ (((0 : Fin (n + 1)).val : ℤ) - n)) * (d.X (Fin.last n) * d.π⁻¹) := by
@@ -305,11 +313,13 @@ private theorem dualRotation_mul_unitY_zero :
         ext
         simp [Algebra.algebraMap_eq_smul_one, smul_pow, smul_smul, mul_assoc, mul_comm]
 
-private theorem inv_unitY_mul_dualRotation (i : Fin n) :
+/-- The dual rotation lowers the index of the inverses of the `Y`-elements. -/
+theorem inv_unitY_mul_dualRotation (i : Fin n) :
     (d.unitY i.castSucc)⁻¹ * d.dualRotation = d.dualRotation * (d.unitY i.succ)⁻¹ := by
   rw [inv_mul_eq_iff_eq_mul, ← mul_assoc, unitY_mul_dualRotation, mul_inv_cancel_right]
 
-private theorem inv_unitY_last_mul_dualRotation :
+/-- The dual rotation returns `(Y n)⁻¹` to `(Y 0)⁻¹`, with a factor `q⁻¹`. -/
+theorem inv_unitY_last_mul_dualRotation :
     (d.unitY (Fin.last n))⁻¹ * d.dualRotation = s q⁻¹ * (d.dualRotation * (d.unitY 0)⁻¹) := by
   apply mul_right_cancel (b := d.unitY 0)
   rw [mul_assoc, dualRotation_mul_unitY_zero]
