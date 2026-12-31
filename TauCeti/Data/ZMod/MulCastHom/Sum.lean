@@ -14,7 +14,7 @@ import TauCeti.GroupTheory.Coset.Fiber
 /-!
 # Sums over `ι → ZMod n` along reduction and multiplication
 
-For `n = m * k`, the coordinatewise reduction `(ι → ZMod n) → (ι → ZMod k)` is a surjective
+For `n = m * k ≠ 0`, the coordinatewise reduction `(ι → ZMod n) → (ι → ZMod k)` is a surjective
 additive homomorphism whose fibers have `m ^ #ι` elements, so summing a function of the reduction
 over `ι → ZMod n` counts every value `m ^ #ι` times. Dually, the vectors of `ι → ZMod n` killed by
 `m` are exactly the images of `ι → ZMod m` under the coordinatewise multiplication by `k`
@@ -25,11 +25,13 @@ modulo `M`.
 
 ## Main results
 
+In the first two results and the last one, `n = m * k ≠ 0`.
+
 * `ZMod.sum_comp_castHom`: summing a function of the reduction modulo `k` over `ι → ZMod n`.
 * `ZMod.card_filter_castHom_comp_mem`: a set of vectors modulo `k` has `m ^ #ι` times as many
   lifts modulo `n`.
 * `ZMod.card_filter_forall_natCast_pow_dvd_sub`: the vectors modulo `p ^ M` congruent to a given
-  one modulo `p ^ j` number `p ^ ((M - j) #ι)`, with truncated subtraction `M - j`.
+  one modulo `p ^ j` number `p ^ ((M - j) #ι)`, for `p ≠ 0`, with truncated subtraction `M - j`.
 * `ZMod.sum_ite_natCast_smul_eq_zero`: summing over the vectors of `ι → ZMod n` killed by `m`.
 -/
 
@@ -42,7 +44,7 @@ namespace ZMod
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {m n : ℕ} (k : ℕ) (h : m * k = n)
   {R : Type*} [AddCommMonoid R]
 
-/-- **Summing a function of the reduction.** For `n = m * k`, summing a function of the
+/-- **Summing a function of the reduction.** For `n = m * k ≠ 0`, summing a function of the
 coordinatewise reduction modulo `k` over `ι → ZMod n` counts every value `m ^ #ι` times. -/
 theorem sum_comp_castHom [NeZero k] [NeZero n] (F : (ι → ZMod k) → R) :
     ∑ w : ι → ZMod n, F (fun i ↦ castHom (Dvd.intro_left m h) (ZMod k) (w i)) =
@@ -60,8 +62,8 @@ theorem sum_comp_castHom [NeZero k] [NeZero n] (F : (ι → ZMod k) → R) :
   rw [← hK]
   exact hsum
 
-/-- **Counting lifts.** For `n = m * k`, every set `X` of vectors modulo `k` has `m ^ #ι` times as
-many lifts to vectors modulo `n`. -/
+/-- **Counting lifts.** For `n = m * k ≠ 0`, every set `X` of vectors modulo `k` has `m ^ #ι` times
+as many lifts to vectors modulo `n`. -/
 theorem card_filter_castHom_comp_mem [NeZero k] [NeZero n] (X : Finset (ι → ZMod k)) :
     #{w : ι → ZMod n | castHom (Dvd.intro_left m h) (ZMod k) ∘ w ∈ X} =
       m ^ Fintype.card ι * #X := by
@@ -70,8 +72,8 @@ theorem card_filter_castHom_comp_mem [NeZero k] [NeZero n] (X : Finset (ι → Z
     smul_eq_mul] using hsum
 
 open scoped Classical in
-/-- **Counting a congruence class.** The vectors modulo `p ^ M` congruent to a given vector `y`
-modulo `p ^ j` number `p ^ ((M - j) #ι)`; for `j ≥ M` this is the singleton `{y}`. -/
+/-- **Counting a congruence class.** For `p ≠ 0`, the vectors modulo `p ^ M` congruent to a given
+vector `y` modulo `p ^ j` number `p ^ ((M - j) #ι)`; for `j ≥ M` this is the singleton `{y}`. -/
 theorem card_filter_forall_natCast_pow_dvd_sub {p M j : ℕ} [NeZero p] (y : ι → ZMod (p ^ M)) :
     #{b : ι → ZMod (p ^ M) | ∀ i, (p : ZMod (p ^ M)) ^ j ∣ b i - y i} =
       p ^ ((M - j) * Fintype.card ι) := by
@@ -91,7 +93,7 @@ theorem card_filter_forall_natCast_pow_dvd_sub {p M j : ℕ} [NeZero p] (y : ι 
     simp only [mem_filter, mem_univ, true_and, mem_singleton, natCast_pow_eq_zero_of_le p hj.le,
       zero_dvd_iff, sub_eq_zero, funext_iff]
 
-/-- **Summing over the vectors killed by `m`.** For `n = m * k`, the vectors `x ∈ (ℤ/n)^ι` with
+/-- **Summing over the vectors killed by `m`.** For `n = m * k ≠ 0`, the vectors `x ∈ (ℤ/n)^ι` with
 `m • x = 0` are exactly the images of the vectors `w ∈ (ℤ/m)^ι` under the coordinatewise
 multiplication by `k`, each attained once. -/
 theorem sum_ite_natCast_smul_eq_zero [NeZero m] [NeZero n] (g : (ι → ZMod n) → R) :
