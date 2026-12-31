@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Algebra.MvPolynomial.Laurent.InitialForm
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Units
 import TauCeti.RingTheory.HahnSeries.Inverse
 import TauCeti.RingTheory.HahnSeries.Multiplication

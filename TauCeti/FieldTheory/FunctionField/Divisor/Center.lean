@@ -61,10 +61,9 @@ theorem sum_finsum_isCenteredAt_add_finsum (hF : IsFunctionField k F) {B ι : Ty
       ∑ᶠ (P : Place k F) (_ : C P), P.ord z * (P.degree : ℤ) =
         ∑ P ∈ hZ.toFinset, if C P then P.ord z * (P.degree : ℤ) else 0 := by
     rw [← Finset.sum_filter]
-    refine finsum_mem_eq_sum_of_inter_support_eq _ ?_
-    ext P
-    simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Finset.coe_filter, Set.Finite.mem_toFinset]
-    exact ⟨fun h ↦ ⟨⟨hC P h.1, h.1⟩, h.2⟩, fun h ↦ ⟨h.1.2, h.2⟩⟩
+    refine finsum_cond_eq_sum_of_cond_iff _ fun {P} _ ↦ ?_
+    rw [Finset.mem_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+    exact ⟨fun h ↦ ⟨hC P h, h⟩, fun h ↦ h.2⟩
   have hdeg := degree_zeros hF (Units.mk0 z hz) ht
   rw [Units.val_mk0] at hdeg
   have hdeg' : degree (zeros hF (Units.mk0 z hz)) =

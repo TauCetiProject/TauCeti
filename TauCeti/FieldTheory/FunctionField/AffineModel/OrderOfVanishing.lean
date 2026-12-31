@@ -13,7 +13,6 @@ import TauCeti.Algebra.Regular.SMul
 import TauCeti.FieldTheory.FunctionField.AffineModel.Dimension
 import TauCeti.RingTheory.DedekindDomain.IntegralClosure
 import TauCeti.RingTheory.Ideal.MinimalPrime.Regular
-import TauCeti.RingTheory.KrullDimension.FiniteType
 import TauCeti.RingTheory.KrullDimension.Localization
 import TauCeti.RingTheory.Length.Algebra
 import TauCeti.RingTheory.Length.Endomorphism

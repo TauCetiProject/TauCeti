@@ -97,6 +97,9 @@ none of the further theory built on it.
   exactly when it acts injectively on `R`.
 * `MonoidAlgebra.smul_single_one`: an element `single g r` supported at a single point is the
   scalar multiple `r • single g 1` of the basis element there.
+* `MonoidAlgebra.single_eq_single_one_mul_single_one` and its additive form
+  `AddMonoidAlgebra.single_eq_single_zero_mul_single_one`: an element `single m r` is the product of
+  its coefficient, placed at the identity, and the basis element `single m 1`.
 * `MonoidAlgebra.eq_single_of_subsingleton`: the monoid algebra of a one-point monoid is
   one-dimensional, each element being the monomial at any point with its coefficient there.
 * `MonoidAlgebra.coeff_single_mul_mul_single_inv`: conjugating by the monomial `single u 1` at a
@@ -697,6 +700,15 @@ theorem mrange_of_le_nonZeroDivisors {R M : Type*} [Semiring R] [Monoid M] [IsCa
 theorem smul_single_one {k G : Type*} [Semiring k] (g : G) (r : k) :
     r • single g (1 : k) = single g r := by
   rw [smul_single', mul_one]
+
+/-- An element supported at a single point is the product of its coefficient, placed at the
+identity, and the basis element there. -/
+@[to_additive (dont_translate := R) _root_.AddMonoidAlgebra.single_eq_single_zero_mul_single_one
+/-- An element supported at a single point is the product of its coefficient, placed at zero, and
+the basis element there. -/]
+theorem single_eq_single_one_mul_single_one {R M : Type*} [Semiring R] [MulOneClass M] (m : M)
+    (r : R) : single m r = single 1 r * single m (1 : R) := by
+  rw [single_mul_single, one_mul, mul_one]
 
 /-- The monoid algebra of a one-point monoid is one-dimensional: each element is the monomial at
 any point `m` with its coefficient there. Mathlib's `MonoidAlgebra.uniqueLinearEquiv` gives this

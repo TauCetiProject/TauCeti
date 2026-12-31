@@ -195,6 +195,13 @@ theorem transcendental_algebraMap_sub (h : IsHorizontalComponent k I t q) (ε : 
   have := halg.add (isAlgebraic_algebraMap (A := FractionRing (A ⧸ q.asIdeal)) ε)
   rwa [map_sub, ← IsScalarTower.algebraMap_apply, sub_add_cancel] at this
 
+/-- On a horizontal component, `t` is not constant, so no `t - ε` vanishes identically. -/
+theorem sub_algebraMap_notMem (h : IsHorizontalComponent k I t q) (ε : k) :
+    t - algebraMap k A ε ∉ q.asIdeal := fun hmem ↦
+  (h.transcendental_algebraMap_sub ε).ne_zero <| by
+    rw [IsScalarTower.algebraMap_apply A (A ⧸ q.asIdeal), Ideal.Quotient.algebraMap_eq,
+      Ideal.Quotient.eq_zero_iff_mem.mpr hmem, map_zero]
+
 /-- The function field of a horizontal component is an algebraic function field of one variable. -/
 theorem isFunctionField [Algebra.FiniteType k A] (h : IsHorizontalComponent k I t q) :
     IsFunctionField k (FractionRing (A ⧸ q.asIdeal)) :=
@@ -301,10 +308,10 @@ theorem toNat_localMultiplicity_eq_finsum {p : PrimeSpectrum A} [p.asIdeal.IsMax
   · -- no place of a component missing `p` is centred at `p`
     have h0 : ∑ᶠ (P : Place k (FractionRing (A ⧸ q.asIdeal)))
         (_ : P.integers.IsCenteredAt p.asIdeal),
-          P.ord (algebraMap A (FractionRing (A ⧸ q.asIdeal)) (t - algebraMap k A ε)) = 0 :=
-      finsum_mem_eq_zero_of_forall_eq_zero
-        (s := {P : Place k (FractionRing (A ⧸ q.asIdeal)) | P.integers.IsCenteredAt p.asIdeal})
-        fun P hP ↦ (hqp (Set.mem_ofPred.mp hP).le_of_isScalarTower_quotient).elim
+          P.ord (algebraMap A (FractionRing (A ⧸ q.asIdeal)) (t - algebraMap k A ε)) = 0 := by
+      have hnone (P : Place k (FractionRing (A ⧸ q.asIdeal))) :
+          ¬P.integers.IsCenteredAt p.asIdeal := fun hP ↦ hqp hP.le_of_isScalarTower_quotient
+      simp only [hnone, finsum_false, finsum_zero]
     simp only [h0, mul_zero, finsum_zero, hqp, and_false, finsum_false]
 
 /-- **Conservation of number**, for a finite set `s` of isolated closed points of the fibre `t = ε`
@@ -327,17 +334,17 @@ theorem sum_toNat_localMultiplicity_add_finsum (s : Finset (PrimeSpectrum A))
       horizontalDegree k I t := by
   have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
   have hH := IsHorizontalComponent.finite_setOf (k := k) I t
+  have hmem (q : PrimeSpectrum A) : IsHorizontalComponent k I t q ↔ q ∈ hH.toFinset := by
+    rw [hH.mem_toFinset, Set.mem_ofPred_eq]
   rw [Finset.sum_congr rfl fun p hp ↦ by
       have := (hs p hp).1
-      exact (toNat_localMultiplicity_eq_finsum (hs p hp).2 (hreg p hp)).trans
-        (finsum_mem_eq_finite_toFinset_sum _ hH),
-    Finset.sum_comm, horizontalDegree]
-  refine (congrArg _ (finsum_mem_eq_finite_toFinset_sum _ hH)).trans ?_
-  refine Eq.trans ?_ (congrArg _ (finsum_mem_eq_finite_toFinset_sum _ hH)).symm
-  rw [← Finset.sum_add_distrib, Nat.cast_sum]
+      rw [toNat_localMultiplicity_eq_finsum (hs p hp).2 (hreg p hp),
+        finsum_cond_eq_sum_of_cond_iff _ fun _ ↦ hmem _],
+    Finset.sum_comm, horizontalDegree_def, finsum_cond_eq_sum_of_cond_iff _ fun _ ↦ hmem _,
+    finsum_cond_eq_sum_of_cond_iff _ fun _ ↦ hmem _, ← Finset.sum_add_distrib, Nat.cast_sum]
   refine Finset.sum_congr rfl fun q hq ↦ ?_
   rw [← Finset.mul_sum, ← mul_add, Nat.cast_mul,
-    (Set.mem_ofPred.mp (hH.mem_toFinset.mp hq)).sum_finsum_isCenteredAt_add_finsum s fun p hp ↦
+    ((hmem q).mpr hq).sum_finsum_isCenteredAt_add_finsum s fun p hp ↦
       (hs p hp).2.1.2 (Ideal.mem_sup_right (Ideal.mem_span_singleton_self _))]
 
 omit [IsAlgClosed k] [Algebra.FiniteType k A] in
@@ -353,8 +360,11 @@ omit [IsAlgClosed k] [Algebra.FiniteType k A] in
 theorem isolatedFiberLength_eq_sum [IsNoetherianRing A] (I : Ideal A) (t : A) (ε : k) :
     isolatedFiberLength k I t ε =
       ∑ p ∈ (finite_setOf_isMaximal_and_mem_minimalPrimes_sup I t ε).toFinset,
-      ((I ⊔ Ideal.span {t - algebraMap k A ε}).localMultiplicity p).toNat :=
-  finsum_mem_eq_finite_toFinset_sum _ (finite_setOf_isMaximal_and_mem_minimalPrimes_sup I t ε)
+      ((I ⊔ Ideal.span {t - algebraMap k A ε}).localMultiplicity p).toNat := by
+  rw [isolatedFiberLength_def]
+  refine finsum_cond_eq_sum_of_cond_iff _ fun _ ↦ ?_
+  rw [Set.Finite.mem_toFinset]
+  exact Set.mem_ofPred.symm
 
 /-- **Conservation of number.** If `t - ε` is regular at the isolated points of the fibre over `ε`,
 the isolated length of the fibre and the orders of `t - ε` at its lost zeros, weighted by the
@@ -424,10 +434,8 @@ theorem isolatedFiberLength_eq_horizontalDegree_iff (hreg : IsRegularAtIsolatedP
   · have h0 : ∑ᶠ (q : PrimeSpectrum A) (_ : IsHorizontalComponent k I t q),
         ((I.localMultiplicity q).toNat : ℤ) *
         ∑ᶠ (P : Place k (FractionRing (A ⧸ q.asIdeal))) (_ : IsLostZero I t ε q P),
-          P.ord (algebraMap A (FractionRing (A ⧸ q.asIdeal)) (t - algebraMap k A ε)) = 0 :=
-      finsum_mem_eq_zero_of_forall_eq_zero (s := {q | IsHorizontalComponent k I t q}) fun q hq ↦
-        mul_eq_zero_of_right _ <| finsum_mem_eq_zero_of_forall_eq_zero
-          (s := {P | IsLostZero I t ε q P}) fun P hP ↦ absurd (Set.mem_ofPred.mp hP) (h q hq P)
+          P.ord (algebraMap A (FractionRing (A ⧸ q.asIdeal)) (t - algebraMap k A ε)) = 0 := by
+      simp +contextual only [h, finsum_false, finsum_zero, mul_zero]
     omega
 
 /-- A lost zero that is finite on `A` is centred at a point where its component `V(q)` meets another
@@ -456,20 +464,17 @@ private theorem IsLostZero.exists_mem_minimalPrimes (hq : IsHorizontalComponent 
     hr.1.2 (Ideal.mem_sup_right (Ideal.mem_span_singleton_self _))
   refine ⟨q', hq', p, ⟨⟨hmax.isPrime, sup_le hqp (hq'r.trans hrp)⟩, fun r' hr' hr'p ↦ ?_⟩, htp⟩
   have := hr'.1
+  -- `V(q)` has dimension at most one, so a prime strictly above `q` and contained in `p` is `p`.
+  -- If `r' = q`, then `q' = q`, and `q < r ≤ p` because `t - ε` lies in `r` but not in `q`; this
+  -- gives `r = p`, which is excluded. So `q < r' ≤ p`, and `r' = p`.
   have : Ring.KrullDimLE 1 (A ⧸ q.asIdeal) := Ring.krullDimLE_iff.mpr hq.ringKrullDim_le_one
   have hlt : q.asIdeal < r' := by
     refine lt_of_le_of_ne (le_sup_left.trans hr'.2) fun h ↦ ?_
     have hq'q : q' = q.asIdeal :=
       have hle : q' ≤ q.asIdeal := h ▸ le_sup_right.trans hr'.2
       le_antisymm hle (hq.mem_minimalPrimes.2 hq'.1 hle)
-    have : q.asIdeal < r := lt_of_le_of_ne (hq'q ▸ hq'r) fun h ↦ by
-      refine hq.transcendental ?_
-      have : Ideal.Quotient.mk q.asIdeal t = algebraMap k _ ε := by
-        rw [← sub_eq_zero, ← Ideal.Quotient.mk_algebraMap, ← map_sub,
-          Ideal.Quotient.eq_zero_iff_mem]
-        exact h ▸ htr
-      rw [this]
-      exact isAlgebraic_algebraMap ε
+    have : q.asIdeal < r :=
+      lt_of_le_of_ne (hq'q ▸ hq'r) fun h ↦ hq.sub_algebraMap_notMem ε (h ▸ htr)
     exact hne ((Ideal.isMaximal_of_lt_of_krullDimLE_one this).eq_of_le hmax.ne_top hrp)
   exact ((Ideal.isMaximal_of_lt_of_krullDimLE_one hlt).eq_of_le hmax.ne_top hr'p).ge
 
