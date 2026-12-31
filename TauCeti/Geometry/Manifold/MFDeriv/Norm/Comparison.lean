@@ -45,6 +45,8 @@ almost everywhere strongly measurable. For `p = ∞` the density factors are `1`
 * `TauCeti.memLp_restrict_mfderivNorm_iff_of_isCompact`, `TauCeti.memLpLocM_mfderivNorm_iff`: for
   continuous `f` and chart measurable `Df`, such as a weak differential, whether `‖Df‖` is in `Lᵖ`
   on a compact set, or locally `Lᵖ`, does not depend on the choices.
+* `TauCeti.memLpLocM_mfderivNorm_iff_forall_memLpLoc_chartTangentHom`: for continuous `f` and chart
+  measurable `Df`, the norm `‖Df‖` is locally `Lᵖ` exactly when the chart expressions of `Df` are.
 
 ## References
 
@@ -291,5 +293,40 @@ theorem memLpLocM_mfderivNorm_iff [SecondCountableTopology E]
   exact ⟨key hν hν₂ hν' hν₂', key hν₂ hν hν₂' hν'⟩
 
 end Compact
+
+/-- **The `Lᵖ` condition in charts.** For a continuous map `f` and a chart measurable family `Df`
+along `f`, the norm `‖Df‖` is locally `Lᵖ` exactly when the expression of `Df` in every pair of
+preferred charts is locally `Lᵖ` on the part of the source chart that `f` maps into the target
+chart. -/
+theorem memLpLocM_mfderivNorm_iff_forall_memLpLoc_chartTangentHom [MeasureSpace E] [BorelSpace E]
+    [SecondCountableTopology E] [I.Boundaryless] (hν : IsContinuousTangentNorm I M ν)
+    (hν' : IsContinuousTangentNorm J N ν') (hDf : IsChartMeasurableMFDeriv I J f Df)
+    (hf : Continuous f) :
+    MemLpLocM I p (mfderivNorm ν ν' f Df) ↔ ∀ (x₀ : M) (y₀ : N),
+      MemLpLoc p (chartPreimageDomain I J x₀ y₀ f)
+        (chartTangentHom I J (chartAt H x₀) (chartAt H' y₀) f Df) := by
+  refine ⟨fun hL x₀ y₀ ↦ memLpLoc_iff_locally.2 fun y hy ↦ ?_,
+    fun hL ↦ memLpLocM_iff.2 fun x₀ ↦ memLpLoc_iff_locally.2 fun y hy ↦ ?_⟩
+  · obtain ⟨V, hVΩ, hVo, hyV, c, hc, C, hb⟩ :=
+      exists_isOpen_bounds_mfderivNorm (Df := Df) hν hν' hf hy
+    refine ⟨V, mem_nhdsWithin_of_mem_nhds (hVo.mem_nhds hyV), ?_⟩
+    refine (((memLpLocM_iff.1 hL x₀).mono_set fun z hz ↦
+      (mem_chartPreimageDomain.1 (hVΩ hz)).1).const_smul c⁻¹).of_le
+      ((isChartMeasurableMFDeriv_iff.1 hDf x₀ y₀).mono_set hVΩ)
+      (ae_restrict_of_forall_mem hVo.measurableSet fun z hz ↦ ?_)
+    rw [Pi.smul_apply, norm_smul, Function.comp_apply, Real.norm_of_nonneg (mfderivNorm_nonneg _),
+      Real.norm_of_nonneg (by positivity), le_inv_mul_iff₀ hc]
+    exact (hb z hz).1
+  · obtain ⟨V, hVΩ, hVo, hyV, c, -, C, hb⟩ :=
+      exists_isOpen_bounds_mfderivNorm (Df := Df) (y₀ := f ((extChartAt I x₀).symm y)) hν hν' hf
+        (mem_chartPreimageDomain.2 ⟨hy, mem_extChartAt_source _⟩)
+    refine ⟨V, mem_nhdsWithin_of_mem_nhds (hVo.mem_nhds hyV), ?_⟩
+    have hN := (isChartAEMeasurableMap_iff.1
+      (hDf.isChartAEMeasurableMap_mfderivNorm hf hν hν') x₀).aestronglyMeasurable
+    refine (((hL x₀ _).mono_set hVΩ).const_smul C).of_le
+      (hN.mono_set fun z hz ↦ (mem_chartPreimageDomain.1 (hVΩ hz)).1)
+      (ae_restrict_of_forall_mem hVo.measurableSet fun z hz ↦ ?_)
+    rw [Function.comp_apply, Real.norm_of_nonneg (mfderivNorm_nonneg _), Pi.smul_apply, norm_smul]
+    exact (hb z hz).2.trans (by gcongr; exact Real.le_norm_self C)
 
 end TauCeti

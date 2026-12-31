@@ -77,6 +77,8 @@ origin is removable because `|log ‖x‖| ≤ 2 ‖x‖ ^ (-1/2)` near it
 * `TauCeti.hasWeakFDerivOn_norm_rpow_smul_self`: for `p > -max 1 d`, the radial field
   `‖x‖ ^ p • x` is weakly differentiable on every open set, with its classical derivative; for
   `p ≤ -1` it is unbounded or discontinuous at the origin.
+* `TauCeti.hasWeakFDerivOn_norm_inv_smul`: for `d ≥ 2`, the case `p = -1`, the unit radial field
+  `‖x‖⁻¹ • x`.
 * `TauCeti.locallyIntegrable_norm_rpow_smul_id_add_smulRight_pow`: for `p > -1`, the `d`-th power
   of the norm of that derivative is locally integrable.
 * `TauCeti.hasWeakFDerivOn_log_norm`: for `d ≥ 2`, `log ‖x‖` is weakly differentiable on every
@@ -583,6 +585,18 @@ theorem hasWeakFDerivOn_norm_rpow_smul_self {p : ℝ}
       ContinuousLinearMap.smulRight_apply, coe_innerSL_apply, smul_eq_mul, inner_add_right,
       inner_smul_right, real_inner_comm]
     ring
+
+/-- **The weak derivative of the unit radial field.** In dimension at least `2`, the unit radial
+field `x ↦ ‖x‖⁻¹ • x` has its classical derivative `‖x‖⁻¹ id - ‖x‖⁻³ ⟪x, ·⟫ x`, taken away from the
+origin, as weak derivative on every open set. This is the case `p = -1` of
+`TauCeti.hasWeakFDerivOn_norm_rpow_smul_self`, with the derivative in the form given there. -/
+theorem hasWeakFDerivOn_norm_inv_smul (hd : 1 < Module.finrank ℝ E) (Ω : Opens E) :
+    HasWeakFDerivOn μ Ω (fun x : E ↦ ‖x‖⁻¹ • x)
+      (fun x ↦ ‖x‖ ^ (-1 : ℝ) • ContinuousLinearMap.id ℝ E +
+        ((-1 * ‖x‖ ^ (-1 - 2 : ℝ)) • innerSL ℝ x).smulRight x) := by
+  have hd' : (1 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hd
+  simpa only [Real.rpow_neg_one] using hasWeakFDerivOn_norm_rpow_smul_self (μ := μ) (p := -1)
+    (neg_lt_neg (lt_max_of_lt_right hd')) Ω
 
 end RadialField
 
