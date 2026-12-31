@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.BaseChange
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.FirstOrder.Mixed
+public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.FirstOrder.Twist
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars.FirstOrder.BaseChange
 import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 
@@ -46,6 +47,8 @@ equalities, so that the squares can be pasted.
 * `CommAlgCat.firstOrderTransportInnerIso_trans_firstOrderTransportBaseChangeIso` and
   `CommAlgCat.mixedTransportInnerIso_trans_mixedTransportBaseChangeIso`: compatibility with changes
   of the derivations by inner derivations.
+* `CommAlgCat.isLeftLinear_firstOrderTransportBaseChangeIso_hom`: the square for first-order
+  transport is equivariant for the twisting actions of a monoid.
 
 ## References
 
@@ -163,6 +166,84 @@ theorem firstOrderTransportInnerIso_trans_firstOrderTransportBaseChangeIso (b : 
     (firstOrderTransportInnerIso_hom_app_hom e he b hb)
 
 end FirstOrder
+
+section Twist
+
+open MonoidalCategory Functor.LaxLeftLinear
+
+variable {H : Type*} [Monoid H]
+  {aR : H →* RingAut (R ⊗[k] Λ)} {aS : H →* RingAut (S ⊗[k] Λ)}
+  (haR : ∀ h, IsCoefficientwiseContinuous fun l ↦ (aR h).symm ((1 : R) ⊗ₜ[k] l))
+  (hR : ∀ h r, aR h (algebraMap R (R ⊗[k] Λ) r) = algebraMap R (R ⊗[k] Λ) r)
+  (hzR : ∀ h (z : Subalgebra.center k Λ), aR h ((1 : R) ⊗ₜ[k] (z : Λ)) = 1 ⊗ₜ[k] (z : Λ))
+  (hS : ∀ h s, aS h (algebraMap S (S ⊗[k] Λ) s) = algebraMap S (S ⊗[k] Λ) s)
+  (hg : ∀ h x, Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) (aR h x) =
+    aS h (Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) x))
+  {b : H → R ⊗[k] Λ} {b' : H → S ⊗[k] Λ} (hb : IsInnerCorrection aR (baseChange R D) b)
+  (hb' : IsInnerCorrection aS (baseChange S D) b')
+  (h : (restrictCenter k Λ D).firstOrderCharacter e he χ = χ') (hχ : g.hom.comp χ = ψ)
+  (hχ' : g.hom.comp χ' = ψ')
+
+/-- **The base-change comparison of first-order transport is equivariant** for the twisting actions
+of a monoid `H` on `R ⊗[k] Λ` and `S ⊗[k] Λ`, if the actions and the inner corrections `b` over `R`
+and `b'` over `S` are compatible with `g`. So the equivariant structures
+`TauCeti.derivationLieAlgebra.leftLinearFirstOrderTransport` commute with base change. -/
+theorem isLeftLinear_firstOrderTransportBaseChangeIso_hom
+    (hbb' : ∀ c, Algebra.TensorProduct.map g.hom (AlgHom.id k Λ) (b c) = b' c) :
+    haveI haS c := isCoefficientwiseContinuous_symm_of_semiconj (hg c) (haR c)
+    haveI hzS c (z : Subalgebra.center k Λ) := apply_one_tmul_of_semiconj hg (hzR c z)
+    letI := aR.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} χ haR hR hzR
+    letI := aR.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} χ' haR hR hzR
+    letI := aS.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} ψ haS hS hzS
+    letI := aS.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} ψ' haS hS hzS
+    letI := relativeDiscreteCentralCharacterBaseChangeLeftLinear haR hR hzR hS hg hχ
+    letI := relativeDiscreteCentralCharacterBaseChangeLeftLinear haR hR hzR hS hg hχ'
+    letI := leftLinearFirstOrderTransport.{u} haR hR hzR he hD hb h
+    letI := leftLinearFirstOrderTransport.{u} haS hS hzS
+      (show e' * e' = 0 by rw [← hge, ← map_mul, he, map_zero]) hD hb'
+      (Derivation.firstOrderCharacter_eq_of_comp_eq _ e he hge h hχ hχ')
+    NatTrans.IsLeftLinear (firstOrderTransportBaseChangeIso g he hge hD h hχ hχ').hom
+      (Discrete H) := by
+  have he' : e' * e' = 0 := by rw [← hge, ← map_mul, he, map_zero]
+  have haS c := isCoefficientwiseContinuous_symm_of_semiconj (hg c) (haR c)
+  have hzS c (z : Subalgebra.center k Λ) := apply_one_tmul_of_semiconj hg (hzR c z)
+  let := aR.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} χ haR hR hzR
+  let := aR.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} χ' haR hR hzR
+  let := aS.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} ψ haS hS hzS
+  let := aS.relativeDiscreteCentralCharacterMonoidalLeftAction.{u} ψ' haS hS hzS
+  let := relativeDiscreteCentralCharacterBaseChangeLeftLinear haR hR hzR hS hg hχ
+  let := relativeDiscreteCentralCharacterBaseChangeLeftLinear haR hR hzR hS hg hχ'
+  let := leftLinearFirstOrderTransport.{u} haR hR hzR he hD hb h
+  let := leftLinearFirstOrderTransport.{u} haS hS hzS he' hD hb'
+    (Derivation.firstOrderCharacter_eq_of_comp_eq _ e he hge h hχ hχ')
+  let := aR.restrictScalarsMonoidalLeftAction.{u}
+  let := aS.restrictScalarsMonoidalLeftAction.{u}
+  let := moduleCatBaseChangeLeftLinear hR hS hg
+  let := leftLinearRestrictScalarsFirstOrder.{u} he hR hb
+  let := leftLinearRestrictScalarsFirstOrder.{u} he' hS hb'
+  have := isLeftLinear_moduleCatBaseChangeCompFirstOrder_hom g he hge
+    (map_baseChange_apply g.hom D) hR hS hg hb hb' hbb'
+  have := aR.isStableUnderLeftAction_relativeDiscreteCentralCharacterModules.{u} χ haR hR hzR
+  have := aR.isStableUnderLeftAction_relativeDiscreteCentralCharacterModules.{u} χ' haR hR hzR
+  have := aS.isStableUnderLeftAction_relativeDiscreteCentralCharacterModules.{u} ψ haS hS hzS
+  have := aS.isStableUnderLeftAction_relativeDiscreteCentralCharacterModules.{u} ψ' haS hS hzS
+  -- The transports and the base changes of fibers are by definition the lifts of the functors on
+  -- all modules.
+  exact ObjectProperty.isLeftLinear_of_hom_app
+    (moduleCatBaseChangeCompFirstOrder g he hge (map_baseChange_apply g.hom D)).hom
+    (ObjectProperty.lift_comp_lift_μₗ_hom
+      (F := moduleCatBaseChange Λ g)
+      (K := ModuleCat.restrictScalars (firstOrderAlgEquiv e' he' (baseChange S D)).toRingHom)
+      (relativeDiscreteCentralCharacterBaseChangeLeftLinear_μₗ_hom haR hR hzR hS hg hχ)
+      (leftLinearFirstOrderTransport_μₗ_hom haS hS hzS he' hD hb' _))
+    (ObjectProperty.lift_comp_lift_μₗ_hom
+      (F := ModuleCat.restrictScalars (firstOrderAlgEquiv e he (baseChange R D)).toRingHom)
+      (K := moduleCatBaseChange Λ g)
+      (leftLinearFirstOrderTransport_μₗ_hom haR hR hzR he hD hb h)
+      (relativeDiscreteCentralCharacterBaseChangeLeftLinear_μₗ_hom haR hR hzR hS hg hχ'))
+    (firstOrderTransportBaseChangeIso_hom_app_hom g he hge hD h hχ hχ')
+
+end Twist
 
 section Mixed
 

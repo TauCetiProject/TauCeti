@@ -83,6 +83,9 @@ with no continuity assumed) and computes their principal symbols:
   operators in charts.
 * `IsCompact.exists_sum_cutoffPullback_eq_one_of_mem_source`: the same for prescribed charts around
   every point of the compact set, with supports in prescribed neighbourhoods.
+* `IsCompact.exists_sum_cutoffPullback_eq_one_and_nested_cutoffs`: the same in charts of a family
+  covering the compact set, together with two further cutoffs in each chart, each equal to `1` near
+  the support of the previous one.
 * `TauCeti.compactSpace_of_forall_sum_cutoffPullback_eq_one`: conversely, a manifold with finitely
   many chart cutoffs whose pullbacks sum to `1` everywhere is compact.
 * `TauCeti.exists_mem_tsupport_of_sum_cutoffPullback_eq_one`: a point at which finitely many chart
@@ -111,6 +114,9 @@ with no continuity assumed) and computes their principal symbols:
   charts of the maximal atlas, the same charts and cutoffs serving for every `P`.
 * `OpenPartialHomeomorph.complexChartCompression_congr`: two charts with the same inverse on the
   supports of the cutoffs give the same chart compressions.
+* `OpenPartialHomeomorph.complexChartCompression_mulLeft_comp_of_eqOn_one`: multiplying an operator
+  on the left by a function equal to `1` on the support of the output cutoff does not change its
+  chart compression.
 * `OpenPartialHomeomorph.complexChartCompression_comp_apply`: the compression of a composition
   `A ∘ B` is the compression of `A` after that of `B`, through a cutoff equal to `1` where the
   outputs of `B` live.
@@ -712,6 +718,20 @@ theorem complexChartCompression_apply (φ ψ : 𝓓(⟨e.target, e.open_target�
     e.complexChartCompression he φ ψ D f y = φ y • D (e.complexCutoffPullback he ψ f) (e.symm y) :=
   e.complexCutoffPushforward_apply he φ _ y
 
+/-- Multiplying an operator `D` on the left by a smooth function `g` does not change its chart
+compression by `φ` and `ψ` when `g = 1` on the support of `φ`, read on `M`. -/
+theorem complexChartCompression_mulLeft_comp_of_eqOn_one {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    {g : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℂ), ℂ⟯} (hg : EqOn g 1 (e.symm '' tsupport φ))
+    (D : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    e.complexChartCompression he φ ψ (LinearMap.mulLeft ℂ g ∘ₗ D) =
+      e.complexChartCompression he φ ψ D := by
+  refine LinearMap.ext fun f ↦ ContMDiffMap.ext fun y ↦ ?_
+  rw [complexChartCompression_apply, complexChartCompression_apply, LinearMap.comp_apply,
+    LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply]
+  by_cases hy : y ∈ tsupport φ
+  · rw [hg (mem_image_of_mem _ hy), Pi.one_apply, one_mul]
+  · rw [image_eq_zero_of_notMem_tsupport hy, zero_smul, zero_smul]
+
 /-- Multiplying an operator `D` on the left by a cutoff `θ` read on `M` does not change its chart
 compression by `φ` and `ψ` when `θ = 1` on the support of `φ`. -/
 theorem complexChartCompression_mulLeft_comp_of_eq_one {φ ψ θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
@@ -720,13 +740,9 @@ theorem complexChartCompression_mulLeft_comp_of_eq_one {φ ψ θ : 𝓓(⟨e.tar
     e.complexChartCompression he φ ψ
         (LinearMap.mulLeft ℂ (e.complexCutoffPullback he θ 1) ∘ₗ D) =
       e.complexChartCompression he φ ψ D := by
-  refine LinearMap.ext fun f ↦ ContMDiffMap.ext fun y ↦ ?_
-  rw [complexChartCompression_apply, complexChartCompression_apply]
-  by_cases hy : φ y = 0
-  · simp [hy]
-  have hyt : y ∈ e.target := φ.tsupport_subset (subset_tsupport _ hy)
-  simp [complexCutoffPullback_apply_of_mem he _ _ (e.map_target hyt), e.right_inv hyt,
-    hθ y (subset_tsupport _ hy)]
+  refine complexChartCompression_mulLeft_comp_of_eqOn_one he (forall_mem_image.2 fun y hy ↦ ?_) D
+  have hyt : y ∈ e.target := φ.tsupport_subset hy
+  simp [complexCutoffPullback_apply_of_mem he _ _ (e.map_target hyt), e.right_inv hyt, hθ y hy]
 
 /-- Localizing an operator `D` by cutoffs `φ` and `ψ` read on `M`, as `u ↦ φ · D (ψ u)`, turns its
 chart compression by cutoffs `φ₀` and `ψ₀` equal to `1` on the supports of `φ` and `ψ` into its
@@ -959,6 +975,36 @@ theorem IsCompact.exists_sum_cutoffPullback_eq_one_of_mem_source {K : Set M} (hK
     exact (hf _).trans ((hfs _).trans inter_subset_left)
   rw [← f.sum_eq_one hy, finsum_eq_sum_of_fintype, ← σ.symm.sum_comp]
   exact Finset.sum_congr rfl fun j _ ↦ DFunLike.congr_fun (hρ (σ.symm j)) y
+
+/-- **Nested cutoffs in the charts of a cover, summing to one on a compact set.** Let `K` be a
+compact set of a Hausdorff manifold modelled on a finite-dimensional space, covered by the sources
+of charts `eᵢ` of the maximal atlas. There are finitely many indices `jₖ` and cutoffs `ρₖ`, `χₖ`,
+`χ'ₖ` with compact supports in the targets of the charts `e_{jₖ}` such that the functions
+`ρₖ ∘ e_{jₖ}`, extended by `0` off the chart sources (`OpenPartialHomeomorph.cutoffPullback`), add
+up to `1` on `K`, `χₖ = 1` near the support of `ρₖ`, and `χ'ₖ = 1` near the support of `χₖ`. These
+are the cutoffs which reduce statements about operators on `M` to the charts of one atlas. -/
+theorem IsCompact.exists_sum_cutoffPullback_eq_one_and_nested_cutoffs {K : Set M}
+    (hK : IsCompact K) {ι : Type*} {e : ι → OpenPartialHomeomorph M E}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
+    (hcover : ∀ x ∈ K, ∃ i, x ∈ (e i).source) :
+    ∃ (N : ℕ) (j : Fin N → ι)
+      (ρ χ χ' : ∀ k, 𝓓(⟨(e (j k)).target, (e (j k)).open_target⟩, ℝ)),
+      (∀ x ∈ K, ∑ k, (e (j k)).cutoffPullback (he (j k)) (ρ k) 1 x = 1) ∧
+        (∀ k, ∀ᶠ y in 𝓝ˢ (tsupport (ρ k)), χ k y = 1) ∧
+          ∀ k, ∀ᶠ y in 𝓝ˢ (tsupport (χ k)), χ' k y = 1 := by
+  rcases K.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
+  · exact ⟨0, Fin.elim0, fun k ↦ k.elim0, fun k ↦ k.elim0, fun k ↦ k.elim0, by simp,
+      fun k ↦ k.elim0, fun k ↦ k.elim0⟩
+  -- Off `K`, any chart will do.
+  have hc (x : M) : ∃ i, x ∈ K → x ∈ (e i).source := by
+    by_cases hx : x ∈ K
+    · exact (hcover x hx).imp fun _ h _ ↦ h
+    · exact ⟨(hcover x₀ hx₀).choose, fun h ↦ absurd h hx⟩
+  choose c hc using hc
+  obtain ⟨N, p, ρ, -, hρ⟩ := hK.exists_sum_cutoffPullback_eq_one_of_mem_source (fun x ↦ e (c x))
+    (fun x ↦ he (c x)) hc (U := fun _ ↦ univ) fun _ _ ↦ univ_mem
+  obtain ⟨χ, χ', -, hχ, hχ', -⟩ := TestFunction.exists_nested_cutoffs (n := ⊤) ρ
+  exact ⟨N, fun k ↦ c (p k), ρ, χ, χ', hρ, hχ, hχ'⟩
 
 /-- **Subordinate chart cutoffs summing to one on a compact set.** Let `K` be a compact set of a
 Hausdorff manifold modelled on a finite-dimensional space and `U x` a neighbourhood of each

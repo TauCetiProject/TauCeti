@@ -8,11 +8,11 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.Planar.Deformation
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Analysis.Calculus.Deriv.NormalShift
-import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Normed.Group.Pointwise
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Set
-import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.MeasureTheory.OuterMeasure.MinkowskiContent
 import TauCeti.Probability.Distributions.Gaussian.Planar.Mass
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Topology.Algebra.Module.AddSMul
@@ -32,6 +32,10 @@ For a hypograph in a strip of half-width `w`, the vertical sides at `w` and `-w`
 `φ(w) (γ(S₁) + γ(S₂))` in addition, where `γ` is the standard normal law and `S₁`, `S₂` are sets
 of heights in the closure on the right and left side. This contribution comes from points whose
 first coordinate lies outside the strip.
+
+For an even profile with limiting vertical mass `c = lim Φ(f(x))` as `x` approaches `w`
+from below, both sides contribute at least `c φ(w)` each. The resulting bound for open
+neighborhoods applies even when no derivative of neighborhood mass is known.
 
 Suppose moreover that the difference quotients of the Gaussian mass of the closed
 neighborhoods have a finite limit. Then the graph density is integrable, and the graph integral
@@ -272,11 +276,58 @@ theorem _root_.MeasurableSet.two_mul_boundaryIntegral_add_le_of_tendsto_stdGauss
   obtain ⟨-, hle⟩ := hA.integrableOn_and_setIntegral_add_le_of_tendsto_stdGaussian_cthickening
     hw hstrip hf (fun y hy ↦ hside y hy w (abs_of_nonneg hw))
     (fun y hy ↦ hside y hy (-w) (by rw [abs_neg, abs_of_nonneg hw])) hd
-  rw [setIntegral_Ioo_eq_two_smul_of_even hw, smul_eq_mul] at hle
-  · rw [boundaryIntegral_def]
-    linarith
-  filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
-  rw [gaussianPDFReal_zero_neg, heven x hx,
-    deriv_neg_eq_neg_of_eventually_even ((isOpen_Ioo.eventually_mem hx).mono heven), neg_sq]
+  rw [setIntegral_eq_two_mul_boundaryIntegral hw heven] at hle
+  linarith
+
+/-- At every height whose Gaussian distribution function is strictly below the limiting
+section mass, the closure contains points on both vertical sides. -/
+private theorem mem_closure_side_of_cdf_lt {y c : ℝ} (hw : 0 < w)
+    (hf : ∀ x ∈ Ioo (-w) w, ∀ z, !₂[x, z] ∈ A ↔ z ≤ f x)
+    (heven : ∀ x ∈ Ioo (-w) w, f (-x) = f x)
+    (hlim : Tendsto (fun x ↦ cdf (gaussianReal 0 1) (f x)) (𝓝[<] w) (𝓝 c))
+    (hy : cdf (gaussianReal 0 1) y < c) :
+    !₂[w, y] ∈ closure A ∧ !₂[-w, y] ∈ closure A := by
+  have he : ∀ᶠ x in 𝓝[<] w, !₂[x, y] ∈ A ∧ !₂[-x, y] ∈ A := by
+    filter_upwards [Ioo_mem_nhdsLT (neg_lt_self hw), hlim.eventually_const_lt hy] with x hx h
+    have hx' : -x ∈ Ioo (-w) w := ⟨neg_lt_neg hx.2, neg_lt.1 hx.1⟩
+    rw [hf x hx y, hf (-x) hx' y, heven x hx, and_self]
+    exact ((strictMono_cdf_gaussianReal 0 one_ne_zero).lt_iff_lt.1 h).le
+  have hp : Continuous fun x : ℝ ↦ (!₂[x, y] : EuclideanSpace ℝ (Fin 2)) := by fun_prop
+  exact ⟨mem_closure_of_tendsto (hp.continuousWithinAt) (he.mono fun _ h ↦ h.1),
+    mem_closure_of_tendsto ((hp.comp continuous_neg).continuousWithinAt) (he.mono fun _ h ↦ h.2)⟩
+
+/-- **Gaussian lower Minkowski content with limiting side mass.** For an even hypograph in
+a strip of half-width `w`, the lower growth rate of its open neighborhoods is at least twice
+the half-boundary integral plus `2 φ(w) c`, where `c` is the limiting Gaussian mass of a
+vertical section. The endpoint sections themselves need not belong to the set. This also
+covers `c = 0`, when the profile tends to minus infinity at the sides. -/
+theorem _root_.MeasurableSet.two_mul_boundaryIntegral_add_le_liminf_stdGaussian_thickening_sdiff
+    (hA : MeasurableSet A) (hw : 0 < w) (hstrip : ∀ z ∈ A, |z 0| ≤ w)
+    (hf : ∀ x ∈ Ioo (-w) w, ∀ y, !₂[x, y] ∈ A ↔ y ≤ f x)
+    (heven : ∀ x ∈ Ioo (-w) w, f (-x) = f x) {c : ℝ}
+    (hlim : Tendsto (fun x ↦ cdf (gaussianReal 0 1) (f x)) (𝓝[<] w) (𝓝 c)) :
+    ENNReal.ofReal (2 * (boundaryIntegral w f 0 + c * gaussianPDFReal 0 1 w)) ≤
+      liminf (fun h : ℝ ↦ stdGaussian _ (thickening h A \ A) / ENNReal.ofReal h) (𝓝[>] 0) := by
+  have hc : c ≤ 1 := le_of_tendsto hlim (.of_forall fun _ ↦ cdf_le_one _ _)
+  have ht : Continuous fun b : ℝ ↦
+      ENNReal.ofReal (2 * (boundaryIntegral w f 0 + b * gaussianPDFReal 0 1 w)) :=
+    ENNReal.continuous_ofReal.comp (by fun_prop : Continuous fun b : ℝ ↦
+      2 * (boundaryIntegral w f 0 + b * gaussianPDFReal 0 1 w))
+  rw [← TauCeti.MeasureTheory.liminf_cthickening_sdiff_div_eq_liminf_thickening_sdiff_div]
+  refine le_of_tendsto (ht.continuousWithinAt (x := c) (s := Iio c)) ?_
+  filter_upwards [self_mem_nhdsWithin] with b (hb : b < c)
+  let S := {y | cdf (gaussianReal 0 1) y ≤ b}
+  have hside (y) (hy : y ∈ S) :=
+    mem_closure_side_of_cdf_lt hw hf heven hlim (lt_of_le_of_lt hy hb)
+  refine le_trans ?_ (hA.setLIntegral_add_le_liminf_stdGaussian_cthickening_sdiff hw.le
+    hstrip hf (fun y hy ↦ (hside y hy).1) (fun y hy ↦ (hside y hy).2))
+  have : NullSingletonClass (gaussianReal 0 1) := nullSingletonClass_gaussianReal one_ne_zero
+  have hm : gaussianReal 0 1 S = ENNReal.ofReal b :=
+    Measure.cdf_sublevel_measure _ b (hb.trans_le hc)
+  rw [mul_add, ← setIntegral_eq_two_mul_boundaryIntegral hw.le heven, hm]
+  refine ENNReal.ofReal_add_le.trans (add_le_add
+    TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal ?_)
+  rw [two_mul, mul_add, mul_comm b]
+  exact ENNReal.ofReal_add_le.trans_eq (by rw [ENNReal.ofReal_mul (gaussianPDFReal_nonneg ..)])
 
 end TauCeti.Probability.GaussianPlanar

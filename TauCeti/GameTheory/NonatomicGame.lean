@@ -38,6 +38,9 @@ The sums defining total latency and Beckmann's potential use a finite resource t
   that feasible local and global minimizers of Beckmann's potential are equilibria for
   continuous latencies. Under the same continuity assumption, `NonatomicGame.exists_isWardrop`
   gives an equilibrium whenever there is a feasible flow.
+* `NonatomicGame.exists_isFeasible_iff` says when there is a feasible flow: no demand is negative
+  and every commodity with positive demand has a route. By `NonatomicGame.exists_isWardrop_iff`,
+  for continuous latencies this is also exactly when there is an equilibrium.
 * `NonatomicGame.isMinOn_of_isWardrop` and `NonatomicGame.latency_load_eq_of_isWardrop`:
   for nondecreasing latencies, even with jumps, equilibria minimize the potential and
   agree on resource, route and total latencies. Strict increase also gives equal loads.
@@ -111,6 +114,30 @@ theorem IsFeasible.apply_le_demand (hf : G.IsFeasible f) (k : K) (p : P k) :
     f k p ≤ G.demand k := by
   rw [← hf.sum_eq k]
   exact single_le_sum (fun q _ ↦ hf.nonneg k q) (mem_univ p)
+
+variable {G f} in
+/-- In a feasible flow, a commodity sends no flow exactly when it has no demand. -/
+theorem IsFeasible.apply_eq_zero_iff (hf : G.IsFeasible f) {k : K} :
+    f k = 0 ↔ G.demand k = 0 := by
+  rw [← hf.sum_eq k, Fintype.sum_eq_zero_iff_of_nonneg (hf.nonneg k)]
+
+/-- The demands can be met exactly when none of them is negative and every commodity with positive
+demand has a route. -/
+theorem exists_isFeasible_iff :
+    (∃ f, G.IsFeasible f) ↔
+      (∀ k, 0 ≤ G.demand k) ∧ ∀ k, 0 < G.demand k → Nonempty (P k) := by
+  refine ⟨fun ⟨f, hf⟩ ↦ ⟨hf.demand_nonneg, fun k hk ↦ ?_⟩, fun ⟨h0, hne⟩ ↦ ?_⟩
+  · by_contra h
+    rw [not_nonempty_iff] at h
+    exact hk.ne' (hf.apply_eq_zero_iff.1 (Subsingleton.elim _ _))
+  · -- Each commodity splits its demand equally among its routes.
+    refine ⟨fun k _ ↦ G.demand k / Fintype.card (P k),
+      fun k _ ↦ div_nonneg (h0 k) (Nat.cast_nonneg _), fun k ↦ ?_⟩
+    rw [sum_const, card_univ, nsmul_eq_mul]
+    refine mul_div_cancel_of_imp' fun hcard ↦ ?_
+    by_contra hk
+    have := hne k ((h0 k).lt_of_ne' hk)
+    exact Fintype.card_ne_zero (Nat.cast_eq_zero.1 hcard)
 
 /-- The feasible set is compact, including when some demands cannot be met. -/
 theorem isCompact_setOf_isFeasible : IsCompact {f | G.IsFeasible f} := by
@@ -613,6 +640,15 @@ theorem exists_isWardrop
     (H.continuousOn_beckmann fun e _ ↦ (hH e).integrableOn_Icc)
   exact ⟨f, (G.isWardrop_restrict_iff (Subset.refl _)).mp
     (H.isWardrop_of_isMinOn (fun e _ ↦ hH e) hf hmin)⟩
+
+/-- If latencies are continuous between zero and aggregate demand, a Wardrop equilibrium exists
+exactly when no demand is negative and every commodity with positive demand has a route. -/
+theorem exists_isWardrop_iff
+    (hG : ∀ e ∈ G.resources, ContinuousOn (G.latency e) (Set.Icc 0 (∑ k, G.demand k))) :
+    (∃ f, G.IsWardrop f) ↔
+      (∀ k, 0 ≤ G.demand k) ∧ ∀ k, 0 < G.demand k → Nonempty (P k) := by
+  rw [← exists_isFeasible_iff]
+  exact ⟨fun ⟨f, hf⟩ ↦ ⟨f, hf.toIsFeasible⟩, G.exists_isWardrop hG⟩
 
 end NonatomicGame
 

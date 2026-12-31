@@ -22,6 +22,8 @@ at `x`. No metric is involved; the Levi-Civita connection of a constant metric i
 
 * `CovariantDerivative.contMDiffCovariantDerivative_of_eq_fderiv`: the flat connection is of
   class `C^n` for every `n`.
+* `CovariantDerivative.apply_const_eq_zero_of_eq_fderiv`: constant vector fields are parallel for
+  the flat connection.
 -/
 
 public section
@@ -46,6 +48,17 @@ theorem contMDiffCovariantDerivative_of_eq_fderiv
     rw [hcovV]
     simpa only [tangentEndomorphismOfModel_apply] using (tangentEndomorphismOfModel (fderiv 𝕜 V)
       (hV'.fderiv_right le_rfl)).contMDiff.contMDiffOn⟩
+
+/-- **Constant vector fields are parallel** for the flat connection on a normed space. -/
+theorem apply_const_eq_zero_of_eq_fderiv
+    (hcov : ∀ (V : Π x : E, TangentSpace 𝓘(𝕜, E) x) (x : E) (v : TangentSpace 𝓘(𝕜, E) x),
+      DifferentiableAt 𝕜 V x → cov V x v = fderiv 𝕜 V x v) (a : E) :
+    cov (fun _ : E ↦ a) = 0 := by
+  ext x v
+  rw [hcov _ x v (differentiableAt_const a)]
+  -- Every tangent space `TangentSpace 𝓘(𝕜, E) x` is `E` by definition, so the derivative is that of
+  -- the constant function `E → E` with value `a`.
+  exact congrArg (· v) (fderiv_const_apply (𝕜 := 𝕜) (E := E) (x := x) a)
 
 end CovariantDerivative
 
