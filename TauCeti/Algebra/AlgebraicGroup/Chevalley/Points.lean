@@ -69,7 +69,7 @@ rings used here have arbitrary value groups.
   local ring are divisible, as for an algebraically closed field
   (`ChevalleyDatum.elementarySubgroup_eq_top`).
 * `ChevalleyDatum.exists_inv_mul_mem_range_bigCellMul`: over a local ring, the translates of the big
-  cell by representatives of the Weyl group cover the points.
+  cell by representatives of the Weyl group in `D.weylSubgroup A` cover the points.
 * `ChevalleyDatum.exists_mem_borelSubgroup_mul_map_eq`: the Iwasawa decomposition
   `G(L) = B(L) E(A)` for a valuation ring `A` with fraction field `L`.
 
@@ -266,9 +266,9 @@ section LocalRing
 variable (A : Type*) [CommRing A] [IsLocalRing A]
 
 /-- **The Weyl translates of the big cell cover the points over a local ring.** For any choice of
-representatives `n_w` over a local ring `A` of the elements of the Weyl group, every point over `A`
-lies in one of the translates `n_w Ω(A)`. Over a general ring this can fail: a point can lie in
-different translates at different points of the spectrum. -/
+representatives `n_w` of the elements of the Weyl group in the Weyl subgroup `D.weylSubgroup A`,
+every point over the local ring `A` lies in one of the translates `n_w Ω(A)`. Over a general ring
+this can fail: a point can lie in different translates at different points of the spectrum. -/
 theorem exists_inv_mul_mem_range_bigCellMul
     (rep : (t.simplyConnectedRootDatum ht).weylGroup → D.weylSubgroup A)
     (hrep : ∀ w, D.weylSubgroupQuotientMulEquiv A (QuotientGroup.mk (rep w)) = w)

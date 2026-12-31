@@ -20,9 +20,10 @@ Let `G` be the group scheme over `ℤ` of a toral extension `E` of a Chevalley d
 `T`, and let `Ω ⊆ G` be its open cell: the image of the open immersion `U⁻ × T × U → G`
 (`ToralExtension.isOpenImmersion_bigCellι`). For an integral point `n` of `G`, the translate `n Ω`
 is the image of the open immersion of `Ω` followed by left translation by `n`. This file proves that
-the translates `n_w Ω`, for any choice of representatives `n_w` over `ℤ` of the elements of the Weyl
-group, form an open cover of the scheme `G`. Since `Ω` is smooth over `ℤ`, of relative dimension the
-rank of `T` plus the number of roots, so is `G`.
+the translates `n_w Ω` form an open cover of the scheme `G`, for any choice of representatives `n_w`
+of the elements of the Weyl group in the Weyl subgroup `D.weylSubgroup ℤ` of `D`, mapped into `G` by
+`E.pointsInclusion ℤ`. Since `Ω` is smooth over `ℤ`, of relative dimension the rank of `T` plus the
+number of roots, so is `G`.
 
 A morphism `Spec A ⟶ G` over `ℤ` with point `g` factors through `n Ω` exactly when `n⁻¹ g` is a
 product of points of `U⁻`, `T` and `U` over `A`
@@ -33,7 +34,7 @@ give the cover. For the group scheme of `D` itself this is `ChevalleyDatum.bigCe
 ## Main definitions
 
 * `ToralExtension.bigCellOpenCover`: the open cover of the group scheme by the translates of the
-  open cell by representatives of the Weyl group.
+  open cell by representatives of the Weyl group in the Weyl subgroup of `D`.
 
 ## Main results
 
@@ -113,7 +114,8 @@ variable (rep : (t.simplyConnectedRootDatum ht).weylGroup → D.weylSubgroup ℤ
 
 include hrep in
 /-- **A point over a local ring lies in one of the translates `n_w Ω`**, for any choice of
-representatives `n_w` over `ℤ` of the elements of the Weyl group. -/
+representatives of the elements of the Weyl group in `D.weylSubgroup ℤ`, with images `n_w` in the
+integral points of the toral extension. -/
 theorem exists_comp_bigCellι_leftTranslation_eq_of_isLocalRing [IsLocalRing A]
     (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶ E.groupScheme.X) :
     ∃ (w : (t.simplyConnectedRootDatum ht).weylGroup)
@@ -128,8 +130,9 @@ theorem exists_comp_bigCellι_leftTranslation_eq_of_isLocalRing [IsLocalRing A]
   rwa [E.map_pointsInclusion (Int.castRingHom A), ← coe_weylSubgroupMap]
 
 include hrep in
-/-- **The translates `n_w Ω` cover the group scheme**, for any choice of representatives `n_w` over
-`ℤ` of the elements of the Weyl group. -/
+/-- **The translates `n_w Ω` cover the group scheme**, for any choice of representatives of the
+elements of the Weyl group in `D.weylSubgroup ℤ`, with images `n_w` in the integral points of the
+toral extension. -/
 theorem exists_mem_range_bigCellι_leftTranslation (x : E.groupScheme.X.left) :
     ∃ w, x ∈ Set.range
       (E.bigCellι ≫ (leftTranslation (E.integralSection (E.pointsInclusion ℤ (rep w)))).hom.left) :=
@@ -138,7 +141,8 @@ theorem exists_mem_range_bigCellι_leftTranslation (x : E.groupScheme.X.left) :
       (Over.homMk p (specZIsTerminal.hom_ext _ _))) x
 
 /-- **The open cover of the group scheme of a toral extension by the Weyl translates of the open
-cell**, for a choice of representatives over `ℤ` of the elements of the Weyl group. -/
+cell**, for a choice of representatives of the elements of the Weyl group in `D.weylSubgroup ℤ`,
+mapped into the integral points of the toral extension. -/
 abbrev bigCellOpenCover : E.groupScheme.X.left.OpenCover :=
   leftTranslationOpenCover E.bigCellι (fun w => E.integralSection (E.pointsInclusion ℤ (rep w)))
     (E.exists_mem_range_bigCellι_leftTranslation rep hrep)

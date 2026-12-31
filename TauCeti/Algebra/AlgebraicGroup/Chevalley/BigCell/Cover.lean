@@ -25,10 +25,10 @@ Let `G` be the group scheme over `ℤ` of a Chevalley datum `D`, and `Ω ⊆ G` 
 subscheme where the leading weight-block minors are units, onto which multiplication
 `U⁻ × T × U ⟶ Ω` is an isomorphism (`ChevalleyDatum.isIso_specMap_bigCellParametrization`). For an
 integral point `n` of `G`, the translate `n Ω` is the image of the open immersion of `Ω` followed by
-left translation by `n`. This file proves that the translates `n_w Ω`, for any choice of
-representatives `n_w` over `ℤ` of the elements of the Weyl group, form an open cover of the scheme
-`G`. Since `Ω` is smooth over `ℤ` of relative dimension the rank plus the number of roots, so is
-`G`.
+left translation by `n`. This file proves that the translates `n_w Ω` form an open cover of the
+scheme `G`, for any choice of representatives `n_w` of the elements of the Weyl group in the Weyl
+subgroup `D.weylSubgroup ℤ`. Since `Ω` is smooth over `ℤ` of relative dimension the rank plus the
+number of roots, so is `G`.
 
 A morphism `Spec A ⟶ G` over `ℤ` with point `g` factors through `n Ω` exactly when `n⁻¹ g` is a
 product of points of `U⁻`, `T` and `U` over `A`
@@ -40,7 +40,7 @@ translate.
 ## Main definitions
 
 * `ChevalleyDatum.bigCellOpenCover`: the open cover of the group scheme by the translates of the big
-  cell by representatives of the Weyl group.
+  cell by representatives of the Weyl group in `D.weylSubgroup ℤ`.
 
 ## Main results
 
@@ -117,7 +117,7 @@ variable (rep : (t.simplyConnectedRootDatum ht).weylGroup → D.weylSubgroup ℤ
 
 include hrep in
 /-- **A point over a local ring lies in one of the translates `n_w Ω`**, for any choice of
-representatives `n_w` over `ℤ` of the elements of the Weyl group. -/
+representatives `n_w` of the elements of the Weyl group in `D.weylSubgroup ℤ`. -/
 theorem exists_comp_blockBigCellι_leftTranslation_eq_of_isLocalRing [IsLocalRing A]
     (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶ D.groupScheme.X) :
     ∃ (w : (t.simplyConnectedRootDatum ht).weylGroup)
@@ -132,8 +132,8 @@ theorem exists_comp_blockBigCellι_leftTranslation_eq_of_isLocalRing [IsLocalRin
   exact ⟨w, (D.exists_comp_blockBigCellι_leftTranslation_eq_iff _ p).mpr hw⟩
 
 include hrep in
-/-- **The translates `n_w Ω` cover the group scheme**, for any choice of representatives `n_w` over
-`ℤ` of the elements of the Weyl group. -/
+/-- **The translates `n_w Ω` cover the group scheme**, for any choice of representatives `n_w` of
+the elements of the Weyl group in `D.weylSubgroup ℤ`. -/
 theorem exists_mem_range_blockBigCellι_leftTranslation (x : D.groupScheme.X.left) :
     ∃ w, x ∈ Set.range
       (D.blockBigCellι ρ ≫ (leftTranslation (D.integralSection (rep w))).hom.left) :=
@@ -142,7 +142,7 @@ theorem exists_mem_range_blockBigCellι_leftTranslation (x : D.groupScheme.X.lef
       (Over.homMk p (specZIsTerminal.hom_ext _ _))) x
 
 /-- **The open cover of the group scheme by the Weyl translates of the big cell**, for a choice of
-representatives over `ℤ` of the elements of the Weyl group. -/
+representatives of the elements of the Weyl group in `D.weylSubgroup ℤ`. -/
 abbrev bigCellOpenCover : D.groupScheme.X.left.OpenCover :=
   leftTranslationOpenCover (D.blockBigCellι ρ) (fun w => D.integralSection (rep w))
     (D.exists_mem_range_blockBigCellι_leftTranslation rep hrep)
