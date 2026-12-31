@@ -91,8 +91,9 @@ scattered minimally uncountable—or scattered minimally unbounded—sentences
   `TauCeti.IsIsolatingRank.minimallyUnboundedOn_iff`: agreement of minimal uncountability and
   minimal unboundedness on scattered sets, and independence of the isolating rank.
 * `TauCeti.MinimallyUnboundedOn.not_countable_image` and
-  `TauCeti.exists_minimallyUnboundedOn_of_not_countable_inter`: an invariant rank is minimally
-  unbounded only on sets meeting uncountably many isomorphism classes, while some rank is minimally
+  `TauCeti.exists_minimallyUnboundedOn_of_not_countable_inter`: an isomorphism-invariant rank with
+  values below `ω₁` is minimally unbounded only on sets of configurations on `ℕ` meeting
+  uncountably many isomorphism classes, while some rank with values below `ω₁` is minimally
   unbounded on every set meeting an isomorphism class in an uncountable set.
 * `TauCeti.MinimallyUncountableOn.isThinOn` and `TauCeti.MinimallyUncountableOn.bfScattered`:
   minimally uncountable classes are thin, and back-and-forth scattered when Borel.
