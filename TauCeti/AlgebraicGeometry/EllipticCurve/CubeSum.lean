@@ -42,6 +42,12 @@ variable (n : ℤ)
 
 theorem cubeSumModel_def : n.cubeSumModel = shortCurve 0 (-27 * (n : ℚ) ^ 2) := (rfl)
 
+/-- Extending scalars gives the short model with the parameter cast into the new ring. -/
+@[simp] theorem baseChange_cubeSumModel {R : Type*} [CommRing R] [Algebra ℚ R] :
+    n.cubeSumModel.baseChange R = shortCurve 0 (-27 * (n : R) ^ 2) := by
+  rw [Int.cubeSumModel_def, baseChange_shortCurve]
+  simp only [map_zero, map_mul, map_neg, map_ofNat, map_pow, map_intCast]
+
 instance : n.cubeSumModel.IsShortNF := by
   rw [cubeSumModel_def]
   infer_instance
@@ -221,11 +227,6 @@ theorem equation_backward_iff (hn : IsRegular (18 * n)) :
 
 variable [Algebra ℚ R] (m : ℤ)
 
-private theorem baseChange_model :
-    m.cubeSumModel.baseChange R = shortCurve 0 (-27 * (m : R) ^ 2) := by
-  rw [Int.cubeSumModel_def, baseChange_shortCurve]
-  simp only [map_zero, map_mul, map_neg, map_ofNat, map_pow, map_intCast]
-
 private theorem regular_scalar (hm : m ≠ 0) : IsRegular (18 * (m : R)) := by
   have hu : IsUnit (18 * (m : ℚ)) := isUnit_iff_ne_zero.mpr (by simp [hm])
   simpa only [map_mul, map_ofNat, map_intCast] using (hu.map (algebraMap ℚ R)).isRegular
@@ -234,13 +235,13 @@ private theorem regular_scalar (hm : m ≠ 0) : IsRegular (18 * (m : R)) := by
 theorem equation_baseChange_forward_iff (hm : m ≠ 0) :
     (m.cubeSumModel.baseChange R).toProjective.Equation (forward (m : R) P) ↔
       P 0 ^ 3 + P 1 ^ 3 = 2 * (m : R) * P 2 ^ 3 := by
-  rw [baseChange_model, equation_forward_iff _ _ (regular_scalar m hm)]
+  rw [Int.baseChange_cubeSumModel, equation_forward_iff _ _ (regular_scalar m hm)]
 
 /-- The reverse comparison after extension of scalars from the rational model. -/
 theorem equation_baseChange_backward_iff (hm : m ≠ 0) :
     (backward (m : R) P 0) ^ 3 + (backward (m : R) P 1) ^ 3 =
       2 * (m : R) * (backward (m : R) P 2) ^ 3 ↔
       (m.cubeSumModel.baseChange R).toProjective.Equation P := by
-  rw [baseChange_model, equation_backward_iff _ _ (regular_scalar m hm)]
+  rw [Int.baseChange_cubeSumModel, equation_backward_iff _ _ (regular_scalar m hm)]
 
 end TauCeti.CubeSum
