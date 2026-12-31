@@ -24,10 +24,12 @@ extend maps over the base in relative compactification.
   `CategoryTheory.Over.relativeUnit_app_left_snd` give its projections.
   `CategoryTheory.Over.isIso_relativeUnit_app_iff` characterizes
   its invertible components by cartesian naturality squares.
-* For `η : 𝟭 C ⟶ L`, suppose `L` preserves the pullback for `X`, inverts the unit at
-  `X.left` and sends the unit at `Y` to a monomorphism. Then
+* For `η : 𝟭 C ⟶ L`, suppose `L` preserves the pullback for `X` and sends the units at
+  `X.left` and `Y` to a strong epimorphism and a monomorphism, respectively. Then
   `CategoryTheory.Over.isLocal_relativeUnit_app_of_preservesLimit` gives unique extension
-  into objects with invertible relative unit. If also `L η = η L` at `X.left`,
+  into objects with invertible relative unit.
+* If `L` preserves the pullback for `X`, inverts the unit at `X.left`, sends the unit at
+  `Y` to a monomorphism and satisfies `L η = η L` at `X.left`,
   `CategoryTheory.Over.isIso_relativeUnit_app_obj_of_preservesLimit` gives invertibility
   at the image of `X`.
 * With just preservation of the pullback and `L η = η L` at `X.left`,
@@ -98,12 +100,13 @@ end
 variable {C : Type*} [Category* C] {L : C ⥤ C} {Y : C}
   (η : 𝟭 C ⟶ L) [HasPullbacksAlong (η.app Y)]
 variable (X : Over Y) [PreservesLimit (cospan (L.map X.hom) (η.app Y)) L]
-  [IsIso (L.map (η.app X.left))] [Mono (L.map (η.app Y))]
 
-/-- If `L` preserves the pullback for `X`, inverts the unit at `X.left` and sends the unit
-at `Y` to a monomorphism, maps from `X` to an object with invertible relative unit extend
-uniquely along the relative unit at `X`. -/
-theorem isLocal_relativeUnit_app_of_preservesLimit :
+/-- Suppose pullbacks along `η.app Y` exist and `L` preserves the pullback for `X`.
+If `L` sends the units at `X.left` and `Y` to a strong epimorphism and a monomorphism,
+respectively, maps from `X` to an object with invertible relative unit extend uniquely
+along the relative unit at `X`. -/
+theorem isLocal_relativeUnit_app_of_preservesLimit
+    [StrongEpi (L.map (η.app X.left))] [Mono (L.map (η.app Y))] :
     ObjectProperty.isLocal (fun Z : Over Y => IsIso ((relativeUnit η).app Z))
       ((relativeUnit η).app X) := by
   let P : Over Y := (post (X := Y) L ⋙ pullback (η.app Y)).obj X
@@ -122,13 +125,13 @@ theorem isLocal_relativeUnit_app_of_preservesLimit :
 If `L` inverts the unit at `X.left`, sends the unit at `Y` to a monomorphism and satisfies
 `L η = η L` at `X.left`, the relative unit at the image is invertible. -/
 theorem isIso_relativeUnit_app_obj_of_preservesLimit
+    [IsIso (L.map (η.app X.left))] [Mono (L.map (η.app Y))]
     (he : L.map (η.app X.left) = η.app (L.obj X.left)) :
     IsIso ((relativeUnit (Y := Y) η).app ((post (X := Y) L ⋙ pullback (η.app Y)).obj X)) := by
   apply (isIso_relativeUnit_app_iff (Y := Y) η _).mpr
   exact isPullback_unit_of_preservesLimit (Y := Y) η
     (IsPullback.of_hasPullback (L.map X.hom) (η.app Y)) he
 
-omit [IsIso (L.map (η.app X.left))] [Mono (L.map (η.app Y))] in
 /-- If `L` preserves the pullback for `X` and satisfies `L η = η L` at `X.left`, applying
 the relative construction to the unit at `X` gives the unit at its image. -/
 theorem map_relativeUnit_app_of_preservesLimit

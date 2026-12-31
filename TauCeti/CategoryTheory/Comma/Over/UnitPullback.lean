@@ -21,7 +21,8 @@ back to `Y` gives a relative version of the unit for each `X ⟶ Y`.
 * `CategoryTheory.Over.isIso_map_lift_of_preservesLimit` shows that `L` inverts the
   relative unit when it preserves this pullback, inverts the unit at `X` and sends
   the unit at `Y` to a monomorphism.
-* Under the same assumptions, `CategoryTheory.Over.isLocal_homMk_of_preservesLimit`
+* When `L` preserves this pullback and sends the units at `X` and `Y` to a strong epimorphism
+  and a monomorphism, respectively, `CategoryTheory.Over.isLocal_homMk_of_preservesLimit`
   gives unique extension along the relative unit into objects with cartesian unit square.
 * When `L` preserves this pullback, `L η` is invertible at `X` and mono at `Y`, and
   `L η = η L` at `X`, `CategoryTheory.Over.isPullback_unit_of_preservesLimit` shows
@@ -45,10 +46,13 @@ open Limits
 
 variable {C : Type*} [Category* C] {L : C ⥤ C} {Y : C} {X P Z : Over Y}
 
-/-- If `L` inverts the underlying map of `j` over `Y` and the naturality square of
-`η : 𝟭 C ⟶ L` at the projection of `Z` is cartesian, maps to `Z` extend uniquely along `j`. -/
-theorem bijective_precomp_of_isPullback (j : X ⟶ P) (η : 𝟭 C ⟶ L)
-    [IsIso (L.map j.left)] (hZ : IsPullback (η.app Z.left) Z.hom (L.map Z.hom) (η.app Y)) :
+/-- Suppose `L.map j.left` is epi and the unit at `X` factors through `j.left` via a map
+`a` over the unit at `Y`. If the unit square at `Z` is cartesian, maps to `Z` extend
+uniquely along `j`. -/
+private theorem bijective_precomp_of_epi_of_isPullback (j : X ⟶ P) (η : 𝟭 C ⟶ L)
+    [Epi (L.map j.left)] (a : P.left ⟶ L.obj X.left) (hj : j.left ≫ a = η.app X.left)
+    (ha : a ≫ L.map X.hom = P.hom ≫ η.app Y)
+    (hZ : IsPullback (η.app Z.left) Z.hom (L.map Z.hom) (η.app Y)) :
     Function.Bijective (fun k : P ⟶ Z => j ≫ k) := by
   have extZ {T : Over Y} {k l : T ⟶ Z}
       (e : k.left ≫ η.app Z.left = l.left ≫ η.app Z.left) : k = l :=
@@ -62,51 +66,79 @@ theorem bijective_precomp_of_isPullback (j : X ⟶ P) (η : 𝟭 C ⟶ L)
     exact (η.naturality k.left).trans ((congrArg (η.app P.left ≫ ·) eq).trans
       (η.naturality l.left).symm)
   · intro h
-    have fac : inv (L.map j.left) ≫ L.map h.left ≫ L.map Z.hom = L.map P.hom := by
-      rw [← L.map_comp, w, ← w j, L.map_comp, IsIso.inv_hom_id_assoc]
-    have comm : (η.app P.left ≫ inv (L.map j.left) ≫ L.map h.left) ≫ L.map Z.hom =
-        P.hom ≫ η.app Y := by
-      rw [Category.assoc, Category.assoc, fac]
-      exact (η.naturality P.hom).symm
+    have comm : (a ≫ L.map h.left) ≫ L.map Z.hom = P.hom ≫ η.app Y := by
+      rw [Category.assoc, ← L.map_comp, w, ha]
     refine ⟨homMk (hZ.lift _ _ comm) (hZ.lift_snd ..), ?_⟩
     apply extZ
     simp only [comp_left, homMk_left, Category.assoc, IsPullback.lift_fst]
-    have hj : j.left ≫ η.app P.left = η.app X.left ≫ L.map j.left := η.naturality j.left
-    rw [reassoc_of% hj, IsIso.hom_inv_id_assoc]
+    rw [reassoc_of% hj]
     exact (η.naturality h.left).symm
+
+/-- If `L` inverts the underlying map of `j` over `Y` and the naturality square of
+`η : 𝟭 C ⟶ L` at the projection of `Z` is cartesian, maps to `Z` extend uniquely along `j`. -/
+theorem bijective_precomp_of_isPullback (j : X ⟶ P) (η : 𝟭 C ⟶ L)
+    [IsIso (L.map j.left)] (hZ : IsPullback (η.app Z.left) Z.hom (L.map Z.hom) (η.app Y)) :
+    Function.Bijective (fun k : P ⟶ Z => j ≫ k) := by
+  refine bijective_precomp_of_epi_of_isPullback j η (η.app P.left ≫ inv (L.map j.left))
+    ?_ ?_ hZ
+  · have hj : j.left ≫ η.app P.left = η.app X.left ≫ L.map j.left := η.naturality j.left
+    rw [← Category.assoc, hj, Category.assoc, IsIso.hom_inv_id, Category.comp_id]
+  · have fac : inv (L.map j.left) ≫ L.map X.hom = L.map P.hom := by
+      rw [← w j, L.map_comp, IsIso.inv_hom_id_assoc]
+    rw [Category.assoc, fac]
+    exact (η.naturality P.hom).symm
 
 variable (η : 𝟭 C ⟶ L) {a : P.left ⟶ L.obj X.left}
   (h : IsPullback a P.hom (L.map X.hom) (η.app Y))
   [PreservesLimit (cospan (L.map X.hom) (η.app Y)) L]
-  [IsIso (L.map (η.app X.left))] [Mono (L.map (η.app Y))]
+
+include h in
+/-- Suppose `L` preserves `h`, sends the unit at `Y` to a monomorphism and sends the unit
+at `X` to a strong epimorphism. If the latter factors through `L.map a` via `L.map j`,
+then `L.map a` is invertible. -/
+private theorem isIso_map_fst_of_strongEpi
+    [StrongEpi (L.map (η.app X.left))] [Mono (L.map (η.app Y))]
+    {j : X.left ⟶ P.left} (hj : L.map j ≫ L.map a = L.map (η.app X.left)) :
+    IsIso (L.map a) := by
+  have hm : Mono (L.map a) := (L.map_isPullback h).mono_fst_of_mono
+  have hs : StrongEpi (L.map j ≫ L.map a) := by
+    rw [hj]
+    infer_instance
+  have ha : StrongEpi (L.map a) := strongEpi_of_strongEpi (L.map j) (L.map a)
+  exact isIso_of_mono_of_strongEpi _
 
 /-- If `L` preserves the pullback `h`, inverts the unit at `X` and sends the unit at `Y`
 to a monomorphism, it inverts the induced map from `X` to the pullback. -/
-theorem isIso_map_lift_of_preservesLimit :
+theorem isIso_map_lift_of_preservesLimit
+    [IsIso (L.map (η.app X.left))] [Mono (L.map (η.app Y))] :
     IsIso (L.map (h.lift _ _ (η.naturality X.hom).symm)) := by
   let j := h.lift _ _ (η.naturality X.hom).symm
   have hj : L.map j ≫ L.map a = L.map (η.app X.left) := by
     rw [← L.map_comp, h.lift_fst]
-  have hm : Mono (L.map a) := (L.map_isPullback h).mono_fst_of_mono
-  have hs : IsSplitEpi (L.map a) :=
-    IsSplitEpi.mk' ⟨inv (L.map (η.app X.left)) ≫ L.map j, by
-      rw [Category.assoc, hj, IsIso.inv_hom_id]⟩
-  have ha : IsIso (L.map a) := isIso_of_mono_of_isSplitEpi _
+  have ha : IsIso (L.map a) := isIso_map_fst_of_strongEpi η h hj
   exact IsIso.of_isIso_fac_right hj
 
-/-- If `L` preserves the pullback `h`, inverts the unit at `X` and sends the unit at `Y`
-to a monomorphism, the relative unit is local for the property of having cartesian unit square. -/
-theorem isLocal_homMk_of_preservesLimit :
+/-- If `L` preserves the pullback `h` and sends the units at `X` and `Y` to a strong epimorphism
+and a monomorphism, respectively, the relative unit is local for the property of having
+cartesian unit square. -/
+theorem isLocal_homMk_of_preservesLimit
+    [StrongEpi (L.map (η.app X.left))] [Mono (L.map (η.app Y))] :
     ObjectProperty.isLocal
       (fun Z : Over Y => IsPullback (η.app Z.left) Z.hom (L.map Z.hom) (η.app Y))
       (homMk (U := X) (V := P) (h.lift _ _ (η.naturality X.hom).symm) (h.lift_snd ..)) := by
   intro Z hZ
   let j : X ⟶ P := homMk (h.lift _ _ (η.naturality X.hom).symm) (h.lift_snd ..)
-  have hi : IsIso (L.map j.left) := by
-    simpa only [j, homMk_left] using isIso_map_lift_of_preservesLimit η h
-  exact bijective_precomp_of_isPullback j η hZ
+  have hj : j.left ≫ a = η.app X.left := by
+    simp only [j, homMk_left, IsPullback.lift_fst]
+  have e : L.map j.left ≫ L.map a = L.map (η.app X.left) := by
+    rw [← L.map_comp, hj]
+  have ha : IsIso (L.map a) := isIso_map_fst_of_strongEpi η h e
+  have he : Epi (L.map j.left) := by
+    apply (epi_comp_iff_of_isIso _ (L.map a)).mp
+    rw [e]
+    infer_instance
+  exact bijective_precomp_of_epi_of_isPullback j η a hj h.w hZ
 
-omit [IsIso (L.map (η.app X.left))] [Mono (L.map (η.app Y))] in
 include h in
 /-- If `L` preserves the pullback `h` and `L η = η L` at `X`, the first projection
 followed by the image of a lift of the unit at `X` over `Y` is the unit at the pullback. -/
@@ -125,6 +157,7 @@ include h in
 to a monomorphism and satisfies `L η = η L` at `X`, the unit square at the projection
 of `P` is cartesian. -/
 theorem isPullback_unit_of_preservesLimit
+    [IsIso (L.map (η.app X.left))] [Mono (L.map (η.app Y))]
     (he : L.map (η.app X.left) = η.app (L.obj X.left)) :
     IsPullback (η.app P.left) P.hom (L.map P.hom) (η.app Y) := by
   let j := h.lift _ _ (η.naturality X.hom).symm
