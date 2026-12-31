@@ -22,9 +22,9 @@ second factor.
 
 ## Main results
 
-* `TauCeti.ExteriorAlgebra.involute_lTensor_ι_lTensor`: the grade involution is `-1` on forms of
-  degree one, and `TauCeti.ExteriorAlgebra.involute_lTensor_of_mem_range`: it is `(-1) ^ n` on
-  forms of degree `n`.
+* `TauCeti.ExteriorAlgebra.involute_lTensor_of_mem_range`: the grade involution is `(-1) ^ n` on
+  forms of degree `n`, and `TauCeti.ExteriorAlgebra.involute_lTensor_ι_lTensor`: it is `-1` on
+  forms of degree one.
 * `TauCeti.ExteriorAlgebra.lTensor_ι_injective`: the inclusion of the forms of degree one is
   injective.
 * `TauCeti.ExteriorAlgebra.extendMulRight_mem_range`: the wedge product of a `Hom(N, P)`-valued form
@@ -59,17 +59,7 @@ end TensorProduct
 
 namespace TauCeti.ExteriorAlgebra
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-
-/-- The grade involution is `-1` on `N`-valued forms of degree one. -/
-theorem involute_lTensor_ι_lTensor {N : Type*} [AddCommGroup N] [Module R N] (z : N ⊗[R] M) :
-    (involute (Q := (0 : QuadraticForm R M))).toLinearMap.lTensor N
-        ((ExteriorAlgebra.ι R).lTensor N z) = -(ExteriorAlgebra.ι R).lTensor N z := by
-  induction z using TensorProduct.inductionOn with
-  | tmul n m => simp [tmul_neg]
-  | add y z hy hz => simp only [map_add, hy, hz, neg_add]
-
-variable {N : Type*} [AddCommMonoid N] [Module R N]
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommMonoid N] [Module R N]
 
 /-- The grade involution is `(-1) ^ n` on `N`-valued forms of degree `n`. -/
 theorem involute_lTensor_of_mem_range {n : ℕ} {x : N ⊗[R] ExteriorAlgebra R M}
@@ -79,6 +69,12 @@ theorem involute_lTensor_of_mem_range {n : ℕ} {x : N ⊗[R] ExteriorAlgebra R 
   induction z using TensorProduct.inductionOn with
   | tmul m ξ => simp [involute_of_mem_exteriorPower ξ.property]
   | add z z' hz hz' => simp only [map_add, smul_add, hz, hz']
+
+/-- The grade involution is `-1` on `N`-valued forms of degree one. -/
+theorem involute_lTensor_ι_lTensor {N : Type*} [AddCommGroup N] [Module R N] (z : N ⊗[R] M) :
+    (involute (Q := (0 : QuadraticForm R M))).toLinearMap.lTensor N
+        ((ExteriorAlgebra.ι R).lTensor N z) = -(ExteriorAlgebra.ι R).lTensor N z := by
+  simpa using involute_lTensor_of_mem_range (lTensor_ι_mem_range z)
 
 /-- The inclusion of the `N`-valued forms of degree one is injective. -/
 theorem lTensor_ι_injective :

@@ -260,7 +260,8 @@ theorem extDeriv_involute (c : ModuleConnection d M) (hD : d.IsExtDeriv D)
       simpa using ExteriorAlgebra.map_involute_of_map_mem_exteriorPower D 1
         hD.map_mem_exteriorPower ξ
     -- The grade involution is multiplicative and is `-1` on the one-form `∇m`.
-    have hm := AlgHom.lTensor_extendMulRight (involute (Q := (0 : QuadraticForm A Ω)))
+    have hm := LinearMap.lTensor_extendMulRight
+      (involute (Q := (0 : QuadraticForm A Ω))).toLinearMap (by simp)
       ((ExteriorAlgebra.ι A).lTensor M) (c m ⊗ₜ ξ)
     simp only [LinearMap.extendMulRight_tmul, LinearMap.comp_apply, LinearMap.lTensor_tmul,
       ExteriorAlgebra.involute_lTensor_ι_lTensor, map_neg, AlgHom.toLinearMap_apply] at hm

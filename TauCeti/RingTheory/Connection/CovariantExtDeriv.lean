@@ -162,7 +162,8 @@ theorem homExtDeriv_involute (c : ModuleConnection d M) (c' : ModuleConnection d
         c.homExtDeriv c' hD φ) := by
   ext m
   simp only [homExtDeriv_apply, LinearMap.comp_apply, LinearMap.neg_apply, extDeriv_involute,
-    map_sub, AlgHom.lTensor_extendMulRight,
+    map_sub, LinearMap.lTensor_extendMulRight
+      (involute (Q := (0 : QuadraticForm A Ω))).toLinearMap (by simp),
     ExteriorAlgebra.involute_lTensor_of_mem_range (lTensor_ι_mem_range (c m)), pow_one, map_smul,
     neg_smul, one_smul]
   abel
@@ -181,7 +182,7 @@ theorem homExtDeriv_extendMulRight_comp (c : ModuleConnection d M) (c' : ModuleC
       extendMulRight ψ ∘ₗ φ =
         extendMulRight ((involute (Q := (0 : QuadraticForm A Ω))).toLinearMap.lTensor P ∘ₗ ψ) ∘ₗ
           (involute (Q := (0 : QuadraticForm A Ω))).toLinearMap.lTensor N ∘ₗ φ :=
-    LinearMap.ext fun m ↦ AlgHom.lTensor_extendMulRight _ ψ (φ m)
+    LinearMap.ext fun m ↦ LinearMap.lTensor_extendMulRight _ (by simp) ψ (φ m)
   ext m
   simp only [homExtDeriv_apply, h, LinearMap.extendMulRight_extendMulRight_comp,
     LinearMap.comp_apply, extDeriv_extendMulRight c' c'', LinearMap.add_apply, map_sub]
