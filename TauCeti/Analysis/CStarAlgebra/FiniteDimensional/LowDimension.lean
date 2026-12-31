@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.FiniteDimensional.Classification
 import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.Algebra.Star.Pi
 import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Pi
 
