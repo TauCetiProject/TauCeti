@@ -79,6 +79,10 @@ series of a profinite group.
 * `Subgroup.instIsClosedTopologicalClosure`: the topological closure of a subgroup is closed.
 * `Subgroup.isClosed_center`: the center of a Hausdorff group with separately continuous
   multiplication is closed.
+* `Continuous.isClosed_mul_subgroup_of_isCompact` and its additive form
+  `Continuous.isClosed_add_addSubgroup_of_isCompact` show that the union of the cosets
+  that meet a compact set is closed if the cosets are the fibers of a continuous map
+  to a Hausdorff space.
 * `Subgroup.isClosed_subgroupOf`: a closed subgroup read inside another subgroup is closed there.
 * `Subgroup.locallyCompactSpace_subgroupOf`: a locally compact subgroup read inside a larger
   subgroup is locally compact.
@@ -173,6 +177,24 @@ series of a profinite group.
 -/
 
 public section
+
+open Set in
+open scoped Pointwise in
+/-- If the fibers of a continuous map to a Hausdorff space are the left cosets of `U`,
+then the union of the cosets that meet a compact set `W` is closed. -/
+@[to_additive /-- If the fibers of a continuous map to a Hausdorff space are the left cosets
+of an additive subgroup `U`, then the union of the cosets that meet a compact set `W`
+is closed. -/]
+theorem Continuous.isClosed_mul_subgroup_of_isCompact {G Y : Type*} [Group G]
+    [TopologicalSpace G] [TopologicalSpace Y] [T2Space Y] {U : Subgroup G} {W : Set G}
+    {q : G → Y} (hq : Continuous q) (hsep : ∀ x y : G, q x = q y ↔ x⁻¹ * y ∈ U)
+    (hw : IsCompact W) : IsClosed (W * (U : Set G)) := by
+  have heq : W * (U : Set G) = q ⁻¹' (q '' W) := by
+    rw [← QuotientGroup.preimage_image_mk_eq_mul]
+    ext x
+    simp only [mem_preimage, mem_image, hsep, QuotientGroup.eq]
+  rw [heq]
+  exact (hw.image hq).isClosed.preimage hq
 
 open Set in
 /-- The orbit under the closure of a subgroup lies in the closure of the orbit. -/
