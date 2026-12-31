@@ -178,8 +178,9 @@ theorem correspondence_symm_top {α : Type*} (r : Setoid α) :
   Subtype.ext <| ext fun x y => by
     simp
 
-/-- The equivalence relations `y` that meet the relation with the two classes `{b}ᶜ` and `{b}`
-in `⊥` are `⊥` and the relations whose only nontrivial class is `{b, c}` for some `c ≠ b`. -/
+/-- The equivalence relations `y` that meet `ker (· = b)`, the relation whose classes are `{b}` and,
+if nonempty, `{b}ᶜ`, in `⊥` are `⊥` and the relations whose only nontrivial class is `{b, c}` for
+some `c ≠ b`. -/
 theorem inf_ker_eq_bot_iff {α : Type*} [DecidableEq α] (b : α) (y : Setoid α) :
     y ⊓ ker (· = b) = ⊥ ↔ y = ⊥ ∨ ∃ c ≠ b, y = ker fun x => if x = b then c else x := by
   have hiff : y ⊓ ker (· = b) = ⊥ ↔ ∀ x z, y x z → (x = b ↔ z = b) → x = z := by
