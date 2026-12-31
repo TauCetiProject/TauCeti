@@ -8,9 +8,9 @@ module
 public import TauCeti.RingTheory.AdicCompletion.Finite
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import Mathlib.RingTheory.Regular.RegularSequence
-import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Extended
 import TauCeti.RingTheory.Regular.Pair
+import TauCeti.RingTheory.AdicCompletion.Algebra
 
 /-!
 # Adic completion and quotients
