@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.AddCircle
+public import TauCeti.Geometry.Manifold.Sheaf.Smooth.Constant.Basic
 public import TauCeti.Geometry.Manifold.Sheaf.Smooth.Exponential
 public import TauCeti.Topology.Sheaves.LocallyConstant.ConstantSheaf
 
@@ -27,7 +27,8 @@ maps, in every degree `n`
 `δ_sm ∘ Hⁿ(j) = δ_const : Hⁿ(M; ℝ/pℤ) → Hⁿ⁺¹(M; ℤ_M)`
 
 (`TauCeti.smoothSheafAddCommGroup.δ_exponentialShortComplex_map_ofConstantSheaf`), where `j` is
-the inclusion of the constant sheaf `ℝ/pℤ` into the smooth functions and `δ_sm` is the smooth
+the inclusion of the constant sheaf `ℝ/pℤ` into the smooth functions
+(`TauCeti.smoothSheafAddCommGroup.ofConstantSheaf`) and `δ_sm` is the smooth
 exponential connecting map. The map `Hⁿ(j)` is not an isomorphism in general: on the sphere `S²`,
 `H¹(S²; ℝ/ℤ) = 0` while `H¹(S²; C^∞(-, ℝ/ℤ)) ≅ H²(S²; ℤ) = ℤ`.
 
@@ -43,15 +44,11 @@ classes of `H¹(M; ℝ/ℤ)` are those of flat circle bundles, and the classes o
 
 ## Main definitions
 
-* `TauCeti.smoothSheafAddCommGroup.ofConstantSheaf`: the inclusion of the constant sheaf with
-  value an abelian Lie group `A` into the sheaf of smooth `A`-valued functions.
 * `TauCeti.smoothSheafAddCommGroup.constantAddCircleToExponential`: the morphism from the constant
   exponential sequence to the smooth one.
 
 ## Main results
 
-* `TauCeti.smoothSheafAddCommGroup.constantSheaf_map_comp_ofConstantSheaf`: the inclusion is
-  natural in the coefficient group.
 * `TauCeti.smoothSheafAddCommGroup.δ_exponentialShortComplex_map_ofConstantSheaf`:
   `δ_sm ∘ Hⁿ(j) = δ_const`.
 * `TauCeti.smoothSheafAddCommGroup.map_ofConstantSheaf_eq_exponentialδAddEquiv_symm`,
@@ -72,83 +69,6 @@ open CategoryTheory Limits Opposite TopologicalSpace
 open scoped ContDiff Manifold
 
 namespace TauCeti.smoothSheafAddCommGroup
-
-section OfConstantSheaf
-
-variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*}
-  [TopologicalSpace HM] (IM : ModelWithCorners ℝ EM HM) {E : Type*} [NormedAddCommGroup E]
-  [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
-  (M : Type) [TopologicalSpace M] [ChartedSpace HM M]
-  (A : Type) [AddCommGroup A] [TopologicalSpace A] [ChartedSpace H A] [LieAddGroup I ∞ A]
-
-/-- The map from the constant presheaf with value `A` to the sheaf of smooth `A`-valued functions
-on `M`, sending `a` to the constant function `a` on every open set. -/
-def constToSmooth :
-    (Functor.const (Opens (TopCat.of M))ᵒᵖ).obj (AddCommGrpCat.of A) ⟶
-      (smoothSheafAddCommGroup IM I M A).obj where
-  app U := AddCommGrpCat.ofHom
-    { toFun a := ContMDiffMap.const a
-      map_zero' := rfl
-      map_add' _ _ := rfl }
-  naturality _ _ _ := by
-    ext
-    rfl
-
-variable {IM I M A} in
-/-- The component of `constToSmooth` over `U` sends `a` to the constant function `a` on `U`. -/
-@[simp]
-theorem constToSmooth_app_apply (U : (Opens (TopCat.of M))ᵒᵖ) (a : A) (x : U.unop) :
-    @DFunLike.coe (no_index C^∞⟮IM, U.unop; I, A⟯) (no_index ↥U.unop) (fun _ ↦ A) _
-        (no_index ((constToSmooth IM I M A).app U a)) x = a :=
-  (rfl)
-
-/-- The inclusion of the constant sheaf with value `A` into the sheaf of smooth `A`-valued
-functions on `M`: the morphism from the sheafification of the constant presheaf induced by
-`constToSmooth`, so that it sends the class of `a : A` to the constant function `a`
-(`TauCeti.smoothSheafAddCommGroup.toSheafify_comp_ofConstantSheaf_hom`). -/
-def ofConstantSheaf :
-    (constantSheaf (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{0}).obj
-        (AddCommGrpCat.of A) ⟶ smoothSheafAddCommGroup IM I M A :=
-  ⟨sheafifyLift _ (constToSmooth IM I M A) (smoothSheafAddCommGroup IM I M A).property⟩
-
-/-- The inclusion of the constant sheaf sends the class of `a` to the constant function `a`. -/
-@[reassoc (attr := simp)]
-theorem toSheafify_comp_ofConstantSheaf_hom :
-    toSheafify (Opens.grothendieckTopology (TopCat.of M))
-        ((Functor.const _).obj (AddCommGrpCat.of A)) ≫ (ofConstantSheaf IM I M A).hom =
-      constToSmooth IM I M A :=
-  toSheafify_sheafifyLift _ _ _
-
-/-- On global sections, the inclusion of the constant sheaf sends the image of `a` under the unit
-of the constant sheaf adjunction to the constant function `a` on `M`. -/
-theorem ofConstantSheaf_hom_app_constantSheafAdj_unit_app (a : A) :
-    (ofConstantSheaf IM I M A).hom.app (op ⊤)
-        ((constantSheafAdj (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{0}
-          isTerminalTop).unit.app (AddCommGrpCat.of A) a) =
-      (ContMDiffMap.const a : C^∞⟮IM, (⊤ : Opens (TopCat.of M)); I, A⟯) := by
-  rw [constantSheafAdj_unit_app, ← ConcreteCategory.comp_apply, ← NatTrans.comp_app,
-    toSheafify_comp_ofConstantSheaf_hom]
-  exact ContMDiffMap.ext fun x ↦ constToSmooth_app_apply _ a x
-
-variable {A} {A' : Type} [AddCommGroup A'] [TopologicalSpace A'] {H' : Type*}
-  [TopologicalSpace H'] (I' : ModelWithCorners ℝ E H') [ChartedSpace H' A'] [LieAddGroup I' ∞ A']
-
-/-- The inclusion of constant sheaves into smooth function sheaves is natural in the coefficient
-group: for a smooth additive map `φ : A →+ A'`, applying `φ` to constants and then including
-agrees with including and then composing with `φ`. -/
-theorem constantSheaf_map_comp_ofConstantSheaf (φ : A →+ A') (hφ : ContMDiff I I' ∞ φ) :
-    (constantSheaf (Opens.grothendieckTopology (TopCat.of M)) AddCommGrpCat.{0}).map
-        (AddCommGrpCat.ofHom φ) ≫ ofConstantSheaf IM I' M A' =
-      ofConstantSheaf IM I M A ≫ smoothSheafAddCommGroup.compLeft IM I I' M A A' φ hφ := by
-  refine constantSheaf_hom_ext _ ?_
-  rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-    toSheafify_comp_constantSheaf_map_hom_assoc, toSheafify_comp_ofConstantSheaf_hom,
-    toSheafify_comp_ofConstantSheaf_hom_assoc]
-  -- Both sides send `a` to the constant function `φ a`.
-  ext
-  rfl
-
-end OfConstantSheaf
 
 section Exponential
 

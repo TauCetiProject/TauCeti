@@ -44,7 +44,7 @@ theorem _root_.CategoryTheory.ShortComplex.exact_of_isBasis_sectionsFunctor
     (hB : TopologicalSpace.Opens.IsBasis B)
     (h : ∀ U ∈ B, (S.map (Scheme.Modules.sectionsFunctor U)).Exact) : S.Exact := by
   refine (toSheaf X).reflects_exact_of_faithful _
-    (TopCat.Sheaf.exact_of_isBasis hB ?_)
+    (TopCat.Sheaf.exact_of_isBasis.{u, u} hB ?_)
   intro U hU
   exact (ShortComplex.moduleCat_exact_iff _).1 (h U hU)
 
