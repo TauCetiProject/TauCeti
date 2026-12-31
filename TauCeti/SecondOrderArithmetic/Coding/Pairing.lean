@@ -30,11 +30,11 @@ the possible coordinates of a bounded pair code are bounded (`Σ⁰₀`) operati
 
 ## Main results
 
-* `TauCeti.SecondOrderArithmetic.L2.left_le_pair`, `L2.right_le_pair`, and
-  `L2.lt_add_one_of_eq_pair_pair`: `i ≤ (i, j)`, `j ≤ (i, j)`, and every coordinate of a nested
-  pair `c = (k, (m, n))` lies strictly below `c + 1`.
-* `TauCeti.SecondOrderArithmetic.L2.pair_lt_pair_of_add_lt_add`:
-  `i + j < i' + j' → (i, j) < (i', j')`.
+* `TauCeti.SecondOrderArithmetic.L2.left_le_pair`, `L2.right_le_pair`, `L2.lt_of_pair_pair_lt`,
+  and `L2.lt_add_one_of_eq_pair_pair`: `i ≤ (i, j)`, `j ≤ (i, j)`, and bounds on the coordinates
+  of a nested pair `(k, (m, n))`.
+* `TauCeti.SecondOrderArithmetic.L2.pair_lt_pair_of_add_lt_add` and `L2.pair_lt_pair_of_lt`:
+  `i + j < i' + j' → (i, j) < (i', j')`, and in particular `i < i' → j < j' → (i, j) < (i', j')`.
 * `TauCeti.SecondOrderArithmetic.L2.pair_inj`: `(i, j) = (i', j') ↔ i = i' ∧ j = j'`.
 * `TauCeti.SecondOrderArithmetic.L2.exPairFormula`: bounded existential decoding of a pair
   code `t = (a, b)`, preserving `Σ⁰₀` (`L2.isSigma00_exPairFormula_iff`).
@@ -44,6 +44,8 @@ the possible coordinates of a bounded pair code are bounded (`Σ⁰₀`) operati
   `Σ⁰₀` induction, and `Σ⁰₀` comprehension.
 * `TauCeti.SecondOrderArithmetic.L2.exists_pairSet_of_isSigma00`: bounded comprehension of
   pair codes satisfying a bounded formula with number and set parameters, including the code.
+* `TauCeti.SecondOrderArithmetic.L2.exists_apply_pair`: every binary function factors through
+  `L2.pair`.
 
 ## References
 
@@ -141,15 +143,19 @@ theorem right_le_pair (i j : N) : le j (pair i j) := by
   · exact le_trans hB hI (le_add_left hB hI i j)
       (le_trans hB hI (le_mul_of_ne_zero_right hB hI h) (le_add_right hB hI _ i))
 
+/-- Every coordinate of a nested pair `(k, (m, n))` bounded by `c` is strictly below `c`. -/
+theorem lt_of_pair_pair_lt {c k m n : N} (h : lt (pair k (pair m n)) c) :
+    lt k c ∧ lt m c ∧ lt n c :=
+  ⟨lt_of_le_of_lt hB hI (left_le_pair hB hI k (pair m n)) h,
+    lt_of_le_of_lt hB hI
+      (le_trans hB hI (left_le_pair hB hI m n) (right_le_pair hB hI k (pair m n))) h,
+    lt_of_le_of_lt hB hI
+      (le_trans hB hI (right_le_pair hB hI m n) (right_le_pair hB hI k (pair m n))) h⟩
+
 /-- Every coordinate of a nested pair code `c = (k, (m, n))` is strictly below `c + 1`. -/
 theorem lt_add_one_of_eq_pair_pair {c k m n : N} (hc : c = pair k (pair m n)) :
-    lt k (add c one) ∧ lt m (add c one) ∧ lt n (add c one) := by
-  subst hc
-  exact ⟨(lt_add_one_iff hB).mpr (left_le_pair hB hI k (pair m n)),
-    (lt_add_one_iff hB).mpr
-      (le_trans hB hI (left_le_pair hB hI m n) (right_le_pair hB hI k (pair m n))),
-    (lt_add_one_iff hB).mpr
-      (le_trans hB hI (right_le_pair hB hI m n) (right_le_pair hB hI k (pair m n)))⟩
+    lt k (add c one) ∧ lt m (add c one) ∧ lt n (add c one) :=
+  lt_of_pair_pair_lt hB hI (hc ▸ lt_add_one hB c)
 
 /-- Pairing is strictly monotone in the sum of its coordinates:
 `i + j < i' + j' → (i, j) < (i', j')`. -/
@@ -176,6 +182,11 @@ theorem pair_lt_pair_of_add_lt_add {i j i' j' : N} (h : lt (add i j) (add i' j')
   exact lt_of_lt_of_le hB hI (lt_of_le_of_lt hB hI h1 h2)
     (le_trans hB hI h3 (le_add_right hB hI _ i'))
 
+/-- Pairing is strictly monotone in both coordinates: `i < i' → j < j' → (i, j) < (i', j')`. -/
+theorem pair_lt_pair_of_lt {i i' j j' : N} (hi : lt i i') (hj : lt j j') :
+    lt (pair i j) (pair i' j') :=
+  pair_lt_pair_of_add_lt_add hB hI (add_lt_add hB hI hi hj)
+
 /-- The quadratic pairing map is injective: `(i, j) = (i', j') ↔ i = i' ∧ j = j'`. -/
 theorem pair_inj {i j i' j' : N} : pair i j = pair i' j' ↔ i = i' ∧ j = j' := by
   refine ⟨fun h => ?_, by rintro ⟨rfl, rfl⟩; rfl⟩
@@ -193,6 +204,15 @@ theorem pair_injective : Function.Injective (fun p : N × N => pair p.1 p.2) := 
   intro p q h
   exact Prod.ext ((pair_inj hB hI).mp h).1
     ((pair_inj hB hI).mp h).2
+
+/-- Every binary function `g : N → N → α` factors through quadratic pairing `L2.pair` in any
+model of `basicAxioms` and `Σ⁰₀` induction. -/
+theorem exists_apply_pair {α : Type*} (g : N → N → α) :
+    ∃ G : N → α, ∀ x y : N, G (pair x y) = g x y := by
+  have hinj : Function.Injective (Function.uncurry (pair : N → N → N)) :=
+    Function.Injective2.uncurry fun _ _ _ _ h => (pair_inj hB hI).mp h
+  obtain ⟨G, hG⟩ := hinj.surjective_comp_right' (fun _ => g zero zero) (Function.uncurry g)
+  exact ⟨G, fun x y => congrFun hG (x, y)⟩
 
 end Properties
 

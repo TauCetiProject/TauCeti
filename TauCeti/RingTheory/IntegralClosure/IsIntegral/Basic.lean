@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Factorization.Defs
+public import Mathlib.GroupTheory.Torsion
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 -- Proof-only: supplies integral-closure constructions and integrality transitivity.
 -- The statements only need the public imports above.
+import Mathlib.Algebra.Algebra.ZMod
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.RingTheory.Adjoin.Basic
 import Mathlib.RingTheory.Finiteness.Cardinality
@@ -56,6 +59,8 @@ into the ring `L` where the element lives, which is what happens when `R` and `P
 * `IsOfFinOrder.isIntegral`: a finite-order element of a ring is integral over `ℤ`.
 * `IsIntegral.isOfFinOrder`: over a finite commutative ring, a nonzero integral element of a domain
   has finite order.
+* `IsAlgebraic.isOfFinOrder_of_isMulTorsion_units`: over a field all of whose units have finite
+  order, a nonzero algebraic element has finite order.
 * `IsOfFinOrder.isAlgebraic`: a finite-order element of an algebra over a nontrivial commutative
   ring `R` is algebraic over `R`.
 * `TauCeti.isIntegral_of_pow_eq_self`: an element `x` of an `R`-algebra with `x ^ n = x` for some
@@ -345,6 +350,30 @@ theorem IsIntegral.isOfFinOrder {R A : Type*} [CommRing R] [Finite R] [Ring A] [
       mul_left_cancel₀ (pow_ne_zero m hx0) ?_⟩
     rw [← pow_add, Nat.add_sub_cancel' hmn.le, mul_one, h]
   exact hab.lt_or_gt.elim (fun h ↦ key h he) fun h ↦ key h he.symm
+
+/-- If every unit of a field `k` has finite order, for instance if `k` is algebraic over a finite
+field, then every nonzero element algebraic over `k` has finite order. Such a field has prime
+characteristic `p`, since `2` has infinite order in characteristic zero, and is algebraic over its
+prime field `ZMod p`. -/
+theorem IsAlgebraic.isOfFinOrder_of_isMulTorsion_units {k K : Type*} [Field k] [Ring K] [IsDomain K]
+    [Algebra k K] (h : IsMulTorsion kˣ) {x : K} (hx : IsAlgebraic k x) (hx0 : x ≠ 0) :
+    IsOfFinOrder x := by
+  obtain ⟨p, hp⟩ := CharP.exists k
+  have hp0 : p ≠ 0 := by
+    rintro rfl
+    have := CharP.charP_to_charZero k
+    obtain ⟨n, hn, h2⟩ := isOfFinOrder_iff_pow_eq_one.1 (h (Units.mk0 (2 : k) two_ne_zero))
+    have h2' : (2 : k) ^ n = 1 := by simpa using congrArg Units.val h2
+    exact (Nat.one_lt_two_pow hn.ne').ne' (by exact_mod_cast h2')
+  have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero k p).resolve_right hp0⟩
+  let := ZMod.algebra k p
+  let := Algebra.compHom K (algebraMap (ZMod p) k)
+  have : IsScalarTower (ZMod p) k K := .of_algebraMap_eq fun _ ↦ rfl
+  have : Algebra.IsAlgebraic (ZMod p) k := ⟨fun y ↦ by
+    rcases eq_or_ne y 0 with rfl | hy
+    · exact isAlgebraic_zero
+    · exact ((Units.coeHom k).isOfFinOrder (h (.mk0 y hy))).isAlgebraic (ZMod p)⟩
+  exact ((isAlgebraic_iff_isIntegral (K := ZMod p)).1 (hx.restrictScalars _)).isOfFinOrder hx0
 
 /-- An element `x` of an `R`-algebra with `x ^ n = x` for some `n ≠ 1` is integral over `R`: for
 `n > 1` it is a root of the monic polynomial `X ^ n - X`, and for `n = 0` it is `1`, a root of

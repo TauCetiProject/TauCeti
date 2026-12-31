@@ -85,7 +85,7 @@ open scoped Complex.UnitDisc ContDiff Manifold Topology
 
 namespace TauCeti
 
-variable {E H Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E H Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   [I.Boundaryless] [TopologicalSpace Y] [ChartedSpace H Y] [IsManifold I ∞ Y]
   {J : SmoothAlmostComplexStructure I Y} {Z : Set Y}

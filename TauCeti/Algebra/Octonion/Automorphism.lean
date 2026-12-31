@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Intertwining.Transport
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.CrossProduct
 import TauCeti.LinearAlgebra.Matrix.CrossProduct
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
 # Automorphisms of the split octonions
@@ -66,6 +67,11 @@ off the split quadratic subalgebra.
   automorphisms, exponentials of the upper and lower vector derivations.
 
 ## Main results
+
+* `upperAut_injective` and `lowerAut_injective`: each family determines its parameter.
+* `upperAut_add` and `lowerAut_add`: parameters with zero cross product add under composition.
+* `specialLinearAut_mul_upperAut` and `specialLinearAut_mul_lowerAut`: conjugation acts by
+  the standard and dual representations.
 
 * `TauCeti.Octonion.octonionRep_conj`: the action of the conjugate parameter is the transport
   of `octonionRep` along the octonion automorphism.
@@ -294,20 +300,14 @@ private def specialLinearEquiv (A : SpecialLinearGroup (Fin 3) R) :
 private theorem specialLinearEquiv_mem_automorphismGroup (A : SpecialLinearGroup (Fin 3) R) :
     specialLinearEquiv A ∈ automorphismGroup R (Octonion R) := by
   set M : Matrix (Fin 3) (Fin 3) R := (A : Matrix (Fin 3) (Fin 3) R)
-  -- The two matrices `M` and `(adj M)ᵀ` are adjoint for the dot product, since `adj M * M = 1`.
-  have hdot (u w : Fin 3 → R) : M *ᵥ u ⬝ᵥ M.adjugateᵀ *ᵥ w = u ⬝ᵥ w := by
-    rw [dotProduct_mulVec, vecMul_transpose, mulVec_mulVec, adjugate_mul, A.det_coe, one_smul,
-      one_mulVec]
   -- The Cauchy--Binet identity on the lower entries, using `adj (adj M) = det M • M = M`.
   have hcross (u w : Fin 3 → R) :
       (M.adjugateᵀ *ᵥ u) ⨯₃ (M.adjugateᵀ *ᵥ w) = M *ᵥ (u ⨯₃ w) := by
-    rw [mulVec_cross_mulVec, adjugate_transpose, transpose_transpose,
-      adjugate_adjugate _ (by simp), A.det_coe, one_pow, one_smul]
+    rw [mulVec_cross_mulVec, A.adjugate_transpose_adjugate_transpose]
   refine mem_automorphismGroup_iff_map_mul.2 fun x y => ?_
   refine Octonion.ext ?_ ?_ ?_ ?_
-  · simp [specialLinearEquiv, M, hdot]
-  · simp only [specialLinearEquiv, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, mul_b]
-    rw [dotProduct_comm (_ *ᵥ x.w), hdot, dotProduct_comm]
+  · simp [specialLinearEquiv]
+  · simp [specialLinearEquiv]
   · simp [specialLinearEquiv, M, hcross, mulVec_sub, mulVec_add, mulVec_smul]
   · simp [specialLinearEquiv, mulVec_cross_mulVec, mulVec_add, mulVec_smul]
 
@@ -541,6 +541,64 @@ theorem inv_lowerAut : (lowerAut t)⁻¹ = lowerAut (-t) := by
 end lowerAut
 
 end VectorAut
+
+/-- The map `u ↦ upperAut u` is injective. -/
+theorem upperAut_injective : Function.Injective (upperAut (R := R)) := by
+  intro u v h
+  simpa only [upperAut_apply_diagIdempotent] using
+    congrArg (fun g : automorphismGroup R (Octonion R) =>
+      ((g : Octonion R ≃ₗ[R] Octonion R) ⟨1, 0, 0, 0⟩).v) h
+
+/-- The map `u ↦ lowerAut u` is injective. -/
+theorem lowerAut_injective : Function.Injective (lowerAut (R := R)) := by
+  intro u v h
+  simpa only [lowerAut_apply_diagIdempotent] using
+    congrArg (fun g : automorphismGroup R (Octonion R) =>
+      ((g : Octonion R ≃ₗ[R] Octonion R) ⟨1, 0, 0, 0⟩).w) h
+
+/-- The upper vector automorphisms compose additively when the cross product vanishes. -/
+theorem upperAut_add {u v : Fin 3 → R} (h : u ⨯₃ v = 0) :
+    upperAut (u + v) = upperAut u * upperAut v := by
+  refine Subtype.ext (LinearEquiv.ext fun x => ?_)
+  have hd := dotProduct_cross_eq_zero_of_cross_eq_zero h x.v
+  have hs := (smul_sub_smul_eq_zero_of_cross_eq_zero h x.w).symm
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp [hd, h]
+  · ring
+  · ring
+  · linear_combination (norm := module) hs
+  · module
+
+/-- The lower vector automorphisms compose additively when the cross product vanishes. -/
+theorem lowerAut_add {u v : Fin 3 → R} (h : u ⨯₃ v = 0) :
+    lowerAut (u + v) = lowerAut u * lowerAut v := by
+  refine Subtype.ext (LinearEquiv.ext fun x => ?_)
+  have hd := dotProduct_cross_eq_zero_of_cross_eq_zero h x.w
+  have hs := (smul_sub_smul_eq_zero_of_cross_eq_zero h x.v).symm
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp [hd, h]
+  · ring
+  · ring
+  · module
+  · linear_combination (norm := module) hs
+
+section Conjugation
+
+variable (A : SpecialLinearGroup (Fin 3) R) (u : Fin 3 → R)
+
+/-- Conjugation by the long-root SL₃ acts on upper parameters by the standard action. -/
+theorem specialLinearAut_mul_upperAut :
+    specialLinearAut A * upperAut u = upperAut (A.val *ᵥ u) * specialLinearAut A := by
+  refine Subtype.ext (LinearEquiv.ext fun x => ?_)
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;>
+    simp [mulVec_add, mulVec_sub, mulVec_smul, mulVec_cross_mulVec]
+
+/-- Conjugation by the long-root SL₃ acts on lower parameters by the dual action. -/
+theorem specialLinearAut_mul_lowerAut :
+    specialLinearAut A * lowerAut u = lowerAut (A.val.adjugateᵀ *ᵥ u) * specialLinearAut A := by
+  refine Subtype.ext (LinearEquiv.ext fun x => ?_)
+  refine Octonion.ext ?_ ?_ ?_ ?_ <;>
+    simp [mulVec_add, mulVec_sub, mulVec_smul, mulVec_cross_mulVec]
+
+end Conjugation
 
 /-! ### Examples -/
 

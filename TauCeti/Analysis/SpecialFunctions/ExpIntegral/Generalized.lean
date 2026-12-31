@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Continuation
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.KummerLaplace
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Integrals
 import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Recurrences
@@ -63,6 +64,7 @@ integral `E₁ = Γ(0, ·)` is the case `p = 1`.
   `TauCeti.expIntegralE_one_ofReal`: `E₁(z) = ∫_z^∞ e^{−t}/t dt` along the horizontal ray
   (DLMF 6.2.1), `E₁(z) = e^{−z} ∫₀^∞ e^{−t}/(t + z) dt` (DLMF 6.2.2), and
   `E₁(x) = ∫_x^∞ e^{−t}/t dt` on the real axis.
+* `TauCeti.expIntegralE_conj`: conjugating both arguments conjugates the value on the slit plane.
 * `TauCeti.hasDerivAt_expIntegralE_one`, `TauCeti.expIntegralE_one_conj`: `E₁′(z) = −e^{−z}/z` on
   `slitPlane`, and `E₁(conj z)` is the conjugate of `E₁(z)`.
 * `TauCeti.norm_expIntegralE_one_le`: `‖E₁(z)‖ ≤ 1/‖z‖` for `Re z ≥ 0`.
@@ -134,6 +136,20 @@ theorem expIntegralE_eq_cpow_mul_integral (p z : ℂ) :
     expIntegralE p z =
       z ^ (p - 1) * ∫ t in Ioi (0 : ℝ), (z + t) ^ (-p) * cexp (-(z + t)) := by
   rw [expIntegralE_def, upperIncompleteGamma_eq_integral, sub_sub_cancel_left]
+
+/-- On the slit plane, conjugating the order and argument conjugates the generalized
+exponential integral. -/
+theorem expIntegralE_conj (p : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    expIntegralE (conj p) (conj z) = conj (expIntegralE p z) := by
+  rw [expIntegralE_eq_cpow_mul_integral, expIntegralE_eq_cpow_mul_integral, map_mul,
+    conj_cpow _ _ (mem_slitPlane_iff_arg.mp hz).1, map_sub, conj_conj, map_one, ← integral_conj]
+  congr 1
+  refine setIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
+  have h : z + t ∈ slitPlane := by
+    rw [add_comm]
+    exact ofReal_add_mem_slitPlane hz (le_of_lt ht)
+  rw [show conj z + t = conj (z + t) by simp, conj_cpow _ _ (mem_slitPlane_iff_arg.mp h).1,
+    map_neg, conj_conj, map_mul, ← exp_conj, map_neg]
 
 /-- **DLMF 8.19.2** on the real axis: `E_p(x) = x^{p−1} ∫ₓ^∞ t^{−p} e^{−t} dt`. -/
 theorem expIntegralE_ofReal (p : ℂ) (x : ℝ) :
@@ -491,17 +507,9 @@ theorem norm_expIntegralE_one_le {z : ℂ} (hz : 0 ≤ z.re) : ‖expIntegralE 1
 is at distance at least `|Im z|` from `0`. -/
 theorem norm_expIntegralE_one_le_exp_div_abs_im {z : ℂ} (hz : z.im ≠ 0) :
     ‖expIntegralE 1 z‖ ≤ Real.exp (-z.re) / |z.im| := by
-  have him : 0 < |z.im| := abs_pos.2 hz
-  have hint : ‖∫ t in Ioi (0 : ℝ), cexp (-(t : ℂ)) / (t + z)‖ ≤ 1 / |z.im| := by
-    rw [← integral_exp_neg_Ioi_zero, ← integral_div]
-    refine norm_integral_le_of_norm_le ((integrableOn_exp_neg_Ioi 0).div_const _) ?_
-    filter_upwards with t
-    rw [norm_div, Complex.norm_exp, Complex.neg_re, Complex.ofReal_re]
-    refine div_le_div_of_nonneg_left (Real.exp_pos _).le him ?_
-    simpa using Complex.abs_im_le_norm ((t : ℂ) + z)
-  rw [expIntegralE_one_eq_exp_neg_mul_integral, norm_mul, Complex.norm_exp, Complex.neg_re,
-    div_eq_mul_one_div]
-  gcongr
+  rw [expIntegralE_one_left]
+  simpa [Real.rpow_neg_one, div_eq_mul_inv] using
+    norm_upperIncompleteGamma_le_of_im_ne_zero (a := 0) (by simp) hz
 
 /-- On the real axis `E₁(x) = ∫_x^∞ e^{−t}/t dt`, a real integral. The identity also holds at the
 junk values of both sides; the integral converges for `x > 0`. -/
