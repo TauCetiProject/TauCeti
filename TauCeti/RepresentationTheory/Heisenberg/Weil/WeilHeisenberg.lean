@@ -9,7 +9,6 @@ public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.HalfForm
 public import TauCeti.RepresentationTheory.Heisenberg.Weil.Normalized
 public import Mathlib.GroupTheory.SemidirectProduct
 import TauCeti.GroupTheory.SemidirectProduct
-import TauCeti.GroupTheory.SemidirectProduct.Lift
 
 /-!
 # The Weil–Heisenberg representation

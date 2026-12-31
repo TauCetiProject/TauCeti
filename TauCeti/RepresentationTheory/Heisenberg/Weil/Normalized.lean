@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.Isometry
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.Algebra.Module.Equiv.AutCongr
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Determinant.Idempotent
 import TauCeti.LinearAlgebra.PerfectPairing.Finite
 import TauCeti.LinearAlgebra.Trace.Negation
@@ -227,13 +228,13 @@ theorem IsNormalizedWeil.congr (hψ : ψ ≠ 1)
         (X' → K) ≃ₗ[K] (X' → K)) : Module.End K (X' → K)) = T.conjRingEquiv w :=
       LinearMap.ext fun _ ↦ by simp [w]
     have hE : T.conjRingEquiv (evenPart K X K) = evenPart K X' K :=
-      conj_evenPart_of_schroedinger_intertwines B ψ hψ e T hT
+      (T.conjRingEquiv_apply_eq_conj _).trans
+        (conj_evenPart_of_schroedinger_intertwines B ψ hψ e T hT)
     simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hconj, ← hE, ← map_one
       T.conjRingEquiv, ← map_mul, ← map_add, ← map_sub]
     -- Conjugation by `T` preserves determinants.
     have hdet (a : Module.End K (X → K)) : (T.conjRingEquiv a).det = a.det := by
-      rw [show T.conjRingEquiv a = (T : (X → K) →ₗ[K] (X' → K)) ∘ₗ a ∘ₗ
-          (T.symm : (X' → K) →ₗ[K] (X → K)) from LinearMap.ext (T.conjRingEquiv_apply_apply a),
+      rw [T.conjRingEquiv_apply_eq_conj, LinearEquiv.conj_apply, LinearMap.comp_assoc,
         LinearMap.det_conj]
     rw [hdet, hdet]
     exact hW.det_eq_sq _
