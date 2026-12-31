@@ -124,17 +124,14 @@ theorem formallySmooth_away_of_subsingleton_H2 {c : CrossedCocycle (pointsAction
   have hI' : I * I ≤ ⊥ := by rw [← pow_two, hI]
   let ψ : A →ₐ[k] B ⧸ I := p.comp (IsScalarTower.toAlgHom k A (Localization.Away f))
   have hf : IsUnit (ψ f) := (IsLocalization.Away.algebraMap_isUnit f).map p
-  -- The ideal `I` is a module over `B ⧸ I`, and so over `A`.
-  let _ : Module (B ⧸ I) I := Module.IsTorsionBySet.module (I := I) fun n r ↦
-    Subtype.ext (hI' (Ideal.mul_mem_mul r.property n.property))
-  let _ : Module A I := Module.compHom I (ψ : A →+* B ⧸ I)
-  -- This is the definition of `Module.compHom`.
-  have hsmul (a : A) (n : I) : a • n = ψ a • n := rfl
+  let _ : Module A I := Ideal.moduleOfMulSelfLeBot (ψ : A →+* B ⧸ I) hI'
   have hψ (a : A) (r : B) (n : I) (hr : Ideal.Quotient.mk I r = ψ a) :
-      ((a • n : I) : B) = r * n := by
-    rw [hsmul, ← hr]
-    -- This is the definition of the action of `R ⧸ I` in `Module.IsTorsionBySet.module`.
-    rfl
+      ((a • n : I) : B) = r * n := Ideal.coe_moduleOfMulSelfLeBot_smul (ψ : A →+* B ⧸ I) hI' hr n
+  -- An element `a` acts as `ψ a`, so `f` acts by a unit.
+  let _ : Module (B ⧸ I) I := Ideal.moduleOfMulSelfLeBot (.id _) hI'
+  have hsmul (a : A) (n : I) : a • n = ψ a • n := by
+    obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (ψ a)
+    exact Subtype.ext ((hψ a r n hr).trans (Ideal.coe_moduleOfMulSelfLeBot_smul _ hI' hr n).symm)
   have := h I (by simpa only [hsmul] using hf.smul_bijective)
   obtain ⟨c', hc'⟩ := CrossedCocycle.exists_map_mapValue_eq_of_subsingleton_H2 hψ c
   let g : A ⟶ .of k B := e.homEquiv.symm c'

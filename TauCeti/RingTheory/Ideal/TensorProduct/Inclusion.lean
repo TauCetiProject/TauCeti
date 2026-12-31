@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
@@ -17,15 +18,19 @@ a module over a commutative `k`-algebra `A`. For a `k`-module `M` this file defi
 
 The main case is a commutative ring `R` with a homomorphism `ψ : A → R ⧸ I`, where `A` acts on `I`
 by `a • n = r * n` for each `r : R` that lifts `ψ a`. This hypothesis implies that `I` has square
-zero. In this case the map sends `n ⊗ y` to `n • w` for each `w` in `R ⊗[k] M` with the same image
+zero, and conversely each `ψ` gives such an action if `I` has square zero. In this case the map
+sends `n ⊗ y` to `n • w` for each `w` in `R ⊗[k] M` with the same image
 as `y` in `(R ⧸ I) ⊗[k] M`.
 
 ## Main definitions
 
 * `Ideal.tensorInclusion`: the map `I ⊗[A] (A ⊗[k] M) → R ⊗[k] M`.
+* `Ideal.moduleOfMulSelfLeBot`: the action of `A` on an ideal `I` of square zero that a homomorphism
+  `ψ : A → R ⧸ I` gives.
 
 ## Main results
 
+* `Ideal.coe_moduleOfMulSelfLeBot_smul`: in this action, `a` acts as each `r : R` that lifts `ψ a`.
 * `Ideal.mul_self_le_bot_of_forall_smul_eq`: if `A` acts on `I` through `ψ : A → R ⧸ I`, then `I`
   has square zero.
 * `Ideal.tensorInclusion_tmul`: the value of the map at `n ⊗ y`, if `A` acts through `ψ`.
@@ -68,6 +73,32 @@ theorem tensorInclusion_tmul_tmul (n : I) (a : A) (m : M) :
   simp [tensorInclusion]
 
 end Semiring
+
+section Module
+
+variable {A R : Type*} [Semiring A] [Ring R] {I : Ideal R} [I.IsTwoSided]
+
+/-- A two-sided ideal `I` of square zero is a module over `R ⧸ I`, and so over each semiring `A` with
+a homomorphism `ψ : A → R ⧸ I`. This is not an instance, since it depends on `ψ`. -/
+abbrev moduleOfMulSelfLeBot (ψ : A →+* R ⧸ I) (hI : I * I ≤ ⊥) : Module A I :=
+  letI : Module (R ⧸ I) I := Module.IsTorsionBySet.module fun n r ↦
+    Subtype.ext (hI (Ideal.mul_mem_mul r.property n.property))
+  Module.compHom I ψ
+
+/-- In the action of `A` on `I` that `ψ : A → R ⧸ I` gives, an element `a` acts as the
+multiplication by each `r : R` that lifts `ψ a`. -/
+theorem coe_moduleOfMulSelfLeBot_smul (ψ : A →+* R ⧸ I) (hI : I * I ≤ ⊥) {a : A} {r : R}
+    (hr : Ideal.Quotient.mk I r = ψ a) (n : I) :
+    letI := moduleOfMulSelfLeBot ψ hI
+    ((a • n : I) : R) = r * n := by
+  let _ := Module.IsTorsionBySet.module (R := R) (M := I) (I := I) fun n r ↦
+    Subtype.ext (hI (Ideal.mul_mem_mul r.property n.property))
+  let _ := moduleOfMulSelfLeBot ψ hI
+  -- This is the definition of `Module.compHom`.
+  have h : a • n = ψ a • n := rfl
+  rw [h, ← hr, Module.IsTorsionBySet.mk_smul, Submodule.coe_smul, smul_eq_mul]
+
+end Module
 
 section Quotient
 
