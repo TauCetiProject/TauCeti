@@ -8,9 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.PointConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PinnedAction
+import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Centralizer.AdjointWeight
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 
 /-!
 # Conjugation by torus points in a root model
@@ -98,12 +99,11 @@ theorem innerConjugationIso_torusPoints_mem_borel_iff (t : Multiplicative X →*
     (hf := (ConcreteCategory.bijective_of_isIso (H.innerConjugationIso (M.torusPoints t)).hom).2),
     h]
 
-/-- The simple roots are trivial at a point of the torus that is central. -/
+/-- All roots are trivial at a point of the torus that is central. -/
 theorem apply_root_eq_one_of_isCentralPoint {t : Multiplicative X →* kˣ}
-    (ht : HopfAlgebra.IsCentralPoint (M.torusPoints t)) {i : ι} (hi : i ∈ b.support) :
-    t (.ofAdd (P.root i)) = 1 :=
-  (M.comapOfIso_innerConjugationIso_torusPoints_eq_self_iff t).mp
-    (by rw [(H.innerConjugationIso_eq_refl_iff _).mpr ht, Pinning.comapOfIso_refl]) i hi
+    (ht : HopfAlgebra.IsCentralPoint (M.torusPoints t)) (i : ι) : t (.ofAdd (P.root i)) = 1 :=
+  b.apply_ofAdd_root_eq_one ((M.comapOfIso_innerConjugationIso_torusPoints_eq_self_iff t).mp
+    (by rw [(H.innerConjugationIso_eq_refl_iff _).mpr ht, Pinning.comapOfIso_refl])) i
 
 end Connected
 
@@ -119,7 +119,7 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
 `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_torusPoints_iff`. -/
 theorem isCentralPoint_torusPoints_iff_forall_mem_support (t : Multiplicative X →* kˣ) :
     HopfAlgebra.IsCentralPoint (M.torusPoints t) ↔ ∀ i ∈ b.support, t (.ofAdd (P.root i)) = 1 := by
-  refine ⟨fun ht _ hi ↦ M.apply_root_eq_one_of_isCentralPoint ht hi, fun ht ↦ ?_⟩
+  refine ⟨fun ht i _ ↦ M.apply_root_eq_one_of_isCentralPoint ht i, fun ht ↦ ?_⟩
   -- Centrality can be tested over the fraction field, where it is a condition on the roots.
   let K := FractionRing k
   have := Algebra.Smooth.flat k H
@@ -141,11 +141,7 @@ theorem isCentralPoint_torusPoints_iff_forall_mem_support (t : Multiplicative X 
   refine (BialgHom.isCentralPoint_mapDomain_iff _).mpr fun x hx ↦ ?_
   rw [nontrivialAdjointWeights_baseChange, M.mem_nontrivialAdjointWeights_iff] at hx
   obtain ⟨i, rfl⟩ := hx
-  -- The value of `t` at a root is determined by its values at the simple roots.
-  have hi : t (.ofAdd (P.root i)) = 1 := by
-    simpa using b.apply_root_eq_height_zsmul (MonoidHom.toAdditiveRight t) (c := 0)
-      (fun j hj ↦ by simp [ht j hj]) i
-  simp [s, M.charOfPoint_torusPointsMulEquiv_characterEquiv, hi]
+  simp [s, M.charOfPoint_torusPointsMulEquiv_characterEquiv, b.apply_ofAdd_root_eq_one ht i]
 
 end IsDomain
 

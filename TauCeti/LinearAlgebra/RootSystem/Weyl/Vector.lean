@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.Basic
 public import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
+import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 
@@ -256,12 +257,13 @@ theorem twoWeylVector_flip :
   rw [twoWeylVector_def, h]
   simp only [RootPairing.flip_root]
 
-omit [P.IsReduced] in
+omit [P.IsReduced] [P.IsCrystallographic] in
 /-- **Every simple root pairs to `2` with the sum `2ρ^∨` of the positive coroots.** This is
 `TauCeti.coroot'_twoWeylVector` for the dual pairing. -/
 @[simp]
 theorem toLinearMap_root_twoWeylVector_flip {i : ι} (hi : i ∈ b.support) :
     P.toLinearMap (P.root i) (twoWeylVector P.flip b.flip) = 2 :=
+  have := b.flip.isCrystallographic
   have := b.flip.isReduced
   -- The pairing of `P.root i` in `P` is the coroot functional of the index `i` in `P.flip`.
   coroot'_twoWeylVector P.flip b.flip hi
@@ -583,8 +585,8 @@ so it pairs to `0` with `-y` only when every coefficient of `-y` vanishes.
 
 This is the counterpart of `TauCeti.eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos` for a
 reduced root pairing that need not be a root system, such as a root datum whose roots do not span.
-The hypotheses are incomparable: that lemma needs `[P.IsRootSystem]` but not reducedness, while
-the pairing with `2ρ^∨` needs `P` and `P.flip` reduced but not `[P.IsRootSystem]`. -/
+That lemma needs `[P.IsRootSystem]`, and this one does not. The two reducedness hypotheses hold for
+every root pairing with a base (`RootPairing.Base.isReduced`). -/
 theorem eq_zero_of_mem_dominantChamber_of_neg_mem_posRootCone [P.flip.IsReduced] {y : M}
     (hy : y ∈ dominantChamber P b) (hcone : -y ∈ posRootCone P b) : y = 0 := by
   obtain ⟨c, hc⟩ := (mem_posRootCone P b).mp hcone

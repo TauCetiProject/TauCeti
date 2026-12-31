@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.PointConjugation
-public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Topology
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Uniqueness
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.TwoWeylCocharacter
 
@@ -111,13 +110,6 @@ def cocharacterCocycle (κ : Q →* kˣ) : CrossedCocycle (pointsAction L.coordi
 theorem cocharacterCocycle_apply (κ : Q →* kˣ) (q : Q) :
     L.cocharacterCocycle hy κ q = M.cocharacterPoints y (κ q) :=
   CrossedCocycle.ofMonoidHom_apply ..
-
-/-- The cocycle `q ↦ y(κ q)` is continuous if `κ` is. -/
-theorem continuous_cocharacterCocycle [TopologicalSpace Q] [TopologicalSpace k]
-    [IsTopologicalSemiring k] {κ : Q →* kˣ} (hκ : Continuous κ) :
-    Continuous (L.cocharacterCocycle hy κ) :=
-  ((M.continuous_cocharacterPoints y).comp hκ).congr fun q ↦
-    (L.cocharacterCocycle_apply hy κ q).symm
 
 /-- **The twist of a pinned action by a cocharacter**: `q` acts by `Ad(y(κ q)) ∘ q`. -/
 def cocharacterTwist (κ : Q →* kˣ) : Q →* Aut H :=
@@ -224,12 +216,12 @@ theorem dualCotangentMap_twoWeylTwist_simpleRootVector (κ : Q →* kˣ) (q : Q)
   rw [dualCotangentMap_cocharacterTwist_simpleRootVector,
     toLinearMap_root_twoWeylVector_flip P b i.property, zpow_ofNat]
 
+end TwoWeyl
+
 /-- For a torus the twist by `2ρ^∨(κ)` is trivial. -/
 theorem twoWeylTwist_of_isEmpty [IsEmpty ι] (κ : Q →* kˣ) :
     L.twoWeylTwist κ = L.coordinate :=
   L.cocharacterTwist_of_eq_zero _ (twoWeylVector_of_isEmpty P.flip b.flip) κ
-
-end TwoWeyl
 
 end Connected
 
