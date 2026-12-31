@@ -106,9 +106,9 @@ theorem relativeGlobalWeilHomEquiv_comp_subgroupSubtype (χ : IdeleClassGroup (�
       (ideleClassExtension_relativeGlobalWeilToIdeleClass w).symm
   simp [h]
 
-/-- **The transfer of a character of `W_{L/E}` to `W_{L/K}` is restriction from `C_E` to `C_K`**: for
-a character `θ` of `C_E`, the transfer of the character of `W_{L/E}` attached to `θ` takes at `w` the
-value of `θ` at the image in `C_E` of the idele class of `w`. -/
+/-- **The transfer of a character of `W_{L/E}` to `W_{L/K}` is restriction from `C_E` to `C_K`**:
+for a character `θ` of `C_E`, the transfer of the character of `W_{L/E}` attached to `θ` takes at
+`w` the value of `θ` at the image in `C_E` of the idele class of `w`. -/
 theorem transfer_relativeGlobalWeilSubgroupHomEquiv {A : Type*} [CommGroup A] [TopologicalSpace A]
     [ContinuousMul A] (θ : IdeleClassGroup (𝓞 E) E →ₜ* A) (w : RelativeGlobalWeilGroup K L) :
     MonoidHom.transfer
