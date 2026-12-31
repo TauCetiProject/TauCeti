@@ -41,7 +41,8 @@ is proper, so properness is partial properness together with quasi-compactness
   `TauCeti.AdicSpace.IsProper.universallyClosed`,
   `TauCeti.AdicSpace.IsProper.isWeaklyFiniteType`: the conditions making up properness, and their
   consequences.
-* `TauCeti.AdicSpace.IsProper.comp`: proper morphisms compose.
+* `TauCeti.AdicSpace.IsProper.comp` and `TauCeti.AdicSpace.IsPartiallyProper.comp`: proper
+  morphisms compose, as do partially proper morphisms.
 * `TauCeti.AdicSpace.IsProper.isClosedMap`: a proper morphism to a locally stably sheafy adic space
   has closed underlying map.
 * `TauCeti.AdicSpace.IsPartiallyProper.specializingMap`: a partially proper morphism to a locally
@@ -190,6 +191,11 @@ theorem IsProper.comp {Z : AdicSpace.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
     hf.locallyOfPlusWeaklyFiniteType.comp hg.locallyOfPlusWeaklyFiniteType,
     hf.isSeparated.comp hg.isSeparated, hf.universallyClosed.comp hg.universallyClosed⟩
 
+/-- Properness is stable under composition. -/
+instance IsProper.isStableUnderComposition :
+    MorphismProperty.IsStableUnderComposition IsProper.{u} where
+  comp_mem _ _ hf hg := hf.comp hg
+
 /-- **Properness descends along surjections**: let `f : X ⟶ Y` be surjective on points and let
 `g : Y ⟶ Z` be separated, quasi-compact and locally of +weakly finite type. If `f ≫ g` is
 universally closed, then `g` is proper. -/
@@ -253,6 +259,17 @@ theorem IsPartiallyProper.isAdic {f : X ⟶ Y} (hf : IsPartiallyProper f) : IsAd
 theorem IsPartiallyProper.isLocallyStablySheafy {f : X ⟶ Y} (hf : IsPartiallyProper f) :
     X.IsLocallyStablySheafy :=
   hf.isSeparated.isLocallyStablySheafy
+
+/-- The composite of two partially proper morphisms of adic spaces is partially proper. -/
+theorem IsPartiallyProper.comp {Z : AdicSpace.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hf : IsPartiallyProper f) (hg : IsPartiallyProper g) : IsPartiallyProper (f ≫ g) :=
+  ⟨hf.locallyOfPlusWeaklyFiniteType.comp hg.locallyOfPlusWeaklyFiniteType,
+    hf.isSeparated.comp hg.isSeparated, hf.universallySpecializing.comp hg.universallySpecializing⟩
+
+/-- Partial properness is stable under composition. -/
+instance IsPartiallyProper.isStableUnderComposition :
+    MorphismProperty.IsStableUnderComposition IsPartiallyProper.{u} where
+  comp_mem _ _ hf hg := hf.comp hg
 
 /-- **A partially proper morphism is specializing**: if `f : X ⟶ Y` is partially proper and `Y`
 is locally stably sheafy, then the underlying map of `f` is specializing. -/
