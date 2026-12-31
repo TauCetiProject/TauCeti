@@ -49,9 +49,10 @@ exact form of the bounded-overlap count.
 
 * `TauCeti.lintegral_setLIntegral_ball`: the identity above, also for two different measures, only
   the outer one translation invariant.
-* `TauCeti.lintegral_eLpNorm_restrict_ball_rpow`: its form for `Lᵖ` seminorms.
+* `TauCeti.lintegral_eLpNorm_restrict_ball_rpow`: its form for `Lᵖ` seminorms, in the same
+  generality.
 * `TauCeti.eLpNorm_le_of_ae_eLpNorm_restrict_ball_le`: local estimates on balls of one radius give
-  a global estimate.
+  a global estimate, for the `Lᵖ` seminorms of any measure.
 * `TauCeti.lintegral_rpow_le_of_forall_setLAverage_rpow_le`: the same for local reverse Hölder
   inequalities, whose right-hand side is a power of a mean rather than a mean.
 * `TauCeti.eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add`: the same for local estimates by two
@@ -75,69 +76,77 @@ namespace TauCeti
 open Filter MeasureTheory Metric Module
 open scoped ENNReal NNReal Topology
 
-variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [ProperSpace E]
-  {μ : Measure E} [μ.IsAddHaarMeasure]
+section Average
+
+variable {E : Type*} [SeminormedAddCommGroup E] [MeasurableSpace E]
+  [BorelSpace E] {F : Type*} [NormedAddCommGroup F] {p : ℝ≥0∞}
 
 /-- Let `ν` be a translation-invariant measure on a second-countable seminormed group, and `μ` any
 measure. Integrating the `μ`-integrals of `G` over the balls `B(y, r)` against `ν (dy)` gives
 `ν (B(0, r))` times the integral of `G`. No measurability of `G` is assumed. This is
 `MeasureTheory.lintegral_measure_ball` for the measure with density `G`. -/
-theorem lintegral_setLIntegral_ball {E : Type*} [SeminormedAddCommGroup E]
-    [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E] (ν μ : Measure E)
+theorem lintegral_setLIntegral_ball [SecondCountableTopology E] (ν μ : Measure E)
     [ν.IsAddLeftInvariant] (G : E → ℝ≥0∞) (r : ℝ) :
     ∫⁻ y, ∫⁻ x in ball y r, G x ∂μ ∂ν = ν (ball (0 : E) r) * ∫⁻ x, G x ∂μ := by
   simpa only [withDensity_apply _ measurableSet_ball, withDensity_apply _ MeasurableSet.univ,
     Measure.restrict_univ] using lintegral_measure_ball ν (μ.withDensity G) r
 
-variable {F : Type*} [NormedAddCommGroup F] {p : ℝ≥0∞}
-
-/-- The `p`-th powers of the `Lᵖ` seminorms of `g` on the balls `B(y, r)` integrate, against
-`μ (dy)`, to `μ (B(0, r))` times the `p`-th power of the `Lᵖ` seminorm of `g`. -/
-theorem lintegral_eLpNorm_restrict_ball_rpow (hp0 : p ≠ 0) (hp : p ≠ ∞) {g : E → F}
+/-- Let `ν` be a translation-invariant measure on a second-countable seminormed group, and `μ` any
+measure. The `p`-th powers of the `Lᵖ(μ)` seminorms of `g` on the balls `B(y, r)` integrate, against
+`ν (dy)`, to `ν (B(0, r))` times the `p`-th power of the `Lᵖ(μ)` seminorm of `g`. -/
+theorem lintegral_eLpNorm_restrict_ball_rpow [SecondCountableTopology E] (ν μ : Measure E)
+    [ν.IsAddLeftInvariant] (hp0 : p ≠ 0) (hp : p ≠ ∞) {g : E → F}
     (hg : AEStronglyMeasurable g μ) (r : ℝ) :
-    ∫⁻ y, eLpNorm g p (μ.restrict (ball y r)) ^ p.toReal ∂μ =
-      μ (ball (0 : E) r) * eLpNorm g p μ ^ p.toReal := by
+    ∫⁻ y, eLpNorm g p (μ.restrict (ball y r)) ^ p.toReal ∂ν =
+      ν (ball (0 : E) r) * eLpNorm g p μ ^ p.toReal := by
   have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
-  have hpow : ∀ ν : Measure E, AEStronglyMeasurable g ν →
-      eLpNorm g p ν ^ p.toReal = ∫⁻ x, ‖g x‖ₑ ^ p.toReal ∂ν := fun ν hν => by
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hν, ← ENNReal.rpow_mul,
+  have hpow : ∀ κ : Measure E, AEStronglyMeasurable g κ →
+      eLpNorm g p κ ^ p.toReal = ∫⁻ x, ‖g x‖ₑ ^ p.toReal ∂κ := fun κ hκ => by
+    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hκ, ← ENNReal.rpow_mul,
       one_div_mul_cancel hq.ne', ENNReal.rpow_one]
   simp_rw [hpow _ hg.restrict, hpow μ hg]
-  exact lintegral_setLIntegral_ball μ μ _ r
+  exact lintegral_setLIntegral_ball ν μ _ r
 
-/-- **Global estimates from local ones on balls of one radius.** If `0 < r` and, for almost every
-centre `y`, the `Lᵖ` seminorm of `g` on `B(y, r)` is at most that of `h` on `B(y, R)`, then
+variable [ProperSpace E] {ν μ : Measure E}
 
-`‖g‖_{Lᵖ} ≤ (μ (B(0, R)) / μ (B(0, r))) ^ (1 / p) ‖h‖_{Lᵖ}`. -/
-theorem eLpNorm_le_of_ae_eLpNorm_restrict_ball_le (hp0 : p ≠ 0) (hp : p ≠ ∞)
+/-- **Global estimates from local ones on balls of one radius.** Let `ν` be a Haar measure and `μ`
+any measure. If `0 < r` and, for `ν`-almost every centre `y`, the `Lᵖ(μ)` seminorm of `g` on
+`B(y, r)` is at most that of `h` on `B(y, R)`, then
+
+`‖g‖_{Lᵖ(μ)} ≤ (ν (B(0, R)) / ν (B(0, r))) ^ (1 / p) ‖h‖_{Lᵖ(μ)}`. -/
+theorem eLpNorm_le_of_ae_eLpNorm_restrict_ball_le [ν.IsAddHaarMeasure] (hp : p ≠ ∞)
     {G : Type*} [NormedAddCommGroup G] {g : E → F} {h : E → G} (hg : AEStronglyMeasurable g μ)
     (hh : AEStronglyMeasurable h μ) {r R : ℝ} (hr : 0 < r)
-    (hle : ∀ᵐ y ∂μ, eLpNorm g p (μ.restrict (ball y r)) ≤ eLpNorm h p (μ.restrict (ball y R))) :
-    eLpNorm g p μ ≤ (μ (ball (0 : E) R) / μ (ball (0 : E) r)) ^ p.toReal⁻¹ * eLpNorm h p μ := by
+    (hle : ∀ᵐ y ∂ν, eLpNorm g p (μ.restrict (ball y r)) ≤ eLpNorm h p (μ.restrict (ball y R))) :
+    eLpNorm g p μ ≤ (ν (ball (0 : E) R) / ν (ball (0 : E) r)) ^ p.toReal⁻¹ * eLpNorm h p μ := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp [eLpNorm_exponent_zero hg]
   have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
-  have hr0 : μ (ball (0 : E) r) ≠ 0 := (measure_ball_pos μ 0 hr).ne'
-  have hrtop : μ (ball (0 : E) r) ≠ ∞ := measure_ball_lt_top.ne
+  have hr0 : ν (ball (0 : E) r) ≠ 0 := (measure_ball_pos ν 0 hr).ne'
+  have hrtop : ν (ball (0 : E) r) ≠ ∞ := measure_ball_lt_top.ne
   -- Integrate the `p`-th power of the local estimate over all centres.
-  have hint : μ (ball (0 : E) r) * eLpNorm g p μ ^ p.toReal ≤
-      μ (ball (0 : E) R) * eLpNorm h p μ ^ p.toReal := by
-    rw [← lintegral_eLpNorm_restrict_ball_rpow hp0 hp hg,
-      ← lintegral_eLpNorm_restrict_ball_rpow hp0 hp hh]
+  have hint : ν (ball (0 : E) r) * eLpNorm g p μ ^ p.toReal ≤
+      ν (ball (0 : E) R) * eLpNorm h p μ ^ p.toReal := by
+    rw [← lintegral_eLpNorm_restrict_ball_rpow ν μ hp0 hp hg,
+      ← lintegral_eLpNorm_restrict_ball_rpow ν μ hp0 hp hh]
     exact lintegral_mono_ae (hle.mono fun y hy => ENNReal.rpow_le_rpow hy hq.le)
   have hdiv : eLpNorm g p μ ^ p.toReal ≤
-      μ (ball (0 : E) R) / μ (ball (0 : E) r) * eLpNorm h p μ ^ p.toReal := by
+      ν (ball (0 : E) R) / ν (ball (0 : E) r) * eLpNorm h p μ ^ p.toReal := by
     calc eLpNorm g p μ ^ p.toReal
-        = (μ (ball (0 : E) r))⁻¹ * (μ (ball (0 : E) r) * eLpNorm g p μ ^ p.toReal) := by
+        = (ν (ball (0 : E) r))⁻¹ * (ν (ball (0 : E) r) * eLpNorm g p μ ^ p.toReal) := by
           rw [← mul_assoc, ENNReal.inv_mul_cancel hr0 hrtop, one_mul]
-      _ ≤ (μ (ball (0 : E) r))⁻¹ * (μ (ball (0 : E) R) * eLpNorm h p μ ^ p.toReal) := by
+      _ ≤ (ν (ball (0 : E) r))⁻¹ * (ν (ball (0 : E) R) * eLpNorm h p μ ^ p.toReal) := by
           gcongr
       _ = _ := by rw [ENNReal.div_eq_inv_mul, mul_assoc]
   calc eLpNorm g p μ = (eLpNorm g p μ ^ p.toReal) ^ p.toReal⁻¹ := by
         rw [← ENNReal.rpow_mul, mul_inv_cancel₀ hq.ne', ENNReal.rpow_one]
-    _ ≤ (μ (ball (0 : E) R) / μ (ball (0 : E) r) * eLpNorm h p μ ^ p.toReal) ^ p.toReal⁻¹ :=
+    _ ≤ (ν (ball (0 : E) R) / ν (ball (0 : E) r) * eLpNorm h p μ ^ p.toReal) ^ p.toReal⁻¹ :=
         ENNReal.rpow_le_rpow hdiv (inv_nonneg.2 hq.le)
-    _ = (μ (ball (0 : E) R) / μ (ball (0 : E) r)) ^ p.toReal⁻¹ * eLpNorm h p μ := by
+    _ = (ν (ball (0 : E) R) / ν (ball (0 : E) r)) ^ p.toReal⁻¹ * eLpNorm h p μ := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hq.le), ← ENNReal.rpow_mul,
           mul_inv_cancel₀ hq.ne', ENNReal.rpow_one]
+
+variable [μ.IsAddHaarMeasure]
 
 /-- **Global estimates from local reverse Hölder inequalities on balls of one radius.** Let
 `0 < t ≤ p` and `0 < r`, and let `g`, `k` be nonnegative functions such that at every centre `y`
@@ -169,15 +178,15 @@ theorem lintegral_rpow_le_of_forall_setLAverage_rpow_le {g k : E → ℝ≥0∞}
   have hloc' : ∀ y, ∫⁻ x in ball y (r / 2), g x ^ p ∂μ ≤
       m * C * ((M⁻¹ * G) ^ e * (M⁻¹ * ∫⁻ x in ball y r, g x ^ t ∂μ) +
         M⁻¹ * ∫⁻ x in ball y r, k x ^ p ∂μ) := fun y => by
-    have hmy : μ (ball y (r / 2)) = m := Measure.addHaar_ball_center _ _ _
-    have hMy : μ (ball y r) = M := Measure.addHaar_ball_center _ _ _
+    have hball (s : ℝ) : μ (ball y s) = μ (ball 0 s) := by
+      rw [← measure_preimage_add μ y, preimage_add_ball, sub_self]
     calc ∫⁻ x in ball y (r / 2), g x ^ p ∂μ = m * ⨍⁻ x in ball y (r / 2), g x ^ p ∂μ := by
-          rw [← hmy, measure_mul_setLAverage _ measure_ball_lt_top.ne]
+          rw [← measure_mul_setLAverage _ measure_ball_lt_top.ne, hball]
       _ ≤ m * (C * ((⨍⁻ x in ball y r, g x ^ t ∂μ) ^ (p / t) + ⨍⁻ x in ball y r, k x ^ p ∂μ)) :=
           mul_le_mul_of_nonneg_left (hloc y) zero_le
       _ = m * C * ((M⁻¹ * ∫⁻ x in ball y r, g x ^ t ∂μ) ^ e *
             (M⁻¹ * ∫⁻ x in ball y r, g x ^ t ∂μ) + M⁻¹ * ∫⁻ x in ball y r, k x ^ p ∂μ) := by
-          rw [setLAverage_eq, setLAverage_eq, hMy, hpt,
+          rw [setLAverage_eq, setLAverage_eq, hball, hpt,
             ENNReal.rpow_add_of_nonneg _ _ he zero_le_one, ENNReal.rpow_one,
             ENNReal.div_eq_inv_mul, ENNReal.div_eq_inv_mul, mul_assoc]
       _ ≤ m * C * ((M⁻¹ * G) ^ e * (M⁻¹ * ∫⁻ x in ball y r, g x ^ t ∂μ) +
@@ -245,9 +254,13 @@ theorem eLpNorm_le_of_forall_eLpNorm_restrict_ball_le [NoncompactSpace E] {g : E
     have hk := h (2 * ((k : ℝ) + 1)) (by positivity)
     rwa [mul_div_cancel_left₀ _ two_ne_zero] at hk
 
+end Average
+
 section FiniteDimensional
 
-variable [NormedSpace ℝ E] [FiniteDimensional ℝ E] {G₁ G₂ : Type*} [NormedAddCommGroup G₁]
+variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [ProperSpace E]
+  {μ : Measure E} [μ.IsAddHaarMeasure] {F : Type*} [NormedAddCommGroup F] {p : ℝ≥0∞}
+  [NormedSpace ℝ E] [FiniteDimensional ℝ E] {G₁ G₂ : Type*} [NormedAddCommGroup G₁]
   [NormedAddCommGroup G₂]
 
 variable (μ) in
@@ -308,7 +321,6 @@ theorem eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add (hp1 : 1 ≤ p) (hp : p �
         ENNReal.ofReal c₂ * eLpNorm f₂ p (μ.restrict (ball y (κ * r)))) :
     eLpNorm g p μ ≤ 2 * ENNReal.ofReal κ ^ finrank ℝ E *
       (ENNReal.ofReal c₁ * eLpNorm f₁ p μ + ENNReal.ofReal c₂ * eLpNorm f₂ p μ) := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp1).ne'
   -- Both terms of each local bound are dominated by the local seminorm of one function `h`.
   -- Since `ENNReal.ofReal c = ENNReal.ofReal (max c 0)`, the constants may be taken nonnegative.
   set h₁ : E → ℝ := max c₁ 0 • fun x => ‖f₁ x‖
@@ -334,7 +346,7 @@ theorem eLpNorm_le_of_ae_eLpNorm_restrict_ball_le_add (hp1 : 1 ≤ p) (hp : p �
     exact hy.trans (add_le_add (eLpNorm_mono_real hh₁.restrict fun x => (hdom x).1)
       (eLpNorm_mono_real hh₂.restrict fun x => (hdom x).2))
   -- Average the local estimates; the volume ratio of the two balls is `κ ^ dim E`.
-  have hglobal := eLpNorm_le_of_ae_eLpNorm_restrict_ball_le hp0 hp hg
+  have hglobal := eLpNorm_le_of_ae_eLpNorm_restrict_ball_le hp hg
     ((hh₁.add hh₂).const_smul (2 : ℝ)) hr hlocal
   rw [Measure.addHaar_ball_mul_of_pos μ 0 (zero_lt_one.trans_le hκ),
     ENNReal.mul_div_cancel_right (measure_ball_pos μ 0 hr).ne' measure_ball_lt_top.ne,

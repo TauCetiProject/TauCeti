@@ -35,12 +35,12 @@ open MeasureTheory
 open scoped ENNReal
 
 /-- **Translating the second variable by `c`.** For a right-invariant measure `ν`, the integral of
-`g (x, t * c)` over `S ×ˢ ((· * c) ⁻¹' T)` is that of `g` over `S ×ˢ T`. No measurability or
-s-finiteness is assumed. -/
+`g (x, t * c)` over `S ×ˢ ((· * c) ⁻¹' T)` is that of `g` over `S ×ˢ T`. No measurability of
+`S`, `T` or `g` and no s-finiteness of `μ` or `ν` is assumed. -/
 @[to_additive MeasureTheory.setLIntegral_prod_preimage_add_right
 /-- **Translating the second variable by `c`.** For a right-invariant measure `ν`, the integral of
-`g (x, t + c)` over `S ×ˢ ((· + c) ⁻¹' T)` is that of `g` over `S ×ˢ T`. No measurability or
-s-finiteness is assumed. -/]
+`g (x, t + c)` over `S ×ˢ ((· + c) ⁻¹' T)` is that of `g` over `S ×ˢ T`. No measurability of
+`S`, `T` or `g` and no s-finiteness of `μ` or `ν` is assumed. -/]
 theorem MeasureTheory.setLIntegral_prod_preimage_mul_right {X G : Type*} [MeasurableSpace X]
     [Group G] [MeasurableSpace G] [MeasurableMul G] (μ : Measure X) (ν : Measure G)
     [ν.IsMulRightInvariant] (c : G) (S : Set X) (T : Set G) (g : X × G → ℝ≥0∞) :

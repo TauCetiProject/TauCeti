@@ -433,8 +433,7 @@ theorem IsStationaryTessellation.lintegral_measure_centredFaceMeasure_finrank
   rw [lintegral_congr_ae hL, lintegral_const, measure_univ, mul_one,
     lintegral_lintegral_swap (f := fun x (K : NonemptyCompacts E) ↦ μ ((· + x) ⁻¹' U ∩ K))
       hf.aemeasurable] at h
-  simp_rw [lintegral_measure_preimage_add_right_inter μ hUm
-    (NonemptyCompacts.isCompact _).measurableSet] at h
+  simp_rw [lintegral_measure_preimage_add_right_inter μ μ hUm] at h
   rw [lintegral_const_mul' _ _ hμU, ← mul_assoc,
     ENNReal.inv_mul_cancel hμU0 hμU, one_mul] at h
   exact h.symm

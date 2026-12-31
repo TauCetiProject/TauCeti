@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Group.LIntegral
 
 /-!
 # Product measure of a family of translated balls
@@ -23,7 +24,7 @@ closed balls (`MeasureTheory.lintegral_measure_closedBall`).
 public section
 
 open Set
-open scoped ENNReal
+open scoped ENNReal Pointwise
 
 namespace MeasureTheory
 
@@ -50,37 +51,22 @@ section Average
 variable {E : Type*} [SeminormedAddCommGroup E] [SecondCountableTopology E] [MeasurableSpace E]
   [BorelSpace E] (ν ρ : Measure E) [ν.IsAddLeftInvariant]
 
-/-- Tonelli's theorem for the masses of the sets `c - A`, with `A` measurable: a point `x` lies in
-`c - A` exactly when `c` lies in `x + A`, which has the `ν`-mass of `A`. -/
-private theorem lintegral_measure_preimage_const_sub [SFinite ν] [SFinite ρ] {A : Set E}
-    (hA : MeasurableSet A) : ∫⁻ c, ρ ((c - ·) ⁻¹' A) ∂ν = ν A * ρ univ := by
-  have hm : MeasurableSet {p : E × E | p.1 - p.2 ∈ A} := (measurable_fst.sub measurable_snd) hA
-  have h := (Measure.prod_apply (μ := ν) (ν := ρ) hm).symm.trans (Measure.prod_apply_symm hm)
-  refine h.trans ?_
-  rw [← lintegral_const]
-  refine lintegral_congr fun x ↦ ?_
-  rw [← measure_preimage_add ν (-x) A]
-  congr 1
-  ext c
-  simp [neg_add_eq_sub]
-
-/-- **Averaging the mass of closed balls over their centre.** Let `ν` be a translation-invariant
-measure on a second-countable seminormed group, for instance a Haar measure on a finite-dimensional
-real normed space. The `ρ`-masses of the balls `closedBall c r`, integrated over the centre `c`
-against `ν`, give the `ν`-mass of `closedBall 0 r` times the total mass of `ρ`. -/
+/-- **Averaging the mass of closed balls over their centre.** Let `ν` be an s-finite
+translation-invariant measure on a second-countable seminormed group, for instance a Haar measure on
+a finite-dimensional real normed space, and `ρ` an s-finite measure. The `ρ`-masses of the balls
+`closedBall c r`, integrated over the centre `c` against `ν`, give the `ν`-mass of `closedBall 0 r`
+times the total mass of `ρ`. Unlike for open balls (`MeasureTheory.lintegral_measure_ball`), neither
+s-finiteness hypothesis can be dropped: on `ℝ` with `r = 0` the identity fails when one measure is
+Lebesgue measure and the other is the counting measure. -/
 theorem lintegral_measure_closedBall [SFinite ν] [SFinite ρ] (r : ℝ) :
     ∫⁻ c, ρ (Metric.closedBall c r) ∂ν = ν (Metric.closedBall 0 r) * ρ univ := by
-  have h := lintegral_measure_preimage_const_sub ν ρ (Metric.isClosed_closedBall (x := (0 : E))
-    (ε := r)).measurableSet
-  have hc (c : E) : (c - ·) ⁻¹' Metric.closedBall 0 r = Metric.closedBall c r := by
-    ext x
-    rw [mem_preimage, mem_closedBall_zero_iff, ← dist_eq_norm, Metric.mem_closedBall']
-  simpa only [hc] using h
+  simpa [mul_comm] using
+    lintegral_measure_inter_vadd_neg ν ρ univ (Metric.isClosed_closedBall (x := 0)).measurableSet
 
 /-- **Averaging the mass of balls over their centre.** Let `ν` be a translation-invariant measure on
 a second-countable seminormed group, for instance a Haar measure on a finite-dimensional real normed
-space. The `ρ`-masses of the balls `ball c r`, integrated over the centre `c` against `ν`, give the
-`ν`-mass of `ball 0 r` times the total mass of `ρ`. Unlike for closed balls
+space, and `ρ` any measure. The `ρ`-masses of the balls `ball c r`, integrated over the centre `c`
+against `ν`, give the `ν`-mass of `ball 0 r` times the total mass of `ρ`. Unlike for closed balls
 (`MeasureTheory.lintegral_measure_closedBall`), neither measure needs to be s-finite. -/
 theorem lintegral_measure_ball (r : ℝ) :
     ∫⁻ c, ρ (Metric.ball c r) ∂ν = ν (Metric.ball 0 r) * ρ univ := by
@@ -99,12 +85,8 @@ theorem lintegral_measure_ball (r : ℝ) :
       ⟨fun x ↦ ⟨_, Metric.ball_mem_nhds x hr', (hν x).trans_lt hfin.1.lt_top⟩⟩
     have : IsLocallyFiniteMeasure ρ :=
       ⟨fun x ↦ ⟨_, Metric.ball_mem_nhds x hr', (hfin.2 x).lt_top⟩⟩
-    have h := lintegral_measure_preimage_const_sub ν ρ (Metric.isOpen_ball (x := (0 : E))
-      (ε := r)).measurableSet
-    have hc (c : E) : (c - ·) ⁻¹' Metric.ball 0 r = Metric.ball c r := by
-      ext x
-      rw [mem_preimage, mem_ball_zero_iff, ← dist_eq_norm, Metric.mem_ball']
-    simpa only [hc] using h
+    simpa [mul_comm] using
+      lintegral_measure_inter_vadd_neg ν ρ univ (Metric.isOpen_ball (x := 0)).measurableSet
   rcases eq_or_ne ν 0 with rfl | hν0
   · simp
   rcases eq_or_ne ρ 0 with rfl | hρ0
