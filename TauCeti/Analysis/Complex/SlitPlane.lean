@@ -1053,6 +1053,10 @@ theorem eqOn_setOf_one_sub_pow_mem_slitPlane_of_eqOn_ball {E : Type*} [NormedAdd
 
 /-! ### The doubly cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))` -/
 
+/-- For real `x`, the square `x²` lies in the slit plane if and only if `x ≠ 0`. -/
+theorem ofReal_sq_mem_slitPlane_iff {x : ℝ} : (x : ℂ) ^ 2 ∈ slitPlane ↔ x ≠ 0 := by
+  rw [← ofReal_pow, ofReal_mem_slitPlane, sq_pos_iff]
+
 /-- For real `c`, the number `c² - z²` lies in the slit plane exactly when `z` is not a real number
 with `|c| ≤ |z|`. -/
 theorem ofReal_sq_sub_sq_mem_slitPlane_iff {c : ℝ} {z : ℂ} :
