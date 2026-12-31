@@ -21,18 +21,18 @@ Balanced functors are the functors out of the relative tensor product `M ⊠_C N
 categories: the relative tensor product is characterised by a balanced functor `M × N ⥤ M ⊠_C N`
 through which every balanced functor factors, uniquely up to unique isomorphism. This file sets up
 the category of balanced functors and the precomposition functor
-`TauCeti.BalancedFunctor.precompose F Q : (P ⥤ Q) ⥤ BalancedFunctor C M N Q` attached to a
-balanced functor `F` into `P`, which expresses this factorisation. No linearity, exactness or
-finiteness is assumed.
+`TauCeti.ModuleBalancedFunctor.precompose F Q : (P ⥤ Q) ⥤ ModuleBalancedFunctor C M N Q`
+attached to a balanced functor `F` into `P`, which expresses this factorisation. No linearity,
+exactness or finiteness is assumed.
 
 ## Main definitions
 
-* `TauCeti.BalancedFunctor C M N P`: the `C`-balanced functors `M × N ⥤ P`.
-* `TauCeti.BalancedFunctor.Hom`: the balanced natural transformations, the morphisms of the
-  category `TauCeti.BalancedFunctor.category`.
-* `TauCeti.BalancedFunctor.forget`: the faithful functor to `M × N ⥤ P`.
-* `TauCeti.BalancedFunctor.comp F G`: a balanced functor `F` followed by a functor `G`.
-* `TauCeti.BalancedFunctor.precompose F Q`: the functor `G ↦ F.comp G` from `P ⥤ Q` to the
+* `TauCeti.ModuleBalancedFunctor C M N P`: the `C`-balanced functors `M × N ⥤ P`.
+* `TauCeti.ModuleBalancedFunctor.Hom`: the balanced natural transformations, the morphisms of the
+  category `TauCeti.ModuleBalancedFunctor.category`.
+* `TauCeti.ModuleBalancedFunctor.forget`: the faithful functor to `M × N ⥤ P`.
+* `TauCeti.ModuleBalancedFunctor.comp F G`: a balanced functor `F` followed by a functor `G`.
+* `TauCeti.ModuleBalancedFunctor.precompose F Q`: the functor `G ↦ F.comp G` from `P ⥤ Q` to the
   balanced functors into `Q`.
 
 ## References
@@ -56,7 +56,7 @@ variable (C : Type*) [Category* C] [MonoidalCategory C]
 /-- A `C`-balanced functor `M × N ⥤ P`, for a right action of `C` on `M` and a left action of `C`
 on `N`: a functor `F` with natural isomorphisms `F (m ⊙ᵣ c, n) ≅ F (m, c ⊙ₗ n)` that are
 compatible with the associators and the unitors of the two actions. -/
-structure BalancedFunctor where
+structure ModuleBalancedFunctor where
   /-- The underlying functor. -/
   toFunctor : M × N ⥤ P
   /-- The balancing isomorphism `F (m ⊙ᵣ c, n) ≅ F (m, c ⊙ₗ n)`. -/
@@ -76,7 +76,7 @@ structure BalancedFunctor where
     (balancing m (𝟙_ C) n).hom ≫ toFunctor.map (𝟙 m ×ₘ (λₗ n).hom) =
       toFunctor.map ((ρᵣ m).hom ×ₘ 𝟙 n)
 
-namespace BalancedFunctor
+namespace ModuleBalancedFunctor
 
 attribute [reassoc] balancing_naturality balancing_tensor
 attribute [reassoc (attr := simp)] balancing_unit
@@ -85,7 +85,7 @@ variable {C M N P}
 
 section Naturality
 
-variable (F : BalancedFunctor C M N P)
+variable (F : ModuleBalancedFunctor C M N P)
 
 /-- Naturality of the balancing in the variable acted on from the right. -/
 @[reassoc (attr := simp)]
@@ -131,7 +131,7 @@ end Naturality
 
 /-- A morphism of balanced functors: a natural transformation commuting with the balancings. -/
 @[ext]
-structure Hom (F G : BalancedFunctor C M N P) where
+structure Hom (F G : ModuleBalancedFunctor C M N P) where
   /-- The underlying natural transformation. -/
   hom : F.toFunctor ⟶ G.toFunctor
   /-- The natural transformation commutes with the balancings. -/
@@ -142,32 +142,32 @@ attribute [reassoc (attr := simp)] Hom.comm
 
 /-- The `C`-balanced functors `M × N ⥤ P` form a category, with the identity and the composition
 of natural transformations. -/
-instance category : Category (BalancedFunctor C M N P) where
+instance category : Category (ModuleBalancedFunctor C M N P) where
   Hom := Hom
   id F := { hom := 𝟙 F.toFunctor, comm := fun _ _ _ ↦ by simp }
   comp τ σ := { hom := τ.hom ≫ σ.hom, comm := fun _ _ _ ↦ by simp }
 
 @[ext]
-theorem hom_ext {F G : BalancedFunctor C M N P} {τ σ : F ⟶ G} (h : τ.hom = σ.hom) : τ = σ :=
+theorem hom_ext {F G : ModuleBalancedFunctor C M N P} {τ σ : F ⟶ G} (h : τ.hom = σ.hom) : τ = σ :=
   Hom.ext h
 
 @[simp]
-theorem id_hom (F : BalancedFunctor C M N P) : Hom.hom (𝟙 F) = 𝟙 F.toFunctor := (rfl)
+theorem id_hom (F : ModuleBalancedFunctor C M N P) : Hom.hom (𝟙 F) = 𝟙 F.toFunctor := (rfl)
 
 @[simp]
-theorem comp_hom {F G H : BalancedFunctor C M N P} (τ : F ⟶ G) (σ : G ⟶ H) :
+theorem comp_hom {F G H : ModuleBalancedFunctor C M N P} (τ : F ⟶ G) (σ : G ⟶ H) :
     (τ ≫ σ).hom = τ.hom ≫ σ.hom := (rfl)
 
 /-- A morphism of balanced functors commutes with the inverses of the balancings. -/
 @[reassoc (attr := simp)]
-theorem Hom.comm_inv {F G : BalancedFunctor C M N P} (τ : F ⟶ G) (m : M) (c : C) (n : N) :
+theorem Hom.comm_inv {F G : ModuleBalancedFunctor C M N P} (τ : F ⟶ G) (m : M) (c : C) (n : N) :
     τ.hom.app (m, c ⊙ₗ n) ≫ (G.balancing m c n).inv =
       (F.balancing m c n).inv ≫ τ.hom.app (m ⊙ᵣ c, n) := by
   rw [Iso.comp_inv_eq, Category.assoc, τ.comm, Iso.inv_hom_id_assoc]
 
 /-- An isomorphism of balanced functors, from a natural isomorphism whose forward map commutes
 with the balancings. -/
-def isoMk {F G : BalancedFunctor C M N P} (e : F.toFunctor ≅ G.toFunctor)
+def isoMk {F G : ModuleBalancedFunctor C M N P} (e : F.toFunctor ≅ G.toFunctor)
     (h : ∀ (m : M) (c : C) (n : N),
       e.hom.app (m ⊙ᵣ c, n) ≫ (G.balancing m c n).hom =
         (F.balancing m c n).hom ≫ e.hom.app (m, c ⊙ₗ n)) :
@@ -182,14 +182,14 @@ def isoMk {F G : BalancedFunctor C M N P} (e : F.toFunctor ≅ G.toFunctor)
   inv_hom_id := by ext1; exact e.inv_hom_id
 
 @[simp]
-theorem isoMk_hom_hom {F G : BalancedFunctor C M N P} (e : F.toFunctor ≅ G.toFunctor)
+theorem isoMk_hom_hom {F G : ModuleBalancedFunctor C M N P} (e : F.toFunctor ≅ G.toFunctor)
     (h : ∀ (m : M) (c : C) (n : N),
       e.hom.app (m ⊙ᵣ c, n) ≫ (G.balancing m c n).hom =
         (F.balancing m c n).hom ≫ e.hom.app (m, c ⊙ₗ n)) :
     (isoMk e h).hom.hom = e.hom := (rfl)
 
 @[simp]
-theorem isoMk_inv_hom {F G : BalancedFunctor C M N P} (e : F.toFunctor ≅ G.toFunctor)
+theorem isoMk_inv_hom {F G : ModuleBalancedFunctor C M N P} (e : F.toFunctor ≅ G.toFunctor)
     (h : ∀ (m : M) (c : C) (n : N),
       e.hom.app (m ⊙ᵣ c, n) ≫ (G.balancing m c n).hom =
         (F.balancing m c n).hom ≫ e.hom.app (m, c ⊙ₗ n)) :
@@ -198,7 +198,7 @@ theorem isoMk_inv_hom {F G : BalancedFunctor C M N P} (e : F.toFunctor ≅ G.toF
 variable (C M N P) in
 /-- The functor sending a balanced functor to its underlying functor. -/
 @[expose, reducible, simps]
-def forget : BalancedFunctor C M N P ⥤ (M × N ⥤ P) where
+def forget : ModuleBalancedFunctor C M N P ⥤ (M × N ⥤ P) where
   obj F := F.toFunctor
   map τ := τ.hom
 
@@ -212,7 +212,7 @@ variable {Q : Type*} [Category* Q]
 /-- A balanced functor `F : M × N ⥤ P` followed by a functor `G : P ⥤ Q`, balanced by the image
 of the balancing of `F` under `G`. -/
 @[expose, reducible]
-def comp (F : BalancedFunctor C M N P) (G : P ⥤ Q) : BalancedFunctor C M N Q where
+def comp (F : ModuleBalancedFunctor C M N P) (G : P ⥤ Q) : ModuleBalancedFunctor C M N Q where
   toFunctor := F.toFunctor ⋙ G
   balancing m c n := G.mapIso (F.balancing m c n)
   balancing_naturality f g h := by
@@ -222,19 +222,19 @@ def comp (F : BalancedFunctor C M N P) (G : P ⥤ Q) : BalancedFunctor C M N Q w
   balancing_unit m n := by
     simp only [Functor.comp_map, Functor.mapIso_hom, ← G.map_comp, F.balancing_unit]
 
-theorem comp_toFunctor (F : BalancedFunctor C M N P) (G : P ⥤ Q) :
+theorem comp_toFunctor (F : ModuleBalancedFunctor C M N P) (G : P ⥤ Q) :
     (F.comp G).toFunctor = F.toFunctor ⋙ G := (rfl)
 
 @[simp]
-theorem comp_toFunctor_obj (F : BalancedFunctor C M N P) (G : P ⥤ Q) (p : M × N) :
+theorem comp_toFunctor_obj (F : ModuleBalancedFunctor C M N P) (G : P ⥤ Q) (p : M × N) :
     (F.comp G).toFunctor.obj p = G.obj (F.toFunctor.obj p) := (rfl)
 
 @[simp]
-theorem comp_toFunctor_map (F : BalancedFunctor C M N P) (G : P ⥤ Q) {p p' : M × N}
+theorem comp_toFunctor_map (F : ModuleBalancedFunctor C M N P) (G : P ⥤ Q) {p p' : M × N}
     (f : p ⟶ p') : (F.comp G).toFunctor.map f = G.map (F.toFunctor.map f) := (rfl)
 
 @[simp]
-theorem comp_balancing (F : BalancedFunctor C M N P) (G : P ⥤ Q) (m : M) (c : C) (n : N) :
+theorem comp_balancing (F : ModuleBalancedFunctor C M N P) (G : P ⥤ Q) (m : M) (c : C) (n : N) :
     (F.comp G).balancing m c n = G.mapIso (F.balancing m c n) := (rfl)
 
 variable (Q) in
@@ -243,7 +243,7 @@ balanced functor `F.comp G`, and a natural transformation to its left whiskering
 balanced functor `F` exhibits `P` as the relative tensor product `M ⊠_C N` with respect to
 functors into `Q` exactly when this functor is an equivalence. -/
 @[expose, reducible, simps obj map_hom]
-def precompose (F : BalancedFunctor C M N P) : (P ⥤ Q) ⥤ BalancedFunctor C M N Q where
+def precompose (F : ModuleBalancedFunctor C M N P) : (P ⥤ Q) ⥤ ModuleBalancedFunctor C M N Q where
   obj G := F.comp G
   map {G G'} τ :=
     { hom := Functor.whiskerLeft F.toFunctor τ
@@ -251,6 +251,6 @@ def precompose (F : BalancedFunctor C M N P) : (P ⥤ Q) ⥤ BalancedFunctor C M
 
 end Precompose
 
-end BalancedFunctor
+end ModuleBalancedFunctor
 
 end TauCeti

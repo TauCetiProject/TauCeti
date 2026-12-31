@@ -13,17 +13,16 @@ public import TauCeti.CategoryTheory.Monoidal.Action.Balanced.Basic
 A monoidal category `C` is a right and a left module category over itself, by the tensor product.
 For a left `C`-module category `N`, the action functor `C × N ⥤ N`, `(c, n) ↦ c ⊙ₗ n`, is
 `C`-balanced by the associators `(c ⊗ c') ⊙ₗ n ≅ c ⊙ₗ c' ⊙ₗ n` of the action
-(`TauCeti.BalancedFunctor.leftAction`). This balanced functor exhibits `N` as the relative tensor
-product `C ⊠_C N`: precomposition with it is an equivalence
-`TauCeti.BalancedFunctor.leftActionEquivalence : (N ⥤ Q) ≌ BalancedFunctor C C N Q` for every
-category `Q`. Its inverse restricts a balanced functor `F` along `n ↦ (𝟙_ C, n)`, and `F` is
-recovered from this restriction through the balancing
-`F (𝟙_ C ⊗ c, n) ≅ F (𝟙_ C, c ⊙ₗ n)` and the left unitor of `c`
-(`TauCeti.BalancedFunctor.leftActionCompIso`).
+(`TauCeti.ModuleBalancedFunctor.leftAction`). This balanced functor exhibits `N` as the relative
+tensor product `C ⊠_C N`: precomposition with it is an equivalence
+`TauCeti.ModuleBalancedFunctor.leftActionEquivalence : (N ⥤ Q) ≌ ModuleBalancedFunctor C C N Q`
+for every category `Q`. Its inverse restricts a balanced functor `F` along `n ↦ (𝟙_ C, n)`, and
+`F` is recovered from this restriction through the balancing `F (𝟙_ C ⊗ c, n) ≅ F (𝟙_ C, c ⊙ₗ n)`
+and the left unitor of `c` (`TauCeti.ModuleBalancedFunctor.leftActionCompIso`).
 
 Symmetrically, for a right `C`-module category `M` the action functor `M × C ⥤ M` is balanced by
-the inverse associators of the action (`TauCeti.BalancedFunctor.rightAction`), and it exhibits `M`
-as `M ⊠_C C` (`TauCeti.BalancedFunctor.rightActionEquivalence`).
+the inverse associators of the action (`TauCeti.ModuleBalancedFunctor.rightAction`), and it
+exhibits `M` as `M ⊠_C C` (`TauCeti.ModuleBalancedFunctor.rightActionEquivalence`).
 
 These are the unit equivalences `C ⊠_C N ≃ N` and `M ⊠_C C ≃ M` of the relative tensor product of
 module categories, here for all functors and with no linearity, exactness or finiteness assumed.
@@ -40,7 +39,7 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Prod MonoidalCategory MonoidalLeftAction MonoidalRightAction
 
-namespace BalancedFunctor
+namespace ModuleBalancedFunctor
 
 variable (C : Type*) [Category* C] [MonoidalCategory C]
 
@@ -51,7 +50,7 @@ variable (N : Type*) [Category* N] [MonoidalLeftAction C N]
 /-- The action functor `C × N ⥤ N` of a left `C`-module category `N`, balanced for the right
 action of `C` on itself by the associators `(c ⊗ c') ⊙ₗ n ≅ c ⊙ₗ c' ⊙ₗ n` of the action. -/
 @[expose, reducible, simps toFunctor_obj toFunctor_map balancing]
-def leftAction : BalancedFunctor C C N N where
+def leftAction : ModuleBalancedFunctor C C N N where
   toFunctor :=
     { obj p := p.1 ⊙ₗ p.2
       map f := f.1 ⊙ₗₘ f.2 }
@@ -64,7 +63,7 @@ def leftAction : BalancedFunctor C C N N where
 
 variable {C N} {Q : Type*} [Category* Q]
 
-private lemma leftActionCompIso_naturality (F : BalancedFunctor C C N Q) {c c' : C} {n n' : N}
+private lemma leftActionCompIso_naturality (F : ModuleBalancedFunctor C C N Q) {c c' : C} {n n' : N}
     (g : c ⟶ c') (h : n ⟶ n') :
     F.toFunctor.map (𝟙 (𝟙_ C) ×ₘ (g ⊙ₗₘ h)) ≫ (F.balancing (𝟙_ C) c' n').inv ≫
         F.toFunctor.map ((λ_ c').hom ×ₘ 𝟙 n') =
@@ -74,7 +73,7 @@ private lemma leftActionCompIso_naturality (F : BalancedFunctor C C N Q) {c c' :
     ← F.toFunctor.map_comp]
   simp
 
-private lemma leftActionCompIso_comm (F : BalancedFunctor C C N Q) (c c' : C) (n : N) :
+private lemma leftActionCompIso_comm (F : ModuleBalancedFunctor C C N Q) (c c' : C) (n : N) :
     ((F.balancing (𝟙_ C) (c ⊗ c') n).inv ≫ F.toFunctor.map ((λ_ (c ⊗ c')).hom ×ₘ 𝟙 n)) ≫
         (F.balancing c c' n).hom =
       F.toFunctor.map (𝟙 (𝟙_ C) ×ₘ (αₗ c c' n).hom) ≫ (F.balancing (𝟙_ C) c (c' ⊙ₗ n)).inv ≫
@@ -87,7 +86,7 @@ variable (Q) in
 /-- A balanced functor `F : C × N ⥤ Q` is isomorphic to the action functor followed by the
 restriction of `F` along `n ↦ (𝟙_ C, n)`. The component at `(c, n)` is the inverse balancing
 `F (𝟙_ C, c ⊙ₗ n) ≅ F (𝟙_ C ⊗ c, n)` followed by the left unitor of `c`. -/
-def leftActionCompIso (F : BalancedFunctor C C N Q) :
+def leftActionCompIso (F : ModuleBalancedFunctor C C N Q) :
     (leftAction C N).comp (Prod.sectR (𝟙_ C) N ⋙ F.toFunctor) ≅ F :=
   isoMk
     (NatIso.ofComponents
@@ -97,24 +96,24 @@ def leftActionCompIso (F : BalancedFunctor C C N Q) :
     fun c c' n ↦ by simpa using leftActionCompIso_comm F c c' n
 
 @[simp]
-theorem leftActionCompIso_hom_hom_app (F : BalancedFunctor C C N Q) (c : C) (n : N) :
+theorem leftActionCompIso_hom_hom_app (F : ModuleBalancedFunctor C C N Q) (c : C) (n : N) :
     (leftActionCompIso Q F).hom.hom.app (c, n) =
       (F.balancing (𝟙_ C) c n).inv ≫ F.toFunctor.map ((λ_ c).hom ×ₘ 𝟙 n) := by
   simp [leftActionCompIso]
 
 @[simp]
-theorem leftActionCompIso_inv_hom_app (F : BalancedFunctor C C N Q) (c : C) (n : N) :
+theorem leftActionCompIso_inv_hom_app (F : ModuleBalancedFunctor C C N Q) (c : C) (n : N) :
     (leftActionCompIso Q F).inv.hom.app (c, n) =
       F.toFunctor.map ((λ_ c).inv ×ₘ 𝟙 n) ≫ (F.balancing (𝟙_ C) c n).hom := by
   simp [leftActionCompIso]
 
 variable (C N Q) in
 /-- The action functor `C × N ⥤ N` exhibits `N` as the relative tensor product `C ⊠_C N`:
-precomposition with `TauCeti.BalancedFunctor.leftAction C N` is an equivalence between functors
-`N ⥤ Q` and `C`-balanced functors `C × N ⥤ Q`. The inverse restricts a balanced functor along
-`n ↦ (𝟙_ C, n)`. -/
+precomposition with `TauCeti.ModuleBalancedFunctor.leftAction C N` is an equivalence between
+functors `N ⥤ Q` and `C`-balanced functors `C × N ⥤ Q`. The inverse restricts a balanced functor
+along `n ↦ (𝟙_ C, n)`. -/
 @[expose, simps functor inverse]
-def leftActionEquivalence : (N ⥤ Q) ≌ BalancedFunctor C C N Q where
+def leftActionEquivalence : (N ⥤ Q) ≌ ModuleBalancedFunctor C C N Q where
   functor := (leftAction C N).precompose Q
   inverse := forget C C N Q ⋙ (Functor.whiskeringLeft N (C × N) Q).obj (Prod.sectR (𝟙_ C) N)
   unitIso := NatIso.ofComponents
@@ -131,6 +130,22 @@ def leftActionEquivalence : (N ⥤ Q) ≌ BalancedFunctor C C N Q where
     ext ⟨c, n⟩
     simp
 
+@[simp]
+theorem leftActionEquivalence_unitIso_hom_app_app (G : N ⥤ Q) (n : N) :
+    ((leftActionEquivalence C N Q).unitIso.hom.app G).app n = G.map (λₗ n).inv := (rfl)
+
+@[simp]
+theorem leftActionEquivalence_unitIso_inv_app_app (G : N ⥤ Q) (n : N) :
+    ((leftActionEquivalence C N Q).unitIso.inv.app G).app n = G.map (λₗ n).hom := (rfl)
+
+@[simp]
+theorem leftActionEquivalence_counitIso_hom_app (F : ModuleBalancedFunctor C C N Q) :
+    (leftActionEquivalence C N Q).counitIso.hom.app F = (leftActionCompIso Q F).hom := (rfl)
+
+@[simp]
+theorem leftActionEquivalence_counitIso_inv_app (F : ModuleBalancedFunctor C C N Q) :
+    (leftActionEquivalence C N Q).counitIso.inv.app F = (leftActionCompIso Q F).inv := (rfl)
+
 end Left
 
 section Right
@@ -141,7 +156,7 @@ variable (M : Type*) [Category* M] [MonoidalRightAction C M]
 action of `C` on itself by the inverse associators `(m ⊙ᵣ c) ⊙ᵣ c' ≅ m ⊙ᵣ (c ⊗ c')` of the
 action. -/
 @[expose, reducible, simps toFunctor_obj toFunctor_map balancing]
-def rightAction : BalancedFunctor C M C M where
+def rightAction : ModuleBalancedFunctor C M C M where
   toFunctor :=
     { obj p := p.1 ⊙ᵣ p.2
       map f := f.1 ⊙ᵣₘ f.2 }
@@ -160,8 +175,8 @@ def rightAction : BalancedFunctor C M C M where
 
 variable {C M} {Q : Type*} [Category* Q]
 
-private lemma rightActionCompIso_naturality (F : BalancedFunctor C M C Q) {m m' : M} {c c' : C}
-    (f : m ⟶ m') (g : c ⟶ c') :
+private lemma rightActionCompIso_naturality (F : ModuleBalancedFunctor C M C Q) {m m' : M}
+    {c c' : C} (f : m ⟶ m') (g : c ⟶ c') :
     F.toFunctor.map ((f ⊙ᵣₘ g) ×ₘ 𝟙 (𝟙_ C)) ≫ (F.balancing m' c' (𝟙_ C)).hom ≫
         F.toFunctor.map (𝟙 m' ×ₘ (ρ_ c').hom) =
       ((F.balancing m c (𝟙_ C)).hom ≫ F.toFunctor.map (𝟙 m ×ₘ (ρ_ c).hom)) ≫
@@ -170,7 +185,7 @@ private lemma rightActionCompIso_naturality (F : BalancedFunctor C M C Q) {m m' 
     ← F.toFunctor.map_comp]
   simp
 
-private lemma rightActionCompIso_comm (F : BalancedFunctor C M C Q) (m : M) (c c' : C) :
+private lemma rightActionCompIso_comm (F : ModuleBalancedFunctor C M C Q) (m : M) (c c' : C) :
     ((F.balancing (m ⊙ᵣ c) c' (𝟙_ C)).hom ≫ F.toFunctor.map (𝟙 (m ⊙ᵣ c) ×ₘ (ρ_ c').hom)) ≫
         (F.balancing m c c').hom =
       F.toFunctor.map ((αᵣ m c c').inv ×ₘ 𝟙 (𝟙_ C)) ≫ (F.balancing m (c ⊗ c') (𝟙_ C)).hom ≫
@@ -183,7 +198,7 @@ variable (Q) in
 /-- A balanced functor `F : M × C ⥤ Q` is isomorphic to the action functor followed by the
 restriction of `F` along `m ↦ (m, 𝟙_ C)`. The component at `(m, c)` is the balancing
 `F (m ⊙ᵣ c, 𝟙_ C) ≅ F (m, c ⊗ 𝟙_ C)` followed by the right unitor of `c`. -/
-def rightActionCompIso (F : BalancedFunctor C M C Q) :
+def rightActionCompIso (F : ModuleBalancedFunctor C M C Q) :
     (rightAction C M).comp (Prod.sectL M (𝟙_ C) ⋙ F.toFunctor) ≅ F :=
   isoMk
     (NatIso.ofComponents
@@ -193,24 +208,24 @@ def rightActionCompIso (F : BalancedFunctor C M C Q) :
     fun m c c' ↦ by simpa using rightActionCompIso_comm F m c c'
 
 @[simp]
-theorem rightActionCompIso_hom_hom_app (F : BalancedFunctor C M C Q) (m : M) (c : C) :
+theorem rightActionCompIso_hom_hom_app (F : ModuleBalancedFunctor C M C Q) (m : M) (c : C) :
     (rightActionCompIso Q F).hom.hom.app (m, c) =
       (F.balancing m c (𝟙_ C)).hom ≫ F.toFunctor.map (𝟙 m ×ₘ (ρ_ c).hom) := by
   simp [rightActionCompIso]
 
 @[simp]
-theorem rightActionCompIso_inv_hom_app (F : BalancedFunctor C M C Q) (m : M) (c : C) :
+theorem rightActionCompIso_inv_hom_app (F : ModuleBalancedFunctor C M C Q) (m : M) (c : C) :
     (rightActionCompIso Q F).inv.hom.app (m, c) =
       F.toFunctor.map (𝟙 m ×ₘ (ρ_ c).inv) ≫ (F.balancing m c (𝟙_ C)).inv := by
   simp [rightActionCompIso]
 
 variable (C M Q) in
 /-- The action functor `M × C ⥤ M` exhibits `M` as the relative tensor product `M ⊠_C C`:
-precomposition with `TauCeti.BalancedFunctor.rightAction C M` is an equivalence between functors
-`M ⥤ Q` and `C`-balanced functors `M × C ⥤ Q`. The inverse restricts a balanced functor along
-`m ↦ (m, 𝟙_ C)`. -/
+precomposition with `TauCeti.ModuleBalancedFunctor.rightAction C M` is an equivalence between
+functors `M ⥤ Q` and `C`-balanced functors `M × C ⥤ Q`. The inverse restricts a balanced functor
+along `m ↦ (m, 𝟙_ C)`. -/
 @[expose, simps functor inverse]
-def rightActionEquivalence : (M ⥤ Q) ≌ BalancedFunctor C M C Q where
+def rightActionEquivalence : (M ⥤ Q) ≌ ModuleBalancedFunctor C M C Q where
   functor := (rightAction C M).precompose Q
   inverse := forget C M C Q ⋙ (Functor.whiskeringLeft M (M × C) Q).obj (Prod.sectL M (𝟙_ C))
   unitIso := NatIso.ofComponents
@@ -227,8 +242,24 @@ def rightActionEquivalence : (M ⥤ Q) ≌ BalancedFunctor C M C Q where
     ext ⟨m, c⟩
     simp
 
+@[simp]
+theorem rightActionEquivalence_unitIso_hom_app_app (G : M ⥤ Q) (m : M) :
+    ((rightActionEquivalence C M Q).unitIso.hom.app G).app m = G.map (ρᵣ m).inv := (rfl)
+
+@[simp]
+theorem rightActionEquivalence_unitIso_inv_app_app (G : M ⥤ Q) (m : M) :
+    ((rightActionEquivalence C M Q).unitIso.inv.app G).app m = G.map (ρᵣ m).hom := (rfl)
+
+@[simp]
+theorem rightActionEquivalence_counitIso_hom_app (F : ModuleBalancedFunctor C M C Q) :
+    (rightActionEquivalence C M Q).counitIso.hom.app F = (rightActionCompIso Q F).hom := (rfl)
+
+@[simp]
+theorem rightActionEquivalence_counitIso_inv_app (F : ModuleBalancedFunctor C M C Q) :
+    (rightActionEquivalence C M Q).counitIso.inv.app F = (rightActionCompIso Q F).inv := (rfl)
+
 end Right
 
-end BalancedFunctor
+end ModuleBalancedFunctor
 
 end TauCeti
