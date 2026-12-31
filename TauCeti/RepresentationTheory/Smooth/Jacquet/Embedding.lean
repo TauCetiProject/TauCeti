@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.FinitelyGenerated
 public import TauCeti.RepresentationTheory.Smooth.Induction.Normalized
+import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Irreducible.Quotient
 import TauCeti.RepresentationTheory.Quotient
 import TauCeti.RepresentationTheory.Smooth.FinitelyGenerated
@@ -124,16 +125,16 @@ theorem exists_injective_hom_twistedParabolicInd {G : Type v} [Group G] [Topolog
     (resIndHomEquiv_apply_hom_hom_apply_val_val _ x 1).trans
       (congrArg π (by rw [map_one, one_apply_eq_self]))
   refine ⟨σ, hσ, f, ?_, fun y ↦ (hπ y).imp fun x hx ↦ (hf x).trans hx⟩
-  -- The kernel of `f` is not everything, because `f x` has the value `π x` at `1` and `σ ≠ 0`.
+  -- By Schur's lemma `f` is injective or zero, and `f x` has the value `π x` at `1`.
+  refine (IntertwiningMap.equivLinearMapAsModule_injective_iff f.hom.hom).mp <|
+    (LinearMap.injective_or_eq_zero _).resolve_right fun h ↦ ?_
   have : Nontrivial σ.obj :=
     Subrepresentation.nontrivial_iff.mp (inferInstance : Nontrivial (Subrepresentation σ.obj.ρ))
   obtain ⟨y, hy⟩ := exists_ne (0 : σ.obj)
   obtain ⟨x, rfl⟩ := hπ y
-  have hker : f.hom.hom.ker = ⊥ := (eq_bot_or_eq_top _).resolve_right fun h ↦ hy <| by
-    rw [← hf, (IntertwiningMap.mem_ker _ _ _ x).mp (h ▸ Subrepresentation.mem_top)]
-    -- The zero of the induced representation is the zero function.
-    rfl
-  exact (injective_iff_map_eq_zero f.hom.hom).mpr fun z hz ↦
-    Subrepresentation.mem_bot.mp (hker ▸ (IntertwiningMap.mem_ker _ _ _ z).mpr hz)
+  refine hy ?_
+  rw [← hf, (IntertwiningMap.equivLinearMapAsModule _ _).map_eq_zero_iff.mp h]
+  -- The zero of the induced representation is the zero function.
+  rfl
 
 end TauCeti.SmoothRep
