@@ -34,6 +34,8 @@ computable pieces:
   graphs, ranges, partial images, and partial preimages of c.e. sets are c.e.;
 * `Computable.partrec_res_iff`: the restriction of a computable function to a set is partial
   computable exactly when the set is c.e.;
+* `Computable.ite`: branching on a computable predicate between two computable functions is
+  computable;
 * `Set.Finite.computablePred`, `Set.Infinite.of_not_computablePred`: membership in a finite set is
   computable, so every noncomputable set is infinite;
 * `Set.computablePred_mem_setOf_even`: the set of even numbers is computable;
@@ -222,6 +224,12 @@ theorem rePred_mem_preimage {β : Type*} [Primcodable β] {f : α →. β} {S : 
 end Partrec
 
 namespace Computable
+
+/-- Branching on a computable predicate between two computable functions is computable. -/
+protected theorem ite {σ : Type*} [Primcodable σ] {c : α → Prop} [DecidablePred c]
+    {f g : α → σ} (hc : ComputablePred c) (hf : Computable f) (hg : Computable g) :
+    Computable fun a => if c a then f a else g a := by
+  simpa [Bool.cond_decide] using Computable.cond hc.decide hf hg
 
 /-- The range of a total computable function is c.e. -/
 theorem rePred_mem_range {β : Type*} [Primcodable β] {f : α → β} (hf : Computable f) :

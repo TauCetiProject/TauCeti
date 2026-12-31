@@ -11,6 +11,7 @@ public import TauCeti.ModelTheory.Encoding.Effective.Basic
 public import TauCeti.ModelTheory.Encoding.Effective.Term
 import Mathlib.Data.Set.List
 import TauCeti.Computability.Partrec.List
+import TauCeti.Computability.RE
 import TauCeti.Logic.Equiv.List
 
 /-!
@@ -316,30 +317,6 @@ private theorem exists_terms_of_take_all {α : Type*} [Encodable α]
   choose ts hts using hall'
   exact ⟨ts, hts⟩
 
-omit [Encodable (Σ l, L.Relations l)] in
-/-- `BoundedFormula.listDecode` reads a relation symbol, bound-variable count `k`, and `l`
-matching term letters at the front of `tail` as `⟨k, rel R ts⟩ :: listDecode (tail.drop l)`. -/
-private theorem listDecode_rel {α : Type*} {l k : ℕ} (R : L.Relations l)
-    (ts : Fin l → L.Term (α ⊕ Fin k)) {tail : List (L.FormulaAlphabet α)}
-    (hlen : l ≤ tail.length)
-    (hts : ∀ i : Fin l, tail[i.val]'(i.isLt.trans_le hlen) = Sum.inl ⟨k, ts i⟩) :
-    BoundedFormula.listDecode
-      (Sum.inr (Sum.inl ⟨l, R⟩) :: Sum.inr (Sum.inr k) :: tail) =
-      ⟨k, rel R ts⟩ :: BoundedFormula.listDecode (tail.drop l) := by
-  have hget : ∀ i : Fin l, (tail.map Sum.getLeft?)[i]?.join = some ⟨k, ts i⟩ := fun i => by
-    simp [List.getElem?_eq_getElem (i.isLt.trans_le hlen), hts i]
-  have hh : ∀ i : Fin l, (tail.map Sum.getLeft?)[i]?.join.isSome = true := fun i => by
-    rw [hget i]; rfl
-  have hh' : ∀ i : Fin l, ((tail.map Sum.getLeft?)[i]?.join.get (hh i)).1 = k := fun i =>
-    congrArg Sigma.fst (Option.eq_some_iff_get_eq.1 (hget i)).2
-  have hts_eq : (fun i : Fin l =>
-      Eq.mp (by rw [hh' i]) ((tail.map Sum.getLeft?)[i]?.join.get (hh i)).2) = ts := by
-    funext i; rw [eq_mp_eq_cast, cast_eq_iff_heq]
-    exact (Sigma.ext_iff.1 ((Sigma.eta ((tail.map Sum.getLeft?)[i]?.join.get (hh i))).trans
-      (Option.eq_some_iff_get_eq.1 (hget i)).2)).2
-  simp only [BoundedFormula.listDecode]
-  rw [dite_eq_left hh, dite_eq_left hh', hts_eq]
-
 private theorem eq_map_listDecode_of_parseRelStep_eq_some {α : Type*} [Encodable α]
     [Encodable (Σ l, L.Functions l)] {l : ℕ}
     (R : L.Relations l) (k : ℕ) (tail : List (L.FormulaAlphabet α))
@@ -377,7 +354,7 @@ private theorem eq_map_listDecode_of_parseRelStep_eq_some {α : Type*} [Encodabl
       rw [← List.map_take]; congr 1
       exact List.ext_getElem (by simp [hlen]) fun i hi _ => by
         simp [hts ⟨i, by simpa [hlen] using hi⟩]
-    rw [listDecode_rel R ts hlen hts, List.map_cons, ← ih hd, htake_eq]
+    rw [BoundedFormula.listDecode_rel R ts hlen hts, List.map_cons, ← ih hd, htake_eq]
     simp only [BoundedFormula.listEncode, List.cons_append, List.nil_append, List.map_cons,
       FormulaCode.encode_inr_inl_letter, FormulaCode.encode_inr_inr_letter]
 
@@ -827,20 +804,14 @@ private theorem computable_parseList
     Computable (parseList L) := by
   have hstep : Computable fun p : ℕ × List ℕ × List (Option (List (ℕ × List ℕ))) =>
       parseStep L p.1 p.2.1 p.2.2 :=
-    (Computable.cond
-      (Primrec.eq.decide.to_comp.comp
-        (Primrec.nat_mod.to_comp.comp Computable.fst (Computable.const 2)) (Computable.const 0))
+    Computable.ite
+      (Primrec.eq.comp (Primrec.nat_mod.comp .fst (.const 2)) (.const 0)).computablePred
       primrec_parseEqualStep.to_comp
-      (Computable.cond
-        (Primrec.eq.decide.to_comp.comp
-          (Primrec.nat_mod.to_comp.comp Computable.fst (Computable.const 4)) (Computable.const 1))
+      (Computable.ite
+        (Primrec.eq.comp (Primrec.nat_mod.comp .fst (.const 4)) (.const 1)).computablePred
         (computable_parseRelStep hrel)
         (primrec_parseNumStep.to_comp.comp
-          (Computable.pair Computable.fst (Computable.snd.comp Computable.snd))))).of_eq
-      fun ⟨x, rest, acc⟩ => by
-        by_cases h2 : x % 2 = 0
-        · simp [parseStep, h2]
-        · by_cases h4 : x % 4 = 1 <;> simp [parseStep, h2, h4]
+          (Computable.pair Computable.fst (Computable.snd.comp Computable.snd))))
   have htable : Computable (parseTable L) :=
     Computable.snd.comp (Computable.list_foldl Computable.list_reverse
       (Computable.const (([], [some (List.nil : List (ℕ × List ℕ))]) :
@@ -859,8 +830,8 @@ private theorem computable_parseList
 theorem computable_left (hrel : Computable (Sigma.fst : (Σ l, L.Relations l) → ℕ)) :
     Computable (BoundedFormulaCode.left L) := by
   have hls : Computable (ofNat (List ℕ)) := (Primrec.ofNat (List ℕ)).to_comp
-  have hh : Computable fun c : ℕ => (ofNat (List ℕ) c).head?.getD 0 :=
-    Primrec.option_getD.to_comp.comp (Primrec.list_head?.to_comp.comp hls) (Computable.const 0)
+  have hh : Primrec fun c : ℕ => (ofNat (List ℕ) c).head?.getD 0 :=
+    Primrec.option_getD.comp (Primrec.list_head?.comp (Primrec.ofNat (List ℕ))) (.const 0)
   have himp : Computable fun c : ℕ =>
       match parseList L (ofNat (List ℕ) c).tail with
       | some ((_, l₁) :: _) => encode l₁
@@ -874,20 +845,13 @@ theorem computable_left (hrel : Computable (Sigma.fst : (Σ l, L.Relations l) �
       cases parseList L (ofNat (List ℕ) c).tail with
       | none => rfl
       | some st => cases st <;> rfl
-  exact (Computable.cond
-    (Primrec.eq.decide.to_comp.comp (Primrec.nat_mod.to_comp.comp hh (Computable.const 4))
-      (Computable.const 1))
-    (Primrec.nat_div.to_comp.comp hh (Computable.const 4))
-    (Computable.cond (Primrec.eq.decide.to_comp.comp hh (Computable.const 3)) himp
-      (Computable.cond (Primrec.eq.decide.to_comp.comp hh (Computable.const 7))
+  exact Computable.ite
+    (Primrec.eq.comp (Primrec.nat_mod.comp hh (.const 4)) (.const 1)).computablePred
+    (Primrec.nat_div.comp hh (.const 4)).to_comp
+    (Computable.ite (Primrec.eq.comp hh (.const 3)).computablePred himp
+      (Computable.ite (Primrec.eq.comp hh (.const 7)).computablePred
         (Computable.encode.comp (Primrec.list_tail.to_comp.comp hls))
-        (Computable.const 0)))).of_eq fun c => by
-    by_cases h1 : (ofNat (List ℕ) c).head?.getD 0 % 4 = 1
-    · simp [BoundedFormulaCode.left, h1]
-    · by_cases h3 : (ofNat (List ℕ) c).head?.getD 0 = 3
-      · simp [BoundedFormulaCode.left, h3]
-      · by_cases h7 : (ofNat (List ℕ) c).head?.getD 0 = 7 <;>
-          simp [BoundedFormulaCode.left, h1, h3, h7]
+        (Computable.const 0)))
 
 /-- `BoundedFormulaCode.right` is computable when relation-symbol arity is computable. -/
 theorem computable_right (hrel : Computable (Sigma.fst : (Σ l, L.Relations l) → ℕ)) :
@@ -919,17 +883,12 @@ private theorem computable₂_isValidLetter
   have hrel_ok : Computable fun q : ℕ × ℕ =>
       (decode₂ (Σ l, L.Relations l) (q.2 / 4)).isSome :=
     (Primrec.option_isSome.comp Primrec.decode₂).to_comp.comp hx4
-  exact (Computable.cond
-    (Primrec.eq.decide.to_comp.comp
-      (Primrec.nat_mod.to_comp.comp Computable.snd (Computable.const 2)) (Computable.const 0))
+  exact Computable.ite
+    (Primrec.eq.comp (Primrec.nat_mod.comp .snd (.const 2)) (.const 0)).computablePred
     hterm
-    (Computable.cond
-      (Primrec.eq.decide.to_comp.comp
-        (Primrec.nat_mod.to_comp.comp Computable.snd (Computable.const 4)) (Computable.const 1))
-      hrel_ok (Computable.const true))).of_eq fun ⟨m, x⟩ => by
-        by_cases h2 : x % 2 = 0
-        · simp [isValidLetter, h2]
-        · by_cases h4 : x % 4 = 1 <;> simp [isValidLetter, h2, h4]
+    (Computable.ite
+      (Primrec.eq.comp (Primrec.nat_mod.comp .snd (.const 4)) (.const 1)).computablePred
+      hrel_ok (Computable.const true))
 
 /-- `BoundedFormulaCode.isValid` is computable uniformly in `m`, `n`, and `c`. -/
 theorem computable_isValid

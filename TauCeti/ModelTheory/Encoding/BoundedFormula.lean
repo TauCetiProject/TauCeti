@@ -45,8 +45,11 @@ these, following Mathlib's definitions.
 * `FirstOrder.Language.BoundedFormula.code_bot`, `code_imp`, `code_all`, …: the code of a
   compound formula is the corresponding operation applied to the codes of its parts.
 * `FirstOrder.Language.BoundedFormula.listEncode_ne_nil`,
-  `FirstOrder.Language.BoundedFormula.listEncode_castLE_of_eq`: the list encoding of a formula is
-  not empty, and is unchanged by casting the number of bound variables along an equality.
+  `FirstOrder.Language.BoundedFormula.listEncode_castLE_of_eq`,
+  `FirstOrder.Language.BoundedFormula.listDecode_rel`: the list encoding of a formula is
+  not empty, is unchanged by casting the number of bound variables along an equality, and
+  `listDecode` reduces on a relation atom followed by its bound-variable tag and matching term
+  letters.
 
 The operations on codes are only meaningful on codes of formulas with matching numbers of bound
 variables; elsewhere they take junk values.
@@ -393,6 +396,29 @@ theorem listEncode_castLE_of_eq {m n : ℕ} (h : m = n) (φ : L.BoundedFormula �
     (φ.castLE h.le).listEncode = φ.listEncode := by
   subst h
   rw [castLE_rfl]
+
+omit [Encodable α] [Encodable (Σ i, L.Functions i)] [Encodable (Σ i, L.Relations i)] in
+/-- `BoundedFormula.listDecode` reads a relation symbol, bound-variable count `k`, and `l`
+matching term letters at the front of `tail` as `⟨k, rel R ts⟩ :: listDecode (tail.drop l)`. -/
+theorem listDecode_rel {l k : ℕ} (R : L.Relations l) (ts : Fin l → L.Term (α ⊕ Fin k))
+    {tail : List ((Σ k, L.Term (α ⊕ Fin k)) ⊕ ((Σ n, L.Relations n) ⊕ ℕ))}
+    (hlen : l ≤ tail.length)
+    (hts : ∀ i : Fin l, tail[i.val]'(i.isLt.trans_le hlen) = Sum.inl ⟨k, ts i⟩) :
+    listDecode (Sum.inr (Sum.inl ⟨l, R⟩) :: Sum.inr (Sum.inr k) :: tail) =
+      ⟨k, rel R ts⟩ :: listDecode (tail.drop l) := by
+  have hget : ∀ i : Fin l, (tail.map Sum.getLeft?)[i]?.join = some ⟨k, ts i⟩ := fun i => by
+    simp [List.getElem?_eq_getElem (i.isLt.trans_le hlen), hts i]
+  have hh : ∀ i : Fin l, (tail.map Sum.getLeft?)[i]?.join.isSome = true := fun i => by
+    rw [hget i]; rfl
+  have hh' : ∀ i : Fin l, ((tail.map Sum.getLeft?)[i]?.join.get (hh i)).1 = k := fun i =>
+    congrArg Sigma.fst (Option.eq_some_iff_get_eq.1 (hget i)).2
+  have hts_eq : (fun i : Fin l =>
+      Eq.mp (by rw [hh' i]) ((tail.map Sum.getLeft?)[i]?.join.get (hh i)).2) = ts := by
+    funext i; rw [eq_mp_eq_cast, cast_eq_iff_heq]
+    exact (Sigma.ext_iff.1 ((Sigma.eta ((tail.map Sum.getLeft?)[i]?.join.get (hh i))).trans
+      (Option.eq_some_iff_get_eq.1 (hget i)).2)).2
+  simp only [listDecode]
+  rw [dite_eq_left hh, dite_eq_left hh', hts_eq]
 
 /-! ### Checks
 

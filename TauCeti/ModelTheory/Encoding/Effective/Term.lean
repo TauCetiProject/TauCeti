@@ -10,6 +10,7 @@ public import Mathlib.ModelTheory.Encoding
 public import TauCeti.ModelTheory.Encoding.Term
 import Mathlib.Data.Set.List
 import TauCeti.Computability.Partrec.List
+import TauCeti.Computability.RE
 import TauCeti.Logic.Encodable.Basic
 import TauCeti.Logic.Equiv.List
 
@@ -129,12 +130,6 @@ private theorem isValidLetter_eq_true_iff (m n : ℕ) (x : ℕ ⊕ Σ l, L.Funct
       exact ⟨fun hlt => Or.inr ⟨⟨v / 2, hlt⟩, by dsimp; omega⟩, by
         rintro (⟨i, hi⟩ | ⟨j, hj⟩) <;> omega⟩
 
-/-- Relabelling a term along `encode : α → ℕ` preserves the code of its list encoding. -/
-private theorem encode_listEncode_relabel_encode {α : Type*} [Encodable α] (t : L.Term α) :
-    encode (t.relabel (encode : α → ℕ)).listEncode = encode t := by
-  rw [← Term.encode_eq_encode_listEncode,
-    Term.encode_relabel (g := (encode : α → ℕ)) (fun b => encode_nat (encode b))]
-
 /-- `mkVar` builds the code of a variable term. -/
 theorem mkVar_encode {α : Type*} [Encodable α] (a : α) :
     TermCode.mkVar (encode a) = encode (Term.var a : L.Term α) := by
@@ -172,7 +167,7 @@ theorem args_encode_var {α : Type*} [Encodable α] (a : α) :
   have henc : encode (Term.var a : L.Term α) =
       encode ([Sum.inl (encode a)] : List (ℕ ⊕ Σ l, L.Functions l)) := by
     simpa [Term.relabel, Term.listEncode] using
-      (encode_listEncode_relabel_encode (Term.var a : L.Term α)).symm
+      (Term.encode_listEncode_relabel_encode (Term.var a : L.Term α)).symm
   rw [args_def, henc, encodek]
   simp
 
@@ -201,7 +196,7 @@ theorem args_encode_func {α : Type*} [Encodable α] {l : ℕ} (f : L.Functions 
     TermCode.args L (encode (Term.func f ts)) = List.ofFn fun i => encode (ts i) := by
   let ts' : Fin l → L.Term ℕ := fun i => (ts i).relabel encode
   have henc : encode (Term.func f ts) = encode (Term.func f ts').listEncode := by
-    simpa [Term.relabel, ts'] using (encode_listEncode_relabel_encode (Term.func f ts)).symm
+    simpa [Term.relabel, ts'] using (Term.encode_listEncode_relabel_encode (Term.func f ts)).symm
   have hdec : Term.listDecode ((List.finRange l).flatMap fun i => (ts' i).listEncode) =
       (List.finRange l).map ts' := by
     simpa [List.flatMap_map, Function.comp_def] using
@@ -209,7 +204,7 @@ theorem args_encode_func {α : Type*} [Encodable α] {l : ℕ} (f : L.Functions 
   rw [args_def, henc, encodek, Option.getD_some, Term.listEncode, List.tail_cons,
     ← Term.map_listEncode_listDecode, hdec, List.map_map, List.map_map, List.ofFn_eq_map]
   congr 1; funext i
-  simp only [Function.comp_apply, ts', encode_listEncode_relabel_encode (ts i)]
+  simp only [Function.comp_apply, ts', Term.encode_listEncode_relabel_encode (ts i)]
 
 /-- `TermCode.isValid L m n c` holds exactly when `c` codes a term in `L.Term (Fin m ⊕ Fin n)`. -/
 theorem isValid_eq_true_iff (m n c : ℕ) :
@@ -232,11 +227,11 @@ theorem isValid_eq_true_iff (m n c : ℕ) :
       rw [Term.listDecode_map_sumMap, List.map_map] at hparse
       obtain ⟨t, -, ht⟩ := List.map_eq_singleton_iff.mp hparse
       dsimp only [Function.comp_apply] at ht
-      exact ⟨t, by rw [← encode_listEncode_relabel_encode t, ht, hc]⟩
+      exact ⟨t, by rw [← Term.encode_listEncode_relabel_encode t, ht, hc]⟩
   · rintro ⟨t, rfl⟩
     let l := (t.relabel (encode : Fin m ⊕ Fin n → ℕ)).listEncode
     have hd : decode₂ (List (ℕ ⊕ Σ l, L.Functions l)) (encode t) = some l :=
-      decode₂_eq_some.2 (encode_listEncode_relabel_encode t)
+      decode₂_eq_some.2 (Term.encode_listEncode_relabel_encode t)
     simp only [TermCode.isValid, hd, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq,
       isValidLetter_eq_true_iff]
     refine ⟨?_, by rw [← Term.map_listEncode_listDecode, Term.listDecode_listEncode]; simp [l]⟩
@@ -283,13 +278,13 @@ private theorem computable₂_decodeStep {α : Type*} [Primcodable α]
     Computable.snd.comp Computable.fst
   have hfunc : Computable₂ fun (p : P) (F : Σ i, L.Functions i) =>
       if F.1 ≤ p.2.length then (Sum.inr F :: (p.2.take F.1).flatten) :: p.2.drop F.1 else [] :=
-    (Computable.cond
-      (Primrec.nat_le.decide.to_comp.comp har (Computable.list_length.comp hst))
+    Computable.ite
+      (Primrec.nat_le.decide.to_comp.comp har (Computable.list_length.comp hst)).computablePred
       (Computable.list_cons.comp
         (Computable.list_cons.comp (Computable.sumInr.comp Computable.snd)
           (Primrec.list_flatten.to_comp.comp (Primrec.list_take.to_comp.comp har hst)))
         (Primrec.list_drop.to_comp.comp har hst))
-      (Computable.const [])).of_eq fun p => by by_cases h : p.2.1 ≤ p.1.2.length <;> simp [h]
+      (Computable.const [])
   exact (Computable.sumCasesOn Computable.fst
     (Computable.list_cons.comp
       (Computable.list_cons.comp (Computable.sumInl.comp Computable.snd) (Computable.const []))

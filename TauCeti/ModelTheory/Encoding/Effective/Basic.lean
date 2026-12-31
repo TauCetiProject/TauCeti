@@ -101,7 +101,7 @@ theorem boundedCode_relabel [Encodable β] {g : α → β}
       (ψ.relabel g').listEncode.map encode = ψ.listEncode.map encode := by
     intro k' ψ
     induction ψ with
-    | falsum => simp [BoundedFormula.relabel, mapTermRel, listEncode]
+    | falsum => simp [relabel_falsum, listEncode]
     | equal t₁ t₂ =>
       simp only [BoundedFormula.relabel, mapTermRel, listEncode, List.map_cons, List.map_nil,
         TauCeti.FormulaCode.encode_inl_letter, Nat.zero_add, hterm]
@@ -111,15 +111,11 @@ theorem boundedCode_relabel [Encodable β] {g : α → β}
         TauCeti.FormulaCode.encode_inr_inl_letter, TauCeti.FormulaCode.encode_inr_inr_letter,
         TauCeti.FormulaCode.encode_inl_letter, Nat.zero_add, hterm]
     | imp ψ₁ ψ₂ ih₁ ih₂ =>
-      simp only [BoundedFormula.relabel, mapTermRel, listEncode, List.cons_append, List.map_cons,
-        List.map_append, TauCeti.FormulaCode.encode_inr_inr_letter]
-      simp only [BoundedFormula.relabel] at ih₁ ih₂
-      rw [ih₁, ih₂]
+      simp only [relabel_imp, listEncode, List.cons_append, List.map_cons, List.map_append,
+        TauCeti.FormulaCode.encode_inr_inr_letter, ih₁, ih₂]
     | all ψ ih =>
-      simp only [BoundedFormula.relabel, mapTermRel, listEncode, List.map_cons,
-        TauCeti.FormulaCode.encode_inr_inr_letter]
-      simp only [BoundedFormula.relabel] at ih
-      rw [castLE_rfl, ih]
+      simp only [relabel_all, listEncode, List.map_cons,
+        TauCeti.FormulaCode.encode_inr_inr_letter, ih]
   rw [boundedCode_def, boundedCode_def,
     ← encode_list_map_encode (φ.relabel g').listEncode,
     ← encode_list_map_encode φ.listEncode]

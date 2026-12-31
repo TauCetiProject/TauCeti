@@ -41,9 +41,11 @@ are primitively encoded and the arity of a function symbol is primitive recursiv
   `listDecode` reads it as a single term whose spelling is the list,
   `FirstOrder.Language.Term.exists_listEncode_eq_iff`. For natural-number codes, the set of
   codes of terms is primitive recursive by Mathlib's `Primcodable.mem_range_encode`.
-* `FirstOrder.Language.Term.listDecode_map_sumMap`, `FirstOrder.Language.Term.encode_relabel`:
-  reading a list commutes with renaming its variable letters, and relabelling along a map that
-  preserves the codes of variables preserves the codes of terms.
+* `FirstOrder.Language.Term.listDecode_map_sumMap`, `FirstOrder.Language.Term.encode_relabel`,
+  `FirstOrder.Language.Term.encode_listEncode_relabel_encode`:
+  reading a list commutes with renaming its variable letters, relabelling along a map that
+  preserves the codes of variables preserves the codes of terms, and in particular relabelling
+  along `encode` preserves the code of the list encoding.
 
 On spellings, relabelling the variables of a term along `g` replaces each variable letter `a` by
 `g a` (`FirstOrder.Language.Term.listEncode_relabel`), and substituting terms for the variables
@@ -252,6 +254,11 @@ theorem encode_relabel [Encodable β] {g : α → β} (hg : ∀ a, encode (g a) 
     (t : L.Term α) : encode (t.relabel g) = encode t := by
   rw [encode_eq_encode_listEncode, encode_eq_encode_listEncode, listEncode_relabel]
   exact encode_list_map fun x _ => by rcases x with a | F <;> simp [hg]
+
+/-- Relabelling a term along `encode : α → ℕ` preserves the code of its list encoding. -/
+theorem encode_listEncode_relabel_encode (t : L.Term α) :
+    encode (t.relabel (encode : α → ℕ)).listEncode = encode t := by
+  rw [← encode_eq_encode_listEncode, encode_relabel (fun b => encode_nat (encode b))]
 
 end Encodable
 
