@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Flow.ConnectingOrbit
-public import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Exact.ShiftedCylinder
+public import TauCeti.Geometry.Symplectic.Floer.Continuation.ShiftedCylinder
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.ModuliSpace
 public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic.EReal
@@ -17,12 +17,15 @@ import TauCeti.Geometry.Symplectic.Floer.Stationary
 /-!
 # Connecting orbits of shifted cylinders and continuation cylinders
 
-Let `ω = dα` be a nondegenerate exact two-form on a manifold `M`, let `Q ⊆ M` be compact, and let
-`(G, J)` be a homotopy of Floer data that is constant for `s ≤ -r` and for `s ≥ r`. The translations
-in `s` form a flow on the compact space of pairs `(σ, u)` of a shift `σ ∈ [-∞, ∞]` and a solution
-`u`, with values in `Q`, of the Floer equation of the data shifted by `σ`
-(`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Exact.ShiftedCylinder`). This file
-describes its rest points and its connecting orbits.
+Let `ω` be a nondegenerate two-form on a manifold `M`, let `Q ⊆ M`, and let `(G, J)` be a homotopy
+of Floer data that is constant for `s ≤ -r` and for `s ≥ r`. The translations in `s` form a flow on
+the space of pairs `(σ, u)` of a shift `σ ∈ [-∞, ∞]` and a solution `u`, with values in `Q`, of the
+Floer equation of the data shifted by `σ`
+(`TauCeti.Geometry.Symplectic.Floer.Continuation.ShiftedCylinder`). This file describes its rest
+points and its connecting orbits. None of this needs exactness of `ω` or compactness of `Q`. For an
+exact form and a compact set `Q` the space is compact, and a cylinder converges to a rest point
+exactly when its loops converge pointwise
+(`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Exact.ShiftedCylinder`).
 
 * The rest points are the stationary cylinders over the one-periodic orbits in `Q` of the
   Hamiltonians `H₀` and `H₁` of the two ends.
@@ -56,14 +59,9 @@ whose elements are not divided by translations.
   one-periodic orbits in `Q` are isolated.
 * `SmoothTwoForm.fst_eq_bot_or_eq_coe_or_eq_top_of_mem_unstableSet_inter_stableSet`: the ends
   over which an orbit runs.
-* `SmoothTwoForm.IsNondegenerate.IsFloerHomotopy.mem_unstableSet_iff` and
-  `SmoothTwoForm.IsNondegenerate.IsFloerHomotopy.mem_stableSet_iff`: a cylinder tends to a rest
-  point exactly when its shift does and its loops converge pointwise.
 * `mem_continuationCylinderSpace_iff_mem_unstableSet_inter_stableSet`, in the namespace
   `SmoothTwoForm.IsNondegenerate.IsFloerHomotopy`: the points at shift `0` of the connecting orbits
   from `-∞` to `+∞` are the continuation cylinders.
-
-The last result and the two homeomorphisms need neither exactness of `ω` nor compactness of `Q`.
 
 ## References
 
@@ -87,7 +85,7 @@ open Floer
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M]
-  {ω : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {G : ℝ × ℝ → M → ℝ}
+  {ω : SmoothTwoForm I M} {G : ℝ × ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {Q : Set M} {r : ℝ≥0}
   {σ : EReal}
 
@@ -195,53 +193,6 @@ theorem exists_shiftedCylinderFlow_eq (h : hω.IsFloerHomotopy r G J) (hσ : σ 
     (H := fun t ↦ G (shiftPoint r σ (0, t))) hx z (J (shiftPoint r σ (0, z.2)) (x z.2))
   simp only [← shiftPoint_eq_of_eq_bot_or_eq_top hσ] at hz
   exact hz
-
-/-! ### Convergence to a rest point -/
-
-section PointwiseConvergence
-
-variable [T2Space M]
-
-/-- The translates of `x` converge to a rest point along `atBot` or `atTop` exactly when their
-shifts converge and the loops of `x` converge pointwise. -/
-private theorem tendsto_shiftedCylinderFlow_iff (h : hω.IsFloerHomotopy r G J)
-    (hα : mextDeriv α.val = ω.val) (hQ : IsCompact Q) {l : Filter ℝ}
-    (hl : ∀ a, Tendsto (a + ·) l l) {x y : shiftedCylinderSpace ω r G J Q}
-    (hy : ∀ c, shiftedCylinderFlow ω r G J Q c y = y) :
-    Tendsto (fun c ↦ shiftedCylinderFlow ω r G J Q c x) l (𝓝 y) ↔
-      Tendsto (fun c : ℝ ↦ x.val.1 + c) l (𝓝 y.val.1) ∧
-        ∀ t, Tendsto (fun s ↦ x.val.2 (s, t)) l (𝓝 (y.val.2 (0, t))) := by
-  rw [h.tendsto_shiftedCylinderSpace_iff hα hQ]
-  simp only [fst_shiftedCylinderFlow, snd_shiftedCylinderFlow_apply]
-  refine and_congr_right fun _ ↦ ⟨fun hx t ↦ by simpa using hx (0, t), fun hx z ↦ ?_⟩
-  rw [show y.val.2 z = y.val.2 (0, z.2) from (forall_shiftedCylinderFlow_eq_iff.1 hy).2 z.1 z.2]
-  exact ((hx z.2).comp (hl z.1)).congr fun c ↦ by simp [Prod.add_def]
-
-/-- **Convergence to a rest point in backward time.** A shifted cylinder lies in the unstable set of
-a rest point `y` exactly when its shift tends to that of `y` in backward time and its loops
-`x(s, ·)` converge pointwise to the loop of `y` as `s → -∞`. -/
-theorem mem_unstableSet_iff (h : hω.IsFloerHomotopy r G J) (hα : mextDeriv α.val = ω.val)
-    (hQ : IsCompact Q) {x y : shiftedCylinderSpace ω r G J Q}
-    (hy : ∀ c, shiftedCylinderFlow ω r G J Q c y = y) :
-    x ∈ (shiftedCylinderFlow ω r G J Q).unstableSet y ↔
-      Tendsto (fun c : ℝ ↦ x.val.1 + c) atBot (𝓝 y.val.1) ∧
-        ∀ t, Tendsto (fun s ↦ x.val.2 (s, t)) atBot (𝓝 (y.val.2 (0, t))) :=
-  Flow.mem_unstableSet.trans <| h.tendsto_shiftedCylinderFlow_iff hα hQ
-    (fun a ↦ tendsto_atBot_add_const_left _ a tendsto_id) hy
-
-/-- **Convergence to a rest point in forward time.** A shifted cylinder lies in the stable set of a
-rest point `y` exactly when its shift tends to that of `y` in forward time and its loops `x(s, ·)`
-converge pointwise to the loop of `y` as `s → ∞`. -/
-theorem mem_stableSet_iff (h : hω.IsFloerHomotopy r G J) (hα : mextDeriv α.val = ω.val)
-    (hQ : IsCompact Q) {x y : shiftedCylinderSpace ω r G J Q}
-    (hy : ∀ c, shiftedCylinderFlow ω r G J Q c y = y) :
-    x ∈ (shiftedCylinderFlow ω r G J Q).stableSet y ↔
-      Tendsto (fun c : ℝ ↦ x.val.1 + c) atTop (𝓝 y.val.1) ∧
-        ∀ t, Tendsto (fun s ↦ x.val.2 (s, t)) atTop (𝓝 (y.val.2 (0, t))) :=
-  Flow.mem_stableSet.trans <| h.tendsto_shiftedCylinderFlow_iff hα hQ
-    (fun a ↦ tendsto_atTop_add_const_left _ a tendsto_id) hy
-
-end PointwiseConvergence
 
 /-! ### Connecting orbits from `-∞` to `+∞` -/
 
@@ -368,12 +319,12 @@ theorem coe_connectingOrbitHomeomorph_symm_apply
     (y : ℝ × continuationCylinderSpace ω G J Q x₀ x₁) :
     ((h.connectingOrbitHomeomorph hp hx₀ hq hx₁).symm y).val.val =
       ((y.1 : EReal), translationFlow ((1, 0) : ℝ × ℝ) y.1 y.2.val) := by
-  rw [connectingOrbitHomeomorph, Homeomorph.symm_trans_apply,
+  simp only [connectingOrbitHomeomorph, Homeomorph.symm_trans_apply,
     Flow.homeomorphProdLevelSlice_symm_apply, Homeomorph.prodCongr_symm, Homeomorph.coe_prodCongr,
     Prod.map_fst, Prod.map_snd, Homeomorph.refl_symm, Homeomorph.refl_apply, id_eq]
   refine Prod.ext ?_ ?_
-  · rw [fst_shiftedCylinderFlow, coe_shiftZeroHomeomorph_symm_apply, zero_add]
-  · rw [snd_shiftedCylinderFlow, coe_shiftZeroHomeomorph_symm_apply]
+  · simp only [fst_shiftedCylinderFlow, coe_shiftZeroHomeomorph_symm_apply, zero_add]
+  · simp only [snd_shiftedCylinderFlow, coe_shiftZeroHomeomorph_symm_apply]
 
 /-- The first coordinate of a point on an orbit from `-∞` to `+∞` is its shift. -/
 @[simp]
@@ -431,10 +382,10 @@ theorem connectingOrbitQuotientHomeomorph_symm_apply
     (u : continuationCylinderSpace ω G J Q x₀ x₁) :
     (h.connectingOrbitQuotientHomeomorph hp hx₀ hq hx₁).symm u =
       Quotient.mk _ ((h.connectingOrbitHomeomorph hp hx₀ hq hx₁).symm (0, u)) := by
-  rw [connectingOrbitQuotientHomeomorph, Homeomorph.symm_trans_apply,
+  simp only [connectingOrbitQuotientHomeomorph, Homeomorph.symm_trans_apply,
     Flow.orbitQuotientHomeomorphLevelSlice_symm_apply]
   refine congrArg _ (Subtype.ext (Subtype.ext ?_))
-  rw [coe_connectingOrbitHomeomorph_symm_apply, Flow.map_zero_apply, EReal.coe_zero,
+  simp only [coe_connectingOrbitHomeomorph_symm_apply, Flow.map_zero_apply, EReal.coe_zero,
     coe_shiftZeroHomeomorph_symm_apply]
 
 /-- The class of a point on an orbit from `-∞` to `+∞` is sent to the cylinder of the point,
@@ -449,10 +400,10 @@ theorem connectingOrbitQuotientHomeomorph_mk
     Flow.orbitRelOn_apply]
   -- The two points differ by the translation by the shift of `x`.
   refine ⟨(h.connectingOrbitHomeomorph hp hx₀ hq hx₁ x).1, Subtype.ext (Prod.ext ?_ ?_)⟩
-  · rw [fst_shiftedCylinderFlow, coe_connectingOrbitHomeomorph_symm_apply,
-      ← coe_connectingOrbitHomeomorph_fst h hp hx₀ hq hx₁, EReal.coe_zero, zero_add]
-  · rw [snd_shiftedCylinderFlow, coe_connectingOrbitHomeomorph_symm_apply,
-      coe_connectingOrbitHomeomorph_snd, ← Flow.map_add, ← Flow.map_add, add_zero, add_neg_cancel,
+  · simp only [fst_shiftedCylinderFlow, coe_connectingOrbitHomeomorph_symm_apply,
+      coe_connectingOrbitHomeomorph_fst, EReal.coe_zero, zero_add]
+  · simp only [snd_shiftedCylinderFlow, coe_connectingOrbitHomeomorph_symm_apply,
+      coe_connectingOrbitHomeomorph_snd, ← Flow.map_add, zero_add, add_neg_cancel,
       Flow.map_zero_apply]
 
 end ConnectingOrbit

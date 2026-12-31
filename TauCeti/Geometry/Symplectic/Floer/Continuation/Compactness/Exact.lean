@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Dynamics.Flow.BrokenOrbit
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Exact.Action
-import TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Exact.ConnectingOrbit
+import TauCeti.Geometry.Symplectic.Floer.Continuation.ShiftedCylinder.ConnectingOrbit
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Homotopy
 import TauCeti.Geometry.Symplectic.Floer.CylinderAction.Exact
 
@@ -41,7 +41,7 @@ solution by `c` solves the equation of the data `G(s + c, t)`, `J(s + c, t)`. So
 data shifted by `∓∞` are those of the two ends. Translation is a flow on the space of these pairs
 (`TauCeti.SmoothTwoForm.shiftedCylinderSpace`), which is compact.
 The rest points are the one-periodic orbits of `H₀` at `-∞` and those of `H₁` at `+∞`
-(`TauCeti.Geometry.Symplectic.Floer.Continuation.Compactness.Exact.ConnectingOrbit`).
+(`TauCeti.Geometry.Symplectic.Floer.Continuation.ShiftedCylinder.ConnectingOrbit`).
 
 The action may increase along this flow where `∂ₛG < 0`. But the action minus a large multiple of
 the hyperbolic tangent of `σ` decreases strictly along every orbit that is not a rest point
@@ -264,8 +264,7 @@ private theorem IsFloerHomotopy.lintegral_of_end (h : hω.IsFloerHomotopy r G J)
     (fun z ↦ J (shiftPoint r x.val.1 (0, z.2)) (x.val.2 z)) (fun z _ ↦ h.tames _ _)
     (fun z _ ↦ isComplexLinearMap_perturbedMFDeriv_zero_left_iff.1
       (hx'.isComplexLinearMap_of_eq_bot_or_eq_top hx z)) h₀ h₁
-  exact ((h.contMDiff_shiftPoint x.val.1).of_le (by simp)).comp
-    (((contDiff_const.prodMk contDiff_id).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
+  exact (h.contMDiff_shiftPoint_zero_prodMk x.val.1).of_le (by simp)
 
 omit [I.Boundaryless] [T2Space M] in
 /-- **The energy of a cylinder at shift `0`** is the difference of the limits of its action, minus
