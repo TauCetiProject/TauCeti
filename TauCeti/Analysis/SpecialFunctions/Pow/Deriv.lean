@@ -167,25 +167,40 @@ theorem continuousOn_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow {γ δ c : 
   simpa [Function.comp_def] using
     (continuous_ofReal_cpow_const hδ).comp (continuous_sub_left (1 : ℝ))
 
-/-- If `K(t) = C F(t²)/t` for `t > 0`, and `s ↦ e^{δs/2} s^{-μ-1/2} F(s)` has the derivative
+/-- Differentiate the product `e^{δw/2} w^p f(w)` at a point of the slit plane. -/
+theorem hasDerivAt_exp_mul_cpow_mul (δ : ℂ) {f : ℂ → ℂ} {f' p z : ℂ} (hf : HasDerivAt f f' z)
+    (hz : z ∈ slitPlane) :
+    HasDerivAt (fun w => exp (δ * w / 2) * w ^ p * f w)
+      (exp (δ * z / 2) * z ^ p * ((p / z + δ / 2) * f z + f')) z := by
+  have hz0 := slitPlane_ne_zero hz
+  have he : HasDerivAt (fun w : ℂ => exp (δ * w / 2)) (exp (δ * z / 2) * (δ / 2)) z := by
+    simpa using (((hasDerivAt_id z).const_mul δ).div_const 2).cexp
+  have hc : HasDerivAt (fun w : ℂ => w ^ p) (p * z ^ (p - 1) * 1) z :=
+    (hasDerivAt_id z).cpow_const hz
+  convert (he.mul hc).mul hf using 1
+  simp only [Pi.mul_apply]
+  rw [cpow_sub _ _ hz0, cpow_one]
+  field_simp
+  ring
+
+open Filter Topology
+
+/-- Let `x > 0` and let `F` be differentiable at `x²`. If `K(t) = C F(t²)/t` near `x` and
+`s ↦ e^{δs/2} s^{-μ-1/2} F(s)` has the derivative
 `e^{δs/2} s^{-μ-1} G` at `s = x²`, then `K` has the derivative `(2μ/x - δx) K(x) + 2 C G/x` at
 `x`. -/
 theorem hasDerivAt_of_eq_mul_comp_sq_div {x : ℝ} {K : ℝ → ℂ} {F : ℂ → ℂ} {C G : ℂ} (δ μ : ℂ)
-    (hx : 0 < x) (hK : ∀ t : ℝ, 0 < t → K t = C * (F ((t : ℂ) ^ 2) / t))
+    (hx : 0 < x) (hK : K =ᶠ[𝓝 x] fun t ↦ C * (F ((t : ℂ) ^ 2) / t))
     (hF : DifferentiableAt ℂ F ((x : ℂ) ^ 2))
     (h : deriv (fun s : ℂ ↦ cexp (δ * s / 2) * s ^ (-μ - 1 / 2) * F s) ((x : ℂ) ^ 2) =
       cexp (δ * (x : ℂ) ^ 2 / 2) * ((x : ℂ) ^ 2) ^ (-μ - 1) * G) :
     HasDerivAt K ((2 * μ / x - δ * x) * K x + 2 * (C * (G / x))) x := by
   have hx₀ : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx.ne'
-  have hz := ofReal_sq_mem_slitPlane hx.ne'
+  have hz := ofReal_sq_mem_slitPlane_iff.mpr hx.ne'
   have hx₂ : (x : ℂ) ^ 2 ≠ 0 := slitPlane_ne_zero hz
   set F' := deriv F ((x : ℂ) ^ 2) with hF'_def
   -- The derivative of `F` at `x²`, from that of its product with the elementary factor.
-  have hexp : HasDerivAt (fun s : ℂ ↦ cexp (δ * s / 2)) (cexp (δ * (x : ℂ) ^ 2 / 2) * (δ / 2))
-      ((x : ℂ) ^ 2) := by
-    simpa using (((hasDerivAt_id ((x : ℂ) ^ 2)).const_mul δ).div_const 2).cexp
-  have hprod := ((hexp.fun_mul (hasStrictDerivAt_id _ |>.cpow_const
-    (c := -μ - 1 / 2) hz).hasDerivAt).fun_mul hF.hasDerivAt).deriv
+  have hprod := (hasDerivAt_exp_mul_cpow_mul δ (p := -μ - 1 / 2) hF.hasDerivAt hz).deriv
   have hpow : ((x : ℂ) ^ 2) ^ (-μ - 1) = ((x : ℂ) ^ 2) ^ (-μ - 1 / 2) / x := by
     rw [show -μ - 1 = -μ - 1 / 2 - 2⁻¹ by ring, cpow_sub _ _ hx₂,
       sq_cpow_two_inv (by simpa using hx)]
@@ -195,14 +210,14 @@ theorem hasDerivAt_of_eq_mul_comp_sq_div {x : ℝ} {K : ℝ → ℂ} {F : ℂ �
       (mul_ne_zero (exp_ne_zero _)
       fun h₀ ↦ hx₂ (cpow_eq_zero_iff _ _ |>.1 h₀).1) ?_
     have key := hprod.symm.trans h
-    simp only [id_eq, mul_one, cpow_sub _ 1 hx₂, cpow_one, ← hF'_def] at key
+    rw [← hF'_def] at key
     linear_combination key
   have hsq : HasDerivAt (fun t : ℝ ↦ (t : ℂ) ^ 2) (2 * x) x := by
     simpa using (hasDerivAt_id x).ofReal_comp.fun_pow 2
   have hmain := ((hF.hasDerivAt.comp x hsq).fun_div (hasDerivAt_id x).ofReal_comp hx₀).const_mul C
-  refine (hmain.congr_of_eventuallyEq ((eventually_gt_nhds hx).mono hK)).congr_deriv ?_
+  refine (hmain.congr_of_eventuallyEq hK).congr_deriv ?_
   simp only [id_eq, ofReal_one, Function.comp_apply, ← hF'_def]
-  rw [hK x hx, hF']
+  rw [hK.eq_of_nhds, hF']
   field_simp
   ring
 

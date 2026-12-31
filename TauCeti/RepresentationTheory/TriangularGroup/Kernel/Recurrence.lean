@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.TriangularGroup.Kernel
+public import TauCeti.RepresentationTheory.TriangularGroup.Kernel.Vanishing
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Whittaker.Recurrences
@@ -114,7 +114,7 @@ theorem hasDerivAt_triangularKernel_equalTranslationModulation_add_one (ε : ℤ
     rw [h₀.self_of_nhds, (eventually_triangularKernel_eq_zero ω (w + 1) hx h).self_of_nhds]
     simp only [mul_zero, sub_zero]
   obtain ⟨hx, hz⟩ := h
-  have hx₂ := ofReal_sq_mem_slitPlane hx.ne'
+  have hx₂ := ofReal_sq_mem_slitPlane_iff.mpr hx.ne'
   have hw₁ : 0 < (w + 1).re := by simp only [add_re, one_re]; linarith
   have hΓ := Gamma_add_one w (ne_zero_of_re_pos hw)
   have hκ : (1 - (w + 1) - z) / 2 = (1 - w - z) / 2 - 1 / 2 := by ring
@@ -125,7 +125,7 @@ theorem hasDerivAt_triangularKernel_equalTranslationModulation_add_one (ε : ℤ
     simp only [iteratedDeriv_one, Nat.cast_one, ascPochhammer_one, Polynomial.eval_X, pow_one,
       one_add_one_eq_two, div_self (two_ne_zero (α := ℂ))] at h
     refine (hasDerivAt_of_eq_mul_comp_sq_div 1 ((w - z) / 2) hx
-      (fun t ht ↦ triangularKernel_one_eq ω hw ht.le)
+      ((eventually_gt_nhds hx).mono fun t ht ↦ triangularKernel_one_eq ω hw ht.le)
       (hasDerivAt_whittakerW _ _ hx₂).differentiableAt
       (G := -w * whittakerW ((1 - w - z) / 2 - 1 / 2) ((w - z) / 2 + 1 / 2) ((x : ℂ) ^ 2))
       (by simp only [one_mul]; rw [h]; ring)).congr_deriv ?_
@@ -137,7 +137,7 @@ theorem hasDerivAt_triangularKernel_equalTranslationModulation_add_one (ε : ℤ
     simp only [iteratedDeriv_one, Nat.cast_one, ascPochhammer_one, Polynomial.eval_X,
       one_add_one_eq_two, div_self (two_ne_zero (α := ℂ))] at h
     refine (hasDerivAt_of_eq_mul_comp_sq_div 1 ((w - z) / 2) hx
-      (fun t ht ↦ triangularKernel_neg_one_eq ω hw hz ht.le)
+      ((eventually_gt_nhds hx).mono fun t ht ↦ triangularKernel_neg_one_eq ω hw hz ht.le)
       (hasDerivAt_regularizedWhittakerM _ _ hx₂).differentiableAt
       (G := w * regularizedWhittakerM ((1 - w - z) / 2 - 1 / 2) ((w - z) / 2 + 1 / 2)
         ((x : ℂ) ^ 2)) (by simp only [one_mul]; rw [h]; ring)).congr_deriv ?_
@@ -161,7 +161,7 @@ theorem hasDerivAt_triangularKernel_equalTranslationModulation_sub_one (ε : ℤ
     rw [h₀.self_of_nhds, (eventually_triangularKernel_eq_zero ω (w - 1) hx h).self_of_nhds]
     simp only [mul_zero, sub_zero]
   obtain ⟨hx, hz⟩ := h
-  have hx₂ := ofReal_sq_mem_slitPlane hx.ne'
+  have hx₂ := ofReal_sq_mem_slitPlane_iff.mpr hx.ne'
   have hw₀ : 0 < w.re := zero_lt_one.trans hw
   have hw₁ : 0 < (w - 1).re := by simpa using hw
   have hΓ : Gamma w = (w - 1) * Gamma (w - 1) := by
@@ -174,7 +174,7 @@ theorem hasDerivAt_triangularKernel_equalTranslationModulation_sub_one (ε : ℤ
     simp only [iteratedDeriv_one, Nat.cast_one, pow_one, one_add_one_eq_two,
       div_self (two_ne_zero (α := ℂ))] at h
     refine (hasDerivAt_of_eq_mul_comp_sq_div (-1) (-((w - z) / 2)) hx
-      (fun t ht ↦ triangularKernel_one_eq ω hw₀ ht.le)
+      ((eventually_gt_nhds hx).mono fun t ht ↦ triangularKernel_one_eq ω hw₀ ht.le)
       (hasDerivAt_whittakerW _ _ hx₂).differentiableAt
       (G := -whittakerW ((1 - w - z) / 2 + 1 / 2) ((w - z) / 2 - 1 / 2) ((x : ℂ) ^ 2))
       (by simp only [neg_one_mul, neg_neg]; rw [h]; ring)).congr_deriv ?_
@@ -186,20 +186,21 @@ theorem hasDerivAt_triangularKernel_equalTranslationModulation_sub_one (ε : ℤ
     simp only [iteratedDeriv_one, Nat.cast_one, one_add_one_eq_two,
       div_self (two_ne_zero (α := ℂ))] at h
     refine (hasDerivAt_of_eq_mul_comp_sq_div (-1) (-((w - z) / 2)) hx
-      (fun t ht ↦ triangularKernel_neg_one_eq ω hw₀ hz ht.le)
+      ((eventually_gt_nhds hx).mono fun t ht ↦ triangularKernel_neg_one_eq ω hw₀ hz ht.le)
       (hasDerivAt_regularizedWhittakerM _ _ hx₂).differentiableAt
       (by simpa only [neg_one_mul, neg_neg] using h)).congr_deriv ?_
     rw [triangularKernel_neg_one_eq ω hw₁ hz hx.le, hκ, hm, hΓ, Units.val_neg, Units.val_one,
       Int.cast_neg, Int.cast_one]
     ring
 
-/-- The derivative of the kernels at `x = 0` is `0`, since they are `0` for `x ≤ 0`; where they are
-not differentiable this is the convention for `deriv`. -/
-@[simp] theorem deriv_triangularKernel_equalTranslationModulation_zero (ε : ℤˣ) (ω w z : ℂ) :
-    deriv (fun t : ℝ ↦ triangularKernel (-1) ω ε 1 w z (equalTranslationModulation t)) 0 = 0 := by
+/-- For `Re σ < 0`, the kernels vanish on `x ≤ 0`, so their derivative at zero is zero.
+At points of nondifferentiability this follows from the convention for `deriv`. -/
+@[simp] theorem deriv_triangularKernel_equalTranslationModulation_zero (ε : ℤˣ)
+    {σ : ℂ} (ω w z : ℂ) (hσ : σ.re < 0) :
+    deriv (fun t : ℝ ↦ triangularKernel σ ω ε 1 w z (equalTranslationModulation t)) 0 = 0 := by
   apply deriv_zero_of_frequently_const (c := 0)
   exact frequently_nhdsWithin_iff.mpr ((frequently_lt_nhds (0 : ℝ)).mono fun t ht ↦
-    ⟨triangularKernel_equalTranslationModulation_of_nonpos ω (by simp) ht.le, ht.ne⟩)
+    ⟨triangularKernel_equalTranslationModulation_of_nonpos ω hσ ht.le, ht.ne⟩)
 
 /-- **Differential relation (5)** (Vilenkin–Klimyk, §5.2.1 (5)) for the kernels `K_{ε+}` at
 `σ = -1`: `½ ∂ₓ K(w, z) + ((w - z)/(2x) - x/2) K(w, z) = -ε (w - 1) K(w - 1, z)` at `g_1(x)`, for

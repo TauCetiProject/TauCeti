@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Whittaker.W
 public import TauCeti.RepresentationTheory.TriangularGroup.Kernel
-import TauCeti.Analysis.SpecialFunctions.Integrability.Cpow
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
@@ -264,109 +262,5 @@ theorem triangularKernel_oppositeTranslationModulation_neg (σ ω : ℂ) (ε η 
   rw [← triangularKernel_reflect]
   congr 1
   ext <;> simp
-
-/-! ### Vanishing of the kernels -/
-
-open Filter
-
-variable {w z : ℂ} {ε : ℤˣ} {x : ℝ}
-
-/-- For `Re w ≤ 0` and `x ≥ 0` the kernel `K_{ε+}(w, z; g_1(x))` vanishes. For `x > 0` its
-integral diverges at `0`, and for `x = 0` the group element is the identity. -/
-theorem triangularKernel_equalTranslationModulation_of_re_nonpos (σ ω : ℂ) (hw : w.re ≤ 0)
-    (hx : 0 ≤ x) :
-    triangularKernel σ ω ε 1 w z (equalTranslationModulation x) = 0 := by
-  rcases hx.eq_or_lt with rfl | hx
-  · simp
-  have hpos {u : ℝ} (hu : u ∈ Icc 0 (x / 2)) : 0 < (ε : ℝ) * u + x := by
-    rcases Int.units_eq_one_or ε with rfl | rfl <;> simp <;> linarith [hu.1, hu.2]
-  rw [triangularKernel_def, integral_undef, zero_div]
-  intro hint
-  refine not_integrableOn_Ioo_cpow_mul (half_pos hx) (s := w - 1) (by simpa using hw)
-    (h := fun u ↦ triangularCocycle σ ω (equalTranslationModulation x) (ε * u) *
-      ((ε * u + x : ℝ) : ℂ) ^ (-z)) ?_ ?_ ?_
-  · simp only [triangularCocycle_def]
-    refine ContinuousOn.mul (by fun_prop)
-      (ContinuousOn.cpow_const (by fun_prop) fun u hu ↦ ofReal_mem_slitPlane.2 (hpos hu))
-  · intro u hu
-    rw [triangularCocycle_def]
-    exact mul_ne_zero (exp_ne_zero _) fun h ↦
-      (hpos hu).ne' (ofReal_eq_zero.1 (cpow_eq_zero_iff _ _ |>.1 h).1)
-  · have hsub : Ioo 0 (x / 2) ⊆ {y : ℝ | 0 < y ∧ 0 < ((1 : ℤˣ) : ℝ) *
-        (Real.exp (equalTranslationModulation x).τ * (ε * y) +
-          (equalTranslationModulation x).a)} := fun u hu ↦
-      ⟨hu.1, by simpa using hpos (Ioo_subset_Icc_self hu)⟩
-    refine (IntegrableOn.mono_set hint hsub).congr_fun (fun u hu ↦ ?_) measurableSet_Ioo
-    simp [abs_of_pos (hpos (Ioo_subset_Icc_self hu)), mul_assoc]
-
-/-- For `Re z ≥ 1` the kernel `K_{-+}(w, z; g_1(x))` is `0`: for `x > 0` its integral diverges at
-`x` and is `0` by convention, and for `x ≤ 0` the domain of integration is empty. -/
-theorem triangularKernel_neg_one_one_equalTranslationModulation_of_one_le_re (σ ω w : ℂ)
-    (hz : 1 ≤ z.re) (x : ℝ) :
-    triangularKernel σ ω (-1) 1 w z (equalTranslationModulation x) = 0 := by
-  rcases le_or_gt x 0 with hx | hx
-  · simpa using triangularKernel_neg_eq_zero σ ω (-1) w z (g := equalTranslationModulation x)
-      (by simpa using hx)
-  have hS : {y : ℝ | 0 < y ∧ 0 < ((1 : ℤˣ) : ℝ) * (Real.exp (equalTranslationModulation x).τ *
-      ((-1 : ℤˣ) * y) + (equalTranslationModulation x).a)} = Ioo 0 x := by
-    ext y
-    simp [neg_add_eq_sub]
-  rw [triangularKernel_def, hS, integral_undef, zero_div]
-  intro hint
-  have hint' := ((intervalIntegrable_iff_integrableOn_Ioo_of_le hx.le).2 hint).comp_sub_left x
-  rw [sub_zero, sub_self] at hint'
-  have hint₂ := (intervalIntegrable_iff_integrableOn_Ioo_of_le hx.le).1 hint'.symm
-  refine not_integrableOn_Ioo_cpow_mul (half_pos hx) (s := -z) (by simpa using hz)
-    (h := fun u ↦ ((x - u : ℝ) : ℂ) ^ (w - 1) *
-      triangularCocycle σ ω (equalTranslationModulation x) (-(x - u))) ?_ ?_ ?_
-  · simp only [triangularCocycle_def]
-    refine (ContinuousOn.cpow_const (by fun_prop) fun u hu ↦ ofReal_mem_slitPlane.2 ?_).mul
-      (by fun_prop)
-    linarith [hu.2]
-  · intro u hu
-    rw [triangularCocycle_def]
-    exact mul_ne_zero (fun h ↦ (by linarith [hu.2] : 0 < x - u).ne'
-      (ofReal_eq_zero.1 (cpow_eq_zero_iff _ _ |>.1 h).1)) (exp_ne_zero _)
-  · refine (hint₂.mono_set (Ioo_subset_Ioo_right (half_le_self hx.le))).congr_fun
-      (fun u hu ↦ ?_) measurableSet_Ioo
-    simp [abs_of_pos hu.1, mul_comm]
-
-/-- For `x ≤ 0` and `Re σ < 0`, `K_{ε+}(w, z; g_1(x))` vanishes. For `ε = -1` the domain of
-integration is empty. For `ε = 1` and `x < 0` the integral diverges at `∞` and is `0` by convention.
-At `x = 0`, `g_1(0)` is the identity. -/
-theorem triangularKernel_equalTranslationModulation_of_nonpos {σ : ℂ} (ω : ℂ)
-    (hσ : σ.re < 0) (hx : x ≤ 0) :
-    triangularKernel σ ω ε 1 w z (equalTranslationModulation x) = 0 := by
-  rcases Int.units_eq_one_or ε with rfl | rfl
-  swap
-  · simpa using triangularKernel_neg_eq_zero σ ω (-1) w z (g := equalTranslationModulation x)
-      (by simpa using hx)
-  rcases hx.eq_or_lt with rfl | hx
-  · simp
-  have hS : {y : ℝ | 0 < y ∧ 0 < ((1 : ℤˣ) : ℝ) * (Real.exp (equalTranslationModulation x).τ *
-      ((1 : ℤˣ) * y) + (equalTranslationModulation x).a)} = Ioi (-x) := by
-    ext y
-    simp only [mem_ofPred_eq, mem_Ioi, Units.val_one, Int.cast_one, one_mul,
-      equalTranslationModulation_τ, equalTranslationModulation_a, Real.exp_zero]
-    exact ⟨fun h ↦ by linarith [h.2], fun h ↦ ⟨by linarith, by linarith⟩⟩
-  rw [triangularKernel_def, hS, integral_undef, zero_div]
-  refine MeasureTheory.not_integrableOn_Ioi_of_eventually_le_norm one_pos (-x) ?_
-  have hc : 0 < σ.re * x / 2 := half_pos (mul_pos_of_neg_of_neg hσ hx)
-  have h₁ := (tendsto_exp_mul_div_rpow_atTop (1 - w.re) _ hc).eventually_ge_atTop 1
-  have h₂ := ((tendsto_exp_mul_div_rpow_atTop z.re _ hc).comp
-    (tendsto_atTop_add_const_right _ x tendsto_id)).eventually_ge_atTop 1
-  filter_upwards [h₁, h₂, eventually_gt_atTop (-x)] with y h₁ h₂ hy
-  have hy₀ : 0 < y := by linarith
-  have hyx : 0 < y + x := by linarith
-  refine (one_le_mul_of_one_le_of_one_le h₁ h₂).trans_eq ?_
-  simp only [Function.comp_apply, id_eq, norm_mul, norm_triangularCocycle,
-    equalTranslationModulation_τ, equalTranslationModulation_a, equalTranslationModulation_b,
-    equalTranslationModulation_d, Real.exp_zero, Units.val_one, Int.cast_one, one_mul,
-    abs_of_pos hyx, norm_cpow_eq_rpow_re_of_pos hy₀, norm_cpow_eq_rpow_re_of_pos hyx, sub_re,
-    one_re, neg_re, mul_zero, zero_add]
-  rw [show w.re - 1 = -(1 - w.re) by ring, Real.rpow_neg hy₀.le, Real.rpow_neg hyx.le,
-    show σ.re * (x * y + x ^ 2 / 2) =
-      σ.re * x / 2 * y + σ.re * x / 2 * (y + x) by ring, Real.exp_add]
-  ring
 
 end TauCeti

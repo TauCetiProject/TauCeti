@@ -134,14 +134,24 @@ theorem intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow_mul_o
   simp only [ofReal_one]
   ring
 
-/-- `u ↦ u^s h(u)` is not integrable near `0`, for `Re s ≤ -1` and `h` continuous without zeros. -/
+open Filter Topology
+
+/-- For `Re s ≤ -1`, the product `u^s h(u)` diverges in absolute integral at zero
+if `h` is right continuous and nonzero there. -/
 theorem not_integrableOn_Ioo_cpow_mul {s : ℂ} {δ : ℝ} (hδ : 0 < δ) (hs : s.re ≤ -1)
-    {h : ℝ → ℂ} (hc : ContinuousOn h (Icc 0 δ)) (h₀ : ∀ u ∈ Icc 0 δ, h u ≠ 0) :
+    {h : ℝ → ℂ} (hc : ContinuousWithinAt h (Ici 0) 0) (h₀ : h 0 ≠ 0) :
     ¬ IntegrableOn (fun u : ℝ ↦ (u : ℂ) ^ s * h u) (Ioo 0 δ) := by
   intro hint
-  refine ((intervalIntegral.integrableOn_Ioo_cpow_iff hδ).1 ?_).not_ge hs
-  refine (hint.mul_continuousOn_of_subset (hc.inv₀ h₀) measurableSet_Ioo isCompact_Icc
-    Ioo_subset_Icc_self).congr_fun (fun u hu ↦ ?_) measurableSet_Ioo
-  exact mul_inv_cancel_right₀ (h₀ u (Ioo_subset_Icc_self hu)) _
+  have hp := norm_pos_iff.mpr h₀
+  obtain ⟨b, hb, hbound⟩ := (nhdsGT_basis (0 : ℝ)).eventually_iff.mp
+    ((hc.norm.mono Ioi_subset_Ici_self).tendsto.eventually (lt_mem_nhds (half_lt_self hp)))
+  refine ((intervalIntegral.integrableOn_Ioo_cpow_iff (lt_min hb hδ)).1 ?_).not_ge hs
+  have hi := hint.mono_set (Ioo_subset_Ioo_right (min_le_right b δ))
+  refine (hi.norm.div_const (‖h 0‖ / 2)).mono' ?_ ?_
+  · exact (ContinuousOn.cpow_const (by fun_prop) fun u (hu : u ∈ Ioo 0 (min b δ)) ↦
+      ofReal_mem_slitPlane.mpr hu.1).aestronglyMeasurable measurableSet_Ioo
+  filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
+  rw [norm_mul, le_div_iff₀ (half_pos hp)]
+  exact mul_le_mul_of_nonneg_left (@hbound u ⟨hu.1, (lt_min_iff.mp hu.2).1⟩).le (norm_nonneg _)
 
 end TauCeti
