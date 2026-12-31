@@ -50,6 +50,7 @@ theorem sliceProjection_def (a : B ⊗[K] V) : W.sliceProjection v a =
   (rfl)
 
 /-- The values of the projection lie in `1 ⊗ v + W(B)`. -/
+@[simp]
 theorem sliceProjection_sub_mem (a : B ⊗[K] V) :
     W.sliceProjection v a - 1 ⊗ₜ v ∈ W.baseChange B := by
   rw [sliceProjection, add_sub_cancel_left]

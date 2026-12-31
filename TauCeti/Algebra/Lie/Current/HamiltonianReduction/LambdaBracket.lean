@@ -179,6 +179,20 @@ theorem restrictSliceOperator_monomial (n : ℕ) (P : DifferentialPolynomial K �
       OreExtension.monomial n (restrictSlicePolynomial c κ f p P) :=
   Derivation.OperatorRing.map_monomial ..
 
+/-- Restriction of differential operators to the slice is linear over the constants. -/
+@[simp]
+theorem restrictSliceOperator_smul (r : K) (P : (deriv K ι).OperatorRing) :
+    restrictSliceOperator c κ f p (r • P) = r • restrictSliceOperator c κ f p P :=
+  OreExtension.ext fun n ↦ by simp
+
+/-- Restriction to the slice of a multiple of a differential operator by a differential polynomial:
+both factors are restricted. -/
+@[simp]
+theorem restrictSliceOperator_polynomial_smul (a : DifferentialPolynomial K ι)
+    (P : (deriv K ι).OperatorRing) : restrictSliceOperator c κ f p (a • P) =
+      restrictSlicePolynomial c κ f p a • restrictSliceOperator c κ f p P :=
+  OreExtension.ext fun n ↦ by simp
+
 end Semiring
 
 variable {ι ν K V : Type*} [CommRing K] [AddCommMonoid V] [Module K V] [Fintype ν]
@@ -351,8 +365,12 @@ end Extend
 
 section Mode
 
+-- A Lie algebra with nondegenerate Killing form is finite-dimensional; this supplies the finiteness
+-- instance that Mathlib's root system and the reduction take.
+attribute [local instance] TauCeti.finite_of_isKilling
+
 variable {ι ν K 𝔤 : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebra K 𝔤]
-  [FiniteDimensional K 𝔤] [IsKilling K 𝔤] {H : LieSubalgebra K 𝔤} [H.IsCartanSubalgebra]
+  [IsKilling K 𝔤] {H : LieSubalgebra K 𝔤} [H.IsCartanSubalgebra]
   [LieModule.IsTriangularizable K H 𝔤] {b : (rootSystem H).Base} (c : Basis ι K 𝔤)
   {κ : LinearMap.BilinForm K 𝔤} (hκ : κ.lieInvariant 𝔤) (hκb : Function.Bijective κ)
   {e f : 𝔤} (t : IsSl2Triple ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤) e f)
