@@ -27,6 +27,8 @@ and an exponent `c : ℕ`, the *twist modulus* is the ideal
 
 * `TauCeti.OneSidedBound.AdmissibleData.twistModulus`: the ideal
   `span {D.auxiliaryLevelFactor} ^ c * ξ.modulusIdeal`.
+* `TauCeti.OneSidedBound.AdmissibleData.reduceTwistModulus`: the reduction from the quotient by the
+  twist modulus to the quotient by `span {D.auxiliaryLevelFactor} ^ c`.
 * `TauCeti.OneSidedBound.AdmissibleData.gridRayModulus`: the grid modulus `ϖ ^ b · Q(ξ)` as a ray
   class modulus with empty infinite part.
 * `TauCeti.OneSidedBound.AdmissibleData.liftChar`: the twisted lift character `μ_j⁰ ξ`, the
@@ -113,6 +115,19 @@ def twistModulus {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (c : �
 theorem twistModulus_def {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (c : ℕ) :
     D.twistModulus ξ c = span {D.auxiliaryLevelFactor} ^ c * ξ.modulusIdeal :=
   (rfl)
+
+/-- Reduction from `𝓞 E ⧸ D.twistModulus ξ c` to the quotient
+`𝓞 E ⧸ span {D.auxiliaryLevelFactor} ^ c` by its auxiliary factor. -/
+def reduceTwistModulus {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (c : ℕ) :
+    (𝓞 E ⧸ D.twistModulus ξ c) →+* (𝓞 E ⧸ span {D.auxiliaryLevelFactor} ^ c) :=
+  Ideal.Quotient.factor (by rw [D.twistModulus_def]; exact Ideal.mul_le_left)
+
+/-- `reduceTwistModulus` sends the residue class of `a` modulo `D.twistModulus ξ c` to its
+residue class modulo `span {D.auxiliaryLevelFactor} ^ c`. -/
+@[simp] theorem reduceTwistModulus_mk {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) (c : ℕ)
+    (a : 𝓞 E) :
+    D.reduceTwistModulus ξ c (Ideal.Quotient.mk _ a) = Ideal.Quotient.mk _ a :=
+  Ideal.Quotient.factor_mk _ a
 
 /-- At exponent `0`, the twist modulus is `ξ.modulusIdeal`. -/
 @[simp] theorem twistModulus_zero {m : ℕ} (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) m) :

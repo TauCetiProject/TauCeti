@@ -20,21 +20,19 @@ the torus. This file states the results on conjugation by a torus point
 preserves the Borel subgroup and multiplies the simple root vector `X_i` by `t(α_i)`.
 
 Over a domain of characteristic zero, homomorphisms out of `G` are determined by their restrictions
-to the torus and by the images of the simple root vectors. Two consequences are stated here. A torus
-point is central in `G` exactly when all simple roots are trivial at it, and an action on `G` by
-pinned automorphisms is determined by the action on the based root datum.
+to the torus and by the images of the simple root vectors. So an action on `G` is determined by its
+effect on the torus and on the simple root vectors, and a torus point is central in `G` exactly when
+all simple roots are trivial at it.
 
 ## Main results
 
 * `TauCeti.SplitMaximalTorus.RootModel.dualCotangentMap_innerConjugationIso_simpleRootVector`:
   conjugation by `t` multiplies the simple root vector `X_i` by `t(α_i)`.
-* `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_torusPoints_iff`: the point `t` of the torus
+* `TauCeti.SplitMaximalTorus.RootModel.isCentralPoint_torusPoints_iff_forall_mem_support`: the point `t` of the torus
   is central exactly when `t(α_i) = 1` for every simple root `α_i`.
 * `TauCeti.SplitMaximalTorus.RootModel.hom_ext` and
   `TauCeti.SplitMaximalTorus.RootModel.action_ext`: homomorphisms and actions are determined on the
   universal point of the torus and on the simple root vectors.
-* `TauCeti.SplitMaximalTorus.RootModel.instSubsingletonPinnedAction`: a based action has at most
-  one lift to an action by pinned automorphisms.
 
 ## References
 
@@ -127,7 +125,7 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
 
 /-- **A point `t` of the torus is central exactly when `t(α_i) = 1` for every simple root
 `α_i`.** -/
-theorem isCentralPoint_torusPoints_iff (t : Multiplicative X →* kˣ) :
+theorem isCentralPoint_torusPoints_iff_forall_mem_support (t : Multiplicative X →* kˣ) :
     HopfAlgebra.IsCentralPoint (M.torusPoints t) ↔ ∀ i ∈ b.support, t (.ofAdd (P.root i)) = 1 := by
   rw [← _root_.CommHopfAlgCat.innerConjugationIso_eq_refl_iff, ← p.comapOfIso_eq_self_iff,
     comapOfIso_innerConjugationIso_torusPoints_eq_self_iff]
@@ -175,14 +173,6 @@ theorem action_ext {Q : Type*} [Monoid Q] {ρ ρ' : Q →* Aut H}
   have h := htorus q
   rwa [CommHopfAlgCat.pointsAction_apply, CommHopfAlgCat.pointsAction_apply, Aut.inv_asIso,
     Aut.inv_asIso, Iso.symm_hom, Iso.symm_hom] at h
-
-/-- **A based action has at most one lift to an action by pinned automorphisms.** -/
-instance instSubsingletonPinnedAction {Q : Type*} [Monoid Q] {a : Q →* b.basedAut} :
-    Subsingleton (M.PinnedAction a) where
-  allEq L L' := PinnedAction.ext <| M.action_ext
-    (fun q ↦ (L.pointsAction_torusPoints_universal q).trans
-      (L'.pointsAction_torusPoints_universal q).symm)
-    fun q i ↦ by rw [L.dualCotangentMap_simpleRootVector, L'.dualCotangentMap_simpleRootVector]
 
 end CharZero
 

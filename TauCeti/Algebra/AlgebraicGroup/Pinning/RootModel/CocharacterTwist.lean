@@ -259,7 +259,7 @@ theorem cocharacterTwist_eq_cocharacterTwist_iff {y' : Y}
   rw [cocharacterTwist_eq_cocharacterTwist_iff_isCentralPoint]
   refine forall_congr' fun q ↦ ?_
   rw [M.cocharacterPoints_apply, M.cocharacterPoints_apply, ← map_div,
-    M.isCentralPoint_torusPoints_iff]
+    M.isCentralPoint_torusPoints_iff_forall_mem_support]
   refine forall₂_congr fun i _ ↦ ?_
   rw [div_apply, cocharacterHom_apply, cocharacterHom_apply, toAdd_ofAdd, div_eq_one]
 
@@ -303,7 +303,7 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Finite ι]
 theorem isCentralPoint_cocharacterPoints_twoWeylVector
     (M : p.torus.RootModel p.borel b) {ε : kˣ} (hε : ε ^ 2 = 1) :
     HopfAlgebra.IsCentralPoint (M.cocharacterPoints (twoWeylVector P.flip b.flip) ε) := by
-  rw [M.cocharacterPoints_apply, M.isCentralPoint_torusPoints_iff]
+  rw [M.cocharacterPoints_apply, M.isCentralPoint_torusPoints_iff_forall_mem_support]
   intro i hi
   rw [cocharacterHom_apply, toAdd_ofAdd, toLinearMap_root_twoWeylVector_flip P b hi, zpow_ofNat, hε]
 
