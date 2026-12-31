@@ -141,7 +141,7 @@ theorem isPfaffianProjectionKernel_goeOddKernel (m : ℕ) :
 /-- The odd GOE kernel of size `2m + 1` has vanishing Pfaffians at more than `2m + 1` points. -/
 theorem kernelPfaffian_goeOddKernel_eq_zero_of_lt (hk : 2 * m + 1 < k) (x : Fin k → ℝ) :
     kernelPfaffian (goeOddKernel m) x = 0 :=
-  kernelPfaffian_oddSkewHermiteKernel_eq_zero_of_lt _ hk x
+  kernelPfaffian_oddSkewHermiteKernel_eq_zero_of_card_lt _ (by simpa using hk) x
 
 /-! ### The density -/
 
@@ -158,12 +158,12 @@ theorem kernelPfaffian_goeOddKernel (m : ℕ) (x : Fin (2 * m + 1) → ℝ) :
 
 /-- The Pfaffians of the odd GOE kernel are nonnegative. -/
 theorem kernelPfaffian_goeOddKernel_nonneg (m : ℕ) (y : Fin k → ℝ) :
-    0 ≤ kernelPfaffian (goeOddKernel m) y := by
-  rcases le_or_gt k (2 * m + 1) with hk | hk
-  · exact (isPfaffianProjectionKernel_goeOddKernel m).kernelPfaffian_nonneg (fun x ↦ by
+    0 ≤ kernelPfaffian (goeOddKernel m) y :=
+  (isPfaffianProjectionKernel_goeOddKernel m).kernelPfaffian_nonneg_of_forall_gt
+    (fun x ↦ by
       rw [kernelPfaffian_goeOddKernel]
-      exact mul_nonneg (Nat.cast_nonneg _) (hermiteBetaPDFReal_nonneg 1 _ x)) hk y
-  · exact (kernelPfaffian_goeOddKernel_eq_zero_of_lt hk y).ge
+      exact mul_nonneg (Nat.cast_nonneg _) (hermiteBetaPDFReal_nonneg 1 _ x))
+    (fun _ hk ↦ kernelPfaffian_goeOddKernel_eq_zero_of_lt hk) y
 
 /-! ### Correlation functions and gap probabilities -/
 
@@ -173,8 +173,7 @@ theorem isConsistentDensity_hermiteBetaEnsemble_one_odd (m : ℕ) :
     IsConsistentDensity (hermiteBetaEnsemble 1 (2 * m + 1)) volume
       fun _ y ↦ ENNReal.ofReal (kernelPfaffian (goeOddKernel m) y) :=
   (isPfaffianProjectionKernel_goeOddKernel m).isConsistentDensity_hermiteBetaEnsemble
-    (measurable_goeOddKernel m) (fun _ hk ↦ kernelPfaffian_goeOddKernel_eq_zero_of_lt hk)
-    (kernelPfaffian_goeOddKernel m)
+    (fun _ hk ↦ kernelPfaffian_goeOddKernel_eq_zero_of_lt hk) (kernelPfaffian_goeOddKernel m)
 
 /-- **The correlation functions of the Hermite ensemble at `β = 1` with an odd number of particles
 are Pfaffians.** For `2m + 1` particles, the sum over the injective choices `a` of `k` labels of the

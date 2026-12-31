@@ -7,9 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Vandermonde
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.SkewOrthogonal
+import TauCeti.Algebra.BigOperators.LadderSum
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Integral
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Sign
 import TauCeti.LinearAlgebra.SymplecticGroup
+import TauCeti.MeasureTheory.Integral.Bochner.Dirac
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.MeasurableSpace.Sum
 
@@ -46,8 +48,8 @@ The first two terms are those of the kernel `TauCeti.skewHermiteKernel` for an e
 
 * `TauCeti.isPfaffianProjectionKernel_oddSkewHermiteKernel`: the kernel is a Pfaffian projection
   kernel of rank `2m + 1`.
-* `TauCeti.kernelPfaffian_oddSkewHermiteKernel_eq_zero_of_lt`: its Pfaffians at more than `2m + 1`
-  points vanish.
+* `TauCeti.kernelPfaffian_oddSkewHermiteKernel_eq_zero_of_card_lt`: its Pfaffians at more than
+  `2m + 1` points vanish.
 * `TauCeti.exists_kernelPfaffian_oddSkewHermiteKernel_eq`: its Pfaffian at `2m + 1` points.
 * `TauCeti.oddSkewHermiteKernel_apply_zero_one` and its companions: the entries of the kernel.
 * `TauCeti.oddSkewHermiteKernel_apply_one_one_eq_integral`: the lower right entry is a primitive of
@@ -205,11 +207,9 @@ private theorem extendedKernel_inr_apply (c : ℝ) (m : ℕ) (y : ℝ ⊕ Unit) 
         (∫ y, dilatedHermiteFunction c (2 * m) y) / 2 *
           ![extendedFunction c m (.inl none) y, extendedPrimitive c m (.inl none) y] τ] σ -
       !![0, 0; 0, extendedSign (.inr ()) y] σ τ := by
-  rw [extendedKernel, correctedPairKernel_def, Matrix.sub_apply, Matrix.mul_assoc, Matrix.mul_apply]
+  rw [extendedKernel, correctedPairKernel_J_apply, Fintype.sum_option]
   congr 1
-  fin_cases σ <;>
-    simp [extendedFunction, extendedPrimitive, Matrix.J, Matrix.mul_apply,
-      Fintype.sum_sum_type, neg_div]
+  fin_cases σ <;> simp [extendedFunction, extendedPrimitive, neg_div]
 
 private theorem extendedKernel_inr_inr (hc : 0 < c) (m : ℕ) :
     extendedKernel c m (.inr ()) (.inr ()) 0 1 = 1 := by
@@ -226,16 +226,6 @@ private theorem extendedKernel_inr_inl (hc : 0 < c) (m : ℕ) (x : ℝ) (τ : Fi
   · simp [extendedPrimitive, extendedSign]
     field_simp
     norm_num
-
-/-- Integration over the extended line. -/
-private theorem integral_extended {g : ℝ ⊕ Unit → ℝ} (hg : Integrable fun x ↦ g (.inl x)) :
-    Integrable g (volume.map Sum.inl + Measure.dirac (.inr ())) ∧
-      ∫ z, g z ∂(volume.map Sum.inl + Measure.dirac (.inr ())) =
-        (∫ x, g (.inl x)) + g (.inr ()) := by
-  have h1 : Integrable g (volume.map Sum.inl) := MeasurableEmbedding.inl.integrable_map_iff.2 hg
-  have h2 : Integrable g (Measure.dirac (.inr ())) := integrable_dirac (by simp)
-  refine ⟨h1.add_measure h2, ?_⟩
-  rw [integral_add_measure h1 h2, MeasurableEmbedding.inl.integral_map, integral_dirac]
 
 private theorem integrable_oddSkewHermiteMatrix (c : ℝ) (m : ℕ)
     (i : Option (Fin m) ⊕ Option (Fin m)) :
@@ -263,8 +253,9 @@ private theorem integral_extendedSign_mul (c : ℝ) (m : ℕ) (i : Option (Fin m
       ∂(volume.map Sum.inl + Measure.dirac (.inr ())) = extendedPrimitive c m i x := by
   have hodd (k : ℕ) := integral_dilatedHermiteFunction_eq_zero_of_odd c (odd_two_mul_add_one k)
   rcases x with x | x
-  · rw [(integral_extended (integrable_sign_sub_div_two_mul
-      (integrable_oddSkewHermiteMatrix c m i) x)).2]
+  · rw [(MeasurableEmbedding.inl.integrable_map_add_dirac_iff.2
+      (integrable_sign_sub_div_two_mul (integrable_oddSkewHermiteMatrix c m i)
+        x)).integral_map_add_dirac measurable_inl.aemeasurable]
     have h : ∫ z, extendedSign (.inl x) (.inl z) * extendedFunction c m i (.inl z) =
         meanPrimitive (fun z ↦ oddSkewHermiteMatrix c m z i 0) x := (meanPrimitive_def _ x).symm
     rw [h]
@@ -272,7 +263,8 @@ private theorem integral_extendedSign_mul (c : ℝ) (m : ℕ) (i : Option (Fin m
     · simp [extendedSign, extendedFunction, extendedPrimitive, meanPrimitive_def]
       ring
     all_goals simp [extendedFunction, extendedPrimitive, -deriv_dilatedHermiteFunction]
-  · rw [(integral_extended ((integrable_oddSkewHermiteMatrix c m i).const_mul (1 / 2))).2]
+  · rw [(MeasurableEmbedding.inl.integrable_map_add_dirac_iff.2 ((integrable_oddSkewHermiteMatrix
+      c m i).const_mul (1 / 2))).integral_map_add_dirac measurable_inl.aemeasurable]
     simp only [extendedSign, extendedFunction, extendedPrimitive, Sum.elim_inl, Sum.elim_inr,
       integral_const_mul, zero_mul, add_zero]
     rcases i with (_ | k) | (_ | k) <;>
@@ -314,7 +306,8 @@ private theorem integral_extendedFunction_mul (hc : 0 < c) (m : ℕ)
   have hne' (k : ℕ) : 2 * k + 1 ≠ 2 * m := by omega
   have h1 : -2 / (∫ y, dilatedHermiteFunction c (2 * m) y) *
       ((∫ y, dilatedHermiteFunction c (2 * m) y) / 2) = -1 := by field_simp
-  rw [(integral_extended (integrable_extendedFunction_mul c m i j)).2]
+  rw [(MeasurableEmbedding.inl.integrable_map_add_dirac_iff.2 (integrable_extendedFunction_mul c m
+    i j)).integral_map_add_dirac measurable_inl.aemeasurable]
   simp only [extendedFunction, extendedPrimitive, Sum.elim_inl, Sum.elim_inr]
   rcases i with (_ | k) | (_ | k) <;> rcases j with (_ | l) | (_ | l) <;>
     simp [Matrix.J, Matrix.one_apply, integral_mul_const, hodd, horth, hskew, h0, h0', hd, he, he',
@@ -327,8 +320,9 @@ private theorem isPfaffianProjectionKernel_extendedKernel (hc : 0 < c) (m : ℕ)
   rw [extendedKernel, ← card_option_sum_option]
   refine isPfaffianProjectionKernel_correctedPairKernel extendedSign_swap (Matrix.J_transpose _ _)
     (fun i x ↦ ?_) (integral_extendedSign_mul c m)
-    (fun i j ↦ (integral_extended (integrable_extendedFunction_mul c m i j)).1) ?_
-  · refine (integral_extended ?_).1
+    (fun i j ↦ MeasurableEmbedding.inl.integrable_map_add_dirac_iff.2
+      (integrable_extendedFunction_mul c m i j)) ?_
+  · refine MeasurableEmbedding.inl.integrable_map_add_dirac_iff.2 ?_
     rcases x with x | _
     · exact integrable_sign_sub_div_two_mul (integrable_oddSkewHermiteMatrix c m i) x
     · exact (integrable_oddSkewHermiteMatrix c m i).const_mul (1 / 2)
@@ -358,20 +352,22 @@ theorem isPfaffianProjectionKernel_oddSkewHermiteKernel (hc : 0 < c) (m : ℕ) :
     measurable_inl.aemeasurable (extendedKernel_inr_inr hc m) (extendedKernel_inr_inl hc m)
 
 /-- The kernel of the skew-orthogonal Hermite functions for `2m + 1` points has vanishing Pfaffians
-at more than `2m + 1` points. -/
-theorem kernelPfaffian_oddSkewHermiteKernel_eq_zero_of_lt (c : ℝ) {k : ℕ} (hk : 2 * m + 1 < k)
-    (x : Fin k → ℝ) : kernelPfaffian (oddSkewHermiteKernel c m) x = 0 := by
+at finite families of more than `2m + 1` points. -/
+theorem kernelPfaffian_oddSkewHermiteKernel_eq_zero_of_card_lt (c : ℝ) {κ : Type*} [Fintype κ]
+    [LinearOrder κ] (hκ : 2 * m + 1 < Fintype.card κ) (x : κ → ℝ) :
+    kernelPfaffian (oddSkewHermiteKernel c m) x = 0 := by
   rw [oddSkewHermiteKernel_def]
-  rcases (Nat.succ_le_of_lt hk).eq_or_lt with rfl | hk
+  rcases (Nat.succ_le_of_lt hκ).eq_or_lt with h | h
   · -- At `2m + 2` points the determinant of the functions has a vanishing row.
-    let e := (Fintype.equivFinOfCardEq (card_option_sum_option m)).symm
+    let e : κ ≃ Option (Fin m) ⊕ Option (Fin m) :=
+      Fintype.equivOfCardEq (h.symm.trans (card_option_sum_option m).symm)
     obtain ⟨a, ha⟩ := exists_kernelPfaffian_correctedPairKernel_eq
       (Matrix.J_transpose (Option (Fin m)) ℝ) (Matrix.J_apply_self _ _)
       (oddSkewHermiteMatrix c m) (fun x y ↦ (SignType.sign (x - y) : ℝ) / 2) e
     rw [ha, det_eq_zero_of_row_eq_zero (e.symm (.inl none)) fun j ↦ by simp, mul_zero, zero_mul]
   · exact kernelPfaffian_correctedPairKernel_eq_zero_of_card_lt (Matrix.J_transpose _ _)
       (Matrix.J_apply_self _ _) _ _
-      (by simpa only [card_option_sum_option, Fintype.card_fin] using hk) x
+      (by simpa only [card_option_sum_option] using h) x
 
 /-- At a scale `c ≤ 0` the dilated Hermite functions vanish, and so do the Pfaffians of the kernel
 at one or more points. -/
@@ -473,23 +469,6 @@ theorem exists_kernelPfaffian_oddSkewHermiteKernel_eq (c : ℝ) (m : ℕ) :
 
 /-! ### The entries of the kernel -/
 
-/-- Telescoping of `∑ (p₂ₖ₊₁ g₂ₖ₊₁ - q₂ₖ₊₁ h₂ₖ₊₁)` when `q₂ₖ₊₁` and `g₂ₖ` are given by ladder
-relations. -/
-private theorem sum_mul_sub_mul_eq_of_odd {p q g h α : ℕ → ℝ} (h0 : α 0 = 0)
-    (hq : ∀ k, q (2 * k + 1) = α (2 * k + 1) * p (2 * k) - α (2 * k + 2) * p (2 * k + 2))
-    (hg : ∀ k, g (2 * k) = α (2 * k) * h (2 * k - 1) - α (2 * k + 1) * h (2 * k + 1)) (m : ℕ) :
-    ∑ k ∈ range m, (p (2 * k + 1) * g (2 * k + 1) - q (2 * k + 1) * h (2 * k + 1)) =
-      ∑ k ∈ range (2 * m + 1), p k * g k + α (2 * m + 1) * p (2 * m) * h (2 * m + 1) := by
-  induction m with
-  | zero => simp [show g 0 = -(α 1 * h 1) by simpa [h0] using hg 0]; ring
-  | succ m ih =>
-    have hg' := hg (m + 1)
-    rw [show 2 * (m + 1) = 2 * m + 2 by ring] at hg' ⊢
-    rw [Finset.sum_range_succ, ih, Finset.sum_range_succ (n := 2 * m + 2),
-      Finset.sum_range_succ (n := 2 * m + 1), hq m, hg',
-      show 2 * m + 2 - 1 = 2 * m + 1 by omega]
-    ring
-
 private theorem oddSkewHermiteKernel_apply (c : ℝ) (m : ℕ) (x y : ℝ) (σ τ : Fin 2) :
     oddSkewHermiteKernel c m x y σ τ = ∑ k ∈ range m,
       (![dilatedHermiteFunction c (2 * k + 1) x,
@@ -504,17 +483,10 @@ private theorem oddSkewHermiteKernel_apply (c : ℝ) (m : ℕ) (x y : ℝ) (σ �
       ![0, (∫ t, dilatedHermiteFunction c (2 * m) t)⁻¹] σ * ![dilatedHermiteFunction c (2 * m) y,
         meanPrimitive (dilatedHermiteFunction c (2 * m)) y] τ) -
       !![0, 0; 0, (SignType.sign (x - y) : ℝ) / 2] σ τ := by
-  rw [oddSkewHermiteKernel_def, correctedPairKernel_def, Matrix.sub_apply, Matrix.mul_assoc,
-    Matrix.mul_apply, ← Fin.sum_univ_eq_sum_range (fun k ↦ _ - _)]
-  congr 1
-  simp only [transpose_apply, Fintype.sum_sum_type, Fintype.sum_option, Matrix.mul_apply, Matrix.J,
-    fromBlocks_apply₁₁, fromBlocks_apply₁₂, fromBlocks_apply₂₁, fromBlocks_apply₂₂,
-    Matrix.zero_apply, Matrix.neg_apply, zero_mul, Finset.sum_const_zero, zero_add, add_zero,
-    oddSkewHermiteMatrix_inl_none, oddSkewHermiteMatrix_inl_some, oddSkewHermiteMatrix_inr_none,
-    oddSkewHermiteMatrix_inr_some, Matrix.one_apply, neg_mul, ite_mul, one_mul, reduceCtorEq,
-    Option.some.injEq, ite_true, ite_false, neg_zero, Finset.sum_neg_distrib, Finset.sum_ite_eq,
-    Finset.mem_univ, mul_neg, Finset.sum_sub_distrib]
-  ring
+  rw [oddSkewHermiteKernel_def, correctedPairKernel_J_apply, Fintype.sum_option, add_comm (_ - _),
+    ← Fin.sum_univ_eq_sum_range (fun k ↦ _ - _)]
+  simp only [oddSkewHermiteMatrix_inl_none, oddSkewHermiteMatrix_inl_some,
+    oddSkewHermiteMatrix_inr_none, oddSkewHermiteMatrix_inr_some]
 
 /-- **The upper right entry of the kernel for `n = 2m + 1` points** is the kernel of the orthogonal
 projection onto the first `n` dilated Hermite functions `φₖ`, plus the rank-one terms
@@ -525,14 +497,14 @@ theorem oddSkewHermiteKernel_apply_zero_one (c : ℝ) (m : ℕ) (x y : ℝ) :
         c * √((2 * m + 1 : ℕ) / 2) * dilatedHermiteFunction c (2 * m) x *
           meanPrimitive (dilatedHermiteFunction c (2 * m + 1)) y +
         dilatedHermiteFunction c (2 * m) x / ∫ t, dilatedHermiteFunction c (2 * m) t := by
-  have h := sum_mul_sub_mul_eq_of_odd (α := fun k ↦ c * √(k / 2)) (by simp)
+  have h := sum_range_mul_sub_mul_of_ladder (n := 2 * m + 1) (α := fun k ↦ c * √(k / 2)) (by simp)
     (p := fun k ↦ dilatedHermiteFunction c k x) (q := fun k ↦ deriv (dilatedHermiteFunction c k) x)
     (g := fun k ↦ dilatedHermiteFunction c k y)
     (h := fun k ↦ meanPrimitive (dilatedHermiteFunction c k) y)
-    (fun k ↦ by simp [add_assoc, one_add_one_eq_two])
-    (fun k ↦ by simpa using dilatedHermiteFunction_eq_meanPrimitive c (2 * k) y) m
+    (fun k _ _ ↦ by simp)
+    (fun k _ _ ↦ by simpa using dilatedHermiteFunction_eq_meanPrimitive c k y)
   rw [oddSkewHermiteKernel_apply]
-  simpa [div_eq_mul_inv] using h
+  simpa [Nat.mul_add_div two_pos, div_eq_mul_inv] using h
 
 /-- **The upper left entry of the kernel for `n = 2m + 1` points** is
 `∑_{k < n} φₖ(x) φ'ₖ(y) + c √(n / 2) φₙ₋₁(x) φₙ(y)`, for the dilated Hermite functions `φₖ`. -/
@@ -542,12 +514,12 @@ theorem oddSkewHermiteKernel_apply_zero_zero (c : ℝ) (m : ℕ) (x y : ℝ) :
           dilatedHermiteFunction c k x * deriv (dilatedHermiteFunction c k) y +
         c * √((2 * m + 1 : ℕ) / 2) * dilatedHermiteFunction c (2 * m) x *
           dilatedHermiteFunction c (2 * m + 1) y := by
-  have h := sum_mul_sub_mul_eq_of_odd (α := fun k ↦ c * √(k / 2)) (by simp)
+  have h := sum_range_mul_sub_mul_of_ladder (n := 2 * m + 1) (α := fun k ↦ c * √(k / 2)) (by simp)
     (p := fun k ↦ dilatedHermiteFunction c k x) (q := fun k ↦ deriv (dilatedHermiteFunction c k) x)
     (g := fun k ↦ deriv (dilatedHermiteFunction c k) y) (h := fun k ↦ dilatedHermiteFunction c k y)
-    (fun k ↦ by simp [add_assoc, one_add_one_eq_two]) (fun k ↦ by simp) m
+    (fun k _ _ ↦ by simp) (fun k _ _ ↦ by simp)
   rw [oddSkewHermiteKernel_apply]
-  simpa using h
+  simpa [Nat.mul_add_div two_pos] using h
 
 /-- **The lower right entry of the kernel for `n = 2m + 1` points** is
 `∑_{k < n} (ε φₖ)(x) φₖ(y) + c √(n / 2) (ε φₙ₋₁)(x) (ε φₙ)(y)
@@ -563,16 +535,15 @@ theorem oddSkewHermiteKernel_apply_one_one (c : ℝ) (m : ℕ) (x y : ℝ) :
           meanPrimitive (dilatedHermiteFunction c (2 * m)) y) /
             (∫ t, dilatedHermiteFunction c (2 * m) t) -
         (SignType.sign (x - y) : ℝ) / 2 := by
-  have h := sum_mul_sub_mul_eq_of_odd (α := fun k ↦ c * √(k / 2)) (by simp)
+  have h := sum_range_mul_sub_mul_of_ladder (n := 2 * m + 1) (α := fun k ↦ c * √(k / 2)) (by simp)
     (p := fun k ↦ meanPrimitive (dilatedHermiteFunction c k) x)
     (q := fun k ↦ dilatedHermiteFunction c k x) (g := fun k ↦ dilatedHermiteFunction c k y)
     (h := fun k ↦ meanPrimitive (dilatedHermiteFunction c k) y)
-    (fun k ↦ by simpa [add_assoc, one_add_one_eq_two] using
-      dilatedHermiteFunction_eq_meanPrimitive c (2 * k + 1) x)
-    (fun k ↦ by simpa using dilatedHermiteFunction_eq_meanPrimitive c (2 * k) y) m
+    (fun k _ _ ↦ by simpa using dilatedHermiteFunction_eq_meanPrimitive c k x)
+    (fun k _ _ ↦ by simpa using dilatedHermiteFunction_eq_meanPrimitive c k y)
   rw [oddSkewHermiteKernel_apply, sub_div, div_eq_mul_inv (meanPrimitive _ x),
     div_eq_inv_mul (meanPrimitive _ y)]
-  simpa using h
+  simpa [Nat.mul_add_div two_pos] using h
 
 /-- **The lower left entry of the kernel** is the negative of the upper right one with the variables
 exchanged. -/

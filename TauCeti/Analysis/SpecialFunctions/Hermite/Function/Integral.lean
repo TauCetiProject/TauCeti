@@ -45,13 +45,6 @@ theorem integral_dilatedHermiteFunction_eq_zero_of_odd (c : ℝ) {n : ℕ} (hn :
   MeasureTheory.integral_eq_zero_of_odd
     (.of_forall fun x ↦ by rw [dilatedHermiteFunction_neg, hn.neg_one_pow, neg_one_mul])
 
-/-- The integral of the derivative of a dilated Hermite function vanishes. -/
-theorem integral_deriv_dilatedHermiteFunction (c : ℝ) (k : ℕ) :
-    ∫ x, deriv (dilatedHermiteFunction c k) x = 0 :=
-  integral_eq_zero_of_hasDerivAt_of_integrable
-    (fun x ↦ (hasDerivAt_dilatedHermiteFunction c k x).differentiableAt.hasDerivAt)
-    (integrable_deriv_dilatedHermiteFunction c k) (integrable_dilatedHermiteFunction c k)
-
 /-- **The integral of an even Hermite function in terms of its value at the origin**:
 `∫ ψ₂ₖ = (-1)ᵏ √(2π) ψ₂ₖ(0)`, since `ψ₂ₖ` is an eigenfunction of the Fourier transform. -/
 theorem integral_hermiteFunction_two_mul (k : ℕ) :

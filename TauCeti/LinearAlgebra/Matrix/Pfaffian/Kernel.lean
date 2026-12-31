@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.SymplecticGroup
 public import Mathlib.Order.Prod.Lex.Basic
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Bordered
 import Mathlib.Data.Matrix.ColumnRowPartitioned
@@ -14,6 +15,7 @@ import TauCeti.Data.Fin.ProdLex
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Block
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Congruence
+import TauCeti.LinearAlgebra.SymplecticGroup
 import TauCeti.Order.Prod
 
 /-!
@@ -45,6 +47,8 @@ the product of the determinant of the first columns and the Pfaffian of `[s (x�
 * `TauCeti.kernelPfaffian_cons`: the dependence of the Pfaffian on one of the points.
 * `TauCeti.kernelPfaffian_cons_of_apply_one_eq_zero`: a point at which the second rows of the blocks
   vanish splits off.
+* `Matrix.correctedPairKernel_J_apply`: the entries of `(G x)ᵀ * C * G y - !![0, 0; 0, s x y]` for
+  the canonical skew matrix `C = Matrix.J`.
 * `TauCeti.kernelPfaffian_correctedPairKernel_eq_zero_of_card_lt`,
   `TauCeti.exists_kernelPfaffian_correctedPairKernel_eq`: the Pfaffians of the kernels
   `(G x)ᵀ * C * G y - !![0, 0; 0, s x y]`.
@@ -223,6 +227,17 @@ theorem _root_.Matrix.correctedPairKernel_def (C : Matrix ι ι R) (G : E → Ma
     (s : E → E → R) (x y : E) :
     correctedPairKernel C G s x y = (G x)ᵀ * C * G y - !![0, 0; 0, s x y] :=
   (rfl)
+
+/-- The entries of the corrected pair kernel of the canonical skew matrix `Matrix.J`: the rows of
+`G` at `inl i` and `inr i` are paired with each other. -/
+theorem _root_.Matrix.correctedPairKernel_J_apply {l : Type*} [Fintype l] [DecidableEq l]
+    (G : E → Matrix (l ⊕ l) (Fin 2) R) (s : E → E → R) (x y : E) (σ τ : Fin 2) :
+    correctedPairKernel (J l R) G s x y σ τ =
+      ∑ i, (G x (.inr i) σ * G y (.inl i) τ - G x (.inl i) σ * G y (.inr i) τ) -
+        !![0, 0; 0, s x y] σ τ := by
+  rw [correctedPairKernel_def, Matrix.sub_apply, mul_mul_apply, ← toBilin'_apply',
+    toBilin'_J_apply]
+  rfl
 
 variable {C : Matrix ι ι R}
 

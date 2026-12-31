@@ -50,6 +50,8 @@ where `sf(n) = 1! 2! ⋯ n!` is the superfactorial.
   the kernel of the orthogonal projection onto the span of the `φₖ`, `k < n`.
 * `TauCeti.Probability.det_hermiteEnsembleFunction`: the determinant `det [φᵢ(xⱼ)]` is a multiple of
   `exp (-(n / 4) ∑ⱼ xⱼ²)` times the Vandermonde determinant.
+* `TauCeti.Probability.det_hermiteEnsembleFunction_mul_sign_det_vandermonde`: this determinant times
+  the sign of the Vandermonde determinant is a multiple of the density at `β = 1`.
 * `TauCeti.Probability.hermiteBetaPartition_two`: the partition function at `β = 2` is
   `sf(n) (2π) ^ (n / 2) / n ^ (n² / 2)`; `TauCeti.Probability.log_hermiteBetaPartition_two` is its
   logarithm.
@@ -267,6 +269,22 @@ theorem det_hermiteEnsembleFunction (x : Fin n → ℝ) :
     rw [hV, det_mul, det_diagonal] at h
     rw [← det_transpose, mul_comm, h, transpose_of]
   rw [hM, det_mul, det_mul, det_diagonal, det_diagonal, hP]
+  ring
+
+/-- **The determinant of the Hermite functions and the density at `β = 1`.** For the first `n`
+Hermite functions `φᵢ` at the scale of the ensemble of `n` particles, `det [φᵢ(xⱼ)]` times the sign
+of the Vandermonde determinant of `x` is a multiple of the density of the ensemble at `β = 1`. -/
+theorem det_hermiteEnsembleFunction_mul_sign_det_vandermonde (x : Fin n → ℝ) :
+    det (Matrix.of fun i j : Fin n ↦ hermiteEnsembleFunction n i (x j)) *
+        SignType.sign (vandermonde x).det =
+      (∏ i : Fin n, √(√(n / 2)) / √((i : ℕ)! * √π)) * (∏ j : Fin n, √n ^ (j : ℕ)) *
+        hermiteBetaPartition 1 n * hermiteBetaPDFReal 1 n x := by
+  have he : ∏ j, rexp (-(n * x j ^ 2 / 4)) = rexp (-(1 * n / 4) * ∑ i, x i ^ 2) := by
+    rw [← exp_sum, Finset.mul_sum]
+    exact congrArg _ (Finset.sum_congr rfl fun j _ ↦ by ring)
+  rw [det_hermiteEnsembleFunction, he, hermiteBetaPDFReal_def, hermiteBetaWeight_eq, rpow_one,
+    ← self_mul_sign, mul_assoc _ (hermiteBetaPartition 1 n),
+    mul_inv_cancel_left₀ (hermiteBetaPartition_pos one_pos n).ne']
   ring
 
 /-- The normalizing constants of the dilated Hermite functions, squared, against the

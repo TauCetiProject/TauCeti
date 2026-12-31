@@ -16,6 +16,8 @@ import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 Let `K` be a real Pfaffian projection kernel of rank `n` with respect to `μ` whose Pfaffian
 `pf [K (xᵢ, xⱼ)]` at `n` points is nonnegative and whose Pfaffians at more than `n` points vanish.
+Suppose that its Pfaffians at `k ≤ n` points are almost everywhere measurable functions of the
+points, for instance because `K` is measurable.
 Gaudin's lemma for Pfaffians makes all Pfaffians of `K` nonnegative, and shows that
 `pf [K (xᵢ, xⱼ)] / n!` is a density on `n` labelled particles whose `k`-point correlation functions
 are the Pfaffians `pf [K (yᵢ, yⱼ)]` at `k` points. The probability that no particle lies in a window
@@ -127,19 +129,22 @@ theorem fredholmPfaffian_smul_measure {𝕜 : Type*} [RCLike 𝕜]
 
 namespace IsPfaffianProjectionKernel
 
-/-- **The correlation functions of a finite Pfaffian ensemble.** Let `K` be a measurable Pfaffian
-projection kernel of rank `n` whose Pfaffians at `n` points are nonnegative and whose Pfaffians at
-more points vanish. The law of `n` labelled particles with density `pf [K (xᵢ, xⱼ)] / n!` has the
-consistent densities `pf [K (yᵢ, yⱼ)]` at `k` points, for every `k`. -/
+/-- **The correlation functions of a finite Pfaffian ensemble.** Let `K` be a Pfaffian projection
+kernel of rank `n` whose Pfaffians are almost everywhere measurable functions of `k ≤ n` points,
+nonnegative at `n` points and zero at more points. The law of `n` labelled particles with density
+`pf [K (xᵢ, xⱼ)] / n!` has the consistent densities `pf [K (yᵢ, yⱼ)]` at `k` points, for every
+`k`. -/
 theorem isConsistentDensity {ι : Type*} [Fintype ι] [LinearOrder ι]
     (hK : IsPfaffianProjectionKernel K μ (Fintype.card ι))
-    (hKm : ∀ σ τ, Measurable fun p : E × E ↦ K p.1 p.2 σ τ)
+    (hm : ∀ k ≤ Fintype.card ι, AEMeasurable (fun x : Fin k → E ↦ kernelPfaffian K x)
+      (Measure.pi fun _ ↦ μ))
     (hn : ∀ x : ι → E, 0 ≤ kernelPfaffian K x)
     (h0 : ∀ k > Fintype.card ι, ∀ x : Fin k → E, kernelPfaffian K x = 0) :
     IsConsistentDensity (((Fintype.card ι)! : ℝ≥0∞)⁻¹ • (Measure.pi fun _ : ι ↦ μ).withDensity
       fun x ↦ ENNReal.ofReal (kernelPfaffian K x)) μ
       fun _ y ↦ ENNReal.ofReal (kernelPfaffian K y) where
-  aemeasurable k := (measurable_kernelPfaffian hKm).ennreal_ofReal.aemeasurable
+  aemeasurable k := (le_or_gt k (Fintype.card ι)).elim (fun hk ↦ (hm k hk).ennreal_ofReal)
+    fun hk ↦ by simp only [h0 k hk, ENNReal.ofReal_zero, aemeasurable_const]
   lintegral_snoc k := .of_forall <| hK.lintegral_ofReal_kernelPfaffian_snoc
     (fun x ↦ by
       have h := hn (x ∘ (Fintype.equivFin ι))

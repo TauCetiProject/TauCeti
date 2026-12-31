@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Orthonormal
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Ladder
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Oscillator
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # Dilated Hermite functions
@@ -32,6 +33,9 @@ function `ψₖ` (`TauCeti.hermiteFunction`) under the dilation by `c`, normaliz
 * `TauCeti.sum_dilatedHermiteFunction_mul_dilatedHermiteDerivMatrix`: the combination of
   `φ₀, …, φₙ₋₁` with the coefficients in column `k` of the matrix of the derivative is `φ'ₖ`, with a
   correction by `φₙ` for `k = n - 1`.
+* `TauCeti.integral_deriv_dilatedHermiteFunction`: `∫ φ'ₖ = 0`.
+* `TauCeti.integral_deriv_dilatedHermiteFunction_mul_dilatedHermiteFunction_eq_zero`: `∫ φ'ᵢ φⱼ = 0`
+  for `i` and `j` of the same parity.
 * `TauCeti.mul_integral_dilatedHermiteFunction_pred`: the ladder relation of the integrals `∫ φₖ`.
 * `TauCeti.memLp_two_dilatedHermiteFunction`: the dilated Hermite functions are square
   integrable.
@@ -135,16 +139,34 @@ theorem integrable_deriv_dilatedHermiteFunction (c : ℝ) (k : ℕ) :
   exact ((integrable_dilatedHermiteFunction c _).const_mul _).sub
     ((integrable_dilatedHermiteFunction c _).const_mul _)
 
+/-- The integral of the derivative of a dilated Hermite function vanishes. -/
+theorem integral_deriv_dilatedHermiteFunction (c : ℝ) (k : ℕ) :
+    ∫ x, deriv (dilatedHermiteFunction c k) x = 0 :=
+  integral_eq_zero_of_hasDerivAt_of_integrable
+    (fun x ↦ (hasDerivAt_dilatedHermiteFunction c k x).differentiableAt.hasDerivAt)
+    (integrable_deriv_dilatedHermiteFunction c k) (integrable_dilatedHermiteFunction c k)
+
 /-- The integrals `∫ φₖ` over the line satisfy the ladder relation of a constant curve. -/
 theorem mul_integral_dilatedHermiteFunction_pred (c : ℝ) (k : ℕ) :
     c * √((k : ℝ) / 2) * ∫ x, dilatedHermiteFunction c (k - 1) x =
       c * √(((k + 1 : ℕ) : ℝ) / 2) * ∫ x, dilatedHermiteFunction c (k + 1) x := by
   have hi := integrable_dilatedHermiteFunction c
-  have h := integral_eq_zero_of_hasDerivAt_of_integrable (hasDerivAt_dilatedHermiteFunction c k)
-    (((hi _).const_mul _).sub ((hi _).const_mul _)) (hi k)
+  have h := integral_deriv_dilatedHermiteFunction c k
+  simp only [deriv_dilatedHermiteFunction] at h
   rw [integral_sub ((hi _).const_mul _) ((hi _).const_mul _), integral_const_mul,
     integral_const_mul, sub_eq_zero] at h
   exact_mod_cast h
+
+/-- For `i` and `j` of the same parity, `∫ φ'ᵢ φⱼ = 0`: the integrand is odd. -/
+theorem integral_deriv_dilatedHermiteFunction_mul_dilatedHermiteFunction_eq_zero (c : ℝ) {i j : ℕ}
+    (h : Even (i + j)) :
+    ∫ x, deriv (dilatedHermiteFunction c i) x * dilatedHermiteFunction c j x = 0 := by
+  refine MeasureTheory.integral_eq_zero_of_odd (.of_forall fun x ↦ ?_)
+  have hd := congrArg (fun f : ℝ → ℝ ↦ deriv f x) (funext (dilatedHermiteFunction_neg c i))
+  simp only [deriv_comp_neg, deriv_const_mul_field'] at hd
+  rw [← neg_eq_iff_eq_neg.2 hd.symm, dilatedHermiteFunction_neg]
+  linear_combination -(deriv (dilatedHermiteFunction c i) x * dilatedHermiteFunction c j x) *
+    ((pow_add (-1 : ℝ) i j).symm.trans h.neg_one_pow)
 
 /-- The derivatives of the dilated Hermite functions are continuous. -/
 theorem continuous_deriv_dilatedHermiteFunction (c : ℝ) (k : ℕ) :

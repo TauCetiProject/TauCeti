@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Dilation
 public import TauCeti.MeasureTheory.Integral.Kernel.Pfaffian
 public import TauCeti.MeasureTheory.Integral.MeanPrimitive
+import TauCeti.Algebra.BigOperators.LadderSum
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Sign
 import TauCeti.LinearAlgebra.SymplecticGroup
 import TauCeti.MeasureTheory.Integral.OddSymmetric
@@ -111,17 +112,6 @@ theorem continuous_skewHermiteFunction (c : ℝ) (i : Fin m ⊕ Fin m) :
   rcases i with k | k
   · exact continuous_deriv_dilatedHermiteFunction c _
   · exact continuous_dilatedHermiteFunction c _
-
-/-- For `i` and `j` of the same parity, `∫ φ'ᵢ φⱼ = 0`: the integrand is odd. -/
-theorem integral_deriv_dilatedHermiteFunction_mul_dilatedHermiteFunction_eq_zero (c : ℝ) {i j : ℕ}
-    (h : Even (i + j)) :
-    ∫ x, deriv (dilatedHermiteFunction c i) x * dilatedHermiteFunction c j x = 0 := by
-  refine MeasureTheory.integral_eq_zero_of_odd (.of_forall fun x ↦ ?_)
-  have hd := congrArg (fun f : ℝ → ℝ ↦ deriv f x) (funext (dilatedHermiteFunction_neg c i))
-  simp only [deriv_comp_neg, deriv_const_mul_field'] at hd
-  rw [← neg_eq_iff_eq_neg.2 hd.symm, dilatedHermiteFunction_neg]
-  linear_combination -(deriv (dilatedHermiteFunction c i) x * dilatedHermiteFunction c j x) *
-    ((pow_add (-1 : ℝ) i j).symm.trans h.neg_one_pow)
 
 /-- For `i` and `j` of the same parity, `∫ φᵢ ε φⱼ = 0`: the integrand is odd. -/
 theorem integral_dilatedHermiteFunction_mul_meanPrimitive_eq_zero_of_even (c : ℝ) {i j : ℕ}
@@ -310,20 +300,6 @@ theorem exists_kernelPfaffian_skewHermiteKernel_eq (c : ℝ) (m : ℕ) :
 
 /-! ### The entries of the kernel -/
 
-/-- Telescoping of `∑ (p₂ₖ g₂ₖ - q₂ₖ h₂ₖ)` when `q₂ₖ` and `g₂ₖ₊₁` are given by ladder relations. -/
-private theorem sum_mul_sub_mul_eq {p q g h α : ℕ → ℝ}
-    (h0 : α 0 = 0)
-    (hq : ∀ k, q (2 * k) = α (2 * k) * p (2 * k - 1) - α (2 * k + 1) * p (2 * k + 1))
-    (hg : ∀ k, g (2 * k + 1) = α (2 * k + 1) * h (2 * k) - α (2 * k + 2) * h (2 * k + 2)) (m : ℕ) :
-    ∑ k ∈ range m, (p (2 * k) * g (2 * k) - q (2 * k) * h (2 * k)) =
-      ∑ k ∈ range (2 * m), p k * g k + α (2 * m) * p (2 * m - 1) * h (2 * m) := by
-  induction m with
-  | zero => simp [h0]
-  | succ m ih =>
-    rw [Finset.sum_range_succ, ih, show 2 * (m + 1) = 2 * m + 1 + 1 by ring,
-      Finset.sum_range_succ, Finset.sum_range_succ, hq m, hg m, Nat.add_sub_cancel]
-    ring
-
 private theorem skewHermiteKernel_apply (c : ℝ) (m : ℕ) (x y : ℝ) (σ τ : Fin 2) :
     skewHermiteKernel c m x y σ τ = ∑ k ∈ range m,
       (![dilatedHermiteFunction c (2 * k) x, meanPrimitive (dilatedHermiteFunction c (2 * k)) x] σ *
@@ -331,16 +307,10 @@ private theorem skewHermiteKernel_apply (c : ℝ) (m : ℕ) (x y : ℝ) (σ τ :
       ![deriv (dilatedHermiteFunction c (2 * k)) x, dilatedHermiteFunction c (2 * k) x] σ *
         ![dilatedHermiteFunction c (2 * k) y, meanPrimitive (dilatedHermiteFunction c (2 * k)) y] τ)
       - !![0, 0; 0, (SignType.sign (x - y) : ℝ) / 2] σ τ := by
-  rw [skewHermiteKernel_def, correctedPairKernel_def, Matrix.sub_apply, Matrix.mul_assoc,
-    Matrix.mul_apply, ← Fin.sum_univ_eq_sum_range (fun k ↦ _ - _)]
-  congr 1
-  simp only [transpose_apply, of_apply, Fintype.sum_sum_type, Matrix.mul_apply, Matrix.J,
-    fromBlocks_apply₁₁, fromBlocks_apply₁₂, fromBlocks_apply₂₁, fromBlocks_apply₂₂,
-    Matrix.zero_apply, Matrix.neg_apply, zero_mul, Finset.sum_const_zero, zero_add, add_zero,
-    skewHermiteFunction_inl, skewHermiteFunction_inr, meanPrimitive_deriv_dilatedHermiteFunction,
-    Matrix.one_apply, neg_mul, ite_mul, one_mul, Finset.sum_neg_distrib, Finset.sum_ite_eq,
-    Finset.mem_univ, ite_true, mul_neg]
-  rw [neg_add_eq_sub, ← Finset.sum_sub_distrib]
+  rw [skewHermiteKernel_def, correctedPairKernel_J_apply,
+    ← Fin.sum_univ_eq_sum_range (fun k ↦ _ - _)]
+  simp only [of_apply, skewHermiteFunction_inl, skewHermiteFunction_inr,
+    meanPrimitive_deriv_dilatedHermiteFunction]
 
 /-- **The ladder relation of the mean primitives**:
 `φₖ = c √(k / 2) ε φₖ₋₁ - c √((k + 1) / 2) ε φₖ₊₁` for the dilated Hermite functions `φₖ`. -/
@@ -366,13 +336,12 @@ theorem skewHermiteKernel_apply_zero_one (c : ℝ) (m : ℕ) (x y : ℝ) :
       ∑ k ∈ range (2 * m), dilatedHermiteFunction c k x * dilatedHermiteFunction c k y +
         c * √m * dilatedHermiteFunction c (2 * m - 1) x *
           meanPrimitive (dilatedHermiteFunction c (2 * m)) y := by
-  have h := sum_mul_sub_mul_eq (α := fun k ↦ c * √(k / 2)) (by simp)
+  have h := sum_range_mul_sub_mul_of_ladder (n := 2 * m) (α := fun k ↦ c * √(k / 2)) (by simp)
     (p := fun k ↦ dilatedHermiteFunction c k x) (q := fun k ↦ deriv (dilatedHermiteFunction c k) x)
     (g := fun k ↦ dilatedHermiteFunction c k y)
     (h := fun k ↦ meanPrimitive (dilatedHermiteFunction c k) y)
-    (fun k ↦ by simp)
-    (fun k ↦ by simpa [add_assoc, one_add_one_eq_two] using
-      dilatedHermiteFunction_eq_meanPrimitive c (2 * k + 1) y) m
+    (fun k _ _ ↦ by simp)
+    (fun k _ _ ↦ by simpa using dilatedHermiteFunction_eq_meanPrimitive c k y)
   rw [skewHermiteKernel_apply]
   simpa using h
 
@@ -382,11 +351,10 @@ theorem skewHermiteKernel_apply_zero_zero (c : ℝ) (m : ℕ) (x y : ℝ) :
     skewHermiteKernel c m x y 0 0 =
       ∑ k ∈ range (2 * m), dilatedHermiteFunction c k x * deriv (dilatedHermiteFunction c k) y +
         c * √m * dilatedHermiteFunction c (2 * m - 1) x * dilatedHermiteFunction c (2 * m) y := by
-  have h := sum_mul_sub_mul_eq (α := fun k ↦ c * √(k / 2)) (by simp)
+  have h := sum_range_mul_sub_mul_of_ladder (n := 2 * m) (α := fun k ↦ c * √(k / 2)) (by simp)
     (p := fun k ↦ dilatedHermiteFunction c k x) (q := fun k ↦ deriv (dilatedHermiteFunction c k) x)
     (g := fun k ↦ deriv (dilatedHermiteFunction c k) y) (h := fun k ↦ dilatedHermiteFunction c k y)
-    (fun k ↦ by simp)
-    (fun k ↦ by simp [add_assoc, one_add_one_eq_two]) m
+    (fun k _ _ ↦ by simp) (fun k _ _ ↦ by simp)
   rw [skewHermiteKernel_apply]
   simpa using h
 
@@ -400,13 +368,12 @@ theorem skewHermiteKernel_apply_one_one (c : ℝ) (m : ℕ) (x y : ℝ) :
         c * √m * meanPrimitive (dilatedHermiteFunction c (2 * m - 1)) x *
           meanPrimitive (dilatedHermiteFunction c (2 * m)) y -
         (SignType.sign (x - y) : ℝ) / 2 := by
-  have h := sum_mul_sub_mul_eq (α := fun k ↦ c * √(k / 2)) (by simp)
+  have h := sum_range_mul_sub_mul_of_ladder (n := 2 * m) (α := fun k ↦ c * √(k / 2)) (by simp)
     (p := fun k ↦ meanPrimitive (dilatedHermiteFunction c k) x)
     (q := fun k ↦ dilatedHermiteFunction c k x) (g := fun k ↦ dilatedHermiteFunction c k y)
     (h := fun k ↦ meanPrimitive (dilatedHermiteFunction c k) y)
-    (fun k ↦ by simpa using dilatedHermiteFunction_eq_meanPrimitive c (2 * k) x)
-    (fun k ↦ by simpa [add_assoc, one_add_one_eq_two] using
-      dilatedHermiteFunction_eq_meanPrimitive c (2 * k + 1) y) m
+    (fun k _ _ ↦ by simpa using dilatedHermiteFunction_eq_meanPrimitive c k x)
+    (fun k _ _ ↦ by simpa using dilatedHermiteFunction_eq_meanPrimitive c k y)
   rw [skewHermiteKernel_apply]
   simpa using h
 
