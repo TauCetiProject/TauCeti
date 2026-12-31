@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Complement
+public import TauCeti.GroupTheory.Complement.Local
 public import TauCeti.LinearAlgebra.QuadraticForm.BesselDatum.Levi
 public import TauCeti.LinearAlgebra.QuadraticForm.BesselDatum.Unipotent
-import TauCeti.GroupTheory.Complement.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Restrict
 import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Stabilizer
@@ -21,46 +20,41 @@ in which `2` is invertible, with isotropic vectors `e₁, …, e_ℓ` and dual v
 `P` be the stabilizer in `SO(Q)` of the flag `⟨e₁⟩ ⊂ ⋯ ⊂ ⟨e₁, …, e_ℓ⟩`, let `L` be its Levi
 subgroup, preserving every line `⟨eᵢ⟩` and `⟨e₋ᵢ⟩`, and let `N_ℓ` be the Bessel unipotent subgroup,
 acting trivially on the successive quotients of the flag and on `X^⊥ / X`, `X = ⟨e₁, …, e_ℓ⟩`. This
-file proves that `P = L ⋉ N_ℓ`, so that `N_ℓ` is the kernel of a projection `P → L` restricting to
-the identity on `L`.
+file proves that `P = N_ℓ ⋊ L`: the subgroup `N_ℓ` is normal in `P`, and `L` is a complement of it,
+in the sense of `Subgroup.IsLocalComplement`. The general theory of local complements then provides
+the unique factorization `p = n m` (`Subgroup.IsLocalComplement.existsUnique`), the projection
+`P →* L` with kernel `N_ℓ` (`Subgroup.IsLocalComplement.rightProjection`) and the isomorphism
+`N_ℓ ⋊ L ≃* P` (`Subgroup.IsLocalComplement.semidirectProductMulEquiv`). This file describes the
+projection on `X` and on `X^⊥`.
 
 No finiteness of the module and no regularity of `Q` are needed. The factorization is found by
 moving `g e₋₁, …, g e₋ℓ` back to the lines `⟨e₋₁⟩, …, ⟨e₋ℓ⟩` one at a time by Eichler
 transvections `E_{eᵢ, x}` in `N_ℓ`. These have determinant one on any module, so the factor
 in `L` has determinant one as well.
 
-## Main definitions
-
-* `TauCeti.OrthogonalBesselDatum.flagProjection`: the projection `P →* L` along `N_ℓ`.
-
 ## Main results
 
 * `TauCeti.OrthogonalBesselDatum.besselUnipotent_le_flagStabilizer`,
   `TauCeti.OrthogonalBesselDatum.normal_besselUnipotent_subgroupOf` (an instance): `N_ℓ` is a
   normal subgroup of `P`.
-* `TauCeti.OrthogonalBesselDatum.disjoint_leviSubgroup_besselUnipotent`: `L ∩ N_ℓ = 1`.
-* `TauCeti.OrthogonalBesselDatum.exists_mem_leviSubgroup_mem_besselUnipotent_mul_eq`,
-  `TauCeti.OrthogonalBesselDatum.leviSubgroup_sup_besselUnipotent`: `P = L N_ℓ`.
-* `TauCeti.OrthogonalBesselDatum.isComplement'_leviSubgroup_besselUnipotent`: every element of `P`
-  is uniquely `m n` with `m ∈ L` and `n ∈ N_ℓ`.
-* `TauCeti.OrthogonalBesselDatum.ker_flagProjection`: the kernel of the projection is `N_ℓ`.
-* `TauCeti.OrthogonalBesselDatum.coe_leviUnits_flagProjection`,
-  `TauCeti.OrthogonalBesselDatum.apply_sub_flagProjection_apply_mem_spanFlag`: the projection of
-  `p` scales `eᵢ` by `B (e₋ᵢ, p eᵢ)`, and acts on `X^⊥` as `p` does modulo `X`.
+* `TauCeti.OrthogonalBesselDatum.isLocalComplement_besselUnipotent_leviSubgroup`: the Levi
+  decomposition, `N_ℓ ∩ L = 1` and `P = N_ℓ L`.
+* `TauCeti.OrthogonalBesselDatum.coe_leviUnits_rightProjection`: the projection of `p ∈ P` to `L`
+  scales `eᵢ` by `B (e₋ᵢ, p eᵢ)`, where `B = QuadraticMap.associated Q`.
+* `TauCeti.OrthogonalBesselDatum.apply_sub_rightProjection_apply_mem_spanFlag`: on `X^⊥`, the
+  element `p ∈ P` and its projection to `L` agree modulo `X`.
 
 ## References
 
 * D. Jiang, L. Zhang, *Arthur parameters and cuspidal automorphic modules of classical groups*,
   Ann. of Math. 191 (2020), §2.1 (the parabolic subgroups of isotropic flags) and §2.4 (the
   unipotent group `N_ℓ`).
-* The statements of the decomposition and the construction of the projection are adapted from the
-  Levi decomposition of the flag stabilizers of `GSpin(V)` in GSpinGGP
-  (https://github.com/SamPease/GSpinGGP at commit b69447a05c3d3594b785b81228655c65062a7365,
-  Apache 2.0, Copyright 2026 Samantha Pease): `GSpinGGP/GGP/Cocharacter.lean`
-  (`IsFlagSplitting.exists_levi_decomp`), `GSpinGGP/GGP/LeviSubgroup.lean`
-  (`IsFlagSplitting.flagLevi_inf_flagUnip`) and `GSpinGGP/HarmonicAnalysis/LeviComplement.lean`
-  (`Subgroup.IsComplement'.proj`). The proofs of the trivial intersection and of the factorization
-  (by Eichler transvections), for `SO(Q)` over a commutative ring, are new.
+* The statement of the decomposition is adapted from the Levi decomposition of the flag stabilizers
+  of `GSpin(V)` in GSpinGGP (https://github.com/SamPease/GSpinGGP at commit
+  b69447a05c3d3594b785b81228655c65062a7365, Apache 2.0, Copyright 2026 Samantha Pease):
+  `GSpinGGP/GGP/Cocharacter.lean` (`IsFlagSplitting.exists_levi_decomp`) and
+  `GSpinGGP/GGP/LeviSubgroup.lean` (`IsFlagSplitting.flagLevi_inf_flagUnip`). The proofs, for
+  `SO(Q)` over a commutative ring, are new.
 -/
 
 public section
@@ -86,12 +80,34 @@ instance normal_besselUnipotent_subgroupOf :
   conj_mem _ hn g :=
     D.mul_mul_inv_mem_besselUnipotent (D.mem_flagStabilizer_iff.mp g.property) hn
 
-/-- The Levi subgroup and the Bessel unipotent subgroup meet trivially. -/
-theorem disjoint_leviSubgroup_besselUnipotent : Disjoint D.leviSubgroup D.besselUnipotent := by
-  refine Subgroup.disjoint_def.mpr fun {g} hL hN ↦ ?_
+/-! ### The Levi decomposition -/
+
+variable {D} in
+/-- An orthogonal map preserving the lines `⟨eₖ⟩` and `⟨e₋ₖ⟩` preserves orthogonality to `eₖ` and
+to `e₋ₖ`. -/
+private theorem associated_apply_eq_zero {g : M ≃ₗ[R] M} (hg : g ∈ orthogonalGroup Q) {k : Fin ℓ}
+    (he : g (D.e k) ∈ R ∙ D.e k) (hf : g (D.f k) ∈ R ∙ D.f k) {v : M} :
+    (associated Q (D.e k) v = 0 → associated Q (D.e k) (g v) = 0) ∧
+      (associated Q (D.f k) v = 0 → associated Q (D.f k) (g v) = 0) := by
+  have hO := associated_apply_of_mem_orthogonalGroup hg
+  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp he
+  obtain ⟨b, hb⟩ := Submodule.mem_span_singleton.mp hf
+  have hab : a * b = 1 := by simpa [← ha, ← hb, mul_comm] using hO (D.e k) (D.f k)
+  have hav := hO (D.e k) v
+  have hbv := hO (D.f k) v
+  rw [← ha, map_smul, LinearMap.smul_apply, smul_eq_mul] at hav
+  rw [← hb, map_smul, LinearMap.smul_apply, smul_eq_mul] at hbv
+  refine ⟨fun hv ↦ ?_, fun hv ↦ ?_⟩
+  · linear_combination b * hav + b * hv - associated Q (D.e k) (g v) * hab
+  · linear_combination a * hbv + a * hv - associated Q (D.f k) (g v) * hab
+
+/-- The Bessel unipotent subgroup and the Levi subgroup meet trivially. -/
+private theorem disjoint_besselUnipotent_leviSubgroup :
+    Disjoint D.besselUnipotent D.leviSubgroup := by
+  refine Subgroup.disjoint_def.mpr fun {g} hN hL ↦ ?_
   obtain ⟨hNe, hNv⟩ := D.mem_besselUnipotent_iff.mp hN
-  have hO := associated_apply_of_mem_orthogonalGroup
-    (specialOrthogonalGroup_le_orthogonalGroup Q g.property)
+  have hO := specialOrthogonalGroup_le_orthogonalGroup Q g.property
+  have hLe := D.mem_leviSubgroup_iff.mp hL
   -- The scalars by which `g` acts on the `eᵢ` are trivial, so `g` fixes every `eᵢ` and `e₋ᵢ`.
   have ht : D.leviUnits ⟨g, hL⟩ = 1 := by
     funext i
@@ -99,26 +115,20 @@ theorem disjoint_leviSubgroup_besselUnipotent : Disjoint D.leviSubgroup D.bessel
     have h := D.associated_f_eq_zero_of_mem_spanFlag (hNe i)
     rw [map_sub, LinearMap.sub_apply, D.associated_e_f, ite_eq_left rfl, sub_eq_zero] at h
     rw [coe_leviUnits_apply, associated_isSymm, h, Pi.one_apply, Units.val_one]
-  have he (i : Fin ℓ) : (g : M ≃ₗ[R] M) (D.e i) = D.e i := by
-    simpa [ht] using D.apply_e_eq_leviUnits_smul ⟨g, hL⟩ i
-  have hf (i : Fin ℓ) : (g : M ≃ₗ[R] M) (D.f i) = D.f i := by
-    simpa [ht] using D.apply_f_eq_leviUnits_inv_smul ⟨g, hL⟩ i
   -- On the middle space `g v - v` lies in `X` and in the middle space, hence vanishes.
   have hm {v : M} (hv : v ∈ D.middleSpace) : (g : M ≃ₗ[R] M) v = v := by
     obtain ⟨hve, hvf⟩ := D.mem_middleSpace_iff.mp hv
     refine sub_eq_zero.mp (Submodule.disjoint_def.mp D.isCompl_span_middleSpace.disjoint _
       (spanFlag_le_iff.mpr (fun k _ ↦ Submodule.subset_span (Or.inl ⟨k, rfl⟩)) (hNv v hve))
-      (D.mem_middleSpace_iff.mpr ⟨fun i ↦ ?_, fun i ↦ ?_⟩))
-    · rw [map_sub, hve, sub_zero, ← he i, hO, hve]
-    · rw [map_sub, hvf, sub_zero, ← hf i, hO, hvf]
+      (sub_mem (D.mem_middleSpace_iff.mpr ⟨fun i ↦ ?_, fun i ↦ ?_⟩) hv))
+    · exact (associated_apply_eq_zero hO (hLe i).1 (hLe i).2).1 (hve i)
+    · exact (associated_apply_eq_zero hO (hLe i).1 (hLe i).2).2 (hvf i)
   refine Subtype.ext (LinearEquiv.toLinearMap_injective (LinearMap.ext_on_codisjoint
     D.isCompl_span_middleSpace.codisjoint (LinearMap.eqOn_span' ?_)
     fun v hv ↦ by simpa using hm hv))
   rintro _ (⟨i, rfl⟩ | ⟨i, rfl⟩)
-  · simpa using he i
-  · simpa using hf i
-
-/-! ### The Levi decomposition -/
+  · simpa [ht] using D.apply_e_eq_leviUnits_smul ⟨g, hL⟩ i
+  · simpa [ht] using D.apply_f_eq_leviUnits_inv_smul ⟨g, hL⟩ i
 
 /-- For an isotropic `y` with `B (eᵢ, y) = 1` orthogonal to `eₖ` and `e₋ₖ` for `k < i`, an Eichler
 transvection in `N_ℓ` sends `e₋ᵢ` to `y` and fixes `eᵢ` and all `eₖ`, `e₋ₖ` with `k < i`. -/
@@ -145,25 +155,6 @@ private theorem exists_mem_besselUnipotent_apply_f_eq (i : Fin ℓ) {y : M} (hy 
     ⟨he k hk.le, hfix _ ?_ ?_⟩⟩
   · simp [polar_eq_two_nsmul_associated, hk.ne]
   · simp [polar_eq_two_nsmul_associated, (hky k hk).2]
-
-variable {D} in
-/-- An orthogonal map preserving the lines `⟨eₖ⟩` and `⟨e₋ₖ⟩` preserves orthogonality to `eₖ` and
-to `e₋ₖ`. -/
-private theorem associated_apply_eq_zero {g : M ≃ₗ[R] M} (hg : g ∈ orthogonalGroup Q) {k : Fin ℓ}
-    (he : g (D.e k) ∈ R ∙ D.e k) (hf : g (D.f k) ∈ R ∙ D.f k) {v : M} :
-    (associated Q (D.e k) v = 0 → associated Q (D.e k) (g v) = 0) ∧
-      (associated Q (D.f k) v = 0 → associated Q (D.f k) (g v) = 0) := by
-  have hO := associated_apply_of_mem_orthogonalGroup hg
-  obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.mp he
-  obtain ⟨b, hb⟩ := Submodule.mem_span_singleton.mp hf
-  have hab : a * b = 1 := by simpa [← ha, ← hb, mul_comm] using hO (D.e k) (D.f k)
-  have hav := hO (D.e k) v
-  have hbv := hO (D.f k) v
-  rw [← ha, map_smul, LinearMap.smul_apply, smul_eq_mul] at hav
-  rw [← hb, map_smul, LinearMap.smul_apply, smul_eq_mul] at hbv
-  refine ⟨fun hv ↦ ?_, fun hv ↦ ?_⟩
-  · linear_combination b * hav + b * hv - associated Q (D.e k) (g v) * hab
-  · linear_combination a * hbv + a * hv - associated Q (D.f k) (g v) * hab
 
 /-- If `g` stabilizes the flag and preserves the lines `⟨eₖ⟩`, `⟨e₋ₖ⟩` for `k < i`, it preserves
 the line `⟨eᵢ⟩`. -/
@@ -220,11 +211,10 @@ private theorem exists_inv_mul_apply_mem {g : specialOrthogonalGroup Q}
     exact ⟨Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _),
       Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)⟩
 
-/-- **The Levi decomposition, existence.** Every element of the flag stabilizer is a product `m n`
-of an element `m` of the Levi subgroup and an element `n` of the Bessel unipotent subgroup. -/
-theorem exists_mem_leviSubgroup_mem_besselUnipotent_mul_eq {g : specialOrthogonalGroup Q}
-    (hg : g ∈ D.flagStabilizer) :
-    ∃ m ∈ D.leviSubgroup, ∃ n ∈ D.besselUnipotent, m * n = g := by
+/-- Every element of the flag stabilizer is a product `n m` with `n ∈ N_ℓ` and `m` in the Levi
+subgroup. -/
+private theorem exists_inv_mul_mem_leviSubgroup {g : specialOrthogonalGroup Q}
+    (hg : g ∈ D.flagStabilizer) : ∃ n ∈ D.besselUnipotent, n⁻¹ * g ∈ D.leviSubgroup := by
   -- After `j` steps, `n⁻¹ g` preserves the lines `⟨eₖ⟩` and `⟨e₋ₖ⟩` for `k < j`.
   have key (j : ℕ) : ∃ n ∈ D.besselUnipotent, ∀ k : Fin ℓ, (k : ℕ) < j →
       ((n⁻¹ * g : specialOrthogonalGroup Q) : M ≃ₗ[R] M) (D.e k) ∈ R ∙ D.e k ∧
@@ -241,106 +231,68 @@ theorem exists_mem_leviSubgroup_mem_besselUnipotent_mul_eq {g : specialOrthogona
         exact hnk' k (Nat.lt_succ_iff.mp hk)
       · exact ⟨n, hn, fun k _ ↦ hnk k (k.isLt.trans_le (not_lt.mp hj))⟩
   obtain ⟨n, hn, hnk⟩ := key ℓ
-  have hm : n⁻¹ * g ∈ D.leviSubgroup := D.mem_leviSubgroup_iff.mpr fun k ↦ hnk k k.isLt
-  -- `g = n m = m (m⁻¹ n m)`, and `m` normalizes `N_ℓ`.
-  refine ⟨n⁻¹ * g, hm, (n⁻¹ * g)⁻¹ * n * (n⁻¹ * g), ?_, by group⟩
-  simpa using D.mul_mul_inv_mem_besselUnipotent
-    (D.mem_flagStabilizer_iff.mp (D.leviSubgroup_le_flagStabilizer (inv_mem hm))) hn
+  exact ⟨n, hn, D.mem_leviSubgroup_iff.mpr fun k ↦ hnk k k.isLt⟩
 
-/-- The Levi subgroup and the Bessel unipotent subgroup generate the flag stabilizer. -/
-theorem leviSubgroup_sup_besselUnipotent :
-    D.leviSubgroup ⊔ D.besselUnipotent = D.flagStabilizer := by
-  refine le_antisymm (sup_le D.leviSubgroup_le_flagStabilizer D.besselUnipotent_le_flagStabilizer)
-    fun g hg ↦ ?_
-  obtain ⟨m, hm, n, hn, rfl⟩ := D.exists_mem_leviSubgroup_mem_besselUnipotent_mul_eq hg
-  exact Subgroup.mul_mem_sup hm hn
-
-/-- **The Levi decomposition.** Inside the flag stabilizer, the Levi subgroup and the Bessel
-unipotent subgroup are complements: every element of the flag stabilizer is uniquely `m n` with `m`
-in the Levi subgroup and `n` in `N_ℓ`. As `N_ℓ` is normal
-(`normal_besselUnipotent_subgroupOf`), the flag stabilizer is the semidirect product of the two. -/
-theorem isComplement'_leviSubgroup_besselUnipotent :
-    (D.leviSubgroup.subgroupOf D.flagStabilizer).IsComplement'
-      (D.besselUnipotent.subgroupOf D.flagStabilizer) := by
-  refine Subgroup.isComplement'_of_disjoint_and_mul_eq_univ
-    (Subgroup.disjoint_def.mpr fun hL hN ↦ Subtype.ext <|
-      Subgroup.disjoint_def.mp D.disjoint_leviSubgroup_besselUnipotent hL hN)
-    (Set.eq_univ_iff_forall.mpr fun g ↦ ?_)
-  obtain ⟨m, hm, n, hn, hmn⟩ :=
-    D.exists_mem_leviSubgroup_mem_besselUnipotent_mul_eq g.property
-  exact ⟨⟨m, D.leviSubgroup_le_flagStabilizer hm⟩, hm,
-    ⟨n, D.besselUnipotent_le_flagStabilizer hn⟩, hn, Subtype.ext hmn⟩
+/-- **The Levi decomposition.** In the flag stabilizer `P`, the Levi subgroup `L` is a complement of
+the Bessel unipotent subgroup `N_ℓ`: `N_ℓ ∩ L = 1` and `P = N_ℓ L`. As `N_ℓ` is normal in `P`
+(`normal_besselUnipotent_subgroupOf`), `P` is the semidirect product `N_ℓ ⋊ L`
+(`Subgroup.IsLocalComplement.semidirectProductMulEquiv`). -/
+theorem isLocalComplement_besselUnipotent_leviSubgroup :
+    D.besselUnipotent.IsLocalComplement D.leviSubgroup D.flagStabilizer where
+  inf_eq_bot := D.disjoint_besselUnipotent_leviSubgroup.eq_bot
+  sup_eq := by
+    refine le_antisymm (sup_le D.besselUnipotent_le_flagStabilizer D.leviSubgroup_le_flagStabilizer)
+      fun g hg ↦ ?_
+    obtain ⟨n, hn, hm⟩ := D.exists_inv_mul_mem_leviSubgroup hg
+    simpa using Subgroup.mul_mem_sup hn hm
 
 /-! ### The projection to the Levi subgroup -/
 
-/-- The projection of the flag stabilizer to its Levi subgroup along the Bessel unipotent subgroup
-`N_ℓ`: it sends `m n` to `m` for `m` in the Levi subgroup and `n ∈ N_ℓ`
-(`flagProjection_eq_iff`). -/
-noncomputable def flagProjection : D.flagStabilizer →* D.leviSubgroup :=
-  (D.isComplement'_leviSubgroup_besselUnipotent.QuotientMulEquiv.trans
-    (Subgroup.subgroupOfEquivOfLe D.leviSubgroup_le_flagStabilizer)).toMonoidHom.comp
-    (QuotientGroup.mk' _)
+/-- An element `p` of the flag stabilizer acts as its projection to the Levi subgroup followed by
+its component in `N_ℓ`. -/
+private theorem leftProjection_apply_rightProjection_apply (p : D.flagStabilizer) (v : M) :
+    ((D.isLocalComplement_besselUnipotent_leviSubgroup.leftProjection p :
+      specialOrthogonalGroup Q) : M ≃ₗ[R] M)
+        (((D.isLocalComplement_besselUnipotent_leviSubgroup.rightProjection p :
+          specialOrthogonalGroup Q) : M ≃ₗ[R] M) v) =
+      ((p : specialOrthogonalGroup Q) : M ≃ₗ[R] M) v := by
+  rw [← mul_apply_eq_comp, ← Subgroup.coe_mul,
+    D.isLocalComplement_besselUnipotent_leviSubgroup.leftProjection_mul_rightProjection]
 
-/-- The kernel of the projection to the Levi subgroup is the Bessel unipotent subgroup. -/
+/-- The projection of `p` to the Levi subgroup along `N_ℓ` scales `eᵢ` by `B (e₋ᵢ, p eᵢ)`. -/
 @[simp]
-theorem ker_flagProjection :
-    D.flagProjection.ker = D.besselUnipotent.subgroupOf D.flagStabilizer := by
-  ext p
-  rw [MonoidHom.mem_ker, flagProjection, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    EmbeddingLike.map_eq_one_iff, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff]
-
-/-- The projection to the Levi subgroup restricts to the identity on the Levi subgroup. -/
-@[simp]
-theorem flagProjection_inclusion (m : D.leviSubgroup) :
-    D.flagProjection (Subgroup.inclusion D.leviSubgroup_le_flagStabilizer m) = m := by
-  have h := D.isComplement'_leviSubgroup_besselUnipotent.equiv_fst_eq_self_of_mem_of_one_mem
-    (one_mem _) (g := Subgroup.inclusion D.leviSubgroup_le_flagStabilizer m)
-    (Subgroup.mem_subgroupOf.mpr m.property)
-  simp only [flagProjection, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
-    MulEquiv.coe_toMonoidHom, MulEquiv.trans_apply, Subgroup.IsComplement'.quotientMulEquiv_mk]
-  exact Subtype.ext (by rw [Subgroup.subgroupOfEquivOfLe_apply_coe, h, Subgroup.coe_inclusion])
-
-/-- The projection of `p` is the element `m` of the Levi subgroup with `m⁻¹ p ∈ N_ℓ`. -/
-theorem flagProjection_eq_iff {p : D.flagStabilizer} {m : D.leviSubgroup} :
-    D.flagProjection p = m ↔
-      (m : specialOrthogonalGroup Q)⁻¹ * (p : specialOrthogonalGroup Q) ∈ D.besselUnipotent := by
-  conv_lhs => rw [← D.flagProjection_inclusion m, MonoidHom.eq_iff, ker_flagProjection,
-    Subgroup.mem_subgroupOf, Subgroup.coe_mul, Subgroup.coe_inv, Subgroup.coe_inclusion]
-
-/-- The projection to the Levi subgroup is surjective. -/
-theorem flagProjection_surjective : Function.Surjective D.flagProjection :=
-  fun m ↦ ⟨_, D.flagProjection_inclusion m⟩
-
-/-- Let `m` be the projection of `p` to the Levi subgroup. If `m⁻¹ p` moves `v` only within a
-subspace of the flag, then `p v - m v` lies in that subspace. -/
-private theorem apply_sub_flagProjection_apply_mem {p : D.flagStabilizer} {j : ℕ} {v : M}
-    (hv : (((D.flagProjection p : specialOrthogonalGroup Q)⁻¹ * (p : specialOrthogonalGroup Q) :
-      specialOrthogonalGroup Q) : M ≃ₗ[R] M) v - v ∈ spanFlag R D.e j) :
-    ((p : specialOrthogonalGroup Q) : M ≃ₗ[R] M) v -
-      ((D.flagProjection p : specialOrthogonalGroup Q) : M ≃ₗ[R] M) v ∈ spanFlag R D.e j := by
-  have h := (D.mem_flagStabilizer_iff.mp
-    (D.leviSubgroup_le_flagStabilizer (D.flagProjection p).property) j).le
-    (Submodule.mem_map_of_mem hv)
-  simpa [mul_apply_eq_comp] using h
-
-/-- The projection of `p` to the Levi subgroup scales `eᵢ` by `B (e₋ᵢ, p eᵢ)`. -/
-theorem coe_leviUnits_flagProjection (p : D.flagStabilizer) (i : Fin ℓ) :
-    (D.leviUnits (D.flagProjection p) i : R) =
+theorem coe_leviUnits_rightProjection (p : D.flagStabilizer) (i : Fin ℓ) :
+    (D.leviUnits (D.isLocalComplement_besselUnipotent_leviSubgroup.rightProjection p) i : R) =
       associated Q (D.f i) (((p : specialOrthogonalGroup Q) : M ≃ₗ[R] M) (D.e i)) := by
+  set m := D.isLocalComplement_besselUnipotent_leviSubgroup.rightProjection p with hm
+  -- The factor of `p` in `N_ℓ` moves `m eᵢ` only within `⟨e₁, …, e_{i-1}⟩`, orthogonal to `e₋ᵢ`.
+  have hmem : ((m : specialOrthogonalGroup Q) : M ≃ₗ[R] M) (D.e i) ∈ spanFlag R D.e (i + 1) := by
+    rw [apply_e_eq_leviUnits_smul]
+    exact Submodule.smul_mem _ _ (apply_mem_spanFlag (Nat.lt_succ_self i))
   have h := D.associated_f_eq_zero_of_mem_spanFlag
-    (D.apply_sub_flagProjection_apply_mem (p := p)
-      ((D.mem_besselUnipotent_iff.mp (D.flagProjection_eq_iff.mp rfl)).1 i))
-  rw [associated_isSymm, map_sub, sub_eq_zero] at h
+    (D.apply_sub_mem_spanFlag_of_mem_besselUnipotent
+      (D.isLocalComplement_besselUnipotent_leviSubgroup.leftProjection p).property hmem)
+  rw [hm, leftProjection_apply_rightProjection_apply, ← hm, associated_isSymm, map_sub,
+    sub_eq_zero] at h
   rw [coe_leviUnits_apply, h]
 
-/-- The projection of `p` to the Levi subgroup acts on the vectors orthogonal to every `eᵢ` as `p`
-does, modulo the span of the `eᵢ`. -/
-theorem apply_sub_flagProjection_apply_mem_spanFlag (p : D.flagStabilizer) {v : M}
+/-- The projection of `p` to the Levi subgroup along `N_ℓ` acts on the vectors orthogonal to every
+`eᵢ` as `p` does, modulo the span of the `eᵢ`. -/
+theorem apply_sub_rightProjection_apply_mem_spanFlag (p : D.flagStabilizer) {v : M}
     (hv : ∀ i, associated Q (D.e i) v = 0) :
     ((p : specialOrthogonalGroup Q) : M ≃ₗ[R] M) v -
-      ((D.flagProjection p : specialOrthogonalGroup Q) : M ≃ₗ[R] M) v ∈ spanFlag R D.e ℓ :=
-  D.apply_sub_flagProjection_apply_mem
-    ((D.mem_besselUnipotent_iff.mp (D.flagProjection_eq_iff.mp rfl)).2 v hv)
+      ((D.isLocalComplement_besselUnipotent_leviSubgroup.rightProjection p :
+        specialOrthogonalGroup Q) : M ≃ₗ[R] M) v ∈ spanFlag R D.e ℓ := by
+  set m := D.isLocalComplement_besselUnipotent_leviSubgroup.rightProjection p with hm
+  have hm' := D.mem_leviSubgroup_iff.mp m.property
+  -- The vector `m v` is orthogonal to every `eᵢ` too, so the factor of `p` in `N_ℓ` moves it
+  -- only within the span of the `eᵢ`.
+  have h := (D.mem_besselUnipotent_iff.mp
+    (D.isLocalComplement_besselUnipotent_leviSubgroup.leftProjection p).property).2
+    (((m : specialOrthogonalGroup Q) : M ≃ₗ[R] M) v) fun i ↦
+      (associated_apply_eq_zero (specialOrthogonalGroup_le_orthogonalGroup Q m.val.property)
+        (hm' i).1 (hm' i).2).1 (hv i)
+  rwa [hm, leftProjection_apply_rightProjection_apply] at h
 
 end OrthogonalBesselDatum
 
