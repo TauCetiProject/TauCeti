@@ -47,13 +47,13 @@ position `s`. If `ℓ(w s) > ℓ(w)`, then `Φ` and `Λ'` are in relative positi
   `TauCeti.ProjectiveLattice.HasChainPosition.or_mul_swap` and
   `TauCeti.ProjectiveLattice.HasChainPosition.existsUnique_mul_swap`: the relative positions of `Φ`
   and the chains in relative position `s` to `Λ`.
-* `TauCeti.ProjectiveLattice.HasChainPosition.exists_mul_swap_of_gt`: if `ℓ(w s) < ℓ(w)`, there is a
-  chain in the relative positions `w` and `s` between two chains in relative position `w` or `w s`.
+* `TauCeti.ProjectiveLattice.HasChainPosition.exists_swap_right_of_gt`: if `ℓ(w s) < ℓ(w)`, there
+  is a chain in the relative positions `w` and `s` between two chains in relative position `w`.
 * `TauCeti.ProjectiveLattice.HasChainPosition.or_swap_mul` and
-  `TauCeti.ProjectiveLattice.HasChainPosition.exists_swap_mul_of_gt`: the versions of
+  `TauCeti.ProjectiveLattice.HasChainPosition.exists_swap_left_of_gt`: the versions of
   `TauCeti.ProjectiveLattice.HasChainPosition.or_mul_swap` and
-  `TauCeti.ProjectiveLattice.HasChainPosition.exists_mul_swap_of_gt` for a simple reflection on the
-  left.
+  `TauCeti.ProjectiveLattice.HasChainPosition.exists_swap_right_of_gt` for a simple reflection on
+  the left.
 
 ## References
 
@@ -261,12 +261,12 @@ theorem HasChainPosition.existsUnique_mul_swap
       (Ideal.mem_span_singleton_self ξ) hξ.unit_spec (by rwa [hws]) h₂
 
 /-- **A chain between two chains.** Let `ℓ(w s) < ℓ(w)` for the transposition `s` of two adjacent
-indices. If `Φ` and `Λ` are in relative position `w` or `w s`, there is a chain `Λ'` such that `Φ`
-and `Λ'` are in relative position `w`, and `Λ'` and `Λ` are in relative position `s`. -/
-theorem HasChainPosition.exists_mul_swap_of_gt
-    {z : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
+indices. If `Φ` and `Λ` are in relative position `w`, there is a chain `Λ'` such that `Φ` and `Λ'`
+are in relative position `w`, and `Λ'` and `Λ` are in relative position `s`. For `Φ` and `Λ` in
+relative position `w s` this is `TauCeti.ProjectiveLattice.HasChainPosition.exists_of_mul`. -/
+theorem HasChainPosition.exists_swap_right_of_gt
     {Φ Λ : Fin (n + 1) → ProjectiveLattice B K (Fin (n + 1) → K)}
-    (h : HasChainPosition hξ z Φ Λ) (hz : z = w ∨ z = w * s)
+    (h : HasChainPosition hξ w Φ Λ)
     (hw : (diagonalRootBase.{v} n).iwahoriWeylLength
         (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (w * s)) <
       (diagonalRootBase.{v} n).iwahoriWeylLength
@@ -276,19 +276,15 @@ theorem HasChainPosition.exists_mul_swap_of_gt
   have hcov := Fin.castSucc_covBy_succ k
   obtain ⟨g, hg⟩ := isStandardChain_iff.1 h.isStandardChain_right
   obtain rfl := funext hg
-  have hpanel (c : B) := (hasChainPosition_swap_smul_standardChain_iff (hξ := hξ) (g := g)
-    hcov).2 ⟨c, rfl⟩
-  obtain rfl | rfl := hz
-  · -- Choose a member of the panel through `Λ` other than `Λ` and the chain `Λ₀` closest to `Φ`.
-    obtain ⟨Λ₀, hΛ₀, hs₀⟩ := (hws.symm ▸ h).exists_of_mul
-    rw [hasChainPosition_swap_comm] at hs₀
-    obtain ⟨c, rfl⟩ := (hasChainPosition_swap_smul_standardChain_iff hcov).1 hs₀
-    have hs := hasChainPosition_swap_smul_standardChain_of_isUnit (hξ := hξ) (g := g) hcov.lt
-      (c := c) (c' := c + 1) (by simp)
-    exact ⟨_, by simpa only [hws] using hΛ₀.mul_swap_of_lt hs (by rwa [hws]),
-      hasChainPosition_swap_comm.1 (hpanel (c + 1))⟩
-  · exact ⟨_, by simpa only [hws] using h.mul_swap_of_lt (hpanel 0) (by rwa [hws]),
-      hasChainPosition_swap_comm.1 (hpanel 0)⟩
+  -- Choose a member of the panel through `Λ` other than `Λ` and the chain `Λ₀` closest to `Φ`.
+  obtain ⟨Λ₀, hΛ₀, hs₀⟩ := (hws.symm ▸ h).exists_of_mul
+  rw [hasChainPosition_swap_comm] at hs₀
+  obtain ⟨c, rfl⟩ := (hasChainPosition_swap_smul_standardChain_iff hcov).1 hs₀
+  have hs := hasChainPosition_swap_smul_standardChain_of_isUnit (hξ := hξ) (g := g) hcov.lt
+    (c := c) (c' := c + 1) (by simp)
+  exact ⟨_, by simpa only [hws] using hΛ₀.mul_swap_of_lt hs (by rwa [hws]),
+    hasChainPosition_swap_comm.1 <|
+      (hasChainPosition_swap_smul_standardChain_iff hcov).2 ⟨c + 1, rfl⟩⟩
 
 omit [DecidableEq (diagonalRootDatum.{v} (n + 1)).rationalRootSystem.Component] in
 /-- If `Λ` and `Φ` are in relative position `w`, and `ξ` generates a maximal ideal, then every chain
@@ -305,20 +301,18 @@ theorem HasChainPosition.or_swap_mul (hmax : (Ideal.span {ξ}).IsMaximal)
 
 /-- **A chain between two chains**, for a simple reflection on the left. Let
 `ℓ(s w) < ℓ(w)` for the transposition `s` of two adjacent indices. If `Λ` and `Φ` are in relative
-position `w` or `s w`, there is a chain `Λ'` such that `Λ` and `Λ'` are in relative position `s`,
-and `Λ'` and `Φ` are in relative position `w`. -/
-theorem HasChainPosition.exists_swap_mul_of_gt
-    {z : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin (n + 1))) (Fin (n + 1))}
+position `w`, there is a chain `Λ'` such that `Λ` and `Λ'` are in relative position `s`, and `Λ'`
+and `Φ` are in relative position `w`. -/
+theorem HasChainPosition.exists_swap_left_of_gt
     {Φ Λ : Fin (n + 1) → ProjectiveLattice B K (Fin (n + 1) → K)}
-    (h : HasChainPosition hξ z Λ Φ) (hz : z = w ∨ z = s * w)
+    (h : HasChainPosition hξ w Λ Φ)
     (hw : (diagonalRootBase.{v} n).iwahoriWeylLength
         (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) (s * w)) <
       (diagonalRootBase.{v} n).iwahoriWeylLength
         (diagonalExtendedAffineWeylGroupMulEquiv (n + 1) w)) :
     ∃ Λ', HasChainPosition hξ s Λ Λ' ∧ HasChainPosition hξ w Λ' Φ := by
   have hsw : w⁻¹ * s = (s * w)⁻¹ := by rw [_root_.mul_inv_rev, ← map_inv, swap_inv]
-  obtain ⟨Λ', h₁, h₂⟩ := (hasChainPosition_inv_iff.2 h).exists_mul_swap_of_gt (w := w⁻¹) (k := k)
-    (by simpa only [hsw, _root_.inv_inj] using hz)
+  obtain ⟨Λ', h₁, h₂⟩ := (hasChainPosition_inv_iff.2 h).exists_swap_right_of_gt (k := k)
     (by simpa only [hsw, map_inv, RootPairing.Base.iwahoriWeylLength_inv] using hw)
   exact ⟨Λ', hasChainPosition_swap_comm.1 h₂, hasChainPosition_inv_iff.1 h₁⟩
 

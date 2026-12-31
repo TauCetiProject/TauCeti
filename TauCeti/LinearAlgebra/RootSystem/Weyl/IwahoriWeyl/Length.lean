@@ -70,6 +70,7 @@ the length is the dimension of the Iwahori orbit in the affine flag variety inde
 * `RootPairing.Base.iwahoriWeylLength_mul_le` and
   `RootPairing.Base.iwahoriWeylLength_cocharacterTranslation_nsmul`: the length is subadditive, and
   additive on the multiples of a translation.
+* `RootPairing.Base.iwahoriWeylLength_mul_mod_two`: the length is additive modulo two.
 * `RootPairing.Base.iwahoriWeylLength_mul_eq_add_and_mul_mul_eq_add`: if the lengths add up in a
   product of three elements, then they also do for the other bracketing.
 * `RootPairing.Base.conjExtendedAffineWeylGroup_mem_componentAlcoveStabilizer`: conjugation by an
@@ -334,6 +335,15 @@ theorem iwahoriWeylLength_mul_le (f g : P.extendedAffineWeylGroup) :
     b.iwahoriWeylLength (f * g) ≤ b.iwahoriWeylLength f + b.iwahoriWeylLength g := by
   simp only [iwahoriWeylLength_eq_sum, map_mul, ← Finset.sum_add_distrib]
   exact Finset.sum_le_sum fun C _ ↦ extendedAffineLength_mul_le _ _ _
+
+/-- The length is additive modulo two. -/
+theorem iwahoriWeylLength_mul_mod_two (f g : P.extendedAffineWeylGroup) :
+    b.iwahoriWeylLength (f * g) % 2 = (b.iwahoriWeylLength f + b.iwahoriWeylLength g) % 2 := by
+  obtain ⟨x, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective f
+  obtain ⟨y, rfl⟩ := (P.componentAlcoveStabilizerMulEquiv b).surjective g
+  rw [← map_mul, iwahoriWeylLength_mulEquiv, iwahoriWeylLength_mulEquiv,
+    iwahoriWeylLength_mulEquiv, SemidirectProduct.mul_left, CoxeterSystem.length_mul_mod_two,
+    MonoidHom.comp_apply, length_normalizerMonoidHom_componentAlcoveStabilizer]
 
 /-- If the lengths add up in the products `f (g h)` and `g h`, then they add up in the products
 `f g` and `(f g) h`. -/

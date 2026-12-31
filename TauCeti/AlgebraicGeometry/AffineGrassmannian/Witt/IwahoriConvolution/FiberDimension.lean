@@ -12,9 +12,9 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Fibration
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.DemazureProduct
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.AffineWeyl
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FieldIntersection
+import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.IwahoriConvolution.LengthAdditive
 import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.IwahoriConvolution.SimpleReflection
 import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.DemazureProduct
-import TauCeti.RingTheory.AffineGrassmannian.Lattice.IwahoriChain.LengthAdditive
 
 /-!
 # Lower bounds for the fibres of the convolution map of affine flag varieties
@@ -25,7 +25,8 @@ relative position `u`, and `Λ` and `Λ₂` are in relative position `v`. The co
 a triple to `(Λ₁, Λ₂)`. This file gives lower bounds for the dimension of its fibre over a pair in
 relative position `z`, in terms of the length `ℓ`:
 
-* if `z = u v`, the dimension is at least `(ℓ(u) + ℓ(v) - ℓ(u v)) / 2`, where the numerator is even;
+* if `z = u v`, the dimension is at least `(ℓ(u) + ℓ(v) - ℓ(u v)) / 2`, where the numerator is even
+  (`RootPairing.Base.iwahoriWeylLength_mul_mod_two`);
 * if `z` is the Demazure product `u ⋆ v`, the dimension is at least `ℓ(u) + ℓ(v) - ℓ(u ⋆ v)`.
 
 In particular these fibres are nonempty. The results are stated for the base change
@@ -205,40 +206,34 @@ private theorem dimension_convolutionTriples
     FunctorToTypes.prod.lift (FunctorToTypes.prod.fst ≫ FunctorToTypes.prod.fst)
       FunctorToTypes.prod.snd
   refine dimension_toFunctor_eq_of_bijOn f fun K hK ↦ ?_
-  have hA (q) : q ∈ (convolutionTriples α β u v t).obj K ↔
-      HasChainPosition (B := 𝕎 K.obj) (K := Localization.Away (p : 𝕎 K.obj))
-        (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K.obj)) u (α.app K q.1.1) q.2 ∧
-      HasChainPosition (B := 𝕎 K.obj) (K := Localization.Away (p : 𝕎 K.obj))
-        (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K.obj)) v q.2 q.1.2 ∧
-      HasChainPosition (B := 𝕎 K.obj) (K := Localization.Away (p : 𝕎 K.obj))
-        (IsLocalization.Away.algebraMap_isUnit (p : 𝕎 K.obj)) t q.1.2 (β.app K q.1.1) := by
-    simp only [convolutionTriples, Subfunctor.min_obj, Subfunctor.preimage_obj, Set.mem_inter_iff,
-      Set.mem_preimage, mem_wittIwahoriConvolution_iff_of_isField hK,
-      mem_wittChainPositionLocus_iff_of_isField hK, NatTrans.comp_app_apply,
-      FunctorToTypes.prod.fst_app_apply, FunctorToTypes.prod.snd_app_apply]
-    tauto
+  -- Over the pairs `(x, Λ)` such that `α x` and `Λ` are in relative position `u`, the points
+  -- `((x, Λ), Λ₁)` of the convolution correspondence of `v` and `t` for `Λ` and `β x` are the
+  -- triples, with the two flags exchanged.
+  let e : (FunctorToTypes.prod (FunctorToTypes.prod F Fl) Fl).obj K ≃
+      (FunctorToTypes.prod (FunctorToTypes.prod F Fl) Fl).obj K :=
+    { toFun q := ((q.1.1, q.2), q.1.2)
+      invFun q := ((q.1.1, q.2), q.1.2)
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  have he (q) : e q = ((q.1.1, q.2), q.1.2) := rfl
   have hf (q) : f.app K q = (q.1.1, q.2) := by
     rw [FunctorToTypes.prod.lift_app_apply, NatTrans.comp_app_apply,
       FunctorToTypes.prod.fst_app_apply, FunctorToTypes.prod.fst_app_apply,
       FunctorToTypes.prod.snd_app_apply]
-  obtain ⟨K, _, _, _, _, _, rfl⟩ := PerfectFpAlgCat.exists_eq_mk_of_isField hK
-  refine ⟨fun q hq ↦ ?_, fun q hq q' hq' h ↦ ?_, fun q hq ↦ ?_⟩
-  · obtain ⟨h₁, h₂, h₃⟩ := (hA q).1 hq
-    rw [hf]
-    exact (mem_wittIwahoriConvolution_iff_of_isField hK).2 ⟨h₁, h₂.mul_of_length_mul_eq h₃ hvt⟩
-  · obtain ⟨-, h₂, h₃⟩ := (hA q).1 hq
-    obtain ⟨-, h₂', h₃'⟩ := (hA q').1 hq'
-    rw [hf, hf] at h
-    obtain ⟨⟨x, Λ₁⟩, Λ⟩ := q
-    obtain ⟨⟨x', Λ₁'⟩, Λ'⟩ := q'
-    obtain ⟨rfl, rfl⟩ := Prod.ext_iff.1 h
-    -- `Λ₁` is the unique chain in position `t` to `β x` such that `Λ` is in position `v` to it.
-    exact congrArg (fun M ↦ ((x, M), Λ)) <|
-      ((h₂.mul_of_length_mul_eq h₃ hvt).existsUnique_of_length_mul_eq hvt).unique
-        ⟨h₂, h₃⟩ ⟨h₂', h₃'⟩
-  · obtain ⟨h₁, h₂⟩ := (mem_wittIwahoriConvolution_iff_of_isField hK).1 hq
-    obtain ⟨Λ₁, h₂, h₃⟩ := h₂.exists_of_mul
-    exact ⟨((q.1, Λ₁), q.2), (hA _).2 ⟨h₁, h₂, h₃⟩, hf _⟩
+  have h := (bijOn_fst_wittIwahoriConvolution (F := FunctorToTypes.prod F Fl)
+    (α := FunctorToTypes.prod.snd) (β := FunctorToTypes.prod.fst ≫ β) hvt hK).inter_mapsTo
+      (Set.mapsTo_preimage _ ((wittChainPositionLocus u
+        (FunctorToTypes.prod.fst ≫ α) FunctorToTypes.prod.snd).obj K)) Set.inter_subset_right
+  rw [wittIwahoriConvolution_def (v := v * t), Subfunctor.min_obj, Set.inter_comm]
+  refine (h.comp (e.bijOn fun q ↦ ?_)).congr fun q _ ↦
+    (FunctorToTypes.prod.fst_app_apply _).trans (hf q).symm
+  refine (Set.mem_inter_iff _ _ _).trans <| (and_congr (mem_wittIwahoriConvolution_iff_of_isField
+    hK) (Set.mem_preimage.trans (mem_wittChainPositionLocus_iff_of_isField hK))).trans ?_
+  simp only [convolutionTriples, Subfunctor.min_obj, Subfunctor.preimage_obj, Set.mem_inter_iff,
+    Set.mem_preimage, mem_wittIwahoriConvolution_iff_of_isField hK,
+    mem_wittChainPositionLocus_iff_of_isField hK, NatTrans.comp_app_apply,
+    FunctorToTypes.prod.fst_app_apply, FunctorToTypes.prod.snd_app_apply, he]
+  tauto
 
 /-- A bound for the relative dimension, over a subfunctor `B` of `F` of constant relative position
 `z` which preserves intersections of fields. -/
@@ -370,7 +365,8 @@ private theorem exists_isRelativeDimensionBound_demazureMul (u v : Wₑ[n + 1]) 
 /-- **Lower bound for the convolution correspondence over the stratum of the product.** Let `B` be a
 subfunctor of `F` which preserves intersections of fields, such that `α x` and `β x` are in relative
 position `u v` for all points `x` of `B`. Then the part over `B` of the convolution correspondence
-of `u` and `v` has at least the dimension `dim B + (ℓ(u) + ℓ(v) - ℓ(u v)) / 2`. -/
+of `u` and `v` has at least the dimension `dim B + (ℓ(u) + ℓ(v) - ℓ(u v)) / 2`. The numerator is
+even by `RootPairing.Base.iwahoriWeylLength_mul_mod_two`, so the division is exact. -/
 theorem dimension_add_le_dimension_wittIwahoriConvolution_of_le_wittChainPositionLocus_mul
     {F : PerfectFpAlgCat.{w} p k ⥤ Type w}
     {α β : F ⟶ FunctorToTypes.pi fun _ : Fin (n + 1) ↦
@@ -541,7 +537,8 @@ variable {k : Type u} [CommRing k] {F : PerfectFpAlgCat.{w} p k ⥤ Type w}
 perfect field `K` such that `α x` and `β x` are in relative position `u v`. The flags `Λ` such that
 `α x` and `Λ` are in relative position `u`, and `Λ` and `β x` in relative position `v`, form a
 functor of dimension at least `(ℓ(u) + ℓ(v) - ℓ(u v)) / 2` on perfect `K`-algebras. In particular it
-is not empty. -/
+is not empty. The numerator is even by `RootPairing.Base.iwahoriWeylLength_mul_mod_two`, so the
+division is exact. -/
 theorem le_dimension_fiber_wittIwahoriConvolution_of_mem_wittChainPositionLocus_mul
     (u v : Wₑ[n + 1]) {x : F.obj ⟨.of k K, hK⟩}
     (hx : x ∈ (wittChainPositionLocus (u * v) α β).obj _) :

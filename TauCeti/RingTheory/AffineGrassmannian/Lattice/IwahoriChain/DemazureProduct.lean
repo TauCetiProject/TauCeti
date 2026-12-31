@@ -26,7 +26,8 @@ In terms of the stabilizer `I` of the standard chain and the lifts `m_w`, this s
 The proof is by induction on the length `ℓ(v)`. Let `s` be the transposition of two adjacent indices
 with `ℓ(v s) > ℓ(v)`, and let `z = u ⋆ v`. Then `u ⋆ (v s)` is the longer one of `z` and `z s`. In
 both cases there is a chain in the relative positions `z` and `s` between the two given chains
-(`TauCeti.ProjectiveLattice.HasChainPosition.exists_mul_swap_of_gt`).
+(`TauCeti.ProjectiveLattice.HasChainPosition.exists_swap_right_of_gt` for `z`, and
+`TauCeti.ProjectiveLattice.HasChainPosition.exists_of_mul` for `z s`).
 
 ## Main results
 
@@ -95,7 +96,7 @@ theorem HasChainPosition.exists_of_demazureMul
       · obtain rfl := (diagonalExtendedAffineWeylGroupMulEquiv.{v} (n + 1)).injective <|
           hz.trans (iwahoriWeylDemazureMul_mul_affineSimpleReflection_of_gt hy hv (by omega)).symm
         rw [affineSimpleReflection_some] at hyj ⊢
-        exact h.exists_mul_swap_of_gt (.inl rfl) (by omega)
+        exact h.exists_swap_right_of_gt (by omega)
     obtain ⟨Λ', h₃, h₄⟩ := ih h₁ hy
     exact ⟨Λ', h₃,
       h₄.mul_of_length_mul_eq h₂ (iwahoriWeylLength_mul_affineSimpleReflection_of_lt hv)⟩
