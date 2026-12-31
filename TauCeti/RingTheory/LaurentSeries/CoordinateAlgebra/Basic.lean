@@ -362,6 +362,12 @@ theorem proj_apply (N : ℕ) (x : LaurentCoordinateAlgebra ι k) :
 theorem ext {x y : LaurentCoordinateAlgebra ι k} (h : ∀ N, proj N x = proj N y) : x = y :=
   Subtype.ext (funext h)
 
+/-- The coordinate algebra is torsion-free as an abelian group if `k` is. -/
+instance [HasUniqueDiv k] : HasUniqueDiv (LaurentCoordinateAlgebra ι k) where
+  nsmul_right_injective n hn x y h := ext fun N ↦ by
+    have : HasUniqueDiv (Stage ι k N) := .of_isTorsionFree ℕ _
+    exact nsmul_right_injective hn (by simpa using congrArg (proj N) h)
+
 /-- The projections to adjacent stages are compatible with the restriction between them: this is
 the defining property of a compatible sequence. -/
 @[simp]

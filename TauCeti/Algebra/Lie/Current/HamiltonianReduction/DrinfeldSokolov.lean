@@ -55,6 +55,8 @@ it vanishes on the level set, and then it lies in the ideal
 ## Main definitions
 
 * `TauCeti.CurrentAlgebra.restrictSlice`: restriction of functions on connections to a slice.
+* `TauCeti.CurrentAlgebra.sliceProjection`: a projection of all connections onto
+  `d + (v + W(B)) dt`, for a submodule `W` of the coefficient space.
 * `TauCeti.CurrentAlgebra.extendSlice`: the invariant extension of functions on the slice.
 * `TauCeti.CurrentAlgebra.drinfeldSokolovEquiv`: the isomorphism of the Drinfeld–Sokolov reduced
   algebra with the algebra of functions on opers.
@@ -166,43 +168,48 @@ end Restrict
 section Extend
 
 variable {ι ν K 𝔤 : Type*} [Field K] [LieRing 𝔤] [LieAlgebra K 𝔤]
-  {S T : Type*} [CommRing S] [Algebra K S] [CommRing T] [Algebra K T]
+  {S : Type*} [CommRing S] [Algebra K S]
 
 section Projection
 
-variable (W : Submodule K 𝔤) (f : 𝔤)
+variable {B B' : Type*} [CommRing B] [Algebra K B] [CommRing B'] [Algebra K B']
+  {V : Type*} [AddCommGroup V] [Module K V] (W : Submodule K V) (v : V)
 
-/-- The projection of the connections onto `d + (f + W((t))) dt`, for a submodule `W` of `𝔤`, along
-a complement of `W`. -/
-private def projSlice (a : S⸨X⸩ ⊗[K] 𝔤) : S⸨X⸩ ⊗[K] 𝔤 :=
-  1 ⊗ₜ f + (W.projection _ W.exists_isCompl.choose_spec).baseChange S⸨X⸩ (a - 1 ⊗ₜ f)
+/-- **The projection of the connections onto `d + (v + W(B)) dt`**, for a submodule `W` of `V`,
+along a chosen complement. The coefficients of the connections are in a commutative `K`-algebra `B`,
+for example an algebra of Laurent series, or of differential polynomials. -/
+def sliceProjection (a : B ⊗[K] V) : B ⊗[K] V :=
+  1 ⊗ₜ v + (W.projection _ W.exists_isCompl.choose_spec).baseChange B (a - 1 ⊗ₜ v)
 
-private theorem projSlice_sub_mem (a : S⸨X⸩ ⊗[K] 𝔤) :
-    projSlice W f a - 1 ⊗ₜ f ∈ W.baseChange S⸨X⸩ := by
-  rw [projSlice, add_sub_cancel_left]
-  induction a - 1 ⊗ₜ f using TensorProduct.inductionOn with
+/-- The projection of a connection lies in `d + (v + W(B)) dt`. -/
+theorem sliceProjection_sub_mem (a : B ⊗[K] V) :
+    sliceProjection W v a - 1 ⊗ₜ v ∈ W.baseChange B := by
+  rw [sliceProjection, add_sub_cancel_left]
+  induction a - 1 ⊗ₜ v using TensorProduct.inductionOn with
   | add u v hu hv => rw [map_add]; exact add_mem hu hv
   | tmul s x =>
     exact Submodule.tmul_mem_baseChange_of_mem _ (W.projection_apply_mem _ x)
 
-variable {W f} in
-private theorem projSlice_eq_self {a : S⸨X⸩ ⊗[K] 𝔤} (ha : a - 1 ⊗ₜ f ∈ W.baseChange S⸨X⸩) :
-    projSlice W f a = a := by
-  have h : W.baseChange S⸨X⸩ ≤ LinearMap.eqLocus
-      ((W.projection _ W.exists_isCompl.choose_spec).baseChange S⸨X⸩) LinearMap.id :=
+variable {W v} in
+/-- The projection fixes the connections in `d + (v + W(B)) dt`. -/
+theorem sliceProjection_eq_self {a : B ⊗[K] V} (ha : a - 1 ⊗ₜ v ∈ W.baseChange B) :
+    sliceProjection W v a = a := by
+  have h : W.baseChange B ≤ LinearMap.eqLocus
+      ((W.projection _ W.exists_isCompl.choose_spec).baseChange B) LinearMap.id :=
     Submodule.baseChange_le_iff_le_comap.2 fun x hx ↦ by
       simpa using congrArg _ (W.projection_apply_left _ ⟨x, hx⟩)
-  rw [projSlice, LinearMap.mem_eqLocus.1 (h ha), LinearMap.id_apply, add_sub_cancel]
+  rw [sliceProjection, LinearMap.mem_eqLocus.1 (h ha), LinearMap.id_apply, add_sub_cancel]
 
-private theorem map_projSlice (F : S →ₐ[K] T) (a : S⸨X⸩ ⊗[K] 𝔤) :
-    ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id (projSlice W f a) =
-      projSlice W f (ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id a) := by
+/-- The projection is natural in the coefficient algebra. -/
+theorem map_sliceProjection (W : Submodule K 𝔤) (f : 𝔤) (F : B →ₐ[K] B') (a : B ⊗[K] 𝔤) :
+    ExtendScalars.map F LieHom.id (sliceProjection W f a) =
+      sliceProjection W f (ExtendScalars.map F LieHom.id a) := by
   -- A change of coefficients commutes with the extension of a linear map.
-  have h (P : 𝔤 →ₗ[K] 𝔤) (x : S⸨X⸩ ⊗[K] 𝔤) :
-      ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id (P.baseChange S⸨X⸩ x) =
-        P.baseChange T⸨X⸩ (ExtendScalars.map (HahnSeries.mapAlgHom F) LieHom.id x) := by
+  have h (P : 𝔤 →ₗ[K] 𝔤) (x : B ⊗[K] 𝔤) :
+      ExtendScalars.map F LieHom.id (P.baseChange B x) =
+        P.baseChange B' (ExtendScalars.map F LieHom.id x) := by
     simp only [ExtendScalars.map_lieHomId_eq_rTensor, LinearMap.rTensor_baseChange]
-  simp [projSlice, h]
+  simp [sliceProjection, h]
 
 end Projection
 
@@ -220,17 +227,32 @@ has nonnegative weight for `ad h`, is the value of `u` at the Drinfeld–Sokolov
 by composing with a linear projection of `𝔤` onto the part of nonnegative weight. -/
 def extendSlice : LaurentCoordinateAlgebra ν K →ₐ[K] LaurentCoordinateAlgebra ι K :=
   pullback (fun N ↦ t.normalFormCoordinates (relativeLaurentSeriesDerivation K _) p
-      (projSlice ((LieFiltration.ofEigenspaceAd K h).layer 0) f (genericConnection c hκb N)))
+      (sliceProjection ((LieFiltration.ofEigenspaceAd K h).layer 0) f (genericConnection c hκb N)))
     (fun _ ↦ exists_isPoleBound _) fun N j ↦ by
       rw [← HahnSeries.mapAlgHom_apply, ← congrFun (t.normalFormCoordinates_map p _
-          (relativeLaurentSeriesDerivation_mapAlgHom _) (projSlice_sub_mem _ _ _)) j,
-        map_projSlice, map_genericConnection hκb _ (A := genericConnection c hκb N)]
+          (relativeLaurentSeriesDerivation_mapAlgHom _) (sliceProjection_sub_mem _ _ _)) j,
+        map_sliceProjection, map_genericConnection hκb _ (A := genericConnection c hκb N)]
       simp [connectionCoordinates_genericConnection]
 
 variable (c) in
 /-- The invariant extension is continuous. -/
 theorem continuous_extendSlice : Continuous (extendSlice c hκb t p) :=
   continuous_pullback _ _ _
+
+/-- **The values of the invariant extension at an arbitrary connection** `d + a dt` over a
+commutative `K`-algebra `S`: it is the value of `u` at the Drinfeld–Sokolov coordinates of the
+projection of the connection onto those `d + (f + b) dt` with `b` of nonnegative weight. -/
+theorem evalConnection_extendSlice_eq_eval_sliceProjection (a : S⸨X⸩ ⊗[K] 𝔤)
+    (u : LaurentCoordinateAlgebra ν K) :
+    evalConnection c κ a (extendSlice c hκb t p u) =
+      eval (t.normalFormCoordinates (relativeLaurentSeriesDerivation K S) p
+          (sliceProjection ((LieFiltration.ofEigenspaceAd K h).layer 0) f a))
+        (exists_isPoleBound _) u := by
+  obtain ⟨N, hN⟩ := exists_isPoleBound_connectionCoordinates c κ a
+  rw [evalConnection_eq_eval c κ rfl ⟨N, hN⟩, extendSlice, eval_pullback _ _ _ _ hN]
+  simp only [← HahnSeries.mapAlgHom_apply, ← congrFun (t.normalFormCoordinates_map p _
+      (relativeLaurentSeriesDerivation_mapAlgHom _) (sliceProjection_sub_mem _ _ _)) _,
+    map_sliceProjection, map_genericConnection hκb _ (map_stageEval_genericTuple hN)]
 
 /-- **The values of the invariant extension**: at a connection `d + a dt` over a commutative
 `K`-algebra `S`, where `a - f` has nonnegative weight, it is the value of `u` at the
@@ -241,11 +263,7 @@ theorem evalConnection_extendSlice {a : S⸨X⸩ ⊗[K] 𝔤}
     evalConnection c κ a (extendSlice c hκb t p u) =
       eval (t.normalFormCoordinates (relativeLaurentSeriesDerivation K S) p a)
         (exists_isPoleBound _) u := by
-  obtain ⟨N, hN⟩ := exists_isPoleBound_connectionCoordinates c κ a
-  rw [evalConnection_eq_eval c κ rfl ⟨N, hN⟩, extendSlice, eval_pullback _ _ _ _ hN]
-  simp only [← HahnSeries.mapAlgHom_apply, ← congrFun (t.normalFormCoordinates_map p _
-      (relativeLaurentSeriesDerivation_mapAlgHom _) (projSlice_sub_mem _ _ _)) _, map_projSlice,
-    map_genericConnection hκb _ (map_stageEval_genericTuple hN), projSlice_eq_self ha]
+  simp only [evalConnection_extendSlice_eq_eval_sliceProjection, sliceProjection_eq_self ha]
 
 /-- The restriction to the slice of the invariant extension of a function is the function. -/
 @[simp]

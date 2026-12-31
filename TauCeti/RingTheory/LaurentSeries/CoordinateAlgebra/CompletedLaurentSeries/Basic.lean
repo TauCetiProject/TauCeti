@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Basic
 public import TauCeti.RingTheory.LaurentSeries.Derivative
 import TauCeti.RingTheory.LaurentSeries.Multiplication
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Completed Laurent series over the coordinate algebra of Laurent tuples
@@ -54,6 +55,8 @@ The following are in the namespace `TauCeti.LaurentCoordinateAlgebra.CompletedLa
 * `coeff_neg_one_derivative`, `coeff_neg_one_mul_derivative`: the residue, that is the coefficient
   of `t⁻¹`, vanishes on derivatives and satisfies integration by parts.
 * `coeff_iterate_derivative`, `iterate_derivative_ofLaurentSeries_single`: iterated derivatives.
+* `eq_zero_of_forall_sum_mul_iterate_derivative_single`: a differential operator with coefficients
+  in the ring vanishes if it kills all monomials `tᵐ`.
 * `mapCoeff_derivative`, `mapCoeff_comp`: specialisation commutes with the derivatives and is
   natural in the algebra of values.
 * `mapCoeff_eval_universalTuple`: every tuple of Laurent series with bounded poles is a
@@ -368,6 +371,20 @@ theorem coeff_mul_iterate_derivative_single (n : ℕ) (m j : ℤ) (c : k) (x : �
       (descPochhammer ℤ n).eval m • c • coeff (j - m + n) x := by
   rw [iterate_derivative_ofLaurentSeries_single, mul_smul_comm, map_zsmul, mul_comm,
     coeff_ofLaurentSeries_single_mul, sub_sub_eq_add_sub, add_sub_right_comm]
+
+/-- **Differential operators are determined by their values at the monomials.** If the differential
+operator `∑ᵣ xᵣ (d/dt)ʳ` kills `tᵐ` for every integer `m`, then its coefficients `xᵣ` vanish. The
+abelian group `k` has to be torsion-free: in characteristic `p` the operator `(d/dt)ᵖ` is zero. -/
+theorem eq_zero_of_forall_sum_mul_iterate_derivative_single [HasUniqueDiv k] {s : Finset ℕ}
+    {x : ℕ → ℱ}
+    (h : ∀ m : ℤ, ∑ r ∈ s, x r * (derivative ι k)^[r] (ofLaurentSeries ι k (single m 1)) = 0)
+    {r : ℕ} (hr : r ∈ s) : x r = 0 := by
+  refine ext fun j ↦ ?_
+  rw [map_zero, ← sub_add_cancel j r]
+  refine eq_zero_of_forall_sum_descPochhammer_eval_smul_eq_zero (s := s)
+    (c := fun i ↦ coeff (j - r + i) (x i)) (fun m ↦ ?_) hr
+  simpa [coeff_mul_iterate_derivative_single, -coeff_iterate_derivative] using
+    congrArg (coeff (m + (j - r))) (h m)
 
 /-! ### The universal tuple -/
 
