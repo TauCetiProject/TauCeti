@@ -55,7 +55,7 @@ instance countable_functions_of_countable_sigma [Countable (Σ n, L.Functions n)
 `n`-ary function symbols. -/
 instance countable_functions_sum {L' : Language} (n : ℕ) [Countable (L.Functions n)]
     [Countable (L'.Functions n)] : Countable ((L.sum L').Functions n) :=
-  instCountableSum
+  inferInstanceAs (Countable (L.Functions n ⊕ L'.Functions n))
 
 /-- A language with countably many relation symbols has countably many of each arity. -/
 instance countable_relations_of_countable_sigma [Countable (Σ n, L.Relations n)] (n : ℕ) :
@@ -66,7 +66,7 @@ instance countable_relations_of_countable_sigma [Countable (Σ n, L.Relations n)
 `n`-ary relation symbols. -/
 instance countable_relations_sum {L' : Language} (n : ℕ) [Countable (L.Relations n)]
     [Countable (L'.Relations n)] : Countable ((L.sum L').Relations n) :=
-  instCountableSum
+  inferInstanceAs (Countable (L.Relations n ⊕ L'.Relations n))
 
 /-- A language with countably many symbols has countably many relation symbols in total. -/
 instance Countable.countable_relations [Countable L.Symbols] : Countable (Σ n, L.Relations n) :=
