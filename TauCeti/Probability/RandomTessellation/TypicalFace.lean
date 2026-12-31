@@ -14,7 +14,6 @@ import Mathlib.Analysis.Convex.Measure
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Geometry.Convex.Tessellation.Measure
 import TauCeti.MeasureTheory.Group.LIntegral
-import TauCeti.Probability.ConditionalProbability
 
 /-!
 # Typical faces of a stationary random tessellation
@@ -602,8 +601,11 @@ theorem isProbabilityMeasure_typicalFace (h0 : faceIntensity P X c k ≠ 0)
 times the law of the typical `k`-face; for `γ^(k) = 0` both sides vanish. -/
 theorem faceIntensity_smul_typicalFace (hfin : faceIntensity P X c k ≠ ∞) :
     faceIntensity P X c k • typicalFace P X c k = centredFaceMeasure P X c k (unitCube d) := by
-  simpa only [ProbabilityTheory.cond, Measure.restrict_univ, ← faceIntensity_def,
-    ← typicalFace_def] using ProbabilityTheory.measure_smul_cond (s := univ) hfin
+  by_cases h0 : faceIntensity P X c k = 0
+  · rw [h0, zero_smul]
+    rw [faceIntensity_def, Measure.measure_univ_eq_zero] at h0
+    exact h0.symm
+  · rw [typicalFace_def, smul_smul, ENNReal.mul_inv_cancel h0 hfin, one_smul]
 
 /-- **Mean volume of the typical cell** (Schneider–Weil, (10.4)). For a stationary random
 tessellation of `ℝ^d` under a probability measure with finite cell intensity `γ^(d)`, the typical

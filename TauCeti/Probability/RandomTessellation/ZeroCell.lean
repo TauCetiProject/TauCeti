@@ -276,8 +276,8 @@ theorem IsStationaryTessellation.lintegral_zeroCellLaw (hs : IsStationaryTessell
   have h := hs.lintegral_zeroCellLaw_eq_inv_mul hX hc volume (measurableSet_unitCube d)
     (interior_unitCube_nonempty d) (by simp)
     (by rwa [finrank_euclideanSpace_fin, ← faceIntensity_def]) hf hfi
-  rw [h, finrank_euclideanSpace_fin, volume_unitCube, inv_one, one_mul, ← smul_eq_mul,
-    ← lintegral_smul_measure, faceIntensity_smul_typicalFace hfin]
+  rw [h, finrank_euclideanSpace_fin, volume_unitCube, inv_one, one_mul,
+    ← faceIntensity_smul_typicalFace hfin, lintegral_smul_measure, smul_eq_mul]
 
 /-- **The typical cell through the zero cell** (Last–Penrose, (9.21)). For a stationary random
 tessellation of `ℝ^d` with finite cell intensity `γ^(d)` and a measurable translation-invariant
@@ -351,8 +351,8 @@ theorem IsStationaryTessellation.stochasticLE_map_volume_typicalFace_zeroCellLaw
   have hmono : Monotone (s.indicator (1 : ℝ≥0∞ → ℝ≥0∞)) :=
     hsu.monotone_indicator monotoneOn_const fun _ _ ↦ zero_le_one
   have hind (K : NonemptyCompacts (EuclideanSpace ℝ (Fin d))) :
-      A.indicator 1 K = s.indicator (1 : ℝ≥0∞ → ℝ≥0∞) (V K) :=
-    indicator_comp_right V (g := 1)
+      A.indicator 1 K = s.indicator (1 : ℝ≥0∞ → ℝ≥0∞) (V K) := by
+    rw [← indicator_comp_right, Pi.one_comp]
   have hpt (K : NonemptyCompacts (EuclideanSpace ℝ (Fin d))) :
       A.indicator 1 K * m + q * V K ≤ A.indicator 1 K * V K + q * m := by
     rw [hind]
