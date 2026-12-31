@@ -22,8 +22,9 @@ downstream module without unfolding stage-machine definitions:
 * existence of incomparable c.e. sets and Turing degrees strictly between `0` and `0'`;
 * the two single-requirement cases of a functional `Φ_e` ignoring its oracle: constantly `1`,
   where `R_{2e}` never requires attention and its witnesses stay out of `A`, and constantly `0`,
-  where `R_{2e}` requires attention from some stage on while its witness `x` is not yet in `A_s`,
-  and its last witness enters `A` while `Φ^B_e` gives `0` there, whatever `B` becomes.
+  where `R_{2e}` requires attention at every stage whose bounds admit the computation at its
+  current witness while that witness is not yet in `A_s`, and its last witness enters `A` while
+  `Φ^B_e` gives `0` there, whatever `B` becomes.
 -/
 
 open Denumerable TauCeti TauCeti.FriedbergMuchnik TauCeti.Priority TauCeti.Oracle.Single
@@ -96,13 +97,16 @@ example (e : ℕ) (he : ∀ x, 1 ∈ Code.eval (fun _ => Part.none) (ofNat Code 
   exact ⟨fun t => not_requiresAttention_of_forall_zero_notMem_eval h0 _ t,
     action_ne_of_forall_zero_notMem_eval h0 s, hA, Code.mem_eval_mono_oracle (by simp) (he _)⟩
 
--- `Φ_e` ignores its oracle and returns `0` everywhere. Once a witness `x` of `R_{2e}` is
--- appointed and the stage bound admits the query-free computation, `R_{2e}` requires attention
--- with use `0` at every stage while `x` is still out of `A`, so some `R_j` with `j ≤ 2e` acts.
+-- `Φ_e` ignores its oracle and returns `0` everywhere. At each `x` the query-free computation fits
+-- the stage bounds from some stage on. At every stage `s` where it fits at the current witness of
+-- `R_{2e}` and this witness is still out of `A_s`, `R_{2e}` requires attention with use `0`, so
+-- some `R_j` with `j ≤ 2e` acts.
 -- After the higher priorities have stopped acting, the last witness of `R_{2e}` enters `A`, by an
 -- action of `R_{2e}`, while `Φ^Z_e` gives `0` there for every `Z`, whatever `B` becomes.
 example (e : ℕ) (he : ∀ x, 0 ∈ Code.eval (fun _ => Part.none) (ofNat Code e) x) :
-    (∀ x, ∃ s₁, ∀ s ≥ s₁, witness (2 * e) s = x → x ∉ stage false s →
+    (∀ x, ∃ s₁, ∀ s ≥ s₁, Code.evalStage (fun _ => none) s (ofNat Code e) x = some ⟨0, 0⟩) ∧
+    (∀ s, Code.evalStage (fun _ => none) s (ofNat Code e) (witness (2 * e) s) = some ⟨0, 0⟩ →
+      witness (2 * e) s ∉ stage false s →
       RequiresAttention (state s) s (2 * e) ⟨0, 0⟩ ∧ ∃ j ≤ 2 * e, action s = some j) ∧
     ∃ s₀, (∀ s ≥ s₀, ∀ i < 2 * e, action s ≠ some i) ∧
       (∀ s ≥ s₀, witness (2 * e) s = witness (2 * e) s₀) ∧
@@ -110,11 +114,11 @@ example (e : ℕ) (he : ∀ x, 0 ∈ Code.eval (fun _ => Part.none) (ofNat Code 
       (∃ s, action s = some (2 * e) ∧ witness (2 * e) s = witness (2 * e) s₀) ∧
       ∀ Z : Set ℕ, 0 ∈ Code.eval Z.oracle (ofNat Code e) (witness (2 * e) s₀) := by
   have hk : 2 * e / 2 = e := by omega
-  refine ⟨fun x => ?_, ?_⟩
-  · obtain ⟨s₁, hs₁⟩ := exists_forall_requiresAttention_of_zero_mem_eval_none
-      (k := 2 * e) (x := x) (by rw [hk]; exact he x)
-    refine ⟨s₁, fun s hs hw hx => ?_⟩
-    have hreq := hs₁ s hs hw (by rwa [side_two_mul])
+  refine ⟨fun x => ?_, fun s hrun hx => ?_, ?_⟩
+  · obtain ⟨K, hK⟩ := Code.exists_forall_evaln_eq_some_of_mem_eval_none (he x)
+    exact Code.exists_forall_evalStage_eq_some (hK _)
+  · have hreq := requiresAttention_of_evalStage_none_eq_some (k := 2 * e) (by rwa [hk])
+      (by rwa [side_two_mul])
     exact ⟨hreq, exists_le_action_eq_of_requiresAttention hreq⟩
   · obtain ⟨s₀, hno, hw, -⟩ := exists_stabilization_stage (2 * e)
     have hZ : ∀ Z : Set ℕ, 0 ∈ Code.eval Z.oracle (ofNat Code e) (witness (2 * e) s₀) :=
