@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Lie.Distribution.Basic
 public import TauCeti.RepresentationTheory.Compact.Haar
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
+import TauCeti.MeasureTheory.Integral.LocallyConvex.Basic
 import TauCeti.RepresentationTheory.Compact.Averaging
 
 /-!
@@ -26,6 +28,8 @@ translate of `a`.
 * `TauCeti.CompactlySupportedDistribution.haarDensity_mem_supportedOn`: it is supported on `K`.
 * `TauCeti.CompactlySupportedDistribution.delta_mul_haarDensity`,
   `TauCeti.CompactlySupportedDistribution.haarDensity_mul_delta`: its translates by elements of `K`.
+* `TauCeti.CompactlySupportedDistribution.apply_convolutionOperator_haarDensity`: it acts on smooth
+  functions by averaging right translates.
 
 ## References
 
@@ -104,6 +108,29 @@ theorem haarDensity_mul_delta (a : C(K, ℂ)) (k : K) :
   congr 1
   ext
   simp [restrict_apply]
+
+/-- **A density acts on smooth functions by averaging right translates**, and a distribution `T`
+commutes with the average: `T ((a · dk) · f) = ∫ a(k) T (f (· k)) dk`. The left side is the value of
+`T * (a · dk)` at `f`. -/
+theorem apply_convolutionOperator_haarDensity (T : CompactlySupportedDistribution I G) (a : C(K, ℂ))
+    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    T (convolutionOperator (haarDensity I K a) f) =
+      ∫ k : K, a k * T (f.comp (𝑹 I (k : G))) ∂haarProb K := by
+  let _ : UniformSpace C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ := IsTopologicalAddGroup.rightUniformSpace _
+  have : IsUniformAddGroup C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ := isUniformAddGroup_of_addCommGroup
+  have : CompleteSpace C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ := ContMDiffMap.completeSpace_manifoldWeakWhitney
+  -- The function `(a · dk) · f` is the integral of `k ↦ a(k) f(· k)` in the space of smooth
+  -- functions, because evaluation at a point commutes with this integral.
+  let F : C(K, C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) := ⟨fun k ↦ a k • f.comp (𝑹 I (k : G)),
+    a.continuous.smul (f.continuous_comp_smoothRightMul.comp continuous_subtypeVal)⟩
+  have hF : convolutionOperator (haarDensity I K a) f = F.compactIntegral (haarProb K) := by
+    ext x
+    rw [← ContMDiffMap.evalCLM_apply x (F.compactIntegral _),
+      ContinuousLinearMap.apply_compactIntegral]
+    simp [F]
+  rw [hF]
+  refine (T.ofConv.apply_compactIntegral F).trans ?_
+  simp [F]
 
 end Translation
 

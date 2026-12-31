@@ -9,6 +9,7 @@ public import Mathlib.Algebra.WithConv
 public import Mathlib.Analysis.Distribution.Support
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complex
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Geometry.Lie.Interior
@@ -16,6 +17,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.CountableSeminorms
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.FunctionalFamily
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
 import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
@@ -53,9 +55,13 @@ product of distributions supported on `A` and on a compact set `B` is supported 
 ## Main results
 
 * `TauCeti.CompactlySupportedDistribution.mul_apply`: the formula for the convolution.
+* `TauCeti.CompactlySupportedDistribution.exists_isCompact_mem_supportedOn`: every distribution on
+  this space has compact support.
 * `TauCeti.CompactlySupportedDistribution.convolutionOperator_injective`: the action on smooth
   functions is faithful.
 * `TauCeti.CompactlySupportedDistribution.mul_mem_supportedOn`: the support of a convolution.
+* `TauCeti.CompactlySupportedDistribution.mem_of_forall_apply_eq_zero`: a finite-dimensional
+  space of distributions is determined by the functions it kills.
 
 ## References
 
@@ -96,6 +102,25 @@ theorem ext {S T : CompactlySupportedDistribution I G}
     (h : ∀ f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯, S f = T f) : S = T :=
   WithConv.ext (ContinuousLinearMap.ext h)
 
+/-- **Duality for finite-dimensional spaces of distributions.** A distribution `T` lies in a
+finite-dimensional space `W` of distributions as soon as it kills every function killed by `W`. -/
+theorem mem_of_forall_apply_eq_zero {W : Submodule ℂ (CompactlySupportedDistribution I G)}
+    (hW : W.FG) {T : CompactlySupportedDistribution I G}
+    (hT : ∀ f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯, (∀ S ∈ W, S f = 0) → T f = 0) : T ∈ W := by
+  let Λ : CompactlySupportedDistribution I G →ₗ[ℂ] Module.Dual ℂ C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ :=
+    { toFun S := S.ofConv.toLinearMap
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl }
+  have hΛ : Function.Injective Λ := fun S S' h ↦
+    ext fun f ↦ congr($h f)
+  have := (Submodule.fg_iff_finiteDimensional _).1 (hW.map Λ)
+  have h : Λ T ∈ W.map Λ := by
+    rw [← Subspace.dualCoannihilator_dualAnnihilator_eq (W := W.map Λ),
+      Submodule.mem_dualAnnihilator]
+    exact fun f hf ↦ hT f fun S hS ↦
+      (Submodule.mem_dualCoannihilator _).1 hf _ (Submodule.mem_map_of_mem hS)
+  exact hΛ.mem_set_image.1 h
+
 /-! ### Support -/
 
 /-- The distributions **supported on** `A`: those which kill every function vanishing near `A`. It
@@ -115,6 +140,29 @@ theorem mem_supportedOn_iff {A : Set G} {T : CompactlySupportedDistribution I G}
 theorem supportedOn_mono {A B : Set G} (h : A ⊆ B) :
     supportedOn (I := I) A ≤ supportedOn B :=
   fun _ hT ↦ mem_supportedOn_iff.2 ((mem_supportedOn_iff.1 hT).mono (compl_subset_compl.2 h))
+
+/-- **Every compactly supported distribution has compact support.** By continuity `T f` is bounded
+by the derivatives of `f` on finitely many compact sets in charts. -/
+theorem exists_isCompact_mem_supportedOn (T : CompactlySupportedDistribution I G) :
+    ∃ C : Set G, IsCompact C ∧ T ∈ supportedOn C := by
+  let L := T.ofConv.restrictScalars ℝ
+  obtain ⟨s, c, -, hs⟩ := Seminorm.bound_of_continuous
+    (ContMDiffMap.withSeminorms_manifoldWeakWhitney (I := I) (M := G) (F := ℂ) (n := ∞))
+    ((normSeminorm ℝ ℂ).comp L.toLinearMap) (continuous_norm.comp L.continuous)
+  refine ⟨⋃ i ∈ s, (fun z : (extChartAt I i.1).target ↦ (extChartAt I i.1).symm z) '' i.2.2,
+    s.isCompact_biUnion fun i _ ↦ i.2.2.isCompact.image
+      (continuousOn_extChartAt_symm i.1).domRestrict,
+    mem_supportedOn_iff.2 fun f hf ↦ norm_le_zero_iff.1 ((hs f).trans ?_)⟩
+  -- All the seminorms in the bound vanish on `f`.
+  have h : (s.sup ContMDiffMap.chartSeminormFamily) f ≤ 0 :=
+    Seminorm.finset_sup_apply_le le_rfl fun i hi ↦ by
+      rw [ContMDiffMap.chartSeminormFamily_apply,
+        ContMDiffMap.chartDerivativeSeminorm_le_iff _ _ _ _ _ le_rfl]
+      intro z hz
+      rw [ContMDiffMap.chartIteratedFDeriv_eq_zero_of_eventuallyEq_zero _ _ _ _
+        (notMem_tsupport_iff_eventuallyEq.1 fun hzf ↦ hf hzf
+          (mem_iUnion₂.2 ⟨i, hi, mem_image_of_mem _ hz⟩)), norm_zero]
+  exact mul_nonpos_of_nonneg_of_nonpos c.coe_nonneg h
 
 end CompactlySupportedDistribution
 
@@ -310,6 +358,13 @@ theorem convolutionOperator_comp_smoothLeftMul (T : CompactlySupportedDistributi
   ext y
   simp
 
+omit [FiniteDimensional ℝ E] [SigmaCompactSpace G] in
+/-- The right translates `f (· * g)` of a smooth function depend continuously on `g`. -/
+theorem _root_.ContMDiffMap.continuous_comp_smoothRightMul (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    Continuous fun g : G ↦ f.comp (𝑹 I g) :=
+  ContMDiff.continuous_manifoldWeakWhitney
+    (f.contMDiff.comp ((contMDiff_mul I ∞).comp (contMDiff_snd.prodMk contMDiff_fst)))
+
 /-! ### Point masses -/
 
 /-- The point masses: `delta g` is the evaluation at `g`. They multiply as the points do. -/
@@ -342,6 +397,14 @@ theorem mul_delta_apply (g : G) (T : CompactlySupportedDistribution I G)
     (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
     (T * delta g : CompactlySupportedDistribution I G) f = T (f.comp (𝑹 I g)) := by
   simp
+
+/-- The right translates `T * δ_g` of a distribution, paired with a smooth function, depend
+continuously on `g`. -/
+theorem continuous_mul_delta_apply (T : CompactlySupportedDistribution I G)
+    (f : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯) :
+    Continuous fun g : G ↦ (T * delta g : CompactlySupportedDistribution I G) f := by
+  simp only [mul_delta_apply]
+  exact T.ofConv.continuous.comp f.continuous_comp_smoothRightMul
 
 /-! ### Translations -/
 
