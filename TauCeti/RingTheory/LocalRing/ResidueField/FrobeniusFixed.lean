@@ -27,7 +27,7 @@ subalgebra is `TauCeti.FiniteField.frobeniusFixedSubalgebra κ A 1`; here `A` is
 `O`-algebra, and the fixed points are an `O`-subalgebra.
 
 If `A` is complete for a power-multiplicative ring seminorm, then approximate solutions are close to
-solutions, see `IsPowMul.exists_mem_frobeniusFixedSubalgebra_apply_sub_le`.
+solutions, see `IsPowMul.exists_pow_eq_self_apply_sub_le`.
 
 ## Main definitions
 

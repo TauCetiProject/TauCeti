@@ -417,8 +417,13 @@ theorem mem_range_toFrobeniusInvariants_iff {b : frobeniusInvariants hpow hπ hc
   -- Restrict `b` to the fundamental annulus with exponents in `[r, q r]`.
   have hb' := intervalRingRestrict_mem_frobeniusEigenspace
     (mem_frobeniusInvariants_iff_mem_frobeniusEigenspace.1 b.property) le_rfl le_rfl hrs
+  have hadd (x y : A) : (x + y) ^ q = x ^ q + y ^ q := by
+    simpa using add_pow_natCard_residueField_pow
+      (Ideal.le_ker_of_le_span_singleton (le_of_eq Fact.out) hπ) x y 1
   obtain ⟨x, hx⟩ := exists_toFrobeniusInvariants_eq
-    (hpow.exists_mem_frobeniusFixedSubalgebra_apply_sub_le (map_add_le_add f) _ hf)
+    (fun a ↦ by
+      simpa only [mem_frobeniusFixedSubalgebra] using
+        hpow.exists_pow_eq_self_apply_sub_le (map_add_le_add f) hf hadd a)
     (b := ⟨_, mem_frobeniusInvariants_iff_mem_frobeniusEigenspace.2 hb'⟩)
     ((norm_intervalRingRestrict_le ..).trans hb)
   refine ⟨x, Subtype.ext (intervalRingRestrict_injective le_rfl (≤q*hr) (mono hrs) ?_)⟩
