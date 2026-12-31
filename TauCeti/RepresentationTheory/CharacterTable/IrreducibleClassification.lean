@@ -177,12 +177,6 @@ theorem _root_.AlgEquiv.exists_equiv_blockRepresentation :
     using (LinearMap.congr_fun h (T v)).symm
 
 include e e' in
-/-- **The block count does not depend on the presentation.** -/
-theorem _root_.AlgEquiv.natCard_index_eq : Nat.card ι = Nat.card ι' := by
-  obtain ⟨σ, -⟩ := e.exists_equiv_blockRepresentation e'
-  exact Nat.card_congr σ
-
-include e e' in
 /-- **The number of blocks of a given degree does not depend on the presentation.** -/
 theorem _root_.AlgEquiv.natCard_degree_fiber_eq (n : ℕ) :
     Nat.card {i // d i = n} = Nat.card {j // d' j = n} := by
