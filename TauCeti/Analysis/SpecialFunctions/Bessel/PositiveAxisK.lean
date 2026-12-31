@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.MacdonaldIntegral
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Topology.Algebra.Order.Field
@@ -854,8 +855,7 @@ theorem re_positiveAxisBesselK_zero_isEquivalent_neg_log :
 theorem re_positiveAxisBesselK_zero_div_add_log_isLittleO {θ : ℝ} (hθ : 0 < θ) :
     (fun t : ℝ ↦ (positiveAxisBesselK 0 (t / θ)).re + Real.log t) =o[𝓝[>] 0]
       Real.log := by
-  have hlog : (fun _ : ℝ ↦ Real.log θ) =o[𝓝[>] 0] Real.log :=
-    isLittleO_const_left.2 (.inr (tendsto_abs_atBot_atTop.comp Real.tendsto_log_nhdsGT_zero))
+  have hlog := TauCeti.Real.isLittleO_const_log_nhdsGT_zero (c := Real.log θ)
   have hdiv : (fun t : ℝ ↦ Real.log (t / θ)) =ᶠ[𝓝[>] 0] fun t ↦ Real.log t - Real.log θ := by
     filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
     exact Real.log_div ht.ne' hθ.ne'

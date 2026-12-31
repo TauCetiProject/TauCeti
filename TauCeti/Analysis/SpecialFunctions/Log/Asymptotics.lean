@@ -69,13 +69,18 @@ open Asymptotics Filter Topology
 
 namespace TauCeti.Real
 
-/-- Near zero on the right, any nonzero multiple of the logarithm plus one
+/-- Every constant is negligible compared with the logarithm as the argument tends to
+zero from the right. -/
+theorem isLittleO_const_log_nhdsGT_zero {c : ℝ} :
+    (fun _ : ℝ ↦ c) =o[𝓝[>] 0] Real.log :=
+  isLittleO_const_left.2 (.inr (tendsto_abs_atBot_atTop.comp Real.tendsto_log_nhdsGT_zero))
+
+/-- Near zero on the right, any nonzero multiple of the logarithm plus a constant
 dominates the logarithm. -/
-theorem isBigO_log_mul_log_add_one_nhdsGT_zero {r : ℝ} (hr : r ≠ 0) :
-    Real.log =O[𝓝[>] 0] fun t ↦ r * Real.log t + 1 := by
-  have h : (fun _ : ℝ ↦ (1 : ℝ)) =o[𝓝[>] 0] Real.log :=
-    isLittleO_const_left.2 (.inr (tendsto_abs_atBot_atTop.comp Real.tendsto_log_nhdsGT_zero))
-  exact ((isBigO_refl _ _).const_mul_right hr).trans (h.const_mul_right hr).right_isBigO_add'
+theorem isBigO_log_mul_log_add_const_nhdsGT_zero {r : ℝ} (hr : r ≠ 0) (c : ℝ) :
+    Real.log =O[𝓝[>] 0] fun t ↦ r * Real.log t + c :=
+  ((isBigO_refl _ _).const_mul_right hr).trans
+    (isLittleO_const_log_nhdsGT_zero.const_mul_right hr).right_isBigO_add'
 
 /-- Every positive real power dominates the logarithm at infinity. -/
 theorem tendsto_rpow_div_log_atTop {r : ℝ} (hr : 0 < r) :

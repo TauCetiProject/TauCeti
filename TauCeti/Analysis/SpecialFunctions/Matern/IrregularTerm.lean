@@ -208,12 +208,11 @@ private lemma exists_maternCorrelation_sub_isLittleO_of_deriv (n : ℕ) (θ : �
     push_cast at h
     exact h
   have hr : 0 < 2 * ((n : ℝ) + 1) := by positivity
-  have hG' := (((Real.isBigO_log_mul_log_add_one_nhdsGT_zero hr.ne').mul
+  have hG' := (((Real.isBigO_log_mul_log_add_const_nhdsGT_zero hr.ne' 1).mul
     (isBigO_refl (fun t : ℝ ↦ t ^ (2 * n + 1)) _)).congr_left
       (fun t ↦ mul_comm _ _)).neg_right
   have hle := (Real.tendsto_log_nhdsGT_zero.const_mul_atBot hr).eventually_le_atBot (-1)
-  have hlog : (fun _ : ℝ ↦ (1 : ℝ)) =o[𝓝[>] 0] Real.log :=
-    isLittleO_const_left.2 (.inr (tendsto_abs_atBot_atTop.comp Real.tendsto_log_nhdsGT_zero))
+  have hlog := Real.isLittleO_const_log_nhdsGT_zero (c := 1)
   have hone := ((isBigO_refl (fun t : ℝ ↦ t ^ (2 * n + 1)) _).mul_isLittleO hlog).trans_isBigO hG'
   simp only [mul_one] at hone
   refine ⟨p, hp, isLittleO_neg_right.1 (isLittleO_nhdsGT_of_hasDerivAt
