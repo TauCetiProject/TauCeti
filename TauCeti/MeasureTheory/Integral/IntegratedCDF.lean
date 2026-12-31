@@ -11,10 +11,12 @@ public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Convex.Deriv
+import Mathlib.MeasureTheory.Group.LIntegral
+import Mathlib.MeasureTheory.Integral.Layercake
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Convex.Integral
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.AntitoneWeight
-import TauCeti.MeasureTheory.Integral.LayerCake
 
 /-!
 # Integrated distribution functions and nonincreasing convex test functions
@@ -25,7 +27,7 @@ compares two measures `μ`, `ν` through their *integrated* distribution functio
 `∫_{t < T} μ (-∞, t] dt ≤ ∫_{t < T} ν (-∞, t] dt` for every `T`
 
 is exactly the inequality `∫ (T - t)₊ dμ ≤ ∫ (T - t)₊ dν` between the integrals of the hinges
-`t ↦ (T - t)₊`, by Tonelli. For measures carried by `(0, ∞)` it implies
+`t ↦ (T - t)₊`, by the layer-cake formula. For measures carried by `(0, ∞)` it implies
 
 `∫ f dμ ≤ ∫ f dν`
 
@@ -52,6 +54,8 @@ explicit measures through their integrated distribution functions.
 
 * `MeasureTheory.Measure.lintegral_ofReal_sub_eq_setLIntegral_Iio`: the hinge identity
   `∫ (u - t)₊ dμ = ∫_{s < u} μ (-∞, s] ds`.
+* `MeasureTheory.Measure.lintegral_ofReal_sub_eq_setLIntegral_Ioi`: the mirror identity
+  `∫ (t - l)₊ dμ = ∫_{s > l} μ (s, ∞) ds`.
 * `ConvexOn.lintegral_ofReal_eq_lintegral_neg_derivWithin_mul_measure_Iic`: for `f` convex on
   `(0, ∞)` with limit `0` at `+∞` and `μ` carried by `(0, ∞)`, `∫ f dμ = ∫ (-f'₊(v)) μ (-∞, v] dv`.
 * `TauCeti.lintegral_le_lintegral_of_convexOn`: the comparison of integrals of convex functions
@@ -73,14 +77,41 @@ open scoped ENNReal Topology
 
 namespace TauCeti
 
-/-- **The hinge identity.** For every s-finite measure `μ` on `ℝ`,
+/-- **The hinge identity.** For every measure `μ` on `ℝ`,
 `∫ (u - t)₊ dμ(t) = ∫_{s < u} μ (-∞, s] ds`. -/
 theorem _root_.MeasureTheory.Measure.lintegral_ofReal_sub_eq_setLIntegral_Iio (μ : Measure ℝ)
-    [SFinite μ] (u : ℝ) : ∫⁻ t, ENNReal.ofReal (u - t) ∂μ = ∫⁻ s in Iio u, μ (Iic s) := by
-  rw [lintegral_ofReal_sub_eq_lintegral_measure μ aemeasurable_id' aemeasurable_const,
-    ← lintegral_indicator measurableSet_Iio]
-  congr 1 with s
-  by_cases hs : s < u <;> simp [hs, Iic_def]
+    (u : ℝ) : ∫⁻ t, ENNReal.ofReal (u - t) ∂μ = ∫⁻ s in Iio u, μ (Iic s) := by
+  have h := lintegral_eq_lintegral_meas_le μ (f := fun t ↦ max (u - t) 0)
+    (ae_of_all _ fun _ ↦ le_max_right _ _) (by fun_prop)
+  simp only [ENNReal.ofReal_max, ENNReal.ofReal_zero, zero_le, sup_of_le_left] at h
+  rw [h, ← lintegral_indicator measurableSet_Ioi, ← lintegral_indicator measurableSet_Iio,
+    ← lintegral_sub_left_eq_self _ u]
+  refine lintegral_congr fun s ↦ ?_
+  by_cases hs : s < u
+  · have hset : {t | u - s ≤ max (u - t) 0} = Iic s := by
+      ext t
+      rw [mem_ofPred_eq, le_max_iff, or_iff_left (sub_pos.2 hs).not_ge, sub_le_sub_iff_left,
+        mem_Iic]
+    rw [indicator_of_mem (mem_Ioi.2 (sub_pos.2 hs)), indicator_of_mem (mem_Iio.2 hs), hset]
+  · simp [hs]
+
+/-- **The mirror hinge identity.** For every measure `μ` on `ℝ`,
+`∫ (t - l)₊ dμ(t) = ∫_{s > l} μ (s, ∞) ds`. -/
+theorem _root_.MeasureTheory.Measure.lintegral_ofReal_sub_eq_setLIntegral_Ioi (μ : Measure ℝ)
+    (l : ℝ) : ∫⁻ t, ENNReal.ofReal (t - l) ∂μ = ∫⁻ s in Ioi l, μ (Ioi s) := by
+  have h := lintegral_eq_lintegral_meas_lt μ (f := fun t ↦ max (t - l) 0)
+    (ae_of_all _ fun _ ↦ le_max_right _ _) (by fun_prop)
+  simp only [ENNReal.ofReal_max, ENNReal.ofReal_zero, zero_le, sup_of_le_left] at h
+  rw [h, ← lintegral_indicator measurableSet_Ioi, ← lintegral_indicator measurableSet_Ioi,
+    ← lintegral_sub_right_eq_self _ l]
+  refine lintegral_congr fun s ↦ ?_
+  by_cases hs : l < s
+  · have hset : {t | s - l < max (t - l) 0} = Ioi s := by
+      ext t
+      rw [mem_ofPred_eq, lt_max_iff, or_iff_left (sub_pos.2 hs).not_gt, sub_lt_sub_iff_right,
+        mem_Ioi]
+    rw [indicator_of_mem (mem_Ioi.2 (sub_pos.2 hs)), indicator_of_mem (mem_Ioi.2 hs), hset]
+  · simp [hs]
 
 section Convex
 

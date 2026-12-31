@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.RegularCharacter
 public import TauCeti.RepresentationTheory.Coinduced.Reciprocity
 public import TauCeti.RepresentationTheory.LinearCharacter.Intertwining
@@ -57,7 +58,14 @@ character `ψ`.
 ## Main results
 
 * `Representation.whittakerMap_apply_mul_left`, `Representation.whittakerMap_apply_mul_right`: the
-  two transformation laws of Whittaker functions.
+  two transformation laws of Whittaker functions;
+  `Representation.whittakerMap_apply_diagonal_mul_mul`: the first one behind a diagonal matrix.
+* `Representation.whittakerMap_apply_diagonal_eq_zero`: `W_v` vanishes at a diagonal matrix `t` if
+  `v` is fixed by a transvection with entry `x` at `(i, i + 1)` and `ψ (tᵢ x tᵢ₊₁⁻¹) ≠ 1`.
+* `Representation.norm_whittakerMap_apply_mul_left`: for a unitary character, the absolute value of
+  `g ↦ ℓ (ρ g v)` is invariant on the left under upper-unitriangular matrices.
+* `Representation.norm_whittakerMap_mul_diagonal_mul_apply_diagonal`: its values on diagonal
+  matrices for the vector `ρ (u * diag(s) * k) v`, with `u` upper unitriangular.
 * `Representation.whittakerMap_injective`: for `ρ` irreducible and `ℓ ≠ 0`, the vector `v` is
   determined by `W_v`.
 * `Representation.whittakerModel_eq_of_rank_le_one`: if the Whittaker functionals form a space of
@@ -70,6 +78,8 @@ character `ψ`.
   representation are locally constant.
 * `Representation.exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero`: the constraint on the
   support of a Whittaker function of a smooth representation on the diagonal torus.
+* `Representation.IsWhittakerGeneric.eventually_apply_eq_one`: for `n ≥ 1`, a smooth representation
+  can only be generic for characters `ψ` that are trivial on a neighbourhood of `0`.
 
 ## References
 
@@ -267,6 +277,38 @@ theorem whittakerMap_apply_mul_right (ℓ : ρ.whittakerFunctionals ψ) (v : V)
     (whittakerMap ℓ v).val (g * h) = (whittakerMap ℓ (ρ h v)).val g := by
   simp
 
+section Unitary
+
+variable {V : Type*} [AddCommGroup V] [Module ℂ V]
+  {ρ : Representation ℂ (GL (Fin (n + 1)) R) V} {ψ : AddChar R Circle}
+
+/-- For a unitary character `ψ`, the absolute value of a Whittaker function is invariant on the left
+under upper unitriangular matrices. -/
+theorem norm_whittakerMap_apply_mul_left (ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ))
+    (v : V) {u : GL (Fin (n + 1)) R} (hu : u ∈ upperUnitriangularGroup (Fin (n + 1)) R)
+    (g : GL (Fin (n + 1)) R) :
+    ‖(whittakerMap ℓ v).val (u * g)‖ = ‖(whittakerMap ℓ v).val g‖ := by
+  rw [whittakerMap_apply_mul_left ℓ v hu, norm_mul]
+  simp
+
+/-- For a unitary character `ψ` and `g = u * diag(s) * k` with `u` upper unitriangular, the absolute
+value of `W_{ρ(g) v}` at `diag(t)` is that of `W_{ρ(k) v}` at `diag(t s)`. -/
+theorem norm_whittakerMap_mul_diagonal_mul_apply_diagonal
+    (ℓ : ρ.whittakerFunctionals (Circle.toUnits.compAddChar ψ)) (v : V)
+    {u : GL (Fin (n + 1)) R} (hu : u ∈ upperUnitriangularGroup (Fin (n + 1)) R)
+    (t s : Fin (n + 1) → Rˣ) (k : GL (Fin (n + 1)) R) :
+    ‖(whittakerMap ℓ (ρ (u * GeneralLinearGroup.diagonal s * k) v)).val
+        (GeneralLinearGroup.diagonal t)‖ =
+      ‖(whittakerMap ℓ (ρ k v)).val (GeneralLinearGroup.diagonal (t * s))‖ := by
+  have hconj := (UpperUnitriangularGroup.diagGLConj t ⟨u, hu⟩).property
+  rw [UpperUnitriangularGroup.coe_diagGLConj_apply] at hconj
+  rw [← norm_whittakerMap_apply_mul_left ℓ (ρ k v) hconj, ← whittakerMap_apply_mul_right,
+    ← whittakerMap_apply_mul_right, map_mul]
+  congr 2
+  group
+
+end Unitary
+
 /-- **A vanishing criterion for Whittaker functions.** If `u` fixes `v` and `g u g⁻¹` is
 unitriangular with `ψ_N (g u g⁻¹) ≠ 1`, then `W_v(g) = 0`. For `g` diagonal this bounds the
 support of `W_v` on the torus. -/
@@ -277,6 +319,35 @@ theorem whittakerMap_apply_eq_zero [NoZeroDivisors k] (ℓ : ρ.whittakerFunctio
     (whittakerMap ℓ v).val g = 0 := by
   rw [whittakerMap_apply_apply]
   exact whittakerFunctionals_apply_eq_zero ℓ hu hψ (by simp [hv])
+
+/-- **A vanishing criterion on the torus.** If `v` is fixed by the transvection with entry `x` at
+`(i, i + 1)` and `ψ (tᵢ x tᵢ₊₁⁻¹) ≠ 1`, then `W_v(diag(t₀, …, tₙ)) = 0`. -/
+theorem whittakerMap_apply_diagonal_eq_zero [NoZeroDivisors k] (ℓ : ρ.whittakerFunctionals ψ)
+    {v : V} {t : Fin (n + 1) → Rˣ} {i : Fin n} {x : R}
+    (hv : ρ (transvectionUnit i.castSucc_lt_succ.ne x) v = v)
+    (hψ : ψ (t i.castSucc * x * ↑(t i.succ)⁻¹) ≠ 1) :
+    (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal t) = 0 := by
+  have hconj := diagGL_mul_transvectionUnit_mul_inv i.castSucc_lt_succ.ne t x
+  rw [← coe_transvection i.castSucc_lt_succ (t i.castSucc * x * ↑(t i.succ)⁻¹)] at hconj
+  have hadj := adjacentChar_transvection ψ 1 i (t i.castSucc * x * ↑(t i.succ)⁻¹)
+  simp only [adjacentChar_apply, Pi.one_apply, one_mul] at hadj
+  refine whittakerMap_apply_eq_zero ℓ hv ?_ ?_
+  · rw [hconj]
+    exact Subtype.property _
+  · rwa [hconj, hadj]
+
+/-- **Moving a unitriangular matrix past the torus.** For `t` diagonal and `u` unitriangular,
+`W_v(t u g) = ψ (∑ᵢ tᵢ uᵢ,ᵢ₊₁ tᵢ₊₁⁻¹) W_v(t g)`. -/
+theorem whittakerMap_apply_diagonal_mul_mul (ℓ : ρ.whittakerFunctionals ψ) (v : V)
+    (t : Fin (n + 1) → Rˣ) {u : GL (Fin (n + 1)) R}
+    (hu : u ∈ upperUnitriangularGroup (Fin (n + 1)) R) (g : GL (Fin (n + 1)) R) :
+    (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal t * u * g) =
+      ψ (∑ i : Fin n, t i.castSucc * u i.castSucc i.succ * ((t i.succ)⁻¹ : Rˣ)) *
+        (whittakerMap ℓ v).val (GeneralLinearGroup.diagonal t * g) := by
+  have h := whittakerMap_apply_mul_left ℓ v (diagGLConj t ⟨u, hu⟩).property
+    (GeneralLinearGroup.diagonal t * g)
+  simp only [coe_diagGLConj_apply_apply] at h
+  rwa [coe_diagGLConj_apply, ← mul_assoc, inv_mul_cancel_right] at h
 
 /-- The Whittaker realization vanishes exactly when the functional does. -/
 @[simp]
@@ -533,14 +604,17 @@ theorem exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero [ContinuousNeg R]
       (continuous_transvectionUnit i.castSucc_lt_succ.ne)).mem_nhds (by simp)
   refine ⟨_, Filter.eventually_all.2 hU, fun ℓ t ht i x hx ↦ ?_⟩
   by_contra hne
-  have hconj := diagGL_mul_transvectionUnit_mul_inv i.castSucc_lt_succ.ne t x
-  rw [← coe_transvection i.castSucc_lt_succ (t i.castSucc * x * ↑(t i.succ)⁻¹)] at hconj
-  have hψ := adjacentChar_transvection ψ 1 i (t i.castSucc * x * ↑(t i.succ)⁻¹)
-  simp only [adjacentChar_apply, Pi.one_apply, one_mul] at hψ
-  refine ht (whittakerMap_apply_eq_zero ℓ (hx i) ?_ ?_)
-  · rw [hconj]
-    exact Subtype.property _
-  · rwa [hconj, hψ]
+  exact ht (whittakerMap_apply_diagonal_eq_zero ℓ (hx i) hne)
+
+/-- If a smooth representation of `GLₙ₊₁(R)`, `n ≥ 1`, has a nonzero Whittaker functional for `ψ`,
+then `ψ` is trivial on a neighbourhood of `0`. -/
+theorem IsWhittakerGeneric.eventually_apply_eq_one [ContinuousNeg R] [NoZeroDivisors k] [NeZero n]
+    (h : ρ.IsWhittakerGeneric ψ) : ∀ᶠ y in 𝓝 (0 : R), ψ y = 1 := by
+  obtain ⟨ℓ, hℓ, hne⟩ := isWhittakerGeneric_iff_exists.1 h
+  obtain ⟨w, hw⟩ := DFunLike.exists_ne hne
+  obtain ⟨U, hU, hψU⟩ := exists_mem_nhds_zero_of_whittakerMap_diagonal_ne_zero ρ ψ w
+  filter_upwards [hU] with y hy
+  simpa using hψU ⟨ℓ, hℓ⟩ 1 (by simpa using hw) ⟨0, NeZero.pos n⟩ y hy
 
 variable [IsTopologicalRing R]
 

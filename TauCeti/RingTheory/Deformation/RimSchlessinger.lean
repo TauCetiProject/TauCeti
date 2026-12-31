@@ -33,15 +33,23 @@ and a surjection `g : A₂ ⟶ A`, as in the proof of Mazur's representability t
 
 Without the Schur hypothesis `Def_ρbar` need not satisfy (H4): for the trivial rank-two
 representation of `ℤ_p` the gluing of strict classes over `k[t]/(t³) ×_{k[t]/(t²)} k[t]/(t³)` is
-not unique. When `Λ → k` is surjective, Schlessinger's theorem turns these conditions, together
-with finiteness of the tangent space, into a hull of `Def_ρbar` and, for Schur `ρbar`, into its
-prorepresentability; that theorem and the finiteness are not proved here.
+not unique. When `Λ` is Noetherian and `Λ → k` is surjective, Schlessinger's theorem turns these
+conditions, together with finiteness of the tangent space, into a hull of `Def_ρbar` and, for Schur
+`ρbar`, into its prorepresentability; that theorem is not proved here. The finiteness holds when
+`G` is compact and satisfies Mazur's condition `Φ_p`
+(`TauCeti.RingTheory.Deformation.MazurFiniteness`).
+
+The vector space structure on the tangent space `Lift_ρbar(k[ε])` is the pointwise one on the
+`ε`-coefficients of lifts (`TauCeti.Deformation.Lift.epsCoeffMatrix`), so taking coefficients is an
+injective `k`-linear map `TauCeti.Deformation.liftTangentEpsCoeff` to the functions `G → Mₙ(k)`.
 
 ## Main definitions
 
 * `TauCeti.Deformation.liftPredeformationFunctor`,
   `TauCeti.Deformation.strictClassPredeformationFunctor`: `Lift_ρbar` and `Def_ρbar` as
   predeformation functors, for locally constant `ρbar`.
+* `TauCeti.Deformation.liftTangentEpsCoeff`: the `ε`-coefficient, as an injective `k`-linear map
+  from the tangent space of `Lift_ρbar` to the functions `G → Mₙ(k)`.
 
 ## Main results
 
@@ -207,6 +215,46 @@ instance isDeformationFunctor_liftPredeformationFunctor (hρ : IsLocallyConstant
     (liftPredeformationFunctor Λ ρbar hρ).IsDeformationFunctor :=
   isDeformationFunctor_iff_isPullback.mpr fun _ _ _ f g hg ↦
     isPullback_liftFunctor_map Λ ρbar f g hg
+
+/-! ### The tangent space of the framed lifting functor -/
+
+section Tangent
+
+variable (Λ) in
+/-- The `ε`-coefficient on the tangent space `Lift_ρbar(k[ε])` of the framed lifting functor, as a
+`k`-linear map to the functions `G → Mₙ(k)`: the vector space structure on the tangent space is
+the pointwise one on the coefficients. -/
+def liftTangentEpsCoeff (hρ : IsLocallyConstant ρbar) :
+    (liftPredeformationFunctor Λ ρbar hρ).TangentSpace →ₗ[k] G → Matrix n n k where
+  toFun := Lift.epsCoeffMatrix
+  map_add' v w := by
+    obtain ⟨hv, hw⟩ := Prod.ext_iff.mp
+      (((liftPredeformationFunctor Λ ρbar hρ).prodEquiv _).apply_symm_apply (v, w))
+    rw [PredeformationFunctor.prodEquiv_apply] at hv hw
+    -- The values and maps of `liftPredeformationFunctor` are lifts and their pushforwards.
+    exact (Lift.epsCoeffMatrix_map_dualNumbersAdd
+      (((liftPredeformationFunctor Λ ρbar hρ).prodEquiv _).symm (v, w))).trans
+        (congrArg₂ (· + ·) (congrArg Lift.epsCoeffMatrix hv) (congrArg Lift.epsCoeffMatrix hw))
+  map_smul' c v := by
+    rw [smul_def]
+    exact Lift.epsCoeffMatrix_map_dualNumbersSMul c v
+
+variable (Λ) in
+/-- The `ε`-coefficient map on the tangent space of the framed lifting functor takes a lift to
+its coefficient. -/
+@[simp]
+theorem liftTangentEpsCoeff_apply (hρ : IsLocallyConstant ρbar)
+    (v : (liftPredeformationFunctor Λ ρbar hρ).TangentSpace) :
+    liftTangentEpsCoeff Λ hρ v = Lift.epsCoeffMatrix (ρbar := ρbar) v :=
+  (rfl)
+
+variable (Λ) in
+/-- A tangent vector of the framed lifting functor is determined by its `ε`-coefficient. -/
+theorem liftTangentEpsCoeff_injective (hρ : IsLocallyConstant ρbar) :
+    Function.Injective (liftTangentEpsCoeff Λ hρ) :=
+  Lift.epsCoeffMatrix_injective
+
+end Tangent
 
 /-- **The deformation functor satisfies (H1)**, for every residual representation. The
 comparison map is even surjective along every surjection, not only along small extensions. -/

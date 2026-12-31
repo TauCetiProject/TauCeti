@@ -10,8 +10,7 @@ public import Mathlib.Probability.CDF
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 import TauCeti.Probability.Cdf
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
-import TauCeti.Probability.Distributions.Gaussian.Basic
-import Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSummation
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -488,23 +487,10 @@ theorem forall_hasDerivAt_iff_eq_steinSolution_add {h : ℝ → ℝ}
 /-- The Stein solution of the identity test function is the constant `-1`. -/
 @[simp] theorem steinSolution_id : steinSolution id = (-1 : ℝ → ℝ) := by
   ext w
-  have hderiv : ∀ t, HasDerivAt (fun t : ℝ => -exp (-(t ^ 2 / 2))) (t * exp (-(t ^ 2 / 2))) t :=
-    fun t => by
-      convert (hasDerivAt_exp_neg_sq_div_two t).fun_neg using 1; ring
-  have hint : Integrable fun t : ℝ => t * exp (-(t ^ 2 / 2)) := by
-    have hi : Integrable (id : ℝ → ℝ) (gaussianReal 0 1) :=
-      memLp_one_iff_integrable.mp (memLp_id_gaussianReal 1)
-    simpa only [id_eq, integral_id_gaussianReal, sub_zero] using
-      integrable_steinSolution_integrand hi
-  have hlim : Tendsto (fun t : ℝ => -exp (-(t ^ 2 / 2))) atBot (𝓝 (-0)) := by
-    simpa only [Real.rpow_zero, one_mul, neg_mul, ← div_eq_inv_mul] using
-      ((tendsto_rpow_abs_mul_exp_neg_mul_sq_cocompact (inv_pos.mpr two_pos) 0).mono_left
-        atBot_le_cocompact).neg
-  have hI : ∫ t in Iic w, t * exp (-(t ^ 2 / 2)) = -exp (-(w ^ 2 / 2)) - -0 :=
-    integral_Iic_of_hasDerivAt_of_tendsto' (fun t _ => hderiv t) hint.integrableOn hlim
-  rw [steinSolution_def]
-  simp only [id_eq, integral_id_gaussianReal, sub_zero, hI, neg_zero, Pi.neg_apply, Pi.one_apply]
-  rw [mul_neg, exp_neg, mul_inv_cancel₀ (exp_ne_zero _)]
+  rw [steinSolution_eq_integral_gaussianReal]
+  simp only [id_eq, integral_id_gaussianReal, Pi.neg_apply, Pi.one_apply]
+  rw [setIntegral_Iic_sub_gaussianReal]
+  simp [(gaussianPDFReal_pos 0 1 w one_ne_zero).ne']
 
 /-- Subtracting a linear function `x ↦ c x` from the test function adds its slope `c` to the
 Stein solution. -/

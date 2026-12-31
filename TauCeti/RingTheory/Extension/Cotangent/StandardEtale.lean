@@ -78,7 +78,6 @@ its compatibility with the maps of the sequence. Since `B` is formally smooth ov
 conormal module `K/K²` is projective (`Algebra.Extension.projective_cotangent_of_formallySmooth`),
 so the projection `J/J² → K/K²` has a section. -/
 private noncomputable def cotangentCompSplitting :=
-  haveI : Algebra.FormallySmooth A Q.toExtension.Ring := instFormallySmoothMvPolynomial ι'
   haveI := Q.toExtension.projective_cotangent_of_formallySmooth
   (Cotangent.exact Q P).splitSurjectiveEquiv (liftBaseChange_injective_of_isStandardEtale Q P)
     ⟨_, (Module.projective_lifting_property _ LinearMap.id

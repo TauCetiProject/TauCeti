@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.YangMills.Rough.Bundle.Basic
+public import TauCeti.Analysis.PDE.YangMills.Rough.Bundle.Gauge
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Critical
 import TauCeti.MeasureTheory.Function.Gluing
 
@@ -41,7 +41,9 @@ every dimension it is reflexive, symmetric and compatible with restriction.
   `ClosedSubgroup.RoughBundle.isEquivalent_iff_exists_isIntertwiner` and
   `ClosedSubgroup.RoughBundle.equivalence_isEquivalent`.
 * `ClosedSubgroup.RoughBundle.isEquivalent_trivial_iff`: a bundle is equivalent to the trivial one
-  exactly when its cocycle is a coboundary, `O i j = (T i)⁻¹ * T j`.
+  exactly when it has a gauge over `X` (`ClosedSubgroup.RoughBundle.IsGaugeOn`), so that its cocycle
+  is a coboundary, `O i j = (T i)⁻¹ * T j`. For restrictions, see
+  `ClosedSubgroup.RoughBundle.isEquivalent_restrict_trivial_iff`.
 
 ## References
 
@@ -387,29 +389,34 @@ theorem isIntertwiner_trivial {O : E → Matrix n n 𝕜}
   ⟨fun _ _ => hO.mono inf_le_left,
     fun (_ _ _ _ : PUnit) => .of_forall fun _ _ _ _ _ => by simp⟩
 
-/-- Maps `T i` on the members `U i` of the cover of `P` intertwine its cocycle with the trivial one
-exactly when `T i ∈ G^{2,d/2}_loc(U i)` and `T i * O i j = T j` almost everywhere on `U i ∩ U j`. -/
+/-- **Gauges over `X` are the isomorphisms with the trivial bundle.** Maps `T i` on the members
+`U i` of the cover of `P` intertwine its cocycle with the trivial one exactly when they are a gauge
+of `P` over `X`: `T i ∈ G^{2,d/2}_loc(U i)` and `T i * O i j = T j` almost everywhere on
+`U i ∩ U j`. -/
 theorem isIntertwiner_trivial_iff {T : P.ι → E → Matrix n n 𝕜} :
-    P.IsIntertwiner (RoughBundle.trivial.{w₂} G X μ) (fun i _ => T i) ↔
-      (∀ i, G.MemWkpLoc 2 (finrank ℝ E / 2) (P.cover i) (T i) μ) ∧
-      ∀ i j, ∀ᵐ x ∂μ, x ∈ P.cover i → x ∈ P.cover j → T i x * P.transition i j x = T j x := by
-  refine ⟨fun hT => ⟨fun i => ?_, fun i j => ?_⟩, fun ⟨hT, hmul⟩ =>
-    ⟨fun i _ => (hT i).mono inf_le_left, fun i j (_ _ : PUnit) => ?_⟩⟩
-  · simpa [inf_eq_left.2 (P.cover_le i)] using hT.memWkpLoc i PUnit.unit
-  · filter_upwards [hT.ae_mul_transition i j PUnit.unit PUnit.unit] with x hx hi hj
-    simpa using hx hi hj (P.cover_le i hi) (P.cover_le i hi)
-  · filter_upwards [hmul i j] with x hx hi hj _ _
-    simpa using hx hi hj
+    P.IsIntertwiner (RoughBundle.trivial.{w₂} G X μ) (fun i _ => T i) ↔ P.IsGaugeOn X T := by
+  refine ⟨fun hT => ⟨fun i => hT.memWkpLoc i PUnit.unit, fun i j => ?_⟩, fun hT =>
+    ⟨fun i _ => hT.memWkpLoc i, fun i j (_ _ : PUnit) => ?_⟩⟩
+  · filter_upwards [hT.ae_mul_transition i j PUnit.unit PUnit.unit] with x hx hX hi hj
+    simpa using hx hi hj hX hX
+  · filter_upwards [hT.ae_mul_transition i j] with x hx hi hj hX _
+    simpa using hx hX hi hj
 
 /-- **Global gauges.** In dimension `d ≥ 3`, a rough bundle is equivalent to the trivial one
-exactly when its cocycle is a coboundary: there are `T i ∈ G^{2,d/2}_loc(U i)` with
-`T i * O i j = T j` almost everywhere on `U i ∩ U j`. -/
+exactly when it has a gauge over `X`, that is, when its cocycle is a coboundary: there are
+`T i ∈ G^{2,d/2}_loc(U i)` with `T i * O i j = T j` almost everywhere on `U i ∩ U j`. -/
 theorem isEquivalent_trivial_iff (hd : 3 ≤ finrank ℝ E) :
-    P.IsEquivalent (RoughBundle.trivial.{w₂} G X μ) ↔ ∃ T : P.ι → E → Matrix n n 𝕜,
-      (∀ i, G.MemWkpLoc 2 (finrank ℝ E / 2) (P.cover i) (T i) μ) ∧
-      ∀ i j, ∀ᵐ x ∂μ, x ∈ P.cover i → x ∈ P.cover j → T i x * P.transition i j x = T j x := by
+    P.IsEquivalent (RoughBundle.trivial.{w₂} G X μ) ↔ ∃ T, P.IsGaugeOn X T := by
   rw [isEquivalent_iff_exists_isIntertwiner hd]
   exact ⟨fun ⟨T, hT⟩ => ⟨fun i => T i PUnit.unit, isIntertwiner_trivial_iff.1 hT⟩,
     fun ⟨T, hT⟩ => ⟨fun i _ => T i, isIntertwiner_trivial_iff.2 hT⟩⟩
+
+/-- **The restriction of a rough bundle to `Y ⊆ X` is trivial exactly when the bundle has a gauge
+over `Y`**, in dimension `d ≥ 3`. -/
+theorem isEquivalent_restrict_trivial_iff (hd : 3 ≤ finrank ℝ E) (hY : Y ≤ X) :
+    (P.restrict hY).IsEquivalent (RoughBundle.trivial.{w₂} G Y μ) ↔ ∃ T, P.IsGaugeOn Y T := by
+  rw [isEquivalent_trivial_iff hd]
+  exact exists_congr fun (T : P.ι → E → Matrix n n 𝕜) =>
+    (isGaugeOn_restrict_iff (T := T) hY).trans (by rw [inf_idem])
 
 end ClosedSubgroup.RoughBundle

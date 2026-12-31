@@ -40,7 +40,8 @@ presheaves on the category of all schemes.
   respect to a sieve on `T`, from the sheaf conditions for `S` and for `P` over every `h : T ⟶ S`.
 * `CategoryTheory.Over.isSheafFor_of_isSheafFor_sigmaPresheaf`: conversely, the sheaf condition
   for `P` with respect to a sieve on `Y : Over S`, from the sheaf condition for `sigmaPresheaf P`
-  with respect to the corresponding sieve on `Y.left`.
+  with respect to the corresponding sieve on `Y.left`, when the presheaf represented by `S` is
+  separated for the latter sieve.
 * `CategoryTheory.Over.isSheaf_over_iff_isSheaf_sigmaPresheaf`: `P` is a sheaf for `J.over S`
   if and only if `sigmaPresheaf P` is a sheaf for `J`, when `S` is a sheaf for `J`.
 * `CategoryTheory.PreOneHypercover.over` and
@@ -475,8 +476,8 @@ namespace CategoryTheory.Presieve.Arrows
 
 open Limits
 
-/-- Sections over the base changes of a family of maps to `S` are compatible over `U` if
-their restrictions agree on each base change of a pairwise overlap. -/
+/-- In a category with pullbacks, sections over the base changes of a family of maps to `S` are
+compatible over `U` if their restrictions agree on each base change of a pairwise overlap. -/
 lemma compatible_pullback_of_overlap {C : Type u} [Category.{v} C] [HasPullbacks C] {S : C}
     {ι : Type*} {X : ι → C} (r : ∀ a, X a ⟶ S) (P : (Over S)ᵒᵖ ⥤ Type w) (U : Over S)
     (x : ∀ a, P.obj (op ((Over.pullback (r a) ⋙ Over.map (r a)).obj U)))

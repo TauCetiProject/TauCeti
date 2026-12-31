@@ -18,6 +18,12 @@ is invertible exactly when the pullback of the first comparison is invertible.
 A second cartesian square over a flat map gives this invertibility for a
 quasi-compact quasi-separated morphism and quasi-coherent coefficients.
 
+For a commutative cube, the two ways of pasting the base change maps agree after
+identifying the iterated pullbacks. This follows by applying
+`CategoryTheory.CommSq.higherDirectImageBaseChange_horiz_comp` to each pair of faces.
+No face needs to be cartesian. The two pasted squares are compared by
+`CategoryTheory.CommSq.higherDirectImageBaseChange_congr`.
+
 The comparisons for open restriction are invertible for arbitrary coefficients.
 Thus the comparison for a square is invertible exactly when the comparisons
 for the families restricted to an open cover of the new base are invertible.
@@ -150,6 +156,35 @@ lemma _root_.CategoryTheory.CommSq.higherDirectImageBaseChange_horiz_comp
   simp only [Functor.comp_obj, Category.assoc]
   rw [homEquiv_higherDirectImageBaseChange_app w₁.w q M,
     homEquiv_higherDirectImageBaseChange_app w₂.w q ((pullback g').obj M)]
+
+/-- **The base change maps of a commutative cube.** The faces `w` and `w₁` of the cube are squares
+over `f` and `f₁`, and `wX`, `wZ`, `wP`, `wa` connect them. The base change maps along the two ways
+around the cube agree after identifying the iterated pullbacks at the source by `wZ` and at the
+target by `wa`. -/
+@[reassoc]
+lemma _root_.CategoryTheory.CommSq.higherDirectImageBaseChange_cube
+    {Z P X₁ Y₁ Z₁ P₁ : Scheme.{u}} {g : Z ⟶ Y} {f' : P ⟶ Z} {g' : P ⟶ X}
+    {a : X₁ ⟶ X} {h : Y₁ ⟶ Y} {c : Z₁ ⟶ Z} {b : P₁ ⟶ P}
+    {f₁ : X₁ ⟶ Y₁} {g₁ : Z₁ ⟶ Y₁} {f₁' : P₁ ⟶ Z₁} {g₁' : P₁ ⟶ X₁}
+    (w : CommSq g' f' f g) (w₁ : CommSq g₁' f₁' f₁ g₁)
+    (wX : CommSq a f₁ f h) (wZ : CommSq g₁ c h g) (wP : CommSq b f₁' f' c)
+    (wa : CommSq g₁' b a g') (q : ℕ) (M : X.Modules) :
+    (pullbackCompIsoOfCommSq wZ).hom.app _ ≫
+        (pullback c).map ((higherDirectImageBaseChange w.w q).app M) ≫
+          (higherDirectImageBaseChange wP.w q).app ((pullback g').obj M) =
+      (pullback g₁).map ((higherDirectImageBaseChange wX.w q).app M) ≫
+        (higherDirectImageBaseChange w₁.w q).app ((pullback a).obj M) ≫
+          (f₁'.higherDirectImage q).map ((pullbackCompIsoOfCommSq wa).hom.app M) := by
+  have h₁ := w.higherDirectImageBaseChange_horiz_comp wP q M
+  have h₂ := wX.higherDirectImageBaseChange_horiz_comp w₁ q M
+  have h₃ := (w₁.horiz_comp wX).higherDirectImageBaseChange_congr
+    (wP.horiz_comp w) wZ.w wa.w q M
+  rw [h₁, h₂] at h₃
+  rw [← cancel_epi ((pullbackComp g₁ h).inv.app _),
+    ← cancel_mono ((f₁'.higherDirectImage q).map ((pullbackComp b g').hom.app M))]
+  simpa only [pullbackCompIsoOfCommSq_hom_app, Functor.map_comp, Category.assoc,
+    Iso.inv_hom_id_app_assoc, ← Functor.map_comp_assoc, ← Functor.map_comp,
+    Iso.inv_hom_id_app, Category.comp_id] using h₃
 
 /-- For two commutative squares whose second comparison is invertible, the comparison
 for the composite is invertible exactly when the pullback of the first comparison is. -/

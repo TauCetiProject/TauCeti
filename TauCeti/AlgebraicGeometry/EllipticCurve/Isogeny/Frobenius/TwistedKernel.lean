@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Frobenius.TwistedKernel
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Trace
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Trace.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Basic
 import TauCeti.Algebra.CharP.Lemmas
 

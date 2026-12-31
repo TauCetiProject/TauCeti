@@ -22,8 +22,8 @@ lies in `A + A - A - A`. In a finite vector space `V` over `ℤ/p` the character
 kernels of linear functionals, so `A + A - A - A` contains a subspace of codimension `c` with
 `c · |A|² < |V|²`, that is, of codimension less than `α⁻²` for the density `α = |A| / |V|`.
 
-The proof writes the number of representations `x = a₁ + a₂ - a₃ - a₄` with `aᵢ ∈ A` as a sum
-over characters of `‖charSum A ψ‖ ^ 4 ψ(-x)`, and bounds the contribution of the characters
+The proof writes `|G|` times the number of representations `x = a₁ + a₂ - a₃ - a₄` with `aᵢ ∈ A` as
+a sum over characters of `‖charSum A ψ‖ ^ 4 ψ(-x)`, and bounds the contribution of the characters
 outside `R` by Parseval's identity.
 
 ## Main results
@@ -94,7 +94,7 @@ private theorem card_filter_mul_lt (A : Finset G) (hA : A.Nonempty) :
 
 omit [Fintype G] [DecidableEq G] in
 /-- The term of a character `ψ` in `∑ ψ, ‖charSum A ψ‖ ^ 4 * ψ (-x)`, scaled by `N ≥ 0`,
-has real part at least `-a³ ‖charSum A ψ‖²` when either `N ‖charSum A ψ‖² ≤ a³` or
+has real part at least `-a³ ‖charSum A ψ‖²` for `a ≥ 0`, when either `N ‖charSum A ψ‖² ≤ a³` or
 `0 ≤ Re ψ(x)`. -/
 private theorem neg_le_mul_re_norm_charSum_pow_four_mul [Finite G] (A : Finset G)
     (ψ : AddChar G ℂ) (x : G) {N a : ℝ} (hN : 0 ≤ N) (ha : 0 ≤ a)

@@ -33,6 +33,8 @@ Finally, a Sylow `p`-subgroup is normal as soon as every maximal subgroup has in
   it normalizes, for instance every normal subgroup, in a Sylow `p`-subgroup of `N`.
 * `Sylow.card_eq_of_dvd_of_not_sq_dvd`: a Sylow `p`-subgroup has order `p` when `p` divides the
   order of the group but `p ^ 2` does not.
+* `Sylow.card_map_subtype`: a Sylow `p`-subgroup of a finite subgroup `H` of `G`, read in `G`, has
+  order the largest power of `p` dividing `|H|`.
 * `Sylow.mul_card_sylow_dvd_card`: if `p` divides the order of the group, then so does `p` times
   the number of Sylow `p`-subgroups.
 * `Sylow.normal_of_forall_isCoatom_index_le`: if every maximal subgroup has index at most `p`, then
@@ -90,6 +92,12 @@ theorem card_eq_of_dvd_of_not_sq_dvd (P : Sylow p G) (hdvd : p ∣ Nat.card G)
   -- `p` divides `|G|` but `p ^ 2` does not, so `p` occurs exactly once in `|G|`.
   have hfac : (Nat.card G).factorization p = 1 := by omega
   rw [P.card_eq_multiplicity, hfac, pow_one]
+
+/-- A Sylow `p`-subgroup of a finite subgroup `H` of `G`, read in `G`, has order the largest power
+of `p` dividing `|H|`. -/
+theorem card_map_subtype {H : Subgroup G} [Finite H] (S : Sylow p H) :
+    Nat.card ((S : Subgroup H).map H.subtype) = p ^ (Nat.card H).factorization p :=
+  (Subgroup.card_map_of_injective H.subtype_injective).trans S.card_eq_multiplicity
 
 /-- If a prime `p` divides the order of a group, then so does `p` times the number of
 Sylow `p`-subgroups. -/
