@@ -123,11 +123,12 @@ private theorem projectiveDifferential_apply_eq_mfderiv_trivializationAt
     projectiveDifferential d p x u =
       mfderiv 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, κ → 𝕜) (fun y ↦ (trivializationAt (κ → 𝕜)
         (twistSumCore fun l ↦ (d l : ℤ)).Fiber x ⟨y, homogeneousSumSection d p y⟩).2) x u := by
-  rw [projectiveDifferential_def, TauCeti.sectionLinearization_def, ContinuousLinearMap.comp_apply,
-    VectorBundleCore.trivializationAt_symmL _ (mem_baseSet_trivializationAt _ _ _),
-    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
-  -- The coordinate change from the preferred chart at `x` to itself is the identity.
-  exact (twistSumCore _).coordChange_self _ x ((twistSumCore _).mem_baseSet_at x) _
+  rw [projectiveDifferential_def]
+  -- The preferred trivialization at `x` is by definition the core trivialization of the index
+  -- `indexAt x`, and `mvfderiv` is by definition `mfderiv`, up to the identification
+  -- `NormedSpace.fromTangentSpace` of the tangent spaces of `κ → 𝕜` with `κ → 𝕜`.
+  exact DFunLike.congr_fun ((twistSumCore _).sectionLinearization_eq_mvfderiv_localTriv id
+    (homogeneousSumSection d p) x) u
 
 /-- **The projective differential in the preferred chart.** The projective differential at `x` is
 the differential of the chart equations `eval (affineChart a ·) (dehomogenize a (p l))` in the

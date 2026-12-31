@@ -49,6 +49,10 @@ is in general not left adjoint to restriction.
 * `TauCeti.SmoothRep.cIndResAdjunction_homEquiv_symm_apply_hom_hom`: an `H`-map `σ → π|_H`
   corresponds to its extension `Representation.IntertwiningMap.compactInductionLift`.
 * `TauCeti.SmoothRep.cIndResAdjunction_unit_app`: the unit is the identity-coset embedding.
+* `Representation.compactInductionUnit_compactInductionEvalOne`: a vector that vanishes off `H` is
+  the identity-coset vector of its value at `1`.
+* `Representation.compactInductionUnit_bijective_of_eq_top`: for `H = G` the identity-coset
+  embedding is bijective.
 * `Representation.span_range_compactInduction_compactInductionUnit_eq_top`: the `G`-translates of
   the identity-coset vectors of a spanning set of `σ` span `c-Ind_H^G σ`.
 
@@ -136,6 +140,27 @@ theorem compactInductionEvalOne_compactInductionUnit (hH : IsOpen (H : Set G)) (
   classical
   rw [compactInductionEvalOne_apply, compactInductionUnit_apply_val_val, dite_eq_left H.one_mem]
   exact congrArg (fun f ↦ f w) (map_one τ)
+
+/-- A vector of `c-Ind_H^G τ` that vanishes off `H` is the identity-coset vector of its value
+at `1`. -/
+theorem compactInductionUnit_compactInductionEvalOne (hH : IsOpen (H : Set G))
+    {f : τ.compactInduction.toSubmodule} (hf : ∀ g ∉ H, f.val.val g = 0) :
+    compactInductionUnit hH (τ.compactInductionEvalOne f) = f := by
+  classical
+  refine Subtype.ext (Subtype.ext (funext fun g ↦ ?_))
+  rw [compactInductionUnit_apply_val_val, compactInductionEvalOne_apply]
+  split_ifs with hg
+  · simpa using (mem_coindV.1 f.val.property ⟨g, hg⟩ 1).symm
+  · exact (hf g hg).symm
+
+/-- **Compact induction from the whole group.** For `H = G` and `τ` smooth, the identity-coset
+embedding is bijective, so `c-Ind_G^G τ` is `τ`. -/
+theorem compactInductionUnit_bijective_of_eq_top (hH : IsOpen (H : Set G)) (h : H = ⊤) :
+    Function.Bijective (compactInductionUnit (τ := τ) hH) :=
+  Function.bijective_iff_has_inverse.2 ⟨τ.compactInductionEvalOne,
+    compactInductionEvalOne_compactInductionUnit hH, fun _ ↦
+      compactInductionUnit_compactInductionEvalOne hH fun g hg ↦
+        (hg (h ▸ Subgroup.mem_top g)).elim⟩
 
 /-- The extension of an `H`-map `f : τ → ρ|_H` to compact induction restricts to `f` along the
 identity-coset embedding. -/
