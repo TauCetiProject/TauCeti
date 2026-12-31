@@ -58,6 +58,9 @@ a product of schemes is the product of the stacks
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.isPullback_iff_isEquivalence_lift_ofSheafMap_app`:
   a commutative square of fppf sheaves is a pullback exactly when the comparison from the stack
   of its corner to the 2-fibre product of stacks is an equivalence on every fibre.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.exists_isEquivalence_twoFiberProduct_ofSheafMap`:
+  the stack of a fibre product of fppf sheaves presents the 2-fibre product of their stacks,
+  compatibly with both projections.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.isEquivalence_lift_ofSheafMap_yoneda_map_app`:
   for a pullback square of schemes, the stack represented by the corner is the 2-fibre product of
   the represented stacks.
@@ -321,6 +324,25 @@ theorem isPullback_iff_isEquivalence_lift_ofSheafMap_app
       (h.map (sheafToPresheaf _ _)) _
   · exact ((Stack.twoFiberProduct.isPullback_iff_isEquivalence_lift_ofPresheafMap_app e).2
       fun X ↦ h X.as.unop).of_map_of_faithful (sheafToPresheaf _ _)
+
+open scoped Pseudofunctor.StrongTrans in
+/-- For a fibre product `P` of fppf sheaves `F` and `G` over `H`, the 2-fibre product of the stacks
+of `F` and `G` over that of `H` is presented by the stack of `P`, compatibly with both
+projections. -/
+theorem exists_isEquivalence_twoFiberProduct_ofSheafMap
+    {P F G H : Sheaf Scheme.fppfTopology.{u} (Type u)} {p : P ⟶ F} {q : P ⟶ G} {α : F ⟶ H}
+    {β : G ⟶ H} (h : IsPullback p q α β) :
+    ∃ φ : (ofSheaf P).toSchPseudofunctor ⟶
+        Stack.twoFiberProduct.{u + 1, u} (ofSheafMap α) (ofSheafMap β),
+      (∀ S, (φ.app S).toFunctor.IsEquivalence) ∧
+        φ ≫ Stack.twoFiberProduct.fst.{u + 1, u} (ofSheafMap α) (ofSheafMap β) = ofSheafMap p ∧
+        φ ≫ Stack.twoFiberProduct.snd.{u + 1, u} (ofSheafMap α) (ofSheafMap β) = ofSheafMap q :=
+  ⟨Stack.twoFiberProduct.lift.{u + 1, u} _ _ _ _ (ofSheafMapCompIsoOfEq h.w),
+    fun S ↦ (isPullback_iff_isEquivalence_lift_ofSheafMap_app _).1 h S.as.unop,
+    Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
+      (Stack.twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ _),
+    Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete
+      (Stack.twoFiberProduct.liftCompSnd.{u + 1, u} _ _ _ _ _)⟩
 
 open scoped Pseudofunctor.StrongTrans in
 /-- For a pullback square of schemes, the 2-fibre product of the represented stacks is the

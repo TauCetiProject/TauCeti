@@ -49,7 +49,7 @@ namespace RepresentableProperty
 every étale atlas `h_W ⟶ F` of a presheaf `F`. Let `a : U ⟶ X` be a morphism from a scheme with the
 representable property `P`, for instance a smooth atlas. For every morphism `y : T ⟶ X` from a
 scheme there are morphisms of schemes `q : W ⟶ T` with `P` and `r : W ⟶ U` such that
-`q ≫ y ≅ r ≫ a`. -/
+`q ≫ y ≅ r ≫ a`. Moreover, `r` has every property `Q` of the same kind which `y` has. -/
 theorem exists_ofSheafMap_comp_iso {P : MorphismProperty SchemePresheaf.{u}}
     [P.IsStableUnderComposition]
     (hP : ∀ ⦃F : SchemePresheaf.{u}⦄ ⦃W : Scheme.{u}⦄ (w : yoneda.obj W ⟶ F),
@@ -58,6 +58,9 @@ theorem exists_ofSheafMap_comp_iso {P : MorphismProperty SchemePresheaf.{u}}
     {a : (StackInGroupoids.ofScheme U).toSchPseudofunctor ⟶ X} (ha : RepresentableProperty P a)
     (y : (StackInGroupoids.ofScheme T).toSchPseudofunctor ⟶ X) :
     ∃ (W : Scheme.{u}) (q : W ⟶ T) (r : W ⟶ U), P (yoneda.map q) ∧
+      (∀ ⦃Q : MorphismProperty SchemePresheaf.{u}⦄ [Q.IsStableUnderComposition],
+        (∀ ⦃F : SchemePresheaf.{u}⦄ ⦃W : Scheme.{u}⦄ (w : yoneda.obj W ⟶ F),
+          Spaces.EtaleAtlas w → Q w) → RepresentableProperty Q y → Q (yoneda.map r)) ∧
       Nonempty ((StackInGroupoids.ofSheafMap (Scheme.fppfTopology.yoneda.map q) ≫ y :
         (StackInGroupoids.ofScheme W).toSchPseudofunctor ⟶ X) ≅
           StackInGroupoids.ofSheafMap (Scheme.fppfTopology.yoneda.map r) ≫ a) := by
@@ -66,24 +69,28 @@ theorem exists_ofSheafMap_comp_iso {P : MorphismProperty SchemePresheaf.{u}}
     ((isRepresentableBySpaces_iff a).1 ha.isRepresentableBySpaces y)
   obtain ⟨α, hα⟩ := StackInGroupoids.exists_ofSheafMap_eq (G := Scheme.fppfTopology.yoneda.obj T)
     (φ ≫ twoFiberProduct.fst.{u + 1, u} y a)
-  have hPα := ha.prop y φ α hα
+  obtain ⟨β, hβ⟩ := StackInGroupoids.exists_ofSheafMap_eq (G := Scheme.fppfTopology.yoneda.obj U)
+    (φ ≫ twoFiberProduct.snd.{u + 1, u} y a)
   obtain ⟨W, w, hw⟩ := hF.exists_etaleAtlas
   let w' : Scheme.fppfTopology.yoneda.obj W ⟶ F := ⟨w⟩
   obtain ⟨q, hq⟩ := Scheme.fppfTopology.yoneda.map_surjective (w' ≫ α)
-  obtain ⟨r, hr⟩ := StackInGroupoids.exists_ofSheafMap_yoneda_map_eq (T := W) (Y := U)
-    (StackInGroupoids.ofSheafMap w' ≫ φ ≫ twoFiberProduct.snd.{u + 1, u} y a)
-  refine ⟨W, q, r, ?_, ⟨?_⟩⟩
-  · -- `(Scheme.fppfTopology.yoneda.map q).hom` is `yoneda.map q` by definition.
-    have h : yoneda.map q = w ≫ α.hom :=
-      (congrArg (fun m ↦ m.hom) hq).trans (ObjectProperty.FullSubcategory.comp_hom _ w' α)
-    exact h ▸ P.comp_mem _ _ (hP w hw) hPα
-  · -- `vcomp` is the composition `≫` of strong transformations by definition.
-    refine whiskerRightIso (eqToIso (congrArg StackInGroupoids.ofSheafMap hq) ≪≫
-      StackInGroupoids.ofSheafMapComp w' α ≪≫ whiskerLeftIso _ (eqToIso hα.symm)) y ≪≫ ?_ ≪≫
-      whiskerRightIso (eqToIso hr) a
-    exact α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _ ≪≫
-      whiskerLeftIso φ (twoFiberProduct.iso.{u + 1, u} y a) ≪≫ (α_ _ _ _).symm) ≪≫
-        (α_ _ _ _).symm
+  obtain ⟨r, hr⟩ := Scheme.fppfTopology.yoneda.map_surjective (w' ≫ β)
+  -- `(Scheme.fppfTopology.yoneda.map m).hom` is `yoneda.map m` by definition.
+  have h {V : Scheme.{u}} {m : W ⟶ V} {δ : F ⟶ Scheme.fppfTopology.yoneda.obj V}
+      (hm : Scheme.fppfTopology.yoneda.map m = w' ≫ δ) : yoneda.map m = w ≫ δ.hom :=
+    (congrArg (fun m ↦ m.hom) hm).trans (ObjectProperty.FullSubcategory.comp_hom _ w' δ)
+  refine ⟨W, q, r, h hq ▸ P.comp_mem _ _ (hP w hw) (ha.prop y φ α hα), fun Q _ hQ hy ↦
+    h hr ▸ Q.comp_mem _ _ (hQ w hw)
+      (StackInGroupoids.prop_hom_of_representableProperty_ofSheafMap
+        ((representableProperty_iff_of_sourceEquiv φ (eqToIso hβ.symm)).2 (hy.baseChange_snd a))),
+    ⟨?_⟩⟩
+  -- `vcomp` is the composition `≫` of strong transformations by definition.
+  refine whiskerRightIso (eqToIso (congrArg StackInGroupoids.ofSheafMap hq) ≪≫
+    StackInGroupoids.ofSheafMapComp w' α ≪≫ whiskerLeftIso _ (eqToIso hα.symm)) y ≪≫ ?_ ≪≫
+    whiskerRightIso (whiskerLeftIso _ (eqToIso hβ) ≪≫ (StackInGroupoids.ofSheafMapComp w' β).symm ≪≫
+      eqToIso (congrArg StackInGroupoids.ofSheafMap hr.symm)) a
+  exact α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _ ≪≫
+    whiskerLeftIso φ (twoFiberProduct.iso.{u + 1, u} y a) ≪≫ (α_ _ _ _).symm) ≪≫ (α_ _ _ _).symm
 
 section Descent
 
@@ -119,18 +126,14 @@ theorem of_forall_exists_isFpqcCover {f : X ⟶ Y} (hf : IsRepresentableBySpaces
   let α' : (StackInGroupoids.ofSheaf F).toSchPseudofunctor ⟶
       (StackInGroupoids.ofScheme T).toSchPseudofunctor := StackInGroupoids.ofSheafMap α
   let i : α' ≅ φ ≫ twoFiberProduct.fst.{u + 1, u} y f := eqToIso hα.symm
-  let e := StackInGroupoids.ofSheafMapCompIsoOfEq sq.w
-  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :
-      ((twoFiberProduct.lift.{u + 1, u} _ _ _ _ e).app S).toFunctor.IsEquivalence :=
-    (StackInGroupoids.isPullback_iff_isEquivalence_lift_ofSheafMap_app e).1 sq S.as.unop
+  obtain ⟨ψ, _, hψ, -⟩ := StackInGroupoids.exists_isEquivalence_twoFiberProduct_ofSheafMap sq
   have h₁ : RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} q'
       (twoFiberProduct.fst.{u + 1, u} y f)) :=
     (representableProperty_fst_fst_iff q' y f).2 hq
   have h₂ : RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} q' α') :=
     (representableProperty_iff_of_sourceEquiv (twoFiberProduct.mapRight.{u + 1, u} q' φ i)
       (twoFiberProduct.mapRightCompFst.{u + 1, u} q' φ i).symm).2 h₁
-  exact (representableProperty_iff_of_sourceEquiv _
-    (twoFiberProduct.liftCompFst.{u + 1, u} _ _ _ _ e).symm).2 h₂
+  exact (representableProperty_iff_of_sourceEquiv ψ (eqToIso hψ.symm)).2 h₂
 
 /-- **Descent along a morphism with local lifts.** Let `f : X ⟶ Y` be representable by algebraic
 spaces and let `g : Z ⟶ Y` be a morphism such that every `y : T ⟶ Y` from a scheme lifts to `Z`
@@ -156,7 +159,7 @@ theorem of_fst_of_smoothSpace_inf_surjectiveOnPoints {f : X ⟶ Y} (hf : IsRepre
     (h : RepresentableProperty P (twoFiberProduct.fst.{u + 1, u} a f)) :
     RepresentableProperty P f := by
   refine of_fst_of_forall_exists_iso_comp hf (fun T y ↦ ?_) h
-  obtain ⟨W, q, r, ⟨hq, hq'⟩, ⟨e⟩⟩ := ha.exists_ofSheafMap_comp_iso
+  obtain ⟨W, q, r, ⟨hq, hq'⟩, -, ⟨e⟩⟩ := ha.exists_ofSheafMap_comp_iso
     (fun _ _ _ hw ↦ hw.smoothSpace_inf_surjectiveOnPoints) y
   have : Smooth q := Spaces.SmoothSpace.yoneda_map_iff.1 hq
   have : Surjective q := Spaces.SurjectiveOnPoints.yoneda_map_iff.1 hq'
