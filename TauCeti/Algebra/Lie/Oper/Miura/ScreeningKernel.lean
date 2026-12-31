@@ -14,7 +14,7 @@ import TauCeti.Algebra.Lie.Oper.Miura.Regular
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 import TauCeti.RingTheory.PowerSeries.DifferentialEquation
-import TauCeti.RingTheory.PowerSeries.Map.AlgHom
+import TauCeti.RingTheory.PowerSeries.Map
 
 /-!
 # The image of the Miura pullback is the intersection of the screening kernels

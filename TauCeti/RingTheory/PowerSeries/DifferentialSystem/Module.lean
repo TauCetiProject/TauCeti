@@ -37,16 +37,6 @@ open PowerSeries TensorProduct
 
 variable {K R : Type*} [CommRing K] [CommRing R] [Algebra K R]
 
-/-- The coefficients of the derivative of an element of `R⟦X⟧ ⊗ V`. -/
-private theorem rTensor_coeff_derivative {V : Type*} [AddCommGroup V] [Module K V] (n : ℕ)
-    (v : R⟦X⟧ ⊗[K] V) :
-    ((coeff n).restrictScalars K).rTensor V
-      ((derivative.restrictScalars K).toLinearMap.rTensor V v) =
-        ((n + 1 : ℕ) : R) • ((coeff (n + 1)).restrictScalars K).rTensor V v := by
-  induction v using TensorProduct.inductionOn with
-  | tmul f v => simp [smul_tmul', coeff_derivative, mul_comm]
-  | add v w hv hw => simp only [map_add, hv, hw, smul_add]
-
 /-- **Differential equations with values in a module.** Let `V` be a finitely presented `K`-module
 and let `v₀ ∈ R ⊗ V`. Let `Φ` be a map from `R⟦X⟧ ⊗ V` to itself, not necessarily linear, that
 respects congruences modulo the powers of `X` between elements with value `v₀` at `X = 0`. Then

@@ -18,7 +18,7 @@ Let `k` be a commutative `ℚ`-algebra. A family `y : ι → R⟦X⟧` of power 
 point sends `P` to the constant coefficient of the value `P(y)`. The generic family is the family of
 the Taylor expansions `∑ₙ yⱼ⁽ⁿ⁾ Xⁿ / n!` of the indeterminates. Its point is the identity
 (`TauCeti.DifferentialPolynomial.lift_formalTaylor`), and every family `y` is the image of the
-generic one under its point (`TauCeti.DifferentialPolynomial.map_formalTaylor_X`).
+generic one under its point (`TauCeti.DifferentialPolynomial.mapAlgHom_formalTaylor_X`).
 
 This file describes vector fields in the same way. A derivation `D` of the differential polynomials
 is determined by its coefficientwise action on the generic family, and all families of power series
@@ -31,7 +31,7 @@ way on the values of all differential polynomials
 
 * `TauCeti.DifferentialPolynomial.lift_formalTaylor`: substitution of the generic family is the
   Taylor expansion.
-* `TauCeti.DifferentialPolynomial.map_formalTaylor`: the Taylor expansion at a point.
+* `TauCeti.DifferentialPolynomial.mapAlgHom_formalTaylor_eq_lift`: the Taylor expansion at a point.
 * `TauCeti.DifferentialPolynomial.existsUnique_mapCoeffsPowerSeries_formalTaylor_eq`: derivations as
   families of power series.
 * `Derivation.apply_constantCoeff_lift_eq_sum`: the chain rule.
@@ -62,7 +62,7 @@ variable {R : Type*} [CommRing R] [Algebra k R]
 `P ↦ P(y)(0)` of the algebra of differential polynomials carries the Taylor expansion of `P` to
 `P(y)`. -/
 @[simp]
-theorem map_formalTaylor (y : ι → R⟦X⟧) (P : DifferentialPolynomial k ι) :
+theorem mapAlgHom_formalTaylor_eq_lift (y : ι → R⟦X⟧) (P : DifferentialPolynomial k ι) :
     PowerSeries.mapAlgHom ((PowerSeries.constantCoeffAlgHom k).comp
       (lift (PowerSeries.derivative.restrictScalars k) y)) ((deriv k ι).formalTaylor P) =
         lift (PowerSeries.derivative.restrictScalars k) y P := by
@@ -76,7 +76,7 @@ theorem map_formalTaylor (y : ι → R⟦X⟧) (P : DifferentialPolynomial k ι)
 
 /-- A family of power series is the image of the family of the Taylor expansions of the
 indeterminates under its point. -/
-theorem map_formalTaylor_X (y : ι → R⟦X⟧) (j : ι) :
+theorem mapAlgHom_formalTaylor_X (y : ι → R⟦X⟧) (j : ι) :
     PowerSeries.mapAlgHom ((PowerSeries.constantCoeffAlgHom k).comp
       (lift (PowerSeries.derivative.restrictScalars k) y)) ((deriv k ι).formalTaylor (X (j, 0))) =
         y j := by
@@ -129,7 +129,7 @@ theorem _root_.Derivation.apply_constantCoeff_lift_eq_sum {R : Type*} [CommRing 
       obtain ⟨j, n⟩ := p
       have hn : (n.factorial : ℚ)⁻¹ ≠ 0 := inv_ne_zero (mod_cast n.factorial_ne_zero)
       have hy := congrArg (PowerSeries.coeff n) (h j)
-      nth_rw 1 [← map_formalTaylor_X (k := k) y j] at hy
+      nth_rw 1 [← mapAlgHom_formalTaylor_X (k := k) y j] at hy
       simp only [Derivation.coeff_mapCoeffsPowerSeries, PowerSeries.mapAlgHom_apply,
         PowerSeries.coeff_map, RingHom.coe_coe, map_sum, PowerSeries.coeff_C_mul,
         Derivation.coeff_formalTaylor, map_rat_smul, iterate_deriv_X, zero_add, mul_smul_comm,

@@ -12,7 +12,7 @@ import TauCeti.Algebra.Lie.Derivation.Gauge.Curvature
 import TauCeti.Algebra.Lie.Oper.Miura.Regular
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Basis
 import TauCeti.RingTheory.PowerSeries.DifferentialSystem.Module
-import TauCeti.RingTheory.PowerSeries.Map.AlgHom
+import TauCeti.RingTheory.PowerSeries.Map
 
 /-!
 # The infinitesimal gauge action on differential polynomials
@@ -98,7 +98,7 @@ theorem map_genericMiuraConnection {R : Type*} [CommRing R] [Algebra K R] (f : �
       (lift (PowerSeries.derivative.restrictScalars K) y))) LieHom.id
         (genericMiuraConnection f a) = (sliceConnection f a y : R⟦X⟧ ⊗[K] 𝔤) := by
   rw [genericMiuraConnection_def, map_sliceConnection]
-  simp only [map_formalTaylor_X]
+  simp only [mapAlgHom_formalTaylor_X]
 
 end TauCeti
 

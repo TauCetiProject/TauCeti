@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.RingTheory.MvPowerSeries.Basic
-public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
@@ -72,6 +72,8 @@ ring of integers of a finite extension of `ℚ_p`, which is finite and free over
 * `MvPowerSeries.rTensor_coeff_bijective` and `PowerSeries.rTensor_coeff_bijective`: for a finitely
   presented `R`-module `V`, the elements of `S⟦σ⟧ ⊗[R] V` and `S⟦X⟧ ⊗[R] V` are the families of
   coefficients in `S ⊗[R] V`.
+* `PowerSeries.rTensor_coeff_X_pow_smul` and `PowerSeries.rTensor_coeff_derivative`: the
+  coefficients of `X ^ k • v` and of the derivative of `v`, for `v` in `S⟦X⟧ ⊗[R] V`.
 * `PowerSeries.exists_X_pow_smul_eq_iff`: divisibility by `X ^ n` in `S⟦X⟧ ⊗[R] V`, in terms of the
   coefficients.
 -/
@@ -428,6 +430,16 @@ theorem rTensor_coeff_X_pow_smul (n k : ℕ) (v : S⟦X⟧ ⊗[R] V) :
       smul_eq_mul, coeff_X_pow_mul', TensorProduct.ite_tmul, LinearMap.rTensor_tmul,
       LinearMap.restrictScalars_apply]
   | add v w hv hw => simp only [smul_add, map_add, hv, hw, ite_add_ite, add_zero]
+
+/-- The coefficients of the derivative of an element of `S⟦X⟧ ⊗[R] V`. This is
+`PowerSeries.coeff_derivative` with values in a module. -/
+theorem rTensor_coeff_derivative (n : ℕ) (v : S⟦X⟧ ⊗[R] V) :
+    ((coeff n).restrictScalars R).rTensor V
+      ((derivative.restrictScalars R).toLinearMap.rTensor V v) =
+        ((n + 1 : ℕ) : S) • ((coeff (n + 1)).restrictScalars R).rTensor V v := by
+  induction v using TensorProduct.inductionOn with
+  | tmul f v => simp [TensorProduct.smul_tmul', coeff_derivative, mul_comm]
+  | add v w hv hw => simp only [map_add, hv, hw, smul_add]
 
 /-- An element of `S⟦X⟧ ⊗[R] V` is a multiple of `X ^ n` if and only if its coefficients below `n`
 vanish. This is `PowerSeries.X_pow_dvd_iff` with values in a module, and it holds for every `V`. -/

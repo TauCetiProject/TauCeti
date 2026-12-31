@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Oper.Miura.Basic
 import TauCeti.Algebra.Lie.Derivation.Gauge.Horizontal
-import TauCeti.RingTheory.PowerSeries.Map.AlgHom
+import TauCeti.RingTheory.PowerSeries.Map
 
 /-!
 # The regular Miura transformation

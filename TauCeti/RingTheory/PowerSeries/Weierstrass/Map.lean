@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
-public import TauCeti.RingTheory.PowerSeries.Map.Basic
+public import TauCeti.RingTheory.PowerSeries.Restricted.Map
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.DivMod
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Preparation
 
