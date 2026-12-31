@@ -31,7 +31,8 @@ homeomorphism from `N` to `𝔫`. It turns conjugation by `p ∈ P` into the lin
   module topology.
 * `TauCeti.unitriangularHomeomorph_normalizerConj`, `TauCeti.unitriangularHomeomorph_mul`:
   conjugation and translation in the coordinate `u - 1`.
-* `TauCeti.isClosed_unitriangularSubgroup`: `N` is closed in `GL m R`.
+* `TauCeti.isClosed_unitriangularSubgroup`: `N` is closed in `GL m R` if the points of `R` are
+  closed.
 * `TauCeti.locallyCompactSpace_strictBlockTriangularSubmodule`,
   `TauCeti.locallyCompactSpace_unitriangularSubgroup`: `𝔫` and `N` are locally compact if `R` is.
 -/
@@ -113,7 +114,8 @@ theorem unitriangularHomeomorph_mul (u v : unitriangularSubgroup b R) :
   Subtype.ext <| by simp [Matrix.mul_sub]
 
 omit [IsTopologicalRing R] in
-/-- The block upper unitriangular matrices are closed in the general linear group. -/
+/-- The block upper unitriangular matrices are closed in the general linear group over a commutative
+ring with a topology in which points are closed. -/
 theorem isClosed_unitriangularSubgroup [T1Space R] :
     IsClosed (unitriangularSubgroup b R : Set (GL m R)) := by
   have h : (unitriangularSubgroup b R : Set (GL m R)) =

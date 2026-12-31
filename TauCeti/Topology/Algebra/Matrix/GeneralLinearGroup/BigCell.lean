@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Topology.Algebra.Group.BigCell
 public import TauCeti.Topology.Algebra.Group.Conjugacy
-public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Bruhat
 import Mathlib.Topology.Algebra.Group.Matrix
-import Mathlib.Topology.Algebra.Field
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Bruhat
 
 /-!

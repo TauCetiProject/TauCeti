@@ -7,7 +7,6 @@ module
 
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Topology.Baire.LocallyCompactRegular

@@ -297,12 +297,15 @@ private theorem mul_weyl_mul_apply_one_one (p : blockTriangularGroup R (id : Fin
     blockTriangular_id_iff.1 (mem_blockTriangularGroup_iff.1 p.property),
     mem_unitriangularSubgroup_fin_two_iff.1 n.property]
 
-private theorem isUnit_apply_one_one (p : blockTriangularGroup R (id : Fin 2 → Fin 2)) :
-    IsUnit ((p : GL (Fin 2) R) 1 1) := by
-  have h := (Matrix.isUnit_iff_isUnit_det _).1 (p : GL (Fin 2) R).isUnit
-  rw [Matrix.det_fin_two, blockTriangular_id_iff.1 (mem_blockTriangularGroup_iff.1 p.property),
-    mul_zero, sub_zero] at h
-  exact isUnit_of_mul_isUnit_right h
+/-- The lower left entry of `p * w * n` is a unit, since the diagonal entries of `p` are. -/
+private theorem isUnit_mul_weyl_mul_apply_one_zero
+    (p : blockTriangularGroup R (id : Fin 2 → Fin 2))
+    (n : unitriangularSubgroup (id : Fin 2 → Fin 2) R) :
+    IsUnit ((p * GL2WeylElement R * n : GL (Fin 2) R) 1 0) := by
+  have hp : (p : GL (Fin 2) R) ∈ GL2Borel R :=
+    GL2Borel.mem_iff.2 (blockTriangular_id_iff.1 (mem_blockTriangularGroup_iff.1 p.property))
+  rw [mul_weyl_mul_apply_one_zero]
+  exact (GL2Borel.diag_snd_val ⟨_, hp⟩).symm ▸ (GL2Borel.diag ⟨_, hp⟩).2.isUnit
 
 private theorem upperRightHom_eq (p : blockTriangularGroup R (id : Fin 2 → Fin 2))
     (n : unitriangularSubgroup (id : Fin 2 → Fin 2) R) :
@@ -310,8 +313,10 @@ private theorem upperRightHom_eq (p : blockTriangularGroup R (id : Fin 2 → Fin
       (Ring.inverse ((p * GL2WeylElement R * n : GL (Fin 2) R) 1 0) *
         (p * GL2WeylElement R * n : GL (Fin 2) R) 1 1) = (n : GL (Fin 2) R) := by
   have hn := mem_unitriangularSubgroup_fin_two_iff.1 n.property
+  have hu := isUnit_mul_weyl_mul_apply_one_zero p n
+  rw [mul_weyl_mul_apply_one_zero] at hu
   rw [mul_weyl_mul_apply_one_zero, mul_weyl_mul_apply_one_one,
-    Ring.inverse_mul_cancel_left _ _ (isUnit_apply_one_one p)]
+    Ring.inverse_mul_cancel_left _ _ hu]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [hn]
 
@@ -331,8 +336,7 @@ lower left entry is a unit. The factor `n` of a matrix with second row `(c, d)` 
 noncomputable def gl2BigCellEquiv :
     blockTriangularGroup R (id : Fin 2 → Fin 2) × unitriangularSubgroup (id : Fin 2 → Fin 2) R ≃
       {g : GL (Fin 2) R // IsUnit (g 1 0)} where
-  toFun x := ⟨x.1 * GL2WeylElement R * x.2,
-    mul_weyl_mul_apply_one_zero x.1 x.2 ▸ isUnit_apply_one_one x.1⟩
+  toFun x := ⟨x.1 * GL2WeylElement R * x.2, isUnit_mul_weyl_mul_apply_one_zero x.1 x.2⟩
   invFun g := (⟨_, mul_inv_weyl_mul_upperRightHom_mem g.property⟩,
     ⟨GeneralLinearGroup.upperRightHom (Ring.inverse (g.val 1 0) * g.val 1 1),
       mem_unitriangularSubgroup_fin_two_iff.2 (by simp)⟩)

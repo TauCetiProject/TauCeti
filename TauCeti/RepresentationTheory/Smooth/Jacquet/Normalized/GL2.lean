@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.Jacquet.Normalized.GeneralLinear
-public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.BigCell
 import TauCeti.Algebra.Homology.Ext.Realization
 import TauCeti.FieldTheory.Finite.Card
-import TauCeti.LinearAlgebra.Exact
 import TauCeti.NumberTheory.LocalField.ParabolicQuotient
 import TauCeti.NumberTheory.LocalField.UpperUnitriangular
 import TauCeti.RepresentationTheory.Smooth.Center.Ext

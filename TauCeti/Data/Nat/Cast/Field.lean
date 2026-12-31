@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.Nat.Cast.Field
 public import Mathlib.Algebra.Group.Units.Defs
-public import Mathlib.Algebra.GroupWithZero.Basic
 import Mathlib.Data.Int.Cast.Basic
 import Mathlib.Tactic.LinearCombination
 
