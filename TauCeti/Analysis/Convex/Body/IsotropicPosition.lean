@@ -11,7 +11,9 @@ public import TauCeti.Probability.Moments.SecondOrder
 import Mathlib.Analysis.InnerProductSpace.NormDet
 import TauCeti.Analysis.InnerProductSpace.Positive.Determinant
 import TauCeti.MeasureTheory.Measure.Haar.AffineEquiv
+import TauCeti.MeasureTheory.Function.LpSeminorm.ChebyshevMarkov
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Probability.Moments.IsotropicPosition
 
@@ -152,28 +154,6 @@ theorem isInIsotropicPosition_iff :
   rw [integral_inner (h2.integrable one_le_two)]
   simp [hbar]
 
-/-- A set on which the identity has a finite `p`-th moment, `0 < p < ∞`, has finite measure, for a
-measure that is finite on balls: `s` lies in `ball 0 1 ∪ {1 ≤ ‖x‖}`, and Chebyshev's inequality
-bounds the measure of the second part. -/
-private theorem measure_ne_top_of_memLp_id {F : Type*} [NormedAddCommGroup F] [ProperSpace F]
-    [MeasurableSpace F] {μ : Measure F} [IsFiniteMeasureOnCompacts μ] {s : Set F} {p : ℝ≥0∞}
-    (hp : p ≠ 0) (hp' : p ≠ ∞) (h : MemLp id p (μ.restrict s)) : μ s ≠ ∞ := by
-  have h1 := h.meas_ge_lt_top hp hp' (ε := 1) one_ne_zero
-  have h3 : μ.restrict s (Metric.ball (0 : F) 1) < ∞ :=
-    (Measure.restrict_apply_le _ _).trans_lt measure_ball_lt_top
-  rw [← Measure.restrict_apply_univ]
-  refine ne_top_of_le_ne_top (measure_union_lt_top h1 h3).ne (measure_mono fun x _ ↦ ?_)
-  by_cases hx : (1 : NNReal) ≤ ‖x‖₊
-  · exact Or.inl hx
-  · exact Or.inr (mem_ball_zero_iff.2 (by exact_mod_cast not_le.1 hx))
-
-/-- Rescaling by `c⁻¹` turns covariance `c² • S` into `S`. -/
-private theorem IsCenteredWithCovariance.inv_smul_of_sq_smul {Ω F : Type*} [MeasurableSpace Ω]
-    [NormedAddCommGroup F] [InnerProductSpace ℝ F] {P : Measure Ω} {X : Ω → F} {S : F →ₗ[ℝ] F}
-    {c : ℝ} (h : IsCenteredWithCovariance X (c ^ 2 • S) P) (hc : c ≠ 0) :
-    IsCenteredWithCovariance (c⁻¹ • X) S P := by
-  simpa [smul_smul, inv_pow, inv_mul_cancel₀ (pow_ne_zero 2 hc)] using h.const_smul c⁻¹
-
 /-- **Existence of isotropic position.** A set `K` of positive volume with a finite second moment
 has an affine image in isotropic position. -/
 theorem exists_affineEquiv_isInIsotropicPosition (h0 : volume K ≠ 0)
@@ -187,18 +167,17 @@ theorem exists_affineEquiv_isInIsotropicPosition (h0 : volume K ≠ 0)
   obtain ⟨T₀, hT₀⟩ := (exists_affineEquiv_isCenteredWithCovariance_id_iff hP2).2 fun u hu ↦
     variance_inner_pos_of_absolutelyContinuous (IsProbabilityMeasure.ne_zero P) aemeasurable_id
       (ρ := volume) (by rw [Measure.map_id]; exact cond_absolutelyContinuous) hu (hP2.const_inner u)
-  -- Dilate it by `s = (V⁻¹) ^ (1 / n)`, `V` the volume of `T₀ '' K`, to get volume one.
-  set V := volume (T₀ '' K)
-  have hV : V = _ := Measure.addHaar_image_affineEquiv volume T₀ K
-  have hV0 : V ≠ 0 := by
+  -- Dilate it by `s = V ^ (-1 / n)`, `V` the volume of `T₀ '' K`, to get volume one.
+  have hV : volume (T₀ '' K) = _ := Measure.addHaar_image_affineEquiv volume T₀ K
+  have hV0 : volume (T₀ '' K) ≠ 0 := by
     rw [hV]
     exact mul_ne_zero (by simpa using T₀.linear.isUnit_det'.ne_zero) h0
-  have hVtop : V ≠ ∞ := by
+  have hVtop : volume (T₀ '' K) ≠ ∞ := by
     rw [hV]
     exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top htop
-  set s : ℝ := V⁻¹.toReal ^ (finrank ℝ E : ℝ)⁻¹
-  have hs : 0 < s := Real.rpow_pos_of_pos
-    (ENNReal.toReal_pos (ENNReal.inv_ne_zero.2 hVtop) (ENNReal.inv_ne_top.2 hV0)) _
+  have hVpos : 0 < volume.real (T₀ '' K) := ENNReal.toReal_pos hV0 hVtop
+  set s : ℝ := (volume.real (T₀ '' K) ^ (finrank ℝ E : ℝ)⁻¹)⁻¹
+  have hs : 0 < s := inv_pos.2 (Real.rpow_pos_of_pos hVpos _)
   set T : E ≃ᵃ[ℝ] E := T₀.trans (LinearEquiv.smulOfNeZero ℝ E s hs.ne').toAffineEquiv
   have hTK : T '' K = s • (T₀ '' K) := by
     rw [← Set.image_smul, Set.image_image]
@@ -207,11 +186,8 @@ theorem exists_affineEquiv_isInIsotropicPosition (h0 : volume K ≠ 0)
     rcases (finrank ℝ E).eq_zero_or_pos with hn | hn
     · have := finrank_zero_iff.1 hn
       exact volume_eq_one_of_subsingleton ((nonempty_of_measure_ne_zero h0).image T)
-    have hsn : s ^ finrank ℝ E = V⁻¹.toReal :=
-      Real.rpow_inv_natCast_pow ENNReal.toReal_nonneg hn.ne'
-    rw [hTK, Measure.addHaar_smul, abs_of_pos (pow_pos hs _), hsn,
-      ENNReal.ofReal_toReal (ENNReal.inv_ne_top.2 hV0)]
-    exact ENNReal.inv_mul_cancel hV0 hVtop
+    rw [hTK]
+    exact addHaar_inv_measureReal_rpow_smul_eq_one hn.ne' hVpos
   -- The dilated image has covariance `s² • id` under the uniform measure of `T '' K`.
   have hcov : IsCenteredWithCovariance (fun x ↦ T x) (s ^ 2 • LinearMap.id) P := by
     convert hT₀.const_smul s using 1
@@ -242,19 +218,10 @@ namespace IsInIsotropicPosition
 theorem image_linearIsometryEquiv (h : IsInIsotropicPosition K L) (U : E ≃ₗᵢ[ℝ] E) :
     IsInIsotropicPosition (U '' K) L := by
   have hU := U.measurePreserving.restrict_image_emb U.toHomeomorph.measurableEmbedding K
-  have hvol : volume (U '' K) = 1 := by
-    rw [← Measure.restrict_apply_univ, ← hU.map_eq, Measure.map_apply hU.measurable .univ,
-      Set.preimage_univ, Measure.restrict_apply_univ, h.volume_eq_one]
-  refine ⟨hvol, h.pos, ?_⟩
+  refine ⟨by simpa [h.volume_eq_one] using U.toAffineIsometryEquiv.addHaar_image volume K, h.pos,
+    ?_⟩
   rw [← hU.map_eq, isCenteredWithCovariance_id_map_iff U.continuous.aemeasurable]
-  have hUU : (U.toLinearEquiv : E →ₗ[ℝ] E) ∘ₗ (L ^ 2 • LinearMap.id) ∘ₗ
-      (U.toLinearEquiv : E →ₗ[ℝ] E).adjoint = L ^ 2 • LinearMap.id := by
-    rw [U.adjoint_toLinearMap_eq_symm]
-    ext x
-    simp
-  have hc := h.isCenteredWithCovariance.comp (U.toLinearEquiv : E →ₗ[ℝ] E)
-  rw [hUU] at hc
-  exact hc
+  exact h.isCenteredWithCovariance.comp_linearIsometryEquiv_smul_id U
 
 /-- **Uniqueness of isotropic position.** An affine bijection `T` that keeps a set in isotropic
 position, with any constant, is a linear isometry. -/
@@ -301,8 +268,10 @@ theorem exists_linearIsometryEquiv_eq (h : IsInIsotropicPosition K L) {T : E ≃
   have hc : L' / L = 1 := by
     have hq : 0 < L' / L := div_pos hT.pos h.pos
     have hU1 : |LinearMap.det (U.toLinearEquiv : E →ₗ[ℝ] E)| = 1 := by
-      rw [← LinearMap.normDet_eq_abs_det]
-      exact U.toLinearIsometry.normDet_eq_one
+      have hUL : (U.toLinearEquiv : E →ₗ[ℝ] E) = U.toLinearIsometry.toLinearMap := by
+        ext x
+        simp
+      rw [← LinearMap.normDet_eq_abs_det, hUL, U.toLinearIsometry.normDet_eq_one]
     have hpow : (L' / L) ^ finrank ℝ E = 1 := by
       simpa [hlin, LinearMap.det_smul, abs_mul, hU1, abs_pow, abs_of_pos hq] using hdet
     exact (pow_eq_one_iff_of_nonneg hq.le hn.ne').1 hpow
