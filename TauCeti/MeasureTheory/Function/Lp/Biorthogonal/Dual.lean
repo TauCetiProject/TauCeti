@@ -49,9 +49,11 @@ Hölder's inequality bounds the dual norm by the norm of any representative
 (`TauCeti.jointDualNorm_le_eLpNorm`). If the coordinates admit biorthogonal tests
 `b j ∈ L^{p'}(μ)` (`TauCeti.BiorthogonalAt`), then `∑ j, conj (b j) • f j` represents `f`
 (`TauCeti.BiorthogonalAt.integral_smul_sum_conj_smul`), and the dual norm is the infimum of the
-norms of all representatives (`TauCeti.BiorthogonalAt.jointDualNorm_eq_iInf`). No completeness of
-`X` and no Radon–Nikodým property of `X⋆` is needed, and the endpoints `p = 1` and `p = ∞` are
-included.
+norms of all representatives (`TauCeti.BiorthogonalAt.jointDualNorm_eq_iInf`). In the same way
+`∑ j, a j • f j` represents `f` for the coordinates `conj (b i)`, so the dual norm of `f` for these
+coordinates at the exponent `p'` is at most `‖∑ j, a j • f j‖_p`
+(`TauCeti.BiorthogonalAt.jointDualNorm_conj_le_jointSumNorm`). No completeness of `X` and no
+Radon–Nikodým property of `X⋆` is needed, and the endpoints `p = 1` and `p = ∞` are included.
 
 ## Implementation notes
 
@@ -271,6 +273,35 @@ theorem BiorthogonalAt.memLp_sum_conj_smul {b : ι → Ω → 𝕜} (hab : Biort
     (g : ι → StrongDual 𝕜 X) : MemLp (fun ω ↦ ∑ j, conj (b j ω) • g j) p.conjExponent μ :=
   memLp_finsetSum (ε' := StrongDual 𝕜 X) Finset.univ fun j _ ↦
     (hab.memLp_right j).star.smul (memLp_top_const (g j))
+
+/-- **Hölder's inequality for the tests of a biorthogonal system.** The joint dual norm of a tuple
+`f` of functionals for the conjugated tests `conj (b i)`, that is, the supremum of
+`|∑ i, f i (x i)|` over the vectors with `‖∑ i, conj (b i) • x i‖_{p'} ≤ 1`, is at most the
+coefficient norm `‖∑ i, a i • f i‖_p` of `f`. The space `X` need not be complete. -/
+theorem BiorthogonalAt.jointDualNorm_conj_le_jointSumNorm {b : ι → Ω → 𝕜}
+    (hab : BiorthogonalAt a b p μ) (f : ι → StrongDual 𝕜 X) :
+    jointDualNorm (fun i ω ↦ conj (b i ω)) p.conjExponent μ f ≤ jointSumNorm a p μ f := by
+  classical
+  have hF := memLp_sum_smul_const hab.memLp_left f
+  have hp : p.conjExponent.conjExponent = p := ENNReal.HolderConjugate.conjExponent_eq
+  -- For the coordinates `conj (b i)`, the function `∑ j, a j • f j` has moments `f`.
+  have hf (i : ι) : ∫ ω, conj (b i ω) • ∑ j, a j ω • f j ∂μ = f i := by
+    ext x
+    rw [ContinuousLinearMap.integral_apply (hab.integrable_conj_smul i hF)]
+    simpa [mul_comm] using integral_mul_sum_mul_of_biorthogonal (fun j ↦ f j x)
+      (fun j ↦ hab.integrable_conj_smul i (hab.memLp_left j))
+      fun j ↦ by simpa only [mul_comm] using hab.integral_mul_conj j i
+  simpa only [hp, jointSumNorm_def] using
+    jointDualNorm_le_eLpNorm (a := fun i ω ↦ conj (b i ω)) (p := p.conjExponent)
+      (fun i ↦ (hab.memLp_right i).star) (hp.symm ▸ hF) hf
+
+/-- For the conjugated tests of a biorthogonal system, the joint dual norm of every tuple of
+functionals is finite. -/
+theorem BiorthogonalAt.jointDualNorm_conj_ne_top {b : ι → Ω → 𝕜} (hab : BiorthogonalAt a b p μ)
+    (f : ι → StrongDual 𝕜 X) :
+    jointDualNorm (fun i ω ↦ conj (b i ω)) p.conjExponent μ f ≠ ∞ :=
+  ne_top_of_le_ne_top (jointSumNorm_ne_top hab.memLp_left f)
+    (hab.jointDualNorm_conj_le_jointSumNorm f)
 
 end Representatives
 
