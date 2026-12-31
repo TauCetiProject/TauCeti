@@ -44,8 +44,9 @@ for instance `ℤ[1/p]` for a `p`-adic group.
 * `TauCeti.HaarMeasureWithValues.convolution_compactlySupportedRep_left`,
   `TauCeti.HaarMeasureWithValues.convolution_compactlySupportedRep_right`: convolution commutes
   with left translation of the first factor and with right translation of the second. In
-  particular, if `f₁` is invariant under left translation by a subgroup then so is `f₁ ⋆ f₂`, and
-  if `f₂` is invariant under right translation then so is `f₁ ⋆ f₂`.
+  particular, if `f₁` is invariant under left translation by a subgroup then so is `f₁ ⋆ f₂`
+  (`TauCeti.HaarMeasureWithValues.le_stabilizer_convolution`), and if `f₂` is invariant under
+  right translation then so is `f₁ ⋆ f₂`.
 * `TauCeti.HaarMeasureWithValues.convolution_compactOpenIndicator_self`: `1_U ⋆ 1_U = μ(U) • 1_U`
   for a compact open subgroup `U`.
 * `TauCeti.HaarMeasureWithValues.convolution_apply_of_discrete`: on a finite discrete group,
@@ -229,6 +230,13 @@ theorem convolution_compactlySupportedRep_left (g : G) (f₁ f₂ : compactlySup
   congr 1
   ext y
   simp [mul_assoc]
+
+/-- If a subgroup fixes `f₁` under left translation, it fixes `f₁ ⋆ f₂`. -/
+theorem le_stabilizer_convolution {U : Subgroup G} {f₁ : compactlySupported A G A}
+    (hf₁ : U ≤ (compactlySupportedRep A G G A).stabilizer f₁) (f₂ : compactlySupported A G A) :
+    U ≤ (compactlySupportedRep A G G A).stabilizer (μ.convolution f₁ f₂) := fun u hu ↦ by
+  rw [Representation.mem_stabilizer, ← convolution_compactlySupportedRep_left,
+    Representation.mem_stabilizer.1 (hf₁ hu)]
 
 /-- **Convolution commutes with right translation of the second factor**:
 `f₁ ⋆ (g · f₂) = g · (f₁ ⋆ f₂)` for `g : Gᵐᵒᵖ` acting by right translation,

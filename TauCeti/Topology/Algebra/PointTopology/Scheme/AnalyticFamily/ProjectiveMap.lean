@@ -102,9 +102,11 @@ variable {K : Type*} [NontriviallyNormedField K]
   {P : Type*} [NormedAddCommGroup P] [NormedSpace K P] {w : P}
 
 /-- A polynomial evaluated at coordinates depending analytically on a parameter is analytic in the
-parameter. -/
-theorem _root_.AnalyticAt.projEval {ι : Type*} [Fintype ι] {v : P → ι → K}
-    (hv : AnalyticAt K v w) (s : _root_.SymmetricAlgebra K (ι → K)) :
+parameter. The coordinates and coefficients lie in a commutative normed algebra `R` over the field
+`K` of the parameters, for instance `R = ℂ` and `K = ℝ`. -/
+theorem _root_.AnalyticAt.projEval {R : Type*} [NormedCommRing R] [NormedAlgebra K R]
+    {ι : Type*} [Fintype ι] {v : P → ι → R}
+    (hv : AnalyticAt K v w) (s : _root_.SymmetricAlgebra R (ι → R)) :
     AnalyticAt K (fun z ↦ projEval (v z) s) w := by
   induction s using _root_.SymmetricAlgebra.induction with
   | algebraMap r => simpa only [AlgHom.commutes] using analyticAt_const

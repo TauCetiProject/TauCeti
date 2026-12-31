@@ -314,6 +314,13 @@ theorem re_inner_apply_eigenvectorBasis (hT : T.IsSymmetric) (hn : Module.finran
     RCLike.re ⟪T (hT.eigenvectorBasis hn j), hT.eigenvectorBasis hn j⟫_𝕜 = hT.eigenvalues hn j := by
   rw [hT.inner_apply_eigenvectorBasis hn j, RCLike.ofReal_re]
 
+/-- The vectors of the ordered eigenbasis are left eigenmodes: `⟪bⱼ, T y⟫ = λⱼ ⟪bⱼ, y⟫`. -/
+theorem inner_eigenvectorBasis_apply (hT : T.IsSymmetric) (hn : Module.finrank 𝕜 E = n)
+    (j : Fin n) (y : E) :
+    ⟪hT.eigenvectorBasis hn j, T y⟫_𝕜 =
+      hT.eigenvalues hn j * ⟪hT.eigenvectorBasis hn j, y⟫_𝕜 := by
+  rw [← hT, hT.apply_eigenvectorBasis, inner_smul_left, RCLike.conj_ofReal]
+
 /-! ### Finite-dimensional eigenvector spans -/
 
 /-- The span of the eigenvectors whose indices belong to `s`.

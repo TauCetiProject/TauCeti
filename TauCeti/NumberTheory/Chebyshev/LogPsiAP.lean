@@ -174,7 +174,7 @@ theorem sum_logPsiAP_not_isUnit [NeZero q] (x : ℝ) :
     rw [sum_fiberwise_eq_sum_filter, sum_filter, ← Icc_add_one_left_eq_Ioc, zero_add]
     simp [f, ZMod.isUnit_iff_coprime]
   rw [hsum, Nat.sum_Icc_eq_sum_primesLE_sum_Icc_log (f := f)
-    (fun n hn ↦ by simp [f, vonMangoldt_eq_zero_iff.2 hn])]
+    (fun n _ hn ↦ by simp [f, vonMangoldt_eq_zero_iff.2 hn])]
   have hterm (p : ℕ) (hp : p.Prime) (k : ℕ) (hk : 0 < k) :
       f (p ^ k) = if p ∣ q then Real.log p * (p : ℝ)⁻¹ ^ k else 0 := by
     simp [f, Nat.coprime_pow_left_iff hk, hp.coprime_iff_not_dvd, vonMangoldt_apply_pow hk.ne',

@@ -43,6 +43,9 @@ time `0` is the identity, of entropy `0`.
 * `Flow.flowBowenEntourage_subset_dynEntourage` and
   `Flow.dynEntourage_subset_flowBowenEntourage`: comparison over the window `[0, n * r]` with `n`
   steps of the time-`r` map.
+* `Flow.dynEntourage_flowBowenEntourage_eq`: for `n ≥ 1`, the dynamical entourage of the
+  time-`r` map for the `[0, r]`-flow Bowen entourage of `U` equals the flow Bowen entourage of
+  `U` over `[0, n * r]`.
 * `TauCeti.dynEntourage_flow_subset`: the comparison of dynamical entourages of `ϕ s` and `ϕ t`.
 * `TauCeti.coverEntropy_flow_le`, `TauCeti.coverEntropyInf_flow_le`: for `0 < s` and `0 < t`, the
   entropy of `ϕ t` on any set is at most `t / s` times that of `ϕ s`.
@@ -316,6 +319,25 @@ theorem dynEntourage_subset_flowBowenEntourage (ϕ : Flow ℝ X) {U V : SetRel X
     have h := hxy n n.lt_succ_self
     rw [← ϕ.map_nsmul, nsmul_eq_mul] at h
     exact ϕ.mem_flowBowenEntourage_iff.2 (hV _ _ h)
+
+/-- For `0 < n`, staying in the `[0, r]`-flow Bowen entourage of `U` along `n` steps of the
+time-`r` map is equivalent to staying in `U` along the flow over `[0, n * r]`. -/
+theorem dynEntourage_flowBowenEntourage_eq (ϕ : Flow ℝ X) (U : SetRel X X) {r : ℝ}
+    {n : ℕ} (hn : 0 < n) :
+    dynEntourage (ϕ r) (ϕ.flowBowenEntourage U r) n = ϕ.flowBowenEntourage U (n * r) := by
+  refine le_antisymm (ϕ.dynEntourage_subset_flowBowenEntourage (fun _ _ hxy ↦ hxy) hn) ?_
+  rintro ⟨x, y⟩ hxy
+  rw [mem_dynEntourage]
+  intro k hk
+  rw [mem_flowBowenEntourage_iff]
+  intro u hu
+  have hr : 0 ≤ r := hu.1.trans hu.2
+  rw [← ϕ.map_nsmul, nsmul_eq_mul, ← ϕ.map_add, ← ϕ.map_add]
+  have hku : u + k * r ∈ Icc 0 (n * r) := by
+    refine ⟨by linarith [hu.1, mul_nonneg k.cast_nonneg hr], ?_⟩
+    have hk1 : (k : ℝ) + 1 ≤ n := by exact_mod_cast hk
+    nlinarith [hu.2]
+  exact (ϕ.mem_flowBowenEntourage_iff.1 hxy) _ hku
 
 /-- Closeness through the window `[0,t]` for the time change by `c > 0` is closeness through the
 window `[0,c * t]` for the original flow. -/
