@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.InitialVertex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Coslice
 import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.TerminalVertex
 import TauCeti.AlgebraicTopology.Quasicategory.Slice
+import TauCeti.AlgebraicTopology.SimplicialSet.RelativeExtension
 
 /-!
 # Limits and colimits in simplicial sets
@@ -49,6 +50,10 @@ colimit cocones are invariant under isomorphisms of diagrams
 (`SSet.slice.isLimit_map_iff_of_isIso`, `SSet.coslice.isColimit_map_iff_of_isIso`). In a
 terminal simplicial set, such as `Δ[0]`, every cone is a limit cone and every cocone a colimit
 cocone (`SSet.slice.isLimit_of_isTerminal`, `SSet.coslice.isColimit_of_isTerminal`).
+A constant map at a terminal vertex sends every cone to a limit cone, and one at an initial
+vertex sends every cocone to a colimit cocone, for any shape and any simplicial sets
+(`SSet.slice.isLimit_map_const_of_isTerminalVertex`,
+`SSet.coslice.isColimit_map_const_of_isInitialVertex`).
 A cocone is a colimit cocone exactly when restricting cocones along its base `K ⟶ K ⋆ Δ[0]` is a
 trivial fibration (`SSet.coslice.isColimit_iff_rlp_map_inl`), and dually a cone is a limit cone
 exactly when restricting cones along its base `K ⟶ Δ[0] ⋆ K` is a trivial fibration
@@ -64,7 +69,14 @@ the stages of an exhaustive filtration are such families.
 ## References
 
 * A. Joyal, *Quasi-categories and Kan complexes*, J. Pure Appl. Algebra 175 (2002), §4.
-* J. Lurie, *Higher Topos Theory*, Definition 1.2.13.4.
+* J. Lurie, *Higher Topos Theory*, Definition 1.2.13.4 and §1.2.12.
+* Fargues–Scholze, *Geometrization of the local Langlands correspondence*, §VIII.4,
+  setup before Theorem VIII.4.1, pp. 290–291, for exact functors.
+* `SSet.exists_lift_pre_boundary_of_isTerminalVertex` in `Quasicategory/PointwiseZero`
+  for relative extension and `SSet.isTerminalVertex_iff_rlp_monomorphisms_π` in
+  `Quasicategory/TerminalVertex` for gluing along the union of two joins.
+
+AI assistance: OpenAI Codex.
 -/
 
 public section
@@ -214,6 +226,80 @@ lemma isLimit_iff_rlp_map_inr {p : Y ⟶ X} (c : (slice p) _⦋0⦌) :
   exact rlp_map_iff_of_eq _ _ (congrArg Subtype.val (objEquiv_apply c).symm) _ _
 
 end RLP
+
+variable {D : SSet.{u}} {x : D _⦋0⦌}
+
+/-- For a terminal vertex `x`, the constant map at `x` carries any cone over `p` to a
+limit cone. -/
+theorem isLimit_map_const_of_isTerminalVertex (hx : D.IsTerminalVertex x)
+    (c : (slice p) _⦋0⦌) :
+    IsLimit (p ≫ const x) ((map (𝟙 K) (const x) (Category.id_comp _)).app _ c) := by
+  rw [isLimit_iff_rlp_map_inr]
+  refine (rlp_map_iff_of_eq (p' := const x) (q' := const x) _ _
+    (by rw [objEquiv_map_app_coe, comp_const, comp_const]) _
+    (by rw [Category.comp_id, comp_const])).mpr ?_
+  intro A B j hj
+  have : Mono j := hj
+  refine hasLiftingProperty_of_forall_cell j _ fun n _ ↦ ⟨fun {a b} sq ↦ ?_⟩
+  -- The two restrictions meet on the join of the boundary with the base.
+  let i := join.inr Δ[0] K
+  let R := Subcomplex.range i
+  let t := Subcomplex.toRange i
+  let b' := join.map (𝟙 Δ[n]) (inv t) ≫ (homEquiv b).val
+  have hab : join.map (𝟙 _) R.ι ≫ (homEquiv a).val = join.map ∂Δ[n].ι (𝟙 _) ≫ b' := by
+    dsimp only [b', t]
+    rw [join.map_id_comp_id_map_assoc]
+    have he := congrArg (fun F ↦ (homEquiv F).val) sq.w.symm
+    rw [homEquiv_comp_map_coe, Category.comp_id, homEquiv_comp_coe] at he
+    rw [he, ← join.map_comp_assoc, Category.id_comp, ← Subcomplex.toRange_ι (join.inr Δ[0] K),
+      IsIso.inv_hom_id_assoc]
+  let U := Subcomplex.unionJoin ∂Δ[n] R
+  let po := Subcomplex.unionJoin.isPushout ∂Δ[n] R
+  let f := po.desc (homEquiv a).val b' hab
+  have hf : Subcomplex.unionJoin.ι₁ _ _ ≫ f = (homEquiv a).val :=
+    po.inl_desc _ _ _
+  have hf' : Subcomplex.unionJoin.ι₂ _ _ ≫ f = b' := po.inr_desc _ _ _
+  -- Every missing simplex ends in the right factor, where the value is x.
+  obtain ⟨g, hg⟩ := exists_extension_of_boundary_at_vertex U.ι f Fin.last D.IsTerminalVertex
+    (fun _ σ h ↦ (isTerminalVertex_iff_last_vertex _).mp h σ rfl) (by
+      intro d z
+      let y := (join.π Δ[n] (join Δ[0] K)).app _ z.simplex
+      have hy : y (Fin.last d) = 1 := by
+        refine Fin.eq_one_of_ne_zero _ fun h ↦ z.notMem ⟨⟨z.simplex, ?_⟩, rfl⟩
+        have hz : z.simplex ∈ (Subcomplex.range (join.inl Δ[n] (join Δ[0] K))).obj _ := by
+          rw [join.range_inl, mem_joinFiber_iff]
+          intro l
+          exact le_antisymm (h ▸ stdSimplex.monotone_apply y (Fin.le_last l)) (Fin.zero_le _)
+        obtain ⟨w, hw⟩ := hz
+        apply Subcomplex.range_join_map_id_ι_le_unionJoin ∂Δ[n] R _
+        refine ⟨(join.inl Δ[n] R).app _ w, ?_⟩
+        rw [← NatTrans.comp_app_apply, join.inl_map, Category.id_comp, hw]
+      let v := (join Δ[n] (join Δ[0] K)).map
+        (SimplexCategory.const ⦋0⦌ ⦋d⦌ (Fin.last d)).op z.simplex
+      have hv : v ∈ (Subcomplex.range (join.inr Δ[n] (join Δ[0] K))).obj _ := by
+        rw [join.range_inr, mem_joinFiber_iff, NatTrans.naturality_apply]
+        exact fun _ ↦ hy
+      obtain ⟨w, hw⟩ := hv
+      let u := Subcomplex.unionJoin.ι₁ ∂Δ[n] R
+      refine ⟨u.app _ ((join.inr ∂Δ[n] (join Δ[0] K)).app _ w), ?_, ?_⟩
+      · rw [← NatTrans.comp_app_apply, Subcomplex.unionJoin.ι₁_ι]
+        rw [← NatTrans.comp_app_apply,
+          join.inr_map, Category.id_comp, hw]
+      · rw [← NatTrans.comp_app_apply, hf, ← NatTrans.comp_app_apply, (homEquiv a).property]
+        simpa using hx)
+  have h₁ : join.map ∂Δ[n].ι (𝟙 _) ≫ g = (homEquiv a).val := by
+    rw [← Subcomplex.unionJoin.ι₁_ι, Category.assoc, hg, hf]
+  have h₂ : join.map (𝟙 _) i ≫ g = (homEquiv b).val := by
+    dsimp only [b', t] at hf'
+    rw [← Subcomplex.toRange_ι i, ← Category.id_comp (𝟙 Δ[n]), join.map_comp]
+    rw [← Subcomplex.unionJoin.ι₂_ι,
+      Category.assoc, Category.assoc, hg, hf']
+    rw [← join.map_comp_assoc,
+      IsIso.hom_inv_id, Category.comp_id, join.map_id, Category.id_comp]
+  refine ⟨⟨homEquiv.symm ⟨g, (join.inr_comp_eq_of_map_id_comp_eq h₁).trans
+    (homEquiv a).property⟩, hom_ext ?_, hom_ext ?_⟩⟩
+  · rw [homEquiv_comp_coe, Equiv.apply_symm_apply, h₁]
+  · rw [homEquiv_comp_map_coe, Equiv.apply_symm_apply, Category.comp_id, h₂]
 
 end slice
 
@@ -391,6 +477,20 @@ lemma isColimit_map_iff_isLimit_op {L D : SSet.{u}} {q : L ⟶ D} (i : L ⟶ K) 
     (opSliceIso_inv_comp_map i g h hi hg)
   simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Iso.hom_inv_id_app_apply] at e
   rw [e, Iso.inv_hom_id_app_apply, opFunctor_map, Equiv.apply_symm_apply]
+
+variable {D : SSet.{u}} {x : D _⦋0⦌}
+
+/-- For an initial vertex `x`, the constant map at `x` carries any cocone under `p` to a
+colimit cocone. -/
+theorem isColimit_map_const_of_isInitialVertex (hx : D.IsInitialVertex x)
+    (c : (coslice p) _⦋0⦌) :
+    IsColimit (p ≫ const x) ((map (𝟙 K) (const x) (Category.id_comp _)).app _ c) := by
+  rw [isColimit_map_iff_isLimit_op _ _ _ (opFunctor.map_id K) (opFunctor_map_const x)]
+  refine (slice.isLimit_iff_of_val_eq ?_).mpr
+    (slice.isLimit_map_const_of_isTerminalVertex
+      ((isInitialVertex_iff_isTerminalVertex_op x).mp hx)
+      ((slice (opFunctor.map p)).opObjEquiv ((opSliceIso p).hom.app _ c)))
+  rw [slice.objEquiv_map_app_coe, slice.objEquiv_map_app_coe]
 
 section RLP
 
