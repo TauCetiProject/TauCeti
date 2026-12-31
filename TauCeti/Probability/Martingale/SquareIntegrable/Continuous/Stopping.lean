@@ -26,10 +26,10 @@ jumps. It is an orthogonal projection of `ℳ²(E)`, so it also preserves the or
 
 The same holds for the processes `1_{⊥ < τ} X^τ` used in localization
 (`MeasureTheory.stopIndicator`). If `X` is only locally a square-integrable martingale, with
-`1_{⊥ < τ} X^τ ∈ ℳ²(E)`, and if `σ ≤ τ`, then the continuous part of `1_{⊥ < σ} X^σ` is obtained by
-stopping at `σ` that of `1_{⊥ < τ} X^τ` and restricting it to `{⊥ < σ}`. So the continuous parts of
-the stages of `X` along a localizing sequence are compatible, which is what is needed to glue them
-into the continuous part of `X`.
+`1_{⊥ < τ} X^τ ∈ ℳ²(E)`, and if `σ ≤ τ` almost surely, then the continuous part of `1_{⊥ < σ} X^σ`
+is obtained by stopping at `σ` that of `1_{⊥ < τ} X^τ` and restricting it to `{⊥ < σ}`. So the
+continuous parts of the stages of `X` along a localizing sequence are compatible, which is what is
+needed to glue them into the continuous part of `X`.
 
 ## Main statements
 
@@ -42,7 +42,7 @@ into the continuous part of `X`.
 * `TauCeti.IsAESquareIntegrable.continuousPart_stopIndicator`,
   `TauCeti.IsAESquareIntegrable.discontinuousPart_stopIndicator`: the same for `1_{⊥ < τ} X^τ`.
 * `TauCeti.IsAESquareIntegrable.continuousPart_stopIndicator_of_le`: compatibility of the continuous
-  parts of the stopped processes at two stopping times `σ ≤ τ`.
+  parts of the stopped processes at two stopping times with `σ ≤ τ` almost surely.
 * `MeasureTheory.IsStoppingTime.continuousPart_indist_stoppedProcess`,
   `MeasureTheory.IsStoppingTime.continuousPart_indist_stopIndicator`: if `X` is stopped at `τ`, so
   is `Xᶜ`.
@@ -173,16 +173,17 @@ theorem discontinuousPart_stopIndicator (hX : IsAESquareIntegrable X 𝓕 P)
   simp only [discontinuousPart_def, stopIndicator_sub]
   exact (Indistinguishable.refl P _).sub (hX.continuousPart_stopIndicator hτ)
 
-/-- **The continuous parts of the stages of a process are compatible.** If `σ ≤ τ` are stopping
-times and `1_{⊥ < τ} X^τ` is a square-integrable martingale, then the continuous part of
+/-- **The continuous parts of the stages of a process are compatible.** Let `σ` be a stopping
+time and `τ` a random time with `σ ≤ τ` almost surely, for instance two terms of a localizing
+sequence. If `1_{⊥ < τ} X^τ` is a square-integrable martingale, then the continuous part of
 `1_{⊥ < σ} X^σ` is that of `1_{⊥ < τ} X^τ`, stopped at `σ` and restricted to `{⊥ < σ}`. The process
 `X` itself need not be square integrable. -/
 theorem continuousPart_stopIndicator_of_le (hX : IsAESquareIntegrable (stopIndicator τ X) 𝓕 P)
-    (hσ : IsStoppingTime 𝓕 σ) (hστ : σ ≤ τ) :
+    (hσ : IsStoppingTime 𝓕 σ) (hστ : σ ≤ᵐ[P] τ) :
     continuousPart (stopIndicator σ X) 𝓕 P ≡ᵐ[P]
       stopIndicator σ (continuousPart (stopIndicator τ X) 𝓕 P) := by
-  simpa only [stopIndicator_stopIndicator, inf_eq_left.2 hστ] using
-    hX.continuousPart_stopIndicator hσ
+  rw [← continuousPart_congr (hστ.mono fun _ h ↦ stopIndicator_stopIndicator_apply_of_le h X)]
+  exact hX.continuousPart_stopIndicator hσ
 
 end IsAESquareIntegrable
 

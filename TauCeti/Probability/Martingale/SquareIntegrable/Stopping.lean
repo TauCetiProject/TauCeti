@@ -144,21 +144,22 @@ noncomputable def stop (hτ : IsStoppingTime 𝓕 τ) :
       rw [LinearMap.coe_mk, AddHom.coe_mk, eNorm_mk, eNorm_def]
       exact iSup_mono fun t ↦ X.isSquareIntegrable.eLpNorm_stoppedProcess_le hτ t
 
-theorem stop_def (hτ : IsStoppingTime 𝓕 τ) (X : SquareIntegrable E P 𝓕) :
+/-- Stopping `X` gives the class of the stopped process `X^τ`. -/
+theorem stop_apply (hτ : IsStoppingTime 𝓕 τ) (X : SquareIntegrable E P 𝓕) :
     stop hτ X = mk (stoppedProcess X τ)
       (X.isSquareIntegrable.isAESquareIntegrable.stoppedProcess hτ) := (rfl)
 
 /-- The representative of `stop hτ X` is indistinguishable from the stopped process `X^τ`. -/
 theorem coeFn_stop (hτ : IsStoppingTime 𝓕 τ) (X : SquareIntegrable E P 𝓕) :
     stop hτ X ≡ᵐ[P] stoppedProcess X τ := by
-  rw [stop_def]
+  rw [stop_apply]
   exact coeFn_mk _ _
 
 /-- Stopping the class of `X` gives the class of `X^τ`. -/
 @[simp]
 theorem stop_mk (hτ : IsStoppingTime 𝓕 τ) (hX : IsAESquareIntegrable X 𝓕 P) :
     stop hτ (mk X hX) = mk (stoppedProcess X τ) (hX.stoppedProcess hτ) := by
-  rw [stop_def, mk_eq_mk]
+  rw [stop_apply, mk_eq_mk]
   exact (coeFn_mk X hX).stoppedProcess τ
 
 /-- The operator norm of stopping is at most `1`. -/
@@ -175,7 +176,7 @@ theorem norm_stop_apply_le (hτ : IsStoppingTime 𝓕 τ) (X : SquareIntegrable 
 @[simp]
 theorem stop_stop (hσ : IsStoppingTime 𝓕 σ) (hτ : IsStoppingTime 𝓕 τ)
     (X : SquareIntegrable E P 𝓕) : stop hσ (stop hτ X) = stop (hσ.min hτ) X := by
-  rw [stop_def hτ, stop_mk, stop_def]
+  rw [stop_apply hτ, stop_mk, stop_apply]
   simp only [stoppedProcess_stoppedProcess']
 
 /-- Stopping twice at `τ` is stopping once at `τ`. -/
@@ -186,7 +187,7 @@ theorem stop_stop_self (hτ : IsStoppingTime 𝓕 τ) (X : SquareIntegrable E P 
 /-- Stopping at the infinite time changes nothing. -/
 @[simp]
 theorem stop_top (X : SquareIntegrable E P 𝓕) : stop (isStoppingTime_top 𝓕) X = X := by
-  simp only [stop_def, stoppedProcess_const_top, mk_coeFn]
+  simp only [stop_apply, stoppedProcess_const_top, mk_coeFn]
 
 end SquareIntegrable
 
