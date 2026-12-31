@@ -9,8 +9,8 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 public import Mathlib.AlgebraicGeometry.Modules.Tilde
 
-import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
-import TauCeti.CategoryTheory.Thin
+import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Cokernel
+import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Image
 
 /-!
 # The image ideal sheaf of a linear map to the ring
@@ -22,7 +22,7 @@ A linear map `ℓ : M → A` over a commutative ring `A` gives a morphism of qua
 
 public section
 
-open CategoryTheory
+open CategoryTheory MonoidalCategory
 
 universe u
 
@@ -34,26 +34,11 @@ theorem imageIdealSheaf_tilde_map_comp_tildeSelf_hom {A : CommRingCat.{u}} {M : 
     (ℓ : M ⟶ ModuleCat.of A A) :
     Scheme.Modules.Hom.imageIdealSheaf (tilde.map ℓ ≫ tildeSelf.hom) =
       Scheme.IdealSheafData.ofIdealSpec (LinearMap.range ℓ.hom) := by
-  -- On global sections, the morphism is `ℓ` followed by `A ≅ Γ(Spec A, ⊤)`.
-  have key (m : M) : (tilde.map ℓ ≫ tildeSelf.hom).app ⊤ (tilde.toOpen M ⊤ m) =
-      (Scheme.ΓSpecIso A).inv.hom (ℓ.hom m) := by
-    have h := TauCeti.AlgebraicGeometry.tilde_map_val_app_toOpen (N := ModuleCat.of A A) ℓ ⊤ m
-    rw [TauCeti.AlgebraicGeometry.tilde_toOpen_self, Functor.map_apply_eq_self] at h
-    -- `tildeSelf` is `Iso.refl`, so composing with it does not change the value.
-    exact h
-  have h : Scheme.Modules.Hom.imageIdeal (tilde.map ℓ ≫ tildeSelf.hom) ⊤ =
-      Ideal.map (Scheme.ΓSpecIso A).inv.hom (LinearMap.range ℓ.hom) := by
-    ext s
-    rw [Scheme.Modules.Hom.mem_imageIdeal, Ideal.mem_map_iff_of_surjective _
-      (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso A).inv).surjective]
-    constructor
-    · rintro ⟨t, rfl⟩
-      obtain ⟨m, rfl⟩ := (ConcreteCategory.bijective_of_isIso (tilde.toOpen M ⊤)).surjective t
-      exact ⟨ℓ.hom m, ⟨m, rfl⟩, (key m).symm⟩
-    · rintro ⟨_, ⟨m, rfl⟩, rfl⟩
-      exact ⟨tilde.toOpen M ⊤ m, key m⟩
-  apply Scheme.IdealSheafData.ext_of_isAffine
-  rw [Scheme.Modules.Hom.imageIdealSheaf_ideal, Scheme.IdealSheafData.ofIdealTop_ideal]
-  simpa using h
+  have h : (tilde.map ℓ ≫ tildeSelf.hom) ≫ tildeSelf.inv = 𝟙 _ ≫ tilde.map ℓ :=
+    ((Iso.comp_inv_eq tildeSelf).mpr rfl).trans (Category.id_comp _).symm
+  rw [Scheme.Modules.Hom.imageIdealSheaf_eq_fittingIdeal_cokernel,
+    Scheme.Modules.fittingIdeal_cokernel_congr (N := 𝟙_ (Spec A).Modules) (Iso.refl _)
+      tildeSelf.symm h,
+    Scheme.Modules.fittingIdeal_cokernel_tilde, TauCeti.fittingIdeal_quotient_zero]
 
 end AlgebraicGeometry
