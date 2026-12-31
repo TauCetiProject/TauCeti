@@ -47,8 +47,8 @@ is the Hilbert–Schmidt norm; `RoughPath.outer x y` is the tensor with coordina
   `α ≥ 0`, is bounded there by `‖f 0‖ + |C| T ^ α`.
 * `TauCeti.canonicalLift_add_adjacent`, `TauCeti.canonicalLift_add_transpose2`: Chen's relation
   and the weak geometricity identity hold for the canonical lift of a `C¹` path at all times.
-* `TauCeti.norm_canonicalLift_le`, `TauCeti.holder_bounds_canonicalLift`: quadratic and Hölder
-  bounds for Lipschitz drivers.
+* `LipschitzOnWith.norm_canonicalLift_le`, `TauCeti.holder_bounds_canonicalLift`: quadratic
+  and Hölder bounds for Lipschitz drivers.
 * `TauCeti.isHolderRoughPath_canonicalLift`: the canonical lift of a `C¹` path is a weakly
   geometric `α`-Hölder rough path on `[0, T]` for every `α ≤ 1`.
 * `TauCeti.IsGeometric.isWeaklyGeometric`: geometric rough paths are weakly geometric.
@@ -505,7 +505,8 @@ theorem canonicalLift_add_transpose2 (hX : ContDiff ℝ 1 X) (s t : ℝ) :
 
 /-- A Lipschitz bound between the endpoints gives a quadratic bound on the canonical lift,
 in either orientation. Only interior points matter for the derivative in the integral. -/
-theorem norm_canonicalLift_le {s t : ℝ} {M : ℝ≥0} (hX : LipschitzOnWith M X (uIcc s t)) :
+theorem _root_.LipschitzOnWith.norm_canonicalLift_le {s t : ℝ} {M : ℝ≥0}
+    (hX : LipschitzOnWith M X (uIcc s t)) :
     ‖canonicalLift X s t‖ ≤ (M * |t - s|) ^ 2 := by
   rw [sq, ← mul_assoc]
   refine norm_integral_le_of_norm_le_const_ae ?_
@@ -534,7 +535,7 @@ theorem holder_bounds_canonicalLift {α T : ℝ} {M : ℝ≥0} (hα1 : α ≤ 1)
         gcongr
         · exact hpow s hs t ht 1 α hα1 one_pos
       _ = _ := by ring
-  · have hint := norm_canonicalLift_le (hX.mono (uIcc_subset_Icc hs ht))
+  · have hint := (hX.mono (uIcc_subset_Icc hs ht)).norm_canonicalLift_le
     calc ‖canonicalLift X s t‖ ≤ (M : ℝ) * M * |t - s| ^ (2 : ℝ) := by
           rw [Real.rpow_two, ← sq (M : ℝ), ← mul_pow]
           exact hint

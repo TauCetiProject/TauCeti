@@ -14,6 +14,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.MetricSpace.Lipschitz.Compact
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Rough differential equations and their consistency with ordinary ones
@@ -21,14 +22,16 @@ import TauCeti.Topology.MetricSpace.Lipschitz.Compact
 Let `(X, XX)` be a rough path on `[0, T]` with values in `ℝ^d` and let `f : W → ℝ^d →L[ℝ] W` be a
 field of linear maps, that is, `d` vector fields on `W`. A path `Y` solves the *rough differential
 equation* `dY = f(Y) dX`, `Y 0 = ξ`, on `[0, T]` when `(Y, f(Y))` is controlled by `X` and
-`Y t = ξ + ∫_0^t f(Y) dX`, where the rough integral is taken with the Gubinelli derivative
-`s ↦ Df(Y s) ∘ f(Y s)` of `f(Y)`.
+`Y t = ξ + ∫_0^t f(Y) dX`, where the rough integral is taken with the candidate Gubinelli
+derivative `s ↦ Df(Y s) ∘ f(Y s)` of `f(Y)`. Controlledness of this pair requires additional
+regularity.
 
 When the driver is the canonical lift of a `C¹` path `X`, this is the ordinary differential
 equation `Y' t = f(Y t) (X' t)`, with one-sided derivatives at the ends of `[0, T]`. Both
-directions allow incomplete `W` and assume a bounded `rdeDeriv f Y`. The converse also assumes
-that `f(Y)` is β-Hölder in time for `0 < β ≤ 1` and `α ≤ β`. Local Lipschitz regularity of `f`
-along the trajectory suffices for both directions when `α ≤ 1`.
+directions allow incomplete `W` and assume a bounded `rdeDeriv f Y`. The forward direction needs
+`0 < α`. The converse assumes that `f(Y)` is β-Hölder in time for `0 < β ≤ 1` and `α ≤ β`.
+Local Lipschitz regularity of `f` along the trajectory suffices for both directions
+when `0 < α ≤ 1` and `0 ≤ T`.
 From the rough equation to the ordinary one,
 the rough integral is the Riemann integral
 `∫_0^t f(Y r) (X' r) dr`, because `f(Y)` is continuous and `Df(Y) ∘ f(Y)` is bounded on `[0, T]`,
@@ -40,8 +43,7 @@ compensated increments, and the uniqueness half of the sewing lemma applies.
 
 ## Main declarations
 
-* `TauCeti.rdeDeriv f Y`: the Gubinelli derivative `s ↦ Df(Y s) ∘ f(Y s)` of `f(Y)` along a path
-  `Y` with Gubinelli derivative `f(Y)`.
+* `TauCeti.rdeDeriv f Y`: the candidate Gubinelli derivative `s ↦ Df(Y s) ∘ f(Y s)` of `f(Y)`.
 * `TauCeti.IsRDESolution α T f X XX ξ Y`: `Y` solves `dY = f(Y) d(X, XX)`, `Y 0 = ξ`, on `[0, T]`.
 * `TauCeti.IsRDESolution.isControlled`, `TauCeti.IsRDESolution.eq_add_roughIntegral`: the two
   properties that define a solution.
@@ -71,8 +73,8 @@ open RoughPath
 
 variable {d : ℕ} {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
 
-/-- The Gubinelli derivative `s ↦ Df(Y s) ∘ f(Y s)` of `f(Y)`, for a path `Y` with Gubinelli
-derivative `f(Y)`. It is `0` at times `s` at which `f` is not differentiable at `Y s`. -/
+/-- The candidate Gubinelli derivative `s ↦ Df(Y s) ∘ f(Y s)` used in compensated increments
+for `f(Y)`. It is `0` at times `s` at which `f` is not differentiable at `Y s`. -/
 def rdeDeriv (f : W → Vec d →L[ℝ] W) (Y : ℝ → W) (s : ℝ) : Vec d →L[ℝ] Vec d →L[ℝ] W :=
   (fderiv ℝ f (Y s)).comp (f (Y s))
 
@@ -85,15 +87,17 @@ theorem rdeDeriv_apply (f : W → Vec d →L[ℝ] W) (Y : ℝ → W) (s : ℝ) (
     rdeDeriv f Y s x = fderiv ℝ f (Y s) (f (Y s) x) :=
   (rfl)
 
-/-- The Gubinelli derivative of a constant field along a path is `0`. -/
+/-- The candidate Gubinelli derivative of a constant field along a path is `0`. -/
 @[simp]
-theorem rdeDeriv_const (f₀ : Vec d →L[ℝ] W) (Y : ℝ → W) : rdeDeriv (fun _ ↦ f₀) Y = 0 := by
+theorem _root_.ContinuousLinearMap.rdeDeriv_const (f₀ : Vec d →L[ℝ] W) (Y : ℝ → W) :
+    rdeDeriv (fun _ ↦ f₀) Y = 0 := by
   ext s
   simp
 
 /-- `Y` solves the rough differential equation `dY = f(Y) d(X, XX)` with `Y 0 = ξ` on `[0, T]`:
 `(Y, f(Y))` is controlled by `X` with exponent `α`, and `Y t = ξ + ∫_0^t f(Y) dX`, the rough
-integral of `f(Y)` with Gubinelli derivative `rdeDeriv f Y`. For `T < 0` every `Y` is a solution. -/
+integral of `f(Y)` with candidate Gubinelli derivative `rdeDeriv f Y`.
+For `T < 0` every `Y` is a solution. -/
 def IsRDESolution (α T : ℝ) (f : W → Vec d →L[ℝ] W) (X : ℝ → Vec d) (XX : ℝ → ℝ → Ten2 d)
     (ξ : W) (Y : ℝ → W) : Prop :=
   IsControlled α T X Y (fun s ↦ f (Y s)) ∧
@@ -126,7 +130,7 @@ end IsRDESolution
 `Y t = ξ + f₀ (X t - X 0)`: constant fields do not see the second level of the driver. -/
 theorem isRDESolution_const_iff {f₀ : Vec d →L[ℝ] W} :
     IsRDESolution α T (fun _ ↦ f₀) X XX ξ Y ↔ ∀ t ∈ Icc 0 T, Y t = ξ + f₀ (X t - X 0) := by
-  simp only [isRDESolution_iff, rdeDeriv_const, roughIntegral_const_zero]
+  simp only [isRDESolution_iff, ContinuousLinearMap.rdeDeriv_const, roughIntegral_const_zero]
   refine ⟨fun h ↦ h.2, fun h ↦ ⟨⟨⟨0, by simp⟩, 0, fun s hs t ht ↦ ?_⟩, h⟩⟩
   rw [h s hs, h t ht]
   simp
@@ -174,7 +178,8 @@ private theorem IsRDESolution.exists_eq_const_of_ne
   -- and only if `I r` lies in `W`.
   have hsub : Icc 0 r ⊆ Icc 0 T := Icc_subset_Icc_right hr.2
   obtain ⟨C, hC⟩ := hb
-  have hlim := tendsto_map_dyadicSum_roughIncrement_canonicalLift J.toContinuousLinearMap hr.1
+  have hlim := J.toContinuousLinearMap.tendsto_map_dyadicSum_roughIncrement_canonicalLift
+    hr.1
     (fun u hu ↦ (hX u (hsub hu)).mono hsub) (hX'.mono hsub) (hfc.mono hsub)
     ⟨C, fun u hu ↦ hC u (hsub hu)⟩
   have hmem (w : W) (hw : J w = I r) : J (Y r) = J ξ + I r := by
@@ -209,21 +214,22 @@ private theorem IsRDESolution.toCompl_eq_add_integral
   -- Let `a` be the last time in `[0, t]` at which the identity holds. If `a < t`, then `Y` is
   -- constant on `[a, t]`, so `I t - I a` lies in `W`, and so does `I t`.
   by_contra hne
-  set S : Set ℝ := Icc 0 t ∩ (fun r ↦ J (Y r) - (J ξ + I r)) ⁻¹' {0}
-  have hS : IsClosed S := (((J.continuous.comp_continuousOn hYc).sub
-    (continuousOn_const.add hIc)).mono ht').preimage_isClosed_of_isClosed isClosed_Icc
-      isClosed_singleton
-  have h0S : (0 : ℝ) ∈ S :=
-    ⟨left_mem_Icc.2 ht.1, sub_eq_zero.2 ((hc 0 h0).1 0 (by simp [I]))⟩
-  have hSb : BddAbove S := bddAbove_Icc.mono inter_subset_left
-  obtain ⟨haI, haS⟩ := hS.csSup_mem ⟨0, h0S⟩ hSb
-  set a := sSup S
-  have haS : J (Y a) = J ξ + I a := sub_eq_zero.1 haS
-  have hat : a < t := haI.2.lt_of_ne fun h ↦ hne (h ▸ haS)
+  obtain ⟨a, ha, hat, heq, -, hne'⟩ := isClosed_singleton.isOpen_compl.exists_first_exit
+    (α := ℝᵒᵈ) (a := OrderDual.toDual t) (b := OrderDual.toDual 0)
+    (γ := fun r ↦ J (Y r.ofDual) - (J ξ + I r.ofDual))
+    (((J.continuous.comp_continuousOn hYc).sub (continuousOn_const.add hIc)).mono
+      (fun r hr ↦ ht' ⟨hr.2, hr.1⟩))
+    (mt sub_eq_zero.mp hne)
+    ⟨OrderDual.toDual 0, ⟨ht.1, le_rfl⟩,
+      fun h ↦ h (sub_eq_zero.mpr ((hc 0 h0).1 0 (by simp [I])))⟩
+  have haI : a.ofDual ∈ Icc 0 t := ⟨ha.2, ha.1⟩
+  have haS : J (Y a.ofDual) = J ξ + I a.ofDual := sub_eq_zero.mp (not_not.mp heq)
+  have hat : a.ofDual < t := hat
+  let a := a.ofDual
   have hsub : Icc a t ⊆ Icc 0 T := (Icc_subset_Icc_left haI.1).trans ht'
   have hconst : EqOn Y (fun _ ↦ c) (Icc a t) := EqOn.of_subset_closure (s := Ioc a t)
-    (fun r hr ↦ (hc r (hsub (Ioc_subset_Icc_self hr))).2 fun h ↦ hr.1.not_ge
-      (le_csSup hSb ⟨⟨haI.1.trans hr.1.le, hr.2⟩, sub_eq_zero.2 h⟩))
+    (fun r hr ↦ (hc r (hsub (Ioc_subset_Icc_self hr))).2 fun h ↦
+      hne' (OrderDual.toDual r) ⟨hr.2, hr.1⟩ (sub_eq_zero.mpr h))
     (hYc.mono hsub) continuousOn_const Ioc_subset_Icc_self (closure_Ioc hat.ne).ge
   have hint : ∫ u in a..t, J (f (Y u) (X' u)) = J (f c (X t)) - J (f c (X a)) := by
     rw [intervalIntegral.integral_congr (g := fun u ↦ J (f c (X' u))) fun u hu ↦ by
@@ -251,8 +257,8 @@ private theorem IsRDESolution.continuousOn_canonicalLift (hα : 0 < α)
     (by positivity) (holder_bounds_canonicalLift (min_le_right α 1) hLip).1
   exact continuousOn_of_norm_sub_le_mul_rpow (by positivity) hC
 
-/-- **Consistency of rough and ordinary differential equations.** A solution of the rough
-differential equation driven by the canonical lift of a `C¹` path `X`, with bounded
+/-- **Consistency of rough and ordinary differential equations.** For `0 < α`, a solution of
+the rough differential equation driven by the canonical lift of a `C¹` path `X`, with bounded
 `rdeDeriv f Y`, solves the ordinary differential equation `Y' t = f(Y t) (X' t)` on `[0, T]`. -/
 theorem hasDerivWithinAt_of_isRDESolution_canonicalLift_of_bounded (hα : 0 < α)
     (hb : ∃ C, ∀ s ∈ Icc 0 T, ‖rdeDeriv f Y s‖ ≤ C)
@@ -274,9 +280,9 @@ theorem hasDerivWithinAt_of_isRDESolution_canonicalLift_of_bounded (hα : 0 < α
   refine (hJ.norm_left.congr_left fun r ↦ ?_).of_norm_left
   rw [← map_smul, ← map_sub, ← map_sub, J.norm_map]
 
-/-- **Consistency of rough and ordinary differential equations.** A solution of the rough
-differential equation driven by the canonical lift of a `C¹` path `X`, for `f` locally Lipschitz
-along `Y`, solves the ordinary differential equation `Y' t = f(Y t) (X' t)` on `[0, T]`. -/
+/-- **Consistency of rough and ordinary differential equations.** For `0 < α`, a solution of
+the rough differential equation driven by the canonical lift of a `C¹` path `X`, for `f`
+locally Lipschitz along `Y`, solves the ODE `Y' t = f(Y t) (X' t)` on `[0, T]`. -/
 theorem hasDerivWithinAt_of_isRDESolution_canonicalLift (hα : 0 < α)
     (hf : ∀ y ∈ Y '' Icc 0 T, ∃ K : ℝ≥0, ∃ V ∈ 𝓝 y, LipschitzOnWith K f V)
     (hX : ∀ r ∈ Icc 0 T, HasDerivWithinAt X (X' r) (Icc 0 T) r)
@@ -286,37 +292,8 @@ theorem hasDerivWithinAt_of_isRDESolution_canonicalLift (hα : 0 < α)
     (hY.continuousOn_canonicalLift hα hX hX')
   exact hasDerivWithinAt_of_isRDESolution_canonicalLift_of_bounded hα hb hX hX' hY
 
-/-- The ODE gives a remainder of order `β + 1`, even for discontinuous bounded `X'`. -/
-private theorem norm_remainder_le_of_hasDerivWithinAt
-    {K β M : ℝ≥0} (hf : HolderOnWith K β (f ∘ Y) (Icc 0 T))
-    (hX : ∀ r ∈ Icc 0 T, HasDerivWithinAt X (X' r) (Icc 0 T) r)
-    (hX' : ∀ r ∈ Icc 0 T, ‖X' r‖₊ ≤ M)
-    (hY : ∀ t ∈ Icc 0 T, HasDerivWithinAt Y (f (Y t) (X' t)) (Icc 0 T) t)
-    (s : ℝ) (hs : s ∈ Icc 0 T) (t : ℝ) (ht : t ∈ Icc 0 T) :
-    ‖Y t - Y s - f (Y s) (X t - X s)‖ ≤ (K : ℝ) * M * |t - s| ^ ((β : ℝ) + 1) := by
-  have hsub : uIcc s t ⊆ Icc 0 T := uIcc_subset_Icc hs ht
-  -- The remainder `r ↦ Y r - f(Y s) (X r)` has derivative `(f(Y r) - f(Y s)) (X' r)`.
-  have h := (convex_uIcc s t).norm_image_sub_le_of_norm_hasDerivWithin_le
-    (f := fun r ↦ Y r - f (Y s) (X r)) (C := K * |t - s| ^ (β : ℝ) * M)
-    (fun r hr ↦ ((hY r (hsub hr)).mono hsub).sub ((f (Y s)).hasFDerivAt.comp_hasDerivWithinAt r
-      ((hX r (hsub hr)).mono hsub)))
-    (fun r hr ↦ by
-      rw [← sub_apply]
-      have hdist : dist r s ≤ |t - s| := by
-        rw [Real.dist_eq]
-        exact abs_sub_left_of_mem_uIcc hr
-      have h := hf.dist_le_of_le (hsub hr) hs hdist
-      rw [dist_eq_norm] at h
-      exact (ContinuousLinearMap.le_opNorm _ _).trans
-        (mul_le_mul h (NNReal.coe_le_coe.mpr (hX' r (hsub hr))) (norm_nonneg _) (by positivity)))
-    left_mem_uIcc right_mem_uIcc
-  calc ‖Y t - Y s - f (Y s) (X t - X s)‖
-      = ‖Y t - f (Y s) (X t) - (Y s - f (Y s) (X s))‖ := by rw [map_sub]; congr 1; abel
-    _ ≤ K * |t - s| ^ (β : ℝ) * M * |t - s| := h
-    _ = _ := by rw [Real.rpow_add_one' (abs_nonneg _) (by positivity)]; ring
-
 /-- An ODE solution for a driver with bounded derivative solves the rough equation when
-`f(Y)` is β-Hölder in time and `rdeDeriv f Y` is bounded. -/
+`f(Y)` is β-Hölder in time with `0 < β ≤ 1` and `α ≤ β`, and `rdeDeriv f Y` is bounded. -/
 theorem isRDESolution_canonicalLift_of_hasDerivWithinAt_of_holderOnWith
     {K β M : ℝ≥0} (hβ : 0 < β) (hβ1 : β ≤ 1) (hα : α ≤ β)
     (hf : HolderOnWith K β (f ∘ Y) (Icc 0 T))
@@ -325,7 +302,7 @@ theorem isRDESolution_canonicalLift_of_hasDerivWithinAt_of_holderOnWith
     (hX' : ∀ r ∈ Icc 0 T, ‖X' r‖₊ ≤ M) (hY₀ : Y 0 = ξ)
     (hY : ∀ t ∈ Icc 0 T, HasDerivWithinAt Y (f (Y t) (X' t)) (Icc 0 T) t) :
     IsRDESolution α T f X (canonicalLift X) ξ Y := by
-  have hR := norm_remainder_le_of_hasDerivWithinAt hf hX hX' hY
+  have hR := hf.norm_remainder_le_of_hasDerivWithinAt hX hX' hY
   have hβ' : (β : ℝ) ≤ 1 := by exact_mod_cast hβ1
   have hctrl : IsControlled β T X Y (f ∘ Y) := by
     refine ⟨⟨K, fun s hs t ht ↦ ?_⟩,

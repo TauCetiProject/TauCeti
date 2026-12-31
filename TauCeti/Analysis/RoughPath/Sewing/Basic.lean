@@ -747,6 +747,23 @@ theorem sewing_add_adjacent [CompleteSpace E] (hγ : 1 < γ)
   exact tendsto_nhds_unique ((tendsto_dyadicSum_sewing hγ hδ hs hsu (hut.trans ht)).add
     (tendsto_dyadicSum_sewing hγ hδ (hs.trans hsu) hut ht)) hlim
 
+/-- Dyadic sums converge to any additive increment approximating `Ξ` to order `γ > 1`. -/
+theorem tendsto_dyadicSum_of_additive {I : ℝ → ℝ → E} {K : ℝ} (hγ : 1 < γ)
+    (hI : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b → I s t = I s u + I u t)
+    (hIΞ : ∀ s t, a ≤ s → s ≤ t → t ≤ b → ‖I s t - Ξ s t‖ ≤ K * (t - s) ^ γ)
+    {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) :
+    Tendsto (dyadicSum Ξ s t) atTop (𝓝 (I s t)) := by
+  have hbound := fun n ↦ norm_le_of_halves (G := fun n s t ↦ I s t - dyadicSum Ξ s t n)
+    (by simpa using hIΞ) (fun n s t hs hst ht ↦ by
+      rw [hI s ((s + t) / 2) t hs (by linarith) (by linarith) ht, dyadicSum_succ]
+      abel) n hs hst ht
+  have hr := two_rpow_one_sub_lt_one hγ
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero (g := fun n ↦ K * (t - s) ^ γ * (2 ^ (1 - γ)) ^ n)
+    (fun n ↦ norm_nonneg _) (fun n ↦ by rw [norm_sub_rev]; exact hbound n) ?_
+  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) hr).const_mul
+    (K * (t - s) ^ γ)
+
 /-- **The sewing lemma**, uniqueness: an additive map `I` on the simplex of `[a, b]` within
 `K (t - s) ^ γ` of `Ξ`, for some `γ > 1`, agrees with `sewing Ξ` there. No bound on the defect of
 `Ξ` is needed: the dyadic sums of `Ξ` converge to `I s t`. -/
@@ -754,19 +771,8 @@ theorem eq_sewing {I : ℝ → ℝ → E} {K : ℝ} (hγ : 1 < γ)
     (hI : ∀ s u t, a ≤ s → s ≤ u → u ≤ t → t ≤ b → I s t = I s u + I u t)
     (hIΞ : ∀ s t, a ≤ s → s ≤ t → t ≤ b → ‖I s t - Ξ s t‖ ≤ K * (t - s) ^ γ)
     {s t : ℝ} (hs : a ≤ s) (hst : s ≤ t) (ht : t ≤ b) : I s t = sewing Ξ s t := by
-  have hbound := fun n ↦ norm_le_of_halves (G := fun n s t ↦ I s t - dyadicSum Ξ s t n)
-    (by simpa using hIΞ) (fun n s t hs hst ht ↦ by
-      rw [hI s ((s + t) / 2) t hs (by linarith) (by linarith) ht, dyadicSum_succ]
-      abel) n hs hst ht
-  have hr := two_rpow_one_sub_lt_one hγ
-  have hlim : Tendsto (dyadicSum Ξ s t) atTop (𝓝 (I s t)) := by
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    refine squeeze_zero (g := fun n ↦ K * (t - s) ^ γ * (2 ^ (1 - γ)) ^ n)
-      (fun n ↦ norm_nonneg _) (fun n ↦ by rw [norm_sub_rev]; exact hbound n) ?_
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) hr).const_mul
-      (K * (t - s) ^ γ)
   rw [sewing_def]
-  exact tendsto_nhds_unique hlim (tendsto_nhds_limUnder ⟨_, hlim⟩)
+  exact (tendsto_dyadicSum_of_additive hγ hI hIΞ hs hst ht).limUnder_eq.symm
 
 /-- For `s ≤ t`, a partition limit `I` of `Ξ` over `[s, t]` is the limit of the dyadic sums of
 `Ξ`, since dyadic partitions have vanishing mesh. -/

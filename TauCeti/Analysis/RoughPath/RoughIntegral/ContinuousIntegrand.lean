@@ -22,11 +22,12 @@ on `Y` or `Y'`, and no relation between them, is needed. The canonical lift is `
 the first-level terms form a Riemann–Stieltjes sum of `Y` against `X`.
 
 This applies to integrands `f(Y)` for which `f` is only locally Lipschitz, where the pair of `f(Y)`
-and its Gubinelli derivative need not be controlled by `X`.
+and its candidate Gubinelli derivative need not be controlled by `X`.
 
 ## Main results
 
-* `TauCeti.tendsto_map_dyadicSum_roughIncrement_canonicalLift`: convergence of the dyadic sums of
+* `ContinuousLinearMap.tendsto_map_dyadicSum_roughIncrement_canonicalLift`:
+  convergence of the dyadic sums of
   the rough integral of a continuous `Y`, with any bounded `Y'`, after a continuous linear map into
   a complete space.
 * `TauCeti.roughIntegral_canonicalLift_of_continuousOn`: the rough integral of a continuous `Y`,
@@ -57,33 +58,24 @@ private theorem tendsto_dyadicSum_contract2_canonicalLift {M : ℝ≥0}
     {Y' : ℝ → Vec d →L[ℝ] Vec d →L[ℝ] W} {s t C : ℝ} (hst : s ≤ t)
     (hX : LipschitzOnWith M X (Icc s t)) (hC : ∀ r ∈ Icc s t, ‖Y' r‖ ≤ C) :
     Tendsto (dyadicSum (fun u v ↦ contract2 (Y' u) (canonicalLift X u v)) s t) atTop (𝓝 0) := by
-  have hlim : Tendsto (fun n : ℕ ↦ d ^ 2 * C * (M * (t - s)) ^ 2 / 2 ^ n) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop (tendsto_pow_atTop_atTop_of_one_lt one_lt_two)
-  refine squeeze_zero_norm (fun n ↦ ?_) hlim
-  rw [dyadicSum_eq_sum_dyadicNode]
-  have hpiece : ∀ k ∈ Finset.range (2 ^ n), ‖contract2 (Y' (dyadicNode s t n k))
-      (canonicalLift X (dyadicNode s t n k) (dyadicNode s t n (k + 1)))‖ ≤
-        d ^ 2 * C * (M * ((t - s) / 2 ^ n)) ^ 2 := fun k hk ↦ by
-    have hk := Finset.mem_range.1 hk
-    have hu := dyadicNode_mem_Icc hst hk.le
-    have hv := dyadicNode_mem_Icc hst (Nat.succ_le_of_lt hk)
-    have hXX := norm_canonicalLift_le (hX.mono (uIcc_subset_Icc hu hv))
-    rw [abs_of_nonneg (sub_nonneg.2 (monotone_dyadicNode hst n k.le_succ)),
-      dyadicNode_succ, add_sub_cancel_left, ← dyadicNode_succ] at hXX
-    have hC0 : 0 ≤ C := (norm_nonneg (Y' _)).trans (hC _ hu)
-    refine (norm_contract2_le _ _).trans ?_
-    gcongr
-    exact hC _ hu
-  refine (norm_sum_le_of_le _ hpiece).trans_eq ?_
-  rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-  push_cast
-  field_simp
+  refine tendsto_dyadicSum_of_additive (I := fun _ _ ↦ 0) (γ := 2)
+    (K := d ^ 2 * C * (M : ℝ) ^ 2) one_lt_two (by simp) ?_ le_rfl hst le_rfl
+  intro u v hu huv hv
+  have hu' : u ∈ Icc s t := ⟨hu, huv.trans hv⟩
+  have hXX := (hX.mono (uIcc_subset_Icc hu' ⟨hu.trans huv, hv⟩)).norm_canonicalLift_le
+  rw [abs_of_nonneg (sub_nonneg.2 huv), mul_pow] at hXX
+  have hC0 : 0 ≤ C := (norm_nonneg (Y' u)).trans (hC u hu')
+  rw [zero_sub, norm_neg, Real.rpow_two, mul_assoc _ ((M : ℝ) ^ 2)]
+  refine (norm_contract2_le _ _).trans ?_
+  gcongr
+  exact hC u hu'
 
 /-- For a `C¹` path `X`, a `Y` that is continuous on `[s, t]` and a `Y'` that is bounded on
 `[s, t]`, the images under a continuous linear map `J` into a complete space of the dyadic sums that
 define the rough integral of `(Y, Y')` against the canonical lift of `X` converge to
 `∫_s^t J (Y r (X' r)) dr`. The values of `Y` and `Y'` need not lie in a complete space. -/
-theorem tendsto_map_dyadicSum_roughIncrement_canonicalLift {G : Type*} [NormedAddCommGroup G]
+theorem _root_.ContinuousLinearMap.tendsto_map_dyadicSum_roughIncrement_canonicalLift
+    {G : Type*} [NormedAddCommGroup G]
     [NormedSpace ℝ G] [CompleteSpace G] (J : W →L[ℝ] G)
     {Y : ℝ → Vec d →L[ℝ] W} {Y' : ℝ → Vec d →L[ℝ] Vec d →L[ℝ] W} {s t : ℝ} (hst : s ≤ t)
     {X' : ℝ → Vec d} (hX : ∀ r ∈ Icc s t, HasDerivWithinAt X (X' r) (Icc s t) r)
@@ -118,7 +110,8 @@ theorem roughIntegral_canonicalLift_of_continuousOn [CompleteSpace W]
     (hY' : ∃ C, ∀ r ∈ Icc s t, ‖Y' r‖ ≤ C) :
     roughIntegral X (canonicalLift X) Y Y' s t = ∫ r in s..t, Y r (X' r) := by
   rw [roughIntegral_def, sewing_def]
-  exact (tendsto_map_dyadicSum_roughIncrement_canonicalLift (.id ℝ W) hst hX hX' hY hY').limUnder_eq
+  exact ((ContinuousLinearMap.id ℝ W).tendsto_map_dyadicSum_roughIncrement_canonicalLift
+    hst hX hX' hY hY').limUnder_eq
 
 /-- With continuous `Y` and `Y'`, a linear perturbation of the canonical lift contributes
 the integral of the contraction of `Y'` with the perturbing tensor. -/
@@ -131,7 +124,8 @@ theorem roughIntegral_canonicalLift_add_smul_of_continuousOn [CompleteSpace W]
     roughIntegral X (fun u v ↦ canonicalLift X u v + (v - u) • A) Y Y' s t =
       (∫ r in s..t, Y r (X' r)) + ∫ r in s..t, contract2 (Y' r) A := by
   have hb := isCompact_Icc.exists_bound_of_continuousOn (f := Y') hY'
-  have h₁ := tendsto_map_dyadicSum_roughIncrement_canonicalLift (.id ℝ W) hst hX hX' hY hb
+  have h₁ := (ContinuousLinearMap.id ℝ W).tendsto_map_dyadicSum_roughIncrement_canonicalLift
+    hst hX hX' hY hb
   have hc : ContinuousOn (fun r ↦ contract2 (Y' r) A) (Icc s t) :=
     continuous_contract2.comp_continuousOn (hY'.prodMk continuousOn_const)
   have h₂ := tendsto_dyadicSum_intervalIntegral (X := id) (X' := fun _ ↦ (1 : ℝ))
