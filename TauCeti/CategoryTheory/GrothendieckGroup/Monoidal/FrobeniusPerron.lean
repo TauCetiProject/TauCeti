@@ -196,6 +196,7 @@ private theorem IsFiniteLinear.hasFiniteFlag_zeroOrSimple {k : Type*} [Field k] 
 namespace AbelianK0
 
 variable {k : Type*} [Field k] [Linear k C]
+/-- Classical decidable equality of simple classes, used to index the simple-class basis. -/
 local instance : DecidableEq (SimpleClasses C) := Classical.decEq _
 
 private noncomputable def simpleCoordinateFunction (S : SimpleClasses C) : C → ℤ :=
@@ -220,7 +221,6 @@ noncomputable def simpleCoordinate (hC : IsFiniteLinear k C) (S : SimpleClasses 
         (hC.hasFiniteFlag_zeroOrSimple T.X₁) (hC.hasFiniteFlag_zeroOrSimple T.X₂)
         (hC.hasFiniteFlag_zeroOrSimple T.X₃) }
 
-@[simp]
 theorem simpleCoordinate_of_repr (hC : IsFiniteLinear k C) (S T : SimpleClasses C) :
     simpleCoordinate hC S (of T.repr) = if T = S then 1 else 0 := by
   classical
@@ -313,7 +313,6 @@ theorem simpleClassBasis_repr_apply (hC : IsFiniteLinear k C) (x : AbelianK0 C)
 
 /-- The coordinate of an object class in the simple-class basis is its Jordan--Hölder
 multiplicity. -/
-@[simp]
 theorem simpleClassBasis_repr_of (hC : IsFiniteLinear k C) (X : C) (S : SimpleClasses C)
     [IsNoetherianObject X] [IsArtinianObject X] :
     (simpleClassBasis hC).repr (of X) S = (jordanHolderMultiplicity X S.repr : ℤ) := by
@@ -350,6 +349,8 @@ local instance abelianIsMonoidal : (abelian C).IsMonoidal :=
   ⟨fun X => isConflationExact_abelian (tensorLeft X),
     fun X => isConflationExact_abelian (tensorRight X)⟩
 
+/-- The ring structure on the exact `K₀` of the abelian exact structure, from the exact tensor
+product. -/
 noncomputable local instance exactK0Ring : Ring (ExactK0 (abelian C)) :=
   ExactK0.instRing
 
@@ -435,7 +436,6 @@ theorem dual_mul [RigidCategory C] (x y : AbelianK0 C) :
   exact of_congr (rightDualTensorIso X Y)
 
 /-- The structure constants of the simple-class basis are Jordan--Hölder multiplicities. -/
-@[simp]
 theorem simpleClassBasis_repr_mul (hC : IsFiniteLinear k C) (S T U : SimpleClasses C)
     [IsNoetherianObject (S.repr ⊗ T.repr)] [IsArtinianObject (S.repr ⊗ T.repr)] :
     (simpleClassBasis hC).repr (simpleClassBasis hC S * simpleClassBasis hC T) U =
@@ -864,7 +864,6 @@ theorem mapRingHomOfQuasiTensor_of (F : C ⥤ D) [F.Additive]
 variable {k' : Type*} [Field k'] [Linear k' D] [RigidCategory D] [Simple (𝟙_ D)]
 
 /-- Exact additive strong monoidal functors preserve Frobenius--Perron dimension. -/
-@[simp]
 theorem frobeniusPerronDim_obj (hC : IsFiniteLinear k C) (hD : IsFiniteLinear k' D)
     (F : C ⥤ D) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
     [F.Monoidal] [RigidCategory C] [Simple (𝟙_ C)] (X : C) :

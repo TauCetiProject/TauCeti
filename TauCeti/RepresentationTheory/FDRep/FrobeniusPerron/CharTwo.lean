@@ -62,24 +62,32 @@ namespace TauCeti.FrobeniusPerron.SymmetricThreeCharTwo
 
 local instance instFactPrimeTwo : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
 
+/-- The field with two elements. -/
 abbrev 𝔽₂ := ZMod 2
+/-- The group `GL₂(𝔽₂)`, isomorphic to the symmetric group `S₃`. -/
 abbrev G := GL (Fin 2) 𝔽₂
 
+/-- The identity of `GL₂(𝔽₂)`, viewed as the matrix form of the standard representation. -/
 @[expose] def standardHom : G →* GL (Fin 2) 𝔽₂ := MonoidHom.id G
 
+/-- The Kronecker square of `standardHom`, the matrix form of the tensor square. -/
 @[expose] def tensorHom : G →* GL (Fin 2 × Fin 2) 𝔽₂ :=
   Matrix.GeneralLinearGroup.kroneckerHom.comp (standardHom.prod standardHom)
 
+/-- The standard two-dimensional representation `V` of `GL₂(𝔽₂)` on `Fin 2 → 𝔽₂`. -/
 @[expose] def standardRep : Representation 𝔽₂ G (Fin 2 → 𝔽₂) :=
   Representation.ofGL standardHom
 
+/-- The tensor square `V ⊗ V`, in the coordinates `Fin 2 × Fin 2 → 𝔽₂`. -/
 @[expose] def tensorRep : Representation 𝔽₂ G (Fin 2 × Fin 2 → 𝔽₂) :=
   Representation.ofGL tensorHom
 
+/-- The matrix, in the standard coordinates, of the equivariant surjection `V ⊗ V → V`. -/
 @[expose] def quotientMatrix : Matrix (Fin 2) (Fin 2 × Fin 2) 𝔽₂ := fun i j ↦
   if i = 0 then if j = (1, 1) then 0 else 1
   else if j = (0, 0) then 0 else 1
 
+/-- The linear map `V ⊗ V → V` given by `quotientMatrix`. -/
 @[expose] def quotientLinear : (Fin 2 × Fin 2 → 𝔽₂) →ₗ[𝔽₂] (Fin 2 → 𝔽₂) :=
   quotientMatrix.mulVecLin
 
@@ -106,12 +114,15 @@ theorem quotientLinear_intertwines :
       Matrix.mul_apply, Fintype.sum_prod_type, Fin.sum_univ_two,
       Matrix.det_fin_two, CharTwo.add_self_eq_zero]
 
+/-- The equivariant surjection `V ⊗ V → V`. -/
 @[expose] def quotient : tensorRep.IntertwiningMap standardRep :=
   quotientLinear.intertwiningMap_of_isIntertwiningMap _ _
     quotientLinear_intertwines.isIntertwining
 
+/-- The two-dimensional kernel of the surjection `V ⊗ V → V`. -/
 abbrev kernel : Subrepresentation tensorRep := quotient.ker
 
+/-- The invariant vector `e₀ ⊗ e₁ + e₁ ⊗ e₀` of `V ⊗ V`. -/
 @[expose] def fixedVector : Fin 2 × Fin 2 → 𝔽₂ := fun i ↦
   if i = (0, 1) ∨ i = (1, 0) then 1 else 0
 
@@ -137,15 +148,19 @@ theorem fixedVector_mem_kernel : fixedVector ∈ kernel := by
   ext i
   fin_cases i <;> decide
 
+/-- The invariant vector `fixedVector`, as an element of `kernel`. -/
 @[expose] def fixedVectorKernel : kernel.toSubmodule := ⟨fixedVector, fixedVector_mem_kernel⟩
 
+/-- The linear inclusion of the trivial line into `kernel`, spanned by `fixedVector`. -/
 @[expose] def trivialInclusionLinear : 𝔽₂ →ₗ[𝔽₂] kernel.toSubmodule :=
   LinearMap.toSpanSingleton 𝔽₂ kernel.toSubmodule fixedVectorKernel
 
+/-- The linear form on `V ⊗ V` summing the coordinates at `(0, 1)` and `(1, 0)`. -/
 @[expose] def alternatingLinear : (Fin 2 × Fin 2 → 𝔽₂) →ₗ[𝔽₂] 𝔽₂ :=
   (LinearMap.proj (0, 1) : (Fin 2 × Fin 2 → 𝔽₂) →ₗ[𝔽₂] 𝔽₂) +
     (LinearMap.proj (1, 0) : (Fin 2 × Fin 2 → 𝔽₂) →ₗ[𝔽₂] 𝔽₂)
 
+/-- The restriction of `alternatingLinear` to `kernel`. -/
 @[expose] def trivialQuotientLinear : kernel.toSubmodule →ₗ[𝔽₂] 𝔽₂ :=
   alternatingLinear.comp kernel.toSubmodule.subtype
 
@@ -196,11 +211,13 @@ theorem trivialQuotientLinear_intertwines :
   intro g z
   simpa [trivialQuotientLinear] using alternatingLinear_invariant g z.val
 
+/-- The equivariant inclusion of the trivial representation into `kernel`. -/
 @[expose] def trivialInclusion :
     (Representation.trivial 𝔽₂ G 𝔽₂).IntertwiningMap kernel.toRepresentation :=
   trivialInclusionLinear.intertwiningMap_of_isIntertwiningMap _ _
     trivialInclusionLinear_intertwines.isIntertwining
 
+/-- The equivariant surjection from `kernel` onto the trivial representation. -/
 @[expose] def trivialQuotient :
     kernel.toRepresentation.IntertwiningMap (Representation.trivial 𝔽₂ G 𝔽₂) :=
   trivialQuotientLinear.intertwiningMap_of_isIntertwiningMap _ _
@@ -217,6 +234,7 @@ theorem trivialInclusion_apply (x : 𝔽₂) :
 theorem trivialQuotient_apply (x : kernel.toSubmodule) :
     trivialQuotient x = trivialQuotientLinear x := rfl
 
+/-- A vector of `kernel` that maps to `1` in the trivial quotient. -/
 @[expose] def extensionVector : Fin 2 × Fin 2 → 𝔽₂ := fun i ↦
   if i = (0, 0) ∨ i = (1, 0) ∨ i = (1, 1) then 1 else 0
 
@@ -225,6 +243,7 @@ theorem extensionVector_mem_kernel : extensionVector ∈ kernel := by
   ext i
   fin_cases i <;> decide
 
+/-- The vector `extensionVector`, as an element of `kernel`. -/
 @[expose] def extensionVectorKernel : kernel.toSubmodule :=
   ⟨extensionVector, extensionVector_mem_kernel⟩
 
@@ -291,27 +310,35 @@ theorem trivialInclusion_comp_trivialQuotient :
   change trivialQuotientLinear (trivialInclusionLinear x) = 0
   exact (exact_trivialLinear (trivialInclusionLinear x)).2 ⟨x, rfl⟩
 
+/-- The standard representation `V` as an object of `FDRep 𝔽₂ G`. -/
 abbrev Standard : FDRep 𝔽₂ G := FDRep.of standardRep
+/-- The coordinate model of `V ⊗ V` as an object of `FDRep 𝔽₂ G`. -/
 abbrev TensorSquareModel : FDRep 𝔽₂ G := FDRep.of tensorRep
+/-- The kernel of `V ⊗ V → V` as an object of `FDRep 𝔽₂ G`. -/
 abbrev KernelModel : FDRep 𝔽₂ G := FDRep.of kernel.toRepresentation
+/-- The trivial one-dimensional representation as an object of `FDRep 𝔽₂ G`. -/
 abbrev Trivial : FDRep 𝔽₂ G :=
   FDRep.of (Representation.trivial 𝔽₂ G 𝔽₂)
 
+/-- The inclusion of the kernel into the tensor square, as a morphism of `Rep 𝔽₂ G`. -/
 @[expose] def kernelInclusionRep :
     (forget₂ (FDRep 𝔽₂ G) (Rep 𝔽₂ G)).obj KernelModel ⟶
       (forget₂ (FDRep 𝔽₂ G) (Rep 𝔽₂ G)).obj TensorSquareModel :=
   Rep.ofHom kernel.subtype
 
+/-- The surjection `V ⊗ V → V`, as a morphism of `Rep 𝔽₂ G`. -/
 @[expose] def quotientRep :
     (forget₂ (FDRep 𝔽₂ G) (Rep 𝔽₂ G)).obj TensorSquareModel ⟶
       (forget₂ (FDRep 𝔽₂ G) (Rep 𝔽₂ G)).obj Standard :=
   Rep.ofHom quotient
 
+/-- The inclusion of the trivial line into the kernel, as a morphism of `Rep 𝔽₂ G`. -/
 @[expose] def trivialInclusionRep :
     (forget₂ (FDRep 𝔽₂ G) (Rep 𝔽₂ G)).obj Trivial ⟶
       (forget₂ (FDRep 𝔽₂ G) (Rep 𝔽₂ G)).obj KernelModel :=
   Rep.ofHom trivialInclusion
 
+/-- The surjection from the kernel onto the trivial representation, in `Rep 𝔽₂ G`. -/
 @[expose] def trivialQuotientRep :
     (forget₂ (FDRep 𝔽₂ G) (Rep 𝔽₂ G)).obj KernelModel ⟶
       (forget₂ (FDRep 𝔽₂ G) (Rep 𝔽₂ G)).obj Trivial :=
@@ -330,15 +357,19 @@ theorem trivialInclusionRep_comp_trivialQuotientRep :
   rw [trivialInclusionRep, trivialQuotientRep]
   exact trivialInclusion_comp_trivialQuotient
 
+/-- The inclusion of the kernel into the tensor square, as a morphism of `FDRep 𝔽₂ G`. -/
 @[expose] def kernelInclusionFD : KernelModel ⟶ TensorSquareModel :=
   FDRep.forget₂HomLinearEquiv _ _ kernelInclusionRep
 
+/-- The surjection `V ⊗ V → V`, as a morphism of `FDRep 𝔽₂ G`. -/
 @[expose] def quotientFD : TensorSquareModel ⟶ Standard :=
   FDRep.forget₂HomLinearEquiv _ _ quotientRep
 
+/-- The inclusion of the trivial line into the kernel, in `FDRep 𝔽₂ G`. -/
 @[expose] def trivialInclusionFD : Trivial ⟶ KernelModel :=
   FDRep.forget₂HomLinearEquiv _ _ trivialInclusionRep
 
+/-- The surjection from the kernel onto the trivial representation, in `FDRep 𝔽₂ G`. -/
 @[expose] def trivialQuotientFD : KernelModel ⟶ Trivial :=
   FDRep.forget₂HomLinearEquiv _ _ trivialQuotientRep
 
@@ -374,6 +405,7 @@ theorem trivialQuotientFD_apply (x : KernelModel) :
   rw [trivialQuotientRep]
   rfl
 
+/-- The short complex `kernel → V ⊗ V → V` in `FDRep 𝔽₂ G`. -/
 @[expose] def tensorShortComplex : ShortComplex (FDRep 𝔽₂ G) :=
   ShortComplex.mk kernelInclusionFD quotientFD (by
     apply (forget₂ (FDRep 𝔽₂ G) (Rep 𝔽₂ G)).map_injective
@@ -383,6 +415,7 @@ theorem trivialQuotientFD_apply (x : KernelModel) :
     rw [Functor.map_zero]
     exact kernelInclusionRep_comp_quotientRep)
 
+/-- The short complex `𝟙 → kernel → 𝟙` in `FDRep 𝔽₂ G`. -/
 @[expose] def trivialShortComplex : ShortComplex (FDRep 𝔽₂ G) :=
   ShortComplex.mk trivialInclusionFD trivialQuotientFD (by
     apply (forget₂ (FDRep 𝔽₂ G) (Rep 𝔽₂ G)).map_injective
@@ -480,10 +513,12 @@ theorem abelianK0_tensorSquareModel :
   rw [abelianK0_kernelModel]
   abel
 
+/-- The coordinate isomorphism `(Fin 2 → 𝔽₂) ⊗ (Fin 2 → 𝔽₂) ≃ (Fin 2 × Fin 2 → 𝔽₂)`. -/
 @[expose] noncomputable def tensorCoordinates :
     TensorProduct 𝔽₂ (Fin 2 → 𝔽₂) (Fin 2 → 𝔽₂) ≃ₗ[𝔽₂] (Fin 2 × Fin 2 → 𝔽₂) :=
   ((Pi.basisFun 𝔽₂ (Fin 2)).tensorProduct (Pi.basisFun 𝔽₂ (Fin 2))).equivFun
 
+/-- The tensor product representation `V ⊗ V` is equivalent to its coordinate model. -/
 @[expose] noncomputable def tprodEquivTensorRep :
     (Representation.tprod standardRep standardRep).Equiv tensorRep :=
   .mk tensorCoordinates fun g ↦ by
@@ -497,6 +532,7 @@ theorem abelianK0_tensorSquareModel :
       LinearMap.GeneralLinearGroup.coe_tensorProduct] using
         (congrArg (fun f ↦ f (tensorCoordinates x)) h).symm
 
+/-- The monoidal tensor square `Standard ⊗ Standard` is isomorphic to its coordinate model. -/
 @[expose] noncomputable def tensorSquareIso : Standard ⊗ Standard ≅ TensorSquareModel :=
   tensorCoordinates.toFDRepIso fun g x ↦ by
     exact LinearMap.congr_fun (tprodEquivTensorRep.isIntertwining' g) x
@@ -544,9 +580,11 @@ theorem frobeniusPerronDim_standard :
   dsimp [tensorShortComplex] at htensor
   nlinarith
 
+/-- The standard representation, as a finite-dimensional module over the group algebra. -/
 abbrev HopfStandard : FiniteHopfModuleCat 𝔽₂ (MonoidAlgebra 𝔽₂ G) :=
   (FiniteHopfModuleCat.ofFDRep 𝔽₂ G).obj Standard
 
+/-- The trivial representation, as a finite-dimensional module over the group algebra. -/
 abbrev HopfTrivial : FiniteHopfModuleCat 𝔽₂ (MonoidAlgebra 𝔽₂ G) :=
   (FiniteHopfModuleCat.ofFDRep 𝔽₂ G).obj Trivial
 
@@ -599,6 +637,7 @@ theorem hopf_standard_square_class :
       (Functor.Monoidal.μIso F Standard Standard)]
   simpa [φ, F, HopfStandard, HopfTrivial, hopf_trivial_class_eq_one] using h
 
+/-- The transvection `1 + E₀₁` of `GL₂(𝔽₂)`, which moves `extensionVector`. -/
 @[expose] def movingElement : G where
   val := 1 + Matrix.single 0 1 1
   inv := 1 + Matrix.single 0 1 1
@@ -615,6 +654,7 @@ theorem movingElement_moves_extensionVector :
     Matrix.GeneralLinearGroup.coe_kroneckerHom, Matrix.kroneckerMap_apply,
     Fintype.sum_prod_type, Fin.sum_univ_two] at h01
 
+/-- The invariant line of `kernel`, the image of the trivial inclusion. -/
 @[expose] def trivialLine : Subrepresentation kernel.toRepresentation := trivialInclusion.range
 
 theorem trivialLine_fixed (g : G) (w : kernel.toSubmodule) (hw : w ∈ trivialLine) :
@@ -644,6 +684,7 @@ theorem tensorRep_not_isSemisimpleRepresentation :
       apply Subtype.ext
       simpa only [Subrepresentation.coe_subtype] using hxy)
 
+/-- The representation underlying `Standard ⊗ Standard` is equivalent to `tensorRep`. -/
 @[expose] noncomputable def tensorSquareRepresentationEquiv :
     Representation.Equiv (Standard ⊗ Standard).ρ tensorRep :=
   (FDRep.tprodEquiv Standard Standard).trans tprodEquivTensorRep
