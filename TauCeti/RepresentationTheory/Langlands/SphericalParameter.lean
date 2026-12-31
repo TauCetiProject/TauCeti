@@ -19,13 +19,18 @@ of `BialgHom.weylGroupOfFixedPoints` acts on the group `X ^ f` of characters fix
 that `W` is finite. If `G` is of finite type, then this holds by
 `BialgHom.finite_weylGroupOfFixedPoints`.
 
-The unnormalized Satake transform has values in the invariants of `W` in `k[X ^ f]` for an action
-that is twisted by a cocycle `c`. A character `a` of `X ^ f` with `c = a • 1`, such as a pseudoroot
-(`TauCeti.IsPseudoroot.eq_smul_one`), turns a character of this algebra of invariants into a
-`W`-orbit of characters of `X ^ f`. This file defines the parameter of the character: the
-`σ`-conjugacy class in `G(k)` that this orbit gives by `BialgHom.twistedConjClassOfOrbit`. The
-parameter of the evaluation at the point `a * χ` of the twisted invariants is the class of the point
-`χ` of `T`.
+For a cocycle `c` consider the invariants of `W` in `k[X ^ f]` for the action twisted by `c`. A
+character `a` of `X ^ f` with `c = a • 1`, such as a pseudoroot (`TauCeti.IsPseudoroot.eq_smul_one`),
+turns a character of this algebra of invariants into a `W`-orbit of characters of `X ^ f`. This file
+defines the parameter of the character: the `σ`-conjugacy class in `G(k)` that this orbit gives by
+`BialgHom.twistedConjClassOfOrbit`. The parameter of the evaluation at the point `a * χ` of the
+twisted invariants is the class of the point `χ` of `T`.
+
+The application is to the unnormalized Satake transform of an unramified group over a local field of
+residue characteristic `p`, for coefficients `k` of characteristic different from `p`. Its values
+are invariants of this kind, for a cocycle whose values are powers of the order `q` of the residue
+field, which is a unit in `k`. The construction of the parameter is purely algebraic and has no
+hypothesis on the characteristic.
 
 The parameters are the `σ`-conjugacy classes that meet `T(k)`. If `G` is of finite type, `T` is the
 centralizer of a cocharacter fixed by `f`, and every element of the Weyl group that commutes with
@@ -91,9 +96,10 @@ variable [IsAlgClosed k] {H : Type*} [Semiring H] [HopfAlgebra k H]
 
 /-- **The spherical parameter** of a character `θ` of the invariants in `k[X ^ f]` for the action
 twisted by `c = a • 1`: the `σ`-conjugacy class in `G(k)` of the orbit that corresponds to `θ` by
-translation by `a⁻¹`. If `θ` is a character of the spherical Hecke algebra of an unramified group,
-seen through the unnormalized Satake transform, `a` is a pseudoroot, `G` is the dual group and `σ`
-is the action of a Frobenius element, then this is the Satake parameter. -/
+translation by `a⁻¹`. If the characteristic of `k` is not the residue characteristic, `θ` is a
+character of the spherical Hecke algebra of an unramified group, seen through the unnormalized
+Satake transform, `a` is a pseudoroot, `G` is the dual group and `σ` is the action of a Frobenius
+element, then this is the Satake parameter. -/
 noncomputable def sphericalParameter (θ : c.monoidAlgebraInvariants →ₐ[k] k) :
     (σ.mapDomain (A := k)).TwistedConjClasses :=
   twistedConjClassOfOrbit hπ hσ (CrossedCocycle.algHomEquivAffineOrbitsOfEqSMul hc θ)
@@ -158,9 +164,9 @@ noncomputable def sphericalParameterEquiv : (c.monoidAlgebraInvariants →ₐ[k]
     (.subtypeEquivRight (Set.ext_iff.mp (range_sphericalParameter hπ hσ hc)))
 
 @[simp]
-theorem coe_sphericalParameterEquiv_apply [Finite (weylGroupOfFixedPoints σ π)]
-    (θ : c.monoidAlgebraInvariants →ₐ[k] k) :
+theorem coe_sphericalParameterEquiv_apply (θ : c.monoidAlgebraInvariants →ₐ[k] k) :
     (sphericalParameterEquiv hπ hσ hc hψf hψ hW θ : (σ.mapDomain (A := k)).TwistedConjClasses) =
+      letI := finite_weylGroupOfFixedPoints σ hπ
       sphericalParameter hπ hσ hc θ :=
   (rfl)
 
@@ -173,7 +179,6 @@ theorem sphericalParameterEquiv_symm_mk_point (χ : X →* kˣ)
       Set.range fun t ↦ TwistedConjClasses.mk (σ.mapDomain (A := k)) (π.mapDomain t)) :
     (sphericalParameterEquiv hπ hσ hc hψf hψ hW).symm ⟨_, h⟩ =
       c.evalAffineOrbit (Quotient.mk'' (a * χ.comp (fixedSubgroup f).subtype)) :=
-  have := finite_weylGroupOfFixedPoints σ hπ
   (Equiv.symm_apply_eq _).mpr <| Subtype.ext <| by simp
 
 end Injective
