@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Malliavin.Skorokhod
+public import TauCeti.Probability.Malliavin.Skorokhod.Basic
 public import TauCeti.Probability.WhiteNoise.Walsh.Basic
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.MeasureTheory.Function.Lp.Duality

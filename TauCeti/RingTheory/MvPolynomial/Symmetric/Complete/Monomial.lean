@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Enumerative.Partition.NatMatrixCount
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.HsymmPart
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Monomial
+import TauCeti.Algebra.MvPolynomial.Coeff
 
 /-!
 # The complete homogeneous symmetric polynomials in the monomial basis
@@ -72,14 +73,14 @@ of matrices of natural numbers whose `i`-th row sums to `rᵢ` and whose column 
 of `e`. -/
 theorem coeff_prod_hsymm {ι : Type*} [Fintype ι] [DecidableEq ι] (r : ι → ℕ) (e : σ →₀ ℕ) :
     (∏ i, hsymm σ R (r i)).coeff e = #(marginMatrices r e) := by
-  simp_rw [marginMatrices_def, hsymm_eq_sum_piAntidiag R, prod_univ_sum, coeff_sum, card_filter,
-    Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero, sum_map]
-  refine sum_congr rfl fun A _ => ?_
-  rw [prod_comm]
-  simp_rw [prod_pow_eq_pow_sum]
-  rw [coeff_prod_X_pow]
-  refine if_congr ?_ rfl rfl
-  simp [Finsupp.ext_iff, eq_comm]
+  have hA (A : ι → σ → ℕ) :
+      ∏ i, ∏ k, (X k : MvPolynomial σ R) ^ A i k = ∏ k, X k ^ ∑ i, A i k := by
+    rw [prod_comm]
+    simp_rw [prod_pow_eq_pow_sum]
+  simp_rw [marginMatrices_def, hsymm_eq_sum_piAntidiag R, prod_univ_sum, filter_map, card_map, hA]
+  rw [coeff_sum_prod_X_pow_eq_card_filter _ (fun (A : ι → σ → ℕ) k => ∑ i, A i k)]
+  refine congrArg (fun s => (#s : R)) (filter_congr fun _ _ => ?_)
+  simp only [Function.comp_apply, Equiv.toEmbedding_apply, Matrix.of_apply, funext_iff]
 
 /-- **`hₙ` at the monomials of degree `m` counts multisets of multisets**: evaluate `h_n` at the
 monomials of degree `m` in the variables `σ`, each once, indexed by the multisets of `m` letters.

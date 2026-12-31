@@ -192,10 +192,7 @@ theorem criticalHessian_apply_eq_eval₂_isotropyLinearization [CompleteSpace E]
     (ξ : (InfinitesimalAction.fundamental I G I' M).isotropy p) (v w : TangentSpace I' p) :
     criticalHessian I' (fun y ↦ μ y ξ) p v w =
       SmoothBundleForm.eval₂ σ p (isotropyLinearization I' p ξ v) w := by
-  have hp : fundamentalVectorField I' (ξ : GroupLieAlgebra I G) p = 0 := by
-    rw [← InfinitesimalAction.fundamental_apply]
-    exact (InfinitesimalAction.mem_isotropy_iff _ p).1 ξ.property
-  rw [h.criticalHessian_apply_eq_eval₂_deriv hσ hp,
+  rw [h.criticalHessian_apply_eq_eval₂_deriv hσ (fundamentalVectorField_isotropy_eq_zero ξ),
     (hasDerivAt_mfderiv_mulInvariantExp_smul_smul_isotropyLinearization ξ).deriv]
 
 omit [IsTopologicalGroup G] in

@@ -8,6 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Descent
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf.Basic
+public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.StructureSheaf
+import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidity
 import TauCeti.AlgebraicGeometry.PicardFunctor.BaseChange
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import Mathlib.Algebra.Category.Grp.Limits
@@ -30,6 +34,11 @@ restriction to schemes over a base `S'`: if the base change of `X` to `S'` has a
 trivial rigidified automorphisms, then `Pic(T ×_S X) / Pic(T) → Pic_{X/S}(T)` is bijective for
 every scheme `T` over `S'`
 (`relativePicardToFppfSheaf_app_map_obj_bijective_of_hasTrivialRigidifiedAutomorphisms`).
+
+If `f` is proper and flat with geometrically reduced and geometrically connected fibres over a
+locally Noetherian scheme, then `f_* 𝒪_X = 𝒪_S` holds after every base change, so every section of
+`f` has trivial rigidified automorphisms, and the relative Picard presheaf is an fppf sheaf
+(`isIso_relativePicardToFppfSheaf_of_section`).
 -/
 
 public section
@@ -217,6 +226,23 @@ theorem rigidifiedPicardFppfIso_hom_app_mk (T : Over S)
   rw [rigidifiedPicardFppfIso_hom_app, RigidifiedLineBundleClass.toLineBundleClass_mk]
 
 end Comparison
+
+section Section
+
+variable {S X : Scheme.{u}} {f : X ⟶ S} [IsLocallyNoetherian S] [IsProper f] [Flat f]
+  [GeometricallyReduced f] [GeometricallyConnected f]
+
+/-- The relative Picard presheaf of a proper flat morphism with geometrically reduced and
+geometrically connected fibres over a locally Noetherian scheme is an fppf sheaf if the morphism has
+a section. -/
+theorem isIso_relativePicardToFppfSheaf_of_section {x₀ : S ⟶ X} (hx₀ : x₀ ≫ f = 𝟙 S) :
+    IsIso (relativePicardToFppfSheaf f) :=
+  isIso_relativePicardToFppfSheaf_of_hasTrivialRigidifiedAutomorphisms f x₀ hx₀
+    (hasTrivialRigidifiedAutomorphisms_of_surjective_appTop f x₀ hx₀ fun V ↦
+      (f.appTop_pullback_fst_bijective_of_flat_of_geometricallyReduced_of_geometricallyConnected
+        V.hom).surjective)
+
+end Section
 
 section BaseChange
 

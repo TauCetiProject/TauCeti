@@ -111,6 +111,14 @@ instance : Subsingleton (BaileyStepUnits a q ρ₁ ρ₂) where
 theorem denom_zero (v : BaileyStepUnits a q ρ₁ ρ₂) : v.denom 0 = 1 :=
   Units.ext (by rw [v.coe_denom, qPochhammer_zero, qPochhammer_zero, mul_one, Units.val_one])
 
+/-- Each finite q-Pochhammer factor of the step denominator is a unit. -/
+theorem isUnit_denom_factors (v : BaileyStepUnits a q ρ₁ ρ₂) (n : ℕ) :
+    IsUnit (qPochhammer (a * q * ↑(ρ₁⁻¹)) q n) ∧
+      IsUnit (qPochhammer (a * q * ↑(ρ₂⁻¹)) q n) := by
+  have h := (v.denom n).isUnit
+  rw [v.coe_denom] at h
+  exact IsUnit.mul_iff.mp h
+
 end BaileyStepUnits
 
 private def baileyStepWeight (a q : R) (ρ₁ ρ₂ : Rˣ) (j : ℕ) : R :=

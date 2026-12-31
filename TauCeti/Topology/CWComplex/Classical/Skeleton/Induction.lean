@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.CWComplex.Classical.Subcomplex
-public import TauCeti.Topology.CWComplex.Classical.OpenCells
+public import TauCeti.Topology.CWComplex.Classical.OpenCells.Basic
 public import TauCeti.Topology.CWComplex.Classical.Quotient
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 

@@ -376,8 +376,7 @@ theorem _root_.WittVector.IsPrimitive.exists_isPseudoUniformizer_pow_dvd_coeff_z
   refine ⟨ϖ, ?_, ?_⟩
   · have hpow : (ϖ : R) ^ p ^ (n + 1) = ϖ₀ := by rw [← Subring.coe_pow, hϖ]
     have hne : p ^ (n + 1) ≠ 0 := pow_ne_zero _ hp.ne_zero
-    exact isPseudoUniformizer_iff.mpr ⟨(isUnit_pow_iff hne).mp (hpow ▸ hϖ₀.isUnit),
-      (isTopologicallyNilpotent_pow_iff hne).mp (hpow ▸ hϖ₀.isTopologicallyNilpotent)⟩
+    exact .of_pow hne (hpow ▸ hϖ₀)
   · have h := map_dvd (iterateFrobeniusEquiv P.plus p n).symm hn'
     rwa [hϖp, ← iterateFrobeniusEquiv_def, RingEquiv.symm_apply_apply] at h
 
