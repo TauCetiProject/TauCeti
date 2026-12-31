@@ -94,11 +94,14 @@ theorem isStable_induced : (kFiniteAction I D κ).IsStable (induced κ φ ψ W) 
 /-- The members of the induced module restrict to elements of `W`. -/
 theorem comap_mem_of_mem_induced {f : kFiniteFunctions I D κ} (hf : f ∈ induced κ φ ψ W) :
     comap φ ψ f.val ∈ W := by
-  have h : (induced κ φ ψ W).toLieSubmodule.toSubmodule ≤
-      W.comap ((comap φ ψ).toLinearMap ∘ₗ (kFiniteFunctions I D κ).toSubmodule.subtype) := by
+  let L := W.comap ((comap φ ψ).toLinearMap ∘ₗ (kFiniteFunctions I D κ).incl.toLinearMap)
+  have hL (f) : f ∈ L ↔ comap φ ψ f.val ∈ W := by
+    rw [Submodule.mem_comap, LinearMap.comp_apply, LieModuleHom.coe_toLinearMap,
+      LieSubmodule.incl_apply, AlgHom.toLinearMap_apply]
+  have h : (induced κ φ ψ W).toLieSubmodule.toSubmodule ≤ L := by
     simp only [induced, GKSubmodule.toLieSubmodule_sSup, LieSubmodule.iSup_toSubmodule]
-    exact iSup₂_le fun U hU f hf ↦ hU.2 f hf
-  exact h hf
+    exact iSup₂_le fun U hU f hf ↦ (hL f).2 (hU.2 f (by simpa using hf))
+  exact (hL f).1 (h (by simpa using hf))
 
 /-- **The universal property of the induced module**: a jointly stable space of functions lies in it
 exactly when the members restrict to elements of `W`. -/
@@ -237,6 +240,12 @@ private theorem comap_lie_mem [T2Space G]
         simpa [lie_eq_derivedAction] using add_mem hX hY
       zero_mem' := by simp [lie_eq_derivedAction]
       smul_mem' c X hX := by simpa [lie_eq_derivedAction] using W.smul_mem c hX }
+  -- This is the definition of the carrier of `M`.
+  have hM (X) : X ∈ M ↔ comap φ ψ ⁅X, f⁆ ∈ W := Iff.rfl
+  have hM' (Y) : Y ∈ (M.restrictScalars ℝ).comap (TensorProduct.mk ℝ ℂ (GroupLieAlgebra I G) 1) ↔
+      comap φ ψ (derivedAction I G D (1 ⊗ₜ[ℝ] Y) f) ∈ W := by
+    rw [Submodule.mem_comap, Submodule.restrictScalars_mem, TensorProduct.mk_apply, hM,
+      lie_eq_derivedAction]
   have h : ⊤ ≤ (M.restrictScalars ℝ).comap (TensorProduct.mk ℝ ℂ (GroupLieAlgebra I G) 1) := by
     rw [← h𝔤, sup_le_iff, Submodule.span_le]
     constructor
@@ -245,22 +254,26 @@ private theorem comap_lie_mem [T2Space G]
       have h1 := hW 1
       rw [map_one, ← Prod.one_eq_mk, map_one, one_apply_eq_self] at h1
       have h2 := W.lie_mem (x := 1 ⊗ₜ[ℝ] Z) h1
-      rwa [lie_eq_derivedAction, ← comap_derivedAction_one_tmul, ← lie_eq_derivedAction] at h2
+      rw [lie_eq_derivedAction, ← comap_derivedAction_one_tmul] at h2
+      exact (hM' _).2 h2
     · -- Directions from `K`: the span of the `K`-orbit is finite-dimensional.
       intro Y hY
       let F := Submodule.span ℂ (Set.range fun k ↦ rightTranslate I G D (κ k, 1) f)
       have : FiniteDimensional ℂ F := mem_kFiniteFunctions_iff_finiteDimensional_span.1 hf
       have hFW : F ≤ W.toSubmodule.comap (comap φ ψ).toLinearMap :=
-        Submodule.span_le.2 (Set.range_subset_iff.2 hW)
+        Submodule.span_le.2 (Set.range_subset_iff.2 fun k ↦ by simpa using hW k)
       have hfF : f ∈ F := Submodule.subset_span
         ⟨1, Subtype.ext (funext fun x ↦ by simp)⟩
-      refine hFW (derivedAction_mem_of_forall_rightTranslate_mem (fun s ↦ ?_) hfF)
-      obtain ⟨k, hk⟩ := hY s
-      rw [← hk]
-      refine fun w hw ↦ (Submodule.span_le (p := F.comap (rightTranslate I G D (κ k, 1)))).2 ?_ hw
-      rintro _ ⟨k', rfl⟩
-      exact Submodule.subset_span ⟨k * k', Subtype.ext (funext fun x ↦ by simp [mul_assoc])⟩
-  suffices X ∈ M from this
+      have hY' : derivedAction I G D (1 ⊗ₜ[ℝ] Y) f ∈ F := by
+        refine derivedAction_mem_of_forall_rightTranslate_mem (fun s ↦ ?_) hfF
+        obtain ⟨k, hk⟩ := hY s
+        rw [← hk]
+        have hk' : F ≤ F.comap (rightTranslate I G D (κ k, 1)) := by
+          refine Submodule.span_le.2 (Set.range_subset_iff.2 fun k' ↦ Submodule.mem_comap.2 ?_)
+          exact Submodule.subset_span ⟨k * k', Subtype.ext (funext fun x ↦ by simp [mul_assoc])⟩
+        exact fun w hw ↦ Submodule.mem_comap.1 (hk' hw)
+      exact (hM' Y).2 (by simpa using hFW hY')
+  rw [← hM]
   induction X using TensorProduct.inductionOn with
   | tmul z X =>
     rw [TensorProduct.tmul_eq_smul_one_tmul]
@@ -297,10 +310,12 @@ theorem mem_induced_iff [T2Space G]
       apply_mem k f hf k' t := by
         rw [coe_kFiniteModule_ρ_apply, hmul, mul_one]
         exact hf (k' * k) t }
-  refine (le_induced_iff (U := U) ?_).2 (fun f hf ↦ by simpa using hf 1 1) hf
-  refine (GKModule.CommutingAction.isStable_iff _).2 fun t f hf k t' ↦ ?_
+  -- This is the definition of the carrier of `U`.
+  have hU (f) : f ∈ U ↔ ∀ k t, comap φ ψ (rightTranslate I G D (κ k, t) f.val) ∈ W := Iff.rfl
+  refine (le_induced_iff (U := U) ?_).2 (fun f hf ↦ by simpa using (hU f).1 hf 1 1) ((hU f).2 hf)
+  refine (GKModule.CommutingAction.isStable_iff _).2 fun t f hf ↦ (hU _).2 fun k t' ↦ ?_
   rw [coe_kFiniteAction_ρ_apply, ← rightTranslate_one_mk, ← map_one κ, hmul, mul_one]
-  exact hf k (t' * t)
+  exact (hU f).1 hf k (t' * t)
 
 end Criterion
 

@@ -28,8 +28,13 @@ direct sum of the `W i`, then an irreducible subquotient of `A` occurs in the ke
 the module induced from a single `W i` (`isSubquotientOf_ker_or_exists_induced`). In the
 application `T` is a constant term, and the `W i` are summands of a space of cusp forms.
 
-The hypotheses are the consequences of the Iwasawa decomposition that the proofs use.
+These results have the following hypotheses. The last three are the consequences of the Iwasawa
+decomposition that the proofs use.
 
+* `hind`: the family `W i` is independent. That `W i` is stable under the Lie algebra of `P` is part
+  of its type.
+* `hW`: each `W i` is stable under right translation by the elements of `P × D'` whose archimedean
+  component maps into the image of `K`.
 * `h𝔤`: the Lie algebra of `G` is spanned by the image of that of `P` and by the directions whose
   one-parameter subgroups lie in the image of `K`.
 * `hG`: locally on `G`, every `g` is a product `φ p * κ k` with `p` depending smoothly on `g`.
@@ -41,7 +46,8 @@ The hypotheses are the consequences of the Iwasawa decomposition that the proofs
 * `TauCeti.adelicSmoothFunctions.exists_mem_induced_of_map`: a linear map from `W` to `W'` that is
   equivariant for the translations that preserve the restrictions induces a map of induced modules.
 * `TauCeti.adelicSmoothFunctions.exists_finset_mem_induced_biSup`: a member of the module induced
-  from a sum is induced from a finite partial sum.
+  from a sum is induced from a finite partial sum. This does not use `hind` and `hG`, and of `hW`
+  only the stability under `D'`.
 * `TauCeti.adelicSmoothFunctions.induced_iSup`,
   `TauCeti.adelicSmoothFunctions.induced_iSup_of_finite`: induction commutes with direct sums.
 * `TauCeti.adelicSmoothFunctions.isSubquotientOf_ker_or_exists_induced`: constituents through a
@@ -96,9 +102,13 @@ private def restr (k : K) (t : D) :
     adelicSmoothFunctions I G D →ₗ[ℂ] adelicSmoothFunctions I' P D' :=
   (comap φ ψ).toLinearMap ∘ₗ rightTranslate I G D (κ k, t)
 
+private theorem restr_eq (k : K) (t : D) (f : adelicSmoothFunctions I G D) :
+    restr κ φ ψ k t f = comap φ ψ (rightTranslate I G D (κ k, t) f) := by
+  simp [restr]
+
 private theorem restr_apply (k : K) (t : D) (f : adelicSmoothFunctions I G D) (x : P × D') :
-    (restr κ φ ψ k t f).val x = f.val (φ x.1 * κ k, ψ x.2 * t) :=
-  comap_rightTranslate_apply f k t x
+    (restr κ φ ψ k t f).val x = f.val (φ x.1 * κ k, ψ x.2 * t) := by
+  rw [restr_eq, comap_rightTranslate_apply]
 
 private theorem restr_rightTranslate (k a : K) (t u : D) (f : adelicSmoothFunctions I G D) :
     restr κ φ ψ k t (rightTranslate I G D (κ a, u) f) = restr κ φ ψ (k * a) (t * u) f :=
@@ -173,6 +183,7 @@ private theorem contMDiff_mapFun [FiniteDimensional ℝ E] [CompleteSpace E]
   obtain ⟨k, hk⟩ := hk.choice
   let ev (x : P × D') : Dual ℂ (adelicSmoothFunctions I' P D') :=
     LinearMap.proj x ∘ₗ (adelicSmoothFunctions I' P D').val.toLinearMap
+  have hev (x) (v : adelicSmoothFunctions I' P D') : ev x v = v.val x := by simp [ev]
   have hfin : FiniteDimensional ℂ
       (Submodule.span ℂ (Set.range fun g ↦ restr κ φ ψ (k g) t f)) :=
     have := finiteDimensional_span_restr (φ := φ) (ψ := ψ) hf t
@@ -180,7 +191,7 @@ private theorem contMDiff_mapFun [FiniteDimensional ℝ E] [CompleteSpace E]
       (Set.range_comp_subset_range k fun k ↦ restr κ φ ψ k t f))
   have hsep (v : adelicSmoothFunctions I' P D') (hv : v ≠ 0) : ∃ ℓ ∈ Set.range ev, ℓ v ≠ 0 := by
     by_contra! h
-    exact hv (Subtype.ext (funext fun x ↦ h _ ⟨x, rfl⟩))
+    exact hv (Subtype.ext (funext fun x ↦ by simpa [hev] using h (ev x) ⟨x, rfl⟩))
   refine (contMDiffAt_dual_apply_apply_of_forall_mem (S := Set.range ev)
     (g := fun g ↦ restr κ φ ψ (k g) t f) (L := fun g ↦ ev (p g, 1) ∘ₗ q) hsep
     ?_ fun v ↦ ?_).congr_of_eventuallyEq (hk.mono fun g hg ↦ ?_)
@@ -189,12 +200,12 @@ private theorem contMDiff_mapFun [FiniteDimensional ℝ E] [CompleteSpace E]
       (contMDiffAt_const.mul (φ.contMDiff_toFun.contMDiffAt.comp g₀ hp).inv).mul contMDiffAt_id
     refine ((contMDiff_slice f (ψ x.2 * t)).contMDiffAt.comp g₀ h1).congr_of_eventuallyEq
       (hk.mono fun g hg ↦ ?_)
-    refine (restr_apply (k g) t f x).trans ?_
     simp only [Function.comp_apply]
-    rw [mul_assoc, ← eq_inv_mul_iff_mul_eq.2 hg]
-  · exact (contMDiff_slice (q v) 1).contMDiffAt.comp g₀ hp
+    rw [hev, restr_apply, mul_assoc, ← eq_inv_mul_iff_mul_eq.2 hg]
+  · simp only [LinearMap.comp_apply, hev]
+    simpa [Function.comp_def] using (contMDiff_slice (q v) 1).contMDiffAt.comp g₀ hp
   · have h := mapFun_apply hq hs hfW (p g, 1) (k g) t
-    rwa [hg, map_one, one_mul] at h
+    rwa [hg, map_one, one_mul, ← hev, ← LinearMap.comp_apply] at h
 
 variable [FiniteDimensional ℝ E] [CompleteSpace E]
 
@@ -253,8 +264,10 @@ right translation by the elements of `P × D'` whose archimedean component maps 
 from `W'` such that the restrictions of the translates of `f'` are the images under `q` of those
 of `f`. By `ext_of_comap_rightTranslate_eq` it is unique.
 
-The archimedean hypothesis `hG` says that locally on `G` the factor from `P` in the decomposition
-`G = φ(P) κ(K)` can be chosen smoothly. -/
+Here `W'` is stable under the Lie algebra of `P`. The archimedean hypothesis `hG` says that
+`G = φ(P) κ(K)` and that locally on `G` the factor from `P` can be chosen smoothly. The hypothesis
+`h𝔤` says that the Lie algebra of `G` is spanned by the image of that of `P` and by the directions
+whose one-parameter subgroups lie in the image of `K`. -/
 theorem exists_mem_induced_of_map
     {W' : LieSubmodule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I' P) (adelicSmoothFunctions I' P D')}
     (hqW : ∀ w ∈ W, q w ∈ W')
@@ -268,7 +281,9 @@ theorem exists_mem_induced_of_map
     ∃ f' ∈ induced κ φ ψ W'.toSubmodule, ∀ k t,
       comap φ ψ (rightTranslate I G D (κ k, t) f'.val) =
         q (comap φ ψ (rightTranslate I G D (κ k, t) f.val)) := by
-  have hfW (k t) : restr κ φ ψ k t f.val ∈ W := comap_rightTranslate_mem_of_mem_induced hf k t
+  have hfW (k t) : restr κ φ ψ k t f.val ∈ W := by
+    rw [restr_eq]
+    exact comap_rightTranslate_mem_of_mem_induced hf k t
   choose s hs using fun g ↦ show ∃ s : P × K, φ s.1 * κ s.2 = g by
     obtain ⟨p, -, hp⟩ := hG g
     obtain ⟨k, hk⟩ := hp.self_of_nhds
@@ -278,7 +293,8 @@ theorem exists_mem_induced_of_map
   have key (k t) : comap φ ψ (rightTranslate I G D (κ k, t) ⟨_, hF⟩) = q (restr κ φ ψ k t f.val) :=
     Subtype.ext (funext fun x ↦ (comap_rightTranslate_apply _ k t x).trans
       (mapFun_apply hq hs hfW x k t))
-  exact ⟨⟨_, hFK⟩, (mem_induced_iff h𝔤).2 fun k t ↦ (key k t).symm ▸ hqW _ (hfW k t), key⟩
+  exact ⟨⟨_, hFK⟩, (mem_induced_iff h𝔤).2 fun k t ↦ (key k t).symm ▸ hqW _ (hfW k t),
+    fun k t ↦ (key k t).trans (by rw [restr_eq])⟩
 
 end Map
 
@@ -289,9 +305,12 @@ variable [LieGroup I' ∞ P] [ContinuousConstSMul (ConjAct D') D'] [FiniteDimens
   {ι : Type*}
   {W : ι → LieSubmodule ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I' P) (adelicSmoothFunctions I' P D')}
 
-/-- **A member of the module induced from a sum is induced from a finite partial sum**, if the
-finite adelic points are the product of the image of `D'` and a compact set. For a
-parabolic subgroup this is the Iwasawa decomposition at the finite places. -/
+/-- **A member of the module induced from a sum is induced from a finite partial sum.** The
+hypotheses are that each `W i` is stable under the Lie algebra of `P` and under `D'`, that the Lie
+algebra of `G` is spanned by the image of that of `P` and by the directions whose one-parameter
+subgroups lie in the image of `K` (`h𝔤`), and that the finite adelic points are the product of the
+image of `D'` and a compact set (`hD`). For a parabolic subgroup the last condition is the Iwasawa
+decomposition at the finite places. -/
 theorem exists_finset_mem_induced_biSup [ContinuousConstSMul D D]
     (hW : ∀ i d, ∀ w ∈ W i, finiteRightTranslate I' P D' d w ∈ W i)
     (h𝔤 : (φ.toMonoidHom.groupLieAlgebraMap I' I).toLinearMap.range ⊔
@@ -300,8 +319,9 @@ theorem exists_finset_mem_induced_biSup [ContinuousConstSMul D D]
     {f : kFiniteFunctions I D κ} (hf : f ∈ induced κ φ ψ (⨆ i, (W i).toSubmodule)) :
     ∃ S : Finset ι, f ∈ induced κ φ ψ (⨆ i ∈ S, (W i).toSubmodule) := by
   classical
-  have hfW (k t) : restr κ φ ψ k t f.val ∈ ⨆ i, (W i).toSubmodule :=
-    comap_rightTranslate_mem_of_mem_induced hf k t
+  have hfW (k t) : restr κ φ ψ k t f.val ∈ ⨆ i, (W i).toSubmodule := by
+    rw [restr_eq]
+    exact comap_rightTranslate_mem_of_mem_induced hf k t
   -- Compactness of `C` gives a finite set of indices that works for all `t ∈ C`.
   obtain ⟨S, hS⟩ : ∃ S : Finset ι, ∀ t ∈ C, ∀ k,
       restr κ φ ψ k t f.val ∈ ⨆ i ∈ S, (W i).toSubmodule := by
@@ -322,7 +342,9 @@ theorem exists_finset_mem_induced_biSup [ContinuousConstSMul D D]
       obtain ⟨J, hJ⟩ := mem_iff.1 f.val.property
       refine ⟨(t⁻¹ • ·) ⁻¹' (J : Set D), mem_nhdsWithin_of_mem_nhds
         ((J.isOpen.preimage (continuous_const_smul t⁻¹)).mem_nhds (by simp)), S, fun t' ht' k ↦ ?_⟩
-      have hu : t⁻¹ * t' ∈ J.toSubgroup := ht'
+      have hu : t⁻¹ * t' ∈ J.toSubgroup := by
+        simpa only [Set.mem_preimage, smul_eq_mul, SetLike.mem_coe, OpenSubgroup.mem_toSubgroup]
+          using ht'
       rw [← mul_inv_cancel_left t t', restr_mul_of_mem_level hJ k t hu]
       exact hS (Submodule.subset_span ⟨k, rfl⟩)
   refine ⟨S, ?_⟩
@@ -335,12 +357,13 @@ theorem exists_finset_mem_induced_biSup [ContinuousConstSMul D D]
   have hle : (⨆ i ∈ S, W i).toSubmodule ≤
       (⨆ i ∈ S, W i).toSubmodule.comap (finiteRightTranslate I' P D' d) := by
     simp only [LieSubmodule.iSup_toSubmodule]
-    exact iSup₂_le fun i hi w hw ↦ Submodule.mem_iSup_of_mem i
-      (Submodule.mem_iSup_of_mem hi (hW i d w hw))
-  exact h ▸ hle (hS c hc k)
+    exact iSup₂_le fun i hi w hw ↦ Submodule.mem_comap.2 (Submodule.mem_iSup_of_mem i
+      (Submodule.mem_iSup_of_mem hi (hW i d w hw)))
+  rw [← restr_eq, h]
+  exact Submodule.mem_comap.1 (hle (hS c hc k))
 
 /-- **Induction commutes with finite direct sums**, in the form of an inclusion for a finite partial
-sum of an independent family. -/
+sum, under the hypotheses of `induced_iSup_of_finite`. -/
 private theorem induced_biSup_le (S : Finset ι) (hind : iSupIndep fun i ↦ (W i).toSubmodule)
     (hW : ∀ i, ∀ y : P × D', φ y.1 ∈ Set.range κ → ∀ w ∈ W i, rightTranslate I' P D' y w ∈ W i)
     (hG : ∀ g₀ : G, ∃ p : G → P, ContMDiffAt I I' ∞ p g₀ ∧
@@ -384,9 +407,17 @@ private theorem induced_biSup_le (S : Finset ι) (hind : iSupIndep fun i ↦ (W 
   rw [hf_eq, ← GKSubmodule.mem_toLieSubmodule]
   exact sum_mem fun i _ ↦ le_iSup (fun i ↦ induced κ φ ψ (W i).toSubmodule) i (hf' i)
 
-/-- **Induction commutes with direct sums.** The module induced from the sum of an independent
-family of spaces `W i` is the sum of the modules induced from the `W i`, if the finite adelic points
-are the product of the image of `D'` and a compact set. -/
+/-- **Induction commutes with direct sums.** Let `W i` be an independent family of spaces, each
+stable under the Lie algebra of `P` and under right translation by the elements of `P × D'` whose
+archimedean component maps into the image of `K`. Assume the Iwasawa conditions:
+
+* locally on `G`, every `g` is a product `φ p * κ k` with `p` depending smoothly on `g` (`hG`);
+* the Lie algebra of `G` is spanned by the image of that of `P` and by the directions whose
+  one-parameter subgroups lie in the image of `K` (`h𝔤`);
+* the finite adelic points are the product of the image of `D'` and a compact set (`hD`).
+
+Then the module induced from the sum of the `W i` is the sum of the modules induced from the `W i`.
+-/
 theorem induced_iSup [ContinuousConstSMul D D] (hind : iSupIndep fun i ↦ (W i).toSubmodule)
     (hW : ∀ i, ∀ y : P × D', φ y.1 ∈ Set.range κ → ∀ w ∈ W i, rightTranslate I' P D' y w ∈ W i)
     (hG : ∀ g₀ : G, ∃ p : G → P, ContMDiffAt I I' ∞ p g₀ ∧
@@ -401,8 +432,9 @@ theorem induced_iSup [ContinuousConstSMul D D] (hind : iSupIndep fun i ↦ (W i)
     simpa using hW i (1, d) ⟨1, by simp⟩ w hw) h𝔤 hC hD hf
   exact induced_biSup_le S hind hW hG h𝔤 hS
 
-/-- **Induction commutes with finite direct sums.** No condition on the finite adelic points is
-needed. -/
+/-- **Induction commutes with finite direct sums.** The hypotheses are those of `induced_iSup`
+(independence, stability of each `W i`, and the archimedean Iwasawa conditions `hG` and `h𝔤`), except
+that the condition `hD` on the finite adelic points is not needed for a finite family. -/
 theorem induced_iSup_of_finite [Finite ι] (hind : iSupIndep fun i ↦ (W i).toSubmodule)
     (hW : ∀ i, ∀ y : P × D', φ y.1 ∈ Set.range κ → ∀ w ∈ W i, rightTranslate I' P D' y w ∈ W i)
     (hG : ∀ g₀ : G, ∃ p : G → P, ContMDiffAt I I' ∞ p g₀ ∧
@@ -433,8 +465,11 @@ variable [LieGroup I' ∞ P] [ContinuousConstSMul (ConjAct D') D'] [FiniteDimens
 
 /-- **Constituents through a restriction map.** Let `T` be a joint intertwiner from a joint module
 `A` to the `K`-finite functions, such as a constant term along a parabolic subgroup, and let the
-restrictions of its values lie in the direct sum of the spaces `W i`. Then an irreducible
-subquotient of `A` occurs in the kernel of `T` or in the module induced from one of the `W i`. -/
+restrictions of its values lie in the direct sum of the spaces `W i`. Assume the hypotheses of
+`induced_iSup`: the family `W i` is independent, each `W i` is stable under the Lie algebra of `P`
+and under the elements of `P × D'` whose archimedean component maps into the image of `K`, and the
+Iwasawa conditions `hG`, `h𝔤` and `hD` hold. Then an irreducible subquotient of `A` occurs in the
+kernel of `T` or in the module induced from one of the `W i`. -/
 theorem isSubquotientOf_ker_or_exists_induced [ContinuousConstSMul D D] (hB : B.IsIrreducible)
     (h : B.IsSubquotientOf A) {T : M.Hom (kFiniteModule I D κ)}
     (hT : A.ρ.IsIntertwiningMap (kFiniteAction I D κ).ρ T.toLieModuleHom.toLinearMap)

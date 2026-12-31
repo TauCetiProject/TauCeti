@@ -27,9 +27,10 @@ stated within a set, at a point and on the whole manifold
 `TauCeti.contMDiffAt_iff_forall_continuousLinearMap_comp` and
 `TauCeti.contMDiff_iff_forall_continuousLinearMap_comp`).
 
-It suffices to test a set of functionals that separates points. For example, a family of functions
-from a finite-dimensional space of functions is smooth in the parameter as soon as its values at
-every point are (`TauCeti.contMDiffAt_dual_apply_of_forall_mem`).
+It suffices to test a set of functionals that separates points, if the values of the map span a
+finite-dimensional space. For example, let `g y` be functions that depend on a parameter `y` and span
+a finite-dimensional space. If the value of `g y` at every point is smooth in `y` at `y = x`, then so
+is `ℓ (g y)` for every linear functional `ℓ` (`TauCeti.contMDiffAt_dual_apply_of_forall_mem`).
 
 ## Formal sources
 

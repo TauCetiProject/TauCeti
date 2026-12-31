@@ -64,7 +64,7 @@ def kFiniteFunctions (κ : K →* G) :
     refine (Representation.mem_gFiniteSubmodule _).2 (Representation.IsGFinite.lie
       (Ad := (Lie.complexAd I G).comp κ) (fun k X f ↦ ?_)
       ((Representation.mem_gFiniteSubmodule _).1 hf) X)
-    exact rightTranslate_lie (κ k, 1) X f
+    simpa using rightTranslate_lie (κ k, 1) X f
 
 variable {κ : K →* G} {f : adelicSmoothFunctions I G D}
 
