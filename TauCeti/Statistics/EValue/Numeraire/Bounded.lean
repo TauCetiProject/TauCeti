@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Function.Komlos
 import TauCeti.MeasureTheory.Integral.EReal.Linear
 import TauCeti.Topology.Instances.ENNReal
 import TauCeti.Topology.Instances.EReal.Affine
+import TauCeti.Topology.Order.IsLUB
 
 /-!
 # Numeraires for a bounded utility
@@ -90,8 +91,8 @@ private theorem coe_loss (hU : U ∞ ≠ ⊤) (x : ℝ≥0∞) : (U.loss x : ERe
   EReal.coe_toENNReal ((EReal.sub_nonneg (.inl hU) (.inl (U.ne_bot ENNReal.top_ne_zero))).2
     (OrderHomClass.mono U le_top))
 
-private theorem loss_top (hU : U ∞ ≠ ⊤) : U.loss ∞ = 0 := by
-  rw [loss, EReal.sub_self hU (U.ne_bot ENNReal.top_ne_zero), EReal.toENNReal_zero]
+private theorem loss_top (U : EVarUtility) : U.loss ∞ = 0 :=
+  EReal.toENNReal_eq_zero_iff.2 (EReal.sub_nonpos.2 le_rfl)
 
 private theorem antitone_loss (U : EVarUtility) : Antitone U.loss := fun _ _ h ↦
   EReal.toENNReal_le_toENNReal (EReal.sub_le_sub le_rfl (OrderHomClass.mono U h))
@@ -120,15 +121,14 @@ private theorem loss_add_le (hU : U ∞ ≠ ⊤) {a b : ℝ≥0∞} (hab : a + b
   lift b to ℝ≥0 using ne_top_of_le_ne_top ENNReal.one_ne_top (hab ▸ le_add_self)
   have hab' : a + b = 1 := by exact_mod_cast hab
   have h := U.concaveOn.2 (mem_univ x) (mem_univ y) (zero_le (a := a)) (zero_le (a := b)) hab'
-  simp only [EReal.nnreal_smul_def, ENNReal.smul_def, smul_eq_mul] at h
+  simp only [EReal.nnreal_smul_def, ← EReal.coe_nnreal_eq_coe_real, ENNReal.smul_def,
+    smul_eq_mul] at h
   have hc_eq : U ∞ = ((a : ℝ≥0∞) : EReal) * U ∞ + ((b : ℝ≥0∞) : EReal) * U ∞ := by
-    have hab_real : (a : ℝ) + b = 1 := by exact_mod_cast hab'
-    rw [hc]
-    simp only [EReal.coe_nnreal_eq_coe_real, ← EReal.coe_mul, ← EReal.coe_add, ← add_mul,
-      hab_real, one_mul]
+    simpa only [EReal.nnreal_smul_def, ← EReal.coe_nnreal_eq_coe_real] using
+      (Convex.combo_self hab' (U ∞)).symm
   have hne (d : ℝ≥0) (z : ℝ≥0∞) : ((d : ℝ≥0∞) : EReal) * U z ≠ ⊤ :=
     ne_top_of_le_ne_top (b := ((d * c : ℝ) : EReal)) (EReal.coe_ne_top _) <| by
-      rw [EReal.coe_mul, ← hc]
+      rw [EReal.coe_mul, ← hc, ← EReal.coe_nnreal_eq_coe_real d]
       exact mul_le_mul_of_nonneg_left (OrderHomClass.mono U le_top) (EReal.coe_ennreal_nonneg _)
   calc U.loss (a * x + b * y)
       ≤ (U ∞ - (((a : ℝ≥0∞) : EReal) * U x + ((b : ℝ≥0∞) : EReal) * U y)).toENNReal :=
@@ -149,7 +149,7 @@ private theorem loss_add_mul_deriv_le (hU : U ∞ ≠ ⊤) {a b : ℝ≥0∞} (h
       U.loss x + b * ((U.deriv (a * x + b * y)).toENNReal * (x - y)) := by
   obtain ⟨c, hc⟩ := exists_apply_top_eq_coe hU
   rcases eq_or_ne (a * x + b * y) ∞ with htop | htop
-  · simp [htop, loss_top hU, U.deriv_top_eq_zero hU]
+  · simp [htop, loss_top, U.deriv_top_eq_zero hU]
   rcases eq_or_ne (a * x + b * y) 0 with h0 | h0
   · obtain ⟨rfl, rfl⟩ : x = 0 ∧ y = 0 := by simpa [ha, hb] using h0
     simp
@@ -243,7 +243,7 @@ private theorem ae_deriv_eq_zero_of_eq_top (hU : U ∞ ≠ ⊤) (h𝓔 : Convex 
       ← lintegral_add_right' _ ((aemeasurable_loss hU hY_meas).const_mul _)]
     refine lintegral_mono fun ω ↦ ?_
     by_cases hω : Y ω = ∞
-    · simp [f, hω, ENNReal.mul_top (hb n), loss_top hU]
+    · simp [f, hω, ENNReal.mul_top (hb n), loss_top]
     · refine (loss_add_le hU (hab n) _ _).trans ?_
       simp only [f, hω, ite_false]
       gcongr
@@ -298,10 +298,11 @@ private theorem deriv_mixture_mul_tsub_le (hU : U ∞ ≠ ⊤) {a b : ℝ≥0∞
 
 /-- The derivative at mixtures of `x` and `y` in which the weight of `y` tends to `0`. -/
 private theorem tendsto_deriv_mixture_mul {a b : ℕ → ℝ≥0∞} (ha : Tendsto a atTop (𝓝 1))
-    (hb : Tendsto b atTop (𝓝 0)) {x y c : ℝ≥0∞} (hx : x ≠ ∞) (hy : y ≠ ∞) (hc : c ≠ ∞) :
+    (hb : Tendsto b atTop (𝓝 0)) {x y c : ℝ≥0∞} (hy : y ≠ ∞) (hc : c ≠ ∞) :
     Tendsto (fun n ↦ (U.deriv (a n * x + b n * y)).toENNReal * c) atTop
       (𝓝 ((U.deriv x).toENNReal * c)) := by
-  have h := (ENNReal.Tendsto.mul_const ha (.inr hx)).add (ENNReal.Tendsto.mul_const hb (.inr hy))
+  have h := (ENNReal.Tendsto.mul_const (b := x) ha (.inl one_ne_zero)).add
+    (ENNReal.Tendsto.mul_const hb (.inr hy))
   rw [one_mul, zero_mul, add_zero] at h
   exact ENNReal.Tendsto.mul_const
     (((EReal.continuous_toENNReal.comp U.continuous_deriv).tendsto x).comp h) (.inr hc)
@@ -332,7 +333,7 @@ private theorem lintegral_deriv_mul_tsub_le (hU : U ∞ ≠ ⊤) (h𝓔 : Convex
     · simp [tsub_eq_zero_of_le h]
     rcases eq_or_ne (X ω) ∞ with hXω | hXω
     · simp [D, hXω, ENNReal.mul_top (ha0 _), U.deriv_top_eq_zero hU]
-    · exact tendsto_deriv_mixture_mul ha_lim hb_lim hXω h.ne_top (by finiteness)
+    · exact tendsto_deriv_mixture_mul ha_lim hb_lim h.ne_top (by finiteness)
   have hint := tendsto_lintegral_of_dominated_convergence' (fun ω ↦ 2 * U.loss (Y ω))
     (fun n ↦ (hD n).mul (hX_meas.sub hY_meas)) (fun n ↦ ae_of_all _ (hbound n)) hfin
     (ae_of_all _ hlim)
@@ -342,11 +343,9 @@ private theorem lintegral_deriv_mul_tsub_le (hU : U ∞ ≠ ⊤) (h𝓔 : Convex
       ≤ ∫⁻ ω, liminf (fun n ↦ D n ω * (Y ω - X ω)) atTop ∂P := by
         refine lintegral_mono_ae ?_
         filter_upwards [ae_deriv_eq_zero_of_eq_top hU h𝓔 hX hY hX_meas hY_meas hmin hYl] with ω hω
-        rcases le_or_gt (Y ω) (X ω) with h | h
-        · simp [tsub_eq_zero_of_le h]
         rcases eq_or_ne (Y ω) ∞ with hYω | hYω
         · simp [hω hYω]
-        · exact (tendsto_deriv_mixture_mul ha_lim hb_lim h.ne_top hYω (by finiteness)).liminf_eq.ge
+        · exact (tendsto_deriv_mixture_mul ha_lim hb_lim hYω (by finiteness)).liminf_eq.ge
     _ ≤ liminf (fun n ↦ ∫⁻ ω, D n ω * (Y ω - X ω) ∂P) atTop :=
         lintegral_liminf_le' fun n ↦ (hD n).mul (hY_meas.sub hX_meas)
     _ ≤ liminf (fun n ↦ ∫⁻ ω, D n ω * (X ω - Y ω) ∂P) atTop :=
@@ -497,24 +496,19 @@ theorem erealIntegral_deriv_mul_sub_nonpos_of_isMaxOn [IsFiniteMeasure P] (hU : 
   rw [← lintegral_deriv_mul_add (h_meas hX) (h_meas hY)]
   exact add_le_add_left (lintegral_deriv_mul_le_of_isMaxOn hU h𝓔 h_one h_meas hX hmax hY) _
 
-/-- The functions of a convex set whose expected loss is at most `c` form a convex set. -/
-private theorem convex_setOf_lintegral_loss_le (hU : U ∞ ≠ ⊤) (h𝓔 : Convex ℝ≥0∞ 𝓔)
-    (h_meas : ∀ ⦃Y⦄, Y ∈ 𝓔 → AEMeasurable Y P) (c : ℝ≥0∞) :
-    Convex ℝ≥0∞ {Y ∈ 𝓔 | ∫⁻ ω, U.loss (Y ω) ∂P ≤ c} := by
-  refine convex_iff_forall_pos.2 fun Y hY Z hZ a b ha hb hab ↦
-    ⟨h𝓔 hY.1 hZ.1 ha.le hb.le hab, ?_⟩
-  have hYm := aemeasurable_loss hU (h_meas hY.1)
-  have hZm := aemeasurable_loss hU (h_meas hZ.1)
+/-- The expected loss is convex on a convex set of almost everywhere measurable functions. -/
+private theorem convexOn_lintegral_loss (hU : U ∞ ≠ ⊤) (h𝓔 : Convex ℝ≥0∞ 𝓔)
+    (h_meas : ∀ ⦃Y⦄, Y ∈ 𝓔 → AEMeasurable Y P) :
+    ConvexOn ℝ≥0∞ 𝓔 fun Y ↦ ∫⁻ ω, U.loss (Y ω) ∂P := by
+  refine ⟨h𝓔, fun Y hY Z hZ a b _ _ hab ↦ ?_⟩
+  have hYm := aemeasurable_loss hU (h_meas hY)
+  have hZm := aemeasurable_loss hU (h_meas hZ)
   calc ∫⁻ ω, U.loss ((a • Y + b • Z) ω) ∂P
       ≤ ∫⁻ ω, a * U.loss (Y ω) + b * U.loss (Z ω) ∂P :=
         lintegral_mono fun ω ↦ loss_add_le hU hab _ _
     _ = a * ∫⁻ ω, U.loss (Y ω) ∂P + b * ∫⁻ ω, U.loss (Z ω) ∂P := by
         rw [lintegral_add_left' (hYm.const_mul a), lintegral_const_mul'' _ hYm,
           lintegral_const_mul'' _ hZm]
-    _ ≤ a * c + b * c := by
-        gcongr
-        exacts [hY.2, hZ.2]
-    _ = c := by rw [← add_mul, hab, one_mul]
 
 /-! ### Existence -/
 
@@ -526,25 +520,20 @@ theorem exists_isMaxOn_erealIntegral [IsFiniteMeasure P] (hU : U ∞ ≠ ⊤) (h
     (h_ne : 𝓔.Nonempty) (h_meas : ∀ ⦃Y⦄, Y ∈ 𝓔 → AEMeasurable Y P)
     (h_liminf : ∀ Y : ℕ → 𝓧 → ℝ≥0∞, (∀ n, Y n ∈ 𝓔) → (fun ω ↦ liminf (Y · ω) atTop) ∈ 𝓔) :
     ∃ X ∈ 𝓔, IsMaxOn (fun Y : 𝓧 → ℝ≥0∞ ↦ erealIntegral P fun ω ↦ U (Y ω)) 𝓔 X := by
-  -- It suffices to minimize the expected loss.
-  suffices h : ∃ X ∈ 𝓔, ∫⁻ ω, U.loss (X ω) ∂P ≤ ⨅ Y ∈ 𝓔, ∫⁻ ω, U.loss (Y ω) ∂P by
+  -- It suffices to minimize the expected loss `F`.
+  let F (Y : 𝓧 → ℝ≥0∞) : ℝ≥0∞ := ∫⁻ ω, U.loss (Y ω) ∂P
+  suffices h : ∃ X ∈ 𝓔, F X ≤ sInf (F '' 𝓔) by
     obtain ⟨X, hX, hle⟩ := h
-    exact ⟨X, hX, isMaxOn_iff.2 fun W hW ↦
-      (lintegral_loss_le_iff hU (h_meas hX) (h_meas hW)).1 (hle.trans (iInf₂_le W hW))⟩
-  set m := ⨅ Y ∈ 𝓔, ∫⁻ ω, U.loss (Y ω) ∂P with hm
-  rcases eq_or_ne m ∞ with hm_top | hm_top
-  · obtain ⟨X, hX⟩ := h_ne
-    exact ⟨X, hX, hm_top ▸ le_top⟩
+    exact ⟨X, hX, isMaxOn_iff.2 fun W hW ↦ (lintegral_loss_le_iff hU (h_meas hX) (h_meas hW)).1
+      (hle.trans (sInf_le (mem_image_of_mem F hW)))⟩
   -- By the Komlós lemma, a minimizing sequence for the expected loss converges almost everywhere.
-  let K (n : ℕ) : Set (𝓧 → ℝ≥0∞) := {Y ∈ 𝓔 | ∫⁻ ω, U.loss (Y ω) ∂P ≤ m + (n : ℝ≥0∞)⁻¹}
-  have hK_anti : Antitone K := fun n n' hn Y hY ↦ ⟨hY.1, hY.2.trans (by gcongr)⟩
-  have hK_ne (n : ℕ) : (K n).Nonempty := by
-    have hlt : m < m + (n : ℝ≥0∞)⁻¹ := ENNReal.lt_add_right hm_top (by simp)
-    obtain ⟨Y, hY, hYm⟩ : ∃ Y ∈ 𝓔, ∫⁻ ω, U.loss (Y ω) ∂P < m + (n : ℝ≥0∞)⁻¹ := by
-      simpa only [hm, iInf_lt_iff, exists_prop] using hlt
-    exact ⟨Y, hY, hYm.le⟩
+  obtain ⟨u, hu, hu_anti, hu_lim⟩ :=
+    exists_seq_forall_mem_and_tendsto_sInf (f := F) h_ne (OrderBot.bddBelow _)
+  let K (n : ℕ) : Set (𝓧 → ℝ≥0∞) := {Y ∈ 𝓔 | F Y ≤ F (u n)}
+  have hK_anti : Antitone K := fun _ _ hn _ hY ↦ ⟨hY.1, hY.2.trans (hu_anti hn)⟩
   obtain ⟨Y, Z, hYK, -, hlim⟩ := hK_anti.exists_forall_mem_ae_tendsto_of_convex (P := P)
-    (fun n ↦ convex_setOf_lintegral_loss_le hU h𝓔 h_meas _) hK_ne fun Y hY ↦ h_meas hY.1
+    (fun n ↦ (convexOn_lintegral_loss hU h𝓔 h_meas).convex_le (F (u n)))
+    (fun n ↦ ⟨u n, hu n, le_rfl⟩) fun Y hY ↦ h_meas hY.1
   refine ⟨_, h_liminf Y fun n ↦ (hYK n).1, ?_⟩
   -- By Fatou's lemma, the lower limit of the sequence is a minimizer.
   calc ∫⁻ ω, U.loss (liminf (Y · ω) atTop) ∂P
@@ -552,12 +541,10 @@ theorem exists_isMaxOn_erealIntegral [IsFiniteMeasure P] (hU : U ∞ ≠ ⊤) (h
         refine lintegral_mono_ae (hlim.mono fun ω hω ↦ ?_)
         rw [hω.liminf_eq]
         exact (((continuous_loss hU).tendsto _).comp hω).liminf_eq.ge
-    _ ≤ liminf (fun n ↦ ∫⁻ ω, U.loss (Y n ω) ∂P) atTop :=
+    _ ≤ liminf (fun n ↦ F (Y n)) atTop :=
         lintegral_liminf_le' fun n ↦ aemeasurable_loss hU (h_meas (hYK n).1)
-    _ ≤ liminf (fun n : ℕ ↦ m + (n : ℝ≥0∞)⁻¹) atTop :=
-        liminf_le_liminf (.of_forall fun n ↦ (hYK n).2)
-    _ = m := by
-        simpa using (tendsto_const_nhds.add ENNReal.tendsto_inv_nat_nhds_zero).liminf_eq
+    _ ≤ liminf (fun n ↦ F (u n)) atTop := liminf_le_liminf (.of_forall fun n ↦ (hYK n).2)
+    _ = sInf (F '' 𝓔) := hu_lim.liminf_eq
 
 end EVarUtility
 
