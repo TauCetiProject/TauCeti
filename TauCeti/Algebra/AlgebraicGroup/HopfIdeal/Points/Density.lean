@@ -46,7 +46,7 @@ points with values in a field `E` over `R`. Here the span condition is only need
 In characteristic zero no hypothesis on the Lie algebra is needed: the rational points of every
 connected affine group `G` of finite type are Zariski dense in `G`. For the proof, let `Z` be the
 Zariski closure of `G(k)` and write a tangent vector of `G` at the identity as `n + s`, where `n`
-acts nilpotently and `s` acts semisimply on all representations.
+acts nilpotently and `s` acts semisimply on all finite-dimensional representations.
 
 * The curve `t ↦ exp (t n)` consists of rational points and has velocity `n`, so `n ∈ Lie Z`.
 * The smallest closed subgroup whose Lie algebra contains `s` is a torus. The rational points of a

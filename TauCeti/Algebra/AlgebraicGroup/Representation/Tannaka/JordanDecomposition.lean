@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Monoidal
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.TensorDerivation
 public import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 public import TauCeti.LinearAlgebra.JordanChevalley.TensorProduct
+import TauCeti.LinearAlgebra.JordanChevalley.Additive
 
 /-!
 # Jordan factors of point actions
@@ -28,6 +30,10 @@ Jordan decomposition. Thus both factors are tensor automorphisms. In the commuta
 coordinate-Hopf-algebra setting, Tannakian reconstruction can therefore lift them from compatible
 actions on representations to points of the original affine group.
 
+The additive Jordan--Chevalley decomposition gives the same for tensor derivations, which are the
+infinitesimal tensor automorphisms: the nilpotent parts of the components of a tensor derivation
+form a tensor derivation, and so do the semisimple parts.
+
 ## Main declarations
 
 * `TauCeti.Tannaka.fgPointSemisimplePartNatIso`: the natural semisimple part of a point action.
@@ -40,6 +46,8 @@ actions on representations to points of the original affine group.
   the original point action.
 * `TauCeti.Tannaka.fgPointSemisimplePartTensorIso_mul_fgPointUnipotentPartTensorIso`: the same
   factorization among tensor automorphisms.
+* `TauCeti.Tannaka.exists_isNilpotent_isSemisimple`: a tensor derivation over a perfect field is the
+  sum of a componentwise nilpotent and a componentwise semisimple one that commute.
 
 ## References
 
@@ -414,5 +422,52 @@ theorem fgPointSemisimplePartTensorIso_mul_fgPointUnipotentPartTensorIso
 end PerfectField
 
 end Monoidal
+
+end TauCeti.Tannaka
+
+namespace TauCeti.Tannaka
+
+section TensorDerivations
+
+open MonoidalCategory TensorProduct
+
+universe u v
+
+variable {k : Type u} [CommRing k] {H : Type v} [Ring H] [Bialgebra k H]
+  {K : Type u} [Field K] [PerfectField K] [Algebra k K]
+
+/-- **The Jordan decomposition of a tensor derivation.** Over a perfect field, the nilpotent parts
+of the components of a tensor derivation form a tensor derivation, and so do the semisimple
+parts. -/
+theorem exists_isNilpotent_isSemisimple (D : tensorDerivations k H K) :
+    ∃ N S : tensorDerivations k H K, D = N + S ∧ ∀ M,
+      IsNilpotent (N.val M) ∧ (S.val M).IsSemisimple ∧ Commute (N.val M) (S.val M) := by
+  let _ (M : FGComoduleCat.{u, v, u} k H) : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
+  choose n hn s hs hnn hss h using fun M : FGComoduleCat.{u, v, u} k H ↦
+    (D.val M).exists_isNilpotent_isSemisimple
+  have hc M : Commute (n M) (s M) :=
+    Algebra.commute_of_mem_adjoin_singleton_of_commute (hs M)
+      (Algebra.commute_of_mem_adjoin_self (hn M)).symm
+  have hnn' M := (hnn M).exists_pow_apply_eq_zero
+  obtain ⟨hnat, htens, hunit⟩ := (mem_tensorDerivations_iff ..).mp D.property
+  have hnat' {M N : FGComoduleCat.{u, v, u} k H} (g : M ⟶ N) :=
+    Module.End.comp_eq_comp_of_locallyNilpotent_of_isSemisimple (hnn' M) (hss M) (hc M)
+      (hnn' N) (hss N) (hc N) (f := g.hom.toLinearMap.baseChange K) (by rw [← h, ← h]; exact hnat g)
+  have htens' (M N : FGComoduleCat.{u, v, u} k H) :=
+    Module.End.comp_rTensor_add_lTensor_eq_comp_of_locallyNilpotent_of_isSemisimple
+      (hnn' M) (hss M) (hc M) (hnn' N) (hss N) (hc N)
+      (hnn' (M ⊗ N : FGComoduleCat k H)) (hss _) (hc _)
+      (f := (AlgebraTensorModule.distribBaseChange k K M N).symm.toLinearMap)
+      (by rw [← h, ← h, ← h]; exact htens M N)
+  have hu := Module.End.isNilpotent_isSemisimple_unique (hnn (𝟙_ _)) (hss (𝟙_ _)) .zero
+    Module.End.isSemisimple_zero (hc _) (.zero_left _)
+    ((h _).symm.trans (hunit.trans (add_zero _).symm))
+  exact ⟨⟨n, (mem_tensorDerivations_iff ..).mpr
+      ⟨fun g ↦ (hnat' g).1, fun M N ↦ (htens' M N).1, hu.1⟩⟩,
+    ⟨s, (mem_tensorDerivations_iff ..).mpr
+      ⟨fun g ↦ (hnat' g).2, fun M N ↦ (htens' M N).2, hu.2⟩⟩,
+    Subtype.ext (funext h), fun M ↦ ⟨hnn M, hss M, hc M⟩⟩
+
+end TensorDerivations
 
 end TauCeti.Tannaka

@@ -187,16 +187,10 @@ theorem IsSemisimple.baseChange {K V : Type*} [Field K] [PerfectField K]
     rintro _ ⟨x, rfl⟩
     exact ⟨_, LinearMap.congr_fun (hi v) x⟩
   refine isSemisimple_of_iSup_eq_top _ hr (fun v ↦ ?_) (eq_top_iff.mpr fun x _ ↦ ?_)
-  · -- On a finite-dimensional subspace the minimal polynomial is separable, so it stays squarefree.
-    have : FiniteDimensional K (p v) := .of_fg (hfg v)
-    have h := (PerfectField.separable_iff_squarefree.mpr
-      (hf.restrict (hp v)).minpoly_squarefree).map (f := algebraMap K L)
-    have hs : IsSemisimple ((f.restrict (hp v)).baseChange L) := by
-      refine isSemisimple_of_squarefree_aeval_eq_zero h.squarefree ?_
-      have h₀ := Polynomial.aeval_algHom_apply (baseChangeHom K L (p v)) (f.restrict (hp v))
-        (minpoly K (f.restrict (hp v)))
-      rw [minpoly.aeval, map_zero] at h₀
-      rwa [Polynomial.aeval_map_algebraMap]
+  · have : FiniteDimensional K (p v) := .of_fg (hfg v)
+    have hs : IsSemisimple ((f.restrict (hp v)).baseChange L) :=
+      (hf.restrict (hp v)).map_ringHom (algebraMap K L) (baseChangeHom K L (p v)).toRingHom
+        (by ext; simp)
     exact hs.of_surjective (i v).rangeRestrict (i v).surjective_rangeRestrict
       (LinearMap.ext fun x ↦ Subtype.ext (LinearMap.congr_fun (hi v) x))
   · induction x using TensorProduct.inductionOn with

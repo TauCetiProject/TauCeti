@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
-import TauCeti.Algebra.Module.Submodule.Union
 
 /-!
 # Cocharacters through a diagonalizable subgroup
@@ -250,30 +249,29 @@ theorem cocharacter_injective [Nontrivial R] {π : H →ₐc[R] MonoidAlgebra R 
 the only character of `D(X)` on which all cocharacters are trivial, as for a torus. Then two
 functions on `D(X)` are equal if they have the same pullback to `𝔾ₘ` along every cocharacter. -/
 theorem eq_of_forall_cocharacter_id_apply_eq
-    (hX : ∀ x : X, (∀ ψ : X →* Multiplicative ℤ, ψ x = 1) → x = 1) {a b : MonoidAlgebra R X}
+    (hX : ∀ x : X, (∀ ψ : X →* Multiplicative ℤ, DiagonalizableGroup.pairing x ψ = 0) → x = 1)
+    {a b : MonoidAlgebra R X}
     (h : ∀ ψ : X →* Multiplicative ℤ, (BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ a =
       (BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ b) : a = b := by
   classical
   -- Some cocharacter `ψ` takes distinct values at the finitely many characters in `a` and `b`.
   let s := a.coeff.support ∪ b.coeff.support
-  let f (p : (s ×ˢ s).filter fun p ↦ p.1 ≠ p.2) : Additive (X →* Multiplicative ℤ) →+ ℤ :=
-    (MonoidHom.eval (p.val.1 / p.val.2)).toAdditiveLeft
-  have hf (p) (ψ : Additive (X →* Multiplicative ℤ)) :
-      f p ψ = (ψ.toMul (p.val.1 / p.val.2)).toAdd := by
-    rw [MonoidHom.toAdditiveLeft_apply_apply, MonoidHom.eval_apply_apply]
-  obtain ⟨ψ, hψ⟩ := AddMonoidHom.exists_forall_apply_ne_zero f fun p hp ↦
-    (Finset.mem_filter.mp p.property).2 <| div_eq_one.mp <| hX _ fun ψ ↦ by
-      rw [← toAdd_eq_zero, ← toMul_ofMul ψ, ← hf, hp, _root_.zero_apply]
-  have hs : Set.InjOn ψ.toMul (s : Set X) := fun x hx y hy hxy ↦ by
+  obtain ⟨ψ, hψ⟩ := DiagonalizableGroup.exists_forall_pairing_ne_zero
+    (s.offDiag.image fun p ↦ p.1 / p.2).finite_toSet fun x hx ↦ by
+      obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx)
+      by_contra! h
+      exact (Finset.mem_offDiag.mp hp).2.2 (div_eq_one.mp (hX _ h))
+  have hs : Set.InjOn ψ (s : Set X) := fun x hx y hy hxy ↦ by
     by_contra hne
-    refine hψ ⟨(x, y), by simpa [hne] using And.intro hx hy⟩ ?_
-    rw [hf, map_div, hxy, div_self', toAdd_one]
+    refine hψ (x / y) (Finset.mem_coe.mpr <| Finset.mem_image.mpr
+      ⟨(x, y), Finset.mem_offDiag.mpr ⟨hx, hy, hne⟩, rfl⟩) ?_
+    rw [DiagonalizableGroup.pairing_div_left, DiagonalizableGroup.pairing_def,
+      DiagonalizableGroup.pairing_def, hxy, sub_self]
   have hc (x : MonoidAlgebra R X) : (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom
-      ((BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ.toMul x) =
-        MonoidAlgebra.mapDomain ψ.toMul x := by
+      ((BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ x) = MonoidAlgebra.mapDomain ψ x := by
     rw [← BialgHom.comp_apply, toMultiplicativeBialgEquiv_comp_cocharacter, BialgHom.comp_id,
       MonoidAlgebra.coe_mapDomainBialgHom]
-  have hψ' : MonoidAlgebra.mapDomain ψ.toMul a = MonoidAlgebra.mapDomain ψ.toMul b := by
+  have hψ' : MonoidAlgebra.mapDomain ψ a = MonoidAlgebra.mapDomain ψ b := by
     rw [← hc, h, hc]
   exact MonoidAlgebra.coeff_injective <| Finsupp.mapDomain_injOn _ hs
     (Finset.coe_subset.mpr Finset.subset_union_left)

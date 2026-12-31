@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 import TauCeti.LinearAlgebra.Eigenspace.Commute
 import TauCeti.LinearAlgebra.Eigenspace.Unipotent
+import TauCeti.LinearAlgebra.Semisimple
 
 /-!
 # Multiplicative Jordan–Chevalley decomposition
@@ -36,6 +37,8 @@ representations of affine algebraic groups.
   characterization of those factors.
 * `LinearMap.GeneralLinearGroup.unipotentPart_eq_semisimplePart_inv_mul`: the unipotent factor is
   the product of the inverse semisimple factor with the original automorphism.
+* `LinearMap.GeneralLinearGroup.isNilpotent_sub_semisimplePart` and `.commute_sub_semisimplePart`:
+  `g` is the sum of its semisimple part and a nilpotent endomorphism that commutes with it.
 * `LinearMap.GeneralLinearGroup.semisimplePart_map` and `.unipotentPart_map`: a group homomorphism
   preserving semisimple and unipotent automorphisms preserves the two factors.
 * `LinearMap.GeneralLinearGroup.IsSemisimple.unitsMap`, `.IsUnipotent.unitsMap`: ring
@@ -263,6 +266,28 @@ theorem semisimplePart_mul_unipotentPart (g : GeneralLinearGroup K V) :
     semisimplePart g * unipotentPart g = g :=
   (jordanDecomposition_spec g).2.2.2.symm
 
+/-- The semisimple part `s` of `g` commutes with the additive nilpotent part `g - s`. -/
+theorem commute_sub_semisimplePart (g : GeneralLinearGroup K V) :
+    Commute ((g : End K V) - semisimplePart g) (semisimplePart g : End K V) := by
+  have h : Commute g (semisimplePart g) := by
+    nth_rw 1 [← semisimplePart_mul_unipotentPart g]
+    exact (Commute.refl _).mul_left (commute_semisimplePart_unipotentPart g).symm
+  exact (h.map (Units.coeHom _)).sub_left (.refl _)
+
+/-- **The additive nilpotent part**: if `s` is the semisimple part of `g`, then `g - s` is
+nilpotent. So `g = (g - s) + s` is the additive Jordan–Chevalley decomposition of `g`. -/
+theorem isNilpotent_sub_semisimplePart (g : GeneralLinearGroup K V) :
+    IsNilpotent ((g : End K V) - semisimplePart g) := by
+  have hc : Commute (semisimplePart g : End K V) ((unipotentPart g : End K V) - 1) :=
+    ((commute_semisimplePart_unipotentPart g).map (Units.coeHom _)).sub_right (.one_right _)
+  have h : (g : End K V) - semisimplePart g =
+      semisimplePart g * ((unipotentPart g : End K V) - 1) := by
+    rw [mul_sub, mul_one, ← Units.val_mul, semisimplePart_mul_unipotentPart]
+  have hu := isUnipotent_unipotentPart g
+  rw [isUnipotent_def] at hu
+  rw [h]
+  exact hc.isNilpotent_mul_left hu
+
 /-- An automorphism and its semisimple factor have the same maximal generalized eigenspaces. -/
 @[simp]
 theorem maxGenEigenspace_semisimplePart (g : GeneralLinearGroup K V) (μ : K) :
@@ -368,11 +393,7 @@ theorem IsSemisimple.unitsMap {g : GeneralLinearGroup K V} (hg : IsSemisimple g)
     (hφ : (algebraMap L (End L W)).comp σ = φ.comp (algebraMap K (End K V))) :
     IsSemisimple (Units.map (φ : End K V →* End L W) g) := by
   rw [isSemisimple_def] at hg ⊢
-  have hp : (minpoly K (g : End K V)).Separable :=
-    PerfectField.separable_iff_squarefree.2 hg.minpoly_squarefree
-  refine End.isSemisimple_of_squarefree_aeval_eq_zero (hp.map (f := σ)).squarefree ?_
-  rw [Units.coe_map, MonoidHom.coe_ofClass, ← Polynomial.map_aeval_eq_aeval_map hφ, minpoly.aeval,
-    map_zero]
+  exact hg.map_ringHom σ φ hφ
 
 variable [PerfectField L] [FiniteDimensional L W] [Algebra K L] [Module K W] [IsScalarTower K L W]
   (φ : End K V →ₐ[K] End L W) (g : GeneralLinearGroup K V)

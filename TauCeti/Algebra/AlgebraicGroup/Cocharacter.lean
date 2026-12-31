@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Functoriality
+import TauCeti.Algebra.Module.Submodule.Union
 
 /-!
 # Characters, cocharacters, and their pairing for the diagonalizable group
@@ -43,6 +44,8 @@ Laurent-polynomial points-to-units equivalence is `TauCeti.laurentEvalEquiv` fro
 * `TauCeti.DiagonalizableGroup.cocharPoints`: the cocharacter of `D(M)` at `ψ`, on points.
 * `TauCeti.DiagonalizableGroup.powEnd`: the `n`-th power endomorphism of `𝔾ₘ`, on points.
 * `TauCeti.DiagonalizableGroup.pairing`: the character–cocharacter pairing `⟨m, ψ⟩ : ℤ`.
+* `TauCeti.DiagonalizableGroup.exists_forall_pairing_ne_zero`: finitely many characters, each of
+  which pairs to a nonzero integer with some cocharacter, do so with one common cocharacter.
 * `TauCeti.DiagonalizableGroup.exists_forall_comp_eq_and_pairing_eq`: averaging a cocharacter `ψ`
   over a group `W` of automorphisms of `M` gives a `W`-invariant cocharacter, whose pairing with a
   `W`-invariant character `x` is `|W| ⟨x, ψ⟩`.
@@ -234,6 +237,21 @@ theorem pairing_zpow_right (m : M) (ψ : M →* Multiplicative ℤ) (n : ℤ) :
 @[simp]
 theorem pairing_one_right (m : M) : pairing m (1 : M →* Multiplicative ℤ) = 0 := by
   simp only [pairing_def, one_apply, toAdd_one]
+
+/-- **Regular cocharacters exist**: if each character in a finite set pairs to a nonzero integer
+with some cocharacter, then a single cocharacter pairs to a nonzero integer with all of them. -/
+theorem exists_forall_pairing_ne_zero {s : Set M} (hs : s.Finite)
+    (h : ∀ m ∈ s, ∃ ψ : M →* Multiplicative ℤ, pairing m ψ ≠ 0) :
+    ∃ ψ : M →* Multiplicative ℤ, ∀ m ∈ s, pairing m ψ ≠ 0 := by
+  let := hs.to_subtype
+  let f (m : s) : Additive (M →* Multiplicative ℤ) →+ ℤ := {
+    toFun ψ := pairing (m : M) ψ.toMul
+    map_zero' := pairing_one_right (m : M)
+    map_add' ψ φ := pairing_mul_right (m : M) ψ.toMul φ.toMul }
+  obtain ⟨ψ, hψ⟩ := AddMonoidHom.exists_forall_apply_ne_zero f fun m hm ↦ by
+    obtain ⟨φ, hφ⟩ := h m m.property
+    exact hφ (DFunLike.congr_fun hm (Additive.ofMul φ))
+  exact ⟨ψ.toMul, fun m hm ↦ hψ ⟨m, hm⟩⟩
 
 /-- **Averaging a cocharacter over a group of automorphisms.** Let the character `x` of `D(M)` be
 fixed by a subgroup `W` of the automorphisms of `M`. For every cocharacter `ψ` of `D(M)` there is a

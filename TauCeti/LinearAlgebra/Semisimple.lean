@@ -44,6 +44,8 @@ internal direct sum of its kernel and its range.
   `Module.End.isSemisimple_iff_isLocallyFinite_and_isFinitelySemisimple`: over a field, the
   semisimple endomorphisms are the locally finite endomorphisms that are semisimple on every
   finite-dimensional stable subspace.
+* `Module.End.IsSemisimple.map_ringHom`: over a perfect field, ring homomorphisms between
+  endomorphism rings that are compatible with a field homomorphism preserve semisimplicity.
 * `Module.End.isSemisimple_add_of_commute`: over a perfect field, the sum of two commuting
   semisimple endomorphisms is semisimple.
 * `Module.End.IsSemisimple.isCompl_ker_range`: the kernel and the range of a semisimple
@@ -204,6 +206,17 @@ theorem isSemisimple_iff_isLocallyFinite_and_isFinitelySemisimple :
     f.IsSemisimple ↔ f.IsLocallyFinite ⊥ ∧ f.IsFinitelySemisimple :=
   ⟨fun hf ↦ ⟨hf.isLocallyFinite, hf.isFinitelySemisimple⟩,
     fun h ↦ h.2.isSemisimple_of_isLocallyFinite h.1⟩
+
+/-- A ring homomorphism between endomorphism rings that carries scalars to scalars along a field
+homomorphism `σ : K →+* L` preserves semisimple endomorphisms, if the source is the endomorphism
+ring of a finite-dimensional space over a perfect field. -/
+theorem IsSemisimple.map_ringHom [PerfectField K] [FiniteDimensional K V] {L W : Type*} [Field L]
+    [AddCommGroup W] [Module L W] (hf : f.IsSemisimple) (σ : K →+* L) (φ : End K V →+* End L W)
+    (hφ : (algebraMap L (End L W)).comp σ = φ.comp (algebraMap K (End K V))) :
+    (φ f).IsSemisimple := by
+  have hp : (minpoly K f).Separable := PerfectField.separable_iff_squarefree.2 hf.minpoly_squarefree
+  refine isSemisimple_of_squarefree_aeval_eq_zero (hp.map (f := σ)).squarefree ?_
+  rw [← map_aeval_eq_aeval_map hφ, minpoly.aeval, map_zero]
 
 /-- The sum of two commuting semisimple endomorphisms over a perfect field is semisimple, in any
 dimension. Mathlib's `Module.End.IsSemisimple.add_of_commute` is the finite-dimensional case. -/

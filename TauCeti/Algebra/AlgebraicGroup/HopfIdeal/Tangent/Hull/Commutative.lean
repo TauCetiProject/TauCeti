@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Faithful
 import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.PointFaithful
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
+import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 import TauCeti.Algebra.AlgebraicGroup.Torus.Recognition
 import TauCeti.Algebra.Coalgebra.Comodule.Product
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
@@ -151,9 +152,8 @@ theorem torusCommHopfAlgProperty_quotient_algebraicHullHopfIdeal_singleton {k : 
       (FiniteTypeCommHopfAlgCat.quotient H (Set.algebraicHullHopfIdeal {d})) := by
   have : Algebra.IsGeometricallyReduced k
       (FiniteTypeCommHopfAlgCat.quotient H (Set.algebraicHullHopfIdeal {d})) :=
-    have := HopfAlgebra.isReduced_of_charZero k (H ⧸ (Set.algebraicHullHopfIdeal {d}).toIdeal)
-    inferInstanceAs
-      (Algebra.IsGeometricallyReduced k (H ⧸ (Set.algebraicHullHopfIdeal {d}).toIdeal))
+    (geometricallyReducedCommHopfAlgProperty_of_smooth k _
+      (smoothCommHopfAlgProperty_of_charZero k _)).isGeometricallyReduced
   rw [torusCommHopfAlgProperty_iff_isCocomm_and_geometricallySemisimplePoints _
     (Set.geometricallyConnected_quotient_algebraicHullHopfIdeal _)]
   refine ⟨Set.isCocomm_quotient_algebraicHullHopfIdeal (by simp), ?_⟩

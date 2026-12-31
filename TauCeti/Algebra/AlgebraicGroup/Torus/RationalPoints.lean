@@ -11,6 +11,7 @@ import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Coordinate
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Cocharacter.Norm
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.RingTheory.TotallySplit
 
@@ -92,8 +93,8 @@ theorem torusCommHopfAlgProperty.vanishingIdeal_top_eq_bot {k : Type u} [Field k
   refine hπ ?_
   refine BialgHom.eq_of_forall_cocharacter_id_apply_eq
     (X := Multiplicative (ULift.{u} (Fin n) →₀ ℤ)) (fun χ hχ ↦ ?_) fun ψ ↦ ?_
-  · refine Multiplicative.toAdd.injective (Finsupp.ext fun j ↦ ?_)
-    simpa using hχ (FunLike.evalAddMonoidHom (ULift.{u} (Fin n) →₀ ℤ) j).toMultiplicative
+  · exact Multiplicative.toAdd.injective
+      (SplitTorus.eq_zero_of_forall_pairing_eq_zero (m := χ.toAdd) (by simpa using hχ))
   · rw [← BialgHom.comp_apply, BialgHom.cocharacter_id_comp, key, map_zero, map_zero]
 
 end TauCeti
