@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback
 
 /-!
 # Abelian varieties in a tower of fields
@@ -23,7 +24,7 @@ over `A`, and it carries the projection of the iterated base change to `A_L` to 
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry
+open CategoryTheory AlgebraicGeometry
 
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
@@ -83,17 +84,17 @@ theorem toOverHom_baseChangeTowerIso_inv :
 theorem baseChangeTowerIso_hom_baseChangeπ :
     Hom.toSchemeHom (A.baseChangeTowerIso L M).hom ≫ A.baseChangeπ M =
       (A.baseChange L).baseChangeπ M ≫ A.baseChangeπ L := by
-  have h : ((Over.pullback (Spec.algebraMap L M)).map
-      (eqToHom (baseChange_toOver A L))).left ≫ pullback.fst (pullback.snd _ _) _ =
-      pullback.fst _ _ ≫ (eqToHom (baseChange_toOver A L)).left :=
-    (Over.isPullback_pullback_map_left _ _).w
+  have h := Over.mapGrpPullbackCompOfEq_hom_app_left_fst (Spec.algebraMap_comp_algebraMap K L M)
+    (Grp.mk A.toOver) (eqToHom (baseChange_toOver A L))
+    (eqToHom (baseChange_toOver (A.baseChange L) M))
+  rw [Over.mapGrpPullbackCompOfEq_hom_app_hom_hom_eq_pullbackCompIsoOfEq_hom_app] at h
   rw [Hom.toSchemeHom, toOverHom_baseChangeTowerIso_hom]
+  -- The transports along `baseChange_toOver A M` cancel.
   simp only [Over.comp_left, baseChangeπ_def, Over.eqToHom_left, Category.assoc,
-    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  refine congr(_ ≫ _ ≫ $(Over.pullbackCompIsoOfEq_hom_app_left_fst
-    (Spec.algebraMap_comp_algebraMap K L M) A.toOver)).trans ?_
-  refine congr(_ ≫ $((reassoc_of% h) (pullback.fst _ _))).trans ?_
-  simp
+    eqToHom_trans_assoc, eqToHom_refl, Category.id_comp] at h ⊢
+  -- In `h` the target of the last comparison is written as a pullback of group objects, so the
+  -- composite is not split by `Over.comp_left`; by definition the two sides agree.
+  exact h
 
 /-- Under the identification of `(A_L)_M` with `A_M`, the projection to `A_L` is the one attached to
 the structure map `L → M`. -/

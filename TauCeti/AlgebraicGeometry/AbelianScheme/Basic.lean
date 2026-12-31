@@ -18,6 +18,7 @@ public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over.Pullback
 
 /-!
 # Abelian schemes
@@ -628,18 +629,12 @@ theorem baseChangeHomOfComp_left_baseChangeπ {A : AbelianScheme S} {C : Abelian
     {q' : S'' ⟶ S} {g' : S'' ⟶ R} (hq : r ≫ q = q') (hg : r ≫ g = g') :
     (toOverHom (baseChangeHomOfComp f r hq hg)).left ≫ C.baseChangeπ g' =
       A.baseChangeMap r hq ≫ (toOverHom f).left ≫ C.baseChangeπ g := by
-  -- `baseChangeFunctor r` is applied to objects written as `A.baseChange q`; `F` is `f` pulled back
-  -- along `r`, with its source and target written as base changes.
-  let F : (A.baseChange q).baseChange r ⟶ (C.baseChange g).baseChange r :=
-    (baseChangeFunctor r).map f
-  have hF : (toOverHom F).left ≫ (C.baseChange g).baseChangeπ r =
-      (A.baseChange q).baseChangeπ r ≫ (toOverHom f).left :=
-    baseChangeFunctor_map_left_baseChangeπ f r
-  change (toOverHom ((A.baseChangeCompIsoOfEq r hq).inv ≫ F ≫
-    (C.baseChangeCompIsoOfEq r hg).hom)).left ≫ _ = _
-  simp only [toOverHom_comp, Over.comp_left, Category.assoc,
-    baseChangeCompIsoOfEq_hom_left_baseChangeπ, reassoc_of% hF,
-    baseChangeCompIsoOfEq_inv_left_baseChangeπ_assoc]
+  -- `baseChangeFunctor`, `baseChangeCompIsoOfEq` and `baseChangeπ` are by definition the pullback
+  -- of group objects, its comparison `Over.mapGrpPullbackCompOfEq` and the first projection.
+  rw [baseChangeHomOfComp_def]
+  exact (Over.mapGrpPullbackCompOfEq_hom_app_left_fst hg (Grp.mk C.toOver) (toOverHom f)
+    (toOverHom (A.baseChangeCompIsoOfEq r hq).inv)).trans
+      congr($(A.baseChangeCompIsoOfEq_inv_left_baseChangeπ r hq) ≫ _)
 
 /-- **The pullback of `f` along `r` lies over `f`**, for the projections `A ×_S S'' ⟶ A ×_S S'` and
 `C ×_R S'' ⟶ C ×_R S'`. -/

@@ -19,11 +19,12 @@ import TauCeti.RingTheory.RootsOfUnity.Congruence
 Let `A` and `B` be abelian varieties over a field `K`, and let `n` be an integer that is nonzero in
 `K` and satisfies `|n| ≥ 3`. If all geometric `n`-torsion points of `A` and `B` are defined over
 `K`, then every homomorphism from `A` to `B` over an extension of `K` is defined over `K`. For
-arbitrary `A` and `B` it follows that every homomorphism over an extension of `K` is defined over
-the field `K(A[n], B[n])`; in particular all geometric endomorphisms of `A` are defined over the
+arbitrary `A` and `B` it follows that every homomorphism over an extension of `K(A[n], B[n])` is
+defined over `K(A[n], B[n])`; in particular all geometric endomorphisms of `A` are defined over the
 division field `K(A[n])`.
 
-For the proof, let `σ` be an automorphism of a separable closure `Kˢ` of `K`. It fixes the
+For the proof, assume that all geometric `n`-torsion points of `A` and `B` are defined over `K`, and
+let `σ` be an automorphism of a separable closure `Kˢ` of `K`. By assumption `σ` fixes the
 `n`-torsion points of `A` and `B`, so for every `f : A_{Kˢ} ⟶ B_{Kˢ}` the homomorphism `σ(f) - f`
 vanishes on the `n`-torsion points. As `[n]` is étale, `σ(f) - f` is divisible by `n`. Hence `σ`
 acts on the lattice `Hom(A_{Kˢ}, B_{Kˢ})` with finite order and is congruent to the identity modulo
@@ -43,10 +44,10 @@ isomorphism is carried to its negative by the nontrivial automorphism.
   `A` and `B` is rational, every homomorphism over an extension of `K` is defined over `K`.
 * `AbelianVariety.End.baseChange_bijective_of_torsionBy_le_range`: the same for the endomorphism
   ring.
-* `AbelianVariety.homMapField_bijective_of_divisionField_le`: every homomorphism is defined over
-  each field containing `K(A[n])` and `K(B[n])`.
-* `AbelianVariety.End.mapField_bijective_of_divisionField_le`: every endomorphism of `A` is defined
-  over each field containing `K(A[n])`.
+* `AbelianVariety.homMapField_bijective_of_divisionField_le`: if a field `E` contains `K(A[n])` and
+  `K(B[n])`, every homomorphism over an extension of `E` is defined over `E`.
+* `AbelianVariety.End.mapField_bijective_of_divisionField_le`: if `E` contains `K(A[n])`, every
+  endomorphism of `A` over an extension of `E` is defined over `E`.
 
 ## References
 
