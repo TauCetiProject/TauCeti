@@ -98,6 +98,8 @@ maps from a fixed commutative ring into completions.
   equalities between completions, or from a fixed ring into completions.
 * `UniformSpace.Completion.ringHom_ext_of_continuous`: two continuous ring homomorphisms out of
   a completion that agree on the image of the coercion are equal.
+* `UniformSpace.Completion.mapRingHom_congr`: equal continuous ring homomorphisms induce equal
+  completion maps, regardless of the continuity proofs.
 * `UniformSpace.Completion.continuous_mapRingEquiv` and
   `UniformSpace.Completion.continuous_mapRingEquiv_symm`: the isomorphism of completions induced
   by a topological ring isomorphism is continuous in both directions.
@@ -147,6 +149,15 @@ theorem _root_.RingHom.completionCoe_comp_heq {R S : Type*} [NonAssocSemiring R]
     (g₁ : @IsUniformAddGroup S u₁ _) (g₂ : @IsUniformAddGroup S u₂ _) :
     HEq ((@coeRingHom S _ u₁ t₁ g₁).comp f) ((@coeRingHom S _ u₂ t₂ g₂).comp f) := by
   subst hu
+  rfl
+
+/-- Equal continuous ring homomorphisms induce equal ring homomorphisms between completions,
+regardless of the continuity proofs. -/
+theorem mapRingHom_congr {α β : Type*} [Ring α] [UniformSpace α] [IsTopologicalRing α]
+    [IsUniformAddGroup α] [Ring β] [UniformSpace β] [IsTopologicalRing β] [IsUniformAddGroup β]
+    {f g : α →+* β} (h : f = g) (hf : Continuous f) (hg : Continuous g) :
+    mapRingHom f hf = mapRingHom g hg := by
+  subst h
   rfl
 
 end Congr

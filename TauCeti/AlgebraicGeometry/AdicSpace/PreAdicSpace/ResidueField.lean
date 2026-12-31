@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Adic
 import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Basic
 import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Hom.Basic
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.Stalk.ResidueField
+import TauCeti.Topology.Algebra.UniformRing
 
 /-!
 # Completed residue fields of pre-adic spaces
@@ -152,21 +153,13 @@ theorem Hom.continuous_withValMap_residueFieldMap_comp {X Y Z : PreAdicSpace.{u}
   rw [withValMap_residueFieldMap_comp]
   exact hf.comp hg
 
-private theorem mapRingHom_congr {A B : Type*} [Ring A] [Ring B]
-    [UniformSpace A] [UniformSpace B] [IsUniformAddGroup A] [IsUniformAddGroup B]
-    [IsTopologicalRing A] [IsTopologicalRing B]
-    {φ ψ : A →+* B} (h : φ = ψ) (hφ : Continuous φ) (hψ : Continuous ψ) :
-    UniformSpace.Completion.mapRingHom φ hφ = UniformSpace.Completion.mapRingHom ψ hψ := by
-  subst h
-  rfl
-
 /-- The completed residue-field map of the identity morphism is the identity. -/
 @[simp]
 theorem Hom.completedResidueFieldMap_id (X : PreAdicSpace.{u}) (x : X) :
     (𝟙 X : X ⟶ X).completedResidueFieldMap x (Hom.continuous_withValMap_residueFieldMap_id X x) =
       RingHom.id _ :=
-  (mapRingHom_congr (withValMap_residueFieldMap_id X x) _ continuous_id).trans
-    UniformSpace.Completion.mapRingHom_id
+  (UniformSpace.Completion.mapRingHom_congr (withValMap_residueFieldMap_id X x) _
+    continuous_id).trans UniformSpace.Completion.mapRingHom_id
 
 /-- The completed residue-field map of a composite is the composite of the completed residue-field
 maps. -/
@@ -179,8 +172,8 @@ theorem Hom.completedResidueFieldMap_comp {X Y Z : PreAdicSpace.{u}}
     (f ≫ g).completedResidueFieldMap x
       (Hom.continuous_withValMap_residueFieldMap_comp f g x hf hg) =
       (f.completedResidueFieldMap x hf).comp (g.completedResidueFieldMap (f.base x) hg) :=
-  (mapRingHom_congr (withValMap_residueFieldMap_comp f g x) _ (hf.comp hg)).trans
-    (UniformSpace.Completion.mapRingHom_comp hf hg).symm
+  (UniformSpace.Completion.mapRingHom_congr (withValMap_residueFieldMap_comp f g x) _
+    (hf.comp hg)).trans (UniformSpace.Completion.mapRingHom_comp hf hg).symm
 
 /-- `completedResidueFieldMap` is compatible with the completed valuations. -/
 theorem Hom.isEquiv_comap_completedResidueFieldMap {X Y : PreAdicSpace.{u}} (f : X ⟶ Y) (x : X)
