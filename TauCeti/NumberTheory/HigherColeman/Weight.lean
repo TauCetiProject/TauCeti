@@ -68,6 +68,13 @@ The main results are:
   `TauCeti.plusCompatibleStrata_nonempty`). If moreover `κ + ρ` is regular, there is exactly one
   (`TauCeti.exists_minusCompatibleStrata_eq_singleton`,
   `TauCeti.exists_plusCompatibleStrata_eq_singleton`).
+* **Twisting by a character of `G`**, a weight `η` killed by every coroot and so fixed by the Weyl
+  group, gives `ν_w(κ + η) = ν_w(κ) - η`, `κ_w(ν + η) = κ_w(ν) - η` and `(κ + η)^∨ = κ^∨ - η`
+  (`TauCeti.stratumTorusWeight_add_of_mem_corootKer`,
+  `TauCeti.stratumBundleWeight_add_of_mem_corootKer`,
+  `TauCeti.serreDualWeight_add_of_mem_corootKer`), and leaves the compatible strata unchanged
+  (`TauCeti.plusCompatibleStrata_add_of_mem_corootKer`,
+  `TauCeti.minusCompatibleStrata_add_of_mem_corootKer`).
 
 The formulas are stated on the real (or rational) weight space `M` of the root datum, where `ρ`
 lives; on the character lattice they agree with the lattice formulas of Boxer–Pilloni, the
@@ -400,5 +407,66 @@ theorem exists_plusCompatibleStrata_eq_singleton
     ⟨plusCompatibleStrata_nonempty hw₀ hmax hκ, plusCompatibleStrata_subsingleton hreg⟩
 
 end Compatible
+
+/-! ### Twisting by a character of `G`
+
+A character `η` of `G` restricts to a weight of the torus killed by every coroot, so it is fixed by
+the Weyl group. Twisting the coefficients by `η` translates the torus and bundle weights, moves the
+Serre dual weight by `-η`, and leaves the compatible strata unchanged. -/
+
+section Twist
+
+variable {P b} {η : M}
+
+/-- **Twisting the bundle weight by a character of `G`**: for `η` killed by every coroot,
+`ν_w(κ + η) = ν_w(κ) - η`. -/
+theorem stratumTorusWeight_add_of_mem_corootKer [Invertible (2 : R)] (hη : η ∈ P.corootKer)
+    (w₀ w : P.weylGroup) (κ : M) :
+    stratumTorusWeight P b w₀ w (κ + η) = stratumTorusWeight P b w₀ w κ - η := by
+  rw [stratumTorusWeight_def, stratumTorusWeight_def, add_right_comm, smul_add,
+    weylGroup_smul_eq_self_of_mem_corootKer hη]
+  abel
+
+/-- **Twisting the torus weight by a character of `G`**: for `η` killed by every coroot,
+`κ_w(ν + η) = κ_w(ν) - η`. -/
+theorem stratumBundleWeight_add_of_mem_corootKer [Invertible (2 : R)] (hη : η ∈ P.corootKer)
+    (w₀ w : P.weylGroup) (ν : M) :
+    stratumBundleWeight P b w₀ w (ν + η) = stratumBundleWeight P b w₀ w ν - η := by
+  rw [stratumBundleWeight_def, stratumBundleWeight_def, add_right_comm, smul_add,
+    weylGroup_smul_eq_self_of_mem_corootKer hη]
+  abel
+
+/-- **Serre duality reverses a twist by a character of `G`**: for `η` killed by every coroot,
+`(κ + η)^∨ = κ^∨ - η`. -/
+theorem serreDualWeight_add_of_mem_corootKer (J : Set b.support) (hη : η ∈ P.corootKer)
+    (w₀ : P.weylGroup) (κ : M) :
+    serreDualWeight P b J w₀ (κ + η) = serreDualWeight P b J w₀ κ - η := by
+  rw [serreDualWeight_def, serreDualWeight_def, smul_add,
+    weylGroup_smul_eq_self_of_mem_corootKer hη]
+  abel
+
+variable [Invertible (2 : R)] [LinearOrder R] [IsStrictOrderedRing R] [P.IsCrystallographic]
+  [P.IsReduced] (J : Set b.support)
+
+/-- **Twisting by a character of `G` keeps the compatible strata for the `+` supports**:
+`C_{κ + η}⁺ = C_κ⁺` for `η` killed by every coroot. -/
+theorem plusCompatibleStrata_add_of_mem_corootKer (hη : η ∈ P.corootKer) (w₀ : P.weylGroup)
+    (κ : M) : plusCompatibleStrata P b J w₀ (κ + η) = plusCompatibleStrata P b J w₀ κ := by
+  ext w
+  rw [mem_plusCompatibleStrata, mem_plusCompatibleStrata, add_right_comm, smul_add,
+    weylGroup_smul_eq_self_of_mem_corootKer hη, neg_add,
+    P.add_mem_dominantChamber_iff_of_forall_coroot'_eq_zero b
+      fun i _ ↦ mem_corootKer.mp (P.corootKer.neg_mem hη) i]
+
+/-- **Twisting by a character of `G` keeps the compatible strata for the `-` supports**:
+`C_{κ + η}⁻ = C_κ⁻` for `η` killed by every coroot. -/
+theorem minusCompatibleStrata_add_of_mem_corootKer (hη : η ∈ P.corootKer) (κ : M) :
+    minusCompatibleStrata P b J (κ + η) = minusCompatibleStrata P b J κ := by
+  ext w
+  rw [mem_minusCompatibleStrata, mem_minusCompatibleStrata, add_right_comm, smul_add,
+    weylGroup_smul_eq_self_of_mem_corootKer hη,
+    P.add_mem_dominantChamber_iff_of_forall_coroot'_eq_zero b fun i _ ↦ mem_corootKer.mp hη i]
+
+end Twist
 
 end TauCeti
