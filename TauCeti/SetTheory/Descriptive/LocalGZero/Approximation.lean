@@ -360,6 +360,13 @@ theorem Extends.trans (hrq : r.Extends q) (hqp : q.Extends p) : r.Extends p := b
 
 end Extends
 
+/-- In a chain of one-step extensions each level extends every earlier level. -/
+theorem extends_of_le {p : ∀ n, GlobalApproximation n} (hext : ∀ n, (p (n + 1)).Extends (p n))
+    {m n : ℕ} (h : m ≤ n) : (p n).Extends (p m) := by
+  induction n, h using Nat.le_induction with
+  | base => rfl
+  | succ n _ ih => exact (hext n).trans ih
+
 end GlobalApproximation
 
 namespace Data
