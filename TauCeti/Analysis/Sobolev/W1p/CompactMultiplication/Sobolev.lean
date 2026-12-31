@@ -139,24 +139,15 @@ theorem W1p.exists_isCompactOperator_value_smul_of_wkp_of_isLipschitzDomainWith
       (hp ▸ le_top) (Wkp.firstOrder m α)).imp fun M hM =>
         ⟨fun u => by rw [← Wkp.value_firstOrder]; exact hM.1 u, hM.2⟩
   -- Otherwise `p` is finite and `α` lies in `W^{1,(m+1)p}(Ω)`.
-  have hr : ((p.toNNReal : ℝ≥0) : ℝ≥0∞) = p := ENNReal.coe_toNNReal hp
-  have hr₁ : (1 : ℝ≥0) ≤ p.toNNReal := by exact_mod_cast hr ▸ (Fact.out : (1 : ℝ≥0∞) ≤ p)
-  have hrr : p.toNNReal ≤ (m + 1 : ℕ) * p.toNNReal := le_mul_of_one_le_left zero_le (by simp)
-  have : Fact (1 ≤ (((m + 1 : ℕ) * p.toNNReal : ℝ≥0) : ℝ≥0∞)) :=
-    ⟨by exact_mod_cast hr₁.trans hrr⟩
-  have hnr : (finrank ℝ (WithLp 2 (ℝ × E)) : ℝ≥0) ≤ (m + 1 : ℕ) * p.toNNReal := by
-    rw [← hr] at hnp
-    exact_mod_cast hnp
-  have h := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv hnr
-  rw [hr] at h
+  rw [← Nat.cast_add_one] at hnp
+  obtain ⟨hq₁, hq₂⟩ := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv hnp
+  have : Fact (1 ≤ ((m + 1 : ℕ) : ℝ≥0∞) * p) :=
+    ⟨ENNReal.inv_le_one.1 (hq₂.trans (ENNReal.inv_le_one.2 Fact.out))⟩
   obtain ⟨T, hT⟩ :=
-    Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain (mu := volume) m ENNReal.coe_ne_top h.1 h.2
-      hΩ.isLipschitzDomain hb
-  have hnr' : (finrank ℝ (WithLp 2 (ℝ × E)) : ℝ≥0∞) ≤
-      (((m + 1 : ℕ) * p.toNNReal : ℝ≥0) : ℝ≥0∞) := by
-    exact_mod_cast hnr
+    Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain (mu := volume) m
+      (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) hp) hq₁ hq₂ hΩ.isLipschitzDomain hb
   refine (W1p.exists_isCompactOperator_value_smul_of_w1p_of_isLipschitzDomainWith (q := q) hΩ hb
-    hnr' (T α)).imp fun M hM => ⟨fun u => ?_, hM.2⟩
+    hnp (T α)).imp fun M hM => ⟨fun u => ?_, hM.2⟩
   filter_upwards [hM.1 u, hT α] with x h₁ h₂
   rw [h₁, h₂]
 

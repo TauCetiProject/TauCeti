@@ -193,25 +193,27 @@ theorem Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain [Nont
 
 /-- **The value and the weak gradient in `L^{(k+1)p}` on bounded Lipschitz domains.** If `Ω` is
 a bounded Lipschitz domain in a nontrivial `F` of dimension `n` with an additive Haar measure `μ`,
-`1 ≤ p < ∞` and `n ≤ (k + 1) p`, then
-the value and the weak gradient of every `u ∈ W^{k+1,p}(Ω)` lie in `L^{(k+1)p}(Ω)`. This is the
-case `q = (k + 1) p` of
-`TauCeti.Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain`; for `k = 1` it
-is the embedding `W^{2,p}(Ω) → W^{1,2p}(Ω)` for `n ≤ 2 p`. -/
+`1 ≤ p ≤ ∞` and `n ≤ (k + 1) p`, then
+the value and the weak gradient of every `u ∈ W^{k+1,p}(Ω)` lie in `L^{(k+1)p}(Ω)`. For `p < ∞` this
+is the case `q = (k + 1) p` of
+`TauCeti.Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain`; for `p = ∞` both
+functions are in `L^∞(Ω)` already. For `k = 1` it is the embedding `W^{2,p}(Ω) → W^{1,2p}(Ω)` for
+`n ≤ 2 p`. -/
 theorem Wkp.memLp_value_and_memLp_gradient_firstOrder_succ_mul_of_isLipschitzDomain [Nontrivial F]
     (k : ℕ)
-    (hp : p ≠ ∞) (hkp : (finrank ℝ F : ℝ≥0∞) ≤ (k + 1) * p)
+    (hkp : (finrank ℝ F : ℝ≥0∞) ≤ (k + 1) * p)
     (hΩ : (Ω : Set F).IsLipschitzDomain E)
     (hb : IsBounded (Ω : Set F)) (u : Wkp mu Ω p (k + 1)) :
     MemLp (Wkp.value (k + 1) u) ((k + 1) * p) (mu.restrict (Ω : Set F)) ∧
       MemLp (W1p.gradient (Wkp.firstOrder k u)) ((k + 1) * p)
         (mu.restrict (Ω : Set F)) := by
-  lift p to ℝ≥0 using hp
-  have hq : ((((k + 1 : ℕ) : ℝ≥0) * p : ℝ≥0) : ℝ≥0∞) = (k + 1) * p := by push_cast; rfl
-  obtain ⟨hq₁, hq₂⟩ := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv (n := finrank ℝ _) (j := k)
-    (p := p) (by rw [← ENNReal.coe_le_coe, ENNReal.coe_natCast, hq]; exact hkp)
-  exact hq ▸ Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain k
-    ENNReal.coe_ne_top hq₁ hq₂ hΩ hb u
+  rcases eq_or_ne p ∞ with rfl | hp
+  · rw [ENNReal.mul_top (by simp)]
+    exact ⟨Lp.memLp _, Lp.memLp _⟩
+  rw [← Nat.cast_add_one] at hkp ⊢
+  obtain ⟨hq₁, hq₂⟩ := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv hkp
+  exact Wkp.memLp_value_and_memLp_gradient_firstOrder_of_isLipschitzDomain k
+    (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) hp) hq₁ hq₂ hΩ hb u
 
 /-- **Higher-order Sobolev embedding into Lebesgue spaces on bounded Lipschitz domains.** If `Ω`
 is a bounded Lipschitz domain in `F` of dimension `n` with an additive Haar measure `μ`, `1 ≤ p`,

@@ -158,8 +158,9 @@ theorem Wkp.exists_holderEmbeddingL_of_isLipschitzDomain {p : ℝ≥0} [Fact (1 
   obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := Nat.exists_eq_succ_of_ne_zero (by
     rintro rfl
     simp at hkp)
-  obtain ⟨hq₁, hq₂⟩ := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv hkp.le
-  exact Wkp.exists_morreyEmbeddingL_of_isLipschitzDomain j hkp hq₁ hq₂ hΩ hb
+  obtain ⟨hq₁, hq₂⟩ := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv (n := finrank ℝ F) (j := j)
+    (p := p) (mod_cast hkp.le)
+  exact Wkp.exists_morreyEmbeddingL_of_isLipschitzDomain j hkp (mod_cast hq₁) (mod_cast hq₂) hΩ hb
 
 /-- **Hölder compactness of `W^{k,p}` with `n < k p` on bounded Lipschitz domains.** Let `Ω` be a
 bounded Lipschitz domain in a nontrivial finite-dimensional real inner product space `F` of
@@ -179,12 +180,7 @@ theorem Wkp.exists_isCompactOperator_holder_of_isLipschitzDomain {k : ℕ}
   obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := Nat.exists_eq_succ_of_ne_zero (by
     rintro rfl
     simp at hkp)
-  obtain ⟨hq₁, hq₂⟩ : p⁻¹ ≤ (((j + 1 : ℕ) : ℝ≥0∞) * p)⁻¹ + j * (finrank ℝ F : ℝ≥0∞)⁻¹ ∧
-      (((j + 1 : ℕ) : ℝ≥0∞) * p)⁻¹ ≤ p⁻¹ := by
-    rcases eq_or_ne p ∞ with rfl | hp
-    · simp
-    · lift p to ℝ≥0 using hp
-      exact_mod_cast ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv (by exact_mod_cast hkp.le)
+  obtain ⟨hq₁, hq₂⟩ := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv hkp.le
   exact Wkp.exists_isCompactOperator_morrey_of_isLipschitzDomain j hq₁ hq₂ hΩ hb hβ
 
 /-- **Continuous representatives of `W^{k,p}` up to the boundary.** Let `Ω` be a bounded Lipschitz
@@ -203,16 +199,15 @@ theorem Wkp.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain {k : ℕ}
   · obtain ⟨f, hf, huf⟩ := W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain
       (ENNReal.natCast_lt_top _) hΩ hb (Wkp.firstOrder j u)
     exact ⟨f, hf, by rwa [Wkp.value_firstOrder] at huf⟩
-  lift p to ℝ≥0 using hp
   -- Lower the order to `W^{1,k p}(Ω)` and use the first-order representative, `n < k p`.
-  obtain ⟨hq₁, hq₂⟩ :=
-    ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv (j := j) (p := p) (by exact_mod_cast hkp.le)
-  have : Fact (1 ≤ ((((j + 1 : ℕ) : ℝ≥0) * p : ℝ≥0) : ℝ≥0∞)) :=
+  obtain ⟨hq₁, hq₂⟩ := ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv hkp.le
+  have : Fact (1 ≤ ((j + 1 : ℕ) : ℝ≥0∞) * p) :=
     ⟨ENNReal.inv_le_one.1 (hq₂.trans (ENNReal.inv_le_one.2 Fact.out))⟩
   obtain ⟨T, hT⟩ :=
-    Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain (mu := mu) j ENNReal.coe_ne_top hq₁ hq₂ hΩ hb
+    Wkp.exists_w1pEmbeddingL_of_isLipschitzDomain (mu := mu) j
+      (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) hp) hq₁ hq₂ hΩ hb
   obtain ⟨f, hf, hTf⟩ :=
-    W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain (by exact_mod_cast hkp) hΩ hb (T u)
+    W1p.exists_continuousOn_closure_ae_eq_of_isLipschitzDomain hkp hΩ hb (T u)
   exact ⟨f, hf, (hT u).symm.trans hTf⟩
 
 /-- **The Sobolev embedding `W^{2,p} → W^{1,2p}` on a Euclidean Lipschitz domain.** Let `U` be a
