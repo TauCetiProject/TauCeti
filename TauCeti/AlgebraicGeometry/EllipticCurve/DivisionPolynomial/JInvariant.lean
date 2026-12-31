@@ -31,8 +31,10 @@ After the translation `X ↦ X + x`, the invariants `b₂, b₄, b₆, b₈` bec
 `T = b₂ + 12x`, `I = 6x² + b₂x + b₄` (`WeierstrassCurve.invar` at `x`), `B = Ψ₂Sq(x)`,
 `Ψ₃(x)`,
 
-and the `b`-relation `4b₈ = b₂b₆ - b₄²` becomes `T·B = I²` at a root of `Ψ₃`. With it,
-`Δ = I³ - 27B² = B(TI - 27B)` and `c₄ B = I(I³ - 24B²)`, which give the three statements above.
+and the `b`-relation `4b₈ = b₂b₆ - b₄²` becomes `T·B = I²` at a root of `Ψ₃`
+(`WeierstrassCurve.four_mul_Ψ₃`; `WeierstrassCurve.C_Δ` and `WeierstrassCurve.C_c₄` give `Δ` and
+`c₄` in the same invariants). With it,
+`Δ = I³ - 27B² = B(TI - 27B)` and `c₄ B² = I(I³ - 24B²)`, which give the three statements above.
 Nothing here depends on the characteristic of `R`.
 
 ## Main results
@@ -63,36 +65,19 @@ namespace WeierstrassCurve
 
 variable {R : Type*} [CommRing R] (W : WeierstrassCurve R) {x : R}
 
-/-- The `b`-relation `4b₈ = b₂b₆ - b₄²` after translating `x` to `0`: there `b₂, b₄, b₆, b₈` become
-`b₂ + 12x`, `invar(x)`, `Ψ₂Sq(x)` and `Ψ₃(x)`. -/
-private theorem translated_b_relation :
-    (W.b₂ + 12 * x) * W.Ψ₂Sq.eval x - W.invar.eval x ^ 2 = 4 * W.Ψ₃.eval x := by
-  simp only [Ψ₂Sq, invar_def, Ψ₃, eval_add, eval_mul, eval_pow, eval_C, eval_X, eval_ofNat]
-  linear_combination -W.b_relation
-
-/-- The discriminant through the translated invariants: `Δ` does not change under translation,
-and `b₂ + 12x`, `invar(x)`, `Ψ₂Sq(x)`, `Ψ₃(x)` are the translated `b₂, b₄, b₆, b₈`. -/
-private theorem Δ_eq_translated :
-    W.Δ = -(W.b₂ + 12 * x) ^ 2 * W.Ψ₃.eval x - 8 * W.invar.eval x ^ 3 -
-      27 * W.Ψ₂Sq.eval x ^ 2 + 9 * (W.b₂ + 12 * x) * W.invar.eval x * W.Ψ₂Sq.eval x := by
-  simp only [Ψ₂Sq, invar_def, Ψ₃, eval_add, eval_mul, eval_pow, eval_C, eval_X, eval_ofNat, Δ]
-  -- the translated invariants satisfy the same relations only up to the `b`-relation
-  linear_combination (36 * x ^ 2 + 6 * W.b₂ * x) * W.b_relation
-
-/-- `c₄` through the translated invariants `b₂ + 12x` and `invar(x)`. -/
-private theorem c₄_eq_translated : W.c₄ = (W.b₂ + 12 * x) ^ 2 - 24 * W.invar.eval x := by
-  simp only [invar_def, eval_add, eval_mul, eval_pow, eval_C, eval_X, eval_ofNat, c₄]
-  ring
-
 /-- At a root `x` of `Ψ₃`, the translated `b`-relation reads `(b₂ + 12x) Ψ₂Sq(x) = invar(x)²`. -/
 private theorem translated_b_relation_of_eval_Ψ₃_eq_zero (hx : W.Ψ₃.eval x = 0) :
     (W.b₂ + 12 * x) * W.Ψ₂Sq.eval x = W.invar.eval x ^ 2 := by
-  linear_combination W.translated_b_relation (x := x) + 4 * hx
+  have h := congr(eval x $W.four_mul_Ψ₃)
+  simp only [eval_mul, eval_sub, eval_add, eval_pow, eval_C, eval_X, eval_ofNat] at h
+  linear_combination 4 * hx - h
 
 /-- At a root `x` of `Ψ₃`, the discriminant is `invar(x)³ - 27 Ψ₂Sq(x)²`. -/
 private theorem Δ_eq_of_eval_Ψ₃_eq_zero (hx : W.Ψ₃.eval x = 0) :
     W.Δ = W.invar.eval x ^ 3 - 27 * W.Ψ₂Sq.eval x ^ 2 := by
-  linear_combination W.Δ_eq_translated (x := x) +
+  have h := congr(eval x $W.C_Δ)
+  simp only [eval_mul, eval_sub, eval_add, eval_neg, eval_pow, eval_C, eval_X, eval_ofNat] at h
+  linear_combination h +
     9 * W.invar.eval x * W.translated_b_relation_of_eval_Ψ₃_eq_zero hx - (W.b₂ + 12 * x) ^ 2 * hx
 
 /-- **At a root of `Ψ₃`, `Ψ₂Sq` divides the discriminant**, over any commutative ring: there
@@ -117,10 +102,12 @@ theorem j_mul_eq_of_eval_Ψ₃_eq_zero [W.IsElliptic] (hx : W.Ψ₃.eval x = 0) 
   have hb := W.translated_b_relation_of_eval_Ψ₃_eq_zero hx
   have hj : W.j * W.Δ = W.c₄ ^ 3 := by
     rw [j, mul_comm, ← coe_Δ', Units.mul_inv_cancel_left]
+  have h4 := congr(eval x $W.C_c₄)
+  simp only [eval_mul, eval_sub, eval_add, eval_pow, eval_C, eval_X, eval_ofNat] at h4
   -- `c₄ Ψ₂Sq(x)² = invar(x) (invar(x)³ - 24 Ψ₂Sq(x)²)`
   have hc : W.c₄ * W.Ψ₂Sq.eval x ^ 2 =
       W.invar.eval x * (W.invar.eval x ^ 3 - 24 * W.Ψ₂Sq.eval x ^ 2) := by
-    linear_combination W.Ψ₂Sq.eval x ^ 2 * W.c₄_eq_translated (x := x) +
+    linear_combination W.Ψ₂Sq.eval x ^ 2 * h4 +
       ((W.b₂ + 12 * x) * W.Ψ₂Sq.eval x + W.invar.eval x ^ 2) * hb
   -- Cancel the unit `Ψ₂Sq(x)⁸`: both sides become `invar(x)³ (invar(x)³ - 24 Ψ₂Sq(x)²)³`.
   refine ((W.isUnit_eval_Ψ₂Sq_of_eval_Ψ₃_eq_zero hx).pow 8).mul_right_cancel ?_
@@ -143,7 +130,7 @@ theorem exists_isUnit_j_mul_eq_of_eval_Ψ₃_eq_zero [W.IsElliptic] (hx : W.Ψ�
   obtain ⟨B, hB⟩ := W.isUnit_eval_Ψ₂Sq_of_eval_Ψ₃_eq_zero hx
   refine ⟨W.Δ * ↑(B⁻¹ ^ 2), W.isUnit_Δ.mul (Units.isUnit _),
     W.j_mul_eq_of_eval_Ψ₃_eq_zero hx ?_⟩
-  rw [← hB, mul_assoc, ← Units.val_pow_eq_pow_val, ← Units.val_mul, ← mul_pow, inv_mul_cancel,
-    one_pow, Units.val_one, mul_one]
+  rw [← hB]
+  simp [mul_assoc, ← mul_pow]
 
 end WeierstrassCurve

@@ -80,10 +80,10 @@ theorem exists_eval_Ψ₃_eq_zero_of_hasCyclicIsogeny_three (h : E.HasCyclicIsog
     rcases (by omega : k % (3 : ℕ) = 0 ∨ k % (3 : ℕ) = 1 ∨ k % (3 : ℕ) = 2) with hk' | hk' | hk'
     · rw [hk', zero_zsmul] at hk
       exact absurd hk.symm (Affine.Point.some_ne_zero _)
-    · rw [hk', one_zsmul, Affine.Point.some.injEq] at hk
-      exact hk.1.symm
-    · rw [hk', h2, Affine.Point.neg_some, Affine.Point.some.injEq] at hk
-      exact hk.1.symm
+    · rw [hk', one_zsmul] at hk
+      exact (Affine.Point.X_eq_iff.mpr (Or.inl hk)).symm
+    · rw [hk', h2] at hk
+      exact (Affine.Point.X_eq_iff.mpr (Or.inr (neg_eq_iff_eq_neg.mp hk))).symm
   obtain ⟨x₀, rfl⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed x).mpr hfix
   have h₀ := (eval_Ψ₃_eq_zero_iff_nsmul_eq_zero _ hxy).mpr h3
   rw [baseChange, map_Ψ₃, eval_map_apply] at h₀
@@ -103,17 +103,10 @@ theorem hasCyclicIsogeny_three_of_eval_Ψ₃_eq_zero {x : F} (hx : E.Ψ₃.eval 
   refine (hasCyclicIsogeny_iff_exists_point E).mpr
     ⟨_, three_pos, addOrderOf_eq_prime h3 (Affine.Point.some_ne_zero hns), fun σ ↦ ?_⟩
   rw [pointGaloisAction_apply, Affine.Point.map_some]
-  -- `σ` fixes the abscissa, so it sends the ordinate `y` to `y` or to `negY x y`.
-  have hσx : σ.toAlgHom (algebraMap F (AlgebraicClosure F) x) =
-      algebraMap F (AlgebraicClosure F) x := σ.toAlgHom.commutes x
-  rcases Affine.Y_eq_of_X_eq ((E.toAffine.baseChange_nonsingular σ.toAlgHom.injective _ _).mpr
-    hns).1 hy hσx with hσy | hσy
-  · convert AddSubgroup.mem_zmultiples (Affine.Point.some _ _ hns) using 1
-    rw [Affine.Point.some.injEq]
-    exact ⟨hσx, hσy⟩
-  · convert neg_mem (AddSubgroup.mem_zmultiples (Affine.Point.some _ _ hns)) using 1
-    rw [Affine.Point.neg_some, Affine.Point.some.injEq]
-    exact ⟨hσx, hσy⟩
+  -- `σ` fixes the abscissa, so it sends the point to itself or to its negative.
+  rcases (Affine.Point.X_eq_iff (h₂ := hns)).mp (σ.toAlgHom.commutes x) with h | h
+  · exact h ▸ AddSubgroup.mem_zmultiples _
+  · exact h ▸ neg_mem (AddSubgroup.mem_zmultiples _)
 
 /-- **Rational cyclic `3`-isogenies are rational roots of `Ψ₃`**, in characteristic zero: `E` has
 a rational cyclic `3`-isogeny exactly when its `3`-division polynomial has a root in `F`. -/

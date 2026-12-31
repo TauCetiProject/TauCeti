@@ -10,8 +10,8 @@ public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.IsAlgClosed
 public import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Eval
 public import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.ZSMul
-import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Discriminant
+import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.JInvariant
 
 /-!
 # Coprimality of the division polynomials `Φₙ` and `ΨSqₙ`
@@ -163,15 +163,10 @@ theorem ΨSq_ne_zero_of_Δ_ne_zero {n : ℤ} (hΔ : W.Δ ≠ 0) (hn : n ≠ 0) :
 
 /-- **`Ψ₂Sq` and `Ψ₃` have no common root on a nonsingular curve, in every characteristic**: if
 `Δ ≠ 0` and `Ψ₃(x) = 0`, then `Ψ₂Sq(x) ≠ 0`. Geometrically, a point of order `3` is not a point of
-order `2`. -/
+order `2`. A common root would divide `Δ`, by `eval_Ψ₂Sq_dvd_Δ_of_eval_Ψ₃_eq_zero`. -/
 theorem eval_Ψ₂Sq_ne_zero_of_eval_Ψ₃_eq_zero (hΔ : W.Δ ≠ 0) {x : F} (h : W.Ψ₃.eval x = 0) :
-    W.Ψ₂Sq.eval x ≠ 0 := by
-  -- a common root would be a root of the coprime `Φ₂ = X Ψ₂Sq - Ψ₃` and `ΨSq₂ = Ψ₂Sq`
-  intro h₂
-  obtain ⟨a, b, hab⟩ := W.isCoprime_Φ_ΨSq 2 hΔ
-  have := congrArg (eval x) hab
-  rw [ΨSq_two, Φ_two_eq_X_mul_Ψ₂Sq_sub_Ψ₃] at this
-  simp [h, h₂] at this
+    W.Ψ₂Sq.eval x ≠ 0 := fun h₂ ↦
+  hΔ (zero_dvd_iff.mp (h₂ ▸ W.eval_Ψ₂Sq_dvd_Δ_of_eval_Ψ₃_eq_zero h))
 
 section CommRing
 
@@ -180,24 +175,12 @@ variable {R : Type*} [CommRing R] {W : WeierstrassCurve R} [W.IsElliptic]
 /-- **A root of `Ψ₃` is nowhere a root of `ψ₂`, over a ring.** Let `(x, y)` be a point of an
 elliptic curve `W` over a commutative ring `R` with `Ψ₃(x) = 0`. Then `ψ₂(x, y) = 2y + a₁x + a₃`
 is a unit of `R`. This is the form over a ring of `eval_Ψ₂Sq_ne_zero_of_eval_Ψ₃_eq_zero`;
-geometrically, a point killed by `3` in every fibre is nowhere killed by `2`. -/
+geometrically, a point killed by `3` in every fibre is nowhere killed by `2`. Its square is
+`Ψ₂Sq(x)` on the curve, a unit by `isUnit_eval_Ψ₂Sq_of_eval_Ψ₃_eq_zero`. -/
 theorem isUnit_evalEval_ψ₂_of_eval_Ψ₃_eq_zero {x y : R} (h : W.toAffine.Equation x y)
-    (hx : W.Ψ₃.eval x = 0) : IsUnit (W.ψ₂.evalEval x y) := by
-  -- otherwise `ψ₂(x, y)` lies in a maximal ideal `m`, and modulo `m` the point is a common root
-  -- of `Ψ₃` and of `Ψ₂Sq`, which agrees with `ψ₂²` on the curve
-  by_contra hu
-  obtain ⟨m, hm, hmem⟩ := exists_max_ideal_of_mem_nonunits hu
-  let π := Ideal.Quotient.mk m
-  let _ : Field (R ⧸ m) := Ideal.Quotient.field m
-  have hΔ : (W.map π).Δ ≠ 0 := by
-    rw [map_Δ]
-    exact (W.isUnit_Δ.map π).ne_zero
-  have h₃ : (W.map π).Ψ₃.eval (π x) = 0 := by
-    rw [map_Ψ₃, eval_map_apply, hx, map_zero]
-  apply (W.map π).eval_Ψ₂Sq_ne_zero_of_eval_Ψ₃_eq_zero hΔ h₃
-  rw [map_Ψ₂Sq, eval_map_apply, ← evalEval_ψ₂_sq W h, map_pow,
-    Ideal.Quotient.eq_zero_iff_mem.mpr hmem]
-  simp
+    (hx : W.Ψ₃.eval x = 0) : IsUnit (W.ψ₂.evalEval x y) :=
+  (isUnit_pow_iff two_ne_zero).mp
+    ((evalEval_ψ₂_sq W h).symm ▸ W.isUnit_eval_Ψ₂Sq_of_eval_Ψ₃_eq_zero hx)
 
 end CommRing
 
