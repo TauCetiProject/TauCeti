@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.FieldMap
-import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # Homomorphisms over an extension field and base change of abelian schemes
@@ -27,6 +26,8 @@ results on abelian schemes over a general base apply to homomorphisms over exten
 ## Main results
 
 * `AbelianVariety.toOverHom_homBaseChangeEquiv`: the underlying morphism over `Spec L`.
+* `AbelianVariety.homBaseChangeEquiv_id` and `AbelianVariety.homBaseChangeEquiv_comp`: compatibility
+  with identities and composition.
 * `AbelianVariety.homBaseChangeEquiv_baseChange`: compatibility with base change from `K` to `L`.
 * `AbelianVariety.homBaseChangeEquiv_homMapField`: compatibility with transport along `L →ₐ[K] M`.
 -/
@@ -39,7 +40,7 @@ namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
 universe u
 
-variable {K : Type u} [Field K] {A B : AbelianVariety K}
+variable {K : Type u} [Field K] {A B C : AbelianVariety K}
 variable {L M : Type u} [Field L] [Algebra K L] [Field M] [Algebra K M]
 
 /-- A homomorphism `A_L ⟶ B_L`, as a morphism between the pullbacks of `A` and `B` to `Spec L`. -/
@@ -75,6 +76,44 @@ theorem toOverHom_homBaseChangeEquiv (f : A.baseChange L ⟶ B.baseChange L) :
   exact (AbelianScheme.toOverHom_comp _ _).trans <| congrArg₂ (· ≫ ·)
     (AbelianScheme.toOverHom_ofAbelianVarietyFunctor_map f)
     (eqToHom_map AbelianScheme.toOverFunctor (AbelianScheme.ofAbelianVariety_baseChange B L))
+
+/-- `AbelianVariety.homBaseChangeEquiv` preserves identities. -/
+@[simp]
+theorem homBaseChangeEquiv_id : homBaseChangeEquiv A A L (𝟙 (A.baseChange L)) = 𝟙 _ :=
+  -- By definition, the equivalence is a functor followed by conjugation with isomorphisms.
+  let e := eqToIso (AbelianScheme.ofAbelianVariety_baseChange A L)
+  congr(e.homCongr e $(AbelianScheme.ofAbelianVarietyFunctor.map_id _)).trans <|
+    congr(e.inv ≫ $(Category.id_comp e.hom)).trans e.inv_hom_id
+
+/-- `AbelianVariety.homBaseChangeEquiv` preserves composition. -/
+@[simp]
+theorem homBaseChangeEquiv_comp (f : A.baseChange L ⟶ B.baseChange L)
+    (g : B.baseChange L ⟶ C.baseChange L) :
+    homBaseChangeEquiv A C L (f ≫ g) =
+      homBaseChangeEquiv A B L f ≫ homBaseChangeEquiv B C L g :=
+  -- As above, by the definition of the equivalence.
+  (congrArg (Iso.homCongr _ _) (AbelianScheme.ofAbelianVarietyFunctor.map_comp f g)).trans
+    (Iso.homCongr_comp _ _ _ _ _)
+
+/-- The inverse of `AbelianVariety.homBaseChangeEquiv` preserves identities. -/
+@[simp]
+theorem homBaseChangeEquiv_symm_id : (homBaseChangeEquiv A A L).symm (𝟙 _) = 𝟙 (A.baseChange L) :=
+  (Equiv.symm_apply_eq _).mpr homBaseChangeEquiv_id.symm
+
+/-- The inverse of `AbelianVariety.homBaseChangeEquiv` preserves composition. -/
+@[simp]
+theorem homBaseChangeEquiv_symm_comp
+    (f : (AbelianScheme.ofAbelianVariety A).baseChange
+        (Spec.map (CommRingCat.ofHom (algebraMap K L))) ⟶
+      (AbelianScheme.ofAbelianVariety B).baseChange
+        (Spec.map (CommRingCat.ofHom (algebraMap K L))))
+    (g : (AbelianScheme.ofAbelianVariety B).baseChange
+        (Spec.map (CommRingCat.ofHom (algebraMap K L))) ⟶
+      (AbelianScheme.ofAbelianVariety C).baseChange
+        (Spec.map (CommRingCat.ofHom (algebraMap K L)))) :
+    (homBaseChangeEquiv A C L).symm (f ≫ g) =
+      (homBaseChangeEquiv A B L).symm f ≫ (homBaseChangeEquiv B C L).symm g :=
+  (Equiv.symm_apply_eq _).mpr (by simp)
 
 /-- `AbelianVariety.homBaseChangeEquiv` is compatible with the base change of homomorphisms from `K`
 to `L`. -/

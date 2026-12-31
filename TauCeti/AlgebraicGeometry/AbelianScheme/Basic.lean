@@ -17,6 +17,7 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 
 /-!
 # Abelian schemes
@@ -563,6 +564,13 @@ theorem baseChangeMap_comp {W : Scheme.{u}} (A : AbelianScheme S) {q : S' ⟶ S}
       A.baseChangeMap (t ≫ r) (by rw [Category.assoc, hq, hq']) :=
   pullback.mapSnd_comp _ _ _ _ _ _ _ _
 
+/-- `AbelianScheme.baseChangeMap` is the base change of `r` to `A ×_S S'`: the total space
+`A ×_S S''` is the fibre product of `A ×_S S'` and `S''` over `S'`. -/
+theorem isPullback_baseChangeMap (A : AbelianScheme S) {q : S' ⟶ S} (r : S'' ⟶ S')
+    {q' : S'' ⟶ S} (hq : r ≫ q = q') :
+    IsPullback (A.baseChangeMap r hq) (A.baseChange q').toOver.hom (A.baseChange q).toOver.hom r :=
+  isPullback_mapSnd_snd r q hq A.toOver.hom
+
 /-- **The pullback of a homomorphism between base changes.** For abelian schemes `A` over `S` and
 `C` over `R`, morphisms `q : S' ⟶ S` and `g : S' ⟶ R`, and `r : S'' ⟶ S'`, a homomorphism
 `f : A_{S'} ⟶ C_{S'}` is pulled back along `r` to a homomorphism between the base changes of `A` and
@@ -690,6 +698,7 @@ theorem baseChangeHomOfComp_eq_iff {A : AbelianScheme S} {C : AbelianScheme R} {
 
 /-- The pullback along `r` of the base change of `f : A ⟶ B` to `S'` is the base change of `f` to
 `S''`. -/
+@[simp]
 theorem baseChangeHomOfComp_map {A B : AbelianScheme S} (f : A ⟶ B) (q : S' ⟶ S) (r : S'' ⟶ S')
     {q' : S'' ⟶ S} (hq : r ≫ q = q') :
     baseChangeHomOfComp (A := A) (C := B) ((baseChangeFunctor q).map f) r hq hq =

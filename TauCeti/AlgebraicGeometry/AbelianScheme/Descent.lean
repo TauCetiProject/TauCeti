@@ -16,11 +16,12 @@ import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 /-!
 # Descent of homomorphisms of abelian schemes
 
-Let `A` and `B` be abelian schemes over `S`, and let `p : S' ⟶ S` be flat, surjective and
-quasi-compact. A homomorphism `f` between the base changes of `A` and `B` to `S'` is the base change
-of a homomorphism `A ⟶ B` if and only if the two pullbacks of `f` to `S' ×_S S'` agree. As a
-morphism of schemes `f` descends because `p` is an effective epimorphism, and the descended morphism
-is a homomorphism because base change along `p` is faithful.
+Let `A` and `B` be abelian schemes over `S`, and let `p : S' ⟶ S` be a morphism all of whose base
+changes are effective epimorphisms, for instance a flat surjective morphism that is quasi-compact or
+locally of finite presentation. A homomorphism `f` between the base changes of `A` and `B` to `S'`
+is the base change of a homomorphism `A ⟶ B` if and only if the two pullbacks of `f` to `S' ×_S S'`
+agree. As a morphism of schemes `f` descends because the base change of `p` to `A` is an effective
+epimorphism, and the descended morphism is a homomorphism because base change along `p` is faithful.
 
 Over a field `K` the condition is much weaker than it looks. For every scheme `T` over `K` the
 functions on `A_T` are the functions on `T`, so rigidity applies to homomorphisms over `T`, whether
@@ -35,8 +36,8 @@ between base changes.
 
 ## Main results
 
-* `AbelianScheme.exists_baseChangeFunctor_map_eq_iff`: descent of homomorphisms along a flat
-  surjective quasi-compact morphism.
+* `AbelianScheme.exists_baseChangeFunctor_map_eq_iff`: descent of homomorphisms along a
+  morphism all of whose base changes are effective epimorphisms, such as an fpqc or fppf cover.
 * `AbelianScheme.exists_baseChangeFunctor_map_eq_iff_forall`: over a field, the descent condition
   can be checked at the field-valued points of `S' ×_K S'`.
 * `AbelianScheme.baseChangeFunctor_map_bijective_of_preconnectedSpace_pullback`: over a field, every
@@ -60,11 +61,14 @@ universe u
 
 variable {S S' : Scheme.{u}}
 
-/-- **Descent of homomorphisms of abelian schemes.** Let `p : S' ⟶ S` be flat, surjective and
-quasi-compact. A homomorphism `f : A_{S'} ⟶ B_{S'}` is the base change of a homomorphism `A ⟶ B` if
-and only if its pullbacks along the two projections `S' ×_S S' ⟶ S'` agree. -/
-theorem exists_baseChangeFunctor_map_eq_iff {A B : AbelianScheme S} (p : S' ⟶ S) [Flat p]
-    [Surjective p] [QuasiCompact p] (f : A.baseChange p ⟶ B.baseChange p) :
+/-- **Descent of homomorphisms of abelian schemes.** Let `p : S' ⟶ S` be a morphism all of whose
+base changes are effective epimorphisms. This holds if `p` is flat, surjective, and quasi-compact or
+locally of finite presentation. A homomorphism `f : A_{S'} ⟶ B_{S'}` is the base change of a
+homomorphism `A ⟶ B` if and only if its pullbacks along the two projections `S' ×_S S' ⟶ S'`
+agree. -/
+theorem exists_baseChangeFunctor_map_eq_iff {A B : AbelianScheme S} (p : S' ⟶ S)
+    [∀ {Z : Scheme.{u}} (q : Z ⟶ S), EffectiveEpi (pullback.fst q p)]
+    (f : A.baseChange p ⟶ B.baseChange p) :
     (∃ g : A ⟶ B, (baseChangeFunctor p).map g = f) ↔
       baseChangeHomOfComp f (pullback.fst p p) rfl rfl =
         baseChangeHomOfComp f (pullback.snd p p) pullback.condition.symm
@@ -72,8 +76,6 @@ theorem exists_baseChangeFunctor_map_eq_iff {A B : AbelianScheme S} (p : S' ⟶ 
   refine ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨g, rfl⟩
     exact (baseChangeHomOfComp_map ..).trans (baseChangeHomOfComp_map ..).symm
-  have {Z : Scheme.{u}} (q : Z ⟶ S) : EffectiveEpi (pullback.fst q p) :=
-    Scheme.effectiveEpi_of_isPullback_of_flat (.of_hasPullback q p)
   -- Read `f` as a morphism between pullbacks in the category of schemes over `S'`.
   let φ : (Over.pullback p).obj A.toOver ⟶ (Over.pullback p).obj B.toOver := toOverHom f
   have : IsMonHom φ := inferInstanceAs (IsMonHom (toOverHom f))
@@ -99,6 +101,8 @@ private theorem exists_baseChangeFunctor_map_eq_of_quasiCompact [Surjective p] [
     (h : ∀ (k : Type u) [Field k] (x y : Spec (.of k) ⟶ T) (hxy : x ≫ p = y ≫ p),
       baseChangeHomOfComp f x rfl rfl = baseChangeHomOfComp f y hxy.symm hxy.symm) :
     ∃ g : A ⟶ B, (baseChangeFunctor p).map g = f := by
+  have {Z : Scheme.{u}} (q : Z ⟶ Spec (.of K)) : EffectiveEpi (pullback.fst q p) :=
+    Scheme.effectiveEpi_of_isPullback_of_flat (.of_hasPullback q p)
   refine (exists_baseChangeFunctor_map_eq_iff p f).mpr <|
     eq_of_baseChange_eq_on_connectedComponents_of_isIso_app
       (fun V ↦ isIso_app_baseChange_toOver_hom A (pullback.fst p p ≫ p) V.val) _ _

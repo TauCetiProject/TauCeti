@@ -37,7 +37,8 @@ A homomorphism `D ⟶ B.baseChange L` over `L` is determined by its composite wi
 `B.baseChange L ⟶ B`; `AbelianVariety.compBaseChangeπMonoidHom` is this embedding of groups.
 
 A homomorphism `τ : L →ₐ[K] M` of extensions of `K` gives a projection `A_M ⟶ A_L`
-(`AbelianVariety.baseChangeMap`), functorially in `τ`, over the projections to `A`.
+(`AbelianVariety.baseChangeMap`), functorially in `τ`, over the projections to `A`. It is the base
+change of `Spec M ⟶ Spec L` (`AbelianVariety.isPullback_baseChangeMap`).
 
 This lets base-change comparisons of abelian varieties be stated as isomorphisms of abelian
 varieties, not merely as isomorphisms of their underlying schemes.
@@ -180,6 +181,16 @@ theorem baseChangeMap_hom (A : AbelianVariety K) (τ : L →ₐ[K] M) :
     A.baseChangeMap τ ≫ (A.baseChange L).toOver.hom =
       (A.baseChange M).toOver.hom ≫ Spec.map (CommRingCat.ofHom τ.toRingHom) :=
   IsPullback.lift_snd _ _ _ _
+
+/-- The scheme `A_M` is the fibre product of `A_L` and `Spec M` over `Spec L`, for the projection
+`AbelianVariety.baseChangeMap` attached to `τ : L →ₐ[K] M`. -/
+theorem isPullback_baseChangeMap (A : AbelianVariety K) (τ : L →ₐ[K] M) :
+    IsPullback (A.baseChangeMap τ) (A.baseChange M).toOver.hom (A.baseChange L).toOver.hom
+      (Spec.map (CommRingCat.ofHom τ.toRingHom)) :=
+  .of_right (by
+    rw [baseChangeMap_baseChangeπ, AlgHom.toRingHom_eq_coe, Spec.map_algHom_comp_map_algebraMap]
+    exact A.isPullback_baseChangeπ M)
+    (A.baseChangeMap_hom τ) (A.isPullback_baseChangeπ L)
 
 /-- The identity of `L` gives the identity of `A_L`. -/
 @[simp]

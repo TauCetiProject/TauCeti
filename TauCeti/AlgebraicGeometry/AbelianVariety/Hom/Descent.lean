@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.FieldMap
 import TauCeti.AlgebraicGeometry.AbelianScheme.Descent
 import TauCeti.AlgebraicGeometry.AbelianScheme.Rigidity.Basic
 import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.SchemeBaseChange
-import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
 # Fields of definition of homomorphisms of abelian varieties
@@ -146,7 +145,7 @@ theorem homMapField_bijective_of_geometricallyConnected (τ : L →ₐ[K] M)
     [GeometricallyConnected (Spec.map (CommRingCat.ofHom (τ : L →+* M)))] :
     Function.Bijective (homMapField τ : (A.baseChange L ⟶ B.baseChange L) → _) := by
   let := τ.toRingHom.toAlgebra
-  have : IsScalarTower K L M := .of_algebraMap_eq fun x ↦ (τ.commutes x).symm
+  have : IsScalarTower K L M := .of_algHom τ
   have : GeometricallyConnected (Spec.map (CommRingCat.ofHom (algebraMap L M))) := ‹_›
   exact homMapField_toAlgHom_bijective_iff.mpr Hom.baseChange_bijective_of_geometricallyConnected
 

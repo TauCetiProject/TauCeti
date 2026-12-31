@@ -30,8 +30,8 @@ base change to `κ(s)`.
 * `AlgebraicGeometry.Scheme.Hom.isAffineHom_fiberι`: the fibre inclusion `X_s ⟶ X` is affine.
 * `CategoryTheory.IsPullback.exists_isPullback_fiberToSpecResidueField`: a base change to a
   field-valued point is a base change of the fibre over the image point.
-* `AlgebraicGeometry.Scheme.pullback_map_eq_iff_fromSpecResidueField`: morphisms over `S` agree
-  after base change to a field-valued point if and only if they agree after base change to the
+* `AlgebraicGeometry.Scheme.Hom.pullback_map_eq_iff_fromSpecResidueField`: morphisms over `S`
+  agree after base change to a field-valued point if and only if they agree after base change to the
   residue field at its image.
 -/
 
@@ -52,7 +52,7 @@ instance Hom.isAffineHom_fiberι {X S : Scheme.{u}} (f : X ⟶ S) (s : S) :
 /-- **Agreement at a field-valued point is agreement at the residue field.** Two morphisms over a
 scheme `S` agree after base change to a field-valued point `x : Spec K ⟶ S` if and only if they
 agree after base change to the residue field at the image of `x`. -/
-theorem pullback_map_eq_iff_fromSpecResidueField {S : Scheme.{u}} {K : Type u} [Field K]
+theorem Hom.pullback_map_eq_iff_fromSpecResidueField {S : Scheme.{u}} {K : Type u} [Field K]
     (x : Spec (.of K) ⟶ S) {X Y : Over S} (f g : X ⟶ Y) :
     (Over.pullback x).map f = (Over.pullback x).map g ↔
       (Over.pullback (S.fromSpecResidueField (x (IsLocalRing.closedPoint K)))).map f =

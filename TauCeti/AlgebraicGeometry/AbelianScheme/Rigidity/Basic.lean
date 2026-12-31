@@ -130,7 +130,7 @@ theorem baseChangeFunctor_map_eq_iff_fromSpecResidueField {K : Type u} [Field K]
     rw [← toOverHom_baseChangeFunctor_map, ← toOverHom_baseChangeFunctor_map]
     exact ⟨congrArg toOverHom, fun h ↦ toOverHom_injective h⟩
   rw [h, h]
-  exact Scheme.pullback_map_eq_iff_fromSpecResidueField x _ _
+  exact x.pullback_map_eq_iff_fromSpecResidueField _ _
 
 /-- Over a preconnected reduced base, restriction to a field-valued fibre is injective on
 homomorphisms of abelian schemes. In particular, geometric fibres can test equality. -/
@@ -166,8 +166,11 @@ theorem exists_isIdempotentElem_forall_baseChange_eq_iff {R : CommRingCat.{u}}
   have hφ : φ e = 1 ↔ φ e ≠ 0 :=
     ⟨fun h ↦ h ▸ one_ne_zero, (IsIdempotentElem.iff_eq_zero_or_one.mp (he.map φ.hom)).resolve_left⟩
   -- The image of `Spec K` is the kernel of `φ`.
-  have hK : φ e ∈ IsLocalRing.maximalIdeal K ↔ φ e = 0 := by
-    rw [IsLocalRing.maximalIdeal_eq_bot, Ideal.mem_bot]
-  exact (Set.ext_iff.mp h _).trans ((not_congr hK).trans hφ.symm)
+  have hK : PrimeSpectrum.comap φ.hom (IsLocalRing.closedPoint K) ∈ PrimeSpectrum.basicOpen e ↔
+      φ e ≠ 0 := by
+    rw [PrimeSpectrum.mem_basicOpen, PrimeSpectrum.comap_asIdeal, Ideal.mem_comap,
+      Ideal.eq_bot_of_prime (IsLocalRing.closedPoint K).asIdeal, Ideal.mem_bot]
+  rw [Spec.map_apply φ (IsLocalRing.closedPoint K), hφ, ← hK]
+  exact Set.ext_iff.mp h _
 
 end TauCeti.AlgebraicGeometry.AbelianScheme

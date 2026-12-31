@@ -38,7 +38,8 @@ the point. On endomorphisms the transport is a ring homomorphism `End(A_L) → E
   over `K` is its base change to `M`.
 * `AbelianVariety.homMapField_homMapField` and `AbelianVariety.homMapField_comp`: functoriality in
   the field and in the abelian varieties.
-* `AbelianVariety.homMapField_injective`: the transport is injective.
+* `AbelianVariety.homMapField_injective` and `AbelianVariety.End.mapField_injective`: the
+  transport is injective.
 * `AbelianVariety.Points.baseChangeEquiv_mapHom_homMapField`: the effect on points.
 -/
 
@@ -63,7 +64,7 @@ scalars along `τ`. It is a homomorphism for the pointwise group law. Its charac
 noncomputable def homMapField (τ : L →ₐ[K] M) :
     (A.baseChange L ⟶ B.baseChange L) →* (A.baseChange M ⟶ B.baseChange M) :=
   letI := τ.toRingHom.toAlgebra
-  haveI : IsScalarTower K L M := .of_algebraMap_eq fun x ↦ (τ.commutes x).symm
+  haveI : IsScalarTower K L M := .of_algHom τ
   (Hom.rightComp _ (B.baseChangeTowerIso L M).hom).comp <|
     (Hom.leftComp _ (A.baseChangeTowerIso L M).inv).comp <| Hom.baseChangeMonoidHom _ _ M
 
@@ -74,7 +75,7 @@ theorem toSchemeHom_homMapField_baseChangeπ (τ : L →ₐ[K] M) (f : A.baseCha
     Hom.toSchemeHom (homMapField τ f) ≫ B.baseChangeπ M =
       A.baseChangeMap τ ≫ Hom.toSchemeHom f ≫ B.baseChangeπ L := by
   let := τ.toRingHom.toAlgebra
-  have : IsScalarTower K L M := .of_algebraMap_eq fun x ↦ (τ.commutes x).symm
+  have : IsScalarTower K L M := .of_algHom τ
   have hτ : IsScalarTower.toAlgHom K L M = τ := AlgHom.ext fun _ ↦ rfl
   simp only [homMapField, MonoidHom.comp_apply, Hom.rightComp_apply, Hom.leftComp_apply,
     Hom.baseChangeMonoidHom_apply, Hom.toSchemeHom_comp, Category.assoc,
@@ -156,7 +157,7 @@ theorem homMapField_injective (τ : L →ₐ[K] M) :
     Function.Injective (homMapField τ :
       (A.baseChange L ⟶ B.baseChange L) → (A.baseChange M ⟶ B.baseChange M)) := by
   let := τ.toRingHom.toAlgebra
-  have : IsScalarTower K L M := .of_algebraMap_eq fun x ↦ (τ.commutes x).symm
+  have : IsScalarTower K L M := .of_algHom τ
   have hτ : IsScalarTower.toAlgHom K L M = τ := AlgHom.ext fun _ ↦ rfl
   intro f g h
   rw [← hτ, homMapField_toAlgHom, homMapField_toAlgHom, cancel_epi, cancel_mono] at h
@@ -190,6 +191,16 @@ theorem End.toHom_mapField (τ : L →ₐ[K] M) (x : End (A.baseChange L)) :
 theorem End.mapField_ofHom (τ : L →ₐ[K] M) (f : A.baseChange L ⟶ A.baseChange L) :
     mapField A τ (ofHom f) = ofHom (homMapField τ f) :=
   toHom_injective (by simp)
+
+/-- Transport of endomorphisms along a map of extension fields is injective. -/
+theorem End.mapField_injective (τ : L →ₐ[K] M) : Function.Injective (mapField A τ) :=
+  fun x y h ↦ toHom_injective <| homMapField_injective τ <| by simpa using congrArg toHom h
+
+/-- Two endomorphisms with the same transport along a map of extension fields are equal. -/
+@[simp]
+theorem End.mapField_inj (τ : L →ₐ[K] M) {x y : End (A.baseChange L)} :
+    mapField A τ x = mapField A τ y ↔ x = y :=
+  (mapField_injective τ).eq_iff
 
 /-- The base change to `L` of an endomorphism over `K` is carried to its base change to `M`. -/
 @[simp]

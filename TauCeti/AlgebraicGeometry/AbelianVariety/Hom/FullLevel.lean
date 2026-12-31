@@ -118,7 +118,9 @@ theorem smul_eq_self_of_forall_torsionBy [IsSepClosed Ω] (hn₃ : 3 ≤ |n|) (h
       (Algebra.IsIntegral.isIntegral π) hn₃ (isOfFinOrder_ofMulDistribMulAction_gal σ)
       (b.ext fun i ↦ ?_)
     simpa [π, b.constr_basis] using congrArg Additive.ofMul (hh (b i).toMul)
-  exact congr(Additive.toMul ($hσ (.ofMul f)))
+  have hf := LinearMap.congr_fun hσ (.ofMul f)
+  rwa [Representation.ofMulDistribMulAction_apply_apply, one_apply_eq_self, toMul_ofMul,
+    Additive.ofMul.apply_eq_iff_eq] at hf
 
 /-- The descent step: over a separable closure `Ω` of `K`, homomorphisms are defined over `K` if the
 `n`-torsion points of `A` and `B` are. -/
@@ -183,7 +185,7 @@ theorem homMapField_bijective_of_divisionField_le (hn₃ : 3 ≤ |n|) (hn : (n :
     (hB : B.divisionField n ≤ E) {L : Type u} [Field L] [Algebra K L] (τ : E →ₐ[K] L) :
     Function.Bijective (homMapField τ : (A.baseChange E ⟶ B.baseChange E) → _) := by
   let := τ.toRingHom.toAlgebra
-  have : IsScalarTower K E L := .of_algebraMap_eq fun x ↦ (τ.commutes x).symm
+  have : IsScalarTower K E L := .of_algHom τ
   -- Over `E`, the `n`-torsion points are rational.
   have hE {C : AbelianVariety K} (hC : C.divisionField n ≤ E) :
       AddSubgroup.torsionBy ((C.baseChange E).Points (SeparableClosure K)) n ≤
@@ -222,10 +224,8 @@ algebraic closure, `End(A_E) → End(A_L)` is bijective. -/
 theorem End.mapField_bijective_of_divisionField_le (hn₃ : 3 ≤ |n|) (hn : (n : K) ≠ 0)
     {E : IntermediateField K (SeparableClosure K)} (hA : A.divisionField n ≤ E) {L : Type u}
     [Field L] [Algebra K L] (τ : E →ₐ[K] L) : Function.Bijective (End.mapField A τ) := by
-  have h := homMapField_bijective_of_divisionField_le hn₃ hn hA hA τ
-  refine ⟨fun x y hxy ↦ End.toHom_injective (h.1 (by simpa using congrArg End.toHom hxy)),
-    fun x ↦ ?_⟩
-  obtain ⟨g, hg⟩ := h.2 (End.toHom x)
+  refine ⟨End.mapField_injective τ, fun x ↦ ?_⟩
+  obtain ⟨g, hg⟩ := (homMapField_bijective_of_divisionField_le hn₃ hn hA hA τ).2 (End.toHom x)
   exact ⟨End.ofHom g, End.toHom_injective (by simpa using hg)⟩
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

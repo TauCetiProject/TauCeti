@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Geometrically.Irreducible
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.FieldTheory.IsSepClosed
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Spectrum.Prime.Homeomorph
 public import TauCeti.RingTheory.TensorProduct.IsDomain
 import TauCeti.AlgebraicGeometry.Geometrically.Descent
@@ -60,6 +61,9 @@ subschemes.
   inseparable field extension gives a geometrically irreducible morphism of spectra.
 * `TauCeti.AlgebraicGeometry.geometricallyIrreducible_Spec_of_isSepClosed`: over a separably closed
   field, a morphism from an irreducible affine scheme is geometrically irreducible.
+* `TauCeti.AlgebraicGeometry.geometricallyIrreducible_Spec_of_isIntegrallyClosedIn`: a field
+  extension `L / K` such that `K` is algebraically closed in `L` gives a geometrically irreducible
+  morphism of spectra.
 * `TauCeti.AlgebraicGeometry.geometricallyIrreducible_Spec_of_separableClosure_eq_bot`: a field
   extension `L / K` such that `K` is separably closed in `L` gives a geometrically irreducible
   morphism of spectra.
@@ -191,8 +195,9 @@ instance geometricallyIrreducible_Spec_of_isSepClosed {K A : Type u} [Field K] [
   exact GeometricallyIrreducible.of_comp_of_surjective p _
 
 /-- If `K` is algebraically closed in the field `L`, then `Spec L ⟶ Spec K` is geometrically
-irreducible. -/
-private theorem geometricallyIrreducible_Spec_of_isIntegrallyClosedIn {K L : Type u} [Field K]
+irreducible. This is improved in
+`TauCeti.AlgebraicGeometry.geometricallyIrreducible_Spec_of_separableClosure_eq_bot`. -/
+theorem geometricallyIrreducible_Spec_of_isIntegrallyClosedIn {K L : Type u} [Field K]
     [Field L] [Algebra K L] (h : IsIntegrallyClosedIn K L) :
     GeometricallyIrreducible (Spec.map (CommRingCat.ofHom (algebraMap K L))) := by
   let Ω := SeparableClosure K
