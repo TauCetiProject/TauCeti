@@ -57,7 +57,7 @@ theorem piInclusion_ofAdd (k : κ) (χ : ULift.{u} (Fin (r k)) →₀ ℤ) :
     (piInclusion φ k).hom.hom (.ofAdd χ) = .ofAdd (φ (Pi.single k χ)) :=
   (rfl)
 
-/-- The inclusion of a factor is injective on characters. -/
+/-- Pullback along the projection to a factor is injective on character groups. -/
 theorem piInclusion_injective (k : κ) : Function.Injective (piInclusion φ k).hom.hom := by
   intro (χ : Multiplicative (_ →₀ ℤ)) (ψ : Multiplicative (_ →₀ ℤ)) h
   obtain ⟨χ, rfl⟩ := Multiplicative.ofAdd.surjective χ

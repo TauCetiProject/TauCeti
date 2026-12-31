@@ -161,7 +161,7 @@ noncomputable def piSimpleRootEquiv :
 @[simp]
 theorem coe_piSimpleRootEquiv_apply (α : Σ k, {α // (T k).IsSimpleRoot (B k) α}) :
     (piSimpleRootEquiv T B φ α : ULift.{u} (Fin n) →₀ ℤ) = φ (Pi.single α.1 α.2.val) :=
-  (rfl)
+  congrArg Subtype.val (Equiv.ofBijective_apply _ _ α)
 
 /-- A simple root of the product is the extension by zero of the simple root of a factor which
 corresponds to it. -/
@@ -175,10 +175,10 @@ theorem single_piSimpleRootEquiv_symm
 /-- The extension by zero of a simple root of the factor `k` corresponds to this simple root. -/
 @[simp]
 theorem piSimpleRootEquiv_symm_apply_single (k : κ) (α : ULift.{u} (Fin (r k)) →₀ ℤ)
-    (hα : (T k).IsSimpleRoot (B k) α)
     (h : (pi T φ).IsSimpleRoot (HopfIdeal.pi.{u, u} B) (φ (Pi.single k α))) :
-    (piSimpleRootEquiv T B φ).symm ⟨φ (Pi.single k α), h⟩ = ⟨k, α, hα⟩ :=
-  (Equiv.symm_apply_eq _).2 (Subtype.ext (coe_piSimpleRootEquiv_apply T B φ ⟨k, α, hα⟩).symm)
+    (piSimpleRootEquiv T B φ).symm ⟨φ (Pi.single k α), h⟩ =
+      ⟨k, α, (isSimpleRoot_pi_single_iff T B φ k α).1 h⟩ :=
+  (Equiv.symm_apply_eq _).2 (Subtype.ext (coe_piSimpleRootEquiv_apply T B φ ⟨k, α, _⟩).symm)
 
 end SplitMaximalTorus
 
@@ -232,6 +232,7 @@ private theorem coe_pi_rootSpaceEquiv_apply_symm
         Module.Dual R (Bialgebra.CotangentSpace R (iteratedTensorProduct.{u, u} R H))) =
       dualCotangentMap (projectFactor.{u, u} R H α.1).hom ((P α.1).rootSpaceEquiv α.2 c) := by
   subst hα
+  -- By definition of `pi`, just above, its trivialization is the composite evaluated here.
   have h := congrArg (fun χ ↦ adjointWeightSpace
     (SplitMaximalTorus.pi (fun k ↦ (P k).torus) φ).coordinateMap.hom (.ofAdd χ))
       (SplitMaximalTorus.single_piSimpleRootEquiv_symm _ _ φ χ)
@@ -242,35 +243,37 @@ private theorem coe_pi_rootSpaceEquiv_apply_symm
 followed by the embedding of this factor. -/
 @[simp]
 theorem coe_pi_rootSpaceEquiv_apply (k : κ) (α : ULift.{u} (Fin (r k)) →₀ ℤ)
-    (hα : (P k).torus.IsSimpleRoot (P k).borel α)
     (h : (pi P φ).torus.IsSimpleRoot (pi P φ).borel (φ (Pi.single k α))) (c : R) :
     ((pi P φ).rootSpaceEquiv ⟨φ (Pi.single k α), h⟩ c :
         Module.Dual R (Bialgebra.CotangentSpace R (iteratedTensorProduct.{u, u} R H))) =
-      dualCotangentMap (projectFactor.{u, u} R H k).hom ((P k).rootSpaceEquiv ⟨α, hα⟩ c) :=
+      dualCotangentMap (projectFactor.{u, u} R H k).hom ((P k).rootSpaceEquiv
+        ⟨α, (SplitMaximalTorus.isSimpleRoot_pi_single_iff (fun k ↦ (P k).torus)
+          (fun k ↦ (P k).borel) φ k α).1 (by simpa using h)⟩ c) :=
   coe_pi_rootSpaceEquiv_apply_symm P φ ⟨φ (Pi.single k α), h⟩ c
     (SplitMaximalTorus.piSimpleRootEquiv_symm_apply_single (fun k ↦ (P k).torus)
-      (fun k ↦ (P k).borel) φ k α hα h)
+      (fun k ↦ (P k).borel) φ k α h)
 
 /-- **The root vectors of the product of pinnings** are those of the factors: the root vector at a
 simple root of the factor `k`, extended by zero, is the image of the root vector of `P k` under the
 embedding of this factor. -/
 @[simp↓]
 theorem pi_rootVector (k : κ) (α : ULift.{u} (Fin (r k)) →₀ ℤ)
-    (hα : (P k).torus.IsSimpleRoot (P k).borel α)
     (h : (pi P φ).torus.IsSimpleRoot (pi P φ).borel (φ (Pi.single k α))) :
     (pi P φ).rootVector ⟨φ (Pi.single k α), h⟩ =
-      dualCotangentMap (projectFactor.{u, u} R H k).hom ((P k).rootVector ⟨α, hα⟩) := by
-  rw [rootVector_def, rootVector_def, coe_pi_rootSpaceEquiv_apply P φ k α hα]
+      dualCotangentMap (projectFactor.{u, u} R H k).hom ((P k).rootVector
+        ⟨α, (SplitMaximalTorus.isSimpleRoot_pi_single_iff (fun k ↦ (P k).torus)
+          (fun k ↦ (P k).borel) φ k α).1 (by simpa using h)⟩) := by
+  rw [rootVector_def, rootVector_def, coe_pi_rootSpaceEquiv_apply]
 
 /-- Reindexing the product of pinnings changes the presentation of the character lattice. -/
 @[simp]
 theorem reindex_pi (ψ : (ULift.{u} (Fin n) →₀ ℤ) ≃+ (ULift.{u} (Fin n) →₀ ℤ)) :
     (pi P φ).reindex ψ = pi P (φ.trans ψ) := by
   refine ext_rootVector (by simp) (by simp) fun χ hχ hχ' ↦ ?_
-  obtain ⟨k, α, hα, rfl⟩ := (SplitMaximalTorus.isSimpleRoot_pi_iff _ _ (φ.trans ψ)).1 hχ'
+  obtain ⟨k, α, -, rfl⟩ := (SplitMaximalTorus.isSimpleRoot_pi_iff _ _ (φ.trans ψ)).1 hχ'
   have h : ψ.symm (φ.trans ψ (Pi.single k α)) = φ (Pi.single k α) := ψ.symm_apply_apply _
   have hφ := h ▸ ((pi P φ).isSimpleRoot_reindex_iff ψ _).1 hχ
-  rw [pi_rootVector P (φ.trans ψ) k α hα hχ', ← pi_rootVector P φ k α hα hφ,
+  rw [pi_rootVector P (φ.trans ψ) k α hχ', ← pi_rootVector P φ k α hφ,
     reindex_rootVector]
   exact congrArg _ (Subtype.ext h)
 
@@ -308,7 +311,7 @@ theorem pinning_pi (D : ∀ k, (T k).RootGroups (P k)) (e : (RootPairing.pi P).E
       dualCotangentMap (projectFactor.{u, u} R H k).hom
         (((D k).pinning (hG k) (hBorel k) (hT k)).rootVector ⟨(P k).root i, hα⟩) := by
     subst h
-    exact Pinning.pi_rootVector _ _ k _ hα hχ
+    exact Pinning.pi_rootVector _ _ k _ hχ
   rw [hpi h, Pinning.rootVector_def, Pinning.rootVector_def, coe_pinning_rootSpaceEquiv_apply,
     coe_pinning_rootSpaceEquiv_apply, coe_pi_rootSpaceEquiv_apply]
 

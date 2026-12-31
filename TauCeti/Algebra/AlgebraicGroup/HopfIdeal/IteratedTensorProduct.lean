@@ -30,6 +30,8 @@ coordinate algebra and its base change in terms of the factors.
 
 ## Main results
 
+* `TauCeti.HopfIdeal.mem_pi_iff`: the Hopf ideal of a product is the kernel of the tensor product of
+  the quotient maps.
 * `TauCeti.HopfIdeal.mem_quotientPointsSubgroup_pi_iff`: a point of `∏ i, G i` lies in `∏ i, N i`
   exactly when each component lies in `N i`.
 * `TauCeti.HopfIdeal.map_projectFactor_pi`: the intersection of `∏ i, N i` with the factor `G i`
@@ -101,13 +103,21 @@ theorem kerOfSurjective_iteratedTensorProductMap (f : ∀ i, H i ⟶ H' i)
   simp only [map_toIdeal, kerOfSurjective_toIdeal]
   exact Ideal.ext_iff.1 (ker_iteratedTensorProductMap.{u, w} R f hf) x
 
-/-- The product of closed subgroups is the kernel of the product of the quotient maps. -/
+/-- The Hopf ideal of a product of closed subgroups is the kernel of the tensor product of the
+quotient maps of the coordinate algebras. -/
 theorem kerOfSurjective_iteratedTensorProductMap_mkQuotient (I : ∀ i, HopfIdeal R (H i)) :
     kerOfSurjective (iteratedTensorProductMap.{u, w} R fun i ↦ mkQuotient (H i) (I i)).hom
         (iteratedTensorProductMap_surjective.{u, w} R _ fun _ ↦ mkQuotient_surjective _ _) =
       pi.{u, w} I := by
   rw [kerOfSurjective_iteratedTensorProductMap _ fun _ ↦ mkQuotient_surjective _ _]
   simp only [hom_mkQuotient, kerOfSurjective_mkBialgHom]
+
+/-- A function on the product vanishes on a product of closed subgroups exactly when the tensor
+product of the quotient maps of the coordinate algebras takes it to zero. -/
+theorem mem_pi_iff {I : ∀ i, HopfIdeal R (H i)} {x : iteratedTensorProduct.{u, w} R H} :
+    x ∈ pi.{u, w} I ↔
+      (iteratedTensorProductMap.{u, w} R fun i ↦ mkQuotient (H i) (I i)).hom x = 0 := by
+  rw [← kerOfSurjective_iteratedTensorProductMap_mkQuotient, mem_kerOfSurjective]
 
 /-- **The coordinate algebra of a product of closed subgroups** is the tensor product of those of
 the factors. -/
