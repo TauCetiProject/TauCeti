@@ -9,8 +9,8 @@ public import TauCeti.Analysis.Fourier.Haar.Grid.Multiplier
 public import TauCeti.Analysis.Fourier.Haar.Randomized
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.Duality
 import TauCeti.Analysis.Convolution.Young
-import TauCeti.Analysis.Fourier.FinsetSum
 import TauCeti.Analysis.Fourier.Haar.UMDBound
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Projection
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Measure.Haar.Basic
 import Mathlib.Order.SuccPred.IntervalSucc
@@ -267,17 +267,13 @@ theorem eLpNorm_sum_fourierInv_le_and_eLpNorm_steinhausMoment_le_of_dyadicLineBa
     S ≤ K * R ∧ R ≤ K * S := by
   obtain ⟨hβ, hB, hH, h⟩ := cubeBound_and_fourierMultiplierBound_hilbert_of_beta_ne_top
     (ENNReal.one_le_ofReal.mpr hp.le) ENNReal.ofReal_ne_top hX
-  have hi : Integrable (∑ i, a i) := integrable_finsetSum' _ fun i _ ↦ ha i
-  have he := Real.fourierInv_finsetSum Finset.univ (g := a) (fun i _ ↦ ha i)
-  have hm : MemLp (𝓕⁻ (∑ i, a i)) (.ofReal p) volume := by
-    rw [he]
-    exact memLp_finsetSum' _ fun i _ ↦ hap i
-  have hu := h.eLpNorm_steinhausMoment_dyadicLineBand_le hB hp.le hb hi hm
+  have hd : Pairwise (Disjoint on fun i ↦ dyadicLineBand (b i)) :=
+    pairwise_disjoint_dyadicLineBand.comp_of_injective hb
+  have hu := hd.eLpNorm_steinhausMoment_fourierInv_le_of_projection_bound ha hs
+    (memLp_finsetSum' _ fun i _ ↦ hap i)
+    (fun _ hg hgp ↦ h.eLpNorm_steinhausMoment_dyadicLineBand_le hB hp.le hb hg hgp)
   have hl := h.eLpNorm_sum_fourierInv_le_steinhausMoment_of_dyadicLineBand hB hp hb ha hs hap
-  simp only [Real.fourierInv_indicator_sum_of_pairwise_disjoint
-    (B := fun i ↦ dyadicLineBand (b i))
-    (pairwise_disjoint_dyadicLineBand.comp_of_injective hb) hs, he] at hu
-  simp only [Finset.sum_fn, ENNReal.coe_mul, ENNReal.coe_ofNat,
+  simp only [ENNReal.coe_mul, ENNReal.coe_ofNat,
     ENNReal.coe_toNNReal hH, ENNReal.coe_toNNReal hβ] at hu hl
   exact ⟨hl, hu⟩
 

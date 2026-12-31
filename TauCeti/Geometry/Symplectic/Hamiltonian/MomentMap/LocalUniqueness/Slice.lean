@@ -173,13 +173,13 @@ private theorem exists_linearEquiv_symplecticSlice_of_weightChart (hσ : σ.IsNo
       chart ((g : G) • y) = weightRotation (fun k ↦ Complex.arg (χ k g)) (chart y))
     (hform : ∀ v w : TangentSpace I' x,
       σ.eval₂ x v w = stdSymplecticForm (mvfderiv I' chart x v) (mvfderiv I' chart x w))
-    (s : Finset (Fin n))
+    (s : Set (Fin n)) [Fintype s]
     (horbit : ∀ (ξ : GroupLieAlgebra I G), ∀ k ∈ s,
       (mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) chart x
         (fundamentalVectorField I' ξ x)).1 k = 0 ∧
       (mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) chart x
         (fundamentalVectorField I' ξ x)).2 k = 0)
-    (hd : 2 * s.card =
+    (hd : 2 * Fintype.card s =
       finrank ℝ (hσ.SymplecticSlice (InfinitesimalAction.fundamental I G I' M) x)) :
     ∃ S : (EuclideanSpace ℝ s × EuclideanSpace ℝ s) ≃ₗ[ℝ]
         hσ.SymplecticSlice (InfinitesimalAction.fundamental I G I' M) x,
@@ -188,20 +188,20 @@ private theorem exists_linearEquiv_symplecticSlice_of_weightChart (hσ : σ.IsNo
           ((InfinitesimalAction.fundamental I G I' M).orbitTangent x))) S ∧
       ∀ g z, S (weightRotation (fun k : s ↦ Complex.arg (χ k g)) z) =
         hσ.symplecticSliceRepresentation (fun g _ ↦ hG g) g (S z) := by
-  classical
   obtain ⟨D, hD⟩ := chart.isInvertible_mfderiv (by simp) hx
   -- The extension by zero `ℂ^s → ℂⁿ`, read back in `T_x M` through the chart.
   let ext : (EuclideanSpace ℝ s × EuclideanSpace ℝ s) →ₗ[ℝ]
       EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) :=
-    { toFun := extendFinsetCoord s
-      map_add' := fun z w ↦ by ext k <;> by_cases hk : k ∈ s <;> simp [hk]
-      map_smul' := fun c z ↦ by ext k <;> by_cases hk : k ∈ s <;> simp [hk] }
+    let e := LinearIsometry.piLpExtendByZero 2 ℝ ℝ (Function.Embedding.subtype (· ∈ s))
+    e.toLinearMap.prodMap e.toLinearMap
+  have hext (z) : ext z = realExtension 0 z := by
+    ext k <;> by_cases hk : k ∈ s <;> simp [ext, hk, Function.extend_val_apply]
   let j : (EuclideanSpace ℝ s × EuclideanSpace ℝ s) →ₗ[ℝ] TangentSpace I' x :=
     D.symm.toLinearMap ∘ₗ ext
   have hDj (z) : mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) chart x
-      (j z) = extendFinsetCoord s z := by
+      (j z) = realExtension 0 z := by
     rw [← hD]
-    exact D.apply_symm_apply (extendFinsetCoord s z)
+    exact (D.apply_symm_apply (ext z)).trans (hext z)
   -- `ℂ^s` lies in `W^σ`, since the orbit directions have no coordinates in `s`.
   have hjU (z) : j z ∈ (hσ.symplecticFormAt x).orthogonal
       ((InfinitesimalAction.fundamental I G I' M).orbitTangent x) := by
@@ -211,20 +211,20 @@ private theorem exists_linearEquiv_symplecticSlice_of_weightChart (hσ : σ.IsNo
     rw [InfinitesimalAction.fundamental_apply, IsNondegenerate.symplecticFormAt_apply, hform,
       mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
       mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply, hDj]
-    refine stdSymplecticForm_eq_zero_of_mem_coordSubmodule (s := (s : Set (Fin n))ᶜ)
+    refine stdSymplecticForm_eq_zero_of_mem_coordSubmodule (s := sᶜ)
       (mem_coordSubmodule.2 fun k hk ↦ horbit ξ k (by simpa using hk)) ?_
     rw [compl_compl]
-    exact mem_coordSubmodule.2 fun k hk ↦ extendFinsetCoord_apply_of_notMem s z hk
+    exact mem_coordSubmodule.2 fun k hk ↦
+      ⟨realExtension_fst_of_notMem 0 z hk, realExtension_snd_of_notMem 0 z hk⟩
   -- On `ℂ^s`, `σ_x` is the standard symplectic form.
   have hjω (z w) : hσ.symplecticFormAt x (j z) (j w) = stdSymplecticForm z w := by
     rw [IsNondegenerate.symplecticFormAt_apply, hform,
       mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
       mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
-      hDj, hDj, stdSymplecticForm_extendFinsetCoord]
+      hDj, hDj, stdSymplecticForm_realExtension]
   have hd' : finrank ℝ (EuclideanSpace ℝ s × EuclideanSpace ℝ s) =
       finrank ℝ (hσ.SymplecticSlice (InfinitesimalAction.fundamental I G I' M) x) := by
-    rw [finrank_prod, finrank_euclideanSpace, Fintype.card_coe, ← hd]
-    ring
+    rw [finrank_prod, finrank_euclideanSpace, ← hd, two_mul]
   refine ⟨SymplecticForm.reducedSpaceEquivOfSlice _ _ stdSymplecticForm j hjU hjω hd',
     SymplecticForm.isSymplectomorphism_reducedSpaceEquivOfSlice _ _ _, fun g z ↦ ?_⟩
   rw [SymplecticForm.reducedSpaceEquivOfSlice_apply,
@@ -273,7 +273,7 @@ private theorem bijective_pi_of_weightChart_stabilizer [T2Space G] (h : σ.Hamil
       chart ((g : G) • y) = weightRotation (fun k ↦ Complex.arg (χ k g)) (chart y))
     (hform : ∀ v w : TangentSpace I' x,
       σ.eval₂ x v w = stdSymplecticForm (mvfderiv I' chart x v) (mvfderiv I' chart x w))
-    {s : Finset (Fin n)} (hs : ∀ k, k ∈ s ↔ β k ≠ 0)
+    {s : Set (Fin n)} (hs : ∀ k, k ∈ s ↔ β k ≠ 0)
     (hfaith : ∀ g, (∀ k ∈ s, χ k g = 1) → g = 1) :
     Bijective (LinearMap.pi fun k : s ↦ (β k : F →ₗ[ℝ] ℝ)) := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
@@ -314,7 +314,8 @@ private theorem mem_localCone_iff_comp_mem_range {F : Submodule ℝ E}
     {βE : Fin n → StrongDual ℝ E} (hcone : localCone I' μ x =
       {ν : StrongDual ℝ E | ∀ ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x, ν ξ = 0} +
         range (weightMomentMap βE))
-    {s : Finset (Fin n)} (hs : ∀ k ∉ s, (βE k).comp F.subtypeL = 0) (ν : StrongDual ℝ E) :
+    {s : Set (Fin n)} [Fintype s] (hs : ∀ k ∉ s, (βE k).comp F.subtypeL = 0)
+    (ν : StrongDual ℝ E) :
     ν ∈ localCone I' μ x ↔
       ν.comp F.subtypeL ∈ range (weightMomentMap fun k : s ↦ (βE k).comp F.subtypeL) := by
   have hann : {ν : StrongDual ℝ E |
@@ -372,7 +373,7 @@ theorem exists_linearEquiv_symplecticSlice_weightRotation [T2Space G]
     h.toIsMomentMap.exists_localCone_eq_add_range_weightMomentMap hσ h.mpullback_smul x
   -- The weights read on `F`, and the coordinates `s` of nonzero weight.
   set β : Fin n → StrongDual ℝ F := fun k ↦ (βE k).comp F.subtypeL
-  set s : Finset (Fin n) := Finset.univ.filter fun k ↦ β k ≠ 0 with hs
+  set s : Set (Fin n) := {k | β k ≠ 0} with hs
   have hβs (k : Fin n) (hk : k ∉ s) : β k = 0 := by simpa [hs] using hk
   -- The exponential of `F` lands in the stabilizer and fills it.
   let exp : F → MulAction.stabilizer G x := fun η ↦ ⟨mulInvariantExp (I := I) (η : E),
@@ -396,7 +397,7 @@ theorem exists_linearEquiv_symplecticSlice_weightRotation [T2Space G]
   have hbij := bijective_pi_of_weightChart_stabilizer h hσ hdim hF (fun _ ↦ rfl) hχexp hx hequiv
     (hform x hx) (fun k ↦ by simp [hs]) hfaith
   -- The slice is `ℂ^s`, of dimension `2 dim 𝔤_x`.
-  have hd : 2 * s.card = finrank ℝ
+  have hd : 2 * Fintype.card s = finrank ℝ
       (hσ.isNondegenerate.SymplecticSlice (InfinitesimalAction.fundamental I G I' M) x) := by
     rw [finrank_symplecticSlice h hσ hdim x, ← LieSubalgebra.finrank_toSubmodule,
       show ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule = F from

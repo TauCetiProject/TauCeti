@@ -9,6 +9,8 @@ public import Mathlib.Basic.NNReal.Defs
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Linarith
+import Mathlib.Topology.Algebra.Order.Field
+import Mathlib.Topology.Instances.NNReal.Lemmas
 
 /-!
 # Effective rates for the Hadamard–Perron theorem
@@ -22,6 +24,10 @@ and graph-transform contraction.
 along a sequence of maps: a uniform bound which improves by a fixed factor less than one from each
 time to the next holds with every positive constant.
 
+`TauCeti.HadamardPerron.exists_rateConditions` chooses the slope and the remainder for given rates
+`max 1 λ < μ`, such that the rates `λ′` and `μ′` of the theorem are as close as desired to `λ` and
+`μ`.
+
 ## References
 
 * V. Climenhaga and Y. Pesin, *Hadamard–Perron theorems and effective hyperbolicity*,
@@ -33,7 +39,8 @@ time to the next holds with every positive constant.
 
 public section
 
-open scoped NNReal
+open Filter Set
+open scoped NNReal Topology
 
 namespace TauCeti.HadamardPerron
 
@@ -193,5 +200,38 @@ theorem exists_slope_threshold {μ lam : ℝ} (hμ : max 1 lam < μ) :
   obtain ⟨hγ₁, hγμ⟩ := lt_min_iff.mp he
   have hm : (γ : ℝ) * M < μ - M := (lt_div_iff₀ hM).1 hγμ
   exact exists_remainder_threshold hγ (by exact_mod_cast hγ₁.le) (by linarith)
+
+/-- **Choice of constants.** If `max 1 λ < μ`, then for `λ₁ > λ` and `μ₁ < μ` there are a slope and
+a remainder bound which satisfy `RateConditions`, with the strict smallness condition, and for which
+the rates in the Hadamard–Perron theorem are less than `λ₁` and greater than `μ₁`. -/
+theorem exists_rateConditions {μ lam μ₁ lam₁ : ℝ} (hμ : max 1 lam < μ) (hlam₁ : lam < lam₁)
+    (hμ₁ : μ₁ < μ) :
+    ∃ γ δ : ℝ≥0, 0 < δ ∧ RateConditions μ lam γ δ ∧ δ * (1 + γ) ^ 2 < γ * (μ - lam) ∧
+      stableRate lam γ δ < lam₁ ∧ μ₁ < unstableRate μ γ δ := by
+  obtain ⟨γ₀, hγ₀, H⟩ := exists_slope_threshold hμ
+  have hγ : ∀ᶠ γ : ℝ≥0 in 𝓝[>] 0, μ₁ < μ / (1 + γ) := by
+    have hc : ContinuousAt (fun γ : ℝ≥0 ↦ μ / (1 + (γ : ℝ))) 0 :=
+      ContinuousAt.div (by fun_prop) (by fun_prop) (by simp)
+    exact nhdsWithin_le_nhds (hc.eventually (lt_mem_nhds (by simpa using hμ₁)))
+  obtain ⟨γ, hγμ, hγ₁⟩ := (hγ.and (Ioo_mem_nhdsGT hγ₀)).exists
+  obtain ⟨δ₀, hδ₀, H'⟩ := H γ hγ₁.1 hγ₁.2
+  have hγpos : (0 : ℝ) < γ := by exact_mod_cast hγ₁.1
+  have hδ₁ : ∀ᶠ δ : ℝ≥0 in 𝓝[>] 0, (δ : ℝ) * (1 + γ) ^ 2 < γ * (μ - lam) := by
+    have hc : ContinuousAt (fun δ : ℝ≥0 ↦ (δ : ℝ) * (1 + γ) ^ 2) 0 := by fun_prop
+    refine nhdsWithin_le_nhds (hc.eventually (gt_mem_nhds ?_))
+    simpa using mul_pos hγpos (sub_pos.2 ((le_max_right _ _).trans_lt hμ))
+  have hδ₂ : ∀ᶠ δ : ℝ≥0 in 𝓝[>] 0, stableRate lam γ δ < lam₁ := by
+    have hc : ContinuousAt (fun δ : ℝ≥0 ↦ stableRate lam γ δ) 0 := by
+      simp only [stableRate_def]
+      fun_prop
+    exact nhdsWithin_le_nhds (hc.eventually (gt_mem_nhds (by simpa using hlam₁)))
+  have hδ₃ : ∀ᶠ δ : ℝ≥0 in 𝓝[>] 0, μ₁ < unstableRate μ γ δ := by
+    have hc : ContinuousAt (fun δ : ℝ≥0 ↦ unstableRate μ γ δ) 0 := by
+      simp only [unstableRate_def]
+      fun_prop
+    exact nhdsWithin_le_nhds (hc.eventually (lt_mem_nhds (by simpa using hγμ)))
+  obtain ⟨δ, ⟨⟨h₁, h₂⟩, h₃⟩, h₄⟩ :=
+    (((hδ₁.and hδ₂).and hδ₃).and (Ioo_mem_nhdsGT hδ₀)).exists
+  exact ⟨γ, δ, h₄.1, H' δ h₄.2, h₁, h₂, h₃⟩
 
 end TauCeti.HadamardPerron

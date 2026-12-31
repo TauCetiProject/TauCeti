@@ -100,6 +100,14 @@ protected theorem HasWeakFDerivOn.abs (hu : HasWeakFDerivOn μ Ω u Du) :
   · simp [h]
   · simp [h, abs_of_pos h, h.ne', mul_comm (Du x w)]
 
+/-- The weak derivative of the absolute value of an affine functional
+`x ↦ |ℓ x - c|` is the linear part `ℓ` multiplied by the sign of `ℓ x - c`. -/
+theorem _root_.ContinuousLinearMap.hasWeakFDerivOn_abs_sub (ℓ : E →L[ℝ] ℝ) (c : ℝ) :
+    HasWeakFDerivOn μ Ω (fun x ↦ |ℓ x - c|) (fun x ↦ (SignType.sign (ℓ x - c) : ℝ) • ℓ) := by
+  have h : HasWeakFDerivOn μ Ω ℓ (fun _ ↦ ℓ) :=
+    hasWeakFDerivOn_of_eqOn_continuousLinearMap (Set.eqOn_refl _ _)
+  simpa using (h.sub (hasWeakFDerivOn_const c)).abs
+
 /-- **The weak derivative of a maximum** of two functions is the derivative of the larger one. On
 `{u = v}` the two derivatives agree almost everywhere. -/
 protected theorem HasWeakFDerivOn.max (hu : HasWeakFDerivOn μ Ω u Du)

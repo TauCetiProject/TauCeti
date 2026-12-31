@@ -1,0 +1,197 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.Topology.EMetricSpace.BoundedVariation
+public import TauCeti.NumericalAnalysis.ConservationLaws.RankineHugoniot
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Calculus.BumpFunction.Normed
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Distribution.DuBoisReymond.Primitive
+import TauCeti.Analysis.Normed.Group.Lipschitz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Variation
+import TauCeti.MeasureTheory.Integral.Bochner.Variation
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
+import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Swap
+import TauCeti.Topology.Algebra.Support.Prod
+
+/-!
+# Lipschitz continuity in time of weak solutions of conservation laws
+
+Let `u` be a weak solution of `∂ₜu + ∂ₓf(u) = 0` on `(0, ∞) × ℝ`, with values in a Banach space,
+whose flux `f` is `L`-Lipschitz on a set that contains the values of `u`. If `x ↦ u(t, x)` has
+variation at most `C` for almost every `t > 0`, then `∫ ‖u(t, x) - u(s, x)‖ dx ≤ C L |t - s|` for
+almost all times `s, t > 0`: a bound on the variation in space gives Lipschitz continuity in time,
+in `L¹`. For a single jump from `a` to `b` of speed `σ` with `|σ| = L` and `C = ‖b - a‖`, both
+sides are `|σ| ‖b - a‖ |t - s|`.
+
+The equation is tested with products `χ(t) ψ(x)`. For fixed `ψ` this gives, for almost every `t`,
+`∫ ψ u(t) = ∫ ψ u₀ + ∫₀ᵗ ∫ ψ' f(u(τ)) dx dτ`, so that `u(t) - u(s)` is the weak derivative of
+`-H` with `H(x) = ∫ₛᵗ f(u(τ, x)) dτ`. The variation of the average `H` is at most the average of the
+variations, hence at most `C L |t - s|`, and the `L¹` norm of a weak derivative is at most the
+variation. The last step uses only translates by rational numbers of a sequence of mollifiers as
+test functions `ψ`, so one null set of times suffices. In the proof `H` is defined by an integral
+that converges for almost every `x` only, and its variation is taken along the set of these `x`.
+
+## Main results
+
+* `TauCeti.lintegral_sub_le_of_isWeakConservationLaw`: the estimate above.
+
+## References
+
+* H. Holden and N. H. Risebro, *Front Tracking for Hyperbolic Conservation Laws*, 2nd ed.,
+  Applied Mathematical Sciences 152, Springer, 2015, Remark 7.9 and Theorem 7.10, p. 345.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Set Filter
+open scoped ENNReal NNReal Topology
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-! ### The weak equation in time -/
+
+namespace IsWeakConservationLaw
+
+variable {f : E → E} {u₀ : ℝ → E} {u : ℝ → ℝ → E}
+
+/-- The weak equation for a product `χ(t) ψ(x)` of test functions in time and in space. -/
+theorem integral_prod_test_eq_zero (hu : IsWeakConservationLaw f u₀ u) {χ ψ : ℝ → ℝ}
+    (hχ : ContDiff ℝ 1 χ) (hχc : HasCompactSupport χ) (hψ : ContDiff ℝ 1 ψ)
+    (hψc : HasCompactSupport ψ) :
+    (∫ t in Ioi 0, ∫ x, (deriv χ t • ψ x • u t x + χ t • deriv ψ x • f (u t x))) +
+      χ 0 • ∫ x, ψ x • u₀ x = 0 := by
+  have hφ : ContDiff ℝ 1 fun p : ℝ × ℝ ↦ χ p.1 * ψ p.2 :=
+    (hχ.comp contDiff_fst).mul (hψ.comp contDiff_snd)
+  have hd1 (t x : ℝ) : fderiv ℝ (fun p : ℝ × ℝ ↦ χ p.1 * ψ p.2) (t, x) (1, 0) =
+      deriv χ t * ψ x := by
+    rw [← (hasDerivAt_slice_left (hφ.differentiable one_ne_zero (t, x))).deriv]
+    exact deriv_mul_const_field (u := χ) (ψ x)
+  have hd2 (t x : ℝ) : fderiv ℝ (fun p : ℝ × ℝ ↦ χ p.1 * ψ p.2) (t, x) (0, 1) =
+      χ t * deriv ψ x := by
+    rw [← (hasDerivAt_slice_right (hφ.differentiable one_ne_zero (t, x))).deriv]
+    exact deriv_const_mul_field (v := ψ) (χ t)
+  simpa only [hd1, hd2, mul_smul, integral_smul] using
+    (isWeakConservationLaw_iff.1 hu).2.2.2 _ hφ (hasCompactSupport_fst_mul_snd hχc hψc)
+
+/-- **The time-integrated weak equation.** For a test function `ψ` in space and almost every
+`t > 0`, `∫ ψ u(t) = ∫ ψ u₀ + ∫₀ᵗ ∫ ψ' f(u(τ)) dx dτ`. -/
+theorem ae_integral_smul_eq {B : ℝ} (hu : IsWeakConservationLaw f u₀ u)
+    (hfu : AEStronglyMeasurable (Function.uncurry fun t x ↦ f (u t x))
+      ((volume.restrict (Ioi 0)).prod volume))
+    (hB : ∀ᵐ z ∂((volume.restrict (Ioi 0)).prod volume), ‖f (u z.1 z.2)‖ ≤ B)
+    {ψ : ℝ → ℝ} (hψ : ContDiff ℝ 1 ψ) (hψc : HasCompactSupport ψ) :
+    ∀ᵐ t ∂(volume.restrict (Ioi 0)), ∫ x, ψ x • u t x =
+      (∫ x, ψ x • u₀ x) + ∫ τ in (0)..t, ∫ x, deriv ψ x • f (u τ x) := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [integral_of_not_completeSpace hE, intervalIntegral]
+  obtain ⟨-, hum, ⟨M, hM⟩, -⟩ := isWeakConservationLaw_iff.1 hu
+  have hcover : Ioi (0 : ℝ) = ⋃ k : ℕ, Ioo 0 ((k : ℝ) + 1) := by
+    ext x
+    simp only [mem_Ioi, mem_iUnion, mem_Ioo, exists_and_left, iff_self_and]
+    exact fun _ ↦ (exists_nat_gt x).imp fun k hk ↦ hk.trans (lt_add_one _)
+  rw [hcover, ae_restrict_iUnion_iff]
+  intro k
+  set T : ℝ := k + 1
+  have hT : 0 < T := by positivity
+  have hψi := hψ.continuous.integrable_of_hasCompactSupport (μ := volume) hψc
+  have hψi' := (hψ.continuous_deriv le_rfl).integrable_of_hasCompactSupport (μ := volume)
+    hψc.deriv
+  have hle := Measure.prod_mono
+    (Measure.restrict_mono (Ioc_subset_Ioi_self : Ioc 0 T ⊆ Ioi 0) (le_refl volume))
+    (le_refl (volume : Measure ℝ))
+  have h1 := (hum.mono_measure hle).integrable_smul_prod (ae_mono hle hM) hψi
+  have h2 := (hfu.mono_measure hle).integrable_smul_prod (ae_mono hle hB) hψi'
+  refine ae_eq_const_add_primitive hT (h1.integral_prod_left.mono_measure
+    (Measure.restrict_mono Ioo_subset_Ioc_self le_rfl)) (h2.integral_prod_left.mono_measure
+    (Measure.restrict_mono Ioo_subset_Ioc_self le_rfl)) fun χ hχ hχc hχT ↦ ?_
+  have h := integral_prod_test_eq_zero hu (hχ.of_le (by simp)) hχc hψ hψc
+  rw [← h]
+  congr 1
+  -- For `t ≥ T` the integrand vanishes; for almost every `t < T` the inner integral splits.
+  have hzero (t : ℝ) (ht : T ≤ t) : χ t = 0 ∧ deriv χ t = 0 :=
+    ⟨image_eq_zero_of_notMem_tsupport fun h' ↦ (hχT h').not_ge ht,
+      image_eq_zero_of_notMem_tsupport fun h' ↦ (hχT (tsupport_deriv_subset h')).not_ge ht⟩
+  refine Eq.trans (integral_congr_ae ?_) (setIntegral_eq_of_subset_of_forall_sdiff_eq_zero
+    measurableSet_Ioi Ioo_subset_Ioi_self fun t ht ↦ by
+      simp [hzero t (not_lt.1 fun h' ↦ ht.2 ⟨ht.1, h'⟩)]).symm
+  refine (ae_mono (Measure.restrict_mono Ioo_subset_Ioc_self le_rfl) ?_)
+  filter_upwards [h1.prod_right_ae, h2.prod_right_ae] with t ht1 ht2
+  rw [← integral_smul, ← integral_smul]
+  exact (integral_add (ht1.smul _) (ht2.smul _)).symm
+
+end IsWeakConservationLaw
+
+/-- **Lipschitz continuity in time of weak solutions.** Let `u` be a weak solution of
+`∂ₜu + ∂ₓf(u) = 0` which at almost every time has values in a set `K` on which `f` is
+`L`-Lipschitz, and variation in space at most `C`. Then
+`∫ ‖u(t, x) - u(s, x)‖ dx ≤ C L |t - s|` for almost all `s, t > 0`. -/
+theorem lintegral_sub_le_of_isWeakConservationLaw [CompleteSpace E] {f : E → E} {K : Set E}
+    {L : ℝ≥0} {u₀ : ℝ → E} {u : ℝ → ℝ → E} (hu : IsWeakConservationLaw f u₀ u)
+    (hf : LipschitzOnWith L f K) (huK : ∀ᵐ t ∂(volume.restrict (Ioi 0)), ∀ x, u t x ∈ K)
+    {C : ℝ} (hC : ∀ᵐ t ∂(volume.restrict (Ioi 0)), eVariationOn (u t) univ ≤ ENNReal.ofReal C) :
+    ∀ᵐ s ∂(volume.restrict (Ioi 0)), ∀ᵐ t ∂(volume.restrict (Ioi 0)),
+      ∫⁻ x, ‖u t x - u s x‖ₑ ≤ ENNReal.ofReal (C * L * |t - s|) := by
+  simp_rw [mul_comm C (L : ℝ), ENNReal.ofReal_mul' (abs_nonneg _),
+    ENNReal.ofReal_mul L.coe_nonneg, ENNReal.ofReal_coe_nnreal]
+  have hmem : ∀ᵐ z : ℝ × ℝ ∂((volume.restrict (Ioi 0)).prod volume), u z.1 z.2 ∈ K :=
+    (Measure.quasiMeasurePreserving_fst.ae huK).mono fun z hz ↦ hz z.2
+  obtain ⟨-, hum, ⟨M, hM⟩, -⟩ := isWeakConservationLaw_iff.1 hu
+  obtain ⟨B, hB⟩ := hf.exists_eventually_norm_comp_le (g := Function.uncurry u) hmem hM
+  have hfu : AEStronglyMeasurable (Function.uncurry fun t x ↦ f (u t x)) _ :=
+    hf.continuousOn.comp_aestronglyMeasurable hum hmem
+  have hfV : ∀ᵐ τ ∂(volume.restrict (Ioi 0)),
+      eVariationOn (fun x ↦ f (u τ x)) univ ≤ L * ENNReal.ofReal C := (huK.and hC).mono fun _ h ↦
+    (hf.comp_eVariationOn_le fun x _ ↦ h.1 x).trans (mul_le_mul_right h.2 _)
+  let ρ := ContDiffBump.shrinking (c := (0 : ℝ)) two_pos
+  let P (t : ℝ) : Prop := ∀ (n : ℕ) (q : ℚ),
+    ∫ x, (ρ n).normed volume (q - x) • u t x = (∫ x, (ρ n).normed volume (q - x) • u₀ x) +
+      ∫ τ in (0)..t, ∫ x, deriv (fun y ↦ (ρ n).normed volume (q - y)) x • f (u τ x)
+  have hid : ∀ᵐ t ∂(volume.restrict (Ioi 0)), P t :=
+    ae_all_iff.2 fun n ↦ ae_all_iff.2 fun q ↦ hu.ae_integral_smul_eq hfu hB
+      ((ρ n).contDiff_normed_sub volume q) ((ρ n).hasCompactSupport_normed_sub volume q)
+  have key {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t)
+      (hus : LocallyIntegrable (u s)) (hut : LocallyIntegrable (u t)) (his : P s) (hit : P t) :
+      ∫⁻ x, ‖u t x - u s x‖ₑ ≤ L * ENNReal.ofReal C * ENNReal.ofReal (t - s) := by
+    have hres {r : ℝ} (hr : 0 ≤ r) := Measure.restrict_mono
+      ((Ioc_subset_Ioi_self : Ioc r t ⊆ Ioi r).trans (Ioi_subset_Ioi hr)) (le_refl volume)
+    have hle {r : ℝ} (hr : 0 ≤ r) := Measure.prod_mono (hres hr) (le_refl (volume : Measure ℝ))
+    refine (lintegral_enorm_le_eVariationOn_of_mollifier_tests (φ := ρ)
+      (fun n q ↦ ?_) (ContDiffBump.tendsto_rOut_shrinking two_pos) (hut.sub hus)
+      ((hfu.mono_measure (hle hs)).ae_integrable_prodMk_right (ae_mono (hle hs) hB))).trans
+      ((eVariationOn_integral_le_lintegral (F := fun τ x ↦ f (u τ x))
+        (S := {x | Integrable (fun τ ↦ f (u τ x)) (volume.restrict (Ioc s t))})
+        (fun _ hx ↦ hx)).trans ?_)
+    · have hψ := (ρ n).contDiff_normed_sub (n := 1) volume q
+      have hc := (ρ n).hasCompactSupport_normed_sub volume q
+      simp only [Pi.sub_apply, smul_sub]
+      rw [integral_sub (hut.integrable_smul_left_of_hasCompactSupport hψ.continuous hc)
+        (hus.integrable_smul_left_of_hasCompactSupport hψ.continuous hc), hit, his,
+        add_sub_add_left_eq_sub]
+      have hv := hfu.mono_measure (hle le_rfl)
+      exact hv.intervalIntegral_sub_intervalIntegral_eq_integral_smul_setIntegral
+        (ae_mono (hle le_rfl) hB)
+        ((hψ.continuous_deriv le_rfl).integrable_of_hasCompactSupport hc.deriv) hs hst
+    · refine (lintegral_mono_ae (Eventually.mono (ae_mono (hres hs) hfV) fun τ hτ ↦
+        (eVariationOn.mono _ (subset_univ _)).trans hτ)).trans_eq ?_
+      rw [setLIntegral_const, Real.volume_Ioc]
+  have hgood := (hum.ae_locallyIntegrable_prodMk_left hM).and hid
+  filter_upwards [hgood, ae_restrict_mem measurableSet_Ioi] with s ⟨hus, his⟩ hs
+  filter_upwards [hgood, ae_restrict_mem measurableSet_Ioi] with t ⟨hut, hit⟩ ht
+  rcases le_total s t with hst | hts
+  · simpa only [abs_of_nonneg (sub_nonneg.2 hst)] using key (le_of_lt hs) hst hus hut his hit
+  · simp only [abs_of_nonpos (sub_nonpos.2 hts), neg_sub, ← eDist_eq_eNorm_sub, edist_comm (u t _)]
+    simpa only [eDist_eq_eNorm_sub] using key (le_of_lt ht) hts hut hus hit his
+
+end TauCeti
