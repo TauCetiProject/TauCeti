@@ -34,7 +34,7 @@ theorem TauCeti.exists_isIdempotentElem_mul_of_compactSpace (h : ∀ a : S, Cont
 /-- The group structure extending the multiplication on a nonempty compact Hausdorff
 cancellative semigroup with continuous right translations. Install it locally. For jointly
 continuous multiplication, `IsTopologicalGroup.of_compactSpace` gives continuous inversion. -/
-noncomputable abbrev Group.ofCompactCancelSemigroup [Nonempty S] [IsCancelMul S]
+noncomputable abbrev TauCeti.groupOfCompactCancelSemigroup [Nonempty S] [IsCancelMul S]
     (h : ∀ a : S, Continuous (· * a)) : Group S := by
   let e := (exists_idempotent_of_compact_t2_of_continuous_mul_left h).choose
   have he : e * e = e :=

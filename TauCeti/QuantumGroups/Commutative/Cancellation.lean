@@ -72,7 +72,7 @@ theorem AlgHom.existsUnique_group_iff [Nonempty X] (Δ : C(X, 𝕜) →ₐ[𝕜]
     have : IsCancelMul X :=
       { toIsLeftCancelMul := (dense_span_mul_comp_fst_iff (𝕜 := 𝕜)).mp hl
         toIsRightCancelMul := (dense_span_mul_comp_snd_iff (𝕜 := 𝕜)).mp hr }
-    let G := Group.ofCompactCancelSemigroup (S := X) continuous_mul_const
+    let G := TauCeti.groupOfCompactCancelSemigroup (S := X) continuous_mul_const
     refine ⟨G, ⟨IsTopologicalGroup.of_compactSpace X, hΔ⟩, ?_⟩
     rintro H ⟨-, hH⟩
     apply Group.ext
