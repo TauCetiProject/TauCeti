@@ -413,34 +413,6 @@ theorem _root_.Convex.exists_forall_lintegral_div_mul_one_add_le [IsFiniteMeasur
 
 /-! ### Numeraires for the logarithm -/
 
-/-- For positive real numbers `x` and `y`, a lower bound on the sum of their two ratios with weights
-`a, b ≤ 1`: up to an error controlled by the deficits `1 - a` and `1 - b`, it exceeds `2` by at
-least the squared distance between `(1 + x)⁻¹` and `(1 + y)⁻¹`. -/
-private theorem two_add_sq_le {x y a b : ℝ} (hx : 0 < x) (hy : 0 < y) (ha0 : 0 ≤ a) (ha : a ≤ 1)
-    (hb0 : 0 ≤ b) (hb : b ≤ 1) :
-    2 + ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2 ≤ y / x * a + x / y * b + (3 * (1 - a) + 3 * (1 - b)) := by
-  have hd_eq := Real.sq_inv_one_add_sub_inv_one_add
-    (by positivity : 1 + x ≠ 0) (by positivity : 1 + y ≠ 0)
-  have hd1 := Real.sq_inv_one_add_sub_inv_one_add_le_one hx.le hy.le
-  set d := ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2
-  have h_ratio : y / x + x / y = 2 + (x - y) ^ 2 / (x * y) := by field_simp; ring
-  have hd_le : d ≤ (x - y) ^ 2 / (x * y) := by
-    have : x * y ≤ (1 + x) ^ 2 * (1 + y) ^ 2 := by gcongr <;> nlinarith
-    rw [hd_eq]
-    gcongr
-  -- bound the two weights below by their minimum
-  set m := min a b
-  have hma : m ≤ a := min_le_left _ _
-  have hmb : m ≤ b := min_le_right _ _
-  have : m ≤ 1 := hma.trans ha
-  have : 0 ≤ m := le_min ha0 hb0
-  have h1 : 1 - m ≤ (1 - a) + (1 - b) := by rcases min_choice a b with h | h <;> linarith
-  have h2 : (y / x + x / y) * m ≤ y / x * a + x / y * b := by
-    rw [add_mul]
-    gcongr
-  have h3 : (2 + d) * m ≤ (y / x + x / y) * m := by rw [h_ratio]; gcongr
-  nlinarith
-
 /-- A lower bound on the sum of the two ratios of `x` and `y` with weights `a, b ≤ 1`: up to an
 error controlled by the deficits `1 - a` and `1 - b`, it exceeds `2` by at least `sqDist x y`. -/
 private theorem two_add_sqDist_le {x y a b : ℝ≥0∞} (hx0 : x ≠ 0) (hx : x ≠ ∞) (hy0 : y ≠ 0)
@@ -459,7 +431,8 @@ private theorem two_add_sqDist_le {x y a b : ℝ≥0∞} (hx0 : x ≠ 0) (hx : x
       have ha' : (a : ℝ) ≤ 1 := by exact_mod_cast ha
       have hb' : (b : ℝ) ≤ 1 := by exact_mod_cast hb
       have h := ENNReal.ofReal_le_ofReal
-        (two_add_sq_le hx_pos hy_pos a.coe_nonneg ha' b.coe_nonneg hb')
+        (Real.two_add_sq_inv_one_add_sub_inv_one_add_le hx_pos hy_pos a.coe_nonneg ha'
+          b.coe_nonneg hb')
       have : 0 ≤ 1 - (a : ℝ) := sub_nonneg.2 ha'
       have : 0 ≤ 1 - (b : ℝ) := sub_nonneg.2 hb'
       simpa (disch := positivity) only [ENNReal.ofReal_add, ENNReal.ofReal_mul, ENNReal.ofReal_sub,

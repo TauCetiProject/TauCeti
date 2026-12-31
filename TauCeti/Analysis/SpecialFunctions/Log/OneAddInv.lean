@@ -22,7 +22,9 @@ agrees with `log (1 + 1 / n)` up to `O(n⁻⁵)`. Summed over `n`, they give two
 right order `1 / (2n)` for `harmonic n - log n - γ`.
 
 The file also bounds the increments of `x ↦ log (1 + x⁻¹)` on `(0, ∞)`, and shows that this function
-is uniformly convex at midpoints for the distance `|(1 + x)⁻¹ - (1 + y)⁻¹|`.
+is uniformly convex at midpoints for the distance `|(1 + x)⁻¹ - (1 + y)⁻¹|`. The square of the same
+distance bounds from below the excess of `y / x + x / y` over `2`, also when the two ratios have
+weights.
 
 ## Main results
 
@@ -38,6 +40,8 @@ is uniformly convex at midpoints for the distance `|(1 + x)⁻¹ - (1 + y)⁻¹|
 * `Real.log_one_add_inv_midpoint_add_le`: uniform convexity of `x ↦ log (1 + x⁻¹)` at midpoints.
 * `Real.sq_inv_one_add_sub_inv_one_add`, `Real.sq_inv_one_add_sub_inv_one_add_le_one`: a formula and
   a bound for `((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2`.
+* `Real.two_add_sq_inv_one_add_sub_inv_one_add_le`: for `x, y > 0` and `a, b ∈ [0, 1]`,
+  `2 + ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2 ≤ y / x * a + x / y * b + (3 * (1 - a) + 3 * (1 - b))`.
 -/
 
 public section
@@ -125,6 +129,34 @@ theorem sq_inv_one_add_sub_inv_one_add_le_one {x y : ℝ} (hx : 0 ≤ x) (hy : 0
   (sq_le_one_iff_abs_le_one _).2 <| abs_sub_le_of_nonneg_of_le
     (by positivity) (inv_le_one_of_one_le₀ (by linarith))
     (by positivity) (inv_le_one_of_one_le₀ (by linarith))
+
+/-- For positive real numbers `x` and `y`, a lower bound on the sum of their two ratios with weights
+`a, b ∈ [0, 1]`: up to an error controlled by the deficits `1 - a` and `1 - b`, it exceeds `2` by at
+least the square of `1 / (1 + x) - 1 / (1 + y)`. -/
+theorem two_add_sq_inv_one_add_sub_inv_one_add_le {x y a b : ℝ} (hx : 0 < x) (hy : 0 < y)
+    (ha0 : 0 ≤ a) (ha : a ≤ 1) (hb0 : 0 ≤ b) (hb : b ≤ 1) :
+    2 + ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2 ≤ y / x * a + x / y * b + (3 * (1 - a) + 3 * (1 - b)) := by
+  have hd_eq := sq_inv_one_add_sub_inv_one_add
+    (by positivity : 1 + x ≠ 0) (by positivity : 1 + y ≠ 0)
+  have hd1 := sq_inv_one_add_sub_inv_one_add_le_one hx.le hy.le
+  set d := ((1 + x)⁻¹ - (1 + y)⁻¹) ^ 2
+  have h_ratio : y / x + x / y = 2 + (x - y) ^ 2 / (x * y) := by field_simp; ring
+  have hd_le : d ≤ (x - y) ^ 2 / (x * y) := by
+    have : x * y ≤ (1 + x) ^ 2 * (1 + y) ^ 2 := by gcongr <;> nlinarith
+    rw [hd_eq]
+    gcongr
+  -- bound the two weights below by their minimum
+  set m := min a b
+  have hma : m ≤ a := min_le_left _ _
+  have hmb : m ≤ b := min_le_right _ _
+  have : m ≤ 1 := hma.trans ha
+  have : 0 ≤ m := le_min ha0 hb0
+  have h1 : 1 - m ≤ (1 - a) + (1 - b) := by rcases min_choice a b with h | h <;> linarith
+  have h2 : (y / x + x / y) * m ≤ y / x * a + x / y * b := by
+    rw [add_mul]
+    gcongr
+  have h3 : (2 + d) * m ≤ (y / x + x / y) * m := by rw [h_ratio]; gcongr
+  nlinarith
 
 /-- Uniform convexity of `x ↦ log (1 + 1 / x)` at midpoints: for `x, y > 0`, the value at the
 midpoint is smaller than the mean of the values at `x` and `y` by at least a tenth of the square of
