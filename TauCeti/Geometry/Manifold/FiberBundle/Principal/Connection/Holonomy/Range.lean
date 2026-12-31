@@ -137,7 +137,7 @@ theorem conjugacyClass_mem_range_flatModuliHolonomy
     ρ.conjugacyClass ∈ Set.range (flatModuliHolonomy IB IG hβ y₀ hy₀) := by
   -- Move `y₀` within its fibre to the point `y₁` that `Ψ` sends to `[e₀, 1]`; the holonomy map of
   -- the moduli space does not depend on the point of the fibre.
-  obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq (x := Ψ y₀)
+  obtain ⟨g, hg⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G (x := Ψ y₀)
     (y := ρ.flatBundleLift isQuotientCoveringMap (basepointLift x₀))
     (by rw [hΨp, hy₀, proj_flatBundleLift, proj_basepointLift])
   set y₁ := MulOpposite.op g • y₀

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.LocallyConvex.AbsConvex
 public import Mathlib.Analysis.LocallyConvex.Bounded
 public import Mathlib.RingTheory.Finiteness.Basic
+import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # Von Neumann boundedness helpers
@@ -34,6 +35,15 @@ continuous seminorm (`Bornology.IsVonNBounded.bddAbove_image_seminorm`). Finally
 map from a finitely generated `R`-module into a seminormed `K`-vector space has von Neumann bounded
 range over `K` whenever `‖algebraMap R K r‖ ≤ 1` for all `r : R`
 (`LinearMap.isVonNBounded_range_of_finite`).
+
+In a real topological vector space with closed points, a von Neumann bounded set contains no ray
+`{n • v | n : ℕ}` with `v ≠ 0`, since `(1 / n) • (n • v) = v` would have to tend to `0`
+(`Bornology.IsVonNBounded.eq_zero_of_forall_nsmul_mem`). Hence such a space has no nontrivial
+von Neumann bounded subgroup (`AddSubgroup.eq_bot_of_isVonNBounded`), in particular no
+nontrivial compact subgroup, and every continuous homomorphism from a compact monoid to it is
+trivial (`AddMonoidHom.eq_zero_of_continuous_of_compactSpace`,
+`MonoidHom.eq_one_of_continuous_of_compactSpace`). For `E = ℝⁿ` this is the fact that a compact
+group has no nontrivial continuous homomorphism to a vector group.
 -/
 
 public section
@@ -141,6 +151,51 @@ protected theorem IsVonNBounded.bddAbove_image_seminorm {𝕜 E : Type*} [Nontri
   have hx' := hr c hc.le hx
   rw [Seminorm.smul_ball_zero hc0, mul_one, Seminorm.mem_ball_zero] at hx'
   exact hx'.le
+
+section Real
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [T1Space E]
+
+/-- **A von Neumann bounded set contains no nonzero ray.** In a real topological vector space with
+closed points, if `n • v` lies in a fixed von Neumann bounded set for every `n : ℕ`, then
+`v = 0`. -/
+theorem IsVonNBounded.eq_zero_of_forall_nsmul_mem {s : Set E} (hs : IsVonNBounded ℝ s) {v : E}
+    (hv : ∀ n : ℕ, n • v ∈ s) : v = 0 := by
+  have h := hs.smul_tendsto_zero (x := fun n : ℕ ↦ n • v) (Filter.Eventually.of_forall hv)
+    tendsto_inv_atTop_nhds_zero_nat
+  refine tendsto_const_nhds_iff.mp (h.congr' ?_)
+  filter_upwards [Filter.eventually_ne_atTop 0] with n hn
+  simp [← Nat.cast_smul_eq_nsmul ℝ, hn]
+
+/-- **A real topological vector space has no nontrivial bounded subgroup.** A von Neumann bounded
+additive subgroup of a real topological vector space with closed points is trivial. -/
+theorem _root_.AddSubgroup.eq_bot_of_isVonNBounded {H : AddSubgroup E}
+    (hH : IsVonNBounded ℝ (H : Set E)) : H = ⊥ :=
+  (AddSubgroup.eq_bot_iff_forall H).2 fun _ hv ↦
+    hH.eq_zero_of_forall_nsmul_mem fun n ↦ H.nsmul_mem hv n
+
+variable [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {G : Type*} [TopologicalSpace G]
+  [CompactSpace G]
+
+/-- **A compact monoid has no nonzero continuous homomorphism to a real topological vector
+space** with closed points, such as `ℝⁿ`: the range would be a compact, hence von Neumann
+bounded, set containing every multiple of each of its points. -/
+theorem _root_.AddMonoidHom.eq_zero_of_continuous_of_compactSpace [AddMonoid G] (f : G →+ E)
+    (hf : Continuous f) : f = 0 :=
+  AddMonoidHom.ext fun x ↦ ((isCompact_range hf).isVonNBounded (𝕜 := ℝ)).eq_zero_of_forall_nsmul_mem
+    fun n ↦ ⟨n • x, map_nsmul f n x⟩
+
+/-- **A compact monoid has no nontrivial continuous homomorphism to a real topological vector
+space** with closed points, such as `ℝⁿ`, written multiplicatively. This is the multiplicative
+form of `AddMonoidHom.eq_zero_of_continuous_of_compactSpace`, for a compact group such as the
+circle written multiplicatively. -/
+theorem _root_.MonoidHom.eq_one_of_continuous_of_compactSpace [Monoid G]
+    (f : G →* Multiplicative E) (hf : Continuous f) : f = 1 :=
+  have hS := (isCompact_range (continuous_toAdd.comp hf)).isVonNBounded (𝕜 := ℝ)
+  MonoidHom.ext fun x ↦ Multiplicative.toAdd.injective <|
+    hS.eq_zero_of_forall_nsmul_mem fun n ↦ ⟨x ^ n, by simp⟩
+
+end Real
 
 end Bornology
 

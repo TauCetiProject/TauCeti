@@ -194,12 +194,6 @@ theorem meanHittingTime_walk_eq_sum_hitBefore_div [DecidableEq V]
   rw [sum_subtype (Bᶜ : Finset V) (p := (· ∉ B)) (fun _ => mem_compl)
     fun y => N.hitBefore {y} B x / N.escapeProb {y} B y]
   refine sum_congr rfl fun y _ => ?_
-  -- `g_B x y = P_x(τ_y < τ_B) / cap({y}, B)`, and `cap({y}, B) = c y * P_y(τ_B < τ_y⁺)`.
-  obtain ⟨b, hb, hyb⟩ := hB y
-  have hcap := capacity_pos_of_reachable (disjoint_singleton_left.2 y.property)
-    (mem_singleton_self (y : V)) hb hyb
-  rw [capacity_singleton_left] at hcap
-  rw [dirichletGreen_apply_comm, dirichletGreen_apply hB, capacity_singleton_left,
-    div_mul_eq_mul_div, mul_comm (N.weight y), mul_div_mul_right _ _ (left_ne_zero_of_mul hcap.ne')]
+  exact dirichletGreen_mul_weight hB ⟨x, hx⟩ y
 
 end TauCeti.ElectricalNetwork

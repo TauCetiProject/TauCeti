@@ -12,9 +12,9 @@ public import TauCeti.Geometry.Manifold.Diffeomorph.Tangent
 public import TauCeti.Geometry.Manifold.GroupAction.TangentRepresentation
 public import TauCeti.Geometry.Manifold.VectorField.InfinitesimalAction
 public import TauCeti.Geometry.Manifold.VectorField.Regularity
-import Mathlib.Geometry.Manifold.Instances.Icc
-import Mathlib.Geometry.Manifold.IntegralCurve.ExistUnique
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Manifold.VectorField.Related
 
 /-!
@@ -47,7 +47,8 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
 * `TauCeti.mfderiv_smul_mulRightInvariantVectorField`: each orbit map `g ↦ g • x` relates the
   right-invariant vector field of `ξ` on `G` to `ξ_M`, and
   `TauCeti.mfderiv_smul_mulInvariantVectorField` carries the left-invariant vector field of `ξ`
-  at `g` to `d(g •)(ξ_M)`.
+  at `g` to `d(g •)(ξ_M)`. The latter also holds with pointwise differentiability assumptions
+  (`MDifferentiableAt.mfderiv_smul_mulInvariantVectorField`).
 * `TauCeti.mfderiv_smul_fundamentalVectorField`: equivariance, `g_* ξ_M = (Ad_g ξ)_M`.
 * `TauCeti.tangentRepresentation_fundamentalVectorField`: at a fixed point `x` of `g`, the
   tangent representation carries `ξ_M(x)` to `(Ad_g ξ)_M(x)`.
@@ -77,18 +78,29 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
   `ρ : G → (V →L[𝕜] V)`, `ξ_V(v) = dρ₁(ξ) v`.
 * `TauCeti.mfderiv_fundamentalVectorField_of_map_smul`: an equivariant map `f : M → N` sends
   `ξ_M` to `ξ_N`, and `TauCeti.mfderiv_fundamentalVectorField_zero_of_map_smul`: a map
-  `f : M × N → N'` equivariant in its first argument sends `(ξ_M, 0)` to `ξ_N'`.
+  `f : M × N → N'` equivariant in its first argument sends `(ξ_M, 0)` to `ξ_N'`. For the bundled
+  infinitesimal actions of smooth actions, the first statement is
+  `TauCeti.InfinitesimalAction.mfderiv_fundamental_of_map_smul`.
 * `TangentBundle.mfderiv_proj_fundamentalVectorField`: the fundamental vector field `ξ_{TM}` of the
   tangent-lifted action covers `ξ_M`.
-* `TauCeti.isMIntegralCurve_mulInvariantExp_smul_smul`: the curve `t ↦ exp(t ξ) • x` is an
-  integral curve of `ξ_M`, so `ξ_M` generates the flow `(t, x) ↦ exp(t ξ) • x`.
+* `MDifferentiableAt.hasMFDerivAt_mulInvariantExp_smul_smul_zero`,
+  `GroupLieAlgebra.hasMFDerivAt_mulInvariantExp_smul_smul` and
+  `GroupLieAlgebra.isMIntegralCurve_mulInvariantExp_smul_smul`: the initial velocity of
+  `t ↦ exp(t ξ) • x` is `ξ_M(x)` if the orbit map is differentiable at the identity. When this
+  holds along the orbit the curve solves the equation of `ξ_M` at every time.
 * `TauCeti.isMIntegralCurve_mulInvariantIntegralCurve_one_mulRightInvariantVectorField`: the
   one-parameter subgroup `t ↦ exp (t v)` is an integral curve of the right-invariant field `v^R`.
-* `TauCeti.mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt`: a map between manifolds sends
-  `ξ_M(x)` to the velocity at `t = 0` of its values along `t ↦ exp(t ξ) • x`, and
-  `TauCeti.mfderiv_fundamentalVectorField_eq_of_hasDerivAt` is the case of a map to a normed space.
-* `TauCeti.mulInvariantExp_smul_smul_eq_iff`: `exp (t ξ) • x = x` for every `t` exactly when
+* `MDifferentiableAt.mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt`: a map between manifolds
+  sends `ξ_M(x)` to the velocity at `t = 0` of its values along `t ↦ exp(t ξ) • x`, and
+  `MDifferentiableAt.mfderiv_fundamentalVectorField_eq_of_hasDerivAt` is the case of a map to a
+  normed space.
+* `MDifferentiableAt.mulInvariantExp_smul_smul_eq_iff` and its `C¹` specialization
+  `TauCeti.mulInvariantExp_smul_smul_eq_iff`: `exp (t ξ) • x = x` for every `t` exactly when
   `ξ_M(x) = 0`.
+* `TauCeti.fundamentalVectorField_isotropy_eq_zero`: the fundamental field of a vector in the
+  isotropy algebra at `p` vanishes at `p`.
+* `TauCeti.mulInvariantExp_smul_mem_stabilizer`, `TauCeti.mulInvariantExp_mem_stabilizer`: for
+  `ξ` in the isotropy algebra of `p`, every `exp (t ξ)` fixes `p`.
 * `TauCeti.mlieBracket_fundamentalVectorField`: `[ξ_M, η_M] = -⁅ξ, η⁆_M`, so `ξ ↦ ξ_M` is an
   antihomomorphism of Lie algebras.
 * `TauCeti.adjointContinuousLinearMap_mem_isotropy_smul_iff`: the isotropy algebras along an orbit
@@ -107,11 +119,16 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
   sending each `ξ_M(x)` to `ξ_N(y)` carries `𝔤 · x` onto `𝔤 · y`, and if it is injective, `x` and
   `y` have the same isotropy algebra.
 * `TauCeti.tangentRepresentation_mem_orbitTangent_fundamental`: the tangent representation of the
-  stabilizer of `x` preserves the orbit tangent space `𝔤 · x`.
+  stabilizer of `x` preserves the orbit tangent space `𝔤 · x`; for a smooth action
+  `TauCeti.mfderiv_smul_mem_orbitTangent_fundamental` states this for the differentials `dg_x`.
+* `TauCeti.tangentRepresentation_apply_of_mem_orbitTangent_fundamental`: for a commutative group,
+  the tangent representation of the stabilizer of `x` fixes `𝔤 · x` pointwise.
 * `TauCeti.InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff`: `ξ_M` vanishes identically
   exactly when every `exp (t ξ)` acts trivially.
-* `TauCeti.InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot`: for a faithful action,
-  `ξ ↦ ξ_M` is injective.
+* `TauCeti.InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot_of_totallyDisconnectedSpace_ker`:
+  if the kernel is totally disconnected, `ξ ↦ ξ_M` is injective, in particular for finite kernel
+  (`TauCeti.InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot_of_finite_ker`) and for a
+  faithful action (`TauCeti.InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot`).
 * `TauCeti.finiteDimensional_of_isotropy_fundamental_eq_bot`: a Lie group acting locally freely
   at a point of a finite-dimensional manifold is finite-dimensional.
 
@@ -122,6 +139,9 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
 * Jerrold Marsden and Tudor Ratiu, *Introduction to Mechanics and Symmetry*, second edition, §9.3.
   The bracket identity `[ξ_M, η_M] = -⁅ξ, η⁆_M` appears there and in Lee, Chapter 20; the proof
   here pushes the bracket of right-invariant vector fields forward along an orbit map.
+* The proofs of initial velocity and the integral curve equation adapt the right-action
+  argument in `TauCeti.Geometry.Lie.FundamentalVectorField.Right`, using the same translation
+  of the time parameter to reduce the velocity at each time to the one at zero.
 * The smoothness proof adapts Sébastien Gouëzel's proof of Mathlib's
   `contMDiff_mulInvariantVectorField`, as already adapted in
   `contMDiff_mulInvariantVectorField_modelSpace`.
@@ -386,23 +406,31 @@ theorem mfderiv_smul_mulRightInvariantVectorField [ContMDiffMul I 1 G] [ContMDif
   funext h
   simp [mul_smul]
 
-/-- Each orbit map `h ↦ h • x` carries the left-invariant vector field of `ξ` at `g` to the image
-of the fundamental vector field `ξ_M(x)` under the derivative of `y ↦ g • y`. -/
-theorem mfderiv_smul_mulInvariantVectorField [ContMDiffMul I 1 G] [ContMDiffSMul I I' 1 G M]
-    (ξ : GroupLieAlgebra I G) (g : G) (x : M) :
+/-- Suppose the orbit map of `x` is differentiable at the identity and translation by `g` is
+differentiable at `x`. Then the derivative of `h ↦ h • x` at `g` sends the left-invariant field of
+`ξ` to the image of `ξ_M(x)` under the derivative of `y ↦ g • y`. -/
+theorem _root_.MDifferentiableAt.mfderiv_smul_mulInvariantVectorField [ContMDiffMul I 1 G]
+    {g : G} {x : M} (horbit : MDifferentiableAt I I' (fun k : G ↦ k • x) 1)
+    (hsmul : MDifferentiableAt I' I' (fun y : M ↦ g • y) x) (ξ : GroupLieAlgebra I G) :
     mfderiv I I' (fun h : G => h • x) g (mulInvariantVectorField ξ g) =
       mfderiv I' I' (fun y : M => g • y) x (fundamentalVectorField I' ξ x) := by
-  have horbit (h : G) : MDifferentiableAt I I' (fun k : G => k • x) h :=
-    (ContMDiffSMul.contMDiff_smul_const (n := 1) x).mdifferentiableAt one_ne_zero
-  have hsmul : MDifferentiableAt I' I' (fun y : M => g • y) x :=
-    (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') (n := 1) g).mdifferentiableAt
-      one_ne_zero
+  have hg := horbit.smul_const_of_const_smul hsmul
   rw [mulInvariantVectorField, fundamentalVectorField_apply,
-    ← mfderiv_comp_apply_of_eq (1 : G) (horbit g) mdifferentiableAt_mul_left (mul_one g),
-    ← mfderiv_comp_apply_of_eq (1 : G) hsmul (horbit 1) (one_smul G x)]
+    ← mfderiv_comp_apply_of_eq (1 : G) hg mdifferentiableAt_mul_left (mul_one g),
+    ← mfderiv_comp_apply_of_eq (1 : G) hsmul horbit (one_smul G x)]
   congr 2
   funext h
   simp [mul_smul]
+
+/-- For a `C¹` action, the derivative of the orbit map carries the left-invariant field to
+the translates of the fundamental vector at `x`. -/
+theorem mfderiv_smul_mulInvariantVectorField [ContMDiffMul I 1 G] [ContMDiffSMul I I' 1 G M]
+    (ξ : GroupLieAlgebra I G) (g : G) (x : M) :
+    mfderiv I I' (fun h : G => h • x) g (mulInvariantVectorField ξ g) =
+      mfderiv I' I' (fun y : M => g • y) x (fundamentalVectorField I' ξ x) :=
+  (ContMDiffSMul.mdifferentiableAt_smul_const (I := I) (I' := I') (n := 1)
+    one_ne_zero x (1 : G)).mfderiv_smul_mulInvariantVectorField
+      ((ContMDiffSMul.contMDiff_const_smul (I := I) (n := 1) g).mdifferentiableAt one_ne_zero) ξ
 
 /-- **Fundamental vector fields of a factorwise action.** Let `K` act on `M × N` through
 homomorphisms `φ : K →* G` and `ψ : K →* G'` that are differentiable at the identity,
@@ -602,7 +630,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M]
-  [ContMDiffSMul I I' 1 G M]
+
+section Equivariance
+
+variable [ContMDiffSMul I I' 1 G M]
 
 /-- **Equivariance of fundamental vector fields.** The derivative of `y ↦ g • y` carries the
 fundamental vector field of `ξ` to that of `Ad_g ξ`. -/
@@ -641,42 +672,48 @@ theorem tangentRepresentation_fundamentalVectorField [LieGroup I 1 G] {x : M}
     (fun y ↦ (fundamentalVectorField I' (Lie.adjointContinuousLinearMap
         (g : G) ξ) y : E')) g.property)
 
-/-- **The exponential flow.** For every `x`, the curve `t ↦ exp(t ξ) • x` is an integral curve of
-the fundamental vector field `ξ_M`. -/
-theorem isMIntegralCurve_mulInvariantExp_smul_smul [CompleteSpace E]
-    [LieGroup I (minSmoothness ℝ 3) G] [T2Space G] [BoundarylessManifold I G]
-    (ξ : GroupLieAlgebra I G) (x : M) :
-    IsMIntegralCurve (fun t : ℝ => mulInvariantExp (t • ξ) • x) (fundamentalVectorField I' ξ) := by
-  have horbit (y : M) (h : G) : MDifferentiableAt I I' (fun k : G => k • y) h :=
-    (ContMDiffSMul.contMDiff_smul_const (n := 1) y).mdifferentiableAt one_ne_zero
-  intro t
+end Equivariance
+
+section ExponentialOrbit
+
+variable [CompleteSpace E] [LieGroup I (minSmoothness ℝ 3) G] [T2Space G]
+  [BoundarylessManifold I G]
+
+/-- **Initial velocity of an exponential orbit.** If the orbit map through `x` is differentiable
+at the identity, the curve `t ↦ exp(t ξ) • x` has initial velocity `ξ_M(x)`. -/
+theorem _root_.MDifferentiableAt.hasMFDerivAt_mulInvariantExp_smul_smul_zero {x : M}
+    (horbit : MDifferentiableAt I I' (fun k : G ↦ k • x) 1)
+    (ξ : GroupLieAlgebra I G) :
+    HasMFDerivAt 𝓘(ℝ, ℝ) I' (fun t : ℝ ↦ mulInvariantExp (t • ξ) • x) 0
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (fundamentalVectorField I' ξ x)) := by
+  -- The tangent spaces at `1 • x` and `x` are both the model space `E'` by definition.
+  rw [fundamentalVectorField_apply]
+  exact horbit.hasMFDerivAt.hasMFDerivAt_comp_mulInvariantExp_smul_zero ξ
+
+/-- **Velocity along an exponential orbit.** At time `t` it suffices that the orbit map of
+the point reached at that time be differentiable at the identity. -/
+theorem _root_.GroupLieAlgebra.hasMFDerivAt_mulInvariantExp_smul_smul
+    (ξ : GroupLieAlgebra I G) (x : M) (t : ℝ)
+    (horbit : MDifferentiableAt I I' (fun k : G ↦ k • mulInvariantExp (t • ξ) • x) 1) :
+    HasMFDerivAt 𝓘(ℝ, ℝ) I' (fun s : ℝ ↦ mulInvariantExp (s • ξ) • x) t
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (fundamentalVectorField I' ξ (mulInvariantExp (t • ξ) • x))) := by
   set y := mulInvariantExp (t • ξ) • x
-  /- Near time `t` the curve is `s ↦ exp((s - t) ξ) • y`: the exponential line, shifted by `t`,
-  followed by the orbit map of `y`. -/
-  have hshift : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (fun s : ℝ => s - t) t
-      (ContinuousLinearMap.id ℝ ℝ) :=
-    ((hasFDerivAt_id t).sub_const t).hasMFDerivAt
-  have hline := hasMFDerivAt_mulInvariantExp_smul (I := I) (G := G) ξ (t - t)
-  have hcurve := (horbit y (mulInvariantExp ((t - t) • ξ))).hasMFDerivAt.comp t
-    (hline.comp (f := fun s : ℝ => s - t) t hshift)
-  have hfun : ((fun g : G => g • y) ∘ (fun s : ℝ => mulInvariantExp (s • ξ)) ∘
-      fun s : ℝ => s - t) = fun s : ℝ => mulInvariantExp (s • ξ) • x := by
-    funext s
-    simp only [comp_apply, y, ← mul_smul, ← mulInvariantExp_add_smul, sub_add_cancel]
-  rw [hfun] at hcurve
-  refine hcurve.congr_mfderiv ?_
-  -- At the shifted time the exponential line is at the identity, where the left-invariant field
-  -- is its generator; the point is generalized so that no dependent rewrite is needed.
-  have key : ∀ e : G, e = 1 → mfderiv I I' (fun h : G => h • y) e (mulInvariantVectorField ξ e) =
-      fundamentalVectorField I' ξ y := by
-    rintro e rfl
-    rw [mulInvariantVectorField_one]
-    rfl
-  refine ContinuousLinearMap.ext_ring ?_
-  -- Both sides evaluate `smulRight 1 v` at `1`, which is definitionally `1 • v`.
-  exact ((congrArg (mfderiv I I' (fun h : G => h • y) (mulInvariantExp ((t - t) • ξ)))
-    (one_smul ℝ _)).trans (key (mulInvariantExp ((t - t) • ξ)) (by simp))).trans
-      (one_smul ℝ _).symm
+  have h : HasMFDerivAt 𝓘(ℝ, ℝ) I' (fun s : ℝ ↦ mulInvariantExp (s • ξ) • y) (t + -t)
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (fundamentalVectorField I' ξ y)) := by
+    rw [add_neg_cancel]
+    exact horbit.hasMFDerivAt_mulInvariantExp_smul_smul_zero ξ
+  refine h.comp_add_right.congr_of_eventuallyEq (Filter.Eventually.of_forall fun s ↦ ?_)
+  simp [y, ← mul_smul, ← mulInvariantExp_add_smul]
+
+/-- **The exponential flow.** If the orbit maps along `t ↦ exp(t ξ) • x` are differentiable at
+the identity, this curve is an integral curve of the fundamental vector field `ξ_M`. -/
+theorem _root_.GroupLieAlgebra.isMIntegralCurve_mulInvariantExp_smul_smul
+    (ξ : GroupLieAlgebra I G) (x : M)
+    (horbit : ∀ t : ℝ, MDifferentiableAt I I' (fun k : G ↦ k • mulInvariantExp (t • ξ) • x) 1) :
+    IsMIntegralCurve (fun t : ℝ ↦ mulInvariantExp (t • ξ) • x) (fundamentalVectorField I' ξ) :=
+  fun t ↦ ξ.hasMFDerivAt_mulInvariantExp_smul_smul x t (horbit t)
+
+end ExponentialOrbit
 
 /-- **One-parameter subgroups are integral curves of right-invariant fields.** The one-parameter
 subgroup `t ↦ exp (t v)`, the integral curve through `1` of the left-invariant field `v^L`, is also
@@ -687,48 +724,43 @@ theorem isMIntegralCurve_mulInvariantIntegralCurve_one_mulRightInvariantVectorFi
     (v : GroupLieAlgebra I G) :
     IsMIntegralCurve (mulInvariantIntegralCurve v 1) (mulRightInvariantVectorField (I := I) v) := by
   have : ContMDiffMul I 1 G := ContMDiffMul.of_le (n := minSmoothness ℝ 3) (by norm_num)
-  have h := isMIntegralCurve_mulInvariantExp_smul_smul (I' := I) v (1 : G)
+  have h := v.isMIntegralCurve_mulInvariantExp_smul_smul (I' := I) (1 : G)
+    (fun _ ↦ mdifferentiableAt_mul_right)
   simpa only [smul_eq_mul, mul_one, mulInvariantExp_smul,
     fundamentalVectorField_eq_mulRightInvariantVectorField] using h
 
-/-- **Fundamental vector fields are read off along the exponential flow.** If `f : M → N` is
-differentiable at `x` and the curve `t ↦ f (exp (t ξ) • x)` has velocity `v` at `t = 0`, then the
-differential of `f` at `x` sends `ξ_M(x)` to `v`. -/
-theorem mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt [CompleteSpace E]
+/-- If `t ↦ f (exp (t ξ) • x)` has velocity `v` at zero, the differential of `f : M → N` at `x`
+sends `ξ_M(x)` to `v`, provided `f` is differentiable there and the orbit map through `x` is
+differentiable at the identity. -/
+theorem _root_.MDifferentiableAt.mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt [CompleteSpace E]
     [LieGroup I (minSmoothness ℝ 3) G] [T2Space G] [BoundarylessManifold I G]
     {F HN : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace HN]
     {J : ModelWithCorners ℝ F HN} {N : Type*} [TopologicalSpace N] [ChartedSpace HN N]
     {f : M → N} {x : M} (hf : MDifferentiableAt I' J f x) {ξ : GroupLieAlgebra I G}
-    {v : TangentSpace J (f x)}
+    {v : TangentSpace J (f x)} (horbit : MDifferentiableAt I I' (fun k : G ↦ k • x) 1)
     (hv : HasMFDerivAt 𝓘(ℝ, ℝ) J (fun t : ℝ ↦ f (mulInvariantExp (t • ξ) • x)) 0
       ((1 : ℝ →L[ℝ] ℝ).smulRight v)) :
     mfderiv I' J f x (fundamentalVectorField I' ξ x) = v := by
-  have hx : mulInvariantExp (I := I) ((0 : ℝ) • ξ) • x = x := by
-    rw [zero_smul, mulInvariantExp_zero, one_smul]
-  -- Differentiate `t ↦ f (exp (t ξ) • x)` at `t = 0` along the integral curve of `ξ_M`.
-  have hcomp := (hx ▸ hf).hasMFDerivAt.comp 0
-    (isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := I') ξ x 0)
-  have hd := congrArg (fun T ↦ T (1 : ℝ)) (hcomp.mfderiv.symm.trans hv.mfderiv)
-  beta_reduce at hd
-  rw [hx] at hd
-  have e₁ : ((mfderiv I' J f x).comp
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (fundamentalVectorField I' ξ x))) (1 : ℝ) =
-      mfderiv I' J f x (fundamentalVectorField I' ξ x) := by
-    simp
-  have e₂ : (1 : ℝ →L[ℝ] ℝ).smulRight v (1 : ℝ) = v := by
-    simp
-  exact e₁.symm.trans (hd.trans e₂)
+  have hcomp := (hf.comp_of_eq 1 horbit (one_smul G x)).hasMFDerivAt
+    |>.hasMFDerivAt_comp_mulInvariantExp_smul_zero ξ
+  rw [fundamentalVectorField_apply, ← mfderiv_comp_apply_of_eq (1 : G) hf horbit (one_smul G x)]
+  -- On the tangent line, `smulRight 1` is definitionally `toSpanSingleton`.
+  apply (ContinuousLinearMap.toSpanSingleton_inj (R₁ := ℝ)).mp
+  have hd := hasMFDerivAt_unique hcomp hv
+  exact hd
 
-/-- **Fundamental vector fields are read off along the exponential flow, for maps to a normed
-space.** If `f : M → F` is differentiable at `x` and `t ↦ f (exp (t ξ) • x)` has derivative `v` at
-`t = 0`, then the differential of `f` at `x` sends `ξ_M(x)` to `v`. -/
-theorem mfderiv_fundamentalVectorField_eq_of_hasDerivAt [CompleteSpace E]
+/-- For a normed-space-valued map `f` differentiable at `x`, if `t ↦ f (exp (t ξ) • x)` has
+derivative `v` at zero and the orbit map through `x` is differentiable at the identity, the
+differential of `f` at `x` sends `ξ_M(x)` to `v`. -/
+theorem _root_.MDifferentiableAt.mfderiv_fundamentalVectorField_eq_of_hasDerivAt [CompleteSpace E]
     [LieGroup I (minSmoothness ℝ 3) G] [T2Space G] [BoundarylessManifold I G]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : M → F} {x : M}
     (hf : MDifferentiableAt I' 𝓘(ℝ, F) f x) {ξ : GroupLieAlgebra I G} {v : F}
+    (horbit : MDifferentiableAt I I' (fun k : G ↦ k • x) 1)
     (hv : HasDerivAt (fun t : ℝ ↦ f (mulInvariantExp (t • ξ) • x)) v 0) :
-    mfderiv I' 𝓘(ℝ, F) f x (fundamentalVectorField I' ξ x) = v :=
-  mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt hf hv.hasFDerivAt.hasMFDerivAt
+    mfderiv I' 𝓘(ℝ, F) f x (fundamentalVectorField I' ξ x) = v := by
+  rw [hasDerivAt_iff_hasFDerivAt, ← ContinuousLinearMap.smulRight_one_eq_toSpanSingleton] at hv
+  exact hf.mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt horbit hv.hasMFDerivAt
 
 end Real
 
@@ -742,31 +774,41 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M]
 
-/-- **The one-parameter subgroups fixing a point.** For a `C²` action on a Hausdorff manifold
-without boundary, the one-parameter subgroup `t ↦ exp (t ξ)` fixes `x` exactly when the fundamental
-vector field `ξ_M` vanishes at `x`. The curve `t ↦ exp (t ξ) • x` is an integral curve of `ξ_M`
-through `x`; it is constant exactly when `ξ_M(x) = 0`, by uniqueness of integral curves. -/
-theorem mulInvariantExp_smul_smul_eq_iff [IsManifold I' 1 M] [T2Space M]
-    [BoundarylessManifold I' M] [ContMDiffSMul I I' 2 G M] {ξ : GroupLieAlgebra I G} {x : M} :
-    (∀ t : ℝ, mulInvariantExp (I := I) (t • ξ) • x = x) ↔ fundamentalVectorField I' ξ x = 0 := by
-  have : ContMDiffSMul I I' 1 G M := ContMDiffSMul.of_le (M := M) one_le_two
-  have hcurve := isMIntegralCurve_mulInvariantExp_smul_smul (I' := I') ξ x
+/-- **The one-parameter subgroups fixing a point.** Suppose the orbit map through `x` is
+differentiable at the identity and the action of each `exp (t ξ)` is differentiable at `x`.
+Then `exp (t ξ)` fixes `x` for every `t` exactly when `ξ_M(x) = 0`. -/
+theorem _root_.MDifferentiableAt.mulInvariantExp_smul_smul_eq_iff [IsManifold I' 1 M]
+    {ξ : GroupLieAlgebra I G} {x : M} (horbit : MDifferentiableAt I I' (fun k : G ↦ k • x) 1)
+    (hsmul : ∀ t : ℝ, MDifferentiableAt I' I' (fun y : M ↦ mulInvariantExp (t • ξ) • y) x) :
+    (∀ t : ℝ, mulInvariantExp (t • ξ) • x = x) ↔ fundamentalVectorField I' ξ x = 0 := by
   constructor
-  · -- If the integral curve is constant, its velocity `ξ_M(x)` at time `0` vanishes.
-    intro h
-    have hconst : (fun t : ℝ ↦ mulInvariantExp (I := I) (t • ξ) • x) = fun _ ↦ x := funext h
-    have hderiv := DFunLike.congr_fun (hcurve 0).mfderiv 1
-    rw [hconst, mfderiv_const] at hderiv
-    -- Both sides are evaluated at `1`: `smulRight 1 v` sends `1` to `1 • v` by definition, and the
-    -- zero map sends it to `0`. The rewriting lemmas do not fire through the tangent-space types.
-    have h1 : (1 : ℝ) • fundamentalVectorField I' ξ x = 0 := hderiv.symm
-    rwa [one_smul] at h1
-  · -- If `ξ_M(x) = 0`, the constant curve at `x` is an integral curve of `ξ_M` through `x` too.
-    intro h
-    have heq := isMIntegralCurve_Ioo_eq_of_contMDiff_boundaryless (t₀ := 0)
-      (contMDiff_fundamentalVectorField (m := 1) (n := 2) (by norm_num) ξ) hcurve
-      (isMIntegralCurve_const h) (by simp)
-    exact fun t ↦ congrFun heq t
+  · intro h
+    have hγ := ξ.isMIntegralCurve_mulInvariantExp_smul_smul (I' := I') x
+      (fun t ↦ by rw [h t]; exact horbit)
+    rw [show (fun t : ℝ ↦ mulInvariantExp (t • ξ) • x) = fun _ ↦ x from funext h] at hγ
+    exact isMIntegralCurve_const_iff.mp hγ
+  · intro h t
+    have : ContMDiffMul I 1 G := ContMDiffMul.of_le (n := minSmoothness ℝ 3) (by simp)
+    have ht (s : ℝ) :
+        MDifferentiableAt I' I' (fun y : M ↦ mulInvariantIntegralCurve ξ 1 s • y) x := by
+      rw [← mulInvariantExp_smul]
+      exact hsmul s
+    have hγ := (isMIntegralCurve_mulInvariantIntegralCurve ξ 1).isMIntegralCurveOn Set.univ
+    rw [mulInvariantExp_smul]
+    refine (hγ.apply_eq_of_mfderiv_apply_eq_zero (g := fun g : G ↦ g • x) (J := I')
+      isPreconnected_univ (fun s _ ↦ horbit.smul_const_of_const_smul (ht s))
+      ?_ (Set.mem_univ 0) (Set.mem_univ t)).trans (by simp)
+    intro s _
+    rw [horbit.mfderiv_smul_mulInvariantVectorField (ht s), h, map_zero]
+
+/-- For a `C¹` action, `exp (t ξ)` fixes `x` for every `t` exactly when `ξ_M(x) = 0`.
+The target may have corners and need not be Hausdorff. -/
+theorem mulInvariantExp_smul_smul_eq_iff [IsManifold I' 1 M] [ContMDiffSMul I I' 1 G M]
+    {ξ : GroupLieAlgebra I G} {x : M} :
+    (∀ t : ℝ, mulInvariantExp (t • ξ) • x = x) ↔ fundamentalVectorField I' ξ x = 0 :=
+  (ContMDiffSMul.mdifferentiableAt_smul_const (I := I) (I' := I') (n := 1)
+    one_ne_zero x (1 : G)).mulInvariantExp_smul_smul_eq_iff fun _ ↦
+      (ContMDiffSMul.contMDiff_const_smul (I := I) (n := 1) _).mdifferentiableAt one_ne_zero
 
 end OneParameter
 
@@ -923,6 +965,19 @@ variable {F HN : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpac
   [TopologicalSpace HN] {J : ModelWithCorners ℝ F HN} {N : Type*} [TopologicalSpace N]
   [ChartedSpace HN N] [IsManifold J ∞ N] [MulAction G N] [ContMDiffSMul I J ∞ G N]
   {φ : M → N} {x : M}
+
+/-- **Equivariant maps relate infinitesimal actions.** If `φ : M → N` is differentiable at `x` and
+`φ (g • x) = g • φ x` for every `g`, then the differential of `φ` at `x` sends `ξ_M(x)` to
+`ξ_N(φ x)`. This is `TauCeti.mfderiv_fundamentalVectorField_of_map_smul` for the bundled
+infinitesimal actions, where the orbit maps are smooth. -/
+theorem InfinitesimalAction.mfderiv_fundamental_of_map_smul (hφ : MDifferentiableAt I' J φ x)
+    (hφx : ∀ g : G, φ (g • x) = g • φ x) (ξ : GroupLieAlgebra I G) :
+    mfderiv I' J φ x (InfinitesimalAction.fundamental I G I' M ξ x) =
+      InfinitesimalAction.fundamental I G J N ξ (φ x) := by
+  rw [InfinitesimalAction.fundamental_apply, InfinitesimalAction.fundamental_apply]
+  exact mfderiv_fundamentalVectorField_of_map_smul hφ
+    ((ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) x).mdifferentiableAt
+      (by simp)) hφx ξ
 
 /-- **Isotropy algebras under equivariant maps.** If `φ : M → N` is differentiable at `x` and
 `φ (g • x) = g • φ x` for every `g`, then `𝔤_x ⊆ 𝔤_{φ x}`: the differential of `φ` carries
@@ -1127,9 +1182,54 @@ theorem tangentRepresentation_mem_orbitTangent_fundamental {x : M}
   rw [InfinitesimalAction.fundamental_apply] at h ⊢
   rwa [tangentRepresentation_fundamentalVectorField]
 
-section Kernel
+/-- **Stabilizers in a commutative group fix the orbit directions.** For a commutative Lie group
+`G`, the tangent representation `g ↦ dg_x` of the stabilizer of `x` fixes the orbit tangent space
+`𝔤 · x` pointwise, since `dg_x` carries `ξ_M(x)` to `(Ad_g ξ)_M(x) = ξ_M(x)`. -/
+theorem tangentRepresentation_apply_of_mem_orbitTangent_fundamental [IsMulCommutative G] {x : M}
+    (hd : ∀ g ∈ MulAction.stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x)
+    (g : MulAction.stabilizer G x) {v : TangentSpace I' x}
+    (hv : v ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent x) :
+    tangentRepresentation hd g v = v := by
+  obtain ⟨ξ, rfl⟩ := (InfinitesimalAction.mem_orbitTangent_iff _ x).1 hv
+  simp only [InfinitesimalAction.fundamental_apply, tangentRepresentation_fundamentalVectorField,
+    Lie.adjointContinuousLinearMap_eq_id, ContinuousLinearMap.id_apply]
 
-variable [T2Space G] [BoundarylessManifold I G] [T2Space M] [BoundarylessManifold I' M]
+/-- If `g` fixes `x`, the differential `dg_x` maps the orbit tangent space `𝔤 · x` of the
+fundamental vector fields into itself. This is
+`TauCeti.tangentRepresentation_mem_orbitTangent_fundamental`, stated for the differential. -/
+theorem mfderiv_smul_mem_orbitTangent_fundamental {x : M} {g : G}
+    (hg : g ∈ MulAction.stabilizer G x) {v : TangentSpace I' x}
+    (hv : v ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent x) :
+    mfderiv I' I' (fun y : M ↦ g • y) x v ∈
+      (InfinitesimalAction.fundamental I G I' M).orbitTangent x := by
+  have hd : ∀ g ∈ MulAction.stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x :=
+    fun g _ ↦ ContMDiffSMul.mdifferentiable_const_smul (I := I) (n := ∞) (by simp) g x
+  rw [← tangentRepresentation_apply hd ⟨g, hg⟩]
+  exact tangentRepresentation_mem_orbitTangent_fundamental hd ⟨g, hg⟩ hv
+
+/-- The fundamental vector field of an element of the isotropy algebra of `p` vanishes at `p`. -/
+@[simp]
+theorem fundamentalVectorField_isotropy_eq_zero {p : M}
+    (ξ : (InfinitesimalAction.fundamental I G I' M).isotropy p) :
+    fundamentalVectorField I' (ξ : GroupLieAlgebra I G) p = 0 :=
+  (InfinitesimalAction.mem_isotropy_iff _ p).1 ξ.property
+
+section Exponential
+
+variable [T2Space G] [BoundarylessManifold I G]
+
+/-- For `ξ` in the isotropy algebra of `p`, every `exp (t ξ)` fixes `p`. -/
+theorem mulInvariantExp_smul_mem_stabilizer {p : M}
+    (ξ : (InfinitesimalAction.fundamental I G I' M).isotropy p) (t : ℝ) :
+    mulInvariantExp (t • (ξ : GroupLieAlgebra I G)) ∈ MulAction.stabilizer G p :=
+  mulInvariantExp_smul_smul_eq_iff.mpr (fundamentalVectorField_isotropy_eq_zero ξ) t
+
+/-- For `ξ` in the isotropy algebra of `p`, `exp ξ` fixes `p`. -/
+theorem mulInvariantExp_mem_stabilizer {p : M}
+    (ξ : (InfinitesimalAction.fundamental I G I' M).isotropy p) :
+    mulInvariantExp (ξ : GroupLieAlgebra I G) ∈ MulAction.stabilizer G p := by
+  have h := mulInvariantExp_smul_mem_stabilizer ξ 1
+  rwa [one_smul] at h
 
 /-- **The infinitesimal kernel of an action.** The fundamental vector field `ξ_M` vanishes
 identically exactly when every element `exp (t ξ)` of the one-parameter subgroup generated by `ξ`
@@ -1137,21 +1237,40 @@ acts trivially on `M`, that is, lies in the kernel `⋂ₓ G_x` of the action. -
 theorem InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff {ξ : GroupLieAlgebra I G} :
     ξ ∈ LinearMap.ker (InfinitesimalAction.fundamental I G I' M).toLinearMap ↔
       ∀ (t : ℝ) (x : M), mulInvariantExp (I := I) (t • ξ) • x = x := by
-  have : ContMDiffSMul I I' 2 G M := ContMDiffSMul.of_le (M := M) ENat.LEInfty.out
   rw [LinearMap.mem_ker, InfinitesimalAction.coe_toLinearMap, fundamental_apply, forall_comm]
   exact funext_iff.trans (forall_congr' fun _ ↦ mulInvariantExp_smul_smul_eq_iff.symm)
 
-/-- **Effective actions are infinitesimally effective.** For a faithful action, the infinitesimal
-action `ξ ↦ ξ_M` is injective: if `ξ_M` vanishes, every `exp (t ξ)` acts trivially, hence is the
-identity, and the exponential line of `ξ` is constant, so `ξ = 0`. -/
-theorem InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot [FaithfulSMul G M] :
+end Exponential
+
+/-- **Actions with totally disconnected kernel are infinitesimally effective.** If the kernel
+`⋂ₓ G_x` is totally disconnected, the map `ξ ↦ ξ_M` is injective. If `ξ_M` vanishes, the
+exponential line is a continuous path in the kernel, hence constant, so `ξ = 0`. -/
+theorem InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot_of_totallyDisconnectedSpace_ker
+    [TotallyDisconnectedSpace (MulAction.toPermHom G M).ker] :
     LinearMap.ker (InfinitesimalAction.fundamental I G I' M).toLinearMap = ⊥ := by
+  have : T2Space G := I.t2Space_of_lieGroup (minSmoothness ℝ 3)
+  have : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
   refine eq_bot_iff.2 fun ξ hξ ↦ ?_
   rw [mem_ker_toLinearMap_fundamental_iff] at hξ
-  exact forall_mulInvariantExp_smul_eq_one_iff.1 fun t ↦
-    FaithfulSMul.eq_of_smul_eq_smul fun x ↦ (hξ t x).trans (one_smul G x).symm
+  exact eq_zero_of_forall_mulInvariantExp_smul_mem (s := (MulAction.toPermHom G M).ker)
+    fun t ↦ MonoidHom.mem_ker.2 (Equiv.ext (hξ t))
 
-end Kernel
+/-- **Actions with finite kernel are infinitesimally effective.** If the kernel `⋂ₓ G_x` of the
+action is finite, the infinitesimal action `ξ ↦ ξ_M` is injective, since a finite subgroup of a
+Lie group is discrete. -/
+theorem InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot_of_finite_ker
+    [Finite (MulAction.toPermHom G M).ker] :
+    LinearMap.ker (InfinitesimalAction.fundamental I G I' M).toLinearMap = ⊥ := by
+  have : T2Space G := I.t2Space_of_lieGroup (minSmoothness ℝ 3)
+  exact ker_toLinearMap_fundamental_eq_bot_of_totallyDisconnectedSpace_ker
+
+/-- **Effective actions are infinitesimally effective.** For a faithful action, the infinitesimal
+action `ξ ↦ ξ_M` is injective, since the kernel of the action is trivial. -/
+theorem InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot [FaithfulSMul G M] :
+    LinearMap.ker (InfinitesimalAction.fundamental I G I' M).toLinearMap = ⊥ := by
+  have : Subsingleton (MulAction.toPermHom G M).ker :=
+    ⟨fun g g' ↦ Subtype.ext (MulAction.toPerm_injective (g.property.trans g'.property.symm))⟩
+  exact ker_toLinearMap_fundamental_eq_bot_of_finite_ker
 
 end InfinitesimalAction
 

@@ -16,6 +16,8 @@ import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.NormalDomain
 import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.Ricci.Comparison
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.CutPolar
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmallBalls
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci.Bounds
+import TauCeti.MeasureTheory.Integral.DistRpow
 import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 import TauCeti.Topology.Order.Monotone.Convergence
 
@@ -26,7 +28,9 @@ In a complete Riemannian manifold with a Ricci lower bound on a ball, the ratio 
 ball volume to model ball volume is nonincreasing up to that radius. The proof integrates
 the radial Jacobian up to the cut time and extends it by zero past that time. A global
 Ricci lower bound gives comparison at all admissible radii. Under globally nonnegative
-Ricci curvature, the comparison with the Euclidean model gives maximal-volume rigidity.
+Ricci curvature, the comparison with the Euclidean model gives maximal-volume rigidity. On a
+closed manifold, where Ricci curvature is bounded below, the comparison bounds the volume of every
+ball by a constant times the `n`-th power of its radius.
 
 ## Main results
 
@@ -48,6 +52,9 @@ Ricci curvature, the comparison with the Euclidean model gives maximal-volume ri
 * `TauCeti.Manifold.riemannianVolume_ball_eq_unitBallVolume_mul_of_ricci_nonneg_of_tendsto`:
   if the normalized volume tends to the Euclidean value at infinity at one center,
   every positive-radius ball has exactly Euclidean volume.
+* `TauCeti.Manifold.exists_forall_riemannianVolume_closedBall_le`: on a closed manifold of
+  dimension `n`, the volume of every ball is at most a constant times the `n`-th power of its
+  radius.
 
 ## References
 
@@ -60,7 +67,7 @@ Ricci curvature, the comparison with the Euclidean model gives maximal-volume ri
 public noncomputable section
 
 open Bundle CovariantDerivative Filter MeasureTheory Metric Set
-open scoped ContDiff ENNReal Manifold Topology
+open scoped ContDiff ENNReal Manifold NNReal Topology
 
 namespace TauCeti.Manifold
 
@@ -416,5 +423,66 @@ theorem riemannianVolume_ball_eq_unitBallVolume_mul_of_ricci_nonneg_of_tendsto [
     exact hmono hr (hr.trans_le hs) hs
   have heq := le_antisymm (hupper q r) hlow
   exact (ENNReal.div_mul_cancel (hP₀ hr) (hPt r)).symm.trans (congrArg (· * P r) heq)
+
+end TauCeti.Manifold
+
+namespace TauCeti.Manifold
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
+/-- **Volume growth of balls.** The balls of a closed Riemannian manifold of dimension `n` have
+volume at most a constant times the `n`-th power of the radius, for every centre and every
+radius `r > 0`. -/
+theorem exists_forall_riemannianVolume_closedBall_le [I.Boundaryless] [IsRiemannianManifold I M]
+    [MeasurableSpace M] [BorelSpace M] :
+    ∃ C : ℝ≥0, ∀ (x : M) (r : ℝ), 0 < r →
+      riemannianVolume I M (closedBall x r) ≤
+        C * ENNReal.ofReal (r ^ (Module.finrank ℝ E : ℝ)) := by
+  set n := Module.finrank ℝ E
+  suffices h : ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ x : M, ∀ r : ℝ, 0 < r → r ≤ 1 / 2 →
+      riemannianVolume I M (closedBall x r) ≤ C * ENNReal.ofReal (r ^ (n : ℝ)) by
+    obtain ⟨C, hC, hsmall⟩ := h
+    exact exists_measure_closedBall_le_of_forall_mem (s := univ) (by simp) hC (by positivity)
+      (by norm_num) fun x _ ↦ hsmall x
+  rcases Nat.eq_zero_or_pos n with hn | hn
+  · -- In dimension zero the total volume is a bound.
+    refine ⟨riemannianVolume I M univ, measure_ne_top _ _, fun x r _ _ ↦ ?_⟩
+    rw [hn, Nat.cast_zero, Real.rpow_zero, ENNReal.ofReal_one, mul_one]
+    exact measure_mono (subset_univ _)
+  -- In positive dimension, compare with the model of curvature `-K`, where Ricci `≥ -K`.
+  obtain ⟨K, hK, hRic⟩ :=
+    (leviCivitaConnection I M).exists_nonneg_forall_mul_neg_le_ricciTensor_of_isCompact
+      (isCompact_univ (X := M))
+  set v := modelBallVolume (-K) n 1
+  have hv : 0 ≤ v := modelBallVolume_nonneg n zero_le_one fun h ↦ absurd h (by linarith)
+  refine ⟨ENNReal.ofReal (n * v * 2 ^ n) * unitBallVolume n,
+    ENNReal.mul_ne_top ENNReal.ofReal_ne_top (unitBallVolume_ne_top n), fun x r hr hr2 ↦ ?_⟩
+  have h2r : 0 < 2 * r := by positivity
+  have hball := riemannianVolume_ball_le_model_of_ricci (I := I) (κ := -K) (r := 2 * r) x hn
+    (fun y _ w ↦ hRic y (mem_univ y) w) fun _ h ↦ absurd h (by linarith)
+  -- By scaling, the model ball of radius `2 r ≤ 1` has volume at most `(2 r) ^ n v`.
+  have hmodel : modelBallVolume (-K) n (2 * r) ≤ (2 * r) ^ n * v := by
+    have hscale := modelBallVolume_div_sq_mul (-K * (2 * r) ^ 2) (2 * r) 1 hn.ne'
+    rw [mul_div_cancel_right₀ _ (by positivity), mul_one] at hscale
+    rw [hscale]
+    refine mul_le_mul_of_nonneg_left (modelBallVolume_le_modelBallVolume_of_ge n ?_ zero_le_one
+      fun h ↦ absurd h (not_lt.2 (by nlinarith))) (by positivity)
+    nlinarith [mul_le_mul_of_nonneg_left (pow_le_one₀ h2r.le (by linarith) : (2 * r) ^ 2 ≤ 1) hK]
+  calc riemannianVolume I M (closedBall x r) ≤ riemannianVolume I M (ball x (2 * r)) :=
+        measure_mono (closedBall_subset_ball (by linarith))
+    _ ≤ ENNReal.ofReal (n * modelBallVolume (-K) n (2 * r)) * unitBallVolume n := hball
+    _ ≤ ENNReal.ofReal (n * v * 2 ^ n * r ^ n) * unitBallVolume n := by
+        gcongr ENNReal.ofReal ?_ * _
+        rw [mul_pow] at hmodel
+        nlinarith [Nat.cast_nonneg (α := ℝ) n]
+    _ = _ := by
+        rw [Real.rpow_natCast, ENNReal.ofReal_mul (by positivity)]
+        ring
 
 end TauCeti.Manifold

@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CapClass
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
+import TauCeti.Data.Set.Finite.Range
 import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants.Finite
-import TauCeti.Geometry.Symplectic.Floer.Cap.Smoothing
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature.Cylindrical
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.FormIntegral
 
 /-!
@@ -63,6 +62,8 @@ asymptotic loops are contractible (`TauCeti.Floer.exists_isSmoothBasedCap_pairOf
 * `TauCeti.SmoothTwoForm.IsNondegenerate.finite_range_pantsGlue_of_floer`: solutions of bounded
   energy, over all parameters of a compact family of data with fixed ends, represent finitely many
   glued cap classes.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.finite_range_pantsGlue_of_floer_of_hasLoopLimit`: the same,
+  for ends whose loops converge in `C¹`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.finite_setOf_pantsGlue_vsub_area_lt_of_floer`:
   finitely many classes of area below a given level are represented by solutions over all
   parameters of the family.
@@ -93,7 +94,7 @@ variable {E HM : Type} {V ι P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
   [FiniteDimensional ℝ E] [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM} [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace HM M]
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
   [TopologicalSpace P] {A : Set P} {ω : SmoothTwoForm I M} {K : P → ℂ → M → ℂ →L[ℝ] ℝ}
   {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ}
   {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -104,6 +105,65 @@ variable {E HM : Type} {V ι P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
     (TopCat.of M) →+ ℤ}
   {p : ι → P} {u : ι → ℝ × ℝ → M}
   {y₀ y₁ y : M} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁} {γ : Path y y}
+
+/-- **Floer pairs of pants of bounded energy represent finitely many cap classes, uniformly over a
+compact family, for ends converging in `C¹`.** This is
+`TauCeti.SmoothTwoForm.IsNondegenerate.finite_range_pantsGlue_of_floer` with the convergence of the
+ends of the `u_i` given as limits of their loops in `C¹` (`TauCeti.Floer.HasLoopLimit`), the
+input ends in the end charts and the output end with the height reversed. -/
+theorem finite_range_pantsGlue_of_floer_of_hasLoopLimit (hω : ω.IsNondegenerate)
+    (hA : IsCompact A)
+    (hXs : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α
+      (uncurry fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x 1))
+      ((A ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContinuousOn (ω.hamiltonianVectorFieldInChartAt α
+      (uncurry fun p z x ↦ K p (Complex.equivRealProdCLM.symm z) x Complex.I))
+      ((A ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target))
+    (hJc : ∀ α, ContinuousOn (almostComplexInChartAt I α (uncurry J))
+      ((A ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target))
+    (hJq : ∀ q α, ContDiffOn ℝ 2 (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq q z.2)
+      (univ ×ˢ (extChartAt I α).target))
+    (hJt : ∀ p ∈ A, ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J p z x))
+    (hKH : ∀ p ∈ A, ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K p w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 3 (uncurry (H q)))
+    (hJe : ∀ p ∈ A, ∀ q s t x, T₀ ≤ s → J p (positiveEndChart q (s, t)) x = Jq q t x)
+    (hiso : ∀ q, ∀ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
+      ∀ᶠ p in 𝓝 (x 0), ∀ x' ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
+        x' 0 = p → x' = x)
+    (hpA : ∀ i, p i ∈ A)
+    (hu : ∀ i, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) (u i) thricePuncturedSphereReal)
+    (hfloer : ∀ i, ∀ z ∈ thricePuncturedSphereReal,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (p i) z (u i z))
+        (ω.perturbedMFDeriv (fun z x ↦ K (p i) (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (p i) (Complex.equivRealProdCLM.symm z) x Complex.I) (u i) z).toLinearMap)
+    {E₀ : ℝ} (hE : ∀ i, ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ K (p i) (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (p i) (Complex.equivRealProdCLM.symm z) x Complex.I) (u i) z) ≤
+        ENNReal.ofReal E₀)
+    (hγ₀ : ∀ i, ∀ t : unitInterval,
+      Tendsto (u i ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (hγ₁ : ∀ i, ∀ t : unitInterval,
+      Tendsto (u i ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hγ : ∀ i, ∀ t : unitInterval, Tendsto (u i ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hin : ∀ i (q : Puncture), q ≠ .inf → ∃ g, HasLoopLimit I (u i ∘ endChart q) g)
+    (hout : ∀ i, ∃ g, HasLoopLimit I (fun z ↦ u i (endChart .inf (-z.1, z.2))) g)
+    (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v)
+    (h : ∃ v, IsSmoothBasedCap I γ v) (κ₀ : SphericalCapClass a c γ₀)
+    (κ₁ : SphericalCapClass a c γ₁) :
+    (range fun i ↦ SphericalCapClass.pantsGlue
+      (pairOfPantsHom (hu i).continuousOn (hγ₀ i) (hγ₁ i) (hγ i))
+      (SphericalCapClass.transport
+        (pairOfPantsSeam (hu i).continuousOn (by decide) (hγ₀ i) (hγ i)) κ₀)
+      (SphericalCapClass.transport
+        (pairOfPantsSeam (hu i).continuousOn (by decide) (hγ₁ i) (hγ i)) κ₁)).Finite := by
+  -- Every closed two-form has bounded integrals over the solutions.
+  choose C hC using fun φ : closedForms I M 2 ↦
+    hω.exists_forall_norm_setIntegral_truncation_le_of_floer (φ.val.isSmoothForm.of_le (by simp))
+      ((mem_closedForms I _).mp φ.property) hA hXs hXt hJc hJq hJt hKH hH hHs hJe hiso E₀
+  exact SphericalCapClass.finite_range_pantsGlue_of_forall_norm_setIntegral_le hu hγ₀ hγ₁ hγ hin
+    hout hc₀ hc₁ h C
+    (fun φ i ↦ .of_forall (hC φ (p i) (hpA i) ((hu i).of_le (by simp)) (hfloer i) (hE i))) κ₀ κ₁
 
 /-- **Floer pairs of pants of bounded energy represent finitely many cap classes, uniformly over a
 compact family.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, and let `K_p` and
@@ -168,13 +228,21 @@ theorem finite_range_pantsGlue_of_floer (hω : ω.IsNondegenerate) (hA : IsCompa
       (SphericalCapClass.transport
         (pairOfPantsSeam (hu i).continuousOn (by decide) (hγ₀ i) (hγ i)) κ₀)
       (SphericalCapClass.transport
-        (pairOfPantsSeam (hu i).continuousOn (by decide) (hγ₁ i) (hγ i)) κ₁)).Finite := by
-  -- Every closed two-form has bounded integrals over the solutions.
-  choose C hC using fun φ : closedForms I M 2 ↦
-    hω.exists_forall_norm_setIntegral_truncation_le_of_floer (φ.val.isSmoothForm.of_le (by simp))
-      ((mem_closedForms I _).mp φ.property) hA hXs hXt hJc hJq hJt hKH hH hHs hJe hiso E₀
-  exact SphericalCapClass.finite_range_pantsGlue_of_forall_norm_setIntegral_le hu hγ₀ hγ₁ hγ hend
-    hc₀ hc₁ h C (fun φ i ↦ hC φ (p i) (hpA i) ((hu i).of_le (by simp)) (hfloer i) (hE i)) κ₀ κ₁
+        (pairOfPantsSeam (hu i).continuousOn (by decide) (hγ₁ i) (hγ i)) κ₁)).Finite :=
+  hω.finite_range_pantsGlue_of_floer_of_hasLoopLimit hA hXs hXt hJc hJq hJt hKH hH hHs hJe hiso hpA
+    hu hfloer hE hγ₀ hγ₁ hγ
+    -- The ends converge with their derivatives through charts, so their loops converge in `C¹`.
+    (fun i q hq ↦ by
+      obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend i q
+      simp only [Puncture.endSign_eq_one hq, one_mul, Prod.mk.eta] at hs hv
+      exact ⟨_, .of_partialDiffeomorph
+        (contMDiffOn_comp_endChart_of_ne_inf ((hu i).of_le (by simp)) hq) hξ hp ht hs hv⟩)
+    (fun i ↦ by
+      obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend i .inf
+      simp only [Puncture.endSign_inf, neg_one_mul] at hs hv
+      exact ⟨_, .of_partialDiffeomorph
+        (contMDiffOn_comp_endChart_inf_comp_neg ((hu i).of_le (by simp))) hξ hp ht hs hv⟩)
+    hc₀ hc₁ h κ₀ κ₁
 
 /-- **Finitely many classes of Floer pairs of pants below every area level, uniformly over a
 compact family.** Let `ω` be a closed nondegenerate two-form on a closed manifold `M`, and `a` a
@@ -254,54 +322,25 @@ theorem finite_setOf_pantsGlue_vsub_area_lt_of_floer
           (pairOfPantsSeam (hu i).continuousOn (by decide) (hγ₁ i) (hγ i)) κ₁) -ᵥ κ = B) ∧
       PeriodGroup.area _ _ B < L}.Finite := by
   have hHc (q : Puncture) : Continuous (uncurry (H q)) := (hHs q).continuous
-  set cl : ι → SphericalPeriodGroup a c := fun i ↦ SphericalCapClass.pantsGlue
-    (pairOfPantsHom (hu i).continuousOn (hγ₀ i) (hγ₁ i) (hγ i))
-    (SphericalCapClass.transport
-      (pairOfPantsSeam (hu i).continuousOn (by decide) (hγ₀ i) (hγ i)) κ₀)
-    (SphericalCapClass.transport
-      (pairOfPantsSeam (hu i).continuousOn (by decide) (hγ₁ i) (hγ i)) κ₁) -ᵥ κ
-  -- A solution of area less than `L` has energy at most a constant.
-  have hE (i : {i // PeriodGroup.area _ _ (cl i) < L}) :
-      ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
-        (fun z x ↦ K (p i) (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (p i) (Complex.equivRealProdCLM.symm z) x Complex.I) (u i) z) ≤
-      ENNReal.ofReal (SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ +
-        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ -
-        SphericalCapClass.action hσ hdσ ha (H .inf) h κ + L + C) := by
-    obtain ⟨i, hi⟩ := i
-    have hJi (z) (hz : z ∈ thricePuncturedSphereReal) := hJt (p i) (hpA i) z hz (u i z)
-    obtain ⟨Φ₀, ξ₀, hξ₀, hp₀, ht₀, hs₀, hv₀⟩ := hend i .zero
-    obtain ⟨Φ₁, ξ₁, hξ₁, hp₁, ht₁, hs₁, hv₁⟩ := hend i .one
-    obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend i .inf
-    simp only [Puncture.endSign_zero, Puncture.endSign_one, Puncture.endSign_inf, one_mul,
-      neg_one_mul, Prod.mk.eta] at hs₀ hv₀ hs₁ hv₁ hs hv
-    have h₀ := exists_isSmoothBasedCap_pairOfPantsInputLoop (hu i) (q := .zero) (by decide)
-      (hγ₀ i) (exists_isSmoothBasedCap_iff.1 hc₀).1
-    have h₁ := exists_isSmoothBasedCap_pairOfPantsInputLoop (hu i) (q := .one) (by decide)
-      (hγ₁ i) (exists_isSmoothBasedCap_iff.1 hc₁).1
-    have hR := hω.integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm (fun z hz x v ↦
-      (contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt (hK _ (hpA i))
-        v).contMDiffAt ((isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds ⟨hz, ⟨⟩⟩))
-      (hKH _ (hpA i)) hH (fun q ↦ (hHs q).of_le (by norm_num)) (hu i).continuousOn
-    have hint := hω.integrableOn_floerEnergyDensity_of_isComplexLinearMap (hK _ (hpA i))
-      (hKH _ (hpA i)) hH ((hu i).of_le (by simp))
-      (by simpa only [eval₂_mfderiv_stdComplexLine ω] using harea i) hR
-      (tendsto_intervalIntegral_endChart_puncture_rec (hu i).continuousOn hHc (hγ₀ i) (hγ₁ i)
-        (hγ i)) hJi (hfloer i)
-    have hle := hω.setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add (hK _ (hpA i))
-      (hKH _ (hpA i)) hH hHc (hu i) (harea i) hR (hγ₀ i) (hγ₁ i) (hγ i) hξ₀ hp₀ ht₀ hs₀ hv₀ hξ₁ hp₁
-      ht₁ hs₁ hv₁ hξ hp ht hs hv ha₀ ha₁ ha hc₀ hc₁ (IsSmoothBasedCap.exists_collaredTrans h₀ h₁)
-      h₀ h₁ h κ₀ κ₁ κ (hC i) hJi (hfloer i) subset_rfl
-    rw [← ofReal_integral_eq_lintegral_ofReal hint ((ae_restrict_iff'
-      isOpen_thricePuncturedSphereReal.measurableSet).2 (.of_forall fun z hz ↦
-        floerEnergyDensity_nonneg hω (hJi z hz) (hfloer i z hz)))]
-    exact ENNReal.ofReal_le_ofReal (hle.trans (by gcongr))
-  -- So the solutions of area less than `L` glue to finitely many cap classes.
-  have hfin := (hω.finite_range_pantsGlue_of_floer (V := V)
-    (p := fun i : {i // PeriodGroup.area _ _ (cl i) < L} ↦ p i) (u := fun i ↦ u i)
-    hA hXs hXt hJc hJq hJt hKH hH hHs hJe hiso (hpA ·) (fun i ↦ hu i) (fun i ↦ hfloer i) hE
-    (fun i ↦ hγ₀ i) (fun i ↦ hγ₁ i) (fun i ↦ hγ i) (fun i ↦ hend i) hc₀ hc₁ h κ₀ κ₁).image (· -ᵥ κ)
-  exact hfin.subset (by rintro _ ⟨⟨i, rfl⟩, hi⟩; exact ⟨_, ⟨⟨i, hi⟩, rfl⟩, rfl⟩)
+  -- It suffices that the solutions of area less than `L` glue to finitely many classes.
+  -- This holds as their energy is at most a constant.
+  refine Set.Finite.setOf_exists_eq_and (F := (· -ᵥ κ)) ?_
+  refine hω.finite_range_pantsGlue_of_floer (V := V) (p := fun i : {i : ι // _} ↦ p i.val)
+    (u := fun i ↦ u i.val) hA hXs hXt hJc hJq hJt hKH hH hHs hJe hiso (fun i ↦ hpA i.val)
+    (fun i ↦ hu i.val) (fun i ↦ hfloer i.val)
+    (E₀ := SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ +
+      SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ -
+      SphericalCapClass.action hσ hdσ ha (H .inf) h κ + L + C) (fun i ↦ ?_) (fun i ↦ hγ₀ i.val)
+    (fun i ↦ hγ₁ i.val) (fun i ↦ hγ i.val) (fun i ↦ hend i.val) hc₀ hc₁ h κ₀ κ₁
+  obtain ⟨i, hi⟩ := i
+  have hR := hω.integrableOn_hamiltonianCurvature_of_eq_smul_endAngularForm (fun z hz x v ↦
+    (contMDiffOn_thricePuncturedSphereReal_prod_univ_of_forall_contMDiffAt (hK _ (hpA i))
+      v).contMDiffAt ((isOpen_thricePuncturedSphereReal.prod isOpen_univ).mem_nhds ⟨hz, ⟨⟩⟩))
+    (hKH _ (hpA i)) hH (fun q ↦ (hHs q).of_le (by norm_num)) (hu i).continuousOn
+  exact (hω.lintegral_floerEnergyDensity_le_action_add_action_sub_action_add (hK _ (hpA i))
+    (hKH _ (hpA i)) hH hHc (hu i) (harea i) hR (hγ₀ i) (hγ₁ i) (hγ i) (hend i) ha₀ ha₁ ha hc₀ hc₁ h
+    κ₀ κ₁ κ (hC i) (fun z hz ↦ hJt (p i) (hpA i) z hz (u i z)) (hfloer i)).trans
+      (ENNReal.ofReal_le_ofReal (by gcongr))
 
 end Finite
 

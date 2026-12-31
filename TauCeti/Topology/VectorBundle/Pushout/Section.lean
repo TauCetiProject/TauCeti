@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MilnorSquare.PatchedModule
-public import TauCeti.Topology.VectorBundle.ContinuousSection
+public import TauCeti.Topology.VectorBundle.ContinuousSection.Pullback
 public import TauCeti.Topology.VectorBundle.Pushout.Basic
 import TauCeti.Topology.FiberBundle.Separation
 import TauCeti.Topology.VectorBundle.Contractible
@@ -42,6 +42,9 @@ module of continuous sections of `E` onto `M(u)`, semilinear along `C(M, 𝕜) �
   `TauCeti.ClutchingFrames.projective_continuousSection`: when one of the restrictions to `S` is
   surjective, the sections of the clutched bundle form a finitely generated projective module over
   `C(M, 𝕜)`.
+* `TauCeti.ClutchingFrames.finite_continuousSection_of_homeomorph` and
+  `TauCeti.ClutchingFrames.projective_continuousSection_of_homeomorph`: the same for a bundle on a
+  space homeomorphic to `M` whose pullback to `M` is clutched.
 
 ## References
 
@@ -197,6 +200,36 @@ theorem projective_continuousSection
     Module.Projective C(↥(pushout i j), 𝕜) (ContinuousSection 𝕜 (n → 𝕜) E) :=
   have := RingHom.projective_patchedSubgroup h u
   .of_equiv a.sectionsEquiv.symm
+
+section Homeomorph
+
+variable {M : Type*} [TopologicalSpace M] {F : M → Type*} [∀ m, NormedAddCommGroup (F m)]
+  [∀ m, NormedSpace 𝕜 (F m)] [TopologicalSpace (TotalSpace (n → 𝕜) F)]
+  [FiberBundle (n → 𝕜) F] [VectorBundle 𝕜 (n → 𝕜) F] {e : (pushout i j : CompHaus) ≃ₜ M}
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
+
+/-- The continuous sections of a bundle on `M ≃ₜ pushout i j` form a finitely generated module over
+the continuous functions, if the pullback of the bundle to `pushout i j` is clutched and restriction
+to `S` is surjective on one of the two legs. -/
+theorem finite_continuousSection_of_homeomorph (a : ClutchingFrames i j u (e.toContinuousMap *ᵖ F))
+    (h : Function.Surjective (compRightRingHom 𝕜 i) ∨ Function.Surjective (compRightRingHom 𝕜 j)) :
+    Module.Finite C(M, 𝕜) (ContinuousSection 𝕜 (n → 𝕜) F) :=
+  have := a.finite_continuousSection h
+  .of_surjective (ContinuousSection.pullbackEquiv e).symm.toLinearMap
+    (ContinuousSection.pullbackEquiv e).symm.surjective
+
+/-- The continuous sections of a bundle on `M ≃ₜ pushout i j` form a projective module over the
+continuous functions, if the pullback of the bundle to `pushout i j` is clutched and restriction to
+`S` is surjective on one of the two legs. -/
+theorem projective_continuousSection_of_homeomorph
+    (a : ClutchingFrames i j u (e.toContinuousMap *ᵖ F))
+    (h : Function.Surjective (compRightRingHom 𝕜 i) ∨ Function.Surjective (compRightRingHom 𝕜 j)) :
+    Module.Projective C(M, 𝕜) (ContinuousSection 𝕜 (n → 𝕜) F) :=
+  have := a.projective_continuousSection h
+  .of_equiv (ContinuousSection.pullbackEquiv e).symm
+
+end Homeomorph
 
 end ClutchingFrames
 

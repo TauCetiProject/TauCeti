@@ -164,9 +164,6 @@ theorem
       (fun z y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
         (Complex.equivRealProdCLM.symm z) y Complex.I) z) (G' R z y) y)
     (hG'K : ∀ R z y, ‖G' R z y‖ ≤ LG) (hG'L : ∀ R z, LipschitzWith NG (G' R z))
-    (hKs : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
-      (fun y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
-        (Complex.equivRealProdCLM.symm z) y 1)) y)
     (hKt : ∀ R z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
         (Complex.equivRealProdCLM.symm z) y Complex.I)) y) {C₁ : ℝ}
@@ -268,7 +265,7 @@ theorem
     hx (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 1)
       (contDiff_uncurry_positiveEndHamiltonian hGs) hx)
     hxp hu hv hvp hκ hux hdux hvx huB hvB hp hpt hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG' hG'K hG'L
-    hKs hKt
+    hKt
     (exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_continuationNecks_preglueEnd_le
       ω hG hH hGs hHs hJe hJeq hx hxp (hu.of_le one_le_two) huF (hv.of_le one_le_two) hvp hvF hκ
       hux hdux hvx hdvx p)

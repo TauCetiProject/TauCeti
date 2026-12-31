@@ -8,7 +8,7 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.Braiding
 public import TauCeti.QuantumGroups.HalfAlgebra.Hopf
 public import TauCeti.QuantumGroups.HalfAlgebra.IntegralForm
-public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.DividedPower
+public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.DividedPower.Basic
 
 import TauCeti.Algebra.HopfAlgebra.Form.LaurentPolynomial
 
@@ -27,7 +27,8 @@ that of the half algebra over `K` vanishes after base change to `R`
 (`TauCeti.IsHalfDividedFormTensorSeparated`). This is proved for every Cartan datum if `R` is a
 `ℚ`-algebra, in particular for every field of characteristic zero, at every value of `v`, including
 all roots of unity. It also holds for every `R`, for instance for `R = ℤ[v, v⁻¹]`, if `A` is flat
-over `ℤ[v, v⁻¹]`; flatness of `A` is not proved here.
+over `ℤ[v, v⁻¹]`. This is the case for Cartan data of finite type
+(`TauCeti.CartanDatum.IsFiniteType.projective_halfDividedForm`).
 
 ## Main definitions
 

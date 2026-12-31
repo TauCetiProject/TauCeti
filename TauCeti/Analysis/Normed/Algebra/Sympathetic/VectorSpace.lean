@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
+public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
+public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.Analysis.Normed.Algebra.Sympathetic.Basic
@@ -17,6 +19,7 @@ import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 import Mathlib.CategoryTheory.Preadditive.Biproducts
 import Mathlib.RingTheory.SimpleModule.Rank
+import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 
 /-!
 # Sympathetic Vector Spaces
@@ -47,6 +50,8 @@ the `C`-structure of `Λ^d` is not part of the functor.
   `TauCeti.SympatheticVectorSpace.affineAddIso_hom_app_snd`,
   `TauCeti.SympatheticVectorSpace.inl_app_affineAddIso_inv_app` and
   `TauCeti.SympatheticVectorSpace.inr_app_affineAddIso_inv_app`.
+* `TauCeti.SympatheticVectorSpace.prop_affine`: a property of Vector Spaces which contains zero and
+  `𝕍¹` and is closed under binary products contains every `𝕍^d`.
 * `TauCeti.SympatheticVectorSpace.app_ne_zero_of_app_ne_zero`: a value of a map from a constant
   Vector Space into `𝕍^d` that is nonzero over one sympathetic algebra is nonzero over every
   other one: transport it through a `C`-valued point and the structure map.
@@ -201,6 +206,18 @@ theorem inr_app_affineAddIso_inv_app (d e : ℕ) (Λ : SympatheticAlgebra.{u, v}
           ((LinearEquiv.piFinAppend C Λ d e).symm.toLinearMap ∘ₗ LinearMap.inr C _ _)) := by
   rw [← NatTrans.comp_app]
   simp [affineAddIso]
+
+variable {p C} in
+/-- A property of Vector Spaces which contains zero and `𝕍¹` and is closed under binary products
+contains `𝕍^d` for every `d`. -/
+theorem prop_affine {P : ObjectProperty (SympatheticVectorSpace.{u, v} p C)} [P.ContainsZero]
+    [P.IsClosedUnderBinaryProducts] (h : P (affine p C 1)) (d : ℕ) : P (affine p C d) := by
+  have := P.isClosedUnderIsomorphisms_of_containsZero
+  induction d with
+  | zero => exact P.prop_of_isZero (isZero_affine_zero p C)
+  | succ d ih =>
+    exact P.prop_of_iso (affineAddIso p C d 1).symm
+      (P.prop_biprod_of_isClosedUnderBinaryProducts ih h)
 
 section ConstantLine
 

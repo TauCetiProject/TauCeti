@@ -18,8 +18,9 @@ The proof uses the geometric definition, so it works in arbitrary characteristic
 
 First, the determinant localization defining `O(GL_n)` is smooth and geometrically connected.
 For the normal-subgroup condition, work over an algebraically closed field and let `I` cut out a
-normal smooth unipotent closed subgroup. The simple standard `GL_n`-comodule is completely
-reducible, so the general normal-unipotent elimination theorem makes the subgroup act trivially.
+normal smooth unipotent closed subgroup. The standard `GL_n`-comodule is completely reducible: it is
+simple for `n ≥ 1` and zero for `n = 0`. So the general normal-unipotent elimination theorem makes
+the subgroup act trivially.
 Faithfulness of the standard representation then identifies `I` with the augmentation ideal.
 
 The final theorem transports this argument across the canonical identification
@@ -111,10 +112,9 @@ def reductiveCoordinateHopfAlgebra (k : Type u) [Field k] (n : ℕ) :
     ReductiveCommHopfAlgCat k where
   obj := ⟨coordinateHopfAlgebra k n, (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩
   property := by
-    have h : finiteTypeCoordinateHopfAlgebra k n =
-        ⟨coordinateHopfAlgebra k n, (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩ :=
-      ObjectProperty.FullSubcategory.ext (finiteTypeCoordinateHopfAlgebra_obj k n)
-    exact h ▸ reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k n
+    have h := reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k n
+    rw [finiteTypeCoordinateHopfAlgebra_eq_of] at h
+    exact h
 
 /-- The Hopf algebra underlying `reductiveCoordinateHopfAlgebra` is `coordinateHopfAlgebra`. -/
 @[simp]

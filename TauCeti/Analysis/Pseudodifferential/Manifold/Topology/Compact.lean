@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Manifold.Composition
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Topology
-import TauCeti.Analysis.LocallyConvex.Barrelled.Basic
 import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Analysis.Pseudodifferential.Manifold.ContinuousQuantization
 import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Complete
@@ -46,9 +44,10 @@ and in particular when one of the extensions of `L a` depends continuously on `a
 norm
 (`TauCeti.classicalPseudodifferentialOperators.continuous_of_continuous_chartSobolevExtension`).
 This is a statement about linear maps from Fréchet spaces, not an estimate of the coefficient and
-remainder seminorms by an operator norm. It shows that composition is separately continuous, and
-composition is jointly continuous because Fréchet spaces are barrelled
-(`TauCeti.classicalPseudodifferentialOperators.continuous_comp`).
+remainder seminorms by an operator norm.
+
+The continuity of the composition of operators does not need Sobolev spaces, and holds in part on
+noncompact manifolds: see `TauCeti.Analysis.Pseudodifferential.Manifold.Topology.Composition`.
 
 ## Dimension zero
 
@@ -71,15 +70,13 @@ Sobolev spaces do not depend continuously on the operator.
   and `TauCeti.classicalPseudodifferentialOperators.continuous_of_continuous_chartSobolevExtension`:
   automatic continuity of linear maps from Fréchet spaces, tested on smooth functions in one Sobolev
   space, or in one Sobolev operator norm.
-* `TauCeti.classicalPseudodifferentialOperators.continuous_comp`: composition is jointly continuous.
 
 ## References
 
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, §18.1, Definition
   18.1.20 and Theorems 18.1.8, 18.1.13 and 18.1.23.
 * R. B. Melrose, *Introduction to Microlocal Analysis*, §5.3.
-* W. Rudin, *Functional Analysis*, 2nd ed., Theorems 2.15 and 2.17 (the closed graph theorem and
-  separately continuous bilinear maps).
+* W. Rudin, *Functional Analysis*, 2nd ed., Theorem 2.15 (the closed graph theorem).
 -/
 
 public section
@@ -250,49 +247,6 @@ theorem continuous_of_continuous_chartSobolevExtension
       chartSobolevExtension_toChartSobolevSpace_of_mem (L a).property hψ ht u
 
 end Sobolev
-
-/-! ### Composition -/
-
-/-- **Composition is continuous.** On a compact manifold modelled on `ℝⁿ`, `n ≠ 0`, the composite
-`P ∘ Q` of classical pseudodifferential operators of orders `m` and `m'`, an operator of order
-`m + m'`, depends jointly continuously on `P` and `Q`: the coefficient and remainder seminorms of
-the chart symbols of `P ∘ Q` are controlled by those of `P` and of `Q`. -/
-theorem continuous_comp {m' : ℝ} :
-    Continuous fun R : classicalPseudodifferentialOperators (n := n) (M := M) m ×
-        classicalPseudodifferentialOperators (n := n) (M := M) m' ↦
-      (⟨R.1.val ∘ₗ R.2.val,
-        comp_mem_classicalPseudodifferentialOperators R.1.property R.2.property⟩ :
-          classicalPseudodifferentialOperators (n := n) (M := M) (m + m')) := by
-  let B : classicalPseudodifferentialOperators (n := n) (M := M) m →ₗ[ℂ]
-      classicalPseudodifferentialOperators (n := n) (M := M) m' →ₗ[ℂ]
-        classicalPseudodifferentialOperators (n := n) (M := M) (m + m') :=
-    LinearMap.mk₂ ℂ (fun P Q ↦ ⟨P.val ∘ₗ Q.val,
-        comp_mem_classicalPseudodifferentialOperators P.property Q.property⟩)
-      (fun _ _ _ ↦ Subtype.ext (LinearMap.add_comp _ _ _))
-      (fun _ _ _ ↦ Subtype.ext (LinearMap.smul_comp _ _ _))
-      (fun _ _ _ ↦ Subtype.ext (LinearMap.comp_add _ _ _))
-      (fun _ _ _ ↦ Subtype.ext (LinearMap.comp_smul _ _ _))
-  obtain ⟨N, c, ψ, hψ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one
-    (E := CoordinateSpace n) (M := M)
-  replace hψ := fun x ↦ hψ x (mem_univ x)
-  -- Test the composite on smooth functions `u` in `H^0(M)`: `P (Q u)` is the value at
-  -- `Q u ∈ H^m(M)` of the extension of `P` to `H^m(M) → H^0(M)`.
-  have hc (i : Fin N) := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
-    (c i)
-  refine LinearMap.continuous_uncurry_of_injective (𝕜 := ℂ)
-    (E := classicalPseudodifferentialOperators (n := n) (M := M) m)
-    (F := classicalPseudodifferentialOperators (n := n) (M := M) m')
-    (G := classicalPseudodifferentialOperators (n := n) (M := M) (m + m'))
-    B (g := fun R u ↦ toChartSobolevSpace hc ψ 0 (R.val u))
-    (continuous_pi (continuous_toChartSobolevSpace_apply hc ψ 0))
-    (fun _ _ h ↦ Subtype.ext <| LinearMap.ext fun u ↦
-      toChartSobolevSpace_injective hc ψ hψ 0 (congrFun h u))
-    (fun Q ↦ continuous_pi fun u ↦ ?_) fun P ↦ continuous_pi fun u ↦ ?_
-  · exact continuous_toChartSobolevSpace_apply hc ψ 0 (Q.val u)
-  exact ((chartSobolevExtension hc ψ hc ψ P.val m 0).continuous.comp
-    (continuous_toChartSobolevSpace_apply hc ψ m u)).congr
-      fun Q : classicalPseudodifferentialOperators (n := n) (M := M) m' ↦
-        chartSobolevExtension_toChartSobolevSpace_of_mem P.property hψ (sub_self m).ge (Q.val u)
 
 end Compact
 

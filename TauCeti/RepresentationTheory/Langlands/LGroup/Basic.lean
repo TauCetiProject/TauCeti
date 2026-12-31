@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Points
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
+public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.Topology.Algebra.Group.Semidirect.Product
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.GroupTheory.SemidirectProduct
@@ -39,6 +40,8 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
 ## Main definitions
 
 * `TauCeti.Langlands.LGroup`: the semidirect product `G(K) ⋊ W`.
+* `TauCeti.Langlands.LGroup.crossedCocycle`: the crossed cocycle `w ↦ (ρ (1, w)).left` of a
+  homomorphism `ρ` of L-groups over `W`.
 * `TauCeti.Langlands.LGroup.map`: the homomorphism of L-groups induced by an equivariant
   homomorphism of affine groups.
 * `TauCeti.Langlands.LGroup.toFiniteForm`: the homomorphism from `G(K) ⋊ W` to the `K`-points of
@@ -48,11 +51,24 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
 
 ## Main results
 
+* `TauCeti.Langlands.LGroup.conj_inl_left`: conjugation by `G(K)` on the component of `w` is
+  twisted conjugation on `G(K)`.
 * `TauCeti.Langlands.LGroup.isTopologicalGroup`: the L-group is a topological group if an open
   subgroup of `W` acts trivially.
-* `TauCeti.Langlands.LGroup.map_injective`: functoriality preserves injectivity.
+* `TauCeti.Langlands.LGroup.map_injective`: the homomorphism of L-groups is injective if the
+  homomorphism of affine groups is a closed immersion and `W → W'` is injective.
+* `TauCeti.Langlands.LGroup.map_surjective`: the homomorphism of L-groups is surjective if the maps
+  on `K`-points and `W → W'` are surjective.
+* `TauCeti.Langlands.LGroup.map_id_left_surjective`: restriction of the action along a surjection
+  `W → W'` gives a surjection of L-groups.
+* `TauCeti.Langlands.LGroup.ker_map`: for a closed immersion of affine groups, the kernel of the
+  homomorphism of L-groups is the kernel on `W`.
+* `TauCeti.Langlands.LGroup.commute_inl_inr_of_mem_ker`: an element of `W` that acts trivially on
+  the affine group commutes with its points.
 * `TauCeti.Langlands.LGroup.ker_toFiniteForm`: the kernel of the comparison with a finite form is
   the kernel of `W → Q`.
+* `TauCeti.Langlands.LGroup.finite_image_toFiniteForm_iff`: a set of elements has finite image in
+  a finite form exactly when its set of `G(K)`-coordinates is finite.
 * `TauCeti.Langlands.LGroup.continuous_toFiniteForm`: the comparison with a finite form is
   continuous if the kernel of `W → Q` is open.
 
@@ -81,6 +97,41 @@ abbrev LGroup (σ : W →* Aut H) (K : Type w) [CommRing K] [Algebra k K] : Type
   WithConv (H →ₐ[k] K) ⋊[pointsAction σ K] W
 
 namespace LGroup
+
+/-- An element of `W` that acts trivially on the affine group commutes with its points. -/
+theorem commute_inl_inr_of_mem_ker {σ : W →* Aut H} {K : Type w} [CommRing K] [Algebra k K] {w : W}
+    (hw : w ∈ σ.ker) (g : WithConv (H →ₐ[k] K)) : Commute (inl g : LGroup σ K) (inr w) :=
+  (commute_inr_inl (by
+    rw [MonoidHom.mem_ker.mp (ker_le_ker_pointsAction σ K hw), MulAut.one_apply])).symm
+
+/-- Conjugation by `g : G(K)` on the component of `w` in the L-group is twisted conjugation
+`x ↦ g x w(g)⁻¹` on `G(K)`. -/
+theorem conj_inl_left {σ : W →* Aut H} {K : Type w} [CommRing K] [Algebra k K] (x : LGroup σ K)
+    (g : WithConv (H →ₐ[k] K)) :
+    (inl g * x * (inl g)⁻¹).left =
+      g * x.left * (BialgHom.mapDomain ((σ x.right)⁻¹).asIso.hom.hom g)⁻¹ := by
+  rw [← MulAut.conj_apply, SemidirectProduct.conj_inl_left, map_inv, pointsAction_apply]
+
+section CrossedCocycle
+
+variable {H' : _root_.CommHopfAlgCat.{u} k} {σ : W →* Aut H} {τ : W →* Aut H'} {K : Type w}
+  [CommRing K] [Algebra k K]
+
+/-- The crossed cocycle `w ↦ (ρ (1, w)).left` of a homomorphism `ρ : G(K) ⋊ W → G'(K) ⋊ W` of
+L-groups over `W`. -/
+def crossedCocycle (ρ : LGroup σ K →* LGroup τ K) (hρ : rightHom.comp ρ = rightHom) :
+    CrossedCocycle (pointsAction τ K) :=
+  (CrossedCocycle.ofSemidirectHom (ρ.comp inr) (η := .id W)
+    (by rw [← MonoidHom.comp_assoc, hρ, rightHom_comp_inr])).comapOfEq (.id W)
+      (by simp only [MonoidHom.comp_id])
+
+@[simp]
+theorem crossedCocycle_apply (ρ : LGroup σ K →* LGroup τ K) (hρ : rightHom.comp ρ = rightHom)
+    (w : W) : crossedCocycle ρ hρ w = (ρ (inr w)).left := by
+  rw [crossedCocycle, CrossedCocycle.comapOfEq_apply, CrossedCocycle.ofSemidirectHom_apply,
+    MonoidHom.id_apply, MonoidHom.comp_apply]
+
+end CrossedCocycle
 
 section Topology
 
@@ -113,6 +164,12 @@ def map : LGroup σ K →* LGroup σ' K :=
   SemidirectProduct.map (BialgHom.mapDomain φ.hom) f fun w ↦
     MonoidHom.ext (mapDomain_pointsAction φ (h w))
 
+/-- The definition of `map`: it is the homomorphism of semidirect products given by the homomorphism
+on points and `f`. -/
+theorem map_def : map φ f h K = SemidirectProduct.map (BialgHom.mapDomain φ.hom) f
+    (fun w ↦ MonoidHom.ext (mapDomain_pointsAction φ (h w))) :=
+  (rfl)
+
 @[simp]
 theorem map_left (x : LGroup σ K) : (map φ f h K x).left = BialgHom.mapDomain φ.hom x.left :=
   SemidirectProduct.map_left ..
@@ -141,11 +198,30 @@ theorem map_injective (hφ : Function.Surjective φ.hom) (hf : Function.Injectiv
       simpa using congrArg SemidirectProduct.left hxy)
     (hf <| by simpa using congrArg SemidirectProduct.right hxy)
 
+/-- The homomorphism of L-groups is surjective if it is surjective on `W` and on the points of the
+affine group. -/
+theorem map_surjective
+    (hφ : Function.Surjective (BialgHom.mapDomain φ.hom : WithConv (H →ₐ[k] K) →* _))
+    (hf : Function.Surjective f) : Function.Surjective (map φ f h K) :=
+  SemidirectProduct.map_surjective _ hφ hf
+
+/-- If the homomorphism of affine groups is a closed immersion, the kernel of the homomorphism of
+L-groups is the kernel of `f`, as a subgroup of `W`. -/
+theorem ker_map (hφ : Function.Surjective φ.hom) :
+    (map φ f h K).ker = f.ker.map inr :=
+  ker_map_of_injective_left _ _ (BialgHom.mapDomain_injective_of_surjective (A := K) φ.hom hφ)
+
 /-- The identities of `G` and `W` induce the identity of the L-group. -/
 @[simp]
 theorem map_id : map (𝟙 H) (.id W) (fun _ ↦ by simp) K = .id (LGroup σ K) := by
   ext x : 1
   exact SemidirectProduct.ext (by simp) (by simp)
+
+/-- If `W` acts through a surjection `f : W → W'`, then the homomorphism `(g, w) ↦ (g, f w)` of
+L-groups is surjective. -/
+theorem map_id_left_surjective {f : W →* W'} {σ' : W' →* Aut H} (hf : Function.Surjective f) :
+    Function.Surjective (map (𝟙 H) f (σ := σ'.comp f) (σ' := σ') (fun _ ↦ by simp) K) :=
+  map_surjective _ _ _ K (fun g ↦ ⟨g, by simp⟩) hf
 
 /-- The homomorphism of L-groups induced by a composite is the composite of the induced
 homomorphisms. -/
@@ -211,6 +287,23 @@ theorem ker_toFiniteForm [Nontrivial K] :
     (toFiniteForm (K := K) h).ker = η.ker.map inr := by
   rw [toFiniteForm, MonoidHom.ker_comp_of_injective _ _ (ConstantGroup.semidirectPoint_injective ρ),
     ker_map_id_left]
+
+/-- A set of elements of the L-group has finite image in a finite form exactly when the set of its
+`G(K)`-coordinates is finite. So finiteness of the image does not depend on the finite form. -/
+theorem finite_image_toFiniteForm_iff {S : Set (LGroup σ K)} :
+    (toFiniteForm h '' S).Finite ↔ (SemidirectProduct.left '' S).Finite := by
+  cases subsingleton_or_nontrivial K
+  · -- Over the zero ring every group of points is trivial.
+    exact iff_of_true (Set.toFinite _) (Set.toFinite _)
+  have himage : toFiniteForm h '' S =
+      (ConstantGroup.semidirectPoint ρ K ∘ SemidirectProduct.equivProd.symm) ''
+        ((fun x : LGroup σ K ↦ (x.left, η x.right)) '' S) := by
+    rw [Set.image_image]
+    exact Set.image_congr fun x _ ↦ (toFiniteForm_apply h x).trans <|
+      congrArg _ (SemidirectProduct.ext (by simp) (by simp))
+  rw [himage, Set.finite_image_iff ((ConstantGroup.semidirectPoint_injective ρ).comp
+      SemidirectProduct.equivProd.symm.injective).injOn, ← Set.finite_image_fst_and_snd_iff,
+    and_iff_left (Set.toFinite _), Set.image_image]
 
 /-- The comparison of the L-group with a finite form is continuous if the kernel of `W → Q` is
 open. -/

@@ -32,9 +32,12 @@ rational function field.
   `TauCeti.Place.ord_adicOfIrreducible_eq_zero_iff`: the zeros, poles and units at `P_q` are
   detected by divisibility of the reduced numerator and denominator by `q`.
 * `TauCeti.Place.ord_adicOfIrreducible_algebraMap_irreducible`: an irreducible polynomial has
-  order one at the place it defines and order zero elsewhere, and
+  order one at the place it defines (`TauCeti.Place.ord_adicOfIrreducible_algebraMap_self`) and
+  order zero elsewhere, and
   `TauCeti.Place.ord_adicOfIrreducible_algebraMap_of_squarefree` extends this to squarefree
   polynomials;
+  `TauCeti.Place.ord_valuation_adicOfIrreducible_polyUnit_self` is the first of these for the
+  order of the valuation;
   `TauCeti.Place.ord_adicOfIrreducible_X` and its two `simp` specializations spell this out
   for `X`, and `TauCeti.Place.ord_adicOfIrreducible_X_sub_C_self` and
   `TauCeti.Place.ord_adicOfIrreducible_X_sub_C_of_not_associated` for `X - a`, whose order at
@@ -116,6 +119,20 @@ theorem ord_adicOfIrreducible_algebraMap_irreducible {q p : k[X]} (hq : Irreduci
     norm_num
   · rw [Nat.cast_eq_zero, multiplicity_eq_zero (.of_not_isUnit hq.not_isUnit hp.ne_zero)]
     exact fun hdiv ↦ h (hq.associated_of_dvd hp hdiv)
+
+/-- An irreducible polynomial has order one at its own finite place. -/
+@[simp]
+theorem ord_adicOfIrreducible_algebraMap_self {q : k[X]} (hq : Irreducible q) :
+    (adicOfIrreducible hq).ord (algebraMap k[X] (RatFunc k) q) = 1 :=
+  (adicOfIrreducible hq).isUniformizer_iff_ord_eq_one.mp (isUniformizer_adicOfIrreducible hq)
+
+/-- An irreducible polynomial, as a unit of `k(X)`, has order one at its own place. This is stated
+for the order of the valuation, the form in which reduced unit parts and the residues of Milnor
+K-theory take their uniformizer; `TauCeti.Place.ord_valuation` turns it into `Place.ord`. -/
+theorem ord_valuation_adicOfIrreducible_polyUnit_self {q : k[X]} (hq : Irreducible q) :
+    (adicOfIrreducible hq).valuation.ord (TauCeti.RatFunc.polyUnit q hq.ne_zero : RatFunc k) =
+      1 := by
+  rw [ord_valuation, TauCeti.RatFunc.coe_polyUnit, ord_adicOfIrreducible_algebraMap_self hq]
 
 /-- A polynomial fraction with a power of `q` as denominator is integral at
 every finite place distinct from the place of `q`. -/

@@ -13,7 +13,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.TwoVector
-import TauCeti.Geometry.Symplectic.Complex.Module.Conjugacy
+import TauCeti.Geometry.Symplectic.JHolomorphic.AffineFrame.HausdorffMeasure
 import TauCeti.MeasureTheory.Function.Coarea.Eilenberg
 import TauCeti.Order.Interval.Finite
 
@@ -61,16 +61,21 @@ The same holds through any point `p` of a finite-dimensional real normed space o
 least `4`, for a structure of class `C²` near `p` that need not be standard there
 (`TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem_of_four_le_finrank`):
 a real-linear frame `Φ : ℂⁿ → E` with `J(p) Φ = Φ i` reads `J` near `p` as a structure on `ℂⁿ`
-standard at `0`, and the affine map `x ↦ p + Φ x` carries the disc found there back. This is the
+standard at `0`, and the affine map `x ↦ p + Φ x` carries the disc found there back
+(`ContDiffAt.exists_continuousLinearEquiv_euclideanSpace_and_hausdorffMeasure_ne_top`). This is the
 form in which the disc is read in a chart of an almost complex manifold.
 
 ## Main results
 
-* `TauCeti.IsNearLinearDiscFamily`: a family of maps `u_ξ` through `0`, indexed by first jets
-  `‖ξ‖ ≤ 1`, that are close to the complex lines `w ↦ w ξ` in `C¹`, together with their
-  dependence on `ξ`.
-* `TauCeti.norm_sub_add_mul_norm_sub_le_mul_norm_sub`: the pencil of discs through `0` with first
-  jets `(ξ₀ + s η) / 2` is antilipschitz in `(s, z)` on `ρ ≤ |z| < ε`.
+* `TauCeti.IsNearLinearDiscFamily`: a family of maps `u_ξ` through `0`, indexed by vectors
+  `‖ξ‖ ≤ 1`, that are differentiable on a disc, with derivatives uniformly close to those of the
+  complex lines `w ↦ w ξ`, and likewise for the differences `u_ξ - u_{ξ'}`.
+* `TauCeti.norm_sub_add_mul_norm_sub_le_mul_norm_sub`: the pencil of the maps `u_ξ` of such a
+  family with parameters `ξ = (ξ₀ + s η) / 2`, `|s| < 1/2`, is antilipschitz in `(s, z)` on
+  `ρ ≤ |z| < ε` for every `ρ > 0`, if the family is within `κ ≤ 1/16` of the complex lines.
+* `TauCeti.IsNearLinearDiscFamily.exists_ne_zero_forall_norm_le_of_mem`: in such a family, some
+  `u_ξ` with nonzero parameter `‖ξ‖ < 1` meets `Z` in countably many points and misses it on an
+  annulus.
 * `TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem`: a nonconstant
   `J`-holomorphic disc through `0` whose preimage of a set `Z` of finite two-dimensional Hausdorff
   measure near `0` is countable and lies in a closed disc of radius less than `1`.
@@ -93,23 +98,26 @@ open scoped NNReal ENNReal Topology InnerProductSpace
 
 namespace TauCeti
 
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+section Family
 
-/-- The first jets `(ξ₀ + s η) / 2` of the pencil have norm at most `1` for unit `ξ₀, η` and
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+/-- The parameters `(ξ₀ + s η) / 2` of the pencil have norm less than `1` for unit `ξ₀, η` and
 `|s| < 1/2`. -/
-private theorem norm_two_inv_smul_add_smul_le {ξ₀ η : F} (h₀ : ‖ξ₀‖ = 1) (hη : ‖η‖ = 1) {s : ℂ}
-    (hs : ‖s‖ < 2⁻¹) : ‖(2⁻¹ : ℂ) • (ξ₀ + s • η)‖ ≤ 1 := by
+private theorem norm_two_inv_smul_add_smul_lt {ξ₀ η : F} (h₀ : ‖ξ₀‖ = 1) (hη : ‖η‖ = 1) {s : ℂ}
+    (hs : ‖s‖ < 2⁻¹) : ‖(2⁻¹ : ℂ) • (ξ₀ + s • η)‖ < 1 := by
   rw [norm_smul, norm_inv, Complex.norm_ofNat]
   have := (norm_add_le ξ₀ (s • η)).trans_eq (by rw [norm_smul, h₀, hη, mul_one])
   linarith
 
-/-- A family of maps `u_ξ : ℂ → F`, indexed by first jets `‖ξ‖ ≤ 1`, that are close to the complex
+/-- A family of maps `u_ξ : ℂ → F`, indexed by vectors `‖ξ‖ ≤ 1`, that are close to the complex
 lines `w ↦ w ξ` on the disc of radius `ε`: each `u_ξ` is differentiable there and passes through
-`0`, its derivative is within `κ` of the derivative of `w ↦ w ξ`, and its dependence on the first
-jet is close to that of the complex lines, in that `Du_ξ - Du_{ξ'}` is within `‖ξ - ξ'‖ / 8` of
-the derivative of `w ↦ w (ξ - ξ')`. The `J`-holomorphic discs of
+`0`, its derivative is within `κ` of the derivative of `w ↦ w ξ`, and its dependence on `ξ` is
+close to that of the complex lines, in that `Du_ξ - Du_{ξ'}` is within `‖ξ - ξ'‖ / 8` of the
+derivative of `w ↦ w (ξ - ξ')`. The parameter `ξ` need not be the first jet of `u_ξ` at `0`, which
+is only within `κ` of it. The `J`-holomorphic discs of
 `TauCeti.exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_and_apply_smul_eq`
-form such a family. -/
+form such a family, and have first jet `ξ`. -/
 structure IsNearLinearDiscFamily (u : F → ℂ → F) (ε κ : ℝ) : Prop where
   /-- Each `u_ξ` is differentiable on the disc of radius `ε`. -/
   differentiableOn : ∀ ξ : F, ‖ξ‖ ≤ 1 → DifferentiableOn ℝ (u ξ) (ball 0 ε)
@@ -173,6 +181,10 @@ private theorem norm_apply_le (hu : IsNearLinearDiscFamily u ε κ) {ξ : F} (h�
 
 end IsNearLinearDiscFamily
 
+end Family
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+
 section Pencil
 
 variable {u : F → ℂ → F} {ε κ : ℝ}
@@ -180,7 +192,7 @@ variable {u : F → ℂ → F} {ε κ : ℝ}
 /-- **The pencil of discs through `0` is antilipschitz away from `0`.** Let `ξ₀, η` be orthonormal
 and let `u_ξ`, for `‖ξ‖ ≤ 1`, be a family of maps through `0` on the disc of radius `ε` close to the
 complex lines (`TauCeti.IsNearLinearDiscFamily`): differentiable, with derivatives within
-`κ ≤ 1 / 16` of those of the complex lines `w ↦ w ξ`, and with first-jet dependence within
+`κ ≤ 1 / 16` of those of the complex lines `w ↦ w ξ`, and with dependence on `ξ` within
 `‖ξ - ξ'‖ / 8` of that of the complex lines. Then the pencil `(s, z) ↦ u_{ξ(s)}(z)` with
 `ξ(s) = (ξ₀ + s η) / 2` satisfies, for `|s|, |s'| < 1/2`, `z, z'` in the disc of radius `ε` and
 `ρ ≤ |z|`,
@@ -195,11 +207,11 @@ theorem norm_sub_add_mul_norm_sub_le_mul_norm_sub {ξ₀ η : F} (h₀ : ‖ξ�
   set ξ := (2⁻¹ : ℂ) • (ξ₀ + s • η)
   set ξ' := (2⁻¹ : ℂ) • (ξ₀ + s' • η)
   have hnorm : ∀ t : ℂ, ‖t‖ < 2⁻¹ → ‖(2⁻¹ : ℂ) • (ξ₀ + t • η)‖ ≤ 1 := fun t ht ↦
-    norm_two_inv_smul_add_smul_le h₀ hη ht
+    (norm_two_inv_smul_add_smul_lt h₀ hη ht).le
   have hξξ : ξ - ξ' = (2⁻¹ * (s - s')) • η := by simp only [ξ, ξ', mul_smul]; module
   have hnξ : ‖ξ - ξ'‖ = 2⁻¹ * ‖s - s'‖ := by
     rw [hξξ, norm_smul, norm_mul, norm_inv, Complex.norm_ofNat, hη, mul_one]
-  -- The error terms: the first-jet dependence at `z` and the closeness of `u_{ξ'}` to its line.
+  -- The error terms: the dependence on `ξ` at `z` and the closeness of `u_{ξ'}` to its line.
   have hA := hu.norm_sub_sub_smul_sub_le (hnorm s hs) (hnorm s' hs') hz
   have hB := hu.norm_sub_smul_sub_sub_smul_le (hnorm s' hs') hz hz'
   -- The main term is the difference of the complex lines, in coordinates along `ξ₀` and `η`.
@@ -255,7 +267,7 @@ private theorem hausdorffMeasure_setOf_pencil_mem_ne_top [MeasurableSpace F] [Bo
   have hball : ∀ p : R, f p ∈ ball (0 : F) r := fun p ↦ by
     obtain ⟨hp1, -, hp3⟩ := p.property
     have hb : ‖f p‖ ≤ (1 + κ) * ‖p.val.2‖ :=
-      hu.norm_apply_le (norm_two_inv_smul_add_smul_le h₀ hη hp1) (mem_ball_zero_iff.2 hp3)
+      hu.norm_apply_le (norm_two_inv_smul_add_smul_lt h₀ hη hp1).le (mem_ball_zero_iff.2 hp3)
     rw [mem_ball_zero_iff]
     nlinarith [norm_nonneg p.val.2, mul_le_mul_of_nonneg_right hκ (norm_nonneg p.val.2)]
   have hset : {p : ℂ × ℂ | ‖p.1‖ < 2⁻¹ ∧ ρ < ‖p.2‖ ∧ ‖p.2‖ < ε ∧
@@ -273,16 +285,17 @@ private theorem hausdorffMeasure_setOf_pencil_mem_ne_top [MeasurableSpace F] [Bo
 least `2`, let `u_ξ`, for `‖ξ‖ ≤ 1`, be a family of maps through `0` on the disc of radius `ε₀`
 close to the complex lines within `1 / 16` (`TauCeti.IsNearLinearDiscFamily`), and let `Z` have
 finite two-dimensional Hausdorff measure in the ball of radius `r`. Then there are `ε ≤ ε₀` with
-`2 ε ≤ r`, a nonzero first jet `‖ξ‖ ≤ 1` and radii `0 ≤ ρ₁ < ρ₂ < ε` such that `u_ξ` meets `Z` at
+`2 ε ≤ r`, a nonzero parameter `‖ξ‖ < 1` and radii `0 ≤ ρ₁ < ρ₂ < ε` such that `u_ξ` meets `Z` at
 countably many points of the disc of radius `ε`, and every `z` with `‖z‖ < ρ₂` and `u_ξ(z) ∈ Z` has
 `‖z‖ ≤ ρ₁`. -/
-private theorem exists_ne_zero_forall_norm_le_of_mem [FiniteDimensional ℂ F] [MeasurableSpace F]
-    [BorelSpace F] (hF : 2 ≤ finrank ℂ F) {ε₀ : ℝ} (hε₀ : 0 < ε₀)
+theorem IsNearLinearDiscFamily.exists_ne_zero_forall_norm_le_of_mem
+    [MeasurableSpace F] [BorelSpace F] (hF : 2 ≤ finrank ℂ F) {ε₀ : ℝ} (hε₀ : 0 < ε₀)
     (hu : IsNearLinearDiscFamily u ε₀ 16⁻¹) {Z : Set F} {r : ℝ} (hr : 0 < r)
     (hZ : μH[2] (Z ∩ ball 0 r) ≠ ∞) :
-    ∃ ε ≤ ε₀, 2 * ε ≤ r ∧ ∃ ξ : F, ‖ξ‖ ≤ 1 ∧ ξ ≠ 0 ∧ (ball 0 ε ∩ u ξ ⁻¹' Z).Countable ∧
+    ∃ ε ≤ ε₀, 2 * ε ≤ r ∧ ∃ ξ : F, ‖ξ‖ < 1 ∧ ξ ≠ 0 ∧ (ball 0 ε ∩ u ξ ⁻¹' Z).Countable ∧
       ∃ ρ₁ ρ₂ : ℝ, 0 ≤ ρ₁ ∧ ρ₁ < ρ₂ ∧ ρ₂ < ε ∧ ∀ z : ℂ, ‖z‖ < ρ₂ → u ξ z ∈ Z → ‖z‖ ≤ ρ₁ := by
-  -- An orthonormal pair `ξ₀, η` spanning the first jets of the pencil.
+  have : FiniteDimensional ℂ F := Module.finite_of_finrank_pos (by omega)
+  -- An orthonormal pair `ξ₀, η` spanning the parameters of the pencil.
   set b := stdOrthonormalBasis ℂ F
   have h₀ : ‖b ⟨0, by omega⟩‖ = 1 := b.orthonormal.1 _
   have hη : ‖b ⟨1, by omega⟩‖ = 1 := b.orthonormal.1 _
@@ -311,9 +324,9 @@ private theorem exists_ne_zero_forall_norm_le_of_mem [FiniteDimensional ℂ F] [
   obtain ⟨c, hc, hle⟩ := exists_lt_forall_le_of_finite_inter_Ioo
     (show ε / 2 < 3 * ε / 4 by linarith) ((hfin.image (‖·‖)).subset inter_subset_left)
   refine ⟨ε, min_le_left _ _, hεr, (2⁻¹ : ℂ) • (ξ₀ + s • η),
-    norm_two_inv_smul_add_smul_le h₀ hη hs, fun h0 ↦ ?_, ?_, ε / 2, min c (3 * ε / 4), by linarith,
+    norm_two_inv_smul_add_smul_lt h₀ hη hs, fun h0 ↦ ?_, ?_, ε / 2, min c (3 * ε / 4), by linarith,
     lt_min hc (by linarith), (min_le_right _ _).trans_lt (by linarith), fun z hz hzZ ↦ ?_⟩
-  · -- The first jet is nonzero, since its coordinate along `ξ₀` is `1 / 2`.
+  · -- The parameter is nonzero, since its coordinate along `ξ₀` is `1 / 2`.
     have := norm_add_norm_le_two_mul_norm_smul_add_smul h₀ hη h 1 s
     rw [one_smul, show ξ₀ + s • η = (2 : ℂ) • ((2⁻¹ : ℂ) • (ξ₀ + s • η)) by simp [smul_smul],
       h0, smul_zero, norm_zero, norm_one] at this
@@ -345,7 +358,7 @@ radius `r`, together with `ρ < 1` such that every `z` in the unit disc with `u(
 `‖z‖ ≤ ρ`; moreover there are only countably many such `z`. So the restriction of `u` to the unit
 disc is a nonconstant `J`-holomorphic disc through `0` whose preimage of `Z` is countable and lies
 in a compact subdisc. -/
-theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem [FiniteDimensional ℂ F]
+theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem
     [MeasurableSpace F] [BorelSpace F] (hF : 2 ≤ finrank ℂ F) {J : F → F →L[ℝ] F}
     (hJ : ContDiffAt ℝ 2 J 0) (hJ0 : ∀ v, J 0 v = I • v)
     (hJJ : ∀ᶠ x in 𝓝 0, ∀ v, J x (J x v) = -v) {Z : Set F} {r : ℝ} (hr : 0 < r)
@@ -354,6 +367,7 @@ theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem [FiniteD
       (∀ z ∈ ball (0 : ℂ) R, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) ∧
       MapsTo u (ball 0 R) (ball 0 r) ∧ (ball 0 1 ∩ u ⁻¹' Z).Countable ∧
         ∃ ρ < 1, ∀ z ∈ ball (0 : ℂ) 1, u z ∈ Z → ‖z‖ ≤ ρ := by
+  have : FiniteDimensional ℂ F := Module.finite_of_finrank_pos (by omega)
   -- The discs `u_ξ` through `0`, within `1/16` of complex lines, and one of them meeting `Z` only
   -- within radius `ρ₁` inside the disc of radius `ρ₂`.
   obtain ⟨ε₀, hε₀, u, hu, -, hjet⟩ :=
@@ -362,7 +376,8 @@ theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem [FiniteD
   have hfam : IsNearLinearDiscFamily u ε₀ 16⁻¹ := ⟨fun ξ hξ ↦ (hu ξ hξ).1.differentiableOn
     one_ne_zero, fun ξ hξ ↦ (hu ξ hξ).2.1, fun ξ hξ ↦ (hu ξ hξ).2.2.2.2, hjet⟩
   obtain ⟨ε, hεε₀, hεr, ξ, hξ, hξ0, hcount, ρ₁, ρ₂, hρ₁, hρ₁₂, hρ₂ε, hT⟩ :=
-    exists_ne_zero_forall_norm_le_of_mem hF hε₀ hfam hr hZ
+    hfam.exists_ne_zero_forall_norm_le_of_mem hF hε₀ hr hZ
+  replace hξ := hξ.le
   obtain ⟨huC, hu0, hu1, heq, -⟩ := hu ξ hξ
   have hρ₂ : 0 < ρ₂ := by linarith
   have hεsub : ball (0 : ℂ) ε ⊆ ball 0 ε₀ := ball_subset_ball hεε₀
@@ -397,7 +412,6 @@ theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem [FiniteD
     rw [le_div_iff₀ hρ₂, mul_comm]
     rwa [norm_smul, Real.norm_of_nonneg hρ₂.le] at hz
 
-
 /-- **A pseudoholomorphic disc through any point of a real chart.** Let `E` be a finite-dimensional
 real normed space of dimension at least `4`, such as a chart of an almost complex four-manifold,
 and let `J : E → (E →L[ℝ] E)` be of class `C²` near `p`, with `J(x)² = -1` near `p`. Let `Z ⊆ E`
@@ -408,69 +422,33 @@ radius `r` about `p`, together with `ρ < 1` such that every `z` in the unit dis
 has `‖z‖ ≤ ρ`, and there are only countably many such `z`. Unlike
 `TauCeti.exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem`, the structure need not
 be standard at `p`: a real-linear frame `ℂⁿ → E` carrying `i` to `J(p)`
-(`ContinuousLinearMap.exists_continuousLinearEquiv_euclideanSpace_comp_eq_comp_I_smul`) reduces
-to that case. -/
+(`ContDiffAt.exists_continuousLinearEquiv_euclideanSpace_of_apply_apply_eq_neg`) reduces to that
+case. -/
 theorem exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem_of_four_le_finrank
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [MeasurableSpace E] [BorelSpace E] (hE : 4 ≤ finrank ℝ E) {J : E → E →L[ℝ] E} {p : E}
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (hE : 4 ≤ finrank ℝ E) {J : E → E →L[ℝ] E} {p : E}
     (hJ : ContDiffAt ℝ 2 J p) (hJJ : ∀ᶠ x in 𝓝 p, ∀ v, J x (J x v) = -v) {Z : Set E} {r : ℝ}
     (hr : 0 < r) (hZ : μH[2] (Z ∩ ball p r) ≠ ∞) :
     ∃ R > 1, ∃ u : ℂ → E, ContDiffOn ℝ 1 u (ball 0 R) ∧ u 0 = p ∧ fderiv ℝ u 0 1 ≠ 0 ∧
       (∀ z ∈ ball (0 : ℂ) R, fderiv ℝ u z 1 + J (u z) (fderiv ℝ u z I) = 0) ∧
       MapsTo u (ball 0 R) (ball p r) ∧ (ball 0 1 ∩ u ⁻¹' Z).Countable ∧
         ∃ ρ < 1, ∀ z ∈ ball (0 : ℂ) 1, u z ∈ Z → ‖z‖ ≤ ρ := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
   -- A complex frame `Φ : ℂⁿ → E` with `J(p) Φ = Φ i`, and `J` read through `x ↦ p + Φ x`.
-  obtain ⟨n, Φ, hΦ⟩ := (J p).exists_continuousLinearEquiv_euclideanSpace_comp_eq_comp_I_smul
-    (ContinuousLinearMap.ext hJJ.self_of_nhds)
-  set F := EuclideanSpace ℂ (Fin n)
-  have hF : 2 ≤ finrank ℂ F := by
+  obtain ⟨n, Φ, J', -, hJ', hJ'0, hJJ', htr, r', hr', hAball, hZ'⟩ :=
+    hJ.exists_continuousLinearEquiv_euclideanSpace_and_hausdorffMeasure_ne_top hJJ hr
+      zero_le_two hZ
+  have hF : 2 ≤ finrank ℂ (EuclideanSpace ℂ (Fin n)) := by
     have h := Φ.toLinearEquiv.finrank_eq
-    rw [finrank_real_of_complex, finrank_euclideanSpace_fin] at h
-    rw [finrank_euclideanSpace_fin]
+    rw [finrank_real_of_complex] at h
     omega
-  set A : F → E := fun x ↦ p + Φ x
-  set J' : F → F →L[ℝ] F := fun x ↦ (Φ.symm : E →L[ℝ] F) ∘L J (A x) ∘L (Φ : F →L[ℝ] E)
-  have hA : ContDiff ℝ 2 A := contDiff_const.add Φ.contDiff
-  have hA0 : A 0 = p := by simp [A]
-  have hΦJ (x : F) (v : F) : Φ (J' x v) = J (A x) (Φ v) := by simp [J']
-  have hJ' : ContDiffAt ℝ 2 J' 0 :=
-    contDiffAt_const.clm_comp (((hA0 ▸ hJ : ContDiffAt ℝ 2 J (A 0)).comp 0 hA.contDiffAt).clm_comp
-      contDiffAt_const)
-  have hJ'0 (v : F) : J' 0 v = I • v :=
-    Φ.injective (by rw [hΦJ, hA0]; simpa using congr($hΦ v))
-  have hJJ' : ∀ᶠ x in 𝓝 (0 : F), ∀ v, J' x (J' x v) = -v := by
-    filter_upwards [(hA.continuous.tendsto' 0 p hA0).eventually hJJ] with x hx v
-    exact Φ.injective (by rw [hΦJ, hΦJ, hx, map_neg])
-  -- The preimage of `Z` has finite measure in a ball that `A` maps into the ball about `p`.
-  set r' := r / (‖(Φ : F →L[ℝ] E)‖ + 1)
-  have hr' : 0 < r' := div_pos hr (by positivity)
-  have hAball : MapsTo A (ball 0 r') (ball p r) := fun x hx ↦ by
-    rw [mem_ball_zero_iff] at hx
-    rw [mem_ball_iff_norm, add_sub_cancel_left]
-    calc ‖Φ x‖ ≤ ‖(Φ : F →L[ℝ] E)‖ * ‖x‖ := (Φ : F →L[ℝ] E).le_opNorm x
-      _ < (‖(Φ : F →L[ℝ] E)‖ + 1) * r' := by nlinarith [norm_nonneg (Φ : F →L[ℝ] E)]
-      _ = r := mul_div_cancel₀ r (by positivity)
-  have hZ' : μH[2] (A ⁻¹' Z ∩ ball 0 r') ≠ ∞ := by
-    have hlip : LipschitzWith ‖(Φ.symm : E →L[ℝ] F)‖₊ fun w ↦ Φ.symm (w - p) :=
-      ((Φ.symm : E →L[ℝ] F).lipschitzWith.comp
-        (LipschitzWith.id.sub (LipschitzWith.const p))).weaken (by simp)
-    have hsub : A ⁻¹' Z ∩ ball 0 r' ⊆ (fun w ↦ Φ.symm (w - p)) '' (Z ∩ ball p r) :=
-      fun x hx ↦ ⟨A x, ⟨hx.1, hAball hx.2⟩, by simp [A]⟩
-    exact ne_top_of_le_ne_top (ENNReal.mul_ne_top (by simp) hZ)
-      ((measure_mono hsub).trans (hlip.hausdorffMeasure_image_le zero_le_two _))
   obtain ⟨R, hR, u, huC, hu0, hu1, hCR, hmaps, hcount, ρ, hρ, hT⟩ :=
     exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_le_of_mem hF hJ' hJ'0 hJJ' hr' hZ'
-  -- The disc `A ∘ u`, whose derivative is `Φ` applied to that of `u`.
-  have hfd (z : ℂ) (hz : z ∈ ball (0 : ℂ) R) :
-      fderiv ℝ (A ∘ u) z = (Φ : F →L[ℝ] E) ∘L fderiv ℝ u z :=
-    (((Φ : F →L[ℝ] E).hasFDerivAt.comp z ((huC.differentiableOn one_ne_zero z hz).differentiableAt
-      (isOpen_ball.mem_nhds hz)).hasFDerivAt).const_add p).fderiv
-  refine ⟨R, hR, A ∘ u, (hA.of_le one_le_two).comp_contDiffOn huC, by simp [hu0, hA0], ?_,
-    fun z hz ↦ ?_, hAball.comp hmaps, hcount, ρ, hρ, hT⟩
-  · rw [hfd 0 (mem_ball_self (by linarith)), ContinuousLinearMap.comp_apply]
-    exact fun h ↦ hu1 (Φ.injective (by simpa using h))
-  · have h := congrArg Φ (hCR z hz)
-    rw [map_add, hΦJ, map_zero] at h
-    simpa [hfd z hz] using h
+  -- The disc `w ↦ p + Φ (u w)`, whose derivative is `Φ` applied to that of `u`.
+  refine ⟨R, hR, fun w ↦ p + Φ (u w), contDiffOn_const.add (Φ.contDiff.comp_contDiffOn huC),
+    by simp [hu0], ?_, fun z hz ↦ (htr u z).2 (hCR z hz), fun z hz ↦ hAball (hmaps hz), hcount, ρ,
+    hρ, hT⟩
+  rw [(htr u 0).1, ContinuousLinearMap.comp_apply]
+  exact fun h ↦ hu1 (Φ.injective (by simpa using h))
 
 end TauCeti

@@ -315,10 +315,9 @@ private theorem perturbationPullback_realChart_plumbedPerturbation_stdComplexLin
     (h stdComplexLineImag).trans (by rw [equivRealProdCLM_symm_stdComplexLineImag])⟩
 
 omit [TopologicalSpace M] [ChartedSpace G M] in
-/-- For `L > 4`, the plumbing chart carries the points of the inserted pair of pants off the
-collar `s_∞ < 2 - L` into the plumbed four-punctured sphere. -/
-private theorem realChart_plumbingMap_mem_plumbedSphere_of_le_sub_two (hq : q ≠ inf)
-    (hL : 4 < L) {w : ℝ × ℝ}
+/-- The plumbing chart carries the points of the inserted pair of pants off the collar
+`s_∞ < 2 - L` into the plumbed four-punctured sphere. -/
+private theorem realChart_plumbingMap_mem_plumbedSphere_of_le_sub_two (hq : q ≠ inf) {w : ℝ × ℝ}
     (hw : Complex.equivRealProdCLM.symm w ≠ 0 ∧ Complex.equivRealProdCLM.symm w ≠ 1)
     (hwL : inf.endSign * (inf.endCoord (Complex.equivRealProdCLM.symm w)).re ≤ L - 2) :
     (Complex.equivRealProdCLM.symm (realChart (q.plumbingMap L) w) ≠ 0 ∧
@@ -326,7 +325,7 @@ private theorem realChart_plumbingMap_mem_plumbedSphere_of_le_sub_two (hq : q �
       Complex.equivRealProdCLM.symm (realChart (q.plumbingMap L) w) ≠ q.plumbingMap L 1 := by
   rw [endSign_inf, neg_one_mul] at hwL
   rw [equivRealProdCLM_symm_realChart]
-  exact mapsTo_plumbingMap hq (by linarith) ⟨hw, by linarith⟩
+  exact mapsTo_plumbingMap hq ⟨hw, by linarith⟩
 
 end TauCeti.Floer
 
@@ -747,7 +746,7 @@ theorem differentiableAt_uncurry_plumbedPerturbation_realChart_plumbingMap
   (contDiffAt_uncurry_plumbedPerturbation hq hHa hHb hHas hHbs hab hL
     (by
       rw [equivRealProdCLM_symm_realChart]
-      exact mapsTo_plumbingMap hq (by linarith) ⟨hw.1, by linarith [hw.2]⟩) y v).differentiableAt
+      exact mapsTo_plumbingMap hq ⟨hw.1, by linarith [hw.2]⟩) y v).differentiableAt
     one_ne_zero
 
 end TauCeti.Floer
@@ -832,7 +831,7 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap (ω : Smo
         (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I)
         (u ∘ realChart (q.plumbingMap L)) w).toLinearMap := by
-  have hP := realChart_plumbingMap_mem_plumbedSphere_of_le_sub_two hq hL hw hwL
+  have hP := realChart_plumbingMap_mem_plumbedSphere_of_le_sub_two hq hw hwL
   obtain ⟨hs, ht⟩ := perturbationPullback_realChart_plumbedPerturbation_stdComplexLine hq hab
     hw.1 hwL
   rw [← ω.perturbedMFDeriv_congr_perturbation _ hs ht]
@@ -862,7 +861,7 @@ theorem floerEnergyDensity_comp_realChart_plumbingMap (ω : SmoothTwoForm I M) (
         (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I)
         u (realChart (q.plumbingMap L) w) := by
-  have hP := realChart_plumbingMap_mem_plumbedSphere_of_le_sub_two hq hL hw hwL
+  have hP := realChart_plumbingMap_mem_plumbedSphere_of_le_sub_two hq hw hwL
   obtain ⟨hs, ht⟩ := perturbationPullback_realChart_plumbedPerturbation_stdComplexLine hq hab
     hw.1 hwL
   rw [← ω.floerEnergyDensity_congr_perturbation _ hs ht]
