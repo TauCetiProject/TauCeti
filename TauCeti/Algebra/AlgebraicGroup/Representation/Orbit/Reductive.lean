@@ -11,7 +11,6 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.InvariantTheory
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Coideal
-import TauCeti.RingTheory.Spectrum.Prime.RingHom
 
 /-!
 # Homogeneous spaces of reductive subgroups as closed orbits
@@ -89,13 +88,17 @@ theorem exists_isClosed_orbit_of_isLinearlyReductive {H : _root_.CommHopfAlgCat.
   obtain ⟨V, _, _, _, _, w, hw⟩ := Comodule.exists_range_orbitCoordinates_eq
     (I.coinvariants.fg_iff_finiteType.mpr (I.finiteType_coinvariants_of_isLinearlyReductive hI))
     fun _ hb ↦ comul_mem_range_lTensor_of_mem_coinvariants hb
-  exact ⟨V, _, _, _, inferInstance, w,
-    Comodule.stabilizerHopfIdeal_eq_of_range_orbitCoordinates_eq hw
-      (toIdeal_eq_span_coinvariants_counit_eq_zero_of_isLinearlyReductive I hI), hw,
-    AlgHom.isClosed_range_comap_of_surjective_comap_range_val _ <| by
-      rw [hw]
-      exact I.surjective_comap_coinvariants_of_isGeometricallyReductive
-        hI.isGeometricallyReductive⟩
+  have hstab := Comodule.stabilizerHopfIdeal_eq_of_range_orbitCoordinates_eq hw
+    (toIdeal_eq_span_coinvariants_counit_eq_zero_of_isLinearlyReductive I hI)
+  refine ⟨V, _, _, _, inferInstance, w, hstab, hw, ?_⟩
+  -- The orbit map is the surjection `G → Spec B` followed by the closed immersion `Spec B → V`.
+  have hsurj := I.surjective_comap_coinvariants_of_isGeometricallyReductive
+    hI.isGeometricallyReductive
+  rw [AlgHom.toRingHom_eq_coe] at hsurj
+  rw [← Comodule.val_comp_quotientOrbitCoordinates hstab.le, AlgHom.toRingHom_eq_coe,
+    AlgHom.comp_toRingHom, PrimeSpectrum.comap_comp, hsurj.range_comp]
+  exact PrimeSpectrum.isClosed_range_comap_of_surjective _ _
+    ((Comodule.quotientOrbitCoordinates_surjective_iff hstab.le).mpr hw)
 
 /-- **The homogeneous space of a reductive subgroup is a closed orbit, in characteristic zero.** Let
 `N` be a reductive closed subgroup of an affine group `G` of finite type over a field `k` of

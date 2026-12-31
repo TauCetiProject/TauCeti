@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.Poin
 public import TauCeti.Topology.Algebra.PointTopology.Basic
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
-import TauCeti.RingTheory.FiniteType.GenericPointLifting
+import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
 
 /-!
 # Closed orbits of vectors
@@ -21,13 +21,13 @@ affine group, and let `v` be a vector of a projective representation `V` of `G`.
 a closed subset of the prime spectrum of the polynomial functions on `V`.
 
 If the matrix coefficients of `v` generate a subalgebra `B` of `H`, then `Spec B` is the closure of
-the orbit, so the orbit is closed if `G → Spec B` is surjective; see
-`AlgHom.isClosed_range_comap_of_surjective_comap_range_val`. For a subgroup `N` of a group `G`
+the orbit, so the orbit is closed if `G → Spec B` is surjective. For a subgroup `N` of a group `G`
 and the algebra `B` of functions on `G` invariant under right translation by `N`, this is how
-homogeneous spaces give closed orbits.
+homogeneous spaces give closed orbits; see
+`TauCeti.Algebra.AlgebraicGroup.Representation.Orbit.Reductive`.
 
-This file describes the points of a closed orbit over an algebraically closed field `K` over
-`k`. The orbit of `v` under `G(K)` consists of all points of `K ⊗ V` at which the polynomials that
+This file describes the points of a closed orbit over an algebraically closed field `K` over `k`.
+The orbit of `v` under `G(K)` consists of all points of `K ⊗ V` at which the polynomials that
 vanish on the orbit vanish. So if `K` is a topological field, for instance `ℂ`, then the orbit of
 `v` under `G(K)` is a closed subset of `K ⊗ V` with the module topology over `K`, which is the usual
 topology if `K ⊗ V` is finite-dimensional.

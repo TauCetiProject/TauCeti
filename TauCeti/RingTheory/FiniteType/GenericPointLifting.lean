@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.WithConv
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.FinitePresentation
-public import Mathlib.RingTheory.Spectrum.Prime.Topology
 import Mathlib.RingTheory.FiniteStability
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Localization.Away.AdjoinRoot
@@ -33,10 +32,6 @@ sets `V(g₁, …, gₙ) \ V(a)`. One of them contains the image of the generic 
 is the kernel of `f`, and therefore contains every prime in `V(ker f) \ V(a)`. A point whose kernel
 lies in the image lifts by the Nullstellensatz.
 
-If the image of `Spec B` in `Spec A` is closed, then every `K`-point of `A` that vanishes on the
-kernel of `f` lifts to `B`. Here it is enough that `f` is of finite type, and `B` need not be a
-domain.
-
 For rational points over an algebraically closed field `k` this is recorded through the predicate
 `Set.ContainsBasicOpenPoints S J` on a set `S` of rational points of `A` and an ideal `J` of
 `A`: there is an element `g` outside `J` such that `S` contains every rational point which vanishes
@@ -45,8 +40,6 @@ for the kernel of `f`.
 
 ## Main declarations
 
-* `AlgHom.exists_comp_eq_of_isClosed_range_comap`: if the image is closed, all points that vanish on
-  the kernel lift.
 * `AlgHom.exists_notMem_ker_forall_exists_comp_eq`: generic points of the closure of the image
   lift.
 * `AlgHom.exists_notMem_ker_forall_exists_comp_eq_and_apply_ne_zero`: the lift can be chosen with
@@ -106,22 +99,6 @@ namespace AlgHom
 
 variable {k : Type u} {A : Type v} {B : Type w}
 variable [CommRing k] [CommRing A] [Algebra k A] [CommRing B] [Algebra k B]
-
-/-- **Lifting of points to a map with closed image.** Let `f : A →ₐ[k] B` be of finite type, and
-suppose that the image of the spectrum of `B` in the spectrum of `A` is closed. Then every point of
-`A` with values in an algebraically closed field that vanishes on the kernel of `f` lifts to a point
-of `B`. -/
-theorem exists_comp_eq_of_isClosed_range_comap {K : Type x} [Field K] [Algebra k K] [IsAlgClosed K]
-    (f : A →ₐ[k] B) (hft : f.FiniteType)
-    (hf : IsClosed (Set.range (PrimeSpectrum.comap f.toRingHom))) (p : A →ₐ[k] K)
-    (hp : RingHom.ker (f : A →+* B) ≤ RingHom.ker (p : A →+* K)) :
-    ∃ q : B →ₐ[k] K, q.comp f = p := by
-  -- The kernel of `p` is in the closure of the image, so it is in the image.
-  obtain ⟨P, hP⟩ : (⟨RingHom.ker p.toRingHom, RingHom.ker_isPrime _⟩ : PrimeSpectrum A) ∈
-      Set.range (PrimeSpectrum.comap f.toRingHom) := by
-    rwa [← hf.closure_eq, PrimeSpectrum.closure_range_comap, PrimeSpectrum.mem_zeroLocus,
-      SetLike.coe_subset_coe]
-  exact exists_comp_eq_of_comap_eq_ker f hft p P hP
 
 variable [IsDomain B]
 
