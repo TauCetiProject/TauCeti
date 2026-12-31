@@ -108,7 +108,7 @@ theorem IsCompatible.exists_finiteDimensional_forall_covBy_orthogonalAd
   obtain ⟨m, hm, hmY⟩ := hQ.exists_compactWeightSpace_ne_bot_and_lie_compactCartanY_eq_zero
   obtain ⟨q, hq, hq0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hm
   have hmS : m ∈ S := fun hm2 ↦ by
-    have hΩ := (hχ.gl2Casimir_eq_smul q).symm.trans <|
+    have hΩ := (hχ.gl2Casimir_apply_eq_smul q).symm.trans <|
       gl2Casimir_apply_of_lie_compactCartanY_eq_zero (hQ.lie_compactCartanH hq) (hmY hm2 q hq)
     simpa using (smul_left_injective ℂ hq0 hΩ).symm
   -- An `O(2)`-equivariant section of `N' → N' / N` carries `q` to a vector of weight `m`.

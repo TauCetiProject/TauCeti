@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Basic
 public import TauCeti.RepresentationTheory.GL2.CompactCartan
+import TauCeti.Algebra.Lie.OfAssociative
 
 /-!
 # The Casimir operator of `𝔤𝔩₂(ℂ)` as an element of the enveloping algebra
@@ -22,8 +23,8 @@ infinitesimal character `χ` it is the scalar `χ Ω`.
 ## Main results
 
 * `TauCeti.centralAction_gl2CasimirElement`: `Ω` acts by the Casimir operator.
-* `TauCeti.UniversalEnvelopingAlgebra.HasInfinitesimalCharacter.gl2Casimir_eq_smul`: the Casimir
-  operator of a module with infinitesimal character `χ` is `χ Ω`.
+* `TauCeti.UniversalEnvelopingAlgebra.HasInfinitesimalCharacter.gl2Casimir_apply_eq_smul`: the
+  Casimir operator of a module with infinitesimal character `χ` is `χ Ω`.
 -/
 
 public section
@@ -49,10 +50,11 @@ private theorem gl2CasimirElement_mem_center :
       (2 : ℂ) • (ι compactCartanY * ι compactCartanX)) ∈
     Subalgebra.center ℂ (_root_.UniversalEnvelopingAlgebra ℂ 𝔤) := by
   let U := _root_.UniversalEnvelopingAlgebra ℂ 𝔤
-  let f : 𝔤 →ₗ⁅ℂ⁆ Module.End ℂ U := (AlgHom.toLieHom (Algebra.lmul ℂ U)).comp ι
+  let f : 𝔤 →ₗ⁅ℂ⁆ Module.End ℂ U := LieHom.leftRegularRep ι
   let : LieRingModule 𝔤 U := LieRingModule.compLieHom U f
   let : LieModule ℂ 𝔤 U := LieModule.compLieHom U f
-  have hl (N : 𝔤) (u : U) : ⁅N, u⁆ = ι N * u := rfl
+  have hl (N : 𝔤) (u : U) : ⁅N, u⁆ = ι N * u := by
+    rw [LieRingModule.compLieHom_apply, Module.End.lie_apply, LieHom.leftRegularRep_apply]
   set z : U := (4⁻¹ : ℂ) • (ι compactCartanH * ι compactCartanH +
     (2 : ℂ) • (ι compactCartanX * ι compactCartanY) +
     (2 : ℂ) • (ι compactCartanY * ι compactCartanX)) with hz
@@ -89,7 +91,7 @@ theorem centralAction_gl2CasimirElement :
     LieModule.toEnd_apply_apply]
 
 /-- On a module with infinitesimal character `χ`, the Casimir operator is the scalar `χ Ω`. -/
-theorem UniversalEnvelopingAlgebra.HasInfinitesimalCharacter.gl2Casimir_eq_smul
+theorem UniversalEnvelopingAlgebra.HasInfinitesimalCharacter.gl2Casimir_apply_eq_smul
     {χ : Subalgebra.center ℂ (_root_.UniversalEnvelopingAlgebra ℂ 𝔤) →ₐ[ℂ] ℂ}
     (h : HasInfinitesimalCharacter ℂ 𝔤 V χ) (v : V) :
     gl2Casimir V v = χ gl2CasimirElement • v := by

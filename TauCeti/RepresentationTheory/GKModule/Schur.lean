@@ -43,8 +43,9 @@ holds when `Ad(K)` fixes `Z(U(𝔤))`, the centre acts by scalars, so an irreduc
   the unique scalar unit acting as a given automorphism in this setting.
 * `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter`: an irreducible admissible
   `(𝔤, K)`-module on which `K` commutes with the centre has an infinitesimal character.
-* `TauCeti.GKModule.IsIrreducible.exists_hasInfinitesimalCharacter_of_finiteDimensional`: the same
-  without admissibility, when the centre acts through a finite-dimensional quotient.
+* `exists_hasInfinitesimalCharacter_of_finiteDimensional_quotient_ker_centralAction`, in the
+  namespace `TauCeti.GKModule.IsIrreducible`: the same without admissibility, when the centre acts
+  through a finite-dimensional quotient.
 
 ## References
 
@@ -161,11 +162,13 @@ theorem IsIrreducible.exists_hasInfinitesimalCharacter [IsAlgClosed k] (hM : M.I
     ⟨{ centralAction k 𝔤 V z with map_lie' := centralAction_lie z _ _ }, fun g v ↦ by
       simpa only [LieModuleHom.coe_mk] using (hZ g z v).symm⟩
 
+namespace IsIrreducible
+
 /-- **An irreducible `(𝔤, K)`-module on which the centre of `U(𝔤)` acts through a finite-dimensional
 quotient has an infinitesimal character** when `K` commutes with the centre. Admissibility is not
 needed: every central element satisfies a polynomial equation, so it has an eigenvector. -/
-theorem IsIrreducible.exists_hasInfinitesimalCharacter_of_finiteDimensional [IsAlgClosed k]
-    (hM : M.IsIrreducible)
+theorem exists_hasInfinitesimalCharacter_of_finiteDimensional_quotient_ker_centralAction
+    [IsAlgClosed k] (hM : M.IsIrreducible)
     (hZ : ∀ (g : K) (z : Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤)) (v : V),
       M.ρ g (centralAction k 𝔤 V z v) = centralAction k 𝔤 V z (M.ρ g v))
     [FiniteDimensional k (Subalgebra.center k (UniversalEnvelopingAlgebra k 𝔤) ⧸ RingHom.ker
@@ -188,5 +191,7 @@ theorem IsIrreducible.exists_hasInfinitesimalCharacter_of_finiteDimensional [IsA
   let f : Hom M M := ⟨{ centralAction k 𝔤 V z with map_lie' := centralAction_lie z _ _ },
     fun g v ↦ by simpa only [LieModuleHom.coe_mk] using (hZ g z v).symm⟩
   exact ⟨c, hM.apply_eq_smul_of_apply_eq_smul (f := f) hw.2 hw.apply_eq_smul⟩
+
+end IsIrreducible
 
 end TauCeti.GKModule

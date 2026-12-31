@@ -89,34 +89,18 @@ theorem exists_hasInfinitesimalCharacter_quotient_comap_incl_of_covBy [IsAlgClos
           RingHom.ker (χ : Z →+* k) := by
   have hirr := isIrreducible_quotient_comap_incl_of_covBy h
   have := hirr.nontrivial
-  have hzQ (z : Z) (v : N'.toLieSubmodule) :
-      centralAction k 𝔤 (N'.toLieSubmodule ⧸ (N.comap N'.incl).toLieSubmodule) z
-        ((N.comap N'.incl).mkQ v) = (N.comap N'.incl).mkQ (centralAction k 𝔤 _ z v) :=
-    (map_centralAction (N.comap N'.incl).mkQ.toLieModuleHom z v).symm
-  have hzN (z : Z) (v : N'.toLieSubmodule) :
-      (centralAction k 𝔤 N'.toLieSubmodule z v : V) = centralAction k 𝔤 V z v :=
-    map_centralAction N'.toLieSubmodule.incl z v
-  have hker : RingHom.ker (centralAction k 𝔤 V : Z →+* Module.End k V) ≤ RingHom.ker
-      (centralAction k 𝔤 (N'.toLieSubmodule ⧸ (N.comap N'.incl).toLieSubmodule) :
-        Z →+* Module.End k (N'.toLieSubmodule ⧸ (N.comap N'.incl).toLieSubmodule)) := by
-    intro z hz
-    rw [RingHom.mem_ker, RingHom.coe_coe] at hz ⊢
-    refine LinearMap.ext fun q ↦ ?_
-    obtain ⟨v, rfl⟩ := (N.comap N'.incl).mkQ_surjective q
-    have hv : centralAction k 𝔤 N'.toLieSubmodule z v = 0 :=
-      Subtype.ext (by rw [hzN, hz, LinearMap.zero_apply, ZeroMemClass.coe_zero])
-    rw [hzQ, hv, map_zero, LinearMap.zero_apply]
+  have hker := (ker_centralAction_le_of_injective N'.incl.toLieModuleHom (by simp)).trans <|
+    ker_centralAction_le_of_surjective (N.comap N'.incl).mkQ.toLieModuleHom
+      (by simpa using (N.comap N'.incl).mkQ_surjective)
   have : FiniteDimensional k (Z ⧸ RingHom.ker
       (centralAction k 𝔤 (N'.toLieSubmodule ⧸ (N.comap N'.incl).toLieSubmodule) :
         Z →+* Module.End k (N'.toLieSubmodule ⧸ (N.comap N'.incl).toLieSubmodule))) :=
     Module.Finite.of_surjective (hM := ‹_›) ((Submodule.factor hker).restrictScalars k)
       (Submodule.factor_surjective hker)
-  obtain ⟨χ, hχ⟩ := hirr.exists_hasInfinitesimalCharacter_of_finiteDimensional fun g z q ↦ by
-    obtain ⟨v, rfl⟩ := (N.comap N'.incl).mkQ_surjective q
-    rw [hzQ, ← Hom.map_ρ_apply, ← Hom.map_ρ_apply, hzQ]
-    congr 1
-    ext
-    rw [hzN, submodule_ρ_apply_coe, submodule_ρ_apply_coe, hzN, hZ]
+  obtain ⟨χ, hχ⟩ :=
+    hirr.exists_hasInfinitesimalCharacter_of_finiteDimensional_quotient_ker_centralAction fun g z ↦
+      map_centralAction_of_surjective _ (N.comap N'.incl).mkQ_surjective
+        (map_centralAction_of_injective _ N'.incl_injective (hZ g z))
   exact ⟨χ, hχ, hχ.ker_centralAction_eq ▸ hker⟩
 
 /-- **Subspaces that see the irreducible subquotients.** Let `M` be a module on which `K` commutes
