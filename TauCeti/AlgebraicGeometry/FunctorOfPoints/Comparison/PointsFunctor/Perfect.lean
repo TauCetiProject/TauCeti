@@ -16,6 +16,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.AlgebraicGeometry.Scheme.ToSpecZMod
+import TauCeti.CategoryTheory.Comma.Over
 import TauCeti.CategoryTheory.Subfunctor.Equalizer
 
 /-!
