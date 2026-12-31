@@ -9,22 +9,14 @@ public import Mathlib.CategoryTheory.Sites.ConstantSheaf
 public import Mathlib.Topology.Sheaves.Flasque
 public import Mathlib.CategoryTheory.Sites.ConcreteSheafification
 import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
-import TauCeti.Algebra.Category.ModuleCat.Kernels
-import TauCeti.Algebra.Homology.HomologicalComplex.Basic
-import TauCeti.Algebra.Homology.HomologySequenceLemmas
 import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
 import TauCeti.AlgebraicTopology.Singular.Subspace
-import TauCeti.AlgebraicTopology.Singular.Subdivision.Small.Equiv
 public import TauCeti.Algebra.Homology.Functor.AsFunctor
 public import TauCeti.AlgebraicTopology.Cohomology.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
 public import Mathlib.Topology.Sheaves.SheafOfFunctions
 public import Mathlib.AlgebraicTopology.SimplicialSet.TopAdj
 import Mathlib.Algebra.Homology.Single
-import Mathlib.Algebra.Homology.HomologicalComplexAbelian
-import Mathlib.Algebra.Homology.HomologySequenceLemmas
-import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
-import Mathlib.CategoryTheory.Abelian.Exact
 import TauCeti.Topology.Sheaves.Flasque.Locality
 import TauCeti.Algebra.Homology.Adjunction
 import TauCeti.Algebra.Homology.Single.Kernel
@@ -56,8 +48,6 @@ so its sheafification is flasque on every space. Compatible raw cochains on a co
 a global extension, and every first-plus cochain has a raw representative on the whole open set.
 Hence the first-plus presheaves are flasque. These constructions do not assert higher exactness or
 higher-degree flasqueness of the sheafification on arbitrary spaces.
-The global raw-to-first-plus comparison is a quasi-isomorphism. Its kernel is acyclic because a
-closed cochain vanishing on a covering sieve has a primitive vanishing on that sieve.
 
 ## References
 
@@ -67,8 +57,6 @@ of restrictions and first-plus descent are adapted from Paul-Lez/HodgeConjecture
 * [Cochain.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Definitions/AlgebraicTopology/Singular/Sheaf/Cochain.lean)
 * [Degree-zero descent](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Singular/Sheaf/CochainDescent.lean)
 * [CochainFlasque.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Singular/Sheaf/CochainFlasque.lean)
-* [SubdivisionCochain.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Singular/Sheaf/SubdivisionCochain.lean#L1113-L1260)
-  for the locally zero primitive and global first-plus comparison.
 -/
 
 public section
@@ -76,7 +64,6 @@ public section
 noncomputable section
 
 open CategoryTheory TopologicalSpace Opposite
-open CategoryTheory.Limits
 
 universe u v w r
 
@@ -604,239 +591,5 @@ instance singularCochainSheafComplex_X_zero_isFlasque :
     Presheaf.IsFlasque.of_iso (CategoryTheory.isoSheafify _
       (X.singularCochainPresheafComplex_X_zero_isSheaf R k M))
   exact h
-
-end TopCat
-
-namespace TopCat
-
-open CategoryTheory.Limits
-
-variable {C : Type v} [Category.{w} C] [Limits.HasCoproducts.{u} C] [Preadditive C]
-  (X : TopCat.{u}) (R : C) (k : Type r) [Ring k] [Linear k C] (M : C)
-
-/-- Evaluation of the singular-cochain presheaf complex on the whole space. -/
-@[expose] def globalRawSingularCochainComplex : CochainComplex (ModuleCat.{w} k) ℕ :=
-  (((evaluation (Opens X)ᵒᵖ (ModuleCat.{w} k)).obj (op ⊤)).mapHomologicalComplex
-    (ComplexShape.up ℕ)).obj (X.singularCochainPresheafComplex R k M)
-
-section PlusComparison
-
-variable [UnivLE.{u, w}]
-
-attribute [local instance] ModuleCat.hasLimitsOfSize
-
-/-- Evaluation of the first-plus singular-cochain presheaf complex on the whole space. -/
-@[expose] def globalSingularCochainPlusComplex : CochainComplex (ModuleCat.{w} k) ℕ :=
-  (((evaluation (Opens X)ᵒᵖ (ModuleCat.{w} k)).obj (op ⊤)).mapHomologicalComplex
-    (ComplexShape.up ℕ)).obj
-      (((Opens.grothendieckTopology X).plusFunctor (ModuleCat.{w} k)).mapHomologicalComplex
-        (ComplexShape.up ℕ) |>.obj (X.singularCochainPresheafComplex R k M))
-
-/-- The first-plus comparison on global singular cochains. -/
-@[expose] def topOpenToGlobalSingularCochainPlusComplex :
-    X.globalRawSingularCochainComplex R k M ⟶ X.globalSingularCochainPlusComplex R k M :=
-  (((evaluation (Opens X)ᵒᵖ (ModuleCat.{w} k)).obj (op ⊤)).mapHomologicalComplex
-    (ComplexShape.up ℕ)).map
-      ((NatTrans.mapHomologicalComplex
-        ((Opens.grothendieckTopology X).toPlusNatTrans (ModuleCat.{w} k))
-        (ComplexShape.up ℕ)).app (X.singularCochainPresheafComplex R k M))
-
-@[simp]
-theorem topOpenToGlobalSingularCochainPlusComplex_f (n : ℕ) :
-    (X.topOpenToGlobalSingularCochainPlusComplex R k M).f n =
-      ((Opens.grothendieckTopology X).toPlus
-        ((X.singularCochainPresheafComplex R k M).X n)).app (op ⊤) := rfl
-
-/-- A raw singular cochain has zero first-plus image exactly when it vanishes locally. -/
-theorem singularCochain_toPlus_eq_zero_iff (V : Opens X) (n : ℕ)
-    (φ : ((X.singularCochainPresheafComplex R k M).X n).obj (op V)) :
-    ((Opens.grothendieckTopology X).toPlus
-        ((X.singularCochainPresheafComplex R k M).X n)).app (op V) φ = 0 ↔
-      ∃ S : (Opens.grothendieckTopology X).Cover V,
-        ∀ I : S.Arrow, ((X.singularCochainPresheafComplex R k M).X n).map I.f.op φ = 0 := by
-  let J := Opens.grothendieckTopology X
-  let P := (X.singularCochainPresheafComplex R k M).X n
-  have : Limits.PreservesFilteredColimitsOfSize.{u, u} (forget (ModuleCat.{w} k)) :=
-    Limits.preservesFilteredColimitsOfSize_of_univLE.{w, w} _
-  have (W : Opens X) : Limits.PreservesColimitsOfShape (J.Cover W)ᵒᵖ
-      (forget (ModuleCat.{w} k)) :=
-    Limits.PreservesFilteredColimitsOfSize.preserves_filtered_colimits _
-  rw [← map_zero (ConcreteCategory.hom ((J.toPlus P).app (op V)))]
-  constructor
-  · intro h
-    simp only [GrothendieckTopology.Plus.toPlus_eq_mk] at h
-    rw [GrothendieckTopology.Plus.eq_mk_iff_exists] at h
-    obtain ⟨S, h₁, h₂, hS⟩ := h
-    refine ⟨S, fun I ↦ ?_⟩
-    have hSI := congrArg (fun e : Meq P S ↦ e I) hS
-    simpa [Meq.refine, Meq.mk, P] using hSI
-  · rintro ⟨S, hS⟩
-    simp only [GrothendieckTopology.Plus.toPlus_eq_mk]
-    rw [GrothendieckTopology.Plus.eq_mk_iff_exists]
-    refine ⟨S, homOfLE le_top, homOfLE le_top, ?_⟩
-    ext I
-    simpa [Meq.refine, Meq.mk, P] using hS I
-
-instance topOpenToGlobalSingularCochainPlusComplex_epi_f (n : ℕ) :
-    Epi ((X.topOpenToGlobalSingularCochainPlusComplex R k M).f n) :=
-  (ModuleCat.epi_iff_surjective _).2
-    (X.singularCochainPresheafComplex_X_toPlus_surjective R k M ⊤ n)
-
-end PlusComparison
-end TopCat
-
-namespace TopCat
-
-variable {C : Type v} [Category.{w} C] [Limits.HasCoproducts.{u} C] [Preadditive C]
-  (X : TopCat.{u}) (R : C) (k : Type r) [Ring k] [Linear k C] (M : C)
-
-private def coveringSieveTopFamily
-    (S : (Opens.grothendieckTopology X).Cover (⊤ : Opens X)) :
-    S.Arrow → Set ((Opens.toTopCat X).obj ⊤) :=
-  fun I ↦ (Opens.inclusionTopIso X).hom ⁻¹' (I.Y : Set X)
-
-private theorem coveringSieveTopFamily_isOpen
-    (S : (Opens.grothendieckTopology X).Cover (⊤ : Opens X)) (I : S.Arrow) :
-    IsOpen (coveringSieveTopFamily X S I) :=
-  I.Y.isOpen.preimage (Opens.inclusionTopIso X).hom.hom.continuous
-
-private theorem coveringSieveTopFamily_iUnion
-    (S : (Opens.grothendieckTopology X).Cover (⊤ : Opens X)) :
-    ⋃ I, coveringSieveTopFamily X S I = Set.univ := by
-  apply Set.eq_univ_of_forall
-  intro x
-  obtain ⟨V, f, hf, hx⟩ := ((Opens.mem_grothendieckTopology X).mp S.property)
-    ((Opens.inclusionTopIso X).hom x) (Set.mem_univ _)
-  exact Set.mem_iUnion.mpr ⟨GrothendieckTopology.Cover.Arrow.mk V f hf, hx⟩
-
-/-- Restriction to a sieve can be tested on its open subsets of the top open. -/
-private theorem coveringSieveTopFamily_restrict_eq_zero_iff
-    (S : (Opens.grothendieckTopology X).Cover (⊤ : Opens X)) (n : ℕ)
-    (g : ((toSSet.obj ((Opens.toTopCat X).obj ⊤)).chainComplex R).X n ⟶ M) :
-    (∀ I : S.Arrow,
-      (SSet.chainComplexMap (toSSet.map ((Opens.toTopCat X).map I.f)) R).f n ≫ g = 0) ↔
-      ∀ I : S.Arrow, (SSet.chainComplexMap
-        (toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal (coveringSieveTopFamily X S I))))
-          R).f n ≫ g = 0 := by
-  let U := coveringSieveTopFamily X S
-  let e (I : S.Arrow) : TopCat.of (U I) ≅ (Opens.toTopCat X).obj I.Y :=
-    TopCat.isoOfHomeo
-      ((TopCat.homeoOfIso (Opens.inclusionTopIso X)).sets (t := (I.Y : Set X)) rfl)
-  have ha (I : S.Arrow) :
-      TopCat.ofHom (ContinuousMap.subtypeVal (U I)) =
-        (e I).hom ≫ (Opens.toTopCat X).map I.f := by
-    ext x
-    rfl
-  have hb (I : S.Arrow) :
-      (Opens.toTopCat X).map I.f = (e I).inv ≫ TopCat.ofHom (ContinuousMap.subtypeVal (U I)) := by
-    ext x
-    rfl
-  constructor
-  · intro h I
-    change (SSet.chainComplexMap (toSSet.map
-      (TopCat.ofHom (ContinuousMap.subtypeVal (U I)))) R).f n ≫ g = 0
-    rw [ha I, toSSet.map_comp, ← SSet.chainComplexMap_f_comp, Category.assoc, h I, comp_zero]
-  · intro h I
-    rw [hb I, toSSet.map_comp, ← SSet.chainComplexMap_f_comp, Category.assoc]
-    change _ ≫ ((SSet.chainComplexMap (toSSet.map
-      (TopCat.ofHom (ContinuousMap.subtypeVal (U I)))) R).f n ≫ g) = 0
-    rw [h I, comp_zero]
-
-/-- A closed cochain on the whole space which vanishes along a covering sieve has a
-primitive vanishing along the same sieve. -/
-theorem exists_singularCochain_primitive_of_cover_eq_zero
-    (S : (Opens.grothendieckTopology X).Cover (⊤ : Opens X)) (n : ℕ)
-    (φ : ((X.singularCochainPresheafComplex R k M).X n).obj (op ⊤))
-    (hφlocal : ∀ I : S.Arrow,
-      ((X.singularCochainPresheafComplex R k M).X n).map I.f.op φ = 0)
-    (hφclosed : ((X.singularCochainPresheafComplex R k M).d n (n + 1)).app
-      (op ⊤) φ = 0) :
-    ∃ ψ : ((X.singularCochainPresheafComplex R k M).X ((ComplexShape.up ℕ).prev n)).obj
-        (op ⊤),
-      ((X.singularCochainPresheafComplex R k M).d ((ComplexShape.up ℕ).prev n) n).app
-        (op ⊤) ψ = φ ∧
-      ∀ I : S.Arrow,
-        ((X.singularCochainPresheafComplex R k M).X ((ComplexShape.up ℕ).prev n)).map
-          I.f.op ψ = 0 := by
-  have hp : (ComplexShape.up ℕ).prev n = n - 1 := by cases n <;> simp
-  rw [hp]
-  let e := X.singularCochainPresheafSectionEquiv R k M ⊤
-  have hclosed : ((toSSet.obj ((Opens.toTopCat X).obj ⊤)).chainComplex R).d
-      (n + 1) n ≫ e n φ = 0 := by
-    have h := congrArg (e (n + 1)) hφclosed
-    simpa only [e, singularCochainPresheafComplex_d_app_apply, map_zero] using h
-  have hlocal : ∀ I : S.Arrow,
-      (SSet.chainComplexMap (toSSet.map
-        (TopCat.ofHom (ContinuousMap.subtypeVal (coveringSieveTopFamily X S I)))) R).f n ≫
-          e n φ = 0 := by
-    apply (coveringSieveTopFamily_restrict_eq_zero_iff X R M S n (e n φ)).1
-    intro I
-    have h := congrArg (X.singularCochainPresheafSectionEquiv R k M I.Y n) (hφlocal I)
-    simpa only [e, singularCochainPresheafComplex_X_map_apply, map_zero] using h
-  obtain ⟨ψ, hψ, hψlocal⟩ :=
-    TauCeti.exists_singularCochain_primitive_of_restrict_eq_zero
-      (R := R) (U := coveringSieveTopFamily X S)
-      (coveringSieveTopFamily_isOpen X S) (coveringSieveTopFamily_iUnion X S)
-      (e n φ) hclosed hlocal
-  refine ⟨(e (n - 1)).symm ψ, ?_, ?_⟩
-  · apply (e n).injective
-    simpa only [e, singularCochainPresheafComplex_d_app_apply,
-      LinearEquiv.apply_symm_apply] using hψ
-  · intro I
-    apply (X.singularCochainPresheafSectionEquiv R k M I.Y (n - 1)).injective
-    have h := (coveringSieveTopFamily_restrict_eq_zero_iff X R M S (n - 1) ψ).2 hψlocal I
-    simpa only [e, singularCochainPresheafComplex_X_map_apply, map_zero,
-      LinearEquiv.apply_symm_apply] using h
-
-end TopCat
-
-namespace TopCat
-
-variable {C : Type v} [Category.{w} C] [Limits.HasCoproducts.{u} C] [Preadditive C]
-  (X : TopCat.{u}) (R : C) (k : Type r) [Ring k] [Linear k C] (M : C)
-
-/-- The kernel of the global first-plus comparison is acyclic. -/
-theorem topOpenToGlobalSingularCochainPlusComplex_kernel_acyclic [UnivLE.{u, w}] :
-    (kernel (X.topOpenToGlobalSingularCochainPlusComplex R k M)).Acyclic := by
-  let f := X.topOpenToGlobalSingularCochainPlusComplex R k M
-  let K := kernel f
-  intro n
-  rw [K.exactAt_iff]
-  apply (ShortComplex.moduleCat_exact_iff (K.sc n)).2
-  intro z hzclosed
-  let φ : ((X.singularCochainPresheafComplex R k M).X n).obj (op ⊤) :=
-    (kernel.ι f).f n z
-  have hφplus : f.f n φ = 0 := by
-    have h := HomologicalComplex.congr_hom (kernel.condition f) n
-    exact ConcreteCategory.congr_hom h z
-  obtain ⟨S, hφlocal⟩ := (X.singularCochain_toPlus_eq_zero_iff R k M ⊤ n φ).1 hφplus
-  have hφclosed : ((X.singularCochainPresheafComplex R k M).d n (n + 1)).app
-      (op ⊤) φ = 0 := by
-    change K.d n ((ComplexShape.up ℕ).next n) z = 0 at hzclosed
-    rw [show (ComplexShape.up ℕ).next n = n + 1 by simp] at hzclosed
-    change (X.globalRawSingularCochainComplex R k M).d n (n + 1)
-      ((kernel.ι f).f n z) = 0
-    rw [(kernel.ι f).comm_apply n (n + 1) z, hzclosed, map_zero]
-  obtain ⟨ψ, hψ, hψlocal⟩ :=
-    X.exists_singularCochain_primitive_of_cover_eq_zero R k M S n φ hφlocal hφclosed
-  let j := (ComplexShape.up ℕ).prev n
-  have hψplus : f.f j ψ = 0 :=
-    (X.singularCochain_toPlus_eq_zero_iff R k M ⊤ j ψ).2 ⟨S, hψlocal⟩
-  obtain ⟨p, hp⟩ :=
-    (HomologicalComplex.eval (ModuleCat.{w} k) (ComplexShape.up ℕ) j).exists_map_kernel_ι_eq
-      f ψ hψplus
-  refine ⟨p, ?_⟩
-  change K.d j n p = z
-  apply (ModuleCat.mono_iff_injective ((kernel.ι f).f n)).mp inferInstance
-  have hc := (kernel.ι f).comm_apply j n p
-  exact hc.symm.trans ((congrArg ((X.globalRawSingularCochainComplex R k M).d j n) hp).trans hψ)
-
-/-- The global first-plus comparison is a quasi-isomorphism. -/
-theorem topOpenToGlobalSingularCochainPlusComplex_quasiIso [UnivLE.{u, w}] :
-    QuasiIso (X.topOpenToGlobalSingularCochainPlusComplex R k M) := by
-  let f := X.topOpenToGlobalSingularCochainPlusComplex R k M
-  have : Epi f := HomologicalComplex.epi_of_epi_f _ fun n ↦ inferInstance
-  exact (TauCeti.kernelSequence_shortExact f).quasiIso_g_iff.2
-    (X.topOpenToGlobalSingularCochainPlusComplex_kernel_acyclic R k M)
 
 end TopCat
