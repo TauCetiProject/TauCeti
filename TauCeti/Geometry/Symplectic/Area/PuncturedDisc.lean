@@ -33,10 +33,11 @@ loop area of the boundary circle in
 `TauCeti.SymplecticForm.integral_fderiv_apply_closedBall_eq_loopArea`, and in the real coordinates
 `ℝ × ℝ ≃ ℂ`, `TauCeti.SymplecticForm.integral_fderiv_apply_preimage_closedBall`).
 
-Holomorphic discs are usually known to be `C²` only inside, and `C¹` up to their boundary. For
-such a map Stokes' formula holds on the open disc
+Holomorphic discs are usually known to be only `C¹` up to their boundary, and solutions of a forced
+Cauchy–Riemann equation in a Hölder space `C^{1,α}` are only `C¹` inside as well. For such a map
+Stokes' formula holds on the open disc
 (`TauCeti.SymplecticForm.integral_fderiv_apply_ball_of_contDiffOn`), as the special case of
-Green's formula for bilinear pairings on a disc with `C¹` boundary values,
+Green's formula for bilinear pairings of `C¹` maps on a disc,
 `ContinuousLinearMap.integral_bilinear_fderiv_sub_ball`. Its area density is integrable, since
 the differential extends continuously to the closed disc
 (`TauCeti.SymplecticForm.integrableOn_fderiv_apply_ball_of_contDiffOn`).
@@ -212,14 +213,12 @@ theorem integrableOn_fderiv_apply_ball_of_contDiffOn (ω : SymplecticForm V) {u 
   integrableOn_ball_comp_fderiv_of_contDiffOn (F := fun L ↦ ω (L 1) (L I))
     (ω.continuous_apply_comp (by fun_prop) (by fun_prop)) hu
 
-/-- **Stokes' formula on a disc with `C¹` boundary values.** For a map which is `C²` on the open
-disc `‖z - z₀‖ < b` and `C¹` up to its boundary circle, the integral over the open disc of the
-pullback of a constant symplectic form is half the integral of `ω(u, ∂_θ u)` along the boundary
-circle. Unlike `TauCeti.SymplecticForm.integral_fderiv_apply_closedBall`, no second derivative is
-required at the boundary. -/
+/-- **Stokes' formula on a disc for `C¹` maps.** For a map which is `C¹` on the closed disc
+`‖z - z₀‖ ≤ b`, up to its boundary circle, the integral over the open disc of the pullback of a
+constant symplectic form is half the integral of `ω(u, ∂_θ u)` along the boundary circle. Unlike
+`TauCeti.SymplecticForm.integral_fderiv_apply_closedBall`, no second derivative is required. -/
 theorem integral_fderiv_apply_ball_of_contDiffOn (ω : SymplecticForm V) {u : ℂ → V} (z₀ : ℂ)
-    {b : ℝ} (hb : 0 ≤ b) (hu : ∀ z ∈ Metric.ball z₀ b, ContDiffAt ℝ 2 u z)
-    (hu₁ : ContDiffOn ℝ 1 u (Metric.closedBall z₀ b)) :
+    {b : ℝ} (hb : 0 ≤ b) (hu : ContDiffOn ℝ 1 u (Metric.closedBall z₀ b)) :
     (∫ z in Metric.ball z₀ b, ω (fderiv ℝ u z 1) (fderiv ℝ u z I)) =
       (1 / 2 : ℝ) * ∫ θ in -π..π, ω (u (circleMap z₀ b θ))
         (deriv (fun θ ↦ u (circleMap z₀ b θ)) θ) := by
@@ -229,7 +228,7 @@ theorem integral_fderiv_apply_ball_of_contDiffOn (ω : SymplecticForm V) {u : �
   have hskew (x y : V) : B x y - B y x = 2 * ω x y := by
     rw [hB, hB, ← ω.neg_eq]
     ring
-  have hgreen := B.integral_bilinear_fderiv_sub_ball z₀ hb hu hu₁
+  have hgreen := B.integral_bilinear_fderiv_sub_ball z₀ hb hu
   simp only [hskew, integral_const_mul] at hgreen
   simp only [hB] at hgreen
   linarith

@@ -70,6 +70,8 @@ about gradients use it as a local instance, as in
 ## Main results
 
 * `TauCeti.mul_norm_le_two_mul_of_hasGradientAt`: the exclusion estimate.
+* `TauCeti.imInnerSymplecticForm_stdComplexLineEnergyDensity`: the energy density of a real-linear
+  map `F` is `‖F ∂s‖² + ‖F ∂t‖²`.
 * `TauCeti.stdComplexLineEnergy_ball_le_of_fderiv_one_add_I_smul_fderiv_I_eq`: the energy bound.
 * `TauCeti.exists_eqOn_const_of_fderiv_one_add_I_smul_fderiv_I_eq_zero`: the discs without forcing
   are constant.
@@ -157,14 +159,27 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDim
   [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} {L : Type} [TopologicalSpace L]
   [ChartedSpace H' L] [T2Space L] [IsManifold I' ∞ L] {i : L → E} {γ : ℝ → L}
 
-/-- **The energy of a forced disc with Lagrangian boundary.** Let `u` be `C²` on the open disc
-`D = {‖z - c‖ < r}` and `C¹` up to its boundary circle, and solve `u_s + i u_t = G(z, u)` on `D`
-with `‖G(z, u(z))‖ ≤ M`. If its boundary loop lifts along a smooth isotropic map `i : L → E` to a
-`C¹` curve tracing a loop whose class in `H₁(L; ℤ)` vanishes, then the energy of `u` on `D` for the
+omit [FiniteDimensional ℂ E] in
+/-- For the symplectic form `Im ⟪·, ·⟫_ℂ` and multiplication by `i`, the energy density of a
+real-linear map `F` out of the standard complex line is `‖F ∂s‖² + ‖F ∂t‖²`. -/
+@[simp]
+theorem imInnerSymplecticForm_stdComplexLineEnergyDensity (F : (ℝ × ℝ) →ₗ[ℝ] E) :
+    (imInnerSymplecticForm E).stdComplexLineEnergyDensity
+        (AlmostComplexStructure.ofComplexModule E) F =
+      ‖F stdComplexLineReal‖ ^ 2 + ‖F stdComplexLineImag‖ ^ 2 := by
+  rw [SymplecticForm.stdComplexLineEnergyDensity_def,
+    imInnerSymplecticForm_associatedBilinForm_apply,
+    imInnerSymplecticForm_associatedBilinForm_apply, real_inner_self_eq_norm_sq,
+    real_inner_self_eq_norm_sq]
+
+/-- **The energy of a forced disc with Lagrangian boundary.** Let `u` be `C¹` on the disc
+`D = {‖z - c‖ < r}`, up to its boundary circle, and solve `u_s + i u_t = G(z, u)` on `D` with
+`‖G(z, u(z))‖ ≤ M`. If its boundary loop lifts along a smooth isotropic map `i : L → E` to a `C¹`
+curve tracing a loop whose class in `H₁(L; ℤ)` vanishes, then the energy of `u` on `D` for the
 standard structure of `E` is at most `π r² M² / 2`. -/
 theorem stdComplexLineEnergy_ball_le_of_fderiv_one_add_I_smul_fderiv_I_eq {G : ℂ → E → E}
     {M : ℝ}
-    (hu₂ : ∀ z ∈ ball c r, ContDiffAt ℝ 2 u z) (hu₁ : ContDiffOn ℝ 1 u (closedBall c r))
+    (hu₁ : ContDiffOn ℝ 1 u (closedBall c r))
     (hu : ∀ z ∈ ball c r, fderiv ℝ u z 1 + I • fderiv ℝ u z I = G z (u z))
     (hM : ∀ z ∈ ball c r, ‖G z (u z)‖ ≤ M) (hi : ContMDiff I' 𝓘(ℝ, E) ∞ i)
     (hiso : ∀ x (v w : TangentSpace I' x), (⟪mvfderiv I' i x v, mvfderiv I' i x w⟫_ℂ).im = 0)
@@ -177,20 +192,19 @@ theorem stdComplexLineEnergy_ball_le_of_fderiv_one_add_I_smul_fderiv_I_eq {G : �
         (volume.restrict (ball c r)) ≤
       ENNReal.ofReal (π * r ^ 2 * M ^ 2 / 2) := by
   refine SymplecticForm.stdComplexLineEnergy_ball_le_of_loopClass_eq_zero
-    imInnerSymplecticForm_compatible hu₂ hu₁ (fun z hz ↦ ?_) hi
+    imInnerSymplecticForm_compatible hu₁ (fun z hz ↦ ?_) hi
     (isIsotropicMap_imInnerSymplecticForm_iff.2 hiso) hγ hbd hℓ h0
   -- The Cauchy–Riemann defect is the forcing, whose squared length is at most `M²`.
   rw [imInnerSymplecticForm_associatedBilinForm_apply, AlmostComplexStructure.ofComplexModule_apply,
     hu z hz, real_inner_self_eq_norm_sq]
   exact pow_le_pow_left₀ (norm_nonneg _) (hM z hz) 2
 
-/-- **Unforced discs with Lagrangian boundary are constant.** Let `u` be `C²` on the open disc
-`‖z - c‖ < r` and `C¹` up to its boundary circle, with `u_s + i u_t = 0` on the open disc. If its
-boundary loop lifts along a smooth isotropic map `i : L → E` to a `C¹` curve tracing a loop whose
-class in `H₁(L; ℤ)` vanishes, then `u` is constant on the closed disc, with value a point of
-`i(L)`. -/
+/-- **Unforced discs with Lagrangian boundary are constant.** Let `u` be `C¹` on the disc
+`‖z - c‖ < r`, up to its boundary circle, with `u_s + i u_t = 0` on the open disc. If its boundary
+loop lifts along a smooth isotropic map `i : L → E` to a `C¹` curve tracing a loop whose class in
+`H₁(L; ℤ)` vanishes, then `u` is constant on the closed disc, with value a point of `i(L)`. -/
 theorem exists_eqOn_const_of_fderiv_one_add_I_smul_fderiv_I_eq_zero
-    (hu₂ : ∀ z ∈ ball c r, ContDiffAt ℝ 2 u z) (hu₁ : ContDiffOn ℝ 1 u (closedBall c r))
+    (hu₁ : ContDiffOn ℝ 1 u (closedBall c r))
     (hu : ∀ z ∈ ball c r, fderiv ℝ u z 1 + I • fderiv ℝ u z I = 0)
     (hi : ContMDiff I' 𝓘(ℝ, E) ∞ i)
     (hiso : ∀ x (v w : TangentSpace I' x), (⟪mvfderiv I' i x v, mvfderiv I' i x w⟫_ℂ).im = 0)
@@ -202,9 +216,10 @@ theorem exists_eqOn_const_of_fderiv_one_add_I_smul_fderiv_I_eq_zero
       (fun _ ↦ AlmostComplexStructure.ofComplexModule ℂ)
       (fun _ ↦ AlmostComplexStructure.ofComplexModule E) u z := by
     rw [isJHolomorphicAt_iff_fderiv_one_add_apply_fderiv_I_eq_zero
-      ((hu₂ z hz).differentiableAt (by norm_num)), AlmostComplexStructure.ofComplexModule_apply]
+      ((hu₁.differentiableOn one_ne_zero).differentiableAt (closedBall_mem_nhds_of_mem hz)),
+      AlmostComplexStructure.ofComplexModule_apply]
     exact hu z hz
-  obtain ⟨v, hv⟩ := SymplecticForm.exists_eqOn_const_of_loopClass_eq_zero hu₂ hu₁ hhol
+  obtain ⟨v, hv⟩ := SymplecticForm.exists_eqOn_const_of_loopClass_eq_zero hu₁ hhol
     (fun _ _ ↦ imInnerSymplecticForm_compatible.tames) hi
     (isIsotropicMap_imInnerSymplecticForm_iff.2 hiso) hγ hbd hℓ h0
   -- The constant is the value at the boundary point `c + r`, which lies on `i(L)`.
@@ -222,11 +237,10 @@ theorem exists_eqOn_const_of_fderiv_one_add_I_smul_fderiv_I_eq_zero
 finite-dimensional complex inner product space `E`, with gradients `G(t, z, w)` in `w` for the real
 inner product `Re ⟪·, ·⟫_ℂ`, continuous on `[0, 1] × {‖z - c‖ ≤ r} × {‖w‖ ≤ C}`, and with
 `H(t, z, w) = t Re ⟪a, w⟫_ℂ` wherever `‖w‖ ≥ C`. Let `i : L → E` be a smooth isotropic map with
-`‖i‖ ≤ R ≤ C`. Then there is one constant `B` such that, for every `t ∈ [0, 1]`, every map `u`
-which is `C²` on the open disc of radius `r` and `C¹` up to its boundary, solves
-`u_s + i u_t = G(t, z, u)` on the open disc, and has its boundary loop lifting along `i` to a `C¹`
-curve tracing a loop with vanishing class in `H₁(L; ℤ)`, has image in the closed ball of radius
-`C` and energy at most `B`. -/
+`‖i‖ ≤ R ≤ C`. Then there is one constant `B` such that, for every `t ∈ [0, 1]`, every map `u` which
+is `C¹` on the open disc of radius `r` up to its boundary, solves `u_s + i u_t = G(t, z, u)` on the
+open disc, and has its boundary loop lifting along `i` to a `C¹` curve tracing a loop with vanishing
+class in `H₁(L; ℤ)`, has image in the closed ball of radius `C` and energy at most `B`. -/
 theorem exists_forall_norm_le_and_stdComplexLineEnergy_ball_le_of_hasGradientAt
     {H : ℝ → ℂ → E → ℝ} {G : ℝ → ℂ → E → E} {a : E} {R C : ℝ} (hr : 0 < r)
     (hgrad : ∀ t ∈ Icc (0 : ℝ) 1, ∀ z ∈ ball c r, ∀ w, HasGradientAt (H t z) (G t z w) w)
@@ -237,7 +251,7 @@ theorem exists_forall_norm_le_and_stdComplexLineEnergy_ball_le_of_hasGradientAt
     (hiso : ∀ x (v w : TangentSpace I' x), (⟪mvfderiv I' i x v, mvfderiv I' i x w⟫_ℂ).im = 0)
     (hR : ∀ x, ‖i x‖ ≤ R) (hRC : R ≤ C) :
     ∃ B, ∀ t ∈ Icc (0 : ℝ) 1, ∀ (u : ℂ → E) (γ : ℝ → L),
-      (∀ z ∈ ball c r, ContDiffAt ℝ 2 u z) → ContDiffOn ℝ 1 u (closedBall c r) →
+      ContDiffOn ℝ 1 u (closedBall c r) →
       (∀ z ∈ ball c r, fderiv ℝ u z 1 + I • fderiv ℝ u z I = G t z (u z)) →
       ContMDiff 𝓘(ℝ, ℝ) I' 1 γ → (∀ θ ∈ uIcc (-π) π, u (circleMap c r θ) = i (γ θ)) →
       ∀ {x : L} (ℓ : Path x x), (∀ s : unitInterval, ℓ s = γ (2 * π * s - π)) →
@@ -249,15 +263,16 @@ theorem exists_forall_norm_le_and_stdComplexLineEnergy_ball_le_of_hasGradientAt
           (volume.restrict (ball c r)) ≤ ENNReal.ofReal B := by
   obtain ⟨M, hM⟩ := (isCompact_Icc.prod ((isCompact_closedBall c r).prod
     (isCompact_closedBall (0 : E) C))).exists_bound_of_continuousOn hGc
-  refine ⟨π * r ^ 2 * M ^ 2 / 2, fun t ht u γ hu₂ hu₁ hu hγ hbd x ℓ hℓ h0 ↦ ?_⟩
+  refine ⟨π * r ^ 2 * M ^ 2 / 2, fun t ht u γ hu₁ hu hγ hbd x ℓ hℓ h0 ↦ ?_⟩
   -- The image bound: far out the forcing is the constant `t a`, and the boundary lies on `i(L)`.
   -- The local real inner product is `Re ⟪·, ·⟫_ℂ` by definition (`real_inner_eq_re_inner`).
   have himage : ∀ z ∈ closedBall c r, ‖u z‖ ≤ C :=
     norm_le_of_fderiv_one_add_I_smul_fderiv_I_eq_of_norm_le_sphere hr hu₁.continuousOn
-      (fun z hz _ ↦ (hu₂ z hz).differentiableAt (by norm_num)) (fun z hz _ ↦ hu z hz)
+      (fun z hz _ ↦ (hu₁.differentiableOn one_ne_zero).differentiableAt
+        (closedBall_mem_nhds_of_mem hz)) (fun z hz _ ↦ hu z hz)
       (fun z hz w hw ↦ eq_smul_of_hasGradientAt_of_lt_norm (hH t ht z hz) (hgrad t ht z hz w) hw)
       fun z hz ↦ (norm_le_of_forall_circleMap_eq hR hbd hr.le z hz).trans hRC
-  refine ⟨himage, stdComplexLineEnergy_ball_le_of_fderiv_one_add_I_smul_fderiv_I_eq hu₂ hu₁ hu
+  refine ⟨himage, stdComplexLineEnergy_ball_le_of_fderiv_one_add_I_smul_fderiv_I_eq hu₁ hu
     (fun z hz ↦ ?_) hi hiso hγ hbd hℓ h0⟩
   -- Along the solution, the forcing is bounded by its maximum on the compact set.
   exact hM (t, z, u z) ⟨ht, ball_subset_closedBall hz,
