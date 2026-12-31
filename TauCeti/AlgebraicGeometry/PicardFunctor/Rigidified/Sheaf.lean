@@ -17,7 +17,6 @@ import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import Mathlib.Algebra.Category.Grp.Limits
 import Mathlib.AlgebraicGeometry.Sites.QuasiCompact
 import Mathlib.CategoryTheory.Sites.Coverage
-import Mathlib.CategoryTheory.Sites.Over
 import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-! # The rigidified Picard sheaf

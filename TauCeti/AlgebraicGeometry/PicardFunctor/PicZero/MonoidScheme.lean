@@ -135,6 +135,25 @@ theorem mem_rigidifiedPicardZeroSubgroup_mk_iff {Ω : Type u} [Field Ω] [IsAlgC
   · have h := ha Ω (𝟙 (Over.mk g).left)
     rwa [fiberToBaseChange_id, mumfordClass_pullback_congrHom_eq_one_iff] at h
 
+/-- **Fibres of a pulled-back class.** Let `φ : T' ⟶ T` be a morphism of test schemes and
+`t : P ⟶ T'` a point with values in a scheme `P`. The fibre of `G_{T'}` over `t` is the fibre of
+`G_T` over `φ(t)`, and the restriction to it of the pullback along `φ` of a rigidified class `a` on
+`G_T` has trivial Mumford class exactly when the restriction of `a` does. -/
+lemma mumfordClass_fiber_pullback_eq_one_iff {T T' : Over S} (φ : T' ⟶ T) {P : Scheme.{u}}
+    (t : P ⟶ T'.left)
+    (a : RigidifiedLineBundleClass
+      (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)) :
+    mumfordClass (Over.mk (pullback.fst (t ≫ T'.hom) G.hom))
+        (LineBundleClass.pullback (fiberToBaseChange G.hom t)
+          (RigidifiedLineBundleClass.toLineBundleClass (RigidifiedLineBundleClass.pullback
+            (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ φ) a))) = 1 ↔
+      mumfordClass (Over.mk (pullback.fst ((t ≫ φ.left) ≫ T.hom) G.hom))
+        (LineBundleClass.pullback (fiberToBaseChange G.hom (t ≫ φ.left))
+          (RigidifiedLineBundleClass.toLineBundleClass a)) = 1 := by
+  rw [RigidifiedLineBundleClass.toLineBundleClass_pullback, LineBundleClass.pullback_comp,
+    fiberToBaseChange_comp_baseChangeMap, ← LineBundleClass.pullback_comp,
+    mumfordClass_pullback_congrHom_eq_one_iff]
+
 /-- Pullback along a morphism of test schemes preserves `Pic⁰`. -/
 lemma pullback_mem_rigidifiedPicardZeroSubgroup {T T' : Over S} (φ : T' ⟶ T)
     {a : RigidifiedLineBundleClass
@@ -142,12 +161,10 @@ lemma pullback_mem_rigidifiedPicardZeroSubgroup {T T' : Over S} (φ : T' ⟶ T)
     (ha : a ∈ rigidifiedPicardZeroSubgroup G T) :
     RigidifiedLineBundleClass.pullback
         (baseChangeSection_comp_baseChangeMap G.hom η[G].left _ φ) a ∈
-      rigidifiedPicardZeroSubgroup G T' := by
-  intro Ω _ _ t'
-  rw [RigidifiedLineBundleClass.toLineBundleClass_pullback, LineBundleClass.pullback_comp,
-    fiberToBaseChange_comp_baseChangeMap, ← LineBundleClass.pullback_comp,
-    mumfordClass_pullback_congrHom_eq_one_iff]
-  exact ha Ω (t' ≫ φ.left)
+      rigidifiedPicardZeroSubgroup G T' :=
+  (mem_rigidifiedPicardZeroSubgroup_iff G).mpr fun Ω _ _ t' ↦
+    (mumfordClass_fiber_pullback_eq_one_iff G φ t' a).mpr <|
+      (mem_rigidifiedPicardZeroSubgroup_iff G).mp ha Ω (t' ≫ φ.left)
 
 /-- **The translation-invariant rigidified Picard functor** `Pic⁰` of a monoid scheme. It sends a
 scheme `T` over `S` to the group of rigidified line-bundle classes on `G_T` whose restrictions to

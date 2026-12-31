@@ -101,20 +101,18 @@ theorem mem_rigidifiedPicardZeroSubgroup_of_jointlySurjective {T : Over S}
   obtain ⟨z, -, -⟩ := Scheme.Pullback.exists_preimage_pullback _ _ hu.symm
   let z' := (pullback t (g i).left).fromSpecAlgebraicClosure z
   let b := z' ≫ pullback.fst t (g i).left
-  have h := (mem_rigidifiedPicardZeroSubgroup_iff G).mp (ha i) _ (z' ≫ pullback.snd _ _)
-  rw [RigidifiedLineBundleClass.toLineBundleClass_pullback, LineBundleClass.pullback_comp,
-    fiberToBaseChange_comp_baseChangeMap, ← LineBundleClass.pullback_comp,
-    mumfordClass_pullback_congrHom_eq_one_iff,
-    show (z' ≫ pullback.snd _ _) ≫ (g i).left = b ≫ t by simp [b, pullback.condition],
-    ← mumfordClass_pullback_congrHom_eq_one_iff (Category.assoc b t T.hom).symm,
-    LineBundleClass.pullback_comp] at h
+  have hb : (z' ≫ pullback.snd _ _) ≫ (g i).left = b ≫ t := by simp [b, pullback.condition]
+  have h := (mumfordClass_fiber_pullback_eq_one_iff G (g i) (z' ≫ pullback.snd _ _) a).mp
+    ((mem_rigidifiedPicardZeroSubgroup_iff G).mp (ha i) _ _)
+  rw [hb] at h
   -- so the Mumford class on the fibre over `t` becomes trivial over the field of definition of `z'`
   refine (mumfordClass_mk_pullback_snd_eq_one_iff_of_hasTrivialRigidifiedAutomorphisms
     (G := Over.mk (pullback.fst (t ≫ T.hom) G.hom)) (hRigid Ω (t ≫ T.hom)) b).mp ?_
-  rw [← mumfordClass_pullback_pullbackRightPullbackFstIso_inv_eq_one_iff,
-    LineBundleClass.pullback_comp, LineBundleClass.pullback_comp]
-  convert h using 3
-  apply pullback.hom_ext <;> simp [fiberToBaseChange]
+  -- the base change along `b` of the fibre over `t` is the fibre over `b ≫ t`
+  refine (mumfordClass_pullback_fiberToBaseChange_eq_one_iff_pullback_snd (t ≫ T.hom) b _).mp ?_
+  have h' := (mumfordClass_fiber_pullback_eq_one_iff G
+    (Over.homMk t : Over.mk (t ≫ T.hom) ⟶ T) b a).mpr h
+  rwa [RigidifiedLineBundleClass.toLineBundleClass_pullback] at h'
 
 /-- Suppose that rigidified line bundles on the geometric fibres of `G` have no nontrivial
 automorphisms. For a topology whose covering sieves are jointly surjective, `Pic⁰` is a sheaf if the

@@ -16,7 +16,9 @@ For a monoid scheme `G` over `S` and a morphism `g : S₁ ⟶ S`, the base chang
 Mumford class of `G_{S₁}` behaves under the comparison morphisms between base changes: it
 commutes with the restriction `G_{S₂} ⟶ G_{S₁}` along `b : S₂ ⟶ S₁`, and its triviality is
 preserved by the identification of the base changes along equal morphisms, by the iterated
-base change `S₂ ×_{S₁} G_{S₁} ≅ S₂ ×_S G`, and by the pullback symmetry
+base change `S₂ ×_{S₁} G_{S₁} ≅ S₂ ×_S G`
+(`mumfordClass_pullback_fiberToBaseChange_eq_one_iff_pullback_snd` for the restriction of a class on
+`G_{S₁}`), and by the pullback symmetry
 `S₁ ×_S G ≅ G ×_S S₁` to the base change `(Over.pullback g).obj G`.
 -/
 
@@ -80,6 +82,22 @@ theorem mumfordClass_pullback_pullbackRightPullbackFstIso_inv_eq_one_iff
     (baseChangeMonObj_mul_left_comp_pullbackRightPullbackFstIso_hom g t)
     (LineBundleClass.pullback (pullbackRightPullbackFstIso g G.hom t).inv x)
   rwa [LineBundleClass.pullback_comp, Iso.hom_inv_id, LineBundleClass.pullback_id, Iff.comm] at h
+
+/-- The restriction to the base change along `b ≫ g` of a line-bundle class on the base change of
+`G` along `g` has trivial Mumford class exactly when its pullback to the base change along `b` of
+that base change does. -/
+theorem mumfordClass_pullback_fiberToBaseChange_eq_one_iff_pullback_snd
+    {S₁ S₂ : Scheme.{u}} (g : S₁ ⟶ S) (b : S₂ ⟶ S₁) (c : LineBundleClass (pullback g G.hom)) :
+    mumfordClass (Over.mk (pullback.fst (b ≫ g) G.hom))
+        (LineBundleClass.pullback (fiberToBaseChange (T := Over.mk g) G.hom b) c) = 1 ↔
+      mumfordClass (Over.mk (pullback.fst b (Over.mk (pullback.fst g G.hom)).hom))
+        (LineBundleClass.pullback (pullback.snd b (Over.mk (pullback.fst g G.hom)).hom) c) = 1 := by
+  have h : fiberToBaseChange (T := Over.mk g) G.hom b =
+      (pullbackRightPullbackFstIso g G.hom b).inv ≫
+        pullback.snd b (Over.mk (pullback.fst g G.hom)).hom := by
+    apply pullback.hom_ext <;> simp [fiberToBaseChange]
+  rw [h, ← LineBundleClass.pullback_comp,
+    mumfordClass_pullback_pullbackRightPullbackFstIso_inv_eq_one_iff]
 
 section PullbackFunctor
 

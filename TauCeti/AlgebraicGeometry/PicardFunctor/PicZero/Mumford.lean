@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Kernel
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.MonoidScheme
-public import Mathlib.CategoryTheory.Sites.LocallySurjective
 
 /-!
 # The Mumford map into `Pic⁰`
