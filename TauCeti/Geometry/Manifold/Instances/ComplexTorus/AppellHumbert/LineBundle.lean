@@ -18,6 +18,7 @@ import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Algebra.GroupAction.TypeTags
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 
 /-!
@@ -129,9 +130,8 @@ theorem contDiff_fiberMetric : ContDiff ℝ ∞ D.fiberMetric := by
 /-- The metric is invariant under the factor of automorphy. -/
 theorem fiberMetric_add_factor_mul_factor_mul (l : L) (z : V) (v w : ℂ) :
     D.fiberMetric (z + l) (D.factor l z * v) (D.factor l z * w) = D.fiberMetric z v w := by
-  have h : inner ℝ (D.factor l z * v) (D.factor l z * w) = ‖D.factor l z‖ ^ 2 * inner ℝ v w := by
-    simp only [Complex.inner, map_mul]
-    rw [mul_mul_mul_comm, Complex.mul_conj', ← Complex.ofReal_pow, Complex.re_ofReal_mul]
+  have h := real_inner_smul_smul (D.factor l z) v w
+  rw [smul_eq_mul, smul_eq_mul] at h
   rw [fiberMetric_apply, fiberMetric_apply, h, norm_factor_eq_exp_sub, ← mul_assoc,
     ← Real.exp_natCast_mul, ← Real.exp_add]
   congr 2
@@ -218,7 +218,12 @@ instance instContMDiffVectorBundleLineBundle {n : ℕ∞ω} :
 
 end Instances
 
-/-! ### Sections -/
+/-! ### Sections
+
+By definition, the fibres of `LineBundle` are those of `lineBundleCore`, which is the core
+`IsQuotientCoveringMap.automorphyCore` of the linear factor of automorphy. So the results on
+automorphy bundles apply directly to the sections of `L(H, χ)` and to its metric.
+-/
 
 /-- **The sections of `L(H, χ)`** are the functions `f` on `V` with `f (z + l) = e_l (z) f (z)`
 (`TauCeti.AppellHumbertData.mem_sections_linearFactor_iff`): the function of `σ` gives at `z` the

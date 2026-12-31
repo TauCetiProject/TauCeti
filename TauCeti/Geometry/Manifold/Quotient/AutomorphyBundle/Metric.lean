@@ -66,9 +66,8 @@ private theorem apply_surjInv_eq
       h y ((hp.automorphyCore J hJ).localTriv y ⟨p y, v⟩).2
         ((hp.automorphyCore J hJ).localTriv y ⟨p y, w⟩).2 := by
   set a := Function.surjInv hp.surjective (p y) with ha
-  have hpa : p a = p y := Function.surjInv_eq hp.surjective (p y)
-  have hinva : hp.isLocalHomeomorph.localInverseAt a (p y) = a := by
-    rw [← hpa, IsLocalHomeomorph.localInverseAt_apply_self]
+  have hinva : hp.isLocalHomeomorph.localInverseAt a (p y) = a :=
+    hp.isLocalHomeomorph.localInverseAt_surjInv_apply_self hp.surjective (p y)
   have hdeck : hp.deckChange a y (p y) • a = y := hp.deckChange_surjInv_left_smul_surjInv y
   rw [VectorBundleCore.localTriv_apply, VectorBundleCore.localTriv_apply,
     automorphyCore_coordChange, automorphyCore_indexAt, ← ha, hinva]

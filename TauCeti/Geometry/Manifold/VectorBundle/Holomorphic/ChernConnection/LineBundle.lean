@@ -107,10 +107,10 @@ theorem phaseForm_chernConnection_inv_norm_smul [IsContMDiffRiemannianBundle �
   have hphase := DFunLike.congr_fun ((chernConnection E F V hI).phaseForm_smul
     (fun y ↦ (Complex.smulIEquiv (V y)).toContinuousLinearMap) σ
     (fun a b ↦ by simpa using real_inner_I_smul_left (hI x) a b) hgd hσd) v
-  rw [hphase, smul_apply, phaseForm_chernConnection hI hσ,
-    show (fun z ↦ Real.log (‖σ z‖ ^ 2)) = Real.log ∘ fun z ↦ ‖σ z‖ ^ 2 from rfl,
-    SmoothAlmostComplexStructure.twistedDifferential_comp _
-      (g := fun z ↦ ‖σ z‖ ^ 2) (Real.hasDerivAt_log (pow_ne_zero 2 hn)) hqd, smul_apply, inv_pow]
+  have hlog := (ofComplexManifold E M).twistedDifferential_comp
+    (Real.hasDerivAt_log (pow_ne_zero 2 hn)) hqd
+  rw [Function.comp_def] at hlog
+  rw [hphase, smul_apply, phaseForm_chernConnection hI hσ, hlog, smul_apply, inv_pow]
 
 section Curvature
 

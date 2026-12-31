@@ -27,4 +27,6 @@ theorem Submodule.isQuotientCoveringMap_orbitRelQuotient_mk {R M : Type*} [Ring 
     [AddCommGroup M] [Module R M] [TopologicalSpace M] [IsTopologicalAddGroup M]
     (L : Submodule R M) [DiscreteTopology L] :
     IsQuotientCoveringMap (_root_.Quotient.mk (AddAction.orbitRel L M)) (Multiplicative L) :=
+  -- The elements of `L`, their topology and their translations of `M`, and so the orbit relation,
+  -- are by definition those of `L.toAddSubgroup`, for which the result is known.
   L.toAddSubgroup.isAddQuotientCoveringMap_quotientMk.toMultiplicative _

@@ -121,6 +121,7 @@ theorem
   have hγs : ContMDiff 𝓘(ℝ) I ∞ γ' := hγ'
   let g : C^∞⟮𝓘(ℝ).prod 𝓘(ℝ), AddCircle p × UnitAddCircle; 𝓘(ℝ).prod I, AddCircle p × Y⟯ :=
     ⟨Prod.map id γ', contMDiff_id.prodMap hγs⟩
+  -- By construction, `g` is `(s, t) ↦ (s, γ' t)`, as a function and as a continuous map.
   have hg : (g : AddCircle p × UnitAddCircle → AddCircle p × Y) = Prod.map id γ' := rfl
   have hgc : (ContinuousMap.id (AddCircle p)).prodMap γ' = ContinuousMap.ofClass g := rfl
   -- The curvature form pulls back to zero on the torus, so the first Chern class vanishes on its
