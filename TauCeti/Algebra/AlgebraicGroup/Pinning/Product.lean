@@ -13,7 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Smooth.Product
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Product
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Product
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Product
-import TauCeti.Data.DFinsupp.Basic
+import TauCeti.LinearAlgebra.Pi.SigmaSingle
 
 /-!
 # Pinnings of finite products
@@ -124,10 +124,9 @@ theorem isSimpleRoot_pi_single_iff (k : κ) (α : ULift.{u} (Fin (r k)) →₀ �
     rw [← map_add, φ.injective.eq_iff] at hα
     -- Both summands lie in the factor `k`, since the component of `β` and that of `γ` are nonzero.
     obtain rfl | hij := eq_or_ne i j
-    · rw [← Pi.single_add] at hα
-      obtain ⟨rfl, hα⟩ | ⟨hα, -⟩ := Pi.single_eq_single_iff_heq.1 hα
-      · exact h β γ hβ' hγ' (eq_of_heq hα)
-      · exact hpos.ne_zero hα
+    · obtain rfl | hik := eq_or_ne i k
+      · exact h β γ hβ' hγ' (Pi.single_injective i (hα.trans (Pi.single_add ..).symm))
+      · exact hpos.ne_zero (by simpa [hik.symm] using congrFun hα k)
     · have hi : i = k := by_contra fun hik ↦
         hβ'.ne_zero (by simpa [hij, hik] using (congrFun hα i).symm)
       have hj : j = k := by_contra fun hjk ↦
@@ -152,11 +151,9 @@ noncomputable def piSimpleRootEquiv :
       {χ // (pi T φ).IsSimpleRoot (HopfIdeal.pi.{u, u} B) χ} :=
   .ofBijective (fun α ↦
     ⟨φ (Pi.single α.1 α.2.val), (isSimpleRoot_pi_single_iff T B φ _ _).2 α.2.property⟩) <| by
-    refine ⟨fun ⟨j, α⟩ ⟨k, β⟩ h ↦ ?_, fun χ ↦ ?_⟩
-    · obtain ⟨rfl, h⟩ | ⟨h, -⟩ :=
-        Pi.single_eq_single_iff_heq.1 (φ.injective (congrArg Subtype.val h))
-      · exact congrArg _ (Subtype.ext (eq_of_heq h))
-      · exact (α.property.isPositiveRoot.ne_zero h).elim
+    refine ⟨fun _ _ h ↦ Pi.injective_sigma_single (fun _ ↦ Subtype.val_injective)
+      (fun _ α ↦ α.property.isPositiveRoot.ne_zero) (φ.injective (congrArg Subtype.val h)),
+      fun χ ↦ ?_⟩
     · obtain ⟨k, α, hα, h⟩ := (isSimpleRoot_pi_iff T B φ).1 χ.property
       exact ⟨⟨k, α, hα⟩, Subtype.ext h⟩
 
@@ -177,10 +174,11 @@ theorem single_piSimpleRootEquiv_symm
 
 /-- The extension by zero of a simple root of the factor `k` corresponds to this simple root. -/
 @[simp]
-theorem piSimpleRootEquiv_symm_apply_single (k : κ) (α : {α // (T k).IsSimpleRoot (B k) α})
-    (h : (pi T φ).IsSimpleRoot (HopfIdeal.pi.{u, u} B) (φ (Pi.single k α.val))) :
-    (piSimpleRootEquiv T B φ).symm ⟨φ (Pi.single k α.val), h⟩ = ⟨k, α⟩ :=
-  (Equiv.symm_apply_eq _).2 (Subtype.ext (coe_piSimpleRootEquiv_apply T B φ ⟨k, α⟩).symm)
+theorem piSimpleRootEquiv_symm_apply_single (k : κ) (α : ULift.{u} (Fin (r k)) →₀ ℤ)
+    (hα : (T k).IsSimpleRoot (B k) α)
+    (h : (pi T φ).IsSimpleRoot (HopfIdeal.pi.{u, u} B) (φ (Pi.single k α))) :
+    (piSimpleRootEquiv T B φ).symm ⟨φ (Pi.single k α), h⟩ = ⟨k, α, hα⟩ :=
+  (Equiv.symm_apply_eq _).2 (Subtype.ext (coe_piSimpleRootEquiv_apply T B φ ⟨k, α, hα⟩).symm)
 
 end SplitMaximalTorus
 
@@ -243,24 +241,26 @@ private theorem coe_pi_rootSpaceEquiv_apply_symm
 /-- The root space at a simple root of the factor `k`, extended by zero, is trivialized by `P k`,
 followed by the embedding of this factor. -/
 @[simp]
-theorem coe_pi_rootSpaceEquiv_apply (k : κ) (α : {α // (P k).torus.IsSimpleRoot (P k).borel α})
-    (h : (pi P φ).torus.IsSimpleRoot (pi P φ).borel (φ (Pi.single k α.val))) (c : R) :
-    ((pi P φ).rootSpaceEquiv ⟨φ (Pi.single k α.val), h⟩ c :
+theorem coe_pi_rootSpaceEquiv_apply (k : κ) (α : ULift.{u} (Fin (r k)) →₀ ℤ)
+    (hα : (P k).torus.IsSimpleRoot (P k).borel α)
+    (h : (pi P φ).torus.IsSimpleRoot (pi P φ).borel (φ (Pi.single k α))) (c : R) :
+    ((pi P φ).rootSpaceEquiv ⟨φ (Pi.single k α), h⟩ c :
         Module.Dual R (Bialgebra.CotangentSpace R (iteratedTensorProduct.{u, u} R H))) =
-      dualCotangentMap (projectFactor.{u, u} R H k).hom ((P k).rootSpaceEquiv α c) :=
-  coe_pi_rootSpaceEquiv_apply_symm P φ ⟨φ (Pi.single k α.val), h⟩ c
+      dualCotangentMap (projectFactor.{u, u} R H k).hom ((P k).rootSpaceEquiv ⟨α, hα⟩ c) :=
+  coe_pi_rootSpaceEquiv_apply_symm P φ ⟨φ (Pi.single k α), h⟩ c
     (SplitMaximalTorus.piSimpleRootEquiv_symm_apply_single (fun k ↦ (P k).torus)
-      (fun k ↦ (P k).borel) φ k α h)
+      (fun k ↦ (P k).borel) φ k α hα h)
 
 /-- **The root vectors of the product of pinnings** are those of the factors: the root vector at a
 simple root of the factor `k`, extended by zero, is the image of the root vector of `P k` under the
 embedding of this factor. -/
 @[simp↓]
-theorem pi_rootVector (k : κ) (α : {α // (P k).torus.IsSimpleRoot (P k).borel α})
-    (h : (pi P φ).torus.IsSimpleRoot (pi P φ).borel (φ (Pi.single k α.val))) :
-    (pi P φ).rootVector ⟨φ (Pi.single k α.val), h⟩ =
-      dualCotangentMap (projectFactor.{u, u} R H k).hom ((P k).rootVector α) := by
-  rw [rootVector_def, rootVector_def, coe_pi_rootSpaceEquiv_apply]
+theorem pi_rootVector (k : κ) (α : ULift.{u} (Fin (r k)) →₀ ℤ)
+    (hα : (P k).torus.IsSimpleRoot (P k).borel α)
+    (h : (pi P φ).torus.IsSimpleRoot (pi P φ).borel (φ (Pi.single k α))) :
+    (pi P φ).rootVector ⟨φ (Pi.single k α), h⟩ =
+      dualCotangentMap (projectFactor.{u, u} R H k).hom ((P k).rootVector ⟨α, hα⟩) := by
+  rw [rootVector_def, rootVector_def, coe_pi_rootSpaceEquiv_apply P φ k α hα]
 
 /-- Reindexing the product of pinnings changes the presentation of the character lattice. -/
 @[simp]
@@ -270,7 +270,7 @@ theorem reindex_pi (ψ : (ULift.{u} (Fin n) →₀ ℤ) ≃+ (ULift.{u} (Fin n) 
   obtain ⟨k, α, hα, rfl⟩ := (SplitMaximalTorus.isSimpleRoot_pi_iff _ _ (φ.trans ψ)).1 hχ'
   have h : ψ.symm (φ.trans ψ (Pi.single k α)) = φ (Pi.single k α) := ψ.symm_apply_apply _
   have hφ := h ▸ ((pi P φ).isSimpleRoot_reindex_iff ψ _).1 hχ
-  rw [pi_rootVector P (φ.trans ψ) k ⟨α, hα⟩ hχ', ← pi_rootVector P φ k ⟨α, hα⟩ hφ,
+  rw [pi_rootVector P (φ.trans ψ) k α hα hχ', ← pi_rootVector P φ k α hα hφ,
     reindex_rootVector]
   exact congrArg _ (Subtype.ext h)
 
@@ -308,7 +308,7 @@ theorem pinning_pi (D : ∀ k, (T k).RootGroups (P k)) (e : (RootPairing.pi P).E
       dualCotangentMap (projectFactor.{u, u} R H k).hom
         (((D k).pinning (hG k) (hBorel k) (hT k)).rootVector ⟨(P k).root i, hα⟩) := by
     subst h
-    exact Pinning.pi_rootVector _ _ k ⟨_, hα⟩ hχ
+    exact Pinning.pi_rootVector _ _ k _ hα hχ
   rw [hpi h, Pinning.rootVector_def, Pinning.rootVector_def, coe_pinning_rootSpaceEquiv_apply,
     coe_pinning_rootSpaceEquiv_apply, coe_pi_rootSpaceEquiv_apply]
 

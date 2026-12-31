@@ -12,19 +12,9 @@ public import Mathlib.Data.DFinsupp.Defs
 
 Construct a `DFinsupp` from a dependent function with finite support: the dependent analogue of
 `Finsupp.ofSupportFinite`.
-
-`Pi.single_eq_single_iff_heq` transfers `DFinsupp.single_eq_single_iff` to dependent functions.
 -/
 
 public section
-
-/-- Equality of one-point families `Pi.single i x` and `Pi.single j y` in a dependent product: the
-analogue of `Pi.single_eq_single_iff` for a family of types. -/
-theorem Pi.single_eq_single_iff_heq {ι : Type*} {β : ι → Type*} [DecidableEq ι] [∀ i, Zero (β i)]
-    {i j : ι} {x : β i} {y : β j} :
-    Pi.single i x = Pi.single j y ↔ i = j ∧ x ≍ y ∨ x = 0 ∧ y = 0 := by
-  rw [← DFinsupp.single_eq_pi_single, ← DFinsupp.single_eq_pi_single, DFunLike.coe_fn_eq,
-    DFinsupp.single_eq_single_iff]
 
 namespace DFinsupp
 

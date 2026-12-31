@@ -130,7 +130,7 @@ theorem smooth_quotient_pi {I : ∀ i, HopfIdeal R (H i)}
     Algebra.Smooth R (quotient (iteratedTensorProduct.{u, w} R H) (pi.{u, w} I)) :=
   (smoothCommHopfAlgProperty_iff _).mp <|
     (smoothCommHopfAlgProperty R).prop_of_iso (quotientPiIso.{u, w} I).symm <|
-      (smoothCommHopfAlgProperty_iff _).mpr (smooth_iteratedTensorProduct.{u, w} R _ hI)
+      (smoothCommHopfAlgProperty_iff _).mpr (smooth_iteratedTensorProduct.{u, w} (h := hI))
 
 /-! ### Intersections with the factors and projections to them -/
 
