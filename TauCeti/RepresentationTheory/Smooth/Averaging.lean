@@ -59,7 +59,7 @@ Bernstein's notes onto `V^U`.
 * `Representation.map_smoothAverage_of_forall_apply_eq`: a linear map constant on the orbit of `v`
   does not see the average of `v`.
 * `Representation.map_smoothAverage_of_surjective`: averages over `K` and `K'` correspond under a
-  linear map that is semilinear along a surjection `K → K'`.
+  linear map that is equivariant along a surjection `K → K'`.
 * `Representation.map_smoothAverage_eq_smul_of_support`: the value of a linear map `φ` at the
   average of `v`, if the function `k ↦ φ (σ k v)` is equal to `φ v` on a subgroup `M` and vanishes
   outside `M H`, for an open subgroup `H` fixing `v`.
@@ -297,7 +297,7 @@ theorem relNorm_apply_eq_zero_of_mem_coinvariantsKer {H : Subgroup K} [Fintype (
   exact (hK.isUnit_index hH).ringInverse.smul_eq_zero.1 hv
 
 variable {σ} in
-/-- **The averaging projector along a surjection.** A linear map `T` which is semilinear along a
+/-- **The averaging projector along a surjection.** A linear map `T` which is equivariant along a
 surjection `e : K → K'` of compact groups, that is `T (σ k v) = ρ (e k) (T v)`, carries the average
 over `K` to the average over `K'`. For `e` the identity this is
 `Representation.IntertwiningMap.map_smoothAverage`; for `e` a conjugation it compares the averages
