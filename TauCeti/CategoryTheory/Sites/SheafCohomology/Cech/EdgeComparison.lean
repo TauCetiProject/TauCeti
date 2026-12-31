@@ -159,18 +159,9 @@ lemma cechRowCoaugmentation_comp_cechComplexMap {V : κ → C}
     (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) :
     cechRowCoaugmentation V ε ≫ ((flipFunctor A _ _).map (cechComplexMap K φ)).f 0 =
       cechComplexMap F φ ≫ cechRowCoaugmentation U ε := by
-  let G := HomologicalComplex.eval A (ComplexShape.up ℕ) 0
-  have h : (cechComplexFunctorMapIso V G).inv.app K ≫
-      (G.mapHomologicalComplex _).map (cechComplexMap K φ) =
-        cechComplexMap (K ⋙ G) φ ≫ (cechComplexFunctorMapIso U G).inv.app K := by
-    have sq : CommSq ((cechComplexFunctorMapIso V G).app K).hom
-      ((G.mapHomologicalComplex _).map (cechComplexMap K φ)) (cechComplexMap (K ⋙ G) φ)
-      ((cechComplexFunctorMapIso U G).app K).hom :=
-        ⟨(cechComplexFunctorMapIso_hom_app_comp_cechComplexMap U G K φ).symm⟩
-    exact sq.horiz_inv.w
   rw [cechRowCoaugmentation, cechRowCoaugmentation, Category.assoc, Category.assoc,
-    flipXIso_hom_naturality, reassoc_of% h, ← Category.assoc, cechComplexMap_naturality,
-    Category.assoc]
+    flipXIso_hom_naturality, ← cechComplexMap_comp_cechComplexFunctorMapIso_inv_app_assoc,
+    ← Category.assoc, cechComplexMap_naturality, Category.assoc]
 
 /-- The row edge map is natural in the augmented presheaf of complexes. -/
 @[reassoc]
@@ -235,10 +226,14 @@ lemma rowCoaugmentation_cechAugmentation₀_comp_cechComplexFunctorMapIso_hom_ap
         (cechComplexFunctorMapIso U (HomologicalComplex.eval A (ComplexShape.up ℕ) q)).hom.app K =
       cechAugmentation U hT (K ⋙ HomologicalComplex.eval A (ComplexShape.up ℕ) q) := by
   refine HomologicalComplex.from_single_hom_ext ?_
+  -- the Čech term of degree `0` is only defeq to the product it is projected from, so the steps are
+  -- composed as terms, as in `cechRowCoaugmentation_f_π`
   have h₀ : (cechAugmentation₀ U hT K).f q = ((cechAugmentation U hT K).f 0).f q :=
-    HomologicalComplex.piX_hom_ext _ fun a ↦ congrArg (fun f ↦ f.f q)
-      ((cechAugmentation₀_comp_π U hT K a).trans (cechAugmentation_f_zero_comp_π U hT K a).symm)
-  rw [HomologicalComplex.comp_f, rowCoaugmentation_f_zero, h₀]
+    HomologicalComplex.piX_hom_ext (fun a : Fin 1 → ι ↦ K.obj (op (∏ᶜ fun j ↦ U (a j)))) fun a ↦
+      (HomologicalComplex.comp_f _ _ q).symm.trans <| (congrArg (fun f ↦ f.f q) <|
+        (cechAugmentation₀_comp_π U hT K a).trans
+          (cechAugmentation_f_zero_comp_π U hT K a).symm).trans (HomologicalComplex.comp_f _ _ q)
+  rw [HomologicalComplex.comp_f, rowCoaugmentation_f_zero, h₀, ← HomologicalComplex.eval_map]
   exact map_cechAugmentation_f_zero_comp_cechComplexFunctorMapIso U
     (HomologicalComplex.eval A (ComplexShape.up ℕ) q) hT K
 

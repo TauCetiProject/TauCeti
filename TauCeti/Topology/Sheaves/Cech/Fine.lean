@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Sheaves.Fine
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Comparison
+import TauCeti.Algebra.Category.Grp.AB
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Coefficients
 
 /-!
@@ -72,11 +73,8 @@ abelian groups on any topological space with a partition of unity subordinate to
 opens, the augmented Čech complex `0 ⟶ F(X) ⟶ Č⁰(U, F) ⟶ Č¹(U, F) ⟶ ⋯` is exact. -/
 theorem IsPartitionOfUnity.quasiIso_cechAugmentation {F : X.Sheaf AddCommGrpCat.{v}}
     {U : ι → Opens X} {η : ι → (F ⟶ F)} (hη : F.IsPartitionOfUnity U η) :
-    QuasiIso (cechAugmentation U isTerminalTop F.presheaf) := by
-  -- products indexed by `ι` are exact, as those indexed by a copy of `ι` in `Type v` are
-  have : HasExactLimitsOfShape (Discrete ι) AddCommGrpCat.{v} :=
-    HasExactLimitsOfShape.of_domain_equivalence _ (Discrete.equivalence (equivShrink.{v} ι)).symm
-  exact quasiIso_cechAugmentation_of_retract_pi U isTerminalTop _ hη.retractPiRestrict
+    QuasiIso (cechAugmentation U isTerminalTop F.presheaf) :=
+  quasiIso_cechAugmentation_of_retract_pi U isTerminalTop _ hη.retractPiRestrict
 
 /-- **Fine sheaves are acyclic for every open cover.** For a fine sheaf `F` of abelian groups on any
 topological space and any open cover `U`, the augmented Čech complex

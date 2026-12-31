@@ -143,8 +143,8 @@ lemma restrictionIso_inv_app (X : Cᵒᵖ) :
 def restrictionHom : P ⟶ (prod.functor.obj Y).op ⋙ P where
   app X := P.map (prod.snd : Y ⨯ X.unop ⟶ X.unop).op
   naturality _ _ f := by
-    rw [Functor.comp_map, Functor.op_map, prod.functor_obj_map, ← P.map_comp, ← P.map_comp,
-      ← op_comp, prod.map_snd, op_comp, Quiver.Hom.op_unop]
+    simp only [Functor.comp_map, ← P.map_comp]
+    exact P.congr_map (Quiver.Hom.unop_inj (by simp))
 
 /-- The components of `restrictionHom` are induced by the second projections. -/
 @[simp]
@@ -173,12 +173,23 @@ lemma restrictionHom_naturality {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) :
 /-- The components of the map from a presheaf `P` to a product of restrictions `P(Y i ⨯ -)` are
 induced by the second projections. -/
 @[reassoc]
-lemma lift_restrictionHom_app_comp_π {ι : Type*} (Y : ι → C)
+lemma piLift_restrictionHom_app_comp_π {ι : Type*} (Y : ι → C)
     [HasProduct fun i ↦ (prod.functor.obj (Y i)).op ⋙ P] (X : Cᵒᵖ) (i : ι) :
     (Pi.lift fun i ↦ restrictionHom (Y i) P).app X ≫
         (Pi.π (fun i ↦ (prod.functor.obj (Y i)).op ⋙ P) i).app X =
       P.map (prod.snd : Y i ⨯ X.unop ⟶ X.unop).op := by
   rw [← NatTrans.comp_app, Pi.lift_comp_π, restrictionHom_app]
+
+/-- For a presheaf `P` of sets with structure, the component at `i` of the restrictions of a section
+`x` to the products `Y i ⨯ X` is its restriction along the second projection. -/
+lemma piLift_restrictionHom_app_π_apply {FA : A → A → Type*} {CA : A → Type*}
+    [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory A FA] {ι : Type*} (Y : ι → C)
+    [HasProduct fun i ↦ (prod.functor.obj (Y i)).op ⋙ P] (X : Cᵒᵖ) (i : ι)
+    (x : ToType (P.obj X)) :
+    (Pi.π (fun i ↦ (prod.functor.obj (Y i)).op ⋙ P) i).app X
+        ((Pi.lift fun i ↦ restrictionHom (Y i) P).app X x) =
+      P.map (prod.snd : Y i ⨯ X.unop ⟶ X.unop).op x := by
+  rw [← ConcreteCategory.comp_apply, piLift_restrictionHom_app_comp_π]
 
 /-- For a subterminal object `Y`, such as any object of a thin category
 (`CategoryTheory.isSubterminal_of_isThin`), `restrictionHom Y P` is invertible over the objects `X`

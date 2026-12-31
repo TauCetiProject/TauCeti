@@ -177,15 +177,9 @@ theorem cechTotalComplexMap_comp_cechTotalComplexShiftIso_hom (P : Cᵒᵖ ⥤ C
     cechTotalComplexMap (P ⋙ shiftFunctor (CochainComplex A ℤ) y) φ ≫
         (cechTotalComplexShiftIso U y P).hom =
       (cechTotalComplexShiftIso V y P).hom ≫ (cechTotalComplexMap P φ)⟦y⟧' := by
-  have h : cechComplexMap (P ⋙ shiftFunctor (CochainComplex A ℤ) y) φ ≫
-        (cechComplexFunctorMapIso U (shiftFunctor _ y)).inv.app P =
-      (cechComplexFunctorMapIso V (shiftFunctor _ y)).inv.app P ≫
-        ((shiftFunctor (CochainComplex A ℤ) y).mapHomologicalComplex _).map
-          (cechComplexMap P φ) := by
-    rw [← Iso.app_inv, ← Iso.app_inv, Iso.comp_inv_eq, Category.assoc, Iso.app_hom,
-      cechComplexFunctorMapIso_hom_app_comp_cechComplexMap, ← Iso.app_hom, Iso.inv_hom_id_assoc]
   rw [cechTotalComplexMap_def, cechTotalComplexMap_def]
-  exact total_map_extendMap_comp_cechTotalComplexShiftIso_hom y _ _ h
+  exact total_map_extendMap_comp_cechTotalComplexShiftIso_hom y _ _
+    (cechComplexMap_comp_cechComplexFunctorMapIso_inv_app U (shiftFunctor _ y) P φ)
 
 /-- **`cechTotalComplexShiftIso` commutes with the augmentations.** For a terminal object `T`, the
 augmentation `P[y](T) ⟶ Tot Č(U, P[y])` followed by `cechTotalComplexShiftIso` is the shift of the

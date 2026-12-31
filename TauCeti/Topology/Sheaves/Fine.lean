@@ -364,7 +364,7 @@ private lemma glueTerm_map (g : N' ⟶ W) (hN : N ≤ U i) (hN' : N ≤ N') :
   rw [glueTerm_of_le _ (prod.lift (homOfLE hN) (homOfLE hN')).le,
     glueTerm_of_le _ (prod.lift (homOfLE hN) (homOfLE (hN'.trans g.le))).le,
     ← ConcreteCategory.comp_apply ((∏ᶜ fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj).map g.op),
-    NatTrans.naturality, ConcreteCategory.comp_apply]
+    NatTrans.naturality, ConcreteCategory.comp_apply, Functor.comp_map]
   exact congrArg _ (F.obj.map_map_apply _ _ _ _)
 
 /-- Restriction of the finite sum over an admissible open to a smaller one. -/
@@ -414,6 +414,8 @@ private def IsPartitionOfUnity.glueHom (hη : F.IsPartitionOfUnity U η) :
       exact Finset.sum_congr rfl fun i _ ↦ (glueTerm_add x y).symm).symm
   naturality W W' g := by
     ext x
+    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
+    -- by definition, the values of both components are the chosen sections
     refine ((hη.existsUnique_isGlued W'.unop _).choose_spec.2 _ fun N s h ↦ ?_).symm
     have h' : IsAdmissible U η W.unop N s := ⟨h.le.trans g.unop.le, h.le_of_mem, h.eq_zero⟩
     refine (F.obj.map_map_apply g (homOfLE h.le).op (homOfLE h'.le).op _).trans ?_
@@ -443,15 +445,12 @@ def IsPartitionOfUnity.retractPiRestrict (hη : F.IsPartitionOfUnity U η) :
     have hsum' := congrArg (AddCommGrpCat.homAddEquiv · (F.obj.map (homOfLE (hN y hy)).op t))
       (hsum y hy)
     simp only [map_sum, sum_apply, AddCommGrpCat.homAddEquiv_apply] at hsum'
-    rw [NatTrans.id_app, ConcreteCategory.id_apply]
+    rw [NatTrans.comp_app, ConcreteCategory.comp_apply, NatTrans.id_app, ConcreteCategory.id_apply]
     refine (hη.isGlued_glueHom W _ ⟨hN y hy, hs y hy, hs' y hy⟩).trans <|
       (Finset.sum_congr rfl fun i hi ↦ ?_).trans hsum'
-    rw [glueTerm_of_le _ (prod.lift (homOfLE (hs y hy i hi)) (homOfLE (hN y hy))).le]
-    exact congrArg ((η i).hom.app (op (N y))) <|
-      (congrArg _ ((ConcreteCategory.comp_apply _ _ t).symm.trans (ConcreteCategory.congr_hom
-        (TauCeti.CategoryTheory.Limits.prod.lift_restrictionHom_app_comp_π F.obj U (op W) i)
-          t))).trans
-        (F.obj.map_map_apply _ _ (homOfLE (hN y hy)).op t)
+    rw [glueTerm_of_le _ (prod.lift (homOfLE (hs y hy i hi)) (homOfLE (hN y hy))).le,
+      TauCeti.CategoryTheory.Limits.prod.piLift_restrictionHom_app_π_apply]
+    exact congrArg _ (F.obj.map_map_apply _ _ (homOfLE (hN y hy)).op t)
 
 /-- The inclusion of `retractPiRestrict` is restriction to the members of the cover. -/
 @[reassoc (attr := simp)]
@@ -465,9 +464,8 @@ restriction to `U i ∩ W`. -/
 theorem IsPartitionOfUnity.retractPiRestrict_i_app_π (hη : F.IsPartitionOfUnity U η) (W : Opens X)
     (t : F.obj.obj (op W)) (i : ι) :
     (Pi.π (fun i ↦ (prod.functor.obj (U i)).op ⋙ F.obj) i).app (op W)
-      (hη.retractPiRestrict.i.app (op W) t) = F.obj.map (prod.snd : U i ⨯ W ⟶ W).op t := by
-  rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, retractPiRestrict_i_comp_π,
-    TauCeti.CategoryTheory.Limits.prod.restrictionHom_app]
+      (hη.retractPiRestrict.i.app (op W) t) = F.obj.map (prod.snd : U i ⨯ W ⟶ W).op t :=
+  TauCeti.CategoryTheory.Limits.prod.piLift_restrictionHom_app_π_apply _ U (op W) i t
 
 /-- The retraction of `retractPiRestrict` is the locally finite sum `∑ᵢ η i (xᵢ)`: over an open
 `N ≤ W` which lies in `U i` for the `i` of a finite set `s`, and on which `η i` vanishes for the

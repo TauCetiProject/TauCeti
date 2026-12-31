@@ -55,7 +55,8 @@ scalar multiplies the induced map of Čech complexes by that scalar.
 * `TauCeti.CategoryTheory.map_cechAugmentation_comp_cechComplexFunctorMapIso`: the same for the
   augmentations as cochain maps from single complexes.
 * `TauCeti.CategoryTheory.cechComplexFunctorMapIso_hom_app_comp_cechComplexMap`: it commutes
-  with the maps induced by morphisms of families.
+  with the maps induced by morphisms of families, and so does its inverse
+  (`TauCeti.CategoryTheory.cechComplexMap_comp_cechComplexFunctorMapIso_inv_app`).
 * `TauCeti.CategoryTheory.cechComplexFunctorMapHomologyIso_hom_comp_homologyMap_cechComplexMap`:
   the isomorphism on cohomology commutes with the maps induced by morphisms of families.
 * `TauCeti.CategoryTheory.cechComplexFunctorMapHomologyIso_hom_naturality`: it is natural in the
@@ -259,6 +260,17 @@ theorem cechComplexFunctorMapIso_hom_app_comp_cechComplexMap {κ : Type w} {V : 
   exact ((Category.assoc _ _ _).trans ((F.map _ ≫= h₁).trans h₄)).trans
     ((h₃ =≫ _).symm.trans ((Category.assoc _ _ _).trans
       ((_ ≫= h₂.symm).trans (Category.assoc _ _ _).symm)))
+
+/-- The inverse of `cechComplexFunctorMapIso` commutes with refinement maps. -/
+@[reassoc]
+theorem cechComplexMap_comp_cechComplexFunctorMapIso_inv_app {κ : Type w} {V : κ → C}
+    [∀ n : ℕ, PreservesLimitsOfShape (Discrete (Fin (n + 1) → κ)) F] (P : Cᵒᵖ ⥤ A)
+    (φ : FormalCoproduct.mk _ U ⟶ FormalCoproduct.mk _ V) :
+    cechComplexMap (P ⋙ F) φ ≫ (cechComplexFunctorMapIso U F).inv.app P =
+      (cechComplexFunctorMapIso V F).inv.app P ≫
+        (F.mapHomologicalComplex _).map (cechComplexMap P φ) := by
+  rw [← Iso.app_inv, ← Iso.app_inv, Iso.comp_inv_eq, Category.assoc, Iso.app_hom,
+    cechComplexFunctorMapIso_hom_app_comp_cechComplexMap, ← Iso.app_hom, Iso.inv_hom_id_assoc]
 
 section Homology
 
