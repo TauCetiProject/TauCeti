@@ -61,6 +61,8 @@ Hilbert 90 gives `H¹(H, Lˣ) = 0` without any finiteness assumption on `L/K`.
 * `TauCeti.subsingleton_H1_additive_units`: `H¹(Gal(L/K), Lˣ) = 0` for any Galois `L/K`.
 * `TauCeti.isMulCoboundary₁_of_isMulCocycle₁_of_isLocallyConstant`: the same for an explicit
   locally constant multiplicative cocycle `Gal(L/K) → Lˣ`.
+* `TauCeti.exists_ne_zero_forall_apply_eq_algebraMap_mul_of_isLocallyConstant`: a locally
+  constant character `ψ : Gal(L/K) → Kˣ` satisfies `σ x = ψ(σ) x` for some nonzero `x ∈ L`.
 * `TauCeti.subsingleton_H1_unitsCoeff`: `H¹(G_K, (Kˢ)ˣ) = 0`.
 * `TauCeti.subsingleton_H1_unitsCoeff_fixingSubgroup`,
   `TauCeti.subsingleton_H1_unitsCoeff_of_isClosed`: `H¹(N, (Kˢ)ˣ) = 0` for the subgroup `N` fixing
@@ -226,6 +228,20 @@ theorem isMulCoboundary₁_of_isMulCocycle₁_of_isLocallyConstant {K L : Type*}
   refine ⟨y, fun σ ↦ Additive.ofMul.injective ?_⟩
   rw [ofMul_div, Additive.ofMul_smul]
   exact hx σ
+
+/-- **Hilbert 90 for characters with values in the base field.** For a Galois extension `L/K`,
+finite or not, a locally constant character `ψ : Gal(L/K) → Kˣ` is realized on a line of `L`:
+there is a nonzero `x ∈ L` with `σ x = ψ(σ) x` for every `σ`. -/
+theorem exists_ne_zero_forall_apply_eq_algebraMap_mul_of_isLocallyConstant {K L : Type*}
+    [Field K] [Field L] [Algebra K L] [IsGalois K L] (ψ : Gal(L/K) →* Kˣ)
+    (hψ : IsLocallyConstant ψ) :
+    ∃ x : L, x ≠ 0 ∧ ∀ σ : Gal(L/K), σ x = algebraMap K L (ψ σ) * x := by
+  let f : Gal(L/K) →* Lˣ := (Units.map (algebraMap K L).toMonoidHom).comp ψ
+  have hf : IsMulCocycle₁ f := fun σ τ ↦ by
+    rw [show σ • f τ = f τ from Units.ext (σ.commutes _), map_mul, mul_comm]
+  obtain ⟨x, hx⟩ := isMulCoboundary₁_of_isMulCocycle₁_of_isLocallyConstant hf
+    (hψ.comp (Units.map (algebraMap K L).toMonoidHom))
+  exact ⟨x, x.ne_zero, fun σ ↦ congrArg Units.val (eq_mul_of_div_eq (hx σ))⟩
 
 variable (K : Type*) [Field K]
 
