@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Valuation.PseudoCauchy.ImmediateExtension
+import TauCeti.Order.Cofinal
 import TauCeti.RingTheory.Valuation.Ramification.Immediate
 
 /-!
@@ -80,22 +81,6 @@ variable {K : Type u} {L Γ₀ Γ₁ ι : Type*} [Field K] [Field L] [Algebra K 
 
 /-! ### Elements of immediate extensions as pseudolimits -/
 
-/-- Every linear order has a well-ordered cofinal subset: the elements that lie above every
-element preceding them in a well-ordering of the type. -/
-private theorem exists_isCofinal_wellFoundedLT (α : Type*) [LinearOrder α] :
-    ∃ s : Set α, IsCofinal s ∧ WellFoundedLT s := by
-  refine ⟨{x | ∀ y, WellOrderingRel y x → y < x}, fun x ↦ ?_, ?_⟩
-  · -- The first element of `Set.Ici x` in the well-ordering lies above all its predecessors.
-    obtain ⟨m, hm, hmin⟩ := WellOrderingRel.isWellOrder.wf.has_min (Set.Ici x) ⟨x, le_rfl⟩
-    exact ⟨m, fun y hy ↦ (not_le.1 fun h ↦ hmin y h hy).trans_le hm, hm⟩
-  · -- On this set, `<` is contained in the well-ordering.
-    refine Subrelation.wf (fun {a b} hab ↦ ?_)
-      (InvImage.wf Subtype.val WellOrderingRel.isWellOrder.wf)
-    rcases trichotomous_of WellOrderingRel a.val b.val with h | h | h
-    · exact h
-    · exact absurd (Subtype.ext h) hab.ne
-    · exact absurd (a.prop _ h) hab.not_gt
-
 namespace HasExtension
 
 variable (v) {w : Valuation L Γ₁} [v.HasExtension w]
@@ -131,7 +116,7 @@ theorem exists_isPseudoLimit_of_notMem_range (hram : w.ramificationIdx K = 1)
     rw [hlt, hb, Setoid.kerLift_mk]
     simpa [d, sub_sub] using hc⟩
   -- Index the family by a well-ordered cofinal set of classes.
-  obtain ⟨ι, hι, _⟩ := exists_isCofinal_wellFoundedLT κ
+  obtain ⟨ι, hι, _⟩ := TauCeti.exists_isCofinal_wellFoundedLT κ
   have : NoMaxOrder ι := hι.noMaxOrder
   let a : ι → K := fun i ↦ b i
   obtain ⟨i₀, hi₀, -⟩ := hι ⟦0⟧

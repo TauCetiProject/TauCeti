@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Order.Cofinal
 public import Mathlib.Order.UpperLower.Closure
+import Mathlib.SetTheory.Cardinal.Order
 
 /-!
-# Coinitial sets
+# Cofinal and coinitial sets
+
+Every linear order has a well-ordered cofinal subset. The rest of this file is about coinitial sets.
 
 A set `s` in a preorder is coinitial when every element lies above some member of `s`. This file
 supplies the order-dual counterparts of Mathlib's `IsCofinal.univ` and `IsCofinal.image`. It also
@@ -34,6 +37,7 @@ exactly when its downward closure is dense.
 
 ## Main results
 
+* `TauCeti.exists_isCofinal_wellFoundedLT`: every linear order has a well-ordered cofinal subset.
 * `IsCoinitial.univ`: the whole preorder is coinitial in itself.
 * `isCoinitial_setOf_le_and_le_or_not_compatible`: the pair test of `p` and `q` is coinitial.
 * `isCoinitial_setOf_le_or_not_compatible`: the test of a single `q` is coinitial.
@@ -168,6 +172,21 @@ theorem IsCoinitial.preimage_snd [Preorder α] [LE β] {t : Set β} (ht : IsCoin
   exact IsCoinitial.univ.prod ht
 
 namespace TauCeti
+
+variable (α) in
+/-- Every linear order has a well-ordered cofinal subset: the elements that lie above every
+element preceding them in a well-ordering of the type. If the order is itself a well-order,
+`Ordinal.exists_ord_cof_eq` moreover gives a cofinal subset of the least possible order type. -/
+theorem exists_isCofinal_wellFoundedLT [LinearOrder α] :
+    ∃ s : Set α, IsCofinal s ∧ WellFoundedLT s := by
+  have hwf : WellFounded (WellOrderingRel (α := α)) := WellOrderingRel.isWellOrder.wf
+  refine ⟨_, isCofinal_setOfPred_imp_lt WellOrderingRel, ?_⟩
+  -- On this set, `<` is contained in the well-ordering.
+  refine Subrelation.wf (fun {a b} hab ↦ ?_) (InvImage.wf Subtype.val hwf)
+  rcases trichotomous_of WellOrderingRel a.val b.val with h | h | h
+  · exact h
+  · exact absurd (Subtype.ext h) hab.ne
+  · exact absurd (a.prop _ h) hab.not_gt
 
 variable [Preorder α]
 
