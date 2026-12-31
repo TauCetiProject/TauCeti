@@ -69,6 +69,20 @@ variable {k : Type u} {K : Type v} {M : Type w}
 variable [CommSemiring k] [CommSemiring K] [Algebra k K]
 variable [AddCommMonoid M] [Module k M]
 
+/-- The extension of scalars of polynomial functions: the algebra map `Sym M → Sym (S ⊗ M)` that
+sends the linear function `m` to `1 ⊗ m`. -/
+noncomputable def baseChangeHom (R M S : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S]
+    [AddCommMonoid M] [Module R M] :
+    SymmetricAlgebra R M →ₐ[R] SymmetricAlgebra S (S ⊗[R] M) :=
+  lift ((ι S (S ⊗[R] M)).restrictScalars R ∘ₗ TensorProduct.mk R S M 1)
+
+/-- The extension of the linear function `m` is the linear function `1 ⊗ m`. -/
+@[simp]
+theorem baseChangeHom_ι {R M : Type*} (S : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S]
+    [AddCommMonoid M] [Module R M] (m : M) :
+    baseChangeHom R M S (ι R M m) = ι S (S ⊗[R] M) (1 ⊗ₜ m) := by
+  simp [baseChangeHom]
+
 /-- The algebra map from the symmetric algebra on the scalar-extended module back to the scalar
 extension of the original symmetric algebra. -/
 private noncomputable def toScalarTensor :
@@ -79,17 +93,14 @@ private noncomputable def toScalarTensor :
 on the scalar-extended module. -/
 private noncomputable def fromScalarTensor :
     K ⊗[k] SymmetricAlgebra k M →ₐ[K] SymmetricAlgebra K (K ⊗[k] M) :=
-  AlgHom.liftEquiv k K (SymmetricAlgebra k M) (SymmetricAlgebra K (K ⊗[k] M)) <|
-    lift <| (ι K (K ⊗[k] M)).restrictScalars k ∘ₗ TensorProduct.mk k K M 1
+  AlgHom.liftEquiv k K (SymmetricAlgebra k M) (SymmetricAlgebra K (K ⊗[k] M)) (baseChangeHom k M K)
 
 @[simp]
 private theorem fromScalarTensor_tmul_ι (s : K) (m : M) :
     fromScalarTensor (k := k) (K := K) (M := M) (s ⊗ₜ[k] ι k M m) =
       ι K (K ⊗[k] M) (s ⊗ₜ[k] m) := by
-  simp only [fromScalarTensor, AlgHom.liftEquiv_tmul, lift_ι_apply, LinearMap.comp_apply,
-    LinearMap.coe_restrictScalars, TensorProduct.mk_apply]
-  rw [← map_smul, TensorProduct.smul_tmul']
-  simp only [smul_eq_mul, mul_one]
+  rw [fromScalarTensor, AlgHom.liftEquiv_tmul, baseChangeHom_ι, ← map_smul,
+    TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
 @[simp]
 private theorem toScalarTensor_ι_tmul (s : K) (m : M) :
@@ -241,6 +252,12 @@ noncomputable def scalarTensorBialgEquiv :
     (scalarTensorAlgEquiv_counit_comp (k := k) (K := K) (M := M))
     (scalarTensorAlgEquiv_map_comp_comul (k := k) (K := K) (M := M))
 
+/-- The scalar-extension equivalence sends `s ⊗ p` to `s` times the extension of `p`. -/
+theorem scalarTensorBialgEquiv_tmul (s : K) (p : SymmetricAlgebra k M) :
+    scalarTensorBialgEquiv (k := k) (K := K) (M := M) (s ⊗ₜ[k] p) = s • baseChangeHom k M K p :=
+  -- By construction, the equivalence is the extension `fromScalarTensor` of `baseChangeHom`.
+  AlgHom.liftEquiv_tmul (baseChangeHom k M K) s p
+
 /-- The scalar-extension equivalence sends `s ⊗ ι(m)` to `ι(s ⊗ m)`. -/
 @[simp]
 theorem scalarTensorBialgEquiv_tmul_ι (s : K) (m : M) :
@@ -262,30 +279,12 @@ theorem scalarTensorBialgEquiv_symm_ι_tmul (s : K) (m : M) :
 theorem scalarTensorBialgEquiv_tmul_one (s : K) :
     scalarTensorBialgEquiv (k := k) (K := K) (M := M) (s ⊗ₜ[k] 1) =
       algebraMap K (SymmetricAlgebra K (K ⊗[k] M)) s := by
-  calc
-    _ = scalarTensorBialgEquiv (k := k) (K := K) (M := M)
-        (algebraMap K (K ⊗[k] SymmetricAlgebra k M) s) := by
-      rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply]
-    _ = _ := AlgEquiv.commutes
-      (scalarTensorBialgEquiv (k := k) (K := K) (M := M) :
-        (K ⊗[k] SymmetricAlgebra k M) ≃ₐ[K] SymmetricAlgebra K (K ⊗[k] M)) s
+  rw [scalarTensorBialgEquiv_tmul, map_one, Algebra.algebraMap_eq_smul_one]
 
 section BaseChangeHom
 
 variable {R M : Type*} (S : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S]
   [AddCommMonoid M] [Module R M]
-
-variable (R M) in
-/-- The extension of scalars of polynomial functions: the algebra map `Sym M → Sym (S ⊗ M)` that
-sends the linear function `m` to `1 ⊗ m`. -/
-noncomputable def baseChangeHom : SymmetricAlgebra R M →ₐ[R] SymmetricAlgebra S (S ⊗[R] M) :=
-  lift ((ι S (S ⊗[R] M)).restrictScalars R ∘ₗ TensorProduct.mk R S M 1)
-
-/-- The extension of the linear function `m` is the linear function `1 ⊗ m`. -/
-@[simp]
-theorem baseChangeHom_ι (m : M) :
-    baseChangeHom R M S (ι R M m) = ι S (S ⊗[R] M) (1 ⊗ₜ m) := by
-  simp [baseChangeHom]
 
 /-- The extension of scalars is the ring homomorphism induced by the semilinear map
 `m ↦ 1 ⊗ m`. -/
@@ -302,14 +301,6 @@ theorem baseChangeHom_map {N : Type*} [AddCommMonoid N] [Module R N] (f : M →�
       ((map S (f.baseChange S)).restrictScalars R).comp (baseChangeHom R M S) :=
     algHom_ext (LinearMap.ext fun m ↦ by simp)
   simpa using AlgHom.congr_fun h p
-
-/-- The isomorphism `S ⊗ Sym M ≃ Sym (S ⊗ M)` sends `s ⊗ p` to `s` times the extension of `p`. -/
-theorem scalarTensorBialgEquiv_tmul (s : S) (p : SymmetricAlgebra R M) :
-    scalarTensorBialgEquiv (k := R) (K := S) (M := M) (s ⊗ₜ[R] p) = s • baseChangeHom R M S p := by
-  have h : (scalarTensorBialgEquiv (k := R) (K := S) (M := M)).toAlgEquiv.toAlgHom =
-      AlgHom.liftEquiv R S _ _ (baseChangeHom R M S) :=
-    Algebra.TensorProduct.ext (by ext) (algHom_ext (LinearMap.ext fun m ↦ by simp))
-  simpa using AlgHom.congr_fun h (s ⊗ₜ p)
 
 /-- The value at the origin of the extension of a polynomial function. -/
 @[simp]

@@ -100,6 +100,12 @@ noncomputable def scalarExtension : ComoduleAlgebra S (S ⊗[R] H) (S ⊗[R] A) 
   coact_mul z z' := by
     simp only [Comodule.baseChange_coact, baseChangeCoact_eq, map_mul]
 
+/-- The comodule underlying the scalar extension of a comodule algebra is `Comodule.baseChange`. -/
+theorem scalarExtension_toComodule :
+    (scalarExtension (R := R) (H := H) (A := A) S).toComodule =
+      Comodule.baseChange (R := R) (H := H) (M := A) S :=
+  (rfl)
+
 /-- The scalar-extended coaction is the original coaction tensored with `S`, followed by
 distribution of scalar extension over the tensor product. -/
 theorem coact_scalarExtension (z : S ⊗[R] A) :

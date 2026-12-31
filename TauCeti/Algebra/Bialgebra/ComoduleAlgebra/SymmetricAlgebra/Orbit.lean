@@ -62,11 +62,11 @@ variable {R H M : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H] [AddC
 theorem orbitAlgHom_lift_ι (ψ : Module.Dual R M) (m : M) :
     orbitAlgHom H (SymmetricAlgebra.lift ψ) (SymmetricAlgebra.ι R M m) =
       Comodule.matrixCoefficient (R := R) (C := H) ψ m := by
-  rw [orbitAlgHom_apply, Comodule.matrixCoefficient_def, Comodule.matrixCoefficient_def,
-    symmetricAlgebra_coact, AlgHom.toLinearMap_apply, Comodule.symmetricAlgebraCoact_ι]
-  induction Comodule.coact (R := R) (C := H) m with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul m h => simp
+  rw [orbitAlgHom_apply, symmetricAlgebra_toComodule]
+  let := Comodule.symmetricAlgebra R H M
+  rw [← Comodule.Hom.symmetricAlgebraι_apply (H := H), Comodule.matrixCoefficient_map,
+    Comodule.Hom.symmetricAlgebraι_toLinearMap, AlgHom.toLinearMap_eq_coe,
+    SymmetricAlgebra.lift_comp_ι]
 
 /-- **The origin is a fixed point** of a linear action: its orbit map is evaluation at the origin,
 followed by the inclusion of the constants. -/

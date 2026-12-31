@@ -100,6 +100,12 @@ noncomputable def symmetricAlgebra : ComoduleAlgebra R H (SymmetricAlgebra R M) 
 
 attribute [local instance] symmetricAlgebra
 
+/-- The comodule underlying the symmetric-algebra comodule algebra is
+`TauCeti.Comodule.symmetricAlgebra`. -/
+theorem symmetricAlgebra_toComodule :
+    (symmetricAlgebra R H M).toComodule = Comodule.symmetricAlgebra R H M :=
+  (rfl)
+
 /-- The coaction of the symmetric-algebra comodule algebra is
 `TauCeti.Comodule.symmetricAlgebraCoact`. Unlike `TauCeti.Comodule.symmetricAlgebra_coact`, it
 rewrites with the comodule structure underlying this comodule algebra. -/

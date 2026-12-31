@@ -7,7 +7,6 @@ module
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.ScalarExtension
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.SymmetricAlgebra
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.HilbertIdeal.BaseChange
-import TauCeti.Algebra.TensorProduct.BaseChange
 
 /-!
 # Scalar extension of the invariant polynomials of a comodule
@@ -56,14 +55,6 @@ section Semiring
 variable (R : Type*) {H M : Type*} (S : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S]
   [CommSemiring H] [Bialgebra R H] [AddCommMonoid M] [Module R M] [Comodule R H M]
 
-omit [CommSemiring H] [Bialgebra R H] [Comodule R H M] in
-/-- The underlying algebra isomorphism of `scalarTensorBialgEquiv` on the generators. -/
-private theorem toAlgEquiv_symm_ι_tmul (s : S) (m : M) :
-    (scalarTensorBialgEquiv (k := R) (K := S) (M := M)).toAlgEquiv.symm
-        (SymmetricAlgebra.ι S (S ⊗[R] M) (s ⊗ₜ m)) = s ⊗ₜ SymmetricAlgebra.ι R M m := by
-  rw [AlgEquiv.symm_apply_eq]
-  simp
-
 /-- The isomorphism `Sym (S ⊗ M) ≃ S ⊗ Sym M` respects the coactions of `S ⊗ H`. -/
 theorem coact_scalarTensorBialgEquiv_symm (z : SymmetricAlgebra S (S ⊗[R] M)) :
     letI := Comodule.baseChange (R := R) (H := H) (M := M) S
@@ -75,19 +66,21 @@ theorem coact_scalarTensorBialgEquiv_symm (z : SymmetricAlgebra S (S ⊗[R] M)) 
   let := Comodule.baseChange (R := R) (H := H) (M := M) S
   let f : Comodule.Hom S (S ⊗[R] H) (S ⊗[R] M) (S ⊗[R] SymmetricAlgebra R M) :=
     { toLinearMap := (SymmetricAlgebra.ι R M).baseChange S
-      map_coact := TensorProduct.AlgebraTensorModule.ext fun s m ↦ by
-        simp only [LinearMap.comp_apply, LinearMap.baseChange_tmul, coact_scalarExtension,
-          Comodule.baseChange_coact, Comodule.baseChangeCoact_tmul, Algebra.TensorProduct.map_tmul,
-          coactAlgHom_apply, symmetricAlgebra_coact, AlgHom.toLinearMap_apply,
-          Comodule.symmetricAlgebraCoact_ι]
-        induction Comodule.coact (R := R) (C := H) m with
-        | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
-        | tmul m h => simp }
+      map_coact := by
+        rw [scalarExtension_toComodule, symmetricAlgebra_toComodule]
+        let := Comodule.symmetricAlgebra R H M
+        let := Comodule.baseChange (R := R) (H := H) (M := SymmetricAlgebra R M) S
+        rw [← Comodule.Hom.symmetricAlgebraι_toLinearMap (H := H),
+          ← Comodule.Hom.baseChange_toLinearMap]
+        exact Comodule.Hom.map_coact _ }
   have hι (x : S ⊗[R] M) : (scalarTensorBialgEquiv (k := R) (K := S) (M := M)).toAlgEquiv.symm
       (SymmetricAlgebra.ι S (S ⊗[R] M) x) = f.toLinearMap x := by
     induction x with
     | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
-    | tmul s m => rw [toAlgEquiv_symm_ι_tmul, LinearMap.baseChange_tmul]
+    | tmul s m =>
+      rw [LinearMap.baseChange_tmul]
+      -- `BialgEquiv.symm` is by definition the inverse of the underlying algebra equivalence.
+      exact SymmetricAlgebra.scalarTensorBialgEquiv_symm_ι_tmul s m
   have h : (scalarTensorBialgEquiv (k := R) (K := S) (M := M)).toAlgEquiv.symm.toAlgHom =
       SymmetricAlgebra.lift f.toLinearMap :=
     SymmetricAlgebra.algHom_ext (LinearMap.ext fun x ↦ by simpa using hι x)
