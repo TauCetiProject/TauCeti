@@ -36,9 +36,7 @@ theorem Convex.exists_shearVorticity_of_ne_zero {I : Set ℝ} {ψ U : ℝ → �
   have hm := hI.strictMonoOn_or_strictAntiOn_of_hasDerivWithinAt_ne_zero hc
     (fun y hy ↦ (hd y hy).hasDerivWithinAt) hne
   have hi : InjOn ψ I := hm.elim StrictMonoOn.injOn StrictAntiOn.injOn
-  let := hI.ordConnected.measurableSet.standardBorel
-  have he : MeasurableEmbedding (I.domRestrict ψ) :=
-    hc.domRestrict.measurable.measurableEmbedding (injOn_iff_injective.mp hi)
+  have he := hc.measurableEmbedding hI.ordConnected.measurableSet hi
   obtain ⟨γ, hγ, hcomp⟩ := he.exists_measurable_extend
     ((measurable_deriv U).comp measurable_subtypeVal).neg (fun _ ↦ ⟨(0 : ℝ)⟩)
   refine ⟨hm, γ, hγ, fun y hy ↦ ?_⟩
