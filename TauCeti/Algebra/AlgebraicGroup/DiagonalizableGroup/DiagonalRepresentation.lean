@@ -38,12 +38,14 @@ namespace TauCeti.DiagonalizableGroup
 variable {R : Type u} {M : Type w} {n : ℕ} [CommRing R] [AddCommMonoid M] [Module R M]
 
 /-- **The differential of a diagonal representation.** The tangent vector of `D(X)` given by an
-additive map `c : X → R` acts by the diagonal matrix of the values of `c` at the weights. -/
+additive map `c : X → B`, for a commutative `R`-algebra `B`, acts by the diagonal matrix of the
+values of `c` at the weights. -/
 theorem tangentMatrix_derivationComp_diagonalCoordinateMap {X : Type v} [AddCommGroup X]
-    (b : Module.Basis (Fin n) R M) (wt : Fin n → X) (c : X →ₗ[ℤ] R) :
-    GeneralLinear.tangentMatrix n (derivationComp (B := R)
+    {B : Type*} [CommRing B] [Algebra R B] (b : Module.Basis (Fin n) R M) (wt : Fin n → X)
+    (c : X →ₗ[ℤ] B) :
+    GeneralLinear.tangentMatrix n (derivationComp (B := B)
       (diagonalCoordinateMap b fun a ↦ Multiplicative.ofAdd (wt a))
-      ((tangentLinearEquiv R X R).symm c)) = Matrix.diagonal fun a ↦ c (wt a) := by
+      ((tangentLinearEquiv R X B).symm c)) = Matrix.diagonal fun a ↦ c (wt a) := by
   ext i j
   rw [GeneralLinear.tangentMatrix_apply, algEquivSelf_derivationComp_apply, BialgHom.coe_toAlgHom,
     diagonalCoordinateMap_X]

@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.TangentVector
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
-public import TauCeti.Algebra.Lie.Chevalley.HighestWeight
+public import TauCeti.Algebra.Lie.Chevalley.Basic
 public import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.DiagonalRepresentation
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Unipotent.Exponential
@@ -142,11 +143,7 @@ private theorem range_derivationCompLieHom_diagonalCoordinateMap_le
       (ULift.{u} (Fin r) →₀ ℤ) k).symm.surjective d
     obtain ⟨t, rfl⟩ := (P.toLinearMap.baseChangeRightEquiv k).surjective d
     exact ⟨_, hj t⟩
-  · have hz' : z = (cartan c).baseChange k (baseChangeEquiv c k z).1 :=
-      (baseChangeEquiv c k).injective <| by
-        rw [baseChangeEquiv_cartan]
-        exact Prod.ext rfl ((mem_center_baseChange_iff c k z).mp hz).1
-    rw [hz', hj]
+  · rw [← baseChange_cartan_baseChangeEquiv_fst c k ((mem_center_baseChange_iff c k z).mp hz).1, hj]
     exact LieHom.mem_range_self _ _
 
 variable (k c) in
@@ -245,14 +242,11 @@ private theorem adjointWeightSpace_one_le :
       LinearMap.range (BialgHom.tangentVector (X := ULift.{u} (Fin r) →₀ ℤ) π.hom) := by
   intro w hw
   obtain ⟨v, rfl⟩ : ∃ v, θ v = w := θ.surjective w
-  have h := (apply_mem_adjointWeightSpace_iff hθ (x := 0)).mp hw
-  have hv : v = (cartan c).baseChange k (baseChangeEquiv c k v).1 := by
-    refine (baseChangeEquiv c k).injective ?_
-    rw [baseChangeEquiv_cartan]
-    refine Prod.ext rfl (Finsupp.ext fun i ↦ ?_)
-    have h' := congrArg (fun z ↦ (baseChangeEquiv c k z).2 i) (h (P.coroot i))
-    simpa using h'
-  rw [hv, hθ]
+  rw [← ofAdd_zero] at hw
+  have h := (apply_mem_adjointWeightSpace_iff hθ).mp hw
+  have hv : (baseChangeEquiv c k v).2 = 0 := Finsupp.ext fun i ↦ by
+    simpa using congrArg (fun z ↦ (baseChangeEquiv c k z).2 i) (h (P.coroot i))
+  rw [← baseChange_cartan_baseChangeEquiv_fst c k hv, hθ]
   exact LinearMap.mem_range_self _ _
 
 /-- The root vector `eᵢ` corresponds to a vector of weight `αᵢ`. -/
@@ -276,7 +270,7 @@ private theorem nontrivialAdjointWeights_eq :
     have hv : (baseChangeEquiv c k v).1 = 0 := by
       obtain ⟨y, hy⟩ : ∃ y, P.toLinearMap x y ≠ 0 := by
         by_contra! hy
-        exact hx (congrArg Multiplicative.ofAdd (hinj (LinearMap.ext fun y ↦ by simp [hy])))
+        exact hx (ofAdd_eq_one.mpr (hinj (LinearMap.ext fun y ↦ by simp [hy])))
       have h' := congrArg (fun z ↦ (baseChangeEquiv c k z).1) (h y)
       rw [baseChangeEquiv_tmul_cartan_lie_fst, map_smul, Prod.smul_fst, eq_comm] at h'
       exact (smul_eq_zero.mp h').resolve_left (Int.cast_ne_zero.mpr hy)
@@ -291,7 +285,7 @@ private theorem nontrivialAdjointWeights_eq :
     simpa [hi] using h'
   · rintro ⟨i, hi⟩
     obtain rfl := Multiplicative.ofAdd.injective hi
-    refine ⟨fun h ↦ P.ne_zero i (Multiplicative.ofAdd.injective h), fun h ↦ ?_⟩
+    refine ⟨fun h ↦ P.ne_zero i (ofAdd_eq_one.mp h), fun h ↦ ?_⟩
     have hi := h.le (apply_root_mem_adjointWeightSpace hθ i)
     exact tmul_root_ne_zero c k i ((map_eq_zero_iff θ θ.injective).mp hi)
 

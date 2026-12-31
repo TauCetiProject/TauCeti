@@ -9,8 +9,6 @@ public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RootVector
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
-import TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.Basic
 import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
@@ -125,8 +123,6 @@ theorem isSimpleRoot_root_iff (i : ι) : T.IsSimpleRoot B (P.root i) ↔ i ∈ b
       rw [Subsingleton.elim (D.rootVector j) 0]
       exact B.lieSubalgebra.zero_mem
     exact (not_isPos_of_root_eq_neg (hpos i) (P.root_reflectionPerm_self i) (hpos _)).elim
-  have : Finite ι := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights
-    D.nontrivialAdjointWeights_eq_range_root.ge
   exact isSimpleRoot_root_iff_mem_support (fun α ↦ by
     simp only [D.isPositiveRoot_iff_exists_root, hB, and_comm]) i
 

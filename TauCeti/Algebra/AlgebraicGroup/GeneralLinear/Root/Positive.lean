@@ -23,8 +23,8 @@ with zero divisors; connectedness of the base is not required.
 
 The root-space calculation uses `GeneralLinear.rootSpaceEquiv` and the matrix tangent
 criterion in `GeneralLinear.UpperTriangular.Tangent`. The simple-root comparison follows
-`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Pinning.Basic`, using the indecomposable
-positive-root criterion `TauCeti.mem_support_iff_isPos_and_forall_ne_add`.
+`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Pinning.Basic`, using
+`TauCeti.SplitMaximalTorus.isSimpleRoot_root_iff_mem_support`.
 
 ## References
 
@@ -101,16 +101,9 @@ theorem isSimpleRoot_diagonalRoot_iff
     (p : DiagonalRootIndex (r + 1)) :
     (splitMaximalTorus R (r + 1)).IsSimpleRoot (UpperTriangular.definingHopfIdeal R (r + 1))
         ((diagonalRootDatum.{u} (r + 1)).root p) ↔ p ∈ (diagonalRootBase.{u} r).support := by
-  rw [SplitMaximalTorus.isSimpleRoot_iff, mem_support_iff_isPos_and_forall_ne_add]
-  refine and_congr (isPositiveRoot_diagonalRoot_iff p) ?_
-  constructor
-  · intro h j k hj hk
-    exact h _ _ ((isPositiveRoot_diagonalRoot_iff j).mpr hj)
-      ((isPositiveRoot_diagonalRoot_iff k).mpr hk)
-  · intro h β γ hβ hγ
-    obtain ⟨j, rfl, hj⟩ := (isPositiveRoot_iff_exists_diagonalRoot β).mp hβ
-    obtain ⟨k, rfl, hk⟩ := (isPositiveRoot_iff_exists_diagonalRoot γ).mp hγ
-    exact h j k hj hk
+  exact SplitMaximalTorus.isSimpleRoot_root_iff_mem_support (fun α ↦ by
+    rw [isPositiveRoot_iff_exists_diagonalRoot]
+    exact exists_congr fun _ ↦ and_comm.trans (and_congr_right' eq_comm)) p
 
 /-- The consecutive simple roots exhaust the actual simple adjoint weights selected by
 the upper-triangular Borel. -/

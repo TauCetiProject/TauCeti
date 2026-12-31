@@ -5,6 +5,7 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.LinearAlgebra.RootSystem.Base
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Over
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Over
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
@@ -12,6 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.Commutative
+import TauCeti.LinearAlgebra.RootSystem.Positive
 
 /-!
 # Pinnings with a chosen split maximal torus over a connected base
@@ -24,6 +26,10 @@ Thus the indexing of the generators is determined by the group, torus, and Borel
 not an independently supplied root system. The base spectrum is required to be connected:
 on a disconnected base different components can select opposite positive systems, so global
 characters alone need not index all fiberwise simple roots.
+
+If the positive roots are those of a base of a root datum on the characters of the torus, then the
+simple roots are the members of the base
+(`TauCeti.SplitMaximalTorus.isSimpleRoot_root_iff_mem_support`).
 
 `Pinning` records generators as linear equivalences from the base ring onto the simple
 root spaces. This expresses generation and freeness, rather than merely choosing nonzero
@@ -93,6 +99,30 @@ theorem isSimpleRoot_iff (T : SplitMaximalTorus R H r) (B : HopfIdeal R H)
     (α : ULift.{u} (Fin r) →₀ ℤ) :
     T.IsSimpleRoot B α ↔ T.IsPositiveRoot B α ∧
       ∀ β γ, T.IsPositiveRoot B β → T.IsPositiveRoot B γ → α ≠ β + γ := Iff.rfl
+
+/-- If the positive roots of `T` relative to `B` are the positive roots of a base `b` of `P`, then a
+root of `P` is simple relative to `B` exactly when it belongs to `b`. -/
+theorem isSimpleRoot_root_iff_mem_support {ι Y : Type*} [AddCommGroup Y]
+    {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} {b : P.Base}
+    {B : HopfIdeal R H}
+    (h : ∀ α, T.IsPositiveRoot B α ↔ ∃ i, b.IsPos i ∧ P.root i = α) (i : ι) :
+    T.IsSimpleRoot B (P.root i) ↔ i ∈ b.support := by
+  have h' (i : ι) : T.IsPositiveRoot B (P.root i) ↔ b.IsPos i := by simp [h]
+  -- There are finitely many positive roots, so there are finitely many roots.
+  have hfin : {i | b.IsPos i}.Finite :=
+    ((Derivation.finite_nontrivialAdjointWeights T.coordinateMap.hom).preimage
+      (Multiplicative.ofAdd.injective.comp P.root.injective).injOn).subset fun i hi ↦
+        ((T.isPositiveRoot_iff B _).mp ((h' i).mpr hi)).1
+  let := P.indexNeg
+  have : Finite ι := Set.finite_univ_iff.mp <|
+    (hfin.union (hfin.preimage neg_injective.injOn)).subset fun i _ ↦
+      RootPairing.Base.IsPos.or_neg b i
+  rw [isSimpleRoot_iff, mem_support_iff_isPos_and_forall_ne_add, h']
+  refine and_congr_right fun _ ↦ ⟨fun hi j k hj hk ↦ hi _ _ ((h' j).mpr hj) ((h' k).mpr hk),
+    fun hi β γ hβ hγ ↦ ?_⟩
+  obtain ⟨j, hj, rfl⟩ := (h β).mp hβ
+  obtain ⟨k, hk, rfl⟩ := (h γ).mp hγ
+  exact hi j k hj hk
 
 /-- A simple root is positive. -/
 theorem IsSimpleRoot.isPositiveRoot {T : SplitMaximalTorus R H r} {B : HopfIdeal R H}

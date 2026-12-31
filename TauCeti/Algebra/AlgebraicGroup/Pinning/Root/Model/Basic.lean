@@ -16,7 +16,6 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.Algebra.Group.Action.Faithful
 import TauCeti.LinearAlgebra.RootSystem.EquivComp
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
-import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.LinearAlgebra.RootSystem.WeightAction
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import TauCeti.RepresentationTheory.ToMultiplicative
@@ -42,8 +41,7 @@ see `TauCeti.Algebra.AlgebraicGroup.Pinning.Root.Model.RootGroups`.
 
 A root datum on the character lattice of the torus itself has a model as soon as its roots, its
 simple roots and its Weyl group are those of the torus
-(`TauCeti.SplitMaximalTorus.RootModel.ofWeylGroupEq`). The simple roots are determined by the
-positive roots (`TauCeti.SplitMaximalTorus.isSimpleRoot_root_iff_mem_support`).
+(`TauCeti.SplitMaximalTorus.RootModel.ofWeylGroupEq`).
 -/
 
 public section
@@ -53,31 +51,6 @@ noncomputable section
 namespace TauCeti.SplitMaximalTorus
 
 universe u
-
-/-- If the positive roots of `T` relative to `B` are the positive roots of a base `b` of `P`, then a
-root of `P` is simple relative to `B` exactly when it belongs to `b`. -/
-theorem isSimpleRoot_root_iff_mem_support {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R}
-    [Algebra.FiniteType R H] [Module.Projective R (Bialgebra.CotangentSpace R H)] {r : ℕ}
-    {ι Y : Type*} [AddCommGroup Y] {T : SplitMaximalTorus R H r}
-    {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y} {b : P.Base} {B : HopfIdeal R H}
-    (h : ∀ α, T.IsPositiveRoot B α ↔ ∃ i, b.IsPos i ∧ P.root i = α) (i : ι) :
-    T.IsSimpleRoot B (P.root i) ↔ i ∈ b.support := by
-  have h' (i : ι) : T.IsPositiveRoot B (P.root i) ↔ b.IsPos i := by simp [h]
-  -- There are finitely many positive roots, so there are finitely many roots.
-  have hfin : {i | b.IsPos i}.Finite :=
-    ((Derivation.finite_nontrivialAdjointWeights T.coordinateMap.hom).preimage
-      (Multiplicative.ofAdd.injective.comp P.root.injective).injOn).subset fun i hi ↦
-        ((T.isPositiveRoot_iff B _).mp ((h' i).mpr hi)).1
-  let := P.indexNeg
-  have : Finite ι := Set.finite_univ_iff.mp <|
-    (hfin.union (hfin.preimage neg_injective.injOn)).subset fun i _ ↦
-      RootPairing.Base.IsPos.or_neg b i
-  rw [isSimpleRoot_iff, mem_support_iff_isPos_and_forall_ne_add, h']
-  refine and_congr_right fun _ ↦ ⟨fun hi j k hj hk ↦ hi _ _ ((h' j).mpr hj) ((h' k).mpr hk),
-    fun hi β γ hβ hγ ↦ ?_⟩
-  obtain ⟨j, hj, rfl⟩ := (h β).mp hβ
-  obtain ⟨k, hk, rfl⟩ := (h γ).mp hγ
-  exact hi j k hj hk
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
   {R : Type u} [CommRing R] [ConnectedSpace (PrimeSpectrum R)] {H : _root_.CommHopfAlgCat.{u} R}

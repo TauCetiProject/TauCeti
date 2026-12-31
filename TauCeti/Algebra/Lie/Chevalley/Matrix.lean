@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Chevalley.HighestWeight
+public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.Algebra.Lie.Matrix
+public import TauCeti.Algebra.Lie.Chevalley.Basic
 public import TauCeti.Algebra.Lie.Sl2.Weyl.Automorphism
 public import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 import Mathlib.Algebra.Lie.DirectSum
@@ -15,6 +16,7 @@ import Mathlib.LinearAlgebra.DirectSum.Finite
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Algebra.Lie.Chevalley.BaseChange
+import TauCeti.Algebra.Lie.Chevalley.HighestWeight
 import TauCeti.Algebra.Lie.Chevalley.Reductive
 import TauCeti.Algebra.Lie.DirectSum
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -253,13 +255,16 @@ theorem exists_injective_matrix :
   have (j : t) : FiniteDimensional K (V j) :=
     (HighestWeightModule.finiteDimensional_iff b c K).mpr (ht j.property)
   have hle (j : t) (x : X) : (cartanWeightSpace c K (V j) x).map (DirectSum.lof K t V j) ≤
-      cartanWeightSpace c K (⨁ j, V j) x :=
-    Submodule.map_le_iff_le_comap.mpr
+      cartanWeightSpace c K (⨁ j, V j) x := by
+    -- The linear map of the morphism `DirectSum.lieModuleOf` is `DirectSum.lof` by definition.
+    exact Submodule.map_le_iff_le_comap.mpr
       (cartanWeightSpace_le_comap c (DirectSum.lieModuleOf K t A₀ V j) x)
+  -- `DirectSum.lof` is `DFinsupp.lsingle` by definition.
+  have hlof : ⨆ j, LinearMap.range (DirectSum.lof K t V j) = ⊤ := DFinsupp.iSup_range_lsingle
   -- The direct sum of the modules `V(λ)` has a basis of weight vectors.
   obtain ⟨n, B, wt, hB, hwt⟩ :=
       exists_basis_mem_cartanWeightSpace c (K := K) (M := ⨁ j, V j) <| by
-    rw [eq_top_iff, ← DFinsupp.iSup_range_lsingle, iSup_le_iff]
+    rw [eq_top_iff, ← hlof, iSup_le_iff]
     intro j
     rw [LinearMap.range_eq_map, ← HighestWeightModule.iSup_cartanWeightSpace_eq_top b c K (j : X),
       Submodule.map_iSup]
@@ -274,7 +279,7 @@ theorem exists_injective_matrix :
     refine top_unique (htop.ge.trans (Submodule.span_mono fun x hx ↦ hwt x fun hbot ↦ ?_))
     have h := hle ⟨x, hx⟩ x (Submodule.mem_map_of_mem
       (HighestWeightModule.generator_mem_cartanWeightSpace b c K x))
-    rw [hbot, Submodule.mem_bot] at h
+    rw [hbot, Submodule.mem_bot, DirectSum.lof_eq_of] at h
     exact HighestWeightModule.generator_ne_zero b c K x
       (DirectSum.of_injective (β := V) ⟨x, hx⟩ (h.trans (map_zero _).symm))
   exact ⟨n, f, wt, injective_of_span_eq_top hf hspan, hspan, hf⟩
