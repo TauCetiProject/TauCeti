@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.DiophantineApproximation.AlgebraicExponent
 import Mathlib.Analysis.Asymptotics.LinearGrowth
-import Mathlib.Tactic.FinCases
+import TauCeti.Data.ENNReal.Partition
 import TauCeti.NumberTheory.DiophantineApproximation.Wirsing
 import TauCeti.Topology.Instances.ENNReal
 
@@ -181,36 +181,20 @@ theorem IsUNumber.mahlerInvariant_eq_top {ξ : ℝ} (h : IsUNumber ξ) :
   top_unique ((isUStarNumber_iff_isUNumber.mpr h).koksmaInvariant_eq_top.ge.trans
     (koksmaInvariant_le_mahlerInvariant ξ))
 
-private theorem existsUnique_class (w : ℝ≥0∞) (u : Prop) (hu : u → w = ⊤) :
-    ∃! i : Fin 4, ![w = 0, 0 < w ∧ w < ⊤, w = ⊤ ∧ ¬u, u] i := by
-  by_cases h : u
-  · refine ⟨3, h, ?_⟩
-    intro i
-    fin_cases i <;> simp [hu h, h]
-  rcases eq_or_ne w 0 with hz | hz
-  · refine ⟨0, hz, ?_⟩
-    intro i
-    fin_cases i <;> simp [hz, h]
-  rcases eq_or_lt_of_le (le_top : w ≤ ⊤) with ht | ht
-  · refine ⟨2, ⟨ht, h⟩, ?_⟩
-    intro i
-    fin_cases i <;> simp [ht, h]
-  · refine ⟨1, ⟨pos_of_ne_zero hz, ht⟩, ?_⟩
-    intro i
-    fin_cases i <;> simp [hz, ht.ne, h]
-
 /-- Every real number lies in exactly one of Mahler's classes, ordered A, S, T, U. -/
 theorem existsUnique_mahlerClass (ξ : ℝ) :
     ∃! i : Fin 4, ![IsANumber ξ, IsSNumber ξ, IsTNumber ξ, IsUNumber ξ] i := by
   simpa only [isANumber_iff_mahlerInvariant_eq_zero, isSNumber_iff, isTNumber_iff,
     isUNumber_iff, not_exists] using
-    existsUnique_class (mahlerInvariant ξ) (IsUNumber ξ) IsUNumber.mahlerInvariant_eq_top
+    ENNReal.existsUnique_zero_posFinite_top_split (mahlerInvariant ξ) (IsUNumber ξ)
+      IsUNumber.mahlerInvariant_eq_top
 
 /-- Every real number lies in exactly one of Koksma's classes, ordered A*, S*, T*, U*. -/
 theorem existsUnique_koksmaClass (ξ : ℝ) :
     ∃! i : Fin 4, ![IsAStarNumber ξ, IsSStarNumber ξ, IsTStarNumber ξ, IsUStarNumber ξ] i := by
   simpa only [isAStarNumber_iff, isSStarNumber_iff, isTStarNumber_iff, isUStarNumber_iff,
     not_exists] using
-    existsUnique_class (koksmaInvariant ξ) (IsUStarNumber ξ) IsUStarNumber.koksmaInvariant_eq_top
+    ENNReal.existsUnique_zero_posFinite_top_split (koksmaInvariant ξ) (IsUStarNumber ξ)
+      IsUStarNumber.koksmaInvariant_eq_top
 
 end TauCeti
