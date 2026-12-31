@@ -15,7 +15,8 @@ Let `G` be the group scheme over `ℤ` of a Chevalley datum `D`. For a commutati
 `ChevalleyDatum.schemePointsMulEquiv` identifies the group of morphisms `Spec A ⟶ G` over `ℤ` with
 the group of matrices `D.points A`. The morphism of a point `g` is the spectrum of evaluation at `g`
 (`ChevalleyDatum.evalRingHom`). Under this identification the left translation of the scheme `G` by
-the section attached to an integral point `n` multiplies points by `n`.
+the section attached to an integral point `n` multiplies points by `n`, by
+`comp_leftTranslation_hom` and `ChevalleyDatum.toUnit_comp_integralSection`.
 
 ## Main definitions
 
@@ -29,8 +30,6 @@ the section attached to an integral point `n` multiplies points by `n`.
   with matrices commutes with change of the value ring.
 * `ChevalleyDatum.schemePointsMulEquiv_comp_groupSchemeι`: composing with the closed immersion of
   the group scheme into `GLₙ` is the inclusion of the matrix points into `GLₙ(A)`.
-* `ChevalleyDatum.schemePointsMulEquiv_comp_leftTranslation`: translation by an integral point is
-  multiplication on points.
 -/
 
 public section
@@ -148,15 +147,6 @@ theorem integralSection_left (n : D.points ℤ) :
       Spec.map (CommRingCat.ofHom (D.evalRingHom n)) ≫ eqToHom D.groupScheme_X_left.symm := by
   rw [evalRingHom_eq_mulEquiv_symm]
   exact (D.pointsPresentation ℤ).integralSection_left _ D.groupScheme_X_left n
-
-/-- **Left translation of the group scheme by an integral point `n` is multiplication by `n` on
-points** with values in every commutative ring. -/
-theorem schemePointsMulEquiv_comp_leftTranslation (A : Type) [CommRing A] (n : D.points ℤ)
-    (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶ D.groupScheme.X) :
-    D.schemePointsMulEquiv A (p ≫ (leftTranslation (D.integralSection n)).hom) =
-      (D.pointsPresentation ℤ).map (D.pointsPresentation A) (Int.castRingHom A) n *
-        D.schemePointsMulEquiv A p :=
-  (D.pointsPresentation ℤ).schemePointsMulEquiv_comp_leftTranslation _ (D.pointsPresentation A) n p
 
 end
 

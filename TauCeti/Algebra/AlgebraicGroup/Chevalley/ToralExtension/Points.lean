@@ -11,6 +11,7 @@ import TauCeti.Algebra.AlgebraicGroup.Chevalley.Points
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.ToralExtension.BigCell
 import TauCeti.Algebra.AlgebraicGroup.Chevalley.Torus.Centralizer
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Valuation
+import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.RingTheory.Spectrum.Maximal.Units
 import TauCeti.RingTheory.Spectrum.Prime.Point
 
@@ -109,8 +110,8 @@ private theorem exists_eq_of_map (A L : Type*) [CommRing A] [IsDomain A] [Valuat
   obtain ⟨b, hb, k, -, hk⟩ := D.exists_mem_borelSubgroup_mul_map_eq A g₀⁻¹
   have h : (E.pointsPresentation A).map (E.pointsPresentation L) (algebraMap A L)
       (E.pointsInclusion A k * g) = E.pointsInclusion L b⁻¹ * E.torusPoints L s := by
-    rw [map_mul, E.map_pointsInclusion (algebraMap A L), ← hg, ← mul_assoc, ← map_mul,
-      eq_inv_mul_iff_mul_eq.mpr hk, mul_assoc, inv_mul_cancel, mul_one]
+    rw [map_mul, E.map_pointsInclusion (algebraMap A L), ← hg, eq_inv_mul_iff_mul_eq.mpr hk]
+    simp only [map_mul, map_inv, mul_assoc, inv_mul_cancel_left]
   have htri : (((E.pointsInclusion A k * g : E.points A) :
       Matrix.GeneralLinearGroup (Fin D.dim) A) : Matrix (Fin D.dim) (Fin D.dim) A).BlockTriangular
         (orderedWeightBlock (t.weightDegree ht) D.weight) := by
@@ -140,8 +141,8 @@ private theorem exists_inv_mul_mem_of_exists_eq {g : E.points A}
   obtain ⟨g₀, s, rfl⟩ := hg
   obtain ⟨w, y, hy⟩ := D.exists_inv_mul_mem_range_bigCellMul A rep hrep g₀
   refine ⟨w, ?_⟩
-  rw [← mul_assoc, ← map_inv, ← map_mul, ← hy]
-  exact E.pointsInclusion_bigCellMul_mul_torusPoints_mem_range_bigCellMul y s
+  simpa only [hy, map_mul, map_inv, mul_assoc] using
+    E.pointsInclusion_bigCellMul_mul_torusPoints_mem_range_bigCellMul y s
 
 end Weyl
 
@@ -183,8 +184,8 @@ private theorem exists_eq_of_field {K : Type*} [Field K] (g : E.points K) :
   have hj : Function.Injective j := (IsFractionRing.injective _ L).comp E.bigCellEval_injective
   obtain ⟨p, l, hl⟩ := f.exists_comp_algebraMap_residueField_eq
   obtain ⟨V, ψ, v, hv, hψ⟩ :=
-    GeneralLinear.IntegralPointsPresentation.exists_valuationSubring_map_eq E.pointsPresentation j
-      p.asIdeal ((RingHom.injective_iff_ker_eq_bot j).mp hj ▸ bot_le)
+    GeneralLinear.IntegralPointsPresentation.exists_valuationSubring_map_eq E.pointsPresentation
+      E.pointsPresentation j p.asIdeal ((RingHom.injective_iff_ker_eq_bot j).mp hj ▸ bot_le)
       (E.pointsPresentation _).universalPoint
   rw [← hf, ← (E.pointsPresentation _).map_map_of_comp_eq
     (E.pointsPresentation p.asIdeal.ResidueField) _ hl]
@@ -237,7 +238,7 @@ private theorem exists_torusPointMap_eq_one {A : Type*} [CommRing A] {g : E.poin
   refine ⟨g₀ * D.torusPoints A (torusPointMap σ s),
     (torusPointMap E.restrict (torusPointMap σ s))⁻¹ * s, ?_, ?_⟩
   · rw [map_mul, map_inv, rightInverse_torusPointMap hσ, inv_mul_cancel]
-  · rw [map_mul, pointsInclusion_torusPoints, mul_assoc, ← map_mul, mul_inv_cancel_left]
+  · simp only [map_mul, map_inv, pointsInclusion_torusPoints, mul_assoc, mul_inv_cancel_left]
 
 include hσ in
 /-- The torus factor in the kernel of the retraction is unique. -/
@@ -247,13 +248,13 @@ private theorem eq_of_torusPointMap_eq_one {A : Type*} [CommRing A] {g g' : D.po
       E.pointsInclusion A g' * E.torusPoints A s') : s = s' := by
   classical
   have h' : E.torusPoints A (s' * s⁻¹) ∈ (E.pointsInclusion A).range :=
-    ⟨g'⁻¹ * g, by rw [map_mul, map_inv, map_mul, map_inv, eq_mul_inv_iff_mul_eq, mul_assoc, h,
-      inv_mul_cancel_left]⟩
+    ⟨g'⁻¹ * g, by simpa only [map_mul, map_inv, eq_mul_inv_iff_mul_eq, mul_assoc,
+      inv_mul_eq_iff_eq_mul] using h⟩
   obtain ⟨r, hr⟩ := E.torusPoints_mem_range_pointsInclusion_iff.mp h'
-  have hr' := congrArg (torusPointMap σ) hr
-  rw [rightInverse_torusPointMap hσ, map_mul, map_inv, hs, hs', inv_one, mul_one] at hr'
-  rw [hr', map_one, eq_comm, mul_inv_eq_one] at hr
-  exact hr.symm
+  have hr' : r = 1 := by
+    simpa only [rightInverse_torusPointMap hσ r, map_mul, map_inv, hs, hs', inv_one, mul_one] using
+      congrArg (torusPointMap σ) hr
+  exact (mul_inv_eq_one.mp (by rw [← hr, hr', map_one])).symm
 
 end Splitting
 
@@ -337,10 +338,7 @@ theorem map_elementarySubgroup_sup_range_torusPoints_eq_top :
     exact Subgroup.mem_top g₀
   have h := Subgroup.mem_map_of_mem (E.pointsInclusion A) h
   rw [extendedElementarySubgroup_def, Subgroup.map_sup] at h
-  have hT : ((D.torusPoints A).range).map (E.pointsInclusion A) ≤ (E.torusPoints A).range := by
-    rintro _ ⟨_, ⟨s, rfl⟩, rfl⟩
-    exact ⟨_, (E.pointsInclusion_torusPoints A s).symm⟩
-  exact sup_le_sup le_rfl hT h
+  exact sup_le_sup le_rfl (E.map_range_torusPoints_le A) h
 
 end LocalRing
 
@@ -354,26 +352,21 @@ domain with infinitely many units, for instance an infinite field. -/
 theorem centralizer_range_torusPoints :
     Subgroup.centralizer (Set.range (E.torusPoints K)) = (E.torusPoints K).range := by
   classical
-  have hT (r s : κ → Kˣ) : E.torusPoints K r * E.torusPoints K s =
-      E.torusPoints K s * E.torusPoints K r := by rw [← map_mul, mul_comm, map_mul]
-  refine le_antisymm (fun g hg => ?_) ?_
-  · obtain ⟨g₀, s, rfl⟩ := E.exists_pointsInclusion_mul_torusPoints_eq g
-    refine mul_mem ?_ ⟨s, rfl⟩
-    have hs : E.torusPoints K s ∈ Subgroup.centralizer (Set.range (E.torusPoints K)) := by
-      rintro _ ⟨r, rfl⟩
-      exact hT r s
-    rw [Subgroup.mul_mem_cancel_right _ hs] at hg
-    -- The factor `g₀` centralizes the torus of `D`, so it lies in that torus.
-    have h₀ : g₀ ∈ Subgroup.centralizer (Set.range (D.torusPoints K)) := by
-      rintro _ ⟨r, rfl⟩
-      apply E.pointsInclusion_injective K
-      simpa only [map_mul, pointsInclusion_torusPoints] using
-        hg _ ⟨torusPointMap E.restrict r, rfl⟩
-    rw [D.centralizer_range_torusPoints K] at h₀
-    obtain ⟨r, rfl⟩ := h₀
-    exact ⟨_, (E.pointsInclusion_torusPoints K r).symm⟩
-  · rintro _ ⟨s, rfl⟩ _ ⟨r, rfl⟩
-    exact hT r s
+  have hT : (E.torusPoints K).range ≤ Subgroup.centralizer (Set.range (E.torusPoints K)) := by
+    simpa only [MonoidHom.coe_range] using Subgroup.le_centralizer (E.torusPoints K).range
+  refine le_antisymm (fun g hg => ?_) hT
+  obtain ⟨g₀, s, rfl⟩ := E.exists_pointsInclusion_mul_torusPoints_eq g
+  refine mul_mem ?_ ⟨s, rfl⟩
+  rw [Subgroup.mul_mem_cancel_right _ (hT ⟨s, rfl⟩)] at hg
+  -- The factor `g₀` centralizes the torus of `D`, so it lies in that torus.
+  have hD : E.pointsInclusion K '' Set.range (D.torusPoints K) ⊆ Set.range (E.torusPoints K) := by
+    simpa only [← SetLike.coe_subset_coe, Subgroup.coe_map, MonoidHom.coe_range] using
+      E.map_range_torusPoints_le K
+  have h₀ : g₀ ∈ Subgroup.centralizer (Set.range (D.torusPoints K)) := by
+    rw [← Subgroup.comap_centralizer_image_of_injective (E.pointsInclusion_injective K)]
+    exact Subgroup.centralizer_le hD hg
+  rw [D.centralizer_range_torusPoints K] at h₀
+  exact E.map_range_torusPoints_le K (Subgroup.mem_map_of_mem _ h₀)
 
 end Centralizer
 

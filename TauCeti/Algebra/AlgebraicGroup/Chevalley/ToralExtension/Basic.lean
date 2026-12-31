@@ -59,7 +59,8 @@ simple roots. It follows that `t x_γ(u) t⁻¹ = x_γ(γ(t) u)` on points over 
 * `ToralExtension.restrict_root`: the roots of the larger torus restrict to the roots of `D`.
 * `ToralExtension.restrict_surjective`: every character of the torus of `D` extends to the larger
   torus.
-* `ToralExtension.pointsInclusion_torusPoints`: the larger torus contains the torus of `D`.
+* `ToralExtension.pointsInclusion_torusPoints` and `ToralExtension.map_range_torusPoints_le`: the
+  larger torus contains the torus of `D`.
 * `ToralExtension.torusPoints_mul_pointsInclusion_rootSubgroupPoints`: the action of the
   larger torus on the root subgroups.
 
@@ -578,6 +579,14 @@ theorem pointsInclusion_torusPoints [DecidableEq κ] (A : Type v) [CommRing A]
   refine Subtype.ext ?_
   rw [coe_pointsInclusion, D.coe_torusPoints, kostantTorusMatrix_apply, coe_torusPoints]
   simp only [torusCharacter_torusPointMap, restrict_weight]
+
+/-- On points, the inclusion of the group scheme of `D` maps the torus of `D` into the larger
+torus. -/
+theorem map_range_torusPoints_le (A : Type v) [CommRing A] :
+    (D.torusPoints A).range.map (E.pointsInclusion A) ≤ (E.torusPoints A).range := by
+  classical
+  rintro _ ⟨_, ⟨s, rfl⟩, rfl⟩
+  exact ⟨_, (E.pointsInclusion_torusPoints A s).symm⟩
 
 /-- The larger torus acts faithfully on points over every commutative ring, because its weights
 span the character lattice. -/

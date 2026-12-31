@@ -16,7 +16,7 @@ Let `G` be the group scheme over `ℤ` of a toral extension `E` of a Chevalley d
 commutative ring `A`, `ToralExtension.schemePointsMulEquiv` identifies the group of morphisms
 `Spec A ⟶ G` over `ℤ` with the group of matrices `E.points A`. Under this identification the left
 translation of the scheme `G` by the section attached to an integral point `n` multiplies points by
-`n`.
+`n`, by `comp_leftTranslation_hom` and `ToralExtension.toUnit_comp_integralSection`.
 
 These are the constructions of
 `TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.SchemePoints` for the defining ideal
@@ -36,8 +36,6 @@ of `G` in the coordinate ring of `GLₙ`.
   scheme of `D` and of the larger torus are the inclusions of the matrix points.
 * `ToralExtension.schemePointsMulEquiv_mapValue`: the identification of scheme-valued points with
   matrices commutes with change of the value ring.
-* `ToralExtension.schemePointsMulEquiv_comp_leftTranslation`: translation by an integral point is
-  multiplication on points.
 -/
 
 public section
@@ -142,15 +140,6 @@ theorem integralSection_left (n : E.points ℤ) :
         (((E.pointsPresentation ℤ).mulEquiv (A := CommAlgCat.of ℤ ℤ)).symm n).ofConv.toRingHom) ≫
           eqToHom E.groupScheme_X_left.symm :=
   (E.pointsPresentation ℤ).integralSection_left _ E.groupScheme_X_left n
-
-/-- **Left translation of the group scheme by an integral point `n` is multiplication by `n` on
-points** with values in every commutative ring. -/
-theorem schemePointsMulEquiv_comp_leftTranslation (A : Type) [CommRing A] (n : E.points ℤ)
-    (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶ E.groupScheme.X) :
-    E.schemePointsMulEquiv A (p ≫ (leftTranslation (E.integralSection n)).hom) =
-      (E.pointsPresentation ℤ).map (E.pointsPresentation A) (Int.castRingHom A) n *
-        E.schemePointsMulEquiv A p :=
-  (E.pointsPresentation ℤ).schemePointsMulEquiv_comp_leftTranslation _ (E.pointsPresentation A) n p
 
 end
 

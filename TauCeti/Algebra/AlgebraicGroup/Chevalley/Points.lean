@@ -220,8 +220,9 @@ private theorem map_residueField_universalPoint_mem
   have hj : Function.Injective j :=
     (IsFractionRing.injective t.BigCellCoordinateRing L).comp he'
   obtain ⟨V, ψ, v, hv, hψ⟩ :=
-    GeneralLinear.IntegralPointsPresentation.exists_valuationSubring_map_eq D.pointsPresentation j p
-      ((RingHom.injective_iff_ker_eq_bot j).mp hj ▸ bot_le) D.universalPoint
+    GeneralLinear.IntegralPointsPresentation.exists_valuationSubring_map_eq D.pointsPresentation
+      D.pointsPresentation j p ((RingHom.injective_iff_ker_eq_bot j).mp hj ▸ bot_le)
+      D.universalPoint
   rw [← D.map_mem_extendedElementarySubgroup_iff ψ, ← hψ]
   refine D.map_extendedElementarySubgroup_le _ (Subgroup.mem_map_of_mem _
     (D.mem_extendedElementarySubgroup_of_map_mem V L ?_))
