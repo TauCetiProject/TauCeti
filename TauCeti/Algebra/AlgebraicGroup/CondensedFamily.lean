@@ -346,9 +346,7 @@ sections over `X` of the condensed group `Q` on those of the condensed group of 
 noncomputable def condensedFamiliesAction (ρ : Q →* Aut H) :
     C(X, Q) →* MulAut (condensedFamilies R H A X) :=
   MonoidHom.restrictMulAut
-    { toFun q := .piCongrRight fun t ↦ pointsAction ρ A (q t)
-      map_one' := by ext; simp
-      map_mul' q r := by ext; simp }
+    (MonoidHom.piMulAut fun t ↦ (pointsAction ρ A).comp (FunLike.evalMonoidHom C(X, Q) t))
     (condensedFamilies R H A X) fun q _ hx ↦
       mem_condensedFamilies.2 <| isCondensedFamily_iff.2 fun h ↦ by
         simpa using isCondensedFamily_iff.1

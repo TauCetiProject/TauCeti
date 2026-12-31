@@ -14,6 +14,7 @@ import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Data.Fintype.Option
+import Mathlib.Data.Set.Finite.Range
 import Mathlib.SetTheory.Cardinal.Arithmetic
 import Mathlib.SetTheory.Cardinal.NatCard
 
@@ -73,12 +74,15 @@ ring.
   extending Mathlib's `Nat.card_fun` beyond a finite domain.
 * `TauCeti.natCard_apply_eq`: for a finite type `ι` and `i : ι`, the functions `w : ι → k` with a
   prescribed value `w i = x` number `Nat.card k ^ (Fintype.card ι - 1)`, for arbitrary `k`.
-* `TauCeti.sum_natCard_and_of_existsUnique`: sorting the elements with `P a` by the unique index
-  `i` with `Q a i`, the counts of the classes add up to the count of `{a // P a}`.
+* `TauCeti.sum_natCard_and_of_existsUnique`: if only finitely many `a` satisfy `P a`, sorting them
+  by the unique index `i` with `Q a i`, for `i` in a finite type, the counts of the classes add up
+  to the count of `{a // P a}`.
 * `Nat.card_pi_eq_prod_of_card_eq_one`: `Nat.card (∀ i, X i) = ∏ i ∈ s, Nat.card (X i)` when every
   factor outside `s` has cardinality one.
 * `Nat.card_sigma_eq_finsum`: `Nat.card (Σ i, β i) = ∑ᶠ i, Nat.card (β i)` for finite fibres, where
   both sides are `0` if infinitely many fibres are nonempty.
+* `Nat.cast_card_sigma_eq_finsum`: the same formula in an additive monoid with one, for a finite
+  sigma type.
 * `Nat.card_sigma_of_forall_card_eq`: `Nat.card (Sigma β) = d * Nat.card α` when every fibre has
   `Nat.card` equal to `d`, for arbitrary (possibly infinite) types, where `Nat.card` of an infinite
   type is `0`.
@@ -167,6 +171,17 @@ theorem card_sigma_eq_finsum {ι : Type*} (β : ι → Type*) [∀ i, Finite (β
   · have : Infinite s := Set.infinite_coe_iff.mpr hs
     have (i : s) : Nonempty (β i) := (Nat.card_ne_zero.mp i.property).1
     rw [Nat.card_eq_zero_of_infinite, finsum_of_infinite_support hs]
+
+/-- In an additive monoid with one, the cardinality of a finite sigma type is the finite sum of the
+fibre cardinalities. -/
+theorem cast_card_sigma_eq_finsum {ι : Type*} (β : ι → Type*) (R : Type*) [AddCommMonoidWithOne R]
+    [Finite (Σ i, β i)] : (Nat.card (Σ i, β i) : R) = ∑ᶠ i, (Nat.card (β i) : R) := by
+  have (i : ι) : Finite (β i) := .of_injective (Sigma.mk i) sigma_mk_injective
+  rw [card_sigma_eq_finsum]
+  exact (castAddMonoidHom R).map_finsum <|
+    (Set.finite_range (Sigma.fst : (Σ i, β i) → ι)).subset fun i hi ↦
+      have ⟨x⟩ := (Nat.card_ne_zero.1 hi).1
+      ⟨⟨i, x⟩, rfl⟩
 
 /-- **A sigma type with constant fibre cardinality.** If every fibre `β a` has `Nat.card` equal to
 `d`, then `Nat.card (Sigma β) = d * Nat.card α`. This holds for arbitrary types, with `Nat.card` of
@@ -279,9 +294,9 @@ theorem natCard_apply_eq {ι k : Type*} [Fintype ι] (i : ι) (x : k) :
     Nat.card_eq_fintype_card (α := {j // j ≠ i}), Fintype.card_subtype_compl,
     Fintype.card_subtype_eq]
 
-/-- **Sorting by a unique index.** If every `a` with `P a` satisfies `Q a i` for exactly one
-index `i` of a finite type, then the numbers of elements with `P a ∧ Q a i` add up to the number
-of elements with `P a`. -/
+/-- **Sorting by a unique index.** If only finitely many `a` satisfy `P a`, and each of them
+satisfies `Q a i` for exactly one index `i` of a finite type, then the numbers of elements with `P a
+∧ Q a i` add up to the number of elements with `P a`. -/
 theorem sum_natCard_and_of_existsUnique {α ι : Type*} [Fintype ι] (P : α → Prop)
     (Q : α → ι → Prop) [Finite {a // P a}] (h : ∀ a, P a → ∃! i, Q a i) :
     ∑ i, Nat.card {a // P a ∧ Q a i} = Nat.card {a // P a} := by

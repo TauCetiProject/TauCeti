@@ -45,6 +45,8 @@ logarithm, and the singular term `λ = -z` is omitted by an explicit branch.
   half-plane `Re s > d + |ν| / 2`.
 * `TauCeti.EisensteinKronecker.differentiableOn_kroneckerSeries`: the series is holomorphic in
   `s` on that half-plane.
+* `TauCeti.EisensteinKronecker.kroneckerTerm_mul`: multiplying `z`, `w` and `l` by `c`
+  coordinatewise is the change of coefficients `hᵢ ↦ ‖cᵢ‖² hᵢ`, up to the factor `conj(c)^ν`.
 * `TauCeti.EisensteinKronecker.kroneckerSeries_add_left`: translating `z` by a lattice vector `a`
   multiplies the series by `exp(-2πi Im H(a, w))`.
 * `TauCeti.EisensteinKronecker.kroneckerSeries_add_right`: translating `w` by a vector of the
@@ -95,6 +97,13 @@ theorem hermitianPairing_apply (z w : ι → ℂ) :
 theorem conj_hermitianPairing (z w : ι → ℂ) :
     conj (hermitianPairing h z w) = hermitianPairing h w z := by
   simp only [hermitianPairing_apply, map_sum, map_mul, conj_ofReal, conj_conj]
+  exact sum_congr rfl fun _ _ ↦ by ring
+
+/-- **Coordinatewise scaling of the diagonal Hermitian form.** Multiplying both arguments by `c`
+multiplies the `i`-th coefficient by `‖cᵢ‖²`: `H_{|c|² h}(z, w) = H_h(c z, c w)`. -/
+theorem hermitianPairing_norm_sq_mul (c z w : ι → ℂ) :
+    hermitianPairing (fun i ↦ ‖c i‖ ^ 2 * h i) z w = hermitianPairing h (c * z) (c * w) := by
+  simp only [hermitianPairing_apply, Pi.mul_apply, map_mul, ofReal_mul, ofReal_pow, ← mul_conj']
   exact sum_congr rfl fun _ _ ↦ by ring
 
 /-- The imaginary part of the diagonal Hermitian form is alternating. -/
@@ -201,6 +210,47 @@ theorem kroneckerTerm_of_ne {l : ι → ℂ} (hl : l ≠ -z) :
       (∏ i, conj (z i + l i) ^ ν i) * exp (2 * Real.pi * I * (hermitianPairing h l w).im) /
         exp (s * (Real.log (hermitianPairing h (z + l) (z + l)).re : ℂ)) := by
   simp [kroneckerTerm, hl]
+
+/-- For `w = 0` the character is trivial, and a summand depends only on `z + l`. -/
+theorem kroneckerTerm_zero_right (l : ι → ℂ) :
+    kroneckerTerm h ν z 0 s l = kroneckerTerm h ν 0 0 s (z + l) := by
+  simp only [kroneckerTerm, map_zero, zero_add, Pi.zero_apply, neg_zero, Pi.add_apply,
+    eq_neg_iff_add_eq_zero, add_comm l z]
+
+/-- **Coordinatewise scaling of a summand.** Let every `cᵢ` be nonzero. Multiplying `z`, `w` and
+`l` by `c` multiplies the summand for the form with coefficients `‖cᵢ‖² hᵢ` by `conj(c)^ν`, and
+replaces that form by the one with coefficients `hᵢ`. -/
+theorem kroneckerTerm_mul {c : ι → ℂ} (hc : ∀ i, c i ≠ 0) (l : ι → ℂ) :
+    kroneckerTerm h ν (c * z) (c * w) s (c * l) =
+      (∏ i, conj (c i) ^ ν i) * kroneckerTerm (fun i ↦ ‖c i‖ ^ 2 * h i) ν z w s l := by
+  have hiff : c * l = -(c * z) ↔ l = -z := by
+    rw [← mul_neg, funext_iff, funext_iff]
+    exact forall_congr' fun i ↦ mul_right_inj' (hc i)
+  have hprod : ∏ i, conj ((c * z) i + (c * l) i) ^ ν i =
+      (∏ i, conj (c i) ^ ν i) * ∏ i, conj (z i + l i) ^ ν i := by
+    rw [← prod_mul_distrib]
+    exact prod_congr rfl fun i _ ↦ by
+      rw [Pi.mul_apply, Pi.mul_apply, ← mul_add, map_mul, mul_pow]
+  unfold kroneckerTerm
+  simp only [hiff, hprod, hermitianPairing_norm_sq_mul, mul_add]
+  split_ifs
+  · rw [mul_zero]
+  · ring
+
+/-- Relabelling the coordinates does not change a summand. -/
+theorem kroneckerTerm_comp_equiv {κ : Type*} [Fintype κ] [DecidableEq κ] (e : κ ≃ ι)
+    (l : ι → ℂ) :
+    kroneckerTerm (h ∘ e) (ν ∘ e) (z ∘ e) (w ∘ e) s (l ∘ e) = kroneckerTerm h ν z w s l := by
+  have hiff : l ∘ e = -(z ∘ e) ↔ l = -z := by
+    rw [← Pi.neg_comp, e.surjective.injective_comp_right.eq_iff]
+  have hH (u v : ι → ℂ) : hermitianPairing (h ∘ e) (u ∘ e) (v ∘ e) = hermitianPairing h u v := by
+    simp only [hermitianPairing_apply, Function.comp_apply]
+    exact e.sum_comp fun i ↦ (h i : ℂ) * u i * conj (v i)
+  have hprod : ∏ i, conj ((z ∘ e) i + (l ∘ e) i) ^ (ν ∘ e) i = ∏ i, conj (z i + l i) ^ ν i :=
+    e.prod_comp fun i ↦ conj (z i + l i) ^ ν i
+  unfold kroneckerTerm
+  rw [hprod, ← Pi.add_comp, hH, hH]
+  simp only [hiff]
 
 /-- Away from the singular point, a summand of the series is
 `conj(z + l)^ν · exp(2πi Im H(l, w)) / H(z + l, z + l)^s` with the complex power, provided the

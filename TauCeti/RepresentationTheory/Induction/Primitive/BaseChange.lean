@@ -39,8 +39,7 @@ weakly primitive, then so is `K ⊗[k] ρ` for every field extension `K` of `k`
   semisimple (`Representation.isSemisimpleRepresentation_of_ind`);
 * by the splitting hypothesis for `H`, `σ ≅ K ⊗[k] σ₀` for a representation `σ₀` of `H` over `k`
   (`Representation.exists_equiv_baseChange_of_isSemisimpleRepresentation`);
-* so `K ⊗[k] ρ ≅ K ⊗[k] Ind_H^G σ₀`, semisimplicity descends to `Ind_H^G σ₀`
-  (`Representation.isSemisimpleRepresentation_of_baseChange`), and the Noether–Deuring theorem
+* so `K ⊗[k] ρ ≅ K ⊗[k] Ind_H^G σ₀`, and the Noether–Deuring theorem
   (`Representation.nonempty_equiv_of_nonempty_equiv_baseChange`) gives `ρ ≅ Ind_H^G σ₀`.
 
 In particular, under the splitting hypothesis, `ρ` is weakly primitive over an algebraic closure of
@@ -131,10 +130,6 @@ theorem IsWeaklyPrimitive.baseChange (K : Type*) [Field K] [Algebra k K]
   -- `K ⊗[k] ρ ≅ Ind σ ≅ Ind (K ⊗[k] σ₀) ≅ K ⊗[k] Ind σ₀`, so `ρ ≅ Ind σ₀` by Noether–Deuring.
   let e₂ : (ρ.baseChange K).Equiv ((ind H.subtype σ₀).baseChange K) :=
     e.trans ((f.symm.ind H.subtype).trans (Rep.indBaseChangeEquiv (Rep.of σ₀)).symm)
-  have : ((ind H.subtype σ₀).baseChange K).IsSemisimpleRepresentation :=
-    e₂.isSemisimpleRepresentation_iff.mp ‹_›
-  have : (ind H.subtype σ₀).IsSemisimpleRepresentation :=
-    isSemisimpleRepresentation_of_baseChange K _
   obtain ⟨e₃⟩ := nonempty_equiv_of_nonempty_equiv_baseChange ρ (ind H.subtype σ₀) ⟨e₂⟩
   exact not_isWeaklyPrimitive_of_equiv_ind hH hne e₃ h
 

@@ -916,6 +916,22 @@ theorem quantumDividedPower_normalizedF_smul {n : ℕ} {w : M} (hw : w ∈ weigh
   rw [quantumDividedPower_normalizedF, smul_assoc, mul_smul,
     pow_smul_eq_of_smul_eq (simpleK_smul_of_mem_weightSpace hw i) n, smul_comm _ (_ ^ n), smul_smul]
 
+/-- For generic `qᵢ`, the normalized divided powers on a nonzero weight vector killed by
+`Eᵢ` and some power of `Fᵢ` are nonzero precisely through degree `⟨λ, hᵢ⟩`. -/
+theorem quantumDividedPower_normalizedF_smul_ne_zero_iff
+    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
+    (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0) (hm0 : m ≠ 0)
+    (hF : ∃ N : ℕ, f D q i ^ N • m = 0) (n : ℕ) :
+    quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i) n • m ≠ 0 ↔
+      (n : ℤ) ≤ D.coweight lam i := by
+  rw [quantumDividedPower_normalizedF_smul i hm, D.coweight_def,
+    smul_ne_zero_iff_right (mul_ne_zero (pow_ne_zero _ (inv_ne_zero hgen.ne_zero))
+      (pow_ne_zero _ (zpow_ne_zero _ hgen.ne_zero)))]
+  constructor
+  · contrapose!
+    exact fun hn => quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero i hgen hm he hF hn _
+  · exact quantumDividedPower_f_smul_ne_zero i hgen hm hm0 ⟨1, by rwa [pow_one]⟩
+
 /-- On `M_μ` with `p = ⟨μ, hᵢ⟩ ≥ 0`, the divided powers `fᵢ^(p)` and `Fᵢ^(p)`, which map to the
 reflected weight space, differ by the factor `qᵢ^p`. For `p < 0` the exponent is replaced by `0`. -/
 theorem quantumDividedPower_normalizedF_toNat_pairing_smul {mu : X} {x : M}

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.Algebra.Lie.BaseChange
 public import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.DirectSum.BaseChange
@@ -32,6 +33,10 @@ submodules that need not be Lie submodules also pass to the base change.
   action and adjoint powers of a pure tensor `a ⊗ₜ[R] u` on `b ⊗ₜ[R] v`.
 * `LieAlgebra.ExtendScalars.mem_baseChange_ker_toEnd_iff`: over a flat extension of scalars the
   kernel of the action of `1 ⊗ₜ x` is the extension of the kernel of the action of `x`.
+* `LieAlgebra.ExtendScalars.isLieAbelian_of_lie_mem_smul_top`: if `⁅L, L⁆ ⊆ I L` and `I` dies in
+  `A`, then `A ⊗[R] L` is abelian.
+* `LieModule.IsTrivial.baseChange`: extension of scalars preserves trivial Lie modules, and in
+  particular abelian Lie algebras.
 * `Submodule.lie_mem_baseChange`: a bound `⁅p, q⁆ ⊆ r` on brackets of plain submodules survives
   base change, the submodule counterpart of `LieSubmodule.lie_baseChange`.
 * `Submodule.exists_mem_baseChange_add_lie_mem`: transversality of a submodule to the vectors
@@ -120,7 +125,42 @@ theorem mem_baseChange_ker_toEnd_iff {R A L M : Type*} [CommRing R] [CommRing A]
   rw [← LinearMap.ker_baseChange_of_flat, ← LieModule.toEnd_baseChange, LinearMap.mem_ker,
     LieModule.toEnd_apply_apply]
 
+/-- **A base change that kills the brackets is abelian.** If every bracket `⁅x, y⁆` of `L` lies in
+`I • L` for an ideal `I` of `R` that `algebraMap R A` sends to zero, then `A ⊗[R] L` is abelian.
+For `A = R ⧸ I` this says that `L / I L` is abelian as soon as `⁅L, L⁆ ⊆ I L`. -/
+theorem isLieAbelian_of_lie_mem_smul_top {R A L : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [LieRing L] [LieAlgebra R L] {I : Ideal R} (hI : I ≤ RingHom.ker (algebraMap R A))
+    (h : ∀ x y : L, ⁅x, y⁆ ∈ I • (⊤ : Submodule R L)) : IsLieAbelian (A ⊗[R] L) := by
+  -- On pure tensors the bracket is `(a * b) ⊗ ⁅x, y⁆`, and `A ⊗[R] -` kills `I • L`.
+  have hkill (c : A) {z : L} (hz : z ∈ I • (⊤ : Submodule R L)) : c ⊗ₜ[R] z = 0 := by
+    refine Submodule.smul_induction_on hz (fun r hr w _ ↦ ?_) fun w₁ w₂ h₁ h₂ ↦ ?_
+    · rw [TensorProduct.tmul_smul, TensorProduct.smul_tmul', Algebra.smul_def, hI hr, zero_mul,
+        TensorProduct.zero_tmul]
+    · rw [TensorProduct.tmul_add, h₁, h₂, add_zero]
+  refine ⟨fun s t ↦ ?_⟩
+  induction s using TensorProduct.inductionOn with
+  | add s₁ s₂ h₁ h₂ => rw [add_lie, h₁, h₂, add_zero]
+  | tmul a x =>
+    induction t using TensorProduct.inductionOn with
+    | add t₁ t₂ h₁ h₂ => rw [lie_add, h₁, h₂, add_zero]
+    | tmul b y => rw [LieAlgebra.ExtendScalars.bracket_tmul, hkill _ (h x y)]
+
 end LieAlgebra.ExtendScalars
+
+open scoped TensorProduct in
+/-- Extending scalars preserves trivial Lie modules. For the adjoint module, this says that the
+extension of scalars of an abelian Lie algebra is abelian. -/
+instance LieModule.IsTrivial.baseChange {R A L M : Type*} [CommRing R] [CommRing A] [Algebra R A]
+    [LieRing L] [LieAlgebra R L] [AddCommGroup M] [Module R M] [LieRingModule L M]
+    [LieModule R L M] [IsTrivial L M] : IsTrivial (A ⊗[R] L) (A ⊗[R] M) where
+  trivial x m := by
+    induction x with
+    | tmul a x =>
+      induction m with
+      | tmul b m =>
+        rw [LieAlgebra.ExtendScalars.bracket_tmul, trivial_lie_zero, TensorProduct.tmul_zero]
+      | add m n hm hn => rw [lie_add, hm, hn, add_zero]
+    | add x y hx hy => rw [add_lie (M := A ⊗[R] M), hx, hy, add_zero]
 
 namespace Submodule
 

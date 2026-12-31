@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.Unbundled.Basic
-public import Mathlib.Data.ZMod.QuotientGroup
-public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.CentralValues
-public import TauCeti.Topology.Algebra.Group.Subgroup
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Central.Values
+public import TauCeti.Topology.Algebra.Group.Subgroup.MaximalCompact
 
 /-!
 # Central cocharacters and the positive split centre
@@ -48,16 +47,9 @@ theorem _root_.TauCeti.HopfAlgebra.IsCentralPoint.pointsHom_neg_one_mem_of_maxim
     (hK : Maximal (fun U : Subgroup (WithConv (H →ₐ[R] A)) ↦
       IsCompact (U : Set (WithConv (H →ₐ[R] A)))) K) :
     pointsHom A a (-1) ∈ K := by
-  let x := pointsHom A a (-1)
-  have hx : IsOfFinOrder x :=
-    isOfFinOrder_iff_pow_eq_one.mpr ⟨2, by decide, by
-      dsimp [x]
-      rw [← map_pow, neg_one_sq, map_one]⟩
-  have := hx.finite_zpowers
-  have hle : Subgroup.zpowers x ≤ Subgroup.normalizer (K : Set (WithConv (H →ₐ[R] A))) :=
-    (Subgroup.zpowers_le.mpr (ha.pointsHom_mem_center _)).trans (Subgroup.center_le_normalizer _)
-  exact Subgroup.zpowers_le.mp (Subgroup.le_of_maximal_isCompact_of_le_normalizer hK
-    (Set.toFinite (Subgroup.zpowers x : Set (WithConv (H →ₐ[R] A)))).isCompact hle)
+  refine Subgroup.mem_of_maximal_isCompact_of_isOfFinOrder hK ?_
+    (Subgroup.center_le_normalizer _ (ha.pointsHom_mem_center _))
+  exact isOfFinOrder_iff_pow_eq_one.mpr ⟨2, by decide, by rw [← map_pow, neg_one_sq, map_one]⟩
 
 section Ordered
 

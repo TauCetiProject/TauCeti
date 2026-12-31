@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge.Adjoint
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Weight
-import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Central
+import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Central.Basic
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!

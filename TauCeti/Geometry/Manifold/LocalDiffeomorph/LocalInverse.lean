@@ -21,8 +21,12 @@ inverse of `κ` read in the charts. On a boundaryless
 model of the target it is also, near the chart image of `κ q`, a right inverse, and it is `C^n`
 there when `κ` is `C^n`.
 
+A local diffeomorphism at a point maps the neighbourhood filter of the point onto that of its image.
+
 ## Main results
 
+* `IsLocalDiffeomorphAt.map_nhds_eq`: a local diffeomorphism at `q` maps the neighbourhoods of `q`
+  onto those of the image of `q`.
 * `IsLocalHomeomorph.contMDiffOn_localInverseAt`,
   `IsLocalHomeomorph.isLocalDiffeomorphAt_localInverseAt`: a chosen local inverse of a local
   diffeomorphism is smooth on its source and a local diffeomorphism there.
@@ -88,6 +92,10 @@ variable {𝕜 E H M E' H' M' : Type*} [NontriviallyNormedField 𝕜] [NormedAdd
   {κ : M' → M} {q : M'}
 
 namespace IsLocalDiffeomorphAt
+
+/-- A local diffeomorphism at `q` maps the neighbourhood filter of `q` onto that of `κ q`. -/
+theorem map_nhds_eq (hκ : IsLocalDiffeomorphAt I' I n κ q) : map κ (𝓝 q) = 𝓝 (κ q) :=
+  (IsLocalDiffeomorphOn.isLocalHomeomorphOn (s := {q}) fun x ↦ x.property.symm ▸ hκ).map_nhds_eq rfl
 
 /-- A local inverse of `κ` read in the charts sends the chart image of `κ q` to the chart image of
 `q`. -/

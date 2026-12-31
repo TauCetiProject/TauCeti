@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor
 public import TauCeti.AlgebraicGeometry.Scheme.ClopenColimit
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 public import TauCeti.CategoryTheory.Yoneda
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.CategoryTheory.Subfunctor.Basic
 
@@ -50,6 +49,8 @@ of a pro-`p` subgroup on which a cocycle is required to be trivial
   `TauCeti.AffineClopenFiltration.ker_transition_eq`: the transition maps of the coordinate rings
   are the quotient maps by the idempotents.
 * `TauCeti.AffineClopenFiltration.exists_ι_apply_eq`: the pieces cover the union.
+* `TauCeti.AffineClopenFiltration.exists_comp_ι_eq_unionPointsIso_hom_app_iff`: the points of the
+  union that factor through the piece `j` are the elements of the piece `j`.
 * `TauCeti.AffineClopenFiltration.property_union_hom`: a property of morphisms that is local at the
   source passes from the pieces to the union.
 * `TauCeti.AffineClopenFiltration.locallyOfFiniteType_union_hom` and
@@ -426,6 +427,16 @@ theorem unionPointsIso_hom_app_apply [Nonempty J] {B : CommAlgCat.{u} R}
       (algSpec (.of R)).map ((E.corepresentableBy j).homEquiv.symm ⟨x.val, hj⟩).op ≫ E.ι j :=
   -- By definition, the components of `E.unionPointsIso` are the maps `E.unionPoint`.
   E.unionPoint_eq x hj
+
+/-- The point of the union given by an element `x` factors through the piece `j` exactly when `x`
+lies in the piece `j`. -/
+theorem exists_comp_ι_eq_unionPointsIso_hom_app_iff [Nonempty J] {B : CommAlgCat.{u} R}
+    (x : (⨆ j, E.piece j).toFunctor.obj B) (j : J) :
+    (∃ g, g ≫ E.ι j = E.unionPointsIso.hom.app B x) ↔ x.val ∈ (E.piece j).obj B := by
+  refine ⟨fun ⟨g, hg⟩ ↦ ?_, fun hj ↦ ⟨_, (E.unionPointsIso_hom_app_apply x hj).symm⟩⟩
+  obtain ⟨y, hy⟩ := E.exists_point_eq_comp_ι j g
+  -- By definition, the components of `E.unionPointsIso` are the maps `E.unionPoint`.
+  exact (E.point_eq_point_iff _ _).1 (hy.trans hg) ▸ y.property
 
 omit [IsDirectedOrder J] in
 /-- A point of the piece `j` lies in a smaller piece `i` of the union when the element of `G` over
