@@ -10,7 +10,7 @@ public import TauCeti.Combinatorics.Enumerative.LabelledClass.Set
 import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.GroupTheory.Perm.PrescribedCycles
 import TauCeti.Order.Partition.Finpartition
-import TauCeti.RingTheory.PowerSeries.Log.Basic
+import TauCeti.RingTheory.PowerSeries.Polylog
 
 /-!
 # Labelled cycles
@@ -131,12 +131,11 @@ theorem egf_cycCard (R : Type*) [Semiring R] [Algebra ℚ R] (hA : A.FiniteSizes
   by_cases hk : k = 0
   · ext n
     simp [hk]
-  · rw [← Nat.mul_factorial_pred hk, Nat.cast_mul, inv_mul_cancel_left₀ (Nat.cast_ne_zero.mpr hk),
-      Nat.cast_smul_eq_nsmul]
-    -- Match natural scalar multiplication with the pointwise action on power series.
-    erw [egf_def, egf_def, ← TauCeti.egf_smul, TauCeti.egf_inj]
+  · rw [← Nat.mul_factorial_pred hk, Nat.cast_mul, inv_mul_cancel_left₀ (Nat.cast_ne_zero.mpr hk)]
+    rw [egf_def, egf_def, ← TauCeti.egf_smul, TauCeti.egf_inj]
     funext n
-    simp only [Pi.smul_apply, count_cycCard, ite_eq_right hk, Nat.cast_mul, nsmul_eq_mul]
+    simp only [Pi.smul_apply, count_cycCard, ite_eq_right hk, Nat.cast_mul,
+      Nat.cast_smul_eq_nsmul, nsmul_eq_mul]
 
 /-- **The labelled cycle construction** (Flajolet–Sedgewick, Theorem II.1). For a class
 with finite sizes and no object on the empty label set, the exponential generating function
@@ -145,17 +144,12 @@ of its cycles is `-log(1 - A(x))`. -/
 theorem egf_cyc (R : Type*) [CommRing R] [Algebra ℚ R] (hA : A.FiniteSizes)
     (h0 : A.count 0 = 0) : A.cyc.egf R = -logOf (1 - A.egf R) := by
   have hE : constantCoeff (A.egf R) = 0 := by simp [h0]
-  have hs := HasSubst.of_constantCoeff_zero' hE
-  have hsub : (1 - X : R⟦X⟧).subst (A.egf R) = 1 - A.egf R := by
-    rw [subst_sub hs, subst_one, subst_X hs]
-  have hlog := logOf_one_sub_C_mul_X (1 : R)
-  rw [map_one, one_mul] at hlog
-  rw [← hsub, logOf_subst (by simp) hs, hlog]
+  rw [logOf_eq_mvPowerSeries_logOf,
+    ← subst_rationalPolylogSeries_one_one_sub (by simp [← constantCoeff_eq, h0]), sub_sub_cancel]
   ext n
-  rw [map_neg, coeff_subst_eq_sum_range _ hE, ← sum_neg_distrib, coeff_egf, count_cyc hA,
-    Nat.cast_sum, mul_sum]
+  rw [coeff_subst_eq_sum_range _ hE, coeff_egf, count_cyc hA, Nat.cast_sum, mul_sum]
   refine sum_congr rfl fun k _ ↦ ?_
-  rw [← coeff_egf, egf_cycCard R hA h0, coeff_smul, coeff_mk]
-  simp [smul_eq_mul]
+  rw [← coeff_egf, egf_cycCard R hA h0, coeff_smul, coeff_rationalPolylogSeries]
+  by_cases hk : k = 0 <;> simp [hk]
 
 end TauCeti.LabelledClass
