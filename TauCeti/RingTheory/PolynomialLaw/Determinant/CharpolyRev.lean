@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.PolynomialLaw.Determinant.Comap
 public import TauCeti.RingTheory.PolynomialLaw.Determinant.Mul
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import TauCeti.Algebra.Polynomial.Reverse.NormalizedReflect
+import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -165,11 +166,11 @@ theorem reflect_charpoly (x : R) : (D.charpoly x).reflect d = D.charpolyRev x :=
 theorem charpolyRev_inv (u : Rˣ) :
     D.charpolyRev ↑u⁻¹ = (D.charpolyRev u).normalizedReflect d := by
   have hc : (-1) ^ d * D u * ((-1) ^ d * D ↑u⁻¹) = 1 := by
-    rw [mul_mul_mul_comm, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul, ← D.map_mul,
-      Units.mul_inv, D.map_one]
+    have hu : D u * D ↑u⁻¹ = 1 := by rw [← D.map_mul, Units.mul_inv, D.map_one]
+    have hs : (-1 : A) ^ d * (-1) ^ d = 1 := by simp [← mul_pow]
+    linear_combination D u * D ↑u⁻¹ * hs + hu
   have hinv : Ring.inverse ((-1) ^ d * D u) = (-1) ^ d * D ↑u⁻¹ := by
-    rw [← Ring.inverse_mul_cancel_left _ ((-1) ^ d * D ↑u⁻¹) (IsUnit.of_mul_eq_one _ hc), hc,
-      mul_one]
+    simpa using (Ring.inverse_mul_eq_iff_eq_mul _ 1 _ (.of_mul_eq_one _ hc)).2 hc.symm
   rw [normalizedReflect_def, coeff_charpolyRev, charCoeff_dim, hinv, ← reflect_charpoly,
     ← reflect_charpoly, reflect_reflect, charpoly_inv, reflect_C_mul, reflect_reflect]
 

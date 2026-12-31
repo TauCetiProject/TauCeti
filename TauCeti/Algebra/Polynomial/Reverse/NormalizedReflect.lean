@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Reverse
 
 /-!
@@ -31,8 +32,10 @@ the normalized reflection a function of `P` and `N` alone; it is `0` if `P.coeff
 
 * `Polynomial.coeff_zero_normalizedReflect`: the constant coefficient is `1` when `P.coeff N` is a
   unit.
-* `Polynomial.normalizedReflect_normalizedReflect`: normalized reflection is an involution on
-  polynomials with constant term `1` and unit coefficient of `X^N`.
+* `Polynomial.normalizedReflect_normalizedReflect`: if the coefficient of `X^N` in `P` is a unit,
+  reflecting twice divides `P` by its constant term.
+* `Polynomial.normalizedReflect_normalizedReflect_of_coeff_zero_eq_one`: normalized reflection is
+  an involution on polynomials with constant term `1` and unit coefficient of `X^N`.
 * `Polynomial.map_normalizedReflect`: compatibility with coefficient change.
 * `Polynomial.normalizedReflect_mul`, `Polynomial.normalizedReflect_prod`: compatibility with
   products, at the sum of the degree bounds.
@@ -66,8 +69,9 @@ theorem normalizedReflect_def (N : ℕ) (p : R[X]) :
     p.normalizedReflect N = C (Ring.inverse (p.coeff N)) * p.reflect N :=
   (rfl)
 
-/-- The coefficient of `X^i` in the normalized reflection is that of `X^(N - i)` in `p`, divided by
-the coefficient of `X^N`. -/
+/-- The coefficient of `X^i` in the normalized reflection is that of `X^(N - i)` in `p` for `i ≤ N`,
+and that of `X^i` for `i > N` (which vanishes when `p.natDegree ≤ N`), divided by the coefficient
+of `X^N`. -/
 @[simp, grind =]
 theorem coeff_normalizedReflect (N : ℕ) (p : R[X]) (i : ℕ) :
     (p.normalizedReflect N).coeff i = Ring.inverse (p.coeff N) * p.coeff (revAt N i) := by
@@ -142,12 +146,13 @@ theorem normalizedReflect_comp_C_mul_X (hp : p.natDegree ≤ N) (u : Rˣ) :
       (p.normalizedReflect N).comp (C (↑u⁻¹ : R) * X) := by
   ext i
   rw [comp_C_mul_X_coeff, coeff_normalizedReflect, coeff_normalizedReflect, comp_C_mul_X_coeff,
-    comp_C_mul_X_coeff, Ring.mul_inverse_rev, ← Units.val_pow_eq_pow_val, Ring.inverse_unit]
+    comp_C_mul_X_coeff, Ring.mul_inverse_rev]
   rcases le_or_gt i N with hi | hi
-  · rw [revAt_le hi, ← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val]
-    have hu : ((u ^ N)⁻¹ : Rˣ) * u ^ (N - i) = u⁻¹ ^ i := by
-      rw [← pow_sub_mul_pow u hi, mul_inv_rev, inv_mul_cancel_right, inv_pow]
-    rw [← hu, Units.val_mul]
+  · have hu : Ring.inverse ((u : R) ^ N) * (u : R) ^ (N - i) = (↑u⁻¹ : R) ^ i := by
+      rw [Ring.inverse_mul_eq_iff_eq_mul _ _ _ (u.isUnit.pow N), ← pow_sub_mul_pow (u : R) hi,
+        mul_assoc, ← mul_pow]
+      simp
+    rw [revAt_le hi, ← hu]
     ring
   · rw [revAt_eq_self_of_lt hi, coeff_eq_zero_of_natDegree_lt (hp.trans_lt hi)]
     simp
@@ -165,9 +170,10 @@ theorem normalizedReflect_one_sub_C_mul_X (a : Rˣ) :
     rw [coeff_sub, coeff_one, coeff_C_mul_X]
     simp
   have hr : (1 - C (a : R) * X).reflect 1 = X - C (a : R) := by simp
-  rw [normalizedReflect_def, hc, Ring.inverse_unit, hr, inv_neg, Units.val_neg, map_neg,
-    neg_mul, mul_sub, ← C_mul, Units.inv_mul, C_1]
-  ring
+  have ha : C (↑a⁻¹ : R) * C (a : R) = 1 := by simp [← C_mul]
+  rw [normalizedReflect_def, hc, Ring.inverse_unit, hr]
+  simp only [inv_neg, Units.val_neg, map_neg]
+  linear_combination ha
 
 /-- **The normalized reflection inverts the roots**: for units `αᵢ`, the normalized reflection of
 `∏ (1 - αᵢ X)` at the number of factors is `∏ (1 - αᵢ⁻¹ X)`. -/

@@ -198,11 +198,10 @@ theorem glnLeviPolynomial_eq_prod_of_glnHeckePolynomial_eq {q : A} {U : Fin (n +
   have hr := reflect_prod Finset.univ (fun j ↦ X - C (y j)) (fun _ ↦ 1) fun j _ ↦
     natDegree_X_sub_C_le (y j)
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one] at hr
-  rw [glnLeviPolynomial_eq_reflect_glnHeckePolynomial_comp, h, hr, ← coe_compRingHom_apply,
-    map_prod]
+  rw [glnLeviPolynomial_eq_reflect_glnHeckePolynomial_comp, h, hr, prod_comp]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   have hj : (X - C (y j)).reflect 1 = 1 - C (y j) * X := by simp
-  rw [coe_compRingHom_apply, hj, sub_comp, one_comp, mul_comp, C_comp, X_comp, C_mul]
+  rw [hj, sub_comp, one_comp, mul_comp, C_comp, X_comp, C_mul]
   ring
 
 /-- **Satake factorization of the Levi polynomial.** For `q = s²` and Satake parameters
