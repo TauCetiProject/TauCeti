@@ -24,6 +24,8 @@ of the cells are null sets.
 
 * `TauCeti.IsTessellation.tsum_measure_inter`: the measures of the parts of a set in the cells of
   a tessellation add up to its measure.
+* `TauCeti.IsTessellation.addHaar_biUnion_frontier` shows that the union of all cell boundaries
+  has Haar measure zero.
 * `TauCeti.IsTessellation.measure_setOf_forall_notMem_interior`: the points in the interior of no
   cell form a null set.
 -/

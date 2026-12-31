@@ -25,6 +25,8 @@ A decreasing density ratio gives a decreasing ratio of lower integrals on initia
 
 ## Main statements
 
+* `TauCeti.exists_measurableSet_le_of_lintegral_ne_zero` gives a positive constant lower bound
+  on a measurable set of positive measure whenever the lower integral is nonzero.
 * `TauCeti.antitoneOn_setLIntegral_Ioo_div`: monotonicity of the ratio of initial-interval
   lower integrals under a decreasing density ratio.
 * `TauCeti.setLIntegral_mono_ae'₀`: monotonicity of the set Lebesgue integral over a

@@ -39,7 +39,6 @@ volume of cells centred in the window, equal to the window's volume.
 ## Main definitions
 
 * `MeasureTheory.Measure.zeroCellLaw P X`: the law of the zero cell of the random tessellation `X`.
-* `Set.zeroCell T`: the cell of `T` having the origin in its interior, or `{0}`.
 
 ## Main results
 

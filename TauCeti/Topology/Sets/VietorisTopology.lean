@@ -9,7 +9,12 @@ public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Sets.VietorisTopology
 
 /-!
-# Translates of nonempty compact sets hitting a closed set
+# Interior membership and hitting events for nonempty compact sets
+
+A compact set contains a point in its interior exactly when it contains some member of a
+neighbourhood basis at that point. With a countable basis, the union in
+`TopologicalSpace.NonemptyCompacts.setOf_mem_interior_eq_biUnion` is countable, which helps
+prove measurability of interior membership events.
 
 For a continuous action, the pairs `(g, K)` whose translated compact set `g • K` hits a
 closed set form a closed set in the product with the Vietoris topology. This supplies the

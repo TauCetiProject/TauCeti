@@ -29,6 +29,9 @@ cells with nonempty interiors which cover `E` and have pairwise disjoint interio
 `TopologicalSpace.NonemptyCompacts E`, so a tessellation and its sets of faces are sets of
 nonempty compact sets.
 
+For any family `T` of nonempty compact sets, `Set.zeroCell T` chooses a member whose interior
+contains the origin. If no such member exists, it returns the singleton `{0}`.
+
 The `k`-faces of a nonempty compact set `K` are its nonempty exposed subsets `F` with
 `finrank ℝ (vectorSpan ℝ F) = k` (`TauCeti.faces`); when `E` is finite-dimensional, `k` is the
 dimension of the affine hull of `F`. In infinite dimension `finrank` is `0` on an
@@ -44,6 +47,8 @@ compact set with nonempty interior, so `E` is locally compact (Riesz). The numbe
 
 ## Main results
 
+* `TauCeti.IsTessellation.zeroCell_eq` identifies the zero cell of a tessellation with any cell
+  whose interior contains the origin.
 * `TauCeti.IsTessellation.exists_finset_eq_convexHull`: every cell of a tessellation is the
   convex hull of finitely many points (Schneider–Weil, Lemma 10.1.1). It follows from
   `TauCeti.IsTessellation.isConvexPolyhedron` (a cell is a convex polyhedron) together with
