@@ -134,16 +134,15 @@ variable (a b m) in
 noncomputable def quotientSpanNatCastEquiv :
     QuadraticAlgebra ℤ a b ⧸ Ideal.span {(m : QuadraticAlgebra ℤ a b)} ≃+*
       QuadraticAlgebra (ZMod m) (a : ZMod m) (b : ZMod m) :=
-  (Ideal.quotEquivOfEq (ker_mapRingHom_intCastRingHom a b m).symm).trans
-    (RingHom.quotientKerEquivOfSurjective (mapRingHom_intCastRingHom_surjective a b m))
+  quotientEquivOfEqMapKer (f := Int.castRingHom (ZMod m)) ZMod.intCast_surjective
+    (by rw [← ker_mapRingHom, ker_mapRingHom_intCastRingHom])
 
 /-- `quotientSpanNatCastEquiv` sends the class of `z` to its reduction modulo `m`. -/
 @[simp]
 theorem quotientSpanNatCastEquiv_mk (z : QuadraticAlgebra ℤ a b) :
     quotientSpanNatCastEquiv a b m (Ideal.Quotient.mk _ z) =
-      mapRingHom (Int.castRingHom (ZMod m)) a b z := by
-  rw [quotientSpanNatCastEquiv, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
-    RingHom.quotientKerEquivOfSurjective_apply_mk]
+      mapRingHom (Int.castRingHom (ZMod m)) a b z :=
+  quotientEquivOfEqMapKer_mk ..
 
 /-- **Change of modulus.** For `m ∣ n`, the quotient map `ℤ[ω]/(n) → ℤ[ω]/(m)` corresponds under
 `quotientSpanNatCastEquiv` to reducing both coordinates from `ℤ/n` to `ℤ/m`. -/

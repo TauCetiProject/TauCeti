@@ -7,10 +7,13 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Coherent.Tor
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Tor
+public import TauCeti.Algebra.Homology.DerivedCategory.Homology.In
 public import TauCeti.AlgebraicGeometry.FormalScheme.Derived.Tensor
 public import TauCeti.AlgebraicGeometry.FormalScheme.Dimension
 public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport.Coherent
 public import TauCeti.AlgebraicGeometry.FormalScheme.Regular
+import TauCeti.Algebra.Homology.DerivedCategory.Homology.In.Bounded
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
 
 /-!
@@ -49,6 +52,10 @@ modules is in `TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Tor`.
   regular formal scheme of dimension at most `d`.
 * `TauCeti.FormalScheme.IdealSheafData.cohSupported_sup_derivedTor`: the Tor sheaves of coherent
   modules formally supported on `Y` and `Z` are coherent and formally supported on `Y ∩ Z`.
+* `TauCeti.FormalScheme.IdealSheafData.bounded_inf_homologyIn_derivedTensor`: on a regular formal
+  scheme of finite dimension with coherent structure sheaf, `⊗ᴸ` preserves bounded objects with
+  coherent homology, and if the homology of the factors is formally supported on `Y` and `Z`, that
+  of the product is formally supported on `Y ∩ Z`.
 
 ## References
 
@@ -62,7 +69,7 @@ noncomputable section
 
 universe u w
 
-open CategoryTheory Limits MonoidalCategory
+open CategoryTheory Limits MonoidalCategory DerivedCategory
 
 namespace TauCeti.FormalScheme
 
@@ -291,6 +298,44 @@ theorem cohSupported_sup_derivedTor [X.sheaf.IsCoherentRing] (hF : 𝒥.cohSuppo
   have := hF.1
   have := hG.1
   cohSupported_iff.2 ⟨inferInstance, formallySupported_sup_derivedTor hF.2 hG.2 n⟩
+
+section Regular
+
+variable [X.sheaf.IsCoherentRing] [X.IsRegular] {ℒ : X.IdealSheafData}
+
+/-- On a regular formal scheme of finite dimension with coherent structure sheaf, the derived tensor
+product of coherent modules `F` and `G` formally supported on `Y = V(𝒥)` and `Z = V(𝒦)` is bounded,
+and its homology is coherent and formally supported on every `W = V(ℒ)` which contains `Y ∩ Z`. -/
+theorem bounded_inf_homologyIn_derivedTensor_single_single (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
+    (F G : X.Modules) (hF : 𝒥.cohSupported F) (hG : 𝒦.cohSupported G) :
+    (TStructure.t.bounded ⊓ homologyIn ℒ.cohSupported) (((derivedTensor X.Modules).obj
+      ((singleFunctor X.Modules 0).obj F)).obj ((singleFunctor X.Modules 0).obj G)) := by
+  obtain ⟨d, hd⟩ := dim_lt_top_iff.1 hX
+  refine ⟨bounded_iff_exists_finset_isZero_homology.2 ⟨Finset.Icc (-d) 0, fun n hn ↦ ?_⟩,
+    (homologyIn_iff _).2 fun n ↦ ?_⟩ <;> obtain h₀ | h₀ := lt_or_ge 0 n
+  · exact isZero_homology_derivedTensor_single_single_of_pos F G h₀
+  · obtain ⟨m, rfl⟩ := Int.exists_eq_neg_ofNat h₀
+    rw [← derivedTor_obj_obj]
+    exact isZero_derivedTor_of_dim_le hd F G (by simpa using hn)
+  · exact ObjectProperty.prop_of_isZero _
+      (isZero_homology_derivedTensor_single_single_of_pos F G h₀)
+  · obtain ⟨m, rfl⟩ := Int.exists_eq_neg_ofNat h₀
+    rw [← derivedTor_obj_obj]
+    exact cohSupported_anti h _ (cohSupported_sup_derivedTor hF hG m)
+
+/-- On a regular formal scheme of finite dimension with coherent structure sheaf, the derived tensor
+product of bounded objects with coherent homology formally supported on `Y = V(𝒥)` and `Z = V(𝒦)` is
+bounded, and its homology is coherent and formally supported on every `W = V(ℒ)` which contains
+`Y ∩ Z`. -/
+theorem bounded_inf_homologyIn_derivedTensor (hX : X.dim < ⊤) (h : ℒ ≤ 𝒥 ⊔ 𝒦)
+    {K L : DerivedCategory X.Modules}
+    (hK : (TStructure.t.bounded ⊓ homologyIn 𝒥.cohSupported) K)
+    (hL : (TStructure.t.bounded ⊓ homologyIn 𝒦.cohSupported) L) :
+    (TStructure.t.bounded ⊓ homologyIn ℒ.cohSupported) (((derivedTensor X.Modules).obj K).obj L) :=
+  prop_obj_obj_of_bounded_inf_homologyIn _
+    (bounded_inf_homologyIn_derivedTensor_single_single hX h) hK hL
+
+end Regular
 
 end IdealSheafData
 

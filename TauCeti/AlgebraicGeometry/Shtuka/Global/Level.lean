@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.Shtuka.Global.NoLeg
 public import TauCeti.CategoryTheory.Aut.Torsor
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
-import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
 
 /-!
 # Level structures on global shtukas
@@ -785,17 +784,8 @@ variable {Ω : Type u} [Field Ω] [IsSepClosed Ω] [Algebra k Ω] [IsFinite N.ho
 /-- **Existence.** Let `N` be finite over `k` and let `Ω` be a separably closed extension of `k`.
 Every global shtuka over `Spec Ω` whose legs avoid `N` has a level structure along `N`. -/
 instance nonempty (h : LegsAvoid c y i) (E : GlobalShtuka ha c n y) :
-    Nonempty (LevelStructure h E) := by
-  have := essSurj_ofBundle (ha := ha) (n := n) (f := N.hom)
-    (c := (PEmpty.elim : PEmpty.{1} → Fin m))
-    (y := (PEmpty.elim : PEmpty.{1} → (Over.mk (Spec.algebraMap k Ω) ⟶ Over.mk N.hom)))
-    fun _ ↦ legsCompl_eq_top _ isEmptyElim
-  let : N.left.Over (Spec (.of k)) := ⟨N.hom⟩
-  have : IsFinite (N.left ↘ Spec (.of k)) := ‹IsFinite N.hom›
-  let E' := (restrictLevel i h).obj E
-  obtain ⟨e⟩ := FixedRank.nonempty_iso_free_of_isFinite k ((ofBundle ha _ n _).objPreimage E')
-  exact ⟨((ofBundle ha _ n _).objObjPreimageIso E').symm ≪≫ (ofBundle ha _ n _).mapIso e ≪≫
-    ofBundleFreeIso _ _ _ _⟩
+    Nonempty (LevelStructure h E) :=
+  nonempty_iso_trivial (fun _ ↦ legsCompl_eq_top _ isEmptyElim) _
 
 /-- Let `N` be finite over `k` and let `Ω` be a separably closed extension of `k`. A global shtuka
 over `Spec Ω` whose legs avoid `N` has as many level structures along `N` as there are elements of
