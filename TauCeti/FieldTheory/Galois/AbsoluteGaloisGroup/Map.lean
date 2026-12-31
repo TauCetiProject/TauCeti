@@ -232,10 +232,11 @@ theorem _root_.AlgHom.exists_finiteGaloisIntermediateField_comp_eq_val [FiniteDi
       (k : M →ₐ[K] N), IsGalois K N ∧ (∀ x, τ (ι x) = x) ∧ ι.comp k = M.val := by
   have : Algebra.IsSeparable K (SeparableClosure L) := .trans K L _
   have : IsGalois K (SeparableClosure L) :=
-    .of_algEquiv (AlgEquiv.ofBijective τ τ.bijective_of_isSeparable)
+    .of_algEquiv (AlgEquiv.ofBijective τ τ.bijective_of_isSepClosed_of_isSeparable)
   have : FiniteDimensional K (M.map τ) := (M.equivMap τ).toLinearEquiv.finiteDimensional
   obtain ⟨N, hN, hMN⟩ := (M.map τ).exists_finiteGaloisIntermediateField_isGalois_ge L
-  obtain ⟨ι, hι⟩ := τ.exists_comp_eq_of_isSeparable (N.toIntermediateField.val.restrictScalars K)
+  obtain ⟨ι, hι⟩ := τ.exists_comp_eq_of_isSepClosed_of_isSeparable
+    (N.toIntermediateField.val.restrictScalars K)
   replace hι (x : N) : τ (ι x) = x := DFunLike.congr_fun hι x
   have hM (x : M) : ι ⟨τ x, hMN ⟨x, x.property, rfl⟩⟩ = M.val x := τ.injective (hι _)
   obtain ⟨k, hk⟩ := (AlgHom.range_comp_left_of_injective ι ι.injective).ge fun x ↦ ⟨_, hM x⟩

@@ -45,9 +45,9 @@ solution.
 
 The elements of a field `Ω` over `k` separable over `k` lie in the image of every embedding over
 `k` of a separably closed field (`AlgHom.separableClosure_le_fieldRange`). So such an embedding is
-bijective when `Ω` is separable over `k` (`AlgHom.bijective_of_isSeparable`), and every homomorphism
-to `Ω` from a separable algebra over `k` factors through it
-(`AlgHom.exists_comp_eq_of_isSeparable`).
+bijective when `Ω` is separable over `k` (`AlgHom.bijective_of_isSepClosed_of_isSeparable`), and
+every homomorphism to `Ω` from a separable algebra over `k` factors through it
+(`AlgHom.exists_comp_eq_of_isSepClosed_of_isSeparable`).
 
 ## Separable closures in a tower
 
@@ -198,17 +198,17 @@ theorem AlgHom.separableClosure_le_fieldRange {k Ω Kbar : Type*} [Field k] [Fie
 /-- An embedding over `k` of a separably closed field in a separable extension of `k` is bijective.
 Without separability this can fail: the separable closure of an imperfect field `k` is not all of
 the algebraic closure of `k`. -/
-theorem AlgHom.bijective_of_isSeparable {k Ω Kbar : Type*} [Field k] [Field Ω] [Algebra k Ω]
-    [Field Kbar] [Algebra k Kbar] [IsSepClosed Kbar] [Algebra.IsSeparable k Ω] (ι : Kbar →ₐ[k] Ω) :
-    Function.Bijective ι :=
+theorem AlgHom.bijective_of_isSepClosed_of_isSeparable {k Ω Kbar : Type*} [Field k] [Field Ω]
+    [Algebra k Ω] [Field Kbar] [Algebra k Kbar] [IsSepClosed Kbar] [Algebra.IsSeparable k Ω]
+    (ι : Kbar →ₐ[k] Ω) : Function.Bijective ι :=
   ⟨ι.injective, fun y ↦ ι.separableClosure_le_fieldRange <|
     mem_separableClosure_iff.2 (Algebra.IsSeparable.isSeparable k y)⟩
 
 /-- **Homomorphisms from a separable algebra factor through any separably closed field.** If `M` is
 separable over `k`, every homomorphism over `k` from `M` to a field `Ω` factors through any
 embedding over `k` of a separably closed field in `Ω`. -/
-theorem AlgHom.exists_comp_eq_of_isSeparable {k Ω Kbar M : Type*} [Field k] [Field Ω] [Algebra k Ω]
-    [Field Kbar] [Algebra k Kbar] [IsSepClosed Kbar] [Ring M] [Algebra k M]
+theorem AlgHom.exists_comp_eq_of_isSepClosed_of_isSeparable {k Ω Kbar M : Type*} [Field k]
+    [Field Ω] [Algebra k Ω] [Field Kbar] [Algebra k Kbar] [IsSepClosed Kbar] [Ring M] [Algebra k M]
     [Algebra.IsSeparable k M] (ι : Kbar →ₐ[k] Ω) (κ : M →ₐ[k] Ω) :
     ∃ j : M →ₐ[k] Kbar, ι.comp j = κ :=
   (AlgHom.range_comp_left_of_injective ι ι.injective).ge fun x ↦

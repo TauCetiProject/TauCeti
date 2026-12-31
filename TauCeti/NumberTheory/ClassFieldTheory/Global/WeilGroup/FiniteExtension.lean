@@ -222,7 +222,7 @@ theorem _root_.AlgHom.map_globalWeilToRelative_globalWeilInclusion {A : Type*} [
     f (ι.globalWeilToRelative (τ.globalWeilInclusion w)) =
       f (relativeGlobalWeilInclusion K E L (κ.globalWeilToRelative w)) := by
   -- The embedding that corresponds to `κ` under `τ`.
-  obtain ⟨ι₀, hι₀⟩ := τ.exists_comp_eq_of_isSeparable (κ.restrictScalars K)
+  obtain ⟨ι₀, hι₀⟩ := τ.exists_comp_eq_of_isSepClosed_of_isSeparable (κ.restrictScalars K)
   exact (ι.map_globalWeilToRelative_eq ι₀ f _).trans <|
     (isKerConj_globalWeilToRelative_globalWeilInclusion fun x ↦ DFunLike.congr_fun hι₀ x).map_eq f w
 
@@ -314,7 +314,7 @@ theorem _root_.AlgHom.globalWeilInclusion_injective : Function.Injective τ.glob
     (F.toIntermediateField.restrictScalars K).exists_finiteGaloisIntermediateField_isGalois_ge E
   replace hFN := (IntermediateField.restrictScalars_le_iff K).1 hFN
   let κ := N.toIntermediateField.val
-  obtain ⟨ι, hι⟩ := τ.exists_comp_eq_of_isSeparable (κ.restrictScalars K)
+  obtain ⟨ι, hι⟩ := τ.exists_comp_eq_of_isSepClosed_of_isSeparable (κ.restrictScalars K)
   have hN : κ.globalWeilToRelative w = 1 :=
     (map_eq_one_iff _ (relativeGlobalWeilInclusion_injective K E N)).1 <|
       ((isKerConj_globalWeilToRelative_globalWeilInclusion fun x ↦
