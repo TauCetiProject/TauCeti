@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.Separable
 public import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.IntermediateField.Map
+import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.RatFunc.Automorphism
 import TauCeti.FieldTheory.RatFunc.Basic
 import TauCeti.FieldTheory.RatFunc.Polynomial.Monodromy.Poly
@@ -449,28 +450,17 @@ theorem transcendental_of_aeval_eq
 theorem restrictScalars_bot_ratFunc :
     (⊥ : IntermediateField (RatFunc k) F).restrictScalars k =
       k⟮algebraMap (RatFunc k) F RatFunc.X⟯ := by
-  have h : (⊥ : IntermediateField (RatFunc k) F).restrictScalars k =
-      (IsScalarTower.toAlgHom k (RatFunc k) F).fieldRange := by
-    rw [SetLike.ext'_iff, IntermediateField.coe_restrictScalars, IntermediateField.coe_bot,
-      IsScalarTower.toAlgHom_fieldRange]
-  rw [h, AlgHom.fieldRange_eq_map, ← RatFunc.adjoin_X,
-    IntermediateField.adjoin_simple_map_toAlgHom]
+  rw [IntermediateField.restrictScalars_bot_eq_fieldRange, AlgHom.fieldRange_eq_map,
+    ← RatFunc.adjoin_X, IntermediateField.adjoin_simple_map_toAlgHom]
 
-/-- If `t ∈ k(x)`, then adjoining `x` to `k(t)` gives exactly `k(x)`. -/
-theorem restrictScalars_adjoin_simple_of_X_mem
-    (ht : algebraMap (RatFunc k) F RatFunc.X ∈ k⟮x⟯) :
-    (RatFunc k)⟮x⟯.restrictScalars k = k⟮x⟯ := by
-  have hle : (⊥ : IntermediateField (RatFunc k) F).restrictScalars k ≤ k⟮x⟯ := by
-    rw [restrictScalars_bot_ratFunc, IntermediateField.adjoin_simple_le_iff]
-    exact ht
-  apply le_antisymm
-  · rw [← SetLike.coe_subset_coe, IntermediateField.coe_restrictScalars]
-    rw [← SetLike.coe_subset_coe, IntermediateField.coe_restrictScalars,
-      IntermediateField.coe_bot] at hle
-    rw [IntermediateField.adjoin_subset_adjoin_iff]
-    exact ⟨hle, IntermediateField.subset_adjoin k {x}⟩
-  · rw [IntermediateField.adjoin_simple_le_iff, IntermediateField.mem_restrictScalars]
-    exact IntermediateField.mem_adjoin_simple_self _ _
+/-- If `t ∈ k(S)`, then adjoining `S` to `k(t)` gives exactly `k(S)`. -/
+theorem restrictScalars_adjoin_of_X_mem {S : Set F}
+    (ht : algebraMap (RatFunc k) F RatFunc.X ∈ IntermediateField.adjoin k S) :
+    (IntermediateField.adjoin (RatFunc k) S).restrictScalars k = IntermediateField.adjoin k S := by
+  apply IntermediateField.restrictScalars_adjoin_of_range_subset
+  rw [← IntermediateField.coe_bot, ← IntermediateField.coe_restrictScalars k,
+    SetLike.coe_subset_coe, restrictScalars_bot_ratFunc, IntermediateField.adjoin_simple_le_iff]
+  exact ht
 
 /-- If `t = q(x)` in an extension `F` of `k(t)`, there is an embedding of `k(X)` into `F`
 mapping `k(q)` onto `k(t)` and `k(X)` onto `k(t, x)`.
@@ -495,7 +485,7 @@ theorem exists_algHom_map_adjoin_and_top_of_aeval_eq
       rw [hq, ← IntermediateField.mem_toSubalgebra]
       exact IntermediateField.algebra_adjoin_le_adjoin k _
         (Polynomial.aeval_mem_adjoin_singleton k x)
-    rw [restrictScalars_adjoin_simple_of_X_mem ht, ← RatFunc.adjoin_X,
+    rw [restrictScalars_adjoin_of_X_mem ht, ← RatFunc.adjoin_X,
       IntermediateField.adjoin_map, Set.image_singleton, hψX]
 
 /-- **`k(x)` is finite over `k(t)`** when `t = q(x)`: `x` is a root of the nonzero polynomial
