@@ -31,7 +31,7 @@ variable {C D : Type*} [Category* C] [Abelian C] [Category* D] [Abelian D]
 
 /-- For a fully faithful exact functor `F`, if `Ext¹(F X, F Y)` vanishes for every object
 `Y` in the source category, then `X` is projective. -/
-theorem projective_of_ext_one_obj {X : C}
+theorem projective_of_ext_one_obj_eq_zero {X : C}
     (h : ∀ Y : C, ∀ e : Ext.{w} (F.obj X) (F.obj Y) 1, e = 0) : Projective X where
   factors {E Z} f p _ := by
     have hs := (TauCeti.kernelSequence_shortExact p).map_of_exact F
@@ -65,12 +65,12 @@ theorem projectiveDimension_le_obj_of_exists_epi
     induction n with
     | zero =>
       intro X hx
-      exact projective_iff_hasProjectiveDimensionLT_one.mp (F.projective_of_ext_one_obj hx)
+      exact projective_iff_hasProjectiveDimensionLT_one.mp (F.projective_of_ext_one_obj_eq_zero hx)
     | succ n ih =>
       intro X hx
       obtain ⟨P, p, hp, hP⟩ := h X
       have hs := TauCeti.kernelSequence_shortExact p
-      have hproj : Projective P := F.projective_of_ext_one_obj fun Y ↦ hP Y 0
+      have hproj : Projective P := F.projective_of_ext_one_obj_eq_zero fun Y ↦ hP Y 0
       refine (hs.hasProjectiveDimensionLT_X₃_iff n hproj).mpr (ih _ ?_)
       intro Y e
       obtain ⟨z, hz⟩ := Ext.contravariant_sequence_exact₁ (hs.map_of_exact F) (F.obj Y)

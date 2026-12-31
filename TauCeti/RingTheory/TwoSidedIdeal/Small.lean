@@ -19,7 +19,8 @@ public section
 
 universe v
 
-/-- The quotient is small by surjectivity of the canonical projection. -/
+/-- If a possibly nonunital ring `A` is `v`-small, so is its quotient `A ⧸ J`
+by any two-sided ideal `J`. -/
 instance TwoSidedIdeal.smallQuotient {A : Type*} [NonUnitalRing A] [Small.{v} A]
     (J : TwoSidedIdeal A) : Small.{v} (A ⧸ J) :=
   small_of_surjective (TwoSidedIdeal.Quotient.mk_surjective J)
