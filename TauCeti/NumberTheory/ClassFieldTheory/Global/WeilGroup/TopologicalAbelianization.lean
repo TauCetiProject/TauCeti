@@ -128,9 +128,8 @@ theorem ker_globalWeilToIdeleClass :
     (globalWeilToIdeleClass K : GlobalWeilGroup K →* IdeleClassGroup (𝓞 K) K).ker =
       (commutator (GlobalWeilGroup K)).topologicalClosure := by
   refine le_antisymm (fun w hw ↦ mem_closure_iff_nhds_one.2 fun U hU ↦ ?_)
-    (Subgroup.topologicalClosure_minimal _
-      (Group.Abelianization.commutator_le_ker (A := IdeleClassGroup (𝓞 K) K) _)
-      (globalWeilToIdeleClass K).isClosed_ker)
+    ((globalWeilToIdeleClass K).topologicalClosure_commutator_le_ker
+      (M := IdeleClassGroup (𝓞 K) K))
   -- Choose `L` such that `U` contains the kernel of `W_K → W_{L/K}`. The image of `w` in `W_{L/K}`
   -- is in the commutator subgroup, which is the image of the commutator subgroup of `W_K`.
   obtain ⟨L, hL⟩ := exists_ker_globalWeilToRelative_subset K hU
@@ -194,6 +193,7 @@ theorem _root_.AlgHom.relativeGlobalWeilTopologicalAbelianizationEquiv_map_globa
 /-- **The global Weil group recovers the Artin map of `L/K`**: the global Artin symbol in
 `Gal(L/K)^ab` of the image of `w ∈ W_K` in `C_K` is the class of the restriction to `L` of the image
 of `w` in the absolute Galois group. -/
+@[simp]
 theorem _root_.AlgHom.globalArtinMap_globalWeilToIdeleClass {L : Type} [Field L] [NumberField L]
     [Algebra K L] [IsGalois K L] (ι : L →ₐ[K] SeparableClosure K) (w : GlobalWeilGroup K) :
     globalArtinMap K L ι (.ofMul (globalWeilToIdeleClass K w)) =
@@ -227,7 +227,7 @@ equivalence from the continuous homomorphisms `C_K → A` to the continuous homo
 for every commutative `T1` topological monoid `A`. For `A = ℂˣ` it is an isomorphism of groups whose
 source is the group of Hecke characters of `K`. -/
 def globalWeilHomEquiv : (IdeleClassGroup (𝓞 K) K →ₜ* A) ≃* (GlobalWeilGroup K →ₜ* A) :=
-  ContinuousMonoidHom.homMulEquivOfKerLeTopologicalClosure (globalWeilToIdeleClass K)
+  ContinuousMonoidHom.homMulEquivOfKerLeTopologicalClosureCommutator (globalWeilToIdeleClass K)
     (isOpenQuotientMap_globalWeilToIdeleClass K).isQuotientMap (ker_globalWeilToIdeleClass K).le
 
 variable {K A}
