@@ -166,8 +166,8 @@ theorem isShortExact_coinvariantsι_of_finite (hI : I.IsNormal) (i : H ⟶ K)
   faithfullyFlat := faithfullyFlat_coinvariantsι_of_finite hI
   surjective := hi
   ker_eq := by
-    rw [kernelHopfIdeal_coinvariantsι_of_finite, ← hker, HopfIdeal.kerOfSurjective_toIdeal]
-    rfl
+    rw [kernelHopfIdeal_coinvariantsι_of_finite, ← hker, HopfIdeal.kerOfSurjective_toIdeal,
+      AlgHom.toRingHom_eq_coe]
 
 /-- **The sequence `1 → N → G → G ⧸ N → 1` is exact**, for a finite locally free normal subgroup
 `N`, given by the Hopf ideal `I`. -/

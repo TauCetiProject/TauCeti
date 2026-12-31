@@ -159,7 +159,7 @@ theorem faithfullyFlat_coinvariants_baseChangeHopfIdeal_torusLatticeKernel :
     Module.FaithfullyFlat
       (CommHopfAlgCat.baseChangeHopfIdeal (K := S) (D.torusLatticeKernel p)).coinvariants
       (CommHopfAlgCat.baseChange (K := S) D.coordinateHopfAlgebra) :=
-  (CommHopfAlgCat.coinvariantsι h).faithfullyFlat_coinvariants_baseChangeHopfIdeal_of_kernelHopfIdeal_eq
+  (CommHopfAlgCat.coinvariantsι h).faithfullyFlat_coinvariants_baseChange_of_kernelHopfIdeal_eq
     (D.isShortExact_coinvariantsι_mkQuotient_torusLatticeKernel h).faithfullyFlat
     (D.kernelHopfIdeal_coinvariantsι_torusLatticeKernel h) S
 
