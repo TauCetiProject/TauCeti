@@ -593,7 +593,7 @@ theorem _root_.ContMDiff.timeDependentFlowOf_const [T2Space M] [IsManifold I 1 M
   rw [timeDependentFlowOf_def]
   exact mdifferentiable_snd.apply_flowOf_of_mem_imp (fun _ ↦ hv.contMDiffAt)
     (fun p ↦ by rw [mfderiv_snd]; exact timeDependentSuspensionField_snd (fun _ ↦ v) p)
-    mem_timeDependentFlowDomain_const_iff.2
+    (fun ht ↦ mem_timeDependentFlowDomain.mp (mem_timeDependentFlowDomain_const_iff.mpr ht))
 
 /-- **The time-dependent flow of a constant multiple of an autonomous field.** For a `C¹` vector
 field `v` and `c : ℝ`, flowing the time-independent field `c • v` from time `s` to time `t` is the
