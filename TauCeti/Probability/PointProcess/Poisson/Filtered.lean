@@ -50,6 +50,8 @@ almost surely, while its integral against `N` counts all the points of `N`.
   terms of the counts of the measurable sets before and after each time.
 * `TauCeti.Probability.IsPoissonRandomMeasure.isFilteredPoissonRandomMeasure_restrictFiltration`:
   a Poisson random measure of intensity `ds ⊗ ν` is one relative to its own history.
+* `IsFilteredPoissonRandomMeasure.indepFun_comp_restrict_Ioi`: what is known at the time `t` is
+  independent of every measurable function of the points after `t`.
 * `IsFilteredPoissonRandomMeasure.lintegral_lintegral_eq_of_measurable_predictable`:
   the compensation formula for nonnegative predictable integrands.
 * `IsFilteredPoissonRandomMeasure.integral_setIntegral_eq_of_stronglyMeasurable_predictable`:
@@ -170,6 +172,16 @@ theorem indep_apply (hN : IsFilteredPoissonRandomMeasure ℱ P N ν) {t : ℝ≥
   have h := (Measure.measurable_coe hA).comp
     (comap_measurable fun ω ↦ (N ω).restrict (Ioi t ×ˢ univ))
   simpa only [Function.comp_def, Measure.restrict_apply hA, inter_eq_left.2 hAt] using h
+
+/-- A random variable known at the time `t` is independent of every measurable function of the
+restriction of `N` to `(t, ∞) × E`. -/
+theorem indepFun_comp_restrict_Ioi {β γ : Type*} [MeasurableSpace β] [MeasurableSpace γ]
+    (hN : IsFilteredPoissonRandomMeasure ℱ P N ν) {t : ℝ≥0} {c : Ω → β} (hc : Measurable[ℱ t] c)
+    {φ : Measure (ℝ≥0 × E) → γ} (hφ : Measurable φ) :
+    IndepFun c (fun ω ↦ φ ((N ω).restrict (Ioi t ×ˢ univ))) P :=
+  (IndepFun_iff_Indep _ _ _).2 <| indep_of_indep_of_le_right
+    (indep_of_indep_of_le_left (hN.indep_restrict_Ioi t).symm hc.comap_le)
+    (hφ.comp (comap_measurable _)).comap_le
 
 /-- On an event `F` of `ℱ t`, the mean mass of a measurable subset `A` of `(t, ∞) × E` is
 `P F` times the intensity of `A`. -/
@@ -310,16 +322,17 @@ private theorem exists_identDistrib_indicator_compProd [SigmaFinite ν] [Measura
   have hS : MeasurableSet[ℱ.predictable.prod mE] S :=
     ((ℱ.measurable_fst_predictable.comp measurable_fst).prodMk measurable_snd) hK
   have hind := hh.indicator hS
-  have hSK (q : Ω × (ℝ≥0 × E)) :
-      S.indicator (fun p ↦ h p.1.1 p.1.2 p.2) ((q.2.1, q.1), q.2.2) =
-        K.indicator (fun p ↦ h p.1 q.1 p.2) q.2 := by
+  have hSK (ω : Ω) (z : ℝ≥0 × E) :
+      S.indicator (fun p ↦ h p.1.1 p.1.2 p.2) ((z.1, ω), z.2) =
+        K.indicator (fun p ↦ h p.1 ω p.2) z := by
     classical simp only [S, indicator_apply, mem_preimage]
   have hid := hN.identDistrib_of_measurable_predictable hκ hind.measurable
-  have hmeas := hind.comp_measurable (ℱ.measurable_prodMk_predictable_prod (E := E))
-  simp only [Function.comp_def, hSK] at hid hmeas
-  refine ⟨κ, inferInstance, hκ, ⟨hmeas.aestronglyMeasurable, ?_⟩, hid⟩
-  rw [hasFiniteIntegral_def, lintegral_prod _ hmeas.eNorm.aemeasurable]
-  simpa only [eNorm_indicator_eq_indicator_eNorm, lintegral_indicator hK] using hfin.lt_top
+  have hint := ℱ.integrable_prod_of_stronglyMeasurable_predictable (P := P)
+    (μ := nnvolume.prod ν) hind (by
+      simp only [hSK]
+      simpa only [eNorm_indicator_eq_indicator_eNorm, lintegral_indicator hK] using hfin)
+  simp only [hSK] at hid hint
+  exact ⟨κ, inferInstance, hκ, hint, hid⟩
 
 /-- Let `h` be predictable with `𝔼 ∫_K ‖h‖ ds dν < ∞`. Then almost surely `h` is integrable over
 `K` against `N`. -/

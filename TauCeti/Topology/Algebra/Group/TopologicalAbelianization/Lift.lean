@@ -9,6 +9,8 @@ public import Mathlib.GroupTheory.Abelianization.Defs
 public import Mathlib.Topology.Algebra.Group.TopologicalAbelianization
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # The universal property of the topological abelianization
@@ -31,6 +33,9 @@ with an abelian profinite group given by its universal property.
   with closed kernel.
 * `TopologicalAbelianization.lift`: the equivalence between continuous homomorphisms `G →ₜ* A`
   into a commutative `T1` group and continuous homomorphisms `TopologicalAbelianization G →ₜ* A`.
+* `TopologicalAbelianization.equivOfIsQuotientMap`: the isomorphism
+  `TopologicalAbelianization G ≃ₜ* A` induced by a quotient homomorphism `G →ₜ* A` to a commutative
+  `T1` group whose kernel lies in the closure of the commutator subgroup.
 
 ## Main results
 
@@ -48,6 +53,8 @@ with an abelian profinite group given by its universal property.
   the continuous factorisation, its inverse and its uniqueness.
 * `TopologicalAbelianization.hom_ext`: a continuous homomorphism out of the topological
   abelianization is determined by its values on the classes of elements of `G`.
+* `TopologicalAbelianization.isClosed_commutator_of_ker_le`: the commutator subgroup is closed if
+  it contains the kernel of a continuous homomorphism to a commutative `T1` group.
 -/
 
 public section
@@ -168,6 +175,39 @@ theorem liftOfIsClosedKer_toMonoidHom (f : G →ₜ* A) (hf : IsClosed ((f : G �
     liftOfIsClosedKer (f : G →* A) hf = (lift f : TopologicalAbelianization G →* A) := by
   ext g
   simp
+
+omit [IsTopologicalGroup G] in
+/-- If the commutator subgroup of `G` contains the kernel of a continuous homomorphism to a
+commutative `T1` group, then it is closed, because it is equal to that kernel. -/
+theorem isClosed_commutator_of_ker_le (f : G →ₜ* A) (hf : (f : G →* A).ker ≤ commutator G) :
+    IsClosed (commutator G : Set G) := by
+  rw [(Group.Abelianization.commutator_le_ker (f : G →* A)).antisymm hf]
+  exact isClosed_singleton.preimage f.continuous
+
+/-- **A quotient homomorphism to a commutative group that kills only the closure of the commutator
+subgroup is the topological abelianization**: if `f : G →ₜ* A` is a quotient map to a commutative
+`T1` group and its kernel lies in the closure of the commutator subgroup, then `f` induces an
+isomorphism of topological groups `TopologicalAbelianization G ≃ₜ* A`. -/
+noncomputable def equivOfIsQuotientMap (f : G →ₜ* A) (hf : Topology.IsQuotientMap f)
+    (hker : (f : G →* A).ker ≤ (commutator G).topologicalClosure) :
+    TopologicalAbelianization G ≃ₜ* A :=
+  (Subgroup.quotientContinuousMulEquivOfEq
+      ((topologicalClosure_commutator_le_ker f).antisymm hker)).trans
+    (ContinuousMulEquiv.quotientKerEquivOfSurjective (f : G →* A) hf.isStrictMap hf.surjective)
+
+/-- The isomorphism `equivOfIsQuotientMap f` sends the class of `x` to `f x`. -/
+@[simp]
+theorem equivOfIsQuotientMap_mk (f : G →ₜ* A) (hf : Topology.IsQuotientMap f)
+    (hker : (f : G →* A).ker ≤ (commutator G).topologicalClosure) (x : G) :
+    equivOfIsQuotientMap f hf hker (x : TopologicalAbelianization G) = f x := by
+  simp [equivOfIsQuotientMap]
+
+/-- The inverse of `equivOfIsQuotientMap f` sends `f x` to the class of `x`. -/
+@[simp]
+theorem equivOfIsQuotientMap_symm_apply (f : G →ₜ* A) (hf : Topology.IsQuotientMap f)
+    (hker : (f : G →* A).ker ≤ (commutator G).topologicalClosure) (x : G) :
+    (equivOfIsQuotientMap f hf hker).symm (f x) = (x : TopologicalAbelianization G) := by
+  rw [ContinuousMulEquiv.symm_apply_eq, equivOfIsQuotientMap_mk]
 
 end Lift
 

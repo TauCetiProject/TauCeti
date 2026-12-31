@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Basic
+import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Descent
 
 /-!
 # Points of the loop Grassmannian over an algebra
@@ -24,6 +25,11 @@ coefficients as algebra homomorphisms `R → S`.
   loops `H → R⸨t⸩`.
 * `TauCeti.HopfAlgebra.loopGrassmannianMapValue f`: the map `Gr_G(R) → Gr_G(S)` of a homomorphism
   `f : R →ₐ[k] S`.
+
+## Main results
+
+* `TauCeti.HopfAlgebra.exists_faithfullyFlat_loopGrassmannianMapValue_eq_loopGrassmannianClass`:
+  every point becomes the class of a loop over one faithfully flat algebra.
 
 ## References
 
@@ -133,6 +139,16 @@ theorem loopGrassmannianMapValue_loopGrassmannianClass (g : WithConv (H →ₐ[k
   -- unfolding.
   exact loopGrassmannian_map_projection_app k H (CommAlgCat.ofHom f).op.op g
 
+/-- The restriction map of the sheaf `Gr_G` along a morphism `f` of commutative `k`-algebras sends
+the class of a loop `g` to the class of the image of `g`. -/
+@[simp]
+theorem loopGrassmannian_map_loopGrassmannianClass {A B : CommAlgCat.{u} k} (f : A ⟶ B)
+    (g : WithConv (H →ₐ[k] A⸨X⸩)) :
+    (loopGrassmannian k H).obj.map f.op.op (loopGrassmannianClass g) =
+      loopGrassmannianClass (AlgHom.mapValue (HahnSeries.mapAlgHom f.hom) g) :=
+  (loopGrassmannianMapValue_def f.hom _).symm.trans
+    (loopGrassmannianMapValue_loopGrassmannianClass f.hom g)
+
 /-- The base point is natural in the coefficient algebra. -/
 @[simp]
 theorem loopGrassmannianMapValue_basePoint :
@@ -149,6 +165,54 @@ theorem loopGrassmannianMapValue_smul (g : WithConv (H →ₐ[k] R⸨X⸩))
   -- `exact`, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
   -- unfolding.
   exact loopGrassmannian_map_smul k H (CommAlgCat.ofHom f).op.op g z
+
+/-- **Every point is the class of a loop over a faithfully flat algebra.** For a point `z` of `Gr_G`
+over `R` there is a faithfully flat `R`-algebra `S` such that the image of `z` over `S` is the class
+of a loop over `S`. -/
+theorem exists_faithfullyFlat_loopGrassmannianMapValue_eq_loopGrassmannianClass
+    (z : LoopGrassmannianPoints k H R) :
+    ∃ (S : Type u) (_ : CommRing S) (_ : Algebra k S) (f : R →ₐ[k] S),
+      f.toRingHom.FaithfullyFlat ∧
+        ∃ g : WithConv (H →ₐ[k] S⸨X⸩), loopGrassmannianMapValue f z = loopGrassmannianClass g := by
+  -- By definition of the quotient `z` lifts to loops over finitely many algebras that cover `R`.
+  -- They form one loop over the product of these algebras.
+  obtain ⟨n, B, f, hff, hlift⟩ := CommAlgCat.mem_fpqcTopology_iff.mp <|
+    Presheaf.imageSieve_mem (CommAlgCat.fpqcTopology k) (loopGrassmannianProjection k H) z
+  -- A term, not `rw`: the group `(loopGroup k H).obj R` is `WithConv (H →ₐ[k] R⸨X⸩)` only after
+  -- unfolding.
+  have hloc (i : Fin n) : ∃ g : WithConv (H →ₐ[k] (B i)⸨X⸩),
+      (loopGrassmannian k H).obj.map (f i).op.op z = loopGrassmannianClass g := by
+    obtain ⟨t, ht⟩ := hlift i
+    exact ⟨t.down, ht.symm.trans (loopGrassmannianClass_def _).symm⟩
+  choose l hl using hloc
+  let g : WithConv (H →ₐ[k] (∀ i, B i)⸨X⸩) := (loopPiMulEquiv k ℤ fun i ↦ B i).symm l
+  have hpi : (AlgHom.pi fun i ↦ (f i).hom).toRingHom = RingHom.pi fun i ↦ (f i).hom.toRingHom :=
+    RingHom.ext fun _ ↦ funext fun i ↦ AlgHom.pi_apply _ _ i
+  refine ⟨∀ i, B i, inferInstance, inferInstance, AlgHom.pi fun i ↦ (f i).hom, hpi ▸ hff, g, ?_⟩
+  -- The projections of the product form a cover, over whose members the two points agree.
+  let p (i : Fin n) : CommAlgCat.of k (∀ i, B i) ⟶ B i :=
+    CommAlgCat.ofHom (Pi.evalAlgHom k (fun i ↦ B i) i)
+  have hid : (RingHom.pi fun i ↦ (p i).hom.toRingHom) = RingHom.id (∀ i, B i) :=
+    congrArg AlgHom.toRingHom (AlgHom.pi_evalAlgHom k fun i ↦ B i)
+  refine CommAlgCat.eq_of_isSeparated_fpqcTopology_of_forall_map_eq
+    ((isSheaf_iff_isSheaf_of_type _ _).mp (loopGrassmannian k H).property).isSeparated p
+    (hid ▸ .of_bijective Function.bijective_id) fun i ↦ ?_
+  have hg : loopPiMulEquiv k ℤ (fun i ↦ B i) g i = l i :=
+    congrFun (MulEquiv.apply_symm_apply _ _) i
+  rw [loopPiMulEquiv_apply_eq_mapValue] at hg
+  refine Eq.trans ?_ ((loopGrassmannian_map_loopGrassmannianClass (p i) g).trans
+    (congrArg _ hg)).symm
+  have hfp : CommAlgCat.ofHom (AlgHom.pi fun i ↦ (f i).hom) ≫ p i = f i := by
+    ext x
+    simp [p]
+  rw [loopGrassmannianMapValue_def, ← Functor.map_comp_apply, ← op_comp, ← op_comp, hfp]
+  exact hl i
+
+/-- The map of `f` preserves the points of a subfunctor `Z` of `Gr_G`. -/
+theorem loopGrassmannianMapValue_mem {Z : Subfunctor (loopGrassmannian k H).obj}
+    {z : LoopGrassmannianPoints k H R} (hz : z ∈ Z.obj (op (op (CommAlgCat.of k R)))) :
+    loopGrassmannianMapValue f z ∈ Z.obj (op (op (CommAlgCat.of k S))) :=
+  loopGrassmannianMapValue_def f z ▸ Z.map _ hz
 
 end MapValue
 

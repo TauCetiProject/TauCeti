@@ -374,7 +374,7 @@ theorem ker_jetConstantCoeff (n : ℕ) :
 theorem isNilpotent_ker_jetConstantCoeff (n : ℕ) :
     IsNilpotent (RingHom.ker (jetConstantCoeff R n)) := by
   rw [ker_jetConstantCoeff, Ideal.isNilpotent_span_singleton]
-  exact TauCeti.isNilpotent_root_X_pow (n + 1)
+  exact ⟨n + 1, by rw [← mk_X, ← map_pow, mk_self]⟩
 
 /-- A truncated polynomial is a unit exactly when its constant term is a unit.
 Use `isUnit_map_iff` with this instance. -/

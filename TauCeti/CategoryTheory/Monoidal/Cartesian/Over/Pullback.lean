@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Category.Basic
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.Adjunction
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
-import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.Adjunction
 
 /-!
 # Pullbacks of group objects in slice categories
@@ -24,6 +24,13 @@ of the first projections. This determines a group homomorphism into the pullback
 `pullback_mapGrp_hom_ext`. For three successive pullbacks, the comparisons agree by
 `mapGrpPullbackCompOfEq_hom_app_comp`. For a commuting square, `mapGrpPullbackPullbackIsoOfComm`
 identifies the two iterated pullbacks, as for objects in `Over.pullbackPullbackIsoOfComm`.
+
+For group objects over a common base, `pullbackYonedaGrpMap` sends points along a
+homomorphism and a map between the two bases of pullback. It uses the Tau Ceti contributors'
+comparison for iterated pullbacks `mapGrpPullbackCompOfEq` and their group-valued Yoneda
+adjunction `Adjunction.compYonedaGrpIso`. Its first projection is postcomposition with the
+homomorphism after projection. These maps respect identity and composition up to `mapId`
+and `mapComp`.
 
 Base change preserves the fibre of a morphism over the unit of a monoid object
 (`isPullback_pullback_map_one`); for a homomorphism of group objects this fibre is the kernel.
@@ -172,6 +179,93 @@ lemma baseChangePointsIso_inv_app_apply (G : Over S) [GrpObj G]
     ((baseChangePointsIso p U G).inv.app V).hom x =
       (Over.mapPullbackAdj p).homEquiv V.unop.left G x :=
   (Over.mapPullbackAdj p).compYonedaGrpIso_inv_app_app_apply (Grp.mk G) (op V.unop.left) x
+
+variable {s : Y ⟶ X} {z : Z ⟶ X} {y : W ⟶ X} {G H L : Grp (Over X)}
+
+/-- A homomorphism `H ⟶ G` over `X` and a morphism `f : Z ⟶ Y` over `X` send points of
+the pullback of `H` to `Z` to points of the pullback of `G` to `Y`, viewing the test object
+over `Y` via `f`. -/
+noncomputable def pullbackYonedaGrpMap (ψ : H ⟶ G) (f : Z ⟶ Y) (w : f ≫ s = z) :
+    yonedaGrp.obj ((pullback z).mapGrp.obj H) ⟶
+      (map f).op ⋙ yonedaGrp.obj ((pullback s).mapGrp.obj G) :=
+  yonedaGrp.map ((mapGrpPullbackCompOfEq f w).inv.app H ≫
+    (pullback f).mapGrp.map ((pullback s).mapGrp.map ψ)) ≫
+      (mapPullbackAdj f).compYonedaGrpIso.hom.app _
+
+/-- Projecting the image of a point to `G` gives its projection to `H` followed by `ψ`. -/
+@[reassoc (attr := simp↓)]
+theorem pullbackYonedaGrpMap_app_apply_left_fst (ψ : H ⟶ G) (f : Z ⟶ Y)
+    (w : f ≫ s = z) {T : Over Z} (b : T ⟶ (pullback z).obj H.X) :
+    ((pullbackYonedaGrpMap ψ f w).app (op T) b).left ≫ Limits.pullback.fst G.X.hom s =
+      b.left ≫ Limits.pullback.fst H.X.hom z ≫ ψ.hom.hom.left := by
+  let u := (mapGrpPullbackCompOfEq f w).inv.app H ≫
+    (pullback f).mapGrp.map ((pullback s).mapGrp.map ψ)
+  -- Yoneda acts by postcomposition with the underlying morphism of `u`.
+  have h := (mapPullbackAdj f).compYonedaGrpIso_hom_app_app_apply
+    ((pullback s).mapGrp.obj G) (op T) (b ≫ u.hom.hom)
+  refine (congrArg (· ≫ pullback.fst G.X.hom s) ((congrArg CommaMorphism.left h).trans
+    (mapPullbackAdj_homEquiv_symm_left f _ T _))).trans ?_
+  dsimp only [u]
+  rw [Grp.comp_hom_hom, mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app]
+  -- Use slice objects throughout so the projection lemmas match the implicit targets.
+  change ((b ≫ (pullbackCompIsoOfEq w).inv.app H.X ≫
+    (pullback f).map ((pullback s).map ψ.hom.hom)).left ≫
+      pullback.fst (pullback.snd G.X.hom s) f) ≫ pullback.fst G.X.hom s = _
+  simp
+
+/-- Under the slice adjunctions the map on points is postcomposition with `ψ`,
+after identifying the two ways to view the test object over `X`. -/
+theorem compYonedaGrpIso_hom_app_app_pullbackYonedaGrpMap_apply (ψ : H ⟶ G) (f : Z ⟶ Y)
+    (w : f ≫ s = z) {T : Over Z} (b : T ⟶ (pullback z).obj H.X) :
+    ((mapPullbackAdj s).compYonedaGrpIso.hom.app G).app (op ((map f).obj T))
+        ((pullbackYonedaGrpMap ψ f w).app (op T) b) =
+      (mapCompOfHom (homMk f w : mk z ⟶ mk s)).inv.app T ≫
+        ((mapPullbackAdj z).compYonedaGrpIso.hom.app H).app (op T) b ≫ ψ.hom.hom := by
+  refine ((mapPullbackAdj s).compYonedaGrpIso_hom_app_app_apply G _ _).trans ?_
+  refine .trans ?_ (congrArg (fun k ↦ (mapCompOfHom (homMk f w : mk z ⟶ mk s)).inv.app T ≫
+    k ≫ ψ.hom.hom) ((mapPullbackAdj z).compYonedaGrpIso_hom_app_app_apply H (op T) b).symm)
+  apply OverMorphism.ext
+  refine (mapPullbackAdj_homEquiv_symm_left s G.X _ _).trans <|
+    (pullbackYonedaGrpMap_app_apply_left_fst ψ f w b).trans ?_
+  simp only [mapCompOfHom, homMk_left, mk_hom, Functor.op_obj, map_obj_left, Functor.comp_obj,
+    Iso.trans_inv, NatTrans.comp_app,
+    Category.assoc, comp_left, mapComp_inv_app_left, mapCongr_inv_app_left, Category.id_comp]
+  exact (Category.assoc _ _ _).symm.trans
+    (congrArg (· ≫ ψ.hom.hom.left) (mapPullbackAdj_homEquiv_symm_left z H.X T b).symm)
+
+/-- Identity maps of the group and base preserve points up to `mapId`. -/
+@[simp↓]
+theorem pullbackYonedaGrpMap_id_app_apply {T : Over Y}
+    (b : T ⟶ (pullback s).obj G.X) :
+    (pullbackYonedaGrpMap (𝟙 G) (𝟙 Y) (Category.id_comp s)).app (op T) b =
+      (mapId Y).hom.app T ≫ b := by
+  refine hom_ext_of_isPullback (G := G.X) (IsPullback.of_hasPullback G.X.hom s) ?_
+  refine (pullbackYonedaGrpMap_app_apply_left_fst (𝟙 G) (𝟙 Y) _ b).trans ?_
+  rw [Grp.id_hom_hom, id_left, Category.comp_id]
+  exact (congrArg (· ≫ pullback.fst G.X.hom s) ((comp_left _ b).trans <|
+    (congrArg (· ≫ b.left) (mapId_hom_app_left Y T)).trans (Category.id_comp _))).symm
+
+/-- Applying two maps on points agrees with applying the composites of the group and
+base morphisms, after identifying the test objects via `mapComp`. -/
+theorem pullbackYonedaGrpMap_comp_app_apply (ψ' : L ⟶ H) (ψ : H ⟶ G)
+    (g : W ⟶ Z) (f : Z ⟶ Y) (w' : g ≫ z = y) (w : f ≫ s = z)
+    {T : Over W} (b : T ⟶ (pullback y).obj L.X) :
+    (pullbackYonedaGrpMap ψ f w).app (op ((map g).obj T))
+        ((pullbackYonedaGrpMap ψ' g w').app (op T) b) =
+      (mapComp g f).inv.app T ≫
+        (pullbackYonedaGrpMap (ψ' ≫ ψ) (g ≫ f) (by rw [Category.assoc, w, w'])).app (op T) b := by
+  refine hom_ext_of_isPullback (G := G.X) (IsPullback.of_hasPullback G.X.hom s) ?_
+  refine (pullbackYonedaGrpMap_app_apply_left_fst ψ f w _).trans ?_
+  refine (Category.assoc _ _ _).symm.trans <|
+    (congrArg (· ≫ ψ.hom.hom.left) (pullbackYonedaGrpMap_app_apply_left_fst ψ' g w' b)).trans ?_
+  have wc : (g ≫ f) ≫ s = y := by rw [Category.assoc, w, w']
+  -- Give the image its slice type so that `comp_left` matches the composite.
+  let c : (map (g ≫ f)).obj T ⟶ (pullback s).obj G.X :=
+    (pullbackYonedaGrpMap (ψ' ≫ ψ) (g ≫ f) wc).app (op T) b
+  change _ = ((mapComp g f).inv.app T ≫ c).left ≫ pullback.fst G.X.hom s
+  simp only [Functor.comp_obj, map_obj_left, comp_left, mapComp_inv_app_left, Category.id_comp]
+  refine .trans ?_ (pullbackYonedaGrpMap_app_apply_left_fst (ψ' ≫ ψ) (g ≫ f) wc b).symm
+  simp only [Grp.comp_hom_hom, comp_left, Category.assoc]
 
 end Points
 

@@ -55,8 +55,10 @@ same DG Morse data, induces the same maps between the homologies of the approxim
 (`TauCeti.Manifold.FreeLoopDGMorseSystem.homologyMap_hom_app_eq`), and there is a canonical
 isomorphism between the two direct limits
 (`TauCeti.Manifold.FreeLoopDGMorseSystem.homologyFunctorIsoWithDirectMapDatum`). The independence of
-the cut-off and of the DG Morse data, and the comparison with the homology of `𝓛M` with coefficients
-in `𝓕`, are not proved here.
+the cut-off and of the DG Morse data is not proved here. For the DG local system of a map `p` to
+`𝓛M`, the homology is identified with that of the part of the source of `p` over the component of
+`γ₀` in the file
+`TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.DGMorse.DirectLimit.Fibration`.
 
 ## Main definitions
 

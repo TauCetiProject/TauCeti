@@ -117,7 +117,8 @@ theorem exists_linearEquiv_quotient_span_op_root_X_pow_pow_of_isIndecomposableMo
     (h : IsIndecomposableModule (AdjoinRoot (X ^ n : K[X]))ᵐᵒᵖ M) :
     ∃ i, 0 < i ∧ i ≤ n ∧ Nonempty (M ≃ₗ[(AdjoinRoot (X ^ n : K[X]))ᵐᵒᵖ]
       (AdjoinRoot (X ^ n : K[X]))ᵐᵒᵖ ⧸ Ideal.span {op (AdjoinRoot.root (X ^ n : K[X]) ^ i)}) := by
-  have hrn := AdjoinRoot.root_X_pow_pow_eq_zero (R := K) n
+  have hrn : AdjoinRoot.root (X ^ n : K[X]) ^ n = 0 := by
+    rw [← AdjoinRoot.mk_X, ← map_pow, AdjoinRoot.mk_self]
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · -- `K[X]/(X⁰)` is the zero ring, over which every module is zero.
     have h10 : (1 : AdjoinRoot (X ^ 0 : K[X])) = 0 := by simpa using hrn

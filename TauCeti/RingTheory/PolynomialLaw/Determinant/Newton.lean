@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.PolynomialLaw.Determinant
 public import Mathlib.Algebra.DualNumber
 import TauCeti.Algebra.Regular.NatCast
-import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Polynomial.Truncated.Basic
 
 /-!
@@ -170,7 +169,7 @@ theorem mul_charCoeff_eq_sum_trace_pow (D : Determinant A R d) (x : R) (k : ℕ)
     -- Reducing modulo `X^(k+1)` retains the coefficient of `X^k`.
     let f : A[X] := X ^ (k + 1)
     have hz : AdjoinRoot.root f ^ (k + 1) = 0 := by
-      simpa only [f] using (AdjoinRoot.root_X_pow_pow_eq_zero (R := A) (k + 1))
+      rw [← AdjoinRoot.mk_X, ← _root_.map_pow, AdjoinRoot.mk_eq_zero]
     have h : AdjoinRoot.mk f (derivative P) = AdjoinRoot.mk f (Q * P) := by
       rw [mul_comm Q P, ← AdjoinRoot.aeval_eq, ← AdjoinRoot.aeval_eq, _root_.map_mul]
       exact D.aeval_derivative_sum_charCoeff x hz

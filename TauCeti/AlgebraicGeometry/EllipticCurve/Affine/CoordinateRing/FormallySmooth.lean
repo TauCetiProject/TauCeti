@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Singular
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Eval
-import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # Singular points obstruct formal smoothness
@@ -81,7 +80,9 @@ theorem not_formallySmooth_coordinateRing_of_isSingular {B : Type*} [CommRing B]
     ¬ Algebra.FormallySmooth R W.CoordinateRing := by
   let C := AdjoinRoot (X ^ 3 : B[X])
   let t : C := AdjoinRoot.root (X ^ 3 : B[X])
-  have ht : t ^ 3 = 0 := AdjoinRoot.root_X_pow_pow_eq_zero (R := B) 3
+  have ht : t ^ 3 = 0 := by
+    dsimp only [t]
+    rw [← AdjoinRoot.mk_X, ← map_pow, AdjoinRoot.mk_self]
   have ht' : t ^ 2 ≠ 0 := by
     dsimp only [t]
     rw [← AdjoinRoot.mk_X, ← map_pow]

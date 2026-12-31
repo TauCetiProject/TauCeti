@@ -174,7 +174,7 @@ variable {R : Type*} [CommRing R]
 /-- **The class of `X` is nilpotent in `R[X]/(Xⁿ)`**: its `n`-th power vanishes. -/
 theorem isNilpotent_root_X_pow (n : ℕ) :
     IsNilpotent (AdjoinRoot.root ((X : R[X]) ^ n)) :=
-  ⟨n, AdjoinRoot.root_X_pow_pow_eq_zero n⟩
+  ⟨n, by rw [← AdjoinRoot.mk_X, ← map_pow, AdjoinRoot.mk_self]⟩
 
 /-- An element of `R[X]/((X-c)ⁿ)` whose value at `c` vanishes is nilpotent. -/
 private theorem isNilpotent_of_lift_eq_zero {c : R} {n : ℕ} [NeZero n]

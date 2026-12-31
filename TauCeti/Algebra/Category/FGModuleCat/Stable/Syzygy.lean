@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Category.FGModuleCat.Stable.Basic
 public import TauCeti.CategoryTheory.Exact.Stable.Loop
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 public import TauCeti.RingTheory.Noetherian.MulOpposite
-import TauCeti.RingTheory.Polynomial.Truncated.Basic
 
 /-!
 # Syzygies of cyclic modules in the stable module category
@@ -245,7 +244,7 @@ variable (n) in
 theorem isZero_stableModuleFunctor_obj_cyclicModule_root_pow_self :
     IsZero ((stableModuleFunctor (AdjoinRoot (X ^ n : R[X]))).obj
       (cyclicModule (AdjoinRoot.root (X ^ n : R[X]) ^ n))) := by
-  rw [AdjoinRoot.root_X_pow_pow_eq_zero]
+  rw [← AdjoinRoot.mk_X, ← map_pow, AdjoinRoot.mk_self]
   exact isZero_stableModuleFunctor_obj_cyclicModule_zero
 
 end TruncatedPolynomial

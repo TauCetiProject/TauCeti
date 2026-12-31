@@ -268,11 +268,25 @@ theorem coe_mulVec_apply_of_isTop (g : upperUnitriangularGroup m R) (v : m → R
   · rw [apply_diag, Matrix.one_apply_eq]
   · rw [isUpperTriangular g ((hj k).lt_of_ne hk), Matrix.one_apply_ne hk.symm]
 
+/-- Left multiplication by an element of `Uₙ(R)` does not change the row at a greatest index. -/
+theorem row_coe_mul_of_isTop {n : Type*} (g : upperUnitriangularGroup m R) (X : Matrix m n R)
+    {j : m} (hj : IsTop j) : (((g : GL m R) : Matrix m m R) * X).row j = X.row j := by
+  funext k
+  rw [Matrix.row_apply, Matrix.row_apply, ← Matrix.col_apply (_ * X), Matrix.col_mul_eq_mulVec_col,
+    coe_mulVec_apply_of_isTop g _ hj, Matrix.col_apply]
+
 end Ring
 
 section CommRing
 
 variable [CommRing R]
+
+/-- The determinant of an element of `Uₙ(R)` is one. -/
+@[simp]
+theorem det_coe (g : upperUnitriangularGroup m R) :
+    Matrix.GeneralLinearGroup.det (g : GL m R) = 1 :=
+  Units.ext <| by
+    rw [Matrix.GeneralLinearGroup.val_det_apply, (isUpperUnitriangular g).det_eq_one, Units.val_one]
 
 /-- Applying a ring homomorphism entrywise gives the base-change homomorphism between
 upper-unitriangular groups. -/
@@ -424,6 +438,14 @@ deliberately not a `simp` lemma: on `upperUnitriangularOfEntries f`, `simp` eval
 theorem upperUnitriangularEntries_apply (g : upperUnitriangularGroup ι R)
     (p : {p : ι × ι // p.1 < p.2}) :
     upperUnitriangularEntries g p = ((g : GL ι R) : Matrix ι ι R) p.val.1 p.val.2 := (rfl)
+
+/-- The entries above the diagonal of the identity are zero. -/
+@[simp]
+theorem upperUnitriangularEntries_one :
+    upperUnitriangularEntries (1 : upperUnitriangularGroup ι R) = 0 := by
+  ext p
+  rw [upperUnitriangularEntries_apply, Subgroup.coe_one, Units.val_one, one_apply_ne p.property.ne,
+    Pi.zero_apply]
 
 /-- The matrix of `upperUnitriangularOfEntries f` is
 `TauCeti.unitDiagonalMatrixOfEntries` of `f`. -/
