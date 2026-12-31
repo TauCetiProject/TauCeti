@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Covering.BesicovitchVectorSpace
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.Geometry.Euclidean.Volume.UnitBall
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Density
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
 # Measures carried by a rectifiable set are determined by their density
@@ -27,8 +28,6 @@ is assumed.
 * `TauCeti.CountablyRectifiable.ae_hasDensity_upperDensity`: the density of `μ` exists at almost
   every point of `Γ`.
 * `TauCeti.CountablyRectifiable.eq_withDensity_upperDensity`: `μ = Θ^k(μ, ·) μHE[k]⌞Γ`.
-* `TauCeti.CountablyRectifiable.exists_measurableSet_superset`: a rectifiable set has a measurable
-  rectifiable hull with the same Hausdorff measure.
 
 ## References
 
@@ -39,45 +38,6 @@ public section
 
 open MeasureTheory Measure Metric Set Filter Topology TopologicalSpace Module
 open scoped ENNReal
-
-namespace MeasureTheory.Measure
-
-/-- A measure `μ` is absolutely continuous with respect to `μHE[k]⌞s` if it is carried by `s` and
-its upper density is finite at `μ`-almost every point. -/
-theorem absolutelyContinuous_euclideanHausdorffMeasure_restrict {X : Type*} [MetricSpace X]
-    [MeasurableSpace X] [BorelSpace X] {μ : Measure X} {k : ℕ} {s : Set X}
-    (hs : ∀ᵐ x ∂μ, x ∈ s) (h : ∀ᵐ x ∂μ, μ.upperDensity k x ≠ ∞) : μ ≪ μHE[k].restrict s := by
-  refine AbsolutelyContinuous.mk fun A hA hA0 ↦ ?_
-  rw [Measure.restrict_apply hA] at hA0
-  have hcover : A ≤ᵐ[μ] ⋃ n : ℕ, {x ∈ A ∩ s | μ.upperDensity k x < n} := by
-    filter_upwards [hs, h] with x hxs hx hxA
-    obtain ⟨n, hn⟩ := ENNReal.exists_nat_gt hx
-    exact mem_iUnion.2 ⟨n, ⟨hxA, hxs⟩, hn⟩
-  refine measure_mono_null_ae hcover (measure_iUnion_null fun n ↦ nonpos_iff_eq_zero.1 ?_)
-  refine (measure_le_mul_euclideanHausdorffMeasure_of_upperDensity_lt μ k
-    (A := {x ∈ A ∩ s | μ.upperDensity k x < n}) fun x hx ↦ hx.2).trans ?_
-  rw [measure_mono_null (sep_subset _ _) hA0, mul_zero]
-
-/-- The set of points near which a measure is finite is open. -/
-theorem isOpen_setOf_finiteAt_nhds {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
-    (μ : Measure X) : IsOpen {x | μ.FiniteAtFilter (𝓝 x)} :=
-  isOpen_iff_mem_nhds.2 fun _ ⟨s, hs, hμs⟩ ↦
-    mem_of_superset (eventually_mem_nhds_iff.2 hs) fun _ hy ↦ ⟨s, hy, hμs⟩
-
-/-- If `μ` is finite near every point of `s`, then `s` is covered by countably many open sets of
-finite mass. -/
-theorem exists_countable_isOpen_measure_lt_top_cover {X : Type*} [TopologicalSpace X]
-    [SecondCountableTopology X] [MeasurableSpace X] {μ : Measure X} {s : Set X}
-    (h : ∀ x ∈ s, μ.FiniteAtFilter (𝓝 x)) :
-    ∃ T : Set (Set X), T.Countable ∧ (∀ G ∈ T, IsOpen G ∧ μ G < ∞) ∧ s ⊆ ⋃₀ T := by
-  obtain ⟨T, hT, hTS, hTU⟩ := isOpen_sUnion_countable {G : Set X | IsOpen G ∧ μ G < ∞}
-    fun G hG ↦ hG.1
-  refine ⟨T, hT, hTS, fun x hx ↦ hTU ▸ ?_⟩
-  obtain ⟨U, hU, hμU⟩ := h x hx
-  obtain ⟨G, hGU, hG, hxG⟩ := mem_nhds_iff.1 hU
-  exact ⟨G, ⟨hG, (measure_mono hGU).trans_lt hμU⟩, hxG⟩
-
-end MeasureTheory.Measure
 
 namespace TauCeti.CountablyRectifiable
 
@@ -101,8 +61,8 @@ private theorem ae_hasDensity_rnDeriv [IsLocallyFiniteMeasure μ] (hΓ : Countab
   have hrestr : μHE[k].restrict Γ (closedBall x r) = μHE[k] (Γ ∩ closedBall x r) := by
     rw [Measure.restrict_apply measurableSet_closedBall, inter_comm]
   rw [closedEBall_ofReal hr0.le, hrestr, ← mul_div_assoc,
-    ENNReal.div_mul_cancel hne (hrestr ▸ measure_ne_top _ _),
-    volume_closedBall_eq_unitBallVolume_mul 0 hr0.le, finrank_euclideanSpace_fin]
+    ENNReal.div_mul_cancel hne (hrestr ▸ measure_ne_top _ _)]
+  simp [volume_closedBall_eq_unitBallVolume_mul _ hr0.le]
 
 /-- The part of `Γ` in a piece `G ∩ C`, with `G` open of finite mass and `μHE[k] (Γ ∩ C)` finite:
 there the density of `μ` exists almost everywhere and is the Radon-Nikodym derivative. -/
@@ -176,35 +136,12 @@ private theorem eq_withDensity_upperDensity_of_nullMeasurableSet (hΓ : Countabl
     ae_restrict_mem₀ (hΓm.inter hAm.nullMeasurableSet)] with x hx hxd hxA
   rw [hx, indicator_of_mem hxA.2, hxd.upperDensity_eq]
 
-/-- A rectifiable set `Γ` is contained in a measurable rectifiable set `Γ'` with
-`μHE[k]⌞Γ' = μHE[k]⌞Γ`. -/
-theorem exists_measurableSet_superset (hΓ : CountablyRectifiable k Γ) :
-    ∃ Γ', Γ ⊆ Γ' ∧ MeasurableSet Γ' ∧ CountablyRectifiable k Γ' ∧
-      (μHE[k] : Measure V).restrict Γ' = μHE[k].restrict Γ := by
-  obtain ⟨C, -, hCU, -, hC⟩ := hΓ.exists_iUnion_finite
-  have hrestr : (μHE[k] : Measure V).restrict (toMeasurable μHE[k] Γ) = μHE[k].restrict Γ :=
-    restrict_toMeasurable_of_cover (hCU ▸ subset_univ Γ) hC
-  refine ⟨_, subset_toMeasurable _ _, measurableSet_toMeasurable _ _, ?_, hrestr⟩
-  -- The Lipschitz images that cover `Γ` up to a null set also cover its measurable hull.
-  obtain ⟨F, hF, hnull⟩ := hΓ.exists_lipschitzWith_cover
-  have hR : CountablyRectifiable k (⋃ n, range (F n)) := CountablyRectifiable.iUnion fun n ↦ by
-    obtain ⟨K, hK⟩ := hF n
-    simpa only [image_univ] using of_lipschitzOnWith (hK.lipschitzOnWith (s := univ))
-  have hRm : MeasurableSet (⋃ n, range (F n)) := MeasurableSet.iUnion fun n ↦ by
-    obtain ⟨K, hK⟩ := hF n
-    obtain ⟨L, hL, hLF⟩ := isSigmaCompact_range hK.continuous
-    exact hLF ▸ MeasurableSet.iUnion fun m ↦ (hL m).measurableSet
-  refine hR.mono_ae (ae_subset.2 ?_)
-  have h := congrArg (· (⋃ n, range (F n))ᶜ) hrestr
-  simp only [Measure.restrict_apply hRm.compl, inter_comm _ᶜ, ← Set.sdiff_eq] at h
-  rw [h, hnull]
-
 /-- **Densities exist on rectifiable sets.** The `k`-dimensional density of a measure `μ` exists at
 `μHE[k]`-almost every point of a rectifiable set `Γ`. It is `∞` at the points near which `μ` is not
 finite. -/
 theorem ae_hasDensity_upperDensity (μ : Measure V) (hΓ : CountablyRectifiable k Γ) :
     ∀ᵐ x ∂μHE[k], x ∈ Γ → μ.HasDensity k x (μ.upperDensity k x) := by
-  obtain ⟨Γ', hΓΓ', hm, hr, -⟩ := hΓ.exists_measurableSet_superset
+  obtain ⟨Γ', hΓΓ', hm, hr, -⟩ := hΓ.exists_measurable_superset
   have hU : IsOpen {x | μ.FiniteAtFilter (𝓝 x)} := isOpen_setOf_finiteAt_nhds μ
   filter_upwards [(hr.mono inter_subset_left).ae_hasDensity_upperDensity_of_finiteAt
     (hm.inter hU.measurableSet).nullMeasurableSet (μ := μ) fun x hx ↦ hx.2] with x hx hxΓ
@@ -230,7 +167,7 @@ theorem eq_withDensity_upperDensity (hΓ : CountablyRectifiable k Γ)
     (hμ : ∀ x ∈ Γ, μ.FiniteAtFilter (𝓝 x)) (hμΓ : ∀ᵐ x ∂μ, x ∈ Γ)
     (hd : ∀ᵐ x ∂μ, μ.upperDensity k x ≠ ∞) :
     μ = (μHE[k].restrict Γ).withDensity (μ.upperDensity k) := by
-  obtain ⟨Γ', hΓΓ', hm, hr, hrestr⟩ := hΓ.exists_measurableSet_superset
+  obtain ⟨Γ', hΓΓ', hm, hr, hrestr⟩ := hΓ.exists_measurable_superset
   have hU : IsOpen {x | μ.FiniteAtFilter (𝓝 x)} := isOpen_setOf_finiteAt_nhds μ
   have hsub : Γ ⊆ {x | μ.FiniteAtFilter (𝓝 x)} := hμ
   have hrestr' : (μHE[k] : Measure V).restrict (Γ' ∩ {x | μ.FiniteAtFilter (𝓝 x)}) =

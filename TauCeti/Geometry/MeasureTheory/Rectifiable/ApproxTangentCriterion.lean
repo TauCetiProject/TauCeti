@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import TauCeti.Geometry.MeasureTheory.ApproximateTangentSpace
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Basic
+import TauCeti.Analysis.Convex.Cone.InfDist
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Geometry.MeasureTheory.Rectifiable.ConeCriterion
 import TauCeti.Geometry.MeasureTheory.Rectifiable.RadonNikodym
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
 # The rectifiability criterion for measures with approximate tangent spaces
@@ -20,9 +23,11 @@ points at which `μ` has a `k`-dimensional approximate tangent space, with some 
 (`MeasureTheory.Measure.countablyRectifiable_setOf_hasApproxTangentSpace`). If `μ`-almost every
 point is in `Γ`, then `Γ` is `μHE[k]`-measurable and `μ = θ μHE[k]⌞Γ`, where the multiplicity
 `θ` is the `k`-dimensional density of `μ`
-(`MeasureTheory.Measure.eq_withDensity_of_ae_hasApproxTangentSpace`).
+(`MeasureTheory.Measure.eq_withDensity_of_ae_hasApproxTangentSpace`). If moreover `μ` is locally
+finite, then `θ` is locally integrable with respect to `μHE[k]⌞Γ`
+(`MeasureTheory.Measure.locallyIntegrable_upperDensity_of_ae_hasApproxTangentSpace`).
 
-The measure `μ` is not assumed to be locally finite: it is finite near every point of `Γ`
+Otherwise `μ` is not assumed to be locally finite: it is finite near every point of `Γ`
 (`MeasureTheory.Measure.HasApproxTangentSpace.finiteAt_nhds`). So the criterion applies as it stands
 to a locally finite measure on an open subset of `E`, extended by `0` to `E`.
 
@@ -83,29 +88,23 @@ private theorem blowUp_ball_le_of_lt_infDist (hyx : y ≠ x)
     intro w hw
     have hwy : dist w y < d / 4 := hw
     constructor
-    · rw [mem_closedBall_zero_iff, norm_smul, norm_inv, Real.norm_of_nonneg hd.le,
-        inv_mul_le_iff₀ hd, ← dist_eq_norm]
+    · suffices dist w x ≤ d * 2 by
+        simpa [norm_smul, abs_of_pos hd, inv_mul_le_iff₀ hd, dist_eq_norm] using this
       linarith [dist_triangle w y x]
     · have h1 : infDist (y - x) (T : Set E) ≤ infDist (w - x) T + dist w y := by
         simpa [dist_comm] using infDist_le_infDist_add_dist (s := (T : Set E)) (x := y - x)
           (y := w - x)
-      have h2 : infDist (w - x) (T : Set E) ≤ d * infDist (d⁻¹ • (w - x)) T := by
-        refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
-        obtain ⟨t, ht, hlt⟩ := (infDist_lt_iff ⟨0, T.zero_mem⟩).1
-          (lt_add_of_pos_right (infDist (d⁻¹ • (w - x)) (T : Set E)) (div_pos hε hd))
-        calc infDist (w - x) (T : Set E) ≤ dist (w - x) (d • t) :=
-              infDist_le_dist_of_mem (T.smul_mem d ht)
-          _ = d * dist (d⁻¹ • (w - x)) t := by
-              rw [← Real.norm_of_nonneg hd.le, ← dist_smul₀, Real.norm_of_nonneg hd.le,
-                smul_inv_smul₀ hd.ne']
-          _ < d * (infDist (d⁻¹ • (w - x)) (T : Set E) + ε / d) := by gcongr
-          _ = _ := by rw [mul_add, mul_div_cancel₀ _ hd.ne']
+      have h2 : infDist (w - x) (T : Set E) = d * infDist (d⁻¹ • (w - x)) T := by
+        rw [← infDist_smul_of_smul_mem (fun t _ ξ hξ ↦ T.smul_mem t hξ) hd,
+          smul_inv_smul₀ hd.ne']
       rw [mem_ofPred_eq, ← mul_le_mul_iff_right₀ hd]
       linarith
-  rw [blowUp_apply_ball (by positivity), mul_one, blowUp_apply hcl.measurableSet, ← mul_assoc,
-    ← mul_pow, ENNReal.ofReal_div_of_pos four_pos, ENNReal.inv_div (by simp) (by simp),
-    ENNReal.ofReal_ofNat, div_eq_mul_inv]
+  have hscale : (ENNReal.ofReal (d / 4))⁻¹ = 4 * (ENNReal.ofReal d)⁻¹ := by
+    rw [ENNReal.ofReal_div_of_pos four_pos, ENNReal.inv_div (by simp) (by simp)]
+    simp [div_eq_mul_inv]
+  rw [blowUp_apply_ball (by positivity), blowUp_apply hcl.measurableSet, hscale, mul_pow, mul_assoc]
   gcongr
+  simpa using hsub
 
 /-- **The set of points with a `k`-dimensional approximate tangent space is countably
 `k`-rectifiable**, for every measure `μ`. -/
@@ -194,5 +193,33 @@ theorem eq_withDensity_of_ae_hasApproxTangentSpace
   filter_upwards [h] with x ⟨T, hT, θ, hx⟩
   rw [← hT, hx.hasDensity.upperDensity_eq]
   exact ENNReal.coe_ne_top
+
+/-- In the rectifiability criterion, the multiplicity `θ`, that is, the `k`-dimensional density of
+`μ`, is locally integrable with respect to `μHE[k]⌞Γ` on every set `W` near whose points `μ` is
+finite. For an open set `W` this applies to a locally finite measure on `W`, extended by `0`. -/
+theorem locallyIntegrableOn_upperDensity_of_ae_hasApproxTangentSpace {W : Set E}
+    (hW : ∀ x ∈ W, μ.FiniteAtFilter (𝓝 x))
+    (h : ∀ᵐ x ∂μ, ∃ T : Submodule ℝ E, finrank ℝ T = k ∧ ∃ θ, μ.HasApproxTangentSpace x T θ) :
+    LocallyIntegrableOn (fun x ↦ (μ.upperDensity k x).toReal) W
+      (μHE[k].restrict {x | ∃ T : Submodule ℝ E, finrank ℝ T = k ∧
+        ∃ θ, μ.HasApproxTangentSpace x T θ}) := by
+  intro x hx
+  obtain ⟨U, hU, hμU⟩ := hW x hx
+  obtain ⟨δ, hδ, hδU⟩ := Metric.mem_nhds_iff.1 hU
+  refine ⟨ball x δ, mem_nhdsWithin_of_mem_nhds (ball_mem_nhds x hδ),
+    integrable_toReal_of_lintegral_ne_top (measurable_upperDensity μ k).aemeasurable ?_⟩
+  -- The integral of the density over the ball is the mass of the ball.
+  rw [← withDensity_apply _ measurableSet_ball, ← eq_withDensity_of_ae_hasApproxTangentSpace h]
+  exact ((measure_mono hδU).trans_lt hμU).ne
+
+/-- In the rectifiability criterion for a locally finite measure `μ`, the multiplicity `θ`, that is,
+the `k`-dimensional density of `μ`, is locally integrable with respect to `μHE[k]⌞Γ`. -/
+theorem locallyIntegrable_upperDensity_of_ae_hasApproxTangentSpace [IsLocallyFiniteMeasure μ]
+    (h : ∀ᵐ x ∂μ, ∃ T : Submodule ℝ E, finrank ℝ T = k ∧ ∃ θ, μ.HasApproxTangentSpace x T θ) :
+    LocallyIntegrable (fun x ↦ (μ.upperDensity k x).toReal)
+      (μHE[k].restrict {x | ∃ T : Submodule ℝ E, finrank ℝ T = k ∧
+        ∃ θ, μ.HasApproxTangentSpace x T θ}) :=
+  locallyIntegrableOn_univ.1 <|
+    locallyIntegrableOn_upperDensity_of_ae_hasApproxTangentSpace (fun x _ ↦ μ.finiteAt_nhds x) h
 
 end MeasureTheory.Measure
