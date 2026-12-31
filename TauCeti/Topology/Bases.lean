@@ -49,14 +49,15 @@ preconnected space from second-countable pieces.
   antisymmetric relation holds against all sufficiently close distinct points at only countably
   many points.
 * `WellFounded.countable_range_min_of_isOpen_cover`: a least-index choice in a well-ordered open
-  cover takes countably many values on any second-countable subset of the union.
+  cover takes countably many values on any hereditarily Lindelöf subset of the union.
 
 ## References
 
 * A. S. Kechris, *Classical Descriptive Set Theory*, Graduate Texts in Mathematics 156,
   Springer, 1995, Corollary 6.3.
 * John M. Lee, *Introduction to Smooth Manifolds*, second edition, Graduate Texts in
-  Mathematics 218, Springer, 2013, Proposition 4.40, for the open-cover chain argument.
+  Mathematics 218, Springer, 2013, Proposition 4.40, for the open-cover criterion; its chain
+  argument is `IsPreconnected.countable_setOf_inter_nonempty_of_isOpen_cover`.
 -/
 
 public section
@@ -227,25 +228,32 @@ theorem TauCeti.countable_setOf_eventually_nhdsNE_of_antisymm {α : Type*} [Topo
   exact mem_iUnion.mpr ⟨⟨U, hU⟩, hxU, fun y hy hne ↦ hsub hy hne⟩
 
 /-- Let `V` be an open cover, indexed by a well-founded trichotomous order, of a subset `t` of
-`X` that is second countable in the subspace topology. Choosing for each point of `t` the least
-index of a cover member containing it takes only countably many values. -/
+`X` that is hereditarily Lindelöf in the subspace topology, for instance second countable. Choosing
+for each point of `t` the least index of a cover member containing it takes only countably many
+values. -/
 theorem WellFounded.countable_range_min_of_isOpen_cover {X ι : Type*} [TopologicalSpace X]
     {r : ι → ι → Prop} [Std.Trichotomous r] (wf : WellFounded r) {V : ι → Set X}
-    (hV : ∀ i, IsOpen (V i)) {t : Set X} [SecondCountableTopology t] (ht : t ⊆ ⋃ i, V i) :
+    (hV : ∀ i, IsOpen (V i)) {t : Set X} [HereditarilyLindelofSpace t] (ht : t ⊆ ⋃ i, V i) :
     (range fun x : t ↦ wf.min {i | x.val ∈ V i} (mem_iUnion.mp (ht x.property))).Countable := by
-  let B := {b : Set t | b ∈ countableBasis t ∧ ∃ i, b ⊆ Subtype.val ⁻¹' V i}
-  have hB : B.Countable := (countable_countableBasis t).mono fun _ hb ↦ hb.1
-  have : Countable B := hB.to_subtype
-  let m (b : B) := wf.min {i | b.val ⊆ Subtype.val ⁻¹' V i} b.property.2
-  refine (countable_range m).mono ?_
+  set q := fun x : t ↦ wf.min {i | x.val ∈ V i} (mem_iUnion.mp (ht x.property))
+  have hq (x : t) : x.val ∈ V (q x) := wf.prop_min (mem_iUnion.mp (ht x.property))
+  -- By the Lindelöf property, countability of the values passes to unions of cover members.
+  have hunion (S : Set ι) (hS : ∀ i ∈ S, (q '' (Subtype.val ⁻¹' V i)).Countable) :
+      (q '' ⋃ i : S, Subtype.val ⁻¹' V i).Countable := by
+    obtain ⟨T, hT, hTS⟩ := eq_open_union_countable (fun i : S ↦ (Subtype.val ⁻¹' V i : Set t))
+      fun i ↦ (hV i).preimage continuous_subtypeVal
+    rw [← hTS, image_iUnion₂]
+    exact hT.biUnion fun i _ ↦ hS i i.property
+  -- A value on `V i` is `i` itself or a smaller index, so well-founded induction applies.
+  have hcount (i : ι) : (q '' (Subtype.val ⁻¹' V i)).Countable := by
+    induction i using wf.induction with
+    | _ i ih =>
+      refine ((hunion {j | r j i} ih).insert i).mono ?_
+      rintro _ ⟨x, hx, rfl⟩
+      by_cases hxi : r (q x) i
+      · exact .inr (mem_image_of_mem q (mem_iUnion.mpr ⟨⟨q x, hxi⟩, hq x⟩))
+      · exact .inl (Std.Trichotomous.trichotomous (r := r) _ _ hxi
+          (wf.not_lt_min {i | x.val ∈ V i} hx))
+  refine (hunion univ fun i _ ↦ hcount i).mono ?_
   rintro _ ⟨x, rfl⟩
-  set j := wf.min {i | x.val ∈ V i} (mem_iUnion.mp (ht x.property))
-  have hxj : x.val ∈ V j := wf.prop_min (mem_iUnion.mp (ht x.property))
-  obtain ⟨b, hb, hxb, hbj⟩ := (isBasis_countableBasis t).mem_nhds_iff.mp
-    (((hV j).preimage continuous_subtypeVal).mem_nhds (mem_preimage.2 hxj))
-  refine ⟨⟨b, hb, j, hbj⟩, ?_⟩
-  -- The least index for `b` is at most `j`, and it contains `x`, so it is also at least `j`.
-  apply Std.Trichotomous.trichotomous (r := r)
-  · exact wf.not_lt_min {i | x.val ∈ V i} ((wf.prop_min (p := fun i ↦ b ⊆ Subtype.val ⁻¹' V i)
-      ⟨j, hbj⟩) hxb)
-  · exact wf.not_lt_min {i | b ⊆ Subtype.val ⁻¹' V i} hbj
+  exact mem_image_of_mem q (mem_iUnion.mpr ⟨⟨q x, mem_univ _⟩, hq x⟩)

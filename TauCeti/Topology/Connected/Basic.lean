@@ -104,6 +104,12 @@ sets (`IsPreconnected.sdiff_biUnion_of_isPreconnected_sdiff`). Similarly, a dens
 preconnected set `D` is preconnected when every point of `D \ S` has a neighbourhood meeting `S` in
 a preconnected set (`IsPreconnected.of_subset_closure_of_isPreconnected_inter`).
 
+## References
+
+* John M. Lee, *Introduction to Smooth Manifolds*, second edition, Graduate Texts in
+  Mathematics 218, Springer, 2013, Proposition 4.40, for the overlap-chain argument in
+  `IsPreconnected.countable_setOf_inter_nonempty_of_isOpen_cover`.
+
 ## Attribution
 
 The closure lemma is adapted from `Mei/Topology/Connected/Basic.lean` in
