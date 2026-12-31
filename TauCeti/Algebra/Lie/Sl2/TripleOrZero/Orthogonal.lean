@@ -115,9 +115,10 @@ private theorem exists_isometryDet_eq_neg_one_conj_eq_of_ker_ne_bot (t : IsSl2Tr
     simpa only [LieRingModule.compLieHom_apply] using
       B.lieInvariant_skewAdjointLieSubalgebra (t.toLieHom K A) x y
   obtain ⟨W, hodd, hW⟩ := exists_odd_nondegenerate_summand t hs hB hk
-  let U := B.orthogonal W.toSubmodule
-  have hcomp : IsCompl W.toSubmodule U :=
-    B.isCompl_orthogonal_of_restrict_nondegenerate hs.isRefl hW
+  let U := W.toSubmodule.orthogonalBilin B
+  have hcomp : IsCompl W.toSubmodule U := by
+    simpa only [U, BilinForm.orthogonal] using
+      B.isCompl_orthogonal_of_restrict_nondegenerate hs.isRefl hW
   let J := W.toSubmodule.prodEquivOfIsCompl U hcomp
   have hJ (z : W × U) : J z = (z.1 : V) + (z.2 : V) :=
     W.toSubmodule.coe_prodEquivOfIsCompl' _ hcomp z
@@ -145,7 +146,7 @@ private theorem exists_isometryDet_eq_neg_one_conj_eq_of_ker_ne_bot (t : IsSl2Tr
       obtain ⟨a, rfl⟩ := J.surjective x
       have hU : ∀ y ∈ U, ⁅A, y⁆ ∈ U := by
         unfold U
-        rw [← InvariantForm.orthogonal_toSubmodule B hinv W]
+        rw [← BilinForm.orthogonal, ← InvariantForm.orthogonal_toSubmodule B hinv W]
         exact fun _ hy ↦ (InvariantForm.orthogonal B hinv W).lie_mem hy
       have hj (z : W × U) : ⁅A, J z⁆ = J ((⁅A, z.1⁆ : W), ⟨⁅A, (z.2 : V)⁆, hU _ z.2.property⟩) := by
         simp only [hJ, lie_add, LieSubmodule.coe_bracket]
