@@ -267,7 +267,7 @@ private theorem exists_finite_hits_nhds [FiniteDimensional ℝ P] [Nontrivial P]
   -- Finitely many of the transverse balls cover, and their discs can be put at distinct heights.
   obtain ⟨t, ht, hcov⟩ := (isCompact_closedBall (φ x).2 (r / 2)).elim_nhds_subcover
     (fun v ↦ Metric.ball v (ε v)) fun v hv ↦ Metric.ball_mem_nhds v (hε v hv)
-  obtain ⟨b, hbinj, hb⟩ := exists_injective_forall_mem_of_infinite fun v : t ↦
+  obtain ⟨b, hbinj, hb⟩ := exists_injective_forall_mem_of_forall_infinite fun v : t ↦
     infinite_of_mem_nhds (a v) (Metric.ball_mem_nhds _ (hε v (ht v v.property)))
   have hdisc (v : t) : {b v} ×ˢ Metric.closedBall (v : Q) (ε v) ⊆ G :=
     (prod_mono (singleton_subset_iff.2 (hb v)) subset_rfl).trans (hsub v (ht v v.property))

@@ -21,10 +21,8 @@ subset of the target. This lets us reindex a countable sequence or an array axis
 coordinate subset while leaving distinguished coordinates unchanged.
 
 A set is infinite exactly when it contains injective tuples of every finite length
-(`Set.forall_exists_injective_iff_infinite`).
-
-Countably many infinite sets have pairwise distinct representatives
-(`Set.exists_injective_forall_mem_of_infinite`).
+(`Set.forall_exists_injective_iff_infinite`). A countable family of infinite sets has a system
+of distinct representatives (`Set.exists_injective_forall_mem_of_forall_infinite`).
 
 The pigeonhole principle for sets: a map from an infinite set into a finite set has an infinite
 fiber (`Set.Infinite.exists_infinite_fiber_of_mapsTo`).
@@ -86,14 +84,14 @@ theorem forall_exists_injective_iff_infinite {α : Type*} (s : Set α) :
 
 /-- **Distinct representatives of infinite sets.** For a countable family of infinite sets, one can
 choose pairwise distinct elements, one from each set. -/
-theorem exists_injective_forall_mem_of_infinite {ι α : Type*} [Countable ι] {A : ι → Set α}
-    (hA : ∀ i, (A i).Infinite) : ∃ f : ι → α, Function.Injective f ∧ ∀ i, f i ∈ A i := by
+theorem exists_injective_forall_mem_of_forall_infinite {ι α : Type*} [Countable ι] {t : ι → Set α}
+    (ht : ∀ i, (t i).Infinite) : ∃ f : ι → α, Function.Injective f ∧ ∀ i, f i ∈ t i := by
   obtain ⟨e, he⟩ := exists_injective_nat ι
   have hlt (i : ι) : Finite {j // e j < e i} :=
     ((finite_lt_nat (e i)).preimage he.injOn).to_subtype
   -- Choose the elements one after another, avoiding the finitely many already chosen.
-  have hnew (i : ι) (g : {j // e j < e i} → α) : ∃ a ∈ A i, a ∉ range g :=
-    ((hA i).sdiff (finite_range g)).nonempty
+  have hnew (i : ι) (g : {j // e j < e i} → α) : ∃ a ∈ t i, a ∉ range g :=
+    ((ht i).sdiff (finite_range g)).nonempty
   choose c hc hcg using hnew
   let f : ι → α := (measure e).wf.fix fun i g ↦ c i fun j ↦ g j j.property
   have hf (i : ι) : f i = c i fun j ↦ f j := (measure e).wf.fix_eq _ i
