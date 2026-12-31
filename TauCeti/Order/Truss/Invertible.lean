@@ -379,9 +379,9 @@ variable {X Y : TBord}
 noncomputable def Hom.ofIso (f : X.truss.Iso Y.truss) : X ⟶ Y :=
   ⟨f.rel, f.isBordism_rel⟩
 
-/-- The underlying relation of the morphism of `TBord` induced by an isomorphism `φ` of 1-trusses is the relation `φ a ⊴ b`. -/
-/-- The underlying relation of the morphism of `TBord` induced by an isomorphism `φ` of 1-trusses
-is the relation `φ a ⊴ b`. -/|
+/-- The underlying relation of the morphism of `TBord` induced by an isomorphism `φ` of
+1-trusses is the relation `φ a ⊴ b`. -/
+@[simp]
 lemma Hom.ofIso_rel (f : X.truss.Iso Y.truss) : (Hom.ofIso f).rel = f.rel :=
   -- The morphism is defined to carry this relation.
   (rfl)
