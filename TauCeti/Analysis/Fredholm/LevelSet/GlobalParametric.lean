@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fredholm.LevelSet.Parametric
+public import TauCeti.Analysis.Fredholm.LevelSet.Parametric.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 import Mathlib.Topology.Baire.CompleteMetrizable
 
@@ -29,8 +29,8 @@ finite-dimensional measure-zero form of the theorem in
 `TauCeti.Analysis.Fredholm.LevelSet.FiniteDimensional` is stated for the same variant.
 
 The proof globalizes the local statement in
-`TauCeti.Analysis.Fredholm.LevelSet.Parametric`. Around each solution, a level-set chart turns the
-projection to `Λ` into `TauCeti.levelSetParameterMap`; local Sard--Smale puts its non-regular
+`TauCeti.Analysis.Fredholm.LevelSet.Parametric.Basic`. Around each solution, a level-set chart turns
+the projection to `Λ` into `TauCeti.levelSetParameterMap`; local Sard--Smale puts its non-regular
 values in a nowhere dense set. Second countability of the universal level set supplies a
 countable subcover of its part in `U`, so all parameters of non-regular solutions in `U` form a
 meagre set. Completeness of `Λ` then makes the residual set of regular parameters dense by the

@@ -57,6 +57,8 @@ affine expression vanish.
   `TauCeti.fderiv_clm_apply_const_apply₂` is the form for fields of bilinear maps,
   `HasFDerivAt.clm_apply_const₂` its `HasFDerivAt` version,
   and `TauCeti.fderiv_fderiv_clm_apply_const_apply₂` is its second-derivative analogue.
+* `ContinuousLinearMap.fderiv_comp_left_apply_apply`: the derivative of `y ↦ R (θ y)` for a fixed
+  operator `R` with values in operators, evaluated at two vectors.
 * `TauCeti.fderiv_bilin_apply`: the product rule for `y ↦ c y (A y) (B y)`.
 * `HasDerivWithinAt.clm_apply_self`, `HasDerivAt.clm_apply_self`: the derivative of a
   time-dependent bilinear map evaluated along the diagonal of a curve when it is symmetric on the
@@ -287,6 +289,15 @@ theorem fderiv_clm_apply_const_apply₂ {c : E → F →L[𝕜] F' →L[𝕜] G}
     fderiv 𝕜 (fun y ↦ c y v w) x u = fderiv 𝕜 c x u v w := by
   let L := (ContinuousLinearMap.apply 𝕜 G w).comp (ContinuousLinearMap.apply 𝕜 (F' →L[𝕜] G) v)
   simpa [L, Function.comp_def] using congrArg (· u) (L.fderiv_comp_left hc)
+
+/-- `ContinuousLinearMap.fderiv_comp_left` for a fixed operator `R` with values in operators,
+evaluated at two vectors: the derivative of `y ↦ R (θ y)` in the direction `u`, applied to `v`, is
+`R` applied to the derivative of `θ` and to `v`. Stating it for general spaces also avoids, for
+operators between function spaces, an expensive search for the instances on `F' →L[𝕜] G`. -/
+theorem _root_.ContinuousLinearMap.fderiv_comp_left_apply_apply (R : F →L[𝕜] F' →L[𝕜] G)
+    {θ : E → F} {x : E} (hθ : DifferentiableAt 𝕜 θ x) (u : E) (v : F') :
+    fderiv 𝕜 (fun y ↦ R (θ y)) x u v = R (fderiv 𝕜 θ x u) v :=
+  DFunLike.congr_fun (DFunLike.congr_fun (R.fderiv_comp_left hθ) u) v
 
 /-- If a field `c` of bilinear maps commutes on fixed vectors `v, w` on a set `s` near a point `x`
 at which `s` has unique derivatives, then so does each directional derivative of `c` within `s` at

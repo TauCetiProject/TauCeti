@@ -23,6 +23,10 @@ the model fibre of `E₁` is finite-dimensional, the regularity of the map of to
 operators between the model fibres
 (`TauCeti.contMDiffAt_inCoordinates_of_forall_contMDiffAt`).
 
+More generally, for maps `g : Q → B` and `h : Q → B'` and a family `A q : E₁ (g q) →L[𝕜] E₂ (h q)`,
+the regularity of these coordinate expressions can be tested on sections of `E₁`
+(`TauCeti.contMDiffAt_inCoordinates_of_forall_section`); the other results at a point follow.
+
 The case `f = id` is covered by `TauCeti.contMDiffAt_hom_bundle_iff`, in terms of the bundle of
 linear maps.
 
@@ -31,7 +35,8 @@ target of `f : P → M` is `C^n` as a map into the total space of `Hom(V, W)` as
 smooth sections of `V` along `f` to `C^n` sections of `W` along `f`
 (`TauCeti.Manifold.contMDiffOn_hom_along_of_forall_contMDiff`). When `f` is the projection of the
 total space of a bundle over `M`, this applies to linear maps between fibres over `M` that depend on
-a point of the total space.
+a point of the total space. At a single point it is enough to test on sections of `V` over the
+target of `f` (`TauCeti.contMDiffAt_hom_along_of_forall_contMDiffAt`).
 -/
 
 public section
@@ -55,6 +60,40 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {n : ℕ∞ω}
   [∀ x, TopologicalSpace (E₂ x)] [TopologicalSpace (TotalSpace F₂ E₂)]
   [FiberBundle F₂ E₂] [VectorBundle 𝕜 F₂ E₂]
 
+/-- **Coordinates of a family of linear maps, tested on sections.** Let `g : Q → B` be continuous at
+`q₀`, `h : Q → B'` a map and `A q : E₁ (g q) →L[𝕜] E₂ (h q)` a family of linear maps, where the
+fibres of `E₁` are finite-dimensional. If `q ↦ A q (s (g q))` is `C^n` at `q₀` for every section `s`
+of `E₁` which is `C^n` at `g q₀`, then the coordinate expression of `A` in the preferred
+trivializations at `x₀` and `y₀` is `C^n` at `q₀`, for the operator norm, as soon as these
+trivializations are defined at `g q₀` and `h q₀`. The manifold `Q` may be infinite-dimensional. -/
+theorem contMDiffAt_inCoordinates_of_forall_section [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F₁]
+    [ContMDiffVectorBundle n F₁ E₁ IB] [ContMDiffVectorBundle n F₂ E₂ IB']
+    {EQ : Type*} [NormedAddCommGroup EQ] [NormedSpace 𝕜 EQ] {HQ : Type*} [TopologicalSpace HQ]
+    {IQ : ModelWithCorners 𝕜 EQ HQ} {Q : Type*} [TopologicalSpace Q] [ChartedSpace HQ Q]
+    {g : Q → B} {h : Q → B'} {A : ∀ q, E₁ (g q) →L[𝕜] E₂ (h q)} {q₀ : Q} {x₀ : B} {y₀ : B'}
+    (hg : ContinuousAt g q₀) (hx : g q₀ ∈ (trivializationAt F₁ E₁ x₀).baseSet)
+    (hy : h q₀ ∈ (trivializationAt F₂ E₂ y₀).baseSet)
+    (hA : ∀ s : Π x, E₁ x,
+      ContMDiffAt IB (IB.prod 𝓘(𝕜, F₁)) n (fun x ↦ TotalSpace.mk' F₁ x (s x)) (g q₀) →
+        ContMDiffAt IQ (IB'.prod 𝓘(𝕜, F₂)) n
+          (fun q ↦ TotalSpace.mk' F₂ (h q) (A q (s (g q)))) q₀) :
+    ContMDiffAt IQ 𝓘(𝕜, F₁ →L[𝕜] F₂) n
+      (fun q ↦ ContinuousLinearMap.inCoordinates F₁ E₁ F₂ E₂ x₀ (g q) y₀ (h q) (A q)) q₀ := by
+  refine contMDiffAt_clm_apply.2 fun v ↦ ?_
+  let e₁ := trivializationAt F₁ E₁ x₀
+  let e₂ := trivializationAt F₂ E₂ y₀
+  -- The section `x ↦ e₁.symm x v` is `C^n` near `g q₀`: read in `e₁`, it is constant.
+  have hs := hA (fun x ↦ e₁.symm x v)
+    ((Manifold.contMDiffOn_symm_baseSet (e := e₁) v).contMDiffAt (e₁.open_baseSet.mem_nhds hx))
+  have hbase : ContMDiffAt IQ IB' n h q₀ := (contMDiff_proj E₂ _).comp q₀ hs
+  -- Read the image of this section in `e₂`.
+  refine ((e₂.contMDiffAt_iff (f := fun q ↦ TotalSpace.mk' F₂ (h q) (A q (e₁.symm (g q) v)))
+    (e₂.mem_source.2 hy)).1 hs).2.congr_of_eventuallyEq ?_
+  filter_upwards [hg (e₁.open_baseSet.mem_nhds hx),
+    hbase.continuousAt (e₂.open_baseSet.mem_nhds hy)] with q hq₁ hq₂
+  simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply]
+  rw [e₁.symmL_apply hq₁, Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ hq₂]
+
 /-- **Coordinates of a family of linear maps along a map.** Let `ϕ x : E₁ x →L[𝕜] E₂ (f x)`. If
 the induced map of total spaces `(x, v) ↦ (f x, ϕ x v)` is `C^n` at every point over `x`, then the
 coordinate expression of `ϕ` in the preferred trivializations at `x₀` and `y₀` is `C^n` at `x`, for
@@ -66,23 +105,34 @@ theorem contMDiffAt_inCoordinates_of_forall_contMDiffAt [CompleteSpace 𝕜] [Fi
     (hϕ : ∀ v : E₁ x, ContMDiffAt (IB.prod 𝓘(𝕜, F₁)) (IB'.prod 𝓘(𝕜, F₂)) n
       (fun p : TotalSpace F₁ E₁ ↦ TotalSpace.mk' F₂ (f p.proj) (ϕ p.proj p.snd)) ⟨x, v⟩) :
     ContMDiffAt IB 𝓘(𝕜, F₁ →L[𝕜] F₂) n
-      (fun y ↦ ContinuousLinearMap.inCoordinates F₁ E₁ F₂ E₂ x₀ y y₀ (f y) (ϕ y)) x := by
-  refine contMDiffAt_clm_apply.2 fun w ↦ ?_
-  let e₁ := trivializationAt F₁ E₁ x₀
-  let e₂ := trivializationAt F₂ E₂ y₀
-  -- The section `y ↦ e₁.symm y w` is `C^n` near `x`: read in `e₁`, it is constant.
-  have hs : ContMDiffAt IB (IB.prod 𝓘(𝕜, F₁)) n (fun y ↦ TotalSpace.mk' F₁ y (e₁.symm y w)) x :=
-    (Manifold.contMDiffOn_symm_baseSet (e := e₁) w).contMDiffAt (e₁.open_baseSet.mem_nhds hx)
-  have hcomp : ContMDiffAt IB (IB'.prod 𝓘(𝕜, F₂)) n
-      (fun y ↦ TotalSpace.mk' F₂ (f y) (ϕ y (e₁.symm y w))) x := (hϕ (e₁.symm x w)).comp x hs
-  have hbase : ContMDiffAt IB IB' n f x := (contMDiff_proj E₂ _).comp x hcomp
-  -- Read the image of this section under the map of total spaces in `e₂`.
-  refine ((e₂.contMDiffAt_iff (f := fun y ↦ TotalSpace.mk' F₂ (f y) (ϕ y (e₁.symm y w)))
-    (e₂.mem_source.2 hy)).1 hcomp).2.congr_of_eventuallyEq ?_
-  filter_upwards [e₁.open_baseSet.mem_nhds hx,
-    hbase.continuousAt (e₂.open_baseSet.mem_nhds hy)] with y hy₁ hy₂
-  simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply]
-  rw [e₁.symmL_apply hy₁, Trivialization.continuousLinearMapAt_apply_of_mem 𝕜 _ hy₂]
+      (fun y ↦ ContinuousLinearMap.inCoordinates F₁ E₁ F₂ E₂ x₀ y y₀ (f y) (ϕ y)) x :=
+  contMDiffAt_inCoordinates_of_forall_section continuousAt_id hx hy fun s hs ↦
+    (hϕ (s x)).comp x hs
+
+/-- **Testing a family of linear maps along a map on sections of the target, at a point.** Let
+`f : B' → B` be a map and `A q : E₁ (f q) →L[𝕜] W (f q)` a family of linear maps, where the fibres
+of `E₁` are finite-dimensional. Then `A` is `C^n` at `q₀`, as a map into the total space of
+`Hom(E₁, W)`, as soon as `q ↦ A q (s (f q))` is `C^n` at `q₀` for every section `s` of `E₁` over
+`B` which is `C^n` at `f q₀`. Testing on the zero section shows that `f` is then `C^n` at `q₀`.
+Compared with `TauCeti.Manifold.contMDiffOn_hom_along_of_forall_contMDiff`
+the test sections come from the base `B`, and `B'` may be an infinite-dimensional manifold. -/
+theorem contMDiffAt_hom_along_of_forall_contMDiffAt [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F₁]
+    {W : B → Type*} [∀ x, AddCommGroup (W x)] [∀ x, Module 𝕜 (W x)] [∀ x, TopologicalSpace (W x)]
+    [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul 𝕜 (W x)]
+    [TopologicalSpace (TotalSpace F₂ W)] [FiberBundle F₂ W] [VectorBundle 𝕜 F₂ W]
+    [ContMDiffVectorBundle n F₁ E₁ IB] [ContMDiffVectorBundle n F₂ W IB]
+    {f : B' → B} {q₀ : B'} {A : Π q, E₁ (f q) →L[𝕜] W (f q)}
+    (hA : ∀ s : Π x, E₁ x,
+      ContMDiffAt IB (IB.prod 𝓘(𝕜, F₁)) n (fun x ↦ TotalSpace.mk' F₁ x (s x)) (f q₀) →
+        ContMDiffAt IB' (IB.prod 𝓘(𝕜, F₂)) n
+          (fun q ↦ TotalSpace.mk' F₂ (f q) (A q (s (f q)))) q₀) :
+    ContMDiffAt IB' (IB.prod 𝓘(𝕜, F₁ →L[𝕜] F₂)) n
+      (fun q ↦ TotalSpace.mk' (F₁ →L[𝕜] F₂) (E := fun x ↦ E₁ x →L[𝕜] W x) (f q) (A q)) q₀ := by
+  have hf : ContMDiffAt IB' IB n f q₀ :=
+    (contMDiff_proj W _).comp q₀ (hA (fun _ ↦ 0) (contMDiff_zeroSection 𝕜 E₁ _))
+  exact (contMDiffAt_hom_bundle _).2 ⟨hf, contMDiffAt_inCoordinates_of_forall_section
+    hf.continuousAt (FiberBundle.mem_baseSet_trivializationAt F₁ E₁ _)
+    (FiberBundle.mem_baseSet_trivializationAt F₂ W _) hA⟩
 
 namespace Manifold
 

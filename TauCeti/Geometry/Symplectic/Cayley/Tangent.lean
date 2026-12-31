@@ -37,6 +37,7 @@ This file proves that they are exactly the velocities of curves of tame, respect
 structures:
 
 * `TauCeti.AlmostComplexStructure.mem_tangentSpace_of_hasFDerivAt`,
+  `TauCeti.AlmostComplexStructure.mem_tangentSpace_of_hasDerivAt`,
   `TauCeti.AlmostComplexStructure.fderiv_mem_tangentSpace`: every directional derivative
   of a family of complex structures, over any normed parameter space, satisfies
   `Y J + J Y = 0` (where the family is not differentiable its derivative is zero).
@@ -112,6 +113,15 @@ theorem mem_tangentSpace_of_hasFDerivAt
     zero_apply, F, LinearMap.coe_toContinuousLinearMap'] at hv
   rw [eq_neg_iff_add_eq_zero, add_comm]
   exact hv
+
+/-- **Velocities of curves of complex structures anticommute with them.** The velocity `Y` at `s₀`
+of a curve `K` of complex structures, as a curve of continuous endomorphisms, satisfies
+`Y K + K Y = 0` at `K = K s₀`. -/
+theorem mem_tangentSpace_of_hasDerivAt {K : ℝ → AlmostComplexStructure V} {Y : V →L[ℝ] V}
+    {s₀ : ℝ} (hd : HasDerivAt (fun s => LinearMap.toContinuousLinearMap (K s).toLinearMap) Y s₀) :
+    (Y : Module.End ℝ V) ∈ (K s₀).tangentSpace := by
+  have h := mem_tangentSpace_of_hasFDerivAt hd.hasFDerivAt 1
+  rwa [ContinuousLinearMap.toSpanSingleton_apply, one_smul] at h
 
 /-- **Derivatives of complex structures anticommute with them.** Every directional derivative at
 `x` of a family of complex structures, as a family of continuous endomorphisms, satisfies
