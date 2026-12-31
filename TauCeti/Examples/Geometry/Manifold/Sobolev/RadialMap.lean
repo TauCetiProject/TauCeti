@@ -6,25 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Analysis.Normed.Module.Normalize
 public import TauCeti.Geometry.Manifold.Sobolev.Colocal.Energy.Homogeneous
+import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.Normed.Module.Normalize.Measurable
 import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
 import TauCeti.Analysis.Sobolev.WeakDeriv.NormRpow
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.Measure.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension.Basic
-import TauCeti.MeasureTheory.Function.MemLpLoc.NormRpow
+import TauCeti.MeasureTheory.Function.MemLpLoc.NormInv
 
 /-!
 # The radial map to the sphere
 
 Let `E` be a Euclidean space of dimension `n + 1 ≥ 2`. The *radial map* `E → Sⁿ` sends `x ≠ 0` to
-`x / ‖x‖` and `0` to an arbitrary point `v₀` of the unit sphere (`TauCeti.Examples.radialMap`). For
+`x / ‖x‖` and `0` to an arbitrary point `v₀` of the unit sphere (`TauCeti.sphereDirection`). For
 `p < n + 1` it is in the local homogeneous energy class, for the norms induced by `E`
-(`TauCeti.Examples.memHomogeneousW1pLocM_radialMap`), and it does not agree almost everywhere with
-any continuous map (`TauCeti.Examples.not_exists_continuous_ae_eq_radialMap`). So the intrinsic
-energy classes contain maps that are not in the class `W^{1,p}_loc(M, N)` of continuous Sobolev
-maps, even up to null sets.
+(`TauCeti.Examples.memHomogeneousW1pLocM_sphereDirection`), and it does not agree almost everywhere
+with any continuous map (`TauCeti.Examples.not_exists_continuous_ae_eq_sphereDirection`). So the
+intrinsic energy classes contain maps that are not in the class `W^{1,p}_loc(M, N)` of continuous
+Sobolev maps, even up to null sets.
 -/
 
 public section
@@ -35,55 +38,12 @@ open scoped ContDiff ENNReal InnerProductSpace Manifold Topology
 namespace TauCeti.Examples
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-open Classical in
-/-- The radial map `x ↦ x / ‖x‖` to the unit sphere, with the value `v₀` at the origin. -/
-noncomputable def radialMap (v₀ : sphere (0 : E) 1) (x : E) : sphere (0 : E) 1 :=
-  if h : x = 0 then v₀ else ⟨‖x‖⁻¹ • x, by simp [norm_smul, h]⟩
-
-/-- Away from the origin, the radial map is `x ↦ x / ‖x‖`. -/
-theorem coe_radialMap_of_ne_zero (v₀ : sphere (0 : E) 1) {x : E} (hx : x ≠ 0) :
-    (radialMap v₀ x : E) = ‖x‖⁻¹ • x := by simp [radialMap, hx]
-
-/-- The value of the radial map at the origin is `v₀`. -/
-@[simp]
-theorem radialMap_zero (v₀ : sphere (0 : E) 1) : radialMap v₀ 0 = v₀ := by simp [radialMap]
-
-variable [MeasurableSpace E] [BorelSpace E]
-
-open Classical in
-private theorem measurable_radialMap [FiniteDimensional ℝ E] (v₀ : sphere (0 : E) 1) :
-    Measurable (radialMap v₀) := by
-  refine (MeasurableEmbedding.subtypeVal (s := sphere (0 : E) 1)
-    isClosed_sphere.measurableSet).measurable_comp_iff.1 ?_
-  have : (Subtype.val ∘ radialMap v₀) = fun x : E ↦ if x = 0 then (v₀ : E) else ‖x‖⁻¹ • x := by
-    funext x
-    by_cases hx : x = 0
-    · simp [hx]
-    · simp [coe_radialMap_of_ne_zero v₀ hx, hx]
-  exact this ▸ Measurable.ite (measurableSet_singleton 0) measurable_const
-    (measurable_norm.inv.smul measurable_id)
+  [MeasurableSpace E] [BorelSpace E]
 
 /-- The classical derivative of `x ↦ x / ‖x‖` away from the origin. -/
 private noncomputable def radialDeriv (x : E) : E →L[ℝ] E :=
   ‖x‖ ^ (-1 : ℝ) • ContinuousLinearMap.id ℝ E +
     ((-1 * ‖x‖ ^ (-1 - 2 : ℝ)) • innerSL ℝ x).smulRight x
-
-omit [MeasurableSpace E] [BorelSpace E] in
-private theorem norm_radialDeriv_le (x : E) : ‖radialDeriv x‖ ≤ 2 * ‖x‖ ^ (-1 : ℝ) := by
-  have h1 : ‖x‖ ^ (-1 - 2 : ℝ) * ‖x‖ * ‖x‖ ≤ ‖x‖ ^ (-1 : ℝ) := by
-    rcases eq_or_ne x 0 with rfl | hx
-    · simp
-    · have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
-      rw [Real.rpow_sub hx', Real.rpow_two]
-      exact le_of_eq (by field_simp)
-  have h2 : ‖x‖ ^ (-1 : ℝ) * ‖ContinuousLinearMap.id ℝ E‖ ≤ ‖x‖ ^ (-1 : ℝ) :=
-    mul_le_of_le_one_right (by positivity) ContinuousLinearMap.norm_id_le
-  refine (norm_add_le _ _).trans ?_
-  rw [norm_smul, ContinuousLinearMap.norm_smulRight_apply, norm_smul, innerSL_apply_norm,
-    norm_mul, norm_neg, norm_one, one_mul, Real.norm_of_nonneg (by positivity),
-    Real.norm_of_nonneg (by positivity)]
-  linarith
 
 variable [FiniteDimensional ℝ E] {n : ℕ} [Fact (finrank ℝ E = n + 1)]
 
@@ -104,28 +64,29 @@ private theorem exists_contDiff_hasCompactSupport_eq {φ : sphere (0 : E) 1 → 
 
 omit [Fact (finrank ℝ E = n + 1)] in
 /-- The map `x ↦ x / ‖x‖` into `E` is weakly differentiable in dimension at least two. -/
-private theorem hasWeakFDerivOn_coe_radialMap (hE : 1 < finrank ℝ E) (v₀ : sphere (0 : E) 1) :
-    HasWeakFDerivOn volume (⊤ : Opens E) (fun x ↦ (radialMap v₀ x : E)) radialDeriv := by
+private theorem hasWeakFDerivOn_coe_sphereDirection (hE : 1 < finrank ℝ E)
+    (v₀ : sphere (0 : E) 1) :
+    HasWeakFDerivOn volume (⊤ : Opens E) (fun x ↦ (sphereDirection v₀ x : E)) radialDeriv := by
   have : Nontrivial E := nontrivial_of_finrank_pos (R := ℝ) (by omega)
   have hE' : (1 : ℝ) < finrank ℝ E := by exact_mod_cast hE
   refine (hasWeakFDerivOn_norm_rpow_smul_self (μ := volume) (p := -1)
     (neg_lt_neg (lt_max_of_lt_right hE')) ⊤).congr_ae ?_
   have hne : ∀ᵐ x : E, x ≠ 0 := by simp [ae_iff]
   filter_upwards [ae_restrict_of_ae hne] with x hx
-  rw [coe_radialMap_of_ne_zero v₀ hx, Real.rpow_neg_one]
+  rw [coe_sphereDirection_of_ne_zero v₀ hx, Real.rpow_neg_one, NormedSpace.normalize]
 
 /-- The radial map is colocally weakly differentiable in dimension at least two. -/
-theorem isColocallyWeaklyDifferentiable_radialMap (hn : n ≠ 0) (v₀ : sphere (0 : E) 1) :
-    IsColocallyWeaklyDifferentiable 𝓘(ℝ, E) (𝓡 n) (radialMap v₀) := by
+theorem isColocallyWeaklyDifferentiable_sphereDirection (hn : n ≠ 0) (v₀ : sphere (0 : E) 1) :
+    IsColocallyWeaklyDifferentiable 𝓘(ℝ, E) (𝓡 n) (sphereDirection v₀) := by
   refine isColocallyWeaklyDifferentiable_iff.2
-    ⟨isChartAEMeasurableMap_modelWithCornersSelf_iff.2 (measurable_radialMap v₀).aemeasurable,
+    ⟨isChartAEMeasurableMap_modelWithCornersSelf_iff.2 (measurable_sphereDirection v₀).aemeasurable,
       fun φ hφ _ ↦ ?_⟩
   obtain ⟨G, hG, hGc, hGφ⟩ := exists_contDiff_hasCompactSupport_eq hφ
   obtain ⟨C, hC⟩ := hG.lipschitzWith_of_hasCompactSupport hGc one_ne_zero
   have hE : 1 < finrank ℝ E := by
     rw [Fact.out (p := finrank ℝ E = n + 1)]
     omega
-  have h := (hasWeakFDerivOn_coe_radialMap hE v₀).contDiff_comp_of_lipschitzWith hG hC
+  have h := (hasWeakFDerivOn_coe_sphereDirection hE v₀).contDiff_comp_of_lipschitzWith hG hC
   simp only [hGφ] at h
   exact memW1pLocM_modelWithCornersSelf_iff.2 h.memW1pLoc_one
 
@@ -138,43 +99,45 @@ private theorem memLpLoc_radialDeriv (hE : 1 < finrank ℝ E) {p : ℝ≥0∞} (
   have hqr : (max p 1).toReal < finrank ℝ E := by
     simpa using (ENNReal.toReal_lt_toReal hq_top (by simp)).2 hq
   have hmax : MemLpLoc (max p 1) univ fun x : E ↦ ‖x‖ ^ (-1 : ℝ) :=
-    memLpLoc_norm_rpow (one_pos.trans_le (le_max_right p 1)).ne' hq_top (by linarith) univ
+    memLpLoc_norm_rpow hq_top (by linarith)
   suffices h : MemLpLoc (max p 1) univ (radialDeriv : E → E →L[ℝ] E) from
     h.mono_exponent (le_max_left p 1)
   refine memLpLoc_iff.2 fun K hKt hK ↦ ?_
-  have hmeas := (hasWeakFDerivOn_coe_radialMap hE v₀).locallyIntegrableOn_deriv.aestronglyMeasurable
+  have hmeas :=
+    (hasWeakFDerivOn_coe_sphereDirection hE v₀).locallyIntegrableOn_deriv.aestronglyMeasurable
   refine (memLpLoc_iff.1 hmax K hKt hK).of_le_mul (c := 2) (hmeas.mono_set hKt)
     (.of_forall fun x ↦ ?_)
   rw [Real.norm_of_nonneg (by positivity)]
-  exact norm_radialDeriv_le x
+  exact (norm_rpow_smul_id_add_smulRight_le (-1) x).trans_eq (by norm_num)
 
 /-- **The radial map has locally finite energy.** In dimension `n + 1 ≥ 2` and for `p < n + 1`, the
 radial map `E → Sⁿ` is in the local homogeneous energy class, for the norm of `E` on the source and
 the norm that `E` induces on the tangent spaces of the sphere. -/
-theorem memHomogeneousW1pLocM_radialMap (hn : n ≠ 0) {p : ℝ≥0∞} (hp : p < n + 1)
+theorem memHomogeneousW1pLocM_sphereDirection (hn : n ≠ 0) {p : ℝ≥0∞} (hp : p < n + 1)
     (v₀ : sphere (0 : E) 1) :
     MemHomogeneousW1pLocM 𝓘(ℝ, E) (𝓡 n) p (fun _ ↦ normSeminorm ℝ E)
       (fun y ↦ (normSeminorm ℝ E).comp
-        (mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) y).toLinearMap) (radialMap v₀) := by
+        (mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) y).toLinearMap)
+      (sphereDirection v₀) := by
   have hfin : finrank ℝ E = n + 1 := Fact.out
   have hE : 1 < finrank ℝ E := by omega
   obtain ⟨Du, hDu⟩ :=
-    (isColocallyWeaklyDifferentiable_radialMap hn v₀).exists_hasColocalWeakMFDeriv
+    (isColocallyWeaklyDifferentiable_sphereDirection hn v₀).exists_hasColocalWeakMFDeriv
   refine memHomogeneousW1pLocM_iff.2 ⟨Du, hDu, ?_⟩
   -- The differential of the inclusion of the sphere takes `Du` to the derivative of `x / ‖x‖`.
   have hae := (hDu.contMDiff_comp_of_isProperMap (contMDiff_coe_sphere (m := 1))
     isClosed_sphere.isClosedEmbedding_subtypeVal.isProperMap).ae_eq
       (hasWeakMFDerivFun_modelWithCornersSelf_iff.2
-        (hasWeakFDerivOn_coe_radialMap hE v₀)).hasColocalWeakMFDeriv
+        (hasWeakFDerivOn_coe_sphereDirection hE v₀)).hasColocalWeakMFDeriv
   rw [Manifold.ae_modelWithCornersSelf volume] at hae
   have hnorm : ∀ᵐ x : E, ‖radialDeriv x‖ = mfderivNorm (I := 𝓘(ℝ, E)) (J := 𝓡 n)
       (fun _ ↦ normSeminorm ℝ E) (fun y ↦ (normSeminorm ℝ E).comp
         (mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) y).toLinearMap)
-        (radialMap v₀) Du x := by
+        (sphereDirection v₀) Du x := by
     filter_upwards [hae] with x hx
     refine Eq.trans ?_ (mfderivNorm_comp_of_forall_eq (K := 𝓘(ℝ, E))
       (ν'' := fun _ : E ↦ normSeminorm ℝ E) (g := ((↑) : sphere (0 : E) 1 → E)) (Df := Du)
-      (L := fun x ↦ mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) (radialMap v₀ x))
+      (L := fun x ↦ mfderiv (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) (sphereDirection v₀ x))
       fun _ ↦ rfl)
     refine Eq.trans ?_ (mfderivNorm_modelSpace _ _ x).symm
     exact congrArg norm (ContinuousLinearMap.ext fun w ↦ ((congrArg (fun L ↦ L w) hx).trans
@@ -182,12 +145,12 @@ theorem memHomogeneousW1pLocM_radialMap (hn : n ≠ 0) {p : ℝ≥0∞} (hp : p 
   have hd : MemLpLoc p univ (radialDeriv : E → E →L[ℝ] E) :=
     memLpLoc_radialDeriv hE (by rw [hfin]; exact_mod_cast hp) v₀
   exact memLpLocM_modelWithCornersSelf_iff.2 ((hd.of_le
-    (hasWeakFDerivOn_coe_radialMap hE v₀).locallyIntegrableOn_deriv.aestronglyMeasurable.norm
+    (hasWeakFDerivOn_coe_sphereDirection hE v₀).locallyIntegrableOn_deriv.aestronglyMeasurable.norm
     (.of_forall fun x ↦ (norm_norm _).le)).congr_ae (ae_restrict_of_ae hnorm))
 
 /-- **The radial map has no continuous representative.** -/
-theorem not_exists_continuous_ae_eq_radialMap (v₀ : sphere (0 : E) 1) :
-    ¬ ∃ g : E → sphere (0 : E) 1, Continuous g ∧ g =ᵐ[volume] radialMap v₀ := by
+theorem not_exists_continuous_ae_eq_sphereDirection (v₀ : sphere (0 : E) 1) :
+    ¬ ∃ g : E → sphere (0 : E) 1, Continuous g ∧ g =ᵐ[volume] sphereDirection v₀ := by
   rintro ⟨g, hg, hgr⟩
   have : Nontrivial E := ⟨v₀, 0, ne_zero_of_mem_unit_sphere v₀⟩
   have hcont : ContinuousOn (fun x : E ↦ ‖x‖⁻¹ • x) {0}ᶜ := by
@@ -198,7 +161,7 @@ theorem not_exists_continuous_ae_eq_radialMap (v₀ : sphere (0 : E) 1) :
       (continuous_subtypeVal.comp hg).continuousOn hcont
     filter_upwards [ae_restrict_of_ae hgr, ae_restrict_mem isOpen_compl_singleton.measurableSet]
       with x hx hx0
-    rw [hx, coe_radialMap_of_ne_zero v₀ hx0]
+    rw [hx, coe_sphereDirection_of_ne_zero v₀ hx0, NormedSpace.normalize]
   -- The limits at the origin along the rays through `v₀` and `-v₀` are `v₀` and `-v₀`.
   have hray (w : E) (hw : ‖w‖ = 1) : (g 0 : E) = w := by
     have hlim : Tendsto (fun t : ℝ ↦ (g (t • w) : E)) (𝓝[>] 0) (𝓝 (g 0)) := by
