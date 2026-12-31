@@ -7,13 +7,13 @@ module
 
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Translation
 public import Mathlib.Analysis.Convolution
+import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Restrict
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
-import Mathlib.Analysis.Calculus.ContDiff.Convolution
+import TauCeti.MeasureTheory.Integral.Bochner.Orbit
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Friedrichs mollifiers on partially periodic Sobolev spaces
@@ -38,7 +38,8 @@ namespace TauCeti.PartiallyPeriodicSobolev
 variable {n k l : ℕ} {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} [DiscreteTopology Λ]
   {φ : EuclideanSpace ℝ (Fin n) → ℝ} {ε : ℝ}
 
-private theorem integrable_translate_smul (hφ : Integrable φ) (ε : ℝ) (x : sobolevSpace Λ k) :
+/-- The weighted translates in the Bochner formula for mollification are integrable. -/
+theorem integrable_translate_smul (hφ : Integrable φ) (ε : ℝ) (x : sobolevSpace Λ k) :
     Integrable (fun z ↦ φ z • translate (-(ε • z)) x) := by
   have ht : Continuous fun z : EuclideanSpace ℝ (Fin n) ↦ translate (-(ε • z)) x :=
     (continuous_translate x).comp (by fun_prop)
@@ -46,32 +47,26 @@ private theorem integrable_translate_smul (hφ : Integrable φ) (ε : ℝ) (x : 
     (.of_forall fun z ↦ by
       rw [norm_smul, LinearIsometryEquiv.norm_map])
 
-private theorem norm_integral_translate_smul_le (ε : ℝ) (x : sobolevSpace Λ k) :
-    ‖∫ z, φ z • translate (-(ε • z)) x‖ ≤ (∫ z, ‖φ z‖) * ‖x‖ := by
-  simpa only [norm_smul, LinearIsometryEquiv.norm_map, integral_mul_const] using
-    (norm_integral_le_integral_norm (f := fun z ↦ φ z • translate (-(ε • z)) x))
-
 /-- The translation average against `φ` at scale `ε`, acting on the mixed Sobolev space. -/
 noncomputable def mollifier (hφ : Integrable φ) (ε : ℝ) :
     sobolevSpace Λ k →L[ℝ] sobolevSpace Λ k :=
-  LinearMap.mkContinuous
-    { toFun := fun x ↦ ∫ z, φ z • translate (-(ε • z)) x
-      map_add' := fun x y ↦ by
-        simpa only [map_add, smul_add] using
-          integral_add (integrable_translate_smul hφ ε x) (integrable_translate_smul hφ ε y)
-      map_smul' := fun c x ↦ by
-        simpa only [RingHom.id_apply, map_smul, smul_comm (φ _) c] using
-          integral_smul c (fun z ↦ φ z • translate (-(ε • z)) x) }
-    (∫ z, ‖φ z‖) (norm_integral_translate_smul_le ε)
+  orbitIntegralCLM
+    (fun z ↦ φ z • (translate (-(ε • z))).toContinuousLinearEquiv.toContinuousLinearMap)
+    (integrable_translate_smul hφ ε)
 
 /-- The mollifier is the Bochner integral of weighted translations. -/
 theorem mollifier_apply (hφ : Integrable φ) (ε : ℝ) (x : sobolevSpace Λ k) :
-    mollifier hφ ε x = ∫ z, φ z • translate (-(ε • z)) x := (rfl)
+    mollifier hφ ε x = ∫ z, φ z • translate (-(ε • z)) x :=
+  orbitIntegralCLM_apply _ _ x
 
 /-- The operator norm of the mollifier is bounded by the kernel's `L¹` norm. -/
 theorem norm_mollifier_le (hφ : Integrable φ) (ε : ℝ) :
-    ‖mollifier (Λ := Λ) (k := k) hφ ε‖ ≤ ∫ z, ‖φ z‖ :=
-  LinearMap.mkContinuous_norm_le _ (integral_nonneg fun _ ↦ norm_nonneg _) _
+    ‖mollifier (Λ := Λ) (k := k) hφ ε‖ ≤ ∫ z, ‖φ z‖ := by
+  refine norm_orbitIntegralCLM_le _ _ hφ.norm (.of_forall fun z ↦ norm_nonneg (φ z))
+    (fun x ↦ .of_forall fun z ↦ ?_)
+  simp only [smul_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, norm_smul,
+    LinearIsometryEquiv.norm_map, le_rfl]
 
 /-- A nonnegative kernel of mass one defines a contraction on `Hᵏ_Λ`. -/
 theorem norm_mollifier_le_one (hφ : Integrable φ) (hφ₀ : 0 ≤ᵐ[volume] φ)
@@ -85,17 +80,6 @@ theorem norm_mollifier_le_one (hφ : Integrable φ) (hφ₀ : 0 ≤ᵐ[volume] �
 theorem mollifier_zero_apply (hφ : Integrable φ) (x : sobolevSpace Λ k) :
     mollifier hφ 0 x = (∫ z, φ z) • x := by
   simp only [mollifier_apply, zero_smul, neg_zero, translate_zero, integral_smul_const]
-
-private theorem integral_translate_eq_convolution (hε : 0 < ε)
-    (u : EuclideanSpace ℝ (Fin n) → ℝ) (x : EuclideanSpace ℝ (Fin n)) :
-    (∫ z, φ z * u (x + -(ε • z))) =
-      ((fun z ↦ (ε ^ n)⁻¹ * φ (ε⁻¹ • z)) ⋆[ContinuousLinearMap.lsmul ℝ ℝ] u) x := by
-  have hd := Measure.integral_comp_inv_smul_of_nonneg
-    (volume : Measure (EuclideanSpace ℝ (Fin n))) (fun z ↦ φ z * u (x - ε • z)) hε.le
-  simp only [smul_smul, mul_inv_cancel₀ hε.ne', one_smul,
-    finrank_euclideanSpace_fin, smul_eq_mul] at hd
-  simp only [convolution_lsmul, smul_eq_mul, ← sub_eq_add_neg, mul_assoc,
-    integral_const_mul, hd, inv_mul_cancel_left₀ (pow_ne_zero _ hε.ne')]
 
 /-- At positive scales the mixed Sobolev mollifier is represented by convolution with the
 usual mass-preserving dilation of the kernel on the covering space. -/
@@ -122,7 +106,9 @@ theorem mollifier_ae_eq_convolution (hφ : Integrable φ) (hε : 0 < ε) (x : so
   have hrestrict : (mollifier hφ ε x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) =ᵐ[volume.restrict F]
       ψ ⋆[L] u :=
     (toLpRestrict_ae_eq hF _).symm.trans <| hrep.trans <|
-      .of_forall (integral_translate_eq_convolution hε u)
+      .of_forall (fun w ↦ by
+        simpa only [ψ, L, finrank_euclideanSpace_fin, smul_eq_mul, sub_eq_add_neg] using
+          (convolution_dilation_eq_integral (μ := volume) hε φ u w).symm)
   have : Countable Λ := countable_of_Lindelof_of_discrete
   refine hF.ae_eq_of_ae_eq_restrict
     (Λ.forall_vadd_ae_eq_iff.2 fun _ ha ↦ ae_periodic (mollifier hφ ε x) ha)
@@ -145,6 +131,18 @@ theorem weakDeriv_mollifier (hφ : Integrable φ) (i : Fin n) (x : sobolevSpace 
   rw [mollifier_apply, ← (weakDeriv i).integral_comp_comm (integrable_translate_smul hφ ε x),
     mollifier_apply]
   simp only [map_smul, weakDeriv_translate]
+
+/-- Mollification commutes with translation in the mixed Sobolev space. -/
+@[simp]
+theorem translate_mollifier (hφ : Integrable φ) (a : EuclideanSpace ℝ (Fin n))
+    (x : sobolevSpace Λ k) : translate a (mollifier hφ ε x) = mollifier hφ ε (translate a x) := by
+  have h := (translate a).toLinearIsometry.integral_comp_comm
+    (μ := volume) (fun z ↦ φ z • translate (-(ε • z)) x)
+  simp only [LinearIsometryEquiv.coe_toLinearIsometry] at h
+  rw [mollifier_apply, ← h, mollifier_apply]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  simp only [map_smul, ← translate_add]
+  rw [add_comm a]
 
 /-- An even kernel defines a symmetric mollifier for the mixed Sobolev inner product. -/
 theorem isSymmetric_mollifier (hφ : Integrable φ) (heven : Function.Even φ) (ε : ℝ) :
@@ -217,24 +215,10 @@ theorem exists_norm_mollifier_sub_le (hφ : Integrable φ) (hφ₁ : ∫ z, φ z
             ring
     _ = _ := by rw [integral_mul_const]; ring
 
-private theorem fderiv_dilatedKernel_apply (hφ : Differentiable ℝ φ)
-    (z v : EuclideanSpace ℝ (Fin n)) :
-    fderiv ℝ (fun w ↦ (ε ^ n)⁻¹ * φ (ε⁻¹ • w)) z v =
-      ε⁻¹ * ((ε ^ n)⁻¹ * fderiv ℝ φ (ε⁻¹ • z) v) := by
-  have H := ((hφ _).hasFDerivAt.comp z
-    (ContinuousLinearMap.lsmul ℝ ℝ (ε⁻¹) : EuclideanSpace ℝ (Fin n) →L[ℝ] _).hasFDerivAt
-    ).const_mul (ε ^ n)⁻¹
-  have H' := H.fderiv
-  simp only [Function.comp_apply, ContinuousLinearMap.lsmul_apply] at H'
-  rw [H']
-  simp only [smul_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.lsmul_apply,
-    map_smul, smul_eq_mul]
-  ring
-
 private theorem hasWeakLineDerivOn_mollifier {v : EuclideanSpace ℝ (Fin n)}
-    (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ) (hε : 0 < ε) (x : sobolevSpace Λ k) :
+    (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) (hε : 0 < ε) (x : sobolevSpace Λ k) :
     let h₀ := hφ.continuous.integrable_of_hasCompactSupport hc
-    let h₁ := ((hφ.continuous_fderiv (by simp)).clm_apply continuous_const :
+    let h₁ := ((hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const :
       Continuous (fun z ↦ fderiv ℝ φ z v)).integrable_of_hasCompactSupport (hc.fderiv_apply ℝ v)
     HasWeakLineDerivOn volume ⊤
       (mollifier h₀ ε x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ)
@@ -255,22 +239,25 @@ private theorem hasWeakLineDerivOn_mollifier {v : EuclideanSpace ℝ (Fin n)}
   have hcχ : HasCompactSupport χ :=
     ((hc.fderiv_apply ℝ v).comp_smul (inv_ne_zero hε.ne')).comp_left
       (g := fun r : ℝ ↦ (ε ^ n)⁻¹ * r) (mul_zero _)
-  have hψ₀ : ContDiff ℝ 1 φ := hφ.of_le (by simp)
   have hψ : ContDiff ℝ 1 ψ :=
-    contDiff_const.mul (hψ₀.comp (contDiff_const_smul _))
+    contDiff_const.mul (hφ.comp (contDiff_const_smul _))
   have hχ : Continuous χ := by
-    exact continuous_const.mul (((hφ.continuous_fderiv (by simp)).clm_apply continuous_const).comp
+    exact continuous_const.mul (((hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const).comp
       (by fun_prop))
   have hline (z : EuclideanSpace ℝ (Fin n)) :
       HasLineDerivAt ℝ (ψ ⋆[L] u) (ε⁻¹ * (χ ⋆[L] u) z) z v := by
-    have hd := (hcψ.hasFDerivAt_convolution_left L hψ hu z).hasLineDerivAt (v := v)
-    rw [convolution_def, ContinuousLinearMap.integral_apply
-      ((hcψ.fderiv ℝ).convolutionExists_left (L.precompL _) (hψ.continuous_fderiv one_ne_zero)
-        hu z).integrable] at hd
-    simpa only [L, convolution_lsmul, ContinuousLinearMap.precompL_apply,
-      ContinuousLinearMap.lsmul_apply, ψ, χ,
-      fderiv_dilatedKernel_apply (hφ.differentiable (by simp)), smul_eq_mul, mul_assoc,
-      integral_const_mul] using hd
+    have hd := (hcψ.hasFDerivAt_convolution_left L hψ hu z).differentiableAt.hasFDerivAt
+      |>.hasLineDerivAt (v := v)
+    have hkernel : (fun w ↦ fderiv ℝ ψ w v) = ε⁻¹ • χ := by
+      have hscale : Differentiable ℝ (fun y ↦ φ (ε⁻¹ • y)) :=
+        (hφ.differentiable one_ne_zero).comp (by fun_prop)
+      funext w
+      dsimp only [ψ]
+      rw [fderiv_const_mul (hscale w), fderiv_comp_smul]
+      simp only [smul_apply, Pi.smul_apply, smul_eq_mul, χ]
+      ring
+    rwa [hcψ.fderiv_convolution_left_apply L hψ hu z v, hkernel, smul_convolution,
+      Pi.smul_apply, smul_eq_mul] at hd
   have hloc : LocallyIntegrable (ψ ⋆[L] u) volume :=
     (hcψ.continuous_convolution_left L hψ.continuous hu).locallyIntegrable
   have hloc' : LocallyIntegrable (fun z ↦ ε⁻¹ * (χ ⋆[L] u) z) volume :=
@@ -280,28 +267,28 @@ private theorem hasWeakLineDerivOn_mollifier {v : EuclideanSpace ℝ (Fin n)}
   refine (hweak.congr_ae (ae_restrict_of_ae (mollifier_ae_eq_convolution _ hε x).symm)
     ).congr_ae_deriv (ae_restrict_of_ae ?_)
   have h₁ : Integrable (fun z ↦ fderiv ℝ φ z v) :=
-    ((hφ.continuous_fderiv (by simp)).clm_apply continuous_const).integrable_of_hasCompactSupport
+    ((hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const).integrable_of_hasCompactSupport
       (hc.fderiv_apply ℝ v)
   filter_upwards [mollifier_ae_eq_convolution h₁ hε x,
     AEEqFun.coeFn_smul ε⁻¹ (mollifier h₁ ε x).val] with z h1 h2
-  exact (h2.trans (congrArg (ε⁻¹ * ·) h1)).symm
+  rw [Submodule.coe_smul, h2, Pi.smul_apply, h1, smul_eq_mul]
 
-/-- A smooth compactly supported kernel gains one Sobolev derivative at positive scales.
+/-- A compactly supported `C¹` kernel gains one Sobolev derivative at positive scales.
 The weak derivatives of the lift are determined by differentiating the kernel. -/
-theorem exists_inclusion_eq_mollifier (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ)
-    (hε : 0 < ε) (x : sobolevSpace Λ k) :
+theorem exists_inclusion_eq_mollifier_and_weakDeriv_eq (hφ : ContDiff ℝ 1 φ)
+    (hc : HasCompactSupport φ) (hε : 0 < ε) (x : sobolevSpace Λ k) :
     let h₀ := hφ.continuous.integrable_of_hasCompactSupport hc
     ∃ y : sobolevSpace Λ (k + 1), inclusion k.le_succ y = mollifier h₀ ε x ∧
       ∀ i : Fin n,
         let v := EuclideanSpace.single i (1 : ℝ)
-        let h₁ := ((hφ.continuous_fderiv (by simp)).clm_apply continuous_const :
+        let h₁ := ((hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const :
           Continuous (fun z ↦ fderiv ℝ φ z v)).integrable_of_hasCompactSupport (hc.fderiv_apply ℝ v)
         weakDeriv i y = ε⁻¹ • mollifier h₁ ε x := by
   dsimp only
   obtain ⟨y, hy, hd⟩ := exists_inclusion_eq_and_weakDeriv_eq
     (mollifier (hφ.continuous.integrable_of_hasCompactSupport hc) ε (inclusion (Nat.zero_le k) x))
     (fun i ↦ ε⁻¹ • mollifier
-      (((hφ.continuous_fderiv (by simp)).clm_apply continuous_const :
+      (((hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const :
         Continuous (fun z ↦ fderiv ℝ φ z (EuclideanSpace.single i 1))
         ).integrable_of_hasCompactSupport (hc.fderiv_apply ℝ (EuclideanSpace.single i 1))) ε x)
     (fun i ↦ by
@@ -310,34 +297,30 @@ theorem exists_inclusion_eq_mollifier (hφ : ContDiff ℝ ∞ φ) (hc : HasCompa
   exact ⟨y, inclusion_injective (Nat.zero_le k) (by rwa [inclusion_inclusion, inclusion_mollifier]),
     hd⟩
 
-/-- A smooth compactly supported kernel maps `L²_Λ` into every mixed Sobolev order. -/
-theorem exists_inclusion_zero_eq_mollifier (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ)
-    (hε : 0 < ε) (x : sobolevSpace Λ 0) (l : ℕ) :
+/-- At positive scales, a compactly supported `C^l` kernel maps `L²_Λ`
+into mixed Sobolev order `l`. -/
+theorem exists_inclusion_eq_mollifier (l : ℕ) (hφ : ContDiff ℝ l φ) (hc : HasCompactSupport φ)
+    (hε : 0 < ε) (x : sobolevSpace Λ 0) :
     ∃ y : sobolevSpace Λ l, inclusion (Nat.zero_le l) y =
       mollifier (hφ.continuous.integrable_of_hasCompactSupport hc) ε x := by
   induction l generalizing φ with
   | zero => exact ⟨_, inclusion_self _⟩
   | succ l ih =>
     let d (i : Fin n) (z : EuclideanSpace ℝ (Fin n)) := fderiv ℝ φ z (EuclideanSpace.single i 1)
-    have hd (i : Fin n) : ContDiff ℝ ∞ (d i) :=
+    have hd (i : Fin n) : ContDiff ℝ l (d i) :=
       (hφ.fderiv_right (by simp)).clm_apply contDiff_const
     have hdc (i : Fin n) : HasCompactSupport (d i) := hc.fderiv_apply ℝ _
+    have hφ₁ : ContDiff ℝ 1 φ := hφ.of_le (by exact_mod_cast Nat.succ_pos l)
     choose y hy using fun i ↦ ih (hd i) (hdc i)
     refine exists_inclusion_eq_and_weakDeriv_eq _ (fun i ↦ ε⁻¹ • y i) (fun i ↦ ?_) |>.imp
       (fun z hz ↦ hz.1)
-    have h₁ := hasWeakLineDerivOn_mollifier (v := EuclideanSpace.single i 1) hφ hc hε x
-    have hcoe := AEEqFun.coeFn_smul ε⁻¹ (y i).val
-    have hy' := congrArg Subtype.val (hy i)
-    rw [coe_inclusion] at hy'
-    refine h₁.congr_ae_deriv (ae_restrict_of_ae ?_)
-    refine (AEEqFun.coeFn_smul ε⁻¹ _).trans ?_
-    exact (EventuallyEq.of_eq (congrArg
-      (fun u : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ ↦ ε⁻¹ • (u : EuclideanSpace ℝ (Fin n) → ℝ))
-      hy'.symm)).trans hcoe.symm
+    rw [← coe_inclusion (Nat.zero_le l) (ε⁻¹ • y i), map_smul, hy i]
+    exact hasWeakLineDerivOn_mollifier hφ₁ hc hε x
 
-/-- A smooth compactly supported kernel gains one derivative with a bound of order
+/-- A compactly supported `C¹` kernel gains one derivative with a bound of order
 `1 + ε⁻¹`, uniformly over positive scales. -/
-theorem exists_norm_le_inclusion_eq_mollifier (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ) :
+theorem exists_inclusion_eq_mollifier_and_norm_le (hφ : ContDiff ℝ 1 φ)
+    (hc : HasCompactSupport φ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (ε : ℝ) (_ : 0 < ε) (x : sobolevSpace Λ k),
       ∃ y : sobolevSpace Λ (k + 1),
         inclusion k.le_succ y = mollifier (hφ.continuous.integrable_of_hasCompactSupport hc) ε x ∧
@@ -347,7 +330,7 @@ theorem exists_norm_le_inclusion_eq_mollifier (hφ : ContDiff ℝ ∞ φ) (hc : 
   have hA : 0 ≤ A := integral_nonneg fun _ ↦ norm_nonneg _
   have hB (i : Fin n) : 0 ≤ B i := integral_nonneg fun _ ↦ norm_nonneg _
   refine ⟨A + ∑ i, B i, by positivity, fun ε hε x ↦ ?_⟩
-  obtain ⟨y, hy, hd⟩ := exists_inclusion_eq_mollifier hφ hc hε x
+  obtain ⟨y, hy, hd⟩ := exists_inclusion_eq_mollifier_and_weakDeriv_eq hφ hc hε x
   have hbase : ‖inclusion (Nat.zero_le _) y‖ ≤ A * ‖x‖ := by
     rw [← inclusion_inclusion (Nat.zero_le k) k.le_succ, hy]
     exact (norm_inclusion_le _ _).trans <|
