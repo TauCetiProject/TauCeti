@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.ASDDeformation.Hodge.DetLine
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Sobolev.GaugeFixedLinearization.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.SmoothForm
 -- Imported last: the order of the imports is the order in which instances are tried, and with this
 -- module first the search for `FiniteDimensional ℝ (CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ)` fails.
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Regularity
@@ -29,9 +30,9 @@ cokernel of `T` on smooth forms are given by Hodge theory
 
 ## Main definitions
 
-* `TauCeti.SeibergWitten.oneFormToSobolev`,
-  `TauCeti.SpinCStructure.deformationTargetFormToSobolev`: the inclusions of smooth one-forms, and
-  of pairs of a smooth function and a smooth self-dual two-form, in the Sobolev spaces.
+* `TauCeti.SpinCStructure.deformationTargetFormToSobolev`: the inclusion of the pairs of a smooth
+  function and a smooth self-dual two-form in the Sobolev spaces. The smooth one-forms are included
+  by `TauCeti.SquareChartPartition.ofSmoothForm`.
 * `TauCeti.SpinCStructure.sobolevAbelianDeformationDetLineEquiv`: the determinant line of `T` on
   smooth forms is that of `T : H^(t + 1) → H^t`.
 * `TauCeti.SpinCStructure.sobolevAbelianDeformationDeRhamDetLineEquiv`: the determinant line of
@@ -39,8 +40,8 @@ cokernel of `T` on smooth forms are given by Hodge theory
 
 ## Main results
 
-* `TauCeti.SpinCStructure.sobolevAbelianDeformationL_oneFormToSobolev`,
-  `TauCeti.SpinCStructure.exists_oneFormToSobolev_eq`: the inclusions and the two operators `T` form
+* `TauCeti.SpinCStructure.sobolevAbelianDeformationL_ofSmoothForm`,
+  `TauCeti.SpinCStructure.exists_ofSmoothForm_eq`: the inclusions and the two operators `T` form
   a commuting square with the regularity property.
 * `TauCeti.SpinCStructure.`
   `sobolevAbelianDeformationDeRhamDetLineEquiv_sobolevAbelianDeformationDetLineEquiv`: on smooth
@@ -71,37 +72,7 @@ variable {n : ℕ} {X : Type*} [TopologicalSpace X] [ChartedSpace (CoordinateSpa
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
-/-! ### Smooth forms in the Sobolev spaces -/
-
-namespace SeibergWitten
-
-variable
-  (P₁ : SquareChartPartition κ₁ 𝓘(ℝ, CoordinateSpace n)
-    ((CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ) →L[ℝ] ℝ)
-    fun x : X ↦ (TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x) →L[ℝ]
-      DensityBundle 𝓘(ℝ, CoordinateSpace n) X x)
-
-/-- The inclusion of the smooth one-forms in the Sobolev space `H^r(Λ¹)` of distributional
-sections. -/
-def oneFormToSobolev (r : ℝ) :
-    SmoothForm 𝓘(ℝ, CoordinateSpace n) X ℝ 1 →ₗ[ℝ] P₁.sobolevSpace r :=
-  P₁.ofContMDiffSection r ∘ₗ
-    (SmoothBundleForm.toContMDiffSectionEquiv I₀ ℝ (Trivial X ℝ) 1).toLinearMap
-
-/-- A smooth one-form is included in `H^r(Λ¹)` as a smooth section of `Λ¹ T*X`. -/
-theorem oneFormToSobolev_apply (r : ℝ) (θ : SmoothForm I₀ X ℝ 1) :
-    oneFormToSobolev P₁ r θ =
-      P₁.ofContMDiffSection r (SmoothBundleForm.toContMDiffSection θ) := by
-  simp [oneFormToSobolev]
-
-/-- The inclusion of the smooth one-forms in `H^r(Λ¹)` is injective. -/
-theorem oneFormToSobolev_injective (r : ℝ) : Function.Injective (oneFormToSobolev P₁ r) :=
-  (P₁.ofContMDiffSection_injective r).comp (LinearEquiv.injective _)
-
-end SeibergWitten
-
-open SeibergWitten (abelianDeformationOperator oneFormToSobolev oneFormToSobolev_apply
-  oneFormToSobolev_injective)
+open SeibergWitten (abelianDeformationOperator)
 
 namespace SpinCStructure
 
@@ -190,24 +161,25 @@ theorem denseRange_deformationTargetFormToSobolev (t : ℝ) :
     rw [deformationTargetFormToSobolev_apply, LinearEquiv.apply_symm_apply]⟩
 
 /-- `T` on Sobolev spaces and `T` on smooth forms form a commuting square. -/
-theorem sobolevAbelianDeformationL_oneFormToSobolev (h : t + (1 : ℕ) ≤ r)
+theorem sobolevAbelianDeformationL_ofSmoothForm (h : t + (1 : ℕ) ≤ r)
     (θ : SmoothForm I₀ X ℝ 1) :
-    s.sobolevAbelianDeformationL hs P₁ P₃ h (oneFormToSobolev P₁ r θ) =
+    s.sobolevAbelianDeformationL hs P₁ P₃ h (P₁.ofSmoothForm r θ) =
       s.deformationTargetFormToSobolev hs P₃ hso t (abelianDeformationOperator oX θ) := by
-  rw [oneFormToSobolev_apply, deformationTargetFormToSobolev_apply,
+  rw [SquareChartPartition.ofSmoothForm_apply, deformationTargetFormToSobolev_apply,
     sobolevAbelianDeformationL_ofContMDiffSection,
     abelianDeformationSection_toContMDiffSection hs hso]
 
 /-- Elliptic regularity for `T`, on smooth forms. -/
-theorem exists_oneFormToSobolev_eq (h : t + (1 : ℕ) ≤ r) (x : P₁.sobolevSpace r) (p : Ω⁰⁺)
+theorem exists_ofSmoothForm_eq (h : t + (1 : ℕ) ≤ r) (x : P₁.sobolevSpace r) (p : Ω⁰⁺)
     (hx : s.sobolevAbelianDeformationL hs P₁ P₃ h x =
       s.deformationTargetFormToSobolev hs P₃ hso t p) :
-    ∃ θ, oneFormToSobolev P₁ r θ = x := by
+    ∃ θ, P₁.ofSmoothForm r θ = x := by
   rw [deformationTargetFormToSobolev_apply, sobolevAbelianDeformationL_def] at hx
   obtain ⟨v, hv, -⟩ :=
     (s.isSectionElliptic_abelianDeformationSection hs).exists_ofContMDiffSection_eq P₁ P₃ h hx
   refine ⟨SmoothBundleForm.ofContMDiffSection v, ?_⟩
-  rw [oneFormToSobolev_apply, SmoothBundleForm.toContMDiffSection_ofContMDiffSection, hv]
+  rw [SquareChartPartition.ofSmoothForm_apply,
+    SmoothBundleForm.toContMDiffSection_ofContMDiffSection, hv]
 
 /-! ### The determinant line -/
 
@@ -218,12 +190,12 @@ def sobolevAbelianDeformationDetLineEquiv (h : t + (1 : ℕ) = r) :
     (abelianDeformationOperator oX).detLine ≃ₗ[ℝ]
       (s.sobolevAbelianDeformationL hs P₁ P₃ h.le).detLine :=
   (s.isFredholm_sobolevAbelianDeformationL hs P₁ P₃ h).detLineEquivOfRegularity
-    (T' := abelianDeformationOperator oX) (i := oneFormToSobolev P₁ r)
+    (T' := abelianDeformationOperator oX) (i := P₁.ofSmoothForm r)
     (j := s.deformationTargetFormToSobolev hs P₃ hso t)
-    (s.sobolevAbelianDeformationL_oneFormToSobolev hs P₁ P₃ hso h.le)
-    (oneFormToSobolev_injective P₁ r) (s.deformationTargetFormToSobolev_injective hs P₃ hso t)
+    (s.sobolevAbelianDeformationL_ofSmoothForm hs P₁ P₃ hso h.le)
+    (P₁.ofSmoothForm_injective r) (s.deformationTargetFormToSobolev_injective hs P₃ hso t)
     (s.denseRange_deformationTargetFormToSobolev hs P₃ hso t)
-    (s.exists_oneFormToSobolev_eq hs P₁ P₃ hso h.le)
+    (s.exists_ofSmoothForm_eq hs P₁ P₃ hso h.le)
 
 /-- The identification of the determinant lines of `T` is that of the regularity square of the
 inclusions of smooth forms (`ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity`), for any
@@ -234,7 +206,7 @@ theorem sobolevAbelianDeformationDetLineEquiv_def (h : t + (1 : ℕ) = r) (hcomm
         (s.sobolevAbelianDeformationL hs P₁ P₃ h.le).detLine)
       (s.sobolevAbelianDeformationDetLineEquiv hs P₁ P₃ hso h)
       ((s.isFredholm_sobolevAbelianDeformationL hs P₁ P₃ h).detLineEquivOfRegularity
-        (T' := abelianDeformationOperator oX) (i := oneFormToSobolev P₁ r)
+        (T' := abelianDeformationOperator oX) (i := P₁.ofSmoothForm r)
         (j := s.deformationTargetFormToSobolev hs P₃ hso t) hcomm hi hj hjd hreg) :=
   (rfl)
 
@@ -256,6 +228,10 @@ theorem sobolevAbelianDeformationDeRhamDetLineEquiv_sobolevAbelianDeformationDet
     s.sobolevAbelianDeformationDeRhamDetLineEquiv hs P₁ P₃ hso h
         (s.sobolevAbelianDeformationDetLineEquiv hs P₁ P₃ hso h z) =
       SeibergWitten.abelianDeformationDeRhamDetLineEquiv oX z := by
+  -- Generating the equation lemma of the definition, for `rw` or `unfold`, exceeds the heartbeat
+  -- limit (in `findMatchToSplit`), and so does rewriting the unfolded goal with
+  -- `LinearEquiv.trans_apply` (in `isDefEq`). So the definition is unfolded by `delta`, and the
+  -- application of the composite is matched with `symm_apply_apply` definitionally by `exact`.
   delta sobolevAbelianDeformationDeRhamDetLineEquiv
   exact congrArg (SeibergWitten.abelianDeformationDeRhamDetLineEquiv oX)
     (LinearEquiv.symm_apply_apply (s.sobolevAbelianDeformationDetLineEquiv hs P₁ P₃ hso h) z)

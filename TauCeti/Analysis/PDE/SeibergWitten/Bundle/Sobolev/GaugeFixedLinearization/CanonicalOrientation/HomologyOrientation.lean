@@ -73,8 +73,7 @@ noncomputable section
 open Bundle Manifold Module CliffordAlgebra CliffordAlgebra.spinCGroup MeasureTheory
   TauCeti.CliffordAlgebra TauCeti.PrincipalBundle TauCeti.OrthonormalFrameBundle
 open TauCeti.ManifoldTotalSpace (fiberwiseMap)
-open TauCeti.SeibergWitten (canonicalHomologyOrientation oneFormToSobolev
-  oneFormToSobolev_apply oneFormToSobolev_injective)
+open TauCeti.SeibergWitten (canonicalHomologyOrientation)
 open scoped ContDiff Manifold InnerProductSpace TensorProduct Distributions TauCeti.Complexification
 
 namespace TauCeti
@@ -208,32 +207,32 @@ omit [RiemannianBundle (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) 
   [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ (CoordinateSpace n))] in
 /-- On a smooth one-form, the comparison of the two realizations of the source of `T` is the
 inclusion of one-forms in the Sobolev space. -/
-private theorem sectionChartRealSobolevSpaceEquiv_eq_oneFormToSobolev
+private theorem sectionChartRealSobolevSpaceEquiv_eq_ofSmoothForm
     (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); CoordinateSpace n [⋀^Fin 1]→L[ℝ] ℝ,
       fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 1]→L[ℝ] Trivial X ℝ x⟯) :
     P₁.sectionChartRealSobolevSpaceEquiv he ψ τ ζ hζ β hβ hψ hζψ r
         (toSectionChartRealSobolevSpace he ψ τ ζ hζ β hβ r u) =
-      oneFormToSobolev P₁ r
+      P₁.ofSmoothForm r
         ((SmoothBundleForm.toContMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) ℝ (Trivial X ℝ) 1).symm
           u) := by
   rw [SquareChartPartition.sectionChartRealSobolevSpaceEquiv_toSectionChartRealSobolevSpace,
-    oneFormToSobolev_apply, ← SmoothBundleForm.toContMDiffSectionEquiv_apply,
+    SquareChartPartition.ofSmoothForm_apply, ← SmoothBundleForm.toContMDiffSectionEquiv_apply,
     LinearEquiv.apply_symm_apply]
 
 /-- On a smooth pair of forms, the comparison of the two realizations of the target of `T` is
 `TauCeti.SeibergWitten.deformationTargetRescale` followed by the inclusion of pairs of forms in the
 Sobolev space. -/
-private theorem deformationTargetSobolevEquiv_eq_deformationTargetFormToSobolev
+private theorem rescaledDeformationTargetSobolevEquiv_eq_deformationTargetFormToSobolev
     (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); (CoordinateSpace n [⋀^Fin 0]→L[ℝ] ℝ) × (Fin 3 → ℝ),
       (fun x : X ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 0]→L[ℝ] Trivial X ℝ x) ×ᵇ
         (fun x ↦ selfDualSubspace oX x)⟯) :
-    s.deformationTargetSobolevEquiv hs hso P₃ he' φ τ' χ hχ β' hβ' hφ hχφ r
+    s.rescaledDeformationTargetSobolevEquiv hs hso P₃ he' φ τ' χ hχ β' hβ' hφ hχφ r
         (toSectionChartRealSobolevSpace he' φ τ' χ hχ β' hβ' r w) =
       s.deformationTargetFormToSobolev hs P₃ hso r
         (SeibergWitten.deformationTargetRescale oX
           ((SeibergWitten.deformationTargetSectionEquiv oX).symm w)) := by
   obtain ⟨p, rfl⟩ := (SeibergWitten.deformationTargetSectionEquiv oX).surjective w
-  rw [deformationTargetSobolevEquiv_toSectionChartRealSobolevSpace,
+  rw [rescaledDeformationTargetSobolevEquiv_toSectionChartRealSobolevSpace,
     rescaledDeformationTargetEquiv_deformationTargetSectionEquiv,
     deformationTargetFormToSobolev_apply, LinearEquiv.symm_apply_apply]
 
@@ -249,11 +248,11 @@ private theorem abelianDeformationCanonicalOrientation_eq_map_of_sub_one
             hχ β' hβ' hψ hζψ hφ hχφ r)) := by
   rw [abelianDeformationCanonicalOrientation_def,
     s.sobolevAbelianDeformationDetLineEquiv_def hs P₁ P₃ hso h
-      (s.sobolevAbelianDeformationL_oneFormToSobolev hs P₁ P₃ hso h.le)
-      (oneFormToSobolev_injective P₁ r)
+      (s.sobolevAbelianDeformationL_ofSmoothForm hs P₁ P₃ hso h.le)
+      (P₁.ofSmoothForm_injective r)
       (s.deformationTargetFormToSobolev_injective hs P₃ hso (r - 1))
       (s.denseRange_deformationTargetFormToSobolev hs P₃ hso (r - 1))
-      (s.exists_oneFormToSobolev_eq hs P₁ P₃ hso h.le),
+      (s.exists_ofSmoothForm_eq hs P₁ P₃ hso h.le),
     SeibergWitten.asdDeformationFormCanonicalOrientation_def,
     SeibergWitten.asdDeformationSmoothOrientation_def,
     SeibergWitten.asdDeformationDetLineEquiv_def,
@@ -261,24 +260,24 @@ private theorem abelianDeformationCanonicalOrientation_eq_map_of_sub_one
   -- Read on `det T` on smooth forms, both sides are canonical orientations of realizations.
   refine (IsComplexLinearMap.map_detLineEquivOfRegularity_canonicalDetLineOrientationOfRegularity
     _ _ _ (s.isFredholm_sobolevAbelianDeformationL hs P₁ P₃ h)
-    (s.sobolevAbelianDeformationL_oneFormToSobolev hs P₁ P₃ hso h.le)
-    (oneFormToSobolev_injective P₁ r) (s.deformationTargetFormToSobolev_injective hs P₃ hso (r - 1))
+    (s.sobolevAbelianDeformationL_ofSmoothForm hs P₁ P₃ hso h.le)
+    (P₁.ofSmoothForm_injective r) (s.deformationTargetFormToSobolev_injective hs P₃ hso (r - 1))
     (s.denseRange_deformationTargetFormToSobolev hs P₃ hso (r - 1))
-    (s.exists_oneFormToSobolev_eq hs P₁ P₃ hso h.le)).symm.trans (congrArg _ ?_)
+    (s.exists_ofSmoothForm_eq hs P₁ P₃ hso h.le)).symm.trans (congrArg _ ?_)
   rw [← Module.Ray.map_trans, LinearMap.detLineCongr_symm, ← LinearMap.detLineCongr_trans]
   symm
   apply IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientationOfRegularity
-  · exact sobolevDifferentialOperatorCLM_abelianDeformationHomotopySection_realSobolevSpaceEquiv P₁
-      he ψ τ ζ hζ β hβ hψ hζψ s hs hso hjo P₃ he' φ τ' χ hχ β' hβ' hφ hχφ 1 h.le
+  · exact fun x ↦ (rescaledDeformationTargetSobolevEquiv_deformationHomotopyRealSobolev P₁ he ψ τ ζ
+      hζ β hβ hψ hζψ s hs hso hjo P₃ he' φ τ' χ hχ β' hβ' hφ hχφ 1 h.le x).symm
   · exact s.sobolevAbelianDeformationL_sectionChartRealSobolevSpaceEquiv P₁ he ψ τ ζ hζ β hβ hψ hζψ
       hs hso hjo P₃ he' φ τ' χ hχ β' hβ' hφ hχφ h.le
   · exact P₁.sectionChartRealSobolevSpaceEquiv_sectionChartRealSobolevComplexStructure he ψ τ ζ hζ β
-      hβ hψ hζψ _ _ _ r
-  · exact s.deformationTargetSobolevEquiv_deformationTargetRealSobolevComplexStructure hs hso hjo P₃
-      he' φ τ' χ hχ β' hβ' hφ hχφ (r - 1)
-  · exact sectionChartRealSobolevSpaceEquiv_eq_oneFormToSobolev P₁ he ψ τ ζ hζ β hβ hψ hζψ
-  · exact s.deformationTargetSobolevEquiv_eq_deformationTargetFormToSobolev hs P₃ hso he' φ τ' χ hχ
-      β' hβ' hφ hχφ
+      hβ hψ hζψ _ _ r
+  · exact s.rescaledDeformationTargetSobolevEquiv_deformationTargetRealSobolevComplexStructure hs
+      hso hjo P₃ he' φ τ' χ hχ β' hβ' hφ hχφ (r - 1)
+  · exact sectionChartRealSobolevSpaceEquiv_eq_ofSmoothForm P₁ he ψ τ ζ hζ β hβ hψ hζψ
+  · exact s.rescaledDeformationTargetSobolevEquiv_eq_deformationTargetFormToSobolev hs P₃ hso he' φ
+      τ' χ hχ β' hβ' hφ hχφ
 
 /-- **The canonical orientation of `det T` is Taubes's canonical orientation of `det δ₀`.** The
 orientation of the determinant line of `T : H^(t + 1) → H^t` given by `j` is the canonical

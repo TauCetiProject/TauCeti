@@ -38,19 +38,18 @@ isomorphism `TauCeti.SpinCStructure.rescaledDeformationTargetEquiv` of smooth se
 
 ## Main definitions
 
-* `TauCeti.SpinCStructure.deformationTargetSobolevEquiv`: the isomorphism of the Sobolev spaces of
-  the targets.
+* `TauCeti.SpinCStructure.rescaledDeformationTargetSobolevEquiv`: the isomorphism of the Sobolev
+  spaces of the targets.
 
 ## Main results
 
-* `TauCeti.SpinCStructure.`
-  `sobolevDifferentialOperatorCLM_abelianDeformationHomotopySection_realSobolevSpaceEquiv`
+* `TauCeti.SpinCStructure.rescaledDeformationTargetSobolevEquiv_deformationHomotopyRealSobolev`
   and
   `TauCeti.SpinCStructure.sobolevAbelianDeformationL_sectionChartRealSobolevSpaceEquiv`: the
   isomorphisms carry the realization of `δ_c` to that of `T_c`, and that of `δ₀` to that of `T`.
 * `TauCeti.SpinCStructure.`
-  `deformationTargetSobolevEquiv_deformationTargetRealSobolevComplexStructure`: the isomorphism of
-  the targets is complex linear. That of the domains is, by
+  `rescaledDeformationTargetSobolevEquiv_deformationTargetRealSobolevComplexStructure`: the
+  isomorphism of the targets is complex linear. That of the domains is, by
   `TauCeti.SquareChartPartition.`
   `sectionChartRealSobolevSpaceEquiv_sectionChartRealSobolevComplexStructure`.
 
@@ -173,7 +172,7 @@ variable {κ₃ : Type*} [Fintype κ₃]
 /-- The isomorphism from the real chart Sobolev space `H^q(X; Λ⁰ T*X ⊕ Λ⁺)` to the space
 `H^q(ℝ ⊕ Λ⁺_s)` of distributional sections which extends
 `TauCeti.SpinCStructure.rescaledDeformationTargetEquiv`. -/
-def deformationTargetSobolevEquiv (q : ℝ) :
+def rescaledDeformationTargetSobolevEquiv (q : ℝ) :
     sectionChartRealSobolevSpace he' φ τ' χ hχ β' hβ' q ≃L[ℝ] P₃.sobolevSpace q :=
   P₃.sectionChartRealSobolevSpaceMapEquiv he' φ τ' χ hχ β' hβ' hφ hχφ
     (s.rescaledDeformationTargetEquiv o hQ b hs hso) q
@@ -181,9 +180,9 @@ def deformationTargetSobolevEquiv (q : ℝ) :
 /-- On smooth sections the isomorphism of the Sobolev spaces of the targets is
 `TauCeti.SpinCStructure.rescaledDeformationTargetEquiv`. -/
 @[simp]
-theorem deformationTargetSobolevEquiv_toSectionChartRealSobolevSpace (q : ℝ)
+theorem rescaledDeformationTargetSobolevEquiv_toSectionChartRealSobolevSpace (q : ℝ)
     (w : DeformationTargetSection oX) :
-    s.deformationTargetSobolevEquiv hs hso P₃ he' φ τ' χ hχ β' hβ' hφ hχφ q
+    s.rescaledDeformationTargetSobolevEquiv hs hso P₃ he' φ τ' χ hχ β' hβ' hφ hχφ q
         (toSectionChartRealSobolevSpace he' φ τ' χ hχ β' hβ' q w) =
       P₃.ofContMDiffSection q (s.rescaledDeformationTargetEquiv o hQ b hs hso w) :=
   P₃.sectionChartRealSobolevSpaceMapEquiv_toSectionChartRealSobolevSpace he' φ τ' χ hχ β' hβ' hφ
@@ -192,49 +191,61 @@ theorem deformationTargetSobolevEquiv_toSectionChartRealSobolevSpace (q : ℝ)
 /-- The inverse of the isomorphism of the Sobolev spaces of the targets is the inverse of
 `TauCeti.SpinCStructure.rescaledDeformationTargetEquiv` on smooth sections. -/
 @[simp]
-theorem deformationTargetSobolevEquiv_symm_ofContMDiffSection (q : ℝ)
+theorem rescaledDeformationTargetSobolevEquiv_symm_ofContMDiffSection (q : ℝ)
     (w : Cₛ^∞⟮I₀; ℝ × Λ⁺, Trivial X ℝ ×ᵇ s.selfDualTwoFormBundle o hQ b⟯) :
-    (s.deformationTargetSobolevEquiv hs hso P₃ he' φ τ' χ hχ β' hβ' hφ hχφ q).symm
+    (s.rescaledDeformationTargetSobolevEquiv hs hso P₃ he' φ τ' χ hχ β' hβ' hφ hχφ q).symm
         (P₃.ofContMDiffSection q w) =
       toSectionChartRealSobolevSpace he' φ τ' χ hχ β' hβ' q
         ((s.rescaledDeformationTargetEquiv o hQ b hs hso).symm w) :=
   P₃.sectionChartRealSobolevSpaceMapEquiv_symm_ofContMDiffSection he' φ τ' χ hχ β' hβ' hφ hχφ
     (s.rescaledDeformationTargetEquiv o hQ b hs hso) q w
 
-/-- The isomorphisms of the two Sobolev scales intertwine the realizations of `T_c` and `δ_c`. -/
-theorem sobolevDifferentialOperatorCLM_abelianDeformationHomotopySection_realSobolevSpaceEquiv
+/-- The isomorphisms of the Sobolev spaces of the targets, for different orders, are compatible with
+the inclusions `H^q ⊆ H^p` of the two scales. -/
+@[simp]
+theorem inclusion_rescaledDeformationTargetSobolevEquiv {p q : ℝ} (hpq : p ≤ q)
+    (y : sectionChartRealSobolevSpace he' φ τ' χ hχ β' hβ' q) :
+    P₃.inclusion hpq
+        (s.rescaledDeformationTargetSobolevEquiv hs hso P₃ he' φ τ' χ hχ β' hβ' hφ hχφ q y) =
+      s.rescaledDeformationTargetSobolevEquiv hs hso P₃ he' φ τ' χ hχ β' hβ' hφ hχφ p
+        (sectionChartRealSobolevInclusion he' φ τ' χ hχ β' hβ' hpq y) :=
+  P₃.inclusion_sectionChartRealSobolevSpaceMapEquiv he' φ τ' χ hχ β' hβ' hφ hχφ
+    (s.rescaledDeformationTargetEquiv o hQ b hs hso) hpq y
+
+/-- The isomorphisms of the two Sobolev scales intertwine the realizations of `δ_c` and `T_c`. -/
+theorem rescaledDeformationTargetSobolevEquiv_deformationHomotopyRealSobolev
     (c : ℝ) (h : r - 1 + (1 : ℕ) ≤ r) (x : sectionChartRealSobolevSpace he ψ τ ζ hζ β hβ r) :
-    P₁.sobolevDifferentialOperatorCLM P₃
-        (s.abelianDeformationHomotopySection_mem_differentialOperators_one hs hso hjo c) h
-        (P₁.sectionChartRealSobolevSpaceEquiv he ψ τ ζ hζ β hβ hψ hζψ r x) =
-      s.deformationTargetSobolevEquiv hs hso P₃ he' φ τ' χ hχ β' hβ' hφ hχφ (r - 1)
+    s.rescaledDeformationTargetSobolevEquiv hs hso P₃ he' φ τ' χ hχ β' hβ' hφ hχφ (r - 1)
         (deformationHomotopyRealSobolev oX j hjo he ψ τ ζ hζ β hβ he' φ τ' χ hχ β' hβ' hψ hζψ c r
-          x) := by
+          x) =
+      P₁.sobolevDifferentialOperatorCLM P₃
+        (s.abelianDeformationHomotopySection_mem_differentialOperators_one hs hso hjo c) h
+        (P₁.sectionChartRealSobolevSpaceEquiv he ψ τ ζ hζ β hβ hψ hζψ r x) := by
   rw [← P₁.sectionChartRealSobolevSpaceMapEquiv_refl he ψ τ ζ hζ β hβ hψ hζψ,
-    deformationTargetSobolevEquiv,
+    rescaledDeformationTargetSobolevEquiv,
     SeibergWitten.deformationHomotopyRealSobolev_def oX j hjo he ψ τ ζ hζ β hβ he' φ τ' χ hχ β' hβ'
       hψ hζψ c r (ContMDiffSection.complexifyLinearMap_conjEquiv _)
       (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem
         (SeibergWitten.complexifyLinearMap_deformationHomotopyCoordSection_mem oX j hjo c) hψ hζψ
         le_rfl)]
-  exact P₁.sobolevDifferentialOperatorCLM_sectionChartRealSobolevSpaceMapEquiv he ψ τ ζ hζ β hβ hψ
+  exact (P₁.sobolevDifferentialOperatorCLM_sectionChartRealSobolevSpaceMapEquiv he ψ τ ζ hζ β hβ hψ
     hζψ (.refl _ _) he' φ τ' χ hχ β' hβ' hφ hχφ P₃ (s.rescaledDeformationTargetEquiv o hQ b hs hso)
     (SeibergWitten.complexifyLinearMap_deformationHomotopyCoordSection_mem oX j hjo c)
     (s.abelianDeformationHomotopySection_mem_differentialOperators_one hs hso hjo c)
     (fun u ↦ by
       rw [LinearEquiv.refl_apply, abelianDeformationHomotopySection_apply,
         SeibergWitten.deformationHomotopyCoordSection_apply])
-    le_rfl h x
+    le_rfl h x).symm
 
 /-- The isomorphisms of the two Sobolev scales intertwine the realizations of `T` and `δ₀`. -/
 theorem sobolevAbelianDeformationL_sectionChartRealSobolevSpaceEquiv
     (h : r - 1 + (1 : ℕ) ≤ r) (x : sectionChartRealSobolevSpace he ψ τ ζ hζ β hβ r) :
     s.sobolevAbelianDeformationL hs P₁ P₃ h
         (P₁.sectionChartRealSobolevSpaceEquiv he ψ τ ζ hζ β hβ hψ hζψ r x) =
-      s.deformationTargetSobolevEquiv hs hso P₃ he' φ τ' χ hχ β' hβ' hφ hχφ (r - 1)
+      s.rescaledDeformationTargetSobolevEquiv hs hso P₃ he' φ τ' χ hχ β' hβ' hφ hχφ (r - 1)
         (deformationHomotopyRealSobolev oX j hjo he ψ τ ζ hζ β hβ he' φ τ' χ hχ β' hβ' hψ hζψ 0 r
           x) := by
-  rw [← sobolevDifferentialOperatorCLM_abelianDeformationHomotopySection_realSobolevSpaceEquiv
+  rw [rescaledDeformationTargetSobolevEquiv_deformationHomotopyRealSobolev
     P₁ he ψ τ ζ hζ β hβ hψ hζψ s hs hso hjo P₃ he' φ τ' χ hχ β' hβ' hφ hχφ 0 h x,
     sobolevAbelianDeformationL_def]
   congr 2
@@ -242,14 +253,14 @@ theorem sobolevAbelianDeformationL_sectionChartRealSobolevSpaceEquiv
 
 /-- The isomorphism of the Sobolev spaces of the targets intertwines the complex structures
 given by `j`. -/
-theorem deformationTargetSobolevEquiv_deformationTargetRealSobolevComplexStructure (q : ℝ)
+theorem rescaledDeformationTargetSobolevEquiv_deformationTargetRealSobolevComplexStructure (q : ℝ)
     (y : sectionChartRealSobolevSpace he' φ τ' χ hχ β' hβ' q) :
-    s.deformationTargetSobolevEquiv hs hso P₃ he' φ τ' χ hχ β' hβ' hφ hχφ q
+    s.rescaledDeformationTargetSobolevEquiv hs hso P₃ he' φ τ' χ hχ β' hβ' hφ hχφ q
         (SeibergWitten.deformationTargetRealSobolevComplexStructure oX j hjo he' φ τ' χ hχ β' hβ' hφ
           hχφ q y) =
       P₃.sobolevSpaceComplexStructure
         (s.abelianDeformationTargetComplexStructure_mem_differentialOperators_zero hs hso hjo) q
-        (s.deformationTargetSobolevEquiv hs hso P₃ he' φ τ' χ hχ β' hβ' hφ hχφ q y) :=
+        (s.rescaledDeformationTargetSobolevEquiv hs hso P₃ he' φ τ' χ hχ β' hβ' hφ hχφ q y) :=
   P₃.sectionChartRealSobolevSpaceMapEquiv_sectionChartRealSobolevComplexStructure he' φ τ' χ hχ β'
     hβ' hφ hχφ (s.rescaledDeformationTargetEquiv o hQ b hs hso) _ _ _
     (fun u ↦

@@ -42,6 +42,10 @@ This compares two realizations of an elliptic operator written in different mode
 
 ## Main results
 
+* `TauCeti.SquareChartPartition.inclusion_sectionChartRealSobolevSpaceEquiv`,
+  `TauCeti.SquareChartPartition.sectionChartRealSobolevSpaceEquiv_trans_sobolevSpaceCongr`: the
+  isomorphism `H^s(M; E) ≃ H^s(A)` commutes with the inclusions of orders and with the change of the
+  square chart partition `A`.
 * `TauCeti.SquareChartPartition.`
   `sobolevDifferentialOperatorCLM_sectionChartRealSobolevSpaceMapEquiv`: if isomorphisms of bundles
   carry an operator to a differential operator, the isomorphisms of Sobolev spaces carry the
@@ -185,6 +189,59 @@ theorem sectionChartRealSobolevSpaceEquiv_symm_ofContMDiffSection (s : ℝ)
   rw [ContinuousLinearEquiv.symm_apply_eq,
     sectionChartRealSobolevSpaceEquiv_toSectionChartRealSobolevSpace]
 
+/-- The isomorphisms `H^s(M; E) ≃ H^s(A)` of different orders are compatible with the inclusions
+`H^s ⊆ H^r` of the two scales. -/
+@[simp]
+theorem inclusion_sectionChartRealSobolevSpaceEquiv {r s : ℝ} (h : r ≤ s)
+    (x : sectionChartRealSobolevSpace he ψ t ρ hρ b hb s) :
+    A.inclusion h (A.sectionChartRealSobolevSpaceEquiv he ψ t ρ hρ b hb hψ hρψ s x) =
+      A.sectionChartRealSobolevSpaceEquiv he ψ t ρ hρ b hb hψ hρψ r
+        (sectionChartRealSobolevInclusion he ψ t ρ hρ b hb h x) := by
+  refine (denseRange_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s).induction_on x
+    (isClosed_eq (by fun_prop) (by fun_prop)) fun u ↦ ?_
+  simp
+
+section Congr
+
+variable {ν' : Type*} [Fintype ν']
+  (B : SquareChartPartition ν' 𝓘(ℝ, CoordinateSpace n) (F →L[ℝ] ℝ)
+    (fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+
+/-- The isomorphisms `H^s(M; E) ≃ H^s(A)` and `H^s(M; E) ≃ H^s(B)` for two square chart partitions
+`A` and `B` are related by the identification `H^s(A) ≃ H^s(B)` of
+`TauCeti.SquareChartPartition.sobolevSpaceCongr`. -/
+@[simp]
+theorem sectionChartRealSobolevSpaceEquiv_trans_sobolevSpaceCongr (s : ℝ) :
+    (A.sectionChartRealSobolevSpaceEquiv he ψ t ρ hρ b hb hψ hρψ s).trans
+        (A.sobolevSpaceCongr B s) =
+      B.sectionChartRealSobolevSpaceEquiv he ψ t ρ hρ b hb hψ hρψ s :=
+  DFunLike.coe_injective <| (denseRange_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s).equalizer
+    (map_continuous _) (map_continuous _) <| funext fun u ↦ by simp
+
+/-- The identification `H^s(A) ≃ H^s(B)` of `TauCeti.SquareChartPartition.sobolevSpaceCongr` sends
+the image of `x ∈ H^s(M; E)` in `H^s(A)` to its image in `H^s(B)`. -/
+@[simp]
+theorem sobolevSpaceCongr_sectionChartRealSobolevSpaceEquiv_apply (s : ℝ)
+    (x : sectionChartRealSobolevSpace he ψ t ρ hρ b hb s) :
+    A.sobolevSpaceCongr B s (A.sectionChartRealSobolevSpaceEquiv he ψ t ρ hρ b hb hψ hρψ s x) =
+      B.sectionChartRealSobolevSpaceEquiv he ψ t ρ hρ b hb hψ hρψ s x := by
+  rw [← ContinuousLinearEquiv.trans_apply,
+    sectionChartRealSobolevSpaceEquiv_trans_sobolevSpaceCongr]
+
+/-- The inverses of the isomorphisms `H^s(M; E) ≃ H^s(A)` and `H^s(M; E) ≃ H^s(B)` agree through
+the identification `H^s(A) ≃ H^s(B)` of `TauCeti.SquareChartPartition.sobolevSpaceCongr`. -/
+@[simp]
+theorem sectionChartRealSobolevSpaceEquiv_symm_sobolevSpaceCongr_apply (s : ℝ)
+    (y : A.sobolevSpace s) :
+    (B.sectionChartRealSobolevSpaceEquiv he ψ t ρ hρ b hb hψ hρψ s).symm
+        (A.sobolevSpaceCongr B s y) =
+      (A.sectionChartRealSobolevSpaceEquiv he ψ t ρ hρ b hb hψ hρψ s).symm y := by
+  rw [ContinuousLinearEquiv.symm_apply_eq,
+    ← A.sobolevSpaceCongr_sectionChartRealSobolevSpaceEquiv_apply he ψ t ρ hρ b hb hψ hρψ B s,
+    ContinuousLinearEquiv.apply_symm_apply]
+
+end Congr
+
 /-! ### Comparison along an isomorphism of bundles -/
 
 section MapEquiv
@@ -236,12 +293,36 @@ theorem sectionChartRealSobolevSpaceMapEquiv_symm_ofContMDiffSection (s : ℝ)
 /-- The isomorphism `H^s(M; E) ≃ H^s(A')` of an isomorphism `W` of bundles is the isomorphism
 `H^s(M; E) ≃ H^s(A)`, for any square chart partition `A` for `E`, followed by the action of `W` on
 distributional sections. -/
+@[simp]
 theorem sectionChartRealSobolevSpaceEquiv_trans_sobolevSpaceMapEquiv (s : ℝ) :
     (A.sectionChartRealSobolevSpaceEquiv he ψ t ρ hρ b hb hψ hρψ s).trans
         (A.sobolevSpaceMapEquiv A' W s) =
       A'.sectionChartRealSobolevSpaceMapEquiv he ψ t ρ hρ b hb hψ hρψ W s :=
   DFunLike.coe_injective <| (denseRange_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s).equalizer
     (map_continuous _) (map_continuous _) <| funext fun u ↦ by simp
+
+/-- The action of an isomorphism `W` of bundles on distributional sections sends the image of
+`x ∈ H^s(M; E)` in `H^s(A)` to its image under the isomorphism `H^s(M; E) ≃ H^s(A')` of `W`. -/
+@[simp]
+theorem sobolevSpaceMapEquiv_sectionChartRealSobolevSpaceEquiv_apply (s : ℝ)
+    (x : sectionChartRealSobolevSpace he ψ t ρ hρ b hb s) :
+    A.sobolevSpaceMapEquiv A' W s
+        (A.sectionChartRealSobolevSpaceEquiv he ψ t ρ hρ b hb hψ hρψ s x) =
+      A'.sectionChartRealSobolevSpaceMapEquiv he ψ t ρ hρ b hb hψ hρψ W s x := by
+  rw [← ContinuousLinearEquiv.trans_apply,
+    sectionChartRealSobolevSpaceEquiv_trans_sobolevSpaceMapEquiv]
+
+/-- The isomorphisms `H^s(M; E) ≃ H^s(A')` of an isomorphism `W` of bundles, for different orders,
+are compatible with the inclusions `H^s ⊆ H^r` of the two scales. -/
+@[simp]
+theorem inclusion_sectionChartRealSobolevSpaceMapEquiv {r s : ℝ} (h : r ≤ s)
+    (x : sectionChartRealSobolevSpace he ψ t ρ hρ b hb s) :
+    A'.inclusion h (A'.sectionChartRealSobolevSpaceMapEquiv he ψ t ρ hρ b hb hψ hρψ W s x) =
+      A'.sectionChartRealSobolevSpaceMapEquiv he ψ t ρ hρ b hb hψ hρψ W r
+        (sectionChartRealSobolevInclusion he ψ t ρ hρ b hb h x) := by
+  refine (denseRange_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s).induction_on x
+    (isClosed_eq (by fun_prop) (by fun_prop)) fun u ↦ ?_
+  simp
 
 /-- The isomorphism of the identity of `E` is the isomorphism `H^s(M; E) ≃ H^s(A)`. -/
 @[simp]
@@ -304,17 +385,9 @@ theorem sobolevDifferentialOperatorCLM_sectionChartRealSobolevSpaceMapEquiv {m s
           (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hD hψ hρψ hq) x) := by
   refine (denseRange_toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s).induction_on x
     (isClosed_eq (by fun_prop) (by fun_prop)) fun u ↦ ?_
-  have hu : sectionChartRealSobolevExtension he ψ t ρ hρ b he₁ φ t₁ χ hχ b₁ hb hb₁
-      (complexifyLinearMap_conjEquiv D)
-      (sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hD hψ hρψ hq)
-      (toSectionChartRealSobolevSpace he ψ t ρ hρ b hb s u) =
-        toSectionChartRealSobolevSpace he₁ φ t₁ χ hχ b₁ hb₁ q (D u) :=
-    Subtype.ext <| by
-      rw [coe_sectionChartRealSobolevExtension_apply, coe_toSectionChartRealSobolevSpace_apply,
-        coe_toSectionChartRealSobolevSpace_apply,
-        sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hD hψ hρψ hq,
-        complexifyLinearMap_oneTmulLinearMap]
-  rw [hu, sectionChartRealSobolevSpaceMapEquiv_toSectionChartRealSobolevSpace,
+  rw [sectionChartRealSobolevExtension_toSectionChartRealSobolevSpace_of_le he ψ t ρ hρ b hb he₁ φ
+      t₁ χ hχ b₁ hb₁ hD hψ hρψ s hq,
+    sectionChartRealSobolevSpaceMapEquiv_toSectionChartRealSobolevSpace,
     sectionChartRealSobolevSpaceMapEquiv_toSectionChartRealSobolevSpace,
     sobolevDifferentialOperatorCLM_ofContMDiffSection, hDD']
 
@@ -355,16 +428,15 @@ complex structure `J` of the smooth sections of `E`, of order zero. -/
 theorem sectionChartRealSobolevSpaceEquiv_sectionChartRealSobolevComplexStructure
     {J : AlmostComplexStructure Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, E⟯}
     (hK : complexifyLinearMap J.toLinearMap ∈ sectionClassicalPseudodifferentialOperators 0)
-    (hKK : J.toLinearMap ∘ₗ J.toLinearMap = -LinearMap.id)
     (hJ : J.toLinearMap ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯ _ _ 0)
     (s : ℝ) (x : sectionChartRealSobolevSpace he ψ t ρ hρ b hb s) :
     A.sectionChartRealSobolevSpaceEquiv he ψ t ρ hρ b hb hψ hρψ s
-        (sectionChartRealSobolevComplexStructure he ψ t ρ hρ b hb hK hKK hψ hρψ s x) =
+        (sectionChartRealSobolevComplexStructure he ψ t ρ hρ b hb hK J.square_neg hψ hρψ s x) =
       A.sobolevSpaceComplexStructure hJ s
         (A.sectionChartRealSobolevSpaceEquiv he ψ t ρ hρ b hb hψ hρψ s x) := by
   rw [← A.sectionChartRealSobolevSpaceMapEquiv_refl he ψ t ρ hρ b hb hψ hρψ]
   exact A.sectionChartRealSobolevSpaceMapEquiv_sectionChartRealSobolevComplexStructure he ψ t ρ hρ b
-    hb hψ hρψ (.refl _ _) hK hKK hJ (fun _ ↦ rfl) s x
+    hb hψ hρψ (.refl _ _) hK J.square_neg hJ (fun _ ↦ rfl) s x
 
 end MapEquiv
 
