@@ -24,8 +24,8 @@ of `M` with kernels `V(N)` and `V^∨(N')`.
 There is a unique pairing between `W` and `W'` with `⟨a ^ k (pr v), pr' l⟩ = l (φ(a) ^ k v)` for all
 `v`, `l` and all large `k`. It is invariant under `M`, and it identifies `W'` with the smooth dual
 of `W`. It is nondegenerate when linear forms separate the points of `W`, for instance when `W` is
-projective, and so always over a field. So the asymptotic behaviour of the matrix coefficients of `V`
-is that of matrix coefficients of `V_N`.
+projective, and so always over a field. So the asymptotic behaviour of the matrix coefficients of
+`V` is that of matrix coefficients of `V_N`.
 
 ## Main definitions
 
@@ -167,7 +167,7 @@ theorem eq_casselmanPairing_of_forall_eventually {B : W →ₗ[A] W' →ₗ[A] A
     B = pr.casselmanPairing hsurj hker hφ ha hl pr' hker' hsurj' := by
   refine LinearMap.flip_inj (LinearMap.ext fun w' ↦ ?_)
   obtain ⟨l, rfl⟩ := hsurj' w'
-  refine pr.eq_of_forall_eventually_apply_eq hsurj hker.ge ha hl fun v ↦ ?_
+  refine pr.dual_ext_of_eventually_apply_eq hsurj hker.ge ha hl fun v ↦ ?_
   filter_upwards [hB v l, pr.eventually_casselmanPairing_apply_eq hsurj hker hφ ha hl pr' hker'
     hsurj' v l] with k h₁ h₂
   rw [LinearMap.flip_apply, LinearMap.flip_apply, h₁, h₂]

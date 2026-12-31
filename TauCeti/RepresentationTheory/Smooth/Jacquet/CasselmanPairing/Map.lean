@@ -46,7 +46,7 @@ identifies the Jacquet module of `V^∨` along `N'` with the smooth dual of `V_N
 
 ## Main results
 
-* `Representation.IntertwiningMap.eq_of_forall_eventually_apply_eq`: a linear form on `W` is
+* `Representation.IntertwiningMap.dual_ext_of_eventually_apply_eq`: a linear form on `W` is
   determined by its values at `a ^ k (pr v)` for large `k`.
 * `Representation.IntertwiningMap.exists_forall_casselmanMap_apply_eq`: for vectors and smooth
   linear forms fixed by `K`, the formula for `μ` holds at `a ^ c * b`, with `c` depending only on
@@ -167,7 +167,7 @@ omit [TopologicalSpace M] [SeparatelyContinuousMul M] in
 /-- **Linear forms on the Jacquet module are determined by their asymptotic values.** Let `ρ` be an
 admissible representation over a noetherian ring. Two linear forms on `W` that agree at
 `a ^ k (pr v)`, for every `v` and all large `k`, are equal. -/
-theorem eq_of_forall_eventually_apply_eq [IsNoetherianRing A] [IsAdmissible ρ]
+theorem dual_ext_of_eventually_apply_eq [IsNoetherianRing A] [IsAdmissible ρ]
     (pr : IntertwiningMap (ρ.comp φ) J) (hsurj : Function.Surjective pr)
     (hN : Coinvariants.ker (ρ.comp N.subtype) ≤ LinearMap.ker pr.toLinearMap)
     (ha : a ∈ Subgroup.center M) (hl : HasCofinalContractingLevels A N N' φ a) {μ μ' : Dual A W}
@@ -240,7 +240,8 @@ private theorem exists_smoothDual_of_isContractingLevel (l : Dual A V) (K : Open
   have hμc (x) : (μ : Dual A W) (pr ((ρ.invariantsUOperator K.toSubgroup hK (φ a) ^ c) x : V)) =
       l ((ρ.invariantsUOperator K.toSubgroup hK (φ a) ^ c) x : V) := hμ _ (hc.ge ⟨x, rfl⟩)
   refine ⟨μ, fun v ↦ ?_, hμc⟩
-  filter_upwards [pr.eventually_apply_uOperator_pow_apply_eq_of_isContractingLevel hker.ge hK hKl hμK v,
+  filter_upwards [pr.eventually_apply_uOperator_pow_apply_eq_of_isContractingLevel hker.ge hK hKl
+      hμK v,
     ρ.eventually_exists_invariantsUOperator_pow_apply_eq_of_isContractingLevel hK hKl
       (Subgroup.center_le_normalizer _ ha) c v] with k hk ⟨y, hy⟩
   rw [← hk, ← hy, hμc, hy, uOperator_apply, map_pow φ]
@@ -273,20 +274,20 @@ noncomputable def casselmanMap : IntertwiningMap (ρ.smoothDual.comp φ) J.smoot
   map_add' l l' := by
     have h := fun l ↦
       (pr.exists_smoothDual_forall_eventually_apply_eq hsurj hker hφ ha hl l).choose_spec
-    refine Subtype.ext (pr.eq_of_forall_eventually_apply_eq hsurj hker.ge ha hl fun v ↦ ?_)
+    refine Subtype.ext (pr.dual_ext_of_eventually_apply_eq hsurj hker.ge ha hl fun v ↦ ?_)
     filter_upwards [h (l + l') v, h l v, h l' v] with k h₁ h₂ h₃
     simp only [h₁, Submodule.coe_add, LinearMap.add_apply, h₂, h₃]
   map_smul' c l := by
     have h := fun l ↦
       (pr.exists_smoothDual_forall_eventually_apply_eq hsurj hker hφ ha hl l).choose_spec
-    refine Subtype.ext (pr.eq_of_forall_eventually_apply_eq hsurj hker.ge ha hl fun v ↦ ?_)
+    refine Subtype.ext (pr.dual_ext_of_eventually_apply_eq hsurj hker.ge ha hl fun v ↦ ?_)
     filter_upwards [h (c • l) v, h l v] with k h₁ h₂
     simp only [h₁, SetLike.val_smul, LinearMap.smul_apply, h₂, RingHom.id_apply]
   isIntertwining' m := by
     have h := fun l ↦
       (pr.exists_smoothDual_forall_eventually_apply_eq hsurj hker hφ ha hl l).choose_spec
     refine LinearMap.ext fun l ↦ Subtype.ext
-      (pr.eq_of_forall_eventually_apply_eq hsurj hker.ge ha hl fun v ↦ ?_)
+      (pr.dual_ext_of_eventually_apply_eq hsurj hker.ge ha hl fun v ↦ ?_)
     filter_upwards [h ((ρ.smoothDual.comp φ) m l) v, h l (ρ (φ m⁻¹) v)] with k h₁ h₂
     have hm : Commute m⁻¹ (a ^ k) :=
       (commute_iff_eq _ _).2 (Subgroup.mem_center_iff.1 (pow_mem ha k) m⁻¹)
@@ -315,7 +316,7 @@ theorem casselmanMap_apply_eq_of_forall_eventually {l : ρ.dual.smoothVectors.to
     (h : ∀ v, ∀ᶠ k : ℕ in atTop,
       (μ : Dual A W) (J (a ^ k) (pr v)) = (l : Dual A V) (ρ (φ (a ^ k)) v)) :
     pr.casselmanMap hsurj hker hφ ha hl l = μ :=
-  Subtype.ext (pr.eq_of_forall_eventually_apply_eq hsurj hker.ge ha hl fun v ↦ by
+  Subtype.ext (pr.dual_ext_of_eventually_apply_eq hsurj hker.ge ha hl fun v ↦ by
     filter_upwards [pr.eventually_casselmanMap_apply_eq hsurj hker hφ ha hl l v, h v] with k h₁ h₂
     rw [h₁, h₂])
 
