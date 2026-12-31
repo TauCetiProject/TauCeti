@@ -13,6 +13,7 @@ public import TauCeti.Statistics.ExponentialFamily.MaximumLikelihood
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import TauCeti.Probability.Distributions.Tilted
@@ -65,9 +66,10 @@ maximizer is then unique.
   `TauCeti.integral_exponentialFamilyMeasure_volume_sum_prodMk_sum_sq`: finite-sample
   two-parameter Gaussian family with statistic `(∑ i, x i, ∑ i, x i ^ 2)`.
 * `TauCeti.isMaxOn_logLikelihood_volume_sum_prodMk_sum_sq_iff`,
-  `TauCeti.interior_convexHull_support_map_volume_sum_prodMk_sum_sq`,
-  `TauCeti.interior_convexHull_support_map_volume_prodMk_sq`: exact maximum likelihood
-  characterization and the interior of the convex hull of the support.
+  `MeasureTheory.Measure.interior_convexHull_support_map_sum_prodMk_sum_sq`,
+  `MeasureTheory.Measure.interior_convexHull_support_map_prodMk_sq`: exact maximum likelihood
+  characterization and the interior of the convex hull of the pushed-forward support for any
+  open-positive measure.
 
 ## References
 
@@ -297,6 +299,7 @@ theorem integral_exponentialFamilyMeasure_volume_prodMk_sq {p : WithLp 2 (ℝ ×
 
 /-- Any measure on `ℝ` positive on nonempty open sets generates a minimal two-parameter
 exponential family for the quadratic statistic `x ↦ WithLp.toLp 2 (x, x ^ 2)`. -/
+@[simp]
 theorem _root_.MeasureTheory.Measure.isMinimalExponentialFamily_prodMk_sq
     (ν : Measure ℝ) [ν.IsOpenPosMeasure] :
     IsMinimalExponentialFamily ν (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)) := by
@@ -499,7 +502,7 @@ theorem isMaxOn_logLikelihood_volume_sum_prodMk_sum_sq_iff [Nonempty ι] {p q : 
 /-- The interior of the convex hull of the support of the pushed-forward Lebesgue measure under
 `(∑ i, x i, ∑ i, x i ^ 2)` is the open epigraph `{(t, s) | t ^ 2 < n * s}` (strictly positive
 sample variance; empty when `ι` is empty). -/
-theorem interior_convexHull_support_map_volume_sum_prodMk_sum_sq :
+private theorem interior_convexHull_support_map_volume_sum_prodMk_sum_sq :
     interior (convexHull ℝ ((volume : Measure (ι → ℝ)).map
         (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2))).support) =
       {q | q.fst ^ 2 < (Fintype.card ι : ℝ) * q.snd} := by
@@ -542,24 +545,37 @@ theorem interior_convexHull_support_map_volume_sum_prodMk_sum_sq :
       exact neg_lt_zero.mpr (by positivity)
     exact ⟨p, hp, (isMaxOn_logLikelihood_volume_sum_prodMk_sum_sq_iff hp).mpr ⟨hlt, rfl⟩⟩
 
-/-- The interior of the convex hull of the support of Lebesgue measure pushed forward onto the
-parabola `x ↦ (x, x²)` is the open region `{(t, s) | t ^ 2 < s}` above the parabola. -/
-theorem interior_convexHull_support_map_volume_prodMk_sq :
-    interior (convexHull ℝ ((volume : Measure ℝ).map
-        (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2))).support) =
+/-- For any measure on `ι → ℝ` positive on nonempty open sets, the interior of the convex hull of
+the support of its pushforward under `(∑ i, x i, ∑ i, x i ^ 2)` is the open epigraph
+`{(t, s) | t ^ 2 < n * s}`, where `n = Fintype.card ι` (empty when `ι` is empty). -/
+theorem _root_.MeasureTheory.Measure.interior_convexHull_support_map_sum_prodMk_sum_sq
+    (μ : Measure (ι → ℝ)) [μ.IsOpenPosMeasure] :
+    interior (convexHull ℝ (μ.map
+        (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2))).support) =
+      {q | q.fst ^ 2 < (Fintype.card ι : ℝ) * q.snd} := by
+  have hT : Continuous fun x : ι → ℝ ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2) := by fun_prop
+  rw [Measure.support_map_eq_closure_range μ Measure.support_eq_univ hT,
+    ← Measure.support_map_eq_closure_range volume Measure.support_eq_univ hT]
+  exact interior_convexHull_support_map_volume_sum_prodMk_sum_sq
+
+/-- For any measure on `ℝ` positive on nonempty open sets, the interior of the convex hull of the
+support of its pushforward onto the parabola `x ↦ (x, x²)` is the open region
+`{(t, s) | t ^ 2 < s}` above the parabola. -/
+theorem _root_.MeasureTheory.Measure.interior_convexHull_support_map_prodMk_sq
+    (ν : Measure ℝ) [ν.IsOpenPosMeasure] :
+    interior (convexHull ℝ (ν.map (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2))).support) =
       {q | q.fst ^ 2 < q.snd} := by
-  have hmap : ((volume : Measure (Unit → ℝ)).map
-      (fun x ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2))) =
-      (volume : Measure ℝ).map (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)) := by
-    have hmp : (volume : Measure (Unit → ℝ)).map (MeasurableEquiv.funUnique Unit ℝ) = volume :=
-      (MeasureTheory.volume_preserving_funUnique Unit ℝ).map_eq
-    have hmeas : Measurable fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2) := by fun_prop
-    rw [← hmp, Measure.map_map hmeas (MeasurableEquiv.funUnique Unit ℝ).measurable]
-    congr 1
-    funext x
-    simp
-  have h := interior_convexHull_support_map_volume_sum_prodMk_sum_sq (ι := Unit)
-  rw [hmap] at h
+  have hrange : range (fun x : Unit → ℝ ↦ WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)) =
+      range (fun x : ℝ ↦ WithLp.toLp 2 (x, x ^ 2)) := by
+    ext q
+    constructor
+    · rintro ⟨x, rfl⟩
+      exact ⟨x (), by simp⟩
+    · rintro ⟨x, rfl⟩
+      exact ⟨fun _ ↦ x, by simp⟩
+  have h := (volume : Measure (Unit → ℝ)).interior_convexHull_support_map_sum_prodMk_sum_sq
+  rw [Measure.support_map_eq_closure_range _ Measure.support_eq_univ (by fun_prop), hrange] at h
+  rw [Measure.support_map_eq_closure_range ν Measure.support_eq_univ (by fun_prop)]
   simpa using h
 
 end FiniteSample
