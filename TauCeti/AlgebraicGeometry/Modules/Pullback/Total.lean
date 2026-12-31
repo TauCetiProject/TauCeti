@@ -54,7 +54,7 @@ variable {X Y Z : Scheme.{u}}
 
 /-- The morphism `(X, M) ⟶ (Y, N)` of the total category given by `f : Y ⟶ X` and
 `f^* M ⟶ N`. -/
-@[expose] def totalHom (f : Y ⟶ X) {M : X.Modules} {N : Y.Modules} (φ : (pullback f).obj M ⟶ N) :
+def totalHom (f : Y ⟶ X) {M : X.Modules} {N : Y.Modules} (φ : (pullback f).obj M ⟶ N) :
     totalObj X M ⟶ totalObj Y N :=
   ⟨f.op, φ⟩
 
@@ -62,23 +62,29 @@ variable {X Y Z : Scheme.{u}}
 @[simp]
 lemma totalHom_base (f : Y ⟶ X) {M : X.Modules} {N : Y.Modules} (φ : (pullback f).obj M ⟶ N) :
     (totalHom f φ).base = f.op :=
-  rfl
+  (rfl)
 
 /-- The identity of `(X, M)` is given by the unitor `(𝟙 X)^* M ≅ M`. -/
 lemma totalHom_id (M : X.Modules) :
-    totalHom (𝟙 X) ((pullbackId X).hom.app M) = 𝟙 (totalObj X M) :=
-  congrArg (Pseudofunctor.Grothendieck.Hom.mk (X := totalObj X M) (Y := totalObj X M) (𝟙 (op X)))
-    congr($(modulesPseudofunctor_mapId_hom_toNatTrans (.mk (op X))).app M).symm
+    totalHom (𝟙 X) ((pullbackId X).hom.app M) = 𝟙 (totalObj X M) := by
+  refine Pseudofunctor.Grothendieck.Hom.ext _ _ rfl ?_
+  simp only [totalHom, totalObj, Pseudofunctor.Grothendieck.categoryStruct_id_fiber,
+    modulesPseudofunctor_mapId_hom_toNatTrans]
+  -- The transport is along `(𝟙 X).op = 𝟙 (op X)`, which holds by definition.
+  exact Category.id_comp _
 
 /-- The composite of the morphisms given by `f^* M ⟶ N` and `g^* N ⟶ K` is given by
 `(g ≫ f)^* M ≅ g^* f^* M ⟶ g^* N ⟶ K`. -/
 lemma totalHom_comp_totalHom (f : Y ⟶ X) (g : Z ⟶ Y) {M : X.Modules} {N : Y.Modules}
     {K : Z.Modules} (φ : (pullback f).obj M ⟶ N) (ψ : (pullback g).obj N ⟶ K) :
     totalHom f φ ≫ totalHom g ψ =
-      totalHom (g ≫ f) ((pullbackComp g f).inv.app M ≫ (pullback g).map φ ≫ ψ) :=
-  congrArg (Pseudofunctor.Grothendieck.Hom.mk (X := totalObj X M) (Y := totalObj Z K) (g ≫ f).op)
-    congr($(modulesPseudofunctor_mapComp_hom_toNatTrans f.op.toLoc g.op.toLoc).app M ≫
-      (pullback g).map φ ≫ ψ)
+      totalHom (g ≫ f) ((pullbackComp g f).inv.app M ≫ (pullback g).map φ ≫ ψ) := by
+  refine Pseudofunctor.Grothendieck.Hom.ext _ _ rfl ?_
+  simp only [totalHom, totalObj, Pseudofunctor.Grothendieck.categoryStruct_comp_fiber,
+    modulesPseudofunctor_mapComp_hom_toNatTrans]
+  -- The transport is along `(g ≫ f).op = f.op ≫ g.op`, which holds by definition, and
+  -- `modulesPseudofunctor.map g.op.toLoc` is `pullback g` by `modulesPseudofunctor_map_toFunctor`.
+  exact Category.id_comp _
 
 /-- Transport of `totalHom` along an equality of morphisms of schemes. -/
 lemma totalHom_congr {f f' : Y ⟶ X} (h : f = f') {M : X.Modules} {N : Y.Modules}

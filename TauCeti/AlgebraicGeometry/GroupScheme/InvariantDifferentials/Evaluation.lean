@@ -75,7 +75,8 @@ lemma evalOneRelativeDifferentials_def [MonObj G] :
           (invariantDifferentialsIso G).hom :=
   (rfl)
 
-/-- The inverse image under the unit section of the inverse image of an open `U` of `S` is `U`. -/
+/-- An open `U` of `S` is contained in the inverse image under the unit section of its inverse image
+`f⁻¹ U` in `G`. -/
 lemma le_one_left_preimage_hom_preimage [MonObj G] (U : S.Opens) :
     U ≤ η[G].left ⁻¹ᵁ G.hom ⁻¹ᵁ U := by
   rw [← Scheme.Hom.comp_preimage, one_left_comp_hom, Scheme.Hom.id_preimage]

@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianScheme.RelativeDimension
 public import TauCeti.AlgebraicGeometry.GroupScheme.InvariantDifferentials.Evaluation
 import TauCeti.AlgebraicGeometry.AbelianScheme.GlobalSections
-import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!
 # Invariant differentials of an abelian scheme
@@ -94,6 +93,14 @@ def invariantDifferentialsBundleIsoFree {R : CommRingCat.{u}} [IsLocalRing R]
       (ULift.{u} (Fin (A.relativeDimension (IsLocalRing.closedPoint R)))) :=
   FiniteLocallyFreeSheaf.isoFreeOfIsLocalRing _ (A.rank_invariantDifferentialsBundle_apply _)
 
+/-- The trivialization of `ω_{A/S}` is the one of a finite locally free sheaf over a local ring. -/
+lemma invariantDifferentialsBundleIsoFree_def {R : CommRingCat.{u}} [IsLocalRing R]
+    (A : AbelianScheme (Spec R)) :
+    A.invariantDifferentialsBundleIsoFree =
+      FiniteLocallyFreeSheaf.isoFreeOfIsLocalRing _
+        (A.rank_invariantDifferentialsBundle_apply _) :=
+  (rfl)
+
 /-- Over the spectrum of a local ring, for instance a field, the relative differentials of an
 abelian scheme are free on `g` generators, where `g` is the relative dimension at the closed
 point. -/
@@ -101,9 +108,19 @@ def relativeDifferentialsBundleIsoFree {R : CommRingCat.{u}} [IsLocalRing R]
     (A : AbelianScheme (Spec R)) :
     A.toOver.hom.relativeDifferentialsBundle ≅ FiniteLocallyFreeSheaf.free A.toScheme
       (ULift.{u} (Fin (A.relativeDimension (IsLocalRing.closedPoint R)))) :=
-  (pullbackInvariantDifferentialsBundleIso A.toOver).symm ≪≫
-    (FiniteLocallyFreeSheaf.pullback A.toOver.hom).mapIso A.invariantDifferentialsBundleIsoFree ≪≫
-      FiniteLocallyFreeSheaf.pullbackFreeIso A.toOver.hom _
+  GroupScheme.relativeDifferentialsBundleIsoFree A.toOver
+    (A.rank_invariantDifferentialsBundle_apply _)
+
+/-- The trivialization of `Ω_{A/S}` is the pullback of the trivialization of `ω_{A/S}`, read through
+`π^* ω_{A/S} ≅ Ω_{A/S}`. -/
+lemma relativeDifferentialsBundleIsoFree_def {R : CommRingCat.{u}} [IsLocalRing R]
+    (A : AbelianScheme (Spec R)) :
+    A.relativeDifferentialsBundleIsoFree =
+      (pullbackInvariantDifferentialsBundleIso A.toOver).symm ≪≫
+        (FiniteLocallyFreeSheaf.pullback A.toOver.hom).mapIso
+            A.invariantDifferentialsBundleIsoFree ≪≫
+          FiniteLocallyFreeSheaf.pullbackFreeIso A.toOver.hom _ :=
+  GroupScheme.relativeDifferentialsBundleIsoFree_def _ _
 
 /-- **Relative differentials on an abelian scheme are invariant.** For an abelian scheme
 `π : A ⟶ S` over a locally Noetherian base, evaluation at the zero section is an isomorphism
