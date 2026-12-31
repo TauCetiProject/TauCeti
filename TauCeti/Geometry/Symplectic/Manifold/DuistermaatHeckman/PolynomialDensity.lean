@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Torus
+public import TauCeti.Geometry.Toric.Algebraic.Lattice.Measure
 import TauCeti.Analysis.Distribution.Constancy.Polynomial
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.DeRham.Wedge
@@ -16,6 +17,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Measure.Integral
 import TauCeti.Geometry.Manifold.GroupAction.LocallyFree.Connection
 import TauCeti.Geometry.Manifold.GroupAction.Restrict
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Topology.Algebra.Module.Alternating.Wedge.VerticalDegree
 
 /-!
@@ -57,6 +59,9 @@ In the namespace `TauCeti.SmoothTwoForm.HamiltonianTorusData`:
 * `exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity`: over a connected open
   set of regular values the Duistermaat–Heckman measure has a polynomial density of degree at most
   `N - n = dim M / 2 - n`.
+* `exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_dualMeasure`: the
+  same density in the lattice normalization, as `(2π)ⁿ` times a polynomial density with respect to
+  the Lebesgue measure for which the weight lattice has covolume one.
 
 ## References
 
@@ -375,6 +380,82 @@ theorem exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity
   exact Measure.exists_totalDegree_le_restrict_eq_map_withDensity B hC hCc fun φ hφ hφc hφC v ↦
     h.integral_iteratedFDeriv_duistermaatHeckmanMeasure_eq_zero hσ hμp hC hreg hφ hφc hφC v
       (by omega)
+
+/-- **The polynomial Duistermaat–Heckman density in the lattice normalization.** In the setting of
+`exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity`, with `μ` proper, `B` a
+basis of `𝔤*` with `n = dim G` elements and `C` a connected open set of regular values, there is a
+polynomial `Q` of total degree at most `r = N - n`, nonnegative on `C` in the coordinates of `B`,
+such that over `C` the Duistermaat–Heckman measure is `(2π)ⁿ` times the Lebesgue measure for which
+the weight lattice has covolume one (`TauCeti.Toric.IsIntegralLattice.dualMeasure`), with density
+`c ↦ Q(B-coordinates of c)`. This rescales the polynomial of the density for the Lebesgue measure of
+the coordinates in the basis `B`. -/
+theorem exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_smul_withDensity_dualMeasure
+    [IsTopologicalGroup G] [T2Space M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
+    {N r n : ℕ} [Fact (finrank ℝ E' = 2 * N)] [MeasurableSpace (StrongDual ℝ E)]
+    [BorelSpace (StrongDual ℝ E)] (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic)
+    (B : Basis (Fin n) ℝ (StrongDual ℝ E)) (hN : r + n = N)
+    (hμp : IsProperMap fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E))
+    {C : Set (StrongDual ℝ E)} (hC : IsOpen C) (hCc : IsPreconnected C)
+    (hreg : ∀ x, (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) ∈ C →
+      IsRegularPoint 𝓘(ℝ, E') 𝓘(ℝ, StrongDual ℝ E)
+        (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) x) :
+    ∃ Q : MvPolynomial (Fin n) ℝ, Q.totalDegree ≤ r ∧
+      (∀ c ∈ C, 0 ≤ MvPolynomial.eval (B.equivFun c) Q) ∧
+      (σ.duistermaatHeckmanMeasure N
+          fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)).restrict C =
+        ENNReal.ofReal (2 * Real.pi) ^ n •
+          (isIntegralLattice_periodLatticeMap I G).dualMeasure.withDensity
+            (C.indicator fun c ↦ ENNReal.ofReal (MvPolynomial.eval (B.equivFun c) Q)) := by
+  obtain ⟨Q, hQ, hQ0, hDH⟩ :=
+    h.exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity hσ B hN hμp hC hCc
+      hreg
+  set ν := (isIntegralLattice_periodLatticeMap I G).dualMeasure
+  -- Lebesgue measure in the coordinates of `B` is a positive multiple `k` of `ν`.
+  let L : (Fin n → ℝ) ≃L[ℝ] StrongDual ℝ E := B.equivFunL.symm
+  have hLa (a : Fin n → ℝ) : B.equivFun (L a) = a := (funext fun j ↦ by
+    rw [B.equivFun_apply, B.equivFunL_apply]).trans (B.equivFunL.apply_symm_apply a)
+  have hL (a : Fin n → ℝ) : L a = ∑ j, a j • B j := by
+    rw [← B.equivFun_symm_apply, B.equivFun.eq_symm_apply, hLa]
+  set k := (volume.map L).addHaarScalarFactor ν
+  have hk : 0 < (k : ℝ) :=
+    NNReal.coe_pos.2 (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure _ _)
+  have hkν : volume.map L = (k : ENNReal) • ν :=
+    (Measure.isAddLeftInvariant_eq_smul _ _).trans (Measure.coe_nnreal_smul k ν).symm
+  have hπ : 0 < (2 * Real.pi) ^ n := by positivity
+  refine ⟨MvPolynomial.C (((2 * Real.pi) ^ n)⁻¹ * k) * Q,
+    (MvPolynomial.totalDegree_mul _ _).trans (by rwa [MvPolynomial.totalDegree_C, zero_add]),
+    fun c hc ↦ ?_, ?_⟩
+  · rw [map_mul, MvPolynomial.eval_C]
+    exact mul_nonneg (by positivity) (hQ0 _ (by rwa [B.sum_equivFun]))
+  have hcomp : (fun a : Fin n → ℝ ↦ {a : Fin n → ℝ | ∑ j, a j • B j ∈ C}.indicator
+      (fun a ↦ ENNReal.ofReal (MvPolynomial.eval a Q)) a) =
+      (C.indicator fun c ↦ ENNReal.ofReal (MvPolynomial.eval (B.equivFun c) Q)) ∘ L := by
+    have hs : {a : Fin n → ℝ | ∑ j, a j • B j ∈ C} = L ⁻¹' C :=
+      Set.ext fun a ↦ by rw [mem_ofPred_eq, mem_preimage, hL]
+    have hg : (fun a ↦ ENNReal.ofReal (MvPolynomial.eval a Q)) =
+        (fun c ↦ ENNReal.ofReal (MvPolynomial.eval (B.equivFun c) Q)) ∘ L :=
+      funext fun a ↦ congrArg (fun a ↦ ENNReal.ofReal (MvPolynomial.eval a Q)) (hLa a).symm
+    rw [hs, hg]
+    exact funext fun a ↦ indicator_comp_right L
+  have hLm : (fun a : Fin n → ℝ ↦ ∑ j, a j • B j) = L := funext fun a ↦ (hL a).symm
+  rw [hDH, hcomp, hLm]
+  refine (L.toHomeomorph.measurableEmbedding.map_withDensity_comp _).trans ?_
+  -- `k` is absorbed into the density.
+  have hfac : (C.indicator fun c ↦ ENNReal.ofReal (MvPolynomial.eval (B.equivFun c)
+      (MvPolynomial.C (((2 * Real.pi) ^ n)⁻¹ * k) * Q))) =
+      ENNReal.ofReal (((2 * Real.pi) ^ n)⁻¹ * k) •
+        C.indicator fun c ↦ ENNReal.ofReal (MvPolynomial.eval (B.equivFun c) Q) := by
+    simp only [map_mul, MvPolynomial.eval_C,
+      ENNReal.ofReal_mul (show 0 ≤ ((2 * Real.pi) ^ n)⁻¹ * (k : ℝ) by positivity)]
+    exact indicator_const_smul C (ENNReal.ofReal (((2 * Real.pi) ^ n)⁻¹ * k)) fun c ↦
+      ENNReal.ofReal (MvPolynomial.eval (B.equivFun c) Q)
+  have hconst : ENNReal.ofReal (2 * Real.pi) ^ n * ENNReal.ofReal (((2 * Real.pi) ^ n)⁻¹ * k) =
+      k := by
+    rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul hπ.le,
+      mul_inv_cancel_left₀ hπ.ne', ENNReal.ofReal_coe_nnreal]
+  rw [hfac, withDensity_smul' _ _ ENNReal.ofReal_ne_top, smul_smul, hconst]
+  exact (congrArg (fun m : Measure (StrongDual ℝ E) ↦ m.withDensity _) hkν).trans
+    (withDensity_smul_measure _ _)
 
 end SmoothTwoForm.HamiltonianTorusData
 

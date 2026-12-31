@@ -40,6 +40,7 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
 * `contMDiff_toContinuousLinearMap`, `mfderiv_toContinuousLinearMap_apply`: a moment map read
   in the continuous dual is smooth, with differential `dμ_x`.
+* `ker_mfderiv_toContinuousLinearMap`: the kernel of this differential is the kernel of `dμ_x`.
 * `exists_forall_fderiv_eq_and_val_fundamentalVectorField_eq`: for a differentiable function `ψ`
   on `𝔤*`, `σ(ξ_M, ·) = d(ψ ∘ μ)` with `ξ = dψ(μ x)`.
 * `surjective_mfderiv_toContinuousLinearMap_iff`: where `σ` is nondegenerate, a moment map is a
@@ -120,6 +121,21 @@ theorem mfderiv_toContinuousLinearMap_apply
       (NormedSpace.fromTangentSpace_symm_apply _ _)).trans
     ((h.differential_apply x v ξ).symm.trans
       (congrFun (LinearMap.coe_toContinuousLinearMap' (h.differential x v)) ξ).symm))
+
+/-- The differential of a moment map, read in the continuous dual `𝔤*`, has the kernel of the
+moment-map differential `dμ_x`. -/
+theorem ker_mfderiv_toContinuousLinearMap
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (x : M) :
+    (mfderiv I' 𝓘(ℝ, StrongDual ℝ E)
+        (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) x).ker =
+      LinearMap.ker (h.differential x) := by
+  ext v
+  rw [LinearMap.mem_ker, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
+    h.mfderiv_toContinuousLinearMap_apply]
+  -- Read in `𝔤*`, the differential is `dμ_x` followed by a linear equivalence. `exact` is needed as
+  -- `h.differential x v` is a functional on `GroupLieAlgebra I G`, which is `E` by definition.
+  exact LinearEquiv.map_eq_zero_iff
+    (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] StrongDual ℝ E)
 
 /-- **The components of a moment map are Hamiltonians of orbit directions.** For a differentiable
 function `ψ` on `𝔤*`, the derivative of `ψ` at `μ(x)` is an element `ξ ∈ 𝔤`, and
