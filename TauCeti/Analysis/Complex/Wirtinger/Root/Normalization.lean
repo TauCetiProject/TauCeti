@@ -456,7 +456,7 @@ private theorem hasWeakConjWirtingerDerivOn_ball_half {n : ℕ} {ν μ : ℂ →
     memLp_top_of_bound ((hgc.mono hρ).aestronglyMeasurable measurableSet_ball) M
       (ae_restrict_of_forall_mem measurableSet_ball fun z hz ↦ hM z (ball_subset_closedBall hz))
   refine HasWeakConjWirtingerDerivOn.of_diff_singleton (Ω := ⟨ball 0 (R' / 2), isOpen_ball⟩)
-    (z₀ := 0) (p := ⊤) (q := 1) isBounded_ball (by norm_num) (hu.mono hρ) hg ?_
+    (z₀ := 0) (p := ⊤) isBounded_ball ENNReal.ofNat_lt_top (hu.mono hρ) hg ?_
   -- off the centre, the classical equation is the distributional one
   refine (hasWeakConjWirtingerDerivOn_of_contDiffOn
     (Ω := ⟨ball (0 : ℂ) (R' / 2) \ {0}, isOpen_ball.sdiff isClosed_singleton⟩) fun z hz ↦

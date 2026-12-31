@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Wirtinger.Beurling.Lp
+public import TauCeti.Analysis.Complex.Wirtinger.Beurling.Cauchy
 import TauCeti.Analysis.Complex.Pompeiu.Holder.Lp
 import TauCeti.Analysis.Complex.Pompeiu.Pointwise
 import TauCeti.Analysis.Complex.Wirtinger.LinearDistortion
+import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Analysis.Normed.Lp.SmoothApprox
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
@@ -93,51 +94,48 @@ private theorem integral_mul_sq_norm_one_add_beurlingLp_sub_eq_of_contDiff {h : 
     refine (h1.isBigO_one ℝ).trans_isLittleO
       (isLittleO_const_left.2 <| .inr tendsto_norm_cocompact_atTop) |>.congr_left fun w ↦ ?_
     ring
-  rw [← integral_det_fderiv_smul_comp_eq_integral_of_isLittleO_sub_id
-    (f := fun z ↦ z + b + cauchyTransform h z)
-    ((contDiff_id.add contDiff_const).add (hT.of_le (by simp))) ho hβ hβc]
+  have hv : ContDiff ℝ 1 fun z ↦ z + b + cauchyTransform h z :=
+    (contDiff_id.add contDiff_const).add (hT.of_le (by simp))
+  rw [← integral_det_fderiv_smul_comp_eq_integral_of_isLittleO_sub_id hv ho hβ hβc]
   refine integral_congr_ae ?_
   filter_upwards [hc.wirtingerDeriv_cauchyTransform_ae_eq_beurlingLp hh hP hP'] with z hz
   rw [(hd z).fderiv, ContinuousLinearMap.det, det_wirtingerPartsCLM, hz, smul_eq_mul, mul_comm]
 
-/-- The density `‖1 + B u‖² - ‖u‖²`: the Jacobian determinant of the curve `z + b + T u`, whose
-derivative has the parts `∂ = 1 + B u` and `∂bar = u`. -/
-private def jacobianDensity (P : ℝ≥0∞) [Fact (1 ≤ P)] (hP1 : 1 < P) (hP' : P ≠ ⊤)
+/-- The formal density `‖1 + B u‖² - ‖u‖²` of data `u ∈ Lᵖ`. When `p > 2` and `u` vanishes outside a
+disc, it is the Jacobian determinant of the curve `z + b + T u`, whose weak derivative has the parts
+`∂ = 1 + B u` and `∂bar = u`. For general `u` the Cauchy integral `T u` need not converge. -/
+private def jacobianDensity (P : ℝ≥0∞) [Fact (1 ≤ P)] (hP : 2 ≤ P) (hP' : P ≠ ⊤)
     (u : Lp ℂ P (volume : Measure ℂ)) (z : ℂ) : ℝ :=
-  ‖1 + beurlingLp P hP1 hP' u z‖ ^ 2 - ‖u z‖ ^ 2
+  ‖1 + beurlingLp P (ENNReal.one_lt_two.trans_le hP) hP' u z‖ ^ 2 - ‖u z‖ ^ 2
 
-private theorem jacobianDensity_toLp_ae_eq {P : ℝ≥0∞} [Fact (1 ≤ P)] (hP1 : 1 < P) (hP' : P ≠ ⊤)
+private theorem jacobianDensity_toLp_ae_eq {P : ℝ≥0∞} [Fact (1 ≤ P)] (hP : 2 ≤ P) (hP' : P ≠ ⊤)
     {h : ℂ → ℂ} (hh : MemLp h P volume) :
-    jacobianDensity P hP1 hP' (hh.toLp h) =ᵐ[volume] fun z ↦
-      ‖1 + beurlingLp P hP1 hP' (hh.toLp h) z‖ ^ 2 - ‖h z‖ ^ 2 := by
+    jacobianDensity P hP hP' (hh.toLp h) =ᵐ[volume] fun z ↦
+      ‖1 + beurlingLp P (ENNReal.one_lt_two.trans_le hP) hP' (hh.toLp h) z‖ ^ 2 - ‖h z‖ ^ 2 := by
   filter_upwards [hh.coeFn_toLp] with z hz
   rw [jacobianDensity, hz]
 
-private theorem memLp_two_restrict {P : ℝ≥0∞} (hP : 2 ≤ P)
-    (u : Lp ℂ P (volume : Measure ℂ)) (R : ℝ) :
-    MemLp u 2 (volume.restrict (closedBall (0 : ℂ) R)) :=
-  have : IsFiniteMeasure (volume.restrict (closedBall (0 : ℂ) R)) :=
-    isFiniteMeasure_restrict.2 measure_closedBall_lt_top.ne
-  ((Lp.memLp u).restrict _).mono_exponent hP
-
 /-- For `p ≥ 2` the Jacobian density is integrable on discs. -/
 private theorem integrableOn_jacobianDensity {P : ℝ≥0∞} [Fact (1 ≤ P)] (hP : 2 ≤ P)
-    (hP1 : 1 < P) (hP' : P ≠ ⊤) (u : Lp ℂ P (volume : Measure ℂ)) (R : ℝ) :
-    IntegrableOn (jacobianDensity P hP1 hP' u) (closedBall 0 R) := by
+    (hP' : P ≠ ⊤) (u : Lp ℂ P (volume : Measure ℂ)) (R : ℝ) :
+    IntegrableOn (jacobianDensity P hP hP' u) (closedBall 0 R) := by
   have : IsFiniteMeasure (volume.restrict (closedBall (0 : ℂ) R)) :=
     isFiniteMeasure_restrict.2 measure_closedBall_lt_top.ne
-  exact ((memLp_const 1).add (memLp_two_restrict hP _ R)).integrable_norm_pow'.sub
-    (memLp_two_restrict hP u R).integrable_norm_pow'
+  have hm (v : Lp ℂ P (volume : Measure ℂ)) : MemLp v 2 (volume.restrict (closedBall (0 : ℂ) R)) :=
+    ((Lp.memLp v).restrict _).mono_exponent hP
+  exact ((memLp_const 1).add (hm _)).integrable_norm_pow'.sub (hm u).integrable_norm_pow'
 
 /-- For `p ≥ 2`, the Jacobian densities of a convergent sequence in `Lᵖ` converge in `L¹` on every
 disc. -/
 private theorem tendsto_lintegral_jacobianDensity_sub {P : ℝ≥0∞} [Fact (1 ≤ P)] (hP : 2 ≤ P)
-    (hP1 : 1 < P) (hP' : P ≠ ⊤) {g : ℕ → Lp ℂ P (volume : Measure ℂ)}
+    (hP' : P ≠ ⊤) {g : ℕ → Lp ℂ P (volume : Measure ℂ)}
     {h : Lp ℂ P (volume : Measure ℂ)} (hg : Tendsto g atTop (𝓝 h)) (R : ℝ) :
     Tendsto (fun n ↦ ∫⁻ z in closedBall 0 R,
-      ‖jacobianDensity P hP1 hP' (g n) z - jacobianDensity P hP1 hP' h z‖ₑ) atTop (𝓝 0) := by
+      ‖jacobianDensity P hP hP' (g n) z - jacobianDensity P hP hP' h z‖ₑ) atTop (𝓝 0) := by
   have : IsFiniteMeasure (volume.restrict (closedBall (0 : ℂ) R)) :=
     isFiniteMeasure_restrict.2 measure_closedBall_lt_top.ne
+  have hm (v : Lp ℂ P (volume : Measure ℂ)) : MemLp v 2 (volume.restrict (closedBall (0 : ℂ) R)) :=
+    ((Lp.memLp v).restrict _).mono_exponent hP
   have hlim {u : ℕ → Lp ℂ P (volume : Measure ℂ)} {v : Lp ℂ P (volume : Measure ℂ)}
       (huv : Tendsto u atTop (𝓝 v)) :
       Tendsto (fun n ↦ eLpNorm (⇑(u n) - ⇑v) 2 (volume.restrict (closedBall (0 : ℂ) R)))
@@ -146,16 +144,16 @@ private theorem tendsto_lintegral_jacobianDensity_sub {P : ℝ≥0∞} [Fact (1 
       tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
         ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 huv) (fun _ ↦ zero_le)
         fun n ↦ eLpNorm_mono_measure _ Measure.restrict_le_self
+  set B := beurlingLp (F := ℂ) P (ENNReal.one_lt_two.trans_le hP) hP'
   have h1 := MeasureTheory.tendsto_eLpNorm_norm_sq_sub
-    (F := fun n z ↦ 1 + beurlingLp P hP1 hP' (g n) z) (f := fun z ↦ 1 + beurlingLp P hP1 hP' h z)
-    ((memLp_const 1).add (memLp_two_restrict hP _ R))
-    ((hlim (((beurlingLp P hP1 hP').continuous.tendsto h).comp hg)).congr fun n ↦ by
-      congr 1; ext z; simp)
-  have h2 := MeasureTheory.tendsto_eLpNorm_norm_sq_sub (memLp_two_restrict hP h R) (hlim hg)
+    (F := fun n z ↦ 1 + B (g n) z) (f := fun z ↦ 1 + B h z)
+    ((memLp_const 1).add (hm _))
+    ((hlim ((B.continuous.tendsto h).comp hg)).congr fun n ↦ by congr 1; ext z; simp)
+  have h2 := MeasureTheory.tendsto_eLpNorm_norm_sq_sub (hm h) (hlim hg)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (by simpa using h1.add h2) (fun _ ↦ zero_le) fun n ↦ ?_
-  refine (eLpNorm_one_eq_lintegral_eNorm ((integrableOn_jacobianDensity hP hP1 hP' (g n) R).sub
-    (integrableOn_jacobianDensity hP hP1 hP' h R)).aestronglyMeasurable).symm.trans_le ?_
+  refine (eLpNorm_one_eq_lintegral_eNorm ((integrableOn_jacobianDensity hP hP' (g n) R).sub
+    (integrableOn_jacobianDensity hP hP' h R)).aestronglyMeasurable).symm.trans_le ?_
   refine (eLpNorm_congr_ae (.of_forall fun z ↦ sub_sub_sub_comm _ _ _ _)).trans_le ?_
   exact eLpNorm_sub_le le_rfl
 
@@ -188,22 +186,24 @@ outside a disc, and let `β` be continuous with compact support. The curve
 `v(z) = z + b + T h(z)` has the parts `∂v = 1 + B h` and `∂bar v = h`, and
 `∫ β(v) (‖∂v‖² - ‖∂bar v‖²) = ∫ β`. The curve need not be injective. -/
 theorem integrable_and_integral_mul_sq_norm_one_add_beurlingLp_sub_eq {p : ℝ} (hp : 2 < p)
-    [Fact (1 ≤ ENNReal.ofReal p)] (hp1 : 1 < ENNReal.ofReal p) {h : ℂ → ℂ}
-    (hh : MemLp h (ENNReal.ofReal p) volume) {r : ℝ} (hs : support h ⊆ closedBall 0 r) (b : ℂ)
-    {β : ℂ → ℝ} (hβ : Continuous β) (hβc : HasCompactSupport β) :
+    [Fact (1 ≤ ENNReal.ofReal p)] {h : ℂ → ℂ} (hh : MemLp h (ENNReal.ofReal p) volume) {c : ℂ}
+    {r : ℝ} (hs : support h ⊆ closedBall c r) (b : ℂ) {β : ℂ → ℝ} (hβ : Continuous β)
+    (hβc : HasCompactSupport β) :
     Integrable (fun z ↦ β (z + b + cauchyTransform h z) *
-      (‖1 + beurlingLp _ hp1 ENNReal.ofReal_ne_top (hh.toLp h) z‖ ^ 2 - ‖h z‖ ^ 2)) ∧
+      (‖1 + beurlingLp _ (ENNReal.one_lt_ofReal.2 (one_lt_two.trans hp))
+        ENNReal.ofReal_ne_top (hh.toLp h) z‖ ^ 2 - ‖h z‖ ^ 2)) ∧
     ∫ z, β (z + b + cauchyTransform h z) *
-      (‖1 + beurlingLp _ hp1 ENNReal.ofReal_ne_top (hh.toLp h) z‖ ^ 2 - ‖h z‖ ^ 2) =
-        ∫ z, β z := by
+      (‖1 + beurlingLp _ (ENNReal.one_lt_ofReal.2 (one_lt_two.trans hp))
+        ENNReal.ofReal_ne_top (hh.toLp h) z‖ ^ 2 - ‖h z‖ ^ 2) = ∫ z, β z := by
   have hP2 : 2 < ENNReal.ofReal p := ENNReal.ofNat_lt_ofReal.2 hp
   obtain ⟨g, hgc, hg, hgs, hglim⟩ :=
-    hh.exists_seq_contDiff_tsupport_subset_tendsto_eLpNorm_sub ENNReal.ofReal_ne_top hp1.le
-      isClosed_closedBall (closedBall_mem_nhdsSet_closedBall 0 (lt_add_one r))
+    hh.exists_seq_contDiff_tsupport_subset_tendsto_eLpNorm_sub ENNReal.ofReal_ne_top
+      (one_le_two.trans hP2.le) isClosed_closedBall
+      (closedBall_mem_nhdsSet_closedBall c (lt_add_one r))
       (.of_forall fun z hz ↦ notMem_support.1 fun h ↦ hz (hs h))
   have hgm (n : ℕ) : MemLp (g n) (ENNReal.ofReal p) volume :=
     (hg n).continuous.memLp_of_hasCompactSupport (hgc n)
-  have hT := tendsto_cauchyTransform_of_tendsto_eLpNorm_sub_of_two_lt hP2 hgm hh
+  have hT := tendsto_cauchyTransform_of_tendsto_eLpNorm_sub hP2 hgm hh
     (fun n ↦ (subset_tsupport _).trans (hgs n))
     (hs.trans (closedBall_subset_closedBall (by linarith))) hglim
   replace hglim := (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' g hgm h hh).2 hglim
@@ -215,14 +215,14 @@ theorem integrable_and_integral_mul_sq_norm_one_add_beurlingLp_sub_eq {p : ℝ} 
     hβ.comp ((continuous_id.add continuous_const).add
       ((hgc n).contDiff_cauchyTransform (hg n)).continuous)
   -- On the disc of radius `R` the integrands converge in `L¹`.
-  set J := jacobianDensity (ENNReal.ofReal p) hp1 ENNReal.ofReal_ne_top
+  set J := jacobianDensity (ENNReal.ofReal p) hP2.le ENNReal.ofReal_ne_top
   have hJ (u : Lp ℂ (ENNReal.ofReal p) (volume : Measure ℂ)) :
-      IntegrableOn (J u) (closedBall 0 R) := integrableOn_jacobianDensity hP2.le _ _ u R
+      IntegrableOn (J u) (closedBall 0 R) := integrableOn_jacobianDensity hP2.le _ u R
   have hlim := tendsto_lintegral_enorm_smul_sub (M := M.toNNReal)
     (fun n ↦ (hVc n).aestronglyMeasurable) (hJ (hh.toLp h)).aestronglyMeasurable
     (fun n ↦ .of_forall fun z ↦ NNReal.le_toNNReal_of_coe_le (hM _)) (.of_forall hβlim)
     (hJ (hh.toLp h)).2.ne
-    (tendsto_lintegral_jacobianDensity_sub hP2.le hp1 ENNReal.ofReal_ne_top hglim R)
+    (tendsto_lintegral_jacobianDensity_sub hP2.le ENNReal.ofReal_ne_top hglim R)
   have hint := (hJ (hh.toLp h)).bdd_mul (aestronglyMeasurable_of_tendsto_ae atTop
     (fun n ↦ (hVc n).aestronglyMeasurable) (.of_forall hβlim)) (.of_forall fun z ↦ hM _)
   have hconv := tendsto_integral_of_L1 _ hint.aestronglyMeasurable (.of_forall fun n ↦
@@ -231,12 +231,12 @@ theorem integrable_and_integral_mul_sq_norm_one_add_beurlingLp_sub_eq {p : ℝ} 
   have hmain (n : ℕ) : ∫ z in closedBall 0 R,
       β (z + b + cauchyTransform (g n) z) * J ((hgm n).toLp (g n)) z = ∫ z, β z := by
     rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by rw [(hR z hz).1, zero_mul],
-      ← integral_mul_sq_norm_one_add_beurlingLp_sub_eq_of_contDiff (hgc n) (hg n) b hβ hβc hp1
-        ENNReal.ofReal_ne_top (hgm n)]
+      ← integral_mul_sq_norm_one_add_beurlingLp_sub_eq_of_contDiff (hgc n) (hg n) b hβ hβc
+        (ENNReal.one_lt_two.trans hP2) ENNReal.ofReal_ne_top (hgm n)]
     exact integral_congr_ae ((jacobianDensity_toLp_ae_eq _ _ (hgm n)).mono fun z hz ↦
       congrArg (_ * ·) hz)
   simp only [hmain] at hconv
-  have hJh := (jacobianDensity_toLp_ae_eq hp1 ENNReal.ofReal_ne_top hh).mono fun z hz ↦
+  have hJh := (jacobianDensity_toLp_ae_eq hP2.le ENNReal.ofReal_ne_top hh).mono fun z hz ↦
     congrArg (β (z + b + cauchyTransform h z) * ·) hz
   refine ⟨(IntegrableOn.integrable_of_forall_notMem_eq_zero hint fun z hz ↦ by
     rw [(hR z hz).2, zero_mul]).congr hJh, ?_⟩
@@ -246,22 +246,20 @@ theorem integrable_and_integral_mul_sq_norm_one_add_beurlingLp_sub_eq {p : ℝ} 
 
 section Vector
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
 
-/-- Pythagoras for the splitting of `e + w` along the unit vector `e`. -/
-private theorem sq_norm_add_eq {e : E} (he : ‖e‖ = 1) (w : E) :
-    ‖e + w‖ ^ 2 = ‖1 + innerSL ℂ e w‖ ^ 2 + (‖w‖ ^ 2 - ‖innerSL ℂ e w‖ ^ 2) := by
-  rw [@norm_add_sq ℂ, @norm_add_sq ℂ ℂ, he]
-  simp
-
-private theorem sq_norm_innerSL_le {e : E} (he : ‖e‖ = 1) (w : E) :
-    ‖innerSL ℂ e w‖ ^ 2 ≤ ‖w‖ ^ 2 := by
-  have := norm_inner_le_norm (𝕜 := ℂ) e w
-  rw [he, one_mul] at this
-  gcongr
-  exact this
-
-variable [CompleteSpace E]
+/-- The Beurling transform of the component `⟪e, h⟫` is the component `⟪e, B h⟫`. -/
+private theorem beurlingLp_toLp_innerSL_ae_eq {P : ℝ≥0∞} [Fact (1 ≤ P)] (hP : 1 < P) (hP' : P ≠ ⊤)
+    (e : E) {h : ℂ → E} (hh : MemLp h P volume)
+    (hLh : MemLp (fun z ↦ innerSL ℂ e (h z)) P volume) :
+    beurlingLp P hP hP' (hLh.toLp _) =ᵐ[volume]
+      fun z ↦ innerSL ℂ e (beurlingLp P hP hP' (hh.toLp h) z) := by
+  have hLp : hLh.toLp _ = (innerSL ℂ e).compLp (hh.toLp h) := Lp.ext <| by
+    filter_upwards [hLh.coeFn_toLp, (innerSL ℂ e).coeFn_compLp (hh.toLp h),
+      hh.coeFn_toLp] with z h1 h2 h3
+    rw [h1, h2, h3]
+  rw [hLp, beurlingLp_compLp]
+  exact (innerSL ℂ e).coeFn_compLp _
 
 /-- The part of `‖B u‖² - ‖u‖²` transverse to `e` has integral zero, because the Beurling transform
 is an isometry of `L²` and commutes with `⟪e, ·⟫`. -/
@@ -281,15 +279,11 @@ private theorem integrable_and_integral_transverse_eq_zero (e : E)
       Integrable (fun z ↦ ‖v z‖ ^ 2 - ‖innerSL ℂ e (v z)‖ ^ 2) := (hi v).sub (hi' v)
   have hn (v : Lp E 2 (volume : Measure ℂ)) :
       ∫ z, (‖v z‖ ^ 2 - ‖innerSL ℂ e (v z)‖ ^ 2) = ‖v‖ ^ 2 - ‖(innerSL ℂ e).compLp v‖ ^ 2 := by
-    rw [integral_sub (hi v) (hi' v), ← Lp.integral_norm_sq_eq_norm_sq,
-      ← Lp.integral_norm_sq_eq_norm_sq]
-    congr 1
-    refine integral_congr_ae ?_
-    filter_upwards [(innerSL ℂ e).coeFn_compLp v] with z hz
-    rw [hz]
+    rw [integral_sub (hi v) (hi' v), Lp.integral_norm_sq_eq_norm_sq,
+      Lp.norm_sq_eq_integral_of_ae_eq ((innerSL ℂ e).coeFn_compLp' v)]
   refine ⟨(hT _).sub (hT _), ?_⟩
-  rw [integral_sub (hT _) (hT _), hn, hn, ← beurlingL2_compLp, norm_beurlingL2_apply,
-    norm_beurlingL2_apply, sub_self]
+  rw [integral_sub (hT _) (hT _)]
+  simp only [hn, ← beurlingL2_compLp, norm_beurlingL2_apply, sub_self]
 
 /-- **The area inequality for a curve with values in an inner product space.** Let `p > 2`, let
 `h ∈ Lᵖ(ℂ, E)` vanish outside a disc, let `e` be a unit vector and let `v(z) = z + b + T⟪e, h⟫(z)`
@@ -297,21 +291,23 @@ be the `e`-component of a curve with the parts `∂ = e + B h` and `∂bar = h`.
 continuous with compact support and `β(v) = 1` wherever `h ≠ 0`, then
 `∫ β(v) (‖e + B h‖² - ‖h‖²) ≤ ∫ β`. -/
 theorem integrable_and_integral_mul_sq_norm_add_beurlingLp_sub_le {p : ℝ} (hp : 2 < p)
-    [Fact (1 ≤ ENNReal.ofReal p)] (hp1 : 1 < ENNReal.ofReal p) {e : E} (he : ‖e‖ = 1) {h : ℂ → E}
-    (hh : MemLp h (ENNReal.ofReal p) volume) {r : ℝ} (hs : support h ⊆ closedBall 0 r) (b : ℂ)
-    {β : ℂ → ℝ} (hβ : Continuous β) (hβc : HasCompactSupport β) (hβ1 : ∀ v, β v ≤ 1)
+    [Fact (1 ≤ ENNReal.ofReal p)] {e : E} (he : ‖e‖ = 1) {h : ℂ → E}
+    (hh : MemLp h (ENNReal.ofReal p) volume) {c : ℂ} {r : ℝ} (hs : support h ⊆ closedBall c r)
+    (b : ℂ) {β : ℂ → ℝ} (hβ : Continuous β) (hβc : HasCompactSupport β) (hβ1 : ∀ v, β v ≤ 1)
     (hβh : ∀ᵐ z, h z ≠ 0 → β (z + b + cauchyTransform (fun z ↦ innerSL ℂ e (h z)) z) = 1) :
     Integrable (fun z ↦ β (z + b + cauchyTransform (fun z ↦ innerSL ℂ e (h z)) z) *
-      (‖e + beurlingLp _ hp1 ENNReal.ofReal_ne_top (hh.toLp h) z‖ ^ 2 - ‖h z‖ ^ 2)) ∧
+      (‖e + beurlingLp _ (ENNReal.one_lt_ofReal.2 (one_lt_two.trans hp))
+        ENNReal.ofReal_ne_top (hh.toLp h) z‖ ^ 2 - ‖h z‖ ^ 2)) ∧
     ∫ z, β (z + b + cauchyTransform (fun z ↦ innerSL ℂ e (h z)) z) *
-      (‖e + beurlingLp _ hp1 ENNReal.ofReal_ne_top (hh.toLp h) z‖ ^ 2 - ‖h z‖ ^ 2) ≤
-        ∫ z, β z := by
+      (‖e + beurlingLp _ (ENNReal.one_lt_ofReal.2 (one_lt_two.trans hp))
+        ENNReal.ofReal_ne_top (hh.toLp h) z‖ ^ 2 - ‖h z‖ ^ 2) ≤ ∫ z, β z := by
   have hP2 : 2 < ENNReal.ofReal p := ENNReal.ofNat_lt_ofReal.2 hp
-  have hh2 : MemLp h 2 volume := hh.mono_exponent_of_measure_support_ne_top (s := closedBall 0 r)
+  have hp1 : 1 < ENNReal.ofReal p := ENNReal.one_lt_two.trans hP2
+  have hh2 : MemLp h 2 volume := hh.mono_exponent_of_measure_support_ne_top (s := closedBall c r)
     (fun z hz ↦ notMem_support.1 fun h ↦ hz (hs h)) measure_closedBall_lt_top.ne hP2.le
   have hLh : MemLp (fun z ↦ innerSL ℂ e (h z)) (ENNReal.ofReal p) volume :=
     (innerSL ℂ e).comp_memLp' hh
-  have hLs : support (fun z ↦ innerSL ℂ e (h z)) ⊆ closedBall 0 r :=
+  have hLs : support (fun z ↦ innerSL ℂ e (h z)) ⊆ closedBall c r :=
     fun z hz ↦ hs fun h0 ↦ hz (by simp [h0])
   set u := hh2.toLp h
   have hu : u =ᵐ[volume] h := hh2.coeFn_toLp
@@ -320,34 +316,35 @@ theorem integrable_and_integral_mul_sq_norm_add_beurlingLp_sub_le {p : ℝ} (hp 
     beurlingLp_ae_eq_beurlingL2 _ _ (hh.coeFn_toLp.trans hh2.coeFn_toLp.symm)
   have hB1 : beurlingLp _ hp1 ENNReal.ofReal_ne_top (hLh.toLp _) =ᵐ[volume]
       fun z ↦ innerSL ℂ e (beurlingL2 E u z) := by
-    have hLp : hLh.toLp _ = (innerSL ℂ e).compLp (hh.toLp h) := Lp.ext <| by
-      filter_upwards [hLh.coeFn_toLp, (innerSL ℂ e).coeFn_compLp (hh.toLp h),
-        hh.coeFn_toLp] with z h1 h2 h3
-      rw [h1, h2, h3]
-    rw [hLp, beurlingLp_compLp]
-    filter_upwards [(innerSL ℂ e).coeFn_compLp
-      (beurlingLp _ hp1 ENNReal.ofReal_ne_top (hh.toLp h)), hB] with z h1 h2
+    filter_upwards [beurlingLp_toLp_innerSL_ae_eq hp1 ENNReal.ofReal_ne_top e hh hLh, hB]
+      with z h1 h2
     rw [h1, h2]
   obtain ⟨hi₀, he₀⟩ :=
-    integrable_and_integral_mul_sq_norm_one_add_beurlingLp_sub_eq hp hp1 hLh hLs b hβ hβc
+    integrable_and_integral_mul_sq_norm_one_add_beurlingLp_sub_eq hp hLh hLs b hβ hβc
   obtain ⟨hi₁, he₁⟩ := integrable_and_integral_transverse_eq_zero e u
   obtain ⟨M, hM⟩ := hβ.bounded_above_of_compact_support hβc
+  -- Pythagoras along `e`.
+  have hsq (w : E) : ‖e + w‖ ^ 2 =
+      ‖1 + innerSL ℂ e w‖ ^ 2 + (‖w‖ ^ 2 - ‖innerSL ℂ e w‖ ^ 2) := by
+    simpa only [innerSL_apply_apply] using norm_add_sq_eq_norm_one_add_inner_sq_add he w
   have hVc : Continuous V := (continuous_id.add continuous_const).add
-    (continuous_cauchyTransform_of_memLp_of_two_lt hP2 hLh hLs)
+    (continuous_cauchyTransform_of_memLp hP2 hLh hLs)
   have hi : Integrable (fun z ↦ β (V z) *
       (‖e + beurlingLp _ hp1 ENNReal.ofReal_ne_top (hh.toLp h) z‖ ^ 2 - ‖h z‖ ^ 2)) := by
     refine (hi₀.add (hi₁.bdd_mul (hβ.comp hVc).aestronglyMeasurable
       (.of_forall fun z ↦ hM _))).congr ?_
     filter_upwards [hB, hB1, hu] with z h1 h2 h3
-    simp only [Pi.add_apply, Function.comp_apply, h1, h2, h3, sq_norm_add_eq he, V]
+    simp only [Pi.add_apply, Function.comp_apply, h1, h2, h3, hsq, V]
     ring
   refine ⟨hi, (integral_mono_ae hi (hi₀.add hi₁) ?_).trans_eq
     ((integral_add hi₀ hi₁).trans (by rw [he₀, he₁, add_zero]))⟩
   filter_upwards [hB, hB1, hu, hβh] with z h1 h2 h3 h4
-  simp only [Pi.add_apply, h1, h2, h3, sq_norm_add_eq he]
+  simp only [Pi.add_apply, h1, h2, h3, hsq]
   rcases eq_or_ne (h z) 0 with h0 | h0
-  · have h5 := mul_nonneg (sub_nonneg.2 (hβ1 (V z)))
-      (sub_nonneg.2 (sq_norm_innerSL_le he (beurlingL2 E u z)))
+  · have h5 : ‖innerSL ℂ e (beurlingL2 E u z)‖ ^ 2 ≤ ‖beurlingL2 E u z‖ ^ 2 := by
+      rw [innerSL_apply_apply]
+      exact pow_le_pow_left₀ (norm_nonneg _) (norm_inner_le_of_norm_le_one he.le _) 2
+    have h6 := mul_nonneg (sub_nonneg.2 (hβ1 (V z))) (sub_nonneg.2 h5)
     simp only [h0, map_zero, norm_zero]
     linarith
   · rw [h4 h0]

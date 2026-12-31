@@ -12,7 +12,7 @@ import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Extension
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Map
 import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.SmulLeft
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.Normed.Ring.Units
 
 /-!
 # Averages of pseudodifferential operators over families of changes of coordinates

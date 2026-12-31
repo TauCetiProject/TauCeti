@@ -14,6 +14,7 @@ import Mathlib.Analysis.Normed.Operator.NNNorm
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Normed.Module.Seminorm.Net
+import TauCeti.Analysis.Normed.Ring.Units
 
 /-!
 # Basic facts about bounded operators
@@ -93,7 +94,11 @@ invertible operator `A : E →L F` satisfies `‖x‖ ≤ ‖A.inverse‖ ‖A x
 operator `A` on a normed space cancels against its inverse
 (`ContinuousLinearMap.ringInverse_apply_apply`, `ContinuousLinearMap.apply_ringInverse_apply`),
 and conversely a lower bound `‖x‖ ≤ M ‖A x‖` bounds the norm of the inverse by `M`
-(`ContinuousLinearMap.norm_ringInverse_le_of_forall_norm_le`). An operator bounded below
+(`ContinuousLinearMap.norm_ringInverse_le_of_forall_norm_le`). If `1 - A S` is invertible, then
+`x = (1 - A S)⁻¹ (A e)` solves the linear equation `x = A (e + S x)`
+(`ContinuousLinearMap.ringInverse_one_sub_comp_apply_eq`) and, on a Banach space, depends
+continuously on `A` (`ContinuousLinearMap.continuousAt_ringInverse_one_sub_comp_apply`).
+An operator bounded below
 is invertible if a sufficiently nearby operator is invertible
 (`ContinuousLinearMap.isUnit_of_forall_mul_norm_le_of_norm_sub_lt`). On a Banach space, an
 operator bounded below with dense range is bijective
@@ -648,6 +653,24 @@ theorem apply_ringInverse_apply {V : Type*} [SeminormedAddCommGroup V] [NormedSp
     {A : V →L[𝕜] V} (hA : IsUnit A) (y : V) :
     A (Ring.inverse A y) = y := by
   rw [← mul_apply_eq_comp, Ring.mul_inverse_cancel A hA, one_apply_eq_self]
+
+/-- When `1 - A S` is invertible, `x = (1 - A S)⁻¹ (A e)` solves the linear equation
+`x = A (e + S x)`. -/
+theorem ringInverse_one_sub_comp_apply_eq {V W : Type*} [SeminormedAddCommGroup V]
+    [NormedSpace 𝕜 V] [SeminormedAddCommGroup W] [NormedSpace 𝕜 W] (A : W →L[𝕜] V)
+    (S : V →L[𝕜] W) (e : W) (h : IsUnit (1 - A ∘L S)) :
+    Ring.inverse (1 - A ∘L S) (A e) = A (e + S (Ring.inverse (1 - A ∘L S) (A e))) := by
+  have h1 := apply_ringInverse_apply h (A e)
+  rwa [sub_apply, one_apply_eq_self, comp_apply, sub_eq_iff_eq_add, ← map_add] at h1
+
+/-- The solution `(1 - A S)⁻¹ (A e)` of the linear equation `x = A (e + S x)` depends continuously
+on the operator `A` where `1 - A S` is invertible. -/
+theorem continuousAt_ringInverse_one_sub_comp_apply [CompleteSpace E] {W : Type*}
+    [SeminormedAddCommGroup W] [NormedSpace 𝕜 W] (A : W →L[𝕜] E) (S : E →L[𝕜] W) (e : W)
+    (h : IsUnit (1 - A ∘L S)) :
+    ContinuousAt (fun A : W →L[𝕜] E ↦ Ring.inverse (1 - A ∘L S) (A e)) A :=
+  (ContinuousAt.ringInverse (f := fun A : W →L[𝕜] E ↦ 1 - A ∘L S) (by fun_prop) h).clm_apply
+    (by fun_prop)
 
 /-- An operator bounded below by `M⁻¹` has an inverse of norm at most `M`. If `A` is not a unit,
 `Ring.inverse A = 0` and the bound is trivial. -/

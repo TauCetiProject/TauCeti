@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Normed.Ring.Units
 
 /-!
 # The pushforward Beltrami coefficient of a real-linear endomorphism
@@ -29,7 +29,15 @@ dimension. So its coefficient has norm less than one, and the Beltrami equation 
 * `ContinuousLinearMap.pushforwardBeltramiCoeff`: the coefficient `A ∘ P⁻¹`, characterized by
   `D (P v) = A v` when `P` is a unit
   (`ContinuousLinearMap.pushforwardBeltramiCoeff_apply_complexLinearPart`) and equal to `0`
-  otherwise (`ContinuousLinearMap.pushforwardBeltramiCoeff_of_not_isUnit`).
+  otherwise (`ContinuousLinearMap.pushforwardBeltramiCoeff_of_not_isUnit`). The characterization
+  determines it (`ContinuousLinearMap.eq_pushforwardBeltramiCoeff_iff`).
+* `ContinuousLinearMap.pushforwardBeltramiCoeff_apply_smul` and
+  `ContinuousLinearMap.pushforwardBeltramiCoeff_restrictScalars`: the coefficient is
+  complex-antilinear, and `0` for a complex-linear map.
+* `ContinuousLinearMap.pushforwardBeltramiCoeff_comp_restrictScalars` and
+  `ContinuousLinearMap.pushforwardBeltramiCoeff_restrictScalars_comp`: it does not change when a
+  complex-linear unit is composed on the right, and is conjugated by a complex-linear unit composed
+  on the left.
 * `ContinuousLinearMap.wirtingerPartsCLM_pushforwardBeltramiCoeff`: the Beltrami equation. When `P`
   is a unit, the real-linear maps `ℂ → E` with parts `w` and `D w` are the composites of `M` with
   complex-linear maps.
@@ -59,8 +67,8 @@ complex-linear part `P` and complex-antilinear part `A`. When `P` is not inverti
 equation `∂bar (M ∘ u) = D (∂ (M ∘ u))`.
 
 This is not the complex dilatation `P⁻¹ ∘ A` of `M`. For `M z = a z + b conj z` on `ℂ` the
-pushforward coefficient is `w ↦ (b / conj a) conj w`, while the dilatation
-`LinearMap.beltramiCoeff` is `b / a`. -/
+pushforward coefficient is `w ↦ (b / conj a) conj w` if `a ≠ 0`, while the dilatation
+`LinearMap.beltramiCoeff` is `b / a` if `M` has positive determinant, that is, if `|b| < |a|`. -/
 def pushforwardBeltramiCoeff (M : E →L[ℝ] E) : E →L[ℝ] E :=
   (complexAntilinearPartL M).comp ((Ring.inverse M.complexLinearPart).restrictScalars ℝ)
 
@@ -70,18 +78,78 @@ theorem pushforwardBeltramiCoeff_apply (M : E →L[ℝ] E) (w : E) :
       M.complexAntilinearPart (Ring.inverse M.complexLinearPart w) := by
   simp [pushforwardBeltramiCoeff]
 
+/-- The pushforward Beltrami coefficient is complex-antilinear. -/
+@[simp]
+theorem pushforwardBeltramiCoeff_apply_smul (M : E →L[ℝ] E) (c : ℂ) (w : E) :
+    pushforwardBeltramiCoeff M (c • w) = (starRingEnd ℂ) c • pushforwardBeltramiCoeff M w := by
+  simp only [pushforwardBeltramiCoeff_apply, map_smul, map_smulₛₗ]
+
+/-- The pushforward Beltrami coefficient of a complex-linear map is `0`. -/
+@[simp]
+theorem pushforwardBeltramiCoeff_restrictScalars (L : E →L[ℂ] E) :
+    pushforwardBeltramiCoeff (L.restrictScalars ℝ) = 0 := by
+  ext w
+  simp [pushforwardBeltramiCoeff_apply]
+
 /-- When the complex-linear part `P` is a unit, the pushforward Beltrami coefficient `D` satisfies
-`D (P v) = A v`, where `A` is the complex-antilinear part. -/
+`D (P v) = A v`, where `A` is the complex-antilinear part. The simp lemma is tried before `P v` is
+expanded. -/
+@[simp↓]
 theorem pushforwardBeltramiCoeff_apply_complexLinearPart {M : E →L[ℝ] E}
     (hM : IsUnit M.complexLinearPart) (v : E) :
     pushforwardBeltramiCoeff M (M.complexLinearPart v) = M.complexAntilinearPart v := by
   rw [pushforwardBeltramiCoeff_apply, ringInverse_apply_apply hM]
 
 /-- When the complex-linear part is not a unit, the pushforward Beltrami coefficient is `0`. -/
+@[simp]
 theorem pushforwardBeltramiCoeff_of_not_isUnit {M : E →L[ℝ] E} (hM : ¬IsUnit M.complexLinearPart) :
     pushforwardBeltramiCoeff M = 0 := by
   ext w
   simp [pushforwardBeltramiCoeff_apply, Ring.inverse_non_unit _ hM]
+
+/-- When the complex-linear part `P` is a unit, the pushforward Beltrami coefficient is the only
+real-linear map `D` with `D (P v) = A v` for all `v`, where `A` is the complex-antilinear part. -/
+theorem eq_pushforwardBeltramiCoeff_iff {M D : E →L[ℝ] E}
+    (hM : IsUnit M.complexLinearPart) :
+    D = pushforwardBeltramiCoeff M ↔
+      ∀ v, D (M.complexLinearPart v) = M.complexAntilinearPart v := by
+  refine ⟨fun h v ↦ by rw [h, pushforwardBeltramiCoeff_apply_complexLinearPart hM], fun h ↦ ?_⟩
+  ext w
+  rw [pushforwardBeltramiCoeff_apply, ← h, apply_ringInverse_apply hM]
+
+/-- Precomposing with a complex-linear unit does not change the pushforward Beltrami coefficient. -/
+@[simp]
+theorem pushforwardBeltramiCoeff_comp_restrictScalars (M : E →L[ℝ] E) {L : E →L[ℂ] E}
+    (hL : IsUnit L) :
+    pushforwardBeltramiCoeff (M.comp (L.restrictScalars ℝ)) = pushforwardBeltramiCoeff M := by
+  have hP : IsUnit (M.comp (L.restrictScalars ℝ)).complexLinearPart ↔
+      IsUnit M.complexLinearPart := by
+    rw [complexLinearPart_comp_restrictScalars, ← mul_def, hL.mul_right_iff]
+  by_cases hM : IsUnit M.complexLinearPart
+  · refine ((eq_pushforwardBeltramiCoeff_iff (hP.2 hM)).2 fun v ↦ ?_).symm
+    rw [complexLinearPart_comp_restrictScalars, complexAntilinearPart_comp_restrictScalars,
+      comp_apply, comp_apply, pushforwardBeltramiCoeff_apply_complexLinearPart hM]
+  · rw [pushforwardBeltramiCoeff_of_not_isUnit hM,
+      pushforwardBeltramiCoeff_of_not_isUnit (hP.not.2 hM)]
+
+/-- Postcomposing with a complex-linear unit `L` conjugates the pushforward Beltrami coefficient
+by `L`. -/
+@[simp]
+theorem pushforwardBeltramiCoeff_restrictScalars_comp (M : E →L[ℝ] E) {L : E →L[ℂ] E}
+    (hL : IsUnit L) :
+    pushforwardBeltramiCoeff ((L.restrictScalars ℝ).comp M) =
+      (L.restrictScalars ℝ).comp
+        ((pushforwardBeltramiCoeff M).comp ((Ring.inverse L).restrictScalars ℝ)) := by
+  have hP : IsUnit ((L.restrictScalars ℝ).comp M).complexLinearPart ↔
+      IsUnit M.complexLinearPart := by
+    rw [complexLinearPart_restrictScalars_comp, ← mul_def, hL.mul_left_iff]
+  by_cases hM : IsUnit M.complexLinearPart
+  · refine ((eq_pushforwardBeltramiCoeff_iff (hP.2 hM)).2 fun v ↦ ?_).symm
+    rw [complexLinearPart_restrictScalars_comp, complexAntilinearPart_restrictScalars_comp]
+    simp only [comp_apply, coe_restrictScalars', ringInverse_apply_apply hL]
+    rw [pushforwardBeltramiCoeff_apply_complexLinearPart hM]
+  · rw [pushforwardBeltramiCoeff_of_not_isUnit hM,
+      pushforwardBeltramiCoeff_of_not_isUnit (hP.not.2 hM), zero_comp, comp_zero]
 
 /-- When the complex-linear part `P` is a unit, the real-linear map `ℂ → E` with parts `∂ = w` and
 `∂bar = D w`, where `D` is the pushforward Beltrami coefficient of `M`, is the composition of `M`
