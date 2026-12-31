@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Module.ProjectiveCover.Support
 public import TauCeti.RingTheory.Morita.Corner.Localization
-import TauCeti.Algebra.Category.ModuleCat.Simple
 
 /-!
 # Labelled support and the corner functor
@@ -34,32 +33,16 @@ annihilated by the idempotent. -/
 theorem kernel_cornerFunctor_eq_supportedOn (D : LabelledCovers.{u, v} A I) :
     he.cornerFunctor.kernel = D.supportedOn {i | ∀ x : D.L i, e • x = 0} := by
   ext M
-  rw [he.kernel_cornerFunctor_iff, D.supportedOn_iff_forall_simple_subquotient]
+  rw [he.kernel_cornerFunctor_iff_forall_simple_subquotient,
+    D.supportedOn_iff_forall_simple_subquotient]
   constructor
-  · rintro h i ⟨N, q, hq⟩ y
-    obtain ⟨x, rfl⟩ := hq y
-    have hx : e • x = 0 := Subtype.ext (h x)
-    rw [← q.map_smul, hx, map_zero]
-  · intro h m
-    by_contra hm
-    -- The generator of the cyclic submodule survives in every simple quotient.
-    let N := Submodule.span A {e • m}
-    let x : N := ⟨e • m, Submodule.mem_span_singleton_self _⟩
-    have hx : e • x = x := Subtype.ext ((mul_smul e e m).symm.trans (congrArg (· • m) he.eq))
-    obtain ⟨S, hS, p, hp⟩ := ModuleCat.exists_epi_simple (ModuleCat.of A N) (by
-      rwa [ModuleCat.isZero_of_iff_subsingleton, Submodule.subsingleton_iff_eq_bot,
-        Submodule.span_singleton_eq_bot])
+  · exact fun h i ↦ h (D.L i)
+  · rintro h S hS ⟨N, q, hq⟩ x
     obtain ⟨i, ⟨a⟩⟩ := D.complete S
-    let q : N →ₗ[A] D.L i := (p ≫ a.hom).hom
-    have hq : Function.Surjective q := (ModuleCat.epi_iff_surjective (p ≫ a.hom)).mp inferInstance
-    have hqx : e • q x = 0 := h i ⟨N, q, hq⟩ (q x)
-    rw [← q.map_smul, hx] at hqx
-    have := IsSimpleModule.nontrivial A (D.L i)
-    apply LinearMap.ne_zero_of_surjective hq
-    apply (Submodule.linearMap_eq_zero_iff_of_eq_span q (S := {e • m}) rfl).mpr
-    rintro ⟨y, hy⟩
-    obtain rfl := Set.mem_singleton_iff.mp hy
-    exact hqx
+    apply a.toLinearEquiv.injective
+    rw [map_smul, map_zero]
+    exact h i ⟨N, a.toLinearEquiv.toLinearMap.comp q,
+      a.toLinearEquiv.surjective.comp hq⟩ (a.toLinearEquiv x)
 
 /-- Taking the corner localizes at the morphisms that are isomorphisms modulo the Serre
 class supported on the simple labels annihilated by `e`. -/
