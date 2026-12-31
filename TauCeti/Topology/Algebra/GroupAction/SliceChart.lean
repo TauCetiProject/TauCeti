@@ -52,6 +52,13 @@ slice map near `u • s` is `z ↦ (u * (g w)⁻¹, g w • w)` with `w = u⁻¹
 the slice theorem arises in gauge theory, where `g` comes from solving the gauge-fixing equation by
 the inverse function theorem.
 
+A gauge may also be given only on a subset `A ⊆ X`, such as a space of solutions of an equation.
+If `γ` is continuous on `V ∩ A` for an open set `V`, moves the points of `V ∩ A` into the slice
+`T`, and no element of `G` other than `1` moves a point of `V ∩ T ∩ A` into `V ∩ T`, then `T` charts
+the orbit spaces of all `G`-spaces `E` over `X`: for a continuous equivariant `π : E → X` and a set
+`𝓔` of orbits lying over `A`, `e ↦ [e]` is an open embedding into `𝓔` of the points of these orbits
+over `V ∩ T` (`TauCeti.MulAction.isOpenEmbedding_quotientMk_of_gauge`).
+
 ## References
 
 * J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Springer, 2013, proof of Theorem 21.10
@@ -271,5 +278,70 @@ theorem exists_isOpen_injOn_isLocalHomeomorphOn_smul_slice (hx : x ∈ T) {W : S
     (h₁.prodMk_nhds (tendsto_subtype_rng.2 (h₂.congr' (ht.mono fun _ h ↦ h.symm))))
 
 end GaugeFixing
+
+/-! ### Charts from a gauge on a subset -/
+
+section Gauge
+
+variable {E : Type*} [TopologicalSpace E] [MulAction G E] [ContinuousSMul G E]
+
+/-- **Slices chart the orbit spaces of all spaces over `X`.** Let `T`, `A ⊆ X` and an open set `V`
+be such that no element of `G` other than `1` moves a point of `V ∩ T ∩ A` into `V ∩ T`, and let
+`γ : X → G` be continuous on `V ∩ A`, equal to `1` on `V ∩ T ∩ A`, with `γ y • y ∈ T` for
+`y ∈ V ∩ A`. Let `π : E → X` be a continuous equivariant map, and let `𝓔` be a set of orbits in `E`
+all of whose points lie over `A`. Then `e ↦ [e]` is an open embedding into `𝓔` of the set of those
+points of the orbits in `𝓔` that lie over `V ∩ T`.
+
+For `E = X` this is a chart of a subspace of the orbit space of `X`. For `E = X × Y` and `π` the
+projection, it identifies a part of the orbit space of `X × Y` with a product of the slice and
+`Y`. -/
+@[to_additive TauCeti.AddAction.isOpenEmbedding_quotientMk_of_gauge
+  /-- **Slices chart the orbit spaces of all spaces over `X`.** Let `T`, `A ⊆ X` and an open set
+  `V` be such that no element of `G` other than `0` moves a point of `V ∩ T ∩ A` into `V ∩ T`, and
+  let `γ : X → G` be continuous on `V ∩ A`, equal to `0` on `V ∩ T ∩ A`, with `γ y +ᵥ y ∈ T` for
+  `y ∈ V ∩ A`. Let `π : E → X` be a continuous equivariant map, and let `𝓔` be a set of orbits in
+  `E` all of whose points lie over `A`. Then `e ↦ [e]` is an open embedding into `𝓔` of the set of
+  those points of the orbits in `𝓔` that lie over `V ∩ T`.
+
+  For `E = X` this is a chart of a subspace of the orbit space of `X`. For `E = X × Y` and `π` the
+  projection, it identifies a part of the orbit space of `X × Y` with a product of the slice and
+  `Y`. -/]
+theorem isOpenEmbedding_quotientMk_of_gauge {A T V : Set X} (hV : IsOpen V) {γ : X → G}
+    (hγ : ContinuousOn γ (V ∩ A)) (hγT : ∀ y ∈ V ∩ A, γ y • y ∈ T)
+    (hone : ∀ y ∈ V ∩ T ∩ A, γ y = 1 ∧ ∀ g : G, g • y ∈ V ∩ T → g = 1)
+    {π : E → X} (hπ : Continuous π) (hπG : ∀ (g : G) (e : E), π (g • e) = g • π e)
+    {𝓔 : Set (MulAction.orbitRel.Quotient G E)} (h𝓔 : ∀ e : E, Quotient.mk _ e ∈ 𝓔 → π e ∈ A) :
+    IsOpenEmbedding fun e : {e : E | Quotient.mk (MulAction.orbitRel G E) e ∈ 𝓔 ∧ π e ∈ V ∩ T} ↦
+      (⟨Quotient.mk (MulAction.orbitRel G E) e, e.property.1⟩ : 𝓔) := by
+  refine .of_continuous_injective_isOpenMap
+    ((continuous_quot_mk.comp continuous_subtypeVal).subtype_mk _) ?_ ?_
+  · rintro ⟨e, he𝓔, he⟩ ⟨e', he'𝓔, he'⟩ hee'
+    obtain ⟨g, rfl⟩ := MulAction.mem_orbit_iff.mp
+      (MulAction.orbitRel_apply.mp (Quotient.exact (congrArg Subtype.val hee')))
+    have hg : g = 1 := (hone _ ⟨he', h𝓔 _ he'𝓔⟩).2 g (by rwa [← hπG])
+    simp [hg]
+  · rintro _ ⟨t, ht, rfl⟩
+    -- The orbits through `t` are those through the points `e` with `γ (π e) • e` in `t`.
+    set B : Set E := Quotient.mk (MulAction.orbitRel G E) ⁻¹' 𝓔
+    have hγB : ContinuousOn (fun e : B ↦ γ (π e) • (e : E)) {e : B | π e ∈ V} :=
+      (hγ.comp (hπ.comp continuous_subtypeVal).continuousOn fun e he ↦ ⟨he, h𝓔 _ e.property⟩).smul
+        continuous_subtypeVal.continuousOn
+    have hVB : IsOpen {e : B | π e ∈ V} := hV.preimage (hπ.comp continuous_subtypeVal)
+    have hopen := hγB.isOpen_inter_preimage hVB (ht.inter (hV.preimage hπ))
+    have hmap := (MulAction.isOpenQuotientMap_quotientMk (Γ := G) (T := E)).isOpenMap
+      |>.restrictPreimage 𝓔 _ hopen
+    convert hmap using 1
+    ext q
+    constructor
+    · rintro ⟨⟨e, he𝓔, he⟩, het, rfl⟩
+      refine ⟨⟨e, he𝓔⟩, ⟨he.1, ?_⟩, rfl⟩
+      simpa [(hone _ ⟨he, h𝓔 _ he𝓔⟩).1] using And.intro het he.1
+    · rintro ⟨⟨e, he𝓔⟩, ⟨heV, het, heV'⟩, rfl⟩
+      have hmk : Quotient.mk (MulAction.orbitRel G E) (γ (π e) • e) = Quotient.mk _ e :=
+        Quotient.sound (MulAction.orbitRel_apply.mpr (MulAction.mem_orbit e (γ (π e))))
+      exact ⟨⟨γ (π e) • e, hmk.symm ▸ he𝓔, heV', hπG _ e ▸ hγT _ ⟨heV, h𝓔 e he𝓔⟩⟩, het,
+        Subtype.ext hmk⟩
+
+end Gauge
 
 end TauCeti.MulAction

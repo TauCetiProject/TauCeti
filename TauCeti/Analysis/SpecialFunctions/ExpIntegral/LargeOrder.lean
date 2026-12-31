@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Exp.PartialSums.Coeff
-public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized
+public import TauCeti.Analysis.SpecialFunctions.ExpIntegral.Generalized.Basic
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.Complex.Polynomial.Conjugation

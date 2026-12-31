@@ -89,7 +89,7 @@ theorem IsLieSmoothVector.integral_smul_apply {T : Type*} [TopologicalSpace T] [
 /-- Let `P` be a continuous operator that preserves the smooth vectors, takes values in a
 finite-dimensional subspace `W` and is the identity on `W`. Then every vector of `W` is smooth:
 the image under `P` of the dense subspace of smooth vectors is dense in `W`. -/
-theorem le_lieSmoothVectors_of_finiteDimensional [T2Space G] [FiniteDimensional ℝ E]
+theorem le_lieSmoothVectors_of_finiteDimensional [FiniteDimensional ℝ E]
     (hπ : ∀ v, Continuous fun g ↦ π g v)
     (P : V →L[ℂ] V) (hP : ∀ v, IsLieSmoothVector I π v → IsLieSmoothVector I π (P v))
     {W : Submodule ℂ V} [FiniteDimensional ℂ W] (hPW : ∀ v, P v ∈ W) (hW : ∀ w ∈ W, P w = w) :
