@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Instances.ENat
 public import Mathlib.Topology.MetricSpace.Polish
 import Mathlib.Data.ENat.Lattice
-import TauCeti.Topology.Clopen
+import TauCeti.Topology.Frontier
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
@@ -50,7 +50,9 @@ theorem tendsto_nhds_iff_natCast_le {α : Type*} {l : Filter α} {f : α → ℕ
     Tendsto f l (𝓝 a) ↔ ∀ n : ℕ, ∀ᶠ x in l, ((n : ℕ∞) ≤ f x ↔ (n : ℕ∞) ≤ a) := by
   constructor
   · intro h n
-    exact (isClopen_Ici (natCast_ne_top n)).eventually_mem_iff_of_tendsto h
+    have ha : a ∉ frontier (Ici (n : ℕ∞)) := by
+      simp [(isClopen_Ici (natCast_ne_top n)).frontier_eq]
+    exact h.eventually (TauCeti.notMem_frontier_iff_eventually.1 ha)
   · intro h
     by_cases ha : a = ⊤
     · subst ha
