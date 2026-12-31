@@ -1,0 +1,212 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Riemannian.ParametricArea.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Basic
+
+/-!
+# The Hopf differential of a map from the plane
+
+Let `f : ℂ → N` be a map into a Riemannian manifold `(N, h)`, and write `f_x` and `f_y` for its
+partial derivatives in the directions `1` and `i`. Its **Hopf differential** is the quadratic
+differential `Φ(f) = φ dz²` whose coefficient is the value of the pulled-back metric `f*h`,
+extended complex-bilinearly, on `∂_z = ½(∂_x − i∂_y)`:
+
+`φ = h(f_z, f_z) = ¼(|f_x|² − |f_y|² − 2i h(f_x, f_y))`.
+
+It vanishes exactly where `f` is weakly conformal, that is, where `|f_x| = |f_y|` and
+`h(f_x, f_y) = 0`. With `e = ½(|f_x|² + |f_y|²)` the Dirichlet energy density of `f` and
+`J f = √(|f_x|²|f_y|² − h(f_x, f_y)²)` its area density, the algebraic identity
+
+`(J f)² + 4|φ|² = e²`
+
+measures the defect between area and energy: `J f ≤ e`, with equality exactly where `Φ(f)`
+vanishes. Integrating, a `C¹` map whose area on a set equals its finite energy there is weakly
+conformal almost everywhere on the set, and conversely.
+
+## Main definitions
+
+* `TauCeti.hopfDifferential`: the coefficient `φ` of the Hopf differential of a map from `ℂ`.
+
+## Main results
+
+* `TauCeti.hopfDifferential_eq_zero_iff`: `Φ(f)` vanishes exactly where `f` is weakly conformal.
+* `TauCeti.riemannianJacobian_sq_add_four_mul_norm_sq_hopfDifferential`: `(J f)² + 4|φ|² = e²`.
+* `TauCeti.riemannianJacobian_eq_sqrt_sub_four_mul_norm_sq_hopfDifferential`:
+  `J f = √(e² − 4|φ|²)`.
+* `TauCeti.riemannianJacobian_eq_mapDirichletEnergyDensity_iff_hopfDifferential_eq_zero`: the area
+  density equals the energy density exactly where `Φ(f)` vanishes.
+* `TauCeti.ae_hopfDifferential_eq_zero_of_parametricAreaOn_eq`: if a `C¹` map has finite energy on
+  a set, equal to its area there, its Hopf differential vanishes almost everywhere on
+  the set. The converse, with no hypotheses, is
+  `TauCeti.parametricAreaOn_eq_mapDirichletEnergyOn_of_ae_hopfDifferential_eq_zero`.
+* `TauCeti.hopfDifferential_mul_add_mul_conj`: the real-linear map `z ↦ a z + b (conj z)` of the
+  flat plane has Hopf differential `a (conj b)`, which fixes the normalisation.
+
+## References
+
+* H. Pan, M. Wolf, *Ray structures on Teichmüller space*, Acta Math. 236 (2026), §3.2.
+* N. Sagman, P. Smillie, *Unstable minimal surfaces in symmetric spaces of non-compact type*,
+  Ann. of Math. 204 (2026), §2.2.
+-/
+
+public section
+
+noncomputable section
+
+open Bundle MeasureTheory Set
+open scoped ENNReal InnerProductSpace Manifold
+
+namespace TauCeti
+
+variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+
+variable (J) in
+/-- The coefficient `φ` of the **Hopf differential** `Φ(f) = φ dz²` of a map `f` from `ℂ` into a
+Riemannian manifold: `φ = ¼(|f_x|² − |f_y|² − 2i h(f_x, f_y))`, the value of the pulled-back metric
+`f*h` on `∂_z = ½(∂_x − i∂_y)` extended complex-bilinearly. Here `f_x` and `f_y` are the
+differentials of `f` applied to `1` and `i`. Where `f` is not differentiable, `mfderiv` is `0` and
+so is `φ`. -/
+def hopfDifferential (f : ℂ → N) (z : ℂ) : ℂ :=
+  (((‖mfderiv 𝓘(ℝ, ℂ) J f z (1 : ℂ)‖ ^ 2 - ‖mfderiv 𝓘(ℝ, ℂ) J f z Complex.I‖ ^ 2 : ℝ) : ℂ) -
+    2 * ((⟪mfderiv 𝓘(ℝ, ℂ) J f z (1 : ℂ), mfderiv 𝓘(ℝ, ℂ) J f z Complex.I⟫_ℝ : ℝ) : ℂ) *
+      Complex.I) / 4
+
+variable {f : ℂ → N} {z : ℂ}
+
+/-- The defining formula of the Hopf differential. -/
+theorem hopfDifferential_def (f : ℂ → N) (z : ℂ) :
+    hopfDifferential J f z =
+      (((‖mfderiv 𝓘(ℝ, ℂ) J f z (1 : ℂ)‖ ^ 2 - ‖mfderiv 𝓘(ℝ, ℂ) J f z Complex.I‖ ^ 2 : ℝ) : ℂ) -
+        2 * ((⟪mfderiv 𝓘(ℝ, ℂ) J f z (1 : ℂ), mfderiv 𝓘(ℝ, ℂ) J f z Complex.I⟫_ℝ : ℝ) : ℂ) *
+          Complex.I) / 4 :=
+  (rfl)
+
+/-- The real part of the Hopf differential is `¼(|f_x|² − |f_y|²)`. -/
+@[simp]
+theorem hopfDifferential_re (f : ℂ → N) (z : ℂ) :
+    (hopfDifferential J f z).re =
+      (‖mfderiv 𝓘(ℝ, ℂ) J f z (1 : ℂ)‖ ^ 2 - ‖mfderiv 𝓘(ℝ, ℂ) J f z Complex.I‖ ^ 2) / 4 := by
+  simp [hopfDifferential_def, -Complex.ofReal_pow]
+
+/-- The imaginary part of the Hopf differential is `−½ h(f_x, f_y)`. -/
+@[simp]
+theorem hopfDifferential_im (f : ℂ → N) (z : ℂ) :
+    (hopfDifferential J f z).im =
+      -⟪mfderiv 𝓘(ℝ, ℂ) J f z (1 : ℂ), mfderiv 𝓘(ℝ, ℂ) J f z Complex.I⟫_ℝ / 2 := by
+  simp [hopfDifferential_def, -Complex.ofReal_pow]
+  ring
+
+/-- The squared modulus of the Hopf differential: `16|φ|² = (|f_x|² − |f_y|²)² + 4 h(f_x, f_y)²`. -/
+theorem sixteen_mul_norm_sq_hopfDifferential (f : ℂ → N) (z : ℂ) :
+    16 * ‖hopfDifferential J f z‖ ^ 2 =
+      (‖mfderiv 𝓘(ℝ, ℂ) J f z (1 : ℂ)‖ ^ 2 - ‖mfderiv 𝓘(ℝ, ℂ) J f z Complex.I‖ ^ 2) ^ 2 +
+        4 * ⟪mfderiv 𝓘(ℝ, ℂ) J f z (1 : ℂ), mfderiv 𝓘(ℝ, ℂ) J f z Complex.I⟫_ℝ ^ 2 := by
+  rw [Complex.sq_norm, Complex.normSq_apply, hopfDifferential_re, hopfDifferential_im]
+  ring
+
+/-- **The Hopf differential vanishes exactly where the map is weakly conformal**: where the
+partial derivatives `f_x` and `f_y` are orthogonal and have equal length. -/
+theorem hopfDifferential_eq_zero_iff :
+    hopfDifferential J f z = 0 ↔
+      ⟪mfderiv 𝓘(ℝ, ℂ) J f z (1 : ℂ), mfderiv 𝓘(ℝ, ℂ) J f z Complex.I⟫_ℝ = 0 ∧
+        ‖mfderiv 𝓘(ℝ, ℂ) J f z (1 : ℂ)‖ = ‖mfderiv 𝓘(ℝ, ℂ) J f z Complex.I‖ := by
+  rw [Complex.ext_iff, hopfDifferential_re, hopfDifferential_im,
+    ← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)]
+  simp [sub_eq_zero, and_comm]
+
+/-- The Dirichlet energy density of a map from `ℂ` is `e = ½(|f_x|² + |f_y|²)`. -/
+theorem mapDirichletEnergyDensity_eq_norm_sq_add_norm_sq_div_two (f : ℂ → N) (z : ℂ) :
+    mapDirichletEnergyDensity J f z =
+      (‖mfderiv 𝓘(ℝ, ℂ) J f z (1 : ℂ)‖ ^ 2 + ‖mfderiv 𝓘(ℝ, ℂ) J f z Complex.I‖ ^ 2) / 2 := by
+  rw [mapDirichletEnergyDensity_eq_sum Complex.orthonormalBasisOneI, Fin.sum_univ_two]
+  simp
+
+/-- **Area density, energy density and the Hopf differential.** For a map `f` from `ℂ` into a
+Riemannian manifold, with `J f` its Riemannian Jacobian in any orthonormal basis of `ℂ`,
+`e = ½(|f_x|² + |f_y|²)` its Dirichlet energy density and `φ` its Hopf differential,
+`(J f)² + 4|φ|² = e²`. -/
+theorem riemannianJacobian_sq_add_four_mul_norm_sq_hopfDifferential {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (b : OrthonormalBasis ι ℝ ℂ) (f : ℂ → N) (z : ℂ) :
+    riemannianJacobian (I := J) b.toBasis f z ^ 2 + 4 * ‖hopfDifferential J f z‖ ^ 2 =
+      mapDirichletEnergyDensity J f z ^ 2 := by
+  -- The Jacobian does not depend on the orthonormal basis; compute it in the basis `1, i`.
+  have hb : riemannianJacobian (I := J) b.toBasis f z =
+      riemannianJacobian (I := J) Complex.orthonormalBasisOneI.toBasis f z := by
+    rw [riemannianJacobian_eq_normDet, riemannianJacobian_eq_normDet]
+  have hJ := riemannianJacobian_sq_eq_norm_sq_mul_norm_sq_sub_inner_sq (I := J)
+    Complex.orthonormalBasisOneI f z
+  simp only [Complex.coe_orthonormalBasisOneI, Matrix.cons_val_zero, Matrix.cons_val_one] at hJ
+  rw [hb, hJ, mapDirichletEnergyDensity_eq_norm_sq_add_norm_sq_div_two]
+  linear_combination sixteen_mul_norm_sq_hopfDifferential (J := J) f z / 4
+
+/-- **The area density in terms of the energy density and the Hopf differential**:
+`J f = √(e² − 4|φ|²)`. -/
+theorem riemannianJacobian_eq_sqrt_sub_four_mul_norm_sq_hopfDifferential {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (b : OrthonormalBasis ι ℝ ℂ) (f : ℂ → N) (z : ℂ) :
+    riemannianJacobian (I := J) b.toBasis f z =
+      √(mapDirichletEnergyDensity J f z ^ 2 - 4 * ‖hopfDifferential J f z‖ ^ 2) := by
+  rw [← riemannianJacobian_sq_add_four_mul_norm_sq_hopfDifferential b, add_sub_cancel_right,
+    Real.sqrt_sq (riemannianJacobian_nonneg _ _ _)]
+
+/-- **Area density equals energy density exactly where the Hopf differential vanishes.** -/
+theorem riemannianJacobian_eq_mapDirichletEnergyDensity_iff_hopfDifferential_eq_zero {ι : Type*}
+    [Fintype ι] [DecidableEq ι] (b : OrthonormalBasis ι ℝ ℂ) (f : ℂ → N) (z : ℂ) :
+    riemannianJacobian (I := J) b.toBasis f z = mapDirichletEnergyDensity J f z ↔
+      hopfDifferential J f z = 0 := by
+  rw [← sq_eq_sq₀ (riemannianJacobian_nonneg _ _ _) (mapDirichletEnergyDensity_nonneg _ _),
+    ← riemannianJacobian_sq_add_four_mul_norm_sq_hopfDifferential b, left_eq_add]
+  simp
+
+/-- If the Hopf differential of `f` vanishes almost everywhere on `s`, the area of `f` on `s`
+equals its energy there. -/
+theorem parametricAreaOn_eq_mapDirichletEnergyOn_of_ae_hopfDifferential_eq_zero {s : Set ℂ}
+    (h : ∀ᵐ z ∂volume.restrict s, hopfDifferential J f z = 0) :
+    parametricAreaOn J f s = mapDirichletEnergyOn J f s :=
+  parametricAreaOn_eq_mapDirichletEnergyOn_of_ae Complex.orthonormalBasisOneI f s
+    (h.mono fun z hz ↦ by simpa using hopfDifferential_eq_zero_iff.1 hz)
+
+/-- **Equality of area and energy forces weak conformality.** Let `f : ℂ → N` be `C¹` on an open
+set `U` containing a set `s`, into a Riemannian manifold with a continuous metric. If
+the energy of `f` on `s` is finite and equal to its area on `s`, the Hopf differential of `f`
+vanishes almost everywhere on `s`. Finiteness is needed: `(x, y) ↦ (2x, y)` has area and energy
+`∞` on `ℂ` and Hopf differential `3/4`. The converse is
+`TauCeti.parametricAreaOn_eq_mapDirichletEnergyOn_of_ae_hopfDifferential_eq_zero`. -/
+theorem ae_hopfDifferential_eq_zero_of_parametricAreaOn_eq [IsManifold J 1 N]
+    [IsContinuousRiemannianBundle E' (fun y : N ↦ TangentSpace J y)] {U s : Set ℂ}
+    (hU : IsOpen U) (hf : ContMDiffOn 𝓘(ℝ, ℂ) J 1 f U) (hsU : s ⊆ U)
+    (hE : mapDirichletEnergyOn J f s ≠ ⊤)
+    (hA : parametricAreaOn J f s = mapDirichletEnergyOn J f s) :
+    ∀ᵐ z ∂volume.restrict s, hopfDifferential J f z = 0 :=
+  (ae_inner_eq_zero_and_norm_eq_of_parametricAreaOn_eq Complex.orthonormalBasisOneI hU hf hsU hE
+    hA).mono fun z hz ↦ hopfDifferential_eq_zero_iff.2 (by simpa using hz)
+
+open scoped ComplexConjugate in
+/-- **The Hopf differential of a real-linear map of the flat plane.** Every real-linear map of `ℂ`
+is `z ↦ a z + b (conj z)`, with Wirtinger derivatives `∂_z f = a` and `∂_(conj z) f = b`, and its
+Hopf differential is `a (conj b)`. For instance `(x, y) ↦ (2x, y)`, which is
+`z ↦ (3/2) z + (1/2) (conj z)`, has Hopf differential `3/4`, the map `z ↦ z + ½ (conj z)` has
+`1/2`, and the conformal maps `z ↦ a z` and `z ↦ b (conj z)` have `0`. -/
+theorem hopfDifferential_mul_add_mul_conj (a b w : ℂ) :
+    hopfDifferential 𝓘(ℝ, ℂ) (fun z ↦ a * z + b * conj z) w = a * conj b := by
+  let L : ℂ →L[ℝ] ℂ := a • ContinuousLinearMap.id ℝ ℂ + b • (Complex.conjCLE : ℂ →L[ℝ] ℂ)
+  have hL : (fun z ↦ a * z + b * conj z) = ⇑L := by
+    funext z; simp [L]
+  -- Read the differential of `L` in the model space `ℂ`, where it is `L` itself.
+  have hD (v : ℂ) : NormedSpace.fromTangentSpace (L w) (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) L w v) = L v := by
+    rw [L.mfderiv_eq]
+    exact NormedSpace.fromTangentSpace_apply _ _
+  have h1 : L 1 = a + b := by simp [L]
+  have hI : L Complex.I = (a - b) * Complex.I := by simp [L]; ring
+  rw [hL, hopfDifferential_def, norm_tangentSpace_vectorSpace, norm_tangentSpace_vectorSpace,
+    Manifold.inner_tangentSpace_vectorSpace, hD, hD, h1, hI]
+  apply Complex.ext <;>
+    simp [Complex.sq_norm, Complex.normSq_apply, Complex.inner] <;> ring
+
+end TauCeti
