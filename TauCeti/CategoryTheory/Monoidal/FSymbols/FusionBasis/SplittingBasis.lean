@@ -118,35 +118,24 @@ theorem splittingRight_mk (a b c d f : ι) (k : Fin (N.N b c f)) (l : Fin (N.N a
 theorem splittingLeft_comp_left [DecidableEq ι] (a b c d : ι)
     [(tensorRight (S c)).PreservesZeroMorphisms] (x x' : N.Left a b c d) :
     φ.splittingLeft hS a b c d x ≫ φ.left a b c d x' = if x = x' then 𝟙 (S d) else 0 := by
-  have h0 {X Y : C} : (0 : X ⟶ Y) ▷ S c = 0 := by
-    simpa only [Functor.flip_obj_map, curriedTensor_map_app] using
-      (tensorRight (S c)).map_zero X Y
   obtain ⟨e, i, j⟩ := x
   obtain ⟨e', i', j'⟩ := x'
-  rw [splittingLeft_mk, left_mk, Category.assoc, ← comp_whiskerRight_assoc]
-  obtain rfl | he := eq_or_ne e e'
-  · obtain rfl | hi := eq_or_ne i i'
-    · simp
-    · simp [hi, h0]
-  · rw [hS.homOrthogonal.eq_zero he (φ.splittingBasis hS a b e i ≫ φ.basis a b e' i')]
-    simp [he, h0]
+  simpa only [splittingLeft_mk, left_mk, Functor.flip_obj_map, curriedTensor_map_app] using
+    hS.homOrthogonal.comp_map_comp_map_comp (tensorRight (S c))
+      (φ.splittingBasis_comp_basis hS a b) (fun e ↦ φ.splittingBasis_comp_basis hS e c d)
+      ⟨e, i, j⟩ ⟨e', i', j'⟩
 
 /-- The right splitting family is dual to the right family. -/
 @[reassoc (attr := simp)]
 theorem splittingRight_comp_right [DecidableEq ι] (a b c d : ι)
     [(tensorLeft (S a)).PreservesZeroMorphisms] (y y' : N.Right a b c d) :
     φ.splittingRight hS a b c d y ≫ φ.right a b c d y' = if y = y' then 𝟙 (S d) else 0 := by
-  have h0 {X Y : C} : S a ◁ (0 : X ⟶ Y) = 0 := by
-    simpa only [curriedTensor_obj_map] using (tensorLeft (S a)).map_zero X Y
   obtain ⟨f, k, l⟩ := y
   obtain ⟨f', k', l'⟩ := y'
-  rw [splittingRight_mk, right_mk, Category.assoc, ← whiskerLeft_comp_assoc]
-  obtain rfl | hf := eq_or_ne f f'
-  · obtain rfl | hk := eq_or_ne k k'
-    · simp
-    · simp [hk, h0]
-  · rw [hS.homOrthogonal.eq_zero hf (φ.splittingBasis hS b c f k ≫ φ.basis b c f' k')]
-    simp [hf, h0]
+  simpa only [splittingRight_mk, right_mk, curriedTensor_obj_map] using
+    hS.homOrthogonal.comp_map_comp_map_comp (tensorLeft (S a))
+      (φ.splittingBasis_comp_basis hS b c) (fun f ↦ φ.splittingBasis_comp_basis hS a f d)
+      ⟨f, k, l⟩ ⟨f', k', l'⟩
 
 variable [MonoidalPreadditive C] [MonoidalLinear R C] [Fintype ι]
 
@@ -188,19 +177,20 @@ summation over its row index. -/
 theorem splittingLeft_comp_associator (a b c d : ι) (x : N.Left a b c d) :
     φ.splittingLeft hS a b c d x ≫ (α_ (S a) (S b) (S c)).hom =
       ∑ y, (φ.fSymbols hS).Finv a b c d y x • φ.splittingRight hS a b c d y := by
-  refine hS.hom_ext_of_basis (φ.rightBasis hS a b c d) fun y ↦ ?_
-  simp [associator_comp_right_eq_fSymbols φ hS, Preadditive.comp_sum, Preadditive.sum_comp]
+  rw [← coe_splittingLeftBasis, ← coe_splittingRightBasis, splittingLeftBasis, splittingRightBasis]
+  exact hS.homToDual_comp_of_comp_eq_sum
+    (M := fun x y ↦ (φ.fSymbols hS).Finv a b c d y x) (fun y ↦ by
+      rw [coe_rightBasis, coe_leftBasis, associator_comp_right_eq_fSymbols φ hS]) x
 
 /-- Across the inverse associator, the right splitting family is expressed in the left splitting
 family by the F-matrix, with the summation over its row index. -/
 theorem splittingRight_comp_associator_inv (a b c d : ι) (y : N.Right a b c d) :
     φ.splittingRight hS a b c d y ≫ (α_ (S a) (S b) (S c)).inv =
       ∑ x, (φ.fSymbols hS).F a b c d x y • φ.splittingLeft hS a b c d x := by
-  refine hS.hom_ext_of_basis (φ.leftBasis hS a b c d) fun x ↦ ?_
-  trans (φ.fSymbols hS).F a b c d x y • 𝟙 (S d)
-  · rw [coe_leftBasis, φ.left_eq_fSymbols hS]
-    simp [Preadditive.comp_sum]
-  · simp [Preadditive.sum_comp]
+  rw [← coe_splittingLeftBasis, ← coe_splittingRightBasis, splittingLeftBasis, splittingRightBasis]
+  exact hS.homToDual_comp_of_comp_eq_sum
+    (M := fun y x ↦ (φ.fSymbols hS).F a b c d x y) (fun x ↦ by
+      rw [coe_leftBasis, coe_rightBasis, φ.left_eq_fSymbols hS, Iso.inv_hom_id_assoc]) y
 
 variable {φ hS}
 
