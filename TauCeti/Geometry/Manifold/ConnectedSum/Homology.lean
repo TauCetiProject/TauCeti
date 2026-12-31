@@ -316,17 +316,6 @@ theorem singularHomologyEquiv_symm_inr (hE : 0 < Module.finrank ℝ E) (hk : 2 �
   rw [LinearEquiv.apply_symm_apply, singularHomologyEquiv_apply_right,
     ← singularHomologyPunctureEquiv_apply R A hE hkn hk' h₂, LinearEquiv.symm_apply_apply]
 
-/-- An open embedding of the coordinate space into the standard `m`-sphere forces the coordinate
-dimension to be `m`, by invariance of dimension in a stereographic chart. -/
-private theorem finrank_eq_of_isOpenEmbedding_sphere (hE : 0 < Module.finrank ℝ E) {m : ℕ}
-    {e : E → TopCat.sphere.{w} m} (he : IsOpenEmbedding e) : Module.finrank ℝ E = m := by
-  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos hE
-  let Q := (he.toOpenPartialHomeomorph e).trans (chartAt (ULift.{w} (Fin m) → ℝ) (e 0))
-  have h0 : (0 : E) ∈ Q.source := by simp [Q]
-  have : Nonempty Q.source := ⟨⟨0, h0⟩⟩
-  rw [Q.open_source.isOpenEmbedding_subtypeVal.finrank_eq Q.isOpenEmbedding_restrict,
-    Module.finrank_fintype_fun_eq_card, Fintype.card_ulift, Fintype.card_fin]
-
 /-- Connected sum with the actual standard `m`-sphere does not change homology in degree `k`,
 for `2 ≤ k` with `k` and `k + 1` different from the dimension. The open coordinate embedding forces
 the dimension to be `m`. The equivalence is the left marked factor, hence uses the inverse puncture
@@ -338,9 +327,14 @@ def singularHomologySphereEquiv (hE : 0 < Module.finrank ℝ E) (hk : 2 ≤ k)
       singularHomologyModule R A (TauCeti.ConnectedSum e₁ e₂) k :=
   have : Subsingleton (singularHomologyModule R A (TopCat.sphere.{w} m) k) := by
     obtain ⟨q, rfl⟩ : ∃ q, k = q + 1 := ⟨k - 1, by omega⟩
+    have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos hE
+    -- The sphere is charted on `ULift (Fin m) → ℝ`, so the coordinate dimension is `m`.
+    have hm : Module.finrank ℝ E = m := by
+      rw [h₂.finrank_eq_of_chartedSpace (F := ULift.{w} (Fin m) → ℝ),
+        Module.finrank_fintype_fun_eq_card, Fintype.card_ulift, Fintype.card_fin]
     exact ModuleCat.subsingleton_of_isZero
       (isZero_singularHomologyFunctor_topCatSphere_of_ne (ModuleCat.of R A) (n := m)
-        (finrank_eq_of_isOpenEmbedding_sphere hE h₂ ▸ hkn))
+        (hm ▸ hkn))
   letI : Unique (singularHomologyModule R A (TopCat.sphere.{w} m) k) := uniqueOfSubsingleton 0
   (LinearEquiv.prodUnique (R := R) (M := singularHomologyModule R A M k)
     (M₂ := singularHomologyModule R A (TopCat.sphere.{w} m) k)).symm.trans
@@ -367,9 +361,11 @@ end General
 
 /-! ### The integral second homology
 
-The case `k = 2` with integer coefficients, where the dimension conditions reduce to
-`3 < finrank ℝ E`. The statements use `TauCeti.secondHomology`, the home of intersection forms;
-it is the general homology with coefficients in `ULift ℤ`. -/
+The case `k = 2` with integer coefficients. The general dimension conditions become
+`0 < finrank ℝ E`, `finrank ℝ E ≠ 2` and `finrank ℝ E ≠ 3`; these statements assume the single
+stronger bound `3 < finrank ℝ E`, which differs only in excluding `finrank ℝ E = 1`, where both
+sides vanish. The statements use `TauCeti.secondHomology`, the home of intersection forms; it is
+the general homology with coefficients in `ULift ℤ`. -/
 
 section Integral
 

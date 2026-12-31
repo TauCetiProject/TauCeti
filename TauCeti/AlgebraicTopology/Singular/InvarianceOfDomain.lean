@@ -75,6 +75,8 @@ directions of `E` would cross the same values near `p`, contradicting injectivit
   injective on a nonempty open subset of `ℝᵐ` with values in `ℝⁿ` forces `m ≤ n`.
 * `Topology.IsOpenEmbedding.finrank_le_of_isEmbedding` and `Topology.IsOpenEmbedding.finrank_eq`:
   its form for embeddings, a nonempty open subset of `ℝᵐ` embeds into `ℝⁿ` only if `m ≤ n`.
+* `Topology.IsOpenEmbedding.finrank_eq_of_chartedSpace`: an open embedding of `ℝᵐ` into a manifold
+  charted on `ℝⁿ` forces `m = n`.
 * `IsOpen.image_of_continuousOn_of_injOn_sdiff`: the image of an open set of a normed space under a
   map injective on it away from one compact fibre is open (Brown's Theorem 0 for one inverse set).
 
@@ -459,6 +461,18 @@ theorem finrank_eq [Nonempty X] {f : X → E} (hf : IsOpenEmbedding f) {g : X �
     (hg : IsOpenEmbedding g) : finrank ℝ E = finrank ℝ F :=
   (hf.finrank_le_of_isEmbedding hg.isEmbedding).antisymm (hg.finrank_le_of_isEmbedding
     hf.isEmbedding)
+
+/-- **Invariance of dimension in a chart.** An open embedding of a finite-dimensional real normed
+space `E` into a topological manifold `N` charted on `F` forces `finrank ℝ E = finrank ℝ F`: read
+the embedding through a chart around the image of `0`, where it becomes an open embedding of an
+open subset of `E` into `F`. For `N` a normed space this is `finrank_eq`. -/
+theorem finrank_eq_of_chartedSpace {e : E → N} (he : IsOpenEmbedding e) :
+    finrank ℝ E = finrank ℝ F := by
+  -- Compose the embedding with a chart at `e 0`; its source is an open set containing `0`.
+  let Q := (he.toOpenPartialHomeomorph e).trans (chartAt F (e 0))
+  have h0 : (0 : E) ∈ Q.source := by simp [Q]
+  have : Nonempty Q.source := ⟨⟨0, h0⟩⟩
+  exact Q.open_source.isOpenEmbedding_subtypeVal.finrank_eq Q.isOpenEmbedding_restrict
 
 end Topology.IsOpenEmbedding
 
