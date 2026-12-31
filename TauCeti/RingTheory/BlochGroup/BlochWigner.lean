@@ -46,8 +46,9 @@ regulator exactly when `D` vanishes on its image under every complex embedding.
 
 ## Main results
 
-* `TauCeti.preBloch.blochWignerDesc_tmul`, `TauCeti.preBloch.eq_blochWignerDesc_iff`: the value
-  `q D(z)` on `q ⊗ [z]`, and the characterization of `blochWignerDesc` by its values on symbols.
+* `TauCeti.preBloch.blochWignerDesc_tmul_preBlochSymbol`,
+  `TauCeti.preBloch.eq_blochWignerDesc_iff`: the value `q D(z)` on `q ⊗ [z]`, and the
+  characterization of `blochWignerDesc` by its values on symbols.
 * `TauCeti.preBloch.blochWignerDesc_comp_baseChange_map_comp`: compatibility of the coordinates
   with extension of scalars along a ring homomorphism.
 * `TauCeti.preBloch.blochWignerDesc_comp_baseChange_map_starRingEnd_comp`,
@@ -92,15 +93,16 @@ private theorem blochWigner_fiveTerm_ringInverse (x y : ℂ) (h : IsFiveTermAdmi
 
 /-- The **Bloch–Wigner regulator** on the rational pre-Bloch group of `ℂ`: the unique `ℚ`-linear
 map `ℚ ⊗ P(ℂ) → ℝ` sending `[z]₂ = 1 ⊗ [z]` to the Bloch–Wigner dilogarithm `D(z)`
-(`TauCeti.preBloch.blochWignerDesc_tmul`, `TauCeti.preBloch.eq_blochWignerDesc_iff`). It exists
-because `D` satisfies the five-term relation. -/
+(`TauCeti.preBloch.blochWignerDesc_tmul_preBlochSymbol`,
+`TauCeti.preBloch.eq_blochWignerDesc_iff`). It exists because `D` satisfies the five-term
+relation. -/
 def blochWignerDesc : ℚ ⊗[ℤ] preBloch ℂ →ₗ[ℚ] ℝ :=
   (liftOfFiveTerm blochWigner blochWigner_fiveTerm_ringInverse).toIntLinearMap.liftBaseChange ℚ
 
 /-- `blochWignerDesc (q ⊗ [z]) = q D(z)` for every `z ∈ ℂ`, including `z = 0, 1`, where both sides
 vanish. -/
 @[simp]
-theorem blochWignerDesc_tmul (q : ℚ) (z : ℂ) :
+theorem blochWignerDesc_tmul_preBlochSymbol (q : ℚ) (z : ℂ) :
     blochWignerDesc (q ⊗ₜ preBlochSymbol z) = q * blochWigner z := by
   rcases eq_or_ne z 0 with rfl | hz
   · simp
@@ -108,15 +110,16 @@ theorem blochWignerDesc_tmul (q : ℚ) (z : ℂ) :
     liftOfFiveTerm_preBlochSymbol_of_ne_zero _ _ (by simp) hz, Rat.smul_def]
 
 /-- On the symbol `[z]₂ = 1 ⊗ [z]` the regulator is `D(z)`. -/
-theorem blochWignerDesc_one_tmul (z : ℂ) :
+theorem blochWignerDesc_one_tmul_preBlochSymbol (z : ℂ) :
     blochWignerDesc (1 ⊗ₜ preBlochSymbol z) = blochWigner z := by
   simp
 
 /-- `blochWignerDesc` is the only `ℚ`-linear map `ℚ ⊗ P(ℂ) → ℝ` with `[z]₂ ↦ D(z)`. -/
 theorem eq_blochWignerDesc_iff {φ : ℚ ⊗[ℤ] preBloch ℂ →ₗ[ℚ] ℝ} :
     φ = blochWignerDesc ↔ ∀ z : ℂ, φ (1 ⊗ₜ preBlochSymbol z) = blochWigner z := by
-  refine ⟨fun h z ↦ h ▸ blochWignerDesc_one_tmul z, fun h ↦ tensor_hom_ext fun z _ ↦ ?_⟩
-  rw [h, blochWignerDesc_one_tmul]
+  refine ⟨fun h z ↦ h ▸ blochWignerDesc_one_tmul_preBlochSymbol z,
+    fun h ↦ tensor_hom_ext fun z _ ↦ ?_⟩
+  rw [h, blochWignerDesc_one_tmul_preBlochSymbol]
 
 section Embedding
 
@@ -165,9 +168,10 @@ variable (K) in
 /-- The **embedding regulator** of a field `K` in weight two: the `ℚ`-linear map
 `ℚ ⊗ P(K) → ℝ^{complex places of K}` whose row at a complex place `w` is
 `[x]₂ ↦ D(σ_w x)`, for the embedding `σ_w = w.embedding` that Mathlib selects among the two
-conjugate embeddings defining `w` (`TauCeti.preBloch.weightTwoRegulator_tmul_apply`). The rows at
-the real places, which would vanish, are omitted; the coordinate at the other embedding of `w` is
-the negated row (`TauCeti.preBloch.weightTwoRegulator_apply_mk_of_embedding_eq_conjugate`). -/
+conjugate embeddings defining `w`
+(`TauCeti.preBloch.weightTwoRegulator_tmul_preBlochSymbol_apply`). The rows at the real places,
+which would vanish, are omitted; the coordinate at the other embedding of `w` is the negated row
+(`TauCeti.preBloch.weightTwoRegulator_apply_mk_of_embedding_eq_conjugate`). -/
 def weightTwoRegulator :
     ℚ ⊗[ℤ] preBloch K →ₗ[ℚ] ({w : InfinitePlace K // w.IsComplex} → ℝ) :=
   LinearMap.pi fun w ↦ blochWignerDesc ∘ₗ (map w.val.embedding).toIntLinearMap.baseChange ℚ
@@ -182,7 +186,7 @@ theorem weightTwoRegulator_apply (b : ℚ ⊗[ℤ] preBloch K)
 
 /-- The row of the embedding regulator at a complex place `w` on `q ⊗ [x]` is `q D(σ_w x)`. -/
 @[simp]
-theorem weightTwoRegulator_tmul_apply (q : ℚ) (x : K)
+theorem weightTwoRegulator_tmul_preBlochSymbol_apply (q : ℚ) (x : K)
     (w : {w : InfinitePlace K // w.IsComplex}) :
     weightTwoRegulator K (q ⊗ₜ preBlochSymbol x) w = q * blochWigner (w.val.embedding x) := by
   simp [weightTwoRegulator_apply]
