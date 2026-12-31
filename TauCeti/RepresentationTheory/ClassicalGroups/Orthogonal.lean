@@ -136,6 +136,12 @@ def stdSpecialOrthogonalRep :
     Representation k (Matrix.specialOrthogonalGroup (Fin n) k) (Fin n → k) :=
   (stdOrthogonalRep k n).comp specialOrthogonalGroup.toOrthogonalGroup
 
+/-- `stdSpecialOrthogonalRep` is the restriction of `stdOrthogonalRep`. -/
+theorem stdSpecialOrthogonalRep_def :
+    stdSpecialOrthogonalRep k n =
+      (stdOrthogonalRep k n).comp specialOrthogonalGroup.toOrthogonalGroup :=
+  (rfl)
+
 /-- The standard special orthogonal action is multiplication by the underlying matrix. -/
 @[simp]
 theorem stdSpecialOrthogonalRep_apply (g : Matrix.specialOrthogonalGroup (Fin n) k) :

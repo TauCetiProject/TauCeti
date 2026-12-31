@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Complex.Basic
 public import TauCeti.Data.Fin.Sum
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.QuadraticForm
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.HyperbolicPair
-public import TauCeti.RepresentationTheory.ClassicalGroups.Orthogonal
 import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.GroupTheory.Perm.Inversion
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The isotropic basis of `ℂ²ʳ` and a torus of `SO(2r)`
@@ -153,28 +154,12 @@ def isotropicTorus : (Fin r → ℂˣ) →* Matrix.specialOrthogonalGroup (Fin (
   (standardSpecialOrthogonalGroupEquiv (IsSMulRegular.of_ne_zero two_ne_zero)).toMonoidHom.comp
     (isHyperbolicFamily_isotropicBasis r).specialTorus
 
-variable {r}
-
-private theorem stdSpecialOrthogonalRep_isotropicTorus (t : Fin r → ℂˣ) (x : Fin (2 * r) → ℂ) :
-    stdSpecialOrthogonalRep ℂ (2 * r) (isotropicTorus r t) x =
-      ((isHyperbolicFamily_isotropicBasis r).specialTorus t :
-        (Fin (2 * r) → ℂ) ≃ₗ[ℂ] (Fin (2 * r) → ℂ)) x := by
-  simp [isotropicTorus]
-
-/-- `isotropicTorus r t` multiplies `uᵢ` by `tᵢ`. -/
-theorem stdSpecialOrthogonalRep_isotropicTorus_inl (t : Fin r → ℂˣ) (i : Fin r) :
-    stdSpecialOrthogonalRep ℂ (2 * r) (isotropicTorus r t) (isotropicBasis r (.inl i)) =
-      (t i : ℂ) • isotropicBasis r (.inl i) := by
-  rw [stdSpecialOrthogonalRep_isotropicTorus,
-    (isHyperbolicFamily_isotropicBasis r).specialTorus_apply_left t i]
-
-/-- `isotropicTorus r t` multiplies `vᵢ` by `tᵢ⁻¹`. -/
-theorem stdSpecialOrthogonalRep_isotropicTorus_inr (t : Fin r → ℂˣ) (i : Fin r) :
-    stdSpecialOrthogonalRep ℂ (2 * r) (isotropicTorus r t) (isotropicBasis r (.inr i)) =
-      (t i : ℂ)⁻¹ • isotropicBasis r (.inr i) := by
-  have h := (isHyperbolicFamily_isotropicBasis r).specialTorus_apply_right t i
-  rw [map_smul, smul_comm, Units.val_inv_eq_inv_val] at h
-  rw [stdSpecialOrthogonalRep_isotropicTorus]
-  exact smul_right_injective _ (inv_ne_zero two_ne_zero) h
+/-- `isotropicTorus r` is the torus of the hyperbolic pairs `(uᵢ, vᵢ / 2)`, transported to
+matrices. -/
+theorem isotropicTorus_def :
+    isotropicTorus r =
+      (standardSpecialOrthogonalGroupEquiv (IsSMulRegular.of_ne_zero two_ne_zero)).toMonoidHom.comp
+        (isHyperbolicFamily_isotropicBasis r).specialTorus :=
+  (rfl)
 
 end TauCeti

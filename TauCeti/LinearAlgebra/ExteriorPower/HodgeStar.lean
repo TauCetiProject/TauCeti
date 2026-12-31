@@ -8,7 +8,8 @@ module
 public import Mathlib.LinearAlgebra.ExteriorPower.HodgeStar
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
-import TauCeti.LinearAlgebra.BilinearForm.Isometry
+public import TauCeti.LinearAlgebra.Matrix.Dual.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Isometry.Bijective
 import TauCeti.LinearAlgebra.ExteriorPower.ExteriorStar
 
 /-!
@@ -21,6 +22,14 @@ bijective Gram map `M → M^*`. For `k + l = finrank R M`, Mathlib's Hodge star
 form induced by `B`. This file determines its square, its behaviour under isometries and its value
 on the wedge of a part of a basis.
 
+The last section specializes the Hodge star to the module `Rⁿ`, for a nontrivial ring `R`, with the
+dot product as its form and the volume in which the standard basis, in its given order, has volume
+one. No conjugation occurs, over the complex numbers either.
+
+## Main definitions
+
+* `TauCeti.stdHodgeStar`: the Hodge star `⋀ᵏ Rⁿ ≃ ⋀ˡ Rⁿ` of `Rⁿ`, for `k + l = n`.
+
 ## Main results
 
 * `exteriorPower.exteriorPower_hodgeStar_apply`: the characterization `⟨⋆x, y⟩ = vol (x ∧ y)`.
@@ -31,6 +40,9 @@ on the wedge of a part of a basis.
 * `exteriorPower.hodgeStar_map_of_isIsometry`: an isometry `f` satisfies `⋆ ∘ ⋀f = det f • ⋀f ∘ ⋆`.
 * `exteriorPower.hodgeStar_ιMulti_basis_inl`: the Hodge star of the wedge of the first `k` vectors
   of a basis is a multiple of the wedge of the vectors dual to the remaining ones.
+* `TauCeti.discr_dotProductBilin`: the dot product has discriminant one.
+* `TauCeti.stdHodgeStar_stdHodgeStar`: `⋆⋆ = (-1) ^ (k * l)` on `⋀ᵏ Rⁿ`.
+* `TauCeti.wedgePairing_stdHodgeStar`: `vol (α ∧ ⋆β) = ⟨α, β⟩`.
 -/
 
 public section
@@ -68,7 +80,7 @@ theorem discr_smul_hodgeStar_hodgeStar (hsymm : B.IsSymm) (hkl : k + l = finrank
 
 /-- **The Hodge star of the second argument of the wedge pairing**:
 `B.discr vol * vol (x ∧ ⋆y) = ⟨x, y⟩`, where `⟨x, y⟩` is the form induced by `B`. For a form of
-discriminant one this is the identity `x ∧ ⋆y = ⟨x, y⟩ vol`. -/
+discriminant one this is the identity `vol (x ∧ ⋆y) = ⟨x, y⟩`. -/
 theorem discr_mul_wedgePairing_hodgeStar (hkl : k + l = finrank R M) (x y : ⋀[R]^k M) :
     B.discr vol * wedgePairing vol hkl x (hodgeStar B hB vol hkl y) = B.exteriorPower k x y := by
   rw [← exteriorPower_hodgeStar_apply B hB, discr_mul_exteriorPower_hodgeStar_hodgeStar]
@@ -80,22 +92,13 @@ theorem hodgeStar_map_of_isIsometry {f : M →ₗ[R] M} (hf : TauCeti.BilinForm.
     (hkl : k + l = finrank R M) (x : ⋀[R]^k M) :
     hodgeStar B hB vol hkl (map k f x) =
       LinearMap.det f • map l f (hodgeStar B hB vol hkl x) := by
-  -- `f` has the left inverse `B⁻¹ fᵀ B`, hence is surjective.
-  have hsurj : Surjective f := by
-    let e : M ≃ₗ[R] Dual R M := .ofBijective B hB
-    have hinv : (e.symm.toLinearMap ∘ₗ f.dualMap ∘ₗ e.toLinearMap) * f = 1 := by
-      ext x
-      apply e.injective
-      ext y
-      simp [e, hf.apply x y]
-    exact fun x ↦ ⟨_, LinearMap.congr_fun (mul_eq_one_comm.mp hinv) x⟩
   -- The inverse of the Hodge star is the exterior operator, whose equivariance is known.
   have hstar : LinearMap.IsExteriorStar B vol hkl
       ((hodgeStar B hB vol hkl).symm : ⋀[R]^l M →ₗ[R] ⋀[R]^k M) :=
     LinearMap.isExteriorStar_iff_eq.mpr
       (LinearMap.BilinForm.exteriorStar_eq_hodgeStar_symm B hB vol hkl).symm
-  have h := hstar.det_smul_map_similitude hsurj (1 : R) (fun x y ↦ by rw [hf.apply x y, one_smul])
-    (hodgeStar B hB vol hkl x)
+  have h := hstar.det_smul_map_similitude (hf.bijective_of_bijective hB).2 (1 : R)
+    (fun x y ↦ by rw [hf.apply x y, one_smul]) (hodgeStar B hB vol hkl x)
   simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, one_pow, one_smul] at h
   rw [← h, map_smul, LinearEquiv.apply_symm_apply]
 
@@ -109,33 +112,96 @@ theorem hodgeStar_ιMulti_basis_inl (b : Basis (Fin k ⊕ Fin l) R M) {c : Fin l
     hodgeStar B hB vol hkl (ιMulti R k (b ∘ Sum.inl)) =
       wedgePairing vol hkl (ιMulti R k (b ∘ Sum.inl)) (ιMulti R l (b ∘ Sum.inr)) •
         ιMulti R l c := by
-  refine (B.bijective_exteriorPower l hB).injective ?_
-  -- Compare the two functionals on the wedges of `l` distinct vectors of the basis `b`.
-  refine linearMap_ext (b.ext_alternating fun v hv ↦ ?_)
-  simp only [LinearMap.compAlternatingMap_apply, exteriorPower_hodgeStar_apply, map_smul,
-    LinearMap.smul_apply, smul_eq_mul, LinearMap.BilinForm.bilinForm_ιMulti_ιMulti]
-  by_cases h : ∃ i j, v i = .inl j
-  · -- If a vector `b (inl j)` occurs, both sides vanish.
-    obtain ⟨i, j, hij⟩ := h
-    rw [Matrix.det_eq_zero_of_row_eq_zero i fun a ↦ by simp [hij, hinl], mul_zero]
-    refine wedgePairing_eq_zero_of_wedge_eq_zero vol hkl ?_
-    rw [wedge_ιMulti]
-    exact AlternatingMap.map_eq_zero_of_eq _ _ (i := Fin.castAdd l j) (j := Fin.natAdd k i)
-      (by simp [hij]) (by simp [Fin.ext_iff]; omega)
-  · -- Otherwise `v` is a permutation of the indices `inr j`.
-    have hinr' (i : Fin l) : ∃ j, v i = .inr j := by
-      rcases hvi : v i with j | j
-      · exact (h ⟨i, j, hvi⟩).elim
-      · exact ⟨j, rfl⟩
-    choose w hw using hinr'
-    have hwinj : Injective w := fun i j hij ↦ hv (by rw [hw, hw, hij])
-    let σ : Equiv.Perm (Fin l) := .ofBijective w (Finite.injective_iff_bijective.mp hwinj)
-    have hvσ : (fun i ↦ b (v i)) = (b ∘ Sum.inr) ∘ σ := funext fun i ↦ by simp [hw, σ]
-    have hdet : (Matrix.of fun i j ↦ B (c j) (b (v i))) =
-        (1 : Matrix (Fin l) (Fin l) R).submatrix σ id := by
-      ext i j
-      simp [hw, hinr, σ, Matrix.one_apply, eq_comm]
-    rw [hdet, Matrix.det_permute, Matrix.det_one, mul_one, hvσ, AlternatingMap.map_perm,
-      map_zsmul_unit, Units.smul_def, zsmul_eq_mul, mul_comm]
+  rcases subsingleton_or_nontrivial R with _ | _
+  · have := Module.subsingleton R (⋀[R]^l M)
+    exact Subsingleton.elim _ _
+  -- Order the basis `b` by listing the vectors `b (inl i)` first, and take its dual basis for `B`.
+  let b' : Basis (Fin (k + l)) R M := b.reindex finSumFinEquiv
+  let c' : Basis (Fin (k + l)) R M := b'.dualBasis.map (LinearEquiv.ofBijective B hB).symm
+  have hne (i : Fin k) (j : Fin l) : Fin.castAdd l i ≠ Fin.natAdd k j := by
+    simp [Fin.ext_iff]
+    omega
+  have hc' (i) : B (c' i) = b'.dualBasis i := by simp [c']
+  have hc (j : Fin l) : c' (Fin.natAdd k j) = c j := hB.injective <| b.ext fun x ↦ by
+    rcases x with i | i <;> simp [hc', b', hinl, hinr, hne, Finsupp.single_apply, eq_comm]
+  let I : Set.powersetCard (Fin (k + l)) k :=
+    Set.powersetCard.ofFinEmbEquiv (Fin.castAddOrderEmb l)
+  let J : Set.powersetCard (Fin (k + l)) l :=
+    Set.powersetCard.ofFinEmbEquiv (Fin.natAddOrderEmb k)
+  have hIJ : (J : Finset (Fin (k + l)))ᶜ = I := by
+    ext x
+    obtain ⟨x, rfl⟩ := finSumFinEquiv.surjective x
+    rcases x with i | i <;> simp [I, J, hne, (hne _ _).symm, Set.powersetCard.mem_coe_iff]
+  have hI : b'.exteriorPower k I = ιMulti R k (b ∘ Sum.inl) := by
+    simp [ιMulti_family, I, b', Function.comp_def]
+  have hJ : b'.exteriorPower l J = ιMulti R l (b ∘ Sum.inr) := by
+    simp [ιMulti_family, J, b', Function.comp_def]
+  have hJc : c'.exteriorPower l J = ιMulti R l c := by
+    simp [ιMulti_family, J, hc, Function.comp_def]
+  have hdisj : Disjoint (I : Finset (Fin (k + l))) J := hIJ ▸ disjoint_compl_left
+  have h := hodgeStar_basis_exteriorPower B hB vol hkl b' c' hc' I J hIJ
+  have hvol := wedgePairing_basis_exteriorPower vol hkl b' I J
+  rw [ite_eq_left hdisj, smul_eq_mul, mul_one, hI, hJ] at hvol
+  rw [hI, hJc, ← smul_assoc] at h
+  rw [h, hvol]
 
 end exteriorPower
+
+namespace TauCeti
+
+open Matrix exteriorPower
+
+variable (R : Type*) [CommRing R] [Nontrivial R] {n k l : ℕ}
+
+/-- **The Hodge star of `Rⁿ`**: the `R`-linear equivalence `⋀ᵏ Rⁿ ≃ ⋀ˡ Rⁿ`, for `k + l = n`,
+attached to the dot product and to the volume of the standard basis. -/
+noncomputable def stdHodgeStar (hkl : k + l = n) : ⋀[R]^k (Fin n → R) ≃ₗ[R] ⋀[R]^l (Fin n → R) :=
+  exteriorPower.hodgeStar (dotProductBilin R R)
+    (dotProductBilin_isPerfPair R (Fin n)).bijective_left
+    (Pi.basisFun R (Fin n)).exteriorPowerFinrankEquiv (hkl.trans (finrank_fin_fun R).symm)
+
+/-- `stdHodgeStar` is Mathlib's Hodge star for the dot product and the trivialisation of the top
+exterior power given by the standard basis. -/
+theorem stdHodgeStar_def (hkl : k + l = n) :
+    stdHodgeStar R hkl = exteriorPower.hodgeStar (dotProductBilin R R)
+      (dotProductBilin_isPerfPair R (Fin n)).bijective_left
+      (Pi.basisFun R (Fin n)).exteriorPowerFinrankEquiv (hkl.trans (finrank_fin_fun R).symm) :=
+  (rfl)
+
+omit [Nontrivial R] in
+/-- The dot product has discriminant one with respect to the volume of the standard basis. -/
+@[simp]
+theorem discr_dotProductBilin {ι : Type*} [Fintype ι] [LinearOrder ι] :
+    LinearMap.BilinForm.discr (dotProductBilin R R)
+      (Pi.basisFun R ι).exteriorPowerFinrankEquiv = 1 := by
+  nontriviality R
+  have h := LinearMap.BilinForm.discr_mul_vol_topVector_mul_vol_topVector (dotProductBilin R R)
+    (Pi.basisFun R ι).exteriorPowerFinrankEquiv (Pi.basisFun R ι)
+    (Pi.basisFun R ι) fun i ↦ (Pi.basisFun R ι).ext fun j ↦ by
+      simp [Pi.single_apply, eq_comm]
+  simpa using h
+
+/-- **The square of the Hodge star of `Rⁿ`** is `(-1) ^ (k * l)` on `⋀ᵏ Rⁿ`, for `k + l = n`. -/
+@[simp]
+theorem stdHodgeStar_stdHodgeStar (hkl : k + l = n) (hlk : l + k = n) (x : ⋀[R]^k (Fin n → R)) :
+    stdHodgeStar R hlk (stdHodgeStar R hkl x) = (-1 : R) ^ (k * l) • x := by
+  have h := discr_smul_hodgeStar_hodgeStar (dotProductBilin R R)
+    (dotProductBilin_isPerfPair R (Fin n)).bijective_left
+    (Pi.basisFun R (Fin n)).exteriorPowerFinrankEquiv isSymm_dotProductBilin
+    (hkl.trans (finrank_fin_fun R).symm) (hlk.trans (finrank_fin_fun R).symm) x
+  rwa [discr_dotProductBilin, one_smul] at h
+
+/-- **The characterization of the Hodge star of `Rⁿ`**: `vol (α ∧ ⋆β) = ⟨α, β⟩`, where `⟨·, ·⟩` is
+the bilinear form induced by the dot product on `⋀ᵏ Rⁿ` and `vol` is the trivialisation of `⋀ⁿ Rⁿ`
+that sends the wedge of the standard basis to `1`. -/
+@[simp↓]
+theorem wedgePairing_stdHodgeStar (hkl : k + l = n) (x y : ⋀[R]^k (Fin n → R)) :
+    wedgePairing (Pi.basisFun R (Fin n)).exteriorPowerFinrankEquiv
+        (hkl.trans (finrank_fin_fun R).symm) x (stdHodgeStar R hkl y) =
+      LinearMap.BilinForm.exteriorPower (dotProductBilin R R) k x y := by
+  rw [← discr_mul_wedgePairing_hodgeStar (dotProductBilin R R)
+    (dotProductBilin_isPerfPair R (Fin n)).bijective_left
+    (Pi.basisFun R (Fin n)).exteriorPowerFinrankEquiv, discr_dotProductBilin, one_mul,
+    stdHodgeStar_def]
+
+end TauCeti

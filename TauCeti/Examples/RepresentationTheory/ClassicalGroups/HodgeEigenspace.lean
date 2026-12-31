@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.RepresentationTheory.ClassicalGroups.SpecialOrthogonal.HodgeEigenspace
+import TauCeti.RepresentationTheory.ClassicalGroups.SpecialOrthogonal.Hodge.Eigenspace
 
 /-!
 # The Hodge star on isotropic wedges in dimensions two and four

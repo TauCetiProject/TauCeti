@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
-public import TauCeti.RepresentationTheory.ClassicalGroups.SpecialOrthogonal.Isotropic
+public import TauCeti.RepresentationTheory.ClassicalGroups.SpecialOrthogonal.Isotropic.Basic
 public import TauCeti.RepresentationTheory.ExteriorPower
-import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basis
+import TauCeti.LinearAlgebra.ExteriorPower.Triangular
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -62,6 +62,7 @@ theorem isotropicWedge_def (hk : k ≤ r) :
   (rfl)
 
 /-- The wedge `u₀ ∧ ⋯ ∧ u_(k-1)` is nonzero. -/
+@[simp]
 theorem isotropicWedge_ne_zero (hk : k ≤ r) : isotropicWedge r hk ≠ 0 :=
   (ιMulti_ne_zero_iff _).2 <| (isotropicBasis r).linearIndependent.comp _ <|
     Sum.inl_injective.comp (Fin.castLE_injective hk)
@@ -80,6 +81,7 @@ theorem isotropicWedgeFlip_def :
   (rfl)
 
 /-- The wedge `u₀ ∧ ⋯ ∧ u_(r-1) ∧ v_r` is nonzero. -/
+@[simp]
 theorem isotropicWedgeFlip_ne_zero : isotropicWedgeFlip r ≠ 0 := by
   let f : Fin (r + 1) → Fin (r + 1) ⊕ Fin (r + 1) :=
     Fin.snoc (fun i ↦ .inl i.castSucc) (.inr (Fin.last r))
@@ -102,21 +104,10 @@ theorem exteriorPower_stdSpecialOrthogonalRep_isotropicWedge (hk : k ≤ r)
     (stdSpecialOrthogonalRep ℂ (2 * r)).exteriorPower k g (isotropicWedge r hk) =
       (∏ i : Fin k, A (i.castLE hk) (i.castLE hk)) • isotropicWedge r hk := by
   rw [Representation.exteriorPower_apply, isotropicWedge_def]
-  have hA' : (A.submatrix (Fin.castLE hk) (Fin.castLE hk)).IsUpperTriangular :=
-    fun i j hij ↦ hA hij
-  refine (map_ιMulti_eq_det_smul (A := A.submatrix (Fin.castLE hk) (Fin.castLE hk))
-    fun j ↦ ?_).trans (by rw [det_of_isUpperTriangular hA']; simp only [submatrix_apply])
-  rw [hg]
-  refine (Fintype.sum_of_injective _ (Fin.castLE_injective hk) _ _ (fun i hi ↦ ?_)
-    fun i ↦ rfl).symm
-  -- An index outside `Fin k` is larger than `j`.
-  have hij : j.castLE hk < i := by
-    by_contra h
-    exact hi ⟨⟨i, (Fin.le_def.1 (not_lt.1 h)).trans_lt j.isLt⟩, rfl⟩
-  have h0 : A i (j.castLE hk) = 0 := hA hij
-  rw [h0, zero_smul]
+  exact map_ιMulti_castLE_eq_prod_smul hA hg hk
 
 /-- `isotropicTorus r t` multiplies `u₀ ∧ ⋯ ∧ u_(k-1)` by `t₀ ⋯ t_(k-1)`. -/
+@[simp↓]
 theorem exteriorPower_isotropicTorus_isotropicWedge (hk : k ≤ r) (t : Fin r → ℂˣ) :
     (stdSpecialOrthogonalRep ℂ (2 * r)).exteriorPower k (isotropicTorus r t)
         (isotropicWedge r hk) =
@@ -232,6 +223,7 @@ theorem exteriorPower_stdSpecialOrthogonalRep_isotropicWedgeFlip
     simpa [h0, B, Fin.castSucc_ne_last] using h
 
 /-- `isotropicTorus (r + 1) t` multiplies `u₀ ∧ ⋯ ∧ u_(r-1) ∧ v_r` by `t₀ ⋯ t_(r-1) * t_r⁻¹`. -/
+@[simp↓]
 theorem exteriorPower_isotropicTorus_isotropicWedgeFlip (t : Fin (r + 1) → ℂˣ) :
     (stdSpecialOrthogonalRep ℂ (2 * (r + 1))).exteriorPower (r + 1) (isotropicTorus (r + 1) t)
         (isotropicWedgeFlip r) =
