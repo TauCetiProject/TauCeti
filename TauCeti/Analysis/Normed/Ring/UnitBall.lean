@@ -224,7 +224,8 @@ theorem isLinearTopology_of_norm_smul_le {R M : Type*} [Ring R] [SeminormedAddCo
       fun ε _ ↦ ⟨ε, ε.property, le_rfl⟩)
 
 /-- In an ultrametric seminormed module over a seminormed ring in which every element has norm at
-most one, the norm topology is linear. For the ring acting on itself, the balls are left ideals. -/
+most one, the norm topology is linear. For the ring acting on itself, the open balls about zero are
+left ideals. -/
 theorem isLinearTopology_of_norm_le_one {R M : Type*} [SeminormedRing R]
     [SeminormedAddCommGroup M] [Module R M] [IsBoundedSMul R M] [IsUltrametricDist M]
     (h : ∀ x : R, ‖x‖ ≤ 1) : IsLinearTopology R M :=

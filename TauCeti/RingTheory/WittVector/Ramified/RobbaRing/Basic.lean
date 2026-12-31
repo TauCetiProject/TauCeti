@@ -209,6 +209,21 @@ theorem isUnit_algebraMap_self : IsUnit (algebraMap O R π) := by
     ← IsScalarTower.algebraMap_apply]
   exact isUnit_algebraMap_self_puncturedPeriodDiscRing.map _
 
+/-- The difference of two fractions `v / πᵐ` and `w / πⁿ`, over the common denominator. -/
+theorem pow_add_mul_sub_eq_algebraMap {x y : R} {m n : ℕ} {v w : Wᵇ}
+    (hx : algebraMap O R π ^ m * x = algebraMap Wᵇ R v)
+    (hy : algebraMap O R π ^ n * y = algebraMap Wᵇ R w) :
+    algebraMap O R π ^ (m + n) * (x - y) =
+      algebraMap Wᵇ R (algebraMap O Wᵇ π ^ n * v - algebraMap O Wᵇ π ^ m * w) := by
+  simp only [map_sub, map_mul, map_pow, ← IsScalarTower.algebraMap_apply, ← hx, ← hy]
+  ring
+
+/-- An element of `B_(0,r]` is the fraction `w / πᵐ` if and only if its image in `ℛ` is. -/
+theorem pow_mul_of_eq_algebraMap_iff (hr : 0 < r) {m : ℕ} {w : Wᵇ} {z : D r} :
+    algebraMap O R π ^ m * of hpow hπ hc hr z = algebraMap Wᵇ R w ↔
+      algebraMap O (D r) π ^ m * z = algebraMap Wᵇ (D r) w := by
+  rw [← (of_injective hr).eq_iff, map_mul, map_pow, AlgHom.map_algebraMap, AlgHom.commutes]
+
 /-- If `f` is a norm, then bounded ramified Witt vectors embed into `ℛ`. -/
 theorem algebraMap_injective (hdef : ∀ a, f a = 0 → a = 0) :
     Function.Injective (algebraMap Wᵇ R) := by

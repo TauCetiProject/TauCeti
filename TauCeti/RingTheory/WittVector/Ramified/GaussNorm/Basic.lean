@@ -55,8 +55,8 @@ formula `V u * y = V (u * F y)` for the Verschiebung `V u = (0, u₀, u₁, …)
 
 ## Main results
 
-* `TauCeti.RamifiedWittVector.gaussTerm_aeval_le`: the `n`-th term of a linear combination is
-  bounded by the first `n + 1` terms of the summands.
+* `IsNonarchimedean.gaussTerm_aeval_le`: a common bound for the first `n + 1` terms of the summands
+  bounds the `n`-th term of a linear combination.
 * `TauCeti.RamifiedWittVector.gaussNorm_add_le_max`, `TauCeti.RamifiedWittVector.gaussNorm_mul_le`:
   the Gauss norm is nonarchimedean and submultiplicative.
 * `TauCeti.RamifiedWittVector.gaussNorm_mono_left`: the Gauss norm is monotone in `c`.
@@ -303,9 +303,9 @@ theorem gaussTerm_le_iff (hc : 0 < c) (hρ : 0 < ρ) {M : ℝ} (hM : 0 ≤ M) (x
   exact (Real.le_rpow_inv_iff_of_pos (apply_nonneg f _) h0 (div_pos hρ hq)).symm
 
 /-- **The ultrametric inequality for terms**, for an arbitrary linear form `Φ` with coefficients in
-`O`, for instance for sums and differences. The `n`-th term only involves the first `n + 1` terms of
-the inputs. -/
-theorem gaussTerm_aeval_le (hf : IsNonarchimedean f)
+`O`, for instance for sums and differences: a common upper bound for the first `n + 1` terms of each
+input bounds the `n`-th term of the output. -/
+theorem _root_.IsNonarchimedean.gaussTerm_aeval_le (hf : IsNonarchimedean f)
     (hO : ∀ a : O, f (algebraMap O A a) ≤ 1) (hc : 0 ≤ c) (hc1 : c ≤ 1) (hρ : 0 < ρ)
     {ι : Type*} {Φ : MvPolynomial ι O} (hΦ : Φ.IsHomogeneous 1) {x : ι → W A} {M : ℝ} (hM : 0 ≤ M)
     {n : ℕ} (hx : ∀ i, ∀ j ≤ n, gaussTerm f c ρ (x i) j ≤ M) :
@@ -329,7 +329,7 @@ private theorem gaussTerm_add_le (hf : IsNonarchimedean f)
     (hO : ∀ a : O, f (algebraMap O A a) ≤ 1) (hc : 0 < c) (hc1 : c ≤ 1) (hρ : 0 < ρ)
     {M : ℝ} (hM : 0 ≤ M) {n : ℕ} (hx : ∀ j ≤ n, gaussTerm f c ρ x j ≤ M)
     (hy : ∀ j ≤ n, gaussTerm f c ρ y j ≤ M) : gaussTerm f c ρ (x + y) n ≤ M := by
-  simpa using gaussTerm_aeval_le (x := ![x, y]) hf hO hc.le hc1 hρ
+  simpa using hf.gaussTerm_aeval_le (x := ![x, y]) hO hc.le hc1 hρ
     ((isHomogeneous_X O (0 : Fin 2)).add (isHomogeneous_X O 1)) hM (n := n)
     (by simpa [Fin.forall_fin_two] using ⟨hx, hy⟩)
 
@@ -337,7 +337,7 @@ private theorem gaussTerm_smul_le (hf : IsNonarchimedean f)
     (hO : ∀ a : O, f (algebraMap O A a) ≤ 1) (hc : 0 < c) (hc1 : c ≤ 1) (hρ : 0 < ρ)
     (h : HasGaussNorm f c ρ x) (a : O) (n : ℕ) :
     gaussTerm f c ρ (a • x) n ≤ gaussNorm f c ρ x := by
-  simpa [Algebra.smul_def] using gaussTerm_aeval_le (x := fun _ : Unit ↦ x) hf hO hc.le hc1 hρ
+  simpa [Algebra.smul_def] using hf.gaussTerm_aeval_le (x := fun _ : Unit ↦ x) hO hc.le hc1 hρ
     ((isHomogeneous_X O ()).C_mul a) (gaussNorm_nonneg (apply_nonneg f) x) (n := n)
     fun _ j _ ↦ h.gaussTerm_le j
 
@@ -620,8 +620,8 @@ theorem gaussTerm_succ_algebraMap_self_mul (hpow : IsPowMul f) (hπ : algebraMap
 
 /-- For power-multiplicative `f`, multiplication by `π ^ k` shifts the terms of the Gauss norm by
 `k` places and multiplies them by `c ^ k`. The first `k` terms vanish. -/
-theorem gaussTerm_algebraMap_self_pow_mul (hpow : IsPowMul f) (hπ : algebraMap O A π = 0)
-    (hρ : ρ ≠ 0) (x : W A) (k n : ℕ) :
+theorem _root_.IsPowMul.gaussTerm_algebraMap_self_pow_mul (hpow : IsPowMul f)
+    (hπ : algebraMap O A π = 0) (hρ : ρ ≠ 0) (x : W A) (k n : ℕ) :
     gaussTerm f c ρ (algebraMap O (W A) π ^ k * x) n =
       if n < k then 0 else c ^ k * gaussTerm f c ρ x (n - k) := by
   induction k generalizing n with

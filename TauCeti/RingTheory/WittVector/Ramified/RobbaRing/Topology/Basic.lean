@@ -22,7 +22,7 @@ topology for which all the inclusions `B_(0,r] → ℛ` are continuous
 with all the rings `B_(0,r]` are open. The open `O`-submodules form a basis of neighbourhoods of
 zero, so that `ℛ` is locally convex. Every family of exponents `u i > 0` arbitrarily close to `0`
 gives the same topology. As a sequence of exponents suffices, an additive map from `ℛ` to any
-commutative topological group is continuous exactly when its restrictions to all the rings `B_(0,r]`
+topological additive monoid is continuous exactly when its restrictions to all the rings `B_(0,r]`
 are.
 
 Multiplication by a fixed element is continuous, so `ℛ` is a semitopological ring. This file does
@@ -145,10 +145,10 @@ theorem instTopologicalSpace_eq_of_forall_exists_le {ι : Type*} {u : ι → ℝ
     (fun i ↦ (of hpow hπ hc (hu0 i) : D (u i) →+ R)) i).comp (continuous_puncturedDiscRestrict hi)
   simpa [Function.comp_def] using h
 
-/-- **The universal property of the topology of `ℛ`.** An additive map from `ℛ` to a commutative
-topological group is continuous if and only if its restrictions to the rings `B_(0,r]` are. The
-target need not be nonarchimedean, because countably many exponents suffice. -/
-theorem continuous_iff {X : Type*} [AddCommGroup X] [TopologicalSpace X] [IsTopologicalAddGroup X]
+/-- **The universal property of the topology of `ℛ`.** An additive map from `ℛ` to a
+topological additive monoid is continuous if and only if its restrictions to the rings `B_(0,r]`
+are. The target need not be a nonarchimedean group, because countably many exponents suffice. -/
+theorem continuous_iff {X : Type*} [AddZeroClass X] [TopologicalSpace X] [ContinuousAdd X]
     {G : Type*} [FunLike G R X] [AddMonoidHomClass G R X] {g : G} :
     Continuous g ↔ ∀ (r : ℝ) (hr : 0 < r), Continuous fun x : D r ↦ g (of hpow hπ hc hr x) := by
   refine ⟨fun h r hr ↦ h.comp (continuous_of hr), fun h ↦ ?_⟩
@@ -160,7 +160,7 @@ theorem continuous_iff {X : Type*} [AddCommGroup X] [TopologicalSpace X] [IsTopo
 
 /-- A ring homomorphism out of `ℛ` given by a compatible family of continuous ring homomorphisms on
 the rings `B_(0,r]` is continuous. -/
-theorem continuous_lift {S : Type*} [Ring S] [TopologicalSpace S] [IsTopologicalAddGroup S]
+theorem continuous_lift {S : Type*} [Semiring S] [TopologicalSpace S] [ContinuousAdd S]
     {g : ∀ (r : ℝ), 0 < r → D r →+* S}
     (hg : ∀ (r r' : ℝ) (hr' : 0 < r') (h : r' ≤ r) (x : D r),
       g r' hr' (puncturedDiscRestrict hpow hπ hc h x) = g r (hr'.trans_le h) x)
