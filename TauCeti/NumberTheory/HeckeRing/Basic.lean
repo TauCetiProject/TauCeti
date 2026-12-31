@@ -5,9 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.Group.Submonoid.Pointwise
-public import Mathlib.Data.Finsupp.SMul
 public import Mathlib.LinearAlgebra.Finsupp.Supported
 public import Mathlib.NumberTheory.HeckeRing.Defs
 public import Mathlib.GroupTheory.Index

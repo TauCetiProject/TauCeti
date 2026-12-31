@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
-public import Mathlib.GroupTheory.Finiteness
 public import TauCeti.GroupTheory.DoubleCoset.ContractingSubmonoid
 public import TauCeti.NumberTheory.HeckeRing.Algebra
 public import TauCeti.NumberTheory.HeckeRing.DoubleCosetSpan.Basic
