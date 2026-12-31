@@ -17,11 +17,13 @@ Let `G` act on `X` and `Y` by continuous linear maps over a field, and let `T : 
 continuous linear map commuting with the actions. If the group algebra is semisimple, `T` is block
 diagonal for the isotypic decompositions of `X` and `Y`. When the kernels and cokernels of the
 blocks are finite-dimensional, the index `dim ker T - dim coker T` is the sum of the indices of the
-blocks (`ContIntertwiningMap.index_eq_sum_isotypicMap`). If `g * g = 1` and `2 ≠ 0` in the field,
-the index of `T` is the sum of the indices of its restrictions to the vectors fixed by `g` and to
-those negated by `g` (`ContIntertwiningMap.index_eq_index_restrictEigenspace_add`).
+blocks (`ContIntertwiningMap.index_eq_sum_isotypicMap`). If `g * g = 1`, `2 ≠ 0` in the field, and
+the kernel and cokernel of `T` are finite-dimensional, the index of `T` is the sum of the indices of
+its restrictions to the vectors fixed by `g` and to those negated by `g`
+(`ContIntertwiningMap.index_eq_index_restrictEigenspace_add`).
 
-The field carries no topology, and no operator is assumed to be Fredholm.
+The field carries no topology, and beyond these finiteness conditions no operator is assumed to be
+Fredholm.
 -/
 
 public section

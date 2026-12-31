@@ -186,6 +186,22 @@ theorem asAlgebraHom_apply_sum_eq {ι : Type*} {W : ι → Type*} [∀ i, AddCom
     rw [asAlgebraHom_apply_of_mem_isotypicComponent (c := 0) (by rw [he' j hj hji, zero_smul])
       (x j).property, zero_smul]
 
+open scoped MonoidAlgebra in
+/-- Nonzero representations separated by elements of `k[G]` are pairwise inequivalent. This is the
+converse of `Representation.exists_asAlgebraHom_eq_one_and_eq_zero`. -/
+theorem eq_of_nonempty_equiv_of_asAlgebraHom_eq_one_and_eq_zero {ι : Type*} {W : ι → Type*}
+    [∀ i, AddCommMonoid (W i)] [∀ i, Module k (W i)] [∀ i, Nontrivial (W i)]
+    {σ : ∀ i, Representation k G (W i)}
+    (hσ : ∀ i, ∃ e : k[G], (σ i).asAlgebraHom e = 1 ∧ ∀ j, j ≠ i → (σ j).asAlgebraHom e = 0)
+    (i j : ι) (h : Nonempty ((σ i).Equiv (σ j))) : i = j := by
+  by_contra hij
+  obtain ⟨f⟩ := h
+  obtain ⟨e, he, he'⟩ := hσ i
+  obtain ⟨w, hw⟩ := exists_ne (0 : W i)
+  have h := IntertwiningMap.apply_asAlgebraHom f.toIntertwiningMap e w
+  rw [he, he' j (Ne.symm hij), one_apply_eq_self, LinearMap.zero_apply] at h
+  exact hw (f.injective (h.trans (map_zero f).symm))
+
 variable (ρ σ)
 
 /-- The isotypic component as a subrepresentation. -/
@@ -406,20 +422,6 @@ theorem exists_asAlgebraHom_eq_one_and_eq_zero [IsSemisimpleRing k[G]] [∀ i, (
   · rw [key, ite_eq_left ⟨LinearEquiv.refl _ _⟩]
   · rw [key, ite_eq_right fun h ↦
       hji (hσ i j (TauCeti.Representation.nonempty_equiv_iff.2 h)).symm]
-
-open scoped MonoidAlgebra in
-/-- Nonzero representations separated by elements of `k[G]` are pairwise inequivalent. This is the
-converse of `Representation.exists_asAlgebraHom_eq_one_and_eq_zero`. -/
-theorem eq_of_nonempty_equiv_of_asAlgebraHom_eq_one_and_eq_zero [∀ i, Nontrivial (W i)]
-    (hσ : ∀ i, ∃ e : k[G], (σ i).asAlgebraHom e = 1 ∧ ∀ j, j ≠ i → (σ j).asAlgebraHom e = 0)
-    (i j : ι) (h : Nonempty ((σ i).Equiv (σ j))) : i = j := by
-  by_contra hij
-  obtain ⟨f⟩ := h
-  obtain ⟨e, he, he'⟩ := hσ i
-  obtain ⟨w, hw⟩ := exists_ne (0 : W i)
-  have h := IntertwiningMap.apply_asAlgebraHom f.toIntertwiningMap e w
-  rw [he, he' j (Ne.symm hij), one_apply_eq_self, LinearMap.zero_apply] at h
-  exact hw (f.injective (h.trans (map_zero f).symm))
 
 /-- **A semisimple representation is the sum of the isotypic components** of a family of
 representations to one of which each irreducible subrepresentation is equivalent. -/
