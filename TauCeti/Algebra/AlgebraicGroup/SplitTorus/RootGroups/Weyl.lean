@@ -61,7 +61,9 @@ Over a field and for `G` smooth and connected, if moreover `P` is reduced, then 
 * `TauCeti.SplitMaximalTorus.RootGroups.normalizerCharacterHom_weylElement`: a rational Weyl element
   normalizes `T` and induces `s_i` on its characters.
 * `TauCeti.SplitMaximalTorus.RootGroups.reflection_mem_weylGroup`: the reflections of `P` lie in
-  the Weyl group of `T`.
+  the Weyl group of `T`, and
+  `TauCeti.SplitMaximalTorus.RootGroups.exists_mem_weylGroup_forall_apply_ofAdd_eq`: the same in
+  terms of the action on characters.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylGroup_eq_map_weylGroup`: the Weyl group of `T` is the
   Weyl group of `P`, over a field, for `G` smooth and connected and `P` reduced.
 
@@ -411,6 +413,15 @@ theorem reflection_mem_weylGroup [ConnectedSpace (PrimeSpectrum R)] (i : ι) :
         (Equiv.reflection P i) ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective :=
   (BialgHom.mem_weylGroup_iff_exists_normalizerCharacterHom_eq _ _).mpr
     ⟨_, D.normalizerCharacterHom_weylElement i 1⟩
+
+include D in
+/-- **The Weyl group of the torus induces the reflections of the root datum on the characters.**
+This is `reflection_mem_weylGroup` in terms of the values of the automorphism. -/
+theorem exists_mem_weylGroup_forall_apply_ofAdd_eq [ConnectedSpace (PrimeSpectrum R)] (i : ι) :
+    ∃ σ ∈ BialgHom.weylGroup T.coordinateMap.hom T.surjective,
+      ∀ x : ULift.{u} (Fin r) →₀ ℤ, σ (.ofAdd x) = .ofAdd (P.reflection i x) :=
+  -- `rfl`: an automorphism of `P` acts on the characters through its action on the weights.
+  ⟨_, D.reflection_mem_weylGroup i, fun _ ↦ rfl⟩
 
 /-- **The Weyl group of the torus is the Weyl group of the root datum.** Let `G` be a smooth
 connected affine group over a field with a system of root groups for `T` and `P`. If `P` is

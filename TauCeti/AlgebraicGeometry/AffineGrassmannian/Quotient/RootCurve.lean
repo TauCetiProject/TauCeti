@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Orbit
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Quotient.Tangent.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.OpenClosed.Subfunctor
 public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.CurveExponents
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.RelativePosition
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.WeightSpace
 
 /-!
 # Affine root curves in the loop Grassmannian
@@ -72,6 +70,8 @@ Schubert variety of `μ`, the closure of the orbit of `t^μ`, by
   `TauCeti.SplitMaximalTorus.RootGroups.range_affineRootCurve_le`: a closed subfunctor which
   contains the orbits of `t^ν` for `ν ≤ μ` dominant contains the classes of `t^y x_i(a)` above and
   the whole curve.
+* `TauCeti.SplitMaximalTorus.RootGroups.loopGrassmannianDeformation_tmul_rootSpaceEquiv`: the
+  deformation of `t^y` in the direction of a root as a class of `t^y x_i(a)`.
 * `TauCeti.SplitMaximalTorus.RootGroups.loopGrassmannianDeformation_mem_of_mem_lattice`: the root
   tangent vectors of these closed subfunctors at `t^y`.
 * `TauCeti.SplitMaximalTorus.RootGroups.exists_eq_sub_of_mem_affineRootCurveExponents`: each pair
@@ -435,6 +435,27 @@ open scoped TensorProduct
 
 variable [Module.Projective k (Bialgebra.CotangentSpace k H)]
 
+variable (D y) in
+/-- **The deformation of `t^y` in the direction of a root.** For the tangent vector `ξ = c X_i` in
+the root space of `α_i` and a Laurent series `f` over `R`, the deformation `(1 + ε f ξ) t^y` of
+`t^y` is the class of `t^y x_i(ε t^(-⟨α_i, y⟩) c f)`. -/
+theorem loopGrassmannianDeformation_tmul_rootSpaceEquiv {R : Type u} [CommRing R] [Algebra k R]
+    (f : R⸨X⸩) (c : k) :
+    loopGrassmannianDeformation (loopGrassmannianClass (loopPoint R (T.cocharacter P y)))
+        (tangentScalarExtensionEquiv (f ⊗ₜ[k]
+          (D.rootSpaceEquiv i c : Module.Dual k (Bialgebra.CotangentSpace k H)))) =
+      loopGrassmannianClass (loopPoint R[ε] (T.cocharacter P y) * D.rootPoints i (.ofAdd
+        (HahnSeries.single (-P.toLinearMap (P.root i) y) 1 *
+          (HahnSeries.dualNumberEquiv k).symm (TrivSqZeroExt.inr (c • f))))) := by
+  have hg : HahnSeries.single (P.toLinearMap (P.root i) y) 1 *
+      (HahnSeries.single (-P.toLinearMap (P.root i) y) 1 *
+        (HahnSeries.dualNumberEquiv k).symm (TrivSqZeroExt.inr (c • f))) =
+      ((HahnSeries.dualNumberEquiv k).symm (TrivSqZeroExt.inr (c • f)) : R[ε]⸨X⸩) := by
+    simp [← mul_assoc]
+  rw [loopGrassmannianDeformation_loopGrassmannianClass, mapValue_loopPoint,
+    D.tangentScalarExtensionEquiv_tmul_rootSpaceEquiv, ← D.rootPoints_dualNumberEquiv_symm_inr i,
+    ← hg, ← D.loopPoint_mul_rootPoints, hg]
+
 variable (D) in
 include D in
 /-- **Closed subfunctors which contain the orbits below `μ` have the tangent vectors of the affine
@@ -457,15 +478,7 @@ theorem loopGrassmannianDeformation_mem_of_mem_lattice {b : P.Base} {μ : Y}
   obtain ⟨c, hc⟩ := (D.rootSpaceEquiv i).surjective ⟨ξ, hξ⟩
   obtain rfl : (D.rootSpaceEquiv i c : Module.Dual k (Bialgebra.CotangentSpace k H)) = ξ :=
     congrArg Subtype.val hc
-  -- The deformation is the class of `t^y x_i(g)` for `g = ε t^(-⟨α_i, y⟩) c f`.
-  let g : R[ε]⸨X⸩ := HahnSeries.single (-P.toLinearMap (P.root i) y) 1 *
-    (HahnSeries.dualNumberEquiv k).symm (TrivSqZeroExt.inr (c • f))
-  have hg : HahnSeries.single (P.toLinearMap (P.root i) y) 1 * g =
-      (HahnSeries.dualNumberEquiv k).symm (TrivSqZeroExt.inr (c • f)) := by
-    simp [g, ← mul_assoc]
-  rw [loopGrassmannianDeformation_loopGrassmannianClass, mapValue_loopPoint,
-    D.tangentScalarExtensionEquiv_tmul_rootSpaceEquiv, ← D.rootPoints_dualNumberEquiv_symm_inr i,
-    ← hg, ← D.loopPoint_mul_rootPoints]
+  rw [D.loopGrassmannianDeformation_tmul_rootSpaceEquiv y]
   refine D.loopGrassmannianClass_loopPoint_mul_rootPoints_mem hZ hy le_rfl hZc
     (mem_lattice_iff.mpr fun n hn ↦ ?_)
   have hn := mem_lattice_iff.mp hf (n + P.toLinearMap (P.root i) y) (by omega)

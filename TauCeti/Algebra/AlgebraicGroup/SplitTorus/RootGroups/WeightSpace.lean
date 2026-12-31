@@ -37,6 +37,8 @@ fibres of `G` is used.
   image of the differential of `x_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_one`: the weight space of weight `1` is
   `Lie T`.
+* `TauCeti.SplitMaximalTorus.RootGroups.adjointWeightSpace_root_eq_span`: the weight space of `α_i`
+  is spanned by one vector.
 * `TauCeti.SplitMaximalTorus.RootGroups.tangentScalarExtensionEquiv_tmul_rootSpaceEquiv`: the
   tangent vectors with values in the weight space of `α_i`, over an `R`-algebra.
 * `TauCeti.SplitMaximalTorus.RootGroups.nontrivialAdjointWeights_subset_range_root`: every
@@ -134,6 +136,16 @@ theorem rootSpaceEquiv_apply_cotangentMap (i : ι) (c : R) (a : H) :
       coeff R 1 ((D.rootHom i).hom a) • c := by
   rw [coe_rootSpaceEquiv_apply_eq_dualCotangentMap, Derivation.dualCotangentMap_apply_cotangentMap,
     cotangentLinearEquiv_symm_gaTangentLinearEquiv_symm_apply_cotangentMap]
+
+/-- The root space of `α_i` is spanned by the image of `1` under `rootSpaceEquiv`. -/
+theorem adjointWeightSpace_root_eq_span (i : ι) :
+    Derivation.adjointWeightSpace T.coordinateMap.hom (.ofAdd (P.root i)) =
+      Submodule.span R {(D.rootSpaceEquiv i 1 : Module.Dual R (Bialgebra.CotangentSpace R H))} := by
+  refine le_antisymm (fun ξ hξ ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).mpr
+    (D.rootSpaceEquiv i 1).property)
+  obtain ⟨c, hc⟩ := (D.rootSpaceEquiv i).surjective ⟨ξ, hξ⟩
+  refine Submodule.mem_span_singleton.mpr ⟨c, ?_⟩
+  rw [← Submodule.coe_smul, ← map_smul, smul_eq_mul, mul_one, hc]
 
 /-- **Tangent vectors with values in the root space.** For `b` in an `R`-algebra `B`, the scalar
 extension `b ⊗ c X_i` is the multiple `c b` of the image of the unit tangent vector of `𝔾ₐ` under
