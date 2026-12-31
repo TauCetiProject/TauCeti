@@ -22,6 +22,8 @@ games that show why its theorems ask for finitely many profiles.
 
 * `TauCeti.prisonersDilemmaCost`: the costs of the prisoner's dilemma.
 * `TauCeti.prisonersDilemmaPotential`: an exact potential of the prisoner's dilemma.
+* `TauCeti.ordinalNotExactCost`, `TauCeti.generalizedNotOrdinalCost`: the costs of two games of two
+  players with two strategies each, which separate the three notions of potential.
 
 ## Main statements
 
@@ -33,9 +35,12 @@ games that show why its theorems ask for finitely many profiles.
   finite improvement property (`TauCeti.not_hasFiniteImprovementProperty_neg_matchingPenniesPayoff`)
   and has no generalized ordinal potential
   (`TauCeti.not_isGeneralizedOrdinalPotential_neg_matchingPenniesPayoff`).
-* `TauCeti.exists_isOrdinalPotential_and_not_exists_isExactPotential`,
-  `TauCeti.exists_isGeneralizedOrdinalPotential_and_not_exists_isOrdinalPotential`: the three
-  notions of potential differ already for two players with two strategies each.
+* `TauCeti.isOrdinalPotential_ordinalNotExactCost`,
+  `TauCeti.not_exists_isExactPotential_ordinalNotExactCost`: the first of these games has an
+  ordinal potential but no exact potential.
+* `TauCeti.isGeneralizedOrdinalPotential_generalizedNotOrdinalCost`,
+  `TauCeti.not_exists_isOrdinalPotential_generalizedNotOrdinalCost`: the second one has a
+  generalized ordinal potential but no real-valued ordinal potential.
 * `TauCeti.exists_isExactPotential_and_not_exists_isPureNashEquilibrium_fin_one`,
   `TauCeti.exists_isExactPotential_and_not_exists_isPureNashEquilibrium_bool`: a game with an
   exact potential need not have a pure Nash equilibrium if a strategy set is infinite, or if there
@@ -164,45 +169,64 @@ end MatchingPennies
 
 section Separation
 
-/-- **An ordinal potential need not be exact**: some game of two players with two strategies each
-has an ordinal potential but no exact potential. In the game of the proof, player zero is
-indifferent between all profiles, and player one pays `0` for its first strategy and, for its
-second strategy, `1` or `2` according to the strategy of player zero. -/
-theorem exists_isOrdinalPotential_and_not_exists_isExactPotential :
-    ∃ C : Fin 2 → (Fin 2 → Fin 2) → ℝ,
-      (∃ Φ : (Fin 2 → Fin 2) → ℝ, IsOrdinalPotential C Φ) ∧ ¬ ∃ Φ, IsExactPotential C Φ := by
-  -- The strategy of player one is an ordinal potential.
-  refine ⟨![fun _ ↦ 0, fun a ↦ !![0, 1; 0, 2] (a 0) (a 1)], ⟨fun a ↦ ![0, 1] (a 1), ?_⟩, ?_⟩
-  · rw [isOrdinalPotential_iff]
-    norm_num [Fin.forall_fin_succ_pi, Fin.forall_fin_zero_pi, Fin.forall_fin_two]
-  · rw [exists_isExactPotential_iff_fourCycle]
-    intro h
-    -- The cost changes along this four-cycle are `0`, `2`, `0` and `-1`.
-    have hcycle := h ![0, 0] 0 1 (by decide) 1 1
-    norm_num at hcycle
+/-! Two games of two players with two strategies each, in which player zero is indifferent between
+all profiles. They separate exact, ordinal and generalized ordinal potentials. -/
 
-/-- **A generalized ordinal potential need not be ordinal**: some game of two players with two
-strategies each has a generalized ordinal potential but no ordinal potential. In the game of the
-proof, player zero is indifferent between all profiles, and player one pays `1` if both players
-choose their second strategy and `0` otherwise. -/
-theorem exists_isGeneralizedOrdinalPotential_and_not_exists_isOrdinalPotential :
-    ∃ C : Fin 2 → (Fin 2 → Fin 2) → ℝ,
-      (∃ Φ : (Fin 2 → Fin 2) → ℝ, IsGeneralizedOrdinalPotential C Φ) ∧
-        ¬ ∃ Φ : (Fin 2 → Fin 2) → ℝ, IsOrdinalPotential C Φ := by
-  -- The cost of player one is a generalized ordinal potential.
-  refine ⟨![fun _ ↦ 0, fun a ↦ !![0, 0; 0, 1] (a 0) (a 1)],
-    ⟨fun a ↦ !![0, 0; 0, 1] (a 0) (a 1), ?_⟩, ?_⟩
-  · rw [isGeneralizedOrdinalPotential_iff]
-    norm_num [Fin.forall_fin_succ_pi, Fin.forall_fin_zero_pi, Fin.forall_fin_two]
-  · rintro ⟨Φ, h⟩
-    -- Player one lowers its cost by the deviation from `![1, 1]` to `![1, 0]`. Three deviations
-    -- that leave the cost of the deviating player unchanged also lead from `![1, 1]` to `![1, 0]`.
-    have hlt := h.lt_iff ![1, 1] 1 0
-    have h₁ := h.lt_iff ![1, 1] 0 0
-    have h₂ := h.lt_iff ![0, 1] 1 0
-    have h₃ := h.lt_iff ![0, 0] 0 1
-    norm_num at hlt h₁ h₂ h₃
-    exact (hlt.trans_le (h₁.trans (h₂.trans h₃))).false
+/-- The costs of a game that has an ordinal potential but no exact potential. Player zero always
+pays `0`. Player one pays `0` for its first strategy and, for its second strategy, `1` or `2`
+according to the strategy of player zero. -/
+def ordinalNotExactCost (i : Fin 2) (a : Fin 2 → Fin 2) : ℝ :=
+  ![0, !![0, 1; 0, 2] (a 0) (a 1)] i
+
+@[simp] theorem ordinalNotExactCost_apply (i : Fin 2) (a : Fin 2 → Fin 2) :
+    ordinalNotExactCost i a = ![0, !![0, 1; 0, 2] (a 0) (a 1)] i := (rfl)
+
+/-- The function that is `0` where player one plays its first strategy and `1` elsewhere is an
+ordinal potential of `ordinalNotExactCost`. -/
+theorem isOrdinalPotential_ordinalNotExactCost :
+    IsOrdinalPotential ordinalNotExactCost (fun a ↦ (![0, 1] (a 1) : ℝ)) := by
+  rw [isOrdinalPotential_iff]
+  norm_num [Fin.forall_fin_succ_pi, Fin.forall_fin_zero_pi, Fin.forall_fin_two]
+
+/-- **An ordinal potential need not be exact**: `ordinalNotExactCost` has no exact potential,
+although it has an ordinal potential by `isOrdinalPotential_ordinalNotExactCost`. -/
+theorem not_exists_isExactPotential_ordinalNotExactCost :
+    ¬ ∃ Φ, IsExactPotential ordinalNotExactCost Φ := by
+  rw [exists_isExactPotential_iff_fourCycle]
+  intro h
+  -- The cost changes along this four-cycle are `0`, `2`, `0` and `-1`.
+  have hcycle := h ![0, 0] 0 1 (by decide) 1 1
+  norm_num at hcycle
+
+/-- The costs of a game that has a generalized ordinal potential but no real-valued ordinal
+potential. Player zero always pays `0`. Player one pays `1` if both players choose their second
+strategy and `0` otherwise. -/
+def generalizedNotOrdinalCost (i : Fin 2) (a : Fin 2 → Fin 2) : ℝ :=
+  ![0, !![0, 0; 0, 1] (a 0) (a 1)] i
+
+@[simp] theorem generalizedNotOrdinalCost_apply (i : Fin 2) (a : Fin 2 → Fin 2) :
+    generalizedNotOrdinalCost i a = ![0, !![0, 0; 0, 1] (a 0) (a 1)] i := (rfl)
+
+/-- The cost of player one is a generalized ordinal potential of `generalizedNotOrdinalCost`. -/
+theorem isGeneralizedOrdinalPotential_generalizedNotOrdinalCost :
+    IsGeneralizedOrdinalPotential generalizedNotOrdinalCost (generalizedNotOrdinalCost 1) := by
+  rw [isGeneralizedOrdinalPotential_iff]
+  norm_num [Fin.forall_fin_succ_pi, Fin.forall_fin_zero_pi, Fin.forall_fin_two]
+
+/-- **A generalized ordinal potential need not be ordinal**: `generalizedNotOrdinalCost` has no
+real-valued ordinal potential, although it has a real-valued generalized ordinal potential by
+`isGeneralizedOrdinalPotential_generalizedNotOrdinalCost`. -/
+theorem not_exists_isOrdinalPotential_generalizedNotOrdinalCost :
+    ¬ ∃ Φ : (Fin 2 → Fin 2) → ℝ, IsOrdinalPotential generalizedNotOrdinalCost Φ := by
+  rintro ⟨Φ, h⟩
+  -- Player one lowers its cost by the deviation from `![1, 1]` to `![1, 0]`. Three deviations
+  -- that leave the cost of the deviating player unchanged also lead from `![1, 1]` to `![1, 0]`.
+  have hlt := h.lt_iff ![1, 1] 1 0
+  have h₁ := h.lt_iff ![1, 1] 0 0
+  have h₂ := h.lt_iff ![0, 1] 1 0
+  have h₃ := h.lt_iff ![0, 0] 0 1
+  norm_num at hlt h₁ h₂ h₃
+  exact (hlt.trans_le (h₁.trans (h₂.trans h₃))).false
 
 end Separation
 
