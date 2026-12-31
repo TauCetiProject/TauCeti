@@ -91,10 +91,10 @@ theorem integral_uniformSphereMeasure_eq_circleAverage {F : Type*} [NormedAddCom
   congr 1
   funext t
   induction t using QuotientAddGroup.induction_on with | H t => ?_
-  simp only [h, toCircle_apply_mk, div_self two_pi_pos.ne', one_mul, Circle.coe_exp,
-    Complex.ofReal_one, add_zero]
-  -- `homeomorphCircle'` sends the class of `t` to `Circle.exp t`.
-  exact congrArg f (Circle.coe_exp t)
+  have ht : ((h t : sphere (0 : ℂ) 1) : ℂ) = Circle.exp t :=
+    congrArg (fun z : Circle ↦ (z : ℂ)) (AddCircle.homeomorphCircle'_apply_mk t)
+  simp only [Homeomorph.toMeasurableEquiv_coe, ht, toCircle_apply_mk, div_self two_pi_pos.ne',
+    one_mul, Complex.ofReal_one, add_zero]
 
 /-- The cosine-sine map carries Haar probability to the uniform planar sphere law. -/
 theorem map_circleSphereHomeomorph_haarAddCircle :
