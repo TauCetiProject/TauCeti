@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.OrthogonalQuotient
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.RationalComponents
 public import Mathlib.Topology.Connected.Clopen
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # Connected components of the adelic quotients of `GL₂` by `SO(2)` and by `O(2)`
@@ -21,7 +22,8 @@ For an open subgroup `U` of `GL₂(𝔸_f)`, the finite component of a matrix in
 By the determinant the two sets of double cosets are `𝔸_f^×/ℚ_{>0} det U` and `𝔸_f^×/ℚ^× det U`
 (`TauCeti.AdelicExamples.GL2.componentsEquiv` and
 `TauCeti.AdelicExamples.GL2.rationalComponentsEquiv`), and at principal level `N` they are
-`(ℤ/N)^×` and `(ℤ/N)^×/{±1}`. So passing from `SO(2)` to `O(2)` can identify connected components.
+`(ℤ/N)^×` and `(ℤ/N)^×/{±1}`. So passing from `SO(2)` to `O(2)` can identify connected components:
+on `π₀` the projection is the map `GL₂(ℚ)^+\GL₂(𝔸_f)/U → GL₂(ℚ)\GL₂(𝔸_f)/U`.
 
 ## Main definitions
 
@@ -31,6 +33,12 @@ By the determinant the two sets of double cosets are `𝔸_f^×/ℚ_{>0} det U` 
   `GL₂(ℚ)\GL₂(𝔸)/ℝ^×SO(2)U`.
 * `TauCeti.AdelicExamples.GL2.connectedComponentsOrthogonalAdelicQuotientEquiv`: the connected
   components of `GL₂(ℚ)\GL₂(𝔸)/ℝ^×O(2)U`.
+
+## Main results
+
+* `TauCeti.AdelicExamples.GL2.connectedComponentsOrthogonalAdelicQuotientEquiv_quotientMapOfLERight`:
+  the effect on connected components of the projection from the quotient by `ℝ^×SO(2)` to the
+  quotient by `ℝ^×O(2)`.
 
 ## References
 
@@ -53,8 +61,9 @@ variable {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))}
 /-! ### The level space and the quotient by `ℝ^×SO(2)` -/
 
 variable (U) in
-/-- The map from the level space `X_U` to its set of components, sending the class of `(z, a)` to
-the double coset of `a`. -/
+/-- The map from the level space `X_U` to the double cosets `GL₂(ℚ)^+\GL₂(𝔸_f)/U`, sending the
+class of `(z, a)` to the double coset of `a`. For open `U` these double cosets are the connected
+components of `X_U`; see `connectedComponentsLevelSpaceEquiv`. -/
 def levelSpaceToComponents : LevelSpace U → Components U :=
   Quotient.lift (fun x ↦ DoubleCoset.mk glPosRat U x.2) fun x y hxy ↦ by
     obtain ⟨q, hq, u, hu, -, h₂⟩ := (levelSetoid_def U).1 hxy
@@ -78,7 +87,9 @@ theorem levelSpaceToComponents_preimage_singleton_mk (g : GL (Fin 2) (FiniteAdel
   ext x
   constructor
   · induction x using Quotient.inductionOn with | _ x
-    exact fun hx ↦ mk_mem_range_componentMap U (Eq.symm hx) x.1
+    intro hx
+    rw [Set.mem_preimage, Set.mem_singleton_iff, levelSpaceToComponents_mk] at hx
+    exact mk_mem_range_componentMap U hx.symm x.1
   · rintro ⟨y, rfl⟩
     induction y using Quotient.inductionOn with | _ z
     rw [componentMap_mk]
@@ -105,7 +116,7 @@ theorem connectedComponentsLevelSpaceEquiv_mk
     connectedComponentsLevelSpaceEquiv hU (.mk (Quotient.mk _ x)) =
       DoubleCoset.mk glPosRat U x.2 := by
   rw [connectedComponentsLevelSpaceEquiv]
-  exact ConnectedComponents.equivOfIsClopenOfIsConnected_mk _ _ _ _ _ rfl
+  exact ConnectedComponents.equivOfIsClopenOfIsConnected_mk _ _ _ _ _ (levelSpaceToComponents_mk x)
 
 /-- **The connected components of the adelic quotient by `ℝ^×SO(2)`.** For open `U`, the connected
 components of `GL₂(ℚ)\GL₂(𝔸)/ℝ^×SO(2)U` are in bijection with the double cosets
@@ -113,9 +124,8 @@ components of `GL₂(ℚ)\GL₂(𝔸)/ℝ^×SO(2)U` are in bijection with the do
 def connectedComponentsAdelicQuotientEquiv
     (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) :
     ConnectedComponents (AdelicQuotient U) ≃ Components U :=
-  ((adelicQuotientHomeomorph U).isQuotientMap.isCoinducing.connectedComponentsHomeomorph fun y ↦ by
-    rw [← (adelicQuotientHomeomorph U).image_symm, Set.image_singleton]
-    exact isConnected_singleton).toEquiv.trans (connectedComponentsLevelSpaceEquiv hU)
+  (adelicQuotientHomeomorph U).connectedComponentsCongr.toEquiv.trans
+    (connectedComponentsLevelSpaceEquiv hU)
 
 /-- If `det x_∞ > 0`, the connected component of the class of `x` corresponds to the double coset of
 `x_f` for `GL₂(ℚ)^+`. -/
@@ -126,14 +136,16 @@ theorem connectedComponentsAdelicQuotientEquiv_mk
         (.mk (DoubleCoset.mk ofRat.range (adelicLevel U) x)) =
       DoubleCoset.mk glPosRat U (glEquiv x).2 := by
   rw [connectedComponentsAdelicQuotientEquiv, Equiv.trans_apply, Homeomorph.coe_toEquiv,
-    IsCoinducing.connectedComponentsHomeomorph_mk, adelicQuotientHomeomorph_mk hx,
+    Homeomorph.connectedComponentsCongr_mk, adelicQuotientHomeomorph_mk hx,
     connectedComponentsLevelSpaceEquiv_mk]
 
 /-! ### The quotient by `ℝ^×O(2)` -/
 
 variable (U) in
-/-- The map from `GL₂(ℚ)\GL₂(𝔸)/ℝ^×O(2)U` to its set of components, sending the class of `x` to the
-double coset of `x_f`. -/
+/-- The map from `GL₂(ℚ)\GL₂(𝔸)/ℝ^×O(2)U` to the double cosets `GL₂(ℚ)\GL₂(𝔸_f)/U`, sending the
+class of `x` to the double coset of `x_f`. For open `U` these double cosets are the connected
+components of `GL₂(ℚ)\GL₂(𝔸)/ℝ^×O(2)U`; see
+`connectedComponentsOrthogonalAdelicQuotientEquiv`. -/
 def orthogonalAdelicQuotientToRationalComponents :
     OrthogonalAdelicQuotient U → RationalComponents U :=
   Quotient.lift (fun x ↦ DoubleCoset.mk glRat U (glEquiv x).2) fun x y hxy ↦ by
@@ -170,9 +182,11 @@ private theorem isConnected_preimage_singleton_mk (g : GL (Fin 2) (FiniteAdeleRi
   convert isConnected_range hf
   ext q
   constructor
-  · induction q using Quotient.inductionOn with | _ x
+  · obtain ⟨x, rfl⟩ := (DoubleCoset.isOpenQuotientMap_mk _ _).surjective q
     intro hx
-    obtain ⟨_, hγ, u, hu, h⟩ := DoubleCoset.eq.1 (Eq.symm hx)
+    rw [Set.mem_preimage, Set.mem_singleton_iff,
+      orthogonalAdelicQuotientToRationalComponents_mk] at hx
+    obtain ⟨_, hγ, u, hu, h⟩ := DoubleCoset.eq.1 hx.symm
     obtain ⟨γ, rfl⟩ := mem_glRat_iff.1 hγ
     refine ⟨(GeneralLinearGroup.map (algebraMap ℚ ℝ) γ)⁻¹ • (glEquiv x).1 • UpperHalfPlane.I,
       orthogonalAdelicQuotient_mk_eq_mk_iff.2 ⟨γ, u, hu, ?_, ?_⟩⟩
@@ -181,7 +195,7 @@ private theorem isConnected_preimage_singleton_mk (g : GL (Fin 2) (FiniteAdeleRi
   · rintro ⟨z, rfl⟩
     rw [Set.mem_preimage, orthogonalAdelicQuotientToRationalComponents_mk,
       MulEquiv.apply_symm_apply]
-    rfl
+    exact Set.mem_singleton _
 
 /-- **The connected components of the adelic quotient by `ℝ^×O(2)`.** For open `U`, the connected
 components of `GL₂(ℚ)\GL₂(𝔸)/ℝ^×O(2)U` are in bijection with the double cosets
@@ -206,7 +220,23 @@ theorem connectedComponentsOrthogonalAdelicQuotientEquiv_mk
         (.mk (DoubleCoset.mk ofRat.range (orthogonalAdelicLevel U) x)) =
       DoubleCoset.mk glRat U (glEquiv x).2 := by
   rw [connectedComponentsOrthogonalAdelicQuotientEquiv]
-  exact ConnectedComponents.equivOfIsClopenOfIsConnected_mk _ _ _ _ _ rfl
+  exact ConnectedComponents.equivOfIsClopenOfIsConnected_mk _ _ _ _ _
+    (orthogonalAdelicQuotientToRationalComponents_mk x)
+
+/-- **Connected components for `SO(2)` and `O(2)`.** For open `U`, the projection
+`GL₂(ℚ)\GL₂(𝔸)/ℝ^×SO(2)U → GL₂(ℚ)\GL₂(𝔸)/ℝ^×O(2)U` corresponds on connected components to the
+projection `GL₂(ℚ)^+\GL₂(𝔸_f)/U → GL₂(ℚ)\GL₂(𝔸_f)/U`. -/
+theorem connectedComponentsOrthogonalAdelicQuotientEquiv_quotientMapOfLERight
+    (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) (q : AdelicQuotient U) :
+    connectedComponentsOrthogonalAdelicQuotientEquiv hU
+        (.mk (DoubleCoset.quotientMapOfLERight ofRat.range
+          (adelicLevel_le_orthogonalAdelicLevel U) q)) =
+      DoubleCoset.quotientMapOfLELeft glPosRat_le_glRat U
+        (connectedComponentsAdelicQuotientEquiv hU (.mk q)) := by
+  obtain ⟨x, hx, rfl⟩ := exists_det_pos_mk_eq q
+  rw [DoubleCoset.quotientMapOfLERight_apply_mk,
+    connectedComponentsOrthogonalAdelicQuotientEquiv_mk,
+    connectedComponentsAdelicQuotientEquiv_mk hU hx, DoubleCoset.quotientMapOfLELeft_apply_mk]
 
 end AdelicExamples.GL2
 

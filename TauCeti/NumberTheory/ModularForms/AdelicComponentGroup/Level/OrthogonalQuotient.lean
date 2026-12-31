@@ -46,7 +46,7 @@ place.
 ## References
 
 * J. S. Milne, *Introduction to Shimura varieties*, revision of 16 September 2017, Lemma 5.13,
-  p. 57, and Theorem 5.17, pp. 59–61.
+  p. 57.
 -/
 
 public noncomputable section
@@ -119,16 +119,14 @@ theorem orthogonalAdelicQuotient_mk_eq_mk_iff {x y : GL (Fin 2) (AdeleRing ℤ �
             GeneralLinearGroup.map (algebraMap ℚ ℝ) γ • (glEquiv x).1 • UpperHalfPlane.I ∧
           (glEquiv y).2 =
             GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ * (glEquiv x).2 * u := by
-  rw [DoubleCoset.eq]
-  constructor
-  · rintro ⟨_, ⟨γ, rfl⟩, k, hk, rfl⟩
-    obtain ⟨hk₁, hk₂⟩ := mem_orthogonalAdelicLevel_iff.1 hk
-    exact ⟨γ, _, hk₂, by simp [mul_smul, hk₁], by simp⟩
-  · rintro ⟨γ, u, hu, h₁, h₂⟩
-    refine ⟨_, ⟨γ, rfl⟩, (ofRat γ * x)⁻¹ * y, mem_orthogonalAdelicLevel_iff.2 ⟨?_, ?_⟩,
-      (mul_inv_cancel_left _ _).symm⟩
-    · simp [mul_smul, h₁]
-    · simpa [h₂, mul_assoc] using hu
+  rw [orthogonalAdelicLevel, mk_comap_stabilizer_prod_eq_mk_iff]
+
+/-- The class of `γ x` is that of `x` for `γ ∈ GL₂(ℚ)`. -/
+@[simp]
+theorem orthogonalAdelicQuotient_mk_ofRat_mul (γ : GL (Fin 2) ℚ) (x : GL (Fin 2) (AdeleRing ℤ ℚ)) :
+    DoubleCoset.mk ofRat.range (orthogonalAdelicLevel U) (ofRat γ * x) =
+      DoubleCoset.mk ofRat.range (orthogonalAdelicLevel U) x :=
+  DoubleCoset.mk_mem_mul (H := ofRat.range) ⟨ofRat γ, γ, rfl⟩ x
 
 /-! ### The involution on the quotient by `ℝ^×SO(2)` -/
 
@@ -214,6 +212,19 @@ theorem orthogonalAdelicQuotientHomeomorph_symm_mk_smul_I (g : GL (Fin 2) ℝ)
       DoubleCoset.mk ofRat.range (orthogonalAdelicLevel U) (glEquiv.symm (g, a)) := by
   rw [Homeomorph.symm_apply_eq, orthogonalAdelicQuotientHomeomorph_mk, MulEquiv.apply_symm_apply]
 
+/-- The inverse of `orthogonalAdelicQuotientHomeomorph` sends the class of `(x + i y, a)` to that of
+`(!![y, x; 0, 1], a)`. -/
+@[simp]
+theorem orthogonalAdelicQuotientHomeomorph_symm_mk (z : ℍ)
+    (a : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
+    (orthogonalAdelicQuotientHomeomorph U).symm
+        (Quotient.mk _ (Quotient.mk (levelSetoid U) (z, a))) =
+      DoubleCoset.mk ofRat.range (orthogonalAdelicLevel U)
+        (glEquiv.symm (UpperLowerHalfPlane.sectionGL (UpperLowerHalfPlane.ofUpperHalfPlane z),
+          a)) := by
+  rw [← orthogonalAdelicQuotientHomeomorph_symm_mk_smul_I,
+    UpperLowerHalfPlane.sectionGL_ofUpperHalfPlane_smul_I]
+
 /-- **The homeomorphisms for `SO(2)` and `O(2)` are compatible**: the projection
 `GL₂(ℚ)\GL₂(𝔸)/ℝ^×SO(2)U → GL₂(ℚ)\GL₂(𝔸)/ℝ^×O(2)U` corresponds to the projection from `X_U` to its
 quotient by the involution. -/
@@ -221,9 +232,9 @@ theorem orthogonalAdelicQuotientHomeomorph_quotientMapOfLERight (q : AdelicQuoti
     orthogonalAdelicQuotientHomeomorph U
         (DoubleCoset.quotientMapOfLERight ofRat.range (adelicLevel_le_orthogonalAdelicLevel U) q) =
       Quotient.mk _ (adelicQuotientHomeomorph U q) := by
-  induction q using Quotient.inductionOn with | _ x
-  exact (congrArg _ (DoubleCoset.quotientMapOfLERight_apply_mk _ _ x)).trans
-    (toLevelConjQuotient_eq x)
+  obtain ⟨x, hx, rfl⟩ := exists_det_pos_mk_eq q
+  rw [DoubleCoset.quotientMapOfLERight_apply_mk, orthogonalAdelicQuotientHomeomorph_mk,
+    adelicQuotientHomeomorph_mk hx]
 
 /-- **The fibres of the projection from the quotient by `ℝ^×SO(2)` to that by `ℝ^×O(2)`**: two
 classes have the same image exactly when they are equal or differ by right translation by

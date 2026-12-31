@@ -18,8 +18,9 @@ the rational matrices of positive determinant. A rational matrix `γ` of negativ
 `ℍ` by an antiholomorphic map, and `[(z, a)] ↦ [(γ z, γ a)]` is an involution of `X_U` that does not
 depend on `γ`. For `γ = diag(-1, 1)` it is `[(z, a)] ↦ [(-conj z, diag(-1, 1) a)]`.
 
-The matrix acts on the finite component as well: the rule `(z, a) ↦ (-conj z, a)` does not carry
-the orbits of `GL₂(ℚ)^+` to orbits, since `diag(-1, 1)` is not central in `GL₂(ℚ)`.
+The matrix acts on the finite component as well. On `ℍ × GL₂(𝔸_f)`, before dividing by `U`, the rule
+`(z, a) ↦ (-conj z, a)` does not carry the orbits of `GL₂(ℚ)^+` to orbits, since `diag(-1, 1)` does
+not commute with `GL₂(ℚ)^+` modulo scalars. So this rule does not descend to `X_U` in general.
 
 ## Main definitions
 
@@ -38,8 +39,8 @@ the orbits of `GL₂(ℚ)^+` to orbits, since `diag(-1, 1)` is not central in `G
 
 ## References
 
-* J. S. Milne, *Introduction to Shimura varieties*, revision of 16 September 2017, Theorem 5.17,
-  pp. 59–61.
+* J. S. Milne, *Introduction to Shimura varieties*, revision of 16 September 2017, Lemma 5.13,
+  p. 57.
 -/
 
 public noncomputable section
@@ -158,6 +159,13 @@ theorem levelConjQuotient_mk_eq_mk_iff_eq_or_eq {x y : LevelSpace U} :
   · rintro (rfl | rfl)
     · exact ⟨1, one_smul _ _⟩
     · exact ⟨⟨_, Subgroup.mem_zpowers _⟩, rfl⟩
+
+/-- A point of the level space and its image under the involution have the same class in the
+quotient. -/
+@[simp]
+theorem levelConjQuotient_mk_levelConj (x : LevelSpace U) :
+    (Quotient.mk _ (levelConj U x) : LevelConjQuotient U) = Quotient.mk _ x :=
+  levelConjQuotient_mk_eq_mk_iff_eq_or_eq.2 (.inr (levelConj_levelConj U x).symm)
 
 /-- **The quotient by the involution as a quotient by** `GL₂(ℚ) × U`: the classes of `(z, a)` and
 `(w, b)` agree exactly when some `γ ∈ GL₂(ℚ)`, of either sign of the determinant, and `u ∈ U`

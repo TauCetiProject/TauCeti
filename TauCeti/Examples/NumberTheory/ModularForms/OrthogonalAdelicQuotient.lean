@@ -13,8 +13,8 @@ import TauCeti.RingTheory.Ideal.Span.Basic
 
 These are checks of the two adelic quotients of `GL₂` at principal level `K(3)`.
 
-* The quotient by `ℝ^×SO(2)` has two connected components, and the involution induced by
-  `z ↦ -conj z` has no fixed point, since it exchanges them.
+* The quotient by `ℝ^×SO(2)` has two connected components. The involution induced by
+  `z ↦ -conj z` exchanges them, so it has no fixed point.
 * The quotient by `ℝ^×O(2)` is connected.
 -/
 
@@ -48,14 +48,19 @@ theorem card_connectedComponents_orthogonalAdelicQuotient :
     card_rationalComponents_principalLevel_mul_two 3 (by norm_num)
   lia
 
-/-- At level `K(3)` the involution of the level space exchanges the two components, so it has no
-fixed point. -/
-theorem levelConj_ne_self (x : LevelSpace K3) : levelConj K3 x ≠ x := by
+/-- At level `K(3)` the involution of the level space changes the sign of the index in `(ℤ/3)^×` of
+the component of a point. -/
+theorem componentsPrincipalLevelEquiv_levelConj (x : LevelSpace K3) :
+    componentsPrincipalLevelEquiv 3 (levelSpaceToComponents K3 (levelConj K3 x)) =
+      -componentsPrincipalLevelEquiv 3 (levelSpaceToComponents K3 x) := by
   induction x using Quotient.inductionOn with | _ x
-  intro h
-  have h' := congrArg (componentsPrincipalLevelEquiv 3 ∘ levelSpaceToComponents K3) h
-  rw [levelConj_mk, Function.comp_apply, Function.comp_apply, levelSpaceToComponents_mk,
-    levelSpaceToComponents_mk, componentsPrincipalLevelEquiv_ratJ_mul] at h'
-  exact absurd h' ((by decide : ∀ a : (ZMod 3)ˣ, -a ≠ a) _)
+  rw [levelConj_mk, levelSpaceToComponents_mk, levelSpaceToComponents_mk,
+    componentsPrincipalLevelEquiv_ratJ_mul]
+
+/-- At level `K(3)` the involution of the level space has no fixed point, since it exchanges the two
+components. -/
+theorem levelConj_ne_self (x : LevelSpace K3) : levelConj K3 x ≠ x := fun h ↦
+  (by decide : ∀ a : (ZMod 3)ˣ, -a ≠ a) _ <|
+    (componentsPrincipalLevelEquiv_levelConj x).symm.trans (by rw [h])
 
 end TauCeti.Examples.OrthogonalAdelicQuotient

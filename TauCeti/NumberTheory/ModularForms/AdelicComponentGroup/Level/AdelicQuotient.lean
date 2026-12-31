@@ -106,6 +106,32 @@ topology. The class of `x` is `DoubleCoset.mk ofRat.range (adelicLevel U) x`. -/
 abbrev AdelicQuotient : Type :=
   DoubleCoset.Quotient (ofRat.range : Set (GL (Fin 2) (AdeleRing ℤ ℚ))) (adelicLevel U)
 
+/-- Let `p` be a point of a set on which `GL₂(ℝ)` acts, with stabilizer `K_∞`. Two elements `x` and
+`y` of `GL₂(𝔸)` have the same class in `GL₂(ℚ)\GL₂(𝔸)/K_∞U` exactly when some `γ ∈ GL₂(ℚ)` and
+`u ∈ U` satisfy `y_∞ p = γ x_∞ p` and `y_f = γ x_f u`. -/
+theorem mk_comap_stabilizer_prod_eq_mk_iff {X : Type*} [MulAction (GL (Fin 2) ℝ) X] (p : X)
+    {x y : GL (Fin 2) (AdeleRing ℤ ℚ)} :
+    DoubleCoset.mk ofRat.range
+          (((stabilizer (GL (Fin 2) ℝ) p).prod U).comap glEquiv.toMonoidHom) x =
+        DoubleCoset.mk ofRat.range
+          (((stabilizer (GL (Fin 2) ℝ) p).prod U).comap glEquiv.toMonoidHom) y ↔
+      ∃ γ : GL (Fin 2) ℚ, ∃ u ∈ U,
+        (glEquiv y).1 • p = GeneralLinearGroup.map (algebraMap ℚ ℝ) γ • (glEquiv x).1 • p ∧
+          (glEquiv y).2 =
+            GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ * (glEquiv x).2 * u := by
+  have hmem {k : GL (Fin 2) (AdeleRing ℤ ℚ)} :
+      k ∈ ((stabilizer (GL (Fin 2) ℝ) p).prod U).comap glEquiv.toMonoidHom ↔
+        (glEquiv k).1 • p = p ∧ (glEquiv k).2 ∈ U := Iff.rfl
+  rw [DoubleCoset.eq]
+  constructor
+  · rintro ⟨_, ⟨γ, rfl⟩, k, hk, rfl⟩
+    obtain ⟨hk₁, hk₂⟩ := hmem.1 hk
+    exact ⟨γ, _, hk₂, by simp [mul_smul, hk₁], by simp⟩
+  · rintro ⟨γ, u, hu, h₁, h₂⟩
+    refine ⟨_, ⟨γ, rfl⟩, (ofRat γ * x)⁻¹ * y, hmem.2 ⟨?_, ?_⟩, (mul_inv_cancel_left _ _).symm⟩
+    · simp [mul_smul, h₁]
+    · simpa [h₂, mul_assoc] using hu
+
 /-- Two elements `x` and `y` of `GL₂(𝔸)` have the same class exactly when some `γ ∈ GL₂(ℚ)` and
 `u ∈ U` satisfy `y_∞ i = γ x_∞ i` in `ℂ ∖ ℝ` and `y_f = γ x_f u`. -/
 theorem adelicQuotient_mk_eq_mk_iff {x y : GL (Fin 2) (AdeleRing ℤ ℚ)} :
@@ -115,16 +141,7 @@ theorem adelicQuotient_mk_eq_mk_iff {x y : GL (Fin 2) (AdeleRing ℤ ℚ)} :
             GeneralLinearGroup.map (algebraMap ℚ ℝ) γ • (glEquiv x).1 • UpperLowerHalfPlane.I ∧
           (glEquiv y).2 =
             GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) γ * (glEquiv x).2 * u := by
-  rw [DoubleCoset.eq]
-  constructor
-  · rintro ⟨_, ⟨γ, rfl⟩, k, hk, rfl⟩
-    obtain ⟨hk₁, hk₂⟩ := mem_adelicLevel_iff.1 hk
-    exact ⟨γ, _, hk₂, by simp [mul_smul, hk₁], by simp⟩
-  · rintro ⟨γ, u, hu, h₁, h₂⟩
-    refine ⟨_, ⟨γ, rfl⟩, (ofRat γ * x)⁻¹ * y, mem_adelicLevel_iff.2 ⟨?_, ?_⟩,
-      (mul_inv_cancel_left _ _).symm⟩
-    · simp [mul_smul, h₁]
-    · simpa [h₂, mul_assoc] using hu
+  rw [adelicLevel, mk_comap_stabilizer_prod_eq_mk_iff]
 
 /-- The class of `γ x` is that of `x` for `γ ∈ GL₂(ℚ)`. -/
 @[simp]

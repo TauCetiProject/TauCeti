@@ -8,6 +8,9 @@ module
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.PrincipalLevel
 public import TauCeti.NumberTheory.ModularForms.SlashActionRat
 import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.Data.ZMod.Units
+import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.DoubleCosetGL
 import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
@@ -118,6 +121,13 @@ private theorem det_map_ratJ :
 
 /-! ### Classification by the determinant -/
 
+/-- The determinants of the elements of `GL₂(ℚ)` are all the rational ideles. -/
+private theorem map_det_top_map_unitEmbedding :
+    ((⊤ : Subgroup (GL (Fin 2) ℚ)).map GeneralLinearGroup.det).map (unitEmbedding ℤ ℚ) =
+      (unitEmbedding ℤ ℚ).range := by
+  rw [Subgroup.map_top_of_surjective _ GeneralLinearGroup.det_surjective,
+    ← MonoidHom.range_eq_map]
+
 /-- **The determinant classifies the double cosets of `GL₂(ℚ)`.** For open `U`, two elements of
 `GL₂(𝔸_f)` lie in the same double coset of `GL₂(ℚ)` and `U` exactly when their determinants agree
 modulo `ℚ^× det U`. -/
@@ -126,28 +136,8 @@ theorem mk_glRat_eq_mk_iff_det (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRin
     DoubleCoset.mk glRat U g = DoubleCoset.mk glRat U h ↔
       (GeneralLinearGroup.det g)⁻¹ * GeneralLinearGroup.det h ∈
         (unitEmbedding ℤ ℚ).range ⊔ U.map GeneralLinearGroup.det := by
-  have hle : ideleRatPos ≤ (unitEmbedding ℤ ℚ).range := fun _ hx ↦
-    let ⟨q, _, hq⟩ := mem_ideleRatPos_iff.1 hx
-    ⟨q, hq⟩
-  have hJ : (GeneralLinearGroup.det
-      (GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) ratJ * g))⁻¹ *
-        GeneralLinearGroup.det h =
-      unitEmbedding ℤ ℚ (-1) * ((GeneralLinearGroup.det g)⁻¹ * GeneralLinearGroup.det h) := by
-    rw [map_mul, det_map_ratJ, _root_.mul_inv, ← map_inv, inv_neg_one, mul_assoc]
-  rw [mk_glRat_eq_mk_iff, mk_eq_mk_iff_det hU, mk_eq_mk_iff_det hU, hJ]
-  constructor
-  · rintro (hgh | hgh)
-    · exact sup_le_sup_right hle _ hgh
-    · exact (Subgroup.mul_mem_cancel_left _
-        (Subgroup.mem_sup_left (MonoidHom.mem_range.2 ⟨-1, rfl⟩))).1 (sup_le_sup_right hle _ hgh)
-  · intro hgh
-    obtain ⟨_, ⟨q, rfl⟩, d, hd, hqd⟩ := Subgroup.mem_sup.1 hgh
-    rw [← hqd]
-    rcases q.ne_zero.lt_or_gt with hq | hq
-    · refine .inr ?_
-      rw [← mul_assoc, ← map_mul]
-      exact Subgroup.mul_mem_sup (mem_ideleRatPos_iff.2 ⟨_, by simpa using hq, rfl⟩) hd
-    · exact .inl (Subgroup.mul_mem_sup (mem_ideleRatPos_iff.2 ⟨q, hq, rfl⟩) hd)
+  rw [glRat, MonoidHom.range_eq_map, doubleCosetMk_eq_mk_iff_det le_top hU,
+    map_det_top_map_unitEmbedding]
 
 /-- **The double cosets of `GL₂(ℚ)` are indexed by the ideles modulo `ℚ^× det U`.** For an open
 subgroup `U` of `GL₂(𝔸_f)` the determinant induces a bijection from the double cosets
@@ -155,23 +145,20 @@ subgroup `U` of `GL₂(𝔸_f)` the determinant induces a bijection from the dou
 def rationalComponentsEquiv (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ)))) :
     RationalComponents U ≃ (FiniteAdeleRing ℤ ℚ)ˣ ⧸
       ((unitEmbedding ℤ ℚ).range ⊔ U.map GeneralLinearGroup.det) :=
-  Equiv.ofBijective
-    (Quotient.lift (fun g ↦ (GeneralLinearGroup.det g : _ ⧸ ((unitEmbedding ℤ ℚ).range ⊔ U.map _)))
-      fun _ _ h ↦ QuotientGroup.eq.2 ((mk_glRat_eq_mk_iff_det hU).1 (DoubleCoset.eq''.2 h))) <| by
-    constructor
-    · rintro ⟨g⟩ ⟨h⟩ hgh
-      exact (mk_glRat_eq_mk_iff_det hU).2 (QuotientGroup.eq.1 hgh)
-    · rintro ⟨x⟩
-      obtain ⟨g, rfl⟩ := GeneralLinearGroup.det_surjective (n := Fin 2) x
-      exact ⟨DoubleCoset.mk glRat U g, rfl⟩
+  (DoubleCoset.quotientCongr _ _ (MulEquiv.refl _)
+    (by simp [glRat, MonoidHom.range_eq_map]) (by simp)).trans <|
+    (doubleCosetEquivDet le_top hU).trans
+      (QuotientGroup.quotientMulEquivOfEq (by rw [map_det_top_map_unitEmbedding])).toEquiv
 
 /-- The bijection `rationalComponentsEquiv` sends the double coset of `g` to the class of
 `det g`. -/
 @[simp]
 theorem rationalComponentsEquiv_mk (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))
     (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
-    rationalComponentsEquiv hU (DoubleCoset.mk glRat U g) = (GeneralLinearGroup.det g : _ ⧸ _) :=
-  (rfl)
+    rationalComponentsEquiv hU (DoubleCoset.mk glRat U g) = (GeneralLinearGroup.det g : _ ⧸ _) := by
+  rw [rationalComponentsEquiv, Equiv.trans_apply, DoubleCoset.quotientCongr_apply_mk,
+    Equiv.trans_apply, MulEquiv.refl_apply, doubleCosetEquivDet_mk]
+  simp only [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, QuotientGroup.quotientMulEquivOfEq_mk]
 
 /-! ### Principal level -/
 
@@ -182,6 +169,7 @@ variable (N : ℕ) [NeZero N]
 /-- **Left multiplication by `diag(-1, 1)` changes the sign of the index.** If the component of `g`
 at principal level `N` is indexed by `a ∈ (ℤ/N)^×`, then that of `diag(-1, 1) g` is indexed
 by `-a`. -/
+@[simp]
 theorem componentsPrincipalLevelEquiv_ratJ_mul (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) :
     componentsPrincipalLevelEquiv N (DoubleCoset.mk glPosRat _
         (GeneralLinearGroup.map (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) ratJ * g)) =
@@ -260,13 +248,8 @@ for `GL₂(ℚ)^+`. -/
 theorem card_rationalComponents_principalLevel_mul_two (hN : 2 < N) :
     Nat.card (RationalComponents (principalLevel ℚ (Fin 2) (Ideal.span {(N : ℤ)}))) * 2 =
       N.totient := by
-  have : Fact (1 < N) := ⟨one_lt_two.trans hN⟩
-  have h : orderOf (-1 : (ZMod N)ˣ) = 2 := by
-    rw [← orderOf_units, Units.val_neg, Units.val_one, orderOf_neg_one, ZMod.ringChar_zmod_n,
-      ite_eq_right hN.ne']
-  rw [Nat.card_congr (rationalComponentsPrincipalLevelEquiv N), ← h, ← Nat.card_zpowers,
-    ← Subgroup.card_eq_card_quotient_mul_card_subgroup, Nat.card_eq_fintype_card,
-    ZMod.card_units_eq_totient]
+  rw [Nat.card_congr (rationalComponentsPrincipalLevelEquiv N), mul_comm,
+    ZMod.two_mul_card_units_quotient_zpowers_neg_one hN]
 
 end PrincipalLevel
 
