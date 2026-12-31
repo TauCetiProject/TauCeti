@@ -29,6 +29,8 @@ A family `c` of elements of `B`, indexed by the simple roots, gives the element
 ## Main results
 
 * `RootPairing.Base.algEquivSelf_corootTangent_single`: the value `dχ(H)`.
+* `RootPairing.Base.algEquivSelf_corootTangent_smul_single`: the value `dχ(f H) = dχ(H) f` for `H`
+  with coefficients in a ring acting on `B`.
 * `RootPairing.Base.derivationComp_corootTangent`: the image of `H` under a homomorphism `D(M) → G`,
   as a sum of images of tangent vectors of `𝔾ₘ` under the coroots.
 -/
@@ -73,6 +75,16 @@ theorem algEquivSelf_corootTangent_single (χ : Multiplicative M) :
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← LaurentPolynomial.T, MultiplicativeGroup.tangentLinearEquiv_symm_apply_T]
   simp
+
+/-- Let `H = ∑ᵢ cᵢ ⊗ αᵢ^∨` have coefficients in a ring `S` which acts on `B`, and let `f` be an
+element of `B`. The tangent vector `f H = ∑ᵢ cᵢ f ⊗ αᵢ^∨` has values in `B`, and the differential of
+a character `χ` at it is `dχ(f H) = dχ(H) f`. -/
+theorem algEquivSelf_corootTangent_smul_single {S : Type*} [Ring S] [Module S B]
+    (c : b.support → S) (f : B) (χ : Multiplicative M) :
+    Bialgebra.CounitAlgebra.algEquivSelf R (MonoidAlgebra R (Multiplicative M)) B
+      (b.corootTangent R (fun i ↦ c i • f) (MonoidAlgebra.single χ 1)) =
+        b.cartanDifferential c χ.toAdd • f := by
+  rw [algEquivSelf_corootTangent_single, cartanDifferential_smul_right]
 
 /-- **The image of `H` under a homomorphism `D(M) → G`** presented by `π` is the sum of the images
 of the tangent vectors `cᵢ` of `𝔾ₘ` under the coroots `𝔾ₘ → D(M) → G`. -/

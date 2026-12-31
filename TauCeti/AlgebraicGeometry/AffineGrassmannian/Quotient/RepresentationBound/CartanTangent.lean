@@ -238,9 +238,7 @@ theorem algEquivSelf_corootTangent_mem_lattice_iff {c : b.support → k} {χ : M
     Bialgebra.CounitAlgebra.algEquivSelf k (MonoidAlgebra k (Multiplicative M)) R⸨X⸩
       (b.corootTangent k (fun i ↦ c i • f) (MonoidAlgebra.single (.ofAdd χ) 1)) ∈ lattice k R a ↔
         f ∈ lattice k R a := by
-  have h : b.cartanDifferential (fun i ↦ c i • f) χ = b.cartanDifferential c χ • f := by
-    simp only [RootPairing.Base.cartanDifferential_apply, Finset.sum_smul, smul_assoc]
-  rw [RootPairing.Base.algEquivSelf_corootTangent_single, toAdd_ofAdd, h,
+  rw [RootPairing.Base.algEquivSelf_corootTangent_smul_single, toAdd_ofAdd,
     Submodule.smul_mem_iff _ hχ]
 
 /-- **The Cartan bound given by one weight.** Let `V` be a representation of `G` over a field with
