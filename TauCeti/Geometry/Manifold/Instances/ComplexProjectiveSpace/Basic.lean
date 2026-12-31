@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 public import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
+import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
 /-!
 # The standard complex manifold structure on complex projective space
@@ -127,13 +128,27 @@ theorem affineChart_mem_maximalAtlas {𝕜 : Type*} [NontriviallyNormedField �
     affineChart k ∈ IsManifold.maximalAtlas I r (ComplexProjectiveSpace n) :=
   IsManifold.subset_maximalAtlas ((mem_atlas_iff _).2 ⟨k, rfl⟩)
 
+/-- The standard affine parametrizations `z ↦ [z₀ : ⋯ : 1 : ⋯ : z_{n-1}]` are holomorphic, and
+complex `C^r` for every `r`. -/
+theorem contMDiff_affineParam (k : Fin (n + 1)) (r : ℕ∞ω) :
+    ContMDiff 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) r (affineParam (n := n) k) :=
+  (contMDiff_affineChart_symm k r).congr fun z ↦ (affineChart_symm_apply k z).symm
+
 /-- The standard affine parametrizations `z ↦ [z₀ : ⋯ : 1 : ⋯ : z_{n-1}]` are `C^r` maps of the
 underlying real manifolds, for every `r`. -/
 theorem contMDiff_affineParam_real (k : Fin (n + 1)) (r : ℕ∞ω) :
     ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) r (affineParam (n := n) k) := by
-  have h := (contMDiff_affineChart_symm k r).restrictScalars ℝ
-  simp only [modelWithCornersSelf_restrictScalars] at h
-  exact h.congr fun z ↦ (affineChart_symm_apply k z).symm
+  simpa only [modelWithCornersSelf_restrictScalars] using
+    (contMDiff_affineParam k r).restrictScalars ℝ
+
+/-- The derivative of a standard affine parametrization, as a map of the underlying real manifolds,
+is bijective at every point. -/
+theorem bijective_mfderiv_affineParam (k : Fin (n + 1)) (z : Fin n → ℂ) :
+    Function.Bijective (mfderiv 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) (affineParam (n := n) k) z) := by
+  have hs : ((affineChart k).symm : (Fin n → ℂ) → ComplexProjectiveSpace n) = affineParam k :=
+    funext (affineChart_symm_apply k)
+  rw [← hs]
+  exact (isInvertible_mfderiv_chart_symm (affineChart_mem_maximalAtlas k) (by simp)).bijective
 
 /-- The derivative of the parametrization `affineParam k` of the preferred chart `affineChart k`
 at `x`, taken at the chart point of `x`, is the identity in the coordinates of that chart. -/

@@ -9,8 +9,6 @@ public import TauCeti.Geometry.Manifold.Complex.KahlerMetric.Ricci
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Kahler
 import TauCeti.Analysis.InnerProductSpace.FubiniStudy.LeviForm
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.FubiniStudy
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 
 /-!
@@ -63,40 +61,6 @@ variable {n : ℕ}
     (fun x : ComplexProjectiveSpace n ↦ TangentSpace 𝓘(ℝ, Fin n → ℂ) x)}
   (hg : ∀ x (v w : Fin n → ℂ), g.inner x (I • v) (I • w) = g.inner x v w) {c : ℝ}
 
-/-- The affine parametrizations are holomorphic. -/
-private theorem contMDiff_affineParam_complex (k : Fin (n + 1)) :
-    ContMDiff 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) ∞ (affineParam (n := n) k) :=
-  (contMDiff_affineChart_symm k ∞).congr fun z ↦ (affineChart_symm_apply k z).symm
-
-/-- The affine parametrizations are immersive. -/
-private theorem bijective_mfderiv_affineParam (k : Fin (n + 1)) (z : Fin n → ℂ) :
-    Bijective (mfderiv 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) (affineParam (n := n) k) z) := by
-  have hs : ((affineChart k).symm : (Fin n → ℂ) → ComplexProjectiveSpace n) = affineParam k :=
-    funext (affineChart_symm_apply k)
-  rw [← hs]
-  exact ((affineChart k).isLocalDiffeomorphAt_symm_of_mem_maximalAtlas
-    (I := 𝓘(ℝ, Fin n → ℂ)) (n := ∞) (affineChart_mem_maximalAtlas k)
-    (by rw [affineChart_target]; exact mem_univ z)).mfderivToContinuousLinearEquiv
-      (by simp) |>.bijective
-
-/-- The value of the Fubini–Study form on tangent vectors of an affine chart. -/
-private theorem eval₂_fubiniStudyForm_mfderiv_affineParam (k : Fin (n + 1)) (z v w : Fin n → ℂ) :
-    (fubiniStudyForm n).eval₂ (affineParam k z)
-        (mfderiv 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) (affineParam k) z v)
-        (mfderiv 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) (affineParam k) z w) =
-      (fubiniStudyHermitian ℂ (affineVector k z) (insertZeroL k v) (insertZeroL k w)).im :=
-  (SmoothForm.eval₂_mpullback _ (contMDiff_affineParam_real k ∞) _ z v w).symm.trans
-    (eval₂_mpullback_affineParam_fubiniStudyForm k z v w)
-
-/-- The homogeneous coordinate vector of an affine point is a holomorphic function of `z`. -/
-private theorem contDiff_affineVector_complex (k : Fin (n + 1)) :
-    ContDiff ℂ 2 (affineVector (n := n) k) := by
-  have h : affineVector (n := n) k = fun y ↦ affineVector k 0 + insertZeroL k y := by
-    ext y i
-    induction i using Fin.succAboveCases k <;> simp [insertZeroL_apply]
-  rw [h]
-  exact contDiff_const.add (insertZeroL k).contDiff
-
 /-- The function `log r`, `r = ‖a(z)‖²`, is `C²`. -/
 private theorem contDiffAt_log_norm_sq_affineVector (k : Fin (n + 1)) (z : Fin n → ℂ) :
     ContDiffAt ℝ 2 (fun y : Fin n → ℂ ↦ Real.log (‖affineVector k y‖ ^ 2)) z := by
@@ -118,8 +82,8 @@ theorem ddbarForm_log_norm_sq_affineVector (k : Fin (n + 1)) (z v w : Fin n → 
       (affineVector k z) :=
     (contDiff_norm_sq ℂ).contDiffAt.log (by simpa using h0)
   -- The Levi form of `log r` is `π` times the Hermitian form of `ω_FS`.
-  have hlevi := leviForm_comp_apply hlog (contDiff_affineVector_complex (n := n) k).contDiffAt v w
-  rw [fderiv_affineVector, leviForm_log_norm_sq_self h0] at hlevi
+  have hlevi := leviForm_comp_apply hlog (contDiff_affineVector (𝕜 := ℂ) (n := n) k).contDiffAt v w
+  rw [fderiv_affineVector, leviForm_log_norm_sq_apply h0] at hlevi
   rw [ddbarForm_apply_of_contMDiffAt (contDiffAt_log_norm_sq_affineVector k z).contMDiffAt,
     manifoldLeviForm_eq_leviForm, eval₂_fubiniStudyForm_mfderiv_affineParam]
   refine (congrArg (fun a : ℂ ↦ 2 * a.im) hlevi).trans ?_
@@ -136,7 +100,7 @@ private theorem coordinateForm_affineParam_apply
       (affineParam k z) (mfderiv 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) (affineParam k) z w) =
         mfderiv 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) (affineParam k) z (I • w) :=
     (SmoothAlmostComplexStructure.ofComplexManifold_apply _ _).trans
-      (((contMDiff_affineParam_complex k).mdifferentiable (by simp) z
+      (((contMDiff_affineParam k ∞).mdifferentiable (by simp) z
         ).mfderiv_modelWithCornersSelf_smul ℝ I w).symm
   refine (g.coordinateForm_apply (affineParam k) z v w).trans
     ((g.inner_eq_eval₂_fundamentalForm hg _ _ _).trans ?_)
@@ -218,13 +182,13 @@ theorem ricciForm_of_fundamentalForm_eq_smul (hc : 0 < c)
         -(n + 1 : ℝ) * ddbarForm (Fin n → ℂ) L z ![a, b] := by
     have hsm : ContDiffAt ℝ 2 (-(n + 1 : ℝ) • L) z := contDiffAt_const.smul hL
     rw [hlog, ddbarForm_add contMDiffAt_const hsm.contMDiffAt, ddbarForm_const, ddbarForm_smul,
-      Pi.zero_apply, zero_add]
-    rfl
+      Pi.zero_apply, zero_add, Pi.smul_apply]
+    exact _root_.smul_apply _ _ _
   obtain ⟨v, rfl⟩ := hbij.surjective v
   obtain ⟨w, rfl⟩ := hbij.surjective w
   rw [SmoothForm.eval₂_smul, SmoothBundleForm.eval₂_apply]
   refine (Bundle.ContMDiffRiemannianMetric.ricciForm_apply_mfderiv hg (Pi.basisFun ℂ (Fin n))
-    (contMDiff_affineParam_complex k z) hbij.injective v w).trans ?_
+    (contMDiff_affineParam k ∞ z) hbij.injective v w).trans ?_
   refine (congrArg Neg.neg ((hdet v w).trans (congrArg (-(n + 1 : ℝ) * ·)
     (ddbarForm_log_norm_sq_affineVector k z v w)))).trans ?_
   simp only [smul_eq_mul]

@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Complex.DdbarForm.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Manifold.TwoForm.Basic
 public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
-import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import TauCeti.Geometry.Manifold.Algebra.ComplexSmoothFunctions
 import TauCeti.Geometry.Manifold.Complex.DdbarForm.DC
 import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
@@ -31,8 +31,9 @@ as a smooth two-form, and evaluates it through the Levi form `L_u` of `u`.
 * `TauCeti.ddbarSmoothForm_const`, `TauCeti.ddbarSmoothForm_add`, `TauCeti.ddbarSmoothForm_neg`,
   `TauCeti.ddbarSmoothForm_smul`: `i∂∂bar c = 0` and `i∂∂bar` is real linear on smooth functions.
 * `TauCeti.isClosed_ddbarSmoothForm`: `i∂∂bar u` is closed.
-* `TauCeti.contDiffAt_ddbarForm` and `TauCeti.extDeriv_ddbarForm_eq_zero`: for a function `u` that
-  is smooth on an open subset of a complex vector space, `i∂∂bar u` is smooth and closed there.
+* `TauCeti.contDiffAt_ddbarForm` and `TauCeti.extDeriv_ddbarForm_eq_zero`: on a complex vector
+  space, `i∂∂bar u` is `C^m` at a point where `u` is `C^(m+2)`, and closed at a point where `u` is
+  `C³`.
 * `TauCeti.eval₂_ddbarSmoothForm`, `TauCeti.eval₂_ddbarSmoothForm_ofComplexManifold`:
   `(i∂∂bar u)(v, w) = 2·Im L_u(v, w)` and `(i∂∂bar u)(v, i w) = 2·Re L_u(v, w)`.
 -/
@@ -134,37 +135,59 @@ theorem eval₂_ddbarSmoothForm_ofComplexManifold (x : M) (v w : E) :
   refine (eval₂_ddbarSmoothForm hu x v (I • w)).trans ?_
   simp
 
-/-! ### Functions smooth on an open subset of a complex vector space -/
+/-! ### Functions on a complex vector space, at a point -/
 
-/-- On a complex vector space, `i∂∂bar u` is smooth where `u` is. -/
-theorem contDiffAt_ddbarForm {u : E → ℝ} {z : E} (hu : ContDiffAt ℝ ∞ u z) :
-    ContDiffAt (E := E) (F := E [⋀^Fin 2]→L[ℝ] ℝ) ℝ ∞ (ddbarForm E u) z := by
-  have h₂ : ContDiffAt ℝ ∞ (fderiv ℝ (fderiv ℝ u)) z :=
-    (hu.fderiv_right (m := ∞) (by simp)).fderiv_right (m := ∞) (by simp)
-  have h : ContDiffAt ℝ ∞ (imLeviFormCLM u) z := by
-    have hL := ContinuousLinearMap.contDiff (n := ∞) (𝕜 := ℝ) (E := E →L[ℝ] E →L[ℝ] ℝ)
+/-- On a complex vector space, `i∂∂bar u` is `C^m` where `u` is `C^(m+2)`. -/
+theorem contDiffAt_ddbarForm {m : ℕ∞ω} {u : E → ℝ} {z : E} (hu : ContDiffAt ℝ (m + 2) u z) :
+    ContDiffAt (E := E) (F := E [⋀^Fin 2]→L[ℝ] ℝ) ℝ m (ddbarForm E u) z := by
+  have h₂ : ContDiffAt ℝ m (fderiv ℝ (fderiv ℝ u)) z :=
+    (hu.fderiv_right (m := m + 1) (by rw [add_assoc, one_add_one_eq_two])).fderiv_right le_rfl
+  have h : ContDiffAt ℝ m (imLeviFormCLM u) z := by
+    have hL := ContinuousLinearMap.contDiff (n := m) (𝕜 := ℝ) (E := E →L[ℝ] E →L[ℝ] ℝ)
       (F := E →L[ℝ] E →L[ℝ] ℝ) (ContinuousLinearMap.imLeviFormL E)
     exact (hL.contDiffAt.comp z h₂).congr_of_eventuallyEq
       (.of_eq (funext fun y ↦ imLeviFormCLM_def u y))
-  have hA := ContinuousLinearMap.contDiff (n := ∞) (𝕜 := ℝ) (E := E →L[ℝ] E →L[ℝ] ℝ)
+  have hA := ContinuousLinearMap.contDiff (n := m) (𝕜 := ℝ) (E := E →L[ℝ] E →L[ℝ] ℝ)
     (F := E [⋀^Fin 2]→L[ℝ] ℝ) (ContinuousAlternatingMap.alternatizeBilinCLM ℝ E ℝ)
   exact (hA.contDiffAt.comp z h).congr_of_eventuallyEq
     (.of_eq (funext fun y ↦ ddbarForm_modelSpace u y))
 
-/-- On a finite-dimensional complex vector space, `i∂∂bar u` is closed on every open set where `u`
-is smooth. -/
-theorem extDeriv_ddbarForm_eq_zero [FiniteDimensional ℂ E] {u : E → ℝ} {s : Set E}
-    (hs : IsOpen s) (hu : ContDiffOn ℝ ∞ u s) {z : E} (hz : z ∈ s) :
+/-- The continuous linear map sending a real covector `A` to the one-form `v ↦ -A (i v) / 2`. The
+one-form `(1/2) dᶜ u` is its value at `du`. -/
+private def halfDC : (E →L[ℝ] ℝ) →L[ℝ] E [⋀^Fin 1]→L[ℝ] ℝ :=
+  (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := ℝ)
+    (0 : Fin 1)).toContinuousLinearEquiv.toContinuousLinearMap ∘L
+      ((-(2 : ℝ)⁻¹) • (ContinuousLinearMap.compL ℝ E E ℝ).flip (ContinuousLinearMap.lsmul ℝ ℂ I))
+
+/-- On a complex vector space, `i∂∂bar u = d ((1/2) dᶜ u)` where `u` is `C²`. The left side is
+`i∂∂bar u` by `ddbarForm_modelSpace`. -/
+private theorem alternatizeBilinCLM_imLeviFormCLM_eq_extDeriv {u : E → ℝ} {z : E}
+    (hu : ContDiffAt ℝ 2 u z) :
+    ContinuousAlternatingMap.alternatizeBilinCLM ℝ E ℝ (imLeviFormCLM u z) =
+      extDeriv (fun y ↦ halfDC (fderiv ℝ u y)) z := by
+  have hd : HasFDerivAt (fderiv ℝ u) (fderiv ℝ (fderiv ℝ u) z) z :=
+    ((hu.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).hasFDerivAt
+  have hsymm : IsSymmSndFDerivAt ℝ u z := hu.isSymmSndFDerivAt (by simp)
+  have hD : fderiv ℝ (fun y ↦ halfDC (fderiv ℝ u y)) z = halfDC ∘L fderiv ℝ (fderiv ℝ u) z :=
+    (halfDC.hasFDerivAt.comp z hd).fderiv
+  rw [extDeriv, hD, halfDC, ContinuousLinearMap.comp_assoc,
+    ContinuousAlternatingMap.alternatizeUncurryFin_ofSubsingletonLIE_comp]
+  refine _root_.ContinuousAlternatingMap.ext fun v ↦ ?_
+  rw [ContinuousAlternatingMap.alternatizeBilinCLM_apply,
+    ContinuousAlternatingMap.alternatizeBilinCLM_apply, imLeviFormCLM_def,
+    ContinuousLinearMap.imLeviFormL_def]
+  simp [hsymm.eq (I • v 0) (v 1), hsymm.eq (I • v 1) (v 0)]
+  ring
+
+/-- On a complex vector space, `i∂∂bar u` is closed at every point where `u` is `C³`. -/
+theorem extDeriv_ddbarForm_eq_zero {u : E → ℝ} {z : E} (hu : ContDiffAt ℝ 3 u z) :
     extDeriv (E := E) (F := ℝ) (ddbarForm E u) z = 0 := by
-  have := FiniteDimensional.complexToReal E
-  -- Near `z`, the function `u` agrees with a function smooth on all of `E`.
-  obtain ⟨w, hw, -, hwu⟩ := hu.exists_contDiff_eventuallyEq_of_finiteDimensional (hs.mem_nhds hz)
   have heq : Filter.EventuallyEq (β := E [⋀^Fin 2]→L[ℝ] ℝ) (nhds z)
-      (ddbarForm E u) (ddbarForm E w) := by
-    filter_upwards [hwu.eventuallyEq_nhds] with y hy
-    exact ddbarForm_congr_of_eventuallyEq hy.symm
-  have h := congrFun ((SmoothForm.isClosed_def _).1 (isClosed_ddbarSmoothForm hw.contMDiff)) z
-  rw [val_ddbarSmoothForm, mextDeriv_eq_extDeriv] at h
-  exact heq.extDeriv_eq.trans h
+      (ddbarForm E u) (extDeriv fun y ↦ halfDC (fderiv ℝ u y)) := by
+    filter_upwards [(hu.of_le (m := 2) (by norm_num)).eventually (by simp)] with y hy
+    exact (ddbarForm_modelSpace u y).trans (alternatizeBilinCLM_imLeviFormCLM_eq_extDeriv hy)
+  have h : ContDiffAt ℝ 2 (fun y ↦ halfDC (fderiv ℝ u y)) z :=
+    halfDC.contDiff.contDiffAt.comp z (hu.fderiv_right (by norm_num))
+  exact heq.extDeriv_eq.trans (extDeriv_extDeriv_apply h (by simp))
 
 end TauCeti

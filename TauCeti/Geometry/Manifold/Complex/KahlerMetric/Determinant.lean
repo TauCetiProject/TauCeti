@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.InnerProductSpace.RelativeEigenvalues.Vector
 import TauCeti.Geometry.Manifold.Complex.EigenvalueFunction.TopPower
+import TauCeti.Geometry.Manifold.Immersion.Family
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
 
@@ -41,16 +42,20 @@ determinants there satisfy `det H' = r det H`.
 * `Bundle.ContMDiffRiemannianMetric.metricMatrix_comp` and
   `Bundle.ContMDiffRiemannianMetric.det_metricMatrix_comp`: change of holomorphic coordinates and
   of basis.
-* `ContDiffAt.det_toMatrix_fderiv`: the Jacobian determinant of a `C^(m+1)` map is `C^m`.
 * `Bundle.ContMDiffRiemannianMetric.metricMatrix_comp_of_inner_eq`: a local isometry `f` carries
   the matrix in the coordinates `ψ` to the matrix in the coordinates `f ∘ ψ`.
 * `Bundle.ContMDiffRiemannianMetric.det_metricMatrix_re_pos`: the determinant is positive where the
   coordinates are immersive.
-* `Bundle.ContMDiffRiemannianMetric.contDiffAt_logDet`: `log det H` is smooth there.
+* `Bundle.ContMDiffRiemannianMetric.contDiffAt_logDet` and
+  `Bundle.ContMDiffRiemannianMetric.det_metricMatrix_eq_exp_logDet`: `log det H` is smooth there,
+  and `det H` is its exponential.
+* `Bundle.ContMDiffRiemannianMetric.logDet_comp` and
+  `Bundle.ContMDiffRiemannianMetric.logDet_comp_of_inner_eq`: `log det H` under a change of
+  holomorphic coordinates and of basis, and under a local isometry.
 * `Bundle.ContMDiffRiemannianMetric.det_metricMatrix_eq_mul_of_wedgePow_eq_smul`: the ratio of the
   determinants of two Hermitian metrics is the ratio of their volume forms.
-* `Bundle.ContMDiffRiemannianMetric.logDet_of_inner_eq_smul`: multiplying the metric by a constant
-  `c > 0` adds the constant `n log c` to `log det H`.
+* `Bundle.ContMDiffRiemannianMetric.logDet_eq_add_of_wedgePow_eq_smul`: if `ω'^n = e^F ω^n`, then
+  `log det H' = log det H + F`.
 
 ## References
 
@@ -67,20 +72,6 @@ open scoped ContDiff Manifold Matrix Topology TauCeti.ComplexManifold
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
   {ι ι' : Type*} [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι']
-
-/-- **The Jacobian determinant is one degree less smooth than the map.** If `f` is `C^(m+1)` at `x`,
-then the determinant of the matrix of its derivative, in fixed bases of the source and the target,
-is `C^m` at `x`. -/
-theorem ContDiffAt.det_toMatrix_fderiv {𝕜 F G : Type*} [NontriviallyNormedField 𝕜]
-    [CompleteSpace 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G]
-    [NormedSpace 𝕜 G] [FiniteDimensional 𝕜 G] {f : F → G} {x : F} {m : WithTop ℕ∞}
-    (hf : ContDiffAt 𝕜 (m + 1) f x) (b : Basis ι 𝕜 F) (b' : Basis ι 𝕜 G) :
-    ContDiffAt 𝕜 m (fun y ↦ (LinearMap.toMatrix b b' (fderiv 𝕜 f y).toLinearMap).det) x := by
-  refine ContDiffAt.matrix_det fun i j ↦ ?_
-  simp only [LinearMap.toMatrix_apply, ContinuousLinearMap.coe_coe]
-  have h : ContDiffAt 𝕜 m (fun y ↦ fderiv 𝕜 f y (b j)) x :=
-    (hf.fderiv_right le_rfl).clm_apply contDiffAt_const
-  exact ((b'.coord i).toContinuousLinearMap.contDiff.contDiffAt).comp x h
 
 namespace Bundle.ContMDiffRiemannianMetric
 
@@ -146,57 +137,6 @@ theorem det_metricMatrix_comp (b b₀ : Basis ι ℂ E) {ψ : E → M} {φ : E �
         (g.metricMatrix b₀ ψ (φ w)).det := by
   rw [metricMatrix_comp hg b b₀ hψ hφ, Matrix.det_mul, Matrix.det_mul, Matrix.det_conjTranspose,
     mul_right_comm, ← starRingEnd_apply, Complex.conj_mul', Complex.ofReal_pow]
-
-section Isometry
-
-variable {N : Type*} [TopologicalSpace N] [ChartedSpace E N] [IsManifold 𝓘(ℂ, E) ∞ N]
-  {h : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun y : N ↦ TangentSpace 𝓘(ℝ, E) y)}
-  {f : M → N} {ψ : E → M} {w : E}
-
-omit [FiniteDimensional ℂ E] in
-/-- If the differential of `f` at `ψ w` carries the inner product of `g` to that of `h`, then `h`
-read through `f ∘ ψ` is `g` read through `ψ`, at `w`. -/
-theorem coordinateForm_comp_of_inner_eq (hf : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) f (ψ w))
-    (hψ : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w)
-    (hinner : ∀ u v : TangentSpace 𝓘(ℝ, E) (ψ w),
-      h.inner (f (ψ w)) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) f (ψ w) u)
-        (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) f (ψ w) v) = g.inner (ψ w) u v) :
-    h.coordinateForm (f ∘ ψ) w = g.coordinateForm ψ w := by
-  ext u v
-  rw [coordinateForm_apply, coordinateForm_apply, mfderiv_comp w hf hψ]
-  exact hinner _ _
-
-omit [FiniteDimensional ℂ E] [Fintype ι] [DecidableEq ι] in
-/-- If the differential of `f` at `ψ w` carries the inner product of `g` to that of `h`, then the
-matrix of `h` in the coordinates `f ∘ ψ` is the matrix of `g` in the coordinates `ψ`, at `w`. -/
-theorem metricMatrix_comp_of_inner_eq (b : ι → E)
-    (hf : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) f (ψ w)) (hψ : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w)
-    (hinner : ∀ u v : TangentSpace 𝓘(ℝ, E) (ψ w),
-      h.inner (f (ψ w)) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) f (ψ w) u)
-        (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) f (ψ w) v) = g.inner (ψ w) u v) :
-    h.metricMatrix b (f ∘ ψ) w = g.metricMatrix b ψ w := by
-  ext j k
-  rw [metricMatrix_apply, metricMatrix_apply, coordinateForm_comp_of_inner_eq hf hψ hinner]
-
-end Isometry
-
-include hg in
-/-- The change of coordinates for the determinant of the metric, at all points near `w`: if
-`ψ = ψ₀ ∘ τ` near `w` for holomorphic `ψ₀` and `τ`, then near `w` the determinant in the coordinates
-`ψ` is `|det τ'|²` times the determinant in the coordinates `ψ₀`. -/
-theorem eventually_det_metricMatrix_eq (b b₀ : Basis ι ℂ E) {ψ ψ₀ : E → M} {τ : E → E} {w : E}
-    (hψ₀ : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, E) 1 ψ₀ (τ w)) (hτ : ContDiffAt ℂ 1 τ w)
-    (hψτ : ψ =ᶠ[𝓝 w] ψ₀ ∘ τ) :
-    ∀ᶠ y in 𝓝 w, (g.metricMatrix b ψ y).det =
-      ((‖(LinearMap.toMatrix b b₀ (fderiv ℂ τ y).toLinearMap).det‖ ^ 2 : ℝ) : ℂ) *
-        (g.metricMatrix b₀ ψ₀ (τ y)).det := by
-  have hψ₀e : ∀ᶠ y in 𝓝 w, MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) ψ₀ (τ y) := by
-    refine hτ.continuousAt.eventually ?_
-    have : IsManifold 𝓘(ℂ, E) 1 M := .of_le (n := ∞) (by simp)
-    filter_upwards [contMDiffAt_iff_contMDiffAt_nhds (by simp) |>.1 hψ₀] with z hz
-    exact hz.mdifferentiableAt one_ne_zero
-  filter_upwards [hψτ.metricMatrix g b, hψ₀e, hτ.eventually (by simp)] with y hy hψy hτy
-  rw [hy, det_metricMatrix_comp hg b b₀ hψy (hτy.differentiableAt one_ne_zero).hasFDerivAt]
 
 /-! ### Positivity -/
 
@@ -276,6 +216,90 @@ theorem contDiffAt_logDet {b : ι → E} (hb : LinearIndependent ℂ b) {ψ : E 
     Complex.reCLM.contDiff.contDiffAt.comp w (g.contDiffAt_det_metricMatrix b hψℝ)
   exact hre.log (det_metricMatrix_re_pos hg hb (hψ.mdifferentiableAt (by simp)) hinj).ne'
 
+omit [FiniteDimensional ℂ E] in
+include hg in
+/-- In holomorphic coordinates that are immersive at `w`, the determinant of the matrix of a
+Hermitian metric is the exponential of `log det H`. -/
+theorem det_metricMatrix_eq_exp_logDet {b : ι → E} (hb : LinearIndependent ℂ b) {ψ : E → M} {w : E}
+    (hψ : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) ψ w)
+    (hinj : Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w)) :
+    (g.metricMatrix b ψ w).det = (Real.exp (g.logDet b ψ w) : ℂ) := by
+  have h := Complex.pos_iff.1 (det_metricMatrix_pos hg hb hψ hinj)
+  rw [logDet_def, Real.exp_log h.1]
+  exact Complex.ext (Complex.ofReal_re _).symm (h.2.symm.trans (Complex.ofReal_im _).symm)
+
+include hg in
+/-- **Change of coordinates for `log det H`.** In coordinates `ψ ∘ φ` that are immersive at `w` and
+the basis `b`, the function `log det H` is its value in the coordinates `ψ` and the basis `b₀` plus
+`log |det φ'|²`, the determinant of `φ'` being that of its matrix in `b` and `b₀`. -/
+theorem logDet_comp (b b₀ : Basis ι ℂ E) {ψ : E → M} {φ : E → E} {φ' : E →L[ℂ] E} {w : E}
+    (hψ : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) ψ (φ w)) (hφ : HasFDerivAt φ φ' w)
+    (hinj : Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (ψ ∘ φ) w)) :
+    g.logDet b (ψ ∘ φ) w = g.logDet b₀ ψ (φ w) +
+      Real.log (‖(LinearMap.toMatrix b b₀ φ'.toLinearMap).det‖ ^ 2) := by
+  have hpos := det_metricMatrix_re_pos hg b.linearIndependent
+    (hψ.comp w hφ.differentiableAt.mdifferentiableAt) hinj
+  rw [det_metricMatrix_comp hg b b₀ hψ hφ, Complex.re_ofReal_mul] at hpos
+  rw [logDet_def, logDet_def, det_metricMatrix_comp hg b b₀ hψ hφ, Complex.re_ofReal_mul,
+    Real.log_mul (left_ne_zero_of_mul hpos.ne') (right_ne_zero_of_mul hpos.ne'), add_comm]
+
+include hg in
+/-- The change of coordinates for `log det H`, at all points near `w`: if `ψ = ψ₀ ∘ τ` near `w` for
+holomorphic `ψ₀` and `τ`, and `ψ` is immersive at `w`, then near `w` the function `log det H` in the
+coordinates `ψ` is that in the coordinates `ψ₀` plus `log |det τ'|²`. -/
+theorem eventually_logDet_eq (b b₀ : Basis ι ℂ E) {ψ ψ₀ : E → M} {τ : E → E} {w : E}
+    (hψ₀ : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, E) 1 ψ₀ (τ w)) (hτ : ContDiffAt ℂ 1 τ w)
+    (hψτ : ψ =ᶠ[𝓝 w] ψ₀ ∘ τ) (hinj : Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w)) :
+    ∀ᶠ y in 𝓝 w, g.logDet b ψ y = g.logDet b₀ ψ₀ (τ y) +
+      Real.log (‖(LinearMap.toMatrix b b₀ (fderiv ℂ τ y).toLinearMap).det‖ ^ 2) := by
+  have : IsManifold 𝓘(ℂ, E) 1 M := .of_le (n := ∞) (by simp)
+  have := FiniteDimensional.complexToReal E
+  have hψ₀e : ∀ᶠ y in 𝓝 w, MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) ψ₀ (τ y) := by
+    refine hτ.continuousAt.eventually ?_
+    filter_upwards [contMDiffAt_iff_contMDiffAt_nhds (by simp) |>.1 hψ₀] with z hz
+    exact hz.mdifferentiableAt one_ne_zero
+  have hc : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E) 1 (ψ₀ ∘ τ) w := by
+    simpa only [modelWithCornersSelf_restrictScalars] using
+      (hψ₀.comp w hτ.contMDiffAt).restrictScalars ℝ
+  have hinj₀ : Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (ψ₀ ∘ τ) w) := by
+    simpa only [hψτ.mfderiv_eq, ContinuousLinearMap.coe_comp, ContinuousLinearEquiv.coe_coe,
+      EquivLike.comp_injective] using hinj
+  have hinje := hc.eventually_injective_mfderiv_of_injective le_rfl hinj₀
+  filter_upwards [hψτ.logDet g b, hψ₀e, hτ.eventually (by simp), hinje] with y hy hψy hτy hiy
+  rw [hy, logDet_comp hg b b₀ hψy (hτy.differentiableAt one_ne_zero).hasFDerivAt hiy]
+
+section Isometry
+
+variable {N : Type*} [TopologicalSpace N] [ChartedSpace E N] [IsManifold 𝓘(ℂ, E) ∞ N]
+  {h : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun y : N ↦ TangentSpace 𝓘(ℝ, E) y)}
+  {f : M → N} {ψ : E → M} {w : E}
+
+omit [FiniteDimensional ℂ E] [Fintype ι] [DecidableEq ι] in
+/-- If the differential of `f` at `ψ w` carries the inner product of `g` to that of `h`, then the
+matrix of `h` in the coordinates `f ∘ ψ` is the matrix of `g` in the coordinates `ψ`, at `w`. -/
+theorem metricMatrix_comp_of_inner_eq (b : ι → E)
+    (hf : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) f (ψ w)) (hψ : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w)
+    (hinner : ∀ u v : TangentSpace 𝓘(ℝ, E) (ψ w),
+      h.inner (f (ψ w)) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) f (ψ w) u)
+        (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) f (ψ w) v) = g.inner (ψ w) u v) :
+    h.metricMatrix b (f ∘ ψ) w = g.metricMatrix b ψ w := by
+  ext j k
+  rw [metricMatrix_apply, metricMatrix_apply, coordinateForm_comp_of_inner_eq hf hψ hinner]
+
+omit [FiniteDimensional ℂ E] in
+/-- If the differential of `f` at `ψ w` carries the inner product of `g` to that of `h`, then
+`log det H` for `h` in the coordinates `f ∘ ψ` is `log det H` for `g` in the coordinates `ψ`, at
+`w`. -/
+theorem logDet_comp_of_inner_eq (b : ι → E)
+    (hf : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) f (ψ w)) (hψ : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w)
+    (hinner : ∀ u v : TangentSpace 𝓘(ℝ, E) (ψ w),
+      h.inner (f (ψ w)) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) f (ψ w) u)
+        (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) f (ψ w) v) = g.inner (ψ w) u v) :
+    h.logDet b (f ∘ ψ) w = g.logDet b ψ w := by
+  rw [logDet_def, logDet_def, metricMatrix_comp_of_inner_eq b hf hψ hinner]
+
+end Isometry
+
 /-! ### Two metrics -/
 
 variable {g' : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)}
@@ -306,28 +330,18 @@ theorem det_metricMatrix_eq_mul_of_wedgePow_eq_smul (b : Basis ι ℂ E) {ψ : E
   simp only [Complex.coe_algebraMap]
   ring
 
-omit [FiniteDimensional ℂ E] in
 include hg in
-/-- Multiplying a metric by a constant `c > 0` adds the constant `n log c` to `log det H` in
-holomorphic coordinates, `n` being the number of vectors. -/
-theorem logDet_of_inner_eq_smul {c : ℝ} (hc : 0 < c)
-    (h : ∀ x (v w : E), g'.inner x v w = c * g.inner x v w) {b : ι → E}
-    (hb : LinearIndependent ℂ b) {ψ : E → M} {w : E}
+/-- **`log det H` and the volume form.** If the fundamental forms `ω` and `ω'` of two Hermitian
+metrics satisfy `ω'^n = e^F ω^n` at the point `ψ w`, `n = dim M`, then `log det H' = log det H + F`
+at `w` in holomorphic coordinates `ψ` that are immersive at `w`. -/
+theorem logDet_eq_add_of_wedgePow_eq_smul (b : Basis ι ℂ E) {ψ : E → M} {w : E}
     (hψ : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, E) ψ w)
-    (hinj : Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w)) :
-    g'.logDet b ψ w = g.logDet b ψ w + Fintype.card ι * Real.log c := by
-  have hm : g'.metricMatrix b ψ w = (c : ℂ) • g.metricMatrix b ψ w := by
-    ext j k
-    rw [Matrix.smul_apply, metricMatrix_apply, metricMatrix_apply]
-    rw [coordinateForm_apply, coordinateForm_apply, coordinateForm_apply, coordinateForm_apply,
-      smul_eq_mul]
-    refine Complex.ext ?_ ?_
-    · rw [Complex.re_ofReal_mul]
-      exact h _ _ _
-    · rw [Complex.im_ofReal_mul]
-      exact h _ _ _
-  have hpos := det_metricMatrix_re_pos hg hb hψ hinj
-  rw [logDet_def, logDet_def, hm, Matrix.det_smul, ← Complex.ofReal_pow, Complex.re_ofReal_mul,
-    Real.log_mul (pow_pos hc _).ne' hpos.ne', Real.log_pow, add_comm]
+    (hinj : Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ w)) {F : ℝ}
+    (hF : ((g'.fundamentalForm hg').val (ψ w)).wedgePow (finrank ℂ E) =
+      Real.exp F • ((g.fundamentalForm hg).val (ψ w)).wedgePow (finrank ℂ E)) :
+    g'.logDet b ψ w = g.logDet b ψ w + F := by
+  have hpos := det_metricMatrix_re_pos hg b.linearIndependent hψ hinj
+  rw [logDet_def, logDet_def, det_metricMatrix_eq_mul_of_wedgePow_eq_smul hg hg' b hψ hF,
+    Complex.re_ofReal_mul, Real.log_mul (Real.exp_pos _).ne' hpos.ne', Real.log_exp, add_comm]
 
 end Bundle.ContMDiffRiemannianMetric

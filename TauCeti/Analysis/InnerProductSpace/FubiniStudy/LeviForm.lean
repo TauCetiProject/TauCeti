@@ -21,7 +21,7 @@ on a projective line.
 
 ## Main results
 
-* `TauCeti.leviForm_log_norm_sq_self`: the Levi form of `log ‖z‖²`.
+* `TauCeti.leviForm_log_norm_sq_apply`: the Levi form of `log ‖z‖²`.
 
 ## References
 
@@ -38,7 +38,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 
 /-- **The Levi form of `log ‖z‖²`** at a point `z ≠ 0` of a complex inner product space is `π` times
 the homogeneous Fubini–Study Hermitian form at `z`. -/
-theorem leviForm_log_norm_sq_self {z : E} (hz : z ≠ 0) (v w : E) :
+theorem leviForm_log_norm_sq_apply {z : E} (hz : z ≠ 0) (v w : E) :
     leviForm (fun y ↦ Real.log (‖y‖ ^ 2)) z v w =
       (Real.pi : ℂ) * fubiniStudyHermitian ℂ z v w := by
   have hn : ‖z‖ ^ 2 ≠ 0 := by simpa using hz

@@ -261,6 +261,8 @@ theorem ddbarForm_modelSpace (u : E → ℝ) (z : E) :
   -- The preferred chart of the model space is the identity.
   simp only [chartAt_self_eq, OpenPartialHomeomorph.refl_symm, OpenPartialHomeomorph.refl_apply,
     CompTriple.comp_eq, id_eq]
+  -- The two sides are now the same form, stated once on the tangent space at `z` and once on `E`,
+  -- which is that tangent space by definition.
   rfl
 
 /-- The form `i∂∂bar u` at `x` is `i∂∂bar` of the coordinate expression of `u` in the preferred

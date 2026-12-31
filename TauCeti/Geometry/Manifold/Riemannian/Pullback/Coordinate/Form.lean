@@ -27,6 +27,8 @@ immersion everywhere, so this is not a metric on `V` in general; compare
 ## Main results
 
 * `Bundle.ContMDiffRiemannianMetric.coordinateForm_comp_apply`: the change of coordinates.
+* `Bundle.ContMDiffRiemannianMetric.coordinateForm_comp_of_inner_eq`: a map preserving the inner
+  products at a point preserves the metric read in coordinates.
 * `Bundle.ContMDiffRiemannianMetric.contDiffAt_coordinateForm`: the field is `C^n` where `ψ` is
   `C^(n+1)`.
 -/
@@ -95,6 +97,23 @@ theorem coordinateForm_comp_apply {ψ : V → M} {φ : W → V} {φ' : W →L[�
   rw [coordinateForm_apply, coordinateForm_apply, h]
   -- Both sides evaluate `(mfderiv ψ (φ w)).comp φ'`, once as a composite and once in two steps.
   rfl
+
+variable {g} in
+/-- If the differential of `f` at `ψ w` carries the inner product of `g` to that of `h`, then `h`
+read through `f ∘ ψ` is `g` read through `ψ`, at `w`. -/
+theorem coordinateForm_comp_of_inner_eq {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    {H' : Type*} [TopologicalSpace H'] {J' : ModelWithCorners ℝ F' H'}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J' 1 N] {n' : ℕ∞ω}
+    {h : ContMDiffRiemannianMetric J' n' F' (fun y : N ↦ TangentSpace J' y)}
+    {f : M → N} {ψ : V → M} {w : V} (hf : MDifferentiableAt J J' f (ψ w))
+    (hψ : MDifferentiableAt 𝓘(ℝ, V) J ψ w)
+    (hinner : ∀ u v : TangentSpace J (ψ w),
+      h.inner (f (ψ w)) (mfderiv J J' f (ψ w) u) (mfderiv J J' f (ψ w) v) =
+        g.inner (ψ w) u v) :
+    h.coordinateForm (f ∘ ψ) w = g.coordinateForm ψ w := by
+  ext u v
+  rw [coordinateForm_apply, coordinateForm_apply, mfderiv_comp w hf hψ]
+  exact hinner _ _
 
 /-- A `C^n` metric read through a map that is `C^(n+1)` at `w` is a field of bilinear forms that is
 `C^n` at `w`. -/
