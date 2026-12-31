@@ -7,8 +7,10 @@ module
 
 public import Mathlib.FieldTheory.Galois.GaloisClosure
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SplitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.DVRExtension.Basic
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Torsion
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
 
@@ -39,6 +41,12 @@ lattice factors through a finite quotient.
   for a closed subgroup, may be checked after an algebraic extension.
 * `TauCeti.torusCommHopfAlgProperty.exists_finiteGalois_split`: a torus splits over a finite Galois
   extension.
+* `TauCeti.torusCommHopfAlgProperty.exists_finiteGalois_splitsOver` and
+  `TauCeti.torusCommHopfAlgProperty.exists_finiteGalois_splitsOver_and`: the coordinate ring of a
+  torus, and those of two tori simultaneously, are spanned by characters over a finite Galois
+  extension.
+* `TauCeti.torusCommHopfAlgProperty.isMulTorsionFree_characterGroup`: the characters of a torus over
+  any extension form a torsion-free group.
 * `TauCeti.torusCommHopfAlgProperty.exists_finiteDVRExtension_split`: a torus over the fraction
   field of a discrete valuation ring splits over a finite extension of discrete valuation rings.
 
@@ -129,6 +137,38 @@ theorem exists_finiteGalois_split {k : Type u} [Field k]
     hTE.geometricallyConnected.connectedSpace
   exact ⟨E, .of_groupLikeSetSpan_eq_top _
     ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp hE)⟩
+
+/-- A torus splits over a finite Galois extension `M` of the base field inside the algebraic
+closure, in the sense that its characters over `M` span its coordinate ring over `M`. -/
+theorem exists_finiteGalois_splitsOver {k : Type u} [Field k]
+    {T : FiniteTypeCommHopfAlgCat.{u, u} k} (hT : torusCommHopfAlgProperty k T) :
+    ∃ M : FiniteGaloisIntermediateField k (AlgebraicClosure k),
+      MultiplicativeType.SplitsOver k M T :=
+  hT.exists_finiteGalois_split.imp fun M hM ↦
+    MultiplicativeType.splitsOver_iff_groupLikeSpannedProperty_baseChange.2
+      (hM.groupLikeSpanned M _)
+
+/-- Two tori split over a common finite Galois extension of the base field inside the algebraic
+closure. -/
+theorem exists_finiteGalois_splitsOver_and {k : Type u} [Field k]
+    {T T' : FiniteTypeCommHopfAlgCat.{u, u} k} (hT : torusCommHopfAlgProperty k T)
+    (hT' : torusCommHopfAlgProperty k T') :
+    ∃ M : FiniteGaloisIntermediateField k (AlgebraicClosure k),
+      MultiplicativeType.SplitsOver k M T ∧ MultiplicativeType.SplitsOver k M T' := by
+  obtain ⟨M, hsplit⟩ := hT.exists_finiteGalois_splitsOver
+  obtain ⟨M', hsplit'⟩ := hT'.exists_finiteGalois_splitsOver
+  let N : FiniteGaloisIntermediateField k (AlgebraicClosure k) := M ⊔ M'
+  let _ : Algebra M N := (IntermediateField.inclusion (le_sup_left : M ≤ M ⊔ M')).toAlgebra
+  let _ : Algebra M' N := (IntermediateField.inclusion (le_sup_right : M' ≤ M ⊔ M')).toAlgebra
+  exact ⟨N, span_groupLike_eq_top_of_scalarTower hsplit,
+    span_groupLike_eq_top_of_scalarTower hsplit'⟩
+
+/-- The characters of a torus over any extension of the base field form a torsion-free group. -/
+theorem isMulTorsionFree_characterGroup {k : Type u} [Field k]
+    {T : FiniteTypeCommHopfAlgCat.{u, u} k} (hT : torusCommHopfAlgProperty k T)
+    (M : Type u) [Field M] [Algebra k M] :
+    IsMulTorsionFree (MultiplicativeType.CharacterGroup k M T) :=
+  T.obj.isMulTorsionFree_characterGroup hT.geometricallyReduced hT.geometricallyConnected M
 
 /-- Every torus over the fraction field of a discrete valuation ring splits over a finite extension
 of discrete valuation rings. -/

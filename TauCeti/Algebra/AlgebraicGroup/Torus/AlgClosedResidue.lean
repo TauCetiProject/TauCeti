@@ -15,7 +15,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Basic
 import TauCeti.Algebra.AlgebraicGroup.Torus.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
 import TauCeti.Algebra.AlgebraicGroup.Torus.Splitting
 import TauCeti.FieldTheory.GaloisCohomology.AlgClosedResidue
 import TauCeti.RingTheory.DiscreteValuationRing.AlgClosedResidue
@@ -146,8 +145,7 @@ theorem torusCommHopfAlgProperty.exists_eq_inv_mul_mapValue_of_norm_surjective
   have hsplitM : splitTorusCommHopfAlgProperty M (FiniteTypeCommHopfAlgCat.baseChange (K := M) T) :=
     (splitTorusCommHopfAlgProperty M).prop_of_iso
       (FiniteTypeCommHopfAlgCat.baseChangeTowerIso (E := E) K M T) (hE.baseChange M)
-  have := T.obj.isMulTorsionFree_characterGroup (hT.geometricallyReduced K T)
-    (hT.geometricallyConnected K T) M
+  have := hT.isMulTorsionFree_characterGroup M
   have hsplit : MultiplicativeType.SplitsOver K M T :=
     MultiplicativeType.splitsOver_iff_groupLikeSpannedProperty_baseChange.2
       (hsplitM.groupLikeSpanned M _)

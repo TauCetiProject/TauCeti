@@ -11,9 +11,11 @@ public import Mathlib.RingTheory.Valuation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.BaseChange.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.EssentialImage
+public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
 public import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
+public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 public import TauCeti.Algebra.Group.TypeTags.IntDual
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Character.Basic
@@ -51,8 +53,13 @@ with `X →* Lˣ` it acts by `b ↦ σ ∘ b ∘ σ⁻¹`.
   `TauCeti.DiagonalizableGroup.groupLikeSpannedProperty`.
 * `TauCeti.MultiplicativeType.SplitsOver.isCocomm`: a group that splits over a faithfully flat
   algebra is commutative.
+* `TauCeti.MultiplicativeType.SplitsOver.monoidAlgebraHom_ext`: a homomorphism from a diagonalizable
+  group over `k` to `Spec H` is determined by its composites with the characters over `L`.
 * `TauCeti.MultiplicativeType.val_splitPointsMulEquiv_apply`: the homomorphism attached to a point
   sends a character to its value at the point.
+* `TauCeti.MultiplicativeType.splitPointsMulEquiv_groupLikeBaseChange`,
+  `TauCeti.MultiplicativeType.splitPointsMulEquiv_groupLikeScalarTowerHom`: characters defined over
+  `k`, and characters extended to a larger splitting algebra.
 * `TauCeti.MultiplicativeType.exists_forall_valuation_apply_le`: every function on `Spec H` has
   bounded valuation on the points at which all characters have valuation at most `1`.
 * `TauCeti.MultiplicativeType.splitPointsMulEquiv_mapValue_apply`: a map of coefficient
@@ -118,6 +125,18 @@ theorem SplitsOver.isCocomm {k L H : Type*} [CommRing k] [CommRing L] [Algebra k
       ((GroupLike.liftGroupLikeBialgHom_surjective_iff_span_eq_top L (L ⊗[k] H)).mpr hsplit)
   exact TauCeti.Coalgebra.IsCocomm.of_baseChange (K := L)
 
+/-- Let `Spec H` split over a `k`-algebra `L` with `k → L` injective. A homomorphism over `k` from a
+diagonalizable group to `Spec H` is determined by its composites with the characters over `L`. -/
+theorem SplitsOver.monoidAlgebraHom_ext {k L H X : Type*} [CommSemiring k] [CommSemiring L]
+    [Algebra k L] [FaithfulSMul k L] [CommSemiring H] [HopfAlgebra k H] [CommMonoid X]
+    (hsplit : SplitsOver k L H) {f g : H →ₐc[k] MonoidAlgebra k X}
+    (h : ∀ χ : CharacterGroup k L H,
+      f.monoidAlgebraBaseChange L χ.val = g.monoidAlgebraBaseChange L χ.val) : f = g := by
+  refine BialgHom.monoidAlgebraBaseChange_injective (FaithfulSMul.algebraMap_injective k L) ?_
+  exact BialgHom.ext <| LinearMap.congr_fun <| LinearMap.ext_on_range
+    (f := (f.monoidAlgebraBaseChange L).toLinearMap)
+    (g := (g.monoidAlgebraBaseChange L).toLinearMap) hsplit h
+
 section Points
 
 variable {k L H : Type*} [CommSemiring k] [CommRing L] [NoZeroDivisors L] [Algebra k L]
@@ -140,6 +159,27 @@ noncomputable def splitPointsMulEquiv :
 theorem val_splitPointsMulEquiv_apply (b : WithConv (H →ₐ[k] A)) (χ : CharacterGroup k L H) :
     (splitPointsMulEquiv A hsplit b χ : A) = AlgHom.liftEquiv k L H A b.ofConv χ.val := by
   simp [splitPointsMulEquiv]
+
+/-- The homomorphism attached to a point sends a character defined over `k` to its value at the
+point. -/
+@[simp]
+theorem splitPointsMulEquiv_groupLikeBaseChange (b : WithConv (H →ₐ[k] A)) (χ : GroupLike k H) :
+    splitPointsMulEquiv A hsplit b (groupLikeBaseChange χ) = χ.characterValue A b :=
+  Units.ext <| by simp
+
+/-- **Change of the splitting algebra.** Let `L'` be an algebra over `L`. The value at a point of a
+character over `L` does not change if the character is extended to `L'`. -/
+theorem splitPointsMulEquiv_groupLikeScalarTowerHom {L' : Type*} [CommRing L'] [NoZeroDivisors L']
+    [Algebra k L'] [Algebra L L'] [IsScalarTower k L L'] [Module.IsTorsionFree L' (L' ⊗[k] H)]
+    [Algebra L' A] [IsScalarTower k L' A] [IsScalarTower L L' A] (hsplit' : SplitsOver k L' H)
+    (b : WithConv (H →ₐ[k] A)) (χ : CharacterGroup k L H) :
+    splitPointsMulEquiv A hsplit' b (groupLikeScalarTowerHom χ) =
+      splitPointsMulEquiv A hsplit b χ := by
+  refine Units.ext ?_
+  rw [val_splitPointsMulEquiv_apply, val_splitPointsMulEquiv_apply, val_groupLikeScalarTowerHom]
+  induction χ.val using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a h => simp
 
 /-- The point attached to a homomorphism `f` takes the value `f χ` at the character `χ`. -/
 @[simp]

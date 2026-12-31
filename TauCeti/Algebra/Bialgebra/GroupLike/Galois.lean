@@ -38,6 +38,10 @@ gives the description of rational characters as Galois-fixed geometric character
 * `TauCeti.groupLikeEquivFixedPoints`: for a Hopf algebra `A`, the group-like elements
   of `A` are multiplicatively equivalent, by scalar extension, to the fixed group-like elements of
   `L ⊗[k] A`.
+* `GroupLike.exists_groupLikeBaseChange_eq_prod_smul`: if `L / k` is finite, the product of the
+  conjugates of a group-like element of `L ⊗[k] A` comes from a group-like element of `A`.
+* `BialgHom.monoidAlgebraBaseChange_smul_groupLike`: the base change of a morphism from `A` to a
+  group algebra over `k` takes the same value at conjugate group-like elements.
 
 ## References
 
@@ -101,5 +105,38 @@ theorem groupLikeBaseChange_groupLikeEquivFixedPoints_symm [Ring A] [HopfAlgebra
     groupLikeBaseChange ((groupLikeEquivFixedPoints L).symm χ) =
       (χ : GroupLike L (L ⊗[k] A)) := by
   rw [← coe_groupLikeEquivFixedPoints_apply, MulEquiv.apply_symm_apply]
+
+/-- **The Galois norm of a character is defined over the ground field.** For a finite Galois
+extension `L / k`, the product of the conjugates of a group-like element of `L ⊗[k] A` is the scalar
+extension of a group-like element of `A`. -/
+theorem _root_.GroupLike.exists_groupLikeBaseChange_eq_prod_smul [FiniteDimensional k L]
+    [CommRing A] [Bialgebra k A] (χ : GroupLike L (L ⊗[k] A)) :
+    ∃ g : GroupLike k A, groupLikeBaseChange g = ∏ σ : L ≃ₐ[k] L, σ • χ := by
+  refine (exists_groupLikeBaseChange_eq_iff_forall_smul_eq _).2 fun σ ↦ ?_
+  rw [Finset.smul_prod']
+  exact Fintype.prod_equiv (Equiv.mulLeft σ) _ _ fun τ ↦ smul_smul σ τ χ
+
+omit [IsGalois k L] in
+/-- **A homomorphism from a diagonalizable group over `k` does not distinguish conjugate
+characters.** The base change to `L` of a bialgebra morphism `f : A → k[X]` takes the same value at
+a group-like element of `L ⊗[k] A` and at its conjugates under `L ≃ₐ[k] L`. -/
+@[simp]
+theorem _root_.BialgHom.monoidAlgebraBaseChange_smul_groupLike [Semiring A] [Bialgebra k A]
+    {X : Type*} [CommMonoid X] (f : A →ₐc[k] MonoidAlgebra k X) (σ : L ≃ₐ[k] L)
+    (χ : GroupLike L (L ⊗[k] A)) :
+    f.monoidAlgebraBaseChange L (σ • χ.val) = f.monoidAlgebraBaseChange L χ.val := by
+  -- The base change is semilinear for the action of `σ` on coefficients.
+  have h (z : L ⊗[k] A) : f.monoidAlgebraBaseChange L (σ • z) =
+      MonoidAlgebra.mapAlgHom X (σ : L →ₐ[k] L) (f.monoidAlgebraBaseChange L z) := by
+    induction z using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [ScalarAut.smul_add_tensor, map_add, hx, hy]
+    | tmul a x =>
+      ext g
+      simp [Algebra.ofId_apply]
+  -- The value at `χ` is an element of `X`, whose coefficients are fixed by `σ`.
+  obtain ⟨x, hx, -⟩ := (MonoidAlgebra.isGroupLikeElem_iff_eq_single _).1
+    (χ.isGroupLikeElem_val.map (f.monoidAlgebraBaseChange L))
+  rw [h, hx]
+  simp
 
 end TauCeti
