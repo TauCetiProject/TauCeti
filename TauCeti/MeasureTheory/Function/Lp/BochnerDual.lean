@@ -35,6 +35,8 @@ This file computes norms through this pairing, for `𝕜 = ℝ` or `ℂ`.
   `TauCeti.isClosed_range_bochnerDualMap_one`: at `p = 1`, `q = ∞`, the map is isometric, with
   closed range, on the whole native space `L∞(μ; X⋆)` when `μ` is semifinite: every measurable
   set of nonzero measure contains a measurable subset of finite nonzero measure.
+* `TauCeti.norm_bochnerDualMap_of_ne_one_or_semifinite`: the map is norm-preserving if `p ≠ 1` or
+  `μ` is semifinite.
 * `TauCeti.norm_bochnerDualMap_linftySigma`,
   `TauCeti.isometry_bochnerDualMap_comp_subtypeL_linftySigma` and
   `TauCeti.isClosed_range_bochnerDualMap_comp_subtypeL_linftySigma`: at `p = 1`, `q = ∞`, the map
@@ -210,6 +212,18 @@ theorem norm_bochnerDualMap_one
     ‖bochnerDualMap 𝕜 X μ 1 ∞ g‖ = ‖g‖ :=
   norm_bochnerDualMap_of_scalarNorming g fun _ hh _ _ htest ↦
     hh.aestronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_mul_le_of_semifinite hμ htest
+
+/-- **The Bochner integral pairing is an isometry if `p ≠ 1` or `μ` is semifinite.** This combines
+`TauCeti.norm_bochnerDualMap_of_ne_top` (for `p ≠ 1`, that is, `q < ∞`) and
+`TauCeti.norm_bochnerDualMap_one`. Semifinite means that every measurable set of nonzero measure
+contains a measurable subset of finite nonzero measure. -/
+theorem norm_bochnerDualMap_of_ne_one_or_semifinite
+    (hμ : p ≠ 1 ∨ ∀ s, MeasurableSet s → μ s ≠ 0 → ∃ t ⊆ s, MeasurableSet t ∧ μ t ≠ 0 ∧ μ t < ∞)
+    (g : Lp (StrongDual 𝕜 X) q μ) : ‖bochnerDualMap 𝕜 X μ p q g‖ = ‖g‖ := by
+  rcases eq_or_ne p 1 with rfl | hp
+  · obtain rfl : q = ∞ := (ENNReal.HolderConjugate.eq_top_iff_eq_one q 1).2 rfl
+    exact norm_bochnerDualMap_one (hμ.resolve_left (not_not.2 rfl)) g
+  · exact norm_bochnerDualMap_of_ne_top ((ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp) g
 
 /-- On an arbitrary measure space, the integral pairing is an isometry for `q < ∞`. -/
 theorem isometry_bochnerDualMap_of_ne_top (hq : q ≠ ∞) :

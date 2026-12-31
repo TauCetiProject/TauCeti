@@ -33,9 +33,8 @@ operators `T i` are uniformly bounded. -/
 theorem exists_norm_sum_le_of_forall_summable {T : ι → E →SL[σ] F}
     (hT : ∀ x, Summable fun i ↦ T i x) : ∃ C, ∀ s : Finset ι, ‖∑ i ∈ s, T i‖ ≤ C :=
   banach_steinhaus (g := fun s : Finset ι ↦ ∑ i ∈ s, T i) fun x ↦ by
-    have hx : CauchySeq fun s : Finset ι ↦ ∑ i ∈ s, T i x :=
-      cauchySeq_finset_iff_vanishing_norm.2 fun ε hε ↦
-        ((hT x).vanishing (Metric.ball_mem_nhds 0 hε)).imp fun s hs t ht ↦ by simpa using hs t ht
+    classical
+    have hx : CauchySeq fun s : Finset ι ↦ ∑ i ∈ s, T i x := (hT x).hasSum.cauchySeq
     simpa only [sum_apply] using hx.exists_norm_sum_le
 
 end ContinuousLinearMap

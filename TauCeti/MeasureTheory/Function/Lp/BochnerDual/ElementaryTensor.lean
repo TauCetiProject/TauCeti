@@ -14,10 +14,10 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 Let `p` and `q` be Hölder conjugate exponents. The integral pairing
 `TauCeti.bochnerDualMap 𝕜 X μ p q` of `L^q(μ; X⋆)` with `Lᵖ(μ; X)` sends an elementary tensor
 `c ⊗ φ` with `c ∈ L^q(μ)` and `φ ∈ X⋆` to the functional `f ↦ φ (∫ c f dμ)`
-(`TauCeti.bochnerDualMap_toSpanSingleton_compLp_apply`). It pairs `g ∈ L^q(μ; X⋆)` with an
+(`MeasureTheory.Lp.bochnerDualMap_toSpanSingleton_compLp_apply`). It pairs `g ∈ L^q(μ; X⋆)` with an
 elementary tensor `c ⊗ x`, where `c ∈ Lᵖ(μ)` and `x ∈ X`, to the value of the moment `∫ c g dμ`
-at `x` (`TauCeti.bochnerDualMap_apply_toSpanSingleton_compLp`). The measure is arbitrary and either
-exponent may be infinite.
+at `x` (`MeasureTheory.Lp.bochnerDualMap_apply_toSpanSingleton_compLp`). The measure is arbitrary
+and either exponent may be infinite.
 
 ## References
 
@@ -27,10 +27,10 @@ exponent may be infinite.
 
 public section
 
-open MeasureTheory ContinuousLinearMap
+open ContinuousLinearMap TauCeti
 open scoped ENNReal
 
-namespace TauCeti
+namespace MeasureTheory.Lp
 
 variable {S 𝕜 X : Type*} [MeasurableSpace S] [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   {μ : Measure S} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [q.HolderConjugate p]
@@ -52,4 +52,4 @@ theorem bochnerDualMap_apply_toSpanSingleton_compLp (g : Lp (StrongDual 𝕜 X) 
     integral_apply ((Lp.memLp c).integrable_smul (Lp.memLp g))]
   simp
 
-end TauCeti
+end MeasureTheory.Lp

@@ -61,8 +61,8 @@ theorem bochnerDualMap_finiteCoordinateOperator (ha : ∀ i, a' i =ᵐ[ν] fun �
     integral_congr_ae ((ha i).mono fun ω hω ↦ by simp only [hω, RCLike.conj_conj])
   have hb' : ∫ ω, b' i ω • f ω ∂μ = ∫ ω, conj (b i ω) • f ω ∂μ :=
     integral_congr_ae ((hb i).mono fun ω hω ↦ by simp only [hω])
-  rw [flip_apply, bochnerDualMap_toSpanSingleton_compLp_apply,
-    bochnerDualMap_apply_toSpanSingleton_compLp, ha', hb']
+  rw [flip_apply, Lp.bochnerDualMap_toSpanSingleton_compLp_apply,
+    Lp.bochnerDualMap_apply_toSpanSingleton_compLp, ha', hb']
 
 /-- **Coordinate operators in duality have equal norms.** The coordinate operator from `Lˢ(ν; X⋆)`
 to `L^q(μ; X⋆)` with coordinates `conj b` and tests `conj a` has the norm of the coordinate operator

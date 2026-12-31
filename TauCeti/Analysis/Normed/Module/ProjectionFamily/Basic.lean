@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 public import Mathlib.RingTheory.Idempotents
-public import TauCeti.Analysis.Normed.Group.InfiniteSum
 public import TauCeti.Analysis.Normed.Operator.Dense.Basic
+import TauCeti.Analysis.Normed.Operator.BanachSteinhaus
 
 /-!
 # Unconditional decompositions by projections
@@ -210,12 +209,8 @@ theorem dense (hD : D.Unconditional) : Dense D.finiteSumsOfRanges := by
 /-- The finite projections of an unconditional family in a complete seminormed space are
 uniformly bounded. -/
 theorem exists_norm_partialSum_le [CompleteSpace E] (hD : D.Unconditional) :
-    ∃ C : ℝ, ∀ s : Finset ι, ‖D.partialSum s‖ ≤ C := by
-  apply banach_steinhaus
-  intro x
-  have hx : CauchySeq (fun s : Finset ι ↦ ∑ i ∈ s, D.component i x) :=
-    summable_iff_cauchySeq_finset.1 (hD x).summable
-  simpa using hx.exists_norm_sum_le
+    ∃ C : ℝ, ∀ s : Finset ι, ‖D.partialSum s‖ ≤ C :=
+  ContinuousLinearMap.exists_norm_sum_le_of_forall_summable fun x ↦ (hD x).summable
 
 end Unconditional
 

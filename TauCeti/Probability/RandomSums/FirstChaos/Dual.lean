@@ -14,8 +14,8 @@ import TauCeti.Analysis.Normed.Operator.BanachSteinhaus
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Operator.LowerBound
 import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Transpose
+import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual.ElementaryTensor
-import TauCeti.MeasureTheory.Function.Lp.BochnerDual.OperatorNorm
 import TauCeti.Probability.RandomSums.FirstChaos.C0
 import TauCeti.Probability.RandomSums.FirstChaos.Series
 
@@ -346,8 +346,8 @@ theorem bochnerDualMap_sum_dualTerm (t : Finset ι) (φ : StrongDual 𝕜 (first
       φ (h.truncation X t f) := by
   rw [← flip_apply, Submodule.coe_sum, map_sum, h.truncation_apply, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [flip_apply, dualTerm_apply, coe_chaosTerm, bochnerDualMap_toSpanSingleton_compLp_apply,
-    comp_apply]
+  rw [flip_apply, dualTerm_apply, coe_chaosTerm,
+    Lp.bochnerDualMap_toSpanSingleton_compLp_apply, comp_apply]
   congr 2
   exact integral_congr_ae (((h.conj_symm q).coeFn_coord i).mono fun ω hω ↦ by simp only [hω])
 
@@ -363,21 +363,6 @@ theorem norm_sum_dualTerm_le (t : Finset ι)
   calc ‖φ (h.truncation X t f)‖ ≤ ‖φ‖ * (‖h.truncation X t‖ * ‖f‖) :=
         φ.le_opNorm_of_le (le_opNorm _ _)
     _ = ‖h.truncation X t‖ * ‖φ‖ * ‖f‖ := by ring
-
-omit [Fact (1 ≤ p)] [Fact (1 ≤ q)] in
-/-- The coordinates of the exchanged system are the conjugated tests. -/
-private theorem coeFn_coord_conj_symm (i : ι) : (h.conj_symm q).coord i =ᵐ[μ]
-    fun ω ↦ conj ((h.memLp_right i).toLp (b i) ω) :=
-  ((h.conj_symm q).coeFn_coord i).trans
-    ((h.memLp_right i).coeFn_toLp.mono fun ω hω ↦ by simp only [hω])
-
-omit [Fact (1 ≤ p)] [Fact (1 ≤ q)] in
-/-- The tests of the exchanged system are the conjugated coordinates. -/
-private theorem coeFn_toLp_conj_symm (i : ι) :
-    ((h.conj_symm q).memLp_right i).toLp (fun ω ↦ conj (a i ω)) =ᵐ[μ]
-      fun ω ↦ conj (h.coord i ω) :=
-  ((h.conj_symm q).memLp_right i).coeFn_toLp.trans
-    ((h.coeFn_coord i).mono fun ω hω ↦ by simp only [hω])
 
 /-- The truncation of `L^q(μ; X⋆)` for the exchanged system is the transpose of the truncation of
 `Lᵖ(μ; X)`. -/

@@ -41,18 +41,6 @@ variable {𝕜 R S X Y : Type*} [RCLike 𝕜] [MeasurableSpace S] {μ : Measure 
   [NormedSpace 𝕜 Y] {p q r s : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [q.HolderConjugate p]
   [Fact (1 ≤ r)] [Fact (1 ≤ s)] [s.HolderConjugate r]
 
-/-- **The Bochner integral pairing is an isometry if `p ≠ 1` or `μ` is semifinite.** This combines
-`TauCeti.norm_bochnerDualMap_of_ne_top` (for `p ≠ 1`, that is, `q < ∞`) and
-`TauCeti.norm_bochnerDualMap_one`. Semifinite means that every measurable set of nonzero measure
-contains a measurable subset of finite nonzero measure. -/
-theorem norm_bochnerDualMap_of_ne_one_or_semifinite
-    (hμ : p ≠ 1 ∨ ∀ s, MeasurableSet s → μ s ≠ 0 → ∃ t ⊆ s, MeasurableSet t ∧ μ t ≠ 0 ∧ μ t < ∞)
-    (g : Lp (StrongDual 𝕜 X) q μ) : ‖bochnerDualMap 𝕜 X μ p q g‖ = ‖g‖ := by
-  rcases eq_or_ne p 1 with rfl | hp
-  · obtain rfl : q = ∞ := (ENNReal.HolderConjugate.eq_top_iff_eq_one q 1).2 rfl
-    exact norm_bochnerDualMap_one (hμ.resolve_left (not_not.2 rfl)) g
-  · exact norm_bochnerDualMap_of_ne_top ((ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp) g
-
 /-- **Operators in duality have equal norms.** Let `p, q` and `r, s` be two pairs of Hölder
 conjugate exponents. Assume that `μ` is semifinite if `p = 1` and that `ν` is semifinite if `r = ∞`,
 in the sense that every measurable set of nonzero measure contains a measurable subset of finite

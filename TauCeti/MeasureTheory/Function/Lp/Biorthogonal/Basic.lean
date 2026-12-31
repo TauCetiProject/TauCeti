@@ -30,7 +30,8 @@ tests at the exponents between them (`TauCeti.BiorthogonalAt.of_inv_eq`). For `x
 space, the test `bᵢ` recovers the coefficient of `aⱼ ⊗ x`
 (`TauCeti.BiorthogonalAt.integral_conj_smul_toSpanSingleton_compLp`).
 After conjugation, the coordinates and the tests may exchange their roles at the conjugate exponent
-(`TauCeti.BiorthogonalAt.conj_symm`).
+(`TauCeti.BiorthogonalAt.conj_symm`), and their classes are the conjugates of the original classes
+(`TauCeti.BiorthogonalAt.coeFn_coord_conj_symm`, `TauCeti.BiorthogonalAt.coeFn_toLp_conj_symm`).
 For one test `g` and finitely many functions `φᵢ` with `g φᵢ` integrable and `∫ g φᵢ = δᵢⱼ`, the
 integral of `g ∑ᵢ cᵢ φᵢ` is `cⱼ` (`TauCeti.integral_mul_sum_mul_of_biorthogonal`).
 
@@ -140,6 +141,23 @@ theorem BiorthogonalAt.coord_def {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ
 theorem BiorthogonalAt.coeFn_coord {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
     (h : BiorthogonalAt a b p μ) (i : ι) : h.coord i =ᵐ[μ] a i :=
   (h.memLp_left i).coeFn_toLp
+
+/-- After exchanging coordinates and tests, the class of a coordinate is the conjugate of the class
+of the test. -/
+theorem BiorthogonalAt.coeFn_coord_conj_symm {a b : ι → Ω → 𝕜} {p q : ℝ≥0∞} {μ : Measure Ω}
+    [q.HolderConjugate p] (h : BiorthogonalAt a b p μ) (i : ι) :
+    (h.conj_symm q).coord i =ᵐ[μ] fun ω ↦ conj ((h.memLp_right i).toLp (b i) ω) :=
+  ((h.conj_symm q).coeFn_coord i).trans
+    ((h.memLp_right i).coeFn_toLp.mono fun ω hω ↦ by simp only [hω])
+
+/-- After exchanging coordinates and tests, the class of a test is the conjugate of the class of the
+coordinate. -/
+theorem BiorthogonalAt.coeFn_toLp_conj_symm {a b : ι → Ω → 𝕜} {p q : ℝ≥0∞} {μ : Measure Ω}
+    [q.HolderConjugate p] (h : BiorthogonalAt a b p μ) (i : ι) :
+    ((h.conj_symm q).memLp_right i).toLp (fun ω ↦ conj (a i ω)) =ᵐ[μ]
+      fun ω ↦ conj (h.coord i ω) :=
+  ((h.conj_symm q).memLp_right i).coeFn_toLp.trans
+    ((h.coeFn_coord i).mono fun ω hω ↦ by simp only [hω])
 
 /-- The classes of one family of coordinates at two exponents agree almost everywhere. -/
 theorem BiorthogonalAt.coord_ae_eq_coord {a b b' : ι → Ω → 𝕜} {p q : ℝ≥0∞} {μ : Measure Ω}
