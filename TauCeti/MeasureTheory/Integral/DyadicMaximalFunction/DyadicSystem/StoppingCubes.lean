@@ -156,6 +156,24 @@ theorem mul_tsum_measure_calderonZygmundCubes_le (ν : Measure X) (g : X → ℝ
 
 variable {D : ℝ≥0}
 
+/-- The closed balls of radius twice the outer radius about the centres of the stopping cubes
+have total measure at most a constant times `∫ g / t`, the constant depending only on doubling
+and the ball radii of the system. -/
+theorem mul_measure_biUnion_closedBall_calderonZygmundCubes_le (hD : IsDoubling ν D) :
+    t * ν (⋃ q ∈ 𝒟.calderonZygmundCubes ν g t s,
+        Metric.closedBall (q.2 : X) (2 * 𝒟.C₀ * 𝒟.δ ^ q.1)) ≤
+      D ^ 2 * ENNReal.ofReal (D * (𝒟.C₀ / 𝒟.c₀) ^ Real.logb 2 D) * ∫⁻ x, g x ∂ν := by
+  set A := D ^ 2 * ENNReal.ofReal (D * (𝒟.C₀ / 𝒟.c₀) ^ Real.logb 2 D)
+  calc t * ν (⋃ q ∈ 𝒟.calderonZygmundCubes ν g t s,
+        Metric.closedBall (q.2 : X) (2 * 𝒟.C₀ * 𝒟.δ ^ q.1))
+      ≤ t * ∑' q : 𝒟.calderonZygmundCubes ν g t s, A * ν (𝒟.cube q.val.1 q.val.2) := by
+        gcongr
+        exact (measure_biUnion_le ν (to_countable _) _).trans (tsum_le_tsum fun q ↦
+          𝒟.measure_closedBall_le_mul_measure_cube hD (𝒟.center_mem_cube _ _))
+    _ = A * (t * ∑' q : 𝒟.calderonZygmundCubes ν g t s, ν (𝒟.cube q.val.1 q.val.2)) := by
+        rw [ENNReal.tsum_mul_left, mul_left_comm]
+    _ ≤ A * ∫⁻ x, g x ∂ν := mul_le_mul_right (𝒟.mul_tsum_measure_calderonZygmundCubes_le ν g t s) _
+
 /-- Above the global average, the superlevel set is exactly the disjoint union of the
 Calderón–Zygmund cubes. The global lower average is zero when the space has infinite measure. -/
 theorem setOf_lt_dyadicMaximalFunction_eq [OpensMeasurableSpace X] (hD : IsDoubling ν D)
