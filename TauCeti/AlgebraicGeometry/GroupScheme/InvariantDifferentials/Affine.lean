@@ -107,8 +107,11 @@ theorem affineColieSectionsIso_hom {R B : Type u} [CommRing R] [CommRing B]
   simp only [affineColieSectionsIso, Functor.mapIso_hom, Iso.app_hom, Iso.trans_hom,
     Iso.symm_hom]
   rw [Category.assoc]
-  -- Splitting the composite isomorphism is `Iso.trans_hom`; applying it under the pullback
-  -- and global-sections functors is `congrArg`.
+  -- The source of the composite isomorphism is written using
+  -- `(G.left ↘ Spec R).relativeDifferentials`, which is definitionally but not syntactically
+  -- `G.hom.relativeDifferentials` (it uses the local `Over` instance `⟨G.hom⟩`). Hence
+  -- `simp only [Iso.trans_hom]` cannot rewrite the composite inside the functor map, and
+  -- `hcomp` states the splitting in the expected type before `congrArg` applies it.
   have hcomp :
       (TauCeti.AlgebraicGeometry.relativeDifferentialsPullbackIsoOfFormallyEtale
           (R := R) chart ≪≫
@@ -196,7 +199,11 @@ theorem affineColie_toCotangent {R B : Type u} [CommRing R] [CommRing B] [Algebr
     let isoA := (CommRingCat.ofHom (ε : B →+* R)).moduleSpecΓPullbackTildeIso
       (ModuleCat.of B Ω[B⁄R])
     let isoB := (affineColieSectionsIso G chart hchart ε hu).symm
-    -- Evaluate the composite linear equivalence and the two composite isomorphisms.
+    -- `moduleSpecΓPullbackTildeIso` states its source using the `CommRingCat` coercions and
+    -- the algebra instance `(CommRingCat.ofHom ε).hom.toAlgebra`, while
+    -- `kerCotangentEquivTensorKaehler` uses `R ⊗[B] Ω[B⁄R]` with the local
+    -- `Algebra B R := (ε : B →+* R).toAlgebra`. The two carriers agree only after unfolding
+    -- these wrappers, so name the two local composites first.
     change (ε.kerCotangentEquivTensorKaehler ≪≫ₗ (isoA ≪≫ isoB).toLinearEquiv) y =
       (affineColieSectionsIso G chart hchart ε hu).inv
         (isoA.hom (ε.kerCotangentEquivTensorKaehler y))
@@ -206,18 +213,17 @@ theorem affineColie_toCotangent {R B : Type u} [CommRing R] [CommRing B] [Algebr
             LinearEquiv.trans_apply y
       _ = (isoA ≪≫ isoB).hom (ε.kerCotangentEquivTensorKaehler y) :=
             Iso.toLinearEquiv_apply (isoA ≪≫ isoB) _
-      _ = (isoA.hom ≫ isoB.hom) (ε.kerCotangentEquivTensorKaehler y) :=
-            congrArg (fun m ↦ m (ε.kerCotangentEquivTensorKaehler y))
-              (Iso.trans_hom isoA isoB)
+      _ = (isoA.hom ≫ isoB.hom) (ε.kerCotangentEquivTensorKaehler y) := by
+            rw [Iso.trans_hom]
       _ = isoB.hom (isoA.hom (ε.kerCotangentEquivTensorKaehler y)) :=
             ModuleCat.comp_apply isoA.hom isoB.hom _
       _ = (affineColieSectionsIso G chart hchart ε hu).inv
-            (isoA.hom (ε.kerCotangentEquivTensorKaehler y)) :=
-            congrArg (fun m ↦ m (isoA.hom (ε.kerCotangentEquivTensorKaehler y)))
-              (Iso.symm_hom (affineColieSectionsIso G chart hchart ε hu))
+            (isoA.hom (ε.kerCotangentEquivTensorKaehler y)) := by
+            rw [Iso.symm_hom]
   rw [hlin, ε.kerCotangentEquivTensorKaehler_toCotangent]
-  -- Both sides are the same morphism after unfolding the local `Algebra B R` instance
-  -- `(ε : B →+* R).toAlgebra`.
+  -- After the rewrites both sides are syntactically the same morphism; `rfl` closes the
+  -- remaining equality of module homomorphisms obtained by unfolding the local
+  -- `Algebra B R` instance `(ε : B →+* R).toAlgebra`.
   rfl
 
 end
