@@ -8,12 +8,12 @@ module
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.FirstVariation.Measure
 import Mathlib.Geometry.Manifold.Metrizable
-import TauCeti.Geometry.Manifold.VectorBundle.Section.CompactSupport.Continuous
 import TauCeti.MeasureTheory.Function.LpSection.Measurable.TotalSpace
 import TauCeti.MeasureTheory.Function.LpSection.Measurable.WithDensity
 import TauCeti.MeasureTheory.Integral.InnerSection
 import TauCeti.MeasureTheory.Integral.LebesgueDecomposition
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.MeasureTheory.OuterMeasure.AE
 import TauCeti.Topology.FiberBundle.LocallyCompact
@@ -349,7 +349,7 @@ theorem forall_eNorm_firstVariation_le_iff {V : Measure (G k)} [IsFiniteMeasureO
     have := Manifold.metrizableSpace I M
     have hle := firstVariationMeasure_le_smul h
     simp only [generalizedMeanCurvature_apply, generalizedBoundaryMeasure_def]
-    exact ⟨ae_norm_neg_toReal_rnDeriv_smul_le_of_le_smul hle
+    exact ⟨MeasureTheory.ae_norm_neg_toReal_rnDeriv_smul_le_of_le_smul hle
         (ae_norm_firstVariationVector_eq_one.mono fun _ hx ↦ hx.le),
       Measure.singularPart_eq_zero_of_ac (Measure.absolutelyContinuous_of_le_smul hle)⟩
   · rw [firstVariation_eq_neg_integral_add_integral hV hX hXc, hσ, integral_zero_measure, add_zero,
@@ -393,9 +393,9 @@ private theorem firstVariationMeasure_eq_and_ae_eq_of_eq {V : Measure (G k)}
         |>.aestronglyMeasurable_continuousLinearMapAt e).mono_ac
           ((withDensity_absolutelyContinuous _ _).restrict _))
       (hηm.congr ((ae_piecewise_eq_of_measure_eq_zero hσZ).mono fun x hx ↦ hx.symm))
-  have hζ1 := ae_norm_piecewise_withDensity_add_eq_one hσZ hμZ hf hη1
+  have hζ1 := MeasureTheory.ae_norm_piecewise_withDensity_add_eq_one hσZ hμZ hf hη1
   refine firstVariationMeasure_eq_and_ae_eq_firstVariationVector hζm hζ1 fun X hX hXc ↦ ?_
-  rw [h X hX hXc, integral_inner_piecewise_withDensity_add hσZ hμZ hf
+  rw [h X hX hXc, MeasureTheory.integral_inner_piecewise_withDensity_add hσZ hμZ hf
     (hζm.integrable_inner (hζ1.mono fun _ h ↦ h.le) hX.continuous (hasCompactSupport_def.1 hXc))]
 
 /-- **Uniqueness of the generalized boundary measure.** If

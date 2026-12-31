@@ -9,8 +9,6 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
-import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
-import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.OuterMeasure.AE
 
@@ -25,20 +23,17 @@ fields `η` and `f` of vectors in real inner product spaces `F x` with `⟪η, f
 
 `∫ ⟪η, f⟫ dν = -∫ ⟪h, f⟫ dμ + ∫ ⟪η, f⟫ dν_s`, where `h = -(dν/dμ) η`
 
-(`MeasureTheory.Integrable.integral_inner_eq_neg_integral_add_integral_singularPart`). If `μ` is
-σ-finite, `ν ≤ Λ μ` and `|η| ≤ 1` `ν`-almost everywhere, then `|h| ≤ Λ` `μ`-almost everywhere
-(`MeasureTheory.ae_norm_neg_toReal_rnDeriv_smul_le_of_le_smul`).
+(`MeasureTheory.Integrable.integral_inner_eq_neg_integral_add_integral_singularPart`).
 
 Conversely, let `h` be a field with `|h|` a.e. measurable for `μ`, and `σ` a measure carrying a unit
 field `η'`, such that `σ` vanishes on `Z` and `μ` vanishes off `Z`. Let `ζ` be the field equal to
 `-h/|h|` on `Z` and to `η'` off `Z`. It has norm one almost everywhere for `|h| μ + σ`
-(`MeasureTheory.ae_norm_piecewise_withDensity_add_eq_one`), and if `⟪ζ, f⟫` is integrable for
-`|h| μ + σ`, then `-∫ ⟪h, f⟫ dμ + ∫ ⟪η', f⟫ dσ = ∫ ⟪ζ, f⟫ d(|h| μ + σ)`
-(`MeasureTheory.integral_inner_piecewise_withDensity_add`).
+(`TauCeti.MeasureTheory.ae_norm_piecewise_withDensity_add_eq_one`), and if `⟪ζ, f⟫` is integrable
+for `|h| μ + σ`, then `-∫ ⟪h, f⟫ dμ + ∫ ⟪η', f⟫ dσ = ∫ ⟪ζ, f⟫ d(|h| μ + σ)`
+(`TauCeti.MeasureTheory.integral_inner_piecewise_withDensity_add`).
 
-If moreover `|h| μ + σ = ν` and `ζ = η` `ν`-almost everywhere, then `η' = η` `σ`-almost everywhere
-(`MeasureTheory.Measure.AbsolutelyContinuous.ae_eq_of_ae_eq_piecewise`), and if `|h| μ` is σ-finite
-and `σ` is singular to `μ`, then `h = -(dν/dμ) η` `μ`-almost everywhere
+If moreover `|h| μ + σ = ν` and `ζ = η` `ν`-almost everywhere, `|h| μ` is σ-finite and `σ` is
+singular to `μ`, then `h = -(dν/dμ) η` `μ`-almost everywhere
 (`MeasureTheory.Measure.MutuallySingular.ae_eq_neg_toReal_rnDeriv_smul_of_eq_withDensity_add`).
 
 These are the measure-theoretic steps in the Riesz decomposition of the first variation of a
@@ -48,13 +43,13 @@ varifold into the generalized mean curvature and boundary measure, and in its un
 
 public section
 
-open Set
-open scoped ENNReal NNReal RealInnerProductSpace
-
-namespace MeasureTheory
+open MeasureTheory Set
+open scoped ENNReal RealInnerProductSpace
 
 variable {α : Type*} [MeasurableSpace α] {F : α → Type*} [∀ x, NormedAddCommGroup (F x)]
   {μ ν σ : Measure α}
+
+namespace MeasureTheory
 
 /-- **Integration along the Lebesgue decomposition.** The integral of a `ν`-integrable function `g`
 is `∫ (dν/dμ) g dμ + ∫ g dν_s`, with `ν_s` the singular part of `ν` with respect to `μ`. -/
@@ -78,23 +73,11 @@ theorem Integrable.integral_inner_eq_neg_integral_add_integral_singularPart
   rw [hi.integral_eq_integral_rnDeriv_smul_add_integral_singularPart (μ := μ), ← integral_neg]
   simp [inner_smul_left]
 
-/-- If `μ` is σ-finite, `ν ≤ Λ μ` and the field `η` has norm at most one `ν`-almost everywhere, then
-`h = -(dν/dμ) η` has norm at most `Λ` at `μ`-almost every point. -/
-theorem ae_norm_neg_toReal_rnDeriv_smul_le_of_le_smul [∀ x, NormedSpace ℝ (F x)]
-    [SigmaFinite μ] {Λ : ℝ≥0} (hν : ν ≤ Λ • μ) {η : (x : α) → F x}
-    (hη : ∀ᵐ x ∂ν, ‖η x‖ ≤ 1) :
-    ∀ᵐ x ∂μ, ‖-(ν.rnDeriv μ x).toReal • η x‖ ≤ Λ := by
-  filter_upwards [Measure.rnDeriv_le_of_le_smul (μ := ν) (c := Λ) (by rwa [ENNReal.smul_def] at hν),
-    Measure.ae_rnDeriv_eq_zero_of_measure_eq_zero (ν := μ) (ae_iff.1 hη)] with x hx h0
-  by_cases h1 : ‖η x‖ ≤ 1
-  · rw [norm_smul, norm_neg, Real.norm_of_nonneg ENNReal.toReal_nonneg]
-    exact (mul_le_of_le_one_right ENNReal.toReal_nonneg h1).trans
-      (ENNReal.toReal_mono ENNReal.coe_ne_top hx)
-  · simp [h0 h1]
-
-section Piecewise
+end MeasureTheory
 
 variable {Z : Set α} [DecidablePred (· ∈ Z)] {h η' : (x : α) → F x}
+
+namespace TauCeti.MeasureTheory
 
 /-- The field equal to `-h/|h|` on `Z` and to a unit field `η'` off `Z` has norm one almost
 everywhere for `|h| μ + σ`, if `μ` vanishes off `Z` and `σ` on `Z`. -/
@@ -105,9 +88,9 @@ theorem ae_norm_piecewise_withDensity_add_eq_one [∀ x, NormedSpace ℝ (F x)] 
       ‖Z.piecewise (fun x ↦ -(‖h x‖⁻¹ • h x)) η' x‖ = 1 := by
   rw [ae_add_measure_iff]
   refine ⟨(ae_withDensity_iff' hf).2 ?_, ?_⟩
-  · filter_upwards [TauCeti.ae_piecewise_eq_of_measure_compl_eq_zero hμZ] with x hx hx0
+  · filter_upwards [ae_piecewise_eq_of_measure_compl_eq_zero hμZ] with x hx hx0
     rw [hx, norm_neg, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (by simpa using hx0)]
-  · filter_upwards [TauCeti.ae_piecewise_eq_of_measure_eq_zero hσZ, hη1] with x hx hx1
+  · filter_upwards [ae_piecewise_eq_of_measure_eq_zero hσZ, hη1] with x hx hx1
     rw [hx, hx1]
 
 /-- Let `μ` vanish off `Z` and `σ` on `Z`, let `|h|` be a.e. measurable for `μ`, and let `ζ` be the
@@ -120,12 +103,11 @@ theorem integral_inner_piecewise_withDensity_add [∀ x, InnerProductSpace ℝ (
     ∫ x, ⟪Z.piecewise (fun x ↦ -(‖h x‖⁻¹ • h x)) η' x, f x⟫
         ∂(μ.withDensity (fun x ↦ ‖h x‖ₑ) + σ) =
       -∫ x, ⟪h x, f x⟫ ∂μ + ∫ x, ⟪η' x, f x⟫ ∂σ := by
-  have hζμ := TauCeti.ae_piecewise_eq_of_measure_compl_eq_zero
+  have hζμ := ae_piecewise_eq_of_measure_compl_eq_zero
     (f := fun x ↦ -(‖h x‖⁻¹ • h x)) (g := η') hμZ
-  have hζσ := TauCeti.ae_piecewise_eq_of_measure_eq_zero
+  have hζσ := ae_piecewise_eq_of_measure_eq_zero
     (f := fun x ↦ -(‖h x‖⁻¹ • h x)) (g := η') hσZ
-  rw [TauCeti.MeasureTheory.integral_withDensity_add hf (ae_of_all _ fun _ ↦ eNorm_lt_top) hi,
-    ← integral_neg]
+  rw [integral_withDensity_add hf (ae_of_all _ fun _ ↦ eNorm_lt_top) hi, ← integral_neg]
   congr 1
   · refine integral_congr_ae ?_
     filter_upwards [hζμ] with x hx
@@ -134,14 +116,14 @@ theorem integral_inner_piecewise_withDensity_add [∀ x, InnerProductSpace ℝ (
     · simp [hx, inner_smul_left, h0]
   · exact integral_congr_ae (hζσ.mono fun x hx ↦ by simp only [hx])
 
-variable {η : (x : α) → F x}
+end TauCeti.MeasureTheory
 
 /-- **Identifying the density part.** Let `|h| μ` be σ-finite, `σ ⟂ₘ μ`, and let `μ` vanish off `Z`.
 If `ν = |h| μ + σ` and `η` agrees `ν`-almost everywhere with the field that is `-h/|h|` on `Z` and
 `η'` off `Z`, then `h = -(dν/dμ) η` at `μ`-almost every point. -/
-theorem Measure.MutuallySingular.ae_eq_neg_toReal_rnDeriv_smul_of_eq_withDensity_add
-    [∀ x, NormedSpace ℝ (F x)] [SigmaFinite (μ.withDensity fun x ↦ ‖h x‖ₑ)] (hσ : σ ⟂ₘ μ)
-    (hμZ : μ Zᶜ = 0) (hf : AEMeasurable (fun x ↦ ‖h x‖ₑ) μ)
+theorem MeasureTheory.Measure.MutuallySingular.ae_eq_neg_toReal_rnDeriv_smul_of_eq_withDensity_add
+    [∀ x, NormedSpace ℝ (F x)] [SigmaFinite (μ.withDensity fun x ↦ ‖h x‖ₑ)]
+    {η : (x : α) → F x} (hσ : σ ⟂ₘ μ) (hμZ : μ Zᶜ = 0) (hf : AEMeasurable (fun x ↦ ‖h x‖ₑ) μ)
     (hν : ν = μ.withDensity (fun x ↦ ‖h x‖ₑ) + σ)
     (hη : ∀ᵐ x ∂ν, η x = Z.piecewise (fun x ↦ -(‖h x‖⁻¹ • h x)) η' x) :
     ∀ᵐ x ∂μ, h x = -(ν.rnDeriv μ x).toReal • η x := by
@@ -157,17 +139,3 @@ theorem Measure.MutuallySingular.ae_eq_neg_toReal_rnDeriv_smul_of_eq_withDensity
   · simp [h0]
   · rw [hη (by simpa using h0), hZ]
     simp [smul_smul, h0]
-
-end Piecewise
-
-/-- **Identifying the singular part.** If `σ ≪ ν` vanishes on `Z` and `η` agrees `ν`-almost
-everywhere with the function that is `f` on `Z` and `g` off `Z`, then `g = η` at `σ`-almost every
-point. -/
-theorem Measure.AbsolutelyContinuous.ae_eq_of_ae_eq_piecewise {β : α → Type*} {Z : Set α}
-    [DecidablePred (· ∈ Z)] {f g η : (x : α) → β x} (hσν : σ ≪ ν) (hσZ : σ Z = 0)
-    (hη : ∀ᵐ x ∂ν, η x = Z.piecewise f g x) : ∀ᵐ x ∂σ, g x = η x := by
-  filter_upwards [hσν hη, TauCeti.ae_piecewise_eq_of_measure_eq_zero (f := f) (g := g) hσZ]
-    with x hη hZ
-  rw [hη, hZ]
-
-end MeasureTheory

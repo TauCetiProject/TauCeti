@@ -11,6 +11,7 @@ import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.MeasureTheory.Integral.InnerSection
 import TauCeti.MeasureTheory.Integral.LebesgueDecomposition
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.MeasureTheory.OuterMeasure.AE
 
@@ -304,7 +305,7 @@ theorem forall_eNorm_firstVariation_le_iff (hV : HasLocallyBoundedFirstVariation
   refine ⟨fun h ↦ ?_, fun ⟨hH, hσ⟩ X ↦ ?_⟩
   · have hle := firstVariationMeasure_le_smul h
     simp only [generalizedMeanCurvature_apply, generalizedBoundaryMeasure_def]
-    exact ⟨ae_norm_neg_toReal_rnDeriv_smul_le_of_le_smul hle
+    exact ⟨TauCeti.MeasureTheory.ae_norm_neg_toReal_rnDeriv_smul_le_of_le_smul hle
         (ae_norm_firstVariationVector_eq_one.mono fun _ hx ↦ hx.le),
       Measure.singularPart_eq_zero_of_ac (Measure.absolutelyContinuous_of_le_smul hle)⟩
   · rw [firstVariation_eq_neg_integral_add_integral hV, hσ, integral_zero_measure, add_zero,
@@ -343,11 +344,12 @@ private theorem firstVariationMeasure_eq_and_ae_eq_of_eq [IsFiniteMeasureOnCompa
       ((TauCeti.ae_piecewise_eq_of_measure_compl_eq_zero hμZ).mono fun x hx ↦ hx.symm)).mono_ac
         (withDensity_absolutelyContinuous _ _)).add_measure
       (hηm.congr ((TauCeti.ae_piecewise_eq_of_measure_eq_zero hσZ).mono fun x hx ↦ hx.symm))
-  have hζ1 : ∀ᵐ x ∂ρ, ‖ζ x‖ = 1 := ae_norm_piecewise_withDensity_add_eq_one hσZ hμZ hf hη1
+  have hζ1 : ∀ᵐ x ∂ρ, ‖ζ x‖ = 1 :=
+    TauCeti.MeasureTheory.ae_norm_piecewise_withDensity_add_eq_one hσZ hμZ hf hη1
   have hζi : LocallyIntegrable ζ ρ :=
     (memLp_top_of_bound hζm 1 (hζ1.mono fun x hx ↦ hx.le)).locallyIntegrable le_top
   have hrep (X : 𝓓^{1}(W, E)) : firstVariation V X = ∫ x, ⟪ζ x, X x⟫ ∂ρ := by
-    rw [h X, integral_inner_piecewise_withDensity_add hσZ hμZ hf]
+    rw [h X, TauCeti.MeasureTheory.integral_inner_piecewise_withDensity_add hσZ hμZ hf]
     simpa only [real_inner_comm] using X.integrable_inner_subtype hζi
   have hνρ : firstVariationMeasure V = ρ :=
     (firstVariationMeasure_def V).trans (massMeasure_eq_of_apply_eq_integral_inner hζm hζ1 hrep)
