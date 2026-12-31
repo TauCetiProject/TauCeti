@@ -191,13 +191,13 @@ theorem intervalIntegral_const_mul_cexp_neg_mul (s : ℂ) (a b : ℝ) :
     field_simp [hs]
     ring
 
-/-- The step at `a ≥ 0` multiplied by `e^(w (t - a))` is the step plus `w` times the primitive of
-that product. -/
+/-- The step at `a` multiplied by `e^(w (t - a))` is the step plus `w` times the primitive of
+that product starting at any `b ≤ a`. -/
 theorem indicator_Ici_cexp_smul_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    [CompleteSpace E] {a : ℝ} (ha : 0 ≤ a) (w : ℂ) (j : E) (t : ℝ) :
+    [CompleteSpace E] {b a : ℝ} (ha : b ≤ a) (w : ℂ) (j : E) (t : ℝ) :
     (Ici a).indicator (fun t ↦ Complex.exp (w * (t - a : ℝ)) • j) t =
       (Ici a).indicator (fun _ ↦ j) t +
-        ∫ u in (0 : ℝ)..t, w • (Ici a).indicator (fun t ↦ Complex.exp (w * (t - a : ℝ)) • j) u := by
+        ∫ u in b..t, w • (Ici a).indicator (fun t ↦ Complex.exp (w * (t - a : ℝ)) • j) u := by
   rw [intervalIntegral.integral_smul,
     intervalIntegral.integral_indicator_Ici_of_le (μ := volume) ha (measure_singleton _) t]
   by_cases hat : t ∈ Ici a
