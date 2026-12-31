@@ -13,6 +13,7 @@ import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Restrict
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Periodic
 import TauCeti.MeasureTheory.Function.AEEqFun
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence.Smul
+import TauCeti.MeasureTheory.Function.LpSeminorm.Multiplier
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 
 /-!
@@ -155,17 +156,6 @@ variable [DiscreteTopology Λ]
 
 /-! ### The multiplication operators -/
 
-private theorem eLpNorm_mul_le {x : sobolevSpace Λ 0} (ha : AEStronglyMeasurable a) {C : ℝ}
-    (hC : ∀ᵐ z, |a z| ≤ C) :
-    eLpNorm (fun z ↦ a z * (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) z) 2 (volume.restrict F) ≤
-      ENNReal.ofReal C *
-        eLpNorm (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) 2 (volume.restrict F) := by
-  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul
-    (ha.mul (AEEqFun.aestronglyMeasurable _)).restrict (ae_restrict_of_ae ?_) 2
-  filter_upwards [hC] with z hz
-  rw [Pi.mul_apply, norm_mul]
-  exact mul_le_mul_of_nonneg_right hz (norm_nonneg _)
-
 open scoped MeasureTheory.AEEqFun in
 private theorem mk_mul_mem (ha : IsMultiplier Λ a) {x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ}
     (hx : x ∈ sobolevSpace Λ 0) :
@@ -178,9 +168,10 @@ private theorem mk_mul_mem (ha : IsMultiplier Λ a) {x : EuclideanSpace ℝ (Fin
   refine mk_mem_sobolevSpace hF _
     (fun ℓ hℓ ↦ (ha.ae_periodic ℓ hℓ).mul (ae_periodic (⟨x, hx⟩ : sobolevSpace Λ 0) hℓ)) ?_
   rw [sobolevNormSq_zero, ← eLpNorm_two_sq_eq_lintegral hm.restrict]
-  exact ENNReal.pow_lt_top ((eLpNorm_mul_le (x := ⟨x, hx⟩) ha.aestronglyMeasurable hC).trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-      (memLp_two_restrict hF (⟨x, hx⟩ : sobolevSpace Λ 0)).eLpNorm_lt_top))
+  exact ENNReal.pow_lt_top <|
+    (eLpNorm_smul_le_of_ae_norm_le ha.aestronglyMeasurable.restrict (ae_restrict_of_ae hC) x
+      2).trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+        (memLp_two_restrict hF (⟨x, hx⟩ : sobolevSpace Λ 0)).eLpNorm_lt_top)
 
 open Classical MeasureTheory.AEEqFun in
 /-- Multiplication by `a`, as a linear map; zero if `a` is not a multiplier. -/
@@ -209,7 +200,7 @@ private theorem norm_mulₗ_le {C : ℝ} (hC : ∀ᵐ z, |a z| ≤ C) (x : sobol
   have h : ‖mulₗ a x‖ₑ ≤ ENNReal.ofReal C * ‖x‖ₑ := by
     rw [eNorm_eq_eLpNorm hF, eNorm_eq_eLpNorm hF,
       eLpNorm_congr_ae (ae_restrict_of_ae (mulₗ_ae_eq ha x))]
-    exact eLpNorm_mul_le ha.aestronglyMeasurable hC
+    exact eLpNorm_smul_le_of_ae_norm_le ha.aestronglyMeasurable.restrict (ae_restrict_of_ae hC) _ 2
   rwa [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul hC0,
     ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
 
