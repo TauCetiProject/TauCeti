@@ -76,22 +76,6 @@ variable {k F V : Type*} [Field k] [CharZero k] [Field F] [ValuativeRel F]
 private theorem hasCofinalUnitProOrder_GL : HasCofinalUnitProOrder k (GL (Fin (n + 1)) F) :=
   GeneralLinear.hasCofinalUnitProOrder F _ (Nat.cast_ne_zero.2 Nat.card_pos.ne').isUnit
 
-/-- Unitriangular matrices preserve the Haar measures of `GLₙ₊₁(F)` under right translation, because
-they are products of commutators. -/
-private theorem rightTranslation_unitriangular (u : upperUnitriangularGroup (Fin (n + 1)) F)
-    (μ : HaarMeasureWithValues k (GL (Fin (n + 1)) F)) :
-    rightTranslation k k _ (u : GL (Fin (n + 1)) F) μ = μ := by
-  obtain ⟨U₀, hU₀, h₀, -⟩ :=
-    (hasCofinalUnitProOrder_GL (k := k) (F := F) (n := n)).exists_openSubgroup_subset
-      Filter.univ_mem
-  obtain ⟨a, -, ha⟩ := (Set.infinite_univ (α := F)).exists_notMem_finite (Set.toFinite {0, 1})
-  rw [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at ha
-  have hu := elementarySubgroup_le_commutator_of_isUnit_sub_one (Units.mk0 a ha.1)
-    (IsUnit.mk0 _ (sub_ne_zero.2 ha.2))
-    (upperUnitriangularGroup_le_elementarySubgroup u.property)
-  rw [rightTranslation_apply_eq_smul hU₀ h₀,
-    MonoidHom.mem_ker.1 (Group.Abelianization.commutator_le_ker _ hu), Units.val_one, one_smul]
-
 /-- **Uniqueness of Whittaker functionals, if the smooth dual is generic.** Let `ρ` be an
 irreducible admissible representation of `GLₙ₊₁(F)` over an algebraically closed field of
 characteristic zero, for a nonarchimedean local field `F`, and let `ψ ≠ 1` be an additive character
@@ -105,9 +89,13 @@ theorem rank_whittakerFunctionals_le_one_of_isWhittakerGeneric_smoothDual [IsAlg
     MonoidHom.ext fun u ↦ inv_eq_of_mul_eq_one_left (adjacentChar_mul_adjacentChar_inv ψ 1 u)
   rw [← isWhittakerGeneric_inv_iff, isWhittakerGeneric_iff_ne_bot, whittakerFunctionals_def,
     hinv] at h
+  obtain ⟨U₀, hU₀, h₀, -⟩ := (hasCofinalUnitProOrder_GL (k := k) (F := F)
+    (n := n)).exists_openSubgroup_subset Filter.univ_mem
   rw [whittakerFunctionals_def]
   exact rank_charEigenspace_dual_le_one_of_forall_congrLeftₗ_eq hasCofinalUnitProOrder_GL hρ
-    rightTranslation_unitriangular (τ := GeneralLinearGroup.antitransposeHomeomorph F (n + 1))
+    (fun u ↦ rightTranslation_apply_of_mem_commutator hU₀ h₀
+      (upperUnitriangularGroup_le_commutator (by simp) u.property))
+    (τ := GeneralLinearGroup.antitransposeHomeomorph F (n + 1))
     (by simp [GeneralLinearGroup.antitranspose_mul])
     (fun T hl hr f ↦ apply_congrLeftₗ_antitransposeHomeomorph_eq hψ hl hr f) h
 
@@ -121,9 +109,13 @@ theorem rank_whittakerFunctionals_le_one_of_isInvariantSesqForm [IsAlgClosed k] 
     (hB : IsInvariantSesqForm ρ B) (hB0 : B ≠ 0) (hψ : ψ ≠ 1)
     (hψ' : ∀ x, star (ψ x : k) = ((ψ x)⁻¹ : kˣ)) :
     Module.rank k (ρ.whittakerFunctionals ψ) ≤ 1 := by
+  obtain ⟨U₀, hU₀, h₀, -⟩ := (hasCofinalUnitProOrder_GL (k := k) (F := F)
+    (n := n)).exists_openSubgroup_subset Filter.univ_mem
   rw [whittakerFunctionals_def]
   exact rank_charEigenspace_dual_le_one_of_isInvariantSesqForm hasCofinalUnitProOrder_GL hρ hB hB0
-    (fun u ↦ by simpa [adjacentChar_apply] using hψ' _) rightTranslation_unitriangular
+    (fun u ↦ by simpa [adjacentChar_apply] using hψ' _)
+    (fun u ↦ rightTranslation_apply_of_mem_commutator hU₀ h₀
+      (upperUnitriangularGroup_le_commutator (by simp) u.property))
     (τ := GeneralLinearGroup.antitransposeHomeomorph F (n + 1))
     (by simp [GeneralLinearGroup.antitranspose_mul])
     fun T hl hr f ↦ apply_congrLeftₗ_antitransposeHomeomorph_eq hψ hl hr f

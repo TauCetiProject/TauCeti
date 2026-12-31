@@ -13,8 +13,10 @@ import TauCeti.RepresentationTheory.Smooth.Dual.Annihilator
 /-!
 # Smoothing linear forms by test functions
 
-Let `ρ` be a smooth representation of `G` on `V`, `μ` a Haar measure and `ℓ` a linear form on `V`,
-not necessarily smooth. For a test function `f` the linear form
+Let `G` be a Hausdorff topological group in which the compact open subgroups of pro-order invertible
+in the coefficients `A` form a neighbourhood basis of `1`, as for `A = ℂ` and `G` locally profinite.
+Let `ρ` be a smooth representation of `G` on an `A`-module `V`, `μ` a Haar measure with values in
+`A` and `ℓ` a linear form on `V`, not necessarily smooth. For a test function `f` the linear form
 
 `ℓ ∘ ρ(f) : v ↦ ∫ f(g) ℓ (ρ(g) v) dμ(g)`
 
@@ -30,9 +32,11 @@ Whittaker functional, enters the representation theory of `G`.
 ## Main results
 
 * `Representation.smoothing_compactlySupportedRightRep`: equivariance for right translation.
-* `Representation.smoothing_injective`: `ℓ` is determined by the forms `ℓ ∘ ρ(f)`.
-* `Representation.smoothing_surjective`: if `ρ` is irreducible and admissible and `ℓ ≠ 0`, every
-  smooth linear form is of the form `ℓ ∘ ρ(f)`.
+* `Representation.smoothing_convolution`: compatibility with the product of test functions.
+* `Representation.smoothing_injective`: `ℓ` is determined by the forms `ℓ ∘ ρ(f)`, if `μ` gives some
+  compact open subgroup a unit volume. Over a field this means `μ ≠ 0`.
+* `Representation.smoothing_surjective`: over a field, if `ρ` is irreducible and admissible, `ℓ ≠ 0`
+  and `μ ≠ 0`, every smooth linear form is of the form `ℓ ∘ ρ(f)`.
 
 ## References
 
@@ -52,16 +56,6 @@ variable {A G V : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [IsTopo
   [T2Space G] [AddCommMonoid V] [Module A V] (ρ : Representation A G V) [ρ.IsSmooth]
   (μ : HaarMeasureWithValues A G)
 
-/-- `ρ(r_g f) = χ_G(g)⁻¹ ρ(f) ρ(g)⁻¹`, for the right translate `(r_g f)(x) = f(x g)` and the
-character `χ_G` of right translation of Haar measures. -/
-private theorem integratedAction_rightRep_eq_smul {U₀ : OpenSubgroup G}
-    (hU₀ : IsCompact (U₀ : Set G)) (h₀ : HasUnitProOrder A U₀) (g : G)
-    (f : compactlySupported A G A) (v : V) :
-    integratedAction μ ρ (compactlySupportedRightRep A G A g f) v =
-      (rightTranslationCharacter A hU₀ h₀ g)⁻¹ • integratedAction μ ρ f (ρ g⁻¹ v) := by
-  rw [integratedAction_compactlySupportedRightRep, rightTranslation_apply_eq_smul hU₀ h₀,
-    integratedAction_smul_measure, map_inv, Units.smul_def]
-
 private theorem comp_integratedAction_mem_smoothVectors (hG : HasCofinalUnitProOrder A G)
     (ℓ : Dual A V) (f : compactlySupported A G A) :
     ℓ ∘ₗ integratedAction μ ρ f ∈ ρ.dual.smoothVectors := by
@@ -70,13 +64,14 @@ private theorem comp_integratedAction_mem_smoothVectors (hG : HasCofinalUnitProO
     (compactlySupportedRightRep A G A).stabilizer f) (fun u hu ↦ ?_)
       (U₀.isOpen.inter (IsSmooth.isOpen_stabilizer f)))
   refine mem_stabilizer.2 (LinearMap.ext fun v ↦ ?_)
-  have h := integratedAction_rightRep_eq_smul ρ μ hU₀ h₀ u f v
+  have h := integratedAction_compactlySupportedRightRep_eq_smul μ ρ hU₀ h₀ u f v
   rw [mem_stabilizer.1 hu.2, rightTranslationCharacter_apply_of_mem hU₀ h₀ hU₀ hu.1, inv_one,
     one_smul] at h
   simp [dual_apply, Dual.transpose_apply, h]
 
 /-- **Smoothing of linear forms.** The bilinear map `(ℓ, f) ↦ ℓ ∘ ρ(f)` from linear forms on a
-smooth representation and test functions to the smooth dual. -/
+smooth representation and test functions to the smooth dual. The compact open subgroups of `G` of
+pro-order invertible in `A` are assumed to form a neighbourhood basis of `1`. -/
 noncomputable def smoothing (hG : HasCofinalUnitProOrder A G) :
     Dual A V →ₗ[A] compactlySupported A G A →ₗ[A] ρ.dual.smoothVectors.toSubmodule :=
   LinearMap.mk₂ A
@@ -108,7 +103,7 @@ theorem smoothing_compactlySupportedRightRep {U₀ : OpenSubgroup G}
     ρ.smoothing μ hG ℓ (compactlySupportedRightRep A G A g f) =
       (rightTranslationCharacter A hU₀ h₀ g)⁻¹ • ρ.smoothDual g (ρ.smoothing μ hG ℓ f) := by
   ext v
-  simp [integratedAction_rightRep_eq_smul ρ μ hU₀ h₀, Units.smul_def, dual_apply,
+  simp [integratedAction_compactlySupportedRightRep_eq_smul μ ρ hU₀ h₀, Units.smul_def, dual_apply,
     Dual.transpose_apply]
 
 /-- **Equivariance for right translation by an element which preserves the Haar measure.** If
@@ -117,10 +112,27 @@ theorem smoothing_compactlySupportedRightRep_of_rightTranslation_eq {g : G}
     (hg : rightTranslation A A G g μ = μ) (ℓ : Dual A V) (f : compactlySupported A G A) :
     ρ.smoothing μ hG ℓ (compactlySupportedRightRep A G A g f) =
       ρ.smoothDual g (ρ.smoothing μ hG ℓ f) := by
-  have hg' : rightTranslation A A G g⁻¹ μ = μ := by
-    rw [← hg, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self, hg]
+  have hg' : rightTranslation A A G g⁻¹ μ = μ := (inv_apply_eq_iff _).2 hg.symm
   ext v
   simp [integratedAction_compactlySupportedRightRep, hg', dual_apply, Dual.transpose_apply]
+
+/-- **Compatibility with convolution**: `ℓ ∘ ρ(f₁ ⋆ f₂) = (ℓ ∘ ρ(f₁)) ∘ ρ(f₂)`. -/
+theorem smoothing_convolution (ℓ : Dual A V) (f₁ f₂ : compactlySupported A G A) :
+    ρ.smoothing μ hG ℓ (μ.convolution f₁ f₂) =
+      ρ.smoothing μ hG (ρ.smoothing μ hG ℓ f₁ : Dual A V) f₂ := by
+  ext v
+  simp [integratedAction_convolution]
+
+/-- If the Haar measure `μ` gives some compact open subgroup a unit volume, then a linear form `ℓ`
+is determined by the smooth linear forms `ℓ ∘ ρ(f)`. Over a field it is enough that `μ ≠ 0`
+(`TauCeti.HaarMeasureWithValues.apply_toCompactOpens_ne_zero`). -/
+theorem smoothing_injective {U₀ : OpenSubgroup G} (hU₀ : IsCompact (U₀ : Set G))
+    (h₀ : IsUnit (μ (U₀.toCompactOpens hU₀))) : Function.Injective (ρ.smoothing μ hG) := by
+  refine fun ℓ₁ ℓ₂ h ↦ LinearMap.ext fun v ↦ ?_
+  obtain ⟨e, he⟩ := exists_forall_integratedAction_eq_self μ ρ hG hU₀ h₀
+    ⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩
+  rw [← he v fun u hu ↦ mem_stabilizer.1 hu, ← LinearMap.comp_apply, ← LinearMap.comp_apply,
+    ← coe_smoothing_apply hG, ← coe_smoothing_apply hG, h]
 
 end CommSemiring
 
@@ -130,21 +142,14 @@ variable {k G V : Type*} [Field k] [Group G] [TopologicalSpace G] [IsTopological
   [T2Space G] [AddCommGroup V] [Module k V] {ρ : Representation k G V}
   {μ : HaarMeasureWithValues k G} (hG : HasCofinalUnitProOrder k G)
 
-/-- A linear form `ℓ` is determined by the smooth linear forms `ℓ ∘ ρ(f)`. -/
-theorem smoothing_injective [ρ.IsSmooth] (hμ : μ ≠ 0) : Function.Injective (ρ.smoothing μ hG) := by
-  refine (injective_iff_map_eq_zero _).2 fun ℓ h ↦ LinearMap.ext fun v ↦ ?_
-  obtain ⟨U₀, hU₀, h₀, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
-  obtain ⟨e, he⟩ := exists_forall_integratedAction_eq_self μ ρ hG hU₀
-    (isUnit_iff_ne_zero.2 (apply_toCompactOpens_ne_zero hU₀ h₀ hμ))
-    ⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩
-  rw [← he v fun u hu ↦ mem_stabilizer.1 hu, ← LinearMap.comp_apply, ← coe_smoothing_apply hG, h]
-  simp
-
 /-- **Every smooth linear form is a smoothing of `ℓ`**, for a nonzero linear form `ℓ` on an
-irreducible admissible representation. -/
+irreducible admissible representation over a field `k` and a nonzero Haar measure `μ`. The compact
+open subgroups of `G` of pro-order invertible in `k` are assumed to form a neighbourhood basis of
+`1`. -/
 theorem smoothing_surjective [IsAdmissible ρ] (hρ : ρ.IsIrreducible)
     (hμ : μ ≠ 0) {ℓ : Dual k V} (hℓ : ℓ ≠ 0) : Function.Surjective (ρ.smoothing μ hG ℓ) := by
   obtain ⟨U₀, hU₀, h₀, -⟩ := hG.exists_openSubgroup_subset Filter.univ_mem
+  have hunit := isUnit_iff_ne_zero.2 (apply_toCompactOpens_ne_zero hU₀ h₀ hμ)
   have := hρ.smoothDual hG
   let S : Subrepresentation ρ.smoothDual := ⟨LinearMap.range (ρ.smoothing μ hG ℓ), by
     rintro g _ ⟨f, rfl⟩
@@ -152,7 +157,7 @@ theorem smoothing_surjective [IsAdmissible ρ] (hρ : ρ.IsIrreducible)
     rw [map_smul, smoothing_compactlySupportedRightRep hG hU₀ h₀, ← Units.smul_def,
       smul_inv_smul]⟩
   have hS : S = ⊤ := (eq_bot_or_eq_top S).resolve_left fun h ↦
-    hℓ <| (map_eq_zero_iff _ (smoothing_injective hG hμ)).1 <| LinearMap.range_eq_bot.1 <|
+    hℓ <| (map_eq_zero_iff _ (smoothing_injective hG hU₀ hunit)).1 <| LinearMap.range_eq_bot.1 <|
       congrArg Subrepresentation.toSubmodule h
   exact LinearMap.range_eq_top.1 (congrArg Subrepresentation.toSubmodule hS)
 

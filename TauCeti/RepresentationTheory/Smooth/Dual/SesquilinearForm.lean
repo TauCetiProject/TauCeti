@@ -24,11 +24,13 @@ vectors is zero, because on the finite-dimensional span of a `K`-orbit it is the
 fixed vector.
 
 If `ρ` is irreducible and admissible, a nonzero invariant sesquilinear form `B`, definite or not,
-identifies `ρ` with its smooth dual by the conjugate-linear map `v ↦ B v`.
+identifies `ρ` with its smooth dual by the conjugate-linear map `v ↦ B v`. This assumes that the
+compact open subgroups of the group of pro-order invertible in the field form a neighbourhood basis
+of `1`, as they do over `ℂ` for a locally profinite group.
 
 ## Main definitions
 
-* `Representation.IsInvariantSesqForm.smoothDualMap`: the equivariant conjugate-linear map
+* `Representation.IsInvariantSesqForm.toSmoothDual`: the equivariant conjugate-linear map
   `v ↦ B v` from a smooth representation to its smooth dual.
 
 ## Main results
@@ -38,8 +40,9 @@ identifies `ρ` with its smooth dual by the conjugate-linear map `v ↦ B v`.
 * `Representation.IsInvariantSesqForm.exists_forall_apply_eq`: for a definite invariant
   sesquilinear form on a smooth representation, a linear form fixed by a compact subgroup `K`
   with finite-dimensional space of fixed vectors is the pairing with a vector fixed by `K`.
-* `Representation.IsInvariantSesqForm.smoothDualMap_bijective`: for a nonzero form on an
-  irreducible admissible representation, `v ↦ B v` is a bijection onto the smooth dual.
+* `Representation.IsInvariantSesqForm.toSmoothDual_bijective`: for a nonzero form on an
+  irreducible admissible representation, `v ↦ B v` is a bijection onto the smooth dual, if the
+  compact open subgroups of invertible pro-order form a neighbourhood basis of `1`.
 
 ## References
 
@@ -68,19 +71,19 @@ theorem apply_mem_smoothVectors [IsSmooth ρ] (hB : IsInvariantSesqForm ρ B) (v
 
 /-- An invariant sesquilinear form `B` on a smooth representation, as the conjugate-linear map
 `v ↦ B v` to the smooth dual. -/
-def smoothDualMap [IsSmooth ρ] (hB : IsInvariantSesqForm ρ B) :
+def toSmoothDual [IsSmooth ρ] (hB : IsInvariantSesqForm ρ B) :
     V →ₗ⋆[R] ρ.dual.smoothVectors.toSubmodule :=
   B.codRestrict _ hB.apply_mem_smoothVectors
 
 /-- The smooth linear form attached to `v` is `B v`. -/
 @[simp]
-theorem coe_smoothDualMap_apply [IsSmooth ρ] (hB : IsInvariantSesqForm ρ B) (v : V) :
-    (hB.smoothDualMap v : Dual R V) = B v :=
+theorem coe_toSmoothDual_apply [IsSmooth ρ] (hB : IsInvariantSesqForm ρ B) (v : V) :
+    (hB.toSmoothDual v : Dual R V) = B v :=
   (rfl)
 
 /-- The conjugate-linear map `v ↦ B v` to the smooth dual is equivariant. -/
-theorem smoothDualMap_apply_apply [IsSmooth ρ] (hB : IsInvariantSesqForm ρ B) (g : G) (v : V) :
-    hB.smoothDualMap (ρ g v) = ρ.smoothDual g (hB.smoothDualMap v) :=
+theorem toSmoothDual_equivariant [IsSmooth ρ] (hB : IsInvariantSesqForm ρ B) (g : G) (v : V) :
+    hB.toSmoothDual (ρ g v) = ρ.smoothDual g (hB.toSmoothDual v) :=
   Subtype.ext (hB.dual_apply g v).symm
 
 end SmoothDual
@@ -143,21 +146,23 @@ theorem exists_forall_apply_eq [IsSmooth ρ] (hB : IsInvariantSesqForm ρ B)
   · exact sub_eq_zero.2 (LinearMap.congr_fun hu ⟨v, mem_invariants_comp_subtype_iff.2 hv⟩)
 
 /-- **A nonzero invariant sesquilinear form identifies an irreducible admissible representation with
-its smooth dual**, by the conjugate-linear map `v ↦ B v`: its kernel and its range are
-subrepresentations. In particular the smooth dual of an irreducible unitary admissible
-representation is its complex conjugate. -/
-theorem smoothDualMap_bijective [IsAdmissible ρ] (hρ : ρ.IsIrreducible)
+its smooth dual**, by the conjugate-linear map `v ↦ B v`, if the compact open subgroups of `G` of
+pro-order invertible in `k` form a neighbourhood basis of `1`. In particular the smooth dual of an
+irreducible unitary admissible representation of a locally profinite group is its complex
+conjugate. -/
+theorem toSmoothDual_bijective [IsAdmissible ρ] (hρ : ρ.IsIrreducible)
     (hG : TauCeti.HasCofinalUnitProOrder k G) (hB : IsInvariantSesqForm ρ B) (hB0 : B ≠ 0) :
-    Function.Bijective hB.smoothDualMap := by
+    Function.Bijective hB.toSmoothDual := by
   have := hρ.smoothDual hG
-  let K : Subrepresentation ρ := ⟨LinearMap.ker hB.smoothDualMap, fun g v hv ↦ by
+  -- The kernel and the range are subrepresentations.
+  let K : Subrepresentation ρ := ⟨LinearMap.ker hB.toSmoothDual, fun g v hv ↦ by
     rw [LinearMap.mem_ker] at hv ⊢
-    rw [hB.smoothDualMap_apply_apply, hv, map_zero]⟩
-  let R : Subrepresentation ρ.smoothDual := ⟨LinearMap.range hB.smoothDualMap, by
+    rw [hB.toSmoothDual_equivariant, hv, map_zero]⟩
+  let R : Subrepresentation ρ.smoothDual := ⟨LinearMap.range hB.toSmoothDual, by
     rintro g _ ⟨v, rfl⟩
-    exact ⟨ρ g v, hB.smoothDualMap_apply_apply g v⟩⟩
-  have h0 : hB.smoothDualMap ≠ 0 := fun h ↦ hB0 <| LinearMap.ext fun v ↦ by
-    rw [← hB.coe_smoothDualMap_apply, h, LinearMap.zero_apply, ZeroMemClass.coe_zero,
+    exact ⟨ρ g v, hB.toSmoothDual_equivariant g v⟩⟩
+  have h0 : hB.toSmoothDual ≠ 0 := fun h ↦ hB0 <| LinearMap.ext fun v ↦ by
+    rw [← hB.coe_toSmoothDual_apply, h, LinearMap.zero_apply, ZeroMemClass.coe_zero,
       LinearMap.zero_apply]
   have hK : K = ⊥ := (eq_bot_or_eq_top K).resolve_right fun h ↦
     h0 (LinearMap.ker_eq_top.1 (congrArg Subrepresentation.toSubmodule h))

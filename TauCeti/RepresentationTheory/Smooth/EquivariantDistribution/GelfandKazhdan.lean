@@ -15,11 +15,14 @@ import TauCeti.RepresentationTheory.Smooth.Dual.Biduality
 /-!
 # The Gelfand–Kazhdan criterion for multiplicity one
 
-Let `G` be a locally profinite group, `H` a subgroup, `χ` a character of `H` and `τ` an
+Let `G` be a Hausdorff topological group in which the compact open subgroups of pro-order invertible
+in the field `k` of coefficients form a neighbourhood basis of `1`, as for `k = ℂ` and `G` locally
+profinite. Let `H` be a subgroup whose elements preserve the Haar measures of `G` under right
+translation, which is automatic if `G` is unimodular, `χ` a character of `H` and `τ` an
 anti-automorphism of `G`. Suppose that every distribution on `G` which transforms by `χ` under left
 translation by `H`, and by `χ⁻¹` under right translation, is invariant under `τ`. The criterion of
 Gelfand and Kazhdan bounds the multiplicity of `χ` in the irreducible admissible representations `ρ`
-of `G`: if the smooth dual `ρ^∨` has a nonzero linear form `ℓ'` with
+of `G`, for algebraically closed `k`: if the smooth dual `ρ^∨` has a nonzero linear form `ℓ'` with
 `ℓ' (ρ^∨(h) x) = χ(h)⁻¹ ℓ'(x)`, then the linear forms `ℓ` on `ρ` with `ℓ (ρ(h) v) = χ(h) ℓ(v)` form
 a space of dimension at most one.
 
@@ -35,6 +38,9 @@ So the kernel of `f ↦ ℓ ∘ ρ(f)` is the same for all `ℓ ≠ 0`. For two 
 Schur's lemma.
 
 ## Main results
+
+All of them assume that `H` preserves the Haar measures of `G`, and the condition on the compact
+open subgroups of `G`.
 
 * `Representation.exists_eq_smul_of_forall_congrLeftₗ_eq`: under these conditions any two such
   linear forms `ℓ` are proportional.
@@ -82,11 +88,7 @@ private theorem forall_apply_smoothing_rep_eq_zero_iff [IsAdmissible ρ] (hρ : 
         simp only [Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.comp_apply] at hv ⊢
         exact fun g' ↦ by rw [← mul_apply_eq_comp, ← map_mul]; exact hv (g' * g))
       h' (by simpa using h)
-    have key : ρ.smoothing μ hG (ρ.smoothing μ hG ℓ h' : Dual k V) f =
-        ρ.smoothing μ hG ℓ (μ.convolution h' f) := by
-      ext v
-      simp [integratedAction_convolution]
-    rw [key, ← integratedAction_regular]
+    rw [← smoothing_convolution, ← integratedAction_regular]
     simpa using (Submodule.mem_iInf _).1 hmem 1
   · -- `ℓ ∘ ρ(g) ∘ ρ(f) = x ∘ ρ(f)` for `x = ℓ ∘ ρ(g) ∘ ρ(e)`, if `ρ(e)` fixes the vectors `ρ(f) v`
     intro h g
@@ -147,8 +149,8 @@ private theorem smoothing_congrLeftₗ_eq_zero_iff [IsAdmissible ρ] (hρ : ρ.I
           rw [τ.symm_apply_eq, mul_inv_eq_iff_eq_mul, ← hτ, mul_inv_cancel_left,
             τ.apply_symm_apply]
         simp [this]
-    rw [Function.comp_apply, htr]
-    exact Eq.congr_left (hinv _)
+    simp only [LinearMap.comp_apply] at hinv
+    rw [Function.comp_apply, htr, hinv]
   · have : ℓ ∘ₗ ρ (h : G) = (χ h : k) • ℓ := LinearMap.ext (hχ h)
     rw [LinearMap.comp_apply, smoothing_compactlySupportedRep, this, map_smul,
       LinearMap.smul_apply, map_smul, smul_eq_mul, LinearMap.comp_apply]
@@ -161,7 +163,9 @@ such that every distribution `T` on `G` with `T(f(h⁻¹ ·)) = χ(h) T(f)` and
 representation of `G` over an algebraically closed field, and let `ℓ' ≠ 0` be a linear form on its
 smooth dual with `ℓ' (ρ^∨(h) x) = χ(h)⁻¹ ℓ'(x)`. Then two linear forms `ℓ₁ ≠ 0` and `ℓ₂` on `ρ` with
 `ℓᵢ (ρ(h) v) = χ(h) ℓᵢ(v)` are proportional. The elements of `H` are supposed to preserve the Haar
-measures of `G` under right translation; this holds for all of `G` if `G` is unimodular. -/
+measures of `G` under right translation; this holds for all of `G` if `G` is unimodular. The compact
+open subgroups of `G` of pro-order invertible in `k` are supposed to form a neighbourhood basis of
+`1`. -/
 theorem exists_eq_smul_of_forall_congrLeftₗ_eq [IsAlgClosed k] [IsAdmissible ρ]
     (hG : HasCofinalUnitProOrder k G) (hρ : ρ.IsIrreducible) {H : Subgroup G} {χ : H →* kˣ}
     (hH : ∀ (h : H) (μ : HaarMeasureWithValues k G), rightTranslation k k G (h : G) μ = μ)
@@ -183,21 +187,18 @@ theorem exists_eq_smul_of_forall_congrLeftₗ_eq [IsAlgClosed k] [IsAdmissible �
   have := IsAdmissible.smoothDual (ρ := ρ) hG
   have hsurj := smoothing_surjective hG hρ hμ hℓ₁
   -- `ℓ₂ ∘ ρ(f) = A (ℓ₁ ∘ ρ(f))` for a linear endomorphism `A` of the smooth dual
-  have : Module.Free k ρ.dual.smoothVectors.toSubmodule :=
-    Module.Free.of_divisionRing k ρ.dual.smoothVectors.toSubmodule
-  obtain ⟨s, hs⟩ := (ρ.smoothing μ hG ℓ₁).exists_rightInverse_of_surjective
-    (LinearMap.range_eq_top.2 hsurj)
-  let A := ρ.smoothing μ hG ℓ₂ ∘ₗ s
-  have hA (f) : A (ρ.smoothing μ hG ℓ₁ f) = ρ.smoothing μ hG ℓ₂ f := by
-    have h : ρ.smoothing μ hG ℓ₁ (s (ρ.smoothing μ hG ℓ₁ f) - f) = 0 := by
-      rw [map_sub, sub_eq_zero]
-      exact LinearMap.congr_fun hs _
-    obtain ⟨f', hf'⟩ := (compactlySupported.congrLeftₗ k k τ).surjective
-      (s (ρ.smoothing μ hG ℓ₁ f) - f)
-    rw [← hf', smoothing_congrLeftₗ_eq_zero_iff hG hρ hμ (hH · μ) hτ hT hℓ' hχ' hℓ₁ h₁,
-      ← smoothing_congrLeftₗ_eq_zero_iff hG hρ hμ (hH · μ) hτ hT hℓ' hχ' hℓ₂ h₂, hf', map_sub,
-      sub_eq_zero] at h
-    exact h
+  have hker : LinearMap.ker (ρ.smoothing μ hG ℓ₁) ≤ LinearMap.ker (ρ.smoothing μ hG ℓ₂) := by
+    intro f hf
+    obtain ⟨f, rfl⟩ := (compactlySupported.congrLeftₗ k k τ).surjective f
+    rw [LinearMap.mem_ker] at hf ⊢
+    rwa [smoothing_congrLeftₗ_eq_zero_iff hG hρ hμ (hH · μ) hτ hT hℓ' hχ' hℓ₂ h₂,
+      ← smoothing_congrLeftₗ_eq_zero_iff hG hρ hμ (hH · μ) hτ hT hℓ' hχ' hℓ₁ h₁]
+  obtain ⟨A, hA⟩ : ∃ A : ρ.dual.smoothVectors.toSubmodule →ₗ[k] ρ.dual.smoothVectors.toSubmodule,
+      ∀ f, A (ρ.smoothing μ hG ℓ₁ f) = ρ.smoothing μ hG ℓ₂ f := by
+    -- Naming the instance avoids a slow search for it during unification.
+    let _ : AddCommGroup ρ.dual.smoothVectors.toSubmodule := Submodule.addCommGroup _
+    exact ⟨(ρ.smoothing μ hG ℓ₁).liftOfSurjective hsurj ⟨ρ.smoothing μ hG ℓ₂, hker⟩,
+      fun _ ↦ LinearMap.equivOfSurjective_apply hsurj hker⟩
   -- `A` commutes with `ρ^∨`, hence is a scalar
   have hAρ (g : G) (x) : A (ρ.smoothDual g x) = ρ.smoothDual g (A x) := by
     obtain ⟨f, rfl⟩ := hsurj x
@@ -208,7 +209,8 @@ theorem exists_eq_smul_of_forall_congrLeftₗ_eq [IsAlgClosed k] [IsAdmissible �
   obtain ⟨c, hc⟩ := (IsIrreducible.algebraMap_intertwiningMap_bijective_of_isAdmissible
     (V := ρ.dual.smoothVectors.toSubmodule) (ρ := ρ.smoothDual) ⟨U₀, hU₀⟩).2
       (A.intertwiningMap_of_isIntertwiningMap _ _ hAρ)
-  refine ⟨c, smoothing_injective (ρ := ρ) hG hμ (LinearMap.ext fun f ↦ ?_)⟩
+  refine ⟨c, smoothing_injective (ρ := ρ) hG hU₀
+    (isUnit_iff_ne_zero.2 (apply_toCompactOpens_ne_zero hU₀ h₀ hμ)) (LinearMap.ext fun f ↦ ?_)⟩
   rw [← hA, map_smul, LinearMap.smul_apply]
   simpa using (DFunLike.congr_fun hc (ρ.smoothing μ hG ℓ₁ f)).symm
 
@@ -217,7 +219,10 @@ which fixes every distribution on `G` that transforms by `χ` under left transla
 `χ⁻¹` under right translation. Let `ρ` be an irreducible admissible representation of `G` over an
 algebraically closed field whose smooth dual has a nonzero linear form `ℓ'` with
 `ℓ' (ρ^∨(h) x) = χ(h)⁻¹ ℓ'(x)`. Then the linear forms `ℓ` on `ρ` with `ℓ (ρ(h) v) = χ(h) ℓ(v)`,
-the eigenvectors of `H` for `χ⁻¹` in the dual of `ρ`, form a space of dimension at most one. -/
+the eigenvectors of `H` for `χ⁻¹` in the dual of `ρ`, form a space of dimension at most one. The
+elements of `H` are supposed to preserve the Haar measures of `G` under right translation, which is
+automatic if `G` is unimodular, and the compact open subgroups of `G` of pro-order invertible in `k`
+to form a neighbourhood basis of `1`. -/
 theorem rank_charEigenspace_dual_le_one_of_forall_congrLeftₗ_eq [IsAlgClosed k] [IsAdmissible ρ]
     (hG : HasCofinalUnitProOrder k G) (hρ : ρ.IsIrreducible) {H : Subgroup G} {χ : H →* kˣ}
     (hH : ∀ (h : H) (μ : HaarMeasureWithValues k G), rightTranslation k k G (h : G) μ = μ)
@@ -249,7 +254,9 @@ and by `χ⁻¹` under right translation, where `χ` is a unitary character of `
 irreducible admissible representation of `G` over an algebraically closed field with a nonzero
 invariant sesquilinear form. Then the linear forms `ℓ` on `ρ` with `ℓ (ρ(h) v) = χ(h) ℓ(v)` form a
 space of dimension at most one. No condition on the smooth dual is needed: it is the complex
-conjugate of `ρ`. -/
+conjugate of `ρ`. The elements of `H` are supposed to preserve the Haar measures of `G` under right
+translation, which is automatic if `G` is unimodular, and the compact open subgroups of `G` of
+pro-order invertible in `k` to form a neighbourhood basis of `1`. -/
 theorem rank_charEigenspace_dual_le_one_of_isInvariantSesqForm [StarRing k] [IsAlgClosed k]
     [IsAdmissible ρ] (hG : HasCofinalUnitProOrder k G) (hρ : ρ.IsIrreducible)
     {B : V →ₗ⋆[k] V →ₗ[k] k} (hB : IsInvariantSesqForm ρ B) (hB0 : B ≠ 0)
@@ -267,11 +274,11 @@ theorem rank_charEigenspace_dual_le_one_of_isInvariantSesqForm [StarRing k] [IsA
   refine rank_charEigenspace_dual_le_one_of_forall_congrLeftₗ_eq hG hρ hH hτ hT ?_
   obtain ⟨ℓ, hℓ, h0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
   -- `v ↦ B v` identifies `ρ` with `ρ^∨`, and `ℓ` gives the form `B v ↦ conj (ℓ v)` on `ρ^∨`
-  let e := LinearEquiv.ofBijective hB.smoothDualMap (hB.smoothDualMap_bijective hρ hG hB0)
+  let e := LinearEquiv.ofBijective hB.toSmoothDual (hB.toSmoothDual_bijective hρ hG hB0)
   let ℓ' : Dual k ρ.dual.smoothVectors.toSubmodule :=
     (starRingEnd k).toSemilinearMap ∘ₛₗ (ℓ ∘ₛₗ e.symm.toLinearMap)
-  have hℓ' (v : V) : ℓ' (hB.smoothDualMap v) = star (ℓ v) :=
-    congrArg (star <| ℓ ·) (e.symm_apply_apply v)
+  have hℓ' (v : V) : ℓ' (hB.toSmoothDual v) = star (ℓ v) := by
+    simp [ℓ', e, LinearEquiv.ofBijective_symm_apply_apply, starRingEnd_apply]
   refine (Submodule.ne_bot_iff _).2 ⟨ℓ',
     (mem_charEigenspace_dual_iff (V := ρ.dual.smoothVectors.toSubmodule) _ _).2 fun h x ↦ ?_,
     fun h' ↦ h0 (LinearMap.ext fun v ↦ ?_)⟩
@@ -279,7 +286,7 @@ theorem rank_charEigenspace_dual_le_one_of_isInvariantSesqForm [StarRing k] [IsA
     have hv : ℓ (ρ (h : G) v) = χ h * ℓ v := by
       simpa using (mem_charEigenspace_dual_iff _ _).1 hℓ h v
     rw [LinearEquiv.ofBijective_apply, MonoidHom.comp_apply, Subgroup.coe_subtype,
-      ← hB.smoothDualMap_apply_apply, hℓ', hℓ', ← hχ, hv, star_mul']
+      ← hB.toSmoothDual_equivariant, hℓ', hℓ', ← hχ, hv, star_mul']
   · rw [LinearMap.zero_apply, ← star_eq_zero, ← hℓ', h', LinearMap.zero_apply]
 
 end Representation
