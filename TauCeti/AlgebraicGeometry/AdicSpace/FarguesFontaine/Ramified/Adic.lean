@@ -128,8 +128,7 @@ theorem isSheafyRing_ratLoc_annulusNumerators {r s : ℚ≥0} (hr : r ≠ 0) (hr
     (exists_isAwayGauge_iff ϖ (Localization.Away ϖ) hθ).2 hA
   have hπA : algebraMap O (Localization.Away ϖ) π = 0 := by
     rw [IsScalarTower.algebraMap_apply O R, hπ, map_zero]
-  exact (isSheafyRing_iff_of_ringEquiv (windowRatLocEquiv hpow hπA hθ hr' hs' hf hI P
-      hπ hR hrs)
+  exact (isSheafyRing_iff_of_ringEquiv (windowRatLocEquiv hpow hθ hr' hf hI P hπ hR hrs)
     (continuous_windowRatLocEquiv ..) (continuous_windowRatLocEquiv_symm ..)).2
       (isSheafyRing_intervalRing hpow hπA hθ hr' hs'
         (IsLocalization.surjective_pow (.powers ϖ) _ hR))

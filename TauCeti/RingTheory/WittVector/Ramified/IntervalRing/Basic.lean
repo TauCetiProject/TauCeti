@@ -592,22 +592,24 @@ theorem continuous_toIntervalRing [TopologicalSpace (RamifiedWittVector π R)] {
     exact max_lt (Real.rpow_lt_one (apply_nonneg f _) hϖ hr)
       (Real.rpow_lt_one (apply_nonneg f _) hϖ hs)
 
-/-- **Denominators.** Suppose that the image of `R` in `A` contains `{f < 1}`, and let `f(ϖ) < 1`.
-Every element of the ring of bounded vectors with `π` inverted becomes a bounded vector after
-multiplication by a power of `π`, and the image of an element of `W_π(R)` after further
-multiplication by the same power of `[ϖ]`. -/
+/-- **Denominators.** Suppose that the image of `R` in `A` contains `{f < δ}` for some `δ > 0`, and
+let `f(ϖ) < 1`. Every element of the ring of bounded vectors with `π` inverted becomes a bounded
+vector after multiplication by a power of `π`, and the image of an element of `W_π(R)` after further
+multiplication by the same power of `[ϖ]`. Here `ϖ` need not come from `R`. -/
 theorem exists_algebraMap_self_pow_mul_eq_and_boundedTeichmuller_pow_mul_eq
-    (hR' : ∀ a, f a < 1 → a ∈ (algebraMap R A).range) {ϖ : A} (h1 : f ϖ < 1) (l : L) :
+    {δ : ℝ} (hδ : 0 < δ) (hR' : ∀ a, f a < δ → a ∈ (algebraMap R A).range) {ϖ : A} (h1 : f ϖ < 1)
+    (l : L) :
     ∃ (n : ℕ) (y : Wᵇ) (w : W R), algebraMap O L π ^ n * l = algebraMap Wᵇ L y ∧
       boundedTeichmuller _ _ hπ ϖ ^ n * y = mapBounded _ _ hπ hR w := by
   obtain ⟨m, y, hy⟩ := IsLocalization.Away.surj (algebraMap O Wᵇ π) l
-  obtain ⟨n, w, hw⟩ := exists_boundedTeichmuller_pow_mul_eq_mapBounded _ _ hπ hR hR' h1 y
-  obtain ⟨ϖ, rfl⟩ := hR' ϖ h1
+  -- `[ϖ]` need not come from `W_π(R)`, so clear the denominators of `[ϖ] ^ m y` instead of `y`
+  obtain ⟨n, w, hw⟩ := exists_boundedTeichmuller_pow_mul_eq_mapBounded _ _ hπ hR hδ hR' h1
+    (boundedTeichmuller _ _ hπ ϖ ^ m * y)
   rw [← IsScalarTower.algebraMap_apply O Wᵇ L] at hy
-  refine ⟨m + n, algebraMap O Wᵇ π ^ n * y, algebraMap O _ π ^ n * teichmuller ϖ ^ m * w, ?_, ?_⟩
+  refine ⟨m + n, algebraMap O Wᵇ π ^ n * y, algebraMap O _ π ^ n * w, ?_, ?_⟩
   · simp only [map_mul, map_pow, ← hy, ← IsScalarTower.algebraMap_apply O Wᵇ L]
     ring
-  · simp only [map_mul, map_pow, ← hw, mapBounded_teichmuller, AlgHom.commutes]
+  · simp only [map_mul, map_pow, ← hw, AlgHom.commutes]
     ring
 
 /-- **The maps `W_π(R) → B_[r,s]` for different `R` are compatible**: if `g : R → R'` is a

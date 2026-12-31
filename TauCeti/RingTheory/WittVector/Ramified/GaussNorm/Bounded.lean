@@ -23,9 +23,9 @@ are bounded.
 Bounded vectors form an `O`-subalgebra, and all their Gauss norms `|x|_ρ = supₙ cⁿ f(xₙ) ^ (ρ / qⁿ)`
 for `0 < c ≤ 1` and `ρ > 0` are finite.
 
-Suppose that `A⁺ ⊆ A` is a subalgebra with `{f < 1} ⊆ A⁺ ⊆ {f ≤ 1}` and that `ϖ ∈ A⁺` is a unit
-of `A` with `f(ϖ) < 1`; for instance, `(A, A⁺)` is a perfectoid Tate pair with pseudouniformizer
-`ϖ`. Then the bounded vectors are the localization `W(A⁺)[1 / [ϖ]]`
+Suppose that `A⁺ ⊆ A` is a subalgebra with `{f < δ} ⊆ A⁺ ⊆ {f ≤ 1}` for some `δ > 0`, and that
+`ϖ ∈ A⁺` is a unit of `A` with `f(ϖ) < 1`; for instance, `(A, A⁺)` is a perfectoid Tate pair with
+pseudouniformizer `ϖ`. Then the bounded vectors are the localization `W(A⁺)[1 / [ϖ]]`
 (`TauCeti.RamifiedWittVector.isLocalizationAway_boundedSubalgebra`). In particular this
 localization depends neither on `A⁺` nor on `ϖ`.
 
@@ -568,36 +568,39 @@ theorem mapBounded_map {R' : Type*} [CommRing R'] [Algebra O R'] [Algebra R' A]
     (fun a ↦ (congrArg f (AlgHom.id_apply a)).le) hR' g h, boundedMap_id]
 
 /-- **Small elements clear denominators.** Suppose that the image of `R` in `A` lies between
-`{f < 1}` and `{f ≤ 1}`. If `f(ϖ) < 1`, then every bounded ramified Witt vector over `A` becomes the
-image of a ramified Witt vector over `R` after multiplication by a power of `[ϖ]`. -/
+`{f < δ}` and `{f ≤ 1}`, for some `δ > 0`. If `f(ϖ) < 1`, then every bounded ramified Witt vector
+over `A` becomes the image of a ramified Witt vector over `R` after multiplication by a power of
+`[ϖ]`. -/
 theorem exists_boundedTeichmuller_pow_mul_eq_mapBounded
-    (hR' : ∀ a, f a < 1 → a ∈ (algebraMap R A).range) {ϖ : A}
+    {δ : ℝ} (hδ : 0 < δ) (hR' : ∀ a, f a < δ → a ∈ (algebraMap R A).range) {ϖ : A}
     (hϖ : f ϖ < 1) (x : boundedSubalgebra (π := π) (f := f) hf hO hπ) :
     ∃ (k : ℕ) (w : W R),
       boundedTeichmuller hf hO hπ ϖ ^ k * x = mapBounded hf hO hπ hR w := by
   obtain ⟨M, hM⟩ := (mem_boundedSubalgebra_iff_exists ..).1 x.property
   have h1 : f 1 ≤ 1 := by simpa using hO 1
   have hM0 : 0 ≤ M := by simpa using (apply_nonneg f _).trans (hM 0)
-  -- choose `k` with `M f(ϖ) ^ k < 1`; then all coordinates of `[ϖ] ^ k x` come from `R`
-  obtain ⟨k, hk⟩ := exists_mul_pow_lt M hϖ zero_lt_one
-  have hcoeff (n : ℕ) : f ((ϖ ^ k) ^ q ^ n * (x : W A).coeff n) < 1 := by
+  -- choose `k` with `M f(ϖ) ^ k < min 1 δ`; then all coordinates of `[ϖ] ^ k x` come from `R`
+  obtain ⟨k, hk⟩ := exists_mul_pow_lt M hϖ (lt_min one_pos hδ)
+  have hcoeff (n : ℕ) : f ((ϖ ^ k) ^ q ^ n * (x : W A).coeff n) < δ := by
     calc _ ≤ (f ϖ ^ k) ^ q ^ n * M ^ q ^ n := by
           grw [map_mul_le_mul, map_pow_le_pow' h1, map_pow_le_pow' h1, hM n]
-      _ < 1 := by
+      _ ≤ M * f ϖ ^ k := by
           rw [← mul_pow, mul_comm]
-          exact pow_lt_one₀ (by positivity) hk (pow_ne_zero n Nat.card_pos.ne')
+          exact pow_le_of_le_one (by positivity) (hk.trans_le (min_le_left _ _)).le
+            (pow_ne_zero n Nat.card_pos.ne')
+      _ < δ := hk.trans_le (min_le_right _ _)
   choose w hw using fun n ↦ hR' _ (hcoeff n)
   refine ⟨k, mk w, Subtype.ext ?_⟩
   ext n
   simp [← map_pow, coeff_teichmuller_mul, hw]
 
 /-- **The bounded ramified Witt vectors over `A` are `W(R)[1 / [ϖ]]`**, if the image of `R` in `A`
-lies between `{f < 1}` and `{f ≤ 1}`, one power of `ϖ` kills the kernel of `R → A`, and `ϖ ∈ R` is a
-unit of `A` with `f(ϖ) < 1`. For instance, `R ⊆ A` can be the ring of integral elements and `ϖ` a
-pseudouniformizer of a perfectoid Tate pair. -/
+lies between `{f < δ}` and `{f ≤ 1}` for some `δ > 0`, one power of `ϖ` kills the kernel of `R → A`,
+and `ϖ ∈ R` is a unit of `A` with `f(ϖ) < 1`. For instance, `R ⊆ A` can be the ring of integral
+elements and `ϖ` a pseudouniformizer of a perfectoid Tate pair. -/
 theorem isLocalizationAway_boundedSubalgebra {ϖ : R}
     (hker : ∃ n : ℕ, ∀ x y, algebraMap R A x = algebraMap R A y → ϖ ^ n * x = ϖ ^ n * y)
-    (hR' : ∀ a, f a < 1 → a ∈ (algebraMap R A).range)
+    {δ : ℝ} (hδ : 0 < δ) (hR' : ∀ a, f a < δ → a ∈ (algebraMap R A).range)
     (hϖ : IsUnit (algebraMap R A ϖ)) (hϖ1 : f (algebraMap R A ϖ) < 1) :
     letI := (mapBounded (π := π) (f := f) hf hO hπ hR).toRingHom.toAlgebra
     IsLocalization.Away (teichmuller ϖ : W R) (boundedSubalgebra (π := π) (f := f) hf hO hπ) := by
@@ -610,7 +613,7 @@ theorem isLocalizationAway_boundedSubalgebra {ϖ : R}
   refine IsLocalization.Away.mk _ ?_ (fun x ↦ ?_) fun x y h ↦ ⟨n, ?_⟩
   · rw [hmap, mapBounded_teichmuller]
     exact hϖ.map _
-  · obtain ⟨k, w, hw⟩ := exists_boundedTeichmuller_pow_mul_eq_mapBounded hf hO hπ hR hR' hϖ1 x
+  · obtain ⟨k, w, hw⟩ := exists_boundedTeichmuller_pow_mul_eq_mapBounded hf hO hπ hR hδ hR' hϖ1 x
     exact ⟨k, w, by rw [hmap, hmap, mapBounded_teichmuller, mul_comm, hw]⟩
   · -- the `i`-th coordinates agree after multiplication by `ϖ ^ (n q ^ i)`, a multiple of `ϖ ^ n`
     ext i

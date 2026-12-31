@@ -421,14 +421,13 @@ section Equiv
 
 variable {A : Type*} [CommRing A] [Algebra O A] [Algebra R A] [IsScalarTower O R A]
   {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {θ : ℝ}
-  (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hθ : θ ∈ Set.Ioo 0 1)
-  (hρ : 0 < (r : ℝ)) (hσ : 0 < (s : ℝ))
-
-local notation "B" => IntervalRing hpow hπ hθ hρ hσ
 
 section Bounded
 
-variable (hf : ∀ a, f (algebraMap R A a) ≤ 1)
+variable (hpow : IsPowMul f) (hπ : algebraMap O A π = 0) (hθ : θ ∈ Set.Ioo 0 1)
+  (hρ : 0 < (r : ℝ)) (hσ : 0 < (s : ℝ)) (hf : ∀ a, f (algebraMap R A a) ≤ 1)
+
+local notation "B" => IntervalRing hpow hπ hθ hρ hσ
 
 /-- The denominator `π ^ a [ϖ] ^ b'` becomes a unit in the interval ring, if `ϖ` is a unit of
 `A`. -/
@@ -449,17 +448,26 @@ theorem denseRange_lift_toIntervalRing [IsLocalization.Away ϖ A] {S : Type*} [C
 
 end Bounded
 
-variable (h : IsAwayGauge (A := A) f θ ϖ)
+section Comparison
 
-local notation "ι" => toIntervalRing hpow hπ hθ hρ hσ (IsAwayGauge.map_algebraMap_le_one h)
-
-variable [IsLocalization.Away ϖ A]
+variable (hpow : IsPowMul f) (hθ : θ ∈ Set.Ioo 0 1) (hρ : 0 < (r : ℝ))
+  (h : IsAwayGauge (A := A) f θ ϖ) [IsLocalization.Away ϖ A]
   [TopologicalSpace (RamifiedWittVector π R)] [IsTopologicalRing (RamifiedWittVector π R)]
   (hI : IsAdic (Ideal.span {algebraMap O (RamifiedWittVector π R) π, teichmuller ϖ}))
   (P : PairOfDefinition (RamifiedWittVector π R))
   (hπR : algebraMap O R π = 0)
   (hR : Function.Surjective fun a : R ↦ a ^ Nat.card (IsLocalRing.ResidueField O))
   (hrs : r ≤ s)
+
+/-- `π = 0` in `A`, because `π = 0` in `R`. -/
+local notation "hπ" => Eq.trans (IsScalarTower.algebraMap_apply O R A π)
+  (Eq.trans (congrArg (algebraMap R A) hπR) (map_zero (algebraMap R A)))
+
+/-- The upper radius `s` is positive, because `0 < r ≤ s`. -/
+local notation "hσ" => LT.lt.trans_le hρ (Iff.mpr NNRat.cast_le hrs)
+
+local notation "B" => IntervalRing hpow hπ hθ hρ hσ
+local notation "ι" => toIntervalRing hpow hπ hθ hρ hσ (IsAwayGauge.map_algebraMap_le_one h)
 
 include hI hπR hR hrs in
 /-- **The localisation topology of a window is induced from `B_[r,s]`**, along the extension
@@ -520,42 +528,44 @@ homeomorphism (`continuous_windowRatLocEquiv`, `continuous_windowRatLocEquiv_sym
 noncomputable def windowRatLocEquiv :
     ratLoc P T s₀ (P.hasDenominatorPower_annulusNumerators (hI.isOpen.mem_nhds (zero_mem _)) _) ≃+*
       B :=
-  ratLocEquiv (isInducing_lift_toIntervalRing hpow hπ hθ hρ hσ h hI P hπR hR hrs)
+  ratLocEquiv (isInducing_lift_toIntervalRing hpow hθ hρ h hI P hπR hR hrs)
     (denseRange_lift_toIntervalRing hpow hπ hθ hρ hσ h.map_algebraMap_le_one)
 
 /-- The defining equation of `windowRatLocEquiv`: it is the isomorphism `ratLocEquiv` for the
 extension `W_π(R)[1/s₀] → B_[r,s]` of `toIntervalRing`. -/
 theorem windowRatLocEquiv_def :
-    windowRatLocEquiv hpow hπ hθ hρ hσ h hI P hπR hR hrs =
-      ratLocEquiv (isInducing_lift_toIntervalRing hpow hπ hθ hρ hσ h hI P hπR hR hrs)
+    windowRatLocEquiv hpow hθ hρ h hI P hπR hR hrs =
+      ratLocEquiv (isInducing_lift_toIntervalRing hpow hθ hρ h hI P hπR hR hrs)
         (denseRange_lift_toIntervalRing hpow hπ hθ hρ hσ h.map_algebraMap_le_one) :=
   (rfl)
 
 /-- The isomorphism `W_π(R)⟨T/s₀⟩ ≃ B_[r,s]` is continuous. -/
 @[fun_prop]
 theorem continuous_windowRatLocEquiv :
-    Continuous (windowRatLocEquiv hpow hπ hθ hρ hσ h hI P hπR hR hrs) :=
+    Continuous (windowRatLocEquiv hpow hθ hρ h hI P hπR hR hrs) :=
   continuous_ratLocEquiv _ _
 
 /-- The inverse `B_[r,s] ≃ W_π(R)⟨T/s₀⟩` is continuous. -/
 @[fun_prop]
 theorem continuous_windowRatLocEquiv_symm :
-    Continuous (windowRatLocEquiv hpow hπ hθ hρ hσ h hI P hπR hR hrs).symm :=
+    Continuous (windowRatLocEquiv hpow hθ hρ h hI P hπR hR hrs).symm :=
   continuous_ratLocEquiv_symm _ _
 
 /-- On `W_π(R)`, the isomorphism `W_π(R)⟨T/s₀⟩ ≃ B_[r,s]` is `toIntervalRing`. -/
 @[simp]
 theorem windowRatLocEquiv_algebraMap (x : W R) :
-    windowRatLocEquiv hpow hπ hθ hρ hσ h hI P hπR hR hrs (algebraMap (W R) _ x) = ι x :=
+    windowRatLocEquiv hpow hθ hρ h hI P hπR hR hrs (algebraMap (W R) _ x) = ι x :=
   (ratLocEquiv_algebraMap _ _ x).trans (IsLocalization.Away.lift_eq _ _ x)
 
 /-- The inverse isomorphism sends the image of `x ∈ W_π(R)` in `B_[r,s]` to its image in
 `W_π(R)⟨T/s₀⟩`. -/
 @[simp]
 theorem windowRatLocEquiv_symm_toIntervalRing (x : W R) :
-    (windowRatLocEquiv hpow hπ hθ hρ hσ h hI P hπR hR hrs).symm (ι x) = algebraMap (W R) _ x :=
+    (windowRatLocEquiv hpow hθ hρ h hI P hπR hR hrs).symm (ι x) = algebraMap (W R) _ x :=
   (RingEquiv.symm_apply_eq _).2
-    (windowRatLocEquiv_algebraMap hpow hπ hθ hρ hσ h hI P hπR hR hrs x).symm
+    (windowRatLocEquiv_algebraMap hpow hθ hρ h hI P hπR hR hrs x).symm
+
+end Comparison
 
 end Equiv
 

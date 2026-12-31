@@ -199,7 +199,8 @@ private theorem exists_eq_of_norm_le
   -- after multiplication by powers of `π` and `[ξ₀]`, `z` becomes an integral Witt vector `w` whose
   -- size puts it into a power of `(π, [ξ₀])`
   obtain ⟨n, y, w, hy, hw⟩ := exists_algebraMap_self_pow_mul_eq_and_boundedTeichmuller_pow_mul_eq
-    hpow hπ hc hr hs hA' (fun a ha ↦ ⟨⟨a, hA'' a ha⟩, rfl⟩) (h.map_coeff_zero_lt_one hc.2 hρ0.le) z
+    hpow hπ hc hr hs hA' one_pos (fun a ha ↦ ⟨⟨a, hA'' a ha⟩, rfl⟩)
+    (h.map_coeff_zero_lt_one hc.2 hρ0.le) z
   have hbdd (x : Wᵇ) {σ : ℝ} (hσ : 0 < σ) : HasGaussNorm f c σ (x : W A) :=
     hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ x.property hc.1.le hc.2.le hσ.le
   have hyρ : gaussNorm f c ρ (y : W A) ≤ c ^ (n + k + 1) := by
@@ -251,7 +252,7 @@ private theorem mem_span_of_toIntervalLocalization_eq_mul
   have : IsLocalization.Away (teichmuller (ξ.coeff 0) : W A') Wᵇ :=
     isLocalizationAway_boundedSubalgebra _ _ hπ hA'
       ⟨0, fun _ _ h ↦ congrArg _ (FaithfulSMul.algebraMap_injective A' A h)⟩
-      (fun a ha ↦ ⟨⟨a, hA'' a ha⟩, rfl⟩) h.isUnit_coeff_zero
+      one_pos (fun a ha ↦ ⟨⟨a, hA'' a ha⟩, rfl⟩) h.isUnit_coeff_zero
       (h.map_coeff_zero_lt_one hc.2 hρ.le)
   rw [toIntervalLocalization_apply, toIntervalLocalization_apply] at hx
   -- `ξ` divides `[ξ₀] ^ n π ^ m x` in `W(A')`
