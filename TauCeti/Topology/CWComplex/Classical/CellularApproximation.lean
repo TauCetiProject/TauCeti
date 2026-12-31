@@ -10,8 +10,6 @@ public import TauCeti.Topology.CWComplex.Classical.Skeleton.Compression
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Homotopy
 import TauCeti.Topology.CWComplex.Classical.Cylinder
 import TauCeti.Topology.CWComplex.Classical.Skeleton.Induction
-import TauCeti.Topology.CWComplex.Classical.Subcomplex
-import TauCeti.Topology.Homotopy.Homotopic.Rel
 import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
@@ -64,10 +62,10 @@ target.
 * `TauCeti.exists_homotopy_mapsTo_skeletonLT_succ`: **cellular approximation of homotopies**, a
   homotopy between cellular maps which carries `D` into `E` can be replaced by one that carries
   `skeletonLT C n` into `skeletonLT C' (n + 1)` for every `n`.
-* `TauCeti.exists_homotopicRel_mapsTo_skeletonLT_univ`: the cellular approximation of a map
+* `ContinuousMap.exists_homotopicRel_mapsTo_skeletonLT_univ`: the cellular approximation of a map
   `X → Y` of CW complexes relative to a subcomplex of `X` which it carries into the `0`-skeleton of
   `Y`, for instance relative to a basepoint.
-* `TauCeti.exists_homotopic_mapsTo_skeletonLT_univ` and
+* `ContinuousMap.exists_homotopic_mapsTo_skeletonLT_univ` and
   `TauCeti.exists_homotopy_mapsTo_skeletonLT_succ_univ`: the cellular approximation of maps and of
   homotopies for spaces `X` and `Y` which are CW complexes, in terms of maps `X → Y`.
 
@@ -146,7 +144,7 @@ a subcomplex.** Let `f : X → Y` be a map which carries a subcomplex `A` of `X`
 of `Y`. Then `f` is homotopic, relative to `A`, to a map carrying each skeleton of `X` into the
 skeleton of `Y` of the same dimension. For `A` a `0`-cell this is the approximation of based
 maps. -/
-theorem exists_homotopicRel_mapsTo_skeletonLT_univ {X : Type u} {Y : Type v}
+theorem _root_.ContinuousMap.exists_homotopicRel_mapsTo_skeletonLT_univ {X : Type u} {Y : Type v}
     [TopologicalSpace X] [T2Space X] [TopologicalSpace Y] [T2Space Y]
     [CWComplex (univ : Set X)] [CWComplex (univ : Set Y)] (f : C(X, Y))
     (A : CWComplex.Subcomplex (univ : Set X)) (hA : MapsTo f A (skeletonLT (univ : Set Y) 1)) :
@@ -177,13 +175,13 @@ theorem exists_homotopicRel_mapsTo_skeletonLT_univ {X : Type u} {Y : Type v}
 /-- **The cellular approximation theorem for maps between spaces which are CW complexes.** Every
 map `f : X → Y` is homotopic to a map carrying each skeleton of `X` into the skeleton of `Y` of the
 same dimension. -/
-theorem exists_homotopic_mapsTo_skeletonLT_univ {X : Type u} {Y : Type v}
+theorem _root_.ContinuousMap.exists_homotopic_mapsTo_skeletonLT_univ {X : Type u} {Y : Type v}
     [TopologicalSpace X] [T2Space X] [TopologicalSpace Y] [T2Space Y]
     [CWComplex (univ : Set X)]
     [CWComplex (univ : Set Y)] (f : C(X, Y)) :
     ∃ g : C(X, Y), (∀ n : ℕ, MapsTo g (skeletonLT (univ : Set X) n) (skeletonLT (univ : Set Y) n)) ∧
       f.Homotopic g := by
-  obtain ⟨g, hg, hfg⟩ := exists_homotopicRel_mapsTo_skeletonLT_univ f ⊥ fun _ hx ↦ by simp at hx
+  obtain ⟨g, hg, hfg⟩ := f.exists_homotopicRel_mapsTo_skeletonLT_univ ⊥ fun _ hx ↦ by simp at hx
   exact ⟨g, hg, hfg.homotopic⟩
 
 section Homotopies
