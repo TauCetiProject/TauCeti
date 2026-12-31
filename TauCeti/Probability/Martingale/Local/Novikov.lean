@@ -11,12 +11,12 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.Probability.Martingale.OptionalSampling
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.UniformIntegrable
+import TauCeti.Probability.Martingale.CountableStopping
 import TauCeti.Probability.Martingale.CountableStopping.Submartingale
 import TauCeti.Probability.Martingale.Local.Exponential
 import TauCeti.Probability.Martingale.Local.Nonnegative
 import TauCeti.Probability.Martingale.Local.UniformIntegrable
 import TauCeti.Probability.Martingale.LpLimit
-import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.Stopping
 import TauCeti.Probability.Process.StoppedValue.Basic
 
@@ -132,34 +132,6 @@ private theorem stronglyAdapted_exp (hM : StronglyAdapted 𝓕 M) (hA : Strongly
 
 variable [IsFiniteMeasure P]
 
-/-- The expectation of a nonnegative supermartingale at a countable-range stopping time bounded by
-`T` is at most its initial expectation. -/
-private theorem lintegral_stoppedValue_le {Z : ℝ≥0 → Ω → ℝ} (hZ : Supermartingale Z 𝓕 P)
-    (hpos : ∀ t ω, 0 ≤ Z t ω) {τ : Ω → WithTop ℝ≥0} (hτ : IsStoppingTime 𝓕 τ)
-    (hc : (range τ).Countable) (hb : ∀ ω, τ ω ≤ T) :
-    ∫⁻ ω, ENNReal.ofReal (stoppedValue Z τ ω) ∂P ≤ ENNReal.ofReal (∫ ω, Z 0 ω ∂P) := by
-  have hstop := hZ.stoppedProcess_of_countable_range hτ hc
-  have hT : MeasureTheory.stoppedProcess Z τ T = stoppedValue Z τ := by
-    ext ω
-    rw [stoppedProcess_eq_of_ge (hb ω)]
-    rfl
-  have hint := hstop.integrable T
-  have hle := hstop.setIntegral_le (zero_le : 0 ≤ T) MeasurableSet.univ
-  rw [hT] at hint hle
-  rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun ω ↦ hpos _ _)]
-  refine ENNReal.ofReal_le_ofReal ?_
-  simpa [stoppedProcess_eq_of_le] using hle
-
-/-- The local martingales `exp (α M - α ^ 2 A / 2)`. -/
-private theorem locally_martingale_exp (hM : StronglyAdapted 𝓕 M) (hA : StronglyAdapted 𝓕 A)
-    (hMc : ∀ᵐ ω ∂P, Continuous (M · ω)) (hAc : ∀ᵐ ω ∂P, Continuous (A · ω))
-    (hAm : ∀ᵐ ω ∂P, Monotone (A · ω)) (hMl : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 M P)
-    (hNl : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 (fun t ω ↦ M t ω ^ 2 - A t ω) P) (α : ℝ) :
-    Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕
-      (fun t ω ↦ Real.exp (α * M t ω - α ^ 2 / 2 * A t ω)) P := by
-  have h := (hM.tfae_locally_martingale_exp hA hMc hAc hAm).out 1 3
-  exact h.1 ⟨hMl, hNl⟩ α
-
 /-- Let `M` be a continuous local martingale and `A` a continuous nondecreasing adapted process such
 that `M ^ 2 - A` is a local martingale. If the initial value `exp (M_0 - A_0 / 2)` is integrable,
 then `exp (M - A / 2)` is a supermartingale. -/
@@ -211,7 +183,8 @@ private theorem uniformIntegrable_stoppedValue_exp (hM : StronglyAdapted 𝓕 M)
       exact ENNReal.ofReal_le_ofReal (exp_rpow_le h0 h1 _ _)
     _ ≤ D := by
       rw [lintegral_add_left hZm.measurable.ennreal_ofReal]
-      exact add_le_add (lintegral_stoppedValue_le hZ (fun _ _ ↦ (Real.exp_pos _).le) hτ hcount hb)
+      exact add_le_add (hZ.lintegral_ofReal_stoppedValue_le_of_countable_range
+        (fun _ ↦ .of_forall fun _ ↦ (Real.exp_pos _).le) hτ hcount (.of_forall hb))
         (hK τ hτ hcount hb)
 
 /-- Under Kazamaki's condition, `exp (α M - α ^ 2 A / 2)` stopped at `T` is a martingale for
@@ -227,9 +200,9 @@ private theorem martingale_stoppedProcess_exp_of_lt_one (hM : StronglyAdapted �
     {α : ℝ} (h0α : 0 < α) (h1α : α < 1) :
     Martingale (MeasureTheory.stoppedProcess
       (fun t ω ↦ Real.exp (α * M t ω - α ^ 2 / 2 * A t ω)) fun _ ↦ T) 𝓕 P :=
-  (hM.stronglyAdapted_exp hA α).martingale_stoppedProcess_of_uniformIntegrable_stoppedValue
-    (by filter_upwards [hMc, hAc] with ω h h'; fun_prop)
-    (.of_forall fun _ _ _ hst ↦ (not_covBy_of_denselyOrdered hst).elim)
+  martingale_stoppedProcess_of_uniformIntegrable_stoppedValue_of_countable_range
+    (hM.stronglyAdapted_exp hA α)
+    (by filter_upwards [hMc, hAc] with ω h h'; exact Continuous.isRightContinuous (by fun_prop))
     (hM.locally_martingale_exp hA hMc hAc hAm hMl hNl α) le_rfl ENNReal.one_ne_top
     (hM.uniformIntegrable_stoppedValue_exp hA (hM.supermartingale_exp hA hMc hAc hAm hMl hNl h0)
       hC hK h0α h1α)
@@ -255,10 +228,6 @@ theorem martingale_stoppedProcess_exp_of_lintegral_exp_stoppedValue_le (hM : Str
   obtain ⟨α, -, hα, hlim⟩ := exists_seq_strictMono_tendsto' (zero_lt_one' ℝ)
   have hmart (n : ℕ) := hM.martingale_stoppedProcess_exp_of_lt_one hA hMc hAc hAm hMl hNl h0 hC hK
     (hα n).1 (hα n).2
-  have hval (Y : ℝ≥0 → Ω → ℝ) (t : ℝ≥0) (ω : Ω) :
-      MeasureTheory.stoppedProcess Y (fun _ ↦ (T : WithTop ℝ≥0)) t ω = Y (min t T) ω := by
-    rw [stoppedProcess_apply, ← WithTop.coe_min, WithTop.untopA_eq_untop WithTop.coe_ne_top,
-      WithTop.untop_coe]
   refine martingale_of_tendsto_eLpNorm_one hmart
     (hZ.stronglyAdapted.stoppedProcess_of_countable_range (isStoppingTime_const 𝓕 T) hTc)
     fun t ↦ ?_
@@ -277,12 +246,13 @@ theorem martingale_stoppedProcess_exp_of_lintegral_exp_stoppedValue_le (hM : Str
     (memLp_one_iff_integrable.2 hint).eNorm
     (.of_forall fun n ↦ .of_forall fun ω ↦ ?_) (.of_forall fun ω ↦ ?_)
   · refine eNorm_le_iff_norm_le.2 ?_
-    rw [hval, Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_of_nonneg (by positivity)]
+    rw [stoppedProcess_coe, Real.norm_of_nonneg (Real.exp_pos _).le,
+      Real.norm_of_nonneg (by positivity)]
     exact exp_le_add_one (hα n).1 (hα n).2 _ _
   · have h : Tendsto (fun β : ℝ ↦ Real.exp (β * M (min t T) ω - β ^ 2 / 2 * A (min t T) ω)) (𝓝 1)
         (𝓝 (Real.exp (M (min t T) ω - A (min t T) ω / 2))) :=
       Continuous.tendsto' (by fun_prop) _ _ (by ring_nf)
-    simpa only [hval, Function.comp_def] using h.comp hlim
+    simpa only [stoppedProcess_coe, Function.comp_def] using h.comp hlim
 
 /-- **Kazamaki's criterion for a martingale.** Let `M` be a continuous martingale and `A` a
 continuous nondecreasing adapted process such that `M ^ 2 - A` is a local martingale. If
@@ -354,7 +324,8 @@ theorem martingale_stoppedProcess_exp_of_integrable_exp (hM : StronglyAdapted �
     _ ≤ _ := by
       rw [lintegral_add_left hZm.measurable.ennreal_ofReal]
       gcongr
-      exact lintegral_stoppedValue_le hZ (fun _ _ ↦ (Real.exp_pos _).le) hτ hc hb
+      exact hZ.lintegral_ofReal_stoppedValue_le_of_countable_range
+        (fun _ ↦ .of_forall fun _ ↦ (Real.exp_pos _).le) hτ hc (.of_forall hb)
 
 /-- **Novikov's criterion on every horizon.** Let `M` be a continuous local martingale and `A` a
 continuous nondecreasing adapted process such that `M ^ 2 - A` is a local martingale. If
@@ -368,14 +339,9 @@ theorem martingale_exp_of_forall_integrable_exp (hM : StronglyAdapted 𝓕 M)
     (hNl : Locally (fun Y ↦ Martingale Y 𝓕 P) 𝓕 (fun t ω ↦ M t ω ^ 2 - A t ω) P)
     (h0 : Integrable (fun ω ↦ Real.exp (M 0 ω - A 0 ω / 2)) P)
     (hN : ∀ t, Integrable (fun ω ↦ Real.exp (A t ω / 2)) P) :
-    Martingale (fun t ω ↦ Real.exp (M t ω - A t ω / 2)) 𝓕 P := by
-  refine ⟨(hM.supermartingale_exp hA hMc hAc hAm hMl hNl h0).stronglyAdapted, fun {s t} hst ↦ ?_⟩
-  have h := (hM.martingale_stoppedProcess_exp_of_integrable_exp hA hMc hAc hAm hMl hNl h0
-    (hN t)).condExp_ae_eq hst
-  have hs {r : ℝ≥0} (hr : r ≤ t) : MeasureTheory.stoppedProcess
-      (fun t ω ↦ Real.exp (M t ω - A t ω / 2)) (fun _ ↦ t) r =
-        fun ω ↦ Real.exp (M r ω - A r ω / 2) :=
-    funext fun ω ↦ stoppedProcess_eq_of_le (WithTop.coe_le_coe.2 hr)
-  rwa [hs le_rfl, hs hst] at h
+    Martingale (fun t ω ↦ Real.exp (M t ω - A t ω / 2)) 𝓕 P :=
+  ⟨(hM.supermartingale_exp hA hMc hAc hAm hMl hNl h0).stronglyAdapted, fun {_ t} hst ↦
+    (hM.martingale_stoppedProcess_exp_of_integrable_exp hA hMc hAc hAm hMl hNl h0
+      (hN t)).condExp_ae_eq_of_stoppedProcess_coe hst⟩
 
 end MeasureTheory.StronglyAdapted

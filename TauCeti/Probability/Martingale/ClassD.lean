@@ -70,9 +70,10 @@ stopping times give the same class (`TauCeti.isClassD_iff_uniformIntegrable_fini
   almost surely right-continuous paths, at stopping times bounded by `T` which tend to `τ` and are
   eventually above it, converge in `L¹` to its value at `τ`.
 * `TauCeti.isClassD_of_uniformIntegrable_countable_range`,
-  `TauCeti.isClassDL_of_uniformIntegrable_countable_range`: for a process indexed by a
-  second-countable linear order, with almost surely right-continuous paths, the stopping times with
-  countable range are enough to test either class.
+  `TauCeti.isClassDL_of_uniformIntegrable_countable_range`, and
+  `TauCeti.uniformIntegrable_stoppedValue_of_countable_range` for one horizon: for a process
+  indexed by a second-countable linear order, with almost surely right-continuous paths, the
+  stopping times with countable range are enough to test either class.
 
 For a time index which is a second-countable linear order with its order topology, and a σ-finite
 filtration:
@@ -115,7 +116,7 @@ reduce to stopping times with countable range.
 public section
 
 open Filter MeasureTheory ProbabilityTheory
-open scoped Topology
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -554,17 +555,26 @@ theorem IsClassDL.tendsto_eLpNorm_stoppedValue {κ : Type*} [IsFiniteMeasure μ]
   exact tendsto_Lp_finite_of_tendsto_ae le_rfl ENNReal.one_ne_top hui.aestronglyMeasurable
     (hui.memLp_of_ae_tendsto hae one_ne_zero) hui.unifIntegrable hae
 
+/-- If the values of a process with almost surely right-continuous paths at the countable-range
+stopping times bounded by `T` are uniformly integrable in `Lᵖ`, then so are its values at all
+stopping times bounded by `T`. -/
+theorem uniformIntegrable_stoppedValue_of_countable_range
+    (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) {T : ι} {p : ℝ≥0∞}
+    (hui : UniformIntegrable (fun ρ : {ρ : BoundedStoppingTime ℱ T //
+      (Set.range ρ.val).Countable} ↦ stoppedValue M ρ.val.val) p μ) :
+    UniformIntegrable (fun τ : BoundedStoppingTime ℱ T ↦ stoppedValue M τ.val) p μ := by
+  choose ρ hc hlim using fun τ : BoundedStoppingTime ℱ T ↦
+    τ.exists_seq_countable_range_ae_tendsto hcont
+  exact (hui.uniformIntegrable_of_ae_tendsto atTop).comp fun τ : BoundedStoppingTime ℱ T ↦
+    ⟨stoppedValue M τ.val, fun n ↦ ⟨ρ τ n, hc τ n⟩, hlim τ⟩
+
 /-- A process with almost surely right-continuous paths is of class DL as soon as, for every horizon
 `T`, its values at the countable-range stopping times bounded by `T` are uniformly integrable. -/
 theorem isClassDL_of_uniformIntegrable_countable_range
     (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω))
     (hui : ∀ T, UniformIntegrable (fun ρ : {ρ : BoundedStoppingTime ℱ T //
-      (Set.range ρ.val).Countable} ↦ stoppedValue M ρ.val.val) 1 μ) : IsClassDL M ℱ μ := by
-  intro T
-  choose ρ hc hlim using fun τ : BoundedStoppingTime ℱ T ↦
-    τ.exists_seq_countable_range_ae_tendsto hcont
-  exact ((hui T).uniformIntegrable_of_ae_tendsto atTop).comp fun τ : BoundedStoppingTime ℱ T ↦
-    ⟨stoppedValue M τ.val, fun n ↦ ⟨ρ τ n, hc τ n⟩, hlim τ⟩
+      (Set.range ρ.val).Countable} ↦ stoppedValue M ρ.val.val) 1 μ) : IsClassDL M ℱ μ := fun T ↦
+  uniformIntegrable_stoppedValue_of_countable_range hcont (hui T)
 
 /-- A process with almost surely right-continuous paths is of class D as soon as its values at the
 bounded stopping times with countable range are uniformly integrable. -/

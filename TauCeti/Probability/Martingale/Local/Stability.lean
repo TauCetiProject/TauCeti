@@ -188,11 +188,10 @@ theorem locally_martingale_stoppedProcess (hp : IsStronglyProgressive ℱ X)
     {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) :
     Locally (fun Y ↦ Martingale Y ℱ P) ℱ (MeasureTheory.stoppedProcess X τ) P := by
   have hreg := (hp.locally_iff_locally_isStronglyProgressive_ae_isRightContinuous hc _).1 hM
-  refine ⟨hreg.localSeq, hreg.isLocalizingSequence_localSeq, fun n ↦ ?_⟩
-  have hn := hreg.stoppedProcess_localSeq n
-  rw [stoppedProcess_indicator_comm', stoppedProcess_stoppedProcess, inf_comm,
-    ← stoppedProcess_stoppedProcess, ← stoppedProcess_indicator_comm',
-    ← stoppedProcess_indicator_comm']
+  refine locally_iff_stopIndicator.2
+    ⟨hreg.localSeq, hreg.isLocalizingSequence_localSeq, fun n ↦ ?_⟩
+  have hn := hreg.stopIndicator_localSeq n
+  rw [stopIndicator_stoppedProcess]
   exact hn.1.stoppedProcess_of_sigmaFiniteFiltration hn.2.1 hn.2.2 hτ
 
 end LinearOrder

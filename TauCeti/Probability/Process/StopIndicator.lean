@@ -52,7 +52,8 @@ constancy of its paths from `τ` on, its agreement with `X^τ` when `τ` is ever
 variations of the paths of `X` up to the times `t ≤ τ`
 (`MeasureTheory.eVariationOn_stopIndicator_univ_le_biSup`), stopping twice
 (`MeasureTheory.stopIndicator_stopIndicator`,
-`MeasureTheory.stoppedProcess_stopIndicator_apply`), its commutation with indicators of
+`MeasureTheory.stoppedProcess_stopIndicator_apply`), its commutation with stopping at another random
+time (`MeasureTheory.stopIndicator_stoppedProcess`), with indicators of
 events, with pointwise maps and operations vanishing at `0` (sums, differences, negation and
 scalar multiples among them), its almost-sure nonnegativity when `X` is nonnegative
 (`MeasureTheory.ae_nonneg_stopIndicator`), its compatibility with indistinguishability
@@ -132,6 +133,12 @@ theorem stoppedProcess_stopIndicator_apply (σ τ : Ω → WithTop ι) (X : ι �
       if ⊥ < τ ω then X (min (min (t : WithTop ι) (σ ω)) (τ ω)).untopA ω else 0 := by
   have h : min (t : WithTop ι) (σ ω) ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top (min_le_left _ _)
   rw [stoppedProcess, stopIndicator_apply, WithTop.untopA_eq_untop h, WithTop.coe_untop]
+
+/-- `stopIndicator τ` commutes with stopping at another random time `σ`. -/
+theorem stopIndicator_stoppedProcess (τ σ : Ω → WithTop ι) (X : ι → Ω → E) :
+    stopIndicator τ (stoppedProcess X σ) = stoppedProcess (stopIndicator τ X) σ := by
+  rw [stopIndicator_eq_indicator', stopIndicator_eq_indicator', stoppedProcess_indicator_comm',
+    stoppedProcess_stoppedProcess, stoppedProcess_stoppedProcess, inf_comm]
 
 /-- The value of `stopIndicator τ X` at `(t, ω)` depends only on `τ ω` and on the path `X · ω`
 up to time `t`. -/

@@ -9,6 +9,7 @@ public import TauCeti.Probability.BrownianMotion.Integral.Ito.StochasticExponent
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.WithDensity
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Local
+import TauCeti.Probability.Martingale.CountableStopping
 import TauCeti.Probability.Martingale.Local.Novikov
 
 /-!
@@ -16,10 +17,15 @@ import TauCeti.Probability.Martingale.Local.Novikov
 
 Let `W` be a real Brownian motion, `H` a predictable process whose square is almost surely
 integrable on every finite horizon, and `I` an Itô integral of `H` against `W`. If
-`exp (1/2 ∫ s in (0, T], H s ^ 2)` is integrable, then the stochastic exponential
-`exp (I t - 1/2 ∫ s in (0, t], H s ^ 2)` is a martingale up to time `T`. In particular its value at
-`T` has expectation one, so that it is the density of a probability measure. This is the condition
-under which Girsanov's theorem applies to integrands which need not be bounded.
+`exp (1/2 ∫ s in (0, T], H s ^ 2)` is integrable, then for `s ≤ T` the conditional expectation given
+`ℱ s` of the value at `T` of the stochastic exponential `exp (I t - 1/2 ∫ s in (0, t], H s ^ 2)` is
+almost surely its value at `s`. In particular the value at `T` has expectation one, so that it is
+the density of a probability measure. If `I` is adapted and the condition holds on every horizon,
+then the stochastic exponential is a martingale.
+
+Expectation one is what a change of measure of Girsanov type requires. Novikov's condition is a
+sufficient criterion for it which does not need `H` to be bounded. It holds if `H` is bounded on
+`(0, T]`, and the results are also stated for this case.
 
 An Itô integral is only determined up to indistinguishability and need not be adapted. The
 filtration need not be complete or right-continuous.
@@ -39,9 +45,11 @@ filtration need not be complete or right-continuous.
   a probability measure.
 * `TauCeti.Probability.IsItoIntegral.withDensity_stochasticExponential_apply_of_integrable_exp`: on
   the events known at a time `s ≤ T`, this measure has the stochastic exponential at `s` as density.
-
-The corresponding statements for integrands bounded on `(0, T]` are in
-`TauCeti.Probability.BrownianMotion.Integral.Ito.StochasticExponential`.
+* `TauCeti.Probability.IsItoIntegral.integrable_exp_integral_sq_of_ae_abs_le`: Novikov's condition
+  holds if `H` is bounded on `(0, T]`. The corresponding forms of the results above are
+  `condExp_stochasticExponential`, `integral_stochasticExponential`,
+  `martingale_stochasticExponential`, `isProbabilityMeasure_withDensity_stochasticExponential` and
+  `withDensity_stochasticExponential_apply`, in the same namespace.
 
 ## References
 
@@ -59,7 +67,7 @@ open scoped ENNReal NNReal
 namespace TauCeti.Probability.IsItoIntegral
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
-  {W H I : ℝ≥0 → Ω → ℝ} {T : ℝ≥0}
+  {W H I : ℝ≥0 → Ω → ℝ} {T : ℝ≥0} {K : ℝ}
 
 /-- **Novikov's criterion for Itô integrals**, conditional form. Let `I` be an Itô integral of `H`
 against Brownian motion such that `exp (1/2 ∫ s in (0, T], H s ^ 2)` is integrable, and let `s ≤ T`.
@@ -85,13 +93,8 @@ theorem condExp_stochasticExponential_of_integrable_exp (hI : IsItoIntegral ℱ 
   have hM := (hJprog.stronglyAdapted.martingale_stoppedProcess_exp_of_integrable_exp
     hH.isStronglyPredictable.stronglyAdapted_integral_sq_timeMeasure hJ.ae_continuous
     hH.ae_continuous_integral_sq_timeMeasure hH.ae_monotone_integral_sq_timeMeasure hJl
-    (hJ.locally_martingale_sq_sub hW hJprog) h0 hN).condExp_ae_eq hs
-  have hval {r : ℝ≥0} (hr : r ≤ T) : MeasureTheory.stoppedProcess
-      (fun t ω ↦ Real.exp (J t ω - (∫ s, H s ω ^ 2 ∂timeMeasure t) / 2)) (fun _ ↦ T) r =
-        stochasticExponential J H r :=
-    funext fun ω ↦ (stoppedProcess_eq_of_le (τ := fun _ ↦ (T : WithTop ℝ≥0))
-      (WithTop.coe_le_coe.2 hr)).trans (stochasticExponential_def J H r ω).symm
-  rw [hval le_rfl, hval hs] at hM
+    (hJ.locally_martingale_sq_sub hW hJprog) h0 hN).condExp_ae_eq_of_stoppedProcess_coe hs
+  simp only [← stochasticExponential_def] at hM
   exact ((condExp_congr_ae (hIJ T)).trans hM).trans (hIJ s).symm
 
 /-- **Novikov's criterion for Itô integrals.** Let `I` be an Itô integral of `H` against Brownian
@@ -145,5 +148,78 @@ theorem withDensity_stochasticExponential_apply_of_integrable_exp (hI : IsItoInt
     withDensity_apply _ (ℱ.le s B hB)]
   simpa only [ENNReal.toReal_ofReal (stochasticExponential_pos I H T _).le] using
     (hI.condExp_stochasticExponential_of_integrable_exp hW hN hs).symm
+
+/-! ### Bounded integrands -/
+
+/-- If `H` is bounded on `(0, T]`, then `exp (1/2 ∫ s in (0, T], H s ^ 2)` is integrable. -/
+theorem integrable_exp_integral_sq_of_ae_abs_le [IsFiniteMeasure P] (hI : IsItoIntegral ℱ P W H I)
+    (hK : ∀ᵐ p ∂(timeMeasure T).prod P, |H p.1 p.2| ≤ K) :
+    Integrable (fun ω ↦ Real.exp ((∫ s, H s ω ^ 2 ∂timeMeasure T) / 2)) P := by
+  have hsec : ∀ᵐ ω ∂P, ∀ᵐ s ∂timeMeasure T, |H s ω| ≤ K :=
+    Measure.ae_ae_of_ae_prod <| (Measure.measurePreserving_swap (μ := P)
+      (ν := timeMeasure T)).quasiMeasurePreserving.ae hK
+  refine .of_bound (Real.continuous_exp.comp_stronglyMeasurable
+    (((hI.isStronglyPredictable.stronglyAdapted_integral_sq_timeMeasure T).mono (ℱ.le T)).div
+      stronglyMeasurable_const)).aestronglyMeasurable
+    (Real.exp (K ^ 2 * (timeMeasure T).real Set.univ / 2)) ?_
+  filter_upwards [hsec] with ω hω
+  rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+  gcongr
+  refine (Real.le_norm_self _).trans (norm_integral_le_of_norm_le_const (hω.mono fun s hs ↦ ?_))
+  rw [norm_pow, Real.norm_eq_abs]
+  gcongr
+
+/-- Let `H` be bounded on `(0, T]`, and let `s ≤ T`. Then the conditional expectation given `ℱ s` of
+the stochastic exponential at `T` of an Itô integral of `H` against Brownian motion is its value at
+`s`. The integral need not be adapted. -/
+theorem condExp_stochasticExponential (hI : IsItoIntegral ℱ P W H I)
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hK : ∀ᵐ p ∂(timeMeasure T).prod P, |H p.1 p.2| ≤ K)
+    {s : ℝ≥0} (hs : s ≤ T) :
+    P[stochasticExponential I H T | ℱ s] =ᵐ[P] stochasticExponential I H s :=
+  have := (hW.hasLaw_eval 0).isProbabilityMeasure
+  hI.condExp_stochasticExponential_of_integrable_exp hW
+    (hI.integrable_exp_integral_sq_of_ae_abs_le hK) hs
+
+/-- Let `H` be bounded on `(0, T]`. Then the stochastic exponential of an Itô integral of `H`
+against Brownian motion has expectation one at time `T`. -/
+theorem integral_stochasticExponential (hI : IsItoIntegral ℱ P W H I)
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hK : ∀ᵐ p ∂(timeMeasure T).prod P, |H p.1 p.2| ≤ K) :
+    ∫ ω, stochasticExponential I H T ω ∂P = 1 :=
+  have := (hW.hasLaw_eval 0).isProbabilityMeasure
+  hI.integral_stochasticExponential_of_integrable_exp hW
+    (hI.integrable_exp_integral_sq_of_ae_abs_le hK)
+
+/-- **The stochastic exponential is a true martingale for bounded integrands.** Let `I` be an
+adapted Itô integral of `H` against Brownian motion, and let `H` be bounded on every finite
+horizon. Then `exp (I t - 1/2 ∫ s in (0, t], H s ^ 2)` is a martingale. -/
+theorem martingale_stochasticExponential (hI : IsItoIntegral ℱ P W H I)
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hIa : StronglyAdapted ℱ I)
+    (hK : ∀ T : ℝ≥0, ∃ K : ℝ, ∀ᵐ p ∂(timeMeasure T).prod P, |H p.1 p.2| ≤ K) :
+    Martingale (stochasticExponential I H) ℱ P :=
+  have := (hW.hasLaw_eval 0).isProbabilityMeasure
+  hI.martingale_stochasticExponential_of_integrable_exp hW hIa fun T ↦
+    (hK T).elim fun _ h ↦ hI.integrable_exp_integral_sq_of_ae_abs_le h
+
+/-- Let `H` be bounded on `(0, T]`. Then the measure whose density is the stochastic exponential at
+`T` of an Itô integral of `H` against Brownian motion is a probability measure. -/
+theorem isProbabilityMeasure_withDensity_stochasticExponential (hI : IsItoIntegral ℱ P W H I)
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hK : ∀ᵐ p ∂(timeMeasure T).prod P, |H p.1 p.2| ≤ K) :
+    IsProbabilityMeasure
+      (P.withDensity fun ω ↦ ENNReal.ofReal (stochasticExponential I H T ω)) :=
+  have := (hW.hasLaw_eval 0).isProbabilityMeasure
+  hI.isProbabilityMeasure_withDensity_stochasticExponential_of_integrable_exp hW
+    (hI.integrable_exp_integral_sq_of_ae_abs_le hK)
+
+/-- Let `H` be bounded on `(0, T]`, and let `s ≤ T`. On the events known at time `s`, the measures
+whose densities are the stochastic exponential at `T` and at `s` of an Itô integral of `H` against
+Brownian motion agree. -/
+theorem withDensity_stochasticExponential_apply (hI : IsItoIntegral ℱ P W H I)
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hK : ∀ᵐ p ∂(timeMeasure T).prod P, |H p.1 p.2| ≤ K)
+    {s : ℝ≥0} (hs : s ≤ T) {A : Set Ω} (hA : MeasurableSet[ℱ s] A) :
+    P.withDensity (fun ω ↦ ENNReal.ofReal (stochasticExponential I H T ω)) A =
+      P.withDensity (fun ω ↦ ENNReal.ofReal (stochasticExponential I H s ω)) A :=
+  have := (hW.hasLaw_eval 0).isProbabilityMeasure
+  hI.withDensity_stochasticExponential_apply_of_integrable_exp hW
+    (hI.integrable_exp_integral_sq_of_ae_abs_le hK) hs hA
 
 end TauCeti.Probability.IsItoIntegral
