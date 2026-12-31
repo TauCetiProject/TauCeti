@@ -13,6 +13,7 @@ public import TauCeti.GroupTheory.Index.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Data.ZMod.QuotientRing
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Congruence.Reduction
 -- Non-public: the general linear version of `vecMul_eq_iff_eq_vecMul_inv` is used only in a proof.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
@@ -168,6 +169,8 @@ proof is independent of the source's.
 * `Matrix.SpecialLinearGroup.mem_center_iff_eq_one_or_eq_neg_one` and
   `Matrix.SpecialLinearGroup.center_eq_zpowers_neg_one`: the centre of `SL₂` is `{±I}`, i.e.
   `Subgroup.zpowers (-1)`, when `R` has no zero divisors.
+* `Matrix.SpecialLinearGroup.neg_one_ne_one_of_neZero_two`: `-I ≠ I` in `SL(n, R)` when
+  `(2 : R) ≠ 0`, for `n` nonempty of even cardinality.
 * `Matrix.SpecialLinearGroup.not_exists_isComplement'_center`: over any commutative ring `R` with
   `(2 : R) ≠ 0`, the centre of `SL₂(R)` admits no complement in `SL₂(R)`.
 * `Matrix.SpecialLinearGroup.finite_center`: the centre of `SL(n, R)` is finite when `R` has no
@@ -723,16 +726,13 @@ theorem card_center_le_two [NoZeroDivisors R] :
   rw [h, Nat.card_coe_set_eq]
   exact (Set.ncard_insert_le _ _).trans (by simp)
 
-/-- `-I ≠ I` in `SL₂` is exactly `(2 : R) ≠ 0`, read off the `(0,0)` entry. Stated as a helper so
-the `@[simp]` lemmas below can take `[NeZero (2 : R)]`, which simp's discharger can settle by
-typeclass synthesis, rather than an explicit hypothesis, which it cannot. -/
-private theorem neg_one_ne_one_of_neZero_two [NeZero (2 : R)] :
-    (-1 : SpecialLinearGroup (Fin 2) R) ≠ 1 := fun h ↦ by
-  have h00 := congrArg (fun g : SpecialLinearGroup (Fin 2) R ↦
-    (g : Matrix (Fin 2) (Fin 2) R) 0 0) h
-  simp only [Fin.isValue, SpecialLinearGroup.coe_neg, SpecialLinearGroup.coe_one,
-    Matrix.neg_apply, one_apply_eq] at h00
-  exact NeZero.ne (2 : R) (by linear_combination -h00)
+/-- `-I ≠ I` in `SL(n, R)` if `(2 : R) ≠ 0`, for a nonempty index type of even cardinality. It is
+stated separately from `neg_one_eq_one_iff` so that the `@[simp]` lemmas below can take
+`[NeZero (2 : R)]`, which simp's discharger can settle by typeclass synthesis, rather than an
+explicit hypothesis, which it cannot. -/
+theorem neg_one_ne_one_of_neZero_two {n : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
+    [Fact (Even (Fintype.card n))] [NeZero (2 : R)] : (-1 : SpecialLinearGroup n R) ≠ 1 :=
+  neg_one_eq_one_iff.not.2 (TauCeti.neg_one_ne_one_of_two_ne_zero two_ne_zero)
 
 /-- **Non-splitting of `SL₂(R)` over its centre.** Over any commutative ring `R` with
 `(2 : R) ≠ 0`, the centre of `SL₂(R)` admits no complement in `SL₂(R)`: every central element

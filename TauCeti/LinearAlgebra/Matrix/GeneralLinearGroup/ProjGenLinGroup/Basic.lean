@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
+public import Mathlib.LinearAlgebra.Matrix.IsDiag
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -19,6 +21,8 @@ scalar multiples of matrices and with scalar matrices.
 
 * `Matrix.ProjGenLinGroup.exists_mul_eq_smul_mul_of_commute`: matrices whose classes in `PGL`
   commute, commute up to a scalar.
+* `Matrix.ProjGenLinGroup.isDiag_or_diag_eq_zero_of_commute_mk_diagonal`: a matrix whose class
+  commutes with that of a diagonal matrix with distinct entries is diagonal or has zero diagonal.
 * `Matrix.ProjGenLinGroup.mk_eq_mk_of_val_eq_smul`: an invertible matrix that is a scalar
   multiple of another has the same class.
 * `Matrix.ProjGenLinGroup.map_injective`: extending scalars along an injection preserves
@@ -48,6 +52,24 @@ theorem exists_mul_eq_smul_mul_of_commute {R : Type*} [CommRing R] {X Y : GL n R
   refine ⟨(u : R), ?_⟩
   rw [← Units.val_mul, ← hu]
   simp [Matrix.scalar_apply, ← Matrix.smul_eq_mul_diagonal]
+
+/-- An invertible matrix whose class in `PGL(n, R)` commutes with that of a diagonal matrix with
+pairwise distinct entries is diagonal, or all its diagonal entries vanish. -/
+theorem isDiag_or_diag_eq_zero_of_commute_mk_diagonal {R : Type*} [CommRing R] [NoZeroDivisors R]
+    {X : GL n R} {t : n → Rˣ} (ht : Function.Injective t)
+    (h : Commute (mk X) (mk (GeneralLinearGroup.diagonal t))) :
+    (X : Matrix n n R).IsDiag ∨ (X : Matrix n n R).diag = 0 := by
+  obtain ⟨c, hc⟩ := exists_mul_eq_smul_mul_of_commute h
+  rw [GeneralLinearGroup.coe_diagonal_apply] at hc
+  by_cases h1 : c = 1
+  · rw [h1, one_smul] at hc
+    exact Or.inl (TauCeti.isDiag_of_commute_diagonal (Units.val_injective.comp ht) hc.symm)
+  · -- The `(i, i)` entries of the two products are `X i i * t i` and `c * t i * X i i`.
+    rw [← smul_mul_assoc, ← diagonal_smul] at hc
+    refine Or.inr (funext fun i ↦ ?_)
+    rw [diag_apply, Pi.zero_apply]
+    exact TauCeti.apply_eq_zero_of_mul_diagonal_eq_diagonal_mul hc fun hi ↦
+      h1 ((t i).isUnit.mul_eq_right.1 hi)
 
 /-- An invertible matrix that is a scalar multiple of another has the same class in
 `PGL(n, R)`. -/
