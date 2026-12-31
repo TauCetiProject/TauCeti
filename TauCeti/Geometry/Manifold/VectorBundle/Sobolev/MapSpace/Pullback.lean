@@ -36,8 +36,8 @@ homotopy classes.
   manifold for `u^* TN`.
 * `TauCeti.SobolevMapSpace.exists_diffeomorph_forall_coe_eq`: two of the manifolds with a common
   element are the same.
-* `ContinuousMap.Homotopic.exists_coe_eq_iff`: homotopic `W^{1,p}` maps are elements of the same
-  manifolds.
+* `ContinuousMap.Homotopic.exists_sobolevMapSpace_coe_eq_iff`: homotopic `W^{1,p}` maps are
+  elements of the same manifolds.
 
 ## References
 
@@ -168,7 +168,7 @@ theorem SobolevMapSpace.exists_diffeomorph_forall_coe_eq
     (fiberwiseChartMaps_eq_of_mem f.coe_mem_fiberwiseChartMaps hg), coe_diffeomorphOfEq _⟩
 
 /-- **Homotopic Sobolev maps are elements of the same manifolds.** -/
-theorem _root_.ContinuousMap.Homotopic.exists_coe_eq_iff [SigmaCompactSpace N]
+theorem _root_.ContinuousMap.Homotopic.exists_sobolevMapSpace_coe_eq_iff [SigmaCompactSpace N]
     {f g : C(M, N)} (hfg : f.Homotopic g) (hf : IsSobolevMap 𝓘(ℝ, E) J p f)
     (hg : IsSobolevMap 𝓘(ℝ, E) J p g) :
     (∃ a : SobolevMapSpace J N h, ⇑a = f) ↔ ∃ b : SobolevMapSpace J N h, ⇑b = g := by

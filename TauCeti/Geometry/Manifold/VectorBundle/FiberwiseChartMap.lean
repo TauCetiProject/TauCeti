@@ -20,6 +20,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.FiberwiseDeriv
 import TauCeti.Topology.CompactOpen
+import TauCeti.Topology.Homotopy.Homotopic.With
+import TauCeti.Topology.PathComponent
 
 /-!
 # Maps with a fibrewise chart modelled on a vector bundle
@@ -274,17 +276,9 @@ have fibrewise charts defined on the same vector bundles. -/
 theorem _root_.ContinuousMap.Homotopic.mem_fiberwiseChartMaps_iff {f g : C(M, N)}
     (h : f.Homotopic g) :
     f ∈ fiberwiseChartMaps I F V J N ↔ g ∈ fiberwiseChartMaps I F V J N := by
-  obtain ⟨K⟩ := h
-  have hK := (isClopen_fiberwiseChartMaps (I := I) (F := F) (V := V) (J := J) (N := N)).preimage
-    K.curry.continuous
-  have h0 : f ∈ fiberwiseChartMaps I F V J N ↔
-      (0 : unitInterval) ∈ K.curry ⁻¹' fiberwiseChartMaps I F V J N := by
-    rw [mem_preimage, show K.curry 0 = f from ContinuousMap.ext K.apply_zero]
-  have h1 : g ∈ fiberwiseChartMaps I F V J N ↔
-      (1 : unitInterval) ∈ K.curry ⁻¹' fiberwiseChartMaps I F V J N := by
-    rw [mem_preimage, show K.curry 1 = g from ContinuousMap.ext K.apply_one]
-  rw [h0, h1]
-  rcases isClopen_iff.1 hK with h | h <;> simp only [h, mem_empty_iff_false, mem_univ]
+  have hj := ContinuousMap.homotopic_iff_joined.1 h
+  exact ⟨fun hf ↦ isClopen_fiberwiseChartMaps.pathComponent_subset f hf hj,
+    fun hg ↦ isClopen_fiberwiseChartMaps.pathComponent_subset g hg hj.symm⟩
 
 end Cover
 
