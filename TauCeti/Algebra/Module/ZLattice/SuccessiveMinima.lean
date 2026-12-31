@@ -519,22 +519,21 @@ theorem firstMinimum_le_norm [FiniteDimensional ℝ E] (L : Submodule ℤ E)
     successiveMin L (ConvexBody.closedUnitBall E) ⟨0, hE⟩ ≤ ‖x‖ := by
   have hi : LinearIndependent ℝ fun _ : Fin 1 ↦ x := .of_subsingleton 0 hx0
   refine successiveMin_le (norm_nonneg x) hi (fun _ ↦ hx) (fun _ ↦ ?_)
-  exact (ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall
-    ConvexBody.coe_closedUnitBall (norm_nonneg x)).2 le_rfl
+  exact (ConvexBody.mem_smul_closedUnitBall (norm_nonneg x)).2 le_rfl
 
 /-- The first successive minimum for the closed unit ball is at least any lower bound for the
 norms of the nonzero vectors of `L`, for any nonzero `ℤ`-submodule `L`. -/
 theorem le_firstMinimum_of_forall_le_norm [FiniteDimensional ℝ E] (L : Submodule ℤ E)
     (hL : L ≠ ⊥) (hE : 0 < finrank ℝ E) {t : ℝ} (h : ∀ x ∈ L, x ≠ 0 → t ≤ ‖x‖) :
     t ≤ successiveMin L (ConvexBody.closedUnitBall E) ⟨0, hE⟩ := by
-  have hball {s : ℝ} (hs : 0 ≤ s) {x : E} := ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall
-    (x := x) (ConvexBody.coe_closedUnitBall (E := E)) hs
   obtain ⟨x, hx, hx0⟩ := L.ne_bot_iff.1 hL
   have hi : LinearIndependent ℝ fun _ : Fin 1 ↦ x := .of_subsingleton 0 hx0
   rw [successiveMin_def]
-  refine le_csInf ⟨‖x‖, norm_nonneg x, _, hi, fun _ ↦ ⟨hx, (hball (norm_nonneg x)).2 le_rfl⟩⟩ ?_
+  refine le_csInf ⟨‖x‖, norm_nonneg x, _, hi, fun _ ↦ ⟨hx,
+    (ConvexBody.mem_smul_closedUnitBall (norm_nonneg x)).2 le_rfl⟩⟩ ?_
   rintro s ⟨hs, v, hv, hvL⟩
-  exact (h (v 0) (hvL 0).1 (hv.ne_zero 0)).trans ((hball hs).1 (hvL 0).2)
+  exact (h (v 0) (hvL 0).1 (hv.ne_zero 0)).trans
+    ((ConvexBody.mem_smul_closedUnitBall hs).1 (hvL 0).2)
 
 /-- **Enlarging the lattice decreases the successive minima.** If `L ≤ M` for a discrete
 spanning lattice `L`, then every successive minimum of `M` with respect to `K` is at most the

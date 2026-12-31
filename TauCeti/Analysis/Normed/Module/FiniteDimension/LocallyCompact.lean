@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Module.FiniteDimension.CompactNhds
 
 /-!
 # Normed spaces locally inverted into a locally compact space
@@ -19,8 +19,7 @@ No algebraic structure on `X` is used. This is how a chart of a locally compact 
 in `V` bounds the dimension of `V`.
 
 A compact neighbourhood `K` of `ψ 0` on which `φ` is continuous has a compact image, and
-`φ '' K` contains every small `p = φ (ψ p)`. So `V` is locally compact, hence finite-dimensional
-by Riesz's theorem.
+`φ '' K` contains every small `p = φ (ψ p)`. So `V` is finite-dimensional by Riesz's theorem.
 
 ## Main results
 
@@ -28,7 +27,7 @@ by Riesz's theorem.
 
 ## References
 
-* The last step is Riesz's theorem, `FiniteDimensional.of_locallyCompactSpace` in Mathlib.
+* The last step is Riesz's theorem, `IsCompact.finiteDimensional_of_mem_nhds`.
 -/
 
 public section
@@ -47,13 +46,12 @@ theorem finiteDimensional_of_eventually_leftInverse {X V : Type*} [TopologicalSp
     (hφψ : ∀ᶠ p in 𝓝 (0 : V), φ (ψ p) = p) : FiniteDimensional ℝ V := by
   -- a compact neighbourhood `K` of `ψ 0` on which `φ` is continuous
   obtain ⟨K, hK, hKφ, hKc⟩ := local_compact_nhds hφ
-  -- its compact image contains every small `p = φ (ψ p)`, so `V` is locally compact
+  -- its compact image is a neighbourhood of `0`, since it contains every small `p = φ (ψ p)`
   have hmem : φ '' K ∈ 𝓝 (0 : V) := by
     filter_upwards [hφψ, hψ.preimage_mem_nhds hK] with p hp hpK
     exact ⟨ψ p, hpK, hp⟩
-  have := (hKc.image_of_continuousOn fun x hx ↦
-    (hKφ hx).continuousWithinAt).locallyCompactSpace_of_mem_nhds_of_addGroup hmem
-  exact .of_locallyCompactSpace ℝ
+  exact (hKc.image_of_continuousOn fun x hx ↦
+    (hKφ hx).continuousWithinAt).finiteDimensional_of_mem_nhds ℝ hmem
 
 end TauCeti
 

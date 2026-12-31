@@ -12,12 +12,11 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.MetricSpace.ProperSpace
 
-import Mathlib.Analysis.Normed.Operator.NNNorm
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.Algebra.Group.Pointwise
-import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Convex.Hull
+import TauCeti.Topology.Algebra.Module.FiniteDimension.CompactNhds
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Topology.MetricSpace.HausdorffDistance.IsometricMul
 
@@ -26,11 +25,11 @@ import TauCeti.Topology.MetricSpace.HausdorffDistance.IsometricMul
 
 A continuous linear map `f : V →L[ℝ] W` sends convex, compact, nonempty sets to convex, compact,
 nonempty sets, so it pushes a convex body `K` of `V` forward to the convex body `K.map f` of `W`
-with carrier `f '' K`. This is how a convex body is carried along a change of coordinates, for
-instance to transport the successive minima of a lattice with respect to a body along a linear
-equivalence. A convex body with nonempty interior is a compact neighbourhood of any interior point,
-so it forces the ambient Hausdorff real topological vector space to be finite-dimensional
-(`ConvexBody.finiteDimensional_of_mem_interior`).
+with carrier `f '' K`. This operation respects Minkowski sums and dilations. It is how a convex body
+is carried along a change of coordinates, for instance to transport the successive minima of a
+lattice with respect to a body along a linear equivalence. A convex body with nonempty interior is a
+compact neighbourhood of any interior point, so it forces the ambient Hausdorff real topological
+vector space to be finite-dimensional (`ConvexBody.finiteDimensional_of_mem_interior`).
 
 In a proper real seminormed space `V`, every closed metric ball `Metric.closedBall x r` of
 nonnegative radius `r` is likewise convex, compact, and nonempty, giving `ConvexBody.closedBall`.
@@ -96,17 +95,33 @@ theorem map_comp (g : W →L[ℝ] X) (f : V →L[ℝ] W) (K : ConvexBody V) :
     K.map (g.comp f) = (K.map f).map g :=
   ConvexBody.ext <| by simp only [coe_map, ContinuousLinearMap.coe_comp, Set.image_comp]
 
+/-- The image of the zero body is the zero body. -/
+@[simp]
+theorem map_zero (f : V →L[ℝ] W) : (0 : ConvexBody V).map f = 0 :=
+  ConvexBody.ext <| by simp only [coe_map, coe_zero, Set.image_zero, _root_.map_zero,
+    Set.singleton_zero]
+
+/-- The image of a Minkowski sum is the Minkowski sum of the images. -/
+@[simp]
+theorem map_add [ContinuousAdd V] [ContinuousAdd W] (f : V →L[ℝ] W) (K L : ConvexBody V) :
+    (K + L).map f = K.map f + L.map f :=
+  ConvexBody.ext <| by simp only [coe_map, coe_add, Set.image_add]
+
+/-- The image of a dilate is the dilate of the image. -/
+@[simp]
+theorem map_smul [ContinuousSMul ℝ V] [ContinuousSMul ℝ W] (f : V →L[ℝ] W) (c : ℝ)
+    (K : ConvexBody V) : (c • K).map f = c • K.map f :=
+  ConvexBody.ext <| by simp only [coe_map, coe_smul, image_smul_set]
+
 end Map
 
 /-- A convex body with an interior point lives in a finite-dimensional space: it contains a
-compact neighbourhood of that point, so `E` is locally compact and Riesz's theorem applies. Here `E`
-is any Hausdorff real topological vector space. -/
+compact neighbourhood of that point, so Riesz's theorem (`IsCompact.finiteDimensional_of_mem_nhds`)
+applies. Here `E` is any Hausdorff real topological vector space. -/
 theorem finiteDimensional_of_mem_interior {E : Type*} [TopologicalSpace E] [AddCommGroup E]
     [Module ℝ E] [T2Space E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
     {K : ConvexBody E} {x : E} (hK : x ∈ interior (K : Set E)) : FiniteDimensional ℝ E :=
-  haveI := K.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup
-    (mem_interior_iff_mem_nhds.1 hK)
-  .of_locallyCompactSpace ℝ
+  K.isCompact.finiteDimensional_of_mem_nhds ℝ (mem_interior_iff_mem_nhds.1 hK)
 
 section ClosedBall
 
@@ -174,7 +189,9 @@ theorem zero_mem_interior_of_coe_eq_closedBall {E : Type*} [PseudoMetricSpace E]
   rw [hK]
   exact mem_interior_iff_mem_nhds.2 (closedBall_mem_nhds 0 one_pos)
 
-/-- The origin belongs to the interior of `ConvexBody.closedUnitBall E`. -/
+/-- The origin belongs to the interior of `ConvexBody.closedUnitBall E`. This is a `simp↓` lemma so
+that it applies before `ConvexBody.coe_closedUnitBall` rewrites the carrier. -/
+@[simp↓]
 theorem zero_mem_interior_closedUnitBall {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     [ProperSpace E] : 0 ∈ interior (closedUnitBall E : Set E) :=
   zero_mem_interior_of_coe_eq_closedBall coe_closedUnitBall
@@ -185,6 +202,12 @@ theorem mem_smul_iff_norm_le_of_coe_eq_closedBall {E : Type*} [NormedAddCommGrou
     [NormedSpace ℝ E] {K : ConvexBody E} (hK : (K : Set E) = Metric.closedBall 0 1) {t : ℝ}
     (ht : 0 ≤ t) {x : E} : x ∈ t • (K : Set E) ↔ ‖x‖ ≤ t := by
   rw [hK, smul_unitClosedBall_of_nonneg ht, mem_closedBall_zero_iff]
+
+/-- For `t ≥ 0`, the dilate `t • closedUnitBall E` is the closed ball of radius `t`. -/
+theorem mem_smul_closedUnitBall {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [ProperSpace E] {t : ℝ} (ht : 0 ≤ t) {x : E} :
+    x ∈ t • (closedUnitBall E : Set E) ↔ ‖x‖ ≤ t :=
+  mem_smul_iff_norm_le_of_coe_eq_closedBall coe_closedUnitBall ht
 
 end ClosedUnitBall
 

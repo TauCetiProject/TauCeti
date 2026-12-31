@@ -18,6 +18,7 @@ import Mathlib.Topology.Algebra.Affine
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Polyhedron.Face
 import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
+import TauCeti.Topology.Algebra.Module.FiniteDimension.CompactNhds
 import TauCeti.Topology.Algebra.Module.SecondCountable
 
 /-!
@@ -231,8 +232,7 @@ theorem faces_finrank {K : NonemptyCompacts E} (hK : (interior (K : Set E)).None
     faces (finrank ℝ E) K = {K} := by
   -- `K` is a compact neighbourhood of an interior point, so `E` is finite-dimensional (Riesz).
   obtain ⟨x, hx⟩ := hK
-  have := K.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hx)
-  have : FiniteDimensional ℝ E := .of_locallyCompactSpace ℝ
+  have := K.isCompact.finiteDimensional_of_mem_nhds ℝ (mem_interior_iff_mem_nhds.1 hx)
   -- The differences `z - x` with `z` in the interior of `K` form a neighbourhood of `0` inside
   -- `vectorSpan ℝ K`, which is therefore everything.
   have htop : vectorSpan ℝ (K : Set E) = ⊤ := by
