@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Commensurable
 public import Mathlib.GroupTheory.Finiteness
+public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Topology.ContinuousMap.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
@@ -15,17 +16,19 @@ import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.GroupTheory.Coset.SubgroupOf
+import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.Algebra.GroupAction.FiniteGeneration
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 import TauCeti.Topology.Maps.Proper.Basic
 
 /-!
 # Discrete subgroups with compact coset space
 
 Let `Γ` be a discrete subgroup of a locally compact topological group `G` whose coset space
-`G ⧸ Γ` is compact. This file proves three facts about such a pair.
+`G ⧸ Γ` is compact. This file proves four facts about such a pair.
 
 * **Finite generation.** If `G` is connected, then `Γ` is finitely generated
   (`Subgroup.fg_of_compactSpace_quotient`). The action of `Γ` on `G` by right translation is
@@ -37,6 +40,10 @@ Let `Γ` be a discrete subgroup of a locally compact topological group `G` whose
   for a compactly supported bump function `ψ` equal to `1` on a compact set meeting every coset
   `g Γ`; both sums are locally finite because `Γ` meets every compact set in a finite set
   (`Subgroup.finite_preimage_coe_of_isCompact`).
+* **Centralizers.** For `γ ∈ Γ` with centralizer `G_γ` in `G`, the coset space `G_γ ⧸ (Γ ∩ G_γ)` is
+  compact, and so is `H ⧸ (Γ ∩ H)` for a closed subgroup `H ⊂ G_γ` if `Γ ∩ H` has finite index in
+  `Γ ∩ G_γ` (`Subgroup.compactSpace_quotient_subgroupOf_of_le_centralizer`): only finitely many
+  conjugates of `γ` in `Γ` lie in a given compact set.
 * **Compactness.** If `Γ` is compact, in particular finite, then `G` is compact
   (`Subgroup.compactSpace_of_compactSpace_subgroup`), as the projection `G → G ⧸ Γ` is proper.
   This uses neither discreteness nor local compactness.
@@ -68,6 +75,8 @@ Lie group with semisimple Lie algebra has finite fundamental group.
   together.
 * `Subgroup.exists_isOpen_isCompact_forall_exists_mul_mem`: an open neighbourhood of `1` inside a
   compact set, meeting every coset `g Γ`.
+* `Subgroup.compactSpace_quotient_subgroupOf_of_le_centralizer`: centralizers of elements of a
+  discrete cocompact subgroup are cocompact.
 * `Subgroup.fg_of_compactSpace_quotient`: a discrete subgroup with compact coset space of a
   connected locally compact group is finitely generated.
 * `Subgroup.exists_continuousMap_mul_eq_add`: every real homomorphism on `Γ` is
@@ -172,6 +181,46 @@ theorem exists_isOpen_isCompact_forall_exists_mul_mem :
   refine ⟨g⁻¹ * l, QuotientGroup.eq.mp hlg.symm, Or.inl ?_⟩
   rw [mul_inv_cancel_left]
   exact ⟨l, hl, 1, hV1, mul_one l⟩
+
+/-- **Centralizers in a discrete cocompact subgroup are cocompact.** Let `Γ` be a discrete subgroup
+of `G` with `G ⧸ Γ` compact and let `γ ∈ Γ`. For every closed subgroup `H` of the centralizer of `γ`
+in `G` whose trace on `Γ` has finite index in the centralizer of `γ` in `Γ`, the quotient of `H` by
+`Γ ∩ H` is compact. This applies to the centralizer itself, with index one. -/
+theorem compactSpace_quotient_subgroupOf_of_le_centralizer [DiscreteTopology Γ] {γ : G}
+    (hγ : γ ∈ Γ) {H : Subgroup G} (hH : IsClosed (H : Set G)) (hHγ : H ≤ centralizer {γ})
+    [H.IsFiniteRelIndex (Γ ⊓ centralizer {γ})] : CompactSpace (H ⧸ Γ.subgroupOf H) := by
+  obtain ⟨C, hC, hΓC⟩ :=
+    QuotientGroup.compactSpace_iff_exists_isCompact_coe_mul_eq_univ.1 ‹CompactSpace (G ⧸ Γ)›
+  let S := Γ ⊓ centralizer {γ}
+  have : (H.subgroupOf S).FiniteIndex := IsFiniteRelIndex.to_finiteIndex_subgroupOf
+  -- only finitely many conjugates of `γ` by elements of `Γ` lie in the compact set `C γ C⁻¹`
+  let Z : Set G := range (fun δ : Γ ↦ (δ : G)⁻¹ * γ * δ) ∩ (C * {γ} * C⁻¹)
+  have hZ : Z.Finite := by
+    refine ((Γ.finite_preimage_coe_of_isCompact
+      ((hC.mul (isCompact_singleton (x := γ))).mul hC.inv)).image Subtype.val).subset ?_
+    rintro _ ⟨⟨δ, rfl⟩, hδ⟩
+    exact ⟨⟨_, Γ.mul_mem (Γ.mul_mem (Γ.inv_mem δ.property) hγ) δ.property⟩, hδ, rfl⟩
+  have : Finite Z := hZ
+  choose r hr using fun z : Z ↦ z.property.1
+  -- so `H` lies in `(Γ ∩ H) T C` for the finite set `T` of the values of `t`
+  let t (p : (S ⧸ H.subgroupOf S) × Z) : G := (p.1.out : G)⁻¹ * r p.2
+  have hD : IsCompact (((↑) : H → G) ⁻¹' (range t * C)) :=
+    hH.isClosedEmbedding_subtypeVal.isCompact_preimage ((finite_range t).isCompact.mul hC)
+  refine QuotientGroup.compactSpace_of_isCompact_subgroup_mul_eq_univ hD
+    (eq_univ_of_forall fun h ↦ ?_)
+  obtain ⟨δ, hδ, c, hc, hh : δ * c = h⟩ := hΓC.ge (mem_univ (h : G))
+  have hconj : δ⁻¹ * γ * δ = c * γ * c⁻¹ :=
+    mul_mem_centralizer_singleton_iff.1 (hh ▸ hHγ h.property)
+  let z : Z := ⟨δ⁻¹ * γ * δ, ⟨⟨δ, hδ⟩, rfl⟩,
+    hconj ▸ mul_mem_mul (mul_mem_mul hc rfl) (inv_mem_inv.2 hc)⟩
+  have hs : r z * δ⁻¹ ∈ S :=
+    ⟨Γ.mul_mem (r z).property (Γ.inv_mem hδ),
+      mul_mem_centralizer_singleton_iff.2 (by rw [inv_inv]; exact hr z)⟩
+  obtain ⟨η, hη⟩ := QuotientGroup.mk_out_eq_mul (H.subgroupOf S) ⟨_, hs⟩
+  refine ⟨⟨(η : S), η.property⟩, (η : S).property.1, ⟨(η : S), η.property⟩⁻¹ * h, ?_,
+    mul_inv_cancel_left _ _⟩
+  refine ⟨t (_, z), mem_range_self (QuotientGroup.mk ⟨_, hs⟩, z), c, hc, ?_⟩
+  simp [t, hη, ← hh, mul_assoc]
 
 /-- **A discrete subgroup with compact coset space of a connected group is finitely generated.**
 Let `G` be a connected locally compact group and `Γ` a discrete subgroup with `G ⧸ Γ` compact.

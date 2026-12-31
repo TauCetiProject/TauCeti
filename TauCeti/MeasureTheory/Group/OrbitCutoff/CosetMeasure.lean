@@ -89,6 +89,13 @@ theorem cosetMeasure_def (μ : Measure G) (ν : Measure H) (i : H →* G) :
     μ.cosetMeasure ν i = letI := MulAction.compHom G i; ν.cutoffMeasure μ :=
   (rfl)
 
+/-- For the inclusion of a subgroup `H`, the coset measure is the cutoff measure of the action of
+`H` on `G` by left multiplication. -/
+theorem cosetMeasure_subtype (μ : Measure G) {H : Subgroup G} (ν : Measure H) :
+    μ.cosetMeasure ν H.subtype = ν.cutoffMeasure μ :=
+  -- the action of a subgroup on `G` is defined through its inclusion
+  (rfl)
+
 /-- The coset measure of the zero measure is zero. -/
 @[simp]
 theorem cosetMeasure_zero (ν : Measure H) (i : H →* G) : (0 : Measure G).cosetMeasure ν i = 0 := by
