@@ -395,9 +395,7 @@ exponents `p'` and `q'` satisfy `1/q' = 1/r + 1/p'` with the same `r`. Thus tran
 preserves the exponent of a diagonal map. The endpoint exponents `1` and `∞` are included. -/
 theorem holderTriple_conjExponent {r : ℝ≥0∞} (hp : 1 ≤ p) [r.HolderTriple q p] :
     r.HolderTriple p.conjExponent q.conjExponent := by
-  have hq : 1 ≤ q := one_le_right_of_inv_add_inv_le_one (p := r) (by
-    rw [← HolderTriple.inv_eq r q p]
-    exact ENNReal.inv_le_one.2 hp)
+  have hq : 1 ≤ q := hp.trans (HolderTriple.le q r p)
   have : Fact (1 ≤ p) := ⟨hp⟩
   have : Fact (1 ≤ q) := ⟨hq⟩
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'

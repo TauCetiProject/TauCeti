@@ -29,10 +29,7 @@ conjugate relation `1/q' − 1/p' = 1/p − 1/q` keeps the exponent `r`.
 ## Main results
 
 * `TauCeti.kolmogorovNumber_matrixCLM_diagonal`: `dₙ(D_σ) = aₙ(D_σ)` for `p ≤ q`.
-* `TauCeti.isLeast_kolmogorovNumber_matrixCLM_diagonal`: the common value as a least truncated
-  `ℓ^r` norm, for coefficients in any order.
-* `TauCeti.kolmogorovNumber_matrixCLM_diagonal_fin`,
-  `TauCeti.kolmogorovNumber_matrixCLM_diagonal_fin_eq_sum`: the tail formulae for nonincreasing
+* `TauCeti.kolmogorovNumber_matrixCLM_diagonal_fin_eq_sum`: the tail formula for nonincreasing
   `|σ|`.
 
 ## References
@@ -44,7 +41,6 @@ public section
 
 open Finset
 open scoped ENNReal Matrix NNReal
-open WithLp (toLp)
 
 namespace TauCeti
 
@@ -75,28 +71,6 @@ theorem kolmogorovNumber_matrixCLM_diagonal (hpq : p ≤ q) (σ : ι → 𝕜) (
 section HolderTriple
 
 variable (r : ℝ≥0∞) [r.HolderTriple q p]
-
-/-- Let `p, q ≥ 1` and `1/p = 1/r + 1/q`, where `r` is the exponent measuring the diagonal entries
-`σ` on a finite index type `ι` over `ℝ` or `ℂ`; this relation implies `p ≤ q`. The zero-based
-Kolmogorov number `dₙ` of the diagonal operator `D_σ : ℓ^q(ι) → ℓ^p(ι)`, `(D_σ x)ᵢ = σᵢ xᵢ`, is the
-least `ℓ^r` norm obtained by setting to zero the entries of `σ` on a set of at most `n` indices. -/
-theorem isLeast_kolmogorovNumber_matrixCLM_diagonal (σ : ι → 𝕜) (n : ℕ) :
-    IsLeast ((fun s : Finset ι ↦ ‖toLp r ((s : Set ι)ᶜ.indicator σ)‖) '' {s | #s ≤ n})
-      ((matrixCLM q p (Matrix.diagonal σ)).kolmogorovNumber n) := by
-  rw [kolmogorovNumber_matrixCLM_diagonal (ENNReal.HolderTriple.le q r p)]
-  exact isLeast_singularValue_matrixCLM_diagonal r σ n
-
-/-- **Kolmogorov numbers of a diagonal map into a smaller exponent.** Let `p, q ≥ 1` and
-`1/p = 1/r + 1/q`, and let `σ` consist of `m` real or complex coefficients with nonincreasing
-moduli. The diagonal operator `D_σ : ℓ^q → ℓ^p` on `Fin m` multiplies the `i`-th coordinate by
-`σᵢ`. Its zero-based Kolmogorov number `dₙ` is the `ℓ^r` norm of the tail of `σ` at the indices
-`k ≥ n`. If `n ≥ m`, this tail is empty and the Kolmogorov number is zero. -/
-theorem kolmogorovNumber_matrixCLM_diagonal_fin {m : ℕ} {σ : Fin m → 𝕜}
-    (hσ : Antitone fun k ↦ ‖σ k‖) (n : ℕ) :
-    ((matrixCLM q p (Matrix.diagonal σ)).kolmogorovNumber n : ℝ) =
-      ‖toLp r ({k : Fin m | n ≤ k}.indicator σ)‖ := by
-  rw [kolmogorovNumber_matrixCLM_diagonal (ENNReal.HolderTriple.le q r p)]
-  exact singularValue_matrixCLM_diagonal_fin r hσ n
 
 /-- **Kolmogorov numbers of a diagonal map into a smaller exponent, as a sum.** Let `p, q ≥ 1` and
 `1/p = 1/r + 1/q` with `r < ∞`, so that the `ℓ^r` norm is expressed as a sum. Let `σ` consist of
