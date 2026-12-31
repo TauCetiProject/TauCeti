@@ -407,7 +407,7 @@ theorem isWidth_iff {A : Set X} {w : ℝ} :
 with no wires. -/
 theorem hasExactSupply_of_restrictLE_one {T : CoordTensor K S} (hT : T.restrictLE 1) :
     HasExactSupply T 0 :=
-  ⟨S, subset_refl S, ⟨[]⟩, le_rfl, by rwa [pad_refl, WireSystem.tensor_mk_nil]⟩
+  ⟨S, subset_refl S, ⟨[]⟩, WireSystem.cost_mk_nil.le, by rwa [pad_refl, WireSystem.tensor_mk_nil]⟩
 
 namespace HasExactSupply
 
