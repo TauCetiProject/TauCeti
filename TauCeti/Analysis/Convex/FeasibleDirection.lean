@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 import Mathlib.Analysis.Convex.Basic
 import Mathlib.Analysis.Convex.Combination
 import Mathlib.Tactic.Module
+import TauCeti.Algebra.Order.Field.Pi
 import TauCeti.Analysis.Convex.Join
 import TauCeti.Analysis.Convex.Star
 import TauCeti.Geometry.Convex.Cone.FiniteDuality
@@ -40,6 +41,10 @@ neither `P` nor `V` need be finite-dimensional beyond the finiteness of `P`.
 For an infinite set the characterization fails: in the closed unit disc of `ℝ²`, the only
 functionals minimized at `p = (0, -1)` are the nonnegative multiples of `(x, y) ↦ y`, which are
 nonnegative on `u = (1, 0)`, but `p + ε • u` lies outside the disc for every `ε > 0`.
+
+If a point `p` lies outside the polytope, then so do the points `p + ε • u` with small `ε > 0`
+(`Set.Finite.exists_pos_forall_add_smul_notMem_convexHull`). This replaces the fact that polytopes
+are closed where no topology is available.
 
 ## References
 
@@ -132,3 +137,19 @@ theorem TauCeti.exists_mem_exists_pos_add_smul_sub_mem_convexHull {P : Set V} {p
     rw [heq]
     exact (convex_convexHull 𝕜 _) (subset_convexHull 𝕜 _ (Set.mem_insert y S)) (hS' hz)
       (mul_self_nonneg a) (by nlinarith) (by ring)
+
+/-- If `p` lies outside the convex hull of a finite set `P`, then so does `p + ε • u` for every
+direction `u` and all small enough `ε > 0`. -/
+theorem Set.Finite.exists_pos_forall_add_smul_notMem_convexHull {P : Set V} (hP : P.Finite) {p : V}
+    (hp : p ∉ convexHull 𝕜 P) (u : V) :
+    ∃ δ : 𝕜, 0 < δ ∧ ∀ ε, 0 < ε → ε < δ → p + ε • u ∉ convexHull 𝕜 P := by
+  simp only [hP.mem_convexHull_iff_forall_exists_apply_le, not_forall, not_exists, not_and,
+    not_le] at hp ⊢
+  obtain ⟨f, hf⟩ := hp
+  have := hP.to_subtype
+  obtain ⟨δ, hδ, h⟩ := TauCeti.exists_pos_forall_mul_lt (fun _ : P ↦ -f u)
+    (d := fun q ↦ f p - f q) fun q ↦ sub_pos.2 (hf q q.property)
+  refine ⟨δ, hδ, fun ε hε hεδ ↦ ⟨f, fun q hq ↦ ?_⟩⟩
+  have := h ε hε hεδ ⟨q, hq⟩
+  simp only [map_add, map_smul, smul_eq_mul]
+  linarith

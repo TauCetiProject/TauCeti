@@ -28,6 +28,11 @@ is étale, for instance an isogeny over a field of characteristic zero, it has `
 * `AbelianVariety.finite_kerCoeff`: for `φ` finite, `A(Lˢ)[φ]` is finite.
 * `AbelianVariety.finite_kerCoeff_of_comp_eq_mulBy`: `A(Lˢ)[φ]` is finite for every `φ` that divides
   some `[n]` with `n ≠ 0`.
+* `AbelianVariety.pointCoeffMap_mem_range_pointCoeffBaseChange_iff_of_formallyUnramified`: for `φ`
+  unramified, a point of `A(Mˢ)` comes from `Lˢ` exactly when its image under `φ` does, for every
+  extension `M` of `L`.
+* `AbelianVariety.kerCoeffBaseChange_bijective_of_formallyUnramified`: for `φ` unramified,
+  `A(Lˢ)[φ] → A(Mˢ)[φ]` is bijective.
 
 ## References
 
@@ -89,5 +94,38 @@ theorem finite_kerCoeff_of_comp_eq_mulBy {ψ : B ⟶ A} {n : ℤ} (hn : n ≠ 0)
     exact (isIsogeny_mulBy A hn).isFinite
   have : IsFinite (Hom.toSchemeHom φ) := .of_comp _ (Hom.toSchemeHom ψ)
   exact finite_kerCoeff L φ
+
+variable {L φ} in
+/-- **Unramified homomorphisms detect the points that come from `Lˢ`.** For `φ` unramified, for
+instance étale, a point `P` of `A(Mˢ)` comes from `Lˢ` along `τ` if and only if `φ(P)` does. -/
+theorem pointCoeffMap_mem_range_pointCoeffBaseChange_iff_of_formallyUnramified
+    [FormallyUnramified (Hom.toSchemeHom φ)] {M : Type u} [Field M] [Algebra K M] [Algebra L M]
+    [IsScalarTower K L M] (τ : SeparableClosure L →ₐ[L] SeparableClosure M) {P : A.PointCoeff M} :
+    pointCoeffMap M φ P ∈ (B.pointCoeffBaseChange τ).range ↔
+      P ∈ (A.pointCoeffBaseChange τ).range := by
+  refine ⟨fun ⟨R, hR⟩ ↦ ?_, fun ⟨R, hR⟩ ↦
+    ⟨pointCoeffMap L φ R, by rw [pointCoeffBaseChange_pointCoeffMap, hR]⟩⟩
+  obtain ⟨P, rfl⟩ := (A.pointCoeffEquiv M).surjective P
+  obtain ⟨R, rfl⟩ := (B.pointCoeffEquiv L).surjective R
+  rw [pointCoeffBaseChange_pointCoeffEquiv, pointCoeffMap_pointCoeffEquiv] at hR
+  obtain ⟨Q, hQ⟩ := Points.mem_range_map_of_mapHom_eq_map φ (τ.restrictScalars K)
+    ((B.pointCoeffEquiv M).injective hR).symm
+  exact ⟨A.pointCoeffEquiv L Q, by rw [pointCoeffBaseChange_pointCoeffEquiv, hQ]⟩
+
+variable {L φ} in
+/-- **The kernel of an unramified homomorphism on points does not grow under extension of separably
+closed fields**: for `φ` unramified, for instance étale, and any extension `M` of `L`, the map
+`A(Lˢ)[φ] → A(Mˢ)[φ]` is bijective. -/
+theorem kerCoeffBaseChange_bijective_of_formallyUnramified
+    [FormallyUnramified (Hom.toSchemeHom φ)] {M : Type u} [Field M] [Algebra K M] [Algebra L M]
+    [IsScalarTower K L M] (τ : SeparableClosure L →ₐ[L] SeparableClosure M) :
+    Function.Bijective (kerCoeffBaseChange φ τ) := by
+  refine ⟨kerCoeffBaseChange_injective τ, fun ⟨P, hP⟩ ↦ ?_⟩
+  have hP' : pointCoeffMap M φ P = 0 := hP
+  obtain ⟨Q, hQ⟩ := (pointCoeffMap_mem_range_pointCoeffBaseChange_iff_of_formallyUnramified τ).1
+    ⟨0, by rw [map_zero, hP']⟩
+  have hQ' : pointCoeffMap L φ Q = 0 := B.pointCoeffBaseChange_injective τ <| by
+    rw [pointCoeffBaseChange_pointCoeffMap, hQ, hP', map_zero]
+  exact ⟨⟨Q, hQ'⟩, Subtype.ext ((coe_kerCoeffBaseChange τ _).trans hQ)⟩
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

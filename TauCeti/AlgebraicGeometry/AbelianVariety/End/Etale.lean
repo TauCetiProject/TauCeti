@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
+public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.Ramification
 import TauCeti.AlgebraicGeometry.GroupScheme.Multiplication.Etale
 
@@ -22,8 +23,8 @@ finiteness of `A[n]` holds for every nonzero `n`
 When `n` vanishes in `K` and `A` has positive dimension, `[n]` is not even formally unramified
 (`AbelianVariety.not_formallyUnramified_mulBy_of_intCast_eq_zero`), so on a positive-dimensional
 abelian variety `[n]` is étale exactly when `n` is nonzero in `K`. In dimension zero `[n]` is the
-identity, hence étale for every `n`. Either way an étale `[n]` is an isogeny, in particular
-surjective (`AbelianVariety.isIsogeny_of_etale`).
+identity, hence étale for every `n`. Either way an étale `[n]` is an isogeny, like every étale
+homomorphism (`AbelianVariety.isIsogeny_of_etale`).
 
 ## Main results
 

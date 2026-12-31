@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.BumpFunction
+public import Mathlib.Geometry.Manifold.ContMDiffMap
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.OpenPos
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Geometry.Manifold.ChartedSpace
+import TauCeti.MeasureTheory.Integral.PeakFunction
 
 /-!
 # Smooth peak functions on manifolds
@@ -23,11 +26,14 @@ smooth approximate identities.
 
 * `TauCeti.exists_contMDiff_nonneg_tsupport_subset_integral_eq_one`: every neighbourhood of a
   point carries a nonnegative smooth compactly supported function of unit integral.
+* `TauCeti.exists_seq_hasCompactSupport_tendsto_integral_smul`: there is a sequence of
+  smooth compactly supported functions whose integrals against every continuous function `h`
+  converge to the value of `h` at a given point.
 -/
 
 public section
 
-open MeasureTheory Topology
+open Filter MeasureTheory Topology
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -55,5 +61,32 @@ theorem exists_contMDiff_nonneg_tsupport_subset_integral_eq_one [FiniteDimension
     b.hasCompactSupport.mul_left, fun x ↦ mul_nonneg (inv_nonneg.2 hpos.le) b.nonneg,
     tsupport_mul_subset_right.trans hb, ?_⟩
   rw [integral_const_mul, inv_mul_cancel₀ hpos.ne']
+
+variable (I : ModelWithCorners ℝ E H) in
+/-- **Smooth approximate identities at a point.** On a Hausdorff manifold modelled on a
+finite-dimensional space, with a measure positive on nonempty open sets and finite on compact sets,
+there is a sequence of smooth compactly supported functions `f j` such that `∫ f j • h` converges
+to `h x₀` for every continuous function `h` with values in a Banach space, compactly supported or
+not. -/
+theorem exists_seq_hasCompactSupport_tendsto_integral_smul [FiniteDimensional ℝ E]
+    [T2Space M] [IsManifold I ∞ M] [OpensMeasurableSpace M] (μ : Measure M)
+    [μ.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts μ] (x₀ : M) :
+    ∃ f : ℕ → C^∞⟮I, M; ℝ⟯, (∀ j, HasCompactSupport (f j)) ∧
+      ∀ {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z] [CompleteSpace Z] {h : M → Z},
+        Continuous h → Tendsto (fun j ↦ ∫ y, f j y • h y ∂μ) atTop (𝓝 (h x₀)) := by
+  have : FirstCountableTopology H := I.isClosedEmbedding.isInducing.firstCountableTopology
+  have := ChartedSpace.firstCountableTopology (H := H) (X := M)
+  obtain ⟨U, hU⟩ := (𝓝 x₀).exists_antitone_basis
+  choose f hf hfc hf0 hfU hf1 using fun j ↦
+    exists_contMDiff_nonneg_tsupport_subset_integral_eq_one I μ (hU.mem j)
+  refine ⟨fun j ↦ ⟨f j, hf j⟩, hfc, fun {Z} _ _ _ {h} hh ↦ ?_⟩
+  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  -- From some index on, `h` is within `ε / 2` of `h x₀` on the support of `f j`.
+  have hball := hh.continuousAt (Metric.closedBall_mem_nhds (h x₀) (half_pos hε))
+  filter_upwards [hU.eventually_subset hball] with j hj
+  rw [dist_eq_norm]
+  exact (CompactlySupportedContinuousMap.norm_integral_smul_sub_le
+    (φ := ⟨⟨f j, (hf j).continuous⟩, hfc j⟩) (hf0 j) (hf1 j) hh fun y hy ↦ by
+      simpa [dist_eq_norm] using hj (hfU j hy)).trans_lt (half_lt_self hε)
 
 end TauCeti

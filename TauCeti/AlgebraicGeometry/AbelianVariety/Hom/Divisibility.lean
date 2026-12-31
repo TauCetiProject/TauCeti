@@ -37,7 +37,7 @@ every homomorphism commutes with multiplication by `n`, factoring `f` through `[
 is the same as dividing it by `n`. When `n ≠ 0`, multiplication by `n` is an isogeny
 (`AbelianVariety.isIsogeny_mulBy`), hence surjective, in every characteristic of `K`.
 
-When `[n]` is étale, it is an isogeny (`AbelianVariety.isIsogeny_of_etale`), and `A[n]` is
+When `[n]` is étale, it is surjective (`AbelianVariety.surjective_of_flat`), and `A[n]` is
 étale over `K`, so a morphism out of it is determined by
 its points with values in a separably closed field (`hom_ext_of_etale_of_isSepClosed`). Then
 divisibility by `n` is detected on the geometric `n`-torsion points alone. This is the input for
