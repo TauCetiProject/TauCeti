@@ -281,6 +281,12 @@ theorem IsOfType.add (h : φ.IsOfType J p q) (h' : ψ.IsOfType J p q) :
 theorem IsOfType.smul (h : φ.IsOfType J p q) (c : ℂ) : (c • φ).IsOfType J p q :=
   ⟨h.1, by rw [map_smul, h.2, smul_comm]⟩
 
+/-- Multiplication by a smooth real function preserves the type of a form. -/
+theorem IsOfType.funSMul (h : φ.IsOfType J p q) (g : C^∞⟮I, M; ℝ⟯) :
+    (SmoothForm.funSMulₗ g φ).IsOfType J p q :=
+  isOfType_iff_forall.2 ⟨h.add_eq, fun x ↦ by
+    simpa only [coe_funSMulₗ, Complex.coe_smul] using (h.apply x).smul (g x : ℂ)⟩
+
 /-- Every complex-valued smooth function, as a `0`-form, has type `(0,0)`. -/
 theorem isOfType_zero_zero (φ : SmoothForm I M F 0) (J : SmoothAlmostComplexStructure I M) :
     φ.IsOfType J 0 0 :=

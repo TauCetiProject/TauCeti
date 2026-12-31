@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Ideal.Stalk
 public import TauCeti.AlgebraicGeometry.FormalScheme.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Stalk
 public import TauCeti.AlgebraicGeometry.FormalScheme.Spf.ThickeningIdeal
+public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Ker
 public import TauCeti.RingTheory.AdicRing.Quotient
 import TauCeti.AlgebraicGeometry.FormalScheme.Morphism
 import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Morphism.Stalk
@@ -88,33 +89,25 @@ variable {X Y Z : FormalScheme.{u}}
 
 /-- The kernel of the structure-sheaf map `O_Y → f_* O_X` of a morphism `f : X ⟶ Y`. -/
 noncomputable def ker (f : X ⟶ Y) : Y.IdealSheafData :=
-  Sheaf.idealKernel (J := Opens.grothendieckTopology Y)
-    (⟨f.hom.c⟩ : Y.sheaf ⟶ (TopCat.Sheaf.pushforward CommRingCat f.hom.base).obj X.sheaf)
+  f.hom.ker
 
 /-- A section lies in the kernel of `f` exactly when `f` sends it to zero. -/
 theorem mem_ker_sections_iff (f : X ⟶ Y) {U : Opens Y} {s : Y.presheaf.obj (op U)} :
-    s ∈ (ker f).sections (op U) ↔ f.hom.c.app (op U) s = 0 := by
-  rw [mem_sections (N := ker f), ker, Sheaf.idealKernel_obj (J := Opens.grothendieckTopology Y)]
-  exact RingHom.mem_ker
+    s ∈ (ker f).sections (op U) ↔ f.hom.c.app (op U) s = 0 :=
+  f.hom.mem_ker_sections_iff
 
 /-- The sections of the kernel of `f` over `U` form the kernel of the ring map `f.hom.c.app U`.
 This is the simp normal form of `mem_ker_sections_iff`, matching `Sheaf.idealKernel_obj`. -/
 @[simp]
 theorem ker_toSubmodule_obj (f : X ⟶ Y) (U : (Opens Y)ᵒᵖ) :
     (ker f).toSubmodule.obj U = RingHom.ker (f.hom.c.app U).hom :=
-  Sheaf.idealKernel_obj (J := Opens.grothendieckTopology Y) _ U
+  f.hom.ker_toSubmodule_obj U
 
 /-- The kernel of an isomorphism, in particular of an identity, is zero. -/
 @[simp]
-theorem ker_eq_bot_of_isIso (f : X ⟶ Y) [IsIso f] : ker f = ⊥ := by
-  let F := forgetToLocallyRingedSpace ⋙ LocallyRingedSpace.forgetToSheafedSpace ⋙
-    SheafedSpace.forgetToPresheafedSpace
-  let φ : Y.sheaf ⟶ (TopCat.Sheaf.pushforward CommRingCat f.hom.base).obj X.sheaf := ⟨f.hom.c⟩
-  -- the sheaf map of an isomorphism of presheafed spaces is an isomorphism, and the underlying
-  -- presheaf map of `φ` is that sheaf map `(F.map f).c`
-  have : IsIso ((sheafToPresheaf _ _).map φ) := PresheafedSpace.c_isIso_of_iso (F.map f)
-  have : IsIso φ := isIso_of_fully_faithful (sheafToPresheaf _ _) φ
-  exact Sheaf.idealKernel_eq_bot_of_isIso (J := Opens.grothendieckTopology Y) φ
+theorem ker_eq_bot_of_isIso (f : X ⟶ Y) [IsIso f] : ker f = ⊥ :=
+  have : IsIso f.hom := inferInstanceAs (IsIso (forgetToLocallyRingedSpace.map f))
+  f.hom.ker_eq_bot_of_isIso
 
 /-- Every section is killed by a morphism out of the empty formal scheme. -/
 @[simp]
@@ -397,9 +390,8 @@ theorem contraction_ker (g : Z ⟶ X) (f : X ⟶ Y) : (ker g).contraction f = ke
   rw [← contraction_bot, ← contraction_bot, contraction_comp]
 
 /-- Precomposition can only enlarge the kernel. -/
-theorem ker_le_ker_comp (g : Z ⟶ X) (f : X ⟶ Y) : ker f ≤ ker (g ≫ f) := by
-  rw [← contraction_ker, ← contraction_bot]
-  exact contraction_mono bot_le f
+theorem ker_le_ker_comp (g : Z ⟶ X) (f : X ⟶ Y) : ker f ≤ ker (g ≫ f) :=
+  g.hom.le_ker_comp f.hom
 
 /-- An ideal sheaf lies in the kernel of `f` exactly when its extension along `f` is zero. -/
 theorem le_ker_iff_extension_eq_bot {𝒥 : Y.IdealSheafData} {f : X ⟶ Y} :
@@ -473,26 +465,21 @@ theorem stalkIdeal_contraction (𝒥 : X.IdealSheafData) {f : X ⟶ Y}
 /-- The stalk at `f z` of the kernel of a morphism `f : Z ⟶ X` is contained in the kernel of the map
 of local rings `O_{X,f(z)} → O_{Z,z}`. -/
 theorem stalkIdeal_ker_le (f : Z ⟶ X) (z : Z) :
-    (ker f).stalkIdeal (R := X.sheaf) (f.hom.base z) ≤ RingHom.ker (f.hom.stalkMap z).hom := by
-  have := stalkIdeal_extension (ker f) f z
-  rw [extension_ker, stalkIdeal_bot (R := Z.sheaf)] at this
-  exact (Ideal.map_eq_bot_iff_le_ker _).mp this.symm
+    (ker f).stalkIdeal (R := X.sheaf) (f.hom.base z) ≤ RingHom.ker (f.hom.stalkMap z).hom :=
+  f.hom.stalkIdeal_ker_le z
 
 /-- **Stalks of a kernel.** If the topology of `Z` is induced along `f : Z ⟶ X`, for instance if `f`
 is a closed immersion, then the stalk of the kernel of `f` at a point `f z` is the kernel of the map
 of local rings `O_{X,f(z)} → O_{Z,z}`. -/
 theorem stalkIdeal_ker {f : Z ⟶ X} (hf : Topology.IsInducing f.hom.base) (z : Z) :
     (ker f).stalkIdeal (R := X.sheaf) (f.hom.base z) = RingHom.ker (f.hom.stalkMap z).hom :=
-  stalkIdeal_eq_ker_of_isInducing (R := X.sheaf) (S := Z.sheaf) f.hom.c
-    (fun _ _ ↦ mem_ker_sections_iff f) hf _
-    fun U hz s ↦ LocallyRingedSpace.stalkMap_germ_apply f.hom U z hz s
+  LocallyRingedSpace.stalkIdeal_ker hf z
 
 /-- The kernel of `f : Z ⟶ X` is the unit ideal at the points outside the closure of the image
 of `f`. -/
 theorem stalkIdeal_ker_eq_top (f : Z ⟶ X) {x : X} (hx : x ∉ closure (Set.range f.hom.base)) :
     (ker f).stalkIdeal (R := X.sheaf) x = ⊤ :=
-  stalkIdeal_eq_top_of_notMem_closure_range (R := X.sheaf) (S := Z.sheaf) f.hom.c
-    (fun _ _ ↦ mem_ker_sections_iff f) hx
+  f.hom.stalkIdeal_ker_eq_top hx
 
 section Spf
 

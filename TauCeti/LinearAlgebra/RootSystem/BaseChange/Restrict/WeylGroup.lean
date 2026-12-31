@@ -29,6 +29,8 @@ permutations. This file identifies the two Weyl groups via a canonical group iso
   `RootPairing.weylGroupRestrictScalars'Equiv_ofIdx`, and
   `RootPairing.coe_weylGroupRestrictScalars'Equiv`: compatibility with the permutation
   representation, simple reflections, and `Equiv.restrictScalars'Hom`.
+* `RootPairing.coe_weylGroupRestrictScalars'Equiv_smul`: compatibility with the actions on the
+  `K`-span of the roots.
 
 ## References
 
@@ -89,5 +91,15 @@ theorem coe_weylGroupRestrictScalars'Equiv (w : P.weylGroup) :
   simpa [Equiv.indexEquiv_restrictScalars'] using
     congrArg (fun p : _root_.Equiv.Perm ι ↦ p i)
       (P.weylGroupToPerm_weylGroupRestrictScalars'Equiv K w)
+
+/-- Corresponding elements of the Weyl groups of `P` and of `P.restrictScalars' K` act in the same
+way on the `K`-span of the roots. -/
+@[simp]
+theorem coe_weylGroupRestrictScalars'Equiv_smul (w : P.weylGroup)
+    (x : Submodule.span K (range P.root)) :
+    ((P.weylGroupRestrictScalars'Equiv K w • x : Submodule.span K (range P.root)) : M) =
+      w • (x : M) := by
+  rw [Subgroup.smul_def, coe_weylGroupRestrictScalars'Equiv, Equiv.restrictScalars'Hom_apply,
+    coe_restrictScalars'_smul, Subgroup.smul_def]
 
 end RootPairing
