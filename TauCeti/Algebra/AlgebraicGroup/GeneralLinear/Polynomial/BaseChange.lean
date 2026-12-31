@@ -23,6 +23,12 @@ is needed.
 * `TauCeti.GeneralLinear.twistedPolynomialComoduleBaseChangeIso`: the value of `extendScalars` on
   `TauCeti.GeneralLinear.twistedPolynomialComodule R n d m`.
 
+## Main results
+
+* `TauCeti.GeneralLinear.lTensor_coalgHomDesc_twistedPolynomialCoalgHom_injective`: polynomials of
+  degrees at most `N`, multiplied by `det ^ m`, inject into the coordinate ring of `GLₙ` over `R`
+  also after the tensor product with `A`.
+
 ## References
 
 * J. A. Green, *Polynomial Representations of GLₙ*, §§1–2.
@@ -56,6 +62,27 @@ theorem coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_twistedPolynomialCoalgHom
     polynomialCoordinateBialgHom_apply,
     coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_coordinateRingMap]
   simp
+
+/-- For a fixed power of the determinant, the joint inclusion of the homogeneous polynomials over
+`R` of degrees at most `N` in the coordinate ring of `GLₙ` stays injective after the tensor product
+with every `R`-algebra `A`, because it becomes the same map over `A`. -/
+theorem lTensor_coalgHomDesc_twistedPolynomialCoalgHom_injective (N : ℕ) (m : ℤ) :
+    Function.Injective ((Pi.coalgHomDesc fun d : Fin (N + 1) ↦
+      twistedPolynomialCoalgHom R n d m).toLinearMap.lTensor A) := by
+  let ε := TensorProduct.piRight R A A (fun d : Fin (N + 1) ↦
+      (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) (d : ℕ)).toSubmodule) ≪≫ₗ
+    LinearEquiv.piCongrRight fun d : Fin (N + 1) ↦
+      (MatrixMonoid.homogeneousSubcoalgebraBaseChangeEquiv R A (Fin n) d).toLinearEquiv
+  refine .of_comp (f := coordinateHopfAlgebraBaseChangeBialgEquiv R A n) ?_
+  convert (coalgHomDesc_twistedPolynomialCoalgHom_injective A n N m).comp ε.injective using 1
+  ext z
+  dsimp only [Function.comp_apply]
+  induction z with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a p =>
+    simpa [ε, TensorProduct.tmul_sum, -twistedPolynomialCoalgHom_apply] using
+      Finset.sum_congr rfl fun (d : Fin (N + 1)) _ ↦
+        coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_twistedPolynomialCoalgHom R A n d m a (p d)
 
 /-- The comparison of homogeneous polynomials over `A` with the scalar extension of those over `R`
 respects the coactions of the coordinate ring of `GLₙ` over `A`. -/
