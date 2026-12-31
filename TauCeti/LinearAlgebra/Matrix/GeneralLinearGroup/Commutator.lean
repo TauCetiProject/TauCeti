@@ -117,9 +117,7 @@ theorem _root_.Matrix.GeneralLinearGroup.commutator_eq_ker_det {a : K}
     exact hle (Subgroup.mem_top s)
 
 /-- A homomorphism from `GLₙ(K)` to a torsion-free commutative group that is trivial on scalar
-matrices is trivial. If `K` is finite, then so is `GLₙ(K)`. Otherwise the homomorphism is trivial on
-matrices of determinant one, as these are products of commutators, and `gⁿ` is the product of the
-scalar matrix `det g` and a matrix of determinant one. -/
+matrices is trivial. -/
 theorem _root_.Matrix.GeneralLinearGroup.eq_one_of_forall_scalar {M : Type*} [CommGroup M]
     [IsMulTorsionFree M] {φ : GL ι K →* M} (hφ : ∀ u, φ (GeneralLinearGroup.scalar ι u) = 1) :
     φ = 1 := by
@@ -130,6 +128,8 @@ theorem _root_.Matrix.GeneralLinearGroup.eq_one_of_forall_scalar {M : Type*} [Co
   rcases finite_or_infinite K with hK | hK
   · refine (pow_eq_one_iff_left (Nat.card_pos (α := GL ι K)).ne').1 ?_
     rw [← map_pow, pow_card_eq_one', map_one]
+  -- `gⁿ` is the product of the scalar matrix `det g` and a matrix of determinant one, and the
+  -- latter is a product of commutators.
   obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset ({0, 1} : Finset K)
   obtain ⟨ha₀, ha₁⟩ : a ≠ 0 ∧ a ≠ 1 := by simpa using ha
   have hmem : g ^ Fintype.card ι * (GeneralLinearGroup.scalar ι (GeneralLinearGroup.det g))⁻¹ ∈

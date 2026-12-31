@@ -6,19 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
-public import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.Basic
+public import TauCeti.MeasureTheory.Function.EquivariantL2.Basic
 import TauCeti.MeasureTheory.Group.QuotientMeasure.Basic
 
 /-!
 # Comparison of `L²(H \ X, ω; ρ)` with `L²` spaces of measures
 
 Let a group `H` act on a measurable space `X`, let `ω` be a unitary character of `H` and `ρ` a
-measure on the orbit space `H \ X`. This file compares the Hilbert space `L²(H \ X, ω; ρ)` of square
-integrable functions that transform under `ω` with ordinary `L²` spaces.
+measure on the orbit space `H \ X`. This file compares the inner product space `L²(H \ X, ω; ρ)` of
+square integrable functions that transform under `ω` with ordinary `L²` spaces.
 
 * If `ρ` is the image of a measure `m` on `X`, then sending the class of a function to its class
   modulo `m`-null sets is an isometric embedding into `L²(X, m)`. In particular the space is
-  separable if `m` is.
+  separable if `m` is and the functions have values in a separable space.
 * For the trivial character the space is `L²(H \ X, ρ)`.
 * Multiplying `ρ` by a constant `c` does not change the functions in the space, and multiplies the
   inner product and the squared norm by `c`.
@@ -31,7 +31,7 @@ integrable functions that transform under `ω` with ordinary `L²` spaces.
 
 ## Main results
 
-* `TauCeti.EquivariantL2.separableSpace`: separability.
+* `TauCeti.EquivariantL2.separableSpace`: separability, for separable `m` and `E`.
 * `TauCeti.isEquivariantL2_smul_measure_iff`,
   `TauCeti.EquivariantL2.norm_sq_toEquivariantL2_smul_measure`: rescaling the measure.
 -/

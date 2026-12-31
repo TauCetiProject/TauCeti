@@ -18,9 +18,10 @@ import TauCeti.MeasureTheory.Group.QuotientMeasure.Basic
 Let a group `H` act on a measurable space `X`, let `ω` be a unitary character of `H` and let `ρ` be
 a measure on the orbit space `H \ X`. For a function `f` on `X` with `f (h • x) = ω h • f x`, the
 norm `‖f x‖` depends only on the orbit of `x`, although `f x` does not. This file constructs the
-Hilbert space `L²(H \ X, ω; ρ)` of the strongly measurable functions of this kind for which
+inner product space `L²(H \ X, ω; ρ)` of the strongly measurable functions of this kind for which
 `∫_{H \ X} ‖f‖² dρ` is finite, where two functions are identified if they agree on almost every
-orbit. These are the square integrable sections of the Hermitian line bundle on `H \ X` associated
+orbit. It is a Hilbert space if the functions have values in a Hilbert space. For scalar functions
+its elements are the square integrable sections of the Hermitian line bundle on `H \ X` associated
 with `ω`; no measurable section of `X → H \ X` is chosen.
 
 The main case is a closed subgroup `H` of a locally compact group `X = G`. For `G` the adelic points
@@ -35,8 +36,8 @@ A function on `H \ X` attached to an invariant function `F` on `X` is written `q
 
 * `TauCeti.IsEquivariantL2 ω ρ f`: the function `f` is strongly measurable, transforms under `ω`,
   and is square integrable modulo `H`.
-* `TauCeti.EquivariantL2 ω ρ E`: the Hilbert space `L²(H \ X, ω; ρ)` of functions with values in
-  `E`.
+* `TauCeti.EquivariantL2 ω ρ E`: the inner product space `L²(H \ X, ω; ρ)` of functions with values
+  in `E`.
 * `TauCeti.IsEquivariantL2.toEquivariantL2`: the class of a function.
 * `TauCeti.EquivariantL2.liftIsometry`: a norm preserving linear map defined on functions induces a
   linear isometry on the space.
@@ -47,7 +48,7 @@ A function on `H \ X` attached to an invariant function `F` on `X` is written `q
   conjugate linear in the first variable.
 * `TauCeti.IsEquivariantL2.toEquivariantL2_eq_iff`: two functions have the same class exactly when
   they agree on almost every orbit.
-* `TauCeti.EquivariantL2.instCompleteSpace`: the space is complete.
+* `TauCeti.EquivariantL2.instCompleteSpace`: the space is complete if `E` is.
 
 ## References
 
@@ -92,7 +93,7 @@ theorem norm_map_smul (hf : IsEquivariantL2 ω ρ f) (h : H) (x : X) : ‖f (h �
 `x`. -/
 theorem norm_apply_out_mk (hf : IsEquivariantL2 ω ρ f) (x : X) :
     ‖f (Quotient.mk (orbitRel H X) x).out‖ = ‖f x‖ :=
-  apply_out_mk_of_smul_invariant (F := fun x ↦ ‖f x‖) hf.norm_map_smul x
+  MulAction.apply_out_mk_of_smul_invariant (F := fun x ↦ ‖f x‖) hf.norm_map_smul x
 
 /-- The inner product of two functions that transform under the same unitary character is
 invariant. -/
@@ -201,8 +202,9 @@ private instance : InnerProductSpace 𝕜 (PreEquivariantL2 ω ρ E) :=
 
 end PreEquivariantL2
 
-/-- **The Hilbert space `L²(H \ X, ω; ρ)`** of strongly measurable functions `f : X → E` with
-`f (h • x) = ω h • f x` and `∫_{H \ X} ‖f‖² dρ < ∞`, modulo equality on almost every orbit. -/
+/-- **The inner product space `L²(H \ X, ω; ρ)`** of strongly measurable functions `f : X → E` with
+`f (h • x) = ω h • f x` and `∫_{H \ X} ‖f‖² dρ < ∞`, modulo equality on almost every orbit. It is a
+Hilbert space if `E` is complete (`TauCeti.EquivariantL2.instCompleteSpace`). -/
 def EquivariantL2 (ω : H →* unitary 𝕜) (ρ : Measure (orbitRel.Quotient H X))
     (E : Type*) [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] : Type _ :=
   SeparationQuotient (PreEquivariantL2 ω ρ E)

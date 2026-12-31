@@ -10,6 +10,7 @@ import TauCeti.GroupTheory.Subgroup.NormalizedJoin
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Commutator
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -27,12 +28,14 @@ For `F` a number field and `A` its adele ring this describes the group by whose 
 ## Main definitions
 
 * `Matrix.GeneralLinearGroup.centerMulRange`: the subgroup `Z(A) GLₙ(F)`.
-* `Matrix.GeneralLinearGroup.centralCharacter`: a homomorphism `ω` on `Aˣ` that is trivial on `Fˣ`
-  defines the homomorphism `z γ ↦ ω z` on `Z(A) GLₙ(F)`.
+* `Matrix.GeneralLinearGroup.centerMulRangeCharacter`: a homomorphism `ω` on `Aˣ` that is trivial
+  on `Fˣ` defines the homomorphism `z γ ↦ ω z` on `Z(A) GLₙ(F)`.
 
 ## Main results
 
-* `Matrix.GeneralLinearGroup.mem_centerMulRange_iff`: the characterization.
+* `Matrix.GeneralLinearGroup.mem_centerMulRange_iff_exists`: the elements of `Z(A) GLₙ(F)` are the
+  products of a scalar matrix over `A` and an invertible matrix over `F`.
+* `Matrix.GeneralLinearGroup.mem_centerMulRange_iff`: the characterization by equations.
 * `Matrix.GeneralLinearGroup.eq_one_of_forall_mem_center`: a homomorphism from `Z(A) GLₙ(F)` to a
   torsion-free commutative group that is trivial on `Z(A)` is trivial.
 -/
@@ -48,8 +51,35 @@ variable {n F A : Type*} [Fintype n] [DecidableEq n] [Field F] [CommRing A] [Alg
 variable (n F A) in
 /-- The subgroup `Z(A) GLₙ(F)` of `GLₙ(A)`, of the products of an invertible scalar matrix over `A`
 and an invertible matrix over `F`. -/
-abbrev centerMulRange : Subgroup (GL n A) :=
+def centerMulRange : Subgroup (GL n A) :=
   Subgroup.center (GL n A) ⊔ (map (n := n) (algebraMap F A)).range
+
+/-- The centre of `GLₙ(A)` is contained in `Z(A) GLₙ(F)`. -/
+theorem center_le_centerMulRange : Subgroup.center (GL n A) ≤ centerMulRange n F A :=
+  le_sup_left
+
+/-- Invertible scalar matrices over `A` lie in `Z(A) GLₙ(F)`. -/
+@[simp]
+theorem scalar_mem_centerMulRange (u : Aˣ) : scalar n u ∈ centerMulRange n F A :=
+  center_le_centerMulRange (TauCeti.scalar_mem_center u)
+
+/-- Invertible matrices over `F` lie in `Z(A) GLₙ(F)`. -/
+@[simp]
+theorem map_mem_centerMulRange (γ : GL n F) : map (algebraMap F A) γ ∈ centerMulRange n F A :=
+  Subgroup.mem_sup_right ⟨γ, rfl⟩
+
+/-- The elements of `Z(A) GLₙ(F)` are the products of an invertible scalar matrix over `A` and an
+invertible matrix over `F`. -/
+theorem mem_centerMulRange_iff_exists {g : GL n A} :
+    g ∈ centerMulRange n F A ↔
+      ∃ (u : Aˣ) (γ : GL n F), scalar n u * map (algebraMap F A) γ = g := by
+  constructor
+  · intro hg
+    obtain ⟨z, hz, _, ⟨γ, rfl⟩, rfl⟩ := Subgroup.mem_sup_of_normal_left.1 hg
+    obtain ⟨u, rfl⟩ := center_eq_range_scalar.le hz
+    exact ⟨u, γ, rfl⟩
+  · rintro ⟨u, γ, rfl⟩
+    exact mul_mem (scalar_mem_centerMulRange u) (map_mem_centerMulRange γ)
 
 /-- An invertible matrix over `A` is the product of a scalar matrix and an invertible matrix over
 the field `F` exactly when all products of an entry of it with an entry of its inverse lie in
@@ -58,8 +88,9 @@ theorem mem_centerMulRange_iff {g : GL n A} :
     g ∈ centerMulRange n F A ↔
       ∀ a i j b, g.val a i * (g⁻¹).val j b ∈ (algebraMap F A).range := by
   constructor
-  · rw [Subgroup.mem_sup_of_normal_left]
-    rintro ⟨z, hz, _, ⟨γ, rfl⟩, rfl⟩ a i j b
+  · rw [mem_centerMulRange_iff_exists]
+    rintro ⟨u, γ, rfl⟩ a i j b
+    have hz := TauCeti.scalar_mem_center (ι := n) u
     refine ⟨γ.val a i * (γ⁻¹).val j b, ?_⟩
     rw [← Subgroup.mem_center_iff.1 hz, mul_apply_mul_inv_apply_of_mem_center _ hz, ← map_inv]
     exact map_mul _ _ _
@@ -87,8 +118,7 @@ theorem mem_centerMulRange_iff {g : GL n A} :
     obtain ⟨γ, hγ⟩ : scalar n v * g ∈ (map (n := n) (algebraMap F A)).range :=
       mem_range_map_iff.2 fun x y ↦ by
         simpa [scalar_apply, v, mul_comm, -coe_units_inv] using h x y i a
-    refine Subgroup.mem_sup_of_normal_left.2
-      ⟨scalar n v⁻¹, center_eq_range_scalar.ge ⟨v⁻¹, rfl⟩, _, ⟨γ, rfl⟩, ?_⟩
+    refine mem_centerMulRange_iff_exists.2 ⟨v⁻¹, γ, ?_⟩
     rw [hγ, map_inv, inv_mul_cancel_left]
 
 /-- Let `φ` be a homomorphism from the group of products of a scalar matrix over `A` and an
@@ -99,16 +129,16 @@ theorem eq_one_of_forall_mem_center {M : Type*} [CommGroup M] [IsMulTorsionFree 
     (hφ : ∀ z : centerMulRange n F A, (z : GL n A) ∈ Subgroup.center (GL n A) → φ z = 1) :
     φ = 1 := by
   let j : GL n F →* centerMulRange n F A :=
-    (Subgroup.inclusion le_sup_right).comp (map (algebraMap F A)).rangeRestrict
+    (map (algebraMap F A)).codRestrict _ map_mem_centerMulRange
   have hj : φ.comp j = 1 := eq_one_of_forall_scalar fun u ↦ hφ _ <| by
     refine center_eq_range_scalar.ge ⟨Units.map (algebraMap F A) u, ?_⟩
     ext a b
     by_cases hab : a = b <;> simp [j, scalar_apply, hab]
   ext ⟨g, hg⟩
-  obtain ⟨z, hz, _, ⟨γ, rfl⟩, rfl⟩ := Subgroup.mem_sup_of_normal_left.1 hg
-  have h : (⟨z * map (algebraMap F A) γ, hg⟩ : centerMulRange n F A) =
-      ⟨z, Subgroup.mem_sup_left hz⟩ * j γ := Subtype.ext rfl
-  rw [h, map_mul, hφ _ hz, one_mul]
+  obtain ⟨u, γ, rfl⟩ := mem_centerMulRange_iff_exists.1 hg
+  have h : (⟨scalar n u * map (algebraMap F A) γ, hg⟩ : centerMulRange n F A) =
+      ⟨scalar n u, scalar_mem_centerMulRange u⟩ * j γ := Subtype.ext rfl
+  rw [h, map_mul, hφ _ (TauCeti.scalar_mem_center u), one_mul]
   exact DFunLike.congr_fun hj γ
 
 variable [Nonempty n] {D : Type*} [Group D]
@@ -121,7 +151,7 @@ private theorem ofInjective_scalar_symm_apply (u : Aˣ) :
 /-- Let `ω` be a homomorphism on the units of `A` that is trivial on the nonzero elements of `F`.
 This is the homomorphism `z γ ↦ ω z` on the group of products of a scalar matrix `z` and an
 invertible matrix `γ` over `F`. -/
-noncomputable def centralCharacter (ω : Aˣ →* D)
+noncomputable def centerMulRangeCharacter (ω : Aˣ →* D)
     (hω : ∀ x : Fˣ, ω (Units.map (algebraMap F A) x) = 1) :
     centerMulRange n F A →* D :=
   Subgroup.liftSupOfRightLeNormalizer _ _ Subgroup.le_normalizer_of_normal
@@ -145,12 +175,12 @@ noncomputable def centralCharacter (ω : Aˣ →* D)
 
 /-- The value of the character `z γ ↦ ω z`. -/
 @[simp]
-theorem centralCharacter_scalar_mul_map (ω : Aˣ →* D)
+theorem centerMulRangeCharacter_scalar_mul_map (ω : Aˣ →* D)
     (hω : ∀ x : Fˣ, ω (Units.map (algebraMap F A) x) = 1) (u : Aˣ) (γ : GL n F)
     (h : scalar n u * map (algebraMap F A) γ ∈ centerMulRange n F A) :
-    centralCharacter ω hω ⟨_, h⟩ = ω u := by
-  have hu : scalar n u ∈ Subgroup.center (GL n A) := center_eq_range_scalar.ge ⟨u, rfl⟩
-  rw [centralCharacter]
+    centerMulRangeCharacter ω hω ⟨_, h⟩ = ω u := by
+  have hu : scalar n u ∈ Subgroup.center (GL n A) := TauCeti.scalar_mem_center u
+  rw [centerMulRangeCharacter]
   refine (Subgroup.liftSupOfRightLeNormalizer_mul _ _ _ _ _ _ _ ⟨_, hu⟩
     (⟨_, γ, rfl⟩ : (map (n := n) (algebraMap F A)).range)).trans ?_
   rw [one_apply, mul_one]
@@ -158,18 +188,18 @@ theorem centralCharacter_scalar_mul_map (ω : Aˣ →* D)
 
 /-- The character `z γ ↦ ω z` restricts to `ω` on scalar matrices. -/
 @[simp]
-theorem centralCharacter_scalar (ω : Aˣ →* D)
+theorem centerMulRangeCharacter_scalar (ω : Aˣ →* D)
     (hω : ∀ x : Fˣ, ω (Units.map (algebraMap F A) x) = 1) (u : Aˣ)
     (h : scalar n u ∈ centerMulRange n F A) :
-    centralCharacter ω hω ⟨_, h⟩ = ω u := by
-  simpa using centralCharacter_scalar_mul_map ω hω u 1 (by simpa using h)
+    centerMulRangeCharacter ω hω ⟨_, h⟩ = ω u := by
+  simpa using centerMulRangeCharacter_scalar_mul_map ω hω u 1 (by simp)
 
 /-- The character `z γ ↦ ω z` is trivial on invertible matrices over `F`. -/
 @[simp]
-theorem centralCharacter_map (ω : Aˣ →* D)
+theorem centerMulRangeCharacter_map (ω : Aˣ →* D)
     (hω : ∀ x : Fˣ, ω (Units.map (algebraMap F A) x) = 1) (γ : GL n F)
     (h : map (algebraMap F A) γ ∈ centerMulRange n F A) :
-    centralCharacter ω hω ⟨_, h⟩ = 1 := by
-  simpa using centralCharacter_scalar_mul_map ω hω 1 γ (by simpa using h)
+    centerMulRangeCharacter ω hω ⟨_, h⟩ = 1 := by
+  simpa using centerMulRangeCharacter_scalar_mul_map ω hω 1 γ (by simp)
 
 end Matrix.GeneralLinearGroup

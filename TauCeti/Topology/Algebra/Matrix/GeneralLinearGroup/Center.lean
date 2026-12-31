@@ -32,7 +32,7 @@ variable {n F A : Type*} [Fintype n] [DecidableEq n] [Field F] [CommRing A] [Alg
   [TopologicalSpace A] [IsTopologicalRing A]
 
 /-- The product of an entry of an invertible matrix and an entry of its inverse is continuous. -/
-theorem continuous_mul_inv_apply (a i j b : n) :
+theorem continuous_apply_mul_inv_apply (a i j b : n) :
     Continuous fun g : GL n A ↦ g.val a i * (g⁻¹).val j b :=
   (Units.continuous_val.matrix_elem a i).mul (Units.continuous_coe_inv.matrix_elem j b)
 
@@ -46,6 +46,6 @@ theorem isClosed_centerMulRange (hF : IsClosed ((algebraMap F A).range : Set A))
     simp only [SetLike.mem_coe, mem_centerMulRange_iff, Set.mem_iInter, Set.mem_preimage]
   rw [h]
   exact isClosed_iInter fun a ↦ isClosed_iInter fun i ↦ isClosed_iInter fun j ↦
-    isClosed_iInter fun b ↦ hF.preimage (continuous_mul_inv_apply a i j b)
+    isClosed_iInter fun b ↦ hF.preimage (continuous_apply_mul_inv_apply a i j b)
 
 end Matrix.GeneralLinearGroup

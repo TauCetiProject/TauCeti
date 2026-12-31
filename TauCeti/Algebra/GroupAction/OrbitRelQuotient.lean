@@ -36,6 +36,10 @@ equivariant maps and invariant subsets live in
   orbit class exactly when one is a translate of the other.
 * `TauCeti.MulAction.exists_smul_out_eq`: every point of an orbit is a translate of the chosen
   representative `Quotient.out` of that orbit.
+* `TauCeti.MulAction.apply_out_mk_of_smul_invariant`: an invariant function takes the same value at
+  a point and at the chosen representative of its orbit. So such a function `F` gives the function
+  `q ↦ F q.out` on the orbit space, and this is compatible with actions that commute with that of
+  the group (`TauCeti.MulAction.apply_smul_out_of_smul_invariant`).
 * `TauCeti.MulAction.injOn_quotientMk_slice`: if the slice map `(g, s) ↦ g • σ s` is injective
   on `G × U`, then distinct points of `U` lie in distinct orbits.
 * `TauCeti.MulAction.injOn_quotientMk_of_disjoint_smul` and
@@ -239,6 +243,16 @@ existential form. -/]
 lemma MulAction.exists_smul_out_eq {y : X} {ω : MulAction.orbitRel.Quotient G X}
     (h : (Quotient.mk'' y : MulAction.orbitRel.Quotient G X) = ω) : ∃ g : G, g • ω.out = y :=
   MulAction.mem_orbit_iff.1 <| MulAction.mk_eq_iff_mem_orbit_out.1 h
+
+/-- An invariant function takes the same value at `x` and at the chosen representative of the orbit
+of `x`. -/
+@[to_additive AddAction.apply_out_mk_of_vadd_invariant /-- An invariant function takes the same
+value at `x` and at the chosen representative of the orbit of `x`. -/]
+theorem MulAction.apply_out_mk_of_smul_invariant {β : Type*} {F : X → β}
+    (hF : ∀ (g : G) (x : X), F (g • x) = F x) (x : X) :
+    F (Quotient.mk (MulAction.orbitRel G X) x).out = F x := by
+  obtain ⟨g, hg⟩ := MulAction.exists_smul_out_eq (G := G) (y := x) rfl
+  rw [← hF g, hg]
 
 /-- **Slices meet each orbit at most once.** If the slice map `(g, s) ↦ g • σ s` is injective on
 `G × U`, then distinct points of `U` lie in distinct orbits. -/
@@ -1056,6 +1070,18 @@ theorem MulAction.orbitRelQuotientSMulEquiv_smul {L : Type*} [SMul L X] [SMulCom
       (smul_comm l g a).symm]
 
 end SMulEquivComm
+
+/-- If an action of `L` commutes with that of `G`, then the function on the orbit space attached to
+the translate of a `G`-invariant function by `l` is the translate by `l` of the function attached to
+it. -/
+@[to_additive AddAction.apply_vadd_out_of_vadd_invariant /-- If an additive action of `L` commutes
+with that of `G`, then the function on the orbit space attached to the translate of a `G`-invariant
+function by `l` is the translate by `l` of the function attached to it. -/]
+theorem MulAction.apply_smul_out_of_smul_invariant {G X L β : Type*} [Group G] [MulAction G X]
+    [SMul L X] [SMulCommClass L G X] {F : X → β} (hF : ∀ (g : G) (x : X), F (g • x) = F x) (l : L)
+    (q : MulAction.orbitRel.Quotient G X) : F (l • q.out) = F (l • q).out := by
+  rw [← MulAction.apply_out_mk_of_smul_invariant hF, ← MulAction.orbitRel.Quotient.smul_mk,
+    Quotient.out_eq]
 
 /-! ### Orbit spaces of `Multiplicative` and `Additive` actions -/
 

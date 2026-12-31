@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Group.Arithmetic
 public import TauCeti.MeasureTheory.Group.Action
 public import TauCeti.RepresentationTheory.Continuous.LpKoopman.RightTranslation
 public import TauCeti.RepresentationTheory.Continuous.Unitary.CentralCharacter
-public import TauCeti.RepresentationTheory.Continuous.Unitary.EquivariantL2.Maps
+public import TauCeti.MeasureTheory.Function.EquivariantL2.Maps
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Topology.Baire.LocallyCompactRegular
@@ -22,8 +22,8 @@ import TauCeti.RepresentationTheory.Continuous.Unitary.Borel
 
 Let a group `H` act on a measurable space `X`, let `ω` be a unitary character of `H`, and let a
 group `G` act on `X` on the right, commuting with `H` and preserving a measure `ρ` on `H \ X`. Then
-`G` acts on the Hilbert space `L²(H \ X, ω; ρ)` of square integrable functions that transform under
-`ω`, by `(R(g) f) x = f (x g)`. This representation is unitary.
+`G` acts on the inner product space `L²(H \ X, ω; ρ)` of square integrable functions that transform
+under `ω`, by `(R(g) f) x = f (x g)`. This representation is unitary.
 
 It is strongly continuous if `H` is a closed subgroup of a second countable locally compact group
 `X = G` and `ρ` is finite on compact sets. More generally this holds if `ρ` is the image of a
@@ -75,7 +75,7 @@ theorem IsEquivariantL2.comp_smul {L : Type*} [Group L] [MulAction L X] [SMulCom
   stronglyMeasurable := hf.stronglyMeasurable.comp_measurable (measurable_const_smul l)
   map_smul h x := by rw [smul_comm, hf.map_smul]
   memLp_norm := by
-    have h := apply_smul_out_of_smul_invariant (F := fun x ↦ ‖f x‖) hf.norm_map_smul l
+    have h := MulAction.apply_smul_out_of_smul_invariant (F := fun x ↦ ‖f x‖) hf.norm_map_smul l
     simpa only [h, Function.comp_def] using
       hf.memLp_norm.comp_measurePreserving (measurePreserving_smul l ρ)
 
@@ -135,7 +135,8 @@ theorem equivLp_rightTranslation (g : G) (u : EquivariantL2 (1 : H →* unitary 
       (measurePreserving_smul (op g) ρ).quasiMeasurePreserving.ae hf.memLp_out.coeFn_toLp]
       with q h₁ h₂ h₃
     rw [h₁, h₂, h₃]
-    exact apply_smul_out_of_smul_invariant (fun h x ↦ by simpa using hf.map_smul h x) (op g) q
+    exact MulAction.apply_smul_out_of_smul_invariant
+      (fun h x ↦ by simpa using hf.map_smul h x) (op g) q
 
 /-! ### Strong continuity -/
 
