@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.MetricSpace.Lebesgue
 
 /-!
 # Properly discontinuous actions on metric spaces
@@ -106,11 +107,9 @@ theorem IsCompact.exists_pos_forall_dist_smul_lt_imp_smul_eq_self {X : Type*}
     (G : Type*) [SMul G X] [ContinuousConstSMul G X] [ProperlyDiscontinuousSMul G X] :
     ∃ ε > 0, ∀ x ∈ K, ∃ y : X, ∀ g : G, dist (g • x) x < ε → g • y = y := by
   choose U hU hfix using ProperlyDiscontinuousSMul.exists_nhds_image_smul_eq_self G (T := X)
-  have hcover : K ⊆ ⋃ x, interior (U x) :=
-    fun x _ ↦ mem_iUnion.mpr ⟨x, mem_interior_iff_mem_nhds.mpr (hU x)⟩
-  obtain ⟨ε, hε, h⟩ := lebesgue_number_lemma_of_metric hK (fun _ ↦ isOpen_interior) hcover
+  obtain ⟨ε, hε, h⟩ :=
+    TauCeti.lebesgue_number_lemma_of_metric_of_mem_nhds hK (c := U) (fun x _ ↦ ⟨x, hU x⟩)
   refine ⟨ε, hε, fun x hx ↦ ?_⟩
-  obtain ⟨y, hy⟩ := h x hx
-  have hsub := hy.trans interior_subset
+  obtain ⟨y, hsub⟩ := h x hx
   exact ⟨y, fun g hg ↦ hfix y g ⟨g • x, mem_image_of_mem _ (hsub (mem_ball_self hε)),
     hsub (mem_ball.mpr hg)⟩⟩
