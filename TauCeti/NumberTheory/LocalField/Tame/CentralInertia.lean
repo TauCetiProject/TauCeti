@@ -7,8 +7,8 @@ module
 
 public import Mathlib.GroupTheory.Commutator.Basic
 public import TauCeti.NumberTheory.LocalField.RamificationGroup
-import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.GroupTheory.Commutator.Subgroup
 import TauCeti.NumberTheory.LocalField.ResidueCorrespondence
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Conjugation
 
@@ -29,8 +29,8 @@ meeting `G_0` in `G_1`. The residue field in the bound is that of the base field
 
 * `TauCeti.LocalFieldsRamification.relIndex_lowerRamificationGroup_one_dvd_iff`: the index of wild
   inertia divides `q - 1` if and only if `[G, G_0] ≤ G_1`.
-* `TauCeti.LocalFieldsRamification.relIndex_lowerRamificationGroup_one_dvd_of_ker_inf_le`: the
-  bound from a homomorphism to an abelian group.
+* `MonoidHom.relIndex_lowerRamificationGroup_one_dvd_of_ker_inf_le`: the bound from a homomorphism
+  to an abelian group.
 
 ## References
 
@@ -61,8 +61,7 @@ theorem relIndex_lowerRamificationGroup_one_dvd_iff :
     ker_tameCharacter (FixedPoints.subalgebra ℤ 𝒪[L] (L ≃ₐ[K] L))
   -- The index is the order of the image of the tame character, a cyclic group.
   rw [Subgroup.relIndex, lowerRamificationGroup_def, lowerRamificationGroup_def, ← hker,
-    Subgroup.index_ker, ← IsCyclic.exponent_eq_card, Monoid.exponent_dvd_iff_forall_pow_eq_one,
-    Subgroup.commutator_le]
+    Subgroup.index_ker, ← IsCyclic.exponent_eq_card, Monoid.exponent_dvd_iff_forall_pow_eq_one]
   -- A value of the tame character is a `(q - 1)`-th root of unity exactly when it lies in the
   -- residue field of `K`, that is, when it is fixed by the Galois group.
   have hfix (σ : ramificationGroup (L ≃ₐ[K] L) 𝒪[L] 0) :
@@ -82,23 +81,23 @@ theorem relIndex_lowerRamificationGroup_one_dvd_iff :
   rw [hrange]
   simp only [hfix]
   constructor
-  · intro h g _ σ hσ
-    have hmem : MulAut.conjNormal g ⟨σ, hσ⟩ * ⟨σ, hσ⟩⁻¹ ∈ t.ker := by
-      rw [MonoidHom.mem_ker, map_mul, h, map_inv, mul_inv_cancel]
-    rw [hker] at hmem
-    simpa [commutatorElement_def] using Subgroup.mem_subgroupOf.1 hmem
+  · intro h
+    have hle := t.commutator_le_map_ker_of_conjNormal (H := ⊤) fun g _ σ ↦ h σ g
+    rw [hker, Subgroup.subgroupOf_map_subtype] at hle
+    exact hle.trans inf_le_left
   · intro h σ g
     have hmem : MulAut.conjNormal g σ * σ⁻¹ ∈ t.ker := by
       rw [hker, Subgroup.mem_subgroupOf]
-      simpa [commutatorElement_def] using h g (Subgroup.mem_top g) σ σ.property
+      simpa [commutatorElement_def] using
+        Subgroup.commutator_le.1 h g (Subgroup.mem_top g) σ σ.property
     rwa [MonoidHom.mem_ker, map_mul, map_inv, mul_inv_eq_one] at hmem
 
 variable {K L} in
 /-- If the kernel of a homomorphism from the Galois group to an abelian group meets inertia inside
 wild inertia, then the index of wild inertia in inertia divides `q - 1`, for `q` the cardinality of
 the residue field of the base. -/
-theorem relIndex_lowerRamificationGroup_one_dvd_of_ker_inf_le {A : Type*} [CommGroup A]
-    (f : (L ≃ₐ[K] L) →* A)
+theorem _root_.MonoidHom.relIndex_lowerRamificationGroup_one_dvd_of_ker_inf_le
+    {A : Type*} [CommGroup A] (f : (L ≃ₐ[K] L) →* A)
     (hf : f.ker ⊓ lowerRamificationGroup K L 0 ≤ lowerRamificationGroup K L 1) :
     (lowerRamificationGroup K L 1).relIndex (lowerRamificationGroup K L 0) ∣
       Nat.card 𝓀[K] - 1 :=

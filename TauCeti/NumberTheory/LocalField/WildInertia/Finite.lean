@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.RamificationGroup
+import TauCeti.GroupTheory.Index.Basic
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.NumberTheory.LocalField.UnitFiltration.RamificationGroup
 
@@ -55,8 +56,7 @@ theorem isPGroup_iff_le_lowerRamificationGroup_one {H : Subgroup (L ≃ₐ[K] L)
   by_contra h
   refine not_dvd_index_ramificationGroup_one (L := L) (L ≃ₐ[K] L) p
     ((hp.dvd_index_subgroupOf h).trans ?_)
-  rw [← lowerRamificationGroup_def, ← lowerRamificationGroup_def, ← Subgroup.relIndex,
-    ← Subgroup.relIndex_subgroupOf hH]
-  exact Subgroup.relIndex_dvd_index_of_normal _ _
+  rw [← lowerRamificationGroup_def, ← lowerRamificationGroup_def, ← Subgroup.relIndex]
+  exact Subgroup.relIndex_dvd_of_le_right hH
 
 end TauCeti.LocalFieldsRamification

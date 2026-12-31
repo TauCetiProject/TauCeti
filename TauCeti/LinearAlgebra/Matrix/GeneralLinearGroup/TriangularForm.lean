@@ -8,8 +8,10 @@ module
 public import Mathlib.GroupTheory.PGroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InvariantLine
-import Mathlib.Algebra.CharP.Reduced
+import TauCeti.Algebra.CharP.Unipotent
+import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.GroupTheory.PGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.Commute
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
 import TauCeti.RepresentationTheory.Basic
@@ -30,7 +32,7 @@ to the additive group of `K`, and conjugation by `g` multiplies it by the ratio 
 two diagonal characters. When `ρ` is faithful, the elements with trivial diagonal form the largest
 `p`-subgroup of `G`.
 
-A central element of `N` on which `ρ` is nontrivial forces the diagonal ratio to be trivial, and
+An element of `N ∩ Z(G)` on which `ρ` is nontrivial forces the diagonal ratio to be trivial, and
 then the image is commutative. So a noncommutative group with a faithful two-dimensional
 representation in characteristic `p` has no central element of order `p`. For `p = 2` it has no
 normal subgroup of order two.
@@ -45,8 +47,8 @@ characteristic `p`, with `N` its wild inertia group.
   invariant line.
 * `MonoidHom.exists_conj_GL2Borel_of_isPGroup`: the triangular form adapted to a normal
   `p`-subgroup, with the conjugation action on its additive parameter.
-* `TauCeti.GL2Borel.isPGroup_iff_le_ker_diag_comp`: the `p`-subgroups of a group embedded in the
-  Borel subgroup are the subgroups with trivial diagonal.
+* `TauCeti.GL2Borel.isPGroup_iff_le_ker_diag_comp`: a subgroup embedded in the Borel subgroup is a
+  `p`-group exactly when its diagonal is trivial.
 * `MonoidHom.isMulCommutative_of_mem_center_of_orderOf_eq`: a faithful two-dimensional
   representation in characteristic `p` of a group with a central element of order `p` has
   commutative source.
@@ -65,7 +67,9 @@ public section
 
 open Matrix TauCeti
 
-namespace TauCeti.GL2Borel
+namespace MonoidHom
+
+open GL2Borel
 
 section CommRing
 
@@ -89,34 +93,34 @@ theorem exists_eq_unipotentHom_of_le_ker_diag_comp (β : G →* GL2Borel R) {N :
     rw [coe_unipotentHom, UpperUnitriangularGroup.upperRightHom_toAdd_finTwoCoord]
     simp [u]
   refine ⟨UpperUnitriangularGroup.finTwoCoord.comp u, hc, fun g n ↦ unipotentHom_injective ?_⟩
-  rw [unipotentHom_eq_conj, MonoidHom.comp_apply, MonoidHom.comp_apply, ← hc, ← hc,
-    MulAut.conjNormal_apply, map_mul, map_mul, map_inv]
+  simp only [unipotentHom_eq_conj, comp_apply, ← hc, MulAut.conjNormal_apply, map_mul, map_inv]
+
+/-- Over a reduced ring of exponential characteristic `p`, a `p`-subgroup maps into the Borel
+subgroup with trivial diagonal. -/
+theorem le_ker_diag_comp_of_isPGroup [IsReduced R] {p : ℕ} [ExpChar R p] (β : G →* GL2Borel R)
+    {N : Subgroup G} (hN : IsPGroup p N) : N ≤ (diag.comp β).ker := by
+  intro n hn
+  obtain ⟨m, hm⟩ := hN.exists_pow_pow_eq_one_map ((diag.comp β).comp N.subtype) ⟨n, hn⟩
+  have hu (u : Rˣ) (h : u ^ p ^ m = 1) : u = 1 :=
+    Units.ext <| eq_one_of_pow_expChar_pow_eq_one (p := p) (n := m) <| by
+      simp [← Units.val_pow_eq_pow_val, h]
+  exact mem_ker.2 (Prod.ext (hu _ (congrArg Prod.fst hm)) (hu _ (congrArg Prod.snd hm)))
 
 end CommRing
 
-variable {G K : Type*} [Group G] [Field K] {p : ℕ}
+end MonoidHom
 
-/-- In exponential characteristic `p`, a `p`-subgroup maps into the Borel subgroup with trivial
-diagonal. -/
-theorem le_ker_diag_comp_of_isPGroup [ExpChar K p] (β : G →* GL2Borel K) {N : Subgroup G}
-    (hN : IsPGroup p N) : N ≤ (diag.comp β).ker := by
-  intro n hn
-  obtain ⟨m, hm⟩ := hN.exists_pow_pow_eq_one_map ((diag.comp β).comp N.subtype) ⟨n, hn⟩
-  have hu (u : Kˣ) (h : u ^ p ^ m = 1) : u = 1 := by
-    have h' : (u : K) ^ (p ^ m * 1) = 1 := by
-      rw [mul_one, ← Units.val_pow_eq_pow_val, h, Units.val_one]
-    rw [ExpChar.pow_prime_pow_mul_eq_one_iff, pow_one] at h'
-    exact Units.ext h'
-  exact MonoidHom.mem_ker.2 (Prod.ext (hu _ (congrArg Prod.fst hm)) (hu _ (congrArg Prod.snd hm)))
+namespace TauCeti.GL2Borel
 
-/-- In characteristic `p`, the `p`-subgroups of a group embedded in the Borel subgroup are exactly
-the subgroups with trivial diagonal. -/
-theorem isPGroup_iff_le_ker_diag_comp [Fact p.Prime] [CharP K p] {β : G →* GL2Borel K}
-    (hβ : Function.Injective β) {N : Subgroup G} : IsPGroup p N ↔ N ≤ (diag.comp β).ker := by
-  refine ⟨le_ker_diag_comp_of_isPGroup β, fun h g ↦ ⟨1, Subtype.ext (hβ ?_)⟩⟩
+/-- Over a reduced ring of characteristic `p`, a subgroup on which a homomorphism to the Borel
+subgroup is injective is a `p`-group exactly when its image has trivial diagonal. -/
+theorem isPGroup_iff_le_ker_diag_comp {G R : Type*} [Group G] [CommRing R] [IsReduced R] {p : ℕ}
+    [Fact p.Prime] [CharP R p] {β : G →* GL2Borel R} {N : Subgroup G} (hβ : Set.InjOn β N) :
+    IsPGroup p N ↔ N ≤ (diag.comp β).ker := by
+  refine ⟨β.le_ker_diag_comp_of_isPGroup, fun h g ↦
+    ⟨1, Subtype.ext (hβ (SetLike.coe_mem _) N.one_mem ?_)⟩⟩
   obtain ⟨b, hb⟩ := (mem_ker_diag_iff (β g)).1 (h g.property)
-  rw [pow_one, Subgroup.coe_pow, map_pow, hb, ← AddChar.map_nsmul_eq_pow, nsmul_eq_mul,
-    CharP.cast_eq_zero, zero_mul, AddChar.map_zero_eq_one, Subgroup.coe_one, map_one]
+  simp [hb]
 
 end TauCeti.GL2Borel
 
@@ -140,7 +144,7 @@ theorem hasInvariantLine_iff_exists_conj_GL2Borel [Monoid G] {ρ : G →* GL (Fi
     · obtain ⟨c, hc⟩ := hρ g
       have h : (P⁻¹ * ρ g * P) • Pi.single (0 : Fin 2) (1 : K) = c • Pi.single 0 1 := by
         rw [mul_smul, mul_smul, hP, inv_smul_eq_iff, smul_comm, hP]
-        exact hc
+        simpa only [Units.smul_def, smul_eq_mulVec] using hc
       simpa [Units.smul_def, smul_eq_mulVec] using congrFun h 1
     · simp
   · rintro ⟨P, β, hβ⟩
@@ -159,10 +163,12 @@ variable [Group G] {ρ : G →* GL (Fin 2) K} {p : ℕ}
 normal `p`-subgroup has an invariant line: the vectors fixed by that subgroup form one. -/
 theorem hasInvariantLine_of_isPGroup [ExpChar K p] {N : Subgroup G} [N.Normal]
     (hN : IsPGroup p N) (hne : ¬ N ≤ ρ.ker) : ρ.HasInvariantLine := by
+  have hcomp : Representation.ofGL ρ =
+      ((toLinAlgEquiv' (R := K) (n := Fin 2)).toMonoidHom.comp (Units.coeHom _)).comp ρ :=
+    ext fun g ↦ LinearMap.ext fun v ↦ by simp [toLinAlgEquiv'_apply]
   have hker : (Representation.ofGL ρ).ker = ρ.ker := by
-    ext g
-    rw [mem_ker, mem_ker, Representation.ofGL_apply, Units.ext_iff, Units.val_one,
-      ← toLin'.injective.eq_iff, toLin'_apply' 1, mulVecLin_one, Module.End.one_eq_id]
+    rw [hcomp]
+    exact ker_comp_of_injective ρ _ (toLinAlgEquiv'.injective.comp Units.coeHom_injective)
   obtain ⟨L, ⟨hL, hs⟩, -⟩ :=
     (Representation.ofGL ρ).existsUnique_stable_line_normalizer_of_isPGroup (by simp) hN
       (by rwa [ne_eq, Representation.comp_subtype_eq_trivial_iff, hker])
@@ -183,35 +189,30 @@ theorem exists_conj_GL2Borel_of_isPGroup [ExpChar K p] {N : Subgroup G} [N.Norma
         (((GL2Borel.diag (β g)).1 / (GL2Borel.diag (β g)).2 : Kˣ) : K) * (c n).toAdd := by
   obtain ⟨P, β, hβ⟩ := hasInvariantLine_iff_exists_conj_GL2Borel.1
     (hasInvariantLine_of_isPGroup hN hne)
-  obtain ⟨c, hc⟩ := GL2Borel.exists_eq_unipotentHom_of_le_ker_diag_comp β
-    (GL2Borel.le_ker_diag_comp_of_isPGroup β hN)
+  obtain ⟨c, hc⟩ := β.exists_eq_unipotentHom_of_le_ker_diag_comp
+    (β.le_ker_diag_comp_of_isPGroup hN)
   exact ⟨P, β, c, hβ, hc⟩
 
 /-- **A central element of order `p`.** If a group with a central element of order `p` has a
-faithful two-dimensional representation in characteristic `p`, then it is commutative: conjugation
-fixes the parameter of the central element, so the two diagonal characters agree. -/
+faithful two-dimensional representation in characteristic `p`, then it is commutative: the central
+element acts by a nonscalar matrix, and matrices commuting with that matrix commute. -/
 theorem isMulCommutative_of_mem_center_of_orderOf_eq [Fact p.Prime] [CharP K p]
     (hρ : Function.Injective ρ) {z : G} (hz : z ∈ Subgroup.center G) (hp : orderOf z = p) :
     IsMulCommutative G := by
   have hz1 : z ≠ 1 := fun h ↦ (Fact.out : p.Prime).ne_one (by rw [← hp, h, orderOf_one])
-  have : (Subgroup.zpowers z).Normal :=
-    Subgroup.normal_of_le_center (Subgroup.zpowers_le.2 hz)
-  obtain ⟨P, β, c, hβ, hc, hconj⟩ := exists_conj_GL2Borel_of_isPGroup (ρ := ρ) (p := p)
-    (N := Subgroup.zpowers z) (IsPGroup.of_card (n := 1) (by rw [Nat.card_zpowers, hp, pow_one]))
-    (by rwa [(ker_eq_bot_iff ρ).2 hρ, le_bot_iff, Subgroup.zpowers_eq_bot])
-  have hβi : Function.Injective β := fun g h hgh ↦ hρ (by
-    simpa [hβ] using congrArg Subtype.val hgh)
-  let n : Subgroup.zpowers z := ⟨z, Subgroup.mem_zpowers z⟩
-  have hcn : (c n).toAdd ≠ 0 := fun h ↦ hz1 (hβi (by
-    rw [show z = n from rfl, hc, h, AddChar.map_zero_eq_one, map_one]))
-  have hdiag (g : G) : (GL2Borel.diag (β g)).1 = (GL2Borel.diag (β g)).2 := by
-    have hgn : MulAut.conjNormal g n = n := Subtype.ext (by
-      rw [MulAut.conjNormal_apply, Subgroup.mem_center_iff.1 hz g, mul_inv_cancel_right])
-    have h := hconj g n
-    rw [hgn] at h
-    exact div_eq_one.1 (Units.ext (mul_right_cancel₀ hcn (by rw [← h, Units.val_one, one_mul])))
-  exact .of_comm fun g h ↦ hβi (by
-    rw [map_mul, map_mul, GL2Borel.commute_of_diag_fst_eq_snd (hdiag g) (hdiag h)])
+  -- A scalar matrix of order dividing `p` is the identity.
+  have hs : (ρ z : Matrix (Fin 2) (Fin 2) K) ∉ Set.range (scalar (Fin 2)) := by
+    rintro ⟨r, hr⟩
+    have hz : (ρ z : Matrix (Fin 2) (Fin 2) K) ^ p = 1 := by
+      simp [← Units.val_pow_eq_pow_val, ← map_pow, orderOf_dvd_iff_pow_eq_one.1 hp.dvd]
+    have hr1 : r = 1 := eq_one_of_pow_expChar_pow_eq_one (p := p) (n := 1) <|
+      (scalar_inj (n := Fin 2)).1 (by simp only [pow_one, map_pow, hr, hz, map_one])
+    exact hz1 (hρ (Units.ext (by simp only [← hr, hr1, map_one, Units.val_one])))
+  have hc (g : G) : Commute (ρ z : Matrix (Fin 2) (Fin 2) K) (ρ g) :=
+    Commute.units_val (((commute_iff_eq z g).2 (Subgroup.mem_center_iff.1 hz g).symm).map ρ)
+  exact .of_comm fun g h ↦ hρ (by
+    simpa only [map_mul] using
+      (Commute.units_val_iff.1 (commute_of_commute_fin_two hs (hc g) (hc h))).eq)
 
 /-- In characteristic two, a group with a faithful two-dimensional representation and a normal
 subgroup of order two is commutative. -/

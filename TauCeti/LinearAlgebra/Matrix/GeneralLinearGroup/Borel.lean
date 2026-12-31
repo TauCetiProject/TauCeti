@@ -403,14 +403,6 @@ theorem unipotentHom_eq_conj (g : GL2Borel R) (b : R) :
   refine Subtype.ext (Matrix.GeneralLinearGroup.ext fun i j ↦ ?_)
   fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, h, add_comm]
 
-/-- Upper triangular `2 × 2` matrices with equal diagonal entries commute: they are scalar
-multiples of unipotent matrices. -/
-theorem commute_of_diag_fst_eq_snd {g h : GL2Borel R} (hg : (diag g).1 = (diag g).2)
-    (hh : (diag h).1 = (diag h).2) : Commute g h := by
-  rw [Units.ext_iff, diag_fst_val, diag_snd_val] at hg hh
-  refine Subtype.ext (Matrix.GeneralLinearGroup.ext fun i j ↦ ?_)
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two, hg, hh] <;> ring
-
 /-- **The Borel subgroup is `T U`**: every element of `B` is the diagonal matrix carrying its two
 torus coordinates times the unipotent matrix carrying the remaining upper-right coordinate. -/
 theorem eq_torusHom_mul_unipotentHom (g : GL2Borel R) :
