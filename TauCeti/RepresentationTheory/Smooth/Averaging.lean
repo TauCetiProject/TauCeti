@@ -52,6 +52,8 @@ Bernstein's notes onto `V^U`.
 * `Representation.ker_smoothAverage`: the kernel of `e_K` is the span of the vectors `σ k x - x`.
 * `Representation.relNorm_apply_eq_zero_of_mem_coinvariantsKer`: so a vector of that span fixed by
   an open subgroup `H` has zero relative norm over `H`.
+* `Representation.relNorm_apply_eq_relIndex_nsmul_finsum`: the relative norm of a vector over a
+  subgroup fixing it is a multiple of the sum over its orbit.
 * `Representation.exists_isOpen_forall_relNorm_eq_zero`: for any topological group, compact or not, a
   vector of that span has zero relative norm over every small enough subgroup of finite index.
 * `Representation.IntertwiningMap.map_smoothAverage`: `e_K` commutes with intertwining maps, in
@@ -130,10 +132,15 @@ theorem exists_le_mem_invariants {A G V : Type*} [CommRing A] [Group G] [Topolog
   obtain ⟨K, hKc, hKu, hK⟩ := hG.exists_le (U ⊓ ⟨ρ.stabilizer v, IsSmooth.isOpen_stabilizer v⟩)
   exact ⟨K, hKc, hKu, hK.trans inf_le_left, fun k ↦ mem_stabilizer.1 (hK k.property).2⟩
 
-/-- The vectors `v` and `σ c v` have the same orbit. -/
-private theorem range_apply_apply {C : Type*} [Group C] (σ : Representation A C V) (c : C) (v : V) :
-    (range fun g ↦ σ g (σ c v)) = range fun g ↦ σ g v := by
-  simpa [Function.comp_def] using (Equiv.mulRight c).surjective.range_comp fun g ↦ σ g v
+/-- The relative norm over a subgroup `H` fixing `v` is a multiple of the sum over the orbit
+of `v`. -/
+theorem relNorm_apply_eq_relIndex_nsmul_finsum (σ : Representation A K V) {H : Subgroup K}
+    [Fintype (K ⧸ H)] {v : V} (hv : H ≤ σ.stabilizer v) :
+    relNorm σ H v = H.relIndex (σ.stabilizer v) • ∑ᶠ w ∈ range fun g ↦ σ g v, w := by
+  have : H.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
+  have : (σ.stabilizer v).FiniteIndex := Subgroup.finiteIndex_of_le hv
+  rw [relNorm_apply_eq_relIndex_nsmul_relNorm_apply σ hv fun h ↦ mem_stabilizer.1 h.property,
+    finsum_mem_range_eq_finsum_out, finsum_eq_sum_of_fintype, relNorm_apply]
 
 /-- A vector in the span of the vectors `σ c w - w` has zero relative norm over every sufficiently
 small subgroup of finite index, for a smooth representation `σ`. The group need not be compact, and
@@ -148,16 +155,21 @@ theorem exists_isOpen_forall_relNorm_eq_zero {C : Type*} [Group C] [TopologicalS
     refine ⟨stabilizer σ (σ c w) ⊓ stabilizer σ w,
       (IsSmooth.isOpen_stabilizer _).inter (IsSmooth.isOpen_stabilizer w), fun T' hT' _ ↦ ?_⟩
     have : T'.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-    -- The relative norm of a vector `x` fixed by `T'` only depends on the orbit of `x`.
-    have key {x : V} (hx : T' ≤ stabilizer σ x) : relNorm σ T' x =
-        (T'.index / Nat.card (range fun g ↦ σ g x)) • ∑ᶠ y ∈ range fun g ↦ σ g x, y := by
-      have : (stabilizer σ x).FiniteIndex := Subgroup.finiteIndex_of_le hx
-      rw [relNorm_apply_eq_relIndex_nsmul_relNorm_apply σ hx fun h ↦ mem_stabilizer.1 h.property,
-        natCard_range_eq_index_stabilizer, finsum_mem_range_eq_finsum_out, finsum_eq_sum_of_fintype,
-        relNorm_apply, ← Subgroup.relIndex_mul_index hx,
-        Nat.mul_div_cancel _ (Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero)]
-    rw [map_sub, key (hT'.trans inf_le_left), key (hT'.trans inf_le_right), range_apply_apply,
-      sub_self]
+    have hcw : T' ≤ stabilizer σ (σ c w) := hT'.trans inf_le_left
+    have hw : T' ≤ stabilizer σ w := hT'.trans inf_le_right
+    have : (stabilizer σ w).FiniteIndex := Subgroup.finiteIndex_of_le hw
+    -- The vectors `σ c w` and `w` have the same orbit, so their stabilizers have the same index.
+    have horbit : (range fun g ↦ σ g (σ c w)) = range fun g ↦ σ g w := by
+      rw [← range_orbitMap, ← range_orbitMap]
+      exact range_orbitMap_eq_of_mem_range ⟨c, orbitMap_mk ..⟩
+    have hindex : (stabilizer σ (σ c w)).index = (stabilizer σ w).index := by
+      rw [← natCard_range_eq_index_stabilizer, ← natCard_range_eq_index_stabilizer, horbit]
+    have hrel : T'.relIndex (stabilizer σ (σ c w)) = T'.relIndex (stabilizer σ w) := by
+      refine Nat.eq_of_mul_eq_mul_right
+        (Nat.pos_of_ne_zero (Subgroup.FiniteIndex.index_ne_zero (H := stabilizer σ w))) ?_
+      rw [Subgroup.relIndex_mul_index hw, ← hindex, Subgroup.relIndex_mul_index hcw]
+    rw [map_sub, relNorm_apply_eq_relIndex_nsmul_finsum σ hcw,
+      relNorm_apply_eq_relIndex_nsmul_finsum σ hw, horbit, hrel, sub_self]
   | zero => exact ⟨⊤, isOpen_univ, fun _ _ _ ↦ map_zero _⟩
   | add x y _ _ hx hy =>
     obtain ⟨S, hS, hSx⟩ := hx
@@ -277,7 +289,12 @@ theorem smoothAverage_comp_smoothAverage :
 @[simp]
 theorem smoothAverage_apply_apply (k : K) (v : V) :
     σ.smoothAverage hK (σ k v) = σ.smoothAverage hK v := by
-  rw [smoothAverage_apply, smoothAverage_apply, range_apply_apply]
+  have : (range fun g : K ↦ σ g (σ k v)) = range fun g : K ↦ σ g v := by
+    conv_rhs => rw [← (Equiv.mulRight k).surjective.range_comp]
+    congr 1
+    funext g
+    simp only [Function.comp_apply, Equiv.coe_mulRight, map_mul, mul_apply_eq_comp]
+  rw [smoothAverage_apply, smoothAverage_apply, this]
 
 /-- The difference between the average of a vector and the vector lies in the span of the
 vectors `σ k x - x`. -/

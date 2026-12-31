@@ -35,6 +35,8 @@ a nondegenerate character `ψ`. That case, and smooth representations, are treat
 
 ## Main results
 
+* `Representation.WhittakerCoinvariants.mk_eq_zero_iff`: the kernel of the projection is the span of
+  the vectors `ρ u v - ψ u • v`.
 * `Representation.WhittakerCoinvariants.exact_map`,
   `Representation.WhittakerCoinvariants.map_surjective`: right exactness.
 * `Representation.WhittakerCoinvariants.subsingleton_of_forall_apply_eq_smul`: a criterion for
@@ -75,6 +77,13 @@ abbrev mk : V →ₗ[k] ρ.WhittakerCoinvariants ψ :=
 theorem mk_self_apply (u : U) (v : V) : mk ρ ψ (ρ u v) = (ψ u : k) • mk ρ ψ v := by
   rw [← map_smul, ← sub_eq_zero, ← map_sub, Coinvariants.mk_eq_zero]
   exact apply_sub_smul_mem_coinvariantsKer_charTwist_inv u v
+
+/-- The class of `v` in `V_{U,ψ}` is zero exactly when `v` lies in the span of the vectors
+`ρ u w - ψ u • w`. -/
+theorem mk_eq_zero_iff {v : V} :
+    mk ρ ψ v = 0 ↔
+      v ∈ Submodule.span k (Set.range fun p : U × V ↦ ρ p.1 p.2 - (ψ p.1 : k) • p.2) := by
+  rw [Coinvariants.mk_eq_zero, coinvariantsKer_charTwist_inv_eq_span]
 
 variable {ρ ψ}
 
