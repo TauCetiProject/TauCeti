@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.Path
 import Mathlib.Topology.Algebra.Order.Floor
-import TauCeti.Algebra.Order.ToIntervalMod
 
 /-!
 # Rotations of loops as free homotopies
