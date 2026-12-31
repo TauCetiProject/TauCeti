@@ -373,37 +373,38 @@ theorem strongHomotopy_fixed {K : Set Sphere} (hK : CapAgreement K)
 /-- The native deformation-retract equivalence has inclusion as its forward map. -/
 @[expose]
 def homotopyEquiv {K : Set Sphere} (hK : CapAgreement K) : lowerExterior K ≃ₕ exterior K :=
-  { toFun := inclusion K
-    invFun := retraction hK
-    left_inv := ⟨{
-      toFun p := p.2
-      continuous_toFun := continuous_snd
-      map_zero_left x := (retraction_inclusion hK x).symm
-      map_one_left _ := rfl }⟩
-    right_inv := ⟨(strongHomotopy hK).symm⟩ }
+  ContinuousMap.HomotopyEquiv.ofDeformationRetraction
+    (inclusion K) (retraction hK) (retraction_inclusion hK)
+    ⟨(strongHomotopy hK).symm⟩
 
 /-- The forward equivalence is the actual hemisphere inclusion. -/
 @[simp]
 theorem homotopyEquiv_toFun {K : Set Sphere} (hK : CapAgreement K) :
-    (homotopyEquiv hK).toFun = inclusion K := rfl
+    (homotopyEquiv hK).toFun = inclusion K :=
+  ContinuousMap.HomotopyEquiv.ofDeformationRetraction_toFun
+    (inclusion K) (retraction hK) (retraction_inclusion hK) _
 
 /-- The inverse equivalence is the actual explicit endpoint retraction. -/
 @[simp]
 theorem homotopyEquiv_invFun {K : Set Sphere} (hK : CapAgreement K) :
-    (homotopyEquiv hK).invFun = retraction hK := rfl
+    (homotopyEquiv hK).invFun = retraction hK :=
+  ContinuousMap.HomotopyEquiv.ofDeformationRetraction_invFun
+    (inclusion K) (retraction hK) (retraction_inclusion hK) _
 
 /-- The marked fundamental-group equivalence at every actual lower-half basepoint. -/
 @[expose]
 def fundamentalGroupEquiv {K : Set Sphere} (hK : CapAgreement K) (x : lowerExterior K) :
     FundamentalGroup (lowerExterior K) x ≃* FundamentalGroup (exterior K) (inclusion K x) :=
-  (homotopyEquiv hK).fundamentalGroupMulEquiv x
+  MulEquiv.ofBijective (FundamentalGroup.map (inclusion K) x) (by
+    rw [← homotopyEquiv_toFun hK]
+    exact (homotopyEquiv hK).fundamentalGroup_map_bijective x)
 
 /-- The forward map is induced by the actual inclusion, at the actual image basepoint. -/
 @[simp]
 theorem fundamentalGroupEquiv_apply {K : Set Sphere} (hK : CapAgreement K)
     (x : lowerExterior K) (a : FundamentalGroup (lowerExterior K) x) :
     fundamentalGroupEquiv hK x a = FundamentalGroup.map (inclusion K) x a :=
-  (homotopyEquiv hK).fundamentalGroupMulEquiv_apply x a
+  rfl
 
 /-- The inverse map is induced by the actual endpoint retraction. Its basepoint equality is
 pointwise fixation, so no arbitrary conjugating path is introduced. -/
