@@ -18,9 +18,10 @@ vertices and of its complement `Gᶜ` against each other:
 * `chromaticNumber_add_chromaticNumber_compl_le`: `χ(G) + χ(Gᶜ) ≤ n + 1`;
 * `card_le_chromaticNumber_mul_chromaticNumber_compl`: `n ≤ χ(G) · χ(Gᶜ)`.
 
-Both are attained by the complete graph. The sum is bounded by adding the vertices one at a time,
-each needing a new colour in `G` or in `Gᶜ` only when it has at least as many neighbours there as
-colours are in use. The product follows from the bound `n ≤ χ(G) · α(G)` of
+For `n ≥ 1` the complete graph attains both; for `n = 0` both chromatic numbers are `0`, so only the
+second is an equality. The sum is bounded by adding the vertices one at a time, each needing a new
+colour in `G` or in `Gᶜ` only when it has at least as many neighbours there as colours are in use.
+The product follows from the bound `n ≤ χ(G) · α(G)` of
 `SimpleGraph.card_le_chromaticNumber_mul_indepNum`, since an independent set of `G` is a clique of
 `Gᶜ`.
 
