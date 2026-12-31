@@ -178,12 +178,12 @@ omit [IsOrderedAddMonoid E] in
 /-- Restriction of continuous functions on the state space to the lattice states, along the
 inclusion of the lattice states in the state space. -/
 private noncomputable def restrictToLatticeStates (e : E) :
-    C(stateSpace e, ℝ) →ₗ[ℝ] C(latticeStateSpace e, ℝ) :=
-  { toFun f :=
-      ⟨fun φ ↦ f ⟨φ.val, latticeStateSpace_subset_stateSpace φ.property⟩,
-        f.continuous.comp (continuous_subtype_val.subtype_mk _)⟩
-    map_add' _ _ := rfl
-    map_smul' _ _ := rfl }
+    C(stateSpace e, ℝ) →ₗ[ℝ] C(latticeStateSpace e, ℝ) where
+  toFun f :=
+    ⟨fun φ ↦ f ⟨φ.val, latticeStateSpace_subset_stateSpace φ.property⟩,
+      f.continuous.comp (continuous_subtypeVal.subtype_mk _)⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
 
 omit [IsOrderedAddMonoid E] in
 @[simp] private theorem restrictToLatticeStates_kadisonMap_apply (x : E)
@@ -200,7 +200,7 @@ private theorem evaluationSeparates :
   by_cases hab : a = b
   · subst b
     have h : S (f a • e) a = f a := by
-      simp [S, hone]
+      simp [S, hone, restrictToLatticeStates_kadisonMap_apply]
     exact ⟨S (f a • e), mem_range_self _, h, h⟩
   obtain ⟨x, hx⟩ := DFunLike.ne_iff.1 (fun h ↦ hab (Subtype.ext h))
   let c := (f a - f b) / (a.val x - b.val x)
@@ -219,7 +219,7 @@ private theorem norm_evaluationOnLatticeStates [CompactSpace (latticeStateSpace 
   let : HasSolidNorm E := he.hasSolidNorm
   refine le_antisymm ((ContinuousMap.norm_le _ (norm_nonneg x)).2 fun φ ↦ ?_) ?_
   · exact (Real.norm_eq_abs _).trans_le (by rw [restrictToLatticeStates_kadisonMap_apply]
-        exact he.abs_apply_le_of_mem_stateSpace (latticeStateSpace_subset_stateSpace φ.property) x))
+        exact he.abs_apply_le_of_mem_stateSpace (latticeStateSpace_subset_stateSpace φ.property) x)
   · obtain ⟨φ, hφ, hφx⟩ :=
       he.exists_mem_extremePoints_stateSpace_apply_eq_norm (abs_nonneg x)
     have hφ' := he.extremePoints_stateSpace_subset_latticeStateSpace hφ
@@ -265,7 +265,7 @@ variable [CompleteSpace E] [CompactSpace (latticeStateSpace e)] (he : IsOrderUni
 @[simp]
 theorem latticeStateSpaceEquiv_apply (x : E) (φ : latticeStateSpace e) :
     he.latticeStateSpaceEquiv x φ = φ.val x := by
-  simp [latticeStateSpaceEquiv]
+  simp [latticeStateSpaceEquiv, restrictToLatticeStates_kadisonMap_apply]
 
 /-- The Kakutani representation preserves binary suprema. -/
 @[simp]
