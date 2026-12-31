@@ -130,10 +130,10 @@ theorem integral_mul_langevinSym (α : ℝ) (hβ : 0 ≤ β) (Φ : X → ℝ) (h
   ring
 
 /-- **The symmetric part of the Langevin generator is symmetric** in `L²(μ_{Φ,β})`:
-`∫ g · S f dμ_{Φ,β} = ∫ f · S g dμ_{Φ,β}` for `f` and `g` of class `C²`, if `f` has compact support.
-No condition is imposed on `g` at infinity. -/
-theorem integral_mul_langevinSym_comm (α : ℝ) (hβ : 0 ≤ β) (Φ : X → ℝ) (hg : ContDiff ℝ 2 g)
-    (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) :
+`∫ g · S f dμ_{Φ,β} = ∫ f · S g dμ_{Φ,β}` for `f` of class `C²` with compact support and `g` of
+class `C²` at every point of the support of `f`. No condition is imposed on `g` elsewhere. -/
+theorem integral_mul_langevinSym_comm (α : ℝ) (hβ : 0 ≤ β) (Φ : X → ℝ)
+    (hg : ∀ z ∈ tsupport f, ContDiffAt ℝ 2 g z) (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) :
     ∫ z, g z * langevinSym α β f z ∂langevinMeasure Φ β =
       ∫ z, f z * langevinSym α β g z ∂langevinMeasure Φ β := by
   -- Phase space has finite dimension if `f` is not zero.
@@ -142,8 +142,7 @@ theorem integral_mul_langevinSym_comm (α : ℝ) (hβ : 0 ≤ β) (Φ : X → �
       langevinSym_comp_fst α β fun _ ↦ 0
     simp [h0]
   -- Replace `g` by a compactly supported function that agrees with it near the support of `f`.
-  obtain ⟨g', hg', hgc', heq⟩ := hfc.isCompact.exists_contDiff_eventuallyEq 2 (f := g)
-    fun _ _ ↦ hg.contDiffAt
+  obtain ⟨g', hg', hgc', heq⟩ := hfc.isCompact.exists_contDiff_eventuallyEq 2 hg
   have h : ∫ z, g' z * langevinSym α β f z ∂langevinMeasure Φ β =
       ∫ z, f z * langevinSym α β g' z ∂langevinMeasure Φ β := by
     rw [integral_mul_langevinSym α hβ Φ (hg'.of_le (by norm_num)) hf hfc,

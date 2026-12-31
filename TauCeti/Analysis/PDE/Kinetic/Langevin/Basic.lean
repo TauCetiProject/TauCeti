@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Prod
 import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.Probability.Distributions.Gaussian.Integrable
 
 /-!
 # The invariant measure and the velocity part of the Langevin dynamics
@@ -40,8 +41,11 @@ the dynamics is hypocoercive rather than coercive.
 
 ## Main results
 
-* `TauCeti.integrable_langevinMeasure_of_norm_le`: functions of polynomial growth in the velocity
+* `MeasureTheory.AEStronglyMeasurable.integrable_langevinMeasure_of_norm_le`: almost everywhere
+  strongly measurable functions of polynomial growth in the velocity, uniformly in the position,
   are integrable against the invariant measure.
+* `MeasureTheory.AEStronglyMeasurable.integrable_clm_apply_langevinMeasure`: the same for the
+  pairing of a field of continuous linear maps with a vector field.
 * `TauCeti.integral_velocityAverage`: averaging over the velocity preserves the integral.
 * `Continuous.velocityAverage`, `HasCompactSupport.velocityAverage`: the velocity average of a
   continuous function with compact support is continuous with compact support.
@@ -99,21 +103,44 @@ theorem isProbabilityMeasure_langevinMeasure [MeasureSpace X] [NeZero (volume : 
   rw [langevinMeasure_def]
   infer_instance
 
-/-- A function on phase space with polynomial growth in the velocity, uniformly in the position, is
-integrable against the invariant measure of the Langevin dynamics. -/
-theorem integrable_langevinMeasure_of_norm_le [MeasureSpace X] {F : Type*} [NormedAddCommGroup F]
-    {Φ : X → ℝ} {β : ℝ} {f : X × EuclideanSpace ℝ ι → F}
+/-- An almost everywhere strongly measurable function on phase space with polynomial growth in the
+velocity, uniformly in the position, is integrable against the invariant measure of the Langevin
+dynamics. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_langevinMeasure_of_norm_le
+    [MeasureSpace X] {F : Type*} [NormedAddCommGroup F] {Φ : X → ℝ} {β : ℝ}
+    {f : X × EuclideanSpace ℝ ι → F}
     (hf : AEStronglyMeasurable f (langevinMeasure Φ β)) {C : ℝ} {m : ℕ}
     (hC : ∀ᵐ z ∂langevinMeasure Φ β, ‖f z‖ ≤ C * (1 + ‖z.2‖) ^ m) :
     Integrable f (langevinMeasure Φ β) := by
   rw [langevinMeasure_def] at hf hC ⊢
   have h : Integrable (fun v : EuclideanSpace ℝ ι ↦ (1 + ‖v‖) ^ m)
-      (multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ))) := by
-    refine ((memLp_const (1 : ℝ)).add (IsGaussian.memLp_id (multivariateGaussian
-      (0 : EuclideanSpace ℝ ι) (β⁻¹ • (1 : Matrix ι ι ℝ))) m
-        (by simp)).norm).integrable_norm_pow'.congr (.of_forall fun v ↦ ?_)
-    simp [abs_of_nonneg (add_nonneg zero_le_one (norm_nonneg v))]
+      (multivariateGaussian 0 (β⁻¹ • (1 : Matrix ι ι ℝ))) :=
+    IsGaussian.integrable_one_add_norm_pow m
   exact ((h.const_mul C).comp_snd (gibbsMeasure Φ)).mono' hf hC
+
+/-- The pairing of a field `F` of continuous linear maps with a vector field `Y`, both of polynomial
+growth in the velocity uniformly for positions in a set `K`, is integrable against the invariant
+measure of the Langevin dynamics if `F` vanishes for positions outside `K`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_clm_apply_langevinMeasure
+    [MeasureSpace X] {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W]
+    [NormedSpace ℝ W] {Φ : X → ℝ} {β : ℝ} {F : X × EuclideanSpace ℝ ι → V →L[ℝ] W}
+    {Y : X × EuclideanSpace ℝ ι → V} (hF : AEStronglyMeasurable F (langevinMeasure Φ β))
+    (hY : AEStronglyMeasurable Y (langevinMeasure Φ β)) {K : Set X}
+    (hFK : ∀ᵐ z ∂langevinMeasure Φ β, z.1 ∉ K → F z = 0) {C B : ℝ} {m k : ℕ}
+    (hFC : ∀ᵐ z ∂langevinMeasure Φ β, z.1 ∈ K → ‖F z‖ ≤ C * (1 + ‖z.2‖) ^ m)
+    (hYB : ∀ᵐ z ∂langevinMeasure Φ β, z.1 ∈ K → ‖Y z‖ ≤ B * (1 + ‖z.2‖) ^ k) :
+    Integrable (fun z ↦ F z (Y z)) (langevinMeasure Φ β) := by
+  refine ((ContinuousLinearMap.id ℝ (V →L[ℝ] W)).aestronglyMeasurable_comp₂ hF
+    hY).integrable_langevinMeasure_of_norm_le (C := |C * B|) (m := m + k) ?_
+  filter_upwards [hFK, hFC, hYB] with z h₀ hC hB
+  by_cases hz : z.1 ∈ K
+  · calc ‖F z (Y z)‖ ≤ ‖F z‖ * ‖Y z‖ := (F z).le_opNorm _
+      _ ≤ C * (1 + ‖z.2‖) ^ m * (B * (1 + ‖z.2‖) ^ k) :=
+          mul_le_mul (hC hz) (hB hz) (norm_nonneg _) ((norm_nonneg _).trans (hC hz))
+      _ = C * B * (1 + ‖z.2‖) ^ (m + k) := by ring
+      _ ≤ |C * B| * (1 + ‖z.2‖) ^ (m + k) := by gcongr; exact le_abs_self _
+  · simp only [h₀ hz, ContinuousLinearMap.id_apply, zero_apply, norm_zero]
+    positivity
 
 /-- The velocity average `f_S(x) = ∫ f(x, v) dN(0, β⁻¹ I)(v)` of a function on phase space. -/
 noncomputable def velocityAverage (β : ℝ) (f : X × EuclideanSpace ℝ ι → ℝ) (x : X) : ℝ :=

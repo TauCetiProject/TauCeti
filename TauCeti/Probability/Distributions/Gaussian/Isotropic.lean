@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.Tilted
 import TauCeti.Probability.Distributions.Gaussian.HeatKernel
 import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Independence.Map
 
 /-!
@@ -30,7 +31,9 @@ In terms of the variance `v ≥ 0`, the law `N(m, v I)` is the image of the stan
 under `x ↦ m + √v x`
 (`TauCeti.Probability.multivariateGaussian_smul_one_eq_map_stdGaussian`), and integrals of
 arbitrary functions change variables accordingly
-(`TauCeti.Probability.integral_multivariateGaussian_smul_one`).
+(`TauCeti.Probability.integral_multivariateGaussian_smul_one`). In particular a continuous linear
+functional `L` has second moment `v ‖L‖²` under `N(0, v I)`
+(`TauCeti.Probability.integral_sq_clm_apply_multivariateGaussian`).
 
 For `v > 0` the law `N(m, v I)` is Lebesgue measure tilted by `x ↦ -‖x - m‖² / (2 v)`
 (`TauCeti.Probability.multivariateGaussian_smul_one_eq_tilted`). Consequently, tilting by
@@ -168,6 +171,16 @@ theorem integral_multivariateGaussian_smul_one {F : Type*} [NormedAddCommGroup F
   · simp
   · exact ((MeasurableEquiv.smul₀ √v (Real.sqrt_ne_zero'.2 hv)).trans
       (MeasurableEquiv.addLeft m)).measurableEmbedding.integral_map h
+
+/-- Under `N(0, v I)`, `v ≥ 0`, a continuous linear functional `L` has second moment `v ‖L‖²`. -/
+theorem integral_sq_clm_apply_multivariateGaussian {v : ℝ} (hv : 0 ≤ v)
+    (L : EuclideanSpace ℝ ι →L[ℝ] ℝ) :
+    ∫ x, L x ^ 2 ∂multivariateGaussian 0 (v • (1 : Matrix ι ι ℝ)) = v * ‖L‖ ^ 2 := by
+  obtain ⟨w, rfl⟩ := (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).surjective L
+  rw [integral_multivariateGaussian_smul_one hv]
+  simp only [zero_add, InnerProductSpace.toDual_apply_apply, real_inner_smul_right, mul_pow,
+    Real.sq_sqrt hv, integral_const_mul, LinearIsometryEquiv.norm_map,
+    integral_sq_inner_stdGaussian]
 
 /-- In dimension at least `3`, the real-valued reciprocal `(‖x‖ ^ 2)⁻¹`, which takes the value `0`
 at the origin, is integrable under `multivariateGaussian θ (v I)` for every real `v`. For `v > 0`

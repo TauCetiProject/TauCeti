@@ -7,9 +7,12 @@ module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.Analysis.PDE.Kinetic.Langevin.Basic
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.FDeriv.Const
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
+import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth.Prod
+import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.PDE.FokkerPlanck.Generator.Basic
 import TauCeti.Probability.OrnsteinUhlenbeck.Isotropic
 
@@ -26,9 +29,10 @@ field of the energy. This file defines `A`, and proves that it is antisymmetric 
 where `μ_{Φ,β}` is the invariant measure `TauCeti.langevinMeasure Φ β`.
 
 The operator `A` exchanges position and velocity: it maps a function of the position to a function
-that is linear in the velocity, which has compact support in the position only. Antisymmetry is
-therefore proved for functions of class `C¹` whose derivative grows polynomially in the velocity,
-one of which vanishes for positions outside a compact set.
+that is linear in the velocity. If the function of the position has compact support, its image
+vanishes for positions outside a compact set, but in general does not have compact support in the
+velocity. Antisymmetry is therefore proved for functions of class `C¹` whose derivative grows
+polynomially in the velocity, one of which vanishes for positions outside a compact set.
 
 ## Main definitions
 
@@ -36,7 +40,7 @@ one of which vanishes for positions outside a compact set.
 
 ## Main results
 
-* `TauCeti.langevinAnti_mul`: `A` is a derivation.
+* `DifferentiableAt.langevinAnti_mul`: `A` is a derivation.
 * `TauCeti.langevinAnti_comp_fst`, `TauCeti.langevinAnti_clm_apply`: `A` on functions of the
   position and on functions that are linear in the velocity.
 * `TauCeti.integral_langevinAnti_eq_zero`,
@@ -94,7 +98,8 @@ theorem langevinAnti_add_const (Φ : E → ℝ) (β : ℝ) (f : E × E → ℝ) 
   simp [langevinAnti_def, fderiv_add_const]
 
 /-- The transport part of the Langevin generator is additive on differentiable functions. -/
-theorem langevinAnti_add (hf : DifferentiableAt ℝ f z) (hg : DifferentiableAt ℝ g z) :
+theorem _root_.DifferentiableAt.langevinAnti_add (hf : DifferentiableAt ℝ f z)
+    (hg : DifferentiableAt ℝ g z) :
     langevinAnti Φ β (f + g) z = langevinAnti Φ β f z + langevinAnti Φ β g z := by
   simp only [langevinAnti_eq_fderiv_apply, fderiv_add hf hg, add_apply]
 
@@ -106,7 +111,8 @@ theorem langevinAnti_smul (Φ : E → ℝ) (β c : ℝ) (f : E × E → ℝ) :
   simp only [langevinAnti_eq_fderiv_apply, fderiv_const_smul_field, smul_apply, Pi.smul_apply]
 
 /-- **The transport part of the Langevin generator is a derivation**: `A (f g) = f A g + g A f`. -/
-theorem langevinAnti_mul (hf : DifferentiableAt ℝ f z) (hg : DifferentiableAt ℝ g z) :
+theorem _root_.DifferentiableAt.langevinAnti_mul (hf : DifferentiableAt ℝ f z)
+    (hg : DifferentiableAt ℝ g z) :
     langevinAnti Φ β (fun w ↦ f w * g w) z =
       f z * langevinAnti Φ β g z + g z * langevinAnti Φ β f z := by
   simp only [langevinAnti_eq_fderiv_apply, fderiv_fun_mul hf hg, add_apply, smul_apply, smul_eq_mul]
@@ -171,63 +177,14 @@ theorem velocityAverage_langevinAnti_comp_fst (Φ : EuclideanSpace ℝ ι → �
   exact velocityAverage_clm_apply β fun x ↦ -fderiv ℝ g x
 
 omit [DecidableEq ι] in
-/-- A function of class `C¹` on phase space whose derivative has polynomial growth in the velocity
-has polynomial growth in the velocity itself, uniformly for positions in a compact set. -/
-private theorem exists_norm_le_of_norm_fderiv_le (hf : ContDiff ℝ 1 f)
-    {K : Set (EuclideanSpace ℝ ι)} (hK : IsCompact K) {C : ℝ} {m : ℕ}
-    (hC : ∀ z, ‖fderiv ℝ f z‖ ≤ C * (1 + ‖z.2‖) ^ m) :
-    ∃ D : ℝ, ∀ z, z.1 ∈ K → ‖f z‖ ≤ D * (1 + ‖z.2‖) ^ (m + 1) := by
-  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (f := fun x ↦ f (x, 0))
-    (hf.continuous.comp (.prodMk_left 0)).continuousOn
-  have hd := hf.differentiable one_ne_zero
-  refine ⟨M + C, fun z hz ↦ ?_⟩
-  refine (Differentiable.norm_le_mul_one_add_norm_pow_succ (f := fun v ↦ f (z.1, v))
-    (hd.comp ((differentiable_const _).prodMk differentiable_id)) (C := C) (m := m)
-    (fun v ↦ ?_) z.2).trans (by gcongr; exact hM _ hz)
-  rw [fderiv_slice_right (hd _)]
-  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans ((mul_le_of_le_one_right (norm_nonneg _)
-    (ContinuousLinearMap.norm_inr_le_one ℝ _ _)).trans (hC (z.1, v)))
-
-/-- The pairing of a field `F` of continuous linear functionals of polynomial growth in the velocity
-with a vector field `X` of linear growth in the velocity is integrable against the invariant measure
-if `F` vanishes for positions outside a set `K` and the growth is uniform for positions in `K`. -/
-private theorem integrable_clm_apply_langevinMeasure {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] {F : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → V →L[ℝ] ℝ}
-    {X : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → V} (hF : Continuous F) (hX : Continuous X)
-    {K : Set (EuclideanSpace ℝ ι)} (hFK : ∀ z, z.1 ∉ K → F z = 0) {C B : ℝ} {m : ℕ}
-    (hFC : ∀ z, z.1 ∈ K → ‖F z‖ ≤ C * (1 + ‖z.2‖) ^ m)
-    (hXB : ∀ z, z.1 ∈ K → ‖X z‖ ≤ B * (1 + ‖z.2‖)) :
-    Integrable (fun z ↦ F z (X z)) (langevinMeasure Φ β) := by
-  refine integrable_langevinMeasure_of_norm_le (hF.clm_apply hX).aestronglyMeasurable
-    (C := |C * B|) (m := m + 1) (.of_forall fun z ↦ ?_)
-  by_cases hz : z.1 ∈ K
-  · calc ‖F z (X z)‖ ≤ ‖F z‖ * ‖X z‖ := (F z).le_opNorm _
-      _ ≤ C * (1 + ‖z.2‖) ^ m * (B * (1 + ‖z.2‖)) :=
-          mul_le_mul (hFC z hz) (hXB z hz) (norm_nonneg _) ((norm_nonneg _).trans (hFC z hz))
-      _ = C * B * (1 + ‖z.2‖) ^ (m + 1) := by ring
-      _ ≤ |C * B| * (1 + ‖z.2‖) ^ (m + 1) := by gcongr; exact le_abs_self _
-  · rw [hFK z hz, zero_apply, norm_zero]
-    positivity
-
-omit [DecidableEq ι] in
 /-- The gradient of a potential of class `C¹` is bounded on a compact set. -/
 private theorem exists_norm_gradient_le (hΦ : ContDiff ℝ 1 Φ) {K : Set (EuclideanSpace ℝ ι)}
     (hK : IsCompact K) : ∃ B : ℝ, 0 ≤ B ∧
-      ∀ z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι, z.1 ∈ K → ‖∇ Φ z.1‖ ≤ B * (1 + ‖z.2‖) := by
+      ∀ z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι, z.1 ∈ K → ‖∇ Φ z.1‖ ≤ B * (1 + ‖z.2‖) ^ 1 := by
   obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn
     (hΦ.continuous_gradient one_ne_zero).continuousOn
   refine ⟨|B|, abs_nonneg B, fun z hz ↦ ((hB _ hz).trans (le_abs_self B)).trans ?_⟩
   exact le_mul_of_one_le_right (abs_nonneg B) (by simp)
-
-/-- The derivative of a function on a product that vanishes for first components outside a compact
-set vanishes there too. -/
-private theorem fderiv_eq_zero_of_forall_notMem {X Y : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y] {f : X × Y → ℝ} {K : Set X}
-    (hK : IsCompact K) (hfK : ∀ z, z.1 ∉ K → f z = 0) (z : X × Y) (hz : z.1 ∉ K) :
-    fderiv ℝ f z = 0 := by
-  have hsupp : tsupport f ⊆ Prod.fst ⁻¹' K := closure_minimal
-    (fun z hz ↦ of_not_not fun h ↦ hz (hfK z h)) (hK.isClosed.preimage continuous_fst)
-  exact fderiv_of_notMem_tsupport ℝ fun h ↦ hz (hsupp h)
 
 /-- The function `f · A g` is integrable against the invariant measure if `f Dg` vanishes for
 positions outside a compact set `K` and has polynomial growth in the velocity, uniformly for
@@ -240,38 +197,66 @@ private theorem integrable_mul_langevinAnti (hΦ : ContDiff ℝ 1 Φ) (hf : Cont
   have hΦ' : Continuous (∇ Φ) := hΦ.continuous_gradient one_ne_zero
   obtain ⟨B, hB₀, hB⟩ := exists_norm_gradient_le hΦ hK
   simp_rw [langevinAnti_eq_fderiv_apply]
-  refine integrable_clm_apply_langevinMeasure (F := fun z ↦ f z • fderiv ℝ g z)
-    (hf.continuous.smul (hg.continuous_fderiv one_ne_zero)) (by fun_prop) hK₀ hC
-    (B := 1 + |β⁻¹| * B) fun z hz ↦ ?_
+  refine (hf.continuous.smul
+    (hg.continuous_fderiv one_ne_zero)).aestronglyMeasurable.integrable_clm_apply_langevinMeasure
+    (by fun_prop) (.of_forall hK₀) (.of_forall hC) (B := 1 + |β⁻¹| * B) (k := 1)
+    (.of_forall fun z hz ↦ ?_)
   have := mul_le_mul_of_nonneg_left (hB z hz) (abs_nonneg β⁻¹)
+  rw [pow_one] at this ⊢
   have : 0 ≤ |β⁻¹| * B * (1 + ‖z.2‖) := by positivity
   rw [Prod.norm_mk, norm_neg, norm_smul, Real.norm_eq_abs, max_le_iff]
   constructor <;> linarith [norm_nonneg z.2]
+
+/-- Integration by parts in the velocity along `∇Φ`, for a function whose derivative has polynomial
+growth in the velocity at every position. -/
+private theorem inv_mul_integral_fderiv_apply_zero_mk (hβ : 0 ≤ β) (hf : ContDiff ℝ 1 f) {m : ℕ}
+    (hC : ∀ x, ∃ C : ℝ, ∀ v, ‖fderiv ℝ f (x, v)‖ ≤ C * (1 + ‖v‖) ^ m)
+    (h₂ : Integrable (fun z ↦ fderiv ℝ f z (0, ∇ Φ z.1)) (langevinMeasure Φ β))
+    (h₃ : Integrable (fun z ↦ f z * ⟪∇ Φ z.1, z.2⟫_ℝ) (langevinMeasure Φ β)) :
+    β⁻¹ * ∫ z, fderiv ℝ f z (0, ∇ Φ z.1) ∂langevinMeasure Φ β =
+      ∫ z, f z * ⟪∇ Φ z.1, z.2⟫_ℝ ∂langevinMeasure Φ β := by
+  have hd := hf.differentiable one_ne_zero
+  rw [langevinMeasure_def] at h₂ h₃ ⊢
+  rw [integral_prod _ h₂, integral_prod _ h₃, ← integral_const_mul]
+  congr 1 with x
+  obtain ⟨C, hC⟩ := hC x
+  simp_rw [fun v ↦ (hd (x, v)).fderiv_apply_zero_mk (∇ Φ x)]
+  refine .symm <| Probability.integral_mul_inner_multivariateGaussian (inv_nonneg.2 hβ)
+    (f := fun v ↦ f (x, v)) ((hf.comp (contDiff_prodMk_right x)).differentiable one_ne_zero)
+    (C := C) (m := m) (fun v ↦ ?_) _
+  rw [fderiv_slice_right (hd _)]
+  exact (ContinuousLinearMap.opNorm_comp_inr_le _).trans (hC v)
 
 /-- **The transport part of the Langevin generator has integral zero**: `∫ A f dμ_{Φ,β} = 0` for `f`
 of class `C¹` that vanishes for positions outside a compact set and whose derivative grows at most
 polynomially in the velocity. -/
 theorem integral_langevinAnti_eq_zero (hβ : 0 ≤ β) (hΦ : ContDiff ℝ 1 Φ) (hf : ContDiff ℝ 1 f)
     {K : Set (EuclideanSpace ℝ ι)} (hK : IsCompact K) (hfK : ∀ z, z.1 ∉ K → f z = 0) {C : ℝ} {m : ℕ}
-    (hC : ∀ z, ‖fderiv ℝ f z‖ ≤ C * (1 + ‖z.2‖) ^ m) :
+    (hC : ∀ z, z.1 ∈ K → ‖fderiv ℝ f z‖ ≤ C * (1 + ‖z.2‖) ^ m) :
     ∫ z, langevinAnti Φ β f z ∂langevinMeasure Φ β = 0 := by
   have hd := hf.differentiable one_ne_zero
   have hf' := hf.continuous_fderiv one_ne_zero
   have hf₀ := hf.continuous
   have hΦ' : Continuous (∇ Φ) := hΦ.continuous_gradient one_ne_zero
-  obtain ⟨D, hD⟩ := exists_norm_le_of_norm_fderiv_le hf hK hC
+  obtain ⟨D, hD⟩ := hK.exists_norm_le_mul_one_add_norm_snd_pow_succ (fun z _ ↦ hd z) hC
   obtain ⟨B, -, hB⟩ := exists_norm_gradient_le hΦ hK
-  have hf'K := fderiv_eq_zero_of_forall_notMem hK hfK
+  have hf'K (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (hz : z.1 ∉ K) :
+      fderiv ℝ f z = 0 :=
+    fderiv_eq_zero_of_eqOn_const ℝ (hK.isClosed.isOpen_compl.preimage continuous_fst) (c := 0)
+      (fun w hw ↦ hfK w hw) hz
+  have hm := hf'.aestronglyMeasurable (μ := langevinMeasure Φ β)
   -- The three functions in the two integrations by parts are integrable.
   have h₁ : Integrable (fun z ↦ fderiv ℝ f z (z.2, 0)) (langevinMeasure Φ β) :=
-    integrable_clm_apply_langevinMeasure hf' (by fun_prop) hf'K (fun z _ ↦ hC z) (B := 1) (by simp)
+    hm.integrable_clm_apply_langevinMeasure (by fun_prop) (.of_forall hf'K) (.of_forall hC)
+      (B := 1) (k := 1) (by simp)
   have h₂ : Integrable (fun z ↦ fderiv ℝ f z (0, ∇ Φ z.1)) (langevinMeasure Φ β) :=
-    integrable_clm_apply_langevinMeasure hf' (by fun_prop) hf'K (fun z _ ↦ hC z)
-      fun z hz ↦ by simpa using hB z hz
+    hm.integrable_clm_apply_langevinMeasure (by fun_prop) (.of_forall hf'K) (.of_forall hC)
+      (B := B) (k := 1) (.of_forall fun z hz ↦ by simpa using hB z hz)
   have h₃ : Integrable (fun z ↦ f z * ⟪∇ Φ z.1, z.2⟫_ℝ) (langevinMeasure Φ β) := by
-    refine (integrable_clm_apply_langevinMeasure (F := fun z ↦ f z • innerSL ℝ z.2)
-      (X := fun z ↦ ∇ Φ z.1) (by fun_prop) (by fun_prop) (K := K) (fun z hz ↦ by simp [hfK z hz])
-      (C := D) (m := m + 2) (fun z hz ↦ ?_) hB).congr (.of_forall fun z ↦ by simp)
+    refine (AEStronglyMeasurable.integrable_clm_apply_langevinMeasure
+      (F := fun z ↦ f z • innerSL ℝ z.2) (Y := fun z ↦ ∇ Φ z.1) (by fun_prop) (by fun_prop) (K := K)
+      (.of_forall fun z hz ↦ by simp [hfK z hz]) (C := D) (m := m + 2) (.of_forall fun z hz ↦ ?_)
+      (.of_forall hB)).congr (.of_forall fun z ↦ by simp)
     rw [norm_smul, innerSL_apply_norm, pow_succ, ← mul_assoc]
     exact mul_le_mul (hD z hz) (by linarith) (norm_nonneg _) ((norm_nonneg _).trans (hD z hz))
   have hx : ∫ z, fderiv ℝ f z (z.2, 0) ∂langevinMeasure Φ β =
@@ -280,23 +265,15 @@ theorem integral_langevinAnti_eq_zero (hβ : 0 ≤ β) (hΦ : ContDiff ℝ 1 Φ)
     rw [integral_prod_symm _ h₁, integral_prod_symm _ h₃]
     congr 1 with v
     simp_rw [fun x ↦ (hd (x, v)).fderiv_apply_mk_zero v]
-    exact integral_fderiv_apply_gibbsMeasure hΦ (hf.comp (contDiff_prodMk_left v))
+    exact hΦ.integral_fderiv_apply_gibbsMeasure (hf.comp (contDiff_prodMk_left v))
       (.intro hK fun x hx ↦ hfK (x, v) hx) v
-  have hv : β⁻¹ * ∫ z, fderiv ℝ f z (0, ∇ Φ z.1) ∂langevinMeasure Φ β =
-      ∫ z, f z * ⟪∇ Φ z.1, z.2⟫_ℝ ∂langevinMeasure Φ β := by
-    rw [langevinMeasure_def] at h₂ h₃ ⊢
-    rw [integral_prod _ h₂, integral_prod _ h₃, ← integral_const_mul]
-    congr 1 with x
-    simp_rw [fun v ↦ (hd (x, v)).fderiv_apply_zero_mk (∇ Φ x)]
-    refine .symm <| Probability.integral_mul_inner_multivariateGaussian (inv_nonneg.2 hβ)
-      (f := fun v ↦ f (x, v))
-      ((hf.comp (contDiff_prodMk_right x)).differentiable one_ne_zero) (C := C) (m := m)
-      (fun v ↦ ?_) _
-    rw [fderiv_slice_right (hd _)]
-    exact (ContinuousLinearMap.opNorm_comp_le _ _).trans ((mul_le_of_le_one_right (norm_nonneg _)
-      (ContinuousLinearMap.norm_inr_le_one ℝ _ _)).trans (hC (x, v)))
+  have hC' (x : EuclideanSpace ℝ ι) : ∃ C : ℝ, ∀ v, ‖fderiv ℝ f (x, v)‖ ≤ C * (1 + ‖v‖) ^ m := by
+    by_cases hx : x ∈ K
+    · exact ⟨C, fun v ↦ hC (x, v) hx⟩
+    · exact ⟨0, fun v ↦ by simp [hf'K (x, v) hx]⟩
   simp_rw [langevinAnti_def]
-  rw [integral_sub (h₂.const_mul _) h₁, integral_const_mul, hv, hx, sub_self]
+  rw [integral_sub (h₂.const_mul _) h₁, integral_const_mul,
+    inv_mul_integral_fderiv_apply_zero_mk hβ hf hC' h₂ h₃, hx, sub_self]
 
 /-- **The transport part of the Langevin generator has integral zero**: `∫ A f dμ_{Φ,β} = 0` for `f`
 of class `C¹` with compact support on phase space. -/
@@ -306,63 +283,74 @@ theorem integral_langevinAnti_eq_zero_of_hasCompactSupport (hβ : 0 ≤ β) (hΦ
   obtain ⟨C, hC⟩ := (hfc.fderiv ℝ).exists_bound_of_continuous (hf.continuous_fderiv one_ne_zero)
   exact integral_langevinAnti_eq_zero hβ hΦ hf (hfc.isCompact.image continuous_fst)
     (fun z hz ↦ image_eq_zero_of_notMem_tsupport fun hz' ↦ hz ⟨z, hz', rfl⟩) (C := C) (m := 0)
-    (by simpa using hC)
+    (fun z _ ↦ by simpa using hC z)
 
 /-- **The transport part of the Langevin generator is antisymmetric** in `L²(μ_{Φ,β})`:
-`∫ f · A g dμ_{Φ,β} = -∫ g · A f dμ_{Φ,β}` for `f` and `g` of class `C¹` whose derivatives grow at
-most polynomially in the velocity, if `f` vanishes for positions outside a compact set. -/
+`∫ f · A g dμ_{Φ,β} = -∫ g · A f dμ_{Φ,β}` for `f` and `g` of class `C¹`, if `f` vanishes for
+positions outside a compact set `K` and the derivatives of `f` and `g` grow at most polynomially in
+the velocity, uniformly for positions in `K`. -/
 theorem integral_mul_langevinAnti (hβ : 0 ≤ β) (hΦ : ContDiff ℝ 1 Φ) (hf : ContDiff ℝ 1 f)
     {K : Set (EuclideanSpace ℝ ι)} (hK : IsCompact K) (hfK : ∀ z, z.1 ∉ K → f z = 0)
-    {C₁ : ℝ} {m₁ : ℕ} (hfC : ∀ z, ‖fderiv ℝ f z‖ ≤ C₁ * (1 + ‖z.2‖) ^ m₁) (hg : ContDiff ℝ 1 g)
-    {C₂ : ℝ} {m₂ : ℕ} (hgC : ∀ z, ‖fderiv ℝ g z‖ ≤ C₂ * (1 + ‖z.2‖) ^ m₂) :
+    {C₁ : ℝ} {m₁ : ℕ} (hfC : ∀ z, z.1 ∈ K → ‖fderiv ℝ f z‖ ≤ C₁ * (1 + ‖z.2‖) ^ m₁)
+    (hg : ContDiff ℝ 1 g) {C₂ : ℝ} {m₂ : ℕ}
+    (hgC : ∀ z, z.1 ∈ K → ‖fderiv ℝ g z‖ ≤ C₂ * (1 + ‖z.2‖) ^ m₂) :
     ∫ z, f z * langevinAnti Φ β g z ∂langevinMeasure Φ β =
       -∫ z, g z * langevinAnti Φ β f z ∂langevinMeasure Φ β := by
-  obtain ⟨D₁, hD₁⟩ := exists_norm_le_of_norm_fderiv_le hf hK hfC
-  obtain ⟨D₂, hD₂⟩ := exists_norm_le_of_norm_fderiv_le hg hK hgC
-  have hf'K := fderiv_eq_zero_of_forall_notMem hK hfK
+  have hfd := hf.differentiable one_ne_zero
+  have hgd := hg.differentiable one_ne_zero
+  obtain ⟨D₁, hD₁⟩ := hK.exists_norm_le_mul_one_add_norm_snd_pow_succ (fun z _ ↦ hfd z) hfC
+  obtain ⟨D₂, hD₂⟩ := hK.exists_norm_le_mul_one_add_norm_snd_pow_succ (fun z _ ↦ hgd z) hgC
+  have hf'K (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (hz : z.1 ∉ K) :
+      fderiv ℝ f z = 0 :=
+    fderiv_eq_zero_of_eqOn_const ℝ (hK.isClosed.isOpen_compl.preimage continuous_fst) (c := 0)
+      (fun w hw ↦ hfK w hw) hz
   have hfg (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (hz : z.1 ∈ K) :
       ‖f z • fderiv ℝ g z‖ ≤ D₁ * C₂ * (1 + ‖z.2‖) ^ (m₁ + 1 + m₂) := by
     rw [norm_smul]
-    exact (mul_le_mul (hD₁ z hz) (hgC z) (norm_nonneg _)
+    exact (mul_le_mul (hD₁ z hz) (hgC z hz) (norm_nonneg _)
       ((norm_nonneg _).trans (hD₁ z hz))).trans_eq (by ring)
   have hgf (z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (hz : z.1 ∈ K) :
       ‖g z • fderiv ℝ f z‖ ≤ D₂ * C₁ * (1 + ‖z.2‖) ^ (m₁ + 1 + m₂) := by
     rw [norm_smul]
-    exact (mul_le_mul (hD₂ z hz) (hfC z) (norm_nonneg _)
+    exact (mul_le_mul (hD₂ z hz) (hfC z hz) (norm_nonneg _)
       ((norm_nonneg _).trans (hD₂ z hz))).trans_eq (by ring)
   have h₁ := integrable_mul_langevinAnti (β := β) hΦ hf hg hK (fun z hz ↦ by simp [hfK z hz]) hfg
   have h₂ := integrable_mul_langevinAnti (β := β) hΦ hg hf hK (fun z hz ↦ by simp [hf'K z hz]) hgf
-  have hfd := hf.differentiable one_ne_zero
-  have hgd := hg.differentiable one_ne_zero
   have h := integral_langevinAnti_eq_zero hβ hΦ (hf.mul hg) hK (fun z hz ↦ by simp [hfK z hz])
-    (C := |D₁ * C₂ + D₂ * C₁|) (m := m₁ + 1 + m₂) fun z ↦ by
-      rw [fderiv_fun_mul (hfd z) (hgd z)]
-      by_cases hz : z.1 ∈ K
-      · refine (norm_add_le_of_le (hfg z hz) (hgf z hz)).trans ?_
-        rw [← add_mul]
-        gcongr
-        exact le_abs_self _
-      · rw [hfK z hz, hf'K z hz, zero_smul, smul_zero, add_zero, norm_zero]
-        positivity
-  simp_rw [fun z ↦ langevinAnti_mul (Φ := Φ) (β := β) (hfd z) (hgd z)] at h
+    (C := D₁ * C₂ + D₂ * C₁) (m := m₁ + 1 + m₂) fun z hz ↦ by
+      rw [fderiv_fun_mul (hfd z) (hgd z), add_mul]
+      exact norm_add_le_of_le (hfg z hz) (hgf z hz)
+  simp_rw [fun z ↦ (hfd z).langevinAnti_mul (Φ := Φ) (β := β) (hgd z)] at h
   rw [integral_add h₁ h₂] at h
   exact eq_neg_of_add_eq_zero_left h
 
 /-- **The transport part of the Langevin generator is antisymmetric**, for `f` of class `C¹` with
-compact support on phase space and `g` of class `C¹`. No condition is imposed on `g` at infinity. -/
+compact support on phase space and `g` of class `C¹` at every point of the support of `f`. No
+condition is imposed on `g` elsewhere. -/
 theorem integral_mul_langevinAnti_of_hasCompactSupport (hβ : 0 ≤ β) (hΦ : ContDiff ℝ 1 Φ)
-    (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f) (hg : ContDiff ℝ 1 g) :
+    (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f) (hg : ∀ z ∈ tsupport f, ContDiffAt ℝ 1 g z) :
     ∫ z, f z * langevinAnti Φ β g z ∂langevinMeasure Φ β =
       -∫ z, g z * langevinAnti Φ β f z ∂langevinMeasure Φ β := by
-  have h := integral_langevinAnti_eq_zero_of_hasCompactSupport (f := fun z ↦ f z * g z) hβ hΦ
-    (hf.mul hg) hfc.mul_right
-  simp_rw [fun z ↦ langevinAnti_mul (Φ := Φ) (β := β) (hf.differentiable one_ne_zero z)
-    (hg.differentiable one_ne_zero z)] at h
+  -- Replace `g` by a function of class `C¹` that agrees with it near the support of `f`.
+  obtain ⟨g', hg', -, heq⟩ := hfc.isCompact.exists_contDiff_eventuallyEq 1 hg
+  have h₁ (z) : f z * langevinAnti Φ β g z = f z * langevinAnti Φ β g' z := by
+    by_cases hz : z ∈ tsupport f
+    · rw [langevinAnti_congr Φ β (heq z hz)]
+    · rw [image_eq_zero_of_notMem_tsupport hz, zero_mul, zero_mul]
+  have h₂ (z) : g z * langevinAnti Φ β f z = g' z * langevinAnti Φ β f z := by
+    by_cases hz : z ∈ tsupport f
+    · rw [(heq z hz).eq_of_nhds]
+    · simp [langevinAnti_def, fderiv_of_notMem_tsupport ℝ hz]
+  simp_rw [h₁, h₂]
+  have h := integral_langevinAnti_eq_zero_of_hasCompactSupport (f := fun z ↦ f z * g' z) hβ hΦ
+    (hf.mul hg') hfc.mul_right
+  simp_rw [fun z ↦ (hf.differentiable one_ne_zero z).langevinAnti_mul (Φ := Φ) (β := β)
+    (hg'.differentiable one_ne_zero z)] at h
   rw [integral_add] at h
   · exact eq_neg_of_add_eq_zero_left h
-  · exact (hf.continuous.mul (hΦ.continuous_langevinAnti β hg)).integrable_of_hasCompactSupport
+  · exact (hf.continuous.mul (hΦ.continuous_langevinAnti β hg')).integrable_of_hasCompactSupport
       hfc.mul_right
-  · exact (hg.continuous.mul (hΦ.continuous_langevinAnti β hf)).integrable_of_hasCompactSupport
+  · exact (hg'.continuous.mul (hΦ.continuous_langevinAnti β hf)).integrable_of_hasCompactSupport
       (hfc.langevinAnti Φ β).mul_left
 
 end PhaseSpace

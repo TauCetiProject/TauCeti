@@ -11,8 +11,6 @@ import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
-import TauCeti.Probability.Distributions.Gaussian.Isotropic
-import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.QuadraticForm.Law
 import TauCeti.Probability.Moments.Covariance.Basic
@@ -37,10 +35,8 @@ standard normal variables and `λⱼ` the eigenvalues of `√S Θ √S`, so the 
   `tr(Θ S)`;
 * `TauCeti.Probability.variance_inner_toEuclideanLin_sub_multivariateGaussian`: the variance
   `2 tr((Θ S)²)`;
-* `TauCeti.Probability.integral_clm_apply_self_multivariateGaussian`,
-  `TauCeti.Probability.integral_sq_clm_apply_multivariateGaussian`: under `N(0, v I)`, the mean of
-  a continuous bilinear form on the diagonal and the second moment of a continuous linear
-  functional.
+* `TauCeti.Probability.integral_clm_apply_self_multivariateGaussian`: under `N(0, v I)`, the mean of
+  a continuous bilinear form on the diagonal.
 
 ## References
 
@@ -112,16 +108,6 @@ theorem integral_clm_apply_self_multivariateGaussian {v : ℝ} (hv : 0 ≤ v)
   rw [integral_congr_ae (.of_forall hΘ), integral_inner_toEuclideanLin_sub_multivariateGaussian 0
     (Matrix.PosSemidef.one.smul hv), Matrix.mul_smul, Matrix.mul_one, Matrix.trace_smul,
     smul_eq_mul]
-  rfl
-
-/-- Under `N(0, v I)`, `v ≥ 0`, a continuous linear functional `L` has second moment `v ‖L‖²`. -/
-theorem integral_sq_clm_apply_multivariateGaussian {v : ℝ} (hv : 0 ≤ v)
-    (L : EuclideanSpace ℝ ι →L[ℝ] ℝ) :
-    ∫ x, L x ^ 2 ∂multivariateGaussian 0 (v • (1 : Matrix ι ι ℝ)) = v * ‖L‖ ^ 2 := by
-  obtain ⟨w, rfl⟩ := (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).surjective L
-  rw [integral_multivariateGaussian_smul_one hv]
-  simp only [zero_add, InnerProductSpace.toDual_apply_apply, real_inner_smul_right, mul_pow,
-    Real.sq_sqrt hv, integral_const_mul, LinearIsometryEquiv.norm_map,
-    integral_sq_inner_stdGaussian]
+  simp only [Matrix.trace, Matrix.diag_apply, Θ, Matrix.of_apply]
 
 end TauCeti.Probability
