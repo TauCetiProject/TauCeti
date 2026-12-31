@@ -110,6 +110,25 @@ theorem groupScheme_hom_ext_of_simpleRoot {Y : _root_.CommHopfAlgCat.{0} ℤ}
   · simpa only [D.rootSubgroup_reflectionPerm_simpleIndex_eq_kostantRootSubgroupToToral]
       using hneg i
 
+/-- Morphisms into the coordinate Hopf algebra of a Chevalley datum are equal if they agree after
+restriction to both signs of the simple root subgroups. This is the coordinate form of
+`TauCeti.DynkinType.ChevalleyDatum.groupScheme_hom_ext_of_simpleRoot`. -/
+theorem coordinateHopfAlgebra_hom_ext_of_simpleRoot {Y : _root_.CommHopfAlgCat.{0} ℤ}
+    {f g : Y ⟶ D.coordinateHopfAlgebra}
+    (hpos : ∀ i, f ≫ D.rootSubgroupCoordinateMap (t.simpleIndex ht i) =
+      g ≫ D.rootSubgroupCoordinateMap (t.simpleIndex ht i))
+    (hneg : ∀ i, f ≫ D.rootSubgroupCoordinateMap ((t.simplyConnectedRootDatum ht).reflectionPerm
+        (t.simpleIndex ht i) (t.simpleIndex ht i)) =
+      g ≫ D.rootSubgroupCoordinateMap ((t.simplyConnectedRootDatum ht).reflectionPerm
+        (t.simpleIndex ht i) (t.simpleIndex ht i))) :
+    f = g := by
+  have key (γ) (h : f ≫ D.rootSubgroupCoordinateMap γ = g ≫ D.rootSubgroupCoordinateMap γ) :
+      D.rootSubgroup γ ≫ (hopfSpec (CommRingCat.of ℤ)).map f.op =
+        D.rootSubgroup γ ≫ (hopfSpec (CommRingCat.of ℤ)).map g.op := by
+    rw [rootSubgroup_comp_hopfSpec_map, rootSubgroup_comp_hopfSpec_map, h]
+  exact Quiver.Hom.op_inj ((hopfSpec.fullyFaithful (R := CommRingCat.of ℤ)).map_injective
+    (D.groupScheme_hom_ext_of_simpleRoot _ _ (fun i ↦ key _ (hpos i)) fun i ↦ key _ (hneg i)))
+
 end
 
 end TauCeti.DynkinType.ChevalleyDatum

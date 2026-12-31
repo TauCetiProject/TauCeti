@@ -73,7 +73,8 @@ theorem exists_norm_value_le_mul_meshSize_of_orthogonal {d : ℕ} [NeZero d] {k 
       |eta ⬝ᵥ (A x *ᵥ xi)| ≤ |Lam| * ‖eta‖ * ‖xi‖ :=
     (hA x hx eta xi).trans (by gcongr; exact le_abs_self Lam)
   refine ((hreg.mono (le_abs_self Creg)).norm_value_le (Vh := M.lagrangeSubmoduleW1p0 k Ω 2)
-    (eps := D * M.meshSize) (abs_nonneg Lam) (memLp_energyIntegrand_zero_zero_of_abs_le hAm hA')
+    (eps := D * M.meshSize) (abs_nonneg Lam) (memLp_energyIntegrand_zero_zero_of_abs_le hAm
+      (ae_restrict_of_forall_mem Ω.isOpen.measurableSet hA'))
     hA' he (mul_nonneg hD M.meshSize_nonneg) fun w z hz ↦ ?_).trans_eq (by ring)
   simpa only [pow_one] using happ M hΩ hσ hM 1 hk w z hz
 
