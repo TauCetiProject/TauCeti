@@ -70,15 +70,16 @@ theorem gnsMap_apply_toGNS (φ : A →CP B) (f : A →ₚ[ℂ] ℂ) (g : B →�
   LinearMap.extendOfNorm_eq f.denseRange_toGNS
     ⟨1, fun a ↦ by simpa using φ.norm_toGNS_map_le f g hφ hfg a⟩ a
 
-/-- The contractive GNS implementer is unique among continuous linear maps with the prescribed
-values on algebra classes. -/
+/-- Every continuous linear map with the prescribed values on algebra classes is the GNS
+implementer: such a map bounds `a ↦ φ a` on GNS classes, so no subunitality is needed. -/
 theorem eq_gnsMap_of_apply_toGNS (φ : A →CP B) (f : A →ₚ[ℂ] ℂ) (g : B →ₚ[ℂ] ℂ)
-    (hφ : φ 1 ≤ 1) (hfg : ∀ a, 0 ≤ a → g (φ a) ≤ f a)
     {T : f.GNS →L[ℂ] g.GNS} (hT : ∀ a, T (f.toGNS a) = g.toGNS (φ a)) :
     T = φ.gnsMap f g := by
   symm
-  exact LinearMap.extendOfNorm_unique f.denseRange_toGNS 1
-    (fun a ↦ by simpa using φ.norm_toGNS_map_le f g hφ hfg a) T (by ext a; exact hT a)
+  refine LinearMap.extendOfNorm_unique f.denseRange_toGNS ‖T‖ (fun a ↦ ?_) T (by ext a; exact hT a)
+  change ‖g.toGNS (φ a)‖ ≤ ‖T‖ * ‖f.toGNS a‖
+  rw [← hT a]
+  exact T.le_opNorm _
 
 /-- The GNS implementer of a subunital map dominated by the source functional is a contraction. -/
 theorem norm_gnsMap_le_one (φ : A →CP B) (f : A →ₚ[ℂ] ℂ) (g : B →ₚ[ℂ] ℂ)
@@ -104,7 +105,7 @@ theorem dist_toGNS_sq_le_of_norm_eq (E : A →CP B) (f : A →ₚ[ℂ] ℂ) (g :
 theorem gnsMap_id (f : A →ₚ[ℂ] ℂ) :
     (CompletelyPositiveMap.id A).gnsMap f f = ContinuousLinearMap.id ℂ f.GNS := by
   symm
-  exact eq_gnsMap_of_apply_toGNS _ f f (by simp) (by simp) (by simp)
+  exact eq_gnsMap_of_apply_toGNS _ f f (by simp)
 
 /-- The zero completely positive map induces the zero GNS operator. -/
 @[simp]
@@ -112,7 +113,6 @@ theorem gnsMap_zero (f : A →ₚ[ℂ] ℂ) (g : B →ₚ[ℂ] ℂ) :
     (0 : A →CP B).gnsMap f g = 0 := by
   symm
   exact eq_gnsMap_of_apply_toGNS _ f g (by simp)
-    (by simpa using fun a ha ↦ f.map_nonneg ha) (by simp)
 
 /-- GNS implementers respect composition of subunital maps with compatible functional
 domination. -/
@@ -122,14 +122,8 @@ theorem gnsMap_comp (φ : A →CP B) (ψ : B →CP C)
     (hfg : ∀ a, 0 ≤ a → g (φ a) ≤ f a)
     (hgh : ∀ b, 0 ≤ b → h (ψ b) ≤ g b) :
     (ψ.comp φ).gnsMap f h = (ψ.gnsMap g h).comp (φ.gnsMap f g) := by
-  have hmono : Monotone ψ := by simpa using ψ.toPositiveLinearMap.monotone
-  have hcomp : (ψ.comp φ) 1 ≤ 1 := by
-    simpa only [comp_apply] using (hmono hφ).trans hψ
-  have hfh : ∀ a, 0 ≤ a → h ((ψ.comp φ) a) ≤ f a :=
-    fun a ha ↦ by simpa only [comp_apply] using
-      (hgh _ (map_nonneg φ ha)).trans (hfg a ha)
   symm
-  apply eq_gnsMap_of_apply_toGNS _ f h hcomp hfh
+  apply eq_gnsMap_of_apply_toGNS _ f h
   intro a
   simp only [ContinuousLinearMap.comp_apply, gnsMap_apply_toGNS _ _ _ hφ hfg,
     gnsMap_apply_toGNS _ _ _ hψ hgh, comp_apply]

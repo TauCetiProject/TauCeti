@@ -35,7 +35,7 @@ the group to that of its von Neumann algebra.
   coefficients by `φ`.
 * `TauCeti.isNormalFunctional_comp_groupVonNeumannFourierMultiplier`: it is normal.
 * `TauCeti.gnsMap_groupVonNeumannFourierMultiplier`: its `L²` implementer is the diagonal operator
-  with entries `φ`.
+  with entries `φ`, so it is compact exactly when `φ` vanishes at infinity.
 * `TauCeti.isHaagerupApproximant_groupVonNeumannFourierMultiplier`: for `φ(1) ≤ 1` and `φ`
   vanishing at infinity, it is a Haagerup approximant.
 
@@ -202,6 +202,26 @@ theorem toGNS_groupVonNeumannFourierMultiplier (x : (groupVonNeumannAlgebra Γ).
     groupVonNeumannCoeff_groupVonNeumannFourierMultiplier]
   rfl
 
+/-- The `L²` implementer of the Fourier multiplier of `φ` is the diagonal operator with entries `φ`
+in the canonical Hilbert basis of `L²(L(Γ), τ)`. -/
+theorem gnsMap_groupVonNeumannFourierMultiplier :
+    (groupVonNeumannFourierMultiplier hφ).gnsMap
+        (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap
+        (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap =
+      (groupVonNeumannGNSHilbertBasis Γ).diagonal ⟨φ, hφ.memℓp_infty⟩ :=
+  (CompletelyPositiveMap.eq_gnsMap_of_apply_toGNS _ _ _
+    fun x ↦ (toGNS_groupVonNeumannFourierMultiplier hφ x).symm).symm
+
+/-- The `L²` implementer of the Fourier multiplier of `φ` is compact exactly when `φ` vanishes at
+infinity. -/
+theorem isCompactOperator_gnsMap_groupVonNeumannFourierMultiplier_iff :
+    IsCompactOperator ((groupVonNeumannFourierMultiplier hφ).gnsMap
+        (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap
+        (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap) ↔
+      Tendsto φ cofinite (𝓝 0) := by
+  rw [gnsMap_groupVonNeumannFourierMultiplier, HilbertBasis.isCompactOperator_diagonal_iff]
+  rfl
+
 variable {hφ}
 
 /-- A Fourier multiplier with `φ(1) ≤ 1` is subunital. -/
@@ -219,28 +239,6 @@ theorem groupVonNeumannTrace_groupVonNeumannFourierMultiplier_le (hφ1 : φ 1 �
   exact mul_le_of_le_one_left (by
     simpa using (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap.map_nonneg ha) hφ1
 
-/-- For `φ(1) ≤ 1`, the `L²` implementer of the Fourier multiplier of `φ` is the diagonal operator
-with entries `φ` in the canonical Hilbert basis of `L²(L(Γ), τ)`. -/
-theorem gnsMap_groupVonNeumannFourierMultiplier (hφ1 : φ 1 ≤ 1) :
-    (groupVonNeumannFourierMultiplier hφ).gnsMap
-        (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap
-        (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap =
-      (groupVonNeumannGNSHilbertBasis Γ).diagonal ⟨φ, hφ.memℓp_infty⟩ :=
-  (CompletelyPositiveMap.eq_gnsMap_of_apply_toGNS _ _ _
-    (groupVonNeumannFourierMultiplier_one_le hφ1)
-    (fun _ ha ↦ by simpa using groupVonNeumannTrace_groupVonNeumannFourierMultiplier_le hφ1 ha)
-    fun x ↦ (toGNS_groupVonNeumannFourierMultiplier hφ x).symm).symm
-
-/-- For `φ(1) ≤ 1`, the `L²` implementer of the Fourier multiplier of `φ` is compact exactly when
-`φ` vanishes at infinity. -/
-theorem isCompactOperator_gnsMap_groupVonNeumannFourierMultiplier_iff (hφ1 : φ 1 ≤ 1) :
-    IsCompactOperator ((groupVonNeumannFourierMultiplier hφ).gnsMap
-        (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap
-        (groupVonNeumannPositiveTracialFunctional Γ).toPositiveLinearMap) ↔
-      Tendsto φ cofinite (𝓝 0) := by
-  rw [gnsMap_groupVonNeumannFourierMultiplier hφ1, HilbertBasis.isCompactOperator_diagonal_iff]
-  rfl
-
 /-- The Fourier multiplier of a positive-definite function with `φ(1) ≤ 1` that vanishes at
 infinity is a Haagerup approximant for the canonical trace of `L(Γ)`. -/
 theorem isHaagerupApproximant_groupVonNeumannFourierMultiplier (hφ1 : φ 1 ≤ 1)
@@ -251,6 +249,6 @@ theorem isHaagerupApproximant_groupVonNeumannFourierMultiplier (hφ1 : φ 1 ≤ 
   normal _ hω := isNormalFunctional_comp_groupVonNeumannFourierMultiplier hφ hω
   map_one_le := groupVonNeumannFourierMultiplier_one_le hφ1
   apply_le _ ha := by simpa using groupVonNeumannTrace_groupVonNeumannFourierMultiplier_le hφ1 ha
-  compact := (isCompactOperator_gnsMap_groupVonNeumannFourierMultiplier_iff hφ1).2 hφ0
+  compact := (isCompactOperator_gnsMap_groupVonNeumannFourierMultiplier_iff hφ).2 hφ0
 
 end TauCeti
