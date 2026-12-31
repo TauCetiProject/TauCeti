@@ -23,10 +23,11 @@ Let `k` be a finite field, `K` an algebraic extension of `k` and `σ` the Froben
 subgroups of `G_K`, and the ones defined over `k` are exactly the fixed ones. Lang's theorem turns
 statements about conjugacy under `G(K)` into statements over `k`.
 
-* *Existence.* Let `N` be a closed subgroup of `G_K` such that `σ(N)` is conjugate to `N` by a
-  `K`-point of a geometrically connected closed subgroup `S` of `G`. Then some conjugate of `N` by a
-  `K`-point of `S` is defined over `k`. The same holds for a family of closed subgroups, with one
-  conjugating point for all of them.
+* *Existence.* Assume in addition that `K` is separably closed. Let `N` be a closed subgroup of `G_K`
+  such that `σ(N)` is conjugate to `N` by a `K`-point of a geometrically connected closed subgroup
+  `S` of `G`. Then some conjugate of `N` by a `K`-point of `S` is defined over `k`. More generally,
+  if one `K`-point of `S` conjugates every member of a family of closed subgroups to its transform
+  under `σ`, then one `K`-point of `S` conjugates all of them to subgroups defined over `k`.
 * *Conjugacy.* Let `N` and `N'` be closed subgroups of `G` that are conjugate under `G(K)`. If the
   `K`-points normalizing `N` are the points of a geometrically connected closed subgroup of `G`,
   then `N` and `N'` are conjugate under `G(k)`.
