@@ -11,11 +11,11 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.StarAlgebra.GNS.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Order.Filter.AtTopBot.Floor
-import Mathlib.Topology.ContinuousMap.Polynomial
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.StarAlgebra.GNS.AutomaticContinuity
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
+import TauCeti.Topology.ContinuousMap.ComplexPolynomial
 
 /-!
 # An unbounded Gaussian positive functional on polynomials
@@ -83,24 +83,19 @@ theorem polynomialEquiv_X : polynomialEquiv X = Polynomial.X :=
 
 /-- Restriction of a polynomial to a continuous complex-valued function on `[-1, 1]`. -/
 def toContinuousMap : Poly →ₐ[ℂ] C(Set.Icc (-1 : ℝ) 1, ℂ) :=
-  (Polynomial.aeval (⟨fun t => ((t : ℝ) : ℂ), by fun_prop⟩ : C(Set.Icc (-1 : ℝ) 1, ℂ))).comp
-    polynomialEquiv.toAlgHom
+  (complexPolyToContinuousMapIccAlgHom (-1) 1).comp polynomialEquiv.toAlgHom
 
 /-- The restriction of a polynomial evaluates it at real points of `[-1, 1]`. -/
 @[simp]
 theorem toContinuousMap_apply (p : Poly) (t : Set.Icc (-1 : ℝ) 1) :
     toContinuousMap p t = (polynomialEquiv p).eval ((t : ℝ) : ℂ) := by
-  simp [toContinuousMap, Polynomial.aeval_continuousMap_apply]
+  simp [toContinuousMap]
 
 /-- A polynomial is determined by its values on `[-1, 1]`. -/
 theorem toContinuousMap_injective : Function.Injective toContinuousMap := by
-  refine (injective_iff_map_eq_zero _).2 fun p hp => polynomialEquiv.injective ?_
-  rw [map_zero]
-  refine Polynomial.eq_zero_of_infinite_isRoot _ <|
-    ((Set.Icc_infinite (by norm_num : (-1 : ℝ) < 1)).image
-      Complex.ofReal_injective.injOn).mono ?_
-  rintro _ ⟨t, ht, rfl⟩
-  simpa using DFunLike.congr_fun hp ⟨t, ht⟩
+  rw [toContinuousMap, AlgHom.coe_comp]
+  exact (complexPolyToContinuousMapIccAlgHom_injective (by norm_num)).comp
+    polynomialEquiv.injective
 
 instance : NormedCommRing Poly :=
   NormedCommRing.induced Poly C(Set.Icc (-1 : ℝ) 1, ℂ) toContinuousMap toContinuousMap_injective
@@ -160,7 +155,8 @@ theorem eval_polynomialEquiv_star (p : Poly) (t : ℝ) :
 theorem toContinuousMap_star (p : Poly) :
     toContinuousMap (star p) = star (toContinuousMap p) := by
   ext t
-  simpa using eval_polynomialEquiv_star p t
+  simpa [polynomialEquiv_star] using
+    complexPolyToContinuousMapIccAlgHom_map_conj (polynomialEquiv p) t
 
 instance : StarRing Poly :=
   toContinuousMap_injective.starRing toContinuousMap toContinuousMap_star (map_add _) (map_mul _)
