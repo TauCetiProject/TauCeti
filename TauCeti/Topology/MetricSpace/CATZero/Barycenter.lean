@@ -31,12 +31,15 @@ the `1`-Lipschitz bound for nearest points, `IsMinOn.dist_le_dist_of_isMinOn`.
   from the CN inequalities of the points `x i`.
 * `TauCeti.IsCATZeroSpace.sum_mul_dist_sq_le_of_dist_eq_half`: the weighted CN inequality, that
   is midpoint `(∑ i ∈ s, w i)`-strong convexity of `y ↦ ∑ i ∈ s, w i * d(y, x i)²`.
+* `TauCeti.IsCATZeroSpace.existsUnique_isMinOn_sum_mul_dist_sq`: existence and uniqueness on a
+  nonempty complete geodesically convex set for positive total weight.
 * `IsMinOn.sum_mul_dist_le_of_isMinOn`: if `b` minimizes `∑ i ∈ s, w i * d(·, x i)²` and `b'`
   minimizes `∑ i ∈ s, w i * d(·, x' i)²` on a geodesically convex set containing both, then
   `(∑ i ∈ s, w i) * d(b, b') ≤ ∑ i ∈ s, w i * d(x i, x' i)`.
 
 ## References
 
+* J. Jost, *Nonpositive Curvature: Geometric and Analytic Aspects*, 1997, Thm 3.2.1, p. 65.
 * K.-T. Sturm, *Probability measures on metric spaces of nonpositive curvature*, in *Heat
   Kernels and Analysis on Manifolds, Graphs, and Metric Spaces*, Contemp. Math. 338 (2003),
   357--390; Thm 6.3, p. 25 (page numbers of the author's preprint on his web page), which proves
@@ -81,6 +84,19 @@ theorem IsCATZeroSpace.sum_mul_dist_sq_le_of_dist_eq_half (hw : ∀ i ∈ s, 0 �
       (∑ i ∈ s, w i * dist q' (x i) ^ 2) / 2 - (∑ i ∈ s, w i) / 4 * dist q q' ^ 2 :=
   sum_mul_dist_sq_le_of_dist_sq_le hw x fun i _ ↦
     IsCATZeroSpace.dist_sq_le_of_dist_eq_half h₁ h₂ (x i)
+
+/-- **Existence and uniqueness of weighted barycenters.** In a CAT(0) space, let `w i ≥ 0` be
+weights with positive sum on points `x i`, indexed by a finite set `s`. Then
+`y ↦ ∑ wᵢ d(y, xᵢ)²` has exactly one minimizer on every nonempty, complete and geodesically convex
+set `C`. The points `x i` need not belong to `C`. -/
+theorem IsCATZeroSpace.existsUnique_isMinOn_sum_mul_dist_sq {ι X : Type*} [MetricSpace X]
+    [IsCATZeroSpace X] {C : Set X} (hC : IsComplete C) (hne : C.Nonempty)
+    (hconv : IsGeodesicallyConvexSet C) {s : Finset ι} {w : ι → ℝ} (hw : ∀ i ∈ s, 0 ≤ w i)
+    (hpos : 0 < ∑ i ∈ s, w i) (x : ι → X) :
+    ∃! b, b ∈ C ∧ IsMinOn (fun y ↦ ∑ i ∈ s, w i * dist y (x i) ^ 2) C b :=
+  existsUnique_isMinOn_of_midpoint hC hne hconv
+    (ContinuousOn.lowerSemicontinuousOn (by fun_prop)) hpos
+    fun _ _ _ _ _ _ h₁ h₂ ↦ sum_mul_dist_sq_le_of_dist_eq_half hw x h₁ h₂
 
 end TauCeti
 
