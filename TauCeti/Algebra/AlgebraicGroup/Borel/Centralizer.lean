@@ -142,9 +142,7 @@ theorem IsBorelOverAlgClosed.eq_bot_of_isMaximalTorus_of_isNormal
     (BialgHom.isCentral_kerOfSurjective_of_isNormal _ T.surjective hN)
   have hcand := torusCommHopfAlgProperty.isBorelCandidate (H := G) hJ.torus
   have hBT : B ≤ kerOfSurjective T.coordinateMap.hom T.surjective :=
-    (IsSolvableRadicalCandidate.mk hN hcand.geometricallyConnected
-      ((smoothCommHopfAlgProperty_iff _).mp hcand.smooth)
-      hcand.geometricallySolvable).le_of_minimal_isBorelCandidate hBmin
+    (hcand.isSolvableRadicalCandidate_of_isNormal hN).le_of_minimal_isBorelCandidate hBmin
   -- By Chevalley's theorem `B` is the stabilizer of a line `L` in a representation of `G`.
   have : IsNoetherianRing G := Algebra.FiniteType.isNoetherianRing k G
   obtain ⟨V, n, hV, L, hL, ⟨θ, hθ, -⟩, hstab⟩ :=
@@ -193,12 +191,10 @@ theorem isBorelCandidate_centralizerHopfIdeal [IsAlgClosed k] (T : SplitMaximalT
       |>.connectedSpace
   -- The torus `T` is a normal maximal torus of `Z(T)`.
   have hTZ := HopfIdeal.IsMaximalTorus.map_of_le (H := G) T.isMaximalTorus_definingIdeal hZT
-  have hNZ := π.normalizerHopfIdeal_le_centralizerHopfIdeal T.surjective
   have hN := HopfIdeal.isNormal_map_of_normalizer_le (H := H) <|
-    (HopfIdeal.normalizer_le_of_isNormal_map (H := H)
-      (hNZ.trans (π.centralizerHopfIdeal_le_kerOfSurjective T.surjective))
-      (π.isNormal_map_kerOfSurjective_mkBialgHom_normalizerHopfIdeal T.surjective)).trans
-    (hNZ.trans (BialgHom.leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal hψ).ge)
+    (π.normalizerHopfIdeal_eq_normalizer T.surjective).ge.trans <|
+      (π.normalizerHopfIdeal_le_centralizerHopfIdeal T.surjective).trans
+        (BialgHom.leviDefiningHopfIdeal_cocharacter_eq_centralizerHopfIdeal hψ).ge
   obtain ⟨B, -, hB⟩ := hTZ.exists_isBorelOverAlgClosed_le (H := Q)
   rw [← T.definingIdeal_eq_kerOfSurjective] at hN
   have hbot := hB.eq_bot_of_isMaximalTorus_of_isNormal hTZ hN
