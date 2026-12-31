@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Metric
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Pullback.Curvature
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexLinear
 
 /-!
 # The Chern connection of a holomorphic pullback
@@ -40,35 +41,6 @@ namespace TauCeti
 
 open SmoothAlmostComplexStructure
 
-/-- A complex differentiable map between complex manifolds is real differentiable. -/
-private theorem mdifferentiableAt_real {E M E' N : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    [TopologicalSpace M] [ChartedSpace E M] [NormedAddCommGroup E'] [NormedSpace ℂ E']
-    [TopologicalSpace N] [ChartedSpace E' N] {f : N → M} {x : N}
-    (hf : MDifferentiableAt 𝓘(ℂ, E') 𝓘(ℂ, E) f x) : MDifferentiableAt 𝓘(ℝ, E') 𝓘(ℝ, E) f x := by
-  simpa only [modelWithCornersSelf_restrictScalars] using hf.restrictScalars ℝ
-
-/-- The failure of a connection on a complex bundle to commute with `i` is tensorial. -/
-private theorem tensorialAt_apply_I_smul_sub {E M F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [TopologicalSpace M] [ChartedSpace E M] [NormedAddCommGroup F]
-    [NormedSpace ℂ F] {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-    [∀ x, TopologicalSpace (V x)] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
-    [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] [∀ x, Module ℂ (V x)]
-    [∀ x, IsScalarTower ℝ ℂ (V x)] [∀ x, ContinuousSMul ℂ (V x)] [FiberBundle F V]
-    [VectorBundle ℂ F V] (cov : CovariantDerivative 𝓘(ℝ, E) F V) (x : M) :
-    TensorialAt 𝓘(ℝ, E) F (fun σ ↦ cov (Complex.I • σ) x - Complex.I • cov σ x) x where
-  smul {g τ} hg hτ := by
-    have h := cov.isCovariantDerivativeOnUniv.leibniz (hτ.const_smul_section Complex.I) hg
-    have h' := cov.isCovariantDerivativeOnUniv.leibniz hτ hg
-    rw [smul_comm Complex.I g τ, h, h']
-    ext v
-    simp [smul_sub, smul_comm Complex.I]
-  add {τ τ'} hτ hτ' := by
-    rw [smul_add, cov.isCovariantDerivativeOnUniv.add (hτ.const_smul_section Complex.I)
-      (hτ'.const_smul_section Complex.I), cov.isCovariantDerivativeOnUniv.add hτ hτ']
-    ext v
-    simp only [add_apply, sub_apply, smul_apply, smul_add]
-    abel
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E']
@@ -93,10 +65,11 @@ theorem dbarSection_comp [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [∀ 
   have hsf : MDifferentiableAt 𝓘(ℝ, E') (𝓘(ℝ, E').prod 𝓘(ℝ, F))
       (fun y ↦ TotalSpace.mk' F (E := (f : N → M) *ᵖ V) y (s (f y))) x := by
     simpa only [sectionPullback_apply] using
-      Manifold.mdifferentiableAt_sectionPullback f (mdifferentiableAt_real hf) hs
+      Manifold.mdifferentiableAt_sectionPullback f (hf.restrictScalars_modelWithCornersSelf ℝ) hs
   -- The coordinates of `s ∘ f` are those of `s`, composed with `f`.
   have hcoord : (fun y ↦ (e.pullback f ⟨y, s (f y)⟩).2) = (fun y ↦ (e ⟨y, s y⟩).2) ∘ f :=
-    funext fun y ↦ by rw [Trivialization.pullback_apply]; rfl
+    funext fun y ↦ by
+      rw [Trivialization.pullback_apply, Pullback.lift_mk, Function.comp_apply]
   rw [dbarSection_eq_symmL_comp_dbarFunction e hx hs,
     dbarSection_eq_symmL_comp_dbarFunction (e.pullback f) hx hsf, ContinuousLinearMap.comp_apply,
     ContinuousLinearMap.comp_apply, Trivialization.symmL_apply _ hx,
@@ -124,7 +97,7 @@ holomorphic map `f`, the pullback of the Chern connection of a Hermitian holomor
 theorem isChernConnection_pullback_chernConnection (hf : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) f) :
     IsChernConnection (ofComplexManifold E' N) (dbarSection E' F (V := (f : N → M) *ᵖ V))
       ((chernConnection E F V hV).pullback (J := 𝓘(ℝ, E')) f) := by
-  have hfℝ (x) := mdifferentiableAt_real (hf x)
+  have hfℝ (x) := (hf x).restrictScalars_modelWithCornersSelf ℝ
   set cov := chernConnection E F V hV
   have hc : IsChernConnection (ofComplexManifold E M) (dbarSection E F) cov :=
     isChernConnection_chernConnection hV
@@ -142,7 +115,7 @@ theorem isChernConnection_pullback_chernConnection (hf : MDifferentiable 𝓘(�
   -- take all values, so they hold for all sections.
   refine ⟨fun σ x hσ ↦ ?_, (CovariantDerivative.isMetricCompatible_iff _).2 ?_, fun σ x hσ ↦ ?_⟩
   · obtain ⟨s, hs, hsx⟩ := hext x (σ x)
-    rw [← sub_eq_zero, (tensorialAt_apply_I_smul_sub covf x).pointwise hσ
+    rw [← sub_eq_zero, covf.isCovariantDerivativeOnUniv.tensorialAt_apply_I_smul_sub.pointwise hσ
       (hcomp hs) hsx.symm]
     have hI := cov.pullback_apply_comp f (hfℝ x) (hs.const_smul_section Complex.I)
     rw [hc.apply_I_smul hs] at hI
@@ -184,7 +157,7 @@ theorem chernConnection_pullback_comp (hf : MDifferentiable 𝓘(ℂ, E') 𝓘(�
     (hs : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) (T% s) (f x)) :
     chernConnection E' F ((f : N → M) *ᵖ V) (fun x ↦ hV (f x)) (fun y ↦ s (f y)) x =
       (chernConnection E F V hV s (f x)).comp (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E) f x) := by
-  have hfℝ := mdifferentiableAt_real (hf x)
+  have hfℝ := (hf x).restrictScalars_modelWithCornersSelf ℝ
   have hsf := Manifold.mdifferentiableAt_sectionPullback f hfℝ hs
   simp only [sectionPullback_apply] at hsf
   rw [chernConnection_pullback_apply hV hf hsf]

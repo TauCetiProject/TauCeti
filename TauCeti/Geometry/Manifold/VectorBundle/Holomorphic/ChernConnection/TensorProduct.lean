@@ -53,16 +53,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [∀ x, IsScalarTower ℝ ℂ (V x ⊗[ℂ] W x)]
   [VectorBundle ℝ (ProjectiveTensor ℂ F G) (fun x ↦ V x ⊗[ℂ] W x)]
 
-/-- The product `(a, b) ↦ a ⊗ b` as a continuous real bilinear map between the fibres. -/
-private noncomputable def tmulReal (x : M) : V x →L[ℝ] W x →L[ℝ] V x ⊗[ℂ] W x :=
-  LinearMap.mkContinuous₂ (LinearMap.mk₂ ℝ (fun a b ↦ a ⊗ₜ[ℂ] b) TensorProduct.add_tmul
-    (fun r a b ↦ by
-      rw [← algebraMap_smul ℂ r a, ← TensorProduct.smul_tmul', algebraMap_smul])
-    TensorProduct.tmul_add
-    (fun r a b ↦ by
-      rw [← algebraMap_smul ℂ r b, TensorProduct.tmul_smul, algebraMap_smul])) 1
-    fun a b ↦ by simp [TensorProduct.norm_tmul]
-
 /-- **The Chern connection of a tensor product.** For sections `s` and `t` of Hermitian holomorphic
 vector bundles, real differentiable at `x`, `∇ (s ⊗ t) = ∇ s ⊗ t + s ⊗ ∇ t` at `x`. -/
 theorem chernConnection_tmul [ContMDiffVectorBundle 1 F V 𝓘(ℂ, E)]
@@ -104,7 +94,8 @@ theorem curvatureTensor_chernConnection_tmul [FiniteDimensional ℂ E] [T2Space 
         a ⊗ₜ[ℂ] (chernConnection E G W
           (fun _ ↦ real_inner_smul_smul_of_norm_eq_one (𝕜 := ℂ) Complex.norm_I)).curvatureTensor
             x u v b :=
-  CovariantDerivative.curvatureTensor_clm_apply₂_of_leibniz _ _ _ (m := tmulReal)
+  CovariantDerivative.curvatureTensor_clm_apply₂_of_leibniz _ _ _
+    (m := fun x ↦ (TensorProduct.mkL ℂ (V x) (W x)).bilinearRestrictScalars ℝ ℝ)
     (fun _ _ hs ht ↦ ContMDiff.tmul_section_complex hs ht)
     (fun _ _ _ hs ht v ↦ chernConnection_tmul hs ht v) x u v a b
 

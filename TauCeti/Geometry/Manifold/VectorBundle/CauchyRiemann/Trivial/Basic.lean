@@ -56,8 +56,11 @@ Wirtinger derivative.
 * `TauCeti.SmoothAlmostComplexStructure.delFunction_add_dbarFunction`,
   `TauCeti.SmoothAlmostComplexStructure.delFunction_apply_almostComplex`: `dσ = ∂ σ + ∂bar σ`, and
   `∂ σ` is a `(1,0)`-form.
-* `TauCeti.SmoothAlmostComplexStructure.delFunction_smul`: the Leibniz rule for `∂`.
-* `TauCeti.SmoothAlmostComplexStructure.delFunction_conj`: `∂ (conj f) = conj (∂bar f)`.
+* `TauCeti.SmoothAlmostComplexStructure.delFunction_smul`,
+  `TauCeti.SmoothAlmostComplexStructure.delFunction_clm_apply₂`: the Leibniz rules for `∂`.
+* `TauCeti.SmoothAlmostComplexStructure.delFunction_conj`,
+  `TauCeti.SmoothAlmostComplexStructure.dbarFunction_conj`: `∂ (conj f) = conj (∂bar f)` and
+  `∂bar (conj f) = conj (∂ f)`.
 * `TauCeti.SmoothAlmostComplexStructure.isComplexLinearOperator_delFunction`,
   `TauCeti.SmoothAlmostComplexStructure.contMDiffCovariantDerivativeOn_delFunction`: `∂` is a
   complex linear operator, and it is smooth.
@@ -238,6 +241,21 @@ theorem dbarFunction_smul {f : M → ℂ} {σ : M → F} {x : M}
   ext v
   simp only [zeroOnePart_apply, ContinuousLinearMap.smulRight_apply, add_smul, smul_assoc]
 
+omit [IsManifold I ∞ M] in
+/-- The product rule for a continuous complex bilinear map applied to two functions which are real
+differentiable at a point. -/
+private theorem mvfderiv_clm_apply₂ {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁]
+    [NormedAddCommGroup F₂] [NormedSpace ℂ F₂] (B : F₁ →L[ℂ] F₂ →L[ℂ] F) {f : M → F₁} {g : M → F₂}
+    {x : M} (hf : MDifferentiableAt I 𝓘(ℝ, F₁) f x) (hg : MDifferentiableAt I 𝓘(ℝ, F₂) g x)
+    (v : TangentSpace I x) :
+    mvfderiv I (fun z ↦ B (f z) (g z)) x v =
+      B (mvfderiv I f x v) (g x) + B (f x) (mvfderiv I g x v) := by
+  -- `B` is a constant family of real bilinear maps.
+  have h := mvfderiv_comp_clm_apply_apply (J := I) (Γ := fun _ : M ↦ B.bilinearRestrictScalars ℝ ℝ)
+    mdifferentiableAt_const mdifferentiableAt_id hf hg v
+  rw [mvfderiv_const] at h
+  simpa using h
+
 /-- The Leibniz rule for `∂bar` and a continuous complex bilinear map `B`:
 `∂bar (B(f, g)) = B(∂bar f, g) + B(f, ∂bar g)`, at a point where `f` and `g` are differentiable. -/
 theorem dbarFunction_clm_apply₂ {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁]
@@ -246,16 +264,8 @@ theorem dbarFunction_clm_apply₂ {F₁ F₂ : Type*} [NormedAddCommGroup F₁] 
     (v : TangentSpace I x) :
     j.dbarFunction (fun z ↦ B (f z) (g z)) x v =
       B (j.dbarFunction f x v) (g x) + B (f x) (j.dbarFunction g x v) := by
-  -- Read `B` as a real bilinear map, for which the differential has the product rule.
-  let b : F₁ →L[ℝ] F₂ →L[ℝ] F := B.bilinearRestrictScalars ℝ ℝ
-  have hbf : MDifferentiableAt I 𝓘(ℝ, F₂ →L[ℝ] F) (b ∘ f) x :=
-    b.mdifferentiableAt.comp x hf
-  have hd (w : TangentSpace I x) : mvfderiv I (fun z ↦ B (f z) (g z)) x w =
-      B (mvfderiv I f x w) (g x) + B (f x) (mvfderiv I g x w) := by
-    have h := mvfderiv_clm_apply hbf hg w
-    rw [b.mvfderiv_comp_apply hf w] at h
-    simpa [b] using h
-  rw [dbarFunction_apply, dbarFunction_apply, dbarFunction_apply, hd, hd,
+  rw [dbarFunction_apply, dbarFunction_apply, dbarFunction_apply, mvfderiv_clm_apply₂ B hf hg,
+    mvfderiv_clm_apply₂ B hf hg,
     LinearMapClass.map_smul_of_tower B, LinearMapClass.map_smul_of_tower (B (f x))]
   simp only [map_add, map_smul, smul_apply, add_apply, smul_add]
   abel
@@ -454,6 +464,18 @@ theorem delFunction_smul {f : M → ℂ} {σ : M → F} {x : M}
     smul_sub, sub_smul]
   abel
 
+/-- The Leibniz rule for `∂` and a continuous complex bilinear map `B`:
+`∂ (B(f, g)) = B(∂ f, g) + B(f, ∂ g)`, at a point where `f` and `g` are differentiable. -/
+theorem delFunction_clm_apply₂ {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁]
+    [NormedAddCommGroup F₂] [NormedSpace ℂ F₂] (B : F₁ →L[ℂ] F₂ →L[ℂ] F) {f : M → F₁} {g : M → F₂}
+    {x : M} (hf : MDifferentiableAt I 𝓘(ℝ, F₁) f x) (hg : MDifferentiableAt I 𝓘(ℝ, F₂) g x)
+    (v : TangentSpace I x) :
+    j.delFunction (fun z ↦ B (f z) (g z)) x v =
+      B (j.delFunction f x v) (g x) + B (f x) (j.delFunction g x v) := by
+  simp only [delFunction, sub_apply, mvfderiv_clm_apply₂ B hf hg, dbarFunction_clm_apply₂ j B hf hg,
+    map_sub]
+  abel
+
 /-- Conjugation exchanges `∂` and `∂bar`: `∂ (conj f) = conj (∂bar f)` for a complex valued function
 `f`, at a point where `f` is differentiable. -/
 theorem delFunction_conj {f : M → ℂ} {x : M} (hf : MDifferentiableAt I 𝓘(ℝ, ℂ) f x)
@@ -464,6 +486,15 @@ theorem delFunction_conj {f : M → ℂ} {x : M} (hf : MDifferentiableAt I 𝓘(
     Complex.conjCLE.toContinuousLinearMap.mvfderiv_comp_apply hf w
   rw [delFunction_apply, dbarFunction_apply, hd, hd]
   simp [sub_eq_add_neg, Complex.conj_ofNat]
+
+/-- Conjugation exchanges `∂bar` and `∂`: `∂bar (conj f) = conj (∂ f)` for a complex valued function
+`f`, at a point where `f` is differentiable. -/
+theorem dbarFunction_conj {f : M → ℂ} {x : M} (hf : MDifferentiableAt I 𝓘(ℝ, ℂ) f x)
+    (v : TangentSpace I x) :
+    j.dbarFunction (fun z ↦ starRingEnd ℂ (f z)) x v = starRingEnd ℂ (j.delFunction f x v) := by
+  have hf' : MDifferentiableAt I 𝓘(ℝ, ℂ) (fun z ↦ starRingEnd ℂ (f z)) x :=
+    Complex.conjCLE.toContinuousLinearMap.mdifferentiableAt.comp x hf
+  simpa using (congrArg (starRingEnd ℂ) (j.delFunction_conj hf' v)).symm
 
 /-- `∂ σ` is a `(1,0)`-form: it is complex linear, `∂ σ (j v) = i • ∂ σ (v)`. -/
 @[simp]
@@ -540,35 +571,12 @@ theorem SmoothAlmostComplexStructure.dbarFunction_ofComplexManifold_clm_apply {E
     (hg : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) g x) :
     (ofComplexManifold E M).dbarFunction (fun z ↦ A z (g z)) x =
       ((A x).restrictScalars ℝ).comp ((ofComplexManifold E M).dbarFunction g x) := by
-  set j := ofComplexManifold E M
-  -- Read `A` as a real differentiable family `B` of real linear maps.
-  have hAℝ : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F →L[ℂ] F') A x := by
-    simpa only [modelWithCornersSelf_restrictScalars] using hA.restrictScalars ℝ
-  set B : M → F →L[ℝ] F' := fun z ↦ (A z).restrictScalars ℝ
-  have hB : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F →L[ℝ] F') B x :=
-    (ContinuousLinearMap.restrictScalarsL ℂ F F' ℝ ℝ).mdifferentiableAt.comp x hAℝ
-  -- For a fixed vector `w`, the map `z ↦ A z w` is holomorphic, so its `∂bar` vanishes.
-  have hAw (w : F) : j.dbarFunction (fun z ↦ B z w) x = 0 := by
-    have hc : MDifferentiableAt 𝓘(ℂ, E) 𝓘(ℂ, F') (fun z ↦ A z w) x :=
-      (ContinuousLinearMap.apply ℂ F' w).mdifferentiableAt.comp x hA
-    have hcℝ := hc.restrictScalars ℝ
-    rw [modelWithCornersSelf_restrictScalars, modelWithCornersSelf_restrictScalars] at hcℝ
-    exact (dbarFunction_ofComplexManifold_eq_zero_iff hcℝ).2 hc
+  have hAℝ := hA.restrictScalars_modelWithCornersSelf ℝ
   ext v
-  have h₁ := mvfderiv_clm_apply hB hg v
-  have h₂ := mvfderiv_clm_apply hB hg (j x v)
-  have h₃ := DFunLike.congr_fun (hAw (g x)) v
-  rw [dbarFunction_apply, mvfderiv_clm_apply_const hB, mvfderiv_clm_apply_const hB] at h₃
-  -- The product rule `mvfderiv_clm_apply` is stated for the real linear family `B`, which agrees
-  -- with `A` pointwise; restate the goal through `B`.
-  change j.dbarFunction (fun z ↦ B z (g z)) x v = _
-  rw [dbarFunction_apply, h₁, h₂, ContinuousLinearMap.comp_apply, dbarFunction_apply,
-    ContinuousLinearMap.coe_restrictScalars', LinearMapClass.map_smul_of_tower (A x), map_add,
-    map_smul]
-  -- The terms carrying the variation of `A` form `∂bar (z ↦ A z (g x))`, which vanishes; `h₃`
-  -- reads its value at `v` as the zero form applied to `v`, which is `0`.
-  rw [zero_apply] at h₃
-  linear_combination (norm := module) h₃
+  -- The Leibniz rule for the evaluation pairing, in which `∂bar A = 0`.
+  have h := dbarFunction_clm_apply₂ (ofComplexManifold E M) (.id ℂ (F →L[ℂ] F')) hAℝ hg v
+  rw [(dbarFunction_ofComplexManifold_eq_zero_iff hAℝ).2 hA] at h
+  simpa using h
 
 /-! ### Functions on a complex normed space -/
 

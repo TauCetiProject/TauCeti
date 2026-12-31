@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.Dual
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.LocalFrame
 
 /-!
@@ -39,29 +40,17 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   [∀ x, IsScalarTower ℝ ℂ (V x)] [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
   [∀ x, CompleteSpace (V x)]
 
-/-- The vector which represents a complex functional for a Hermitian inner product represents its
-real part for the real part of the inner product. -/
+/-- The real Riesz vector of the real part of a complex functional is its complex Riesz vector. This
+is `ContinuousLinearMap.reGradient_restrictScalars` for the inverse of `innerSL`. -/
 private theorem inverse_innerSL_re_eq {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W]
     [InnerProductSpace ℂ W] [IsScalarTower ℝ ℂ W] [CompleteSpace W] (φ : W →L[ℂ] ℂ) :
     (innerSL ℝ : W →L[ℝ] W →L[ℝ] ℝ).inverse (Complex.reCLM.comp (φ.restrictScalars ℝ)) =
       (InnerProductSpace.toDual ℂ W).symm φ := by
-  rw [InnerProductSpace.isInvertible_innerSL.inverse_apply_eq]
+  rw [InnerProductSpace.isInvertible_innerSL.inverse_apply_eq,
+    ← ContinuousLinearMap.reGradient_restrictScalars]
   ext w
-  rw [innerSL_apply_apply, TauCeti.inner_real_eq_re_inner ℂ, InnerProductSpace.toDual_symm_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars', Complex.reCLM_apply,
-    RCLike.re_eq_complex_re]
-
-omit [∀ x, CompleteSpace (V x)] [∀ x, InnerProductSpace ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
-  [VectorBundle ℂ F V] [FiniteDimensional ℂ F] in
-/-- In coordinates, taking the real part of a complex valued covector is composition with the real
-part. -/
-private theorem inCoordinates_reCLM_comp (φ : Π x, V x →L[ℝ] ℂ) (x y : M) :
-    ContinuousLinearMap.inCoordinates F V ℝ (Trivial M ℝ) x y x y (Complex.reCLM.comp (φ y)) =
-      Complex.reCLM.comp
-        (ContinuousLinearMap.inCoordinates F V ℂ (Trivial M ℂ) x y x y (φ y)) := by
-  simp only [ContinuousLinearMap.inCoordinates, Trivial.fiberBundle_trivializationAt',
-    Trivial.continuousLinearMapAt_trivialization, ContinuousLinearMap.id_comp]
-  rfl
+  rw [innerSL_apply_apply, ContinuousLinearMap.inner_reGradient, ContinuousLinearMap.comp_apply,
+    Complex.reCLM_apply]
 
 /-- The vectors representing a `C^n` section of the complex dual bundle for a `C^n` Hermitian metric
 form a `C^n` section. -/
@@ -74,12 +63,9 @@ theorem ContMDiffWithinAt.toDual_symm_bundle [IsContMDiffRiemannianBundle I n F 
   have : FiniteDimensional ℝ F := FiniteDimensional.trans ℝ ℂ F
   have hre : ContMDiffWithinAt I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) n
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] Trivial M ℝ y) y
-        (Complex.reCLM.comp ((φ y).restrictScalars ℝ))) s x := by
-    have h := (contMDiffWithinAt_hom_bundle _).1 hφ.clm_bundle_restrictScalars
-    refine (contMDiffWithinAt_hom_bundle _).2 ⟨h.1, ?_⟩
-    exact ((contMDiffWithinAt_const (c := Complex.reCLM)).clm_comp h.2).congr
-      (fun y _ ↦ inCoordinates_reCLM_comp (fun z ↦ (φ z).restrictScalars ℝ) x y)
-      (inCoordinates_reCLM_comp (fun z ↦ (φ z).restrictScalars ℝ) x x)
+        (Complex.reCLM.comp ((φ y).restrictScalars ℝ))) s x :=
+    (TauCeti.contMDiff_const_trivialHom Complex.reCLM x).contMDiffWithinAt.clm_bundle_comp
+      hφ.clm_bundle_restrictScalars
   simpa only [inverse_innerSL_re_eq] using
     ((IsContMDiffRiemannianBundle.contMDiff_innerSL_inverse (I := I) (n := n) (F := F) (V := V)
       x).contMDiffWithinAt (s := s)).clm_bundle_apply hre
@@ -95,11 +81,9 @@ theorem MDifferentiableAt.toDual_symm_bundle [IsContMDiffRiemannianBundle I 1 F 
   have : FiniteDimensional ℝ F := FiniteDimensional.trans ℝ ℂ F
   have hre : MDifferentiableAt I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ))
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun y ↦ V y →L[ℝ] Trivial M ℝ y) y
-        (Complex.reCLM.comp ((φ y).restrictScalars ℝ))) x := by
-    have h := (mdifferentiableAt_hom_bundle _).1 hφ.clm_bundle_restrictScalars
-    refine (mdifferentiableAt_hom_bundle _).2 ⟨h.1, ?_⟩
-    exact (mdifferentiableAt_const.clm_comp h.2).congr_of_eventuallyEq
-      (.of_forall fun y ↦ inCoordinates_reCLM_comp (fun z ↦ (φ z).restrictScalars ℝ) x y)
+        (Complex.reCLM.comp ((φ y).restrictScalars ℝ))) x :=
+    ((TauCeti.contMDiff_const_trivialHom (n := 1) Complex.reCLM).mdifferentiableAt
+      one_ne_zero).clm_bundle_comp hφ.clm_bundle_restrictScalars
   simpa only [inverse_innerSL_re_eq] using
     ((IsContMDiffRiemannianBundle.contMDiff_innerSL_inverse (I := I) (n := 1) (F := F) (V := V)
       x).mdifferentiableAt one_ne_zero).clm_bundle_apply hre
