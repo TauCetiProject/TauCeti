@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # Levi polynomials and the boundary polynomials of `Sp_2n` and `U(n,n)`
@@ -23,11 +24,11 @@ attaches to them the **Levi polynomial**
 
 with constant term `1` and integral coefficients, involving no square root of `q`. It is the
 reciprocal `Xⁿ P^std(1/X)` of the `GL n` Hecke polynomial `TauCeti.glnHeckePolynomial`, evaluated at
-`q X`: passing from `P^std` to `P` twists by the inverse cyclotomic character, which multiplies
-every root by `q`. When `q` and `Uₙ` are units its coefficient `c = (-1)^n q^{n(n+1)/2} Uₙ` of
-`Xⁿ` is a unit, and the **dual Levi polynomial** is the normalized reflection
-`P^∨(X) = c⁻¹ Xⁿ P(1/X)`, the polynomial with constant term `1` whose roots are the inverses of
-those of `P`.
+`q X`: passing from `P^std` to `P` twists by the inverse cyclotomic character, so that
+`P^std = ∏ (X - yⱼ)` gives `P = ∏ (1 - q yⱼ X)`. When `q` and `Uₙ` are units its coefficient
+`c = (-1)^n q^{n(n+1)/2} Uₙ` of `Xⁿ` is a unit, and the **dual Levi polynomial** is the normalized
+reflection `P^∨(X) = c⁻¹ Xⁿ P(1/X)`, the polynomial with constant term `1` that factors as
+`∏ (1 - (q yⱼ)⁻¹ X)`.
 
 The Siegel parabolic of `Sp_2n` (over a totally real field) and of `U(n,n)` (over a CM field) has
 Levi `Res GL n`, and by Scholze's Lemma 5.2.5 the Satake map sends the Hecke polynomial of the
@@ -37,9 +38,10 @@ ambient group to the **ambient polynomial**
 * `P_v(X) P_{v^c}^∨(q X)`, of degree `2n`, for `U(n,n)`, where `P_{v^c}` is formed from the
   eigenvalues at the complex conjugate place `v^c`.
 
-Twisting the eigenvalues by a character with value `u` at the uniformizer turns the ambient
-polynomial into `(1 - X) P(u⁻¹ X) P^∨(u X)`, respectively `P_v(u⁻¹ X) P_{v^c}^∨(u q X)`: the twisted
-product `Polynomial.weightedProduct` in which a Levi factor and its dual carry opposite weights.
+Replacing each `Uᵢ` by `u⁻ⁱ Uᵢ`, that is, twisting the eigenvalues by a character with value
+`u⁻¹` at the uniformizer, turns the ambient polynomial into `(1 - X) P(u⁻¹ X) P^∨(u X)`,
+respectively `P_v(u⁻¹ X) P_{v^c}^∨(u q X)`: the twisted product `Polynomial.weightedProduct` in
+which a Levi factor and its dual carry opposite weights.
 This file defines these polynomials and proves their algebra; the comparison with the Satake map
 itself needs the Hecke algebras of `Sp_2n` and `U(n,n)` and is not made here.
 
@@ -56,14 +58,15 @@ itself needs the Hecke algebras of `Sp_2n` and `U(n,n)` and is not made here.
 * `TauCeti.glnLeviPolynomial_eq_prod_of_glnHeckePolynomial_eq` and
   `TauCeti.glnLeviPolynomial_pow_mul_esymm`: if `P^std = ∏ (X - yⱼ)` then `P = ∏ (1 - q yⱼ X)`; for
   Satake parameters `zⱼ` and `q = s²`, `P = ∏ (1 - s^{n+1} zⱼ X)`.
-* `TauCeti.glnLeviDualPolynomial_eq_prod_of_glnHeckePolynomial_eq`: the roots of `P^∨` are the
-  inverses of those of `P`.
+* `TauCeti.glnLeviDualPolynomial_eq_prod_of_glnHeckePolynomial_eq`: if `P^std = ∏ (X - yⱼ)` then
+  `P^∨ = ∏ (1 - (q yⱼ)⁻¹ X)`.
 * `TauCeti.normalizedReflect_glnLeviDualPolynomial`: dualising twice gives back `P`.
 * `TauCeti.glnLeviPolynomial_pow_mul`, `TauCeti.glnLeviDualPolynomial_pow_mul`: twisting the
   eigenvalues `Uᵢ ↦ cⁱ Uᵢ` substitutes `c X` in `P` and `c⁻¹ X` in `P^∨`.
 * `TauCeti.coeff_glnSymplecticAmbientPolynomial_two_mul_add_one` and
   `TauCeti.coeff_glnUnitaryAmbientPolynomial_two_mul`: the top coefficients, `-1` and
-  `q^n Uₙ / U'ₙ`; in the unitary case the two signs `(-1)^n` cancel.
+  `q^n Uₙ / U'ₙ`; in the unitary case the two signs `(-1)^n` cancel, which corrects the sign in
+  Scholze's Lemma 5.2.5(ii)–(iii).
 * `TauCeti.glnSymplecticAmbientPolynomial_inv_pow_mul` and
   `TauCeti.glnUnitaryAmbientPolynomial_inv_pow_mul`: the twisted ambient polynomials are twisted
   products.
@@ -71,7 +74,10 @@ itself needs the Hecke algebras of `Sp_2n` and `U(n,n)` and is not made here.
 ## References
 
 * P. Scholze, *On torsion in the cohomology of locally symmetric varieties*, Ann. of Math. 182
-  (2015), Lemma 5.2.5 and the polynomials defined after it, and the polynomial `P_v` of §5.4.
+  (2015), Lemma 5.2.5 and the polynomials defined after it, and the polynomial `P_v` of §5.4. The
+  top coefficient of the unitary ambient polynomial is `+q^n Uₙ / U'ₙ`, since the two degree-`n`
+  top coefficients have product sign `(-1)^{2n} = 1`; this corrects the sign stated in
+  Lemma 5.2.5(ii)–(iii), pp. 1042–1043.
 -/
 
 public section
@@ -86,8 +92,9 @@ variable {A : Type*} [Ring A] {n : ℕ}
 
 /-- The **Levi polynomial** `∑_{i=0}^n (-1)^i q^{i(i+1)/2} Uᵢ X^i` of the `GL n` Hecke eigenvalues
 `U₀, …, Uₙ` at a place with residue cardinality `q`. For `U₀ = 1` it has constant term `1`; it is
-Scholze's polynomial `P_v`, whose roots are `q` times those of the Hecke polynomial
-`TauCeti.glnHeckePolynomial n q U` (`TauCeti.glnLeviPolynomial_eq_prod_of_glnHeckePolynomial_eq`).
+Scholze's polynomial `P_v`: if the Hecke polynomial `TauCeti.glnHeckePolynomial n q U` is
+`∏ (X - yⱼ)`, then it is `∏ (1 - q yⱼ X)`
+(`TauCeti.glnLeviPolynomial_eq_prod_of_glnHeckePolynomial_eq`).
 The exponent `i(i+1)/2` is written `(i + 1).choose 2`. -/
 noncomputable def glnLeviPolynomial (n : ℕ) (q : A) (U : Fin (n + 1) → A) : A[X] :=
   ∑ i : Fin (n + 1), C ((-1) ^ (i : ℕ) * q ^ ((i : ℕ) + 1).choose 2 * U i) * X ^ (i : ℕ)
@@ -183,8 +190,8 @@ theorem glnLeviPolynomial_pow_mul (q c : A) (U : Fin (n + 1) → A) :
   simp only [mul_comp, C_comp, X_comp]
   ring
 
-/-- **The roots of the Levi polynomial** are `q` times those of the Hecke polynomial: if
-`P^std = ∏ (X - yⱼ)`, then `P = ∏ (1 - q yⱼ X)`. -/
+/-- **Factorization of the Levi polynomial**: if the Hecke polynomial is `P^std = ∏ (X - yⱼ)`, then
+`P = ∏ (1 - q yⱼ X)`. -/
 theorem glnLeviPolynomial_eq_prod_of_glnHeckePolynomial_eq {q : A} {U : Fin (n + 1) → A}
     {y : Fin n → A} (h : glnHeckePolynomial n q U = ∏ j, (X - C (y j))) :
     glnLeviPolynomial n q U = ∏ j, (1 - C (q * y j) * X) := by
@@ -200,7 +207,7 @@ theorem glnLeviPolynomial_eq_prod_of_glnHeckePolynomial_eq {q : A} {U : Fin (n +
 
 /-- **Satake factorization of the Levi polynomial.** For `q = s²` and Satake parameters
 `z₁, …, zₙ`, the substitution `Uᵢ = s^{i(n-i)} eᵢ(z)` turns the Levi polynomial into
-`∏ⱼ (1 - s^{n+1} zⱼ X)`: its roots are `q^{(n+1)/2} zⱼ`. -/
+`∏ⱼ (1 - s^{n+1} zⱼ X)`, the product of the factors `1 - q^{(n+1)/2} zⱼ X`. -/
 theorem glnLeviPolynomial_pow_mul_esymm (s : A) (z : Fin n → A) :
     glnLeviPolynomial n (s ^ 2)
         (fun i ↦ s ^ ((i : ℕ) * (n - i)) * (Finset.univ.val.map z).esymm i) =
@@ -212,9 +219,10 @@ theorem glnLeviPolynomial_pow_mul_esymm (s : A) (z : Fin n → A) :
 variable (n) in
 /-- The **dual Levi polynomial** `P^∨(X) = c⁻¹ Xⁿ P(1/X)`, the normalized reflection of the Levi
 polynomial `P = TauCeti.glnLeviPolynomial n q U` at `n`, where `c = (-1)^n q^{n(n+1)/2} Uₙ` is the
-coefficient of `Xⁿ` in `P`. When `q` and `Uₙ` are units it has constant term `1`, and its roots are
-the inverses of those of `P` (`TauCeti.glnLeviDualPolynomial_eq_prod_of_glnHeckePolynomial_eq`). It
-is `0` if `c` is not a unit. -/
+coefficient of `Xⁿ` in `P`. When `q` and `Uₙ` are units it has constant term `1`, and if
+`P = ∏ (1 - q yⱼ X)` with units `yⱼ` then `P^∨ = ∏ (1 - (q yⱼ)⁻¹ X)`
+(`TauCeti.glnLeviDualPolynomial_eq_prod_of_glnHeckePolynomial_eq`). It is `0` if `c` is not a
+unit. -/
 noncomputable def glnLeviDualPolynomial (q : A) (U : Fin (n + 1) → A) : A[X] :=
   (glnLeviPolynomial n q U).normalizedReflect n
 
@@ -274,6 +282,24 @@ theorem map_glnLeviDualPolynomial {B : Type*} [CommRing B] (f : A →+* B) {q : 
     map_normalizedReflect f (isUnit_coeff_glnLeviPolynomial_self hq hU), map_glnLeviPolynomial,
     glnLeviDualPolynomial_def]
 
+/-- At rank zero the dual Levi polynomial is the constant `U₀ / U₀`, which is `1` when `U₀ = 1`. -/
+@[simp]
+theorem glnLeviDualPolynomial_zero (q : A) (U : Fin 1 → A) :
+    glnLeviDualPolynomial 0 q U = C (Ring.inverse (U 0) * U 0) := by
+  simp [glnLeviDualPolynomial_def, normalizedReflect_def]
+
+/-- At rank one the dual Levi polynomial of `U₀ - q U₁ X` is `(q U₁)⁻¹ (q U₁ - U₀ X)`. For `U₀ = 1`
+and a unit `q U₁` this is `1 - (q U₁)⁻¹ X`. -/
+@[simp]
+theorem glnLeviDualPolynomial_one (q : A) (U : Fin 2 → A) :
+    glnLeviDualPolynomial 1 q U =
+      C (Ring.inverse (q * U 1) * (q * U 1)) - C (Ring.inverse (q * U 1) * U 0) * X := by
+  ext k
+  rcases k with _ | _ | k
+  · simp [glnLeviDualPolynomial_def]
+  · simp [glnLeviDualPolynomial_def]
+  · simp [glnLeviDualPolynomial_def, revAt_eq_self_of_lt (show 1 < k + 2 by omega), coeff_C]
+
 /-- **Twisting the dual Levi polynomial**: for a unit `c`, replacing each `Uᵢ` by `cⁱ Uᵢ`
 substitutes `c⁻¹ X` for `X` in the dual Levi polynomial. -/
 theorem glnLeviDualPolynomial_pow_mul (q : A) (c : Aˣ) (U : Fin (n + 1) → A) :
@@ -282,8 +308,8 @@ theorem glnLeviDualPolynomial_pow_mul (q : A) (c : Aˣ) (U : Fin (n + 1) → A) 
   rw [glnLeviDualPolynomial_def, glnLeviPolynomial_pow_mul,
     normalizedReflect_comp_C_mul_X (natDegree_glnLeviPolynomial_le q U), glnLeviDualPolynomial_def]
 
-/-- **The roots of the dual Levi polynomial** are the inverses of those of the Levi polynomial: if
-`P^std = ∏ (X - yⱼ)` for units `q` and `yⱼ`, then `P^∨ = ∏ (1 - (q yⱼ)⁻¹ X)`. -/
+/-- **Factorization of the dual Levi polynomial**: if `P^std = ∏ (X - yⱼ)` for units `q` and `yⱼ`,
+so that `P = ∏ (1 - q yⱼ X)`, then `P^∨ = ∏ (1 - (q yⱼ)⁻¹ X)`. -/
 theorem glnLeviDualPolynomial_eq_prod_of_glnHeckePolynomial_eq {q : Aˣ} {U : Fin (n + 1) → A}
     {y : Fin n → Aˣ} (h : glnHeckePolynomial n (q : A) U = ∏ j, (X - C (y j : A))) :
     glnLeviDualPolynomial n (q : A) U = ∏ j, (1 - C (↑(q * y j)⁻¹ : A) * X) := by
@@ -351,6 +377,26 @@ theorem coeff_zero_glnUnitaryAmbientPolynomial {q : A} {U U' : Fin (n + 1) → A
   rw [glnUnitaryAmbientPolynomial_def, mul_coeff_zero, comp_C_mul_X_coeff, pow_zero, mul_one,
     coeff_zero_glnLeviPolynomial, hU₀, coeff_zero_glnLeviDualPolynomial hq hU', one_mul]
 
+/-- The symplectic ambient polynomial commutes with coefficient change, when `q` and `Uₙ` are
+units. -/
+theorem map_glnSymplecticAmbientPolynomial {B : Type*} [CommRing B] (f : A →+* B) {q : A}
+    {U : Fin (n + 1) → A} (hq : IsUnit q) (hU : IsUnit (U (Fin.last n))) :
+    (glnSymplecticAmbientPolynomial n q U).map f =
+      glnSymplecticAmbientPolynomial n (f q) fun i ↦ f (U i) := by
+  rw [glnSymplecticAmbientPolynomial_def, glnSymplecticAmbientPolynomial_def, Polynomial.map_mul,
+    Polynomial.map_mul, map_glnLeviPolynomial, map_glnLeviDualPolynomial f hq hU,
+    Polynomial.map_sub, Polynomial.map_one, map_X]
+
+/-- The unitary ambient polynomial commutes with coefficient change, when `q` and `U'ₙ` are
+units. -/
+theorem map_glnUnitaryAmbientPolynomial {B : Type*} [CommRing B] (f : A →+* B) {q : A}
+    {U U' : Fin (n + 1) → A} (hq : IsUnit q) (hU' : IsUnit (U' (Fin.last n))) :
+    (glnUnitaryAmbientPolynomial n q U U').map f =
+      glnUnitaryAmbientPolynomial n (f q) (fun i ↦ f (U i)) fun i ↦ f (U' i) := by
+  rw [glnUnitaryAmbientPolynomial_def, glnUnitaryAmbientPolynomial_def, Polynomial.map_mul,
+    map_glnLeviPolynomial, Polynomial.map_comp, map_glnLeviDualPolynomial f hq hU',
+    Polynomial.map_mul, map_C, map_X]
+
 /-- The top coefficient of the symplectic ambient polynomial is `-1`, when `U₀ = 1` and `q`, `Uₙ`
 are units. -/
 theorem coeff_glnSymplecticAmbientPolynomial_two_mul_add_one {q : A} {U : Fin (n + 1) → A}
@@ -370,7 +416,8 @@ theorem coeff_glnSymplecticAmbientPolynomial_two_mul_add_one {q : A} {U : Fin (n
 
 /-- **The top coefficient of the unitary ambient polynomial** is `q^n Uₙ / U'ₙ`, when `U'₀ = 1`
 and `q` is a unit: the signs `(-1)^n` of the top coefficients of the two Levi polynomials cancel.
-If `U'ₙ` is not a unit, both sides vanish. -/
+If `U'ₙ` is not a unit, both sides vanish. The sign is `(-1)^{2n} = 1`, which corrects the sign
+of the top coefficient in Scholze, Lemma 5.2.5(ii)–(iii), pp. 1042–1043. -/
 theorem coeff_glnUnitaryAmbientPolynomial_two_mul {q : A} {U U' : Fin (n + 1) → A}
     (hq : IsUnit q) (hU'₀ : U' 0 = 1) :
     (glnUnitaryAmbientPolynomial n q U U').coeff (2 * n) =

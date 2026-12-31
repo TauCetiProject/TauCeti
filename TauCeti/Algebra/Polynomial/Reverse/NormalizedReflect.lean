@@ -68,6 +68,7 @@ theorem normalizedReflect_def (N : ℕ) (p : R[X]) :
 
 /-- The coefficient of `X^i` in the normalized reflection is that of `X^(N - i)` in `p`, divided by
 the coefficient of `X^N`. -/
+@[simp, grind =]
 theorem coeff_normalizedReflect (N : ℕ) (p : R[X]) (i : ℕ) :
     (p.normalizedReflect N).coeff i = Ring.inverse (p.coeff N) * p.coeff (revAt N i) := by
   rw [normalizedReflect_def, coeff_C_mul, coeff_reflect]
@@ -78,7 +79,6 @@ theorem coeff_zero_normalizedReflect (h : IsUnit (p.coeff N)) :
   rw [coeff_normalizedReflect, revAt_zero, Ring.inverse_mul_cancel _ h]
 
 /-- The coefficient of `X^N` in the normalized reflection is `p(0) / p.coeff N`. -/
-@[simp]
 theorem coeff_normalizedReflect_self (N : ℕ) (p : R[X]) :
     (p.normalizedReflect N).coeff N = Ring.inverse (p.coeff N) * p.coeff 0 := by
   rw [coeff_normalizedReflect, revAt_le le_rfl, Nat.sub_self]
