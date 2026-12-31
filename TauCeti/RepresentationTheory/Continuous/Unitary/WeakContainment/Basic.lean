@@ -11,13 +11,13 @@ public import TauCeti.RepresentationTheory.Continuous.Unitary.HilbertSum
 public import TauCeti.RepresentationTheory.Continuous.Unitary.UnitarilyEquivalent
 public import TauCeti.Topology.ContinuousMap.CompactConvergence.Dense
 import Mathlib.Geometry.Convex.Cone.Basic
-import TauCeti.Analysis.InnerProductSpace.Continuous
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.TwoVector
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 import TauCeti.Analysis.PositiveDefinite.Kernel.Finsupp
 import TauCeti.RepresentationTheory.Continuous.Intertwining
 import TauCeti.RepresentationTheory.Continuous.InvariantComplement
 import TauCeti.RepresentationTheory.Continuous.Unitary.Modulus
+import TauCeti.RepresentationTheory.Continuous.Unitary.StronglyContinuous
 
 /-!
 # Weak containment of unitary representations
@@ -882,27 +882,24 @@ theorem IsTopologicallyIrreducible.weaklyContainedIn_of_ne_zero [CompleteSpace W
 
 /-! ### Strong continuity -/
 
-omit [CompleteSpace V] in
-/-- A unitary representation of a compactly coherent group, for instance a locally compact or a
-metrizable one, is strongly continuous if it is weakly contained in a family of strongly continuous
+omit [CompleteSpace V] [SeparatelyContinuousMul G] in
+/-- A unitary representation of a compactly coherent group with continuous left translations
+is strongly continuous if it is weakly contained in a family of strongly continuous
 representations. -/
-theorem WeaklyContainedInFamily.continuous_apply [CompactlyCoherentSpace G]
+theorem WeaklyContainedInFamily.continuous_apply [ContinuousConstSMul G G]
+    [CompactlyCoherentSpace G]
     (h : σ.WeaklyContainedInFamily π) (hσ : σ.IsUnitary)
     (hπ : ∀ i (w : H i), Continuous fun g ↦ π i g w) (v : V) : Continuous fun g ↦ σ g v := by
   have hφ : Continuous fun g ↦ ⟪v, σ g v⟫_𝕜 := continuous_of_mem_closureOnCompacts
     (fun ψ hψ ↦ continuous_of_mem_diagonalCoeffSums hπ hψ)
     (AddSubmonoid.mem_closureOnCompacts.1 (weaklyContainedInFamily_iff_mem_closureOnCompacts.1 h v))
-  -- since `‖σ g v‖` is constant, it suffices that `⟪σ g₀ v, σ g v⟫ = ⟪v, σ (g₀⁻¹ * g) v⟫` is
-  -- continuous in `g`
-  refine continuous_iff_continuousAt.2 fun g₀ ↦ tendsto_of_tendsto_inner_of_norm_eq (𝕜 := 𝕜)
-    (.of_forall fun g ↦ by rw [hσ.norm_map, hσ.norm_map]) ?_
-  simpa only [Function.comp_def, hσ.inner_map_inv_mul] using
-    (hφ.comp (continuous_const_mul g₀⁻¹)).tendsto g₀
+  exact hσ.continuous_apply_of_continuousAt_inner_one hφ.continuousAt
 
-omit [CompleteSpace V] in
-/-- A unitary representation of a compactly coherent group is strongly continuous if it is weakly
-contained in a strongly continuous representation. -/
-theorem WeaklyContainedIn.continuous_apply [CompactlyCoherentSpace G] (h : σ.WeaklyContainedIn τ)
+omit [CompleteSpace V] [SeparatelyContinuousMul G] in
+/-- A unitary representation of a compactly coherent group with continuous left translations
+is strongly continuous if it is weakly contained in a strongly continuous representation. -/
+theorem WeaklyContainedIn.continuous_apply [ContinuousConstSMul G G]
+    [CompactlyCoherentSpace G] (h : σ.WeaklyContainedIn τ)
     (hσ : σ.IsUnitary) (hτ : ∀ w, Continuous fun g ↦ τ g w) (v : V) :
     Continuous fun g ↦ σ g v :=
   WeaklyContainedInFamily.continuous_apply h hσ (fun _ ↦ hτ) v

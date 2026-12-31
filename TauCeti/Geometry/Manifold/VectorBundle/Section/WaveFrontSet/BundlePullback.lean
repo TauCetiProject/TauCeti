@@ -16,6 +16,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.BundleMap.CutoffFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Gluing
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM.Complex
 import TauCeti.Topology.FiberBundle.Pullback
 
 /-!
@@ -34,7 +35,9 @@ domains) for distributional sections of a vector bundle. The scalar case is
 The values of `T` may be real or complex, or more generally in a field `𝕜` between `ℝ` and `ℂ`
 (`TauCeti.BundleDistribution J Y F V 𝕜`); the bundle `V` is real. The pullback does not depend on
 the choice of `𝕜` (`TauCeti.BundleDistribution.bundlePullback_algebraMap_postcomp`), and commutes
-with complex conjugation (`TauCeti.BundleDistribution.bundlePullback_conj_postcomp`).
+with complex conjugation (`TauCeti.BundleDistribution.bundlePullback_conj_postcomp`) and with real
+and imaginary parts (`TauCeti.BundleDistribution.bundlePullback_re_postcomp`,
+`TauCeti.BundleDistribution.bundlePullback_im_postcomp`).
 
 The pullback is characterized by contraction with covector fields. A smooth section `ε` of the dual
 `V* = Hom(V, ℝ)` contracts `T` to the scalar distribution `⟨T, ε⟩`
@@ -468,7 +471,7 @@ theorem bundlePullback_sum {ι : Type*} (s : Finset ι) (S : ι → BundleDistri
   exact pullback_congr ((Finset.sum_attach s (fun i ↦ mapCLM hε (S i))).trans
     (map_sum (mapCLM hε) S s).symm) _ _
 
-/-! ### Extension of the values and conjugation -/
+/-! ### Extension of the values, conjugation, real and imaginary parts -/
 
 /-- **The pullback does not depend on the field of values**: the pullback of `T`, read as a
 complex-valued distributional section, is the pullback of `T` read as a complex-valued
@@ -499,6 +502,40 @@ theorem bundlePullback_conj_postcomp {T : BundleDistribution J Y F V ℂ}
   rw [mapCLM_bundlePullback f hT hε,
     ← pullback_conj_postcomp (waveFrontSet_mapCLM_cond f hT hε)]
   exact pullback_congr (mapCLM_postcomp hε _ T).symm _ _
+
+/-- **The pullback commutes with real parts**: `Re f^* T = f^* Re T` for a complex-valued
+distributional section `T`. -/
+theorem bundlePullback_re_postcomp {T : BundleDistribution J Y F V ℂ}
+    (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
+    bundlePullback f (Complex.reCLM.postcompCompactConvergenceCLM _ T)
+        (BundleTest.comp_mfderiv_ne_zero_re_postcomp hT) =
+      Complex.reCLM.postcompCompactConvergenceCLM _ (T.bundlePullback f hT) := by
+  have hc := BundleTest.comp_mfderiv_ne_zero_conj_postcomp hT
+  have hR := BundleTest.comp_mfderiv_ne_zero_re_postcomp hT
+  -- Read as complex-valued functionals, both sides are `(f^* T + conj f^* T) / 2`.
+  have h := bundlePullback_algebraMap_postcomp f hR
+  simp only [CompactConvergenceCLM.algebraMap_postcomp_re_postcomp T] at h
+  rw [bundlePullback_smul f _ fun p hp ↦
+      (BundleTest.waveFrontSet_add_subset T _ hp).elim (hT p) (hc p),
+    bundlePullback_add f hT hc, bundlePullback_conj_postcomp f hT,
+    ← CompactConvergenceCLM.algebraMap_postcomp_re_postcomp] at h
+  ext τ
+  have hτ := DFunLike.congr_fun h τ
+  simp only [ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply,
+    ContinuousLinearMap.coe_restrictScalars', algebraMapCLM_apply, Complex.coe_algebraMap] at hτ ⊢
+  exact (Complex.ofReal_injective hτ).symm
+
+/-- **The pullback commutes with imaginary parts**: `Im f^* T = f^* Im T` for a complex-valued
+distributional section `T`. -/
+theorem bundlePullback_im_postcomp {T : BundleDistribution J Y F V ℂ}
+    (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
+    bundlePullback f (Complex.imCLM.postcompCompactConvergenceCLM _ T)
+        (BundleTest.comp_mfderiv_ne_zero_im_postcomp hT) =
+      Complex.imCLM.postcompCompactConvergenceCLM _ (T.bundlePullback f hT) := by
+  simp only [CompactConvergenceCLM.im_postcomp_eq_re_postcomp_neg_I_smul T]
+  rw [bundlePullback_re_postcomp f fun p hp ↦ hT p (BundleTest.waveFrontSet_smul_subset _ _ hp),
+    bundlePullback_smul f _ hT]
+  exact (CompactConvergenceCLM.im_postcomp_eq_re_postcomp_neg_I_smul _).symm
 
 /-! ### Naturality -/
 

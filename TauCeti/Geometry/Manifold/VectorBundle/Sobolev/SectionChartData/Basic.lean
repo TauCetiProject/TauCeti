@@ -53,8 +53,7 @@ maps acting on chartwise Sobolev tuples are in
 * `TauCeti.SectionChartData.sobolevSections`: the tuples of chartwise Sobolev components of
   sections.
 * `TauCeti.SectionChartData.lowerOrderL`: the continuous inclusion of order `k + 1` into order `k`,
-  `TauCeti.SectionChartData.lowerOrdersL` that of order `k + d` into order `k`, and
-  `TauCeti.SectionChartData.lowerToZeroL` that of order `m` into order `0`.
+  and `TauCeti.SectionChartData.lowerOrdersL` that of order `k + d` into order `k`.
 * `TauCeti.SectionChartData.chartValuesL`: the chart data of a Sobolev section, forgetting all its
   weak derivatives; it is injective (`TauCeti.SectionChartData.chartValuesL_injective`).
 * `TauCeti.SectionChartData.componentsL`: the chart-`i` components of a Sobolev section, as
@@ -760,43 +759,6 @@ theorem norm_lowerOrderL_le (w : C.sobolevSections μ p (k + 1)) :
     (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun j ↦ ?_
   rw [lowerOrderL_apply]
   exact (Wkp.norm_lowerOrder_le k _).trans ((norm_le_pi_norm _ j).trans (norm_le_pi_norm _ i))
-
-/-- The continuous inclusion of the Sobolev sections of order `m` into those of order `0`,
-forgetting all derivatives of every component. Unlike `TauCeti.SectionChartData.lowerOrdersL`
-with `k = 0`, its source order is `m` itself rather than `0 + m`. -/
-def lowerToZeroL : (m : ℕ) → C.sobolevSections μ p m →L[ℝ] C.sobolevSections μ p 0
-  | 0 => ContinuousLinearMap.id ℝ _
-  | m + 1 => (lowerToZeroL m).comp (C.lowerOrderL μ p m)
-
-@[simp]
-theorem lowerToZeroL_zero (w : C.sobolevSections μ p 0) : C.lowerToZeroL μ p 0 w = w :=
-  (rfl)
-
-/-- Forgetting all derivatives after forgetting the highest one is forgetting all derivatives. -/
-@[simp]
-theorem lowerToZeroL_lowerOrderL (w : C.sobolevSections μ p (k + 1)) :
-    C.lowerToZeroL μ p k (C.lowerOrderL μ p k w) = C.lowerToZeroL μ p (k + 1) w :=
-  (rfl)
-
-/-- Forgetting all derivatives does not change the chart data. -/
-@[simp]
-theorem chartValuesL_lowerToZeroL (w : C.sobolevSections μ p k) :
-    C.chartValuesL μ p 0 (C.lowerToZeroL μ p k w) = C.chartValuesL μ p k w := by
-  induction k with
-  | zero => rfl
-  | succ k ih => rw [← lowerToZeroL_lowerOrderL, ih, chartValuesL_lowerOrderL]
-
-/-- Forgetting all derivatives is `TauCeti.SectionChartData.lowerOrdersL` from order `0 + k`. -/
-theorem lowerOrdersL_eqRec_eq_lowerToZeroL (w : C.sobolevSections μ p k) :
-    C.lowerOrdersL μ p 0 k ((zero_add k).symm ▸ w) = C.lowerToZeroL μ p k w := by
-  apply C.chartValuesL_injective μ p 0
-  rw [chartValuesL_lowerOrdersL, chartValuesL_eqRec, chartValuesL_lowerToZeroL]
-
-/-- Forgetting all derivatives is injective. -/
-theorem lowerToZeroL_injective : Function.Injective (C.lowerToZeroL μ p k) := fun w w' h ↦
-  C.chartValuesL_injective μ p k <| by
-    rw [← chartValuesL_lowerToZeroL, h, chartValuesL_lowerToZeroL]
-
 
 section Components
 

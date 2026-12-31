@@ -15,7 +15,10 @@ import TauCeti.MeasureTheory.Measure.OpenPos
 # The borderline Sobolev embedding `p = n` and Trudinger's inequality
 
 Let `E` be a real normed space of dimension `n ≥ 1` with an additive Haar measure `μ`, and let
-`ω = μ(B(0, 1))`. In the borderline case `p = n` of the Sobolev embedding, `W^{1,n}_0(Ω)` does not
+`ω = μ(B(0, 1))`. The statements on compactly supported `C¹` functions hold for every such `E`; in
+those on the Sobolev spaces `W^{1,n}(Ω)` and `W^{1,n}_0(Ω)`, the norm of `E` comes from an inner
+product and `Ω` is open. In the borderline case `p = n` of the Sobolev embedding, `W^{1,n}_0(Ω)`
+does not
 embed in `L^∞(Ω)` once `n ≥ 2`, but on a set `Ω` of finite measure it embeds in `L^q(Ω)` for every
 finite `q`, with the explicit bound
 
@@ -42,15 +45,17 @@ of `‖Du‖` of order one, and on `W^{1,n}_0(Ω)` it is the same case of
 For Trudinger's inequality, the moment bound at `q = n k / (n - 1)`, `k ≥ n - 1`, reads
 `∫_Ω (|u| / (c ‖Du‖_{Lⁿ})) ^ (n k / (n - 1)) ≤ (k + 1) ^ (k + 1) (2e) ^ (-k) μ(Ω)`, and
 `(k + 1) ^ (k + 1) / k! ≤ (k + 1) e ^ (k + 1)` makes the `k`-th term of the exponential series at
-most `e (k + 1) 2 ^ (-k) μ(Ω)`. The finitely many terms with `k < n - 1` are bounded by the term
-`k = n - 1`, using `t ^ k ≤ 1 + t ^ (n - 1)`.
+most `e (k + 1) 2 ^ (-k) μ(Ω)`. The finitely many moments with `k < n - 1` are bounded by `μ(Ω)`
+plus the moment `k = n - 1`, using `t ^ k ≤ 1 + t ^ (n - 1)`.
 
 ## Main declarations
+
+The bounds are for `q ≥ n`, and the results on exponential integrability for `n ≥ 2`.
 
 * `TauCeti.eLpNorm_le_mul_measure_rpow_mul_eLpNorm_fderiv`: the bound for compactly supported
   `C¹` functions.
 * `TauCeti.W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient`: the bound on
-  `W^{1,n}_0(Ω)`.
+  `W^{1,n}_0(Ω)`, for `μ(Ω) < ∞`.
 * `TauCeti.setLIntegral_exp_norm_div_rpow_le`: Trudinger's inequality for compactly supported
   `C¹` functions, and `TauCeti.setLIntegral_exp_norm_div_rpow_le_of_eLpNorm_fderiv_le`, its form
   with an upper bound for `‖Du‖_{Lⁿ}` in place of the norm itself.
@@ -405,7 +410,7 @@ every finite `q ≥ n`, with
 
 `‖u‖_{L^q} ≤ n⁻¹ ω ^ (-1/n) (q (1 - 1/n) + 1) ^ (1 - 1/n + 1/q) μ(Ω) ^ (1/q) ‖∇u‖_{Lⁿ}`.
 
-No regularity of `Ω` is assumed. -/
+No regularity of the open set `Ω` is assumed. -/
 theorem W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient (hp : p = finrank ℝ E)
     (hOmega : mu Omega ≠ ∞) {q : ℝ≥0} (hq : (finrank ℝ E : ℝ≥0) ≤ q)
     {u : W1p mu Omega p} (hu : u ∈ w1p0Submodule mu Omega p) :
@@ -438,7 +443,8 @@ theorem W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient (hp : p = finra
 
 where `c = (2e) ^ (1 - 1/n) n⁻¹ ω ^ (-1/n)`. So if `μ(Ω) < ∞` and `∇u ≠ 0`, then
 `exp (σ |u| ^ (n / (n - 1)))` is integrable on `Ω` for `σ = (c ‖∇u‖_{Lⁿ}) ^ (-n / (n - 1))`,
-although `u` need not be bounded. No regularity of `Ω` is assumed. -/
+although `u` need not be bounded. If `∇u = 0`, the quotient in the inequality is `0` by the
+convention for division by `0`. No regularity of the open set `Ω` is assumed. -/
 theorem W1p.setLIntegral_exp_abs_value_div_rpow_le (hp : p = finrank ℝ E)
     (hn : 2 ≤ finrank ℝ E) {u : W1p mu Omega p} (hu : u ∈ w1p0Submodule mu Omega p) :
     ∫⁻ x in Omega, ENNReal.ofReal (Real.exp ((|W1p.value u x| /
@@ -464,7 +470,7 @@ theorem W1p.setLIntegral_exp_abs_value_div_rpow_le (hp : p = finrank ℝ E)
 
 /-- **Local exponential integrability of `W^{1,n}(Ω)`.** Let `n ≥ 2` be the dimension. For every
 `u ∈ W^{1,n}(Ω)`, every compact `K ⊆ Ω` and every real `c`, the function `exp (c |u|)` is
-integrable on `K`. No boundary condition on `u` and no regularity of `Ω` is assumed.
+integrable on `K`. No boundary condition on `u` and no regularity of the open set `Ω` is assumed.
 
 This is the local form of Trudinger's inequality
 `TauCeti.W1p.setLIntegral_exp_abs_value_div_rpow_le`: a cutoff of `u` lies in `W^{1,n}_0(U)` for

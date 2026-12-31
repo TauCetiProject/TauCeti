@@ -113,6 +113,21 @@ theorem controlledDist_self (α T : ℝ) (X : ℝ → Vec d) (Y : ℝ → W) (Y'
     controlledDist α T X Y Y' X Y Y' = 0 := by
   simp [controlledDist_def, ← ofReal_norm]
 
+/-- The controlled distance depends only on the two drivers, paths and Gubinelli derivatives
+on `[0, T]`. -/
+theorem controlledDist_congr {X Xt Z Zt : ℝ → Vec d} {Y Yt U Ut : ℝ → W}
+    {Y' Yt' U' Ut' : ℝ → Vec d →L[ℝ] W}
+    (hX : EqOn X Z (Icc 0 T)) (hY : EqOn Y U (Icc 0 T)) (hY' : EqOn Y' U' (Icc 0 T))
+    (hXt : EqOn Xt Zt (Icc 0 T)) (hYt : EqOn Yt Ut (Icc 0 T)) (hYt' : EqOn Yt' Ut' (Icc 0 T)) :
+    controlledDist α T X Y Y' Xt Yt Yt' = controlledDist α T Z U U' Zt Ut Ut' := by
+  unfold controlledDist
+  congr 1 <;> refine iSup_congr fun s ↦ iSup_congr fun t ↦ iSup_congr fun h ↦ ?_
+  all_goals
+    have hs : s ∈ Icc 0 T := ⟨h.1, h.2.1.le.trans h.2.2⟩
+    have ht : t ∈ Icc 0 T := ⟨h.1.trans h.2.1.le, h.2.2⟩
+  · rw [hY' hs, hY' ht, hYt' hs, hYt' ht]
+  · rw [hX hs, hX ht, hY hs, hY ht, hY' hs, hXt hs, hXt ht, hYt hs, hYt ht, hYt' hs]
+
 /-- Translating the first path by a constant preserves the controlled distance. -/
 @[simp]
 theorem controlledDist_const_add_left (c : W) (X Xt : ℝ → Vec d) (Y Yt : ℝ → W)

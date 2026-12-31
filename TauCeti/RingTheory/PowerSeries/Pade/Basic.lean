@@ -46,6 +46,7 @@ and `n`.
   of degree `m`.
 * `PowerSeries.IsBakerPade.isPadePair`, `PowerSeries.IsBakerPade.pade_eq`: a Baker approximant is a
   Padé pair, and equals `r_{mn}`.
+* `PowerSeries.IsBakerPade.map`: Baker approximants are preserved by ring homomorphisms.
 
 ## References
 
@@ -193,6 +194,13 @@ theorem IsBakerPade.isPadePair [Nontrivial R] (h : IsBakerPade f m n A B) :
     IsPadePair f m n A B :=
   ⟨h.natDegree_num_le, h.natDegree_den_le,
     fun hB => by simpa [hB] using h.eval_zero, h.X_pow_dvd⟩
+
+/-- A ring homomorphism maps a Baker approximant `A/B` of `f` to one of the image of `f`. -/
+theorem IsBakerPade.map {S : Type*} [CommRing S] (φ : R →+* S) (h : IsBakerPade f m n A B) :
+    IsBakerPade (PowerSeries.map φ f) m n (A.map φ) (B.map φ) := by
+  refine ⟨natDegree_map_le.trans h.natDegree_num_le, natDegree_map_le.trans h.natDegree_den_le,
+    by rw [← map_zero φ, eval_map_apply, h.eval_zero, map_one], ?_⟩
+  simpa [Polynomial.polynomial_map_coe] using map_dvd (PowerSeries.map φ) h.X_pow_dvd
 
 /-- The Taylor section of degree `m` with the denominator `1` is a Padé pair of type `(m, 0)`. -/
 theorem isPadePair_trunc_one [Nontrivial R] (f : PowerSeries R) (m : ℕ) :

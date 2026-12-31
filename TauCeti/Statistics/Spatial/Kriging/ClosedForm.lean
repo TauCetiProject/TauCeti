@@ -320,10 +320,8 @@ theorem isBLUP_ordinaryKriging [Nonempty ι] (hε : IsSecondOrderField ε P)
     simp [dotProduct, one]
   -- `one` is the constant vector `1`, so `one ⬝ᵥ w` is the sum of the weights
   have hsum' : ∑ i, w i = 1 := (one_dotProduct w).symm.trans hsum
-  have hw : (designMatrix (fun (_ : T) (_ : Fin 1) ↦ (1 : ℝ)) x)ᵀ *ᵥ w = fun _ ↦ 1 := by
-    rw [transpose_designMatrix_mulVec]
-    ext j
-    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_one, hsum']
+  have hw : (designMatrix (fun (_ : T) (_ : Fin 1) ↦ (1 : ℝ)) x)ᵀ *ᵥ w = fun _ ↦ 1 :=
+    (transpose_designMatrix_one_mulVec_eq_one_iff x w).2 hsum'
   refine ⟨isBLUP_of_krigingSystem x x₀ hε hc hKw hw, hsum', fun β ↦ ?_⟩
   -- `wᵀ𝐤 = 𝐤ᵀ𝐊⁻¹𝐤 + a 𝐞ᵀ𝐊⁻¹𝐤`
   have hwk : w ⬝ᵥ k = k ⬝ᵥ (K⁻¹ *ᵥ k) + a * (one ⬝ᵥ (K⁻¹ *ᵥ k)) := by

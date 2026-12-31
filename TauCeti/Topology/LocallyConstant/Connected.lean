@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.LocallyConstant.Algebra
+import TauCeti.Topology.LocallyConstant.Comap
 
 /-!
 # Locally constant functions on a connected space
@@ -28,6 +29,8 @@ equivalences whenever `Y` carries the corresponding algebraic structure.
 
 * `LocallyConstant.comap_bijective_of_connectedSpace`: pulling back along a continuous map between
   connected spaces is a bijection on locally constant functions.
+* `LocallyConstant.connectedSpace_iff_of_comap_bijective`: bijective pullback with nontrivial
+  coefficients preserves and reflects connectedness.
 -/
 
 public section
@@ -117,3 +120,12 @@ theorem comap_bijective_of_connectedSpace {Z : Type*} [TopologicalSpace Z] [Conn
     (h ▸ (constEquiv Z Y).bijective)
 
 end LocallyConstant
+
+/-- If pullback along `φ` is bijective on locally constant functions with values in a
+nontrivial type, the source is connected if and only if the target is connected. -/
+theorem LocallyConstant.connectedSpace_iff_of_comap_bijective
+    {X Y α : Type*} [TopologicalSpace X] [TopologicalSpace Y] [Nontrivial α] (φ : C(Y, X))
+    (h : Function.Bijective (LocallyConstant.comap (Z := α) φ)) :
+    ConnectedSpace Y ↔ ConnectedSpace X :=
+  TopologicalSpace.Clopens.connectedSpace_iff_of_comap_bijective φ
+    (TopologicalSpace.Clopens.comap_bijective_of_locallyConstant_comap_bijective φ h)

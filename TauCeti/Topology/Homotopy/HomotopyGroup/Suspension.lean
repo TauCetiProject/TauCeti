@@ -41,6 +41,8 @@ isomorphisms for `k ≤ n - 2`, and the suspension is the map `E` of the EHP seq
   `GenLoop.suspension_apply` and its naturality `GenLoop.suspension_map`.
 * `HomotopyGroup.suspension`: the suspension homomorphism `πₙ₊₁(X, x₀) →* πₙ₊₂(ΣX)`, computed on
   representatives by `HomotopyGroup.suspension_mk`.
+* `HomotopyGroup.suspension_eq_pathLoopSpaceMulEquiv_comp_mapHom`: it is the map induced by the
+  meridians followed by the loop-space shift.
 * `HomotopyGroup.suspension_map`: naturality of the suspension homomorphism in based maps.
 
 ## References
@@ -106,6 +108,13 @@ def suspension (n : ℕ) :
     π_ (n + 1) X x₀ →* π_ (n + 2) (ReducedSuspension X x₀) ReducedSuspension.basepoint :=
   (pathLoopSpaceMulEquiv n).toMonoidHom.comp
     (mapHom ReducedSuspension.meridian ReducedSuspension.meridian_basepoint)
+
+/-- The suspension homomorphism is the map induced by the meridians `X → Ω(ΣX)` followed by the
+loop-space shift `πₙ₊₁(Ω(ΣX)) ≃* πₙ₊₂(ΣX)`. -/
+theorem suspension_eq_pathLoopSpaceMulEquiv_comp_mapHom (n : ℕ) :
+    suspension X x₀ n = (pathLoopSpaceMulEquiv n).toMonoidHom.comp
+      (mapHom ReducedSuspension.meridian ReducedSuspension.meridian_basepoint) :=
+  (rfl)
 
 /-- The suspension homomorphism sends the class of `p` to the class of its suspension
 `(y, s) ↦ [p y, s]`. -/

@@ -444,6 +444,15 @@ component. -/
   apply (D.rotateCrossingComponentEquiv i).injective
   simp
 
+/-- **Rotating a crossing commutes with orientation reversal on components.** Rotating and then
+reversing every component sends each component where reversing first and then rotating does, the
+two codes being equal by `OrientedPDCode.reverse_rotateCrossing`. -/
+theorem reverseComponentEquiv_rotateCrossingComponentEquiv (c : D.Component) :
+    (D.rotateCrossing i).reverseComponentEquiv (D.rotateCrossingComponentEquiv i c) =
+      componentEquivOfEq (D.reverse_rotateCrossing i).symm
+        (D.reverse.rotateCrossingComponentEquiv i (D.reverseComponentEquiv c)) := by
+  rcases D.component_cases_halfEdge c with ⟨x, rfl⟩ | ⟨i, rfl⟩ <;> simp
+
 end
 
 end RotateCrossing

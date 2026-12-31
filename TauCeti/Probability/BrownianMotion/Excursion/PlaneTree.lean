@@ -268,11 +268,7 @@ theorem tendstoInDistribution_contourFunction_apply
     (hZ : HasLaw Z ((volume.restrict (univ.pi fun _ ↦ Ioi (0 : ℝ))).withDensity
       fun x ↦ ENNReal.ofReal (excursionDensity (fun r ↦ (s r : ℝ)) x)) μ') :
     TendstoInDistribution (fun i ω r ↦ (√(2 * n i))⁻¹ * (T i ω).contourFunction (s r)) l Z μ μ' :=
-  have hX (i : ι) := (hasLaw_map (P := uniformOn {T : PlaneTree Unit | T.size = n i + 1})
-    (X := fun T r ↦ (√(2 * n i))⁻¹ * T.contourFunction (s r))
-      Measurable.of_discrete.aemeasurable).comp (hT i)
-  ((tendstoInDistribution_uniformOn_contourFunction_apply hZ).comp_tendsto hn).congr_map
-    (fun i ↦ (hX i).aemeasurable) hZ.aemeasurable (.of_forall fun i ↦ (hX i).map_eq.symm) rfl
+  ((tendstoInDistribution_uniformOn_contourFunction_apply hZ).comp_tendsto hn).comp_hasLaw hT
 
 /-- **Limits in law of contours of uniform plane trees are normalized excursions.** Let `T i` be a
 uniform plane tree with `n i + 1` vertices, where `n i → ∞`. If its contour function, divided by

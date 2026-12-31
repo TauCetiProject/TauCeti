@@ -20,7 +20,8 @@ A family of finitely presented flat ring epimorphisms covers precisely when the 
 prime spectra are jointly surjective (`ofArrows_mem_zariskiTopology_iff_of_flat_epi`).
 For finite families this amounts to faithful flatness of the map to the product.
 The resulting basis is stable under base change and composition and generates the same
-topology as principal localizations (`flatEpiPrecoverage_toGrothendieck`).
+topology as principal localizations (`flatEpiPrecoverage_toGrothendieck`). In particular the
+Zariski topology is coarser than the fppf topology (`zariskiTopology_le_fppfTopologyAlgebraic`).
 
 The key refinement uses `RingHom.exists_bijective_awayMap_of_flat_epi`. Each prime lies under
 a prime of some member, so on a principal neighbourhood of it that member becomes an
@@ -101,6 +102,14 @@ theorem zariskiPrecoverage_le_flatEpiPrecoverage :
     fun i ↦ RingHom.finitePresentation_algebraMap.mpr
       (IsLocalization.Away.finitePresentation (f i)),
     fun i ↦ IsLocalization.epi (Submonoid.powers (f i)) (Localization.Away (f i))⟩
+
+variable (R) in
+/-- The algebraic Zariski topology is coarser than the fppf topology. -/
+theorem zariskiTopology_le_fppfTopologyAlgebraic :
+    zariskiTopology R ≤ fppfTopologyAlgebraic R := by
+  rw [zariskiTopology_def, fppfTopologyAlgebraic_def]
+  exact Precoverage.toGrothendieck_mono fun _ _ hS ↦
+    (mem_flatEpiPrecoverage_iff.mp (zariskiPrecoverage_le_flatEpiPrecoverage R _ hS)).1
 
 /-- A family of finitely presented flat epimorphisms that is jointly surjective on prime
 spectra admits a finite principal refinement. Over each member of the refinement, one of the
