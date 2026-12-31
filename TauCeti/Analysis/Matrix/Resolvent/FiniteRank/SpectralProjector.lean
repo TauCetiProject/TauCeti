@@ -68,29 +68,51 @@ variable {𝕜 : Type*} [RCLike 𝕜] {κ : Type*} {l : Filter κ} {m : Type*} [
   {H : ∀ k, Matrix (ι k) (ι k) 𝕜} (hH : ∀ k, (H k).IsHermitian) {U : ∀ k, Matrix (ι k) m 𝕜}
   {θ : m → ℝ} {b δ ρ₀ s' : ℝ} {s : ℝ → ℝ}
 
-/-- The two projector equations. Let `R` be the inverse of `A - ρ`, let `B = A + U Θ Uᴴ`, and let
-`1 - P = G (B - ρ)`. The equations relate the compressions `Uᴴ P U` and `Uᴴ G U` to those of `R` and
-`R²`, with error terms that contain `(B - ρ) P` and `P (B - ρ)`. -/
-private theorem projector_equations {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n 𝕜}
-    {ρ : 𝕜} {U : Matrix n m 𝕜} {Θ : Matrix m m 𝕜} {R P G : Matrix n n 𝕜} (h₁ : (A - ρ • 1) * R = 1)
-    (hG : 1 - P = G * (A + U * Θ * Uᴴ - ρ • 1)) :
-    (1 + Uᴴ * R * U * Θ) * (Uᴴ * P * U) = Uᴴ * R * ((A + U * Θ * Uᴴ - ρ • 1) * P) * U ∧
-    Uᴴ * P * U * Θ * (Uᴴ * (R * R) * U) + Uᴴ * R * U - Uᴴ * G * U * (1 + Θ * (Uᴴ * R * U)) =
-      Uᴴ * (P * (A + U * Θ * Uᴴ - ρ • 1)) * (R * R) * U := by
-  have hP : P = 1 - G * (A + U * Θ * Uᴴ - ρ • 1) := by rw [← hG, sub_sub_cancel]
-  rw [add_sub_right_comm] at hP ⊢
-  generalize A - ρ • 1 = D at h₁ hP ⊢
-  have h₂ : R * D = 1 := mul_eq_one_comm.mp h₁
-  have h₁' (X : Matrix n m 𝕜) : D * (R * X) = X := by rw [← Matrix.mul_assoc, h₁, Matrix.one_mul]
-  have h₂' (X : Matrix n m 𝕜) : R * (D * X) = X := by rw [← Matrix.mul_assoc, h₂, Matrix.one_mul]
-  constructor
-  · simp only [Matrix.add_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_assoc, h₂']
-  · have hPR : P * (R * U) = R * U - G * (U + U * (Θ * (Uᴴ * (R * U)))) := by
-      rw [hP]
-      simp only [Matrix.sub_mul, Matrix.one_mul, Matrix.mul_assoc, Matrix.add_mul, h₁']
-    simp only [Matrix.add_mul, Matrix.mul_add, Matrix.mul_one, Matrix.mul_assoc, h₁', hPR,
-      Matrix.mul_sub]
-    abel
+omit [DecidableEq m] in
+/-- Two equations for the compression `Uᴴ X` of any matrix `X`. Let `R` be Hermitian and inverse to
+`A - ρ`, and let `B = A + U Θ Uᴴ`. The right-hand sides contain `(B - ρ) X`, and `U` only in the
+product `R U`. -/
+private theorem compression_equations {n q : Type*} [Fintype n] [DecidableEq n]
+    {A R : Matrix n n 𝕜} {ρ : 𝕜} {U : Matrix n m 𝕜} (Θ : Matrix m m 𝕜) (h₁ : (A - ρ • 1) * R = 1)
+    (hR : R.IsHermitian) (X : Matrix n q 𝕜) :
+    Uᴴ * X + Uᴴ * R * U * (Θ * (Uᴴ * X)) = (R * U)ᴴ * ((A + U * Θ * Uᴴ - ρ • 1) * X) ∧
+    Uᴴ * (R * R) * U * (Θ * (Uᴴ * X)) =
+      (R * U)ᴴ * (R * ((A + U * Θ * Uᴴ - ρ • 1) * X) - X) := by
+  rw [add_sub_right_comm, conjTranspose_mul, hR.eq]
+  generalize A - ρ • 1 = D at h₁ ⊢
+  have h₂ (Y : Matrix n q 𝕜) : R * (D * Y) = Y := by
+    rw [← Matrix.mul_assoc, mul_eq_one_comm.mp h₁, Matrix.one_mul]
+  constructor <;> simp only [Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc, h₂,
+    add_sub_cancel_left]
+
+/-- The two projector equations. Let `R` be Hermitian and inverse to `A - ρ`, let `P` be the
+spectral projector of `B = A + U Θ Uᴴ` on `Ω`, and let `(B - ρ) G = 1 - P`. The equations relate the
+compressions `Uᴴ P U` and `Uᴴ G U` to those of `R` and `R²`. On the right-hand sides `U` occurs only
+in the products `R U` and `P U`. -/
+private theorem projector_equations {n : Type*} [Fintype n] [DecidableEq n] {A B R G : Matrix n n 𝕜}
+    {U : Matrix n m 𝕜} {Θ : Matrix m m 𝕜} (hAB : A + U * Θ * Uᴴ = B) (hB : B.IsHermitian)
+    (hΘ : Θ.IsHermitian) {ρ : ℝ} (h₁ : (A - (ρ : 𝕜) • 1) * R = 1) (hR : R.IsHermitian) {Ω : Set ℝ}
+    (hG : G.IsHermitian) (hGP : (B - (ρ : 𝕜) • 1) * G = 1 - cfc (Ω.indicator 1) B) :
+    (1 + Uᴴ * R * U * Θ) * (Uᴴ * cfc (Ω.indicator 1) B * U) =
+      (R * U)ᴴ * cfc (Ω.indicator fun x ↦ x - ρ) B * (cfc (Ω.indicator 1) B * U) ∧
+    Uᴴ * cfc (Ω.indicator 1) B * U * Θ * (Uᴴ * (R * R) * U) + Uᴴ * R * U -
+        Uᴴ * G * U * (1 + Θ * (Uᴴ * R * U)) =
+      (cfc (Ω.indicator 1) B * U)ᴴ * (cfc (Ω.indicator fun x ↦ x - ρ) B * R) * (R * U) := by
+  have hP : (cfc (Ω.indicator 1) B).IsHermitian := cfc_predicate _ _
+  have hE : (cfc (Ω.indicator fun x ↦ x - ρ) B).IsHermitian := cfc_predicate _ _
+  have hPU := compression_equations (U := U) Θ h₁ hR (cfc (Ω.indicator 1) B * U)
+  have hGU := (compression_equations (U := U) Θ h₁ hR (G * U)).1
+  rw [hAB, ← Matrix.mul_assoc (B - _), hB.sub_smul_one_mul_cfc_indicator_one,
+    cfc_indicator_mul_eq B Ω (fun x ↦ x - ρ)] at hPU
+  rw [hAB, ← Matrix.mul_assoc (B - _), hGP, Matrix.sub_mul, Matrix.one_mul] at hGU
+  refine ⟨?_, conjTranspose_injective ?_⟩
+  · simpa only [Matrix.add_mul, Matrix.one_mul, Matrix.mul_assoc] using hPU.1
+  · -- The adjoint of the second equation is the difference of the equations for `P U` and `G U`.
+    have h := congrArg₂ (· - ·) hPU.2 hGU
+    simp only [conjTranspose_sub, conjTranspose_add, conjTranspose_mul, conjTranspose_one,
+      conjTranspose_conjTranspose, hP.eq, hE.eq, hG.eq, hR.eq, hΘ.eq, Matrix.mul_sub,
+      Matrix.add_mul, Matrix.one_mul, Matrix.mul_assoc] at h ⊢
+    linear_combination (norm := abel) h
 
 /-- The two projector equations of `projector_equations` without the error terms, and with the
 compressions `Uᴴ R U` and `Uᴴ R² U` of the resolvent and of its square replaced by multiples of the
@@ -158,23 +180,6 @@ private theorem tendsto_of_projector_equations {Q M M₂ T E₁ E₂ : κ → Ma
     ((hE₂.mono_left hu).congr' (hu (h₂.mono fun _ h ↦ h.symm)))
   have hQ₀h : Q₀.IsHermitian := isClosed_setOfPred_isHermitian.mem_of_tendsto hQ₀ (.of_forall hQh)
   exact eq_diagonal_of_projector_equations hQ₀h e₁ e₂ ▸ hQ₀
-
-omit [DecidableEq m] in
-/-- Two equations for the compression `Uᴴ X` of any matrix `X`. Let `R` be Hermitian and inverse to
-`A - ρ`, and let `B = A + U Θ Uᴴ`. The right-hand sides contain `(B - ρ) X`, and `U` only in the
-product `R U`. -/
-private theorem compression_equations {n q : Type*} [Fintype n] [DecidableEq n]
-    {A R : Matrix n n 𝕜} {ρ : 𝕜} {U : Matrix n m 𝕜} (Θ : Matrix m m 𝕜) (h₁ : (A - ρ • 1) * R = 1)
-    (hR : R.IsHermitian) (X : Matrix n q 𝕜) :
-    Uᴴ * X + Uᴴ * R * U * (Θ * (Uᴴ * X)) = (R * U)ᴴ * ((A + U * Θ * Uᴴ - ρ • 1) * X) ∧
-    Uᴴ * (R * R) * U * (Θ * (Uᴴ * X)) =
-      (R * U)ᴴ * (R * ((A + U * Θ * Uᴴ - ρ • 1) * X) - X) := by
-  rw [add_sub_right_comm, conjTranspose_mul, hR.eq]
-  generalize A - ρ • 1 = D at h₁ ⊢
-  have h₂ (Y : Matrix n q 𝕜) : R * (D * Y) = Y := by
-    rw [← Matrix.mul_assoc, mul_eq_one_comm.mp h₁, Matrix.one_mul]
-  constructor <;> simp only [Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc, h₂,
-    add_sub_cancel_left]
 
 section Bounds
 
@@ -298,26 +303,6 @@ private theorem exists_eventually_norm_compressions_le (hs' : s' ≠ 0) {r g : �
 
 end Bounds
 
-/-- The equations of `projector_equations` for the spectral projector `P` of `B = A + U Θ Uᴴ` on
-`Ω ∋ ρ`. On the right-hand sides `U` occurs only in the products `R U` and `P U`. -/
-private theorem projector_equations_cfc {n : Type*} [Fintype n] [DecidableEq n]
-    {A B R : Matrix n n 𝕜} {U : Matrix n m 𝕜} {Θ : Matrix m m 𝕜} (hAB : A + U * Θ * Uᴴ = B)
-    (hB : B.IsHermitian) {ρ : ℝ} (h₁ : (A - (ρ : 𝕜) • 1) * R = 1) (hR : R.IsHermitian) {Ω : Set ℝ}
-    (hρ : ρ ∈ Ω) :
-    (1 + Uᴴ * R * U * Θ) * (Uᴴ * cfc (Ω.indicator 1) B * U) =
-      (R * U)ᴴ * cfc (Ω.indicator fun x ↦ x - ρ) B * (cfc (Ω.indicator 1) B * U) ∧
-    Uᴴ * cfc (Ω.indicator 1) B * U * Θ * (Uᴴ * (R * R) * U) + Uᴴ * R * U -
-        Uᴴ * cfc (Ωᶜ.indicator fun x ↦ (x - ρ)⁻¹) B * U * (1 + Θ * (Uᴴ * R * U)) =
-      (cfc (Ω.indicator 1) B * U)ᴴ * (cfc (Ω.indicator fun x ↦ x - ρ) B * R) * (R * U) := by
-  subst hAB
-  have h := projector_equations h₁ (hB.one_sub_cfc_indicator_one hρ)
-  rw [hB.cfc_indicator_one_mul_sub_smul_one, hB.sub_smul_one_mul_cfc_indicator_one] at h
-  constructor
-  · rw [h.1, conjTranspose_mul, hR.eq, Matrix.mul_assoc _ _ U, cfc_indicator_mul_eq,
-      ← Matrix.mul_assoc]
-  · rw [h.2, conjTranspose_mul_cfc_indicator_eq]
-    simp only [Matrix.mul_assoc]
-
 variable (hB : ∀ k, (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ).IsHermitian)
 
 include hH
@@ -379,9 +364,11 @@ private theorem tendsto_conjTranspose_mul_cfc_indicator_one_mul (hδ : 0 < δ)
     exact l2_opNorm_conjTranspose_mul_mul_le hk
       ((hB k).l2_opNorm_cfc_indicator_le zero_le_one fun j _ ↦ by simp) hk
   · exact hR.mono fun k hk ↦
-      (projector_equations_cfc rfl (hB k) hk.1 hk.2 (mem_of_mem_nhds hΩ)).1
+      (projector_equations rfl (hB k) (isHermitian_diagonal_ofReal θ) hk.1 hk.2
+        (cfc_predicate _ _) (hG k)).1
   · exact hR.mono fun k hk ↦
-      (projector_equations_cfc rfl (hB k) hk.1 hk.2 (mem_of_mem_nhds hΩ)).2
+      (projector_equations rfl (hB k) (isHermitian_diagonal_ofReal θ) hk.1 hk.2
+        (cfc_predicate _ _) (hG k)).2
 
 /-- **The compressed spectral projector at an outlier** (Benaych-Georges–Nadakuditi, Theorem 2.2).
 Let the eigenvalues of the Hermitian matrices `H k` eventually have distance at least `δ > 0` from
