@@ -8,8 +8,10 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Group
+public import TauCeti.Algebra.Coalgebra.Comodule.End
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.Algebra.Coalgebra.Comodule.Yoneda
+public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 import Mathlib.Algebra.DualNumber
 import Mathlib.Algebra.Ring.Ext
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
@@ -24,7 +26,10 @@ multiplication. This file constructs the corresponding comodule `TauCeti.UnitGro
 over the coordinate Hopf algebra of `GL₁(A)`.
 
 Right multiplications by elements of `A` commute with the action, so they are endomorphisms of this
-representation (`TauCeti.UnitGroup.mulRightHom`). The representation is faithful
+representation (`TauCeti.UnitGroup.mulRightHom`). So every endomorphism of the module `A` over the
+ring of these endomorphisms is the left multiplication by an element of `A`, and this module is
+indecomposable if `0` and `1` are the only idempotents of `A`
+(`TauCeti.UnitGroup.isIndecomposableModule_standardComodule`). The representation is faithful
 (`TauCeti.UnitGroup.isFaithful_standardComodule`): its matrix coefficients are the coordinates of
 the universal unit, which generate the coordinate algebra together with their antipodes.
 
@@ -41,6 +46,9 @@ projection onto it, so the representation is completely reducible
 * `TauCeti.UnitGroup.endOfPoint_standardComodule`: a point acts by left multiplication by the
   corresponding unit.
 * `TauCeti.UnitGroup.mulRightHom`: right multiplication as an endomorphism of the representation.
+* `TauCeti.UnitGroup.isIndecomposableModule_standardComodule`: if `0` and `1` are the only
+  idempotents of a nonzero algebra `A`, then the standard representation is indecomposable as a
+  module over its endomorphism ring.
 * `TauCeti.UnitGroup.isFaithful_standardComodule`: the standard representation is faithful.
 * `TauCeti.UnitGroup.mul_mem_subcomodule`: its subrepresentations are left ideals of `A`.
 * `TauCeti.UnitGroup.mul_mem_weightSpace`: its weight spaces for a diagonalizable group are right
@@ -160,6 +168,20 @@ theorem mulRightHom_toLinearMap (b : A) :
 @[simp]
 theorem mulRightHom_apply (b a : A) : mulRightHom R b a = a * b := by
   rw [← Comodule.Hom.coe_toLinearMap, mulRightHom_toLinearMap, LinearMap.mulRight_apply]
+
+/-- **The standard representation of the unit group of `A` is indecomposable as a module over its
+endomorphism ring** if `A` is indecomposable as a module over itself, that is, if `A` is nonzero and
+`0` and `1` are its only idempotents. -/
+theorem isIndecomposableModule_standardComodule (hA : IsIndecomposableModule A A) :
+    IsIndecomposableModule (Comodule.Hom R 𝒪 A A) A := by
+  obtain ⟨_, hA⟩ := (isIndecomposableModule_self_iff A).1 hA
+  refine isIndecomposableModule_of_forall_isIdempotentElem fun f hf ↦ ?_
+  -- As `f` commutes with right multiplications, it is the left multiplication by `f 1`.
+  have hmul (x : A) : f x = f 1 * x := by simpa using f.map_smul (mulRightHom R x) 1
+  have he : IsIdempotentElem (f 1) := (hmul (f 1)).symm.trans (LinearMap.congr_fun hf 1)
+  refine (hA _ he).imp (fun h ↦ LinearMap.ext fun x ↦ ?_) fun h ↦ LinearMap.ext fun x ↦ ?_
+  · rw [hmul, h, zero_mul, LinearMap.zero_apply]
+  · rw [hmul, h, one_mul, one_apply_eq_self]
 
 variable (R A) in
 /-- **The standard representation of the unit group is faithful.** -/
