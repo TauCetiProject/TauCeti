@@ -39,6 +39,7 @@ in general: `heckeTNat k n` is the operator of one double coset, and `T_n` is a 
   one.
 * `HeckeRing.GL2.heckeRingHomModularForm_coe_cuspForm`: the two actions agree on cusp forms.
 * `HeckeRing.GL2.heckeRingHomModularForm_heckeTScalarGamma0`,
+  `HeckeRing.GL2.heckeRingHomModularForm_heckeTGeneratorGamma0`,
   `HeckeRing.GL2.heckeRingHomModularForm_heckeTCompositeGamma0_prime`: the scalar double coset of
   `c` acts as `c^{k−2} ⟨c⟩`, and `T_p` as `heckeTNat k p`. Similarly on cusp forms.
 * `HeckeRing.GL2.qExpansion_coeff_heckeRingHomModularForm_heckeTCompositeGamma0`,
@@ -110,6 +111,7 @@ theorem commute_heckeRingHomModularForm (S T : 𝕋 (Delta0 N) ((Gamma0 N).map (
 
 /-- The scalar double coset of `c` acts as `c^{k−2} ⟨c⟩`. If `c = 0` or `c` is not prime to the
 level, both sides vanish. -/
+@[simp]
 theorem heckeRingHomModularForm_heckeTScalarGamma0 (c : ℕ) :
     heckeRingHomModularForm k (heckeTScalarGamma0 N c) =
       (c : ℂ) ^ (k - 2) • diamondOpNat k c := by
@@ -133,13 +135,21 @@ theorem heckeRingHomModularForm_heckeTScalarGamma0 (c : ℕ) :
   · rw [heckeTScalarGamma0_of_not_coprime N hcN, map_zero, diamondOpNat_of_not_coprime k hcN,
       smul_zero]
 
+/-- The generator of the Hecke ring at a prime `p` acts as the operator of the double coset of
+`diag(1, p)`. -/
+@[simp]
+theorem heckeRingHomModularForm_heckeTGeneratorGamma0 {p : ℕ} (hp : p.Prime) :
+    heckeRingHomModularForm k (heckeTGeneratorGamma0 N p) = heckeTNat k p (_hn := ⟨hp.ne_zero⟩) :=
+  linearMap_ext_of_mem_modFormCharSpace fun χ f hf ↦ by
+    rw [heckeRingHomModularForm_apply_of_mem _ hf,
+      coe_heckeRingHomCharSpace_heckeTGeneratorGamma0 k χ hp]
+
 /-- At a prime `p`, the element `T_p` of the Hecke ring acts as the operator of the double coset of
 `diag(1, p)`. -/
 theorem heckeRingHomModularForm_heckeTCompositeGamma0_prime {p : ℕ} (hp : p.Prime) :
-    heckeRingHomModularForm k (heckeTCompositeGamma0 N p) = heckeTNat k p (_hn := ⟨hp.ne_zero⟩) :=
-  linearMap_ext_of_mem_modFormCharSpace fun χ f hf ↦ by
-    rw [heckeRingHomModularForm_apply_of_mem _ hf, heckeTCompositeGamma0_prime N hp,
-      coe_heckeRingHomCharSpace_heckeTGeneratorGamma0 k χ hp]
+    heckeRingHomModularForm k (heckeTCompositeGamma0 N p) =
+      heckeTNat k p (_hn := ⟨hp.ne_zero⟩) := by
+  rw [heckeTCompositeGamma0_prime N hp, heckeRingHomModularForm_heckeTGeneratorGamma0 k hp]
 
 /-- **The product of `T_m` and `T_n` on `M_k(Γ₁(N))`**:
 `T_m T_n = ∑ d ∣ gcd(m,n), d^{k−1} ⟨d⟩ T_{mn/d²}`. -/
@@ -252,6 +262,7 @@ theorem commute_heckeRingHomCuspForm (S T : 𝕋 (Delta0 N) ((Gamma0 N).map (map
 
 /-- The scalar double coset of `c` acts on cusp forms as `c^{k−2} ⟨c⟩`. If `c = 0` or `c` is
 not prime to the level, both sides vanish. -/
+@[simp]
 theorem heckeRingHomCuspForm_heckeTScalarGamma0 (c : ℕ) :
     heckeRingHomCuspForm k (heckeTScalarGamma0 N c) =
       (c : ℂ) ^ (k - 2) • diamondOpCuspNat k c :=
@@ -260,14 +271,21 @@ theorem heckeRingHomCuspForm_heckeTScalarGamma0 (c : ℕ) :
       ← heckeRingHomModularForm_coe_cuspForm, ← diamondOpNat_coe_cuspForm,
       heckeRingHomModularForm_heckeTScalarGamma0]
 
+/-- The generator of the Hecke ring at a prime `p` acts on cusp forms as the operator of the double
+coset of `diag(1, p)`. -/
+@[simp]
+theorem heckeRingHomCuspForm_heckeTGeneratorGamma0 {p : ℕ} (hp : p.Prime) :
+    heckeRingHomCuspForm k (heckeTGeneratorGamma0 N p) = heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) :=
+  linearMap_ext_of_mem_cuspFormCharSpace fun χ f hf ↦ by
+    rw [heckeRingHomCuspForm_apply_of_mem _ hf,
+      coe_heckeRingHomCuspCharSpace_heckeTGeneratorGamma0 k χ hp]
+
 /-- At a prime `p`, the element `T_p` of the Hecke ring acts on cusp forms as the operator of the
 double coset of `diag(1, p)`. -/
 theorem heckeRingHomCuspForm_heckeTCompositeGamma0_prime {p : ℕ} (hp : p.Prime) :
-    heckeRingHomCuspForm k (heckeTCompositeGamma0 N p) = heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) :=
-  have : NeZero p := ⟨hp.ne_zero⟩
-  LinearMap.ext fun f ↦ CuspForm.toModularFormₗ_injective <| by
-    simp only [CuspForm.toModularFormₗ_eq_coe, ← heckeRingHomModularForm_coe_cuspForm,
-      ← heckeTNat_coe_cuspForm, heckeRingHomModularForm_heckeTCompositeGamma0_prime k hp]
+    heckeRingHomCuspForm k (heckeTCompositeGamma0 N p) =
+      heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) := by
+  rw [heckeTCompositeGamma0_prime N hp, heckeRingHomCuspForm_heckeTGeneratorGamma0 k hp]
 
 /-- **The product of `T_m` and `T_n` on `S_k(Γ₁(N))`**:
 `T_m T_n = ∑ d ∣ gcd(m,n), d^{k−1} ⟨d⟩ T_{mn/d²}`. -/

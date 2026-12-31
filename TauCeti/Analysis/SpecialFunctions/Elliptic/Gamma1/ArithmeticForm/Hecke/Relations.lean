@@ -43,6 +43,9 @@ The operators `T_n` preserve the cusp forms. This file also defines their restri
   `TauCeti.arithmeticCuspForms.baseChangeEquiv_arithmeticCuspHecke`,
   `TauCeti.arithmeticCuspFormsEquivCuspForm_arithmeticCuspHecke`: on cusp forms, `T_n` commutes with
   extension of the base field and is the classical operator over `ℂ`.
+* `TauCeti.coeff_canonicalTateExpansion_arithmeticCuspHecke`,
+  `TauCeti.coeff_canonicalTateExpansion_arithmeticCuspHecke_prime`: the coefficients of the
+  canonical Tate expansion of `T_n f` for a cusp form `f`, and the special case of `T_p f`.
 
 ## References
 
@@ -202,6 +205,50 @@ theorem arithmeticCuspFormsEquivCuspForm_arithmeticCuspHecke (n : ℕ)
       (Submodule.inclusion arithmeticCuspForms_le_arithmeticForms f)
       (coe_arithmeticCuspFormsEquivCuspForm_apply f).symm, ← inclusion_arithmeticCuspHecke,
       Submodule.coe_inclusion]
+
+/-- Over `ℂ`, at a prime `p`, the operator `T_p` on cusp forms is the one of the double coset of
+`diag(1, p)`. -/
+theorem arithmeticCuspFormsEquivCuspForm_arithmeticCuspHecke_prime {p : ℕ} (hp : p.Prime)
+    (f : arithmeticCuspForms ℂ N k) :
+    arithmeticCuspFormsEquivCuspForm N k (arithmeticCuspHecke ℂ N k p f) =
+      heckeTCuspNat k p (_hn := ⟨hp.ne_zero⟩) (arithmeticCuspFormsEquivCuspForm N k f) := by
+  rw [arithmeticCuspFormsEquivCuspForm_arithmeticCuspHecke,
+    heckeRingHomCuspForm_heckeTCompositeGamma0_prime k hp]
+
+/-- **The canonical Tate expansion of `T_n f`** for a cusp form `f` and `n ≠ 0`:
+`a_m(T_n f) = ∑ d ∣ gcd(m,n), d^{k-1} a_{mn/d²}(⟨d⟩ f)`, the sum over the `d` prime to `N`. -/
+theorem coeff_canonicalTateExpansion_arithmeticCuspHecke {n : ℕ} (hn : n ≠ 0)
+    (f : arithmeticCuspForms K N k) (m : ℤ) :
+    (canonicalTateExpansion K N k (Submodule.inclusion arithmeticCuspForms_le_weakArithmeticForms
+      (arithmeticCuspHecke K N k n f))).coeff m =
+      ∑ d ∈ (m.gcd n).divisors, if h : d.Coprime N then (d : K) ^ (k - 1) *
+        (canonicalTateExpansion K N k
+          (Submodule.inclusion arithmeticCuspForms_le_weakArithmeticForms
+            (arithmeticCuspDiamond K N k (ZMod.unitOfCoprime d h) f))).coeff (m * n / d ^ 2)
+        else 0 := by
+  have h := coeff_canonicalTateExpansion_arithmeticHecke hn
+    (Submodule.inclusion arithmeticCuspForms_le_arithmeticForms f) m
+  simp only [← inclusion_arithmeticCuspHecke, ← inclusion_arithmeticCuspDiamond] at h
+  simpa only [Submodule.inclusion_apply] using h
+
+/-- **The canonical Tate expansion of `T_p f`** for a cusp form `f` and a prime `p`:
+`a_m(T_p f) = a_{mp}(f) + p^{k-1} a_{m/p}(⟨p⟩ f)`. The second term is present only if `p` divides
+`m` and does not divide `N`. -/
+theorem coeff_canonicalTateExpansion_arithmeticCuspHecke_prime {p : ℕ} (hp : p.Prime)
+    (f : arithmeticCuspForms K N k) (m : ℤ) :
+    (canonicalTateExpansion K N k (Submodule.inclusion arithmeticCuspForms_le_weakArithmeticForms
+      (arithmeticCuspHecke K N k p f))).coeff m =
+      (canonicalTateExpansion K N k
+        (Submodule.inclusion arithmeticCuspForms_le_weakArithmeticForms f)).coeff (m * p) +
+      if h : p.Coprime N ∧ (p : ℤ) ∣ m then (p : K) ^ (k - 1) *
+        (canonicalTateExpansion K N k
+          (Submodule.inclusion arithmeticCuspForms_le_weakArithmeticForms
+            (arithmeticCuspDiamond K N k (ZMod.unitOfCoprime p h.1) f))).coeff (m / p)
+      else 0 := by
+  have h := coeff_canonicalTateExpansion_arithmeticHecke_prime hp
+    (Submodule.inclusion arithmeticCuspForms_le_arithmeticForms f) m
+  simp only [← inclusion_arithmeticCuspHecke, ← inclusion_arithmeticCuspDiamond] at h
+  simpa only [Submodule.inclusion_apply] using h
 
 /-- The junk value `T_0 = 1` on cusp forms. -/
 @[simp]

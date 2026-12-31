@@ -30,9 +30,11 @@ commutant is `Submodule.familyInvariant V`.
   `DirectSum.IsInternal.toSubmodule_range_blockDiagonalAlgHom`: the block-diagonal algebra
   homomorphism, its action on summands, injectivity, and its image `Submodule.familyInvariant V`.
 * `DirectSum.IsInternal.diagonalAlgHom`, `DirectSum.IsInternal.diagonalAlgHom_apply_of_mem`,
+  `DirectSum.IsInternal.blockDiagonalAlgHom_algebraMap`,
   `DirectSum.IsInternal.diagonalAlgHom_single_one_mem`,
   `DirectSum.IsInternal.diagonalAlgHom_injective`: the diagonal algebra homomorphism, its action
-  on summands, coordinate projections, and injectivity.
+  on summands, its description as the block-diagonal one at scalars, coordinate projections, and
+  injectivity.
 * `DirectSum.IsInternal.forall_commute_diagonalAlgHom_iff`: commutant is `familyInvariant V`.
 
 ## Provenance
@@ -119,6 +121,15 @@ theorem diagonalAlgHom_apply_of_mem (hV : DirectSum.IsInternal V) (t : ι → R)
     (hv : v ∈ V i) : hV.diagonalAlgHom t v = t i • v := by
   simp [diagonalAlgHom, hV.blockDiagonalAlgHom_apply_of_mem _ hv, Algebra.ofId_apply,
     Module.algebraMap_end_apply]
+
+/-- The block-diagonal endomorphism assembled from the scalars `t i` is `hV.diagonalAlgHom t`. -/
+@[simp]
+theorem blockDiagonalAlgHom_algebraMap (hV : DirectSum.IsInternal V) (t : ι → R) :
+    hV.blockDiagonalAlgHom (fun i ↦ algebraMap R (Module.End R (V i)) (t i)) =
+      hV.diagonalAlgHom t :=
+  Submodule.hom_ext_of_iSup_eq_top hV.submodule_iSup_eq_top fun i v hv ↦ by
+    simp [hV.blockDiagonalAlgHom_apply_of_mem _ hv, hV.diagonalAlgHom_apply_of_mem _ hv,
+      Module.algebraMap_end_apply]
 
 /-- The diagonal projection `hV.diagonalAlgHom (Pi.single i 1)` maps `M` into `V i`. -/
 theorem diagonalAlgHom_single_one_mem (hV : DirectSum.IsInternal V) (i : ι) (x : M) :
