@@ -555,8 +555,8 @@ theorem injective_ofPolyPoint_mul_genericPoint [Ring H] [Bialgebra R H]
   · intro m _ hmn
     rcases hmn.lt_or_gt with hlt | hgt
     · simp [l.mem_weightFiltration_iff.mp hfil m hlt]
-    · rw [LaurentPolynomial.coeff_mul_T, ofPolyPoint_apply]
-      exact LaurentPolynomial.coeff_toLaurent_eq_zero_of_neg _ (by omega)
+    · rw [LaurentPolynomial.coeff_mul_T]
+      exact exists_ofPolyPoint_eq_iff.mp ⟨F, rfl⟩ _ _ (by omega)
 
 end RightTranslate
 
