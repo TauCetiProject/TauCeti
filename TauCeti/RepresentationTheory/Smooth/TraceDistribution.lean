@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Character
 public import TauCeti.LinearAlgebra.Trace.Projective
+public import TauCeti.RepresentationTheory.Smooth.Admissible
 public import TauCeti.RepresentationTheory.Smooth.Character
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
 public import TauCeti.RepresentationTheory.Stabilizer
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
 import TauCeti.RepresentationTheory.Smooth.Averaging
 import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -60,6 +63,8 @@ projective module `V`, the trace distribution is `∫ f dμ` times the rank func
 
 * `Representation.HasFiniteProjectiveInvariants.of_forall_exists_le`: finite projectivity of the
   invariants can be checked on arbitrarily small open subgroups.
+* `Representation.HasFiniteProjectiveInvariants.of_isAdmissible`: over a field, admissible
+  representations have finite projective invariants.
 * `Representation.HasFiniteProjectiveInvariants.charTwist`: twists by smooth characters keep finite
   projective invariants.
 * `Representation.projectiveTrace_integratedActionInvariants_of_le`: the trace of `I_{f,μ}` on
@@ -70,6 +75,9 @@ projective module `V`, the trace distribution is `∫ f dμ` times the rank func
   (`Representation.traceDistribution_eq_projectiveTrace_of_isCompact`).
 * `Representation.traceDistribution_eq_projectiveTrace_integratedAction`: on a finite projective
   module the trace may be taken on the whole module.
+* `Representation.trace_integratedAction_ofMeasureRCLike`: on a finite-dimensional real or complex
+  representation, the trace of the integrated action of `f` is the integral of `f` against the
+  character.
 * `Representation.traceDistribution_conj`: invariance under conjugation of test functions and
   right translation of Haar measures.
 * `Representation.traceDistribution_conj_left`: conjugating the test function multiplies the trace
@@ -115,6 +123,11 @@ instance hasFiniteProjectiveInvariants_trivial [Module.Finite A V] [Module.Proje
     fun K _ _ ↦ .of_equiv (invariantsTrivialEquiv (K : Subgroup G)).symm⟩
 
 namespace HasFiniteProjectiveInvariants
+
+/-- Over a field, an admissible representation has finite projective invariants. -/
+instance of_isAdmissible {A G V : Type*} [Field A] [Group G] [TopologicalSpace G] [AddCommGroup V]
+    [Module A V] (ρ : Representation A G V) [ρ.IsAdmissible] : ρ.HasFiniteProjectiveInvariants :=
+  ⟨fun K hK _ ↦ IsAdmissible.finite_invariants K hK, fun _ _ _ ↦ inferInstance⟩
 
 variable {ρ} [SeparatelyContinuousMul G]
 
@@ -459,5 +472,27 @@ theorem traceDistribution_trivial_self (f : compactlySupported A G A)
   rw [traceDistribution_trivial, LinearMap.projectiveTrace_self_apply, LinearMap.id_apply, mul_one]
 
 end FiniteProjective
+
+open MeasureTheory in
+/-- **The trace of the integrated action is the integral against the character.** On a
+finite-dimensional smooth real or complex representation, `tr (∫ f(g) ρ(g) dm(g))` is
+`∫ f(g) tr ρ(g) dm(g)`. -/
+theorem trace_integratedAction_ofMeasureRCLike {𝕜 G V : Type*} [RCLike 𝕜] [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
+    [AddCommGroup V] [Module 𝕜 V] [FiniteDimensional 𝕜 V] (m : Measure G) [m.IsMulLeftInvariant]
+    [IsFiniteMeasureOnCompacts m] (ρ : Representation 𝕜 G V) [ρ.IsSmooth]
+    (f : compactlySupported 𝕜 G 𝕜) :
+    LinearMap.trace 𝕜 V ((ofMeasureRCLike 𝕜 m).integratedAction ρ f) =
+      ∫ g, (f : LocallyConstant G 𝕜) g * ρ.character g ∂m := by
+  let b := Module.finBasis 𝕜 V
+  simp_rw [character, LinearMap.trace_eq_matrix_trace 𝕜 b, Matrix.trace, Matrix.diag,
+    LinearMap.toMatrix_apply, Finset.mul_sum]
+  rw [integral_finsetSum]
+  · exact Finset.sum_congr rfl fun i _ ↦
+      map_integratedAction_ofMeasureRCLike m ρ (b.coord i) f (b i)
+  · intro i _
+    refine (compactlySupported.integrable m
+      (compactlySupported.map (b.coord i) (ρ.orbitIntegrand f (b i)))).congr (.of_forall fun g ↦ ?_)
+    simp
 
 end Representation

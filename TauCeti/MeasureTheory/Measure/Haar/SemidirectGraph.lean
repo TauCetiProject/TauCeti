@@ -29,6 +29,12 @@ along `Subgroup.semidirectGraphHomeomorph` yields:
   `μU.prod μH` is zero by definition when `μH` is not s-finite). Bi-invariance follows when the
   additional hypotheses of `TauCeti.isMulRightInvariant_map_semidirectGraphHomeomorph` hold.
 
+If a subgroup `P` of `G` is homeomorphic to `M × N` by multiplication, for subgroups `M` and `N`
+such that `M` normalizes `N`, then `P` is the image of the semidirect graph of `N` and the
+inclusion of `M`, so the product of Haar measures on `M` and `N` is a Haar measure on `P`
+(`TauCeti.isHaarMeasure_map_of_coe_eq_mul`). For a parabolic subgroup `P = M N` this is the left
+Haar measure `dm dn`.
+
 Additive counterparts (`isAddRightInvariant_*`, `isAddLeftInvariant_*`, `isAddHaarMeasure_*` and
 `AddSubgroup.measurePreserving_semidirectGraphAction_neg_neg_prod`) are provided via
 `@[to_additive]`.
@@ -202,6 +208,32 @@ theorem isHaarMeasure_map_semidirectGraphHomeomorph [BorelSpace (U × H)]
   have := isMulLeftInvariant_map_semidirectGraphHomeomorph hU hι μU μH
     (Subgroup.measurable_semidirectGraphAction_inv_apply_mul hU hι)
   {}
+
+/-- **Haar measure on a product `P = M N` of subgroups.** Let `M` normalize `N` and let
+multiplication be a homeomorphism `e` from `M × N` onto the subgroup `P`. Then the image of the
+product of Haar measures on `M` and `N` is a (left) Haar measure on `P`. -/
+theorem isHaarMeasure_map_of_coe_eq_mul {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G]
+    {M N P : Subgroup G} (hMN : M ≤ Subgroup.normalizer (N : Set G)) (e : M × N ≃ₜ P)
+    (he : ∀ p, (e p : G) = p.1 * p.2) (μM : Measure M) (μN : Measure N) [SFinite μM] [SFinite μN]
+    [μM.IsHaarMeasure] [μN.IsHaarMeasure] : ((μM.prod μN).map e).IsHaarMeasure := by
+  -- The first projection is an isomorphism from the semidirect graph of `N` and `M → G` onto `P`.
+  have hN (m : M) : M.subtype m ∈ Subgroup.normalizer (N : Set G) := hMN m.property
+  let E := N.semidirectGraphHomeomorph M.subtype hN continuous_subtypeVal
+  let ψ := E.symm.trans ((Homeomorph.prodComm N M).trans e)
+  have hψ (s) : (ψ s : G) = (s : G × M).1 := by
+    obtain ⟨p, rfl⟩ := E.surjective s
+    simpa [ψ, he] using congrArg Prod.fst
+      (Subgroup.semidirectGraphHomeomorph_apply_val (U := N) (ι := M.subtype) (q := p)).symm
+  let φ : N.semidirectGraph M.subtype hN ≃* P :=
+    { ψ with map_mul' s t := Subtype.ext (by simp [hψ]) }
+  have := isHaarMeasure_map_semidirectGraphHomeomorph hN continuous_subtypeVal μN μM
+  convert φ.isHaarMeasure_map ((μN.prod μM).map E) ψ.continuous ψ.symm.continuous using 1
+  rw [← Measure.prod_swap, Measure.map_map e.measurable measurable_swap,
+    Measure.map_map (g := φ) ψ.measurable E.measurable]
+  congr 1
+  ext p
+  simp [φ, ψ]
 
 end TauCeti
 
